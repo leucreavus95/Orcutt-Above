@@ -67,6 +67,24 @@ button{cursor:pointer}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
 .stack{display:flex;flex-direction:column;gap:14px}
+.troom{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tedge{margin:0 0 10px;text-align:center;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.tboard{margin-top:12px;background:#2f4f43;color:#eaf2ec;border-radius:8px;padding:8px;text-align:center;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.tband{display:grid;gap:14px;margin-bottom:14px}.tband.b2{grid-template-columns:repeat(2,1fr);margin-left:16%;margin-right:16%}.tband.b3{grid-template-columns:repeat(3,1fr)}
+.tpod{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.tpod.lead{border-color:#ffd60a;box-shadow:0 0 0 1px #ffd60a inset,0 0 22px -8px #ffd60a}
+.tpodhd{display:flex;align-items:center;gap:6px;font-size:13px}.tpodhd b{font-size:15px}.tpodhd .muted{margin-left:auto}
+.tquad{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tseat{display:flex;align-items:center;gap:6px;min-height:42px;padding:4px 6px;border-radius:9px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;text-align:left;min-width:0}
+.tseat span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tseat .miniav{width:28px;height:28px;flex:0 0 auto}
+.tseat.open{border-style:dashed;color:var(--muted);font-weight:400;justify-content:center}
+button.tseat:hover{border-color:#ff8a3d}.tseat.on{outline:2px solid #ff8a3d;outline-offset:1px}
+.tscore{display:flex;align-items:center;gap:6px}.tscore b{flex:1;text-align:center;font-size:28px;line-height:1}
+.tpb{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;font-weight:800;min-width:40px}
+.tpb:hover{border-color:#9be15d}.tpb.neg:hover{border-color:#ff6b6b}
+.tcrown{font-size:14px}
+@media(max-width:820px){.tband.b2{margin-left:0;margin-right:0}.tband.b3{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.tband.b2,.tband.b3{grid-template-columns:1fr}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .btn{border:1px solid var(--line);background:var(--surface2);padding:8px 14px;border-radius:8px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:13px}
 .btn:hover{border-color:var(--muted)}
@@ -1435,6 +1453,7 @@ function render(){
 
 /* ---------- navigation icons and section colours ---------- */
 const NAVI={
+ tables:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  card:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="10" r="3"/><path d="M7 17c1.2-2 3-3 5-3s3.8 1 5 3"/>',
  realm:'<path d="M12 2l3 6 6 1-4.5 4.2L18 20l-6-3.4L6 20l1.5-6.8L3 9l6-1z"/>',
  locker:'<path d="M9 3h6l1 3 4 2-2 4-2-1v10H8V11l-2 1-2-4 4-2z"/>',
@@ -1453,14 +1472,14 @@ const NAVI={
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 };
 const NAVC={card:'#ffd60a',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
- roster:'#ffd60a',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
+ roster:'#ffd60a',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
 const navIcon=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${NAVI[k]||NAVI.card}</svg>`;
 /* ---------- teacher ---------- */
-const TTABS=[['roster','Classes'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['settings','Settings']];
+const TTABS=[['roster','Classes'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['settings','Settings']];
 function renderTeacher(){
   if(!C(ui.classId))ui.classId=state.classes[0]?state.classes[0].id:null;
-  const body={roster:tRoster,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,settings:tSettings}[ui.tTab]();
-  const groups=[['Class',['roster','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm']],['',['settings']]];
+  const body={roster:tRoster,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,settings:tSettings}[ui.tTab]();
+  const groups=[['Class',['roster','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm']],['',['settings']]];
   const nm=Object.fromEntries(TTABS);
   return`<div class="shell" style="--sec:${NAVC[ui.tTab==='arcade'?'arcade_t':ui.tTab==='realm'?'realm_t':ui.tTab]||'#ffd60a'}"><nav class="side" aria-label="Teacher">${groups.map(([g,ks])=>`${g?`<span class="sgrp">${g}</span>`:'<span class="sgrp sp"></span>'}${ks.map(k=>`<button data-a="ttab" data-v="${k}" aria-current="${ui.tTab===k}" style="--c:${NAVC[k==='arcade'?'arcade_t':k==='realm'?'realm_t':k]}">${navIcon(k==='arcade'?'arcade':k==='realm'?'realm':k)}<span>${nm[k]}</span></button>`).join('')}`).join('')}</nav><main class="main">${body}</main></div>`;
 }
@@ -1482,6 +1501,38 @@ function tRoster(){
       <span class="${frameCls(s.equip)} live">${avatarSVG(s.equip)}</span><span class="nm">${esc(s.name)}</span>
       <span class="row" style="justify-content:space-between"><span class="pts num ${s.points<0?'bad':''}">${s.points}</span><span class="coin num">${s.coins}</span></span></button>`).join('')||'<p class="muted">No students in this class yet. Add them under Students.</p>'}</div>
    ${ui.multi&&ui.sel.length?`<div class="selbar"><span>${ui.sel.length} selected</span><button class="btn pri" data-a="awardSel">Give points</button><button class="btn" data-a="clearSel">Clear</button></div>`:''}`;
+}
+/* ---------- tables: the room's 7 pods of 4, with table points kept apart from student points ---------- */
+const POD_N=7,POD_SEATS=4,POD_BANDS=[[5,6],[2,3,4],[0,1]]; // back, middle, front (matches the room chart)
+// the teacher's room chart (Pod seating chart), seat by seat: pod p = seats p*4..p*4+3
+const ROOM_CHART={"hr":["Stephanie",null,"Lexi","Rosa",null,"Lisbeth","Nalani","Jacob","Destiny",null,"Desmond",null,"Gilberto","Mia",null,null,"Chris","Cattleya",null,"Isaiah","Ariel","Yuleni",null,null,"Sohanny","Marky","Jonathan",null],"7":["Estrella","Valentina",null,null,"Khloe","Lisbeth",null,"Jacob","Manuel","Dominic",null,null,"Gilberto","Mia",null,null,"Chris",null,null,"Isaiah","Dean","Jimmy",null,null,"Monica","Marky",null,null],"8":["Stephanie",null,"Lexi","Rosa",null,"Nicky","Nalani","Nathan","Destiny","Olivia","Desmond",null,"Julieta",null,"Lizbeth","Jianna","Arely","Cattleya","Alani","Miguel","Ariel","Yuleni","Kevi",null,"Sohanny","Janilen","Jonathan","Kiara"]};
+function tbl(c){if(!Array.isArray(c.seats)||c.seats.length!==POD_N*POD_SEATS)c.seats=Array(POD_N*POD_SEATS).fill(null);
+  if(!Array.isArray(c.tpts)||c.tpts.length!==POD_N)c.tpts=Array(POD_N).fill(0);
+  const ids=new Set(state.students.filter(s=>s.classId===c.id).map(s=>s.id)),seen=new Set();
+  c.seats=c.seats.map(id=>id&&ids.has(id)&&!seen.has(id)?(seen.add(id),id):null);return c}
+const firstName=n=>String(n||'').trim().split(/\s+/)[0].toLowerCase();
+// fill seats by matching first names to the room chart; picks the period (7th, 8th or homeroom) that fits this class best
+function seatFromChart(c){const list=state.students.filter(s=>s.classId===c.id),by={};list.forEach(s=>{(by[firstName(s.name)]=by[firstName(s.name)]||[]).push(s.id)});
+  let best=null,bn=-1;for(const k of ['7','8','hr']){const n=ROOM_CHART[k].filter(x=>x&&by[x.toLowerCase()]).length;if(n>bn){bn=n;best=k}}
+  if(bn<=0)return 0;const used=new Set();c.seats=ROOM_CHART[best].map(x=>{const q=x&&(by[x.toLowerCase()]||[]).find(id=>!used.has(id));if(q){used.add(q);return q}return null});return bn}
+function tTables(){
+  const c=C(ui.classId);if(!c)return`<h2>No classes yet</h2><p class="muted">Add one under Students.</p>`;tbl(c);
+  const list=state.students.filter(s=>s.classId===c.id),seated=new Set(c.seats.filter(Boolean)),loose=list.filter(s=>!seated.has(s.id)).sort((a,b)=>a.name.localeCompare(b.name));
+  const ed=!!ui.tEdit,top=Math.max(...c.tpts),lead=top>0?c.tpts.map((v,i)=>v===top?i:-1).filter(i=>i>=0):[];
+  const seat=i=>{const id=c.seats[i],s=id&&S(id),on=ui.tSel===i;
+    return ed?`<button class="tseat${s?'':' open'}${on?' on':''}" data-a="tSeat" data-v="${i}" aria-pressed="${on}">${s?miniAv(id)+`<span>${esc(s.name)}</span>`:'<span>Open</span>'}</button>`
+      :`<div class="tseat${s?'':' open'}">${s?miniAv(id)+`<span>${esc(s.name)}</span>`:'<span>Open</span>'}</div>`};
+  const pod=p=>{const n=c.seats.slice(p*4,p*4+4).filter(Boolean).length,pts=c.tpts[p];
+    return`<section class="tpod${lead.includes(p)?' lead':''}" aria-label="Pod ${p+1}"><div class="tpodhd"><b>Pod ${p+1}</b>${lead.includes(p)?'<span class="tcrown" title="Top table">👑</span>':''}<span class="muted">${n} of 4</span></div>
+      <div class="tquad">${[0,1,2,3].map(k=>seat(p*4+k)).join('')}</div>
+      <div class="tscore"><button class="tpb neg" data-a="tPts" data-v="${p}:-1" aria-label="Take 1 point from Pod ${p+1}">−1</button><b class="num${pts<0?' bad':''}" aria-label="Pod ${p+1} table points">${pts}</b><button class="tpb" data-a="tPts" data-v="${p}:1" aria-label="Give Pod ${p+1} 1 point">+1</button><button class="tpb" data-a="tPts" data-v="${p}:5" aria-label="Give Pod ${p+1} 5 points">+5</button></div></section>`};
+  return`<div class="spread"><div><h2>Tables · ${esc(c.name)}</h2><p class="muted">Table points are a team score for each pod. They're kept separate from students' own points and coins.</p></div><div class="row">${classPills()}</div></div>
+   <div class="row" style="margin-bottom:14px"><button class="btn${ed?' pri':''}" data-a="tEdit" aria-pressed="${ed}">${ed?'Done moving seats':'Move seats'}</button>
+     <button class="btn" data-a="tChart">Use my room chart</button><button class="btn danger" data-a="tReset" style="margin-left:auto">Reset table points</button></div>
+   ${ed?`<p class="muted" style="margin:-4px 0 12px">Tap a seat, then tap another seat to swap them, or tap a student below to seat them there. Tap a seated student, then "Unseat" to clear the seat.</p>`:''}
+   <div class="troom"><p class="tedge">Back of class</p>${POD_BANDS.map((b,i)=>`<div class="tband b${b.length}">${b.map(pod).join('')}</div>`).join('')}<div class="tboard">Front of class</div></div>
+   ${ed?`<div class="panel stack" style="margin-top:14px"><div class="spread"><h3>Not seated (${loose.length})</h3>${ui.tSel!=null&&c.seats[ui.tSel]?'<button class="btn sm" data-a="tUnseat">Unseat selected</button>':''}</div><div class="row">${loose.map(s=>`<button class="pill" data-a="tPlace" data-v="${s.id}">${esc(s.name)}</button>`).join('')||'<span class="muted">Everyone has a seat.</span>'}</div></div>`
+     :loose.length?`<p class="muted" style="margin-top:12px">${loose.length} student${loose.length>1?'s don\'t':' doesn\'t'} have a seat yet: ${loose.map(s=>esc(s.name)).join(', ').replace(/\.$/,'')}.</p>`:''}`;
 }
 function tBehaviors(){
   const col=(sign,title)=>`<div class="panel stack"><h3 class="${sign>0?'good':'bad'}">${title}</h3>${state.behaviors.filter(b=>Math.sign(b.pts)===sign).map(b=>`<div class="row" style="flex-wrap:nowrap"><input type="text" id="bn-${b.id}" data-c="bname" data-v="${b.id}" value="${esc(b.name)}" aria-label="Behavior name" style="flex:1"><input type="number" id="bp-${b.id}" data-c="bpts" data-v="${b.id}" value="${Math.abs(b.pts)}" min="1" max="50" aria-label="Points"><button class="btn sm danger" data-a="delBehavior" data-v="${b.id}" aria-label="Remove ${esc(b.name)}">Remove</button></div>`).join('')}<button class="btn" data-a="addBehavior" data-v="${sign}">Add ${sign>0?'a positive':'a negative'}</button></div>`;
@@ -3180,7 +3231,17 @@ function doGive(name,pts){
 /* ============================================================ ACTIONS */
 const A={
   mode(d){if(store.kind==='live'&&LIVE.role!=='teacher')return;leaveGame();ui.mode=d.v;render()},
-  ttab(d){ui.tTab=d.v;ui.sel=[];ui.multi=false;render()},
+  ttab(d){ui.tTab=d.v;ui.sel=[];ui.multi=false;ui.tSel=null;render()},
+  tEdit(){ui.tEdit=!ui.tEdit;ui.tSel=null;render()},
+  tSeat(d){const c=tbl(C(ui.classId)),i=+d.v;if(ui.tSel==null||ui.tSel===i){ui.tSel=ui.tSel===i?null:i;return render()}
+    const a=ui.tSel;[c.seats[a],c.seats[i]]=[c.seats[i],c.seats[a]];ui.tSel=null;save();render()},
+  tPlace(d){const c=tbl(C(ui.classId));let i=ui.tSel;if(i==null||c.seats[i])i=c.seats.indexOf(null);if(i<0)return toast('Every seat is full. Unseat someone first.');c.seats[i]=d.v;ui.tSel=null;save();render()},
+  tUnseat(){const c=tbl(C(ui.classId));if(ui.tSel!=null){c.seats[ui.tSel]=null;ui.tSel=null;save();render()}},
+  tChart(){const c=tbl(C(ui.classId)),go=()=>{const n=seatFromChart(c);if(!n)return toast('No names in this class match the room chart.');save();render();toast(n+' students seated from your room chart')};
+    if(c.seats.some(Boolean))confirmBox('Use your room chart?','Seats in '+c.name+' are replaced with the ones from your room chart, matched by first name.','Use room chart',go);else go()},
+  tPts(d){const c=tbl(C(ui.classId)),[p,n]=d.v.split(':').map(Number);c.tpts[p]+=n;save();render()},
+  tReset(){const c=tbl(C(ui.classId));confirmBox('Reset table points?','Every pod in '+c.name+' goes back to 0. Students\' own points aren\'t touched.','Reset',()=>{c.tpts=Array(POD_N).fill(0);save();render()})},
+
   class(d){ui.classId=d.v;ui.sel=[];render()},
   multi(){ui.multi=!ui.multi;ui.sel=[];render()},
   tile(d){if(ui.multi){const i=ui.sel.indexOf(d.v);i<0?ui.sel.push(d.v):ui.sel.splice(i,1);render()}else{ui.modal={type:'award',ids:[d.v]};renderModal()}},
