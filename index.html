@@ -1525,7 +1525,7 @@ function tTables(){
   const pod=p=>{const n=c.seats.slice(p*4,p*4+4).filter(Boolean).length,pts=c.tpts[p];
     return`<section class="tpod${lead.includes(p)?' lead':''}" aria-label="Pod ${p+1}"><div class="tpodhd"><b>Pod ${p+1}</b>${lead.includes(p)?'<span class="tcrown" title="Top table">👑</span>':''}<span class="muted">${n} of 4</span></div>
       <div class="tquad">${[0,1,2,3].map(k=>seat(p*4+k)).join('')}</div>
-      <div class="tscore"><button class="tpb neg" data-a="tPts" data-v="${p}:-1" aria-label="Take 1 point from Pod ${p+1}">−1</button><b class="num${pts<0?' bad':''}" aria-label="Pod ${p+1} table points">${pts}</b><button class="tpb" data-a="tPts" data-v="${p}:1" aria-label="Give Pod ${p+1} 1 point">+1</button><button class="tpb" data-a="tPts" data-v="${p}:5" aria-label="Give Pod ${p+1} 5 points">+5</button></div></section>`};
+      <div class="tscore"><button class="tpb neg" data-a="tPts" data-v="${p}:-1" aria-label="Take 1 point from Pod ${p+1}">−1</button><b class="num${pts<0?' bad':''}" aria-label="Pod ${p+1} table points">${pts}</b><button class="tpb" data-a="tPts" data-v="${p}:1" aria-label="Give Pod ${p+1} 1 point">+1</button></div></section>`};
   return`<div class="spread"><div><h2>Tables · ${esc(c.name)}</h2><p class="muted">Table points are a team score for each pod. They're kept separate from students' own points and coins.</p></div><div class="row">${classPills()}</div></div>
    <div class="row" style="margin-bottom:14px"><button class="btn${ed?' pri':''}" data-a="tEdit" aria-pressed="${ed}">${ed?'Done moving seats':'Move seats'}</button>
      <button class="btn" data-a="tChart">Use my room chart</button><button class="btn danger" data-a="tReset" style="margin-left:auto">Reset table points</button></div>
