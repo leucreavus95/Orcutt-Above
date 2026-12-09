@@ -5,10 +5,10 @@
 const VD_DEFAULT={on:false,cost:10,daily:2,searches:8,maxMin:15,mode:'search',key:'',block:'',list:[]};
 const vdCfg=()=>({...VD_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.video)||{})});
 const VD_API='https://www.googleapis.com/youtube/v3/';
-const VD={res:[],q:'',busy:false,err:'',play:null,cache:{}};
+const VD={res:[],q:'',busy:false,err:'',play:null,cache:{},player:null,api:null,tick:null,cap:null,charged:null};
 
 function vdToday(){return typeof today==='function'?today():new Date().toISOString().slice(0,10)}
-function vdDay(s){if(s.vDay!==vdToday()){s.vDay=vdToday();s.vPlays=0;s.vSearch=0;s.vOpen=[]}return s}
+function vdDay(s){if(s.vDay!==vdToday()){s.vDay=vdToday();s.vPlays=0;s.vSearch=0}return s}
 function vdLeft(s){const c=vdCfg();vdDay(s);return c.daily>0?Math.max(0,c.daily-(s.vPlays||0)):Infinity}
 function vdSearchLeft(s){const c=vdCfg();vdDay(s);return c.searches>0?Math.max(0,c.searches-(s.vSearch||0)):Infinity}
 function vdBlocked(text){
@@ -78,11 +78,10 @@ function vdErrText(e){
 function sVideos(s){
   const c=vdCfg();vdDay(s);
   const left=vdLeft(s),sleft=vdSearchLeft(s);
-  if(VD.play)return vdPlayer(s,VD.play);
   const head=`<div class="vd-head"><div><h2 class="vd-h">Video break</h2>
-    <p class="muted">${c.cost} coins for one video. ${c.daily>0?`${left} of ${c.daily} left today.`:'Watch as many as you can afford.'}${c.maxMin>0?` Up to ${c.maxMin} minutes long.`:''}</p></div>
+    <p class="muted">${c.cost} coins for one video, and it plays once, straight through. ${c.daily>0?`${left} of ${c.daily} left today.`:'Watch as many as you can afford.'}${c.maxMin>0?` Up to ${c.maxMin} minutes long.`:''}</p></div>
     </div>`;
-  const openList=(s.vOpen||[]).length?`<p class="muted vd-open">Already paid for today: ${(s.vOpen||[]).length} video${(s.vOpen||[]).length>1?'s':''} you can replay for free.</p>`:'';
+  const openList='';
   let tools='';
   if(c.mode==='search'){
     tools=`<form class="vd-search" data-a="vdGo"><input type="search" id="vd-q" placeholder="Search YouTube" value="${esc(VD.q)}" aria-label="Search YouTube" ${sleft<=0?'disabled':''}>
@@ -97,21 +96,97 @@ function sVideos(s){
   return`<div class="vd">${head}${tools}${err}${openList}${grid}</div>`;
 }
 function vdCard(s,v){
-  const c=vdCfg(),paid=(s.vOpen||[]).includes(v.id),can=paid||(s.coins>=c.cost&&vdLeft(s)>0);
+  const c=vdCfg(),can=s.coins>=c.cost&&vdLeft(s)>0;
   return`<div class="vd-card">
     <button class="vd-thumb" data-a="vdPlay" data-v="${esc(v.id)}" ${can?'':'disabled'} aria-label="Watch ${esc(v.title)}">
       ${v.thumb?`<img src="${esc(v.thumb)}" alt="" loading="lazy">`:'<span class="vd-noimg"></span>'}
       <span class="vd-time">${vdClock(v.sec)}</span></button>
     <div class="vd-meta"><b title="${esc(v.title)}">${esc(v.title)}</b><span class="muted">${esc(v.ch)}</span></div>
-    <button class="btn sm ${paid?'':'pri'}" data-a="vdPlay" data-v="${esc(v.id)}" ${can?'':'disabled'}>${paid?'Watch again':`Watch · ${c.cost} coins`}</button>
+    <button class="btn sm pri" data-a="vdPlay" data-v="${esc(v.id)}" ${can?'':'disabled'}>Watch · ${c.cost} coins</button>
   </div>`;
 }
-function vdPlayer(s,v){
-  return`<div class="vd"><div class="vd-head"><div><h2 class="vd-h">${esc(v.title)}</h2><p class="muted">${esc(v.ch)}</p></div>
-    <button class="btn" data-a="vdClose">Done</button></div>
-    <div class="vd-frame"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.id)}?rel=0&modestbranding=1&playsinline=1&autoplay=1"
-      title="${esc(v.title)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-    <p class="muted">${vdLeft(s)===Infinity?'':`${vdLeft(s)} more video${vdLeft(s)===1?'':'s'} today.`} You can reopen this one for free until tomorrow.</p></div>`;
+/* The player lives in #vdhost, outside the part of the page that re-renders,
+   so a background save cannot reload the video mid-play. No control bar, no
+   keyboard, and a shield over the frame: it plays once, straight through, and
+   the section closes itself at the end. */
+function vdApiReady(){
+  if(window.YT&&window.YT.Player)return Promise.resolve();
+  if(!VD.api){
+    VD.api=new Promise((ok,no)=>{
+      const t=setTimeout(()=>no(new Error('api-slow')),9000);
+      const prev=window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady=()=>{if(typeof prev==='function')prev();clearTimeout(t);ok()};
+      const sc=document.createElement('script');
+      sc.src='https://www.youtube.com/iframe_api';
+      sc.onerror=()=>{clearTimeout(t);no(new Error('api-blocked'))};
+      document.head.appendChild(sc);
+    });
+  }
+  return VD.api;
+}
+function vdTeardown(){
+  if(VD.tick){clearInterval(VD.tick);VD.tick=null}
+  if(VD.cap){clearTimeout(VD.cap);VD.cap=null}
+  if(VD.player&&VD.player.destroy){try{VD.player.destroy()}catch(e){}}
+  VD.player=null;VD.play=null;
+  const h=document.getElementById('vdhost');if(h)h.innerHTML='';
+}
+function vdRefund(v,why){
+  const s=S(ui.sId);
+  if(s&&VD.charged){
+    s.coins+=vdCfg().cost;
+    s.vPlays=Math.max(0,(s.vPlays||0)-1);
+    s.vLog=(s.vLog||[]).filter(x=>x.d!==VD.charged);
+    save();
+  }
+  VD.charged=null;vdTeardown();render();toast(why);
+}
+// The video is over: close the player and drop the student back on their card.
+function vdFinish(){
+  vdTeardown();VD.charged=null;
+  if(ui.mode==='student')ui.sTab='card';
+  render();toast('Video over');
+}
+function vdLeftText(sec){return sec>0?vdClock(Math.max(0,Math.ceil(sec)))+' left':'almost done'}
+function vdOpen(v){
+  const host=document.getElementById('vdhost');if(!host)return;
+  VD.play=v;
+  host.innerHTML=`<div class="vdx" role="dialog" aria-modal="true" aria-label="${esc(v.title)}">
+    <div class="vdx-box"><div class="vdx-bar"><b>${esc(v.title)}</b><span class="vdx-left" id="vd-left">${vdLeftText(v.sec)}</span>
+      <button class="btn sm" data-a="vdQuit">Stop watching</button></div>
+     <div class="vdx-stage"><div id="vd-player"></div><div class="vdx-shield" aria-hidden="true"></div>
+      <div class="vdx-start" id="vd-start"><button class="btn pri" data-a="vdStart">Play video</button></div>
+      <div class="vdx-wait" id="vd-wait" hidden>Loading\u2026</div></div>
+     <p class="vdx-note">It plays once, all the way through. There is no rewind, and it closes on its own at the end.</p></div></div>`;
+  vdApiReady().then(()=>{
+    if(!VD.play||VD.play.id!==v.id)return;
+    VD.player=new YT.Player('vd-player',{
+      videoId:v.id,host:'https://www.youtube-nocookie.com',
+      playerVars:{controls:0,disablekb:1,rel:0,fs:0,modestbranding:1,iv_load_policy:3,playsinline:1},
+      events:{
+        onReady:()=>{const w=document.getElementById('vd-wait');if(w)w.hidden=true},
+        onStateChange:e=>{
+          if(e.data===YT.PlayerState.PLAYING)vdWatchTime();
+          else if(e.data===YT.PlayerState.ENDED)vdFinish();
+        },
+        onError:()=>vdRefund(v,'That video would not play. Your coins are back.')
+      }
+    });
+  }).catch(()=>vdRefund(v,'YouTube would not load here. Your coins are back.'));
+}
+function vdWatchTime(){
+  if(VD.tick)return;
+  const v=VD.play;if(!v)return;
+  const start=document.getElementById('vd-start');if(start)start.remove();
+  const wait=document.getElementById('vd-wait');if(wait)wait.hidden=true;
+  VD.tick=setInterval(()=>{
+    const label=document.getElementById('vd-left');
+    let left=v.sec;
+    try{const d=VD.player.getDuration()||v.sec,t=VD.player.getCurrentTime()||0;left=d-t}catch(e){}
+    if(label)label.textContent=vdLeftText(left);
+    if(left<=0.6)vdFinish();
+  },500);
+  VD.cap=setTimeout(vdFinish,(v.sec+45)*1000);
 }
 
 /* ---------- teacher view ---------- */
@@ -179,22 +254,19 @@ const VIDEO_ACTIONS={
     VD.busy=false;render();
   },
   vdPlay(d){
-    const s=S(ui.sId);if(!s)return;
+    const s=S(ui.sId);if(!s||VD.play)return;
     const v=VD.res.find(x=>x.id===d.v)||(vdCfg().list||[]).find(x=>x.id===d.v);
     if(!v)return;
-    const paid=(s.vOpen||[]).includes(v.id);
-    if(!paid){
-      const c=vdCfg();
-      if(vdLeft(s)<=0){toast('No videos left today');return}
-      if(s.coins<c.cost){toast('Not enough coins');return}
-      s.coins-=c.cost;s.vPlays=(s.vPlays||0)+1;
-      s.vOpen=[...(s.vOpen||[]),v.id];
-      s.vLog=[{id:v.id,t:v.title,c:v.ch,d:Date.now()},...(s.vLog||[])].slice(0,25);
-      save();
-    }
-    VD.play=v;render();
+    const c=vdCfg();
+    if(vdLeft(s)<=0){toast('No videos left today');return}
+    if(s.coins<c.cost){toast('Not enough coins');return}
+    const at=Date.now();
+    s.coins-=c.cost;s.vPlays=(s.vPlays||0)+1;
+    s.vLog=[{id:v.id,t:v.title,c:v.ch,d:at},...(s.vLog||[])].slice(0,25);
+    VD.charged=at;save();render();vdOpen(v);
   },
-  vdClose(){VD.play=null;render()},
+  vdStart(){if(VD.player&&VD.player.playVideo){const w=document.getElementById('vd-wait');if(w)w.hidden=false;VD.player.playVideo()}},
+  vdQuit(){vdFinish()},
   async vdAdd(){
     const raw=val('vd-add')||'',id=vdId(raw);
     if(!id){toast('That does not look like a YouTube link');return}
@@ -242,6 +314,15 @@ const VIDEO_CHANGE={
 .vd-meta{display:flex;flex-direction:column;gap:2px;min-height:44px}
 .vd-meta b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vd-meta span{font-size:12px}
-.vd-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-.vd-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vdx{position:fixed;inset:0;z-index:70;background:rgba(6,4,10,.94);display:grid;place-items:center;padding:18px}
+.vdx-box{width:min(1040px,100%);display:flex;flex-direction:column;gap:10px}
+.vdx-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vdx-bar b{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vdx-left{font-variant-numeric:tabular-nums;font-weight:800;color:#ff6b6b;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.vdx-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vdx-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vdx-shield{position:absolute;inset:0;z-index:2}
+.vdx-start,.vdx-wait{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(0,0,0,.72);color:#fff;font-weight:700}
+.vdx-wait[hidden]{display:none}
+.vdx-note{margin:0;text-align:center;color:var(--muted);font-size:13px}
 `;document.head.appendChild(st)})();
