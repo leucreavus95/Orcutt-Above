@@ -166,14 +166,16 @@ function doll(x,z){
     handL:P(x-0.33,0.84,z,0.1),handR:P(x+0.33,0.84,z,0.1),
   };
   const link=(a,b,s)=>({a,b,len:Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),stiff:s==null?1:s});
+  // shoulders are worked out from the chest each frame rather than simulated
+  const sh={shL:{x:x-0.33,y:1.36,z},shR:{x:x+0.33,y:1.36,z}};
+  // arms hang off the shoulders and only ever move themselves, so swinging
+  // them can't drag the body into a hunch
+  const arm=(a,b,len)=>({a,b,len,stiff:1,one:true});
   const L=[link(p.head,p.chest),link(p.chest,p.hip),
     link(p.hip,p.kneeL),link(p.kneeL,p.footL),link(p.hip,p.kneeR),link(p.kneeR,p.footR),
-    // arms hang from the shoulders in two loose pieces, so they flop and swing
-    link(p.chest,p.elbowL,0.8),link(p.elbowL,p.handL,0.9),
-    link(p.chest,p.elbowR,0.8),link(p.elbowR,p.handR,0.9),
+    arm(sh.shL,p.elbowL,0.3),arm(p.elbowL,p.handL,0.28),
+    arm(sh.shR,p.elbowR,0.3),arm(p.elbowR,p.handR,0.28),
     link(p.head,p.hip,0.5),link(p.kneeL,p.kneeR,0.12)];
-  // shoulders are worked out from the chest each frame rather than simulated
-  const sh={shL:{x:x-0.27,y:1.36,z},shR:{x:x+0.27,y:1.36,z}};
   return{p,L,sh,list:Object.values(p),kick:0,face:1,roll:0,rollT:0,shuf:0,has:false};
 }
 const me=doll(-6,0);
@@ -416,10 +418,12 @@ function step(dt){
   placeShoulders();
   upright(grounded);
   for(let i=0;i<4;i++){
+    placeShoulders();
     me.L.forEach(c=>{
       const dx=c.b.x-c.a.x,dy=c.b.y-c.a.y,dz=c.b.z-c.a.z;
       const d=Math.hypot(dx,dy,dz)||1e-4,diff=(d-c.len)/d*0.5*c.stiff;
       const ox=dx*diff,oy=dy*diff,oz=dz*diff;
+      if(c.one){c.b.x-=ox*2;c.b.y-=oy*2;c.b.z-=oz*2;return}
       c.a.x+=ox;c.a.y+=oy;c.a.z+=oz;c.b.x-=ox;c.b.y-=oy;c.b.z-=oz;
     });
     me.list.forEach(floor);
@@ -431,8 +435,9 @@ function placeShoulders(){
   const c=me.p.chest,h=me.p.head,side=me.face+Math.PI/2;
   // a touch up the spine from the chest point, either side of it
   const ux=(h.x-c.x)*0.22,uy=(h.y-c.y)*0.22,uz=(h.z-c.z)*0.22;
-  me.sh.shL.x=c.x-Math.cos(side)*0.29+ux;me.sh.shL.y=c.y+uy;me.sh.shL.z=c.z-Math.sin(side)*0.29+uz;
-  me.sh.shR.x=c.x+Math.cos(side)*0.29+ux;me.sh.shR.y=c.y+uy;me.sh.shR.z=c.z+Math.sin(side)*0.29+uz;
+  const W=0.33;   // just outside the shirt, so the arms never sink into it
+  me.sh.shL.x=c.x-Math.cos(side)*W+ux;me.sh.shL.y=c.y+uy;me.sh.shL.z=c.z-Math.sin(side)*W+uz;
+  me.sh.shR.x=c.x+Math.cos(side)*W+ux;me.sh.shR.y=c.y+uy;me.sh.shR.z=c.z+Math.sin(side)*W+uz;
 }
 function upright(grounded){
   const p=me.p;
@@ -513,19 +518,19 @@ function upright(grounded){
   });
   // arms hang from the shoulders and counterswing; they are only nudged
   // toward a pose, so momentum still flings them about like a ragdoll's
-  const armSwing=Math.min(0.42,me.speed*3.4),air=!grounded,fx=Math.cos(me.face),fz=Math.sin(me.face);
+  const armSwing=Math.min(0.55,me.speed*4.6),air=!grounded,fx=Math.cos(me.face),fz=Math.sin(me.face);
   [['L',-1,Math.PI],['R',1,0]].forEach(([s,sign,phase])=>{
     const S=me.sh['sh'+s],e=p['elbow'+s],h=p['hand'+s],cyc=(me.stride||0)+phase;
     const along=Math.cos(cyc)*armSwing;
     const out=air?0.3:me.kick?0.34:me.shuf?0.16:0.08;          // out wide for balance
     const lift=air?0.18:me.kick?0.12:0;
     const ox=Math.cos(side)*sign,oz=Math.sin(side)*sign;
-    const ex=S.x+ox*out*0.6+fx*along*0.5,ez=S.z+oz*out*0.6+fz*along*0.5,ey=S.y-0.3+lift;
-    e.x+=(ex-e.x)*0.08;e.z+=(ez-e.z)*0.08;e.y+=(ey-e.y)*0.08;
+    const ex=S.x+ox*(0.06+out*0.6)+fx*along*0.55,ez=S.z+oz*(0.06+out*0.6)+fz*along*0.55,ey=S.y-0.3+lift;
+    e.x+=(ex-e.x)*0.1;e.z+=(ez-e.z)*0.1;e.y+=(ey-e.y)*0.1;
     // forearm bends forward on the swing, as arms do when running
-    const bend=0.08+Math.max(0,Math.cos(cyc))*armSwing*0.6;
-    const hx=ex+ox*out*0.5+fx*(along*0.9+bend),hz=ez+oz*out*0.5+fz*(along*0.9+bend),hy=ey-0.28+lift*1.2+Math.min(0.18,me.speed*1.2);
-    h.x+=(hx-h.x)*0.07;h.z+=(hz-h.z)*0.07;h.y+=(hy-h.y)*0.07;
+    const bend=0.1+Math.min(0.22,me.speed*2.2)+Math.max(0,Math.cos(cyc))*armSwing*0.5;   // elbows bend more the faster you run
+    const hx=ex+ox*(0.05+out*0.5)+fx*(along*0.9+bend),hz=ez+oz*(0.05+out*0.5)+fz*(along*0.9+bend),hy=ey-0.28+lift*1.2+Math.min(0.18,me.speed*1.2);
+    h.x+=(hx-h.x)*0.09;h.z+=(hz-h.z)*0.09;h.y+=(hy-h.y)*0.09;
   });
   [p.head,p.chest].forEach(q=>{q.px+=(q.x-q.px)*0.06;q.pz+=(q.z-q.pz)*0.06});
 }
@@ -664,7 +669,8 @@ function render(now){
   ballMesh.rotation.x+=(ball.z-ball.pz)*2;ballMesh.rotation.z-=(ball.x-ball.px)*2;
   // chase camera, a little behind and above the player
   const hip=me.p.hip;
-  camWant.set(hip.x-Math.cos(camYaw)*7.2,hip.y+2.9,hip.z-Math.sin(camYaw)*7.2);
+  const CD=window.__camDist||7.2;
+  camWant.set(hip.x-Math.cos(camYaw)*CD,hip.y+2.9*CD/7.2,hip.z-Math.sin(camYaw)*CD);
   camera.position.lerp(camWant,0.12);
   lookWant.set(hip.x+Math.cos(camYaw)*3,hip.y+0.45,hip.z+Math.sin(camYaw)*3);
   lookAt.lerp(lookWant,0.14);camera.lookAt(lookAt);
@@ -680,6 +686,7 @@ function render(now){
   }
 }
 // a probe, so the physics can be measured from outside while this is a test page
+window.__cam=(yaw)=>{camYawT=yaw;camYaw=yaw};
 window.__setBall=(x,y,z,vx,vy,vz)=>{ball.x=x;ball.y=y;ball.z=z;
   ball.px=x-(vx||0);ball.py=y-(vy||0);ball.pz=z-(vz||0)};
 window.__setPlayer=(x,z,face)=>{const dx=x-me.p.hip.x,dz=z-me.p.hip.z;
