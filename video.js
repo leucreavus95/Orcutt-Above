@@ -5,7 +5,10 @@
 const VD_DEFAULT={on:false,cost:10,daily:2,searches:8,maxMin:15,mode:'search',key:'',block:'',list:[]};
 const vdCfg=()=>({...VD_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.video)||{})});
 const VD_API='https://www.googleapis.com/youtube/v3/';
-const VD={res:[],q:'',busy:false,err:'',play:null,cache:{},player:null,api:null,tick:null,cap:null,charged:null};
+const VD_ICON={
+  on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4.5-3.6v12.2L7 14.5H4z"/><path d="M16.2 8.8a4.5 4.5 0 0 1 0 6.4"/><path d="M18.9 6.1a8.3 8.3 0 0 1 0 11.8"/></svg>',
+  off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4.5-3.6v12.2L7 14.5H4z"/><path d="M16.5 9.8l4.5 4.4"/><path d="M21 9.8l-4.5 4.4"/></svg>'};
+const VD={res:[],q:'',busy:false,err:'',play:null,cache:{},player:null,api:null,tick:null,cap:null,charged:null,vol:100,muted:false};
 
 function vdToday(){return typeof today==='function'?today():new Date().toISOString().slice(0,10)}
 function vdDay(s){if(s.vDay!==vdToday()){s.vDay=vdToday();s.vPlays=0;s.vSearch=0}return s}
@@ -152,27 +155,51 @@ function vdOpen(v){
   const host=document.getElementById('vdhost');if(!host)return;
   VD.play=v;
   host.innerHTML=`<div class="vdx" role="dialog" aria-modal="true" aria-label="${esc(v.title)}">
-    <div class="vdx-box"><div class="vdx-bar"><b>${esc(v.title)}</b><span class="vdx-left" id="vd-left">${vdLeftText(v.sec)}</span>
+    <div class="vdx-box"><div class="vdx-bar"><b>${esc(v.title)}</b>
+      <span class="vdx-vol"><button class="vdx-mute" id="vd-mute" type="button" aria-label="Mute">${VD.muted?VD_ICON.off:VD_ICON.on}</button>
+        <input type="range" id="vd-vol" min="0" max="100" step="5" value="${VD.muted?0:VD.vol}" aria-label="Volume"></span>
+      <span class="vdx-left" id="vd-left">${vdLeftText(v.sec)}</span>
       <button class="btn sm" data-a="vdQuit">Stop watching</button></div>
      <div class="vdx-stage"><div id="vd-player"></div><div class="vdx-shield" aria-hidden="true"></div>
       <div class="vdx-start" id="vd-start"><button class="btn pri" data-a="vdStart">Play video</button></div>
       <div class="vdx-wait" id="vd-wait" hidden>Loading\u2026</div></div>
      <p class="vdx-note">It plays once, all the way through. There is no rewind, and it closes on its own at the end.</p></div></div>`;
+  vdVolWire();
   vdApiReady().then(()=>{
     if(!VD.play||VD.play.id!==v.id)return;
     VD.player=new YT.Player('vd-player',{
       videoId:v.id,host:'https://www.youtube-nocookie.com',
       playerVars:{controls:0,disablekb:1,rel:0,fs:0,modestbranding:1,iv_load_policy:3,playsinline:1},
       events:{
-        onReady:()=>{const w=document.getElementById('vd-wait');if(w)w.hidden=true},
+        onReady:()=>{const w=document.getElementById('vd-wait');if(w)w.hidden=true;vdVolume()},
         onStateChange:e=>{
-          if(e.data===YT.PlayerState.PLAYING)vdWatchTime();
+          if(e.data===YT.PlayerState.PLAYING){vdVolume();vdWatchTime()}
           else if(e.data===YT.PlayerState.ENDED)vdFinish();
         },
         onError:()=>vdRefund(v,'That video would not play. Your coins are back.')
       }
     });
   }).catch(()=>vdRefund(v,'YouTube would not load here. Your coins are back.'));
+}
+// YouTube remembers a muted player between visits, and the control bar is
+// hidden, so the sound is set from here and the bar carries its own volume.
+function vdVolume(){
+  const p=VD.player;if(!p||!p.setVolume)return;
+  try{
+    if(VD.muted||VD.vol<=0)p.mute();else{p.unMute();p.setVolume(VD.vol)}
+  }catch(e){}
+  const btn=document.getElementById('vd-mute');
+  if(btn)btn.innerHTML=(VD.muted||VD.vol<=0)?VD_ICON.off:VD_ICON.on;
+}
+function vdVolWire(){
+  const sl=document.getElementById('vd-vol'),btn=document.getElementById('vd-mute');
+  if(sl)sl.addEventListener('input',()=>{VD.vol=+sl.value;VD.muted=VD.vol<=0;vdVolume()});
+  if(btn)btn.addEventListener('click',()=>{
+    VD.muted=!VD.muted;
+    if(!VD.muted&&VD.vol<=0)VD.vol=70;
+    if(sl)sl.value=VD.muted?0:VD.vol;
+    vdVolume();
+  });
 }
 function vdWatchTime(){
   if(VD.tick)return;
@@ -318,6 +345,10 @@ const VIDEO_CHANGE={
 .vdx-box{width:min(1040px,100%);display:flex;flex-direction:column;gap:10px}
 .vdx-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .vdx-bar b{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vdx-vol{display:flex;align-items:center;gap:7px}
+.vdx-mute{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;border-radius:8px;width:32px;height:32px;display:grid;place-items:center;padding:0}
+.vdx-mute svg{width:18px;height:18px}
+.vdx-vol input[type=range]{width:110px}
 .vdx-left{font-variant-numeric:tabular-nums;font-weight:800;color:#ff6b6b;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);border-radius:99px;padding:4px 12px;white-space:nowrap}
 .vdx-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
 .vdx-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
