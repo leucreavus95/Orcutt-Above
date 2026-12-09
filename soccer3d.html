@@ -474,51 +474,76 @@ const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(F.BALL_R,40,28),
   new THREE.MeshLambertMaterial({map:ballTex}));
 ballMesh.castShadow=true;scene.add(ballMesh);
 
-/* ---------- the crowd's voice ----------
-   All made on the fly with Web Audio, no sound files: a steady murmur, a roar
-   and applause for a goal, a falling "awww" for a near miss, an "ooh" for a
-   save or the woodwork, and a clang off the post. Browsers only allow sound
-   after the first key press or tap, so it wakes up then. */
+/* ---------- the crowd ----------
+   Made on the fly with Web Audio, no sound files. The applause is built clap
+   by clap: thousands of short, sharp hand-claps, each with its own pitch and
+   timing, mixed into a buffer once when sound starts. A goal gets a horn,
+   whistles and big applause; a near miss or a save gets a short ripple of
+   applause; the woodwork clangs. Browsers only allow sound after the first
+   key press or tap, so it wakes up then. */
 const Crowd=(()=>{
-  let ac=null,master=null,noise=null,murmur=null,muted=false;
+  let ac=null,master=null,muted=false,bigClap=null,smallClap=null;
   const R=(a,b)=>a+Math.random()*(b-a);
+  // claps per second over time, shaped by `shape` (0..1 along the clip)
+  function applause(sec,peakRate,shape){
+    const sr=ac.sampleRate,n=Math.floor(sec*sr),out=new Float32Array(n*2);   // stereo, interleaved
+    let t=0;
+    while(t<sec){
+      const rate=Math.max(peakRate*0.12,peakRate*shape(t/sec));
+      t+=-Math.log(1-Math.random())/rate;            // claps arrive at random, like a real crowd
+      if(t>=sec)break;
+      const start=Math.floor(t*sr),f=R(700,2600),q=R(0.9,2.2),len=Math.floor(R(0.012,0.045)*sr);
+      const loud=R(0.25,1)*Math.min(1,shape(t/sec)*1.3),pan=R(0,1);
+      // a two-pole band-pass on white noise: the "pat" of two palms meeting
+      const w=2*Math.PI*f/sr,al=Math.sin(w)/(2*q),a0=1+al;
+      const b0=al/a0,b2=-al/a0,a1=-2*Math.cos(w)/a0,a2=(1-al)/a0;
+      let x1=0,x2=0,y1=0,y2=0;
+      for(let k=0;k<len&&start+k<n;k++){
+        const x=(Math.random()*2-1)*Math.exp(-k/(len*0.22));
+        const y=b0*x+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;
+        const i=(start+k)*2;out[i]+=y*loud*(1-pan*0.6);out[i+1]+=y*loud*(0.4+pan*0.6);
+      }
+    }
+    const buf=ac.createBuffer(2,n,sr),L=buf.getChannelData(0),Rt=buf.getChannelData(1);
+    // level it by its loudest stretch, not its single sharpest clap, then round off any peaks
+    let e=0,best=0;const win=Math.floor(sr*0.25);
+    for(let k=0;k<n;k++){e+=out[k*2]*out[k*2];if(k>=win)e-=out[(k-win)*2]*out[(k-win)*2];if(k%512===0)best=Math.max(best,e/win)}
+    const gain=0.32/Math.sqrt(best||1e-9);
+    for(let k=0;k<n;k++){L[k]=Math.tanh(out[k*2]*gain);Rt[k]=Math.tanh(out[k*2+1]*gain)}
+    return buf;
+  }
   function start(){
     if(ac)return;
     try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
     master=ac.createGain();master.gain.value=muted?0:0.9;master.connect(ac.destination);
-    // two seconds of pinkish noise, the raw material for every crowd sound
-    const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
-    let b0=0,b1=0,b2=0;
-    for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=0.997*b0+w*0.03;b1=0.985*b1+w*0.06;b2=0.95*b2+w*0.12;d[i]=(b0+b1+b2+w*0.05)*0.6}
-    noise=buf;
-    // the murmur that never stops, swelling and settling on its own
-    const src=loopNoise(),bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=520;bp.Q.value=0.6;
-    murmur=ac.createGain();murmur.gain.value=0.05;src.connect(bp).connect(murmur).connect(master);
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=0.13;lg.gain.value=0.018;lfo.connect(lg).connect(murmur.gain);lfo.start();
+    // a goal: bursts in, builds, then dies away over about five seconds
+    bigClap=applause(5.5,180,u=>u<0.03?0.3+u/0.03*0.7:u<0.45?1:Math.max(0.02,1-(u-0.45)/0.55));
+    // a near miss or a good save: a short, polite ripple
+    smallClap=applause(2.2,45,u=>u<0.05?0.4+u/0.05*0.6:Math.max(0.02,1-(u-0.05)/0.95));
   }
-  function loopNoise(){const n=ac.createBufferSource();n.buffer=noise;n.loop=true;n.loopStart=R(0,1);n.start(0,R(0,1.9));return n}
-  function env(g,t,peak,att,hold,rel){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);
-    g.gain.setValueAtTime(peak,t+att+hold);g.gain.exponentialRampToValueAtTime(0.0001,t+att+hold+rel)}
-  // a wash of noise shaped like many voices at once
-  function roar(t,peak,att,hold,rel,f0,f1){
-    const n=loopNoise(),bp=ac.createBiquadFilter(),g=ac.createGain();
-    bp.type='bandpass';bp.Q.value=0.8;bp.frequency.setValueAtTime(f0,t);bp.frequency.linearRampToValueAtTime(f1,t+att+hold+rel);
-    env(g,t,peak,att,hold,rel);n.connect(bp).connect(g).connect(master);n.stop(t+att+hold+rel+0.1);
+  function play(buf,vol,at){
+    const n=ac.createBufferSource(),g=ac.createGain();n.buffer=buf;g.gain.value=vol;
+    n.connect(g).connect(master);n.start(at);
   }
-  // one voice in the crowd, sung through two vowel filters, its pitch bending from p0 to p1
-  function voice(t,dur,p0,p1,f1,f2,vol){
-    const o=ac.createOscillator(),a=ac.createBiquadFilter(),b=ac.createBiquadFilter(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
-    o.type='sawtooth';o.frequency.setValueAtTime(p0,t);o.frequency.exponentialRampToValueAtTime(p1,t+dur);
-    v.frequency.value=R(4,7);vg.gain.value=p0*0.02;v.connect(vg).connect(o.frequency);
-    a.type='bandpass';a.frequency.value=f1;a.Q.value=5;b.type='bandpass';b.frequency.value=f2;b.Q.value=7;
-    const mix=ac.createGain();mix.gain.value=30;   // the vowel filters are narrow, so make up the levelo.connect(a).connect(mix);o.connect(b).connect(mix);
-    env(g,t,vol,Math.min(0.25,dur*0.25),dur*0.35,dur*0.4);mix.connect(g).connect(master);
-    o.start(t);v.start(t);o.stop(t+dur+0.1);v.stop(t+dur+0.1);
+  // a stadium air horn: three brassy notes together
+  function horn(t,dur){
+    const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.07,t+0.04);
+    g.gain.setValueAtTime(0.07,t+dur-0.12);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    [233,294,349].forEach(f=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;
+      o.connect(lp);o.start(t);o.stop(t+dur+0.05)});
+    lp.connect(g).connect(master);
   }
-  function clap(t,vol){
-    const n=ac.createBufferSource();n.buffer=noise;const hp=ac.createBiquadFilter(),g=ac.createGain();
-    hp.type='highpass';hp.frequency.value=R(900,1600);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
-    n.connect(hp).connect(g).connect(master);n.start(t,R(0,1.9));n.stop(t+0.07);
+  // a fan's two-note "wheet-whoo" whistle
+  function whistle(t){
+    const o=ac.createOscillator(),g=ac.createGain(),f=R(1700,2300);
+    o.type='sine';o.frequency.setValueAtTime(f*0.8,t);o.frequency.exponentialRampToValueAtTime(f*1.25,t+0.18);
+    o.frequency.setValueAtTime(f*1.1,t+0.3);o.frequency.exponentialRampToValueAtTime(f*0.75,t+0.62);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.07,t+0.03);
+    g.gain.setValueAtTime(0.07,t+0.2);g.gain.exponentialRampToValueAtTime(0.0001,t+0.26);
+    g.gain.setValueAtTime(0.0001,t+0.29);g.gain.exponentialRampToValueAtTime(0.06,t+0.32);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.64);
+    o.connect(g).connect(master);o.start(t);o.stop(t+0.7);
   }
   const ready=()=>{if(!ac)return false;if(ac.state==='suspended')ac.resume();return!muted};
   let last=0;const gap=s=>{const n=performance.now();if(n-last<s*1000)return false;last=n;return true};
@@ -526,22 +551,12 @@ const Crowd=(()=>{
     start,
     toggle(){muted=!muted;if(master)master.gain.value=muted?0:0.9;return muted},
     goal(){
-      if(!ready())return;const t=ac.currentTime+0.02;last=performance.now();
-      roar(t,0.55,0.18,2.2,2.6,700,1300);roar(t,0.3,0.1,1.2,1.8,1800,2400);
-      for(let i=0;i<26;i++)voice(t+R(0,1.6),R(0.6,1.6),R(260,520),R(300,640),R(700,900),R(1100,1500),0.05);
-      for(let i=0;i<70;i++)clap(t+R(1.2,4.6),R(0.05,0.14));
-      murmur.gain.setTargetAtTime(0.09,t,0.5);murmur.gain.setTargetAtTime(0.05,t+6,2);
+      if(!ready())return;const t=ac.currentTime+0.03;last=performance.now();
+      play(bigClap,1,t);horn(t+0.05,0.9);horn(t+1.15,0.5);horn(t+1.75,1.1);
+      for(let i=0;i<5;i++)whistle(t+R(0.4,3.2));
     },
-    aww(){   // the near miss: a breath in, then a long falling "awww"
-      if(!ready()||!gap(1.2))return;const t=ac.currentTime+0.02;
-      roar(t,0.12,0.12,0.35,1.2,900,420);
-      for(let i=0;i<20;i++){const p=R(170,330);voice(t+R(0,0.2),R(1.1,1.6),p,p*0.7,R(560,700),R(900,1100),0.045)}
-    },
-    ooh(){   // a save or the woodwork: a rising "ooh"
-      if(!ready()||!gap(0.8))return;const t=ac.currentTime+0.02;
-      roar(t,0.1,0.1,0.3,0.8,500,800);
-      for(let i=0;i<18;i++){const p=R(200,360);voice(t+R(0,0.15),R(0.8,1.2),p,p*1.25,R(300,380),R(800,950),0.045)}
-    },
+    aww(){if(!ready()||!gap(1.2))return;play(smallClap,0.55,ac.currentTime+0.15)},
+    ooh(){if(!ready()||!gap(0.8))return;play(smallClap,0.7,ac.currentTime+0.1)},
     clang(speed){
       if(!ready())return;const t=ac.currentTime+0.01,vol=Math.min(0.35,speed*0.7);
       [523,1312,2147,3020].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
