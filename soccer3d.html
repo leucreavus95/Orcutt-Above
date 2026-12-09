@@ -209,17 +209,6 @@ function doll(x,z){
   return{p,L,sh,list:Object.values(p),kick:0,face:1,roll:0,rollT:0,shuf:0,has:false};
 }
 const me=doll(-6,0);
-// where the player stands for every kickoff: back on their own half
-const START={pts:me.list.map(q=>({x:q.x,y:q.y,z:q.z})),face:me.face};
-function toKickoffSpot(){
-  me.list.forEach((q,i)=>{const s=START.pts[i];q.x=q.px=s.x;q.y=q.py=s.y;q.z=q.pz=s.z});
-  me.face=START.face;
-  // drop anything left over from the goal: a swing, a slide, a wound-up shot
-  me.kick=me.kickCd=me.kickHold=me.kickFlash=0;me.struck=false;
-  me.slide=me.slideCd=0;me.charging=false;me.charge=0;me.curl=me.curlT=0;
-  me.jumped=0;me.air=0;me.has=false;me.roll=me.rollT=0;me.shuf=0;
-  me.lastMx=me.lastMz=null;
-}
 
 // meshes: rounded limbs. Each piece is built at its resting length and only
 // stretched a little as the ragdoll moves, so the rounded ends stay round.
@@ -307,7 +296,7 @@ const aimM=new THREE.Matrix4();
 // how a kick sends the ball: shared by the real kick and the preview
 function kickVelocity(pow,quality,face){
   const fx=Math.cos(face),fz=Math.sin(face),P=(0.16+0.46*pow)*quality;
-  return{vx:fx*P,vz:fz*P,vy:0.04+0.15*pow*quality};
+  return{vx:fx*P,vz:fz*P,vy:0.03+0.1*pow*quality};
 }
 const CURL=0.0055;   // sideways pull per frame, per unit of spin and speed
 function curlStep(b,v){
@@ -357,8 +346,35 @@ const powerEl=document.getElementById('power'),powerFill=document.getElementById
 
 /* ---------- ball ---------- */
 const ball={x:0,y:3,z:0,px:0,py:3,pz:0,r:F.BALL_R};
-const ballMesh=new THREE.Mesh(new THREE.IcosahedronGeometry(F.BALL_R,2),
-  new THREE.MeshLambertMaterial({color:'#f4f6fa',flatShading:true}));
+// A proper football: 12 black pentagons and 20 white hexagons with dark seams,
+// painted into a texture from the shape of a truncated icosahedron.
+const ballTex=(()=>{
+  const t=(1+Math.sqrt(5))/2,V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]]
+    .map(v=>{const l=Math.hypot(...v);return v.map(c=>c/l)});
+  const Fc=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]
+    .map(f=>{const c=[0,1,2].map(i=>V[f[0]][i]+V[f[1]][i]+V[f[2]][i]),l=Math.hypot(...c);return c.map(x=>x/l)});
+  const C=[...V.map(v=>({v,pent:1})),...Fc.map(v=>({v,pent:0}))];
+  const W=1024,H=512,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d'),img=x.createImageData(W,H),d=img.data;
+  for(let j=0;j<H;j++){
+    const th=j/H*Math.PI,st=Math.sin(th),ct=Math.cos(th);
+    for(let i=0;i<W;i++){
+      const ph=i/W*Math.PI*2,px=-Math.cos(ph)*st,py=ct,pz=Math.sin(ph)*st;
+      let b1=-2,b2=-2,pent=0;
+      for(const c of C){const dd=px*c.v[0]+py*c.v[1]+pz*c.v[2];
+        // pentagon centres count for a little less, so they come out smaller, as on a real ball
+        const sc=c.pent?dd-0.035:dd;
+        if(sc>b1){b2=b1;b1=sc;pent=c.pent}else if(sc>b2)b2=sc}
+      const k=(j*W+i)*4,seam=b1-b2<0.012;
+      const col=seam?40:pent?22:244;
+      d[k]=col;d[k+1]=col;d[k+2]=pent||seam?col+4:col+2;d[k+3]=255;
+    }
+  }
+  x.putImageData(img,0,0);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
+})();
+const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(F.BALL_R,40,28),
+  new THREE.MeshLambertMaterial({map:ballTex}));
 ballMesh.castShadow=true;scene.add(ballMesh);
 
 /* ---------- goalkeepers ----------
@@ -495,6 +511,7 @@ function snapshot(){
   const a=[];me.list.forEach(q=>a.push(q.x,q.y,q.z));
   a.push(me.face,ball.x,ball.y,ball.z);
   keepers.forEach(k=>a.push(k.z,k.y,k.roll,k.hold?1:0,k.dive?1:0));
+  a.push(me.struckNow?1:0);me.struckNow=false;   // the moment the shot was hit
   return a;
 }
 function restore(a,b,f){
@@ -513,19 +530,30 @@ function goalScored(side){
 }
 function startReplay(){
   document.getElementById('goalflash').classList.remove('on');
-  replay.frames=rec.slice(-200);replay.t=0;replay.skip=false;replay.on=true;
+  // start the replay a little before the shot was hit, so you see who hit it
+  const last=rec.length-1,flag=r=>r[r.length-1]>0.5;
+  let hit=-1;for(let i=last;i>=0;i--)if(flag(rec[i])){hit=i;break}
+  if(hit<0){   // walked or dribbled it in: find when the player last had it
+    const hi=me.list.indexOf(me.p.hip)*3,n=me.list.length*3;
+    const near=r=>Math.hypot(r[n+1]-r[hi],r[n+3]-r[hi+2])<1.8;
+    for(let i=last;i>=0;i--)if(near(rec[i])){hit=i;break}
+  }
+  const from=Math.max(0,(hit<0?last-200:hit-80));
+  replay.frames=rec.slice(from);replay.hitAt=hit<0?0:hit-from;
+  replay.t=0;replay.skip=false;replay.on=true;
   replay.saved=snapshot();
   Object.keys(keys).forEach(k=>keys[k]=false);
   document.getElementById('replay').classList.add('on');
   const s=replay.side;
   // high up beside the box, looking across at the goal
   replay.cam.set(s*(F.L/2-11),6,(ball.z>0?-1:1)*12);
-  camera.position.copy(replay.cam);
+  restore(replay.frames[0],replay.frames[0],0);placeShoulders();
+  camera.position.set(me.p.hip.x-Math.cos(me.face)*5+Math.cos(me.face+1.2)*3,2.6,me.p.hip.z-Math.sin(me.face)*5+Math.sin(me.face+1.2)*3);
 }
 function endReplay(){
   replay.on=false;document.getElementById('replay').classList.remove('on');
-  toKickoffSpot();
-  camYawT=camYaw=0;               // camera back behind the player, facing the other goal
+  const a=replay.saved;restore(a,a,0);
+  me.list.forEach(q=>{q.px=q.x;q.py=q.y;q.pz=q.z});
   keepers.forEach(k=>{k.hold=0;k.dive=0;k.up=0;k.roll=0;k.y=0;k.vy=0;k.z=0});
   kickOff();
 }
@@ -805,8 +833,15 @@ function upright(grounded){
     });
     return;
   }
-  const lean=(p.hip.x-p.head.x)*0.03,leanZ=(p.hip.z-p.head.z)*0.03;
-  p.head.x+=lean;p.head.z+=leanZ;p.hip.x-=lean*0.35;p.hip.z-=leanZ*0.35;
+  // Keep the upper body stacked over the hips, with a slight lean into a run.
+  // The chest and head are pulled into place and their swing relative to the
+  // hips is damped, so the torso settles instead of circling round and round.
+  {const fx=Math.cos(me.face),fz=Math.sin(me.face),ln=Math.min(0.1,me.speed*0.55);
+   const tx=p.hip.x+fx*ln,tz=p.hip.z+fz*ln;
+   p.chest.x+=(tx-p.chest.x)*0.22;p.chest.z+=(tz-p.chest.z)*0.22;
+   p.head.x+=((p.hip.x+fx*ln*1.5)-p.head.x)*0.18;p.head.z+=((p.hip.z+fz*ln*1.5)-p.head.z)*0.18;
+   const hvx=p.hip.x-p.hip.px,hvz=p.hip.z-p.hip.pz;
+   [p.chest,p.head].forEach(q=>{q.px+=((q.x-q.px)-hvx)*0.2;q.pz+=((q.z-q.pz)-hvz)*0.2});}
   // standing up pulls both ways and is capped, so the body settles at its
   // own height instead of springing past it
   const lift=Math.max(-0.05,Math.min(0.055,((p.hip.y+0.76)-p.head.y)*0.12));
@@ -860,11 +895,11 @@ function upright(grounded){
     const lift=air?0.18:me.kick?0.12:0;
     const ox=Math.cos(side)*sign,oz=Math.sin(side)*sign;
     const ex=S.x+ox*(0.06+out*0.6)+fx*along*0.55,ez=S.z+oz*(0.06+out*0.6)+fz*along*0.55,ey=S.y-0.3+lift;
-    e.x+=(ex-e.x)*0.1;e.z+=(ez-e.z)*0.1;e.y+=(ey-e.y)*0.1;
+    e.x+=(ex-e.x)*0.16;e.z+=(ez-e.z)*0.16;e.y+=(ey-e.y)*0.16;
     // forearm bends forward on the swing, as arms do when running
     const bend=0.1+Math.min(0.22,me.speed*2.2)+Math.max(0,Math.cos(cyc))*armSwing*0.5;   // elbows bend more the faster you run
     const hx=ex+ox*(0.05+out*0.5)+fx*(along*0.9+bend),hz=ez+oz*(0.05+out*0.5)+fz*(along*0.9+bend),hy=ey-0.28+lift*1.2+Math.min(0.18,me.speed*1.2);
-    h.x+=(hx-h.x)*0.09;h.z+=(hz-h.z)*0.09;h.y+=(hy-h.y)*0.09;
+    h.x+=(hx-h.x)*0.15;h.z+=(hz-h.z)*0.15;h.y+=(hy-h.y)*0.15;
   });
   [p.head,p.chest].forEach(q=>{q.px+=(q.x-q.px)*0.06;q.pz+=(q.z-q.pz)*0.06});
 }
@@ -1032,7 +1067,7 @@ function kickStrike(){
   const v=kickVelocity(pow,quality,me.kickFace==null?me.face:me.kickFace);
   ball.px=ball.x-v.vx;ball.pz=ball.z-v.vz;ball.py=ball.y-v.vy;
   ball.spin=(me.kickCurl||0)*(0.4+0.6*pow);
-  me.kickFlash=10;
+  me.kickFlash=10;me.struckNow=true;
   return true;
 }
 /* ---------- render ---------- */
@@ -1094,10 +1129,19 @@ function render(now){
   if(replay.on){
     // the replay camera sits by the goal and follows the ball in
     const gx=replay.side*F.L/2;
-    camWant.set(replay.cam.x+(ball.x-gx)*0.35,replay.cam.y,replay.cam.z);
-    camera.position.lerp(camWant,0.06);
-    // keep both the ball and the goal in shot
-    lookWant.set(ball.x*0.6+gx*0.4,ball.y*0.5+0.6,ball.z*0.7);lookAt.lerp(lookWant,0.15);camera.lookAt(lookAt);
+    if(replay.t<replay.hitAt+8){
+      // first, the shooter: a camera off their shoulder as they line it up
+      const h=me.p.hip,f=me.face;
+      camWant.set(h.x-Math.cos(f)*4.6+Math.cos(f+1.2)*2.6,2.4,h.z-Math.sin(f)*4.6+Math.sin(f+1.2)*2.6);
+      camera.position.lerp(camWant,0.08);
+      lookWant.set(h.x*0.7+ball.x*0.3,1.0,h.z*0.7+ball.z*0.3);lookAt.lerp(lookWant,0.2);
+    }else{
+      // then follow the ball in from beside the goal, keeping the goal in shot
+      camWant.set(replay.cam.x+(ball.x-gx)*0.35,replay.cam.y,replay.cam.z);
+      camera.position.lerp(camWant,0.045);
+      lookWant.set(ball.x*0.6+gx*0.4,ball.y*0.5+0.6,ball.z*0.7);lookAt.lerp(lookWant,0.1);
+    }
+    camera.lookAt(lookAt);
   }else{
   camera.position.lerp(camWant,0.12);
   lookWant.set(hip.x+Math.cos(camYaw)*(3+aimCam*3),hip.y+0.45,hip.z+Math.sin(camYaw)*(3+aimCam*3));
@@ -1116,10 +1160,12 @@ function render(now){
 }
 // a probe, so the physics can be measured from outside while this is a test page
 window.__cam=(yaw)=>{camYawT=yaw;camYaw=yaw};
+window.__gk=GK;window.__keepers=keepers;
 window.__setBall=(x,y,z,vx,vy,vz)=>{ball.x=x;ball.y=y;ball.z=z;
   ball.px=x-(vx||0);ball.py=y-(vy||0);ball.pz=z-(vz||0)};
 window.__setPlayer=(x,z,face)=>{const dx=x-me.p.hip.x,dz=z-me.p.hip.z;
   me.list.forEach(q=>{q.x+=dx;q.z+=dz;q.px+=dx;q.pz+=dz});if(face!=null)me.face=face};
+window.__dbgP=()=>{const p=me.p;return{cx:p.chest.x-p.hip.x,cz:p.chest.z-p.hip.z,hx:p.head.x-p.chest.x,hz:p.head.z-p.chest.z,face:me.face}};
 window.__dbg=()=>({hipX:me.p.hip.x,hipZ:me.p.hip.z,hipY:me.p.hip.y,headY:me.p.head.y,
   speed:Math.hypot(me.p.hip.x-me.p.hip.px,me.p.hip.z-me.p.hip.pz),
   stride:me.stride||0,grounded:me.p.footL.y<0.24||me.p.footR.y<0.24,
