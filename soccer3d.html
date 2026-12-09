@@ -66,7 +66,7 @@ import * as THREE from './three.module.min.js';
 
 /* ---------- field constants, in metres ---------- */
 const F={L:46,W:28,GOAL_W:7.5,GOAL_H:2.6,GOAL_D:1.8,BALL_R:0.42,G:-15,
-  WALL_X:26,WALL_Z:16,WALL_BOUNCE:0.72};
+  WALL_X:26,WALL_Z:16,WALL_BOUNCE:0.3};
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#8fcdf2');
@@ -939,21 +939,21 @@ function ballStep(){
     goalScored(Math.sign(ball.x));
   }
   // Otherwise the arena is closed all the way round by the boards: the ball
-  // comes back off them into play, keeping most of its pace along the wall.
+  // drops back off them into play, losing most of its pace.
   const hx=F.WALL_X-ball.r,hz=F.WALL_Z-ball.r;
   if(Math.abs(ball.x)>hx){
     const v=ball.x-ball.px;   // its speed going in, taken before it is put back
     ball.x=Math.sign(ball.x)*hx;
     ball.px=ball.x+v*F.WALL_BOUNCE;
-    ball.pz=ball.z-(ball.z-ball.pz)*0.85;
-    ball.py=ball.y-(ball.y-ball.py)*0.8;ball.spin=0;
+    ball.pz=ball.z-(ball.z-ball.pz)*0.6;     // the boards soak up most of it: it plops back
+    ball.py=ball.y-(ball.y-ball.py)*0.35;ball.spin=0;
   }
   if(Math.abs(ball.z)>hz){
     const v=ball.z-ball.pz;
     ball.z=Math.sign(ball.z)*hz;
     ball.pz=ball.z+v*F.WALL_BOUNCE;
-    ball.px=ball.x-(ball.x-ball.px)*0.85;
-    ball.py=ball.y-(ball.y-ball.py)*0.8;ball.spin=0;
+    ball.px=ball.x-(ball.x-ball.px)*0.6;
+    ball.py=ball.y-(ball.y-ball.py)*0.35;ball.spin=0;
   }
   if(goalSolid(ball,0.25,0.55))ball.spin=0;
   if(ball.y>14){ball.y=14;ball.py=ball.y-(ball.y-ball.py)*0.3}
