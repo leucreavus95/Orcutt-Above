@@ -3,7 +3,7 @@
    REALM ENGINE: progression, gear, summoning, battles, quests, arena.
    Battle logic is pure (no DOM) so it can be tested headless.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:25,auto:true};
+const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:25,auto:true,maint:true,maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));

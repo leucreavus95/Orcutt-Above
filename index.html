@@ -3368,7 +3368,7 @@ const A={
     arcStop();s.coins-=a.cost;s.aPlays=(s.aPlays||0)+1;s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m};render()},
   arcQuit(){arcStop();ui.arc=null;render()},
 };
-if(typeof REALM_ACTIONS!=='undefined')Object.assign(A,REALM_ACTIONS);
+if(typeof REALM_ACTIONS!=='undefined'){const rlShut=fn=>function(d,el){if(ui.mode==='student'&&typeof rlCfg==='function'&&rlCfg().maint){toast(typeof rlMaintNote==='function'?rlMaintNote():'The Realm is closed for updates.');render();return}return fn.apply(this,arguments)};Object.keys(REALM_ACTIONS).forEach(k=>{A[k]=rlShut(REALM_ACTIONS[k])})}
 function setPath(k,v){const p=k.split('.');let o=state.settings;while(p.length>1)o=o[p.shift()];o[p[0]]=v}
 const CH={
   sort(el){ui.sort=el.value;render()},
