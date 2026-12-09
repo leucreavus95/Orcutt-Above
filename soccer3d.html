@@ -15,6 +15,8 @@
   .keys{position:fixed;bottom:10px;left:10px;font-size:13px;
     background:rgba(8,12,20,.72);border:1px solid rgba(255,255,255,.14);
     border-radius:10px;padding:9px 12px;pointer-events:none}
+  .snd{position:fixed;top:10px;right:10px;width:42px;height:42px;border-radius:12px;border:0;
+    background:rgba(8,12,20,.6);color:#fff;font-size:20px;cursor:pointer;z-index:5}
   .score{position:fixed;top:10px;left:50%;transform:translateX(-50%);
     font-size:30px;font-weight:800;letter-spacing:.04em;text-shadow:0 2px 8px #000}
   .note{position:fixed;bottom:10px;right:10px;font-size:12px;opacity:.72;max-width:240px;text-align:right}
@@ -52,7 +54,8 @@
 <body>
 <div class="score" id="score">0 – 0</div>
 <div class="hud" id="hud">starting…</div>
-<div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · Q E spin camera</div>
+<button class="snd" id="snd" title="Crowd sound (M)">🔊</button>
+<div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · Q E spin camera · M sound</div>
 <div class="note">Prototype. On a phone: drag the left side to run, drag elsewhere to turn the camera, hold KICK to power a shot.</div>
 <div class="goalflash" id="goalflash">GOAL!</div>
 <div class="replay" id="replay"><b>REPLAY</b><span>press any key or tap to skip</span></div>
@@ -134,31 +137,100 @@ function goal(sign){
 }
 goal(1);goal(-1);
 
-/* ---------- stands ---------- */
-const crowdTex=new THREE.CanvasTexture((()=>{
-  const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
-  x.fillStyle='#27304a';x.fillRect(0,0,256,64);
-  const cols=['#e8e4dc','#ffd60a','#4aa8ff','#ff5fa2','#9be15d','#ff9f1c'];
-  for(let i=0;i<900;i++){x.fillStyle=cols[i%cols.length];x.globalAlpha=.75;
-    x.beginPath();x.arc(Math.random()*256,Math.random()*64,1.6,0,7);x.fill()}
-  return c;
-})());
-crowdTex.wrapS=THREE.RepeatWrapping;crowdTex.repeat.set(6,1);
-[-1,1].forEach(s=>{
-  const stand=new THREE.Mesh(new THREE.BoxGeometry(F.L+16,5,3),
-    new THREE.MeshLambertMaterial({map:crowdTex}));
-  stand.position.set(0,2.5,s*(F.W/2+5));scene.add(stand);
-  // a big fan banner hung off the front of each stand
+/* ---------- stands ----------
+   Raked terraces all the way round, packed with fans drawn one by one: rows of
+   seats, shirts in every colour, faces, scarves and the odd flag. */
+const SKINS=['#f1d3b6','#e2b48e','#c98e64','#9c6644','#6e4630','#f6dcc5'];
+const SHIRTS=['#2f7fe0','#2f7fe0','#ffd60a','#e8434f','#ffffff','#23a55a','#ff8a3d','#8e5cf7','#1d2b4f','#2f7fe0'];
+const HAIRS=['#2b1d14','#4a2f1d','#7a4a24','#c9a26a','#111','#5b3b2a'];
+function crowdCanvas(seed){
+  let r=seed;const rnd=()=>((r=(r*16807)%2147483647)/2147483647);
+  const W=2048,H=1024,ROWS=12,rh=H/ROWS,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
+  for(let row=0;row<ROWS;row++){
+    const y0=row*rh,shade=0.55+0.45*(row/ROWS);   // back rows sit a little in shadow
+    // the concrete step and the row of seats
+    x.fillStyle='#3a4156';x.fillRect(0,y0,W,rh);
+    x.fillStyle='#2a3044';x.fillRect(0,y0+rh*0.82,W,rh*0.18);
+    const seatW=34;
+    for(let sx=0;sx<W;sx+=seatW){
+      x.fillStyle=row%2?'#1f5fb8':'#2a6fd0';x.fillRect(sx+3,y0+rh*0.5,seatW-6,rh*0.34);
+      if(rnd()<0.1)continue;                       // an empty seat now and then
+      const cx=sx+seatW/2+(rnd()-0.5)*6,shirt=SHIRTS[(rnd()*SHIRTS.length)|0];
+      const by=y0+rh*0.36+(rnd()-0.5)*6;
+      // shoulders and body
+      x.fillStyle=shirt;x.beginPath();x.roundRect(cx-12,by,24,rh*0.5,[9,9,3,3]);x.fill();
+      // arms up for some of them
+      if(rnd()<0.18){x.fillRect(cx-14,by-22,5,26);x.fillRect(cx+9,by-22,5,26)}
+      // head and hair
+      const hy=by-9;x.fillStyle=SKINS[(rnd()*SKINS.length)|0];x.beginPath();x.arc(cx,hy,8.5,0,7);x.fill();
+      x.fillStyle=HAIRS[(rnd()*HAIRS.length)|0];x.beginPath();x.arc(cx,hy-2,8.8,Math.PI*1.05,Math.PI*1.95);x.fill();
+      if(rnd()<0.12){x.fillStyle=rnd()<0.5?'#2f7fe0':'#ffd60a';x.fillRect(cx-11,by+2,22,5)}   // scarf
+      if(rnd()<0.025){x.fillStyle='#ddd';x.fillRect(cx+10,by-40,2,46);                       // a flag
+        x.fillStyle=SHIRTS[(rnd()*SHIRTS.length)|0];x.fillRect(cx+12,by-40,26,17)}
+    }
+    // light falls off towards the back
+    x.fillStyle=`rgba(10,14,30,${(1-shade)*0.8})`;x.fillRect(0,y0,W,rh);
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;
+  t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+const crowdTex=crowdCanvas(7),crowdTex2=crowdCanvas(91);
+const crowdMats=[];
+// one stand: a raked bank of fans rising away from the pitch, a wall in front, a roof above
+function stand(len,dist,rotY,tex,banner){
+  const g=new THREE.Group();g.rotation.y=rotY;scene.add(g);
+  const rise=8,depth=8,slope=Math.hypot(rise,depth),t=tex.clone();t.needsUpdate=true;t.repeat.set(len/26,1);
+  const mat=new THREE.MeshLambertMaterial({map:t});crowdMats.push(t);
+  const bank=new THREE.Mesh(new THREE.PlaneGeometry(len,slope),mat);
+  // tipped back so it climbs away from the pitch, facing the field and the sky
+  bank.position.set(0,1.4+rise/2,-(dist+depth/2));bank.rotation.x=-Math.atan2(depth,rise);g.add(bank);
+  if(banner){
+    // the fans hold a huge banner across the front rows
+    const ban=new THREE.Mesh(new THREE.PlaneGeometry(13,2.45),new THREE.MeshLambertMaterial({map:banner}));
+    const along=2.3,n=0.06;
+    ban.position.set(-4,1.4+along*rise/slope+n*depth/slope,-(dist+along*depth/slope)+n*rise/slope);
+    ban.rotation.x=bank.rotation.x;g.add(ban);
+  }
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(len,1.4,0.4),new THREE.MeshLambertMaterial({color:'#2b3245'}));
+  wall.position.set(0,0.7,-dist);g.add(wall);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(len,rise+4,0.5),new THREE.MeshLambertMaterial({color:'#262c3d'}));
+  back.position.set(0,(rise+4)/2,-(dist+depth+0.3));g.add(back);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(len+1,0.35,depth+3),new THREE.MeshLambertMaterial({color:'#e9edf3'}));
+  roof.position.set(0,rise+4.4,-(dist+depth/2-1));roof.rotation.x=-0.08;g.add(roof);
+  for(let px=-len/2+4;px<=len/2-4;px+=12){
+    const col=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,rise+4,8),new THREE.MeshLambertMaterial({color:'#c9d1dc'}));
+    col.position.set(px,(rise+4)/2,-(dist+depth));g.add(col);
+  }
+  g.updateMatrixWorld(true);
+  return g;
+}
+// built facing the pitch from -z, then turned round to each side and end
+{
+  const sides=F.L+24,ends=F.W+10;
+  const a=stand(sides,F.WALL_Z+1.8,0,crowdTex,chrisBanner()),b=stand(sides,F.WALL_Z+1.8,Math.PI,crowdTex2,chrisBanner());
+  const c=stand(ends,F.WALL_X+1.8,Math.PI/2,crowdTex2),d=stand(ends,F.WALL_X+1.8,-Math.PI/2,crowdTex);
+}
+// the sky: a soft gradient dome, deep blue overhead and hazy at the rim
+{
+  const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#3f8fdc');g.addColorStop(0.55,'#8fcdf2');g.addColorStop(1,'#d8eefa');
+  x.fillStyle=g;x.fillRect(0,0,4,256);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false}));
+  scene.add(sky);
+}
+// a thank-you to Chris, who tested this game and hunted down its bugs
+function chrisBanner(){
   const bc=document.createElement('canvas');bc.width=1024;bc.height=192;const b=bc.getContext('2d');
   b.fillStyle='#fdfaf2';b.fillRect(0,0,1024,192);
   b.fillStyle='#e8434f';b.fillRect(0,0,1024,14);b.fillRect(0,178,1024,14);
   b.fillStyle='#1d2b4f';b.font='900 66px system-ui';b.textAlign='center';b.textBaseline='middle';
   b.fillText('THANK YOU, CHRIS!',512,80);
   b.fillStyle='#e8434f';b.font='800 34px system-ui';b.fillText('CHIEF BUG HUNTER · RECESS RUMBLE',512,142);
-  const bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
-  const ban=new THREE.Mesh(new THREE.PlaneGeometry(12,2.25),new THREE.MeshLambertMaterial({map:bt}));
-  ban.position.set(s*-4,3.3,s*(F.W/2+3.45));ban.rotation.y=s>0?Math.PI:0;ban.rotation.x=s>0?0.06:-0.06;scene.add(ban);
-});
+  const bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;return bt;
+}
 
 /* ---------- boards round the pitch: what the ball bounces back off ---------- */
 const boardTex=new THREE.CanvasTexture((()=>{
@@ -402,6 +474,93 @@ const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(F.BALL_R,40,28),
   new THREE.MeshLambertMaterial({map:ballTex}));
 ballMesh.castShadow=true;scene.add(ballMesh);
 
+/* ---------- the crowd's voice ----------
+   All made on the fly with Web Audio, no sound files: a steady murmur, a roar
+   and applause for a goal, a falling "awww" for a near miss, an "ooh" for a
+   save or the woodwork, and a clang off the post. Browsers only allow sound
+   after the first key press or tap, so it wakes up then. */
+const Crowd=(()=>{
+  let ac=null,master=null,noise=null,murmur=null,muted=false;
+  const R=(a,b)=>a+Math.random()*(b-a);
+  function start(){
+    if(ac)return;
+    try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+    master=ac.createGain();master.gain.value=muted?0:0.9;master.connect(ac.destination);
+    // two seconds of pinkish noise, the raw material for every crowd sound
+    const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+    let b0=0,b1=0,b2=0;
+    for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=0.997*b0+w*0.03;b1=0.985*b1+w*0.06;b2=0.95*b2+w*0.12;d[i]=(b0+b1+b2+w*0.05)*0.6}
+    noise=buf;
+    // the murmur that never stops, swelling and settling on its own
+    const src=loopNoise(),bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=520;bp.Q.value=0.6;
+    murmur=ac.createGain();murmur.gain.value=0.05;src.connect(bp).connect(murmur).connect(master);
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=0.13;lg.gain.value=0.018;lfo.connect(lg).connect(murmur.gain);lfo.start();
+  }
+  function loopNoise(){const n=ac.createBufferSource();n.buffer=noise;n.loop=true;n.loopStart=R(0,1);n.start(0,R(0,1.9));return n}
+  function env(g,t,peak,att,hold,rel){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);
+    g.gain.setValueAtTime(peak,t+att+hold);g.gain.exponentialRampToValueAtTime(0.0001,t+att+hold+rel)}
+  // a wash of noise shaped like many voices at once
+  function roar(t,peak,att,hold,rel,f0,f1){
+    const n=loopNoise(),bp=ac.createBiquadFilter(),g=ac.createGain();
+    bp.type='bandpass';bp.Q.value=0.8;bp.frequency.setValueAtTime(f0,t);bp.frequency.linearRampToValueAtTime(f1,t+att+hold+rel);
+    env(g,t,peak,att,hold,rel);n.connect(bp).connect(g).connect(master);n.stop(t+att+hold+rel+0.1);
+  }
+  // one voice in the crowd, sung through two vowel filters, its pitch bending from p0 to p1
+  function voice(t,dur,p0,p1,f1,f2,vol){
+    const o=ac.createOscillator(),a=ac.createBiquadFilter(),b=ac.createBiquadFilter(),g=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();
+    o.type='sawtooth';o.frequency.setValueAtTime(p0,t);o.frequency.exponentialRampToValueAtTime(p1,t+dur);
+    v.frequency.value=R(4,7);vg.gain.value=p0*0.02;v.connect(vg).connect(o.frequency);
+    a.type='bandpass';a.frequency.value=f1;a.Q.value=5;b.type='bandpass';b.frequency.value=f2;b.Q.value=7;
+    const mix=ac.createGain();mix.gain.value=30;   // the vowel filters are narrow, so make up the levelo.connect(a).connect(mix);o.connect(b).connect(mix);
+    env(g,t,vol,Math.min(0.25,dur*0.25),dur*0.35,dur*0.4);mix.connect(g).connect(master);
+    o.start(t);v.start(t);o.stop(t+dur+0.1);v.stop(t+dur+0.1);
+  }
+  function clap(t,vol){
+    const n=ac.createBufferSource();n.buffer=noise;const hp=ac.createBiquadFilter(),g=ac.createGain();
+    hp.type='highpass';hp.frequency.value=R(900,1600);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+    n.connect(hp).connect(g).connect(master);n.start(t,R(0,1.9));n.stop(t+0.07);
+  }
+  const ready=()=>{if(!ac)return false;if(ac.state==='suspended')ac.resume();return!muted};
+  let last=0;const gap=s=>{const n=performance.now();if(n-last<s*1000)return false;last=n;return true};
+  return{
+    start,
+    toggle(){muted=!muted;if(master)master.gain.value=muted?0:0.9;return muted},
+    goal(){
+      if(!ready())return;const t=ac.currentTime+0.02;last=performance.now();
+      roar(t,0.55,0.18,2.2,2.6,700,1300);roar(t,0.3,0.1,1.2,1.8,1800,2400);
+      for(let i=0;i<26;i++)voice(t+R(0,1.6),R(0.6,1.6),R(260,520),R(300,640),R(700,900),R(1100,1500),0.05);
+      for(let i=0;i<70;i++)clap(t+R(1.2,4.6),R(0.05,0.14));
+      murmur.gain.setTargetAtTime(0.09,t,0.5);murmur.gain.setTargetAtTime(0.05,t+6,2);
+    },
+    aww(){   // the near miss: a breath in, then a long falling "awww"
+      if(!ready()||!gap(1.2))return;const t=ac.currentTime+0.02;
+      roar(t,0.12,0.12,0.35,1.2,900,420);
+      for(let i=0;i<20;i++){const p=R(170,330);voice(t+R(0,0.2),R(1.1,1.6),p,p*0.7,R(560,700),R(900,1100),0.045)}
+    },
+    ooh(){   // a save or the woodwork: a rising "ooh"
+      if(!ready()||!gap(0.8))return;const t=ac.currentTime+0.02;
+      roar(t,0.1,0.1,0.3,0.8,500,800);
+      for(let i=0;i<18;i++){const p=R(200,360);voice(t+R(0,0.15),R(0.8,1.2),p,p*1.25,R(300,380),R(800,950),0.045)}
+    },
+    clang(speed){
+      if(!ready())return;const t=ac.currentTime+0.01,vol=Math.min(0.35,speed*0.7);
+      [523,1312,2147,3020].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+        g.gain.setValueAtTime(vol/(i+1),t);g.gain.exponentialRampToValueAtTime(0.0001,t+1.2/(i*0.6+1));
+        o.connect(g).connect(master);o.start(t);o.stop(t+1.3)});
+    },
+    thud(speed){   // boot on ball
+      if(!ready())return;const t=ac.currentTime+0.005,o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(60,t+0.12);
+      g.gain.setValueAtTime(Math.min(0.5,0.15+speed),t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+      o.connect(g).connect(master);o.start(t);o.stop(t+0.2);
+    },
+  };
+})();
+addEventListener('keydown',e=>{Crowd.start();if(e.code==='KeyM'){const m=Crowd.toggle();document.getElementById('snd').textContent=m?'🔇':'🔊'}},true);
+addEventListener('pointerdown',()=>Crowd.start(),true);
+document.getElementById('snd').addEventListener('click',e=>{e.stopPropagation();Crowd.start();
+  const m=Crowd.toggle();e.currentTarget.textContent=m?'🔇':'🔊'});
+
 /* ---------- goalkeepers ----------
    One in each goal, run by the computer. They shuffle across the line to
    cover the shot, read where it is going a beat late (so a good shot still
@@ -504,10 +663,11 @@ function keeperStep(k){
     if(nx*s>-0.25){nx=-s*0.6+nx*0.4;const L=Math.hypot(nx,ny,nz);nx/=L;ny/=L;nz/=L}
     ball.x=p.x+nx*m;ball.y=p.y+ny*m;ball.z=p.z+nz*m;
     const vx=ball.x-ball.px,vy=ball.y-ball.py,vz=ball.z-ball.pz,sp=Math.hypot(vx,vy,vz);
-    if(sp<GK.catchBelow&&!k.holdCd&&(p.hand||!k.dive)){k.touches=(k.touches||0)+1;k.hold=40;k.dive=0;k.up=10;ball.spin=0;return}
+    if(sp<GK.catchBelow&&!k.holdCd&&(p.hand||!k.dive)){k.touches=(k.touches||0)+1;if(shot){Crowd.ooh();shot=null}k.hold=40;k.dive=0;k.up=10;ball.spin=0;return}
     const vn=vx*nx+vy*ny+vz*nz;
     if(vn<0){const e=0.45;ball.px=ball.x-(vx-(1+e)*vn*nx);ball.py=ball.y-(vy-(1+e)*vn*ny);ball.pz=ball.z-(vz-(1+e)*vn*nz)}
     ball.spin=0;k.holdCd=Math.max(k.holdCd,10);k.touches=(k.touches||0)+1;
+    if(sp>0.22&&shot){Crowd.ooh();shot=null}
     break;
   }
 }
@@ -550,7 +710,7 @@ function restore(a,b,f){
 function goalScored(side){
   score[side>0?0:1]++;
   document.getElementById('score').textContent=score[0]+' – '+score[1];
-  celebrate=50;replay.side=side;
+  celebrate=50;replay.side=side;shot=null;Crowd.goal();crowdJump=1;
   document.getElementById('goalflash').classList.add('on');
 }
 function startReplay(){
@@ -798,6 +958,7 @@ function step(dt){
   govern();
   ballStep();
   keepers.forEach(keeperStep);
+  shotWatch();
   holdTick();
   rec.push(snapshot());if(rec.length>REC_N)rec.shift();
   if(celebrate&&--celebrate===0)startReplay();
@@ -931,6 +1092,25 @@ function upright(grounded){
 // The goals are solid: posts and crossbar are hard, and the net is a box you
 // can only get into through the mouth. Works for the ball and for each part
 // of a player. net/post are how much bounce each gives back.
+let shot=null,crowdJump=0;
+// the ball off a post or the bar: a clang, and an "ooh" if it was a shot
+function woodwork(q){
+  if(q!==ball)return;
+  const sp=Math.hypot(q.x-q.px,q.y-q.py,q.z-q.pz);
+  if(sp>0.08)Crowd.clang(sp);
+  if(sp>0.18&&shot){Crowd.ooh();shot=null}
+}
+// a shot that goes past the goal line wide or over: the closer, the louder the "awww"
+function shotWatch(){
+  if(!shot)return;
+  if(--shot.t<=0){shot=null;return}
+  const L2=F.L/2;
+  if(Math.abs(ball.x)>L2+0.2&&!celebrate){
+    const wide=Math.max(0,Math.abs(ball.z)-F.GOAL_W/2),over=Math.max(0,ball.y-F.GOAL_H);
+    if(wide<6&&over<4)Crowd.aww();
+    shot=null;
+  }
+}
 function bounceOff(q,nx,ny,nz,e){
   const vx=q.x-q.px,vy=q.y-q.py,vz=q.z-q.pz,vn=vx*nx+vy*ny+vz*nz;
   if(vn>=0)return;
@@ -945,12 +1125,12 @@ function goalSolid(q,net,post,mode){
   for(const pz of [-GW,GW]){
     if(q.y>GH+r)continue;
     const dx=q.x-s*L2,dz=q.z-pz,d=Math.hypot(dx,dz),m=r+PR;
-    if(d<m&&d>1e-5){const nx=dx/d,nz=dz/d;q.x=s*L2+nx*m;q.z=pz+nz*m;bounceOff(q,nx,0,nz,post);hit=true}
+    if(d<m&&d>1e-5){const nx=dx/d,nz=dz/d;q.x=s*L2+nx*m;q.z=pz+nz*m;woodwork(q);bounceOff(q,nx,0,nz,post);hit=true}
   }
   // crossbar
   if(Math.abs(q.z)<GW){
     const dx=q.x-s*L2,dy=q.y-GH,d=Math.hypot(dx,dy),m=r+PR;
-    if(d<m&&d>1e-5){const nx=dx/d,ny=dy/d;q.x=s*L2+nx*m;q.y=GH+ny*m;bounceOff(q,nx,ny,0,post);hit=true}
+    if(d<m&&d>1e-5){const nx=dx/d,ny=dy/d;q.x=s*L2+nx*m;q.y=GH+ny*m;woodwork(q);bounceOff(q,nx,ny,0,post);hit=true}
   }
   // the net box, from x = L2 to L2 + D
   const lx=s*q.x,lpx=s*q.px;
@@ -1092,7 +1272,9 @@ function kickStrike(){
   const v=kickVelocity(pow,quality,me.kickFace==null?me.face:me.kickFace);
   ball.px=ball.x-v.vx;ball.pz=ball.z-v.vz;ball.py=ball.y-v.vy;
   ball.spin=(me.kickCurl||0)*(0.4+0.6*pow);
-  me.kickFlash=10;me.struckNow=true;
+  me.kickFlash=10;me.struckNow=true;Crowd.thud(Math.hypot(v.vx,v.vz));
+  // remember the shot, so the crowd can react to how it ends
+  shot=Math.hypot(v.vx,v.vz)>0.2?{t:200,dir:Math.sign(v.vx)||1}:null;
   return true;
 }
 /* ---------- render ---------- */
@@ -1125,6 +1307,8 @@ function render(now){
   else{let n=0;while(stepAcc>=1000/60&&n<5){step(1/60);stepAcc-=1000/60;n++}}
   replay.last=now;
   keepersDraw();
+  if(crowdJump>0){crowdJump=Math.max(0,crowdJump-0.004);
+    const bounce=Math.abs(Math.sin(now/90))*0.012*Math.min(1,crowdJump*3);crowdMats.forEach((t,i)=>t.offset.y=bounce*(i%2?1:-1))}
   bones.forEach(placeBone);
   joints.forEach(j=>{const q=ptOf(j.k);j.m.position.set(q.x,q.y,q.z)});
   head.position.set(me.p.head.x,me.p.head.y+0.12,me.p.head.z);
