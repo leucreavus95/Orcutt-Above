@@ -56,7 +56,7 @@ import * as THREE from './three.module.min.js';
 
 /* ---------- field constants, in metres ---------- */
 const F={L:46,W:28,GOAL_W:7.5,GOAL_H:2.6,GOAL_D:1.8,BALL_R:0.42,G:-15,
-  WALL_X:26,WALL_Z:16,WALL_BOUNCE:0.34};
+  WALL_X:26,WALL_Z:16,WALL_BOUNCE:0.72};
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#8fcdf2');
@@ -139,6 +139,25 @@ crowdTex.wrapS=THREE.RepeatWrapping;crowdTex.repeat.set(6,1);
     new THREE.MeshLambertMaterial({map:crowdTex}));
   stand.position.set(0,2.5,s*(F.W/2+5));scene.add(stand);
 });
+
+/* ---------- boards round the pitch: what the ball bounces back off ---------- */
+const boardTex=new THREE.CanvasTexture((()=>{
+  const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');
+  const cols=['#1d6fd8','#ffd60a','#e8434f','#23a55a'];
+  for(let i=0;i<4;i++){x.fillStyle=cols[i];x.fillRect(i*128,0,128,64);
+    x.fillStyle='rgba(255,255,255,.9)';x.font='900 30px system-ui';x.textAlign='center';x.textBaseline='middle';
+    x.fillText(['ORCUTT','ABOVE','RECESS','RUMBLE'][i],i*128+64,34)}
+  return c;
+})());
+boardTex.wrapS=THREE.RepeatWrapping;boardTex.colorSpace=THREE.SRGBColorSpace;
+function board(len,x,z,rotY){
+  const t=boardTex.clone();t.needsUpdate=true;t.repeat.set(len/12,1);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(len,1,0.2),[0,1,2,3,4,5].map(i=>i>=4?
+    new THREE.MeshLambertMaterial({map:t}):new THREE.MeshLambertMaterial({color:'#20283a'})));
+  m.position.set(x,0.5,z);m.rotation.y=rotY;m.castShadow=m.receiveShadow=true;scene.add(m);
+}
+board(F.WALL_X*2+0.4,0,-(F.WALL_Z+0.1),0);board(F.WALL_X*2+0.4,0,F.WALL_Z+0.1,Math.PI);
+board(F.WALL_Z*2,-(F.WALL_X+0.1),0,Math.PI/2);board(F.WALL_Z*2,F.WALL_X+0.1,0,-Math.PI/2);
 
 /* ---------- the student's face, as a texture ---------- */
 const AVATAR_SVG=`<svg xmlns="http://www.w3.org/2000/svg" class="av" viewBox="56 38 88 88" width="256" height="256" role="img" aria-label="Avatar" style="--d:-0.03s"><defs><radialGradient id="a9hl" cx=".42" cy=".34" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -245,15 +264,74 @@ const shoes=['footL','footR'].map(k=>{
   m.castShadow=true;scene.add(m);return{k,m};
 });
 
-/* ---------- aim arrow, painted on the grass while a kick is wound up ---------- */
-const aim=(()=>{
-  const sh=new THREE.Shape();
-  sh.moveTo(0,-0.09);sh.lineTo(0.8,-0.09);sh.lineTo(0.8,-0.22);sh.lineTo(1.1,0);
-  sh.lineTo(0.8,0.22);sh.lineTo(0.8,0.09);sh.lineTo(0,0.09);sh.closePath();
+/* ---------- shot preview: the ball's actual path, while a kick is wound up ----------
+   A ribbon on the grass under the flight, dots for the ball's height, and an
+   arrowhead where it ends up. It is worked out with the same physics as the
+   real ball, so a curling shot shows its curl. */
+const AIM_N=46;
+const aimMat=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide});
+const aimGeo=new THREE.BufferGeometry();
+aimGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(AIM_N*2*3),3));
+{const idx=[];for(let k=0;k<AIM_N-1;k++){const a=k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}aimGeo.setIndex(idx)}
+const aim=new THREE.Mesh(aimGeo,aimMat);aim.renderOrder=3;aim.frustumCulled=false;aim.visible=false;scene.add(aim);
+const aimHead=(()=>{
+  const sh=new THREE.Shape();sh.moveTo(0,-0.32);sh.lineTo(0.5,0);sh.lineTo(0,0.32);sh.closePath();
   const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.85,depthWrite:false,side:THREE.DoubleSide}));
-  m.position.y=0.05;m.renderOrder=3;m.visible=false;scene.add(m);return m;
+  const m=new THREE.Mesh(g,aimMat);m.renderOrder=3;m.visible=false;scene.add(m);return m;
 })();
+const aimDots=new THREE.InstancedMesh(new THREE.SphereGeometry(0.07,8,6),
+  new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.75}),24);
+aimDots.visible=false;aimDots.frustumCulled=false;scene.add(aimDots);
+const aimM=new THREE.Matrix4();
+// how a kick sends the ball: shared by the real kick and the preview
+function kickVelocity(pow,quality,face){
+  const fx=Math.cos(face),fz=Math.sin(face),P=(0.16+0.46*pow)*quality;
+  return{vx:fx*P,vz:fz*P,vy:0.04+0.15*pow*quality};
+}
+const CURL=0.0055;   // sideways pull per frame, per unit of spin and speed
+function curlStep(b,v){
+  // spin bends the ball sideways, across its line of travel
+  const sp=Math.hypot(v.vx,v.vz);
+  if(Math.abs(b.spin||0)<0.01||sp<0.04)return;
+  const a=b.spin*CURL*sp;
+  const ox=v.vx,oz=v.vz;v.vx+=-oz/sp*a;v.vz+=ox/sp*a;
+}
+function predictShot(pow,spin){
+  const p=me.p,fx=Math.cos(me.face),fz=Math.sin(me.face);
+  const near=Math.hypot(ball.x-p.hip.x,ball.z-p.hip.z)<1.6;
+  const b={x:near?ball.x:p.hip.x+fx*0.6,y:near?Math.max(ball.y,ball.r):ball.r,z:near?ball.z:p.hip.z+fz*0.6,spin};
+  const v=kickVelocity(pow,1,me.face),pts=[];
+  for(let k=0;k<160&&pts.length<AIM_N;k++){
+    curlStep(b,v);
+    v.vx*=0.995;v.vy=v.vy*0.995+F.G/3600;v.vz*=0.995;
+    b.x+=v.vx;b.y+=v.vy;b.z+=v.vz;
+    if(b.y<ball.r){b.y=ball.r;v.vy=-v.vy*0.62;v.vx*=0.985;v.vz*=0.985;b.spin*=0.9}
+    b.spin*=b.y>ball.r+0.01?0.985:0.95;
+    if(k%3===0)pts.push({x:b.x,y:b.y,z:b.z});
+    if(Math.abs(b.x)>F.WALL_X-ball.r||Math.abs(b.z)>F.WALL_Z-ball.r){pts.push({x:b.x,y:b.y,z:b.z});break}
+    if(Math.hypot(v.vx,v.vz)<0.01)break;
+  }
+  return pts;
+}
+function drawAim(pow,spin,col){
+  const pts=predictShot(pow,spin),pos=aimGeo.attributes.position.array;
+  const w=0.07+pow*0.07;
+  for(let k=0;k<AIM_N;k++){
+    const a=pts[Math.min(k,pts.length-1)],b=pts[Math.min(k+1,pts.length-1)],c=pts[Math.max(0,Math.min(k,pts.length-1)-1)];
+    let dx=b.x-c.x,dz=b.z-c.z;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+    const ww=k>=pts.length-1?0:w;
+    pos[k*6]=a.x-dz*ww;pos[k*6+1]=0.05;pos[k*6+2]=a.z+dx*ww;
+    pos[k*6+3]=a.x+dz*ww;pos[k*6+4]=0.05;pos[k*6+5]=a.z-dx*ww;
+  }
+  aimGeo.attributes.position.needsUpdate=true;
+  const e=pts[pts.length-1],f=pts[Math.max(0,pts.length-2)];
+  aimHead.position.set(e.x,0.05,e.z);aimHead.rotation.y=-Math.atan2(e.z-f.z,e.x-f.x);
+  let n=0;
+  for(let k=1;k<pts.length&&n<24;k+=2){const q=pts[k];if(q.y<0.6)continue;
+    aimM.makeTranslation(q.x,q.y,q.z);aimDots.setMatrixAt(n++,aimM)}
+  aimDots.count=n;aimDots.instanceMatrix.needsUpdate=true;
+  aimMat.color.copy(col);aimDots.material.color.copy(col);
+}
 const powerEl=document.getElementById('power'),powerFill=document.getElementById('powerFill');
 
 /* ---------- ball ---------- */
@@ -391,8 +469,12 @@ function step(dt){
     let d=want-me.face;
     while(d>Math.PI)d-=Math.PI*2;
     while(d<-Math.PI)d+=Math.PI*2;
-    if(!me.shuf)me.face+=d*(me.has?0.14:0.22);   // held still while shuffling
+    // winding up, the aim swings round slowly; the rest of the turn becomes curl
+    if(!me.shuf&&!me.kick)me.face+=d*(me.charging?0.012:me.has?0.14:0.22);   // and held through the swing   // held still while shuffling
+    if(me.charging)me.curlT=Math.max(-1,Math.min(1,d*1.6));
   }
+  if(!moving||!me.charging)me.curlT=0;
+  me.curl=(me.curl||0)+((me.curlT||0)-(me.curl||0))*0.12;
   me.speed=Math.hypot(vx,vz);
 
   if(keys.Space&&grounded&&!me.jumped){
@@ -406,7 +488,7 @@ function step(dt){
   // boot comes through when you let go
   if(keys.KeyJ&&!me.kick&&!me.kickCd&&!me.slide){me.charging=true;me.charge=Math.min(1,(me.charge||0)+1/48)}
   else if(me.charging&&!keys.KeyJ){
-    me.charging=false;me.kickPow=Math.max(0.15,me.charge);me.charge=0;
+    me.charging=false;me.kickPow=Math.max(0.15,me.charge);me.kickCurl=me.curl||0;me.kickFace=me.face;me.charge=0;
     me.kick=14;me.kickCd=26;me.struck=false;me.kickV=me.speed;me.kickHold=26;
   }
   if(me.slide||me.kick){me.charging=false;me.charge=0}
@@ -455,6 +537,7 @@ function step(dt){
       c.a.x+=ox;c.a.y+=oy;c.a.z+=oz;c.b.x-=ox;c.b.y-=oy;c.b.z-=oz;
     });
     me.list.forEach(floor);
+    me.list.forEach(q=>goalSolid(q,0,0));
   }
   govern();
   ballStep();
@@ -579,6 +662,51 @@ function upright(grounded){
   });
   [p.head,p.chest].forEach(q=>{q.px+=(q.x-q.px)*0.06;q.pz+=(q.z-q.pz)*0.06});
 }
+// The goals are solid: posts and crossbar are hard, and the net is a box you
+// can only get into through the mouth. Works for the ball and for each part
+// of a player. net/post are how much bounce each gives back.
+function bounceOff(q,nx,ny,nz,e){
+  const vx=q.x-q.px,vy=q.y-q.py,vz=q.z-q.pz,vn=vx*nx+vy*ny+vz*nz;
+  if(vn>=0)return;
+  q.px=q.x-(vx-(1+e)*vn*nx);q.py=q.y-(vy-(1+e)*vn*ny);q.pz=q.z-(vz-(1+e)*vn*nz);
+}
+const PR=0.13;
+function goalSolid(q,net,post){
+  const L2=F.L/2,D=F.GOAL_D,GW=F.GOAL_W/2,GH=F.GOAL_H,r=q.r;
+  if(Math.abs(q.x)<L2-r-PR-0.2)return false;
+  const s=Math.sign(q.x)||1;let hit=false;
+  // posts
+  for(const pz of [-GW,GW]){
+    if(q.y>GH+r)continue;
+    const dx=q.x-s*L2,dz=q.z-pz,d=Math.hypot(dx,dz),m=r+PR;
+    if(d<m&&d>1e-5){const nx=dx/d,nz=dz/d;q.x=s*L2+nx*m;q.z=pz+nz*m;bounceOff(q,nx,0,nz,post);hit=true}
+  }
+  // crossbar
+  if(Math.abs(q.z)<GW){
+    const dx=q.x-s*L2,dy=q.y-GH,d=Math.hypot(dx,dy),m=r+PR;
+    if(d<m&&d>1e-5){const nx=dx/d,ny=dy/d;q.x=s*L2+nx*m;q.y=GH+ny*m;bounceOff(q,nx,ny,0,post);hit=true}
+  }
+  // the net box, from x = L2 to L2 + D
+  const lx=s*q.x,lpx=s*q.px;
+  const near=lx>L2-r&&lx<L2+D+r&&Math.abs(q.z)<GW+r&&q.y<GH+r;
+  if(!near)return hit;
+  const wasIn=lpx>L2-r*0.5&&lpx<L2+D&&Math.abs(q.pz)<GW&&q.py<GH;
+  if(wasIn&&lx>L2-r*0.5){
+    // inside the goal: the back, sides and roof hold it in
+    if(lx>L2+D-r){q.x=s*(L2+D-r);bounceOff(q,-s,0,0,net);hit=true}
+    if(Math.abs(q.z)>GW-r){const sz=Math.sign(q.z);q.z=sz*(GW-r);bounceOff(q,0,0,-sz,net);hit=true}
+    if(q.y>GH-r){q.y=GH-r;bounceOff(q,0,-1,0,net);hit=true}
+    return hit;
+  }
+  if(lx<L2&&Math.abs(q.z)<GW&&q.y<GH)return hit;   // still out in front of the mouth
+  // outside: pushed back out through whichever face it is least far into
+  const back=(L2+D+r)-lx,side=(GW+r)-Math.abs(q.z),top=(GH+r)-q.y;
+  const m=Math.min(back,side,top);
+  if(m===back){q.x=s*(L2+D+r);bounceOff(q,s,0,0,net)}
+  else if(m===side){const sz=Math.sign(q.z)||1;q.z=sz*(GW+r);bounceOff(q,0,0,sz,net)}
+  else{q.y=GH+r;bounceOff(q,0,1,0,net);q.px-=s*0.004}   // the roof sags, so it rolls off the back
+  return true;
+}
 function floor(q){
   if(q.y<q.r){q.y=q.r;q.px+=(q.x-q.px)*0.26;q.pz+=(q.z-q.pz)*0.26;q.py=q.y-(q.y-q.py)*0.2}
   const hx=F.WALL_X-0.3,hz=F.WALL_Z-0.3;
@@ -587,34 +715,41 @@ function floor(q){
 }
 let score=[0,0];
 function ballStep(){
-  const vx=(ball.x-ball.px)*0.995,vy=(ball.y-ball.py)*0.995,vz=(ball.z-ball.pz)*0.995;
+  const v={vx:(ball.x-ball.px)*0.995,vz:(ball.z-ball.pz)*0.995};
+  curlStep(ball,v);
+  const vx=v.vx,vy=(ball.y-ball.py)*0.995,vz=v.vz;
   ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;
   ball.x+=vx;ball.y+=vy+F.G/3600;ball.z+=vz;
   if(ball.y<ball.r){ball.y=ball.r;ball.py=ball.y+(ball.y-ball.py)*0.62;
-    ball.px=ball.x-(ball.x-ball.px)*0.985;ball.pz=ball.z-(ball.z-ball.pz)*0.985}
+    ball.px=ball.x-(ball.x-ball.px)*0.985;ball.pz=ball.z-(ball.z-ball.pz)*0.985;ball.spin=(ball.spin||0)*0.9}
+  ball.spin=(ball.spin||0)*(ball.y>ball.r+0.01?0.985:0.95);
 
   // A goal is the one gap in the wall: through the mouth, under the bar.
+  // It only counts if it crossed the line from the pitch side.
   const inMouth=Math.abs(ball.z)<F.GOAL_W/2-ball.r*0.4&&ball.y<F.GOAL_H-ball.r*0.4;
-  if(Math.abs(ball.x)>F.L/2&&inMouth){
+  if(Math.abs(ball.x)>F.L/2&&Math.abs(ball.px)<=F.L/2+0.02&&inMouth){
     score[ball.x>0?0:1]++;
     document.getElementById('score').textContent=score[0]+' – '+score[1];
     kickOff();return;
   }
-  // Otherwise the arena is closed all the way round: the ball meets an
-  // invisible wall and plops back onto the grass instead of pinging away.
+  // Otherwise the arena is closed all the way round by the boards: the ball
+  // comes back off them into play, keeping most of its pace along the wall.
   const hx=F.WALL_X-ball.r,hz=F.WALL_Z-ball.r;
   if(Math.abs(ball.x)>hx){
+    const v=ball.x-ball.px;   // its speed going in, taken before it is put back
     ball.x=Math.sign(ball.x)*hx;
-    ball.px=ball.x+(ball.x-ball.px)*F.WALL_BOUNCE;
-    ball.pz=ball.z-(ball.z-ball.pz)*0.12;      // scrub sideways pace too
-    ball.py=ball.y-(ball.y-ball.py)*0.1;
+    ball.px=ball.x+v*F.WALL_BOUNCE;
+    ball.pz=ball.z-(ball.z-ball.pz)*0.85;
+    ball.py=ball.y-(ball.y-ball.py)*0.8;ball.spin=0;
   }
   if(Math.abs(ball.z)>hz){
+    const v=ball.z-ball.pz;
     ball.z=Math.sign(ball.z)*hz;
-    ball.pz=ball.z+(ball.z-ball.pz)*F.WALL_BOUNCE;
-    ball.px=ball.x-(ball.x-ball.px)*0.12;
-    ball.py=ball.y-(ball.y-ball.py)*0.1;
+    ball.pz=ball.z+v*F.WALL_BOUNCE;
+    ball.px=ball.x-(ball.x-ball.px)*0.85;
+    ball.py=ball.y-(ball.y-ball.py)*0.8;ball.spin=0;
   }
+  if(goalSolid(ball,0.25,0.55))ball.spin=0;
   if(ball.y>14){ball.y=14;ball.py=ball.y-(ball.y-ball.py)*0.3}
 
   if(dribble())return;
@@ -673,13 +808,10 @@ function kickStrike(){
   // dead centre gives full power, the edge of the reach gives less
   const quality=1-Math.min(1,reach/1.25)*0.55;
   const pow=me.kickPow==null?1:me.kickPow;
-  const POWER=(0.16+0.46*pow)*quality;
-  const aimX=fx*0.82+(dx/(reach||1))*0.18;
-  const aimZ=fz*0.82+(dz/(reach||1))*0.18;
-  const L=Math.hypot(aimX,aimZ)||1;
-  ball.px=ball.x-aimX/L*POWER;
-  ball.pz=ball.z-aimZ/L*POWER;
-  ball.py=ball.y-(0.04+0.15*pow*quality);   // a full wind-up gets it off the ground
+  // straight down the line you lined up, curling the way the preview showed
+  const v=kickVelocity(pow,quality,me.kickFace==null?me.face:me.kickFace);
+  ball.px=ball.x-v.vx;ball.pz=ball.z-v.vz;ball.py=ball.y-v.vy;
+  ball.spin=(me.kickCurl||0)*(0.4+0.6*pow);
   me.kickFlash=10;
   return true;
 }
@@ -701,6 +833,7 @@ function placeBone(b){
 let fps=0,frames=0,fpsT=performance.now(),lowest=999;
 const qy=new THREE.Quaternion();
 let stepAcc=1000/60,stepLast=0,aimCam=0;
+const aimCol=new THREE.Color();
 function render(now){
   requestAnimationFrame(render);
   if(keys.KeyQ)camYawT-=0.035;
@@ -720,12 +853,11 @@ function render(now){
   if(head.material.map!==want){head.material.map=want;head.material.needsUpdate=true}
   shoes.forEach(s=>{const f=me.p[s.k];s.m.position.set(f.x,f.y,f.z);s.m.rotation.y=-me.face+Math.PI/2});
   // the wind-up: arrow on the grass the way you face, growing with the power
-  aim.visible=!!me.charging;powerEl.classList.toggle('on',!!me.charging);
+  aim.visible=aimHead.visible=aimDots.visible=!!me.charging;powerEl.classList.toggle('on',!!me.charging);
   if(me.charging){
     const c=me.charge||0,hue=Math.round(120-c*120);
-    aim.position.x=me.p.hip.x+Math.cos(me.face)*1.15;aim.position.z=me.p.hip.z+Math.sin(me.face)*1.15;   // starts past the ball
-    aim.rotation.y=-me.face;aim.scale.set(2+c*5,1,1+c*0.6);   // longer and bolder as the power builds
-    aim.material.color.setHSL(hue/360,0.9,0.6);
+    aimCol.setHSL(hue/360,0.9,0.6);
+    drawAim(Math.max(0.15,c),(me.curl||0)*(0.4+0.6*Math.max(0.15,c)),aimCol);
     powerFill.style.width=(c*100).toFixed(1)+'%';powerFill.style.background='hsl('+hue+' 90% 55%)';
   }
   ballMesh.position.set(ball.x,ball.y,ball.z);
@@ -760,7 +892,7 @@ window.__dbg=()=>({hipX:me.p.hip.x,hipZ:me.p.hip.z,hipY:me.p.hip.y,headY:me.p.he
   speed:Math.hypot(me.p.hip.x-me.p.hip.px,me.p.hip.z-me.p.hip.pz),
   stride:me.stride||0,grounded:me.p.footL.y<0.24||me.p.footR.y<0.24,
   feet:Math.hypot(me.p.footL.x-me.p.footR.x,me.p.footL.z-me.p.footR.z),
-  slide:me.slide||0,kick:me.kick||0,charge:me.charge||0,charging:!!me.charging,has:me.has,roll:me.roll,shuf:me.shuf,
+  slide:me.slide||0,kick:me.kick||0,charge:me.charge||0,curl:me.curl||0,spin:ball.spin||0,charging:!!me.charging,has:me.has,roll:me.roll,shuf:me.shuf,
   handLy:me.p.handL.y,elbowLy:me.p.elbowL.y,handSpread:Math.hypot(me.p.handL.x-me.p.handR.x,me.p.handL.z-me.p.handR.z),ball:{x:ball.x,y:ball.y,z:ball.z,
     v:Math.hypot(ball.x-ball.px,ball.y-ball.py,ball.z-ball.pz)},
   footLy:me.p.footL.y,footRy:me.p.footR.y,face:me.face});
