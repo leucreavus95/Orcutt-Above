@@ -70,7 +70,7 @@ button{cursor:pointer}
 .troom{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
 .tedge{margin:0 0 10px;text-align:center;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .tboard{margin-top:12px;background:#2f4f43;color:#eaf2ec;border-radius:8px;padding:8px;text-align:center;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
-.tband{display:grid;gap:22px 40px;margin-bottom:22px;justify-content:center}.tband.b2{grid-template-columns:repeat(2,minmax(0,260px))}.tband.b3{grid-template-columns:repeat(3,minmax(0,260px))}
+.tband{display:grid;gap:22px 40px;margin-bottom:22px;justify-content:center}.tband.b2{grid-template-columns:repeat(2,minmax(0,var(--podw,260px)))}.tband.b3{grid-template-columns:repeat(3,minmax(0,var(--podw,260px)))}.tband:last-of-type{margin-bottom:0}@media(min-width:900px){.tband{gap:14px 40px;margin-bottom:14px}}
 .tpod{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;aspect-ratio:1/1;min-width:0}
 .tpod.lead{border-color:#ffd60a;box-shadow:0 0 0 1px #ffd60a inset,0 0 22px -8px #ffd60a}
 .tpodhd{display:flex;align-items:center;gap:6px;font-size:13px}.tpodhd b{font-size:15px}.tpodhd .muted{margin-left:auto}
@@ -80,6 +80,9 @@ button{cursor:pointer}
 .tseat.open{border-style:dashed;color:var(--muted);font-weight:400;justify-content:center}
 button.tseat:hover{border-color:#ff8a3d}.tseat.on{outline:2px solid #ff8a3d;outline-offset:1px}
 .tscore{display:flex;align-items:center;gap:6px}.tscore b{flex:1;text-align:center;font-size:26px;line-height:1}
+.ttools{display:flex;flex-direction:column;gap:8px;align-items:flex-end}.ttools .row{justify-content:flex-end}
+.troom.tight{padding:10px}.troom.tight .tedge{margin-bottom:6px}.troom.tight .tboard{margin-top:10px;padding:5px}.troom.tight .tpod{padding:7px;gap:5px}.troom.tight .tquad{gap:4px}.troom.tight .tseat{min-height:0;padding:2px 3px;gap:1px;font-size:12px;line-height:1.1}.troom.tight .tseat .miniav{width:24px;height:24px}.troom.tight .tseat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.troom.tight .tscore b{font-size:22px}.troom.tight .tpb{padding:3px 8px}.troom.tight .tpodhd{font-size:12px}.troom.tight .tpodhd b{font-size:14px}
+@media(max-width:900px){.ttools{align-items:flex-start}.ttools .row{justify-content:flex-start}}
 .tnote{margin-bottom:14px;border-color:#ff8a3d66}.tnote p{margin:0 0 10px}.tpb{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;font-weight:800;min-width:40px}
 .tpb:hover{border-color:#9be15d}.tpb.neg:hover{border-color:#ff6b6b}
 .tcrown{font-size:14px}
@@ -1448,7 +1451,7 @@ function render(){
     <div id="status" class="status${store.status==='saving'?' saving':store.status==='error'||store.kind==='none'?' warn':''}">${statusText()}</div></header>
     <div class="proto">Prototype: both sides are open here so you can test them. A live version puts the teacher side behind your own login.</div>`;
   h+=stu?renderStudent():renderTeacher();
-  $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();
+  $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();tFit();
 }
 
 /* ---------- navigation icons and section colours ---------- */
@@ -1533,6 +1536,11 @@ function tImportNote(c){
   if(!g)return`<div class="panel tnote"><p>Add this class's students from your seating chart:</p><div class="row"><button class="btn" data-a="tImport" data-v="7">7th grade math list</button><button class="btn" data-a="tImport" data-v="8">8th grade math list</button></div></div>`;
   const miss=chartMissing(c,g);if(!miss.length)return'';
   return`<div class="panel tnote"><p><b>${miss.length} student${miss.length>1?'s':''} from your ${GR[g]} seating chart ${miss.length>1?'aren\'t':'isn\'t'} in this class yet:</b> ${miss.map(esc).join(', ')}</p><div class="row"><button class="btn pri" data-a="tImport" data-v="${g}">Add ${miss.length>1?'them':'this student'} and seat everyone</button></div></div>`}
+// size the pods so all three rows fit on screen without scrolling (wide screens only)
+function tFit(){const r=document.querySelector('.troom');if(!r)return;if(innerWidth<900){r.style.removeProperty('--podw');r.classList.remove('tight');ui.tTight=false;return}
+  const top=r.getBoundingClientRect().top+scrollY,avail=innerHeight-top-12,chrome=r.offsetHeight-[...r.querySelectorAll('.tpod')].slice(0,1).reduce((a,p)=>a+p.offsetHeight*3,0);
+  const w=Math.max(150,Math.min(260,Math.floor((avail-chrome)/3)));r.style.setProperty('--podw',w+'px');ui.tTight=w<225;r.classList.toggle('tight',ui.tTight)}
+addEventListener('resize',()=>{clearTimeout(tFit.t);tFit.t=setTimeout(tFit,120)});
 function tTables(){
   const c=tCur();if(!c)return`<h2>No classes yet</h2><p class="muted">Add one under Students.</p>`;
   const list=tPool(c),seated=new Set(c.seats.filter(Boolean)),loose=list.filter(s=>!seated.has(s.id)).sort((a,b)=>a.name.localeCompare(b.name));
@@ -1544,12 +1552,12 @@ function tTables(){
     return`<section class="tpod${lead.includes(p)?' lead':''}" aria-label="Pod ${p+1}"><div class="tpodhd"><b>Pod ${p+1}</b>${lead.includes(p)?'<span class="tcrown" title="Top table">👑</span>':''}<span class="muted">${n} of 4</span></div>
       <div class="tquad">${[0,1,2,3].map(k=>seat(p*4+k)).join('')}</div>
       <div class="tscore"><button class="tpb neg" data-a="tPts" data-v="${p}:-1" aria-label="Take 1 point from Pod ${p+1}">−1</button><b class="num${pts<0?' bad':''}" aria-label="Pod ${p+1} table points">${pts}</b><button class="tpb" data-a="tPts" data-v="${p}:1" aria-label="Give Pod ${p+1} 1 point">+1</button></div></section>`};
-  return`<div class="spread"><div><h2>Tables · ${esc(c.name)}</h2><p class="muted">Table points are a team score for each pod. They're kept separate from students' own points and coins.</p></div><div class="row">${state.classes.map(k=>`<button class="pill" data-a="tClass" data-v="${k.id}" aria-pressed="${!ui.tHR&&ui.classId===k.id}">${esc(k.name)}</button>`).join('')}<button class="pill" data-a="tHome" aria-pressed="${!!ui.tHR}">Homeroom</button></div></div>
+  return`<div class="spread"><div><h2>Tables · ${esc(c.name)}</h2><p class="muted">Team points for each pod, kept separate from students' own points and coins.</p></div><div class="ttools"><div class="row">${state.classes.map(k=>`<button class="pill" data-a="tClass" data-v="${k.id}" aria-pressed="${!ui.tHR&&ui.classId===k.id}">${esc(k.name)}</button>`).join('')}<button class="pill" data-a="tHome" aria-pressed="${!!ui.tHR}">Homeroom</button></div>
+   <div class="row"><button class="btn${ed?' pri':''}" data-a="tEdit" aria-pressed="${ed}">${ed?'Done moving seats':'Move seats'}</button>
+     <button class="btn" data-a="tChart">Use my room chart</button><button class="btn danger" data-a="tReset">Reset table points</button></div></div></div>
    ${tImportNote(c)}
-   <div class="row" style="margin-bottom:14px"><button class="btn${ed?' pri':''}" data-a="tEdit" aria-pressed="${ed}">${ed?'Done moving seats':'Move seats'}</button>
-     <button class="btn" data-a="tChart">Use my room chart</button><button class="btn danger" data-a="tReset" style="margin-left:auto">Reset table points</button></div>
    ${ed?`<p class="muted" style="margin:-4px 0 12px">Tap a seat, then tap another seat to swap them, or tap a student below to seat them there. Tap a seated student, then "Unseat" to clear the seat.</p>`:''}
-   <div class="troom"><p class="tedge">Back of class</p>${POD_BANDS.map((b,i)=>`<div class="tband b${b.length}">${b.map(pod).join('')}</div>`).join('')}<div class="tboard">Front of class</div></div>
+   <div class="troom${ui.tTight?' tight':''}"><p class="tedge">Back of class</p>${POD_BANDS.map((b,i)=>`<div class="tband b${b.length}">${b.map(pod).join('')}</div>`).join('')}<div class="tboard">Front of class</div></div>
    ${ed?`<div class="panel stack" style="margin-top:14px"><div class="spread"><h3>Not seated (${loose.length})</h3>${ui.tSel!=null&&c.seats[ui.tSel]?'<button class="btn sm" data-a="tUnseat">Unseat selected</button>':''}</div><div class="row">${loose.map(s=>`<button class="pill" data-a="tPlace" data-v="${s.id}">${esc(s.name)}</button>`).join('')||'<span class="muted">Everyone has a seat.</span>'}</div></div>`
      :loose.length?`<p class="muted" style="margin-top:12px">${loose.length} student${loose.length>1?'s don\'t':' doesn\'t'} have a seat yet: ${loose.map(s=>esc(s.name)).join(', ').replace(/\.$/,'')}.</p>`:''}`;
 }
@@ -3437,7 +3445,7 @@ function liveRender(){
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
   if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Students to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
   h+=stu?renderStudent():renderTeacher();
-  $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();
+  $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();tFit();
   if(!teacher)duelSetBusy(duelIsBusy());
 }
 async function start(snap){
