@@ -62,8 +62,15 @@ function rlRebirthText(h){return h.rebirth?`Passive, Rebirth: the first time ${h
 function rlLeadText(h){if(!h.ld)return'';return`Leader: +${h.ld.v}% ${RL_STAT[h.ld.s].n} for every ally while this creature leads the team.`}
 
 /* ---------- entry ---------- */
+function rlMaintNote(){const m=rlCfg().maintMsg;return(m&&String(m).trim())||RL_SET_DEFAULT.maintMsg}
+function rlMaintView(){
+  return`<div class="panel rl-maint"><div class="rl-maint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/></svg></div>
+  <h3>The Realm is closed for updates</h3><p>${esc(rlMaintNote())}</p>
+  <p class="muted">Your gems keep adding up from class points while it is down, and your creatures and progress are safe.</p></div>`;
+}
 function sRealm(s){
   const R=rlUI(),p=RLS.cache[s.id];
+  if(rlCfg().maint){R.b=null;R.modal=null;return rlMaintView()}
   if(!p){rlLoad(s.id).then(()=>{if(ui.mode==='student'&&ui.sTab==='realm')render()});return`<div class="loading">Opening the Realm…</div>`}
   if(s.gemBank>0){p.gems+=s.gemBank;R.flash=`+${s.gemBank} gems from class points`;s.gemBank=0;save();rlSave(s.id)}
   rlEnergy(p);rlDailies(p);
@@ -521,7 +528,7 @@ function tRealm(){
   const rows=state.students.map(s=>{const p=RLS.cache[s.id],a=(state.arena||{})[s.id];if(!p||!p.started)return`<tr><td><b>${esc(s.name)}</b></td><td class="muted" colspan="6">${p?'Not started':R.tload?'Not started':'…'}</td><td class="num">${(s.gemBank||0)}</td></tr>`;
     const lv=Math.max(...Object.values(p.heroes).map(h=>h.lv)),boss=RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length;return`<tr><td><b>${esc(s.name)}</b></td><td class="num">${Object.keys(p.heroes).length}</td><td class="num">${lv}</td><td class="num">${boss}/6</td><td class="num">${p.tower}</td><td class="num">${a?a.r:'—'}</td><td class="num">${p.math.tot?Math.round(p.math.ok/p.math.tot*100)+'%':'—'}</td><td class="num">${p.gems}${s.gemBank?` (+${s.gemBank})`:''}</td></tr>`}).join('');
   return`<div class="spread"><div><h2>Realm</h2><p class="muted">The collectible RPG. Students explore the map, summon creatures, battle with math-powered skills and challenge classmates in the arena. Their Realm progress saves separately from points.</p></div></div>
-  <div class="stack"><div class="bgrid"><div class="panel stack"><h3>Access</h3>${set('on','Realm is open to students','bool')}${set('mathSkills','Special skills need a correct math answer for full power','bool')}${set('mathTime','Seconds to answer')}${set('auto','Allow auto battle (skills at half power, no questions)','bool')}</div>
+  <div class="stack"><div class="bgrid"><div class="panel stack"><h3>Access</h3>${set('on','Realm is open to students','bool')}${set('maint','Paused for updates (students see a notice instead of the Realm)','bool')}<label class="f">What students see while it is closed<input type="text" id="rls-maintMsg" data-c="rlSet" data-k="maintMsg" data-t="str" value="${esc(c.maintMsg||'')}" placeholder="${esc(RL_SET_DEFAULT.maintMsg)}"></label>${set('mathSkills','Special skills need a correct math answer for full power','bool')}${set('mathTime','Seconds to answer')}${set('auto','Allow auto battle (skills at half power, no questions)','bool')}</div>
    <div class="panel stack"><h3>Gems and summoning</h3>${set('gemsPerPoint','Gems per positive point you give')}${set('startGems','Starting gems for new players')}${set('summonCost','Gems per summon (×10 costs 9×)')}<div class="row">${[3,4,5].map(r=>`<label class="f"><span class="rl-stars">${'★'.repeat(r)}</span> %<input type="number" id="rls-r${r}" data-c="rlSet" data-k="rates.${r}" data-t="int" value="${c.rates[r]}" min="0" max="100"></label>`).join('')}</div><p class="${tot===100?'muted':'bad'}">Odds add up to ${tot}%.</p>${set('pity','Guaranteed 5★ within this many summons (0 = off)')}</div></div>
    <div class="bgrid"><div class="panel stack"><h3>Energy</h3>${set('energy','Battles cost energy (limits how much students can play)','bool')}${set('energyMax','Most energy a student can hold')}${set('energyMin','Minutes for 1 energy to refill')}<p class="muted">Battles cost 4, elites 6, bosses 8, dungeons 6. The tower is free.</p></div>
    <div class="panel stack"><h3>Arena</h3>${set('arena','Arena is open','bool')}${set('arenaDaily','Arena battles per student per day (0 = no limit)')}<label class="f">Who students can challenge<select data-c="rlSet" data-k="arenaScope" data-t="str" id="rls-scope"><option value="class"${c.arenaScope==='class'?' selected':''}>Their own class</option><option value="all"${c.arenaScope==='all'?' selected':''}>All my classes</option></select></label><button class="btn danger" data-a="rlTSeason">Start a new season (reset ratings)</button></div></div>
@@ -537,6 +544,11 @@ const REALM_TCHANGE={
 /* ---------- styles ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 .rl{display:flex;flex-direction:column;gap:14px}
+.rl-maint{text-align:center;align-items:center;display:flex;flex-direction:column;gap:10px;padding:34px 20px}
+.rl-maint h3{margin:0;font-size:22px}
+.rl-maint p{margin:0;max-width:46ch}
+.rl-maint-ic{color:#b970ff;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:rgba(185,112,255,.14);border:1px solid rgba(185,112,255,.4)}
+.rl-maint-ic svg{width:28px;height:28px}
 .rl-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .rl-tabs{display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:4px}
 .rl-tabs button{border:0;background:none;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:13px;padding:8px 14px;border-radius:9px;position:relative}

@@ -537,26 +537,29 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <body>
 <div id="app"><div class="loading">Loading your classes…</div></div>
 <div id="modal"></div>
+<div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js"></script>
-<script src="realm-art.js"></script>
-<script src="realm-core.js"></script>
-<script src="realm-ui.js"></script>
-<script src="realm-battle.js"></script>
-<script src="realm-figure.js"></script>
-<script src="realm-creature.js"></script>
-<script src="realm-hero.js"></script>
-<script src="realm-roster.js"></script>
-<script src="realm-scenes.js"></script>
-<script src="realm-cut.js"></script>
-<script src="realm-images.js"></script>
-<script src="realm-worldart.js"></script>
-<script src="realm-icons.js"></script>
+<script src="realm-data.js?v=202612090619"></script>
+<script src="realm-art.js?v=202612090619"></script>
+<script src="realm-core.js?v=202612090619"></script>
+<script src="realm-ui.js?v=202612090619"></script>
+<script src="realm-battle.js?v=202612090619"></script>
+<script src="realm-figure.js?v=202612090619"></script>
+<script src="realm-creature.js?v=202612090619"></script>
+<script src="realm-hero.js?v=202612090619"></script>
+<script src="realm-roster.js?v=202612090619"></script>
+<script src="realm-scenes.js?v=202612090619"></script>
+<script src="realm-cut.js?v=202612090619"></script>
+<script src="realm-images.js?v=202612090619"></script>
+<script src="realm-worldart.js?v=202612090619"></script>
+<script src="realm-icons.js?v=202612090619"></script>
+<script src="video.js?v=202612090619"></script>
+<script src="soccer.js?v=202612090619"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js"></script>
+<script src="live.js?v=202612090619"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1467,6 +1470,7 @@ function render(){
 
 /* ---------- navigation icons and section colours ---------- */
 const NAVI={
+ videos:'<rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M10.4 9.6l4.8 2.4-4.8 2.4z"/>',
  tables:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  card:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="10" r="3"/><path d="M7 17c1.2-2 3-3 5-3s3.8 1 5 3"/>',
  realm:'<path d="M12 2l3 6 6 1-4.5 4.2L18 20l-6-3.4L6 20l1.5-6.8L3 9l6-1z"/>',
@@ -1486,14 +1490,14 @@ const NAVI={
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 };
 const NAVC={card:'#ffd60a',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
- roster:'#ffd60a',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
+ videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
 const navIcon=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${NAVI[k]||NAVI.card}</svg>`;
 /* ---------- teacher ---------- */
-const TTABS=[['roster','Classes'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['settings','Settings']];
+const TTABS=[['roster','Classes'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['videos','Video break'],['settings','Settings']];
 function renderTeacher(){
   if(!C(ui.classId))ui.classId=state.classes[0]?state.classes[0].id:null;
-  const body={roster:tRoster,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,settings:tSettings}[ui.tTab]();
-  const groups=[['Class',['roster','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm']],['',['settings']]];
+  const body={roster:tRoster,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,videos:tVideos,settings:tSettings}[ui.tTab]();
+  const groups=[['Class',['roster','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm','videos']],['',['settings']]];
   const nm=Object.fromEntries(TTABS);
   return`<div class="shell" style="--sec:${NAVC[ui.tTab==='arcade'?'arcade_t':ui.tTab==='realm'?'realm_t':ui.tTab]||'#ffd60a'}"><nav class="side" aria-label="Teacher">${groups.map(([g,ks])=>`${g?`<span class="sgrp">${g}</span>`:'<span class="sgrp sp"></span>'}${ks.map(k=>`<button data-a="ttab" data-v="${k}" aria-current="${ui.tTab===k}" style="--c:${NAVC[k==='arcade'?'arcade_t':k==='realm'?'realm_t':k]}">${navIcon(k==='arcade'?'arcade':k==='realm'?'realm':k)}<span>${nm[k]}</span></button>`).join('')}`).join('')}</nav><main class="main">${body}</main></div>`;
 }
@@ -1630,13 +1634,13 @@ function renderStudent(){
   if(!s)return sLogin();
   claimBosses(s);
   const st=state.settings,tabs=[['card','My card']];tabs.push(['locker','Locker']);
-  if(st.shop)tabs.push(['shop','Shop']);if(st.drops.on)tabs.push(['drops','Drops']);if(st.games.on)tabs.push(['arena','Math arena']);if(typeof rlCfg==='function'&&rlCfg().on)tabs.push(['realm','Realm']);if(st.arcade.on)tabs.push(['arcade','Arcade']);if(st.leaderboard!=='off')tabs.push(['ranks','Leaderboard']);
+  if(st.shop)tabs.push(['shop','Shop']);if(st.drops.on)tabs.push(['drops','Drops']);if(st.games.on)tabs.push(['arena','Math arena']);if(typeof rlCfg==='function'&&rlCfg().on)tabs.push(['realm','Realm']);if(st.arcade.on)tabs.push(['arcade','Arcade']);if(typeof vdCfg==='function'&&vdCfg().on)tabs.push(['videos','Video break']);if(st.leaderboard!=='off')tabs.push(['ranks','Leaderboard']);
   if(!tabs.some(t=>t[0]===ui.sTab))ui.sTab='card';
-  const body={card:sCard,locker:sLocker,shop:sShop,drops:sDrops,arena:sArena,arcade:sArcade,realm:sRealm,ranks:sRanks}[ui.sTab](s);
+  const body={card:sCard,locker:sLocker,shop:sShop,drops:sDrops,arena:sArena,arcade:sArcade,realm:sRealm,videos:sVideos,ranks:sRanks}[ui.sTab](s);
   const lv=levelOf(s.xp),r=rankOf(s.points),first=esc(s.name.split(' ')[0]);
   const hud=`<div class="hud"><div class="hud-me"><span class="hud-av">${avatarSVG(s.equip,true)}</span><div class="hud-id"><b>${first}</b><span>${rankBadge(s.points)}</span></div><div class="hud-lv" style="--p:${lv.pct}"><span>${lv.L}</span></div></div>
     <div class="hud-stats"><span class="hud-stat" title="Behavior points"><i class="pt">★</i><b class="num">${s.points}</b><small>points</small></span><span class="hud-stat" title="Coins"><i class="cn"></i><b class="num">${s.coins}</b><small>coins</small></span><button class="hud-out" data-a="logout" title="Sign out" aria-label="Sign out">${navIcon('logout')}</button></div></div>`;
-  return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}" title="${n}">${navIcon(k)}<span>${({card:'Home',arena:'Arena',ranks:'Ranks'})[k]||n}</span></button>`).join('')}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
+  return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}" title="${n}">${navIcon(k)}<span>${({card:'Home',arena:'Arena',ranks:'Ranks',videos:'Videos'})[k]||n}</span></button>`).join('')}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
 }
 function sLogin(){
   if(store.kind==='live')return`<main class="swrap"><div class="login" style="margin-top:6vh"><h2>Student preview</h2><p class="muted">See the site the way one of your students does. Anything you do here really changes that student's coins and items.</p><div class="row"><select id="li-jump" style="flex:1">${state.classes.map(c=>`<optgroup label="${esc(c.name)}">${state.students.filter(s=>s.classId===c.id).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn pri" data-a="jump">Preview</button></div></div></main>`;
@@ -1948,6 +1952,7 @@ const ARCADE=[
  {id:'pong',s:'Eraser vs. eraser paper-wad rally.',name:'Desk Rally',run:pongGame,tall:true,unit:'points',hint:'Move your mouse (or W/S, arrow keys) to slide your pink eraser. On a phone, drag. Hit the paper wad near the end of your eraser for sharper angles, and move while you hit to add spin.',d:'Flick a crumpled paper wad across two pushed-together desks with your eraser, over the ruler and past your rival across the aisle. Every point you win makes your rival quicker and sharper, and every return speeds the wad up. Miss three and the match is over.'},
  {id:'moto',s:'Ride, flip and land a stunt bike.',name:'Recess Rider',run:motoGame,tall:true,unit:'points',hint:'Hold ↑ or W to ride and ↓ or S to brake. Use ← → (or A D) to lean: lean back for wheelies and backflips, forward for frontflips. On a phone, use the on-screen buttons.',d:'A stunt bike course across the school grounds: ruler ramps, book stairs, pits and school-bus jumps. Land flips for bonus points and +2 seconds, and reach checkpoints for +10 seconds. Land on your head three times and you are out.'},
  {id:'td',s:'Guard the door from marching homework.',name:'Desk Defense',run:tdGame,tall:true,unit:'waves',hint:'Pick a tool from the bar (or press 1 to 8), then click a square next to the path. Click a placed tool to upgrade it up to 4 times (U) or sell it (S). Space starts the next wave, F toggles 2× speed.',d:'Homework is marching toward the door. Build pencil cups, erasers, glue, highlighters, chalk, staplers, school bells and gold star jars, and upgrade them to stop it. Waves come in rushes, round 5 brings the Pop Quiz boss and round 10 the Final Exam. Beat the Final Exam to move to a longer, tougher room: the Hallway, then the Library. How many waves can you hold?'},
+ {id:'soccer',s:'Flop, run and boot the ball past them.',name:'Recess Rumble',run:soccerGame,tall:true,unit:'goals',hint:'Run with A/D or the arrow keys, jump with W or \u2191, kick with S or \u2193. On a touchscreen use the buttons. First to 3 goals wins.',d:'Two ragdoll students on the blacktop with one ball between them. Everyone flops around, so a clean kick is half luck. First to 3 goals takes it.'},
  {id:'snake',s:'Eat apples and grow without crashing.',name:'Doodle Snake',run:snakeGame,tall:true,unit:'apples',hint:'Steer with the arrow keys or WASD, or swipe on a touchscreen.',d:'Steer your snake around the graph paper and eat apples to grow longer. Don\'t hit the edge or your own tail. Grab a golden apple before it disappears for 3 at once. It gets faster as you grow.'}];
 /* ---------- arcade card pictures: a little scene from each game ---------- */
 const ARC_ART={
@@ -3368,7 +3373,7 @@ const A={
     arcStop();s.coins-=a.cost;s.aPlays=(s.aPlays||0)+1;s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m};render()},
   arcQuit(){arcStop();ui.arc=null;render()},
 };
-if(typeof REALM_ACTIONS!=='undefined')Object.assign(A,REALM_ACTIONS);
+if(typeof REALM_ACTIONS!=='undefined'){const rlShut=fn=>function(d,el){if(ui.mode==='student'&&typeof rlCfg==='function'&&rlCfg().maint){toast(typeof rlMaintNote==='function'?rlMaintNote():'The Realm is closed for updates.');render();return}return fn.apply(this,arguments)};Object.keys(REALM_ACTIONS).forEach(k=>{A[k]=rlShut(REALM_ACTIONS[k])})}
 function setPath(k,v){const p=k.split('.');let o=state.settings;while(p.length>1)o=o[p.shift()];o[p[0]]=v}
 const CH={
   sort(el){ui.sort=el.value;render()},
@@ -3384,6 +3389,8 @@ const CH={
   ion(el){const id=el.dataset.v;state.itemCfg[id]={...state.itemCfg[id],off:!el.checked};save()},
 };
 if(typeof REALM_CHANGE!=='undefined')Object.assign(CH,REALM_CHANGE,REALM_TCHANGE);
+if(typeof VIDEO_ACTIONS!=='undefined')Object.assign(A,VIDEO_ACTIONS);
+if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
   document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(el&&!el.disabled&&A[el.dataset.a])A[el.dataset.a](el.dataset,el,ev)});
   document.addEventListener('change',ev=>{const el=ev.target.closest('[data-c]');if(el&&CH[el.dataset.c])CH[el.dataset.c](el)});
