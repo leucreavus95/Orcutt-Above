@@ -209,6 +209,17 @@ function doll(x,z){
   return{p,L,sh,list:Object.values(p),kick:0,face:1,roll:0,rollT:0,shuf:0,has:false};
 }
 const me=doll(-6,0);
+// where the player stands for every kickoff: back on their own half
+const START={pts:me.list.map(q=>({x:q.x,y:q.y,z:q.z})),face:me.face};
+function toKickoffSpot(){
+  me.list.forEach((q,i)=>{const s=START.pts[i];q.x=q.px=s.x;q.y=q.py=s.y;q.z=q.pz=s.z});
+  me.face=START.face;
+  // drop anything left over from the goal: a swing, a slide, a wound-up shot
+  me.kick=me.kickCd=me.kickHold=me.kickFlash=0;me.struck=false;
+  me.slide=me.slideCd=0;me.charging=false;me.charge=0;me.curl=me.curlT=0;
+  me.jumped=0;me.air=0;me.has=false;me.roll=me.rollT=0;me.shuf=0;
+  me.lastMx=me.lastMz=null;
+}
 
 // meshes: rounded limbs. Each piece is built at its resting length and only
 // stretched a little as the ragdoll moves, so the rounded ends stay round.
@@ -552,8 +563,8 @@ function startReplay(){
 }
 function endReplay(){
   replay.on=false;document.getElementById('replay').classList.remove('on');
-  const a=replay.saved;restore(a,a,0);
-  me.list.forEach(q=>{q.px=q.x;q.py=q.y;q.pz=q.z});
+  toKickoffSpot();
+  camYawT=camYaw=0;               // camera back behind the player, facing the other goal
   keepers.forEach(k=>{k.hold=0;k.dive=0;k.up=0;k.roll=0;k.y=0;k.vy=0;k.z=0});
   kickOff();
 }
