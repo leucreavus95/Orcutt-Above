@@ -18,19 +18,29 @@
   .score{position:fixed;top:10px;left:50%;transform:translateX(-50%);
     font-size:30px;font-weight:800;letter-spacing:.04em;text-shadow:0 2px 8px #000}
   .note{position:fixed;bottom:10px;right:10px;font-size:12px;opacity:.72;max-width:240px;text-align:right}
-  .pads{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;padding:12px;gap:8px}
-  .pads button{flex:1;max-width:120px;height:62px;border-radius:12px;border:1px solid rgba(255,255,255,.25);
-    background:rgba(255,255,255,.12);color:#fff;font:700 15px system-ui;touch-action:none}
-  @media (pointer:coarse){.pads{display:flex}.keys{display:none}}
+  .pads{position:fixed;right:12px;bottom:14px;display:none;flex-direction:column;gap:10px}
+  .pads button{width:92px;height:62px;border-radius:14px;border:1px solid rgba(255,255,255,.28);
+    background:rgba(255,255,255,.14);color:#fff;font:700 15px system-ui;touch-action:none}
+  .pads button:active{background:rgba(255,255,255,.3)}
+  .stick{position:fixed;left:0;bottom:0;width:52%;height:62%;display:none;touch-action:none}
+  .stick-base{position:absolute;width:132px;height:132px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.3);background:rgba(10,16,26,.3);
+    transform:translate(-50%,-50%);opacity:0;transition:opacity .12s}
+  .stick-base.on{opacity:1}
+  .stick-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;
+    background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.8);
+    transform:translate(-50%,-50%)}
+  @media (pointer:coarse){.pads{display:flex}.stick{display:block}.keys{display:none}
+    .note{left:10px;right:auto;bottom:10px;max-width:46vw;text-align:left;font-size:11px;opacity:.6}}
 </style>
 </head>
 <body>
 <div class="score" id="score">0 – 0</div>
 <div class="hud" id="hud">starting…</div>
-<div class="keys">W A S D move · Space jump · J or click kick · Q E spin camera</div>
-<div class="note">Prototype: one player, one keeper-less goal each end. Tell me the FPS number and whether it feels smooth.</div>
+<div class="keys">W A S D move · Space jump · J kick · Q E spin camera</div>
+<div class="note">Prototype. On a phone: drag the left side to run, drag elsewhere to turn the camera, tap to kick.</div>
+<div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <div class="pads">
-  <button data-k="l">◀</button><button data-k="r">▶</button>
   <button data-k="u">JUMP</button><button data-k="k">KICK</button>
 </div>
 <script type="module">
@@ -195,11 +205,77 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
-renderer.domElement.addEventListener('pointerdown',()=>{keys.KeyJ=true;setTimeout(()=>keys.KeyJ=false,120)});
+
+// Thumbstick: press anywhere in the lower left and the stick appears under
+// your thumb, so there is nothing small to hit.
+const stick={id:null,x:0,y:0};
+const stickEl=document.getElementById('stick');
+const baseEl=document.getElementById('stickBase'),knobEl=document.getElementById('stickKnob');
+const R=56;
+function stickStart(e){
+  if(stick.id!==null)return;
+  stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=0;stick.y=0;
+  baseEl.style.left=e.clientX+'px';baseEl.style.top=e.clientY+'px';
+  knobEl.style.transform='translate(-50%,-50%)';
+  baseEl.classList.add('on');
+  stickEl.setPointerCapture(e.pointerId);
+  e.preventDefault();
+}
+function stickMove(e){
+  if(e.pointerId!==stick.id)return;
+  let dx=e.clientX-stick.ox,dy=e.clientY-stick.oy;
+  const d=Math.hypot(dx,dy);
+  if(d>R){dx=dx/d*R;dy=dy/d*R}
+  stick.x=dx/R;stick.y=dy/R;
+  knobEl.style.transform='translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))';
+  e.preventDefault();
+}
+function stickEnd(e){
+  if(e.pointerId!==stick.id)return;
+  stick.id=null;stick.x=0;stick.y=0;
+  baseEl.classList.remove('on');
+  knobEl.style.transform='translate(-50%,-50%)';
+}
+stickEl.addEventListener('pointerdown',stickStart);
+stickEl.addEventListener('pointermove',stickMove);
+stickEl.addEventListener('pointerup',stickEnd);
+stickEl.addEventListener('pointercancel',stickEnd);
+
+// Drag anywhere else to swing the camera round.
+let look=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(look===null){look={id:e.pointerId,x:e.clientX,moved:0}}
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!look||e.pointerId!==look.id)return;
+  const dx=e.clientX-look.x;look.x=e.clientX;look.moved+=Math.abs(dx);
+  camYawT+=dx*0.006;
+});
+function lookEnd(e){
+  if(!look||e.pointerId!==look.id)return;
+  // a tap rather than a drag counts as a kick
+  if(look.moved<8){holdDown('KeyJ');setTimeout(()=>holdUp('KeyJ'),80)}
+  look=null;
+}
+renderer.domElement.addEventListener('pointerup',lookEnd);
+renderer.domElement.addEventListener('pointercancel',lookEnd);
+
+// A quick tap can start and finish inside a single frame, so a press is held
+// for a few frames before it is allowed to clear.
+const minHold={},released={};
+function holdDown(k){keys[k]=true;minHold[k]=4;released[k]=false}
+function holdUp(k){released[k]=true}
+function holdTick(){
+  for(const k in minHold){
+    if(minHold[k]>0)minHold[k]--;
+    if(released[k]&&minHold[k]<=0){keys[k]=false;released[k]=false}
+  }
+}
 document.querySelectorAll('.pads button').forEach(b=>{
-  const k={l:'KeyA',r:'KeyD',u:'Space',k:'KeyJ'}[b.dataset.k];
-  const on=e=>{e.preventDefault();keys[k]=true};const off=()=>{keys[k]=false};
-  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);
+  const k={u:'Space',k:'KeyJ'}[b.dataset.k];
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();holdDown(k)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>
+    b.addEventListener(ev,e=>{e.preventDefault();holdUp(k)}));
 });
 
 /* ---------- physics ---------- */
@@ -209,12 +285,19 @@ function step(dt){
   // where the player wants to go, relative to the camera
   const fwd={x:Math.cos(camYaw),z:Math.sin(camYaw)};
   const rightV={x:-fwd.z,z:fwd.x};
-  let mx=0,mz=0;
+  let mx=0,mz=0,drive=0;
   if(keys.KeyW||keys.ArrowUp){mx+=fwd.x;mz+=fwd.z}
   if(keys.KeyS||keys.ArrowDown){mx-=fwd.x;mz-=fwd.z}
   if(keys.KeyA||keys.ArrowLeft){mx-=rightV.x;mz-=rightV.z}
   if(keys.KeyD||keys.ArrowRight){mx+=rightV.x;mz+=rightV.z}
-  const moving=!!(mx||mz);
+  if(mx||mz)drive=1;
+  if(stick.id!==null&&(stick.x||stick.y)){
+    // stick up is forward, and how far it is pushed sets the pace
+    mx+=fwd.x*(-stick.y)+rightV.x*stick.x;
+    mz+=fwd.z*(-stick.y)+rightV.z*stick.x;
+    drive=Math.max(drive,Math.min(1,Math.hypot(stick.x,stick.y)));
+  }
+  const moving=drive>0.08&&(mx||mz);
   if(moving){const L=Math.hypot(mx,mz);mx/=L;mz/=L}
   const grounded=me.p.footL.y<0.33||me.p.footR.y<0.33;
 
@@ -224,7 +307,7 @@ function step(dt){
   const grip=grounded?0.14:0.045;
   const hip=me.p.hip,chest=me.p.chest;
   const vx=hip.x-hip.px,vz=hip.z-hip.pz;
-  const tx=moving?mx*TOP:0,tz=moving?mz*TOP:0;
+  const tx=moving?mx*TOP*drive:0,tz=moving?mz*TOP*drive:0;
   const ax=(tx-vx)*grip,az=(tz-vz)*grip;
   hip.x+=ax;hip.z+=az;chest.x+=ax*0.7;chest.z+=az*0.7;
 
@@ -273,6 +356,7 @@ function step(dt){
     me.list.forEach(floor);
   }
   ballStep();
+  holdTick();
 }
 function upright(grounded){
   const p=me.p;
