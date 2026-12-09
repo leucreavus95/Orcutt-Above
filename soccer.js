@@ -464,17 +464,29 @@ function soccerGame(cv,s,done,resume,P){
 
   function fit(){
     const w=cv.clientWidth||720,h=cv.clientHeight||420,d=Math.min(2,window.devicePixelRatio||1);
-    if(w!==W||h!==H){W=w;H=h;cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+    if(w!==W||h!==H||d!==DPR){W=w;H=h;DPR=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);bg=null}
     g.setTransform(d,0,0,d,0,0);
     scale=Math.min(W/SC.W,H/SC.H);
     ox=(W-SC.W*scale)/2;oy=(H-SC.H*scale)/2;
   }
+  // the field never changes, so it is drawn once into its own canvas and copied each frame
+  let bg=null,DPR=0;
+  function fieldLayer(){
+    if(bg)return bg;
+    bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;
+    const b=bg.getContext('2d');b.setTransform(DPR,0,0,DPR,0,0);
+    b.fillStyle='#10141c';b.fillRect(0,0,W,H);
+    b.translate(ox,oy);b.scale(scale,scale);scDrawField(b,m);
+    return bg;
+  }
   function draw(){
-    g.clearRect(0,0,W,H);
-    g.fillStyle='#10141c';g.fillRect(0,0,W,H);
+    const sx=shake?(Math.random()-0.5)*shake:0;
+    g.setTransform(1,0,0,1,0,0);
+    if(sx){g.fillStyle='#10141c';g.fillRect(0,0,cv.width,cv.height)}
+    g.drawImage(fieldLayer(),Math.round(sx*DPR),0);
+    g.setTransform(DPR,0,0,DPR,0,0);
     g.save();
-    g.translate(ox+(shake?(Math.random()-0.5)*shake:0),oy);g.scale(scale,scale);
-    scDrawField(g,m);
+    g.translate(ox+sx,oy);g.scale(scale,scale);
     const near=mySide==='a'?m.a:m.b,far=mySide==='a'?m.b:m.a;
     scDrawDoll(g,far,KIT[oppSide],oppImg);
     scDrawDoll(g,near,KIT[mySide],myImg);
