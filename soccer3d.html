@@ -203,10 +203,10 @@ document.querySelectorAll('.pads button').forEach(b=>{
 });
 
 /* ---------- physics ---------- */
-let camYaw=0;
+let camYaw=0,camYawT=0;
 function step(dt){
   const sub=1/60;
-  // camera-relative movement
+  // where the player wants to go, relative to the camera
   const fwd={x:Math.cos(camYaw),z:Math.sin(camYaw)};
   const rightV={x:-fwd.z,z:fwd.x};
   let mx=0,mz=0;
@@ -214,17 +214,35 @@ function step(dt){
   if(keys.KeyS||keys.ArrowDown){mx-=fwd.x;mz-=fwd.z}
   if(keys.KeyA||keys.ArrowLeft){mx-=rightV.x;mz-=rightV.z}
   if(keys.KeyD||keys.ArrowRight){mx+=rightV.x;mz+=rightV.z}
-  const len=Math.hypot(mx,mz)||1;mx/=len;mz/=len;
-  const moving=(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight);
-  const grounded=me.p.footL.y<0.3||me.p.footR.y<0.3;
+  const moving=!!(mx||mz);
+  if(moving){const L=Math.hypot(mx,mz);mx/=L;mz/=L}
+  const grounded=me.p.footL.y<0.33||me.p.footR.y<0.33;
+
+  // smooth acceleration: steer the body's velocity toward the target, so it
+  // eases up to speed and coasts to a stop instead of snapping
+  const TOP=0.135;                       // metres per frame at a run
+  const grip=grounded?0.14:0.045;
+  const hip=me.p.hip,chest=me.p.chest;
+  const vx=hip.x-hip.px,vz=hip.z-hip.pz;
+  const tx=moving?mx*TOP:0,tz=moving?mz*TOP:0;
+  const ax=(tx-vx)*grip,az=(tz-vz)*grip;
+  hip.x+=ax;hip.z+=az;chest.x+=ax*0.7;chest.z+=az*0.7;
+
+  // turn to face the way you are running, easing round rather than snapping
   if(moving){
-    const push=(grounded?0.016:0.006);
-    me.p.hip.x+=mx*push;me.p.hip.z+=mz*push;
-    me.p.chest.x+=mx*push*0.8;me.p.chest.z+=mz*push*0.8;
-    me.face=Math.atan2(mz,mx);
+    const want=Math.atan2(mz,mx);
+    let d=want-me.face;
+    while(d>Math.PI)d-=Math.PI*2;
+    while(d<-Math.PI)d+=Math.PI*2;
+    me.face+=d*0.22;
   }
+  me.speed=Math.hypot(vx,vz);
+
   if(keys.Space&&grounded&&!me.jumped){
-    me.p.hip.py+=0.24;me.p.chest.py+=0.19;me.p.head.py+=0.15;me.jumped=14;
+    // y is up here: a jump lowers the previous position
+    me.p.hip.py-=0.21;me.p.chest.py-=0.18;me.p.head.py-=0.14;
+    me.p.footL.py-=0.06;me.p.footR.py-=0.06;
+    me.jumped=16;me.air=1;
   }
   if(me.jumped)me.jumped--;
   if(keys.KeyJ&&!me.kick)me.kick=12;
@@ -234,13 +252,17 @@ function step(dt){
     f.x+=Math.cos(me.face)*0.055;f.z+=Math.sin(me.face)*0.055;f.y+=0.022;
     k.x+=Math.cos(me.face)*0.016;k.z+=Math.sin(me.face)*0.016;
   }
-  // integrate
+  // stride phase drives the legs; it runs off actual speed, so it never
+  // looks like the feet are sliding
+  if(grounded&&me.speed>0.012)me.stride=(me.stride||0)+Math.min(0.5,me.speed*3.1);
+  else me.stride=(me.stride||0)*0.86;
+
   me.list.forEach(q=>{
-    const vx=(q.x-q.px)*0.992,vy=(q.y-q.py)*0.992,vz=(q.z-q.pz)*0.992;
+    const dx=(q.x-q.px)*0.992,dy=(q.y-q.py)*0.992,dz=(q.z-q.pz)*0.992;
     q.px=q.x;q.py=q.y;q.pz=q.z;
-    q.x+=vx;q.y+=vy+F.G*sub*sub;q.z+=vz;
+    q.x+=dx;q.y+=dy+F.G*sub*sub;q.z+=dz;
   });
-  upright();
+  upright(grounded);
   for(let i=0;i<4;i++){
     me.L.forEach(c=>{
       const dx=c.b.x-c.a.x,dy=c.b.y-c.a.y,dz=c.b.z-c.a.z;
@@ -252,7 +274,7 @@ function step(dt){
   }
   ballStep();
 }
-function upright(){
+function upright(grounded){
   const p=me.p;
   const lean=(p.hip.x-p.head.x)*0.03,leanZ=(p.hip.z-p.head.z)*0.03;
   p.head.x+=lean;p.head.z+=leanZ;p.hip.x-=lean*0.35;p.hip.z-=leanZ*0.35;
@@ -260,12 +282,35 @@ function upright(){
   if(lift>0){p.head.y+=lift;p.footL.y-=lift*0.7;p.footR.y-=lift*0.7}
   const base=Math.min(p.footL.y,p.footR.y),want=base+1.18,rise=want-p.hip.y;
   if(rise>0){p.hip.y+=rise*0.16;p.footL.y-=rise*0.4;p.footR.y-=rise*0.4}
-  [['footL',-0.3],['footR',0.3]].forEach(([k,off])=>{
-    if(me.kick&&k==='footR')return;
-    const f=p[k],ax=p.hip.x+Math.cos(me.face+Math.PI/2)*off;
-    const az=p.hip.z+Math.sin(me.face+Math.PI/2)*off;
-    const dx=(ax-f.x)*0.1,dz=(az-f.z)*0.1;
-    f.x+=dx;f.z+=dz;p.hip.x-=dx*0.25;p.hip.z-=dz*0.25;
+
+  // walking: each foot swings forward and back around the hip and lifts off
+  // the grass on its way through, in step with how fast the body is moving
+  const stride=Math.min(0.46,me.speed*3.4),swing=Math.min(0.34,me.speed*2.6);
+  const side=me.face+Math.PI/2;
+  [['footL','kneeL',-0.3,0],['footR','kneeR',0.3,Math.PI]].forEach(([fk,kk,off,phase])=>{
+    if(me.kick&&fk==='footR')return;
+    const f=p[fk],k=p[kk];
+    const cyc=(me.stride||0)+phase;
+    const along=grounded?Math.cos(cyc)*stride:0;
+    const up=grounded?Math.max(0,Math.sin(cyc))*swing:0;
+    const ax=p.hip.x+Math.cos(side)*off+Math.cos(me.face)*along;
+    const az=p.hip.z+Math.sin(side)*off+Math.sin(me.face)*along;
+    const dx=(ax-f.x)*0.22,dz=(az-f.z)*0.22;
+    f.x+=dx;f.z+=dz;p.hip.x-=dx*0.08;p.hip.z-=dz*0.08;
+    const ay=f.r+up,dy=(ay-f.y)*0.3;
+    if(dy>0)f.y+=dy;
+    // the knee leads the swing, so the leg bends instead of staying a stick
+    k.x+=((p.hip.x+Math.cos(side)*off*0.6+Math.cos(me.face)*along*0.55)-k.x)*0.16;
+    k.z+=((p.hip.z+Math.sin(side)*off*0.6+Math.sin(me.face)*along*0.55)-k.z)*0.16;
+    k.y+=((p.hip.y-0.52+up*0.4)-k.y)*0.1;
+  });
+  // arms counterswing, which is most of what sells a run
+  const armSwing=Math.min(0.3,me.speed*2.2);
+  [['handL',Math.PI],['handR',0]].forEach(([hk,phase])=>{
+    const h=p[hk],cyc=(me.stride||0)+phase;
+    const along=Math.cos(cyc)*armSwing;
+    h.x+=((p.chest.x+Math.cos(me.face)*along)-h.x)*0.12;
+    h.z+=((p.chest.z+Math.sin(me.face)*along)-h.z)*0.12;
   });
   [p.head,p.chest,p.handL,p.handR].forEach(q=>{q.px+=(q.x-q.px)*0.06;q.pz+=(q.z-q.pz)*0.06});
 }
@@ -306,6 +351,7 @@ function ballStep(){
 /* ---------- render ---------- */
 const v1=new THREE.Vector3(),v2=new THREE.Vector3(),mid=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
 const q=new THREE.Quaternion();
+const camWant=new THREE.Vector3(),lookWant=new THREE.Vector3(),lookAt=new THREE.Vector3();
 function placeBone(b){
   const a=me.p[b.a],c=me.p[b.b];
   v1.set(a.x,a.y,a.z);v2.set(c.x,c.y,c.z);
@@ -318,8 +364,9 @@ function placeBone(b){
 let fps=0,frames=0,fpsT=performance.now(),lowest=999;
 function render(now){
   requestAnimationFrame(render);
-  if(keys.KeyQ)camYaw-=0.03;
-  if(keys.KeyE)camYaw+=0.03;
+  if(keys.KeyQ)camYawT-=0.035;
+  if(keys.KeyE)camYawT+=0.035;
+  camYaw+=(camYawT-camYaw)*0.18;
   step(1/60);
   bones.forEach(placeBone);
   head.position.set(me.p.head.x,me.p.head.y,me.p.head.z);
@@ -329,8 +376,10 @@ function render(now){
   ballMesh.rotation.x+=(ball.z-ball.pz)*2;ballMesh.rotation.z-=(ball.x-ball.px)*2;
   // chase camera, a little behind and above the player
   const hip=me.p.hip;
-  camera.position.set(hip.x-Math.cos(camYaw)*12.5,hip.y+5.4,hip.z-Math.sin(camYaw)*12.5);
-  camera.lookAt(hip.x+Math.cos(camYaw)*4,hip.y+0.9,hip.z+Math.sin(camYaw)*4);
+  camWant.set(hip.x-Math.cos(camYaw)*12.5,hip.y+5.4,hip.z-Math.sin(camYaw)*12.5);
+  camera.position.lerp(camWant,0.12);
+  lookWant.set(hip.x+Math.cos(camYaw)*4,hip.y+0.9,hip.z+Math.sin(camYaw)*4);
+  lookAt.lerp(lookWant,0.14);camera.lookAt(lookAt);
   renderer.render(scene,camera);
   frames++;
   if(now-fpsT>500){
@@ -342,6 +391,12 @@ function render(now){
       '<br>'+(renderer.capabilities.isWebGL2?'WebGL 2':'WebGL 1');
   }
 }
+// a probe, so the physics can be measured from outside while this is a test page
+window.__dbg=()=>({hipY:me.p.hip.y,headY:me.p.head.y,
+  speed:Math.hypot(me.p.hip.x-me.p.hip.px,me.p.hip.z-me.p.hip.pz),
+  stride:me.stride||0,grounded:me.p.footL.y<0.33||me.p.footR.y<0.33,
+  feet:Math.hypot(me.p.footL.x-me.p.footR.x,me.p.footL.z-me.p.footR.z),
+  footLy:me.p.footL.y,footRy:me.p.footR.y,face:me.face});
 function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
