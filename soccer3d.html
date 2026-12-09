@@ -30,6 +30,14 @@
   .stick-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;
     background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.8);
     transform:translate(-50%,-50%)}
+  .replay{position:fixed;left:50%;top:58px;transform:translateX(-50%);display:none;flex-direction:column;
+    align-items:center;gap:2px;pointer-events:none;text-shadow:0 2px 8px #000}
+  .replay.on{display:flex}
+  .replay b{font:900 30px system-ui;letter-spacing:.2em;color:#ffd60a}
+  .replay span{font:600 12px system-ui;opacity:.85}
+  .goalflash{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;
+    font:900 min(16vw,140px) system-ui;color:#ffd60a;text-shadow:0 6px 30px rgba(0,0,0,.6);letter-spacing:.06em}
+  .goalflash.on{display:grid}
   .power{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(320px,60vw);
     display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
   .power.on{display:flex}
@@ -46,6 +54,8 @@
 <div class="hud" id="hud">starting…</div>
 <div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · Q E spin camera</div>
 <div class="note">Prototype. On a phone: drag the left side to run, drag elsewhere to turn the camera, hold KICK to power a shot.</div>
+<div class="goalflash" id="goalflash">GOAL!</div>
+<div class="replay" id="replay"><b>REPLAY</b><span>press any key or tap to skip</span></div>
 <div class="power" id="power"><span>POWER</span><div class="bar"><i id="powerFill"></i></div></div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <div class="pads">
@@ -340,12 +350,191 @@ const ballMesh=new THREE.Mesh(new THREE.IcosahedronGeometry(F.BALL_R,2),
   new THREE.MeshLambertMaterial({color:'#f4f6fa',flatShading:true}));
 ballMesh.castShadow=true;scene.add(ballMesh);
 
+/* ---------- goalkeepers ----------
+   One in each goal, run by the computer. They shuffle across the line to
+   cover the shot, read where it is going a beat late (so a good shot still
+   beats them), dive for the corners, catch the soft ones and palm away the
+   hard ones. Their bodies are a handful of balls the ball bounces off. */
+const GK={speed:0.06,react:16,miss:1.5,diveChance:0.6,catchBelow:0.22};
+// body parts in the keeper's own frame: z across the goal, y up
+const GK_PARTS=[
+  {z:0,y:0.45,r:0.26},{z:0,y:0.95,r:0.3},{z:0,y:1.35,r:0.3},{z:0,y:1.78,r:0.22,head:1},
+  {z:-0.42,y:1.25,r:0.15,hand:1},{z:0.42,y:1.25,r:0.15,hand:1},
+];
+const GK_DIVE_HANDS=[{z:-0.35,y:2.05},{z:0.35,y:2.05}];
+function keeperMesh(shirt){
+  const outer=new THREE.Group(),inner=new THREE.Group();outer.add(inner);scene.add(outer);
+  const M=c=>new THREE.MeshLambertMaterial({color:c});
+  const part=(geo,col,x,y,z,rot)=>{const m=new THREE.Mesh(geo,M(col));m.position.set(x,y,z);if(rot)m.rotation.x=rot;
+    m.castShadow=true;inner.add(m);return m};
+  part(new THREE.CapsuleGeometry(0.22,0.4,4,10),shirt,0,1.15,0);
+  part(new THREE.CapsuleGeometry(0.1,0.42,4,8),'#222833',0,0.45,-0.13);
+  part(new THREE.CapsuleGeometry(0.1,0.42,4,8),'#222833',0,0.45,0.13);
+  part(new THREE.SphereGeometry(0.21,14,10),'#c99a77',0,1.72,0);
+  const hair=part(new THREE.SphereGeometry(0.22,14,10,0,Math.PI*2,0,Math.PI*0.5),'#2b1d14',0,1.75,0);
+  // eyes on the side facing the pitch (the -x side in the keeper's own frame)
+  [-0.07,0.07].forEach(z=>part(new THREE.SphereGeometry(0.03,6,5),'#111',-0.19,1.75,z));
+  const arms=[-1,1].map(sd=>{
+    const pivot=new THREE.Group();pivot.position.set(0,1.42,sd*0.26);inner.add(pivot);
+    const a=new THREE.Mesh(new THREE.CapsuleGeometry(0.07,0.42,4,8),M(shirt));a.position.y=-0.25;a.castShadow=true;pivot.add(a);
+    const g=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),M('#f5f5f5'));g.position.y=-0.52;g.castShadow=true;pivot.add(g);
+    return pivot;
+  });
+  return{outer,inner,arms};
+}
+const keepers=[1,-1].map(s=>({
+  s,x:s*(F.L/2-0.7),z:0,y:0,vz:0,vy:0,roll:0,dive:0,diveDir:0,diveV:0,up:0,tz:0,react:0,err:0,
+  hold:0,holdCd:0,mesh:keeperMesh(s>0?'#ff7a1a':'#29c46f'),
+}));
+keepers.forEach(k=>{k.mesh.inner.rotation.y=k.s>0?0:Math.PI});
+const ptsOf=k=>{
+  const c=Math.cos(k.roll),sn=Math.sin(k.roll),diving=k.dive>0||Math.abs(k.roll)>0.3;
+  return GK_PARTS.map((p,i)=>{
+    const src=diving&&p.hand?GK_DIVE_HANDS[i-4]:p;
+    return{x:k.x,z:k.z+src.z*c+src.y*sn,y:k.y+src.y*c-src.z*sn,r:p.r,hand:p.hand};
+  });
+};
+function keeperStep(k){
+  const s=k.s,L2=F.L/2,GW=F.GOAL_W/2;
+  if(k.holdCd)k.holdCd--;
+  // holding it: wait a moment, then roll it out to the side
+  if(k.hold){
+    k.hold--;
+    ball.x=k.x-s*0.55;ball.y=1.1;ball.z=k.z;ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;ball.spin=0;
+    if(!k.hold){const dz=(Math.random()<0.5?-1:1)*(0.06+Math.random()*0.1);
+      ball.px=ball.x+s*0.3;ball.py=ball.y-0.1;ball.pz=ball.z-dz;k.holdCd=45}
+    k.tz=0;
+  }else{
+    const bvx=ball.x-ball.px,bvz=ball.z-ball.pz,bvy=ball.y-ball.py;
+    const coming=bvx*s>0.03&&s*ball.x<L2+0.3&&s*ball.x>L2-32;
+    // read the shot a beat late: the target only updates every few frames
+    if(--k.react<=0){
+      k.react=GK.react;
+      if(coming){
+        const t=Math.max(1,(k.x-ball.x)/bvx);
+        k.pz=ball.z+bvz*t;k.py=ball.y+bvy*t+0.5*F.G/3600*t*t;k.t=t;
+        k.err=(Math.random()-0.5)*GK.miss*Math.min(1,Math.hypot(bvx,bvz)/0.3);
+        k.tz=Math.max(-GW+0.4,Math.min(GW-0.4,k.pz+k.err));
+      }else{
+        // otherwise stand between the ball and the middle of the goal
+        k.tz=Math.max(-1.8,Math.min(1.8,ball.z*0.22));k.t=99;
+      }
+    }else if(k.t)k.t--;
+    // dive when it is close and out of reach of a shuffle
+    if(coming&&!k.dive&&!k.up&&k.t<24&&k.t>2&&Math.abs(k.pz-k.z)>0.75&&Math.abs(k.pz)<GW+0.6&&Math.random()<GK.diveChance/6){
+      k.dive=34;k.dives=(k.dives||0)+1;k.diveDir=Math.sign(k.pz-k.z)||1;
+      k.diveV=Math.min(0.15,Math.abs(k.tz-k.z)/Math.max(6,k.t))*k.diveDir;
+      k.vy=k.py>1.4?0.16:0.09;
+    }
+  }
+  if(k.dive){
+    k.dive--;k.z+=k.diveV;k.diveV*=0.97;
+    k.roll+=(k.diveDir*1.4-k.roll)*0.25;
+    k.y+=k.vy;k.vy+=F.G/3600;if(k.y<0){k.y=0;k.vy=0}
+    if(!k.dive)k.up=26;
+  }else{
+    k.y=Math.max(0,k.y+k.vy);k.vy=k.y>0?k.vy+F.G/3600:0;
+    if(k.up)k.up--;
+    k.roll*=k.up?0.88:0.6;
+    if(!k.up){
+      const want=Math.max(-GK.speed,Math.min(GK.speed,(k.tz-k.z)*0.18));
+      k.vz+=(want-k.vz)*0.25;k.z+=k.vz;
+    }
+  }
+  k.z=Math.max(-GW-0.6,Math.min(GW+0.6,k.z));
+  // the ball against the keeper
+  if(k.hold)return;
+  for(const p of ptsOf(k)){
+    const dx=ball.x-p.x,dy=ball.y-p.y,dz=ball.z-p.z,d=Math.hypot(dx,dy,dz),m=ball.r+p.r;
+    if(d>=m||d<1e-5)continue;
+    let nx=dx/d,ny=dy/d,nz=dz/d;
+    // gloves and bodies send it back out, away from the goal
+    if(nx*s>-0.25){nx=-s*0.6+nx*0.4;const L=Math.hypot(nx,ny,nz);nx/=L;ny/=L;nz/=L}
+    ball.x=p.x+nx*m;ball.y=p.y+ny*m;ball.z=p.z+nz*m;
+    const vx=ball.x-ball.px,vy=ball.y-ball.py,vz=ball.z-ball.pz,sp=Math.hypot(vx,vy,vz);
+    if(sp<GK.catchBelow&&!k.holdCd&&(p.hand||!k.dive)){k.touches=(k.touches||0)+1;k.hold=40;k.dive=0;k.up=10;ball.spin=0;return}
+    const vn=vx*nx+vy*ny+vz*nz;
+    if(vn<0){const e=0.45;ball.px=ball.x-(vx-(1+e)*vn*nx);ball.py=ball.y-(vy-(1+e)*vn*ny);ball.pz=ball.z-(vz-(1+e)*vn*nz)}
+    ball.spin=0;k.holdCd=Math.max(k.holdCd,10);k.touches=(k.touches||0)+1;
+    break;
+  }
+}
+// players can't run through a keeper either
+function keeperBlock(){
+  keepers.forEach(k=>ptsOf(k).forEach(p=>me.list.forEach(q=>{
+    const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.hypot(dx,dy,dz),m=q.r+p.r;
+    if(d<m&&d>1e-5){const f=(m-d)/d;q.x+=dx*f;q.z+=dz*f}
+  })));
+}
+function keepersDraw(){
+  keepers.forEach(k=>{
+    const o=k.mesh.outer;o.position.set(k.x,k.y,k.z);o.rotation.x=k.roll;
+    const reach=k.dive||Math.abs(k.roll)>0.3?Math.PI*0.95:k.hold?1.2:0.55;
+    k.mesh.arms.forEach((a,i)=>{a.rotation.x+=((i?-1:1)*reach-a.rotation.x)*0.3});
+  });
+}
+
+/* ---------- goals and replays ----------
+   The last few seconds are kept, and after a goal they are played back in
+   slow motion from a camera by the goal. */
+const REC_N=240,rec=[];
+const replay={on:false,frames:null,t:0,skip:false,saved:null,cam:new THREE.Vector3(),side:1};
+let celebrate=0;
+function snapshot(){
+  const a=[];me.list.forEach(q=>a.push(q.x,q.y,q.z));
+  a.push(me.face,ball.x,ball.y,ball.z);
+  keepers.forEach(k=>a.push(k.z,k.y,k.roll,k.hold?1:0,k.dive?1:0));
+  return a;
+}
+function restore(a,b,f){
+  let i=0;const L=(u,v)=>u+(v-u)*f,n=a.length;
+  me.list.forEach(q=>{q.x=q.px=L(a[i],b[i]);q.y=q.py=L(a[i+1],b[i+1]);q.z=q.pz=L(a[i+2],b[i+2]);i+=3});
+  me.face=L(a[i],b[i]);i++;
+  ball.px=ball.x;ball.pz=ball.z;
+  ball.x=L(a[i],b[i]);ball.y=L(a[i+1],b[i+1]);ball.z=L(a[i+2],b[i+2]);i+=3;
+  keepers.forEach(k=>{k.z=L(a[i],b[i]);k.y=L(a[i+1],b[i+1]);k.roll=L(a[i+2],b[i+2]);k.hold=a[i+3]>0.5?1:0;k.dive=a[i+4]>0.5?1:0;i+=5});
+}
+function goalScored(side){
+  score[side>0?0:1]++;
+  document.getElementById('score').textContent=score[0]+' – '+score[1];
+  celebrate=50;replay.side=side;
+  document.getElementById('goalflash').classList.add('on');
+}
+function startReplay(){
+  document.getElementById('goalflash').classList.remove('on');
+  replay.frames=rec.slice(-200);replay.t=0;replay.skip=false;replay.on=true;
+  replay.saved=snapshot();
+  Object.keys(keys).forEach(k=>keys[k]=false);
+  document.getElementById('replay').classList.add('on');
+  const s=replay.side;
+  // high up beside the box, looking across at the goal
+  replay.cam.set(s*(F.L/2-11),6,(ball.z>0?-1:1)*12);
+  camera.position.copy(replay.cam);
+}
+function endReplay(){
+  replay.on=false;document.getElementById('replay').classList.remove('on');
+  const a=replay.saved;restore(a,a,0);
+  me.list.forEach(q=>{q.px=q.x;q.py=q.y;q.pz=q.z});
+  keepers.forEach(k=>{k.hold=0;k.dive=0;k.up=0;k.roll=0;k.y=0;k.vy=0;k.z=0});
+  kickOff();
+}
+// called once per render frame while a replay is showing: half speed
+function replayTick(dtMs){
+  const fr=replay.frames;
+  replay.t+=dtMs/1000*30;
+  if(replay.skip||replay.t>=fr.length-1){endReplay();return}
+  const i=Math.floor(replay.t);restore(fr[i],fr[Math.min(fr.length-1,i+1)],replay.t-i);
+  placeShoulders();
+}
+
 /* ---------- input ---------- */
 const keys={};
 addEventListener('keydown',e=>{
   if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
+  if(replay.on){if(!e.repeat)replay.skip=true;return}
   keys[e.code]=true;
 });
+addEventListener('pointerdown',()=>{if(replay.on)replay.skip=true},true);
 addEventListener('keyup',e=>{keys[e.code]=false});
 
 // Thumbstick: press anywhere in the lower left and the stick appears under
@@ -479,9 +668,9 @@ function step(dt){
 
   if(keys.Space&&grounded&&!me.jumped){
     // y is up here: a jump lowers the previous position
-    me.p.hip.py-=0.215;me.p.chest.py-=0.185;me.p.head.py-=0.15;
-    me.p.footL.py-=0.06;me.p.footR.py-=0.06;
-    me.jumped=16;me.air=1;
+    me.p.hip.py-=0.3;me.p.chest.py-=0.27;me.p.head.py-=0.23;
+    me.p.footL.py-=0.13;me.p.footR.py-=0.13;
+    me.jumped=22;me.air=1;
   }
   if(me.jumped)me.jumped--;
   // hold kick to wind up: the power bar fills while it is held, and the
@@ -537,11 +726,17 @@ function step(dt){
       c.a.x+=ox;c.a.y+=oy;c.a.z+=oz;c.b.x-=ox;c.b.y-=oy;c.b.z-=oz;
     });
     me.list.forEach(floor);
-    me.list.forEach(q=>goalSolid(q,0,0));
+    // the whole body follows one rule, worked out from the hips, so arms and
+    // feet can never be pushed one way while the body is pushed the other
+    const gm=me.gMode=goalMode();me.list.forEach(q=>goalSolid(q,0,0,gm));
   }
+  keeperBlock();
   govern();
   ballStep();
+  keepers.forEach(keeperStep);
   holdTick();
+  rec.push(snapshot());if(rec.length>REC_N)rec.shift();
+  if(celebrate&&--celebrate===0)startReplay();
 }
 // Nothing but running moves you across the grass: a kick can't carry you
 // along faster than you were already going, and you never outrun a sprint.
@@ -671,7 +866,7 @@ function bounceOff(q,nx,ny,nz,e){
   q.px=q.x-(vx-(1+e)*vn*nx);q.py=q.y-(vy-(1+e)*vn*ny);q.pz=q.z-(vz-(1+e)*vn*nz);
 }
 const PR=0.13;
-function goalSolid(q,net,post){
+function goalSolid(q,net,post,mode){
   const L2=F.L/2,D=F.GOAL_D,GW=F.GOAL_W/2,GH=F.GOAL_H,r=q.r;
   if(Math.abs(q.x)<L2-r-PR-0.2)return false;
   const s=Math.sign(q.x)||1;let hit=false;
@@ -690,8 +885,9 @@ function goalSolid(q,net,post){
   const lx=s*q.x,lpx=s*q.px;
   const near=lx>L2-r&&lx<L2+D+r&&Math.abs(q.z)<GW+r&&q.y<GH+r;
   if(!near)return hit;
-  const wasIn=lpx>L2-r*0.5&&lpx<L2+D&&Math.abs(q.pz)<GW&&q.py<GH;
-  if(wasIn&&lx>L2-r*0.5){
+  if(mode==='free')return hit;
+  const wasIn=mode?mode==='in':lpx>L2-r*0.5&&lpx<L2+D&&Math.abs(q.pz)<GW&&q.py<GH;
+  if(wasIn&&(mode||lx>L2-r*0.5)){
     // inside the goal: the back, sides and roof hold it in
     if(lx>L2+D-r){q.x=s*(L2+D-r);bounceOff(q,-s,0,0,net);hit=true}
     if(Math.abs(q.z)>GW-r){const sz=Math.sign(q.z);q.z=sz*(GW-r);bounceOff(q,0,0,-sz,net);hit=true}
@@ -706,6 +902,18 @@ function goalSolid(q,net,post){
   else if(m===side){const sz=Math.sign(q.z)||1;q.z=sz*(GW+r);bounceOff(q,0,0,sz,net)}
   else{q.y=GH+r;bounceOff(q,0,1,0,net);q.px-=s*0.004}   // the roof sags, so it rolls off the back
   return true;
+}
+// Where the player is relative to the goal. It only changes at the mouth:
+// once inside you stay 'in' until you walk back out across the line, and
+// from outside you can only get in by coming through the front.
+function goalMode(){
+  const h=me.p.hip,s=Math.sign(h.x)||1,lx=s*h.x,L2=F.L/2,GW=F.GOAL_W/2;
+  const mouth=Math.abs(h.z)<GW;
+  let m=me.gMode||'out';
+  if(m==='in'){if(lx<L2)m=mouth?'free':'out'}
+  else if(lx<L2)m=mouth&&lx>L2-1.5?'free':'out';
+  else if(m==='free'&&mouth)m='in';
+  return m;
 }
 function floor(q){
   if(q.y<q.r){q.y=q.r;q.px+=(q.x-q.px)*0.26;q.pz+=(q.z-q.pz)*0.26;q.py=q.y-(q.y-q.py)*0.2}
@@ -727,10 +935,8 @@ function ballStep(){
   // A goal is the one gap in the wall: through the mouth, under the bar.
   // It only counts if it crossed the line from the pitch side.
   const inMouth=Math.abs(ball.z)<F.GOAL_W/2-ball.r*0.4&&ball.y<F.GOAL_H-ball.r*0.4;
-  if(Math.abs(ball.x)>F.L/2&&Math.abs(ball.px)<=F.L/2+0.02&&inMouth){
-    score[ball.x>0?0:1]++;
-    document.getElementById('score').textContent=score[0]+' – '+score[1];
-    kickOff();return;
+  if(!celebrate&&Math.abs(ball.x)>F.L/2&&Math.abs(ball.px)<=F.L/2+0.02&&inMouth){
+    goalScored(Math.sign(ball.x));
   }
   // Otherwise the arena is closed all the way round by the boards: the ball
   // comes back off them into play, keeping most of its pace along the wall.
@@ -753,16 +959,19 @@ function ballStep(){
   if(ball.y>14){ball.y=14;ball.py=ball.y-(ball.y-ball.py)*0.3}
 
   if(dribble())return;
-  // limbs push the ball
+  // limbs push the ball, but a bump is never a shot: only a kick sends it fast
+  const before=Math.hypot(ball.x-ball.px,ball.z-ball.pz);
   me.list.forEach(q=>{
     const dx=ball.x-q.x,dy=ball.y-q.y,dz=ball.z-q.z;
     const d=Math.hypot(dx,dy,dz)||1e-4,min=ball.r+q.r;
     if(d>=min)return;
     const nx=dx/d,ny=dy/d,nz=dz/d,push=(min-d);
     ball.x+=nx*push;ball.y+=ny*push;ball.z+=nz*push;
-    const boost=(me.slide&&(q===me.p.footR||q===me.p.footL))?1.9:1.15;
+    const boost=(me.slide&&(q===me.p.footR||q===me.p.footL))?1.0:1.1;
     ball.px-=(q.x-q.px)*boost;ball.py-=(q.y-q.py)*boost;ball.pz-=(q.z-q.pz)*boost;
   });
+  const after=Math.hypot(ball.x-ball.px,ball.z-ball.pz),cap=Math.max(before,0.26);
+  if(after>cap){const k=cap/after;ball.px=ball.x-(ball.x-ball.px)*k;ball.pz=ball.z-(ball.z-ball.pz)*k}
 }
 // Dribbling: with the ball at your feet and no kick or slide going on, it is
 // kept just ahead of you in little touches, further ahead the faster you run.
@@ -841,7 +1050,10 @@ function render(now){
   camYaw+=(camYawT-camYaw)*0.18;
   // the game always runs at 60 steps a second, so a 144 Hz screen is no faster
   stepAcc+=Math.min(100,now-(stepLast||now));stepLast=now;
-  let n=0;while(stepAcc>=1000/60&&n<5){step(1/60);stepAcc-=1000/60;n++}
+  if(replay.on){replayTick(Math.min(100,now-(replay.last||now)));stepAcc=0}
+  else{let n=0;while(stepAcc>=1000/60&&n<5){step(1/60);stepAcc-=1000/60;n++}}
+  replay.last=now;
+  keepersDraw();
   bones.forEach(placeBone);
   joints.forEach(j=>{const q=ptOf(j.k);j.m.position.set(q.x,q.y,q.z)});
   head.position.set(me.p.head.x,me.p.head.y+0.12,me.p.head.z);
@@ -868,9 +1080,18 @@ function render(now){
   // lining up a shot lifts the camera so the aim arrow shows past the player
   aimCam+=((me.charging?1:0)-aimCam)*0.08;
   camWant.set(hip.x-Math.cos(camYaw)*CD,hip.y+2.9*CD/7.2+aimCam*3.4,hip.z-Math.sin(camYaw)*CD);
+  if(replay.on){
+    // the replay camera sits by the goal and follows the ball in
+    const gx=replay.side*F.L/2;
+    camWant.set(replay.cam.x+(ball.x-gx)*0.35,replay.cam.y,replay.cam.z);
+    camera.position.lerp(camWant,0.06);
+    // keep both the ball and the goal in shot
+    lookWant.set(ball.x*0.6+gx*0.4,ball.y*0.5+0.6,ball.z*0.7);lookAt.lerp(lookWant,0.15);camera.lookAt(lookAt);
+  }else{
   camera.position.lerp(camWant,0.12);
   lookWant.set(hip.x+Math.cos(camYaw)*(3+aimCam*3),hip.y+0.45,hip.z+Math.sin(camYaw)*(3+aimCam*3));
   lookAt.lerp(lookWant,0.14);camera.lookAt(lookAt);
+  }
   renderer.render(scene,camera);
   frames++;
   if(now-fpsT>500){
@@ -895,7 +1116,9 @@ window.__dbg=()=>({hipX:me.p.hip.x,hipZ:me.p.hip.z,hipY:me.p.hip.y,headY:me.p.he
   slide:me.slide||0,kick:me.kick||0,charge:me.charge||0,curl:me.curl||0,spin:ball.spin||0,charging:!!me.charging,has:me.has,roll:me.roll,shuf:me.shuf,
   handLy:me.p.handL.y,elbowLy:me.p.elbowL.y,handSpread:Math.hypot(me.p.handL.x-me.p.handR.x,me.p.handL.z-me.p.handR.z),ball:{x:ball.x,y:ball.y,z:ball.z,
     v:Math.hypot(ball.x-ball.px,ball.y-ball.py,ball.z-ball.pz)},
-  footLy:me.p.footL.y,footRy:me.p.footR.y,face:me.face});
+  footLy:me.p.footL.y,footRy:me.p.footR.y,face:me.face,goalMode:me.gMode,
+  keepers:keepers.map(k=>({dv:k.dives||0,t:k.touches||0,z:+k.z.toFixed(2),y:+k.y.toFixed(2),roll:+k.roll.toFixed(2),dive:k.dive,hold:k.hold})),
+  replay:replay.on,celebrate,score:score.slice()});
 function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
