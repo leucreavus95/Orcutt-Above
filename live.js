@@ -307,12 +307,13 @@ function duelOnline(){
     const prev=out[p.sid];if(!prev||(prev.busy&&!p.busy))out[p.sid]={uid,sid:p.sid,busy:!!p.busy}}
   return Object.values(out);
 }
-async function duelChallenge(toUid,toSid){
+async function duelChallenge(toUid,toSid,game){
   if(!duelReady()||DUEL.out)return;
   const db=LIVE.rt,mid=db.ref('matches').push().key;
-  await db.ref('matches/'+mid).set({cid:DUEL.cid,a:{uid:DUEL.uid,sid:DUEL.sid},b:{uid:toUid,sid:toSid},st:'wait',t:dSV()});
-  await db.ref('invites/'+DUEL.cid+'/'+toUid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,t:dSV()});
-  const o=DUEL.out={mid,toUid,toSid,st:'wait',at:Date.now()};
+  game=game||'rally';
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,a:{uid:DUEL.uid,sid:DUEL.sid},b:{uid:toUid,sid:toSid},st:'wait',game,t:dSV()});
+  await db.ref('invites/'+DUEL.cid+'/'+toUid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,t:dSV()});
+  const o=DUEL.out={mid,toUid,toSid,game,st:'wait',at:Date.now()};
   const r=db.ref('matches/'+mid+'/st'),fn=s=>{if(DUEL.out!==o)return;o.st=s.val()||'gone';duelPing('out')};
   r.on('value',fn);o.off=()=>r.off('value',fn);
 }
@@ -346,6 +347,12 @@ function duelChannel(mid){
   ch.emit=e=>{e.n=(ch.ev?ch.ev.n:0)+1;ch.ev=e;m.child('ev').set(e).catch(()=>{})};
   ch.leave=()=>m.child('gone/'+me).set(true).catch(()=>{});
   ch.close=(removeLater)=>{ch.offs.forEach(f=>f());ch.offs=[];try{m.child('gone/'+me).onDisconnect().cancel()}catch(e){}if(removeLater)setTimeout(()=>m.remove().catch(()=>{}),4000)};
+  // Games that stream the whole scene (Recess Rumble 3D): the host writes 's',
+  // the guest writes its keys to 'in'. Each side reads the other's.
+  on(m.child('s'),s=>{const v=s.val();if(v!=null)ch.oppState=v});
+  on(m.child('in'),s=>{const v=s.val();if(v!=null)ch.oppInput=v});
+  ch.state=v=>m.child('s').set(v).catch(()=>{});
+  ch.input=v=>m.child('in').set(v).catch(()=>{});
   ch.now=duelNow;ch.me=me;
   return ch;
 }
