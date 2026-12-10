@@ -84,14 +84,19 @@
 import * as THREE from './three.module.min.js';
 
 /* ---------- field constants, in metres ---------- */
-const F={L:46,W:28,GOAL_W:7.5,GOAL_H:2.6,GOAL_D:2.8,BALL_R:0.42,G:-15,
-  WALL_X:27.6,WALL_Z:16,WALL_BOUNCE:0.3};
+// The pitch is 92 x 56 m (twice as long and twice as wide as it first was:
+// four times the room). Goals, ball and players are the same size as before.
+const F={L:92,W:56,GOAL_W:7.5,GOAL_H:2.6,GOAL_D:2.8,BALL_R:0.42,G:-15,
+  WALL_X:50.6,WALL_Z:30,WALL_BOUNCE:0.3};
+
+// the keeper's area in front of each goal: 4.5 m deep, 8.8 m across
+const KEEP_AREA={d:4.5,w:4.4};
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#8fcdf2');
-scene.fog=new THREE.Fog('#8fcdf2',60,130);
+scene.fog=new THREE.Fog('#8fcdf2',110,250);
 
-const camera=new THREE.PerspectiveCamera(55,1,0.1,400);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,600);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -102,8 +107,9 @@ scene.add(new THREE.HemisphereLight('#cfe9ff','#2f6b2a',1.05));
 const sun=new THREE.DirectionalLight('#fff6e0',1.5);
 sun.position.set(18,34,12);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
-const sc=sun.shadow.camera;sc.left=-34;sc.right=34;sc.top=34;sc.bottom=-34;sc.far=90;
-scene.add(sun);
+// (shadows are drawn in a 70 m square that follows the play, so they stay sharp on the big pitch)
+const sc=sun.shadow.camera;sc.left=-35;sc.right=35;sc.top=35;sc.bottom=-35;sc.far=90;
+scene.add(sun);scene.add(sun.target);
 
 /* ---------- pitch ---------- */
 const stripes=new THREE.CanvasTexture((()=>{
@@ -112,22 +118,28 @@ const stripes=new THREE.CanvasTexture((()=>{
   for(let i=0;i<8;i++){x.fillStyle=i%2?'#49a23b':'#3f9033';x.fillRect(0,i*32,16,32)}
   return c;
 })());
-stripes.wrapS=stripes.wrapT=THREE.RepeatWrapping;stripes.repeat.set(1,6);
+stripes.wrapS=stripes.wrapT=THREE.RepeatWrapping;stripes.repeat.set(1,12);
 const pitch=new THREE.Mesh(new THREE.PlaneGeometry(F.L+16,F.W+12),
   new THREE.MeshLambertMaterial({map:stripes}));
 pitch.rotation.x=-Math.PI/2;pitch.receiveShadow=true;scene.add(pitch);
 
 // painted lines, drawn once into a texture laid over the grass
 const lineTex=new THREE.CanvasTexture((()=>{
-  const c=document.createElement('canvas');c.width=1024;c.height=640;
-  const x=c.getContext('2d');
-  x.clearRect(0,0,1024,640);
-  x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=5;
-  x.strokeRect(40,40,944,560);
-  x.beginPath();x.moveTo(512,40);x.lineTo(512,600);x.stroke();
-  x.beginPath();x.arc(512,320,86,0,7);x.stroke();
-  x.strokeRect(40,180,120,280);x.strokeRect(864,180,120,280);
-  x.strokeRect(40,220,60,200);x.strokeRect(924,220,60,200);      // the keeper's area, which players can't enter
+  // drawn in metres: the texture covers the whole pitch, goal line to goal line
+  const W=2048,H=Math.round(2048*F.W/F.L),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),px=m=>(m+F.L/2)*W/F.L,pz=m=>(m+F.W/2)*H/F.W,k=W/F.L;
+  x.clearRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=0.22*k;
+  const rect=(x0,z0,x1,z1)=>x.strokeRect(px(x0),pz(z0),px(x1)-px(x0),pz(z1)-pz(z0));
+  const e=0.12;                                                    // half a line, so the edge lines show
+  rect(-F.L/2+e,-F.W/2+e,F.L/2-e,F.W/2-e);
+  x.beginPath();x.moveTo(px(0),pz(-F.W/2));x.lineTo(px(0),pz(F.W/2));x.stroke();
+  x.beginPath();x.arc(px(0),pz(0),8*k,0,7);x.stroke();
+  x.beginPath();x.arc(px(0),pz(0),0.35*k,0,7);x.fillStyle='rgba(255,255,255,.9)';x.fill();
+  [-1,1].forEach(s=>{
+    rect(s<0?-F.L/2:F.L/2-14,-13,s<0?-F.L/2+14:F.L/2,13);          // the big box (just paint)
+    rect(s<0?-F.L/2:F.L/2-KEEP_AREA.d,-KEEP_AREA.w,s<0?-F.L/2+KEEP_AREA.d:F.L/2,KEEP_AREA.w);   // the keeper's area, which players can't enter
+  });
   return c;
 })());
 lineTex.anisotropy=4;
@@ -733,7 +745,7 @@ function keeperThrow(k,s){
   if(mates.length&&Math.random()<0.85){
     const m=mates[Math.floor(Math.random()*mates.length)],h=m.p.hip;
     tx=h.x+(h.x-h.px)*30;tz=h.z+(h.z-h.pz)*30;          // lead them a little
-  }else{tx=k.x-s*(10+Math.random()*14);tz=(Math.random()*2-1)*10}
+  }else{tx=k.x-s*(12+Math.random()*22);tz=(Math.random()*2-1)*18}
   tx=Math.max(-F.L/2+3,Math.min(F.L/2-3,tx));tz=Math.max(-F.W/2+2,Math.min(F.W/2-2,tz));
   if(Math.abs(tx)>BOX.x-1&&Math.sign(tx)===s)tx=s*(BOX.x-3);   // never into its own area
   const dx=tx-ball.x,dz=tz-ball.z,d=Math.hypot(dx,dz)||1;
@@ -1286,7 +1298,7 @@ function playerStep(inp){
    the keepers. Players can't run into it, a dribble that reaches it is
    smothered by the keeper, and a ball left rolling slowly in it is picked up.
    So goals have to be shot from outside the box. */
-const BOX={x:F.L/2-100*F.L/1024,z:100*F.W/640};   // the small painted box: 100 px in from the end, 200 px wide, on a 1024 x 640 line texture
+const BOX={x:F.L/2-KEEP_AREA.d,z:KEEP_AREA.w};   // the small painted box in front of each goal
 const inBox=(x,z)=>Math.abs(x)>BOX.x&&Math.abs(x)<F.L/2&&Math.abs(z)<BOX.z;
 let boxMsgT=0;
 function flashNote(t){const e=document.getElementById('flashnote');e.textContent=t;e.classList.add('on');clearTimeout(flashNote.t);flashNote.t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -2145,6 +2157,7 @@ function render(now){
   camera.position.lerp(camWant,E(0.12));
   lookWant.set(hip.x+Math.cos(camYaw)*(3+aimCam*3),hip.y+0.45,hip.z+Math.sin(camYaw)*(3+aimCam*3));
   lookAt.lerp(lookWant,E(0.14));camera.lookAt(lookAt);
+  sun.target.position.set(lookAt.x,0,lookAt.z);sun.position.set(lookAt.x+18,34,lookAt.z+12);   // shadows follow the play
   }
   if(shadowEvery>1){sun.shadow.needsUpdate=(frames%shadowEvery)===0}
   renderer.render(scene,camera);
