@@ -544,27 +544,27 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612100707"></script>
-<script src="realm-art.js?v=202612100707"></script>
-<script src="realm-core.js?v=202612100707"></script>
-<script src="realm-ui.js?v=202612100707"></script>
-<script src="realm-battle.js?v=202612100707"></script>
-<script src="realm-figure.js?v=202612100707"></script>
-<script src="realm-creature.js?v=202612100707"></script>
-<script src="realm-hero.js?v=202612100707"></script>
-<script src="realm-roster.js?v=202612100707"></script>
-<script src="realm-scenes.js?v=202612100707"></script>
-<script src="realm-cut.js?v=202612100707"></script>
-<script src="realm-images.js?v=202612100707"></script>
-<script src="realm-worldart.js?v=202612100707"></script>
-<script src="realm-icons.js?v=202612100707"></script>
-<script src="video.js?v=202612100707"></script>
-<script src="soccer.js?v=202612100707"></script>
+<script src="realm-data.js?v=202612100712"></script>
+<script src="realm-art.js?v=202612100712"></script>
+<script src="realm-core.js?v=202612100712"></script>
+<script src="realm-ui.js?v=202612100712"></script>
+<script src="realm-battle.js?v=202612100712"></script>
+<script src="realm-figure.js?v=202612100712"></script>
+<script src="realm-creature.js?v=202612100712"></script>
+<script src="realm-hero.js?v=202612100712"></script>
+<script src="realm-roster.js?v=202612100712"></script>
+<script src="realm-scenes.js?v=202612100712"></script>
+<script src="realm-cut.js?v=202612100712"></script>
+<script src="realm-images.js?v=202612100712"></script>
+<script src="realm-worldart.js?v=202612100712"></script>
+<script src="realm-icons.js?v=202612100712"></script>
+<script src="video.js?v=202612100712"></script>
+<script src="soccer.js?v=202612100712"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612100707"></script>
+<script src="live.js?v=202612100712"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2073,12 +2073,12 @@ function duelListSheet(){
   if(o){const nm=first(o.toSid),msg={no:`${nm} said not right now.`,busy:`${nm} is in the middle of something.`,gone:`${nm} isn't available anymore.`,late:`${nm} didn't answer.`}[o.st];
     if(msg)return`<div class="duelwait">${miniAv(o.toSid)}<h3>${esc(msg)}</h3><div class="row" style="justify-content:center"><button class="btn pri" data-a="duelCancel">Pick someone else</button><button class="btn" data-a="close">Close</button></div></div>`;
     return`<div class="duelwait">${miniAv(o.toSid)}<h3>Waiting for ${esc(nm)}…</h3><p class="muted">They have 20 seconds to accept.</p><div class="duelbar"><i></i></div><button class="btn" data-a="duelCancel">Cancel challenge</button></div>`}
-  const me=S(ui.sId),fee=duelFee(ui.duelGame||'soccer3d'),poor=me.coins<fee,list=duelOnline().filter(x=>S(x.sid)&&S(x.sid).classId===me.classId).sort((a,b)=>a.busy-b.busy||nameOf(a.sid).localeCompare(nameOf(b.sid)));
+  const me=S(ui.sId),fee=duelFee(ui.duelGame||'soccer3d'),poor=me.coins<fee,list=duelOnline().filter(x=>S(x.sid)&&S(x.sid).classId===me.classId).sort((a,b)=>(a.busy*2+a.away)-(b.busy*2+b.away)||nameOf(a.sid).localeCompare(nameOf(b.sid)));
   const broke=x=>!x.teacher&&(S(x.sid).coins||0)<fee;
   return`<div class="row" style="justify-content:space-between"><h3>⚔ Challenge a classmate</h3><button class="btn sm" data-a="close">Close</button></div>
    <div class="row duelgames">${Object.entries(DUEL_GAMES).map(([id,g])=>`<button class="pill" data-a="duelGame" data-v="${id}" aria-pressed="${(ui.duelGame||'soccer3d')===id}">${esc(g.name)}</button>`).join('')}</div>
    <p class="muted">${esc(DUEL_GAMES[ui.duelGame||'soccer3d'].name)}, live and 1-on-1. ${esc(DUEL_GAMES[ui.duelGame||'soccer3d'].rule)} ${feeTxt(ui.duelGame||'soccer3d')} ${m.msg?`<b class="bad">${esc(m.msg)}</b>`:''}</p>${poor?`<p class="bad">You need ${fee} coins to challenge someone. You have ${me.coins}.</p>`:''}
-   <div class="duellist">${list.map(x=>`<div class="duelrow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}${x.teacher?' <span class="muted small">(your teacher, testing)</span>':''}</b><span class="${x.busy||broke(x)?'muted':'good'}">${x.busy?'In a game':broke(x)?'Not enough coins':x.teacher?'● Available · free match':'● Available'}</span></div><button class="btn sm ${x.busy||broke(x)||poor?'':'pri'}" data-a="duelAsk" data-v="${x.uid}" data-sid="${x.sid}" ${x.busy||broke(x)||poor?'disabled':''}>Challenge</button></div>`).join('')||'<p class="muted">No classmates are online right now. They show up here while they have Orcutt Above open.</p>'}</div>`;
+   <div class="duellist">${list.map(x=>`<div class="duelrow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}${x.teacher?' <span class="muted small">(your teacher, testing)</span>':''}</b><span class="${x.busy||x.away||broke(x)?'muted':'good'}">${x.busy?'In a game':x.away?'Away: site open but not on screen':broke(x)?'Not enough coins':x.teacher?'● Available · free match':'● Available'}</span></div><button class="btn sm ${x.busy||x.away||broke(x)||poor?'':'pri'}" data-a="duelAsk" data-v="${x.uid}" data-sid="${x.sid}" ${x.busy||x.away||broke(x)||poor?'disabled':''}>Challenge</button></div>`).join('')||'<p class="muted">No classmates are online right now. They show up here while they have Orcutt Above open.</p>'}</div>`;
 }
 function inviteSheet(){const v=ui.invite;if(!v)return'';
   const G=DUEL_GAMES[duelGameOf(v)],vf=duelTest(v.fromUid)?0:duelFee(duelGameOf(v));
@@ -2098,6 +2098,10 @@ function duelOnChange(kind){
   if(ui.modal&&ui.modal.type==='duel')renderModal();
   if(kind==='online'&&ui.mode==='student'&&ui.sTab==='arcade'&&!ui.duel&&!(ui.arc&&ui.arc.phase==='play')&&!ui.modal)render();
 }
+function duelFlashTitle(msg){
+  const old=document.title;let n=0;clearInterval(duelFlashTitle.t);
+  duelFlashTitle.t=setInterval(()=>{if(!document.hidden||++n>40||!ui.invite){clearInterval(duelFlashTitle.t);document.title=old;return}document.title=n%2?'⚔ '+msg:old},700);
+}
 function duelInvites(){
   const inc=DUEL.incoming||{};
   if(ui.invite&&!inc[ui.invite.fromUid]){const nm=first(ui.invite.sid);ui.invite=null;clearTimeout(ui.inviteT);if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}toast(nm+' cancelled the challenge');}
@@ -2105,6 +2109,7 @@ function duelInvites(){
     if(!v||!v.mid||(v.t&&duelNow()-v.t>30000)){LIVE.rt.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+from).remove().catch(()=>{});continue}
     if(ui.invite||duelIsBusy()){duelAnswer(from,v,'busy');continue}
     ui.invite={fromUid:from,sid:v.sid,mid:v.mid,game:v.game};ui.modal={type:'invite'};renderModal();
+    if(document.hidden)duelFlashTitle(first(v.sid)+' challenged you!');
     clearTimeout(ui.inviteT);ui.inviteT=setTimeout(()=>{if(ui.invite&&ui.invite.fromUid===from)inviteAnswer(false)},20000);
   }
 }
