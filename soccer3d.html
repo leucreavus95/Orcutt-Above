@@ -1560,7 +1560,6 @@ function netTick(now){
       try{const v=JSON.parse(ch.oppInput);blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt}catch(e){}}
     if(now-net.last>=SEND_MS){net.last=now;ch.state(packState(now))}
   }else{
-    holdTick();
     // keys go the moment they change, and again every so often in case one is lost
     const inp=replay.on||over?{}:localInput(),key=JSON.stringify(inp);
     if(key!==net.inLast||now-net.inSent>120){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt)}))}
@@ -1598,7 +1597,7 @@ function snapOwn(st){
 }
 // the guest's own player, run here from the guest's own keys
 function guestPredict(){
-  me=local;playerStep(localInput());me=local;
+  me=local;holdTick();playerStep(localInput());me=local;
   // ease out the difference from the host a little every step
   const fx=net.fixX*0.08,fz=net.fixZ*0.08;
   if(Math.abs(fx)+Math.abs(fz)>1e-4){local.list.forEach(q=>{q.x+=fx;q.px+=fx;q.z+=fz;q.pz+=fz});net.fixX-=fx;net.fixZ-=fz;
@@ -1676,6 +1675,17 @@ function placeBone(pl,b){
   qy.setFromAxisAngle(up,-pl.face+Math.PI/2);b.m.quaternion.copy(q).multiply(qy);
 }
 let fps=0,frames=0,fpsT=performance.now(),lowest=999;
+const BASE_PR=Math.min(2,window.devicePixelRatio||1);
+let qLevel=0,qSlow=0,qLast=0,qFt=16.7,shadowEvery=1;
+const QUALITY=[[BASE_PR,1],[Math.min(BASE_PR,1),1],[Math.min(BASE_PR,1),3],[0.8,3],[0.65,6]];   // [pixel ratio, redraw shadows every n frames]
+function qualityTick(now){
+  const ft=now-(qLast||now);qLast=now;if(ft<=0||ft>500)return;
+  qFt+=(ft-qFt)*0.05;                                 // smoothed time per frame
+  if(now<2500||qLevel>=QUALITY.length-1)return;       // let the page settle first
+  if(qFt>21)qSlow+=ft;else qSlow=Math.max(0,qSlow-ft*0.5);   // under ~48 fps
+  if(qSlow>1500){qSlow=0;qLevel++;const [pr,se]=QUALITY[qLevel];
+    renderer.setPixelRatio(pr);resize();shadowEvery=se;sun.shadow.autoUpdate=se===1;if(se>1)sun.shadow.needsUpdate=true}
+}
 const qy=new THREE.Quaternion();
 let stepAcc=1000/60,stepLast=0,aimCam=0;
 const aimCol=new THREE.Color();
@@ -1686,16 +1696,16 @@ function render(now){
   netTick(now);
   camYaw+=(camYawT-camYaw)*0.18;
   // the game always runs at 60 steps a second, so a 144 Hz screen is no faster
-  stepAcc+=Math.min(100,now-(stepLast||now));stepLast=now;
+  stepAcc+=Math.min(150,now-(stepLast||now));stepLast=now;if(stepAcc>200)stepAcc=200;
   if(NET&&NET.role==='b'){
     // the guest: its own player from its own keys, everything else from the host
     guestApply(now);
-    if(!replay.on&&!over){let n=0;while(stepAcc>=1000/60&&n<5){guestPredict();stepAcc-=1000/60;n++}}else stepAcc=0;
+    if(!replay.on&&!over){let n=0;while(stepAcc>=1000/60&&n<9){guestPredict();stepAcc-=1000/60;n++}}else stepAcc=0;
   }
   else if(over){stepAcc=0}
   else if(replay.on){replayTick(Math.min(100,now-(replay.last||now)));stepAcc=0}
   // (stop the moment a replay begins, or the game would carry on under it)
-  else{let n=0;while(stepAcc>=1000/60&&n<5&&!replay.on){step(1/60);stepAcc-=1000/60;n++}}
+  else{let n=0;while(stepAcc>=1000/60&&n<9&&!replay.on){step(1/60);stepAcc-=1000/60;n++}}
   replay.last=now;
   keepersDraw();
   netsDraw();
@@ -1755,20 +1765,22 @@ function render(now){
   lookWant.set(hip.x+Math.cos(camYaw)*(3+aimCam*3),hip.y+0.45,hip.z+Math.sin(camYaw)*(3+aimCam*3));
   lookAt.lerp(lookWant,0.14);camera.lookAt(lookAt);
   }
+  if(shadowEvery>1){sun.shadow.needsUpdate=(frames%shadowEvery)===0}
   renderer.render(scene,camera);
-  frames++;
+  frames++;qualityTick(now);
   if(now-fpsT>500){showPing();
     fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
     if(fps<lowest&&now>3000)lowest=fps;
     document.getElementById('hud').innerHTML=
       '<b>'+fps+' fps</b>'+(lowest<999?' · lowest '+lowest:'')+
       '<br>'+renderer.info.render.triangles+' triangles'+
-      '<br>'+(renderer.capabilities.isWebGL2?'WebGL 2':'WebGL 1');
+      '<br>'+(renderer.capabilities.isWebGL2?'WebGL 2':'WebGL 1')+' · quality '+(QUALITY.length-qLevel)+'/'+QUALITY.length;
   }
 }
 // a probe, so the physics can be measured from outside while this is a test page
 window.__cam=(yaw)=>{camYawT=yaw;camYaw=yaw};
 window.__gk=GK;window.__keepers=keepers;window.__players=players;window.__net=()=>({over,score,clockSteps,replay:replay.on,buf:net.buf.length});
+window.__q=()=>({level:qLevel,ft:+qFt.toFixed(1),pr:renderer.getPixelRatio()});
 window.__ball=()=>({x:ball.x,y:ball.y,z:ball.z});
 window.__setBall=(x,y,z,vx,vy,vz)=>{ball.x=x;ball.y=y;ball.z=z;
   ball.px=x-(vx||0);ball.py=y-(vy||0);ball.pz=z-(vz||0)};
