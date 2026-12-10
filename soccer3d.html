@@ -1546,14 +1546,15 @@ function ballStep(){
 
   // Someone on the ball loses it the moment the other player gets a boot or
   // a body in on it: that is a tackle.
-  const owner=players.find(pl=>pl.has);
-  if(owner)players.forEach(pl=>{if(pl===owner)return;
+  const live=players.filter(pl=>!pl.ghost);
+  const owner=live.find(pl=>pl.has);
+  if(owner)live.forEach(pl=>{if(pl===owner)return;
     if(pl.list.some(q=>Math.hypot(ball.x-q.x,ball.y-q.y,ball.z-q.z)<ball.r+q.r+0.05))owner.has=false});
-  for(const pl of players){me=pl;if(dribble()){me=local;return}}
+  for(const pl of live){me=pl;if(dribble()){me=local;return}}
   me=local;
   // limbs push the ball, but a bump is never a shot: only a kick sends it fast
   const before=Math.hypot(ball.x-ball.px,ball.z-ball.pz);
-  players.forEach(pl=>{me=pl;me.list.forEach(q=>{
+  live.forEach(pl=>{me=pl;me.list.forEach(q=>{
     const dx=ball.x-q.x,dy=ball.y-q.y,dz=ball.z-q.z;
     const d=Math.hypot(dx,dy,dz)||1e-4,min=ball.r+q.r;
     if(d>=min)return;
@@ -1578,7 +1579,7 @@ function dribble(){
   const can=!me.kick&&!me.slide&&grounded&&ball.y<0.75;
   // win the ball when it is close and not flying past; lose it if it gets away
   // (only one player can have it at a time)
-  if(!me.has&&can&&dist<0.95&&rel<0.3&&!players.some(pl=>pl!==me&&pl.has))me.has=true;
+  if(!me.has&&can&&dist<0.95&&rel<0.3&&!players.some(pl=>pl!==me&&pl.has&&!pl.ghost))me.has=true;
   if(me.has&&(!can||dist>1.5))me.has=false;
   if(!me.has){me.roll*=0.9;return false}
   const fx=Math.cos(me.face),fz=Math.sin(me.face),sx=-fz,sz=fx;
@@ -1601,7 +1602,7 @@ function kickOff(){
 // A kick is a deliberate swing: anything in front of the boot gets hit hard,
 // rather than hoping a flailing foot happens to brush it.
 function kickStrike(){
-  if(NET&&NET.role==='b')return true;     // on the guest, the host decides what the kick does
+  if(me.ghost||(NET&&NET.role==='b'&&!net.gAuth))return true;   // the ball is being run on another screen
   const p=me.p,fx=Math.cos(me.face),fz=Math.sin(me.face);
   // the sweet spot sits just in front of the standing foot
   const sx=p.hip.x+fx*0.55,sz=p.hip.z+fz*0.55,sy=0.45;
@@ -1688,6 +1689,7 @@ function packState(now){
   return JSON.stringify({
     t:Math.round(performance.now()),P,
     e:net.inTs||0,ea:net.inTs?Math.round(now-net.inAt):0,   // echo of the guest's last keys, for its ping
+    ga:net.auth?net.auth.slot:'',GR:net.revokeN,RS:net.relSeen,          // who is running the ball right now, and take-backs
     E:TWO?Object.fromEntries(Object.entries(net.echo).map(([k,v])=>[k,[v[0],Math.round(now-v[1])]])):undefined,   // the same, for each player in a 2v2
     b:[R2(ball.x),R2(ball.y),R2(ball.z)],h:players.findIndex(pl=>pl.has),   // who is dribbling
     k:keepers.map(k=>[R2(k.z),R2(k.y),R2(k.roll),k.hold?1:0,k.dive?1:0]),
@@ -1709,7 +1711,7 @@ function packState(now){
      its last heading if an update is late instead of freezing;
    - the round trip is measured all the time and shown in the corner. */
 const SEND_MS=33;
-const net={echo:{},raws:{},last:0,buf:[],raw:null,inRaw:null,inLast:'',inSent:0,
+const net={echo:{},raws:{},gAuth:false,gRel:0,gSeen:0,relN:0,relSeen:{},auth:null,claimAt:0,revokeN:{},revokeUntil:{},rbx:0,rbz:0,last:0,buf:[],raw:null,inRaw:null,inLast:'',inSent:0,
   iv:SEND_MS,jit:8,lastAt:0,delay:90,rtt:0,inAt:0,inTs:0,peerRtt:0,hist:[],fixX:0,fixZ:0,box:0,boz:0};
 function netTick(now){
   if(!NET||!BRIDGE.ch)return;
@@ -1725,16 +1727,18 @@ function netTick(now){
     if(TWO){
       const ins=ch.ins||{};
       players.forEach(pl=>{const raw=ins[pl.slot];if(pl===local||pl.ai||!raw||raw===net.raws[pl.slot])return;net.raws[pl.slot]=raw;
-        try{const v=JSON.parse(raw);pl.inp=v;net.echo[pl.slot]=[v.ts||0,(ch.insAt&&ch.insAt[pl.slot])||now];net.peerRtt=Math.max(net.peerRtt*0.9,v.rtt||0)}catch(e){}});
+        try{const v=JSON.parse(raw);pl.inp=v;net.echo[pl.slot]=[v.ts||0,(ch.insAt&&ch.insAt[pl.slot])||now];net.peerRtt=Math.max(net.peerRtt*0.9,v.rtt||0);takeClaim(pl,v,now)}catch(e){}});
     }
     // the guest's keys drive the blue player
     else if(ch.oppInput&&ch.oppInput!==net.inRaw){net.inRaw=ch.oppInput;
-      try{const v=JSON.parse(ch.oppInput);blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt}catch(e){}}
+      try{const v=JSON.parse(ch.oppInput);blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt;takeClaim(blue,v,now)}catch(e){}}
+    authWatch(now);
     if(now-net.last>=SEND_MS){net.last=now;ch.state(packState(now))}
   }else{
     // keys go the moment they change, and again every so often in case one is lost
     const inp=replay.on||over?{}:localInput(),key=JSON.stringify(inp);
-    if(key!==net.inLast||now-net.inSent>120){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt)}))}
+    if(net.gAuth){if(now-net.inSent>=SEND_MS){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt),b:packBall(),has:local.has?1:0}))}}
+    else if(key!==net.inLast||now-net.inSent>120){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt)}))}
     if(ch.oppState&&ch.oppState!==net.raw){net.raw=ch.oppState;
       try{
         const st=JSON.parse(ch.oppState),got=ch.oppStateAt||now;
@@ -1749,6 +1753,67 @@ function netTick(now){
     // draw others behind by enough to ride out the wobble, but no more
     const want=Math.max(45,Math.min(220,net.iv+net.jit*2.5+10));net.delay+=(want-net.delay)*0.05;
   }
+}
+/* ---------- the ball goes with whoever is on it ----------
+   With the host running everything, a guest's dribbles and shots only
+   happened once their keys had made the round trip, so the ball never quite
+   stayed at their feet. Now, when a guest gets to a loose ball, the guest's
+   own screen runs the ball (dribbling, shooting) and tells the host where it
+   is. The host takes it back the moment anyone else gets close, near the
+   keepers, or once the ball has been struck away. */
+const BALL_REACH=1.1;
+function packBall(){const vx=ball.x-ball.px,vy=ball.y-ball.py,vz=ball.z-ball.pz,R=v=>Math.round(v*1000);
+  return[R(ball.x),R(ball.y),R(ball.z),R(vx),R(vy),R(vz),R(ball.spin||0)]}
+function setBall(b,steps){const x=b[0]/1000,y=b[1]/1000,z=b[2]/1000,vx=b[3]/1000,vy=b[4]/1000,vz=b[5]/1000;
+  ball.x=x+vx*steps;ball.y=Math.max(ball.r,y+vy*steps);ball.z=z+vz*steps;ball.px=ball.x-vx;ball.py=ball.y-vy;ball.pz=ball.z-vz;ball.spin=(b[6]||0)/1000}
+// host: a guest says it has the ball (or has just let it go)
+function takeClaim(pl,v,now){
+  if(!v.b)return;
+  if(replay.on||over){return}
+  if(net.auth&&net.auth!==pl){net.revokeN[pl.slot]=(net.revokeN[pl.slot]||0)+1;return}   // someone else has it
+  if(!v.rel&&(net.revokeUntil[pl.slot]||0)>now)return;                                     // we just took it back
+  const age=(net.peerRtt||120)/2/(1000/60);
+  setBall(v.b,Math.min(12,age));
+  if(v.rel){net.relSeen[pl.slot]=Math.max(net.relSeen[pl.slot]|0,v.rel|0);if(net.auth===pl){net.auth=null;pl.ghost=false}pl.has=false;return}
+  net.auth=pl;pl.ghost=true;pl.has=!!v.has;net.claimAt=now;
+  players.forEach(o=>{if(o!==pl)o.has=false});
+}
+// host: take the ball back when it's contested, near the keepers, or the guest went quiet
+function authWatch(now){
+  const pl=net.auth;if(!pl)return;
+  const near=players.some(o=>o!==pl&&!o.ghost&&Math.hypot(o.p.hip.x-ball.x,o.p.hip.z-ball.z)<1.5);
+  if(near||replay.on||over||Math.abs(ball.x)>BOX.x-1||now-net.claimAt>450){
+    net.revokeN[pl.slot]=(net.revokeN[pl.slot]||0)+1;net.revokeUntil[pl.slot]=now+700;net.auth=null;pl.ghost=false;
+  }
+}
+// guest, every game step: take the ball when we reach it, let it go when it's away
+function guestBall(now){
+  const st=net.buf.length?net.buf[net.buf.length-1].st:null;if(!st)return;
+  const li=players.indexOf(local),h=local.p.hip,d=Math.hypot(ball.x-h.x,ball.z-h.z);
+  const myRev=(st.GR||{})[MY_SLOT]|0,others=players.filter(o=>o!==local);
+  const crowd=others.some(o=>Math.hypot(o.p.hip.x-ball.x,o.p.hip.z-ball.z)<1.3);
+  if(!net.gAuth){
+    // (and only once the host has heard we let go last time: until then the
+    // ball we're drawing is from before our own kick)
+    const free=(st.ga===''||st.ga===undefined)&&((st.RS||{})[MY_SLOT]|0)>=net.relN&&(st.h===-1||st.h===li||st.h===undefined)&&!st.k.some(k=>k[3])&&!st.rp;
+    if(free&&!crowd&&now-net.gRel>350&&myRev<=net.gSeen&&d<BALL_REACH&&ball.y<1.0&&Math.abs(ball.x)<BOX.x-1.5){
+      // carry on from where the ball is drawn, at the speed it's travelling
+      const B=net.buf,n=B.length;if(n>=2){const a=B[n-2],b=B[n-1],steps=Math.max(1,(b.at-a.at)/(1000/60));
+        ball.px=ball.x-(b.st.b[0]-a.st.b[0])/100/steps;ball.py=ball.y-(b.st.b[1]-a.st.b[1])/100/steps;ball.pz=ball.z-(b.st.b[2]-a.st.b[2])/100/steps}
+      net.gAuth=true;net.gSeen=myRev;net.box=net.boz=0;
+    }
+    return;
+  }
+  // we have it: let go when it's been struck away, someone else is on it,
+  // it's near a keeper's box, or the host took it back
+  const taken=myRev>net.gSeen||(st.ga&&st.ga!==MY_SLOT);
+  if(taken||crowd||(d>2.2&&!local.has)||Math.abs(ball.x)>BOX.x-1||replay.on||over)guestRelease(now,!taken);
+}
+function guestRelease(now,tell){
+  net.gAuth=false;net.gRel=now;local.has=false;if(tell)net.relN++;
+  // ease from our ball to the host's over a moment, rather than jumping
+  net.relB={x:ball.x,z:ball.z,t:now};
+  if(tell&&BRIDGE&&BRIDGE.ch){const inp=localInput();BRIDGE.ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt),b:packBall(),rel:net.relN}));net.inSent=now}
 }
 // Compare where the host put our player with where we had them at the moment
 // the host worked it out (half a round trip ago), and remember the difference.
@@ -1781,7 +1846,9 @@ function snapOwn(st){
 }
 // the guest's own player, run here from the guest's own keys
 function guestPredict(){
+  guestBall(performance.now());          // (before moving, so a kick on reaching the ball counts)
   me=local;holdTick();playerStep(localInput());boxWall(local);me=local;
+  if(net.gAuth){players.forEach(o=>o.ghost=o!==local);ballStep();players.forEach(o=>o.ghost=false);me=local}
   // ease out the difference from the host a little every step
   const fx=net.fixX*0.05,fz=net.fixZ*0.05;
   if(Math.abs(fx)+Math.abs(fz)>1e-4){local.list.forEach(q=>{q.x+=fx;q.px+=fx;q.z+=fz;q.pz+=fz});net.fixX-=fx;net.fixZ-=fz;
@@ -1809,8 +1876,12 @@ function guestApply(now){
     if(pl===local&&!all){k+=pl.list.length*3+1;return}
     pl.list.forEach(q=>{q.px=q.x;q.pz=q.z;q.py=q.y;q.x=L(A.P[k],Bs.P[k]);q.y=L(A.P[k+1],Bs.P[k+1]);q.z=L(A.P[k+2],Bs.P[k+2]);k+=3});
     pl.face=L(A.P[k],Bs.P[k]);k++});
+  if(!net.gAuth||all){
+  if(net.gAuth)net.gAuth=false;
   ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;
   ball.x=L(A.b[0],Bs.b[0]);ball.y=Math.max(ball.r,L(A.b[1],Bs.b[1]));ball.z=L(A.b[2],Bs.b[2]);
+  // just let go of it: slide from where we had it to the host's over 0.3 s
+  if(net.relB){const k=1-(now-net.relB.t)/300;if(k<=0)net.relB=null;else{ball.x+=(net.relB.x-ball.x)*k;ball.z+=(net.relB.z-ball.z)*k}}
   // while WE are dribbling, keep the ball at our feet: move it by however far
   // our own (instant) player is ahead of the host's slightly older copy of us
   // (eased in and out so the ball never pops when a dribble starts or ends)
@@ -1821,6 +1892,7 @@ function guestApply(now){
     if(Math.hypot(ox,oz)<6){tx=ox;tz=oz}
   }
   net.box+=(tx-net.box)*0.25;net.boz+=(tz-net.boz)*0.25;ball.x+=net.box;ball.z+=net.boz;
+  }
   const fk=Math.min(1,f);
   keepers.forEach((kp,j)=>{const x=A.k[j],y=Bs.k[j],Lk=(u,v)=>(u+(v-u)*fk)/100;kp.z=Lk(x[0],y[0]);kp.y=Lk(x[1],y[1]);kp.roll=Lk(x[2],y[2]);kp.hold=y[3];kp.dive=y[4]});
   // the rest comes from the newest update, as soon as it lands
@@ -1835,7 +1907,7 @@ function guestApply(now){
   for(const e of st.ev||[])if(e[0]>evSeen){evSeen=e[0];handleEvent(e[1],e[2])}
   if(st.end&&!over){score=st.s.slice();endMatch()}
 }
-window.__netq=()=>({fix:[+net.fixX.toFixed(2),+net.fixZ.toFixed(2)],rtt:Math.round(net.rtt),delay:Math.round(net.delay),jit:Math.round(net.jit),iv:Math.round(net.iv)});
+window.__netq=()=>({auth:net.gAuth,ga:net.auth?net.auth.slot:'',rev:JSON.stringify(net.revokeN),seen:net.gSeen,lastGR:net.buf.length?JSON.stringify(net.buf[net.buf.length-1].st.GR):'',lastGa:net.buf.length?net.buf[net.buf.length-1].st.ga:'-',fix:[+net.fixX.toFixed(2),+net.fixZ.toFixed(2)],rtt:Math.round(net.rtt),delay:Math.round(net.delay),jit:Math.round(net.jit),iv:Math.round(net.iv)});
 const pingEl=(()=>{const d=document.createElement('div');d.className='ping';document.body.appendChild(d);return d})();
 function showPing(){
   if(!NET)return;
@@ -1864,7 +1936,7 @@ let fps=0,frames=0,fpsT=performance.now(),lowest=999;
    frame is drawn part-way between the last two steps, by how far we are into
    the next one. Only things this computer moves itself are blended. */
 function ipList(){
-  if(NET&&NET.role==='b')return local.list;
+  if(NET&&NET.role==='b')return net.gAuth?[...local.list,ball]:local.list;
   const L=[ball];players.forEach(pl=>L.push(...pl.list));return L;
 }
 function ipSave(){
@@ -1876,7 +1948,7 @@ function ipApply(alpha){
   ipOn=false;if(replay.on||over)return;
   const L=ipList();if(L[0]._ix===undefined)return;
   for(const o of L){o._cx=o.x;o._cy=o.y;o._cz=o.z;
-    if(Math.abs(o.x-o._ix)+Math.abs(o.z-o._iz)>1.5)continue;      // a jump (kickoff, snap): don't smear it
+    if(o._ix===undefined||Math.abs(o.x-o._ix)+Math.abs(o.z-o._iz)>1.5)continue;      // a jump (kickoff, snap): don't smear it
     o.x=o._ix+(o.x-o._ix)*alpha;o.y=o._iy+(o.y-o._iy)*alpha;o.z=o._iz+(o.z-o._iz)*alpha}
   const who=NET&&NET.role==='b'?[local]:players;
   for(const pl of who){pl._cf=pl.face;if(pl._if===undefined)continue;
