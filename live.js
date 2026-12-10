@@ -279,17 +279,28 @@ const L_REALM_DB={doc(path){
    ============================================================ */
 const DUEL={on:false,uid:null,cid:null,sid:null,busy:false,toff:0,online:{},incoming:{},out:null,offs:[],me:null,onChange:null};
 const dSV=()=>firebase.database.ServerValue.TIMESTAMP;
-function duelReady(){return!!(LIVE.on&&LIVE.rt&&LIVE.role==='student'&&DUEL.on)}
+function duelReady(){return!!(LIVE.on&&LIVE.rt&&(LIVE.role==='student'||LIVE.role==='teacher')&&DUEL.on)}
+// Matches with a teacher in them (testing from Student preview) are free for both players.
+function duelTest(uid){return LIVE.role==='teacher'||!!(uid&&DUEL.online[uid]&&DUEL.online[uid].teacher)}
+// The teacher joins duels as whichever student they're previewing, so they can
+// test a match against a student signed in on another device or window.
+function duelSync(){
+  if(!LIVE.rt||LIVE.role!=='teacher')return;
+  const s=ui.mode==='student'&&ui.sId?state.students.find(x=>x.id===ui.sId):null;
+  if(DUEL.on&&(!s||DUEL.sid!==s.id)){if(ui.duel&&ui.duel.phase==='play')return;duelStop()}
+  if(s&&!DUEL.on){DUEL.onChange=duelOnChange;duelStart({cid:s.classId,sid:s.id,teacher:true})}
+}
 function duelNow(){return Date.now()+(DUEL.toff||0)}
 function duelPing(kind){if(DUEL.onChange)try{DUEL.onChange(kind)}catch(e){console.warn(e)}}
-function duelStart(){
-  if(DUEL.on||!LIVE.rt||LIVE.role!=='student'||!LIVE.sess)return;
+function duelStart(as){
+  if(DUEL.on||!LIVE.rt)return;
+  if(!as){if(LIVE.role!=='student'||!LIVE.sess)return;as={cid:LIVE.sess.cid,sid:LIVE.sess.sid}}
   const u=LIVE.auth.currentUser;if(!u)return;
-  const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=LIVE.sess.cid;DUEL.sid=LIVE.sess.sid;DUEL.busy=false;
+  const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=as.cid;DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
   const on=(ref,fn)=>{ref.on('value',fn,err=>console.warn('Realtime listen failed',err&&err.message));DUEL.offs.push(()=>ref.off('value',fn))};
   on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0});
   DUEL.me=db.ref('presence/'+DUEL.cid+'/'+DUEL.uid);
-  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,t:dSV()}).catch(()=>{})}});
+  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,...(DUEL.teacher?{teacher:true}:{}),t:dSV()}).catch(()=>{})}});
   on(db.ref('presence/'+DUEL.cid),s=>{DUEL.online=s.val()||{};duelPing('online')});
   on(db.ref('invites/'+DUEL.cid+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
 }
@@ -297,14 +308,14 @@ function duelStop(){
   DUEL.offs.forEach(f=>{try{f()}catch(e){}});DUEL.offs=[];
   if(DUEL.out){try{duelCancel()}catch(e){}}
   if(DUEL.me){try{DUEL.me.onDisconnect().cancel();DUEL.me.remove()}catch(e){}}
-  Object.assign(DUEL,{on:false,me:null,online:{},incoming:{},out:null,busy:false});
+  Object.assign(DUEL,{on:false,me:null,online:{},incoming:{},out:null,busy:false,teacher:false});
 }
 function duelSetBusy(b){b=!!b;if(!DUEL.on||DUEL.busy===b)return;DUEL.busy=b;if(DUEL.me)DUEL.me.update({busy:b}).catch(()=>{})}
 // Classmates online right now, one entry per student (a student may have two tabs open).
 function duelOnline(){
   const out={};
   for(const uid in DUEL.online){const p=DUEL.online[uid];if(!p||uid===DUEL.uid||p.sid===DUEL.sid)continue;
-    const prev=out[p.sid];if(!prev||(prev.busy&&!p.busy))out[p.sid]={uid,sid:p.sid,busy:!!p.busy}}
+    const prev=out[p.sid];if(!prev||(prev.busy&&!p.busy))out[p.sid]={uid,sid:p.sid,busy:!!p.busy,teacher:!!p.teacher}}
   return Object.values(out);
 }
 async function duelChallenge(toUid,toSid,game){
