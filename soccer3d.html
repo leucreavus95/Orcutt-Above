@@ -988,6 +988,7 @@ function step(dt){
   }
   holdTick();
   rec.push(snapshot());if(rec.length>REC_N)rec.shift();
+  if(window.__trace)window.__trace.push([local.p.hip.x,local.p.hip.z,local.p.chest.x,local.p.head.x,local.p.footL.x-local.p.hip.x,local.p.footR.x-local.p.hip.x,local.p.footL.y,local.p.footR.y,local.p.hip.y,(local.stride||0)%6.283]);
   if(celebrate&&--celebrate===0)startReplay();
 }
 // one player's turn: their input moves their ragdoll
@@ -1012,17 +1013,22 @@ function playerStep(inp){
   const moving=drive>0.08&&(mx||mz);me.moving=!!moving;
   if(moving){const L=Math.hypot(mx,mz);mx/=L;mz/=L}
   const grounded=me.p.footL.y<0.24||me.p.footR.y<0.24;
+  // Mid-stride both feet can be off the grass for a moment. That is still
+  // running, not a jump: treating it as a jump reset the stride, so the legs
+  // jerked and the whole body surged and sagged several times a second.
+  const gaitGround=grounded||(!me.jumped&&me.p.hip.y<1.25);
 
   // smooth acceleration: steer the body's velocity toward the target, so it
   // eases up to speed and coasts to a stop instead of snapping
-  const TOP=0.185;                       // metres per frame at a full run
-  const grip=grounded?0.19:0.05;
+  const TOP=0.128;                       // metres per frame at a full run (7.7 m/s, the pace a run actually came out at before the even-pace fix)
+  const grip=gaitGround?0.19:0.05;       // (between footfalls a runner is still running: only a real jump loosens it)
   const hip=me.p.hip,chest=me.p.chest;
   const vx=hip.x-hip.px,vz=hip.z-hip.pz;
   const pace=TOP*drive*(me.charging?0.4:1);          // you slow right down to line a shot up
   const tx=moving?mx*pace:0,tz=moving?mz*pace:0;
   const ax=(tx-vx)*grip,az=(tz-vz)*grip;
   hip.x+=ax;hip.z+=az;chest.x+=ax*0.7;chest.z+=az*0.7;
+  const cruise=moving&&gaitGround&&!me.slide&&!me.kick&&!me.jumped?{vx:vx+ax,vz:vz+az}:null;
 
   // back-and-forth with the ball: a sharp change of direction rolls the ball
   // across to the other foot instead of spinning the whole body round
@@ -1087,7 +1093,7 @@ function playerStep(inp){
   if(me.kickFlash)me.kickFlash--;
   // stride phase drives the legs; it runs off actual speed, so it never
   // looks like the feet are sliding
-  if(grounded&&me.speed>0.012)me.stride=(me.stride||0)+Math.min(0.62,me.speed*4.6);
+  if(gaitGround&&me.speed>0.012)me.stride=(me.stride||0)+Math.min(0.62,me.speed*4.6);
   else me.stride=(me.stride||0)*0.86;
 
   me.list.forEach(q=>{
@@ -1096,7 +1102,7 @@ function playerStep(inp){
     q.x+=dx;q.y+=dy+F.G*sub*sub;q.z+=dz;
   });
   placeShoulders();
-  upright(grounded);
+  upright(gaitGround);
   for(let i=0;i<4;i++){
     placeShoulders();
     me.L.forEach(c=>{
@@ -1112,6 +1118,19 @@ function playerStep(inp){
     const gm=me.gMode=goalMode();me.list.forEach(q=>goalSolid(q,0,0,gm));
   }
   govern();
+  // Even pace: while running, the body (hips, chest, head) travels exactly
+  // at the eased running speed, and the legs and arms follow it. Before,
+  // each footfall tugged the body back, so a run surged and sagged several
+  // times a second.
+  if(cruise){
+    const h=me.p.hip,cx=h.px+cruise.vx-h.x,cz=h.pz+cruise.vz-h.z;   // (px: where the hip was at the start of this step)
+    h.x+=cx;h.z+=cz;
+    // chest and head ride on the hips (leaning a little into the run) and
+    // move at the body's pace, so the upper body glides instead of bobbing
+    const fx=Math.cos(me.face),fz=Math.sin(me.face),ln=Math.min(0.1,Math.hypot(cruise.vx,cruise.vz)*0.55);
+    [[me.p.chest,ln],[me.p.head,ln*1.5]].forEach(([q,l])=>{
+      const wx=h.x+fx*l,wz=h.z+fz*l;q.x+=(wx-q.x)*0.7;q.z+=(wz-q.z)*0.7;q.px=q.x-cruise.vx;q.pz=q.z-cruise.vz});
+  }
 }
 // two players can't stand in the same place: their bodies shove each other apart
 /* The keeper's box (the big box painted in front of each goal) belongs to
