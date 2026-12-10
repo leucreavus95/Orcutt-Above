@@ -312,9 +312,9 @@ function duelStart(as){
 }
 function duelStop(){
   DUEL.offs.forEach(f=>{try{f()}catch(e){}});DUEL.offs=[];
-  if(DUEL.out){try{duelCancel()}catch(e){}}
+  if(DUEL.out){try{DUEL.out.mode==='2v2'?duelCancel2():duelCancel()}catch(e){}}if(DUEL.pend){try{duelLeavePend()}catch(e){}}
   if(DUEL.me){try{DUEL.me.onDisconnect().cancel();DUEL.me.remove()}catch(e){}}
-  Object.assign(DUEL,{on:false,me:null,online:{},incoming:{},out:null,busy:false,teacher:false});
+  Object.assign(DUEL,{on:false,me:null,online:{},incoming:{},out:null,pend:null,busy:false,teacher:false});
 }
 function duelSetBusy(b){b=!!b;if(!DUEL.on||DUEL.busy===b)return;DUEL.busy=b;if(DUEL.me)DUEL.me.update({busy:b}).catch(()=>{})}
 // Classmates online right now, one entry per student (a student may have two tabs open).
@@ -337,6 +337,54 @@ async function duelChallenge(toUid,toSid,game){
   const r=db.ref('matches/'+mid+'/st'),fn=s=>{if(DUEL.out!==o)return;o.st=s.val()||'gone';duelPing('out')};
   r.on('value',fn);o.off=()=>r.off('value',fn);
 }
+/* 2v2: the host (slot a, red) invites a teammate (b, red) and two opponents
+   (c and d, blue). Each answers in matches/{mid}/{slot}/st. The host starts
+   the match once everyone has answered or time is up; anyone who said no or
+   didn't answer is played by the computer. */
+async function duelChallenge2(mate,opps,game){
+  if(!duelReady()||DUEL.out)return;
+  const db=LIVE.rt,mid=db.ref('matches').push().key;
+  const slots={b:mate,c:opps[0],d:opps[1]},roster={a:DUEL.sid,b:mate.sid,c:opps[0].sid,d:opps[1].sid};
+  const free=!!(DUEL.teacher||Object.values(slots).some(x=>DUEL.online[x.uid]&&DUEL.online[x.uid].teacher));
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'2v2',game,free,a:{uid:DUEL.uid,sid:DUEL.sid},
+    b:{uid:mate.uid,sid:mate.sid,st:'wait'},c:{uid:opps[0].uid,sid:opps[0].sid,st:'wait'},d:{uid:opps[1].uid,sid:opps[1].sid,st:'wait'},st:'wait',t:dSV()});
+  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref('invites/'+DUEL.cid+'/'+x.uid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,mode:'2v2',slot:k,roster,free,t:dSV()})));
+  const o=DUEL.out={mid,mode:'2v2',game,free,slots:{b:{...mate,st:'wait'},c:{...opps[0],st:'wait'},d:{...opps[1],st:'wait'}},st:'wait',at:Date.now()};
+  const offs=Object.keys(o.slots).map(k=>{const r=db.ref('matches/'+mid+'/'+k+'/st'),fn=s=>{if(DUEL.out!==o)return;o.slots[k].st=s.val()||'gone';duelPing('out')};r.on('value',fn);return()=>r.off('value',fn)});
+  o.off=()=>offs.forEach(f=>f());
+}
+// The host starts the 2v2: everyone who hasn't said yes is played by the computer.
+async function duelStart2(){
+  const o=DUEL.out;if(!o||o.mode!=='2v2')return null;
+  if(o.off)o.off();DUEL.out=null;
+  const db=LIVE.rt,ai={};
+  for(const k in o.slots){if(o.slots[k].st!=='go'){ai[k]=true;db.ref('invites/'+DUEL.cid+'/'+o.slots[k].uid+'/'+DUEL.uid).remove().catch(()=>{})}}
+  await db.ref('matches/'+o.mid).update({ai,st:'go'}).catch(()=>{});
+  return{mid:o.mid,ai,slots:o.slots,free:o.free,game:o.game};
+}
+async function duelCancel2(){
+  const o=DUEL.out;if(!o||o.mode!=='2v2')return;
+  if(o.off)o.off();DUEL.out=null;const db=LIVE.rt;
+  await Promise.all(Object.values(o.slots).map(x=>db.ref('invites/'+DUEL.cid+'/'+x.uid+'/'+DUEL.uid).remove().catch(()=>{})));
+  await db.ref('matches/'+o.mid).remove().catch(()=>{});
+}
+// Answer a 2v2 invite. Saying yes waits for the host to start (or call it off).
+async function duelAnswer2(fromUid,inv,ans){
+  const db=LIVE.rt;let ok=false;
+  try{const r=await db.ref('matches/'+inv.mid+'/'+inv.slot+'/st').transaction(cur=>cur==='wait'||cur===null?ans:undefined);
+    ok=!!(r&&r.committed&&ans==='go'&&r.snapshot&&r.snapshot.val()==='go')}catch(e){console.warn('Answer failed',e&&e.message)}
+  await db.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
+  if(!ok)return false;
+  if(DUEL.pend&&DUEL.pend.off)DUEL.pend.off();
+  const p=DUEL.pend={mid:inv.mid,slot:inv.slot,fromUid,game:inv.game,st:'wait'};
+  const r=db.ref('matches/'+inv.mid+'/st'),fn=async s=>{if(DUEL.pend!==p)return;const v=s.val();
+    if(v==='go'){r.off('value',fn);try{const m=(await db.ref('matches/'+inv.mid).once('value')).val()||{};p.match=m}catch(e){}p.st='go';duelPing('pend')}
+    else if(v==null||v==='cancel'){r.off('value',fn);p.st='gone';duelPing('pend')}};
+  r.on('value',fn);p.off=()=>r.off('value',fn);
+  return true;
+}
+function duelLeavePend(){const p=DUEL.pend;if(!p)return;if(p.off)p.off();DUEL.pend=null;
+  LIVE.rt.ref('matches/'+p.mid+'/'+p.slot+'/st').set('no').catch(()=>{})}
 async function duelCancel(){
   const o=DUEL.out;if(!o)return;DUEL.out=null;if(o.off)o.off();
   const db=LIVE.rt;
@@ -354,13 +402,16 @@ async function duelAnswer(fromUid,inv,ans){
   return ok;
 }
 // The live match connection used by the game.
-function duelChannel(mid){
-  const db=LIVE.rt,m=db.ref('matches/'+mid),me=DUEL.uid,ch={ev:null,opp:.5,gone:false,offs:[]};
+function duelChannel(mid,slot){
+  const db=LIVE.rt,m=db.ref('matches/'+mid),me=DUEL.uid,ch={ev:null,opp:.5,gone:false,goneUids:{},dead:false,ins:{},insAt:{},offs:[]};
   const on=(ref,fn)=>{ref.on('value',fn,()=>{});ch.offs.push(()=>ref.off('value',fn))};
   on(m.child('ev'),s=>{const v=s.val();if(v&&(!ch.ev||v.n>ch.ev.n))ch.ev=v});
   on(m.child('p'),s=>{const v=s.val()||{};for(const k in v)if(k!==me)ch.opp=v[k]});
-  on(m.child('gone'),s=>{const v=s.val()||{};for(const k in v)if(k!==me&&v[k])ch.gone=true});
-  on(m,s=>{if(!s.exists()&&ch.ev&&ch.ev.k!=='end')ch.gone=true});
+  on(m.child('gone'),s=>{const v=s.val()||{};for(const k in v)if(k!==me&&v[k]){ch.gone=true;ch.goneUids[k]=true}});
+  // the match being deleted: watched through its small status field, not the
+  // whole match (which would download the streamed scene a second time)
+  let seen=false;
+  on(m.child('st'),s=>{if(s.exists()){seen=true;return}if(seen){ch.dead=true;if(!ch.ev||ch.ev.k!=='end')ch.gone=true}});
   m.child('gone/'+me).onDisconnect().set(true);
   let lastT=0,lastV=-1;
   ch.pad=v=>{const t=performance.now();if(t-lastT<35||Math.abs(v-lastV)<.003)return;lastT=t;lastV=v;m.child('p/'+me).set(Math.round(v*1000)/1000).catch(()=>{})};
@@ -371,9 +422,12 @@ function duelChannel(mid){
   // the guest writes its keys to 'in'. Each side reads the other's.
   // (the arrival moment is noted here, not at the next frame, so the game can time things exactly)
   on(m.child('s'),s=>{const v=s.val();if(v!=null){ch.oppState=v;ch.oppStateAt=performance.now()}});
-  on(m.child('in'),s=>{const v=s.val();if(v!=null){ch.oppInput=v;ch.oppInputAt=performance.now()}});
+  // 1v1: the guest's keys are 'in'. 2v2: each guest's keys are 'in/<slot>'.
+  on(m.child('in'),s=>{const v=s.val();if(v==null)return;const t=performance.now();
+    if(typeof v==='string'){ch.oppInput=v;ch.oppInputAt=t;return}
+    for(const k in v)if(v[k]!==ch.ins[k])ch.insAt[k]=t;ch.ins=v});
   ch.state=v=>m.child('s').set(v).catch(()=>{});
-  ch.input=v=>m.child('in').set(v).catch(()=>{});
+  ch.input=v=>m.child(slot?'in/'+slot:'in').set(v).catch(()=>{});
   ch.now=duelNow;ch.me=me;
   return ch;
 }
