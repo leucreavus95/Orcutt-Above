@@ -20,6 +20,8 @@
   .score{position:fixed;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;
     font-size:clamp(18px,3.4vw,30px);font-weight:800;letter-spacing:.04em;text-shadow:0 2px 8px #000}
   .live .hud{display:none}
+  .ping{position:fixed;top:12px;left:12px;font:700 11px system-ui;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
+  .ping:empty{display:none}.ping.good{color:#9be15d}.ping.ok{color:#ffd60a}.ping.bad{color:#ff6b6b}
   .note{position:fixed;bottom:10px;right:10px;font-size:12px;opacity:.72;max-width:240px;text-align:right}
   .pads{position:fixed;right:12px;bottom:14px;display:none;flex-direction:column;gap:10px}
   .pads button{width:92px;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.28);
@@ -1444,6 +1446,7 @@ function kickOff(){
 // A kick is a deliberate swing: anything in front of the boot gets hit hard,
 // rather than hoping a flailing foot happens to brush it.
 function kickStrike(){
+  if(NET&&NET.role==='b')return true;     // on the guest, the host decides what the kick does
   const p=me.p,fx=Math.cos(me.face),fz=Math.sin(me.face);
   // the sweet spot sits just in front of the standing foot
   const sx=p.hip.x+fx*0.55,sz=p.hip.z+fz*0.55,sy=0.45;
@@ -1519,12 +1522,13 @@ function handleEvent(kind,v){
   else if(kind==='clang')Crowd.clang(v);
 }
 const R2=v=>Math.round(v*100);
-function packState(){
+function packState(now){
   const P=[];players.forEach(pl=>{pl.list.forEach(q=>P.push(R2(q.x),R2(q.y),R2(q.z)));P.push(R2(pl.face))});
   const b=blue||{};
   return JSON.stringify({
     t:Math.round(performance.now()),P,
-    b:[R2(ball.x),R2(ball.y),R2(ball.z)],
+    e:net.inTs||0,ea:net.inTs?Math.round(now-net.inAt):0,   // echo of the guest's last keys, for its ping
+    b:[R2(ball.x),R2(ball.y),R2(ball.z)],h:players.findIndex(pl=>pl.has),   // who is dribbling
     k:keepers.map(k=>[R2(k.z),R2(k.y),R2(k.roll),k.hold?1:0,k.dive?1:0]),
     s:score,c:clockSteps,sd:sudden?1:0,
     // what the blue player needs to draw their own aim and power bar
@@ -1533,48 +1537,127 @@ function packState(){
     ev:evq,end:over?1:0,
   });
 }
-const net={last:0,buf:[],raw:null,inRaw:null,inLast:'',inSent:0};
+/* Network tuning for school wifi, where a message can take anywhere from a
+   few to a few hundred milliseconds and they often arrive in bunches:
+   - the host sends the scene 30 times a second;
+   - the guest moves its OWN player straight away from its own keys, and only
+     gently nudges it toward where the host says it is (measured against where
+     it was when the host saw it, so it never yanks you backwards);
+   - everything else is drawn a little behind, by an amount that grows and
+     shrinks with how steady the connection is, and keeps gliding forward on
+     its last heading if an update is late instead of freezing;
+   - the round trip is measured all the time and shown in the corner. */
+const SEND_MS=33;
+const net={last:0,buf:[],raw:null,inRaw:null,inLast:'',inSent:0,
+  iv:SEND_MS,jit:8,lastAt:0,delay:90,rtt:0,inAt:0,inTs:0,peerRtt:0,hist:[],fixX:0,fixZ:0,box:0,boz:0};
 function netTick(now){
   if(!NET||!BRIDGE.ch)return;
   const ch=BRIDGE.ch;
   if(ch.gone&&!over){endMatch('them');return}
   if(NET.role==='a'){
     // the guest's keys drive the blue player
-    if(ch.oppInput&&ch.oppInput!==net.inRaw){net.inRaw=ch.oppInput;try{blue.inp=JSON.parse(ch.oppInput)}catch(e){}}
-    if(now-net.last>=50){net.last=now;ch.state(packState())}
+    if(ch.oppInput&&ch.oppInput!==net.inRaw){net.inRaw=ch.oppInput;
+      try{const v=JSON.parse(ch.oppInput);blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt}catch(e){}}
+    if(now-net.last>=SEND_MS){net.last=now;ch.state(packState(now))}
   }else{
     holdTick();
-    const s=JSON.stringify(replay.on||over?{}:localInput());
-    if(s!==net.inLast||now-net.inSent>250){net.inLast=s;net.inSent=now;ch.input(s)}
+    // keys go the moment they change, and again every so often in case one is lost
+    const inp=replay.on||over?{}:localInput(),key=JSON.stringify(inp);
+    if(key!==net.inLast||now-net.inSent>120){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt)}))}
     if(ch.oppState&&ch.oppState!==net.raw){net.raw=ch.oppState;
-      try{const st=JSON.parse(ch.oppState);net.buf.push({at:now,st});while(net.buf.length>6)net.buf.shift()}catch(e){}}
+      try{
+        const st=JSON.parse(ch.oppState),got=ch.oppStateAt||now;
+        // how steady are the updates? (smoothed gap between arrivals, and how much it wobbles)
+        if(net.lastAt){const gap=got-net.lastAt;net.jit+=(Math.abs(gap-net.iv)-net.jit)*0.1;net.iv+=(gap-net.iv)*0.1}
+        net.lastAt=got;
+        // round trip: our key press, the host's answer, minus how long the host sat on it
+        if(st.e){const r=got-st.e-(st.ea||0);if(r>0&&r<3000)net.rtt=net.rtt?net.rtt+(r-net.rtt)*0.2:r}
+        net.buf.push({at:got,st});while(net.buf.length>12)net.buf.shift();
+        ownCorrection(st,got);
+      }catch(e){}}
+    // draw others behind by enough to ride out the wobble, but no more
+    const want=Math.max(45,Math.min(220,net.iv+net.jit*2.5+10));net.delay+=(want-net.delay)*0.05;
   }
 }
-// The guest draws the scene a tenth of a second behind, blending between the
-// two updates either side of that moment, so movement looks smooth.
+// Compare where the host put our player with where we had them at the moment
+// the host worked it out (half a round trip ago), and remember the difference.
+function ownCorrection(st,now){
+  if(replay.on||over||st.rp)return;
+  const idx=players.indexOf(local),per=local.list.length*3+1,hi=idx*per+local.list.indexOf(local.p.hip)*3;
+  const hx=st.P[hi]/100,hz=st.P[hi+2]/100,then=now-net.rtt/2-SEND_MS/2;
+  const H=net.hist;if(!H.length)return;
+  let past=H[0];for(const h of H){if(h.t<=then)past=h;else break}
+  const ex=hx-past.x,ez=hz-past.z;
+  if(Math.hypot(ex,ez)>3){snapOwn(st);return}        // a kickoff or a big disagreement: just jump there
+  net.fixX=ex;net.fixZ=ez;
+}
+function snapOwn(st){
+  const idx=players.indexOf(local),per=local.list.length*3+1;let k=idx*per;
+  local.list.forEach(q=>{q.x=q.px=st.P[k]/100;q.y=q.py=st.P[k+1]/100;q.z=q.pz=st.P[k+2]/100;k+=3});
+  local.face=st.P[k]/100;net.hist.length=0;net.fixX=net.fixZ=0;
+}
+// the guest's own player, run here from the guest's own keys
+function guestPredict(){
+  me=local;playerStep(localInput());me=local;
+  // ease out the difference from the host a little every step
+  const fx=net.fixX*0.08,fz=net.fixZ*0.08;
+  if(Math.abs(fx)+Math.abs(fz)>1e-4){local.list.forEach(q=>{q.x+=fx;q.px+=fx;q.z+=fz;q.pz+=fz});net.fixX-=fx;net.fixZ-=fz;
+    net.hist.forEach(h=>{h.x+=fx;h.z+=fz})}
+  net.hist.push({t:performance.now(),x:local.p.hip.x,z:local.p.hip.z});
+  while(net.hist.length>90)net.hist.shift();
+}
+// Everyone else is drawn `delay` behind, blended between the two updates
+// either side of that moment; past the newest one, they keep gliding on.
 function guestApply(now){
   const B=net.buf;if(!B.length)return;
-  const at=now-110;let i=B.length-1;
+  const at=now-net.delay;let i=B.length-1;
   while(i>0&&B[i-1].at>at)i--;
-  const a=B[Math.max(0,i-1)],b=B[i],span=b.at-a.at,f=span>0?Math.max(0,Math.min(1,(at-a.at)/span)):1;
+  let a=B[Math.max(0,i-1)],b=B[i],f;
+  const span=b.at-a.at;
+  if(at>B[B.length-1].at&&B.length>1){
+    // late: carry on along the last heading, for up to a fifth of a second
+    a=B[B.length-2];b=B[B.length-1];f=1+Math.min(200,at-b.at)/Math.max(16,b.at-a.at);
+  }else f=span>0?Math.max(0,Math.min(1,(at-a.at)/span)):1;
   const A=a.st,Bs=b.st,L=(x,y)=>(x+(y-x)*f)/100;
+  // during a replay or after the whistle the host's version is shown for everyone
+  const all=replay.on||over||!!Bs.rp;
   let k=0;
-  players.forEach(pl=>{pl.list.forEach(q=>{q.px=q.x;q.pz=q.z;q.py=q.y;q.x=L(A.P[k],Bs.P[k]);q.y=L(A.P[k+1],Bs.P[k+1]);q.z=L(A.P[k+2],Bs.P[k+2]);k+=3});
+  players.forEach(pl=>{
+    if(pl===local&&!all){k+=pl.list.length*3+1;return}
+    pl.list.forEach(q=>{q.px=q.x;q.pz=q.z;q.py=q.y;q.x=L(A.P[k],Bs.P[k]);q.y=L(A.P[k+1],Bs.P[k+1]);q.z=L(A.P[k+2],Bs.P[k+2]);k+=3});
     pl.face=L(A.P[k],Bs.P[k]);k++});
   ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;
-  ball.x=L(A.b[0],Bs.b[0]);ball.y=L(A.b[1],Bs.b[1]);ball.z=L(A.b[2],Bs.b[2]);
-  keepers.forEach((kp,j)=>{const x=A.k[j],y=Bs.k[j];kp.z=L(x[0],y[0]);kp.y=L(x[1],y[1]);kp.roll=L(x[2],y[2]);kp.hold=y[3];kp.dive=y[4]});
-  const st=Bs;
+  ball.x=L(A.b[0],Bs.b[0]);ball.y=Math.max(ball.r,L(A.b[1],Bs.b[1]));ball.z=L(A.b[2],Bs.b[2]);
+  // while WE are dribbling, keep the ball at our feet: move it by however far
+  // our own (instant) player is ahead of the host's slightly older copy of us
+  // (eased in and out so the ball never pops when a dribble starts or ends)
+  const li=players.indexOf(local);let tx=0,tz=0;
+  if(!all&&Bs.h===li&&A.h===li){
+    const per=local.list.length*3+1,hi=li*per+local.list.indexOf(local.p.hip)*3;
+    const ox=local.p.hip.x-L(A.P[hi],Bs.P[hi]),oz=local.p.hip.z-L(A.P[hi+2],Bs.P[hi+2]);
+    if(Math.hypot(ox,oz)<6){tx=ox;tz=oz}
+  }
+  net.box+=(tx-net.box)*0.25;net.boz+=(tz-net.boz)*0.25;ball.x+=net.box;ball.z+=net.boz;
+  const fk=Math.min(1,f);
+  keepers.forEach((kp,j)=>{const x=A.k[j],y=Bs.k[j],Lk=(u,v)=>(u+(v-u)*fk)/100;kp.z=Lk(x[0],y[0]);kp.y=Lk(x[1],y[1]);kp.roll=Lk(x[2],y[2]);kp.hold=y[3];kp.dive=y[4]});
+  // the rest comes from the newest update, as soon as it lands
+  const st=B[B.length-1].st;
   if(st.s[0]!==score[0]||st.s[1]!==score[1]||st.c!==clockSteps||(st.sd===1)!==sudden){score=st.s.slice();clockSteps=st.c;sudden=st.sd===1;
-    const sec=Math.ceil(clockSteps/60);if(sec!==lastClockShown||true){lastClockShown=sec;showScore()}}
-  // their own wind-up, for the aim line and power bar
-  local.charging=!!st.a[0];local.charge=st.a[1]/100;local.curl=st.a[2]/100;
+    lastClockShown=Math.ceil(clockSteps/60);showScore()}
   // the host's replay: same banner, same camera
   if(st.rp&&!replay.on){replay.on=true;document.getElementById('goalflash').classList.remove('on');document.getElementById('replay').classList.add('on')}
-  if(!st.rp&&replay.on){replay.on=false;document.getElementById('replay').classList.remove('on');camYawT=camYaw=local.start.face}
+  if(!st.rp&&replay.on){replay.on=false;document.getElementById('replay').classList.remove('on');camYawT=camYaw=local.start.face;
+    snapOwn(st)}
   if(st.rp){replay.side=st.rp[0];replay.t=st.rp[1];replay.hitAt=st.rp[2];replay.shooter=players[st.rp[3]]||local;replay.cam.set(st.rp[4]/100,st.rp[5]/100,st.rp[6]/100)}
   for(const e of st.ev||[])if(e[0]>evSeen){evSeen=e[0];handleEvent(e[1],e[2])}
   if(st.end&&!over){score=st.s.slice();endMatch()}
+}
+window.__netq=()=>({fix:[+net.fixX.toFixed(2),+net.fixZ.toFixed(2)],rtt:Math.round(net.rtt),delay:Math.round(net.delay),jit:Math.round(net.jit),iv:Math.round(net.iv)});
+const pingEl=(()=>{const d=document.createElement('div');d.className='ping';document.body.appendChild(d);return d})();
+function showPing(){
+  if(!NET)return;
+  const r=Math.round(NET.role==='b'?net.rtt:net.peerRtt);if(!r){pingEl.textContent='';return}
+  pingEl.textContent='ping '+r+' ms';pingEl.className='ping '+(r<120?'good':r<250?'ok':'bad');
 }
 
 /* ---------- render ---------- */
@@ -1604,7 +1687,11 @@ function render(now){
   camYaw+=(camYawT-camYaw)*0.18;
   // the game always runs at 60 steps a second, so a 144 Hz screen is no faster
   stepAcc+=Math.min(100,now-(stepLast||now));stepLast=now;
-  if(NET&&NET.role==='b'){guestApply(now);stepAcc=0}   // the guest just shows what the host sends
+  if(NET&&NET.role==='b'){
+    // the guest: its own player from its own keys, everything else from the host
+    guestApply(now);
+    if(!replay.on&&!over){let n=0;while(stepAcc>=1000/60&&n<5){guestPredict();stepAcc-=1000/60;n++}}else stepAcc=0;
+  }
   else if(over){stepAcc=0}
   else if(replay.on){replayTick(Math.min(100,now-(replay.last||now)));stepAcc=0}
   // (stop the moment a replay begins, or the game would carry on under it)
@@ -1670,7 +1757,7 @@ function render(now){
   }
   renderer.render(scene,camera);
   frames++;
-  if(now-fpsT>500){
+  if(now-fpsT>500){showPing();
     fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
     if(fps<lowest&&now>3000)lowest=fps;
     document.getElementById('hud').innerHTML=
@@ -1682,6 +1769,7 @@ function render(now){
 // a probe, so the physics can be measured from outside while this is a test page
 window.__cam=(yaw)=>{camYawT=yaw;camYaw=yaw};
 window.__gk=GK;window.__keepers=keepers;window.__players=players;window.__net=()=>({over,score,clockSteps,replay:replay.on,buf:net.buf.length});
+window.__ball=()=>({x:ball.x,y:ball.y,z:ball.z});
 window.__setBall=(x,y,z,vx,vy,vz)=>{ball.x=x;ball.y=y;ball.z=z;
   ball.px=x-(vx||0);ball.py=y-(vy||0);ball.pz=z-(vz||0)};
 window.__setPlayer=(x,z,face)=>{const dx=x-me.p.hip.x,dz=z-me.p.hip.z;

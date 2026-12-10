@@ -349,8 +349,9 @@ function duelChannel(mid){
   ch.close=(removeLater)=>{ch.offs.forEach(f=>f());ch.offs=[];try{m.child('gone/'+me).onDisconnect().cancel()}catch(e){}if(removeLater)setTimeout(()=>m.remove().catch(()=>{}),4000)};
   // Games that stream the whole scene (Recess Rumble 3D): the host writes 's',
   // the guest writes its keys to 'in'. Each side reads the other's.
-  on(m.child('s'),s=>{const v=s.val();if(v!=null)ch.oppState=v});
-  on(m.child('in'),s=>{const v=s.val();if(v!=null)ch.oppInput=v});
+  // (the arrival moment is noted here, not at the next frame, so the game can time things exactly)
+  on(m.child('s'),s=>{const v=s.val();if(v!=null){ch.oppState=v;ch.oppStateAt=performance.now()}});
+  on(m.child('in'),s=>{const v=s.val();if(v!=null){ch.oppInput=v;ch.oppInputAt=performance.now()}});
   ch.state=v=>m.child('s').set(v).catch(()=>{});
   ch.input=v=>m.child('in').set(v).catch(()=>{});
   ch.now=duelNow;ch.me=me;
