@@ -300,9 +300,15 @@ function duelStart(as){
   const on=(ref,fn)=>{ref.on('value',fn,err=>console.warn('Realtime listen failed',err&&err.message));DUEL.offs.push(()=>ref.off('value',fn))};
   on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0});
   DUEL.me=db.ref('presence/'+DUEL.cid+'/'+DUEL.uid);
-  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,...(DUEL.teacher?{teacher:true}:{}),t:dSV()}).catch(()=>{})}});
+  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV()}).catch(()=>{})}});
   on(db.ref('presence/'+DUEL.cid),s=>{DUEL.online=s.val()||{};duelPing('online')});
   on(db.ref('invites/'+DUEL.cid+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
+  // Say when this tab is out of sight (another tab, the lid shut), and keep
+  // saying "still here" every 25 seconds. A device that goes to sleep stops
+  // saying it, so it drops off everyone's list instead of looking available.
+  const vis=()=>{if(DUEL.me)DUEL.me.update({away:!!document.hidden,t:dSV()}).catch(()=>{})};
+  document.addEventListener('visibilitychange',vis);DUEL.offs.push(()=>document.removeEventListener('visibilitychange',vis));
+  const beat=setInterval(()=>{if(DUEL.me)DUEL.me.update({t:dSV()}).catch(()=>{})},25000);DUEL.offs.push(()=>clearInterval(beat));
 }
 function duelStop(){
   DUEL.offs.forEach(f=>{try{f()}catch(e){}});DUEL.offs=[];
@@ -314,8 +320,11 @@ function duelSetBusy(b){b=!!b;if(!DUEL.on||DUEL.busy===b)return;DUEL.busy=b;if(D
 // Classmates online right now, one entry per student (a student may have two tabs open).
 function duelOnline(){
   const out={};
+  const now=duelNow();
   for(const uid in DUEL.online){const p=DUEL.online[uid];if(!p||uid===DUEL.uid||p.sid===DUEL.sid)continue;
-    const prev=out[p.sid];if(!prev||(prev.busy&&!p.busy))out[p.sid]={uid,sid:p.sid,busy:!!p.busy,teacher:!!p.teacher}}
+    if(typeof p.t==='number'&&now-p.t>75000)continue;            // no heartbeat for a while: asleep or gone
+    const e={uid,sid:p.sid,busy:!!p.busy,away:!p.busy&&!!p.away,teacher:!!p.teacher},prev=out[p.sid],rank=x=>x.busy?1:x.away?2:0;
+    if(!prev||rank(e)<rank(prev))out[p.sid]=e}
   return Object.values(out);
 }
 async function duelChallenge(toUid,toSid,game){
