@@ -32,7 +32,7 @@
   .stick{position:fixed;left:0;bottom:0;width:52%;height:62%;display:none;touch-action:none}
   .stick-base{position:absolute;width:132px;height:132px;border-radius:50%;
     border:2px solid rgba(255,255,255,.3);background:rgba(10,16,26,.3);
-    transform:translate(-50%,-50%);opacity:0;transition:opacity .12s}
+    transform:translate(-50%,-50%);opacity:.55;transition:opacity .12s}
   .stick-base.on{opacity:1}
   .stick-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;
     background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.8);
@@ -60,6 +60,37 @@
   .power .bar{width:100%;height:16px;border-radius:9px;background:rgba(8,12,20,.7);
     border:2px solid rgba(255,255,255,.55);overflow:hidden}
   .power .bar i{display:block;height:100%;width:0;border-radius:7px}
+  .gear{position:fixed;top:10px;right:60px;width:42px;height:42px;border-radius:12px;border:0;
+    background:rgba(8,12,20,.55);color:#fff;font-size:21px;cursor:pointer;z-index:5}
+  .set{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,10,18,.6);z-index:20;font-family:system-ui}
+  .set.on{display:grid}
+  .set .card{background:#14213d;color:#fff;border-radius:16px;padding:18px 20px;width:min(440px,92vw);max-height:88vh;overflow:auto;
+    box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .set h2{margin:0 0 4px;font:900 22px system-ui;letter-spacing:.04em}
+  .set h3{margin:16px 0 6px;font:800 13px system-ui;letter-spacing:.12em;opacity:.75}
+  .set .row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .set .row span{font:600 15px system-ui}
+  .set .kb{min-width:96px;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);
+    color:#fff;font:800 14px system-ui;cursor:pointer}
+  .set .kb.wait{background:#ffd60a;color:#14213d}
+  .set .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .set .btns button{flex:1;padding:10px 12px;border-radius:11px;border:0;font:800 14px system-ui;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+  .set .btns .main{background:#ffd60a;color:#14213d}
+  .set p{margin:4px 0;font-size:13px;opacity:.75}
+  .editbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;z-index:21;
+    background:rgba(20,33,61,.95);padding:8px 10px;border-radius:14px;font:700 13px system-ui;white-space:nowrap}
+  .editbar button{padding:8px 12px;border-radius:10px;border:0;font:800 14px system-ui;cursor:pointer;background:rgba(255,255,255,.16);color:#fff}
+  .editbar .main{background:#ffd60a;color:#14213d}
+  body.editing .editbar{display:flex}
+  body.editing .pads,body.editing .stick{display:flex!important}
+  body.editing .stick{display:block!important;pointer-events:none}
+  body.editing .stick-base{pointer-events:auto;opacity:1;outline:2px dashed #ffd60a;outline-offset:4px;cursor:grab}
+  body.editing .pads button{outline:2px dashed #ffd60a;outline-offset:3px;cursor:grab}
+  body.editing .keys,body.editing .note{display:none}
+  .pads.custom{position:fixed;inset:0;right:auto;bottom:auto;width:0;height:0}
+  .pads.custom button{position:fixed;transform:translate(-50%,-50%)}
+  body.touch .pads.custom,body.editing .pads.custom{display:block!important}
+  body.touch .pads{display:flex}body.touch .stick{display:block}
   @media (pointer:coarse){.pads{display:flex}.stick{display:block}.keys{display:none}
     .note{left:10px;right:auto;bottom:10px;max-width:46vw;text-align:left;font-size:11px;opacity:.6}}
 </style>
@@ -68,7 +99,21 @@
 <div class="score" id="score">0 – 0</div>
 <div class="hud" id="hud">starting…</div>
 <button class="snd" id="snd" title="Crowd sound (M)">🔊</button>
-<div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · F call for a pass · Q E spin camera · M sound</div>
+<button class="gear" id="gear" title="Settings: controls and button layout">⚙️</button>
+<div class="set" id="set"><div class="card">
+  <h2>SETTINGS</h2>
+  <h3>KEYBOARD CONTROLS</h3>
+  <p>Click a key, then press the new key you want.</p>
+  <div id="kbRows"></div>
+  <div class="btns"><button id="kbReset">Reset keys</button></div>
+  <h3>TOUCH SCREEN BUTTONS</h3>
+  <p>Move the joystick and the KICK, SLIDE, JUMP and PASS buttons anywhere on the screen, and make them bigger or smaller.</p>
+  <div class="btns"><button id="layEdit">Move buttons</button><button id="layReset">Reset layout</button></div>
+  <div class="btns"><button class="main" id="setDone">Done</button></div>
+</div></div>
+<div class="editbar" id="editbar"><span>Drag the buttons where you want them</span>
+  <button id="szDn">Smaller</button><button id="szUp">Bigger</button><button class="main" id="editDone">Done</button></div>
+<div class="keys" id="keyhelp">W A S D move · Space jump · hold J to power a kick · Shift slide · F call for a pass · Q E spin camera · M sound</div>
 <div class="note">Prototype. On a phone: drag the left side to run, drag elsewhere to turn the camera, hold KICK to power a shot.</div>
 <div class="goalflash" id="goalflash">GOAL!</div>
 <div class="boxnote" id="flashnote"></div>
@@ -84,14 +129,23 @@
 import * as THREE from './three.module.min.js';
 
 /* ---------- field constants, in metres ---------- */
-const F={L:46,W:28,GOAL_W:7.5,GOAL_H:2.6,GOAL_D:2.8,BALL_R:0.42,G:-15,
-  WALL_X:27.6,WALL_Z:16,WALL_BOUNCE:0.3};
+// The pitch is 92 x 56 m (twice as long and twice as wide as it first was:
+// four times the room). Goals, ball and players are the same size as before.
+const F={L:92,W:56,GOAL_W:10.2,GOAL_H:3.5,GOAL_D:3.4,BALL_R:0.42,G:-15,
+  WALL_X:50.6,WALL_Z:30,WALL_BOUNCE:0.3};
+
+// the keeper's area in front of each goal: 4.5 m deep, 8.8 m across
+const KEEP_AREA={d:5.5,w:6.2};
+// Players (and keepers) are 1.35x the size they were: taller, like the big
+// characters students know from other soccer games. Everything about their
+// bodies is measured in these units.
+const CH=1.35;
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#8fcdf2');
-scene.fog=new THREE.Fog('#8fcdf2',60,130);
+scene.fog=new THREE.Fog('#8fcdf2',110,250);
 
-const camera=new THREE.PerspectiveCamera(55,1,0.1,400);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,600);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -102,8 +156,9 @@ scene.add(new THREE.HemisphereLight('#cfe9ff','#2f6b2a',1.05));
 const sun=new THREE.DirectionalLight('#fff6e0',1.5);
 sun.position.set(18,34,12);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
-const sc=sun.shadow.camera;sc.left=-34;sc.right=34;sc.top=34;sc.bottom=-34;sc.far=90;
-scene.add(sun);
+// (shadows are drawn in a 70 m square that follows the play, so they stay sharp on the big pitch)
+const sc=sun.shadow.camera;sc.left=-35;sc.right=35;sc.top=35;sc.bottom=-35;sc.far=90;
+scene.add(sun);scene.add(sun.target);
 
 /* ---------- pitch ---------- */
 const stripes=new THREE.CanvasTexture((()=>{
@@ -112,22 +167,28 @@ const stripes=new THREE.CanvasTexture((()=>{
   for(let i=0;i<8;i++){x.fillStyle=i%2?'#49a23b':'#3f9033';x.fillRect(0,i*32,16,32)}
   return c;
 })());
-stripes.wrapS=stripes.wrapT=THREE.RepeatWrapping;stripes.repeat.set(1,6);
+stripes.wrapS=stripes.wrapT=THREE.RepeatWrapping;stripes.repeat.set(1,12);
 const pitch=new THREE.Mesh(new THREE.PlaneGeometry(F.L+16,F.W+12),
   new THREE.MeshLambertMaterial({map:stripes}));
 pitch.rotation.x=-Math.PI/2;pitch.receiveShadow=true;scene.add(pitch);
 
 // painted lines, drawn once into a texture laid over the grass
 const lineTex=new THREE.CanvasTexture((()=>{
-  const c=document.createElement('canvas');c.width=1024;c.height=640;
-  const x=c.getContext('2d');
-  x.clearRect(0,0,1024,640);
-  x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=5;
-  x.strokeRect(40,40,944,560);
-  x.beginPath();x.moveTo(512,40);x.lineTo(512,600);x.stroke();
-  x.beginPath();x.arc(512,320,86,0,7);x.stroke();
-  x.strokeRect(40,180,120,280);x.strokeRect(864,180,120,280);
-  x.strokeRect(40,220,60,200);x.strokeRect(924,220,60,200);      // the keeper's area, which players can't enter
+  // drawn in metres: the texture covers the whole pitch, goal line to goal line
+  const W=2048,H=Math.round(2048*F.W/F.L),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),px=m=>(m+F.L/2)*W/F.L,pz=m=>(m+F.W/2)*H/F.W,k=W/F.L;
+  x.clearRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=0.22*k;
+  const rect=(x0,z0,x1,z1)=>x.strokeRect(px(x0),pz(z0),px(x1)-px(x0),pz(z1)-pz(z0));
+  const e=0.12;                                                    // half a line, so the edge lines show
+  rect(-F.L/2+e,-F.W/2+e,F.L/2-e,F.W/2-e);
+  x.beginPath();x.moveTo(px(0),pz(-F.W/2));x.lineTo(px(0),pz(F.W/2));x.stroke();
+  x.beginPath();x.arc(px(0),pz(0),8*k,0,7);x.stroke();
+  x.beginPath();x.arc(px(0),pz(0),0.35*k,0,7);x.fillStyle='rgba(255,255,255,.9)';x.fill();
+  [-1,1].forEach(s=>{
+    rect(s<0?-F.L/2:F.L/2-14,-13,s<0?-F.L/2+14:F.L/2,13);          // the big box (just paint)
+    rect(s<0?-F.L/2:F.L/2-KEEP_AREA.d,-KEEP_AREA.w,s<0?-F.L/2+KEEP_AREA.d:F.L/2,KEEP_AREA.w);   // the keeper's area, which players can't enter
+  });
   return c;
 })());
 lineTex.anisotropy=4;
@@ -319,22 +380,22 @@ const KITS={
 function P(x,y,z,r){return{x,y,z,px:x,py:y,pz:z,r}}
 function doll(x,z){
   const p={
-    head:P(x,1.66,z,0.22),chest:P(x,1.28,z,0.22),hip:P(x,0.9,z,0.19),
-    kneeL:P(x-0.17,0.5,z,0.13),footL:P(x-0.18,0.1,z,0.14),
-    kneeR:P(x+0.17,0.5,z,0.13),footR:P(x+0.18,0.1,z,0.14),
-    elbowL:P(x-0.3,1.12,z,0.09),elbowR:P(x+0.3,1.12,z,0.09),
-    handL:P(x-0.33,0.84,z,0.1),handR:P(x+0.33,0.84,z,0.1),
+    head:P(x,1.66*CH,z,0.22*CH),chest:P(x,1.28*CH,z,0.22*CH),hip:P(x,0.9*CH,z,0.19*CH),
+    kneeL:P(x-0.17*CH,0.5*CH,z,0.13*CH),footL:P(x-0.18*CH,0.1*CH,z,0.14*CH),
+    kneeR:P(x+0.17*CH,0.5*CH,z,0.13*CH),footR:P(x+0.18*CH,0.1*CH,z,0.14*CH),
+    elbowL:P(x-0.3*CH,1.12*CH,z,0.09*CH),elbowR:P(x+0.3*CH,1.12*CH,z,0.09*CH),
+    handL:P(x-0.33*CH,0.84*CH,z,0.1*CH),handR:P(x+0.33*CH,0.84*CH,z,0.1*CH),
   };
   const link=(a,b,s)=>({a,b,len:Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),stiff:s==null?1:s});
   // shoulders are worked out from the chest each frame rather than simulated
-  const sh={shL:{x:x-0.33,y:1.36,z},shR:{x:x+0.33,y:1.36,z},neck:{x,y:1.45,z}};
+  const sh={shL:{x:x-0.33*CH,y:1.36*CH,z},shR:{x:x+0.33*CH,y:1.36*CH,z},neck:{x,y:1.45*CH,z}};
   // arms hang off the shoulders and only ever move themselves, so swinging
   // them can't drag the body into a hunch
   const arm=(a,b,len)=>({a,b,len,stiff:1,one:true});
   const L=[link(p.head,p.chest),link(p.chest,p.hip),
     link(p.hip,p.kneeL),link(p.kneeL,p.footL),link(p.hip,p.kneeR),link(p.kneeR,p.footR),
-    arm(sh.shL,p.elbowL,0.3),arm(p.elbowL,p.handL,0.28),
-    arm(sh.shR,p.elbowR,0.3),arm(p.elbowR,p.handR,0.28),
+    arm(sh.shL,p.elbowL,0.3*CH),arm(p.elbowL,p.handL,0.28*CH),
+    arm(sh.shR,p.elbowR,0.3*CH),arm(p.elbowR,p.handR,0.28*CH),
     link(p.head,p.hip,0.5),link(p.kneeL,p.kneeR,0.12)];
   return{p,L,sh,list:Object.values(p),kick:0,face:1,roll:0,rollT:0,shuf:0,has:false};
 }
@@ -398,17 +459,17 @@ function makeBody(pl){
     return{a,b,m:add(new THREE.Mesh(g,boneMat(col))),rest:len};
   };
   const bones=[
-    limb('hip','kneeL',0.1,K.shorts),limb('kneeL','footL',0.075,K.sock),
-    limb('hip','kneeR',0.1,K.shorts),limb('kneeR','footR',0.075,K.sock),
-    limb('shL','elbowL',0.07,K.shirt),limb('elbowL','handL',0.056,K.skin),
-    limb('shR','elbowR',0.07,K.shirt),limb('elbowR','handR',0.056,K.skin),
-    limb('chest','hip',0.22,K.shirt,0.66),limb('neck','chest',0.06,K.skin),
+    limb('hip','kneeL',0.1*CH,K.shorts),limb('kneeL','footL',0.075*CH,K.sock),
+    limb('hip','kneeR',0.1*CH,K.shorts),limb('kneeR','footR',0.075*CH,K.sock),
+    limb('shL','elbowL',0.07*CH,K.shirt),limb('elbowL','handL',0.056*CH,K.skin),
+    limb('shR','elbowR',0.07*CH,K.shirt),limb('elbowR','handR',0.056*CH,K.skin),
+    limb('chest','hip',0.22*CH,K.shirt,0.66),limb('neck','chest',0.06*CH,K.skin),
   ];
   // hands and shoulders as little balls, so the joints look joined up
   const joints=['handL','handR','shL','shR'].map(k=>({k,m:add(new THREE.Mesh(
-    new THREE.SphereGeometry(k[0]==='h'?0.07:0.085,10,8),boneMat(k[0]==='h'?K.skin:K.shirt)))}));
+    new THREE.SphereGeometry((k[0]==='h'?0.07:0.085)*CH,10,8),boneMat(k[0]==='h'?K.skin:K.shirt)))}));
   const shoes=['footL','footR'].map(k=>{
-    const sg=new THREE.CapsuleGeometry(0.085,0.2,4,10);sg.rotateX(Math.PI/2);sg.scale(1.15,0.8,1);
+    const sg=new THREE.CapsuleGeometry(0.085*CH,0.2*CH,4,10);sg.rotateX(Math.PI/2);sg.scale(1.15,0.8,1);
     return{k,m:add(new THREE.Mesh(sg,boneMat(K.shoe)))};
   });
   // The head is the avatar itself, drawn flat and always turned to the camera,
@@ -441,9 +502,9 @@ function makeBody(pl){
   svg=svg.replace(/<svg\b/,'<svg width="384" height="440"'+(/xmlns=/.test(svg.slice(0,300))?'':' xmlns="http://www.w3.org/2000/svg"'));
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   const head=new THREE.Sprite(new THREE.SpriteMaterial({map:front,transparent:true,alphaTest:0.05}));
-  head.scale.set(0.6,0.6*110/96,1);scene.add(head);
+  head.scale.set(0.6*CH,0.6*CH*110/96,1);scene.add(head);
   // an unseen ball in the same place, only there to cast the head's shadow
-  const headShadow=new THREE.Mesh(new THREE.SphereGeometry(0.24,10,8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
+  const headShadow=new THREE.Mesh(new THREE.SphereGeometry(0.24*CH,10,8),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
   headShadow.castShadow=true;scene.add(headShadow);
   // a team-coloured ring on the grass under the other player, and their name
   let tag=null;
@@ -454,7 +515,7 @@ function makeBody(pl){
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
     tag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));tag.scale.set(1.6,0.4,1);tag.renderOrder=6;scene.add(tag);
   }
-  const ring=new THREE.Mesh(new THREE.RingGeometry(0.45,0.58,32),new THREE.MeshBasicMaterial({color:K.css,transparent:true,opacity:0.75,depthWrite:false}));
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.45*CH,0.58*CH,32),new THREE.MeshBasicMaterial({color:K.css,transparent:true,opacity:0.75,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.renderOrder=2;scene.add(ring);
   // the "PASS!" bubble shown over their head when they call for the ball
   const bc=document.createElement('canvas');bc.width=256;bc.height=128;{const x=bc.getContext('2d');
@@ -674,7 +735,7 @@ const Crowd=(()=>{
     },
   };
 })();
-addEventListener('keydown',e=>{Crowd.start();if(e.code==='KeyM'){const m=Crowd.toggle();document.getElementById('snd').textContent=m?'🔇':'🔊'}},true);
+addEventListener('keydown',e=>{Crowd.start();if(!ctlBusy()&&e.code===BIND.sound){const m=Crowd.toggle();document.getElementById('snd').textContent=m?'🔇':'🔊'}},true);
 addEventListener('pointerdown',()=>Crowd.start(),true);
 document.getElementById('snd').addEventListener('click',e=>{e.stopPropagation();Crowd.start();
   const m=Crowd.toggle();e.currentTarget.textContent=m?'🔇':'🔊'});
@@ -689,8 +750,8 @@ const GK={speed:0.06,react:16,miss:1.5,diveChance:0.6,catchBelow:0.22};
 const GK_PARTS=[
   {z:0,y:0.45,r:0.26},{z:0,y:0.95,r:0.3},{z:0,y:1.35,r:0.3},{z:0,y:1.78,r:0.22,head:1},
   {z:-0.42,y:1.25,r:0.15,hand:1},{z:0.42,y:1.25,r:0.15,hand:1},
-];
-const GK_DIVE_HANDS=[{z:-0.35,y:2.05},{z:0.35,y:2.05}];
+].map(p=>({...p,z:p.z*CH,y:p.y*CH,r:p.r*CH}));
+const GK_DIVE_HANDS=[{z:-0.35*CH,y:2.05*CH},{z:0.35*CH,y:2.05*CH}];
 function keeperMesh(shirt){
   const outer=new THREE.Group(),inner=new THREE.Group();outer.add(inner);scene.add(outer);
   const M=c=>new THREE.MeshLambertMaterial({color:c});
@@ -709,6 +770,7 @@ function keeperMesh(shirt){
     const g=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),M('#f5f5f5'));g.position.y=-0.52;g.castShadow=true;pivot.add(g);
     return pivot;
   });
+  inner.scale.setScalar(CH);
   return{outer,inner,arms};
 }
 const keepers=[1,-1].map(s=>({
@@ -733,7 +795,7 @@ function keeperThrow(k,s){
   if(mates.length&&Math.random()<0.85){
     const m=mates[Math.floor(Math.random()*mates.length)],h=m.p.hip;
     tx=h.x+(h.x-h.px)*30;tz=h.z+(h.z-h.pz)*30;          // lead them a little
-  }else{tx=k.x-s*(10+Math.random()*14);tz=(Math.random()*2-1)*10}
+  }else{tx=k.x-s*(12+Math.random()*22);tz=(Math.random()*2-1)*18}
   tx=Math.max(-F.L/2+3,Math.min(F.L/2-3,tx));tz=Math.max(-F.W/2+2,Math.min(F.W/2-2,tz));
   if(Math.abs(tx)>BOX.x-1&&Math.sign(tx)===s)tx=s*(BOX.x-3);   // never into its own area
   const dx=tx-ball.x,dz=tz-ball.z,d=Math.hypot(dx,dz)||1;
@@ -747,7 +809,7 @@ function keeperStep(k){
   // holding it: wait a moment, then roll it out to the side
   if(k.hold){
     k.hold--;
-    ball.x=k.x-s*0.55;ball.y=1.1;ball.z=k.z;ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;ball.spin=0;
+    ball.x=k.x-s*0.55*CH;ball.y=1.1*CH;ball.z=k.z;ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;ball.spin=0;
     // let go: roll it out clear of the keeper's own gloves (it used to be
     // let go touching them, and could hang there in mid-air)
     if(!k.hold){keeperThrow(k,s);k.holdCd=45}
@@ -929,25 +991,47 @@ function replayTick(dtMs){
 /* ---------- input ---------- */
 const keys={};
 addEventListener('keydown',e=>{
+  if(ctlBusy())return;
   if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
   if(replay.on){if(!e.repeat&&!NET)replay.skip=true;return}
-  keys[e.code]=true;
-  if(e.code==='KeyF'&&!e.repeat)passN++;
+  const c=REMAP[e.code];if(!c)return;
+  keys[c]=true;
+  if(c==='KeyF'&&!e.repeat)passN++;
 });
 let passN=0;
 addEventListener('pointerdown',()=>{if(replay.on&&!NET)replay.skip=true},true);
-addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('keyup',e=>{const c=REMAP[e.code];if(c)keys[c]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
-// Thumbstick: press anywhere in the lower left and the stick appears under
-// your thumb, so there is nothing small to hit.
+// Thumbstick: always shown in the lower left, so you can see where it is.
+// Press on it, or anywhere else in the lower left and it jumps under your thumb.
 const stick={id:null,x:0,y:0};
 const stickEl=document.getElementById('stick');
 const baseEl=document.getElementById('stickBase'),knobEl=document.getElementById('stickKnob');
 const R=56;
+if(navigator.maxTouchPoints>0)document.body.classList.add('touch');      // touchscreen laptops too
+// where the stick sits when you are not touching it, in screen pixels
+function homeXY(){
+  if(LAYOUT.stick)return[LAYOUT.stick[0]*innerWidth,LAYOUT.stick[1]*innerHeight];
+  const r=stickEl.getBoundingClientRect();return[r.left+110,r.top+r.height-120];
+}
+// the area that answers to a thumb: the lower left, or a big patch around
+// wherever the student moved the stick to
+function stickZone(){
+  if(!LAYOUT.stick){stickEl.style.cssText='';return}
+  const w=Math.min(innerWidth*0.5,420),h=Math.min(innerHeight*0.6,360);
+  const [x,y]=[LAYOUT.stick[0]*innerWidth,LAYOUT.stick[1]*innerHeight];
+  const L=Math.max(0,Math.min(innerWidth-w,x-w/2)),T=Math.max(0,Math.min(innerHeight-h,y-h/2));
+  stickEl.style.cssText='left:'+L+'px;top:'+T+'px;bottom:auto;width:'+w+'px;height:'+h+'px';
+}
+function stickHome(){stickZone();const r=stickEl.getBoundingClientRect(),[x,y]=homeXY();baseEl.style.left=(x-r.left)+'px';baseEl.style.top=(y-r.top)+'px'}
+addEventListener('resize',()=>{stickHome();applyPads()});
 function stickStart(e){
-  if(stick.id!==null)return;
-  stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=0;stick.y=0;
-  baseEl.style.left=e.clientX+'px';baseEl.style.top=e.clientY+'px';
+  if(stick.id!==null||document.body.classList.contains('editing'))return;
+  const r=stickEl.getBoundingClientRect(),[hx,hy]=homeXY();
+  const nearHome=Math.hypot(e.clientX-hx,e.clientY-hy)<90;
+  stick.id=e.pointerId;stick.ox=nearHome?hx:e.clientX;stick.oy=nearHome?hy:e.clientY;stick.x=0;stick.y=0;
+  baseEl.style.left=(stick.ox-r.left)+'px';baseEl.style.top=(stick.oy-r.top)+'px';
   knobEl.style.transform='translate(-50%,-50%)';
   baseEl.classList.add('on');
   stickEl.setPointerCapture(e.pointerId);
@@ -965,7 +1049,7 @@ function stickMove(e){
 function stickEnd(e){
   if(e.pointerId!==stick.id)return;
   stick.id=null;stick.x=0;stick.y=0;
-  baseEl.classList.remove('on');
+  baseEl.classList.remove('on');stickHome();
   knobEl.style.transform='translate(-50%,-50%)';
 }
 stickEl.addEventListener('pointerdown',stickStart);
@@ -976,7 +1060,7 @@ stickEl.addEventListener('pointercancel',stickEnd);
 // Drag anywhere else to swing the camera round.
 let look=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(look===null){look={id:e.pointerId,x:e.clientX,moved:0}}
+  if(look===null&&!ctlBusy()){look={id:e.pointerId,x:e.clientX,moved:0}}
 });
 renderer.domElement.addEventListener('pointermove',e=>{
   if(!look||e.pointerId!==look.id)return;
@@ -1005,10 +1089,121 @@ function holdTick(){
 }
 document.querySelectorAll('.pads button').forEach(b=>{
   const k={u:'Space',k:'KeyJ',s:'ShiftLeft',p:'KeyF'}[b.dataset.k];
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();holdDown(k)});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+    if(document.body.classList.contains('editing'))return dragStart(e,b,b.dataset.k);
+    holdDown(k)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>
     b.addEventListener(ev,e=>{e.preventDefault();holdUp(k)}));
 });
+
+/* ---------- settings: key bindings and the touch button layout ---------- */
+// Every action has one key a student can change. Inside the game each action
+// keeps its original key name, so a changed key is just translated on the way in.
+const ACTIONS=[['up','Run forward','KeyW'],['down','Run back','KeyS'],['left','Run left','KeyA'],['right','Run right','KeyD'],
+  ['jump','Jump','Space'],['kick','Kick (hold for power)','KeyJ'],['slide','Slide tackle','ShiftLeft'],['pass','Call for a pass','KeyF'],
+  ['camL','Turn camera left','KeyQ'],['camR','Turn camera right','KeyE'],['sound','Sound on / off','KeyM']];
+const STORE='rumble3d.controls';
+function loadSet(){try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(e){return{}}}
+function saveSet(){try{localStorage.setItem(STORE,JSON.stringify({bind:BIND,layout:LAYOUT}))}catch(e){}}
+const saved=loadSet();
+const BIND={},LAYOUT=Object.assign({},saved.layout||{});
+ACTIONS.forEach(([a,,d])=>BIND[a]=(saved.bind&&saved.bind[a])||d);
+let REMAP={};
+function buildRemap(){
+  REMAP={};
+  const used=new Set(Object.values(BIND));
+  // arrow keys and right shift still work too, unless given to something else
+  [['ArrowUp','up'],['ArrowDown','down'],['ArrowLeft','left'],['ArrowRight','right']].forEach(([c,a])=>{if(!used.has(c))REMAP[c]=ACTIONS.find(x=>x[0]===a)[2]});
+  if(BIND.slide==='ShiftLeft'&&!used.has('ShiftRight'))REMAP.ShiftRight='ShiftLeft';
+  ACTIONS.forEach(([a,,d])=>{if(a!=='sound')REMAP[BIND[a]]=d});
+}
+function keyName(c){
+  if(!c)return'—';
+  if(c.startsWith('Key'))return c.slice(3);
+  if(c.startsWith('Digit'))return c.slice(5);
+  return{Space:'Space',ShiftLeft:'Shift',ShiftRight:'Right Shift',ControlLeft:'Ctrl',ControlRight:'Right Ctrl',AltLeft:'Alt',AltRight:'Right Alt',
+    ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Enter:'Enter',Tab:'Tab',Backspace:'Backspace',CapsLock:'Caps Lock',
+    Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',BracketLeft:'[',BracketRight:']',Backslash:'\\',Minus:'-',Equal:'='}[c]||c.replace('Numpad','Num ');
+}
+function keyHelp(){
+  const k=a=>keyName(BIND[a]);
+  document.getElementById('keyhelp').textContent=k('up')+' '+k('left')+' '+k('down')+' '+k('right')+' move · '+k('jump')+' jump · hold '+k('kick')+
+    ' to power a kick · '+k('slide')+' slide · '+k('pass')+' call for a pass · '+k('camL')+' '+k('camR')+' spin camera · '+k('sound')+' sound · ⚙️ settings';
+}
+let waitFor=null;   // the action waiting for its new key
+const setEl=document.getElementById('set');
+function ctlBusy(){return setEl.classList.contains('on')||document.body.classList.contains('editing')}
+function drawRows(){
+  document.getElementById('kbRows').innerHTML=ACTIONS.map(([a,label])=>
+    '<div class="row"><span>'+label+'</span><button class="kb'+(waitFor===a?' wait':'')+'" data-a="'+a+'">'+(waitFor===a?'press a key…':keyName(BIND[a]))+'</button></div>').join('');
+}
+document.getElementById('kbRows').addEventListener('click',e=>{const b=e.target.closest('.kb');if(!b)return;waitFor=waitFor===b.dataset.a?null:b.dataset.a;drawRows()});
+addEventListener('keydown',e=>{
+  if(!setEl.classList.contains('on'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!waitFor){if(e.code==='Escape')closeSet();return}
+  if(e.code==='Escape'){waitFor=null;drawRows();return}
+  // a key already in use swaps over, so no two actions share a key
+  const other=ACTIONS.find(([a])=>a!==waitFor&&BIND[a]===e.code);
+  if(other)BIND[other[0]]=BIND[waitFor];
+  BIND[waitFor]=e.code;waitFor=null;
+  buildRemap();keyHelp();saveSet();drawRows();
+},true);
+function openSet(){for(const k in keys)keys[k]=false;stick.id=null;stick.x=stick.y=0;waitFor=null;drawRows();setEl.classList.add('on')}
+function closeSet(){waitFor=null;setEl.classList.remove('on')}
+document.getElementById('gear').addEventListener('click',e=>{e.stopPropagation();openSet()});
+document.getElementById('gear').addEventListener('pointerdown',e=>e.stopPropagation());
+setEl.addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('setDone').addEventListener('click',closeSet);
+document.getElementById('kbReset').addEventListener('click',()=>{ACTIONS.forEach(([a,,d])=>BIND[a]=d);buildRemap();keyHelp();saveSet();drawRows()});
+document.getElementById('layReset').addEventListener('click',()=>{for(const k in LAYOUT)delete LAYOUT[k];saveSet();applyPads();stickHome()});
+document.getElementById('layEdit').addEventListener('click',()=>{closeSet();startEdit()});
+
+// Touch layout: each button's centre is kept as a fraction of the screen, so
+// it stays in the same place when a phone is turned or the window resized.
+const padsEl=document.querySelector('.pads');
+function applyPads(){
+  const btns=[...padsEl.querySelectorAll('button')];
+  const sz=LAYOUT.size||1;
+  btns.forEach(b=>{b.style.width=(92*sz)+'px';b.style.height=(54*sz)+'px';b.style.fontSize=(15*sz)+'px'});
+  baseEl.style.width=baseEl.style.height=(132*sz)+'px';
+  knobEl.style.width=knobEl.style.height=(58*sz)+'px';
+  if(!LAYOUT.pads){padsEl.classList.remove('custom');btns.forEach(b=>{b.style.left=b.style.top=''});return}
+  padsEl.classList.add('custom');
+  const hw=46*sz+4,hh=27*sz+4;   // keep every button wholly on the screen
+  btns.forEach(b=>{const p=LAYOUT.pads[b.dataset.k];if(p){
+    b.style.left=Math.max(hw,Math.min(innerWidth-hw,p[0]*innerWidth))+'px';b.style.top=Math.max(hh,Math.min(innerHeight-hh,p[1]*innerHeight))+'px'}});
+}
+function startEdit(){
+  // freeze the default layout where it is, so dragging one button leaves the rest put
+  if(!LAYOUT.pads){
+    const pads={};padsEl.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();pads[b.dataset.k]=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]});
+    LAYOUT.pads=pads;
+  }
+  if(!LAYOUT.stick)LAYOUT.stick=homeXY().map((v,i)=>v/(i?innerHeight:innerWidth));
+  document.body.classList.add('editing');applyPads();stickHome();
+}
+function endEdit(){document.body.classList.remove('editing');saveSet();applyPads();stickHome()}
+document.getElementById('editDone').addEventListener('click',endEdit);
+document.getElementById('editbar').addEventListener('pointerdown',e=>e.stopPropagation());
+const padSize=f=>{LAYOUT.size=Math.max(0.7,Math.min(1.6,+((LAYOUT.size||1)*f).toFixed(2)));applyPads();stickHome()};
+document.getElementById('szUp').addEventListener("click",()=>padSize(1.12));
+document.getElementById('szDn').addEventListener("click",()=>padSize(1/1.12));
+let drag=null;
+function dragStart(e,el,key){
+  drag={id:e.pointerId,el,key};el.setPointerCapture(e.pointerId);
+}
+function dragMove(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  e.preventDefault();
+  const x=Math.max(30,Math.min(innerWidth-30,e.clientX))/innerWidth,y=Math.max(30,Math.min(innerHeight-30,e.clientY))/innerHeight;
+  if(drag.key==='stick'){LAYOUT.stick=[x,y];stickHome()}
+  else{LAYOUT.pads[drag.key]=[x,y];applyPads()}
+}
+function dragEnd(e){if(drag&&e.pointerId===drag.id)drag=null}
+addEventListener('pointermove',dragMove);addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
+baseEl.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('editing'))return;e.preventDefault();e.stopPropagation();dragStart(e,baseEl,'stick')});
+buildRemap();keyHelp();applyPads();stickHome();
 
 /* ---------- physics ---------- */
 let camYaw=local.start.face,camYawT=camYaw;
@@ -1047,7 +1242,7 @@ function aiInput(pl){
     // beside a box with the target across it: step out in front of the box first
     const hx=Math.sign(h.x)||1;
     if(Math.abs(h.x)>BOX.x-0.3&&Math.abs(h.x)<F.L/2&&Math.abs(h.z)>=BOX.z-0.2&&Math.sign(z)!==Math.sign(h.z)&&Math.abs(z)>0.5){x=hx*(BOX.x-1.0);z=h.z}
-    return{sx:0,sy:-(pace||0.85),yaw:yawTo(x,z)};
+    return{sx:0,sy:-(pace||0.95),yaw:yawTo(x,z)};
   };
   const clampZ=z=>Math.max(-F.W/2+2,Math.min(F.W/2-2,z));
   if(S.hold>0){S.hold--;return{k:S.hold>0,yaw:S.yaw}}          // winding up, then letting go
@@ -1058,8 +1253,8 @@ function aiInput(pl){
       tx=caller.p.hip.x+Math.cos(caller.face)*1.2;tz=caller.p.hip.z+Math.sin(caller.face)*1.2;
       pow=Math.max(0.2,Math.min(0.7,0.15+dist(tx,tz)/38));
     }else{
-      // shoot from somewhere between 7 and 14 m out (picked fresh each time it gets the ball)
-      if(!S.range)S.range=7+Math.random()*7;
+      // shoot from somewhere between 8 and 18 m out (picked fresh each time it gets the ball)
+      if(!S.range)S.range=8+Math.random()*10;
       if(F.L/2-dir*h.x<S.range&&F.L/2-dir*h.x>3&&Math.abs(h.z)<11){        // (in front of goal, not off to the side or behind it)
         // aim for the corner the keeper isn't covering
         const gk=keepers.find(k=>k.s===dir);
@@ -1082,7 +1277,7 @@ function aiInput(pl){
     if(Math.random()<0.01)S.cut=0;
     // head for a shooting spot in front of goal (not down the wing to the corner)
     const spotX=goalX-dir*Math.max(6,(S.range||10)-2),toSpot=(spotX-h.x)*dir;
-    return run(toSpot>3?h.x+dir*6:spotX,clampZ(toSpot>3?wz*0.7:wz*0.4),0.85);
+    return run(toSpot>3?h.x+dir*6:spotX,clampZ(toSpot>3?wz*0.7:wz*0.4),0.95);
   }
   S.range=0;S.cut=0;
   // the other team has it: close them down, get between them and goal, and
@@ -1093,7 +1288,7 @@ function aiInput(pl){
     const db=dist(ball.x,ball.z),ahead=Math.min(30,db*6);
     const ix=ball.x+cvx*ahead,iz=ball.z+cvz*ahead;          // where they'll be in a moment
     const want=yawTo(ball.x,ball.z);let d=want-pl.face;d=Math.atan2(Math.sin(d),Math.cos(d));
-    if(db<2.3&&Math.abs(d)<0.45&&!pl.slideCd&&Math.random()<0.05)return{s:true,sy:-1,sx:0,yaw:want};
+    if(db<2.4*CH&&Math.abs(d)<0.5&&!pl.slideCd&&Math.random()<0.09)return{s:true,sy:-1,sx:0,yaw:want};   // goes in hard
     // goal-side first if they're past us, otherwise straight in
     const behind=(h.x-ch.x)*dir>0.5;
     if(behind&&db>1.5)return run(ch.x-dir*1.2,clampZ(ch.z),1);
@@ -1107,7 +1302,7 @@ function aiInput(pl){
     const bx=ball.x-gx/gl*0.7,bz=ball.z-gz/gl*0.7;
     // (straight at it once close, or when it's tight against the boards)
     const bzc=Math.max(-F.W/2+0.6,Math.min(F.W/2-0.6,bz));
-    return dist(bx,bzc)>1.3&&dist(ball.x,ball.z)>1.6?run(bx,bzc,0.9):run(ball.x,ball.z,0.9);
+    return dist(bx,bzc)>1.3&&dist(ball.x,ball.z)>1.6?run(bx,bzc,1):run(ball.x,ball.z,1);
   }
   // find space: up the pitch on the other side when attacking, back in front of goal when defending
   const sx=dir*ball.x>0?ball.x-dir*5:(ball.x+ownX)/2,sz=dir*ball.x>0?(ball.z>0?-5:5):ball.z*0.5;
@@ -1160,15 +1355,15 @@ function playerStep(inp){
   }
   const moving=drive>0.08&&(mx||mz);me.moving=!!moving;
   if(moving){const L=Math.hypot(mx,mz);mx/=L;mz/=L}
-  const grounded=me.p.footL.y<0.24||me.p.footR.y<0.24;
+  const grounded=me.p.footL.y<0.24*CH||me.p.footR.y<0.24*CH;
   // Mid-stride both feet can be off the grass for a moment. That is still
   // running, not a jump: treating it as a jump reset the stride, so the legs
   // jerked and the whole body surged and sagged several times a second.
-  const gaitGround=grounded||(!me.jumped&&me.p.hip.y<1.25);
+  const gaitGround=grounded||(!me.jumped&&me.p.hip.y<1.25*CH);
 
   // smooth acceleration: steer the body's velocity toward the target, so it
   // eases up to speed and coasts to a stop instead of snapping
-  const TOP=0.128;                       // metres per frame at a full run (7.7 m/s, the pace a run actually came out at before the even-pace fix)
+  const TOP=0.165;                       // metres per frame at a full run (9.9 m/s, quicker for the bigger pitch)
   const grip=downed?0:gaitGround?0.19:0.05;       // (between footfalls a runner is still running: only a real jump loosens it)
   const hip=me.p.hip,chest=me.p.chest;
   const vx=hip.x-hip.px,vz=hip.z-hip.pz;
@@ -1221,7 +1416,7 @@ function playerStep(inp){
   if(me.kick){
     me.kick--;
     const f=me.p.footR,k=me.p.kneeR;
-    const swing=me.kick>8?0.05:0.11;          // plant, then snap through
+    const swing=(me.kick>8?0.05:0.11)*CH;     // plant, then snap through
     f.x+=Math.cos(me.face)*swing;f.z+=Math.sin(me.face)*swing;f.y+=0.03;
     k.x+=Math.cos(me.face)*swing*0.35;k.z+=Math.sin(me.face)*swing*0.35;
     // the contact window, so the strike lands when the boot comes through
@@ -1241,7 +1436,7 @@ function playerStep(inp){
   if(me.kickFlash)me.kickFlash--;
   // stride phase drives the legs; it runs off actual speed, so it never
   // looks like the feet are sliding
-  if(gaitGround&&me.speed>0.012)me.stride=(me.stride||0)+Math.min(0.62,me.speed*4.6);
+  if(gaitGround&&me.speed>0.012)me.stride=(me.stride||0)+Math.min(0.62,me.speed*4.6/CH);   // (longer legs, longer strides)
   else me.stride=(me.stride||0)*0.86;
 
   me.list.forEach(q=>{
@@ -1276,7 +1471,7 @@ function playerStep(inp){
     h.x+=cx;h.z+=cz;
     // chest and head ride on the hips (leaning a little into the run) and
     // move at the body's pace, so the upper body glides instead of bobbing
-    const fx=Math.cos(me.face),fz=Math.sin(me.face),ln=Math.min(0.1,Math.hypot(cruise.vx,cruise.vz)*0.55);
+    const fx=Math.cos(me.face),fz=Math.sin(me.face),ln=Math.min(0.1*CH,Math.hypot(cruise.vx,cruise.vz)*0.55);
     [[me.p.chest,ln],[me.p.head,ln*1.5]].forEach(([q,l])=>{
       const wx=h.x+fx*l,wz=h.z+fz*l;q.x+=(wx-q.x)*0.7;q.z+=(wz-q.z)*0.7;q.px=q.x-cruise.vx;q.pz=q.z-cruise.vz});
   }
@@ -1286,7 +1481,7 @@ function playerStep(inp){
    the keepers. Players can't run into it, a dribble that reaches it is
    smothered by the keeper, and a ball left rolling slowly in it is picked up.
    So goals have to be shot from outside the box. */
-const BOX={x:F.L/2-100*F.L/1024,z:100*F.W/640};   // the small painted box: 100 px in from the end, 200 px wide, on a 1024 x 640 line texture
+const BOX={x:F.L/2-KEEP_AREA.d,z:KEEP_AREA.w};   // the small painted box in front of each goal
 const inBox=(x,z)=>Math.abs(x)>BOX.x&&Math.abs(x)<F.L/2&&Math.abs(z)<BOX.z;
 let boxMsgT=0;
 function flashNote(t){const e=document.getElementById('flashnote');e.textContent=t;e.classList.add('on');clearTimeout(flashNote.t);flashNote.t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -1333,7 +1528,7 @@ function slideHits(){
     const fx=Math.cos(pl.face),fz=Math.sin(pl.face);
     for(const o of players){
       if(o===pl||o.down||o.downCd)continue;
-      const hit=[pl.p.footL,pl.p.footR].some(a=>[o.p.footL,o.p.footR,o.p.kneeL,o.p.kneeR].some(b=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<0.5));
+      const hit=[pl.p.footL,pl.p.footR].some(a=>[o.p.footL,o.p.footR,o.p.kneeL,o.p.kneeR].some(b=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<0.5*CH));
       if(hit)knockDown(o,fx,fz);
     }
   }
@@ -1373,7 +1568,7 @@ function placeShoulders(){
   const ux=(h.x-c.x)*0.22,uy=(h.y-c.y)*0.22,uz=(h.z-c.z)*0.22;
   // the neck stops under the chin, so it never pokes up over the face
   me.sh.neck.x=c.x+(h.x-c.x)*0.42;me.sh.neck.y=c.y+(h.y-c.y)*0.42;me.sh.neck.z=c.z+(h.z-c.z)*0.42;
-  const W=0.33;   // just outside the shirt, so the arms never sink into it
+  const W=0.33*CH;   // just outside the shirt, so the arms never sink into it
   me.sh.shL.x=c.x-Math.cos(side)*W+ux;me.sh.shL.y=c.y+uy;me.sh.shL.z=c.z-Math.sin(side)*W+uz;
   me.sh.shR.x=c.x+Math.cos(side)*W+ux;me.sh.shR.y=c.y+uy;me.sh.shR.z=c.z+Math.sin(side)*W+uz;
 }
@@ -1382,37 +1577,37 @@ function upright(grounded){
   if(me.slide){
     // legs out front, body trailing and propped up on one arm
     const fx=Math.cos(me.face),fz=Math.sin(me.face),side=me.face+Math.PI/2;
-    p.hip.y+=(0.3-p.hip.y)*0.22;
-    p.chest.y+=(0.56-p.chest.y)*0.2;
-    p.head.y+=(0.82-p.head.y)*0.2;
-    p.chest.x+=((p.hip.x-fx*0.22)-p.chest.x)*0.2;
-    p.chest.z+=((p.hip.z-fz*0.22)-p.chest.z)*0.2;
-    p.head.x+=((p.hip.x-fx*0.42)-p.head.x)*0.2;
-    p.head.z+=((p.hip.z-fz*0.42)-p.head.z)*0.2;
+    p.hip.y+=(0.3*CH-p.hip.y)*0.22;
+    p.chest.y+=(0.56*CH-p.chest.y)*0.2;
+    p.head.y+=(0.82*CH-p.head.y)*0.2;
+    p.chest.x+=((p.hip.x-fx*0.22*CH)-p.chest.x)*0.2;
+    p.chest.z+=((p.hip.z-fz*0.22*CH)-p.chest.z)*0.2;
+    p.head.x+=((p.hip.x-fx*0.42*CH)-p.head.x)*0.2;
+    p.head.z+=((p.hip.z-fz*0.42*CH)-p.head.z)*0.2;
     // trailing arm planted on the grass, leading arm up for balance
-    p.handL.x+=((p.hip.x-fx*0.5+Math.cos(side)*0.34)-p.handL.x)*0.2;
-    p.handL.z+=((p.hip.z-fz*0.5+Math.sin(side)*0.34)-p.handL.z)*0.2;
+    p.handL.x+=((p.hip.x+(-fx*0.5+Math.cos(side)*0.34)*CH)-p.handL.x)*0.2;
+    p.handL.z+=((p.hip.z+(-fz*0.5+Math.sin(side)*0.34)*CH)-p.handL.z)*0.2;
     p.handL.y+=((p.handL.r)-p.handL.y)*0.22;
-    p.handR.x+=((p.hip.x+fx*0.1-Math.cos(side)*0.42)-p.handR.x)*0.18;
-    p.handR.z+=((p.hip.z+fz*0.1-Math.sin(side)*0.42)-p.handR.z)*0.18;
-    p.handR.y+=((0.95)-p.handR.y)*0.18;
+    p.handR.x+=((p.hip.x+(fx*0.1-Math.cos(side)*0.42)*CH)-p.handR.x)*0.18;
+    p.handR.z+=((p.hip.z+(fz*0.1-Math.sin(side)*0.42)*CH)-p.handR.z)*0.18;
+    p.handR.y+=((0.95*CH)-p.handR.y)*0.18;
     ['L','R'].forEach(k=>{const e=p['elbow'+k],h=p['hand'+k],S=me.sh['sh'+k];
       e.x+=(((S.x+h.x)/2)-e.x)*0.2;e.y+=(((S.y+h.y)/2)-e.y)*0.2;e.z+=(((S.z+h.z)/2)-e.z)*0.2});
-    [['footL','kneeL',-0.15],['footR','kneeR',0.15]].forEach(([k,kk,off])=>{
+    [['footL','kneeL',-0.15*CH],['footR','kneeR',0.15*CH]].forEach(([k,kk,off])=>{
       const f=p[k];
-      f.x+=((p.hip.x+fx*1.0+Math.cos(side)*off)-f.x)*0.24;
-      f.z+=((p.hip.z+fz*1.0+Math.sin(side)*off)-f.z)*0.24;
+      f.x+=((p.hip.x+fx*1.0*CH+Math.cos(side)*off)-f.x)*0.24;
+      f.z+=((p.hip.z+fz*1.0*CH+Math.sin(side)*off)-f.z)*0.24;
       f.y+=((f.r+0.03)-f.y)*0.26;
-      p[kk].x+=((p.hip.x+fx*0.55+Math.cos(side)*off)-p[kk].x)*0.2;
-      p[kk].z+=((p.hip.z+fz*0.55+Math.sin(side)*off)-p[kk].z)*0.2;
-      p[kk].y+=((0.22)-p[kk].y)*0.2;
+      p[kk].x+=((p.hip.x+fx*0.55*CH+Math.cos(side)*off)-p[kk].x)*0.2;
+      p[kk].z+=((p.hip.z+fz*0.55*CH+Math.sin(side)*off)-p[kk].z)*0.2;
+      p[kk].y+=((0.22*CH)-p[kk].y)*0.2;
     });
     return;
   }
   // Keep the upper body stacked over the hips, with a slight lean into a run.
   // The chest and head are pulled into place and their swing relative to the
   // hips is damped, so the torso settles instead of circling round and round.
-  {const fx=Math.cos(me.face),fz=Math.sin(me.face),ln=Math.min(0.1,me.speed*0.55);
+  {const fx=Math.cos(me.face),fz=Math.sin(me.face),ln=Math.min(0.1*CH,me.speed*0.55);
    const tx=p.hip.x+fx*ln,tz=p.hip.z+fz*ln;
    p.chest.x+=(tx-p.chest.x)*0.22;p.chest.z+=(tz-p.chest.z)*0.22;
    p.head.x+=((p.hip.x+fx*ln*1.5)-p.head.x)*0.18;p.head.z+=((p.hip.z+fz*ln*1.5)-p.head.z)*0.18;
@@ -1420,21 +1615,21 @@ function upright(grounded){
    [p.chest,p.head].forEach(q=>{q.px+=((q.x-q.px)-hvx)*0.2;q.pz+=((q.z-q.pz)-hvz)*0.2});}
   // standing up pulls both ways and is capped, so the body settles at its
   // own height instead of springing past it
-  const lift=Math.max(-0.05,Math.min(0.055,((p.hip.y+0.76)-p.head.y)*0.12));
+  const lift=Math.max(-0.05,Math.min(0.055*CH,((p.hip.y+0.76*CH)-p.head.y)*0.12));
   p.head.y+=lift;
   if(grounded){
     if(lift>0){p.footL.y-=lift*0.45;p.footR.y-=lift*0.45}
     const base=Math.min(p.footL.y,p.footR.y);
-    const rise=Math.max(-0.04,Math.min(0.055,((base+0.8)-p.hip.y)*0.16));
+    const rise=Math.max(-0.04,Math.min(0.055*CH,((base+0.8*CH)-p.hip.y)*0.16));
     p.hip.y+=rise;
     if(rise>0){p.footL.y-=rise*0.3;p.footR.y-=rise*0.3}
   }
 
   // walking: each foot swings forward and back around the hip and lifts off
   // the grass on its way through, in step with how fast the body is moving
-  const stride=Math.min(0.5,me.speed*4.4),swing=Math.min(0.3,me.speed*3.2);
+  const stride=Math.min(0.5*CH,me.speed*4.4),swing=Math.min(0.3*CH,me.speed*3.2);
   const side=me.face+Math.PI/2;
-  [['footL','kneeL',-0.19,0],['footR','kneeR',0.19,Math.PI]].forEach(([fk,kk,off,phase])=>{
+  [['footL','kneeL',-0.19*CH,0],['footR','kneeR',0.19*CH,Math.PI]].forEach(([fk,kk,off,phase])=>{
     if(me.kick&&fk==='footR')return;
     const f=p[fk],k=p[kk];
     // shuffling: the foot on the ball's side sets its sole on top and rolls it
@@ -1443,7 +1638,7 @@ function upright(grounded){
       f.z+=((ball.z-Math.sin(me.face)*0.08)-f.z)*0.3;
       f.y+=((ball.y+ball.r*0.75)-f.y)*0.3;
       k.x+=((p.hip.x*0.5+f.x*0.5)-k.x)*0.2;k.z+=((p.hip.z*0.5+f.z*0.5)-k.z)*0.2;
-      k.y+=((p.hip.y-0.32)-k.y)*0.15;
+      k.y+=((p.hip.y-0.32*CH)-k.y)*0.15;
       return;
     }
     const cyc=(me.stride||0)+phase;
@@ -1459,7 +1654,7 @@ function upright(grounded){
     // the knee leads the swing, so the leg bends instead of staying a stick
     k.x+=((p.hip.x+Math.cos(side)*off*0.6+Math.cos(me.face)*along*0.55)-k.x)*0.16;
     k.z+=((p.hip.z+Math.sin(side)*off*0.6+Math.sin(me.face)*along*0.55)-k.z)*0.16;
-    k.y+=((p.hip.y-0.4+up*0.45)-k.y)*0.12;
+    k.y+=((p.hip.y-0.4*CH+up*0.45)-k.y)*0.12;
   });
   // arms hang from the shoulders and counterswing; they are only nudged
   // toward a pose, so momentum still flings them about like a ragdoll's
@@ -1467,14 +1662,14 @@ function upright(grounded){
   [['L',-1,Math.PI],['R',1,0]].forEach(([s,sign,phase])=>{
     const S=me.sh['sh'+s],e=p['elbow'+s],h=p['hand'+s],cyc=(me.stride||0)+phase;
     const along=Math.cos(cyc)*armSwing;
-    const out=air?0.3:me.kick?0.34:me.shuf?0.16:0.08;          // out wide for balance
-    const lift=air?0.18:me.kick?0.12:0;
+    const out=(air?0.3:me.kick?0.34:me.shuf?0.16:0.08)*CH;     // out wide for balance
+    const lift=(air?0.18:me.kick?0.12:0)*CH;
     const ox=Math.cos(side)*sign,oz=Math.sin(side)*sign;
-    const ex=S.x+ox*(0.06+out*0.6)+fx*along*0.55,ez=S.z+oz*(0.06+out*0.6)+fz*along*0.55,ey=S.y-0.3+lift;
+    const ex=S.x+ox*(0.06*CH+out*0.6)+fx*along*0.55*CH,ez=S.z+oz*(0.06*CH+out*0.6)+fz*along*0.55*CH,ey=S.y-0.3*CH+lift;
     e.x+=(ex-e.x)*0.16;e.z+=(ez-e.z)*0.16;e.y+=(ey-e.y)*0.16;
     // forearm bends forward on the swing, as arms do when running
-    const bend=0.1+Math.min(0.22,me.speed*2.2)+Math.max(0,Math.cos(cyc))*armSwing*0.5;   // elbows bend more the faster you run
-    const hx=ex+ox*(0.05+out*0.5)+fx*(along*0.9+bend),hz=ez+oz*(0.05+out*0.5)+fz*(along*0.9+bend),hy=ey-0.28+lift*1.2+Math.min(0.18,me.speed*1.2);
+    const bend=(0.1+Math.min(0.22,me.speed*2.2)+Math.max(0,Math.cos(cyc))*armSwing*0.5)*CH;   // elbows bend more the faster you run
+    const hx=ex+ox*(0.05*CH+out*0.5)+fx*(along*0.9*CH+bend),hz=ez+oz*(0.05*CH+out*0.5)+fz*(along*0.9*CH+bend),hy=ey-0.28*CH+lift*1.2+Math.min(0.18*CH,me.speed*1.2);
     h.x+=(hx-h.x)*0.15;h.z+=(hz-h.z)*0.15;h.y+=(hy-h.y)*0.15;
   });
   [p.head,p.chest].forEach(q=>{q.px+=(q.x-q.px)*0.06;q.pz+=(q.z-q.pz)*0.06});
@@ -1656,21 +1851,21 @@ function ballStep(){
 function dribble(){
   const p=me.p,hip=p.hip;
   // on your feet, not mid-jump (a foot lifted to roll the ball still counts)
-  const grounded=hip.y<1.12&&!me.jumped;
+  const grounded=hip.y<1.12*CH&&!me.jumped;
   const bvx=ball.x-ball.px,bvz=ball.z-ball.pz,pvx=hip.x-hip.px,pvz=hip.z-hip.pz;
   const dx=ball.x-hip.x,dz=ball.z-hip.z,dist=Math.hypot(dx,dz);
   const rel=Math.hypot(bvx-pvx,bvz-pvz);
-  const can=!me.kick&&!me.slide&&!me.down&&grounded&&ball.y<0.75;
+  const can=!me.kick&&!me.slide&&!me.down&&grounded&&ball.y<0.75*CH;
   // win the ball when it is close and not flying past; lose it if it gets away
   // (only one player can have it at a time)
-  if(!me.has&&can&&dist<0.95&&rel<0.3&&!players.some(pl=>pl!==me&&pl.has&&!pl.ghost))me.has=true;
-  if(me.has&&(!can||dist>1.5))me.has=false;
+  if(!me.has&&can&&dist<0.95*CH&&rel<0.3&&!players.some(pl=>pl!==me&&pl.has&&!pl.ghost))me.has=true;
+  if(me.has&&(!can||dist>1.5*CH))me.has=false;
   if(!me.has){me.roll*=0.9;return false}
   const fx=Math.cos(me.face),fz=Math.sin(me.face),sx=-fz,sz=fx;
   me.roll+=(me.rollT-me.roll)*(me.shuf?0.16:0.04);
   if(!me.shuf&&me.speed>0.06)me.rollT*=0.96;     // running straight drifts it back to the middle
   const spd=Math.hypot(pvx,pvz);
-  const ahead=(me.shuf?0.5:0.62)+Math.min(0.5,spd*2.8);   // clear of the shins
+  const ahead=(me.shuf?0.5:0.62)*CH+Math.min(0.5,spd*2.8);   // clear of the shins
   // touches land in time with the stride, so the ball is nudged, not glued
   const touch=0.11+0.07*Math.max(0,Math.sin((me.stride||0)*2));
   const tx=hip.x+fx*ahead+sx*me.roll*0.3,tz=hip.z+fz*ahead+sz*me.roll*0.3;
@@ -1689,12 +1884,12 @@ function kickStrike(){
   if(me.ghost||(NET&&NET.role==='b'&&!net.gAuth))return true;   // the ball is being run on another screen
   const p=me.p,fx=Math.cos(me.face),fz=Math.sin(me.face);
   // the sweet spot sits just in front of the standing foot
-  const sx=p.hip.x+fx*0.55,sz=p.hip.z+fz*0.55,sy=0.45;
+  const sx=p.hip.x+fx*0.55*CH,sz=p.hip.z+fz*0.55*CH,sy=0.45;
   const dx=ball.x-sx,dy=ball.y-sy,dz=ball.z-sz;
   const reach=Math.hypot(dx,dy,dz);
-  if(reach>1.25)return false;
+  if(reach>1.25*CH)return false;
   // dead centre gives full power, the edge of the reach gives less
-  const quality=1-Math.min(1,reach/1.25)*0.55;
+  const quality=1-Math.min(1,reach/(1.25*CH))*0.55;
   const pow=me.kickPow==null?1:me.kickPow;
   // straight down the line you lined up, curling the way the preview showed
   const v=kickVelocity(pow,quality,me.kickFace==null?me.face:me.kickFace);
@@ -1846,7 +2041,7 @@ function netTick(now){
    own screen runs the ball (dribbling, shooting) and tells the host where it
    is. The host takes it back the moment anyone else gets close, near the
    keepers, or once the ball has been struck away. */
-const BALL_REACH=1.1;
+const BALL_REACH=1.1*CH;
 function packBall(){const vx=ball.x-ball.px,vy=ball.y-ball.py,vz=ball.z-ball.pz,R=v=>Math.round(v*1000);
   return[R(ball.x),R(ball.y),R(ball.z),R(vx),R(vy),R(vz),R(ball.spin||0)]}
 function setBall(b,steps){const x=b[0]/1000,y=b[1]/1000,z=b[2]/1000,vx=b[3]/1000,vy=b[4]/1000,vz=b[5]/1000;
@@ -2104,9 +2299,9 @@ function render(now){
     if(B.head.material.map!==want){B.head.material.map=want;B.head.material.needsUpdate=true}
     B.shoes.forEach(s=>{const f=pl.p[s.k];s.m.position.set(f.x,f.y,f.z);s.m.rotation.y=-pl.face+Math.PI/2});
     B.ring.position.set(pl.p.hip.x,0.04,pl.p.hip.z);
-    if(B.tag)B.tag.position.set(pl.p.head.x,pl.p.head.y+0.75,pl.p.head.z);
+    if(B.tag)B.tag.position.set(pl.p.head.x,pl.p.head.y+0.75*CH,pl.p.head.z);
     const pa=pl.passT?(now-pl.passT)/1800:9;B.bubble.visible=pa<1;
-    if(pa<1){const pop=Math.min(1,pa*8);B.bubble.position.set(pl.p.head.x,pl.p.head.y+(B.tag?1.25:0.95)+pa*0.15,pl.p.head.z);B.bubble.scale.set(1.3*pop,0.65*pop,1);B.bubble.material.opacity=pa>0.8?(1-pa)*5:1}
+    if(pa<1){const pop=Math.min(1,pa*8);B.bubble.position.set(pl.p.head.x,pl.p.head.y+(B.tag?1.25:0.95)*CH+pa*0.15,pl.p.head.z);B.bubble.scale.set(1.3*pop,0.65*pop,1);B.bubble.material.opacity=pa>0.8?(1-pa)*5:1}
   });
   me=local;
   // the wind-up: arrow on the grass the way you face, growing with the power
@@ -2121,7 +2316,7 @@ function render(now){
   ballMesh.rotation.x+=(ball.z-ball.pz)*2;ballMesh.rotation.z-=(ball.x-ball.px)*2;
   // chase camera, a little behind and above the player
   const hip=me.p.hip;
-  const CD=window.__camDist||7.2;
+  const CD=window.__camDist||8.6;          // (pulled back a little for the bigger players)
   // lining up a shot lifts the camera so the aim arrow shows past the player
   aimCam+=((me.charging?1:0)-aimCam)*E(0.08);
   camWant.set(hip.x-Math.cos(camYaw)*CD,hip.y+2.9*CD/7.2+aimCam*3.4,hip.z-Math.sin(camYaw)*CD);
@@ -2131,7 +2326,7 @@ function render(now){
     if(replay.t<replay.hitAt+8){
       // first, the shooter: a camera off their shoulder as they line it up
       const sh=replay.shooter||local,h=sh.p.hip,f=sh.face;
-      camWant.set(h.x-Math.cos(f)*4.6+Math.cos(f+1.2)*2.6,2.4,h.z-Math.sin(f)*4.6+Math.sin(f+1.2)*2.6);
+      camWant.set(h.x-Math.cos(f)*5.6+Math.cos(f+1.2)*3.2,2.9,h.z-Math.sin(f)*5.6+Math.sin(f+1.2)*3.2);
       camera.position.lerp(camWant,E(0.08));
       lookWant.set(h.x*0.7+ball.x*0.3,1.0,h.z*0.7+ball.z*0.3);lookAt.lerp(lookWant,E(0.2));
     }else{
@@ -2145,6 +2340,7 @@ function render(now){
   camera.position.lerp(camWant,E(0.12));
   lookWant.set(hip.x+Math.cos(camYaw)*(3+aimCam*3),hip.y+0.45,hip.z+Math.sin(camYaw)*(3+aimCam*3));
   lookAt.lerp(lookWant,E(0.14));camera.lookAt(lookAt);
+  sun.target.position.set(lookAt.x,0,lookAt.z);sun.position.set(lookAt.x+18,34,lookAt.z+12);   // shadows follow the play
   }
   if(shadowEvery>1){sun.shadow.needsUpdate=(frames%shadowEvery)===0}
   renderer.render(scene,camera);
@@ -2172,7 +2368,7 @@ window.__setPlayer=(x,z,face)=>{const dx=x-me.p.hip.x,dz=z-me.p.hip.z;
 window.__dbgP=()=>{const p=me.p;return{cx:p.chest.x-p.hip.x,cz:p.chest.z-p.hip.z,hx:p.head.x-p.chest.x,hz:p.head.z-p.chest.z,face:me.face}};
 window.__dbg=()=>({hipX:me.p.hip.x,hipZ:me.p.hip.z,hipY:me.p.hip.y,headY:me.p.head.y,
   speed:Math.hypot(me.p.hip.x-me.p.hip.px,me.p.hip.z-me.p.hip.pz),
-  stride:me.stride||0,grounded:me.p.footL.y<0.24||me.p.footR.y<0.24,
+  stride:me.stride||0,grounded:me.p.footL.y<0.24*CH||me.p.footR.y<0.24*CH,
   feet:Math.hypot(me.p.footL.x-me.p.footR.x,me.p.footL.z-me.p.footR.z),
   slide:me.slide||0,kick:me.kick||0,charge:me.charge||0,curl:me.curl||0,spin:ball.spin||0,charging:!!me.charging,has:me.has,roll:me.roll,shuf:me.shuf,
   handLy:me.p.handL.y,elbowLy:me.p.elbowL.y,handSpread:Math.hypot(me.p.handL.x-me.p.handR.x,me.p.handL.z-me.p.handR.z),ball:{x:ball.x,y:ball.y,z:ball.z,
