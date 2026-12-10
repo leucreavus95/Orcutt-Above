@@ -60,6 +60,36 @@
   .power .bar{width:100%;height:16px;border-radius:9px;background:rgba(8,12,20,.7);
     border:2px solid rgba(255,255,255,.55);overflow:hidden}
   .power .bar i{display:block;height:100%;width:0;border-radius:7px}
+  .gear{position:fixed;top:10px;right:60px;width:42px;height:42px;border-radius:12px;border:0;
+    background:rgba(8,12,20,.55);color:#fff;font-size:21px;cursor:pointer;z-index:5}
+  .set{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,10,18,.6);z-index:20;font-family:system-ui}
+  .set.on{display:grid}
+  .set .card{background:#14213d;color:#fff;border-radius:16px;padding:18px 20px;width:min(440px,92vw);max-height:88vh;overflow:auto;
+    box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .set h2{margin:0 0 4px;font:900 22px system-ui;letter-spacing:.04em}
+  .set h3{margin:16px 0 6px;font:800 13px system-ui;letter-spacing:.12em;opacity:.75}
+  .set .row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .set .row span{font:600 15px system-ui}
+  .set .kb{min-width:96px;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);
+    color:#fff;font:800 14px system-ui;cursor:pointer}
+  .set .kb.wait{background:#ffd60a;color:#14213d}
+  .set .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .set .btns button{flex:1;padding:10px 12px;border-radius:11px;border:0;font:800 14px system-ui;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+  .set .btns .main{background:#ffd60a;color:#14213d}
+  .set p{margin:4px 0;font-size:13px;opacity:.75}
+  .editbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;z-index:21;
+    background:rgba(20,33,61,.95);padding:8px 10px;border-radius:14px;font:700 13px system-ui;white-space:nowrap}
+  .editbar button{padding:8px 12px;border-radius:10px;border:0;font:800 14px system-ui;cursor:pointer;background:rgba(255,255,255,.16);color:#fff}
+  .editbar .main{background:#ffd60a;color:#14213d}
+  body.editing .editbar{display:flex}
+  body.editing .pads,body.editing .stick{display:flex!important}
+  body.editing .stick{display:block!important;pointer-events:none}
+  body.editing .stick-base{pointer-events:auto;opacity:1;outline:2px dashed #ffd60a;outline-offset:4px;cursor:grab}
+  body.editing .pads button{outline:2px dashed #ffd60a;outline-offset:3px;cursor:grab}
+  body.editing .keys,body.editing .note{display:none}
+  .pads.custom{position:fixed;inset:0;right:auto;bottom:auto;width:0;height:0}
+  .pads.custom button{position:fixed;transform:translate(-50%,-50%)}
+  body.touch .pads.custom,body.editing .pads.custom{display:block!important}
   body.touch .pads{display:flex}body.touch .stick{display:block}
   @media (pointer:coarse){.pads{display:flex}.stick{display:block}.keys{display:none}
     .note{left:10px;right:auto;bottom:10px;max-width:46vw;text-align:left;font-size:11px;opacity:.6}}
@@ -69,7 +99,21 @@
 <div class="score" id="score">0 – 0</div>
 <div class="hud" id="hud">starting…</div>
 <button class="snd" id="snd" title="Crowd sound (M)">🔊</button>
-<div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · F call for a pass · Q E spin camera · M sound</div>
+<button class="gear" id="gear" title="Settings: controls and button layout">⚙️</button>
+<div class="set" id="set"><div class="card">
+  <h2>SETTINGS</h2>
+  <h3>KEYBOARD CONTROLS</h3>
+  <p>Click a key, then press the new key you want.</p>
+  <div id="kbRows"></div>
+  <div class="btns"><button id="kbReset">Reset keys</button></div>
+  <h3>TOUCH SCREEN BUTTONS</h3>
+  <p>Move the joystick and the KICK, SLIDE, JUMP and PASS buttons anywhere on the screen, and make them bigger or smaller.</p>
+  <div class="btns"><button id="layEdit">Move buttons</button><button id="layReset">Reset layout</button></div>
+  <div class="btns"><button class="main" id="setDone">Done</button></div>
+</div></div>
+<div class="editbar" id="editbar"><span>Drag the buttons where you want them</span>
+  <button id="szDn">Smaller</button><button id="szUp">Bigger</button><button class="main" id="editDone">Done</button></div>
+<div class="keys" id="keyhelp">W A S D move · Space jump · hold J to power a kick · Shift slide · F call for a pass · Q E spin camera · M sound</div>
 <div class="note">Prototype. On a phone: drag the left side to run, drag elsewhere to turn the camera, hold KICK to power a shot.</div>
 <div class="goalflash" id="goalflash">GOAL!</div>
 <div class="boxnote" id="flashnote"></div>
@@ -691,7 +735,7 @@ const Crowd=(()=>{
     },
   };
 })();
-addEventListener('keydown',e=>{Crowd.start();if(e.code==='KeyM'){const m=Crowd.toggle();document.getElementById('snd').textContent=m?'🔇':'🔊'}},true);
+addEventListener('keydown',e=>{Crowd.start();if(!ctlBusy()&&e.code===BIND.sound){const m=Crowd.toggle();document.getElementById('snd').textContent=m?'🔇':'🔊'}},true);
 addEventListener('pointerdown',()=>Crowd.start(),true);
 document.getElementById('snd').addEventListener('click',e=>{e.stopPropagation();Crowd.start();
   const m=Crowd.toggle();e.currentTarget.textContent=m?'🔇':'🔊'});
@@ -947,14 +991,17 @@ function replayTick(dtMs){
 /* ---------- input ---------- */
 const keys={};
 addEventListener('keydown',e=>{
+  if(ctlBusy())return;
   if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
   if(replay.on){if(!e.repeat&&!NET)replay.skip=true;return}
-  keys[e.code]=true;
-  if(e.code==='KeyF'&&!e.repeat)passN++;
+  const c=REMAP[e.code];if(!c)return;
+  keys[c]=true;
+  if(c==='KeyF'&&!e.repeat)passN++;
 });
 let passN=0;
 addEventListener('pointerdown',()=>{if(replay.on&&!NET)replay.skip=true},true);
-addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('keyup',e=>{const c=REMAP[e.code];if(c)keys[c]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 // Thumbstick: always shown in the lower left, so you can see where it is.
 // Press on it, or anywhere else in the lower left and it jumps under your thumb.
@@ -963,11 +1010,25 @@ const stickEl=document.getElementById('stick');
 const baseEl=document.getElementById('stickBase'),knobEl=document.getElementById('stickKnob');
 const R=56;
 if(navigator.maxTouchPoints>0)document.body.classList.add('touch');      // touchscreen laptops too
-function stickHome(){const r=stickEl.getBoundingClientRect();baseEl.style.left='110px';baseEl.style.top=(r.height-120)+'px'}
-addEventListener('resize',stickHome);stickHome();
+// where the stick sits when you are not touching it, in screen pixels
+function homeXY(){
+  if(LAYOUT.stick)return[LAYOUT.stick[0]*innerWidth,LAYOUT.stick[1]*innerHeight];
+  const r=stickEl.getBoundingClientRect();return[r.left+110,r.top+r.height-120];
+}
+// the area that answers to a thumb: the lower left, or a big patch around
+// wherever the student moved the stick to
+function stickZone(){
+  if(!LAYOUT.stick){stickEl.style.cssText='';return}
+  const w=Math.min(innerWidth*0.5,420),h=Math.min(innerHeight*0.6,360);
+  const [x,y]=[LAYOUT.stick[0]*innerWidth,LAYOUT.stick[1]*innerHeight];
+  const L=Math.max(0,Math.min(innerWidth-w,x-w/2)),T=Math.max(0,Math.min(innerHeight-h,y-h/2));
+  stickEl.style.cssText='left:'+L+'px;top:'+T+'px;bottom:auto;width:'+w+'px;height:'+h+'px';
+}
+function stickHome(){stickZone();const r=stickEl.getBoundingClientRect(),[x,y]=homeXY();baseEl.style.left=(x-r.left)+'px';baseEl.style.top=(y-r.top)+'px'}
+addEventListener('resize',()=>{stickHome();applyPads()});
 function stickStart(e){
-  if(stick.id!==null)return;
-  const r=stickEl.getBoundingClientRect(),hx=r.left+110,hy=r.top+r.height-120;
+  if(stick.id!==null||document.body.classList.contains('editing'))return;
+  const r=stickEl.getBoundingClientRect(),[hx,hy]=homeXY();
   const nearHome=Math.hypot(e.clientX-hx,e.clientY-hy)<90;
   stick.id=e.pointerId;stick.ox=nearHome?hx:e.clientX;stick.oy=nearHome?hy:e.clientY;stick.x=0;stick.y=0;
   baseEl.style.left=(stick.ox-r.left)+'px';baseEl.style.top=(stick.oy-r.top)+'px';
@@ -999,7 +1060,7 @@ stickEl.addEventListener('pointercancel',stickEnd);
 // Drag anywhere else to swing the camera round.
 let look=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(look===null){look={id:e.pointerId,x:e.clientX,moved:0}}
+  if(look===null&&!ctlBusy()){look={id:e.pointerId,x:e.clientX,moved:0}}
 });
 renderer.domElement.addEventListener('pointermove',e=>{
   if(!look||e.pointerId!==look.id)return;
@@ -1028,10 +1089,121 @@ function holdTick(){
 }
 document.querySelectorAll('.pads button').forEach(b=>{
   const k={u:'Space',k:'KeyJ',s:'ShiftLeft',p:'KeyF'}[b.dataset.k];
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();holdDown(k)});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+    if(document.body.classList.contains('editing'))return dragStart(e,b,b.dataset.k);
+    holdDown(k)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>
     b.addEventListener(ev,e=>{e.preventDefault();holdUp(k)}));
 });
+
+/* ---------- settings: key bindings and the touch button layout ---------- */
+// Every action has one key a student can change. Inside the game each action
+// keeps its original key name, so a changed key is just translated on the way in.
+const ACTIONS=[['up','Run forward','KeyW'],['down','Run back','KeyS'],['left','Run left','KeyA'],['right','Run right','KeyD'],
+  ['jump','Jump','Space'],['kick','Kick (hold for power)','KeyJ'],['slide','Slide tackle','ShiftLeft'],['pass','Call for a pass','KeyF'],
+  ['camL','Turn camera left','KeyQ'],['camR','Turn camera right','KeyE'],['sound','Sound on / off','KeyM']];
+const STORE='rumble3d.controls';
+function loadSet(){try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(e){return{}}}
+function saveSet(){try{localStorage.setItem(STORE,JSON.stringify({bind:BIND,layout:LAYOUT}))}catch(e){}}
+const saved=loadSet();
+const BIND={},LAYOUT=Object.assign({},saved.layout||{});
+ACTIONS.forEach(([a,,d])=>BIND[a]=(saved.bind&&saved.bind[a])||d);
+let REMAP={};
+function buildRemap(){
+  REMAP={};
+  const used=new Set(Object.values(BIND));
+  // arrow keys and right shift still work too, unless given to something else
+  [['ArrowUp','up'],['ArrowDown','down'],['ArrowLeft','left'],['ArrowRight','right']].forEach(([c,a])=>{if(!used.has(c))REMAP[c]=ACTIONS.find(x=>x[0]===a)[2]});
+  if(BIND.slide==='ShiftLeft'&&!used.has('ShiftRight'))REMAP.ShiftRight='ShiftLeft';
+  ACTIONS.forEach(([a,,d])=>{if(a!=='sound')REMAP[BIND[a]]=d});
+}
+function keyName(c){
+  if(!c)return'—';
+  if(c.startsWith('Key'))return c.slice(3);
+  if(c.startsWith('Digit'))return c.slice(5);
+  return{Space:'Space',ShiftLeft:'Shift',ShiftRight:'Right Shift',ControlLeft:'Ctrl',ControlRight:'Right Ctrl',AltLeft:'Alt',AltRight:'Right Alt',
+    ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Enter:'Enter',Tab:'Tab',Backspace:'Backspace',CapsLock:'Caps Lock',
+    Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',BracketLeft:'[',BracketRight:']',Backslash:'\\',Minus:'-',Equal:'='}[c]||c.replace('Numpad','Num ');
+}
+function keyHelp(){
+  const k=a=>keyName(BIND[a]);
+  document.getElementById('keyhelp').textContent=k('up')+' '+k('left')+' '+k('down')+' '+k('right')+' move · '+k('jump')+' jump · hold '+k('kick')+
+    ' to power a kick · '+k('slide')+' slide · '+k('pass')+' call for a pass · '+k('camL')+' '+k('camR')+' spin camera · '+k('sound')+' sound · ⚙️ settings';
+}
+let waitFor=null;   // the action waiting for its new key
+const setEl=document.getElementById('set');
+function ctlBusy(){return setEl.classList.contains('on')||document.body.classList.contains('editing')}
+function drawRows(){
+  document.getElementById('kbRows').innerHTML=ACTIONS.map(([a,label])=>
+    '<div class="row"><span>'+label+'</span><button class="kb'+(waitFor===a?' wait':'')+'" data-a="'+a+'">'+(waitFor===a?'press a key…':keyName(BIND[a]))+'</button></div>').join('');
+}
+document.getElementById('kbRows').addEventListener('click',e=>{const b=e.target.closest('.kb');if(!b)return;waitFor=waitFor===b.dataset.a?null:b.dataset.a;drawRows()});
+addEventListener('keydown',e=>{
+  if(!setEl.classList.contains('on'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!waitFor){if(e.code==='Escape')closeSet();return}
+  if(e.code==='Escape'){waitFor=null;drawRows();return}
+  // a key already in use swaps over, so no two actions share a key
+  const other=ACTIONS.find(([a])=>a!==waitFor&&BIND[a]===e.code);
+  if(other)BIND[other[0]]=BIND[waitFor];
+  BIND[waitFor]=e.code;waitFor=null;
+  buildRemap();keyHelp();saveSet();drawRows();
+},true);
+function openSet(){for(const k in keys)keys[k]=false;stick.id=null;stick.x=stick.y=0;waitFor=null;drawRows();setEl.classList.add('on')}
+function closeSet(){waitFor=null;setEl.classList.remove('on')}
+document.getElementById('gear').addEventListener('click',e=>{e.stopPropagation();openSet()});
+document.getElementById('gear').addEventListener('pointerdown',e=>e.stopPropagation());
+setEl.addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('setDone').addEventListener('click',closeSet);
+document.getElementById('kbReset').addEventListener('click',()=>{ACTIONS.forEach(([a,,d])=>BIND[a]=d);buildRemap();keyHelp();saveSet();drawRows()});
+document.getElementById('layReset').addEventListener('click',()=>{for(const k in LAYOUT)delete LAYOUT[k];saveSet();applyPads();stickHome()});
+document.getElementById('layEdit').addEventListener('click',()=>{closeSet();startEdit()});
+
+// Touch layout: each button's centre is kept as a fraction of the screen, so
+// it stays in the same place when a phone is turned or the window resized.
+const padsEl=document.querySelector('.pads');
+function applyPads(){
+  const btns=[...padsEl.querySelectorAll('button')];
+  const sz=LAYOUT.size||1;
+  btns.forEach(b=>{b.style.width=(92*sz)+'px';b.style.height=(54*sz)+'px';b.style.fontSize=(15*sz)+'px'});
+  baseEl.style.width=baseEl.style.height=(132*sz)+'px';
+  knobEl.style.width=knobEl.style.height=(58*sz)+'px';
+  if(!LAYOUT.pads){padsEl.classList.remove('custom');btns.forEach(b=>{b.style.left=b.style.top=''});return}
+  padsEl.classList.add('custom');
+  const hw=46*sz+4,hh=27*sz+4;   // keep every button wholly on the screen
+  btns.forEach(b=>{const p=LAYOUT.pads[b.dataset.k];if(p){
+    b.style.left=Math.max(hw,Math.min(innerWidth-hw,p[0]*innerWidth))+'px';b.style.top=Math.max(hh,Math.min(innerHeight-hh,p[1]*innerHeight))+'px'}});
+}
+function startEdit(){
+  // freeze the default layout where it is, so dragging one button leaves the rest put
+  if(!LAYOUT.pads){
+    const pads={};padsEl.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();pads[b.dataset.k]=[(r.left+r.width/2)/innerWidth,(r.top+r.height/2)/innerHeight]});
+    LAYOUT.pads=pads;
+  }
+  if(!LAYOUT.stick)LAYOUT.stick=homeXY().map((v,i)=>v/(i?innerHeight:innerWidth));
+  document.body.classList.add('editing');applyPads();stickHome();
+}
+function endEdit(){document.body.classList.remove('editing');saveSet();applyPads();stickHome()}
+document.getElementById('editDone').addEventListener('click',endEdit);
+document.getElementById('editbar').addEventListener('pointerdown',e=>e.stopPropagation());
+const padSize=f=>{LAYOUT.size=Math.max(0.7,Math.min(1.6,+((LAYOUT.size||1)*f).toFixed(2)));applyPads();stickHome()};
+document.getElementById('szUp').addEventListener("click",()=>padSize(1.12));
+document.getElementById('szDn').addEventListener("click",()=>padSize(1/1.12));
+let drag=null;
+function dragStart(e,el,key){
+  drag={id:e.pointerId,el,key};el.setPointerCapture(e.pointerId);
+}
+function dragMove(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  e.preventDefault();
+  const x=Math.max(30,Math.min(innerWidth-30,e.clientX))/innerWidth,y=Math.max(30,Math.min(innerHeight-30,e.clientY))/innerHeight;
+  if(drag.key==='stick'){LAYOUT.stick=[x,y];stickHome()}
+  else{LAYOUT.pads[drag.key]=[x,y];applyPads()}
+}
+function dragEnd(e){if(drag&&e.pointerId===drag.id)drag=null}
+addEventListener('pointermove',dragMove);addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
+baseEl.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('editing'))return;e.preventDefault();e.stopPropagation();dragStart(e,baseEl,'stick')});
+buildRemap();keyHelp();applyPads();stickHome();
 
 /* ---------- physics ---------- */
 let camYaw=local.start.face,camYawT=camYaw;
