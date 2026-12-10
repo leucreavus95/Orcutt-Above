@@ -22,6 +22,8 @@
   .live .hud{display:none}
   .ping{position:fixed;top:12px;left:12px;font:700 11px system-ui;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
   .ping:empty{display:none}.ping.good{color:#9be15d}.ping.ok{color:#ffd60a}.ping.bad{color:#ff6b6b}
+  .boxnote{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:800 16px system-ui;padding:8px 14px;border-radius:10px;background:rgba(8,12,20,.72);color:#ffd60a;opacity:0;transition:opacity .25s;pointer-events:none}
+  .boxnote.on{opacity:1}
   .note{position:fixed;bottom:10px;right:10px;font-size:12px;opacity:.72;max-width:240px;text-align:right}
   .pads{position:fixed;right:12px;bottom:14px;display:none;flex-direction:column;gap:10px}
   .pads button{width:92px;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.28);
@@ -68,6 +70,7 @@
 <div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · Q E spin camera · M sound</div>
 <div class="note">Prototype. On a phone: drag the left side to run, drag elsewhere to turn the camera, hold KICK to power a shot.</div>
 <div class="goalflash" id="goalflash">GOAL!</div>
+<div class="boxnote" id="boxnote">Keeper's box: shoot from outside it!</div>
 <div class="replay" id="replay"><b>REPLAY</b><span id="replayHint">press any key or tap to skip</span></div>
 <div class="final" id="final"></div>
 <div class="power" id="power"><span>POWER</span><div class="bar"><i id="powerFill"></i></div></div>
@@ -696,8 +699,11 @@ function keeperStep(k){
   if(k.hold){
     k.hold--;
     ball.x=k.x-s*0.55;ball.y=1.1;ball.z=k.z;ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;ball.spin=0;
+    // let go: roll it out clear of the keeper's own gloves (it used to be
+    // let go touching them, and could hang there in mid-air)
     if(!k.hold){const dz=(Math.random()<0.5?-1:1)*(0.06+Math.random()*0.1);
-      ball.px=ball.x+s*0.3;ball.py=ball.y-0.1;ball.pz=ball.z-dz;k.holdCd=45}
+      ball.x=k.x-s*1.3;ball.y=ball.r+0.05;ball.z=k.z;
+      ball.px=ball.x+s*0.3;ball.py=ball.y;ball.pz=ball.z-dz;ball.sx=ball.sy=ball.sz=undefined;k.holdCd=45}
     k.tz=0;
   }else{
     const bvx=ball.x-ball.px,bvz=ball.z-ball.pz,bvy=ball.y-ball.py;
@@ -738,7 +744,7 @@ function keeperStep(k){
   }
   k.z=Math.max(-GW-0.6,Math.min(GW+0.6,k.z));
   // the ball against the keeper
-  if(k.hold)return;
+  if(k.hold||k.holdCd>30)return;        // just let go of it: don't catch it on the way out
   // Swept: the ball's whole path this step is tested, so a fast shot can't
   // jump clean through a glove between one frame and the next.
   const ax=ball.sx??ball.px,ay=ball.sy??ball.py,az=ball.sz??ball.pz;
@@ -971,8 +977,10 @@ function step(dt){
     players.forEach(pl=>{me=pl;playerStep(pl.inp||{})});
     me=local;
     playersCollide();
+    players.forEach(boxWall);
     keeperBlock();
     ballStep();
+    boxRule();
     keepers.forEach(keeperStep);
     goalCheck();
     shotWatch();
@@ -1106,6 +1114,39 @@ function playerStep(inp){
   govern();
 }
 // two players can't stand in the same place: their bodies shove each other apart
+/* The keeper's box (the big box painted in front of each goal) belongs to
+   the keepers. Players can't run into it, a dribble that reaches it is
+   smothered by the keeper, and a ball left rolling slowly in it is picked up.
+   So goals have to be shot from outside the box. */
+const BOX={x:F.L/2-160*F.L/1024,z:140*F.W/640};   // the painted box: 160 px in from the end, 280 px wide, on a 1024 x 640 line texture
+const inBox=(x,z)=>Math.abs(x)>BOX.x&&Math.abs(x)<F.L/2&&Math.abs(z)<BOX.z;
+let boxMsgT=0;
+function boxNote(){const e=document.getElementById('boxnote');e.classList.add('on');clearTimeout(boxNote.t);boxNote.t=setTimeout(()=>e.classList.remove('on'),1600)}
+function boxWall(pl){
+  let hit=false;
+  for(const q of pl.list){
+    if(!inBox(q.x,q.z))continue;
+    const sx=Math.sign(q.x),nx=sx*(BOX.x-0.01);
+    // come back out the side you're nearer to: the front edge, or a side edge
+    if(Math.abs(q.x)-BOX.x<BOX.z-Math.abs(q.z)){q.px+=nx-q.x;q.x=nx}
+    else{const nz=Math.sign(q.z||1)*(BOX.z+0.01);q.pz+=nz-q.z;q.z=nz}
+    hit=true;
+  }
+  if(hit&&pl===local&&performance.now()-boxMsgT>2500){boxMsgT=performance.now();boxNote()}
+}
+let boxSlow=0;
+function boxRule(){
+  if(!inBox(ball.x,ball.z)){boxSlow=0;return}
+  const k=keepers.find(k=>k.s===Math.sign(ball.x));if(!k||k.hold||k.holdCd)return;
+  const owner=players.find(pl=>pl.has);
+  const sp=Math.hypot(ball.x-ball.px,ball.z-ball.pz);
+  boxSlow=sp<0.06&&ball.y<ball.r+0.2?boxSlow+1:0;
+  if(owner||boxSlow>20){
+    // the keeper comes out and gathers it
+    if(owner){owner.has=false;emit('ooh')}
+    k.z=Math.max(-F.GOAL_W/2,Math.min(F.GOAL_W/2,ball.z));k.hold=40;k.dive=0;k.up=10;ball.spin=0;boxSlow=0;
+  }
+}
 function playersCollide(){
   if(players.length<2)return;
   const [A,B]=players;
@@ -1583,11 +1624,22 @@ function netTick(now){
 function ownCorrection(st,now){
   if(replay.on||over||st.rp)return;
   const idx=players.indexOf(local),per=local.list.length*3+1,hi=idx*per+local.list.indexOf(local.p.hip)*3;
-  const hx=st.P[hi]/100,hz=st.P[hi+2]/100,then=now-net.rtt/2-SEND_MS/2;
-  const H=net.hist;if(!H.length)return;
-  let past=H[0];for(const h of H){if(h.t<=then)past=h;else break}
-  const ex=hx-past.x,ez=hz-past.z;
-  if(Math.hypot(ex,ez)>3){snapOwn(st);return}        // a kickoff or a big disagreement: just jump there
+  const hx=st.P[hi]/100,hz=st.P[hi+2]/100;
+  // The host's copy of us has had our keys up to the press stamped st.e, plus
+  // st.ea ms of play since. Our own copy was at that same point at time
+  // st.e+st.ea on our clock, so compare against where we were then.
+  // (Comparing against the wrong moment made a running player look like they
+  // were being tugged back every update: the stutter.)
+  const then=st.e?st.e+(st.ea||0):now-net.rtt;
+  const H=net.hist;if(H.length<2)return;
+  let i=0;while(i<H.length-1&&H[i+1].t<=then)i++;
+  const a=H[i],b=H[Math.min(i+1,H.length-1)],f=b.t>a.t?Math.max(0,Math.min(1,(then-a.t)/(b.t-a.t))):0;
+  const px=a.x+(b.x-a.x)*f,pz=a.z+(b.z-a.z)*f;
+  const ex=hx-px,ez=hz-pz,d=Math.hypot(ex,ez);
+  if(d>3){snapOwn(st);return}        // a kickoff or a big disagreement: just jump there
+  // small differences are just timing noise: leave them alone
+  const moving=Math.hypot(local.p.hip.x-local.p.hip.px,local.p.hip.z-local.p.hip.pz)>0.02;
+  if(d<(moving?0.6:0.15)){net.fixX=net.fixZ=0;return}
   net.fixX=ex;net.fixZ=ez;
 }
 function snapOwn(st){
@@ -1597,9 +1649,9 @@ function snapOwn(st){
 }
 // the guest's own player, run here from the guest's own keys
 function guestPredict(){
-  me=local;holdTick();playerStep(localInput());me=local;
+  me=local;holdTick();playerStep(localInput());boxWall(local);me=local;
   // ease out the difference from the host a little every step
-  const fx=net.fixX*0.08,fz=net.fixZ*0.08;
+  const fx=net.fixX*0.05,fz=net.fixZ*0.05;
   if(Math.abs(fx)+Math.abs(fz)>1e-4){local.list.forEach(q=>{q.x+=fx;q.px+=fx;q.z+=fz;q.pz+=fz});net.fixX-=fx;net.fixZ-=fz;
     net.hist.forEach(h=>{h.x+=fx;h.z+=fz})}
   net.hist.push({t:performance.now(),x:local.p.hip.x,z:local.p.hip.z});
@@ -1675,6 +1727,35 @@ function placeBone(pl,b){
   qy.setFromAxisAngle(up,-pl.face+Math.PI/2);b.m.quaternion.copy(q).multiply(qy);
 }
 let fps=0,frames=0,fpsT=performance.now(),lowest=999;
+/* The game moves in steps of 1/60 s, but screens draw at 60, 75, 144 Hz...
+   Drawing the latest step as-is makes a moving player hop unevenly. So each
+   frame is drawn part-way between the last two steps, by how far we are into
+   the next one. Only things this computer moves itself are blended. */
+function ipList(){
+  if(NET&&NET.role==='b')return local.list;
+  const L=[ball];players.forEach(pl=>L.push(...pl.list));return L;
+}
+function ipSave(){
+  for(const o of ipList()){o._ix=o.x;o._iy=o.y;o._iz=o.z}
+  for(const pl of players)pl._if=pl.face;
+}
+let ipOn=false;
+function ipApply(alpha){
+  ipOn=false;if(replay.on||over)return;
+  const L=ipList();if(L[0]._ix===undefined)return;
+  for(const o of L){o._cx=o.x;o._cy=o.y;o._cz=o.z;
+    if(Math.abs(o.x-o._ix)+Math.abs(o.z-o._iz)>1.5)continue;      // a jump (kickoff, snap): don't smear it
+    o.x=o._ix+(o.x-o._ix)*alpha;o.y=o._iy+(o.y-o._iy)*alpha;o.z=o._iz+(o.z-o._iz)*alpha}
+  const who=NET&&NET.role==='b'?[local]:players;
+  for(const pl of who){pl._cf=pl.face;if(pl._if===undefined)continue;
+    let d=pl.face-pl._if;d=Math.atan2(Math.sin(d),Math.cos(d));pl.face=pl._if+d*alpha}
+  ipOn=true;
+}
+function ipRestore(){
+  if(!ipOn)return;ipOn=false;
+  for(const o of ipList()){o.x=o._cx;o.y=o._cy;o.z=o._cz}
+  for(const pl of (NET&&NET.role==='b'?[local]:players))pl.face=pl._cf;
+}
 const BASE_PR=Math.min(2,window.devicePixelRatio||1);
 let qLevel=0,qSlow=0,qLast=0,qFt=16.7,shadowEvery=1;
 const QUALITY=[[BASE_PR,1],[Math.min(BASE_PR,1),1],[Math.min(BASE_PR,1),3],[0.8,3],[0.65,6]];   // [pixel ratio, redraw shadows every n frames]
@@ -1700,13 +1781,14 @@ function render(now){
   if(NET&&NET.role==='b'){
     // the guest: its own player from its own keys, everything else from the host
     guestApply(now);
-    if(!replay.on&&!over){let n=0;while(stepAcc>=1000/60&&n<9){guestPredict();stepAcc-=1000/60;n++}}else stepAcc=0;
+    if(!replay.on&&!over){let n=0;while(stepAcc>=1000/60&&n<9){ipSave();guestPredict();stepAcc-=1000/60;n++}}else stepAcc=0;
   }
   else if(over){stepAcc=0}
   else if(replay.on){replayTick(Math.min(100,now-(replay.last||now)));stepAcc=0}
   // (stop the moment a replay begins, or the game would carry on under it)
-  else{let n=0;while(stepAcc>=1000/60&&n<9&&!replay.on){step(1/60);stepAcc-=1000/60;n++}}
+  else{let n=0;while(stepAcc>=1000/60&&n<9&&!replay.on){ipSave();step(1/60);stepAcc-=1000/60;n++}}
   replay.last=now;
+  ipApply(Math.max(0,Math.min(1,stepAcc/(1000/60))));
   keepersDraw();
   netsDraw();
   if(crowdJump>0){crowdJump=Math.max(0,crowdJump-0.004);
@@ -1767,6 +1849,7 @@ function render(now){
   }
   if(shadowEvery>1){sun.shadow.needsUpdate=(frames%shadowEvery)===0}
   renderer.render(scene,camera);
+  ipRestore();
   frames++;qualityTick(now);
   if(now-fpsT>500){showPing();
     fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
