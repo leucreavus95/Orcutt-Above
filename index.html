@@ -545,27 +545,27 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612102240"></script>
-<script src="realm-art.js?v=202612102240"></script>
-<script src="realm-core.js?v=202612102240"></script>
-<script src="realm-ui.js?v=202612102240"></script>
-<script src="realm-battle.js?v=202612102240"></script>
-<script src="realm-figure.js?v=202612102240"></script>
-<script src="realm-creature.js?v=202612102240"></script>
-<script src="realm-hero.js?v=202612102240"></script>
-<script src="realm-roster.js?v=202612102240"></script>
-<script src="realm-scenes.js?v=202612102240"></script>
-<script src="realm-cut.js?v=202612102240"></script>
-<script src="realm-images.js?v=202612102240"></script>
-<script src="realm-worldart.js?v=202612102240"></script>
-<script src="realm-icons.js?v=202612102240"></script>
-<script src="video.js?v=202612102240"></script>
-<script src="soccer.js?v=202612102240"></script>
+<script src="realm-data.js?v=202612102319"></script>
+<script src="realm-art.js?v=202612102319"></script>
+<script src="realm-core.js?v=202612102319"></script>
+<script src="realm-ui.js?v=202612102319"></script>
+<script src="realm-battle.js?v=202612102319"></script>
+<script src="realm-figure.js?v=202612102319"></script>
+<script src="realm-creature.js?v=202612102319"></script>
+<script src="realm-hero.js?v=202612102319"></script>
+<script src="realm-roster.js?v=202612102319"></script>
+<script src="realm-scenes.js?v=202612102319"></script>
+<script src="realm-cut.js?v=202612102319"></script>
+<script src="realm-images.js?v=202612102319"></script>
+<script src="realm-worldart.js?v=202612102319"></script>
+<script src="realm-icons.js?v=202612102319"></script>
+<script src="video.js?v=202612102319"></script>
+<script src="soccer.js?v=202612102319"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612102240"></script>
+<script src="live.js?v=202612102319"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2202,6 +2202,9 @@ function duelAvSVG(sid){const x=S(sid);return x?avatarSVG(x.equip,true):''}
 // The frame floats over the page rather than living inside it: moving a frame
 // in the page reloads it, which would restart the match every time the page
 // redraws. It is laid over the stage wherever the stage is drawn.
+// The site's version (the stamp on its scripts), so the game page is fetched
+// fresh after every update instead of coming from the browser's cache.
+function siteV(){try{const sc=document.querySelector('script[src*="live.js"]');return new URL(sc.src).searchParams.get('v')||''}catch(e){return''}}
 function soccerPlace(){
   const w=document.getElementById('soccerwrap'),host=document.getElementById('arcstage');if(!w)return;
   if(!host||!host.isConnected){w.style.display='none';return}
@@ -2217,7 +2220,7 @@ function soccerMount(host,s,d){
   :{ch:DUEL.ch,role:d.role,red:d.role==='a'?meInfo:oppInfo,blue:d.role==='a'?oppInfo:meInfo,
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}};
   const w=document.createElement('div');w.id='soccerwrap';
-  const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?duel=1';f.allow='autoplay; fullscreen';
+  const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?duel=1&v='+siteV();f.allow='autoplay; fullscreen';
   w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
@@ -2233,7 +2236,7 @@ function rumbleMount(){
     const me=S(ui.sId);if(me){me.rumbleAI=me.rumbleAI||{w:0,l:0};if(res.win)me.rumbleAI.w++;else me.rumbleAI.l++;save()}
     ui.rumble={phase:'over',res};render()}};
   const w=document.createElement('div');w.id='soccerwrap';
-  const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?vs=ai&solo=1';f.allow='autoplay; fullscreen';
+  const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?vs=ai&solo=1&v='+siteV();f.allow='autoplay; fullscreen';
   w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
