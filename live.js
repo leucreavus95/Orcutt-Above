@@ -235,6 +235,15 @@ async function lStudentSignIn(code,user,pin,remember){
   lRemSet(remember===false?null:{sid,cid,h,code,user});
   return {sid,cid};
 }
+// A student makes their own password (their teacher can still see it, like the PIN).
+async function lSetPassword(pw){
+  const ss=LIVE.sess;if(!ss||LIVE.role!=='student')throw new Error('not a student');
+  const u=LIVE.auth.currentUser,h=await lSha(ss.sid+':'+pw);
+  await LIVE.db.doc('pins/'+ss.sid).update('pin',pw,'h',h);
+  // keep this sign-in (and "keep me signed in") working with the new password
+  try{await LIVE.db.doc('sessions/'+u.uid).set({sid:ss.sid,cid:ss.cid,h,t:Date.now()})}catch(e){console.warn(e)}
+  const r=lRemGet();if(r&&r.sid===ss.sid)lRemSet({...r,h});
+}
 // Sign back in from the saved key. Fails (and forgets the key) if the teacher changed the PIN.
 async function lStudentResume(){
   const r=lRemGet();if(!r||!r.sid||!r.cid||!r.h)return null;

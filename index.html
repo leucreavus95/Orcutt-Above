@@ -545,27 +545,27 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612102048"></script>
-<script src="realm-art.js?v=202612102048"></script>
-<script src="realm-core.js?v=202612102048"></script>
-<script src="realm-ui.js?v=202612102048"></script>
-<script src="realm-battle.js?v=202612102048"></script>
-<script src="realm-figure.js?v=202612102048"></script>
-<script src="realm-creature.js?v=202612102048"></script>
-<script src="realm-hero.js?v=202612102048"></script>
-<script src="realm-roster.js?v=202612102048"></script>
-<script src="realm-scenes.js?v=202612102048"></script>
-<script src="realm-cut.js?v=202612102048"></script>
-<script src="realm-images.js?v=202612102048"></script>
-<script src="realm-worldart.js?v=202612102048"></script>
-<script src="realm-icons.js?v=202612102048"></script>
-<script src="video.js?v=202612102048"></script>
-<script src="soccer.js?v=202612102048"></script>
+<script src="realm-data.js?v=202612102240"></script>
+<script src="realm-art.js?v=202612102240"></script>
+<script src="realm-core.js?v=202612102240"></script>
+<script src="realm-ui.js?v=202612102240"></script>
+<script src="realm-battle.js?v=202612102240"></script>
+<script src="realm-figure.js?v=202612102240"></script>
+<script src="realm-creature.js?v=202612102240"></script>
+<script src="realm-hero.js?v=202612102240"></script>
+<script src="realm-roster.js?v=202612102240"></script>
+<script src="realm-scenes.js?v=202612102240"></script>
+<script src="realm-cut.js?v=202612102240"></script>
+<script src="realm-images.js?v=202612102240"></script>
+<script src="realm-worldart.js?v=202612102240"></script>
+<script src="realm-icons.js?v=202612102240"></script>
+<script src="video.js?v=202612102240"></script>
+<script src="soccer.js?v=202612102240"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612102048"></script>
+<script src="live.js?v=202612102240"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1594,10 +1594,10 @@ function tLog(){
    <div class="panel scroll">${rows.length?`<table><thead><tr><th>When</th><th>Student</th><th>Reason</th><th>Points</th><th></th></tr></thead><tbody>${rows.map(l=>{const s=S(l.sid);return`<tr><td class="muted">${ago(l.t)}</td><td>${esc(s?s.name:'Removed student')}</td><td>${esc(l.name)}${l.note?` <span class="muted">· ${esc(l.note)}</span>`:''}</td><td class="num ${l.pts<0?'bad':'good'}"><b>${signed(l.pts)}</b></td><td><button class="btn sm" data-a="undo" data-v="${l.g}">Undo</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">Nothing yet. Give some points from Classes and they will show up here.</p>'}</div>`;
 }
 function tStudents(){
-  return`<div class="spread"><div><h2>Students</h2><p class="muted">Students sign in with a class code, their username and a 4-digit PIN.</p></div><div class="row"><button class="btn pri" data-a="addStudent">Add student</button><button class="btn" data-a="addClass">Add class</button></div></div>
+  return`<div class="spread"><div><h2>Students</h2><p class="muted">Students sign in with a class code, their username and a 4-digit PIN. The first time, they make their own password, which shows here.</p></div><div class="row"><button class="btn pri" data-a="addStudent">Add student</button><button class="btn" data-a="addClass">Add class</button></div></div>
   <div class="stack">${state.classes.map(c=>{const list=state.students.filter(s=>s.classId===c.id).sort((a,b)=>a.name.localeCompare(b.name));return`<div class="panel stack">
     <div class="row"><label class="f" style="flex:2;min-width:160px">Class name<input type="text" id="cn-${c.id}" data-c="cname" data-v="${c.id}" value="${esc(c.name)}"></label><label class="f">Class code<input type="text" id="cc-${c.id}" data-c="ccode" data-v="${c.id}" value="${esc(c.code)}" style="width:120px"></label><button class="btn sm danger" data-a="delClass" data-v="${c.id}" style="align-self:flex-end">Delete class</button></div>
-    <div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>PIN</th><th>Points</th><th>Coins</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.user)}</td><td class="num">${esc(s.pin)}</td><td class="num">${s.points}</td><td class="num">${s.coins}</td><td><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-a="viewAs" data-v="${s.id}">View as</button><button class="btn sm" data-a="editStudent" data-v="${s.id}">Edit</button><button class="btn sm danger" data-a="removeStudent" data-v="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</tbody></table></div></div>`}).join('')}</div>`;
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>PIN / password</th><th>Points</th><th>Coins</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.user)}</td><td class="num">${esc(s.pin)}${s.pwSet?' <span class="muted small">(their password)</span>':''}</td><td class="num">${s.points}</td><td class="num">${s.coins}</td><td><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-a="viewAs" data-v="${s.id}">View as</button><button class="btn sm" data-a="editStudent" data-v="${s.id}">Edit</button><button class="btn sm danger" data-a="removeStudent" data-v="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</tbody></table></div></div>`}).join('')}</div>`;
 }
 function tStore(){
   const st=state.settings,d=st.drops,sum=RARS.reduce((a,r)=>a+(+d.rates[r]||0),0);
@@ -3412,6 +3412,16 @@ function leaveGame(){if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=
 function renderModal(){
   const m=ui.modal,el=document.getElementById('modal');if(!m){el.innerHTML='';return}
   let h='';
+  if(m.type==='setpw'){
+    el.innerHTML=`<div class="scrim"><div class="modal" role="dialog" aria-modal="true"><h3>Make your own password</h3>
+      <p class="muted">From now on you'll sign in with this instead of your PIN. Use 4 to 30 letters, numbers or symbols.</p>
+      <p class="bad" style="font-size:14px">Your teacher can see it, so don't use a password you use anywhere else.</p>
+      <label class="f">New password<input type="password" id="pw-1" maxlength="30" autocomplete="new-password"></label>
+      <label class="f">Type it again<input type="password" id="pw-2" maxlength="30" autocomplete="new-password"></label>
+      <label class="remme"><input type="checkbox" id="pw-show" data-c="pwShow"> Show password</label>
+      <p id="pw-err" class="bad" role="alert">${esc(m.err||'')}</p>
+      <div class="row" style="justify-content:flex-end">${m.failed?'<button class="btn" data-a="pwLater">Skip for now</button>':''}<button class="btn pri" data-a="pwSave">Save password</button></div></div></div>`;
+    setTimeout(()=>{const i=document.getElementById('pw-1');if(i)i.focus()},50);return}
   if(m.type==='duel'||m.type==='invite'||m.type==='pend'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true">${m.type==='duel'?duelListSheet():m.type==='pend'?pendSheet():inviteSheet()}</div></div>`;return}
   if(m.type==='arcinfo'){const g=ARCADE.find(x=>x.id===m.id),st=S(ui.sId),top=arcTop(g.id,st.classId,5);el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><button class="btn sm" data-a="close">Close</button></div><div class="arc-frame" style="margin:0">${arcArt(g.id)}</div><p>${esc(g.d)}</p><p class="muted small">${esc(g.hint)}</p>${g.id==='pong'?`<p class="muted small">Live 1-on-1 duels: first to 5. ${feeTxt()}</p>`:''}<h3 style="margin-top:6px">Class top 5</h3><div class="feed">${top.map((x,i)=>`<div><span><b class="num">${i+1}</b> &nbsp;${esc(x.name)}</span><b class="num">${arcBest(x,g.id)}</b></div>`).join('')||'<p class="muted">No scores in your class yet. Set the first one.</p>'}</div></div></div>`;return}
   if(m.type==='online'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true" aria-label="Students online">${tpSheet()}</div></div>`;return}
@@ -3426,7 +3436,7 @@ function renderModal(){
   }else if(m.type==='student'){
     const s=m.id?S(m.id):{name:'',classId:ui.classId,pin:String(R(1000,9999)),points:0,coins:0,user:''};
     h=`<h3>${m.id?'Edit student':'Add student'}</h3><label class="f">Full name<input type="text" id="st-name" value="${esc(s.name)}"></label>
-      <div class="row"><label class="f" style="flex:1">Class<select id="st-class">${state.classes.map(c=>`<option value="${c.id}"${c.id===s.classId?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label class="f">PIN<input type="text" id="st-pin" value="${esc(s.pin)}" inputmode="numeric" maxlength="8" style="width:110px"></label></div>
+      <div class="row"><label class="f" style="flex:1">Class<select id="st-class">${state.classes.map(c=>`<option value="${c.id}"${c.id===s.classId?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label class="f">${s.pwSet?'Password':'PIN'}<input type="text" id="st-pin" value="${esc(s.pin)}" maxlength="30" style="width:130px"></label></div>
       ${m.id?`<div class="row"><label class="f">Username<input type="text" id="st-user" value="${esc(s.user)}"></label><label class="f">Points<input type="number" id="st-pts" value="${s.points}"></label><label class="f">Coins<input type="number" id="st-coins" value="${s.coins}" min="0"></label></div>`:'<p class="muted">The username is made from the name. You can change it after.</p>'}
       <p id="st-err" class="bad" role="alert"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="saveStudent">Save</button></div>`;
   }else if(m.type==='class'){
@@ -3492,10 +3502,12 @@ const A={
   saveStudent(){
     const m=ui.modal,name=val('st-name'),pin=val('st-pin'),err=t=>{document.getElementById('st-err').textContent=t};
     if(!name)return err('Enter the student\'s name.');
-    if(!/^\d{4,8}$/.test(pin))return err('The PIN needs 4 to 8 digits.');
+    const old=m.id&&S(m.id),same=old&&old.pin===pin;
+    // (a student's own password stays as it is; any new code from you is a PIN, and they'll make a new password next time)
+    if(!same&&!/^\d{4,8}$/.test(pin))return err('The PIN needs 4 to 8 digits.');
     const taken=state.students.filter(s=>s.id!==m.id).map(s=>s.user);
     if(m.id){const s=S(m.id),u=val('st-user').toLowerCase();if(!u)return err('Enter a username.');if(taken.includes(u))return err('That username is taken. Pick another.');
-      s.name=name;s.pin=pin;s.user=u;s.classId=val('st-class');s.points=parseInt(val('st-pts'),10)||0;s.coins=Math.max(0,parseInt(val('st-coins'),10)||0)}
+      if(!same)s.pwSet=false;s.name=name;s.pin=pin;s.user=u;s.classId=val('st-class');s.points=parseInt(val('st-pts'),10)||0;s.coins=Math.max(0,parseInt(val('st-coins'),10)||0)}
     else state.students.push({id:uid(),classId:val('st-class'),name,user:mkUser(name,taken),pin,points:0,coins:0,xp:0,owned:[],equip:{head:'head-none',acc:'acc-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0});
     ui.modal=null;save();render();
   },
@@ -3538,6 +3550,17 @@ const A={
   soccerFull(){const f=document.querySelector('.soccerframe');if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{})},
   duelAsk(d){duelAsk(d.v,d.sid)},
   duelMode(d){ui.duelMode=d.v;renderModal()},
+  async pwSave(){
+    const a=val('pw-1'),b=val('pw-2'),err=t=>{const e=document.getElementById('pw-err');if(e)e.textContent=t};
+    if(a.length<4||a.length>30)return err('Use 4 to 30 characters.');
+    if(/\s/.test(a))return err("Passwords can't have spaces.");
+    if(a!==b)return err("Those two don't match. Type the same password twice.");
+    const btn=document.querySelector('[data-a=pwSave]');if(btn){btn.disabled=true;btn.textContent='Saving…'}
+    try{await lSetPassword(a)}catch(e){console.warn('Password not saved',e);ui.modal={type:'setpw',failed:true,err:"That didn't save. Try again, or skip for now and tell your teacher."};return renderModal()}
+    const me=S(ui.sId);if(me){me.pwSet=true;save()}
+    ui.modal=null;renderModal();toast('Password saved. Use it next time you sign in.');
+  },
+  pwLater(){ui.modal=null;renderModal()},
   pick2(d){const P=ui.pick||(ui.pick={mate:null,opps:[]}),x={uid:d.v,sid:d.sid};
     const wasMate=P.mate&&P.mate.uid===x.uid,wasOpp=P.opps.some(o=>o.uid===x.uid);
     if(wasMate)P.mate=null;P.opps=P.opps.filter(o=>o.uid!==x.uid);
@@ -3568,6 +3591,7 @@ const A={
 if(typeof REALM_ACTIONS!=='undefined'){const rlShut=fn=>function(d,el){if(ui.mode==='student'&&typeof rlCfg==='function'&&rlCfg().maint){toast(typeof rlMaintNote==='function'?rlMaintNote():'The Realm is closed for updates.');render();return}return fn.apply(this,arguments)};Object.keys(REALM_ACTIONS).forEach(k=>{A[k]=rlShut(REALM_ACTIONS[k])})}
 function setPath(k,v){const p=k.split('.');let o=state.settings;while(p.length>1)o=o[p.shift()];o[p[0]]=v}
 const CH={
+  pwShow(el){['pw-1','pw-2'].forEach(id=>{const i=document.getElementById(id);if(i)i.type=el.checked?'text':'password'})},
   sort(el){ui.sort=el.value;render()},
   logclass(el){ui.logClass=el.value;render()},
   bname(el){const b=state.behaviors.find(x=>x.id===el.dataset.v);if(b){b.name=el.value.trim()||b.name;save()}},
@@ -3622,7 +3646,7 @@ async function liveLogin(){
   const btn=document.getElementById('ll-go'),err=document.getElementById('ll-err');if(!btn||btn.disabled)return;
   btn.disabled=true;btn.textContent='Signing in…';err.textContent='';
   try{const rm=document.getElementById('ll-rem'),sess=await lStudentSignIn(val('ll-code'),val('ll-user'),val('ll-pin'),!rm||rm.checked);await liveEnterStudent(sess)}
-  catch(e){console.warn(e);err.textContent=({missing:'Fill in all three boxes.',code:"That class code wasn't found. Check it with your teacher.",match:"That didn't match. Check your username and PIN with your teacher."})[e.message]||(lIdbErr(e)?'Your browser needs a refresh. Reload this page and try again.':'Could not sign in. Check your internet connection and try again.');btn.disabled=false;btn.textContent='Sign in';try{await LIVE.auth.signOut()}catch(_){}}
+  catch(e){console.warn(e);err.textContent=({missing:'Fill in all three boxes.',code:"That class code wasn't found. Check it with your teacher.",match:"That didn't match. Check your username and your PIN or password with your teacher."})[e.message]||(lIdbErr(e)?'Your browser needs a refresh. Reload this page and try again.':'Could not sign in. Check your internet connection and try again.');btn.disabled=false;btn.textContent='Sign in';try{await LIVE.auth.signOut()}catch(_){}}
 }
 async function liveTeacher(){
   const msg=document.getElementById('lt-err');if(msg)msg.textContent='';
@@ -3642,7 +3666,7 @@ function liveRender(){
   if(L.phase!=='in'){
     $app().innerHTML=`<header class="top"><div class="brand"><i></i>Orcutt Above</div></header>
     <main class="swrap"><div class="landing"><div class="login"><div class="hazard"></div><h1>Students</h1><p class="muted">Sign in with the class code from your teacher.</p>
-      <label class="f">Class code<input type="text" id="ll-code" autocomplete="off" autocapitalize="characters"></label><label class="f">Username<input type="text" id="ll-user" autocomplete="off" autocapitalize="none"></label><label class="f">PIN<input type="password" id="ll-pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+      <label class="f">Class code<input type="text" id="ll-code" autocomplete="off" autocapitalize="characters"></label><label class="f">Username<input type="text" id="ll-user" autocomplete="off" autocapitalize="none"></label><label class="f">PIN or password<input type="password" id="ll-pin" maxlength="30" autocomplete="off"></label>
       <label class="remme"><input type="checkbox" id="ll-rem" checked> Keep me signed in on this device</label>
       <p id="ll-err" class="bad" role="alert">${L.serr||''}</p><button class="btn pri" id="ll-go" data-a="liveLogin">Sign in</button></div>
      <div class="login teach"><h1>Teachers</h1><p class="muted">Sign in with your Google account to manage your classes.</p><button class="btn gbtn" data-a="liveTeacher"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Sign in with Google</button><p id="lt-err" class="bad" role="alert">${L.terr||''}</p></div></div></main>`;
@@ -3650,6 +3674,7 @@ function liveRender(){
   const teacher=LIVE.role==='teacher',stu=ui.mode==='student';
   if(!teacher&&!S(ui.sId)){liveOut();return}
   if(teacher)try{duelSync()}catch(e){console.warn('Duels unavailable',e)}
+  if(!teacher&&LIVE.role==='student'){const me=S(ui.sId);if(me&&!me.pwSet&&!ui.pwAsked&&!ui.modal){ui.pwAsked=true;ui.modal={type:'setpw'};setTimeout(renderModal,0)}}
   let h=`<header class="top"><div class="brand"><i></i>Orcutt Above</div>
     ${teacher?`<div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student preview</button></div>`:'<span></span>'}
     <div class="row" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
