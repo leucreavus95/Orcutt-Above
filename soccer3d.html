@@ -1791,10 +1791,16 @@ let stepAcc=1000/60,stepLast=0,aimCam=0;
 const aimCol=new THREE.Color();
 function render(now){
   requestAnimationFrame(render);
-  if(keys.KeyQ)camYawT-=0.035;
-  if(keys.KeyE)camYawT+=0.035;
+  // Easing that depends on how much time passed, not on how many frames were
+  // drawn: browsers don't space frames perfectly evenly, and a camera that
+  // moved a fixed share each frame lurched, making the player look like they
+  // were stutter-stepping even though they ran at an even pace.
+  const fdt=Math.min(100,now-(render.last||now))/(1000/60);render.last=now;
+  const E=k=>1-Math.pow(1-k,fdt);
+  if(keys.KeyQ)camYawT-=0.035*fdt;
+  if(keys.KeyE)camYawT+=0.035*fdt;
   netTick(now);
-  camYaw+=(camYawT-camYaw)*0.18;
+  camYaw+=(camYawT-camYaw)*E(0.18);
   // the game always runs at 60 steps a second, so a 144 Hz screen is no faster
   stepAcc+=Math.min(150,now-(stepLast||now));stepLast=now;if(stepAcc>200)stepAcc=200;
   if(NET&&NET.role==='b'){
@@ -1843,7 +1849,7 @@ function render(now){
   const hip=me.p.hip;
   const CD=window.__camDist||7.2;
   // lining up a shot lifts the camera so the aim arrow shows past the player
-  aimCam+=((me.charging?1:0)-aimCam)*0.08;
+  aimCam+=((me.charging?1:0)-aimCam)*E(0.08);
   camWant.set(hip.x-Math.cos(camYaw)*CD,hip.y+2.9*CD/7.2+aimCam*3.4,hip.z-Math.sin(camYaw)*CD);
   if(replay.on){
     // the replay camera sits by the goal and follows the ball in
@@ -1852,22 +1858,23 @@ function render(now){
       // first, the shooter: a camera off their shoulder as they line it up
       const sh=replay.shooter||local,h=sh.p.hip,f=sh.face;
       camWant.set(h.x-Math.cos(f)*4.6+Math.cos(f+1.2)*2.6,2.4,h.z-Math.sin(f)*4.6+Math.sin(f+1.2)*2.6);
-      camera.position.lerp(camWant,0.08);
-      lookWant.set(h.x*0.7+ball.x*0.3,1.0,h.z*0.7+ball.z*0.3);lookAt.lerp(lookWant,0.2);
+      camera.position.lerp(camWant,E(0.08));
+      lookWant.set(h.x*0.7+ball.x*0.3,1.0,h.z*0.7+ball.z*0.3);lookAt.lerp(lookWant,E(0.2));
     }else{
       // then follow the ball in from beside the goal, keeping the goal in shot
       camWant.set(replay.cam.x+(ball.x-gx)*0.35,replay.cam.y,replay.cam.z);
-      camera.position.lerp(camWant,0.045);
-      lookWant.set(ball.x*0.6+gx*0.4,ball.y*0.5+0.6,ball.z*0.7);lookAt.lerp(lookWant,0.1);
+      camera.position.lerp(camWant,E(0.045));
+      lookWant.set(ball.x*0.6+gx*0.4,ball.y*0.5+0.6,ball.z*0.7);lookAt.lerp(lookWant,E(0.1));
     }
     camera.lookAt(lookAt);
   }else{
-  camera.position.lerp(camWant,0.12);
+  camera.position.lerp(camWant,E(0.12));
   lookWant.set(hip.x+Math.cos(camYaw)*(3+aimCam*3),hip.y+0.45,hip.z+Math.sin(camYaw)*(3+aimCam*3));
-  lookAt.lerp(lookWant,0.14);camera.lookAt(lookAt);
+  lookAt.lerp(lookWant,E(0.14));camera.lookAt(lookAt);
   }
   if(shadowEvery>1){sun.shadow.needsUpdate=(frames%shadowEvery)===0}
   renderer.render(scene,camera);
+  if(window.__rtrace)window.__rtrace.push([now,local.p.hip.x,local.p.hip.z,camera.position.x,stepAcc]);
   ipRestore();
   frames++;qualityTick(now);
   if(now-fpsT>500){showPing();
