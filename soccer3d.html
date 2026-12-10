@@ -733,7 +733,8 @@ function keeperStep(k){
     // let go touching them, and could hang there in mid-air)
     if(!k.hold){const dz=(Math.random()<0.5?-1:1)*(0.06+Math.random()*0.1);
       ball.x=k.x-s*1.3;ball.y=ball.r+0.05;ball.z=k.z;
-      ball.px=ball.x+s*0.3;ball.py=ball.y;ball.pz=ball.z-dz;ball.sx=ball.sy=ball.sz=undefined;k.holdCd=45}
+      const out=0.1+Math.random()*0.04;   // a short roll out (about 6-8 m/s), not a launch down the pitch
+      ball.px=ball.x+s*out;ball.py=ball.y;ball.pz=ball.z-dz*0.6;ball.sx=ball.sy=ball.sz=undefined;k.holdCd=45}
     k.tz=0;
   }else{
     const bvx=ball.x-ball.px,bvz=ball.z-ball.pz,bvy=ball.y-ball.py;
