@@ -22,8 +22,8 @@
     },
     "matches": {
       "$mid": {
-        ".read": "auth != null && (data.child('a/uid').val() === auth.uid || data.child('b/uid').val() === auth.uid)",
-        ".write": "auth != null && ((!data.exists() && newData.child('a/uid').val() === auth.uid) || data.child('a/uid').val() === auth.uid || data.child('b/uid').val() === auth.uid)"
+        ".read": "auth != null && (data.child('a/uid').val() === auth.uid || data.child('b/uid').val() === auth.uid || data.child('c/uid').val() === auth.uid || data.child('d/uid').val() === auth.uid)",
+        ".write": "auth != null && ((!data.exists() && newData.child('a/uid').val() === auth.uid) || data.child('a/uid').val() === auth.uid || data.child('b/uid').val() === auth.uid || data.child('c/uid').val() === auth.uid || data.child('d/uid').val() === auth.uid)"
       }
     }
   }

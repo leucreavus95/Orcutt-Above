@@ -46,6 +46,7 @@
   .final{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
     background:rgba(6,10,18,.55);pointer-events:none;text-shadow:0 4px 18px #000}
   .final.on{display:flex}
+  .final .again{pointer-events:auto;margin-top:14px;font:800 18px system-ui;padding:10px 22px;border:0;border-radius:12px;background:#ffd60a;color:#14213d;cursor:pointer}
   .final b{font:900 min(12vw,96px) system-ui;color:#ffd60a;letter-spacing:.06em}
   .final span{font:800 44px system-ui}
   .final em{font:800 26px system-ui;font-style:normal}
@@ -67,16 +68,17 @@
 <div class="score" id="score">0 – 0</div>
 <div class="hud" id="hud">starting…</div>
 <button class="snd" id="snd" title="Crowd sound (M)">🔊</button>
-<div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · Q E spin camera · M sound</div>
+<div class="keys">W A S D move · Space jump · hold J to power a kick · Shift slide · F call for a pass · Q E spin camera · M sound</div>
 <div class="note">Prototype. On a phone: drag the left side to run, drag elsewhere to turn the camera, hold KICK to power a shot.</div>
 <div class="goalflash" id="goalflash">GOAL!</div>
+<div class="boxnote" id="flashnote"></div>
 <div class="boxnote" id="boxnote">Keeper's box: shoot from outside it!</div>
 <div class="replay" id="replay"><b>REPLAY</b><span id="replayHint">press any key or tap to skip</span></div>
 <div class="final" id="final"></div>
 <div class="power" id="power"><span>POWER</span><div class="bar"><i id="powerFill"></i></div></div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <div class="pads">
-  <button data-k="u">JUMP</button><button data-k="k">KICK</button><button data-k="s">SLIDE</button>
+  <button data-k="p">PASS?</button><button data-k="u">JUMP</button><button data-k="k">KICK</button><button data-k="s">SLIDE</button>
 </div>
 <script type="module">
 import * as THREE from './three.module.min.js';
@@ -339,18 +341,32 @@ function doll(x,z){
 // match against a classmate is set up by the Orcutt Above page that opens
 // this one; on its own it is a practice match, red against the keepers.
 const BRIDGE=(()=>{try{return new URLSearchParams(location.search).has('duel')&&window.parent&&window.parent.__soccerDuel||null}catch(e){return null}})();
-const NET=BRIDGE?{role:BRIDGE.role}:null;      // 'a' hosts and plays red, 'b' plays blue
+// 1v1: slot 'a' (red, the host) and 'b' (blue). 2v2: 'a' and 'b' are red,
+// 'c' and 'd' blue; 'a' still hosts. A slot can be played by the computer.
+// Playing the computer: ?vs=ai (opened from the arcade, the site passes the
+// student's name and avatar in __soccerSolo). No network, but full match rules.
+const QS=new URLSearchParams(location.search);
+const VS_AI=!BRIDGE&&QS.get('vs')==='ai';
+const SOLO=(()=>{try{return VS_AI&&QS.has('solo')&&window.parent&&window.parent.__soccerSolo||null}catch(e){return null}})();
+const MATCHED=!!BRIDGE||VS_AI;                  // a real match: clock, first to 3, full time
+const TWO=!!(BRIDGE&&BRIDGE.mode==='2v2');
+const MY_SLOT=BRIDGE?(BRIDGE.slot||BRIDGE.role):'a';
+const NET=BRIDGE?{role:MY_SLOT==='a'?'a':'b'}:null;      // 'a' runs the game; everyone else sends keys
+const ROSTER=TWO?BRIDGE.players:BRIDGE?[{slot:'a',team:'red',...BRIDGE.red},{slot:'b',team:'blue',...BRIDGE.blue}]
+  :VS_AI?[{slot:'a',team:'red',...(SOLO||{})},{slot:'b',team:'blue',ai:true}]:[{slot:'a',team:'red'}];
 const players=[];
-function newPlayer(team,x,face,info){
-  const pl=doll(x,0);pl.team=team;pl.kit=KITS[team];pl.face=face;pl.dir=team==='red'?1:-1;
-  pl.name=(info&&info.name)||KITS[team].name;pl.svg=(info&&info.svg)||AVATAR_SVG;
+function newPlayer(info,x,z,face){
+  const team=info.team,pl=doll(x,z);pl.team=team;pl.kit=KITS[team];pl.face=face;pl.dir=team==='red'?1:-1;
+  pl.slot=info.slot;pl.uid=info.uid||null;pl.ai=!!info.ai;
+  pl.name=info.ai?'Computer':(info.name||KITS[team].name);pl.svg=(!info.ai&&info.svg)||AVATAR_SVG;
   pl.start={pts:pl.list.map(q=>({x:q.x,y:q.y,z:q.z})),face};
   pl.inp={};players.push(pl);return pl;
 }
-const red=newPlayer('red',-6,0,BRIDGE&&BRIDGE.red);
-const blue=BRIDGE?newPlayer('blue',6,Math.PI,BRIDGE.blue):null;
+{const spots=TWO?{a:[-6,-3.5],b:[-7,3.5],c:[6,3.5],d:[7,-3.5]}:{a:[-6,0],b:[6,0]};
+ ROSTER.forEach(r=>{const [x,z]=spots[r.slot];newPlayer(r,x,z,r.team==='red'?0:Math.PI)})}
+const red=players.find(p=>p.team==='red'),blue=players.find(p=>p.team==='blue')||null;
 // the player at this screen, and the one every physics routine is working on
-const local=NET&&NET.role==='b'?blue:red;
+const local=players.find(p=>p.slot===MY_SLOT)||red;
 let me=local;
 function toKickoffSpot(pl){
   pl=pl||me;
@@ -433,13 +449,20 @@ function makeBody(pl){
   if(pl!==local){
     const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
     x.font='800 34px system-ui';x.textAlign='center';x.textBaseline='middle';
-    const nm=pl.name.split(' ')[0];x.lineWidth=6;x.strokeStyle='rgba(0,0,0,.6)';x.strokeText(nm,128,32);x.fillStyle=K.css;x.fillText(nm,128,32);
+    const nm=(pl.team===local.team&&TWO?'▲ ':'')+pl.name.split(' ')[0];x.lineWidth=6;x.strokeStyle='rgba(0,0,0,.6)';x.strokeText(nm,128,32);x.fillStyle=K.css;x.fillText(nm,128,32);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
     tag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));tag.scale.set(1.6,0.4,1);tag.renderOrder=6;scene.add(tag);
   }
   const ring=new THREE.Mesh(new THREE.RingGeometry(0.45,0.58,32),new THREE.MeshBasicMaterial({color:K.css,transparent:true,opacity:0.75,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.renderOrder=2;scene.add(ring);
-  pl.body={bones,joints,shoes,head,headShadow,front,back,tag,ring};
+  // the "PASS!" bubble shown over their head when they call for the ball
+  const bc=document.createElement('canvas');bc.width=256;bc.height=128;{const x=bc.getContext('2d');
+    x.fillStyle='#fff';x.strokeStyle=K.css;x.lineWidth=10;x.beginPath();x.roundRect(14,10,228,82,36);x.fill();x.stroke();
+    x.beginPath();x.moveTo(110,90);x.lineTo(128,122);x.lineTo(146,90);x.closePath();x.fill();
+    x.font='900 52px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillStyle=K.css;x.fillText('PASS!',128,53)}
+  const bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
+  const bubble=new THREE.Sprite(new THREE.SpriteMaterial({map:bt,transparent:true,depthTest:false}));bubble.scale.set(1.3,0.65,1);bubble.renderOrder=7;bubble.visible=false;scene.add(bubble);
+  pl.body={bones,joints,shoes,head,headShadow,front,back,tag,ring,bubble};
 }
 players.forEach(makeBody);
 
@@ -626,6 +649,13 @@ const Crowd=(()=>{
       if(!ready())return;const t=ac.currentTime+0.03;last=performance.now();
       play(bigClap,1,t);horn(t+0.05,0.9);horn(t+1.15,0.5);horn(t+1.75,1.1);
       for(let i=0;i<5;i++)whistle(t+R(0.4,3.2));
+    },
+    // "pass!": a quick two-note call, louder from your own team
+    call(mine){
+      if(!ready())return;const t=ac.currentTime+0.01,o=ac.createOscillator(),g=ac.createGain(),v=mine?0.12:0.05;
+      o.type='triangle';o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1175,t+0.11);
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.02);g.gain.setValueAtTime(v,t+0.2);g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+      o.connect(g).connect(master);o.start(t);o.stop(t+0.32);
     },
     aww(){if(!ready()||!gap(1.2))return;play(smallClap,0.55,ac.currentTime+0.15)},
     ooh(){if(!ready()||!gap(0.8))return;play(smallClap,0.7,ac.currentTime+0.1)},
@@ -885,7 +915,9 @@ addEventListener('keydown',e=>{
   if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
   if(replay.on){if(!e.repeat&&!NET)replay.skip=true;return}
   keys[e.code]=true;
+  if(e.code==='KeyF'&&!e.repeat)passN++;
 });
+let passN=0;
 addEventListener('pointerdown',()=>{if(replay.on&&!NET)replay.skip=true},true);
 addEventListener('keyup',e=>{keys[e.code]=false});
 
@@ -946,7 +978,7 @@ renderer.domElement.addEventListener('pointercancel',lookEnd);
 // A quick tap can start and finish inside a single frame, so a press is held
 // for a few frames before it is allowed to clear.
 const minHold={},released={};
-function holdDown(k){keys[k]=true;minHold[k]=4;released[k]=false}
+function holdDown(k){if(k==='KeyF')passN++;keys[k]=true;minHold[k]=4;released[k]=false}
 function holdUp(k){released[k]=true}
 function holdTick(){
   for(const k in minHold){
@@ -955,7 +987,7 @@ function holdTick(){
   }
 }
 document.querySelectorAll('.pads button').forEach(b=>{
-  const k={u:'Space',k:'KeyJ',s:'ShiftLeft'}[b.dataset.k];
+  const k={u:'Space',k:'KeyJ',s:'ShiftLeft',p:'KeyF'}[b.dataset.k];
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();holdDown(k)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>
     b.addEventListener(ev,e=>{e.preventDefault();holdUp(k)}));
@@ -968,13 +1000,75 @@ let camYaw=local.start.face,camYawT=camYaw;
 // camera faces (movement is relative to it).
 function localInput(){
   return{u:!!(keys.KeyW||keys.ArrowUp),d:!!(keys.KeyS||keys.ArrowDown),l:!!(keys.KeyA||keys.ArrowLeft),r:!!(keys.KeyD||keys.ArrowRight),
-    j:!!keys.Space,k:!!keys.KeyJ,s:!!(keys.ShiftLeft||keys.ShiftRight),
+    j:!!keys.Space,k:!!keys.KeyJ,s:!!(keys.ShiftLeft||keys.ShiftRight),e:passN,   // a count of taps, so a quick tap can never slip between two updates
+   
     sx:stick.id!==null?+stick.x.toFixed(2):0,sy:stick.id!==null?+stick.y.toFixed(2):0,yaw:+camYaw.toFixed(3)};
+}
+/* ---------- calling for the ball, and computer players ---------- */
+let aiTick=0;
+// F (or PASS?) shows a "PASS!" bubble over your head for everyone, and a
+// computer teammate with the ball will pass it to you.
+function passCall(pl){
+  const n=(pl.inp&&pl.inp.e)|0;
+  if(n!==(pl.passSeen|0)){pl.passSeen=n;if(n&&aiTick-(pl.passAt||-999)>70){pl.passAt=aiTick;emit('pass',players.indexOf(pl))}}
+}
+// A computer player: goes for the ball when it's the nearest on its team,
+// otherwise finds space; dribbles up the pitch, shoots from outside the
+// keeper's box, and passes when a teammate calls for it.
+function aiInput(pl){
+  const S=pl.aiS||(pl.aiS={hold:0,yaw:0,z:0});
+  const h=pl.p.hip,dir=pl.dir,goalX=dir*F.L/2,ownX=-dir*F.L/2;
+  const mates=players.filter(o=>o!==pl&&o.team===pl.team);
+  const yawTo=(x,z)=>Math.atan2(z-h.z,x-h.x),dist=(x,z)=>Math.hypot(x-h.x,z-h.z);
+  // run somewhere, going round a keeper's box rather than into its wall
+  const run=(x,z,pace)=>{
+    const sx=Math.sign(x)||1;
+    if(Math.abs(x)>BOX.x-0.3&&Math.abs(h.x)<BOX.x+0.2&&Math.sign(h.x)===sx&&Math.abs(h.z)<BOX.z+0.6&&(Math.abs(z)>BOX.z||Math.abs(x)>BOX.x)){
+      const cz=(Math.sign(z||h.z)||1)*(BOX.z+0.9);
+      if(Math.abs(h.z)<BOX.z+0.5){x=sx*(BOX.x-0.8);z=cz}
+    }
+    // beside a box with the target across it: step out in front of the box first
+    const hx=Math.sign(h.x)||1;
+    if(Math.abs(h.x)>BOX.x-0.3&&Math.abs(h.x)<F.L/2&&Math.abs(h.z)>=BOX.z-0.2&&Math.sign(z)!==Math.sign(h.z)&&Math.abs(z)>0.5){x=hx*(BOX.x-1.0);z=h.z}
+    return{sx:0,sy:-(pace||0.85),yaw:yawTo(x,z)};
+  };
+  const clampZ=z=>Math.max(-F.W/2+2,Math.min(F.W/2-2,z));
+  if(S.hold>0){S.hold--;return{k:S.hold>0,yaw:S.yaw}}          // winding up, then letting go
+  if(pl.has){
+    const caller=mates.find(m=>m.passAt&&aiTick-m.passAt<150);
+    let tx,tz,pow;
+    if(caller){
+      tx=caller.p.hip.x+Math.cos(caller.face)*1.2;tz=caller.p.hip.z+Math.sin(caller.face)*1.2;
+      pow=Math.max(0.2,Math.min(0.7,0.15+dist(tx,tz)/38));
+    }else if(dir*h.x>BOX.x-14){
+      if(!S.z)S.z=(Math.random()<0.5?-1:1)*(1.2+Math.random()*1.8);
+      tx=goalX;tz=S.z;pow=0.85+Math.random()*0.15;
+    }
+    if(tx!==undefined){
+      const want=yawTo(tx,tz);let d=want-pl.face;d=Math.atan2(Math.sin(d),Math.cos(d));
+      if(Math.abs(d)<0.22){S.hold=Math.round(pow*48);S.yaw=want;S.z=0;if(caller)caller.passAt=-999;return{k:true,yaw:want}}
+      return run(tx,tz,0.5);                                   // turn with it first
+    }
+    return run(goalX,clampZ(h.z*0.6),0.8);
+  }
+  const bd=o=>Math.hypot(ball.x-o.p.hip.x,ball.z-o.p.hip.z);
+  const nearest=[pl,...mates].sort((a,b)=>bd(a)-bd(b))[0];
+  if(nearest===pl){
+    // come at the ball from behind it, so it ends up going the right way
+    const gx=goalX-ball.x,gz=-ball.z,gl=Math.hypot(gx,gz)||1;
+    const bx=ball.x-gx/gl*0.7,bz=ball.z-gz/gl*0.7;
+    // (straight at it once close, or when it's tight against the boards)
+    const bzc=Math.max(-F.W/2+0.6,Math.min(F.W/2-0.6,bz));
+    return dist(bx,bzc)>1.3&&dist(ball.x,ball.z)>1.6?run(bx,bzc,0.9):run(ball.x,ball.z,0.9);
+  }
+  // find space: up the pitch on the other side when attacking, back in front of goal when defending
+  const sx=dir*ball.x>0?ball.x-dir*5:(ball.x+ownX)/2,sz=dir*ball.x>0?(ball.z>0?-5:5):ball.z*0.5;
+  return dist(sx,sz)>1.2?run(sx,clampZ(sz),0.75):{yaw:yawTo(ball.x,ball.z)};
 }
 function step(dt){
   if(!NET||NET.role==='a'){
     local.inp=localInput();
-    players.forEach(pl=>{me=pl;playerStep(pl.inp||{})});
+    players.forEach(pl=>{if(pl.ai&&pl!==local)pl.inp=aiInput(pl);passCall(pl);me=pl;playerStep(pl.inp||{})});
     me=local;
     playersCollide();
     players.forEach(boxWall);
@@ -986,6 +1080,7 @@ function step(dt){
     shotWatch();
     matchClock();
   }
+  aiTick++;
   holdTick();
   rec.push(snapshot());if(rec.length>REC_N)rec.shift();
   if(window.__trace)window.__trace.push([local.p.hip.x,local.p.hip.z,local.p.chest.x,local.p.head.x,local.p.footL.x-local.p.hip.x,local.p.footR.x-local.p.hip.x,local.p.footL.y,local.p.footR.y,local.p.hip.y,(local.stride||0)%6.283]);
@@ -1140,6 +1235,7 @@ function playerStep(inp){
 const BOX={x:F.L/2-160*F.L/1024,z:140*F.W/640};   // the painted box: 160 px in from the end, 280 px wide, on a 1024 x 640 line texture
 const inBox=(x,z)=>Math.abs(x)>BOX.x&&Math.abs(x)<F.L/2&&Math.abs(z)<BOX.z;
 let boxMsgT=0;
+function flashNote(t){const e=document.getElementById('flashnote');e.textContent=t;e.classList.add('on');clearTimeout(flashNote.t);flashNote.t=setTimeout(()=>e.classList.remove('on'),2600)}
 function boxNote(){const e=document.getElementById('boxnote');e.classList.add('on');clearTimeout(boxNote.t);boxNote.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function boxWall(pl){
   let hit=false;
@@ -1167,12 +1263,11 @@ function boxRule(){
   }
 }
 function playersCollide(){
-  if(players.length<2)return;
-  const [A,B]=players;
+  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const A=players[i],B=players[j];
   ['hip','chest','head'].forEach(k=>['hip','chest','head'].forEach(k2=>{
     const a=A.p[k],b=B.p[k2],dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,d=Math.hypot(dx,dy,dz),m=a.r+b.r+0.12;
     if(d<m&&d>1e-4){const f=(m-d)/d*0.5;a.x-=dx*f;a.z-=dz*f;b.x+=dx*f;b.z+=dz*f}
-  }));
+  }))}
 }
 // Nothing but running moves you across the grass: a kick can't carry you
 // along faster than you were already going, and you never outrun a sprint.
@@ -1451,14 +1546,15 @@ function ballStep(){
 
   // Someone on the ball loses it the moment the other player gets a boot or
   // a body in on it: that is a tackle.
-  const owner=players.find(pl=>pl.has);
-  if(owner)players.forEach(pl=>{if(pl===owner)return;
+  const live=players.filter(pl=>!pl.ghost);
+  const owner=live.find(pl=>pl.has);
+  if(owner)live.forEach(pl=>{if(pl===owner)return;
     if(pl.list.some(q=>Math.hypot(ball.x-q.x,ball.y-q.y,ball.z-q.z)<ball.r+q.r+0.05))owner.has=false});
-  for(const pl of players){me=pl;if(dribble()){me=local;return}}
+  for(const pl of live){me=pl;if(dribble()){me=local;return}}
   me=local;
   // limbs push the ball, but a bump is never a shot: only a kick sends it fast
   const before=Math.hypot(ball.x-ball.px,ball.z-ball.pz);
-  players.forEach(pl=>{me=pl;me.list.forEach(q=>{
+  live.forEach(pl=>{me=pl;me.list.forEach(q=>{
     const dx=ball.x-q.x,dy=ball.y-q.y,dz=ball.z-q.z;
     const d=Math.hypot(dx,dy,dz)||1e-4,min=ball.r+q.r;
     if(d>=min)return;
@@ -1483,7 +1579,7 @@ function dribble(){
   const can=!me.kick&&!me.slide&&grounded&&ball.y<0.75;
   // win the ball when it is close and not flying past; lose it if it gets away
   // (only one player can have it at a time)
-  if(!me.has&&can&&dist<0.95&&rel<0.3&&!players.some(pl=>pl!==me&&pl.has))me.has=true;
+  if(!me.has&&can&&dist<0.95&&rel<0.3&&!players.some(pl=>pl!==me&&pl.has&&!pl.ghost))me.has=true;
   if(me.has&&(!can||dist>1.5))me.has=false;
   if(!me.has){me.roll*=0.9;return false}
   const fx=Math.cos(me.face),fz=Math.sin(me.face),sx=-fz,sz=fx;
@@ -1506,7 +1602,7 @@ function kickOff(){
 // A kick is a deliberate swing: anything in front of the boot gets hit hard,
 // rather than hoping a flailing foot happens to brush it.
 function kickStrike(){
-  if(NET&&NET.role==='b')return true;     // on the guest, the host decides what the kick does
+  if(me.ghost||(NET&&NET.role==='b'&&!net.gAuth))return true;   // the ball is being run on another screen
   const p=me.p,fx=Math.cos(me.face),fz=Math.sin(me.face);
   // the sweet spot sits just in front of the standing foot
   const sx=p.hip.x+fx*0.55,sz=p.hip.z+fz*0.55,sy=0.45;
@@ -1530,11 +1626,11 @@ function kickStrike(){
    whole scene about 20 times a second; the blue player's computer ('b') sends
    back only what its keys are doing, and draws what it is sent, smoothed out. */
 const MATCH={goals:3,secs:300};
-let over=false,clockSteps=BRIDGE?MATCH.secs*60:0,sudden=false;
+let over=false,clockSteps=MATCHED?MATCH.secs*60:0,sudden=false;
 const scoreEl=document.getElementById('score');
 function showScore(){
-  const nm=t=>{const pl=players.find(p=>p.team===t);return(pl?pl.name:KITS[t].name).split(' ')[0]};
-  const secs=Math.ceil(clockSteps/60),clock=BRIDGE?(sudden?'NEXT GOAL WINS':Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')):'';
+  const nm=t=>{const ps=players.filter(p=>p.team===t);return ps.length?ps.map(p=>p.name.split(' ')[0]).join(' & '):KITS[t].name};
+  const secs=Math.ceil(clockSteps/60),clock=MATCHED?(sudden?'NEXT GOAL WINS':Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')):'';
   scoreEl.innerHTML=`<span style="color:${KITS.red.css}">${esc(nm('red'))}</span> ${score[0]} – ${score[1]} <span style="color:${KITS.blue.css}">${esc(nm('blue'))}</span>`+
     (clock?`<small>${clock}</small>`:'');
 }
@@ -1542,7 +1638,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let lastClockShown=-1;
 // the host's clock: it only runs while the ball is in play
 function matchClock(){
-  if(!BRIDGE||over)return;
+  if(!MATCHED||over)return;
   if(!celebrate&&!replay.on&&clockSteps>0)clockSteps--;
   const sec=Math.ceil(clockSteps/60);if(sec!==lastClockShown){lastClockShown=sec;showScore()}
   if(score[0]>=MATCH.goals||score[1]>=MATCH.goals)return;          // ended once the replay is over
@@ -1553,19 +1649,22 @@ function matchClock(){
 }
 // after a goal's replay: is that the game?
 function afterGoal(){
-  if(!BRIDGE)return false;
+  if(!MATCHED)return false;
   if(score[0]>=MATCH.goals||score[1]>=MATCH.goals||sudden||(clockSteps<=0&&score[0]!==score[1])){endMatch();return true}
   return false;
 }
 function endMatch(left){
   if(over)return;over=true;
   const mine=local.team==='red'?0:1,my=score[mine],opp=score[1-mine];
-  const win=left==='them'?true:left==='me'?false:my>opp;
+  const win=left==='them'?true:left==='me'||left==='host'?false:my>opp;
   const el=document.getElementById('final');
-  el.innerHTML=`<b>${left==='them'?'They left the match':'FULL TIME'}</b><span>${my} – ${opp}</span><em>${win?'You win!':'You lose'}</em>`;
+  el.innerHTML=left==='host'?`<b>The match was called off</b><span>${my} – ${opp}</span><em>The player running it left. Everyone gets their coins back.</em>`
+    :`<b>${left==='them'?'They left the match':'FULL TIME'}</b><span>${my} – ${opp}</span><em>${win?(TWO?'Your team wins!':'You win!'):(TWO?'Your team loses':'You lose')}</em>`;
   el.classList.add('on');
   if(win)Crowd.goal();
-  if(BRIDGE&&BRIDGE.done)setTimeout(()=>{try{BRIDGE.done({win,my,opp,left:left==='them'?true:left==='me'?'me':undefined})}catch(e){}},3200);
+  if(BRIDGE&&BRIDGE.done)setTimeout(()=>{try{BRIDGE.done({win,my,opp,left:left==='them'?true:left==='me'?'me':left==='host'?'host':undefined})}catch(e){}},3200);
+  else if(SOLO&&SOLO.done)setTimeout(()=>{try{SOLO.done({win,my,opp})}catch(e){}},3200);
+  else if(VS_AI){el.insertAdjacentHTML('beforeend','<button class="again" onclick="location.reload()">Play again</button>')}
 }
 // Sounds and the GOAL! flash happen on both screens: the host makes them and
 // also sends them along with the scene.
@@ -1580,6 +1679,8 @@ function handleEvent(kind,v){
   else if(kind==='ooh')Crowd.ooh();
   else if(kind==='aww')Crowd.aww();
   else if(kind==='clang')Crowd.clang(v);
+  else if(kind==='pass'){const pl=players[v|0];if(pl){pl.passT=performance.now();Crowd.call&&Crowd.call(pl===local||pl.team===local.team)}}
+  else if(kind==='left'){const pl=players[v|0];if(pl&&pl!==local){pl.ai=true;flashNote(pl.name.split(' ')[0]+' left: the computer takes over')}}
 }
 const R2=v=>Math.round(v*100);
 function packState(now){
@@ -1588,6 +1689,8 @@ function packState(now){
   return JSON.stringify({
     t:Math.round(performance.now()),P,
     e:net.inTs||0,ea:net.inTs?Math.round(now-net.inAt):0,   // echo of the guest's last keys, for its ping
+    ga:net.auth?net.auth.slot:'',GR:net.revokeN,RS:net.relSeen,          // who is running the ball right now, and take-backs
+    E:TWO?Object.fromEntries(Object.entries(net.echo).map(([k,v])=>[k,[v[0],Math.round(now-v[1])]])):undefined,   // the same, for each player in a 2v2
     b:[R2(ball.x),R2(ball.y),R2(ball.z)],h:players.findIndex(pl=>pl.has),   // who is dribbling
     k:keepers.map(k=>[R2(k.z),R2(k.y),R2(k.roll),k.hold?1:0,k.dive?1:0]),
     s:score,c:clockSteps,sd:sudden?1:0,
@@ -1608,21 +1711,34 @@ function packState(now){
      its last heading if an update is late instead of freezing;
    - the round trip is measured all the time and shown in the corner. */
 const SEND_MS=33;
-const net={last:0,buf:[],raw:null,inRaw:null,inLast:'',inSent:0,
+const net={echo:{},raws:{},gAuth:false,gRel:0,gSeen:0,relN:0,relSeen:{},auth:null,claimAt:0,revokeN:{},revokeUntil:{},rbx:0,rbz:0,last:0,buf:[],raw:null,inRaw:null,inLast:'',inSent:0,
   iv:SEND_MS,jit:8,lastAt:0,delay:90,rtt:0,inAt:0,inTs:0,peerRtt:0,hist:[],fixX:0,fixZ:0,box:0,boz:0};
 function netTick(now){
   if(!NET||!BRIDGE.ch)return;
   const ch=BRIDGE.ch;
-  if(ch.gone&&!over){endMatch('them');return}
+  if(TWO){
+    const gone=ch.goneUids||{};
+    if(NET.role==='a'){
+      // a classmate who leaves is replaced by the computer
+      players.forEach((pl,i)=>{if(pl!==local&&!pl.ai&&pl.uid&&gone[pl.uid]){pl.ai=true;emit('left',i)}});
+    }else if(!over&&((ch.dead)||(players[0].uid&&gone[players[0].uid]))){endMatch('host');return}
+  }else if(ch.gone&&!over){endMatch('them');return}
   if(NET.role==='a'){
+    if(TWO){
+      const ins=ch.ins||{};
+      players.forEach(pl=>{const raw=ins[pl.slot];if(pl===local||pl.ai||!raw||raw===net.raws[pl.slot])return;net.raws[pl.slot]=raw;
+        try{const v=JSON.parse(raw);pl.inp=v;net.echo[pl.slot]=[v.ts||0,(ch.insAt&&ch.insAt[pl.slot])||now];net.peerRtt=Math.max(net.peerRtt*0.9,v.rtt||0);takeClaim(pl,v,now)}catch(e){}});
+    }
     // the guest's keys drive the blue player
-    if(ch.oppInput&&ch.oppInput!==net.inRaw){net.inRaw=ch.oppInput;
-      try{const v=JSON.parse(ch.oppInput);blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt}catch(e){}}
+    else if(ch.oppInput&&ch.oppInput!==net.inRaw){net.inRaw=ch.oppInput;
+      try{const v=JSON.parse(ch.oppInput);blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt;takeClaim(blue,v,now)}catch(e){}}
+    authWatch(now);
     if(now-net.last>=SEND_MS){net.last=now;ch.state(packState(now))}
   }else{
     // keys go the moment they change, and again every so often in case one is lost
     const inp=replay.on||over?{}:localInput(),key=JSON.stringify(inp);
-    if(key!==net.inLast||now-net.inSent>120){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt)}))}
+    if(net.gAuth){if(now-net.inSent>=SEND_MS){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt),b:packBall(),has:local.has?1:0}))}}
+    else if(key!==net.inLast||now-net.inSent>120){net.inLast=key;net.inSent=now;ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt)}))}
     if(ch.oppState&&ch.oppState!==net.raw){net.raw=ch.oppState;
       try{
         const st=JSON.parse(ch.oppState),got=ch.oppStateAt||now;
@@ -1630,7 +1746,7 @@ function netTick(now){
         if(net.lastAt){const gap=got-net.lastAt;net.jit+=(Math.abs(gap-net.iv)-net.jit)*0.1;net.iv+=(gap-net.iv)*0.1}
         net.lastAt=got;
         // round trip: our key press, the host's answer, minus how long the host sat on it
-        if(st.e){const r=got-st.e-(st.ea||0);if(r>0&&r<3000)net.rtt=net.rtt?net.rtt+(r-net.rtt)*0.2:r}
+        const ec=echoOf(st);if(ec[0]){const r=got-ec[0]-(ec[1]||0);if(r>0&&r<3000)net.rtt=net.rtt?net.rtt+(r-net.rtt)*0.2:r}
         net.buf.push({at:got,st});while(net.buf.length>12)net.buf.shift();
         ownCorrection(st,got);
       }catch(e){}}
@@ -1638,8 +1754,70 @@ function netTick(now){
     const want=Math.max(45,Math.min(220,net.iv+net.jit*2.5+10));net.delay+=(want-net.delay)*0.05;
   }
 }
+/* ---------- the ball goes with whoever is on it ----------
+   With the host running everything, a guest's dribbles and shots only
+   happened once their keys had made the round trip, so the ball never quite
+   stayed at their feet. Now, when a guest gets to a loose ball, the guest's
+   own screen runs the ball (dribbling, shooting) and tells the host where it
+   is. The host takes it back the moment anyone else gets close, near the
+   keepers, or once the ball has been struck away. */
+const BALL_REACH=1.1;
+function packBall(){const vx=ball.x-ball.px,vy=ball.y-ball.py,vz=ball.z-ball.pz,R=v=>Math.round(v*1000);
+  return[R(ball.x),R(ball.y),R(ball.z),R(vx),R(vy),R(vz),R(ball.spin||0)]}
+function setBall(b,steps){const x=b[0]/1000,y=b[1]/1000,z=b[2]/1000,vx=b[3]/1000,vy=b[4]/1000,vz=b[5]/1000;
+  ball.x=x+vx*steps;ball.y=Math.max(ball.r,y+vy*steps);ball.z=z+vz*steps;ball.px=ball.x-vx;ball.py=ball.y-vy;ball.pz=ball.z-vz;ball.spin=(b[6]||0)/1000}
+// host: a guest says it has the ball (or has just let it go)
+function takeClaim(pl,v,now){
+  if(!v.b)return;
+  if(replay.on||over){return}
+  if(net.auth&&net.auth!==pl){net.revokeN[pl.slot]=(net.revokeN[pl.slot]||0)+1;return}   // someone else has it
+  if(!v.rel&&(net.revokeUntil[pl.slot]||0)>now)return;                                     // we just took it back
+  const age=(net.peerRtt||120)/2/(1000/60);
+  setBall(v.b,Math.min(12,age));
+  if(v.rel){net.relSeen[pl.slot]=Math.max(net.relSeen[pl.slot]|0,v.rel|0);if(net.auth===pl){net.auth=null;pl.ghost=false}pl.has=false;return}
+  net.auth=pl;pl.ghost=true;pl.has=!!v.has;net.claimAt=now;
+  players.forEach(o=>{if(o!==pl)o.has=false});
+}
+// host: take the ball back when it's contested, near the keepers, or the guest went quiet
+function authWatch(now){
+  const pl=net.auth;if(!pl)return;
+  const near=players.some(o=>o!==pl&&!o.ghost&&Math.hypot(o.p.hip.x-ball.x,o.p.hip.z-ball.z)<1.5);
+  if(near||replay.on||over||Math.abs(ball.x)>BOX.x-1||now-net.claimAt>450){
+    net.revokeN[pl.slot]=(net.revokeN[pl.slot]||0)+1;net.revokeUntil[pl.slot]=now+700;net.auth=null;pl.ghost=false;
+  }
+}
+// guest, every game step: take the ball when we reach it, let it go when it's away
+function guestBall(now){
+  const st=net.buf.length?net.buf[net.buf.length-1].st:null;if(!st)return;
+  const li=players.indexOf(local),h=local.p.hip,d=Math.hypot(ball.x-h.x,ball.z-h.z);
+  const myRev=(st.GR||{})[MY_SLOT]|0,others=players.filter(o=>o!==local);
+  const crowd=others.some(o=>Math.hypot(o.p.hip.x-ball.x,o.p.hip.z-ball.z)<1.3);
+  if(!net.gAuth){
+    // (and only once the host has heard we let go last time: until then the
+    // ball we're drawing is from before our own kick)
+    const free=(st.ga===''||st.ga===undefined)&&((st.RS||{})[MY_SLOT]|0)>=net.relN&&(st.h===-1||st.h===li||st.h===undefined)&&!st.k.some(k=>k[3])&&!st.rp;
+    if(free&&!crowd&&now-net.gRel>350&&myRev<=net.gSeen&&d<BALL_REACH&&ball.y<1.0&&Math.abs(ball.x)<BOX.x-1.5){
+      // carry on from where the ball is drawn, at the speed it's travelling
+      const B=net.buf,n=B.length;if(n>=2){const a=B[n-2],b=B[n-1],steps=Math.max(1,(b.at-a.at)/(1000/60));
+        ball.px=ball.x-(b.st.b[0]-a.st.b[0])/100/steps;ball.py=ball.y-(b.st.b[1]-a.st.b[1])/100/steps;ball.pz=ball.z-(b.st.b[2]-a.st.b[2])/100/steps}
+      net.gAuth=true;net.gSeen=myRev;net.box=net.boz=0;
+    }
+    return;
+  }
+  // we have it: let go when it's been struck away, someone else is on it,
+  // it's near a keeper's box, or the host took it back
+  const taken=myRev>net.gSeen||(st.ga&&st.ga!==MY_SLOT);
+  if(taken||crowd||(d>2.2&&!local.has)||Math.abs(ball.x)>BOX.x-1||replay.on||over)guestRelease(now,!taken);
+}
+function guestRelease(now,tell){
+  net.gAuth=false;net.gRel=now;local.has=false;if(tell)net.relN++;
+  // ease from our ball to the host's over a moment, rather than jumping
+  net.relB={x:ball.x,z:ball.z,t:now};
+  if(tell&&BRIDGE&&BRIDGE.ch){const inp=localInput();BRIDGE.ch.input(JSON.stringify({...inp,ts:Math.round(now),rtt:Math.round(net.rtt),b:packBall(),rel:net.relN}));net.inSent=now}
+}
 // Compare where the host put our player with where we had them at the moment
 // the host worked it out (half a round trip ago), and remember the difference.
+const echoOf=st=>st.E?(st.E[MY_SLOT]||[0,0]):[st.e,st.ea];
 function ownCorrection(st,now){
   if(replay.on||over||st.rp)return;
   const idx=players.indexOf(local),per=local.list.length*3+1,hi=idx*per+local.list.indexOf(local.p.hip)*3;
@@ -1649,7 +1827,7 @@ function ownCorrection(st,now){
   // st.e+st.ea on our clock, so compare against where we were then.
   // (Comparing against the wrong moment made a running player look like they
   // were being tugged back every update: the stutter.)
-  const then=st.e?st.e+(st.ea||0):now-net.rtt;
+  const ec=echoOf(st),then=ec[0]?ec[0]+(ec[1]||0):now-net.rtt;
   const H=net.hist;if(H.length<2)return;
   let i=0;while(i<H.length-1&&H[i+1].t<=then)i++;
   const a=H[i],b=H[Math.min(i+1,H.length-1)],f=b.t>a.t?Math.max(0,Math.min(1,(then-a.t)/(b.t-a.t))):0;
@@ -1668,7 +1846,9 @@ function snapOwn(st){
 }
 // the guest's own player, run here from the guest's own keys
 function guestPredict(){
+  guestBall(performance.now());          // (before moving, so a kick on reaching the ball counts)
   me=local;holdTick();playerStep(localInput());boxWall(local);me=local;
+  if(net.gAuth){players.forEach(o=>o.ghost=o!==local);ballStep();players.forEach(o=>o.ghost=false);me=local}
   // ease out the difference from the host a little every step
   const fx=net.fixX*0.05,fz=net.fixZ*0.05;
   if(Math.abs(fx)+Math.abs(fz)>1e-4){local.list.forEach(q=>{q.x+=fx;q.px+=fx;q.z+=fz;q.pz+=fz});net.fixX-=fx;net.fixZ-=fz;
@@ -1696,8 +1876,12 @@ function guestApply(now){
     if(pl===local&&!all){k+=pl.list.length*3+1;return}
     pl.list.forEach(q=>{q.px=q.x;q.pz=q.z;q.py=q.y;q.x=L(A.P[k],Bs.P[k]);q.y=L(A.P[k+1],Bs.P[k+1]);q.z=L(A.P[k+2],Bs.P[k+2]);k+=3});
     pl.face=L(A.P[k],Bs.P[k]);k++});
+  if(!net.gAuth||all){
+  if(net.gAuth)net.gAuth=false;
   ball.px=ball.x;ball.py=ball.y;ball.pz=ball.z;
   ball.x=L(A.b[0],Bs.b[0]);ball.y=Math.max(ball.r,L(A.b[1],Bs.b[1]));ball.z=L(A.b[2],Bs.b[2]);
+  // just let go of it: slide from where we had it to the host's over 0.3 s
+  if(net.relB){const k=1-(now-net.relB.t)/300;if(k<=0)net.relB=null;else{ball.x+=(net.relB.x-ball.x)*k;ball.z+=(net.relB.z-ball.z)*k}}
   // while WE are dribbling, keep the ball at our feet: move it by however far
   // our own (instant) player is ahead of the host's slightly older copy of us
   // (eased in and out so the ball never pops when a dribble starts or ends)
@@ -1708,6 +1892,7 @@ function guestApply(now){
     if(Math.hypot(ox,oz)<6){tx=ox;tz=oz}
   }
   net.box+=(tx-net.box)*0.25;net.boz+=(tz-net.boz)*0.25;ball.x+=net.box;ball.z+=net.boz;
+  }
   const fk=Math.min(1,f);
   keepers.forEach((kp,j)=>{const x=A.k[j],y=Bs.k[j],Lk=(u,v)=>(u+(v-u)*fk)/100;kp.z=Lk(x[0],y[0]);kp.y=Lk(x[1],y[1]);kp.roll=Lk(x[2],y[2]);kp.hold=y[3];kp.dive=y[4]});
   // the rest comes from the newest update, as soon as it lands
@@ -1722,7 +1907,7 @@ function guestApply(now){
   for(const e of st.ev||[])if(e[0]>evSeen){evSeen=e[0];handleEvent(e[1],e[2])}
   if(st.end&&!over){score=st.s.slice();endMatch()}
 }
-window.__netq=()=>({fix:[+net.fixX.toFixed(2),+net.fixZ.toFixed(2)],rtt:Math.round(net.rtt),delay:Math.round(net.delay),jit:Math.round(net.jit),iv:Math.round(net.iv)});
+window.__netq=()=>({auth:net.gAuth,ga:net.auth?net.auth.slot:'',rev:JSON.stringify(net.revokeN),seen:net.gSeen,lastGR:net.buf.length?JSON.stringify(net.buf[net.buf.length-1].st.GR):'',lastGa:net.buf.length?net.buf[net.buf.length-1].st.ga:'-',fix:[+net.fixX.toFixed(2),+net.fixZ.toFixed(2)],rtt:Math.round(net.rtt),delay:Math.round(net.delay),jit:Math.round(net.jit),iv:Math.round(net.iv)});
 const pingEl=(()=>{const d=document.createElement('div');d.className='ping';document.body.appendChild(d);return d})();
 function showPing(){
   if(!NET)return;
@@ -1751,7 +1936,7 @@ let fps=0,frames=0,fpsT=performance.now(),lowest=999;
    frame is drawn part-way between the last two steps, by how far we are into
    the next one. Only things this computer moves itself are blended. */
 function ipList(){
-  if(NET&&NET.role==='b')return local.list;
+  if(NET&&NET.role==='b')return net.gAuth?[...local.list,ball]:local.list;
   const L=[ball];players.forEach(pl=>L.push(...pl.list));return L;
 }
 function ipSave(){
@@ -1763,7 +1948,7 @@ function ipApply(alpha){
   ipOn=false;if(replay.on||over)return;
   const L=ipList();if(L[0]._ix===undefined)return;
   for(const o of L){o._cx=o.x;o._cy=o.y;o._cz=o.z;
-    if(Math.abs(o.x-o._ix)+Math.abs(o.z-o._iz)>1.5)continue;      // a jump (kickoff, snap): don't smear it
+    if(o._ix===undefined||Math.abs(o.x-o._ix)+Math.abs(o.z-o._iz)>1.5)continue;      // a jump (kickoff, snap): don't smear it
     o.x=o._ix+(o.x-o._ix)*alpha;o.y=o._iy+(o.y-o._iy)*alpha;o.z=o._iz+(o.z-o._iz)*alpha}
   const who=NET&&NET.role==='b'?[local]:players;
   for(const pl of who){pl._cf=pl.face;if(pl._if===undefined)continue;
@@ -1833,6 +2018,8 @@ function render(now){
     B.shoes.forEach(s=>{const f=pl.p[s.k];s.m.position.set(f.x,f.y,f.z);s.m.rotation.y=-pl.face+Math.PI/2});
     B.ring.position.set(pl.p.hip.x,0.04,pl.p.hip.z);
     if(B.tag)B.tag.position.set(pl.p.head.x,pl.p.head.y+0.75,pl.p.head.z);
+    const pa=pl.passT?(now-pl.passT)/1800:9;B.bubble.visible=pa<1;
+    if(pa<1){const pop=Math.min(1,pa*8);B.bubble.position.set(pl.p.head.x,pl.p.head.y+(B.tag?1.25:0.95)+pa*0.15,pl.p.head.z);B.bubble.scale.set(1.3*pop,0.65*pop,1);B.bubble.material.opacity=pa>0.8?(1-pa)*5:1}
   });
   me=local;
   // the wind-up: arrow on the grass the way you face, growing with the power
@@ -1912,8 +2099,9 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 showScore();
+if(VS_AI){document.querySelector('.note').textContent='You are RED vs the computer: first to 3, or the most goals in 5 minutes.';if(SOLO)document.body.classList.add('live')}
 if(NET){document.getElementById('replayHint').textContent='';document.body.classList.add('live');
-  document.querySelector('.note').textContent=local===red?'You are RED: score in the far goal.':'You are BLUE: score in the far goal.'}
+  document.querySelector('.note').textContent=(local.team==='red'?'You are RED':'You are BLUE')+': score in the far goal.'+(TWO?' Press F to call for a pass.':'')}
 kickOff();
 requestAnimationFrame(render);
 </script>
