@@ -46,6 +46,7 @@
   .final{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
     background:rgba(6,10,18,.55);pointer-events:none;text-shadow:0 4px 18px #000}
   .final.on{display:flex}
+  .final .again{pointer-events:auto;margin-top:14px;font:800 18px system-ui;padding:10px 22px;border:0;border-radius:12px;background:#ffd60a;color:#14213d;cursor:pointer}
   .final b{font:900 min(12vw,96px) system-ui;color:#ffd60a;letter-spacing:.06em}
   .final span{font:800 44px system-ui}
   .final em{font:800 26px system-ui;font-style:normal}
@@ -342,10 +343,17 @@ function doll(x,z){
 const BRIDGE=(()=>{try{return new URLSearchParams(location.search).has('duel')&&window.parent&&window.parent.__soccerDuel||null}catch(e){return null}})();
 // 1v1: slot 'a' (red, the host) and 'b' (blue). 2v2: 'a' and 'b' are red,
 // 'c' and 'd' blue; 'a' still hosts. A slot can be played by the computer.
+// Playing the computer: ?vs=ai (opened from the arcade, the site passes the
+// student's name and avatar in __soccerSolo). No network, but full match rules.
+const QS=new URLSearchParams(location.search);
+const VS_AI=!BRIDGE&&QS.get('vs')==='ai';
+const SOLO=(()=>{try{return VS_AI&&QS.has('solo')&&window.parent&&window.parent.__soccerSolo||null}catch(e){return null}})();
+const MATCHED=!!BRIDGE||VS_AI;                  // a real match: clock, first to 3, full time
 const TWO=!!(BRIDGE&&BRIDGE.mode==='2v2');
 const MY_SLOT=BRIDGE?(BRIDGE.slot||BRIDGE.role):'a';
 const NET=BRIDGE?{role:MY_SLOT==='a'?'a':'b'}:null;      // 'a' runs the game; everyone else sends keys
-const ROSTER=TWO?BRIDGE.players:BRIDGE?[{slot:'a',team:'red',...BRIDGE.red},{slot:'b',team:'blue',...BRIDGE.blue}]:[{slot:'a',team:'red'}];
+const ROSTER=TWO?BRIDGE.players:BRIDGE?[{slot:'a',team:'red',...BRIDGE.red},{slot:'b',team:'blue',...BRIDGE.blue}]
+  :VS_AI?[{slot:'a',team:'red',...(SOLO||{})},{slot:'b',team:'blue',ai:true}]:[{slot:'a',team:'red'}];
 const players=[];
 function newPlayer(info,x,z,face){
   const team=info.team,pl=doll(x,z);pl.team=team;pl.kit=KITS[team];pl.face=face;pl.dir=team==='red'?1:-1;
@@ -1617,11 +1625,11 @@ function kickStrike(){
    whole scene about 20 times a second; the blue player's computer ('b') sends
    back only what its keys are doing, and draws what it is sent, smoothed out. */
 const MATCH={goals:3,secs:300};
-let over=false,clockSteps=BRIDGE?MATCH.secs*60:0,sudden=false;
+let over=false,clockSteps=MATCHED?MATCH.secs*60:0,sudden=false;
 const scoreEl=document.getElementById('score');
 function showScore(){
   const nm=t=>{const ps=players.filter(p=>p.team===t);return ps.length?ps.map(p=>p.name.split(' ')[0]).join(' & '):KITS[t].name};
-  const secs=Math.ceil(clockSteps/60),clock=BRIDGE?(sudden?'NEXT GOAL WINS':Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')):'';
+  const secs=Math.ceil(clockSteps/60),clock=MATCHED?(sudden?'NEXT GOAL WINS':Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')):'';
   scoreEl.innerHTML=`<span style="color:${KITS.red.css}">${esc(nm('red'))}</span> ${score[0]} – ${score[1]} <span style="color:${KITS.blue.css}">${esc(nm('blue'))}</span>`+
     (clock?`<small>${clock}</small>`:'');
 }
@@ -1629,7 +1637,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let lastClockShown=-1;
 // the host's clock: it only runs while the ball is in play
 function matchClock(){
-  if(!BRIDGE||over)return;
+  if(!MATCHED||over)return;
   if(!celebrate&&!replay.on&&clockSteps>0)clockSteps--;
   const sec=Math.ceil(clockSteps/60);if(sec!==lastClockShown){lastClockShown=sec;showScore()}
   if(score[0]>=MATCH.goals||score[1]>=MATCH.goals)return;          // ended once the replay is over
@@ -1640,7 +1648,7 @@ function matchClock(){
 }
 // after a goal's replay: is that the game?
 function afterGoal(){
-  if(!BRIDGE)return false;
+  if(!MATCHED)return false;
   if(score[0]>=MATCH.goals||score[1]>=MATCH.goals||sudden||(clockSteps<=0&&score[0]!==score[1])){endMatch();return true}
   return false;
 }
@@ -1654,6 +1662,8 @@ function endMatch(left){
   el.classList.add('on');
   if(win)Crowd.goal();
   if(BRIDGE&&BRIDGE.done)setTimeout(()=>{try{BRIDGE.done({win,my,opp,left:left==='them'?true:left==='me'?'me':left==='host'?'host':undefined})}catch(e){}},3200);
+  else if(SOLO&&SOLO.done)setTimeout(()=>{try{SOLO.done({win,my,opp})}catch(e){}},3200);
+  else if(VS_AI){el.insertAdjacentHTML('beforeend','<button class="again" onclick="location.reload()">Play again</button>')}
 }
 // Sounds and the GOAL! flash happen on both screens: the host makes them and
 // also sends them along with the scene.
@@ -2017,6 +2027,7 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 showScore();
+if(VS_AI){document.querySelector('.note').textContent='You are RED vs the computer: first to 3, or the most goals in 5 minutes.';if(SOLO)document.body.classList.add('live')}
 if(NET){document.getElementById('replayHint').textContent='';document.body.classList.add('live');
   document.querySelector('.note').textContent=(local.team==='red'?'You are RED':'You are BLUE')+': score in the far goal.'+(TWO?' Press F to call for a pass.':'')}
 kickOff();
