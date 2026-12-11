@@ -1,0 +1,15 @@
+name = "orcutt-rumble"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# the game connects to wss://rumble.orcuttabove.com
+routes = [ { pattern = "rumble.orcuttabove.com", custom_domain = true } ]
+
+[[durable_objects.bindings]]
+name = "MATCH"
+class_name = "Match"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Match"]
