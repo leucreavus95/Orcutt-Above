@@ -557,27 +557,27 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612102358"></script>
-<script src="realm-art.js?v=202612102358"></script>
-<script src="realm-core.js?v=202612102358"></script>
-<script src="realm-ui.js?v=202612102358"></script>
-<script src="realm-battle.js?v=202612102358"></script>
-<script src="realm-figure.js?v=202612102358"></script>
-<script src="realm-creature.js?v=202612102358"></script>
-<script src="realm-hero.js?v=202612102358"></script>
-<script src="realm-roster.js?v=202612102358"></script>
-<script src="realm-scenes.js?v=202612102358"></script>
-<script src="realm-cut.js?v=202612102358"></script>
-<script src="realm-images.js?v=202612102358"></script>
-<script src="realm-worldart.js?v=202612102358"></script>
-<script src="realm-icons.js?v=202612102358"></script>
-<script src="video.js?v=202612102358"></script>
-<script src="soccer.js?v=202612102358"></script>
+<script src="realm-data.js?v=202612110133"></script>
+<script src="realm-art.js?v=202612110133"></script>
+<script src="realm-core.js?v=202612110133"></script>
+<script src="realm-ui.js?v=202612110133"></script>
+<script src="realm-battle.js?v=202612110133"></script>
+<script src="realm-figure.js?v=202612110133"></script>
+<script src="realm-creature.js?v=202612110133"></script>
+<script src="realm-hero.js?v=202612110133"></script>
+<script src="realm-roster.js?v=202612110133"></script>
+<script src="realm-scenes.js?v=202612110133"></script>
+<script src="realm-cut.js?v=202612110133"></script>
+<script src="realm-images.js?v=202612110133"></script>
+<script src="realm-worldart.js?v=202612110133"></script>
+<script src="realm-icons.js?v=202612110133"></script>
+<script src="video.js?v=202612110133"></script>
+<script src="soccer.js?v=202612110133"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612102358"></script>
+<script src="live.js?v=202612110133"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2027,12 +2027,13 @@ ARC_ART.soccer3d=`<rect width="320" height="140" fill="#14213d"/><rect y="0" wid
 function rumbleCard(s){
   const a=state.settings.arcade,fee=duelFee('soccer3d'),live=typeof duelReady==='function'&&duelReady();
   const n=live?duelOnline().filter(x=>!x.busy&&S(x.sid)&&S(x.sid).classId===s.classId).length:0,poor=s.coins<fee,r=s.duel||{w:0,l:0};
-  const ai=s.rumbleAI||{w:0,l:0};
+  const ai=s.rumbleAI||{w:0,l:0},af=aiFee(),aiPoor=s.coins<af;
+  const aiTxt=af?`1 vs AI: <span class="coin num">${af}</span>`:'1 vs AI is free';
   return`<div class="panel arc-card"><div class="arc-frame">${arcArt('soccer3d')}<span class="arc-new">3D · 1v1 · 2v2</span></div>
      <h3>Recess Rumble 3D</h3><p class="muted arc-s">3D soccer against the computer or classmates.</p>
      <p class="arc-best"><span>W–L <b class="num">${r.w||0}</b>–<b class="num">${r.l||0}</b> · vs AI <b class="num">${ai.w||0}</b>–<b class="num">${ai.l||0}</b></span>${n?`<span class="dot-on">${n} online</span>`:''}</p>
-     <div class="arc-go"><div class="row" style="justify-content:center;gap:6px;flex-wrap:nowrap"><button class="btn sm" data-a="rumbleAI" style="white-space:nowrap">1 vs AI</button><button class="btn sm pri" data-a="rumbleOpen" data-v="1v1" style="white-space:nowrap" ${live&&!poor?'':'disabled'}>1v1</button><button class="btn sm pri" data-a="rumbleOpen" data-v="2v2" style="white-space:nowrap" ${live&&!poor?'':'disabled'}>2v2</button></div>
-     <p class="muted small" style="margin:0;text-align:center">${!live?'1 vs AI is free. 1v1 and 2v2 need the live class site.':poor?`1 vs AI is free. You need ${fee-s.coins} more coins for 1v1 or 2v2.`:`1 vs AI is free · 1v1 or 2v2: <span class="coin num">${fee}</span>, winners get <span class="coin num">${rumblePrize()}</span> back`}</p></div></div>`}
+     <div class="arc-go"><div class="row" style="justify-content:center;gap:6px;flex-wrap:nowrap"><button class="btn sm" data-a="rumbleAI" style="white-space:nowrap" ${aiPoor?'disabled':''}>1 vs AI</button><button class="btn sm pri" data-a="rumbleOpen" data-v="1v1" style="white-space:nowrap" ${live&&!poor?'':'disabled'}>1v1</button><button class="btn sm pri" data-a="rumbleOpen" data-v="2v2" style="white-space:nowrap" ${live&&!poor?'':'disabled'}>2v2</button></div>
+     <p class="muted small" style="margin:0;text-align:center">${!live?`${aiTxt}. 1v1 and 2v2 need the live class site.`:poor?`${aiTxt} · You need ${fee-s.coins} more coins for 1v1 or 2v2.`:`${aiTxt} · 1v1 or 2v2: <span class="coin num">${fee}</span>, winners get <span class="coin num">${rumblePrize()}</span> back`}</p></div></div>`}
 function arcArt(id){const a=ARC_ART[id];if(!a)return'';return`<svg class="arc-art" viewBox="0 0 320 140" aria-hidden="true"><defs><pattern id="arcHatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0" stroke="#fff" stroke-width="1"/></pattern></defs>${a}</svg>`}
 const AR={cv:null,stop:null,flap:null};
 function arcLeft(s){const a=state.settings.arcade;if(s.aDay!==today()){s.aDay=today();s.aPlays=0}return a.daily>0?Math.max(0,a.daily-s.aPlays):Infinity}
@@ -2062,6 +2063,7 @@ const duelGameOf=d=>DUEL_GAMES[(d&&d.game)||'rally']?((d&&d.game)||'rally'):'ral
 // Desk Rally: pay the entry, get 1 coin back per point. Recess Rumble 3D: pay
 // the entry (10), and the winner gets a prize (5) back.
 const duelFee=g=>{if(typeof LIVE!=='undefined'&&LIVE.role==='teacher')return 0;const a=state.settings.arcade||{},f=+(g==='soccer3d'?(a.rumbleFee??10):(a.duelFee??5));return f>0?Math.floor(f):0};
+const aiFee=()=>{if(typeof LIVE!=='undefined'&&LIVE.role==='teacher')return 0;const v=+((state.settings.arcade||{}).rumbleAIFee??5);return v>0?Math.floor(v):0};
 const rumblePrize=()=>{const v=+((state.settings.arcade||{}).rumblePrize??5);return v>0?Math.floor(v):0};
 const feeTxt=g=>{const f=duelFee(g);if(!f)return'Free to play.';return g==='soccer3d'?`${f} coins per match, and the winner gets ${rumblePrize()} back.`:`Entry ${f} coins, and you get 1 back for every point you score.`};
 const nameOf=sid=>{const x=S(sid);return x?x.name:'A classmate'};
@@ -2239,7 +2241,7 @@ function soccerMount(host,s,d){
   setTimeout(()=>{try{f.focus()}catch(e){}},300);
   AR.stop=()=>{clearInterval(tick);removeEventListener('resize',keep);removeEventListener('scroll',keep,true);w.remove();window.__soccerDuel=null};
 }
-/* ---------- Recess Rumble 3D against the computer (free, nothing online) ---------- */
+/* ---------- Recess Rumble 3D against the computer (costs aiFee coins, nothing online) ---------- */
 function rumbleMount(){
   const host=document.getElementById('arcstage'),s=S(ui.sId);if(!host||!s||!ui.rumble||ui.rumble.phase!=='play')return;
   if(AR.stop){soccerPlace();return}
@@ -2259,7 +2261,7 @@ function rumbleScreen(s){
   if(ui.rumble.phase==='play')return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Recess Rumble 3D · vs the computer</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="rumbleQuit">Quit</button></div></div><div id="arcstage" class="stage arc soccerstage"></div><p class="muted" style="text-align:center">You're <b style="color:#ff5a68">RED</b>. First to 3, or the most goals in 5 minutes. Click the game first, then W A S D to run, hold J to shoot.</p></div>`;
   const r=ui.rumble.res||{},rec=s.rumbleAI||{w:0,l:0};
   return`<div class="arena duelover ${r.win?'won':''}" style="text-align:center"><h3 class="muted">Recess Rumble 3D · vs the computer</h3><h2 class="${r.win?'good':''}" style="font-size:44px;margin:0">${r.win?'You beat the computer!':'The computer won'}</h2><p class="big num">${r.my||0} – ${r.opp||0}</p>
-   <p class="muted">Your record vs the computer: <b class="num">${rec.w||0}</b> wins · <b class="num">${rec.l||0}</b> losses</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="rumbleAI">Play again</button><button class="btn" data-a="rumbleQuit">Back to the arcade</button></div></div>`;
+   <p class="muted">Your record vs the computer: <b class="num">${rec.w||0}</b> wins · <b class="num">${rec.l||0}</b> losses</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="rumbleAI" ${s.coins<aiFee()?'disabled':''}>Play again${aiFee()?` · <span class="coin num">${aiFee()}</span>`:''}</button><button class="btn" data-a="rumbleQuit">Back to the arcade</button></div></div>`;
 }
 function duelMount(){
   const host=document.getElementById('arcstage'),s=S(ui.sId),d=ui.duel;if(!host||!s||!d||d.phase!=='play')return;
@@ -2318,7 +2320,7 @@ function tArcade(){
   return`<div class="spread"><div><h2>Arcade</h2><p class="muted">Just-for-fun mini-games students pay coins to play. One play is one life. Arcade games never give coins, points or XP, so they only spend what students earned in class and the math arena.</p></div></div>
   <div class="stack"><div class="bgrid"><div class="panel stack"><h3>Access</h3><label class="chk"><input type="checkbox" id="set-arc" data-c="set" data-k="arcade.on" data-t="bool"${a.on?' checked':''}>Arcade is open to students</label>
     <div class="row"><label class="f">Coins per play<input type="number" id="set-acost" data-c="set" data-k="arcade.cost" data-t="int" value="${a.cost}" min="0"></label><label class="f">Plays per student per day (0 = no limit, the current setting)<input type="number" id="set-aday" data-c="set" data-k="arcade.daily" data-t="int" value="${a.daily}" min="0"></label></div>
-    <div class="row"><label class="f">Desk Rally duel entry (coins)<input type="number" id="set-dfee" data-c="set" data-k="arcade.duelFee" data-t="int" value="${a.duelFee??5}" min="0" max="50"></label><label class="f">Recess Rumble 3D cost per match<input type="number" id="set-rfee" data-c="set" data-k="arcade.rumbleFee" data-t="int" value="${a.rumbleFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D winner gets back<input type="number" id="set-rprize" data-c="set" data-k="arcade.rumblePrize" data-t="int" value="${a.rumblePrize??5}" min="0" max="50"></label></div>
+    <div class="row"><label class="f">Desk Rally duel entry (coins)<input type="number" id="set-dfee" data-c="set" data-k="arcade.duelFee" data-t="int" value="${a.duelFee??5}" min="0" max="50"></label><label class="f">Recess Rumble 3D cost per match<input type="number" id="set-rfee" data-c="set" data-k="arcade.rumbleFee" data-t="int" value="${a.rumbleFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D vs computer cost<input type="number" id="set-raifee" data-c="set" data-k="arcade.rumbleAIFee" data-t="int" value="${a.rumbleAIFee??5}" min="0" max="50"></label><label class="f">Recess Rumble 3D winner gets back<input type="number" id="set-rprize" data-c="set" data-k="arcade.rumblePrize" data-t="int" value="${a.rumblePrize??5}" min="0" max="50"></label></div>
     <p class="muted">Both players pay the entry when a duel starts and get 1 coin back for every point they score, up to the entry. The winner breaks even and nobody can come out ahead, so losing on purpose never pays. Set it to 0 to make duels free.</p>
     <p class="muted">Switch the arcade off during work time and on as a reward. It disappears from the student menu while it is off.</p></div>
    <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><p class="muted">More games will be listed here as they are added.</p></div></div>
@@ -3574,7 +3576,9 @@ const A={
   duelOpen(){if(!duelReady())return;ui.modal={type:'duel'};renderModal()},
   duelGame(d){ui.duelGame=d.v;renderModal()},
   rumbleOpen(d){if(!duelReady())return;ui.duelGame='soccer3d';ui.duelMode=d&&d.v==='2v2'?'2v2':'1v1';ui.modal={type:'duel'};renderModal()},
-  rumbleAI(){leaveGame();ui.rumble={phase:'play'};render()},
+  rumbleAI(){const s=S(ui.sId),f=aiFee();if(!s)return;
+    if(s.coins<f){toast(`You need ${f} coins to play the computer.`);return}
+    leaveGame();const was=s.coins;if(f){s.coins-=f;save()}ui.rumble={phase:'play',paid:f};render();if(f)countCoins(was,s.coins)},
   rumbleQuit(){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null;render()},
   soccerFull(){const f=document.querySelector('.soccerframe');if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{})},
   duelAsk(d){duelAsk(d.v,d.sid)},
