@@ -1,7 +1,7 @@
 name = "orcutt-rumble"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
-workers_dev = true
+workers_dev = false
 
 # the game connects to wss://rumble.orcuttabove.com
 routes = [ { pattern = "rumble.orcuttabove.com", custom_domain = true } ]
