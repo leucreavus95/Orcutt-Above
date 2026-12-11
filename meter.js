@@ -12,7 +12,7 @@ const MT_PRESETS=[
   {k:'disc',n:'Discussion',ic:'💬',d:'Table talk is fine. Keep it at a working volume.',lim:58},
   {k:'teacher',n:'Teacher only',ic:'🎓',d:'Only your voice is allowed. Students talking counts; you don’t.',lim:22},
 ];
-const MT={ctx:null,stream:null,an:null,timer:null,mode:null,s:0,over:0,under:0,loud:false,strikes:0,tUntil:0,win:[],train:null,test:false,mel:null,tLast:0};
+const MT={cal:null,ctx:null,stream:null,an:null,timer:null,mode:null,s:0,over:0,under:0,loud:false,strikes:0,tUntil:0,win:[],train:null,test:false,mel:null,tLast:0};
 function mtCfg(){const st=state.settings;if(!st.meter||typeof st.meter!=='object')st.meter={};const m=st.meter;
   if(!m.lim||typeof m.lim!=='object')m.lim={};MT_PRESETS.forEach(p=>{if(m.lim[p.k]==null)m.lim[p.k]=p.lim});if(m.beep==null)m.beep=true;return m}
 
@@ -73,6 +73,7 @@ function mtTick(){
   if(!MT.an)return;MT.an.getFloatFrequencyData(MT.spec);MT.an.getFloatTimeDomainData(MT.td);
   const fr=mtFrame(MT.spec,MT.td,MT.ctx.sampleRate),now=performance.now();
   if(MT.train){mtTrainTick(fr);return}
+  if(MT.cal){mtCalTick(fr);return}
   let teach=false;
   let pending=false;
   if((MT.mode==='teacher'||MT.test)&&fr.voiced){const t=mtIsTeacher(fr);
@@ -121,6 +122,32 @@ function mtDraw(teach){
 }
 function mtStop(){MT.mode=null;mtMicOff();const el=document.getElementById('mtv');if(el){el.classList.remove('on');el.innerHTML=''}try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
 
+/* ---------- baseline: record the class working, set the limit from it ---------- */
+const MT_CAL={silent:{secs:30,gap:6,say:'Have the class work silently, the way you want silent work to sound. Stay quiet yourself.',also:'teacher'},
+              disc:{secs:30,gap:8,say:'Have the class discuss at the volume you\u2019re happy with: normal table talk, not shouting.'}};
+async function mtCalOpen(k){MT.mode=null;MT.test=false;if(!await mtMic())return;MT.cal={k,phase:'ready',vals:[],s:0,t:0};mtCalDraw()}
+function mtCalTick(fr){const c=MT.cal;if(c.phase!=='rec')return;
+  // the same smoothing the meter uses, so the numbers line up with the bar
+  c.s+=(fr.lvl-c.s)*(fr.lvl>c.s?.35:.07);c.t+=40;if(c.t>600)c.vals.push(c.s);   // skip the first moment
+  const left=Math.max(0,Math.ceil(MT_CAL[c.k].secs-c.t/1000)),b=document.querySelector('.mtc-left'),bar=document.querySelector('.mtc-prog i'),lv=document.querySelector('.mtc-lvl i');
+  if(b)b.textContent=left;if(bar)bar.style.width=Math.min(100,c.t/10/MT_CAL[c.k].secs)+'%';if(lv)lv.style.width=Math.round(c.s)+'%';
+  if(c.t>=MT_CAL[c.k].secs*1000){const v=c.vals.slice().sort((a,b)=>a-b),q=f=>v[Math.min(v.length-1,Math.floor(v.length*f))];
+    c.avg=Math.round(v.reduce((a,b)=>a+b,0)/v.length);c.p95=Math.round(q(.95));c.lim=Math.max(5,Math.min(95,c.p95+MT_CAL[c.k].gap));c.phase='done';mtCalDraw()}
+}
+function mtCalDraw(){
+  const c=MT.cal,el=mtEl(),p=MT_PRESETS.find(x=>x.k===c.k),C=MT_CAL[c.k],old=mtCfg().lim[c.k];
+  el.classList.add('on');el.dataset.mode='cal';el.dataset.st='ok';
+  el.innerHTML=`<div class="mtv-in mtt"><h2>${p.ic} Set the ${esc(p.n)} level</h2>
+    ${c.phase==='ready'?`<p>${C.say} Recording takes ${C.secs} seconds. Nothing is saved except the noise level.</p>
+      <div class="row" style="justify-content:center"><button class="btn pri" data-a="mtCalGo">Start recording</button><button class="btn" data-a="mtCalCancel">Cancel</button></div>`
+    :c.phase==='rec'?`<p>Listening… <b class="mtc-left num">${C.secs}</b> seconds left</p><div class="mtt-prog mtc-prog"><i style="width:0"></i></div>
+      <div class="mtc-lvl" aria-hidden="true"><i></i></div><div class="row" style="justify-content:center"><button class="btn" data-a="mtCalCancel">Cancel</button></div>`
+    :`<p>Your room during ${esc(p.n.toLowerCase())} averaged <b class="num">${c.avg}</b>, with louder moments up to <b class="num">${c.p95}</b>.</p>
+      <p class="mtc-new">New limit: <b class="num">${c.lim}</b> <small>(was ${old})</small></p>
+      ${C.also?`<label class="row" style="gap:8px;justify-content:center"><input type="checkbox" id="mtc-also" checked> Use it for Teacher only too (students should be just as quiet)</label>`:''}
+      <div class="row" style="justify-content:center"><button class="btn pri" data-a="mtCalSave">Use this limit</button><button class="btn" data-a="mtCalRedo">Record again</button><button class="btn" data-a="mtCalCancel">Cancel</button></div>`}</div>`;
+}
+
 /* ---------- training: read for about 20 seconds ---------- */
 const MT_READ='Good morning, everyone. Take out your notebooks and a pencil. Today we are working on ratios and proportional relationships. Look at the first problem on the board. If a recipe uses three cups of flour for every two cups of sugar, how much sugar do we need for nine cups of flour? Talk it through in your head first. Remember to show your work, label your units, and check whether your answer makes sense. When you finish, raise your hand and wait quietly. Great job staying focused today.';
 async function mtTrainOpen(){
@@ -158,6 +185,14 @@ const METER_ACTIONS={
   mtReset(){MT.strikes=0;mtDraw(false)},
   mtFull(){const el=document.getElementById('mtv');try{document.fullscreenElement?document.exitFullscreen():el.requestFullscreen()}catch(e){}},
   mtTrainOpen(){MT.test=false;mtTrainOpen()},
+  mtCalOpen(d){mtCalOpen(d.v)},
+  mtCalGo(){if(!MT.cal)return;Object.assign(MT.cal,{phase:'rec',vals:[],s:0,t:0});mtCalDraw()},
+  mtCalRedo(){if(!MT.cal)return;Object.assign(MT.cal,{phase:'rec',vals:[],s:0,t:0});mtCalDraw()},
+  mtCalCancel(){MT.cal=null;mtStop()},
+  mtCalSave(){const c=MT.cal;if(!c||c.phase!=='done')return;const m=mtCfg(),also=document.getElementById('mtc-also');
+    m.lim[c.k]=c.lim;(m.base=m.base&&typeof m.base==='object'?m.base:{})[c.k]={avg:c.avg,p95:c.p95,at:Date.now()};
+    if(also&&also.checked&&MT_CAL[c.k].also)m.lim[MT_CAL[c.k].also]=c.lim;
+    save();MT.cal=null;mtStop();render();toast('Limit set from your room')},
   mtTrainGo(){MT.train={phase:'rec',frames:[],t:0};mtTrainDraw()},
   mtTrainCancel(){MT.train=null;MT.test=false;mtStop()},
   mtTrainSave(){const T=MT.trainDone;if(!T||!T.model)return;const m=mtCfg();m.voice=T.model;save();MT.test=false;mtStop();render();toast('Your voice is saved. Teacher only mode is ready.')},
@@ -173,6 +208,8 @@ function tMeter(){
   return`<div class="spread"><div><h2>Noise meter</h2><p class="muted">Put it on the projector. It listens through this computer's microphone and shows the class how loud the room is. Nothing is recorded or saved.</p></div></div>
    <div class="mt-cards">${MT_PRESETS.map(p=>`<div class="panel mt-card"><div class="mt-ic">${p.ic}</div><h3>${esc(p.n)}</h3><p class="muted">${esc(p.d)}</p>
      <label class="f">Limit: <b class="num" id="mtl-${p.k}">${m.lim[p.k]}</b><input type="range" min="5" max="95" value="${m.lim[p.k]}" data-c="mtLim" data-v="${p.k}" oninput="CH.mtLim(this)"></label>
+     ${MT_CAL[p.k]?`<p class="small muted mt-base">${m.base&&m.base[p.k]?`Set from your room ${ago(m.base[p.k].at)}: usually ${m.base[p.k].avg}, up to ${m.base[p.k].p95}.`:'Not set from your room yet.'}</p>
+       <button class="btn" data-a="mtCalOpen" data-v="${p.k}">🎙️ ${m.base&&m.base[p.k]?'Record again':'Record your room'}</button>`:''}
      <button class="btn pri" data-a="mtStart" data-v="${p.k}" ${p.k==='teacher'&&!v?'disabled':''}>Start ${esc(p.n)}</button>
      ${p.k==='teacher'&&!v?'<p class="small muted">Train it on your voice first (below).</p>':''}</div>`).join('')}</div>
    <div class="panel stack"><h3>🎓 Your voice</h3>
