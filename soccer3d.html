@@ -747,10 +747,11 @@ document.getElementById('snd').addEventListener('click',e=>{e.stopPropagation();
    cover the shot, read where it is going a beat late (so a good shot still
    beats them), dive for the corners, catch the soft ones and palm away the
    hard ones. Their bodies are a handful of balls the ball bounces off. */
-const GK={speed:0.06,react:16,miss:1.5,diveChance:0.6,catchBelow:0.22};
+// sharper for the bigger goal and faster players
+const GK={speed:0.07,react:13,miss:1.25,diveChance:0.8,catchBelow:0.22,diveMax:0.19};
 // body parts in the keeper's own frame: z across the goal, y up
 const GK_PARTS=[
-  {z:0,y:0.45,r:0.26},{z:0,y:0.95,r:0.3},{z:0,y:1.35,r:0.3},{z:0,y:1.78,r:0.22,head:1},
+  {z:0,y:0.45,r:0.26},{z:0,y:0.12,r:0.2,boot:1},{z:0,y:0.95,r:0.3},{z:0,y:1.35,r:0.3},{z:0,y:1.78,r:0.22,head:1},
   {z:-0.42,y:1.25,r:0.15,hand:1},{z:0.42,y:1.25,r:0.15,hand:1},
 ].map(p=>({...p,z:p.z*CH,y:p.y*CH,r:p.r*CH}));
 const GK_DIVE_HANDS=[{z:-0.35*CH,y:2.05*CH},{z:0.35*CH,y:2.05*CH}];
@@ -783,7 +784,7 @@ keepers.forEach(k=>{k.mesh.inner.rotation.y=k.s>0?0:Math.PI});
 const ptsOf=k=>{
   const c=Math.cos(k.roll),sn=Math.sin(k.roll),diving=k.dive>0||Math.abs(k.roll)>0.3;
   return GK_PARTS.map((p,i)=>{
-    const src=diving&&p.hand?GK_DIVE_HANDS[i-4]:p;
+    const src=diving&&p.hand?GK_DIVE_HANDS[i-5]:p;
     return{x:k.x,z:k.z+src.z*c+src.y*sn,y:k.y+src.y*c-src.z*sn,r:p.r,hand:p.hand};
   });
 };
@@ -829,14 +830,19 @@ function keeperStep(k){
         k.tz=Math.max(-GW+0.4,Math.min(GW-0.4,k.pz+k.err));
       }else{
         // otherwise stand between the ball and the middle of the goal
-        k.tz=Math.max(-1.8,Math.min(1.8,ball.z*0.22));k.t=99;
+        k.tz=Math.max(-2.6,Math.min(2.6,ball.z*0.3));k.t=99;   // lean toward the near post
       }
     }else if(k.t)k.t--;
     // dive when it is close and out of reach of a shuffle
-    if(coming&&!k.dive&&!k.up&&k.t<24&&k.t>2&&Math.abs(k.pz-k.z)>0.75&&Math.abs(k.pz)<GW+0.6&&Math.random()<GK.diveChance/6){
+    if(coming&&!k.dive&&!k.up&&k.t<24&&k.t>2&&Math.abs(k.pz-k.z)>1.0&&Math.abs(k.pz)<GW+0.6&&Math.random()<GK.diveChance/6){
       k.dive=34;k.dives=(k.dives||0)+1;k.diveDir=Math.sign(k.pz-k.z)||1;
-      k.diveV=Math.min(0.15,Math.abs(k.tz-k.z)/Math.max(6,k.t))*k.diveDir;
-      k.vy=k.py>1.4?0.16:0.09;
+      // the body falls sideways from the feet, so aim the feet short of the ball:
+      // that puts the chest and gloves where the ball will be
+      const aim=k.tz-k.diveDir*0.8*CH;
+      k.diveV=Math.max(0,Math.min(GK.diveMax,(aim-k.z)*k.diveDir/Math.max(6,k.t)))*k.diveDir;
+      // jump to the height the shot will be: low shots get a dive along the
+      // ground (a jump used to let rolling shots slip underneath)
+      k.vy=k.py>1.4*CH?0.16:k.py>0.8?0.07:0.02;
     }
   }
   if(k.dive){
@@ -2360,7 +2366,7 @@ function render(now){
 }
 // a probe, so the physics can be measured from outside while this is a test page
 window.__cam=(yaw)=>{camYawT=yaw;camYaw=yaw};
-window.__gk=GK;window.__keepers=keepers;window.__players=players;window.__net=()=>({over,score,clockSteps,replay:replay.on,buf:net.buf.length});
+window.__gk=GK;window.__keepers=keepers;window.__players=players;window.__local=()=>local;window.__net=()=>({over,score,clockSteps,replay:replay.on,buf:net.buf.length});
 window.__q=()=>({level:qLevel,ft:+qFt.toFixed(1),pr:renderer.getPixelRatio()});
 window.__ball=()=>({x:ball.x,y:ball.y,z:ball.z});
 window.__setBall=(x,y,z,vx,vy,vz)=>{ball.x=x;ball.y=y;ball.z=z;

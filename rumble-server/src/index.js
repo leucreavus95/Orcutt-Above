@@ -52,6 +52,7 @@ export default {
     const m = url.pathname.match(/^\/m\/([A-Za-z0-9_-]{6,64})$/);
     if (!m) return new Response('Orcutt Above · Recess Rumble server is running.', { headers: { 'content-type': 'text/plain' } });
     if (!ORIGINS.some(r => r.test(origin))) return new Response('Not allowed', { status: 403 });
-    return env.MATCH.get(env.MATCH.idFromName(m[1])).fetch(req);
+    // keep the match on the US west coast, near the school (wnam = western North America)
+    return env.MATCH.get(env.MATCH.idFromName(m[1]), { locationHint: 'wnam' }).fetch(req);
   },
 };
