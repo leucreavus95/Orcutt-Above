@@ -437,10 +437,15 @@ function duelChannel(mid,slot){
   ch.close=(removeLater)=>{ch.offs.forEach(f=>f());ch.offs=[];try{m.child('gone/'+me).onDisconnect().cancel()}catch(e){}if(removeLater)setTimeout(()=>m.remove().catch(()=>{}),4000)};
   // Games that stream the whole scene (Recess Rumble 3D): the host writes 's',
   // the guest writes its keys to 'in'. Each side reads the other's.
-  // (the arrival moment is noted here, not at the next frame, so the game can time things exactly)
-  on(m.child('s'),s=>{const v=s.val();if(v!=null){ch.oppState=v;ch.oppStateAt=performance.now()}});
+  // (the arrival moment is noted here, not at the next frame, so the game can time things exactly).
+  // It's noted on the GAME's clock: the game runs in its own frame, whose
+  // performance.now() started later than this page's, so the game hands us
+  // its clock as ch.clock. Using this page's clock put arrival times minutes
+  // off, which hid the ping and threw the guest's timing out.
+  ch.tnow=()=>{try{if(ch.clock)return ch.clock()}catch(e){}return performance.now()};
+  on(m.child('s'),s=>{const v=s.val();if(v!=null){ch.oppState=v;ch.oppStateAt=ch.tnow()}});
   // 1v1: the guest's keys are 'in'. 2v2: each guest's keys are 'in/<slot>'.
-  on(m.child('in'),s=>{const v=s.val();if(v==null)return;const t=performance.now();
+  on(m.child('in'),s=>{const v=s.val();if(v==null)return;const t=ch.tnow();
     if(typeof v==='string'){ch.oppInput=v;ch.oppInputAt=t;return}
     for(const k in v)if(v[k]!==ch.ins[k])ch.insAt[k]=t;ch.ins=v});
   ch.now=duelNow;ch.me=me;
@@ -471,7 +476,7 @@ function rumbleLane(ch,m,mid,slot){
     try{ws=new WebSocket(RUMBLE_WS+'/m/'+encodeURIComponent(mid)+'?u='+encodeURIComponent(me))}catch(e){ws=null;return}
     const sock=ws;
     sock.onopen=()=>{tries=0;lane(true);clearInterval(ping);ping=setInterval(()=>{try{sock.readyState===1&&sock.send('ping')}catch(e){}},20000)};
-    sock.onmessage=e=>{if(e.data==='pong')return;let x;try{x=JSON.parse(e.data)}catch(_){return}const t=performance.now();
+    sock.onmessage=e=>{if(e.data==='pong')return;let x;try{x=JSON.parse(e.data)}catch(_){return}const t=ch.tnow();
       if(x.k==='peers'){ch.fastPeers=Array.isArray(x.u)?x.u:[];return}
       if(x.k==='s'&&typeof x.v==='string'){ch.oppState=x.v;ch.oppStateAt=t}
       else if(x.k==='i'&&typeof x.v==='string'){
