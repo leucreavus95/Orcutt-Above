@@ -538,6 +538,18 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 @keyframes tiPan{to{background-position:-200% 0}}
 .tiplate .ti-ic{flex:none}
 @media (prefers-reduced-motion:reduce){.tiplate,.ti-medal,.ti-medal::after{animation:none!important}}
+/* teacher's message to every student, shown on top of everything */
+.ann{position:fixed;top:14px;left:50%;transform:translate(-50%,-140%);z-index:2147483000;width:min(560px,calc(100vw - 24px));
+  background:#14213d;color:#fff;border:3px solid #ffd60a;border-radius:18px;padding:14px 16px 12px;box-shadow:0 14px 50px rgba(0,0,0,.55);
+  display:flex;gap:12px;align-items:flex-start;visibility:hidden;transition:transform .35s cubic-bezier(.2,1.3,.4,1),visibility 0s .35s;font-family:system-ui,sans-serif}
+.ann.on{transform:translate(-50%,0);visibility:visible;transition:transform .35s cubic-bezier(.2,1.3,.4,1)}
+.ann .ann-ic{font-size:30px;line-height:1}
+.ann .ann-b{flex:1;min-width:0}
+.ann small{display:block;font:800 11px system-ui;letter-spacing:.14em;color:#ffd60a;margin-bottom:3px}
+.ann p{margin:0;font:600 17px/1.35 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+.ann button{align-self:center;flex:none;padding:9px 16px;border:0;border-radius:11px;background:#ffd60a;color:#14213d;font:800 15px system-ui;cursor:pointer}
+.annbtn.on{border-color:#ffd60a;color:#ffd60a}
+.anncur{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.4);border-radius:12px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -545,27 +557,27 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612102350"></script>
-<script src="realm-art.js?v=202612102350"></script>
-<script src="realm-core.js?v=202612102350"></script>
-<script src="realm-ui.js?v=202612102350"></script>
-<script src="realm-battle.js?v=202612102350"></script>
-<script src="realm-figure.js?v=202612102350"></script>
-<script src="realm-creature.js?v=202612102350"></script>
-<script src="realm-hero.js?v=202612102350"></script>
-<script src="realm-roster.js?v=202612102350"></script>
-<script src="realm-scenes.js?v=202612102350"></script>
-<script src="realm-cut.js?v=202612102350"></script>
-<script src="realm-images.js?v=202612102350"></script>
-<script src="realm-worldart.js?v=202612102350"></script>
-<script src="realm-icons.js?v=202612102350"></script>
-<script src="video.js?v=202612102350"></script>
-<script src="soccer.js?v=202612102350"></script>
+<script src="realm-data.js?v=202612102358"></script>
+<script src="realm-art.js?v=202612102358"></script>
+<script src="realm-core.js?v=202612102358"></script>
+<script src="realm-ui.js?v=202612102358"></script>
+<script src="realm-battle.js?v=202612102358"></script>
+<script src="realm-figure.js?v=202612102358"></script>
+<script src="realm-creature.js?v=202612102358"></script>
+<script src="realm-hero.js?v=202612102358"></script>
+<script src="realm-roster.js?v=202612102358"></script>
+<script src="realm-scenes.js?v=202612102358"></script>
+<script src="realm-cut.js?v=202612102358"></script>
+<script src="realm-images.js?v=202612102358"></script>
+<script src="realm-worldart.js?v=202612102358"></script>
+<script src="realm-icons.js?v=202612102358"></script>
+<script src="video.js?v=202612102358"></script>
+<script src="soccer.js?v=202612102358"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612102350"></script>
+<script src="live.js?v=202612102358"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1471,7 +1483,7 @@ function render(){
     <div id="status" class="status${store.status==='saving'?' saving':store.status==='error'||store.kind==='none'?' warn':''}">${statusText()}</div></header>
     <div class="proto">Prototype: both sides are open here so you can test them. A live version puts the teacher side behind your own login.</div>`;
   h+=stu?renderStudent():renderTeacher();
-  $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();tFit();
+  $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();tFit();annSync();
 }
 
 /* ---------- navigation icons and section colours ---------- */
@@ -3427,6 +3439,14 @@ function renderModal(){
     setTimeout(()=>{const i=document.getElementById('pw-1');if(i)i.focus()},50);return}
   if(m.type==='duel'||m.type==='invite'||m.type==='pend'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true">${m.type==='duel'?duelListSheet():m.type==='pend'?pendSheet():inviteSheet()}</div></div>`;return}
   if(m.type==='arcinfo'){const g=ARCADE.find(x=>x.id===m.id),st=S(ui.sId),top=arcTop(g.id,st.classId,5);el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><button class="btn sm" data-a="close">Close</button></div><div class="arc-frame" style="margin:0">${arcArt(g.id)}</div><p>${esc(g.d)}</p><p class="muted small">${esc(g.hint)}</p>${g.id==='pong'?`<p class="muted small">Live 1-on-1 duels: first to 5. ${feeTxt()}</p>`:''}<h3 style="margin-top:6px">Class top 5</h3><div class="feed">${top.map((x,i)=>`<div><span><b class="num">${i+1}</b> &nbsp;${esc(x.name)}</span><b class="num">${arcBest(x,g.id)}</b></div>`).join('')||'<p class="muted">No scores in your class yet. Set the first one.</p>'}</div></div></div>`;return}
+  if(m.type==='ann'){const a=annLive();
+    el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Message students"><h3>📢 Message every student</h3>
+      <p class="muted">It pops up on top of whatever they're doing, on every page and in every game, until they tap OK. Students who sign in later see it too, until you take it down.</p>
+      ${a?`<div class="stack" style="gap:6px"><b class="small">Showing now · sent ${ago(a.at)}</b><div class="anncur">${esc(a.text)}</div><div class="row"><button class="btn danger" data-a="annClear">Take it down</button></div></div>`:''}
+      <label class="f">${a?'Send a new message instead':'Message'}<textarea id="ann-txt" maxlength="280" rows="3" placeholder="e.g. 5 minutes left! Finish your Zearn lesson."></textarea></label>
+      <p id="ann-err" class="bad" role="alert"></p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Close</button><button class="btn pri" data-a="annSend">Send to all students</button></div></div></div>`;
+    setTimeout(()=>{const t=document.getElementById('ann-txt');if(t)t.focus()},50);return}
   if(m.type==='online'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true" aria-label="Students online">${tpSheet()}</div></div>`;return}
   if(m.type==='shop'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal shopm" role="dialog" aria-modal="true" aria-label="Shop item">${shopSheet(m)}</div></div>`;return}
   if(m.type==='award'){
@@ -3544,6 +3564,12 @@ const A={
   shopView(d){ui.modal={type:'shop',id:d.v,phase:'view'};renderModal()},
   shopWear(d){const s=S(ui.sId),i=ITEM[d.v];if(!i||!owns(s,i.id))return;s.equip[i.slot]=i.id;save();ui.modal=null;render();toast(['banner','frame','title'].includes(i.slot)?'Now using '+i.name:'Now wearing '+i.name)},
   shopHide(){ui.shopHide=!ui.shopHide;render()},
+  annOpen(){ui.modal={type:'ann'};renderModal()},
+  annSend(){const t=document.getElementById('ann-txt'),txt=(t&&t.value||'').trim();
+    if(!txt){const e=document.getElementById('ann-err');if(e)e.textContent='Type a message first.';return}
+    state.settings.ann={id:uid(),text:txt.slice(0,280),at:Date.now()};save();ui.modal=null;render();toast('Message sent to every student')},
+  annClear(){delete state.settings.ann;save();ui.modal=null;render();toast('Message taken down')},
+  annOk(){const a=annLive();if(a){ANN.mem[annKey()]=a.id;try{localStorage.setItem(annKey(),a.id)}catch(e){}}annSync()},
   onlineOpen(){ui.modal={type:'online'};renderModal()},
   duelOpen(){if(!duelReady())return;ui.modal={type:'duel'};renderModal()},
   duelGame(d){ui.duelGame=d.v;renderModal()},
@@ -3624,10 +3650,30 @@ function wire(){
 }
 /* ============================================================ LIVE SITE (Firebase) */
 function liveBusy(){const a=document.activeElement;return(ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(ui.game&&!ui.game.over)||(typeof rlUI==='function'&&rlUI().b)||ui.modal||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
+// The teacher's message: kept in the teacher's settings, which every signed-in
+// student is already listening to, so it arrives within a second or two.
+const ANN={shown:null,mem:{}};
+// remembered per student, so on a shared Chromebook each student still sees it
+const annKey=()=>'oa.annSeen.'+(ui.sId||'');
+function annSeen(){const k=annKey();if(k in ANN.mem)return ANN.mem[k];try{return ANN.mem[k]=localStorage.getItem(k)}catch(e){return null}}
+function annLive(){const a=state&&state.settings&&state.settings.ann;return a&&a.text?a:null}
+function annSync(){
+  let el=document.getElementById('ann');
+  if(!el){el=document.createElement('div');el.id='ann';el.className='ann';el.setAttribute('role','alert');document.body.appendChild(el)}
+  const a=annLive(),forStudent=(store.kind==='live'&&LIVE.role==='student')||ui.mode==='student';
+  if(!a||!forStudent||a.id===annSeen()){el.classList.remove('on');ANN.shown=null;return}
+  if(ANN.shown===a.id&&el.classList.contains('on'))return;
+  el.innerHTML=`<div class="ann-ic">📢</div><div class="ann-b"><small>MESSAGE FROM YOUR TEACHER</small><p>${esc(a.text)}</p></div><button data-a="annOk">OK</button>`;
+  requestAnimationFrame(()=>el.classList.add('on'));
+  if(ANN.shown!==a.id)annChime();
+  ANN.shown=a.id;
+}
+function annChime(){try{const C=window.__annAC||(window.__annAC=new (window.AudioContext||window.webkitAudioContext)()),t=C.currentTime;
+  [784,1047].forEach((f,i)=>{const o=C.createOscillator(),g=C.createGain();o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+i*0.14);g.gain.exponentialRampToValueAtTime(0.18,t+i*0.14+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.14+0.35);o.connect(g).connect(C.destination);o.start(t+i*0.14);o.stop(t+i*0.14+0.4)})}catch(e){}}
 function liveSoon(){clearTimeout(store.rt);if(liveBusy()){store.rt=setTimeout(liveSoon,1500);return}render()}
 async function liveBoot(){
   store.kind='live';store.status='saved';ui.live={phase:'loading'};wire();render();
-  LIVE.onChange=()=>{try{raidSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
+  LIVE.onChange=()=>{try{raidSync()}catch(e){console.warn(e)}try{annSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
   let who=null;try{who=await lWhoAmI()}catch(e){}
   if(who&&who.role==='teacher')return liveEnterTeacher(who.user);
   if(who&&who.role==='student')return liveEnterStudent(who.sess);
@@ -3680,12 +3726,13 @@ function liveRender(){
   if(!teacher&&LIVE.role==='student'){const me=S(ui.sId);if(me&&!me.pwSet&&!ui.pwAsked&&!ui.modal){ui.pwAsked=true;ui.modal={type:'setpw'};setTimeout(renderModal,0)}}
   let h=`<header class="top"><div class="brand"><i></i>Orcutt Above</div>
     ${teacher?`<div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student preview</button></div>`:'<span></span>'}
-    <div class="row" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
+    <div class="row" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher&&!stu?`<button class="btn sm annbtn${annLive()?' on':''}" data-a="annOpen" title="Send a message every student sees">📢 ${annLive()?'Message is up':'Message students'}</button>`:''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
   if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Students to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
   h+=stu?renderStudent():renderTeacher();
   $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();tFit();
   if(!teacher)duelSetBusy(duelIsBusy());
+  annSync();
 }
 async function start(snap){
   if(typeof LIVE!=='undefined'&&LIVE.on&&!window.claude)return liveBoot();
