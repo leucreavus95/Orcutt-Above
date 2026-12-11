@@ -551,6 +551,24 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .ann button{align-self:center;flex:none;padding:9px 16px;border:0;border-radius:11px;background:#ffd60a;color:#14213d;font:800 15px system-ui;cursor:pointer}
 .annbtn.on{border-color:#ffd60a;color:#ffd60a}
 .anncur{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.4);border-radius:12px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* voice points */
+.vbox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 12px 14px;margin:8px 0 6px;border-radius:20px;background:rgba(255,95,126,.06);border:1px solid rgba(255,95,126,.18)}
+.vmic{width:132px;height:132px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ff8fa5,#ff3d68);box-shadow:0 10px 34px rgba(255,61,104,.35);display:grid;place-items:center;transition:transform .15s}
+.vmic svg{width:58px;height:58px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.vmic:active{transform:scale(.95)}.vmic:disabled{opacity:.35;cursor:default}
+.vmic.on{animation:vpulse 1.1s ease-in-out infinite}
+@keyframes vpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,61,104,.55)}50%{box-shadow:0 0 0 22px rgba(255,61,104,0)}}
+@media (prefers-reduced-motion:reduce){.vmic.on{animation:none;outline:4px solid #ff8fa5}}
+.vstate{margin:0;font:800 15px system-ui;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.vheard{margin:0;min-height:1.4em;font-size:19px;text-align:center;max-width:560px}
+.vmsg{margin:0;text-align:center}
+.vpick{width:100%;max-width:560px;text-align:center}.vpick .row{justify-content:center;margin-top:8px}
+.vtype{display:flex;gap:8px;width:100%;max-width:520px;margin-top:6px}.vtype input{flex:1;min-width:0}
+.vhelp ul{margin:6px 0;padding-left:20px}.vhelp li{margin:2px 0}.vhelp p{margin:6px 0 0}
+.vhist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.vh{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.vh>b{min-width:38px;font-size:20px}.vh span{flex:1;min-width:0;display:flex;flex-direction:column}.vh small{opacity:.6}
+.vh.undone{opacity:.45}.vh.undone>b{text-decoration:line-through}.vh em{font-style:normal;opacity:.7;font-size:13px}
 </style>
 </head>
 <body>
@@ -558,27 +576,28 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612110304"></script>
-<script src="realm-art.js?v=202612110304"></script>
-<script src="realm-core.js?v=202612110304"></script>
-<script src="realm-ui.js?v=202612110304"></script>
-<script src="realm-battle.js?v=202612110304"></script>
-<script src="realm-figure.js?v=202612110304"></script>
-<script src="realm-creature.js?v=202612110304"></script>
-<script src="realm-hero.js?v=202612110304"></script>
-<script src="realm-roster.js?v=202612110304"></script>
-<script src="realm-scenes.js?v=202612110304"></script>
-<script src="realm-cut.js?v=202612110304"></script>
-<script src="realm-images.js?v=202612110304"></script>
-<script src="realm-worldart.js?v=202612110304"></script>
-<script src="realm-icons.js?v=202612110304"></script>
-<script src="video.js?v=202612110304"></script>
-<script src="soccer.js?v=202612110304"></script>
+<script src="realm-data.js?v=202612110425"></script>
+<script src="realm-art.js?v=202612110425"></script>
+<script src="realm-core.js?v=202612110425"></script>
+<script src="realm-ui.js?v=202612110425"></script>
+<script src="realm-battle.js?v=202612110425"></script>
+<script src="realm-figure.js?v=202612110425"></script>
+<script src="realm-creature.js?v=202612110425"></script>
+<script src="realm-hero.js?v=202612110425"></script>
+<script src="realm-roster.js?v=202612110425"></script>
+<script src="realm-scenes.js?v=202612110425"></script>
+<script src="realm-cut.js?v=202612110425"></script>
+<script src="realm-images.js?v=202612110425"></script>
+<script src="realm-worldart.js?v=202612110425"></script>
+<script src="realm-icons.js?v=202612110425"></script>
+<script src="voice.js?v=202612110425"></script>
+<script src="video.js?v=202612110425"></script>
+<script src="soccer.js?v=202612110425"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612110304"></script>
+<script src="live.js?v=202612110425"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1351,6 +1370,7 @@ function playerCard(s){
 /* ============================================================ STATE */
 let state=null;
 const ui={mode:'teacher',tTab:'roster',classId:null,multi:false,sel:[],sort:'name',sId:null,sTab:'card',slot:'look',shopSlot:'top',arc:null,game:null,drop:null,modal:null,sample:null,logClass:'all'};
+if(/^#voice/.test(location.hash))ui.tTab='voice';   // a home-screen shortcut to orcuttabove.com/#voice opens straight to Voice
 const store={db:null,kind:'none',writing:false,dirty:false,timer:null,status:'saved'};
 
 function defaultState(){
@@ -1491,6 +1511,7 @@ function render(){
 /* ---------- navigation icons and section colours ---------- */
 const NAVI={
  videos:'<rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M10.4 9.6l4.8 2.4-4.8 2.4z"/>',
+ voice:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>',
  tables:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  card:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="10" r="3"/><path d="M7 17c1.2-2 3-3 5-3s3.8 1 5 3"/>',
  realm:'<path d="M12 2l3 6 6 1-4.5 4.2L18 20l-6-3.4L6 20l1.5-6.8L3 9l6-1z"/>',
@@ -1510,14 +1531,14 @@ const NAVI={
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 };
 const NAVC={card:'#ffd60a',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
- videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
+ videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',voice:'#ff5f7e',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
 const navIcon=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${NAVI[k]||NAVI.card}</svg>`;
 /* ---------- teacher ---------- */
-const TTABS=[['roster','Classes'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['videos','Video break'],['settings','Settings']];
+const TTABS=[['roster','Classes'],['voice','Voice'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['videos','Video break'],['settings','Settings']];
 function renderTeacher(){
   if(!C(ui.classId))ui.classId=state.classes[0]?state.classes[0].id:null;
-  const body={roster:tRoster,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,videos:tVideos,settings:tSettings}[ui.tTab]();
-  const groups=[['Class',['roster','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm','videos']],['',['settings']]];
+  const body={roster:tRoster,voice:tVoice,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,videos:tVideos,settings:tSettings}[ui.tTab]();
+  const groups=[['Class',['roster','voice','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm','videos']],['',['settings']]];
   const nm=Object.fromEntries(TTABS);
   return`<div class="shell" style="--sec:${NAVC[ui.tTab==='arcade'?'arcade_t':ui.tTab==='realm'?'realm_t':ui.tTab]||'#ffd60a'}"><nav class="side" aria-label="Teacher">${groups.map(([g,ks])=>`${g?`<span class="sgrp">${g}</span>`:'<span class="sgrp sp"></span>'}${ks.map(k=>`<button data-a="ttab" data-v="${k}" aria-current="${ui.tTab===k}" style="--c:${NAVC[k==='arcade'?'arcade_t':k==='realm'?'realm_t':k]}">${navIcon(k==='arcade'?'arcade':k==='realm'?'realm':k)}<span>${nm[k]}</span></button>`).join('')}`).join('')}</nav><main class="main">${body}</main></div>`;
 }
@@ -3710,9 +3731,11 @@ const CH={
 };
 if(typeof REALM_CHANGE!=='undefined')Object.assign(CH,REALM_CHANGE,REALM_TCHANGE);
 if(typeof VIDEO_ACTIONS!=='undefined')Object.assign(A,VIDEO_ACTIONS);
+if(typeof VOICE_ACTIONS!=='undefined')Object.assign(A,VOICE_ACTIONS);
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
   document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(el&&!el.disabled&&A[el.dataset.a])A[el.dataset.a](el.dataset,el,ev)});
+  document.addEventListener('submit',ev=>{const f=ev.target.closest('[data-c=vType]');if(!f)return;ev.preventDefault();const t=document.getElementById('v-txt');const v=t&&t.value.trim();if(v)vRun(v)});
   document.addEventListener('change',ev=>{const el=ev.target.closest('[data-c]');if(el&&CH[el.dataset.c])CH[el.dataset.c](el)});
   document.addEventListener('keydown',ev=>{
     if(typeof rlKey==='function'&&!/INPUT|SELECT/.test(ev.target.tagName)&&rlKey(ev))return;
