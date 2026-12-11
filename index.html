@@ -519,6 +519,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .arc-card h3{margin:2px 0 0;font-size:20px;line-height:1.1}
 .arc-s{margin:0;font-size:14px;line-height:1.3;min-height:2.6em}
 .arc-best{margin:0;display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--muted,#aaa)}.arc-best b{color:inherit;color:#fff}
+.ropts{display:flex;justify-content:center;gap:8px;width:100%}.ropt{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.ropt .btn{width:100%;white-space:nowrap}.ropt .coin,.ropt .rfree{font-size:13px}.rfree{font-weight:700;color:var(--good,#3ddc97)}.arc-go .rnote{margin:2px 0 0;font-size:12px;text-align:center;line-height:1.35}.rnote .coin{vertical-align:-2px}
 .arc-go{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}.arc-go p{margin:0;font-size:12px}
 .arc-info{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:2px solid #2a2433;background:rgba(255,255,255,.92);color:#2a2433;font:700 14px/1 Georgia,serif;cursor:pointer;display:grid;place-items:center;padding:0}
 .arc-info:hover{background:#ffd60a}
@@ -557,27 +558,27 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612110133"></script>
-<script src="realm-art.js?v=202612110133"></script>
-<script src="realm-core.js?v=202612110133"></script>
-<script src="realm-ui.js?v=202612110133"></script>
-<script src="realm-battle.js?v=202612110133"></script>
-<script src="realm-figure.js?v=202612110133"></script>
-<script src="realm-creature.js?v=202612110133"></script>
-<script src="realm-hero.js?v=202612110133"></script>
-<script src="realm-roster.js?v=202612110133"></script>
-<script src="realm-scenes.js?v=202612110133"></script>
-<script src="realm-cut.js?v=202612110133"></script>
-<script src="realm-images.js?v=202612110133"></script>
-<script src="realm-worldart.js?v=202612110133"></script>
-<script src="realm-icons.js?v=202612110133"></script>
-<script src="video.js?v=202612110133"></script>
-<script src="soccer.js?v=202612110133"></script>
+<script src="realm-data.js?v=202612110149"></script>
+<script src="realm-art.js?v=202612110149"></script>
+<script src="realm-core.js?v=202612110149"></script>
+<script src="realm-ui.js?v=202612110149"></script>
+<script src="realm-battle.js?v=202612110149"></script>
+<script src="realm-figure.js?v=202612110149"></script>
+<script src="realm-creature.js?v=202612110149"></script>
+<script src="realm-hero.js?v=202612110149"></script>
+<script src="realm-roster.js?v=202612110149"></script>
+<script src="realm-scenes.js?v=202612110149"></script>
+<script src="realm-cut.js?v=202612110149"></script>
+<script src="realm-images.js?v=202612110149"></script>
+<script src="realm-worldart.js?v=202612110149"></script>
+<script src="realm-icons.js?v=202612110149"></script>
+<script src="video.js?v=202612110149"></script>
+<script src="soccer.js?v=202612110149"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612110133"></script>
+<script src="live.js?v=202612110149"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2028,12 +2029,14 @@ function rumbleCard(s){
   const a=state.settings.arcade,fee=duelFee('soccer3d'),live=typeof duelReady==='function'&&duelReady();
   const n=live?duelOnline().filter(x=>!x.busy&&S(x.sid)&&S(x.sid).classId===s.classId).length:0,poor=s.coins<fee,r=s.duel||{w:0,l:0};
   const ai=s.rumbleAI||{w:0,l:0},af=aiFee(),aiPoor=s.coins<af;
-  const aiTxt=af?`1 vs AI: <span class="coin num">${af}</span>`:'1 vs AI is free';
+  const price=f=>f?`<span class="coin num">${f}</span>`:'<span class="rfree">Free</span>';
+  const opt=(a,v,label,f,on,pri)=>`<div class="ropt"><button class="btn sm${pri?' pri':''}" data-a="${a}"${v?` data-v="${v}"`:''} ${on?'':'disabled'}>${label}</button>${price(f)}</div>`;
+  const note=!live?'1v1 and 2v2 need the live class site.':poor?`You need ${fee-s.coins} more coins to play classmates.`:rumblePrize()?`Beat a classmate to win <span class="coin num">${rumblePrize()}</span> back.`:'';
   return`<div class="panel arc-card"><div class="arc-frame">${arcArt('soccer3d')}<span class="arc-new">3D · 1v1 · 2v2</span></div>
      <h3>Recess Rumble 3D</h3><p class="muted arc-s">3D soccer against the computer or classmates.</p>
      <p class="arc-best"><span>W–L <b class="num">${r.w||0}</b>–<b class="num">${r.l||0}</b> · vs AI <b class="num">${ai.w||0}</b>–<b class="num">${ai.l||0}</b></span>${n?`<span class="dot-on">${n} online</span>`:''}</p>
-     <div class="arc-go"><div class="row" style="justify-content:center;gap:6px;flex-wrap:nowrap"><button class="btn sm" data-a="rumbleAI" style="white-space:nowrap" ${aiPoor?'disabled':''}>1 vs AI</button><button class="btn sm pri" data-a="rumbleOpen" data-v="1v1" style="white-space:nowrap" ${live&&!poor?'':'disabled'}>1v1</button><button class="btn sm pri" data-a="rumbleOpen" data-v="2v2" style="white-space:nowrap" ${live&&!poor?'':'disabled'}>2v2</button></div>
-     <p class="muted small" style="margin:0;text-align:center">${!live?`${aiTxt}. 1v1 and 2v2 need the live class site.`:poor?`${aiTxt} · You need ${fee-s.coins} more coins for 1v1 or 2v2.`:`${aiTxt} · 1v1 or 2v2: <span class="coin num">${fee}</span>, winners get <span class="coin num">${rumblePrize()}</span> back`}</p></div></div>`}
+     <div class="arc-go"><div class="ropts">${opt('rumbleAI','','1 vs AI',af,!aiPoor,false)}${opt('rumbleOpen','1v1','1v1',fee,live&&!poor,true)}${opt('rumbleOpen','2v2','2v2',fee,live&&!poor,true)}</div>
+     ${note?`<p class="muted rnote">${note}</p>`:''}</div></div>`}
 function arcArt(id){const a=ARC_ART[id];if(!a)return'';return`<svg class="arc-art" viewBox="0 0 320 140" aria-hidden="true"><defs><pattern id="arcHatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0" stroke="#fff" stroke-width="1"/></pattern></defs>${a}</svg>`}
 const AR={cv:null,stop:null,flap:null};
 function arcLeft(s){const a=state.settings.arcade;if(s.aDay!==today()){s.aDay=today();s.aPlays=0}return a.daily>0?Math.max(0,a.daily-s.aPlays):Infinity}
