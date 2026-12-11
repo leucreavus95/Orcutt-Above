@@ -443,10 +443,45 @@ function duelChannel(mid,slot){
   on(m.child('in'),s=>{const v=s.val();if(v==null)return;const t=performance.now();
     if(typeof v==='string'){ch.oppInput=v;ch.oppInputAt=t;return}
     for(const k in v)if(v[k]!==ch.ins[k])ch.insAt[k]=t;ch.ins=v});
-  ch.state=v=>m.child('s').set(v).catch(()=>{});
-  ch.input=v=>m.child(slot?'in/'+slot:'in').set(v).catch(()=>{});
   ch.now=duelNow;ch.me=me;
+  // Fast lane: the Rumble server on Cloudflare passes the scene and keys
+  // straight between players. Firebase is still used for anyone not on it.
+  rumbleLane(ch,m,mid,slot);
+  ch.state=v=>{const fast=ch.fastSend({k:'s',v});if(!fast||ch.slowPeers())m.child('s').set(v).catch(()=>{})};
+  ch.input=v=>{const fast=ch.fastSend(slot?{k:'i',slot,v}:{k:'i',v});if(!fast||ch.slowPeers())m.child(slot?'in/'+slot:'in').set(v).catch(()=>{})};
   return ch;
+}
+
+/* ---------- Recess Rumble fast lane (rumble-server/ on Cloudflare) ---------- */
+const RUMBLE_WS=(()=>{try{const o=localStorage.getItem('rumble.ws');if(o)return o}catch(e){}return'wss://rumble.orcuttabove.com'})();
+function rumbleLane(ch,m,mid,slot){
+  const me=ch.me;let ws=null,tries=0,closed=false,ping=null;
+  ch.fastPeers=[];ch.fastMap={};ch.fastOn=false;
+  // everyone says in Firebase whether they're on the fast lane, so a sender
+  // knows if anyone still needs the Firebase copy
+  const lane=on=>{ch.fastOn=on;m.child('fast/'+me).set(on).catch(()=>{})};
+  lane(false);
+  const fref=m.child('fast'),ffn=s=>{ch.fastMap=s.val()||{}};fref.on('value',ffn,()=>{});ch.offs.push(()=>fref.off('value',ffn));
+  ch.slowPeers=()=>{for(const u in ch.fastMap)if(u!==me&&!ch.goneUids[u]&&!(ch.fastMap[u]&&ch.fastPeers.includes(u)))return true;
+    // until a peer has said anything, keep the Firebase copy going
+    return!Object.keys(ch.fastMap).some(u=>u!==me)};
+  ch.fastSend=o=>{if(ws&&ws.readyState===1){try{ws.send(JSON.stringify(o));return true}catch(e){}}return false};
+  const open=()=>{
+    if(closed)return;
+    try{ws=new WebSocket(RUMBLE_WS+'/m/'+encodeURIComponent(mid)+'?u='+encodeURIComponent(me))}catch(e){ws=null;return}
+    const sock=ws;
+    sock.onopen=()=>{tries=0;lane(true);clearInterval(ping);ping=setInterval(()=>{try{sock.readyState===1&&sock.send('ping')}catch(e){}},20000)};
+    sock.onmessage=e=>{if(e.data==='pong')return;let x;try{x=JSON.parse(e.data)}catch(_){return}const t=performance.now();
+      if(x.k==='peers'){ch.fastPeers=Array.isArray(x.u)?x.u:[];return}
+      if(x.k==='s'&&typeof x.v==='string'){ch.oppState=x.v;ch.oppStateAt=t}
+      else if(x.k==='i'&&typeof x.v==='string'){
+        if(x.slot){if(x.v!==ch.ins[x.slot]){ch.insAt[x.slot]=t;ch.ins=Object.assign({},ch.ins,{[x.slot]:x.v})}}
+        else{ch.oppInput=x.v;ch.oppInputAt=t}}};
+    sock.onclose=()=>{clearInterval(ping);if(ws===sock){ws=null;ch.fastPeers=[];if(!closed)lane(false)}if(!closed&&tries<6)setTimeout(open,800*(++tries))};
+    sock.onerror=()=>{};
+  };
+  open();
+  ch.offs.push(()=>{closed=true;clearInterval(ping);try{ws&&ws.close()}catch(e){}});
 }
 
 /* ============================================================
