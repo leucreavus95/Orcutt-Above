@@ -131,7 +131,7 @@ import * as THREE from './three.module.min.js';
 /* ---------- field constants, in metres ---------- */
 // The pitch is 92 x 56 m (twice as long and twice as wide as it first was:
 // four times the room). Goals, ball and players are the same size as before.
-const F={L:92,W:56,GOAL_W:10.2,GOAL_H:3.5,GOAL_D:3.4,BALL_R:0.42,G:-15,
+const F={L:92,W:56,GOAL_W:10.2,GOAL_H:3.7,GOAL_D:3.4,BALL_R:0.42,G:-15,
   WALL_X:50.6,WALL_Z:30,WALL_BOUNCE:0.3};
 
 // the keeper's area in front of each goal: 4.5 m deep, 8.8 m across
@@ -139,7 +139,8 @@ const KEEP_AREA={d:5.5,w:6.2};
 // Players (and keepers) are 1.35x the size they were: taller, like the big
 // characters students know from other soccer games. Everything about their
 // bodies is measured in these units.
-const CH=1.35;
+const CH=1.47;   // player height scale (students asked for taller, lankier players)
+const ARM=1.15;  // arms a bit longer again, on top of that
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#8fcdf2');
@@ -383,8 +384,8 @@ function doll(x,z){
     head:P(x,1.66*CH,z,0.22*CH),chest:P(x,1.28*CH,z,0.22*CH),hip:P(x,0.9*CH,z,0.19*CH),
     kneeL:P(x-0.17*CH,0.5*CH,z,0.13*CH),footL:P(x-0.18*CH,0.1*CH,z,0.14*CH),
     kneeR:P(x+0.17*CH,0.5*CH,z,0.13*CH),footR:P(x+0.18*CH,0.1*CH,z,0.14*CH),
-    elbowL:P(x-0.3*CH,1.12*CH,z,0.09*CH),elbowR:P(x+0.3*CH,1.12*CH,z,0.09*CH),
-    handL:P(x-0.33*CH,0.84*CH,z,0.1*CH),handR:P(x+0.33*CH,0.84*CH,z,0.1*CH),
+    elbowL:P(x-0.3*CH,(1.36-0.3*ARM)*CH,z,0.09*CH),elbowR:P(x+0.3*CH,(1.36-0.3*ARM)*CH,z,0.09*CH),
+    handL:P(x-0.33*CH,(1.36-0.58*ARM)*CH,z,0.1*CH),handR:P(x+0.33*CH,(1.36-0.58*ARM)*CH,z,0.1*CH),
   };
   const link=(a,b,s)=>({a,b,len:Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),stiff:s==null?1:s});
   // shoulders are worked out from the chest each frame rather than simulated
@@ -394,8 +395,8 @@ function doll(x,z){
   const arm=(a,b,len)=>({a,b,len,stiff:1,one:true});
   const L=[link(p.head,p.chest),link(p.chest,p.hip),
     link(p.hip,p.kneeL),link(p.kneeL,p.footL),link(p.hip,p.kneeR),link(p.kneeR,p.footR),
-    arm(sh.shL,p.elbowL,0.3*CH),arm(p.elbowL,p.handL,0.28*CH),
-    arm(sh.shR,p.elbowR,0.3*CH),arm(p.elbowR,p.handR,0.28*CH),
+    arm(sh.shL,p.elbowL,0.3*CH*ARM),arm(p.elbowL,p.handL,0.28*CH*ARM),
+    arm(sh.shR,p.elbowR,0.3*CH*ARM),arm(p.elbowR,p.handR,0.28*CH*ARM),
     link(p.head,p.hip,0.5),link(p.kneeL,p.kneeR,0.12)];
   return{p,L,sh,list:Object.values(p),kick:0,face:1,roll:0,rollT:0,shuf:0,has:false};
 }
@@ -747,13 +748,14 @@ document.getElementById('snd').addEventListener('click',e=>{e.stopPropagation();
    cover the shot, read where it is going a beat late (so a good shot still
    beats them), dive for the corners, catch the soft ones and palm away the
    hard ones. Their bodies are a handful of balls the ball bounces off. */
-const GK={speed:0.06,react:16,miss:1.5,diveChance:0.6,catchBelow:0.22};
+// sharper for the bigger goal and faster players
+const GK={speed:0.07,react:13,miss:1.25,diveChance:0.8,catchBelow:0.22,diveMax:0.19};
 // body parts in the keeper's own frame: z across the goal, y up
 const GK_PARTS=[
-  {z:0,y:0.45,r:0.26},{z:0,y:0.95,r:0.3},{z:0,y:1.35,r:0.3},{z:0,y:1.78,r:0.22,head:1},
-  {z:-0.42,y:1.25,r:0.15,hand:1},{z:0.42,y:1.25,r:0.15,hand:1},
+  {z:0,y:0.45,r:0.26},{z:0,y:0.12,r:0.2,boot:1},{z:0,y:0.95,r:0.3},{z:0,y:1.35,r:0.3},{z:0,y:1.78,r:0.22,head:1},
+  {z:-0.46,y:1.15,r:0.15,hand:1},{z:0.46,y:1.15,r:0.15,hand:1},
 ].map(p=>({...p,z:p.z*CH,y:p.y*CH,r:p.r*CH}));
-const GK_DIVE_HANDS=[{z:-0.35*CH,y:2.05*CH},{z:0.35*CH,y:2.05*CH}];
+const GK_DIVE_HANDS=[{z:-0.35*CH,y:(1.42+0.63*ARM)*CH},{z:0.35*CH,y:(1.42+0.63*ARM)*CH}];
 function keeperMesh(shirt){
   const outer=new THREE.Group(),inner=new THREE.Group();outer.add(inner);scene.add(outer);
   const M=c=>new THREE.MeshLambertMaterial({color:c});
@@ -768,8 +770,8 @@ function keeperMesh(shirt){
   [-0.07,0.07].forEach(z=>part(new THREE.SphereGeometry(0.03,6,5),'#111',-0.19,1.75,z));
   const arms=[-1,1].map(sd=>{
     const pivot=new THREE.Group();pivot.position.set(0,1.42,sd*0.26);inner.add(pivot);
-    const a=new THREE.Mesh(new THREE.CapsuleGeometry(0.07,0.42,4,8),M(shirt));a.position.y=-0.25;a.castShadow=true;pivot.add(a);
-    const g=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),M('#f5f5f5'));g.position.y=-0.52;g.castShadow=true;pivot.add(g);
+    const a=new THREE.Mesh(new THREE.CapsuleGeometry(0.07,0.42*ARM,4,8),M(shirt));a.position.y=-0.25*ARM;a.castShadow=true;pivot.add(a);
+    const g=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),M('#f5f5f5'));g.position.y=-0.52*ARM;g.castShadow=true;pivot.add(g);
     return pivot;
   });
   inner.scale.setScalar(CH);
@@ -783,7 +785,7 @@ keepers.forEach(k=>{k.mesh.inner.rotation.y=k.s>0?0:Math.PI});
 const ptsOf=k=>{
   const c=Math.cos(k.roll),sn=Math.sin(k.roll),diving=k.dive>0||Math.abs(k.roll)>0.3;
   return GK_PARTS.map((p,i)=>{
-    const src=diving&&p.hand?GK_DIVE_HANDS[i-4]:p;
+    const src=diving&&p.hand?GK_DIVE_HANDS[i-5]:p;
     return{x:k.x,z:k.z+src.z*c+src.y*sn,y:k.y+src.y*c-src.z*sn,r:p.r,hand:p.hand};
   });
 };
@@ -829,14 +831,19 @@ function keeperStep(k){
         k.tz=Math.max(-GW+0.4,Math.min(GW-0.4,k.pz+k.err));
       }else{
         // otherwise stand between the ball and the middle of the goal
-        k.tz=Math.max(-1.8,Math.min(1.8,ball.z*0.22));k.t=99;
+        k.tz=Math.max(-2.6,Math.min(2.6,ball.z*0.3));k.t=99;   // lean toward the near post
       }
     }else if(k.t)k.t--;
     // dive when it is close and out of reach of a shuffle
-    if(coming&&!k.dive&&!k.up&&k.t<24&&k.t>2&&Math.abs(k.pz-k.z)>0.75&&Math.abs(k.pz)<GW+0.6&&Math.random()<GK.diveChance/6){
+    if(coming&&!k.dive&&!k.up&&k.t<24&&k.t>2&&Math.abs(k.pz-k.z)>1.0&&Math.abs(k.pz)<GW+0.6&&Math.random()<GK.diveChance/6){
       k.dive=34;k.dives=(k.dives||0)+1;k.diveDir=Math.sign(k.pz-k.z)||1;
-      k.diveV=Math.min(0.15,Math.abs(k.tz-k.z)/Math.max(6,k.t))*k.diveDir;
-      k.vy=k.py>1.4?0.16:0.09;
+      // the body falls sideways from the feet, so aim the feet short of the ball:
+      // that puts the chest and gloves where the ball will be
+      const aim=k.tz-k.diveDir*0.8*CH;
+      k.diveV=Math.max(0,Math.min(GK.diveMax,(aim-k.z)*k.diveDir/Math.max(6,k.t)))*k.diveDir;
+      // jump to the height the shot will be: low shots get a dive along the
+      // ground (a jump used to let rolling shots slip underneath)
+      k.vy=k.py>1.4*CH?0.16:k.py>0.8?0.07:0.02;
     }
   }
   if(k.dive){
@@ -1667,11 +1674,11 @@ function upright(grounded){
     const out=(air?0.3:me.kick?0.34:me.shuf?0.16:0.08)*CH;     // out wide for balance
     const lift=(air?0.18:me.kick?0.12:0)*CH;
     const ox=Math.cos(side)*sign,oz=Math.sin(side)*sign;
-    const ex=S.x+ox*(0.06*CH+out*0.6)+fx*along*0.55*CH,ez=S.z+oz*(0.06*CH+out*0.6)+fz*along*0.55*CH,ey=S.y-0.3*CH+lift;
+    const ex=S.x+ox*(0.06*CH+out*0.6)+fx*along*0.55*CH*ARM,ez=S.z+oz*(0.06*CH+out*0.6)+fz*along*0.55*CH*ARM,ey=S.y-0.3*CH*ARM+lift;
     e.x+=(ex-e.x)*0.16;e.z+=(ez-e.z)*0.16;e.y+=(ey-e.y)*0.16;
     // forearm bends forward on the swing, as arms do when running
     const bend=(0.1+Math.min(0.22,me.speed*2.2)+Math.max(0,Math.cos(cyc))*armSwing*0.5)*CH;   // elbows bend more the faster you run
-    const hx=ex+ox*(0.05*CH+out*0.5)+fx*(along*0.9*CH+bend),hz=ez+oz*(0.05*CH+out*0.5)+fz*(along*0.9*CH+bend),hy=ey-0.28*CH+lift*1.2+Math.min(0.18*CH,me.speed*1.2);
+    const hx=ex+ox*(0.05*CH+out*0.5)+fx*(along*0.9*CH*ARM+bend),hz=ez+oz*(0.05*CH+out*0.5)+fz*(along*0.9*CH*ARM+bend),hy=ey-0.28*CH*ARM+lift*1.2+Math.min(0.18*CH,me.speed*1.2);
     h.x+=(hx-h.x)*0.15;h.z+=(hz-h.z)*0.15;h.y+=(hy-h.y)*0.15;
   });
   [p.head,p.chest].forEach(q=>{q.px+=(q.x-q.px)*0.06;q.pz+=(q.z-q.pz)*0.06});
@@ -2064,7 +2071,9 @@ function takeClaim(pl,v,now){
 function authWatch(now){
   const pl=net.auth;if(!pl)return;
   const near=players.some(o=>o!==pl&&!o.ghost&&Math.hypot(o.p.hip.x-ball.x,o.p.hip.z-ball.z)<1.5);
-  if(near||replay.on||over||Math.abs(ball.x)>BOX.x-1||now-net.claimAt>450){
+  // (900 ms of silence: school wifi often stalls for half a second, and taking
+  // the ball back on every stall left the guest dribbling a round trip behind)
+  if(near||replay.on||over||Math.abs(ball.x)>BOX.x-1||now-net.claimAt>900){
     net.revokeN[pl.slot]=(net.revokeN[pl.slot]||0)+1;net.revokeUntil[pl.slot]=now+700;net.auth=null;pl.ghost=false;
   }
 }
@@ -2078,6 +2087,9 @@ function guestBall(now){
     // (and only once the host has heard we let go last time: until then the
     // ball we're drawing is from before our own kick)
     const free=(st.ga===''||st.ga===undefined)&&((st.RS||{})[MY_SLOT]|0)>=net.relN&&(st.h===-1||st.h===li||st.h===undefined)&&!st.k.some(k=>k[3])&&!st.rp;
+    // a take-back that arrived after we had already let go: note it, so it
+    // can't block us from taking the ball again for the rest of the match
+    if(myRev>net.gSeen&&now-net.gRel>800)net.gSeen=myRev;
     if(free&&!crowd&&now-net.gRel>350&&myRev<=net.gSeen&&d<BALL_REACH&&ball.y<1.0&&Math.abs(ball.x)<BOX.x-1.5){
       // carry on from where the ball is drawn, at the speed it's travelling
       const B=net.buf,n=B.length;if(n>=2){const a=B[n-2],b=B[n-1],steps=Math.max(1,(b.at-a.at)/(1000/60));
@@ -2089,7 +2101,13 @@ function guestBall(now){
   // we have it: let go when it's been struck away, someone else is on it,
   // it's near a keeper's box, or the host took it back
   const taken=myRev>net.gSeen||(st.ga&&st.ga!==MY_SLOT);
-  if(taken||crowd||(d>2.2&&!local.has)||Math.abs(ball.x)>BOX.x-1||replay.on||over)guestRelease(now,!taken);
+  if(taken||crowd||(d>2.2&&!local.has)||Math.abs(ball.x)>BOX.x-1||replay.on||over){
+    guestRelease(now,!taken);
+    // the host took it back: note that we've seen it (without this the guest
+    // could never take the ball again for the rest of the match), and wait out
+    // the host's 700 ms before trying again
+    if(taken){net.gSeen=myRev;net.gRel=now+450}
+  }
 }
 function guestRelease(now,tell){
   net.gAuth=false;net.gRel=now;local.has=false;if(tell)net.relN++;
@@ -2318,7 +2336,7 @@ function render(now){
   ballMesh.rotation.x+=(ball.z-ball.pz)*2;ballMesh.rotation.z-=(ball.x-ball.px)*2;
   // chase camera, a little behind and above the player
   const hip=me.p.hip;
-  const CD=window.__camDist||8.6;          // (pulled back a little for the bigger players)
+  const CD=window.__camDist||9.3;          // (pulled back a little for the bigger players)
   // lining up a shot lifts the camera so the aim arrow shows past the player
   aimCam+=((me.charging?1:0)-aimCam)*E(0.08);
   camWant.set(hip.x-Math.cos(camYaw)*CD,hip.y+2.9*CD/7.2+aimCam*3.4,hip.z-Math.sin(camYaw)*CD);
@@ -2360,7 +2378,7 @@ function render(now){
 }
 // a probe, so the physics can be measured from outside while this is a test page
 window.__cam=(yaw)=>{camYawT=yaw;camYaw=yaw};
-window.__gk=GK;window.__keepers=keepers;window.__players=players;window.__net=()=>({over,score,clockSteps,replay:replay.on,buf:net.buf.length});
+window.__gk=GK;window.__keepers=keepers;window.__players=players;window.__local=()=>local;window.__net=()=>({over,score,clockSteps,replay:replay.on,buf:net.buf.length});
 window.__q=()=>({level:qLevel,ft:+qFt.toFixed(1),pr:renderer.getPixelRatio()});
 window.__ball=()=>({x:ball.x,y:ball.y,z:ball.z});
 window.__setBall=(x,y,z,vx,vy,vz)=>{ball.x=x;ball.y=y;ball.z=z;
