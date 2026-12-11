@@ -20,7 +20,7 @@
   .score{position:fixed;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;
     font-size:clamp(18px,3.4vw,30px);font-weight:800;letter-spacing:.04em;text-shadow:0 2px 8px #000}
   .live .hud{display:none}
-  .ping{position:fixed;top:12px;left:12px;font:700 11px system-ui;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
+  .ping{position:fixed;z-index:4;top:12px;left:12px;font:700 11px system-ui;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
   .ping:empty{display:none}.ping.good{color:#9be15d}.ping.ok{color:#ffd60a}.ping.bad{color:#ff6b6b}
   .boxnote{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:800 16px system-ui;padding:8px 14px;border-radius:10px;background:rgba(8,12,20,.72);color:#ffd60a;opacity:0;transition:opacity .25s;pointer-events:none}
   .boxnote.on{opacity:1}
@@ -403,6 +403,8 @@ function doll(x,z){
 // match against a classmate is set up by the Orcutt Above page that opens
 // this one; on its own it is a practice match, red against the keepers.
 const BRIDGE=(()=>{try{return new URLSearchParams(location.search).has('duel')&&window.parent&&window.parent.__soccerDuel||null}catch(e){return null}})();
+// arrival times are stamped by the site page; give it our clock so they line up with ours
+if(BRIDGE&&BRIDGE.ch)BRIDGE.ch.clock=()=>performance.now();
 // 1v1: slot 'a' (red, the host) and 'b' (blue). 2v2: 'a' and 'b' are red,
 // 'c' and 'd' blue; 'a' still hosts. A slot can be played by the computer.
 // Playing the computer: ?vs=ai (opened from the arcade, the site passes the
