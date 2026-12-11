@@ -551,6 +551,33 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .ann button{align-self:center;flex:none;padding:9px 16px;border:0;border-radius:11px;background:#ffd60a;color:#14213d;font:800 15px system-ui;cursor:pointer}
 .annbtn.on{border-color:#ffd60a;color:#ffd60a}
 .anncur{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.4);border-radius:12px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* noise meter */
+.mt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0 12px}
+.mt-card{display:flex;flex-direction:column;gap:8px}.mt-card h3{margin:0}.mt-card p{margin:0}.mt-ic{font-size:34px}.mt-card .btn{margin-top:auto}
+.mt-card input[type=range]{width:100%;accent-color:#5fd4ff}
+.mtv{position:fixed;inset:0;z-index:2147482000;display:none;background:radial-gradient(circle at 50% 30%,#14304a,#070b14 70%);color:#fff;font-family:system-ui,sans-serif;transition:background .5s}
+.mtv.on{display:grid;place-items:center}
+.mtv[data-st=warn]{background:radial-gradient(circle at 50% 30%,#4a3a10,#0d0a04 70%)}
+.mtv[data-st=loud]{background:radial-gradient(circle at 50% 30%,#5c1220,#120306 70%)}
+.mtv-in{width:min(1100px,94vw);display:flex;flex-direction:column;align-items:center;gap:2vh;text-align:center}
+.mtv-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}.mtv-top h2{margin:0;font:900 clamp(28px,5vw,60px) system-ui;letter-spacing:.04em;text-transform:uppercase}
+.mtv-ic{font-size:clamp(30px,5vw,60px)}
+.mtv-teach{padding:6px 14px;border-radius:99px;background:rgba(95,212,255,.18);border:1px solid rgba(95,212,255,.5);font:700 clamp(14px,1.6vw,20px) system-ui}
+.mtv-face{font-size:clamp(90px,16vw,210px);line-height:1;transition:transform .3s}.mtv[data-st=loud] .mtv-face{transform:scale(1.1)}
+.mtv-msg{margin:0;font:900 clamp(26px,4.4vw,56px) system-ui}
+.mtv-bar{position:relative;width:100%;padding:10px;border-radius:22px;background:rgba(255,255,255,.07)}
+.mtv-segs{display:grid;grid-template-columns:repeat(30,1fr);gap:5px;height:clamp(60px,11vh,120px)}
+.mtv-segs i{border-radius:7px;background:rgba(255,255,255,.08);transition:background .08s}
+.mtv-segs i.lit{background:hsl(calc(130 - var(--i)*4.4),85%,52%);box-shadow:0 0 14px hsla(calc(130 - var(--i)*4.4),85%,52%,.6)}
+.mtv-lim{position:absolute;top:-8px;bottom:-8px;width:5px;margin-left:-2px;border-radius:3px;background:#fff;box-shadow:0 0 10px #fff}
+.mtv-lim::after{content:'LIMIT';position:absolute;top:-22px;left:50%;transform:translateX(-50%);font:800 12px system-ui;letter-spacing:.12em}
+.mtv-count{margin:0;font:700 clamp(16px,2vw,24px) system-ui;opacity:.85}
+.mtv-ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;opacity:.55;transition:opacity .2s}.mtv-ctl:hover,.mtv-ctl:focus-within{opacity:1}
+.mtt{max-width:760px}.mtt h2{margin:0;font:900 clamp(24px,3.4vw,40px) system-ui}.mtt p{margin:0;font-size:18px}
+.mtt blockquote{margin:0;padding:16px 20px;border-radius:16px;background:rgba(255,255,255,.07);font-size:clamp(18px,2.1vw,24px);line-height:1.5;text-align:left}
+.mtt-prog{width:100%;height:14px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.mtt-prog i{display:block;height:100%;background:#5fd4ff;transition:width .2s}
+.mtt-test{display:flex;flex-direction:column;gap:6px;padding:18px 22px;border-radius:16px;background:rgba(255,255,255,.07);min-width:min(420px,90vw)}
+.mtt-test b{font-size:28px}.mtt-test[data-st=me]{background:rgba(56,211,159,.2)}.mtt-test[data-st=other]{background:rgba(255,95,126,.2)}
 /* voice points */
 .vbox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 12px 14px;margin:8px 0 6px;border-radius:20px;background:rgba(255,95,126,.06);border:1px solid rgba(255,95,126,.18)}
 .vmic{width:132px;height:132px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ff8fa5,#ff3d68);box-shadow:0 10px 34px rgba(255,61,104,.35);display:grid;place-items:center;transition:transform .15s}
@@ -576,28 +603,29 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612110425"></script>
-<script src="realm-art.js?v=202612110425"></script>
-<script src="realm-core.js?v=202612110425"></script>
-<script src="realm-ui.js?v=202612110425"></script>
-<script src="realm-battle.js?v=202612110425"></script>
-<script src="realm-figure.js?v=202612110425"></script>
-<script src="realm-creature.js?v=202612110425"></script>
-<script src="realm-hero.js?v=202612110425"></script>
-<script src="realm-roster.js?v=202612110425"></script>
-<script src="realm-scenes.js?v=202612110425"></script>
-<script src="realm-cut.js?v=202612110425"></script>
-<script src="realm-images.js?v=202612110425"></script>
-<script src="realm-worldart.js?v=202612110425"></script>
-<script src="realm-icons.js?v=202612110425"></script>
-<script src="voice.js?v=202612110425"></script>
-<script src="video.js?v=202612110425"></script>
-<script src="soccer.js?v=202612110425"></script>
+<script src="realm-data.js?v=202612110545"></script>
+<script src="realm-art.js?v=202612110545"></script>
+<script src="realm-core.js?v=202612110545"></script>
+<script src="realm-ui.js?v=202612110545"></script>
+<script src="realm-battle.js?v=202612110545"></script>
+<script src="realm-figure.js?v=202612110545"></script>
+<script src="realm-creature.js?v=202612110545"></script>
+<script src="realm-hero.js?v=202612110545"></script>
+<script src="realm-roster.js?v=202612110545"></script>
+<script src="realm-scenes.js?v=202612110545"></script>
+<script src="realm-cut.js?v=202612110545"></script>
+<script src="realm-images.js?v=202612110545"></script>
+<script src="realm-worldart.js?v=202612110545"></script>
+<script src="realm-icons.js?v=202612110545"></script>
+<script src="meter.js?v=202612110545"></script>
+<script src="voice.js?v=202612110545"></script>
+<script src="video.js?v=202612110545"></script>
+<script src="soccer.js?v=202612110545"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612110425"></script>
+<script src="live.js?v=202612110545"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1511,6 +1539,7 @@ function render(){
 /* ---------- navigation icons and section colours ---------- */
 const NAVI={
  videos:'<rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M10.4 9.6l4.8 2.4-4.8 2.4z"/>',
+ meter:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.3"/>',
  voice:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>',
  tables:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  card:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="10" r="3"/><path d="M7 17c1.2-2 3-3 5-3s3.8 1 5 3"/>',
@@ -1531,14 +1560,14 @@ const NAVI={
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 };
 const NAVC={card:'#ffd60a',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
- videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',voice:'#ff5f7e',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
+ videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',voice:'#ff5f7e',meter:'#5fd4ff',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
 const navIcon=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${NAVI[k]||NAVI.card}</svg>`;
 /* ---------- teacher ---------- */
-const TTABS=[['roster','Classes'],['voice','Voice'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['videos','Video break'],['settings','Settings']];
+const TTABS=[['roster','Classes'],['voice','Voice'],['meter','Noise meter'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['videos','Video break'],['settings','Settings']];
 function renderTeacher(){
   if(!C(ui.classId))ui.classId=state.classes[0]?state.classes[0].id:null;
-  const body={roster:tRoster,voice:tVoice,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,videos:tVideos,settings:tSettings}[ui.tTab]();
-  const groups=[['Class',['roster','voice','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm','videos']],['',['settings']]];
+  const body={roster:tRoster,voice:tVoice,meter:tMeter,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,videos:tVideos,settings:tSettings}[ui.tTab]();
+  const groups=[['Class',['roster','voice','meter','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm','videos']],['',['settings']]];
   const nm=Object.fromEntries(TTABS);
   return`<div class="shell" style="--sec:${NAVC[ui.tTab==='arcade'?'arcade_t':ui.tTab==='realm'?'realm_t':ui.tTab]||'#ffd60a'}"><nav class="side" aria-label="Teacher">${groups.map(([g,ks])=>`${g?`<span class="sgrp">${g}</span>`:'<span class="sgrp sp"></span>'}${ks.map(k=>`<button data-a="ttab" data-v="${k}" aria-current="${ui.tTab===k}" style="--c:${NAVC[k==='arcade'?'arcade_t':k==='realm'?'realm_t':k]}">${navIcon(k==='arcade'?'arcade':k==='realm'?'realm':k)}<span>${nm[k]}</span></button>`).join('')}`).join('')}</nav><main class="main">${body}</main></div>`;
 }
@@ -3732,6 +3761,7 @@ const CH={
 if(typeof REALM_CHANGE!=='undefined')Object.assign(CH,REALM_CHANGE,REALM_TCHANGE);
 if(typeof VIDEO_ACTIONS!=='undefined')Object.assign(A,VIDEO_ACTIONS);
 if(typeof VOICE_ACTIONS!=='undefined')Object.assign(A,VOICE_ACTIONS);
+if(typeof METER_ACTIONS!=='undefined'){Object.assign(A,METER_ACTIONS);Object.assign(CH,METER_CHANGE)}
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
   document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(el&&!el.disabled&&A[el.dataset.a])A[el.dataset.a](el.dataset,el,ev)});
