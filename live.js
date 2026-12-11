@@ -49,7 +49,7 @@ async function lSha(t){const b=await crypto.subtle.digest('SHA-256',new TextEnco
 function lProject(st){
   const out={},own=LIVE.owner,put=(p,d)=>{out[p]=lEnc(d)};
   if(LIVE.role==='teacher'){
-    put('configs/'+own,{v:st.v||1,arcNoLimit:st.arcNoLimit||0,avMig2:st.avMig2||0,settings:st.settings,itemCfg:st.itemCfg,behaviors:st.behaviors});
+    put('configs/'+own,{v:st.v||1,arcNoLimit:st.arcNoLimit||0,rallyFee10:st.rallyFee10||0,avMig2:st.avMig2||0,settings:st.settings,itemCfg:st.itemCfg,behaviors:st.behaviors});
     st.classes.forEach((c,i)=>{put('classes/'+c.id,{...c,owner:own,ord:i});if(c.code)put('codes/'+String(c.code).toUpperCase(),{cid:c.id,owner:own})});
     st.students.forEach((s,i)=>{
       put('students/'+s.id,{...lStrip(s,'pin'),owner:own,ord:i});
@@ -80,7 +80,7 @@ function lAssemble(docs){
   const st={};
   const cfg=docs['configs/'+LIVE.owner]?lDec(docs['configs/'+LIVE.owner]):null;
   const def=defaultState();
-  st.v=cfg&&cfg.v||1;st.arcNoLimit=cfg?cfg.arcNoLimit:1;st.avMig2=cfg?cfg.avMig2:1;
+  st.v=cfg&&cfg.v||1;st.arcNoLimit=cfg?cfg.arcNoLimit:1;st.rallyFee10=cfg?cfg.rallyFee10:1;st.avMig2=cfg?cfg.avMig2:1;
   st.settings=cfg&&cfg.settings||def.settings;st.itemCfg=cfg&&cfg.itemCfg||{};st.behaviors=cfg&&cfg.behaviors||def.behaviors;
   st.classes=pick('classes').sort(byOrd).map(x=>lStrip(x.d,'owner','ord'));
   const pins={};pick('pins').forEach(x=>pins[x.id]=x.d.pin);
@@ -95,7 +95,7 @@ function lMergeInto(cur,fresh){
   const objInto=(o,n)=>{for(const k of Object.keys(o))if(!(k in n))delete o[k];Object.assign(o,n);return o};
   const arrInto=(oa,na)=>{const m=new Map((oa||[]).map(x=>[x&&x.id,x]));return na.map(n=>m.has(n.id)?objInto(m.get(n.id),n):n)};
   if(!cur)return fresh;
-  cur.v=fresh.v;cur.arcNoLimit=fresh.arcNoLimit;cur.avMig2=fresh.avMig2;
+  cur.v=fresh.v;cur.arcNoLimit=fresh.arcNoLimit;cur.rallyFee10=fresh.rallyFee10;cur.avMig2=fresh.avMig2;
   cur.settings=cur.settings?objInto(cur.settings,fresh.settings):fresh.settings;
   cur.itemCfg=cur.itemCfg?objInto(cur.itemCfg,fresh.itemCfg):fresh.itemCfg;
   cur.behaviors=arrInto(cur.behaviors,fresh.behaviors);
