@@ -2070,7 +2070,9 @@ function takeClaim(pl,v,now){
 function authWatch(now){
   const pl=net.auth;if(!pl)return;
   const near=players.some(o=>o!==pl&&!o.ghost&&Math.hypot(o.p.hip.x-ball.x,o.p.hip.z-ball.z)<1.5);
-  if(near||replay.on||over||Math.abs(ball.x)>BOX.x-1||now-net.claimAt>450){
+  // (900 ms of silence: school wifi often stalls for half a second, and taking
+  // the ball back on every stall left the guest dribbling a round trip behind)
+  if(near||replay.on||over||Math.abs(ball.x)>BOX.x-1||now-net.claimAt>900){
     net.revokeN[pl.slot]=(net.revokeN[pl.slot]||0)+1;net.revokeUntil[pl.slot]=now+700;net.auth=null;pl.ghost=false;
   }
 }
@@ -2084,6 +2086,9 @@ function guestBall(now){
     // (and only once the host has heard we let go last time: until then the
     // ball we're drawing is from before our own kick)
     const free=(st.ga===''||st.ga===undefined)&&((st.RS||{})[MY_SLOT]|0)>=net.relN&&(st.h===-1||st.h===li||st.h===undefined)&&!st.k.some(k=>k[3])&&!st.rp;
+    // a take-back that arrived after we had already let go: note it, so it
+    // can't block us from taking the ball again for the rest of the match
+    if(myRev>net.gSeen&&now-net.gRel>800)net.gSeen=myRev;
     if(free&&!crowd&&now-net.gRel>350&&myRev<=net.gSeen&&d<BALL_REACH&&ball.y<1.0&&Math.abs(ball.x)<BOX.x-1.5){
       // carry on from where the ball is drawn, at the speed it's travelling
       const B=net.buf,n=B.length;if(n>=2){const a=B[n-2],b=B[n-1],steps=Math.max(1,(b.at-a.at)/(1000/60));
@@ -2095,7 +2100,13 @@ function guestBall(now){
   // we have it: let go when it's been struck away, someone else is on it,
   // it's near a keeper's box, or the host took it back
   const taken=myRev>net.gSeen||(st.ga&&st.ga!==MY_SLOT);
-  if(taken||crowd||(d>2.2&&!local.has)||Math.abs(ball.x)>BOX.x-1||replay.on||over)guestRelease(now,!taken);
+  if(taken||crowd||(d>2.2&&!local.has)||Math.abs(ball.x)>BOX.x-1||replay.on||over){
+    guestRelease(now,!taken);
+    // the host took it back: note that we've seen it (without this the guest
+    // could never take the ball again for the rest of the match), and wait out
+    // the host's 700 ms before trying again
+    if(taken){net.gSeen=myRev;net.gRel=now+450}
+  }
 }
 function guestRelease(now,tell){
   net.gAuth=false;net.gRel=now;local.has=false;if(tell)net.relN++;
