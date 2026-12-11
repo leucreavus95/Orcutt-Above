@@ -558,27 +558,27 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612110257"></script>
-<script src="realm-art.js?v=202612110257"></script>
-<script src="realm-core.js?v=202612110257"></script>
-<script src="realm-ui.js?v=202612110257"></script>
-<script src="realm-battle.js?v=202612110257"></script>
-<script src="realm-figure.js?v=202612110257"></script>
-<script src="realm-creature.js?v=202612110257"></script>
-<script src="realm-hero.js?v=202612110257"></script>
-<script src="realm-roster.js?v=202612110257"></script>
-<script src="realm-scenes.js?v=202612110257"></script>
-<script src="realm-cut.js?v=202612110257"></script>
-<script src="realm-images.js?v=202612110257"></script>
-<script src="realm-worldart.js?v=202612110257"></script>
-<script src="realm-icons.js?v=202612110257"></script>
-<script src="video.js?v=202612110257"></script>
-<script src="soccer.js?v=202612110257"></script>
+<script src="realm-data.js?v=202612110304"></script>
+<script src="realm-art.js?v=202612110304"></script>
+<script src="realm-core.js?v=202612110304"></script>
+<script src="realm-ui.js?v=202612110304"></script>
+<script src="realm-battle.js?v=202612110304"></script>
+<script src="realm-figure.js?v=202612110304"></script>
+<script src="realm-creature.js?v=202612110304"></script>
+<script src="realm-hero.js?v=202612110304"></script>
+<script src="realm-roster.js?v=202612110304"></script>
+<script src="realm-scenes.js?v=202612110304"></script>
+<script src="realm-cut.js?v=202612110304"></script>
+<script src="realm-images.js?v=202612110304"></script>
+<script src="realm-worldart.js?v=202612110304"></script>
+<script src="realm-icons.js?v=202612110304"></script>
+<script src="video.js?v=202612110304"></script>
+<script src="soccer.js?v=202612110304"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612110257"></script>
+<script src="live.js?v=202612110304"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1641,12 +1641,41 @@ function tGames(){
    <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Preview a question</h3><div class="row">${Object.entries(LEVELS).map(([k,n])=>`<button class="btn sm" data-a="sample" data-v="${k}">${n.split(' · ')[0]}</button>`).join('')}</div></div>
     ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${ui.sample.q}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}">${esc(c)}</div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}</div></div>`;
 }
+/* ---------- fresh start: wipe all student progress, keep logins and looks ---------- */
+const ITEM_SLOTS=['top','head','acc','pet','banner','frame','title'];
+const START_EQUIP={top:'top-tee',head:'head-none',acc:'acc-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
+function freshStudent(s){
+  const e=s.equip||{},equip={};
+  // avatar looks (skin, hair, eyes...) stay; an item slot stays only if it's a free starter item
+  for(const k in e)if(!ITEM_SLOTS.includes(k))equip[k]=e[k];
+  ITEM_SLOTS.forEach(k=>{const it=ITEM[e[k]];equip[k]=it&&it.free?e[k]:START_EQUIP[k]});
+  const n={id:s.id,classId:s.classId,name:s.name,user:s.user,pin:s.pin,points:0,coins:100,xp:0,owned:[],equip,pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0,gemBank:0};
+  if(s.pwSet)n.pwSet=s.pwSet;if(s.hr)n.hr=s.hr;
+  return n;
+}
+async function freshStart(){
+  const ids=state.students.map(s=>s.id);
+  // backup: the whole site plus every student's Realm save
+  const realm={};
+  for(const id of ids){try{if(store.db){const d=await store.db.doc('realm/'+id).get();if(d.exists)realm[id]=d.data()}else{const r=localStorage.getItem('clutch-realm-'+id);if(r)realm[id]=JSON.parse(r)}}catch(e){}}
+  const blob=new Blob([JSON.stringify({savedAt:new Date().toISOString(),state,realm},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='orcutt-above-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  // wipe
+  state.students=state.students.map(freshStudent);
+  state.log=[];state.bosses=[];state.arena={};
+  state.settings.resetId=uid();   // open student pages see this and reload, so nothing old gets saved back
+  if(typeof RLS!=='undefined')ids.forEach(id=>{delete RLS.cache[id];clearTimeout(RLS.timers[id])});
+  if(store.kind==='live'&&typeof lWipeRealm==='function')await lWipeRealm(ids);
+  else ids.forEach(id=>{try{localStorage.removeItem('clutch-realm-'+id)}catch(e){}});
+  save();
+}
 function tSettings(){
   const st=state.settings;
   return`<div class="spread"><div><h2>Settings</h2></div></div><div class="stack">
    <div class="panel stack"><h3>Leaderboard</h3><label class="f" style="max-width:340px">What students can see<select id="set-lb" data-c="set" data-k="leaderboard" data-t="str"><option value="off"${st.leaderboard==='off'?' selected':''}>Hidden</option><option value="top5"${st.leaderboard==='top5'?' selected':''}>Top 5 in their class</option><option value="full"${st.leaderboard==='full'?' selected':''}>Whole class</option></select></label><p class="muted">Top 5 keeps students with low or negative points off the board.</p></div>
    <div class="panel stack"><h3>Ranks</h3><div class="row">${RANKS.map(r=>`<span class="pill"><span class="rank"><i style="background:${r.c}"></i>${r.n}</span><span class="muted num">${r.min}+</span></span>`).join('')}</div><p class="muted">Rank follows behavior points only.</p></div>
-   <div class="panel stack"><h3>Start over</h3><div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button></div><p class="muted">A points reset keeps coins, items and avatars. Restoring the demo replaces everything.</p></div></div>`;
+   <div class="panel stack"><h3>Start over</h3><div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button><button class="btn danger" data-a="freshOpen">Fresh start for every student</button></div><p class="muted">A points reset keeps coins, items and avatars. Restoring the demo replaces everything. A fresh start wipes all student progress but keeps their logins and avatar looks.</p></div></div>`;
 }
 /* ---------- student ---------- */
 function renderStudent(){
@@ -3490,6 +3519,17 @@ function renderModal(){
       <p id="st-err" class="bad" role="alert"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="saveStudent">Save</button></div>`;
   }else if(m.type==='class'){
     h=`<h3>Add class</h3><label class="f">Class name<input type="text" id="cl-name" placeholder="Period 3 · Geometry"></label><div class="row"><label class="f">Class code<input type="text" id="cl-code" placeholder="GEO3" style="width:140px"></label><label class="f" style="flex:1">Math level<select id="cl-level">${Object.entries(LEVELS).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label></div><p id="cl-err" class="bad" role="alert"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="saveClass">Add class</button></div>`;
+  }else if(m.type==='fresh'){
+    const n=state.students.length;
+    el.innerHTML=`<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Fresh start"><h3>Fresh start for all ${n} students</h3>
+      <p><b>Wiped:</b> points, ranks and levels, all coins, every shop item and drop they own, Realm progress, Realm arena records, arcade high scores and win–loss records, quiz and arena stats, boss battles, and your points history.</p>
+      <p><b>Kept:</b> usernames, PINs and passwords, their avatar looks (skin, hair, face and so on), the free starter clothes, and all your classes, behaviors and settings.</p>
+      <p><b>Everyone starts with</b> <span class="coin num">100</span> coins.</p>
+      <p class="bad">This can't be undone. A backup file of everything downloads first, just in case.</p>
+      <label class="f">Type RESET to confirm<input type="text" id="fresh-txt" autocomplete="off" autocapitalize="characters"></label>
+      <p id="fresh-err" class="bad" role="alert">${esc(m.err||'')}</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn danger" data-a="freshGo">Back up and reset</button></div></div></div>`;
+    setTimeout(()=>{const t=document.getElementById('fresh-txt');if(t)t.focus()},50);return
   }else if(m.type==='confirm'){
     h=`<h3>${esc(m.title)}</h3><p>${esc(m.text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="confirmYes">${esc(m.yes)}</button></div>`;
   }
@@ -3568,6 +3608,12 @@ const A={
   delClass(d){const c=C(d.v),n=state.students.filter(s=>s.classId===d.v).length;confirmBox('Delete '+c.name+'?',n?`This also removes its ${n} students and everything they have earned. This cannot be undone.`:'This class has no students.','Delete',()=>{state.classes=state.classes.filter(x=>x.id!==d.v);state.bosses=state.bosses.filter(b=>b.classId!==d.v);state.students=state.students.filter(s=>s.classId!==d.v);save()})},
   viewAs(d){ui.sId=d.v;ui.mode='student';ui.sTab='card';render()},
   sample(d){ui.sample=genQuestion(+d.v);render()},
+  freshOpen(){ui.modal={type:'fresh'};renderModal()},
+  async freshGo(){const t=document.getElementById('fresh-txt');
+    if(!t||t.value.trim().toUpperCase()!=='RESET'){const e=document.getElementById('fresh-err');if(e)e.textContent='Type RESET in the box to confirm.';return}
+    const b=document.querySelector('[data-a=freshGo]');if(b){b.disabled=true;b.textContent='Backing up…'}
+    try{await freshStart()}catch(e){console.error(e);ui.modal={type:'fresh',err:'Something went wrong: '+(e&&e.message||e)+'. Nothing was reset.'};renderModal();return}
+    ui.modal=null;render();toast('Fresh start done. Every student has 100 coins.')},
   askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points and Bronze. Coins, items and avatars stay.','Reset points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()})},
   askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()})},
   // student
@@ -3702,7 +3748,7 @@ function annChime(){try{const C=window.__annAC||(window.__annAC=new (window.Audi
 function liveSoon(){clearTimeout(store.rt);if(liveBusy()){store.rt=setTimeout(liveSoon,1500);return}render()}
 async function liveBoot(){
   store.kind='live';store.status='saved';ui.live={phase:'loading'};wire();render();
-  LIVE.onChange=()=>{try{raidSync()}catch(e){console.warn(e)}try{annSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
+  LIVE.onChange=()=>{if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')){location.reload();return}try{raidSync()}catch(e){console.warn(e)}try{annSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
   let who=null;try{who=await lWhoAmI()}catch(e){}
   if(who&&who.role==='teacher')return liveEnterTeacher(who.user);
   if(who&&who.role==='student')return liveEnterStudent(who.sess);
@@ -3716,7 +3762,7 @@ async function liveEnterTeacher(user){
 }
 async function liveEnterStudent(sess){
   ui.live={phase:'loading',msg:'Signing in…'};render();
-  try{const r=await lStartStudent(sess);state=r.st;store.db=L_REALM_DB;ui.mode='student';ui.sId=sess.sid;ui.sTab='card';ui.live={phase:'in'};
+  try{const r=await lStartStudent(sess);state=r.st;store.db=L_REALM_DB;LIVE.bootReset=(state.settings||{}).resetId||'';ui.mode='student';ui.sId=sess.sid;ui.sTab='card';ui.live={phase:'in'};
     if(!S(sess.sid))throw new Error('gone');render();try{DUEL.onChange=duelOnChange;duelStart()}catch(e){console.warn('Duels unavailable',e)}}
   catch(e){console.error(e);try{await lSignOut(e&&e.message!=='gone')}catch(_){}ui.live={phase:'landing',serr:'Your sign-in ended. Sign in again, and ask your teacher if it keeps happening.'};render()}
 }

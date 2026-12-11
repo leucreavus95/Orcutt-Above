@@ -271,12 +271,20 @@ function lWhoAmI(){
   })});
 }
 
+// Fresh start: the teacher deletes every student's Realm save.
+async function lWipeRealm(ids){
+  const res=await Promise.allSettled(ids.map(id=>LIVE.db.doc('realm/'+id).delete()));
+  const bad=res.filter(r=>r.status==='rejected');if(bad.length)console.warn('Realm wipe: '+bad.length+' failed',bad[0].reason);
+}
 /* ---------- Realm saves: same API the Realm code already uses ---------- */
 const L_REALM_DB={doc(path){
   const sid=String(path).replace(/^realm\//,''),ref=LIVE.db.doc('realm/'+sid);
   return{
     async get(){const d=await ref.get();if(!d.exists)return{exists:false,data:()=>undefined};const v=d.data();let body={};try{body=JSON.parse(v.json||'{}')}catch(e){}return{exists:true,data:()=>body}},
-    async set(body){const s=state.students.find(x=>x.id===sid);await ref.set({json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now()})}
+    async set(body){
+      // a page opened before a fresh start must not save its old Realm progress back
+      if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||''))return;
+      const s=state.students.find(x=>x.id===sid);await ref.set({json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now()})}
   };
 }};
 
