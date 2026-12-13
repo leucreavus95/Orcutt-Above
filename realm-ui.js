@@ -70,7 +70,8 @@ function rlMaintView(){
 }
 function sRealm(s){
   const R=rlUI(),p=RLS.cache[s.id];
-  if(rlCfg().maint){R.b=null;R.modal=null;return rlMaintView()}
+  const teachPeek=rlCfg().maint&&typeof isTeach==='function'&&isTeach();
+  if(rlCfg().maint&&!teachPeek){R.b=null;R.modal=null;return rlMaintView()}
   if(!p){rlLoad(s.id).then(()=>{if(ui.mode==='student'&&ui.sTab==='realm')render()});return`<div class="loading">Opening the Realm…</div>`}
   if(s.gemBank>0){p.gems+=s.gemBank;R.flash=`+${s.gemBank} gems from class points`;s.gemBank=0;save();rlSave(s.id)}
   rlEnergy(p);rlDailies(p);
@@ -83,7 +84,7 @@ function sRealm(s){
   const top=`<div class="rl-top"><div class="rl-tabs">${tabs.map(([k,n])=>`<button data-a="rlTab" data-v="${k}" aria-current="${R.v===k}">${n}${k==='quests'&&claim?`<b class="rl-dot">${claim}</b>`:''}</button>`).join('')}</div>
    <div class="rl-res">${rlCfg().energy?`<span class="rl-pill" title="Energy refills 1 every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill">${RL_ICON.gems}<b class="num">${p.gems}</b></span><span class="rl-pill" title="Study tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div></div>`;
   const body={world:rlWorld,heroes:rlHeroes,summon:rlSummonView,gear:rlGearView,arena:rlArenaView,quests:rlQuestView}[R.v](s,p);
-  const fl=R.flash?`<div class="rl-flash">${esc(R.flash)}</div>`:'';R.flash=null;
+  const fl=(teachPeek?`<div class="rl-flash">The Realm is closed for students right now. You're previewing it as the teacher.</div>`:'')+(R.flash?`<div class="rl-flash">${esc(R.flash)}</div>`:'');R.flash=null;
   return`<div class="rl">${top}${fl}${body}${rlModal(s,p)}</div>`;
 }
 function rlStartView(s,p){
@@ -133,6 +134,7 @@ function rlNodeIcon(t){return{
   dungeon:'<path d="M-10 9 V-2 Q-10 -11 0 -11 Q10 -11 10 -2 V9 H5 V-1 Q5 -6 0 -6 Q-5 -6 -5 -1 V9Z" fill="#c9ced8"/>',
   tower:'<path d="M-6 10 L-5 -6 L-8 -6 L-8 -11 L-4 -11 L-4 -8 L-1 -8 L-1 -11 L1 -11 L1 -8 L4 -8 L4 -11 L8 -11 L8 -6 L5 -6 L6 10Z" fill="#c9ced8"/>'}[t]||''}
 function rlWorld(s,p){
+  if(rl3dOn())return rl3dView(s,p);
   const R=rlUI(),base=rlMapBase();let roads='',nodes='',fog='';
   for(const[a,b]of RL_EDGES){if(!p.seen[a]||!p.seen[b])continue;const A=RL_N[a],Bn=RL_N[b],open=rlNodeOpen(p,a)&&rlNodeOpen(p,b);roads+=`<path d="M${A.x} ${A.y} Q${(A.x+Bn.x)/2+(Bn.y-A.y)*.12} ${(A.y+Bn.y)/2-(Bn.x-A.x)*.12} ${Bn.x} ${Bn.y}" class="rl-road${open?'':' locked'}"/>`}
   for(const r in RL_REG){if(rlRegOpen(p,r))continue;const b=base.regs[r];const bosses=RL_REG[r].req.map(id=>RL_N[id].n).join(' and ');fog+=`<path d="${b.d}" fill="url(#rlfog)" opacity=".86"/><g class="rl-lock" transform="translate(${b.cx} ${b.cy})"><rect x="-120" y="-24" width="240" height="48" rx="10"/><text y="-4" text-anchor="middle">LOCKED</text><text y="13" text-anchor="middle" class="sm">Defeat ${esc(bosses)}</text></g>`}
@@ -145,7 +147,7 @@ function rlWorld(s,p){
   const sel=R.node&&RL_N[R.node];
   const seen=Object.keys(p.seen).length,visd=Object.keys(p.vis).length;
   return`<div class="rl-world"><div class="rl-map" id="rl-map"><svg id="rl-svg" viewBox="0 0 920 600" preserveAspectRatio="xMidYMid slice"><g id="rl-pan" transform="translate(${pan.x*pan.k} ${pan.y*pan.k}) scale(${pan.k})">${base.s}${roads}${fog}${nodes}${token}</g></svg>
-   <div class="rl-mapui"><button class="btn sm" data-a="rlZoom" data-v="1" aria-label="Zoom in">+</button><button class="btn sm" data-a="rlZoom" data-v="-1" aria-label="Zoom out">−</button><button class="btn sm" data-a="rlCenter">Find me</button></div>
+   <div class="rl-mapui">${rl3dCan()?'<button class="btn sm pri" data-a="rlView" data-v="3d">3D world</button>':''}<button class="btn sm" data-a="rlZoom" data-v="1" aria-label="Zoom in">+</button><button class="btn sm" data-a="rlZoom" data-v="-1" aria-label="Zoom out">−</button><button class="btn sm" data-a="rlCenter">Find me</button></div>
    <div class="rl-legend"><b>${esc(RL_REG[me.reg].n)}</b><span class="muted">Explored ${visd} of ${RL_NODES.length} places · ${seen-visd} spotted</span></div>
    ${sel?rlNodePanel(s,p,sel):`<div class="rl-npanel hint"><p class="muted">Click a place on the map to travel there. You can go anywhere you've spotted in an unlocked region. Paths reveal new places as you explore.</p><p class="muted">Team: ${p.team.map(id=>esc(RL_H[id].n)).join(', ')||'none yet'}</p></div>`}</div></div>`;
 }
@@ -188,6 +190,93 @@ function rlMapWire(){
   svg.onpointermove=e=>{if(!RLU.drag)return;const b=svg.getBoundingClientRect(),sc=920/b.width*(b.width/b.height<920/600?600/b.height*b.width/920:1),dx=(e.clientX-RLU.drag.x),dy=(e.clientY-RLU.drag.y);if(Math.hypot(dx,dy)>5){RLU.dragged=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}}if(!RLU.dragged)return;const f=Math.max(920/b.width,600/b.height);R.pan.x=RLU.drag.px+dx*f/R.pan.k;R.pan.y=RLU.drag.py+dy*f/R.pan.k;apply()};
   svg.onpointerup=()=>{RLU.drag=null;setTimeout(()=>{RLU.dragged=false},0)};
   svg.onwheel=e=>{e.preventDefault();rlZoomBy(e.deltaY<0?1:-1)};
+}
+/* ---------- the 3D world (realm3d.html) ----------
+   The world page sits in a frame laid over the World tab, and talks to the
+   Realm through window.__rlWorld: it asks for the map and progress, and
+   reports reaching a place, touching a wandering monster, opening a hidden
+   chest, and where the student is standing. Everything that changes
+   progress happens here, with the same rules as the flat map. */
+const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,can:null,svg:{},panelKey:''};
+function rl3dCan(){if(RL3.can==null){try{const c=document.createElement('canvas');RL3.can=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){RL3.can=false}}return RL3.can}
+function rl3dOn(){return!rlUI().flat&&rl3dCan()}
+const rl3dSvg=(k,f)=>RL3.svg[k]||(RL3.svg[k]=f());
+// a creature's look for the 3D world: its painting when it has one, else its drawing
+function rl3dHero(id,lv){if(typeof RL_ART!=='undefined'&&RL_ART[id]){const F=RL_ART[id].f[crStage(lv)];if(F&&F.src)return{img:F.src}}
+  return{svg:rl3dSvg('h'+id+lv,()=>typeof rlHeroBody==='function'&&!(typeof RL_ART!=='undefined'&&RL_ART[id])?rlHeroBody(id,lv):rlHeroSVG(id,{motes:false}))}}
+const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',a:'#d8c8a0'};
+function rl3dData(){
+  const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
+  for(const r in RL_REG){const R=RL_REG[r];regs[r]={n:R.n,el:R.el,lv:R.lv,open:rlRegOpen(p,r),req:R.req.map(id=>RL_N[id].n).join(' and '),poly:base.regs[r].poly};
+    land[r]=Object.assign({},(typeof RL_LAND!=='undefined'&&RL_LAND[r])||{lo:R.tint,hi:R.tint,beach:'#d9c98f'},{road:RL3_ROAD[r]});
+    const seen={};mons[r]=R.pool.filter(([id,el])=>{const k=id+el;if(seen[k])return false;return seen[k]=1}).map(([id,el])=>({id,el,svg:rl3dSvg('m'+id+el,()=>rlMonSVG(id,el,false,{stage:true}))}))}
+  const nodes=RL_NODES.map(n=>({id:n.id,n:n.n,x:n.x,y:n.y,t:n.t,reg:n.reg,lv:n.lv||0,boss:n.boss||null,
+    bossSvg:n.boss?rl3dSvg('b'+n.id,()=>rlMonSVG(n.boss[0],n.boss[1],true,{stage:true})):null,
+    seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
+  const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
+  const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
+    npc:rl3dHero('cinder',1),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
+    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,team:p.team.map(id=>{const lv=p.heroes[id]?p.heroes[id].lv:1;return Object.assign({id:id+'@'+crStage(lv)},rl3dHero(id,lv))}),teamKey:p.team.map(id=>id+(p.heroes[id]?p.heroes[id].lv:'')).join(),pos:p.pos,wpos:p.wpos||null},
+    lastWild:RL3.lastWild};
+  RL3.lastWild=null;return d;
+}
+function rl3dView(s,p){
+  const seen=Object.keys(p.seen).length,visd=Object.keys(p.vis).length;
+  return`<div class="rl-world rl3d-world"><div class="rl3d-slot" id="rl3d"></div>
+    <div class="rl3d-bar"><span class="muted">Explored ${visd} of ${RL_NODES.length} places · ${seen-visd} spotted · walk into a place to open it</span>
+    <div class="row"><button class="btn sm" data-a="rlView" data-v="flat">Flat map</button><button class="btn sm" data-a="rl3dFull">Full screen</button></div></div></div>`;
+}
+function rl3dBridge(){
+  window.__rlWorld={
+    data:()=>rl3dData(),
+    ready(){},
+    spot(id){const p=P_();if(!p||p.seen[id])return;p.seen[id]=1;rlSave(ui.sId)},
+    visit(id){const p=P_();if(!p||!rlNodeOpen(p,id))return;rlVisit(p,id);rlSave(ui.sId);rl3dPush()},
+    near(id){const p=P_(),R=rlUI();if(!p)return;if(id&&rlNodeOpen(p,id)){if(!p.vis[id]){rlVisit(p,id);rl3dPush()}else p.pos=id;rlSave(ui.sId)}R.node=id||null;rl3dPanel()},
+    wild(o){return rlLaunchWild(o)},
+    chest(id,r){return rl3dChest(id,r)},
+    savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
+    openMap(){rlUI().flat=true;render()},
+  };
+}
+// wandering monster: one wave of its kind and its neighbours, a little energy
+function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.team.length)return{ok:false,msg:'Add creatures to your team first (Creatures tab).'};
+  const cost=2;if(c.energy&&rlEnergy(p)<cost)return{ok:false,msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
+  const reg=RL_REG[o.reg],lv=Math.max(1,o.lv|0),rnd=rlSeed(o.key+Date.now()),pick=()=>reg.pool[Math.floor(rnd()*reg.pool.length)];
+  const wave=[rlMonUnit(o.mon.id,o.mon.el,lv)];const n=lv<4?1:2;for(let i=0;i<n;i++){const q=pick();wave.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}
+  if(c.energy)p.energy-=cost;rlSave(s.id);RL3.lastWild={key:o.key,won:false};R.node=null;
+  rlStartBattle(s,p,{lv,kind:'battle',wild:o.key,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);
+  return{ok:true}}
+// hidden chests: better loot in later regions
+function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};if(p.wch[id])return'';p.wch[id]=1;
+  const tier={g:1,e:2,t:2,l:3,d:3,a:4}[r]||1,rw={gold:600*tier*tier,gems:8*tier};if(Math.random()<.3)rw.gear=['rare','rare','epic','epic','legendary'][tier];
+  const got=rlReward(p,rw);rlSave(ui.sId);
+  return'Hidden chest: '+got.map(g=>g.k==='gear'?`${g.g.r} ${RL_SETS[g.g.set].n} ${RL_SLOTS[g.g.s].n}`:`${rlNum(g.v)} ${g.k}`).join(', ')}
+function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpdate&&RL3.f.contentWindow.__rlUpdate(rl3dData())}catch(e){console.warn(e)}}
+// the place panel sits on top of the 3D world, outside the frame
+function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.node&&RL_N[R.node];
+  const html=n&&p?rlNodePanel(s,p,n):'';
+  if(html!==RL3.panelKey){RL3.panelKey=html;RL3.panel.innerHTML=html}}
+function rl3dPlace(){const slot=document.getElementById('rl3d');if(!RL3.wrap)return;
+  if(!slot){RL3.wrap.style.display='none';return}
+  const r=slot.getBoundingClientRect(),full=RL3.wrap.classList.contains('full');RL3.wrap.style.display='block';
+  if(!full)Object.assign(RL3.wrap.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
+function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none')return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
+  if(!/^(Key[WASDQE]|Arrow|Shift)/.test(e.code))return;if(e.code.startsWith('Arrow'))e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+function rl3dSync(){
+  const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
+  if(!onRealm){if(RL3.stop)RL3.stop();return}
+  if(!slot){if(RL3.wrap){rl3dPlace();try{RL3.f.contentWindow.__rlVisible(false)}catch(e){}}return}
+  if(!RL3.wrap){
+    rl3dBridge();const w=document.createElement('div');w.className='rl3d-wrap';
+    const f=document.createElement('iframe');f.className='rl3d-frame';f.src='realm3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The Realm in 3D';f.allow='fullscreen';
+    const pn=document.createElement('div');pn.className='rl3d-panel';const ex=document.createElement('button');ex.className='btn sm rl3d-exit';ex.dataset.a='rl3dFull';ex.textContent='Exit full screen';w.append(f,pn,ex);document.body.appendChild(w);RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
+    const keep=()=>rl3dPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);const tick=setInterval(keep,400);
+    addEventListener('keydown',rl3dKey,true);addEventListener('keyup',rl3dKey,true);
+    setTimeout(()=>{try{f.focus()}catch(e){}},400);
+    RL3.stop=()=>{clearInterval(tick);removeEventListener('resize',keep);removeEventListener('scroll',keep,true);removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null};
+  }else{try{RL3.f.contentWindow.__rlVisible(true)}catch(e){}rl3dPush()}
+  rl3dPlace();rl3dPanel();
 }
 function rlZoomBy(d){const R=rlUI(),k0=R.pan.k,k=rlClamp(k0*(d>0?1.18:1/1.18),.45,1.6);const cx=460,cy=300;R.pan.x+=cx/k-cx/k0;R.pan.y+=cy/k-cy/k0;R.pan.k=k;const g=document.getElementById('rl-pan');if(g)g.setAttribute('transform',`translate(${R.pan.x*R.pan.k} ${R.pan.y*R.pan.k}) scale(${R.pan.k})`)}
 
@@ -335,6 +424,7 @@ function rlBattleShell(s,p){const R=rlUI(),b=R.b;
   return`<div class="rlb" id="rlb" style="--elc:${RL_EL[(b.ctx.el)||'light'].c}"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span></div><div class="row"><div class="seg" role="group" aria-label="Speed">${[1,2,3].map(v=>`<button data-a="rlbSpeed" data-v="${v}" aria-pressed="${b.speed===v}">${v}×</button>`).join('')}</div>${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
    <div class="rlb-order" id="rlb-order"></div><div class="rlb-field" id="rlb-field"><div class="rlb-side a" id="rlb-a"></div><div class="rlb-vs">VS</div><div class="rlb-side e" id="rlb-e"></div><div class="rlb-fx" id="rlb-fx"></div></div><div class="rlb-panel" id="rlb-panel"></div></div>`}
 function rlMount(){
+  rl3dSync();
   if(ui.mode!=='student'||ui.sTab!=='realm')return;const R=rlUI();
   if(document.getElementById('rl-svg'))rlMapWire();
   if(document.querySelector('.rl-heroes'))rlTeamWire();
@@ -435,7 +525,7 @@ function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.do
 function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';
   if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
-  else{const res=rlFinish(p,{...b.ctx,kills:b.kills},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res}
+  else{const res=rlFinish(p,{...b.ctx,kills:b.kills},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild)RL3.lastWild={key:b.ctx.wild,won}}
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';
 }
 function rlbResult(b){const r=b.res;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}"><span class="rar ${i.g.r}">${i.g.r}</span><b>${RL_SETS[i.g.set].n} ${RL_SLOTS[i.g.s].n}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
@@ -461,6 +551,8 @@ const REALM_ACTIONS={
     RL_QUESTS.filter(q=>q.at==='g0').forEach(q=>{p.q[q.id]={p:0}});rlVisit(p,'g0');rlSave(s.id);rlUI().v='world';rlUI().flash=`${RL_H[d.v].n} joins you. Welcome to the Realm!`;render()},
   rlNode(d){if(RLU.dragged||RLU.travel)return;const p=P_();const R=rlUI();if(p.pos===d.v||!rlNodeOpen(p,d.v)){R.node=d.v;render();return}R.node=d.v;rlTravel(S(ui.sId),p,d.v)},
   rlGo(d){if(RLU.travel)return;rlTravel(S(ui.sId),P_(),d.v)},
+  rlView(d){const R=rlUI();R.flat=d.v==='flat';R.node=null;render()},
+  rl3dFull(){if(!RL3.wrap)return;RL3.wrap.classList.toggle('full');if(RL3.wrap.classList.contains('full'))Object.assign(RL3.wrap.style,{left:'0',top:'0',width:'100vw',height:'100vh'});rl3dPlace();try{RL3.f.focus()}catch(e){}},
   rlNodeClose(){rlUI().node=null;render()},
   rlZoom(d){rlZoomBy(+d.v)},
   rlCenter(){const p=P_(),me=RL_N[p.pos],R=rlUI();R.pan={x:460/R.pan.k-me.x,y:300/R.pan.k-me.y,k:R.pan.k};render()},
@@ -581,6 +673,16 @@ const REALM_TCHANGE={
 .rl-starter:hover{transform:translateY(-6px);box-shadow:0 20px 40px -20px #000,0 0 0 1px #b970ff}
 .rl-sname{display:flex;gap:8px;align-items:center;font-size:18px}.rl-sdesc{font-size:14px}
 .rl-world{position:relative}
+.rl3d-slot{height:min(70vh,640px);min-height:420px;border-radius:16px;background:#0d1a2a;border:1px solid rgba(255,255,255,.1)}
+.rl3d-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.rl3d-wrap{position:fixed;z-index:40;border-radius:16px;overflow:hidden;display:none}
+.rl3d-wrap.full{border-radius:0;z-index:2147480000}
+.rl3d-frame{width:100%;height:100%;border:0;display:block}
+.rl3d-panel{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.rl3d-panel>*{pointer-events:auto}
+.rl3d-panel .rl-npanel{position:static;width:auto;max-height:none;overflow:auto}
+.rl3d-panel .rl-flash{margin:0}
+.rl3d-exit{position:absolute;left:12px;top:12px;display:none}.rl3d-wrap.full .rl3d-exit{display:inline-flex}
 .rl-map{position:relative;height:min(68vh,620px);min-height:420px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 60px -30px #000;background:#081322;touch-action:none;cursor:grab}
 .rl-map svg{width:100%;height:100%;display:block}
 .rl-mlabel{font-family:var(--display);font-size:26px;fill:#fff;opacity:.55;letter-spacing:.12em;paint-order:stroke;stroke:#000;stroke-width:4px;stroke-opacity:.4;pointer-events:none}
