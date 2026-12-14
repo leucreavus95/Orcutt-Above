@@ -35,6 +35,10 @@ h1{font-size:19px;margin:0}h1 small{color:var(--mut);font-weight:500;font-size:1
   <button class="sk" data-k="slash"><b>Ember Slash</b><span>Blade strike that burns</span></button>
   <button class="sk" data-k="bolt"><b>Foxfire Bolt</b><span>Fireball that detonates</span></button>
   <button class="sk" data-k="ward"><b>Flame Ward</b><span>Shields the whole team</span></button>
+  <span class="grp3d" style="display:none;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="sk small st" data-st="burn"><b>🔥 Burn</b></button><button class="sk small st" data-st="freeze"><b>❄ Freeze</b></button><button class="sk small st" data-st="poison"><b>☠ Poison</b></button>
+    <div class="seg" id="tgt"><button data-t="card" class="on">Enemy: painted boar</button><button data-t="model">Enemy: 3D champion</button></div>
+  </span>
   <button class="sk small" data-k="hit"><b>Get hit</b></button>
   <button class="sk small" data-k="down"><b>Defeat</b></button>
 </div>
@@ -88,7 +92,7 @@ async function make2D(){
 
 /* ---------- Option 2: a 3D arena with the live model ---------- */
 async function make3D(){
-  const THREE=await import('../three.module.min.js');const {makeRen,CLIP_USE}=await import('./ren3d.js');
+  const THREE=await import('../three.module.min.js');const {makeRen,CLIP_USE}=await import('./ren3d.js');const {Status}=await import('./status3d.js');
   const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.outputColorSpace=THREE.SRGBColorSpace;r.shadowMap.enabled=true;
   const sc=new THREE.Scene();sc.background=new THREE.Color(0x2a1d3d);sc.fog=new THREE.Fog(0x2a1d3d,9,22);
   sc.add(new THREE.HemisphereLight(0xffe9d6,0x3a2a50,1.5));const sun=new THREE.DirectionalLight(0xfff0dd,1.8);sun.position.set(-3,6,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sc.add(sun);
@@ -103,6 +107,12 @@ async function make3D(){
     const g=new THREE.Group();g.add(s);t.onUpdate=null;const fit=()=>{const im=t.image;if(!im||!im.width)return requestAnimationFrame(fit);s.scale.set(h*im.width/im.height*(flip?-1:1),h,1)};fit();return g}
   const allyC=card('../art/crane-1.webp',1.15,false);allyC.position.set(-2.6,0,-.9);sc.add(allyC);
   const enemyC=card('../art/boar-1.webp',1.4,true);enemyC.position.set(1.9,0,0);sc.add(enemyC);
+  // a stand-in 3D enemy champion (Ren is the only champion model so far): own materials so tints stay on it
+  const foe=await makeRen(1);foe.root.position.set(1.9,0,0);foe.root.rotation.y=-Math.PI/2;foe.root.visible=false;sc.add(foe.root);
+  foe.root.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});
+  let tgtKind='card',statuses=[],flashOn=0;
+  const target=()=>tgtKind==='card'?{kind:'card',card:enemyC.children[0],image:enemyC.children[0].material.map.image,camera:cam}:{kind:'model',obj:foe.root};
+  function addStatus(kind,k){statuses.filter(x=>x.kind===kind).forEach(x=>x.end());statuses=statuses.filter(x=>x.alive);statuses.push(new Status(sc,target(),kind,k))}
   let ren=null,stage=0,enemyHit=0,onBeat=null,beat=0,fired=false,seq=null;
   async function setStage(s){if(stage===s)return;const n=await makeRen(s);if(ren)sc.remove(ren.root);ren=n;stage=s;window.__ren=n;ren.root.position.set(-1.3,0,.2);ren.root.rotation.y=Math.PI/2;sc.add(ren.root)}
   await setStage(st.stage);
@@ -144,12 +154,17 @@ async function make3D(){
         else if(seq.ph==='face'){if(turnTo(FACE,10)){seq=null;st.busy=false}}}
       ren.lookAt(LOOK,(ren.name==='down'||(seq&&(seq.ph==='turn'||seq.ph==='back'))||window.__noLook)?0:.85,dt);
       if(onBeat&&!fired&&ren.progress()>=beat){fired=true;onBeat()}
-      enemyHit=Math.max(0,enemyHit-dt);enemyC.position.x=1.9+(enemyHit>0?Math.sin(enemyHit*30)*.06:0);enemyC.children[0].material.color.setScalar(enemyHit>0?2.2:1);
+      // statuses on the enemy; freeze slows the enemy's own animation
+      let as=1;statuses.forEach(x=>{x.update(dt);as=Math.min(as,x.animScale())});statuses=statuses.filter(x=>x.alive);
+      if(foe.root.visible){foe.update(dt*as);foe.lookAt(new THREE.Vector3(ren.root.position.x,1.05,.2),.8,dt)}
+      enemyHit=Math.max(0,enemyHit-dt);enemyC.position.x=1.9+(enemyHit>0?Math.sin(enemyHit*30)*.06:0);if(enemyHit>0){enemyC.children[0].material.color.setScalar(2.2);flashOn=1}else if(flashOn){flashOn=0;enemyC.children[0].material.color.setScalar(1)}
       glow.intensity=Math.max(0,glow.intensity-dt*4);
       // camera: ease toward the shot for the current mode and moment
       const shot=camShot();camPos.lerp(shot.p,1-Math.exp(-dt*shot.k));camLook.lerp(shot.l,1-Math.exp(-dt*shot.k));
       const [ox,oy]=fx.offset();cam.position.set(camPos.x+ox*.004,camPos.y+oy*.004,camPos.z);cam.lookAt(camLook);r.render(sc,cam)},
     setCam(m){camMode=m},
+    status(kind,k){addStatus(kind,k)},
+    setTarget(t){statuses.forEach(x=>x.end());statuses=[];tgtKind=t;enemyC.visible=t==='card';foe.root.visible=t==='model'},
     flare(k){glow.intensity=[2,3.5,5.5][k-1]}};
   return api}
 
@@ -160,14 +175,14 @@ async function setMode(m){st.mode=m;document.getElementById('load').style.displa
   if(!views[m])views[m]=m==='2d'?await make2D():await make3D();
   view=views[m];host.querySelectorAll('canvas').forEach(c=>c.remove());host.prepend(view.el);
   host.appendChild(fxc);size();document.getElementById('load').style.display='none';
-  document.getElementById('camsel').style.display=m==='3d'?'flex':'none';
+  document.getElementById('camsel').style.display=m==='3d'?'flex':'none';document.querySelector('.grp3d').style.display=m==='3d'?'flex':'none';
   cap.innerHTML=m==='2d'?'<b>Option 1</b> · images captured from the 3D moves, shown in the 2D battle':'<b>Option 2</b> · live 3D model in a 3D arena';
   if(view.setStage)await view.setStage(st.stage)}
 function size(){const w=host.clientWidth,h=host.clientHeight;fxc.width=w;fxc.height=h;view&&view.resize(w,h)}
 addEventListener('resize',size);
 
 function skill(k){if(!view||st.busy)return;st.busy=true;const s=st.stage;
-  if(k==='slash')view.play('slash',.42,()=>{const A=view.anchors();fx.slash(s,A.tip,A.enemy,1);view.hitEnemy();view.flare&&view.flare(s)});
+  if(k==='slash')view.play('slash',.42,()=>{const A=view.anchors();fx.slash(s,A.tip,A.enemy,1);view.hitEnemy();view.flare&&view.flare(s);view.status&&setTimeout(()=>view.status('burn',s),[120,300,340][s-1])});
   if(k==='bolt'){view.play('bolt',.55,()=>{const A=view.anchors();fx.bolt(s,A.hand,A.enemy);setTimeout(()=>view.hitEnemy(),[420,380,340][s-1]);view.flare&&view.flare(s)});
     // charge glow at the hand during the wind-up
     fx.boltCharge(s,()=>view.anchors().hand,1.35)}
@@ -177,6 +192,8 @@ function skill(k){if(!view||st.busy)return;st.busy=true;const s=st.stage;
 document.querySelectorAll('.sk').forEach(b=>b.onclick=()=>skill(b.dataset.k));
 addEventListener('keydown',e=>{const k={'1':'slash','2':'bolt','3':'ward'}[e.key];if(k)skill(k)});
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));await setMode(b.dataset.m)});
+document.querySelectorAll('.st').forEach(b=>b.onclick=()=>views['3d']&&views['3d'].status(b.dataset.st,st.stage));
+document.querySelectorAll('#tgt button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tgt button').forEach(x=>x.classList.toggle('on',x===b));views['3d']&&views['3d'].setTarget(b.dataset.t)});
 document.querySelectorAll('#camsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#camsel button').forEach(x=>x.classList.toggle('on',x===b));views['3d']&&views['3d'].setCam(b.dataset.c)});
 document.querySelectorAll('#stg button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#stg button').forEach(x=>x.classList.toggle('on',x===b));st.stage=+b.dataset.s;document.getElementById('evname').textContent=EV[st.stage-1]+' · stage '+st.stage;if(view&&view.setStage)await view.setStage(st.stage)});
 
