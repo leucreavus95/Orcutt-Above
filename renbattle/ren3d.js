@@ -151,7 +151,7 @@ export async function makeRen(stage,id='ren'){
     const R=['x','y','z'].map(a=>{const d=pts.map(p=>Math.abs(p[a]-C[a])).sort((x,y)=>x-y);return Math.max(1e-4,d[Math.floor(d.length*.85)]*f)});
     obs.push({bone,C,R,inv:new THREE.Matrix4(),w:new THREE.Vector3()})}
   // a small, smooth correction only: big or sudden wrist turns read as the weapon bending
-  const MAXTURN=40,TURNRATE=220;
+  const MAXTURN=100,TURNRATE=260;
   const WV=[],FLOOR=.03,_a=new THREE.Vector3(),_b=new THREE.Vector3(),_qw=new THREE.Quaternion(),_qh=new THREE.Quaternion(),_qp=new THREE.Quaternion(),_t=new THREE.Vector3(),_u=new THREE.Vector3();
   let clr=new THREE.Quaternion(),clrTarget=new THREE.Quaternion();
   // how badly the weapon (hand -> tip, turned by q about the hand) cuts into the body or the floor; 0 = clear
@@ -171,7 +171,8 @@ export async function makeRen(stage,id='ren'){
       let best=null,part=null,partS=now.s*.6;
       for(let d=5;d<=MAXTURN&&!best;d+=5)for(const ax of axes){if(ax.lengthSq()<.5)continue;for(const sg of [-1,1]){_qw.setFromAxisAngle(ax,sg*d*Math.PI/180);const r=bad(_a,_b,_qw).s;if(r===0){best=_qw.clone();break}if(r<partS){partS=r;part=_qw.clone()}}if(best)break}
       if(best||part)clrTarget.copy(best||part)}
-    if(dt>0){const need=clr.angleTo(clrTarget);if(need>1e-4)clr.slerp(clrTarget,Math.min(1,TURNRATE*Math.PI/180*dt/need))}
+    // react fast while the weapon is actually cutting into the body, ease back slowly once clear
+    {const need=clr.angleTo(clrTarget),rate=bad(_a,_b,clr).s>0?1400:TURNRATE,step=dt>0?dt:1/60;if(need>1e-4)clr.slerp(clrTarget,Math.min(1,rate*Math.PI/180*step/need))}
     api.clrDeg=clr.angleTo(id)*180/Math.PI;if(clr.angleTo(id)<1e-3)return;
     hand.getWorldQuaternion(_qh);hand.parent.getWorldQuaternion(_qp).invert();hand.quaternion.copy(_qp.multiply(clr.clone().multiply(_qh)));hand.updateMatrixWorld(true)}
   // for checks: how much the weapon cuts into the body or floor right now, after clearance (0 = clean)
