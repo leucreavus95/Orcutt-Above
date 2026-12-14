@@ -91,7 +91,7 @@ function paintBody(I,look,canvas,hairPts){
       // never on the face or the ears
       if(Math.abs(cx-head.c.x)>head.s.x*.39||cy<head.box.min.y+head.s.y*.32)continue;
       if(cz>head.c.z&&cy<browY+fw*.12)continue;
-      if(!(near(cx,cy,cz)||(cy>head.box.max.y-head.s.y*.38&&cz<head.c.z+head.s.z*.12)||(cz<head.c.z&&cy>napeY)))continue;
+      if(!(near(cx,cy,cz)||(cy>head.box.max.y-head.s.y*.38&&(cz<head.c.z+head.s.z*.12||(look.hair!=='hair_curly'&&cy>browY+fw*.3)))||(cz<head.c.z&&cy>napeY)))continue;
       x.beginPath();x.moveTo(uv.getX(a)*TW,uv.getY(a)*TH);x.lineTo(uv.getX(b)*TW,uv.getY(b)*TH);x.lineTo(uv.getX(c)*TW,uv.getY(c)*TH);x.closePath();x.fill();x.stroke()}}
   // face: draw features on their own canvas, then map them onto the head triangles
   const fc=document.createElement('canvas');fc.width=fc.height=512;
