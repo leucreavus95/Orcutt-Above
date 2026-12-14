@@ -46,17 +46,45 @@ export async function makeRen(stage){
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
   const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
   const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_p=new THREE.Vector3();
+  // the scarf: Meshy's rig glues it to the body, so the loose end that flutters in the paintings just
+  // hangs in the air. Find it (dark purple cloth, on the upper body, sticking out past the body's
+  // outline) and give the loose end a wind-like flutter in the vertex shader.
+  const flex=[],uTime={value:0};
+  root.traverse(o=>{if(!o.isSkinnedMesh||!o.material.map)return;const g=o.geometry,uv=g.attributes.uv,N=uv.count,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bones=o.skeleton.bones;
+    const upper=new Set(['Spine','Spine01','Spine02','neck','Head','LeftShoulder','RightShoulder'].map(n=>bones.findIndex(b=>b.name===n)).filter(i=>i>=0));
+    const im=o.material.map.image,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.drawImage(im,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
+    const spine=bones.find(b=>b.name==='Spine02')||bones[0],sp=new THREE.Vector3().setFromMatrixPosition(spine.matrixWorld),nk=bones.find(b=>b.name==='neck');const ny=nk?new THREE.Vector3().setFromMatrixPosition(nk.matrixWorld).y:sp.y+.2;
+    const a=new Float32Array(N),v=new THREE.Vector3();
+    for(let i=0;i<N;i++){let best=-1,bw=0;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>bw){bw=w;best=si.getComponent(i,k)}}if(!upper.has(best))continue;
+      const px=Math.min(255,uv.getX(i)*256|0),py=Math.min(255,uv.getY(i)*256|0),q=(py*256+px)*4,r=d[q],gg=d[q+1],b=d[q+2];
+      if(!(r<120&&gg<70&&b<90&&r>=gg))continue;                       // dark purple cloth
+      o.getVertexPosition(i,v);o.localToWorld(v);
+      const radial=Math.hypot(v.x-sp.x,v.z-sp.z);if(v.y>ny+.08)continue;  // not the hood/hair
+      // cloth hanging behind the back (he faces +z) or sticking out sideways; the lower it hangs, the freer it moves
+      const behind=THREE.MathUtils.smoothstep(sp.z-v.z,.02,.12),side=THREE.MathUtils.smoothstep(radial,.18,.4);
+      a[i]=Math.max(behind,side)*THREE.MathUtils.smoothstep(ny-v.y,.04,.32)}
+    // the scarf's flame-patterned tips aren't purple: grow the selection into nearby cloth behind the back,
+    // so the whole scarf moves as one piece instead of tearing at the tips
+    {const P=new Float32Array(N*3);for(let i=0;i<N;i++){o.getVertexPosition(i,v);o.localToWorld(v);P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z}
+      for(let pass=0;pass<3;pass++){const sel=[];for(let i=0;i<N;i++)if(a[i]>.05)sel.push(i);
+        for(let i=0;i<N;i++){if(a[i]>0)continue;let best=-1,bw=0;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>bw){bw=w;best=si.getComponent(i,k)}}if(!upper.has(best))continue;
+          if(P[i*3+1]>ny+.08||P[i*3+2]>sp.z)continue;let m=0;for(const j of sel){const dx=P[i*3]-P[j*3],dy=P[i*3+1]-P[j*3+1],dz=P[i*3+2]-P[j*3+2];if(dx*dx+dy*dy+dz*dz<.0016&&a[j]>m)m=a[j]}if(m)a[i]=m*.95}}}
+    // spread the weight a little so the cloth moves as one piece
+    g.setAttribute('aFlex',new THREE.BufferAttribute(a,1));flex.push(o);
+    o.material=o.material.clone();o.material.onBeforeCompile=sh=>{sh.uniforms.uTime=uTime;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aFlex;uniform float uTime;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nif(aFlex>0.){float ph=uTime*7.+position.y*9.+position.x*6.;transformed+=vec3(sin(ph*.9)*.25,sin(ph)*.55,cos(ph*1.1)*.35)*aFlex*.15;}')}});
   const mixer=new THREE.AnimationMixer(root),acts={};
   gl.animations.forEach(c=>{const a=mixer.clipAction(c);acts[c.name]=a});
   let cur=null,curName='',t0=0,onDone=null;
-  const api={root,blade,hand,mixer,stage,
+  const api={root,blade,hand,mixer,stage,flexMeshes:flex,
     // play a move; loop moves (idle/walk/run) repeat, others play once then go back to idle
     play(name,{fade=.15,then='idle',done}={}){const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
       a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=CLIP_USE[curName]||[0,cur.getClip().duration];return Math.min(1,cur.time/(u[1]-u[0]))},
-    update(dt){if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);if(onDone&&cur){const u=CLIP_USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);if(onDone&&cur){const u=CLIP_USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       // the blade flares while slashing
       const m=blade.userData.mat;m.opacity=blade.userData.base*(curName==='slash'&&api.progress()>.25&&api.progress()<.65?1.35:1)},
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°

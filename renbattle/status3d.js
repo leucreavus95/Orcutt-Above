@@ -49,7 +49,7 @@ function pointWorld(target,p,out){
   const c=target.card,sx=c.scale.x,sy=c.scale.y,base=c.getWorldPosition(_b),cam=target.camera;
   _r.setFromMatrixColumn(cam.matrixWorld,0);_u.setFromMatrixColumn(cam.matrixWorld,1);
   return out.copy(base).addScaledVector(_r,(p.u-.5)*sx).addScaledVector(_u,p.v*sy).addScaledVector(_r.cross(_u),.05)}
-const _b=new THREE.Vector3(),_r=new THREE.Vector3(),_u=new THREE.Vector3(),_b2=new THREE.Vector3(),_c=new THREE.Vector3();
+const _b=new THREE.Vector3(),_r=new THREE.Vector3(),_u=new THREE.Vector3(),_b2=new THREE.Vector3(),_c=new THREE.Vector3(),_f=new THREE.Vector3();
 
 /* ---------- the shell: a thin, animated skin around a 3D model ---------- */
 function makeShell(target,look,kind){
@@ -89,7 +89,11 @@ export class Status{
       const n=[8,13,20][this.k-1];for(let i=0;i<n;i++)this.spawn('shard',{stay:true,s:rnd(.13,.22)*[1,1.15,1.35][this.k-1]})}
   }
   // where the creature stands, and how tall it is
-  base(out){if(this.t.kind==='model')return this.t.obj.getWorldPosition(out);return this.t.card.getWorldPosition(out)}
+  base(out){if(this.t.kind==='model'){// centre between the feet, on the ground
+      if(!this._feet){this._feet=[];this.t.obj.traverse(o=>{if(o.isBone&&(o.name==='LeftFoot'||o.name==='RightFoot'))this._feet.push(o)})}
+      if(this._feet.length===2){this._feet[0].getWorldPosition(out);this._feet[1].getWorldPosition(_f);out.add(_f).multiplyScalar(.5);out.y=this.t.obj.getWorldPosition(_f).y;return out}
+      return this.t.obj.getWorldPosition(out)}
+    return this.t.card.getWorldPosition(out)}
   height(){return this.t.kind==='model'?(this.t.h||1.25):this.t.card.scale.y}
   makeBuff(){const k=this.k,H=this.height(),R=[.55,.65,.78][k-1]*Math.max(.8,H*.75);
     const rune=new THREE.Mesh(new THREE.PlaneGeometry(R*2,R*2),new THREE.MeshBasicMaterial({map:TEX.rune,transparent:true,depthWrite:false,opacity:0}));rune.rotation.x=-Math.PI/2;rune.renderOrder=2;this.scene.add(rune);
