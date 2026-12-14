@@ -21,7 +21,7 @@ export class FX{
   // Ember Slash: a flaming arc off the blade, more arcs and a travelling flame wave at higher stages
   slash(stage,tip,target,facing=1){
     const R=[70,95,125][stage-1];
-    for(let i=0;i<stage;i++)this.items.push({k:'arc',i,x:tip.x+facing*10,y:tip.y+10,r:R*(1-i*.16),a0:-1.2,a1:1.15,dur:.32+i*.05,t:-i*.05,w:[10,14,18][stage-1]*(1-i*.2),facing});
+    for(let i=0;i<stage;i++)this.items.push({k:'arc',i,tx:target.x,ty:target.y,x:tip.x+facing*10,y:tip.y+10,r:R*(1-i*.16),a0:-1.2,a1:1.15,dur:.32+i*.05,t:-i*.05,w:[10,14,18][stage-1]*(1-i*.2),facing});
     this.burst(tip.x+facing*R*.6,tip.y+10,[14,26,44][stage-1],{spd:rnd(80,220),life:.7});
     if(stage>=2)this.items.push({k:'wave',x:tip.x,y:tip.y+20,tx:target.x,ty:target.y,t:0,dur:stage===3?.32:.26,s:stage,facing});
     else this.later(.12,()=>this.hit(stage,target,'Burn'));
@@ -70,7 +70,7 @@ export class FX{
     for(const it of this.items){if(it.t<0)continue;const u=Math.min(1,it.t/it.dur);
       if(it.k==='arc'&&FXOPT.painted&&ready(IMG['fx-ren-slash'])){const im=IMG['fx-ren-slash'],h=it.r*1.35,w=h*im.naturalWidth/im.naturalHeight;
         // the painted arc is wiped on from top to bottom as the blade swings, then fades
-        const rev=Math.min(1,u*2.2);x.save();x.translate(it.x+it.facing*it.r*.1,it.y);x.scale(-it.facing,1);x.globalAlpha=(1-Math.max(0,u-.35)/.65)*(1-it.i*.25);
+        const rev=Math.min(1,u*2.2);x.save();x.translate(it.tx-it.facing*it.r*.2,it.ty-it.r*.32);x.rotate(-it.facing*.5);x.scale(-it.facing,1);x.globalAlpha=(1-Math.max(0,u-.35)/.65)*(1-it.i*.25);
         x.beginPath();x.rect(-w/2,-h/2,w,h*rev);x.clip();x.drawImage(im,-w/2,-h/2,w,h);x.restore()}
       else if(it.k==='arc'){x.save();x.translate(it.x,it.y);x.scale(it.facing,1);const a1=it.a0+(it.a1-it.a0)*Math.min(1,u*1.8);
         for(let k=0;k<3;k++){x.beginPath();x.arc(0,0,it.r-k*it.w*.5,it.a0,a1);x.strokeStyle=['#fff6d8','#ffb347','#e0461c'][k];x.globalAlpha=(1-u)*[1,.8,.6][k];x.lineWidth=it.w*(1-k*.25);x.lineCap='round';x.stroke()}x.restore()}
