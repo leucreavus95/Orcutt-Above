@@ -24,13 +24,21 @@ export async function makeRen(stage,id='ren'){
   let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
   // the dagger is part of the Meshy model itself (built gripped in her fist). Find its tip once: the
   // vertex driven by the right hand that lies farthest from the hand bone.
-  const blade=new THREE.Group();let tipMesh=null,tipIdx=-1;
+  const blade=new THREE.Group();let tipMesh=null,tipIdx=-1,api_rigid=0;
   if(hand){let best=-1;const v=new THREE.Vector3();
     root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(hand);if(bi<0)return;
       const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
       for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.5){
         const d=v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).lengthSq();
         if(d>best){best=d;tipMesh=o;tipIdx=i}break}})}
+  // Make the weapon rigid: Meshy's rig ties parts of it to the forearm as well as the hand, so it bends when
+  // the arm moves. Every vertex of the weapon (beyond the fist, within the weapon's width of the line from
+  // the wrist to the tip) is tied to the hand alone. The recipe's clear gap around the weapon keeps the body out.
+  if(tipMesh){const o=tipMesh,bi=o.skeleton.bones.indexOf(hand),P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
+    const M=o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix),T=new THREE.Vector3().fromBufferAttribute(P,tipIdx).applyMatrix4(M),L2=T.lengthSq(),L=Math.sqrt(L2),v=new THREE.Vector3();
+    let n=0;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);const t=v.dot(T)/L2;if(t<.2||t>1.08)continue;
+      if(v.clone().addScaledVector(T,-t).length()>.28*L)continue;I.setXYZW(i,bi,0,0,0);W.setXYZW(i,1,0,0,0);n++}
+    I.needsUpdate=W.needsUpdate=true;api_rigid=n}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
   const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
   const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_p=new THREE.Vector3();
@@ -130,5 +138,6 @@ export async function makeRen(stage,id='ren'){
   // for checks: how much the weapon cuts into the body or floor right now, after clearance (0 = clean)
   api.weaponBad=()=>{if(!hand||tipIdx<0)return 0;root.updateMatrixWorld(true);for(const o of obs)o.inv.copy(o.bone.matrixWorld).invert();
     return bad(_a.setFromMatrixPosition(hand.matrixWorld),api.bladeTip(_b),new THREE.Quaternion()).s};
+  api.rigidCount=api_rigid;
   api.play('idle');return api;
 }
