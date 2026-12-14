@@ -68,16 +68,16 @@ export class FX{
   }
   draw(){const x=this.x,W=this.cv.width,H=this.cv.height;x.clearRect(0,0,W,H);x.save();x.globalCompositeOperation='lighter';
     for(const it of this.items){if(it.t<0)continue;const u=Math.min(1,it.t/it.dur);
-      if(it.k==='arc'&&FXOPT.painted&&ready(IMG['fx-ren-slash'])){const im=IMG['fx-ren-slash'],h=it.r*2.2,w=h*im.naturalWidth/im.naturalHeight;
+      if(it.k==='arc'&&FXOPT.painted&&ready(IMG['fx-ren-slash'])){const im=IMG['fx-ren-slash'],h=it.r*1.35,w=h*im.naturalWidth/im.naturalHeight;
         // the painted arc is wiped on from top to bottom as the blade swings, then fades
-        const rev=Math.min(1,u*2.2);x.save();x.translate(it.x+it.facing*it.r*.15,it.y);x.scale(it.facing,1);x.globalAlpha=(1-Math.max(0,u-.35)/.65)*(1-it.i*.25);
+        const rev=Math.min(1,u*2.2);x.save();x.translate(it.x+it.facing*it.r*.1,it.y);x.scale(-it.facing,1);x.globalAlpha=(1-Math.max(0,u-.35)/.65)*(1-it.i*.25);
         x.beginPath();x.rect(-w/2,-h/2,w,h*rev);x.clip();x.drawImage(im,-w/2,-h/2,w,h);x.restore()}
       else if(it.k==='arc'){x.save();x.translate(it.x,it.y);x.scale(it.facing,1);const a1=it.a0+(it.a1-it.a0)*Math.min(1,u*1.8);
         for(let k=0;k<3;k++){x.beginPath();x.arc(0,0,it.r-k*it.w*.5,it.a0,a1);x.strokeStyle=['#fff6d8','#ffb347','#e0461c'][k];x.globalAlpha=(1-u)*[1,.8,.6][k];x.lineWidth=it.w*(1-k*.25);x.lineCap='round';x.stroke()}x.restore()}
       if(it.k==='wave'&&it.cx!=null){x.save();x.translate(it.cx,it.cy);x.scale(it.facing,1);x.globalAlpha=1-u*.4;const h=[0,70,110][it.s-1];
         const g=x.createRadialGradient(0,0,4,0,0,h);g.addColorStop(0,'#fff6d8');g.addColorStop(.4,'#ffb347');g.addColorStop(1,'rgba(224,70,28,0)');x.fillStyle=g;
         x.beginPath();x.moveTo(-10,-h);x.quadraticCurveTo(h*.7,0,-10,h);x.quadraticCurveTo(h*.25,0,-10,-h);x.fill();x.restore()}
-      if(it.k==='ball'&&FXOPT.painted&&ready(IMG['fx-ren-ball'])){const im=IMG['fx-ren-ball'],h=[60,80,110][it.s-1]*1.15,w=h*im.naturalWidth/im.naturalHeight;
+      if(it.k==='ball'&&FXOPT.painted&&ready(IMG['fx-ren-ball'])){const im=IMG['fx-ren-ball'],h=[30,38,48][it.s-1],w=h*im.naturalWidth/im.naturalHeight;
         // point the painted fireball (head on the right of the picture) along its flight
         const ang=Math.atan2(it.y-(it.py??it.y),it.x-(it.px??it.x-1));it.px=it.x;it.py=it.y;
         x.save();x.translate(it.x,it.y);x.rotate(ang);const fl=1+Math.sin(it.t*40)*.04;x.scale(fl,1/fl);x.globalAlpha=1;x.drawImage(im,-w*.68,-h*.55,w,h);x.restore()}
