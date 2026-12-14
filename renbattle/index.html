@@ -28,6 +28,7 @@ h1{font-size:19px;margin:0}h1 small{color:var(--mut);font-weight:500;font-size:1
   <h1>Ren, the fire fox<small id="evname">Ren · stage 1</small></h1>
   <div class="seg" id="mode"><button data-m="2d" class="on">Option 1 · 2D battle</button><button data-m="3d">Option 2 · 3D arena</button></div>
   <div class="seg" id="camsel" style="display:none"><button data-c="side" class="on">Side</button><button data-c="behind">Behind team</button><button data-c="moving">Moving camera</button></div>
+  <div class="seg" id="fxsel"><button data-f="painted" class="on">Meshy effects</button><button data-f="code">Code effects</button></div>
   <div class="seg" id="stg"><button data-s="1" class="on">Stage 1</button><button data-s="2">Stage 2</button><button data-s="3">Stage 3</button></div>
 </header>
 <div id="stage"><div id="load">Loading…</div><div class="cap" id="cap"></div></div>
@@ -44,7 +45,7 @@ h1{font-size:19px;margin:0}h1 small{color:var(--mut);font-weight:500;font-size:1
 </div>
 <p class="note"><b>Option 1</b> keeps today's 2D battle screen: Ren's moves are images captured from the 3D animations, so the battle stays light and nothing 3D runs. <b>Option 2</b> is a real 3D arena with the live model. Both use the same moves and effects; each evolution stage makes the same skill bigger. The ally (crane) and enemy (boar) are the current painted art, for comparison.</p>
 <script type="module">
-import {FX} from './fx.js';
+import {FX,FXOPT} from './fx.js';
 const dashKf=(name,p)=>{if(name!=='slash')return 0;const e=u=>u*u*(3-2*u);return p<.3?e(p/.3):p<.62?1:p<.92?1-e((p-.62)/.3):0};
 const EV=['Ren','Ren Emberfang','Ren, the Foxfire Warden'];
 const st={mode:'2d',stage:1,busy:false};
@@ -196,6 +197,7 @@ addEventListener('keydown',e=>{const k={'1':'slash','2':'bolt','3':'ward'}[e.key
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));await setMode(b.dataset.m)});
 document.querySelectorAll('.st').forEach(b=>b.onclick=()=>views['3d']&&views['3d'].status(b.dataset.st,st.stage));
 document.querySelectorAll('#tgt button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tgt button').forEach(x=>x.classList.toggle('on',x===b));views['3d']&&views['3d'].setTarget(b.dataset.t)});
+document.querySelectorAll('#fxsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fxsel button').forEach(x=>x.classList.toggle('on',x===b));FXOPT.painted=b.dataset.f==='painted'});
 document.querySelectorAll('#camsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#camsel button').forEach(x=>x.classList.toggle('on',x===b));views['3d']&&views['3d'].setCam(b.dataset.c)});
 document.querySelectorAll('#stg button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#stg button').forEach(x=>x.classList.toggle('on',x===b));st.stage=+b.dataset.s;document.getElementById('evname').textContent=EV[st.stage-1]+' · stage '+st.stage;if(view&&view.setStage)await view.setStage(st.stage)});
 

@@ -2,7 +2,10 @@
 // at each evolution stage, only bigger and brighter: stage 1 → 2 → 3 (most epic).
 const BASE=new URL('..',import.meta.url).href;
 const IMG={};function img(n){if(!IMG[n]){const i=new Image();i.src=BASE+'art/'+n+'.webp';IMG[n]=i}return IMG[n]}
-['fx-fox-ball1','fx-fox-ball2','fx-fox-ball3'].forEach(img);
+['fx-fox-ball1','fx-fox-ball2','fx-fox-ball3','fx-ren-ball','fx-ren-slash'].forEach(img);
+// Meshy-painted effect art (fx-ren-*) on by default; the demo's switch turns it off to compare with the code-drawn look
+export const FXOPT={painted:true};
+const ready=i=>i&&i.complete&&i.naturalWidth;
 
 const FIRE=['#fff6d8','#ffe08a','#ffb347','#ff7a1a','#e0461c'];
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -18,7 +21,7 @@ export class FX{
   // Ember Slash: a flaming arc off the blade, more arcs and a travelling flame wave at higher stages
   slash(stage,tip,target,facing=1){
     const R=[70,95,125][stage-1];
-    for(let i=0;i<stage;i++)this.items.push({k:'arc',x:tip.x+facing*10,y:tip.y+10,r:R*(1-i*.16),a0:-1.2,a1:1.15,dur:.32+i*.05,t:-i*.05,w:[10,14,18][stage-1]*(1-i*.2),facing});
+    for(let i=0;i<stage;i++)this.items.push({k:'arc',i,x:tip.x+facing*10,y:tip.y+10,r:R*(1-i*.16),a0:-1.2,a1:1.15,dur:.32+i*.05,t:-i*.05,w:[10,14,18][stage-1]*(1-i*.2),facing});
     this.burst(tip.x+facing*R*.6,tip.y+10,[14,26,44][stage-1],{spd:rnd(80,220),life:.7});
     if(stage>=2)this.items.push({k:'wave',x:tip.x,y:tip.y+20,tx:target.x,ty:target.y,t:0,dur:stage===3?.32:.26,s:stage,facing});
     else this.later(.12,()=>this.hit(stage,target,'Burn'));
@@ -65,12 +68,20 @@ export class FX{
   }
   draw(){const x=this.x,W=this.cv.width,H=this.cv.height;x.clearRect(0,0,W,H);x.save();x.globalCompositeOperation='lighter';
     for(const it of this.items){if(it.t<0)continue;const u=Math.min(1,it.t/it.dur);
-      if(it.k==='arc'){x.save();x.translate(it.x,it.y);x.scale(it.facing,1);const a1=it.a0+(it.a1-it.a0)*Math.min(1,u*1.8);
+      if(it.k==='arc'&&FXOPT.painted&&ready(IMG['fx-ren-slash'])){const im=IMG['fx-ren-slash'],h=it.r*2.2,w=h*im.naturalWidth/im.naturalHeight;
+        // the painted arc is wiped on from top to bottom as the blade swings, then fades
+        const rev=Math.min(1,u*2.2);x.save();x.translate(it.x+it.facing*it.r*.15,it.y);x.scale(it.facing,1);x.globalAlpha=(1-Math.max(0,u-.35)/.65)*(1-it.i*.25);
+        x.beginPath();x.rect(-w/2,-h/2,w,h*rev);x.clip();x.drawImage(im,-w/2,-h/2,w,h);x.restore()}
+      else if(it.k==='arc'){x.save();x.translate(it.x,it.y);x.scale(it.facing,1);const a1=it.a0+(it.a1-it.a0)*Math.min(1,u*1.8);
         for(let k=0;k<3;k++){x.beginPath();x.arc(0,0,it.r-k*it.w*.5,it.a0,a1);x.strokeStyle=['#fff6d8','#ffb347','#e0461c'][k];x.globalAlpha=(1-u)*[1,.8,.6][k];x.lineWidth=it.w*(1-k*.25);x.lineCap='round';x.stroke()}x.restore()}
       if(it.k==='wave'&&it.cx!=null){x.save();x.translate(it.cx,it.cy);x.scale(it.facing,1);x.globalAlpha=1-u*.4;const h=[0,70,110][it.s-1];
         const g=x.createRadialGradient(0,0,4,0,0,h);g.addColorStop(0,'#fff6d8');g.addColorStop(.4,'#ffb347');g.addColorStop(1,'rgba(224,70,28,0)');x.fillStyle=g;
         x.beginPath();x.moveTo(-10,-h);x.quadraticCurveTo(h*.7,0,-10,h);x.quadraticCurveTo(h*.25,0,-10,-h);x.fill();x.restore()}
-      if(it.k==='ball'){const im=IMG['fx-fox-ball'+it.s];const sz=[60,80,110][it.s-1];x.globalAlpha=1;if(im&&im.complete&&im.naturalWidth){x.save();x.translate(it.x,it.y);x.rotate(it.t*8);x.drawImage(im,-sz/2,-sz/2,sz,sz);x.restore()}
+      if(it.k==='ball'&&FXOPT.painted&&ready(IMG['fx-ren-ball'])){const im=IMG['fx-ren-ball'],h=[60,80,110][it.s-1]*1.15,w=h*im.naturalWidth/im.naturalHeight;
+        // point the painted fireball (head on the right of the picture) along its flight
+        const ang=Math.atan2(it.y-(it.py??it.y),it.x-(it.px??it.x-1));it.px=it.x;it.py=it.y;
+        x.save();x.translate(it.x,it.y);x.rotate(ang);const fl=1+Math.sin(it.t*40)*.04;x.scale(fl,1/fl);x.globalAlpha=1;x.drawImage(im,-w*.68,-h*.55,w,h);x.restore()}
+      else if(it.k==='ball'){const im=IMG['fx-fox-ball'+it.s];const sz=[60,80,110][it.s-1];x.globalAlpha=1;if(im&&im.complete&&im.naturalWidth){x.save();x.translate(it.x,it.y);x.rotate(it.t*8);x.drawImage(im,-sz/2,-sz/2,sz,sz);x.restore()}
         else{const g=x.createRadialGradient(it.x,it.y,2,it.x,it.y,sz/2);g.addColorStop(0,'#fff');g.addColorStop(.5,'#ffb347');g.addColorStop(1,'rgba(224,70,28,0)');x.fillStyle=g;x.beginPath();x.arc(it.x,it.y,sz/2,0,7);x.fill()}}
       if(it.k==='charge'&&it.t>0){const r=(8+it.s*6)*(.4+u);const g=x.createRadialGradient(it.x,it.y,1,it.x,it.y,r*1.8);g.addColorStop(0,'#fff6d8');g.addColorStop(.35,'#ffb347');g.addColorStop(1,'rgba(224,70,28,0)');x.globalAlpha=.9;x.fillStyle=g;x.beginPath();x.arc(it.x,it.y,r*1.8,0,7);x.fill()}
       if(it.k==='ring'){x.globalAlpha=1-u;x.strokeStyle=it.col;x.lineWidth=it.w*(1-u*.6);x.beginPath();x.ellipse(it.x,it.y,it.r0+(it.r1-it.r0)*u,(it.r0+(it.r1-it.r0)*u)*.45,0,0,7);x.stroke()}
