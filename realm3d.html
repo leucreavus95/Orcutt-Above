@@ -353,7 +353,7 @@ function respawn(w){const p=spawnPoint(w.r,Math.random);if(!p)return;Object.assi
 
 /* ---------- the student and their team ---------- */
 const me={x:0,z:0,vx:0,vz:0,face:1,g:null,trail:[],walk:0,reg:null};
-const team=[];
+const team=[];window.__team=team;
 // the avatar art is head and shoulders, so it gets a little 3D body to walk on:
 // shirt colour is picked from the bottom of the art, legs swing as they walk
 function avatarRig(){
@@ -466,12 +466,17 @@ function step(dt,now){
     // walk a little to one side of the path, so the team doesn't hide the student from the camera
     const q=T[Math.max(0,pj-1)]||pt,ax=pt[0]-q[0],az=pt[1]-q[1],al=Math.hypot(ax,az)||1,side=(i%2?-1:1)*1.15;
     const ptx=pt[0]+(-az/al)*side,ptz=pt[1]+(ax/al)*side;
-    const dx=ptx-t.x,dz=ptz-t.z,d=Math.hypot(dx,dz);let mv=0;if(d>.05){const m=Math.min(d,(d>4?14:9)*dt);mv=m;t.x+=dx/d*m;t.z+=dz/d*m;const sv=dx*rx+dz*rz;if(Math.abs(sv)>.02)faceDir(t.g,sv>0?1:-1)}
+    const dx=ptx-t.x,dz=ptz-t.z,d=Math.hypot(dx,dz);let mv=0;if(d>(t.g.userData.model&&(t.gait||'pose')==='pose'?.45:.05)){const m=Math.min(d,(d>4?14:9)*dt);mv=m;t.x+=dx/d*m;t.z+=dz/d*m;const sv=dx*rx+dz*rz;if(Math.abs(sv)>.02)faceDir(t.g,sv>0?1:-1)}
     const M=t.g.userData.model;
     if(M){// a real 3D model: turn to face where it walks, and pick idle / walk / run from its speed
-      const sp=mv/Math.max(dt,1e-3);t.spd=(t.spd||0)+(sp-(t.spd||0))*Math.min(1,dt*8);
-      if(mv>.004){const want=Math.atan2(dx,dz);let a=want-M.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));M.yaw+=a*Math.min(1,dt*10);M.piv.rotation.y=M.yaw}
-      if(t.spd>6.5)modelAnim(M,'run',t.spd/9);else if(t.spd>.6)modelAnim(M,'walk',Math.max(.6,t.spd/3.4));else modelAnim(M,'pose',1);
+      const sp=mv/Math.max(dt,1e-3);t.spd=(t.spd||0)+(sp-(t.spd||0))*Math.min(1,dt*4);
+      // only turn while really moving, so tiny corrections don't make it twitch
+      if(t.spd>.8&&d>.15){const want=Math.atan2(dx,dz);let a=want-M.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));M.yaw+=a*Math.min(1,dt*7);M.piv.rotation.y=M.yaw}
+      // pick a gait with a gap between switch-on and switch-off speeds, and hold each for a moment
+      const g=t.gait||'pose',hold=(t.gaitT||0)>now;let ng=g;
+      if(!hold){if(g==='pose'&&t.spd>1.4)ng='walk';else if(g==='walk'&&t.spd<.5)ng='pose';else if(g==='walk'&&t.spd>7.5)ng='run';else if(g==='run'&&t.spd<5.5)ng='walk'}
+      if(ng!==g){t.gait=ng;t.gaitT=now+350}
+      modelAnim(M,t.gait||'pose',t.gait==='run'?Math.max(.8,t.spd/9):t.gait==='walk'?Math.max(.7,Math.min(1.6,t.spd/3.4)):1);
       M.mx.update(dt);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
