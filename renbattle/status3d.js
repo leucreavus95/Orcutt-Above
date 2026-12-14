@@ -100,11 +100,11 @@ export class Status{
     this.buff={rune,R,embers:[],pillars:[],bubble:null};
     const n=[6,10,14][k-1];for(let i=0;i<n;i++){const m=new THREE.SpriteMaterial({map:TEX.ember,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});const sp=new THREE.Sprite(m);sp.scale.setScalar(rnd(.07,.12));this.scene.add(sp);this.buff.embers.push({sp,a:i/n*Math.PI*2,y:rnd(.15,H*.95),sp2:rnd(.6,1.1)})}
     if(k>=2){const n2=k===3?6:4;for(let i=0;i<n2;i++){const g=new THREE.PlaneGeometry(.14,1);g.translate(0,.5,0);const m=new THREE.MeshBasicMaterial({map:TEX.flame,transparent:true,depthWrite:false,opacity:0,side:THREE.DoubleSide});const pl=new THREE.Mesh(g,m);pl.renderOrder=3;this.scene.add(pl);this.buff.pillars.push({pl,a:i/n2*Math.PI*2})}}
-    if(this.t.kind==='card'){// paintings get a see-through bubble, brightest at its edge
+    {// every warded ally (3D model or painting) gets the same see-through bubble, brightest at its edge
       const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uA:{value:0},uC:{value:this.look.shell.clone()},uT:{value:0}},
         vertexShader:'varying vec3 vN;varying vec3 vV;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
         fragmentShader:'uniform float uA;uniform vec3 uC;uniform float uT;varying vec3 vN;varying vec3 vV;void main(){float r=pow(1.-abs(dot(vN,vV)),2.2);gl_FragColor=vec4(uC,(r*.9+.08)*uA*(.85+.15*sin(uT*3.)));}'});
-      const b=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),m);b.scale.set(this.t.card.scale.x*.42*Math.sign(this.t.card.scale.x)||.5,H*.58,.45);b.renderOrder=4;this.scene.add(b);this.buff.bubble=b}}
+      const b=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),m);if(this.t.kind==='card')b.scale.set(Math.abs(this.t.card.scale.x)*.42||.5,H*.58,.45);else b.scale.set(H*.45,H*.58,H*.45);b.renderOrder=4;this.scene.add(b);this.buff.bubble=b}}
   updateBuff(dt,fade){const B=this.buff,k=this.k,p=this.base(_b2),t=this.age;
     B.rune.position.set(p.x,p.y+.02,p.z);B.rune.rotation.z=t*.4;B.rune.material.opacity=fade*.95;
     B.embers.forEach(e=>{e.a+=dt*e.sp2;e.sp.position.set(p.x+Math.cos(e.a)*B.R*.8,p.y+e.y+Math.sin(t*2+e.a)*.06,p.z+Math.sin(e.a)*B.R*.8);e.sp.material.opacity=fade*.9});
