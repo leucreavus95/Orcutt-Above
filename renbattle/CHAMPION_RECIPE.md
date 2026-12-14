@@ -36,9 +36,24 @@ Redraw each evolution-stage painting in exactly the same style, with:
 - A separate Meshy weapon model fitted into the hand by code: missed the grip twice
   (the rig has no finger bones; open hands can't hold anything).
 
-## 4. Code extras that worked
-Head look-at toward the enemy, foot-centred status ring, run-in slash (no foot sliding),
-painted-style burn / freeze / poison, ally ward buff. Cloth flutter (`FLUTTER`) is off unless
-the champion really has loose cloth.
+## 4. Battle effects
+- Effect art is painted by Meshy in the champion's style (image-to-image with a stage painting as the
+  style reference, 12 credits each): "... game visual-effect sprite, nothing else in the picture,
+  centred, on a pure flat black background, no text, no character". Prompts used for Ren:
+  `meshy_work/ren2/vfx_ball_task.json`, `vfx_slash_task.json`.
+- Turn the black into transparency (alpha from brightness), crop, 512 px webp → `art/fx-<champ>-*.webp`.
+- Code (`fx.js`) animates them. Sizes that look right:
+  - projectile about head-sized: height [30, 38, 48] px for stages 1–3, pointed along its flight
+  - slash arc: height = arc radius × 1.35, centred on the enemy's body (not the weapon tip),
+    raised by radius × 0.32, tilted up 0.5 rad, mirrored so the hollow side faces the enemy,
+    wiped on top-to-bottom with the swing, then faded
+- Ally ward/buff: the same see-through bubble on every warded ally, 3D models and painted cards alike.
 
-About 50 credits per stage including the redraw; about 150 for three stages.
+## 5. Code extras that worked
+Head look-at toward the enemy, foot-centred status ring, run-in slash (no foot sliding),
+burn / freeze / poison on enemies (freeze slows the animation), ally ward buff. Cloth flutter
+(`FLUTTER`) is off unless the champion really has loose cloth.
+
+## Ren's final cost
+About 150 credits for the three stages plus 24 for the two effect paintings. The full set of
+effects (detonation, ward runes and shimmer, burn flames, embers) would be about 5 more paintings.
