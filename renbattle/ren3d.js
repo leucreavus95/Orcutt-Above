@@ -21,15 +21,35 @@ function bladeTexture(stage){
   x.fillStyle=g;x.beginPath();x.moveTo(32,0);x.quadraticCurveTo(60,60,46,256);x.lineTo(18,256);x.quadraticCurveTo(4,60,32,0);x.fill();
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 
-// a flat, glowing, slightly curved blade, crossed with a second copy so it reads from any angle
+// one solid, flattened, gently curved blade with a glowing core: a single shape, so it shows exactly
+// one tip from every angle (two crossed cards showed two tips when seen edge-on)
 function makeBlade(stage){
-  const len=[.42,.5,.6][stage-1],w=[.07,.085,.1][stage-1];
-  const geo=new THREE.PlaneGeometry(w,len,1,6);const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++){const y=p.getY(i)/len+.5;p.setX(i,p.getX(i)+Math.sin(y*1.6)*w*.6)}  // gentle curve
-  geo.translate(0,len/2,0);
-  const mat=new THREE.MeshBasicMaterial({map:bladeTexture(stage),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-  const g=new THREE.Group(),a=new THREE.Mesh(geo,mat),b=a.clone();b.rotation.y=Math.PI/2;g.add(a,b);
-  g.userData={mat,base:[.75,.85,1][stage-1]};mat.opacity=g.userData.base;return g}
+  const len=[.42,.5,.6][stage-1],w=[.045,.055,.065][stage-1];
+  const core=new THREE.Color(['#fff3c4','#fff7d6','#ffffff'][stage-1]),mid=new THREE.Color(['#ffb347','#ffa13a','#ffd25a'][stage-1]),edge=new THREE.Color(['#e0461c','#ff5a1f','#ff7a1a'][stage-1]),c=new THREE.Color();
+  // leaf-shaped outline (half-width along the length), gently curved, one point at the tip
+  const N=24,half=t=>w*Math.sin(Math.min(1,t*4+.25)*Math.PI*.5)*Math.pow(1-t,.8),bend=t=>t*t*w*1.2;
+  const sh=new THREE.Shape();sh.moveTo(-half(0)+bend(0),0);
+  for(let i=1;i<=N;i++){const t=i/N;sh.lineTo(-half(t)+bend(t),t*len)}
+  for(let i=N-1;i>=0;i--){const t=i/N;sh.lineTo(half(t)+bend(t),t*len)}
+  const th=w*.25,g=new THREE.ExtrudeGeometry(sh,{depth:.001,bevelEnabled:true,bevelThickness:th,bevelSize:w*.15,bevelSegments:2,curveSegments:1});
+  g.translate(0,0,-.0005);
+  const p=g.attributes.position,col=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){const y=p.getY(i),t=Math.min(1,Math.max(0,y/len)),hw=Math.max(1e-4,half(t)+w*.15);
+    const e=Math.min(1,Math.abs(p.getX(i)-bend(t))/hw);
+    c.copy(core).lerp(mid,Math.min(1,e*1.4)).lerp(edge,Math.max(0,e-.6)*2.5);c.lerp(core,t*t*.5);col.set([c.r,c.g,c.b],i*3)}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const mat=new THREE.MeshBasicMaterial({vertexColors:true});
+  const blade=new THREE.Mesh(g,mat);
+  const grp=new THREE.Group();grp.add(blade);grp.userData={mat,base:[.9,.95,1][stage-1],len};return grp}
+
+// centre of the fist in the hand bone's own space: the nearest 60% of the vertices the hand bone drives
+function fistCentre(root,hand){const pts=[],v=new THREE.Vector3();
+  root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(hand);if(bi<0)return;
+    const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
+    for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){
+      pts.push(v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).clone());break}});
+  if(pts.length<20)return null;pts.sort((a,b)=>a.lengthSq()-b.lengthSq());const keep=pts.slice(0,Math.ceil(pts.length*.6));
+  const c=new THREE.Vector3();for(const q of keep)c.add(q);return c.divideScalar(keep.length)}
 
 export async function makeRen(stage){
   const gl=await loadRenFile(stage);const root=skelClone(gl.scene);
@@ -39,10 +59,13 @@ export async function makeRen(stage){
   const blade=makeBlade(stage);
   if(hand&&fore){const hp=new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld),fp=new THREE.Vector3().setFromMatrixPosition(fore.matrixWorld);
     const dirW=new THREE.Vector3(0,.55,1).normalize(),inv=new THREE.Quaternion().copy(hand.getWorldQuaternion(new THREE.Quaternion())).invert();
-    const dirL=dirW.clone().applyQuaternion(inv);
+    // a sword gripped in a fist runs across the hand, not along it: remove most of the hand's own long axis
+    const dirL=dirW.clone().applyQuaternion(inv);dirL.addScaledVector(new THREE.Vector3(0,1,0),-dirL.y*.8).normalize();
     blade.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dirL);
     const s=1/hand.getWorldScale(new THREE.Vector3()).x;blade.scale.setScalar(s);
-    blade.position.copy(dirL.clone().multiplyScalar(.04*s));hand.add(blade)}
+    // the blade's base goes through the middle of the fist (the hand bone itself sits at the wrist)
+    const fist=fistCentre(root,hand)||new THREE.Vector3(0,.055*s,0);
+    blade.position.copy(fist).addScaledVector(dirL,-.03*s);hand.add(blade)}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
   const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
   const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_p=new THREE.Vector3();
@@ -86,7 +109,7 @@ export async function makeRen(stage){
     progress(){if(!cur)return 0;const u=CLIP_USE[curName]||[0,cur.getClip().duration];return Math.min(1,cur.time/(u[1]-u[0]))},
     update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);if(onDone&&cur){const u=CLIP_USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       // the blade flares while slashing
-      const m=blade.userData.mat;m.opacity=blade.userData.base*(curName==='slash'&&api.progress()>.25&&api.progress()<.65?1.35:1)},
+      const m=blade.userData.mat;m.color.setScalar(curName==='slash'&&api.progress()>.25&&api.progress()<.65?1.35:1)},
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
       head.getWorldQuaternion(_q);const cur=_v.copy(headFwd).applyQuaternion(_q).normalize();
@@ -99,7 +122,7 @@ export async function makeRen(stage){
       if(!api._hw||window.__noSmooth)api._hw=world.clone();else api._hw.slerp(world,1-Math.exp(-dt*9));
       const pq=head.parent.getWorldQuaternion(new THREE.Quaternion()).invert();head.quaternion.copy(pq.multiply(api._hw.clone()))},
     // where the blade tip is in the world (for effects)
-    bladeTip(v=new THREE.Vector3()){blade.updateMatrixWorld(true);return v.set(0,[.42,.5,.6][stage-1],0).applyMatrix4(blade.children[0].matrixWorld)},
+    bladeTip(v=new THREE.Vector3()){blade.updateMatrixWorld(true);return v.set(0,blade.userData.len,0).applyMatrix4(blade.children[0].matrixWorld)},
     handPos(v=new THREE.Vector3()){return hand?v.setFromMatrixPosition(hand.matrixWorld):v.set(0,.8,0)}};
   api.play('idle');return api;
 }
