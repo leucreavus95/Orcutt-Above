@@ -15,8 +15,11 @@ export const CLIP_BEAT={slash:.42,bolt:.58,ward:.5};
 // every champion's clip windows [start, end] in seconds, and the moment (share of the window) each skill lands.
 // Crag's moves (Meshy 237 Charged Axe Chop, 127 Charged Ground Slam, 255 Angry Ground Stomp) start partway in.
 export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
-  crag:{use:{idle:[0,1.7],slash:[3.3,5.0],bolt:[0,2.45],ward:[0,1.4],hit:[0,1.67],down:[0,2.23],walk:[0,1.07],run:[0,.67]},
-        beat:{slash:.71,bolt:.73,ward:.21},floor:{bolt:[.72,1]}}};
+  crag:{use:{idle:[0,11.3],slash:[3.3,5.0],bolt:[0,2.45],ward:[0,1.4],hit:[0,1.67],down:[0,2.23],walk:[0,1.07],run:[0,.67]},
+        beat:{slash:.71,bolt:.73,ward:.21},floor:{bolt:[.72,1]},
+        // his heavy idle (Meshy 335) stands turned away and looks around: turn him back toward the enemy
+        // while it plays, and let his head follow the enemy further than usual
+        yaw:{idle:45},look:75}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
@@ -94,13 +97,13 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);api.turnBody&&api.turnBody(dt);contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
       head.getWorldQuaternion(_q);const cur=_v.copy(headFwd).applyQuaternion(_q).normalize();
       head.getWorldPosition(_p);const want=_v2.copy(target).sub(_p).normalize();
-      const corr=_q2.setFromUnitVectors(cur,want);const ang=2*Math.acos(Math.min(1,Math.abs(corr.w)));const lim=Math.min(1,(40*Math.PI/180)/Math.max(ang,1e-4));
+      const corr=_q2.setFromUnitVectors(cur,want);const ang=2*Math.acos(Math.min(1,Math.abs(corr.w)));const lim=Math.min(1,(LOOKMAX*Math.PI/180)/Math.max(ang,1e-4));
       corr.slerp(new THREE.Quaternion(),1-weight*lim);
       const world=corr.multiply(_q);
       // ease the head toward its new direction, so a jump in the animation (like an idle loop
@@ -183,6 +186,10 @@ export async function makeRen(stage,id='ren'){
     const h=new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld),tp=api.bladeTip(new THREE.Vector3());
     for(const o of obs){o.inv.copy(o.bone.matrixWorld).invert();for(let k=0;k<=12;k++){const q=tp.clone().sub(h).multiplyScalar(.25+.75*k/12).add(h).applyMatrix4(o.inv);
       const e=((q.x-o.C.x)/o.R[0])**2+((q.y-o.C.y)/o.R[1])**2+((q.z-o.C.z)/o.R[2])**2;if(e<1)b=Math.max(b,1-e)}}return [f,b]};
+  const LOOKMAX=(CLIPS[id]&&CLIPS[id].look)||40,YAW=(CLIPS[id]&&CLIPS[id].yaw)||{};
+  const top=root.children.find(o=>!o.isMesh)||null,topQ=top?top.quaternion.clone():null;let yawCur=0;
+  api.turnBody=(dt)=>{if(!top)return;const want=(YAW[curName]||0)*Math.PI/180;yawCur+=(want-yawCur)*Math.min(1,dt*5);
+    top.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yawCur).multiply(topQ))};
   api.rigidCount=api_rigid;api.rigidDbg=api_dbg;
   api.weaponSample=()=>{root.updateMatrixWorld(true);return weaponPts([])};
   api.weaponAll=()=>{root.updateMatrixWorld(true);return wIdx.map(i=>tipMesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(tipMesh.matrixWorld))};

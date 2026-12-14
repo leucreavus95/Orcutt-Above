@@ -58,6 +58,14 @@ Redraw each evolution-stage painting in exactly the same style, with:
     wiped on top-to-bottom with the swing, then faded
 - Ally ward/buff: the same see-through bubble on every warded ally, 3D models and painted cards alike.
 
+## 4a. Every champion gets their own idle (Albert's rule)
+No two champions share an idle. Test ~5 Meshy idles on the stage 1 rig (3 credits each), show them side by
+side, then make the pick for the other stages. Ren: 89 Combat Idle. Crag: 335 Axe Breathe and Look Around
+(11.3 s). Avoid 0 "Idle" (turns all the way around). After picking, measure the gaze toward the enemy
+(`/tmp/gaze.py <weight> <id>`): the champion must face the enemy, not look down or away. If the idle turns
+the body or head away, set `CLIPS[<id>].yaw` (turns the body back while that clip plays) and `look`
+(how far the head may turn, default 40°). Crag: yaw idle 45°, look 75° → within 9° of the enemy.
+
 ## 4b. Every champion's skills are their own (Albert's rule)
 Never reuse another champion's skill move or effect in new colors. Pick each skill's Meshy move to fit
 the weapon and idea, test candidates on the stage 1 rig (3 credits each) and measure head clearance.
@@ -80,7 +88,7 @@ burn / freeze / poison on enemies (freeze slows the animation), ally ward buff. 
 (`FLUTTER`) is off unless the champion really has loose cloth.
 
 ## Costs
-Crag: 240 credits (36 redraws, 45 models, 15 rigs, 27 move tests, 45 animations, 72 for six effect paintings).
+Crag: 240 credits for the build, plus 21 for his own idle (5 tests + 2 stages) (36 redraws, 45 models, 15 rigs, 27 move tests, 45 animations, 72 for six effect paintings).
 
 ## Ren's final cost
 About 150 credits for the three stages plus 24 for the two effect paintings. The full set of
