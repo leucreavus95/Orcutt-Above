@@ -42,6 +42,9 @@ export class FX{
     if(stage===3)this.items.push({k:'wings',x:caster.x,y:caster.y-caster.h*.55,t:0,dur:1.4,s:caster.h/150});
     this.burst(caster.x,caster.y-caster.h*.5,[16,30,50][stage-1],{up:120,life:1});
   }
+  // the caster's part of Flame Ward when the shields themselves are drawn in the 3D scene
+  wardCast(stage,caster){if(stage===3)this.items.push({k:'wings',x:caster.x,y:caster.y-caster.h*.55,t:0,dur:1.4,s:caster.h/150});
+    this.burst(caster.x,caster.y-caster.h*.5,[16,30,50][stage-1],{up:120,life:1});this.text(caster.x,caster.y-caster.h-18,'Flame Ward','#ffe7a0')}
   hit(stage,target,label){this.burst(target.x,target.y,[10,16,24][stage-1],{spd:rnd(60,180)});this.ring(target.x,target.y,6,[50,70,95][stage-1],.3,'#fff2c0',6);if(label)this.text(target.x,target.y-60,label,'#ffb347')}
   later(s,f){this.items.push({k:'timer',t:0,dur:s,done:f})}
 
