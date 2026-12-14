@@ -58,7 +58,7 @@ Never reuse another champion's skill move or effect in new colors. Pick each ski
 the weapon and idea, test candidates on the stage 1 rig (3 credits each) and measure head clearance.
 Effects that happen on the ground belong in the 3D scene (decals on the floor, things that rise out of
 it), not on the flat overlay. Example, Crag (`crag.html`, `crag-fx3d.js`):
-- Seismic Strike: run-in + 237 Charged Axe Chop (window 2.5–5.3 s, lands at .71); floor crack under the
+- Seismic Strike: run-in + 237 Charged Axe Chop (window 3.3–5.0 s: skip the kneel before 3.3; lands at .71); floor crack under the
   target, rocks and dust burst, an aftershock crack runs to every other enemy.
 - Crystal Burst: 127 Charged Ground Slam at home (lands at .73); a crack races to the target, geode
   crystals erupt one after another, then shatter (armor broken).

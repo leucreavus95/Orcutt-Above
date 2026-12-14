@@ -15,7 +15,7 @@ export const CLIP_BEAT={slash:.42,bolt:.58,ward:.5};
 // every champion's clip windows [start, end] in seconds, and the moment (share of the window) each skill lands.
 // Crag's moves (Meshy 237 Charged Axe Chop, 127 Charged Ground Slam, 255 Angry Ground Stomp) start partway in.
 export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
-  crag:{use:{idle:[0,1.7],slash:[2.5,5.3],bolt:[0,2.45],ward:[0,1.4],hit:[0,1.67],down:[0,2.23],walk:[0,1.07],run:[0,.67]},
+  crag:{use:{idle:[0,1.7],slash:[3.3,5.0],bolt:[0,2.45],ward:[0,1.4],hit:[0,1.67],down:[0,2.23],walk:[0,1.07],run:[0,.67]},
         beat:{slash:.71,bolt:.73,ward:.21}}};
 
 export async function makeRen(stage,id='ren'){
