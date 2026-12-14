@@ -156,8 +156,13 @@ export async function makeRen(stage,id='ren'){
     if(clr.angleTo(id)<1e-3)return;
     hand.getWorldQuaternion(_qh);hand.parent.getWorldQuaternion(_qp).invert();hand.quaternion.copy(_qp.multiply(clr.clone().multiply(_qh)));hand.updateMatrixWorld(true)}
   // for checks: how much the weapon cuts into the body or floor right now, after clearance (0 = clean)
-  api.weaponBad=()=>{if(!hand||tipIdx<0)return 0;root.updateMatrixWorld(true);for(const o of obs)o.inv.copy(o.bone.matrixWorld).invert();
-    return bad(_a.setFromMatrixPosition(hand.matrixWorld),api.bladeTip(_b),new THREE.Quaternion()).s};
+  api.weaponBad=()=>{if(!hand||tipIdx<0)return 0;root.updateMatrixWorld(true);for(const o of obs){o.inv.copy(o.bone.matrixWorld).invert();o.w.copy(o.C).applyMatrix4(o.bone.matrixWorld)}
+    weaponPts(WV);return bad(_a.setFromMatrixPosition(hand.matrixWorld),api.bladeTip(_b),new THREE.Quaternion()).s};
+  // for checks: deepest the weapon goes below the floor (m), and the deepest it goes into a body part (share of its size)
+  api.weaponDepth=()=>{root.updateMatrixWorld(true);weaponPts(WV);let f=0;for(const p of WV)f=Math.max(f,-p.y);let b=0;
+    const h=new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld),tp=api.bladeTip(new THREE.Vector3());
+    for(const o of obs){o.inv.copy(o.bone.matrixWorld).invert();for(let k=0;k<=12;k++){const q=tp.clone().sub(h).multiplyScalar(.25+.75*k/12).add(h).applyMatrix4(o.inv);
+      const e=((q.x-o.C.x)/o.R[0])**2+((q.y-o.C.y)/o.R[1])**2+((q.z-o.C.z)/o.R[2])**2;if(e<1)b=Math.max(b,1-e)}}return [f,b]};
   api.rigidCount=api_rigid;
   // lowest point of the weapon in the world (every 4th weapon vertex)
   api.weaponLow=()=>{root.updateMatrixWorld(true);weaponPts(WV);let m=9;for(const p of WV)if(p.y<m)m=p.y;return m};
