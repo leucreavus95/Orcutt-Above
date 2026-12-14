@@ -27,6 +27,7 @@ h1{font-size:19px;margin:0}h1 small{color:var(--mut);font-weight:500;font-size:1
 <header>
   <h1>Ren, the fire fox<small id="evname">Ren · stage 1</small></h1>
   <div class="seg" id="mode"><button data-m="2d" class="on">Option 1 · 2D battle</button><button data-m="3d">Option 2 · 3D arena</button></div>
+  <div class="seg" id="camsel" style="display:none"><button data-c="side" class="on">Side</button><button data-c="behind">Behind team</button><button data-c="moving">Moving camera</button></div>
   <div class="seg" id="stg"><button data-s="1" class="on">Stage 1</button><button data-s="2">Stage 2</button><button data-s="3">Stage 3</button></div>
 </header>
 <div id="stage"><div id="load">Loading…</div><div class="cap" id="cap"></div></div>
@@ -102,23 +103,52 @@ async function make3D(){
     const g=new THREE.Group();g.add(s);t.onUpdate=null;const fit=()=>{const im=t.image;if(!im||!im.width)return requestAnimationFrame(fit);s.scale.set(h*im.width/im.height*(flip?-1:1),h,1)};fit();return g}
   const allyC=card('../art/crane-1.webp',1.15,false);allyC.position.set(-2.6,0,-.9);sc.add(allyC);
   const enemyC=card('../art/boar-1.webp',1.4,true);enemyC.position.set(1.9,0,0);sc.add(enemyC);
-  let ren=null,stage=0,enemyHit=0,onBeat=null,beat=0,fired=false;
+  let ren=null,stage=0,enemyHit=0,onBeat=null,beat=0,fired=false,seq=null;
   async function setStage(s){if(stage===s)return;const n=await makeRen(s);if(ren)sc.remove(ren.root);ren=n;stage=s;ren.root.position.set(-1.3,0,.2);ren.root.rotation.y=Math.PI/2*.85;sc.add(ren.root)}
   await setStage(st.stage);
   let W=0,H=0;const v=new THREE.Vector3();
+  // camera shots. side: the classic view. behind: over the team's shoulders toward the enemy.
+  // moving: starts behind the team and cuts to closer shots during each move (closer at higher stages).
+  let camMode='side',act='',actT=0;const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const camPos=V(0,1.75,5),camLook=V(0,.7,0);
+  const SHOTS={side:{p:V(0,1.75,5),l:V(0,.7,0)},behind:{p:V(-6.3,2.15,2.3),l:V(1.3,.7,-.3)}};
+  function camShot(){const S=st.stage;if(camMode!=='moving'||!act)return{...SHOTS[camMode==='moving'?'behind':camMode],k:3};
+    const rx=ren.root.position.x;
+    if(act==='slash'){// low side shot that follows Ren in, closer at higher stages
+      const d=[3.2,2.8,2.3][S-1];return{p:V(rx+.6,.9,d),l:V(rx+.9,.75,0),k:6}}
+    if(act==='bolt'){// over Ren's shoulder, then onto the enemy as the bolt lands
+      return actT<1.25?{p:V(-2.6,1.2,1.1),l:V(.5,.9,0),k:4}:{p:V(.6,1.2,[2.8,2.4,2.0][S-1]),l:V(1.9,.6,0),k:5}}
+    if(act==='ward'){// in front of the team, looking back at them
+      return{p:V(-.6,1.25,[3.4,3.0,2.6][S-1]),l:V(-2,.85,-.3),k:4}}
+    return{...SHOTS.behind,k:3}}
   const toScreen=p=>{v.copy(p).project(cam);return{x:(v.x+1)/2*W,y:(1-v.y)/2*H}};
   const api={el:r.domElement,
     resize(w,h){W=w;H=h;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},
     anchors(){const tip=toScreen(ren.bladeTip()),hand=toScreen(ren.handPos());const ep=toScreen(new THREE.Vector3(1.9,.6,0)),rp=toScreen(new THREE.Vector3(-1.3,0,.2)),ap=toScreen(new THREE.Vector3(-2.6,0,-.9));
       const hh=p=>toScreen(p.clone().add(new THREE.Vector3(0,1.2,0))).y;
       return{tip,hand,enemy:ep,allies:[{x:rp.x,y:rp.y,h:rp.y-hh(new THREE.Vector3(-1.3,0,.2))},{x:ap.x,y:ap.y,h:(ap.y-hh(new THREE.Vector3(-2.6,0,-.9)))*.95}],caster:{x:rp.x,y:rp.y,h:rp.y-hh(new THREE.Vector3(-1.3,0,.2))}}},
-    play(c,b,cb,next='idle'){ren.play(c,{then:next==='hold'?null:'idle',done:()=>{st.busy=next==='hold'?st.busy:false}});onBeat=cb;beat=b;fired=false},
+    play(c,b,cb,next='idle'){act=c;actT=0;
+      if(c==='slash'){// melee: run in, slash where he stands, turn and run home — feet never slide
+        seq={ph:'in',t:0,cb,b};ren.play('run',{fade:.12});return}
+      ren.play(c,{then:next==='hold'?null:'idle',done:()=>{st.busy=next==='hold'?st.busy:false}});onBeat=cb;beat=b;fired=false},
     hitEnemy(){enemyHit=.35},
     async setStage(s){await setStage(s)},
-    frame(dt){ren.update(dt);ren.root.position.x=-1.3+dashKf(ren.name,ren.progress())*2.0;if(onBeat&&!fired&&ren.progress()>=beat){fired=true;onBeat()}
+    frame(dt){ren.update(dt);actT+=dt;if(!st.busy&&actT>.4)act='';
+      if(seq){const HOME=-1.3,AT=.75,SPD=6.5,FACE=Math.PI/2*.85,R=ren.root;seq.t+=dt;
+        const runTo=(x,dir)=>{const d=x-R.position.x,stepx=Math.sign(d)*Math.min(Math.abs(d),SPD*dt);R.position.x+=stepx;return Math.abs(d)<.02};
+        const turnTo=(y,k)=>{let a=y-R.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));R.rotation.y+=a*Math.min(1,dt*k);return Math.abs(a)<.05};
+        if(seq.ph==='in'){turnTo(FACE,14);if(runTo(AT)){seq.ph='slash';ren.play('slash',{fade:.08,then:null});onBeat=seq.cb;beat=seq.b;fired=false}}
+        else if(seq.ph==='slash'){if(ren.progress()>=.97){seq.ph='turn';ren.play('run',{fade:.12})}}
+        else if(seq.ph==='turn'){if(turnTo(-FACE,16))seq.ph='back'}
+        else if(seq.ph==='back'){turnTo(-FACE,16);if(runTo(HOME)){seq.ph='face';ren.play('idle',{fade:.2})}}
+        else if(seq.ph==='face'){if(turnTo(FACE,10)){seq=null;st.busy=false}}}
+      if(onBeat&&!fired&&ren.progress()>=beat){fired=true;onBeat()}
       enemyHit=Math.max(0,enemyHit-dt);enemyC.position.x=1.9+(enemyHit>0?Math.sin(enemyHit*30)*.06:0);enemyC.children[0].material.color.setScalar(enemyHit>0?2.2:1);
       glow.intensity=Math.max(0,glow.intensity-dt*4);
-      const [ox,oy]=fx.offset();cam.position.set(ox*.004,1.75+oy*.004,5);cam.lookAt(0,.7,0);r.render(sc,cam)},
+      // camera: ease toward the shot for the current mode and moment
+      const shot=camShot();camPos.lerp(shot.p,1-Math.exp(-dt*shot.k));camLook.lerp(shot.l,1-Math.exp(-dt*shot.k));
+      const [ox,oy]=fx.offset();cam.position.set(camPos.x+ox*.004,camPos.y+oy*.004,camPos.z);cam.lookAt(camLook);r.render(sc,cam)},
+    setCam(m){camMode=m},
     flare(k){glow.intensity=[2,3.5,5.5][k-1]}};
   return api}
 
@@ -129,6 +159,7 @@ async function setMode(m){st.mode=m;document.getElementById('load').style.displa
   if(!views[m])views[m]=m==='2d'?await make2D():await make3D();
   view=views[m];host.querySelectorAll('canvas').forEach(c=>c.remove());host.prepend(view.el);
   host.appendChild(fxc);size();document.getElementById('load').style.display='none';
+  document.getElementById('camsel').style.display=m==='3d'?'flex':'none';
   cap.innerHTML=m==='2d'?'<b>Option 1</b> · images captured from the 3D moves, shown in the 2D battle':'<b>Option 2</b> · live 3D model in a 3D arena';
   if(view.setStage)await view.setStage(st.stage)}
 function size(){const w=host.clientWidth,h=host.clientHeight;fxc.width=w;fxc.height=h;view&&view.resize(w,h)}
@@ -145,6 +176,7 @@ function skill(k){if(!view||st.busy)return;st.busy=true;const s=st.stage;
 document.querySelectorAll('.sk').forEach(b=>b.onclick=()=>skill(b.dataset.k));
 addEventListener('keydown',e=>{const k={'1':'slash','2':'bolt','3':'ward'}[e.key];if(k)skill(k)});
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));await setMode(b.dataset.m)});
+document.querySelectorAll('#camsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#camsel button').forEach(x=>x.classList.toggle('on',x===b));views['3d']&&views['3d'].setCam(b.dataset.c)});
 document.querySelectorAll('#stg button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#stg button').forEach(x=>x.classList.toggle('on',x===b));st.stage=+b.dataset.s;document.getElementById('evname').textContent=EV[st.stage-1]+' · stage '+st.stage;if(view&&view.setStage)await view.setStage(st.stage)});
 
 let last=performance.now();
