@@ -86,7 +86,7 @@ function play(c,b,cb,next='idle'){act=c;actT=0;
 function skill(k){if(!me||st.busy)return;st.busy=true;const s=st.stage;
   if(k==='slash')play('slash',BEAT.slash,()=>fx.seismic(s,foePos(0).add(V(-.15,0,0)),[foePos(1),foePos(2)],i=>hitFoe(i,i?'Aftershock':'Seismic!')));
   if(k==='bolt')play('bolt',BEAT.bolt,()=>{const R=me.root.position;fx.crystal(s,V(R.x+.75,0,R.z),foePos(0).add(V(-.1,0,0)),i=>hitFoe(0,i===0?'Crystal Burst':''),()=>{hitFoe(0,'');say(foePos(0).add(V(0,1.75,0)),'Armor Broken!','#ffb36a')})});
-  if(k==='ward')play('ward',BEAT.ward,()=>{fx.bulwark(s,[{pos:me.root.position.clone(),h:1.3},{pos:allyC.position.clone(),h:1.15}]);
+  if(k==='ward')play('ward',BEAT.ward,()=>{fx.bulwark(s,[{pos:me.root.position.clone(),h:1.3,gap:[.85,.9,.95][s-1]},{pos:allyC.position.clone(),h:1.15,gap:.6}]);
     say(me.root.position.clone().add(V(0,1.6,0)),'Bulwark','#e8d2a8');say(allyC.position.clone().add(V(0,1.4,0)),'Bulwark','#e8d2a8')});
   if(k==='hit')play('hit',.1,()=>{});
   if(k==='down')play('down',1,()=>{})}

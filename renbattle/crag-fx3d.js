@@ -70,12 +70,12 @@ export class CragFX{
   // Earthen Bulwark: Crag stomps and stone walls burst out of the ground in front of every ally
   // (one slab at stage 1, two at stage 2, a three-slab rampart at stage 3), then crumble back down.
   bulwark(k,allies,dur=5){
-    allies.forEach((a,i)=>{const front=a.pos.clone().add(new THREE.Vector3(.6,0,.05));
+    allies.forEach((a,i)=>{const front=a.pos.clone().add(new THREE.Vector3(a.gap||.6,0,.05));
       const slabs=k===1?[[0,0,1]]:k===2?[[0,-.28,.95],[0,.28,.95]]:[[0,0,1.1],[-.08,-.42,.9],[-.08,.42,.9]];
       slabs.forEach(([dx,dz,s],j)=>{const p=front.clone().add(new THREE.Vector3(dx,0,dz));const h=a.h*[.62,.68,.74][k-1]*s;
         this.rise('wall',p,h,{life:dur,up:.22,down:.45,delay:i*.12+j*.07,onUp:()=>{this.dust(p.clone().add(new THREE.Vector3(0,0,.15)),.55,.7);this.burst(['rock1','rock2','rock3','rock4'],p,2,{size:[.06,.1],spd:[.6,1.4],up:[1.2,2.2]})}})});
       this.later(i*.12,()=>this.decal('crack',front,[.6,.75,.9][k-1],{life:1.1,grow:.08}))});
-    this.later(dur-.45,()=>allies.forEach(a=>{const p=a.pos.clone().add(new THREE.Vector3(.6,0,.05));this.dust(p,.8,.9);this.burst(['rock1','rock2','rock3','rock4'],p,[3,4,6][k-1],{size:[.08,.14],spd:[.8,1.8],up:[1.5,2.5]})}));
+    this.later(dur-.45,()=>allies.forEach(a=>{const p=a.pos.clone().add(new THREE.Vector3(a.gap||.6,0,.05));this.dust(p,.8,.9);this.burst(['rock1','rock2','rock3','rock4'],p,[3,4,6][k-1],{size:[.08,.14],spd:[.8,1.8],up:[1.5,2.5]})}));
     this.shake=.03}
   offset(){return this.shake?[(Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake]:[0,0]}
 }

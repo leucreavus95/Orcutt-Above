@@ -26,6 +26,10 @@ Redraw each evolution-stage painting in exactly the same style, with:
   ward 101, hit 178, knockdown **189** (Dying Backwards). Avoid cast 125 and knockdown 187:
   they bring the weapon / hands through the head.
 - Pack: `node packmulti.mjs out.glb walking_glb.glb run=running_armature_glb.glb idle=... slash=...`
+- The engine (`ren3d.js` `clearBlade`) keeps the weapon out of the champion's head, chest, hips and
+  legs and out of the floor (big weapons like Crag's hammer otherwise sink into the ground on slams and
+  while walking). Check with `/tmp/wclip2.py <id> [before]` (frames where the weapon cuts in, with and
+  without the fix). Keep ground effects (like walls) clear of the champion's body and weapon.
 - Check every move for the weapon entering the head (`/tmp/pen2.py`: blade points vs a head
   ellipsoid). `ren3d.js` also turns the wrist automatically when the blade would enter the head
   (`clearBlade`), which fixes brief grazes; if the hand itself passes through the head, swap the move.

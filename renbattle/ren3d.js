@@ -32,13 +32,6 @@ export async function makeRen(stage,id='ren'){
         const d=v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).lengthSq();
         if(d>best){best=d;tipMesh=o;tipIdx=i}break}})}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
-  // the head's shape as an ellipsoid in the head bone's own space (core of the vertices the head bone drives;
-  // ear tips and hair spikes left out), used to keep the weapon from passing through the head
-  let headC=null,headR=null;if(head){const pts=[],v=new THREE.Vector3();
-    root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(head);if(bi<0)return;const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
-      for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){pts.push(v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).clone());break}});
-    if(pts.length>20){headC=new THREE.Vector3();pts.forEach(p=>headC.add(p));headC.divideScalar(pts.length);
-      headR=['x','y','z'].map(a=>{const d=pts.map(p=>Math.abs(p[a]-headC[a])).sort((x,y)=>x-y);return d[Math.floor(d.length*.85)]*1.1})}}
   const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
   const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_p=new THREE.Vector3();
   // the scarf: Meshy's rig glues it to the body, so the loose end that flutters in the paintings just
@@ -99,23 +92,43 @@ export async function makeRen(stage,id='ren'){
     // where the blade tip is in the world (for effects)
     bladeTip(v=new THREE.Vector3()){if(tipIdx<0)return v.setFromMatrixPosition(hand.matrixWorld);tipMesh.updateMatrixWorld(true);return tipMesh.getVertexPosition(tipIdx,v).applyMatrix4(tipMesh.matrixWorld)},
     handPos(v=new THREE.Vector3()){return hand?v.setFromMatrixPosition(hand.matrixWorld):v.set(0,.8,0)}};
-  // Keep the weapon out of the head: if any part of the blade would be inside the head, turn the wrist the
-  // smallest amount (5° steps, up to 90°) that clears it, easing in fast and back out gently.
-  const _hi=new THREE.Matrix4(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_ax=new THREE.Vector3(),_qw=new THREE.Quaternion(),_qh=new THREE.Quaternion(),_qp=new THREE.Quaternion(),_t=new THREE.Vector3();
+  // Keep the weapon out of the champion's own body and out of the floor. Each body part (head, chest,
+  // hips, legs) is an ellipsoid fitted to the vertices its bone drives; the floor is y=0. If any part of the
+  // weapon would be inside one, turn the wrist the smallest amount (5° steps, up to 150°) that clears it,
+  // snapping in at once and easing back out gently.
+  const PARTS=[['Head',1.1],['Spine2',1],['Spine1',1],['Spine',1],['Hips',1],['LeftUpLeg',.95],['RightUpLeg',.95],['LeftLeg',.95],['RightLeg',.95]];
+  const obs=[];for(const [nm,f] of PARTS){let bone=null;root.traverse(o=>{if(o.isBone&&o.name===nm)bone=o});if(!bone)continue;
+    const pts=[],v=new THREE.Vector3();
+    root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(bone);if(bi<0)return;const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
+      for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){pts.push(v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).clone());break}});
+    if(pts.length<20)continue;const C=new THREE.Vector3();pts.forEach(p=>C.add(p));C.divideScalar(pts.length);
+    const R=['x','y','z'].map(a=>{const d=pts.map(p=>Math.abs(p[a]-C[a])).sort((x,y)=>x-y);return Math.max(1e-4,d[Math.floor(d.length*.85)]*f)});
+    obs.push({bone,C,R,inv:new THREE.Matrix4(),w:new THREE.Vector3()})}
+  const FLOOR=.03,_a=new THREE.Vector3(),_b=new THREE.Vector3(),_qw=new THREE.Quaternion(),_qh=new THREE.Quaternion(),_qp=new THREE.Quaternion(),_t=new THREE.Vector3(),_u=new THREE.Vector3();
   let clr=new THREE.Quaternion(),clrTarget=new THREE.Quaternion();
-  function depth(h,tip,q){let m=9;for(let k=0;k<=12;k++){_t.copy(tip).sub(h).applyQuaternion(q).multiplyScalar(.2+.8*k/12).add(h).applyMatrix4(_hi);
-      const e=((_t.x-headC.x)/headR[0])**2+((_t.y-headC.y)/headR[1])**2+((_t.z-headC.z)/headR[2])**2;if(e<m)m=e}return m}
-  function clearBlade(dt){if(!hand||!head||!headC||tipIdx<0)return;root.updateMatrixWorld(true);_hi.copy(head.matrixWorld).invert();
-    _a.setFromMatrixPosition(hand.matrixWorld);api.bladeTip(_b);_c.set(headC.x,headC.y,headC.z).applyMatrix4(head.matrixWorld);
-    clrTarget.identity();const id=new THREE.Quaternion();
-    if(depth(_a,_b,id)<1.15){const bd=_b.clone().sub(_a).normalize(),hd=_c.clone().sub(_a).normalize();
-      // turn away from the head first; if that axis is unclear, try sideways and up/down axes, both ways
-      const axes=[_ax.crossVectors(bd,hd).normalize().clone(),new THREE.Vector3(0,1,0).cross(bd).normalize(),new THREE.Vector3().crossVectors(bd,new THREE.Vector3(0,1,0).cross(bd)).normalize()];
-      let best=null;for(let d=5;d<=150&&!best;d+=5)for(const ax of axes){if(ax.lengthSq()<.5)continue;for(const sg of [-1,1]){_qw.setFromAxisAngle(ax,sg*d*Math.PI/180);if(depth(_a,_b,_qw)>=1.15){best=_qw.clone();break}}if(best)break}
-      if(best)clrTarget.copy(best)}
-    // snap in at once when the blade would enter the head (never show it inside); ease back out gently
-    if(!clrTarget.equals(id)&&depth(_a,_b,clr)<1.15)clr.copy(clrTarget);else if(dt>0)clr.slerp(clrTarget,1-Math.exp(-dt*6));
+  // how badly the weapon (hand -> tip, turned by q about the hand) cuts into the body or the floor; 0 = clear
+  function bad(h,tip,q){let s=0,worst=null,wv=0;
+    for(let k=0;k<=12;k++){_t.copy(tip).sub(h).applyQuaternion(q).multiplyScalar(.25+.75*k/12).add(h);
+      const fy=FLOOR+(k>9?.05:0);if(_t.y<fy){s+=fy-_t.y;if(fy-_t.y>wv){wv=fy-_t.y;worst=null}}
+      for(const o of obs){_u.copy(_t).applyMatrix4(o.inv);const e=((_u.x-o.C.x)/o.R[0])**2+((_u.y-o.C.y)/o.R[1])**2+((_u.z-o.C.z)/o.R[2])**2;
+        if(e<1.1){s+=(1.1-e)*.1;if((1.1-e)*.1>wv){wv=(1.1-e)*.1;worst=o}}}}
+    return {s,worst}}
+  function clearBlade(dt){if(!hand||tipIdx<0||!obs.length||api.noClear)return;root.updateMatrixWorld(true);
+    for(const o of obs){o.inv.copy(o.bone.matrixWorld).invert();o.w.copy(o.C).applyMatrix4(o.bone.matrixWorld)}
+    _a.setFromMatrixPosition(hand.matrixWorld);api.bladeTip(_b);
+    clrTarget.identity();const id=new THREE.Quaternion(),now=bad(_a,_b,id);
+    if(now.s>0){const bd=_b.clone().sub(_a).normalize(),away=now.worst?now.worst.w.clone().sub(_a).normalize():new THREE.Vector3(0,-1,0);
+      // turn away from what it hits first; then try lifting and sideways axes, both ways
+      const axes=[new THREE.Vector3().crossVectors(bd,away),new THREE.Vector3(0,1,0).cross(bd),new THREE.Vector3().crossVectors(bd,new THREE.Vector3(0,1,0).cross(bd))].map(a=>a.normalize());
+      // if nothing clears it completely, take the turn that leaves the least overlap
+      let best=null,part=null,partS=now.s*.6;
+      for(let d=5;d<=150&&!best;d+=5)for(const ax of axes){if(ax.lengthSq()<.5)continue;for(const sg of [-1,1]){_qw.setFromAxisAngle(ax,sg*d*Math.PI/180);const r=bad(_a,_b,_qw).s;if(r===0){best=_qw.clone();break}if(r<partS){partS=r;part=_qw.clone()}}if(best)break}
+      if(best||part)clrTarget.copy(best||part)}
+    if(!clrTarget.equals(id)&&bad(_a,_b,clr).s>bad(_a,_b,clrTarget).s)clr.copy(clrTarget);else if(dt>0)clr.slerp(clrTarget,1-Math.exp(-dt*6));
     if(clr.angleTo(id)<1e-3)return;
     hand.getWorldQuaternion(_qh);hand.parent.getWorldQuaternion(_qp).invert();hand.quaternion.copy(_qp.multiply(clr.clone().multiply(_qh)));hand.updateMatrixWorld(true)}
+  // for checks: how much the weapon cuts into the body or floor right now, after clearance (0 = clean)
+  api.weaponBad=()=>{if(!hand||tipIdx<0)return 0;root.updateMatrixWorld(true);for(const o of obs)o.inv.copy(o.bone.matrixWorld).invert();
+    return bad(_a.setFromMatrixPosition(hand.matrixWorld),api.bladeTip(_b),new THREE.Quaternion()).s};
   api.play('idle');return api;
 }
