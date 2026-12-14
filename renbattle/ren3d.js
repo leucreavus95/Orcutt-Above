@@ -6,15 +6,21 @@ import {clone as skelClone} from '../three-skel.js';
 
 const BASE=new URL('..',import.meta.url).href;
 const cache={};
-export function loadRenFile(stage){return cache[stage]||(cache[stage]=new GLTFLoader().loadAsync(BASE+'models/ren-'+stage+'.glb'))}
+export function loadRenFile(stage,id='ren'){const k=id+'-'+stage;return cache[k]||(cache[k]=new GLTFLoader().loadAsync(BASE+'models/'+k+'.glb'))}
 
 // the part of each clip that is used (the ward clip is long; its first 2.6 s is the move)
 export const CLIP_USE={idle:[0,1.7],slash:[0,1.53],bolt:[0,3.5],ward:[0,2.6],hit:[0,1.67],down:[0,2.23],walk:[0,1.07],run:[0,.67]};
 // when in each move the hit lands / the bolt leaves the hand / the ward goes up (share of the clip)
 export const CLIP_BEAT={slash:.42,bolt:.58,ward:.5};
+// every champion's clip windows [start, end] in seconds, and the moment (share of the window) each skill lands.
+// Crag's moves (Meshy 237 Charged Axe Chop, 127 Charged Ground Slam, 255 Angry Ground Stomp) start partway in.
+export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
+  crag:{use:{idle:[0,1.7],slash:[2.5,5.3],bolt:[0,2.45],ward:[0,1.4],hit:[0,1.67],down:[0,2.23],walk:[0,1.07],run:[0,.67]},
+        beat:{slash:.71,bolt:.73,ward:.21}}};
 
-export async function makeRen(stage){
-  const gl=await loadRenFile(stage);const root=skelClone(gl.scene);
+export async function makeRen(stage,id='ren'){
+  const USE=CLIPS[id].use;
+  const gl=await loadRenFile(stage,id);const root=skelClone(gl.scene);
   let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
   // the dagger is part of the Meshy model itself (built gripped in her fist). Find its tip once: the
   // vertex driven by the right hand that lies farthest from the hand bone.
@@ -71,11 +77,11 @@ export async function makeRen(stage){
   const api={root,blade,hand,mixer,stage,flexMeshes:flex,
     // play a move; loop moves (idle/walk/run) repeat, others play once then go back to idle
     play(name,{fade=.15,then='idle',done}={}){const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
-      a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();
+      a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
-    progress(){if(!cur)return 0;const u=CLIP_USE[curName]||[0,cur.getClip().duration];return Math.min(1,cur.time/(u[1]-u[0]))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);if(onDone&&cur){const u=CLIP_USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
