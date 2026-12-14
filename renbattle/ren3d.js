@@ -33,14 +33,22 @@ async function makeBlade(stage){
   grp.userData={mats,base:[0,.06,.16][stage-1],len:(DAGGER_TIP-DAGGER_GRIP)*k};
   for(const m of mats)m.emissiveIntensity=grp.userData.base;return grp}
 
-// centre of the fist in the hand bone's own space: the nearest 60% of the vertices the hand bone drives
-function fistCentre(root,hand){const pts=[],v=new THREE.Vector3();
+// The fist, measured from the vertices the hand bone drives (in the hand bone's own space, +y = from the
+// wrist toward the knuckles): its centre is the middle of the curled-finger part, and the handle runs along
+// the fist's widest direction across the hand (the line of the knuckles), like a real grip.
+function fistShape(root,hand){const pts=[],v=new THREE.Vector3();
   root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(hand);if(bi<0)return;
     const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
     for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){
       pts.push(v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).clone());break}});
-  if(pts.length<20)return null;pts.sort((a,b)=>a.lengthSq()-b.lengthSq());const keep=pts.slice(0,Math.ceil(pts.length*.6));
-  const c=new THREE.Vector3();for(const q of keep)c.add(q);return c.divideScalar(keep.length)}
+  if(pts.length<20)return null;
+  // drop stray far vertices (cuffs, armour), then keep the fingers' part of the hand
+  pts.sort((a,b)=>a.lengthSq()-b.lengthSq());const near=pts.slice(0,Math.ceil(pts.length*.85));
+  const ys=near.map(p=>p.y).sort((a,b)=>a-b),lo=ys[Math.floor(ys.length*.35)],hi=ys[Math.floor(ys.length*.97)];
+  const f=near.filter(p=>p.y>=lo&&p.y<=hi),c=new THREE.Vector3();for(const p of f)c.add(p);c.divideScalar(f.length);
+  // widest direction in the plane across the hand (x/z): 2x2 principal axis
+  let xx=0,zz=0,xz=0;for(const p of f){const dx=p.x-c.x,dz=p.z-c.z;xx+=dx*dx;zz+=dz*dz;xz+=dx*dz}
+  const ang=.5*Math.atan2(2*xz,xx-zz);return {centre:c,across:new THREE.Vector3(Math.cos(ang),0,Math.sin(ang))}}
 
 export async function makeRen(stage){
   const gl=await loadRenFile(stage);const root=skelClone(gl.scene);
@@ -50,13 +58,13 @@ export async function makeRen(stage){
   const blade=await makeBlade(stage);
   if(hand&&fore){const hp=new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld),fp=new THREE.Vector3().setFromMatrixPosition(fore.matrixWorld);
     const dirW=new THREE.Vector3(0,.55,1).normalize(),inv=new THREE.Quaternion().copy(hand.getWorldQuaternion(new THREE.Quaternion())).invert();
-    // a dagger gripped in a fist runs across the hand, not along it: remove most of the hand's own long axis
-    const dirL=dirW.clone().applyQuaternion(inv);dirL.addScaledVector(new THREE.Vector3(0,1,0),-dirL.y*.8).normalize();
+    // the handle runs through the fist along the knuckle line; pick the end that points the way she swings
+    const fs=fistShape(root,hand);let dirL=dirW.clone().applyQuaternion(inv);
+    if(fs){const a=fs.across.clone();if(a.dot(dirL)<0)a.negate();dirL=a.addScaledVector(new THREE.Vector3(0,1,0),.15).normalize()}
+    else dirL.addScaledVector(new THREE.Vector3(0,1,0),-dirL.y*.8).normalize();
     blade.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dirL);
     const s=1/hand.getWorldScale(new THREE.Vector3()).x;blade.scale.setScalar(s);
-    // the blade's base goes through the middle of the fist (the hand bone itself sits at the wrist)
-    const fist=fistCentre(root,hand)||new THREE.Vector3(0,.055*s,0);
-    blade.position.copy(fist);hand.add(blade)}
+    blade.position.copy(fs?fs.centre:new THREE.Vector3(0,.055*s,0));hand.add(blade)}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
   const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
   const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_p=new THREE.Vector3();
@@ -64,7 +72,9 @@ export async function makeRen(stage){
   // hangs in the air. Find it (dark purple cloth, on the upper body, sticking out past the body's
   // outline) and give the loose end a wind-like flutter in the vertex shader.
   const flex=[],uTime={value:0};
-  root.traverse(o=>{if(!o.isSkinnedMesh||!o.material.map)return;const g=o.geometry,uv=g.attributes.uv,N=uv.count,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bones=o.skeleton.bones;
+  // Off since the rebuild: the scarf is now a short neckerchief (set FLUTTER to true for a champion with loose cloth)
+  const FLUTTER=false;
+  if(FLUTTER)root.traverse(o=>{if(!o.isSkinnedMesh||!o.material.map)return;const g=o.geometry,uv=g.attributes.uv,N=uv.count,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bones=o.skeleton.bones;
     const upper=new Set(['Spine','Spine01','Spine02','neck','Head','LeftShoulder','RightShoulder'].map(n=>bones.findIndex(b=>b.name===n)).filter(i=>i>=0));
     const im=o.material.map.image,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.drawImage(im,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
     const spine=bones.find(b=>b.name==='Spine02')||bones[0],sp=new THREE.Vector3().setFromMatrixPosition(spine.matrixWorld),nk=bones.find(b=>b.name==='neck');const ny=nk?new THREE.Vector3().setFromMatrixPosition(nk.matrixWorld).y:sp.y+.2;
