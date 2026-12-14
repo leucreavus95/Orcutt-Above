@@ -367,9 +367,13 @@ function avatarRig(){
   svgTex('me-'+D.me.key,D.me.svg,T=>{try{const c=T.img,x=c.getContext('2d'),d=x.getImageData(Math.round(c.width*.5),Math.round(c.height*.93),1,1).data;if(d[3]>100)shirt.color.setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){}});
   return g}
 function buildMe(){
-  if(me.g)scene.remove(me.g);me.g=avatarRig();scene.add(me.g);
+  // the student plays as their team leader (first creature on the team); the rest follow.
+  // A student with no team yet falls back to the old avatar figure.
+  if(me.g)scene.remove(me.g);const lead=D.me.team[0];
+  if(lead){me.g=cutout('h-'+lead.id,lead,1.7);const mk=modelKey(lead);if(mk)attachModel(me.g,mk,1.65);me.lead=true}else{me.g=avatarRig();me.lead=false}
+  scene.add(me.g);
   team.forEach(t=>scene.remove(t.g));team.length=0;
-  D.me.team.forEach((t,i)=>{const g=cutout('h-'+t.id,t,1.5),mk=modelKey(t);if(mk)attachModel(g,mk,1.45);g.position.set(me.x,heightAt(me.x,me.z),me.z);scene.add(g);team.push({g,x:me.x,z:me.z,walk:i})})}
+  D.me.team.slice(1).forEach((t,i)=>{const g=cutout('h-'+t.id,t,1.5),mk=modelKey(t);if(mk)attachModel(g,mk,1.45);g.position.set(me.x,heightAt(me.x,me.z),me.z);scene.add(g);team.push({g,x:me.x,z:me.z,walk:i})})}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
   [me.x,me.z]=W2(mx,my);if(!walkable(me.x,me.z)){const n=NODE[D.me.pos]||D.nodes[0];[me.x,me.z]=W2(n.x,n.y+24)}})();
 function walkable(x,z){if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-4)return false;const[mx,my]=M2(x,z);if(sampleLand(mx,my)<.5)return false;return!lockedAt(x,z)}
@@ -454,12 +458,22 @@ function step(dt,now){
   // screen-side facing: flip the cut-out when walking left or right on screen
   const sideV=me.vx*rx+me.vz*rz;if(Math.abs(sideV)>.6)me.face=sideV>0?1:-1;
   me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z),U=me.g.userData,sw=Math.min(1,spd/5);
-  me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.08:0),me.z);
-  U.legs[0].rotation.x=Math.sin(me.walk*2)*.7*sw;U.legs[1].rotation.x=-Math.sin(me.walk*2)*.7*sw;
   if(spd>.4){const want=Math.atan2(me.vx,me.vz);let d=want-(me.yaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));me.yaw=(me.yaw||0)+d*Math.min(1,dt*10)}
-  U.torso.rotation.y=me.yaw||0;U.legs.forEach(l=>{l.rotation.y=0});U.legs[0].parent.rotation.y=0;
-  for(const l of U.legs){l.position.x=Math.cos(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.position.z=-Math.sin(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.rotation.order='YXZ';l.rotation.y=me.yaw||0}
-  U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01);
+  if(me.lead){
+    const M=U.model;
+    if(M){// 3D leader: face the way it moves; stand / walk / run by speed, with a gap so it never flickers
+      M.yaw=me.yaw||0;M.piv.rotation.y=M.yaw;me.g.position.set(me.x,y,me.z);
+      const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>8)ng='run';else if(g==='run'&&spd<6.5)ng='walk'}
+      if(ng!==g){me.gait=ng;me.gaitT=now+300}
+      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);M.mx.update(dt);
+    }else{// painted cut-out leader: flip to face left/right on screen and hop as it walks
+      faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04),me.z)}
+  }else{
+    me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.08:0),me.z);
+    U.legs[0].rotation.x=Math.sin(me.walk*2)*.7*sw;U.legs[1].rotation.x=-Math.sin(me.walk*2)*.7*sw;
+    U.torso.rotation.y=me.yaw||0;U.legs.forEach(l=>{l.rotation.y=0});U.legs[0].parent.rotation.y=0;
+    for(const l of U.legs){l.position.x=Math.cos(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.position.z=-Math.sin(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.rotation.order='YXZ';l.rotation.y=me.yaw||0}
+    U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01)}
   // a trail for the team to follow
   const T=me.trail;if(!T.length||Math.hypot(T[0][0]-me.x,T[0][1]-me.z)>.25){T.unshift([me.x,me.z]);if(T.length>120)T.pop()}
   team.forEach((t,i)=>{const want=(i+1)*1.7;let acc=0,pt=T[T.length-1]||[me.x,me.z],pj=Math.max(0,T.length-2);for(let j=1;j<T.length;j++){acc+=Math.hypot(T[j][0]-T[j-1][0],T[j][1]-T[j-1][1]);if(acc>=want){pt=T[j];pj=j;break}}
