@@ -49,10 +49,29 @@ Redraw each evolution-stage painting in exactly the same style, with:
     wiped on top-to-bottom with the swing, then faded
 - Ally ward/buff: the same see-through bubble on every warded ally, 3D models and painted cards alike.
 
+## 4b. Every champion's skills are their own (Albert's rule)
+Never reuse another champion's skill move or effect in new colors. Pick each skill's Meshy move to fit
+the weapon and idea, test candidates on the stage 1 rig (3 credits each) and measure head clearance.
+Effects that happen on the ground belong in the 3D scene (decals on the floor, things that rise out of
+it), not on the flat overlay. Example, Crag (`crag.html`, `crag-fx3d.js`):
+- Seismic Strike: run-in + 237 Charged Axe Chop (window 2.5–5.3 s, lands at .71); floor crack under the
+  target, rocks and dust burst, an aftershock crack runs to every other enemy.
+- Crystal Burst: 127 Charged Ground Slam at home (lands at .73); a crack races to the target, geode
+  crystals erupt one after another, then shatter (armor broken).
+- Earthen Bulwark: 255 Angry Ground Stomp (stomp at .21); stone walls rise in front of each ally.
+- Moves that clipped his head: 86 Jump Attack, 382 Jump and Slam. 88 Chest Pound swings the hammer
+  across the face.
+- Opaque effect art (rocks, walls, crystals, dust): ask Meshy for a solid #00FF00 background and key it
+  out; glowing art: pure black background. Rock and shard sheets: ask for a 2x2 grid and cut it up.
+- Clip windows and impact beats live in `ren3d.js` `CLIPS[<id>]`; models are `models/<id>-<stage>.glb`.
+
 ## 5. Code extras that worked
 Head look-at toward the enemy, foot-centred status ring, run-in slash (no foot sliding),
 burn / freeze / poison on enemies (freeze slows the animation), ally ward buff. Cloth flutter
 (`FLUTTER`) is off unless the champion really has loose cloth.
+
+## Costs
+Crag: 240 credits (36 redraws, 45 models, 15 rigs, 27 move tests, 45 animations, 72 for six effect paintings).
 
 ## Ren's final cost
 About 150 credits for the three stages plus 24 for the two effect paintings. The full set of
