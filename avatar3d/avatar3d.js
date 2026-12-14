@@ -37,8 +37,9 @@ async function analyseBody(top){
   for(let i=0;i<N;i++){v.fromBufferAttribute(pos,i);sk.applyBoneTransform(i,v);v.applyMatrix4(sk.matrixWorld);P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;
     let best=-1,bw=0;for(let k=0;k<4;k++){const w=sw.getComponent(i,k),b=si.getComponent(i,k);if(w>bw){bw=w;best=b}if(b===B.head)wHead[i]+=w}main[i]=best}
   // head box from vertices that follow the head
+  let feetY=1e9;for(let i=0;i<N;i++)feetY=Math.min(feetY,P[i*3+1]);
   const hb=new THREE.Box3();for(let i=0;i<N;i++)if(wHead[i]>.6)hb.expandByPoint(v.set(P[i*3],P[i*3+1],P[i*3+2]));
-  const head={box:hb,c:hb.getCenter(new THREE.Vector3()),s:hb.getSize(new THREE.Vector3())};
+  const head={box:hb,c:hb.getCenter(new THREE.Vector3()),s:hb.getSize(new THREE.Vector3()),feetY};
   // region per triangle: 1 top, 2 bottom, 3 shoes (skin is found by colour)
   const feet=new Set([B.lf,B.rf,B.lt,B.rt]),legs=new Set([B.lul,B.rul,B.ll,B.rl,B.hips]);
   const tex=sk.material.map,img=tex.image,TW=img.width,TH=img.height;
@@ -71,7 +72,7 @@ async function analyseBody(top){
 
 /* ---------- paint: recolour regions, then the face ---------- */
 function hexRGB(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]}
-function paintBody(I,look,canvas){
+function paintBody(I,look,canvas,hairPts){
   const {orig,cls,lum,ref,TW,TH}=I;canvas.width=TW;canvas.height=TH;const x=canvas.getContext('2d');
   const out=x.createImageData(TW,TH),o=out.data,od=orig.data;
   const T=[null,hexRGB(look.skin),hexRGB(look.topColor),hexRGB(look.bottomColor),hexRGB(look.shoeColor)];
@@ -80,14 +81,17 @@ function paintBody(I,look,canvas){
     let s=lum[q]/ref[k];s=1+(s-1)*(k===1?.9:.75);const t=T[k];
     o[p]=Math.min(255,t[0]*s);o[p+1]=Math.min(255,t[1]*s);o[p+2]=Math.min(255,t[2]*s);o[p+3]=255}
   x.putImageData(out,0,0);
-  // under any hairstyle, colour the scalp like the hair so gaps in the hair never look bald
-  if(look.hair&&look.hair!=='none'){const {headTris,P,uv,head}=I,fw=head.s.x*.82,fy1=head.box.min.y+head.s.y*.40+fw/2,browY=fy1-fw*150/512;
-    x.fillStyle=shadeHex(look.hairColor,-.22);x.strokeStyle=x.fillStyle;x.lineWidth=2;
+  // colour the scalp only where the hair actually sits over it, so gaps between strands never look bald
+  if(hairPts&&hairPts.size){const {headTris,P,uv,head}=I,fw=head.s.x*.82,browY=head.box.min.y+head.s.y*.40+fw/2-fw*150/512,R=head.s.x*.07,cell=R,key=(x,y,z)=>((x/cell|0)+500)*1e6+((y/cell|0)+500)*1e3+((z/cell|0)+500);
+    let napeY=1e9;for(const L of hairPts.values())for(let n=0;n<L.length;n+=3)if(L[n+2]<head.c.z-head.s.z*.15&&Math.abs(L[n]-head.c.x)<head.s.x*.3&&L[n+1]>head.box.min.y)napeY=Math.min(napeY,L[n+1]);napeY+=head.s.y*.04;
+    const near=(px,py,pz)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const L=hairPts.get(key(px+i*cell,py+j*cell,pz+k*cell));if(L)for(let n=0;n<L.length;n+=3){const dx=L[n]-px,dy=L[n+1]-py,dz=L[n+2]-pz;if(dx*dx+dy*dy+dz*dz<R*R)return true}}return false};
+    x.fillStyle=shadeHex(look.hairColor,-.15);x.strokeStyle=x.fillStyle;x.lineWidth=2;
     for(let t=0;t<headTris.length;t+=3){const a=headTris[t],b=headTris[t+1],c=headTris[t+2];
       const cx=(P[a*3]+P[b*3]+P[c*3])/3,cy=(P[a*3+1]+P[b*3+1]+P[c*3+1])/3,cz=(P[a*3+2]+P[b*3+2]+P[c*3+2])/3;
-      if(Math.abs(cx-head.c.x)>head.s.x*.39)continue; // ears stay skin
-      const front=cz>head.c.z+head.s.z*.1,line=front?browY+fw*.11:head.box.min.y+head.s.y*(cz<head.c.z-head.s.z*.1?.28:.34);
-      if(cy<line)continue;
+      // never on the face or the ears
+      if(Math.abs(cx-head.c.x)>head.s.x*.39||cy<head.box.min.y+head.s.y*.32)continue;
+      if(cz>head.c.z&&cy<browY+fw*.12)continue;
+      if(!(near(cx,cy,cz)||(cy>head.box.max.y-head.s.y*.38&&cz<head.c.z+head.s.z*.12)||(cz<head.c.z&&cy>napeY)))continue;
       x.beginPath();x.moveTo(uv.getX(a)*TW,uv.getY(a)*TH);x.lineTo(uv.getX(b)*TW,uv.getY(b)*TH);x.lineTo(uv.getX(c)*TW,uv.getY(c)*TH);x.closePath();x.fill();x.stroke()}}
   // face: draw features on their own canvas, then map them onto the head triangles
   const fc=document.createElement('canvas');fc.width=fc.height=512;
@@ -117,69 +121,104 @@ function drawTri(x,im,s0,s1,s2,d0,d1,d2){
 }
 
 /* ---------- pieces on the head ---------- */
-// how each kind of piece sits on the head: width as a share of head width, and where its
-// bottom (or centre) goes, as a share of head height from the top of the head
-export const FIT={
-  hair_short:{w:1.1,top:.07,d:1.3,back:.05},hair_long:{w:1.1,top:.06,d:1.3,back:.06},hair_curly:{w:1.2,top:.12,d:1.2},hair_pony:{w:1.1,top:.06,d:1.28,back:.04},
-  hat_beanie:{w:1.12,bottom:.50},hat_cap:{w:1.02,bottom:.47,depth:1},hat_wizard:{w:1.3,bottom:.36},
-  acc_glasses:{w:.9,centerY:.6,front:-.04},acc_headphones:{w:1.22,centerY:.55}};
-async function makePiece(name,color,head,withHat){
-  const g=await load('parts/'+name+'.glb');const F0=FIT[name]||{};
-  // some pieces were modelled turned; spin them to face forward inside a wrapper
-  const o=new THREE.Group(),inner=g.scene.clone(true);inner.rotation.y=F0.yaw||0;o.add(inner);o.updateMatrixWorld(true);
-  const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
-  const F=FIT[name]||{w:1.1,top:.05};let w=head.s.x*F.w*(withHat&&name.startsWith('hat')?1.06:1);
-  const isHair=name.startsWith('hair');
-  let sc=F.depth?w/Math.max(s.x,s.z*.62):w/s.x;
-  if(isHair||name==='hat_beanie')sc=Math.max(sc,head.s.z*(F.d||1.14)/s.z);
-  o.scale.setScalar(sc);
-  const top=head.box.max.y;let y;
-  if(F.top!=null)y=top+head.s.y*F.top-b.max.y*sc;else if(F.bottom!=null)y=top-head.s.y*F.bottom-b.min.y*sc;else y=top-head.s.y*F.centerY-c.y*sc;
-  let z=head.c.z-c.z*sc-(F.back||0)*head.s.z;if(F.front!=null)z=head.box.max.z+head.s.z*F.front-b.max.z*sc;
-  o.position.set(head.c.x-c.x*sc,y,z);
-  // hair must never cover the face: drop any hair in front of the face below the eyebrows
-  if(isHair&&!window.__nocut){o.updateMatrixWorld(true);const fw=head.s.x*.82,cx=head.c.x,fy1=head.box.min.y+head.s.y*.40+fw/2,browY=fy1-fw*150/512,frontZ=head.c.z+head.s.z*.18,v=new THREE.Vector3();
-    o.traverse(m=>{if(!m.isMesh)return;const G=m.geometry.clone(),ps=G.attributes.position,ix=G.index,keep=[];
-      for(let t=0;t<ix.count;t+=3){let cut=0;for(let k=0;k<3;k++){v.fromBufferAttribute(ps,ix.getX(t+k)).applyMatrix4(m.matrixWorld);if(v.z>frontZ&&v.y<browY&&v.y>head.box.min.y+head.s.y*.04&&Math.abs(v.x-cx)<fw*.46)cut++}
-        if(cut<2)keep.push(ix.getX(t),ix.getX(t+1),ix.getX(t+2))}
-      G.setIndex(keep);m.geometry=G})}
+// Every piece was made by Meshy ON this character (painted a marker colour, then cut out), and is
+// stored with its origin at the chin / centre line / front of the face, 1 unit = chin height
+// above the feet. So it only needs moving to our chin and scaling by our chin height.
+const gainCache=new Map();
+function texGain(g){if(gainCache.has(g))return gainCache.get(g);let mean=.73;
+  g.scene.traverse(m=>{const im=m.isMesh&&m.material.map&&m.material.map.image;if(!im)return;try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.drawImage(im,0,0,32,32);
+    const d=x.getImageData(0,0,32,32).data;let s=0,n=0;for(let i=0;i<d.length;i+=4){const L=(d[i]+d[i+1]+d[i+2])/765;s+=Math.pow(L,2.2);n++}mean=Math.pow(s/n,1/2.2)}catch(e){}});
+  const k=Math.min(2.2,1/mean);gainCache.set(g,k);return k}
+async function makePiece(name,color,head){
+  const g=await load('fit/'+name+'.glb');const o=g.scene.clone(true);
+  const k=head.box.min.y-head.feetY,grow=name.startsWith('hair')?1.07:name.startsWith('hat')?1.04:1;
+  // grow hair and hats a touch around the head's centre so they sit just outside the skull
+  o.scale.setScalar(k*grow);const ax=new THREE.Vector3(head.c.x,head.box.min.y,head.box.max.z);
+  o.position.copy(ax).sub(head.c).multiplyScalar(grow).add(head.c);
   const col=new THREE.Color(color);
-  o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.material=m.material.clone();
-    // pieces are modelled light grey: tint them, brighten so the chosen colour reads true
-    m.material.color.copy(col).multiplyScalar(name.startsWith('hair')?1.55:1.12)}});
-  o.name=name;return o;
-}
+  // each piece's grey texture has its own brightness: scale the tint so it renders as the chosen colour
+  const gain=texGain(g);
+  o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.material=m.material.clone();m.material.color.copy(col).multiplyScalar(gain);m.geometry=m.geometry.clone();
+    // hats: don't draw the inside, so their ragged inner edge never shows under the brim
+    if(name==='hat_wizard')m.material.side=THREE.FrontSide}});
+  // our skull is a little taller than the drawn ones: grow hair / beanies until they clear its top and back
+  if(name.startsWith('hair')||name.startsWith('hat')){o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),c=head.c;
+    const f=Math.max(1,(head.box.max.y+head.s.y*.04-c.y)/Math.max(1e-3,b.max.y-c.y),(c.z-(head.box.min.z-head.s.z*.04))/Math.max(1e-3,c.z-b.min.z));
+    if(f>1){o.scale.multiplyScalar(f);o.position.sub(c).multiplyScalar(f).add(c)}}
+  // a hat must not have the top of the skull poking through: lift it until its inside clears the crown
+  if(name.startsWith('hat')){o.updateMatrixWorld(true);const v=new THREE.Vector3(),r=head.s.x*.14;let lo=1e9;
+    o.traverse(m=>{if(!m.isMesh)return;const ps=m.geometry.attributes.position;for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(m.matrixWorld);if(Math.abs(v.x-head.c.x)<r&&Math.abs(v.z-head.c.z)<r&&v.y>head.c.y)lo=Math.min(lo,v.y)}});
+    const need=head.box.max.y+head.s.y*.02;if(lo<need)o.position.y+=need-lo}
+  // drop bits that would sit inside the skull (hat linings, hair roots: hidden or flickering anyway)
+  // and any hair hanging under the chin in front of the neck
+  {o.updateMatrixWorld(true);const v=new THREE.Vector3(),c=head.c,hk=name.startsWith('hat')?1.15:1,rx=head.s.x*.5*(hk>1?.92*hk:.98),ry=head.s.y*.5*1.02*hk,rz=head.s.z*.5*1.02*hk;
+    const isHair=name.startsWith('hair');
+    // the hat's rim height: a low point of its back half; linings live just above it
+    let rimY=-1e9;if(!isHair){const ys=[];o.traverse(m=>{if(!m.isMesh)return;const ps=m.geometry.attributes.position;for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(m.matrixWorld);if(v.z<c.z)ys.push(v.y)}});ys.sort((a,b)=>a-b);
+      if(ys.length){const lo=ys[Math.floor(ys.length*.04)],hi=ys[ys.length-1];rimY=lo+(hi-lo)*.22}}
+    // the wizard hat's brim: the height where the hat is widest
+    let brimY=-1e9;if(name==='hat_wizard'){const hb=new THREE.Box3().setFromObject(o),mid=(hb.min.y+hb.max.y)/2;let w=0;o.traverse(m=>{if(!m.isMesh)return;const ps=m.geometry.attributes.position;for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(m.matrixWorld);if(v.y>mid)continue;const r=Math.hypot(v.x-c.x,v.z-c.z);if(r>w){w=r;brimY=v.y}}})}
+    o.traverse(m=>{if(!m.isMesh)return;const G=m.geometry,ps=G.attributes.position,ix=G.index,keep=[];
+      for(let t=0;t<ix.count;t+=3){v.set(0,0,0);for(let k=0;k<3;k++){const w=new THREE.Vector3().fromBufferAttribute(ps,ix.getX(t+k)).applyMatrix4(m.matrixWorld);v.add(w)}v.multiplyScalar(1/3);
+        const e=((v.x-c.x)/rx)**2+((v.y-c.y)/ry)**2+((v.z-c.z)/rz)**2;
+        if(name==='hat_wizard'&&v.y<brimY-head.s.y*.02&&Math.hypot(v.x-c.x,v.z-c.z)<head.s.x*.62)continue;
+        if(isHair&&v.y<head.box.min.y+head.s.y*.12&&v.z>c.z-head.s.z*.1&&Math.abs(v.x-c.x)<head.s.x*.4)continue;
+        keep.push(ix.getX(t),ix.getX(t+1),ix.getX(t+2))}
+      G.setIndex(keep)})}
+  o.name=name;o.updateMatrixWorld(true);return o}
+// with a hat on, hide only the hair that would sit inside the hat or poke up through it
+function tuckHair(hair,hat){
+  hat.updateMatrixWorld(true);hair.updateMatrixWorld(true);
+  const hb=new THREE.Box3().setFromObject(hat),c=hb.getCenter(new THREE.Vector3()),v=new THREE.Vector3();
+  // the hat's rim: lowest point of its back half (a cap's brim sits lower at the front)
+  const ys=[];hat.traverse(m=>{if(!m.isMesh)return;const ps=m.geometry.attributes.position;for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(m.matrixWorld);if(v.z<c.z)ys.push(v.y)}});
+  ys.sort((a,b)=>a-b);let rim=ys.length?ys[Math.floor(ys.length*.04)]:hb.min.y;
+  rim+=(hb.max.y-hb.min.y)*.08;
+  hair.traverse(m=>{if(!m.isMesh)return;const G=m.geometry,ps=G.attributes.position,ix=G.index,keep=[];
+    for(let t=0;t<ix.count;t+=3){let y=0;for(let k=0;k<3;k++)y+=v.fromBufferAttribute(ps,ix.getX(t+k)).applyMatrix4(m.matrixWorld).y;
+      if(y/3<rim)keep.push(ix.getX(t),ix.getX(t+1),ix.getX(t+2))}
+    G.setIndex(keep)})}
 
 export async function buildAvatar(look0={}){
   const look={...AV_DEFAULT,...look0};
-  const group=new THREE.Group();let body=null,mixer=null,acts={},cur=null,headBone=null,I=null,pieces=new THREE.Group();
+  const group=new THREE.Group();let hairPts=null,body=null,mixer=null,acts={},cur=null,headBone=null,I=null,pieces=new THREE.Group();
   const canvas=document.createElement('canvas');let tex=null;
   async function setBody(top){
     I=await analyseBody(top);
     if(body){group.remove(body);}
     body=skelClone(I.g.scene);let sk=null;body.traverse(o=>{if(o.isSkinnedMesh){sk=o;o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='Head')headBone=o});
     tex=new THREE.CanvasTexture(canvas);tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-    sk.material=sk.material.clone();sk.material.map=tex;
+    sk.material=sk.material.clone();sk.material.map=tex;sk.material.side=THREE.DoubleSide;
     group.add(body);mixer=new THREE.AnimationMixer(body);acts={};I.g.animations.forEach(c=>acts[c.name]=mixer.clipAction(c));cur=null;
     // pieces ride on the head bone: convert the bind-pose placement into head-bone space
-    body.updateMatrixWorld(true);headBone.add(pieces);
+    // work in the body's own space, whatever way the avatar is turned right now
+    const gp=group.position.clone(),gr=group.rotation.clone(),gs=group.scale.clone();group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.set(1,1,1);
+    group.updateMatrixWorld(true);headBone.add(pieces);
     const inv=new THREE.Matrix4().copy(headBone.matrixWorld).invert();pieces.matrix.copy(inv);pieces.matrix.decompose(pieces.position,pieces.quaternion,pieces.scale);
+    group.position.copy(gp);group.rotation.copy(gr);group.scale.copy(gs);group.updateMatrixWorld(true);
   }
   async function setPieces(){
-    pieces.clear();const hasHat=look.hat&&look.hat!=='none';
-    const list=[];if(look.hair&&look.hair!=='none'&&!(hasHat&&look.hat==='hat_beanie'&&look.hair!=='hair_long'&&look.hair!=='hair_pony'))list.push([look.hair,look.hairColor]);
-    if(hasHat)list.push([look.hat,look.hatColor]);if(look.acc&&look.acc!=='none')list.push([look.acc,look.accColor]);
-    const made=await Promise.all(list.map(([n,c])=>makePiece(n,c,I.head,hasHat)));made.forEach(o=>pieces.add(o));
+    const has=k=>look[k]&&look[k]!=='none';
+    const [hair,hat,acc]=await Promise.all([has('hair')&&makePiece(look.hair,look.hairColor,I.head),has('hat')&&makePiece(look.hat,look.hatColor,I.head),has('acc')&&makePiece(look.acc,look.accColor,I.head)]);
+    // "hat hair": short styles hide under a hat (the scalp under the brim stays hair-coloured);
+    // long styles keep what hangs below the hat
+    let hairShown=hair;
+    if(hair&&hat){hat.scale.multiplyScalar(1.05);hat.updateMatrixWorld(true);if(['hair_short','hair_curly','hair_pony'].includes(look.hair))hairShown=null;else tuckHair(hair,hat)}
+    hairPts=null;if(hair){hairPts=new Map();const cell=I.head.s.x*.1,v=new THREE.Vector3();hair.updateMatrixWorld(true);
+      hair.traverse(m=>{if(!m.isMesh)return;const ps=m.geometry.attributes.position,ix=m.geometry.index;for(let t=0;t<ix.count;t++){v.fromBufferAttribute(ps,ix.getX(t)).applyMatrix4(m.matrixWorld);
+        const k=((v.x/cell|0)+500)*1e6+((v.y/cell|0)+500)*1e3+((v.z/cell|0)+500);let L=hairPts.get(k);if(!L)hairPts.set(k,L=[]);L.push(v.x,v.y,v.z)}})}
+    if(hair&&!hairShown)hairPts=null;
+    pieces.clear();[hairShown,hat,acc].forEach(o=>o&&pieces.add(o));
   }
-  function repaint(){paintBody(I,look,canvas);tex.needsUpdate=true}
-  await setBody(look.top);repaint();await setPieces();
+  function repaint(){paintBody(I,look,canvas,hairPts);tex.needsUpdate=true}
+  await setBody(look.top);await setPieces();repaint();
   const api={group,look,
     play(name,ts=1){const a=acts[name]||acts.walk;if(!a)return;if(cur!==a){a.reset().play();if(cur)cur.crossFadeTo(a,.25,false);cur=a}a.timeScale=ts},
     update(dt){mixer&&mixer.update(dt)},
     async setLook(n){const old={...look};Object.assign(look,n);
       if(n.top&&n.top!==old.top){const playing=cur&&Object.keys(acts).find(k=>acts[k]===cur);await setBody(look.top);if(playing)api.play(playing)}
-      repaint();
-      if(['hair','hat','acc','hairColor','hatColor','accColor','top'].some(k=>n[k]!==undefined&&n[k]!==old[k]))await setPieces()},
+      if(['hair','hat','acc','hairColor','hatColor','accColor','top'].some(k=>n[k]!==undefined&&n[k]!==old[k]))await setPieces();
+      repaint()},
     textureCanvas:canvas,_dbg:()=>({head:I.head,pieces,headBone})};
   api.play('pose');
   return api;

@@ -49,6 +49,8 @@ const MOUTHS=[
   (x)=>{x.beginPath();x.moveTo(-26,-4);x.quadraticCurveTo(0,22,26,-4);x.lineWidth=8;x.strokeStyle=INK;x.lineCap='round';x.stroke()},  // smile
   (x)=>{x.beginPath();x.moveTo(-30,-8);x.lineTo(30,-8);x.quadraticCurveTo(28,30,0,30);x.quadraticCurveTo(-28,30,-30,-8);x.closePath();x.fillStyle='#7a2a32';x.fill();
     x.save();x.clip();x.fillStyle='#fff';x.fillRect(-30,-10,60,12);x.beginPath();x.ellipse(0,30,16,10,0,0,7);x.fillStyle='#e26b7a';x.fill();x.restore();
+    // outline the mouth shape again (the last path drawn was the tongue)
+    x.beginPath();x.moveTo(-30,-8);x.lineTo(30,-8);x.quadraticCurveTo(28,30,0,30);x.quadraticCurveTo(-28,30,-30,-8);x.closePath();
     x.lineWidth=6;x.strokeStyle=INK;x.lineJoin='round';x.stroke()},                                                                   // big grin
   (x)=>{x.beginPath();x.ellipse(0,4,10,13,0,0,7);x.fillStyle='#7a2a32';x.fill();x.lineWidth=6;x.strokeStyle=INK;x.stroke()},            // small o
   (x)=>{x.beginPath();x.moveTo(-22,4);x.quadraticCurveTo(6,12,26,-8);x.lineWidth=8;x.strokeStyle=INK;x.lineCap='round';x.stroke()},     // smirk
