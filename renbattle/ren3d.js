@@ -32,12 +32,17 @@ export async function makeRen(stage,id='ren'){
         const d=v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).lengthSq();
         if(d>best){best=d;tipMesh=o;tipIdx=i}break}})}
   // Make the weapon rigid: Meshy's rig ties parts of it to the forearm as well as the hand, so it bends when
-  // the arm moves. Every vertex of the weapon (beyond the fist, within the weapon's width of the line from
-  // the wrist to the tip) is tied to the hand alone. The recipe's clear gap around the weapon keeps the body out.
-  if(tipMesh){const o=tipMesh,bi=o.skeleton.bones.indexOf(hand),P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
-    const M=o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix),T=new THREE.Vector3().fromBufferAttribute(P,tipIdx).applyMatrix4(M),L2=T.lengthSq(),L=Math.sqrt(L2),v=new THREE.Vector3();
-    let n=0;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(M);const t=v.dot(T)/L2;if(t<.2||t>1.08)continue;
-      if(v.clone().addScaledVector(T,-t).length()>.28*L)continue;I.setXYZW(i,bi,0,0,0);W.setXYZW(i,1,0,0,0);n++;wIdx.push(i)}
+  // the arm moves. The weapon is fused to the fist, so it is traced through the mesh: start at the tip and
+  // spread across connected surface (texture seams joined), never back past the fist toward the wrist.
+  // Everything reached is tied to the hand alone. The recipe's clear gap keeps the body out of reach.
+  if(tipMesh){const o=tipMesh,bi=o.skeleton.bones.indexOf(hand),G=o.geometry,P=G.attributes.position,I=G.attributes.skinIndex,W=G.attributes.skinWeight,n0=P.count;
+    const M=o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix),T=new THREE.Vector3().fromBufferAttribute(P,tipIdx).applyMatrix4(M),L2=T.lengthSq(),v=new THREE.Vector3();
+    const tt=new Float32Array(n0);for(let i=0;i<n0;i++)tt[i]=v.fromBufferAttribute(P,i).applyMatrix4(M).dot(T)/L2;
+    const key=new Map(),can=new Int32Array(n0);for(let i=0;i<n0;i++){const k=Math.round(P.getX(i)*4000)+','+Math.round(P.getY(i)*4000)+','+Math.round(P.getZ(i)*4000);if(!key.has(k))key.set(k,i);can[i]=key.get(k)}
+    const adj=new Map(),link=(x,y)=>{if(!adj.has(x))adj.set(x,[]);adj.get(x).push(y)},ix=G.index?G.index.array:null;
+    for(let f=0;f<(ix?ix.length:n0);f+=3){const A=can[ix?ix[f]:f],B=can[ix?ix[f+1]:f+1],C=can[ix?ix[f+2]:f+2];link(A,B);link(B,A);link(B,C);link(C,B);link(A,C);link(C,A)}
+    const seen=new Set([can[tipIdx]]),q=[can[tipIdx]];while(q.length){const x=q.pop();for(const y of adj.get(x)||[])if(!seen.has(y)&&tt[y]>.12){seen.add(y);q.push(y)}}
+    let n=0;for(let i=0;i<n0;i++)if(seen.has(can[i])){I.setXYZW(i,bi,0,0,0);W.setXYZW(i,1,0,0,0);n++;wIdx.push(i)}
     I.needsUpdate=W.needsUpdate=true;api_rigid=n}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
   const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
@@ -105,7 +110,7 @@ export async function makeRen(stage,id='ren'){
   // Ground contact: during a ground slam (CLIPS[id].floor: the part of the move, as shares of it, when the
   // weapon should be on the floor), swing the weapon arm down and lean the chest forward just enough for the
   // weapon to meet the floor, blended in and out so it reads as leaning into the blow.
-  const FLOORWIN=(CLIPS[id]&&CLIPS[id].floor)||{};let armB=null,spineB=null;root.traverse(o=>{if(o.isBone&&o.name==='RightArm')armB=o;if(o.isBone&&(o.name==='Spine1'||(!spineB&&o.name==='Spine')))spineB=o});
+  const FLOORWIN=(CLIPS[id]&&CLIPS[id].floor)||{};let armB=null,spineB=null;root.traverse(o=>{if(o.isBone&&o.name==='RightArm')armB=o;if(o.isBone&&(o.name==='Spine01'||o.name==='Spine1'||(!spineB&&o.name==='Spine')))spineB=o});
   let cW=0;const _ax2=new THREE.Vector3(),_qq=new THREE.Quaternion(),_qa=new THREE.Quaternion(),_qb=new THREE.Quaternion();
   function turnBone(b,axis,ang){b.getWorldQuaternion(_qa);b.parent.getWorldQuaternion(_qb).invert();_qq.setFromAxisAngle(axis,ang);b.quaternion.copy(_qb.multiply(_qq.multiply(_qa)));b.updateMatrixWorld(true)}
   function contact(dt){const win=FLOORWIN[curName];let want=0;if(win&&cur){const p=api.progress();want=p<win[0]||p>win[1]?0:Math.min(1,(p-win[0])/(win[2]||.04),(win[1]-p)/.06)}
@@ -124,7 +129,7 @@ export async function makeRen(stage,id='ren'){
   // hips, legs) is an ellipsoid fitted to the vertices its bone drives; the floor is y=0. If any part of the
   // weapon would be inside one, turn the wrist the smallest amount (5° steps, up to 150°) that clears it,
   // snapping in at once and easing back out gently.
-  const PARTS=[['Head',1.1],['Spine2',1],['Spine1',1],['Spine',1],['Hips',1],['LeftUpLeg',.95],['RightUpLeg',.95],['LeftLeg',.95],['RightLeg',.95]];
+  const PARTS=[['Head',1.1],['neck',1],['Spine02',1],['Spine01',1],['Spine2',1],['Spine1',1],['Spine',1],['Hips',1],['LeftUpLeg',.95],['RightUpLeg',.95],['LeftLeg',.95],['RightLeg',.95]];
   const obs=[];for(const [nm,f] of PARTS){let bone=null;root.traverse(o=>{if(o.isBone&&o.name===nm)bone=o});if(!bone)continue;
     const pts=[],v=new THREE.Vector3();
     root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(bone);if(bi<0)return;const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
@@ -164,6 +169,8 @@ export async function makeRen(stage,id='ren'){
     for(const o of obs){o.inv.copy(o.bone.matrixWorld).invert();for(let k=0;k<=12;k++){const q=tp.clone().sub(h).multiplyScalar(.25+.75*k/12).add(h).applyMatrix4(o.inv);
       const e=((q.x-o.C.x)/o.R[0])**2+((q.y-o.C.y)/o.R[1])**2+((q.z-o.C.z)/o.R[2])**2;if(e<1)b=Math.max(b,1-e)}}return [f,b]};
   api.rigidCount=api_rigid;
+  api.weaponSample=()=>{root.updateMatrixWorld(true);return weaponPts([])};
+  api.weaponAll=()=>{root.updateMatrixWorld(true);return wIdx.map(i=>tipMesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(tipMesh.matrixWorld))};
   // lowest point of the weapon in the world (every 4th weapon vertex)
   api.weaponLow=()=>{root.updateMatrixWorld(true);weaponPts(WV);let m=9;for(const p of WV)if(p.y<m)m=p.y;return m};
   api.play('idle');return api;

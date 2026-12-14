@@ -26,8 +26,9 @@ Redraw each evolution-stage painting in exactly the same style, with:
   ward 101, hit 178, knockdown **189** (Dying Backwards). Avoid cast 125 and knockdown 187:
   they bring the weapon / hands through the head.
 - Pack: `node packmulti.mjs out.glb walking_glb.glb run=running_armature_glb.glb idle=... slash=...`
-- The engine ties every weapon vertex to the hand alone, so the weapon never bends (Meshy blends it
-  with the forearm). It also (`ren3d.js` `clearBlade`) keeps the weapon out of the champion's head, chest, hips and
+- The engine ties the whole weapon to the hand alone, so it never bends (Meshy blends it with the
+  forearm). The weapon is fused to the fist, so it is traced through the mesh from its tip up to the fist.
+  Meshy rigs name chest bones Spine01/Spine02 (sometimes Spine1/Spine2): the engine accepts both. It also (`ren3d.js` `clearBlade`) keeps the weapon out of the champion's head, chest, hips and
   legs and out of the floor (big weapons like Crag's hammer otherwise sink into the ground on slams and
   while walking). Check with `/tmp/wclip2.py <id> [before]` (frames where the weapon cuts in, with and
   without the fix). Keep ground effects (like walls) clear of the champion's body and weapon.
