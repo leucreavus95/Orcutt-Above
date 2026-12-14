@@ -33,7 +33,7 @@ function makeBlade(stage){
 
 export async function makeRen(stage){
   const gl=await loadRenFile(stage);const root=skelClone(gl.scene);
-  let hand=null,fore=null;root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
+  let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
   // point the blade along the forearm → hand direction, as if held in a fist
   root.updateMatrixWorld(true);
   const blade=makeBlade(stage);
@@ -43,6 +43,9 @@ export async function makeRen(stage){
     blade.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dirL);
     const s=1/hand.getWorldScale(new THREE.Vector3()).x;blade.scale.setScalar(s);
     blade.position.copy(dirL.clone().multiplyScalar(.04*s));hand.add(blade)}
+  // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
+  const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
+  const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_p=new THREE.Vector3();
   const mixer=new THREE.AnimationMixer(root),acts={};
   gl.animations.forEach(c=>{const a=mixer.clipAction(c);acts[c.name]=a});
   let cur=null,curName='',t0=0,onDone=null;
@@ -56,6 +59,13 @@ export async function makeRen(stage){
     update(dt){mixer.update(dt);if(onDone&&cur){const u=CLIP_USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       // the blade flares while slashing
       const m=blade.userData.mat;m.opacity=blade.userData.base*(curName==='slash'&&api.progress()>.25&&api.progress()<.65?1.35:1)},
+    // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
+    lookAt(target,weight=.8){if(!head||!weight)return;root.updateMatrixWorld(true);
+      head.getWorldQuaternion(_q);const cur=_v.copy(headFwd).applyQuaternion(_q).normalize();
+      head.getWorldPosition(_p);const want=_v2.copy(target).sub(_p).normalize();
+      const corr=_q2.setFromUnitVectors(cur,want);const ang=2*Math.acos(Math.min(1,Math.abs(corr.w)));const lim=Math.min(1,(40*Math.PI/180)/Math.max(ang,1e-4));
+      corr.slerp(new THREE.Quaternion(),1-weight*lim);
+      const world=corr.multiply(_q);const pq=head.parent.getWorldQuaternion(new THREE.Quaternion()).invert();head.quaternion.copy(pq.multiply(world))},
     // where the blade tip is in the world (for effects)
     bladeTip(v=new THREE.Vector3()){blade.updateMatrixWorld(true);return v.set(0,[.42,.5,.6][stage-1],0).applyMatrix4(blade.children[0].matrixWorld)},
     handPos(v=new THREE.Vector3()){return hand?v.setFromMatrixPosition(hand.matrixWorld):v.set(0,.8,0)}};

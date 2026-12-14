@@ -104,9 +104,9 @@ async function make3D(){
   const allyC=card('../art/crane-1.webp',1.15,false);allyC.position.set(-2.6,0,-.9);sc.add(allyC);
   const enemyC=card('../art/boar-1.webp',1.4,true);enemyC.position.set(1.9,0,0);sc.add(enemyC);
   let ren=null,stage=0,enemyHit=0,onBeat=null,beat=0,fired=false,seq=null;
-  async function setStage(s){if(stage===s)return;const n=await makeRen(s);if(ren)sc.remove(ren.root);ren=n;stage=s;ren.root.position.set(-1.3,0,.2);ren.root.rotation.y=Math.PI/2*.85;sc.add(ren.root)}
+  async function setStage(s){if(stage===s)return;const n=await makeRen(s);if(ren)sc.remove(ren.root);ren=n;stage=s;ren.root.position.set(-1.3,0,.2);ren.root.rotation.y=Math.PI/2;sc.add(ren.root)}
   await setStage(st.stage);
-  let W=0,H=0;const v=new THREE.Vector3();
+  let W=0,H=0;const v=new THREE.Vector3(),LOOK=new THREE.Vector3(1.9,1.05,0);
   // camera shots. side: the classic view. behind: over the team's shoulders toward the enemy.
   // moving: starts behind the team and cuts to closer shots during each move (closer at higher stages).
   let camMode='side',act='',actT=0;const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -134,7 +134,7 @@ async function make3D(){
     hitEnemy(){enemyHit=.35},
     async setStage(s){await setStage(s)},
     frame(dt){ren.update(dt);actT+=dt;if(!st.busy&&actT>.4)act='';
-      if(seq){const HOME=-1.3,AT=.75,SPD=6.5,FACE=Math.PI/2*.85,R=ren.root;seq.t+=dt;
+      if(seq){const HOME=-1.3,AT=.75,SPD=6.5,FACE=Math.PI/2,R=ren.root;seq.t+=dt;
         const runTo=(x,dir)=>{const d=x-R.position.x,stepx=Math.sign(d)*Math.min(Math.abs(d),SPD*dt);R.position.x+=stepx;return Math.abs(d)<.02};
         const turnTo=(y,k)=>{let a=y-R.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));R.rotation.y+=a*Math.min(1,dt*k);return Math.abs(a)<.05};
         if(seq.ph==='in'){turnTo(FACE,14);if(runTo(AT)){seq.ph='slash';ren.play('slash',{fade:.08,then:null});onBeat=seq.cb;beat=seq.b;fired=false}}
@@ -142,6 +142,7 @@ async function make3D(){
         else if(seq.ph==='turn'){if(turnTo(-FACE,16))seq.ph='back'}
         else if(seq.ph==='back'){turnTo(-FACE,16);if(runTo(HOME)){seq.ph='face';ren.play('idle',{fade:.2})}}
         else if(seq.ph==='face'){if(turnTo(FACE,10)){seq=null;st.busy=false}}}
+      if(!['down'].includes(ren.name)&&!(seq&&(seq.ph==='turn'||seq.ph==='back')))ren.lookAt(LOOK,window.__noLook?0:.85);
       if(onBeat&&!fired&&ren.progress()>=beat){fired=true;onBeat()}
       enemyHit=Math.max(0,enemyHit-dt);enemyC.position.x=1.9+(enemyHit>0?Math.sin(enemyHit*30)*.06:0);enemyC.children[0].material.color.setScalar(enemyHit>0?2.2:1);
       glow.intensity=Math.max(0,glow.intensity-dt*4);
