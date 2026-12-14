@@ -28,6 +28,9 @@ Redraw each evolution-stage painting in exactly the same style, with:
 - Pack: `node packmulti.mjs out.glb walking_glb.glb run=running_armature_glb.glb idle=... slash=...`
 - The engine ties the whole weapon to the hand alone, so it never bends (Meshy blends it with the
   forearm). The weapon is fused to the fist, so it is traced through the mesh from its tip up to the fist.
+  The wrist correction is small and smooth (at most 40°, 220°/s): big or sudden wrist turns look like
+  the weapon bending. The floor is handled last each frame by raising the arm (`floorFix`).
+  Judge weapon fixes in motion (film frames from the demo), not only in still pictures.
   Meshy rigs name chest bones Spine01/Spine02 (sometimes Spine1/Spine2): the engine accepts both. It also (`ren3d.js` `clearBlade`) keeps the weapon out of the champion's head, chest, hips and
   legs and out of the floor (big weapons like Crag's hammer otherwise sink into the ground on slams and
   while walking). Check with `/tmp/wclip2.py <id> [before]` (frames where the weapon cuts in, with and

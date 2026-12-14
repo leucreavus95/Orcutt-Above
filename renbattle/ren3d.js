@@ -24,7 +24,7 @@ export async function makeRen(stage,id='ren'){
   let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
   // the dagger is part of the Meshy model itself (built gripped in her fist). Find its tip once: the
   // vertex driven by the right hand that lies farthest from the hand bone.
-  const blade=new THREE.Group();let tipMesh=null,tipIdx=-1,api_rigid=0;const wIdx=[];
+  const blade=new THREE.Group();let tipMesh=null,tipIdx=-1,api_rigid=0,api_dbg=null;const wIdx=[];
   if(hand){let best=-1;const v=new THREE.Vector3();
     root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(hand);if(bi<0)return;
       const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
@@ -41,7 +41,14 @@ export async function makeRen(stage,id='ren'){
     const key=new Map(),can=new Int32Array(n0);for(let i=0;i<n0;i++){const k=Math.round(P.getX(i)*4000)+','+Math.round(P.getY(i)*4000)+','+Math.round(P.getZ(i)*4000);if(!key.has(k))key.set(k,i);can[i]=key.get(k)}
     const adj=new Map(),link=(x,y)=>{if(!adj.has(x))adj.set(x,[]);adj.get(x).push(y)},ix=G.index?G.index.array:null;
     for(let f=0;f<(ix?ix.length:n0);f+=3){const A=can[ix?ix[f]:f],B=can[ix?ix[f+1]:f+1],C=can[ix?ix[f+2]:f+2];link(A,B);link(B,A);link(B,C);link(C,B);link(A,C);link(C,A)}
-    const seen=new Set([can[tipIdx]]),q=[can[tipIdx]];while(q.length){const x=q.pop();for(const y of adj.get(x)||[])if(!seen.has(y)&&tt[y]>.12){seen.add(y);q.push(y)}}
+    // may spread anywhere past the wrist joint (the fist, the handle inside it, the whole weapon), never back
+    // into the forearm (in the hand bone's space the forearm lies below y=0; a small margin keeps the wrist soft)
+    const hy=new Float32Array(n0);for(let i=0;i<n0;i++)hy[i]=v.fromBufferAttribute(P,i).applyMatrix4(M).y;
+    // the fist's middle (median height of the vertices the hand bone drives); the cut sits a third of the way
+    // from the wrist joint to it, so the wrist itself still bends smoothly
+    const hv=[];for(let i=0;i<n0;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){hv.push(hy[i]);break}
+    hv.sort((a,b)=>a-b);const fistMid=hv.length?hv[hv.length>>1]:0,cut=fistMid*.33;api_dbg=[Math.sqrt(L2),fistMid,hv.length];
+    const seen=new Set([can[tipIdx]]),q=[can[tipIdx]];while(q.length){const x=q.pop();for(const y of adj.get(x)||[])if(!seen.has(y)&&(tt[y]>.12||hy[y]>cut)){seen.add(y);q.push(y)}}
     let n=0;for(let i=0;i<n0;i++)if(seen.has(can[i])){I.setXYZW(i,bi,0,0,0);W.setXYZW(i,1,0,0,0);n++;wIdx.push(i)}
     I.needsUpdate=W.needsUpdate=true;api_rigid=n}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
@@ -87,7 +94,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -101,7 +108,7 @@ export async function makeRen(stage,id='ren'){
       if(!api._hw||window.__noSmooth)api._hw=world.clone();else api._hw.slerp(world,1-Math.exp(-dt*9));
       const pq=head.parent.getWorldQuaternion(new THREE.Quaternion()).invert();head.quaternion.copy(pq.multiply(api._hw.clone()));
       // the head moved: redo the weapon clearance from the animated wrist
-      if(hand&&api._handAnim){hand.quaternion.copy(api._handAnim);clearBlade(0)}},
+      if(hand&&api._handAnim){hand.quaternion.copy(api._handAnim);clearBlade(0)}floorFix()},
     // where the blade tip is in the world (for effects)
     bladeTip(v=new THREE.Vector3()){if(tipIdx<0)return v.setFromMatrixPosition(hand.matrixWorld);tipMesh.updateMatrixWorld(true);return tipMesh.getVertexPosition(tipIdx,v).applyMatrix4(tipMesh.matrixWorld)},
     handPos(v=new THREE.Vector3()){return hand?v.setFromMatrixPosition(hand.matrixWorld):v.set(0,.8,0)}};
@@ -125,6 +132,12 @@ export async function makeRen(stage,id='ren'){
     armB.quaternion.copy(aq);if(sq)spineB.quaternion.copy(sq);if(!best)return;
     const arm=Math.min(best.a,100),lean=Math.max(0,best.a-100);
     if(spineB&&lean)turnBone(spineB,_ax2,best.sg*lean*cW*Math.PI/180);turnBone(armB,_ax2,best.sg*arm*cW*Math.PI/180);root.updateMatrixWorld(true)}
+  // Floor: the very last step each frame. If any part of the weapon is below the floor, raise the weapon arm
+  // the smallest amount that lifts it back onto the floor (no memory between frames, so it never lags).
+  function floorFix(){if(!armB||!wIdx.length)return;root.updateMatrixWorld(true);if(api.weaponLow()>=-.003)return;
+    _ax2.set(1,0,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));const aq=armB.quaternion.clone();let best=null;
+    for(let a=1;a<=60&&!best;a+=1)for(const sg of [1,-1]){armB.quaternion.copy(aq);turnBone(armB,_ax2,sg*a*Math.PI/180);root.updateMatrixWorld(true);if(api.weaponLow()>=-.003){best=sg*a;break}}
+    armB.quaternion.copy(aq);if(best!==null){turnBone(armB,_ax2,best*Math.PI/180);root.updateMatrixWorld(true)}}
   // Keep the weapon out of the champion's own body and out of the floor. Each body part (head, chest,
   // hips, legs) is an ellipsoid fitted to the vertices its bone drives; the floor is y=0. If any part of the
   // weapon would be inside one, turn the wrist the smallest amount (5° steps, up to 150°) that clears it,
@@ -137,11 +150,12 @@ export async function makeRen(stage,id='ren'){
     if(pts.length<20)continue;const C=new THREE.Vector3();pts.forEach(p=>C.add(p));C.divideScalar(pts.length);
     const R=['x','y','z'].map(a=>{const d=pts.map(p=>Math.abs(p[a]-C[a])).sort((x,y)=>x-y);return Math.max(1e-4,d[Math.floor(d.length*.85)]*f)});
     obs.push({bone,C,R,inv:new THREE.Matrix4(),w:new THREE.Vector3()})}
+  // a small, smooth correction only: big or sudden wrist turns read as the weapon bending
+  const MAXTURN=40,TURNRATE=220;
   const WV=[],FLOOR=.03,_a=new THREE.Vector3(),_b=new THREE.Vector3(),_qw=new THREE.Quaternion(),_qh=new THREE.Quaternion(),_qp=new THREE.Quaternion(),_t=new THREE.Vector3(),_u=new THREE.Vector3();
   let clr=new THREE.Quaternion(),clrTarget=new THREE.Quaternion();
   // how badly the weapon (hand -> tip, turned by q about the hand) cuts into the body or the floor; 0 = clear
   function bad(h,tip,q){let s=0,worst=null,wv=0;
-    for(const p of WV){_t.copy(p).sub(h).applyQuaternion(q).add(h);if(_t.y<0){s+=-_t.y;if(-_t.y>wv){wv=-_t.y;worst=null}}}
     for(let k=0;k<=12;k++){_t.copy(tip).sub(h).applyQuaternion(q).multiplyScalar(.25+.75*k/12).add(h);
       for(const o of obs){_u.copy(_t).applyMatrix4(o.inv);const e=((_u.x-o.C.x)/o.R[0])**2+((_u.y-o.C.y)/o.R[1])**2+((_u.z-o.C.z)/o.R[2])**2;
         if(e<1.1){s+=(1.1-e)*.1;if((1.1-e)*.1>wv){wv=(1.1-e)*.1;worst=o}}}}
@@ -155,10 +169,10 @@ export async function makeRen(stage,id='ren'){
       const axes=[new THREE.Vector3().crossVectors(bd,away),new THREE.Vector3(0,1,0).cross(bd),new THREE.Vector3().crossVectors(bd,new THREE.Vector3(0,1,0).cross(bd))].map(a=>a.normalize());
       // if nothing clears it completely, take the turn that leaves the least overlap
       let best=null,part=null,partS=now.s*.6;
-      for(let d=5;d<=150&&!best;d+=5)for(const ax of axes){if(ax.lengthSq()<.5)continue;for(const sg of [-1,1]){_qw.setFromAxisAngle(ax,sg*d*Math.PI/180);const r=bad(_a,_b,_qw).s;if(r===0){best=_qw.clone();break}if(r<partS){partS=r;part=_qw.clone()}}if(best)break}
+      for(let d=5;d<=MAXTURN&&!best;d+=5)for(const ax of axes){if(ax.lengthSq()<.5)continue;for(const sg of [-1,1]){_qw.setFromAxisAngle(ax,sg*d*Math.PI/180);const r=bad(_a,_b,_qw).s;if(r===0){best=_qw.clone();break}if(r<partS){partS=r;part=_qw.clone()}}if(best)break}
       if(best||part)clrTarget.copy(best||part)}
-    if(!clrTarget.equals(id)&&bad(_a,_b,clr).s>bad(_a,_b,clrTarget).s)clr.copy(clrTarget);else if(dt>0)clr.slerp(clrTarget,1-Math.exp(-dt*6));
-    if(clr.angleTo(id)<1e-3)return;
+    if(dt>0){const need=clr.angleTo(clrTarget);if(need>1e-4)clr.slerp(clrTarget,Math.min(1,TURNRATE*Math.PI/180*dt/need))}
+    api.clrDeg=clr.angleTo(id)*180/Math.PI;if(clr.angleTo(id)<1e-3)return;
     hand.getWorldQuaternion(_qh);hand.parent.getWorldQuaternion(_qp).invert();hand.quaternion.copy(_qp.multiply(clr.clone().multiply(_qh)));hand.updateMatrixWorld(true)}
   // for checks: how much the weapon cuts into the body or floor right now, after clearance (0 = clean)
   api.weaponBad=()=>{if(!hand||tipIdx<0)return 0;root.updateMatrixWorld(true);for(const o of obs){o.inv.copy(o.bone.matrixWorld).invert();o.w.copy(o.C).applyMatrix4(o.bone.matrixWorld)}
@@ -168,7 +182,7 @@ export async function makeRen(stage,id='ren'){
     const h=new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld),tp=api.bladeTip(new THREE.Vector3());
     for(const o of obs){o.inv.copy(o.bone.matrixWorld).invert();for(let k=0;k<=12;k++){const q=tp.clone().sub(h).multiplyScalar(.25+.75*k/12).add(h).applyMatrix4(o.inv);
       const e=((q.x-o.C.x)/o.R[0])**2+((q.y-o.C.y)/o.R[1])**2+((q.z-o.C.z)/o.R[2])**2;if(e<1)b=Math.max(b,1-e)}}return [f,b]};
-  api.rigidCount=api_rigid;
+  api.rigidCount=api_rigid;api.rigidDbg=api_dbg;
   api.weaponSample=()=>{root.updateMatrixWorld(true);return weaponPts([])};
   api.weaponAll=()=>{root.updateMatrixWorld(true);return wIdx.map(i=>tipMesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(tipMesh.matrixWorld))};
   // lowest point of the weapon in the world (every 4th weapon vertex)
