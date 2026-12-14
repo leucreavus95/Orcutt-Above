@@ -9,9 +9,9 @@ const cache={};
 export function loadRenFile(stage){return cache[stage]||(cache[stage]=new GLTFLoader().loadAsync(BASE+'models/ren-'+stage+'.glb'))}
 
 // the part of each clip that is used (the ward clip is long; its first 2.6 s is the move)
-export const CLIP_USE={idle:[0,1.7],slash:[0,1.53],bolt:[0,2.7],ward:[0,2.6],hit:[0,1.67],down:[0,2.53],walk:[0,1.07],run:[0,.67]};
+export const CLIP_USE={idle:[0,1.7],slash:[0,1.53],bolt:[0,3.5],ward:[0,2.6],hit:[0,1.67],down:[0,2.23],walk:[0,1.07],run:[0,.67]};
 // when in each move the hit lands / the bolt leaves the hand / the ward goes up (share of the clip)
-export const CLIP_BEAT={slash:.42,bolt:.55,ward:.5};
+export const CLIP_BEAT={slash:.42,bolt:.58,ward:.5};
 
 export async function makeRen(stage){
   const gl=await loadRenFile(stage);const root=skelClone(gl.scene);
@@ -26,6 +26,13 @@ export async function makeRen(stage){
         const d=v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).lengthSq();
         if(d>best){best=d;tipMesh=o;tipIdx=i}break}})}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
+  // the head's shape as an ellipsoid in the head bone's own space (core of the vertices the head bone drives;
+  // ear tips and hair spikes left out), used to keep the weapon from passing through the head
+  let headC=null,headR=null;if(head){const pts=[],v=new THREE.Vector3();
+    root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(head);if(bi<0)return;const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
+      for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){pts.push(v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).clone());break}});
+    if(pts.length>20){headC=new THREE.Vector3();pts.forEach(p=>headC.add(p));headC.divideScalar(pts.length);
+      headR=['x','y','z'].map(a=>{const d=pts.map(p=>Math.abs(p[a]-headC[a])).sort((x,y)=>x-y);return d[Math.floor(d.length*.85)]*1.1})}}
   const headFwd=head?new THREE.Vector3(0,0,1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()):null;
   const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_p=new THREE.Vector3();
   // the scarf: Meshy's rig glues it to the body, so the loose end that flutters in the paintings just
@@ -68,7 +75,7 @@ export async function makeRen(stage){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=CLIP_USE[curName]||[0,cur.getClip().duration];return Math.min(1,cur.time/(u[1]-u[0]))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);if(onDone&&cur){const u=CLIP_USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);if(onDone&&cur){const u=CLIP_USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -80,9 +87,29 @@ export async function makeRen(stage){
       // ease the head toward its new direction, so a jump in the animation (like an idle loop
       // restarting) turns into a smooth motion instead of a twitch
       if(!api._hw||window.__noSmooth)api._hw=world.clone();else api._hw.slerp(world,1-Math.exp(-dt*9));
-      const pq=head.parent.getWorldQuaternion(new THREE.Quaternion()).invert();head.quaternion.copy(pq.multiply(api._hw.clone()))},
+      const pq=head.parent.getWorldQuaternion(new THREE.Quaternion()).invert();head.quaternion.copy(pq.multiply(api._hw.clone()));
+      // the head moved: redo the weapon clearance from the animated wrist
+      if(hand&&api._handAnim){hand.quaternion.copy(api._handAnim);clearBlade(0)}},
     // where the blade tip is in the world (for effects)
     bladeTip(v=new THREE.Vector3()){if(tipIdx<0)return v.setFromMatrixPosition(hand.matrixWorld);tipMesh.updateMatrixWorld(true);return tipMesh.getVertexPosition(tipIdx,v).applyMatrix4(tipMesh.matrixWorld)},
     handPos(v=new THREE.Vector3()){return hand?v.setFromMatrixPosition(hand.matrixWorld):v.set(0,.8,0)}};
+  // Keep the weapon out of the head: if any part of the blade would be inside the head, turn the wrist the
+  // smallest amount (5° steps, up to 90°) that clears it, easing in fast and back out gently.
+  const _hi=new THREE.Matrix4(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_ax=new THREE.Vector3(),_qw=new THREE.Quaternion(),_qh=new THREE.Quaternion(),_qp=new THREE.Quaternion(),_t=new THREE.Vector3();
+  let clr=new THREE.Quaternion(),clrTarget=new THREE.Quaternion();
+  function depth(h,tip,q){let m=9;for(let k=0;k<=12;k++){_t.copy(tip).sub(h).applyQuaternion(q).multiplyScalar(.2+.8*k/12).add(h).applyMatrix4(_hi);
+      const e=((_t.x-headC.x)/headR[0])**2+((_t.y-headC.y)/headR[1])**2+((_t.z-headC.z)/headR[2])**2;if(e<m)m=e}return m}
+  function clearBlade(dt){if(!hand||!head||!headC||tipIdx<0)return;root.updateMatrixWorld(true);_hi.copy(head.matrixWorld).invert();
+    _a.setFromMatrixPosition(hand.matrixWorld);api.bladeTip(_b);_c.set(headC.x,headC.y,headC.z).applyMatrix4(head.matrixWorld);
+    clrTarget.identity();const id=new THREE.Quaternion();
+    if(depth(_a,_b,id)<1.15){const bd=_b.clone().sub(_a).normalize(),hd=_c.clone().sub(_a).normalize();
+      // turn away from the head first; if that axis is unclear, try sideways and up/down axes, both ways
+      const axes=[_ax.crossVectors(bd,hd).normalize().clone(),new THREE.Vector3(0,1,0).cross(bd).normalize(),new THREE.Vector3().crossVectors(bd,new THREE.Vector3(0,1,0).cross(bd)).normalize()];
+      let best=null;for(let d=5;d<=150&&!best;d+=5)for(const ax of axes){if(ax.lengthSq()<.5)continue;for(const sg of [-1,1]){_qw.setFromAxisAngle(ax,sg*d*Math.PI/180);if(depth(_a,_b,_qw)>=1.15){best=_qw.clone();break}}if(best)break}
+      if(best)clrTarget.copy(best)}
+    // snap in at once when the blade would enter the head (never show it inside); ease back out gently
+    if(!clrTarget.equals(id)&&depth(_a,_b,clr)<1.15)clr.copy(clrTarget);else if(dt>0)clr.slerp(clrTarget,1-Math.exp(-dt*6));
+    if(clr.angleTo(id)<1e-3)return;
+    hand.getWorldQuaternion(_qh);hand.parent.getWorldQuaternion(_qp).invert();hand.quaternion.copy(_qp.multiply(clr.clone().multiply(_qh)));hand.updateMatrixWorld(true)}
   api.play('idle');return api;
 }

@@ -185,7 +185,7 @@ addEventListener('resize',size);
 
 function skill(k){if(!view||st.busy)return;st.busy=true;const s=st.stage;
   if(k==='slash')view.play('slash',.42,()=>{const A=view.anchors();fx.slash(s,A.tip,A.enemy,1);view.hitEnemy();view.flare&&view.flare(s);view.status&&setTimeout(()=>view.status('burn',s),[120,300,340][s-1])});
-  if(k==='bolt'){view.play('bolt',.55,()=>{const A=view.anchors();fx.bolt(s,A.hand,A.enemy);setTimeout(()=>view.hitEnemy(),[420,380,340][s-1]);view.flare&&view.flare(s)});
+  if(k==='bolt'){view.play('bolt',.58,()=>{const A=view.anchors();fx.bolt(s,A.hand,A.enemy);setTimeout(()=>view.hitEnemy(),[420,380,340][s-1]);view.flare&&view.flare(s)});
     // charge glow at the hand during the wind-up
     fx.boltCharge(s,()=>view.anchors().hand,1.35)}
   if(k==='ward')view.play('ward',.5,()=>{const A=view.anchors();if(view.ward){view.ward(s);fx.wardCast(s,A.caster)}else fx.ward(s,A.allies,A.caster);view.flare&&view.flare(s)});
