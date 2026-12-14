@@ -60,12 +60,16 @@ export async function makeRen(stage){
       // the blade flares while slashing
       const m=blade.userData.mat;m.opacity=blade.userData.base*(curName==='slash'&&api.progress()>.25&&api.progress()<.65?1.35:1)},
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
-    lookAt(target,weight=.8){if(!head||!weight)return;root.updateMatrixWorld(true);
+    lookAt(target,weight=.8,dt=1/60){if(!head)return;root.updateMatrixWorld(true);
       head.getWorldQuaternion(_q);const cur=_v.copy(headFwd).applyQuaternion(_q).normalize();
       head.getWorldPosition(_p);const want=_v2.copy(target).sub(_p).normalize();
       const corr=_q2.setFromUnitVectors(cur,want);const ang=2*Math.acos(Math.min(1,Math.abs(corr.w)));const lim=Math.min(1,(40*Math.PI/180)/Math.max(ang,1e-4));
       corr.slerp(new THREE.Quaternion(),1-weight*lim);
-      const world=corr.multiply(_q);const pq=head.parent.getWorldQuaternion(new THREE.Quaternion()).invert();head.quaternion.copy(pq.multiply(world))},
+      const world=corr.multiply(_q);
+      // ease the head toward its new direction, so a jump in the animation (like an idle loop
+      // restarting) turns into a smooth motion instead of a twitch
+      if(!api._hw||window.__noSmooth)api._hw=world.clone();else api._hw.slerp(world,1-Math.exp(-dt*9));
+      const pq=head.parent.getWorldQuaternion(new THREE.Quaternion()).invert();head.quaternion.copy(pq.multiply(api._hw.clone()))},
     // where the blade tip is in the world (for effects)
     bladeTip(v=new THREE.Vector3()){blade.updateMatrixWorld(true);return v.set(0,[.42,.5,.6][stage-1],0).applyMatrix4(blade.children[0].matrixWorld)},
     handPos(v=new THREE.Vector3()){return hand?v.setFromMatrixPosition(hand.matrixWorld):v.set(0,.8,0)}};
