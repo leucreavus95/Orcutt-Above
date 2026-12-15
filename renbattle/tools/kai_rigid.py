@@ -201,10 +201,12 @@ print('head rigid',headv.sum(),'neck band',band.sum(),'box y %.2f..%.2f'%(lo[1],
 RHi=ix['RightHand'];mR=dom=='RightHand';Qr=P[mR];cenR=Qr.mean(0);axR=np.linalg.svd(Qr-cenR)[2][0]
 dR=P-cenR;tR=dR@axR;distR=np.linalg.norm(dR-np.outer(tR,axR),axis=1)
 handle=np.zeros(len(P),bool)
+_tq=tR[mR];_tlo,_thi=np.percentile(_tq,1)-.03,np.percentile(_tq,99)+.03
 for root in np.unique(isl):
   m=isl==root
   if m.sum()<4:continue
   c=C[m].mean(0)
+  if not (_tlo<=np.median(tR[m])<=_thi):continue  # only along the trident itself, not the endless line through it
   if not shell[m].any() and ((np.median(distR[m])<.11 and c[0]>=c[1]-5 and c[0]<130 and c[1]<95) or (np.median(distR[m])<.085 and c[1]-c[0]<40)):handle|=m
 for v in np.where(handle)[0]:J2[v]=[RHi,0,0,0];W2[v]=[1,0,0,0]
 print('handle',handle.sum(),Counter(dom[handle]).most_common(3))

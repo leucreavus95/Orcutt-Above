@@ -213,3 +213,8 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   - Added CLIPS.calm={k:.5,look:.5}: head and neck turn half as far relative to the body, and the enemy look-at is halved. Less head-vs-shell motion means less seam stretch.
   - Stage 3's hood is still locked to his back. In the spin his whole body bows under it, which no rig setting fixes; the real fix is a stage 3 redraw with the headdress clear of the head.
   - Moving the rigid line lower on the jaw made things worse (the stretch went into the neck); not kept.
+- Kai stage 3 REBUILT (Dec 15): redrawn from the old stage 3 picture with the hood-style feather headdress replaced by a small gold crown on his head plus a short feather fan on the back of his shell (ends at chin height, clear gap around the head). Prompt in meshy_work/kai3/prompt.txt.
+  - Cost: 12 redraw + ~15 model + 5 rig + 18 moves.
+  - Lesson: never let a headdress, hood or collar wrap around the head. Anything near the head should either sit ON the head (moves with it) or stay clear of it.
+  - Bake bug found: the trident lock took any piece near the trident's infinite line, which grabbed foot and body pieces on this model, and the mesh flew around in the engine. It's now limited to the trident's own length (1st–99th percentile of its hand points, ±3 cm).
+  - Bind-pose renders can't show bad weights. Always check a moving frame, e.g. compare the mesh bottom/top with the unbaked file.
