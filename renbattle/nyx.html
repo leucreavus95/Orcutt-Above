@@ -102,7 +102,7 @@ addEventListener('keydown',e=>{const k={'1':'slash','2':'bolt','3':'ward'}[e.key
 document.querySelectorAll('#camsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#camsel button').forEach(x=>x.classList.toggle('on',x===b));camMode=b.dataset.c});
 document.querySelectorAll('#stg button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#stg button').forEach(x=>x.classList.toggle('on',x===b));st.stage=+b.dataset.s;document.getElementById('evname').textContent=EV[st.stage-1]+' · stage '+st.stage;await setStage(st.stage)});
 function frame(dt){me.update(dt);actT+=dt;if(!st.busy&&actT>.4)act='';
-  if(seq){const HOME=V(-1.3,0,.2),BEHIND=V(FOES[0].x+.5,0,.42),R=me.root;seq.t+=dt;
+  if(seq){const HOME=V(-1.3,0,.2),BEHIND=V(FOES[0].x+.72,0,.55),R=me.root;seq.t+=dt;
     alpha+=(alphaTo-alpha)*Math.min(1,dt*18);setAlpha(alpha);
     if(seq.ph==='out'&&seq.t>0){fx.blinkOut(R.position,seq.s);fx.blinkTrail(R.position,BEHIND);alphaTo=0;seq.ph='gone';seq.t=0}
     else if(seq.ph==='gone'&&seq.t>.28){R.position.copy(BEHIND);R.rotation.y=Math.atan2(FOES[0].x-BEHIND.x,0-BEHIND.z);fx.puff(BEHIND.clone().add(V(0,.6,0)),.9,{life:.5});alphaTo=1;

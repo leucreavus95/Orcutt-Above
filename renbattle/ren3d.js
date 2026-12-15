@@ -22,12 +22,14 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
         yaw:{idle:45},look:75},
   // Kai: 239 Crouch Pull and Throw from the wind-up (the start is a long crouch), 238 Axe Spin Attack,
   // 129 Mage Spell Cast (trident raised overhead), 599 Idle 15 (hefts the trident onto his shoulder)
-  kai:{use:{idle:[0,7.03],slash:[3.1,4.5],bolt:[0,2.5],ward:[0,2.3],hit:[0,1.67],down:[0,3.3],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.32,bolt:.38,ward:.35}},
+  kai:{use:{idle:[0,7.03],slash:[3.1,4.5],bolt:[0,2.5],ward:[0,2.3],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.32,bolt:.38,ward:.35},
+       // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
+       anchor:['down']},
   // Nyx: 242 Charged Slash (low sweeping cut), 133 Mage Spell Cast 4 (twirl, flings both arms out),
   // 221 Charged Upward Slash (rising crescent), 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
-  nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.23],ward:[0,3.2],hit:[0,1.23],down:[0,4.43],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.5,bolt:.55,ward:.55}}};
+  nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.23],ward:[0,3.2],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.5,bolt:.55,ward:.55},anchor:['down']}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
@@ -120,7 +122,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);api.turnBody&&api.turnBody(dt);bodyFloor();contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -172,6 +174,15 @@ export async function makeRen(stage,id='ren'){
   // ...and through the idle (feet settle a bit lower than in the rest pose): standing must never be lifted
   if(acts.idle&&hipsB){const a=acts.idle,d=a.getClip().duration;a.reset().play();for(let k=0;k<12;k++){a.time=d*k/12;mixer.update(0);bodyBase=Math.min(bodyBase,api.bodyLow())}a.stop();mixer.update(0)}
   api.bodyBase=bodyBase;
+  // Anchor: some moves start partway in (Kai's knockdown skips the two steps he takes first). The hips are
+  // offset so that at the start of the window they sit where the rest pose has them: no jump, no drift.
+  const ANCH={};if(hipsB&&CLIPS[id].anchor)for(const n of CLIPS[id].anchor){const a=acts[n];if(!a||!USE[n])continue;
+    let b0=hipsB.position.clone();if(acts.idle){const ai=acts.idle;ai.reset().play();ai.time=0;mixer.update(0);b0=hipsB.position.clone();ai.stop()}a.reset().play();a.time=USE[n][0];mixer.update(0);const p=hipsB.position.clone();a.stop();mixer.update(0);
+    ANCH[n]=new THREE.Vector3(p.x-b0.x,0,p.z-b0.z)}
+  function anchorHips(){if(!hipsB)return;api._hipsRaw=(api._hipsRaw||new THREE.Vector3()).copy(hipsB.position);const d=ANCH[curName];if(!d)return;const w=cur?cur.getEffectiveWeight():1;hipsB.position.x-=d.x*w;hipsB.position.z-=d.z*w}
+  // before the animation poses the next frame, put the hips back where the animation left them, so the
+  // anchor and floor lifts never pile up on a finished (held) move
+  function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw)}
   function bodyFloor(){if(!hipsB||api.noBodyFloor)return;const low=api.bodyLow()-bodyBase;api.bodyLift=0;if(low>=-.004)return;
     const w=hipsB.getWorldPosition(_bw);w.y+=-low;hipsB.parent.worldToLocal(w);hipsB.position.copy(w);api.bodyLift=-low;root.updateMatrixWorld(true)}
   // Floor: the very last step each frame. If any part of the weapon is below the floor, raise the weapon arm
