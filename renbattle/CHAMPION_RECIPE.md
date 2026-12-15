@@ -184,3 +184,7 @@ Nightfall wind-up, where the move lifts the dagger over her back.
 - New engine option rootMove:['slash'] (with anchor): a stepping strike carries the champion forward instead of only its hips, so nothing snaps back when the move ends. The demo then turns and runs home.
 - Kai RESTORED (Dec 2026) to his approved 18:00 version plus the floor and defeat fixes (models from commit 3e15c34, old moves 239/238/129). The rebuild and move swaps are kept in git history (5dc32e6, c43a696) but are not used. The user said he was near perfect before the Nyx-era changes.
 - CLIPS.<id>.noLimb:true turns the arm-clearance correction off for a champion. Kai uses it. Lesson: an engine-wide correction made for one champion can change champions that were already approved. When adding one, render every approved champion before and after and compare the pixels (Kai: 0 pixels different now). Leave approved champions out unless the user asks.
+- Update: the user preferred the REBUILT Kai, so the restore above was undone. Current Kai = rebuilt models + 240/138 moves. Tidal Thrust now goes through the melee sequence, so he turns and runs home after the step forward. Bake: renbattle/tools/kai_rigid.py.
+  - Stage 2: shell-rim lining pieces lose their arm/shoulder ties.
+  - Stage 1: the lining is locked to the shell, and the cream belly plate below the armpit is blended smoothly with the arm bones zeroed inside the blend. Stripping single points instead caused spikes.
+  - These fix the "shell bends on his left side" flap when an arm reaches forward.

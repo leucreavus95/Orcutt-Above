@@ -23,11 +23,10 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
         yaw:{idle:45},look:75},
   // Kai: 239 Crouch Pull and Throw from the wind-up (the start is a long crouch), 238 Axe Spin Attack,
   // 129 Mage Spell Cast (trident raised overhead), 599 Idle 15 (hefts the trident onto his shoulder)
-  kai:{use:{idle:[0,7.03],slash:[3.1,4.5],bolt:[0,2.5],ward:[0,2.3],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.32,bolt:.38,ward:.35},
+  kai:{use:{idle:[0,7.03],slash:[.3,1.2],bolt:[0,2.5],ward:[.5,2.5],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.6,bolt:.38,ward:.25},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
-       // noLimb: Kai is kept exactly as approved; the arm-clearance correction (made for Nyx's wings) moved his arms and made them stretch
-       anchor:['down'],noLimb:true},
+       anchor:['down','slash'],rootMove:['slash']},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},

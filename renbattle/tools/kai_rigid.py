@@ -88,7 +88,8 @@ for root in np.unique(isl):
 print('transition',transv.sum())
 # Kai: the dark lining under the shell edge is part of the shell (solid), not a blend zone
 import os
-if s==3:shell|=transv;transv[:]=False
+transv0=transv.copy()
+if s in (1,3):shell|=transv;transv[:]=False
 limb={'LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand','Head','head_end','headfront','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase'}
 nolimb=np.array([d not in limb for d in dom])
 belly=nolimb&~shell&(y>-.25)&(y<1.1)
@@ -201,11 +202,25 @@ for r_ in range(2):
   nb_=np.zeros(nw,bool);nb_[E_[ring[E_[:,0]],1]]=True;nb_[E_[ring[E_[:,1]],0]]=True;ring|=nb_
 free|=ring&~rig
 free&=~rig
+_cw=np.zeros(nw,bool);_ac=[]
+if s==1:
+  _ac=[ix[n] for n in ('LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand','LeftShoulder','RightShoulder') if n in ix]
+  Ci=C.astype(int);cream=(Ci[:,0]>190)&(Ci[:,1]>170)&(Ci[:,0]-Ci[:,2]>25)&(P[:,1]<(ls[1]+rs[1])/2-.02)&(_ad>armR*1.15)
+  _cw[wid0[cream]]=True;_cw&=~rig
+  # grow one ring so the edge of the plate blends instead of tearing
+  nb_=np.zeros(nw,bool);nb_[E_[_cw[E_[:,0]],1]]=True;nb_[E_[_cw[E_[:,1]],0]]=True;_cw|=nb_&~rig
+  free|=_cw;print('cream blend region',_cw.sum())
 print('harmonic free',free.sum())
 for it_ in range(300):
   acc_=np.zeros_like(WW);deg=np.zeros(nw)
   np.add.at(acc_,E_[:,0],WW[E_[:,1]]);np.add.at(acc_,E_[:,1],WW[E_[:,0]]);np.add.at(deg,E_[:,0],1);np.add.at(deg,E_[:,1],1)
   new=acc_/np.maximum(deg,1)[:,None];WW[free]=new[free]
+  if _cw.any():WW[np.ix_(_cw,_ac)]=0;WW[_cw]/=np.maximum(WW[_cw].sum(1,keepdims=True),1e-9)
+# lining pieces (shell rim / belly-plate edge) never follow the arms: stops the side flap when an arm reaches forward
+_armc=[] if s==1 else [ix[n] for n in ('LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand','LeftShoulder','RightShoulder') if n in ix]
+_lw=np.zeros(nw,bool);_lw[wid0[transv0]]=True;_lw&=~rig
+_sv=WW[_lw][:,_armc].sum(1);WW[np.ix_(_lw,_armc)]=0;_rs=WW[_lw].sum(1,keepdims=True)
+WW[_lw]=np.where(_rs>1e-6,WW[_lw]/np.maximum(_rs,1e-9),WW[_lw]);print('lining arm weight removed from',_lw.sum(),'mean',float(_sv.mean()) if len(_sv) else 0)
 for v in range(len(P)):
   w=WW[wid0[v]];o=np.argsort(-w)[:4];ww=w[o];ww=ww/ww.sum();J2[v]=o;W2[v]=ww
 put(at['JOINTS_0'],J2);put(at['WEIGHTS_0'],W2)
