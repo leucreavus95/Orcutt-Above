@@ -26,10 +26,10 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
        beat:{slash:.32,bolt:.38,ward:.35},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
        anchor:['down']},
-  // Nyx: 242 Charged Slash (low sweeping cut), 133 Mage Spell Cast 4 (twirl, flings both arms out),
-  // 221 Charged Upward Slash (rising crescent), 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
-  nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.23],ward:[0,3.2],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.5,bolt:.55,ward:.55},anchor:['down']}};
+  // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
+  // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
+  nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.5,bolt:.55,ward:.54},anchor:['down']}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
@@ -177,16 +177,34 @@ export async function makeRen(stage,id='ren'){
       for(let i=0;i<N;i++){let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}
         if(bw>.999&&spines.has(bb)){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z<hz-.05*Hh&&i%2===0)LC.hard.push(i)}
         else if(own[bb]!==undefined&&(i%2===0||wSet.has(i)))side[own[bb]].verts.push(i)}
-      if(LC.hard.length>40)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
+      if(LC.hard.length>40||true)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
+      // the body itself (torso, neck, thighs): an arm or the weapon inside it counts too. Each body vertex
+      // remembers its bone's segment; a limb point is inside when it is closer to that segment than the
+      // body surface beside it.
+      const BODY=['Hips','Spine','Spine01','Spine02','Spine1','Spine2','neck','LeftUpLeg','RightUpLeg'],CH={Hips:['Spine'],Spine:['Spine01','Spine1'],Spine01:['Spine02'],Spine1:['Spine2'],Spine02:['neck'],Spine2:['neck'],neck:['Head'],LeftUpLeg:['LeftLeg'],RightUpLeg:['RightLeg']};
+      LC.segs=[];const segOf={};for(const n of BODY){const a=bi(n);if(a<0)continue;const c=(CH[n]||[]).map(bi).find(x=>x>=0);if(c===undefined)continue;segOf[a]=LC.segs.length;LC.segs.push([bones[a],bones[c]])}
+      LC.body=[];LC.bseg=[];const hardS=new Set(LC.hard);
+      for(let i=0;i<N;i+=2){if(hardS.has(i))continue;let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}if(segOf[bb]!==undefined){LC.body.push(i);LC.bseg.push(segOf[bb])}}
+      if(false)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
       LC.mesh=m;LC.C=.03*Hh/1.2}}
   api.limbInfo=()=>({hard:LC.hard.length,sides:LC.sides.map(S=>[S.sd,S.verts.length])});
   api.limbHits=()=>{const r={};if(!LC.mesh)return r;lcGrid();for(const S of LC.sides)r[S.sd]=lcCount(S);return r};
   const _lv=new THREE.Vector3();let lcG=null;
-  function lcGrid(){const m=LC.mesh,C=LC.C;root.updateMatrixWorld(true);lcG=new Map();for(const i of LC.hard){m.getVertexPosition(i,_lv);m.localToWorld(_lv);const k=Math.floor(_lv.x/C)+','+Math.floor(_lv.y/C)+','+Math.floor(_lv.z/C);let L=lcG.get(k);if(!L)lcG.set(k,L=[]);L.push(_lv.x,_lv.y,_lv.z)}}
+  const _sa=new THREE.Vector3(),_sb=new THREE.Vector3();let lcSeg=[],lcB=null;
+  function segDist(si,x,y,z){const g=lcSeg[si];const abx=g[3]-g[0],aby=g[4]-g[1],abz=g[5]-g[2],L=abx*abx+aby*aby+abz*abz||1e-9;let t=((x-g[0])*abx+(y-g[1])*aby+(z-g[2])*abz)/L;t=t<0?0:t>1?1:t;
+    const dx=x-(g[0]+abx*t),dy=y-(g[1]+aby*t),dz=z-(g[2]+abz*t);return Math.sqrt(dx*dx+dy*dy+dz*dz)}
+  function lcGrid(){root.updateMatrixWorld(true);if(LC.segs){lcSeg=LC.segs.map(([a,b])=>{a.getWorldPosition(_sa);b.getWorldPosition(_sb);return[_sa.x,_sa.y,_sa.z,_sb.x,_sb.y,_sb.z]});
+      const m=LC.mesh,C=LC.C*1.4;lcB=new Map();for(let j=0;j<LC.body.length;j++){m.getVertexPosition(LC.body[j],_lv);m.localToWorld(_lv);const si=LC.bseg[j];const k=Math.floor(_lv.x/C)+','+Math.floor(_lv.y/C)+','+Math.floor(_lv.z/C);let L=lcB.get(k);if(!L)lcB.set(k,L=[]);L.push(_lv.x,_lv.y,_lv.z,si,segDist(si,_lv.x,_lv.y,_lv.z))}}
+    lcGrid0()}
+  function lcGrid0(){const m=LC.mesh,C=LC.C;root.updateMatrixWorld(true);lcG=new Map();for(const i of LC.hard){m.getVertexPosition(i,_lv);m.localToWorld(_lv);const k=Math.floor(_lv.x/C)+','+Math.floor(_lv.y/C)+','+Math.floor(_lv.z/C);let L=lcG.get(k);if(!L)lcG.set(k,L=[]);L.push(_lv.x,_lv.y,_lv.z)}}
   function lcCount(S,limit=1e9){const m=LC.mesh,C=LC.C,C2=C*C;S.bone.updateMatrixWorld(true);let n=0;
     for(const i of S.verts){m.getVertexPosition(i,_lv);m.localToWorld(_lv);const cx=Math.floor(_lv.x/C),cy=Math.floor(_lv.y/C),cz=Math.floor(_lv.z/C);let hit=false;
       for(let dx=-1;dx<=1&&!hit;dx++)for(let dy=-1;dy<=1&&!hit;dy++)for(let dz=-1;dz<=1&&!hit;dz++){const L=lcG.get((cx+dx)+','+(cy+dy)+','+(cz+dz));if(!L)continue;
         for(let j=0;j<L.length;j+=3){const ex=L[j]-_lv.x,ey=L[j+1]-_lv.y,ez=L[j+2]-_lv.z;if(ex*ex+ey*ey+ez*ez<C2){hit=true;break}}}
+      if(!hit&&lcB){const C=LC.C*1.4,bx=Math.floor(_lv.x/C),by=Math.floor(_lv.y/C),bz=Math.floor(_lv.z/C);let bd=1e9,bs=-1,br=0;
+        for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const L=lcB.get((bx+dx)+','+(by+dy)+','+(bz+dz));if(!L)continue;
+          for(let j=0;j<L.length;j+=5){const ex=L[j]-_lv.x,ey=L[j+1]-_lv.y,ez=L[j+2]-_lv.z,d=ex*ex+ey*ey+ez*ez;if(d<bd){bd=d;bs=L[j+3];br=L[j+4]}}}
+        if(bs>=0&&bd<C*C&&segDist(bs,_lv.x,_lv.y,_lv.z)<br-LC.C*.35)hit=true}
       if(hit&&++n>limit)return n}return n}
   const _lq=new THREE.Quaternion(),_lq2=new THREE.Quaternion(),_lup=new THREE.Vector3(),_lfw=new THREE.Vector3(),_lsd=new THREE.Vector3();
   function applyOffset(b,q){b.getWorldQuaternion(_qa);b.parent.getWorldQuaternion(_qb).invert();b.quaternion.copy(_qb.multiply(_lq2.copy(q).multiply(_qa)));b.updateMatrixWorld(true)}
@@ -207,9 +225,9 @@ export async function makeRen(stage,id='ren'){
             const n=lcCount(S,bestN);if(n<bestN-2){bestN=n;b2=_lq.clone();if(n<=3)break}}
           S.fore.quaternion.copy(fq);S.bone.quaternion.copy(aq);if(b2)want2.copy(b2)}}
       const ang=2*Math.acos(Math.min(1,Math.abs(want.w))),cang=2*Math.acos(Math.min(1,Math.abs(S.q.w)));
-      S.q.slerp(want,1-Math.exp(-dt*(ang>cang?70:6)));
+      S.q.slerp(want,ang>cang?1:1-Math.exp(-dt*6));
       if(2*Math.acos(Math.min(1,Math.abs(S.q.w)))>.002)applyOffset(S.bone,S.q);
-      if(S.fore){const a2=2*Math.acos(Math.min(1,Math.abs(want2.w))),c2=2*Math.acos(Math.min(1,Math.abs(S.q2.w)));S.q2.slerp(want2,1-Math.exp(-dt*(a2>c2?70:6)));
+      if(S.fore){const a2=2*Math.acos(Math.min(1,Math.abs(want2.w))),c2=2*Math.acos(Math.min(1,Math.abs(S.q2.w)));S.q2.slerp(want2,a2>c2?1:1-Math.exp(-dt*6));
         if(2*Math.acos(Math.min(1,Math.abs(S.q2.w)))>.002)applyOffset(S.fore,S.q2)}}}
   // Body floor (every champion): Meshy falls and kneels often push the shell, wings, back or knees under the
   // floor. Right after the animation poses the body, find its lowest point (a sample of the skin) and lift the

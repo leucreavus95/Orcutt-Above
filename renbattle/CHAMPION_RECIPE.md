@@ -154,3 +154,11 @@ needed, the elbow bends (up to 60°) by the smallest amount that clears it; fast
 Check: `/tmp/limb2.py <id> [off]` (worst count and frames per move, with/without the fix),
 `/tmp/limb3.py <id> <stage> <clip>` (per-frame counts). Residual on Nyx: 2–4 frames in fast spins and the
 Nightfall wind-up, where the move lifts the dagger over her back.
+- Body too (Dec 14, Albert: "actively avoid"): limb clearance also counts a forearm, hand or weapon point
+  inside the body (torso, neck, thighs): closer to its bone segment than the body surface beside it. The
+  correction now snaps in (no one-frame lag) and eases out.
+- Pick moves that stay clean: score every tested move with the engine on (`/tmp/limbcand.py` pattern: all
+  test clips on the stage 1 rig, worst count / frames). Nyx: 133 and 221 swung her dagger arm through her
+  wings (fast spin, dagger raised over the back): replaced by 97 Left Slash (Wingblade Volley, fling at .55
+  of window 0–2.25 s) and 131 Mage Spell Cast 2 (Nightfall Burst, beat .54 of 0–2.3 s). 12 credits.
+  Result: single-digit counts in almost every move; a couple of one-frame touches left on stage 3.
