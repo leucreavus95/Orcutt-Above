@@ -172,3 +172,10 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   (20 per second) and eases changes, so corrections move smoothly. Don't blur/smooth the stored values
   (blending different turn directions cancels them out). Corrections also start from the animated pose every
   frame: all bones are restored to the mixer's pose first (a finished, held move otherwise stacked them up).
+
+## Kai rebuild (stretchy arms fix)
+- The arm/side "mozzarella" stretch came from the Meshy rig itself, not from the engine. Code fixes didn't help. Rebuilding helped: redraw with the shell compact like a backpack and the arms in a 45° A-pose, so the arms start clear of the shell.
+- Bake: renbattle/tools/kai_rigid.py (from the Nyx bake; Spine01 shell, handle lock on, lining solid only on stage 3, no flank rule).
+- Result: worst stretched-edge counts dropped about 25–45% on stage 1, by smaller amounts on stage 3, and about the same on stage 2.
+- Cost: ~150 credits (3 redraws + 1 retry, 3 models, 3 rigs, 18 moves).
+- Lesson: draw any back-mounted hard part (shell, pack, wings) small and away from the arms in the redraw, before you spend on the model.
