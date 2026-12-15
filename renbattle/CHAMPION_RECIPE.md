@@ -195,3 +195,8 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   - Only apply a nudge while the move is actually playing (a.isRunning()). A stopped action keeps reporting its last weight, and that leaked the nudge into his other moves.
   - Afterwards, compare the other moves' renders with the approved version (0 pixels different).
   - Treating the head as solid (headSolid) didn't help here: the fists are posed on the face on purpose, and it changed Tidal Thrust's corrections, so it's off.
+- Kai's idle (599) twirls the trident by his face. On stages 1 and 2 it went up to 13 cm into his head (measured as the real gap between weapon and head vertices).
+  - Fix: nudge idle:{side:'R',out:52,fwd:52,near:[.38,.56]} moves only the right arm, and only as much as the hand is close to the head (smoothstep on hand-to-head distance). The resting pose is untouched (0 px), and since hand distance changes slowly the motion stays smooth.
+  - Now there's a 3 cm+ gap at every stage.
+  - A wrist-tilt solver that chased the spinning trident frame by frame (headClear) doubled the jitter; the code is kept but unused.
+  - Check weapon-vs-head with the real surface gap (/tmp/gap.py style), not the distance to the head centre.

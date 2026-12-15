@@ -26,7 +26,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   kai:{use:{idle:[0,7.03],slash:[.3,1.2],bolt:[0,2.5],ward:[.5,2.5],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
        beat:{slash:.6,bolt:.38,ward:.25},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
-       anchor:['down','slash'],rootMove:['slash'],rootPin:true,nudge:{ward:{out:14,fwd:52}}},
+       anchor:['down','slash'],rootMove:['slash'],rootPin:true,nudge:{ward:{out:14,fwd:52},idle:{side:'R',out:52,fwd:52,near:[.38,.56]}}},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
@@ -38,13 +38,16 @@ export async function makeRen(stage,id='ren'){
   let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
   // the dagger is part of the Meshy model itself (built gripped in her fist). Find its tip once: the
   // vertex driven by the right hand that lies farthest from the hand bone.
-  const blade=new THREE.Group();let tipMesh=null,tipIdx=-1,api_rigid=0,api_dbg=null;const wIdx=[];
+  const blade=new THREE.Group();let tipMesh=null,tipIdx=-1,buttIdx=-1,api_rigid=0,api_dbg=null;const wIdx=[];
   if(hand){let best=-1;const v=new THREE.Vector3();
     root.traverse(o=>{if(!o.isSkinnedMesh)return;const bi=o.skeleton.bones.indexOf(hand);if(bi<0)return;
       const P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;
       for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.5){
         const d=v.fromBufferAttribute(P,i).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[bi]).lengthSq();
-        if(d>best){best=d;tipMesh=o;tipIdx=i}break}})}
+        if(d>best){best=d;tipMesh=o;tipIdx=i}break}})
+    // the weapon's other end (handle butt): hand-weighted vertex farthest from the tip
+    if(tipMesh){const o=tipMesh,bi=o.skeleton.bones.indexOf(hand),P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,T0=new THREE.Vector3().fromBufferAttribute(P,tipIdx);let bd=-1;
+      for(let i=0;i<P.count;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.5){const d=v.fromBufferAttribute(P,i).distanceToSquared(T0);if(d>bd){bd=d;buttIdx=i}break}}}
   // Make the weapon rigid: Meshy's rig ties parts of it to the forearm as well as the hand, so it bends when
   // the arm moves. The weapon is fused to the fist, so it is traced through the mesh: start at the tip and
   // spread across connected surface (texture seams joined), never back past the fist toward the wrist.
@@ -123,7 +126,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();armNudge();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();armNudge();headClear(dt);api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -285,10 +288,25 @@ export async function makeRen(stage,id='ren'){
   const NUDGE=(CLIPS[id]&&CLIPS[id].nudge)||{};const nArms={};root.traverse(o=>{if(o.isBone&&(o.name==='LeftArm'||o.name==='RightArm'))nArms[o.name]=o});
   function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
       root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const fw=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),rt=new THREE.Vector3(-1,0,0).applyQuaternion(rq);
-      for(const [n,b] of Object.entries(nArms)){const sgn=n==='RightArm'?1:-1;const q=new THREE.Quaternion();
-        if(cfg.out)q.multiply(new THREE.Quaternion().setFromAxisAngle(fw,-sgn*cfg.out*w*Math.PI/180));
-        if(cfg.fwd)q.multiply(new THREE.Quaternion().setFromAxisAngle(rt,-cfg.fwd*w*Math.PI/180));
+      let k=1;if(cfg.near&&hcHead&&hcEnd){const hb=nArms.RightArm&&nArms.RightArm.children.find(c=>c.isBone);const hn=hand;if(hn){const c=hcHead.getWorldPosition(new THREE.Vector3()).add(hcEnd.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
+        const d=new THREE.Vector3().setFromMatrixPosition(hn.matrixWorld).distanceTo(c),t=Math.max(0,Math.min(1,(cfg.near[1]-d)/(cfg.near[1]-cfg.near[0])));k=t*t*(3-2*t)}}
+      if(k<=0)continue;
+      for(const [n,b] of Object.entries(nArms)){if(cfg.side&&n!==(cfg.side==='R'?'RightArm':'LeftArm'))continue;const sgn=n==='RightArm'?1:-1;const q=new THREE.Quaternion();
+        if(cfg.out)q.multiply(new THREE.Quaternion().setFromAxisAngle(fw,-sgn*cfg.out*w*k*Math.PI/180));
+        if(cfg.fwd)q.multiply(new THREE.Quaternion().setFromAxisAngle(rt,-cfg.fwd*w*k*Math.PI/180));
         const pw=b.parent.getWorldQuaternion(new THREE.Quaternion()),bw=b.getWorldQuaternion(new THREE.Quaternion());b.quaternion.copy(pw.invert().multiply(q.multiply(bw)));b.updateMatrixWorld(true)}}}
+  // headClear: CLIPS.<id>.headClear={moves:[...],r:metres} tilts the weapon hand just enough that both weapon ends stay
+  // outside a sphere around the head (e.g. Kai twirling his trident in his idle); eased so it never twitches
+  const HC=(CLIPS[id]&&CLIPS[id].headClear)||null;const hcIds=[];
+  if(HC&&tipMesh){const o=tipMesh,bi=o.skeleton.bones.indexOf(hand),I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight;for(let i=0;i<o.geometry.attributes.position.count;i+=5)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.5){hcIds.push(i);break}}let hcHead=null,hcEnd=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')hcHead=o;if(o.isBone&&o.name==='head_end')hcEnd=o});
+  const hcQ=new THREE.Quaternion(),_hc=new THREE.Vector3(),_hh=new THREE.Vector3(),_hp=new THREE.Vector3();
+  function headClear(dt){if(!HC||!hand||!hcHead||!hcEnd||tipIdx<0)return;const on=HC.moves.includes(curName);let want=new THREE.Quaternion();
+    if(on){root.updateMatrixWorld(true);_hc.copy(hcHead.getWorldPosition(new THREE.Vector3())).add(hcEnd.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);_hh.setFromMatrixPosition(hand.matrixWorld);
+      let best=0,ax=null;for(const vi of hcIds){if(vi<0)continue;tipMesh.getVertexPosition(vi,_hp).applyMatrix4(tipMesh.matrixWorld);const a=_hp.clone().sub(_hh),b=_hc.clone().sub(_hh),L=a.length(),D=b.length();if(L<1e-4||D<1e-4)continue;
+        const th=a.angleTo(b),c=(L*L+D*D-HC.r*HC.r)/(2*L*D);if(c<=-1)continue;const need=Math.acos(Math.max(-1,Math.min(1,c)))-th;if(need>best){best=need;ax=b.clone().cross(a).normalize()}}
+      if(ax&&best>0)want.setFromAxisAngle(ax,Math.min(best*1.1,1.2))}
+    hcQ.slerp(want,1-Math.exp(-dt*(HC.k||28)));if(Math.abs(hcQ.w)>.99999)return;const pw=hand.parent.getWorldQuaternion(new THREE.Quaternion()),hw=hand.getWorldQuaternion(new THREE.Quaternion());
+    hand.quaternion.copy(pw.invert().multiply(hcQ.clone().multiply(hw)));hand.updateMatrixWorld(true)}
   function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw);
     // every bone back to the pose the animation left it in: a finished (held) move is not re-applied by the
     // mixer, so the arm/wrist/floor corrections would otherwise stack up frame after frame
