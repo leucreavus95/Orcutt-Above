@@ -177,7 +177,7 @@ headv|=_skin&(P[:,1]>lo[1]+neckband)
 # the 'hood' of skin joining the back of his skull to his shell: head-coloured skin above the neck goes with the head,
 # so any stretch happens in the dark shell rim instead of across the back of his head
 _Ci=C.astype(int);_teal=(_Ci[:,1]>110)&(_Ci[:,2]>100)&(np.abs(_Ci[:,1]-_Ci[:,2])<50)&(_Ci[:,0]<170)
-_hood=_teal&(P[:,1]>lo[1]+neckband)&(_hz<_L*.9)&np.array([d not in armx for d in dom]);shell&=~_hood;transv&=~_hood
+_hood=_teal&(P[:,1]>lo[1]+neckband)&(_hz<_L*.9)&np.array([d not in armx for d in dom])&(shell|transv);shell&=~_hood;transv&=~_hood
 print('hood skin added to head',(_hood&~headv).sum())
 # whole pieces: a piece mostly inside the head is all head (feathers sticking out past the box come along),
 # a piece mostly outside is left alone (no half-solid pieces that tear)
@@ -186,7 +186,8 @@ for root in np.unique(isl[inbox]):
   if m.sum()>len(P)*.08:continue  # the main body mesh (head joined to body): keep the per-point head region and its neck blend
   if f>.5:headv|=m&~shell&np.array([d not in armx for d in dom])
   elif f>0 and not _skin[m].any():headv&=~m
-headv|=_hood|(_skin&(P[:,1]>lo[1]+neckband))  # after the piece rule, so head skin is never dropped
+headv|=(_skin&~_hood&(P[:,1]>lo[1]+neckband))  # after the piece rule; the hood itself blends (see below)
+headv&=~_hood
 band=inbox&~headv
 for v in np.where(headv)[0]:J2[v]=[HD,0,0,0];W2[v]=[1,0,0,0]
 for v in np.where(band)[0]:
@@ -221,6 +222,13 @@ ring=rig.copy()
 for r_ in range(2):
   nb_=np.zeros(nw,bool);nb_[E_[ring[E_[:,0]],1]]=True;nb_[E_[ring[E_[:,1]],0]]=True;ring|=nb_
 free|=ring&~rig
+# a wider soft band around the head only (head is fused to shell/hood/collar on stages 2-3): spread the bend over more points
+_hr=np.zeros(nw,bool);_hr[wid0[headv]]=True;_ring2=_hr.copy()
+for r_ in range(int(os.environ.get('HEADRINGS','5'))):
+  nb_=np.zeros(nw,bool);nb_[E_[_ring2[E_[:,0]],1]]=True;nb_[E_[_ring2[E_[:,1]],0]]=True;_ring2|=nb_
+_ah=np.zeros(nw,bool);_ah[wid0[np.array([d in armx for d in dom])]]=True
+free|=_ring2&~rig&~_ah
+_hw_=np.zeros(nw,bool);_hw_[wid0[_hood]]=True;free|=_hw_&~rig  # skin joining skull to shell: smooth blend between them
 free&=~rig
 _cw=np.zeros(nw,bool);_ac=[]
 if s==1:

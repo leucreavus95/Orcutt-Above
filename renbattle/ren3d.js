@@ -26,7 +26,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   kai:{use:{idle:[0,7.03],slash:[.3,1.2],bolt:[0,2.5],ward:[.5,2.5],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
        beat:{slash:.6,bolt:.38,ward:.25},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
-       anchor:['down','slash'],rootMove:['slash'],rootPin:true,nudge:{ward:{out:14,fwd:52},idle:{side:'R',out:52,fwd:52,near:[.38,.56]}}},
+       anchor:['down','slash'],rootMove:['slash'],rootPin:true,nudge:{ward:{out:14,fwd:52},idle:{side:'R',out:52,fwd:52,near:[.38,.56]}},calm:{k:.5,look:.5}},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
@@ -35,6 +35,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
   const gl=await loadRenFile(stage,id);const root=skelClone(gl.scene);
+  const CALM=(CLIPS[id]&&CLIPS[id].calm)||null,calmB=[];if(CALM)root.traverse(o=>{if(o.isBone&&(o.name==='Head'||o.name==='neck'))calmB.push([o,o.quaternion.clone()])});
   let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
   // the dagger is part of the Meshy model itself (built gripped in her fist). Find its tip once: the
   // vertex driven by the right hand that lies farthest from the hand bone.
@@ -126,10 +127,10 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();armNudge();headClear(dt);api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();armNudge();headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
-    lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
+    lookAt(target,weight=.8,dt=1/60){if(!head)return;if(CALM&&CALM.look!=null)weight*=CALM.look;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
       head.getWorldQuaternion(_q);const cur=_v.copy(headFwd).applyQuaternion(_q).normalize();
       head.getWorldPosition(_p);const want=_v2.copy(target).sub(_p).normalize();
       const corr=_q2.setFromUnitVectors(cur,want);const ang=2*Math.acos(Math.min(1,Math.abs(corr.w)));const lim=Math.min(1,(LOOKMAX*Math.PI/180)/Math.max(ang,1e-4));
@@ -307,6 +308,9 @@ export async function makeRen(stage,id='ren'){
       if(ax&&best>0)want.setFromAxisAngle(ax,Math.min(best*1.1,1.2))}
     hcQ.slerp(want,1-Math.exp(-dt*(HC.k||28)));if(Math.abs(hcQ.w)>.99999)return;const pw=hand.parent.getWorldQuaternion(new THREE.Quaternion()),hw=hand.getWorldQuaternion(new THREE.Quaternion());
     hand.quaternion.copy(pw.invert().multiply(hcQ.clone().multiply(hw)));hand.updateMatrixWorld(true)}
+  // calm: CLIPS.<id>.calm={k,look}: the head and neck turn only k of the way the animation asks (relative to their rest
+  // pose), and the look-at toward the enemy is scaled by look. For champions whose head is fused to a shell or hood.
+  function headCalm(){if(!CALM)return;for(const [b,r] of calmB){const q=r.clone().slerp(b.quaternion,CALM.k);b.quaternion.copy(q)}}
   function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw);
     // every bone back to the pose the animation left it in: a finished (held) move is not re-applied by the
     // mixer, so the arm/wrist/floor corrections would otherwise stack up frame after frame

@@ -207,3 +207,9 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   - The stretch now sits in the dark shell rim, where it barely shows.
   - Lesson: colour renders by bone (Head blue, Spine01 yellow) to see which bone each part of the head follows.
   - The faint "ghost" spots on stage 2 and 3 heads are painted into Meshy's texture (visible at rest too), not the rig.
+- Kai follow-up:
+  - Locking the head/shell joining skin fully to the head moved all the stretch into the shell rim (a black wedge on the stage 2 shell top).
+  - Now that skin (shell points painted with head skin, within 0.9× head length) is a smooth blend between head and shell, plus a 5-ring soft band around the head.
+  - Added CLIPS.calm={k:.5,look:.5}: head and neck turn half as far relative to the body, and the enemy look-at is halved. Less head-vs-shell motion means less seam stretch.
+  - Stage 3's hood is still locked to his back. In the spin his whole body bows under it, which no rig setting fixes; the real fix is a stage 3 redraw with the headdress clear of the head.
+  - Moving the rigid line lower on the jaw made things worse (the stretch went into the neck); not kept.
