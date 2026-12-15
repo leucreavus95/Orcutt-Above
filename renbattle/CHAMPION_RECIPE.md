@@ -218,3 +218,36 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   - Lesson: never let a headdress, hood or collar wrap around the head. Anything near the head should either sit ON the head (moves with it) or stay clear of it.
   - Bake bug found: the trident lock took any piece near the trident's infinite line, which grabbed foot and body pieces on this model, and the mesh flew around in the engine. It's now limited to the trident's own length (1st–99th percentile of its hand points, ±3 cm).
   - Bind-pose renders can't show bad weights. Always check a moving frame, e.g. compare the mesh bottom/top with the unbaked file.
+
+## RULES FOR EVERY FUTURE CHAMPION (learned on Kai — follow before spending credits)
+Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champion doesn't need rebuilds.
+
+### Redraw (cheapest place to fix things: 12 credits vs ~50 per rebuilt stage)
+1. Nothing wraps around the head. Hoods, high collars and headdresses either sit ON the head (a crown or helmet that moves with it) or stay clearly away from it (a fan on the back). Leave a visible gap of background all around the head outline.
+2. Back-mounted hard parts (shell, pack, wings, feather fans) are compact and sit on the back only. From the front, only a thin edge shows. They never wrap the sides or come under the arms. The arms stay clear of them in the A-pose.
+3. Wide A-pose: arms down and out about 45°, with a big gap between arms and body.
+4. Weapon: short and chunky, in the right fist, with a clear gap from the body, legs, head and other arm. Left hand open.
+5. Check all three stage redraws for rules 1–4 before making any 3D model.
+
+### Choosing moves (3 credits each; test on stage 1 first)
+6. Skill moves keep the weapon arm at or below chest height. Overhead raises are where Meshy rigs stretch most ("mozzarella" arms).
+7. Free hands and fists stay off the face. Guard and block poses with fists on the snout need the arm nudge, or a different move.
+8. Stepping strikes for ranged skills: rootPin so the champion lunges on the spot (no "run back" afterwards). Real melee hits: run in, then run home.
+9. Score test moves (stretch, arm height, arm-in-body with the correction on) before buying them for all stages.
+
+### Bake (kai_rigid.py is the newest template)
+10. The head region is found by shape (above the head bone, within the head's width), never from points "already mostly Head". Head points are never shell or rim. Head-skin-coloured points the shell grabbed go back to the head or blend.
+11. Skin that joins the skull to a back part blends smoothly between them. Don't make it fully rigid either way; that just moves the tear somewhere else.
+12. The trident/weapon lock only takes pieces along the weapon's own length, never the infinite line through it.
+13. After every bake, check a MOVING frame (mesh top/bottom vs the unbaked file) and colour by bone. Bind-pose renders hide bad weights.
+
+### Engine (ren3d.js options per champion)
+14. calm:{k:.5,look:.5} for champions whose head is close to a shell, hood or collar.
+15. nudge:{move:{out,fwd,near,side}} to move arms or fists away from the face. It only applies while that move is playing (isRunning), and the `near` option makes it ease in only when the hand is close to the head.
+16. fxTip(target) is where thrown effects start (in front of the fist), never bladeTip.
+17. An engine-wide correction made for one champion must not change approved champions. Pixel-compare every approved champion before and after (0 pixels different).
+
+### Checking and publishing
+18. Measure the weapon-to-head gap against the real head surface (gap.py style), not the head centre.
+19. Published copies need both rewrites: '../ → './ AND new URL('..') → new URL('./'). After publishing, check for failed loads (HTTP ≥400) and step through frames to see every skill's effects.
+20. Always state the current Meshy balance with each credit estimate.
