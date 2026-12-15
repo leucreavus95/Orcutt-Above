@@ -140,6 +140,8 @@ export async function makeRen(stage,id='ren'){
       if(hand&&api._handAnim){hand.quaternion.copy(api._handAnim);clearBlade(0)}floorFix()},
     // where the blade tip is in the world (for effects)
     bladeTip(v=new THREE.Vector3()){if(tipIdx<0)return v.setFromMatrixPosition(hand.matrixWorld);tipMesh.updateMatrixWorld(true);return tipMesh.getVertexPosition(tipIdx,v).applyMatrix4(tipMesh.matrixWorld)},
+    // fxTip: where a thrown effect leaves the weapon: just in front of the fist, toward the target, at the weapon's height (an upright trident's prongs sit beside his face)
+    fxTip(target,v=new THREE.Vector3()){const h=v.setFromMatrixPosition(hand.matrixWorld);if(!target)return h;const d=target.clone().sub(h);d.y=0;d.normalize();return h.addScaledVector(d,.3).add(new THREE.Vector3(0,.04,0))},
     handPos(v=new THREE.Vector3()){return hand?v.setFromMatrixPosition(hand.matrixWorld):v.set(0,.8,0)}};
   function weaponPts(out){out.length=0;if(!wIdx.length)return out;const step=Math.max(1,Math.floor(wIdx.length/40));
     for(let j=0;j<wIdx.length;j+=step)out.push(tipMesh.getVertexPosition(wIdx[j],new THREE.Vector3()).applyMatrix4(tipMesh.matrixWorld));return out}

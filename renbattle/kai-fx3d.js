@@ -61,7 +61,9 @@ export class KaiFX{
   // Tidal Thrust: Kai hurls a spear of water from his trident; it strikes the target (piercing straight through
   // at stage 3) and bursts into a splash, leaving the target dripping and slowed.
   thrust(k,from,target,onHit){const to=target.clone().add(new THREE.Vector3(0,.7,0));const end=k===3?to.clone().add(to.clone().sub(from).setY(0).normalize().multiplyScalar(1.1)):to;
-    this.fly('lance',from,end,[.9,1.15,1.45][k-1],{time:[.3,.28,.36][k-1]});
+    // the lance picture is centred on its position, so start it half a length ahead of the trident tip (its tail at the tip, not across his face)
+    const L=[.9,1.15,1.45][k-1],st=from.clone().add(end.clone().sub(from).normalize().multiplyScalar(L*.5));
+    this.fly('lance',st,end,L,{time:[.3,.28,.36][k-1]});
     this.later([.3,.28,.36][k-1]*(k===3?.62:1),()=>{this.rise('splash',target,[.85,1.05,1.3][k-1],{life:.75,up:.1,down:.35});this.drops(to,[6,9,13][k-1]);
       this.floorRing(target,.15,[.55,.7,.85][k-1],{life:.7});this.light.position.copy(to);this.light.intensity=[1.5,2,3][k-1];this.shake=[.03,.05,.07][k-1];onHit()});
     if(k===3)this.later(.36,()=>{this.rise('splash',end.clone().setY(0),.8,{life:.6,up:.1,down:.3});this.drops(end,5)})}

@@ -87,7 +87,7 @@ function play(c,b,cb,next='idle'){act=c;actT=0;
   me.play(c,{then:next==='hold'?null:'idle',done:()=>{st.busy=false}});onBeat=cb;beat=b;fired=false}
 function skill(k){if(!me||st.busy)return;st.busy=true;const s=st.stage,R=me.root.position;
   // the thrust lunges on the spot (rootPin), so he never has to walk back
-  if(k==='slash')play('slash',BEAT.slash,()=>{fx.thrust(s,me.bladeTip(),foePos(0),()=>{hitFoe(0,'Tidal Thrust');
+  if(k==='slash')play('slash',BEAT.slash,()=>{fx.thrust(s,me.fxTip(foePos(0)),foePos(0),()=>{hitFoe(0,'Tidal Thrust');
     say(foePos(0).add(V(0,FOES[0].h+.45,0)),'Slowed','#9fe3ff');fx.slowed(foePos(0),FOES[0].h,3)})});
   if(k==='bolt')play('bolt',BEAT.bolt,()=>fx.wave(s,V(R.x,0,R.z),[foePos(0),foePos(1),foePos(2)],i=>{hitFoe(i,'');
     if(i===0){say(foePos(0).add(V(0,FOES[0].h+.15,0)),'Buffs washed away','#9fe3ff');setTimeout(()=>say(foePos(0).add(V(0,FOES[0].h+.5,0)),'Turn ▼','#7fc8ff'),260)}
