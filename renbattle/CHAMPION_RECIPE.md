@@ -139,3 +139,8 @@ Check: `/tmp/bodyfloor.py <id> [nofix]` (cm below floor / cm lifted per move, al
   Kai's handle rule and belly remap are OFF for Nyx (they grabbed her forearm/upper arm).
 - Cost: about 300 credits (36 redraws, 45 models, 20 rigs incl. stage 2 re-rig, 57 move tests,
   36+18+6 animations, 60 effect paintings).
+- Defeat check (Dec 14): a defeat must not walk or stagger toward the enemy first. Kai's 190 took two steps
+  forward: window now starts at 1.0 s and `CLIPS.kai.anchor:['down']` keeps the hips on his spot (no jump,
+  no drift). Nyx's 185 stood still 2 s: window starts at 1.5 s. Check with `/tmp/downpath.py <id>`
+  (hips forward/height every 0.2 s as the demo plays it).
+- Dusk Dash spacing: Nyx reappears ~0.9 m from the target (x+0.72, z+0.55) so the models don't overlap.
