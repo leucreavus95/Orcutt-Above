@@ -93,3 +93,11 @@ Crag: 240 credits for the build, plus 21 for his own idle (5 tests + 2 stages) (
 ## Ren's final cost
 About 150 credits for the three stages plus 24 for the two effect paintings. The full set of
 effects (detonation, ward runes and shimmer, burn flames, embers) would be about 5 more paintings.
+
+## Kai (sea turtle, trident) — notes
+- Skills: Tidal Thrust (water lance from trident tip, Slowed; stage 3 pierces to a 2nd target), Riptide (ring waves + crests to every enemy: wash buffs off main target, Turn ▼ on all), Ocean Current (currents coil Kai + each ally: Shield + Guard). Fights from home, no run-in.
+- Meshy moves: idle 599, slash 239 (window 3.1–4.5; earlier frames scrape floor), bolt 238, ward 129, hit 178, down 190 (189 drove the trident into his body).
+- Avoid: 102 and 105 (wrist goes through head), 91 (travels away from the spot).
+- Multi-piece weapons (trident shaft separate from head): lock by tube seeds (fist→tip, hand/forearm-dominant verts) spreading only inside the tube; verify with cyan-dot render on every stage.
+- Cost: about 267 credits for the full build (redraws, 3 models, rigs, animations, swaps, effect paintings).
+- Known residual: stage 3 slash 3 frames light body graze (spin-throw), stage 1 bolt 3 frames minor graze.

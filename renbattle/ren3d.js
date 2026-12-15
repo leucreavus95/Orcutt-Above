@@ -19,7 +19,11 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
         beat:{slash:.71,bolt:.73,ward:.21},floor:{bolt:[.72,1]},
         // his heavy idle (Meshy 335) stands turned away and looks around: turn him back toward the enemy
         // while it plays, and let his head follow the enemy further than usual
-        yaw:{idle:45},look:75}};
+        yaw:{idle:45},look:75},
+  // Kai: 239 Crouch Pull and Throw from the wind-up (the start is a long crouch), 238 Axe Spin Attack,
+  // 129 Mage Spell Cast (trident raised overhead), 599 Idle 15 (hefts the trident onto his shoulder)
+  kai:{use:{idle:[0,7.03],slash:[3.1,4.5],bolt:[0,2.5],ward:[0,2.3],hit:[0,1.67],down:[0,3.3],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.32,bolt:.38,ward:.35}}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
@@ -51,7 +55,22 @@ export async function makeRen(stage,id='ren'){
     // from the wrist joint to it, so the wrist itself still bends smoothly
     const hv=[];for(let i=0;i<n0;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){hv.push(hy[i]);break}
     hv.sort((a,b)=>a-b);const fistMid=hv.length?hv[hv.length>>1]:0,cut=fistMid*.33;api_dbg=[Math.sqrt(L2),fistMid,hv.length];
-    const seen=new Set([can[tipIdx]]),q=[can[tipIdx]];while(q.length){const x=q.pop();for(const y of adj.get(x)||[])if(!seen.has(y)&&(tt[y]>.12||hy[y]>cut)){seen.add(y);q.push(y)}}
+    const seen=new Set([can[tipIdx]]),q=[can[tipIdx]];while(q.length){const x=q.pop();for(const y of adj.get(x)||[])if(!seen.has(y)&&tt[y]>.12){seen.add(y);q.push(y)}}
+    // Weapons are often several overlapping pieces (prongs set into a separate shaft) that the rig may tie to
+    // the forearm or even a nearby leg. A tube runs along the weapon: from the tip through the fist and out past
+    // it, wide at the head and narrow along the shaft. Every separate piece of mesh that lies almost entirely
+    // inside that tube is weapon; the body (one big piece, mostly outside the tube) never is.
+    {const F=new THREE.Vector3();let nf=0;
+      for(let i=0;i<n0;i++)for(let k=0;k<4;k++)if(I.getComponent(i,k)===bi&&W.getComponent(i,k)>.6){F.add(v.fromBufferAttribute(P,i).applyMatrix4(M));nf++;break}
+      F.divideScalar(Math.max(1,nf));const D=T.clone().sub(F),DL2=D.lengthSq(),DL=Math.sqrt(DL2);
+      const inTube=i=>{const p=v.fromBufferAttribute(P,i).applyMatrix4(M).sub(F),u=p.dot(D)/DL2;if(u<-1||u>1.1)return false;return p.addScaledVector(D,-u).length()<(u>.62?.34:.09)*DL};
+      // start from every vertex in the tube that the rig gave to the hand or forearm, then spread to connected
+      // vertices that are also in the tube (shaft parts the rig gave to a nearby leg come along; the leg doesn't)
+      const fa=o.skeleton.bones.indexOf(hand.parent),inT=new Uint8Array(n0),st=[];
+      for(let i=0;i<n0;i++){if(!inTube(i))continue;inT[can[i]]=1;let dom=-1,dw=0;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>dw){dw=w;dom=I.getComponent(i,k)}}
+        if((dom===bi||dom===fa)&&!seen.has(can[i])){seen.add(can[i]);st.push(can[i])}}
+      for(const x of seen)st.push(x);
+      while(st.length){const x=st.pop();for(const y of adj.get(x)||[])if(inT[y]&&!seen.has(y)){seen.add(y);st.push(y)}}}
     let n=0;for(let i=0;i<n0;i++)if(seen.has(can[i])){I.setXYZW(i,bi,0,0,0);W.setXYZW(i,1,0,0,0);n++;wIdx.push(i)}
     I.needsUpdate=W.needsUpdate=true;api_rigid=n}
   // the head's "forward" in its own space, taken from the rest pose (the model faces +z)
@@ -139,8 +158,9 @@ export async function makeRen(stage,id='ren'){
   // the smallest amount that lifts it back onto the floor (no memory between frames, so it never lags).
   function floorFix(){if(!armB||!wIdx.length)return;root.updateMatrixWorld(true);if(api.weaponLow()>=-.003)return;
     _ax2.set(1,0,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));const aq=armB.quaternion.clone();let best=null;
-    for(let a=1;a<=60&&!best;a+=1)for(const sg of [1,-1]){armB.quaternion.copy(aq);turnBone(armB,_ax2,sg*a*Math.PI/180);root.updateMatrixWorld(true);if(api.weaponLow()>=-.003){best=sg*a;break}}
-    armB.quaternion.copy(aq);if(best!==null){turnBone(armB,_ax2,best*Math.PI/180);root.updateMatrixWorld(true)}}
+    const axs=[_ax2.clone(),new THREE.Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())),new THREE.Vector3(0,1,0)];let bax=null;
+    for(let a=1;a<=120&&best===null;a+=2)for(const ax of axs){for(const sg of [1,-1]){armB.quaternion.copy(aq);turnBone(armB,ax,sg*a*Math.PI/180);root.updateMatrixWorld(true);if(api.weaponLow()>=-.003){best=sg*a;bax=ax;break}}if(best!==null)break}
+    armB.quaternion.copy(aq);if(best!==null){turnBone(armB,bax,best*Math.PI/180);root.updateMatrixWorld(true)}}
   // Keep the weapon out of the champion's own body and out of the floor. Each body part (head, chest,
   // hips, legs) is an ellipsoid fitted to the vertices its bone drives; the floor is y=0. If any part of the
   // weapon would be inside one, turn the wrist the smallest amount (5° steps, up to 150°) that clears it,
