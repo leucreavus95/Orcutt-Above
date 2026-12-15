@@ -167,3 +167,8 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   every move of every stage and writes `models/<id>-<stage>.lc.json`; the engine loads it with the model
   and only looks values up (~0.5 ms per champion per frame). REBUILD these files whenever a champion's model
   or moves change, and copy them next to the .glb.txt files in each published demo.
+- Idle twitch fix (Dec 14): limb corrections are OFF in idle, walk and run (approved poses stay as they are;
+  corrections in Kai's idle swung his trident arm around). The engine blends between the two stored moments
+  (20 per second) and eases changes, so corrections move smoothly. Don't blur/smooth the stored values
+  (blending different turn directions cancels them out). Corrections also start from the animated pose every
+  frame: all bones are restored to the mixer's pose first (a finished, held move otherwise stacked them up).

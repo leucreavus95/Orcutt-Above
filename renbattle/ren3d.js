@@ -123,7 +123,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -176,8 +176,8 @@ export async function makeRen(stage,id='ren'){
       for(const sd of ['L','R'])for(const n of [sd==='L'?'LeftForeArm':'RightForeArm',sd==='L'?'LeftHand':'RightHand'])own[bi(n)]=sd;
       const wSet=new Set(wIdx);
       for(let i=0;i<N;i++){let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}
-        if(bw>.999&&spines.has(bb)){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z<hz-.05*Hh&&i%3===0)LC.hard.push(i)}
-        else if(own[bb]!==undefined&&(i%4===0||(wSet.has(i)&&i%2===0)))side[own[bb]].verts.push(i)}
+        if(bw>.999&&spines.has(bb)){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z<hz-.05*Hh&&i%2===0)LC.hard.push(i)}
+        else if(own[bb]!==undefined&&(i%2===0||wSet.has(i)))side[own[bb]].verts.push(i)}
       if(true)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
       // the body itself (torso, neck, thighs): an arm or the weapon inside it counts too. Each body vertex
       // remembers its bone's segment; a limb point is inside when it is closer to that segment than the
@@ -185,7 +185,7 @@ export async function makeRen(stage,id='ren'){
       const BODY=['Hips','Spine','Spine01','Spine02','Spine1','Spine2','neck','LeftUpLeg','RightUpLeg'],CH={Hips:['Spine'],Spine:['Spine01','Spine1'],Spine01:['Spine02'],Spine1:['Spine2'],Spine02:['neck'],Spine2:['neck'],neck:['Head'],LeftUpLeg:['LeftLeg'],RightUpLeg:['RightLeg']};
       LC.segs=[];const segOf={};for(const n of BODY){const a=bi(n);if(a<0)continue;const c=(CH[n]||[]).map(bi).find(x=>x>=0);if(c===undefined)continue;segOf[a]=LC.segs.length;LC.segs.push([bones[a],bones[c]])}
       LC.body=[];LC.bseg=[];const hardS=new Set(LC.hard);
-      for(let i=0;i<N;i+=4){if(hardS.has(i))continue;let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}if(segOf[bb]!==undefined){LC.body.push(i);LC.bseg.push(segOf[bb])}}
+      for(let i=0;i<N;i+=2){if(hardS.has(i))continue;let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}if(segOf[bb]!==undefined){LC.body.push(i);LC.bseg.push(segOf[bb])}}
       if(false)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
       LC.mesh=m;LC.C=.03*Hh/1.2}}
   api.limbInfo=()=>({hard:LC.hard.length,sides:LC.sides.map(S=>[S.sd,S.verts.length])});
@@ -211,10 +211,16 @@ export async function makeRen(stage,id='ren'){
   function applyOffset(b,q){b.getWorldQuaternion(_qa);b.parent.getWorldQuaternion(_qb).invert();b.quaternion.copy(_qb.multiply(_lq2.copy(q).multiply(_qa)));b.updateMatrixWorld(true)}
   function limbClear(dt){if(!LC.sides.length||api.noLimbClear)return;const rq=root.getWorldQuaternion(new THREE.Quaternion());
     _lup.set(0,1,0).applyQuaternion(rq);_lfw.set(0,0,1).applyQuaternion(rq);_lsd.set(1,0,0).applyQuaternion(rq);
-    const off=curName==='down';
+    // loops (idle, walk, run) keep the pose as approved: corrections only during skills and hit reactions
+    const off=curName==='down'||curName==='idle'||curName==='walk'||curName==='run';
     // the wanted corrections depend only on the move and the moment in it: remember them (20 per second),
     // so a move costs this search only the first time it plays
-    const key=curName+'|'+(cur?Math.round(cur.time*20):0),hitC=LC.cache.get(key)||(LC.pre&&LC.ident);
+    // precomputed (smoothed) corrections: blend between the two stored moments around now, then follow
+    // gently (so switching moves never snaps)
+    if(LC.pre){const ft=cur?cur.time*20:0,k0=Math.floor(ft),f=ft-k0,A=off?LC.ident:(LC.cache.get(curName+'|'+k0)||LC.ident),B=off?LC.ident:(LC.cache.get(curName+'|'+(k0+1))||LC.ident);
+      LC.sides.forEach((S,j)=>{const w1=A[j][0].clone().slerp(B[j][0],f),w2=A[j][1].clone().slerp(B[j][1],f),k=1-Math.exp(-dt*12);
+        S.q.slerp(w1,k);S.q2.slerp(w2,k);if(2*Math.acos(Math.min(1,Math.abs(S.q.w)))>.002)applyOffset(S.bone,S.q);if(S.fore&&2*Math.acos(Math.min(1,Math.abs(S.q2.w)))>.002)applyOffset(S.fore,S.q2)});return}
+    const key=curName+'|'+(cur?Math.round(cur.time*20):0),hitC=LC.cache.get(key);
     if(hitC){LC.sides.forEach((S,j)=>{const [w1,w2]=hitC[j];smoothApply(S,w1,w2,dt)});return}
     const rec=[];
     for(const S of LC.sides){const want=new THREE.Quaternion(),want2=new THREE.Quaternion();
@@ -222,9 +228,11 @@ export async function makeRen(stage,id='ren'){
         // the arm comes forward around the body's up axis, or lifts forward around its side axis
         const axes=[[_lup,S.sd==='L'?-1:1],[_lup,S.sd==='L'?1:-1],[_lsd,1],[_lsd,-1],[_lfw,S.sd==='L'?1:-1]];
         let bestN=lcCount(S);const n0=bestN;
+        // keep turning the same way as last time when it works (steady corrections, no flip-flopping)
+        if(S.lastAx>0){const t=axes[S.lastAx];axes.splice(S.lastAx,1);axes.unshift(t)}
         for(let a=8;a<=128&&bestN>2;a+=a<48?8:16)for(const [ax,sg] of axes){S.bone.quaternion.copy(aq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.bone,_lq);
-          const n=lcCount(S,bestN);if(n<bestN-2&&n<n0*.85){bestN=n;best=_lq.clone();if(n<=3)break}}
-        S.bone.quaternion.copy(aq);if(best)want.copy(best);
+          const n=lcCount(S,bestN);if(n<bestN-2&&n<n0*.85){bestN=n;best=_lq.clone();S._ax=[ax,sg];if(n<=3)break}}
+        S.bone.quaternion.copy(aq);if(best){want.copy(best);const AX0=[[_lup,S.sd==='L'?-1:1],[_lup,S.sd==='L'?1:-1],[_lsd,1],[_lsd,-1],[_lfw,S.sd==='L'?1:-1]];S.lastAx=Math.max(0,AX0.findIndex(([a,g])=>a===S._ax[0]&&g===S._ax[1]))}
         // still in: bend the elbow too (forearm turns the same ways, up to 60°)
         if(bestN>3&&S.fore){if(best)applyOffset(S.bone,best);const fq=S.fore.quaternion.clone();let b2=null;
           for(let a=10;a<=60&&bestN>2;a+=10)for(const [ax,sg] of axes){S.fore.quaternion.copy(fq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.fore,_lq);
@@ -261,7 +269,12 @@ export async function makeRen(stage,id='ren'){
   function anchorHips(){if(!hipsB)return;api._hipsRaw=(api._hipsRaw||new THREE.Vector3()).copy(hipsB.position);const d=ANCH[curName];if(!d)return;const w=cur?cur.getEffectiveWeight():1;hipsB.position.x-=d.x*w;hipsB.position.z-=d.z*w}
   // before the animation poses the next frame, put the hips back where the animation left them, so the
   // anchor and floor lifts never pile up on a finished (held) move
-  function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw)}
+  function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw);
+    // every bone back to the pose the animation left it in: a finished (held) move is not re-applied by the
+    // mixer, so the arm/wrist/floor corrections would otherwise stack up frame after frame
+    if(_snap)for(let i=0;i<_bones.length;i++)_bones[i].quaternion.copy(_snap[i])}
+  const _bones=[];root.traverse(o=>{if(o.isBone)_bones.push(o)});let _snap=null;
+  function snapBones(){if(!_snap)_snap=_bones.map(b=>b.quaternion.clone());else for(let i=0;i<_bones.length;i++)_snap[i].copy(_bones[i].quaternion)}
   function bodyFloor(){if(!hipsB||api.noBodyFloor)return;const low=api.bodyLow()-bodyBase;api.bodyLift=0;if(low>=-.004)return;
     const w=hipsB.getWorldPosition(_bw);w.y+=-low;hipsB.parent.worldToLocal(w);hipsB.position.copy(w);api.bodyLift=-low;root.updateMatrixWorld(true)}
   // Floor: the very last step each frame. If any part of the weapon is below the floor, raise the weapon arm
