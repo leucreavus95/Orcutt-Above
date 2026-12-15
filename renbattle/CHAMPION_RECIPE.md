@@ -200,3 +200,10 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   - Now there's a 3 cm+ gap at every stage.
   - A wrist-tilt solver that chased the spinning trident frame by frame (headClear) doubled the jitter; the code is kept but unused.
   - Check weapon-vs-head with the real surface gap (/tmp/gap.py style), not the distance to the head centre.
+- Kai stages 2 and 3: his head "morphed" in skills. The back of his skull is fused with the top of his shell, and that skin (painted light teal) was being treated as shell, so it stayed with his back and stretched into a cone when he leaned.
+  - kai_rigid.py now builds the head region by shape (head-bone height and width) instead of from points already weighted mostly to Head.
+  - Head points are never shell or rim; any head-skin-coloured shell points within 0.9× the head length behind the head become head. That's 70 points on stage 2 and 64 on stage 3; on stage 3 the rest of that area is his crest, which stays with the shell.
+  - The "whole piece" rule can't drop head skin: it's added after that rule.
+  - The stretch now sits in the dark shell rim, where it barely shows.
+  - Lesson: colour renders by bone (Head blue, Spine01 yellow) to see which bone each part of the head follows.
+  - The faint "ghost" spots on stage 2 and 3 heads are painted into Meshy's texture (visible at rest too), not the rig.

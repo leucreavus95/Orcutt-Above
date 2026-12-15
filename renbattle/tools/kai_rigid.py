@@ -88,6 +88,16 @@ for root in np.unique(isl):
 print('transition',transv.sum())
 # Kai: the dark lining under the shell edge is part of the shell (solid), not a blend zone
 import os
+# never let the shell or its rim take part of the head (his crest/shell sits right behind it): head points stay head
+_Hh,_Eh=bp['Head'],bp['head_end'];_Lh=np.linalg.norm(_Eh-_Hh);_ch=(_Hh+_Eh)/2;_hzh=np.linalg.norm((P-_ch)[:,[0,2]],axis=1)
+_hg=(P[:,1]>_Hh[1]+.1*_Lh)&(_hzh<_Lh*.5*1.45*.85)
+print('head points freed from shell',(_hg&shell).sum(),'from rim',(_hg&transv).sum());shell&=~_hg;transv&=~_hg
+# head-skin pieces the shell grabbed (light-teal skin painted on the back of his skull): they're head, not shell
+_up=(P[:,1]>_Hh[1]+.1*_Lh)&(shell|transv)&(_hzh<_Lh*1.1);_fr=0;_skin=np.zeros(len(P),bool)
+for root in np.unique(isl[_up]):
+  m=isl==root;c=C[m].astype(int).mean(0)
+  if c[1]>150 and c[2]>135 and c[0]<170 and abs(c[1]-c[2])<45:shell&=~m;transv&=~m;_fr+=m.sum();_skin|=m
+print('head-skin pieces freed from shell',_fr)
 transv0=transv.copy()
 if s in (1,3):shell|=transv;transv[:]=False
 limb={'LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand','Head','head_end','headfront','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase'}
@@ -155,18 +165,28 @@ print('grip pieces to hand',gp)
 
 # HEAD: everything inside the head goes 100% to the Head bone (solid skull), short blend at the neck
 HD=ix['Head'];hw=np.array([W[v][list(J[v]).index(HD)] if HD in J[v] else 0 for v in range(len(P))])
-core=(hw>.5)&~shell
-lo,hi=np.percentile(P[core],.3,axis=0),np.percentile(P[core],99.9,axis=0);pad=(hi-lo)*.03;lo-=pad;hi+=pad
+# head region by shape (Meshy ties much of Kai's head to the neck/spine, so 'already mostly Head' finds only a patch):
+# everything above the head bone, within the head's width, that isn't shell or arm
 armx={'LeftForeArm','RightForeArm','LeftHand','RightHand','LeftArm','RightArm'}
-inbox=np.all((P>=lo)&(P<=hi),axis=1)&~shell&np.array([d not in armx for d in dom])
-neckband=(hi[1]-lo[1])*.12
+_H,_E=bp['Head'],bp['head_end'];_L=np.linalg.norm(_E-_H);_c=(_H+_E)/2;_R=_L*.5*1.9
+_hz=np.linalg.norm((P-_c)[:,[0,2]],axis=1)
+inbox=(P[:,1]>_H[1]-.06*_L)&(_hz<_R)&~shell&np.array([d not in armx for d in dom])
+lo=np.array([0,_H[1]-.06*_L,0]);hi=np.array([0,_E[1],0]);neckband=.16*_L
 headv=inbox&(P[:,1]>lo[1]+neckband)
+headv|=_skin&(P[:,1]>lo[1]+neckband)
+# the 'hood' of skin joining the back of his skull to his shell: head-coloured skin above the neck goes with the head,
+# so any stretch happens in the dark shell rim instead of across the back of his head
+_Ci=C.astype(int);_teal=(_Ci[:,1]>110)&(_Ci[:,2]>100)&(np.abs(_Ci[:,1]-_Ci[:,2])<50)&(_Ci[:,0]<170)
+_hood=_teal&(P[:,1]>lo[1]+neckband)&(_hz<_L*.9)&np.array([d not in armx for d in dom]);shell&=~_hood;transv&=~_hood
+print('hood skin added to head',(_hood&~headv).sum())
 # whole pieces: a piece mostly inside the head is all head (feathers sticking out past the box come along),
 # a piece mostly outside is left alone (no half-solid pieces that tear)
 for root in np.unique(isl[inbox]):
   m=isl==root;f=headv[m].mean()
+  if m.sum()>len(P)*.08:continue  # the main body mesh (head joined to body): keep the per-point head region and its neck blend
   if f>.5:headv|=m&~shell&np.array([d not in armx for d in dom])
-  elif f>0:headv&=~m
+  elif f>0 and not _skin[m].any():headv&=~m
+headv|=_hood|(_skin&(P[:,1]>lo[1]+neckband))  # after the piece rule, so head skin is never dropped
 band=inbox&~headv
 for v in np.where(headv)[0]:J2[v]=[HD,0,0,0];W2[v]=[1,0,0,0]
 for v in np.where(band)[0]:
