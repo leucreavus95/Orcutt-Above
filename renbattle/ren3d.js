@@ -26,7 +26,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   kai:{use:{idle:[0,7.03],slash:[.3,1.2],bolt:[0,2.5],ward:[.5,2.5],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
        beat:{slash:.6,bolt:.38,ward:.25},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
-       anchor:['down','slash'],rootMove:['slash'],rootPin:true},
+       anchor:['down','slash'],rootMove:['slash'],rootPin:true,nudge:{ward:{out:14,fwd:52}}},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
@@ -123,7 +123,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();armNudge();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -184,7 +184,8 @@ export async function makeRen(stage,id='ren'){
       // the body itself (torso, neck, thighs): an arm or the weapon inside it counts too. Each body vertex
       // remembers its bone's segment; a limb point is inside when it is closer to that segment than the
       // body surface beside it.
-      const BODY=['Hips','Spine','Spine01','Spine02','Spine1','Spine2','neck','LeftUpLeg','RightUpLeg'],CH={Hips:['Spine'],Spine:['Spine01','Spine1'],Spine01:['Spine02'],Spine1:['Spine2'],Spine02:['neck'],Spine2:['neck'],neck:['Head'],LeftUpLeg:['LeftLeg'],RightUpLeg:['RightLeg']};
+      let BODY=['Hips','Spine','Spine01','Spine02','Spine1','Spine2','neck','LeftUpLeg','RightUpLeg'],CH={Hips:['Spine'],Spine:['Spine01','Spine1'],Spine01:['Spine02'],Spine1:['Spine2'],Spine02:['neck'],Spine2:['neck'],neck:['Head'],LeftUpLeg:['LeftLeg'],RightUpLeg:['RightLeg'],Head:['head_end']};
+      if(CLIPS[id]&&CLIPS[id].headSolid)BODY.push('Head');
       LC.segs=[];const segOf={};for(const n of BODY){const a=bi(n);if(a<0)continue;const c=(CH[n]||[]).map(bi).find(x=>x>=0);if(c===undefined)continue;segOf[a]=LC.segs.length;LC.segs.push([bones[a],bones[c]])}
       LC.body=[];LC.bseg=[];const hardS=new Set(LC.hard);
       for(let i=0;i<N;i+=2){if(hardS.has(i))continue;let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}if(segOf[bb]!==undefined){LC.body.push(i);LC.bseg.push(segOf[bb])}}
@@ -279,6 +280,15 @@ export async function makeRen(stage,id='ren'){
   const RM=(CLIPS[id]&&CLIPS[id].rootMove)||[],RMPIN=!!(CLIPS[id]&&CLIPS[id].rootPin);let rmName=null,rmT=0,rmAct=null;const rmOff=new THREE.Vector3();const rmLast=new THREE.Vector3(),_rmv=new THREE.Vector3();
   // before the animation poses the next frame, put the hips back where the animation left them, so the
   // anchor and floor lifts never pile up on a finished (held) move
+  // armNudge: CLIPS.<id>.nudge = {move:{out:deg, fwd:deg, down:deg}} turns both upper arms by a fixed amount during that move
+  // (e.g. elbows out so guarding fists stay in front of the face instead of in it); blended with the move's weight
+  const NUDGE=(CLIPS[id]&&CLIPS[id].nudge)||{};const nArms={};root.traverse(o=>{if(o.isBone&&(o.name==='LeftArm'||o.name==='RightArm'))nArms[o.name]=o});
+  function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
+      root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const fw=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),rt=new THREE.Vector3(-1,0,0).applyQuaternion(rq);
+      for(const [n,b] of Object.entries(nArms)){const sgn=n==='RightArm'?1:-1;const q=new THREE.Quaternion();
+        if(cfg.out)q.multiply(new THREE.Quaternion().setFromAxisAngle(fw,-sgn*cfg.out*w*Math.PI/180));
+        if(cfg.fwd)q.multiply(new THREE.Quaternion().setFromAxisAngle(rt,-cfg.fwd*w*Math.PI/180));
+        const pw=b.parent.getWorldQuaternion(new THREE.Quaternion()),bw=b.getWorldQuaternion(new THREE.Quaternion());b.quaternion.copy(pw.invert().multiply(q.multiply(bw)));b.updateMatrixWorld(true)}}}
   function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw);
     // every bone back to the pose the animation left it in: a finished (held) move is not re-applied by the
     // mixer, so the arm/wrist/floor corrections would otherwise stack up frame after frame
