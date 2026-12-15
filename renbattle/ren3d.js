@@ -23,7 +23,11 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // Kai: 239 Crouch Pull and Throw from the wind-up (the start is a long crouch), 238 Axe Spin Attack,
   // 129 Mage Spell Cast (trident raised overhead), 599 Idle 15 (hefts the trident onto his shoulder)
   kai:{use:{idle:[0,7.03],slash:[3.1,4.5],bolt:[0,2.5],ward:[0,2.3],hit:[0,1.67],down:[0,3.3],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.32,bolt:.38,ward:.35}}};
+       beat:{slash:.32,bolt:.38,ward:.35}},
+  // Nyx: 242 Charged Slash (low sweeping cut), 133 Mage Spell Cast 4 (twirl, flings both arms out),
+  // 221 Charged Upward Slash (rising crescent), 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
+  nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.23],ward:[0,3.2],hit:[0,1.23],down:[0,4.43],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.5,bolt:.55,ward:.55}}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
@@ -116,7 +120,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);api.turnBody&&api.turnBody(dt);contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);mixer.update(dt);api.turnBody&&api.turnBody(dt);bodyFloor();contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -154,6 +158,22 @@ export async function makeRen(stage,id='ren'){
     armB.quaternion.copy(aq);if(sq)spineB.quaternion.copy(sq);if(!best)return;
     const arm=Math.min(best.a,100),lean=Math.max(0,best.a-100);
     if(spineB&&lean)turnBone(spineB,_ax2,best.sg*lean*cW*Math.PI/180);turnBone(armB,_ax2,best.sg*arm*cW*Math.PI/180);root.updateMatrixWorld(true)}
+  // Body floor (every champion): Meshy falls and kneels often push the shell, wings, back or knees under the
+  // floor. Right after the animation poses the body, find its lowest point (a sample of the skin) and lift the
+  // hips just enough to rest it on the floor. The animation resets the hips every frame, so nothing builds up.
+  const hipsB=(()=>{let h=null;root.traverse(o=>{if(o.isBone&&o.name==='Hips'&&!h)h=o});return h})();
+  const bodyMeshes=[];root.traverse(o=>{if(o.isSkinnedMesh)bodyMeshes.push(o)});
+  const _bv=new THREE.Vector3(),_bw=new THREE.Vector3();
+  const wSet=new Set(wIdx);
+  api.bodyLow=()=>{root.updateMatrixWorld(true);let lo=1e9;const fy=root.getWorldPosition(_bw).y;for(const o of bodyMeshes){const n=o.geometry.attributes.position.count,skipW=o===tipMesh;for(let i=0;i<n;i+=5){if(skipW&&wSet.has(i))continue;o.getVertexPosition(i,_bv);o.localToWorld(_bv);if(_bv.y<lo)lo=_bv.y}}return lo-fy};
+  // standing height of the lowest point (feet sink a little into the floor in every model): measured once in the
+  // rest pose; only dips below that are lifted
+  let bodyBase=Math.min(0,api.bodyLow());
+  // ...and through the idle (feet settle a bit lower than in the rest pose): standing must never be lifted
+  if(acts.idle&&hipsB){const a=acts.idle,d=a.getClip().duration;a.reset().play();for(let k=0;k<12;k++){a.time=d*k/12;mixer.update(0);bodyBase=Math.min(bodyBase,api.bodyLow())}a.stop();mixer.update(0)}
+  api.bodyBase=bodyBase;
+  function bodyFloor(){if(!hipsB||api.noBodyFloor)return;const low=api.bodyLow()-bodyBase;api.bodyLift=0;if(low>=-.004)return;
+    const w=hipsB.getWorldPosition(_bw);w.y+=-low;hipsB.parent.worldToLocal(w);hipsB.position.copy(w);api.bodyLift=-low;root.updateMatrixWorld(true)}
   // Floor: the very last step each frame. If any part of the weapon is below the floor, raise the weapon arm
   // the smallest amount that lifts it back onto the floor (no memory between frames, so it never lags).
   function floorFix(){if(!armB||!wIdx.length)return;root.updateMatrixWorld(true);if(api.weaponLow()>=-.003)return;

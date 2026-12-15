@@ -110,3 +110,32 @@ effects (detonation, ward runes and shimmer, burn flames, embers) would be about
   - Locked pieces keep their tie exactly where they share a point with unlocked ones (averaging there leaked the lock).
   - Arm-owned pieces are never shell unless shell-coloured.
 - RULE for every champion after rigging: paint stretched triangles red on a posed frame of each skill (tool: stretch test) and check head, weapon handle and hard parts before judging. Bone lengths in Meshy clips are constant; stretching is always the skin ties.
+
+## Rule: skill 3 fits the champion (Albert, Dec 14)
+The third skill is not automatically defensive: it must fit the character. A turtle gets a defensive
+skill; an assassin or an archer gets a third attack.
+
+## Rule: the body stays above the floor (every champion, Dec 14)
+Meshy falls and kneels push shells, wings, backs and knees under the floor (defeats sank 16–44 cm on
+every champion). `ren3d.js` `bodyFloor()` runs right after the animation each frame: it finds the lowest
+point of the skin (weapon excluded, it has its own floor fix) and lifts the hips just enough. The
+standing baseline is measured in the rest pose and through the idle, so standing is never lifted.
+Check: `/tmp/bodyfloor.py <id> [nofix]` (cm below floor / cm lifted per move, all stages).
+
+## Nyx (moth assassin, dagger) — notes
+- Skills, all attacks: Dusk Dash (blinks through moth dust behind the target, crescent cut; stage 3 cuts
+  twice), Wingblade Volley (3/4/5 spinning wing blades curve in from different sides, mark), Nightfall
+  Burst (arena goes dark, giant crescent moon sweeps the enemy line, moon seal silences each).
+- Meshy moves: idle 250 (dagger low and forward), slash 242 Charged Slash, bolt 133 Mage Spell Cast 4
+  (twirl, arms fling out), ward slot 221 Charged Upward Slash, hit 179, down 185 (188 drove the dagger
+  into her). Tested 19 candidates on stage 1 (57 credits).
+- Stage 2's first rig put the right-hand bone behind her back (dagger tied to the forearm, flew over
+  her head): ALWAYS check hand bone positions after rigging (`/tmp/bonepos.py`), re-rig if wrong.
+- Wings: tied to the arm bones by the rig, flapped like shields. Made solid on Spine02 by
+  `renbattle/tools/nyx_rigid.py` (wing = pieces behind the body, not near the arm bones below the
+  shoulders, not the head; dark pieces far behind the head count as wing). Plus: whole-piece solid head,
+  limb cleanup (arm pieces lose leg ties and back, mixed pieces decided by their neighbours), grip pieces
+  at the weapon hand tied to the hand (the pommel was tied to the thigh and smeared into a rod).
+  Kai's handle rule and belly remap are OFF for Nyx (they grabbed her forearm/upper arm).
+- Cost: about 300 credits (36 redraws, 45 models, 20 rigs incl. stage 2 re-rig, 57 move tests,
+  36+18+6 animations, 60 effect paintings).
