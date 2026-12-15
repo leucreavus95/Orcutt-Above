@@ -23,10 +23,10 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
         yaw:{idle:45},look:75},
   // Kai: 239 Crouch Pull and Throw from the wind-up (the start is a long crouch), 238 Axe Spin Attack,
   // 129 Mage Spell Cast (trident raised overhead), 599 Idle 15 (hefts the trident onto his shoulder)
-  kai:{use:{idle:[0,7.03],slash:[3.1,4.5],bolt:[0,2.5],ward:[0,2.3],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.32,bolt:.38,ward:.35},
+  kai:{use:{idle:[0,7.03],slash:[.3,1.2],bolt:[0,2.5],ward:[.5,2.5],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.6,bolt:.38,ward:.25},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
-       anchor:['down']},
+       anchor:['down','slash'],rootMove:['slash']},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
@@ -265,8 +265,16 @@ export async function makeRen(stage,id='ren'){
   // offset so that at the start of the window they sit where the rest pose has them: no jump, no drift.
   const ANCH={};if(hipsB&&CLIPS[id].anchor)for(const n of CLIPS[id].anchor){const a=acts[n];if(!a||!USE[n])continue;
     let b0=hipsB.position.clone();if(acts.idle){const ai=acts.idle;ai.reset().play();ai.time=0;mixer.update(0);b0=hipsB.position.clone();ai.stop()}a.reset().play();a.time=USE[n][0];mixer.update(0);const p=hipsB.position.clone();a.stop();mixer.update(0);
-    ANCH[n]=new THREE.Vector3(p.x-b0.x,0,p.z-b0.z)}
-  function anchorHips(){if(!hipsB)return;api._hipsRaw=(api._hipsRaw||new THREE.Vector3()).copy(hipsB.position);const d=ANCH[curName];if(!d)return;const w=cur?cur.getEffectiveWeight():1;hipsB.position.x-=d.x*w;hipsB.position.z-=d.z*w}
+    ANCH[n]=new THREE.Vector3(p.x-b0.x,0,p.z-b0.z);ANCH[n].b0=b0}
+  function anchorHips(){if(!hipsB)return;api._hipsRaw=(api._hipsRaw||new THREE.Vector3()).copy(hipsB.position);const d=ANCH[curName];if(!d){rmName=null;fadeOut();return}const w=cur?cur.getEffectiveWeight():1;hipsB.position.x-=d.x*w;hipsB.position.z-=d.z*w;
+    // rootMove: a stepping strike carries the whole champion forward instead of only the hips, so nothing snaps back when it ends
+    if(RM.includes(curName)&&d.b0){if(rmName!==curName||(cur&&cur.time<rmT)){rmName=curName;rmLast.set(0,0,0)}rmT=cur?cur.time:0;
+      const ox=(hipsB.position.x-d.b0.x)*w,oz=(hipsB.position.z-d.b0.z)*w;hipsB.position.x-=ox;hipsB.position.z-=oz;
+      hipsB.parent.updateMatrixWorld(true);const e=hipsB.parent.matrixWorld.elements,vx=e[0]*ox+e[8]*oz,vz=e[2]*ox+e[10]*oz;
+      if(root.parent){const ip=root.parent.matrixWorld.clone().invert().elements;_rmv.set(ip[0]*vx+ip[8]*vz,0,ip[2]*vx+ip[10]*vz)}else _rmv.set(vx,0,vz);
+      root.position.add(_rmv.clone().sub(rmLast));rmLast.copy(_rmv);rmAct=cur;rmOff.set(d.x+ox/Math.max(w,1e-3),0,d.z+oz/Math.max(w,1e-3))}else{rmName=null;fadeOut()}}
+  function fadeOut(){if(!rmAct)return;const w=rmAct.getEffectiveWeight();if(w<=0||rmAct===cur){rmAct=null;return}hipsB.position.x-=rmOff.x*w;hipsB.position.z-=rmOff.z*w}
+  const RM=(CLIPS[id]&&CLIPS[id].rootMove)||[];let rmName=null,rmT=0,rmAct=null;const rmOff=new THREE.Vector3();const rmLast=new THREE.Vector3(),_rmv=new THREE.Vector3();
   // before the animation poses the next frame, put the hips back where the animation left them, so the
   // anchor and floor lifts never pile up on a finished (held) move
   function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw);

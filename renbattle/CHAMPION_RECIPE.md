@@ -179,3 +179,6 @@ Nightfall wind-up, where the move lifts the dagger over her back.
 - Result: worst stretched-edge counts dropped about 25–45% on stage 1, by smaller amounts on stage 3, and about the same on stage 2.
 - Cost: ~150 credits (3 redraws + 1 retry, 3 models, 3 rigs, 18 moves).
 - Lesson: draw any back-mounted hard part (shell, pack, wings) small and away from the arms in the redraw, before you spend on the model.
+- Kai moves swapped (Dec 2026): his old Tidal Thrust (239) and Guardian Current (129) lifted the trident overhead, and the rig stretched his arm and side. They're now 240 Thrust Slash (only the first thrust, window .3–1.2) and 138 Block1, which keep the arm at chest height. Cost 36 credits: 8 stage 1 tests, then 2 moves × 2 stages.
+- Lesson: on any champion, prefer skill moves that keep the weapon arm below the head. Overhead raises are where Meshy rigs stretch most. To pick between test moves, score them with /tmp/candscan.py-style checks (stretch, arm height, arm-in-body with the correction on).
+- New engine option rootMove:['slash'] (with anchor): a stepping strike carries the champion forward instead of only its hips, so nothing snaps back when the move ends. The demo then turns and runs home.
