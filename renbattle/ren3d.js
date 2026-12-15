@@ -5,7 +5,8 @@ import {GLTFLoader} from '../three-gltf.js';
 import {clone as skelClone} from '../three-skel.js';
 
 const BASE=new URL('..',import.meta.url).href;
-const cache={};
+const cache={},lcFiles={};
+function loadLC(stage,id){if(typeof location!=='undefined'&&location.search.includes('nolc'))return Promise.resolve(null);const k=id+'-'+stage;return lcFiles[k]||(lcFiles[k]=fetch(BASE+'models/'+k+'.lc.json').then(r=>r.ok?r.json():null).catch(()=>null))}
 export function loadRenFile(stage,id='ren'){const k=id+'-'+stage;return cache[k]||(cache[k]=new GLTFLoader().loadAsync(BASE+'models/'+k+'.glb'))}
 
 // the part of each clip that is used (the ward clip is long; its first 2.6 s is the move)
@@ -165,7 +166,7 @@ export async function makeRen(stage,id='ren'){
   // if one does, the upper arm turns forward (or up) by the smallest angle that clears it; the turn comes in
   // fast and eases out slowly, so it reads as part of the swing. Solid part = vertices tied entirely to a
   // spine bone that sit behind the body in the rest pose (the bake tools make wings and shells that way).
-  const LC={sides:[],hard:[]};
+  const LC={sides:[],hard:[],cache:new Map()};
   if(tipMesh||root){let m=null;root.traverse(o=>{if(o.isSkinnedMesh&&!m)m=o});
     if(m){const g=m.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,bones=m.skeleton.bones,N=P.count,v=new THREE.Vector3();
       const bi=n=>bones.findIndex(b=>b.name===n),hipI=bi('Hips'),spines=new Set(['Spine01','Spine02','Spine1','Spine2'].map(bi).filter(i=>i>=0));
@@ -175,16 +176,16 @@ export async function makeRen(stage,id='ren'){
       for(const sd of ['L','R'])for(const n of [sd==='L'?'LeftForeArm':'RightForeArm',sd==='L'?'LeftHand':'RightHand'])own[bi(n)]=sd;
       const wSet=new Set(wIdx);
       for(let i=0;i<N;i++){let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}
-        if(bw>.999&&spines.has(bb)){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z<hz-.05*Hh&&i%2===0)LC.hard.push(i)}
-        else if(own[bb]!==undefined&&(i%2===0||wSet.has(i)))side[own[bb]].verts.push(i)}
-      if(LC.hard.length>40||true)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
+        if(bw>.999&&spines.has(bb)){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z<hz-.05*Hh&&i%3===0)LC.hard.push(i)}
+        else if(own[bb]!==undefined&&(i%4===0||(wSet.has(i)&&i%2===0)))side[own[bb]].verts.push(i)}
+      if(true)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
       // the body itself (torso, neck, thighs): an arm or the weapon inside it counts too. Each body vertex
       // remembers its bone's segment; a limb point is inside when it is closer to that segment than the
       // body surface beside it.
       const BODY=['Hips','Spine','Spine01','Spine02','Spine1','Spine2','neck','LeftUpLeg','RightUpLeg'],CH={Hips:['Spine'],Spine:['Spine01','Spine1'],Spine01:['Spine02'],Spine1:['Spine2'],Spine02:['neck'],Spine2:['neck'],neck:['Head'],LeftUpLeg:['LeftLeg'],RightUpLeg:['RightLeg']};
       LC.segs=[];const segOf={};for(const n of BODY){const a=bi(n);if(a<0)continue;const c=(CH[n]||[]).map(bi).find(x=>x>=0);if(c===undefined)continue;segOf[a]=LC.segs.length;LC.segs.push([bones[a],bones[c]])}
       LC.body=[];LC.bseg=[];const hardS=new Set(LC.hard);
-      for(let i=0;i<N;i+=2){if(hardS.has(i))continue;let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}if(segOf[bb]!==undefined){LC.body.push(i);LC.bseg.push(segOf[bb])}}
+      for(let i=0;i<N;i+=4){if(hardS.has(i))continue;let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}if(segOf[bb]!==undefined){LC.body.push(i);LC.bseg.push(segOf[bb])}}
       if(false)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
       LC.mesh=m;LC.C=.03*Hh/1.2}}
   api.limbInfo=()=>({hard:LC.hard.length,sides:LC.sides.map(S=>[S.sd,S.verts.length])});
@@ -210,20 +211,29 @@ export async function makeRen(stage,id='ren'){
   function applyOffset(b,q){b.getWorldQuaternion(_qa);b.parent.getWorldQuaternion(_qb).invert();b.quaternion.copy(_qb.multiply(_lq2.copy(q).multiply(_qa)));b.updateMatrixWorld(true)}
   function limbClear(dt){if(!LC.sides.length||api.noLimbClear)return;const rq=root.getWorldQuaternion(new THREE.Quaternion());
     _lup.set(0,1,0).applyQuaternion(rq);_lfw.set(0,0,1).applyQuaternion(rq);_lsd.set(1,0,0).applyQuaternion(rq);
-    const off=curName==='down';if(!off)lcGrid();
+    const off=curName==='down';
+    // the wanted corrections depend only on the move and the moment in it: remember them (20 per second),
+    // so a move costs this search only the first time it plays
+    const key=curName+'|'+(cur?Math.round(cur.time*20):0),hitC=LC.cache.get(key)||(LC.pre&&LC.ident);
+    if(hitC){LC.sides.forEach((S,j)=>{const [w1,w2]=hitC[j];smoothApply(S,w1,w2,dt)});return}
+    const rec=[];
     for(const S of LC.sides){const want=new THREE.Quaternion(),want2=new THREE.Quaternion();
-      if(!off&&lcCount(S,3)>3){const aq=S.bone.quaternion.clone();let best=null;
+      if(!off&&(lcGridOnce(),lcCount(S,2)>2)){const aq=S.bone.quaternion.clone();let best=null;
         // the arm comes forward around the body's up axis, or lifts forward around its side axis
         const axes=[[_lup,S.sd==='L'?-1:1],[_lup,S.sd==='L'?1:-1],[_lsd,1],[_lsd,-1],[_lfw,S.sd==='L'?1:-1]];
         let bestN=lcCount(S);const n0=bestN;
-        for(let a=6;a<=126&&bestN>3;a+=a<60?6:12)for(const [ax,sg] of axes){S.bone.quaternion.copy(aq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.bone,_lq);
+        for(let a=8;a<=128&&bestN>2;a+=a<48?8:16)for(const [ax,sg] of axes){S.bone.quaternion.copy(aq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.bone,_lq);
           const n=lcCount(S,bestN);if(n<bestN-2&&n<n0*.85){bestN=n;best=_lq.clone();if(n<=3)break}}
         S.bone.quaternion.copy(aq);if(best)want.copy(best);
         // still in: bend the elbow too (forearm turns the same ways, up to 60°)
         if(bestN>3&&S.fore){if(best)applyOffset(S.bone,best);const fq=S.fore.quaternion.clone();let b2=null;
-          for(let a=6;a<=60&&bestN>3;a+=6)for(const [ax,sg] of axes){S.fore.quaternion.copy(fq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.fore,_lq);
+          for(let a=10;a<=60&&bestN>2;a+=10)for(const [ax,sg] of axes){S.fore.quaternion.copy(fq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.fore,_lq);
             const n=lcCount(S,bestN);if(n<bestN-2){bestN=n;b2=_lq.clone();if(n<=3)break}}
           S.fore.quaternion.copy(fq);S.bone.quaternion.copy(aq);if(b2)want2.copy(b2)}}
+      rec.push([want.clone(),want2.clone()]);smoothApply(S,want,want2,dt)}
+    LC.cache.set(key,rec);lcG=null}
+  function lcGridOnce(){if(!lcG)lcGrid()}
+  function smoothApply(S,want,want2,dt){{
       const ang=2*Math.acos(Math.min(1,Math.abs(want.w))),cang=2*Math.acos(Math.min(1,Math.abs(S.q.w)));
       S.q.slerp(want,ang>cang?1:1-Math.exp(-dt*6));
       if(2*Math.acos(Math.min(1,Math.abs(S.q.w)))>.002)applyOffset(S.bone,S.q);
@@ -315,5 +325,11 @@ export async function makeRen(stage,id='ren'){
   api.weaponAll=()=>{root.updateMatrixWorld(true);return wIdx.map(i=>tipMesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(tipMesh.matrixWorld))};
   // lowest point of the weapon in the world (every 4th weapon vertex)
   api.weaponLow=()=>{root.updateMatrixWorld(true);weaponPts(WV);let m=9;for(const p of WV)if(p.y<m)m=p.y;return m};
+  // precomputed limb corrections (models/<id>-<stage>.lc.json, made by api.lcExport after playing every move)
+  {const pre=await loadLC(stage,id);if(pre&&pre.n===LC.sides.length){LC.pre=true;LC.ident=LC.sides.map(()=>[new THREE.Quaternion(),new THREE.Quaternion()])}if(pre&&pre.n===LC.sides.length)for(const [k,arr] of Object.entries(pre.c)){
+      LC.cache.set(k,LC.sides.map((S,j)=>{const a=arr[j]||[0,0,0,1,0,0,0,1];return[new THREE.Quaternion(a[0],a[1],a[2],a[3]),new THREE.Quaternion(a[4],a[5],a[6],a[7])]}))}}
+  api.lcExport=()=>{const c={};for(const [k,v] of LC.cache){const arr=v.map(([a,b])=>[a.x,a.y,a.z,a.w,b.x,b.y,b.z,b.w].map(x=>+x.toFixed(4)));
+      if(arr.some(r=>Math.abs(r[3])<.99999||Math.abs(r[7])<.99999))c[k]=arr}return{n:LC.sides.length,c}};
+  api.lcKeys=()=>LC.cache.size;
   api.play('idle');return api;
 }

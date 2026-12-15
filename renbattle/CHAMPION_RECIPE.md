@@ -162,3 +162,8 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   wings (fast spin, dagger raised over the back): replaced by 97 Left Slash (Wingblade Volley, fling at .55
   of window 0–2.25 s) and 131 Mage Spell Cast 2 (Nightfall Burst, beat .54 of 0–2.3 s). 12 credits.
   Result: single-digit counts in almost every move; a couple of one-frame touches left on stage 3.
+- Frame rate (Dec 14): the live limb search cost up to ~100 ms per champion per frame (the arena dropped to
+  a crawl). Moves never change, so the corrections are precomputed: `renbattle/tools/lcbuild.py <id>` plays
+  every move of every stage and writes `models/<id>-<stage>.lc.json`; the engine loads it with the model
+  and only looks values up (~0.5 ms per champion per frame). REBUILD these files whenever a champion's model
+  or moves change, and copy them next to the .glb.txt files in each published demo.
