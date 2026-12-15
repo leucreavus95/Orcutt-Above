@@ -23,10 +23,11 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
         yaw:{idle:45},look:75},
   // Kai: 239 Crouch Pull and Throw from the wind-up (the start is a long crouch), 238 Axe Spin Attack,
   // 129 Mage Spell Cast (trident raised overhead), 599 Idle 15 (hefts the trident onto his shoulder)
-  kai:{use:{idle:[0,7.03],slash:[.3,1.2],bolt:[0,2.5],ward:[.5,2.5],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.6,bolt:.38,ward:.25},
+  kai:{use:{idle:[0,7.03],slash:[3.1,4.5],bolt:[0,2.5],ward:[0,2.3],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
+       beat:{slash:.32,bolt:.38,ward:.35},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
-       anchor:['down','slash'],rootMove:['slash']},
+       // noLimb: Kai is kept exactly as approved; the arm-clearance correction (made for Nyx's wings) moved his arms and made them stretch
+       anchor:['down'],noLimb:true},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
@@ -209,7 +210,7 @@ export async function makeRen(stage,id='ren'){
       if(hit&&++n>limit)return n}return n}
   const _lq=new THREE.Quaternion(),_lq2=new THREE.Quaternion(),_lup=new THREE.Vector3(),_lfw=new THREE.Vector3(),_lsd=new THREE.Vector3();
   function applyOffset(b,q){b.getWorldQuaternion(_qa);b.parent.getWorldQuaternion(_qb).invert();b.quaternion.copy(_qb.multiply(_lq2.copy(q).multiply(_qa)));b.updateMatrixWorld(true)}
-  function limbClear(dt){if(!LC.sides.length||api.noLimbClear)return;const rq=root.getWorldQuaternion(new THREE.Quaternion());
+  function limbClear(dt){if(!LC.sides.length||api.noLimbClear||CLIPS[id].noLimb)return;const rq=root.getWorldQuaternion(new THREE.Quaternion());
     _lup.set(0,1,0).applyQuaternion(rq);_lfw.set(0,0,1).applyQuaternion(rq);_lsd.set(1,0,0).applyQuaternion(rq);
     // loops (idle, walk, run) keep the pose as approved: corrections only during skills and hit reactions
     const off=curName==='down'||curName==='idle'||curName==='walk'||curName==='run';
@@ -347,7 +348,7 @@ export async function makeRen(stage,id='ren'){
   // lowest point of the weapon in the world (every 4th weapon vertex)
   api.weaponLow=()=>{root.updateMatrixWorld(true);weaponPts(WV);let m=9;for(const p of WV)if(p.y<m)m=p.y;return m};
   // precomputed limb corrections (models/<id>-<stage>.lc.json, made by api.lcExport after playing every move)
-  {const pre=await loadLC(stage,id);if(pre&&pre.n===LC.sides.length){LC.pre=true;LC.ident=LC.sides.map(()=>[new THREE.Quaternion(),new THREE.Quaternion()])}if(pre&&pre.n===LC.sides.length)for(const [k,arr] of Object.entries(pre.c)){
+  {const pre=CLIPS[id].noLimb?null:await loadLC(stage,id);if(pre&&pre.n===LC.sides.length){LC.pre=true;LC.ident=LC.sides.map(()=>[new THREE.Quaternion(),new THREE.Quaternion()])}if(pre&&pre.n===LC.sides.length)for(const [k,arr] of Object.entries(pre.c)){
       LC.cache.set(k,LC.sides.map((S,j)=>{const a=arr[j]||[0,0,0,1,0,0,0,1];return[new THREE.Quaternion(a[0],a[1],a[2],a[3]),new THREE.Quaternion(a[4],a[5],a[6],a[7])]}))}}
   api.lcExport=()=>{const c={};for(const [k,v] of LC.cache){const arr=v.map(([a,b])=>[a.x,a.y,a.z,a.w,b.x,b.y,b.z,b.w].map(x=>+x.toFixed(4)));
       if(arr.some(r=>Math.abs(r[3])<.99999||Math.abs(r[7])<.99999))c[k]=arr}return{n:LC.sides.length,c}};
