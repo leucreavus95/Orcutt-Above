@@ -26,7 +26,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   kai:{use:{idle:[0,7.03],slash:[.3,1.2],bolt:[0,2.5],ward:[.5,2.5],hit:[0,1.67],down:[1.0,3.3],walk:[0,1.07],run:[0,.67]},
        beat:{slash:.6,bolt:.38,ward:.25},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
-       anchor:['down','slash'],rootMove:['slash']},
+       anchor:['down','slash'],rootMove:['slash'],rootPin:true},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
@@ -272,9 +272,9 @@ export async function makeRen(stage,id='ren'){
       const ox=(hipsB.position.x-d.b0.x)*w,oz=(hipsB.position.z-d.b0.z)*w;hipsB.position.x-=ox;hipsB.position.z-=oz;
       hipsB.parent.updateMatrixWorld(true);const e=hipsB.parent.matrixWorld.elements,vx=e[0]*ox+e[8]*oz,vz=e[2]*ox+e[10]*oz;
       if(root.parent){const ip=root.parent.matrixWorld.clone().invert().elements;_rmv.set(ip[0]*vx+ip[8]*vz,0,ip[2]*vx+ip[10]*vz)}else _rmv.set(vx,0,vz);
-      root.position.add(_rmv.clone().sub(rmLast));rmLast.copy(_rmv);rmAct=cur;rmOff.set(d.x+ox/Math.max(w,1e-3),0,d.z+oz/Math.max(w,1e-3))}else{rmName=null;fadeOut()}}
+      if(!RMPIN)root.position.add(_rmv.clone().sub(rmLast));rmLast.copy(_rmv);rmAct=cur;rmOff.set(d.x+ox/Math.max(w,1e-3),0,d.z+oz/Math.max(w,1e-3))}else{rmName=null;fadeOut()}}
   function fadeOut(){if(!rmAct)return;const w=rmAct.getEffectiveWeight();if(w<=0||rmAct===cur){rmAct=null;return}hipsB.position.x-=rmOff.x*w;hipsB.position.z-=rmOff.z*w}
-  const RM=(CLIPS[id]&&CLIPS[id].rootMove)||[];let rmName=null,rmT=0,rmAct=null;const rmOff=new THREE.Vector3();const rmLast=new THREE.Vector3(),_rmv=new THREE.Vector3();
+  const RM=(CLIPS[id]&&CLIPS[id].rootMove)||[],RMPIN=!!(CLIPS[id]&&CLIPS[id].rootPin);let rmName=null,rmT=0,rmAct=null;const rmOff=new THREE.Vector3();const rmLast=new THREE.Vector3(),_rmv=new THREE.Vector3();
   // before the animation poses the next frame, put the hips back where the animation left them, so the
   // anchor and floor lifts never pile up on a finished (held) move
   function hipsRestore(){if(hipsB&&api._hipsRaw)hipsB.position.copy(api._hipsRaw);

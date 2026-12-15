@@ -86,9 +86,9 @@ let seq=null,onBeat=null,beat=0,fired=false;
 function play(c,b,cb,next='idle'){act=c;actT=0;
   me.play(c,{then:next==='hold'?null:'idle',done:()=>{st.busy=false}});onBeat=cb;beat=b;fired=false}
 function skill(k){if(!me||st.busy)return;st.busy=true;const s=st.stage,R=me.root.position;
-  // the thrust steps him forward (rootMove), so it runs through the melee sequence: turn and run home after
-  if(k==='slash'){act='slash';actT=0;seq={ph:'in',b:BEAT.slash,cb:()=>{fx.thrust(s,me.bladeTip(),foePos(0),()=>{hitFoe(0,'Tidal Thrust');
-    say(foePos(0).add(V(0,FOES[0].h+.45,0)),'Slowed','#9fe3ff');fx.slowed(foePos(0),FOES[0].h,3)})}};return}
+  // the thrust lunges on the spot (rootPin), so he never has to walk back
+  if(k==='slash')play('slash',BEAT.slash,()=>{fx.thrust(s,me.bladeTip(),foePos(0),()=>{hitFoe(0,'Tidal Thrust');
+    say(foePos(0).add(V(0,FOES[0].h+.45,0)),'Slowed','#9fe3ff');fx.slowed(foePos(0),FOES[0].h,3)})});
   if(k==='bolt')play('bolt',BEAT.bolt,()=>fx.wave(s,V(R.x,0,R.z),[foePos(0),foePos(1),foePos(2)],i=>{hitFoe(i,'');
     if(i===0){say(foePos(0).add(V(0,FOES[0].h+.15,0)),'Buffs washed away','#9fe3ff');setTimeout(()=>say(foePos(0).add(V(0,FOES[0].h+.5,0)),'Turn ▼','#7fc8ff'),260)}
     else say(foePos(i).add(V(0,FOES[i].h+.15,0)),'Turn ▼','#7fc8ff')}));
@@ -123,6 +123,6 @@ await setStage(1);size();document.getElementById('load').style.display='none';
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;frame(dt);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__demo={skill,st,fx,setStage};window.__ready=true;
+window.__demo={skill,st,fx,setStage,frame};window.__ready=true;
 </script>
 </body></html>

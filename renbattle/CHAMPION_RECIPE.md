@@ -188,3 +188,4 @@ Nightfall wind-up, where the move lifts the dagger over her back.
   - Stage 2: shell-rim lining pieces lose their arm/shoulder ties.
   - Stage 1: the lining is locked to the shell, and the cream belly plate below the armpit is blended smoothly with the arm bones zeroed inside the blend. Stripping single points instead caused spikes.
   - These fix the "shell bends on his left side" flap when an arm reaches forward.
+- Kai's Tidal Thrust now lunges on the spot (CLIPS rootPin:true with rootMove/anchor): the forward step is cancelled, so he never runs back. The user felt "thrust, then run two steps home" didn't flow. Use rootPin for ranged strikes whose move steps forward; use run-in plus rootMove only for real melee hits.
