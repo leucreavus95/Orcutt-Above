@@ -251,3 +251,17 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
 18. Measure the weapon-to-head gap against the real head surface (gap.py style), not the head centre.
 19. Published copies need both rewrites: '../ → './ AND new URL('..') → new URL('./'). After publishing, check for failed loads (HTTP ≥400) and step through frames to see every skill's effects.
 20. Always state the current Meshy balance with each credit estimate.
+
+## Fern (grove sprite healer, 5th champion, Dec 15 2026)
+- Moves: 244 idle, 136 Root Snare (two-handed forward push, window 0–1.4), 130 Seedburst (wide sweeping cast, window .15–2.1), 134 Rejuvenation Bloom (low channel, .3–3.2), 176 hit (.3–1.35), 183 defeat (falls backward on the spot).
+- Rejected moves: 137 (aims along the staff and the lantern goes into her cheek), 132/133/135 (staff up past the face), 129 (overhead).
+- Chibi proportions: her big head hangs over her chest, so any level staff at chest height runs through her chin. Pick casts that sweep the staff out to the side. nudge slash fwd:52 lowers the arms so the staff passes under her chin.
+- Measure with the real head-surface gap in EVERY skill, not just idle. wclip3's looser head shape said 0 while the staff was 8–15 cm inside her head.
+- Wrist tilt (headClear) and head-as-solid (headSolid) didn't fix big chibi heads. Move choice and window trims did.
+- Bake: renbattle/tools/champ_rigid.py (generic; CID=<id>). For non-Kai champions:
+  - no shell rules and no grip rule
+  - the head never takes shoulders or torso
+  - mostly-arm pieces never become leg
+  - always run the moving-frame check (baked vs unbaked mesh extents per move)
+- Effects (fern-fx3d.js, art/fx-fern-{vine,seed,leaf,flower}.webp): opaque art on a solid magenta background, keyed out. Glowing seed art on black.
+- Cost: ~234 credits (36 redraws, ~45 models, 15 rigs, 48 move tests, 42 moves, 48 effect art).

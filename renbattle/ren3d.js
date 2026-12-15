@@ -27,6 +27,13 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
        beat:{slash:.6,bolt:.38,ward:.25},
        // his knockdown (190) takes two steps toward the enemy first: start as he falls, on his own spot
        anchor:['down','slash'],rootMove:['slash'],rootPin:true,nudge:{ward:{out:14,fwd:52},idle:{side:'R',out:52,fwd:52,near:[.38,.56]}},calm:{k:.5,look:.5}},
+  // Fern, the grove sprite: 244 idle, 136 two-handed forward push (Root Snare), 130 wide sweeping cast (Seedburst;
+  // 137 aimed the lantern into her own cheek),
+  // 134 low forward channel (Rejuvenation Bloom), 176 hit, 183 fall backward
+  fern:{use:{idle:[0,14],slash:[0,1.4],bolt:[.15,2.1],ward:[.3,3.2],hit:[.3,1.35],down:[0,3.53],walk:[0,1.07],run:[0,.67]},
+        beat:{slash:.57,bolt:.67,ward:.4},
+        // her big head hangs over her chest: lower her arms a little in the push so the staff passes under her chin
+        nudge:{slash:{fwd:52}}},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
