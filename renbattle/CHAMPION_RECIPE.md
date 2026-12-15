@@ -144,3 +144,13 @@ Check: `/tmp/bodyfloor.py <id> [nofix]` (cm below floor / cm lifted per move, al
   no drift). Nyx's 185 stood still 2 s: window starts at 1.5 s. Check with `/tmp/downpath.py <id>`
   (hips forward/height every 0.2 s as the demo plays it).
 - Dusk Dash spacing: Nyx reappears ~0.9 m from the target (x+0.72, z+0.55) so the models don't overlap.
+
+## Rule: arms and weapon never pass through solid parts (Albert, Dec 14)
+Nyx's forearms and dagger swung through her wings in all three skills (Kai's arm also sat inside his shell
+in his stage 2 idle). `ren3d.js` `limbClear()` (every champion, automatic): solid part = vertices tied 100%
+to a spine bone behind the body (what the bake tools make of wings and shells). Each frame, if a forearm,
+hand or the weapon comes within ~3 cm of it, the upper arm turns forward / up / out (up to 126°) and, if
+needed, the elbow bends (up to 60°) by the smallest amount that clears it; fast in, slow out.
+Check: `/tmp/limb2.py <id> [off]` (worst count and frames per move, with/without the fix),
+`/tmp/limb3.py <id> <stage> <clip>` (per-frame counts). Residual on Nyx: 2–4 frames in fast spins and the
+Nightfall wind-up, where the move lifts the dagger over her back.

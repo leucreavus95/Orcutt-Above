@@ -122,7 +122,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -160,6 +160,57 @@ export async function makeRen(stage,id='ren'){
     armB.quaternion.copy(aq);if(sq)spineB.quaternion.copy(sq);if(!best)return;
     const arm=Math.min(best.a,100),lean=Math.max(0,best.a-100);
     if(spineB&&lean)turnBone(spineB,_ax2,best.sg*lean*cW*Math.PI/180);turnBone(armB,_ax2,best.sg*arm*cW*Math.PI/180);root.updateMatrixWorld(true)}
+  // Limb clearance (every champion with a solid part: Nyx's wings, Kai's shell): Meshy moves swing the
+  // arms wide and back, so a forearm, hand or the weapon can pass through the wings or shell. Each frame,
+  // if one does, the upper arm turns forward (or up) by the smallest angle that clears it; the turn comes in
+  // fast and eases out slowly, so it reads as part of the swing. Solid part = vertices tied entirely to a
+  // spine bone that sit behind the body in the rest pose (the bake tools make wings and shells that way).
+  const LC={sides:[],hard:[]};
+  if(tipMesh||root){let m=null;root.traverse(o=>{if(o.isSkinnedMesh&&!m)m=o});
+    if(m){const g=m.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,bones=m.skeleton.bones,N=P.count,v=new THREE.Vector3();
+      const bi=n=>bones.findIndex(b=>b.name===n),hipI=bi('Hips'),spines=new Set(['Spine01','Spine02','Spine1','Spine2'].map(bi).filter(i=>i>=0));
+      const hipsBind=new THREE.Matrix4().copy(m.skeleton.boneInverses[hipI]).invert(),hz=new THREE.Vector3().setFromMatrixPosition(hipsBind).z;
+      let ymin=1e9,ymax=-1e9;for(let i=0;i<N;i+=7){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);ymin=Math.min(ymin,v.y);ymax=Math.max(ymax,v.y)}const Hh=ymax-ymin;
+      const side={L:{arm:bi('LeftArm'),verts:[]},R:{arm:bi('RightArm'),verts:[]}},own={};
+      for(const sd of ['L','R'])for(const n of [sd==='L'?'LeftForeArm':'RightForeArm',sd==='L'?'LeftHand':'RightHand'])own[bi(n)]=sd;
+      const wSet=new Set(wIdx);
+      for(let i=0;i<N;i++){let bw=0,bb=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>bw){bw=w;bb=I.getComponent(i,k)}}
+        if(bw>.999&&spines.has(bb)){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z<hz-.05*Hh&&i%2===0)LC.hard.push(i)}
+        else if(own[bb]!==undefined&&(i%2===0||wSet.has(i)))side[own[bb]].verts.push(i)}
+      if(LC.hard.length>40)for(const sd of ['L','R'])if(side[sd].arm>=0&&side[sd].verts.length)LC.sides.push({sd,bone:bones[side[sd].arm],fore:bones[bi(sd==='L'?'LeftForeArm':'RightForeArm')],verts:side[sd].verts,q:new THREE.Quaternion(),q2:new THREE.Quaternion()});
+      LC.mesh=m;LC.C=.03*Hh/1.2}}
+  api.limbInfo=()=>({hard:LC.hard.length,sides:LC.sides.map(S=>[S.sd,S.verts.length])});
+  api.limbHits=()=>{const r={};if(!LC.mesh)return r;lcGrid();for(const S of LC.sides)r[S.sd]=lcCount(S);return r};
+  const _lv=new THREE.Vector3();let lcG=null;
+  function lcGrid(){const m=LC.mesh,C=LC.C;root.updateMatrixWorld(true);lcG=new Map();for(const i of LC.hard){m.getVertexPosition(i,_lv);m.localToWorld(_lv);const k=Math.floor(_lv.x/C)+','+Math.floor(_lv.y/C)+','+Math.floor(_lv.z/C);let L=lcG.get(k);if(!L)lcG.set(k,L=[]);L.push(_lv.x,_lv.y,_lv.z)}}
+  function lcCount(S,limit=1e9){const m=LC.mesh,C=LC.C,C2=C*C;S.bone.updateMatrixWorld(true);let n=0;
+    for(const i of S.verts){m.getVertexPosition(i,_lv);m.localToWorld(_lv);const cx=Math.floor(_lv.x/C),cy=Math.floor(_lv.y/C),cz=Math.floor(_lv.z/C);let hit=false;
+      for(let dx=-1;dx<=1&&!hit;dx++)for(let dy=-1;dy<=1&&!hit;dy++)for(let dz=-1;dz<=1&&!hit;dz++){const L=lcG.get((cx+dx)+','+(cy+dy)+','+(cz+dz));if(!L)continue;
+        for(let j=0;j<L.length;j+=3){const ex=L[j]-_lv.x,ey=L[j+1]-_lv.y,ez=L[j+2]-_lv.z;if(ex*ex+ey*ey+ez*ez<C2){hit=true;break}}}
+      if(hit&&++n>limit)return n}return n}
+  const _lq=new THREE.Quaternion(),_lq2=new THREE.Quaternion(),_lup=new THREE.Vector3(),_lfw=new THREE.Vector3(),_lsd=new THREE.Vector3();
+  function applyOffset(b,q){b.getWorldQuaternion(_qa);b.parent.getWorldQuaternion(_qb).invert();b.quaternion.copy(_qb.multiply(_lq2.copy(q).multiply(_qa)));b.updateMatrixWorld(true)}
+  function limbClear(dt){if(!LC.sides.length||api.noLimbClear)return;const rq=root.getWorldQuaternion(new THREE.Quaternion());
+    _lup.set(0,1,0).applyQuaternion(rq);_lfw.set(0,0,1).applyQuaternion(rq);_lsd.set(1,0,0).applyQuaternion(rq);
+    const off=curName==='down';if(!off)lcGrid();
+    for(const S of LC.sides){const want=new THREE.Quaternion(),want2=new THREE.Quaternion();
+      if(!off&&lcCount(S,3)>3){const aq=S.bone.quaternion.clone();let best=null;
+        // the arm comes forward around the body's up axis, or lifts forward around its side axis
+        const axes=[[_lup,S.sd==='L'?-1:1],[_lup,S.sd==='L'?1:-1],[_lsd,1],[_lsd,-1],[_lfw,S.sd==='L'?1:-1]];
+        let bestN=lcCount(S);const n0=bestN;
+        for(let a=6;a<=126&&bestN>3;a+=a<60?6:12)for(const [ax,sg] of axes){S.bone.quaternion.copy(aq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.bone,_lq);
+          const n=lcCount(S,bestN);if(n<bestN-2&&n<n0*.85){bestN=n;best=_lq.clone();if(n<=3)break}}
+        S.bone.quaternion.copy(aq);if(best)want.copy(best);
+        // still in: bend the elbow too (forearm turns the same ways, up to 60°)
+        if(bestN>3&&S.fore){if(best)applyOffset(S.bone,best);const fq=S.fore.quaternion.clone();let b2=null;
+          for(let a=6;a<=60&&bestN>3;a+=6)for(const [ax,sg] of axes){S.fore.quaternion.copy(fq);_lq.setFromAxisAngle(ax,sg*a*Math.PI/180);applyOffset(S.fore,_lq);
+            const n=lcCount(S,bestN);if(n<bestN-2){bestN=n;b2=_lq.clone();if(n<=3)break}}
+          S.fore.quaternion.copy(fq);S.bone.quaternion.copy(aq);if(b2)want2.copy(b2)}}
+      const ang=2*Math.acos(Math.min(1,Math.abs(want.w))),cang=2*Math.acos(Math.min(1,Math.abs(S.q.w)));
+      S.q.slerp(want,1-Math.exp(-dt*(ang>cang?70:6)));
+      if(2*Math.acos(Math.min(1,Math.abs(S.q.w)))>.002)applyOffset(S.bone,S.q);
+      if(S.fore){const a2=2*Math.acos(Math.min(1,Math.abs(want2.w))),c2=2*Math.acos(Math.min(1,Math.abs(S.q2.w)));S.q2.slerp(want2,1-Math.exp(-dt*(a2>c2?70:6)));
+        if(2*Math.acos(Math.min(1,Math.abs(S.q2.w)))>.002)applyOffset(S.fore,S.q2)}}}
   // Body floor (every champion): Meshy falls and kneels often push the shell, wings, back or knees under the
   // floor. Right after the animation poses the body, find its lowest point (a sample of the skin) and lift the
   // hips just enough to rest it on the floor. The animation resets the hips every frame, so nothing builds up.
