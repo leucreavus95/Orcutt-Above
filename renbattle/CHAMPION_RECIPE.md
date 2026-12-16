@@ -345,3 +345,7 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   (4) LESSON: rebuild lc.json EVERY time a move is swapped: the old corrections are keyed by move name and get applied
   to the new move (they twisted his arm into his face).
   (5) Hit 172 Electrocution Reaction "looks like dancing": rejected; needs a real recoil move.
+- Digby's hit is now built in code (CLIPS.flinch={dur,back,head,arms}): played over the idle, the upper body snaps back,
+  the head jerks, the arms swing out, then it eases back with a small wobble. Tested 175 (static, then shovel in face),
+  150 (shovel in face), 608 BeHit FlyUp (launches him 1 m up and lands him flat: too big for a hit). 9 credits.
+  For chibi animals with big low faces, a code flinch is a good fallback when Meshy's hit reactions touch the face.

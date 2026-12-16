@@ -51,7 +51,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
   // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
   digby:{use:{idle:[0,7.4],slash:[1.45,2.2],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
-         beat:{slash:.33,bolt:.88,scoop:.23,ward:.37},clampEnd:['hit','ward','down','bolt'],floorTol:.08,floorSmooth:3,anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+         beat:{slash:.33,bolt:.88,scoop:.23,ward:.37},clampEnd:['hit','ward','down','bolt'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
          // the stomp brings the shovel past his face once: swing the shovel arm out. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
          nudge:{ward:{side:'R',out:25},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
@@ -147,12 +147,12 @@ export async function makeRen(stage,id='ren'){
   let cur=null,curName='',t0=0,onDone=null;
   const api={root,blade,hand,mixer,stage,flexMeshes:flex,
     // play a move; loop moves (idle/walk/run) repeat, others play once then go back to idle
-    play(name,{fade=.15,then='idle',done}={}){const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
+    play(name,{fade=.15,then='idle',done}={}){if(name==='hit'&&FLINCH){api.play('idle',{fade:.08});curName='hit';flT=0;flCb=()=>{curName='idle';done&&done();if(then&&then!=='idle')api.play(then)};return}if(flT>=0&&name!=='idle'){flT=-1;flCb=null}const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
       a.reset();if(CLAMPEND.includes(name))a.timeScale=1;a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);mixer.update(dt);snapBones();armNudge();headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);mixer.update(dt);snapBones();armNudge();flinch(dt);headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;if(CALM&&CALM.look!=null)weight*=CALM.look;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -314,6 +314,17 @@ export async function makeRen(stage,id='ren'){
   // clampEnd: CLIPS.<id>.clampEnd=[moves] freezes those moves at the end of their window, so while they fade out
   // (e.g. into the run home) the clip doesn't play on into the part that was cut (Arlo's second cut goes through his head)
   function clampEnd(dt){for(const n of CLAMPEND){const a=acts[n],u=USE[n];if(!a||!u||!a.isRunning())continue;if(a.time+dt*a.timeScale>=u[1]){a.time=u[1];a.timeScale=0}}}
+  // flinch: CLIPS.<id>.flinch={dur,back,head,arms} replaces the hit move with a recoil built in code on top of the idle:
+  // the upper body snaps back, the head jerks, the arms swing out, then it eases back (Digby: every Meshy hit reaction
+  // either put his hand or shovel on his big low face, or looked like dancing)
+  const FLINCH=(CLIPS[id]&&CLIPS[id].flinch)||null;let flT=-1,flCb=null;const flB={};
+  if(FLINCH)root.traverse(o=>{if(o.isBone&&['Spine01','Spine02','Spine1','Spine2','neck','Head','LeftArm','RightArm'].includes(o.name))flB[o.name]=o});
+  function flinch(dt){if(flT<0||!FLINCH)return;flT+=dt;const u=flT/FLINCH.dur;if(u>=1){flT=-1;const f=flCb;flCb=null;f&&f();return}
+    const e=u<.14?Math.sin(u/.14*Math.PI/2):Math.pow(1-(u-.14)/.86,2)*(1+.35*Math.sin((u-.14)*14)*(1-u));
+    root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const side=new THREE.Vector3(1,0,0).applyQuaternion(rq),fw=new THREE.Vector3(0,0,1).applyQuaternion(rq);const D=Math.PI/180;
+    for(const n of ['Spine01','Spine1','Spine02','Spine2'])if(flB[n])turnBone(flB[n],side,-FLINCH.back*.5*e*D);
+    if(flB.neck)turnBone(flB.neck,side,-FLINCH.head*.5*e*D);if(flB.Head)turnBone(flB.Head,side,-FLINCH.head*.5*e*D);
+    if(flB.RightArm)turnBone(flB.RightArm,fw,FLINCH.arms*e*D);if(flB.LeftArm)turnBone(flB.LeftArm,fw,-FLINCH.arms*e*D)}
   const NUDGE=(CLIPS[id]&&CLIPS[id].nudge)||{};const nArms={};root.traverse(o=>{if(o.isBone&&(o.name==='LeftArm'||o.name==='RightArm'))nArms[o.name]=o});
   function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
       root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const fw=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),rt=new THREE.Vector3(-1,0,0).applyQuaternion(rq);
