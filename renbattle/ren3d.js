@@ -54,7 +54,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
          beat:{slash:.33,bolt:.6,ward:.37},clampEnd:['hit','ward','down'],anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
          // the stomp brings the shovel past his face once: swing the shovel arm out. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
-         nudge:{ward:{side:'R',out:25}}}};
+         nudge:{ward:{side:'R',out:25},idle:{side:'R',out:12}}}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
