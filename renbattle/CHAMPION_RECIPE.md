@@ -334,4 +334,4 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
 - Effects (digby-fx3d.js, art/fx-digby-{clod,burst,mound}.webp, all on magenta, keyed): dirt burst + pebbles on the jab,
   arcing clod that splats into a sooty cloud (Blind = dusty colour tint), mounds popping up along the floor then a big
   eruption (Stun = the foe wobbles).
-- Cost: ~246 credits (48 redraws incl. one retry for a trowel-sized shovel, 45 models, 15 rigs, 66 move tests, 36 moves, 36 effect art).
+- Cost: 243 credits (48 redraws incl. one retry for a trowel-sized shovel, 45 models, 15 rigs, 66 move tests, 36 moves, 36 effect art).
