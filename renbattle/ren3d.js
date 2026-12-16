@@ -44,7 +44,17 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // pinned to his spot). Rejected: 99, 241, 202, 199, 128 (sword overhead or through the head), 140/143 (block poses
   // with the sword in his face), 147 (left fist on his face), 182 (backflip)
   arlo:{use:{idle:[0,1.87],slash:[.56,1.4],bolt:[.3,2.1],ward:[0,1.6],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
-        beat:{slash:.13,slash2:.76,bolt:.45,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down','slash'],rootPin:true}};
+        beat:{slash:.13,slash2:.76,bolt:.45,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down','slash'],rootPin:true},
+  // Digby, the mole digger: 246 Idle 6, 262 Crouch and Push Forward (Shovel Jab: only the low lunging shove out of the
+  // crouch; the crouch itself bows his face onto the shovel), 257 Angry Ground Stomp 2 (Dirt-Clod Toss: scoop low, fling
+  // forward), 256 Angry Ground Stomp 1 (Burrow Burst), 172 Electrocution Reaction (hit: arms out), 181 Electrocuted Fall
+  // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
+  // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
+  digby:{use:{idle:[0,7.4],slash:[1.45,2.2],bolt:[0,1.83],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
+         beat:{slash:.33,bolt:.6,ward:.37},clampEnd:['hit','ward','down'],anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+         // the stomp brings the shovel past his face once: swing the shovel arm out. His fall ends face down and the shovel
+         // creeps against his face as he settles: the defeat stops (and holds) just before that
+         nudge:{ward:{side:'R',out:25}}}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;

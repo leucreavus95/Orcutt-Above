@@ -315,3 +315,23 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   for another clean strike inside the same move, and keep fades short on fast strikes.
   (2) He preferred the faceted crystal shield (icosahedron detail 1 with glowing edges) to the smooth bubble. Kept the
   faceted look, scaled 10% so its flat faces still cover the whole body (0 points outside at every stage).
+
+## Digby (mole digger, shovel, 7th champion, Dec 15 2026)
+- Moves: 246 idle, 262 Crouch and Push Forward for Shovel Jab (only the low lunging shove out of the crouch, window
+  1.45–2.2, beat .33), 257 Angry Ground Stomp 2 for Dirt-Clod Toss (scoop low, fling forward; beat .6; the clod leaves
+  from fxTip), 256 Angry Ground Stomp 1 for Burrow Burst (window 0–1.15, beat .37, right-arm nudge out 25), 172
+  Electrocution Reaction for hit (arms out; clampEnd), 181 Electrocuted Fall for defeat (window 3.3–5.35 + clampEnd: as
+  he settles face down the shovel creeps against his face; pinned).
+- BODY TYPE LESSON: short arms + a big head with a LOW muzzle = hands at chest height are ON his face. 15 of 21 tests
+  failed (241, 202, 199, 239, 104, 259, 214, 192 shovel through the head; 174, 171 hand on face; 184, 182...).
+  For round chibi animals, test low and wide moves first: ground stomps, crouching pushes, arms-out reactions.
+- BAKE BUG FIXED (champ_rigid.py): the limb-purity rule decided each mesh piece was "arm" or "leg" and moved all its
+  ties to that side. Digby's fur pieces each cover arm AND thigh, so his arm skin got tied to his thighs and stretched
+  into big flaps whenever an arm moved. Pieces that are genuinely part arm and part leg are now left alone (PURMIN), and
+  Digby skips the rule entirely. ALWAYS compare a bone-colour render of the baked model against the unbaked one.
+- Engine fixes that don't work for a face-down defeat: arm nudges, turning off the weapon floor lift (the shovel sank
+  30 cm into the floor). Ending the move just before the contact and holding it (clampEnd) did.
+- Effects (digby-fx3d.js, art/fx-digby-{clod,burst,mound}.webp, all on magenta, keyed): dirt burst + pebbles on the jab,
+  arcing clod that splats into a sooty cloud (Blind = dusty colour tint), mounds popping up along the floor then a big
+  eruption (Stun = the foe wobbles).
+- Cost: ~246 credits (48 redraws incl. one retry for a trowel-sized shovel, 45 models, 15 rigs, 66 move tests, 36 moves, 36 effect art).

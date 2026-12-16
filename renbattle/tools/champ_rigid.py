@@ -137,7 +137,13 @@ pur=0
 for root in np.unique(isl):
   m=np.where(isl==root)[0]
   if shell[m].any():continue
+  # Digby: his whole furry body (arms, legs, belly) is ONE piece; deciding 'arm piece or leg piece' for it turned all his
+  # arm skin into leg and it stretched into flaps. The rule is for small separate pieces (bracers, boots) only.
+  if CID!='kai' and len(m)>len(P)*.08:continue
   domb=[J2[v][int(np.argmax(W2[v]))] for v in m];fa=np.mean([d in ARMS for d in domb]);fl=np.mean([d in LEGS for d in domb])
+  # a piece that is genuinely part arm AND part leg (Digby's fur: the arm skin runs into the thigh skin) is left alone:
+  # forcing it to one side made his arm skin follow his thigh and stretch into flaps
+  if CID!='kai' and min(fa,fl)>float(os.environ.get('PURMIN','-1' if CID=='digby' else '.15')):continue
   if fa>0 and fl>0:
     _ld=np.full(len(m),9.0)
     for sd in ('Left','Right'):_ld=np.minimum.reduce([_ld,_segd(P[m],bp[sd+'UpLeg'],bp[sd+'Leg']),_segd(P[m],bp[sd+'Leg'],bp[sd+'Foot'])])
@@ -224,6 +230,7 @@ for root in np.unique(isl):
   c=C[m].mean(0)
   if not (_tlo<=np.median(tR[m])<=_thi):continue  # only along the trident itself, not the endless line through it
   if not shell[m].any() and ((np.median(distR[m])<.11 and c[0]>=c[1]-5 and c[0]<130 and c[1]<95) or (np.median(distR[m])<.085 and c[1]-c[0]<40)):handle|=m
+if os.environ.get('NOHANDLE'):handle[:]=False
 for v in np.where(handle)[0]:J2[v]=[RHi,0,0,0];W2[v]=[1,0,0,0]
 print('handle',handle.sum(),Counter(dom[handle]).most_common(3))
 # HARMONIC blend: transition pieces + 2 rings around shell and head edges get weights diffused from their fixed neighbours
