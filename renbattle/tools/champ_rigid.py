@@ -231,6 +231,9 @@ for root in np.unique(isl):
   if not (_tlo<=np.median(tR[m])<=_thi):continue  # only along the trident itself, not the endless line through it
   if not shell[m].any() and ((np.median(distR[m])<.11 and c[0]>=c[1]-5 and c[0]<130 and c[1]<95) or (np.median(distR[m])<.085 and c[1]-c[0]<40)):handle|=m
 if os.environ.get('NOHANDLE'):handle[:]=False
+# Digby: his grey-brown fur matched the 'handle' colours, so the lock took fur from his forearm and upper arm (226 points
+# on stage 1) and part of his shoulder followed the hand, sticking out in a wedge. Other champions: arm-led points stay arm.
+if CID!='kai':handle&=~np.array([d in ('RightArm','RightForeArm','RightShoulder') for d in dom])
 for v in np.where(handle)[0]:J2[v]=[RHi,0,0,0];W2[v]=[1,0,0,0]
 print('handle',handle.sum(),Counter(dom[handle]).most_common(3))
 # HARMONIC blend: transition pieces + 2 rings around shell and head edges get weights diffused from their fixed neighbours

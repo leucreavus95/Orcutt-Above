@@ -349,3 +349,12 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   the head jerks, the arms swing out, then it eases back with a small wobble. Tested 175 (static, then shovel in face),
   150 (shovel in face), 608 BeHit FlyUp (launches him 1 m up and lands him flat: too big for a hit). 9 credits.
   For chibi animals with big low faces, a code flinch is a good fallback when Meshy's hit reactions touch the face.
+- Albert, round 3 on Digby: (1) Shovel Jab looked goofy (262 bends down before striking): now 260 Push Forward and Stop
+  played 2.5x fast (new engine option CLIPS.speed={move:x}) = a quick two-handed lunge and pull-back; nudge slash fwd:50
+  keeps the level shovel under his chin. 96 Kung Fu Punch flailed the shovel through his head. 12 credits.
+  (2) A wedge stuck out of his right shoulder: the bake's weapon lock matched his grey-brown fur as "handle" and took
+  226 forearm/upper-arm points on stage 1. Now (all non-Kai champions) arm-led points are never part of the weapon lock.
+  (3) Stomp: his shovel fist rose to his cheek; nudge ward {side:'R',out:-25} (lower) clears it (5–6 cm).
+  MISTAKE TO AVOID: a regex edit of "nudge:{ward:{" matched KAI's line first (Kai comes earlier in CLIPS) and changed his
+  approved setting. Caught by the pixel check before publishing. Always anchor CLIPS edits to the champion's own entry
+  ("  digby:{use:") and pixel-check approved champions before every publish.

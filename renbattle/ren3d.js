@@ -45,20 +45,22 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // with the sword in his face), 147 (left fist on his face), 182 (backflip)
   arlo:{use:{idle:[0,1.87],slash:[.56,1.4],bolt:[.3,2.1],ward:[0,1.6],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
         beat:{slash:.13,slash2:.76,bolt:.45,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down','slash'],rootPin:true},
-  // Digby, the mole digger: 246 Idle 6, 262 Crouch and Push Forward (Shovel Jab: only the low lunging shove out of the
-  // crouch; the crouch itself bows his face onto the shovel), 280 Crouch Pick Throw Forward (Dirt-Clod Toss: the shovel
+  // Digby, the mole digger: 246 Idle 6, 260 Push Forward and Stop played 2.5x fast (Shovel Jab: a quick two-handed lunge
+  // and pull-back; 262's crouch-then-strike looked goofy), 280 Crouch Pick Throw Forward (Dirt-Clod Toss: the shovel
   // scrapes the floor as he scoops, then an overhand throw; cut before the follow-through that hits his head), 256 Angry Ground Stomp 1 (Burrow Burst), 172 Electrocution Reaction (hit: arms out), 181 Electrocuted Fall
   // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
   // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
-  digby:{use:{idle:[0,7.4],slash:[1.45,2.2],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
-         beat:{slash:.33,bolt:.88,scoop:.23,ward:.37},clampEnd:['hit','ward','down','bolt'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
-         // the stomp brings the shovel past his face once: swing the shovel arm out. His fall ends face down and the shovel
+  digby:{use:{idle:[0,7.4],slash:[0,2.3],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
+         beat:{slash:.6,bolt:.88,scoop:.23,ward:.37},speed:{slash:2.5},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+         // the stomp raises the shovel arm to his cheek: lower it a little. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
-         nudge:{ward:{side:'R',out:25},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
+         nudge:{ward:{side:'R',out:-25},slash:{fwd:50},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
   const CLAMPEND=(CLIPS[id]&&CLIPS[id].clampEnd)||[];
+  // CLIPS.<id>.speed={move:x}: play that move x times faster (Digby's jab is Meshy's slow two-handed push, sped up)
+  const SPEED=(CLIPS[id]&&CLIPS[id].speed)||{};
   const gl=await loadRenFile(stage,id);const root=skelClone(gl.scene);
   const CALM=(CLIPS[id]&&CLIPS[id].calm)||null,calmB=[];if(CALM)root.traverse(o=>{if(o.isBone&&(o.name==='Head'||o.name==='neck'))calmB.push([o,o.quaternion.clone()])});
   let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
@@ -148,7 +150,7 @@ export async function makeRen(stage,id='ren'){
   const api={root,blade,hand,mixer,stage,flexMeshes:flex,
     // play a move; loop moves (idle/walk/run) repeat, others play once then go back to idle
     play(name,{fade=.15,then='idle',done}={}){if(name==='hit'&&FLINCH){api.play('idle',{fade:.08});curName='hit';flT=0;flCb=()=>{curName='idle';done&&done();if(then&&then!=='idle')api.play(then)};return}if(flT>=0&&name!=='idle'){flT=-1;flCb=null}const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
-      a.reset();if(CLAMPEND.includes(name))a.timeScale=1;a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
+      a.reset();a.timeScale=SPEED[name]||1;a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
