@@ -252,6 +252,23 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
 19. Published copies need both rewrites: '../ → './ AND new URL('..') → new URL('./'). After publishing, check for failed loads (HTTP ≥400) and step through frames to see every skill's effects.
 20. Always state the current Meshy balance with each credit estimate.
 
+### Learned on Arlo (approved Dec 15, 2026)
+21. Strikes must READ as a swing: a big arc, fast. Never trim a strike down to whatever stays clear of the head if what's
+    left is a short poke. Look for another clean strike inside the same move (Arlo uses 92's chop + rising slash), and keep
+    the fade into a fast strike short (0.1 s). Judge it frame by frame with the moving camera close-up, not from numbers.
+22. Melee run-in: slow from a run to a walk over the last ~0.9 m, then strike. Stop distance fits the weapon (sword .85,
+    hammer .45, with the target at 1.9). Pin stepping strikes (rootMove + rootPin) so they don't drift into the target.
+23. clampEnd:[move] when a move is cut before a dangerous follow-through: it freezes at the window end while it fades out.
+24. Thrown effects: launch from the hand that actually throws or pushes, at the moment it's fully extended. Sprites are
+    centred, so put the tail at the hand (start half a length ahead).
+25. Buff shields cover the WHOLE body, hair and weapon included. Check every body point against the shield through the
+    whole move at every stage (0 outside). Albert likes the faceted crystal look (glowing edges), not a smooth bubble.
+26. Status tints (Chill etc.): blend the material colour, don't add coloured glow (red foxes turned pink).
+27. After rigging, render bone colours from behind: cloth or capes in the head colour below the neck are tied to the head
+    (the bake now moves them to Spine02 automatically, but check). A weapon reading "inside the head" in idle means a
+    wrong tie, not a real clip.
+28. Use 3–5 of Meshy's move tests on attacks first: sword/weapon combos clip chibi heads most often (Arlo: 5 of 8 failed).
+
 ## Fern (grove sprite healer, 5th champion, Dec 15 2026)
 - Moves: 244 idle, 136 Root Snare (two-handed forward push, window 0–1.4), 130 Seedburst (wide sweeping cast, window .15–2.1), 134 Rejuvenation Bloom (low channel, .3–3.2), 176 hit (.3–1.35), 183 defeat (falls backward on the spot).
 - Rejected moves: 137 (aims along the staff and the lantern goes into her cheek), 132/133/135 (staff up past the face), 129 (overhead).
