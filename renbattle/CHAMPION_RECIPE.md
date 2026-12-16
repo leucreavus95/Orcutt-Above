@@ -265,3 +265,21 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   - always run the moving-frame check (baked vs unbaked mesh extents per move)
 - Effects (fern-fx3d.js, art/fx-fern-{vine,seed,leaf,flower}.webp): opaque art on a solid magenta background, keyed out. Glowing seed art on black.
 - Cost: ~234 credits (36 redraws, ~45 models, 15 rigs, 48 move tests, 42 moves, 48 effect art).
+
+## Arlo (frost knight, sword, 6th champion, Dec 15 2026)
+- Moves: 245 idle (sword held forward, ready), 92 Double Combo Attack for Frost Cleave (first downward cut only,
+  window .6–.98, beat .22), 220 Shield Push Left for Ice-Lance Burst (left-palm shove, window .3–2.1, beat .44; lances
+  leave the LEFT palm), 365 Kneel on One Knee and Stand for Rune Ward (the clip STARTS kneeling: the 0.15 s fade reads as
+  dropping to one knee; window 0–1.6, beat .08), 177 hit, 188 defeat (pinned with rootMove+rootPin: it staggers 0.6 m forward).
+- Rejected (20 tests, 60 credits): 99 Reaping Swing, 241/202/199 weapon combos, 128 Heavy Hammer Swing (sword overhead or
+  through the head), 140/143 blocks (sword in his face), 147 Sword Parry (left fist on his face), 182 (backflip), 181.
+- NEW engine option clampEnd:[moves]: freezes a move at its window end while it fades out. Without it, Frost Cleave played on
+  into the cut-off second strike during the fade into the run home and the sword went 4 cm into his head.
+- NEW bake rule (champ_rigid.py, all non-Kai champions): Meshy tied Arlo's stage 3 half-cape (behind him, neck to hips)
+  to the HEAD bone, so it swung with his head (298 points). Points below the neck, behind the spine, still led by
+  Head/neck now move that weight to Spine02. Spot it with the bone-colour render: head colour below the neck.
+- Head-gap check on a stage reading "sword inside the head" in idle = some piece is tied to the head that isn't head.
+- Sword run-in distance: stop 0.85 (AT) instead of Crag's hammer reach .45 (the target is at 1.9).
+- Chill tint: lerp the foe's material colour toward ice blue (×0.4), don't add blue emissive (red foxes turned pink).
+- Effects (arlo-fx3d.js, art/fx-arlo-{lance,crystal,arc,rune}.webp): crystal on magenta (keyed), the rest on black.
+- Cost: ~240 credits (36 redraws, 45 models, 15 rigs, 60 move tests, 36 moves, 48 effect art).

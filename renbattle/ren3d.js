@@ -37,10 +37,18 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // Nyx: 242 Charged Slash (low sweeping cut), 97 Left Slash (sweeps the dagger out, open hand follows),
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
-       beat:{slash:.5,bolt:.55,ward:.54},anchor:['down']}};
+       beat:{slash:.5,bolt:.55,ward:.54},anchor:['down']},
+  // Arlo, the frost knight: 245 Idle 5 (sword held forward, ready), 92 Double Combo Attack (first downward cut only:
+  // its wind-up and second cut swing the sword through his head), 220 Shield Push Left (left palm shove, sword low),
+  // 365 Kneel on One Knee and Stand (starts on one knee, sword point down), 177 hit, 188 fall (staggers forward:
+  // pinned to his spot). Rejected: 99, 241, 202, 199, 128 (sword overhead or through the head), 140/143 (block poses
+  // with the sword in his face), 147 (left fist on his face), 182 (backflip)
+  arlo:{use:{idle:[0,1.87],slash:[.6,.98],bolt:[.3,2.1],ward:[0,1.6],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
+        beat:{slash:.22,bolt:.44,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down'],rootPin:true}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
+  const CLAMPEND=(CLIPS[id]&&CLIPS[id].clampEnd)||[];
   const gl=await loadRenFile(stage,id);const root=skelClone(gl.scene);
   const CALM=(CLIPS[id]&&CLIPS[id].calm)||null,calmB=[];if(CALM)root.traverse(o=>{if(o.isBone&&(o.name==='Head'||o.name==='neck'))calmB.push([o,o.quaternion.clone()])});
   let hand=null,fore=null,head=null;root.traverse(o=>{if(o.isBone&&o.name==='Head')head=o;if(o.isMesh){o.castShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='RightHand')hand=o;if(o.isBone&&o.name==='RightForeArm')fore=o});
@@ -130,11 +138,11 @@ export async function makeRen(stage,id='ren'){
   const api={root,blade,hand,mixer,stage,flexMeshes:flex,
     // play a move; loop moves (idle/walk/run) repeat, others play once then go back to idle
     play(name,{fade=.15,then='idle',done}={}){const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
-      a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
+      a.reset();if(CLAMPEND.includes(name))a.timeScale=1;a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();mixer.update(dt);snapBones();armNudge();headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);mixer.update(dt);snapBones();armNudge();headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;if(CALM&&CALM.look!=null)weight*=CALM.look;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -293,6 +301,9 @@ export async function makeRen(stage,id='ren'){
   // anchor and floor lifts never pile up on a finished (held) move
   // armNudge: CLIPS.<id>.nudge = {move:{out:deg, fwd:deg, down:deg}} turns both upper arms by a fixed amount during that move
   // (e.g. elbows out so guarding fists stay in front of the face instead of in it); blended with the move's weight
+  // clampEnd: CLIPS.<id>.clampEnd=[moves] freezes those moves at the end of their window, so while they fade out
+  // (e.g. into the run home) the clip doesn't play on into the part that was cut (Arlo's second cut goes through his head)
+  function clampEnd(dt){for(const n of CLAMPEND){const a=acts[n],u=USE[n];if(!a||!u||!a.isRunning())continue;if(a.time+dt*a.timeScale>=u[1]){a.time=u[1];a.timeScale=0}}}
   const NUDGE=(CLIPS[id]&&CLIPS[id].nudge)||{};const nArms={};root.traverse(o=>{if(o.isBone&&(o.name==='LeftArm'||o.name==='RightArm'))nArms[o.name]=o});
   function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
       root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const fw=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),rt=new THREE.Vector3(-1,0,0).applyQuaternion(rq);

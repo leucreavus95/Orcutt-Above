@@ -194,6 +194,17 @@ for root in np.unique(isl[inbox]):
 headv|=(_skin&~_hood&(P[:,1]>lo[1]+neckband))  # after the piece rule; the hood itself blends (see below)
 headv&=~_hood
 band=inbox&~headv
+# BACK CLOTH (Arlo stage 3): Meshy tied his half-cape (neck to hips, behind the body) to the Head bone, so it swung
+# with every head turn. Any point below the head still led by Head/neck moves those weights to the upper back.
+if CID!='kai':
+  _S2=ix['Spine02'];_hn={ix[n] for n in ('Head','head_end','neck','headfront') if n in ix}
+  _cape=np.array([d in ('Head','head_end','neck','headfront') for d in dom])&(P[:,1]<neck[1]-.04)&(P[:,2]*fwd<zc*fwd)&~headv
+  for v in np.where(_cape)[0]:
+    acc_={}
+    for k in range(4):
+      jb=int(J2[v,k]);jb=_S2 if jb in _hn else jb;acc_[jb]=acc_.get(jb,0)+W2[v,k]
+    it=sorted(acc_.items(),key=lambda x:-x[1])[:4]+[(0,0)]*4;J2[v]=[a for a,_ in it[:4]];W2[v]=[w for _,w in it[:4]]
+  print('back cloth moved off the head',int(_cape.sum()))
 for v in np.where(headv)[0]:J2[v]=[HD,0,0,0];W2[v]=[1,0,0,0]
 for v in np.where(band)[0]:
   f=(P[v,1]-lo[1])/neckband;acc_={}
