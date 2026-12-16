@@ -290,3 +290,11 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   fire at the peak (beat .45). (3) The ward shield must cover the WHOLE body incl. big chibi hair and the sword:
   a rounder dome (icosahedron detail 2) centred at 0.4 × height, sized from the real hair-top height, widened and
   shifted toward the sword side. Checked numerically: 0 body points outside the dome at every stage (/tmp/shieldchk.py).
+- Albert, round 2: (1) Frost Cleave "isn't swinging, the arm just moves up gently": trimming the move to stay clear of
+  the head had left only a short forward poke, and a 0.28 s fade blurred it. Now it plays 92's full combo, the chop down
+  plus the rising slash (window .56–1.4, chop at .13, rising slash at .76 = beat slash2), with a 0.1 s fade, pinned
+  (rootMove+rootPin). Head gap ≥1.9 cm. Effects: arc on the chop, a bigger upward arc plus the ice burst on the rising slash.
+  LESSON: don't trim a strike down to the part that stays clear of the head if what's left doesn't read as a swing. Look
+  for another clean strike inside the same move, and keep fades short on fast strikes.
+  (2) He preferred the faceted crystal shield (icosahedron detail 1 with glowing edges) to the smooth bubble. Kept the
+  faceted look, scaled 10% so its flat faces still cover the whole body (0 points outside at every stage).

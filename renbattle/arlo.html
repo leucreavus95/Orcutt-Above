@@ -92,7 +92,9 @@ function play(c,b,cb,next='idle'){act=c;actT=0;
   if(c==='slash'){seq={ph:'in',cb,b};me.play('run',{fade:.12});return}
   me.play(c,{then:next==='hold'?null:'idle',done:()=>{st.busy=false}});onBeat=cb;beat=b;fired=false}
 function skill(k){if(!me||st.busy)return;st.busy=true;const s=st.stage;
-  if(k==='slash')play('slash',BEAT.slash,()=>fx.frostCleave(s,foePos(0),FOES[0].h,()=>{hitFoe(0,'Frost Cleave');chill(0,3);fx.later(.35,()=>say(foePos(0).add(V(0,FOES[0].h+.5,0)),'Chill ×3','#9fe0ff'))}));
+  // two cuts: the gap between them comes from the move itself (chop at BEAT.slash, rising slash at BEAT.slash2)
+  if(k==='slash'){const u=CLIPS.arlo.use.slash,gap=(BEAT.slash2-BEAT.slash)*(u[1]-u[0]);
+    play('slash',BEAT.slash,()=>fx.frostCleave(s,foePos(0),FOES[0].h,()=>hitFoe(0,'Frost Cleave'),()=>{hitFoe(0,'');chill(0,3);fx.later(.35,()=>say(foePos(0).add(V(0,FOES[0].h+.5,0)),'Chill ×3','#9fe0ff'))},gap))}
   if(k==='bolt')play('bolt',BEAT.bolt,()=>fx.iceLance(s,leftPalm(foePos(0)),foePos(0),FOES[0].h,i=>{hitFoe(0,i===0?'Ice-Lance Burst':'');chill(0,1);if(i===2)say(foePos(0).add(V(0,FOES[0].h+.5,0)),'Chill','#9fe0ff')}));
   if(k==='ward')play('ward',BEAT.ward,()=>fx.runeWard(s,[{pos:me.root.position.clone(),h:[1.13,1.2,1.27][s-1],w:[.74,.8,.84][s-1],off:V(0,0,.14)},{pos:allyC.position.clone(),h:1.15,w:.55,scale:.9}],i=>{
     const p=(i?allyC.position:me.root.position).clone().add(V(i?-.25:.25,[1.55,1.4][i],0));fx.later(i*.45,()=>say(p,'+'+[16,19,22][s-1]+'% Shield','#bfe6ff'));fx.later(.9+i*.45,()=>say(p,'DEF Up','#e6f4ff'))}));
@@ -110,7 +112,7 @@ function frame(dt){me.update(dt);actT+=dt;if(!st.busy&&actT>.4)act='';
       // the last stretch: slow from a run to a walk so he gathers himself before the cut
       if(left<SLOW&&!seq.slow){seq.slow=true;me.play('walk',{fade:.25})}
       const sp=seq.slow?Math.max(1.1,SPD*Math.min(1,left/SLOW)):SPD;const d=Math.min(left,sp*dt);R.position.x+=d;
-      if(left-d<.02){R.position.x=AT;seq.ph='swing';me.play('slash',{fade:.28,then:null});onBeat=seq.cb;beat=seq.b;fired=false}}
+      if(left-d<.02){R.position.x=AT;seq.ph='swing';me.play('slash',{fade:.1,then:null});onBeat=seq.cb;beat=seq.b;fired=false}}
     else if(seq.ph==='swing'){if(me.progress()>=.97){seq.ph='turn';me.play('run',{fade:.15})}}
     else if(seq.ph==='turn'){if(turnTo(-FACE,16))seq.ph='back'}
     else if(seq.ph==='back'){turnTo(-FACE,16);if(runTo(HOME)){seq.ph='face';me.play('idle',{fade:.2})}}

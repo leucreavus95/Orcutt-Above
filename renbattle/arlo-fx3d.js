@@ -39,21 +39,24 @@ export class ArloFX{
     const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);o.rotation.x=-Math.PI/2;o.position.set(pos.x,.025,pos.z);o.renderOrder=2;o.scale.setScalar(.001);this.sc.add(o);
     return this.add({k:'rune',o,m,r,life,t:-delay})}
   // an ice shield: a faceted see-through dome over an ally
-  shield(pos,h,{delay=0,life=1.9,w=h*.46}={}){const g=new THREE.IcosahedronGeometry(1,2);
+  shield(pos,h,{delay=0,life=1.9,w=h*.46}={}){const g=new THREE.IcosahedronGeometry(1,1);
     const m=new THREE.MeshBasicMaterial({color:0x9fe6ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
     const wl=new THREE.LineBasicMaterial({color:0xe6fbff,transparent:true,opacity:0,blending:THREE.AdditiveBlending});
-    const o=new THREE.Group();o.add(new THREE.Mesh(g,m));o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,20),wl));o.position.set(pos.x,h*.4,pos.z);o.scale.set(.001,.001,.001);this.sc.add(o);
+    const o=new THREE.Group();o.add(new THREE.Mesh(g,m));o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),wl));o.position.set(pos.x,h*.4,pos.z);o.scale.set(.001,.001,.001);this.sc.add(o);
     return this.add({k:'shield',o,m,w:wl,wm:w,h,life,t:-delay})}
 
   // ---- the three skills ----
   // Frost Cleave: the cut lands on the target, then ice bursts up around its feet (more and bigger each stage)
-  frostCleave(st,target,h,onHit){const S=st-1,r=h*[.62,.7,.8][S];
-    this.arc(target.clone().add(V(-.05,h*.55,.02)),r,{flip:true});this.flash(target,1.8);this.shake=.12;
-    this.later(.08,()=>onHit&&onHit());
-    const n=[3,4,5][S],ch=h*[.62,.74,.88][S];
-    for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.4,d=i===0?0:rnd(.28,.4);const p=target.clone().add(V(Math.cos(a)*d,0,Math.sin(a)*d*.8));
-      this.crystal(p,i===0?ch:ch*rnd(.55,.75),{delay:.1+i*.05,flip:i%2===1,tilt:i===0?0:Math.cos(a)*.25})}
-    this.later(.12,()=>{this.shake=Math.max(this.shake,.18);this.flash(target,2.2)})}
+  frostCleave(st,target,h,onHit,onHit2,gap=.5){const S=st-1,r=h*[.62,.7,.8][S];
+    // cut 1, the chop down: a frost crescent wiped down across the target
+    this.arc(target.clone().add(V(-.05,h*.55,.02)),r*.9,{flip:true,tilt:.45});this.flash(target,1.5);this.shake=.08;
+    this.later(.06,()=>onHit&&onHit());
+    // cut 2, the rising slash: a crescent sweeping up the other way, and ice bursts up out of the floor
+    this.later(gap,()=>{this.arc(target.clone().add(V(-.05,h*.6,.02)),r*1.1,{flip:false,tilt:-.6});this.flash(target,2.2);this.shake=.16;onHit2&&onHit2();
+      const n=[3,4,5][S],ch=h*[.62,.74,.88][S];
+      for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.4,d=i===0?0:rnd(.28,.4);const p=target.clone().add(V(Math.cos(a)*d,0,Math.sin(a)*d*.8));
+        this.crystal(p,i===0?ch:ch*rnd(.55,.75),{delay:.04+i*.05,flip:i%2===1,tilt:i===0?0:Math.cos(a)*.25})}
+      this.later(.1,()=>{this.shake=Math.max(this.shake,.18);this.flash(target,2.4)})})}
   // Ice-Lance Burst: three lances leave his sword hand one after another and strike the target
   iceLance(st,from,target,h,onHit){const S=st-1,len=[.85,1.0,1.15][S];
     for(let i=0;i<3;i++){const b=target.clone().add(V(-.12,h*[.5,.66,.36][i],[0,.12,-.12][i]));const a=from.clone().add(V(0,[0,.08,-.06][i],[0,.06,-.06][i]));
@@ -82,7 +85,7 @@ export class ArloFX{
         if(u>=1){it.onHit&&it.onHit();dead=true}}
       else if(it.k==='rune'){const g=Math.min(1,it.t/.35);it.o.scale.setScalar(it.r*2*back(g));it.o.rotation.z+=dt*1.2;
         const f=it.t>it.life-.5?Math.max(0,(it.life-it.t)/.5):1;it.m.opacity=Math.min(1,g*1.5)*f*(.85+.15*Math.sin(it.t*9));dead=it.t>=it.life}
-      else if(it.k==='shield'){const g=Math.min(1,it.t/.4),b=back(g);it.o.scale.set(it.wm*b,it.h*.64*b,it.wm*b);it.o.rotation.y+=dt*.6;
-        const f=it.t>it.life-.45?Math.max(0,(it.life-it.t)/.45):1;it.m.opacity=.12*Math.min(1,g*2)*f;it.w.opacity=.32*Math.min(1,g*2)*f;dead=it.t>=it.life}
+      else if(it.k==='shield'){const g=Math.min(1,it.t/.4),b=back(g);it.o.scale.set(it.wm*b*1.1,it.h*.64*b*1.1,it.wm*b*1.1);it.o.rotation.y+=dt*.6;
+        const f=it.t>it.life-.45?Math.max(0,(it.life-it.t)/.45):1;it.m.opacity=.14*Math.min(1,g*2)*f;it.w.opacity=.5*Math.min(1,g*2)*f;dead=it.t>=it.life}
       if(dead){if(it.o){this.sc.remove(it.o);it.o.traverse&&it.o.traverse(c=>{c.geometry&&c.geometry.dispose&&c.geometry.dispose()})}this.items.splice(i,1)}}}
 }
