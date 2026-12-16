@@ -39,11 +39,11 @@ export class ArloFX{
     const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m);o.rotation.x=-Math.PI/2;o.position.set(pos.x,.025,pos.z);o.renderOrder=2;o.scale.setScalar(.001);this.sc.add(o);
     return this.add({k:'rune',o,m,r,life,t:-delay})}
   // an ice shield: a faceted see-through dome over an ally
-  shield(pos,h,{delay=0,life=1.9}={}){const g=new THREE.IcosahedronGeometry(1,1);
+  shield(pos,h,{delay=0,life=1.9,w=h*.46}={}){const g=new THREE.IcosahedronGeometry(1,2);
     const m=new THREE.MeshBasicMaterial({color:0x9fe6ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-    const w=new THREE.LineBasicMaterial({color:0xe6fbff,transparent:true,opacity:0,blending:THREE.AdditiveBlending});
-    const o=new THREE.Group();o.add(new THREE.Mesh(g,m));o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),w));o.position.set(pos.x,h*.5,pos.z);o.scale.set(.001,.001,.001);this.sc.add(o);
-    return this.add({k:'shield',o,m,w,h,life,t:-delay})}
+    const wl=new THREE.LineBasicMaterial({color:0xe6fbff,transparent:true,opacity:0,blending:THREE.AdditiveBlending});
+    const o=new THREE.Group();o.add(new THREE.Mesh(g,m));o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,20),wl));o.position.set(pos.x,h*.4,pos.z);o.scale.set(.001,.001,.001);this.sc.add(o);
+    return this.add({k:'shield',o,m,w:wl,wm:w,h,life,t:-delay})}
 
   // ---- the three skills ----
   // Frost Cleave: the cut lands on the target, then ice bursts up around its feet (more and bigger each stage)
@@ -57,11 +57,11 @@ export class ArloFX{
   // Ice-Lance Burst: three lances leave his sword hand one after another and strike the target
   iceLance(st,from,target,h,onHit){const S=st-1,len=[.85,1.0,1.15][S];
     for(let i=0;i<3;i++){const b=target.clone().add(V(-.12,h*[.5,.66,.36][i],[0,.12,-.12][i]));const a=from.clone().add(V(0,[0,.08,-.06][i],[0,.06,-.06][i]));
-      this.lance(a,b,len,{delay:i*.16,time:.3,onHit:()=>{this.flash(b,1.4);this.shake=Math.max(this.shake,.06);
+      this.later(i*.16,()=>this.flash(a,1.2));this.lance(a,b,len,{delay:i*.16,time:.3,onHit:()=>{this.flash(b,1.4);this.shake=Math.max(this.shake,.06);
         for(let k=0;k<[3,4,6][S];k++)this.shard(b,{size:[.1,.12,.14][S]});onHit&&onHit(i)}})}}
   // Rune Ward: a rune circle under each ally, an ice shield rises over them, small crystals ring the circle
   runeWard(st,allies,onEach){const S=st-1;
-    allies.forEach((A,i)=>{const d=i*.12,r=[.5,.56,.62][S]*(A.scale||1);this.rune(A.pos,r,{delay:d});this.shield(A.pos,A.h*[1.05,1.1,1.15][S],{delay:d+.25});
+    allies.forEach((A,i)=>{const d=i*.12,r=[.5,.56,.62][S]*(A.scale||1);this.rune(A.pos,r,{delay:d});this.shield(A.off?A.pos.clone().add(A.off):A.pos,A.h*1.2+.08,{delay:d+.25,w:A.w||A.h*.5});
       const n=[0,4,6][S];for(let k=0;k<n;k++){const a=k/n*Math.PI*2+.3;this.crystal(A.pos.clone().add(V(Math.cos(a)*r*.82,0,Math.sin(a)*r*.82)),A.h*.26,{delay:d+.3+k*.04,hold:1.1,flip:k%2===1})}
       this.later(d+.3,()=>onEach&&onEach(i))});this.flash(allies[0].pos,1.4)}
 
@@ -75,14 +75,14 @@ export class ArloFX{
         it.o.scale.set(hh*ar('crystal')*(it.flip?-1:1)*(.7+.3*k),hh*k,1);it.m.opacity=Math.min(1,g*3)*k;dead=k<=0}
       else if(it.k==='shard'){it.v.y-=7*dt;it.o.position.addScaledVector(it.v,dt);it.o.scale.set(it.size,it.size,1);it.m.opacity=1-u;dead=u>=1}
       else if(it.k==='arc'){const r=it.r*(1+.25*ease(u));it.o.scale.set(r*1.35*ar('arc')*(it.flip?-1:1),r*1.35,1);it.m.opacity=u<.25?u/.25:Math.max(0,1-(u-.25)/.75);dead=u>=1}
-      else if(it.k==='lance'){const p=it.a.clone().lerp(it.b,ease(u*.85+.15*u*u));it.o.position.copy(p);
+      else if(it.k==='lance'){const x0=it.b.clone().sub(it.a).normalize();const p=it.a.clone().lerp(it.b,ease(u*.85+.15*u*u)).addScaledVector(x0,it.len*.5*(1-u));it.o.position.copy(p);
         // align the card with the flight line, facing the camera as much as it can
         const x=it.b.clone().sub(it.a).normalize(),toC=cam?cam.position.clone().sub(p).normalize():V(0,0,1);const z=toC.sub(x.clone().multiplyScalar(toC.dot(x))).normalize(),y=z.clone().cross(x);
         it.o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));it.o.scale.set(it.len,it.len/ar('lance'),1);it.m.opacity=Math.min(1,u*6);
         if(u>=1){it.onHit&&it.onHit();dead=true}}
       else if(it.k==='rune'){const g=Math.min(1,it.t/.35);it.o.scale.setScalar(it.r*2*back(g));it.o.rotation.z+=dt*1.2;
         const f=it.t>it.life-.5?Math.max(0,(it.life-it.t)/.5):1;it.m.opacity=Math.min(1,g*1.5)*f*(.85+.15*Math.sin(it.t*9));dead=it.t>=it.life}
-      else if(it.k==='shield'){const g=Math.min(1,it.t/.4),s=it.h*.4*back(g);it.o.scale.set(s,s*1.05,s);it.o.rotation.y+=dt*.6;
+      else if(it.k==='shield'){const g=Math.min(1,it.t/.4),b=back(g);it.o.scale.set(it.wm*b,it.h*.64*b,it.wm*b);it.o.rotation.y+=dt*.6;
         const f=it.t>it.life-.45?Math.max(0,(it.life-it.t)/.45):1;it.m.opacity=.12*Math.min(1,g*2)*f;it.w.opacity=.32*Math.min(1,g*2)*f;dead=it.t>=it.life}
       if(dead){if(it.o){this.sc.remove(it.o);it.o.traverse&&it.o.traverse(c=>{c.geometry&&c.geometry.dispose&&c.geometry.dispose()})}this.items.splice(i,1)}}}
 }

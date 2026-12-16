@@ -283,3 +283,10 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
 - Chill tint: lerp the foe's material colour toward ice blue (×0.4), don't add blue emissive (red foxes turned pink).
 - Effects (arlo-fx3d.js, art/fx-arlo-{lance,crystal,arc,rune}.webp): crystal on magenta (keyed), the rest on black.
 - Cost: ~240 credits (36 redraws, 45 models, 15 rigs, 60 move tests, 36 moves, 48 effect art).
+- Albert's fixes (Dec 15): (1) the run straight into the cut felt rushed: the last 0.9 m slows from a run to a walk
+  (SLOW in arlo.html), then the cut fades in over 0.28 s; window start moved to .56 for more wind-up (still 2–6 cm clear).
+  (2) The ice lances looked like they came from his chest: the lance card is centred on its position, so start it half
+  its length ahead of the palm (tail at the hand). The palm push also swings across his body right after its peak:
+  fire at the peak (beat .45). (3) The ward shield must cover the WHOLE body incl. big chibi hair and the sword:
+  a rounder dome (icosahedron detail 2) centred at 0.4 × height, sized from the real hair-top height, widened and
+  shifted toward the sword side. Checked numerically: 0 body points outside the dome at every stage (/tmp/shieldchk.py).

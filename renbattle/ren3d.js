@@ -43,8 +43,8 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // 365 Kneel on One Knee and Stand (starts on one knee, sword point down), 177 hit, 188 fall (staggers forward:
   // pinned to his spot). Rejected: 99, 241, 202, 199, 128 (sword overhead or through the head), 140/143 (block poses
   // with the sword in his face), 147 (left fist on his face), 182 (backflip)
-  arlo:{use:{idle:[0,1.87],slash:[.6,.98],bolt:[.3,2.1],ward:[0,1.6],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
-        beat:{slash:.22,bolt:.44,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down'],rootPin:true}};
+  arlo:{use:{idle:[0,1.87],slash:[.56,.98],bolt:[.3,2.1],ward:[0,1.6],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
+        beat:{slash:.26,bolt:.45,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down'],rootPin:true}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
