@@ -46,15 +46,15 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   arlo:{use:{idle:[0,1.87],slash:[.56,1.4],bolt:[.3,2.1],ward:[0,1.6],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
         beat:{slash:.13,slash2:.76,bolt:.45,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down','slash'],rootPin:true},
   // Digby, the mole digger: 246 Idle 6, 262 Crouch and Push Forward (Shovel Jab: only the low lunging shove out of the
-  // crouch; the crouch itself bows his face onto the shovel), 257 Angry Ground Stomp 2 (Dirt-Clod Toss: scoop low, fling
-  // forward), 256 Angry Ground Stomp 1 (Burrow Burst), 172 Electrocution Reaction (hit: arms out), 181 Electrocuted Fall
+  // crouch; the crouch itself bows his face onto the shovel), 280 Crouch Pick Throw Forward (Dirt-Clod Toss: the shovel
+  // scrapes the floor as he scoops, then an overhand throw; cut before the follow-through that hits his head), 256 Angry Ground Stomp 1 (Burrow Burst), 172 Electrocution Reaction (hit: arms out), 181 Electrocuted Fall
   // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
   // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
-  digby:{use:{idle:[0,7.4],slash:[1.45,2.2],bolt:[0,1.83],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
-         beat:{slash:.33,bolt:.6,ward:.37},clampEnd:['hit','ward','down'],anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+  digby:{use:{idle:[0,7.4],slash:[1.45,2.2],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
+         beat:{slash:.33,bolt:.88,scoop:.23,ward:.37},clampEnd:['hit','ward','down','bolt'],floorTol:.08,floorSmooth:3,anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
          // the stomp brings the shovel past his face once: swing the shovel arm out. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
-         nudge:{ward:{side:'R',out:25},idle:{side:'R',out:12}}}};
+         nudge:{ward:{side:'R',out:25},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
@@ -349,11 +349,23 @@ export async function makeRen(stage,id='ren'){
     const w=hipsB.getWorldPosition(_bw);w.y+=-low;hipsB.parent.worldToLocal(w);hipsB.position.copy(w);api.bodyLift=-low;root.updateMatrixWorld(true)}
   // Floor: the very last step each frame. If any part of the weapon is below the floor, raise the weapon arm
   // the smallest amount that lifts it back onto the floor (no memory between frames, so it never lags).
-  function floorFix(){if(!armB||!wIdx.length)return;root.updateMatrixWorld(true);if(api.weaponLow()>=-.003)return;
+  // CLIPS.<id>.floorTol: how far the weapon may dip into the floor before the arm is lifted (Digby's shovel digs in a
+  // little when he scoops; lifting it at once swung it up into his face)
+  const FTOL=-((CLIPS[id]&&CLIPS[id].floorTol)||.003);
+  // CLIPS.<id>.floorSmooth: blend the floor lift in and out over a few frames instead of jumping to whatever arm turn
+  // the search finds first (Digby falls onto his shovel: the search flipped between very different turns frame to frame)
+  const FSMOOTH=(CLIPS[id]&&CLIPS[id].floorSmooth)||0;const _fsd=new THREE.Quaternion(),_fsI=new THREE.Quaternion();
+  function floorFix(){if(FSMOOTH)return floorFixSmooth();if(!armB||!wIdx.length)return;root.updateMatrixWorld(true);if(api.weaponLow()>=FTOL)return;
     _ax2.set(1,0,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));const aq=armB.quaternion.clone();let best=null;
     const axs=[_ax2.clone(),new THREE.Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())),new THREE.Vector3(0,1,0)];let bax=null;
-    for(let a=1;a<=120&&best===null;a+=2)for(const ax of axs){for(const sg of [1,-1]){armB.quaternion.copy(aq);turnBone(armB,ax,sg*a*Math.PI/180);root.updateMatrixWorld(true);if(api.weaponLow()>=-.003){best=sg*a;bax=ax;break}}if(best!==null)break}
+    for(let a=1;a<=120&&best===null;a+=2)for(const ax of axs){for(const sg of [1,-1]){armB.quaternion.copy(aq);turnBone(armB,ax,sg*a*Math.PI/180);root.updateMatrixWorld(true);if(api.weaponLow()>=FTOL){best=sg*a;bax=ax;break}}if(best!==null)break}
     armB.quaternion.copy(aq);if(best!==null){turnBone(armB,bax,best*Math.PI/180);root.updateMatrixWorld(true)}}
+  function floorFixSmooth(){if(!armB||!wIdx.length)return;root.updateMatrixWorld(true);const aq=armB.quaternion.clone();let want=_fsI;
+    if(api.weaponLow()<FTOL){_ax2.set(1,0,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()));let best=null,bax=null;
+      const axs=[_ax2.clone(),new THREE.Vector3(0,0,1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())),new THREE.Vector3(0,1,0)];
+      for(let a=1;a<=120&&best===null;a+=2)for(const ax of axs){for(const sg of [1,-1]){armB.quaternion.copy(aq);turnBone(armB,ax,sg*a*Math.PI/180);root.updateMatrixWorld(true);if(api.weaponLow()>=FTOL){best=sg*a;bax=ax;break}}if(best!==null)break}
+      armB.quaternion.copy(aq);if(best!==null){turnBone(armB,bax,best*Math.PI/180);want=aq.clone().invert().multiply(armB.quaternion);armB.quaternion.copy(aq)}}
+    const k=1-Math.exp(-(api._clearDt||1/30)*FSMOOTH);_fsd.slerp(want,k);armB.quaternion.copy(aq).multiply(_fsd);root.updateMatrixWorld(true)}
   // Keep the weapon out of the champion's own body and out of the floor. Each body part (head, chest,
   // hips, legs) is an ellipsoid fitted to the vertices its bone drives; the floor is y=0. If any part of the
   // weapon would be inside one, turn the wrist the smallest amount (5° steps, up to 150°) that clears it,

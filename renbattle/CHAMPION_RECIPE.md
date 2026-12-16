@@ -335,3 +335,13 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   arcing clod that splats into a sooty cloud (Blind = dusty colour tint), mounds popping up along the floor then a big
   eruption (Stun = the foe wobbles).
 - Cost: 243 credits (48 redraws incl. one retry for a trowel-sized shovel, 45 models, 15 rigs, 66 move tests, 36 moves, 36 effect art).
+- Albert, round 2 on Digby: (1) idle shovel slightly in his leg: nudge idle {side:'R',out:12}. (2) Dirt-Clod Toss
+  "scooped air": swapped 257 for 280 Crouch Pick Throw Forward (the shovel blade really scrapes the floor, then an
+  overhand throw; window .4–2.55, scoop .23, throw .88; dirt puff at the scoop). 398 put the shovel in his head. 12 credits.
+  Stage 1 still touches his chin with the top of the handle for ~0.3 s while he holds the clod (stages 2–3 clear).
+  (3) Defeat shovel "glitching": the floor fix searched for ANY arm turn that lifts the weapon out of the floor and
+  picked very different ones on neighbouring frames (35–40 cm jumps). New options: floorTol (how far the weapon may dip
+  in: .08 for a digging shovel) and floorSmooth (blend the floor lift in/out; 3) — now it moves like the fall itself.
+  (4) LESSON: rebuild lc.json EVERY time a move is swapped: the old corrections are keyed by move name and get applied
+  to the new move (they twisted his arm into his face).
+  (5) Hit 172 Electrocution Reaction "looks like dancing": rejected; needs a real recoil move.
