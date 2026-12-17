@@ -65,6 +65,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 #thinking i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--go);margin-left:3px;animation:dot 1s infinite}
 #thinking i:nth-child(2){animation-delay:.15s}#thinking i:nth-child(3){animation-delay:.3s}
 @keyframes dot{50%{opacity:.2}}
+#clipui{position:absolute;inset:0;z-index:4;cursor:pointer}
+#clipui .bar{position:absolute;left:0;right:0;height:11%;background:#000;transition:transform .25s ease}
+#clipui .bar.t{top:0;transform:translateY(-100%)}#clipui .bar.b{bottom:0;transform:translateY(100%)}
+#clipui.on .bar{transform:none}
+#clipui .cap{position:absolute;left:0;right:0;bottom:3%;text-align:center;font-weight:900;font-size:clamp(15px,2.6vw,26px);letter-spacing:.06em;text-transform:uppercase;color:#fff;opacity:0;transition:opacity .3s .15s;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+#clipui .cap i{font-style:normal;color:var(--gold);font-size:.75em}#clipui .cap span{font-family:serif;font-size:1.2em}
+#clipui.on .cap{opacity:1}
+#clipui #skip{position:absolute;right:12px;top:calc(11% + 10px);background:rgba(17,23,40,.7);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;opacity:0;transition:opacity .3s .4s}
+#clipui.on #skip{opacity:1}
 #rules{font-size:11px;color:var(--mute);text-align:center;padding:0 4px}
 /* narrow (phones, small windows): board on top; the two players side by side and the buttons underneath */
 @media (max-width:620px){
@@ -89,7 +98,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="promo" class="pop hide"><b>Promote your pawn</b><div class="row"></div></div>
     <div id="offer" class="pop hide"></div>
     <div id="end" class="pop hide"></div>
-    <div id="viewbtns"><button id="bView">Top view</button><button id="bFlip">Flip</button><button id="bTheme">Theme</button><button id="bSound">Sound on</button></div>
+    <div id="viewbtns"><button id="bView">Top view</button><button id="bFlip">Flip</button><button id="bTheme">Theme</button><button id="bSound">Sound on</button><button id="bClips">Clips on</button></div>
+    <div id="clipui" class="hide"><div class="bar t"></div><div class="bar b"></div><div class="cap"></div><button id="skip">Skip ▸</button></div>
     <div id="thinking" class="hide">Thinking<i></i><i></i><i></i></div>
   </div>
   <aside id="side">
@@ -363,6 +373,171 @@ function stepParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.age
   if(left<=0||p.m.position.y<-1){scene.remove(p.m);p.m.material.dispose();parts.splice(i,1)}}}
 let shake=0;
 
+/* ============================================================ battle clips
+   When one piece takes another, the game cuts to a short scene on a lit
+   stage: the attacker does its own combo on the victim, then the victim
+   shatters. Each attacker type has its own moves. Positions come from pure
+   functions of the clip's time, so a clip can be skipped or sped up safely. */
+let clipsOn=localStorage.getItem('oa.chess.clips')!=='0';
+const CLIP_GRACE=3600;   // online: the clock after a capture starts this much later, so watching costs nobody time
+const PNAME={p:'Pawn',n:'Knight',b:'Bishop',r:'Rook',q:'Queen',k:'King'};
+const arena=new THREE.Scene();arena.background=new THREE.Color(0x070a14);arena.fog=new THREE.Fog(0x070a14,8,17);arena.environment=scene.environment;
+arena.add(new THREE.HemisphereLight(0xc6d4ff,0x10131f,.55));
+const aKey=new THREE.SpotLight(0xfff1dc,90,24,.62,.55,2);aKey.position.set(-1.5,7.5,4.5);aKey.castShadow=true;aKey.shadow.mapSize.set(1024,1024);aKey.shadow.bias=-.0005;arena.add(aKey,aKey.target);
+const aRimA=new THREE.PointLight(0x5eead4,14,12,2),aRimB=new THREE.PointLight(0xff6b9a,14,12,2);aRimA.position.set(-3.2,2.2,-2.6);aRimB.position.set(3.2,2.2,-2.6);arena.add(aRimA,aRimB);
+const aFloorCv=document.createElement('canvas');aFloorCv.width=aFloorCv.height=1024;const aFloorTex=new THREE.CanvasTexture(aFloorCv);aFloorTex.colorSpace=THREE.SRGBColorSpace;
+const aFloor=new THREE.Mesh(new THREE.CircleGeometry(4.2,72),new THREE.MeshStandardMaterial({map:aFloorTex,roughness:.5,metalness:.05}));aFloor.rotation.x=-Math.PI/2;aFloor.receiveShadow=true;arena.add(aFloor);
+const aEdge=new THREE.Mesh(new THREE.RingGeometry(4.2,4.32,72),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.7}));aEdge.rotation.x=-Math.PI/2;aEdge.position.y=.002;arena.add(aEdge);
+function drawArena(){const T=THEMES[theme],g=aFloorCv.getContext('2d'),n=8,s=1024/n;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=(i+j)%2?T.dark:T.light;g.fillRect(i*s,j*s,s+1,s+1)}
+  const v=g.createRadialGradient(512,512,120,512,512,512);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.75,'rgba(0,0,0,.35)');v.addColorStop(1,'rgba(0,0,0,.85)');g.fillStyle=v;g.fillRect(0,0,1024,1024);
+  aFloorTex.needsUpdate=true;aEdge.material.color.set(T.hl)}
+const lerp=(a,b,t)=>a+(b-a)*t,clamp01=t=>Math.max(0,Math.min(1,t));
+const smt=(a,b,t)=>{t=clamp01((t-a)/(b-a));return t*t*(3-2*t)};
+// a quick strike: a small wind-up back, a snap forward (1 at t0), then a return
+const strike=(t,t0)=>{const d=t-t0;if(d<-.2||d>.3)return 0;if(d<-.07)return -.35*Math.sin((d+.2)/.13*Math.PI/2);if(d<0)return -.35+1.35*((d+.07)/.07);return 1-smt(0,.3,d)};
+const VX=1.0,AX=-2.4;
+/* ---- effects on the stage ---- */
+const fx=[];
+const addFx=(mesh,life,upd)=>{arena.add(mesh);fx.push({mesh,life,age:0,upd})};
+const glowMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const sparkGeo=new THREE.TetrahedronGeometry(.05),puffGeo=new THREE.SphereGeometry(.18,12,8),orbGeo=new THREE.SphereGeometry(.09,20,14);
+function sparks(x,y,z,color,n=16,sp=3){for(let i=0;i<n;i++){const m=new THREE.Mesh(sparkGeo,glowMat(color));m.position.set(x,y,z);const v=new THREE.Vector3(Math.random()-.5,Math.random()*.9,Math.random()-.5).normalize().multiplyScalar(sp*(.4+Math.random()*.8));
+  addFx(m,.45+Math.random()*.3,(f,dt)=>{v.y-=6*dt;m.position.addScaledVector(v,dt);m.rotation.x+=dt*12;m.material.opacity=1-f.age/f.life})}}
+function shock(x,z,color,size=2.6,y=.02){const m=new THREE.Mesh(new THREE.RingGeometry(.25,.36,56),glowMat(color));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);
+  addFx(m,.6,f=>{const k=f.age/f.life,s=1+k*size;m.scale.set(s,s,s);m.material.opacity=1-k})}
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),rg=g.createRadialGradient(64,64,0,64,64,64);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.25,'rgba(255,255,255,.55)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+// a burst of light: a soft glow that always faces the camera
+function flash(x,y,z,color,size=1.6,life=.35){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,y,z);
+  addFx(m,life,f=>{const k=f.age/f.life;m.scale.setScalar(.6+size*1.8*Math.sqrt(k));m.material.opacity=(1-k)})}
+function puff(x,z){const m=new THREE.Mesh(puffGeo,new THREE.MeshStandardMaterial({color:0x8a8070,transparent:true,roughness:1,depthWrite:false}));m.position.set(x,.12,z+(Math.random()-.5)*.3);
+  addFx(m,.7,f=>{const k=f.age/f.life;m.scale.setScalar(.6+k*1.6);m.position.y+=.004;m.material.opacity=.55*(1-k)})}
+function slashArc(x,y,tilt,color){const m=new THREE.Mesh(new THREE.TorusGeometry(.55,.035,8,48,Math.PI*1.1),glowMat(color));m.position.set(x,y,0);m.rotation.set(0,Math.PI/2,tilt);
+  addFx(m,.4,f=>{const k=f.age/f.life;m.rotation.z=tilt+k*1.4;m.material.opacity=1-k;m.scale.setScalar(1+k*.4)})}
+function beam(x0,y0,x1,y1,color,life=.35){const L=Math.hypot(x1-x0,y1-y0),m=new THREE.Mesh(new THREE.CylinderGeometry(.06,.1,L,16,1,true),glowMat(color));
+  m.position.set((x0+x1)/2,(y0+y1)/2,0);m.rotation.z=Math.atan2(y1-y0,x1-x0)-Math.PI/2;addFx(m,life,f=>{const k=f.age/f.life;m.scale.set(1+Math.sin(k*30)*.3,1,1+Math.sin(k*30)*.3);m.material.opacity=1-k*k})}
+function crownRing(x,color){const m=new THREE.Mesh(new THREE.TorusGeometry(.42,.04,10,48),glowMat(color));m.rotation.x=Math.PI/2;m.position.set(x,2.6,0);
+  addFx(m,.75,f=>{const k=f.age/f.life;m.position.y=2.6-1.7*smt(0,.8,k);m.scale.setScalar(1-.6*smt(.75,1,k));m.material.opacity=k>.9?(1-k)*10:1})}
+function burst(V,color){// the victim breaks apart
+  const p=V.position,mat=V.userData.body;for(let i=0;i<46;i++){const m=new THREE.Mesh(shardGeo,mat.clone());m.material.transparent=true;m.castShadow=true;
+    m.position.set(p.x+(Math.random()-.5)*.35,.15+Math.random()*1.0,p.z+(Math.random()-.5)*.35);m.scale.setScalar(.45+Math.random()*.7);
+    const v=new THREE.Vector3((Math.random()-.2)*4.5,2+Math.random()*4,(Math.random()-.5)*4.5),r=new THREE.Vector3(Math.random()*12,Math.random()*12,Math.random()*12);
+    addFx(m,1.6+Math.random()*.6,(f,dt)=>{v.y-=9.8*dt;m.position.addScaledVector(v,dt);if(m.position.y<.05){m.position.y=.05;v.y*=-.3;v.x*=.6;v.z*=.6}m.rotation.x+=r.x*dt;m.rotation.y+=r.y*dt;m.material.opacity=Math.min(1,(f.life-f.age)/.4)})}
+  flash(p.x,.7,p.z,color,1.4,.45);shock(p.x,p.z,color,3.4);sparks(p.x,.8,p.z,color,30,4.5)}
+/* ---- sounds for the clips ---- */
+function whoosh(dur=.25,f0=300,f1=1600,vol=.12){if(!soundOn)return;const a=ac();if(!a)return;const t=a.currentTime,n=a.createBufferSource(),buf=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=2;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.4);g.gain.linearRampToValueAtTime(0,t+dur);n.buffer=buf;n.connect(bp).connect(g).connect(a.destination);n.start(t)}
+function boom(f=70,vol=.5){if(!soundOn)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(f*2.5,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+.5);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.8);knock(110,.15,vol*.8,1.6)}
+const hitS=()=>{knock(150,.1,.55,1.3)};
+/* ---- the combos: step(c,t) poses the attacker; events fire as their time passes ---- */
+const CHOREO={
+ p:{dur:3.4,tA:.9,kill:2.3,slow:[2.05,2.6,.3],hits:[[1.05,.6],[1.35,.8]],
+  step(c,t){const A=c.A;let x,y=0,rz=0,ry=0;
+    if(t<.9){const u=t/.45,h=Math.floor(u),f=u-h;x=lerp(AX,-.72,Math.min(1,(h+f)/2));y=Math.sin(Math.PI*f)*.36;A.scale.set(1,1-.14*Math.max(0,1-f*5)*(h?1:0),1)}
+    else if(t<1.6){x=-.72;const s=strike(t,1.05)+strike(t,1.35);rz=-.6*s;x+=.18*Math.max(0,s);A.scale.set(1,1,1)}
+    else if(t<2.3){const u=(t-1.6)/.7;x=lerp(-.72,c.vx(2.3),u);y=Math.sin(Math.PI*u)*1.5;ry=u*Math.PI*4;rz=-.25*Math.sin(Math.PI*u)}
+    else{x=c.vx(2.3);const u=t-2.3;y=Math.abs(Math.sin(u*9))*.18*Math.exp(-u*5);A.scale.set(1,1-.2*Math.exp(-u*14),1)}
+    A.position.set(x,y,0);A.rotation.set(0,ry,rz)},
+  ev:[[.42,c=>{hitS();puff(c.A.position.x,0)}],[.88,c=>{puff(c.A.position.x,0)}],[1.05,c=>{hitS();sparks(c.V.position.x-.25,.6,0,0xffd166)}],[1.35,c=>{hitS();sparks(c.V.position.x-.25,.6,0,0xffd166,22)}],
+      [1.62,()=>whoosh(.6,200,1200)],[2.3,c=>{boom();burst(c.V,c.col)}]]},
+ n:{dur:3.8,tA:1.05,kill:2.95,slow:[2.7,3.2,.3],hits:[[1.7,.7],[2.0,.9]],
+  step(c,t){const A=c.A;let x,y=0,z=0,rz=0,ry=0;
+    if(t<1.05){const u=t/1.05;x=lerp(-2.6,-.85,u);y=Math.abs(Math.sin(u*3*Math.PI))*.3;rz=Math.sin(u*6*Math.PI)*.13}
+    else if(t<2.25){x=-.85;const rear=smt(1.05,1.45,t),st=Math.max(0,strike(t,1.7),strike(t,2.0));rz=.5*rear*(1-st)-.3*st;y=.06*rear;x+=.16*st}
+    else if(t<2.95){const u=(t-2.25)/.7;x=lerp(-.85,c.vx(2.95),u);z=Math.sin(Math.PI*u)*.9;y=Math.sin(Math.PI*u)*1.8;rz=-.35*u;ry=Math.sin(Math.PI*u)*.9}
+    else{x=c.vx(2.95);const u=t-2.95;y=Math.abs(Math.sin(u*8))*.15*Math.exp(-u*5)}
+    A.position.set(x,y,z);A.rotation.set(0,ry,rz)},
+  ev:[[.35,c=>{knock(220,.05,.3);puff(c.A.position.x,0)}],[.7,c=>{knock(220,.05,.3);puff(c.A.position.x,0)}],[1.05,c=>{knock(220,.05,.3)}],[1.25,()=>tone([330,440],.1,'sawtooth',.05)],
+      [1.7,c=>{hitS();shock(c.V.position.x,0,0xffd166,1.6);sparks(c.V.position.x-.25,.5,0,0xffd166)}],[2.0,c=>{hitS();shock(c.V.position.x,0,0xffd166,2);sparks(c.V.position.x-.25,.5,0,0xffd166,22)}],
+      [2.27,()=>whoosh(.7,150,1000)],[2.95,c=>{boom();burst(c.V,c.col)}]]},
+ b:{dur:3.6,tA:1.15,kill:2.75,slow:[2.45,2.95,.35],hits:[[1.35,.6],[1.65,.7]],
+  step(c,t){const A=c.A;let x,y=.03,z=0,rz=0,rx=0,ry=0;
+    if(t<1.15){const u=t/1.15;x=lerp(AX,-.7,smt(0,1,u));z=Math.sin(u*2*Math.PI)*.55;ry=u*Math.PI}
+    else if(t<1.95){x=-.7;ry=Math.PI;const a=strike(t,1.35),b=strike(t,1.65);rz=-.75*a;rx=.6*b;x+=.15*Math.max(0,a,b)}
+    else if(t<2.75){x=-.7;y=.03+.5*smt(1.95,2.3,t);ry=Math.PI+(t-1.95)*(t-1.95)*30}
+    else{x=-.7;y=.53*(1-smt(2.9,3.3,t));ry=Math.PI}
+    A.position.set(x,y,z);A.rotation.set(rx,ry,rz)},
+  ev:[[.1,()=>whoosh(.9,400,900,.06)],[1.35,c=>{hitS();slashArc(c.V.position.x,.75,.8,c.acc);sparks(c.V.position.x,.75,0,c.acc)}],[1.65,c=>{hitS();slashArc(c.V.position.x,.75,-.8,c.acc);sparks(c.V.position.x,.75,0,c.acc,22)}],
+      [2.0,()=>tone([523,659,784],.12,'sine',.08)],[2.42,c=>{beam(c.A.position.x,c.A.position.y+1.3,c.V.position.x,.7,c.acc,.4);flash(c.V.position.x,.7,0,c.acc,.6,.3)}],[2.6,c=>{beam(c.A.position.x,c.A.position.y+1.3,c.V.position.x,.7,0xffffff,.25)}],[2.75,c=>{boom(90);burst(c.V,c.acc)}]]},
+ r:{dur:3.6,tA:1.0,kill:2.45,slow:[2.2,2.65,.3],hits:[[1.0,1.3]],
+  step(c,t){const A=c.A;let x,y=0,rz=0,ry=0;
+    if(t<.35){x=AX-.3*smt(0,.35,t);rz=.18*smt(0,.35,t)}
+    else if(t<1.0){const u=(t-.35)/.65;x=AX-.3+(VX-.62-AX+.3)*u*u;rz=-.22;y=Math.abs(Math.sin(u*10*Math.PI))*.04}
+    else if(t<1.5){const u=(t-1.0)/.5;x=VX-.62-.25*Math.sin(Math.PI*Math.min(1,u*1.5));rz=-.22*(1-u)}
+    else if(t<2.45){const u=(t-1.5)/.95;x=lerp(VX-.75,c.vx(2.45),u);y=Math.sin(Math.PI*u)*2.2;ry=u*Math.PI;rz=.15*Math.sin(Math.PI*u)}
+    else{x=c.vx(2.45);const u=t-2.45;A.scale.set(1+.15*Math.exp(-u*12),1-.25*Math.exp(-u*12),1+.15*Math.exp(-u*12));ry=Math.PI}
+    A.position.set(x,y,0);A.rotation.set(0,ry,rz)},
+  ev:[[.4,c=>{whoosh(.6,120,500,.1);for(let i=0;i<6;i++)setTimeout(()=>clip&&puff(clip.A.position.x-.3,0),i*90)}],[1.0,c=>{boom(60,.55);sparks(c.V.position.x-.3,.5,0,0xffd166,28,4);flash(c.V.position.x-.3,.5,0,0xffd166,.6);c.shake=.18}],
+      [1.52,()=>whoosh(.5,150,900)],[2.45,c=>{boom(45,.7);burst(c.V,c.col);shock(c.V.position.x,0,0x9a8a70,5);for(let i=0;i<5;i++)puff(c.V.position.x+(Math.random()-.5)*1.5,(Math.random()-.5)*1.5);c.shake=.3}]]},
+ q:{dur:3.8,tA:1.0,kill:3.0,slow:[2.75,3.25,.3],hits:[[1.45,.5],[1.7,.6],[1.95,.7]],
+  step(c,t){const A=c.A;let x,y=.05,ry=0;
+    if(t<1.0){x=lerp(AX,-1.0,smt(0,1,t));ry=t*8}
+    else if(t<2.2){x=-1.0;ry=8+(t-1)*10;y=.08+.04*Math.sin(t*8)}
+    else if(t<3.0){x=-1.0;y=lerp(.08,.7,smt(2.2,2.8,t));ry=20+(t-2.2)*10+(t-2.2)*(t-2.2)*30}
+    else{x=-1.0;y=.7*(1-smt(3.1,3.5,t));ry=40}
+    A.position.set(x,y,0);A.rotation.set(0,ry,0);
+    // three golden orbs circle the queen, then strike one by one
+    c.orbs.forEach((o,i)=>{const T0=1.3+i*.25;o.visible=t>.3&&t<T0+.15;if(!o.visible)return;
+      const a=t*6+i*Math.PI*2/3,ox=x+Math.cos(a)*.55,oz=Math.sin(a)*.55,oy=1.0;
+      if(t<T0)o.position.set(ox,oy,oz);else{const u=(t-T0)/.15;o.position.set(lerp(ox,c.V.position.x,u),lerp(oy,.7,u),lerp(oz,0,u))}})},
+  ev:[[.3,()=>tone([880,1175],.1,'sine',.06)],[1.45,c=>{hitS();sparks(c.V.position.x,.7,0,c.acc)}],[1.7,c=>{hitS();sparks(c.V.position.x,.7,0,c.acc)}],[1.95,c=>{hitS();sparks(c.V.position.x,.7,0,c.acc,24)}],
+      [2.25,c=>{whoosh(.8,200,2000,.1);shock(c.A.position.x,0,c.acc,2)}],[2.55,c=>shock(c.A.position.x,0,c.acc,2.5)],[3.0,c=>{boom(80);burst(c.V,c.acc);flash(c.A.position.x,1.2,0,0xffffff,1,.3)}]]},
+ k:{dur:3.7,tA:1.3,kill:2.75,slow:[2.5,2.95,.32],hits:[[1.85,1.0]],
+  step(c,t){const A=c.A;let x,y=0;
+    if(t<1.3){const u=t/1.3*3,h=Math.min(2,Math.floor(u)),f=u-h;x=lerp(AX,-.8,(h+smt(0,.6,f))/3);y=Math.sin(Math.PI*Math.min(1,f/.6))*.12}
+    else if(t<1.85){x=-.8;y=t<1.7?.6*smt(1.3,1.7,t):.6*(1-(t-1.7)/.15)}
+    else{x=-.8;const u=t-1.85;A.scale.set(1+.12*Math.exp(-u*12),1-.18*Math.exp(-u*12),1+.12*Math.exp(-u*12))}
+    A.position.set(x,y,0);A.rotation.set(0,0,0);
+    if(c.accMat)c.accMat.emissiveIntensity=1+3*smt(.4,1.6,t)*(1-smt(2.8,3.3,t))},
+  ev:[[.45,c=>knock(140,.08,.4)],[.88,c=>knock(140,.08,.4)],[1.3,c=>knock(140,.08,.4)],[1.85,c=>{boom(55,.6);shock(c.A.position.x,0,c.acc,4.2);sparks(c.V.position.x-.2,.4,0,c.acc,26);c.shake=.2}],
+      [2.0,c=>{crownRing(c.V.position.x,c.acc);tone([392,523,659,784],.1,'triangle',.07)}],[2.75,c=>{boom(70);burst(c.V,c.acc);flash(c.V.position.x,1.4,0,0xffffff,.8,.3)}]]},
+};
+let clip=null;
+function startClip(at,ac,vt,vc,cb){
+  drawArena();fx.length=0;
+  const A=makePiece(ac,at),V=makePiece(vc,vt);
+  for(const g of[A,V]){g.rotation.order='ZYX';g.rotation.set(0,0,0);arena.add(g)}
+  // the victim gets its own materials so it can flash when hit
+  V.traverse(o=>{if(o.isMesh&&o.material===MATS[vc]){o.material=o.material.clone();V.userData.body=o.material}});
+  let accMat=null;A.traverse(o=>{if(o.isMesh&&o.material===ACC[ac]){o.material=o.material.clone();accMat=o.material;if(!THEMES[theme].neon){accMat.emissive.set(0xffc04d)}accMat.emissiveIntensity=0}});
+  if(vt==='n')V.rotation.y=Math.PI;V.position.set(VX,0,0);
+  const C=CHOREO[at],T=THEMES[theme];
+  const acc=T.neon?(ac==='w'?0x5eead4:0xff4fa8):0xffd166;
+  const c=clip={A,V,C,t:0,prev:-1,cb,col:vc==='w'?0xfff0d6:0xff9a6a,acc,shake:0,accMat,orbs:[],shot:-1,cp:new THREE.Vector3(),cl:new THREE.Vector3()};
+  if(at==='q')for(let i=0;i<3;i++){const o=new THREE.Mesh(orbGeo,glowMat(acc));o.visible=false;arena.add(o);c.orbs.push(o)}
+  // where the victim stands at time t (pushed back by each hit)
+  c.vx=t=>{let x=VX;for(const[h,k]of C.hits)if(t>h)x+=k*.28*(1-Math.exp(-(t-h)*9));return x};
+  const ui=$('clipui');ui.querySelector('.cap').innerHTML=`<span>${GLYPH[ac][at]}</span> ${PNAME[at]} <i>takes</i> ${PNAME[vt]} <span>${GLYPH[vc][vt]}</span>`;ui.classList.remove('hide');requestAnimationFrame(()=>ui.classList.add('on'));
+  stepClip(0);
+}
+function stepClip(dt){
+  const c=clip;if(!c)return;const C=c.C;
+  const sl=C.slow&&c.t>=C.slow[0]&&c.t<C.slow[1]?C.slow[2]:1;
+  c.t+=dt*sl;const t=c.t;
+  C.step(c,t);
+  // the victim: pushed back, rocking, flashing on each hit, then gone at the finisher
+  if(c.V.visible){let tilt=0,fl=0;for(const[h,k]of C.hits)if(t>h){const d=t-h;tilt+=k*(Math.exp(-d*6)*Math.sin(d*20)*.32+.2*Math.exp(-d*3));fl+=Math.exp(-d*12)*k}
+    c.V.position.x=c.vx(t);c.V.rotation.z=-tilt;const m=c.V.userData.body;if(m){m.emissive.setRGB(fl*.38,fl*.3,fl*.22)}}
+  for(const[te,fn]of C.ev)if(c.prev<te&&t>=te){if(te===C.kill)c.V.visible=false;try{fn(c)}catch(e){console.warn(e)}}
+  if(c.prev<C.kill&&t>=C.kill)c.V.visible=false;
+  c.prev=t;
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.age+=dt*sl;f.upd(f,dt*sl);if(f.age>=f.life){arena.remove(f.mesh);f.mesh.material.dispose();fx.splice(i,1)}}
+  // camera: four shots, cut between them like a replay
+  const ax=c.A.position.x,vx=c.V.visible?c.V.position.x:c.vx(C.kill);let shot,p,l;
+  if(t<C.tA){shot=0;p=[ax-.3,1.3,3.4];l=[ax+1.0,.55,0]}
+  else if(t<C.kill-.45){shot=1;const u=(t-C.tA)/Math.max(.1,C.kill-.45-C.tA),a=.55-u*1.15,m=(ax+vx)/2,ay=c.A.position.y;p=[m+Math.sin(a)*(3.3+ay*1.3),1.0+u*.5+ay*.25,Math.cos(a)*(3.3+ay*1.3)];l=[m,.62+ay*.75,0]}
+  else if(t<C.kill+.55){shot=2;p=[vx-1.9-c.A.position.y*.5,.5,1.75+c.A.position.y*.5];l=[vx-.1,.75+c.A.position.y*.55,0]}
+  else{shot=3;const u=smt(C.kill+.55,C.dur,t);p=[lerp(vx-1.0,-.2,u),lerp(1.1,2.5,u),lerp(2.6,5.4,u)];l=[(ax+vx)/2,.55,0]}
+  if(shot!==c.shot){c.shot=shot;c.cp.set(...p);c.cl.set(...l)}else{const k=Math.min(1,dt*6);c.cp.lerp(new THREE.Vector3(...p),k);c.cl.lerp(new THREE.Vector3(...l),k)}
+  c.shake=Math.max(0,c.shake-dt*.6);const sh=c.shake;
+  cam.position.set(c.cp.x+(Math.random()-.5)*sh,c.cp.y+(Math.random()-.5)*sh,c.cp.z+(Math.random()-.5)*sh);cam.up.set(0,1,0);cam.lookAt(c.cl);
+  if(t>=C.dur)endClip();
+}
+function endClip(silent){const c=clip;if(!c)return;clip=null;
+  for(const f of fx){arena.remove(f.mesh);f.mesh.material.dispose()}fx.length=0;arena.remove(c.A,c.V,...c.orbs);
+  const ui=$('clipui');ui.classList.remove('on');setTimeout(()=>{if(!clip)ui.classList.add('hide')},250);
+  placeCam();req();if(!silent&&c.cb)c.cb()}
+
 /* ============================================================ camera */
 const camS={th:flipped?Math.PI:0,ph:.7,d:15},camT={...camS};let topView=false,BASE_PH=.7,resized=false,orbit=null;
 function setView(){const base=flipped?Math.PI:0;camT.th=base+Math.round((camT.th-base)/(Math.PI*2))*Math.PI*2;camT.ph=topView?.02:BASE_PH;$('bView').textContent=topView?'3D view':'Top view';req()}
@@ -437,7 +612,7 @@ function squareUnder(e){pointer(e);
   // a tall piece can stand in front of the square behind it: try the pieces first
   const hits=ray.intersectObjects(Object.values(pieces),true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.sq)o=o.parent;if(o&&o.userData.sq)return o.userData.sq}
   plane.constant=0;if(!ray.ray.intersectPlane(plane,hit))return null;return sqAt(hit.x,hit.z)}
-const myTurn=()=>!over&&!busy&&game.turn()===ME_COLOR&&(!ONLINE||net.ready);
+const myTurn=()=>!over&&!busy&&!clip&&game.turn()===ME_COLOR&&(!ONLINE||net.ready);
 let dragging=null,downAt=null;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{ac();cv.setPointerCapture(e.pointerId);downAt={x:e.clientX,y:e.clientY,t:performance.now()};
@@ -477,23 +652,35 @@ function playMove(uci,mine,dropped){
   const info=game.move(uci);if(!info)return false;
   sel=null;hideArrow();lastMove=info;
   const g=pieces[info.from];delete pieces[info.from];
-  if(info.cap){const cg=pieces[info.capSq];if(cg){delete pieces[info.capSq];if(info.ep)shatter(cg);else setTimeout(()=>shatter(cg),dropped?0:140)}}
-  const land=()=>{
-    if(info.promo){scene.remove(g);const ng=makePiece(info.piece&8?'b':'w',info.promo);place(ng,info.to);ng.scale.setScalar(.01);scene.add(ng);pieces[info.to]=ng;
-      tween(.4,k=>{const s=.01+ease(k)*.99;ng.scale.setScalar(s)});ring(sx(info.to),sz(info.to),0xffd166);banner('Promoted to a '+{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[info.promo]+'!','gold')}
-    req()};
-  if(g){pieces[info.to]=g;if(dropped){place(g,info.to);g.position.y=0;land()}else animMove(g,info.to,g.userData.t==='n',land)}
+  // a capture cuts to a battle clip; the board jumps straight to the result underneath
+  const useClip=clipsOn&&!!info.cap&&!!g;
+  if(useClip){
+    const cg=pieces[info.capSq];if(cg){delete pieces[info.capSq];scene.remove(cg)}
+    pieces[info.to]=g;place(g,info.to);g.position.y=0;
+    if(info.promo){scene.remove(g);const ng=makePiece(info.piece&8?'b':'w',info.promo);place(ng,info.to);scene.add(ng);pieces[info.to]=ng}
+  }else{
+    if(info.cap){const cg=pieces[info.capSq];if(cg){delete pieces[info.capSq];if(info.ep)shatter(cg);else setTimeout(()=>shatter(cg),dropped?0:140)}}
+    const land=()=>{
+      if(info.promo){scene.remove(g);const ng=makePiece(info.piece&8?'b':'w',info.promo);place(ng,info.to);ng.scale.setScalar(.01);scene.add(ng);pieces[info.to]=ng;
+        tween(.4,k=>{const s=.01+ease(k)*.99;ng.scale.setScalar(s)});ring(sx(info.to),sz(info.to),0xffd166);banner('Promoted to a '+{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[info.promo]+'!','gold')}
+      req()};
+    if(g){pieces[info.to]=g;if(dropped){place(g,info.to);g.position.y=0;land()}else animMove(g,info.to,g.userData.t==='n',land)}
+  }
   if(info.rook){const r=pieces[info.rook[0]];delete pieces[info.rook[0]];if(r){pieces[info.rook[1]]=r;setTimeout(()=>animMove(r,info.rook[1],false),120)}}
-  // sounds and call-outs
-  if(info.check){SND.check();shake=.06}else if(info.cap)SND.cap();else if(info.castle)SND.castle();else SND.move();
   const st=game.status();
-  if(!st.over){if(info.check)banner('Check!','chk');else if(info.castle)banner('Castled');else if(info.ep)banner('En passant!','gold');
-    else if(info.cap&&(info.cap&7)===5)banner('Queen captured!','gold')}
   if(mine&&ONLINE)netAfterMove();
-  refresh();
-  if(st.over)finish(st);
-  else if(!ONLINE&&game.turn()===opp)botTurn();
   if(!ONLINE&&B&&B.progress)try{B.progress(game.moves.slice(),ME_COLOR)}catch(e){}
+  const after=()=>{
+    if(info.check){SND.check();shake=.06}else if(useClip){}else if(info.cap)SND.cap();else if(info.castle)SND.castle();else SND.move();
+    if(!st.over){if(info.check)banner('Check!','chk');else if(info.castle)banner('Castled');else if(info.ep)banner('En passant!','gold');
+      else if(info.promo&&useClip)banner('Promoted to a '+{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[info.promo]+'!','gold');
+      else if(info.cap&&(info.cap&7)===5&&!useClip)banner('Queen captured!','gold')}
+    refresh();
+    if(st.over)finish(st);
+    else if(!ONLINE&&game.turn()===opp)botTurn();
+  };
+  if(useClip){refresh();const T=' pnbrqk';startClip(T[info.piece&7],info.piece&8?'b':'w',T[info.cap&7],info.cap&8?'b':'w',after)}
+  else after();
   return true;
 }
 
@@ -530,7 +717,8 @@ const snow=()=>ch&&ch.now?ch.now():Date.now();
 const ci=c=>c==='w'?0:1;
 function netWrite(){if(!ch)return;try{ch.put({...net.mine})}catch(e){console.warn(e)}}
 function netOpp(){if(!ch||!ch.x)return null;for(const k in ch.x)if(k!==ch.me)return ch.x[k];return null}
-function remaining(c){const i=ci(c);if(!net.at||game.turn()!==c||over)return net.clk[i];return net.clk[i]-(snow()-net.at)}
+function lastGrace(){const n=game.caps.length;return n&&game.caps[n-1]?CLIP_GRACE:0}
+function remaining(c){const i=ci(c);if(!net.at||game.turn()!==c||over)return net.clk[i];return net.clk[i]-Math.max(0,snow()-net.at-lastGrace())}
 function netBeforeMove(){const rem=remaining(ME_COLOR);if(rem<=0){flagMe();return false}net.clk[ci(ME_COLOR)]=rem+INC;net.at=snow();return true}
 function netAfterMove(){Object.assign(net.mine,{mv:game.moves.join(' '),clk:net.clk.slice(),at:net.at,off:-1});netWrite()}
 function netInit(){
@@ -581,7 +769,7 @@ setInterval(()=>{if(!ONLINE)return;for(const c of['w','b']){const el=$('clk'+c);
 const REASON={checkmate:'by checkmate',stalemate:'Stalemate: no legal move, and no check',fifty:'50 moves with no capture or pawn move',repetition:'The same position came up three times',
   material:'Neither side has enough pieces left to checkmate',time:'on time',timeMaterial:'Time ran out, but the other side had too few pieces to ever checkmate',resign:'by resignation',agree:'Draw agreed',left:'Your opponent left the game',noshow:"Your opponent didn't join"};
 function finish(st){
-  if(over)return;over=st;sel=null;busy=false;$('thinking').classList.add('hide');hideOffer();$('promo').classList.add('hide');
+  if(over)return;if(clip)endClip(true);over=st;sel=null;busy=false;$('thinking').classList.add('hide');hideOffer();$('promo').classList.add('hide');
   if(ONLINE&&!net.mine.end){net.mine.end=st.reason;netWrite()}
   const draw=!st.winner&&st.reason!=='noshow',win=st.winner===ME_COLOR,result=st.reason==='noshow'?'void':draw?'draw':win?'win':'loss';
   const res={result,reason:st.reason,moves:game.moves.slice(),sans:game.sans.slice(),color:ME_COLOR,lvl:ONLINE?null:LVL,takebacks,hints:3-hintsLeft};
@@ -608,7 +796,10 @@ $('bFlip').onclick=()=>{flipped=!flipped;camT.th+=Math.PI;req()};
 $('bTheme').onclick=()=>{theme=(theme+1)%THEMES.length;localStorage.setItem('oa.chess.theme',theme);drawBoard();makeMats();showMarks();banner(THEMES[theme].name+' board')};
 const sb=()=>$('bSound').textContent=soundOn?'Sound on':'Sound off';sb();
 $('bSound').onclick=()=>{soundOn=!soundOn;localStorage.setItem('oa.chess.sound',soundOn?'1':'0');sb();if(soundOn)SND.move()};
-addEventListener('keydown',e=>{if(e.key==='Escape'){sel=null;showMarks()}if(e.key==='f'||e.key==='F')$('bFlip').click();if(e.key==='t'||e.key==='T')$('bView').click()});
+$('clipui').addEventListener('pointerdown',e=>{e.stopPropagation();endClip()});
+const cb2=()=>$('bClips').textContent=clipsOn?'Clips on':'Clips off';cb2();
+$('bClips').onclick=()=>{clipsOn=!clipsOn;localStorage.setItem('oa.chess.clips',clipsOn?'1':'0');cb2();banner(clipsOn?'Battle clips on':'Battle clips off')};
+addEventListener('keydown',e=>{if(clip&&(e.key===' '||e.key==='Escape'||e.key==='Enter')){e.preventDefault();endClip();return}if(e.key==='Escape'){sel=null;showMarks()}if(e.key==='f'||e.key==='F')$('bFlip').click();if(e.key==='t'||e.key==='T')$('bView').click()});
 
 /* ============================================================ loop */
 let lastT=performance.now();
@@ -621,6 +812,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/100
   if(shake>0){shake=Math.max(0,shake-dt*.25);moving=true}
   if(over&&over.winner===ME_COLOR&&!orbit&&!dragging){camT.th+=dt*.08;moving=true}
   if(glow.visible){glow.material.opacity=.55+Math.sin(t/180)*.35;moving=true}
+  if(clip){if(!window.__hold)stepClip(dt);if(clip)renderer.render(arena,cam);return}
   placeCam();
   if(anims.length||parts.length||moving||need){renderer.render(scene,cam);need=false}}
 
@@ -633,6 +825,7 @@ refresh();
 requestAnimationFrame(loop);
 if(ONLINE){$('moves').innerHTML=`<div class="empty" id="wait">Waiting for ${esc(oppInfo.name)} to join…</div>`;netInit()}
 else{const st=game.status();if(st.over)finish(st);else if(game.turn()===opp)setTimeout(botTurn,600);else banner(game.moves.length?'Welcome back: your move':`You're ${ME_COLOR==='w'?'White':'Black'} vs ${BOT.name}`)}
-window.__chessTest={game,playMove,finish,net,pieces,remaining,get over(){return over},cam,scene,renderer,req,camT,camS};
+window.__chessTest={game,playMove,finish,net,pieces,remaining,get over(){return over},cam,scene,renderer,req,camT,camS,startClip,get clip(){return clip},
+  clipSeek(t){while(clip&&clip.t<t-1e-6){const sl=clip.C.slow&&clip.t>=clip.C.slow[0]&&clip.t<clip.C.slow[1]?clip.C.slow[2]:1;stepClip(Math.min(.02,(t-clip.t))/sl)}if(clip)renderer.render(arena,cam)}};
 </script>
 </body></html>
