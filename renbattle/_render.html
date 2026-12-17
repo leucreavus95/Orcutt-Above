@@ -1,0 +1,13 @@
+<!doctype html><body style="margin:0;background:transparent"><script type="module">
+import * as THREE from '../three.module.min.js';import {makeRen,CLIP_USE} from './ren3d.js';
+const S=320,r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(S,S);r.setClearColor(0,0);r.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(r.domElement);
+const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xfff4e8,0x55405a,1.9));const d=new THREE.DirectionalLight(0xffffff,1.5);d.position.set(-2,4,5);sc.add(d);
+const cam=new THREE.OrthographicCamera(-.95,.95,1.6,-.3,.1,20);cam.position.set(0,0,6);
+window.renderClip=async(stage,clip,fps)=>{const ren=await makeRen(stage);sc.add(ren.root);ren.root.rotation.y=+(new URLSearchParams(location.search).get('rot')||.95);
+  const [a,b]=CLIP_USE[clip];const n=Math.max(2,Math.round((b-a)*fps));const out=[],tips=[];
+  ren.mixer.stopAllAction();const clipObj=ren.mixer._actions.map(x=>x.getClip()).find(c=>c.name===clip);const act=ren.mixer.clipAction(clipObj);act.reset().play();
+  for(let i=0;i<n;i++){const t=a+(b-a)*i/n;ren.mixer.setTime(t);ren.root.updateMatrixWorld(true);r.render(sc,cam);out.push(r.domElement.toDataURL('image/png'));
+    const p=ren.bladeTip().project(cam),h=ren.handPos().project(cam);tips.push([Math.round((p.x+1)/2*S),Math.round((1-p.y)/2*S),Math.round((h.x+1)/2*S),Math.round((1-h.y)/2*S)])}
+  sc.remove(ren.root);return {frames:out,tips,n}};
+window.__ready=true;
+</script></body>

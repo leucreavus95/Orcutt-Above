@@ -2001,7 +2001,8 @@ function packState(now){
    - the round trip is measured all the time and shown in the corner. */
 const SEND_MS=33;
 const net={echo:{},raws:{},gAuth:false,gRel:0,gSeen:0,relN:0,relSeen:{},auth:null,claimAt:0,revokeN:{},revokeUntil:{},rbx:0,rbz:0,last:0,buf:[],raw:null,inRaw:null,inLast:'',inSent:0,
-  iv:SEND_MS,jit:8,lastAt:0,delay:90,rtt:0,inAt:0,inTs:0,peerRtt:0,hist:[],fixX:0,fixZ:0,box:0,boz:0};
+  iv:SEND_MS,jit:8,lastAt:0,delay:90,rtt:0,inAt:0,inTs:0,peerRtt:0,hist:[],fixX:0,fixZ:0,box:0,boz:0,
+  tr:[],off:null,want:undefined,rt:undefined,lastApply:0};
 function netTick(now){
   if(!NET||!BRIDGE.ch)return;
   const ch=BRIDGE.ch;
@@ -2032,15 +2033,23 @@ function netTick(now){
       try{
         const st=JSON.parse(ch.oppState),got=ch.oppStateAt||now;
         // how steady are the updates? (smoothed gap between arrivals, and how much it wobbles)
-        if(net.lastAt){const gap=got-net.lastAt;net.jit+=(Math.abs(gap-net.iv)-net.jit)*0.1;net.iv+=(gap-net.iv)*0.1}
+        if(net.lastAt){const gap=got-net.lastAt;net.jit+=(Math.abs(gap-net.iv)-net.jit)*0.1}
         net.lastAt=got;
+        // time it by the HOST's clock (st.t), not by when it arrived: school wifi delivers updates in bunches, and
+        // blending by arrival time made players and the ball race and stop (the "teleporting"). The gap between
+        // the two clocks is the quickest trip seen lately; how much later than that updates tend to come decides
+        // how far behind we draw.
+        const ht=st.t||0,tr=net.tr,B0=net.buf;
+        if(B0.length){const g=ht-B0[B0.length-1].ht;if(g>0&&g<500)net.iv+=(g-net.iv)*0.1}
+        tr.push([got,got-ht]);while(tr.length&&got-tr[0][0]>6000)tr.shift();
+        let mn=Infinity;for(const v of tr)if(v[1]<mn)mn=v[1];net.off=mn;
+        const late=tr.map(v=>v[1]-mn).sort((a,b)=>a-b);
+        net.want=Math.max(40,Math.min(260,late[Math.floor((late.length-1)*0.95)]+net.iv+12));
         // round trip: our key press, the host's answer, minus how long the host sat on it
         const ec=echoOf(st);if(ec[0]){const r=got-ec[0]-(ec[1]||0);if(r>0&&r<3000)net.rtt=net.rtt?net.rtt+(r-net.rtt)*0.2:r}
-        net.buf.push({at:got,st});while(net.buf.length>12)net.buf.shift();
+        net.buf.push({at:got,ht,st});while(net.buf.length>40)net.buf.shift();
         ownCorrection(st,got);
       }catch(e){}}
-    // draw others behind by enough to ride out the wobble, but no more
-    const want=Math.max(45,Math.min(220,net.iv+net.jit*2.5+10));net.delay+=(want-net.delay)*0.05;
   }
 }
 /* ---------- the ball goes with whoever is on it ----------
@@ -2092,7 +2101,7 @@ function guestBall(now){
     if(myRev>net.gSeen&&now-net.gRel>800)net.gSeen=myRev;
     if(free&&!crowd&&now-net.gRel>350&&myRev<=net.gSeen&&d<BALL_REACH&&ball.y<1.0&&Math.abs(ball.x)<BOX.x-1.5){
       // carry on from where the ball is drawn, at the speed it's travelling
-      const B=net.buf,n=B.length;if(n>=2){const a=B[n-2],b=B[n-1],steps=Math.max(1,(b.at-a.at)/(1000/60));
+      const B=net.buf,n=B.length;if(n>=2){const a=B[n-2],b=B[n-1],steps=Math.max(1,(b.ht-a.ht)/(1000/60));
         ball.px=ball.x-(b.st.b[0]-a.st.b[0])/100/steps;ball.py=ball.y-(b.st.b[1]-a.st.b[1])/100/steps;ball.pz=ball.z-(b.st.b[2]-a.st.b[2])/100/steps}
       net.gAuth=true;net.gSeen=myRev;net.box=net.boz=0;
     }
@@ -2160,14 +2169,21 @@ function guestPredict(){
 // either side of that moment; past the newest one, they keep gliding on.
 function guestApply(now){
   const B=net.buf;if(!B.length)return;
-  const at=now-net.delay;let i=B.length-1;
-  while(i>0&&B[i-1].at>at)i--;
+  // the playback clock (in host time) runs `delay` behind the newest update. Through a short gap it glides on along
+  // the last heading; through a long wifi stall it slows right down instead of running out and freezing, then eases
+  // back up once the bunch of late updates lands, so nothing jumps.
+  const dt=net.lastApply?Math.min(100,now-net.lastApply):1000/60;net.lastApply=now;
+  if(net.want!==undefined){net.delay+=(net.want-net.delay)*Math.min(1,(net.want>net.delay?0.15:0.01)*dt/16.7);
+    const target=now-net.off-net.delay;
+    if(net.rt===undefined||Math.abs(target-net.rt)>800){if(net.rt!==undefined)net.snaps=(net.snaps|0)+1;net.rt=target}
+    else{const margin=B[B.length-1].ht-net.rt;net.rt+=dt*(margin<=-80?0.15:1+Math.max(-0.05,Math.min(0.15,(target-net.rt)/900)))}}
+  const at=net.rt===undefined?B[B.length-1].ht:net.rt;let i=B.length-1;
+  while(i>0&&B[i-1].ht>at)i--;
   let a=B[Math.max(0,i-1)],b=B[i],f;
-  const span=b.at-a.at;
-  if(at>B[B.length-1].at&&B.length>1){
-    // late: carry on along the last heading, for up to a fifth of a second
-    a=B[B.length-2];b=B[B.length-1];f=1+Math.min(200,at-b.at)/Math.max(16,b.at-a.at);
-  }else f=span>0?Math.max(0,Math.min(1,(at-a.at)/span)):1;
+  const span=b.ht-a.ht;
+  if(at>B[B.length-1].ht&&B.length>1){
+    a=B[B.length-2];b=B[B.length-1];f=1+Math.min(120,at-b.ht)/Math.max(16,b.ht-a.ht);
+  }else f=span>0?Math.max(0,Math.min(1,(at-a.ht)/span)):1;
   const A=a.st,Bs=b.st,L=(x,y)=>(x+(y-x)*f)/100;
   // during a replay or after the whistle the host's version is shown for everyone
   const all=replay.on||over||!!Bs.rp;
@@ -2209,6 +2225,8 @@ function guestApply(now){
   for(const e of st.ev||[])if(e[0]>evSeen){evSeen=e[0];handleEvent(e[1],e[2])}
   if(st.end&&!over){score=st.s.slice();endMatch()}
 }
+// test hook (only with ?dbg in the address): lets an automated test watch what this screen draws
+if(/[?&]dbg\b/.test(location.search))window.__rr={players,ball,get local(){return local},get net(){return net}};
 window.__netq=()=>({auth:net.gAuth,ga:net.auth?net.auth.slot:'',rev:JSON.stringify(net.revokeN),seen:net.gSeen,lastGR:net.buf.length?JSON.stringify(net.buf[net.buf.length-1].st.GR):'',lastGa:net.buf.length?net.buf[net.buf.length-1].st.ga:'-',fix:[+net.fixX.toFixed(2),+net.fixZ.toFixed(2)],rtt:Math.round(net.rtt),delay:Math.round(net.delay),jit:Math.round(net.jit),iv:Math.round(net.iv)});
 const pingEl=(()=>{const d=document.createElement('div');d.className='ping';document.body.appendChild(d);return d})();
 function showPing(){

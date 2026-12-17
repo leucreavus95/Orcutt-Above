@@ -184,6 +184,14 @@ button.item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .modal.duelm{width:min(520px,100%)}
 .duelgames{gap:8px;margin:4px 0 2px}
 .stage.soccerstage{height:min(72vh,640px);padding:0;overflow:hidden}
+.arena:has(.chessstage){max-width:1120px}.stage.chessstage{height:min(76vh,700px)}
+.chbots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.chbot{display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 10px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
+.chbot:hover:not(:disabled){transform:translateY(-2px);border-color:#5eead4}.chbot:disabled{opacity:.45;cursor:default}
+.chbot .g{font-size:40px;line-height:1.1;font-family:serif}.chbot .e{font-weight:800;color:#ffd166}.chbot .ok{color:#5eead4;font-weight:700;font-size:12px}
+.chbot.won{border-color:rgba(94,234,212,.45)}
+.chme{text-align:center;font-size:16px;margin:4px 0 10px}.chpend{text-align:center;margin:8px auto;max-width:460px}
+.chladwrap{max-height:52vh;overflow:auto}.chlad{width:100%}.chlad tr.me td{background:rgba(94,234,212,.12)}
 #soccerwrap{position:fixed;z-index:15;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
 .soccerframe{width:100%;height:100%;border:0;display:block;background:#0d1117}
 .duelbtn{width:100%;justify-content:center;border-color:rgba(255,95,162,.5);background:linear-gradient(180deg,rgba(255,95,162,.16),rgba(255,95,162,.05))}
@@ -605,29 +613,29 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612140652"></script>
-<script src="realm-art.js?v=202612140652"></script>
-<script src="realm-core.js?v=202612140652"></script>
-<script src="realm-ui.js?v=202612140652"></script>
-<script src="realm-battle.js?v=202612140652"></script>
-<script src="realm-figure.js?v=202612140652"></script>
-<script src="realm-creature.js?v=202612140652"></script>
-<script src="realm-hero.js?v=202612140652"></script>
-<script src="realm-roster.js?v=202612140652"></script>
-<script src="realm-scenes.js?v=202612140652"></script>
-<script src="realm-cut.js?v=202612140652"></script>
-<script src="realm-images.js?v=202612140652"></script>
-<script src="realm-worldart.js?v=202612140652"></script>
-<script src="realm-icons.js?v=202612140652"></script>
-<script src="meter.js?v=202612140652"></script>
-<script src="voice.js?v=202612140652"></script>
-<script src="video.js?v=202612140652"></script>
-<script src="soccer.js?v=202612140652"></script>
+<script src="realm-data.js?v=202612172132"></script>
+<script src="realm-art.js?v=202612172132"></script>
+<script src="realm-core.js?v=202612172132"></script>
+<script src="realm-ui.js?v=202612172132"></script>
+<script src="realm-battle.js?v=202612172132"></script>
+<script src="realm-figure.js?v=202612172132"></script>
+<script src="realm-creature.js?v=202612172132"></script>
+<script src="realm-hero.js?v=202612172132"></script>
+<script src="realm-roster.js?v=202612172132"></script>
+<script src="realm-scenes.js?v=202612172132"></script>
+<script src="realm-cut.js?v=202612172132"></script>
+<script src="realm-images.js?v=202612172132"></script>
+<script src="realm-worldart.js?v=202612172132"></script>
+<script src="realm-icons.js?v=202612172132"></script>
+<script src="meter.js?v=202612172132"></script>
+<script src="voice.js?v=202612172132"></script>
+<script src="video.js?v=202612172132"></script>
+<script src="soccer.js?v=202612172132"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612140652"></script>
+<script src="live.js?v=202612172132"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2133,6 +2141,145 @@ function rumbleCard(s){
      <h3>Recess Rumble 3D</h3><p class="muted arc-s">3D soccer against the computer or classmates.</p>
      <p class="arc-best"><span>W–L <b class="num">${r.w||0}</b>–<b class="num">${r.l||0}</b> · vs AI <b class="num">${ai.w||0}</b>–<b class="num">${ai.l||0}</b></span>${n?`<span class="dot-on">${n} online</span>`:''}</p>
      ${modeRow([{a:'rumbleAI',label:'1 vs AI',fee:aiFee(true),on:!aiPoor},{a:'rumbleOpen',v:'1v1',label:'1v1',fee:duelFee('soccer3d',true),on:live&&!poor,pri:true},{a:'rumbleOpen',v:'2v2',label:'2v2',fee:duelFee('soccer3d',true),on:live&&!poor,pri:true}],note)}</div>`}
+/* ---------- Chess 3D ----------
+   chess.html runs the board in a frame, like Recess Rumble 3D. It finds the
+   game through window.__chess: who is playing, the live connection (1v1) or
+   the computer's level, report(result) to record it the moment the game ends,
+   and close() to come back here. Ratings are Elo: everyone starts at 800, and
+   each computer level counts as a player with a fixed rating. */
+ARC_ART.chess=`<rect width="320" height="140" fill="#0f1730"/><circle cx="250" cy="20" r="60" fill="#2c3d72" opacity=".5"/>
+  <g transform="translate(160 132)">${Array.from({length:4},(_,r)=>Array.from({length:8},(_,f)=>{const w0=26+r*5,y=-r*20,x0=-(w0*4),c=(r+f)%2?'#a7774b':'#ead9b6';
+    const w1=26+(r+1)*5,x1=-(w1*4);return`<path d="M${x0+f*w0} ${y} L${x0+(f+1)*w0} ${y} L${x1+(f+1)*w1} ${y-20} L${x1+f*w1} ${y-20}Z" fill="${c}"/>`}).join('')).join('')}</g>
+  <g font-family="serif" text-anchor="middle"><text x="96" y="98" font-size="52" fill="#f3e9d8" stroke="#000" stroke-width="1.2">♔</text><text x="152" y="80" font-size="40" fill="#1d1a1f" stroke="#ffd166" stroke-width="1">♛</text>
+  <text x="210" y="100" font-size="46" fill="#f3e9d8" stroke="#000" stroke-width="1.2">♘</text><text x="250" y="76" font-size="34" fill="#1d1a1f" stroke="#ffd166" stroke-width="1">♜</text></g>
+  <text x="14" y="24" font-size="15" font-weight="900" fill="#ffd166" font-family="system-ui">CHESS 3D</text>`;
+const CH_BOTS=[{name:'Pip',elo:400,g:'♟',t:'Just learned the moves'},{name:'Scout',elo:700,g:'♞',t:'Knows the basics'},{name:'Sage',elo:1000,g:'♝',t:'A solid club player'},
+  {name:'Vex',elo:1300,g:'♜',t:'Sees your tricks coming'},{name:'Nova',elo:1600,g:'♛',t:'Plays like a champion'},{name:'Titan',elo:1900,g:'♚',t:'The final boss'}];
+const CH_RANKS=[[0,'Pawn','♟'],[600,'Knight','♞'],[800,'Bishop','♝'],[1000,'Rook','♜'],[1200,'Queen','♛'],[1400,'King','♚'],[1600,'Grandmaster','👑']];
+const chRank=e=>{let r=CH_RANKS[0];for(const x of CH_RANKS)if(e>=x[0])r=x;return r};
+// read-only view of a student's chess record (rendering must not write to the record)
+const chGet=s=>{const c=(s&&s.chess)||{};return{elo:c.elo??800,g:c.g|0,w:c.w|0,l:c.l|0,d:c.d|0,streak:c.streak|0,best:c.best??(c.elo??800),beat:c.beat|0,pend:c.pend||null,live:c.live||null}};
+const chRec=s=>{s.chess=s.chess||{};const c=s.chess;if(c.elo==null)c.elo=800;return c};
+const chessFee=list=>{if(!list&&isTeach())return 0;const v=+((state.settings.arcade||{}).chessFee??5);return v>0?Math.floor(v):0};
+const chessPrize=()=>{const v=+((state.settings.arcade||{}).chessPrize??5);return v>0?Math.floor(v):0};
+const chessAIFee=list=>{if(!list&&isTeach())return 0;const v=+((state.settings.arcade||{}).chessAIFee??0);return v>0?Math.floor(v):0};
+// Elo: new players move faster (K 40 for their first 20 games, then 24)
+function eloAfter(r,o,score,g){const k=g<20?40:24,e=1/(1+Math.pow(10,(o-r)/400));return Math.max(100,Math.round(r+k*(score-e)))}
+function chessApply(s,oppElo,score){const c=chRec(s),old=c.elo,now=eloAfter(old,oppElo,score,c.g|0);
+  c.elo=now;c.g=(c.g|0)+1;if(score===1){c.w=(c.w|0)+1;c.streak=Math.max(0,c.streak|0)+1}else if(score===0){c.l=(c.l|0)+1;c.streak=0}else c.d=(c.d|0)+1;
+  c.best=Math.max(c.best??old,now);return{old,now,delta:now-old}}
+const chOnline=s=>typeof duelReady==='function'&&duelReady()?duelOnline().filter(x=>!x.busy&&S(x.sid)&&S(x.sid).classId===s.classId).length:0;
+function chessCard(s){
+  const c=chGet(s),rk=chRank(c.elo),live=typeof duelReady==='function'&&duelReady(),fee=chessFee(),poor=s.coins<fee,af=chessAIFee(),n=chOnline(s);
+  const note=isTeach()?'Students pay these prices. You play free.':!live?'1v1 needs the live class site.':poor?`You need ${fee-s.coins} more coins to play a classmate.`:fee&&chessPrize()?`Beat a classmate to win <span class="coin num">${Math.min(fee,chessPrize())}</span> back.`:'';
+  return`<div class="panel arc-card"><div class="arc-frame">${arcArt('chess')}<span class="arc-new">3D · 1v1 · vs AI</span><button class="arc-info" data-a="chessLadder" aria-label="Chess ladder">🏆</button></div>
+     <h3>Chess 3D</h3><p class="muted arc-s">Real chess in 3D. Beat the computer, then climb the class ladder.</p>
+     <p class="arc-best"><span title="Your chess rating">${rk[2]} ${rk[1]} <b class="num">${c.elo}</b></span><span>W–L–D <b class="num">${c.w}</b>–<b class="num">${c.l}</b>–<b class="num">${c.d}</b></span>${n?`<span class="dot-on">${n} online</span>`:''}</p>
+     ${modeRow([{a:'chessAI',label:c.pend?'Continue':'vs Computer',fee:c.pend?0:chessAIFee(true),on:c.pend||s.coins>=af,pri:!live},{a:'chessOpen',label:'1v1',fee:chessFee(true),on:live&&!poor,pri:true}],note)}</div>`}
+/* the computer: pick a level */
+function chessPickScreen(s){
+  const c=chGet(s),rk=chRank(c.elo),af=chessAIFee(),poor=s.coins<af,p=c.pend,col=ui.chessColor||'w';
+  const bots=CH_BOTS.map((b,i)=>{const won=c.beat&(1<<i);return`<button class="chbot${won?' won':''}" data-a="chessStart" data-v="${i}" ${poor?'disabled':''}><span class="g">${b.g}</span><b>${b.name}</b><span class="num e">${b.elo}</span><span class="muted small">${esc(b.t)}</span>${won?'<span class="ok">✓ Beaten</span>':''}${i<=2?'<span class="muted small">Take-backs allowed</span>':''}</button>`}).join('');
+  return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Chess 3D · Play the computer</h3><button class="btn sm" data-a="chessQuit">Back to the arcade</button></div>
+   <p class="chme">${rk[2]} You're a <b>${rk[1]}</b> · rating <b class="num">${c.elo}</b>${c.g?` · ${c.w} W · ${c.l} L · ${c.d} D`:''}${c.streak>1?` · 🔥 ${c.streak} in a row`:''}</p>
+   ${p?`<div class="panel chpend"><b>You have a game in progress against ${esc(CH_BOTS[p.lvl].name)}.</b><div class="row" style="justify-content:center"><button class="btn pri" data-a="chessResume">Continue it</button></div><p class="muted small">Starting a new game counts that one as a loss.</p></div>`:''}
+   <div class="row" style="justify-content:center;gap:6px"><span class="muted">Play as</span>${[['w','White'],['r','Random'],['b','Black']].map(([v,l])=>`<button class="pill" data-a="chessColor" data-v="${v}" aria-pressed="${col===v}">${l}</button>`).join('')}</div>
+   <div class="chbots">${bots}</div>
+   <p class="muted" style="text-align:center">${af?`Each game costs <span class="coin num">${af}</span>. `:''}Every game changes your rating: beat a level rated above you for a big jump. ${poor?`<b class="bad">You need ${af} coins.</b>`:''}</p></div>`}
+function chessScreen(s){
+  const u=ui.chess;if(u.phase==='pick')return chessPickScreen(s);
+  const b=CH_BOTS[u.lvl];
+  return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Chess 3D · You vs ${esc(b.name)} <span class="muted">(${b.elo})</span></h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="chessLeave">Leave</button></div></div><div id="arcstage" class="stage arc soccerstage chessstage"></div><p class="muted" style="text-align:center">Click a piece, then a square (or drag it). Drag the background to turn the board. Leaving keeps your game: continue it any time.</p></div>`}
+// the frame, laid over the stage (same as Recess Rumble 3D, so moving the page never reloads it)
+function chessFrame(bridge){
+  if(AR.stop){soccerPlace();return}
+  window.__chess=bridge;
+  const w=document.createElement('div');w.id='soccerwrap';
+  const f=document.createElement('iframe');f.className='soccerframe';f.src='chess.html?v='+siteV();f.allow='autoplay; fullscreen';
+  w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
+  const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);const tick=setInterval(keep,400);
+  setTimeout(()=>{try{f.focus()}catch(e){}},300);
+  AR.stop=()=>{clearInterval(tick);removeEventListener('resize',keep);removeEventListener('scroll',keep,true);w.remove();window.__chess=null};
+}
+const chMe=s=>({name:s.name,svg:duelAvSVG(s.id),elo:chGet(s).elo});
+function chessMountAI(){
+  const host=document.getElementById('arcstage'),s=S(ui.sId),u=ui.chess;if(!host||!s||!u||u.phase!=='play')return;
+  chessFrame({mode:'ai',lvl:u.lvl,color:u.color,resume:u.resume||null,me:chMe(s),
+    progress(moves,color){const me=S(ui.sId);if(!me)return;const c=chRec(me);c.pend={lvl:u.lvl,color,moves:moves.slice(0,400),t:Date.now()};save()},
+    report(res){return chessAIReport(u,res)},
+    close(){if(AR.stop){AR.stop();AR.stop=null}ui.chess={phase:'pick'};render()}});
+}
+function chessAIReport(u,res){
+  const s=S(ui.sId);if(!s||u.recorded)return u.recorded||null;
+  const c=chRec(s);delete c.pend;
+  const b=CH_BOTS[u.lvl],score=res.result==='win'?1:res.result==='draw'?.5:0;
+  if(isTeach()){save();return u.recorded={note:'Teacher test game: ratings stay the same.'}}
+  const first=score===1&&!(c.beat&(1<<u.lvl));if(score===1)c.beat=(c.beat|0)|(1<<u.lvl);
+  const r=chessApply(s,b.elo,score);save();
+  return u.recorded={...r,badge:first?(u.lvl===5?'You beat Titan, the final boss! 👑':`First win against ${b.name}!`):''};
+}
+// a classmate: White is picked from the match id, so both players agree without asking
+const chWhiteIsA=mid=>([...String(mid)].reduce((h,ch)=>(h*31+ch.charCodeAt(0))|0,7)&1)===1;
+function chessMountDuel(s,d){
+  if(AR.stop){soccerPlace();return}
+  const opp=S(d.oppSid),color=(d.role==='a')===chWhiteIsA(d.mid)?'w':'b',free=duelTest(d.oppUid);
+  d.oppElo=chGet(opp).elo;d.myElo=chGet(s).elo;d.color=color;
+  // if this page closes mid-game, the next visit counts it as a loss
+  if(!free&&!isTeach()){chRec(s).live={mid:d.mid,opp:d.oppElo,t:Date.now()};save()}
+  chessFrame({mode:'duel',ch:DUEL.ch,color,clockMs:300000,incMs:2000,me:chMe(s),opp:{name:opp?opp.name:'Opponent',svg:duelAvSVG(d.oppSid),elo:d.oppElo},
+    report(res){return chessDuelReport(d,res)},
+    close(){chessDuelClose()}});
+}
+function chessDuelReport(d,res){
+  if(d.recorded)return d.recordedSum;
+  const s=S(ui.sId);d.recorded=res;if(!s)return null;
+  const c=chRec(s);delete c.live;
+  const fee=d.fee||0,free=duelTest(d.oppUid)||isTeach();let back=0,sum={};
+  if(res.result==='void'){back=fee;sum={note:'No rating change.'}}
+  else{const score=res.result==='win'?1:res.result==='draw'?.5:0;
+    back=score===1?Math.min(fee,chessPrize()):score===.5?Math.floor(fee/2):0;
+    sum=free?{note:'Teacher test game: ratings stay the same.'}:chessApply(s,d.oppElo??800,score)}
+  if(back){s.coins+=back}
+  if(fee)sum.coins=back?`+${back} coins back of your ${fee} entry`:`${fee} coin entry`;
+  d.back=back;d.res=res;d.sum=sum;d.recordedSum=sum;save();return sum;
+}
+function chessDuelClose(){const d=ui.duel;if(!d)return;if(AR.stop){AR.stop();AR.stop=null}
+  if(!d.recorded)chessDuelReport(d,{result:'loss',reason:'left'});
+  if(DUEL.ch){DUEL.ch.close(d.role==='a');DUEL.ch=null}
+  ui.duel={...d,phase:'over'};duelSetBusy(false);render()}
+// leaving from the site's own buttons (or another game starting)
+function chessDuelFinish(res){const d=ui.duel;if(!d.recorded)chessDuelReport(d,{result:res.left==='me'?'loss':res.win?'win':'loss',reason:res.left==='me'?'left':'left'});chessDuelClose()}
+// a chess match the page lost track of (closed tab, dead battery) counts as a loss on the next visit
+function chessLeftover(s){const c=s&&s.chess;if(!c||!c.live||ui.duel||isTeach())return;if(Date.now()-(c.live.t||0)<60000)return;
+  // still playing it in another tab or on another device: leave it alone
+  if(typeof DUEL!=='undefined'&&Object.values(DUEL.online||{}).some(p=>p&&p.sid===s.id&&p.busy))return;
+  const opp=c.live.opp??800;delete c.live;chessApply(s,opp,0);save();setTimeout(()=>toast('Your unfinished chess match counted as a loss.'),300)}
+function chessDuelScreen(s){
+  const d=ui.duel,nm=first(d.oppSid);
+  if(d.phase==='play')return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Chess 3D · You vs ${esc(nm)}</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="duelLeave">Leave match</button></div></div><div id="arcstage" class="stage arc soccerstage chessstage"></div><p class="muted" style="text-align:center">5 minutes each, plus 2 seconds every move. Checkmate ends the game on the spot. ${d.fee?`You paid ${d.fee} coins.`:''}</p></div>`;
+  const r=d.res||{},sum=d.sum||{},c=chGet(s);
+  const head=r.result==='void'?"Match cancelled":r.reason==='left'&&r.result==='loss'?'You left the match':r.result==='win'?(r.reason==='left'?`${esc(nm)} left. You win!`:'You win!'):r.result==='draw'?'Draw':`${esc(nm)} wins`;
+  return`<div class="arena duelover ${r.result==='win'?'won':''}" style="text-align:center">${miniAv(d.oppSid)}<h3 class="muted">Chess 3D vs ${esc(nameOf(d.oppSid))}</h3><h2 class="${r.result==='win'?'good':''}" style="font-size:44px;margin:0">${head}</h2>
+   ${sum.delta!=null?`<p class="big num">${sum.old} → ${sum.now} <span class="${sum.delta>=0?'good':'bad'}">${sum.delta>=0?'+':''}${sum.delta}</span></p>`:sum.note?`<p class="muted">${esc(sum.note)}</p>`:''}
+   ${sum.coins?`<p class="duelcoins">${esc(sum.coins)}</p>`:''}<p class="muted">Rating <b class="num">${c.elo}</b> · ${c.w} W · ${c.l} L · ${c.d} D</p>
+   <div class="row" style="justify-content:center"><button class="btn pri" data-a="duelRematch" ${s.coins<chessFee()?'disabled':''}>Rematch</button><button class="btn" data-a="chessLadder">Ladder</button><button class="btn" data-a="duelBack">Back to the arcade</button></div></div>`}
+/* the ladder: this class (live), and the whole school (published by the teacher's page) */
+// teacher's page: keep the published school ladder in step with the students' records
+function chessTopSync(){if(typeof LIVE==='undefined'||LIVE.role!=='teacher'||typeof lChessTop!=='function')return;
+  if(JSON.stringify(lChessTop(state))===JSON.stringify(state.chessTop||[]))return;clearTimeout(chessTopSync.t);chessTopSync.t=setTimeout(()=>{state.chessTop=lChessTop(state);save()},4000)}
+function chessLadderRows(list,meId){return list.length?`<table class="chlad"><thead><tr><th>#</th><th>Player</th><th></th><th>Rating</th><th>Games</th></tr></thead><tbody>${list.map((x,i)=>`<tr class="${x.sid===meId?'me':''}"><td class="num">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td><b>${esc(x.n)}</b>${x.c?`<span class="muted small"> · ${esc(x.c)}</span>`:''}</td><td title="${chRank(x.e)[1]}">${chRank(x.e)[2]}</td><td class="num"><b>${x.e}</b></td><td class="num muted">${x.g}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played a game yet. Be the first on the board.</p>'}
+function chessClassList(cid){return state.students.filter(x=>(!cid||x.classId===cid)&&x.chess&&(x.chess.g|0)>0).map(x=>({sid:x.id,n:x.name,e:chGet(x).elo,g:chGet(x).g,c:cid?'':((C(x.classId)||{}).name||'')})).sort((a,b)=>b.e-a.e||b.g-a.g)}
+function chessLadderSheet(){
+  const m=ui.modal,me=S(ui.sId),tab=m.tab||'class',teach=isTeach()&&ui.mode!=='student';
+  const cid=me?me.classId:ui.classId;
+  // the teacher sees everyone directly; students see the list the teacher's page keeps up to date
+  const school=teach||(isTeach()&&me)?chessClassList(null).slice(0,30):(state.chessTop||[]).map(x=>({...x,n:x.n,c:x.c}));
+  const list=tab==='school'?school:chessClassList(cid);
+  return`<div class="row" style="justify-content:space-between"><h3>🏆 Chess ladder</h3><button class="btn sm" data-a="close">Close</button></div>
+   <div class="row duelgames"><button class="pill" data-a="chessTab" data-v="class" aria-pressed="${tab==='class'}">${esc((C(cid)||{}).name||'My class')}</button><button class="pill" data-a="chessTab" data-v="school" aria-pressed="${tab==='school'}">All classes</button></div>
+   <div class="chladwrap">${chessLadderRows(list,me&&me.id)}</div>
+   <p class="muted small" style="margin:0">Everyone starts at 800. Win against higher-rated players (or computer levels) to climb faster. ${tab==='school'&&!isTeach()?'The all-classes board updates while your teacher has the site open.':''}</p>
+   <p class="muted small" style="margin:0">${CH_RANKS.map(r=>`${r[2]} ${r[1]} ${r[0]||''}${r[0]?'+':''}`).join(' · ')}</p>`}
 function arcArt(id){const a=ARC_ART[id];if(!a)return'';return`<svg class="arc-art" viewBox="0 0 320 140" aria-hidden="true"><defs><pattern id="arcHatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0" stroke="#fff" stroke-width="1"/></pattern></defs>${a}</svg>`}
 const AR={cv:null,stop:null,flap:null};
 function arcLeft(s){const a=state.settings.arcade;if(s.aDay!==today()){s.aDay=today();s.aPlays=0}return a.daily>0?Math.max(0,a.daily-s.aPlays):Infinity}
@@ -2141,6 +2288,7 @@ function arcStop(){if(AR.stop){AR.stop();AR.stop=null;save()}AR.flap=null;if(ui.
 function arcMount(){
   if(ui.duel)return duelMount();
   if(ui.rumble)return rumbleMount();
+  if(ui.chess)return chessMountAI();
   const host=document.getElementById('arcstage'),s=S(ui.sId),a=ui.arc;if(!host||!s||!a||a.phase!=='play')return;
   if(AR.stop){host.appendChild(AR.cv);return}
   const gm=ARCADE.find(x=>x.id===a.id);AR.cv=document.createElement('canvas');host.appendChild(AR.cv);
@@ -2157,20 +2305,21 @@ function arcButtons(s,g,again){
 const DUEL_GAMES={
   rally:{name:'Desk Rally',rule:'First to 5.'},
   soccer3d:{name:'Recess Rumble 3D',rule:'Red vs blue, first to 3 goals or the most after 5 minutes.'},
+  chess:{name:'Chess 3D',rule:'5 minutes each, plus 2 seconds a move. Checkmate always wins, even with seconds left. Counts for your rating.'},
 };
 const duelGameOf=d=>DUEL_GAMES[(d&&d.game)||'rally']?((d&&d.game)||'rally'):'rally';
 // Desk Rally: pay the entry, get 1 coin back per point. Recess Rumble 3D: pay
 // the entry (10), and the winner gets a prize (5) back.
 const isTeach=()=>typeof LIVE!=='undefined'&&LIVE.role==='teacher';
 // list=true gives the price students pay, even when the teacher (who plays free) is looking
-const duelFee=(g,list)=>{if(!list&&isTeach())return 0;const a=state.settings.arcade||{},f=+(g==='soccer3d'?(a.rumbleFee??10):(a.duelFee??10));return f>0?Math.floor(f):0};
+const duelFee=(g,list)=>{if(!list&&isTeach())return 0;const a=state.settings.arcade||{},f=+(g==='soccer3d'?(a.rumbleFee??10):g==='chess'?(a.chessFee??5):(a.duelFee??10));return f>0?Math.floor(f):0};
 // what one arcade play costs: Desk Rally solo has its own price, the rest share one
 const playCost=gid=>{const a=state.settings.arcade;if(gid==='pong'){const v=+(a.rallySolo??5);return v>0?Math.floor(v):0}return a.cost};
 // what is actually taken: nothing when the teacher plays from Student preview
 const payCost=gid=>isTeach()?0:playCost(gid);
 const aiFee=list=>{if(!list&&isTeach())return 0;const v=+((state.settings.arcade||{}).rumbleAIFee??5);return v>0?Math.floor(v):0};
 const rumblePrize=()=>{const v=+((state.settings.arcade||{}).rumblePrize??5);return v>0?Math.floor(v):0};
-const feeTxt=g=>{const f=duelFee(g);if(!f)return'Free to play.';return g==='soccer3d'?`${f} coins per match, and the winner gets ${rumblePrize()} back.`:`Entry ${f} coins, and you get 1 back for every point you score.`};
+const feeTxt=g=>{const f=duelFee(g);if(!f)return'Free to play.';if(g==='chess')return`${f} coins per match. Win to get ${Math.min(f,chessPrize())} back; a draw gets ${Math.floor(f/2)} back.`;return g==='soccer3d'?`${f} coins per match, and the winner gets ${rumblePrize()} back.`:`Entry ${f} coins, and you get 1 back for every point you score.`};
 const nameOf=sid=>{const x=S(sid);return x?x.name:'A classmate'};
 // Teacher: students online now, per class (live sign-in only).
 function tpOnline(){if(typeof TP==='undefined')return[];const out=[];state.classes.forEach(c=>{const list=tpList(c.id).filter(x=>{const st=S(x.sid);return st&&st.classId===c.id});if(list.length)out.push({c,list:list.sort((a,b)=>nameOf(a.sid).localeCompare(nameOf(b.sid)))})});
@@ -2307,7 +2456,7 @@ async function inviteAnswer(yes){
   const ok=await duelAnswer(v.fromUid,{mid:v.mid},yes?'go':'no');
   if(yes){if(ok)duelBegin({mid:v.mid,role:'b',oppUid:v.fromUid,oppSid:v.sid,game:v.game});else toast('That challenge expired.')}
 }
-function duelIsBusy(){return!!((ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(ui.rumble&&ui.rumble.phase==='play')||(ui.game&&!ui.game.over)||(typeof rlUI==='function'&&rlUI().b))}
+function duelIsBusy(){return!!((ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(ui.rumble&&ui.rumble.phase==='play')||(ui.chess&&ui.chess.phase==='play')||(ui.game&&!ui.game.over)||(typeof rlUI==='function'&&rlUI().b))}
 function duelBegin(d){
   leaveGame();if(DUEL.out)(DUEL.out.mode==='2v2'?duelCancel2():duelCancel());ui.modal=null;ui.invite=null;ui.mode='student';ui.sTab='arcade';
   const two=d.mode==='2v2',free=two?d.free:duelTest(d.oppUid);
@@ -2371,12 +2520,14 @@ function rumbleScreen(s){
 function duelMount(){
   const host=document.getElementById('arcstage'),s=S(ui.sId),d=ui.duel;if(!host||!s||!d||d.phase!=='play')return;
   if(duelGameOf(d)==='soccer3d')return soccerMount(host,s,d);
+  if(duelGameOf(d)==='chess')return chessMountDuel(s,d);
   if(AR.stop){host.appendChild(AR.cv);return}
   AR.cv=document.createElement('canvas');host.appendChild(AR.cv);
   AR.stop=pongGame(AR.cv,s,res=>{AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})},false,{ch:DUEL.ch,role:d.role,oppUid:d.oppUid,oppName:nameOf(d.oppSid)});
 }
 function duelFinish(res){
   const d=ui.duel;if(!d||d.phase!=='play')return;
+  if(duelGameOf(d)==='chess')return chessDuelFinish(res||{});
   if(AR.stop){AR.stop();AR.stop=null}
   const s=S(ui.sId),fee=d.fee||0,soc=duelGameOf(d)==='soccer3d';
   // Recess Rumble 3D: the winner (or whoever is left when the other quits) gets the prize back
@@ -2399,6 +2550,7 @@ function duelScreen2(s){
 }
 function duelScreen(s){
   if(ui.duel&&ui.duel.mode==='2v2')return duelScreen2(s);
+  if(duelGameOf(ui.duel)==='chess')return chessDuelScreen(s);
   const d=ui.duel,nm=nameOf(d.oppSid);
   const G=DUEL_GAMES[duelGameOf(d)],soc=duelGameOf(d)==='soccer3d',team=d.role==='a'?'red':'blue';
   if(d.phase==='play'&&soc)return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>${G.name} · You vs ${esc(first(d.oppSid))}</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="duelLeave">Leave match</button></div></div><div id="arcstage" class="stage arc soccerstage"></div><p class="muted" style="text-align:center">You're <b style="color:${team==='red'?'#ff5a68':'#4f9bff'}">${team.toUpperCase()}</b>. ${esc(G.rule)}${d.fee?` Win to get ${Math.min(d.fee,rumblePrize())} coins back.`:''} Click the game first, then W A S D to run, hold J to shoot, Space to jump, Shift to slide.${d.fee?` You paid ${d.fee} coins.`:''}</p></div>`;
@@ -2411,13 +2563,15 @@ function sArcade(s){
   const a=state.settings.arcade,left=arcLeft(s),games=ARCADE.filter(g=>!a.off[g.id]),lim=a.daily>0?`${left} of ${a.daily} plays left today.`:'';
   if(ui.duel)return duelScreen(s);
   if(ui.rumble)return rumbleScreen(s);
+  if(ui.chess)return chessScreen(s);
+  chessLeftover(s);
   if(ui.arc&&ui.arc.phase==='play'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>${esc(gm.name)}</h3><button class="btn sm" data-a="arcQuit">${gm.saves?'Save and quit':'Give up'}</button></div><div id="arcstage" class="stage arc ${gm.tall?'tall':''}"></div><p class="muted" style="text-align:center">${esc(gm.hint)}</p></div>`}
   if(ui.arc&&ui.arc.phase==='over'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena" style="text-align:center"><h3 class="muted">${esc(gm.name)}</h3><p class="big num reveal">${ui.arc.score}</p><p class="muted">${esc(gm.unit)}${ui.arc.info?' · '+esc(ui.arc.info):''}</p><p class="${ui.arc.nb?'good':'muted'}">${ui.arc.nb?'New personal best':'Your best: '+arcBest(s,gm.id)}</p>${arcButtons(s,gm,true)}<div class="row" style="justify-content:center"><button class="btn" data-a="arcQuit">Back to the arcade</button></div>${lim?`<p class="muted">${lim}</p>`:''}</div>`}
   return`<div class="spread"><div><h2>Arcade</h2><p class="muted">Spend coins for one play. One play is one life. ${lim}</p></div><span class="pill"><span class="coin num">${s.coins}</span></span></div>
   <div class="arc-grid">${games.map(g=>{const top=arcTop(g.id,s.classId,1)[0];return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.id==='pong'?'<span class="arc-new">Solo · 1v1</span>':''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
      <h3>${esc(g.name)}</h3><p class="muted arc-s">${esc(g.s||'')}</p>
      <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='pong'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${rallyGo(s,g).n?`<span class="dot-on">${rallyGo(s,g).n} online</span>`:''}`:top&&arcBest(top,g.id)?`<span>Class <b class="num">${arcBest(top,g.id)}</b></span>`:''}</p>
-     ${g.id==='pong'?rallyGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`}).join('')}${a.off.soccer3d?'':rumbleCard(s)}
+     ${g.id==='pong'?rallyGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`}).join('')}${a.off.soccer3d?'':rumbleCard(s)}${a.off.chess?'':chessCard(s)}
    <div class="panel arc-card arc-soon"><h3 class="muted">More games coming</h3><p class="muted">New cabinets get added over time.</p></div></div>`;
 }
 function tArcade(){
@@ -2426,9 +2580,11 @@ function tArcade(){
   <div class="stack"><div class="bgrid"><div class="panel stack"><h3>Access</h3><label class="chk"><input type="checkbox" id="set-arc" data-c="set" data-k="arcade.on" data-t="bool"${a.on?' checked':''}>Arcade is open to students</label>
     <div class="row"><label class="f">Coins per play (other arcade games)<input type="number" id="set-acost" data-c="set" data-k="arcade.cost" data-t="int" value="${a.cost}" min="0"></label><label class="f">Plays per student per day (0 = no limit, the current setting)<input type="number" id="set-aday" data-c="set" data-k="arcade.daily" data-t="int" value="${a.daily}" min="0"></label></div>
     <div class="row"><label class="f">Desk Rally solo cost<input type="number" id="set-rsolo" data-c="set" data-k="arcade.rallySolo" data-t="int" value="${a.rallySolo??5}" min="0" max="50"></label><label class="f">Desk Rally 1v1 entry (coins)<input type="number" id="set-dfee" data-c="set" data-k="arcade.duelFee" data-t="int" value="${a.duelFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D cost per match<input type="number" id="set-rfee" data-c="set" data-k="arcade.rumbleFee" data-t="int" value="${a.rumbleFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D vs computer cost<input type="number" id="set-raifee" data-c="set" data-k="arcade.rumbleAIFee" data-t="int" value="${a.rumbleAIFee??5}" min="0" max="50"></label><label class="f">Recess Rumble 3D winner gets back<input type="number" id="set-rprize" data-c="set" data-k="arcade.rumblePrize" data-t="int" value="${a.rumblePrize??5}" min="0" max="50"></label></div>
+    <div class="row"><label class="f">Chess 3D 1v1 entry (coins)<input type="number" id="set-cfee" data-c="set" data-k="arcade.chessFee" data-t="int" value="${a.chessFee??5}" min="0" max="50"></label><label class="f">Chess 3D winner gets back<input type="number" id="set-cprize" data-c="set" data-k="arcade.chessPrize" data-t="int" value="${a.chessPrize??5}" min="0" max="50"></label><label class="f">Chess 3D vs computer cost<input type="number" id="set-caifee" data-c="set" data-k="arcade.chessAIFee" data-t="int" value="${a.chessAIFee??0}" min="0" max="50"></label></div>
     <p class="muted">Both players pay the entry when a duel starts and get 1 coin back for every point they score, up to the entry. The winner breaks even and nobody can come out ahead, so losing on purpose never pays. Set it to 0 to make duels free.</p>
     <p class="muted">Switch the arcade off during work time and on as a reward. It disappears from the student menu while it is off.</p></div>
-   <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><p class="muted">More games will be listed here as they are added.</p></div></div>
+   <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><label class="chk"><input type="checkbox" id="ag-chess" data-c="arcOn" data-v="chess"${a.off.chess?'':' checked'}>Chess 3D (vs computer and live 1v1)</label><p class="muted">More games will be listed here as they are added.</p></div></div>
+   <div class="panel scroll"><h3 style="margin-bottom:8px">Chess 3D ladder</h3>${(()=>{const L=chessClassList(null);return L.length?`<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Rating</th><th>W–L–D</th></tr></thead><tbody>${L.slice(0,40).map((x,i)=>{const st=S(x.sid),c=chGet(st);return`<tr><td class="num">${i+1}</td><td><b>${esc(x.n)}</b> <span class="muted small">${chRank(x.e)[1]}</span></td><td class="muted">${esc((C(st.classId)||{}).name||'')}</td><td class="num"><b>${x.e}</b></td><td class="num">${c.w}–${c.l}–${c.d}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'})()}<p class="muted small">Everyone starts at 800. Games against the computer count too: each level plays at a fixed rating (Pip 400 up to Titan 1900). Students' "All classes" board shows the top 30 and updates while you have the site open.</p></div>
    ${ARCADE.map(g=>{const top=arcTop(g.id,null,10);return`<div class="panel scroll"><h3 style="margin-bottom:8px">${esc(g.name)} high scores</h3>${top.length?`<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Best</th><th>Plays</th></tr></thead><tbody>${top.map((x,i)=>`<tr><td class="num">${i+1}</td><td><b>${esc(x.name)}</b></td><td class="muted">${esc((C(x.classId)||{}).name||'')}</td><td class="num"><b>${arcBest(x,g.id)}</b></td><td class="num">${x.arc[g.id].plays||0}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'}</div>`}).join('')}</div>`;
 }
 function flapGame(cv,s,done){
@@ -3528,7 +3684,7 @@ function answer(i){
     else if(g.lives<=0){g.over='lose';save();render()}
     else nextQ()},raid&&ok&&g.hp<=0&&!STILL?2600:raid&&ok?900:ok?650:1500);
 }
-function leaveGame(){if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();if(ui.game){stopTick();ui.game=null;save()}}
+function leaveGame(){if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.chess){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();if(ui.game){stopTick();ui.game=null;save()}}
 
 /* ---------- modal + toast ---------- */
 function renderModal(){
@@ -3545,6 +3701,7 @@ function renderModal(){
       <div class="row" style="justify-content:flex-end">${m.failed?'<button class="btn" data-a="pwLater">Skip for now</button>':''}<button class="btn pri" data-a="pwSave">Save password</button></div></div></div>`;
     setTimeout(()=>{const i=document.getElementById('pw-1');if(i)i.focus()},50);return}
   if(m.type==='duel'||m.type==='invite'||m.type==='pend'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true">${m.type==='duel'?duelListSheet():m.type==='pend'?pendSheet():inviteSheet()}</div></div>`;return}
+  if(m.type==='chessLadder'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true" aria-label="Chess ladder">${chessLadderSheet()}</div></div>`;return}
   if(m.type==='arcinfo'){const g=ARCADE.find(x=>x.id===m.id),st=S(ui.sId),top=arcTop(g.id,st.classId,5);el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><button class="btn sm" data-a="close">Close</button></div><div class="arc-frame" style="margin:0">${arcArt(g.id)}</div><p>${esc(g.d)}</p><p class="muted small">${esc(g.hint)}</p>${g.id==='pong'?`<p class="muted small">Live 1-on-1 duels: first to 5. ${feeTxt()}</p>`:''}<h3 style="margin-top:6px">Class top 5</h3><div class="feed">${top.map((x,i)=>`<div><span><b class="num">${i+1}</b> &nbsp;${esc(x.name)}</span><b class="num">${arcBest(x,g.id)}</b></div>`).join('')||'<p class="muted">No scores in your class yet. Set the first one.</p>'}</div></div></div>`;return}
   if(m.type==='ann'){const a=annLive();
     el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Message students"><h3>📢 Message every student</h3>
@@ -3703,6 +3860,21 @@ const A={
     if(s.coins<f){toast(`You need ${f} coins to play the computer.`);return}
     leaveGame();const was=s.coins;if(f){s.coins-=f;save()}ui.rumble={phase:'play',paid:f};render();if(f)countCoins(was,s.coins)},
   rumbleQuit(){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null;render()},
+  chessOpen(){if(!duelReady())return;ui.duelGame='chess';ui.duelMode='1v1';ui.modal={type:'duel'};renderModal()},
+  chessAI(){const s=S(ui.sId);if(!s)return;const p=chGet(s).pend;leaveGame();if(p){ui.chess={phase:'play',lvl:p.lvl,color:p.color,resume:p.moves};render();return}ui.chess={phase:'pick'};render()},
+  chessResume(){const s=S(ui.sId),p=s&&chGet(s).pend;if(!p)return;ui.chess={phase:'play',lvl:p.lvl,color:p.color,resume:p.moves};render()},
+  chessColor(d){ui.chessColor=d.v;render()},
+  chessStart(d){const s=S(ui.sId),lvl=+d.v,f=chessAIFee();if(!s||!CH_BOTS[lvl])return;if(s.coins<f){toast(`You need ${f} coins to play.`);return}
+    const go=()=>{const c=chRec(s);
+      // an unfinished game left behind counts as a loss
+      if(c.pend&&!isTeach()){const p=c.pend;delete c.pend;if((p.moves||[]).length>=2)chessApply(s,CH_BOTS[p.lvl].elo,0)}else delete c.pend;
+      const col=ui.chessColor==='b'?'b':ui.chessColor==='r'?(Math.random()<.5?'w':'b'):'w',was=s.coins;if(f)s.coins-=f;
+      c.pend={lvl,color:col,moves:[],t:Date.now()};save();ui.chess={phase:'play',lvl,color:col};render();if(f)countCoins(was,s.coins)};
+    const p=chGet(s).pend;if(p&&(p.moves||[]).length>=2&&!isTeach())confirmBox('Start a new game?',`Your game against ${CH_BOTS[p.lvl].name} isn't finished. Starting a new one counts it as a loss.`,'Start new game',go);else go()},
+  chessLeave(){if(AR.stop){AR.stop();AR.stop=null}ui.chess={phase:'pick'};render()},
+  chessQuit(){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null;render()},
+  chessLadder(){ui.modal={type:'chessLadder',tab:'class'};renderModal()},
+  chessTab(d){if(ui.modal)ui.modal.tab=d.v;renderModal()},
   soccerFull(){const f=document.querySelector('.soccerframe');if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{})},
   duelAsk(d){duelAsk(d.v,d.sid)},
   duelMode(d){ui.duelMode=d.v;renderModal()},
@@ -3803,7 +3975,7 @@ function annChime(){try{const C=window.__annAC||(window.__annAC=new (window.Audi
 function liveSoon(){clearTimeout(store.rt);if(liveBusy()){store.rt=setTimeout(liveSoon,1500);return}render()}
 async function liveBoot(){
   store.kind='live';store.status='saved';ui.live={phase:'loading'};wire();render();
-  LIVE.onChange=()=>{if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')){location.reload();return}try{raidSync()}catch(e){console.warn(e)}try{annSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
+  LIVE.onChange=()=>{if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')){location.reload();return}try{raidSync()}catch(e){console.warn(e)}try{annSync()}catch(e){console.warn(e)}try{chessTopSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
   let who=null;try{who=await lWhoAmI()}catch(e){}
   if(who&&who.role==='teacher')return liveEnterTeacher(who.user);
   if(who&&who.role==='student')return liveEnterStudent(who.sess);

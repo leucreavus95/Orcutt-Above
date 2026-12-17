@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digby battle demo</title>
+<meta name="claude:search" content="A 3D arena battle demo for Digby, a shovel-wielding mole champion in a classroom RPG. Pick evolution stage 1, 2 or 3 and press his three skills, Shovel Jab, Dirt-Clod Toss and Burrow Burst, to see dirt bursting off a shovel jab, a clod of dirt flung into an enemy's face, and a tunnel racing under the floor before the ground erupts.">
+<style>
+:root{--bg:#16131a;--panel:#221d27;--line:#3a3242;--ink:#f6efe6;--mut:#b8acbf;--acc:#e0a13a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}h1 small{color:var(--mut);font-weight:500;font-size:13px;margin-left:6px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{background:none;border:0;color:var(--mut);font:inherit;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--acc);color:#1d1305}
+#stage{position:relative;height:min(62vh,560px);background:#000;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;left:14px;top:12px;background:rgba(15,10,22,.75);padding:6px 10px;border-radius:9px;font-size:13px;color:var(--mut);pointer-events:none}
+.cap b{color:var(--ink)}
+.float{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:20px;color:#ffe2a8;text-shadow:0 2px 0 #3a2614,0 0 6px #000;pointer-events:none;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;justify-content:center}
+.sk{background:linear-gradient(#3a2e22,#2a2119);border:1px solid #5a4632;color:var(--ink);border-radius:14px;padding:10px 16px;min-width:150px;cursor:pointer;font:inherit;text-align:left;min-height:56px}
+.sk b{display:block;font-size:15px}.sk span{font-size:12px;color:var(--mut)}
+.sk:hover,.sk:focus-visible{border-color:var(--acc);outline:none}.sk.small{min-width:0;background:var(--panel);border-color:var(--line)}
+.note{max-width:900px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:14px}.note b{color:var(--ink)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+</style></head>
+<body>
+<header>
+  <h1>Digby, the mole digger<small id="evname">Digby · stage 1</small></h1>
+  <div class="seg" id="camsel"><button data-c="side" class="on">Side</button><button data-c="behind">Behind team</button><button data-c="moving">Moving camera</button></div>
+  <div class="seg" id="stg"><button data-s="1" class="on">Stage 1</button><button data-s="2">Stage 2</button><button data-s="3">Stage 3</button></div>
+</header>
+<div id="stage"><div id="load">Loading…</div><div class="cap"><b>3D arena</b> · Digby's moves and effects are his own</div></div>
+<div class="bar">
+  <button class="sk" data-k="slash"><b>Shovel Jab</b><span>Runs in and jabs; cracks armor</span></button>
+  <button class="sk" data-k="bolt"><b>Dirt-Clod Toss</b><span>Flings dirt in the face: Blind</span></button>
+  <button class="sk" data-k="ward"><b>Burrow Burst</b><span>Tunnels under the target and erupts: Stun</span></button>
+  <button class="sk small" data-k="hit"><b>Get hit</b></button>
+  <button class="sk small" data-k="down"><b>Defeat</b></button>
+</div>
+<p class="note">Digby's three skills each have their own move and their own effects. <b>Shovel Jab</b>: he charges in with his shovel held out and shoves it in; dirt and pebbles burst off the target (Armor Cracked). <b>Dirt-Clod Toss</b>: he scoops up a clod and flings it in a high arc; it splats over the target's face in a sooty cloud (Blind: its attacks may miss). <b>Burrow Burst</b>: he stomps, dirt mounds pop up one after another across the floor as his tunnel races to the target, and the ground erupts under it (Stun). Each skill grows with his stage. Keys 1, 2 and 3 also work.</p>
+<script type="module">
+import * as THREE from '../three.module.min.js';
+import {makeRen,CLIPS} from './ren3d.js';
+import {DigbyFX} from './digby-fx3d.js';
+const EV=['Digby','Digby Deepdelve','Digby, the Tunnel Captain'],ID='digby',BEAT=CLIPS.digby.beat;
+const st={stage:1,busy:false};
+const host=document.getElementById('stage');
+const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.outputColorSpace=THREE.SRGBColorSpace;r.shadowMap.enabled=true;host.prepend(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x221d18);sc.fog=new THREE.Fog(0x221d18,9,22);
+sc.add(new THREE.HemisphereLight(0xfff0e0,0x3a3040,1.5));const sun=new THREE.DirectionalLight(0xfff0dd,1.8);sun.position.set(-3,6,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sc.add(sun);
+// arena: a packed-earth ring with a copper inlay
+const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),new THREE.MeshLambertMaterial({color:0x6a5a48}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+const inlay=new THREE.Mesh(new THREE.RingGeometry(3.6,3.8,64),new THREE.MeshBasicMaterial({color:0xc08a4a}));inlay.rotation.x=-Math.PI/2;inlay.position.y=.01;sc.add(inlay);
+for(let i=0;i<10;i++){const a=Math.PI+i/9*Math.PI,p=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.6+((i*7)%3)*.3,8),new THREE.MeshLambertMaterial({color:0x6e604e}));p.position.set(Math.cos(a)*5.4,.8,Math.sin(a)*4.2-1.2);p.castShadow=true;sc.add(p)}
+const cam=new THREE.PerspectiveCamera(36,1,.1,60);
+const tl=new THREE.TextureLoader();
+function card(src,h,flip){const t=tl.load(src);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.SpriteMaterial({map:t,alphaTest:.1});const s=new THREE.Sprite(m);s.center.set(.5,0);
+  const g=new THREE.Group();g.add(s);const fit=()=>{const im=t.image;if(!im||!im.width)return requestAnimationFrame(fit);s.scale.set(h*im.width/im.height*(flip?-1:1),h,1)};fit();return g}
+const allyC=card('../art/crane-1.webp',1.15,false);allyC.position.set(-2.6,0,-.9);sc.add(allyC);
+// the enemy line: Ren's three 3D forms, facing Digby. Stage 3 is the main target.
+const FOES=[{st:3,h:1.35,p:[1.9,0,0]},{st:1,h:1.2,p:[3.0,0,-1.15]},{st:2,h:1.25,p:[3.1,0,1.05]}].map(f=>({...f,x:f.p[0],hit:0,m:null}));
+await Promise.all(FOES.map(async F=>{F.m=await makeRen(F.st,'ren');F.m.root.position.set(...F.p);F.m.root.rotation.y=-Math.PI/2;sc.add(F.m.root);
+  F.mats=[];F.m.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material=o.material.clone();F.mats.push(o.material)}});F.c={position:F.m.root.position}}));
+const fx=new DigbyFX(sc,cam);
+let me=null,stage=0;
+async function setStage(s){if(stage===s)return;const n=await makeRen(s,ID);if(me)sc.remove(me.root);me=n;stage=s;window.__digby=n;me.root.position.set(-1.3,0,.2);me.root.rotation.y=Math.PI/2;sc.add(me.root)}
+const LOOK=new THREE.Vector3(1.9,1.05,0),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+let camMode='side',act='',actT=0;const camPos=V(0,1.75,5),camLook=V(0,.7,0);
+const SHOTS={side:{p:V(.3,1.75,5.2),l:V(.4,.7,0)},behind:{p:V(-6.3,2.15,2.3),l:V(1.5,.7,-.2)}};
+function camShot(){const S=st.stage;if(camMode!=='moving'||!act)return{...SHOTS[camMode==='moving'?'behind':camMode],k:3};
+  const rx=me.root.position.x;
+  if(act==='slash')return{p:V(rx+.8,1.1,[3.6,3.2,2.8][S-1]),l:V(rx+1.1,.7,0),k:6};
+  if(act==='bolt')return actT<1.6?{p:V(-2.6,1.3,1.8),l:V(.2,.7,0),k:4}:{p:V(.3,1.4,[3.6,3.3,3.0][S-1]),l:V(1.2,.8,0),k:4};
+  if(act==='ward')return actT<.7?{p:V(-2.4,1.4,2.4),l:V(.2,.4,0),k:4}:{p:V(.6,1.4,[3.6,3.3,3.0][S-1]),l:V(1.5,.6,0),k:4};
+  return{...SHOTS.behind,k:3}}
+// floating words over a spot in the arena
+const floats=[];function say(p,txt,col){const d=document.createElement('div');d.className='float';d.textContent=txt;if(col)d.style.color=col;host.appendChild(d);floats.push({d,p:p.clone(),t:0})}
+let W=0,H=0;const v=new THREE.Vector3();
+function size(){W=host.clientWidth;H=host.clientHeight;r.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+addEventListener('resize',size);
+const foePos=i=>V(FOES[i].x,0,FOES[i].c.position.z);
+function hitFoe(i,txt){const F=FOES[i];F.hit=.35;if(F.m.name!=='hit')F.m.play('hit',{fade:.08,then:'idle'});if(txt)say(foePos(i).add(V(0,F.h+.15,0)),txt)}
+// Blind: a dusty dark tint on the enemy that fades; Stun: the enemy wobbles for a moment
+const DUST=new THREE.Color(.55,.48,.4);
+function blind(i){FOES[i].blind=1}
+function stun(i){FOES[i].stun=1.4}
+// melee: run in, swing where he stands, turn and run home (feet never slide)
+let seq=null,onBeat=null,beat=0,fired=false;
+function play(c,b,cb,next='idle'){act=c;actT=0;
+  if(c==='slash'){seq={ph:'in',cb,b};me.play('charge',{fade:.18});return}
+  me.play(c,{then:next==='hold'?null:'idle',done:()=>{st.busy=false}});onBeat=cb;beat=b;fired=false}
+function skill(k){if(!me||st.busy)return;st.busy=true;const s=st.stage;
+  if(k==='slash')play('slash',BEAT.slash,()=>fx.jab(s,foePos(0),FOES[0].h,()=>{hitFoe(0,'Shovel Jab');fx.later(.75,()=>say(foePos(0).add(V(0,FOES[0].h+1.05,0)),'Armor Cracked','#ffc070'))}));
+  // the scoop: dirt puffs up where the shovel digs into the floor, then the clod leaves his hand on the throw
+  if(k==='bolt'){const u=CLIPS.digby.use.bolt,gap=(BEAT.bolt-BEAT.scoop)*(u[1]-u[0]);
+    play('bolt',BEAT.scoop,()=>{const t=me.fxTip(foePos(0));fx.burst(V(t.x,0,t.z),[.35,.4,.45][s-1],{life:.5});
+      fx.later(gap,()=>fx.toss(s,me.fxTip(foePos(0)),foePos(0),FOES[0].h,()=>{hitFoe(0,'Dirt-Clod Toss');blind(0);fx.later(.75,()=>say(foePos(0).add(V(0,FOES[0].h+1.05,0)),'Blind','#d8c8b0'))}))})}
+  if(k==='ward')play('ward',BEAT.ward,()=>{const R=me.root.position;fx.burrow(s,V(R.x+.35,0,R.z),foePos(0),FOES[0].h,()=>{hitFoe(0,'Burrow Burst');stun(0);fx.later(.8,()=>say(foePos(0).add(V(0,FOES[0].h+1.05,0)),'Stunned','#ffe08a'))})});
+  if(k==='hit')play('hit',.1,()=>{});
+  if(k==='down')play('down',1,()=>{})}
+document.querySelectorAll('.sk').forEach(b=>b.onclick=()=>skill(b.dataset.k));
+addEventListener('keydown',e=>{const k={'1':'slash','2':'bolt','3':'ward'}[e.key];if(k)skill(k)});
+document.querySelectorAll('#camsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#camsel button').forEach(x=>x.classList.toggle('on',x===b));camMode=b.dataset.c});
+document.querySelectorAll('#stg button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#stg button').forEach(x=>x.classList.toggle('on',x===b));st.stage=+b.dataset.s;document.getElementById('evname').textContent=EV[st.stage-1]+' · stage '+st.stage;await setStage(st.stage)});
+function frame(dt){me.update(dt);actT+=dt;if(!st.busy&&actT>.4)act='';
+  if(seq){const HOME=-1.3,AT=.9,SPD=4,SLOW=.8,FACE=Math.PI/2,R=me.root;
+    const runTo=x=>{const d=x-R.position.x;R.position.x+=Math.sign(d)*Math.min(Math.abs(d),SPD*dt);return Math.abs(d)<.02};
+    const turnTo=(y,k)=>{let a=y-R.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));R.rotation.y+=a*Math.min(1,dt*k);return Math.abs(a)<.05};
+    if(seq.ph==='in'){turnTo(FACE,14);const left=AT-R.position.x;
+      // the last stretch: slow from a run to a walk so he gathers himself before the cut
+      // he charges in the whole way with his shovel held out, then gives the last shove as he arrives
+      const d=Math.min(left,SPD*dt);R.position.x+=d;
+      if(left-d<.02){R.position.x=AT;seq.ph='swing';me.play('slash',{fade:.12,then:null});onBeat=seq.cb;beat=seq.b;fired=false}}
+    else if(seq.ph==='swing'){if(me.progress()>=.97){seq.ph='turn';me.play('run',{fade:.15})}}
+    else if(seq.ph==='turn'){if(turnTo(-FACE,16))seq.ph='back'}
+    else if(seq.ph==='back'){turnTo(-FACE,16);if(runTo(HOME)){seq.ph='face';me.play('idle',{fade:.2})}}
+    else if(seq.ph==='face'){if(turnTo(FACE,10)){seq=null;st.busy=false}}}
+  me.lookAt(LOOK,(me.name==='down'||(seq&&(seq.ph==='turn'||seq.ph==='back')))?0:.85,dt);
+  if(onBeat&&!fired&&me.progress()>=beat){fired=true;onBeat()}
+  fx.update(dt);
+  FOES.forEach(F=>{F.hit=Math.max(0,F.hit-dt);F.blind=Math.max(0,(F.blind||0)-dt*.25);F.stun=Math.max(0,(F.stun||0)-dt);F.m.root.rotation.z=F.stun>0?Math.sin(F.stun*18)*.06*F.stun:0;F.m.update(dt);F.m.lookAt(me.root.position.clone().add(V(0,1,0)),.8,dt);
+    // a warm flash on the hit, then the dusty Blind tint
+    for(const m of F.mats){if(!m.userData.c0)m.userData.c0=m.color.clone();m.color.copy(m.userData.c0).lerp(DUST,F.blind*.45);
+      m.emissive.setRGB(1,.8,.5);m.emissiveIntensity=F.hit>0?F.hit*.7:0}});
+  const shot=camShot();camPos.lerp(shot.p,1-Math.exp(-dt*shot.k));camLook.lerp(shot.l,1-Math.exp(-dt*shot.k));
+  const [ox,oy]=fx.offset();cam.position.set(camPos.x+ox,camPos.y+oy,camPos.z);cam.lookAt(camLook);r.render(sc,cam);
+  for(const f of floats){f.t+=dt;v.copy(f.p).add(V(0,f.t*.5,0)).project(cam);f.d.style.left=((v.x+1)/2*W)+'px';f.d.style.top=((1-v.y)/2*H)+'px';f.d.style.opacity=Math.max(0,1-Math.max(0,f.t-.7)/.5)}
+  for(let i=floats.length-1;i>=0;i--)if(floats[i].t>1.2){floats[i].d.remove();floats.splice(i,1)}}
+await setStage(1);size();document.getElementById('load').style.display='none';
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;frame(dt);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__demo={skill,st,fx,setStage,frame};window.__ready=true;
+</script>
+</body></html>

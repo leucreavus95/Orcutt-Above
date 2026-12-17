@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ren battle demo</title>
+<meta name="claude:search" content="A battle demo for a fire-fox champion named Ren in a classroom RPG. Switch between a 2D battle screen and a 3D arena, pick evolution stage 1, 2 or 3, and press his three skills, Ember Slash, Foxfire Bolt and Flame Ward, to see the animations and fire effects grow with each stage.">
+<style>
+:root{--bg:#17111f;--panel:#231a30;--line:#3a2d4e;--ink:#f6efe6;--mut:#b9a9c9;--acc:#ff8a2a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}h1 small{color:var(--mut);font-weight:500;font-size:13px;margin-left:6px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{background:none;border:0;color:var(--mut);font:inherit;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--acc);color:#1d0f05}
+#stage{position:relative;height:min(62vh,560px);background:#000;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;left:14px;top:12px;background:rgba(15,10,22,.75);padding:6px 10px;border-radius:9px;font-size:13px;color:var(--mut);pointer-events:none}
+.cap b{color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;justify-content:center}
+.sk{background:linear-gradient(#3b2238,#2a1828);border:1px solid #5a3346;color:var(--ink);border-radius:14px;padding:10px 16px;min-width:150px;cursor:pointer;font:inherit;text-align:left;min-height:56px}
+.sk b{display:block;font-size:15px}.sk span{font-size:12px;color:var(--mut)}
+.sk:hover,.sk:focus-visible{border-color:var(--acc);outline:none}.sk.small{min-width:0;background:var(--panel);border-color:var(--line)}
+.note{max-width:900px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:14px}
+.note b{color:var(--ink)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}
+</style></head>
+<body>
+<header>
+  <h1>Ren, the fire fox<small id="evname">Ren · stage 1</small></h1>
+  <div class="seg" id="mode"><button data-m="2d" class="on">Option 1 · 2D battle</button><button data-m="3d">Option 2 · 3D arena</button></div>
+  <div class="seg" id="camsel" style="display:none"><button data-c="side" class="on">Side</button><button data-c="behind">Behind team</button><button data-c="moving">Moving camera</button></div>
+  <div class="seg" id="fxsel"><button data-f="painted" class="on">Meshy effects</button><button data-f="code">Code effects</button></div>
+  <div class="seg" id="stg"><button data-s="1" class="on">Stage 1</button><button data-s="2">Stage 2</button><button data-s="3">Stage 3</button></div>
+</header>
+<div id="stage"><div id="load">Loading…</div><div class="cap" id="cap"></div></div>
+<div class="bar">
+  <button class="sk" data-k="slash"><b>Ember Slash</b><span>Blade strike that burns</span></button>
+  <button class="sk" data-k="bolt"><b>Foxfire Bolt</b><span>Fireball that detonates</span></button>
+  <button class="sk" data-k="ward"><b>Flame Ward</b><span>Shields the whole team</span></button>
+  <span class="grp3d" style="display:none;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="sk small st" data-st="burn"><b>🔥 Burn</b></button><button class="sk small st" data-st="freeze"><b>❄ Freeze</b></button><button class="sk small st" data-st="poison"><b>☠ Poison</b></button>
+    <div class="seg" id="tgt"><button data-t="card" class="on">Enemy: painted boar</button><button data-t="model">Enemy: 3D champion</button></div>
+  </span>
+  <button class="sk small" data-k="hit"><b>Get hit</b></button>
+  <button class="sk small" data-k="down"><b>Defeat</b></button>
+</div>
+<p class="note"><b>Option 1</b> keeps today's 2D battle screen: Ren's moves are images captured from the 3D animations, so the battle stays light and nothing 3D runs. <b>Option 2</b> is a real 3D arena with the live model. Both use the same moves and effects; each evolution stage makes the same skill bigger. The ally (crane) and enemy (boar) are the current painted art, for comparison.</p>
+<script type="module">
+import {FX,FXOPT} from './fx.js';
+const dashKf=(name,p)=>{if(name!=='slash')return 0;const e=u=>u*u*(3-2*u);return p<.3?e(p/.3):p<.62?1:p<.92?1-e((p-.62)/.3):0};
+const EV=['Ren','Ren Emberfang','Ren, the Foxfire Warden'];
+const st={mode:'2d',stage:1,busy:false};
+const host=document.getElementById('stage'),cap=document.getElementById('cap');
+const fxc=document.createElement('canvas');fxc.style.pointerEvents='none';
+const fx=new FX(fxc);
+let view=null; // the active view: {resize(), frame(dt), act(k), anchors()}
+const ART=n=>{const i=new Image();i.src='../art/'+n+'.webp';return i};
+const ally=ART('crane-1'),enemy=ART('boar-1');
+
+/* ---------- Option 1: the 2D battle, Ren drawn from captured frames ---------- */
+async function make2D(){
+  const meta=await (await fetch('sprites/meta.json')).json();
+  const sheets={};const sheet=(s,c)=>sheets[s+c]||(sheets[s+c]=Object.assign(new Image(),{src:`sprites/ren${s}_${c}.webp`}));
+  for(const s of[1,2,3])for(const c of['idle','slash','bolt','ward','hit','down'])sheet(s,c);
+  const cv=document.createElement('canvas'),x=cv.getContext('2d');
+  let W=0,H=0,clip='idle',t=0,enemyHit=0,FPS=15,onBeat=null,beatAt=0,fired=false,then=null;
+  const layout=()=>{const k=Math.min(W/900,H/520);return{k,ren:{x:W*.32,y:H*.80,h:250*k},ally:{x:W*.15,y:H*.74,h:190*k},enemy:{x:W*.76,y:H*.79,h:230*k}}};
+  function drawArt(im,p,flip,dy=0,tint=0){if(!im.complete||!im.naturalWidth)return;const h=p.h,w=h*im.naturalWidth/im.naturalHeight;x.save();x.translate(p.x,p.y+dy);if(flip)x.scale(-1,1);
+    x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(0,0,w*.38,h*.07,0,0,7);x.fill();if(tint>0)x.filter=`brightness(${1+tint*2.5}) saturate(.6)`;x.drawImage(im,-w/2,-h,w,h);x.restore()}
+  const api={el:cv,
+    resize(w,h){W=cv.width=w;H=cv.height=h},
+    dx(){const L=layout(),m=meta[st.stage+'_'+clip];return dashKf(clip,Math.min(1,t*FPS/m.n))*(L.enemy.x-L.ren.x-L.enemy.h*.55)},
+    renRect(){const L=layout(),S=L.ren.h/224*1.62;return{S,x0:L.ren.x-112*S+api.dx(),y0:L.ren.y-200*S}},
+    anchors(){const L=layout(),R=api.renRect(),m=meta[st.stage+'_'+clip],f=Math.min(m.n-1,Math.floor(t*FPS)),tp=m.tips[f]||[112,100,112,120];
+      return{tip:{x:R.x0+tp[0]*R.S,y:R.y0+tp[1]*R.S},hand:{x:R.x0+tp[2]*R.S,y:R.y0+tp[3]*R.S},enemy:{x:L.enemy.x,y:L.enemy.y-L.enemy.h*.45},
+        allies:[{x:L.ren.x,y:L.ren.y,h:L.ren.h*.85},{x:L.ally.x,y:L.ally.y,h:L.ally.h}],caster:{x:L.ren.x,y:L.ren.y,h:L.ren.h*.85}}},
+    play(c,beat,cb,next='idle'){clip=c;t=0;onBeat=cb;beatAt=beat;fired=false;then=next},
+    hitEnemy(){enemyHit=.35},
+    frame(dt){t+=dt;const m=meta[st.stage+'_'+clip];const dur=m.n/FPS;
+      if(onBeat&&!fired&&t>=dur*beatAt){fired=true;onBeat()}
+      if(clip!=='idle'&&t>=dur){if(then==='hold'){t=dur-.001}else{clip='idle';t=0;st.busy=false}}
+      const L=layout();const [ox,oy]=fx.offset();
+      // backdrop: a dusk meadow, flat colour fields
+      const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a2a5c');g.addColorStop(.55,'#c8645a');g.addColorStop(.56,'#4f7a3e');g.addColorStop(1,'#2e4a26');x.fillStyle=g;x.fillRect(0,0,W,H);
+      x.save();x.translate(ox,oy);
+      drawArt(ally,L.ally,false,Math.sin(performance.now()*.003)*2);
+      // Ren from the captured frames
+      const im=sheet(st.stage,clip);const f=Math.min(m.n-1,Math.floor(t*FPS)%m.n),R=api.renRect();
+      x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(L.ren.x+api.dx(),L.ren.y,L.ren.h*.2,L.ren.h*.045,0,0,7);x.fill();
+      if(im.complete)x.drawImage(im,(f%m.cols)*224,(f/m.cols|0)*224,224,224,R.x0,R.y0,224*R.S,224*R.S);
+      enemyHit=Math.max(0,enemyHit-dt);drawArt(enemy,L.enemy,true,enemyHit>0?-Math.sin(enemyHit*30)*6:Math.sin(performance.now()*.0026)*2,enemyHit>0?.6:0);
+      x.restore()}};
+  return api}
+
+/* ---------- Option 2: a 3D arena with the live model ---------- */
+async function make3D(){
+  const THREE=await import('../three.module.min.js');const {makeRen,CLIP_USE}=await import('./ren3d.js');const {Status}=await import('./status3d.js');
+  const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.outputColorSpace=THREE.SRGBColorSpace;r.shadowMap.enabled=true;
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0x2a1d3d);sc.fog=new THREE.Fog(0x2a1d3d,9,22);
+  sc.add(new THREE.HemisphereLight(0xffe9d6,0x3a2a50,1.5));const sun=new THREE.DirectionalLight(0xfff0dd,1.8);sun.position.set(-3,6,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sc.add(sun);
+  const glow=new THREE.PointLight(0xff8a3a,0,6);glow.position.set(-1.4,1,0.6);sc.add(glow);
+  // arena: a stone ring with an ember-red inlay
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),new THREE.MeshLambertMaterial({color:0x5a4a62}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+  const inlay=new THREE.Mesh(new THREE.RingGeometry(3.6,3.8,64),new THREE.MeshBasicMaterial({color:0xc8503a}));inlay.rotation.x=-Math.PI/2;inlay.position.y=.01;sc.add(inlay);
+  for(let i=0;i<10;i++){const a=Math.PI+i/9*Math.PI,p=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.6+((i*7)%3)*.3,8),new THREE.MeshLambertMaterial({color:0x6e5a78}));p.position.set(Math.cos(a)*5.4,.8,Math.sin(a)*4.2-1.2);p.castShadow=true;sc.add(p)}
+  const cam=new THREE.PerspectiveCamera(36,1,.1,60);cam.position.set(0,1.75,5);cam.lookAt(0,.7,0);
+  const tl=new THREE.TextureLoader();
+  function card(src,h,flip){const t=tl.load(src);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.SpriteMaterial({map:t,alphaTest:.1});const s=new THREE.Sprite(m);s.center.set(.5,0);
+    const g=new THREE.Group();g.add(s);t.onUpdate=null;const fit=()=>{const im=t.image;if(!im||!im.width)return requestAnimationFrame(fit);s.scale.set(h*im.width/im.height*(flip?-1:1),h,1)};fit();return g}
+  const allyC=card('../art/crane-1.webp',1.15,false);allyC.position.set(-2.6,0,-.9);sc.add(allyC);
+  const enemyC=card('../art/boar-1.webp',1.4,true);enemyC.position.set(1.9,0,0);sc.add(enemyC);
+  // a stand-in 3D enemy champion (Ren is the only champion model so far): own materials so tints stay on it
+  const foe=await makeRen(1);foe.root.position.set(1.9,0,0);foe.root.rotation.y=-Math.PI/2;foe.root.visible=false;sc.add(foe.root);
+  foe.root.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});
+  let tgtKind='card',statuses=[],flashOn=0,wards=[];
+  const target=()=>tgtKind==='card'?{kind:'card',card:enemyC.children[0],image:enemyC.children[0].material.map.image,camera:cam}:{kind:'model',obj:foe.root};
+  function addStatus(kind,k){statuses.filter(x=>x.kind===kind).forEach(x=>x.end());statuses=statuses.filter(x=>x.alive);statuses.push(new Status(sc,target(),kind,k))}
+  let ren=null,stage=0,enemyHit=0,onBeat=null,beat=0,fired=false,seq=null;
+  async function setStage(s){if(stage===s)return;const n=await makeRen(s);if(ren)sc.remove(ren.root);ren=n;stage=s;window.__ren=n;ren.root.position.set(-1.3,0,.2);ren.root.rotation.y=Math.PI/2;sc.add(ren.root)}
+  await setStage(st.stage);
+  let W=0,H=0;const v=new THREE.Vector3(),LOOK=new THREE.Vector3(1.9,1.05,0);
+  // camera shots. side: the classic view. behind: over the team's shoulders toward the enemy.
+  // moving: starts behind the team and cuts to closer shots during each move (closer at higher stages).
+  let camMode='side',act='',actT=0;const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const camPos=V(0,1.75,5),camLook=V(0,.7,0);
+  const SHOTS={side:{p:V(0,1.75,5),l:V(0,.7,0)},behind:{p:V(-6.3,2.15,2.3),l:V(1.3,.7,-.3)}};
+  function camShot(){const S=st.stage;if(camMode!=='moving'||!act)return{...SHOTS[camMode==='moving'?'behind':camMode],k:3};
+    const rx=ren.root.position.x;
+    if(act==='slash'){// low side shot that follows Ren in, closer at higher stages
+      const d=[3.2,2.8,2.3][S-1];return{p:V(rx+.6,.9,d),l:V(rx+.9,.75,0),k:6}}
+    if(act==='bolt'){// over Ren's shoulder, then onto the enemy as the bolt lands
+      return actT<1.25?{p:V(-2.6,1.2,1.1),l:V(.5,.9,0),k:4}:{p:V(.6,1.2,[2.8,2.4,2.0][S-1]),l:V(1.9,.6,0),k:5}}
+    if(act==='ward'){// in front of the team, looking back at them
+      return{p:V(-.6,1.25,[3.4,3.0,2.6][S-1]),l:V(-2,.85,-.3),k:4}}
+    return{...SHOTS.behind,k:3}}
+  const toScreen=p=>{v.copy(p).project(cam);return{x:(v.x+1)/2*W,y:(1-v.y)/2*H}};
+  const api={el:r.domElement,
+    resize(w,h){W=w;H=h;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},
+    anchors(){const tip=toScreen(ren.bladeTip()),hand=toScreen(ren.handPos());const ep=toScreen(new THREE.Vector3(1.9,.6,0)),rp=toScreen(new THREE.Vector3(-1.3,0,.2)),ap=toScreen(new THREE.Vector3(-2.6,0,-.9));
+      const hh=p=>toScreen(p.clone().add(new THREE.Vector3(0,1.2,0))).y;
+      return{tip,hand,enemy:ep,allies:[{x:rp.x,y:rp.y,h:rp.y-hh(new THREE.Vector3(-1.3,0,.2))},{x:ap.x,y:ap.y,h:(ap.y-hh(new THREE.Vector3(-2.6,0,-.9)))*.95}],caster:{x:rp.x,y:rp.y,h:rp.y-hh(new THREE.Vector3(-1.3,0,.2))}}},
+    play(c,b,cb,next='idle'){act=c;actT=0;
+      if(c==='slash'){// melee: run in, slash where he stands, turn and run home — feet never slide
+        seq={ph:'in',t:0,cb,b};ren.play('run',{fade:.12});return}
+      ren.play(c,{then:next==='hold'?null:'idle',done:()=>{st.busy=next==='hold'?st.busy:false}});onBeat=cb;beat=b;fired=false},
+    hitEnemy(){enemyHit=.35},
+    async setStage(s){await setStage(s)},
+    frame(dt){ren.update(dt);actT+=dt;if(!st.busy&&actT>.4)act='';
+      if(seq){const HOME=-1.3,AT=.75,SPD=6.5,FACE=Math.PI/2,R=ren.root;seq.t+=dt;
+        const runTo=(x,dir)=>{const d=x-R.position.x,stepx=Math.sign(d)*Math.min(Math.abs(d),SPD*dt);R.position.x+=stepx;return Math.abs(d)<.02};
+        const turnTo=(y,k)=>{let a=y-R.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));R.rotation.y+=a*Math.min(1,dt*k);return Math.abs(a)<.05};
+        if(seq.ph==='in'){turnTo(FACE,14);if(runTo(AT)){seq.ph='slash';ren.play('slash',{fade:.08,then:null});onBeat=seq.cb;beat=seq.b;fired=false}}
+        else if(seq.ph==='slash'){if(ren.progress()>=.97){seq.ph='turn';ren.play('run',{fade:.12})}}
+        else if(seq.ph==='turn'){if(turnTo(-FACE,16))seq.ph='back'}
+        else if(seq.ph==='back'){turnTo(-FACE,16);if(runTo(HOME)){seq.ph='face';ren.play('idle',{fade:.2})}}
+        else if(seq.ph==='face'){if(turnTo(FACE,10)){seq=null;st.busy=false}}}
+      ren.lookAt(LOOK,(ren.name==='down'||(seq&&(seq.ph==='turn'||seq.ph==='back'))||window.__noLook)?0:.85,dt);
+      if(onBeat&&!fired&&ren.progress()>=beat){fired=true;onBeat()}
+      // statuses on the enemy; freeze slows the enemy's own animation
+      wards.forEach(x=>x.update(dt));wards=wards.filter(x=>x.alive);
+      let as=1;statuses.forEach(x=>{x.update(dt);as=Math.min(as,x.animScale())});statuses=statuses.filter(x=>x.alive);
+      if(foe.root.visible){foe.update(dt*as);foe.lookAt(new THREE.Vector3(ren.root.position.x,1.05,.2),.8,dt)}
+      enemyHit=Math.max(0,enemyHit-dt);enemyC.position.x=1.9+(enemyHit>0?Math.sin(enemyHit*30)*.06:0);if(enemyHit>0){enemyC.children[0].material.color.setScalar(2.2);flashOn=1}else if(flashOn){flashOn=0;enemyC.children[0].material.color.setScalar(1)}
+      glow.intensity=Math.max(0,glow.intensity-dt*4);
+      // camera: ease toward the shot for the current mode and moment
+      const shot=camShot();camPos.lerp(shot.p,1-Math.exp(-dt*shot.k));camLook.lerp(shot.l,1-Math.exp(-dt*shot.k));
+      const [ox,oy]=fx.offset();cam.position.set(camPos.x+ox*.004,camPos.y+oy*.004,camPos.z);cam.lookAt(camLook);r.render(sc,cam)},
+    setCam(m){camMode=m},
+    status(kind,k){addStatus(kind,k)},
+    ward(k){wards.forEach(x=>x.end());wards=[new Status(sc,{kind:'model',obj:ren.root,h:1.3},'ward',k),new Status(sc,{kind:'card',card:allyC.children[0],image:allyC.children[0].material.map.image,camera:cam},'ward',k)];wards.forEach(w=>w.dur=6)},
+    setTarget(t){statuses.forEach(x=>x.end());statuses=[];tgtKind=t;enemyC.visible=t==='card';foe.root.visible=t==='model'},
+    flare(k){glow.intensity=[2,3.5,5.5][k-1]}};
+  return api}
+
+/* ---------- shared: skills, stage switch, sizing, loop ---------- */
+const views={};
+async function setMode(m){st.mode=m;document.getElementById('load').style.display='grid';
+  host.querySelectorAll('canvas').forEach(c=>c.remove());
+  if(!views[m])views[m]=m==='2d'?await make2D():await make3D();
+  view=views[m];host.querySelectorAll('canvas').forEach(c=>c.remove());host.prepend(view.el);
+  host.appendChild(fxc);size();document.getElementById('load').style.display='none';
+  document.getElementById('camsel').style.display=m==='3d'?'flex':'none';document.querySelector('.grp3d').style.display=m==='3d'?'flex':'none';
+  cap.innerHTML=m==='2d'?'<b>Option 1</b> · images captured from the 3D moves, shown in the 2D battle':'<b>Option 2</b> · live 3D model in a 3D arena';
+  if(view.setStage)await view.setStage(st.stage)}
+function size(){const w=host.clientWidth,h=host.clientHeight;fxc.width=w;fxc.height=h;view&&view.resize(w,h)}
+addEventListener('resize',size);
+
+function skill(k){if(!view||st.busy)return;st.busy=true;const s=st.stage;
+  if(k==='slash')view.play('slash',.42,()=>{const A=view.anchors();fx.slash(s,A.tip,A.enemy,1);view.hitEnemy();view.flare&&view.flare(s);view.status&&setTimeout(()=>view.status('burn',s),[120,300,340][s-1])});
+  if(k==='bolt'){view.play('bolt',.58,()=>{const A=view.anchors();fx.bolt(s,A.hand,A.enemy);setTimeout(()=>view.hitEnemy(),[420,380,340][s-1]);view.flare&&view.flare(s)});
+    // charge glow at the hand during the wind-up
+    fx.boltCharge(s,()=>view.anchors().hand,1.35)}
+  if(k==='ward')view.play('ward',.5,()=>{const A=view.anchors();if(view.ward){view.ward(s);fx.wardCast(s,A.caster)}else fx.ward(s,A.allies,A.caster);view.flare&&view.flare(s)});
+  if(k==='hit')view.play('hit',.1,()=>{const A=view.anchors();fx.hit(1,{x:A.caster.x,y:A.caster.y-A.caster.h*.55},null)});
+  if(k==='down')view.play('down',1,()=>{},'idle')}
+document.querySelectorAll('.sk').forEach(b=>b.onclick=()=>skill(b.dataset.k));
+addEventListener('keydown',e=>{const k={'1':'slash','2':'bolt','3':'ward'}[e.key];if(k)skill(k)});
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));await setMode(b.dataset.m)});
+document.querySelectorAll('.st').forEach(b=>b.onclick=()=>views['3d']&&views['3d'].status(b.dataset.st,st.stage));
+document.querySelectorAll('#tgt button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tgt button').forEach(x=>x.classList.toggle('on',x===b));views['3d']&&views['3d'].setTarget(b.dataset.t)});
+document.querySelectorAll('#fxsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fxsel button').forEach(x=>x.classList.toggle('on',x===b));FXOPT.painted=b.dataset.f==='painted'});
+document.querySelectorAll('#camsel button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#camsel button').forEach(x=>x.classList.toggle('on',x===b));views['3d']&&views['3d'].setCam(b.dataset.c)});
+document.querySelectorAll('#stg button').forEach(b=>b.onclick=async()=>{if(st.busy)return;document.querySelectorAll('#stg button').forEach(x=>x.classList.toggle('on',x===b));st.stage=+b.dataset.s;document.getElementById('evname').textContent=EV[st.stage-1]+' · stage '+st.stage;if(view&&view.setStage)await view.setStage(st.stage)});
+
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(view){view.frame(dt);fx.update(dt);fx.draw()}requestAnimationFrame(loop)}
+await setMode('2d');requestAnimationFrame(loop);
+window.__demo={skill,st,setMode,fx};window.__ready=true;
+</script>
+</body></html>
