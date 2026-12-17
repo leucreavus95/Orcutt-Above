@@ -327,16 +327,23 @@ export async function makeRen(stage,id='ren'){
     for(const n of ['Spine01','Spine1','Spine02','Spine2'])if(flB[n])turnBone(flB[n],side,-FLINCH.back*.5*e*D);
     if(flB.neck)turnBone(flB.neck,side,-FLINCH.head*.5*e*D);if(flB.Head)turnBone(flB.Head,side,-FLINCH.head*.5*e*D);
     if(flB.RightArm)turnBone(flB.RightArm,fw,FLINCH.arms*e*D);if(flB.LeftArm)turnBone(flB.LeftArm,fw,-FLINCH.arms*e*D)}
-  // upright: CLIPS.<id>.upright={move:k} tilts the chest back toward vertical by k (0..1) while that move plays, keeping
-  // the arms' motion (Digby's jab is Meshy's leaning push: he looked like he was bending down to strike)
-  const UPRIGHT=(CLIPS[id]&&CLIPS[id].upright)||{};const upB={};
-  if(Object.keys(UPRIGHT).length)root.traverse(o=>{if(o.isBone&&['Spine','Spine01','Spine02'].includes(o.name))upB[o.name]=o});
-  function upright(){for(const [mv,k] of Object.entries(UPRIGHT)){const a=acts[mv];const w=a&&a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
-    // Meshy's names run bottom-up or top-down depending on the rig: take the chain order instead of the names
-    const L=Object.values(upB);if(L.length<2)return;const depth=b=>{let d=0;for(let p=b.parent;p;p=p.parent)d++;return d};L.sort((x,y)=>depth(x)-depth(y));const low=L[0],top=L[L.length-1];root.updateMatrixWorld(true);
-    const ch=new THREE.Vector3(0,1,0).applyQuaternion(top.getWorldQuaternion(new THREE.Quaternion())).normalize();const up=new THREE.Vector3(0,1,0);
-    const want=ch.clone().lerp(up,k*w).normalize();const dq=new THREE.Quaternion().setFromUnitVectors(ch,want);
-    const pw=low.parent.getWorldQuaternion(new THREE.Quaternion()),bw=low.getWorldQuaternion(new THREE.Quaternion());low.quaternion.copy(pw.invert().multiply(dq.multiply(bw)));low.updateMatrixWorld(true)}}
+  // upright: CLIPS.<id>.upright={move:k} stands the body back up by k (0..1) while that move plays: the hips turn back
+  // toward their standing angle (the legs are turned back the other way, so the feet stay put), then the chest toward
+  // vertical; the arms keep their motion (Digby's jab is Meshy's leaning push: his hips tipped ~65 deg, he looked bent over)
+  const UPRIGHT=(CLIPS[id]&&CLIPS[id].upright)||{};const upB={};let upHips=null,upLegs=[],upRest=null;
+  if(Object.keys(UPRIGHT).length){root.traverse(o=>{if(!o.isBone)return;if(['Spine','Spine01','Spine02'].includes(o.name))upB[o.name]=o;if(o.name==='Hips')upHips=o;if(o.name==='LeftUpLeg'||o.name==='RightUpLeg')upLegs.push(o)});
+    if(upHips){root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion()).invert();upRest=new THREE.Vector3(0,1,0).applyQuaternion(rq.multiply(upHips.getWorldQuaternion(new THREE.Quaternion())))}}
+  const _upTurn=(bone,dq)=>{const pw=bone.parent.getWorldQuaternion(new THREE.Quaternion()),bw=bone.getWorldQuaternion(new THREE.Quaternion());bone.quaternion.copy(pw.invert().multiply(dq.clone().multiply(bw)));bone.updateMatrixWorld(true)};
+  function upright(){for(const [mv,k] of Object.entries(UPRIGHT)){const a=acts[mv];const w=a&&a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;root.updateMatrixWorld(true);
+    const rq=root.getWorldQuaternion(new THREE.Quaternion());
+    if(upHips&&upRest){const cur=new THREE.Vector3(0,1,0).applyQuaternion(upHips.getWorldQuaternion(new THREE.Quaternion())).normalize(),rest=upRest.clone().applyQuaternion(rq).normalize();
+      const dq=new THREE.Quaternion().setFromUnitVectors(cur,cur.clone().lerp(rest,k*w).normalize());
+      const legW=upLegs.map(l=>l.getWorldQuaternion(new THREE.Quaternion()));_upTurn(upHips,dq);
+      upLegs.forEach((l,i)=>{l.quaternion.copy(l.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(legW[i]));l.updateMatrixWorld(true)})}
+    // Meshy's spine names run bottom-up or top-down depending on the rig: take the chain order instead of the names
+    const L=Object.values(upB);if(L.length<2)continue;const depth=b=>{let d=0;for(let p=b.parent;p;p=p.parent)d++;return d};L.sort((x,y)=>depth(x)-depth(y));const low=L[0],top=L[L.length-1];root.updateMatrixWorld(true);
+    const ch=new THREE.Vector3(0,1,0).applyQuaternion(top.getWorldQuaternion(new THREE.Quaternion())).normalize();
+    _upTurn(low,new THREE.Quaternion().setFromUnitVectors(ch,ch.clone().lerp(new THREE.Vector3(0,1,0),k*w).normalize()))}}
   const NUDGE=(CLIPS[id]&&CLIPS[id].nudge)||{};const nArms={};root.traverse(o=>{if(o.isBone&&(o.name==='LeftArm'||o.name==='RightArm'))nArms[o.name]=o});
   function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
       root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const fw=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),rt=new THREE.Vector3(-1,0,0).applyQuaternion(rq);

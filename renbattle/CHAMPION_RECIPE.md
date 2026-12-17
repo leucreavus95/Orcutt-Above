@@ -359,6 +359,8 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   approved setting. Caught by the pixel check before publishing. Always anchor CLIPS edits to the champion's own entry
   ("  digby:{use:") and pixel-check approved champions before every publish.
 - Albert, round 4 on Digby: the jab still looked like bending down (260 pitches his chest ~35-50° toward the floor).
-  New engine option CLIPS.upright={move:k}: tilts the chest back toward vertical by k while the move plays, arms keep their
-  motion. Digby: upright {slash:.75} (chest tilt 30-39° -> 7-9°), shovel still 2.2-4.4 cm from his head. NOTE: Meshy's
+  New engine option CLIPS.upright={move:k}: while the move plays, the HIPS turn back toward their standing angle by k
+  (the thighs are counter-turned so the feet stay put), then the chest toward vertical; arms keep their motion.
+  First version straightened only the chest and he still looked bent: in 260 the hips themselves tip ~65°. Digby: upright
+  {slash:.75} -> head over hips 7° (idle ~5°), shovel 2.3-4.4 cm from his head, feet on the floor as in idle. NOTE: Meshy's
   spine names run bottom-up on some rigs (Digby: Hips > Spine02 > Spine01 > Spine = chest); the option sorts by chain depth.
