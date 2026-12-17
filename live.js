@@ -49,7 +49,7 @@ async function lSha(t){const b=await crypto.subtle.digest('SHA-256',new TextEnco
 function lProject(st){
   const out={},own=LIVE.owner,put=(p,d)=>{out[p]=lEnc(d)};
   if(LIVE.role==='teacher'){
-    put('configs/'+own,{v:st.v||1,arcNoLimit:st.arcNoLimit||0,rallyFee10:st.rallyFee10||0,avMig2:st.avMig2||0,settings:st.settings,itemCfg:st.itemCfg,behaviors:st.behaviors});
+    put('configs/'+own,{v:st.v||1,arcNoLimit:st.arcNoLimit||0,rallyFee10:st.rallyFee10||0,avMig2:st.avMig2||0,settings:st.settings,itemCfg:st.itemCfg,behaviors:st.behaviors,chessTop:lChessTop(st)});
     st.classes.forEach((c,i)=>{put('classes/'+c.id,{...c,owner:own,ord:i});if(c.code)put('codes/'+String(c.code).toUpperCase(),{cid:c.id,owner:own})});
     st.students.forEach((s,i)=>{
       put('students/'+s.id,{...lStrip(s,'pin'),owner:own,ord:i});
@@ -68,6 +68,13 @@ function lProject(st){
   }
   return out;
 }
+// The school-wide chess ladder. Students can only read their own class, so the
+// teacher's page keeps a short public list of the best players in its config.
+function lChessTop(st){
+  const cls={};(st.classes||[]).forEach(c=>cls[c.id]=c.name);
+  return(st.students||[]).filter(s=>s.chess&&(s.chess.g||0)>0).map(s=>{const p=String(s.name||'').trim().split(/\s+/);
+    return{sid:s.id,n:p[0]+(p[1]?' '+p[1][0]+'.':''),c:cls[s.classId]||'',cid:s.classId,e:s.chess.elo|0,g:s.chess.g|0,w:s.chess.w|0}})
+    .sort((a,b)=>b.e-a.e||b.g-a.g).slice(0,30)}
 async function lPrepHashes(st){
   if(LIVE.role!=='teacher')return;
   for(const s of st.students){const k=s.id+':'+String(s.pin||'');if(!LIVE.hashes[k])LIVE.hashes[k]=await lSha(k)}
@@ -81,7 +88,7 @@ function lAssemble(docs){
   const cfg=docs['configs/'+LIVE.owner]?lDec(docs['configs/'+LIVE.owner]):null;
   const def=defaultState();
   st.v=cfg&&cfg.v||1;st.arcNoLimit=cfg?cfg.arcNoLimit:1;st.rallyFee10=cfg?cfg.rallyFee10:1;st.avMig2=cfg?cfg.avMig2:1;
-  st.settings=cfg&&cfg.settings||def.settings;st.itemCfg=cfg&&cfg.itemCfg||{};st.behaviors=cfg&&cfg.behaviors||def.behaviors;
+  st.chessTop=cfg&&cfg.chessTop||[];st.settings=cfg&&cfg.settings||def.settings;st.itemCfg=cfg&&cfg.itemCfg||{};st.behaviors=cfg&&cfg.behaviors||def.behaviors;
   st.classes=pick('classes').sort(byOrd).map(x=>lStrip(x.d,'owner','ord'));
   const pins={};pick('pins').forEach(x=>pins[x.id]=x.d.pin);
   st.students=pick('students').sort(byOrd).map(x=>{const s=lStrip(x.d,'owner','ord');if(LIVE.role==='teacher')s.pin=pins[x.id]||'';return s});
@@ -95,7 +102,7 @@ function lMergeInto(cur,fresh){
   const objInto=(o,n)=>{for(const k of Object.keys(o))if(!(k in n))delete o[k];Object.assign(o,n);return o};
   const arrInto=(oa,na)=>{const m=new Map((oa||[]).map(x=>[x&&x.id,x]));return na.map(n=>m.has(n.id)?objInto(m.get(n.id),n):n)};
   if(!cur)return fresh;
-  cur.v=fresh.v;cur.arcNoLimit=fresh.arcNoLimit;cur.rallyFee10=fresh.rallyFee10;cur.avMig2=fresh.avMig2;
+  cur.chessTop=fresh.chessTop;cur.v=fresh.v;cur.arcNoLimit=fresh.arcNoLimit;cur.rallyFee10=fresh.rallyFee10;cur.avMig2=fresh.avMig2;
   cur.settings=cur.settings?objInto(cur.settings,fresh.settings):fresh.settings;
   cur.itemCfg=cur.itemCfg?objInto(cur.itemCfg,fresh.itemCfg):fresh.itemCfg;
   cur.behaviors=arrInto(cur.behaviors,fresh.behaviors);
@@ -449,6 +456,11 @@ function duelChannel(mid,slot){
     if(typeof v==='string'){ch.oppInput=v;ch.oppInputAt=t;return}
     for(const k in v)if(v[k]!==ch.ins[k])ch.insAt[k]=t;ch.ins=v});
   ch.now=duelNow;ch.me=me;
+  // Turn-based games (Chess 3D): each player keeps one record of their own at
+  // x/{uid} (moves, clock, offers), and reads everyone else's.
+  ch.x={};
+  on(m.child('x'),s=>{ch.x=s.val()||{}});
+  ch.put=v=>m.child('x/'+me).set(v).catch(()=>{});
   // Fast lane: the Rumble server on Cloudflare passes the scene and keys
   // straight between players. Firebase is still used for anyone not on it.
   rumbleLane(ch,m,mid,slot);
