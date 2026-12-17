@@ -51,7 +51,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
   // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
   digby:{use:{idle:[0,7.4],slash:[0,2.3],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
-         beat:{slash:.6,bolt:.88,scoop:.23,ward:.37},speed:{slash:2.5},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+         beat:{slash:.6,bolt:.88,scoop:.23,ward:.37},speed:{slash:2.5},upright:{slash:.75},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
          // the stomp raises the shovel arm to his cheek: lower it a little. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
          nudge:{ward:{side:'R',out:-25},slash:{fwd:50},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
@@ -154,7 +154,7 @@ export async function makeRen(stage,id='ren'){
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);mixer.update(dt);snapBones();armNudge();flinch(dt);headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);mixer.update(dt);snapBones();upright();armNudge();flinch(dt);headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;if(CALM&&CALM.look!=null)weight*=CALM.look;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -327,6 +327,16 @@ export async function makeRen(stage,id='ren'){
     for(const n of ['Spine01','Spine1','Spine02','Spine2'])if(flB[n])turnBone(flB[n],side,-FLINCH.back*.5*e*D);
     if(flB.neck)turnBone(flB.neck,side,-FLINCH.head*.5*e*D);if(flB.Head)turnBone(flB.Head,side,-FLINCH.head*.5*e*D);
     if(flB.RightArm)turnBone(flB.RightArm,fw,FLINCH.arms*e*D);if(flB.LeftArm)turnBone(flB.LeftArm,fw,-FLINCH.arms*e*D)}
+  // upright: CLIPS.<id>.upright={move:k} tilts the chest back toward vertical by k (0..1) while that move plays, keeping
+  // the arms' motion (Digby's jab is Meshy's leaning push: he looked like he was bending down to strike)
+  const UPRIGHT=(CLIPS[id]&&CLIPS[id].upright)||{};const upB={};
+  if(Object.keys(UPRIGHT).length)root.traverse(o=>{if(o.isBone&&['Spine','Spine01','Spine02'].includes(o.name))upB[o.name]=o});
+  function upright(){for(const [mv,k] of Object.entries(UPRIGHT)){const a=acts[mv];const w=a&&a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
+    // Meshy's names run bottom-up or top-down depending on the rig: take the chain order instead of the names
+    const L=Object.values(upB);if(L.length<2)return;const depth=b=>{let d=0;for(let p=b.parent;p;p=p.parent)d++;return d};L.sort((x,y)=>depth(x)-depth(y));const low=L[0],top=L[L.length-1];root.updateMatrixWorld(true);
+    const ch=new THREE.Vector3(0,1,0).applyQuaternion(top.getWorldQuaternion(new THREE.Quaternion())).normalize();const up=new THREE.Vector3(0,1,0);
+    const want=ch.clone().lerp(up,k*w).normalize();const dq=new THREE.Quaternion().setFromUnitVectors(ch,want);
+    const pw=low.parent.getWorldQuaternion(new THREE.Quaternion()),bw=low.getWorldQuaternion(new THREE.Quaternion());low.quaternion.copy(pw.invert().multiply(dq.multiply(bw)));low.updateMatrixWorld(true)}}
   const NUDGE=(CLIPS[id]&&CLIPS[id].nudge)||{};const nArms={};root.traverse(o=>{if(o.isBone&&(o.name==='LeftArm'||o.name==='RightArm'))nArms[o.name]=o});
   function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
       root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const fw=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),rt=new THREE.Vector3(-1,0,0).applyQuaternion(rq);

@@ -358,3 +358,7 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   MISTAKE TO AVOID: a regex edit of "nudge:{ward:{" matched KAI's line first (Kai comes earlier in CLIPS) and changed his
   approved setting. Caught by the pixel check before publishing. Always anchor CLIPS edits to the champion's own entry
   ("  digby:{use:") and pixel-check approved champions before every publish.
+- Albert, round 4 on Digby: the jab still looked like bending down (260 pitches his chest ~35-50° toward the floor).
+  New engine option CLIPS.upright={move:k}: tilts the chest back toward vertical by k while the move plays, arms keep their
+  motion. Digby: upright {slash:.75} (chest tilt 30-39° -> 7-9°), shovel still 2.2-4.4 cm from his head. NOTE: Meshy's
+  spine names run bottom-up on some rigs (Digby: Hips > Spine02 > Spine01 > Spine = chest); the option sorts by chain depth.
