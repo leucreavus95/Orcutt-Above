@@ -51,7 +51,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
   // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
   digby:{use:{idle:[0,7.4],slash:[1.3,2.3],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
-         beat:{slash:.45,bolt:.88,scoop:.23,ward:.37},speed:{slash:1.5},upright:{slash:.75},charge:{from:'slash',t:1.45},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+         beat:{slash:.45,bolt:.88,scoop:.23,ward:.37},speed:{slash:1.5},upright:{slash:.75},charge:{from:'slash',t:1.45,strike:true},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
          // the stomp raises the shovel arm to his cheek: lower it a little. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
          nudge:{ward:{side:'R',out:-25},slash:{fwd:50},charge:{fwd:70},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
@@ -152,20 +152,26 @@ export async function makeRen(stage,id='ren'){
   if(CHARGE){const low=n=>/^(Hips|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftFoot|RightFoot|LeftToe|RightToe)/.test(n.split('.')[0]);
     const runC=gl.animations.find(c=>c.name==='run'),upC=gl.animations.find(c=>c.name===CHARGE.from);
     if(runC&&upC){acts.chargeLegs=mixer.clipAction(new THREE.AnimationClip('chargeLegs',runC.duration,runC.tracks.filter(t=>low(t.name))));
-      acts.charge=mixer.clipAction(new THREE.AnimationClip('charge',upC.duration,upC.tracks.filter(t=>!low(t.name))))}}
+      acts.charge=mixer.clipAction(new THREE.AnimationClip('charge',upC.duration,upC.tracks.filter(t=>!low(t.name))));
+      const idC=gl.animations.find(c=>c.name==='idle');if(idC)acts.standLegs=mixer.clipAction(new THREE.AnimationClip('standLegs',idC.duration,idC.tracks.filter(t=>low(t.name))))}}
+  let strikeOn=false;
   let cur=null,curName='',t0=0,onDone=null;
   const api={root,blade,hand,mixer,stage,flexMeshes:flex,
     // play a move; loop moves (idle/walk/run) repeat, others play once then go back to idle
     play(name,{fade=.15,then='idle',done}={}){if(name==='hit'&&FLINCH){api.play('idle',{fade:.08});curName='hit';flT=0;flCb=()=>{curName='idle';done&&done();if(then&&then!=='idle')api.play(then)};return}if(flT>=0&&name!=='idle'){flT=-1;flCb=null}
       if(name==='charge'&&acts.charge){const a=acts.charge,L=acts.chargeLegs;a.reset();a.timeScale=0;a.time=CHARGE.t;a.play();L.reset();L.setLoop(THREE.LoopRepeat,Infinity);L.play();
         if(cur&&cur!==a){cur.crossFadeTo(a,fade,false);L.fadeIn(fade)}cur=a;curName='charge';t0=0;onDone=null;chargeOn=true;return}
-      if(chargeOn){acts.chargeLegs.fadeOut(fade);chargeOn=false}
+      // the strike after a charge carries straight on: the upper body plays on from the held pose (no jump back), the legs
+      // blend from running to standing (CLIPS.<id>.charge.strike)
+      if(chargeOn&&CHARGE.strike&&name===CHARGE.from&&acts.standLegs){const a=acts.charge,S=acts.standLegs;a.timeScale=SPEED[name]||1;
+        S.reset();S.setLoop(THREE.LoopRepeat,Infinity);S.play();acts.chargeLegs.crossFadeTo(S,.22,false);strikeOn=true;curName=name;t0=0;onDone=()=>{done&&done();if(then)api.play(then)};return}
+      if(chargeOn){const f2=strikeOn?acts.standLegs:acts.chargeLegs;f2.fadeOut(fade);if(strikeOn)acts.chargeLegs.stop();chargeOn=false;strikeOn=false}
       const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
       a.reset();a.timeScale=SPEED[name]||1;a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
-    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);mixer.update(dt);snapBones();upright();armNudge();flinch(dt);headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
+    update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);if(strikeOn&&cur&&USE[curName]&&cur.time+dt*cur.timeScale>=USE[curName][1]){cur.time=USE[curName][1];cur.timeScale=0}mixer.update(dt);snapBones();upright();armNudge();flinch(dt);headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
     // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
     lookAt(target,weight=.8,dt=1/60){if(!head)return;if(CALM&&CALM.look!=null)weight*=CALM.look;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
@@ -257,7 +263,7 @@ export async function makeRen(stage,id='ren'){
   function limbClear(dt){if(!LC.sides.length||api.noLimbClear||CLIPS[id].noLimb)return;const rq=root.getWorldQuaternion(new THREE.Quaternion());
     _lup.set(0,1,0).applyQuaternion(rq);_lfw.set(0,0,1).applyQuaternion(rq);_lsd.set(1,0,0).applyQuaternion(rq);
     // loops (idle, walk, run) keep the pose as approved: corrections only during skills and hit reactions
-    const off=curName==='down'||curName==='idle'||curName==='walk'||curName==='run';
+    const off=curName==='down'||curName==='idle'||curName==='walk'||curName==='run'||curName==='charge'||strikeOn;
     // the wanted corrections depend only on the move and the moment in it: remember them (20 per second),
     // so a move costs this search only the first time it plays
     // precomputed (smoothed) corrections: blend between the two stored moments around now, then follow

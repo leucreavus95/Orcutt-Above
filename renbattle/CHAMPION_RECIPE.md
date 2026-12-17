@@ -370,3 +370,8 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   hips tipped 65°: on upright running legs the shovel pointed up at his face), then the last shove + pull-back (slash
   window 1.3–2.3, 1.5x, beat .45). Held (timeScale 0) actions don't count as running: armNudge counts the charge layer.
   Shovel 7–10 cm from his head while charging. A charge layer is a good general tool for any melee run-in.
+- Albert, round 6: "a slight hiccup" between arriving and the strike. Measured: the hand jumped 22 cm in one frame (the
+  strike restarted the move at an earlier, less extended moment, with different arm and leg settings). Now
+  charge.strike:true: the strike carries straight on from the held charge pose (same upper-body layer, now playing),
+  the legs blend from running to standing (idle legs layer); stored arm corrections are off during it. Biggest
+  frame-to-frame change at the arrival: 26 cm -> 3 cm. Measure hiccups as frame-to-frame velocity change.
