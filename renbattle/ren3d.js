@@ -51,7 +51,7 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
   // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
   digby:{use:{idle:[0,7.4],slash:[1.3,2.3],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
-         beat:{slash:.45,bolt:.88,scoop:.23,ward:.37},speed:{slash:1.5},upright:{slash:.75},charge:{from:'slash',t:1.45,strike:true},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+         beat:{slash:.15,bolt:.88,scoop:.23,ward:.37},speed:{slash:1.5},upright:{slash:.75},charge:{from:'slash',t:1.45,strike:true},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
          // the stomp raises the shovel arm to his cheek: lower it a little. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
          nudge:{ward:{side:'R',out:-25},slash:{fwd:50},charge:{fwd:70},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
