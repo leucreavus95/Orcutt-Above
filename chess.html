@@ -143,11 +143,14 @@ const rim=new THREE.DirectionalLight(0x9fc0ff,.9);rim.position.set(-6,5,-7);scen
 /* themes: board colours, frame and pieces */
 const THEMES=[
  {name:'Walnut',light:'#ead9b6',dark:'#a7774b',frame:'#3a2314',frame2:'#5a3a22',txt:'#e8cfa4',grain:1,
-  w:{color:0xf3e9d8,rough:.32,clear:.6},k:{color:0x1d1a1f,rough:.28,clear:.9},hl:'#ffd166'},
+  w:{tex:'wood',base:'#efdfc0',rough:.38,clear:.55},k:{tex:'wood',base:'#2a1f1a',rough:.3,clear:.85},felt:0x1f4a2c,darkW:0x3b2a1c,darkB:0x5e4a3a,
+  acc:{w:{color:0xd8ae55,metal:1,rough:.28},b:{color:0xd8ae55,metal:1,rough:.28}},hl:'#ffd166'},
  {name:'Marble',light:'#eceef3',dark:'#6b7487',frame:'#1d222c',frame2:'#2c3341',txt:'#c9d1e3',grain:0,marble:1,
-  w:{color:0xfafafa,rough:.18,clear:1},k:{color:0x283553,rough:.18,clear:1},hl:'#7dd3fc'},
+  w:{tex:'marble',base:'#fafafa',rough:.16,clear:1},k:{tex:'marble',base:'#25314d',rough:.16,clear:1},felt:0x1b2340,darkW:0x55607a,darkB:0xb8c2d8,
+  acc:{w:{color:0xd9e1ee,metal:1,rough:.18},b:{color:0xd9e1ee,metal:1,rough:.18}},hl:'#7dd3fc'},
  {name:'Neon',light:'#2b3556',dark:'#151b31',frame:'#0b0f1e',frame2:'#151c36',txt:'#7cf7e4',grain:0,neon:1,
-  w:{color:0xdff7ff,rough:.25,clear:1,em:0x0b4c5c},k:{color:0x3a0f3c,rough:.25,clear:1,em:0x6a0f5a},hl:'#5eead4'},
+  w:{color:0xdff7ff,rough:.22,clear:1,em:0x0b4c5c},k:{color:0x3a0f3c,rough:.22,clear:1,em:0x6a0f5a},felt:0x0b0f1e,
+  acc:{w:{color:0x5eead4,metal:.3,rough:.3,em:0x5eead4,ei:1.6},b:{color:0xff4fa8,metal:.3,rough:.3,em:0xff4fa8,ei:1.6}},hl:'#5eead4'},
 ];
 let theme=+(localStorage.getItem('oa.chess.theme')||0)%THEMES.length;
 
@@ -199,39 +202,136 @@ function showArrow(a,b){hideArrow();const dx=sx(b)-sx(a),dz=sz(b)-sz(a),L=Math.h
   arrow=new THREE.Group();arrow.add(m);arrow.position.set(sx(a),.03,sz(a));arrow.rotation.y=Math.atan2(-dx,-dz);scene.add(arrow);req()}
 function hideArrow(){if(arrow){scene.remove(arrow);arrow.children[0].geometry.dispose();arrow=null;req()}}
 
-/* ============================================================ pieces */
+/* ============================================================ pieces (HD)
+   Every piece is turned like a real one on a lathe: smooth curves with
+   crisp edges where a carver would cut them, a felt pad underneath, and
+   carved details (crown points, battlements, the bishop's cut, the knight's
+   mane). Parts are merged into a few meshes per piece so 32 pieces stay
+   quick on a Chromebook. */
 const V2=(r,y)=>new THREE.Vector2(r,y);
-const lathe=pts=>new THREE.LatheGeometry(pts.map(p=>V2(p[0],p[1])),40);
-const BASE=r=>[[0,0],[r,0],[r,.05],[r*.92,.085],[r*.92,.115],[r*.8,.16]];
+// a profile: [r,y] points, smoothed into curves; a point marked 's' is a sharp edge
+function prof(pts){const out=[];let run=[];
+  const flush=()=>{if(!run.length)return;const v=run.map(p=>V2(p[0],p[1]));
+    const seg=v.length>=3?new THREE.SplineCurve(v).getPoints((v.length-1)*4):v;for(const p of seg){const l=out[out.length-1];if(!l||l.distanceTo(p)>1e-4)out.push(p)}};
+  for(const p of pts){run.push(p);if(p[2]==='s'){flush();run=[p]}}flush();return out}
+const lathe=(pts,seg=40)=>new THREE.LatheGeometry(prof(pts),seg);
+// the foot every piece shares: felt line, a bold base, a cove and a bead
+const FOOT=R=>[[0,.022],[R,.022,'s'],[R*1.0,.06],[R*.985,.078,'s'],[R*.905,.092],[R*.885,.112,'s'],[R*.935,.128],[R*.93,.152,'s'],[R*.8,.172,'s'],[R*.76,.2]];
+// merge many parts into one geometry (position, normal, uv)
+function merge(parts){const P=[],N=[],U=[];
+  for(const {geo,m} of parts){const g=(geo.index?geo.toNonIndexed():geo.clone());g.applyMatrix4(m);if(!g.attributes.normal)g.computeVertexNormals();
+    const pa=g.attributes.position.array,na=g.attributes.normal.array;for(let i=0;i<pa.length;i++){P.push(pa[i]);N.push(na[i])}
+    const uv=g.attributes.uv,n=g.attributes.position.count;for(let i=0;i<n;i++)U.push(uv?uv.getX(i):0,uv?uv.getY(i):0);g.dispose()}
+  const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(P,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));out.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+  out.computeBoundingSphere();return out}
+const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1)=>{const m=new THREE.Matrix4();m.compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),s instanceof THREE.Vector3?s:new THREE.Vector3(s,s,s));return m};
+// a ring of small beads (used on collars and crowns)
+const beads=(list,n,r,y,size,kind='body')=>{const g=new THREE.SphereGeometry(size,8,6);for(let k=0;k<n;k++){const a=k*Math.PI*2/n;list.push({geo:g,m:M4(Math.sin(a)*r,y,Math.cos(a)*r),k:kind})}};
+// The knight's head is sculpted as a smooth tube that follows the line of the
+// neck up over the poll and down to the muzzle, with a changing oval cross
+// section (wide chest, slim neck, broad cheeks, narrow nose).
+function loft(spine,rad,rings=56,segs=28){
+  const curve=new THREE.CatmullRomCurve3(spine.map(p=>new THREE.Vector3(p[0],p[1],0)),false,'centripetal');
+  const pos=[],idx=[],side=new THREE.Vector3(0,0,1),tan=new THREE.Vector3(),up=new THREE.Vector3(),c=new THREE.Vector3();
+  for(let i=0;i<=rings;i++){const t=i/rings;curve.getPointAt(t,c);curve.getTangentAt(t,tan);up.crossVectors(side,tan).normalize();const [a,b]=rad(t);
+    for(let j=0;j<segs;j++){const th=j/segs*Math.PI*2;pos.push(c.x+up.x*Math.cos(th)*a,c.y+up.y*Math.cos(th)*a,Math.sin(th)*b)}}
+  for(let i=0;i<rings;i++)for(let j=0;j<segs;j++){const a=i*segs+j,b=i*segs+(j+1)%segs,c2=a+segs,d=b+segs;idx.push(a,b,c2,b,d,c2)}
+  // round end cap on the nose
+  const tip=pos.length/3;curve.getPointAt(1,c);curve.getTangentAt(1,tan);pos.push(c.x+tan.x*.012,c.y+tan.y*.012,0);
+  for(let j=0;j<segs;j++){const a=rings*segs+j,b=rings*segs+(j+1)%segs;idx.push(a,tip,b)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+  const uv=[];for(let i=0;i<=rings;i++)for(let j=0;j<segs;j++)uv.push(j/segs,i/rings);uv.push(0,1);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.computeVertexNormals();return{g,curve}}
+const sm=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
+function knightHead(){
+  // spine: up the neck (leaning back a little), over the poll, down the face to the nose
+  const spine=[[-.02,.27],[-.05,.45],[-.04,.62],[.01,.77],[.09,.86],[.19,.84],[.28,.77],[.35,.70],[.375,.665]];
+  // [front-back half size, side half size] along the spine
+  const rad=t=>{
+    const neck=[.205-.07*sm(0,.4,t),.16-.045*sm(0,.4,t)];
+    const head=sm(.42,.55,t),nose=sm(.62,1,t);
+    let a=neck[0]*(1-head)+.125*head,b=neck[1]*(1-head)+.112*head;   // the skull
+    a=a*(1-nose)+.088*nose;b=b*(1-nose)+.08*nose;                     // narrowing to the muzzle
+    const end=sm(.94,1,t);a*=1-end*.55;b*=1-end*.45;                  // rounded nose
+    const cheek=Math.exp(-Math.pow((t-.56)/.06,2))*.03;b+=cheek;a+=cheek*.6;
+    return[a,b]};
+  return loft(spine,rad).g;
+}
 function pieceParts(t){
-  const P=[];const add=(geo,x=0,y=0,z=0,ry=0)=>P.push({geo,x,y,z,ry});
-  if(t==='p'){add(lathe([...BASE(.33),[.2,.2],[.15,.34],[.125,.46],[.2,.5],[.2,.54],[.11,.57],[0,.57]]));add(new THREE.SphereGeometry(.165,32,20),0,.69)}
-  if(t==='r'){add(lathe([...BASE(.36),[.25,.2],[.22,.6],[.27,.66],[.29,.72],[.29,.86],[.21,.86],[.21,.8],[0,.8]]));
-    for(let k=0;k<6;k++){const a=k*Math.PI/3;add(new THREE.BoxGeometry(.13,.1,.08),Math.sin(a)*.25,.905,Math.cos(a)*.25,a)}}
-  if(t==='b'){add(lathe([...BASE(.34),[.2,.2],[.15,.5],[.115,.74],[.22,.78],[.22,.82],[.12,.85],[.16,.9],[.185,.98],[.17,1.07],[.12,1.16],[.05,1.24],[0,1.26]]));add(new THREE.SphereGeometry(.06,20,12),0,1.3);
-    P.push({geo:new THREE.BoxGeometry(.03,.2,.42),x:0,y:1.06,z:0,ry:0,rz:.55,slit:1})}
-  if(t==='q'){add(lathe([...BASE(.38),[.23,.2],[.17,.5],[.13,.86],[.22,.9],[.22,.94],[.14,.98],[.18,1.06],[.25,1.18],[.2,1.18],[.12,1.22],[0,1.25]]));
-    for(let k=0;k<9;k++){const a=k*Math.PI*2/9;add(new THREE.SphereGeometry(.045,14,10),Math.sin(a)*.235,1.205,Math.cos(a)*.235)}add(new THREE.SphereGeometry(.07,20,12),0,1.32)}
-  if(t==='k'){add(lathe([...BASE(.38),[.24,.2],[.18,.55],[.14,.92],[.23,.96],[.23,1.0],[.15,1.04],[.2,1.18],[.22,1.26],[0,1.3]]));
-    add(new THREE.BoxGeometry(.075,.3,.075),0,1.45);add(new THREE.BoxGeometry(.22,.075,.075),0,1.48)}
-  if(t==='n'){add(lathe([...BASE(.36),[.25,.2],[.23,.3],[0,.3]]));
-    const s=new THREE.Shape(),pts=[[-.22,.26],[.2,.26],[.19,.42],[.13,.5],[.29,.6],[.35,.7],[.32,.77],[.24,.83],[.13,.93],[.08,1.03],[.02,.96],[-.06,1.0],[-.11,.93],[-.17,.84],[-.25,.68],[-.27,.48]];
-    s.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)s.lineTo(...pts[i]);s.closePath();
-    const g=new THREE.ExtrudeGeometry(s,{depth:.24,bevelEnabled:true,bevelThickness:.06,bevelSize:.045,bevelSegments:3,curveSegments:8});g.translate(0,0,-.12);g.computeVertexNormals();add(g);
-    add(new THREE.SphereGeometry(.032,10,8),.17,.8,.17);add(new THREE.SphereGeometry(.032,10,8),.17,.8,-.17)}
-  return P;
+  const L=[];const add=(geo,m=M4(),k='body')=>L.push({geo,m,k});
+  const R={p:.31,r:.35,n:.35,b:.33,q:.37,k:.37}[t];
+  // felt pad
+  add(new THREE.CylinderGeometry(R*.97,R*.97,.022,32,1,true),M4(0,.011,0),'felt');
+  if(t==='p'){add(lathe([...FOOT(R),[.2,.235,'s'],[.175,.3],[.145,.4],[.128,.465,'s'],[.205,.49],[.215,.51],[.205,.53,'s'],[.12,.55,'s'],[.105,.58],[0,.6]]));
+    add(new THREE.SphereGeometry(.168,32,20),M4(0,.735,0))}
+  if(t==='r'){add(lathe([...FOOT(R),[.265,.235,'s'],[.25,.29],[.258,.305],[.25,.32,'s'],[.235,.45],[.228,.6],[.232,.625,'s'],[.29,.665],[.305,.7,'s'],[.305,.88,'s'],[.228,.88,'s'],[.228,.83,'s'],[0,.83]]));
+    // battlements: six merlons with gaps between
+    for(let k=0;k<6;k++){const a0=k*Math.PI/3+.12,a1=a0+Math.PI/3-.24,sh=new THREE.Shape();sh.absarc(0,0,.305,a0,a1,false);sh.absarc(0,0,.228,a1,a0,true);
+      add(new THREE.ExtrudeGeometry(sh,{depth:.095,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:1,curveSegments:5}),M4(0,.88,0,-Math.PI/2))}
+    // arrow slits, and a carved band of stones
+    for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;add(new THREE.BoxGeometry(.03,.12,.012),M4(Math.sin(a)*.236,.47,Math.cos(a)*.236,0,a),'dark')}
+    add(new THREE.TorusGeometry(.233,.012,6,40),M4(0,.6,0,Math.PI/2))}
+  if(t==='n'){add(lathe([...FOOT(R),[.262,.235,'s'],[.25,.27],[.23,.295,'s'],[.2,.31],[0,.325]]));
+    add(knightHead());
+    // mane: carved locks down the back of the neck, and a forelock between the ears
+    const lock=new THREE.SphereGeometry(1,14,10);
+    const mane=[[-.02,.9,.07],[-.075,.86,.075],[-.12,.8,.08],[-.155,.73,.08],[-.18,.65,.08],[-.2,.57,.078],[-.215,.49,.075],[-.225,.41,.07],[-.225,.34,.065]];
+    mane.forEach(([x,y,r],i)=>add(lock,M4(x,y,0,0,0,.55-i*.12,new THREE.Vector3(r*.8,r*1.1,r*.62))));
+    add(lock,M4(.07,.93,0,0,0,-.5,new THREE.Vector3(.06,.035,.05)));
+    // ears, eyes with brows, flared nostrils, the jaw and the line of the mouth
+    const ear=new THREE.ConeGeometry(.04,.14,10);add(ear,M4(.03,.98,.055,-.2,0,.25));add(ear,M4(.03,.98,-.055,.2,0,.25));
+    const eye=new THREE.SphereGeometry(.027,10,8);add(eye,M4(.17,.835,.112),'dark');add(eye,M4(.17,.835,-.112),'dark');
+    add(lock,M4(.165,.86,.1,0,0,-.25,new THREE.Vector3(.05,.018,.03)));add(lock,M4(.165,.86,-.1,0,0,-.25,new THREE.Vector3(.05,.018,.03)));
+    add(lock,M4(.36,.705,.05,0,0,0,new THREE.Vector3(.03,.03,.025)));add(lock,M4(.36,.705,-.05,0,0,0,new THREE.Vector3(.03,.03,.025)));
+    const nos=new THREE.SphereGeometry(.016,12,8);add(nos,M4(.385,.7,.046),'dark');add(nos,M4(.385,.7,-.046),'dark');
+    add(lock,M4(.1,.73,0,0,0,.3,new THREE.Vector3(.09,.075,.1)));}
+  if(t==='b'){add(lathe([...FOOT(R),[.215,.235,'s'],[.175,.36],[.14,.55],[.118,.72,'s'],[.205,.75],[.222,.775],[.205,.8,'s'],[.125,.82,'s'],[.11,.85],[.15,.9],[.182,.97],[.19,1.02],[.175,1.09],[.13,1.16],[.065,1.225],[.03,1.245,'s'],[.04,1.26],[0,1.27]]));
+    beads(L,14,.21,.775,.018,'accent');
+    add(new THREE.SphereGeometry(.058,16,12),M4(0,1.31,0),'accent');
+    // the bishop's cut: a thin band shaped like the mitre itself, tilted across it
+    {const m=new THREE.Matrix4().makeTranslation(0,1.04,0).multiply(new THREE.Matrix4().makeRotationZ(.55)).multiply(new THREE.Matrix4().makeScale(.2,1.0,1.02)).multiply(new THREE.Matrix4().makeTranslation(0,-1.04,0));
+     add(lathe([[0,.9],[.15,.9],[.182,.97],[.19,1.02],[.175,1.09],[.13,1.16],[.08,1.2],[0,1.21]],20),m,'dark')}}
+  if(t==='q'){add(lathe([...FOOT(R),[.245,.24,'s'],[.2,.38],[.16,.6],[.135,.85,'s'],[.225,.885],[.24,.915],[.225,.945,'s'],[.14,.97,'s'],[.145,1.0],[.19,1.08],[.245,1.17,'s'],[.205,1.17,'s'],[.19,1.14],[.13,1.18],[.07,1.25],[0,1.27]]));
+    beads(L,16,.236,.915,.018,'accent');
+    const pt=new THREE.ConeGeometry(.032,.1,8);for(let k=0;k<10;k++){const a=k*Math.PI/5;add(pt,M4(Math.sin(a)*.225,1.215,Math.cos(a)*.225));add(new THREE.SphereGeometry(.026,8,6),M4(Math.sin(a)*.225,1.275,Math.cos(a)*.225),'accent')}
+    add(new THREE.SphereGeometry(.07,16,12),M4(0,1.33,0),'accent')}
+  if(t==='k'){add(lathe([...FOOT(R),[.25,.24,'s'],[.205,.4],[.17,.65],[.142,.92,'s'],[.232,.955],[.248,.985],[.232,1.015,'s'],[.15,1.04,'s'],[.16,1.08],[.21,1.18],[.235,1.26,'s'],[.19,1.27,'s'],[.17,1.3],[.11,1.35],[0,1.37]]));
+    beads(L,16,.244,.985,.018,'accent');beads(L,12,.226,1.255,.02,'accent');
+    add(new THREE.SphereGeometry(.055,16,12),M4(0,1.4,0),'accent');
+    const cs=new THREE.Shape();const w=.035,h=.15,a=.1;cs.moveTo(-w,0);cs.lineTo(w,0);cs.lineTo(w,h-w*2);cs.lineTo(a,h-w*2);cs.lineTo(a,h);cs.lineTo(w,h);cs.lineTo(w,h+.07);cs.lineTo(-w,h+.07);cs.lineTo(-w,h);cs.lineTo(-a,h);cs.lineTo(-a,h-w*2);cs.lineTo(-w,h-w*2);cs.closePath();
+    add(new THREE.ExtrudeGeometry(cs,{depth:.05,bevelEnabled:true,bevelThickness:.014,bevelSize:.012,bevelSegments:2}),M4(0,1.43,-.025),'accent')}
+  // one merged geometry per material
+  const out={};for(const k of['body','accent','dark','felt']){const ps=L.filter(x=>x.k===k);if(ps.length)out[k]=merge(ps)}
+  return out;
 }
 const PARTS={};for(const t of'prnbqk')PARTS[t]=pieceParts(t);
-const MATS={w:null,b:null};
-function makeMats(){const T=THEMES[theme];for(const c of['w','b']){const d=c==='w'?T.w:T.k;
-  const m=MATS[c]||(MATS[c]=new THREE.MeshPhysicalMaterial());m.color.set(d.color);m.roughness=d.rough;m.clearcoat=d.clear;m.clearcoatRoughness=.18;m.metalness=0;m.emissive.set(d.em||0);m.envMapIntensity=1.1;m.needsUpdate=true}
-  frameMat.color.set(T.frame)}
+/* surface textures made on the fly: wood grain, marble veins (colour + bump) */
+function surfTex(kind,base,seed){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,512);
+  let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  if(kind==='wood'){for(let i=0;i<90;i++){const x=r()*512,w=.6+r()*2.4;g.strokeStyle=`rgba(${r()<.5?'0,0,0':'255,255,255'},${.04+r()*.07})`;g.lineWidth=w;g.beginPath();g.moveTo(x,0);for(let y=0;y<=512;y+=32)g.lineTo(x+Math.sin(y/90+i)*6+r()*2,y);g.stroke()}}
+  if(kind==='marble'){for(let i=0;i<14;i++){g.strokeStyle=`rgba(${base==='#fafafa'?'120,130,150':'210,220,240'},${.12+r()*.22})`;g.lineWidth=.6+r()*2.2;g.beginPath();let x=r()*512,y=0;g.moveTo(x,y);while(y<512){x+=(r()-.5)*60;y+=20+r()*30;g.lineTo(x,y)}g.stroke()}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,1);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+const MATS={w:null,b:null},ACC={w:null,b:null},DARK={w:null,b:null},FELT=new THREE.MeshStandardMaterial({color:0x1f4a2c,roughness:1});
+function makeMats(){const T=THEMES[theme];
+  for(const c of['w','b']){const d=c==='w'?T.w:T.k;
+    const m=MATS[c]||(MATS[c]=new THREE.MeshPhysicalMaterial());
+    if(m.map){m.map.dispose();m.map=null}if(m.bumpMap){m.bumpMap=null}
+    if(d.tex){const tx=surfTex(d.tex,d.base,c==='w'?11:29);m.map=tx;m.bumpMap=tx;m.bumpScale=.6;m.color.set(0xffffff)}else m.color.set(d.color);
+    m.roughness=d.rough;m.clearcoat=d.clear;m.clearcoatRoughness=.12;m.metalness=0;m.sheen=d.sheen||0;m.emissive.set(d.em||0);m.envMapIntensity=1.25;m.needsUpdate=true;
+    const a=ACC[c]||(ACC[c]=new THREE.MeshPhysicalMaterial());const ad=T.acc[c];a.color.set(ad.color);a.metalness=ad.metal;a.roughness=ad.rough;a.emissive.set(ad.em||0);a.emissiveIntensity=ad.ei||1;a.clearcoat=.6;a.envMapIntensity=1.4;a.needsUpdate=true;
+    const k=DARK[c]||(DARK[c]=new THREE.MeshStandardMaterial());k.color.set(c==='w'?(T.darkW||0x2a2420):(T.darkB||0x9a9aa6));k.roughness=.5;k.emissive.set(T.neon?(c==='w'?0x0a5a66:0x7a1060):0);k.needsUpdate=true}
+  FELT.color.set(T.felt||0x1f4a2c);frameMat.color.set(T.frame)}
 makeMats();
-const SLIT={w:new THREE.MeshStandardMaterial({color:0x3a3330,roughness:.6}),b:new THREE.MeshStandardMaterial({color:0x8a8a96,roughness:.5})};
+// a soft dark patch under each piece, so it sits on the board instead of floating
+const aoCv=document.createElement('canvas');aoCv.width=aoCv.height=128;{const g=aoCv.getContext('2d'),rg=g.createRadialGradient(64,64,10,64,64,64);rg.addColorStop(0,'rgba(0,0,0,.75)');rg.addColorStop(.55,'rgba(0,0,0,.35)');rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(0,0,128,128)}
+const aoTex=new THREE.CanvasTexture(aoCv),aoGeo=new THREE.PlaneGeometry(1,1);
 const pieces={};// square -> group
-function makePiece(c,t){const g=new THREE.Group();for(const p of PARTS[t]){const m=new THREE.Mesh(p.geo,p.slit?SLIT[c]:MATS[c]);m.position.set(p.x,p.y,p.z);m.rotation.y=p.ry;if(p.rz)m.rotation.z=p.rz;m.castShadow=true;m.receiveShadow=true;g.add(m)}
+function makePiece(c,t){const g=new THREE.Group(),P=PARTS[t];
+  const mats={body:MATS[c],accent:ACC[c],dark:DARK[c],felt:FELT};
+  for(const k in P){const m=new THREE.Mesh(P[k],mats[k]);m.castShadow=k!=='felt';m.receiveShadow=true;g.add(m)}
+  const ao=new THREE.Mesh(aoGeo,new THREE.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,opacity:.6}));ao.rotation.x=-Math.PI/2;ao.position.y=.003;ao.scale.setScalar(.95);ao.renderOrder=1;g.add(ao);
   // knights look ahead and a little to the side, so you see their profile
-  if(t==='n')g.rotation.y=c==='w'?Math.PI/2-1.05:-Math.PI/2-1.05;g.userData={c,t};return g}
+  if(t==='n')g.rotation.y=c==='w'?Math.PI/2-1.05:-Math.PI/2-1.05;g.userData={c,t,ao};return g}
 function place(g,sq){g.position.set(sx(sq),0,sz(sq));g.userData.sq=sq}
 function syncBoard(){for(const s in pieces){scene.remove(pieces[s]);delete pieces[s]}
   for(const s of ALL){const p=game.at(s);if(p){const g=makePiece(p.c,p.t);place(g,s);scene.add(g);pieces[s]=g}}req()}
@@ -266,7 +366,7 @@ let shake=0;
 /* ============================================================ camera */
 const camS={th:flipped?Math.PI:0,ph:.7,d:15},camT={...camS};let topView=false,BASE_PH=.7,resized=false,orbit=null;
 function setView(){const base=flipped?Math.PI:0;camT.th=base+Math.round((camT.th-base)/(Math.PI*2))*Math.PI*2;camT.ph=topView?.02:BASE_PH;$('bView').textContent=topView?'3D view':'Top view';req()}
-function placeCam(){const tx=.3*Math.sin(camS.th)*(camS.ph/.7),tz=.3*Math.cos(camS.th)*(camS.ph/.7),sp=Math.sin(camS.ph);
+function placeCam(){if(window.__camLook){const L=window.__camLook;cam.position.set(...L.p);cam.up.set(0,1,0);cam.lookAt(...L.t);return}const tx=.3*Math.sin(camS.th)*(camS.ph/.7),tz=.3*Math.cos(camS.th)*(camS.ph/.7),sp=Math.sin(camS.ph);
   cam.position.set(tx+camS.d*sp*Math.sin(camS.th)+(Math.random()-.5)*shake,camS.d*Math.cos(camS.ph)+(Math.random()-.5)*shake,tz+camS.d*sp*Math.cos(camS.th));
   cam.up.set(0,1,0);if(camS.ph<.05)cam.up.set(-Math.sin(camS.th),0,-Math.cos(camS.th));cam.lookAt(tx,0,tz)}
 function resize(){const r=$('stage').getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);renderer.setSize(w,h,false);cam.aspect=w/h;
@@ -515,6 +615,7 @@ let lastT=performance.now();
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
   for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);a.fn(k);if(k>=1){anims.splice(i,1);a.done&&a.done()}}
   stepParts(dt);
+  for(const k in pieces){const g=pieces[k],ao=g.userData.ao;if(ao){ao.position.y=.003-g.position.y;ao.material.opacity=.6*Math.max(0,1-g.position.y*1.6)}}
   // camera eases toward where it's been asked to be
   let moving=false;for(const k of['th','ph','d']){const d=camT[k]-camS[k];if(Math.abs(d)>1e-4){camS[k]+=d*Math.min(1,dt*7);moving=true}}
   if(shake>0){shake=Math.max(0,shake-dt*.25);moving=true}
@@ -532,6 +633,6 @@ refresh();
 requestAnimationFrame(loop);
 if(ONLINE){$('moves').innerHTML=`<div class="empty" id="wait">Waiting for ${esc(oppInfo.name)} to join…</div>`;netInit()}
 else{const st=game.status();if(st.over)finish(st);else if(game.turn()===opp)setTimeout(botTurn,600);else banner(game.moves.length?'Welcome back: your move':`You're ${ME_COLOR==='w'?'White':'Black'} vs ${BOT.name}`)}
-window.__chessTest={game,playMove,finish,net,pieces,remaining,get over(){return over},cam,scene,renderer,req};
+window.__chessTest={game,playMove,finish,net,pieces,remaining,get over(){return over},cam,scene,renderer,req,camT,camS};
 </script>
 </body></html>
