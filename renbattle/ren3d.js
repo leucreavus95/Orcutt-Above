@@ -50,11 +50,11 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // scrapes the floor as he scoops, then an overhand throw; cut before the follow-through that hits his head), 256 Angry Ground Stomp 1 (Burrow Burst), 172 Electrocution Reaction (hit: arms out), 181 Electrocuted Fall
   // (pinned: it falls forward). His short arms and big low muzzle put hands at chest height right on his face: rejected
   // 241, 202, 199, 239, 104, 259, 214, 192 (shovel through the head) and 174, 171 (hand on face), 184
-  digby:{use:{idle:[0,7.4],slash:[0,2.3],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
-         beat:{slash:.6,bolt:.88,scoop:.23,ward:.37},speed:{slash:2.5},upright:{slash:.75},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
+  digby:{use:{idle:[0,7.4],slash:[1.3,2.3],bolt:[.4,2.55],ward:[0,1.15],hit:[0,1.2],down:[3.3,5.35],walk:[0,1.07],run:[0,.67]},
+         beat:{slash:.45,bolt:.88,scoop:.23,ward:.37},speed:{slash:1.5},upright:{slash:.75},charge:{from:'slash',t:1.45},clampEnd:['hit','ward','down','bolt','slash'],floorTol:.08,floorSmooth:3,flinch:{dur:.65,back:30,head:24,arms:30},anchor:['slash','down'],rootMove:['slash','down'],rootPin:true,
          // the stomp raises the shovel arm to his cheek: lower it a little. His fall ends face down and the shovel
          // creeps against his face as he settles: the defeat stops (and holds) just before that
-         nudge:{ward:{side:'R',out:-25},slash:{fwd:50},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
+         nudge:{ward:{side:'R',out:-25},slash:{fwd:50},charge:{fwd:70},idle:{side:'R',out:12},bolt:{side:'R',fwd:45,near:[.22,.42]}}}};
 
 export async function makeRen(stage,id='ren'){
   const USE=CLIPS[id].use;
@@ -146,10 +146,21 @@ export async function makeRen(stage,id='ren'){
         .replace('#include <begin_vertex>','#include <begin_vertex>\nif(aFlex>0.){float ph=uTime*7.+position.y*9.+position.x*6.;transformed+=vec3(sin(ph*.9)*.25,sin(ph)*.55,cos(ph*1.1)*.35)*aFlex*.15;}')}});
   const mixer=new THREE.AnimationMixer(root),acts={};
   gl.animations.forEach(c=>{const a=mixer.clipAction(c);acts[c.name]=a});
+  // charge: CLIPS.<id>.charge={from,t}: a run-in where the legs run (the run's hips and legs) while the upper body holds
+  // the pose of move <from> at time t (Digby charges in with his shovel held out instead of running, then stopping to jab)
+  const CHARGE=(CLIPS[id]&&CLIPS[id].charge)||null;let chargeOn=false;
+  if(CHARGE){const low=n=>/^(Hips|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftFoot|RightFoot|LeftToe|RightToe)/.test(n.split('.')[0]);
+    const runC=gl.animations.find(c=>c.name==='run'),upC=gl.animations.find(c=>c.name===CHARGE.from);
+    if(runC&&upC){acts.chargeLegs=mixer.clipAction(new THREE.AnimationClip('chargeLegs',runC.duration,runC.tracks.filter(t=>low(t.name))));
+      acts.charge=mixer.clipAction(new THREE.AnimationClip('charge',upC.duration,upC.tracks.filter(t=>!low(t.name))))}}
   let cur=null,curName='',t0=0,onDone=null;
   const api={root,blade,hand,mixer,stage,flexMeshes:flex,
     // play a move; loop moves (idle/walk/run) repeat, others play once then go back to idle
-    play(name,{fade=.15,then='idle',done}={}){if(name==='hit'&&FLINCH){api.play('idle',{fade:.08});curName='hit';flT=0;flCb=()=>{curName='idle';done&&done();if(then&&then!=='idle')api.play(then)};return}if(flT>=0&&name!=='idle'){flT=-1;flCb=null}const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
+    play(name,{fade=.15,then='idle',done}={}){if(name==='hit'&&FLINCH){api.play('idle',{fade:.08});curName='hit';flT=0;flCb=()=>{curName='idle';done&&done();if(then&&then!=='idle')api.play(then)};return}if(flT>=0&&name!=='idle'){flT=-1;flCb=null}
+      if(name==='charge'&&acts.charge){const a=acts.charge,L=acts.chargeLegs;a.reset();a.timeScale=0;a.time=CHARGE.t;a.play();L.reset();L.setLoop(THREE.LoopRepeat,Infinity);L.play();
+        if(cur&&cur!==a){cur.crossFadeTo(a,fade,false);L.fadeIn(fade)}cur=a;curName='charge';t0=0;onDone=null;chargeOn=true;return}
+      if(chargeOn){acts.chargeLegs.fadeOut(fade);chargeOn=false}
+      const a=acts[name];if(!a)return;const loop=['idle','walk','run'].includes(name);
       a.reset();a.timeScale=SPEED[name]||1;a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
@@ -345,7 +356,7 @@ export async function makeRen(stage,id='ren'){
     const ch=new THREE.Vector3(0,1,0).applyQuaternion(top.getWorldQuaternion(new THREE.Quaternion())).normalize();
     _upTurn(low,new THREE.Quaternion().setFromUnitVectors(ch,ch.clone().lerp(new THREE.Vector3(0,1,0),k*w).normalize()))}}
   const NUDGE=(CLIPS[id]&&CLIPS[id].nudge)||{};const nArms={};root.traverse(o=>{if(o.isBone&&(o.name==='LeftArm'||o.name==='RightArm'))nArms[o.name]=o});
-  function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=a.isRunning()?a.getEffectiveWeight():0;if(w<=0)continue;
+  function armNudge(){for(const [mv,cfg] of Object.entries(NUDGE)){const a=acts[mv];if(!a)continue;const w=(a.isRunning()||(mv==='charge'&&chargeOn&&a.enabled))?a.getEffectiveWeight():0;if(w<=0)continue;
       root.updateMatrixWorld(true);const rq=root.getWorldQuaternion(new THREE.Quaternion());const fw=new THREE.Vector3(0,0,1).applyQuaternion(rq),up=new THREE.Vector3(0,1,0),rt=new THREE.Vector3(-1,0,0).applyQuaternion(rq);
       let k=1;if(cfg.near&&hcHead&&hcEnd){const hb=nArms.RightArm&&nArms.RightArm.children.find(c=>c.isBone);const hn=hand;if(hn){const c=hcHead.getWorldPosition(new THREE.Vector3()).add(hcEnd.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
         const d=new THREE.Vector3().setFromMatrixPosition(hn.matrixWorld).distanceTo(c),t=Math.max(0,Math.min(1,(cfg.near[1]-d)/(cfg.near[1]-cfg.near[0])));k=t*t*(3-2*t)}}

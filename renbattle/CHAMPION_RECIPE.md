@@ -364,3 +364,9 @@ Kai was approved "perfect" on Dec 15, 2026. These rules exist so the next champi
   First version straightened only the chest and he still looked bent: in 260 the hips themselves tip ~65°. Digby: upright
   {slash:.75} -> head over hips 7° (idle ~5°), shovel 2.3-4.4 cm from his head, feet on the floor as in idle. NOTE: Meshy's
   spine names run bottom-up on some rigs (Digby: Hips > Spine02 > Spine01 > Spine = chest); the option sorts by chain depth.
+- Albert, round 5 on Digby (his idea): run-then-jab never looked smooth and the jab's legs still bent. Now he CHARGES:
+  new engine option CLIPS.charge={from,t}: legs + hips from the run, upper body holding move <from>'s pose at time t
+  (two layers, made at load). Digby: charge {from:'slash',t:1.45} + nudge charge {fwd:70} (the push pose was made for
+  hips tipped 65°: on upright running legs the shovel pointed up at his face), then the last shove + pull-back (slash
+  window 1.3–2.3, 1.5x, beat .45). Held (timeScale 0) actions don't count as running: armNudge counts the charge layer.
+  Shovel 7–10 cm from his head while charging. A charge layer is a good general tool for any melee run-in.
