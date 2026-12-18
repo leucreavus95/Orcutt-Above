@@ -2237,7 +2237,7 @@ const pingEl=(()=>{const d=document.createElement('div');d.className='ping';docu
 function showPing(){
   if(!NET)return;
   const r=Math.round(NET.role==='b'?net.rtt:net.peerRtt);if(!r){pingEl.textContent='';return}
-  const fast=BRIDGE&&BRIDGE.ch&&BRIDGE.ch.fastOn;pingEl.textContent='ping '+r+' ms'+(BRIDGE&&BRIDGE.ch&&'fastOn' in BRIDGE.ch?(fast?' · fast lane':' · backup lane'):'');pingEl.className='ping '+(r<120?'good':r<250?'ok':'bad');
+  const C=BRIDGE&&BRIDGE.ch,fast=C&&C.fastOn;pingEl.textContent='ping '+r+' ms'+(C&&'fastOn' in C?(fast?' · fast lane':' · backup lane'):'')+(fast&&C.srvRtt?' · server '+Math.round(C.srvRtt)+' ms':'')+' · '+fps+' fps';pingEl.className='ping '+(r<120?'good':r<250?'ok':'bad');
 }
 
 /* ---------- render ---------- */

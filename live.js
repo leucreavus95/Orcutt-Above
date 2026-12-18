@@ -487,8 +487,10 @@ function rumbleLane(ch,m,mid,slot){
     if(closed)return;
     try{ws=new WebSocket(RUMBLE_WS+'/m/'+encodeURIComponent(mid)+'?u='+encodeURIComponent(me))}catch(e){ws=null;return}
     const sock=ws;
-    sock.onopen=()=>{tries=0;lane(true);clearInterval(ping);ping=setInterval(()=>{try{sock.readyState===1&&sock.send('ping')}catch(e){}},20000)};
-    sock.onmessage=e=>{if(e.data==='pong')return;let x;try{x=JSON.parse(e.data)}catch(_){return}const t=ch.tnow();
+    sock.onopen=()=>{tries=0;lane(true);clearInterval(ping);
+      // a ping to the server every 2 s: how long the trip to Cloudflare alone takes (shown in the game's ping label)
+      ping=setInterval(()=>{try{if(sock.readyState===1){ch.srvSent=performance.now();sock.send('ping')}}catch(e){}},2000)};
+    sock.onmessage=e=>{if(e.data==='pong'){if(ch.srvSent){const r=performance.now()-ch.srvSent;ch.srvRtt=ch.srvRtt?ch.srvRtt+(r-ch.srvRtt)*.3:r;ch.srvSent=0}return}let x;try{x=JSON.parse(e.data)}catch(_){return}const t=ch.tnow();
       if(x.k==='peers'){ch.fastPeers=Array.isArray(x.u)?x.u:[];return}
       if(x.k==='s'&&typeof x.v==='string'){ch.oppState=x.v;ch.oppStateAt=t}
       else if(x.k==='i'&&typeof x.v==='string'){
