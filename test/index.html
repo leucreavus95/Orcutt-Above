@@ -683,8 +683,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="test/abyss.js?v=202612181230"></script>
-<script src="test/live.js?v=202612181230"></script>
+<script src="test/abyss.js?v=202612181551"></script>
+<script src="test/live.js?v=202612181551"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2640,16 +2640,30 @@ function soccerPlace(){
   const r=host.getBoundingClientRect();
   Object.assign(w.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
 }
+// Online matches are run by the Recess Rumble server on Cloudflare when every
+// player can reach it (no one's own computer has to run the match). If anyone
+// can't, the challenger's computer runs it, as before.
+const RUMBLE_SRV=true;
 function soccerMount(host,s,d){
   if(AR.stop){soccerPlace();return}
+  if(AR.lanePend===d){host.innerHTML='<div class="muted" style="padding:40px;text-align:center">Connecting to the match server…</div>';return}
+  if(RUMBLE_SRV&&!d.lane&&DUEL.ch&&DUEL.ch.pickLane){
+    const two=d.mode==='2v2',slot=two?d.slot:d.role;
+    const roster=two?d.roster.map(r=>({slot:r.slot,team:r.team,uid:r.ai?null:r.uid,ai:!!r.ai}))
+      :[{slot:'a',team:'red',uid:d.role==='a'?DUEL.uid:d.oppUid},{slot:'b',team:'blue',uid:d.role==='a'?d.oppUid:DUEL.uid}];
+    AR.lanePend=d;host.innerHTML='<div class="muted" style="padding:40px;text-align:center">Connecting to the match server…</div>';
+    DUEL.ch.pickLane({decide:slot==='a',roster,mode:two?'2v2':'1v1',slot}).then(v=>{if(AR.lanePend===d)AR.lanePend=null;d.lane=v;
+      if(ui.duel===d&&d.phase==='play'){const h=document.getElementById('arcstage');if(h)soccerMount(h,S(ui.sId)||s,d)}});
+    return;
+  }
   const opp=S(d.oppSid),meInfo={name:s.name,svg:duelAvSVG(s.id)},oppInfo={name:opp?opp.name:'Opponent',svg:duelAvSVG(d.oppSid)};
-  window.__soccerDuel=d.mode==='2v2'?{ch:DUEL.ch,mode:'2v2',slot:d.slot,role:d.role,
+  window.__soccerDuel=d.mode==='2v2'?{ch:DUEL.ch,mode:'2v2',slot:d.slot,role:d.role,via:d.lane==='srv',
     players:d.roster.map(r=>({slot:r.slot,team:r.team,uid:r.uid,ai:r.ai,name:(S(r.sid)||{}).name||'Player',svg:duelAvSVG(r.sid)})),
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}}
-  :{ch:DUEL.ch,role:d.role,red:d.role==='a'?meInfo:oppInfo,blue:d.role==='a'?oppInfo:meInfo,
+  :{ch:DUEL.ch,role:d.role,via:d.lane==='srv',red:d.role==='a'?meInfo:oppInfo,blue:d.role==='a'?oppInfo:meInfo,
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}};
   const w=document.createElement('div');w.id='soccerwrap';
-  const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?duel=1&v='+siteV();f.allow='autoplay; fullscreen';
+  const f=document.createElement('iframe');f.className='soccerframe';f.src='test/soccer3d.html?duel=1&v='+siteV();f.allow='autoplay; fullscreen';
   w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
@@ -2665,7 +2679,7 @@ function rumbleMount(){
     const me=S(ui.sId);if(me){me.rumbleAI=me.rumbleAI||{w:0,l:0};if(res.win)me.rumbleAI.w++;else me.rumbleAI.l++;save()}
     ui.rumble={phase:'over',res};render()}};
   const w=document.createElement('div');w.id='soccerwrap';
-  const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?vs=ai&solo=1&v='+siteV();f.allow='autoplay; fullscreen';
+  const f=document.createElement('iframe');f.className='soccerframe';f.src='test/soccer3d.html?vs=ai&solo=1&v='+siteV();f.allow='autoplay; fullscreen';
   w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
