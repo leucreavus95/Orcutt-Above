@@ -2017,11 +2017,13 @@ function netTick(now){
     if(TWO){
       const ins=ch.ins||{};
       players.forEach(pl=>{const raw=ins[pl.slot];if(pl===local||pl.ai||!raw||raw===net.raws[pl.slot])return;net.raws[pl.slot]=raw;
-        try{const v=JSON.parse(raw);pl.inp=v;net.echo[pl.slot]=[v.ts||0,(ch.insAt&&ch.insAt[pl.slot])||now];net.peerRtt=Math.max(net.peerRtt*0.9,v.rtt||0);takeClaim(pl,v,now)}catch(e){}});
+        try{const v=JSON.parse(raw);const pe=net.echo[pl.slot];if(pe&&v.ts&&v.ts<=pe[0]&&v.ts>pe[0]-3000)return;// an older copy that came the slow way
+        pl.inp=v;net.echo[pl.slot]=[v.ts||0,(ch.insAt&&ch.insAt[pl.slot])||now];net.peerRtt=Math.max(net.peerRtt*0.9,v.rtt||0);takeClaim(pl,v,now)}catch(e){}});
     }
     // the guest's keys drive the blue player
     else if(ch.oppInput&&ch.oppInput!==net.inRaw){net.inRaw=ch.oppInput;
-      try{const v=JSON.parse(ch.oppInput);blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt;takeClaim(blue,v,now)}catch(e){}}
+      try{const v=JSON.parse(ch.oppInput);if(v.ts&&net.inTs&&v.ts<=net.inTs&&v.ts>net.inTs-3000)throw 0;// an older copy that came the slow way: ignore it
+        blue.inp=v;net.inTs=v.ts||0;net.inAt=ch.oppInputAt||now;net.peerRtt=v.rtt||net.peerRtt;takeClaim(blue,v,now)}catch(e){}}
     authWatch(now);
     if(now-net.last>=SEND_MS){net.last=now;ch.state(packState(now))}
   }else{
@@ -2032,6 +2034,9 @@ function netTick(now){
     if(ch.oppState&&ch.oppState!==net.raw){net.raw=ch.oppState;
       try{
         const st=JSON.parse(ch.oppState),got=ch.oppStateAt||now;
+        // the same update can arrive twice (fast lane, then Firebase a moment later): an older one must not
+        // replace a newer one, or players snap backwards and the ping reads far too high
+        if(st.t&&net.hiT&&st.t<=net.hiT&&st.t>net.hiT-3000)throw 0;net.hiT=st.t||net.hiT;
         // how steady are the updates? (smoothed gap between arrivals, and how much it wobbles)
         if(net.lastAt){const gap=got-net.lastAt;net.jit+=(Math.abs(gap-net.iv)-net.jit)*0.1}
         net.lastAt=got;
@@ -2232,7 +2237,7 @@ const pingEl=(()=>{const d=document.createElement('div');d.className='ping';docu
 function showPing(){
   if(!NET)return;
   const r=Math.round(NET.role==='b'?net.rtt:net.peerRtt);if(!r){pingEl.textContent='';return}
-  pingEl.textContent='ping '+r+' ms';pingEl.className='ping '+(r<120?'good':r<250?'ok':'bad');
+  const fast=BRIDGE&&BRIDGE.ch&&BRIDGE.ch.fastOn;pingEl.textContent='ping '+r+' ms'+(BRIDGE&&BRIDGE.ch&&'fastOn' in BRIDGE.ch?(fast?' · fast lane':' · backup lane'):'');pingEl.className='ping '+(r<120?'good':r<250?'ok':'bad');
 }
 
 /* ---------- render ---------- */

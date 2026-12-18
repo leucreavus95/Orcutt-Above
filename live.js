@@ -494,7 +494,7 @@ function rumbleLane(ch,m,mid,slot){
       else if(x.k==='i'&&typeof x.v==='string'){
         if(x.slot){if(x.v!==ch.ins[x.slot]){ch.insAt[x.slot]=t;ch.ins=Object.assign({},ch.ins,{[x.slot]:x.v})}}
         else{ch.oppInput=x.v;ch.oppInputAt=t}}};
-    sock.onclose=()=>{clearInterval(ping);if(ws===sock){ws=null;ch.fastPeers=[];if(!closed)lane(false)}if(!closed&&tries<6)setTimeout(open,800*(++tries))};
+    sock.onclose=()=>{clearInterval(ping);if(ws===sock){ws=null;ch.fastPeers=[];if(!closed)lane(false)}if(!closed)setTimeout(open,Math.min(5000,800*(++tries)))};// keep trying: a wifi hiccup shouldn't leave the match on the slow lane for good
     sock.onerror=()=>{};
   };
   open();
