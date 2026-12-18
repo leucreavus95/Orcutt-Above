@@ -683,8 +683,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="test/abyss.js?v=202612181221"></script>
-<script src="test/live.js?v=202612181221"></script>
+<script src="test/abyss.js?v=202612181230"></script>
+<script src="test/live.js?v=202612181230"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2371,7 +2371,8 @@ function abyRec(){const s=S(ui.sId),d=Abyss.today();if(!s)return null;
   if(isTeach()){if(!ABY.test||ABY.test.d!==d)ABY.test={d,a:[],tot:0};return ABY.test}
   if(!s.abyss||s.abyss.d!==d){const o=s.abyss||{};s.abyss={d,a:[],tot:0,cur:-1,streak:o.streak|0,best:o.best|0,days:o.days|0,last:o.last||''}}
   return s.abyss}
-function abyOpen(){const s=S(ui.sId);if(!s)return;abyLayer();document.body.classList.add('ab-open');const r=abyRec(),P=Abyss.daily();
+function abyQs(r){if(!r.q||r.q.length!==7)r.q=Abyss.daily().map(p=>p.id);return r.q.map(id=>Abyss.byId(id)||{id,text:'(prompt removed)'})}
+function abyOpen(){const s=S(ui.sId);if(!s)return;abyLayer();document.body.classList.add('ab-open');const r=abyRec(),P=abyQs(r);
   // a prompt that was showing when the page closed counts as no answer (no peeking and coming back)
   if(!isTeach()&&r.cur>=r.a.length&&r.cur>=0&&r.a.length<7){r.a.push({p:P[r.a.length].id,ans:'',raw:'',m:0});r.tot=r.a.reduce((t,x)=>t+x.m,0);r.cur=-1;save()}
   abyDepth(r.tot);
@@ -2386,7 +2387,7 @@ function abyOpen(){const s=S(ui.sId);if(!s)return;abyLayer();document.body.class
 function $abm(h){const m=ABY.el&&ABY.el.querySelector('#abMain');if(m)m.innerHTML=h}
 function abyBegin(){abyPrompt()}
 function abyPrompt(){
-  const r=abyRec(),P=Abyss.daily(),i=r.a.length;if(i>=7)return abyResults();const q=P[i];
+  const r=abyRec(),P=abyQs(r),i=r.a.length;if(i>=7)return abyResults();const q=P[i];
   r.cur=i;if(!isTeach())save();
   $abm(`<div class="ab-top"><span>Prompt ${i+1} of 7</span><span class="num">${r.tot.toLocaleString()} m</span></div>
     <div class="ab-card ab-q"><div class="ab-dots">${P.map((_,k)=>`<i class="${k<i?'done':k===i?'now':''}"></i>`).join('')}</div>
@@ -2414,12 +2415,12 @@ function abyPrompt(){
       const me=S(ui.sId),d=Abyss.today();let n=0,same=0;
       for(const x of state.students){if(x.id===me.id||x.classId!==me.classId||!x.abyss||x.abyss.d!==d)continue;const e=(x.abyss.a||[]).find(z=>z.p===q.id);if(!e||!e.ans)continue;n++;if(e.ans===hit.name)same++}
       share=n?same/n:0;m=Abyss.score(hit.r,share)}
-    r.a.push({p:q.id,ans:hit?hit.name:'',raw:String(raw).slice(0,40),m});r.tot=r.a.reduce((t,x)=>t+x.m,0);r.cur=-1;
+    r.a.push({p:q.id,ans:hit?hit.name:'',show:hit&&hit.shown!==hit.name?hit.shown:undefined,raw:String(raw).slice(0,40),m});r.tot=r.a.reduce((t,x)=>t+x.m,0);r.cur=-1;
     if(!isTeach())save();
     const lab=Abyss.label(m);
     $abm(`<div class="ab-top"><span>Prompt ${i+1} of 7</span><span class="num" id="abTot">${(r.tot-m).toLocaleString()} m</span></div>
       <div class="ab-card ab-rev ${hit?'':'miss'}"><h2>${esc(q.text)}</h2>
-      ${hit?`<div class="ab-ans">${esc(hit.name)}</div><div class="ab-lab l${Math.min(5,Math.floor(m/180))}">${lab}</div><div class="ab-plus">+${m.toLocaleString()} m</div>${share>0?`<div class="ab-small">${Math.round(share*100)}% of classmates so far said this</div>`:'<div class="ab-small">No classmate has said this yet</div>'}`:`<div class="ab-ans">Time's up</div><div class="ab-plus">+0 m</div>`}</div>`);
+      ${hit?`<div class="ab-ans">${esc(hit.shown||hit.name)}</div><div class="ab-lab l${Math.min(5,Math.floor(m/180))}">${lab}</div><div class="ab-plus">+${m.toLocaleString()} m</div>${share>0?`<div class="ab-small">${Math.round(share*100)}% of classmates so far said this</div>`:'<div class="ab-small">No classmate has said this yet</div>'}`:`<div class="ab-ans">Time's up</div><div class="ab-plus">+0 m</div>`}</div>`);
     // count the depth up and sink the sub
     const from=r.tot-m,t1=performance.now();const up=()=>{const k=Math.min(1,(performance.now()-t1)/900),v=Math.round(from+m*(1-Math.pow(1-k,3)));const el=document.getElementById('abTot');if(el)el.textContent=v.toLocaleString()+' m';abyDepth(v);if(k<1)ABY.raf=requestAnimationFrame(up)};up();
     abySound(m);
@@ -2432,12 +2433,12 @@ function abyFinish(){const s=S(ui.sId),r=abyRec();
   if(!isTeach()&&!r.paid){const d=r.d,y=Abyss.today(new Date(Date.now()-864e5));r.streak=r.last===y?(r.streak|0)+1:1;r.last=d;r.days=(r.days|0)+1;r.best=Math.max(r.best|0,r.tot);
     const c=abyCoins(r.tot);r.coins=c;r.paid=1;if(c){const was=s.coins;s.coins+=c;setTimeout(()=>countCoins(was,s.coins),400)}save()}
   abyResults()}
-function abyResults(){const s=S(ui.sId),r=abyRec(),P=Abyss.daily(),lb=abyClassBoard(s.classId);
+function abyResults(){const s=S(ui.sId),r=abyRec(),P=abyQs(r),lb=abyClassBoard(s.classId);
   const next=(()=>{const n=new Date(),la=new Date(n.toLocaleString('en-US',{timeZone:'America/Los_Angeles'})),mid=new Date(la);mid.setHours(24,0,0,0);const ms=mid-la;return`${Math.floor(ms/36e5)}h ${Math.floor(ms%36e5/6e4)}m`})();
   abyDepth(r.tot);
   $abm(`<div class="ab-card ab-res"><div class="ab-kick">Today's dive</div><div class="ab-big num">${r.tot.toLocaleString()} m</div><div class="ab-zone">${Abyss.zone(r.tot)}</div>
     <div class="ab-row">${!isTeach()&&r.coins?`<span class="ab-chip">🪙 +${r.coins} coins</span>`:''}${!isTeach()&&r.streak?`<span class="ab-chip">🔥 ${r.streak}-day streak</span>`:''}${!isTeach()&&r.best?`<span class="ab-chip">Best ${r.best.toLocaleString()} m</span>`:''}</div>
-    <div class="ab-list">${r.a.map((x,k)=>`<div class="ab-li"><span class="ab-lq">${esc((P[k]||{}).text||'')}</span><span class="ab-la">${x.ans?esc(x.ans):'<i>no answer</i>'}</span><span class="ab-lm num">${x.m?'+'+x.m:'0'}</span></div>`).join('')}</div>
+    <div class="ab-list">${r.a.map((x,k)=>`<div class="ab-li"><span class="ab-lq">${esc((P[k]||{}).text||'')}</span><span class="ab-la">${x.ans?esc(x.show||x.ans):'<i>no answer</i>'}</span><span class="ab-lm num">${x.m?'+'+x.m:'0'}</span></div>`).join('')}</div>
     <h3>Class today</h3><div class="ab-lb">${lb.length?lb.slice(0,10).map((x,k)=>`<div class="${x.sid===s.id?'me':''}"><span>${k<3?['🥇','🥈','🥉'][k]:k+1}</span><b>${esc(x.n)}</b><span class="num">${x.m.toLocaleString()} m</span></div>`).join(''):'<p class="ab-small">You\'re the first diver today.</p>'}</div>
     <p class="ab-small">Next dive in ${next}.</p><button class="ab-go" data-ab="again">Back to the arcade</button></div>`)}
 function arcArt(id){const a=ARC_ART[id];if(!a)return'';return`<svg class="arc-art" viewBox="0 0 320 140" aria-hidden="true"><defs><pattern id="arcHatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0" stroke="#fff" stroke-width="1"/></pattern></defs>${a}</svg>`}
