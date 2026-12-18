@@ -7,8 +7,12 @@
    match; this only carries the fast, many-times-a-second traffic, so if it's
    ever unreachable the game falls back to Firebase on its own.
 
+   A match can also be run here rather than on a player's computer (room.js):
+   then the players send only their keys and this sends everyone the scene.
+
    The match id is a random Firebase key that only the players know.        */
 import { DurableObject } from 'cloudflare:workers';
+import { Room } from './room.js';
 
 const ORIGINS = [/^https:\/\/(www\.)?orcuttabove\.com$/, /^https:\/\/leucreavus95\.github\.io$/, /^http:\/\/localhost(:\d+)?$/];
 const MAX_PLAYERS = 6;          // 4 players plus room for a reconnect
@@ -19,7 +23,13 @@ export class Match extends DurableObject {
     super(ctx, env);
     // keep-alive pings are answered without waking the object up
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.room = new Room({
+      send: (uid, text) => { for (const w of this.ctx.getWebSockets()) if (this.uidOf(w) === uid) try { w.send(text); } catch (e) {} },
+      all: text => { for (const w of this.ctx.getWebSockets()) try { w.send(text); } catch (e) {} },
+      timer: (fn, ms) => { const id = setInterval(fn, ms); return () => clearInterval(id); },
+    });
   }
+  uidOf(w) { return (w.deserializeAttachment() || {}).u; }
   async fetch(req) {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     const u = (new URL(req.url).searchParams.get('u') || '').slice(0, 64);
@@ -30,14 +40,22 @@ export class Match extends DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ u });
     this.peers();
+    this.room.join(u);
     return new Response(null, { status: 101, webSocket: client });
   }
   webSocketMessage(ws, msg) {
     if (typeof msg !== 'string' || msg.length > MAX_MSG) return;
+    // messages for a match run here go to the game, not to the other players
+    if (msg.charCodeAt(0) === 123) { let x = null; try { x = JSON.parse(msg); } catch (e) {} if (x && this.room.message(this.uidOf(ws), x)) return; }
     for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(msg); } catch (e) {}
   }
-  webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch (e) {} this.peers(ws); }
-  webSocketError(ws) { this.peers(ws); }
+  webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch (e) {} this.gone(ws); }
+  webSocketError(ws) { this.gone(ws); }
+  gone(ws) {
+    this.peers(ws);
+    const u = this.uidOf(ws);
+    if (!this.ctx.getWebSockets().some(w => w !== ws && w.readyState === 1 && this.uidOf(w) === u)) this.room.leave(u);
+  }
   // tell everyone who is on the fast lane, so senders know when Firebase can be skipped
   peers(skip) {
     const open = this.ctx.getWebSockets().filter(w => w !== skip && w.readyState === 1);

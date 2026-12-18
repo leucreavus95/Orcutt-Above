@@ -416,7 +416,11 @@ const SOLO=(()=>{try{return VS_AI&&QS.has('solo')&&window.parent&&window.parent.
 const MATCHED=!!BRIDGE||VS_AI;                  // a real match: clock, first to 3, full time
 const TWO=!!(BRIDGE&&BRIDGE.mode==='2v2');
 const MY_SLOT=BRIDGE?(BRIDGE.slot||BRIDGE.role):'a';
-const NET=BRIDGE?{role:MY_SLOT==='a'?'a':'b'}:null;      // 'a' runs the game; everyone else sends keys
+// A match can also be run by the Recess Rumble server on Cloudflare: then this
+// same page runs there with nobody at the keyboard (SRV), and every player's
+// screen works like a guest's, sending keys and drawing what the server sends (VIA).
+const SRV=!!(BRIDGE&&BRIDGE.server),VIA=!!(BRIDGE&&BRIDGE.via);
+const NET=BRIDGE?{role:SRV?'a':VIA?'b':MY_SLOT==='a'?'a':'b'}:null;      // 'a' runs the game; everyone else sends keys
 const ROSTER=TWO?BRIDGE.players:BRIDGE?[{slot:'a',team:'red',...BRIDGE.red},{slot:'b',team:'blue',...BRIDGE.blue}]
   :VS_AI?[{slot:'a',team:'red',...(SOLO||{})},{slot:'b',team:'blue',ai:true}]:[{slot:'a',team:'red'}];
 const players=[];
@@ -1319,8 +1323,8 @@ function aiInput(pl){
 }
 function step(dt){
   if(!NET||NET.role==='a'){
-    local.inp=localInput();
-    players.forEach(pl=>{if(pl.ai&&pl!==local)pl.inp=aiInput(pl);passCall(pl);me=pl;playerStep(pl.inp||{})});
+    if(!SRV)local.inp=localInput();
+    players.forEach(pl=>{if(pl.ai&&(SRV||pl!==local))pl.inp=aiInput(pl);passCall(pl);me=pl;playerStep(pl.inp||{})});
     me=local;
     playersCollide();
     slideHits();
@@ -1979,7 +1983,7 @@ function packState(now){
     e:net.inTs||0,ea:net.inTs?Math.round(now-net.inAt):0,   // echo of the guest's last keys, for its ping
     ga:net.auth?net.auth.slot:'',GR:net.revokeN,RS:net.relSeen,
     D:players.map(p=>p.down|0),                              // who is knocked down (and for how long)          // who is running the ball right now, and take-backs
-    E:TWO?Object.fromEntries(Object.entries(net.echo).map(([k,v])=>[k,[v[0],Math.round(now-v[1])]])):undefined,   // the same, for each player in a 2v2
+    E:TWO||SRV?Object.fromEntries(Object.entries(net.echo).map(([k,v])=>[k,[v[0],Math.round(now-v[1])]])):undefined,   // the same, for each player in a 2v2
     b:[R2(ball.x),R2(ball.y),R2(ball.z)],h:players.findIndex(pl=>pl.has),   // who is dribbling
     k:keepers.map(k=>[R2(k.z),R2(k.y),R2(k.roll),k.hold?1:0,k.dive?1:0]),
     s:score,c:clockSteps,sd:sudden?1:0,
@@ -2011,12 +2015,13 @@ function netTick(now){
     if(NET.role==='a'){
       // a classmate who leaves is replaced by the computer
       players.forEach((pl,i)=>{if(pl!==local&&!pl.ai&&pl.uid&&gone[pl.uid]){pl.ai=true;emit('left',i)}});
-    }else if(!over&&((ch.dead)||(players[0].uid&&gone[players[0].uid]))){endMatch('host');return}
-  }else if(ch.gone&&!over){endMatch('them');return}
+    }else if(!over&&((ch.dead)||(!VIA&&players[0].uid&&gone[players[0].uid]))){endMatch('host');return}
+  }else if(SRV){}
+  else if(ch.gone&&!over){endMatch('them');return}
   if(NET.role==='a'){
-    if(TWO){
+    if(TWO||SRV){
       const ins=ch.ins||{};
-      players.forEach(pl=>{const raw=ins[pl.slot];if(pl===local||pl.ai||!raw||raw===net.raws[pl.slot])return;net.raws[pl.slot]=raw;
+      players.forEach(pl=>{const raw=ins[pl.slot];if((pl===local&&!SRV)||pl.ai||!raw||raw===net.raws[pl.slot])return;net.raws[pl.slot]=raw;
         try{const v=JSON.parse(raw);const pe=net.echo[pl.slot];if(pe&&v.ts&&v.ts<=pe[0]&&v.ts>pe[0]-3000)return;// an older copy that came the slow way
         pl.inp=v;net.echo[pl.slot]=[v.ts||0,(ch.insAt&&ch.insAt[pl.slot])||now];net.peerRtt=Math.max(net.peerRtt*0.9,v.rtt||0);takeClaim(pl,v,now)}catch(e){}});
     }
@@ -2429,7 +2434,26 @@ if(VS_AI){document.querySelector('.note').textContent='You are RED vs the comput
 if(NET){document.getElementById('replayHint').textContent='';document.body.classList.add('live');
   document.querySelector('.note').textContent=(local.team==='red'?'You are RED':'You are BLUE')+': score in the far goal.'+(TWO?' Press F to call for a pass.':'')}
 kickOff();
-requestAnimationFrame(render);
+if(SRV){
+  // On the server: no drawing, just the match. The server calls tick about 60
+  // times a second with its own clock; everything else is the same as a host.
+  window.__srv={
+    tick(now){
+      netTick(now);
+      stepAcc+=Math.min(150,now-(stepLast||now));stepLast=now;if(stepAcc>200)stepAcc=200;
+      if(over)stepAcc=0;
+      else if(replay.on){replayTick(Math.min(100,now-(replay.last||now)));stepAcc=0}
+      else{let n=0;while(stepAcc>=1000/60&&n<9&&!replay.on){step(1/60);stepAcc-=1000/60;n++}}
+      replay.last=now;
+    },
+    // a player who has gone for good: the computer takes over their side
+    left(slot){const i=players.findIndex(pl=>pl.slot===slot);if(i>=0&&!players[i].ai){players[i].ai=true;emit('left',i)}},
+    // ...and back again if they reconnect
+    back(slot){const pl=players.find(pl=>pl.slot===slot&&pl.uid);if(pl&&pl.ai){pl.ai=false;pl.inp={}}},
+    get over(){return over},get score(){return score.slice()},
+    players,ball,
+  };
+}else requestAnimationFrame(render);
 </script>
 </body>
 </html>

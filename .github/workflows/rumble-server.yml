@@ -6,7 +6,8 @@ name: Deploy Rumble server
 on:
   push:
     branches: [main]
-    paths: ['rumble-server/**', '.github/workflows/rumble-server.yml']
+    # (the server runs the game page's own code, so a change to the game redeploys it too)
+    paths: ['rumble-server/**', 'soccer3d.html', 'test/soccer3d.html', '.github/workflows/rumble-server.yml']
   workflow_dispatch:
 jobs:
   deploy:
@@ -14,6 +15,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # build the server's copy of the match from the game page (the test
+      # version's copy while there is one, so the test site can try changes first)
+      - run: node rumble-server/tools/build-game.mjs $( [ -f test/soccer3d.html ] && echo test/soccer3d.html )
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
