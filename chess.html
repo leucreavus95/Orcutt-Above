@@ -445,7 +445,8 @@ function chips(c,x,y,z,n=6){const mat=c.V.userData.body;for(let i=0;i<n;i++){con
   const v=new THREE.Vector3(-c.dir*(.5+Math.random()*1.5),1+Math.random()*2.2,(Math.random()-.5)*2);
   addFx(m,.9,(f,dt)=>{v.y-=9.8*dt;m.position.addScaledVector(v,dt);if(m.position.y<.04){m.position.y=.04;v.multiplyScalar(.4);v.y=Math.abs(v.y)}m.rotation.x+=dt*14;m.material.opacity=Math.min(1,(f.life-f.age)/.3)})}}
 // a fading copy of the attacker, left behind on fast moves
-function ghost(c){const g=c.A.clone(true),mat=glowMat(c.acc);mat.opacity=.32;g.traverse(o=>{if(o.isMesh){if(o.material&&o.material.map===aoTex){o.visible=false;return}o.material=mat;o.castShadow=false}});
+const cloneLite=g=>{const ud=g.userData;g.userData={};const k=g.clone(true);g.userData=ud;return k};
+function ghost(c){const g=cloneLite(c.A),mat=glowMat(c.acc);mat.opacity=.32;g.traverse(o=>{if(o.isMesh){if(o.material&&o.material.map===aoTex){o.visible=false;return}o.material=mat;o.castShadow=false}});
   addFx(g,.22,f=>{mat.opacity=.32*(1-f.age/f.life)})}
 // the victim breaks apart, flying away from the hit
 function burstAt(p,mat,color,dir,n=56){for(let i=0;i<n;i++){const m=new THREE.Mesh(shardGeo,mat.clone());m.material.transparent=true;m.castShadow=true;
@@ -497,7 +498,7 @@ function ko(c,h){const s=c.vs,dir=c.dir,p=c.V.position.clone(),type=h.ko||'shatt
 // cut in two: both halves slide apart along the cut, then break up
 function slice(c){const V=c.V,dir=c.dir,n=new THREE.Vector3(dir*.45,1,(Math.random()-.5)*.5).normalize(),P=new THREE.Vector3(c.vs.x,H_OF[c.vt]*.5,c.vs.z);
   renderer.localClippingEnabled=true;
-  for(const sg of[1,-1]){const half=V.clone(true),pl=new THREE.Plane(),nn=n.clone().multiplyScalar(sg);
+  for(const sg of[1,-1]){const half=cloneLite(V),pl=new THREE.Plane(),nn=n.clone().multiplyScalar(sg);
     half.traverse(o=>{if(o.isMesh){if(o.material.map===aoTex){o.visible=false;return}o.material=o.material.clone();o.material.clippingPlanes=[pl];o.material.side=THREE.DoubleSide}});
     const base=half.position.clone(),off=new THREE.Vector3(),vel=nn.clone().multiplyScalar(.9);if(sg<0)vel.y=0;
     pl.setFromNormalAndCoplanarPoint(nn,P);
@@ -612,6 +613,8 @@ const COMBOS={
 };
 let clip=null;
 function startClip(at,ac,vt,vc,cb,forceIdx){
+  if(clip)endClip();
+  for(const o of[...arena.children])if(o.userData&&o.userData.t&&o.isGroup)arena.remove(o);// any piece left over from before
   drawArena();for(const f of fx){arena.remove(f.mesh);dispose(f.mesh)}fx.length=0;
   const A=makePiece(ac,at),V=makePiece(vc,vt);
   for(const g of[A,V]){g.rotation.order='ZYX';g.rotation.set(0,0,0);arena.add(g)}
@@ -839,7 +842,7 @@ async function botTurn(){
 }
 async function hint(){if(!hintsLeft||busy||over||game.turn()!==ME_COLOR)return;hintsLeft--;busy=true;renderCtrl();$('thinking').classList.remove('hide');
   const r=await ask({ms:800});$('thinking').classList.add('hide');busy=false;renderCtrl();if(r.move){showArrow(r.move.slice(0,2),r.move.slice(2,4));banner('Try the gold arrow','gold')}}
-function takeBack(){if(busy||over||!game.moves.length)return;
+function takeBack(){if(busy||over||clip||!game.moves.length)return;
   game.undo();if(game.turn()!==ME_COLOR&&game.moves.length)game.undo();
   if(game.turn()!==ME_COLOR){/* we were Black and took back to the very start */ botTurn()}
   takebacks++;lastMove=null;sel=null;hideArrow();syncBoard();refresh();
@@ -874,7 +877,7 @@ function netPoll(){
    $('wait')&&$('wait').remove();refresh();banner(ME_COLOR==='w'?'You are White: your move':'You are Black')}
   // the opponent's moves
   const om=o.mv?String(o.mv).split(' '):[];
-  if(om.length>game.moves.length&&game.moves.every((m,i)=>om[i]===m)){
+  if(!clip&&om.length>game.moves.length&&game.moves.every((m,i)=>om[i]===m)){
     for(let i=game.moves.length;i<om.length;i++){if(!playMove(om[i],false,false)){console.warn('bad move from opponent',om[i]);break}}
     if(Array.isArray(o.clk))net.clk=o.clk.slice();net.at=o.at||snow();
   }else if(!game.moves.length&&ME_COLOR==='b'&&o.at&&!net.at){net.at=o.at}

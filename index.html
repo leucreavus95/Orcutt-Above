@@ -2265,15 +2265,19 @@ function chessDuelScreen(s){
    <div class="row" style="justify-content:center"><button class="btn pri" data-a="duelRematch" ${s.coins<chessFee()?'disabled':''}>Rematch</button><button class="btn" data-a="chessLadder">Ladder</button><button class="btn" data-a="duelBack">Back to the arcade</button></div></div>`}
 /* the ladder: this class (live), and the whole school (published by the teacher's page) */
 // teacher's page: keep the published school ladder in step with the students' records
+setInterval(()=>{try{chessTopSync()}catch(e){}},20000);
 function chessTopSync(){if(typeof LIVE==='undefined'||LIVE.role!=='teacher'||typeof lChessTop!=='function')return;
-  if(JSON.stringify(lChessTop(state))===JSON.stringify(state.chessTop||[]))return;clearTimeout(chessTopSync.t);chessTopSync.t=setTimeout(()=>{state.chessTop=lChessTop(state);save()},4000)}
+  if(JSON.stringify(lChessTop(state))===JSON.stringify(state.chessTop||[]))return;clearTimeout(chessTopSync.t);chessTopSync.t=setTimeout(()=>{state.chessTop=lChessTop(state);save()},1500)}
 function chessLadderRows(list,meId){return list.length?`<table class="chlad"><thead><tr><th>#</th><th>Player</th><th></th><th>Rating</th><th>Games</th></tr></thead><tbody>${list.map((x,i)=>`<tr class="${x.sid===meId?'me':''}"><td class="num">${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td><b>${esc(x.n)}</b>${x.c?`<span class="muted small"> · ${esc(x.c)}</span>`:''}</td><td title="${chRank(x.e)[1]}">${chRank(x.e)[2]}</td><td class="num"><b>${x.e}</b></td><td class="num muted">${x.g}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played a game yet. Be the first on the board.</p>'}
 function chessClassList(cid){return state.students.filter(x=>(!cid||x.classId===cid)&&x.chess&&(x.chess.g|0)>0).map(x=>({sid:x.id,n:x.name,e:chGet(x).elo,g:chGet(x).g,c:cid?'':((C(x.classId)||{}).name||'')})).sort((a,b)=>b.e-a.e||b.g-a.g)}
 function chessLadderSheet(){
   const m=ui.modal,me=S(ui.sId),tab=m.tab||'class',teach=isTeach()&&ui.mode!=='student';
   const cid=me?me.classId:ui.classId;
   // the teacher sees everyone directly; students see the list the teacher's page keeps up to date
-  const school=teach||(isTeach()&&me)?chessClassList(null).slice(0,30):(state.chessTop||[]).map(x=>({...x,n:x.n,c:x.c}));
+  // students: their own class comes live from classmates' records, other classes from the teacher's published list
+  const short=n=>{const p=String(n||'').trim().split(/\s+/);return p[0]+(p[1]?' '+p[1][0]+'.':'')};
+  const mine=chessClassList(cid).map(x=>({...x,n:short(x.n),c:(C(cid)||{}).name||''}));
+  const school=teach||(isTeach()&&me)?chessClassList(null).slice(0,30):[...(state.chessTop||[]).filter(x=>x.cid!==cid&&!mine.some(y=>y.sid===x.sid)),...mine].sort((a,b)=>b.e-a.e||b.g-a.g).slice(0,30);
   const list=tab==='school'?school:chessClassList(cid);
   return`<div class="row" style="justify-content:space-between"><h3>🏆 Chess ladder</h3><button class="btn sm" data-a="close">Close</button></div>
    <div class="row duelgames"><button class="pill" data-a="chessTab" data-v="class" aria-pressed="${tab==='class'}">${esc((C(cid)||{}).name||'My class')}</button><button class="pill" data-a="chessTab" data-v="school" aria-pressed="${tab==='school'}">All classes</button></div>
