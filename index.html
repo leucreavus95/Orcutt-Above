@@ -2592,15 +2592,22 @@ function duelFlashTitle(msg){
   const old=document.title;let n=0;clearInterval(duelFlashTitle.t);
   duelFlashTitle.t=setInterval(()=>{if(!document.hidden||++n>40||!ui.invite){clearInterval(duelFlashTitle.t);document.title=old;return}document.title=n%2?'⚔ '+msg:old},700);
 }
+// The same account can be open in more than one tab or on more than one
+// computer (a student with two tabs, a teacher previewing on two machines), and
+// every copy hears the same challenge. Only a copy that is on screen may turn
+// one down or clear it away: a tab in the background used to answer "busy" (or
+// throw out a challenge it thought was old, going by a wrong clock) while
+// another copy was showing it, so the challenge vanished on one end.
 function duelInvites(){
-  const inc=DUEL.incoming||{};
-  if(ui.invite&&!inc[ui.invite.fromUid]){const nm=first(ui.invite.sid);ui.invite=null;clearTimeout(ui.inviteT);if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}toast(nm+' cancelled the challenge');}
+  const inc=DUEL.incoming||{},shown=!document.hidden;
+  if(ui.invite&&!inc[ui.invite.fromUid]){const nm=first(ui.invite.sid);ui.invite=null;clearTimeout(ui.inviteT);if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}if(shown)toast(nm+' cancelled the challenge');}
   for(const from in inc){const v=inc[from];if(ui.invite&&ui.invite.fromUid===from)continue;
-    if(!v||!v.mid||(v.t&&duelNow()-v.t>30000)){LIVE.rt.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+from).remove().catch(()=>{});continue}
-    if(ui.invite||duelIsBusy()||DUEL.pend){v.mode==='2v2'?duelAnswer2(from,v,'busy'):duelAnswer(from,v,'busy');continue}
+    const old=v&&v.t&&DUEL.toffKnown&&duelNow()-v.t>45000;
+    if(!v||!v.mid||old){if(shown)LIVE.rt.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+from).remove().catch(()=>{});continue}
+    if(ui.invite||duelIsBusy()||DUEL.pend){if(shown)v.mode==='2v2'?duelAnswer2(from,v,'busy'):duelAnswer(from,v,'busy');continue}
     ui.invite={fromUid:from,sid:v.sid,mid:v.mid,game:v.game,mode:v.mode,slot:v.slot,roster:v.roster,free:v.free};ui.modal={type:'invite'};renderModal();
     if(document.hidden)duelFlashTitle(first(v.sid)+' challenged you!');
-    clearTimeout(ui.inviteT);ui.inviteT=setTimeout(()=>{if(ui.invite&&ui.invite.fromUid===from)inviteAnswer(false)},20000);
+    clearTimeout(ui.inviteT);ui.inviteT=setTimeout(()=>{if(ui.invite&&ui.invite.fromUid===from){if(document.hidden){ui.invite=null;if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}}else inviteAnswer(false)}},20000);
   }
 }
 async function inviteAnswer(yes){

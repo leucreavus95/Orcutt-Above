@@ -322,7 +322,7 @@ function duelStart(as){
   const u=LIVE.auth.currentUser;if(!u)return;
   const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=as.cid;DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
   const on=(ref,fn)=>{ref.on('value',fn,err=>console.warn('Realtime listen failed',err&&err.message));DUEL.offs.push(()=>ref.off('value',fn))};
-  on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0});
+  on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0;DUEL.toffKnown=true});
   DUEL.me=db.ref('presence/'+DUEL.cid+'/'+DUEL.uid);
   on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV()}).catch(()=>{})}});
   on(db.ref('presence/'+DUEL.cid),s=>{DUEL.online=s.val()||{};duelPing('online')});
