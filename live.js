@@ -465,7 +465,30 @@ function duelChannel(mid,slot){
   // straight between players. Firebase is still used for anyone not on it.
   rumbleLane(ch,m,mid,slot);
   ch.state=v=>{const fast=ch.fastSend({k:'s',v});if(!fast||ch.slowPeers())m.child('s').set(v).catch(()=>{})};
-  ch.input=v=>{const fast=ch.fastSend(slot?{k:'i',slot,v}:{k:'i',v});if(!fast||ch.slowPeers())m.child(slot?'in/'+slot:'in').set(v).catch(()=>{})};
+  ch.input=v=>{if(ch.via){ch.fastSend({k:'i',slot:ch.via,v});return}   // a server-run match: keys go only to the server
+    const fast=ch.fastSend(slot?{k:'i',slot,v}:{k:'i',v});if(!fast||ch.slowPeers())m.child(slot?'in/'+slot:'in').set(v).catch(()=>{})};
+  // Who runs the match: the Rumble server on Cloudflare ('srv'), or the
+  // challenger's computer as before ('host'). The challenger decides: if every
+  // player reaches the server within a few seconds, the server runs it. Every
+  // screen then waits for that answer in Firebase before the game opens.
+  ch.pickLane=(o)=>new Promise(res=>{
+    const lref=m.child('lane'),done=v=>{if(fin)return;fin=true;clearInterval(iv);clearTimeout(to);lref.off('value',fn);if(v==='srv')ch.via=o.slot;res(v)};
+    let fin=false,iv=0,to=0,fn=()=>{};
+    // (each screen says it can play a server-run match: an older copy of the site can't)
+    m.child('srvok/'+me).set(true).catch(()=>{});
+    if(o.decide){
+      const humans=o.roster.filter(r=>!r.ai&&r.uid).map(r=>r.uid),t0=Date.now();let asked=false,ok={};
+      const oref=m.child('srvok'),ofn=s=>{ok=s.val()||{}};oref.on('value',ofn,()=>{});ch.offs.push(()=>oref.off('value',ofn));
+      iv=setInterval(()=>{
+        if(ch.srvStarted){lref.set('srv').catch(()=>{});done('srv');return}
+        if(ch.srvFailed||Date.now()-t0>6000){if(asked)ch.fastSend({k:'stop'});lref.set('host').catch(()=>{});done('host');return}
+        if(!asked&&humans.every(u=>ch.fastPeers.includes(u)&&ok[u])){asked=true;ch.fastSend({k:'start',mode:o.mode,roster:o.roster})}
+      },100);
+    }else{
+      fn=s=>{const v=s.val();if(v==='srv'||v==='host')done(v)};lref.on('value',fn,()=>{});
+      to=setTimeout(()=>done('host'),12000);
+    }
+  });
   return ch;
 }
 
@@ -487,9 +510,13 @@ function rumbleLane(ch,m,mid,slot){
     if(closed)return;
     try{ws=new WebSocket(RUMBLE_WS+'/m/'+encodeURIComponent(mid)+'?u='+encodeURIComponent(me))}catch(e){ws=null;return}
     const sock=ws;
-    sock.onopen=()=>{tries=0;lane(true);clearInterval(ping);ping=setInterval(()=>{try{sock.readyState===1&&sock.send('ping')}catch(e){}},20000)};
-    sock.onmessage=e=>{if(e.data==='pong')return;let x;try{x=JSON.parse(e.data)}catch(_){return}const t=ch.tnow();
+    sock.onopen=()=>{tries=0;lane(true);clearInterval(ping);
+      // a ping to the server every 2 s: how long the trip to Cloudflare alone takes (shown in the game's ping label)
+      ping=setInterval(()=>{try{if(sock.readyState===1){ch.srvSent=performance.now();sock.send('ping')}}catch(e){}},2000)};
+    sock.onmessage=e=>{if(e.data==='pong'){if(ch.srvSent){const r=performance.now()-ch.srvSent;ch.srvRtt=ch.srvRtt?ch.srvRtt+(r-ch.srvRtt)*.3:r;ch.srvSent=0}return}let x;try{x=JSON.parse(e.data)}catch(_){return}const t=ch.tnow();
       if(x.k==='peers'){ch.fastPeers=Array.isArray(x.u)?x.u:[];return}
+      if(x.k==='started'){ch.srvStarted=x.v||true;return}
+      if(x.k==='nostart'){ch.srvFailed=true;return}
       if(x.k==='s'&&typeof x.v==='string'){ch.oppState=x.v;ch.oppStateAt=t}
       else if(x.k==='i'&&typeof x.v==='string'){
         if(x.slot){if(x.v!==ch.ins[x.slot]){ch.insAt[x.slot]=t;ch.ins=Object.assign({},ch.ins,{[x.slot]:x.v})}}

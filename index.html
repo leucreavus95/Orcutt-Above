@@ -184,7 +184,52 @@ button.item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .modal.duelm{width:min(520px,100%)}
 .duelgames{gap:8px;margin:4px 0 2px}
 .stage.soccerstage{height:min(72vh,640px);padding:0;overflow:hidden}
-.arena:has(.chessstage){max-width:1120px}.stage.chessstage{height:min(76vh,700px)}
+.arena:has(.chessstage){max-width:1120px}
+body.ab-open{overflow:hidden}
+#abyss{--d:0;position:fixed;inset:0;z-index:60;color:#eaf6ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center}
+#abyss .ab-sea{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,#1a78b5 calc((1 - var(--d))*100%),#05112a) 0%,color-mix(in srgb,#0a3a6e calc((1 - var(--d))*100%),#020611) 55%,#01030a 100%);transition:background 1s}
+#abyss .ab-rays{position:absolute;inset:-20% 0 40% 0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 30px,transparent 30px 90px);opacity:calc(.9 - var(--d));filter:blur(6px);animation:abRay 9s ease-in-out infinite alternate}
+@keyframes abRay{to{transform:translateX(40px) skewX(-4deg)}}
+#abyss .ab-bubbles i{position:absolute;bottom:-20px;border-radius:50%;border:1.5px solid rgba(180,230,255,.5);background:rgba(180,230,255,.08);animation:abBub linear infinite}
+@keyframes abBub{to{transform:translateY(-110vh) translateX(20px)}}
+#abyss .ab-fish{position:absolute;inset:0;background:radial-gradient(ellipse 6px 3px at 20% 30%,rgba(94,234,212,.5),transparent),radial-gradient(ellipse 5px 2px at 75% 62%,rgba(196,181,253,.5),transparent);animation:abFish 14s linear infinite}
+@keyframes abFish{to{background-position:300px 0,-300px 0}}
+#abyss .ab-gauge{position:absolute;left:18px;top:8%;bottom:8%;width:6px;border-radius:6px;background:rgba(255,255,255,.12)}
+#abyss .ab-track{position:relative;height:100%}
+#abyss .ab-z{position:absolute;left:14px;font-size:11px;font-weight:700;color:rgba(200,230,255,.55);white-space:nowrap;padding-top:3px;border-top:1px solid rgba(200,230,255,.2)}
+#abyss .ab-sub{position:absolute;left:-8px;transform:translateY(-50%);color:#ffd166;font-size:16px;transition:top .3s;text-shadow:0 0 10px #ffd166}
+#abyss .ab-x{position:absolute;right:14px;top:12px;z-index:2;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);color:#fff;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
+#abyss .ab-main{position:relative;width:min(620px,calc(100vw - 150px));max-height:92vh;overflow:auto}
+#abyss .ab-card{background:rgba(5,18,40,.62);border:1px solid rgba(160,220,255,.18);border-radius:22px;padding:24px 26px;backdrop-filter:blur(8px);box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center}
+#abyss h1{font-size:40px;margin:4px 0 10px;letter-spacing:-.5px}#abyss h2{font-size:28px;margin:8px 0 14px;line-height:1.2}#abyss h3{margin:18px 0 8px;font-size:16px;color:#9fd8ff}
+#abyss p{color:#cfe6f7;line-height:1.5;margin:8px 0}
+#abyss .ab-kick{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#7cc6f2;font-weight:800}
+#abyss .ab-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+#abyss .ab-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+#abyss .ab-go{background:linear-gradient(180deg,#ffd166,#f4a63a);color:#2a1a00;border:0;border-radius:14px;padding:13px 28px;font:800 17px system-ui;cursor:pointer;margin-top:8px}
+#abyss .ab-go.sm{padding:12px 18px;margin:0}#abyss .ab-go:disabled{opacity:.4;cursor:default}
+#abyss .ab-small{font-size:12px;color:#8fb8d6}
+#abyss .ab-top{display:flex;justify-content:space-between;font-weight:800;margin:0 6px 8px;color:#9fd8ff}
+#abyss .ab-dots{display:flex;gap:6px;justify-content:center}#abyss .ab-dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15)}#abyss .ab-dots i.done{background:#5eead4}#abyss .ab-dots i.now{background:#ffd166;box-shadow:0 0 10px #ffd166}
+#abyss .ab-time{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:0 0 14px}
+#abyss #abBar{height:100%;background:linear-gradient(90deg,#5eead4,#7cc6f2);border-radius:8px}#abyss #abBar.pre{background:rgba(255,255,255,.25)}#abyss #abBar.low{background:linear-gradient(90deg,#ff6b7a,#ffb36b)}
+#abyss form{display:flex;gap:8px}
+#abyss input{flex:1;min-width:0;font:700 20px system-ui;padding:12px 14px;border-radius:14px;border:2px solid rgba(160,220,255,.3);background:rgba(0,0,0,.3);color:#fff;outline:none}
+#abyss input:focus{border-color:#ffd166}
+#abyss input.shake{animation:abShake .35s}@keyframes abShake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+#abyss .ab-msg{min-height:22px;margin-top:10px;font-weight:700;color:#9fd8ff}#abyss .ab-msg.bad{color:#ffb3bb}
+#abyss .ab-rev{animation:abIn .35s ease-out}@keyframes abIn{from{transform:translateY(16px);opacity:0}}
+#abyss .ab-ans{font-size:34px;font-weight:900;margin:6px 0}
+#abyss .ab-lab{display:inline-block;padding:5px 14px;border-radius:999px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;font-size:13px;background:#3b4a63}
+#abyss .ab-lab.l2{background:#2f6f8f}#abyss .ab-lab.l3{background:#1f8f7a}#abyss .ab-lab.l4{background:#7c3aed}#abyss .ab-lab.l5{background:linear-gradient(90deg,#f59e0b,#ef4444);box-shadow:0 0 18px rgba(245,158,11,.6)}
+#abyss .ab-plus{font-size:44px;font-weight:900;color:#5eead4;margin:8px 0 2px;text-shadow:0 0 20px rgba(94,234,212,.5)}
+#abyss .ab-rev.miss .ab-plus{color:#8fb8d6;text-shadow:none}
+#abyss .ab-big{font-size:58px;font-weight:900;color:#ffd166;text-shadow:0 0 30px rgba(255,209,102,.45)}
+#abyss .ab-zone{font-size:18px;font-weight:800;color:#9fd8ff;margin-bottom:6px}
+#abyss .ab-list{text-align:left;margin:10px 0}#abyss .ab-li{display:grid;grid-template-columns:1fr auto 64px;gap:10px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+#abyss .ab-lq{color:#8fb8d6}#abyss .ab-la{font-weight:800}#abyss .ab-lm{text-align:right;color:#5eead4;font-weight:800}
+#abyss .ab-lb div{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:6px 8px;border-radius:10px;text-align:left}#abyss .ab-lb div.me{background:rgba(94,234,212,.14)}
+@media (max-width:640px){#abyss .ab-gauge{display:none}#abyss .ab-main{width:calc(100vw - 24px)}#abyss h2{font-size:22px}#abyss .ab-card{padding:18px}}.stage.chessstage{height:min(76vh,700px)}
 .chbots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
 .chbot{display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 10px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
 .chbot:hover:not(:disabled){transform:translateY(-2px);border-color:#5eead4}.chbot:disabled{opacity:.45;cursor:default}
@@ -613,29 +658,30 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612181813"></script>
-<script src="realm-art.js?v=202612181813"></script>
-<script src="realm-core.js?v=202612181813"></script>
-<script src="realm-ui.js?v=202612181813"></script>
-<script src="realm-battle.js?v=202612181813"></script>
-<script src="realm-figure.js?v=202612181813"></script>
-<script src="realm-creature.js?v=202612181813"></script>
-<script src="realm-hero.js?v=202612181813"></script>
-<script src="realm-roster.js?v=202612181813"></script>
-<script src="realm-scenes.js?v=202612181813"></script>
-<script src="realm-cut.js?v=202612181813"></script>
-<script src="realm-images.js?v=202612181813"></script>
-<script src="realm-worldart.js?v=202612181813"></script>
-<script src="realm-icons.js?v=202612181813"></script>
-<script src="meter.js?v=202612181813"></script>
-<script src="voice.js?v=202612181813"></script>
-<script src="video.js?v=202612181813"></script>
-<script src="soccer.js?v=202612181813"></script>
+<script src="realm-data.js?v=202612190013"></script>
+<script src="realm-art.js?v=202612190013"></script>
+<script src="realm-core.js?v=202612190013"></script>
+<script src="realm-ui.js?v=202612190013"></script>
+<script src="realm-battle.js?v=202612190013"></script>
+<script src="realm-figure.js?v=202612190013"></script>
+<script src="realm-creature.js?v=202612190013"></script>
+<script src="realm-hero.js?v=202612190013"></script>
+<script src="realm-roster.js?v=202612190013"></script>
+<script src="realm-scenes.js?v=202612190013"></script>
+<script src="realm-cut.js?v=202612190013"></script>
+<script src="realm-images.js?v=202612190013"></script>
+<script src="realm-worldart.js?v=202612190013"></script>
+<script src="realm-icons.js?v=202612190013"></script>
+<script src="meter.js?v=202612190013"></script>
+<script src="voice.js?v=202612190013"></script>
+<script src="video.js?v=202612190013"></script>
+<script src="soccer.js?v=202612190013"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="live.js?v=202612181813"></script>
+<script src="abyss.js?v=202612190013"></script>
+<script src="live.js?v=202612190013"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2284,6 +2330,114 @@ function chessLadderSheet(){
    <div class="chladwrap">${chessLadderRows(list,me&&me.id)}</div>
    <p class="muted small" style="margin:0">Everyone starts at 800. Win against higher-rated players (or computer levels) to climb faster. ${tab==='school'&&!isTeach()?'The all-classes board updates while your teacher has the site open.':''}</p>
    <p class="muted small" style="margin:0">${CH_RANKS.map(r=>`${r[2]} ${r[1]} ${r[0]||''}${r[0]?'+':''}`).join(' · ')}</p>`}
+/* ---------- Orcutt Abyss: the daily dive (rules and answer lists in abyss.js) ----------
+   The dive plays in its own full-screen layer, so the page refreshing underneath
+   (classmates' records arriving) never wipes what a student is typing. */
+ARC_ART.abyss=`<defs><linearGradient id="abg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b6fa8"/><stop offset=".55" stop-color="#0a2a55"/><stop offset="1" stop-color="#030714"/></linearGradient></defs>
+  <rect width="320" height="140" fill="url(#abg)"/><path d="M0 18 Q40 10 80 18 T160 18 T240 18 T320 18 V0 H0Z" fill="#7cc6f2" opacity=".35"/>
+  <g fill="#9fe7ff" opacity=".5">${[[40,100,3],[60,80,2],[250,60,3],[270,95,2],[200,30,2]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>
+  <g transform="translate(150 70)"><ellipse rx="34" ry="16" fill="#ffd166"/><rect x="-8" y="-26" width="16" height="12" rx="3" fill="#ffd166"/><circle cx="12" cy="0" r="7" fill="#0a2a55" stroke="#fff3c4" stroke-width="2"/><circle cx="-8" cy="0" r="5" fill="#0a2a55" stroke="#fff3c4" stroke-width="2"/><path d="M-34 0 l-12 -8 v16z" fill="#f4a63a"/></g>
+  <path d="M230 118 q14 -10 28 0 q-14 10 -28 0z M258 118 l8 -6 v12z" fill="#5eead4" opacity=".6"/><path d="M70 50 q10 -7 20 0 q-10 7 -20 0z M90 50 l6 -4 v8z" fill="#c4b5fd" opacity=".55"/>
+  <text x="306" y="130" text-anchor="end" font-size="13" font-weight="900" fill="#fff" font-family="system-ui" opacity=".85">ORCUTT ABYSS</text>`;
+const abyCoinsPer=()=>{const v=+((state.settings.arcade||{}).abyssCoins??1);return v>0?v:0};
+const abyCoins=m=>Math.floor((m||0)/1000)*abyCoinsPer();
+// a student's dive record for today (read only)
+function abyToday(s){const d=Abyss.today(),r=s&&s.abyss;return r&&r.d===d?r:null}
+function abyStats(s){const r=(s&&s.abyss)||{};return{streak:r.streak|0,best:r.best|0,days:r.days|0,last:r.last||''}}
+function abyClassBoard(cid){const d=Abyss.today();return state.students.filter(x=>x.classId===cid&&x.abyss&&x.abyss.d===d&&(x.abyss.a||[]).length>=7).map(x=>({sid:x.id,n:x.name,m:x.abyss.tot|0})).sort((a,b)=>b.m-a.m)}
+function abyssCard(s){
+  const t=abyToday(s),done=t&&(t.a||[]).length>=7,st=abyStats(s),per=abyCoinsPer();
+  const lb=abyClassBoard(s.classId),me=lb.findIndex(x=>x.sid===s.id);
+  return`<div class="panel arc-card"><div class="arc-frame">${arcArt('abyss')}<span class="arc-new">Daily · Free</span></div>
+    <h3>Orcutt Abyss</h3><p class="muted arc-s">7 prompts a day. Rare answers sink you deeper.</p>
+    <p class="arc-best"><span>Best <b class="num">${st.best.toLocaleString()}</b> m</span>${st.streak>1?`<span>🔥 ${st.streak} days</span>`:''}${done&&me>=0?`<span>#${me+1} today</span>`:''}</p>
+    ${modeRow([{a:'abyssOpen',label:done?'See results':t&&(t.a||[]).length?'Continue':'Dive',fee:0,on:true,pri:!done}],done?`You dove <b class="num">${t.tot.toLocaleString()}</b> m today. Next dive tomorrow.`:per&&!isTeach()?`Earn <span class="coin num">${per}</span> for every 1,000 m.`:'')}</div>`}
+/* ---- the dive ---- */
+const ABY={el:null,timer:0,raf:0,state:null};
+function abyLayer(){if(ABY.el)return ABY.el;const el=document.createElement('div');el.id='abyss';el.innerHTML=`<div class="ab-sea"><div class="ab-rays"></div><div class="ab-bubbles">${Array.from({length:18},(_,i)=>`<i style="left:${(i*53)%100}%;animation-delay:${(i*0.7)%6}s;animation-duration:${6+(i%5)}s;width:${4+(i%4)*3}px;height:${4+(i%4)*3}px"></i>`).join('')}</div><div class="ab-fish"></div></div>
+  <div class="ab-gauge"><div class="ab-track">${Abyss.ZONES.map(([m,n])=>`<span class="ab-z" style="top:${m/7000*100}%">${n}</span>`).join('')}<div class="ab-sub" id="abSub">▶</div></div></div>
+  <button class="ab-x" data-ab="close" aria-label="Close">✕</button><div class="ab-main" id="abMain"></div>`;
+  document.body.appendChild(el);ABY.el=el;
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-ab]');if(!b)return;const a=b.dataset.ab;if(a==='close')abyClose();if(a==='start')abyBegin();if(a==='again')abyClose()});
+  return el}
+function abyDepth(m){// the water darkens and the little sub sinks as you go deeper
+  const k=Math.min(1,(m||0)/7000),el=ABY.el;if(!el)return;el.style.setProperty('--d',k);const sub=el.querySelector('#abSub');if(sub)sub.style.top=(k*100)+'%'}
+function abyClose(){clearInterval(ABY.timer);cancelAnimationFrame(ABY.raf);if(ABY.el){ABY.el.remove();ABY.el=null}document.body.classList.remove('ab-open');ABY.state=null;render()}
+// the record being written: the student's own (saved), or a scratch copy when the teacher tries it
+function abyRec(){const s=S(ui.sId),d=Abyss.today();if(!s)return null;
+  if(isTeach()){if(!ABY.test||ABY.test.d!==d)ABY.test={d,a:[],tot:0};return ABY.test}
+  if(!s.abyss||s.abyss.d!==d){const o=s.abyss||{};s.abyss={d,a:[],tot:0,cur:-1,streak:o.streak|0,best:o.best|0,days:o.days|0,last:o.last||''}}
+  return s.abyss}
+function abyQs(r){if(!r.q||r.q.length!==7)r.q=Abyss.daily().map(p=>p.id);return r.q.map(id=>Abyss.byId(id)||{id,text:'(prompt removed)'})}
+function abyOpen(){const s=S(ui.sId);if(!s)return;abyLayer();document.body.classList.add('ab-open');const r=abyRec(),P=abyQs(r);
+  // a prompt that was showing when the page closed counts as no answer (no peeking and coming back)
+  if(!isTeach()&&r.cur>=r.a.length&&r.cur>=0&&r.a.length<7){r.a.push({p:P[r.a.length].id,ans:'',raw:'',m:0});r.tot=r.a.reduce((t,x)=>t+x.m,0);r.cur=-1;save()}
+  abyDepth(r.tot);
+  if(r.a.length>=7)return abyResults();
+  if(r.a.length)return abyPrompt();
+  const st=abyStats(s);
+  $abm(`<div class="ab-card ab-intro"><div class="ab-kick">Today's dive · ${esc(new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</div><h1>Orcutt Abyss</h1>
+    <p>You get <b>7 prompts</b>, the same for the whole class. Each one shows for 3 seconds, then you have <b>25 seconds</b> to type an answer.</p>
+    <p>Obvious answers barely move you. <b>Rare answers sink you deep.</b> An answer no classmate has given yet counts extra. A perfect dive reaches 7,000 m.</p>
+    <div class="ab-row">${abyCoinsPer()&&!isTeach()?`<span class="ab-chip">🪙 ${abyCoinsPer()} per 1,000 m</span>`:''}${st.streak?`<span class="ab-chip">🔥 ${st.streak}-day streak</span>`:''}${st.best?`<span class="ab-chip">Best ${st.best.toLocaleString()} m</span>`:''}${isTeach()?'<span class="ab-chip">Teacher test: nothing is saved</span>':''}</div>
+    <button class="ab-go" data-ab="start">Start the dive</button><p class="ab-small">One dive a day. Once a prompt shows, it counts.</p></div>`)}
+function $abm(h){const m=ABY.el&&ABY.el.querySelector('#abMain');if(m)m.innerHTML=h}
+function abyBegin(){abyPrompt()}
+function abyPrompt(){
+  const r=abyRec(),P=abyQs(r),i=r.a.length;if(i>=7)return abyResults();const q=P[i];
+  r.cur=i;if(!isTeach())save();
+  $abm(`<div class="ab-top"><span>Prompt ${i+1} of 7</span><span class="num">${r.tot.toLocaleString()} m</span></div>
+    <div class="ab-card ab-q"><div class="ab-dots">${P.map((_,k)=>`<i class="${k<i?'done':k===i?'now':''}"></i>`).join('')}</div>
+    <h2 id="abQ">${esc(q.text)}</h2><div class="ab-time"><div id="abBar"></div></div>
+    <form id="abForm" autocomplete="off"><input id="abIn" maxlength="40" placeholder="Get ready…" disabled autocapitalize="off" spellcheck="false"><button class="ab-go sm" disabled id="abBtn">Dive</button></form>
+    <div id="abMsg" class="ab-msg"></div></div>`);
+  const inp=document.getElementById('abIn'),btn=document.getElementById('abBtn'),bar=document.getElementById('abBar'),msg=document.getElementById('abMsg');
+  const t0=performance.now(),PRE=3000,LEN=25000;let live=false,done=false;
+  const tick=()=>{if(done)return;const t=performance.now()-t0;
+    if(t<PRE){bar.style.width='100%';bar.className='pre';msg.textContent=`Get ready… ${Math.ceil((PRE-t)/1000)}`}
+    else{if(!live){live=true;inp.disabled=false;btn.disabled=false;inp.placeholder='Type your answer';inp.focus();msg.textContent='';bar.className=''}
+      const left=Math.max(0,LEN-(t-PRE));bar.style.width=(left/LEN*100)+'%';bar.classList.toggle('low',left<6000);
+      if(left<=0){done=true;finish('',null);return}}
+    ABY.raf=requestAnimationFrame(tick)};
+  ABY.raf=requestAnimationFrame(tick);
+  document.getElementById('abForm').onsubmit=e=>{e.preventDefault();if(!live||done)return;const v=inp.value.trim();if(!v)return;
+    const hit=Abyss.check(q.id,v);
+    if(!hit){msg.textContent='Not on our list. Try another!';msg.className='ab-msg bad';inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');inp.select();return}
+    // the same answer twice in one dive doesn't count
+    if(r.a.some(x=>x.ans&&x.ans===hit.name&&x.p===q.id)){msg.textContent='You already used that one.';return}
+    done=true;finish(v,hit)};
+  function finish(raw,hit){cancelAnimationFrame(ABY.raf);inp.disabled=true;btn.disabled=true;
+    let m=0,share=0;
+    if(hit){// how many classmates already gave the same answer to this prompt today
+      const me=S(ui.sId),d=Abyss.today();let n=0,same=0;
+      for(const x of state.students){if(x.id===me.id||x.classId!==me.classId||!x.abyss||x.abyss.d!==d)continue;const e=(x.abyss.a||[]).find(z=>z.p===q.id);if(!e||!e.ans)continue;n++;if(e.ans===hit.name)same++}
+      share=n?same/n:0;m=Abyss.score(hit.r,share)}
+    r.a.push({p:q.id,ans:hit?hit.name:'',show:hit&&hit.shown!==hit.name?hit.shown:undefined,raw:String(raw).slice(0,40),m});r.tot=r.a.reduce((t,x)=>t+x.m,0);r.cur=-1;
+    if(!isTeach())save();
+    const lab=Abyss.label(m);
+    $abm(`<div class="ab-top"><span>Prompt ${i+1} of 7</span><span class="num" id="abTot">${(r.tot-m).toLocaleString()} m</span></div>
+      <div class="ab-card ab-rev ${hit?'':'miss'}"><h2>${esc(q.text)}</h2>
+      ${hit?`<div class="ab-ans">${esc(hit.shown||hit.name)}</div><div class="ab-lab l${Math.min(5,Math.floor(m/180))}">${lab}</div><div class="ab-plus">+${m.toLocaleString()} m</div>${share>0?`<div class="ab-small">${Math.round(share*100)}% of classmates so far said this</div>`:'<div class="ab-small">No classmate has said this yet</div>'}`:`<div class="ab-ans">Time's up</div><div class="ab-plus">+0 m</div>`}</div>`);
+    // count the depth up and sink the sub
+    const from=r.tot-m,t1=performance.now();const up=()=>{const k=Math.min(1,(performance.now()-t1)/900),v=Math.round(from+m*(1-Math.pow(1-k,3)));const el=document.getElementById('abTot');if(el)el.textContent=v.toLocaleString()+' m';abyDepth(v);if(k<1)ABY.raf=requestAnimationFrame(up)};up();
+    abySound(m);
+    clearTimeout(ABY.timer);ABY.timer=setTimeout(()=>{if(!ABY.el)return;r.a.length>=7?abyFinish():abyPrompt()},2100)}
+}
+function abySound(m){try{const A=new (window.AudioContext||window.webkitAudioContext)(),t=A.currentTime;const fs=m>=750?[523,659,784,1047]:m>=450?[523,659,784]:m>0?[440,523]:[220,180];
+  fs.forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.09);g.gain.linearRampToValueAtTime(.12,t+i*.09+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.4);o.connect(g).connect(A.destination);o.start(t+i*.09);o.stop(t+i*.09+.5)});setTimeout(()=>A.close(),1500)}catch(e){}}
+// the dive is over: streak, best, coins
+function abyFinish(){const s=S(ui.sId),r=abyRec();
+  if(!isTeach()&&!r.paid){const d=r.d,y=Abyss.today(new Date(Date.now()-864e5));r.streak=r.last===y?(r.streak|0)+1:1;r.last=d;r.days=(r.days|0)+1;r.best=Math.max(r.best|0,r.tot);
+    const c=abyCoins(r.tot);r.coins=c;r.paid=1;if(c){const was=s.coins;s.coins+=c;setTimeout(()=>countCoins(was,s.coins),400)}save()}
+  abyResults()}
+function abyResults(){const s=S(ui.sId),r=abyRec(),P=abyQs(r),lb=abyClassBoard(s.classId);
+  const next=(()=>{const n=new Date(),la=new Date(n.toLocaleString('en-US',{timeZone:'America/Los_Angeles'})),mid=new Date(la);mid.setHours(24,0,0,0);const ms=mid-la;return`${Math.floor(ms/36e5)}h ${Math.floor(ms%36e5/6e4)}m`})();
+  abyDepth(r.tot);
+  $abm(`<div class="ab-card ab-res"><div class="ab-kick">Today's dive</div><div class="ab-big num">${r.tot.toLocaleString()} m</div><div class="ab-zone">${Abyss.zone(r.tot)}</div>
+    <div class="ab-row">${!isTeach()&&r.coins?`<span class="ab-chip">🪙 +${r.coins} coins</span>`:''}${!isTeach()&&r.streak?`<span class="ab-chip">🔥 ${r.streak}-day streak</span>`:''}${!isTeach()&&r.best?`<span class="ab-chip">Best ${r.best.toLocaleString()} m</span>`:''}</div>
+    <div class="ab-list">${r.a.map((x,k)=>`<div class="ab-li"><span class="ab-lq">${esc((P[k]||{}).text||'')}</span><span class="ab-la">${x.ans?esc(x.show||x.ans):'<i>no answer</i>'}</span><span class="ab-lm num">${x.m?'+'+x.m:'0'}</span></div>`).join('')}</div>
+    <h3>Class today</h3><div class="ab-lb">${lb.length?lb.slice(0,10).map((x,k)=>`<div class="${x.sid===s.id?'me':''}"><span>${k<3?['🥇','🥈','🥉'][k]:k+1}</span><b>${esc(x.n)}</b><span class="num">${x.m.toLocaleString()} m</span></div>`).join(''):'<p class="ab-small">You\'re the first diver today.</p>'}</div>
+    <p class="ab-small">Next dive in ${next}.</p><button class="ab-go" data-ab="again">Back to the arcade</button></div>`)}
 function arcArt(id){const a=ARC_ART[id];if(!a)return'';return`<svg class="arc-art" viewBox="0 0 320 140" aria-hidden="true"><defs><pattern id="arcHatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0" stroke="#fff" stroke-width="1"/></pattern></defs>${a}</svg>`}
 const AR={cv:null,stop:null,flap:null};
 function arcLeft(s){const a=state.settings.arcade;if(s.aDay!==today()){s.aDay=today();s.aPlays=0}return a.daily>0?Math.max(0,a.daily-s.aPlays):Infinity}
@@ -2483,13 +2637,27 @@ function soccerPlace(){
   const r=host.getBoundingClientRect();
   Object.assign(w.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
 }
+// Online matches are run by the Recess Rumble server on Cloudflare when every
+// player can reach it (no one's own computer has to run the match). If anyone
+// can't, the challenger's computer runs it, as before.
+const RUMBLE_SRV=true;
 function soccerMount(host,s,d){
   if(AR.stop){soccerPlace();return}
+  if(AR.lanePend===d){host.innerHTML='<div class="muted" style="padding:40px;text-align:center">Connecting to the match server…</div>';return}
+  if(RUMBLE_SRV&&!d.lane&&DUEL.ch&&DUEL.ch.pickLane){
+    const two=d.mode==='2v2',slot=two?d.slot:d.role;
+    const roster=two?d.roster.map(r=>({slot:r.slot,team:r.team,uid:r.ai?null:r.uid,ai:!!r.ai}))
+      :[{slot:'a',team:'red',uid:d.role==='a'?DUEL.uid:d.oppUid},{slot:'b',team:'blue',uid:d.role==='a'?d.oppUid:DUEL.uid}];
+    AR.lanePend=d;host.innerHTML='<div class="muted" style="padding:40px;text-align:center">Connecting to the match server…</div>';
+    DUEL.ch.pickLane({decide:slot==='a',roster,mode:two?'2v2':'1v1',slot}).then(v=>{if(AR.lanePend===d)AR.lanePend=null;d.lane=v;
+      if(ui.duel===d&&d.phase==='play'){const h=document.getElementById('arcstage');if(h)soccerMount(h,S(ui.sId)||s,d)}});
+    return;
+  }
   const opp=S(d.oppSid),meInfo={name:s.name,svg:duelAvSVG(s.id)},oppInfo={name:opp?opp.name:'Opponent',svg:duelAvSVG(d.oppSid)};
-  window.__soccerDuel=d.mode==='2v2'?{ch:DUEL.ch,mode:'2v2',slot:d.slot,role:d.role,
+  window.__soccerDuel=d.mode==='2v2'?{ch:DUEL.ch,mode:'2v2',slot:d.slot,role:d.role,via:d.lane==='srv',
     players:d.roster.map(r=>({slot:r.slot,team:r.team,uid:r.uid,ai:r.ai,name:(S(r.sid)||{}).name||'Player',svg:duelAvSVG(r.sid)})),
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}}
-  :{ch:DUEL.ch,role:d.role,red:d.role==='a'?meInfo:oppInfo,blue:d.role==='a'?oppInfo:meInfo,
+  :{ch:DUEL.ch,role:d.role,via:d.lane==='srv',red:d.role==='a'?meInfo:oppInfo,blue:d.role==='a'?oppInfo:meInfo,
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}};
   const w=document.createElement('div');w.id='soccerwrap';
   const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?duel=1&v='+siteV();f.allow='autoplay; fullscreen';
@@ -2575,7 +2743,7 @@ function sArcade(s){
   <div class="arc-grid">${games.map(g=>{const top=arcTop(g.id,s.classId,1)[0];return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.id==='pong'?'<span class="arc-new">Solo · 1v1</span>':''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
      <h3>${esc(g.name)}</h3><p class="muted arc-s">${esc(g.s||'')}</p>
      <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='pong'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${rallyGo(s,g).n?`<span class="dot-on">${rallyGo(s,g).n} online</span>`:''}`:top&&arcBest(top,g.id)?`<span>Class <b class="num">${arcBest(top,g.id)}</b></span>`:''}</p>
-     ${g.id==='pong'?rallyGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`}).join('')}${a.off.soccer3d?'':rumbleCard(s)}${a.off.chess?'':chessCard(s)}
+     ${g.id==='pong'?rallyGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`}).join('')}${a.off.abyss?'':abyssCard(s)}${a.off.soccer3d?'':rumbleCard(s)}${a.off.chess?'':chessCard(s)}
    <div class="panel arc-card arc-soon"><h3 class="muted">More games coming</h3><p class="muted">New cabinets get added over time.</p></div></div>`;
 }
 function tArcade(){
@@ -2585,9 +2753,12 @@ function tArcade(){
     <div class="row"><label class="f">Coins per play (other arcade games)<input type="number" id="set-acost" data-c="set" data-k="arcade.cost" data-t="int" value="${a.cost}" min="0"></label><label class="f">Plays per student per day (0 = no limit, the current setting)<input type="number" id="set-aday" data-c="set" data-k="arcade.daily" data-t="int" value="${a.daily}" min="0"></label></div>
     <div class="row"><label class="f">Desk Rally solo cost<input type="number" id="set-rsolo" data-c="set" data-k="arcade.rallySolo" data-t="int" value="${a.rallySolo??5}" min="0" max="50"></label><label class="f">Desk Rally 1v1 entry (coins)<input type="number" id="set-dfee" data-c="set" data-k="arcade.duelFee" data-t="int" value="${a.duelFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D cost per match<input type="number" id="set-rfee" data-c="set" data-k="arcade.rumbleFee" data-t="int" value="${a.rumbleFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D vs computer cost<input type="number" id="set-raifee" data-c="set" data-k="arcade.rumbleAIFee" data-t="int" value="${a.rumbleAIFee??5}" min="0" max="50"></label><label class="f">Recess Rumble 3D winner gets back<input type="number" id="set-rprize" data-c="set" data-k="arcade.rumblePrize" data-t="int" value="${a.rumblePrize??5}" min="0" max="50"></label></div>
     <div class="row"><label class="f">Chess 3D 1v1 entry (coins)<input type="number" id="set-cfee" data-c="set" data-k="arcade.chessFee" data-t="int" value="${a.chessFee??5}" min="0" max="50"></label><label class="f">Chess 3D winner gets back<input type="number" id="set-cprize" data-c="set" data-k="arcade.chessPrize" data-t="int" value="${a.chessPrize??5}" min="0" max="50"></label><label class="f">Chess 3D vs computer cost<input type="number" id="set-caifee" data-c="set" data-k="arcade.chessAIFee" data-t="int" value="${a.chessAIFee??0}" min="0" max="50"></label></div>
+    <div class="row"><label class="f">Orcutt Abyss coins per 1,000 m<input type="number" id="set-abyc" data-c="set" data-k="arcade.abyssCoins" data-t="int" value="${a.abyssCoins??1}" min="0" max="20"></label></div>
     <p class="muted">Both players pay the entry when a duel starts and get 1 coin back for every point they score, up to the entry. The winner breaks even and nobody can come out ahead, so losing on purpose never pays. Set it to 0 to make duels free.</p>
     <p class="muted">Switch the arcade off during work time and on as a reward. It disappears from the student menu while it is off.</p></div>
-   <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><label class="chk"><input type="checkbox" id="ag-chess" data-c="arcOn" data-v="chess"${a.off.chess?'':' checked'}>Chess 3D (vs computer and live 1v1)</label><p class="muted">More games will be listed here as they are added.</p></div></div>
+   <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><label class="chk"><input type="checkbox" id="ag-chess" data-c="arcOn" data-v="chess"${a.off.chess?'':' checked'}>Chess 3D (vs computer and live 1v1)</label><label class="chk"><input type="checkbox" id="ag-abyss" data-c="arcOn" data-v="abyss"${a.off.abyss?'':' checked'}>Orcutt Abyss (daily dive)</label><p class="muted">More games will be listed here as they are added.</p></div></div>
+   <div class="panel scroll"><h3 style="margin-bottom:8px">Orcutt Abyss today</h3>${(()=>{const d=Abyss.today(),P=Abyss.daily(),R=state.students.filter(x=>x.abyss&&x.abyss.d===d&&(x.abyss.a||[]).length).sort((a,b)=>(b.abyss.tot|0)-(a.abyss.tot|0));
+     return`<p class="muted small">${P.map((q,i)=>`${i+1}. ${esc(q.text)}`).join(' · ')}</p>`+(R.length?`<table><thead><tr><th>Student</th><th>Class</th><th>Depth</th><th>Answers</th></tr></thead><tbody>${R.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td class="muted">${esc((C(x.classId)||{}).name||'')}</td><td class="num"><b>${(x.abyss.tot|0).toLocaleString()}</b> m</td><td class="small">${(x.abyss.a||[]).map(e=>e.ans?esc(e.ans):'<span class="muted">—</span>').join(', ')}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No dives yet today.</p>')})()}</div>
    <div class="panel scroll"><h3 style="margin-bottom:8px">Chess 3D ladder</h3>${(()=>{const L=chessClassList(null);return L.length?`<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Rating</th><th>W–L–D</th></tr></thead><tbody>${L.slice(0,40).map((x,i)=>{const st=S(x.sid),c=chGet(st);return`<tr><td class="num">${i+1}</td><td><b>${esc(x.n)}</b> <span class="muted small">${chRank(x.e)[1]}</span></td><td class="muted">${esc((C(st.classId)||{}).name||'')}</td><td class="num"><b>${x.e}</b></td><td class="num">${c.w}–${c.l}–${c.d}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'})()}<p class="muted small">Everyone starts at 800. Games against the computer count too: each level plays at a fixed rating (Pip 400 up to Titan 1900). Students' "All classes" board shows the top 30 and updates while you have the site open.</p></div>
    ${ARCADE.map(g=>{const top=arcTop(g.id,null,10);return`<div class="panel scroll"><h3 style="margin-bottom:8px">${esc(g.name)} high scores</h3>${top.length?`<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Best</th><th>Plays</th></tr></thead><tbody>${top.map((x,i)=>`<tr><td class="num">${i+1}</td><td><b>${esc(x.name)}</b></td><td class="muted">${esc((C(x.classId)||{}).name||'')}</td><td class="num"><b>${arcBest(x,g.id)}</b></td><td class="num">${x.arc[g.id].plays||0}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'}</div>`}).join('')}</div>`;
 }
@@ -3878,6 +4049,7 @@ const A={
   chessLeave(){if(AR.stop){AR.stop();AR.stop=null}ui.chess={phase:'pick'};render()},
   chessQuit(){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null;render()},
   chessLadder(){ui.modal={type:'chessLadder',tab:'class'};renderModal()},
+  abyssOpen(){abyOpen()},
   chessTab(d){if(ui.modal)ui.modal.tab=d.v;renderModal()},
   soccerFull(){const f=document.querySelector('.soccerframe');if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{})},
   duelAsk(d){duelAsk(d.v,d.sid)},
