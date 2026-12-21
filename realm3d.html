@@ -184,10 +184,11 @@ function cutout(key,svg,height){
   return g}
 /* ---------- real 3D models (made in Meshy from the creature paintings) ----------
    A creature uses models/<id>-<stage>.glb when its name is in MODELS, and its painted cut-out
-   otherwise. Each model carries the clips walk, run and pose. */
-const MODELS=new Set(['fox-1']);
+   otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
+   MODELS maps a painting to its model file: Fox's three stages use Ren's arena models. */
+const MODELS={'fox-1':'ren-1','fox-2':'ren-2','fox-3':'ren-3'};
 const glbCache={};
-function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS.has(m[1])?m[1]:null}
+function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
 function loadModel(k,cb){let c=glbCache[k];
   if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};new GLTFLoader().load('models/'+k+'.glb',g=>{c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))})}
   if(c.g)cb(c.g);else if(c.fail)cb(null);else c.cbs.push(cb)}
@@ -198,7 +199,7 @@ function attachModel(g,k,height){g.userData.model3d=1;g.userData.sp.visible=fals
     const piv=new THREE.Group();piv.add(o);g.add(piv);
     const mx=new THREE.AnimationMixer(o),A={};gl.animations.forEach(c=>A[c.name]=mx.clipAction(c));
     g.userData.model={piv,mx,A,cur:null,yaw:0};modelAnim(g.userData.model,'pose',1)})}
-function modelAnim(M,name,ts){const a=M.A[name]||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
+function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 function faceDir(g,dir){if(!dir||g.userData.flip===dir)return;g.userData.flip=dir;const m=g.userData.sp.material.map;if(!m)return;m.repeat.x=dir;m.offset.x=dir<0?1:0;m.wrapS=THREE.RepeatWrapping}
 
 /* ---------- decor ---------- */
