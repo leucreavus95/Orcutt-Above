@@ -257,6 +257,13 @@ function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpda
 function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.node&&RL_N[R.node];
   const html=n&&p?rlNodePanel(s,p,n):'';
   if(html!==RL3.panelKey){RL3.panelKey=html;RL3.panel.innerHTML=html}}
+// full screen on or off. A phone held sideways has room for little else, so the world opens that way
+// there, until the student leaves full screen themselves.
+function rl3dSetFull(on){const w=RL3.wrap;if(!w)return;w.classList.toggle('full',on);
+  if(on)Object.assign(w.style,{left:'0',top:'0',width:'',height:''});rl3dPlace()}
+function rl3dAutoFull(){if(!RL3.wrap||RL3.noAuto||!document.getElementById('rl3d'))return;
+  const small=innerHeight<=500&&innerWidth>innerHeight&&matchMedia('(pointer:coarse)').matches,on=RL3.wrap.classList.contains('full');
+  if(small&&!on){RL3.auto=true;rl3dSetFull(true)}else if(!small&&on&&RL3.auto){RL3.auto=false;rl3dSetFull(false)}}
 function rl3dPlace(){const slot=document.getElementById('rl3d');if(!RL3.wrap)return;
   if(!slot){RL3.wrap.style.display='none';return}
   const r=slot.getBoundingClientRect(),full=RL3.wrap.classList.contains('full');RL3.wrap.style.display='block';
@@ -271,12 +278,12 @@ function rl3dSync(){
     rl3dBridge();const w=document.createElement('div');w.className='rl3d-wrap';
     const f=document.createElement('iframe');f.className='rl3d-frame';f.src='realm3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The Realm in 3D';f.allow='fullscreen';
     const pn=document.createElement('div');pn.className='rl3d-panel';const ex=document.createElement('button');ex.className='btn sm rl3d-exit';ex.dataset.a='rl3dFull';ex.textContent='Exit full screen';w.append(f,pn,ex);document.body.appendChild(w);RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
-    const keep=()=>rl3dPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);const tick=setInterval(keep,400);
+    const keep=()=>{rl3dAutoFull();rl3dPlace()};addEventListener('resize',keep);addEventListener('scroll',keep,true);const tick=setInterval(keep,400);
     addEventListener('keydown',rl3dKey,true);addEventListener('keyup',rl3dKey,true);
     setTimeout(()=>{try{f.focus()}catch(e){}},400);
     RL3.stop=()=>{clearInterval(tick);removeEventListener('resize',keep);removeEventListener('scroll',keep,true);removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null};
   }else{try{RL3.f.contentWindow.__rlVisible(true)}catch(e){}rl3dPush()}
-  rl3dPlace();rl3dPanel();
+  rl3dAutoFull();rl3dPlace();rl3dPanel();
 }
 function rlZoomBy(d){const R=rlUI(),k0=R.pan.k,k=rlClamp(k0*(d>0?1.18:1/1.18),.45,1.6);const cx=460,cy=300;R.pan.x+=cx/k-cx/k0;R.pan.y+=cy/k-cy/k0;R.pan.k=k;const g=document.getElementById('rl-pan');if(g)g.setAttribute('transform',`translate(${R.pan.x*R.pan.k} ${R.pan.y*R.pan.k}) scale(${R.pan.k})`)}
 
@@ -552,7 +559,7 @@ const REALM_ACTIONS={
   rlNode(d){if(RLU.dragged||RLU.travel)return;const p=P_();const R=rlUI();if(p.pos===d.v||!rlNodeOpen(p,d.v)){R.node=d.v;render();return}R.node=d.v;rlTravel(S(ui.sId),p,d.v)},
   rlGo(d){if(RLU.travel)return;rlTravel(S(ui.sId),P_(),d.v)},
   rlView(d){const R=rlUI();R.flat=d.v==='flat';R.node=null;render()},
-  rl3dFull(){if(!RL3.wrap)return;RL3.wrap.classList.toggle('full');if(RL3.wrap.classList.contains('full'))Object.assign(RL3.wrap.style,{left:'0',top:'0',width:'100vw',height:'100vh'});rl3dPlace();try{RL3.f.focus()}catch(e){}},
+  rl3dFull(){if(!RL3.wrap)return;const on=!RL3.wrap.classList.contains('full');RL3.auto=false;if(!on)RL3.noAuto=true;rl3dSetFull(on);try{RL3.f.focus()}catch(e){}},
   rlNodeClose(){rlUI().node=null;render()},
   rlZoom(d){rlZoomBy(+d.v)},
   rlCenter(){const p=P_(),me=RL_N[p.pos],R=rlUI();R.pan={x:460/R.pan.k-me.x,y:300/R.pan.k-me.y,k:R.pan.k};render()},
@@ -676,7 +683,7 @@ const REALM_TCHANGE={
 .rl3d-slot{height:min(70vh,640px);min-height:420px;border-radius:16px;background:#0d1a2a;border:1px solid rgba(255,255,255,.1)}
 .rl3d-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 .rl3d-wrap{position:fixed;z-index:40;border-radius:16px;overflow:hidden;display:none}
-.rl3d-wrap.full{border-radius:0;z-index:2147480000}
+.rl3d-wrap.full{border-radius:0;z-index:2147480000;width:100vw;height:100vh;height:100dvh}
 .rl3d-frame{width:100%;height:100%;border:0;display:block}
 .rl3d-panel{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .rl3d-panel>*{pointer-events:auto}
