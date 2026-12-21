@@ -1,5 +1,0 @@
-# The site is no longer hosted on Netlify (it is served by GitHub Pages).
-# This tells Netlify to skip every build, so pushes and pull requests
-# no longer deploy there even while the repository is still linked.
-[build]
-  ignore = "exit 0"
