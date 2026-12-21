@@ -7,7 +7,7 @@ Classroom points, avatars, shop, math arena, arcade and the Realm, for grades 6�
 - `realm-*.js` — the Realm game
 - `firestore.rules` — database security rules (paste into Firebase console > Firestore Database > Rules, then Publish)
 
-Hosted on Netlify, which redeploys automatically when this repository changes.
+Hosted on GitHub Pages at orcuttabove.com (see `CNAME`), which redeploys automatically when `main` changes.
 
 ## Adding a Realm hero (painted art)
 
