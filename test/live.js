@@ -322,9 +322,9 @@ function duelStart(as){
   const u=LIVE.auth.currentUser;if(!u)return;
   const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=as.cid;DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
   const on=(ref,fn)=>{ref.on('value',fn,err=>console.warn('Realtime listen failed',err&&err.message));DUEL.offs.push(()=>ref.off('value',fn))};
-  on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0});
+  on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0;DUEL.toffKnown=true});
   DUEL.me=db.ref('presence/'+DUEL.cid+'/'+DUEL.uid);
-  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV()}).catch(()=>{})}});
+  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
   on(db.ref('presence/'+DUEL.cid),s=>{DUEL.online=s.val()||{};duelPing('online')});
   on(db.ref('invites/'+DUEL.cid+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
   // Say when this tab is out of sight (another tab, the lid shut), and keep
@@ -532,16 +532,29 @@ function rumbleLane(ch,m,mid,slot){
    TEACHER: who is online right now, read from presence/{classId}
    (students write their own presence when they sign in).
    ============================================================ */
-const TP={subs:{},online:{},onChange:null};
+const TP={subs:{},online:{},onChange:null,toff:0,tick:0};
 function tpSync(cids){
   if(!LIVE.rt||LIVE.role!=='teacher')return;
   const want=new Set(cids);
+  // server clock, so "last checked in" is judged the same way the students' lists judge it
+  if(!TP.subs['.toff']){const r=LIVE.rt.ref('.info/serverTimeOffset'),f=s=>{TP.toff=s.val()||0};r.on('value',f);TP.subs['.toff']=()=>r.off('value',f);want.add('.toff')}
+  else want.add('.toff');
+  // re-check every 20 s: a student whose device stopped checking in drops off even if nothing else changes
+  if(!TP.tick)TP.tick=setInterval(()=>{if(TP.onChange)try{TP.onChange()}catch(e){}},20000);
   for(const cid in TP.subs)if(!want.has(cid)){TP.subs[cid]();delete TP.subs[cid];delete TP.online[cid]}
-  want.forEach(cid=>{if(TP.subs[cid])return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=snap.val()||{};if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
+  want.forEach(cid=>{if(TP.subs[cid]||cid==='.toff')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=snap.val()||{};if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
     ref.on('value',fn,err=>console.warn('Presence listen failed',err&&err.message));TP.subs[cid]=()=>ref.off('value',fn)});
 }
-function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={}}
+function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={};clearInterval(TP.tick);TP.tick=0}
 // One entry per student (a student may have two tabs open); busy = in a live match.
-function tpList(cid){const out={},P=TP.online[cid]||{};
-  for(const uid in P){const p=P[uid];if(!p||!p.sid)continue;const prev=out[p.sid];if(!prev)out[p.sid]={sid:p.sid,busy:!!p.busy,t:p.t||0};else{prev.busy=prev.busy||!!p.busy;prev.t=Math.min(prev.t||p.t,p.t||prev.t)}}
+// Every open copy of the site checks in every 25 seconds. An entry that hasn't
+// checked in for 75 seconds is a device that went to sleep or lost its
+// connection without saying goodbye, so it isn't counted (those entries used to
+// stay on the list for days, "online since" the last time they checked in).
+function tpList(cid){const out={},P=TP.online[cid]||{},now=Date.now()+(TP.toff||0);
+  for(const uid in P){const p=P[uid];if(!p||!p.sid)continue;
+    if(typeof p.t!=='number'||now-p.t>75000)continue;
+    const since=p.since||0,prev=out[p.sid];
+    if(!prev)out[p.sid]={sid:p.sid,busy:!!p.busy,away:!!p.away,since};
+    else{prev.busy=prev.busy||!!p.busy;prev.away=prev.away&&!!p.away;if(since&&(!prev.since||since<prev.since))prev.since=since}}
   return Object.values(out)}

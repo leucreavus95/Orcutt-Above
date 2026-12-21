@@ -661,30 +661,30 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612181813"></script>
-<script src="realm-art.js?v=202612181813"></script>
-<script src="realm-core.js?v=202612181813"></script>
-<script src="realm-ui.js?v=202612181813"></script>
-<script src="realm-battle.js?v=202612181813"></script>
-<script src="realm-figure.js?v=202612181813"></script>
-<script src="realm-creature.js?v=202612181813"></script>
-<script src="realm-hero.js?v=202612181813"></script>
-<script src="realm-roster.js?v=202612181813"></script>
-<script src="realm-scenes.js?v=202612181813"></script>
-<script src="realm-cut.js?v=202612181813"></script>
-<script src="realm-images.js?v=202612181813"></script>
-<script src="realm-worldart.js?v=202612181813"></script>
-<script src="realm-icons.js?v=202612181813"></script>
-<script src="meter.js?v=202612181813"></script>
-<script src="voice.js?v=202612181813"></script>
-<script src="video.js?v=202612181813"></script>
-<script src="soccer.js?v=202612181813"></script>
+<script src="realm-data.js?v=202612191003"></script>
+<script src="realm-art.js?v=202612191003"></script>
+<script src="realm-core.js?v=202612191003"></script>
+<script src="realm-ui.js?v=202612191003"></script>
+<script src="realm-battle.js?v=202612191003"></script>
+<script src="realm-figure.js?v=202612191003"></script>
+<script src="realm-creature.js?v=202612191003"></script>
+<script src="realm-hero.js?v=202612191003"></script>
+<script src="realm-roster.js?v=202612191003"></script>
+<script src="realm-scenes.js?v=202612191003"></script>
+<script src="realm-cut.js?v=202612191003"></script>
+<script src="realm-images.js?v=202612191003"></script>
+<script src="realm-worldart.js?v=202612191003"></script>
+<script src="realm-icons.js?v=202612191003"></script>
+<script src="meter.js?v=202612191003"></script>
+<script src="voice.js?v=202612191003"></script>
+<script src="video.js?v=202612191003"></script>
+<script src="soccer.js?v=202612191003"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="test/abyss.js?v=202612181551"></script>
-<script src="test/live.js?v=202612181551"></script>
+<script src="test/abyss.js?v=202612191003"></script>
+<script src="test/live.js?v=202612191003"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2489,9 +2489,9 @@ function tpBtn(){const n=tpOnline().reduce((a,g)=>a+g.list.length,0);return`<but
 function tpChanged(){const b=document.getElementById('tp-btn');if(b)b.outerHTML=tpBtn();if(ui.modal&&ui.modal.type==='online')renderModal()}
 function tpSheet(){const G=tpOnline(),n=G.reduce((a,g)=>a+g.list.length,0),tm=t=>t?new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
   return`<div class="row" style="justify-content:space-between"><h3>Online now · <span class="num">${n}</span></h3><button class="btn sm" data-a="close">Close</button></div>
-   ${n?`<div class="duellist">${G.map(g=>`<div class="tpgrp">${state.classes.length>1?`<h4>${esc(g.c.name)} · ${g.list.length}</h4>`:''}${g.list.map(x=>`<div class="duelrow tprow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}</b><span class="${x.busy?'':'good'}" style="${x.busy?'color:#f5c542':''}">${x.busy?'In a live match':'Online'}${x.t?` <span class="muted">· since ${tm(x.t)}</span>`:''}</span></div></div>`).join('')}</div>`).join('')}</div>`
+   ${n?`<div class="duellist">${G.map(g=>`<div class="tpgrp">${state.classes.length>1?`<h4>${esc(g.c.name)} · ${g.list.length}</h4>`:''}${g.list.map(x=>`<div class="duelrow tprow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}</b><span class="${x.busy?'':x.away?'muted':'good'}" style="${x.busy?'color:#f5c542':''}">${x.busy?'In a live match':x.away?'Online · site not on screen':'Online'}${x.since?` <span class="muted">· since ${tm(x.since)}</span>`:''}</span></div></div>`).join('')}</div>`).join('')}</div>`
    :`<p class="muted">No students are signed in right now.</p>`}
-   <p class="muted small" style="margin:0">Updates live. A student counts as online while the site is open on their device.</p>`}
+   <p class="muted small" style="margin:0">Updates live. A student counts as online while the site is open on their device and checking in.</p>`}
 const first=sid=>nameOf(sid).split(' ')[0];
 function duelCardBits(s,compact){
   if(typeof duelReady!=='function'||!duelReady())return'';
@@ -2513,19 +2513,19 @@ function duelListSheet(){
    ${(ui.duelGame||'soccer3d')==='soccer3d'?`<div class="row duelgames"><button class="pill" data-a="duelMode" data-v="1v1" aria-pressed="${ui.duelMode!=='2v2'}">1 vs 1</button><button class="pill" data-a="duelMode" data-v="2v2" aria-pressed="${ui.duelMode==='2v2'}">2 vs 2</button></div>`:''}
    ${two?duel2Pick(list,broke,poor,fee,m):`
    <p class="muted">${esc(DUEL_GAMES[ui.duelGame||'soccer3d'].name)}, live and 1-on-1. ${esc(DUEL_GAMES[ui.duelGame||'soccer3d'].rule)} ${feeTxt(ui.duelGame||'soccer3d')} ${m.msg?`<b class="bad">${esc(m.msg)}</b>`:''}</p>${poor?`<p class="bad">You need ${fee} coins to challenge someone. You have ${me.coins}.</p>`:''}
-   <div class="duellist">${list.map(x=>`<div class="duelrow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}${x.teacher?' <span class="muted small">(your teacher, testing)</span>':''}</b><span class="${x.busy||x.away||broke(x)?'muted':'good'}">${x.busy?'In a game':x.away?'Away: site open but not on screen':broke(x)?'Not enough coins':x.teacher?'● Available · free match':'● Available'}</span></div><button class="btn sm ${x.busy||x.away||broke(x)||poor?'':'pri'}" data-a="duelAsk" data-v="${x.uid}" data-sid="${x.sid}" ${x.busy||x.away||broke(x)||poor?'disabled':''}>Challenge</button></div>`).join('')||'<p class="muted">No classmates are online right now. They show up here while they have Orcutt Above open.</p>'}</div>`}`;
+   <div class="duellist">${list.map(x=>`<div class="duelrow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}${x.teacher?' <span class="muted small">(your teacher, testing)</span>':''}</b><span class="${x.busy||x.away||broke(x)?'muted':'good'}">${x.busy?'In a game':x.away?'Away: site open but not on screen':broke(x)?'Not enough coins':x.teacher?'● Available · free match':'● Available'}</span></div><button class="btn sm ${x.busy||x.away||broke(x)||poor||duelCoolLeft(x.sid)?'':'pri'}" data-a="duelAsk" data-v="${x.uid}" data-sid="${x.sid}" ${x.busy||x.away||broke(x)||poor||duelCoolLeft(x.sid)?'disabled':''}>${duelCoolLeft(x.sid)?'Wait '+duelCoolLeft(x.sid)+'s':'Challenge'}</button></div>`).join('')||'<p class="muted">No classmates are online right now. They show up here while they have Orcutt Above open.</p>'}</div>`}`;
 }
 /* ---------- 2v2: pick a teammate and two opponents ---------- */
 function duel2Pick(list,broke,poor,fee,m){
   const P=ui.pick||(ui.pick={mate:null,opps:[]}),me=S(ui.sId);
   // drop picks who have gone offline
-  const here=uid=>list.some(x=>x.uid===uid&&!x.busy&&!x.away);
+  const here=uid=>list.some(x=>x.uid===uid&&!x.busy&&!x.away&&!duelCoolLeft(x.sid));
   if(P.mate&&!here(P.mate.uid))P.mate=null;P.opps=P.opps.filter(x=>here(x.uid));
   const nm=x=>x?esc(first(x.sid)):'<span class="muted">?</span>',full=P.mate&&P.opps.length===2;
   const role=x=>P.mate&&P.mate.uid===x.uid?'mate':P.opps.some(o=>o.uid===x.uid)?'opp':'';
   return`<p class="muted">Recess Rumble 3D, live 2 vs 2. Pick a teammate and two opponents. ${feeTxt('soccer3d').replace('the winner gets','each winner gets')} Anyone who says no or doesn't answer is played by the computer. ${m.msg?`<b class="bad">${esc(m.msg)}</b>`:''}</p>${poor?`<p class="bad">You need ${fee} coins to play. You have ${me.coins}.</p>`:''}
    <div class="teams2"><span style="color:#ff5a68"><b>RED</b> You &amp; ${nm(P.mate)}</span><span class="muted">vs</span><span style="color:#4f9bff"><b>BLUE</b> ${nm(P.opps[0])} &amp; ${nm(P.opps[1])}</span></div>
-   <div class="duellist">${list.map(x=>{const r=role(x),off=x.busy||x.away||broke(x)||poor;return`<div class="duelrow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}${x.teacher?' <span class="muted small">(your teacher, testing)</span>':''}</b><span class="${off?'muted':'good'}">${x.busy?'In a game':x.away?'Away: site open but not on screen':broke(x)?'Not enough coins':r==='mate'?'Your teammate':r==='opp'?'Opponent':'● Available'}</span></div>
+   <div class="duellist">${list.map(x=>{const r=role(x),off=x.busy||x.away||broke(x)||poor||duelCoolLeft(x.sid)>0;return`<div class="duelrow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}${x.teacher?' <span class="muted small">(your teacher, testing)</span>':''}</b><span class="${off?'muted':'good'}">${x.busy?'In a game':x.away?'Away: site open but not on screen':broke(x)?'Not enough coins':r==='mate'?'Your teammate':r==='opp'?'Opponent':'● Available'}</span></div>
      <div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sm ${r==='mate'?'pri':''}" data-a="pick2" data-k="mate" data-v="${x.uid}" data-sid="${x.sid}" ${off?'disabled':''}>Teammate</button><button class="btn sm ${r==='opp'?'pri':''}" data-a="pick2" data-k="opp" data-v="${x.uid}" data-sid="${x.sid}" ${off||(!r&&P.opps.length>=2)?'disabled':''}>Opponent</button></div></div>`}).join('')||'<p class="muted">No classmates are online right now. They show up here while they have Orcutt Above open.</p>'}</div>
    <div class="row" style="justify-content:center"><button class="btn pri" data-a="ask2" ${full&&!poor?'':'disabled'}>Send invites</button></div>`;
 }
@@ -2544,7 +2544,7 @@ async function duelAsk2(){
   ui.modal={type:'duel'};
   try{await duelChallenge2(P.mate,P.opps,'soccer3d')}catch(e){console.warn(e);ui.modal={type:'duel',msg:'Those invites could not be sent.'};return renderModal()}
   ui.pick=null;renderModal();const o=DUEL.out;
-  setTimeout(()=>{if(DUEL.out!==o)return;for(const k in o.slots)if(o.slots[k].st==='wait')o.slots[k].st='late';duel2Check()},25000);
+  setTimeout(()=>{if(DUEL.out!==o)return;for(const k in o.slots)if(o.slots[k].st==='wait'){o.slots[k].st='late';duelCoolPut('cool',o.slots[k].sid)}duel2Check()},25000);
 }
 // everyone has answered: start with whoever said yes, the computer playing the rest
 async function duel2Check(force){
@@ -2567,10 +2567,23 @@ function inviteSheet(){const v=ui.invite;if(!v)return'';
       <p class="muted">${vf?feeTxt('soccer3d').replace('the winner gets','each winner gets'):'Free: your teacher is in this match.'}</p>${poor?`<p class="bad">You need ${vf} coins to play. You have ${S(ui.sId).coins}.</p>`:''}<div class="duelbar"><i></i></div><div class="row" style="justify-content:center"><button class="btn pri" data-a="inviteYes" ${poor?'disabled':''}>Join</button><button class="btn" data-a="inviteNo">Not now</button></div></div>`}
   const G=DUEL_GAMES[duelGameOf(v)],vf=duelTest(v.fromUid)?0:duelFee(duelGameOf(v));
   return`<div class="duelwait invite">${miniAv(v.sid)}<p class="got">Challenge!</p><h3>${esc(nameOf(v.sid))} challenged you to ${esc(G.name)}</h3><p class="muted">Live 1-on-1. ${esc(G.rule)} ${vf?feeTxt(duelGameOf(v)):'Free: this is your teacher testing the game.'}</p>${S(ui.sId).coins<vf?`<p class="bad">You need ${vf} coins to play. You have ${S(ui.sId).coins}.</p>`:''}<div class="duelbar"><i></i></div><div class="row" style="justify-content:center"><button class="btn pri" data-a="inviteYes" ${S(ui.sId).coins<vf?'disabled':''}>Accept</button><button class="btn" data-a="inviteNo">Not now</button></div></div>`}
+/* No spamming challenges: once someone turns you down (or lets it run out),
+   you can't challenge them again for 30 seconds. Both ends keep to it: the
+   button waits on the challenger's screen, and the other player's screen turns
+   down any repeat that arrives in that time without showing it. */
+const DUEL_COOL_MS=30000;
+function duelCoolMap(key){const k='oa.'+key;if(!DUEL[key]){try{DUEL[key]=JSON.parse(localStorage.getItem(k))||{}}catch(e){DUEL[key]={}}}return DUEL[key]}
+function duelCoolPut(key,id){if(!id)return;const m=duelCoolMap(key),now=Date.now();for(const x in m)if(m[x]<now)delete m[x];m[id]=now+DUEL_COOL_MS;try{localStorage.setItem('oa.'+key,JSON.stringify(m))}catch(e){}duelCoolTick()}
+function duelCoolLeft(sid){return Math.max(0,Math.ceil(((duelCoolMap('cool')[sid]||0)-Date.now())/1000))}
+function duelSnubbed(uid){return(duelCoolMap('snub')[uid]||0)>Date.now()}
+// count the wait down on the challenge list
+function duelCoolTick(){clearTimeout(duelCoolTick.t);if(!Object.values(duelCoolMap('cool')).some(t=>t>Date.now()))return;
+  duelCoolTick.t=setTimeout(()=>{if(ui.modal&&ui.modal.type==='duel'&&!DUEL.out)renderModal();duelCoolTick()},1000)}
 async function duelAsk(uid,sid){
-  if(!duelReady())return;const gf=duelFee(ui.duelGame||'soccer3d');if(S(ui.sId).coins<gf){ui.modal={type:'duel',msg:`You need ${gf} coins to challenge someone.`};return renderModal()}ui.modal={type:'duel'};
+  if(!duelReady())return;
+  if(duelCoolLeft(sid)){ui.modal={type:'duel',msg:`${first(sid)} said no. You can challenge them again in ${duelCoolLeft(sid)} seconds.`};return renderModal()}const gf=duelFee(ui.duelGame||'soccer3d');if(S(ui.sId).coins<gf){ui.modal={type:'duel',msg:`You need ${gf} coins to challenge someone.`};return renderModal()}ui.modal={type:'duel'};
   try{await duelChallenge(uid,sid,ui.duelGame||'soccer3d')}catch(e){console.warn(e);ui.modal={type:'duel',msg:'That challenge could not be sent.'};return renderModal()}
-  renderModal();const o=DUEL.out;setTimeout(()=>{if(DUEL.out===o&&o.st==='wait'){o.st='late';duelCancelKeep(o)}},20000);
+  renderModal();const o=DUEL.out;setTimeout(()=>{if(DUEL.out===o&&o.st==='wait'){o.st='late';duelCoolPut('cool',o.toSid);duelCancelKeep(o)}},20000);
 }
 function duelCancelKeep(o){// stop waiting but keep the message on screen
   if(o.off)o.off();LIVE.rt.ref('invites/'+DUEL.cid+'/'+o.toUid+'/'+DUEL.uid).remove().catch(()=>{});LIVE.rt.ref('matches/'+o.mid).remove().catch(()=>{});if(ui.modal&&ui.modal.type==='duel')renderModal()}
@@ -2584,9 +2597,10 @@ function duelOnChange(kind){
         roster:['a','b','c','d'].map(k=>({slot:k,team:k<'c'?'red':'blue',uid:(m[k]||{}).uid,sid:(m[k]||{}).sid||(k===p.slot?me.id:''),ai:!!(m.ai||{})[k]}))})}
     if(p.st==='gone'){DUEL.pend=null;if(ui.modal&&ui.modal.type==='pend'){ui.modal=null;renderModal()}toast('The 2 vs 2 was called off.')}
     return}
-  if(kind==='out'&&DUEL.out&&DUEL.out.mode==='2v2')return duel2Check();
+  if(kind==='out'&&DUEL.out&&DUEL.out.mode==='2v2'){for(const k in DUEL.out.slots){const x=DUEL.out.slots[k];if(x.st==='no'&&!x.cooled){x.cooled=1;duelCoolPut('cool',x.sid)}}return duel2Check()}
   if(kind==='out'){const o=DUEL.out;if(!o)return;
     if(o.st==='go'){if(o.off)o.off();DUEL.out=null;LIVE.rt.ref('invites/'+DUEL.cid+'/'+o.toUid+'/'+DUEL.uid).remove().catch(()=>{});return duelBegin({mid:o.mid,role:'a',oppUid:o.toUid,oppSid:o.toSid,game:o.game})}
+    if(o.st==='no')duelCoolPut('cool',o.toSid);
     if(o.st!=='wait')duelCancelKeep(o);}
   if(ui.modal&&ui.modal.type==='duel')renderModal();
   if(kind==='online'&&ui.mode==='student'&&ui.sTab==='arcade'&&!ui.duel&&!(ui.arc&&ui.arc.phase==='play')&&!ui.modal)render();
@@ -2595,19 +2609,28 @@ function duelFlashTitle(msg){
   const old=document.title;let n=0;clearInterval(duelFlashTitle.t);
   duelFlashTitle.t=setInterval(()=>{if(!document.hidden||++n>40||!ui.invite){clearInterval(duelFlashTitle.t);document.title=old;return}document.title=n%2?'⚔ '+msg:old},700);
 }
+// The same account can be open in more than one tab or on more than one
+// computer (a student with two tabs, a teacher previewing on two machines), and
+// every copy hears the same challenge. Only a copy that is on screen may turn
+// one down or clear it away: a tab in the background used to answer "busy" (or
+// throw out a challenge it thought was old, going by a wrong clock) while
+// another copy was showing it, so the challenge vanished on one end.
 function duelInvites(){
-  const inc=DUEL.incoming||{};
-  if(ui.invite&&!inc[ui.invite.fromUid]){const nm=first(ui.invite.sid);ui.invite=null;clearTimeout(ui.inviteT);if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}toast(nm+' cancelled the challenge');}
+  const inc=DUEL.incoming||{},shown=!document.hidden;
+  if(ui.invite&&!inc[ui.invite.fromUid]){const nm=first(ui.invite.sid);ui.invite=null;clearTimeout(ui.inviteT);if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}if(shown)toast(nm+' cancelled the challenge');}
   for(const from in inc){const v=inc[from];if(ui.invite&&ui.invite.fromUid===from)continue;
-    if(!v||!v.mid||(v.t&&duelNow()-v.t>30000)){LIVE.rt.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+from).remove().catch(()=>{});continue}
-    if(ui.invite||duelIsBusy()||DUEL.pend){v.mode==='2v2'?duelAnswer2(from,v,'busy'):duelAnswer(from,v,'busy');continue}
+    const old=v&&v.t&&DUEL.toffKnown&&duelNow()-v.t>45000;
+    if(!v||!v.mid||old){if(shown)LIVE.rt.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+from).remove().catch(()=>{});continue}
+    if(duelSnubbed(from)){if(shown)v.mode==='2v2'?duelAnswer2(from,v,'no'):duelAnswer(from,v,'no');continue}   // turned them down under 30 s ago
+    if(ui.invite||duelIsBusy()||DUEL.pend){if(shown)v.mode==='2v2'?duelAnswer2(from,v,'busy'):duelAnswer(from,v,'busy');continue}
     ui.invite={fromUid:from,sid:v.sid,mid:v.mid,game:v.game,mode:v.mode,slot:v.slot,roster:v.roster,free:v.free};ui.modal={type:'invite'};renderModal();
     if(document.hidden)duelFlashTitle(first(v.sid)+' challenged you!');
-    clearTimeout(ui.inviteT);ui.inviteT=setTimeout(()=>{if(ui.invite&&ui.invite.fromUid===from)inviteAnswer(false)},20000);
+    clearTimeout(ui.inviteT);ui.inviteT=setTimeout(()=>{if(ui.invite&&ui.invite.fromUid===from){if(document.hidden){ui.invite=null;if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}}else inviteAnswer(false)}},20000);
   }
 }
 async function inviteAnswer(yes){
   const v=ui.invite;if(!v)return;
+  if(!yes)duelCoolPut('snub',v.fromUid);
   if(v.mode==='2v2'){
     if(yes&&!v.free&&S(ui.sId).coins<duelFee('soccer3d'))yes=false;ui.invite=null;clearTimeout(ui.inviteT);ui.modal=null;renderModal();
     const ok=await duelAnswer2(v.fromUid,v,yes?'go':'no');
