@@ -129,12 +129,16 @@ const SEE={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space
 function seeThrough(m,roof){if(m.userData.see)return m;m.userData.see=1;m.onBeforeCompile=sh=>{sh.uniforms.uSee=SEE;
     sh.fragmentShader='uniform vec3 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
-     if(st<.88){float keep=max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.))));
+     float keep=st<.88?max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.)))):1.;
+     keep=min(keep,smoothstep(3.,6.5,-sp.z));   // and anything right in front of the camera clears away
+     if(keep<1.){
       vec2 q=mod(floor(gl_FragCoord.xy),4.);vec2 h=mod(q,2.),k=floor(q/2.);
       float d=(4.*mod(2.*h.x+3.*h.y,4.)+mod(2.*k.x+3.*k.y,4.)+.5)/16.;
       if(d>keep)discard;}}`);
-    if(roof){sh.uniforms.uRoof={value:new THREE.Color(roof)};sh.fragmentShader='uniform vec3 uRoof;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-    diffuseColor.rgb=mix(diffuseColor.rgb,uRoof*diffuseColor.r*3.,smoothstep(5.,9.,diffuseColor.r/max(diffuseColor.g,.004)));`)}};
+    if(roof){sh.uniforms.uRoof={value:new THREE.Color(roof)};
+      sh.vertexShader='attribute float isRoof;varying float vRoof;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRoof=isRoof;');
+      sh.fragmentShader='uniform vec3 uRoof;varying float vRoof;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    diffuseColor.rgb=mix(diffuseColor.rgb,uRoof*diffuseColor.r*3.,vRoof*smoothstep(3.6,4.8,diffuseColor.r/max(diffuseColor.g,.004)));`)}};
   m.customProgramCacheKey=()=>roof?'see-roof':'see';m.needsUpdate=true;return m}
 
 /* ---------- solid things: what the student, the team and the monsters can't walk through ----------
@@ -164,7 +168,7 @@ function pushOut(x,z,rad){
   outP[0]=x;outP[1]=z;return outP}
 function inSolid(o,x,z,rad){const dx=x-o.x,dz=z-o.z;if(o.r!=null)return Math.hypot(dx,dz)<o.r+rad;
   const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;return Math.hypot(lx-clamp(lx,-o.hw,o.hw),lz-clamp(lz,-o.hd,o.hd))<rad}
-const BODY=.38;   // how wide the student is
+const BODY=.45;   // how wide the student is
 
 /* ---------- terrain mesh ---------- */
 const LANDC=D.land;   // region colours from the painted map
@@ -312,6 +316,15 @@ function prop(name,cb){let c=PROPS[name];
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
 const propMats={};
 function propMat(name,parts,roof){const k=name+(roof||'');return propMats[k]||(propMats[k]=seeThrough(new THREE.MeshLambertMaterial({map:parts.map}),roof))}
+// the cottage's ground floor is drawn taller than the model has it, so its door (a quarter of the model's
+// height) is tall enough for a grown champion. Everything above the beam just moves up.
+const FLOOR=.31,FLOOR_UP=1.75,HOUSE=5.2;
+let tallGeo=null;
+function cottageGeo(parts){if(tallGeo)return tallGeo;tallGeo=partOf(parts).clone();const p=tallGeo.attributes.position;
+  const isRoof=new Float32Array(p.count);
+  for(let i=0;i<p.count;i++){const y=p.getY(i);isRoof[i]=y>.33&&!(Math.abs(p.getX(i))<.14&&y<.62)?1:0;p.setY(i,y<FLOOR?y*FLOOR_UP:y+FLOOR*(FLOOR_UP-1))}
+  tallGeo.setAttribute('isRoof',new THREE.BufferAttribute(isRoof,1));   // where roof tiles can be, for the other roof colours
+  tallGeo.computeBoundingSphere();tallGeo.computeBoundingBox();return tallGeo}
 const partOf=parts=>Object.entries(parts).find(([k])=>k!=='map')[1];
 
 /* ---------- decor ---------- */
@@ -338,7 +351,7 @@ function buildDecor(){
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     let placed=0,tries=0;const want=r==='a'?150:230;
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
-      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<8))continue;
+      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;
       const y=heightAt(x,z),s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;
       if(r==='g'){if(k<.55)add('oak',[x,y,z,s,rot]);else if(k<.85){add('trunk',[x,y,z,s*.9,rot]);add('pine',[x,y+1.4*s,z,s,rot])}else add('bush',[x,y+.3,z,s,rot])}
       else if(r==='e'){if(k<.5)add('rockD',[x,y+.4*s,z,s*1.4,rot]);else if(k<.8){add('deadT',[x,y,z,s,rot,1,.2,.15])}else add('lava',[x,y+.05,z,s,rot])}
@@ -375,10 +388,19 @@ function buildDecor(){
 const TYPE_C={town:'#ffd96a',battle:'#ff7a5a',elite:'#ff4d8a',boss:'#ff3a3a',chest:'#ffc44a',shrine:'#7ad8ff',dungeon:'#b98aff',tower:'#ffe9a8'};
 const TYPE_N={town:'Town',battle:'Battle',elite:'Elite',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'};
 const places={};
-function house(g,x,z,s,rot,wall,roof){const h=new THREE.Group();h.position.set(x,0,z);h.rotation.y=rot;g.add(h);
-  solidB(g.position.x+x,g.position.z+z,2.6*s,2.6*s,rot);
-  prop('cottage',m=>{if(!m)return houseSimple(h,s,wall,roof);
-    const c=new THREE.Mesh(partOf(m),propMat('cottage',m,roof==='#a8443a'?'':roof));c.scale.setScalar(3.9*s);c.position.y=-.05;c.castShadow=c.receiveShadow=true;h.add(c)})}
+function house(g,x,z,s,rot,wall,roof,y){const h=new THREE.Group();h.position.set(x,y-g.position.y,z);h.rotation.y=rot;g.add(h);
+  solidB(g.position.x+x,g.position.z+z,.84*HOUSE*s,.82*HOUSE*s,rot);   // the whole footprint, corner stones included
+  prop('cottage',m=>{if(!m)return houseSimple(h,s*1.8,wall,roof);
+    const c=new THREE.Mesh(cottageGeo(m),propMat('cottage',m,roof==='#a8443a'?'':roof));c.scale.setScalar(HOUSE*s);c.castShadow=c.receiveShadow=true;h.add(c)})}
+// where a town's houses go: around the square with their doors facing it, clear of the roads and the stall
+function houseSpots(n,count){const[x,z]=W2(n.x,n.y),R0=7.4,off=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+  const roads=ROADS.filter(r=>r.a===n.id||r.b===n.id).map(r=>{const o=r.a===n.id;return Math.atan2((o?r.bx-r.ax:r.ax-r.bx),(o?r.bz-r.az:r.az-r.bz))}),stall=Math.atan2(2.2,2.6),out=[];
+  for(let k=0;k<count;k++){let best=null,bs=-1;
+    for(let i=0;i<72;i++){const a=i/72*Math.PI*2,px=x+Math.sin(a)*R0,pz=z+Math.cos(a)*R0;if(sampleLand(...M2(px,pz))<.62||out.some(q=>off(q.a,a)<.86))continue;
+      const sc=Math.min(1,...roads.map(r=>off(r,a)))+Math.min(.7,off(stall,a))+(Math.cos(a)<0?.15:0);if(sc>bs){bs=sc;best={a,x:px-x,z:pz-z,rot:a+Math.PI}}}
+    if(best){// stand on the lowest corner, so no side floats
+      let y=1e9;for(const[u,v]of[[-2,-2],[2,-2],[-2,2],[2,2],[0,0]])y=Math.min(y,heightAt(x+best.x+u,z+best.z+v));best.y=y-.05;out.push(best)}}
+  return out}
 function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
@@ -388,7 +410,8 @@ function buildPlace(n){
   const c=TYPE_C[n.t],pad=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.25,28),mat('#8a8274'));pad.position.y=.05;pad.receiveShadow=true;g.add(pad);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,.09,6,48),new THREE.MeshBasicMaterial({color:c}));ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);
   const reg=D.regs[n.reg],ec=D.el[reg.el]||'#fff';
-  if(n.t==='town'){house(g,-4.5,-3,1,.4,'#e8dcc0','#a8443a');house(g,4.6,-2.6,1.1,-.5,'#dcd0b0','#3a6a9a');house(g,0,-6,1.2,0,'#efe4c8','#6a8a3a');
+  if(n.t==='town'){const HS=[[1,'#e8dcc0','#a8443a'],[1.05,'#dcd0b0','#3a6a9a'],[1.1,'#efe4c8','#6a8a3a']];
+    houseSpots(n,3).forEach((q,i)=>house(g,q.x,q.z,HS[i][0],q.rot,HS[i][1],HS[i][2],q.y));
     const st=new THREE.Group(),tb=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,1.1),mat('#8a5a34'));tb.position.y=.45;
     const aw=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,1.6),mat('#d8443a'));aw.position.y=2;aw.rotation.x=.18;
     [[-1.2,.5],[1.2,.5],[-1.2,-.5],[1.2,-.5]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2),mat('#5a3a22'));p.position.set(a,1,b);st.add(p)});
