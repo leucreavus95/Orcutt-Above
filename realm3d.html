@@ -47,8 +47,8 @@ import {clone as skelClone} from './three-skel.js';
    rewards all stay in the site; this page only draws the world,
    moves the student around it, and tells the site what happened
    (reached a place, touched a monster, opened a chest).
-   Characters are flat cut-outs of their usual art that always
-   face the camera, until 3D models exist.
+   Champions with a 3D model use it; everyone else is a flat
+   cut-out of their usual art that always faces the camera.
    ============================================================ */
 const B=(()=>{try{return window.parent&&window.parent.__rlWorld||null}catch(e){return null}})();
 if(!B){document.getElementById('load').textContent='Open the Realm from the site to explore.';throw new Error('no bridge')}
@@ -121,6 +121,48 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);r
 addEventListener('resize',resize);resize();
 const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.stringify(o):'')]=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{})));
 
+/* ---------- scenery between the camera and the student turns see-through ----------
+   Pixels near the line from the camera to the student are thinned out in a dot pattern,
+   so a tree, a roof or a rock never hides them. Shadows stay whole. */
+const SEE={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space
+function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;m.onBeforeCompile=sh=>{sh.uniforms.uSee=SEE;
+    sh.fragmentShader='uniform vec3 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+    {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
+     if(st<.88){float keep=max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.))));
+      vec2 q=mod(floor(gl_FragCoord.xy),4.);vec2 h=mod(q,2.),k=floor(q/2.);
+      float d=(4.*mod(2.*h.x+3.*h.y,4.)+mod(2.*k.x+3.*k.y,4.)+.5)/16.;
+      if(d>keep)discard;}}`)};
+  m.customProgramCacheKey=()=>'see';m.needsUpdate=true;return m}
+
+/* ---------- solid things: what the student, the team and the monsters can't walk through ----------
+   Circles and turned boxes on the ground, kept in a grid so a step only looks at what is close. */
+const SG=5,solidGrid=new Map();
+function addSolid(o){const R=o.r!=null?o.r:Math.hypot(o.hw,o.hd);o.R=R;o.cells=[];
+  for(let i=Math.floor((o.x-R-1)/SG);i<=Math.floor((o.x+R+1)/SG);i++)for(let j=Math.floor((o.z-R-1)/SG);j<=Math.floor((o.z+R+1)/SG);j++){
+    const k=i+','+j;let c=solidGrid.get(k);if(!c)solidGrid.set(k,c=[]);c.push(o);o.cells.push(c)}
+  return o}
+function dropSolid(o){for(const c of o.cells){const i=c.indexOf(o);if(i>=0)c.splice(i,1)}}
+const solidC=(x,z,r)=>addSolid({x,z,r});
+const solidB=(x,z,w,d,rot)=>addSolid({x,z,hw:w/2,hd:d/2,c:Math.cos(rot||0),s:Math.sin(rot||0)});
+// the nearest free spot to (x,z) for someone of radius rad, or null when wedged between things
+const outP=[0,0];
+function pushOut(x,z,rad){
+  for(let n=0;n<6;n++){const c=solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG));if(!c)break;let hit=false;
+    for(const o of c){const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)*(o.R+rad))continue;
+      if(o.r!=null){const d=Math.hypot(dx,dz)||1e-4,w=o.r+rad;if(d<w-1e-3){x=o.x+(d>1e-3?dx/d:1)*w;z=o.z+dz/d*w;hit=true}}
+      else{// into the box's own axes, out through the nearest side, and back
+        const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,cx=clamp(lx,-o.hw,o.hw),cz=clamp(lz,-o.hd,o.hd);let nx=lx,nz=lz;
+        if(cx===lx&&cz===lz){if(o.hw-Math.abs(lx)<o.hd-Math.abs(lz))nx=(lx<0?-1:1)*(o.hw+rad);else nz=(lz<0?-1:1)*(o.hd+rad)}
+        else{const d=Math.hypot(lx-cx,lz-cz);if(d>=rad-1e-3)continue;nx=cx+(lx-cx)/d*rad;nz=cz+(lz-cz)/d*rad}
+        x=o.x+nx*o.c+nz*o.s;z=o.z-nx*o.s+nz*o.c;hit=true}}
+    if(!hit){outP[0]=x;outP[1]=z;return outP}}
+  const c=solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG));
+  if(c)for(const o of c)if(inSolid(o,x,z,rad-.05))return null;
+  outP[0]=x;outP[1]=z;return outP}
+function inSolid(o,x,z,rad){const dx=x-o.x,dz=z-o.z;if(o.r!=null)return Math.hypot(dx,dz)<o.r+rad;
+  const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;return Math.hypot(lx-clamp(lx,-o.hw,o.hw),lz-clamp(lz,-o.hd,o.hd))<rad}
+const BODY=.38;   // how wide the student is
+
 /* ---------- terrain mesh ---------- */
 const LANDC=D.land;   // region colours from the painted map
 function regionColor(r,x,z,l,locked){const P=LANDC[r]||LANDC.g,n=vnoise(x*.06,z*.06);
@@ -184,31 +226,43 @@ function cutout(key,svg,height){
   return g}
 /* ---------- real 3D models (made in Meshy from the creature paintings) ----------
    A creature uses models/<id>-<stage>.glb when its name is in MODELS, and its painted cut-out
-   otherwise. Each model carries the clips walk, run and pose. */
-const MODELS=new Set(['fox-1']);
+   otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
+   MODELS maps a painting to its model file: each champion's three stages use its arena models. */
+const MODELS={};
+for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby'}))
+  for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
+// Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
+const IDLE_YAW={crag:Math.PI/4};
+// the arena models are built to one scale (a stage 1 champion is about 1.2 tall), so later stages stand taller
+const MODEL_H=1.2;
 const glbCache={};
-function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS.has(m[1])?m[1]:null}
+function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
 function loadModel(k,cb){let c=glbCache[k];
   if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};new GLTFLoader().load('models/'+k+'.glb',g=>{c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))})}
   if(c.g)cb(c.g);else if(c.fail)cb(null);else c.cbs.push(cb)}
 function attachModel(g,k,height){g.userData.model3d=1;g.userData.sp.visible=false;
   loadModel(k,gl=>{if(!gl){g.userData.model3d=0;g.userData.sp.visible=!!g.userData.sp.material.map;return}
-    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),s=height/((b.max.y-b.min.y)||1);
+    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),s=height/MODEL_H;
     o.scale.setScalar(s);o.position.y=-b.min.y*s;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});
     const piv=new THREE.Group();piv.add(o);g.add(piv);
     const mx=new THREE.AnimationMixer(o),A={};gl.animations.forEach(c=>A[c.name]=mx.clipAction(c));
-    g.userData.model={piv,mx,A,cur:null,yaw:0};modelAnim(g.userData.model,'pose',1)})}
-function modelAnim(M,name,ts){const a=M.A[name]||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
+    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:IDLE_YAW[k.split('-')[0]]||0,off:0};modelAnim(g.userData.model,'pose',1)})}
+function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
+// turn the model to M.yaw, easing in the idle correction while it stands
+function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
 function faceDir(g,dir){if(!dir||g.userData.flip===dir)return;g.userData.flip=dir;const m=g.userData.sp.material.map;if(!m)return;m.repeat.x=dir;m.offset.x=dir<0?1:0;m.wrapS=THREE.RepeatWrapping}
 
 /* ---------- decor ---------- */
 const decor=new THREE.Group();scene.add(decor);
-function inst(geo,material,list,cast){if(!list.length)return;const m=new THREE.InstancedMesh(geo,material,list.length),o=new THREE.Object3D();
+function inst(geo,material,list,cast){if(!list.length)return;if(material.isMeshLambertMaterial)seeThrough(material);const m=new THREE.InstancedMesh(geo,material,list.length),o=new THREE.Object3D();
   list.forEach((t,i)=>{o.position.set(t[0],t[1],t[2]);o.rotation.set(t[6]||0,t[4]||0,t[7]||0);o.scale.setScalar(t[3]||1);if(t[5])o.scale.set(t[3],t[3]*t[5],t[3]);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
   m.castShadow=!!cast;m.receiveShadow=true;decor.add(m)}
 function buildDecor(){
   decor.clear();
-  const P={};const add=(k,v)=>(P[k]=P[k]||[]).push(v);
+  // how wide each kind is on the ground, for size 1 (bushes, lava and leaves can be walked through)
+  const WIDE={trunk:.45,rockD:.72,rockL:.55,deadT:.3,palmT:.32,crystal:.5,column:.45,stem:.4,lamp:.2};
+  const P={};const add=(k,v)=>{(P[k]=P[k]||[]).push(v);
+    if(WIDE[k])solidC(v[0],v[2],WIDE[k]*v[3]);else if(k==='shelf')solidB(v[0],v[2],1.6*v[3],.6*v[3],v[4])};
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     let placed=0,tries=0;const want=r==='a'?150:230;
@@ -250,7 +304,8 @@ const places={};
 function house(g,x,z,s,rot,wall,roof){const h=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
-  h.add(b,r,d);h.position.set(x,0,z);h.rotation.y=rot;h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.add(h)}
+  h.add(b,r,d);h.position.set(x,0,z);h.rotation.y=rot;h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});g.add(h);
+  solidB(g.position.x+x,g.position.z+z,2.4*s,2*s,rot)}
 function buildPlace(n){
   const g=new THREE.Group(),[x,z]=W2(n.x,n.y),y=heightAt(x,z);g.position.set(x,y,z);
   const c=TYPE_C[n.t],pad=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.25,28),mat('#8a8274'));pad.position.y=.05;pad.receiveShadow=true;g.add(pad);
@@ -283,6 +338,16 @@ function buildPlace(n){
   lab.scale.set(3.6,3.6/L.a,1);lab.position.y=n.t==='boss'?8.6:n.t==='tower'?23.5:n.t==='town'?5.2:4.3;lab.material.opacity=0;lab.renderOrder=5;g.add(lab);
   g.userData.lab=lab;g.userData.ring=ring;g.userData.n=n;
   g.traverse(o=>{if(o.isMesh&&o!==ring&&!o.material.transparent)o.castShadow=true});
+  // the solid parts of each kind of place (houses add their own); the ring in front stays open to walk into
+  const C=(a,b,r)=>solidC(x+a,z+b,r);
+  if(n.t==='town'){solidB(x+2.2,z+2.6,2.5,1.1,-.3);C(2.2,1.5,.3)}
+  else if(n.t==='battle'||n.t==='elite'){C(4.2,-3.6,1.05);C(-4,-3.6,1.05);C(0,-3.2,.35);if(n.t==='elite')C(-2.6,-2,.12)}
+  else if(n.t==='boss')for(let i=0;i<10;i++){const a=i/10*Math.PI*2;solidB(x+Math.cos(a)*5.6,z+Math.sin(a)*5.6-1,.8,.6,-a)}
+  else if(n.t==='chest')solidB(x,z-.6,1.4,.9,0);
+  else if(n.t==='shrine')C(0,0,.65);
+  else if(n.t==='dungeon')C(0,-2.9,2.6);
+  else if(n.t==='tower')C(0,-3.5,2.8);
+  g.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial&&!o.material.transparent)seeThrough(o.material)});
   scene.add(g);return g}
 function chestModel(s){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1*s,.6*s,.65*s),mat('#8a5a2e'));body.position.y=.3*s;
   const lid=new THREE.Group(),lm=new THREE.Mesh(new THREE.CylinderGeometry(.33*s,.33*s,1*s,10,1,false,0,Math.PI),mat('#a86a34'));lm.rotation.z=Math.PI/2;lm.rotation.y=Math.PI/2;lm.position.z=.33*s;
@@ -304,8 +369,9 @@ function syncPlaces(){
 const locks=new THREE.Group();scene.add(locks);
 const MIST=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(190,160,255,.75)');g.addColorStop(1,'rgba(120,90,200,0)');x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 function lockedAt(x,z){const[mx,my]=M2(x,z),r=regAt(mx,my);return r&&!D.regs[r].open?r:null}
+const gates=[];
 function buildLocks(){
-  locks.clear();const mm=new THREE.SpriteMaterial({map:MIST,transparent:true,depthWrite:false,opacity:.75});
+  locks.clear();gates.forEach(dropSolid);gates.length=0;const mm=new THREE.SpriteMaterial({map:MIST,transparent:true,depthWrite:false,opacity:.75});
   const rnd=seed('mist');
   for(let j=1;j<GH-1;j+=2)for(let i=1;i<GW-1;i+=2){const k=j*GW+i,r=regIdx[k];if(r<0||D.regs[REGK[r]].open||land[k]<.5)continue;
     // a locked cell next to open land: put mist there
@@ -320,19 +386,19 @@ function buildLocks(){
     for(let b=-1.6;b<=1.6;b+=.4){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.4),mat('#3a3a44'));bar.position.set(b,1.7,0);g.add(bar)}
     const top=new THREE.Mesh(new THREE.BoxGeometry(5.2,.5,.9),mat('#6a6a72'));top.position.y=4;g.add(top);
     const reg=D.regs[oa?Bn.reg:A.reg],L=labelTex('Locked','Defeat '+reg.req,'#b98aff'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));
-    lab.scale.set(5.6,5.6/L.a,1);lab.position.y=5.6;lab.renderOrder=5;g.add(lab);locks.add(g)}
+    lab.scale.set(5.6,5.6/L.a,1);lab.position.y=5.6;lab.renderOrder=5;g.add(lab);locks.add(g);gates.push(solidB(gx,gz,5.2,.8,ang))}
 }
 
 /* ---------- hidden treasure chests (a few per region, found by walking around) ---------- */
 const hidden=[];
 function buildHidden(){
-  hidden.forEach(h=>scene.remove(h.g));hidden.length=0;
+  hidden.forEach(h=>{scene.remove(h.g);dropSolid(h.solid)});hidden.length=0;
   for(const r of REGK){const rnd=seed('hidden-'+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);let n=0,tries=0;
     while(n<5&&tries++<400){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
       if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;const[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10))continue;
       const id='h'+r+n;n++;const g=chestModel(.9);g.position.set(x,heightAt(x,z),z);g.rotation.y=rnd()*6.3;
       const glow=new THREE.Mesh(new THREE.RingGeometry(.9,1.1,24),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.6,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=.05;g.add(glow);
-      scene.add(g);hidden.push({id,r,x,z,g,glow})}}
+      scene.add(g);hidden.push({id,r,x,z,g,glow,solid:solidC(x,z,.5)})}}
   syncHidden()}
 function syncHidden(){for(const h of hidden){const got=!!D.wch[h.id];h.g.userData.lid.rotation.x=got?-1.9:0;h.glow.visible=!got;h.g.visible=D.regs[h.r].open}}
 
@@ -419,7 +485,10 @@ function drawMini(){const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WO
   mx2.beginPath();mx2.moveTo(0,-9);mx2.lineTo(6,6);mx2.lineTo(-6,6);mx2.closePath();mx2.stroke();mx2.fill();mx2.restore()}
 
 /* ---------- build everything ---------- */
-buildTerrain();buildDecor();syncPlaces();buildLocks();buildHidden();buildMe();buildWild();buildMini();
+buildTerrain();buildDecor();syncPlaces();buildLocks();buildHidden();
+// a save from before things were solid (or a new house) can leave the student inside something
+{const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
+buildMe();buildWild();buildMini();
 // start the camera behind the student, facing into the land
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
 setTimeout(()=>document.getElementById('load').classList.add('off'),200);
@@ -441,7 +510,9 @@ let visible=true;window.__rlVisible=v=>{visible=!!v;if(v){for(const k in keys)ke
 /* ---------- one frame ---------- */
 let last=performance.now(),near=null,saveT=0,spotT=0,busy=false,fpsN=0,fpsT=0;
 const tmpV=new THREE.Vector3();
-function knock(w){const dx=me.x-w.x,dz=me.z-w.z,l=Math.hypot(dx,dz)||1;for(let s=3;s>0;s-=.5){const nx=me.x+dx/l*s,nz=me.z+dz/l*s;if(walkable(nx,nz)){me.x=nx;me.z=nz;break}}}
+// a place's name sign hides while it would sit between the camera and the student
+function signInWay(p){const ax=me.x-camera.position.x,az=me.z-camera.position.z,l=Math.hypot(ax,az)||1,bx=p.x-camera.position.x,bz=p.z-camera.position.z,f=(bx*ax+bz*az)/l;return f>-2&&f<l-1&&Math.abs(bx*az-bz*ax)/l<3.2}
+function knock(w){const dx=me.x-w.x,dz=me.z-w.z,l=Math.hypot(dx,dz)||1;for(let s=3;s>0;s-=.5){const nx=me.x+dx/l*s,nz=me.z+dz/l*s,q=pushOut(nx,nz,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];break}}}
 function step(dt,now){
   // movement, relative to the camera
   let ix=(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=(down('up')?1:0)-(down('down')?1:0)-stick.y;
@@ -450,10 +521,14 @@ function step(dt,now){
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const tx=(fx*iz+rx*ix)*sp,tz=(fz*iz+rz*ix)*sp,k=1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);
-  if(!busy){const nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
+  if(!busy){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
     if(walkable(nx,nz)){me.x=nx;me.z=nz}else{
       const lr=lockedAt(nx+me.vx*.3,nz+me.vz*.3);if(lr&&now-(me.lockSay||0)>2500){me.lockSay=now;say(`${D.regs[lr].n} is sealed. Defeat ${D.regs[lr].req} to open it.`,3200)}
-      if(walkable(nx,me.z)){me.x=nx;me.vz*=.5}else if(walkable(me.x,nz)){me.z=nz;me.vx*=.5}}}
+      if(walkable(nx,me.z)){me.x=nx;me.vz*=.5}else if(walkable(me.x,nz)){me.z=nz;me.vx*=.5}}
+    // bump into solid things and slide along them
+    const q=pushOut(me.x,me.z,BODY);
+    if(q&&(q[0]!==me.x||q[1]!==me.z)&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}
+    else if(!q&&pushOut(ox,oz,BODY)){me.x=ox;me.z=oz;me.vx=me.vz=0}}   // someone who starts out wedged may still walk free
   const spd=Math.hypot(me.vx,me.vz);
   // screen-side facing: flip the cut-out when walking left or right on screen
   const sideV=me.vx*rx+me.vz*rz;if(Math.abs(sideV)>.6)me.face=sideV>0?1:-1;
@@ -462,10 +537,10 @@ function step(dt,now){
   if(me.lead){
     const M=U.model;
     if(M){// 3D leader: face the way it moves; stand / walk / run by speed, with a gap so it never flickers
-      M.yaw=me.yaw||0;M.piv.rotation.y=M.yaw;me.g.position.set(me.x,y,me.z);
+      M.yaw=me.yaw||0;me.g.position.set(me.x,y,me.z);
       const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>8)ng='run';else if(g==='run'&&spd<6.5)ng='walk'}
       if(ng!==g){me.gait=ng;me.gaitT=now+300}
-      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);M.mx.update(dt);
+      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);modelTurn(M,dt);M.mx.update(dt);
     }else{// painted cut-out leader: flip to face left/right on screen and hop as it walks
       faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04),me.z)}
   }else{
@@ -480,18 +555,20 @@ function step(dt,now){
     // walk a little to one side of the path, so the team doesn't hide the student from the camera
     const q=T[Math.max(0,pj-1)]||pt,ax=pt[0]-q[0],az=pt[1]-q[1],al=Math.hypot(ax,az)||1,side=(i%2?-1:1)*1.15;
     const ptx=pt[0]+(-az/al)*side,ptz=pt[1]+(ax/al)*side;
-    const dx=ptx-t.x,dz=ptz-t.z,d=Math.hypot(dx,dz);let mv=0;if(d>(t.g.userData.model&&(t.gait||'pose')==='pose'?.45:.05)){const m=Math.min(d,(d>4?14:9)*dt);mv=m;t.x+=dx/d*m;t.z+=dz/d*m;const sv=dx*rx+dz*rz;if(Math.abs(sv)>.02)faceDir(t.g,sv>0?1:-1)}
+    const dx=ptx-t.x,dz=ptz-t.z,d=Math.hypot(dx,dz);let mv=0;if(d>(t.g.userData.model&&(t.gait||'pose')==='pose'?.45:.05)){const m=Math.min(d,(d>4?14:9)*dt);mv=m;t.x+=dx/d*m;t.z+=dz/d*m;
+      // the team walks around things too, unless it has fallen far behind
+      if(d<4){const q=pushOut(t.x,t.z,.3);if(q&&walkable(q[0],q[1])){t.x=q[0];t.z=q[1]}}const sv=dx*rx+dz*rz;if(Math.abs(sv)>.02)faceDir(t.g,sv>0?1:-1)}
     const M=t.g.userData.model;
     if(M){// a real 3D model: turn to face where it walks, and pick idle / walk / run from its speed
       const sp=mv/Math.max(dt,1e-3);t.spd=(t.spd||0)+(sp-(t.spd||0))*Math.min(1,dt*4);
       // only turn while really moving, so tiny corrections don't make it twitch
-      if(t.spd>.8&&d>.15){const want=Math.atan2(dx,dz);let a=want-M.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));M.yaw+=a*Math.min(1,dt*7);M.piv.rotation.y=M.yaw}
+      if(t.spd>.8&&d>.15){const want=Math.atan2(dx,dz);let a=want-M.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));M.yaw+=a*Math.min(1,dt*7)}
       // pick a gait with a gap between switch-on and switch-off speeds, and hold each for a moment
       const g=t.gait||'pose',hold=(t.gaitT||0)>now;let ng=g;
       if(!hold){if(g==='pose'&&t.spd>1.4)ng='walk';else if(g==='walk'&&t.spd<.5)ng='pose';else if(g==='walk'&&t.spd>7.5)ng='run';else if(g==='run'&&t.spd<5.5)ng='walk'}
       if(ng!==g){t.gait=ng;t.gaitT=now+350}
       modelAnim(M,t.gait||'pose',t.gait==='run'?Math.max(.8,t.spd/9):t.gait==='walk'?Math.max(.7,Math.min(1.6,t.spd/3.4)):1);
-      M.mx.update(dt);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
+      modelTurn(M,dt);M.mx.update(dt);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(r&&r!==me.reg){me.reg=r;regionBanner(r)}
@@ -511,7 +588,7 @@ function step(dt,now){
     let gx,gz,v;
     if(w.st==='chase'){gx=me.x;gz=me.z;v=5.2}
     else{w.wait-=dt;if(w.wait<=0||Math.hypot(w.tx-w.x,w.tz-w.z)<.5){const a=Math.random()*6.3,d=2+Math.random()*7;w.tx=w.hx+Math.sin(a)*d;w.tz=w.hz+Math.cos(a)*d;w.wait=2+Math.random()*4}gx=w.tx;gz=w.tz;v=1.6}
-    const dx=gx-w.x,dz=gz-w.z,d=Math.hypot(dx,dz);if(d>.3){const nx=w.x+dx/d*v*dt,nz=w.z+dz/d*v*dt;if(walkable(nx,nz)&&regAt(...M2(nx,nz))===w.r){w.x=nx;w.z=nz}else{w.tx=w.hx;w.tz=w.hz}
+    const dx=gx-w.x,dz=gz-w.z,d=Math.hypot(dx,dz);if(d>.3){const nx=w.x+dx/d*v*dt,nz=w.z+dz/d*v*dt;const q=pushOut(nx,nz,.4),qx=q?q[0]:nx,qz=q?q[1]:nz;if(walkable(qx,qz)&&regAt(...M2(qx,qz))===w.r){w.x=qx;w.z=qz}else{w.tx=w.hx;w.tz=w.hz}
       const sv=dx*rx+dz*rz;if(Math.abs(sv)>.05)faceDir(w.g,sv>0?1:-1)}
     w.ph+=dt*(w.st==='chase'?12:5);w.g.position.set(w.x,heightAt(w.x,w.z)+Math.abs(Math.sin(w.ph))*.14,w.z);
     if(dm<1.5&&!w.cd&&!busy){
@@ -527,13 +604,14 @@ function step(dt,now){
     if(u.mon&&!u.boss)u.mon.position.y=Math.abs(Math.sin(now*.004+g.position.z))*.08;
     u.ring.scale.setScalar(near&&near.id===id?1+Math.sin(now*.008)*.03:1);
     // labels: hidden up close (the place panel is open then) and far away
-    const dp=Math.hypot(g.position.x-me.x,g.position.z-me.z),want=dp<6?0:dp<55?1:dp<80?1-(dp-55)/25:0;u.lab.material.opacity=lerp(u.lab.material.opacity,want,Math.min(1,dt*6))}
+    const dp=Math.hypot(g.position.x-me.x,g.position.z-me.z),want=dp<6||signInWay(g.position)?0:dp<55?1:dp<80?1-(dp-55)/25:0;u.lab.material.opacity=lerp(u.lab.material.opacity,want,Math.min(1,dt*6))}
   // save where they are now and then
   if(now-saveT>8000&&spd>.1){saveT=now;B.savePos(...M2(me.x,me.z))}
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   const cd=11,ch=6.2,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+2);
   const e=1-Math.pow(.002,dt);camera.position.lerp(tmpV.set(cx,cy,cz),e);camera.lookAt(me.x,y+1.4,me.z);
+  camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);
   sea.position.x=me.x;sea.position.z=me.z;
 }
@@ -548,6 +626,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__rl3={probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
