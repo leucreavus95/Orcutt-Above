@@ -266,8 +266,8 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
    by every element; tint recolours it. Anything not listed keeps its painted cut-out. */
-// size: against the 1.6 of a painted monster. walk, chase: his speeds. tint: red, green, blue of the stone (the glowing eyes keep their color)
-const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:4.4,tint:{fire:[.92,.42,.29],light:[.84,1.12,1.85],wind:[.6,.8,.5]}}};
+// size: against the 1.6 of a painted monster. walk, chase: his speeds. tint: the color of the stone per element; its light and dark parts keep their contrast, and the glowing eyes keep their color
+const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:4.4,tint:{fire:'#7a2113',light:'#28568f',wind:'#3b5722'}}};
 let MESHOPT=null;
 async function meshoptDecoder(){if(MESHOPT!==null)return MESHOPT;
   for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
@@ -316,9 +316,10 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // put an enemy's model in place of its cut-out, recoloured for its element
 function enemyModel(g,m,height){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[m.el];if(!c)return;
-  o.traverse(q=>{if(!q.isMesh)return;q.material=q.material.clone();q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Vector3(...c)};
+  o.traverse(q=>{if(!q.isMesh)return;q.material=q.material.clone();q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;').replace('#include <map_fragment>',`#include <map_fragment>
-      float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);diffuseColor.rgb*=mix(uTint,vec3(1.),eye);`)}})})}
+      float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
+      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(uTint*min(pow(lum/.3,1.5),2.2),diffuseColor.rgb,eye);`)}})})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
