@@ -274,7 +274,9 @@ Object.assign(YARD,{
   e0(K,O,s,z){const{put,at,rnd}=K;at();
     // two square towers of cut stone, a beam and a raised toll bar
     for(const q of[-1,1]){for(let r=0;r<6;r++)put('rock','box',r%2?'#6f6266':'#5c5155',[q*2.8,.45+r*.82,z],[1.35-r*.05,.8,1.45-r*.05],[0,rnd(-.04,.04),0]);put('rock','box','#7d6f72',[q*2.8,5.15,z],[1.5,.3,1.6]);put('glow','cone','#ffb03a',[q*2.8,5.75,z],[.3,.9,.3]);put('glow','ball','#ff6a1c',[q*2.8,5.4,z],[.42,.2,.42])}
-    put('wood','log',DARK,[0,4.5,z],[.2,4.6,.2],[0,0,Math.PI/2]);for(let i=0;i<5;i++)put('wood','box',i%2?'#e8dcc0':RED,[2.1-i*.02,3.2+i*.0,z+.9+i*.62],[.16,.16,.6],[-.5,0,0]);
+    put('wood','log',DARK,[0,4.5,z],[.2,4.6,.2],[0,0,Math.PI/2]);
+    // the toll bar, raised: one striped pole on a short post beside the right tower
+    put('wood','box',DARK,[3,.75,z+1],[.3,1.5,.3]);put('wood','drum',IRON,[3,1.45,z+1.18],[.13,.1,.13],[Math.PI/2,0,0]);for(let i=0;i<6;i++){const u=.2+i*.55;put('wood','box',i%2?'#e8dcc0':RED,[3+Math.sin(.2)*u,1.35+Math.cos(.2)*u,z+1],[.17,.56,.17],[0,0,-.2])}
     // the toll keeper's hut and his table of coins
     at(6,5.2,-.8);put('rock','box','#6a5c5c',[0,1,0],[2.4,2,2]);put('wood','ridge','#7a3a2a',[0,2,0],[1.6,1.1,1.3]);put('wood','box','#2b2320',[0,.8,1.02],[.8,1.5,.06]);s.c(6,5.2,1.5);
     at();O.crate(-6,4.6);O.crate(-6.8,4.2);O.crate(-6.3,4.5,.8);s.c(-6.4,4.5,.8);O.barrel(7.6,1.8);O.barrel(8,1);s.c(7.8,1.4,.7);put('wood','box',WOOD,[2.9,.9,5.7],[1.5,.12,.8]);for(const q of[-.6,.6])put('wood','peg',DARK,[2.9+q,.45,5.7],[.07,.9,.07]);for(let i=0;i<4;i++)put('wood','drum','#e8b84a',[2.5+i*.22,1,5.6+(i%2)*.16],[.1,.08+i*.03,.1]);s.w(2.9,5.7,1.6,.9,0);

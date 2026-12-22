@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221912';
-import {fuse} from './realm-light.js?v=202612221912';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221912';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221912';
-import {shelvesOf} from './realm-shelves.js?v=202612221912';
+import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221915';
+import {fuse} from './realm-light.js?v=202612221915';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221915';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221915';
+import {shelvesOf} from './realm-shelves.js?v=202612221915';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -223,9 +223,9 @@ export function makeCamps(A,spots){
       const horn=G(new THREE.ConeGeometry(.35,1,8,1,true),mat('#e8d8a8',{side:THREE.DoubleSide}),.2,5.2,1.1);horn.rotation.x=-Math.PI/2.4;t.add(horn);g.add(t);A.solidC(...at(c,tx,tz),foot);
       const lm=D.packs[0].m[0];c.look=A.cutout('m-'+lm.id+lm.el,lm.svg,1.2);A.enemyModel(c.look,lm,1.2,c.id[0]);scene.add(c.look);
       c.lamp=new THREE.Mesh(new THREE.CircleGeometry(2.1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff2a0',transparent:true,opacity:.34,depthWrite:false}));c.lamp.position.y=.12;g.add(c.lamp)}
-    // the banner over the gate changes when the camp is won
-    const top=c.k.top||4;g.add(G(new THREE.CylinderGeometry(.07,.09,2.5,6),dark,0,top+1.2,gz));
-    c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide}),0,top+1.8,gz);g.add(c.flag);
+    // the banner on its pole changes when the camp is won. The pole stands on the ground, just inside the right gatepost
+    const top=c.k.top||4,px=W.in[1]+.36,pz=gz-1.05;g.add(G(new THREE.CylinderGeometry(.07,.1,top+2.5,6),dark,px,(top+2.5)/2,pz),G(new THREE.SphereGeometry(.13,8,6),dark,px,top+2.5,pz));A.solidC(...at(c,px,pz),.12);
+    c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide}),px,top+1.8,pz);g.add(c.flag);
     D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i});P.still=q.n==='Campfire crew';P.nap=q.nap;c.packs.push(P)});
     if(D.pools)makePools(c,D.pools);
     c.barrels=(D.barrels||[]).map(([x,z])=>{const m=barrel();g.add(m);const b={m,x0:x,z0:z};standUp(c,b);return b});
