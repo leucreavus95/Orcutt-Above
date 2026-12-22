@@ -6,8 +6,8 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220745';
-import {darkOf,hushModel} from './realm-dark.js?v=202612220745';
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220820';
+import {darkOf,hushModel} from './realm-dark.js?v=202612220820';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------

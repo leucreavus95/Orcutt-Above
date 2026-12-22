@@ -3,7 +3,7 @@
    REALM ENGINE: progression, gear, summoning, battles, quests, arena.
    Battle logic is pure (no DOM) so it can be tested headless.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -39,7 +39,7 @@ async function rlFlush(sid){
   if(RLS.busy[sid]){RLS.again[sid]=true;return}
   RLS.busy[sid]=true;
   try{const body=JSON.parse(JSON.stringify(p));if(store.db)await store.db.doc('realm/'+sid).set(body);else if(store.kind==='local')localStorage.setItem('clutch-realm-'+sid,JSON.stringify(body))}
-  catch(e){if(typeof setStatus==='function')setStatus('error')}
+  catch(e){if(!(e&&e.code==='permission-denied'&&typeof rlMkStale==='function'&&await rlMkStale(sid))&&typeof setStatus==='function')setStatus('error')}
   RLS.busy[sid]=false;if(RLS.again[sid]){RLS.again[sid]=false;rlFlush(sid)}
 }
 
@@ -150,31 +150,31 @@ function rlMonUnit(type,el,lv,o){
 // 80% of first tries (a wandering monster: 90%). A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place.
 // A place that has no number here keeps 1. Find a number with the simulator, see realm-playtest/balance/sim.js in the project files.
 const RL_HARD={
- re:2.5,  // a camp that monsters took back: they are as high as the team there
- 'g1/0':3.18,'g1/1':1.57,
- 'g2/0':3.06,'g2/1':2.8,'g2/2':2.47,
- 'g4/0':2.91,'g4/1':2.66,'g4/2':2.6,
- 'g7/0':3.49,'g7/1':2.53,'g7/2':3.08,'g7/3':2.62,
- 'g6/nest':3.47,'g6/guard':3.5,'g6/bridge':2.55,'g6/gate':4.16,'g6/warden':1.6,
- 'g8':2.44,fold:2.2,
- 'e0/0':3.98,'e0/1':3.7,'e0/2':3.74,
- 'e1/0':3.7,'e1/1':3.53,'e1/2':2.95,
- 'e3/0':4.71,'e3/1':3.13,'e3/2':2.84,
- 'e7/0':2.87,'e7/1':4.74,'e7/2':3.93,'e7/3':2.81,
- 'e6/store':3.48,'e6/guard':3.32,'e6/cast':2.84,'e6/gate':3.76,'e6/warden':1.99,
- 'e8':2.62,
- 't0/0':4.18,'t0/1':4.44,'t0/2':3.99,
- 't2/0':4.21,'t2/1':3.93,'t2/2':3.14,
- 't4/0':3.95,'t4/1':3.7,'t4/2':2.87,
- 't7/0':3.64,'t7/1':4.81,'t7/2':2.9,'t7/3':2.68,
- 't6/store':3.98,'t6/guard':2.6,'t6/rope':2.6,'t6/clap':2.52,'t6/gate':3.06,'t6/warden':2.02,
- 't8':2.79,
- 'l0/0':3.43,'l0/1':4.50,'l0/2':3.01,
- 'l1/0':4.06,'l1/1':2.53,'l1/2':3.48,
- 'l4/0':3.10,'l4/1':3.38,'l4/2':2.61,
- 'l7/0':4.18,'l7/1':2.65,'l7/2':3.15,'l7/3':2.59,
- 'l6/store':3.56,'l6/guard':3.09,'l6/blue':2.19,'l6/cut':3.08,'l6/gate':3.15,'l6/warden':2.93,
- 'l8':2.85,
+ re:2.3,  // a camp that monsters took back: they are as high as the team there
+ 'g1/0':3.06,'g1/1':1.42,
+ 'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
+ 'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
+ 'g7/0':2.98,'g7/1':2.52,'g7/2':3.02,'g7/3':2.51,
+ 'g6/nest':3.47,'g6/guard':2.84,'g6/bridge':2.52,'g6/gate':4.16,'g6/warden':1.61,
+ 'g8':2.34,fold:2.2,
+ 'e0/0':3.48,'e0/1':3.06,'e0/2':3.49,
+ 'e1/0':3.12,'e1/1':3.22,'e1/2':2.79,
+ 'e3/0':4.59,'e3/1':2.78,'e3/2':2.61,
+ 'e7/0':2.59,'e7/1':3.86,'e7/2':3.55,'e7/3':2.65,
+ 'e6/store':3.25,'e6/guard':2.99,'e6/cast':2.89,'e6/gate':3.59,'e6/warden':1.91,
+ 'e8':2.63,
+ 't0/0':4.19,'t0/1':4.44,'t0/2':3.97,
+ 't2/0':4.21,'t2/1':3.83,'t2/2':3.08,
+ 't4/0':3.83,'t4/1':3.53,'t4/2':2.79,
+ 't7/0':3.54,'t7/1':4.67,'t7/2':2.9,'t7/3':2.64,
+ 't6/store':3.92,'t6/guard':2.65,'t6/rope':2.58,'t6/clap':2.48,'t6/gate':3.05,'t6/warden':2.03,
+ 't8':2.69,
+ 'l0/0':3.28,'l0/1':4.22,'l0/2':2.88,
+ 'l1/0':4.04,'l1/1':2.47,'l1/2':3.14,
+ 'l4/0':2.86,'l4/1':3.23,'l4/2':2.46,
+ 'l7/0':4.08,'l7/1':2.63,'l7/2':3.05,'l7/3':2.37,
+ 'l6/store':3.61,'l6/guard':2.99,'l6/blue':2.18,'l6/cut':2.95,'l6/gate':2.99,'l6/warden':2.9,
+ 'l8':2.72,
  'd0/0':3.78,'d0/1':3.51,'d0/2':3.04,
  'd2/0':3.42,'d2/1':2.76,'d2/2':2.67,
  'd4/0':3.38,'d4/1':2.86,'d4/2':2.59,
@@ -217,7 +217,8 @@ function rlSetWave(units){const v=Math.max(0,...units.filter(u=>u.alive&&rlBs(u,
 // what a skill question is worth. Right: the skill is stronger and the champion's next turn comes sooner.
 // Wrong: a weak skill without its harmful effects, and the next turn comes later. Out of time (ok is null): only the weak skill.
 // Runs after the skill, when the turn bar is empty, so a late turn is a bar below zero.
-const RL_QA={right:1.25,turn:15,weak:.5};
+// Set so a student with half of the answers right loses most first tries (about 6 of 10), and one with 6 of 10 right wins about half
+const RL_QA={right:1.25,turn:5,weak:.75,auto:.5};   // auto: skills used without a question
 function rlAnswerFx(B,u,ok){if(!u.alive||B.status!=='go'||ok==null)return[];const v=ok?RL_QA.turn:-RL_QA.turn;u.atb=Math.min(100,u.atb+v);return[{k:'atb',u:u.uid,v}]}
 // how strong a skill is after its question. Archivist: +10% when right (4), and three right in a row ready every skill (6)
 function rlAnswer(B,u,ok){B.streak=ok?(B.streak||0)+1:0;if(B.streak>=3){B.streak=0;B.ready=true}return ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak}
