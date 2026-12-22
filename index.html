@@ -2217,14 +2217,15 @@ function tpSheet(){const G=tpOnline(),on=new Map(G.flatMap(g=>g.list.map(x=>[x.s
   const nowRow=x=>{const t=tpIn(x),where=TP_AT[x.at]?' '+TP_AT[x.at]:'';
     return`<div class="duelrow tprow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}</b><span class="${x.busy?'':x.away?'muted':'good'}" style="${x.busy?'color:#f5c542':''}">${x.busy?'In a live match':x.away?'Online · site not on screen':'Online'+where}</span>${t?`<span class="muted">Logged in ${tpDays(t)>0?tpDay(t)+', ':''}${tpTime(t)} · ${tpFor(now-t)}</span>`:''}</div></div>`};
   const cid=ui.tpCls==='all'||C(ui.tpCls)?ui.tpCls:C(ui.classId)?ui.classId:(state.classes[0]||{}).id;
-  const rows=state.students.filter(s=>cid==='all'||s.classId===cid).map(s=>{const x=on.get(s.id),v=s.seen||{};return{s,x,t:(x?tpIn(x):v.in)||0,on:v.on||0}})
-    .sort((a,b)=>!!b.x-!!a.x||b.t-a.t||a.s.name.localeCompare(b.s.name));
-  const lastRow=({s,x,t,on})=>{const d=t?tpDays(t):0;
-    return`<div class="duelrow">${miniAv(s.id)}<div><b>${esc(s.name)}</b><span class="muted">${t?`${tpDay(t)}, ${tpTime(t)}${!x&&on-t>=6e4?` · active until ${tpDays(on)!==d?tpDay(on)+', ':''}${tpTime(on)}`:''}`:x?'Logged in now':'No login recorded yet'}</span></div><span class="${x?'good':'muted'}">${x?'Online':!t?'':d<=0?ago(t):d===1?'1 day ago':d+' days ago'}</span></div>`};
+  // a student who is online is in the list above, so only the others are here
+  const cls=state.students.filter(s=>cid==='all'||s.classId===cid),rows=cls.filter(s=>!on.has(s.id)).map(s=>{const v=s.seen||{};return{s,t:v.in||0,on:v.on||0}})
+    .sort((a,b)=>b.t-a.t||a.s.name.localeCompare(b.s.name));
+  const lastRow=({s,t,on})=>{const d=t?tpDays(t):0;
+    return`<div class="duelrow">${miniAv(s.id)}<div><b>${esc(s.name)}</b><span class="muted">${t?`${tpDay(t)}, ${tpTime(t)}${on-t>=6e4?` · active until ${tpDays(on)!==d?tpDay(on)+', ':''}${tpTime(on)}`:''}`:'No login recorded yet'}</span></div><span class="muted">${!t?'':d<=0?ago(t):d===1?'1 day ago':d+' days ago'}</span></div>`};
   return`<div class="row" style="justify-content:space-between"><h3>Online now · <span class="num">${n}</span></h3><button class="btn sm" data-a="close">Close</button></div>
    <div class="duellist tplist">${n?G.map(g=>`<div class="tpgrp">${state.classes.length>1?`<h4>${esc(g.c.name)} · ${g.list.length}</h4>`:''}${g.list.map(nowRow).join('')}</div>`).join(''):`<p class="muted" style="margin:0">No students are signed in right now.</p>`}
     <div class="tplast"><h3>Last login</h3>${state.classes.length>1?`<select id="tp-cls" data-c="tpCls" aria-label="Class">${state.classes.map(c=>`<option value="${esc(c.id)}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="all" ${cid==='all'?'selected':''}>All classes</option></select>`:''}</div>
-    ${rows.length?rows.map(lastRow).join(''):'<p class="muted" style="margin:0">No students in this class yet.</p>'}</div>
+    ${rows.length?rows.map(lastRow).join(''):`<p class="muted" style="margin:0">${cls.length?'Everyone here is online now.':'No students in this class yet.'}</p>`}</div>
    <p class="muted small" style="margin:0">Opening the site counts as a login, even if the device kept them signed in.</p>`}
 const first=sid=>nameOf(sid).split(' ')[0];
 function duelCardBits(s,compact){
