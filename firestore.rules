@@ -140,6 +140,31 @@ service cloud.firestore {
       allow delete: if owns() || isMe(resource.data.sid);
     }
 
+    // Housing island: one document for each plot that is owned, named "{isle}_{plot}", so a plot has one owner.
+    // isle is the island: a class's own id, or the one the teacher linked it to (isle on the class record).
+    // Only the owner changes it. A classmate can take it over once two weeks of upkeep went unpaid.
+    match /plots/{id} {
+      function isleOf(cid) { return get(/databases/$(database)/documents/classes/$(cid)).data.get('isle', cid); }
+      function plotOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'name', 'plot', 'house', 'until', 't'])
+          && d.plot is string && d.plot.size() < 8 && id == d.isle + '_' + d.plot
+          && (d.house == null || (d.house is string && d.house.size() < 30))
+          && d.until is number && d.until < request.time.toMillis() + 57 * 86400000;   // 8 weeks ahead at most
+      }
+      function mineNew() {
+        let d = request.resource.data;
+        return isMe(d.sid) && inClass(d.classId) && d.owner == classOwner(d.classId) && d.isle == isleOf(d.classId)
+          && d.name == get(/databases/$(database)/documents/students/$(d.sid)).data.name;
+      }
+      allow read: if resource == null || owns() || (hasSess() && isleOf(sess().cid) == resource.data.isle);
+      allow create: if plotOk() && (ownsNew() || mineNew());
+      allow update: if plotOk() && ((owns() && ownsNew())
+        || (mineNew() && (resource.data.sid == request.resource.data.sid
+            || request.time.toMillis() >= resource.data.until + 14 * 86400000)));
+      allow delete: if owns() || isMe(resource.data.sid);
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);
