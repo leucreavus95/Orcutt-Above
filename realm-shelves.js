@@ -25,14 +25,18 @@ export function shelfModel(A,len,seed,wood){const{THREE}=A,p=[],c=[],C=new THREE
 export function shelvesOf({A,at,local,depth,toGate,say}){const{THREE,mat,me}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=q.receiveShadow=true;return q};
   const white=new THREE.MeshBasicMaterial({color:'#ffffff'}),scrap=new THREE.MeshBasicMaterial({color:'#fffdf4',side:THREE.DoubleSide});
   const size=s=>s.lie?[DEEP,s.len]:[s.len,DEEP],set=(c,s)=>{const[w,d]=size(s);s.solid=A.solidB(...at(c,s.x,s.z),w,d,c.rot)},drop=s=>{if(s.solid)A.dropSolid(s.solid);s.solid=null};
-  function build(c,D){const g=c.g,iron=mat('#4a4c55',{flatShading:true}),brass=mat('#c9973a',{flatShading:true}),stops=[];
+  function build(c,D){const g=c.g,iron=mat('#4a4c55',{flatShading:true}),brass=mat('#c9973a',{flatShading:true}),stops=[],ties=[],tracks=[];
     c.sh=(D.slides||[]).map(([ax,az,bx,bz,len,lie,wheel],i)=>{const m=shelfModel(A,len,i*31+c.id.charCodeAt(1),['#7b5436','#6a4a52','#5f5a44'][i%3]),dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),a=Math.atan2(dx,dz),along=lie?Math.abs(dz)>Math.abs(dx):Math.abs(dx)>Math.abs(dz),off=along?.26:len*.36,s={ax,az,bx,bz,len,lie,wheel,m,k:0,to:0,t:-i*1.7,x:ax,z:az,solid:null};
       if(lie)m.rotation.y=Math.PI/2;m.position.set(ax,0,az);g.add(m);
-      // two rails in the floor show the whole way it travels, with a buffer at each end
-      const more=along?len/2+.2:.65;for(const q of[-1,1]){const r=G(new THREE.BoxGeometry(.13,.07,L+more*2),iron,(ax+bx)/2+Math.cos(a)*off*q,.045,(az+bz)/2-Math.sin(a)*off*q);r.rotation.y=a;r.castShadow=false;g.add(r);
-        for(const e of[-1,1])stops.push([(ax+bx)/2+Math.cos(a)*off*q+Math.sin(a)*e*(L/2+more),(az+bz)/2-Math.sin(a)*off*q+Math.cos(a)*e*(L/2+more),a+(e>0?Math.PI:0)])}
-      set(c,s);return s});
-    if(stops.length)A.prop('camp-railstop',m=>{if(!m)return;const o=new THREE.InstancedMesh(A.partOf(m),A.propMat('camp-railstop',m),stops.length),d=new THREE.Object3D();stops.forEach(([x,z,r],i)=>{d.position.set(x,0,z);d.rotation.y=r;d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;g.add(o)});
+      // a track shows the whole way it travels: two rails on wooden planks, with a buffer at each end
+      const more=along?len/2+.2:.65;for(const q of[-1,1]){const r=G(new THREE.BoxGeometry(.13,.07,L+more*2),iron,(ax+bx)/2+Math.cos(a)*off*q,.08,(az+bz)/2-Math.sin(a)*off*q);r.rotation.y=a;r.castShadow=false;g.add(r);
+        for(const e of[-1,1])stops.push([i,(ax+bx)/2+Math.cos(a)*off*q+Math.sin(a)*e*(L/2+more),(az+bz)/2-Math.sin(a)*off*q+Math.cos(a)*e*(L/2+more),a+(e>0?Math.PI:0)])}
+      const T=L+more*2-.5,n=Math.round(T/.6);for(let k=0;k<=n;k++){const e=(k/n-.5)*T;ties.push([i,(ax+bx)/2+Math.sin(a)*e,(az+bz)/2+Math.cos(a)*e,a])}
+      tracks.push([(ax+bx)/2,(az+bz)/2,a,L/2+more]);set(c,s);return s});
+    // where two tracks meet, the first one keeps its planks, and no buffer stands in the way of the other shelf
+    const on=([i,x,z],w,all)=>tracks.some(([cx,cz,a,h],k)=>(all?k!==i:k<i)&&Math.abs((x-cx)*Math.cos(a)-(z-cz)*Math.sin(a))<w&&Math.abs((x-cx)*Math.sin(a)+(z-cz)*Math.cos(a))<h+.2);
+    const many=(name,L)=>{if(L.length)A.prop(name,m=>{if(!m)return;const o=new THREE.InstancedMesh(A.partOf(m),A.propMat(name,m),L.length),d=new THREE.Object3D();L.forEach(([,x,z,r],i)=>{d.position.set(x,0,z);d.rotation.y=r;d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;g.add(o)})};
+    many('camp-railstop',stops.filter(q=>!on(q,.75,true)));many('camp-sleeper',ties.filter(q=>!on(q,.72)));
     c.wheels=(D.wheels||[]).map(([x,z])=>{const q=new THREE.Group(),w=new THREE.Group();q.position.set(x,0,z);q.add(G(new THREE.CylinderGeometry(.3,.42,.3,8),iron,0,.15,0),G(new THREE.CylinderGeometry(.12,.16,1.1,8),iron,0,.75,0));w.position.y=1.32;w.add(G(new THREE.TorusGeometry(.52,.07,7,20).rotateX(Math.PI/2),brass));for(let i=0;i<3;i++){const b=G(new THREE.BoxGeometry(1.02,.07,.08),brass);b.rotation.y=i*Math.PI/3;w.add(b)}q.add(w);g.add(q);A.solidC(...at(c,x,z),.5);return{x,z,w}});
     c.voids=(D.voids||[]).map(([ax,az,bx,bz,r,v],i)=>{const q=new THREE.Group(),d=new THREE.Mesh(new THREE.CircleGeometry(r,26).rotateX(-Math.PI/2),white);d.position.y=.1;q.add(d);const bits=[];for(let k=0;k<12;k++){const b=new THREE.Mesh(new THREE.PlaneGeometry(.2+k%3*.09,.26),scrap);q.add(b);bits.push(b)}g.add(q);return{ax,az,bx,bz,r,v,q,bits,L:Math.hypot(bx-ax,bz-az),t:i*2.6,x:ax,z:az}})}
   // is somebody at (x,z) in the way of a shelf that wants to stand at (px,pz)?
