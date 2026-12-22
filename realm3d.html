@@ -926,7 +926,7 @@ map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e
   // bring in the trees and houses around a spot; true while the picture may still change
   load(x,z,r){const n=farTowns.length;eye.x=x;eye.z=z;eye.r=r;farSwap();loadTowns();return n!==farTowns.length}});
 buildMe();buildWild();buildMini();camps.update();
-gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
+gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});API.guide=gather.guide;camps.update();
 // start the camera behind the student, facing into the land
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
 // wait for the scenery models (but never long), so trees and houses don't pop in
