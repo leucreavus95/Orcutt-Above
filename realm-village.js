@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612220937';
+import {makeKit} from './realm-campart.js?v=202612220939';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -36,11 +36,13 @@ export const HOUSES={
   'house-a2':{s:9.6, out:[.405,.41],w:.38,d:.38,door:[0,.1,.3],  room:[.27,.27,0],round:1,wall:'#c09a62',roof:'#4a8a7a'},  // observatory
   /* The larger buildings: already in metres and facing +z (tools/bake-building.mjs), sized to the student, who is 1.65 m tall.
      Their rooms are left empty, to be furnished later. floors: how many. stairs: one flight for each floor but the last:
-     [x, z] at its foot, [x, z] at its top, and its width. It runs along a wall, with room to stand at both ends.
-     sign: where the sign hangs [x, y, how far out from the wall]. */
-  'bld-g-shop':{s:1,turn:0,clear:[.35,.5,.14],out:[6.25,4.55],w:5.55,d:3.5,door:[.04,.74,2.45],room:[5.1,3.05,0],floors:1,sign:[.04,3.02,.42],wall:'#e6d6b4',roof:'#5a9a3a'},   // green-roofed shop
-  'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],sign:[-1.65,1.75,.42],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
-  'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],sign:[0,3.62,.42],wall:'#e8dcc0',roof:'#a03a34'}};   // clock hall
+     [x, z] at its foot, [x, z] at its top, and its width. It runs along a wall, with room to stand at both ends. */
+  'bld-g-shop':{s:1,turn:0,clear:[.35,.5,.14],out:[6.25,4.55],w:5.55,d:3.5,door:[.04,.74,2.45],room:[5.1,3.05,0],floors:1,wall:'#e6d6b4',roof:'#5a9a3a'},   // green-roofed shop
+  'bld-g-bakery':{s:1,turn:0,clear:[.2,.31,.27],lip:.15,out:[6.2,5.15],w:4.4,d:2.97,door:[2.93,.87,2.72],room:[4.05,2.6,0],floors:1,wall:'#ead9b4',roof:'#cf9a3c'},   // thatched bakery
+  'bld-g-smithy':{s:1,turn:0,clear:[.35,.3,.6],lip:.3,out:[6.05,4.6],w:5.4,d:3.2,door:[0,.8,2.44],room:[4.95,2.75,0],floors:1,wall:'#8d8a84',roof:'#a8402e'},   // stone smithy
+  'bld-g-healer':{s:1,turn:0,clear:[0,0,0],lip:.2,out:[6.05,4.6],w:5.4,d:3.1,door:[.03,.86,2.72],room:[4.95,2.75,0],floors:1,wall:'#ece8e0',roof:'#5a86ae'},   // blue-slate healer's cottage
+  'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
+  'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],wall:'#e8dcc0',roof:'#a03a34'}};   // clock hall
 export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 
@@ -59,10 +61,10 @@ export const LAYOUT={
   // Orcutt Village sits on a point of the coast, so it is laid out by hand: a street east from the square
   g0:[['bld-g-hall','library',1,'',14.2,11.9,3.14,[[14.2,4.6],[7,2]]],
     ['bld-g-inn','inn',1,'',-4.8,-16,6.5,[[-2.2,-8.9],[0,0]]],
-    ['house-g2','bakery',1,'',16.6,-3.9,0.04,[[16.4,2.6],[7,2]]],
-    ['house-g3','smithy',.95,'#c9d3e6',28.2,-1.6,-0.06,[[28.6,4],[14.2,4.6]]],
+    ['bld-g-bakery','bakery',1,'',23.2,-3.2,0,[[26.1,4.6],[14.2,4.6]]],
+    ['bld-g-smithy','smithy',1,'',37.2,-2.6,0,[[37.2,4.6],[27.4,4.6]]],
     ['bld-g-shop','shop',1,'',27.4,11.2,3.14,[[27.4,4.6],[14.2,4.6]]],
-    ['house-g2','healer',.95,'#d8ecc8',40.2,10.4,3.05,[[40.2,4.8],[27.4,4.6]]]],
+    ['bld-g-healer','healer',1,'',41.7,11.2,3.05,[[41.4,4.8],[27.4,4.6]]]],
   e2:[['house-e1','smithy',1,'',16.82,1.66,4.61,[[10.22,0.34],[0,0]]],
     ['house-e2','inn',1,'',-3.31,-16.63,6.48,[[-1.9,-10.02],[0,0]]],
     ['house-e1','shop',0.95,'#ffc9a8',-15.95,-4.84,7.56,[[-9.94,-2.36],[0,0]]],
@@ -108,7 +110,18 @@ export function placeVillages(PADS){const all=[];
   for(const P of PADS)for(const[k,role,q,tint,x,z,rot,walk]of LAYOUT[P.n.id]||[]){const H=HOUSES[k],s=H.s*q,cs=Math.cos(rot),sn=Math.sin(rot),ox=H.out[0]*s,oz=H.out[1]*s,hd=H.d*s;
     const o={n:P.n,cx:P.x,cz:P.z,k,role,tint,s,x:P.x+x,z:P.z+z,rot,hw:H.w*s,hd,ox,oz,R:Math.hypot(ox,oz)*.9};
     o.dx=o.x+H.door[0]*s*cs+hd*sn;o.dz=o.z-H.door[0]*s*sn+hd*cs;o.walk=[[o.dx,o.dz],...walk.map(p=>[P.x+p[0],P.z+p[1]])];[o.fx,o.fz]=o.walk[1];all.push(o)}
+  for(const o of all)o.post=signSpot(o,all.filter(q=>q.n===o.n));
   return all}
+/* where a house's sign stands: on a post beside its own walkway, just outside the roof, clear of every walkway, house, open door
+   and the square. In the house's own axes, in metres: [x, z, how it is turned]. A house without a spot (or on the housing island,
+   where the plot has a sign of its own) has no sign */
+const segGap=(x,z,[ax,az],[bx,bz])=>{const u=bx-ax,v=bz-az,t=Math.max(0,Math.min(1,((x-ax)*u+(z-az)*v)/(u*u+v*v||1)));return Math.hypot(x-ax-u*t,z-az-v*t)};
+function signSpot(o,town){const H=HOUSES[o.k],c=Math.cos(o.rot),s=Math.sin(o.rot),X=H.door[0]*o.s,W=H.door[1]*o.s;let best=null;
+  for(const side of[1,-1])for(let u=1.3;u<4.6;u+=.15)for(let v=0;v<3.4;v+=.15){const lx=X+side*(W+u),lz=o.hd+.8+v,x=o.x+lx*c+lz*s,z=o.z-lx*s+lz*c;
+    if(boxGap(o,x,z)<.35||Math.hypot(x-o.cx,z-o.cz)<SQUARE+.7||side<0&&v<1.8&&u<3)continue;
+    let own=99,near=99;for(const q of town){if(q!==o&&boxGap(q,x,z)<1){near=0;break}for(let i=1;i<q.walk.length;i++){const d=segGap(x,z,q.walk[i-1],q.walk[i]);near=Math.min(near,d);if(q===o&&i===1)own=Math.min(own,d)}}
+    if(near<1.4)continue;const cost=Math.abs(own-1.9)*2+v+Math.max(0,1.75-near)*2+(side<0?.8:0);if(!best||cost<best[3])best=[lx,lz,-side*.3,cost]}
+  return best&&best.slice(0,3)}
 
 /* ---------- a room ---------- */
 const PAINT={g:['#efe2c4','#b5402f'],e:['#c9a58c','#e0672c'],t:['#d5ebe4','#2f8fa8'],l:['#f6ecd2','#d9a531'],d:['#cdbbe2','#7a4ac0'],s:['#e4e9ee','#3f7fc0'],a:['#ead9b6','#2f8a6a']};
@@ -127,7 +140,8 @@ export function houseSolids(q,wall){const H=HOUSES[q.k],s=q.s,z0=H.room[2]*s,[dx
   walls(H,s).forEach(([x,z,hw,a],i)=>{const out=i?Math.abs(Math.sin(a))*(H.w*s-H.room[0]*s)+Math.abs(Math.cos(a))*(H.d*s-H.room[1]*s):H.d*s-H.room[1]*s,t=Math.max(.5,out),ox=Math.sin(a)*t/2,oz=Math.cos(a)*t/2;
     if(i){wall(x+ox,z0+z+oz,hw*2+.3,t,a);return}
     const L=hw+Math.max(.3,H.w*s-hw)*.8,l=dx*s-dw*s,r=dx*s+dw*s;wall((-L+l)/2,z0+z+t/2,l+L,t,0);wall((r+L)/2,z0+z+t/2,L-r,t,0)});stairSolids(H,wall);
-  {const{x,z,W}=hinge(q);wall(x+Math.cos(SWING)*W*.95,z-Math.sin(SWING)*W*.95,W*1.9,.12,SWING)}}   // the open door
+  {const{x,z,W}=hinge(q);wall(x+Math.cos(SWING)*W*.95,z-Math.sin(SWING)*W*.95,W*1.9,.12,SWING)}   // the open door
+  if(q.post)wall(q.post[0],q.post[1],.3,.3,0)}   // and the post of its sign
 
 /* ---------- more than one floor ----------
    How high the floor is under someone at x, z who now stands `now` metres above the ground floor. On a flight of
@@ -208,11 +222,12 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
   walls(H,s).forEach(([x,z,hw,a],i)=>{const strip=(l,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(r-l,.2).translate((l+r)/2,.06,.02).rotateY(a),A.mat(DARK));m.position.set(x,0,z0+z);door.add(m)};if(i){const c=Math.cos(a),n=Math.sin(a),inWay=u=>z-u*n>0&&Math.abs(x+u*c-X)<W+.02;let l=-hw,r=hw;while(l<r&&inWay(l))l+=.05;while(r>l&&inWay(r))r-=.05;if(r>l)strip(l,r)}else{strip(-hw,X-W-.1);strip(X+W+.1,hw)}});
   if(H.gap){const S=new THREE.Shape([[X-W-.65,0],[X+W+.65,0],[X+W+.65,T+.8],[X-W-.65,T+.8]].map(p=>new THREE.Vector2(...p)));S.holes.push(arch(new THREE.Path(),W,T));const m=new THREE.Mesh(new THREE.ShapeGeometry(S,8),A.mat(H.wall));m.position.z=z0+rd+.02;door.add(m)}
   leaf(A,door,q);
-  // the sign over the door
-  const sign=signFor(A,q.role);sign.position.set(X,T+.62,front+.22);sign.rotation.x=.06;
-  door.add(sign);return{g,door}}
-function signFor(A,role){const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[role],128,38);
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.BoxGeometry(1.9,.53,.08),[0,1,2,3,4,5].map(i=>i===4?new THREE.MeshLambertMaterial({map:t}):A.mat('#4a3220')))}
+  signPost(A,door,q);return{g,door}}
+// the sign: the same words on both sides of a board, on a post in front of the house
+function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[q.role]||q.role,128,38,228);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+  const face=new THREE.MeshLambertMaterial({map:t}),wood=A.mat('#6f4c30'),g=new THREE.Group(),put=(w,h,d,y,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=true;g.add(o)};
+  put(1.9,.53,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood);g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];to.add(g)}
 
 /* ---------- the larger buildings: empty rooms on every floor, with stairs between them ----------
    levels[k]: what stands on floor k, and skirt, the outside of its walls, shown when the student is on a floor above it. */
@@ -256,4 +271,4 @@ function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=
   if(H.curb)for(const e of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,.5),A.mat(H.curb));m.position.set(X+e*(W+.76),.01,H.d+.02);m.receiveShadow=true;door.add(m)}
   entrance(A,g,door,X,W,T,rd,H.d-rd+.14+(H.lip||0),'#c08a58');
   leaf(A,door,q);
-  const sign=signFor(A,q.role),[sx,sy,sz]=H.sign;sign.position.set(sx,sy,H.d+sz);sign.rotation.x=.06;door.add(sign);return{g,door,levels}}
+  signPost(A,door,q);return{g,door,levels}}
