@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220745';
-import {makeForge} from './realm-forge.js?v=202612220745';
-import {standModel} from './realm-stand.js?v=202612220745';
-import {makeCook} from './realm-cook.js?v=202612220745';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220750';
+import {makeForge} from './realm-forge.js?v=202612220750';
+import {standModel} from './realm-stand.js?v=202612220750';
+import {makeCook} from './realm-cook.js?v=202612220750';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -191,7 +191,7 @@ export function makeGather(A){
   let R=null,M0=null,work=null,linger=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,slow=0,pk={berry:[-.06,.33,.27],left:false};
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
-  const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench',cook:'Cook',trade:'Trade with classmates'};
+  const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench',cook:'Cook',trade:'Buy and sell with classmates'};
   const nameOf=t=>t.o&&t.o.plain?'rock':mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit
   // the side of the model that faces the student along bearing a, for finding where the tool lands
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
