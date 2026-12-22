@@ -13,14 +13,24 @@ import {clone} from './three-skel.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),clamp=THREE.MathUtils.clamp;
 // size: how much larger than the file. seat: where the rider sits, from the spine bone, in the file's own size (x is ahead). names: the clips in the file
 // walk, run: metres one second of the clip covers. coat: brighter and colder than any wolf enemy's
-export const MOUNTS={wolf:{n:'Silver wolf',file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],names:['pose','walk','run'],walk:1.9,run:6.4,coat:'#dfe8f5'}};
+// fur: another coat on the same model, [the paws, the body, the top of the back and mane, glow]. The fur keeps its own light and dark, and goes from the paws' color up to the back's. Eyes and mouth stay as they are
+const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],names:['pose','walk','run'],walk:1.9,run:6.4};
+export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
+  ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
+  midnight:{...WOLF,n:'Midnight wolf',fur:['#08081a','#1c1c4e','#6552d6',.25]}};
+function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U={fLow:C(low),fHigh:C(high),fLight:C(light),fGlow:{value:glow}};
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying float vFur;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFur=position.y;');
+    s.fragmentShader='varying float vFur;uniform vec3 fLow,fHigh,fLight;uniform float fGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      vec3 fo=diffuseColor.rgb;float fl=sqrt(dot(fo,vec3(.3,.59,.11))),fh=smoothstep(-.55,.2,vFur),fs=max(fo.r,max(fo.g,fo.b))-min(fo.r,min(fo.g,fo.b));
+      vec3 fc=mix(fLow,fHigh,fh)*(.3+fl*1.05);fh=smoothstep(.0,.62,vFur);fc=mix(fc,fLight,fh*fh*smoothstep(.45,.85,fl)*.8);fc=mix(fo*.35,fc,smoothstep(.28,.5,fl));fc=mix(fc,fo*1.5,smoothstep(.3,.42,fs));diffuseColor.rgb=fc;`)
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fc*fh*fGlow;')};m.customProgramCacheKey=()=>'fur'}
 const files={};
 // the wolf's file is packed, so it needs the same unpacker as the enemies in realm3d.html. Without it there is no mount, and the student walks
-export const loadMount=k=>files[k]??=(async()=>{for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
-  try{const d=(await import(u)).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+MOUNTS[k].file+'.glb')}catch(e){}
-  delete files[k];return null})();
+export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
+  try{const d=(await import(u)).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb')}catch(e){}
+  delete files[f];return null})();
 export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(gltf.scene),turn=new THREE.Group();o.rotation.y=-Math.PI/2;o.scale.setScalar(M.size);turn.add(o);g.add(turn);
-  const own=[];o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();m.material.color.set(M.coat);own.push(m.material)});
+  const own=[];o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(!M.fur)m.material.color.set(M.coat);else if(m.material.map)dye(m.material,M.fur);own.push(m.material)});
   const mx=new THREE.AnimationMixer(o),A={};M.names.forEach((n,i)=>A[n]=mx.clipAction(gltf.animations[i]));let cur=A.pose;cur.play();const bone=o.getObjectByName(M.back),seat=V(),rest=V();mx.update(0);
   let gait='pose';const go=n=>{if(n===gait)return;gait=n;const a=A[n];a.reset().play();cur.crossFadeTo(a,.2,false);cur=a};
   // where the rider sits, in the mount's own space: it goes up and down with the back
@@ -55,7 +65,7 @@ export function makeRide(A){
   async function call(){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your wolf can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
     // it comes running from behind the student
     M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;A.told(k)}
-  return{own(v){k=v&&MOUNTS[v]?v:null;if(!k)off(true)},toggle(){st==='on'||st==='come'?off():call()},off,get has(){return k},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
+  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},off,get has(){return k},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
     before(){if(R&&R.used){R.before();R.used=false}},
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;
