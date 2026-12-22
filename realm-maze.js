@@ -3,14 +3,15 @@
    side of the 3D world (realm3d.html) so the same student, team,
    camera and controls are used. This file makes what every labyrinth
    shares: the outline, walls, gates, map and packs. What is special
-   about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js). What is open, beaten or found is
+   about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612221004';
-import {FORGE} from './realm-mazeforge.js?v=202612221004';
-import {GROTTO} from './realm-mazetide.js?v=202612221004';
-import {VAULT} from './realm-mazevault.js?v=202612221004';
-import {NIGHT} from './realm-mazenight.js?v=202612221004';
+import {GALE} from './realm-mazegale.js?v=202612221014';
+import {FORGE} from './realm-mazeforge.js?v=202612221014';
+import {GROTTO} from './realm-mazetide.js?v=202612221014';
+import {VAULT} from './realm-mazevault.js?v=202612221014';
+import {NIGHT} from './realm-mazenight.js?v=202612221014';
+import {GLACIER} from './realm-mazefrost.js?v=202612221014';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -42,8 +43,8 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   let floorAt=()=>1e3;
   const walk=(x,z)=>floorAt(x,z)<0&&!(H.hole&&H.hole(x,z));
   const stone=A.tiled(LOOK.stone,'paving',2.6,{flatShading:true}),wallM=A.tiled(LOOK.stone,'paving',2.6,{arc:1}),floor=A.tiled(LOOK.floor,LOOK.ground||'paving',4.6),slab=mat(LOOK.slab,{flatShading:true}),iron=mat('#3a3f48');
-  const leafTex=new THREE.TextureLoader().load(LOOK.top);leafTex.colorSpace=THREE.SRGBColorSpace;leafTex.wrapS=leafTex.wrapT=THREE.RepeatWrapping;leafTex.anisotropy=4;
-  const leaf=new THREE.MeshLambertMaterial({map:leafTex,color:new THREE.Color(...(LOOK.tint||[1,1,1])),vertexColors:true});
+  const leafTex=new THREE.TextureLoader().load(LOOK.top||'models/realm/slate.webp');leafTex.colorSpace=THREE.SRGBColorSpace;leafTex.wrapS=leafTex.wrapT=THREE.RepeatWrapping;leafTex.anisotropy=4;
+  const leaf=LOOK.snow?new THREE.MeshLambertMaterial({color:LOOK.snow,emissive:'#33444f',vertexColors:true}):new THREE.MeshLambertMaterial({map:leafTex,color:new THREE.Color(...(LOOK.tint||[1,1,1])),vertexColors:true});
   [stone,wallM,leaf,iron].forEach(A.seeThrough);
   const geo=L=>{const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(L.n,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(L.u,2));if(L.c.length)q.setAttribute('color',new THREE.Float32BufferAttribute(L.c,3));q.setIndex(L.i);return q},list=()=>({p:[],n:[],u:[],c:[],i:[]});
   // cut a big mesh into squares, so only the ones in view are drawn
@@ -222,7 +223,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   return{Z,enter,leave,step,walk,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},mid,roomAt}}
 
 /* all labyrinths behind one door: whatever is asked goes to the one the student is in */
-export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs={g6:GALE,e6:FORGE,t6:GROTTO,l6:VAULT,d6:NIGHT};let cur=null;
+export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs={g6:GALE,e6:FORGE,t6:GROTTO,l6:VAULT,d6:NIGHT,s6:GLACIER};let cur=null;
   const get=id=>all[id]||(all[id]=oneMaze(A,makePack,defs[id]));
   return{enter(id,at){if(cur&&cur.on&&cur!==get(id))cur.leave();cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
     walk:(x,z)=>!!cur&&cur.walk(x,z),high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top}}}
