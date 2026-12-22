@@ -187,12 +187,12 @@ const RL_HARD={
  's7/0':2.31,'s7/1':2.75,'s7/2':3.13,'s7/3':1.84,
  's6/store':3.54,'s6/guard':3.44,'s6/blue':1.94,'s6/cut':2.13,'s6/gate':2.87,'s6/warden':2.73,
  's8':2.76,
- 'a0/0':3.77,'a0/1':3.82,'a0/2':3.16,
- 'a1/0':4.01,'a1/1':2.05,'a1/2':3.39,
- 'a4/0':2.69,'a4/1':2.93,'a4/2':2.18,
- 'a7/0':3.59,'a7/1':1.87,'a7/2':2.03,'a7/3':2.98,
- 'a9/store':3.47,'a9/guard':2.95,'a9/blue':1.54,'a9/cut':1.90,'a9/gate':3.35,'a9/warden':1.70,
- 'a8':2.54};
+ 'a0/0':3.96,'a0/1':3.44,'a0/2':2.95,
+ 'a1/0':4.01,'a1/1':1.87,'a1/2':3.31,
+ 'a4/0':2.69,'a4/1':2.75,'a4/2':2.06,
+ 'a7/0':3.59,'a7/1':1.73,'a7/2':1.84,'a7/3':2.88,
+ 'a9/store':3.47,'a9/guard':3.19,'a9/blue':1.65,'a9/cut':2.20,'a9/gate':3.16,'a9/warden':1.89,
+ 'a8':2.70};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
