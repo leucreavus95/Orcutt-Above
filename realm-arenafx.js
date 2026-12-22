@@ -558,26 +558,31 @@ const voltSparks=(p,n,m,v=3)=>fxSparks('volt',p,n,m,{speed:v,life:.4,size:.055,u
 function voltCrackle(q,m,R=.8,n=5,life=.35){for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.35,.35),r=R*vR(.7,1.2)*m;voltBolt(q,{x:q.x+Math.cos(a)*r,y:q.y+Math.sin(a)*r*FX_FLAT},m,{w:.028,life:life*vR(.6,1.2),amp:.12,forks:1,floor:true})}}
 // Static: small arcs keep crawling over a charged target
 function voltStatic(q,life=2.6){for(let t=.05;t<life;t+=vR(.09,.21))fxLater(t,()=>{const p=()=>({x:q.x+vR(-.27,.27)*q.m,y:q.y-vR(.35,1.35)*q.m}),a=p(),b=p();voltBolt(a,{x:b.x,y:a.y+(b.y-a.y)*.5},q.m,{w:.024,life:.13,amp:.16,forks:0})})}
-// his way home: out of the last blow he turns, jogs straight back and turns to the enemy again, in one movement (his own clip, planned
-// step by step). x: how far along, z: metres to the side, h: how far he has turned, 10 times a second
-const VOLT_WAY={x:[0,0,.002,.011,.035,.074,.122,.173,.225,.276,.327,.378,.429,.48,.531,.582,.633,.684,.735,.786,.837,.887,.932,.967,.988,.998,1,1,1,1,1],z:[0,0,-.001,-.009,-.039,-.069,-.057,-.021,-.003,0,0,0,0,0,0,0,0,0,0,0,0,.003,.021,.043,.024,.004,0,0,0,0,0],h:[0,.041,.27,.733,1.366,2.042,2.62,2.991,3.132,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.186,3.399,3.818,4.395,5.03,5.607,6.026,6.239,6.283,6.283,6.283,6.283]};
-async function voltHome(u,name,p,to,face,ring){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
-  const T=3.05,sp=vSp(),W=VOLT_WAY,n=W.x.length-1,at=(L,t)=>{const x=Math.min(n-.001,Math.max(0,t*10)),i=Math.floor(x);return L[i]+(L[i+1]-L[i])*(x-i)},dx=p[0]-to[0],dz=p[1]-to[1],l=Math.hypot(dx,dz)||1,o0=bhSee(...p),
-    // where he looks: from the way he struck, over the line home, to the way he stands. The clip's own turn comes on top
-    way=bhAngle(p,to),a1=bhWrap(way-face),a2=bhWrap(bhHome(u.side)-way),turn=t=>face+a1*fxEase(Math.min(1,t/.8))+a2*fxEase(Math.min(1,Math.max(0,(t-1.9)/1)))-at(W.h,t),
-    place=t=>{const k=at(W.x,t),z=at(W.z,t)*M_;return[to[0]+dx*k-dz/l*-z,to[1]+dz*k+dx/l*-z]};
-  F.loop(uid,'home_'+name+(l/M_>5.35?2:1),1);
-  const K=Array.from({length:31},(_,i)=>{const o=bhSee(...place(T*i/30));return{transform:`translate(${(o.x-o0.x).toFixed(1)}px,${(o.y-o0.y).toFixed(1)}px) scale(${(o.k/o0.k).toFixed(3)})`}}),old=A.runs||[];
-  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(K,{duration:T*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
-  unit.style.transition=`z-index ${T/sp}s linear`;unit.style.zIndex='';let on=true;
-  fxAdd(T,0,(c,k,dt,t)=>{if(!on||F.down(uid))return;A.turn=A.want=turn(t);const q=place(t);A.way={p:q,q,t0:0,ms:1}});
-  await rlbDelay(T*1000);on=false;A.turn=A.want=bhHome(u.side);bhRest(uid);if(!F.down(uid))F.idle(uid,.25);ring.style.visibility=unit.style.transition=unit.style.zIndex=''}
+// his way home, out of the last blow: he turns while arcs climb up him, bursts into lightning, shoots straight back along the floor and
+// stands on his spot again, facing the enemy. a: that spot on the screen (fxSpot before he left), p: where he is on the floor, to: his spot there
+async function voltHome(u,a,p,to,st,ring){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
+  const sp=vSp(),K=[1,1.09,1.19][st],t0=.34,D=.3,o0=bhSee(...to),body=[...unit.querySelectorAll('.rlb-spr,.rlb-shadow')],m=a.m,
+    at=k=>{const o=bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,m:m*o.k/o0.k}},ease=k=>k*k*(3-2*k),seen=on=>{for(const x of body){x.style.transition=`opacity ${.07/sp}s`;x.style.opacity=on?'':'0'}},
+    // a tangle of arcs as tall as he is
+    tangle=(q,n,w=.05,life=.1)=>{for(let i=0;i<n;i++){const x=()=>q.x+vR(-.24,.24)*q.m;voltBolt({x:x(),y:q.y-vR(0,.25)*q.m},{x:x(),y:q.y-vR(1,1.4)*q.m},q.m,{w,life,amp:.13,forks:1})}},s=at(0);
+  A.want=bhAngle(p,to);F.idle(uid,.2);for(let t=.04;t<t0;t+=.05)fxLater(t,()=>{const r=vR(0,6.283),h=vR(.1,.35)+t*2.6;voltBolt({x:s.x+Math.cos(r)*.5*s.m,y:s.y+Math.sin(r)*.5*s.m*FX_FLAT},{x:s.x+vR(-.2,.2)*s.m,y:s.y-h*s.m},s.m,{w:.032,life:.12,amp:.13,forks:0})});
+  await rlbDelay(t0*1000);
+  if(unit.isConnected&&!F.down(uid)){seen(false);tangle(s,4,.06,.16);voltZap({x:s.x,y:s.y-.7*s.m},1.7*K,s.m,.2);fxRing(s,1.1*K,.4,'#7fd0ff',s.m);voltSparks({x:s.x,y:s.y-.6*s.m},16,s.m,3);
+    // unseen, he moves along with it, and so does his health bar
+    const old=A.runs||[],Q=Array.from({length:13},(_,i)=>{const o=at(ease(i/12));return{transform:`translate(${(o.x-a.x).toFixed(1)}px,${(o.y-a.y).toFixed(1)}px) scale(${(o.m/m).toFixed(3)})`}});
+    A.runs=body.map(x=>{x.style.transformOrigin=x.classList.contains('rlb-spr')?'50% 100%':'50% 50%';return x.animate(Q,{duration:D*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
+    let tk=0;fxAdd(D,0,(c,k,dt)=>{const e=ease(k),q=at(e);A.way={p:[p[0]+(to[0]-p[0])*e,p[1]+(to[1]-p[1])*e],q:to,t0:performance.now()+1e6,ms:1};c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.volt,q.x,q.y-.62*q.m,1.5*q.m*K,{a:.9});tk-=dt;if(tk>0)return;tk=.028;tangle(q,2);
+      const b=at(Math.max(0,e-.38));voltBolt({x:b.x,y:b.y-.62*b.m},{x:q.x,y:q.y-.62*q.m},q.m,{w:.11*K,life:.2,amp:.05,forks:3});voltBolt({x:b.x,y:b.y-.04*b.m},{x:q.x,y:q.y-.04*q.m},q.m,{w:.045,life:.32,amp:.07,forks:1,floor:true})});
+    unit.style.transition=`z-index ${D/sp}s linear`;unit.style.zIndex='';await rlbDelay(D*1000)}
+  bhRest(uid);bhFace(uid,bhHome(u.side),'now');A.hold=0;if(!F.down(uid))F.idle(uid,.05);seen(true);
+  if(unit.isConnected&&rlUI().b){tangle(a,5,.06,.2);voltZap({x:a.x,y:a.y-.7*m},2*K,m,.24);fxRing(a,1.3*K,.45,'#7fd0ff',m);voltCrackle(a,m,.8*K,6,.4);voltSparks({x:a.x,y:a.y-.5*m},18,m,3.2);for(let i=0;i<6;i++)fxLater(.1+i*.08,()=>tangle(a,1,.024,.13))}
+  ring.style.visibility=unit.style.zIndex='';await rlbDelay(200);for(const x of body)x.style.transition='';unit.style.transition=''}
 // Thunderclap Fist: he runs in with his right gauntlet loading and drives it into the target, which stays charged with Static
-async function voltFist(u,e,st,after){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],d0=fxDir(u),p=A&&[A.x,A.z],ring=document.querySelector('#rlu-'+uid+' .rlb-ring');
+async function voltFist(u,e,st,after){const uid=u.uid,A=BH_AZ[uid],a=fxSpot(uid),p=A&&[A.x,A.z],ring=document.querySelector('#rlu-'+uid+' .rlb-ring');
   const R=await fxRunIn(u,e.t[0],0,{reach:1.06,lead:.44,early:.2});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],g=fxHand(uid,d)||fxAt(q,d,-.27,.74),h=fxAt(q,d,-.2,.74);
   voltZap(h,1.7*K,m,.2);fxRing(q,1.2*K,.45,'#7fd0ff',m);voltSparks(h,[18,22,26][st],m,3.4);for(let i=0;i<5;i++){const a=i/5*6.283+vR(-.3,.3);voltBolt(g,{x:h.x+Math.cos(a)*.6*m,y:h.y+Math.sin(a)*.6*m},m,{w:.05,life:.26,amp:.1})}
   voltCrackle(q,m,.9*K,6);rlbShake(true);if(fxAfter(after,q.uid,'static'))fxLater(.2,()=>voltStatic(q));
-  const to=A.way?A.way.p:p,face=A.want;rlArenaBack[uid]=(async()=>{await rlbDelay(240);await voltHome(u,'fist',p,to,face,ring)})();await rlbDelay(90);return true}
+  const at=A.way?A.way.p:p;rlArenaBack[uid]=(async()=>{await rlbDelay(330);await voltHome(u,a,at,p,st,ring)})();await rlbDelay(90);return true}
 // Chain Arc: he slams his gauntlets together, drives both forward, and lightning jumps from enemy to enemy, in the order in which it hurts them
 async function voltChain(u,e,st,after){const uid=u.uid,T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),a=fxSpot(uid),lead=.92;if(!T.length||!a)return false;const m=a.m,K=[1,1.09,1.19][st];RlFig3d.move(uid,1,lead);
   const l=()=>fxHand(uid,d,true),r=()=>fxHand(uid,d),mid=()=>{const p=l(),q=r();return p&&q?fxMix(p,q,.5):{x:a.x,y:a.y-.95*m}};
@@ -605,7 +610,7 @@ async function voltStorm(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElem
   // the bolt from the sky
   const c1=fxAt(q,d,-.1,1.15),sky={x:c1.x+vR(-.35,.35)*m,y:Math.min(-20,c1.y-4*m)};voltBolt(sky,c1,m,{w:.17*K,life:.34,amp:.05,forks:5,hold:.06});voltBolt(sky,{x:q.x,y:q.y-.1*m},m,{w:.08*K,life:.3,amp:.07,forks:3});
   voltZap({x:q.x,y:q.y-.9*m},2.4*K,m,.24);fxRing(q,1.9*K,.55,'#7fd0ff',m);voltSparks({x:q.x,y:q.y-.9*m},[26,30,34][st],m,3.8);voltCrackle(q,m,1.3*K,8,.45);rlbShake(true);
-  rlArenaBack[uid]=(async()=>{await rlbDelay(240);await voltHome(u,'storm',p,to,face,ring);
+  rlArenaBack[uid]=(async()=>{await rlbDelay(330);await voltHome(u,a,to,p,st,ring);
     if(!F.down(uid)&&unit.isConnected){const s=fxSpot(uid);if(s){fxRing(s,.8,.45,'#7fd0ff',s.m);for(let i=0;i<14;i++)fxLater(i*.09,()=>{const r=vR(0,6.283),n=s.m;voltBolt({x:s.x+Math.cos(r)*.3*n,y:s.y+Math.sin(r)*.3*n*FX_FLAT},{x:s.x+Math.cos(r+1.2)*.24*n,y:s.y-vR(.45,.85)*n},n,{w:.026,life:.14,amp:.13,forks:0})})}}})();
   await rlbDelay(110);return true}
 
@@ -685,8 +690,94 @@ async function lysFall(u,e,st,after){const uid=u.uid,T=[...new Set(e.t)].map(fxS
   for(const q of T){const p={x:q.x,y:q.y-.95*q.m};lysChips(p,[14,17,20][st],q.m,{sp:2.4,size:.065,r:.3,floor:q.y+.05*q.m});lysGlint({x:p.x,y:p.y-.2*q.m},1.3*K,q.m,.25);lysHalo(p,1.5*K,q.m,.22);if(fxAfter(after,q.uid,'defBreak'))lysSplinters(q)}
   rlbShake(true);await rlbDelay(70);return true}
 
+/* ---------- Solenne: her arena page. Her sun, ring and phoenix were filmed there (realm-fx3.js); bowstring and arrows are parts of her model ---------- */
+// how high she is, every tenth of a second of Feather Volley and Phoenix Rain. Her clips have her at floor height: the battle lifts her picture, and her shadow stays below
+const SOL_H=[null,[0,0,0,0,0.1,0.24,0.35,0.39,0.41,0.43,0.43,0.42,0.41,0.38,0.31,0.17,0.06,0,0,0,0,0,0],[0,0,0,0.01,0.33,0.7,0.96,0.99,0.99,0.87,0.86,0.91,1.05,1.25,1.46,1.6,1.67,1.69,1.7,1.71,1.71,1.73,1.72,1.69,1.63,1.54,1.39,1.21,0.98,0.75,0.51,0.28,0.1,0,0,0,0,0,0]],SOL_K=[1,1.09,1.19];
+const solH=(k,t)=>{const T=SOL_H[k],n=T.length-1,x=Math.max(0,Math.min(n-.001,t*10)),i=Math.floor(x),u=x-i,p=j=>T[Math.max(0,Math.min(n,j))],a=p(i-1),b=p(i),c=p(i+1),d=p(i+2);return Math.max(0,b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a))))};
+// wing tips (0 right, 1 left) and arrow points (2: the big arrow, 3 to 6: the fan) on the screen
+const solMark=(uid,i)=>{const H=RlFig3d.mark(uid,i),a=H&&fxSpot(uid);return a?{x:a.x+H[0]*a.w/240,y:a.y-(12+H[1])*a.w/240}:null};
+const solAdd=(life,delay,draw,end,floor)=>fxAdd(life,delay,(c,u,dt,t)=>{c.globalCompositeOperation='lighter';draw(c,u,dt,t)},end,floor);
+const solSun=(p,s,m,life=.55)=>{solAdd(life,0,(c,u)=>{fx3Draw(c,'sol-sun',Math.min(.999,u),p,s*m);if(u<.6)fx3Draw(c,'sol-sun',Math.min(.999,u),p,s*m,{a:.7})});fxGlow('fire',p,1.7*s*m,life*.5)};
+const solRing=(q,r,m,life=.5)=>solAdd(life,0,(c,u)=>fx3Draw(c,'sol-ring',Math.min(.999,u),q,r*m),null,true);
+// light runs together into her arrow. back: behind the figures, for a champion we see from behind (her arrow is on her far side)
+function solGather(p,n,m,life,back,R=.6){for(let i=0;i<n;i++){const a=vR(0,6.283),r=R*vR(.55,1);solAdd(life*.3+.06,i/n*life*.7,(c,u)=>{const o=p();if(!o)return;const e=1-u,b=a+e*2.4;fxPic(c,FX_DOT.fire,o.x+Math.cos(b)*r*e*m,o.y+Math.sin(b)*r*e*m,(.08+.1*e)*m,{a:Math.min(1,u*3)})},null,back)}}
+// the burning point of an arrow that lies on the string, for as long as p gives a place
+// loose fire: a soft spot that floats up and goes out
+function solWisp(o,s,m,back){const a=vR(-.1,.1)*m,x=o.x,y=o.y;solAdd(vR(.2,.34),0,(c,u)=>{fxPic(c,FX_DOT.fire,x+a*u,y-.3*m*u,s*(1-.6*u),{a:1-u});if(u<.5)fxPic(c,FX_DOT.gold,x+a*u,y-.3*m*u,.4*s*(1-u),{a:1-u})},null,back)}
+function solSpark(p,s,m,life,delay,back){let k=0;solAdd(life,delay,(c,u,dt,t)=>{const o=p();if(!o)return;const g=Math.min(1,t/.2)*(1+.12*Math.sin(t*40));fxPic(c,FX_DOT.fire,o.x,o.y,s*m*g);fxPic(c,FX_DOT.gold,o.x,o.y,.4*s*m*g);k+=dt;if(k>.04){k=0;solWisp(o,.6*s*m,m,back)}},null,back)}
+// her loose feathers drift down round p
+function solPlumes(p,n,m){for(let i=0;i<n;i++){const g=i%2?1:-1;let x=p.x+g*vR(.3,.6)*m,y=p.y+vR(-.3,.3)*m,vx=g*vR(.5,1.3)*m,vy=-vR(.6,1.6)*m;const a=vR(-1.5,1.5),w=vR(0,6);fxAdd(vR(.8,1.2),0,(c,u,dt,t)=>{const f=Math.exp(-2*dt);vx*=f;vy=vy*f+1.1*m*dt;x+=vx*dt;y+=vy*dt;fx3Draw(c,'sol-plume',0,{x:x+.08*m*Math.sin(t*5+w),y},.24*m*Math.min(1,u*8),{r:a+.7*Math.sin(t*5+w),a:Math.min(1,(1-u)*3)})})}}
+// a stroke of fire that follows p() and burns out behind it
+function solRibbon(p,w,life,delay=0,keep=.26){const H=[];solAdd(life,delay,(c,u,dt,t)=>{const o=t<life-keep?p():null;if(o)H.unshift([o,t]);while(H.length&&t-H[H.length-1][1]>keep)H.pop();c.lineCap='round';
+  for(let i=1;i<H.length;i++){const k=1-(t-H[i][1])/keep,a=H[i-1][0],b=H[i][0];for(const[f,s,z]of[['#d8300a',1,.55],['#ff8a24',.55,.7],['#fff0c0',.2,.9]]){c.globalAlpha=k*z;c.strokeStyle=f;c.lineWidth=w*s*k;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}}})}
+// an arrow in flight from a to b with fire behind it. L: its length there and here as a share of its real length (seen from behind it is short), side: how far it swings out
+function solShoot(a,b,m0,m1,time,s,{side=[0,0],L=[.6,.8],hit}={}){const P=k=>{const w=Math.sin(Math.PI*k)*(1-k*.25);return{x:a.x+(b.x-a.x)*k+side[0]*w,y:a.y+(b.y-a.y)*k+side[1]*w}};let now=a;solRibbon(()=>now,.2*s*m1,time+.2,0,.2);
+  fxAdd(time,0,(c,k,dt)=>{const p=P(k),q=P(Math.min(1,k+.03)),o=P(Math.max(0,k-.03)),m=(m0+(m1-m0)*k)*s,l=L[0]+(L[1]-L[0])*k;now=p;c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(q.y-o.y,q.x-o.x));c.scale(l,1);fx3Draw(c,'sol-arrow',0,{x:-.7*m,y:0},m);c.restore();c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.fire,p.x,p.y,.5*m);
+    if(Math.random()<dt*60)solWisp(p,.34*m,m)},hit)}
+const solHit=(q,s,m,K)=>{solSun(q,s*K,m);renEmbers(q,Math.round(16*s*K),m,2.6)};
+
+// Sunflare Arrow: she draws a burning arrow to her cheek and lets go; a sun opens where it strikes
+async function solArrow(u,e,st,after){const uid=u.uid,q=fxSpot(e.t[0]),a=fxSpot(uid);if(!q||!a)return false;const d=fxDir(u),m=q.m,K=SOL_K[st],lead=.92,far=!u.side,tip=()=>solMark(uid,2);
+  RlFig3d.move(uid,0,lead);fxLater(.16,()=>solGather(tip,20,a.m,.5,far));solSpark(tip,.42*K,a.m,lead-.36,.36,far);
+  await rlbDelay(lead*1000);const p=tip();if(!p)return true;const b=fxAt(q,d,-.2,.86);fxGlow('fire',p,1.3*a.m,.2);renEmbers(p,8,a.m,2);rlbShake(false);
+  await new Promise(r=>solShoot(p,b,a.m,m,.22,1.15*K,{hit:r}));
+  solHit(b,1.25,m,K);solRing(q,1.05*K,m);rlbShake(true);if(fxAfter(after,q.uid,'burn'))fxLater(.15,()=>renBurn(q,1.6));
+  await rlbDelay(80);return true}
+
+// she leaves the floor: her picture moves over the floor along at(t) = {x, y, k: size} and h(t) pixels above it, her shadow stays down
+function solFly(u,time,at,h){const el=document.getElementById('rlu-'+u.uid),me=el&&el.querySelector('.rlb-spr'),sh=el&&el.querySelector('.rlb-shadow');if(!me||!sh)return false;me.style.transformOrigin='50% 100%';
+  const put=(e,x,y,k)=>{e.style.translate=x||y?`${x.toFixed(1)}px ${y.toFixed(1)}px`:'';e.style.scale=Math.abs(k-1)>.001?k.toFixed(3):''};
+  fxAdd(time,0,(c,k,dt,t)=>{const p=at?at(t):{x:0,y:0,k:1};put(me,p.x,p.y-h(t)*p.k,p.k);put(sh,p.x,p.y,p.k)},()=>{put(me,0,0,1);put(sh,0,0,1);me.style.transformOrigin=''});return true}
+
+// Feather Volley: one beat of her wings lifts her up, and she looses a fan of four burning arrows. Every enemy is struck at the same moment
+async function solVolley(u,e,st,after){const uid=u.uid,T=[...new Set(e.t)].map(fxSpot).filter(Boolean),a=fxSpot(uid);if(!T.length||!a)return false;const d=fxDir(u),K=SOL_K[st],lead=1.12,m=a.m,ring=document.querySelector('#rlu-'+uid+' .rlb-ring');
+  RlFig3d.move(uid,1,lead);ring.style.visibility='hidden';solFly(u,2.2,null,t=>solH(1,t)*1.44*m);
+  fxLater(.27,()=>{solRing(a,1.25*K,m,.55);solPlumes({x:a.x,y:a.y-.8*m},7,m);for(let i=0;i<8;i++)renFlame({x:a.x+Math.cos(i*.8)*.4*m,y:a.y+Math.sin(i*.8)*.4*m*FX_FLAT},.36*m,.4,.5*m,0,Math.sin(i*.8)<0)});
+  for(const i of[3,4,5,6])solSpark(()=>solMark(uid,i),.26*K,m,lead-.46,.46,!u.side);
+  rlArenaBack[uid]=rlbDelay(2250).then(()=>{ring.style.visibility=''});
+  await rlbDelay(lead*1000);const A=[3,4,5,6].map(i=>solMark(uid,i)).filter(Boolean).sort((p,q)=>p.x-q.x),Q=T.slice().sort((p,q)=>p.x-q.x),n=Math.max(A.length,Q.length);if(!A.length)return true;
+  const c=fxMix(A[0],A[A.length-1],.5);fxGlow('fire',c,1.6*m,.22);renEmbers(c,10,m,2);rlbShake(false);
+  await new Promise(res=>{for(let j=0;j<n;j++){const q=Q[Math.floor(j*Q.length/n)],p=A[Math.floor(j*A.length/n)],s=(j-(n-1)/2);solShoot(p,fxAt(q,d,-.18,.9),m,q.m,.36,.9*K,{side:[s*.3*m,-.3*m],hit:j?null:res})}});
+  for(const q of T){const p=fxAt(q,d,-.18,.9);solHit(p,.8,q.m,K);solRing(q,.7*K,q.m);if(fxAfter(after,q.uid,'burn'))fxLater(.15,()=>renBurn(q,1.5))}rlbShake(true);
+  await rlbDelay(80);return true}
+
+// Phoenix Rain: she flies at an enemy, hooks her talons in, hauls it into the sky and lets it drop. Her arrow follows it down while burning arrows fall on all the others;
+// everything lands at once, a phoenix of fire rises over the row, and she wheels home, where the fire heals her
+async function solRain(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),T=[...new Set(e.t)].map(fxSpot).filter(Boolean);if(!unit||!A||!a||!T.length)return false;
+  // the one she lifts: the nearest to the middle of the row, and never a boss while there is someone else
+  const B=rlUI().b.B,R=fxRow(T),who=q=>B.find(q.uid)||{},q=T.slice().sort((x,y)=>(who(x).boss?1e5:0)-(who(y).boss?1e5:0)+Math.abs(x.x-R.x)-Math.abs(y.x-R.x))[0],boss=!!who(q).boss;
+  const d=fxDir(u),K=SOL_K[st],m=q.m,sp=vSp(),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t0=bhFloor(q.x,q.y),o0=bhSee(...p),L=Math.max(1.6,Math.hypot(t0[0]-p[0],t0[1]-p[1])/M_),HIT=2.1,END=3.8,cl=(x,y,t)=>Math.max(0,Math.min(1,(t-x)/(y-x)));
+  const near=1-.06/L,back=1-1/L,way=t=>{if(t<.3)return 0;if(t<.88){const k=cl(.3,.88,t);return near*(k*k*(3-2*k)*.35+k*(2-k)*.65)}if(t<1.62)return near;if(t<2){const k=cl(1.62,2,t);return near+(back-near)*k*k*(3-2*k)}const k=cl(2.36,3.28,t);return back*(1-k*k*k*(k*(6*k-15)+10))};
+  const at=t=>{const s=way(t),o=bhSee(p[0]+(t0[0]-p[0])*s,p[1]+(t0[1]-p[1])*s);return{x:o.x-o0.x,y:o.y-o0.y,k:o.k/o0.k}};
+  // her talons reach the top of whoever stands there, and she never flies out of the picture
+  const tag=document.getElementById('rlu-'+q.uid).__pt,top=Math.max(.6*m,Math.min(boss?2.4*m:1.7*m,tag?q.y-tag[1]:1.3*m)),me=a.m*at(.88).k,add=top*.94-1.02*1.44*me,room=q.y-54-top*.94-1.25*me,rise=Math.min(boss?.5:1,Math.max(.25,room/(.86*1.44*me))),G=solH(2,.88);
+  const h=t=>{let y=solH(2,t);if(y>G&&t>.88&&t<2.6)y=G+(y-G)*rise;return(y*1.44*me+add*fxEase(cl(.4,.85,t))*(1-fxEase(cl(2.3,2.95,t))))/at(.88).k};
+  A.want=bhAngle(p,t0);A.hold=performance.now()+3000;ring.style.visibility='hidden';F.move(uid,2,HIT);if(!solFly(u,END,at,h))return false;
+  fxLater(.28,()=>{solRing(a,1.35*K,a.m,.55);renEmbers({x:a.x,y:a.y-.2*a.m},12,a.m,1.8);solPlumes({x:a.x,y:a.y-.8*a.m},5,a.m);A.way={p,q:t0,t0:performance.now(),ms:580/sp};fxDepth(unit,q.uid,.5)});
+  let w=0;fxAdd(END-.6,0,(c,k,dt,t)=>{if(t<.3||t>.9&&t<2.3)return;w+=dt;if(w<.03)return;w=0;for(const i of[0,1]){const o=solMark(uid,i);if(o)solWisp(o,.3*me*K,me)}});   // her wings leave sparks while she flies there and home
+  // she needs the top of the picture, so the skill's name makes way
+  fxLater(.6,()=>document.querySelectorAll(`.rlb-ult[data-u="${uid}"]`).forEach(w=>{w.style.transition='opacity .25s';w.style.animation='none';w.style.opacity=0}));
+  // the grab, the lift and the drop. Champions land lying down and get up again
+  const n=document.querySelector('#rlu-'+q.uid+' .rlb-spr'),foot=()=>fxHand(uid,d,true),put=(x,y)=>n.style.translate=x||y?`${x.toFixed(1)}px ${y.toFixed(1)}px`:'';let f0=null,hy=0,hx=0;
+  fxLater(.88,()=>{f0=foot();if(!f0)return;fxGlow('gold',f0,.9*m,.25);renEmbers(f0,10,m,2);rlbShake(false);F.held(q.uid);
+    fxAdd(HIT-.88+.2,0,(c,k,dt,t)=>{t+=.88;if(t<1.62){const f=foot();if(f){hy=Math.min(0,f.y-f0.y);hx=(f.x-f0.x)*.8}put(hx+Math.sin(t*17)*.02*m,hy)}else if(t<HIT){const k=cl(1.62,HIT,t);put(hx*(1-k),hy*(1-k*k))}else put(0,-.06*m*Math.sin(Math.PI*cl(HIT,HIT+.2,t)))},()=>put(0,0))});
+  if(who(q).kind==='hero')fxLater(HIT-.16,()=>{const s=F.fall(q.uid,.55);if(!s)return;const w=rlArenaAway[q.uid]=rlbDelay(s*1000).then(()=>{if(rlArenaAway[q.uid]===w)delete rlArenaAway[q.uid]})});else fxLater(HIT+.45,()=>{if(!F.down(q.uid))F.idle(q.uid,.3)});
+  const tip=()=>solMark(uid,2);fxLater(1.76,()=>solGather(tip,12,me,.2));solSpark(tip,.45*K,me,.2,1.82);
+  // the arrows from the sky set out a little earlier, so that all of them land together
+  for(const o of T)if(o!==q)fxLater(HIT-.26,()=>solShoot({x:o.x-.5*o.m*(o.x<R.x?1:-1),y:Math.min(-10,o.y-4.6*o.m)},{x:o.x,y:o.y-.5*o.m},o.m,o.m,.26,1.3*K,{L:[1,1]}));
+  fxLater(2.02,()=>{const o=tip();if(!o)return;fxGlow('fire',o,1.5*me,.2);solShoot(o,{x:q.x,y:q.y-.5*m},me,m,.08,1.3*K,{L:[.9,.9]})});
+  rlArenaBack[uid]=(async()=>{await rlbDelay(2360);A.way={p:t0,q:p,t0:performance.now(),ms:920/sp};await rlbDelay(500);unit.style.zIndex='';await rlbDelay(420);if(!F.down(uid)&&unit.isConnected&&rlUI().b){const s=fxSpot(uid);if(s)solHeal(s,K)}
+    await rlbDelay(560);A.way=null;bhRest(uid);A.want=A.turn=bhHome(u.side);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''})();
+  await rlbDelay(HIT*1000);if(!rlUI().b)return true;
+  for(const o of T){const c={x:o.x,y:o.y-.55*o.m},s=o===q?1.45:1.05;solHit(c,s,o.m,K);solRing(o,(o===q?1.6:1.15)*K,o.m,.6);for(let i=0;i<7;i++)renFlame({x:o.x+Math.cos(i*.9)*.42*o.m,y:o.y+Math.sin(i*.9)*.42*o.m*FX_FLAT},vR(.5,.85)*o.m,vR(.45,.7),.5*o.m,0,Math.sin(i*.9)<0);if(fxAfter(after,o.uid,'burn'))fxLater(.2,()=>renBurn(o,1.7))}
+  // the phoenix opens its wings over the whole row
+  const W=Math.max(3.4*R.m,Math.min(VFX.W*1.02,R.len+3*R.m))/1.02,by=Math.max(.42*W,R.y-1.2*R.m);fxAdd(1.2,0,(c,k)=>{const o={x:R.x,y:by-.7*R.m*(1-Math.pow(1-k,3))},f=Math.min(.999,k);fx3Draw(c,'sol-bird',f,o,W);c.globalCompositeOperation='lighter';fx3Draw(c,'sol-bird',f,o,W,{a:.2})});
+  rlbShake(true);await rlbDelay(120);return true}
+// warm light runs up her
+function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){const a=i*2.4,r=(.34+.12*(i%3)/2)*m;solAdd(.85,i*.022,(c,u)=>{const w=a+u*3;fxPic(c,FX_DOT[i%3?'fire':'gold'],s.x+Math.cos(w)*r*(1-u*.4),s.y-1.35*u*m+Math.sin(w)*r*FX_FLAT,(i%3?.2:.26)*m*Math.sin(Math.PI*Math.min(1,u*.9+.1)))})}}
+
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
