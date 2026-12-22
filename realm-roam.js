@@ -10,6 +10,7 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
+import {makeZones} from './realm-roamzones.js?v=202612222326';
 import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612222009';
 const {min,max,hypot,atan2,sin,cos,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
@@ -52,10 +53,11 @@ export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{co
   return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
     pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:()=>cur&&cur.use(),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop()},
     step(dt,now,hide){for(const[k,b]of Object.entries(ROAMERS))if(!made.has(k)&&near(b)<SEEN)made.set(k,makeRoam({...A,boss:b,door:A.door(k)}));
-      const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide)}}}
+      const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide,r!==cur)}}}
 let styled=false;
+const STONE={on:'Stone skin! {n} more right answers to crack it',off:'It is open! Double damage for {s} s',hit:'Crack!',skin:['#5b6b88',.28]};
 export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,ride,turnCam,say}){
-  const name=boss0.n;let on=null,skew=0,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
+  const name=boss0.n,test=boss0.test||STONE;let on=null,skew=0,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
   const el=document.createElement('div'),st=document.createElement('style');if(!styled){styled=true;st.textContent=CSS;document.head.append(st)}el.className='rb';
   el.innerHTML='<div class="rb-red"></div><div class="rb-list"></div><div class="rb-top"><span></span><b></b><div class="rb-hp" role="progressbar" aria-label="Boss health"><u></u><i></i><s style="left:66.7%"></s><s style="left:33.3%"></s><em></em></div><div class="rb-note" aria-live="polite"></div></div><div class="rb-warn" aria-live="assertive"></div><div class="rb-q"><div class="bar"><i></i></div><small><span></span><span></span></small><p></p><div class="rb-a"></div></div><div class="rb-end" role="dialog" aria-label="How the fight went"></div>';document.body.append(el);
   const $=q=>el.querySelector(q),bodyOf=id=>id===door.me()?me:friends&&friends.crowd.all.get(id),color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
@@ -80,6 +82,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     const x=bx,z=bz,g=new THREE.Group(),mat=matOf('#ffcf8a',.9),low=matOf('#ff7a3a',.4);let hit=false,was=hypot(me.x-x,me.z-z),r=BODY;scene.add(g);stones(x,heightAt(x,z),z,14,.3,6);shake=max(shake,.4);
     add(g,RB.reach/RB.speed,(k,dt)=>{r+=RB.speed*dt;g.children.forEach(c=>c.geometry.dispose());g.clear();g.add(sheet(x,z,max(0,r-.35),r,mat,1),sheet(x,z,max(0,r-1.5),r-.35,low,1));mat.opacity=.9*(1-k*.6);
       const d=hypot(me.x-x,me.z-z);if(!hit&&d<r+.1&&d>r-1.1&&me.jy<.18){hit=true;hurt()}if(random()<.7){const a=random()*6.283,px=x+cos(a)*r,pz=z+sin(a)*r;puff(px,heightAt(px,pz)+.2,pz,1)}was=d;rings=max(rings,1);const near=r>d-5.5&&r<d+.4;if(near)jumpNow=.12})};let rings=0,jumpNow=0;
+  const zones=makeZones({scene,heightAt,me,add,glow,puff,stones,shake:k=>{shake=max(shake,k)}});
   function hurt(){const t=performance.now();if(!fight||t<down)return;down=t+RB.downFor;door.say({a:'hurt'});me.vx=me.vz=0;act('floor');shake=.6;flash=.5}
   // light from a student's hand to the boss
   function bolt(m){const b=bodyOf(m.id),c=color(m.id),mine=m.id===door.me();if(!b||!boss)return land(m,c);
@@ -88,20 +91,21 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     add(o,.85,k=>{const t=k*.85;if(t<.36){hand();return}if(!shot){shot=true;hand();o.visible=true;const f=glow(c,.7);f.position.copy(A);add(f,.25,q=>{f.material.opacity=1-q})}
       const q=(t-.36)/.49;B.set(bx,heightAt(bx,bz)+TALL*.55,bz);const u=q*q*.4+q*.6;o.position.lerpVectors(A,B,u);o.position.y+=sin(u*PI)*1.3;if(tail.length<9){const s=glow(c,.75);s.position.copy(o.position);tail.push(s);add(s,.35,w=>{s.material.opacity=.7*(1-w);s.scale.setScalar(.75*(1-w*.7))})}},()=>land(m,c))}
   function land(m,c){if(!boss)return;const p=V(bx+sin(yaw)*1.2,heightAt(bx,bz)+TALL*.55,bz+cos(yaw)*1.2),f=glow(c,3.4);f.position.copy(p);add(f,.32,k=>{f.scale.setScalar(2+k*3.4);f.material.opacity=1-k});for(let i=0;i<7;i++){const s=glow(c,.5),v=V((random()-.5)*7,random()*5,(random()-.5)*7);s.position.copy(p);add(s,.6,(k,dt)=>{v.y-=9*dt;s.position.addScaledVector(v,dt);s.material.opacity=1-k})}
-    const mine=m.id===door.me();if(m.stone){number(p,mine?'Crack!':'crack','#d9dee8',mine);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost));if(mode===''&&M)play('hit',1.1)}}
+    const mine=m.id===door.me();if(m.stone){number(p,mine?test.hit:test.hit.toLowerCase().replace('!',''),'#d9dee8',mine);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost));if(mode===''&&M)play('hit',1.1)}}
   /* ---------- the boss ---------- */
   function make(){const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,Date.now()+skew);bx=p.x;bz=p.z;boss=new THREE.Group();boss.userData.sp={visible:false,material:{map:null}};scene.add(boss);API.enemyModel(boss,boss0,TALL/boss0.size,boss0.reg);M=null}
   function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
   function play(n,ts,hold){const a=M&&M.A[n];if(!a)return;mode=n;modeT=a.getClip().duration/ts;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=!!hold;if(M.cur===a)a.reset();API.modelAnim(M,n,ts)}
   const skin=(c,k)=>{if(M)M.piv.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.set(c);o.material.emissiveIntensity=k}})};
-  function place(dt){const now=performance.now(),R=S.go?null:roamAt(boss0,Date.now()+skew),g=S.go||{a:R.a,b:R.b,ms:R.walks?1e3:0,t0:now};on=R;const k=R?(R.walks?.5:1):g.ms?min(1,(performance.now()-g.t0)/g.ms):1,nx=R?R.x:g.a[0]+(g.b[0]-g.a[0])*k,nz=R?R.z:g.a[1]+(g.b[1]-g.a[1])*k,v=hypot(nx-bx,nz-bz)/max(dt,.001),go=k<1&&g.ms>50&&mode==='';let to=yaw;
+  function place(dt){const now=performance.now(),R=S.go?null:roamAt(boss0,Date.now()+skew),g=S.go||{a:R.a,b:R.b,ms:R.walks?1e3:0,t0:now};on=R;const k=R?(R.walks?.5:1):g.ms?max(0,min(1,(performance.now()-g.t0)/g.ms)):1,nx=R?R.x:g.a[0]+(g.b[0]-g.a[0])*k,nz=R?R.z:g.a[1]+(g.b[1]-g.a[1])*k,v=hypot(nx-bx,nz-bz)/max(dt,.001),go=k<1&&k>0&&g.ms>50&&(mode===''||v>5);if(go&&mode)mode='';let to=yaw;
     if(go)to=atan2(g.b[0]-g.a[0],g.b[1]-g.a[1]);else if(face)to=atan2(face[0]-bx,face[1]-bz);else if(fight||hypot(me.x-bx,me.z-bz)<22)to=atan2(me.x-bx,me.z-bz);
-    bx=nx;bz=nz;yaw+=atan2(sin(to-yaw),cos(to-yaw))*min(1,dt*3);boss.position.set(bx,heightAt(bx,bz),bz);M=boss.userData.model;if(!M)return;M.yaw=yaw;
+    bx=nx;bz=nz;yaw+=atan2(sin(to-yaw),cos(to-yaw))*min(1,dt*3);{const T=S.stone&&test,near=boss0.fly&&R&&R.meadow<0?min(...boss0.stops.map(s=>hypot(bx-s.at[0],bz-s.at[1]))):0,want=(near?boss0.fly*ease((near-1)/9):0)+(T&&T.up||0);air+=(want-air)*min(1,dt*3);flat+=((T&&T.flat||1)-flat)*min(1,dt*4);boss.scale.set(1/Math.sqrt(flat),flat,1/Math.sqrt(flat));
+      boss.position.set(bx,heightAt(bx,bz)+air+(!R&&g.up&&k>0&&k<1?sin(k*PI)*g.up:0),bz)}M=boss.userData.model;if(!M)return;M.yaw=yaw;
     if(mode){modeT-=dt;if(modeT<=0&&mode!=='down'){mode='';face=null}}
-    if(!mode)API.modelAnim(M,go?'walk':'pose',go?min(2,M.pace[0]*v*1.92/TALL):.7);
+    const fast=go&&v>5&&M.A.run;if(!mode)API.modelAnim(M,fast?'run':go?'walk':'pose',fast?1.3:go?min(2,M.pace[0]*v*1.92/TALL):.7);
     API.modelTurn(M,dt);M.mx.update(dt);
-    const w=weak>0?.13+.07*sin(performance.now()*.012):0;if(S.stone)skin('#5b6b88',.28);else skin('#ffb52e',w)}
-  let face=null;const shards=new Map();
+    const w=weak>0?.13+.07*sin(performance.now()*.012):0;if(S.stone)skin(...test.skin);else skin('#ffb52e',w)}
+  let face=null,air=0,flat=1;const lit=[],lights=L=>{for(const o of lit.splice(0)){scene.remove(o);o.geometry.dispose();o.material.dispose()}for(const c of L||[]){const a=sheet(c[0],c[1],0,c[2],matOf('#fff0a8',.42)),b=sheet(c[0],c[1],c[2]-.16,c[2],matOf('#fffbe6',.95),1);lit.push(a,b);scene.add(a,b)}};const shards=new Map();
   function shard(s){if(shards.has(s.i))return;const o=glow('#8fe6ff',1.6),y=heightAt(s.x,s.z);o.position.set(s.x,y+.9,s.z);const r=new THREE.Mesh(new THREE.OctahedronGeometry(.32),new THREE.MeshBasicMaterial({color:'#c9f4ff'}));r.scale.y=1.7;o.add(r);r.scale.multiplyScalar(1/1.6);o.userData={x:s.x,z:s.z,y};scene.add(o);shards.set(s.i,o)}
   /* ---------- the question ---------- */
   const qb=$('.rb-q');
@@ -112,17 +116,17 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   qb.addEventListener('pointerdown',e=>e.stopPropagation());qb.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.blur();pick(+b.dataset.i)}});
   addEventListener('pointerdown',()=>{cam=performance.now()+2500},true);addEventListener('keydown',e=>{if(e.code==='KeyQ'||e.code==='KeyE')cam=performance.now()+2500});
   /* ---------- the words on the screen ---------- */
-  let hid=false,listed='',told=false;
-  function hud(now){const near=!hid&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight);
+  let hid=false,mut=false,listed='',told=false;
+  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight);
       // on an upright phone the question is at the top, so the picture moves down and the boss stays in view
       if(fight&&document.body.classList.contains('touch')&&innerHeight>innerWidth)camera.setViewOffset(innerWidth,innerHeight,0,-round(innerHeight*.13),innerWidth,innerHeight);else camera.clearViewOffset()}if(!S)return;
     el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){$('.rb-top b').textContent=innerWidth<760?short:name;const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';if(fight&&innerWidth<760){const i=[...S.who].sort((a,b)=>b.dmg-a.dmg).findIndex(w=>w.id===door.me())+1;if(S.who.length>1)$('.rb-top span').prepend(`#${i} · `)}const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
     const my=S.who.find(w=>w.id===door.me());
-    $('.rb-note').textContent=S.stone?`Stone skin! ${S.stone.need-S.stone.got} more right answers to crack it`:weak>0?`It is open! Double damage for ${Math.ceil(weak)} s`:!fight?(S.on==='fight'?'A fight is on. Come closer to join in':on&&on.meadow<0?`He is on the move. He stops at the next meadow in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:'A boss for the whole class. Come closer to fight it'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'';
+    $('.rb-note').textContent=S.stone?test.on.replace('{n}',S.stone.need-S.stone.got):weak>0?test.off.replace('{s}',Math.ceil(weak)):!fight?(S.on==='fight'?'A fight is on. Come closer to join in':on&&on.meadow<0?`On the move. The next stop is in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:'A boss for the whole class. Come closer to fight it'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'';
     const L=S.on==='fight'?[...S.who].sort((a,b)=>b.dmg-a.dmg):[],h=L.slice(0,6).map((w,i)=>`<div class="${w.id===door.me()?'me':''}${w.in?'':' out'}"><i style="font-style:normal;opacity:.7">${i+1}</i><span></span><b>${w.dmg}</b></div>`).join('');const key=h+L.map(w=>w.n);if(key!==listed){listed=key;const l=$('.rb-list');l.innerHTML=h;l.style.display=h?'':'none';l.querySelectorAll('span').forEach((s,i)=>{s.textContent=L[i].n})}
     if(fight&&Q){const u=Q.pick==null?max(0,1-(now-Q.t0)/Q.T):0;qb.querySelector('.bar i').style.transform=`scaleX(${u})`;const i=qb.querySelectorAll('small span')[1],t=now<down?'Knocked down!':Q.pick!=null&&Q.pick!==Q.a?`Next question in ${max(1,Math.ceil((lock-now)/1000))} s`:Q.pick!=null?'Right!':u>0?'Quick answers hit harder':'Take your time';if(i.textContent!==t)i.textContent=t;qb.classList.toggle('lock',Q.pick!=null||now<down)}
-    const inside=fight&&now>=down&&marks.some(m=>hypot(me.x-m.x,me.z-m.z)<m.r+.1),w=inside?'Move out of the circle!':fight&&jumpNow>0&&me.jy<=0&&now>=down?'Jump!':'';const we=$('.rb-warn');if(w)we.textContent=w;we.classList.toggle('on',!!w);$('.rb-red').classList.toggle('on',flash>0||inside)}
-  function finish(m){fight=false;const mine=m.rows.find(r=>r.id===door.me());for(const k of marks.splice(0))k.off=true;if(m.won){play('down',.8,true);shake=.7}
+    const inside=fight&&now>=down&&marks.some(m=>hypot(me.x-m.x,me.z-m.z)<m.r+.1),w=inside?'Move out of the circle!':fight&&zoned.say&&now>=down?zoned.say:fight&&jumpNow>0&&me.jy<=0&&now>=down?'Jump!':'';const we=$('.rb-warn');if(w)we.textContent=w;we.classList.toggle('on',!!w);$('.rb-red').classList.toggle('on',flash>0||inside)}
+  function finish(m){fight=false;const mine=m.rows.find(r=>r.id===door.me());for(const k of marks.splice(0))k.off=true;zones.clear();if(m.won){play('down',.8,true);shake=.7}
     if(!mine)return;ended={t:performance.now()+(m.won?3200:700),m,mine}}
   function card({m,mine}){const e=$('.rb-end'),top=m.rows[0];e.innerHTML='<h2></h2><p></p><table><thead><tr><th>Student</th><th>Right</th><th>Damage</th><th>Gold</th></tr></thead><tbody></tbody></table><button type="button">Back to the world</button>';
     e.querySelector('h2').textContent=m.won?short+' is beaten!':short+' walked off';e.querySelector('p').textContent=mine.again?'You were already paid for this boss a few minutes ago.':!mine.gold?`Gold needs at least ${m.least} right answers. You had ${mine.right}.`:m.won?(top.id===door.me()&&m.rows.length>1?'You did the most damage. That is worth extra gold.':`You earned ${mine.gold} gold.`):`Time ran out. You still earned ${mine.gold} gold.`;
@@ -142,18 +146,21 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     else if(m.e==='down'){const o=m.id!==door.me()&&friends&&friends.crowd.all.get(m.id);if(o&&o.ready)friends.pose(o,'floor')}
     else if(m.e==='shard')shard(m.s);
     else if(m.e==='got'){const o=shards.get(m.i);if(o){shards.delete(m.i);scene.remove(o);const f=glow('#8fe6ff',2);f.position.copy(o.position);add(f,.4,k=>{f.scale.setScalar(2+k*3);f.material.opacity=1-k})}if(m.id===door.me())say('A glowing shard! Your next right answer hits half again as hard.',2600)}
-    else if(m.e==='stone'){if(m.on){S.stone={got:0,need:m.need};weak=0;play('harden',.8);later=[];for(const k of marks.splice(0))k.off=true;}else{S.stone=null;weak=m.weak/1000;if(m.weak){const y=heightAt(bx,bz);stones(bx,y+2.5,bz,26,.3,7);shake=.6;play('hit',.35);later=[]}}}
-    else if(m.e==='move'){face=m.go?null:m.face;const T=m.in/1000;if(m.go){S.go={...m.go,t0:now}}
+    else if(m.e==='stone'){if(m.on){S.stone={got:0,need:m.need,at:m.at};lights(m.at);weak=0;play(M&&M.A.test?'test':'harden',.8);later=[];for(const k of marks.splice(0))k.off=true;zones.clear();}else{S.stone=null;lights();weak=m.weak/1000;if(m.weak){const y=heightAt(bx,bz);stones(bx,y+2.5,bz,26,.3,7);shake=.6;play('hit',.35);later=[]}}}
+    else if(m.e==='move'){face=m.go?null:m.face;const T=m.in/1000;if(m.go){S.go={...m.go,t0:now-(m.go.gone||0)}}
       const wind=(t,f)=>{later.push({t:now+t*1000,f})};
-      if(m.m==='ring')for(let i=0;i<m.rings;i++){const t=T+i*m.gap/1000;if(!i||m.gap>1500)wind(max(0,t-1.2),()=>play('slam',.75));wind(t,wave)}
+      if(m.haz){zones.add(m.haz);for(const h of m.hops||[])wind(h.at/1000,()=>{S.go={a:h.a,b:h.b,ms:h.ms,up:h.up,t0:performance.now()}});const[c,hit,ts=1]=(boss0.clips||{})[m.m]||['slam',1.2,.75];if(c)wind(max(0,T-hit/ts),()=>play(c,ts))}
+      else if(m.rings)for(let i=0;i<m.rings;i++){const t=T+i*m.gap/1000;if(!i||m.gap>1500)wind(max(0,t-1.2),()=>play('slam',.75));wind(t,wave)}
       else{wind(max(0,T-1.2),()=>play('slam',.75));for(const c of m.at)mark(c,T)}}
-    else if(m.e==='end'){later=[];finish(m)}};let later=[],short=name.split(',')[0];
+    else if(m.e==='dim'){say(m.why==='lit'?'Stand in a circle of light. Only answers from there count now.':'Your books are back! Give the others a moment to return theirs.',2400)}
+    else if(m.e==='end'){later=[];lights();finish(m)}};let later=[],short=name.split(',')[0],zoned={hit:false,say:''},after=0;
   if(door)off=door.hear(hear);
   return{get on(){return fight},get safe(){return fight||!!boss&&!hid&&hypot(me.x-bx,me.z-bz)<RB.join+8},get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
     key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
     use(){if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&on.meadow<0||hypot(me.x-bx,me.z-bz)>RB.join)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
-    step(dt,now,hide){hid=hide;
+    step(dt,now,hide,mute){hid=hide;mut=mute;
       while(later.length&&later.some(l=>l.t<=now)){const i=later.findIndex(l=>l.t<=now),l=later.splice(i,1)[0];l.f()}
+      zoned=zones.step(dt);if(zoned.hit&&fight&&now>after){hurt();after=down+1500}   // time to get off the hot ground
       jumpNow=max(0,jumpNow-dt);flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
       if(S&&S.back&&!fight&&(S.back-=dt*1000)<=0){S.back=0;door.say({a:'look'})}   // it is time: is it there again?
       if(boss){boss.visible=!hide&&hypot(me.x-bx,me.z-bz)<110;if(S)place(dt);if(S&&(S.on==='gone'||S.on==='beaten')&&!boss.userData.go)boss.userData.go=now+(S.on==='gone'?1500:S.back>RB.rest-9e3?7000:0);if(boss.userData.go&&now>boss.userData.go){const k=(now-boss.userData.go)/900;boss.scale.setScalar(max(.01,1-k));if(k>=1)away()}

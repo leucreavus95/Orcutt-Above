@@ -19,13 +19,31 @@ export const RB={rest:20*60e3,shy:45e3,hp:1500,time:300e3,join:16,far:48,hit:100
 const {min,max,round,hypot,cos,sin}=Math,cut=(v,a,b)=>min(b,max(a,+v||0));
 /* The bosses. stops: the meadows, in the order it visits them: at [x, z, how far no tree grows], stay: how long (ms), way: the corners on the walk to the next.
    The meadows were checked for camps, places and houses, and the ways for walls, houses, stones and chests within 5 m. n: its name; the part before the comma is the short one.
-   One boss in each land, under the land's letter. rb: what differs for it from RB */
+   One boss in each land, under the land's letter. fly: it goes from meadow to meadow in the air, that high, so nothing has to make way. rb: what differs for it from RB. moves: what it does, calm: what it does during the class test (its skin of stone, or test: the words and the color for another. lit: answers count only in one of that many circles of light. each: how many one student can give before the rest may help. burst: what happens when it fails) */
 export const ROAMERS={
- g:{n:'Boulderback, the Wandering Mountain',id:'golem',el:'nature',size:1.2,reg:'g',stops:[
-  {at:[-132,108,18],stay:240e3,way:[[-120,110],[-104,111]]},{at:[-92,108,17],stay:240e3,way:[[-80,110],[-70,115],[-62,115.5]]},{at:[-44,134,14],stay:240e3,way:[[-62,115.5],[-70,115],[-80,112],[-104,112],[-120,110]]}]}};
+ g:{n:'Boulderback, the Wandering Mountain',id:'golem',el:'nature',size:1.2,reg:'g',moves:['slam','rain','ring','step'],calm:['ring','rain'],stops:[
+  {at:[-132,108,18],stay:240e3,way:[[-120,110],[-104,111]]},{at:[-92,108,17],stay:240e3,way:[[-80,110],[-70,115],[-62,115.5]]},{at:[-44,134,14],stay:240e3,way:[[-62,115.5],[-70,115],[-80,112],[-104,112],[-120,110]]}]},
+ e:{n:'Cinderwing, the Ash Drake',id:'drake',el:'fire',size:1.1,reg:'e',clips:{breath:['breath',.8],charge:[],embers:['whip',.6]},moves:['breath','charge','embers'],calm:['embers','breath'],
+  rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'White hot! {n} more right answers to cool it down',off:'It is cooling off! Double damage for {s} s',hit:'Hiss!',burst:1,skin:['#ffd9a0',.55]},stops:[
+  {at:[93,146,13],stay:240e3,way:[[109,148],[127,148],[133,142]]},{at:[151,142,11],stay:240e3,way:[[167,138],[171,134]]},{at:[177,122,11],stay:240e3,way:[[171,134],[167,138],[131,144],[127,148],[107,148]]}]},
+ t:{n:'Reefback, the Walking Shoal',id:'golem',el:'water',size:1.2,reg:'t',moves:['claw','tide','spout'],calm:['spout','claw'],
+  rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'Shut in its shell! {n} more right answers to pry it open',off:'It is wide open! Double damage for {s} s',hit:'Crack!',skin:['#3f8fb0',.3]},stops:[
+  {at:[-178,-26,16],stay:240e3,way:[[-166,-36],[-154,-48]]},{at:[-154,-50,16],stay:240e3,way:[[-128,-52],[-124,-56],[-104,-62]]},{at:[-94,-62,14],stay:240e3,way:[[-118,-60],[-126,-54],[-130,-50],[-158,-40]]}]},
+ l:{n:'Solstice, the Dawn Owl',id:'owl',el:'light',size:.95,reg:'l',fly:7,moves:['rays','dive','plumes'],calm:['plumes','rays'],
+  rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It is out of reach! Stand in the light: {n} more right answers to bring it down',off:'It is down! Double damage for {s} s',hit:'Light!',skin:['#ffe9a8',.4],lit:3,up:5},stops:[
+  {at:[144,-112,12],stay:240e3,way:[[130,-104]]},{at:[118,-96,10],stay:240e3,way:[[106,-85]]},{at:[90,-76,10],stay:240e3,way:[[117,-93]]}]},
+ d:{n:'Blotmaw, the Great Spill',id:'wolf',el:'dark',size:1,reg:'d',moves:['spill','jet','dark'],calm:['jet','spill'],
+  rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It melted! {n} more right answers to write it back into shape',off:'It is solid again! Double damage for {s} s',hit:'Ink!',skin:['#2a1c6e',.7],flat:.3},stops:[
+  {at:[-52,-123,14],stay:240e3,way:[[-80,-145],[-94,-145],[-110,-129],[-108,-103]]},{at:[-104,-97,14],stay:240e3,way:[[-110,-117],[-108,-131]]},{at:[-86,-153,13],stay:240e3,way:[]}]},
+ s:{n:'Stillwinter, the Pale Wolf',id:'wolf',el:'water',size:1,reg:'s',moves:['pounce','slide','freeze'],calm:['freeze','pounce'],
+  rb:{gold:{base:1500,share:2250,top:750,lost:.5},hp:2100,time:330e3},test:{on:'Ice armor! {n} more right answers to crack it',off:'The ice is off! Double damage for {s} s',hit:'Crack!',skin:['#a9d8f4',.45]},stops:[
+  {at:[56,-232,14],stay:300e3,way:[[48,-244],[44,-248],[40,-252],[30,-250],[26,-246]]},{at:[18,-236,12],stay:300e3,way:[[26,-246],[32,-252],[42,-250],[46,-246],[50,-242]]}]},
+ a:{n:'The Overdue Dragon',id:'drake',el:'light',size:1.1,reg:'a',fly:9,moves:['books','dive','ring'],calm:['books','ring'],
+  rb:{gold:{base:2000,share:3000,top:1000,lost:.5},hp:2300,time:340e3},test:{on:'Overdue books! {n} more right answers to return them',off:'All returned! Double damage for {s} s',hit:'Returned!',skin:['#ffe2a0',.35],each:2},stops:[
+  {at:[3,41,9],stay:240e3,way:[]},{at:[-33,-39,9],stay:240e3,way:[]},{at:[-23,-83,9],stay:240e3,way:[]}]}};
 export const tagOf=b=>b.reg==='g'?'rb':'rb:'+b.reg,ofTag=k=>k==='rb'?'g':typeof k==='string'&&k.startsWith('rb:')&&Object.hasOwn(ROAMERS,k.slice(3))?k.slice(3):'';
 // the lane it walks, as pieces [x, z, x, z]: nothing grows within LANE of it (realm3d.html), so its arms never go through a tree
-export const LANE=5.5,lanes=b=>b.stops.flatMap((s,i)=>{const P=[s.at,...s.way,b.stops[(i+1)%b.stops.length].at];return P.slice(1).map((q,k)=>[P[k][0],P[k][1],q[0],q[1]])});
+export const LANE=5.5,lanes=b=>b.fly?[]:b.stops.flatMap((s,i)=>{const P=[s.at,...s.way,b.stops[(i+1)%b.stops.length].at];return P.slice(1).map((q,k)=>[P[k][0],P[k][1],q[0],q[1]])});
 const STROLL=1.3,MARCH=2,FIGHT_IN=6;
 // everything it does while nobody fights it, as straight walks: [when it sets off, ms on the way, from, to, meadow or -1]
 function plan(boss){if(boss.plan)return boss.plan;const L=[];let t=0;const go=(a,b,v,i,rest=0)=>{const ms=hypot(b[0]-a[0],b[1]-a[1])/v*1000;L.push([t,ms,a,b,i]);t+=ms+rest};
@@ -37,6 +55,72 @@ function plan(boss){if(boss.plan)return boss.plan;const L=[];let t=0;const go=(a
 export function roamAt(boss,t){const P=plan(boss),u=((t%P.all)+P.all)%P.all;let i=0,j=P.L.length-1;while(i<j){const m=(i+j+1)>>1;if(P.L[m][0]<=u)i=m;else j=m-1}
   const[t0,ms,a,b,m]=P.L[i],k=ms?cut((u-t0)/ms,0,1):1;let e=i+1;while(e<P.L.length&&(P.L[e][4]<0)===(m<0))e++;
   return{x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,a,b,walks:k<1,meadow:m,left:(e<P.L.length?P.L[e][0]:P.all)-u}}
+/* ---------- the moves ----------
+   Each gives the message for the pages: in: ms until it lands. long: ms until the boss can do the next thing, when that is later. leaves: where a shard may lie afterwards.
+   Boulderback's are circles that something falls on (at) and rings to jump over (rings). The others are made of zones (haz), all measured from the moment the move is told:
+     {s:'fan', x, z, a: which way, w: half its angle, r}      {s:'line', p: [x, z, x, z], w: half its width}      {s:'spot', x, z, r}
+     {s:'wall', x, z, a: which way it goes, r: how far, v: m a second, gap: [middle, half its width]}      {s:'beam', x, z, a, n: how many, spin: radians a second, w, r}
+     {s:'safe', x, z, r, at: [[x, z, r]], go: [x, z] a second}  everywhere but in the circles
+   S: seconds until it is shown (0 when left out), T: seconds until it hurts, D: for how many seconds, look: what the page draws */
+const r2=v=>round(v*100)/100,WARN=rage=>2900-rage*250,turnTo=(b,p)=>r2(Math.atan2(p.x-b.x,p.z-b.z));
+// a point as far from the middle of the meadow as the boss may go
+const keep=(f,x,z,out=f.home[2])=>{const[hx,hz]=f.home,o=hypot(x-hx,z-hz);return o>out?[hx+(x-hx)*out/o,hz+(z-hz)*out/o]:[x,z]};
+const drops=(f,{S,b,rage},r,n,far)=>{const L=S.slice(0,8).map(p=>[r2(p.x),r2(p.z),r]);for(let i=0;i<n+rage*2;i++){const a=f.rnd()*6.283,q=4+f.rnd()*far;L.push([r2(b.x+cos(a)*q),r2(b.z+sin(a)*q),r])}return L};
+const spots=(L,T,D,look)=>L.map(([x,z,r])=>({s:'spot',x,z,r,T,D,look}));
+const dash=(f,{b,pick,rage},look,after)=>{const[hx,hz]=f.home,out=f.run,a=Math.atan2(pick.x-b.x,pick.z-b.z);let q=0;while(q<40&&hypot(b.x+sin(a)*(q+.5)-hx,b.z+cos(a)*(q+.5)-hz)<out)q+=.5;const T=2-rage*.1,x=b.x+sin(a)*q,z=b.z+cos(a)*q,p=[r2(b.x),r2(b.z),r2(x),r2(z)];
+    f.to(x,z,13,T*1000);const g=f.go;return{go:{a:g.a,b:g.b,gone:-T*1000,ms:g.ms},haz:[{s:'line',p,w:2.7,T:r2(T),D:r2(g.ms/1000+.25),look},{s:'line',p,w:1.5,T:r2(T+g.ms/1000+.8),D:4.5+rage,look:after}],in:T*1000,long:T*1000+g.ms+600}};
+export const MOVES={
+  slam:(f,{pick,rage})=>{const c=[r2(pick.x),r2(pick.z),4.2];return{at:[c],in:WARN(rage),leaves:c}},
+  rain:(f,c)=>{const at=drops(f,c,2.7,3,11);return{at,in:WARN(c.rage),leaves:at[at.length-1]}},
+  ring:(f,{rage})=>{const n=rage>1?2:1;return{rings:n,in:1700,gap:1100,long:1700+(n-1)*1100+f.R.reach/f.R.speed*1000}},
+  // it walks up to somebody and stamps
+  step:(f,{b,pick})=>{const d=hypot(pick.x-b.x,pick.z-b.z)||1,k=max(0,d-3)/d,[x,z]=keep(f,b.x+(pick.x-b.x)*k,b.z+(pick.z-b.z)*k);f.to(x,z,2.6);const g=f.go;return{go:{a:g.a,b:g.b,gone:0,ms:g.ms},at:[[r2(x),r2(z),5.6]],in:max(2600,g.ms+1300)}},
+  // fire over a wide fan. Behind it is the safe place
+  breath:(f,{b,pick,rage})=>({haz:[{s:'fan',x:r2(b.x),z:r2(b.z),a:turnTo(b,pick),w:.62,r:17,T:r2(2.5-rage*.1),D:1.1,look:'fire'}],in:2500-rage*100,long:3600}),
+  // it runs straight across the meadow, past the student it looked at, and the ground burns behind it
+  charge:(f,c)=>dash(f,c,'run','burn'),
+  slide:(f,c)=>dash(f,c,'slide','frost'),
+  // embers come down and stay hot for a while
+  embers:(f,c)=>{const L=drops(f,c,2.5,3,10);return{haz:spots(L,r2(WARN(c.rage)/1000),5,'burn'),in:WARN(c.rage),long:WARN(c.rage)+1200,leaves:L[L.length-1]}},
+  // one claw through half a circle, and in rage the other one after it
+  claw:(f,{b,pick,rage})=>{const a=turnTo(b,pick),T=2.35-rage*.15,h=(a,T)=>({s:'fan',x:r2(b.x),z:r2(b.z),a:r2(a),w:1.5,r:10.5,T:r2(T),D:.35,look:'claw'});return{haz:rage?[h(a,T),{...h(a+3.1416,T+1.9),S:r2(T-.6)}]:[h(a,T)],in:T*1000,long:(rage?T+1.9:T)*1000+500}},
+  // a wave across the whole meadow with one gap in it, and in rage a second one from the side
+  tide:(f,{rage})=>{const[x,z]=f.home,a=f.rnd()*6.283,h=(a,T)=>({s:'wall',x:r2(x),z:r2(z),a:r2(a),r:20,v:7.5,gap:[r2((f.rnd()-.5)*14),2.5-rage*.2],T,D:5.4,look:'wave'});const L=[h(a,2.6)];if(rage>1)L.push({...h(a+1.571,8.6),S:5.8});return{haz:L,in:2600,long:rage>1?14200:8200}},
+  // water shoots up from its back and lands in circles, twice
+  spout:(f,c)=>{const T=WARN(c.rage)/1000,A=drops(f,c,2.6,3,11),B=drops(f,{...c,S:[]},2.6,5,11);return{haz:[...spots(A,r2(T),.35,'splash'),...spots(B,r2(T+1.7),.35,'splash').map(h=>({...h,S:r2(T-.2)}))],in:T*1000,long:(T+1.7)*1000+400,leaves:A[A.length-1]}},
+  // rays of light turn around it like a lighthouse's
+  rays:(f,{b,pick,rage})=>{const n=rage>1?3:2,D=6+rage,way=f.rnd()<.5?-1:1;return{haz:[{s:'beam',x:r2(b.x),z:r2(b.z),a:r2(turnTo(b,pick)-way*.9),n,spin:way*(.4+rage*.05),w:.9,r:15,T:2.4,D,look:'beam'}],in:2400,long:2400+D*1000+300}},
+  // it goes up and comes down on somebody
+  dive:(f,{b,pick,rage})=>{const T=2.7-rage*.2,[x,z]=keep(f,pick.x,pick.z,f.run);f.to(x,z,1,(T-.9)*1000);const g=f.go;g.ms=900;return{go:{a:g.a,b:g.b,gone:-(T-.9)*1000,ms:900,up:7},haz:[{s:'spot',x:r2(x),z:r2(z),r:4.6,T:r2(T),D:.3,look:'land'}],in:T*1000,long:T*1000+600,leaves:[r2(x),r2(z)]}},
+  // feathers fly out in straight rows
+  plumes:(f,{b,pick,rage})=>{const n=3+rage,a=turnTo(b,pick),T=2.2-rage*.1;return{haz:Array.from({length:n},(_,i)=>{const q=a+(i-(n-1)/2)*.62;return{s:'line',p:[r2(b.x+sin(q)*1.5),r2(b.z+cos(q)*1.5),r2(b.x+sin(q)*17),r2(b.z+cos(q)*17)],w:1.05,T:r2(T),D:.4,look:'feather'}}),in:T*1000,long:T*1000+500}},
+  // ink that stays
+  spill:(f,c)=>{const L=drops(f,c,2.9,3,10);return{haz:spots(L,r2(WARN(c.rage)/1000),6.5,'ink'),in:WARN(c.rage),long:WARN(c.rage)+1300,leaves:L[L.length-1]}},
+  // a straight jet of ink, in rage one more after it, each at another student
+  jet:(f,{S,b,rage})=>{const L=[];for(let i=0;i<=rage;i++){const p=S[f.rnd()*S.length|0],q=turnTo(b,p)+(i?(f.rnd()-.5)*.5:0),T=1.9+i*1.3;L.push({s:'line',p:[r2(b.x+sin(q)*1.2),r2(b.z+cos(q)*1.2),r2(b.x+sin(q)*19),r2(b.z+cos(q)*19)],w:1.4,S:r2(i?T-1.6:0),T:r2(T),D:.45,look:'jet'})}return{haz:L,in:1900,long:1900+rage*1300+500}},
+  // it gets dark everywhere but in one patch of light, and that one moves
+  dark:(f,{S,rage})=>{const[hx,hz]=f.home,D=5.5+rage,mid=k=>S.reduce((a,p)=>a+p[k],0)/S.length,[x,z]=keep(f,mid('x')+(f.rnd()-.5)*7,mid('z')+(f.rnd()-.5)*7,6),a=Math.atan2(hx-x,hz-z)+(f.rnd()-.5),v=min(1.5,2*hypot(hx-x,hz-z)/D+.4);return{haz:[{s:'safe',x:r2(hx),z:r2(hz),r:24,at:[[r2(x),r2(z),4.2-rage*.3]],go:[r2(sin(a)*v),r2(cos(a)*v)],T:3.7,D,look:'dark'}],in:3700,long:3700+D*1000+300}},
+  // three leaps in a row, each at somebody
+  pounce:(f,{S,b,rage})=>{const hops=[],haz=[];let p=[b.x,b.z],T=2-rage*.1;for(let i=0;i<3;i++){const q=S[f.rnd()*S.length|0],[x,z]=keep(f,q.x+(i?(f.rnd()-.5)*3:0),q.z+(i?(f.rnd()-.5)*3:0),f.run);hops.push({a:p,b:[x,z],at:r2((T-.6)*1000),ms:600,up:3});haz.push({s:'spot',x:r2(x),z:r2(z),r:3.6,S:r2(i?T-1.7:0),T:r2(T),D:.3,look:'land'});p=[x,z];T+=1.5-rage*.1}
+    const l=hops[2];f.go={a:l.a,b:l.b,t:f.now()+l.at,ms:600};return{hops,haz,in:haz[0].T*1000,long:haz[2].T*1000+600}},
+  // the ground freezes. Only a few warm spots stay
+  freeze:(f,{pick,rage})=>{const[hx,hz]=f.home,at=[],n=3-(rage>1);for(let i=0,k=f.rnd()*6.283;i<n;i++){const[x,z]=i?keep(f,hx+cos(k+i*2.1)*7,hz+sin(k+i*2.1)*7,8):keep(f,pick.x+cos(k)*5,pick.z+sin(k)*5,8);at.push([r2(x),r2(z),2.7])}const T=3.8-rage*.15;return{haz:[{s:'safe',x:r2(hx),z:r2(hz),r:24,at,T,D:1.3,look:'ice'}],in:T*1000,long:T*1000+1700}},
+  // rows of books fly across, each with a gap, one after the other
+  books:(f,{rage})=>{const[x,z]=f.home,a=f.rnd()*6.283,L=[];for(let i=0;i<=rage;i++){const T=2.6+i*2.9;L.push({s:'wall',x:r2(x),z:r2(z),a:r2(a+(i%2)*3.1416),r:16,v:8,gap:[r2((f.rnd()-.5)*12),2.4],S:i?r2(T-2.9):0,T:r2(T),D:4,look:'page'})}return{haz:L,in:2600,long:(2.6+rage*2.9+4)*1000+300}}
+};
+MOVES.step.can=(S,b,p)=>S.some(p=>hypot(p.x-b.x,p.z-b.z)<6)||hypot(p.x-b.x,p.z-b.z)>9;
+MOVES.claw.can=(S,b)=>S.some(p=>hypot(p.x-b.x,p.z-b.z)<10);
+MOVES.charge.can=MOVES.slide.can=(S,b,p)=>hypot(p.x-b.x,p.z-b.z)>3;
+// does a zone hurt somebody who stands at x, z, t seconds after the move was told? soon: is it about to (true from the moment it is shown)
+export function hurts(h,x,z,t,soon){const u=t-h.T;if(u>h.D||u<0&&(!soon||t<(h.S||0)))return false;const dx=x-h.x,dz=z-h.z,d=hypot(dx,dz);
+  if(h.s==='spot')return d<h.r;
+  if(h.s==='fan')return d<h.r&&(d<1||Math.abs(turn(Math.atan2(dx,dz)-h.a))<h.w);
+  if(h.s==='line'){const[a,b,c,e]=h.p,L=(c-a)**2+(e-b)**2,k=L?cut(((x-a)*(c-a)+(z-b)*(e-b))/L,0,1):0;return hypot(x-a-(c-a)*k,z-b-(e-b)*k)<h.w}
+  if(h.s==='wall'){const on=dx*sin(h.a)+dz*cos(h.a),off=dx*cos(h.a)-dz*sin(h.a),at=-h.r+max(0,u)*h.v;return Math.abs(off)<h.r&&Math.abs(off-h.gap[0])>h.gap[1]&&(soon?on>at-.8&&on<at+(u<0?0:9):Math.abs(on-at)<.8)}
+  if(h.s==='beam'){if(d>h.r||d<1.6)return false;const a=h.a+h.spin*max(0,u);for(let i=0;i<h.n;i++){const q=turn(Math.atan2(dx,dz)-a-i*2*Math.PI/h.n);if(Math.abs(q)<1.57&&d*Math.abs(sin(q))<h.w)return true}return false}
+  if(h.s==='safe'){const g=h.go||[0,0],v=max(0,u);return d<h.r&&!h.at.some(c=>hypot(x-c[0]-g[0]*v,z-c[1]-g[1]*v)<c[2])}
+  return false}
+const turn=a=>Math.atan2(sin(a),cos(a));
 export class Roam{
   constructor({now,tell,where,rnd=Math.random,boss}){Object.assign(this,{now,tell,where,rnd,boss,k:tagOf(boss),R:{...RB,...boss.rb}});this.start()}
   start(){Object.assign(this,{on:'roam',who:new Map(),hp:this.R.hp,top:this.R.hp,stone:null,weak:0,act:null,next:0,end:0,shards:[],seq:0,last:'',go:null,home:null,stones:0,rows:null,back:0,alone:0,dirty:false});this.state()}
@@ -44,10 +128,10 @@ export class Roam{
   away(until){this.on='beaten';this.back=until}
   /* ---------- where the boss is ---------- */
   at(t=this.now()){const g=this.go;if(!g)return roamAt(this.boss,t);const k=g.ms?cut((t-g.t)/g.ms,0,1):1;return{x:g.a[0]+(g.b[0]-g.a[0])*k,z:g.a[1]+(g.b[1]-g.a[1])*k}}
-  to(x,z,speed){const t=this.now(),p=this.at(t),d=hypot(x-p.x,z-p.z);this.go={a:[p.x,p.z],b:[x,z],t,ms:d/speed*1000}}
+  to(x,z,speed,wait=0){const t=this.now()+wait,p=this.at(this.now()),d=hypot(x-p.x,z-p.z);this.go={a:[p.x,p.z],b:[x,z],t,ms:d/speed*1000}}
   /* ---------- messages ---------- */
   all(m){for(const id of this.hears?this.hears():this.who.keys())this.tell(id,{k:this.k,...m})}
-  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.go,m={k:this.k,e:'s',on:this.on,t,back:max(0,this.back-t),hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms},stone:this.stone&&{got:this.stone.got,need:this.stone.need},weak:max(0,this.weak-t),shards:this.shards,
+  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.go,m={k:this.k,e:'s',on:this.on,t,back:max(0,this.back-t),hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms},stone:this.stone&&{got:this.stone.got,need:this.stone.need,at:this.stone.at},weak:max(0,this.weak-t),shards:this.shards,
       who:[...this.who].map(([i,w])=>({id:i,n:w.n,dmg:round(w.dmg),right:w.right,streak:w.streak,in:w.in})),rows:this.rows};this.dirty=false;if(id!=null)this.tell(id,m);else this.all(m)}
   /* ---------- what students do ---------- */
   say(id,m){const w=this.who.get(id),t=this.now();if(!m)return;if(this.back&&t>=this.back)this.start();
@@ -57,7 +141,7 @@ export class Roam{
       const old=!w&&m.key&&[...this.who].find(([,o])=>o.key===m.key&&!o.in);if(old){this.who.delete(old[0]);this.who.set(id,old[1]);old[1].in=true}else if(w)w.in=true;else{this.who.set(id,{key:m.key,n:String(m.n||'Student').slice(0,24),p:cut(m.p,0,1)*this.R.gear,dmg:0,right:0,wrong:0,miss:0,streak:0,best:0,boost:false,down:0,last:0,in:true});
         // one more student: more health, as much of it gone as before
         if(this.who.size>1){this.hp+=this.R.hp*this.hp/this.top;this.top+=this.R.hp}if(this.stone)this.stone.need+=this.R.need}
-      if(this.on==='roam'){this.on='fight';this.end=t+this.R.time;const h=this.boss.stops[b.meadow].at;this.home=[h[0],h[1],FIGHT_IN];this.go={a:[b.x,b.z],b:[b.x,b.z],t,ms:0};this.next=t+3500}return this.state()}
+      if(this.on==='roam'){this.on='fight';this.end=t+this.R.time;const h=this.boss.stops[b.meadow].at;this.home=[h[0],h[1],FIGHT_IN];this.run=max(FIGHT_IN,h[2]-3);this.go={a:[b.x,b.z],b:[b.x,b.z],t,ms:0};this.next=t+3500}return this.state()}
     if(!w||!w.in||this.on!=='fight')return;
     if(m.a==='out'){w.in=false;w.streak=0;return this.state()}
     if(m.a==='hurt'){if(t<w.down)return;w.down=t+this.R.downFor;w.streak=0;this.all({e:'down',id,ms:this.R.downFor});this.dirty=true;return}
@@ -67,12 +151,16 @@ export class Roam{
    
     let d=this.R.hit*(1+this.R.quick*cut(m.q,0,1))*(1+min(this.R.most,this.R.streak*w.streak))*(1+w.p);const boost=w.boost;if(boost){d*=1+this.R.shard;w.boost=false}
     w.right++;w.streak++;w.best=max(w.best,w.streak);const weak=t<this.weak;
-    if(this.stone){w.dmg+=d/2;this.stone.got++;this.all({e:'hit',id,d:0,boost,stone:{got:this.stone.got,need:this.stone.need}});if(this.stone.got>=this.stone.need){this.stone=null;this.weak=t+this.R.weakFor;this.next=max(this.next,this.weak+800);this.act=null;this.all({e:'stone',on:false,weak:this.R.weakFor})}this.dirty=true;return}
+    if(this.stone){const st=this.stone,p=this.where(id);if(st.at&&!(p&&st.at.some(c=>hypot(p.x-c[0],p.z-c[1])<c[2]+.5)))return this.tell(id,{k:this.k,e:'dim',why:'lit'});
+      if(st.by){const n=st.by[id]||0;if(n>=this.boss.test.each&&t<st.end-this.R.stoneFor*.55)return this.tell(id,{k:this.k,e:'dim',why:'each'});st.by[id]=n+1}
+      w.dmg+=d/2;this.stone.got++;this.all({e:'hit',id,d:0,boost,stone:{got:this.stone.got,need:this.stone.need}});if(this.stone.got>=this.stone.need){this.stone=null;this.weak=t+this.R.weakFor;this.next=max(this.next,this.weak+800);this.act=null;this.all({e:'stone',on:false,weak:this.R.weakFor})}this.dirty=true;return}
     if(weak)d*=this.R.weak;d=round(d);w.dmg+=d;
     const line=this.top*[2/3,1/3][this.stones];   // its skin turns to stone twice, at two thirds and at one third
     this.hp=max(this.stones<2?line:0,this.hp-d);this.all({e:'hit',id,d,boost,weak,hp:round(this.hp),top:this.top});this.dirty=true;
     if(this.hp<=0)return this.finish(true);
-    if(this.stones<2&&this.hp<=line){this.stones++;this.weak=0;this.act=null;this.stone={got:0,need:this.R.need*max(1,this.in().length),end:t+this.R.stoneFor};this.next=t+3200;this.all({e:'stone',on:true,need:this.stone.need})}}
+    if(this.stones<2&&this.hp<=line){this.stones++;this.weak=0;this.act=null;this.stone={got:0,need:this.R.need*max(1,this.in().length),end:t+this.R.stoneFor,...this.trial(t)};this.next=t+3200;this.all({e:'stone',on:true,need:this.stone.need,at:this.stone.at})}}
+  // what is special about this boss's class test
+  trial(t){const T=this.boss.test||{},[hx,hz]=this.home,o={};if(T.each)o.by={};if(T.lit){const k=this.rnd()*6.283;o.at=Array.from({length:T.lit},(_,i)=>{const a=k+i*6.283/T.lit;return[r2(hx+cos(a)*6.5),r2(hz+sin(a)*6.5),2.4]})}return o}
   in(){return[...this.who].filter(([,w])=>w.in)}
   leave(id){const w=this.who.get(id);if(w&&w.in){w.in=false;w.streak=0;this.dirty=true}}
   /* ---------- what the boss does ---------- */
@@ -82,21 +170,14 @@ export class Roam{
     for(const[id,w]of this.in()){const p=this.where(id),b=this.at();if(!p||hypot(p.x-b.x,p.z-b.z)>this.R.far){this.leave(id)}}
     if(t>=this.end)return this.finish(false);
     if(!this.in().length){this.alone=this.alone||t;if(t-this.alone>20e3)return this.finish(false)}else this.alone=0;
-    if(this.stone&&t>this.stone.end){this.stone=null;this.all({e:'stone',on:false,weak:0});this.dirty=true}
+    if(this.stone&&t>this.stone.end){this.stone=null;this.all({e:'stone',on:false,weak:0});this.dirty=true;if(this.boss.test&&this.boss.test.burst){this.act={t:t+3500};this.next=t+4500;this.all({e:'move',m:'burst',rings:1,in:1500,gap:0})}}
     if(this.act&&t>=this.act.t){const a=this.act;this.act=null;if(a.leaves&&this.shards.length<2){const c=a.leaves,s={i:++this.seq,x:c[0],z:c[1]};this.shards.push(s);this.all({e:'shard',s})}}
     if(!this.act&&t>=this.next)this.move(t);
     if(this.dirty&&t-(this.told||0)>400){this.told=t;this.state()}}
   move(t){const S=this.in().map(([id])=>this.where(id)).filter(Boolean);if(!S.length){this.next=t+1000;return}
-    const rage=this.stones,b=this.at(t),pick=S[this.rnd()*S.length|0],r2=v=>round(v*100)/100,close=S.filter(p=>hypot(p.x-b.x,p.z-b.z)<6).length;
-    const kinds=['slam','rain','ring','step'].filter(k=>k!==this.last&&(k!=='step'||close||hypot(pick.x-b.x,pick.z-b.z)>9)),kind=this.stone?(this.last==='ring'?'rain':'ring'):kinds[this.rnd()*kinds.length|0];this.last=kind;
-    const m={e:'move',m:kind,face:[r2(pick.x),r2(pick.z)]},warn=2900-rage*250;let long=warn;
-    if(kind==='slam')m.at=[[r2(pick.x),r2(pick.z),4.2]];
-    else if(kind==='rain'){m.at=S.slice(0,8).map(p=>[r2(p.x),r2(p.z),2.7]);for(let i=0;i<3+rage*2;i++){const a=this.rnd()*6.283,r=4+this.rnd()*11;m.at.push([r2(b.x+cos(a)*r),r2(b.z+sin(a)*r),2.7])}}
-    else if(kind==='ring'){m.rings=rage>1?2:1;long=1700+(m.rings-1)*1100+this.R.reach/this.R.speed*1000;m.in=1700;m.gap=1100}
-    else{// it walks up to somebody and stamps
-      const[hx,hz,hr]=this.home,d=hypot(pick.x-b.x,pick.z-b.z)||1,k=max(0,d-3)/d;let x=b.x+(pick.x-b.x)*k,z=b.z+(pick.z-b.z)*k;const o=hypot(x-hx,z-hz);if(o>hr){x=hx+(x-hx)*hr/o;z=hz+(z-hz)*hr/o}
-      this.to(x,z,2.6);const g=this.go;m.go={a:g.a,b:g.b,gone:0,ms:g.ms};m.at=[[r2(x),r2(z),5.6]];long=max(2600,g.ms+1300)}
-    if(m.in==null)m.in=long;this.act={t:t+long,leaves:m.at&&(kind==='slam'||kind==='rain')?m.at[m.at.length-1]:null};this.next=t+long+1900-rage*350;this.all(m)}
+    const pick=S[this.rnd()*S.length|0],b=this.at(t),K=(this.stone&&this.boss.calm||this.boss.moves).filter(k=>k!==this.last&&(!MOVES[k].can||MOVES[k].can(S,b,pick))),kind=K[this.rnd()*K.length|0]||this.boss.moves[0];this.last=kind;
+    const m={e:'move',m:kind,face:[r2(pick.x),r2(pick.z)],...MOVES[kind](this,{S,b,pick,rage:this.stones,t})},{leaves,rest=0}=m;delete m.leaves;delete m.rest;m.in=round(m.in);
+    const long=m.long||m.in;delete m.long;this.act={t:t+long,leaves};this.next=t+long+1900-this.stones*350+rest;this.all(m)}
   /* ---------- the end ---------- */
   finish(won){const G=this.R.gold,L=[...this.who].map(([id,w])=>({id,n:w.n,dmg:round(w.dmg),right:w.right,wrong:w.wrong,best:w.best,gold:0})).sort((a,b)=>b.dmg-a.dmg),top=L.length?L[0].dmg:0;
     L.forEach((r,i)=>{if(r.right<this.R.enough)return;r.gold=round((G.base+G.share*r.dmg/top)*(won?1:G.lost*(1-this.hp/this.top))/10)*10+(won&&!i&&L.length>1?G.top:0)});

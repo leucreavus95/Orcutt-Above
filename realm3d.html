@@ -61,24 +61,24 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612222326';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612222326';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222326';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222326';
-import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222326';
-import {foeSkin} from './realm-foeskin.js?v=202612222326';
-import {makeMaze} from './realm-maze.js?v=202612222326';
-import {makeMap} from './realm-map.js?v=202612222326';
-import {makeLife,lightWindows} from './realm-life.js?v=202612222326';
-import {makeMood} from './realm-mood.js?v=202612222326';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222326';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222326';
-import {makeRide} from './realm-ride.js?v=202612222326';
-import {makeRace} from './realm-racing.js?v=202612222326';
-import {makeFolk} from './realm-folk.js?v=202612222326';
-import {makeFriends} from './realm-friends.js?v=202612222326';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222326';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222326';
+import {kindOf,depth} from './realm-campart.js?v=202612222339';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612222339';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222339';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222339';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222339';
+import {foeSkin} from './realm-foeskin.js?v=202612222339';
+import {makeMaze} from './realm-maze.js?v=202612222339';
+import {makeMap} from './realm-map.js?v=202612222339';
+import {makeLife,lightWindows} from './realm-life.js?v=202612222339';
+import {makeMood} from './realm-mood.js?v=202612222339';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222339';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222339';
+import {makeRide} from './realm-ride.js?v=202612222339';
+import {makeRace} from './realm-racing.js?v=202612222339';
+import {makeFolk} from './realm-folk.js?v=202612222339';
+import {makeFriends} from './realm-friends.js?v=202612222339';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222339';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222339';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -139,6 +139,7 @@ function regAt(mx,my){const i=clamp(Math.round((mx-GX0)/GC),0,GW-1),j=clamp(Math
 const ROADS=D.edges.map(([a,b])=>{const A=NODE[a],Bn=NODE[b],p=W2(A.x,A.y),q=W2(Bn.x,Bn.y);return{a,b,ax:p[0],az:p[1],bx:q[0],bz:q[1]}});
 const LANES=Object.values(ROAMERS).flatMap(lanes);
 const MEADOWS=Object.values(ROAMERS).flatMap(b=>b.stops.map(s=>s.at));   // where the roaming bosses stop (realm-roamrules.js): x, z, how wide
+const bossWay=(x,z)=>MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2])||LANES.some(l=>segDist(x,z,...l)<LANE);
 const PADS=D.nodes.map(n=>{const[x,z]=W2(n.x,n.y);return{n,x,z}});
 // monster camps stand beside their places, on level ground (drawn by realm-camps.js)
 const VILLAGE=placeVillages(PADS),CAMPS=placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:(x,z)=>Math.min(...VILLAGE.map(q=>Math.min(boxGap(q,x,z),...q.walk.slice(1).map((w,i)=>segDist(x,z,...q.walk[i],...w)-1))))});   // near: how far it is to the next house or its path
@@ -480,7 +481,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612222326').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612222339').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -639,7 +640,7 @@ function buildDecor(){
     for(let t=0;t<200;t++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;const[x,z]=W2(mx,my);
       if(roadDist(x,z)<3.2||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.1))continue;
       grow(r,mx,my,x,z,s,rot,k);break}}
-  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z);if(MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2])||LANES.some(l=>segDist(x,z,...l)<LANE))return;   // a roaming boss's meadow and the lane it walks stay open. Nothing else moves for it
+  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z);if(bossWay(x,z))return;   // a roaming boss's meadow and the lane it walks stay open. Nothing else moves for it
       if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))return;   // room to stand around an ore rock and swing
       // keep: list a thing so it can be found by its id, taken away and put back. h: how tall it is
       const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
@@ -664,7 +665,7 @@ function buildDecor(){
   // They go in after everything else, so nothing that was already there moves.
   for(const[r,kind,want]of[['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
-      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
+      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||inVillage(x,z)||bossWay(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
       const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
       const oak=kind==='oldoak',k=oak?'oldoak':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
   const G={
