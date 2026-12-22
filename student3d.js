@@ -3,7 +3,7 @@
 // A look is {skin, hair, hairc, eyes, eyec, brows, nose, mouth, marks, beard, top:{m,c}, bottom:{m,c}, shoes:{m,c}, hat, eyewear, extra}: m is a model in models/student/, c its colours by part. The last three may be null.
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {makeFace} from './student-face.js?v=202612220626';
+import {makeFace} from './student-face.js?v=202612220643';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 const parse=async u=>{const b=await file(u);return new Promise((a,n)=>new GLTFLoader().parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];
@@ -52,12 +52,12 @@ export async function makeStudent(){
 const lights=S=>{S.add(new THREE.HemisphereLight('#ffffff','#b9a48f',2.1));const k=new THREE.DirectionalLight('#fff3df',2);k.position.set(1.2,2.2,3);const r=new THREE.DirectionalLight('#bcd4ff',1.1);r.position.set(-2,1.6,-1.8);S.add(k,r)};
 /* ---------- still pictures, drawn one at a time on one hidden canvas ---------- */
 // what each picture frames: [middle height, height shown, turn, how far in front of the middle it looks]
-export const VIEW={bust:[.865,.55,0],head:[.885,.33,.3],face:[.872,.215,0],eyes:[.862,.158,0],nose:[.832,.115,.4,.1],mouth:[.803,.115,0],chin:[.825,.26,.35],top:[.62,.42,.35],bottom:[.29,.56,.4],shoes:[.085,.25,.65],body:[.51,1.12,.3],hat:[.925,.36,.4],eyewear:[.87,.235,.4],extra:[.67,.36,.35],backpack:[.62,.42,3.6],wings:[.62,.72,3.45]};
+export const VIEW={bust:[.865,.55,0],head:[.885,.33,.3],face:[.872,.215,0],eyes:[.862,.158,0],nose:[.832,.115,.4,.1],mouth:[.803,.115,0],chin:[.825,.26,.35],top:[.62,.42,.35],bottom:[.29,.56,.4],shoes:[.085,.25,.65],boots:[.13,.33,.65],body:[.51,1.12,.3],hat:[.925,.36,.4],eyewear:[.87,.235,.4],extra:[.67,.36,.35],backpack:[.62,.42,3.6],wings:[.62,.72,3.45]};
 const WHOLE=['bust','body','hat','head'];   // these views stretch upward for tall hair or a tall hat
 let studio=null,queue=Promise.resolve();
 const open=()=>studio??=(async()=>{const st=await makeStudent(),R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(400,440,false);const S=new THREE.Scene();lights(S);S.add(st.root);st.clips.idle.play();st.mixer.update(.01);return{st,R,S,cam:new THREE.OrthographicCamera(-1,1,1,-1,.1,10)}})().catch(e=>{studio=null;throw e});
 export function picture(look,view='bust'){
-  const job=queue.then(async()=>{const{st,R,S,cam}=await open();let[y,h,yaw,z=0]=VIEW[view];await st.set(look);if(WHOLE.includes(view)){const low=y-h/2,far=st.reach(),top=Math.max(y+h/2,far.top+.015);y=(low+top)/2;h=top-low;if(view==='head')h=Math.max(h,far.side*2.2)}const w=h*400/440;Object.assign(cam,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});cam.updateProjectionMatrix();const x=view==='shoes'?.0:0;cam.position.set(x+Math.sin(yaw)*3,y+(view==='shoes'?.9:.12),z+Math.cos(yaw)*3);cam.lookAt(x,y,z);R.render(S,cam);const u=R.domElement.toDataURL('image/webp',.88);await new Promise(r=>setTimeout(r));return u});
+  const job=queue.then(async()=>{const{st,R,S,cam}=await open();let[y,h,yaw,z=0]=VIEW[view];await st.set(look);if(WHOLE.includes(view)){const low=y-h/2,far=st.reach(),top=Math.max(y+h/2,far.top+.015);y=(low+top)/2;h=top-low;if(view==='head')h=Math.max(h,far.side*2.2)}const w=h*400/440;Object.assign(cam,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});cam.updateProjectionMatrix();const x=0;cam.position.set(x+Math.sin(yaw)*3,y+(view==='shoes'||view==='boots'?.9:.12),z+Math.cos(yaw)*3);cam.lookAt(x,y,z);R.render(S,cam);const u=R.domElement.toDataURL('image/webp',.88);await new Promise(r=>setTimeout(r));return u});
   queue=job.catch(()=>{});return job}
 /* ---------- a figure that turns by dragging, for the Locker and the shop ---------- */
 export async function stage(box,look,opt={}){

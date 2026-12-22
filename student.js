@@ -58,6 +58,59 @@ const WEAR=[
  {id:'bottom-joggers-green',slot:'bottom',name:'Green joggers',rarity:'common',price:55,d:{m:'joggers',c1:'#33553f',c:{main:'#33553f',trim:'#e3c46a'}}},
  {id:'bottom-joggers-uv',slot:'bottom',name:'Ultraviolet joggers',rarity:'rare',price:130,d:{m:'joggers',c1:'#3a2572',c:{main:'#3a2572',trim:'#8ff0e0'}}},
  {id:'bottom-joggers-gold',slot:'bottom',name:'Gold stripe joggers',rarity:'epic',price:null,d:{m:'joggers',c1:'#1f1d24',c:{main:'#1f1d24',trim:'#d9a93a'}}},
+ {id:'bottom-jeans-blue',slot:'bottom',name:'Blue jeans',rarity:'common',free:true,d:{m:'jeans',c1:'#41648f',c:{main:'#41648f',trim:'#35547b',cuff:'#9db7d3',seam:'#d9a24a'}}},
+ {id:'bottom-jeans-dark',slot:'bottom',name:'Dark jeans',rarity:'common',price:55,d:{m:'jeans',c1:'#27354f',c:{main:'#27354f',trim:'#1e2a40',cuff:'#7f93b0',seam:'#c98f3f'}}},
+ {id:'bottom-jeans-light',slot:'bottom',name:'Light jeans',rarity:'common',price:55,d:{m:'jeans',c1:'#86a7c7',c:{main:'#86a7c7',trim:'#6f90b1',cuff:'#d5e2ee',seam:'#f0ead8'}}},
+ {id:'bottom-jeans-black',slot:'bottom',name:'Black jeans',rarity:'common',price:55,d:{m:'jeans',c1:'#2a2a30',c:{main:'#2a2a30',trim:'#1f1f24',cuff:'#5b5b66',seam:'#8b8b96'}}},
+ {id:'bottom-jeans-rose',slot:'bottom',name:'Rose jeans',rarity:'rare',price:120,d:{m:'jeans',c1:'#c9828f',c:{main:'#c9828f',trim:'#b06d7a',cuff:'#f3d9dc',seam:'#fff1e6'}}},
+ {id:'bottom-leggings-black',slot:'bottom',name:'Black leggings',rarity:'common',free:true,d:{m:'leggings',c1:'#2b2b36',c:{main:'#2b2b36',trim:'#3d3d4b'}}},
+ {id:'bottom-leggings-navy',slot:'bottom',name:'Navy leggings',rarity:'common',price:45,d:{m:'leggings',c1:'#26345c',c:{main:'#26345c',trim:'#1b2747'}}},
+ {id:'bottom-leggings-plum',slot:'bottom',name:'Plum leggings',rarity:'common',price:45,d:{m:'leggings',c1:'#5a2f5c',c:{main:'#5a2f5c',trim:'#432244'}}},
+ {id:'bottom-leggings-forest',slot:'bottom',name:'Forest leggings',rarity:'common',price:45,d:{m:'leggings',c1:'#2f5140',c:{main:'#2f5140',trim:'#223d30'}}},
+ {id:'bottom-sportleggings-pink',slot:'bottom',name:'Pink stripe leggings',rarity:'common',price:55,d:{m:'sportleggings',c1:'#2a3350',c:{main:'#2a3350',trim:'#ff7aa8'}}},
+ {id:'bottom-sportleggings-teal',slot:'bottom',name:'Teal stripe leggings',rarity:'common',price:55,d:{m:'sportleggings',c1:'#2c2c34',c:{main:'#2c2c34',trim:'#4fd0c4'}}},
+ {id:'bottom-sportleggings-sun',slot:'bottom',name:'Sunny stripe leggings',rarity:'common',price:55,d:{m:'sportleggings',c1:'#33363f',c:{main:'#33363f',trim:'#f2c14e'}}},
+ {id:'bottom-sportleggings-uv',slot:'bottom',name:'Ultraviolet leggings',rarity:'rare',price:130,d:{m:'sportleggings',c1:'#3a2572',c:{main:'#3a2572',trim:'#8ff0e0'}}},
+ {id:'bottom-sportleggings-flame',slot:'bottom',name:'Flame leggings',rarity:'epic',price:null,d:{m:'sportleggings',c1:'#241c22',c:{main:'#241c22',trim:'#ff6a2b'}}},
+ {id:'bottom-bikeshorts-black',slot:'bottom',name:'Black bike shorts',rarity:'common',price:40,d:{m:'bikeshorts',c1:'#2b2b36',c:{main:'#2b2b36',trim:'#4a4a5a'}}},
+ {id:'bottom-bikeshorts-blue',slot:'bottom',name:'Blue bike shorts',rarity:'common',price:40,d:{m:'bikeshorts',c1:'#2c4f8f',c:{main:'#2c4f8f',trim:'#1f3a6d'}}},
+ {id:'bottom-bikeshorts-berry',slot:'bottom',name:'Berry bike shorts',rarity:'common',price:40,d:{m:'bikeshorts',c1:'#8a2f5c',c:{main:'#8a2f5c',trim:'#6b2146'}}},
+ {id:'bottom-wideleg-sand',slot:'bottom',name:'Sand wide pants',rarity:'common',price:55,d:{m:'wideleg',c1:'#c9b28a',c:{main:'#c9b28a',trim:'#a98f66'}}},
+ {id:'bottom-wideleg-black',slot:'bottom',name:'Black wide pants',rarity:'common',price:55,d:{m:'wideleg',c1:'#2a2a31',c:{main:'#2a2a31',trim:'#3e3e48'}}},
+ {id:'bottom-wideleg-sage',slot:'bottom',name:'Sage wide pants',rarity:'common',price:55,d:{m:'wideleg',c1:'#8a9d7c',c:{main:'#8a9d7c',trim:'#6d8060'}}},
+ {id:'bottom-wideleg-cream',slot:'bottom',name:'Cream wide pants',rarity:'rare',price:120,d:{m:'wideleg',c1:'#ece4d2',c:{main:'#ece4d2',trim:'#c9bc9f'}}},
+ {id:'bottom-flares-brown',slot:'bottom',name:'Brown flares',rarity:'common',price:55,d:{m:'flares',c1:'#54402f',c:{main:'#54402f',trim:'#d9a35a'}}},
+ {id:'bottom-flares-denim',slot:'bottom',name:'Denim flares',rarity:'common',price:55,d:{m:'flares',c1:'#3f638f',c:{main:'#3f638f',trim:'#d9a24a'}}},
+ {id:'bottom-flares-disco',slot:'bottom',name:'Disco flares',rarity:'rare',price:130,d:{m:'flares',c1:'#6b2f8f',c:{main:'#6b2f8f',trim:'#f2c14e'}}},
+ {id:'bottom-flares-star',slot:'bottom',name:'Starlight flares',rarity:'epic',price:null,d:{m:'flares',c1:'#23285a',c:{main:'#23285a',trim:'#b9d4ff'}}},
+ {id:'bottom-cargos-olive',slot:'bottom',name:'Olive cargo pants',rarity:'common',price:55,d:{m:'cargos',c1:'#7b8055',c:{main:'#7b8055',trim:'#5d6140',pocket:'#6d724b'}}},
+ {id:'bottom-cargos-khaki',slot:'bottom',name:'Khaki cargo pants',rarity:'common',price:55,d:{m:'cargos',c1:'#b4986a',c:{main:'#b4986a',trim:'#927a51',pocket:'#a48a5e'}}},
+ {id:'bottom-cargos-black',slot:'bottom',name:'Black cargo pants',rarity:'common',price:55,d:{m:'cargos',c1:'#2d2d33',c:{main:'#2d2d33',trim:'#1f1f24',pocket:'#3b3b43'}}},
+ {id:'bottom-cargos-storm',slot:'bottom',name:'Storm cargo pants',rarity:'rare',price:130,d:{m:'cargos',c1:'#56687a',c:{main:'#56687a',trim:'#3e4d5c',pocket:'#48596a'}}},
+ {id:'bottom-pleated-navy',slot:'bottom',name:'Navy pleated skirt',rarity:'common',free:true,d:{m:'pleated',c1:'#2a3a63',c:{main:'#2a3a63',trim:'#f0eee4',under:'#23262f'}}},
+ {id:'bottom-pleated-black',slot:'bottom',name:'Black pleated skirt',rarity:'common',price:50,d:{m:'pleated',c1:'#2c2c34',c:{main:'#2c2c34',trim:'#8b8b96',under:'#1f1f25'}}},
+ {id:'bottom-pleated-wine',slot:'bottom',name:'Wine pleated skirt',rarity:'common',price:50,d:{m:'pleated',c1:'#7a2438',c:{main:'#7a2438',trim:'#f0dfb8',under:'#2b2b33'}}},
+ {id:'bottom-pleated-white',slot:'bottom',name:'White pleated skirt',rarity:'rare',price:120,d:{m:'pleated',c1:'#ece8de',c:{main:'#ece8de',trim:'#2f66b0',under:'#3a3f4d'}}},
+ {id:'bottom-plaid-red',slot:'bottom',name:'Red plaid skirt',rarity:'common',price:60,d:{m:'plaid',c1:'#8a2f38',c:{main:'#8a2f38',trim:'#f0dfb8',plaid:'#23304f',under:'#2b2b33'}}},
+ {id:'bottom-plaid-green',slot:'bottom',name:'Green plaid skirt',rarity:'common',price:60,d:{m:'plaid',c1:'#2f5a44',c:{main:'#2f5a44',trim:'#f0dfb8',plaid:'#1d2f4a',under:'#2b2b33'}}},
+ {id:'bottom-plaid-blue',slot:'bottom',name:'Blue plaid skirt',rarity:'common',price:60,d:{m:'plaid',c1:'#3a5a94',c:{main:'#3a5a94',trim:'#f4f1ea',plaid:'#1c2747',under:'#2b2b33'}}},
+ {id:'bottom-plaid-candy',slot:'bottom',name:'Candy plaid skirt',rarity:'rare',price:130,d:{m:'plaid',c1:'#d9789a',c:{main:'#d9789a',trim:'#fff3f7',plaid:'#7a4fa0',under:'#4a3350'}}},
+ {id:'bottom-aline-rose',slot:'bottom',name:'Rose skirt',rarity:'common',price:45,d:{m:'aline',c1:'#d98aa5',c:{main:'#d98aa5',trim:'#b9657f',under:'#3a2f38'}}},
+ {id:'bottom-aline-sky',slot:'bottom',name:'Sky skirt',rarity:'common',price:45,d:{m:'aline',c1:'#7fb0d6',c:{main:'#7fb0d6',trim:'#5f91b8',under:'#2f3947'}}},
+ {id:'bottom-aline-sunny',slot:'bottom',name:'Sunny skirt',rarity:'common',price:45,d:{m:'aline',c1:'#e3b545',c:{main:'#e3b545',trim:'#bf9130',under:'#3b3426'}}},
+ {id:'bottom-aline-black',slot:'bottom',name:'Black skirt',rarity:'common',price:45,d:{m:'aline',c1:'#2c2c34',c:{main:'#2c2c34',trim:'#45444f',under:'#1f1f25'}}},
+ {id:'bottom-denimskirt-blue',slot:'bottom',name:'Denim skirt',rarity:'common',price:50,d:{m:'denimskirt',c1:'#4f76a5',c:{main:'#4f76a5',trim:'#41648f',seam:'#d9a24a',under:'#2b2b33'}}},
+ {id:'bottom-denimskirt-dark',slot:'bottom',name:'Dark denim skirt',rarity:'common',price:50,d:{m:'denimskirt',c1:'#2b3b58',c:{main:'#2b3b58',trim:'#212e47',seam:'#c98f3f',under:'#22232a'}}},
+ {id:'bottom-denimskirt-white',slot:'bottom',name:'White denim skirt',rarity:'rare',price:120,d:{m:'denimskirt',c1:'#e6e6e2',c:{main:'#e6e6e2',trim:'#cfcfca',seam:'#b0a58c',under:'#4a4a52'}}},
+ {id:'bottom-ruffle-lilac',slot:'bottom',name:'Lilac ruffle skirt',rarity:'rare',price:140,d:{m:'ruffle',c1:'#c9a7e0',c:{main:'#c9a7e0',trim:'#e3cdf2',frill:'#d3b5e8',under:'#4a3a57'}}},
+ {id:'bottom-ruffle-coral',slot:'bottom',name:'Coral ruffle skirt',rarity:'rare',price:140,d:{m:'ruffle',c1:'#e8836f',c:{main:'#e8836f',trim:'#f7c3b2',frill:'#ee9886',under:'#4d302c'}}},
+ {id:'bottom-ruffle-mint',slot:'bottom',name:'Mint ruffle skirt',rarity:'rare',price:140,d:{m:'ruffle',c1:'#8fd0b8',c:{main:'#8fd0b8',trim:'#d3f0e4',frill:'#a3dcc7',under:'#2f4a42'}}},
+ {id:'bottom-ruffle-aurora',slot:'bottom',name:'Aurora ruffle skirt',rarity:'epic',price:null,d:{m:'ruffle',c1:'#4b3fa0',c:{main:'#4b3fa0',trim:'#8ff0e0',frill:'#7a5fd0',under:'#26214a'}}},
+ {id:'bottom-midi-green',slot:'bottom',name:'Green long skirt',rarity:'common',price:60,d:{m:'midi',c1:'#4a7a5c',c:{main:'#4a7a5c',trim:'#365c44',under:'#2b2b33'}}},
+ {id:'bottom-midi-navy',slot:'bottom',name:'Navy long skirt',rarity:'common',price:60,d:{m:'midi',c1:'#2c3c66',c:{main:'#2c3c66',trim:'#1f2b4c',under:'#23262f'}}},
+ {id:'bottom-midi-rust',slot:'bottom',name:'Rust long skirt',rarity:'common',price:60,d:{m:'midi',c1:'#a85a35',c:{main:'#a85a35',trim:'#854425',under:'#33271f'}}},
+ {id:'bottom-midi-royal',slot:'bottom',name:'Royal long skirt',rarity:'epic',price:300,lvl:4,d:{m:'midi',c1:'#5a2a86',c:{main:'#5a2a86',trim:'#e8b33a',under:'#2a1b3d'}}},
+ {id:'bottom-midi-gold',slot:'bottom',name:'Golden long skirt',rarity:'legendary',price:null,d:{m:'midi',c1:'#c9952b',c:{main:'#c9952b',trim:'#fff0c9',under:'#3d2c10'}}},
  {id:'shoes-academy-brown',slot:'shoes',name:'Academy boots',rarity:'common',free:true,d:{m:'academy',c1:'#3a2a24',c:{main:'#3a2a24',sole:'#e0d2ab',lace:'#1d1512'}}},
  {id:'shoes-academy-tan',slot:'shoes',name:'Tan boots',rarity:'common',price:60,d:{m:'academy',c1:'#9a6b3c',c:{main:'#9a6b3c',sole:'#e6d6b2',lace:'#4a2f1a'}}},
  {id:'shoes-academy-black',slot:'shoes',name:'Black boots',rarity:'common',price:60,d:{m:'academy',c1:'#232228',c:{main:'#232228',sole:'#6a6870',lace:'#131217'}}},
@@ -72,6 +125,48 @@ const WEAR=[
  {id:'shoes-sneakers-sun',slot:'shoes',name:'Sunny sneakers',rarity:'rare',price:130,d:{m:'sneakers',c1:'#e6b32e',c:{main:'#e6b32e',sole:'#2a2830',lace:'#2a2830'}}},
  {id:'shoes-sneakers-candy',slot:'shoes',name:'Candy sneakers',rarity:'rare',price:130,d:{m:'sneakers',c1:'#d9689a',c:{main:'#d9689a',sole:'#cfeff0',lace:'#fff3f7'}}},
  {id:'shoes-sneakers-night',slot:'shoes',name:'Midnight sneakers',rarity:'epic',price:300,lvl:4,d:{m:'sneakers',c1:'#2a2350',c:{main:'#2a2350',sole:'#8ff0e0',lace:'#f2c14e'}}},
+ {id:'shoes-hightops-black',slot:'shoes',name:'Black high-tops',rarity:'common',free:true,d:{m:'hightops',c1:'#26252c',c:{main:'#26252c',sole:'#f3efe4',lace:'#f3efe4',trim:'#f3efe4'}}},
+ {id:'shoes-hightops-red',slot:'shoes',name:'Red high-tops',rarity:'common',price:60,d:{m:'hightops',c1:'#b83232',c:{main:'#b83232',sole:'#f3efe4',lace:'#f3efe4',trim:'#f3efe4'}}},
+ {id:'shoes-hightops-sky',slot:'shoes',name:'Sky high-tops',rarity:'common',price:60,d:{m:'hightops',c1:'#6aa6d6',c:{main:'#6aa6d6',sole:'#f3efe4',lace:'#f3efe4',trim:'#f3efe4'}}},
+ {id:'shoes-hightops-lilac',slot:'shoes',name:'Lilac high-tops',rarity:'rare',price:130,d:{m:'hightops',c1:'#a98ad0',c:{main:'#a98ad0',sole:'#f7f1fb',lace:'#fff6d8',trim:'#f2c14e'}}},
+ {id:'shoes-hightops-champ',slot:'shoes',name:'Champion high-tops',rarity:'epic',price:null,d:{m:'hightops',c1:'#1c1a22',c:{main:'#1c1a22',sole:'#e8b33a',lace:'#e8b33a',trim:'#e8b33a'}}},
+ {id:'shoes-runners-blue',slot:'shoes',name:'Blue running shoes',rarity:'common',price:70,d:{m:'runners',c1:'#2f7fc4',c:{main:'#2f7fc4',sole:'#f3efe4',lace:'#f3efe4',trim:'#f28a2e'}}},
+ {id:'shoes-runners-pink',slot:'shoes',name:'Pink running shoes',rarity:'common',price:70,d:{m:'runners',c1:'#e07aa0',c:{main:'#e07aa0',sole:'#f7f3ee',lace:'#f7f3ee',trim:'#5fc9c0'}}},
+ {id:'shoes-runners-grey',slot:'shoes',name:'Grey running shoes',rarity:'common',price:70,d:{m:'runners',c1:'#7f858e',c:{main:'#7f858e',sole:'#f0f0ee',lace:'#f0f0ee',trim:'#c8f04a'}}},
+ {id:'shoes-runners-comet',slot:'shoes',name:'Comet running shoes',rarity:'epic',price:300,lvl:4,d:{m:'runners',c1:'#2a2350',c:{main:'#2a2350',sole:'#8ff0e0',lace:'#8ff0e0',trim:'#ff7ad0'}}},
+ {id:'shoes-rainboots-yellow',slot:'shoes',name:'Yellow rain boots',rarity:'common',price:60,d:{m:'rainboots',c1:'#f0bd1c',c:{main:'#f0bd1c',sole:'#2f3238',trim:'#d99f0f'}}},
+ {id:'shoes-rainboots-red',slot:'shoes',name:'Red rain boots',rarity:'common',price:60,d:{m:'rainboots',c1:'#c43d3d',c:{main:'#c43d3d',sole:'#2f2426',trim:'#9c2a2a'}}},
+ {id:'shoes-rainboots-green',slot:'shoes',name:'Frog green rain boots',rarity:'common',price:60,d:{m:'rainboots',c1:'#5a9a48',c:{main:'#5a9a48',sole:'#2c3a28',trim:'#417535'}}},
+ {id:'shoes-rainboots-lilac',slot:'shoes',name:'Lilac rain boots',rarity:'rare',price:130,d:{m:'rainboots',c1:'#a98ad0',c:{main:'#a98ad0',sole:'#4a3a63',trim:'#8468b0'}}},
+ {id:'shoes-kneeboots-brown',slot:'shoes',name:'Brown tall boots',rarity:'common',price:75,d:{m:'kneeboots',c1:'#5b3a28',c:{main:'#5b3a28',sole:'#2c1c15',trim:'#7d5236'}}},
+ {id:'shoes-kneeboots-black',slot:'shoes',name:'Black tall boots',rarity:'common',price:75,d:{m:'kneeboots',c1:'#2a2930',c:{main:'#2a2930',sole:'#17161b',trim:'#4b4a55'}}},
+ {id:'shoes-kneeboots-cream',slot:'shoes',name:'Cream tall boots',rarity:'rare',price:150,d:{m:'kneeboots',c1:'#e2d8c4',c:{main:'#e2d8c4',sole:'#8a6d4b',trim:'#b99f78'}}},
+ {id:'shoes-kneeboots-ruby',slot:'shoes',name:'Ruby tall boots',rarity:'epic',price:null,d:{m:'kneeboots',c1:'#8e1f33',c:{main:'#8e1f33',sole:'#2a1116',trim:'#e8b33a'}}},
+ {id:'shoes-furboots-tan',slot:'shoes',name:'Tan fuzzy boots',rarity:'common',price:75,d:{m:'furboots',c1:'#b87d45',c:{main:'#b87d45',sole:'#f0e4cc',fur:'#f4ead6',trim:'#8a5a30'}}},
+ {id:'shoes-furboots-grey',slot:'shoes',name:'Grey fuzzy boots',rarity:'common',price:75,d:{m:'furboots',c1:'#82858d',c:{main:'#82858d',sole:'#e6e6e4',fur:'#f3f2ef',trim:'#5e6169'}}},
+ {id:'shoes-furboots-pink',slot:'shoes',name:'Pink fuzzy boots',rarity:'rare',price:150,d:{m:'furboots',c1:'#d98aa5',c:{main:'#d98aa5',sole:'#fff1f4',fur:'#fff6f8',trim:'#b9657f'}}},
+ {id:'shoes-furboots-frost',slot:'shoes',name:'Frost fuzzy boots',rarity:'epic',price:null,d:{m:'furboots',c1:'#7fc4e0',c:{main:'#7fc4e0',sole:'#f2fbff',fur:'#ffffff',trim:'#4f8fb8'}}},
+ {id:'shoes-flats-rose',slot:'shoes',name:'Rose bow flats',rarity:'common',free:true,d:{m:'flats',c1:'#d9688a',c:{main:'#d9688a',sole:'#5a2438',bow:'#f3a8bf'}}},
+ {id:'shoes-flats-black',slot:'shoes',name:'Black bow flats',rarity:'common',price:50,d:{m:'flats',c1:'#2a2930',c:{main:'#2a2930',sole:'#17161b',bow:'#55545f'}}},
+ {id:'shoes-flats-cream',slot:'shoes',name:'Cream bow flats',rarity:'common',price:50,d:{m:'flats',c1:'#e8dcc6',c:{main:'#e8dcc6',sole:'#8a6d4b',bow:'#c9a57a'}}},
+ {id:'shoes-flats-ruby',slot:'shoes',name:'Ruby slippers',rarity:'rare',price:140,d:{m:'flats',c1:'#b3182f',c:{main:'#b3182f',sole:'#4a0d18',bow:'#ff5a6e'}}},
+ {id:'shoes-maryjanes-black',slot:'shoes',name:'Black Mary Janes',rarity:'common',price:60,d:{m:'maryjanes',c1:'#26222a',c:{main:'#26222a',sole:'#17151b',trim:'#d9b45a',sock:'#f4f1ea'}}},
+ {id:'shoes-maryjanes-wine',slot:'shoes',name:'Wine Mary Janes',rarity:'common',price:60,d:{m:'maryjanes',c1:'#6b2033',c:{main:'#6b2033',sole:'#2b1118',trim:'#d9b45a',sock:'#f4ead6'}}},
+ {id:'shoes-maryjanes-navy',slot:'shoes',name:'Navy Mary Janes',rarity:'common',price:60,d:{m:'maryjanes',c1:'#26355c',c:{main:'#26355c',sole:'#141c33',trim:'#e6e9f2',sock:'#f2b8c8'}}},
+ {id:'shoes-maryjanes-mint',slot:'shoes',name:'Mint Mary Janes',rarity:'rare',price:130,d:{m:'maryjanes',c1:'#7cc4ac',c:{main:'#7cc4ac',sole:'#3a6a5b',trim:'#fff0c9',sock:'#fff6e6'}}},
+ {id:'shoes-sandals-brown',slot:'shoes',name:'Brown sandals',rarity:'common',price:45,d:{m:'sandals',c1:'#a86b3c',c:{main:'#a86b3c',sole:'#e0c196',trim:'#e9c46a'}}},
+ {id:'shoes-sandals-white',slot:'shoes',name:'White sandals',rarity:'common',price:45,d:{m:'sandals',c1:'#ece8de',c:{main:'#ece8de',sole:'#c9a57a',trim:'#e9c46a'}}},
+ {id:'shoes-sandals-hero',slot:'shoes',name:'Golden hero sandals',rarity:'rare',price:140,d:{m:'sandals',c1:'#d9a93a',c:{main:'#d9a93a',sole:'#6b4524',trim:'#fff0c9'}}},
+ {id:'shoes-slides-blue',slot:'shoes',name:'Blue slides',rarity:'common',free:true,d:{m:'slides',c1:'#2f4f8f',c:{main:'#2f4f8f',sole:'#26282f',trim:'#f4f1ea'}}},
+ {id:'shoes-slides-black',slot:'shoes',name:'Black slides',rarity:'common',price:40,d:{m:'slides',c1:'#2c2c34',c:{main:'#2c2c34',sole:'#1a1a1f',trim:'#f4f1ea'}}},
+ {id:'shoes-slides-pink',slot:'shoes',name:'Pink slides',rarity:'common',price:40,d:{m:'slides',c1:'#e07aa0',c:{main:'#e07aa0',sole:'#f7e6ec',trim:'#fff6f8'}}},
+ {id:'shoes-slides-lime',slot:'shoes',name:'Lime slides',rarity:'common',price:40,d:{m:'slides',c1:'#8fc43a',c:{main:'#8fc43a',sole:'#2c3a1c',trim:'#f4f1ea'}}},
+ {id:'shoes-loafers-brown',slot:'shoes',name:'Brown loafers',rarity:'common',price:60,d:{m:'loafers',c1:'#7a4a30',c:{main:'#7a4a30',sole:'#33201a',trim:'#d9b45a'}}},
+ {id:'shoes-loafers-black',slot:'shoes',name:'Black loafers',rarity:'common',price:60,d:{m:'loafers',c1:'#2a2930',c:{main:'#2a2930',sole:'#17161b',trim:'#d9b45a'}}},
+ {id:'shoes-loafers-wine',slot:'shoes',name:'Wine loafers',rarity:'rare',price:130,d:{m:'loafers',c1:'#6b2033',c:{main:'#6b2033',sole:'#2b1118',trim:'#e9d8a6'}}},
+ {id:'shoes-bunny-white',slot:'shoes',name:'Bunny slippers',rarity:'rare',price:150,d:{m:'bunny',c1:'#f1ece6',c:{main:'#f1ece6',sole:'#d9b8c0',trim:'#f29ab2',lace:'#2a2430'}}},
+ {id:'shoes-bunny-pink',slot:'shoes',name:'Pink bunny slippers',rarity:'rare',price:150,d:{m:'bunny',c1:'#f0a9be',c:{main:'#f0a9be',sole:'#b9657f',trim:'#fff1f4',lace:'#3a2430'}}},
+ {id:'shoes-bunny-night',slot:'shoes',name:'Moon bunny slippers',rarity:'epic',price:null,d:{m:'bunny',c1:'#4a4585',c:{main:'#4a4585',sole:'#2a2350',trim:'#b9d4ff',lace:'#ffe08a'}}},
  {id:'hat-none',slot:'hat',name:'No hat',rarity:'common',free:true,d:{m:null}},
  {id:'hat-beanie-blue',slot:'hat',name:'Blue beanie',rarity:'common',price:45,d:{m:'beanie',c1:'#2f5fa8',c:{main:'#2f5fa8',trim:'#e8e2d0'}}},
  {id:'hat-beanie-red',slot:'hat',name:'Red beanie',rarity:'common',price:45,d:{m:'beanie',c1:'#a8332c',c:{main:'#a8332c',trim:'#efe3cc'}}},
@@ -153,7 +248,7 @@ function lookOf(eq){const a={...lookA(eq)},w=s=>{const d=wornOf(eq,s).d;return d
   for(const k in LOOK3)if(!(a[k]in LOOK3[k]))a[k]=''in LOOK3[k]&&k!=='hair'?'':'A';
   return{skin:(SKIN3[a.skin]||SKIN3[1])[0],hair:a.hair,hairc:HAIRC[a.hairc]||HAIRC[0],eyes:a.eyes,eyec:EYEC[a.eyec]||EYEC[0],brows:a.brows,nose:a.nose,mouth:a.mouth,marks:a.marks,beard:a.beard,top:w('top'),bottom:w('bottom'),shoes:w('shoes'),hat:w('hat'),eyewear:w('eyewear'),extra:w('extra')}}
 // things on the back are pictured from behind
-const BACKWEAR=['backpack','wings'],itemView=i=>i.slot==='extra'&&BACKWEAR.includes(i.d.m)?i.d.m:i.slot;
+const BACKWEAR=['backpack','wings'],TALLBOOTS=['rainboots','kneeboots','furboots'],itemView=i=>i.slot==='extra'&&BACKWEAR.includes(i.d.m)?i.d.m:i.slot==='shoes'&&TALLBOOTS.includes(i.d.m)?'boots':i.slot;
 const GIRL_HAIR='DDEEFFCCHHIJKQQR',BOY_HAIR='AAABBBCCFGGLMMOP';
 function randLook(g){const r=n=>Math.random()*n|0,one=a=>a[r(a.length)],s=one(START3);
   return{a:{skin:r(SKIN3.length),hair:one(g==='f'?GIRL_HAIR:BOY_HAIR),hairc:Math.random()<.92?r(4):r(HAIRC.length),eyes:one(g==='f'?'ABCDEFGIJKL':'ABCDEFGHIKL'),eyec:r(EYEC.length),brows:one(g==='f'?'AACDFHKL':'ABBCFGIL'),nose:one('ABCDEFGHIJKL'),mouth:one('AAACEFGHILN'),marks:Math.random()<.7?'':one('ABCDE'),beard:''},top:s[0],bottom:s[1],shoes:s[2]}}
@@ -173,7 +268,7 @@ function refundOld(s){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&!ITEM[i
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
 const AVP={v:7,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
-const av3d=()=>AVP.mod??=import('./student3d.js?v=202612220626').catch(e=>{AVP.mod=null;throw e});
+const av3d=()=>AVP.mod??=import('./student3d.js?v=202612220643').catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};
@@ -183,7 +278,7 @@ function avTrim(l,view){const ware=(m,c)=>({m,c}),bare={hat:null,eyewear:null,ex
   if(view==='top')return{...l,...plain,bottom:charcoal,shoes:null};
   if(view==='extra'||BACKWEAR.includes(view))return{...l,...plain,hair:view==='extra'?'':'A',extra:l.extra,bottom:charcoal,shoes:null};
   if(view==='bottom')return{...l,...plain,top:ware('tee',ITEM['top-tee-white'].d.c),shoes:ware('sneakers',ITEM['shoes-sneakers-white'].d.c)};
-  if(view==='shoes')return{...l,...plain,top:null,bottom:ware('shorts',ITEM['bottom-shorts-khaki'].d.c)};
+  if(view==='shoes'||view==='boots')return{...l,...plain,top:null,bottom:ware('shorts',ITEM['bottom-shorts-khaki'].d.c)};
   if(['face','eyes','nose','mouth','chin'].includes(view))return{...l,...bare,hair:'',top:null,bottom:null,shoes:null};
   if(view==='head')return{...l,...bare,bottom:null,shoes:null};
   if(view==='hat'||view==='eyewear')return{...l,extra:null,bottom:null,shoes:null};
