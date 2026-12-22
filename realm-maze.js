@@ -6,9 +6,9 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612220635';
-import {FORGE} from './realm-mazeforge.js?v=202612220635';
-import {GROTTO} from './realm-mazetide.js?v=202612220635';
+import {GALE} from './realm-mazegale.js?v=202612220639';
+import {FORGE} from './realm-mazeforge.js?v=202612220639';
+import {GROTTO} from './realm-mazetide.js?v=202612220639';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -67,7 +67,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     for(let i=0;i<n;i++)for(let j=0;j<R-1;j++){const a=b+i*R+j,c=a+R;Q.flip?L.i.push(a,a+1,c,a+1,c+1,c):L.i.push(a,c,a+1,a+1,c,c+1)}};
   // the sides of a hole cut into the floor: f is above 0 in the hole. They lean out a little on the way down.
   const bank=(L,f,x0,z0,x1,z1)=>{for(const ring of grid((x,z)=>Math.max(f(x,z),floorAt(x,z)-.9),x0,z0,x1,z1,.4).rings(0)){const n=ring.length,k=L.p.length/3;let s=0;for(let i=0;i<=n;i++){const[x,z]=ring[i%n],[u,v]=ring[(i+1)%n],[p,q]=ring[(i+n-1)%n],nx=v-q,nz=-(u-p),l=Math.hypot(nx,nz)||1;
-        for(const y of[0,-2.4])vert(L,x-(y?-.25:0)*nx/l,y,z-(y?-.25:0)*nz/l,nx/l,.2,nz/l,s/2.4,y/2.4);s+=Math.hypot(u-x,v-z)}for(let i=0;i<n;i++){const a=k+i*2;L.i.push(a,a+1,a+2,a+2,a+1,a+3)}}};
+        for(const y of[0,-2.4])vert(L,x-(y?-.25:0)*nx/l,y,z-(y?-.25:0)*nz/l,nx/l,.2,nz/l,s/2.4,y/2.4);s+=Math.hypot(u-x,v-z)}for(let i=0;i<n;i++){const a=k+i*2,q=ring[i],r=ring[(i+1)%n];if(Math.hypot(q[0]-r[0],q[1]-r[1])<1)L.i.push(a,a+1,a+2,a+2,a+1,a+3)}}};   // a line cut off by the edge of the search is not closed across the floor
   const hedgeBox=(w,h,d,x,y,z)=>{const q=new THREE.BoxGeometry(w,h,d),a=q.attributes.position,n=q.attributes.normal,u=q.attributes.uv;for(let i=0;i<a.count;i++){const X=a.getX(i)+x,Y=a.getY(i)+y,Z=a.getZ(i)+z;n.getY(i)?u.setXY(i,X/2.2,Z/2.2):u.setXY(i,(n.getX(i)?Z:X)/2.2,Y/2.2)}
     q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(a.count*3).fill(.8),3));return G(q,leaf,x,y,z)};
   const HEDGE=[[.06,WALL-.14,.95,-.3,.42],[-.1,WALL+.06,1,.1,.62],[-.08,WALL+.24,.8,.6,.85],[.12,WALL+.38,.35,.94,.98],[.5,WALL+.42,.05,1,1.05]];
