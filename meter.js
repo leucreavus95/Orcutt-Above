@@ -205,7 +205,7 @@ const METER_CHANGE={
 };
 function tMeter(){
   const m=mtCfg(),v=m.voice;
-  return`<div class="spread"><div><h2>Noise meter</h2><p class="muted">Put it on the projector. It listens through this computer's microphone and shows the class how loud the room is. Nothing is recorded or saved.</p></div></div>
+  return`<p class="muted">Put it on the projector. It listens through this computer's microphone. Nothing is recorded or saved.</p>
    <div class="mt-cards">${MT_PRESETS.map(p=>`<div class="panel mt-card"><div class="mt-ic">${p.ic}</div><h3>${esc(p.n)}</h3><p class="muted">${esc(p.d)}</p>
      <label class="f">Limit: <b class="num" id="mtl-${p.k}">${m.lim[p.k]}</b><input type="range" min="5" max="95" value="${m.lim[p.k]}" data-c="mtLim" data-v="${p.k}" oninput="CH.mtLim(this)"></label>
      ${MT_CAL[p.k]?`<p class="small muted mt-base">${m.base&&m.base[p.k]?`Set from your room ${ago(m.base[p.k].at)}: usually ${m.base[p.k].avg}, up to ${m.base[p.k].p95}.`:'Not set from your room yet.'}</p>

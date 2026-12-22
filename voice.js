@@ -77,30 +77,22 @@ function vParse(text,pool,pods,behaviors){
   return{ok:true,kind:'students',ids,unsure,pts,label,heard:raw};
 }
 
-/* ---------- the Voice tab ---------- */
+/* ---------- the mic on the Class page ---------- */
 const VOICE={rec:null,on:false,heard:'',interim:'',done:[],pick:null,err:''};
 const vSupported=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
-// which class the voice commands go to: one of the teacher's classes, or homeroom
-function vClass(){if(ui.vHR)return tblHR();const c=C(ui.vClass)||C(ui.classId)||state.classes[0];return c?tbl(c):null}
+// voice commands go to the class open on the Class page (or homeroom)
+function vClass(){return tCur()||null}
 function tVoice(){
-  const c=vClass(),sup=vSupported();
-  const hist=VOICE.done.slice(0,8).map(d=>`<li class="vh${d.undone?' undone':''}"><b class="num ${d.pts<0?'bad':'good'}">${signed(d.pts)}</b><span>${esc(d.who)}<small>${esc(d.label)} · ${new Date(d.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</small></span>${d.undone?'<em>Undone</em>':`<button class="btn sm" data-a="vUndo" data-v="${d.id}">Undo</button>`}</li>`).join('');
-  const pick=VOICE.pick?`<div class="panel vpick"><b>Which ${esc(VOICE.pick.word)}?</b><div class="row">${VOICE.pick.choices.map(id=>`<button class="btn" data-a="vPick" data-v="${id}">${esc(S(id).name)}</button>`).join('')}<button class="btn" data-a="vPickNo">Cancel</button></div></div>`:'';
-  return`<div class="spread"><div><h2>Voice points</h2><p class="muted">Tap the mic and say what happened. It saves right away, and you can undo it.</p></div>
-    <div class="row">${state.classes.map(k=>`<button class="pill" data-a="vClass" data-v="${k.id}" aria-pressed="${!ui.vHR&&c&&c.id===k.id}">${esc(k.name)}</button>`).join('')}<button class="pill" data-a="vHome" aria-pressed="${!!ui.vHR}">Homeroom</button></div></div>
-   <div class="vbox">
+  const sup=vSupported(),pick=VOICE.pick?`<div class="vpick"><b>Which ${esc(VOICE.pick.word)}?</b><div class="row">${VOICE.pick.choices.map(id=>`<button class="btn sm" data-a="vPick" data-v="${id}">${esc(S(id).name)}</button>`).join('')}<button class="btn sm" data-a="vPickNo">Cancel</button></div></div>`:'';
+  return`<div class="panel vbox"><div class="vtop">
      <button class="vmic${VOICE.on?' on':''}" data-a="vMic" ${sup?'':'disabled'} aria-label="${VOICE.on?'Stop listening':'Tap and speak'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg></button>
-     <p class="vstate" aria-live="polite">${VOICE.on?'Listening…':sup?'Tap and speak':'Voice needs Chrome. You can type instead.'}</p>
-     <p class="vheard">${esc(VOICE.on?(VOICE.interim||VOICE.heard):VOICE.heard)}</p>
+     <div><p class="vstate" aria-live="polite">${VOICE.on?'Listening…':sup?'Tap and speak':'Voice needs Chrome'}</p><p class="vheard">${esc(VOICE.on?(VOICE.interim||VOICE.heard):VOICE.heard)}</p></div></div>
      ${VOICE.err?`<p class="bad vmsg" role="alert">${esc(VOICE.err)}</p>`:''}
      ${pick}
-     <form class="vtype" data-c="vType"><input id="v-txt" type="text" placeholder="Or type it: give table 3 two points" autocomplete="off"><button class="btn" type="submit">Go</button></form>
-   </div>
-   ${hist?`<h3 style="margin-top:14px">Just now</h3><ul class="vhist">${hist}</ul>`:''}
-   <div class="vhelp muted" style="margin-top:16px"><b>Say things like</b><ul>
+     <form class="vtype" data-c="vType"><input id="v-txt" type="text" placeholder="Give table 3 two points" aria-label="Type points" autocomplete="off"><button class="btn" type="submit">Go</button></form>
+     <details class="vhelp muted"><summary>What to say</summary><ul>
      <li>"Remove 1 point from Chris for disrupting class"</li><li>"Give Mia and Jacob 2 points for helping"</li>
-     <li>"Give table 3 two points"</li><li>"Take a point from table 5"</li><li>"Give everyone 1 point for working hard"</li></ul>
-     <p>Names come from ${esc(c?c.name:'this class')}. A reason that matches one of your behaviors uses that behavior.</p></div>`;
+     <li>"Take a point from table 5"</li><li>"Give everyone 1 point for working hard"</li></ul></details></div>`;
 }
 function vRun(text){
   VOICE.err='';VOICE.pick=null;VOICE.heard=text;
@@ -134,8 +126,6 @@ function vListen(){
 }
 const VOICE_ACTIONS={
   vMic(){vListen()},
-  vClass(d){ui.vHR=false;ui.vClass=d.v;VOICE.pick=null;render()},
-  vHome(){ui.vHR=true;VOICE.pick=null;render()},
   vPick(d){const p=VOICE.pick;if(!p)return;VOICE.pick=null;vGive([d.v],p.pts,p.label);render()},
   vPickNo(){VOICE.pick=null;render()},
   vUndo(d){const x=VOICE.done.find(y=>y.id===d.v);if(!x||x.undone)return;
