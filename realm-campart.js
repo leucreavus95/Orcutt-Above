@@ -261,7 +261,7 @@ const YARD={
     // the pond's jetty, fish racks, a boat turned over
     for(let i=0;i<7;i++)put('wood','box',PALE,[3.1+i*.5,.3,1.4],[.44,.1,1.3],[0,rnd(-.05,.05),0]);for(const a of[3.1,4.6,6.1])for(const q of[-.6,.6])put('wood','peg',DARK,[a,.4,1.4+q],[.1,1,.1]);
     for(const x of[2,4.2])put('wood','peg',DARK,[x,.9,-2.6],[.08,1.9,.08]);put('wood','box',DARK,[3.1,1.75,-2.6],[2.6,.08,.08]);for(let i=0;i<5;i++){put('wood','ball','#9db7c0',[2.3+i*.4,1.35,-2.6],[.1,.3,.05]);put('wood','cone','#9db7c0',[2.3+i*.4,1.02,-2.6],[.1,.16,.04])}s.w(3.1,-2.6,2.5,.3,0);
-    K.model('pc-rowboat',[5.1,.75,6.4],[Math.PI-.12,.9,0],.85);s.c(5.1,6.4,1);O.barrel(-7.4,-5.6);O.barrel(3.4,7.6);s.c(-7.4,-5.6,.45);s.c(3.4,7.6,.45)},
+    K.model('camp-upboat',[5.1,0,6.4],[0,.9,0],.9);s.c(5.1,6.4,1);O.barrel(-7.4,-5.6);O.barrel(3.4,7.6);s.c(-7.4,-5.6,.45);s.c(3.4,7.6,.45)},
   g4(K,O,s,z){const{put,at,lump,rnd}=K;at();
     O.bed(6.6,.9,.05,3.2,1.6,'cabbage');s.w(6.6,.9,3.3,1.7,.05);K.model('pc-flowerbed',[-7.4,0,.1],[0,.1,0],1.3);s.w(-7.4,.1,2.6,1.3,0);O.bed(1.4,-2.6,.35,3,1.5,'carrot');s.w(1.4,-2.6,3.1,1.6,.35);K.model('pc-flowerbed',[7.4,0,-4.2],[0,-.6,0],1.25);s.w(7.4,-4.2,2.5,1.2,-.6);
     // the greenhouse they fell on
@@ -321,7 +321,7 @@ Object.assign(YARD,{
     for(let i=0;i<9;i++){const a=i/9*6.28+.3;put('rock','rock','#4a555c',[Math.sin(a)*3.5,.12,-2.4+Math.cos(a)*3.5],[.5,.22,.42],[0,rnd(3),0])}
     put('wood','drum','#8d3b34',[2.3,.55,-1.9],[.55,1.1,.55]);put('stone','drum','#efe3c8',[2.3,1.13,-1.9],[.52,.06,.52]);s.c(2.3,-1.9,.6);for(const[x,q]of[[-2.9,-1.4],[0,-5.6]]){put('wood','peg',IRON,[x,1.5,q],[.07,3,.07]);put('glow','ball','#bfe9ff',[x,3.1,q],.16);s.c(x,q,.2)}
     // half a boat, crates that washed up
-    K.model('pc-rowboat',[-7.6,.75,6.6],[Math.PI-.12,2.47,0],.85);s.c(-7.6,6.6,1.1);at();O.crate(5,-10.6);s.c(5,-10.6,.55);O.barrel(-8.6,-9);s.c(-8.6,-9,.45)}});
+    K.model('camp-upboat',[-7.6,0,6.6],[0,2.47,0],.9);s.c(-7.6,6.6,1.1);at();O.crate(5,-10.6);s.c(5,-10.6,.55);O.barrel(-8.6,-9);s.c(-8.6,-9,.45)}});
 Object.assign(YARD,{
   l0(K,O,s,z){const{put,at,rnd}=K;at();
     // landings one step up, which only the walls remember, and the choir's benches in rows
@@ -550,7 +550,7 @@ export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','st
 // the other lands' pieces come a little later
 export const LATERFILES=['basalt','wagons','moat','nest','hull','coral','kelp','stacks','colonnade','panes','pipes','wings','husks','peat','shelves','tombs','snowcut','icefall','sledges','howlers','tomes','tollgate','minegate','forgegate','bonegate','shipgate','shellgate','whalegate','stormgate',
   'sungate','glassgate','harpgate','winggate','huskgate','ferrygate','lettergate','knightgate','frostgate','icegate','sledgate','wolfgate','openbookgate','drawergate','indexgate','spinegate','minetower','forgetower','spinetower','coraltower','masttower','lighthouse',
-  'tollhut','anvil','dragonskull','mast','diver','kettle','choirbench','furnace','organdesk','lens','oilcart','sorttable','grave','monument','snowman','icesaw','sledgeload','windpipes','lectern','globe','drawers','bookheap'].map(k=>'camp-'+k);
+  'tollhut','anvil','dragonskull','mast','diver','kettle','choirbench','furnace','organdesk','lens','oilcart','sorttable','grave','monument','snowman','icesaw','sledgeload','windpipes','lectern','globe','drawers','bookheap','upboat'].map(k=>'camp-'+k);
 // every model a camp asked for, one draw call for each kind
 function models(A,K,g){const by=new Map();for(const q of K.asked)by.has(q[0])?by.get(q[0]).push(q):by.set(q[0],[q]);
   for(const[f,L]of by)A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(A.partOf(m),A.propMat(f,m),L.length),d=new A.THREE.Object3D();
