@@ -369,18 +369,21 @@ const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?3`;
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
 const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[410,505,180,355]},slime:{tall:170,view:[390,460,200,288]},wolf:{tall:194,view:[460,460,310,302]},
-  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]}};
+  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
+// the same, but a dark paper golem wears the dark color in every land
+const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');
 function rlMonBody(u){const D=RL_MON3D[u.id],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
-  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeReg(u.el)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}" role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
+  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}" role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js. Without 3D the painted monster stands in.
 function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.RlFig3d&&RlFig3d.pic(cv);if(!unit)return;
   if(!F){if(!rlArtWaiting(cv)){const D=box.dataset;box.outerHTML=rlMonSVG(D.id.slice(2),D.el,D.big==='2',{stage:true,elite:D.big==='1'})}return}
   if(!cv.__watch){cv.__watch=1;new MutationObserver(rs=>{for(const r of rs)if(!(r.oldValue||'').split(' ').includes('hit')&&unit.classList.contains('hit')&&!STILL){RlFig3d.hit(cv);break}}).observe(unit,{attributes:true,attributeFilter:['class'],attributeOldValue:true})}
+  if(RlFig3d.full){if(cv.width!==4){cv.width=cv.height=4}return}
   if(cv.width!==F[3]||cv.height!==F[4]){cv.width=F[3];cv.height=F[4]}
-  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(F[0],F[1],F[2],F[3],F[4],0,0,F[3],F[4])}
+  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);const D=RlFig3d.shade(cv);if(D){c.globalAlpha=D[5];c.drawImage(...D.slice(0,5),0,0,F[3],F[4]);c.globalAlpha=1}c.drawImage(F[0],F[1],F[2],F[3],F[4],0,0,F[3],F[4])}
 
 /* ---------- living art: breathing, sway, spell casts, hits ----------
    The picture is cut into thin horizontal strips and each strip is
@@ -446,7 +449,7 @@ function artDraw(cv,now){
   const D3=RL_CARD3D.has(id),F3=unit0&&window.RlFig3d&&RlFig3d.pic(cv),F0=D3?{src:rlPic3d(id,s),ax:210,ay:438,w:420,h:402,ih:462}:(veil?A.fv:A.f)[s],img=D3&&F3?null:artImg(F0.src);if(!img&&!F3)return;
   const FR=!D3&&A.c&&A.c[s]&&A.c[s].length?A.c[s]:null;if(FR)FR.forEach(f=>artImg(f.src));
   const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(cv.clientWidth*dpr),ch=Math.round(cv.clientHeight*dpr);if(!cw||!ch)return;
-  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+  if((cv.width!==cw||cv.height!==ch)&&!(window.RlFig3d&&RlFig3d.full)){cv.width=cw;cv.height=ch}
   const spr=cv.closest('.rlb-spr'),unit=cv.closest('.rlb-u'),b=typeof rlUI==='function'&&rlUI().b,speed=b&&b.speed||1,dir=unit&&unit.classList.contains('e')?-1:1;
   let st=ART_ST.get(cv);if(!st){st={ph:Math.random()*9000,cast:-1,hit:-1,dash:-1,buf:document.createElement('canvas')};ART_ST.set(cv,st);
     // the battle re-adds these classes within one frame, so watch each change
@@ -457,6 +460,7 @@ function artDraw(cv,now){
   if(F3&&!STILL){if(st.cast>=0&&st.cast!==st.c3){st.c3=st.cast;RlFig3d.cast(cv,st.sk|0,.7)}
     if(st.dash>=0&&st.dash!==st.d3){st.d3=st.dash;RlFig3d.cast(cv,st.sk|0,(230+FIG_WIND)/1000)}
     if(st.hit>=0&&st.hit!==st.h3){st.h3=st.hit;RlFig3d.hit(cv)}}
+  if(F3&&RlFig3d.full){if(cv.width!==4){cv.width=cv.height=4}return}   // he stands in the 3D arena
   if(!F3&&rlArtWaiting(cv)){cv.getContext('2d').clearRect(0,0,cw,ch);return}
   const P=artPose(st,now,speed),E=RL_EL[RL_H[id].el],t=(now+st.ph)/1000;
   const sc=cw/AW,buf=st.buf;if(buf.width!==cw||buf.height!==ch){buf.width=cw;buf.height=ch}
@@ -469,7 +473,7 @@ function artDraw(cv,now){
       sx=P.sx*(1+P.chest*Math.exp(-Math.pow((v-.68)/.12,2)));
       g.drawImage(im,0,sy0,iw,sy1-sy0+.6,120-ax*k*sx+off,y0,iw*k*sx,y1-y0+.7)}g.restore()};
   const Hs=s===2?238:224,frame=(f,al,fi)=>{const im=artImg(f.src),k=Hs/f.h*(1+(P.pulse||0));g.save();g.globalAlpha=al*(veil&&fi!==2?.5:1);g.translate(120-dir*7*(P.kick||0),228);g.scale(dir*k,k);g.drawImage(im,-f.ax,-f.ay);g.restore()};
-  if(F3){if(veil)g.globalAlpha=.6;g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)}
+  if(F3){const D=RlFig3d.shade(cv);if(D){g.globalAlpha=D[5];g.drawImage(...D.slice(0,5),AX0,AY0,AW,AH);g.globalAlpha=1}if(veil)g.globalAlpha=.6;g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)}
   else if(P.seq)P.seq.forEach(([i,al])=>{if(al<=0)return;if(i<0)strips(img,al);else if(i>=10){const C=st.cut&&st.cut[i-10],F=FR[i-10];if(C&&C.b){const im=artImg(C.b);if(im)frame(Object.assign({},F,{src:C.b}),al,i-10);else frame(F,al,i-10)}}else frame(FR[i],al,i)});else strips(img,1);g.globalAlpha=1;
   if(!F3&&!st.tag&&st.cast<0&&!P.seq)st.tag=artTag(buf);
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);
@@ -542,20 +546,18 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
   else if(S.kind==='lance'){vfxP({x,y,life:.35,s:34*K,c:P[0],shape:'star',vr:3});for(let i=0;i<20;i++){const a=Math.random()*6.283,v=vR(100,300)*K;vfxP({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:.88,life:vR(.25,.5),s:vR(2,5)*K,c:rlRand(P),shape:'star',vr:8})}}
   else for(let i=0;i<18;i++){const a=Math.random()*6.283,v=vR(90,300)*K;vfxP({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,ay:520,drag:.96,life:vR(.4,.8),s:vR(4,9)*K,c:rlRand(P),shape:'dia',rot:a,vr:vR(-9,9)})}}
 
-/* ---------- painted battle backgrounds ----------
-   Add art/bh-<kind>.webp (16:9) and art/bh-<kind>-p.webp (9:16, upright phones) and list it here. Kinds: wind, fire, water,
-   light, dark, snow, arena, archive. Any kind not listed keeps its drawing.
-   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses; the Archive is a modelled library),
-   drawn with the camera in realm-view.js, so that a place on the floor there is a place in the picture. */
-// each: [sky, far ground, floor], the colours shown until its picture has loaded
+/* ---------- battle backgrounds ----------
+   Every land has a real 3D arena (realm-arena3d.js), drawn into this box. These colors show until it is there, or if it can't be loaded.
+   Kinds: wind, fire, water, light, dark, snow, arena, archive. */
+// each: [sky, far ground, floor], the colors shown until then
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
   snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="--w:url('art/bh-${kind}.webp');--p:url('art/bh-${kind}-p.webp');--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" aria-hidden="true"></div>`};
-  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-image:var(--w),var(--g);background-size:cover;background-position:center}
-@media(max-aspect-ratio:1/1){.rl-bgart{background-image:var(--p),var(--g)}}
+  return`<div class="rl-bgart" style="--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`};
+  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background:var(--g)}
 .rlb-bg:has(.rl-bgart){inset:-2%;height:auto}
-.rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}`;document.head.appendChild(st)})();
+.rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}
+.rlb-stage:has(.rl-bgart) .sunlit .rlb-shadow{opacity:.6;left:24%;right:24%;bottom:-3%;height:9%}`;document.head.appendChild(st)})();
 
 /* ---------- Kael's magic ---------- */
 // skill 1: a spinning compass rose that curves to the target, drawing a dotted map route
