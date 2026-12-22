@@ -18,7 +18,7 @@
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
   .mini canvas{width:100%;height:100%}
   .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
-  .keys{position:absolute;left:12px;bottom:12px;font:600 12px system-ui;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
+  .keys{position:absolute;left:12px;bottom:84px;font:600 12px system-ui;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
   .stam{position:absolute;bottom:44px;left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui;text-shadow:0 1px 4px #000}
   .stam.on{opacity:1}
   .stam div{height:12px;margin-top:4px;border-radius:7px;overflow:hidden;background:rgba(10,16,30,.75);border:2px solid rgba(255,255,255,.55);box-sizing:border-box}
@@ -44,8 +44,8 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to gather, open chests and use things · walk into places to open them</div>
-  <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
+  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to gather, open chests and use things · Esc for the menu</div>
+  <div class="mini" id="mini" title="Open the map (M)"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <button class="mzu" id="use"></button>
@@ -54,9 +54,10 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220411';
-import {makeMaze} from './realm-maze.js?v=202612220411';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220411';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220412';
+import {makeMaze} from './realm-maze.js?v=202612220412';
+import {makeMap} from './realm-map.js?v=202612220412';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220412';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -394,7 +395,7 @@ function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.t
 // after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
 function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
 const glbCache={};
-function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
+function modelKey(t){const m=t&&t.img&&/art\/(?:3d\/)?([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
 // the clips start one frame late, which held the first pose for a moment each time a walk looped
 function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
 function loadModel(k,cb){let c=glbCache[k];
@@ -545,9 +546,10 @@ function propSeen(id){const p=GATHER.get(id);if(!p||maze.on)return false;const h
 const groves=[],Q=48,NEAR=26,treeO=new THREE.Object3D();
 const treeMat=(t,size)=>{treeO.position.set(t[0],t[1]-.08,t[2]);treeO.rotation.set(0,t[4],0);treeO.scale.setScalar(t.hid?0:t[3]*size);treeO.updateMatrix();return treeO.matrix};
 const treeMesh=(k,parts,n)=>{const T=TREES[k.replace('-far','')],m=new THREE.InstancedMesh(partOf(parts),propMat(k,parts,T.tint),n);m.castShadow=m.receiveShadow=true;decor.add(m);return m};
-function farSwap(){for(const g of groves){const size=TREES[g.k].s;let d=1e9;
-    for(const q of g.sq)d=Math.min(d,Math.hypot(Math.max(0,Math.abs(me.x-q.x)-Q/2),Math.max(0,Math.abs(me.z-q.z)-Q/2)));
-    if(d<195&&!g.far){g.far=1;prop((TREES[g.k].file||g.k)+'-far',m=>{if(!m)g.noFar=1;else for(const q of g.sq){q.far=treeMesh(g.k+'-far',m,q.list.length);q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,size)));q.far.computeBoundingSphere();q.key=''}farSwap()})}
+const eye={x:0,z:0,r:195};   // where the map looks; while walking it is the student
+function farSwap(){if(!map||!map.on){eye.x=me.x;eye.z=me.z;eye.r=195}for(const g of groves){const size=TREES[g.k].s;let d=1e9,de=1e9;
+    for(const q of g.sq){d=Math.min(d,Math.hypot(Math.max(0,Math.abs(me.x-q.x)-Q/2),Math.max(0,Math.abs(me.z-q.z)-Q/2)));de=Math.min(de,Math.hypot(Math.max(0,Math.abs(eye.x-q.x)-Q/2),Math.max(0,Math.abs(eye.z-q.z)-Q/2)))}
+    if(de<eye.r&&!g.far){g.far=1;prop((TREES[g.k].file||g.k)+'-far',m=>{if(!m)g.noFar=1;else for(const q of g.sq){q.far=treeMesh(g.k+'-far',m,q.list.length);q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,size)));q.far.computeBoundingSphere();q.key=''}farSwap()})}
     if((d<70||g.noFar)&&!g.near){g.near=1;prop(TREES[g.k].file||g.k,m=>{if(m){g.mesh=treeMesh(g.k,m,g.n);g.mesh.count=0;g.mesh.frustumCulled=false}else if(g.noFar)g.simple();farSwap()})}
     if(!g.mesh)continue;
     let n=0,moved=false;
@@ -628,7 +630,7 @@ const TYPE_N={town:'Town',battle:'Battle',elite:'Elite',boss:'Boss',chest:'Treas
 const places={};
 // a town's models load once the student is within sight of it, so nobody downloads all twelve at the start
 const farTowns=[];
-function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150){farTowns.splice(i,1);t.go()}}}
+function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go()}}}
 function house(g,q){const H=HOUSES[q.k],s=H.s*q.s,h=new THREE.Group();h.position.set(q.x,q.y-g.position.y,q.z);h.rotation.y=q.rot;g.add(h);
   solidB(g.position.x+q.x,g.position.z+q.z,2*H.w*s,2*H.d*s,q.rot);
   return()=>prop(q.k,m=>{if(!m)return houseSimple(h,H.w*s/1.2,H.wall,H.roof);
@@ -837,9 +839,9 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 window.__rlKey=(code,down)=>{if(code==='KeyF'&&down&&!keys[code])doUse();keys[code]=!!down};
 const down=a=>K[a].some(c=>keys[c]);
-let camYaw=Math.PI,drag=null;
+let camYaw=Math.PI,drag=null,map=null;
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.focus();drag={id:e.pointerId,x:e.clientX}});
-addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});
+addEventListener('pointermove',e=>{if(drag&&!(map&&map.on)&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});
 addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null});
 // touch joystick on the left
 const stick={id:null,x:0,y:0,ox:0,oy:0},stickEl=document.getElementById('stick'),baseEl=document.getElementById('stickBase'),knob=document.getElementById('stickKnob');
@@ -855,9 +857,10 @@ document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.ope
 /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
 const useB=document.getElementById('use');let useF=null,useT='';
 function offer(t,f){useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
-function doUse(){if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
+function doUse(){if(!visible||map.on)return;if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
   if(still())return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
 useB.onclick=doUse;useB.addEventListener('pointerdown',()=>{if(gather.on)doUse()});   // a swing counts from the touch, not the release
+addEventListener('keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&B.menuKey&&B.menuKey(e.code))e.preventDefault()});   // the menus belong to the page around this one
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)doUse()});
 
 /* ---------- messages ---------- */
@@ -866,11 +869,7 @@ let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById
 
 /* ---------- minimap ---------- */
 const mini=document.getElementById('minic'),mx2=mini.getContext('2d'),MINI=document.createElement('canvas');
-function buildMini(){MINI.width=380;MINI.height=338;const x=MINI.getContext('2d'),id=x.createImageData(380,338);
-  for(let j=0;j<338;j++)for(let i=0;i<380;i++){const wx=lerp(WORLD.x0,WORLD.x1,i/379),wz=lerp(WORLD.z0,WORLD.z1,j/337),[mx,my]=M2(wx,wz),l=sampleLand(mx,my),r=regAt(mx,my),k=(j*380+i)*4;
-    let c;if(l<.5||!r)c=[38,90,130];else{const P=new THREE.Color(LANDC[r].hi);c=[P.r*255,P.g*255,P.b*255];if(!D.regs[r].open)c=c.map(v=>v*.4)}
-    id.data[k]=c[0];id.data[k+1]=c[1];id.data[k+2]=c[2];id.data[k+3]=255}
-  x.putImageData(id,0,0)}
+function buildMini(){MINI.width=380;MINI.height=338;map.photo(MINI)}
 function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*338;
   mx2.drawImage(MINI,0,0);
   for(const n of D.nodes){if(!n.seen)continue;const[x,z]=W2(n.x,n.y);mx2.fillStyle=n.done||n.clr?'#7adf9a':TYPE_C[n.t];mx2.beginPath();mx2.arc(sx(x),sz(z),n.t==='boss'?6:4,0,7);mx2.fill()}
@@ -889,6 +888,10 @@ camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)
 buildTerrain();buildDecor();syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
+map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e4252',see:SEE.value,colors:TYPE_C,data:()=>D,
+  resetFog(){scene.fog.near=70;scene.fog.far=190},
+  // bring in the trees and houses around a spot; true while the picture may still change
+  load(x,z,r){const n=farTowns.length;eye.x=x;eye.z=z;eye.r=r;farSwap();loadTowns();return n!==farTowns.length}});
 buildMe();buildWild();buildMini();camps.update();
 gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
 // start the camera behind the student, facing into the land
@@ -905,13 +908,15 @@ window.__rlUpdate=nd=>{
   const openNow=REGK.map(r=>D.regs[r].open).join();
   if(openNow!==lastOpen){lastOpen=openNow;buildTerrain();buildLocks();buildWild();buildMini();syncHidden()}
   else if(D.seenKey!==before.seenKey)paintRoads();
-  syncPlaces();syncHidden();camps.update();maze.update();command(D.cmd);
+  syncPlaces();syncHidden();camps.update();maze.update();map.refresh();command(D.cmd);
   if(D.me.key!==before.me.key||D.me.teamKey!==before.me.teamKey)buildMe();
   if(D.lastWild){const w=wild.find(q=>q.key===D.lastWild.key);if(w){if(D.lastWild.won){w.gone=performance.now()+90000;w.g.visible=false}else{w.cd=5;w.st='roam';knock(w)}}}
 };
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
-function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
+function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();
+  else if(c.k==='go'){if(maze.on)maze.leave();if(camps.has(c.id))camps.toGate(c.id);else{const n=NODE[c.id],[x,z]=W2(n.x+30,n.y+20);moveTo(x,z,Math.atan2(-30,-20))}}else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
   else if(c.k==='back'){const n=NODE.g0,[x,z]=W2(n.x+12,n.y+4);moveTo(x,z,Math.PI/2)}}
+window.__rlMap=v=>{if(v&&maze.on)return false;map.open(v);return true};window.__rlMapSel=id=>map.select(id);
 let visible=true;window.__rlVisible=v=>{visible=!!v;if(v){for(const k in keys)keys[k]=false;last=performance.now()}};
 
 /* ---------- one frame ---------- */
@@ -1056,6 +1061,7 @@ function frame(now){
   requestAnimationFrame(frame);
   if(!visible){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(map.on){map.frame(dt,now,down);fpsN=0;fpsT=now;return}
   step(dt,now);renderer.render(scene,camera);
   if((fpsN++,now-fpsT>2000)){const fps=fpsN/((now-fpsT)/1000);fpsN=0;fpsT=now;
     // weaker devices: draw fewer pixels
@@ -1064,6 +1070,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__rl3={map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>

@@ -232,7 +232,7 @@ const RL_DAILY=[
  {id:'dw',n:'Win 3 battles',goal:{t:'winAny',n:3},rw:{gems:20}},
  {id:'dm',n:'Power up 5 skills with correct answers',goal:{t:'math',n:5},rw:{gems:25}},
  {id:'da',n:'Win an arena battle',goal:{t:'arena',n:1},rw:{gems:20}},
- {id:'ds',n:'Summon a creature',goal:{t:'summon',n:1},rw:{gold:2000}},
+ {id:'ds',n:'Summon a champion',goal:{t:'summon',n:1},rw:{gold:2000}},
  {id:'du',n:'Upgrade gear twice',goal:{t:'upgrade',n:2},rw:{gems:15}},
  {id:'dd',n:'Clear a dungeon',goal:{t:'dungeon',n:1},rw:{tomes:2}},
  {id:'dk',n:'Defeat 15 monsters',goal:{t:'killAny',n:15},rw:{gold:3000}},
