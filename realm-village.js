@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612222144';
+import {makeKit} from './realm-campart.js?v=202612222151';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -293,8 +293,65 @@ function boardMat(A,tint){if(!boards){const cv=document.createElement('canvas');
     for(let i=0;i<8;i++){let u=-rnd()*150;while(u<256){const w=130+rnd()*90,v=205+rnd()*42|0;x.fillStyle=`rgb(${v},${v*.97|0},${v*.92|0})`;x.fillRect(u,i*32,w,32);x.fillStyle='rgba(70,40,15,.16)';for(let k=0;k<5;k++)x.fillRect(u,i*32+4+rnd()*25,w,1);x.fillStyle='rgba(40,20,5,.55)';x.fillRect(u,i*32,2,32);u+=w}x.fillRect(0,i*32,256,2)}
     boards=new A.THREE.CanvasTexture(cv);boards.colorSpace=A.THREE.SRGBColorSpace;boards.wrapS=boards.wrapT=A.THREE.RepeatWrapping;boards.repeat.set(.4,.4);boards.anisotropy=4}
   return boardMats[tint]||(boardMats[tint]=new A.THREE.MeshLambertMaterial({map:boards,color:tint}))}
-// windows evenly along a wall that reaches hw to each side, except where skip says so
-function windowsOn(A,hw,skip,put){if(hw<.75)return;const n=Math.max(1,Math.floor(hw*2/2.6));for(let j=0;j<n;j++){const u=(j+.5)*2*hw/n-hw;if(!skip(u))put(new A.THREE.Mesh(new A.THREE.PlaneGeometry(1.15,1.3),paneMat(A)),u)}}
+/* Where each building's windows are on the outside, so the ones inside are in the same places. Four sides, split by |: front, right, back,
+   left, each seen from outside. A window: metres from the middle of that wall to the right, height of its middle above the ground, width,
+   height, and the floor it belongs to where its height does not say so. Read off with tools/elev.js, which also draws them over the model. */
+const WIN={'bld-g-shop':'-3.6,1.7,1.4,1.4 3.65,1.7,1.4,1.4||-3.7,1.75,1.4,1.4 3.5,1.75,1.4,1.4|',
+  'bld-g-bakery':'-1,2.1,2,1.4|0,2.05,1.9,1.3|.9,2.05,2,1.4|0,2.05,1.9,1.3',
+  'bld-g-smithy':'-3.25,1.85,1.2,1.2 3.2,1.85,1.2,1.2|0,1.85,1.4,1.2|-3.25,1.85,1.2,1.2 -.05,1.85,1.2,1.2 3.15,1.85,1.2,1.2|0,1.85,1.4,1.2',
+  'bld-g-healer':'-3.65,1.95,1.2,1.5 3.3,1.95,1.2,1.5||-3.6,1.95,1.2,1.5 3.3,1.95,1.2,1.5|',
+  'bld-g-inn':'-3.5,3.4,1.2,1.3,0 3.8,3.4,1.2,1.3,0 -3.5,6.3,1.2,1.3 3.8,6.3,1.2,1.3 .6,3.6,1,1||-3.95,3.4,1.2,1.3,0 -.75,3.4,.9,1.4,0 3.45,3.4,1.2,1.3,0 -3.95,6.3,1.2,1.3 3.45,6.3,1.2,1.3|-.1,6,1.3,1.4',
+  'bld-g-hall':'0,4.85,1.4,1.2 0,7.25,1.4,1.2|.75,1.8,1.4,1.2 .25,4.95,1.2,1.2 -.7,7.2,1.2,1.2|0,1.8,1.4,1.2 0,4.85,1.4,1.2 0,7.3,1.4,1.2|-.95,1.8,1.4,1.2 .1,4.9,1.4,1.2 .3,7.3,1.4,1.2',
+  'bld-e-inn':'-2.1,5.65,1.2,1|0,2,1.7,1 0,5.4,1.6,1.2|2.05,5.65,1.2,1|-.1,2,1.7,1 -.1,5.4,1.6,1.2',
+  'bld-e-smithy':'|-1.7,1.7,1.1,.9 .8,1.95,1.1,.9|0,1.9,.9,.9|-.95,1.95,1.1,.9 1.55,1.65,1.1,.9',
+  'bld-e-shop':'2.05,1.5,1.6,1.1|.95,1.55,1.8,1.2|-2.1,1.55,1.6,1.1|-1,1.55,1.8,1.2',
+  'bld-e-bakery':'-2.85,1.85,1.1,.9 2.85,1.85,1.1,.9|.1,1.9,1.5,1|-2.9,1.9,1,.9 2.9,1.9,1,.9|-.2,1.9,1.5,1',
+  'bld-e-library':'-3.35,1.6,1,1.1 3.2,1.6,1,1.1 -3.35,4.65,1,1.1 0,4.6,1.5,1.8 3.2,4.65,1,1.1 0,7.55,1.1,1.6|.4,1.6,1,1 .6,4.65,1,1|-3.35,1.6,1,1.1 3.2,1.6,1,1.1 -3.35,4.65,1,1.1 0,4.6,1.5,1.8 3.2,4.65,1,1.1 0,7.55,1.1,1.6|-.4,1.5,1,1.1 -.7,4.65,1,1',
+  'bld-e-healer':'2.65,1.8,1.2,1.1|-2,1.8,1.3,1.1 1.75,1.8,1.3,1.1|-2.65,1.85,1.2,1.1 2.45,1.85,1.2,1.1|-1.95,1.85,1.3,1.1 1.8,1.85,1.3,1.1',
+  'bld-e-home':'-2.3,1.7,1.1,.9|.1,1.95,1.3,.8|2.2,1.7,1.1,.9|-.05,1.95,1.3,.8',
+  'bld-t-library':'-3.35,2.3,1.1,1.2 -1.3,2.25,1.6,1.4 -3,5.05,1.4,1.4 -.45,5.05,1.8,1.5 3.25,5,1.4,1.5|-.3,2.2,1.7,1.4 -.25,5.05,1.7,1.5|.55,2.25,1.6,1.4 -2.75,5.1,1.5,1.5 -.15,5.1,1.7,1.5|-.25,2.2,1.7,1.4 -.25,5.1,1.7,1.5',
+  'bld-t-inn':'-2.1,2.3,1.6,1 -2.2,6.2,1.7,1.7 2.15,6.2,1.7,1.7|-1.65,2.3,1.5,1.1 1.6,2.3,1.5,1.1|-1.95,2.25,1.7,1.1 2.1,2.25,1.7,1.1 -2.15,6.2,1.7,1.7 2.2,6.2,1.7,1.7|-1.7,2.25,1.5,1.1 1.5,2.25,1.5,1.1',
+  'bld-t-smithy':'-2.85,1.95,1.5,1.1|.35,1.85,1.5,1.1|-.25,1.95,1.6,1.1 2.75,1.95,1.6,1.1|-.45,1.85,1.5,1.1',
+  'bld-t-shop':'.7,1.85,2.2,1.3 3,1.9,1.5,1.2|0,2,2.2,1.2|-3,1.95,1.5,1.2 -.4,1.95,2,1.2 2.5,2.05,1.6,1.2|.05,2.05,2.2,1.2',
+  'bld-t-bakery':'-2.85,1.65,1.6,1 2.8,1.65,1.6,1|-1.7,1.75,1.9,1.2 1.15,1.75,1.8,1.2|-2.85,1.7,1.6,1 2.8,1.7,1.6,1|-1.2,1.75,1.6,1.2 1.65,1.75,1.8,1.2',
+  'bld-t-healer':'-3.35,1.9,1,1.1 3.3,1.9,1,1.1|1.35,2.1,1.3,1.1|-3.4,1.95,1,1.1 3.35,1.95,1,1.1|-1.4,2.1,1.3,1.1',
+  'bld-t-home':'-2.55,1.95,1.4,1 2.8,1.95,1.2,1|.25,1.95,1.8,1.1|-2.65,1.95,1.4,1.1 2.6,1.95,1.4,1.1|-.25,1.95,1.7,1.1',
+  'bld-l-library':'-2.75,1.15,1,1.1 2.75,1.15,1,1.1 -3.25,4.3,1,1.8 0,4.25,3.4,1.7 3.25,4.3,1,1.8|-3.3,1.15,1,1.1 -1.1,1.15,1,1.1 1.05,1.15,1,1.1 3.15,1.15,1,1.1 -3.3,4.3,.9,1.8 -1.15,4.25,1.8,1.7 1.4,4.25,1.2,1.7 3.2,4.3,.9,1.8|-2.75,1.15,1,1.1 2.75,1.15,1,1.1 -3.25,4.3,1,1.8 0,4.25,3.4,1.7 3.25,4.3,1,1.8|-3.3,1.15,1,1.1 -1.1,1.15,1,1.1 1.05,1.15,1,1.1 3.2,1.15,1,1.1 -3.3,4.3,.9,1.8 -1.45,4.25,1.2,1.7 1.1,4.25,1.8,1.7 3.25,4.3,.9,1.8',
+  'bld-l-inn':'2.35,1.85,1.3,1.3 0,6.5,2,2|-1.55,1.8,1.4,1.2 2.05,1.8,1.4,1.2|-2.5,1.85,1.4,1.2 2.45,1.85,1.4,1.2 0,6.5,2,2|-2.15,1.85,1.4,1.2 1.45,1.85,1.4,1.2',
+  'bld-l-smithy':'2.95,1.75,1.4,.8|.2,1.8,2.1,.8|-3,1.75,1.4,.8 .3,1.8,1.8,.8|.2,1.8,2.1,.8',
+  'bld-l-shop':'-3.5,2.45,.9,1.4 3.5,2.45,.9,1.4|0,2.5,1,1.4|-2.6,2.45,1,1.4 2.55,2.45,1,1.4|0,2.4,1,1.4',
+  'bld-l-bakery':'-2.35,1.7,1.3,.9|-.6,2,2.2,1.5 2.15,1.75,1.2,1|2.35,1.75,1.2,.9|-2.2,1.75,1.1,.9 .6,2,2.4,1.5',
+  'bld-l-healer':'-2.6,2.95,1.1,.9 -2.6,1.4,1.1,.8 2.6,2.95,1.1,.9 2.6,1.4,1.1,.8|0,2.95,1.3,.8|-2.35,1.45,1.2,.8 2.2,1.45,1.2,.8|-.05,2.95,1.3,.8',
+  'bld-l-home':'-2.9,1.75,1.2,1.3|-1.6,1.75,1.3,1.3 1.55,1.75,1.3,1.3|-2.9,1.75,1.2,1.4 2.7,1.75,1.2,1.4|-1.6,1.75,1.3,1.4 1.5,1.75,1.3,1.4',
+  'bld-d-library':'-2.9,1.7,.9,1.1 3.05,1.7,.9,1.1 -2.8,4.55,.9,1 .2,5.75,1.7,1.9|.1,1.75,1.8,1.3 -1.55,5.15,1.5,1.4 2.1,5.15,1.5,1.6|-3.2,1.65,.9,1.1 -.35,1.65,1.3,1.1 2.7,1.65,1,1.1 -.5,5.9,1.7,1.9 2.7,4.5,.9,1|-.05,1.75,1.7,1.3 -1.9,4.7,1.1,1 1.75,4.7,1.1,1',
+  'bld-d-inn':'-2.6,1.8,1.3,1.2 2.6,1.8,1.3,1.2 0,4.7,.8,1.3|-.05,1.8,1.6,1.2 0,5,1.6,1.4|-2.6,1.8,1.3,1.2 0,1.8,2,1.2 2.6,1.8,1.2,1.2 0,4.7,.8,1.3|0,1.8,1.6,1.2 0,5.05,1.6,1.4',
+  'bld-d-smithy':'-3,2.7,1.1,.9 -1.65,3,1,.8 -2.3,1.4,.9,.65|0,1.8,1.2,1|-1.95,3,1.1,.8 -.45,2.75,1.2,.9 1.6,3,1,.8 2.9,2.75,1,.9 -1.3,1.4,1.1,.65 2.2,1.4,1,.65|0,1.85,1.2,.9',
+  'bld-d-shop':'-2.6,2.2,1.6,1.2|.15,2.15,2.6,1.4|-1.35,2.25,1.8,1.4 2.55,2.25,1.4,1.3|.1,2.2,2.6,1.4',
+  'bld-d-bakery':'2.45,2.2,1.1,1.2|.1,2.1,2,1.5|-2.2,2.1,2,1.5 1.95,2.1,2,1.5|-.1,2.1,2,1.5',
+  'bld-d-healer':'-2.6,2.1,1.1,1.4|-1.9,2.15,1.4,1.5 .9,2.85,.6,.6 2.55,2.15,.9,1.3|-2.35,2.1,1.2,1.4 2.55,2.15,1.1,1.4|-2.6,2.1,.9,1.4 -.95,2.75,.6,.7 1.85,2.1,1.3,1.4',
+  'bld-d-home':'-3.05,2.35,.6,1.4 3.05,2.35,.6,1.4|.6,2.15,2.1,1.3|0,2.15,1.6,1.3|-.4,2.15,2,1.3',
+  'bld-s-library':'-3.05,1.8,1.1,1.2 2.95,1.8,1.1,1.2 -2.75,5.15,1.2,1.5 0,5.3,1.2,1.2 2.8,5.15,1.2,1.5|2.1,1.9,1.5,1.1 1.55,5.15,1.5,1.2|-3.05,1.8,1.1,1.2 3,1.8,1.1,1.2 -2.7,5.15,1.2,1.5 0,5.2,1.2,1.4 2.75,5.15,1.2,1.5|-2.15,1.95,1.5,1.2 -1.55,5.1,1.5,1.2',
+  'bld-s-inn':'-2.7,2.05,1.2,1.3 2.7,2.05,1.2,1.3 0,6.5,1.4,1.5|0,2,1.8,1.4|-2.7,2.1,1.2,1.3 2.75,2.1,1.2,1.3 0,6.5,1.4,1.5|0,2.05,1.8,1.4',
+  'bld-s-smithy':'-3,2.05,1.4,1.2 2.8,2.05,1.4,1.2|1.7,2.05,1.5,1.2|-3,2.05,1.4,1.2 2.75,2.05,1.4,1.2|-1.8,2.05,1.5,1.2',
+  'bld-s-shop':'-2.65,1.75,1.1,1.3 2.65,1.75,1.1,1.3|-.65,1.8,1.3,1.3 2.25,1.8,1.3,1.3|-2.7,1.75,1.1,1.4 2.65,1.75,1.1,1.4|-1.7,1.8,1.1,1.4 .6,1.8,1.3,1.4',
+  'bld-s-bakery':'-3,2.05,1.5,1.4 2.75,2.05,1.5,1.4|-1.65,2.1,1.5,1.4 1.9,2.1,1.5,1.4|-2.75,2,1.5,1.4 0,2.05,2.3,1.4 2.9,2,1.5,1.4|-2,2.1,1.5,1.4 1.65,2.1,1.5,1.4',
+  'bld-s-healer':'-2.75,1.8,1.2,1.1 2.75,1.8,1.2,1.1|-1.4,1.85,1.2,1.1 1.3,1.85,1.2,1.1|-2.75,1.75,1.2,1.1 2.7,1.75,1.2,1.1|-1.35,1.8,1.2,1.1 1.3,1.8,1.2,1.1',
+  'bld-s-home':'-3,2,1.2,1.4 3,2,1.2,1.4|1.55,2,1.5,1.4|-3,2,1.2,1.4 2.95,2,1.2,1.4|-1.6,2,1.5,1.4 1.6,2,1.5,1.4',
+  'bld-a-library':'-3.1,2,1.1,1.5 3.05,2,1.1,1.5 -2.9,5.1,1.1,1.8 0,5.25,1.3,1.8 2.9,5.1,1.1,1.8|1.9,2,1.3,1.5 2,5.05,1.1,1.8|-3.1,1.9,1.1,1.5 3.05,1.9,1.1,1.5 -2.9,5.15,1.1,1.8 0,5.25,1.3,1.8 2.85,5.15,1.1,1.8|-1.95,1.9,1.3,1.5 -1.95,5.1,1.2,1.8',
+  'bld-a-inn':'-3.05,1.75,1.4,1.2 3,1.75,1.4,1.2 -3.05,4.75,1.4,1.2 3,4.75,1.4,1.2|1.4,1.75,1.5,1.2 .75,4.8,1.5,1.2|-2.9,1.7,1.4,1.2 3,1.7,1.4,1.2 -2.95,4.75,1.4,1.2 3,4.75,1.4,1.2|-1.45,1.7,1.5,1.2 -.8,4.75,1.5,1.2',
+  'bld-a-smithy':'-2.55,2.1,1.4,1.4 2.75,2.1,1.4,1.4|-1.75,2.1,1.6,1.4 1.7,2.1,1.6,1.4|-2.8,2.05,1.4,1.4 2.5,2.05,1.4,1.4|-1.75,2.05,1.6,1.4 1.7,2.05,1.6,1.4',
+  'bld-a-shop':'-2.65,2.5,1.3,1 -2.65,1.2,1.3,1 3.05,2.5,1.4,1 3.05,1.15,1.4,1|.95,2.7,1.7,1 .95,1.25,1.7,1|-3.05,2.55,1.2,1 -3.05,1.2,1.2,1 2.6,2.55,1.3,1 2.6,1.2,1.3,1|-1.05,2.7,1.7,1 -1.05,1.25,1.7,1',
+  'bld-a-bakery':'-2.65,2.4,1.1,1 2.55,2.4,1.1,1|-1.25,2.45,1.2,1.1 1.35,2.5,1.2,1.1|-2.65,2.4,1.1,1 .2,2.4,1.6,1.1 2.6,2.4,1.1,1|-1.4,2.45,1.3,1.1 1.15,2.45,1.3,1.1',
+  'bld-a-healer':'-2.75,2.3,1.3,.9 -2.75,1.05,1.3,.9 2.8,2.3,1.3,.9 2.8,1.05,1.3,.9|-1.45,2.4,1.1,.9 -1.45,1.1,1.1,.9 .45,2.4,1.1,.9 .45,1.1,1.1,.9 2.65,2.35,1.1,.9|-2.85,2.3,1.3,.9 -2.9,1.05,1.3,.9 -.05,2.3,1,.9 -.05,1.05,1,.9 2.8,2.3,1.3,.9 2.8,1.05,1.3,.9|-2.7,2.35,1.1,.9 -.5,2.45,1.1,.9 -.5,1.1,1.1,.9 1.4,2.45,1.1,.9 1.4,1.1,1.1,.9',
+  'bld-a-home':'-2.15,1.8,1.4,1.5|-1.3,1.8,1.5,1.4 2.1,1.8,1.5,1.4|2.05,1.75,1.4,1.5|-2.1,1.8,1.5,1.4 1.3,1.8,1.5,1.4'};
+// the windows of one side of floor k, moved only as far as the room's own walls, floor and ceiling ask for. top: how high the room is
+export function windowsOf(k,side,floor,hw,top){const H=HOUSES[k],lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+  return(WIN[k]||'').split('|')[side].split(' ').filter(Boolean).map(q=>q.split(',').map(Number)).filter(([,y,,,f])=>(f??Math.min(H.floors-1,Math.floor(y/STOREY)))===floor)
+    .map(([u,y,w,h])=>[lim(u,w/2+.08-hw,hw-w/2-.08),lim(y-floor*STOREY,.5+h/2,top-.26-h/2),w,h])}
+// a wide window is two or three beside each other
+function paneOf(A,w,h){const n=Math.max(1,Math.round(w/h/1.1)),g=new A.THREE.Group();for(let i=0;i<n;i++){const m=new A.THREE.Mesh(new A.THREE.PlaneGeometry(w/n,h),paneMat(A));m.position.x=((i+.5)/n-.5)*w;g.add(m)}return g}
+// the oldest houses, which stand nowhere now: windows evenly along a wall that reaches hw to each side, except where skip says so
+function windowsOn(A,hw,skip,put){if(hw<.75)return;const n=Math.max(1,Math.floor(hw*2/2.6));for(let j=0;j<n;j++){const u=(j+.5)*2*hw/n-hw;if(!skip(u))put(paneOf(A,1.15,1.3),u)}}
 function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,[X,W,T]=H.door,[rw,rd]=H.room,one=H.floors<2,top=one?Math.max(2.9,T+.35):STOREY,levels=[];
   const flights=(H.stairs||[]).map(flight),hole=f=>{const u=f.a[f.along],v=f.b[f.along],o=f.a[1-f.along],x0=f.along?o-f.w/2:Math.min(u,v),x1=f.along?o+f.w/2:Math.max(u,v),z0=f.along?Math.min(u,v):o-f.w/2,z1=f.along?Math.max(u,v):o+f.w/2;return[Math.max(-rw,x0),Math.min(rw,x1),Math.max(-rd,z0),Math.min(rd,z1)]};
   const slab=(f,e=0)=>{const S=new THREE.Shape([[-rw-e,-rd-e],[rw+e,-rd-e],[rw+e,rd+e],[-rw-e,rd+e]].map(p=>new THREE.Vector2(p[0],-p[1])));if(f){const[a,b,m,n]=hole(f);S.holes.push(new THREE.Path([[a,m],[b,m],[b,n],[a,n]].map(p=>new THREE.Vector2(p[0],-p[1]))))}return new THREE.ShapeGeometry(S).rotateX(-Math.PI/2)};
@@ -303,9 +360,7 @@ function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=
     walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W+.05,T+.05));
       const geo=new THREE.ShapeGeometry(S,8);turn(geo);const f=geo.toNonIndexed().rotateY(a).translate(x,0,z),fp=f.attributes.position,fu=f.attributes.uv;P.push(...fp.array);N.push(...f.attributes.normal.array);for(let n=0;n<fp.count;n++)U.push(fu.getX(n)/4,fp.getY(n)/top);
       SP.push(new THREE.PlaneGeometry(hw*2+.2,top).translate(0,top/2,.1).rotateY(a).translate(x,0,z));
-      // windows, evenly along the wall, but not over the door or the stairs
-      const cs=Math.cos(a),sn=Math.sin(a);windowsOn(A,hw,u=>{const wx=x+u*cs,wz=z-u*sn;return!i&&!k&&Math.abs(u-X)<W+.85||flights.some((f,m)=>(m===k||m===k-1)&&f.at(wx,wz)>-.12&&f.at(wx,wz)<1.12&&Math.abs(f.off(wx,wz))<f.w/2+.3)},
-        (m,u)=>{m.rotation.y=a+Math.PI;m.position.set(x+u*cs-sn*.03,1.75,z-u*sn-cs*.03);L.add(m)})});
+      const cs=Math.cos(a),sn=Math.sin(a);for(const[u,y,w,h]of windowsOf(q.k,i,k,hw,top)){const m=paneOf(A,w,h);m.rotation.y=a+Math.PI;m.position.set(x+u*cs-sn*.03,y,z-u*sn-cs*.03);L.add(m)}});
     const w=new THREE.BufferGeometry();[['position',P,3],['normal',N,3],['uv',U,2]].forEach(([n,v,m])=>w.setAttribute(n,new THREE.Float32BufferAttribute(v,m)));add(w,plaster(A,q.n.reg,pw));
     for(const s of SP)add(s,plaster(A,q.n.reg,pw),0,skirt);
     const below=flights[k-1],up=flights[k];add(slab(below,k?.12:0),boardMat(A,['#c08a58','#a87448','#b98050'][k%3]),.045);
