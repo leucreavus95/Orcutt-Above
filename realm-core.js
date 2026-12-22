@@ -174,7 +174,13 @@ const RL_HARD={
  'l4/0':2.86,'l4/1':3.23,'l4/2':2.46,
  'l7/0':4.08,'l7/1':2.63,'l7/2':3.05,'l7/3':2.37,
  'l6/store':3.61,'l6/guard':2.99,'l6/blue':2.18,'l6/cut':2.95,'l6/gate':2.99,'l6/warden':2.9,
- 'l8':2.72};
+ 'l8':2.72,
+ 'd0/0':3.41,'d0/1':3.29,'d0/2':2.84,
+ 'd2/0':3.14,'d2/1':2.55,'d2/2':2.54,
+ 'd4/0':3.17,'d4/1':2.56,'d4/2':2.50,
+ 'd7/0':2.49,'d7/1':2.81,'d7/2':2.93,'d7/3':2.28,
+ 'd6/store':3.58,'d6/guard':2.50,'d6/blue':2.36,'d6/cut':2.40,'d6/gate':2.89,'d6/warden':1.93,
+ 'd8':2.57};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
@@ -233,7 +239,7 @@ function rlBattle(allies,waves,opt){
   B.loadWave=()=>{B.side[1]=B.waves[B.wave].map(d=>mk(d,1));if(B.opt.enemyLeader)lead(B.side[1]);rlSetWave(B.side[0]);rlSetWave(B.side[1]);B.side[0].forEach(u=>{if(u.alive)u.atb=Math.max(u.atb,0)})};
   B.loadWave();
   // first: the side that caught the other off guard ('a' the team, 'e' the enemies) starts with part of its turn bar full
-  if(B.opt.first)B.side[B.opt.first==='a'?0:1].forEach(u=>{u.atb=Math.max(u.atb,RL_FIRST_BAR)});
+  if(B.opt.first)B.side[B.opt.first==='a'?0:1].forEach(u=>{u.atb=Math.max(u.atb,B.opt.bar||RL_FIRST_BAR)});
   B.all=()=>B.side[0].concat(B.side[1]);
   B.find=uid=>B.all().find(u=>u.uid===uid);
   return B;

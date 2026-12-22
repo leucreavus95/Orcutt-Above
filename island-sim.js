@@ -1,6 +1,6 @@
 /* Simulated classmates for the island test. They live on their own "server" here: it moves them, and passes on
    where they are five times a second, late and unevenly, as a real connection would. Nothing else reaches the page. */
-import {NODES,route,nearestNode} from './realm-island.js?v=202612220937';
+import {NODES,route,nearestNode} from './realm-island.js?v=202612220940';
 export const NAMES=['Maya','Leo','Ava','Noah','Zoe','Eli','Mia','Omar','Ruby','Kai','Nina','Theo','Lila','Sam','Ivy','Max','Luz','Finn','Aria','Jude','Cora','Dev','Nora','Beau','Tess','Hugo','June','Ravi','Elsa','Cole','Wren','Milo','Faye','Rex','Isla','Otis','Pia','Seth','Gwen','Ezra','Lana','Troy','Vera','Joel','Skye','Reid','Anya','Cruz','Hope','Dane','Bree','Knox','Remy','Tara','Zane','Opal','Yuri','Lena','Gus','Demi'];
 export function makeSim({news,plots,me}){
   const R=Math.random,bots=new Map(),post=[];let next=0;const S={msgs:0,bytes:0,t0:null};

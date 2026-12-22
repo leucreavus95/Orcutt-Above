@@ -3,13 +3,14 @@
    side of the 3D world (realm3d.html) so the same student, team,
    camera and controls are used. This file makes what every labyrinth
    shares: the outline, walls, gates, map and packs. What is special
-   about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js). What is open, beaten or found is
+   about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612220937';
-import {FORGE} from './realm-mazeforge.js?v=202612220937';
-import {GROTTO} from './realm-mazetide.js?v=202612220937';
-import {VAULT} from './realm-mazevault.js?v=202612220937';
+import {GALE} from './realm-mazegale.js?v=202612220940';
+import {FORGE} from './realm-mazeforge.js?v=202612220940';
+import {GROTTO} from './realm-mazetide.js?v=202612220940';
+import {VAULT} from './realm-mazevault.js?v=202612220940';
+import {NIGHT} from './realm-mazenight.js?v=202612220940';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -190,7 +191,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   function enter(id,at){if(!Z.g)build(id);Z.on=id;Z.g.visible=true;sync();box.classList.add('on');A.outside(false);
     scene.background.set(LOOK.sky);scene.fog.color.set(LOOK.sky);scene.fog.near=26;scene.fog.far=80;if(H.enter)H.enter(at);
     const[x,z]=mid(Z.M.rooms[at]||Z.M.rooms.in);A.moveTo(x+(at==='fire'?2:0),z+(at==='fire'?1:1),Math.PI);Z.room=null;Z.wait=1}
-  function leave(){if(!Z.on)return;const id=Z.on;Z.on=null;offer('',null);Z.g.visible=false;for(const k in Z.packs)Z.packs[k].show(false);box.classList.remove('on');A.outside(true);
+  function leave(){if(!Z.on)return;const id=Z.on;Z.on=null;offer('',null);if(H.away)H.away();Z.g.visible=false;for(const k in Z.packs)Z.packs[k].show(false);box.classList.remove('on');A.outside(true);
     scene.background.copy(sky);scene.fog.color.copy(fog[0]);scene.fog.near=fog[1];scene.fog.far=fog[2];const n=A.NODE[id],[x,z]=A.W2(n.x,n.y);A.moveTo(x,z+4.2,Math.PI);B.mazeOut(id)}
 
   const touch=(k,x,z,r,f)=>{const on=Math.hypot(x-me.x,z-me.z)<r;Z.t=Z.t||{};if(on&&!Z.t[k]&&!A.busy()){Z.t[k]=1;const m=f();if(m&&m.msg)say(m.msg,3600)}else if(!on)Z.t[k]=0};
@@ -221,7 +222,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   return{Z,enter,leave,step,walk,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},mid,roomAt}}
 
 /* all labyrinths behind one door: whatever is asked goes to the one the student is in */
-export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs={g6:GALE,e6:FORGE,t6:GROTTO,l6:VAULT};let cur=null;
+export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs={g6:GALE,e6:FORGE,t6:GROTTO,l6:VAULT,d6:NIGHT};let cur=null;
   const get=id=>all[id]||(all[id]=oneMaze(A,makePack,defs[id]));
   return{enter(id,at){if(cur&&cur.on&&cur!==get(id))cur.leave();cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
     walk:(x,z)=>!!cur&&cur.walk(x,z),high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top}}}
