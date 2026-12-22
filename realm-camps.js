@@ -6,7 +6,7 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220622';
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220628';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -129,8 +129,9 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     if(s.hot){T.dot=sign('!','','#ffd23a',1);T.dot.position.y=s.kind==='npc'?3.4:2.4;T.dot.scale.set(2.2,.45,1);if(s.kind!=='npc'&&s.kind!=='void')T.dot.visible=false;g.add(T.dot)}
     return T}
   function syncThings(){const S=A.data().story,want=new Map(S.spots.map(s=>[s.id+(s.hot?'*':'')+(s.on?'+':''),s]));
-    for(const[k,T]of things)if(!want.has(k)){scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
-    for(const[k,s]of want)if(!things.has(k))things.set(k,makeThing(s));
+    const met=new Set();   // someone the student is already standing with doesn't start talking again when only their mark changes
+    for(const[k,T]of things)if(!want.has(k)){if(T.on)met.add(T.s.id);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
+    for(const[k,s]of want)if(!things.has(k)){const T=makeThing(s);T.on=s.kind==='npc'&&met.has(s.id);things.set(k,T)}
     // people the student freed come to live in the village
     S.npc.forEach((q,i)=>{const k='free-'+q.k;if(things.has(k))return;const n=A.NODE.g0;things.set(k,makeThing({id:k,kind:'npc',svg:q.svg,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(i?22:-20),y:n.y+(i?-14:14)}))});
     for(const k of[...things.keys()])if(k.startsWith('free-')&&!S.npc.some(q=>'free-'+q.k===k)){const T=things.get(k);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}}
@@ -138,10 +139,12 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   /* ---------- the marker for the next step ---------- */
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,40,12,1,true),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));scene.add(beam);
   const box=document.createElement('div');box.className='next';box.innerHTML='<i>➤</i><div><b></b><span></span></div>';document.querySelector('.hud').appendChild(box);
-  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
   const place=()=>{let full=false;try{full=innerHeight>=parent.innerHeight-2}catch(e){}box.style.top=full?'56px':''};place();addEventListener('resize',place);   // full screen has its own button in that corner
   let next=null;
-  function setNext(n){const[x,z]=A.spotAt(n.x,n.y);next={x,z};box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;beam.position.set(x,A.heightAt(x,z)+20,z)}
+  // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
+  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),[x,z]=q||A.spotAt(n.x,n.y);next.x=x;next.z=z;beam.position.set(x,A.heightAt(x,z)+20,z)}
+  function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
 
   function update(){const S=A.data().story;setNext(S.next);camps.forEach(sync);syncThings()}
   // back to the gate after a lost fight
@@ -168,7 +171,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}
 
   function step(dt,now,speed){const S=A.data().story,quiet=A.busy();
-    beam.visible=!!next&&Math.hypot(next.x-me.x,next.z-me.z)>5;if(next){beam.material.opacity=.16+Math.sin(now*.003)*.06;const a=Math.atan2(next.x-me.x,next.z-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
+    beam.visible=!!next&&Math.hypot(next.x-me.x,next.z-me.z)>5;if(next){if(next.n.go&&(next.t+=dt)>.5){next.t=0;aimNext()}beam.material.opacity=.16+Math.sin(now*.003)*.06;const a=Math.atan2(next.x-me.x,next.z-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
     {const q=quiet?null:kickable();aim.visible=!!q;if(q){aim.position.set(q.x,A.heightAt(q.x,q.z),q.z);aim.rotation.y=q.a}}
     for(let i=booms.length;i--;){const b=booms[i];b.t+=dt;const k=b.t/.7;if(k>=1){scene.remove(b.g);booms.splice(i,1);continue}for(const q of b.g.children){const[x,y,z]=q.userData.d;q.position.set(x*k*2.6,y*k*2.2,z*k*2.6);q.scale.setScalar(.6+k*1.9);q.material.opacity=1-k*k}}
     carry(dt,now,speed,quiet);

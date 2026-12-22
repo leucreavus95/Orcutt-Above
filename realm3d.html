@@ -55,12 +55,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220622';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220622';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220622';
-import {makeMaze} from './realm-maze.js?v=202612220622';
-import {makeMap} from './realm-map.js?v=202612220622';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220622';
+import {kindOf,depth} from './realm-campart.js?v=202612220628';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220628';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220628';
+import {makeMaze} from './realm-maze.js?v=202612220628';
+import {makeMap} from './realm-map.js?v=202612220628';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220628';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -451,7 +451,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220622').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220628').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
@@ -926,7 +926,7 @@ map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e
   // bring in the trees and houses around a spot; true while the picture may still change
   load(x,z,r){const n=farTowns.length;eye.x=x;eye.z=z;eye.r=r;farSwap();loadTowns();return n!==farTowns.length}});
 buildMe();buildWild();buildMini();camps.update();
-gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
+gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});API.guide=gather.guide;camps.update();
 // start the camera behind the student, facing into the land
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
 // wait for the scenery models (but never long), so trees and houses don't pop in
