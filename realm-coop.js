@@ -17,6 +17,7 @@ const CO={lv:8,skill:15,ask:30,hits:4.6,   // the boss's level, which every cham
 const RLCO={me:'',lob:null,inv:null,late:0,q:Promise.resolve(),note:''};
 const rlCoOn=()=>{const b=rlUI().b;return b&&b.co?b.co:null};
 const rlCoName=id=>{const o=RLLV.all.get(id),c=rlCoOn(),q=c&&c.pals.find(g=>g.id===id);return q?q.n:o?o.n:'A classmate'};
+const rlCoFirst=n=>String(n||'A classmate').trim().split(/\s+/)[0].slice(0,14);   // names on the battlefield are short
 const rlCoList=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];
 
 /* ---------- teams ---------- */
@@ -73,10 +74,10 @@ function rlCoDraw(){const L=RLCO.lob,v=RLCO.inv,p=P_();let b=document.getElement
 function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P.some(q=>q.id===me))return;
   const defs=rlCoUnits(p),enc=rlEncounter('g8'),bd=enc.waves[1].find(u=>u.boss),max=rlCoRootHp(p);
   const boss={...bd,rootHeal:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*CO.atk)}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
-  const others=P.filter(q=>q.id!==me),B=rlBattle(defs,[[root('Your root'),...others.map(q=>root(q.n+'’s root')),boss]]);B.status='co';   // 'co': the engine never ends this one by itself
+  const others=P.filter(q=>q.id!==me),B=rlBattle(defs,[[root('Your root'),...others.map(q=>root(rlCoFirst(q.n)+'’s root')),boss]]);B.status='co';   // 'co': the engine never ends this one by itself
   const mine=B.side[0],foes=B.side[1],BS=foes[foes.length-1],roots=foes.slice(0,-1);BS.maxHp=BS.hp=max*3;
   mine.forEach((u,i)=>{u.co=['mine',i,mine.length]});BS.co=['boss'];roots.forEach((u,i)=>{u.co=['root',i];u.pc=CO.c[i]});
-  let uid=20;const pals=others.map((q,i)=>{const L=rlCoRead(q.t),U=(L.length?L:[defs[0]]).map(d=>{const u=rlBattle([d],[[rlCoRootDef()]]).side[0][0];u.uid=uid++;u.co=['pal',i];u.pc=CO.c[i+1];u.pal=1;return u});return{id:q.id,n:String(q.n||'').slice(0,40),U,cur:0,root:roots[i+1],hp:1,st:0,out:false}});
+  let uid=20;const pals=others.map((q,i)=>{const L=rlCoRead(q.t),U=(L.length?L:[defs[0]]).map(d=>{const u=rlBattle([d],[[rlCoRootDef()]]).side[0][0];u.uid=uid++;u.co=['pal',i];u.pc=CO.c[i+1];u.pal=1;return u});return{id:q.id,n:rlCoFirst(q.n),U,cur:0,root:roots[i+1],hp:1,st:0,out:false}});
   B.all=()=>[...mine,...pals.map(g=>g.U[g.cur]),...foes];
   const ctx={co:1,title:'Thornback the Elder',el:'wind',reg:'g',kind:'boss',lv:CO.lv};
   const c={me,B,mine,pals,boss:BS,root:roots[0],roots,r:0,turn:0,did:new Set(),who:{},st:0,last:false,out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
@@ -231,14 +232,14 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 .rlb-u .rl-root .off{display:none}.rlb-u.dead .rl-root .on{display:none}.rlb-u.dead .rl-root .off{display:inline}
 .rlb-u.dead .rlb-spr:has(.rl-root){opacity:1;filter:none;transform:none}.rlb-u .rlb-spr:has(.rl-root){animation:none}.rlb-u.hit .rlb-spr:has(.rl-root){animation:rlHitB .32s!important}
 .rlb.co .rlb-order,.rlb.co [data-a="rlbAuto"]{display:none}
-.co-root .rlb-ring,.co-pal .rlb-ring{opacity:1;border-color:var(--pc);box-shadow:0 0 18px var(--pc),inset 0 0 12px var(--pc)}.co-root .rlb-ring{left:14%;right:14%;bottom:-1%;height:22%}.co-root.dead .rlb-ring{opacity:.25}
-.co-root .rlb-nm,.co-pal .rlb-nm{opacity:1!important}.co-root .rlb-nm b,.co-pal .rlb-nm b,.rlb.co .rlboss .rlb-nm b{max-width:none;overflow:visible;color:var(--pc,#fff);font-size:15px}.co .rlb-nm{width:max-content;align-self:center}.co-root .rlb-nm .num,.co-root .rl-elc,.co-pal .rlb-nm .num,.co-pal .rl-elc{display:none!important}
+.rlb-u.co-root::before,.rlb-u.co-pal::before{content:'';position:absolute;left:-4%;right:-4%;bottom:-7%;height:17%;border-radius:50%;border:3px solid var(--pc);background:radial-gradient(closest-side,transparent 45%,color-mix(in srgb,var(--pc) 45%,transparent));box-sizing:border-box;pointer-events:none}.rlb-u.co-root::before{left:14%;right:14%;bottom:-1%;height:20%}.rlb-u.co-root.dead::before,.rlb-u.co-out::before{opacity:.25}
+.co-root .rlb-nm,.co-pal .rlb-nm{opacity:1!important}.co-root .rlb-nm b,.co-pal .rlb-nm b,.rlb.co .rlboss .rlb-nm b{max-width:none;overflow:visible;color:var(--pc,#fff);font-size:15px}.co .rlb-nm{width:max-content;align-self:center}.rlb.co .rlb-nm .num,.co-root .rl-elc,.co-pal .rl-elc{display:none!important}
 .co-root .rlb-hp .hp{background:var(--pc)!important}.co-pal .rlb-hp,.co-pal .rlb-chips{display:none}.co-root.dead .rlb-tag{opacity:1}.co-root.dead .rlb-hp,.co-root.dead .rlb-chips{display:none}
 .co-lock .rlb-hp .hp{background:#8d9a8d!important}.co-lock .rlb-tag::before{content:'Protected until every root is broken';font-size:13px;font-weight:700;color:#e4eee2;text-shadow:0 1px 3px #000;white-space:nowrap;align-self:center}
 .co-pal.co-out .rlb-spr{opacity:.35;filter:grayscale(1)}
 .rlb-banner.co-say{font-size:clamp(30px,5.4vw,60px);text-align:center;padding:0 16px;align-items:start;padding-top:24vh}.co-say small{display:block;font:700 clamp(16px,2vw,23px)/1.3 var(--body);color:#ffe9b0;margin-top:4px;text-shadow:0 1px 6px #000}
 .co-time{position:absolute;left:0;right:0;top:0;height:5px;background:rgba(255,255,255,.14);overflow:hidden}.co-time i{display:block;height:100%;background:#ffc845;transform-origin:0 50%;animation:coTime linear both}@keyframes coTime{to{transform:scaleX(0)}}
-.co-score{list-style:none;margin:6px auto 10px;padding:0;display:grid;gap:5px;max-width:380px}.co-score li{display:flex;justify-content:space-between;gap:14px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08)}
+.rlb.co .rlb-res h2{font-size:clamp(26px,5vw,44px);line-height:1.1}.co-score{list-style:none;margin:6px auto 10px;padding:0;display:grid;gap:5px;max-width:380px}.co-score li{display:flex;justify-content:space-between;gap:14px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08)}
 .co-den{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}.co-den p{margin:0 0 8px}
 #rl-co,#rl-coask{position:fixed;z-index:47;box-sizing:border-box;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-size:15px;line-height:1.45}#rl-co *,#rl-coask *{box-sizing:border-box}#rl-co p,#rl-co h2,#rl-co h3,#rl-coask p{margin:0}
 #rl-co{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;padding:18px}
