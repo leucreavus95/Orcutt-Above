@@ -146,37 +146,38 @@ function rlMonUnit(type,el,lv,o){
     stats:{hp:Math.round(40*m[0]*g*bs),atk:rlR1(6*m[1]*g*ba),def:rlR1(4.2*m[2]*gd*(o&&o.boss?1.2:1)),spd:m[3]+Math.floor(lv/6),cr:15,cd:50,acc:Math.round(lv*.7),res:Math.round(15+lv*.5),steal:0}};
 }
 // How strong each story fight is. 1 = the monsters as rlMonUnit makes them; attack grows by the whole number, health more slowly, so
-// fights get dangerous rather than long. Set so an ordinary student who answers every question right wins about 80% of first tries
-// (a wandering monster: 90%). A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place.
+// fights get dangerous rather than long. Set so an ordinary student who picks the skills by hand and answers every question right wins about
+// 80% of first tries (a wandering monster: 90%). A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place.
 // A place that has no number here keeps 1. Find a number with the simulator, see realm-playtest/balance/sim.js in the project files.
 const RL_HARD={
- re:2.3,  // a camp that monsters took back: they are as high as the team there
- 'g1/0':2.83,'g1/1':1.28,
- 'g2/0':2.89,'g2/1':2.32,'g2/2':1.61,
- 'g4/0':2.55,'g4/1':2.5,'g4/2':2.31,
- 'g7/0':3.6,'g7/1':2.43,'g7/2':2.96,'g7/3':1.6,
- 'g6/nest':3.32,'g6/guard':3.29,'g6/bridge':2.25,'g6/gate':3.21,'g6/warden':1.32,
- 'g8':2.15,fold:2.2,
- 'e0/0':3.71,'e0/1':3.27,'e0/2':4.08,
- 'e1/0':3.35,'e1/1':3.07,'e1/2':2.74,
- 'e3/0':4.55,'e3/1':2.61,'e3/2':1.88,
- 'e7/0':2.41,'e7/1':3.85,'e7/2':3.69,'e7/3':2.86,
- 'e6/store':3.25,'e6/guard':2.37,'e6/cast':2.38,'e6/gate':4.15,'e6/warden':2.14,
- 'e8':2.57,
- 't0/0':3.71,'t0/1':3.65,'t0/2':3.76,
- 't2/0':3.69,'t2/1':3.32,'t2/2':2.43,
- 't4/0':3.36,'t4/1':3.55,'t4/2':2.77,
- 't7/0':3.3,'t7/1':4.6,'t7/2':2.86,'t7/3':2.48,
- 't6/store':3.56,'t6/guard':2.36,'t6/rope':2.64,'t6/clap':2.7,'t6/gate':3.07,'t6/warden':1.83,
- 't8':2.15};
+ re:2.5,  // a camp that monsters took back: they are as high as the team there
+ 'g1/0':3.18,'g1/1':1.57,
+ 'g2/0':3.06,'g2/1':3.01,'g2/2':2.57,
+ 'g4/0':3.16,'g4/1':2.66,'g4/2':2.6,
+ 'g7/0':3.49,'g7/1':2.53,'g7/2':3.08,'g7/3':2.62,
+ 'g6/nest':3.47,'g6/guard':3.5,'g6/bridge':2.55,'g6/gate':4.16,'g6/warden':1.6,
+ 'g8':2.44,fold:2.2,
+ 'e0/0':3.98,'e0/1':3.7,'e0/2':3.74,
+ 'e1/0':3.7,'e1/1':3.53,'e1/2':2.95,
+ 'e3/0':4.71,'e3/1':3.13,'e3/2':2.84,
+ 'e7/0':2.87,'e7/1':4.74,'e7/2':3.93,'e7/3':2.81,
+ 'e6/store':3.48,'e6/guard':3.32,'e6/cast':2.84,'e6/gate':3.76,'e6/warden':1.99,
+ 'e8':2.62,
+ 't0/0':4.18,'t0/1':4.44,'t0/2':3.99,
+ 't2/0':4.21,'t2/1':3.93,'t2/2':3.14,
+ 't4/0':3.95,'t4/1':3.7,'t4/2':2.87,
+ 't7/0':3.64,'t7/1':4.81,'t7/2':2.9,'t7/3':2.68,
+ 't6/store':3.98,'t6/guard':2.6,'t6/rope':2.6,'t6/clap':2.52,'t6/gate':3.06,'t6/warden':2.02,
+ 't8':2.79};
 const RL_HARD_HP=.6;
-function rlHarden(units,s){if(!s||s===1)return units;for(const u of units)u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};return units}
+// a golem hits with its armour, so there the skill itself grows
+function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
 // when the horn calls every pack at once, each one that comes is weaker, by how many there are
-const RL_HARD_HORN=[1,1,.68,.55,.47];
+const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
 const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
 // wandering monsters, by level: [level, strength], a straight line between two points
-const RL_HARD_WILD=[[1,2.1],[2,3],[4,2.3],[7,2.05],[8,2.5]];
+const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
 // a monster met on the road, and the ones that join it
 function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
