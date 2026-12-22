@@ -72,7 +72,7 @@ function rlItemSVG(it,el,skin,u){
 /* full hero portrait */
 function rlHeroSVG(id,opt){
   const h=RL_H[id];if(!h)return'';const o=opt||{},u='hr'+(++_n),E=RL_EL[h.el],look=rlLook(h);
-  const av=avatarSVG(look,true).replace('<svg class="av"','<svg class="av" x="0" y="0" width="200" height="220"');
+  const av=personSVG(look,true).replace('<svg class="av"','<svg class="av" x="0" y="0" width="200" height="220"');
   const motes=o.motes===false?'':[[30,60,3,0],[48,150,2.2,1.2],[176,40,2.6,.6],[26,110,1.8,2],[184,190,2,1.6],[70,30,1.6,2.6]].map(m=>`<circle class="rl-mote" cx="${m[0]}" cy="${m[1]}" r="${m[2]}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
   return`<svg class="rl-port" viewBox="0 0 200 220" role="img" aria-label="${esc(h.n)}"><defs><radialGradient id="${u}bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${E.l}" stop-opacity=".55"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient><filter id="${u}gw" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <rect width="200" height="220" fill="#0f0d14"/><rect width="200" height="220" fill="url(#${u}bg)"/><g opacity=".22" stroke="${E.l}" fill="none"><circle cx="100" cy="100" r="78" stroke-width="1.2"/><circle cx="100" cy="100" r="66" stroke-width=".8" stroke-dasharray="3 5"/></g>${motes}${av}${rlItemSVG(h.it,h.el,SKINS[h.lk[0]]||SKINS[3],u)}</svg>`;

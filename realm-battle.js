@@ -11,7 +11,7 @@ function rlHeroBody(id){
   if(RL_BODY[id])return RL_BODY[id];
   const h=RL_H[id],look=rlLook(h),T=HITEM['hx-t-'+id].d,u='hb'+(++_n),skin=SKINS[h.lk[0]]||SKINS[3],E=RL_EL[h.el];
   const c1=T.c1,c2=T.c2,c3=T.c3,dk=shade(c1,-.35),boot='#2a1d14',pants=shade(h.o==='armor'?'#4a4556':c2,-.5);
-  const av=avatarSVG(look,true).replace('<svg class="av"','<svg class="av" x="0" y="0" width="200" height="220"');
+  const av=personSVG(look,true).replace('<svg class="av"','<svg class="av" x="0" y="0" width="200" height="220"');
   const defs=`<defs><linearGradient id="${u}st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${RL_STEEL[2]}"/><stop offset=".45" stop-color="${RL_STEEL[1]}"/><stop offset="1" stop-color="${RL_STEEL[0]}"/></linearGradient><linearGradient id="${u}sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient><filter id="${u}gw" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="${u}ob" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="${E.l}"/><stop offset=".75" stop-color="${E.c}"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs>`;
   const leg=(x)=>`<path d="M${x} 224 L${x} 326" stroke="${pants}" stroke-width="27" stroke-linecap="round"/><path d="M${x-4} 230 L${x-4} 320" stroke="#fff" stroke-opacity=".07" stroke-width="5"/><path d="M${x-15} 330 Q${x} 318 ${x+17} 330 L${x+18} 346 Q${x} 350 ${x-15} 346Z" fill="${boot}"/>`;
   let lower='';

@@ -176,7 +176,7 @@ function rl3dData(){
   const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
     npc:rl3dHero('cinder',1),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
-    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,team:p.team.map(id=>{const lv=p.heroes[id]?p.heroes[id].lv:1;return Object.assign({id:id+'@'+crStage(lv)},rl3dHero(id,lv))}),teamKey:p.team.map(id=>id+(p.heroes[id]?p.heroes[id].lv:'')).join(),pos:p.pos,wpos:p.wpos||null},
+    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,look:lookOf(eq),team:p.team.map(id=>{const lv=p.heroes[id]?p.heroes[id].lv:1;return Object.assign({id:id+'@'+crStage(lv)},rl3dHero(id,lv))}),teamKey:p.team.map(id=>id+(p.heroes[id]?p.heroes[id].lv:'')).join(),pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
 }

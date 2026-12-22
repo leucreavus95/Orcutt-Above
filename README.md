@@ -5,6 +5,13 @@ Classroom points, avatars, shop, math arena, arcade and the Realm, for grades 6�
 - `index.html` — the app
 - `live.js` — Google sign-in for teachers, class code + PIN for students, and Firestore sync
 - `realm-*.js` — the Realm game
+- `student.js` — what students can wear, their saved look, and the avatar pictures; `student3d.js` — the 3D body and its swappable pieces
+- `people2d.js` — flat drawings of the Realm's story people
+
+## Adding clothes for the students
+
+- A new color of something that exists: one line in `WEAR` in `student.js`.
+- A new garment: a model in `models/student/<name>.glb` on the shared body's bones, then lines in `WEAR` with `m:'<name>'`.
 - `firestore.rules` — database security rules (paste into Firebase console > Firestore Database > Rules, then Publish)
 
 Hosted on Netlify, which redeploys automatically when this repository changes.
