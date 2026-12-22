@@ -3,22 +3,24 @@
    A champion built for the 3D arena has skills of their own there: how they move and what flies, not only the body's
    swing. This file plays them on the battlefield, with the same pictures, timing and sizes as each arena page.
    Used while the 3D figure is on the field; otherwise the battle plays its usual effects.
-   To add a champion: an entry in RL_ARENA, keyed by art id, with one function for each skill. Monsters are 'm:' and their name.
+   To add a champion: an entry in RL_ARENA, keyed by art id, with one function for each skill. Monsters are 'm:' and their name
+   (the treant's skills are here, everyone else's in realm-foefx.js).
    Loaded after realm-images.js; rlbPlay (realm-battle.js) calls rlArenaSkill.
    ================================================================ */
 
 /* ---------- the tools ----------
-   Arena pages measure in metres (a champion is about 1.3 m tall) with x toward the enemy, y up and z toward the viewer.
-   fxAt turns such a place, seen from a fighter's feet, into a spot on the screen; q.m is how many pixels a metre is there. */
+   Arena pages measure in metres (a champion is about 1.3 m tall) with x toward the enemy, y up and z to the side (his right).
+   fxAt turns such a place, seen from a fighter's feet, into a spot on the screen, along the way the current attack runs (bhAim in
+   realm-view.js); q.m is how many pixels a metre is there. */
 const FX_IMG={},fxLoad=(who,list)=>list.forEach(n=>{FX_IMG[who+'-'+n]='art/fx-'+who+'-'+n+'.webp';artImg(FX_IMG[who+'-'+n])});
-const fxEase=u=>u*u*(3-2*u),fxBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),FX_FLAT=.34;
+const fxEase=u=>u*u*(3-2*u),fxBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),FX_FLAT=.46;
 const fxSpot=uid=>{const f=rlbPt(uid,'foot');return f&&{x:f.x,y:f.y,h:f.h,w:f.w,mid:f.y-f.h*.55,m:f.h/1.3,uid}};
-const fxAt=(q,d,x,y,z)=>({x:q.x+d*x*q.m,y:q.y-y*q.m+(z||0)*q.m*FX_FLAT});
+const fxAt=(q,d,x,y,z)=>({x:q.x+d*x*q.m*BH_F[0]+(z||0)*q.m*BH_R[0],y:q.y+d*x*q.m*BH_F[1]-y*q.m+(z||0)*q.m*BH_R[1]});
 const fxMix=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});
 // a picture h high. a: opacity, r: turn, d: -1 mirrors it with its turn, flip: mirrors only the picture, flat: squashed onto the floor,
-// ax/ay: which part of it sits on (x, y), wide: stretched sideways
-function fxPic(c,n,x,y,h,{a=1,r=0,d=1,flip=false,flat=0,ax=.5,ay=.5,wide=1}={}){const im=typeof n==='string'?artImg(FX_IMG[n]):n;if(!im||a<=0||h<=0)return;const w=h*wide*(im.naturalWidth||im.width)/(im.naturalHeight||im.height);
-  c.save();c.globalAlpha=Math.min(1,a);c.translate(x,y);if(flat)c.scale(1,flat);if(d<0)c.scale(-1,1);if(r)c.rotate(r);if(flip)c.scale(-1,1);c.drawImage(im,-w*ax,-h*ay,w,h);c.restore()}
+// ax/ay: which part of it sits on (x, y), wide: stretched sideways, k: which frame of a moving 3D picture (realm-fx3.js), 0..1
+function fxPic(c,n,x,y,h,{a=1,r=0,d=1,flip=false,flat=0,ax=.5,ay=.5,wide=1,k}={}){let im=n,F=null;if(typeof n==='string'){const b=FX3_AS[n]||n;if(FX3[b.split('#')[0]]){F=fx3Frame(b,k);im=F&&F.im}else im=artImg(FX_IMG[n])}if(!im||a<=0||h<=0)return;const w=h*wide*(F?F.w/F.h:(im.naturalWidth||im.width)/(im.naturalHeight||im.height));
+  c.save();c.globalAlpha=Math.min(1,a);c.translate(x,y);if(flat)c.scale(1,flat);if(d<0)c.scale(-1,1);if(r)c.rotate(r);if(flip)c.scale(-1,1);F?c.drawImage(im,F.x,F.y,F.w,F.h,-w*ax,-h*ay,w,h):c.drawImage(im,-w*ax,-h*ay,w,h);c.restore()}
 // the floor has its own canvas, behind the fighters, for cracks, rings and seals under their feet
 let fxFloorCv=null;const fxFloorOn=new Set();
 function fxFloor(){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return null;
@@ -26,16 +28,21 @@ function fxFloor(){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.quer
   const W=Math.round(VFX.W),H=Math.round(VFX.H);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H}return fxFloorCv.getContext('2d')}
 // an effect that lives `life` seconds at 1x speed; draw(c, u, dt, t) gets its age from 0 to 1. floor: drawn behind the fighters
 function fxAdd(life,delay,draw,end,floor){const sp=vSp();let t=-(delay||0);
-  const it={step(dt,c){t+=dt*sp;if(t<0)return;const u=Math.min(1,t/life);let k=c;if(floor)k=fxFloor();if(k)draw(k,u,dt*sp,t);if(u>=1){this.done=true;fxFloorOn.delete(it);if(end)end()}}};
+  const it={step(dt,c){t+=dt*sp;if(t<0)return;const u=Math.min(1,t/life);let k=c;if(floor)k=fxFloor();if(k){k.save();draw(k,u,dt*sp,t);k.restore()}if(u>=1){this.done=true;fxFloorOn.delete(it);if(end)end()}}};
   if(floor){if(!fxFloorOn.size)VFX.items.unshift({step(){const f=fxFloor();if(f)f.clearRect(0,0,VFX.W,VFX.H);if(!fxFloorOn.size)this.done=true}});fxFloorOn.add(it)}
   VFX.items.push(it)}
 const fxLater=(s,f)=>fxAdd(.001,s,()=>{},f);
+// is floor place p just past fighter q, seen from the viewer? Then what stands there is drawn behind him (floor:true)
+const fxPast=(q,p)=>p.y<q.y-.1*q.h&&p.y>q.y-1.15*q.h&&Math.abs(p.x-q.x)<q.h;
 // something that grows up out of the floor at p, stands, and sinks back
 function fxRise(n,p,h,{life=1,up=.15,down=.3,delay=0,wide=1,d=1,flip=false,r=0,ay=1,floor=false,onUp}={}){let shown=false;
   fxAdd(life,delay,(c,u,dt,t)=>{const k=t<up?fxBack(t/up):t<life-down?1:Math.max(0,1-(t-(life-down))/down);if(!shown&&t>=up){shown=true;if(onUp)onUp()}
     fxPic(c,n,p.x,p.y,Math.max(.1,h*k),{wide:wide*Math.min(1,.6+.4*k)/Math.max(.02,k),d,flip,r,ay,a:t>life-down*.6?(life-t)/(down*.6):Math.min(1,t/.05)})},null,floor)}
 // a painting lying on the floor under everyone, growing from size s0 to s1
 function fxFlat(n,p,s0,s1,{life=1,delay=0,grow=1,fade=.5,r=0,spin=0,a=1}={}){
+  // broken ground and rings of water are 3D: they open by themselves, up to the size asked for
+  const b=FX3_AS[n]||n;if(b==='ring')return fx3(b,p,Math.max(s0,s1)/2.24,{life,delay,floor:true,back:s0>s1,d:Math.random()<.5?-1:1,a});
+  if(b==='crack'||b==='crack-cold')return fx3(b,p,s1/2.1,{life,delay,floor:true,hold:Math.min(1,grow*1.6),fout:life*(1-fade)*.8,d:Math.random()<.5?-1:1,a});
   fxAdd(life,delay,(c,u,dt,t)=>{r+=spin*dt;fxPic(c,n,p.x,p.y,s0+(s1-s0)*fxEase(Math.min(1,u/grow)),{a:a*(u<fade?1:1-(u-fade)/(1-fade)),r,flat:FX_FLAT})},null,true)}
 // a bit that is thrown out and falls: rocks, drops, clods. floor: the height it lands on
 function fxBit(n,p,size,{vx=0,vy=-200,g=9,m=100,life=.9,spin=0,r=0,floor=1e9,fade=.7}={}){let x=p.x,y=p.y;
@@ -43,79 +50,73 @@ function fxBit(n,p,size,{vx=0,vy=-200,g=9,m=100,life=.9,spin=0,r=0,floor=1e9,fad
 function fxBits(list,p,count,m,{out=[1,2.4],up=[1.6,3.2],size=[.06,.12],life=[.6,1],spin=6,floor,g=9}={}){
   for(let i=0;i<count;i++){const a=vR(0,6.3),v=vR(...out);fxBit(rlRand(list),p,vR(...size)*m,{vx:Math.cos(a)*v*m,vy:-vR(...up)*m+Math.sin(a)*v*m*.2,g,m,life:vR(...life),spin:vR(-spin,spin),r:spin?vR(0,6.3):0,floor})}}
 // a cloud that swells and fades
-const fxCloud=(n,p,size,{life=.9,delay=0,ay=.85,a=.95,rise=0}={})=>fxAdd(life,delay,(c,u)=>fxPic(c,n,p.x,p.y-rise*u,size*(.4+.9*fxEase(Math.min(1,u*1.6))),{a:a*(1-u),ay}));
+const fxCloud=(n,p,size,{life=.9,delay=0,ay=.85,a=.95,rise=0}={})=>FX3_AS[n]?fx3(FX3_AS[n],{x:p.x,y:p.y-size*.42},size*.74,{life:life*1.15,delay,a,d:Math.random()<.5?-1:1}):fxAdd(life,delay,(c,u)=>fxPic(c,n,p.x,p.y-rise*u,size*(.4+.9*fxEase(Math.min(1,u*1.6))),{a:a*(1-u),ay}));
 // a painting that points right, flying from a to b (through c when it flies in an arc), always pointing the way it flies
-function fxShot(n,a,b,h,{time=.3,delay=0,via=null,ax=.7,onHit,trail}={}){const P=u=>via?fxMix(fxMix(a,via,u),fxMix(via,b,u),u):fxMix(a,b,u);
-  fxAdd(time,delay,(c,u,dt)=>{const e=fxEase(u*.85+.15*u*u),p=P(e),q=P(Math.min(1,e+.02)),o=P(Math.max(0,e-.02)),an=Math.atan2(q.y-o.y,q.x-o.x),back=Math.abs(an)>Math.PI/2;
-    fxPic(c,n,p.x,p.y,h,{a:Math.min(1,u*6),r:back?Math.PI-an:an,d:back?-1:1,ax});if(trail)trail(p,dt)},onHit)}
+function fxShot(n,a,b,h,{time=.3,delay=0,via=null,ax=.7,past=false,onHit,trail}={}){const P=u=>via?fxMix(fxMix(a,via,u),fxMix(via,b,u),u):fxMix(a,b,u);
+  // past: it leaves away from the viewer, so at first the fighter who shot it is in front of it
+  const draw=back0=>(c,u,dt)=>{const e=fxEase(u*.85+.15*u*u);if(past&&(e<.56)!==back0)return;const p=P(e),q=P(Math.min(1,e+.02)),o=P(Math.max(0,e-.02)),an=Math.atan2(q.y-o.y,q.x-o.x),back=Math.abs(an)>Math.PI/2;
+    fxPic(c,n,p.x,p.y,h,{a:Math.min(1,u*6),r:back?Math.PI-an:an,d:back?-1:1,ax});if(trail)trail(p,dt)};
+  if(past)fxAdd(time,delay,draw(true),null,true);fxAdd(time,delay,draw(false),onHit)}
 // a soft light: glow('teal')
 const FX_DOT={},fxDot=(k,stops)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);stops.forEach(([o,s])=>g.addColorStop(o,s));x.fillStyle=g;x.fillRect(0,0,64,64);FX_DOT[k]=c};
 fxDot('teal',[[0,'rgba(220,255,250,1)'],[.35,'rgba(80,200,190,.85)'],[1,'rgba(40,120,120,0)']]);fxDot('volt',[[0,'rgba(255,255,255,1)'],[.25,'rgba(190,235,255,.95)'],[.6,'rgba(85,185,208,.35)'],[1,'rgba(37,87,163,0)']]);
 fxDot('fire',[[0,'rgba(255,250,225,1)'],[.25,'rgba(255,205,110,.95)'],[.6,'rgba(240,100,35,.4)'],[1,'rgba(160,30,10,0)']]);fxDot('ember',[[0,'rgba(255,240,190,1)'],[.4,'rgba(255,150,50,.85)'],[1,'rgba(200,50,15,0)']]);
 fxDot('ice',[[0,'rgba(240,252,255,1)'],[.35,'rgba(140,215,255,.8)'],[1,'rgba(60,140,220,0)']]);fxDot('gold',[[0,'rgba(255,253,225,1)'],[.4,'rgba(255,225,110,.8)'],[1,'rgba(200,160,30,0)']]);
-fxDot('green',[[0,'rgba(240,255,220,1)'],[.4,'rgba(150,235,100,.8)'],[1,'rgba(60,140,40,0)']]);fxDot('smoke',[[0,'rgba(200,196,190,.8)'],[.6,'rgba(160,156,150,.35)'],[1,'rgba(140,136,130,0)']]);
+fxDot('dusk',[[0,'rgba(255,245,255,1)'],[.3,'rgba(190,130,255,.9)'],[1,'rgba(90,30,200,0)']]);fxDot('green',[[0,'rgba(240,255,220,1)'],[.4,'rgba(150,235,100,.8)'],[1,'rgba(60,140,40,0)']]);fxDot('smoke',[[0,'rgba(200,196,190,.8)'],[.6,'rgba(160,156,150,.35)'],[1,'rgba(140,136,130,0)']]);
 const fxGlow=(k,p,size,life,delay)=>fxAdd(life,delay,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],p.x,p.y,size*(.5+u),{a:1-u})});
 function fxSparks(k,p,n,m,{speed=2.2,life=.5,size=.07,up=1,g=4}={}){for(let i=0;i<n;i++){const vx=vR(-.5,.5),vy=vR(0,up)+.1,l=Math.hypot(vx,vy,.3),v=speed*vR(.4,1.2)*m/l;let x=p.x,y=p.y,sx=vx*v,sy=-vy*v;
   fxAdd(life*vR(.6,1.2),0,(c,u,dt)=>{sy+=g*m*dt;x+=sx*dt;y+=sy*dt;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*m*(1-u*.6)*1.6,{a:1-u})})}}
 // a ring of light running outward over the floor
 const fxRing=(p,r,life,col,m,delay)=>fxAdd(life,delay,(c,u)=>{const e=(.1+(1-Math.pow(1-u,3))*r)*m;c.globalAlpha=.85*(1-u);c.strokeStyle=col;c.lineWidth=Math.max(1.5,e*.13);c.beginPath();c.ellipse(p.x,p.y,e,e*FX_FLAT,0,0,6.283);c.stroke()},null,true);
 // a painting in another tint, made once
-const FX_TINT={};function fxTint(n,col){const im=artImg(FX_IMG[n]),k=n+col;if(FX_TINT[k]||!im)return FX_TINT[k]||null;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
+const FX_TINT={};function fxTint(n,col){const b=FX3_AS[n]||n,im=FX3[b.split('#')[0]]?fx3Cut(b):artImg(FX_IMG[n]),k=n+col;if(FX_TINT[k]||!im)return FX_TINT[k]||null;const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;const x=c.getContext('2d');
   x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return FX_TINT[k]=c}
 // where the weapon (or the open hand) of a fighter is right now
 function fxHand(uid,d,open){const a=fxSpot(uid);if(!a)return null;const H=RlFig3d.hand(uid,open),k=a.w/240;return{x:a.x+d*(H?H[0]:60)*k,y:a.y-(H?12+H[1]:120)*k}}
 const fxDir=u=>u.side?-1:1,fxAfter=(after,uid,f)=>after.some(x=>x.k==='fx'&&x.f===f&&(!uid||x.u===uid));
 // the other enemies this skill also hurts, for shocks that run on through the line
 const fxOthers=(e,after)=>[...new Set(after.filter(x=>x.k==='hit'&&!x.dot&&x.u!==e.u&&!e.t.includes(x.u)).map(x=>x.u))].map(fxSpot).filter(Boolean);
+// a whole row of targets: its middle, and its two ends. Moves for everyone go to the middle and land on all of them at the same moment
+function fxRow(T){let a=T[0],b=T[0],D=0;for(const p of T)for(const q of T){const l=Math.hypot(p.x-q.x,p.y-q.y);if(l>D){D=l;a=p;b=q}}if(a.x>b.x)[a,b]=[b,a];const n=T.length,s=k=>T.reduce((t,q)=>t+q[k],0)/n;return{a,b,len:D,x:(a.x+b.x)/2,y:(a.y+b.y)/2,mid:s('mid'),m:s('m'),h:s('h')}}
 const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).filter(Boolean);
-// He runs to the target, strikes, turns around and runs home, like in the arena. Ends when the blow lands (`lead` seconds after the
-// swing starts; the swing starts `early` seconds before he is there). reach: how far from the target he stops, in metres.
-async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',back='run',after=.5}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),q=fxSpot(tgt);if(!spr||!a||!q)return null;
-  const d=fxDir(u),up=matchMedia('(max-aspect-ratio:1/1)').matches?'--py':'--y',far=id=>.86+(parseFloat(document.getElementById('rlu-'+id).style.getPropertyValue(up))-55)*.005,sc=far(tgt)/far(uid);
-  const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),dx=q.x-d*(reach*a.m*sc*.7+reach*q.m*.3)-a.x,dy=q.y+q.h*.02-a.y;
-  const time=Math.max(.42,Math.min(.75,Math.hypot(dx,dy)/a.m/5.5)),sp=vSp();
-  const go=(on,s,ease)=>{for(const x of[spr,shadow]){x.style.transition=`transform ${s/sp}s ${ease}`;x.style.transformOrigin=x===spr?'50% 100%':'50% 50%';x.style.transform=on?`translate(${dx}px,${dy}px) scale(${sc})`:'translate(0px,0px) scale(1)'}};
-  ring.style.visibility='hidden';unit.style.zIndex=120;void spr.offsetWidth;F.loop(uid,run);go(true,time,'linear');
-  await rlbDelay((time-early)*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);
-  const home=async()=>{await rlbDelay(after*1000);
-    if(back==='run'){F.turn(uid,true);F.loop(uid,'run')}else F.loop(uid,back);
-    go(false,time*.9,back==='run'?'linear':'cubic-bezier(.3,.1,.5,1)');await rlbDelay(time*900+20);F.turn(uid,false);F.idle(uid,.2);
-    for(const x of[spr,shadow])x.style.transition=x.style.transform=x.style.transformOrigin='';ring.style.visibility='';unit.style.zIndex=''};
+// He runs straight to the target, strikes, turns around and runs straight home. Ends when the blow lands (`lead` seconds after the
+// swing starts; the swing starts `early` seconds before he is there). reach: how far from the target he stops, in metres; own: in his
+// own metres only, for a move that leaps an exact way; mid: a list of targets, for a blow that hits them all: he goes to their middle.
+async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
+  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],ring=unit.querySelector('.rlb-ring');
+  ring.style.visibility='hidden';const R=bhRun(u,p,to,run);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  await rlbDelay(Math.max(0,R.time-early-.12)*1000);A.want=face;await rlbDelay(Math.min(.12,R.time-early)*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);A.way={p:to,q:to,t0:0,ms:1};
+  const home=async()=>{await rlbDelay(after*1000);if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
+    bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
 
 /* ---------- Nyx: renbattle/nyx.html and renbattle/nyx-fx3d.js ---------- */
-fxLoad('nyx',['dust','cut','blade','moon','seal']);
-const nyxPic=(c,n,x,y,h,a,rot,flip,flat)=>fxPic(c,'nyx-'+n,x,y,h,{a,r:rot,d:flip?-1:1,flat});
+// moths of light that flutter away from p, each on its own winding way
+function nyxMoths(p,n,m,{out=1.1,up=.9,life=1.1,size=.2,delay=0}={}){for(let i=0;i<n;i++){const a=vR(0,6.283),v=vR(.4,1)*out*m,w=vR(5,9),ph=vR(0,6),s=vR(.7,1.3)*size*m,b=vR(0,1);fxAdd(life*vR(.7,1.2),delay+i*.02,(c,u,dt,t)=>{
+  const e=1-Math.pow(1-u,1.6),x=p.x+Math.cos(a)*v*e+Math.sin(t*w+ph)*.09*m,y=p.y+Math.sin(a)*v*.6*e-up*m*e*vR(.99,1.01)+Math.cos(t*w*1.3+ph)*.05*m;fxPic(c,'moth',x,y,s,{k:(t*3.2+b)%1,r:.5*Math.sin(t*w+ph),a:Math.min(1,u*8)*Math.min(1,(1-u)*2.5)})})}}
 // moth dust that blooms and drifts upward
-function nyxPuff(x,y,size,life,delay){let r=vR(0,6.3);const spin=vR(-1.5,1.5);
-  fxAdd(life,delay,(c,u,dt)=>{r+=spin*dt;nyxPic(c,'dust',x,y-size*.22*u,size*(.35+.65*fxEase(Math.min(1,u*1.6))),u<.2?u/.2:1-(u-.2)/.8,r)})}
+function nyxPuff(x,y,size,life,delay){fx3('puff',{x,y:y+size*.04},size/1.75,{life:life*1.25,delay,d:Math.random()<.5?-1:1,r:vR(-.6,.6)})}
 // the crescent cut across a body
-function nyxCut(x,y,h,{tilt=.55,flip=false,life=.45,delay=0}={}){
-  fxAdd(life,delay,(c,u)=>nyxPic(c,'cut',x,y,h*(.85+.15*fxEase(u)),u<.25?u/.25:u<.55?1:1-(u-.55)/.45,flip?tilt:-tilt,flip))}
+function nyxCut(x,y,h,{tilt=.55,flip=false,life=.45,delay=0}={}){fx3('slash',{x:x-(flip?-1:1)*h*.27*Math.cos(tilt),y:y+h*.27*Math.sin(tilt)},h/1.72,{life:life*1.2,delay,d:flip?-1:1,r:-tilt});
+  fxLater((delay||0)+life*.25,()=>{fxGlow('dusk',{x,y},h*.9,.22);fxSparks('dusk',{x,y},7,h/1.3,{speed:2.6,life:.5,size:.06})})}
 // a moon seal: flat on the floor under someone, or standing over them
 function nyxSeal(x,y,size,life,floor){let r=0;
-  fxAdd(life,0,(c,u,dt)=>{r+=floor?.8*dt:0;nyxPic(c,'seal',x,y-(floor?0:size*.3*u),size*fxBack(Math.min(1,u*3.5)),u<.75?Math.min(1,u*5):1-(u-.75)/.25,r,false,floor?.34:0)})}
-function nyxBlinkOut(p,size){nyxPuff(p.x,p.y-p.h*.42,p.h*size,.6);for(let i=0;i<4;i++)nyxPuff(p.x+vR(-.25,.25)*p.h,p.y-vR(.15,.8)*p.h,p.h*.36,.7,i*.04)}
+  fxAdd(life,0,(c,u,dt,t)=>{r+=(floor?.8:.5)*dt;fxPic(c,'seal',x,y-(floor?0:size*.3*u),size*fxBack(Math.min(1,u*3.5)),{a:(u<.75?Math.min(1,u*5):1-(u-.75)/.25)*(.9+.1*Math.sin(t*9)),r,flat:floor?FX_FLAT:0})},null,floor);
+  // light rises off the ring on the floor
+  if(floor)for(let i=0;i<8;i++){const a=i*.785+vR(-.3,.3),z=vR(.04,.08)*size;fxAdd(vR(.5,.9),vR(.05,.5)*life,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.dusk,x+Math.cos(a)*size*.46,y+Math.sin(a)*size*.46*FX_FLAT-u*size*.5,z*2,{a:Math.sin(Math.PI*u)})})}}
+function nyxBlinkOut(p,size){nyxMoths({x:p.x,y:p.y-p.h*.5},9,p.h/1.3);nyxPuff(p.x,p.y-p.h*.42,p.h*size,.6);for(let i=0;i<4;i++)nyxPuff(p.x+vR(-.25,.25)*p.h,p.y-vR(.15,.8)*p.h,p.h*.36,.7,i*.04)}
 
-// Dusk Dash: she bursts into moth dust, reappears behind the target and cuts across it (twice at stage 3), then blinks home
-async function nyxDash(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),q=fxSpot(e.t[0]);if(!spr||!a||!q)return false;
-  const d=u.side?-1:1,W=VFX.W,up=matchMedia('(max-aspect-ratio:1/1)').matches?'--py':'--y';
-  // her size where the target stands. Read from the screen: a blow that ends a wave has already put the next wave in the battle's own list
-  const far=id=>.86+(parseFloat(document.getElementById('rlu-'+id).style.getPropertyValue(up))-55)*.005,sc=far(e.t[0])/far(uid);
-  const bx=Math.max(a.w*.3,Math.min(W-a.w*.3,q.x+d*q.h*.66)),by=q.y+q.h*.09,sp=vSp(),shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring');
-  // seen(false) fades her away in the dust, seen(true) brings her back
-  const seen=on=>{for(const x of[spr,shadow]){x.style.transition=`opacity ${.13/sp}s`;x.style.opacity=on?'':'0'}};
-  const place=to=>{for(const x of[spr,shadow]){x.style.transform=to;x.style.transformOrigin=to&&(x===spr?'50% 100%':'50% 50%')}ring.style.visibility=to?'hidden':''};
+// Dusk Dash: she bursts into moth dust, reappears on the far side of the target, a little to the side so that she can be seen, and cuts back across it (twice at stage 3), then blinks home
+async function nyxDash(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
+  const d=fxDir(u),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),sp=vSp(),p=[A.x,A.z],t=bhFloor(q.x,q.y),o0=bhSee(...p),way=bhStrike(u,p,t,1),[hx,hz]=bhVec(way),gap=.62*q.h/bhSee(...t).k,to=[t[0]+hx*gap,t[1]+hz*gap],o=bhSee(...to),bx=a.x+o.x-o0.x,by=a.y+o.y-o0.y,sc=o.k/o0.k;
+  const seen=on=>{for(const x of[spr,shadow]){x.style.transition=`opacity ${.13/sp}s`;x.style.opacity=on?'':'0'}},place=v=>{for(const x of[spr,shadow]){x.style.transform=v;x.style.transformOrigin=v&&(x===spr?'50% 100%':'50% 50%')}ring.style.visibility=v?'hidden':''};
   nyxBlinkOut(a,[.95,1.1,1.25][st]);for(let i=1;i<6;i++)nyxPuff(a.x+(bx-a.x)*i/6,a.y+(by-a.y)*i/6-a.h*vR(.45,.7),a.h*vR(.28,.42),.55,i*.03);
-  seen(false);await rlbDelay(280);
-  const lead=.85;F.turn(uid,true);unit.style.zIndex=120;place(`translate(${bx-a.x}px,${by-a.y}px) scale(${sc})`);
-  nyxPuff(bx,by-a.h*.42,a.h*.8,.5);seen(true);F.move(uid,0,lead);await rlbDelay(lead*1000);
-  nyxCut(q.x,q.mid,q.h*[1.05,1.2,1.35][st],{flip:d<0});rlbShake(false);
+  seen(false);await rlbDelay(280);const lead=.85,back=bhWrap(way+Math.PI);A.way={p:to,q:to,t0:0,ms:1};bhFace(uid,back,'now');bhAim(d,back,t);
+  const z=document.getElementById('rlu-'+e.t[0]);unit.style.zIndex=(z?+getComputedStyle(z).zIndex||60:60)+(u.side?1:-1);place(`translate(${bx-a.x}px,${by-a.y}px) scale(${sc})`);
+  nyxPuff(bx,by-a.h*sc*.42,a.h*.8*sc,.5);seen(true);F.move(uid,0,lead);await rlbDelay(lead*1000);nyxCut(q.x,q.mid,q.h*[1.05,1.2,1.35][st],{flip:d<0});rlbShake(false);
   if(st===2){await rlbDelay(220);nyxCut(q.x,q.mid,q.h*1.25,{tilt:.5,flip:d>0});rlbShake(false)}
-  // the damage shows while she finishes the swing and goes home; her next skill waits for that
-  const home=async()=>{await rlbDelay(480);nyxBlinkOut({x:bx,y:by,h:a.h},.95);seen(false);await rlbDelay(300);
-    F.turn(uid,false);F.idle(uid);place('');unit.style.zIndex='';
+  const home=async()=>{await rlbDelay(480);nyxBlinkOut({x:bx,y:by,h:a.h*sc},.95);seen(false);await rlbDelay(300);A.way=null;bhFace(uid,bhHome(u.side),'now');F.idle(uid);place('');unit.style.zIndex=unit.style.transition='';
     if(unit.isConnected)nyxPuff(a.x,a.y-a.h*.5,a.h*.7,.5);seen(true);await rlbDelay(150);spr.style.transition=shadow.style.transition=''};
   rlArenaBack[uid]=home();await rlbDelay(90);return true}
 
@@ -125,57 +126,79 @@ async function nyxVolley(u,e,st,after){const F=RlFig3d,uid=u.uid,q=fxSpot(e.t[0]
   const a=fxSpot(uid);if(!a)return true;const d=u.side?-1:1,H=F.hand(uid,true),k=a.w/240,x0=a.x+d*(H?H[0]:60)*k,y0=a.y-(H?12+H[1]:120)*k,n=st+3,x1=q.x,y1=q.y-q.h*.6,size=q.h*[.48,.58,.7][st];
   const marked=after.some(x=>x.k==='fx'&&x.f==='mark'&&x.u===e.t[0]);
   return new Promise(res=>{let left=n;for(let i=0;i<n;i++){const side=i-(n-1)/2,cx=(x0+x1)/2,cy=(y0+y1)/2-q.h*(.38+Math.abs(side)*.2-side*.3+(i%2?.45:0)),bx=x1+vR(-.08,.08)*q.h,by=y1+vR(-.09,.09)*q.h;let r=vR(0,6);
-    fxAdd(.42+Math.abs(side)*.06,i*.09,(c,t,dt)=>{const g=fxEase(t),m=1-g;r+=18*dt*d;nyxPic(c,'blade',m*m*x0+2*m*g*cx+g*g*bx,m*m*y0+2*m*g*cy+g*g*by,size,t*6,r)},
+    fxAdd(.42+Math.abs(side)*.06,i*.09,(c,t,dt)=>{const g=fxEase(t),m=1-g;r-=20*dt;
+      // the blade, and two fading copies of it a moment behind
+      for(const j of[2,1,0]){const G=Math.max(0,g-j*.055),M=1-G;fxPic(c,'blade',M*M*x0+2*M*G*cx+G*G*bx,M*M*y0+2*M*G*cy+G*G*by,size*(1-j*.08),{a:Math.min(1,t*6)*[1,.4,.18][j],r:r+j*.5,d:-d})}
+      if(Math.random()<.5)fxSparks('dusk',{x:m*m*x0+2*m*g*cx+g*g*bx,y:m*m*y0+2*m*g*cy+g*g*by},1,q.m,{speed:.7,life:.45,size:.05,g:0})},
       ()=>{nyxCut(x1,y1,q.h*.55,{tilt:vR(-1,1),life:.3});rlbShake(false);if(left===n)res(true);
         if(!--left&&marked)nyxSeal(q.x,q.y-q.h*1.12,q.h*.36,1.4,false)})}})}
 
 // night falls over the arena behind and around the fighters, then day returns
 function nyxNight(dur){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return;
-  const n=document.createElement('div');n.className='rlb-night';bg.after(n);setTimeout(()=>n.remove(),(dur+1)*1000/vSp());
-  const stars=Array.from({length:26},()=>({x:vR(.03,.97),y:vR(.04,.42),s:vR(.03,.065),tw:vR(2,5),r:vR(0,6)})),life=dur+.6;let k=0;
+  const n=document.createElement('div');n.className='rlb-night';fxFloor();bg.after(n);   // the floor's own effects stay above the dark
+  setTimeout(()=>n.remove(),(dur+1)*1000/vSp());
+  const stars=Array.from({length:26},()=>({x:vR(.03,.97),y:vR(.04,.42),s:vR(.03,.065),tw:vR(2,5),r:vR(0,6)})),moths=Array.from({length:9},()=>({x:vR(.06,.94),y:vR(.35,.8),s:vR(.035,.06),w:vR(1.2,2.4),r:vR(0,6)})),life=dur+.6;let k=0;
   fxAdd(life,0,(c,u,dt,t)=>{k=t<dur?Math.min(.8,k+dt*2.2):Math.max(0,k-dt*1.4);n.style.opacity=k;
     c.save();c.globalAlpha=k*.38;c.fillStyle='#0a0618';c.fillRect(0,0,VFX.W,VFX.H);c.restore();c.globalCompositeOperation='lighter';
-    for(const s of stars)nyxPic(c,'dust',s.x*VFX.W,s.y*VFX.H,s.s*Math.min(VFX.W*1.2,VFX.H),k*(.55+.45*Math.sin(t*s.tw)),s.r)},()=>n.remove())}
+    for(const s of stars)fxPic(c,FX_DOT.dusk,s.x*VFX.W,s.y*VFX.H,s.s*.55*Math.min(VFX.W*1.2,VFX.H),{a:k*(.6+.4*Math.sin(t*s.tw))});
+    c.globalCompositeOperation='source-over';for(const s of moths)fxPic(c,'moth',(s.x+.05*Math.sin(t*s.w+s.r))*VFX.W,(s.y-.05*t+.02*Math.cos(t*s.w*1.6))*VFX.H,s.s*Math.min(VFX.W*1.2,VFX.H),{k:(t*3+s.r)%1,r:.5*Math.cos(t*s.w+s.r),a:Math.min(1,k*1.4)})},()=>n.remove())}
 // Nightfall Burst: night falls, and a giant crescent moon sweeps the whole enemy line, leaving a moon seal under each enemy
 async function nyxNightfall(u,e,st,after){const T=e.t.map(t=>({uid:t,...fxSpot(t)})).filter(q=>q.h);if(!T.length)return false;const lead=1,d=u.side?-1:1;
   RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000-350);nyxNight([2.4,2.6,2.9][st]);await rlbDelay(450);
-  // the line is swept from its far end to its near end, like in the arena
-  const h=T.reduce((s,q)=>s+q.h,0)/T.length,size=h*[1.45,1.75,2.15][st],x=T.reduce((s,q)=>s+q.x,0)/T.length,y0=Math.min(...T.map(q=>q.mid))-h*.9,y1=Math.max(...T.map(q=>q.mid))+h*.9,x0=x-d*h*.5,x1=x+d*h*.35;
+  // the moon comes down on the middle of the row and cuts everyone at the same moment
+  const h=T.reduce((s,q)=>s+q.h,0)/T.length,size=Math.max(h*[1.45,1.75,2.15][st],Math.min(fxRow(T).len*.62,h*2.7)),x=T.reduce((s,q)=>s+q.x,0)/T.length,y0=Math.min(...T.map(q=>q.mid))-h*.9,y1=Math.max(...T.map(q=>q.mid))+h*.45,x0=x-d*(h*.4+size*.22),x1=x+d*(h*.3-size*.22);
   const passed=new Set();return new Promise(res=>fxAdd(.9,0,(c,t)=>{const g=fxEase(t),y=y0+(y1-y0)*g;
-    nyxPic(c,'moon',x0+(x1-x0)*g,y,size*(.7+.3*Math.sin(Math.PI*Math.min(1,t*1.2)))*(.85+.3*g),t<.15?t/.15:t>.82?(1-t)/.18:1,d*(-.25+t*.5),d<0);
-    for(const q of T)if(!passed.has(q)&&(y>=q.mid-h*.15||t>=1)){passed.add(q);const sealed=after.some(o=>o.k==='fx'&&o.f==='seal'&&o.u===q.uid);
-      nyxSeal(q.x,q.y,q.h*.95,sealed?1.8:1,true);nyxCut(q.x,q.mid,q.h*1.1,{tilt:.3,life:.4,flip:d<0});rlbShake(false)}
+    // the moon, and the light it leaves in the air behind it
+    for(const j of[3,2,1,0]){const G=Math.max(0,g-j*.05);fxPic(c,'moon',x0+(x1-x0)*G,y0+(y1-y0)*G,size*1.3*(.7+.3*Math.sin(Math.PI*Math.min(1,t*1.2)))*(.85+.3*G),{a:(t<.15?t/.15:t>.82?(1-t)/.18:1)*[1,.3,.17,.08][j],r:-.25+t*.5,d})}
+    if(Math.random()<.6)fxSparks('dusk',{x:x0+(x1-x0)*g,y},2,h/1.3,{speed:1.6,life:.7,size:.08,g:.5});
+    for(const q of T)if(!passed.has(q)&&(t>=.52)){passed.add(q);const sealed=after.some(o=>o.k==='fx'&&o.f==='seal'&&o.u===q.uid);
+      nyxSeal(q.x,q.y,q.h*1.2,sealed?1.8:1.2,true);nyxCut(q.x,q.mid,q.h*1.1,{tilt:.3,life:.4,flip:d<0});nyxMoths({x:q.x,y:q.mid},5,q.m);rlbShake(false)}
     if(passed.size===T.length)res(true)}))}
 
 /* ---------- Kai: renbattle/kai.html and kai-fx3d.js ---------- */
-fxLoad('kai',['lance','splash','ring','wave','current','drop1','drop2','drop3','drop4']);
-const KAI_DROPS=[1,2,3,4].map(i=>'kai-drop'+i);
+const KAI_DROPS=[0,1,2,3].map(i=>'drop#'+i);
 const kaiDrops=(p,n,m,floor)=>fxBits(KAI_DROPS,p,n,m,{spin:0,g:8,floor});
-const kaiSplash=(p,h,m,n)=>{fxRise('kai-splash',p,h*m,{life:.75,up:.1,down:.35});kaiDrops({x:p.x,y:p.y-.6*m},n,m,p.y+4)};
+const kaiSplash=(p,h,m,n)=>{fx3('splash',p,h*m*.86,{life:.85,d:Math.random()<.5?-1:1});kaiDrops({x:p.x,y:p.y-.5*h*m},n,m,p.y+4)};
+// water that is thrown off a body when it is hit there
+const kaiHit=(p,m,K)=>{fxGlow('teal',p,1.1*m*K,.2);kaiDrops(p,Math.round(9*K),m*1.15)};
 // Tidal Thrust: a lance of water flies from his trident into the target, right through it at stage 3, and leaves it dripping
-async function kaiThrust(u,e,st,after){const q=fxSpot(e.t[0]),d=fxDir(u),lead=.75;if(!q)return false;RlFig3d.move(u.uid,0,lead);await rlbDelay(lead*1000);
-  const a=fxHand(u.uid,d);if(!a)return true;const m=q.m,to=fxAt(q,d,0,.7),end=st===2?fxAt(q,d,1.1,.7):to,L=[.9,1.15,1.45][st]*m,time=[.3,.28,.36][st];
-  return new Promise(res=>{fxShot('kai-lance',a,end,L*130/512,{time,ax:.85,trail:p=>{if(Math.random()<.3)kaiDrops(p,1,m*.7)}});
-    fxLater(time*(st===2?.75:1),()=>{kaiSplash(q,[.85,1.05,1.3][st],m,[6,9,13][st]);fxFlat('kai-ring',q,.3*m,[1.1,1.4,1.7][st]*m,{life:.7});rlbShake(false);res(true);
-      if(fxAfter(after,q.uid,'slow'))for(let t=.3;t<1.8;t+=.24)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:q.x+vR(-.2,.2)*m,y:q.y-q.h*vR(.4,.8)},vR(.06,.1)*m,{vy:40,m,g:5,life:.6,floor:q.y}))});
+async function kaiThrust(u,e,st,after){const q=fxSpot(e.t[0]),d=fxDir(u),lead=.75;if(!q)return false;RlFig3d.move(u.uid,0,lead);
+  // water gathers on the trident
+  for(let t=.2;t<lead;t+=.05)fxLater(t,()=>{const p=fxHand(u.uid,d);if(!p)return;const a=vR(0,6.283),r=.42*q.m,im=rlRand(KAI_DROPS),s=vR(.05,.1)*q.m;fxAdd(.24,0,(c,k)=>fxPic(c,im,p.x+Math.cos(a+k*2)*r*(1-k),p.y+Math.sin(a+k*2)*r*(1-k),s,{a:Math.min(1,k*4)}))});
+  await rlbDelay(lead*1000);
+  const a=fxHand(u.uid,d);if(!a)return true;const m=q.m,to=fxAt(q,d,0,.7),end=st===2?fxAt(q,d,1.1,.7):to,L=[.95,1.2,1.5][st]*m,time=[.3,.28,.36][st];kaiHit(a,m,.6);
+  return new Promise(res=>{fxShot('lance',a,end,L*.42,{time,ax:.9,trail:p=>{if(Math.random()<.6)kaiDrops({x:p.x-d*vR(0,.6)*m,y:p.y+vR(-.08,.08)*m},1,m*.7)}});
+    fxLater(time*(st===2?.75:1),()=>{kaiHit(to,m,[1,1.3,1.6][st]);kaiSplash(q,[.85,1.05,1.3][st],m,[6,9,13][st]);fx3('ring',q,[.55,.7,.85][st]*m,{life:.8,floor:true});rlbShake(st===2);res(true);
+      if(fxAfter(after,q.uid,'slow'))for(let t=.3;t<1.8;t+=.16)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:q.x+vR(-.2,.2)*m,y:q.y-q.h*vR(.4,.8)},vR(.05,.09)*m,{vy:40,m,g:5,life:.6,floor:q.y}))});
     if(st===2)fxLater(time,()=>kaiSplash(fxAt(q,d,1.1,0),.8,m,5))})}
-// Shellspin Wave: he spins; rings of water run out over the floor and a curling wave rolls into every enemy
-async function kaiWave(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=.75;if(!T.length)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
-  const a=fxSpot(u.uid);if(!a)return true;for(let r=0;r<=st;r++)fxFlat('kai-ring',a,.6*a.m,([5,5.9,6.8][st]-r)*a.m,{life:.95,delay:r*.18});kaiSplash(a,.6,a.m,4);
-  return new Promise(res=>T.forEach((q,i)=>{const s=fxMix(a,q,.25),t=fxAt(q,d,-.15,0),h=[.7,.85,1.05][st]*q.m;
-    fxAdd(.6,.05+i*.06,(c,k)=>{const p=fxMix(s,t,k),g=Math.min(1,k*3);fxPic(c,'kai-wave',p.x,p.y,h*g,{d,ay:1,a:k<.8?1:1-(k-.8)/.2})},()=>{kaiSplash(q,[.75,.9,1.1][st],q.m,[4,6,9][st]);rlbShake(false);res(true)})}))}
+// Shellspin Wave: he spins; rings of water run out over the floor and one long breaker rolls into the whole enemy row
+async function kaiWave(u,e,st){const T=e.t.map(fxSpot).filter(Boolean).sort((a,b)=>a.y-b.y),d=fxDir(u),lead=.75;if(!T.length)return false;RlFig3d.move(u.uid,1,lead);
+  // water is drawn in around him while he spins
+  for(let t=.2;t<lead;t+=.035)fxLater(t,()=>{const s=fxSpot(u.uid);if(!s)return;const a=t*15,r=(1.1-.5*t/lead)*s.m;fxBit(rlRand(KAI_DROPS),{x:s.x+Math.cos(a)*r,y:s.y-.15*s.m+Math.sin(a)*r*FX_FLAT},vR(.06,.12)*s.m,{vx:-Math.sin(a)*1.6*s.m,vy:-.9*s.m,g:5,m:s.m,life:.5,floor:s.y+.2*s.m})});
+  await rlbDelay(lead*1000);
+  const a=fxSpot(u.uid);if(!a)return true;for(let r=0;r<=st;r++)fx3('ring',a,([1.7,2,2.3][st]-r*.45)*a.m,{life:.95,delay:r*.18,floor:true,d:r%2?-1:1});kaiSplash(a,.8,a.m,6);rlbShake(false);
+  // one breaker: it leaves him towards the middle of the row, opens out until it is as wide as the row, and hits everyone at once
+  const R=fxRow(T),m=[.92,1.1,1.36][st]*R.m,away=a.y-R.y>Math.abs(R.x-a.x)*.9,n=away?'wave-back':'wave',f=away?1:d,s=fxMix(a,R,.2),
+    // up to three stretches of water, each at its own point of the curl; the outer two rise out of the middle one as it opens
+    N=R.len>1.1*m?3:1,W=N<2?Math.max(1,1+R.len/(2.2*m)):Math.max(1,Math.min(1.9,(R.len+.9*m)/(3.9*m)));
+  return new Promise(res=>{for(const i of N<2?[0]:[-1,1,0]){const end=N<2?R:fxMix(R.a,R.b,.5+i*.36),t=fxAt({...R,x:end.x,y:end.y},d,-.12,0,.05),g0={x:s.x+(t.x-R.x)*.3,y:s.y+(t.y-R.y)*.3};let foam=0;
+      fxAdd(.7,.05,(c,k,dt,tt)=>{const w=fxEase(k)*.6+k*.4,p=fxMix(g0,t,w),g=fxBack(Math.min(1,k*2.6)),z=m*(i?.9:1)*(.35+.65*g),x=1+(W-1)*w;c.save();c.translate(p.x,p.y);c.scale(x,1);
+        fx3Draw(c,n,((tt*18+i*5+16)/16)%1,{x:0,y:0},z,{d:away&&i<0?-f:f,a:(i?Math.min(1,Math.max(0,k-.12)*4):Math.min(1,k*8))*(k<.86?1:1-(k-.86)/.14),tall:.7+.3*g});c.restore();
+        foam+=dt;if(foam>.05){foam=0;kaiDrops({x:p.x+vR(-.6,.6)*m*x,y:p.y-.75*m*g},2,R.m)}})}
+    fxLater(.05+.62,()=>{rlbShake(st>0);T.forEach(q=>{kaiHit({x:q.x,y:q.mid},q.m,[1,1.2,1.5][st]);kaiSplash(q,[.95,1.15,1.4][st],q.m,[5,7,10][st]);fx3('ring',q,.75*m,{life:.8,floor:true})});res(true)})})}
 // Guardian Current: water currents coil around every ally (two, three, then four), then splash away
 async function kaiCurrent(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),lead=.55;if(!T.length)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
-  const a=fxSpot(u.uid);if(!a)return true;kaiSplash(a,.9,a.m,6);const n=st+2,dur=2.5;
-  T.forEach((q,i)=>{const m=q.m,h=1.2*m;fxFlat('kai-ring',q,.4*m,1.15*m,{life:.8,delay:.12+i*.1});
-    // the half of each coil that is behind the ally is drawn behind the ally
-    for(const floor of[true,false])fxAdd(dur,.12+i*.1,(c,k,dt,t)=>{const f=Math.max(.05,Math.min(1,t/.35,(dur-t)/.5));
-      for(let j=0;j<n;j++){const w=t*2.4+j*6.283/n,z=Math.sin(w);if((z<0)!==floor)continue;fxPic(c,'kai-current',q.x+Math.cos(w)*.46*m,q.y+z*.3*m*.5,h*f*(1+.06*Math.sin(t*5+j)),{ay:1,wide:.75,flip:z<=0,a:.9*f})}},floor?null:()=>kaiSplash(q,.8,m,5),floor)});
+  const a=fxSpot(u.uid);if(!a)return true;kaiSplash(a,.9,a.m,6);const dur=2.5;
+  T.forEach((q,i)=>{const m=q.m*[1,1.06,1.14][st],D=.12+i*.1;fx3('ring',q,.62*m,{life:.8,delay:D,floor:true});
+    // the half of the current that is behind the ally is drawn behind the ally
+    for(const back of[true,false])fxAdd(dur,D,(c,k,dt,t)=>{const up=fxBack(Math.min(1,t/.38)),f=Math.min(1,(dur-t)/.35);fx3Draw(c,back?'current-back':'current',t*1.35%1,q,m*(.8+.2*up),{tall:Math.max(.04,up*(.55+.45*f)),a:Math.min(1,t*8)*f})},back?null:()=>kaiSplash(q,.8,q.m,5),back);
+    for(let t=.3;t<dur-.4;t+=.2)fxLater(D+t,()=>{const w=vR(0,6.283);fxBit(rlRand(KAI_DROPS),{x:q.x+Math.cos(w)*.5*m,y:q.y-vR(.2,1)*m},vR(.05,.09)*m,{vx:Math.cos(w)*.5*m,vy:-1.1*m,m,g:5,life:.6,floor:q.y+.1*m})})});
   await rlbDelay(550);return true}
 
 /* ---------- Crag: renbattle/crag.html and crag-fx3d.js ---------- */
-fxLoad('crag',['crack','dust','crystal','wall','rock1','rock2','rock3','rock4','shard1','shard2','shard3','shard4']);
-const CRAG_ROCK=[1,2,3,4].map(i=>'crag-rock'+i),CRAG_SHARD=[1,2,3,4].map(i=>'crag-shard'+i);
+const CRAG_ROCK=[0,1,2,3].map(i=>'rock#'+i),CRAG_SHARD=[0,1,2,3].map(i=>'shard#'+i);
+// a cluster of crystal that shoots up at p, h high, stands, and is gone (it shatters)
+const cragGem=(p,h,{life=1.2,delay=0,floor=false,d=1,r=0,onUp,n='crystal'}={})=>{let up=false;fxAdd(life,delay,(c,u,dt,t)=>{const k=fxBack(Math.min(1,t/.15)),e=Math.min(1,(life-t)/.1);if(!up&&t>.13){up=true;fxGlow('ember',{x:p.x,y:p.y-h*.4},h*1.3,.3);if(onUp)onUp()}fx3Draw(c,n,0,p,h/1.24*(.5+.5*k),{d,r,tall:Math.max(.03,k),a:e})},null,floor)};
 const cragCrack=(p,size,life,delay=0,grow=.12)=>fxFlat('crag-crack',p,size*.35,size,{life,delay,grow:grow/life,fade:.6,r:vR(0,6.3)});
 const cragRocks=(p,n,m,o)=>fxBits(CRAG_ROCK,{x:p.x,y:p.y-.1*m},n,m,{out:[1.5,3.2],up:[2.5,4.5],size:[.12,.22],life:[.7,1.1],floor:p.y,...o});
 const cragShards=(p,n,m,o)=>fxBits(CRAG_SHARD,{x:p.x,y:p.y-.1*m},n,m,{out:[1.5,3.5],up:[1.5,4],size:[.12,.22],life:[.7,1.1],floor:p.y+.4*m,...o});
@@ -184,100 +207,106 @@ async function cragSeismic(u,e,st,after){const R=await fxRunIn(u,e.t[0],0,{reach
   cragCrack(p,[1.5,1.9,2.4][st]*m,[1.6,1.9,2.3][st]);fxCloud('crag-dust',fxAt(q,d,-.25,0,.2),[.9,1.1,1.4][st]*m);cragRocks(p,[6,9,14][st],m,{size:[.12,.24].map(x=>x*[1,1.15,1.3][st])});rlbShake(true);
   fxOthers(e,after).forEach((o,i)=>{const n=6;for(let j=1;j<=n;j++)cragCrack(fxMix(p,o,j/n),[.45,.52,.6][st]*m,.9,.08+j*.05+i*.05,.06);
     fxLater(.1+n*.05+i*.05,()=>{cragCrack(o,[.9,1.1,1.35][st]*o.m,1.3);fxCloud('crag-dust',o,[.6,.75,.9][st]*o.m,{life:.7});cragRocks(o,[3,4,6][st],o.m,{size:[.1,.18]});
-      if(st===2)fxRise('crag-crystal',fxAt(o,d,.1,0,.15),.55*o.m,{life:1.1,up:.12,down:.25})})});
+      if(st===2)cragGem(fxAt(o,d,.1,0,.15),.6*o.m,{life:1.1})})});
   R.home();await rlbDelay(110);return true}
 // Crystal Burst: he strikes the ground where he stands; a crack races to the target, and geode crystals erupt under it and shatter
 async function cragCrystal(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),lead=1.05;if(!q||!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
   const m=q.m,s=fxAt(a,d,.75,0),n=10,t0=n*.03+.05;cragCrack(s,[.8,.9,1.05][st]*a.m,1.2);fxCloud('crag-dust',s,.6*a.m,{life:.6});rlbShake(false);
-  for(let j=1;j<=n;j++)cragCrack(fxMix(s,q,j/n),[.42,.48,.55][st]*m,1.2,j*.03,.05);
+  for(let j=1;j<=n;j++){const p=fxMix(s,q,j/n);cragCrack(p,[.62,.72,.84][st]*m,1.2,j*.03,.05);
+    // small crystals break through along the way, taller toward the target
+    if(j<n){const z=vR(-.07,.07)*m;cragGem({x:p.x,y:p.y+z},(.16+.30*j/n)*[1,1.1,1.25][st]*m,{n:j%2?'crystal2':'crystal',d:j%2?-1:1,life:.75,delay:j*.03+.03,floor:fxPast(a,p)});fxLater(j*.03+.03,()=>cragRocks(p,1,m,{size:[.05,.09],up:[1.2,2.2],out:[.4,1]}))}}
   const S=st===2?[[0,0,1.25],[-.32,.28,.85],[.3,-.3,.9],[.28,.32,.7],[-.3,-.28,.75]]:[[-.28,.28,.75],[.26,-.24,.8],[0,0,1]],H=[.8,.88,.95][st]*m;
-  return new Promise(res=>{S.forEach(([x,z,k],i)=>{const p=fxAt(q,d,x-.1,0,z);fxRise('crag-crystal',p,H*k,{life:1.9-i*.12,up:.14,down:.18,delay:t0+i*.13,floor:z<0,onUp:()=>{cragShards(p,3,m,{out:[1,2.2],up:[1.5,3],size:[.08,.14]});fxCloud('crag-dust',p,.45*m,{life:.5});rlbShake(false);if(i===Math.min(2,S.length-1))res(true)}})});
-    fxLater(t0+S.length*.13+1.05,()=>cragShards({x:q.x,y:q.y-.4*m},[10,14,22][st],m))})}
+  return new Promise(res=>{S.forEach(([x,z,k],i)=>{const p=fxAt(q,d,x-.1,0,z);cragGem(p,H*k*1.1,{n:i%2?'crystal2':'crystal',d:x<0?-1:1,r:x*.35,life:1.9-i*.12,delay:t0+i*.13,floor:z<0,onUp:()=>{cragShards(p,3,m,{out:[1,2.2],up:[1.5,3],size:[.08,.14]});fxCloud('crag-dust',p,.45*m,{life:.5});rlbShake(false);if(i===Math.min(2,S.length-1))res(true)}})});
+    fxLater(t0+S.length*.13+1.05,()=>{cragShards({x:q.x,y:q.y-.4*m},[14,20,30][st],m);fxGlow('ember',{x:q.x,y:q.y-.4*m},1.7*m,.3);fxSparks('ember',{x:q.x,y:q.y-.4*m},14,m,{speed:3})})})}
 // Earthen Bulwark: a stone wall bursts out of the ground in front of every ally, then crumbles
 async function cragBulwark(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=.4,dur=2.3;if(!T.length)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);rlbShake(false);
-  T.forEach((q,i)=>{const m=q.m,p=fxAt(q,d,.62,0,.12);cragCrack(p,[.75,.9,1.05][st]*m,1.3,i*.12,.08);
-    fxRise('crag-wall',p,q.h*[.6,.7,.8][st],{life:dur,up:.22,down:.45,delay:i*.12,wide:[1,1.12,1.25][st],onUp:()=>{fxCloud('crag-dust',p,.55*m,{life:.7});cragRocks(p,2,m,{size:[.06,.1],out:[.6,1.4],up:[1.2,2.2]})}});
+  T.forEach((q,i)=>{const m=q.m,p=fxAt(q,d,.62,0,.12),past=fxPast(q,p),B=past?1.45:1;if(past)p.x=q.x;   // behind him, it has to show around him
+    cragCrack(p,[.75,.9,1.05][st]*m,1.3,i*.12,.08);
+    fx3Rise('wall',p,q.h*[.58,.66,.74][st]*B/1.36,{life:dur,up:.22,down:.45,delay:i*.12,floor:past,d,wide:[1,1.08,1.16][st]*(past?1.12:1),foot:.08*m,onUp:()=>{fxCloud('crag-dust',p,.55*m,{life:.7});cragRocks(p,2,m,{size:[.06,.1],out:[.6,1.4],up:[1.2,2.2]})}});
     fxLater(i*.12+dur-.4,()=>{fxCloud('crag-dust',p,.8*m);cragRocks({x:p.x,y:p.y-.3*m},[3,4,6][st],m,{size:[.08,.14],out:[.8,1.8],up:[1.5,2.5]})})});
   await rlbDelay(500);return true}
 
 /* ---------- Fern: renbattle/fern.html and fern-fx3d.js ---------- */
-fxLoad('fern',['vine','seed','leaf','flower']);
 // a vine out of the ground that holds for a while and sinks back
-function fernVine(p,h,{life=.7,delay=0,tilt=0,hold=.35,flip=false,floor=false}={}){fxAdd(life,delay,(c,u)=>{const g=u<.35?fxBack(u/.35):u<.35+hold?1:1-fxEase((u-.35-hold)/(.65-hold));
-  fxPic(c,'fern-vine',p.x,p.y,h*Math.max(.001,g),{r:tilt,flip,ay:1,a:Math.min(1,u*6)*(u>.92?(1-u)/.08:1)})},null,floor)}
+function fernVine(p,h,{life=.7,delay=0,tilt=0,hold=.35,flip=false,floor=false}={}){fxAdd(life,delay,(c,u)=>{const g=u<.35?fxEase(u/.35):u<.35+hold?1:1-fxEase((u-.35-hold)/(.65-hold));
+  fx3Draw(c,'vine',Math.min(.999,g),{x:p.x,y:p.y+.02*h},h/1.3,{r:tilt*(flip?-1:1),d:flip?-1:1,a:Math.min(1,u*8)*Math.min(1,(1-u)*10)})},null,floor);
+  fxLater(delay||0,()=>fx3('puff-earth',{x:p.x,y:p.y-.04*h},h*.22,{life:.6,a:.8}))}
 // Root Snare: vines race along the ground to the target and coil up around it
 async function fernSnare(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),lead=.75;if(!q||!a)return false;RlFig3d.move(u.uid,0,lead);await rlbDelay(lead*1000);
-  const m=q.m,s=fxAt(a,d,.5,0),n=6+st,H=[.62,.74,.88][st]*m;for(let i=1;i<=n;i++){const p=fxMix(s,q,i/(n+1));fernVine({x:p.x,y:p.y+vR(-.05,.05)*m},H*(.7+.3*i/n),{life:.6,delay:i*.055,hold:.1,tilt:vR(-.25,.25),flip:i%2===1})}
-  return new Promise(res=>fxLater(n*.055+.12,()=>{const h=q.h*[.9,1,1.1][st];
-    [[-.3,-.28],[.28,.22],[0,0]].forEach(([x,r],j)=>fernVine(fxAt(q,1,x,0,j===2?.32:-.05),h*(j===2?.8:.95),{life:2,delay:j*.06,hold:.55,tilt:r,flip:j===1,floor:j===0}));
+  const m=q.m,s=fxAt(a,d,.5,0),n=6+st,H=[.8,.95,1.1][st]*m;for(let i=1;i<=n;i++){const p=fxMix(s,q,i/(n+1));fernVine({x:p.x,y:p.y+vR(-.05,.05)*m},H*(.7+.3*i/n),{life:.6,delay:i*.055,hold:.1,tilt:vR(-.25,.25),flip:i%2===1,floor:fxPast(a,p)})}
+  return new Promise(res=>fxLater(n*.055+.12,()=>{const h=q.h*[1.05,1.15,1.28][st];
+    // behind him, on both sides, and in front of him, all leaning in
+    [[-.34,.16,1,-.2],[.32,-.12,.96,-.2],[-.1,.1,1.08,-.3],[.30,-.34,.8,.25],[-.32,.30,.76,.28]].forEach(([x,r,k,z],j)=>fernVine(fxAt(q,1,x,0,z),h*k,{life:2,delay:j*.05,hold:.55,tilt:r,flip:x>0,floor:z<0}));treLeaves({x:q.x,y:q.y-.4*m},10,m,.8);
     rlbShake(false);fxLater(.12,()=>res(true))}))}
 // a light that drifts along an arc: from a sprout back to an ally
-const fernMote=(a,b,m,delay)=>{const via={x:(a.x+b.x)/2,y:Math.min(a.y,b.y)-vR(.5,1)*m},im=fxTint('fern-seed','#a8ff80');fxAdd(.75,delay,(c,u,dt,t)=>{const k=fxEase(u),p=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);
-  fxPic(c,im,p.x,p.y,.42*m*(1+.3*Math.sin(t*14)),{a:Math.min(1,u*5)*(u>.85?(1-u)/.15:1),d:b.x<a.x?-1:1})},()=>fxGlow('green',b,.5*m,.3))};
-// Seedburst: a glowing seed flies to every enemy and sprouts there; green light drains from the sprouts back to her team
+const fernMote=(a,b,m,delay)=>{const via={x:(a.x+b.x)/2,y:Math.min(a.y,b.y)-vR(.5,1)*m},im='seed';fxAdd(.75,delay,(c,u,dt,t)=>{const k=fxEase(u),p=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);
+  fxPic(c,im,p.x,p.y,.5*m*(1+.2*Math.sin(t*14)),{ax:.72,a:Math.min(1,u*5)*(u>.85?(1-u)/.15:1),d:b.x<a.x?-1:1})},()=>fxGlow('green',b,.5*m,.3))};
+// Seedburst: a big glowing seed bursts over the middle of the enemy row and sprouts on everyone; green light drains from the sprouts back to her team
 async function fernSeeds(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=.85;if(!T.length)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
-  const a=fxHand(u.uid,d);if(!a)return true;const team=fxTeam(u);fxGlow('gold',a,1.1*T[0].m,.3);
-  return new Promise(res=>T.forEach((q,i)=>{const m=q.m,to={x:q.x,y:q.y-q.h*.55},via={x:(a.x+to.x)/2,y:Math.min(a.y,to.y)-(.7+i*.15)*m};
-    fxShot('fern-seed',a,to,[.55,.64,.76][st]*m,{time:.5+i*.06,delay:i*.08,via,ax:.65,onHit:()=>{const s=[.34,.4,.47][st]*m,p={x:q.x,y:q.y-q.h*.68};fxGlow('gold',to,1*m,.25);rlbShake(false);res(true);
-      fxAdd(1.9,0,(c,k,dt,t)=>fxPic(c,'fern-flower',p.x,p.y,s*fxBack(Math.min(1,k*4))*(1+.06*Math.sin(t*9)),{ay:1,a:k<.8?Math.min(1,k*6):1-(k-.8)/.2}));
-      fxLater(.55,()=>team.forEach((o,j)=>fernMote(to,{x:o.x,y:o.mid},m,j*.08)))}})}))}
+  const a=fxHand(u.uid,d);if(!a)return true;const team=fxTeam(u),R=fxRow(T),m=R.m,K=[.62,.72,.85][st]*m,one=T.length<2,top={x:R.x,y:R.mid-(one?.5:.9)*m},via={x:(a.x+top.x)/2,y:Math.min(a.y,top.y)-.6*m},trail=p=>{if(Math.random()<.5)fxSparks('green',p,1,m,{speed:.6,life:.5,size:.05,g:.6})};fxGlow('gold',a,1.1*m,.3);
+  // one big seed goes to the middle of the row, bursts above it, and a small one drops on every enemy at the same moment
+  return new Promise(res=>fxShot('seed',a,top,K*1.35,{time:.5,via,ax:.72,trail,onHit:()=>{fxGlow('gold',top,2*m,.3);fxGlow('green',top,1.4*m,.4);fxSparks('green',top,18,m,{speed:2.6});rlbShake(false);
+    T.forEach((q,i)=>{const to={x:q.x,y:q.y-q.h*.55};fxShot('seed',top,to,K*.75,{time:.26,via:{x:(top.x+to.x*2)/3,y:top.y-.25*m},ax:.72,trail,onHit:()=>{const s=[.52,.6,.7][st]*q.m,p={x:q.x,y:q.y-q.h*.68};fxGlow('gold',to,q.m,.25);fxSparks('green',to,10,q.m,{speed:1.8});
+      fxAdd(1.9,0,(c,k,dt,t)=>fx3Draw(c,'flower',Math.min(.999,k*3),p,s*1.05*(1+.04*Math.sin(t*9)),{a:k<.8?Math.min(1,k*8):1-(k-.8)/.2}));if(!i){rlbShake(false);res(true)}
+      fxLater(.55,()=>team.forEach((o,j)=>fernMote(to,{x:o.x,y:o.mid},m,j*.08)))}})})}}))}
 // Rejuvenation Bloom: leaves swirl around each ally, a flower opens at their feet, and golden sparkles rise
 async function fernBloom(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),lead=.75;if(!T.length)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
-  T.forEach((q,i)=>{const m=q.m,D=i*.12,s=[1.6,1.8,2][st]*m;let r=vR(0,6);fxAdd(1.8,D,(c,k,dt)=>{r-=3.2*dt;fxPic(c,'fern-leaf',q.x,q.y-k*.35*m,s*fxBack(Math.min(1,k*3)),{r,flat:FX_FLAT,a:k<.7?Math.min(1,k*4):1-(k-.7)/.3})},null,true);
-    const p=fxAt(q,1,0,0,.4),f=[.5,.58,.68][st]*m;fxAdd(1.7,D+.25,(c,k)=>fxPic(c,'fern-flower',p.x,p.y,f*fxBack(Math.min(1,k*2.5)),{ay:1,a:k<.75?Math.min(1,k*5):1-(k-.75)/.25}));
+  T.forEach((q,i)=>{const m=q.m,D=i*.12,s=[1.6,1.8,2][st]*m;for(const back of[true,false])fxAdd(1.8,D,(c,k,dt,t)=>{
+      // the far half of the whirl passes behind the ally, the near half in front of him
+      const y=q.y-k*.45*m,z=s*.52*fxBack(Math.min(1,k*3));c.beginPath();c.rect(q.x-3*m,back?y-3*m:y,6*m,3*m);c.clip();fx3Draw(c,'leaves',t*1.6%1,{x:q.x,y},z,{a:k<.7?Math.min(1,k*4):1-(k-.7)/.3})},null,back);
+    const p=fxAt(q,1,0,0,.4),f=[.5,.58,.68][st]*m;fxAdd(1.7,D+.25,(c,k)=>fx3Draw(c,'flower',Math.min(.999,k*2.2),p,f*1.15,{a:k<.75?Math.min(1,k*8):1-(k-.75)/.25}));fxGlow('gold',{x:p.x,y:p.y-.2*m},1.5*m,.5,D+.8);
     for(let j=0;j<8+2*st;j++){const x=q.x+vR(-.4,.4)*m,y=q.y-vR(.2,.9)*m,v=vR(.5,1)*m,z=vR(.12,.2)*m;fxAdd(vR(.7,1.1),D+.25+vR(0,.5),(c,k,dt,t)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.gold,x,y-v*t,z,{a:Math.sin(Math.PI*k)})})}});
   await rlbDelay(600);return true}
 
 /* ---------- Arlo: renbattle/arlo.html and arlo-fx3d.js ---------- */
-fxLoad('arlo',['arc','crystal','lance','rune']);
-const arloShards=(p,n,m,size=.14)=>fxBits(['arlo-crystal'],p,n,m,{out:[.5,1.6],up:[1.2,2.6],size:[size*.8,size*1.2],life:[.5,.65],g:7});
+const ARLO_SHARD=[0,1,2,3].map(i=>'shard-ice#'+i),arloShards=(p,n,m,size=.14)=>fxBits(ARLO_SHARD,p,n,m,{out:[.5,1.6],up:[1.2,2.6],size:[size*.8,size*1.2],life:[.5,.65],g:7});
 // ice that bursts up, stands, and shatters
 function arloIce(p,h,m,{delay=0,hold=.55,flip=false,tilt=0,floor=false}={}){const up=.32;let broke=false;fxAdd(up+hold+.18,delay,(c,u,dt,t)=>{const g=Math.min(1,t/up),k=t>up+hold?Math.max(0,1-(t-up-hold)/.18):1;
-  if(k<1&&!broke){broke=true;arloShards({x:p.x,y:p.y-h*.45},4,m,h/m*.16)}fxPic(c,'arlo-crystal',p.x,p.y,h*fxBack(g)*k,{ay:.96,flip,r:tilt,a:Math.min(1,g*3)*k})},null,floor)}
-const arloArc=(p,h,d,r,flip)=>fxAdd(.42,0,(c,u)=>fxPic(c,'arlo-arc',p.x,p.y,h*(1+.25*fxEase(u)),{d,r:-r,flip,a:u<.25?u/.25:1-(u-.25)/.75}));
+  if(k<1&&!broke){broke=true;arloShards({x:p.x,y:p.y-h*.45},6,m,h/m*.2);fx3('puff-snow',{x:p.x,y:p.y-h*.35},h*.6,{life:.7,a:.8})}fx3Draw(c,flip?'ice2':'ice',0,p,h/1.24*(.5+.5*g)*(k<1?1.05:1),{d:flip?-1:1,r:tilt*(flip?-1:1),tall:Math.max(.03,fxBack(g)),a:Math.min(1,g*4)*k})},null,floor)}
+const arloArc=(p,h,d,r,flip)=>{fx3('slash-ice',p,h/1.72,{life:.5,d,r:-r,tall:flip?1:-1});fxSparks('ice',p,8,h/1.3,{speed:2.6,life:.5,size:.06})};
 // Frost Cleave: he runs in, chops down and cuts back up; ice bursts out of the floor around the target
 async function arloCleave(u,e,st){const R=await fxRunIn(u,e.t[0],0,{reach:1.05,lead:.12,after:.35});if(!R)return false;const{q,d}=R,m=q.m,r=q.h*[.62,.7,.8][st]*1.35;
   arloArc(fxAt(q,d,-.05,.7),r*.9,d,.45,true);fxGlow('ice',fxAt(q,d,-.1,.7),1.1*m,.25);rlbShake(false);await rlbDelay(430);
   arloArc(fxAt(q,d,-.05,.76),r*1.1,d,-.6,false);fxGlow('ice',fxAt(q,d,0,.6),1.6*m,.3);rlbShake(true);
-  const n=3+st,h=q.h*[.62,.74,.88][st];for(let i=0;i<n;i++){const a=i/n*6.283+.4,D=i?vR(.32,.45):0;arloIce(fxAt(q,d,Math.cos(a)*D,0,Math.sin(a)*D+(i?0:.2)),i?h*vR(.55,.75):h*.8,m,{delay:.04+i*.05,flip:i%2===1,tilt:i?Math.cos(a)*.25*d:0,hold:.75,floor:i>0&&Math.sin(a)<0})}
+  fx3('puff-snow',{x:q.x,y:q.y-.12*m},.75*m,{life:.9});const n=3+st,h=q.h*[.62,.74,.88][st];
+  // the ice stands behind the target and beside it, never on the side he came from: his way home stays clear
+  for(let i=0;i<n;i++){const a=(i/(n-1)-.5)*2.7,D=vR(.42,.54),p=fxAt(q,d,Math.cos(a)*D+.06,0,Math.sin(a)*D);arloIce(p,h*(1-.38*Math.abs(Math.sin(a)))*vR(.92,1.05),m,{delay:.04+i*.045,flip:i%2===1,tilt:Math.sin(a)*.2,hold:.75,floor:p.y<=q.y})}
   R.home();await rlbDelay(120);return true}
 // Ice-Lance Burst: three lances leave his open hand one after another
 async function arloLances(u,e,st){const q=fxSpot(e.t[0]),d=fxDir(u),lead=.75;if(!q)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
-  const a=fxHand(u.uid,d,true);if(!a)return true;const m=q.m,h=[.85,1,1.15][st]*m*144/512*1.25;
-  return new Promise(res=>{for(let i=0;i<3;i++){const s={x:a.x,y:a.y-[0,.08,-.06][i]*m},b=fxAt(q,d,-.12,[.65,.86,.47][i]);fxLater(i*.16,()=>fxGlow('ice',s,.7*m,.18));
-    fxShot('arlo-lance',s,b,h,{time:.32,delay:i*.16,ax:.8,onHit:()=>{fxGlow('ice',b,.9*m,.22);arloShards(b,[3,4,6][st],m,[.13,.15,.18][st]);rlbShake(false);if(i===2)res(true)}})}})}
-// the ice shield: a see-through faceted shell that turns slowly
-const ARLO_V=(()=>{const g=1.618,V=[];for(const a of[-1,1])for(const b of[-g,g])V.push([0,a,b],[a,b,0],[b,0,a]);return V.map(v=>v.map(x=>x/1.902))})();
-const ARLO_E=ARLO_V.flatMap((a,i)=>ARLO_V.map((b,j)=>[i,j]).filter(([i,j])=>j>i&&Math.hypot(...ARLO_V[i].map((x,k)=>x-ARLO_V[j][k]))<1.06));
-const arloShell=(q,delay,life)=>{let r=vR(0,6);const w=.52*q.m,h=.86*q.m,y=q.y-.62*q.m;fxAdd(life,delay,(c,u,dt,t)=>{r+=.6*dt;const g=Math.min(1,t/.4),b=fxBack(g),f=Math.min(1,g*2)*(t>life-.45?Math.max(0,(life-t)/.45):1),cs=Math.cos(r),sn=Math.sin(r);
-  const P=ARLO_V.map(([x,Y,z])=>[q.x+(x*cs+z*sn)*w*b,y-(Y*.98-(z*cs-x*sn)*.16)*h*b,z*cs-x*sn]);c.globalCompositeOperation='lighter';c.globalAlpha=.2*f;c.fillStyle='#7fd4ff';c.beginPath();c.ellipse(q.x,y,w*b*.95,h*b*.95,0,0,6.283);c.fill();
-  c.strokeStyle='#e6fbff';c.lineWidth=Math.max(1.2,q.m*.014);for(const front of[0,1]){c.globalAlpha=(front?.75:.25)*f;c.beginPath();for(const[i,j]of ARLO_E)if((P[i][2]+P[j][2]>0)===!!front){c.moveTo(P[i][0],P[i][1]);c.lineTo(P[j][0],P[j][1])}c.stroke()}})};
+  const m=q.m,h=[.85,1,1.15][st]*m*144/512*1.25;
+  // each one starts at his palm, wherever it is at that moment (he pushes three times)
+  return new Promise(res=>{for(let i=0;i<3;i++)fxLater(i*.18,()=>{const s=fxHand(u.uid,d,true)||{x:fxSpot(u.uid).x,y:fxSpot(u.uid).mid},b=fxAt(q,d,-.12,[.65,.86,.47][i]),l=Math.min(.9,h*1.25*2.8/Math.hypot(b.x-s.x,b.y-s.y)),e=fxMix(b,s,l);fxGlow('ice',s,.7*m,.2);fxSparks('ice',s,5,m,{speed:1.4,life:.4,size:.05});
+    fxShot('icelance',s,e,h*1.25,{time:.32,ax:.12,past:fxPast(fxSpot(u.uid),b),trail:p=>{if(Math.random()<.6)fxSparks('ice',p,1,m,{speed:.5,life:.5,size:.05,g:1})},onHit:()=>{fx3('puff-snow',b,.42*m,{life:.6});fxGlow('ice',b,.9*m,.22);arloShards(b,[3,4,6][st],m,[.13,.15,.18][st]);rlbShake(false);if(i===2)res(true)}})})})}
+// the ice shield: a tall gem of clear ice that closes around someone, turns slowly and bursts
+const arloShell=(q,delay,life)=>{const m=q.m*.92;fxAdd(life,delay,(c,u,dt,t)=>{const g=fxBack(Math.min(1,t/.35)),f=Math.min(1,t*6)*Math.min(1,(life-t)/.12);fx3Draw(c,'shell',t*.55%1,q,m*(.7+.3*g),{tall:Math.max(.05,g),a:f*.92})},()=>{arloShards({x:q.x,y:q.y-.7*m},10,m,.13);fx3('puff-snow',{x:q.x,y:q.y-.6*m},.7*m,{life:.6,a:.6})});
+  fxLater(delay+.3,()=>fxGlow('ice',{x:q.x,y:q.y-.7*m},1.7*m,.3))};
 // Rune Ward: a rune circle under each ally, a ring of small crystals, and an ice shield over them
 async function arloWard(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),lead=.35,life=2.4;if(!T.length)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
   T.forEach((q,i)=>{const m=q.m,D=i*.12,r=[.62,.7,.78][st]*m,n=[0,4,6][st];let w=vR(0,6);
-    fxAdd(life,D,(c,u,dt,t)=>{w-=1.2*dt;fxPic(c,'arlo-rune',q.x,q.y,r*2*fxBack(Math.min(1,t/.35)),{r:w,flat:FX_FLAT,a:Math.min(1,t/.23)*(t>life-.5?Math.max(0,(life-t)/.5):1)*(.85+.15*Math.sin(t*9))})},null,true);
+    fxAdd(life,D,(c,u,dt,t)=>{w-=1.2*dt;fxPic(c,'seal-ice',q.x,q.y,r*2*fxBack(Math.min(1,t/.35)),{r:w,flat:FX_FLAT,a:Math.min(1,t/.23)*(t>life-.5?Math.max(0,(life-t)/.5):1)*(.85+.15*Math.sin(t*9))})},null,true);
     arloShell(q,D+.25,life-.4);
     for(let k=0;k<n;k++){const a=k/n*6.283+.3;arloIce({x:q.x+Math.cos(a)*r*.85,y:q.y+Math.sin(a)*r*.85*FX_FLAT},.3*m,m,{delay:D+.3+k*.04,hold:1.2,flip:k%2===1,floor:Math.sin(a)<0})}});
   fxGlow('ice',{x:T[0].x,y:T[0].mid},1.6*T[0].m,.4);await rlbDelay(600);return true}
 
 /* ---------- Digby: renbattle/digby.html and digby-fx3d.js ---------- */
-fxLoad('digby',['burst','clod','mound']);
-const digBurst=(p,h,{delay=0,life=.6,d=1,ay=.94,dark=false}={})=>{const im=dark?fxTint('digby-burst','#6b5c52'):'digby-burst';fxAdd(life,delay,(c,u)=>{fxPic(c,im,p.x,p.y,h*(.5+.5*fxBack(Math.min(1,u/.3))),{ay,d,a:u<.15?u/.15:u<.45?1:1-(u-.45)/.55})})};
-const digChunks=(p,n,m,size,floor,o)=>fxBits(['digby-clod'],p,n,m,{out:[.4,1.7],up:[1.8,3.2],size:[size*.8,size*1.2],life:[.6,.75],spin:8,floor,...o});
-const digMound=(p,w,delay,life=.55)=>fxAdd(life,delay,(c,u)=>{const g=Math.min(1,u/.3),f=u>.6?Math.max(0,1-(u-.6)/.4):1,W=w*fxBack(g),h=W*160/512*(.3+.7*f);if(h>0)fxPic(c,'digby-mound',p.x,p.y,h,{wide:W*160/512/h,ay:.92,a:Math.min(1,g*2)*f})});
+const DIG_CLOD=[0,1,2,3].map(i=>'clod#'+i);
+const digBurst=(p,h,{delay=0,life=.6,d=1,ay=.94}={})=>fx3('burst',{x:p.x,y:p.y+h*(.94-ay)},h/1.42,{life:life*1.35,delay,d});
+const digChunks=(p,n,m,size,floor,o)=>fxBits(DIG_CLOD,p,n,m,{out:[.4,1.7],up:[1.8,3.2],size:[size*.8,size*1.2],life:[.6,.75],spin:8,floor,...o});
+const digMound=(p,w,delay,life=.55,floor=false)=>{fxAdd(life*1.3,delay,(c,u)=>{const g=Math.min(1,u/.25),f=u>.65?1-(u-.65)/.35:1;fx3Draw(c,'mound',Math.min(.999,g*(.2+.8*f)),{x:p.x,y:p.y},w/1.05,{a:Math.min(1,g*4)*Math.min(1,f*2)})},null,floor);fx3('puff-earth',{x:p.x,y:p.y-.1*w},w*.4,{life:.6,delay,a:.7,floor})};
 // Shovel Jab: he charges with the shovel out; dirt and pebbles burst off the target
 async function digJab(u,e,st){const R=await fxRunIn(u,e.t[0],0,{reach:1,lead:.16,run:'charge',after:.4});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.18,.5);
-  digBurst(p,q.h*[.5,.58,.66][st],{ay:.6,life:.5,d});for(let i=0;i<[5,7,9][st];i++)fxBit('digby-clod',p,[.08,.1,.12][st]*m,{vx:d*vR(.2,2)*m,vy:-vR(1.2,2.6)*m,m,life:.7,spin:vR(-8,8),floor:q.y+vR(-.1,.2)*m});
+  digBurst(p,q.h*[.5,.58,.66][st],{ay:.6,life:.5,d});for(let i=0;i<[5,7,9][st];i++)fxBit(rlRand(DIG_CLOD),p,[.08,.1,.12][st]*m,{vx:d*vR(.2,2)*m,vy:-vR(1.2,2.6)*m,m,life:.7,spin:vR(-8,8),floor:q.y+vR(-.1,.2)*m});
   rlbShake(false);R.home();await rlbDelay(80);return true}
 // Dirt-Clod Toss: he scoops up a clod and throws it in a high arc; it splats over the target's face
 async function digToss(u,e,st){const q=fxSpot(e.t[0]),d=fxDir(u),lead=1.1;if(!q)return false;const m=q.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(300);
   const s=fxSpot(u.uid);if(!s)return true;digBurst(fxAt(s,d,.45,0,.1),[.35,.4,.45][st]*m,{life:.5,d});await rlbDelay(lead*1000-300);
-  const a=fxHand(u.uid,d);if(!a)return true;const b=fxAt(q,d,-.08,1.0),via={x:(a.x+b.x)/2,y:Math.min(a.y,b.y)-(.9+.2*st)*m},z=[.36,.42,.5][st]*m;let r=0;
-  return new Promise(res=>fxAdd(.52,0,(c,k,dt)=>{r+=9*dt;const p=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);fxPic(c,'digby-clod',p.x,p.y,z,{r,a:Math.min(1,k*8)})},()=>{
-    digBurst({x:b.x,y:b.y+q.h*.18},q.h*[.55,.62,.7][st],{ay:.75,dark:true,life:.95,d});digChunks(b,[5,7,9][st],m,[.07,.09,.1][st],q.y);rlbShake(false);res(true)}))}
+  const a=fxHand(u.uid,d);if(!a)return true;const b=fxAt(q,d,-.08,1.0),via={x:(a.x+b.x)/2,y:Math.min(a.y,b.y)-(.9+.2*st)*m},z=[.46,.54,.64][st]*m;let r=0;
+  return new Promise(res=>fxAdd(.52,0,(c,k,dt)=>{r+=9*dt;const p=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);fxPic(c,'clod#1',p.x,p.y,z,{r,a:Math.min(1,k*8)})},()=>{
+    digBurst({x:b.x,y:b.y+q.h*.18},q.h*[.55,.62,.7][st],{ay:.75,life:.95,d});digChunks(b,[5,7,9][st],m,[.07,.09,.1][st],q.y);rlbShake(false);res(true)}))}
 // Burrow Burst: mounds pop up across the floor, and the ground erupts under the target
 async function digBurrow(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),lead=.5;if(!q||!a)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
-  const m=q.m,s=fxAt(a,d,.35,0),n=6+st;rlbShake(false);for(let i=0;i<n;i++){const k=(i+1)/(n+1),p=fxMix(s,q,k);digMound({x:p.x,y:p.y+Math.sin(k*9)*.05*m},[.66,.76,.86][st]*m,i*.07)}
+  const m=q.m,s=fxAt(a,d,.35,0),n=6+st;rlbShake(false);for(let i=0;i<n;i++){const k=(i+1)/(n+1),p=fxMix(s,q,k);digMound({x:p.x,y:p.y+Math.sin(k*9)*.05*m},[.66,.76,.86][st]*m,i*.07,.55,fxPast(a,p))}
   return new Promise(res=>fxLater(n*.07+.05,()=>{digMound({x:q.x,y:q.y+.08*m},[.9,1,1.1][st]*m,0,.9);digBurst({x:q.x,y:q.y+.06*m},q.h*[1.05,1.25,1.45][st],{life:.8,d});digChunks({x:q.x,y:q.y-.2*m},[8,11,14][st],m,[.1,.12,.14][st],q.y);
     if(st===2)digBurst(fxAt(q,d,.25,0,.2),q.h*.9,{delay:.12,life:.6,d:-d});rlbShake(true);res(true)}))}
 
@@ -341,7 +370,10 @@ async function chimeBurst(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDi
   [[5,.7,'#3C8D8C'],[3.6,.9,'#D9BE7C'],[2.4,1.1,'#F4EDE0']].forEach(([r,l,c])=>fxRing(a,r*K,l,c,m));
   for(let j=0;j<3;j++)fxAdd(.6,j*.12,(c,u)=>{const r=(.2+(2.6+j*.4)*K*u)*m,y=a.y-(.6+j*.15)*m;c.globalAlpha=.8*(1-u*.8);for(const[w,col]of[[.16,'#3C8D8C'],[.06,'#c9fffa']]){c.strokeStyle=col;c.lineWidth=Math.max(1,w*m*(1-u*.6));c.beginPath();c.ellipse(a.x,y,r,r*FX_FLAT,0,0,6.283);c.stroke()}});
   chimeBits({x:a.x,y:a.y-.7*m},10,m,1.8,a.y);
-  return new Promise(res=>T.forEach(q=>fxLater(Math.min(.6,Math.hypot(q.x-a.x,q.y-a.y)/m/8),()=>{chimeHit({x:q.x,y:q.y-.8*q.m},q.m,st>0,q.y);res(true)})))}
+  // one great ring of sound rolls to the middle of the row, as wide as the row when it gets there, and rings through everyone at once
+  const R=fxRow(T),to={x:R.x,y:R.y-.55*R.m},w=Math.max(1.2*K*m,R.len*.5+.7*m),from=p||a;
+  return new Promise(res=>{for(let j=0;j<3;j++)fxAdd(.5,j*.1,(c,u)=>{const e=fxEase(u)*.5+u*.5,o=fxMix(from,to,e),rx=(.2*m+(w-.2*m)*e)*(1-j*.14);c.globalAlpha=Math.min(1,u*8)*(1-.45*u);
+      for(const[k,col]of[[.17,'#2f8f90'],[.1,'#7fe0d6'],[.04,'#f2fffd']]){c.strokeStyle=col;c.lineWidth=Math.max(1,k*m*(1-j*.2));c.beginPath();c.ellipse(o.x,o.y,rx,rx*FX_FLAT*.8,0,0,6.283);c.stroke()}},j?null:()=>{T.forEach(q=>chimeHit({x:q.x,y:q.y-.8*q.m},q.m,st>0,q.y));res(true)})})}
 
 /* ---------- Brontos: his arena page (lightning drawn in code) ---------- */
 function boltPath(a,b,jag){const n=Math.max(5,Math.round(Math.hypot(b.x-a.x,b.y-a.y)/22)),L=Math.hypot(b.x-a.x,b.y-a.y),P=[a];for(let i=1;i<n;i++){const p=fxMix(a,b,i/n),k=Math.sin(i/n*Math.PI)*.5+.5;P.push({x:p.x+vR(-.5,.5)*jag*L*.5*k,y:p.y+vR(-.5,.5)*jag*L*.5*k})}P.push(b);return P}
@@ -361,11 +393,12 @@ async function brVolley(u,e,st){const T=[...new Set(e.t)].map(fxSpot).filter(Boo
   let first;const hit=new Promise(r=>{first=r});
   const bolt=async i=>{let a=fxHand(u.uid,d);if(!a)return first();fxGlow('volt',a,.9*T[0].m,.2);for(let j=0;j<Math.min(3,T.length);j++){const b=brChest(T[(i+j)%T.length]);await fly(a,b,j?.16:.22);a=b;first()}};
   bolt(0);fxLater(.36,()=>bolt(1));fxLater(.72,()=>bolt(2));await hit;await rlbDelay(420);return true}
-// Tempest Drive: he leaps in and slams the ground; lightning runs over the floor and strikes the target from the sky
-async function brTempest(u,e,st,after){const R=await fxRunIn(u,e.t[0],2,{reach:1.12,lead:.95,early:.5,after:.6});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.15,1.3][st],g=fxAt(q,d,-.5,0,.1);
-  fxGlow('volt',{x:g.x,y:g.y-.4*m},2.2*m,.28);fxRing(g,4*K,.7,'#9fe6ff',m);fxRing(g,2.9*K,.9,'#3b78cf',m);brSmoke(g,10,m,.6);fxSparks('volt',g,26,m,{speed:4,life:.7,size:.09});rlbShake(true);
+// Tempest Drive: he runs to the middle of the enemies and slams the ground; lightning strikes all of them at the same moment
+async function brTempest(u,e,st){const R=await fxRunIn(u,e.t[0],2,{reach:1.5,lead:.95,early:.5,after:.6,mid:e.t});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.15,1.3][st],g=fxAt(q,d,-.7,0),T=[...new Set(e.t)].map(fxSpot).filter(Boolean);
+  fxGlow('volt',{x:g.x,y:g.y-.4*m},2.2*m,.28);fxRing(g,5.5*K,.7,'#9fe6ff',m);fxRing(g,3.6*K,.9,'#3b78cf',m);brSmoke(g,10,m,.6);fxSparks('volt',g,26,m,{speed:4,life:.7,size:.09});rlbShake(true);
   for(let j=0;j<8;j++){const a=j/8*6.283;brBolt({x:g.x,y:g.y-.08*m},{x:g.x+Math.cos(a)*1.6*K*m,y:g.y+Math.sin(a)*1.6*K*m*FX_FLAT},.34,.4,.018*m)}
-  return new Promise(res=>[q,...fxOthers(e,after)].forEach((o,i)=>fxLater(.18+i*.07,()=>{const top={x:o.x+vR(-.3,.3)*m,y:-20};brBolt(top,o,.4,.16,.05*m*K);brBolt(top,o,.34,.24,.025*m*K);fxGlow('volt',o,2*m,.3);fxRing(o,1.2,.5,'#9fe6ff',o.m);brHit(brChest(o),o.m,true);if(!i){R.home();res(true)}})))}
+  for(const o of T)brBolt({x:g.x,y:g.y-.08*m},{x:o.x,y:o.y-.05*o.m},.4,.3,.03*m*K);
+  return new Promise(res=>fxLater(.18,()=>{for(const o of T){const top={x:o.x+vR(-.3,.3)*m,y:-20};brBolt(top,o,.4,.16,.05*m*K);brBolt(top,o,.34,.24,.025*m*K);fxGlow('volt',o,2*m,.3);fxRing(o,1.2,.5,'#9fe6ff',o.m);brHit(brChest(o),o.m,true)}R.home();res(true)}))}
 
 /* ---------- Wick: his arena page (wax and candle fire drawn in code) ---------- */
 // a drop of wax: cream, darker underneath
@@ -405,48 +438,75 @@ async function wickFlick(u,e,st,after){const T=e.t.map(fxSpot).filter(Boolean).s
   fxAdd(dur,0,(c,f,dt)=>{k+=dt;while(k>.012){k-=.012;const p=fxMix(o,line(vR(0,1)),f);renFlame({x:p.x+vR(-.12,.12)*m,y:p.y+.05*m},(.34+.3*f)*vR(.8,1.25)*m*K,.42,.25*m);if(Math.random()<.2)renEmbers({x:p.x,y:p.y-.3*m},1,m,1)}});
   return new Promise(res=>fxLater(dur*.9,()=>{T.forEach((q,i)=>fxLater(i*.05,()=>{renBurst({x:q.x,y:q.y-.7*q.m},q.m,st===2);if(fxAfter(after,q.uid,'burn'))renBurn(q,1.5)}));rlbShake(true);res(true)}))}
 
+/* ---------- Burl: his arena page (logs, stakes and chips are pictures of the arena's own wood) ---------- */
+fxLoad('burl',['log1','log2','log3','stake1a','stake1b','stake2a','stake2b','stake3a','stake3b','chip1','chip2','chip3']);
+fxDot('wood',[[0,'rgba(214,190,150,.62)'],[.55,'rgba(190,165,125,.3)'],[1,'rgba(170,145,110,0)']]);
+// sawdust that rolls out over the floor and thins away, behind the fighters unless floor is off
+function burlDust(p,n,m,s=.35,out=.8,floor=true){for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.25,.25),x=Math.cos(a)*out*m,y=Math.sin(a)*out*m*FX_FLAT,r=vR(.18,.48)*m;
+  fxAdd(vR(.6,1),0,(c,u)=>{const e=1-(1-u)*(1-u);fxPic(c,FX_DOT.wood,p.x+x*e*.4,p.y+y*e*.4-r*u*.7,s*2*m*(.45+u*1.2),{a:.7*(1-u)})},null,floor)}}
+const burlChips=(p,n,m,v=2,floor)=>fxBits(['burl-chip1','burl-chip2','burl-chip3'],p,n,m,{out:[.2*v,.9*v],up:[.35*v,1.15*v],size:[.035,.06],life:[.7,1.2],spin:14,floor,g:7});
+// the sweep of air behind the trunk's thick end, while it swings (from and to: seconds from now; floor: drawn behind the fighters)
+function burlSweep(uid,d,from,to,m,floor){const H=[];let t0=0;fxAdd(to-from+.16,from,(c,u,dt,t)=>{for(const h of H)h.t+=dt;while(H.length&&H[H.length-1].t>.16)H.pop();const p=t<to-from&&fxHand(uid,d);if(p)H.unshift({x:p.x,y:p.y,t:0});
+  // one band, wide and bright at the trunk, thin at its end
+  if(H.length<2)return;const w=.13*m,E=H.map((h,i)=>{const p=H[Math.max(0,i-1)],q=H[Math.min(H.length-1,i+1)],l=Math.hypot(q.x-p.x,q.y-p.y)||1,k=w*(1-h.t/.16);return[h,-(q.y-p.y)/l*k,(q.x-p.x)/l*k]});
+  const side=(L,v)=>{for(let i=1;i<L.length;i++){const[h,x,y]=L[i-1],[g,X,Y]=L[i],a=h.x+x*v,b=h.y+y*v;if(i<2)c.lineTo(a,b);c.quadraticCurveTo(a,b,(a+g.x+X*v)/2,(b+g.y+Y*v)/2);if(i===L.length-1)c.lineTo(g.x+X*v,g.y+Y*v)}};
+  c.fillStyle='rgba(255,238,205,.28)';c.beginPath();side(E,1);side([...E].reverse(),-1);c.fill()},null,floor)}
+// Trunk Whack: he runs in and swings the whole trunk across the target
+async function burlWhack(u,e,st){const s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.4,early:.2,after:.75});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
+  burlSweep(u.uid,d,0,.18,m);fxGlow('gold',p,1.1*m,.15);burlChips(p,[14,18,22][st],m,2.6,q.y+.05*m);burlDust(p,6,m,.26,.7,false);rlbShake(true);R.home();await rlbDelay(110);return true}
+// Timber Toss: his stamp shakes a log loose; it hops up, and he bats it at the target
+async function burlToss(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.98,pop=.56;if(!q||!s)return false;const m=s.m,n='burl-log'+(st+1),h=[.23,.26,.29][st];RlFig3d.move(u.uid,1,lead);
+  const a=fxAt(s,d,.82,-.1,-.06),b=fxAt(s,d,.82,.66,-.06);await rlbDelay((lead-pop)*1000);
+  rlbShake(false);burlDust(fxAt(s,d,.2,0,-.3),8,m,.32,.9);burlDust(fxAt(s,d,.82,.03,-.06),7,m,.28,.7);burlChips(fxAt(s,d,.82,.05,-.06),7,m,1.5,s.y);
+  fxAdd(pop,0,(c,f)=>{const p=fxMix(a,b,f);fxPic(c,n,p.x,p.y-Math.sin(f*Math.PI)*.62*m,h*m,{r:f*6.283,a:Math.min(1,f*8)})});burlSweep(u.uid,d,pop-.1,pop+.16,m,!u.side);
+  await rlbDelay(pop*1000);fxGlow('gold',b,1*m,.14);burlChips(b,9,m,2,s.y);rlbShake(false);const t=fxAt(q,d,-.2,1),K=q.m/m;let k=0,r=0;
+  return new Promise(res=>fxAdd(.28,0,(c,f,dt)=>{const p=fxMix(b,t,f);p.y-=Math.sin(f*Math.PI)*.14*m;const z=m*(1+(K-1)*f);r+=26*dt;k+=dt;if(k>.025){k=0;fxGlowDust(p,.44*z)}fxPic(c,n,p.x,p.y,h*z,{r})},()=>{
+    fxGlow('gold',t,1.2*q.m,.16);burlChips(t,[12,15,18][st],q.m,2.4,q.y+.05*q.m);rlbShake(true);
+    // the log bounces off and rolls to a stop
+    let x=t.x,y=t.y,vx=vR(.5,.9)*(Math.random()<.5?-1:1)*q.m,vy=-1.6*q.m,o=r;const fl=q.y+.1*q.m;fxAdd(1.7,0,(c,f,dt)=>{vy+=7*q.m*dt;x+=vx*dt;y+=vy*dt;if(y>fl){y=fl;vy=Math.abs(vy)>.6*q.m?-vy*.35:0;vx*=Math.max(0,1-3*dt)}o+=vx/q.m*9*dt;fxPic(c,n,x,y,h*q.m,{r:o,a:f>.8?(1-f)/.2:1})});res(true)}))}
+const fxGlowDust=(p,z)=>fxAdd(.3,0,(c,u)=>fxPic(c,FX_DOT.wood,p.x,p.y,z*(1-u*.4),{a:.6*(1-u)}));
+// Quick Barricade: he slams the ground, and gnawed stakes shoot up in a curved wall before each of his team (lower on the far side, so their faces show)
+async function burlWall(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),s=fxSpot(u.uid),d=fxDir(u),lead=.65,dur=2.5;if(!T.length||!s)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
+  rlbShake(true);burlDust(fxAt(s,d,-.45,0),12,s.m,.42,1.1);fxRing(s,1.1,.4,'#d8b070',s.m);const N=7+2*st;
+  T.forEach((q,j)=>{const m=q.m,far=j*.05;for(let i=0;i<N;i++){const v=(i-(N-1)/2)/((N-1)/2),a=v*(.87+.08*st),h=(.86+.09*st+.12*Math.sin(i*2.3)-.1*Math.abs(v))*m*(u.side?.72:1),p=fxAt(q,d,Math.cos(a)*.86-.1,0,Math.sin(a)*.86),go=.06+far+Math.abs(v)*.2;
+    burlStake('burl-stake'+(st+1)+(i%2?'a':'b'),p,h,{life:dur-go*.4,delay:go,tilt:vR(-.05,.05),floor:p.y<q.y});fxLater(go,()=>{burlDust(p,2,m,.2,.5);burlChips(p,1,m,1.1,p.y)})}});
+  await rlbDelay(420);return true}
+// a stake is always whole: it slides up out of a line on the floor, and back down
+function burlStake(n,p,h,{life,delay,tilt,floor}){fxAdd(life,delay,(c,u,dt,t)=>{const k=t<.2?fxBack(t/.2):t>life-.3?1-Math.pow((t-life+.3)/.3,2):1;c.beginPath();c.rect(p.x-h,p.y-h*2,h*2,h*2+h*.02);c.clip();fxPic(c,n,p.x,p.y+h*(1-k),h,{ay:.97,r:tilt})},null,floor)}
+
 /* ---------- the treant ---------- */
 // leaves shaken out of him
 const treLeaves=(p,n,m,up=1)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.4,.4)*m,y:p.y-vR(0,.5)*m,vx:vR(-1.6,1.6)*m,vy:-vR(.4,2.2)*up*m,ay:3*m,drag:.96,life:vR(.7,1.4),s:vR(4,8),c:rlRand(['#3f6b2a','#5d8a34','#2c4d1e','#7a5a34']),shape:'leaf',vr:7,glow:false})};
 // split earth, without the glow of Crag's cracks
-const treCrack=(p,size,life,delay=0)=>fxFlat(fxTint('crag-crack','#7d8a6a')||'crag-crack',p,size*.35,size,{life,delay,grow:.08/life,fade:.6,r:vR(0,6.3)});
+const treCrack=(p,size,life,delay=0)=>fxFlat('crack-cold',p,size*.35,size,{life,delay,grow:.08/life,fade:.6,r:vR(0,6.3)});
 // Branch Swat: he lumbers in, clubs the target sideways and tears back across it with the same hand
 async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
   const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));
   R.home();await rlbDelay(110);return true}
-// Timber: he runs up to the front of the team, teeters like a cut tree and topples flat between them. Whoever stands beside his
-// trunk is thrown aside; the ground breaks under everyone else. Then he shoves himself up and goes home.
-async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u);if(!spr||!a||!T.length)return false;
-  const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),sp=vSp(),L=a.h,m=a.m;
-  // the two who stand furthest forward: he falls between them, or right onto a lone one
-  const[f,g]=[...T].sort((b,q)=>d*(b.x-q.x)),x=(g?(f.x+g.x)/2:f.x)-d*L*.58,y=g?(f.y+g.y)/2+L*.03:f.y+L*.06,dx=x-a.x,dy=y-a.y,time=Math.max(.45,Math.min(.85,Math.hypot(dx,dy)/a.h/3.4));
-  const go=(on,s,ease)=>{for(const n of[spr,shadow]){n.style.transition=`transform ${s/sp}s ${ease}`;n.style.transform=on?`translate(${dx}px,${dy}px)`:'translate(0px,0px)'}};
-  // he passes in front of those who stand further back, and behind those who stand nearer
-  const box=unit.parentNode.getBoundingClientRect(),st=document.getElementById('rlb-stage').getBoundingClientRect();
-  ring.style.visibility='hidden';unit.style.zIndex=Math.round((y+st.top-box.top)/box.height*100);void spr.offsetWidth;F.loop(uid,'run');go(true,time,'linear');await rlbDelay(time*1000);
-  // the player left, or the battle was drawn again: nothing more to show
-  const gone=()=>!unit.isConnected&&(F.idle(uid),true);if(gone())return true;
-  const lead=1.15;F.move(uid,1,lead);fxLater(.5,()=>treLeaves({x,y:y-L*1.2},8,m*.7,.3));await rlbDelay(lead*1000);if(gone())return true;
-  // the ground breaks along the whole trunk
-  for(let i=0;i<4;i++){const p={x:x+d*L*(.2+i*.3),y:y+vR(-.02,.03)*L};treCrack(p,[1,1.5,1.8,1.4][i]*m,2.3,i*.02);fxCloud('crag-dust',{x:p.x,y:p.y+.12*L},[.45,.6,.65,.75][i]*m,{life:.55,delay:i*.02,a:.55})}
-  cragRocks({x:x+d*L*.8,y},14,m);treLeaves({x:x+d*L*.8,y},26,m);fxRing({x:x+d*L*.7,y},3,.7,'#c9b48a',m);rlbShake(true);
-  for(const q of T){const at=d*(q.x-x);
-    if(at>0&&at<L*1.3&&Math.abs(q.y-y)<L*.62)treThrow(q,d*L*(.28+.2*(1-at/L/1.3)),(q.y<y?-.1:.1)*L,sp);
-    else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}}
-  const home=(async()=>{await rlbDelay(1750);if(!F.down(uid)){F.turn(uid,true);F.loop(uid,'run');go(false,time*.9,'linear');await rlbDelay(time*900+20)}
-    if(!F.down(uid)){F.turn(uid,false);F.idle(uid,.2);for(const n of[spr,shadow])n.style.transition=n.style.transform='';ring.style.visibility='';unit.style.zIndex=''}})();
+// Timber: he walks up to the middle of the team, falls over it, and gets up again
+async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],T=e.t.map(fxSpot).filter(Boolean),c=T.length&&bhMiddle(e.t);if(!unit||!A||!c)return false;
+  const d=fxDir(u),sp=vSp(),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(c.x,c.y),face=T.length>1?bhAngle(p,t):bhStrike(u,p,t),[hx,hz]=bhVec(face),big=u.boss?1.5:u.elite?1.12:1,to=[t[0]-hx*BH.man*big*.5,t[1]-hz*BH.man*big*.5];
+  ring.style.visibility='hidden';const R=bhRun(u,p,to);fxDepth(unit,c.uid,R.time);bhAim(d,face,t);await R.done;A.want=face;const gone=()=>!unit.isConnected&&(F.idle(uid),true);if(gone())return true;
+  const o=bhSee(...to),L=o.k*BH.man*big,m=L/1.3,x=o.x,y=o.y,at=k=>({x:x+d*L*k*BH_F[0],y:y+d*L*k*BH_F[1]}),lead=1.15;A.way={p:to,q:to,t0:0,ms:1};
+  F.move(uid,1,lead);fxLater(.5,()=>treLeaves({x,y:y-L*1.2},8,m*.7,.3));await rlbDelay(lead*1000);if(gone())return true;
+  for(let i=0;i<4;i++){const s=at(.2+i*.3);treCrack(s,[1,1.5,1.8,1.4][i]*m,2.3,i*.02);fxCloud('crag-dust',{x:s.x,y:s.y+.12*L},[.45,.6,.65,.75][i]*m,{life:.55,delay:i*.02,a:.55})}
+  cragRocks(at(.8),14,m);treLeaves(at(.8),26,m);fxRing(at(.7),3,.7,'#c9b48a',m);rlbShake(true);
+  // the ones next to the trunk are thrown off to their own side
+  const near=[...T].sort((g,h)=>Math.abs(g.x-c.x)-Math.abs(h.x-c.x)).slice(0,2);
+  for(const q of T)if(near.includes(q)&&Math.abs(q.x-c.x)<L*1.1){const s=q.x<c.x?-1:1;treThrow(q,s*.42*L,(s<0?-.12:.16)*L,sp)}else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}
+  const home=(async()=>{await rlbDelay(1750);if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/sp}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.zIndex=unit.style.transition=''})();
   rlArenaAway[uid]=home.then(()=>{delete rlArenaAway[uid]});await rlbDelay(110);return true}
-// thrown off his feet by (dx, dy), then back to his place at a run. If the blow defeats him he stays where he lands
-function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid);if(!el)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[];
+// thrown off his feet; then he turns to his own spot and runs back to it
+function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),A=BH_AZ[q.uid];if(!el||!A)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[],p=[A.x,A.z],t=bhFloor(q.x+dx,q.y+dy),s=.5;
   F.knock(q.uid);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
   fxLater(.42,()=>fxCloud('crag-dust',{x:q.x+dx,y:q.y+dy},.55*q.m,{life:.5,a:.8}));
-  return rlArenaAway[q.uid]=(async()=>{await rlbDelay(1300);
-    if(!F.down(q.uid)){F.loop(q.uid,'run');N.forEach(n=>run.push(n.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:420/sp,fill:'forwards'})));await rlbDelay(430);F.idle(q.uid,.2)}
-    else fxLater(1.8,()=>run.forEach(r=>r.cancel()));   // he has faded; if someone revives him, he is on his own spot
+  return rlArenaAway[q.uid]=(async()=>{await rlbDelay(1200);
+    if(!F.down(q.uid)){F.loop(q.uid,'run',.8);A.want=bhAngle(t,p);await rlbDelay(150);N.forEach(n=>run.push(n.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:s*1000/sp,fill:'forwards'})));await rlbDelay(s*1000);F.idle(q.uid,.2)}
+    else fxLater(1.8,()=>run.forEach(r=>r.cancel()));
     if(!F.down(q.uid))run.forEach(r=>r.cancel());delete rlArenaAway[q.uid]})()}
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
@@ -457,7 +517,7 @@ async function rlArenaSkill(u,e,after){const S=RL_ARENA[u.kind==='hero'?u.id:'m:
   if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
   if(rlArenaBack[u.uid]){await rlArenaBack[u.uid];delete rlArenaBack[u.uid]}
   if(!rlUI().b||!RlFig3d.has(u.uid))return false;
-  const next=after.findIndex(x=>x.k==='act');
+  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);
   // an effect that fails must never hold up a battle
   const r=await Promise.race([S[e.s](u,e,crStage(u.lv||crLv(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
   if(r===false)return false;
