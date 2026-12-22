@@ -60,7 +60,11 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);return F}
+  if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);return F}
+// Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
+// How far his hips are off while he runs, compared with how he stands: taken off again in pose()
+function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
+  try{const a=at('idle'),b=at('run');if(F.api.name==='run'){a.sub(b).setY(0);if(a.length()>F.h*.1)F.runOff=a}}catch(e){}F.runW=0;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
 function crown(root,bone,alone){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
   root.traverse(o=>{if(!o.isSkinnedMesh)return;const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=alone?null:p.parent)if(p===bone){own.add(i);break}});if(!own.size)return;
@@ -91,10 +95,11 @@ function pose(F,dt){const o=F.api.root;
   if(F.moved){o.position.sub(F.moved);F.moved=null}
   if(F.was){F.was.forEach(([p,q],i)=>{F.nodes[i].position.copy(p);F.nodes[i].quaternion.copy(q)});F.was=null;o.updateMatrixWorld(true)}
   live(F,dt);
+  if(F.runOff){F.runW+=((F.api.name==='run'?1:0)-F.runW)*Math.min(1,dt*9);if(F.runW>.01)o.position.add(F.moved=F.runOff.clone().multiplyScalar(F.runW))}
   // held in the air, falling and lying: his hips stay above his spot, wherever the move would take them
-  if(F.pin){F.pin=Math.min(1,F.pin+dt*5);o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V());o.position.add(F.moved=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(F.pin))}
+  if(F.pin){F.pin=Math.min(1,F.pin+dt*5);o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V());const v=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(F.pin);o.position.add(v);F.moved=F.moved?F.moved.add(v):v}
   if(!F.over)return;
-  const[P,w,to]=F.over;F.was=snap(F.nodes);o.position.add(F.moved=to.multiplyScalar(w));o.rotation.y=F.yaw0+F.off*(1-w);F.nodes.forEach((o,i)=>{o.position.lerp(P[i][0],w);o.quaternion.slerp(P[i][1],w)})}
+  const[P,w,to]=F.over;F.was=snap(F.nodes);o.position.add(to.multiplyScalar(w));F.moved=F.moved?F.moved.add(to):to;o.rotation.y=F.yaw0+F.off*(1-w);F.nodes.forEach((o,i)=>{o.position.lerp(P[i][0],w);o.quaternion.slerp(P[i][1],w)})}
 function live(F,dt){const a=F.api,idle=a.name==='idle';
   F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
   if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
@@ -167,6 +172,14 @@ function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224)
   const px=u/H,look=F.mid.clone().addScaledVector(right,(W/2-fx)*px).addScaledVector(upv,(fy-H/2)*px);
   cam.position.copy(look).addScaledVector(dir,d);cam.up.set(0,1,0);cam.near=d*.4;cam.far=d*2;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   sun.position.copy(dir).multiplyScalar(6).addScaledVector(right,-3*side).add(V(0,6,0));rim.position.copy(dir).multiplyScalar(-6).add(V(0,4,0))}
+// His real shadow: the figure pressed flat onto the floor along the sun's rays, drawn black in a small cell of its own; shown large, its
+// edge is soft. Light and flames throw none
+const SHADE=.3,DARK=new THREE.MeshBasicMaterial({color:0,side:THREE.DoubleSide}),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4();
+function shadow(F,x,y,w,h){if(!F.lights){F.lights=[];F.api.root.traverse(o=>{const m=o.material;if(m&&(o.isSprite||o.isPoints||m.isShaderMaterial||m.blending===THREE.AdditiveBlending))F.lights.push(o)})}
+  const[sx,sz]=bhSun(F),was=F.lights.map(o=>o.visible);F.lights.forEach(o=>{o.visible=false});
+  _m.set(1,sx,0,0, 0,0,0,0, 0,sz,0,0, 0,0,0,1);_m2.copy(cam.projectionMatrix);cam.projectionMatrix.multiply(cam.matrixWorldInverse).multiply(_m).multiply(cam.matrixWorld);
+  scene.matrixWorldAutoUpdate=false;scene.overrideMaterial=DARK;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(scene,cam);
+  scene.overrideMaterial=null;scene.matrixWorldAutoUpdate=true;cam.projectionMatrix.copy(_m2);F.lights.forEach((o,i)=>{o.visible=was[i]})}
 function drop(F){scene.remove(F.api.root);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
 /* called once per frame with the battle's hero canvases; poses and renders every figure that is ready */
 function frame(cvs,now,speed){
@@ -183,7 +196,7 @@ function frame(cvs,now,speed){
   const t0=performance.now(),dpr=Math.min(1.5,window.devicePixelRatio||1);
   let cw=0,ch=0;for(const[cv]of list){cw=Math.max(cw,Math.round(cv.clientWidth*dpr));ch=Math.max(ch,Math.round(cv.clientHeight*dpr))}
   if(cw<8||ch<8)return;const fit=Math.min(1,900/cw);cw=Math.round(cw*fit);ch=Math.round(ch*fit);
-  const cols=Math.min(list.length,Math.max(1,Math.floor(4096/cw))),rows=Math.ceil(list.length/cols),SW=cw*cols,SH=ch*rows,el=R.domElement;
+  const cols=Math.min(list.length,Math.max(1,Math.floor(4096/cw))),rows=Math.ceil(list.length/cols),sw=Math.ceil(cw/4),sh=Math.ceil(ch/4),SW=Math.max(cw*cols,sw*list.length),SH=ch*rows+sh,el=R.domElement;
   if(el.width<SW||el.height<SH||el.width>SW*1.6||el.height>SH*1.6)R.setSize(SW,SH,false);
   const EH=el.height;R.setScissor(0,0,el.width,EH);R.setViewport(0,0,el.width,EH);R.clear();
   // on a slow computer, figures that only stand and breathe are posed every third turn
@@ -195,7 +208,7 @@ function frame(cvs,now,speed){
     if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);const step=Math.min(.12,F.wait)*r;if(F.fall)fallStep(F,step);pose(F,step);F.wait=0}
     const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,[W,H,fx,fy]=F.view,w=Math.min(cw,Math.round(cv.clientWidth*dpr*fit)),h2=Math.min(ch,Math.round(w*H/W));lensFor(F,F.side);
     for(const[,G]of list)G.api.root.visible=G===F;
-    R.setViewport(x,EH-y-h2,w,h2);R.setScissor(x,EH-y-h2,w,h2);R.render(scene,cam);F.at=[x,y,w,h2];tagAt(F,dt);
+    R.setViewport(x,EH-y-h2,w,h2);R.setScissor(x,EH-y-h2,w,h2);R.render(scene,cam);F.at=[x,y,w,h2];const lit=cost<22&&typeof bhSun==='function';if(lit){const a=Math.ceil(w/4),b=Math.ceil(h2/4);shadow(F,i*sw,EH-ch*rows-b,a,b);F.dark=[i*sw,ch*rows,a,b]}else F.dark=null;F.unit.classList.toggle('sunlit',lit);tagAt(F,dt);
     // where his weapon hand is in the canvas, for the spells he throws
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H];
     if(F.api.firePos){F.api.firePos(h).project(cam);F.fire=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]}
@@ -208,6 +221,8 @@ export const fig={
   frame,
   // the figure's picture for this canvas: [sheet, x, y, w, h], or null while the painted hero is shown
   pic(cv){const F=figs.get(cv);return F&&F.at?[R.domElement,...F.at]:null},
+  // his shadow for the same place: [sheet, x, y, w, h, how dark]
+  shade(cv){const F=figs.get(cv);return F&&F.dark?[R.domElement,...F.dark,F.dead?SHADE*.6:SHADE]:null},
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
   // where the health bar goes: [x, y] in the 240-wide hero box
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},

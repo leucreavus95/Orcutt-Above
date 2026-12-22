@@ -382,7 +382,7 @@ function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.
   if(!F){if(!rlArtWaiting(cv)){const D=box.dataset;box.outerHTML=rlMonSVG(D.id.slice(2),D.el,D.big==='2',{stage:true,elite:D.big==='1'})}return}
   if(!cv.__watch){cv.__watch=1;new MutationObserver(rs=>{for(const r of rs)if(!(r.oldValue||'').split(' ').includes('hit')&&unit.classList.contains('hit')&&!STILL){RlFig3d.hit(cv);break}}).observe(unit,{attributes:true,attributeFilter:['class'],attributeOldValue:true})}
   if(cv.width!==F[3]||cv.height!==F[4]){cv.width=F[3];cv.height=F[4]}
-  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(F[0],F[1],F[2],F[3],F[4],0,0,F[3],F[4])}
+  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);const D=RlFig3d.shade(cv);if(D){c.globalAlpha=D[5];c.drawImage(...D.slice(0,5),0,0,F[3],F[4]);c.globalAlpha=1}c.drawImage(F[0],F[1],F[2],F[3],F[4],0,0,F[3],F[4])}
 
 /* ---------- living art: breathing, sway, spell casts, hits ----------
    The picture is cut into thin horizontal strips and each strip is
@@ -471,7 +471,7 @@ function artDraw(cv,now){
       sx=P.sx*(1+P.chest*Math.exp(-Math.pow((v-.68)/.12,2)));
       g.drawImage(im,0,sy0,iw,sy1-sy0+.6,120-ax*k*sx+off,y0,iw*k*sx,y1-y0+.7)}g.restore()};
   const Hs=s===2?238:224,frame=(f,al,fi)=>{const im=artImg(f.src),k=Hs/f.h*(1+(P.pulse||0));g.save();g.globalAlpha=al*(veil&&fi!==2?.5:1);g.translate(120-dir*7*(P.kick||0),228);g.scale(dir*k,k);g.drawImage(im,-f.ax,-f.ay);g.restore()};
-  if(F3){if(veil)g.globalAlpha=.6;g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)}
+  if(F3){const D=RlFig3d.shade(cv);if(D){g.globalAlpha=D[5];g.drawImage(...D.slice(0,5),AX0,AY0,AW,AH);g.globalAlpha=1}if(veil)g.globalAlpha=.6;g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)}
   else if(P.seq)P.seq.forEach(([i,al])=>{if(al<=0)return;if(i<0)strips(img,al);else if(i>=10){const C=st.cut&&st.cut[i-10],F=FR[i-10];if(C&&C.b){const im=artImg(C.b);if(im)frame(Object.assign({},F,{src:C.b}),al,i-10);else frame(F,al,i-10)}}else frame(FR[i],al,i)});else strips(img,1);g.globalAlpha=1;
   if(!F3&&!st.tag&&st.cast<0&&!P.seq)st.tag=artTag(buf);
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);
@@ -553,11 +553,13 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
   snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="--w:url('art/bh-${kind}.webp');--p:url('art/bh-${kind}-p.webp');--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" aria-hidden="true"></div>`};
+  return`<div class="rl-bgart" style="--w:url('art/bh-${kind}.webp');--p:url('art/bh-${kind}-p.webp');--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`};
   const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-image:var(--w),var(--g);background-size:cover;background-position:center}
 @media(max-aspect-ratio:1/1){.rl-bgart{background-image:var(--p),var(--g)}}
 .rlb-bg:has(.rl-bgart){inset:-2%;height:auto}
-.rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}`;document.head.appendChild(st)})();
+.rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}
+.rlb-stage:has(.rl-bgart) .sunlit .rlb-shadow{opacity:.6;left:24%;right:24%;bottom:-3%;height:9%}
+.rl-depth{position:absolute;inset:0;width:100%;height:100%}`;document.head.appendChild(st)})();
 
 /* ---------- Kael's magic ---------- */
 // skill 1: a spinning compass rose that curves to the target, drawing a dotted map route
