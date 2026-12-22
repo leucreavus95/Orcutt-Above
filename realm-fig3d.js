@@ -13,7 +13,8 @@ const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.C
 const MOVE=['slash','bolt','ward'];           // skill 1, 2, 3
 // the drawing space of a hero's canvas: 560 x 330 units, feet at (260, 308), as in artDraw
 const VW=560,VH=330,FX=260,FY=308;
-const TURN=.72;                               // how far he turns toward the viewer from a pure side view (radians)
+const TURN=.5;                                // how far he turns toward the viewer from a pure side view (radians)
+const CAMUP=.13;                              // how far the camera looks down on him (radians)
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
 let R=null,dead=false,scene,cam,sun,rim;
@@ -27,15 +28,27 @@ function gl(){if(R||dead)return R;
 
 /* ---------- one figure ---------- */
 // every champion stands at the origin facing +x; the camera goes to his other side when he fights on the right
-// ADJ: extra turn while standing [left side, right side], so both sides show the face
-const ADJ={crag:[-.7,0],ren:[0,.4],brontos:[-.6,.35]};
+// Everyone faces the enemy the same way, whatever his idle animation does: while he stands, his body is turned to
+// BODY and his head to GAZE. Both are radians away from straight at the enemy, + toward the viewer. Each figure's own
+// stance is measured when it is built, so a new model needs no numbers here.
+const BODY=.26,GAZE=-.05;
+const UP=V(0,1,0),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_d=V();
+// a bone and the way it faces, in its own space, read from the model's rest pose (Tripo models face +x, the others +z)
+function facing(root,tripo,names){let out=null;root.traverse(o=>{if(!o.isSkinnedMesh||out)return;const sk=o.skeleton,i=sk.bones.findIndex(b=>names.includes(b.name));if(i<0)return;
+  const q=new THREE.Quaternion();sk.boneInverses[i].decompose(V(),q,V());out={bone:sk.bones[i],fwd:V(tripo?1:0,0,tripo?0:1).applyQuaternion(q)}});return out}
+const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
 async function build(id,stage,side=1){const ch=CHAMP[id];
   let api,moves=null;if(TRIPO[ch]){const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   else{api=await makeRen(stage,ch);api.root.rotation.y=Math.PI/2}
   const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1};
   scene.add(api.root);api.root.visible=false;api.play('idle',{fade:0});
-  // Crag's idle stands turned away: turn him back while it plays (the same angle as in his arena)
-  F.yaw0=api.root.rotation.y;F.idleYaw=((CLIPS[ch]||{}).yaw||{}).idle*Math.PI/180||0;F.idleYaw+=(ADJ[ch]||[0,0])[side>0?0:1];F.off=F.idleYaw;
+  F.yaw0=api.root.rotation.y;F.off=F.idleYaw=0;F.look=0;
+  F.head=facing(api.root,moves,['Head']);
+  // how far his idle stands turned from the enemy: the middle of a few seconds of it, hips and chest together
+  const mid=['Hips,Hip','Spine02,Spine2'].map(n=>facing(api.root,moves,n.split(','))).filter(Boolean),sum=V();
+  for(let i=0;i<40;i++){pose(F,.1);api.root.updateMatrixWorld(true);for(const m of mid)sum.add(faces(m,_d))}
+  if(mid.length)F.off=F.idleYaw=wrap(Math.atan2(sum.z,sum.x)-BODY*side);
+  F.look=1;api.play('idle',{fade:0});
   for(let i=0;i<4;i++)pose(F,1/30);
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);return F}
@@ -43,12 +56,23 @@ async function build(id,stage,side=1){const ch=CHAMP[id];
 function feet(root,top){const b=new THREE.Box3();root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
   for(let i=0;i<n;i+=3){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);if(_p.y<top)b.expandByPoint(_p)}});
   return b.isEmpty()?V(0,0,0):b.getCenter(V(0,0,0)).setY(0)}
-const _p=V();
+const _p=V(),_p2=V();
 function box(root){const b=new THREE.Box3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
   for(let i=0;i<n;i+=3){o.getVertexPosition(i,_p);b.expandByPoint(_p.applyMatrix4(o.matrixWorld))}});return b}
-const FOE=V(3.2,.95,0),HEAD=V(3.2,.95,0);
-function pose(F,dt){const a=F.api;if(!F.tripo||ADJ[F.ch]){const w=a.name==='idle'?F.idleYaw:0;F.off+=(w-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off}
-  a.update(dt);if(!F.tripo&&a.name!=='down')a.lookAt(HEAD,.8,dt)}
+const FOE=V(3.2,.95,0);
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// a point far off in the direction every head looks: across at the enemy, and level in the picture (the camera looks slightly down)
+function gazeAt(F){const up=Math.tan(CAMUP)*Math.sin(TURN+GAZE),h=F.h||1.3;return _p2.set(40*Math.cos(GAZE),h*.75+40*up,40*Math.sin(GAZE)*F.side)}
+function pose(F,dt){const a=F.api,idle=a.name==='idle';
+  F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
+  if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
+  a.update(dt);if(!F.look||a.name==='down')return;
+  if(!F.tripo)a.lookAt(gazeAt(F),idle?1:.8,dt,idle?75:0);else turnHead(F,idle,dt)}
+// Tripo champions turn their own heads while they strike; while they stand, this levels the look and evens it out
+function turnHead(F,idle,dt){const H=F.head;if(!H)return;F.lookW=(F.lookW||0)+((idle?1:0)-(F.lookW||0))*Math.min(1,dt*7);if(F.lookW<.01)return;
+  F.api.root.updateMatrixWorld(true);faces(H,_d);H.bone.getWorldPosition(_p);const want=gazeAt(F).sub(_p).normalize();
+  _q2.setFromUnitVectors(_d,want);const ang=2*Math.acos(Math.min(1,Math.abs(_q2.w)));_q2.slerp(new THREE.Quaternion(),1-F.lookW*Math.min(1,.8/Math.max(ang,1e-4)));
+  F.headWas=H.bone.quaternion.clone();const w=_q2.multiply(H.bone.getWorldQuaternion(_q));H.bone.quaternion.copy(H.bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(w))}
 
 /* ---------- moves ---------- */
 // where a move's strike is, and its window, in seconds of the clip
@@ -69,7 +93,7 @@ let cost=0,last=0,frameNo=0,tick=0;
 function lensFor(F,side){const S=F.stage===3?238:224;       // his height in the canvas, as the painted hero
   // the camera is far away with a narrow view, a little above his waist, looking slightly down
   const u=F.h*VH/(S*F.size);                 // world height of the whole view
-  const d=u/2/Math.tan(cam.fov*Math.PI/360),up=.13;
+  const d=u/2/Math.tan(cam.fov*Math.PI/360),up=CAMUP;
   const dir=V(Math.sin(TURN)*Math.cos(up),Math.sin(up),side*Math.cos(TURN)*Math.cos(up));
   const right=V(-dir.z,0,dir.x).normalize().multiplyScalar(-1),upv=new THREE.Vector3().crossVectors(dir,right);
   // put his feet on the floor spot of the canvas
