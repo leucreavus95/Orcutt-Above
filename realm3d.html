@@ -47,8 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220244';
-import {makeMaze} from './realm-maze.js?v=202612220244';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220245';
+import {makeMaze} from './realm-maze.js?v=202612220245';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -252,7 +252,7 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime'}))
+for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
@@ -268,16 +268,20 @@ const MODEL_H=1.2;
    - the own idle is slowed (idleSlow) and softened (idleCalm), as approved in the arena.
    Their files use meshopt compression, so the decoder is loaded the first time one is needed. */
 const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'],solid:'R',hold:[.9,.6],tuck:{3:['L_Pinky1','L_Pinky2','L_Pinky3']},idleSlow:.6,idleCalm:.45},
+  // Brontos: his clips were recorded from his arena, so they are ready to use too. grow: his real heights, crown included
+  brontos:{yaw:-Math.PI/2,grow:[1,1.005,1.106],names:['pose','walk','run'],ready:1,pace:[.95,.37]},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
   golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]},
   slime:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','gloop','splash','hit','down'],ready:1,pace:[1.5,.34]},
-  wolf:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pounce','howl','hit','down'],ready:1,pace:[1.5,.177]}};
+  wolf:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pounce','howl','hit','down'],ready:1,pace:[1.5,.177]},
+  drake:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','whip','breath','hit','down'],ready:1,pace:[1.46,.233]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
    by every element; tint recolours it. Anything not listed keeps its painted cut-out. */
 // size: against the 1.6 of a painted monster. walk, chase: his speeds. tint: his color per region (a region left out keeps the texture's own color); its light and dark parts keep their contrast, and the glowing eyes keep their color. snow: regions where snow lies on top of him. pale: how light his texture is, so the tint lands at full strength (the golem's stone is .3). gloss: roughness for wet skin
 const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:4.4,tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
  slime:{file:'slime',size:.85,walk:1,chase:4.6,pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674'}},
- wolf:{file:'wolf',size:1,walk:1.1,chase:5.1,pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}}};
+ wolf:{file:'wolf',size:1,walk:1.1,chase:5.1,pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}},
+ drake:{file:'drake',size:1.1,walk:.8,chase:4.7,pale:.42,tint:{e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}}};
 let MESHOPT=null;
 async function meshoptDecoder(){if(MESHOPT!==null)return MESHOPT;
   for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
