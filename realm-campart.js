@@ -37,7 +37,7 @@ export function sides(K){const S=[];let hole=null;
   return{S,hole}}
 
 /* ---------- a kit of coloured pieces, merged by material ---------- */
-function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),C=new THREE.Color();
+export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),C=new THREE.Color();
   let s=seed;const rnd=(a=1,b)=>{s=(s*16807)%2147483647;const v=(s&0xffff)/0x10000;return b===undefined?v*a:a+v*(b-a)};
   const geo={};const raw=(k,f)=>geo[k]||(geo[k]=(g=>g.index?g.toNonIndexed():g)(f()));
   const G={box:raw('box',()=>new THREE.BoxGeometry(1,1,1)),log:raw('log',()=>new THREE.CylinderGeometry(1,1,1,7)),peg:raw('peg',()=>new THREE.CylinderGeometry(.8,1,1,5)),cone:raw('cone',()=>new THREE.ConeGeometry(1,1,7)),pyr:raw('pyr',()=>new THREE.ConeGeometry(1,1,4).rotateY(Math.PI/4)),
@@ -52,9 +52,10 @@ function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=new THRE
     for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(M);b.p.push(v.x,v.y,v.z);b.c.push(C.r*k,C.g*k,C.b*k)}}
   // a leafy lump: a ball with every corner pushed about
   function lump(kind,color,p,sz){const n=bins[kind]?bins[kind].p.length:0;put(kind,'ball',color,p,sz,[rnd(6),rnd(6),0]);const b=bins[kind].p;for(let i=n;i<b.length;i+=3){const h=Math.sin(b[i]*7.1+b[i+1]*5.3)*Math.cos(b[i+2]*6.7+b[i+1]*3.1)*.13;b[i]+=h;b[i+1]+=h;b[i+2]-=h}}
-  function done(g){for(const k in bins){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(bins[k].p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(bins[k].c,3));q.computeVertexNormals();const m=new THREE.Mesh(q,A.campMat(k));m.castShadow=m.receiveShadow=true;g.add(m)}}
+  function done(g,indoors){for(const k in bins){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(bins[k].p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(bins[k].c,3));q.computeVertexNormals();const m=new THREE.Mesh(q,A.campMat(k));m.castShadow=m.receiveShadow=!indoors;g.add(m)}}
   return{put,at,lump,rnd,done}}
 export function campMats(A){const M={},make={wood:()=>new A.THREE.MeshLambertMaterial({vertexColors:true,side:A.THREE.DoubleSide}),hay:()=>A.tiled('#ffffff','grass',2.2,{vertexColors:true}),leaf:()=>A.tiled('#ffffff','grass',2.6,{vertexColors:true}),stone:()=>A.tiled('#ffffff','paving',2.4,{vertexColors:true})};
+  M.glow=new A.THREE.MeshBasicMaterial({vertexColors:true});   // fire and lamps: not lit by the sun
   return k=>M[k]||(M[k]=A.seeThrough(make[k]()))}
 
 const WOOD='#80593a',DARK='#4f3826',PALE='#c9a26b',HAY='#e0b84e',ROPE='#8a6a35',SACK='#e6dabb',ROCK='#8f958f',RED='#b5402f',IRON='#3c3f46';
