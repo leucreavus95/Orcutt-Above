@@ -108,6 +108,15 @@ function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,t
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
+// thrown to the floor and up again, both made from his defeat: [on his feet, lying, how far behind his feet he lies],
+// the first two in seconds of that clip, the last as a share of his height. He gets up by going back through it
+const FALL={renfire:[.28,1,.38],kai:[1.19,3.2,0],digby:[3.4,5.2,0],chime:[1.83,3.4,0],brontos:[.54,1.3,.41],crag:[.84,1.8,.33],wick:[.46,1,.32],burl:[.5,1,.35],brakk:[.5,1,.45],nyx:[2.1,3.4,.5],fern:[1.6,2.6,.39],arlo:[.62,2.9,.1]};
+const LAND=.24,RISE=.95;                     // seconds until he lies still, and to get up
+function fallTo(F,lie){const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];F.api.play('down',{fade:.1,then:null});F.move='fall';F.rate=1;F.hitAt=1e9;F.fall={t:0,on,off:Math.min(off,m.b-.05),lie}}
+// each frame: where in the clip he is. The figure moves on by dt itself, so that is taken off first
+function fallStep(F,dt){const f=F.fall,up=f.t+dt-LAND-f.lie;f.t+=dt;if(up>RISE){F.fall=null;F.move='';F.api.play('idle',{fade:.3});return}
+  const k=up>0?1-(up/RISE)**2*(3-2*up/RISE):Math.min(1,.45+.55*f.t/LAND);F.api.seek(Math.max(0,f.on+(f.off-f.on)*k-dt))}
+
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
 const asked=new Set(),MOVES=['chime','brontos']; // these keep their moves in a second file
@@ -150,9 +159,10 @@ function frame(cvs,now,speed){
   // on a slow computer, figures that only stand and breathe are posed every third turn
   const slow=cost>14?3:cost>8?2:1;
   list.forEach(([cv,F],i)=>{const died=F.unit.classList.contains('dead');
-    if(died&&!F.dead)react(F,'down');else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
+    if(F.move!=='fall')F.fall=null;
+    if(died&&!F.dead){if(F.fall){F.fall=null;F.move='';F.dead=true;F.rate=1}else react(F,'down')}else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
     F.wait+=dt;const busy=F.move||F.api.name!=='idle';
-    if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);pose(F,Math.min(.12,F.wait)*r);F.wait=0}
+    if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);const step=Math.min(.12,F.wait)*r;if(F.fall)fallStep(F,step);pose(F,step);F.wait=0}
     const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,[W,H,fx,fy]=F.view,w=Math.min(cw,Math.round(cv.clientWidth*dpr*fit)),h2=Math.min(ch,Math.round(w*H/W));lensFor(F,F.side);
     for(const[,G]of list)G.api.root.visible=G===F;
     R.setViewport(x,EH-y-h2,w,h2);R.setScissor(x,EH-y-h2,w,h2);R.render(scene,cam);F.at=[x,y,w,h2];tagAt(F,dt);
@@ -184,6 +194,9 @@ export const fig={
   loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
   // knocked off his feet by something big: he plays his hit once and takes no other hits until the next loop or idle
   knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
+  // hurled to the floor: he lands in his defeat pose, lies there for `lie` seconds and gets up. Gives the seconds until he stands
+  fall(uid,lie=.5){const F=byUid(uid);if(!F||F.dead)return 0;fallTo(F,lie);return LAND+lie+RISE+.2},
+  lies(uid){const F=byUid(uid),f=F&&FALL[F.ch];return f?f[2]:.35},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
   // 'fire' is the flame on a candle's head
