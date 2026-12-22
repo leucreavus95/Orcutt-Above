@@ -56,9 +56,10 @@ for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModal
 /* ---------- following a side quest ---------- */
 // where a side quest is right now, for the marker
 const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,
-  lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?null:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys};   // while searching, the clue is all they get
+  lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?null:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys,
+  words:(p,st)=>{const W=st.side.words||{},i=W.s?W.t.findIndex(v=>!v):-1;return i<0?RL_HEARTH.sanna:RL_FROZEN[i].at()},patrol:(p,st)=>(st.side.patrol||{}).s?RL_FLAG:RL_HEARTH.bruni};   // while searching, the clue is all they get
 function rlSideNow(p,k){rlTideClues(p);const Q=RL_SIDE[k],st=rlSt(p),S1=k==='craft'&&rlCraftQ(p)?rlCraftStep(p):null;
-  return{n:Q.n,d:S1?S1.d:Q.d[Math.min((st.side[k]||{}).s?1:0,Q.d.length-1)],at:Q.at,xy:RL_SIDEXY[k]&&RL_SIDEXY[k](p,st)||undefined,go:S1?S1.go:undefined,side:k}}
+  return{n:Q.n,d:S1?S1.d:Q.d[Math.min((st.side[k]||{}).s?1:0,Q.d.length-1)],at:Q.at,xy:RL_SIDEXY[k]&&RL_SIDEXY[k](p,st)||undefined,go:S1?S1.go:undefined,real:k==='patrol'&&!!(st.side.patrol||{}).s,side:k}}
 const _rlNextL=rlNext;rlNext=function(p){const k=rlSt(p).follow;return k&&!rlTut(p)&&RL_SIDE[k]&&rlSideOpen(p,k)?rlSideNow(p,k):_rlNextL(p)};
 Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE[d.v])st.follow=d.v;else delete st.follow;rlSave(ui.sId);rl3dPush();if(d.v)rlMenuClose();else render()}});
 const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
@@ -74,7 +75,7 @@ RL_TOUCH.bram=(p,st)=>{const t=x=>({ok:false,msg:`Bram: “${x}”`});if(rlCraft
   rlSceneShow();return{ok:true}};
 // the cellar gives the tools, and Bram goes straight on to what they are for
 const _rlSidePayL=rlSidePay;rlSidePay=function(p,k){_rlSidePayL(p,k);if(rlSt(p).follow===k)delete rlSt(p).follow;if(k==='miller'&&rlSideOpen(p,'craft')&&!rlCraftQ(p))rlShopAsk(p)};
-const _rlDataL=rl3dData;rl3dData=function(){const d=_rlDataL(),p=P_(),N=rlNext(p);d.story.npc=d.story.npc.filter(q=>q.k!=='miller'||!!rlTut(p));if(N.go)d.story.next.go=N.go;d.story.folk=[RL_TUTP.odette,RL_BRAM,...[RL_SMOLDER,RL_DOCKS,RL_SUNSPIRE,RL_HAMLET].flatMap(o=>Object.values(o)),RL_POSTS[0]];return d};
+const _rlDataL=rl3dData;rl3dData=function(){const d=_rlDataL(),p=P_(),N=rlNext(p);d.story.npc=d.story.npc.filter(q=>q.k!=='miller'||!!rlTut(p));if(N.go)d.story.next.go=N.go;d.story.folk=[RL_TUTP.odette,RL_BRAM,...[RL_SMOLDER,RL_DOCKS,RL_SUNSPIRE,RL_HAMLET,RL_HEARTH].flatMap(o=>Object.values(o)),RL_POSTS[0]];return d};
 const _rlBridgeL=rl3dBridge;rl3dBridge=function(){_rlBridgeL();const W=window.__rlWorld,give=W.gather,done=W.gathered;let last=null;
   W.gather=(k,n)=>{if(RL_MAT[k]&&RL_JOBOF[RL_MAT[k].t])last=RL_JOBOF[RL_MAT[k].t];return give(k,n)};
   W.gathered=id=>{const p=P_(),q=p&&rlCraftQ(p);if(q&&id&&last)q.g[last]=1;done(id);if(q&&id)rlTeachShow()}};

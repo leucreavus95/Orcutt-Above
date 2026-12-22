@@ -180,7 +180,13 @@ const RL_HARD={
  'd4/0':3.17,'d4/1':2.56,'d4/2':2.50,
  'd7/0':2.49,'d7/1':2.81,'d7/2':2.93,'d7/3':2.28,
  'd6/store':3.58,'d6/guard':2.50,'d6/blue':2.36,'d6/cut':2.40,'d6/gate':2.89,'d6/warden':1.93,
- 'd8':2.57};
+ 'd8':2.57,
+ 's0/0':3.28,'s0/1':3.87,'s0/2':3.07,
+ 's1/0':3.51,'s1/1':2.04,'s1/2':2.00,
+ 's4/0':2.52,'s4/1':2.77,'s4/2':2.79,
+ 's7/0':1.91,'s7/1':2.38,'s7/2':2.57,'s7/3':1.58,
+ 's6/store':2.90,'s6/guard':2.55,'s6/blue':1.51,'s6/cut':1.58,'s6/gate':2.28,'s6/warden':2.09,
+ 's8':2.25};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
@@ -189,7 +195,7 @@ const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
 const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
 // wandering monsters, by level: [level, strength], a straight line between two points
-const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75]];
+const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[27,2.75],[28,2.4],[33,2]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
 // a monster met on the road, and the ones that join it
 function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
