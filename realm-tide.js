@@ -114,10 +114,11 @@ const rlBellRhyme=([a,b,c,d])=>`The ${d} bell comes last, when the boats are in.
 Object.assign(RL_SIDE,{
  lost:{n:'The Last Passenger',d:['Silas, the old ferryman, is looking at the water in Saltwind Docks. Ask him what he lost.','Find what the tide took. Things shine in the sand only when the tide is out.'],at:'t1',rw:{xp:200,gems:50},pick:'shell',open:(p,st)=>!!st.flags.met_nerys},
  bells:{n:'Bell Weather',d:['The four harbour bells near the Sunken Bell ring in the wrong order, and boats get lost in the fog. Ask Nerys.','Ring the four bells near the Sunken Bell in the right order.'],at:'t3',rw:{xp:200,gold:3000,tomes:1},pick:'bells',open:(p,st)=>!!p.clr.t2&&!!st.flags.met_nerys}});
+// the clue so far, so nobody has to remember it: in the journal, and in the corner while the quest is followed (realm-lesson.js)
+function rlTideClues(p){const st=rlSt(p),L=st.side.lost,B=st.side.bells;
+  RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order. '+(B&&B.o?rlBellRhyme(B.o):'')}
 const _rlQuestViewT=rlQuestView;
-rlQuestView=function(s,p){const st=rlSt(p),L=st.side.lost,B=st.side.bells;   // the clue so far, so nobody has to remember it
-  RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order. '+(B&&B.o?rlBellRhyme(B.o):'');
-  return _rlQuestViewT(s,p)};
+rlQuestView=function(s,p){rlTideClues(p);return _rlQuestViewT(s,p)};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'t'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n}),L=st.side.lost||{},B=st.side.bells||{};
   add('nerys',RL_DOCKS.nerys,'npc',{...N('nerys'),hot:!!(M&&M.talk==='nerys')||rlSideOpen(p,'bells')&&!B.s});
   add('silas',RL_DOCKS.silas,'npc',{...N('silas'),hot:rlSideOpen(p,'lost')&&(!L.s||(L.n||0)>=RL_LOST.length)});
