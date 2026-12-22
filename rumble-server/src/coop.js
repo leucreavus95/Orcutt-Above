@@ -13,7 +13,8 @@
      - One root left: its student has LATE more rounds, then it withers and the others move on.
        The Colossus has a clock instead. His shell has one plate for each student. When all are broken he kneels for OPEN
        rounds and can be hurt, then the shell is whole again. If it still stands after SHELL rounds, he brings the mountain
-       down, his own shell bursts with it, and he can be hurt for one round.
+       down, his own shell bursts with it, and he can be hurt for one round. A student who is left alone against him gets
+       the combined attack's share on every right answer, or the shell would hardly ever break in time.
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
@@ -80,10 +81,10 @@ export class Coop {
     F.open = false; const act = F.P.filter(p => !p.out), living = () => F.P.filter(p => p.hp > 0 && !p.quiet), n = act.length, was = new Set(living()), final = F.last;
     const every = n > 1 && act.every(p => p.a && p.a.ok === 1) && (final || was.size > 0), H = [];
     for (const p of act) {
-      const { ok = null, u = 0, i = -1, f = 0 } = p.a || {}, h = { id: p.id, ok, u, i, d: 0, x: 0 };
+      const { ok = null, u = 0, i = -1, f = 0 } = p.a || {}, h = { id: p.id, ok, u, i, d: 0, x: 0 }, more = n === 1 && F.K.shell && ok === 1;
       p.tot++; if (ok) p.ok++; if (ok == null) p.miss++; else p.miss = 0;
-      if (final) { h.to = 'boss'; h.d = Math.min(F.boss, f * F.K.boss * (1 + STORE * p.st) * TEAM / n); F.boss = r4(F.boss - h.d); }
-      else if (was.has(p)) { h.to = 'root'; h.d = Math.min(p.hp, f); p.hp = r4(p.hp - h.d); if (every) { h.x = Math.min(p.hp, ALL); p.hp = r4(p.hp - h.x); } }
+      if (final) { h.to = 'boss'; h.d = Math.min(F.boss, f * F.K.boss * (1 + STORE * p.st) * TEAM / n + (more ? F.K.all : 0)); F.boss = r4(F.boss - h.d); }
+      else if (was.has(p)) { h.to = 'root'; h.d = Math.min(p.hp, f + (more ? ALL : 0)); p.hp = r4(p.hp - h.d); if (every) { h.x = Math.min(p.hp, ALL); p.hp = r4(p.hp - h.x); } }
       else if (ok) p.st = Math.min(3, p.st + 1);
       h.hp = p.hp; h.st = p.st; H.push(h);
     }
