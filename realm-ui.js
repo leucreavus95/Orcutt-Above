@@ -11,6 +11,10 @@ const RL_ICON={gems:'<i class="rl-gem"></i>',gold:'<i class="rl-gold"></i>',ener
 /* ---------- skill text ---------- */
 // Rarity by base stars: 1 common (white), 2 uncommon (green), 3 rare (blue), 4 epic (purple), 5 legendary (orange)
 const RL_RAR={1:['Common','#e8e8ee'],2:['Uncommon','#5fd36a'],3:['Rare','#4aa8ff'],4:['Epic','#b970ff'],5:['Legendary','#ff8a1f']};
+// card backdrop by rarity: light centre, colour, dark edge
+const RL_RARBG={1:['#a9adb8','#6b6f7b','#2b2d35'],2:['#8fe08a','#2f8a3c','#0f3a1a'],3:['#8cc4ff','#2468c8','#0b2656'],4:['#dcaeff','#8432d0','#35105f'],5:['#fff0a8','#ffa81f','#9c4300']};
+// monsters keep their element's colours
+function rlBackdrop(h){const C=RL_HEROES.includes(h)&&RL_RARBG[h.r];return C?{l:C[0],c:C[1],d:C[2]}:RL_EL[h.el]}
 function rlRarTag(r){const R=RL_RAR[r]||RL_RAR[3];return`<span class="rl-rar" style="color:${R[1]};border-color:${R[1]}">${R[0]}</span>`}
 function rlSkillText(h,s,lvl,st){
   if(!st){const p=typeof P_==='function'?P_():null;st=p&&p.heroes&&p.heroes[h.id]?rlHeroStats(p,h.id):rlBaseStats(h.id,1,h.r)}
@@ -679,7 +683,11 @@ const REALM_TCHANGE={
 .rl-pframe{border-radius:10px;overflow:hidden;padding:2px;background:#3a3545;position:relative}
 .rl-pframe svg{border-radius:8px}
 .rl-rar{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid;border-radius:999px;padding:1px 8px;margin-right:4px}
-.rl-pframe.r1{background:linear-gradient(160deg,#f4f4f6,#9a9aa6)}.rl-pframe.r2{background:linear-gradient(160deg,#8fe08a,#2c7a35)}.rl-pframe.r3{background:linear-gradient(160deg,#6fa8ff,#2a4a8a)}.rl-pframe.r4{background:linear-gradient(160deg,#d9a8ff,#6a2ab5);box-shadow:0 0 14px -4px #b970ff}.rl-pframe.r5{background:conic-gradient(from var(--ang,0deg),#ffd60a,#ff8a1f,#fff3b0,#ff8a1f,#ffd60a);box-shadow:0 0 20px -4px #ff8a1f;animation:spin 6s linear infinite}
+.rl-pframe.r1{--rc:#b9bcc8;--rt:#1d1e24;background:linear-gradient(160deg,#dfe0e8,#7f828f)}.rl-pframe.r2{--rc:#5fd36a;--rt:#06240c;background:linear-gradient(160deg,#9af08f,#25953a)}.rl-pframe.r3{--rc:#4aa8ff;--rt:#04172e;background:linear-gradient(160deg,#8fd0ff,#1c6fe0)}.rl-pframe.r4{--rc:#c07cff;--rt:#1e0438;background:linear-gradient(160deg,#ecc8ff,#8a2be2);box-shadow:0 0 16px -2px #a94dff}.rl-pframe.r5{--rc:#ffb52e;--rt:#2e1300;background:conic-gradient(from var(--ang,0deg),#ffd60a,#ff8a1f,#fff3b0,#ff8a1f,#ffd60a);box-shadow:0 0 22px 0 #ff8a1f;animation:spin 6s linear infinite}
+.rl-hcard>.rl-pframe,.rl-sbtn>.rl-pframe,.rl-reveal>.rl-pframe,.rl-starter>.rl-pframe,.rl-pframe.big{padding:4px}
+.rl-hcard>.rl-pframe::after,.rl-sbtn>.rl-pframe::after,.rl-reveal>.rl-pframe::after,.rl-starter>.rl-pframe::after,.rl-pframe.big::after{display:block;margin:4px -4px -4px;padding:3px 0;background:var(--rc);color:var(--rt);font:800 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:center}
+.rl-pframe.r1::after{content:'Common'}.rl-pframe.r2::after{content:'Uncommon'}.rl-pframe.r3::after{content:'Rare'}.rl-pframe.r4::after{content:'Epic'}.rl-pframe.r5::after{content:'Legendary'}
+.rl-pframe::after{display:none}.rl-pframe.big::after,.rl-hcard>.rl-pframe::after,.rl-sbtn>.rl-pframe::after,.rl-reveal>.rl-pframe::after,.rl-starter>.rl-pframe::after{display:block}
 .live .rl-mote{animation:rlMote 4s ease-in-out infinite}@keyframes rlMote{0%,100%{transform:translateY(0);opacity:.25}50%{transform:translateY(-14px);opacity:.9}}
 .live .rl-float,.rl-float{animation:rlFloat 3s ease-in-out infinite}@keyframes rlFloat{50%{transform:translateY(-5px)}}
 .rl-spin{animation:rlSpin 6s linear infinite}@keyframes rlSpin{to{transform:rotate(360deg)}}
