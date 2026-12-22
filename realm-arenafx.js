@@ -367,6 +367,44 @@ async function brTempest(u,e,st,after){const R=await fxRunIn(u,e.t[0],2,{reach:1
   for(let j=0;j<8;j++){const a=j/8*6.283;brBolt({x:g.x,y:g.y-.08*m},{x:g.x+Math.cos(a)*1.6*K*m,y:g.y+Math.sin(a)*1.6*K*m*FX_FLAT},.34,.4,.018*m)}
   return new Promise(res=>[q,...fxOthers(e,after)].forEach((o,i)=>fxLater(.18+i*.07,()=>{const top={x:o.x+vR(-.3,.3)*m,y:-20};brBolt(top,o,.4,.16,.05*m*K);brBolt(top,o,.34,.24,.025*m*K);fxGlow('volt',o,2*m,.3);fxRing(o,1.2,.5,'#9fe6ff',o.m);brHit(brChest(o),o.m,true);if(!i){R.home();res(true)}})))}
 
+/* ---------- Wick: his arena page (wax and candle fire drawn in code) ---------- */
+// a drop of wax: cream, darker underneath
+const WAX_DROP=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(26,22,4,32,32,30);g.addColorStop(0,'#fff6dd');g.addColorStop(.55,'#f3dfb2');g.addColorStop(1,'#c99a5c');x.fillStyle=g;x.beginPath();x.arc(32,32,30,0,6.3);x.fill();return c})();
+const wickSplat=(p,n,m,floor,v=1)=>fxBits([WAX_DROP],p,n,m,{out:[.4*v,1.6*v],up:[.6*v,2.2*v],size:[.05,.12],life:[.6,1.1],spin:0,floor,g:7});
+const wickFire=(uid,d)=>fxHand(uid,d,'fire');
+// wax over the target: a thick sheet whose drips keep running, and a puddle at the feet
+function wickCoat(q,life,K){const m=q.m*K,n=6,D=Array.from({length:n},(_,i)=>{const x=(i-(n-1)/2)/((n-1)/2);return{x:x*.25,w:vR(.026,.044),l:(i%2?vR(.08,.16):vR(.2,.34))*(1-.35*x*x),v:vR(1.4,3)}}),y=q.y-.74*q.m;
+  fxAdd(life,0,(c,u,dt,t)=>{const k=1-Math.exp(-t*4),a=u<.8?1:(1-u)/.2;c.globalAlpha=a*.95;c.fillStyle='#c99a5c';c.beginPath();c.ellipse(q.x,q.y+.02*m,.46*m*k,.46*m*k*FX_FLAT,0,0,6.283);c.fill();c.fillStyle='#f3dfb2';c.beginPath();c.ellipse(q.x,q.y,.44*m*k,.42*m*k*FX_FLAT,0,0,6.283);c.fill()},null,true);
+  // one outline: a rounded cap over the shoulders, then drips of different lengths with gaps between them
+  const shape=(c,s,t,o)=>{const W=.29*m*s;c.beginPath();c.ellipse(q.x,y+o,W+o*.4,.13*m*s,0,0,6.283);c.fill();for(const e of D){c.beginPath();const l=e.l*m*(1-Math.exp(-t*e.v))*s,x=q.x+e.x*m*s,w=e.w*m*s,b=y+.06*m+l+o;c.moveTo(x-w*1.7,y);c.quadraticCurveTo(x-w*.8,y+.1*m*s,x-w*.8,b);c.arc(x,b,w*.8,Math.PI,0,true);c.quadraticCurveTo(x+w*.8,y+.1*m*s,x+w*1.7,y);c.closePath();c.fill()}};
+  fxAdd(life,0,(c,u,dt,t)=>{const s=Math.min(1,t*9);c.globalAlpha=u<.8?1:(1-u)/.2;c.fillStyle='#bf8f52';shape(c,s,t,.02*m);c.fillStyle='#f3dfb2';shape(c,s,t,0);
+    c.globalAlpha*=.75;c.fillStyle='#fffaea';c.beginPath();c.ellipse(q.x-.08*m,y-.06*m,.12*m*s,.025*m*s,-.15,0,6.283);c.fill()})}
+// Wax Glob: he slings a lump of hot wax off his snuffer; it wraps the target and keeps dripping
+async function wickGlob(u,e,st){const q=fxSpot(e.t[0]),d=fxDir(u),lead=.6;if(!q)return false;const m=q.m,K=[1,1.12,1.25][st];RlFig3d.move(u.uid,0,lead);
+  for(let t=.2;t<lead;t+=.1)fxLater(t,()=>{const p=fxHand(u.uid,d);if(p)fxBit(WAX_DROP,p,vR(.04,.07)*m,{vy:0,g:6,m,life:.7})});
+  await rlbDelay(lead*1000);const a=fxHand(u.uid,d);if(!a)return true;const b=fxAt(q,d,-.2,.95),via={x:(a.x+b.x)/2,y:Math.min(a.y,b.y)-.8*m},z=.36*m*K;let k=0;wickSplat(a,5,m,q.y,.7);
+  const L=Array.from({length:6},(_,i)=>({a:i*1.25,r:i?.2:0,s:i?vR(.5,.72):.9}));
+  return new Promise(res=>fxAdd(.44,0,(c,f,dt)=>{const p=fxMix(fxMix(a,via,f),fxMix(via,b,f),f),s=z*(.65+.35*Math.min(1,f*3)),w=1+.3*Math.sin(f*Math.PI);
+    for(const l of L)fxPic(c,WAX_DROP,p.x+Math.cos(l.a+f*5)*l.r*s*w,p.y+Math.sin(l.a+f*5)*l.r*s/w,s*l.s);k+=dt;if(k>.05){k=0;fxBit(WAX_DROP,p,.06*m,{vy:0,g:6,m,life:.6})}},()=>{
+    wickSplat(b,16,m,q.y+.05*m);wickCoat(q,2.1,K);rlbShake(false);res(true)}))}
+// Ember Spit: his flame swells, then three nods of his head throw three embers off the wick (never from his face: he has no mouth)
+async function wickSpit(u,e,st,after){const q=fxSpot(e.t[0]),d=fxDir(u),lead=.75;if(!q)return false;const m=q.m,K=[1,1.12,1.25][st];RlFig3d.move(u.uid,1,lead);
+  // melting wax: a slowed target burns twice
+  const hot=after.filter(x=>x.k==='fx'&&x.f==='burn'&&x.u===q.uid).length>1;
+  for(let t=.05;t<lead-.15;t+=.05)fxLater(t,()=>{const p=wickFire(u.uid,d);if(!p)return;const a=vR(0,6.283),r=.36*m,x=Math.cos(a)*r,y=Math.sin(a)*r;fxAdd(.26,0,(c,f)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.ember,p.x+x*(1-f),p.y+y*(1-f),.1*m)})});
+  await rlbDelay(lead*1000);
+  return new Promise(res=>[0,1,2].forEach(i=>fxLater(i*.17,()=>{const a=wickFire(u.uid,d);if(!a)return res(true);const b=fxAt(q,d,-.2,[1.02,.75,.9][i]),an=Math.atan2(b.y-a.y,b.x-a.x);fxGlow('fire',a,.75*m,.14);renEmbers(a,5,m,1.6);let k=0;
+    fxAdd(.25,0,(c,f,dt)=>{const p=fxMix(a,b,f);k+=dt;while(k>.02){k-=.02;renFlame({x:p.x-d*vR(0,.12)*m,y:p.y+vR(-.02,.1)*m},.15*m*K,.24,.1*m)}fxPic(c,REN_FLAME[i],p.x,p.y,.42*m*K,{r:an-Math.PI/2,ay:.72});c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.fire,p.x,p.y,.36*m*K)},()=>{
+      const big=i===2&&hot;renBurst(b,m*.85,big);rlbShake(big);if(i<2)return;if(big){wickSplat(b,14,m,q.y+.05*m,1.1);fxRing(q,1.6,.45,'#ff8a3a',m)}if(fxAfter(after,q.uid,'burn'))renBurn(q,1.5);res(true)})})))}
+// Flame Flick: he whips his head round; a wall of fire rolls off his flame and over every enemy
+async function wickFlick(u,e,st,after){const T=e.t.map(fxSpot).filter(Boolean).sort((a,b)=>a.y-b.y),s=fxSpot(u.uid),d=fxDir(u),lead=.8;if(!T.length||!s)return false;const m=s.m,K=[1,1.12,1.25][st];RlFig3d.move(u.uid,2,lead);
+  // fire trails behind the flame while it whips
+  fxLater(lead-.14,()=>fxAdd(.42,0,()=>{const p=wickFire(u.uid,d);if(p)for(let i=0;i<2;i++)renFlame({x:p.x+vR(-.05,.05)*m,y:p.y+vR(0,.12)*m},vR(.26,.36)*m,.26,.3*m)}));
+  await rlbDelay(lead*1000);const a=wickFire(u.uid,d);if(a){fxGlow('fire',a,1.4*m,.22);renEmbers(a,10,m,2.2)}rlbShake(false);
+  const o=fxAt(s,d,.45,0),n=T.length,dur=.55,line=v=>{if(n===1)return{x:T[0].x,y:T[0].y+(v-.5)*.5*m};const i=Math.min(n-2,Math.floor(v*(n-1)));return fxMix(T[i],T[i+1],v*(n-1)-i)};let k=0;
+  fxAdd(dur,0,(c,f,dt)=>{k+=dt;while(k>.012){k-=.012;const p=fxMix(o,line(vR(0,1)),f);renFlame({x:p.x+vR(-.12,.12)*m,y:p.y+.05*m},(.34+.3*f)*vR(.8,1.25)*m*K,.42,.25*m);if(Math.random()<.2)renEmbers({x:p.x,y:p.y-.3*m},1,m,1)}});
+  return new Promise(res=>fxLater(dur*.9,()=>{T.forEach((q,i)=>fxLater(i*.05,()=>{renBurst({x:q.x,y:q.y-.7*q.m},q.m,st===2);if(fxAfter(after,q.uid,'burn'))renBurn(q,1.5)}));rlbShake(true);res(true)}))}
+
 /* ---------- the treant ---------- */
 // leaves shaken out of him
 const treLeaves=(p,n,m,up=1)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.4,.4)*m,y:p.y-vR(0,.5)*m,vx:vR(-1.6,1.6)*m,vy:-vR(.4,2.2)*up*m,ay:3*m,drag:.96,life:vR(.7,1.4),s:vR(4,8),c:rlRand(['#3f6b2a','#5d8a34','#2c4d1e','#7a5a34']),shape:'leaf',vr:7,glow:false})};
@@ -408,7 +446,7 @@ function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+
     if(!F.down(q.uid))run.forEach(r=>r.cancel());delete rlArenaAway[q.uid]})()}
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
