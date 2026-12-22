@@ -12,7 +12,7 @@ const rlDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const rlWeek=()=>Math.floor((Date.now()/864e5+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[]}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},ref:{},bench:null}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
@@ -407,9 +407,10 @@ function rlFinish(p,ctx,won,team){
     if(first&&ctx.kind!=='dungeon'){const gm=ctx.kind==='boss'?100:ctx.kind==='elite'?50:Math.max(10,Math.round(lv*2.5));p.gems+=gm;res.items.push({k:'gems',v:gm})}}
   if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];const e=6+ctx.tier*6;p.ess.any+=e;res.items.push({k:'ess',el:'any',v:e});const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
   else{const ch=ctx.kind==='boss'?1:ctx.kind==='elite'?.75:ctx.kind==='tower'?.6:.32;if(Math.random()<ch){const g=rlGearNew(p,{r:rlDropRarity(lv,ctx.kind==='boss'?20:ctx.kind==='elite'?10:0)});res.items.push({k:'gear',g})}
-    // until crafting is in, bosses always and elites sometimes drop a piece of their region's battle set
-    if(n&&(ctx.kind==='boss'||(ctx.kind==='elite'&&Math.random()<.4))){const g=rlSetPiece(p,n.reg,rlDropRarity(lv,ctx.kind==='boss'?20:10));if(g)res.items.push({k:'gear',g})}
+    // a boss gives its region's core every time, and one finished piece of the region's set on the first win; the rest is crafted
+    if(n&&ctx.kind==='boss'){rlGather(p,'core_'+n.reg,1);res.items.push({k:'mat',m:'core_'+n.reg,v:1});if(first){const g=rlSetPiece(p,n.reg,rlDropRarity(lv,20));if(g)res.items.push({k:'gear',g})}}
     if(Math.random()<.2){const e='any';p.ess[e]+=2+Math.floor(lv/5);res.items.push({k:'ess',el:e,v:2+Math.floor(lv/5)})}}
+  res.items.push(...rlParts(p,ctx.mons));
   if(ctx.node)rlQ(p,'win',{node:ctx.node});rlQ(p,'winAny',{});
   (ctx.kills||[]).forEach(k=>{p.kills[k]=(p.kills[k]||0)+1;rlQ(p,'kill',{el:k});rlQ(p,'killAny',{})});
   if(p.gear.length>300){const spare=p.gear.filter(g=>!rlOwner(p,g.i)&&g.lv===0&&g.r==='common');spare.slice(0,p.gear.length-300).forEach(g=>{p.gold+=rlSellVal(g)});const ids=new Set(spare.slice(0,p.gear.length-300).map(g=>g.i));p.gear=p.gear.filter(g=>!ids.has(g.i))}
