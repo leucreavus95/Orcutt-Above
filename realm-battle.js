@@ -153,9 +153,10 @@ function rlbDash(uid,on,dx,dy){const el=document.getElementById('rlu-'+uid),spr=
 let rlbTagRaf=0;
 function rlbTags(){const box=document.getElementById('rlb-units'),st=document.getElementById('rlb-stage');rlbTagRaf=0;if(!box||!st)return;
   if(typeof bhCamera==='function')bhCamera();
+  if(window.RlFig3d&&RlFig3d.full)try{RlFig3d.draw(performance.now())}catch(e){console.warn('3D arena',e)}
   const S=st.getBoundingClientRect(),todo=[];
-  for(const el of box.children){const spr=el.querySelector('.rlb-spr'),tag=el.querySelector('.rlb-tag');if(!spr||!tag)continue;const at=rlbTagSpot(el,spr);if(!at)continue;
-    const E=el.getBoundingClientRect(),P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x=P.left+P.width*at[0],y=P.top+P.height*at[1];
+  for(const el of box.children){const spr=el.querySelector('.rlb-spr'),tag=el.querySelector('.rlb-tag');if(!spr||!tag)continue;const o=window.RlFig3d&&RlFig3d.over(el),at=o||rlbTagSpot(el,spr);if(!at)continue;
+    const E=el.getBoundingClientRect(),P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x=o?S.left+o[0]:P.left+P.width*at[0],y=o?S.top+o[1]:P.top+P.height*at[1];
     const k=el.offsetWidth&&E.width/el.offsetWidth||1;todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,tag.offsetHeight]}
   for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
   document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)rlbSayAt(f,u.__pt,S.width)});

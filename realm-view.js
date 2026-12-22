@@ -2,7 +2,7 @@
    ORCUTT ABOVE · THE REALM · the battle seen from behind the champions
    Both teams stand in one straight row: the student's champions near the viewer with their backs to him, the enemies on the far side
    facing them. This file holds the camera, everybody's place on the floor, which way each fighter faces, and how he runs.
-   The arena pictures (art/bh-<kind>.webp, and -p for an upright phone) are drawn with exactly the camera below.
+   The 3D arenas (realm-arena3d.js) are seen with exactly the camera below.
    Rules for every fighter: he runs straight at his target and straight home, never sideways, no faster than his feet can follow;
    he looks where he goes and is already facing his
    target when he arrives, so he never turns or slides on the spot before the blow; a skill is aimed at its target; a skill for the whole team faces the middle of the row and strikes everyone at once.
@@ -53,7 +53,7 @@ window.bhDir=F=>{const uid=F.unit.id.slice(4),A=BH_AZ[uid]||{side:F.side<0,turn:
   let x=A.x,z=A.z;const W=A.way;if(W){[x,z]=bhWay(W,now)}
   const ez=C.pos[2]+BH_EYE.z,ex=BH_EYE.x-x,r=Math.hypot(ex,ez-z),cx=ex/r,cz=(ez-z)/r,el=Math.atan2(C.pos[1]+BH_EYE.y-BH.floor,r),[hx,hz]=bhVec(A.turn);
   return[(cx*hx+cz*hz)*Math.cos(el),Math.sin(el),(-cx*hz+cz*hx)*Math.cos(el)]};
-// how far the shadow of a point one unit high falls, as a fighter who faces +x sees it. The sun is the one of the arena pictures
+// how far the shadow of a point one unit high falls, as a fighter who faces +x sees it. The sun is the one of the arenas
 const BH_SUN=[-.72,.09];
 window.bhSun=F=>{const A=BH_AZ[F.unit.id.slice(4)],[hx,hz]=bhVec(A?A.turn:0),[x,z]=BH_SUN;return[x*hx+z*hz,-x*hz+z*hx]};
 function bhFace(uid,a,at){const A=BH_AZ[uid];if(A){A.want=a;if(at==='now')A.turn=a;A.hold=performance.now()+3000}}
@@ -98,9 +98,8 @@ function bhAtOnce(ev,B){const out=[];for(let i=0;i<ev.length;){const e=ev[i];out
   if(s&&s.tg==='eA'&&!s.bounce&&new Set(e.t).size>1){const seen=new Set(),first=seg.filter(x=>x.k==='hit'&&!x.dot&&e.t.includes(x.u)&&!seen.has(x.u)&&seen.add(x.u));first.forEach((x,k)=>{if(k<first.length-1)x.now=1});out.push(...first,...seg.filter(x=>!first.includes(x)))}else out.push(...seg)}return out}
 
 /* ---------- the camera ----------
-   It rests where the arena pictures were drawn from, and moves a little: it drifts, leans in for a spell, and goes along with whoever
-   runs to his target. The picture itself is given its depth back (realm-depth.js), so near and far things shift against each other the
-   way they do in a real place. Everything in the battle is still worked out for the resting camera; once per frame each fighter and the
+   It rests at the places in BH, and moves a little: it drifts, leans in for a spell, and goes along with whoever
+   runs to his target. Everything in the battle is still worked out for the resting camera; once per frame each fighter and the
    effects are moved to where the camera sees them now (bhCamera). bhHere is the way back, from the screen to the resting picture. */
 const BH_REST={x:0,y:0,z:0,a:0},BH_EYE={x:0,y:0,z:0,a:0,gx:0,gz:-2,v:{x:0,y:0,z:0,a:0,gx:0,gz:0},t:0};
 let bhShot=null;   // what it looks at: floor place, how near it goes (0 to 1), until when
@@ -117,7 +116,6 @@ function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.
     A.cam=[s,l.x-h.x-s*(b.x-h.x),l.y-h.y-s*(b.y-h.y),h.x,h.y];el.style.scale=s.toFixed(4);el.style.translate=`${A.cam[1].toFixed(2)}px ${A.cam[2].toFixed(2)}px`}
   // the effects are flat pictures at the place of whoever runs, or else where the camera looks (E.gx, E.gz)
   const g=bhSee(E.gx,E.gz),l=bhSee(E.gx,E.gz,1),s=l.k/g.k,m=(E.m=[s,l.x-s*g.x,l.y-s*g.y])&&`matrix(${s.toFixed(4)},0,0,${s.toFixed(4)},${(l.x-s*g.x).toFixed(2)},${(l.y-s*g.y).toFixed(2)})`;
-  for(const c of[document.getElementById('rlb-vfx'),typeof fxFloorCv!=='undefined'&&fxFloorCv,typeof fxHitCv!=='undefined'&&fxHitCv])if(c){c.style.transformOrigin='0 0';c.style.transform=m}
-  if(typeof bhDepth==='function')bhDepth(now)}
+  for(const c of[document.getElementById('rlb-vfx'),typeof fxFloorCv!=='undefined'&&fxFloorCv,typeof fxHitCv!=='undefined'&&fxHitCv])if(c){c.style.transformOrigin='0 0';c.style.transform=m}}
 // a box on the screen (from the stage's corner) that belongs to a fighter -> the same box for the resting camera
 function bhHere(uid,r){const A=BH_AZ[uid],C=A&&A.cam;if(!C||bhStill())return r;const[s,tx,ty,hx,hy]=C;return{x:hx+(r.x-hx-tx)/s,y:hy+(r.y-hy-ty)/s,w:r.w/s,h:r.h/s}}
