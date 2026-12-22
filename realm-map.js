@@ -8,7 +8,7 @@
    ================================================================ */
 export function makeMap(A){
   const {THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea}=A,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const LOW=34,HIGH=330,TILT=.5,still=matchMedia('(prefers-reduced-motion:reduce)').matches;   // TILT: how far the view leans back, 0 = straight down
+  const LOW=34,HIGH=Math.max(330,(WORLD.z1-WORLD.z0)*.86),TILT=.5,still=matchMedia('(prefers-reduced-motion:reduce)').matches;   // TILT: how far the view leans back, 0 = straight down
   const M={on:false,x:0,z:0,h:120,k:1,sel:null,dirty:0,pins:new Map(),from:new THREE.Vector3()};
   const css=document.createElement('style');css.textContent=`
   .wmap{position:fixed;inset:0;display:none;touch-action:none;cursor:grab;overflow:hidden}.wmap.drag{cursor:grabbing}
