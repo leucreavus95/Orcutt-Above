@@ -10,9 +10,9 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220716';
-import {makeForge} from './realm-forge.js?v=202612220716';
-import {makeCook} from './realm-cook.js?v=202612220716';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220717';
+import {makeForge} from './realm-forge.js?v=202612220717';
+import {makeCook} from './realm-cook.js?v=202612220717';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -269,7 +269,7 @@ export function makeGather(A){
   function guide(go){if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node==='g0')||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg==='g'&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
-  const api={guide,forge,fires:cook.fires,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+  const api={guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);
