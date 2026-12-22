@@ -15,7 +15,7 @@
 const RL_MKMAX=5,RL_MKDAYS=3,RL_MKFAIR=3;   // offers per student; days an offer stays up; one side may be worth at most this many times the other
 /* ---------- goods ---------- */
 const RL_MKBASE={g:10,e:20,t:20,l:35,d:35,s:50,a:70};
-const rlMkMatVal=k=>{const M=RL_MAT[k];return M.t==='part'?15:M.t==='core'?RL_MKBASE[M.reg]*25:RL_MKBASE[M.reg]};
+const rlMkMatVal=k=>{const M=RL_MAT[k];return M.t==='part'?15:M.t==='core'?RL_MKBASE[M.reg]*50:RL_MKBASE[M.reg]};
 function rlMkGearVal(g){const r=RL_SETS[g.set].reg,q=RL_GRAR.indexOf(g.r);return Math.round(rlSellVal(g)*1.5+(r?rlRecipe(r,g.s).reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0)+RL_CRAFT_GOLD[r]*.5+Math.max(0,q-1)*rlMkMatVal('core_'+r):0))}
 const rlMkVal=x=>x.k==='gold'?x.n:x.k==='gear'?rlMkGearVal(x.g):rlMkMatVal(x.m)*x.n;
 // offers are written by classmates' browsers, so everything in them is checked before it is shown or taken
@@ -85,7 +85,7 @@ const rlMkBuy=(sid,id)=>rlMkStep(sid,id,{pick:o=>o&&o.st==='open'&&o.sid!==sid&&
 const rlMkFetch=(sid,id,st)=>rlMkStep(sid,id,{pick:o=>o&&o.sid===sid&&o.st===st,edit:(p,o)=>(rlMkAdd(p,st==='sold'?o.want:o.give),true),put:()=>null});
 
 /* ---------- the stand's window ---------- */
-function rlMarket(){const p=P_(),n=rlStow(p);if(n)rlSave(ui.sId);if(RLMK.st==='off')RLMK.on='';rlMkStart(S(ui.sId));rlUI().modal={t:'market',tab:rlMkMine(ui.sId).some(o=>o.st==='sold')?'mine':'all',f:'all',give:null,want:null,gt:'mat',note:''};render()}
+function rlMarket(tab){const p=P_(),n=rlStow(p);if(n)rlSave(ui.sId);if(RLMK.st==='off')RLMK.on='';rlMkStart(S(ui.sId));rlUI().modal={t:'market',tab:tab||(rlMkMine(ui.sId).some(o=>o.st==='sold')?'mine':'all'),f:'all',give:null,want:null,gt:'mat',note:''};render()}
 const rlMkIcon=x=>x.k==='gold'?`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`:x.k==='mat'?rlMatIcon(x.m):rlGearTile(x.g);
 const rlMkSub=x=>x.k==='gear'?[rlSt1(x.g.m,rlGearVal(x.g)),...x.g.sub.map(q=>rlSt1(q[0],q[1]))].join(', '):x.k==='mat'?({wood:'Wood',ore:'Metal',plant:'Plant',food:'Food',part:'Enemy part',core:'Boss material'})[RL_MAT[x.m].t]+(RL_MAT[x.m].reg?' from '+RL_REG[RL_MAT[x.m].reg].n:''):'';
 const rlMkSide=(l,x,note)=>`<div class="rlk-side"><i>${l}</i>${rlMkIcon(x)}<div><b>${esc(rlMkName(x))}</b><span class="muted">${note||esc(rlMkSub(x))}</span></div></div>`;
@@ -113,8 +113,8 @@ function rlMkMake(s,p,M){const n=rlMkMine(s.id).length;if(n>=RL_MKMAX)return`<di
 function rlMkMy(s){const L=rlMkMine(s.id).sort((a,b)=>(b.st==='sold')-(a.st==='sold')||b.t-a.t);
   return`<p class="muted">${L.length} of ${RL_MKMAX} places used. The stand holds your goods until a classmate buys them or you take them back.</p><div class="rlk-list">${L.map(o=>{const sold=o.st==='sold',w=sold&&S(o.by);return`<div class="rlk-row${sold?' sold':''}">${rlMkSide(sold?'Sold':'For sale',o.give)}${rlMkPrice(sold?'You earned':'Price',o)}<div class="rlk-act"><span class="${sold?'good':'muted'}">${sold?`${esc(w?w.name:'A classmate')} bought it!`:rlMkOld(o)?'Time ran out':rlMkLeft(o)}</span><button class="btn${sold?' pri':''}" data-a="rlMkFetch" data-v="${esc(o.id)}" ${RLMK.busy?'disabled':''}>${sold?'Collect':'Take back'}</button></div></div>`}).join('')||'<div class="rlk-none"><p>You have nothing up for sale.</p><button class="btn pri" data-a="rlMkTab" data-v="make">Sell something</button></div>'}</div>`}
 function rlMarketHTML(s,p){const M=rlUI().modal,sold=rlMkMine(s.id).filter(o=>o.st==='sold').length,shut=rlCfg().market===false?'Your teacher has closed the trading stand for now.':RLMK.st==='off'?'The trading stand can’t be reached right now. Try again later.':RLMK.st!=='on'?'Opening the stand…':'';
-  return`<div class="rl-bhead"><h3>Trading stand</h3><div class="rl-btabs" role="group" aria-label="What to do">${[['all','Buy'],['make','Sell'],['mine','My sales']].map(([k,n])=>`<button class="pill" data-a="rlMkTab" data-v="${k}" aria-pressed="${M.tab===k}">${n}${k==='mine'&&sold?` <span class="rlk-new num">${sold}</span>`:''}</button>`).join('')}</div><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="${M.bad?'bad':'good'} rlk-note" role="status">${esc(M.note)}</p>`:''}
-  ${shut&&!(rlCfg().market===false&&M.tab==='mine'&&RLMK.st==='on')?`<div class="rlk-none"><p>${shut}</p>${rlCfg().market===false&&M.tab!=='mine'?'<button class="btn" data-a="rlMkTab" data-v="mine">See my sales</button>':''}</div>`:M.tab==='make'?rlMkMake(s,p,M):M.tab==='mine'?rlMkMy(s):rlMkAll(s,p,M)}`}
+  return`<div class="rl-bhead"><h3>Trading stand</h3><div class="rl-btabs" role="group" aria-label="What to do">${[['all','Buy'],['make','Sell'],['mine','My sales'],['shop','Merchant']].map(([k,n])=>`<button class="pill" data-a="rlMkTab" data-v="${k}" aria-pressed="${M.tab===k}">${n}${k==='mine'&&sold?` <span class="rlk-new num">${sold}</span>`:''}</button>`).join('')}</div><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="${M.bad?'bad':'good'} rlk-note" role="status">${esc(M.note)}</p>`:''}
+  ${M.tab==='shop'?rlShopHTML(s,p):shut&&!(rlCfg().market===false&&M.tab==='mine'&&RLMK.st==='on')?`<div class="rlk-none"><p>${shut}</p>${rlCfg().market===false&&M.tab!=='mine'?'<button class="btn" data-a="rlMkTab" data-v="mine">See my sales</button>':''}</div>`:M.tab==='make'?rlMkMake(s,p,M):M.tab==='mine'?rlMkMy(s):rlMkAll(s,p,M)}`}
 const _rlModalK=rlModal;
 rlModal=function(s,p){const M=rlUI().modal;return M&&M.t==='market'?`<div class="scrim rl-bmodal-s" data-a="rlModalClose"><div class="modal rl-bmodal rlk" role="dialog" aria-modal="true" aria-label="Trading stand">${rlMarketHTML(s,p)}</div></div>`:_rlModalK(s,p)};
 // the stand's price for what was picked, in round numbers
