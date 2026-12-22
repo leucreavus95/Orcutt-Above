@@ -58,17 +58,17 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221014';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221014';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221014';
-import {foeSkin} from './realm-foeskin.js?v=202612221014';
-import {makeMaze} from './realm-maze.js?v=202612221014';
-import {makeMap} from './realm-map.js?v=202612221014';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221014';
-import {makeMood} from './realm-mood.js?v=202612221014';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221014';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221014';
-import {makeFriends} from './realm-friends.js?v=202612221014';
+import {kindOf,depth} from './realm-campart.js?v=202612221104';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221104';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221104';
+import {foeSkin} from './realm-foeskin.js?v=202612221104';
+import {makeMaze} from './realm-maze.js?v=202612221104';
+import {makeMap} from './realm-map.js?v=202612221104';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221104';
+import {makeMood} from './realm-mood.js?v=202612221104';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221104';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221104';
+import {makeFriends} from './realm-friends.js?v=202612221104';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -363,7 +363,7 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk'}))
+for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
@@ -389,6 +389,10 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   burl:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','whack','toss','wall','hit','down','back'],ready:1},
   // Brakk: ready clips too
   brakk:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','guard','snap','lunge','hit','down'],ready:1},
+  // Voltan: ready clips too
+  voltan:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','fist','chain','storm','hit','down'],ready:1},
+  // Lysa: ready clips too
+  lysa:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','shard','snare','fall','hit','down'],ready:1},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
   golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]},
   slime:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','gloop','splash','hit','down'],ready:1,pace:[1.5,.34]},
@@ -398,13 +402,14 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   specter:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','touch','grasp','hit','down'],ready:1,pace:[1,.21]},
   wisp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','flicker','glow','hit','down'],ready:1,pace:[1,.21]},
   owl:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','storm','cyclone','hit','down','sleep'],ready:1,pace:[1,.21]},
+  imp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','firebolt','snatch','hit','down'],ready:1,pace:[2.27,.294]},
   treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[.733,.203]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
    by every element; tint recolours it. Anything not listed keeps its painted cut-out. */
 // size: against the 1.6 of a painted monster. walk, chase: his speeds. His colors per region are in realm-foeskin.js
 const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:3.1},slime:{file:'slime',size:.85,walk:1,chase:3.2},wolf:{file:'wolf',size:1,walk:1.1,chase:3.6},
  drake:{file:'drake',size:1.1,walk:.8,chase:3.3},specter:{file:'specter',size:1.1,walk:1,chase:3.4},wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45},
- owl:{file:'owl',size:.95,walk:1.7,chase:3.6},
+ owl:{file:'owl',size:.95,walk:1.7,chase:3.6},imp:{file:'imp',size:1,walk:.6,chase:3.4},
  // the treant only lives in Greenhollow (Thornback the Elder is one too), so he keeps the bark and moss in his file
  treant:{file:'treant',size:1.3,walk:.75,chase:3}};
 let MESHOPT=null;
@@ -456,7 +461,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221014').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221104').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -493,7 +498,7 @@ function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,
     +(H.round?`if(vHP.y<${n(.3/H.s)}&&vHP.z>.02&&vHP.z<${n(z+d)}&&dx<${n(H.door[1]+.4/H.s)})discard;`:'')
     +(H.floors?`if(vHP.y<.4&&${x}<${n(w-.03)}&&${y}<${n(d-.03)})discard;`:'')
     +`if(vHP.y<${n(ch/H.s)}&&vHP.z>${n(H.d+cz/H.s)}&&dx<${n(H.door[1]+cw/H.s)})discard;`}
-function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
+function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return houseMats[id];const[x,w,h]=HOUSES[k].door.map((v,i)=>(i?v+.05:v).toFixed(4)),r=Math.min(+w,h*.45).toFixed(4);   // .05 wider than the wooden frame's own opening: at the same place the two flicker through each other
   const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;
   m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
     sh.fragmentShader='varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>

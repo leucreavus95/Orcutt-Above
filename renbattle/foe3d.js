@@ -18,13 +18,15 @@ export const FOES={
   drake:{moves:{slash:{clip:'whip',beat:.65,end:2.3,after:1.1},bolt:{clip:'breath',beat:.84,end:2.55,after:1},ward:{clip:'breath',beat:.84,end:2.55,after:1},hit:{end:.85},down:{end:2.2}},body:'wChest',top:'wHead',hand:'wTail4',open:'wJaw'},
   specter:{moves:{slash:{clip:'touch',beat:.53,end:2.05,after:1},bolt:{clip:'grasp',beat:.69,end:2.4,after:1},ward:{clip:'grasp',beat:.69,end:2.4,after:1},hit:{end:.9},down:{end:2.1}},body:'pHips',top:'pHead',hand:'pR_Fing',open:'pMaw'},
   wisp:{moves:{slash:{clip:'flicker',beat:.45,end:1.9,after:1},bolt:{clip:'glow',beat:.72,end:2.25,after:1},ward:{clip:'glow',beat:.72,end:2.25,after:1},hit:{end:.9},down:{end:1.8}},body:'qCore',top:'qCore',whole:1,hand:'qCore'},
-  owl:{moves:{slash:{clip:'storm',beat:.46,end:2.3,after:1},bolt:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},ward:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},hit:{end:.9},down:{end:1.6}},body:'pBody',top:'pHead',hand:'pR_W4',open:'pL_W4'}};
+  owl:{moves:{slash:{clip:'storm',beat:.46,end:2.3,after:1},bolt:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},ward:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},hit:{end:.9},down:{end:1.6}},body:'pBody',top:'pHead',hand:'pR_W4',open:'pL_W4'},
+  // the imp's Snatch: its beat is the moment he grabs the target; he hurls it down 1.05 s later (impSnatch in realm-foefx.js)
+  imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'}};
 const files={};
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}
 
 // the model in the colors of a region, made once; everyone of that kind shares it. The battle's lights are stronger than the world's, so the tint is darker
-const skins={},DIM={golem:.85,owl:1.15,specter:1.35};
+const skins={},DIM={golem:.85,imp:1.3,owl:1.15,specter:1.35};
 const skin=(name,F,reg)=>{const k=name+reg;if(!skins[k])foeSkin(THREE.Color,skins[k]=skelClone(F.scene),name,reg,DIM[name]||.9);return skins[k]};
 
 export async function makeFoe(name,reg=''){

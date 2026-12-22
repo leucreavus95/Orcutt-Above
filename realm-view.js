@@ -61,7 +61,7 @@ const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.st
 /* ---------- running ----------
    run: metres a second. gait: how fast his own run moves over the ground when it plays at normal speed; it plays faster or slower so that the
    feet match (nothing for those who float or hop). */
-const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],thun:[2.9,2.6],beav:[2.55,1.75],crab:[2.5,1.67],any:[3.4,2.9]};
+const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],imp:[3.3],thun:[2.9,2.6],beav:[2.55,1.75],crab:[2.5,1.67],lynx:[2.9,2],glass:[2.4,1.79],any:[3.4,2.9]};
 // run in a straight line from floor place p to q, looking where he goes. Gives the time in seconds, and a promise for the arrival
 function bhRun(u,p,q,loop='run'){const uid=u.uid,A=BH_AZ[uid],F=RlFig3d,unit=document.getElementById('rlu-'+uid),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),home=bhSee(A.x,A.z),big=u.boss?1.5:u.elite?1.12:1,
   [v,gait]=BH_RUN[u.id]||BH_RUN.any,dist=Math.hypot(q[0]-p[0],q[1]-p[1])/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),a=bhAngle(p,q),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
