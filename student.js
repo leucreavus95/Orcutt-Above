@@ -371,7 +371,7 @@ function refundOld(s,first){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&(
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
 const AVP={v:9,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
-const av3d=()=>AVP.mod??=import('./student3d.js?v=202612222135').catch(e=>{AVP.mod=null;throw e});
+const av3d=()=>AVP.mod??=import('./student3d.js?v=202612222202').catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};
