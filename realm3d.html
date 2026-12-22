@@ -54,10 +54,10 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220416';
-import {makeMaze} from './realm-maze.js?v=202612220416';
-import {makeMap} from './realm-map.js?v=202612220416';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220416';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220428';
+import {makeMaze} from './realm-maze.js?v=202612220428';
+import {makeMap} from './realm-map.js?v=202612220428';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220428';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -245,16 +245,17 @@ vec3 groundAt(vec3 tint){
   return c;}
 `;
 // a plain material with one of the tiles on it, laid by where it is in the world (floors and walls of a labyrinth)
-const tiled=(color,tile,size,o)=>{const m=new THREE.MeshLambertMaterial(Object.assign({color},o||{}));m.onBeforeCompile=sh=>{sh.uniforms.uTiles=GU.uTiles;
-  sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+// arc: the tile follows the mesh's own uv (in world units), for walls that curve
+const tiled=(color,tile,size,{arc,...o}={})=>{const m=new THREE.MeshLambertMaterial(Object.assign({color},o));m.onBeforeCompile=sh=>{sh.uniforms.uTiles=GU.uTiles;
+  sh.vertexShader='varying vec3 vGP;varying vec2 vArc;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vec4 gp=vec4(position,1.);
     #ifdef USE_INSTANCING
     gp=instanceMatrix*gp;
     #endif
-    vGP=(modelMatrix*gp).xyz;`);
-  sh.fragmentShader='uniform mediump sampler2DArray uTiles;varying vec3 vGP;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    {vec3 w=abs(normalize(cross(dFdx(vGP),dFdy(vGP))));vec2 q=w.y>.6?vGP.xz:w.x>w.z?vGP.zy:vGP.xy;vec3 t=texture(uTiles,vec3(q*${(1/size).toFixed(4)},${TILE[tile]}.)).rgb;diffuseColor.rgb*=t*t*3.;}`)};
-  m.userData.key='tiled'+tile+size;m.customProgramCacheKey=()=>m.userData.key;return m};
+    vGP=(modelMatrix*gp).xyz;vArc=uv;`);
+  sh.fragmentShader='uniform mediump sampler2DArray uTiles;varying vec3 vGP;varying vec2 vArc;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 w=abs(normalize(cross(dFdx(vGP),dFdy(vGP))));vec2 q=${arc?'vArc':'w.y>.6?vGP.xz:w.x>w.z?vGP.zy:vGP.xy'};vec3 t=texture(uTiles,vec3(q*${(1/size).toFixed(4)},${TILE[tile]}.)).rgb;diffuseColor.rgb*=t*t*3.;}`)};
+  m.userData.key='tiled'+tile+size+(arc?'arc':'');m.customProgramCacheKey=()=>m.userData.key;return m};
 const groundMat=new THREE.MeshLambertMaterial({vertexColors:true});
 groundMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);
   sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=(modelMatrix*vec4(position,1.)).xyz;');
