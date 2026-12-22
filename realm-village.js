@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612222202';
+import {makeKit} from './realm-campart.js?v=202612222317';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -41,7 +41,7 @@ export const HOUSES={
   'bld-g-bakery':{s:1,turn:0,clear:[.2,.31,.27],lip:.15,out:[6.2,5.15],w:4.4,d:2.97,door:[2.93,.87,2.72],room:[4.05,2.6,0],floors:1,wall:'#ead9b4',roof:'#cf9a3c'},   // thatched bakery
   'bld-g-smithy':{s:1,turn:0,clear:[.35,.3,.6],lip:.3,out:[6.05,4.6],w:5.4,d:3.2,door:[0,.8,2.44],room:[4.95,2.75,0],floors:1,wall:'#8d8a84',roof:'#a8402e'},   // stone smithy
   'bld-g-healer':{s:1,turn:0,clear:[0,0,0],lip:.2,out:[6.05,4.6],w:5.4,d:3.1,door:[.03,.86,2.72],room:[4.95,2.75,0],floors:1,wall:'#ece8e0',roof:'#5a86ae'},   // blue-slate healer's cottage
-  'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
+  'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],back:[-.75,.7,2.2,.4],room:[5,3.45,0],floors:2,stairs:[[[-4.2,2.3],[-4.2,-2.3],1.5]],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
   'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.77],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],wall:'#e8dcc0',roof:'#a03a34'},   // clock hall
   'bld-e-inn':{s:1,turn:0,clear:[.4,.42,.55],lip:.5,out:[6.5,6.2],w:4.3,d:4,door:[0,.95,2.55],room:[3.8,3.5,0],floors:2,stairs:[[[-2.2,-2.75],[2.2,-2.75],1.4]],wall:'#a8432e',roof:'#3c3c44'},   // clay and basalt inn
   'bld-e-smithy':{s:1,turn:0,clear:[.4,.42,.54],lip:.52,out:[7.2,5.1],w:4.9,d:4,door:[0,.95,2.6],room:[4.45,3.55,0],floors:1,wall:'#4a4440',roof:'#33302e'},   // forge with a great chimney
@@ -180,10 +180,12 @@ export function inRoom(q,x,z,pad){const H=HOUSES[q.k],c=Math.cos(q.rot),s=Math.s
 
 /* the solid parts: a thick wall on every side, with the doorway left open. wall(x,z,w,d,rot) in the house's own axes */
 export function houseSolids(q,wall){const H=HOUSES[q.k],s=q.s,z0=H.room[2]*s,[dx,dw]=H.door;
-  walls(H,s).forEach(([x,z,hw,a],i)=>{const out=i?Math.abs(Math.sin(a))*(H.w*s-H.room[0]*s)+Math.abs(Math.cos(a))*(H.d*s-H.room[1]*s):H.d*s-H.room[1]*s,t=Math.max(.5,out),ox=Math.sin(a)*t/2,oz=Math.cos(a)*t/2;
+  const B=H.back;walls(H,s).forEach(([x,z,hw,a],i)=>{const out=i?Math.abs(Math.sin(a))*(H.w*s-H.room[0]*s)+Math.abs(Math.cos(a))*(H.d*s-H.room[1]*s):H.d*s-H.room[1]*s,t=Math.max(.5,out),ox=Math.sin(a)*t/2,oz=Math.cos(a)*t/2;
+    if(i===2&&B){const L=hw+.15,l=B[0]*s-B[1]*s,r=l+B[1]*2*s;wall((L-l)/2,z0+z+oz,l+L,t,0);wall(-(r+L)/2,z0+z+oz,L-r,t,0);return}   // the back door
     if(i){wall(x+ox,z0+z+oz,hw*2+.3,t,a);return}
     const L=hw+Math.max(.3,H.w*s-hw)*.8,l=dx*s-dw*s,r=dx*s+dw*s;wall((-L+l)/2,z0+z+t/2,l+L,t,0);wall((r+L)/2,z0+z+t/2,L-r,t,0)});stairSolids(H,wall);
   {const{x,z,W}=hinge(q);wall(x+Math.cos(SWING)*W*.95,z-Math.sin(SWING)*W*.95,W*1.9,.12,SWING)}   // the open door
+  if(B){const{x,z,W}=hinge(q,B);wall(-x-Math.cos(SWING)*W*.95,Math.sin(SWING)*W*.95-z,W*1.9,.12,SWING)}
   if(q.post)wall(q.post[0],q.post[1],.3,.3,0)}   // and the post of its sign
 
 /* ---------- more than one floor ----------
@@ -195,7 +197,7 @@ export function floorAt(q,x,z,now){const H=HOUSES[q.k];if(!(H.floors>1))return 0
   for(let k=0;k<H.stairs.length;k++){const f=flight(H.stairs[k]),t=f.at(lx,lz);if(t>0&&t<1&&Math.abs(f.off(lx,lz))<f.w/2+.05&&now>k*STOREY-.7&&now<(k+1)*STOREY+.7)return(k+t)*STOREY}
   return Math.min(H.floors-1,Math.max(0,Math.floor((now+.7)/STOREY)))*STOREY}
 // what stops people on the stairs and upstairs: wall(x,z,w,d,rot,from,to), solid only for feet between from and to
-function stairSolids(H,wall){if(!(H.floors>1))return;const[X,W]=H.door;wall(X,H.room[1]+.4,W*2+.6,.8,0,1.5,99);   // no doorway upstairs
+function stairSolids(H,wall){if(!(H.floors>1))return;const[X,W]=H.door;wall(X,H.room[1]+.4,W*2+.6,.8,0,1.5,99);if(H.back)wall(-H.back[0],-H.room[1]-.4,H.back[1]*2+.6,.8,0,1.5,99);   // no doorway upstairs
   H.stairs.forEach((v,k)=>{const f=flight(v),L=k*STOREY,mid=(f.a[f.along]+f.b[f.along])/2,side=f.a[1-f.along],inn=side-Math.sign(side)*(f.w/2+.06);
     const box=(u,o,len,wid,lo,hi)=>f.along?wall(o,u,wid,len,0,lo,hi):wall(u,o,len,wid,0,lo,hi);
     box(mid,inn,f.len,.12,L-.5,L+STOREY+1.5);                         // along its open side, and the railing above it
@@ -215,7 +217,7 @@ export function shapeSolids(q,geo,wall){const H=HOUSES[q.k],s=q.s,p=geo.attribut
   // 2: what can be reached from outside without crossing it
   const todo=[0];g[0]=2;while(todo.length){const i=todo.pop(),x=i%W;for(const[j,ok]of[[i-1,x>0],[i+1,x<W-1],[i-W,i>=W],[i+W,i<W*(D-1)]])if(ok&&!g[j]){g[j]=2;todo.push(j)}}
   // the rest is the building. Squares side by side become one long block
-  const[X,DW]=H.door,z0=H.room[2]*s,sides=walls(H,s),free=(x,z)=>sides.every(([wx,wz,,a])=>(x-wx)*Math.sin(a)+(z-z0-wz)*Math.cos(a)<CELL)||z>z0&&Math.abs(x-X*s)<DW*s+CELL/2;
+  const[X,DW]=H.door,z0=H.room[2]*s,sides=walls(H,s),free=(x,z)=>sides.every(([wx,wz,,a])=>(x-wx)*Math.sin(a)+(z-z0-wz)*Math.cos(a)<CELL)||z>z0&&Math.abs(x-X*s)<DW*s+CELL/2||H.back&&z<z0&&Math.abs(x+H.back[0]*s)<H.back[1]*s+CELL/2;
   for(let j=0;j<D;j++)for(let i=0,from=-1;i<=W;i++){const x=(i-nx)*CELL,z=(j-nz)*CELL,on=i<W&&g[j*W+i]!==2&&!free(x,z);if(on&&from<0)from=i;if(!on&&from>=0){wall(((from+i-1)/2-nx)*CELL,z,(i-from)*CELL,CELL,0);from=-1}}}
 
 // makes a flat piece show its other side
@@ -238,8 +240,8 @@ function entrance(A,g,door,X,W,T,z,len,tint){const{THREE}=A,ring=archway(new THR
 /* the door itself, standing open outside: it hangs on the front of the frame, clear of the paving. hinge gives its place in the
    house's own axes, so that the solid part (houseSolids) stands exactly where the door is drawn */
 const SWING=-1.95;
-function hinge(q){const H=HOUSES[q.k],s=q.s,W=H.door[1]*s;return{x:H.door[0]*s-W-.1,z:H.d*s+(H.floors?.13:.11)+(H.lip||0),W,T:H.door[2]*s}}
-function leaf(A,door,q){const{x,z,W,T}=hinge(q),O=makeKit(A,5);O.at(x,z,SWING);const d=new A.THREE.Mesh(new A.THREE.ExtrudeGeometry(archway(new A.THREE.Shape(),W-.02,W-.02,T-.06),{depth:.09,bevelEnabled:false,curveSegments:8}).translate(0,.07,-.045),A.mat(WOOD));
+function hinge(q,D=HOUSES[q.k].door){const H=HOUSES[q.k],s=q.s,W=D[1]*s;return{x:D[0]*s-W-.1,z:H.d*s+(H.floors?.13:.11)+(D[3]??H.lip??0),W,T:D[2]*s}}
+function leaf(A,door,q,D){const{x,z,W,T}=hinge(q,D),O=makeKit(A,5);O.at(x,z,SWING);const d=new A.THREE.Mesh(new A.THREE.ExtrudeGeometry(archway(new A.THREE.Shape(),W-.02,W-.02,T-.06),{depth:.09,bevelEnabled:false,curveSegments:8}).translate(0,.07,-.045),A.mat(WOOD));
   d.position.set(x,0,z);d.rotation.y=SWING;d.castShadow=true;door.add(d);
   for(const y of[.22,.55])O.put('wood','box',DARK,[W-.02,T*y+.07,0],[W*2-.06,.12,.13]);O.done(door);
   // the post it turns on, as tall as the straight part of the door, so nothing shows between door and frame
@@ -284,28 +286,90 @@ export const signModel=kit=>{post=kit};
 /* ---------- the larger buildings: empty rooms on every floor, with stairs between them ----------
    levels[k]: what stands on floor k, and skirt, the outside of its walls, shown when the student is on a floor above it. */
 let pane=null;
-function paneMat(A){if(pane)return pane;const cv=document.createElement('canvas');cv.width=128;cv.height=144;const x=cv.getContext('2d'),g=x.createLinearGradient(0,0,0,144);g.addColorStop(0,'#bfe6ff');g.addColorStop(1,'#fff3cf');
-  x.fillStyle='#6f4c30';x.fillRect(0,0,128,144);x.fillStyle='#93693f';x.fillRect(4,4,120,132);x.fillStyle=g;x.fillRect(14,14,100,112);x.fillStyle='#7d5735';x.fillRect(60,14,8,112);x.fillRect(14,64,100,8);x.fillStyle='#a87a4c';x.fillRect(0,130,128,14);
-  const t=new A.THREE.CanvasTexture(cv);t.colorSpace=A.THREE.SRGBColorSpace;return pane=new A.THREE.MeshBasicMaterial({map:t})}
 // floorboards, one picture for all of them. The tint changes from floor to floor
 let boards=null;const boardMats={};
 function boardMat(A,tint){if(!boards){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');let s=31;const rnd=()=>(s=s*16807%2147483647)/2147483647;
     for(let i=0;i<8;i++){let u=-rnd()*150;while(u<256){const w=130+rnd()*90,v=205+rnd()*42|0;x.fillStyle=`rgb(${v},${v*.97|0},${v*.92|0})`;x.fillRect(u,i*32,w,32);x.fillStyle='rgba(70,40,15,.16)';for(let k=0;k<5;k++)x.fillRect(u,i*32+4+rnd()*25,w,1);x.fillStyle='rgba(40,20,5,.55)';x.fillRect(u,i*32,2,32);u+=w}x.fillRect(0,i*32,256,2)}
     boards=new A.THREE.CanvasTexture(cv);boards.colorSpace=A.THREE.SRGBColorSpace;boards.wrapS=boards.wrapT=A.THREE.RepeatWrapping;boards.repeat.set(.4,.4);boards.anisotropy=4}
   return boardMats[tint]||(boardMats[tint]=new A.THREE.MeshLambertMaterial({map:boards,color:tint}))}
-// windows evenly along a wall that reaches hw to each side, except where skip says so
-function windowsOn(A,hw,skip,put){if(hw<.75)return;const n=Math.max(1,Math.floor(hw*2/2.6));for(let j=0;j<n;j++){const u=(j+.5)*2*hw/n-hw;if(!skip(u))put(new A.THREE.Mesh(new A.THREE.PlaneGeometry(1.15,1.3),paneMat(A)),u)}}
+/* Where each building's windows are on the outside, so the ones inside are in the same places. Four sides, split by |: front, right, back,
+   left, each seen from outside. A window: metres from the middle of that wall to the right, height of its middle above the ground, width,
+   height, the floor it belongs to where its height does not say so, and its shape: a arched, c a low arch, r round, or square. Read off with tools/elev.js, which also draws them over the model. */
+const WIN={'bld-g-shop':'-3.6,1.7,1.4,1.4 3.65,1.7,1.4,1.4||-3.7,1.75,1.4,1.4 3.5,1.75,1.4,1.4|',
+  'bld-g-bakery':'-1,2.1,2,1.4a|0,2.05,1.9,1.3|.9,2.05,2,1.4a|0,2.05,1.9,1.3',
+  'bld-g-smithy':'-3.25,1.85,1.2,1.2 3.2,1.85,1.2,1.2|0,1.85,1.4,1.2|-3.25,1.85,1.2,1.2 -.05,1.85,1.2,1.2 3.15,1.85,1.2,1.2|0,1.85,1.4,1.2',
+  'bld-g-healer':'-3.65,1.95,1.2,1.5a 3.3,1.95,1.2,1.5a||-3.6,1.95,1.2,1.5a 3.3,1.95,1.2,1.5a|',
+  'bld-g-inn':'-3.5,3.4,1.2,1.3,0 3.8,3.4,1.2,1.3,0 -3.5,6.3,1.2,1.3 3.8,6.3,1.2,1.3 .6,3.6,1,1||-3.95,3.4,1.2,1.3,0 -.75,3.6,.9,1 3.45,3.4,1.2,1.3,0 -3.95,6.3,1.2,1.3 3.45,6.3,1.2,1.3|-.1,6,1.3,1.4',
+  'bld-g-hall':'0,4.85,1.4,1.2 0,7.25,1.4,1.2|.75,1.8,1.4,1.2 .25,4.95,1.2,1.2 -.7,7.2,1.2,1.2|0,1.8,1.4,1.2 0,4.85,1.4,1.2 0,7.3,1.4,1.2|-.95,1.8,1.4,1.2 .1,4.9,1.4,1.2 .3,7.3,1.4,1.2',
+  'bld-e-inn':'-2.1,5.65,1.2,1|0,2,1.7,1 0,5.4,1.6,1.2|2.05,5.65,1.2,1|-.1,2,1.7,1 -.1,5.4,1.6,1.2',
+  'bld-e-smithy':'|-1.7,1.7,1.1,.9 .8,1.95,1.1,.9|0,1.9,.9,.9|-.95,1.95,1.1,.9 1.55,1.65,1.1,.9',
+  'bld-e-shop':'2.05,1.5,1.6,1.1|.95,1.55,1.8,1.2|-2.1,1.55,1.6,1.1|-1,1.55,1.8,1.2',
+  'bld-e-bakery':'-2.85,1.85,1.1,.9r 2.85,1.85,1.1,.9r|.1,1.9,1.5,1r|-2.9,1.9,1,.9r 2.9,1.9,1,.9r|-.2,1.9,1.5,1r',
+  'bld-e-library':'-3.35,1.6,1,1.1a 3.2,1.6,1,1.1a -3.35,4.65,1,1.1a 0,4.6,1.5,1.8a 3.2,4.65,1,1.1a 0,7.55,1.1,1.6a|.4,1.6,1,1a .6,4.65,1,1a|-3.35,1.6,1,1.1a 3.2,1.6,1,1.1a -3.35,4.65,1,1.1a 0,4.6,1.5,1.8a 3.2,4.65,1,1.1a 0,7.55,1.1,1.6a|-.4,1.5,1,1.1a -.7,4.65,1,1a',
+  'bld-e-healer':'2.65,1.8,1.2,1.1|-2,1.8,1.3,1.1 1.75,1.8,1.3,1.1|-2.65,1.85,1.2,1.1 2.45,1.85,1.2,1.1|-1.95,1.85,1.3,1.1 1.8,1.85,1.3,1.1',
+  'bld-e-home':'-2.3,1.7,1.1,.9|.1,1.95,1.3,.8|2.2,1.7,1.1,.9|-.05,1.95,1.3,.8',
+  'bld-t-library':'-3.35,2.3,1.1,1.2a -1.3,2.25,1.6,1.4a -3,5.05,1.4,1.4a -.45,5.05,1.8,1.5a 3.25,5,1.4,1.5a|-.3,2.2,1.7,1.4a -.25,5.05,1.7,1.5a|.55,2.25,1.6,1.4a -2.75,5.1,1.5,1.5a -.15,5.1,1.7,1.5a|-.25,2.2,1.7,1.4a -.25,5.1,1.7,1.5a',
+  'bld-t-inn':'-2.1,2.3,1.6,1 -2.2,6.2,1.7,1.7r 2.15,6.2,1.7,1.7r|-1.65,2.3,1.5,1.1 1.6,2.3,1.5,1.1|-1.95,2.25,1.7,1.1 2.1,2.25,1.7,1.1 -2.15,6.2,1.7,1.7r 2.2,6.2,1.7,1.7r|-1.7,2.25,1.5,1.1 1.5,2.25,1.5,1.1',
+  'bld-t-smithy':'-2.85,1.95,1.5,1.1|.35,1.85,1.5,1.1|-.25,1.95,1.6,1.1 2.75,1.95,1.6,1.1|-.45,1.85,1.5,1.1',
+  'bld-t-shop':'.7,1.85,2.2,1.3 3,1.9,1.5,1.2|0,2,2.2,1.2|-3,1.95,1.5,1.2 -.4,1.95,2,1.2 2.5,2.05,1.6,1.2|.05,2.05,2.2,1.2',
+  'bld-t-bakery':'-2.85,1.65,1.6,1c 2.8,1.65,1.6,1c|-1.7,1.75,1.9,1.2c 1.15,1.75,1.8,1.2c|-2.85,1.7,1.6,1c 2.8,1.7,1.6,1c|-1.2,1.75,1.6,1.2c 1.65,1.75,1.8,1.2c',
+  'bld-t-healer':'-3.35,1.9,1,1.1 3.3,1.9,1,1.1|1.35,2.1,1.3,1.1|-3.4,1.95,1,1.1 3.35,1.95,1,1.1|-1.4,2.1,1.3,1.1',
+  'bld-t-home':'-2.55,1.95,1.4,1 2.8,1.95,1.2,1|.25,1.95,1.8,1.1|-2.65,1.95,1.4,1.1 2.6,1.95,1.4,1.1|-.25,1.95,1.7,1.1',
+  'bld-l-library':'-2.75,1.15,1,1.1a 2.75,1.15,1,1.1a -3.25,4.3,1,1.8a 0,4.25,3.4,1.7 3.25,4.3,1,1.8a|-3.3,1.15,1,1.1a -1.1,1.15,1,1.1a 1.05,1.15,1,1.1a 3.15,1.15,1,1.1a -3.3,4.3,.9,1.8a -1.15,4.25,1.8,1.7 1.4,4.25,1.2,1.7 3.2,4.3,.9,1.8a|-2.75,1.15,1,1.1a 2.75,1.15,1,1.1a -3.25,4.3,1,1.8a 0,4.25,3.4,1.7 3.25,4.3,1,1.8a|-3.3,1.15,1,1.1a -1.1,1.15,1,1.1a 1.05,1.15,1,1.1a 3.2,1.15,1,1.1a -3.3,4.3,.9,1.8a -1.45,4.25,1.2,1.7 1.1,4.25,1.8,1.7 3.25,4.3,.9,1.8a',
+  'bld-l-inn':'2.35,1.85,1.3,1.3 0,6.5,2,2r|-1.55,1.8,1.4,1.2 2.05,1.8,1.4,1.2|-2.5,1.85,1.4,1.2 2.45,1.85,1.4,1.2 0,6.5,2,2r|-2.15,1.85,1.4,1.2 1.45,1.85,1.4,1.2',
+  'bld-l-smithy':'2.95,1.75,1.4,.8|.2,1.8,2.1,.8|-3,1.75,1.4,.8 .3,1.8,1.8,.8|.2,1.8,2.1,.8',
+  'bld-l-shop':'-3.5,2.45,.9,1.4 3.5,2.45,.9,1.4|0,2.5,1,1.4|-2.6,2.45,1,1.4 2.55,2.45,1,1.4|0,2.4,1,1.4',
+  'bld-l-bakery':'-2.35,1.7,1.3,.9c|-.6,2,2.2,1.5a 2.15,1.75,1.2,1c|2.35,1.75,1.2,.9c|-2.2,1.75,1.1,.9c .6,2,2.4,1.5a',
+  'bld-l-healer':'-2.6,2.95,1.1,.9 -2.6,1.4,1.1,.8 2.6,2.95,1.1,.9 2.6,1.4,1.1,.8|0,2.95,1.3,.8|-2.35,1.45,1.2,.8 2.2,1.45,1.2,.8|-.05,2.95,1.3,.8',
+  'bld-l-home':'-2.9,1.75,1.2,1.3|-1.6,1.75,1.3,1.3 1.55,1.75,1.3,1.3|-2.9,1.75,1.2,1.4 2.7,1.75,1.2,1.4|-1.6,1.75,1.3,1.4 1.5,1.75,1.3,1.4',
+  'bld-d-library':'-2.9,1.7,.9,1.1a 3.05,1.7,.9,1.1a -2.8,4.55,.9,1a .2,5.75,1.7,1.9r|.1,1.75,1.8,1.3c -1.55,5.15,1.5,1.4c 2.1,5.15,1.5,1.6c|-3.2,1.65,.9,1.1a -.35,1.65,1.3,1.1a 2.7,1.65,1,1.1a -.5,5.9,1.7,1.9r 2.7,4.5,.9,1a|-.05,1.75,1.7,1.3c -1.9,4.7,1.1,1a 1.75,4.7,1.1,1a',
+  'bld-d-inn':'-2.6,1.8,1.3,1.2 2.6,1.8,1.3,1.2 0,4.7,.8,1.3a|-.05,1.8,1.6,1.2 0,5,1.6,1.4|-2.6,1.8,1.3,1.2 0,1.8,2,1.2 2.6,1.8,1.2,1.2 0,4.7,.8,1.3a|0,1.8,1.6,1.2 0,5.05,1.6,1.4',
+  'bld-d-smithy':'-3,2.7,1.1,.9 -1.65,3,1,.8 -2.3,1.4,.9,.65|0,1.8,1.2,1c|-1.95,3,1.1,.8 -.45,2.75,1.2,.9 1.6,3,1,.8 2.9,2.75,1,.9 -1.3,1.4,1.1,.65 2.2,1.4,1,.65|0,1.85,1.2,.9c',
+  'bld-d-shop':'-2.6,2.2,1.6,1.2|.15,2.15,2.6,1.4|-1.35,2.25,1.8,1.4 2.55,2.25,1.4,1.3|.1,2.2,2.6,1.4',
+  'bld-d-bakery':'2.45,2.2,1.1,1.2|.1,2.1,2,1.5a|-2.2,2.1,2,1.5a 1.95,2.1,2,1.5a|-.1,2.1,2,1.5a',
+  'bld-d-healer':'-2.6,2.1,1.1,1.4|-1.9,2.15,1.4,1.5a .9,2.85,.6,.6 2.55,2.15,.9,1.3|-2.35,2.1,1.2,1.4 2.55,2.15,1.1,1.4|-2.6,2.1,.9,1.4 -.95,2.75,.6,.7 1.85,2.1,1.3,1.4a',
+  'bld-d-home':'-3.05,2.35,.6,1.4 3.05,2.35,.6,1.4|.6,2.15,2.1,1.3|0,2.15,1.6,1.3|-.4,2.15,2,1.3',
+  'bld-s-library':'-3.05,1.8,1.1,1.2a 2.95,1.8,1.1,1.2a -2.75,5.15,1.2,1.5a 0,5.3,1.2,1.2a 2.8,5.15,1.2,1.5a|2.1,1.9,1.5,1.1a 1.55,5.15,1.5,1.2a|-3.05,1.8,1.1,1.2a 3,1.8,1.1,1.2a -2.7,5.15,1.2,1.5a 0,5.2,1.2,1.4a 2.75,5.15,1.2,1.5a|-2.15,1.95,1.5,1.2a -1.55,5.1,1.5,1.2a',
+  'bld-s-inn':'-2.7,2.05,1.2,1.3 2.7,2.05,1.2,1.3 0,6.5,1.4,1.5|0,2,1.8,1.4|-2.7,2.1,1.2,1.3 2.75,2.1,1.2,1.3 0,6.5,1.4,1.5|0,2.05,1.8,1.4',
+  'bld-s-smithy':'-3,2.05,1.4,1.2 2.8,2.05,1.4,1.2|1.7,2.05,1.5,1.2|-3,2.05,1.4,1.2 2.75,2.05,1.4,1.2|-1.8,2.05,1.5,1.2',
+  'bld-s-shop':'-2.65,1.75,1.1,1.3 2.65,1.75,1.1,1.3|-.65,1.8,1.3,1.3 2.25,1.8,1.3,1.3|-2.7,1.75,1.1,1.4 2.65,1.75,1.1,1.4|-1.7,1.8,1.1,1.4 .6,1.8,1.3,1.4',
+  'bld-s-bakery':'-3,2.05,1.5,1.4 2.75,2.05,1.5,1.4|-1.65,2.1,1.5,1.4 1.9,2.1,1.5,1.4|-2.75,2,1.5,1.4 0,2.05,2.3,1.4 2.9,2,1.5,1.4|-2,2.1,1.5,1.4 1.65,2.1,1.5,1.4',
+  'bld-s-healer':'-2.75,1.8,1.2,1.1c 2.75,1.8,1.2,1.1c|-1.4,1.85,1.2,1.1c 1.3,1.85,1.2,1.1c|-2.75,1.75,1.2,1.1c 2.7,1.75,1.2,1.1c|-1.35,1.8,1.2,1.1c 1.3,1.8,1.2,1.1c',
+  'bld-s-home':'-3,2,1.2,1.4 3,2,1.2,1.4|1.55,2,1.5,1.4|-3,2,1.2,1.4 2.95,2,1.2,1.4|-1.6,2,1.5,1.4 1.6,2,1.5,1.4',
+  'bld-a-library':'-3.1,2,1.1,1.5 3.05,2,1.1,1.5 -2.9,5.1,1.1,1.8c 0,5.25,1.3,1.8 2.9,5.1,1.1,1.8c|1.9,2,1.3,1.5 2,5.05,1.1,1.8c|-3.1,1.9,1.1,1.5 3.05,1.9,1.1,1.5 -2.9,5.15,1.1,1.8c 0,5.25,1.3,1.8 2.85,5.15,1.1,1.8c|-1.95,1.9,1.3,1.5 -1.95,5.1,1.2,1.8c',
+  'bld-a-inn':'-3.05,1.75,1.4,1.2 3,1.75,1.4,1.2 -3.05,4.75,1.4,1.2 3,4.75,1.4,1.2|1.4,1.75,1.5,1.2 .75,4.8,1.5,1.2|-2.9,1.7,1.4,1.2 3,1.7,1.4,1.2 -2.95,4.75,1.4,1.2 3,4.75,1.4,1.2|-1.45,1.7,1.5,1.2 -.8,4.75,1.5,1.2',
+  'bld-a-smithy':'-2.55,2.1,1.4,1.4 2.75,2.1,1.4,1.4|-1.75,2.1,1.6,1.4 1.7,2.1,1.6,1.4|-2.8,2.05,1.4,1.4 2.5,2.05,1.4,1.4|-1.75,2.05,1.6,1.4 1.7,2.05,1.6,1.4',
+  'bld-a-shop':'-2.65,2.5,1.3,1 -2.65,1.2,1.3,1 3.05,2.5,1.4,1 3.05,1.15,1.4,1|.95,2.7,1.7,1 .95,1.25,1.7,1|-3.05,2.55,1.2,1 -3.05,1.2,1.2,1 2.6,2.55,1.3,1 2.6,1.2,1.3,1|-1.05,2.7,1.7,1 -1.05,1.25,1.7,1',
+  'bld-a-bakery':'-2.65,2.4,1.1,1c 2.55,2.4,1.1,1c|-1.25,2.45,1.2,1.1c 1.35,2.5,1.2,1.1c|-2.65,2.4,1.1,1c .2,2.4,1.6,1.1c 2.6,2.4,1.1,1c|-1.4,2.45,1.3,1.1c 1.15,2.45,1.3,1.1c',
+  'bld-a-healer':'-2.75,2.3,1.3,.9 -2.75,1.05,1.3,.9 2.8,2.3,1.3,.9 2.8,1.05,1.3,.9|-1.45,2.4,1.1,.9 -1.45,1.1,1.1,.9 .45,2.4,1.1,.9 .45,1.1,1.1,.9 2.65,2.35,1.1,.9|-2.85,2.3,1.3,.9 -2.9,1.05,1.3,.9 -.05,2.3,1,.9 -.05,1.05,1,.9 2.8,2.3,1.3,.9 2.8,1.05,1.3,.9|-2.7,2.35,1.1,.9 -.5,2.45,1.1,.9 -.5,1.1,1.1,.9 1.4,2.45,1.1,.9 1.4,1.1,1.1,.9',
+  'bld-a-home':'-2.15,1.8,1.4,1.5|-1.3,1.8,1.5,1.4 2.1,1.8,1.5,1.4|2.05,1.75,1.4,1.5c|-2.1,1.8,1.5,1.4 1.3,1.8,1.5,1.4'};
+// the windows of one side of floor k, moved only as far as the room's own walls, floor and ceiling ask for. top: how high the room is
+export function windowsOf(k,side,floor,hw,top){const H=HOUSES[k],lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+  return(WIN[k]||'').split('|')[side].split(' ').filter(Boolean).map(q=>{const[,n,shape]=q.match(/^(.*?)([acr]?)$/),[u,y,w,h,f=Math.min(H.floors-1,Math.floor(y/STOREY))]=n.split(',').map(Number);return{u,y,w,h,f,shape}})
+    .filter(q=>q.f===floor).map(({u,y,w,h,shape})=>[lim(u,w/2+.08-hw,hw-w/2-.08),lim(y-floor*STOREY,.5+h/2,top-.26-h/2),w,h,shape])}
+// one window, in the shape it has outside: a wooden frame with a sill, sky behind it and bars across. a: arched, c: a low arch, r: round
+const paneGeos={};
+function paneOf(A,w,h,shape=''){const{THREE}=A,id=[w,h,shape].join(),V2=(x,y)=>new THREE.Vector2(x,y);if(!paneGeos[id]){const P=[],C=[],col=c=>new THREE.Color(c),lo=col('#fff3cf'),hi=col('#bfe6ff');
+    const rise=e=>shape==='a'?Math.min(w/2,h*.45)-e:shape==='c'?h*.16:0,line=e=>{const x=w/2-e,y=h/2-e,r=rise(e),p=[];if(shape==='r'){for(let i=0;i<28;i++)p.push(V2(Math.cos(i*Math.PI/14)*x,Math.sin(i*Math.PI/14)*y));return p}
+      p.push(V2(-x,-y),V2(x,-y));if(!r)p.push(V2(x,y),V2(-x,y));else for(let i=0;i<=16;i++)p.push(V2(Math.cos(i*Math.PI/16)*x,y-r+Math.sin(i*Math.PI/16)*r));return p};
+    const put=(pts,z,c)=>{const g=new THREE.ShapeGeometry(new THREE.Shape(pts)).toNonIndexed().attributes.position;for(let i=0;i<g.count;i++){P.push(g.getX(i),g.getY(i),z);const k=c||lo.clone().lerp(hi,g.getY(i)/h+.5);C.push(k.r,k.g,k.b)}},box=(x0,x1,y0,y1,z,c)=>put([V2(x0,y0),V2(x1,y0),V2(x1,y1),V2(x0,y1)],z,c);
+    const e=.1,X=w/2-e,Y=h/2-e,r=rise(e),at=x=>shape==='r'?Y*Math.sqrt(1-(x/X)**2):r?Y-r+r*Math.sqrt(1-(x/X)**2):Y,n=Math.max(2,Math.round(w/h*1.8)),bar=col('#7d5735'),mid=shape==='a'?Math.min(0,Y-r):0;
+    put(line(0),0,col('#6f4c30'));put(line(.03),.006,col('#93693f'));put(line(e),.012);
+    for(let i=1;i<n;i++){const x=-X+2*X*i/n,t=at(x);box(x-.03,x+.03,shape==='r'?-t:-Y,t,.018,bar)}box(-X,X,mid-.03,mid+.03,.018,bar);
+    if(shape!=='r')box(-w/2-.05,w/2+.05,-h/2-.06,-h/2+.06,.024,col('#a87a4c'));
+    const g=paneGeos[id]=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3))}
+  return new THREE.Mesh(paneGeos[id],pane||(pane=new THREE.MeshBasicMaterial({vertexColors:true})))}
+// the oldest houses, which stand nowhere now: windows evenly along a wall that reaches hw to each side, except where skip says so
+function windowsOn(A,hw,skip,put){if(hw<.75)return;const n=Math.max(1,Math.floor(hw*2/2.6));for(let j=0;j<n;j++){const u=(j+.5)*2*hw/n-hw;if(!skip(u))put(paneOf(A,1.15,1.3),u)}}
 function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,[X,W,T]=H.door,[rw,rd]=H.room,one=H.floors<2,top=one?Math.max(2.9,T+.35):STOREY,levels=[];
   const flights=(H.stairs||[]).map(flight),hole=f=>{const u=f.a[f.along],v=f.b[f.along],o=f.a[1-f.along],x0=f.along?o-f.w/2:Math.min(u,v),x1=f.along?o+f.w/2:Math.max(u,v),z0=f.along?Math.min(u,v):o-f.w/2,z1=f.along?Math.max(u,v):o+f.w/2;return[Math.max(-rw,x0),Math.min(rw,x1),Math.max(-rd,z0),Math.min(rd,z1)]};
   const slab=(f,e=0)=>{const S=new THREE.Shape([[-rw-e,-rd-e],[rw+e,-rd-e],[rw+e,rd+e],[-rw-e,rd+e]].map(p=>new THREE.Vector2(p[0],-p[1])));if(f){const[a,b,m,n]=hole(f);S.holes.push(new THREE.Path([[a,m],[b,m],[b,n],[a,n]].map(p=>new THREE.Vector2(p[0],-p[1]))))}return new THREE.ShapeGeometry(S).rotateX(-Math.PI/2)};
   for(let k=0;k<H.floors;k++){const L=new THREE.Group(),skirt=new THREE.Group(),P=[],N=[],U=[],SP=[];L.position.y=k*STOREY;L.add(skirt);skirt.visible=false;
     const add=(geo,m,y,to)=>{const o=new THREE.Mesh(geo,m);o.position.y=y||0;o.receiveShadow=true;(to||L).add(o);return o};
-    walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W+.05,T+.05));
+    walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W+.05,T+.05));if(i===2&&!k&&H.back)S.holes.push(archway(new THREE.Path(),H.back[0],H.back[1]+.05,H.back[2]+.05));
       const geo=new THREE.ShapeGeometry(S,8);turn(geo);const f=geo.toNonIndexed().rotateY(a).translate(x,0,z),fp=f.attributes.position,fu=f.attributes.uv;P.push(...fp.array);N.push(...f.attributes.normal.array);for(let n=0;n<fp.count;n++)U.push(fu.getX(n)/4,fp.getY(n)/top);
       SP.push(new THREE.PlaneGeometry(hw*2+.2,top).translate(0,top/2,.1).rotateY(a).translate(x,0,z));
-      // windows, evenly along the wall, but not over the door or the stairs
-      const cs=Math.cos(a),sn=Math.sin(a);windowsOn(A,hw,u=>{const wx=x+u*cs,wz=z-u*sn;return!i&&!k&&Math.abs(u-X)<W+.85||flights.some((f,m)=>(m===k||m===k-1)&&f.at(wx,wz)>-.12&&f.at(wx,wz)<1.12&&Math.abs(f.off(wx,wz))<f.w/2+.3)},
-        (m,u)=>{m.rotation.y=a+Math.PI;m.position.set(x+u*cs-sn*.03,1.75,z-u*sn-cs*.03);L.add(m)})});
+      const cs=Math.cos(a),sn=Math.sin(a);for(const[u,y,w,h,sh]of windowsOf(q.k,i,k,hw,top)){const m=paneOf(A,w,h,sh);m.rotation.y=a+Math.PI;m.position.set(x+u*cs-sn*.03,y,z-u*sn-cs*.03);L.add(m)}});
     const w=new THREE.BufferGeometry();[['position',P,3],['normal',N,3],['uv',U,2]].forEach(([n,v,m])=>w.setAttribute(n,new THREE.Float32BufferAttribute(v,m)));add(w,plaster(A,q.n.reg,pw));
     for(const s of SP)add(s,plaster(A,q.n.reg,pw),0,skirt);
     const below=flights[k-1],up=flights[k];add(slab(below,k?.12:0),boardMat(A,['#c08a58','#a87448','#b98050'][k%3]),.045);
@@ -323,4 +387,6 @@ function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=
   if(H.curb)for(const e of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,.5),A.mat(H.curb));m.position.set(X+e*(W+.76),.01,H.d+.02);m.receiveShadow=true;door.add(m)}
   entrance(A,g,door,X,W,T,rd,H.d-rd+.14+(H.lip||0),'#c08a58');
   leaf(A,door,q);
+  // the back door is made the same way, in groups turned half round
+  if(H.back){const[u,w,t,lip]=H.back,gb=new THREE.Group(),db=new THREE.Group();gb.rotation.y=db.rotation.y=Math.PI;g.add(gb);door.add(db);entrance(A,gb,db,u,w,t,rd,H.d-rd+.14+lip,'#c08a58');leaf(A,db,q,H.back)}
   signPost(A,door,q);return{g,door,levels}}

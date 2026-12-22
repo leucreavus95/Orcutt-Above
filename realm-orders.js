@@ -1,49 +1,48 @@
 "use strict";
 /* ================================================================
-   WEEKLY ORDERS: three villagers ask for things, and pay in gold
-   A page of the trading stand's window (realm-market.js). Every week,
-   from Monday, one asks for a material, one for cooked meals and one
-   for two things together. They pay far more than the goods are worth
-   at the stand, and there is a bonus for filling all three.
-   The lots are drawn from the week and the class, out of the lands the
+   VILLAGE ORDERS: three villagers ask for things, and pay in gold
+   A page of the trading stand's window (realm-market.js). Every half
+   hour (Albert, Dec 22, 2026) one asks for a material, one for a cooked
+   meal and one for two things together. They pay more than the goods
+   are worth at the stand, and there is a bonus for filling all three.
+   The orders are small, so a set takes a few minutes, and the pay is set
+   so that gold still matters (upgrades, houses).
+   They are drawn from the half hour and the class, out of the lands the
    student has reached, and written into the save the first time the
    student looks, so a land reached later does not change them.
-   p.ord = {w: week, l: [{who, t, need: [[kind, n]...], c: gold, d: 1 when filled}], b: 1 when the bonus was paid}
+   p.ord = {w: half hour, l: [{who, need: [[kind, n]...], c: gold, d: 1 when filled}], b: 1 when the bonus was paid}
    Loaded after realm-merchant.js.
    ================================================================ */
-const RL_ORDPAY=4,RL_ORDBONUS=.5;   // times the stand's value; the bonus, as a share of the three together
+const RL_ORDPAY=2,RL_ORDBONUS=.25,RL_ORDTIME=18e5;   // times the stand's value; the bonus, as a share of the three together
 const RL_ORDWHO=['Rowan','Sage','Robin','Quinn','Ash','Marlow','Wren','Briar','Ellis','Linden','Juniper','Reed','Hollis','Clover','Tamsin','Alder'];
-// why someone needs a thing, by its kind
-const RL_ORDWHY={wood:['The barn roof is leaking again. I need good beams to mend it.','I’m building a longer table, so everyone in the village fits.','The footbridge lost its railing in the storm.'],
- ore:['The smith is out of metal, and every door in the village needs a hinge.','I promised the harbor a new bell, and a bell takes a lot of metal.','Our lanterns are falling apart. I want to make new ones.'],
- plant:['I’m weaving blankets before the nights get cold.','The healer’s shelves are empty, and I said I would fill them.','We need rope and cloth for the market tents.'],
- meal:['We’re having a feast for the whole village, and I can’t cook that much alone.','The watch stands out there all night. They deserve something warm.','My sister’s family is visiting, and they are always hungry.'],
- two:['I’m fixing up the old mill, and it needs a bit of everything.','I’m making a gift for the school, but I can’t find all the parts.','A traveler’s cart broke down here. Help me put it back together.']};
-// the Monday this week began on
+// the Monday this week began on (the house stamps count by it)
 const rlOrdWeek=(d=new Date())=>{const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7);return m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate()};
-const rlOrdLeft=(d=new Date())=>{const n=7-(d.getDay()+6)%7;return n>1?`${n} days`:'one day'};
+const rlOrdSlot=(t=Date.now())=>'h'+Math.floor(t/RL_ORDTIME);
+const rlOrdLeft=(t=Date.now())=>`${Math.ceil((RL_ORDTIME-t%RL_ORDTIME)/6e4)} min`;
 const rlOrdMealVal=m=>RL_MEAL[m].need.reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0);
 const rlOrdVal=([k,n])=>(Object.hasOwn(RL_MEAL,k)?rlOrdMealVal(k):rlMkMatVal(k))*n;
 // a need is [a material or a meal's land, how many]. Lands have one letter, materials more, so they can't be mixed up
 function rlOrdMake(p,cls,w){
   const R=rlSeed('orders'+w+cls),pick=a=>a[Math.floor(R()*a.length)],regs=Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)),top=regs.slice(-2),names=[],who=()=>{let n;do n=pick(RL_ORDWHO);while(names.includes(n));names.push(n);return n};
-  const pay=need=>Math.round(need.reduce((a,x)=>a+rlOrdVal(x),0)*RL_ORDPAY/50)*50,one=(t,need)=>({who:who(),t:pick(RL_ORDWHY[t]),need,c:pay(need)});
+  const pay=need=>Math.round(need.reduce((a,x)=>a+rlOrdVal(x),0)*RL_ORDPAY/10)*10,one=need=>({who:who(),need,c:pay(need)});
   const k1=pick(['wood','ore','plant']),m1=rlRegMat(pick(top),k1),r2=pick(regs),k2=pick(['wood','ore','plant'].filter(k=>k!==k1));
-  return{w,l:[one(k1,[[m1,30+5*Math.floor(R()*4)]]),one('meal',[[pick(top),3+Math.floor(R()*2)]]),one('two',[[rlRegMat(r2,k2),20],[pick(RL_REGPART[r2]),6]])]}}
-function rlOrders(p,cls){const w=rlOrdWeek();return p.ord&&p.ord.w===w?p.ord:p.ord=rlOrdMake(p,cls,w)}
+  return{w,l:[one([[m1,10+Math.floor(R()*6)]]),one([[pick(top),1]]),one([[rlRegMat(r2,k2),7],[pick(RL_REGPART[r2]),2]])]}}
+function rlOrders(p,cls){const w=rlOrdSlot();return p.ord&&p.ord.w===w?p.ord:p.ord=rlOrdMake(p,cls,w)}
 const rlOrdHave=(p,k)=>Object.hasOwn(RL_MEAL,k)?rlMeals(p)[k]||0:rlMatHave(p,k);
 const rlOrdCan=(p,o)=>!o.d&&o.need.every(([k,n])=>rlOrdHave(p,k)>=n);
-const rlOrdBonus=O=>Math.round(O.l.reduce((a,o)=>a+o.c,0)*RL_ORDBONUS/50)*50;
+const rlOrdBonus=O=>Math.round(O.l.reduce((a,o)=>a+o.c,0)*RL_ORDBONUS/10)*10;
 // hands the goods over. Returns the gold paid, or 0 when it can't be done
 function rlOrdFill(p,cls,i,w){const O=rlOrders(p,cls),o=O.l[i];if(O.w!==w||!o||!rlOrdCan(p,o))return 0;
   for(const[k,n]of o.need)if(Object.hasOwn(RL_MEAL,k))rlMeals(p)[k]-=n;else rlMatSpend(p,k,n);
   let c=o.c;o.d=1;if(!O.b&&O.l.every(x=>x.d)){O.b=1;c+=rlOrdBonus(O)}p.gold+=c;return c}
 const rlOrdName=(k,n)=>Object.hasOwn(RL_MEAL,k)?n===1?RL_MEAL[k].n:RL_MEAL[k].pl:RL_MAT[k].n;
 function rlOrdersHTML(s,p){const had=p.ord&&p.ord.w,O=rlOrders(p,s.classId);if(had!==O.w)setTimeout(()=>rlSave(s.id),0);const done=O.l.filter(o=>o.d).length;
-  return`<div class="rl-shoph"><h4>${done}/3 done</h4><span class="muted">New in ${rlOrdLeft()}</span></div><div class="rlo">${O.l.map((o,i)=>{const can=rlOrdCan(p,o);
+  return`<div class="rl-shoph"><h4>${done}/3 done</h4><span class="muted" id="rlo-left">New in ${rlOrdLeft()}</span></div><div class="rlo">${O.l.map((o,i)=>{const can=rlOrdCan(p,o);
     return`<div class="rlo-o${o.d?' done':''}"><div class="rlo-w">${rlCastSVG('order '+o.who)}</div><b class="rlo-n">${esc(o.who)}</b><div class="rl-lns">${o.need.map(([k,n])=>{const h=rlOrdHave(p,k),meal=Object.hasOwn(RL_MEAL,k);return rlLine(meal?rlMealIcon(k):rlMatIcon(k),esc(rlOrdName(k,n)),`${Math.min(h,999)}/${n}`,{ok:!!o.d||h>=n,pct:o.d?1:h/n,v:k,w:n,act:!meal&&rlCanSeek(p,k)?'rlSeek':''})}).join('')}</div>
-      ${o.d?'<span class="good rlo-t">Thank you!</span>':`<button class="btn${can?' pri':''}" data-a="rlOrdGive" data-v="${i}" data-w="${esc(O.w)}" ${can?'':'disabled'} aria-label="Hand over for ${rlNum(o.c)} gold">Hand over · ${RL_ICON.gold} ${rlNum(o.c)}</button>`}</div>`}).join('')}</div>
+      ${o.d?'<span class="good rlo-t">Thank you!</span>':`<button class="btn${can?' pri':''}" data-a="rlOrdGive" data-v="${i}" data-w="${esc(O.w)}" ${can?'':'disabled'} aria-label="Sell for ${rlNum(o.c)} gold">Sell for ${RL_ICON.gold} ${rlNum(o.c)}</button>`}</div>`}).join('')}</div>
   <p class="rlo-b${O.b?' good':''}">${O.b?'✓ ':''}Bonus for all three: <b>${RL_ICON.gold} ${rlNum(rlOrdBonus(O))}</b></p>`}
+// the time left, while the page is open; new orders show by themselves
+setInterval(()=>{const e=document.getElementById('rlo-left');if(!e)return;const p=P_();if(p.ord&&p.ord.w!==rlOrdSlot())render();else e.textContent='New in '+rlOrdLeft()},5e3);
 Object.assign(REALM_ACTIONS,{
   rlOrders(){rlMarket('orders')},
   rlOrdGive(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,O=rlOrders(p,s.classId),o=O.l[i];if(!o||!rlOrdCan(p,o))return render();

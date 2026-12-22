@@ -12,12 +12,14 @@
    There is no chat: the only things students can send are a place, a look
    (what they wear), one of the EMOTES, and their player card (level, team and
    the team's numbers) when a classmate asks to see it. Two or three of them can
-   fight a boss together: coop.js.
+   fight a boss together: coop.js. The roaming boss the class fights together
+   is kept here too: realm-roamrules.js.
 
    Free of charge, Cloudflare counts messages that come in, not those that go
    out, so browsers send little and this gathers what goes out. */
 import { DurableObject } from 'cloudflare:workers';
 import { Coop } from './coop.js';
+import { Roam, ROAMERS } from '../../realm-roamrules.js';   // the roaming boss: the same rules the page uses
 
 const PROJECT = 'orcuttabove-88244';
 const MAX_HERE = 150, MAX_MSG = 6000, MAX_LOOK = 1400;
@@ -55,13 +57,18 @@ export class Crew extends DurableObject {
     this.news = new Map(); this.rate = new Map(); this.asks = new Map(); this.timer = 0;
     const of = id => this.here().find(w => this.at(w).id === id);
     this.coop = new Coop((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; });
+    // the roaming boss walks by the clock, so nothing has to run until a student fights it. When it comes back is kept in storage
+    this.roam = new Roam({ now: () => Date.now(), boss: ROAMERS.g, tell: (id, o) => { const w = of(id); if (w) return this.say(w, o); if (o.e === 's' || o.e === 'hit') for (const v of this.watching(id)) this.say(v, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
+    this.roam.hears = () => [...this.here().map(w => this.at(w).id), ...this.watching().map(w => this.at(w).watch)]; this.roam.over = (won, back) => this.ctx.storage.put('rb', back); this.beat = 0;
     // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when].
     // Kept in storage, because everything else here is forgotten when the room sleeps
-    this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; });
+    this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; const t = await this.ctx.storage.get('rb'); if (t > Date.now()) this.roam.away(t); });
   }
   // what is known of a student is kept on their connection, so it is still there after this has slept
   at(w) { return w.deserializeAttachment() || {}; }
   here(skip) { return this.ctx.getWebSockets().filter(w => w !== skip && w.readyState === 1 && this.at(w).id); }
+  // the website's Play page shows the roaming boss's health. It only listens: it is nobody in the room, and what it sends is not read
+  watching(id) { return this.ctx.getWebSockets().filter(w => { const v = this.at(w).watch; return v && w.readyState === 1 && (id == null || v === id); }); }
   say(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   card(a) { return { id: a.id, n: a.n, look: a.look, at: this.spot(a) }; }
   spot(a) { const m = [a.id, a.p, a.x, a.z, a.t, a.up, a.f]; if (a.e) m.push(a.e[0]); return m; }
@@ -82,6 +89,7 @@ export class Crew extends DurableObject {
       ws.serializeAttachment({ ...a, busy: 1 });
       const who = await whoIs(this.env, x.tok, x.as).catch(() => null);
       if (!who || who.room !== a.r) { try { ws.close(4003, 'not yours'); } catch (e) {} return; }
+      if (x.watch) { const id = 'watch ' + crypto.randomUUID().slice(0, 8); ws.serializeAttachment({ r: a.r, busy: 1, watch: id }); this.roam.state(id); return; }
       // one place per student: a second tab takes over
       for (const w of this.here(ws)) if (this.at(w).sid === who.sid) { this.gone(w); try { w.close(4001, 'opened again'); } catch (e) {} }
       const me = { r: a.r, id: crypto.randomUUID().slice(0, 8), sid: who.sid, n: who.name, look: this.look(x.look), p: '', x: 0, z: 0, t: 0, up: 0, f: 0 };
@@ -89,6 +97,7 @@ export class Crew extends DurableObject {
       const all = this.here(ws);
       this.say(ws, { k: 'all', me: me.id, who: all.map(w => this.card(this.at(w))), mon: Object.keys(this.mon).map(k => this.monSpot(k)) });
       const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of all) this.say(w, s);
+      this.roam.state(me.id);
       return;
     }
     // a browser sends 2 or 3 a second; anything far above that is dropped
@@ -110,6 +119,8 @@ export class Crew extends DurableObject {
     } else if (x && x.k === 'look') { const me = { ...a, look: this.look(x.look) }; ws.serializeAttachment(me); const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of this.here(ws)) this.say(w, s); }
     else if (x && x.k === 'mon' && typeof x.m === 'string' && MON.test(x.m)) this.monster(a, x, now);
     else if (x && x.k === 'co' && typeof x.s === 'string') this.coop.on(a.id, x);
+    else if (x && x.k === 'rb') { this.roam.say(a.id, { ...x, n: a.n, key: a.sid });
+      if (this.roam.on === 'fight') this.beat ||= setInterval(() => { this.roam.tick(); if (this.roam.on !== 'fight') { clearInterval(this.beat); this.beat = 0; } }, 200); }
     // one student looks at another's card: the question goes to that student's browser, and only an answer to a question comes back
     else if (x && x.k === 'see' && typeof x.id === 'string') { const w = this.here(ws).find(w => this.at(w).id === x.id); if (w) { if (this.asks.size > 500) this.asks.clear(); this.asks.set(a.id + ' ' + x.id, now); this.say(w, { k: 'ask', id: a.id }); } }
     else if (x && x.k === 'card' && typeof x.to === 'string') { const k = x.to + ' ' + a.id, t = this.asks.get(k); this.asks.delete(k); if (!t || now - t > ASK || !x.c || JSON.stringify(x.c).length > MAX_CARD) return; const w = this.here(ws).find(w => this.at(w).id === x.to); if (w) this.say(w, { k: 'card', id: a.id, c: x.c }); }
@@ -134,7 +145,7 @@ export class Crew extends DurableObject {
   }
   webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
-  gone(ws) { const a = this.at(ws); if (!a.id) return; this.coop.leave(a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
+  gone(ws) { const a = this.at(ws); if (!a.id) return; this.coop.leave(a.id); this.roam.leave(a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
     // whoever leaves in the middle of a fight lets the monster go
     const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0]; this.monTell(L); } }
 }
