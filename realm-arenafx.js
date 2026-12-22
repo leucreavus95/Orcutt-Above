@@ -396,6 +396,42 @@ async function wickFlick(u,e,st,after){const T=e.t.map(fxSpot).filter(Boolean).s
   fxAdd(dur,0,(c,f,dt)=>{k+=dt;while(k>.012){k-=.012;const p=fxMix(o,line(vR(0,1)),f);renFlame({x:p.x+vR(-.12,.12)*m,y:p.y+.05*m},(.34+.3*f)*vR(.8,1.25)*m*K,.42,.25*m);if(Math.random()<.2)renEmbers({x:p.x,y:p.y-.3*m},1,m,1)}});
   return new Promise(res=>fxLater(dur*.9,()=>{T.forEach((q,i)=>fxLater(i*.05,()=>{renBurst({x:q.x,y:q.y-.7*q.m},q.m,st===2);if(fxAfter(after,q.uid,'burn'))renBurn(q,1.5)}));rlbShake(true);res(true)}))}
 
+/* ---------- Burl: his arena page (logs, stakes and chips are pictures of the arena's own wood) ---------- */
+fxLoad('burl',['log1','log2','log3','stake1a','stake1b','stake2a','stake2b','stake3a','stake3b','chip1','chip2','chip3']);
+fxDot('wood',[[0,'rgba(214,190,150,.62)'],[.55,'rgba(190,165,125,.3)'],[1,'rgba(170,145,110,0)']]);
+// sawdust that rolls out over the floor and thins away, behind the fighters unless floor is off
+function burlDust(p,n,m,s=.35,out=.8,floor=true){for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.25,.25),x=Math.cos(a)*out*m,y=Math.sin(a)*out*m*FX_FLAT,r=vR(.18,.48)*m;
+  fxAdd(vR(.6,1),0,(c,u)=>{const e=1-(1-u)*(1-u);fxPic(c,FX_DOT.wood,p.x+x*e*.4,p.y+y*e*.4-r*u*.7,s*2*m*(.45+u*1.2),{a:.7*(1-u)})},null,floor)}}
+const burlChips=(p,n,m,v=2,floor)=>fxBits(['burl-chip1','burl-chip2','burl-chip3'],p,n,m,{out:[.2*v,.9*v],up:[.35*v,1.15*v],size:[.035,.06],life:[.7,1.2],spin:14,floor,g:7});
+// the sweep of air behind the trunk's thick end, while it swings (from and to: seconds from now; floor: drawn behind the fighters)
+function burlSweep(uid,d,from,to,m,floor){const H=[];let t0=0;fxAdd(to-from+.16,from,(c,u,dt,t)=>{for(const h of H)h.t+=dt;while(H.length&&H[H.length-1].t>.16)H.pop();const p=t<to-from&&fxHand(uid,d);if(p)H.unshift({x:p.x,y:p.y,t:0});
+  // one band, wide and bright at the trunk, thin at its end
+  if(H.length<2)return;const w=.13*m,E=H.map((h,i)=>{const p=H[Math.max(0,i-1)],q=H[Math.min(H.length-1,i+1)],l=Math.hypot(q.x-p.x,q.y-p.y)||1,k=w*(1-h.t/.16);return[h,-(q.y-p.y)/l*k,(q.x-p.x)/l*k]});
+  const side=(L,v)=>{for(let i=1;i<L.length;i++){const[h,x,y]=L[i-1],[g,X,Y]=L[i],a=h.x+x*v,b=h.y+y*v;if(i<2)c.lineTo(a,b);c.quadraticCurveTo(a,b,(a+g.x+X*v)/2,(b+g.y+Y*v)/2);if(i===L.length-1)c.lineTo(g.x+X*v,g.y+Y*v)}};
+  c.fillStyle='rgba(255,238,205,.28)';c.beginPath();side(E,1);side([...E].reverse(),-1);c.fill()},null,floor)}
+// Trunk Whack: he runs in and swings the whole trunk across the target
+async function burlWhack(u,e,st){const s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.4,early:.2,after:.75});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
+  burlSweep(u.uid,d,0,.18,m);fxGlow('gold',p,1.1*m,.15);burlChips(p,[14,18,22][st],m,2.6,q.y+.05*m);burlDust(p,6,m,.26,.7,false);rlbShake(true);R.home();await rlbDelay(110);return true}
+// Timber Toss: his stamp shakes a log loose; it hops up, and he bats it at the target
+async function burlToss(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.98,pop=.56;if(!q||!s)return false;const m=s.m,n='burl-log'+(st+1),h=[.23,.26,.29][st];RlFig3d.move(u.uid,1,lead);
+  const a=fxAt(s,d,.82,-.1,-.06),b=fxAt(s,d,.82,.66,-.06);await rlbDelay((lead-pop)*1000);
+  rlbShake(false);burlDust(fxAt(s,d,.2,0,-.3),8,m,.32,.9);burlDust(fxAt(s,d,.82,.03,-.06),7,m,.28,.7);burlChips(fxAt(s,d,.82,.05,-.06),7,m,1.5,s.y);
+  fxAdd(pop,0,(c,f)=>{const p=fxMix(a,b,f);fxPic(c,n,p.x,p.y-Math.sin(f*Math.PI)*.62*m,h*m,{r:f*6.283,a:Math.min(1,f*8)})});burlSweep(u.uid,d,pop-.1,pop+.16,m,!u.side);
+  await rlbDelay(pop*1000);fxGlow('gold',b,1*m,.14);burlChips(b,9,m,2,s.y);rlbShake(false);const t=fxAt(q,d,-.2,1),K=q.m/m;let k=0,r=0;
+  return new Promise(res=>fxAdd(.28,0,(c,f,dt)=>{const p=fxMix(b,t,f);p.y-=Math.sin(f*Math.PI)*.14*m;const z=m*(1+(K-1)*f);r+=26*dt;k+=dt;if(k>.025){k=0;fxGlowDust(p,.44*z)}fxPic(c,n,p.x,p.y,h*z,{r})},()=>{
+    fxGlow('gold',t,1.2*q.m,.16);burlChips(t,[12,15,18][st],q.m,2.4,q.y+.05*q.m);rlbShake(true);
+    // the log bounces off and rolls to a stop
+    let x=t.x,y=t.y,vx=vR(.5,.9)*(Math.random()<.5?-1:1)*q.m,vy=-1.6*q.m,o=r;const fl=q.y+.1*q.m;fxAdd(1.7,0,(c,f,dt)=>{vy+=7*q.m*dt;x+=vx*dt;y+=vy*dt;if(y>fl){y=fl;vy=Math.abs(vy)>.6*q.m?-vy*.35:0;vx*=Math.max(0,1-3*dt)}o+=vx/q.m*9*dt;fxPic(c,n,x,y,h*q.m,{r:o,a:f>.8?(1-f)/.2:1})});res(true)}))}
+const fxGlowDust=(p,z)=>fxAdd(.3,0,(c,u)=>fxPic(c,FX_DOT.wood,p.x,p.y,z*(1-u*.4),{a:.6*(1-u)}));
+// Quick Barricade: he slams the ground, and gnawed stakes shoot up in a curved wall before each of his team (lower on the far side, so their faces show)
+async function burlWall(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),s=fxSpot(u.uid),d=fxDir(u),lead=.65,dur=2.5;if(!T.length||!s)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
+  rlbShake(true);burlDust(fxAt(s,d,-.45,0),12,s.m,.42,1.1);fxRing(s,1.1,.4,'#d8b070',s.m);const N=7+2*st;
+  T.forEach((q,j)=>{const m=q.m,far=j*.05;for(let i=0;i<N;i++){const v=(i-(N-1)/2)/((N-1)/2),a=v*(.87+.08*st),h=(.86+.09*st+.12*Math.sin(i*2.3)-.1*Math.abs(v))*m*(u.side?.72:1),p=fxAt(q,d,Math.cos(a)*.86-.1,0,Math.sin(a)*.86),go=.06+far+Math.abs(v)*.2;
+    burlStake('burl-stake'+(st+1)+(i%2?'a':'b'),p,h,{life:dur-go*.4,delay:go,tilt:vR(-.05,.05),floor:p.y<q.y});fxLater(go,()=>{burlDust(p,2,m,.2,.5);burlChips(p,1,m,1.1,p.y)})}});
+  await rlbDelay(420);return true}
+// a stake is always whole: it slides up out of a line on the floor, and back down
+function burlStake(n,p,h,{life,delay,tilt,floor}){fxAdd(life,delay,(c,u,dt,t)=>{const k=t<.2?fxBack(t/.2):t>life-.3?1-Math.pow((t-life+.3)/.3,2):1;c.beginPath();c.rect(p.x-h,p.y-h*2,h*2,h*2+h*.02);c.clip();fxPic(c,n,p.x,p.y+h*(1-k),h,{ay:.97,r:tilt})},null,floor)}
+
 /* ---------- the treant ---------- */
 // leaves shaken out of him
 const treLeaves=(p,n,m,up=1)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.4,.4)*m,y:p.y-vR(0,.5)*m,vx:vR(-1.6,1.6)*m,vy:-vR(.4,2.2)*up*m,ay:3*m,drag:.96,life:vR(.7,1.4),s:vR(4,8),c:rlRand(['#3f6b2a','#5d8a34','#2c4d1e','#7a5a34']),shape:'leaf',vr:7,glow:false})};
@@ -428,7 +464,7 @@ function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+
     if(!F.down(q.uid))run.forEach(r=>r.cancel());delete rlArenaAway[q.uid]})()}
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
