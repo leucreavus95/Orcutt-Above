@@ -100,14 +100,23 @@ service cloud.firestore {
     }
 
     // Realm arena records. Classmates can change ratings and logs after a match; only you set your team.
+    // A linked class counts as classmates here. isle: the island of the record's class, n: the student's name.
     match /arena/{sid} {
-      allow read: if owns() || inClass(resource.data.classId);
+      function linked() { return hasSess() && resource.data.get('isle', '') == isleOf(sess().cid); }
+      allow read: if owns() || inClass(resource.data.classId) || linked();
       allow create: if ownsNew()
         || (isMe(sid) && inClass(request.resource.data.classId)
-            && request.resource.data.owner == classOwner(request.resource.data.classId));
+            && request.resource.data.owner == classOwner(request.resource.data.classId)
+            && (!request.resource.data.keys().hasAny(['isle', 'n']) || signed()));
+      // the name and island on a record are the student's real ones
+      function signed() {
+        return request.resource.data.isle == isleOf(request.resource.data.classId)
+          && request.resource.data.n == nameOf(sid);
+      }
       allow update: if (owns() && ownsNew())
-        || (isMe(sid) && inClass(resource.data.classId) && !changed().hasAny(['owner', 'classId']))
-        || (inClass(resource.data.classId) && changed().hasOnly(['r', 'w', 'l', 'log']));
+        || (isMe(sid) && inClass(resource.data.classId) && !changed().hasAny(['owner', 'classId'])
+            && (!changed().hasAny(['isle', 'n']) || signed()))
+        || ((inClass(resource.data.classId) || linked()) && changed().hasOnly(['r', 'w', 'l', 'log']));
       allow delete: if owns();
     }
 

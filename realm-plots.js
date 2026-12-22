@@ -27,7 +27,14 @@ export const HOMES={
   'bld-e-home':{n:'Ember cottage',gold:10000,floors:1,land:'Emberpeak'},
   'bld-e-smithy':{n:'Forge house',gold:30000,floors:1,size:2,land:'Emberpeak'},
   'bld-e-inn':{n:'Basalt townhouse',gold:60000,floors:2,land:'Emberpeak'},
-  'bld-e-library':{n:'Obsidian manor',gold:200000,floors:3,land:'Emberpeak'}};
+  'bld-e-library':{n:'Obsidian manor',gold:200000,floors:3,land:'Emberpeak'},
+  'bld-t-shop':{n:'Plank cottage',gold:10000,floors:1,land:'Tidecrest'},
+  'bld-t-healer':{n:'Blue-roofed cottage',gold:10000,floors:1,land:'Tidecrest'},
+  'bld-t-bakery':{n:'Scallop cottage',gold:10000,floors:1,land:'Tidecrest'},
+  'bld-t-home':{n:'Bamboo cottage',gold:10000,floors:1,land:'Tidecrest'},
+  'bld-t-smithy':{n:'Green-tiled cottage',gold:10000,floors:1,land:'Tidecrest'},
+  'bld-t-inn':{n:'Harbor townhouse',gold:60000,floors:2,land:'Tidecrest'},
+  'bld-t-library':{n:'Coast villa',gold:60000,floors:2,land:'Tidecrest'}};
 for(const k in HOMES)HOMES[k].land??='Greenhollow';
 export const tooBig=(k,p)=>Math.max(HOMES[k].floors,HOMES[k].size||0)>p.fits;
 export const newHome=()=>({plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]});

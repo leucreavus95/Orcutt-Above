@@ -176,7 +176,7 @@ function rl3dData(){
   const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
     npc:rl3dHero('cinder',1),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
-    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,look:lookOf(eq),pos:p.pos,wpos:p.wpos||null},
+    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
 }
@@ -217,7 +217,7 @@ function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.
 function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById('rl3d')?'block':'none'}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene
-  if(!/^(Key[WASDQEF]|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+  if(!/^(Key[WASDQEFR]|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
   if(!onRealm){if(RL3.stop)RL3.stop();return}
@@ -354,16 +354,16 @@ function rlModal(s,p){
 /* ---------- arena ---------- */
 function rlArenaView(s,p){
   const c=rlCfg();if(!c.arena)return`<div class="panel"><h3>The arena is closed</h3><p class="muted">Your teacher has paused arena battles.</p></div>`;
-  const me=rlArena(s.id),T=rlTier(me.r),left=rlArenaLeft(s.id);
-  const pool=Object.keys(state.arena||{}).filter(id=>id!==s.id&&state.arena[id].def&&S(id)&&(c.arenaScope==='all'||S(id).classId===s.classId)).map(id=>({id,name:S(id).name,r:state.arena[id].r,def:rlDefTeam(state.arena[id].def)}));
+  const me=rlArena(s.id),T=rlTier(me.r),left=rlArenaLeft(s.id);rlArenaSign(s);
+  const pool=Object.keys(state.arena||{}).filter(id=>id!==s.id&&state.arena[id].def&&rlArenaMeets(s,id)).map(id=>({id,name:rlArenaName(id),far:rlArenaFar(s,id),r:state.arena[id].r,def:rlDefTeam(state.arena[id].def)}));
   const opps=pool.concat(rlBots()).sort((a,b)=>Math.abs(a.r-me.r)-Math.abs(b.r-me.r)).slice(0,8);
-  const board=Object.keys(state.arena||{}).filter(id=>S(id)&&(c.arenaScope==='all'||S(id).classId===s.classId)).map(id=>({id,r:state.arena[id].r,w:state.arena[id].w})).sort((a,b)=>b.r-a.r).slice(0,10);
+  const board=Object.keys(state.arena||{}).filter(id=>rlArenaMeets(s,id)).map(id=>({id,r:state.arena[id].r,w:state.arena[id].w})).sort((a,b)=>b.r-a.r).slice(0,10);
   const mini=u=>`<div class="rl-mini" title="${esc(RL_H[u.id].n)} Lv ${u.lv}"><div class="rl-pframe r${RL_H[u.id].r}">${rlHeroSVG(u.id,{motes:false})}</div><span class="num">${u.lv}</span></div>`;
   return`<div class="rl-arena"><div class="stack"><div class="panel rl-rank" style="--tc:${T.c}"><p class="rl-kicker">Arena rating</p><p class="big num">${me.r}</p><p><b style="color:${T.c}">${T.n}</b> · ${me.w} wins, ${me.l} losses</p><p class="muted">${left===Infinity?'Unlimited battles today':`${left} battle${left===1?'':'s'} left today`}</p></div>
    <div class="panel stack"><h3>Defense team</h3><p class="muted">Classmates battle this saved team. It fights on its own using its skills at full power. Save again after you level up or change gear.</p><div class="row">${me.def?rlDefTeam(me.def).u.map(mini).join(''):'<span class="muted">Not set yet.</span>'}</div><button class="btn pri" data-a="rlSetDef" ${p.team.length?'':'disabled'}>Save current team as defense</button>${me.def?`<p class="muted">Saved ${new Date(me.def.t).toLocaleDateString()}</p>`:''}</div>
-   <div class="panel"><h3 style="margin-bottom:8px">Defense log</h3>${me.log.length?me.log.map(l=>`<div class="rl-qrow"><span>${esc(S(l.by)?S(l.by).name:'Someone')} attacked</span><b class="${l.won?'good':'bad'}">${l.won?'Defended':'Lost'} ${l.d>0?'+':''}${l.d}</b></div>`).join(''):'<p class="muted">No one has attacked yet.</p>'}</div></div>
-  <div class="stack"><div class="panel"><h3 style="margin-bottom:8px">Challengers</h3><div class="stack" style="gap:8px">${opps.map(o=>`<div class="rl-opp"><div><b>${esc(o.name)}</b>${o.bot?' <span class="muted">(practice)</span>':''}<br><span class="num" style="color:${rlTier(o.r).c}">${o.r}</span> <span class="muted">${rlTier(o.r).n}</span></div><div class="row">${o.def.u.map(mini).join('')}</div><button class="btn pri" data-a="rlArenaGo" data-v="${o.id}" ${left>0&&p.team.length?'':'disabled'}>Battle</button></div>`).join('')}</div></div>
-   <div class="panel"><h3 style="margin-bottom:8px">Ladder</h3>${board.map((b,i)=>`<div class="rl-qrow${b.id===s.id?' me':''}"><span><b class="num">${i+1}</b> &nbsp;${esc(S(b.id).name)}</span><span class="num" style="color:${rlTier(b.r).c}">${b.r}</span></div>`).join('')||'<p class="muted">No ratings yet.</p>'}</div></div></div>`;
+   <div class="panel"><h3 style="margin-bottom:8px">Defense log</h3>${me.log.length?me.log.map(l=>`<div class="rl-qrow"><span>${esc(rlArenaName(l.by))} attacked</span><b class="${l.won?'good':'bad'}">${l.won?'Defended':'Lost'} ${l.d>0?'+':''}${l.d}</b></div>`).join(''):'<p class="muted">No one has attacked yet.</p>'}</div></div>
+  <div class="stack"><div class="panel"><h3 style="margin-bottom:8px">Challengers</h3><div class="stack" style="gap:8px">${opps.map(o=>`<div class="rl-opp"><div><b>${esc(o.name)}</b>${o.bot?' <span class="muted">(practice)</span>':o.far?' <span class="muted">(another class)</span>':''}<br><span class="num" style="color:${rlTier(o.r).c}">${o.r}</span> <span class="muted">${rlTier(o.r).n}</span></div><div class="row">${o.def.u.map(mini).join('')}</div><button class="btn pri" data-a="rlArenaGo" data-v="${o.id}" ${left>0&&p.team.length?'':'disabled'}>Battle</button></div>`).join('')}</div></div>
+   <div class="panel"><h3 style="margin-bottom:8px">Ladder</h3>${board.map((b,i)=>`<div class="rl-qrow${b.id===s.id?' me':''}"><span><b class="num">${i+1}</b> &nbsp;${esc(rlArenaName(b.id))}</span><span class="num" style="color:${rlTier(b.r).c}">${b.r}</span></div>`).join('')||'<p class="muted">No ratings yet.</p>'}</div></div></div>`;
 }
 
 /* ---------- quests ---------- */
@@ -476,7 +476,7 @@ async function rlbStep(){
       const st=rlTurnStart(B,u);if(st.ev.length)await rlbPlay(st.ev);if(!st.can)continue;
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);
-      if(a.warn&&typeof rlbBanner==='function'){rlbBanner(u.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
+      if(a.warn&&typeof rlbBanner==='function'){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(u.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
       const pw=u.side===0&&a.i>0&&!rlFullAuto()?RL_QA.auto:1;const ev=rlAct(B,u,a.i,a.tid,pw);await rlbPlay(ev);
     }
     if(rlUI().b===b&&B.status!=='go')rlbEnd();
@@ -495,7 +495,7 @@ function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.do
   // a miss stays up long enough to see the right answer
   setTimeout(()=>m.go(pw,i==null?null:ok),ok?900:2400);}
 function rlbEnd(){
-  const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';
+  const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
   else{const res=rlFinish(p,{...b.ctx,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild)RL3.lastWild={key:b.ctx.wild,won}}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
@@ -545,9 +545,9 @@ const REALM_ACTIONS={
   rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
   rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render()},
   rlSumClear(){rlUI().sum=null;render()},
-  rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);save();rlUI().flash='Defense team saved';render()},
+  rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
-    const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:S(d.v).name,r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;
+    const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;
     const foes=opp.def.u.map(u=>{let st=u.s;if(!opp.def.sq&&!opp.bot)st={...st,hp:Math.round(st.hp/RL_SQ),atk:rlR1(st.atk/RL_SQ),def:rlR1(st.def/RL_SQ)};return{...rlHeroUnit(null,u.id,st),lv:u.lv,st:u.st,skl:u.sk}});
     rlStartBattle(s,p,{arenaVs:opp,title:`Arena vs ${opp.name}`,el:RL_H[opp.def.u[0].id].el,lv:0},p.team.map(id=>rlHeroUnit(p,id)),[foes],{enemyLeader:true})},
   rlClaim(d){const p=P_(),Q=RL_QUESTS.find(q=>q.id===d.v),st=p.q[d.v];if(!st||!st.done||st.c)return;st.c=1;const got=rlReward(p,Q.rw);rlSave(ui.sId);rlUI().flash='Quest complete: '+got.map(g=>g.k==='gear'?rlGearName(g.g):g.k==='mat'?`${g.v} ${RL_MAT[g.m].n}`:g.k==='ess'?`${g.v} ${RL_EL[g.el].n} essence`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},

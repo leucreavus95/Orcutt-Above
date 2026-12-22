@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612221104';
+import {makeKit} from './realm-campart.js?v=202612221156';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -56,7 +56,14 @@ export const HOUSES={
   'bld-t-shop':{s:1,turn:0,clear:[.2,.5,.25],lip:.22,out:[5.3,5],w:4.5,d:3.75,door:[-2.56,.95,2.6],room:[4.05,3.25,0],floors:1,wall:'#4f9a8c',roof:'#e07a5a'},   // plank shop under a striped sail
   'bld-t-bakery':{s:1,turn:0,clear:[0,0,0],lip:.62,out:[5,5],w:4.7,d:4.1,door:[0,.95,2.65],room:[4.25,3.65,0],floors:1,wall:'#c09a54',roof:'#e88a9a'},   // bakery under a scallop shell
   'bld-t-healer':{s:1,turn:0,clear:[0,0,0],lip:.24,out:[5.5,4.6],w:4.9,d:3.4,door:[0,.95,2.55],room:[4.45,2.8,0],floors:1,wall:'#e4e2dc',roof:'#2a5aa6'},   // white healer's house with blue tiles
-  'bld-t-home':{s:1,turn:0,clear:[0,0,0],lip:.42,out:[5.3,4.9],w:4.4,d:3.6,door:[.46,.95,2.6],room:[3.95,3.1,0],floors:1,wall:'#b8964a',roof:'#c8a850'}};   // bamboo and pebble cottage
+  'bld-t-home':{s:1,turn:0,clear:[0,0,0],lip:.42,out:[5.3,4.9],w:4.4,d:3.6,door:[.46,.95,2.6],room:[3.95,3.1,0],floors:1,wall:'#b8964a',roof:'#c8a850'},   // bamboo and pebble cottage
+  'bld-l-library':{s:1,turn:0,clear:[0,0,0],lip:.2,out:[4.75,4.7],w:4.45,d:4.4,door:[-.03,.95,2.65],room:[3.8,3.7,0],floors:2,stairs:[[[-2.2,-2.95],[2.2,-2.95],1.4]],wall:'#d8d6d8',roof:'#d89a2c'},   // white marble library with a golden dome and a telescope
+  'bld-l-inn':{s:1,turn:0,clear:[0,0,0],lip:.35,out:[5.65,5],w:4.4,d:4.1,door:[-.55,1,2.6],room:[3.8,3.55,0],floors:2,stairs:[[[-2.2,-2.8],[2.2,-2.8],1.4]],wall:'#d8c08a',roof:'#a02430'},   // honey stone inn under a crimson roof
+  'bld-l-smithy':{s:1,turn:0,clear:[0,0,0],lip:.58,out:[5.35,4.5],w:4.85,d:3.75,door:[-.42,1.2,2.5],room:[4.4,3.25,0],floors:1,wall:'#86684c',roof:'#a8642c'},   // brown stone smithy with a bronze barrel roof
+  'bld-l-shop':{s:1,turn:0,clear:[0,0,0],lip:.6,out:[5.55,5.4],w:4.9,d:3.75,door:[.01,.96,2.6],room:[4.1,3.2,0],floors:1,wall:'#2f8a78',roof:'#d8a02c'},   // teal shop with a sun on its golden parapet
+  'bld-l-bakery':{s:1,turn:0,clear:[0,0,0],lip:.5,out:[5.65,5.7],w:4.35,d:4,door:[0,.98,2.7],room:[3.75,3.4,0],floors:1,wall:'#c0582c',roof:'#e8b02c'},   // brick bakery under a sunflower
+  'bld-l-healer':{s:1,turn:0,clear:[.05,.24,1.2],lip:.8,out:[4.75,5],w:4.4,d:3.45,door:[.02,.98,2.62],room:[3.9,2.85,0],floors:1,wall:'#cfc2a6',roof:'#7a62c0'},   // ivory healer's house with great blue crystals
+  'bld-l-home':{s:1,turn:0,clear:[0,0,0],lip:.4,out:[5.3,4.9],w:4.5,d:3.9,door:[.97,.95,2.58],room:[3.9,3.2,0],floors:1,wall:'#e2cc98',roof:'#e8a820'}};   // cream cottage under golden leaves
 export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 
@@ -93,13 +100,13 @@ export const LAYOUT={
     ['bld-t-bakery','bakery',1,'',5.23,-17.22,6.39,[[5.96,-10.26],[0,0]]],
     ['bld-t-healer','healer',1,'',14.71,14.71,4.33,[[8.59,12.23],[0,0]]],
     ['bld-t-home','home',1,'',28.16,2.77,4.21,[[21.88,-0.12],[-2.65,10.2]]]],
-  l2:[['house-l1','library',1,'',6.25,15.09,3.53,[[3.9,9.42],[0,0]]],
-    ['house-l1','inn',0.95,'#ffe0d0',15.81,3.15,4.52,[[10,1.99],[0,0]]],
-    ['house-l2','healer',1,'',-2.98,-14.97,6.48,[[-1.99,-10],[0,0]]],
-    ['house-l1','shop',0.93,'#d8e4ff',-16.04,0,7.85,[[-10.2,0],[0,0]]],
-    ['house-l2','smithy',0.95,'#ffe6b8',11.68,-9.58,5.4,[[7.88,-6.47],[0,0]]],
-    ['house-l1','bakery',0.92,'#ffd0a0',-11.31,11.31,9.04,[[-9.13,5.94],[0,0]]],
-    ['house-l2','home',0.92,'#ffd0e0',-12.34,-18.47,7.27,[[-8.32,-15.83],[-10.2,0]]]],
+  l2:[['bld-l-library','library',1,'',6.47,15.61,3.53,[[3.93,9.41],[0,0]]],
+    ['bld-l-smithy','smithy',1,'',16.7,0,4.71,[[10.2,-0.42],[0,0]]],
+    ['bld-l-inn','inn',1,'',-17.2,0,7.45,[[-10.97,3.23],[0,0]]],
+    ['bld-l-shop','shop',1,'',-1.73,-17.52,7.18,[[4.07,-12.91],[0,0]]],
+    ['bld-l-bakery','bakery',1,'',16.93,-13.89,4.6,[[9.28,-14.76],[4.07,-12.91]]],
+    ['bld-l-healer','healer',1,'',19.62,13.11,4.92,[[12.78,14.6],[11.6,8.2],[0,0]]],
+    ['bld-l-home','home',1,'',0,27.5,2.74,[[1.79,20.77],[-10.97,3.23]]]],
   d1:[['house-d1','inn',1,'',1.66,-16.9,6.19,[[1.21,-10.13],[0,0]]],
     ['house-d2','library',1,'',-16.74,-1.65,8.16,[[-10.64,-4.33],[0,0]]],
     ['house-d1','shop',0.95,'#ffb0b8',16.21,-6.71,5.51,[[11.76,-1.91],[0,0]]],

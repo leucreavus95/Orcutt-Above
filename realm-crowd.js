@@ -7,8 +7,9 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612221104';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612221104';
+import {makeStudent} from './student3d.js?v=202612221156';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612221156';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612221156';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -77,7 +78,11 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       o.blob=new THREE.Mesh(blobG,BLOB);o.blob.position.y=.04;g.add(o.blob);o.tag=nameTag(p.name);o.tag.position.y=1.98;g.add(o.tag);
       o.mx=new THREE.AnimationMixer(rig);o.clips={};for(const k of['idle','walk','run'])o.clips[k]=o.mx.clipAction(st.clips[k].getClip());o.cur=o.clips.idle;o.cur.play();o.mx.update(Math.random()*2);o.ready=true;
       await new Promise(r=>setTimeout(r,12))}).catch(e=>console.warn('Classmate',p.name,e));return o}
-  function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
+  // someone on a mount: it stands under them, and they sit on it. o.ride: its name, or nothing
+  function mounted(o,dt,y){const k=Object.hasOwn(MOUNTS,o.ride||'')?o.ride:null;if(o.mount&&o.mount.k!==k){o.g.remove(o.mount.g);o.mount.dispose();o.mount=null;o.tag.position.y=1.98}
+    if(k&&!o.mount&&!o.asked){o.asked=true;loadMount(k).then(f=>{o.asked=!f;if(!f||!all.has(o.id)||o.ride!==k||o.mount)return;o.mount=makeMount(k,f);o.g.add(o.mount.g);o.tag.position.y=2.75})}
+    const m=o.mount;if(!m)return;m.g.rotation.y=o.yaw;m.step(dt,o.spd);o.rider??=makeRider(o.turn);o.rider.after();o.sat=true;o.rider.sit(m.g.localToWorld(m.seat.clone()),TALL,1,o.spd>8?1:o.spd>4?.45:0)}
+  function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.mount)o.mount.dispose();if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
   // news of someone: where they were at time t (seconds, on the sender's clock)
   function news(id,m){const o=all.get(id);if(!o)return;if(m.e){o.em=m.e;o.emT=0}const b=o.buf;const l=b[b.length-1];if(l&&m.t<=l.t)return;
     if(l&&m.t-l.t>usual*2+.05)b.push({t:m.t-usual,x:l.x,z:l.z});   // they stood still in between, and only now set off
@@ -99,9 +104,9 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       o.g.visible=true;o.g.position.set(o.x,y,o.z);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near;near?stats.near++:stats.far++;
       o.turn.rotation.y=o.yaw;o.tag.visible=dm<32;if(o.tag.visible)o.tag.material.opacity=Math.min(1,(32-dm)/6);
       // far away, the body moves in fewer steps
-      const every=dm<20?0:dm<40?.032:.065;if(o.em)o.emT+=dt;if(o.skip<every)continue;const run=o.skip;o.skip=0;
+      const every=dm<20?0:dm<40?.032:.065;if(o.em)o.emT+=dt;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.sat){o.rider.before();o.sat=false}
       let g=o.gait;if(g==='idle'?o.spd>.8:g==='walk'&&o.spd<.35||g==='run'&&o.spd<4.9)g=g==='idle'?'walk':g==='walk'?'idle':'walk';else if(g==='walk'&&o.spd>5.6)g='run';
-      if(g!==o.gait){o.gait=g;const a=o.clips[g];a.reset().play();o.cur.crossFadeTo(a,.22,false);o.cur=a}
-      o.cur.timeScale=g==='run'?Math.min(1.9,Math.max(.8,o.spd/4.2)):g==='walk'?Math.min(2.6,Math.max(.8,o.spd/.96)):1;o.mx.update(Math.min(run,.2));
+      if(o.mount)g='idle';if(g!==o.gait){o.gait=g;const a=o.clips[g];a.reset().play();o.cur.crossFadeTo(a,.22,false);o.cur=a}
+      o.cur.timeScale=g==='run'?Math.min(1.9,Math.max(.8,o.spd/4.2)):g==='walk'?Math.min(2.6,Math.max(.8,o.spd/.96)):1;o.mx.update(Math.min(run,.2));mounted(o,Math.min(run,.2),y);
       if(o.em){const T=2.4;o.emK=Math.min(1,o.emT/.2,Math.max(0,(T-o.emT)/.25));if(o.emT>T)o.em=null;else emotePose(o.bones,o.em,o.emT,o.emK,o.yaw)}}}
   return{all,join,leave,news,step,stats,ready:()=>queue}}
