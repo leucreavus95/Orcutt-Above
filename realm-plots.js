@@ -10,11 +10,11 @@
    ================================================================ */
 export const WEEK=7*864e5,GRACE=2,AHEAD=8;   // GRACE: unpaid weeks until the plot is free again. AHEAD: weeks that can be paid at most
 /* the houses. gold: the price, floors: must fit the plot's size */
+// only buildings a student can walk into (Albert, Dec 22): the larger ones in realm-village.js, with rooms on every floor
 export const HOMES={
-  'house-g3':{n:'Red-roof cottage',gold:10000,floors:1},'house-g2':{n:'Thatched cottage',gold:10000,floors:1},'house-g1':{n:'Green-roof cottage',gold:10000,floors:1},
-  'house-e2':{n:'Clay dome',gold:10000,floors:1},'house-t1':{n:'Boat house',gold:10000,floors:1},'house-l1':{n:'Sun villa',gold:10000,floors:1},
-  'house-d1':{n:'Mushroom house',gold:10000,floors:1},'house-s1':{n:'Snowy cabin',gold:10000,floors:1},'house-a1':{n:'Reading cottage',gold:10000,floors:1},
-  'bld-g-inn':{n:'Townhouse',gold:60000,floors:2},'bld-g-hall':{n:'Manor',gold:200000,floors:3}};
+  'bld-g-shop':{n:'Cottage',gold:10000,floors:1},
+  'bld-g-inn':{n:'Townhouse',gold:60000,floors:2},
+  'bld-g-hall':{n:'Manor',gold:200000,floors:3}};
 export const newHome=()=>({plot:null,until:0,house:null,store:[]});
 /* The upkeep clock stands still during a school break, so a break never costs anything and never uses up paid weeks.
    breaks: [[from, to]...], the last one with to = null while it is still on. "until" is a moment on this clock. */

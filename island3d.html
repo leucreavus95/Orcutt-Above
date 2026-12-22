@@ -44,6 +44,7 @@ import {GLTFLoader} from './three-gltf.js';
 import * as I from './realm-island.js';
 import * as P from './realm-plots.js';
 import {makeStudent} from './student3d.js';
+import {campMats} from './realm-campart.js';
 import {makeCrowd,emotePose,nameTag} from './realm-crowd.js';
 import {makeSim,NAMES} from './island-sim.js';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -74,23 +75,43 @@ function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;const was=m.o
   m.customProgramCacheKey=()=>'see'+key;m.needsUpdate=true;return m}
 
 /* ---------- solid things: circles and turned boxes, in a grid ---------- */
-const SG=6,grid=new Map();function addSolid(o){const R=o.r??Math.hypot(o.hw,o.hd);o.R=R;for(let i=Math.floor((o.x-R-1)/SG);i<=Math.floor((o.x+R+1)/SG);i++)for(let j=Math.floor((o.z-R-1)/SG);j<=Math.floor((o.z+R+1)/SG);j++){const k=i+','+j;grid.has(k)||grid.set(k,[]);grid.get(k).push(o)}}
-const dropSolid=o=>{for(const[k,l]of grid)if(l.includes(o))grid.set(k,l.filter(q=>q!==o))};
-function pushOut(x,z,rad){for(let n=0;n<5;n++){let hit=false;for(const o of grid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]){const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)**2)continue;
-    if(o.r!=null){const d=Math.hypot(dx,dz)||1e-4,w=o.r+rad;if(d<w-1e-3){x=o.x+dx/d*w;z=o.z+dz/d*w;hit=true}}
-    else{const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,cx=clamp(lx,-o.hw,o.hw),cz=clamp(lz,-o.hd,o.hd);let nx=lx,nz=lz;if(cx===lx&&cz===lz){if(o.hw-Math.abs(lx)<o.hd-Math.abs(lz))nx=(lx<0?-1:1)*(o.hw+rad);else nz=(lz<0?-1:1)*(o.hd+rad)}else{const d=Math.hypot(lx-cx,lz-cz);if(d>=rad-1e-3)continue;nx=cx+(lx-cx)/d*rad;nz=cz+(lz-cz)/d*rad}
-      x=o.x+nx*o.c+nz*o.s;z=o.z-nx*o.s+nz*o.c;hit=true}}if(!hit)break}return[x,z]}
+const SG=5,grid=new Map();
+function addSolid(o){const R=o.r!=null?o.r:Math.hypot(o.hw,o.hd);o.R=R;o.cells=[];
+  for(let i=Math.floor((o.x-R-1)/SG);i<=Math.floor((o.x+R+1)/SG);i++)for(let j=Math.floor((o.z-R-1)/SG);j<=Math.floor((o.z+R+1)/SG);j++){
+    const k=i+','+j;let c=grid.get(k);if(!c)grid.set(k,c=[]);c.push(o);o.cells.push(c)}
+  return o}
+function dropSolid(o){for(const c of o.cells){const i=c.indexOf(o);if(i>=0)c.splice(i,1)}}
+const solidC=(x,z,r)=>addSolid({x,z,r});
+const solidB=(x,z,w,d,rot)=>addSolid({x,z,hw:w/2,hd:d/2,c:Math.cos(rot||0),s:Math.sin(rot||0)});
+// the nearest free spot to (x,z) for someone of radius rad, or null when wedged between things
+const outP=[0,0];
+// up: how high above the ground the feet are. Only houses with more than one floor have solids that care
+function pushOut(x,z,rad,up=0){
+  for(let n=0;n<6;n++){const c=grid.get(Math.floor(x/SG)+','+Math.floor(z/SG));if(!c)break;let hit=false;
+    for(const o of c){if(o.hi!=null&&(up<o.lo||up>=o.hi))continue;const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)*(o.R+rad))continue;
+      if(o.r!=null){const d=Math.hypot(dx,dz)||1e-4,w=o.r+rad;if(d<w-1e-3){x=o.x+(d>1e-3?dx/d:1)*w;z=o.z+dz/d*w;hit=true}}
+      else{// into the box's own axes, out through the nearest side, and back
+        const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,cx=clamp(lx,-o.hw,o.hw),cz=clamp(lz,-o.hd,o.hd);let nx=lx,nz=lz;
+        if(cx===lx&&cz===lz){if(o.hw-Math.abs(lx)<o.hd-Math.abs(lz))nx=(lx<0?-1:1)*(o.hw+rad);else nz=(lz<0?-1:1)*(o.hd+rad)}
+        else{const d=Math.hypot(lx-cx,lz-cz);if(d>=rad-1e-3)continue;nx=cx+(lx-cx)/d*rad;nz=cz+(lz-cz)/d*rad}
+        x=o.x+nx*o.c+nz*o.s;z=o.z-nx*o.s+nz*o.c;hit=true}}
+    if(!hit){outP[0]=x;outP[1]=z;return outP}}
+  const c=grid.get(Math.floor(x/SG)+','+Math.floor(z/SG));
+  if(c)for(const o of c)if(!(o.hi!=null&&(up<o.lo||up>=o.hi))&&inSolid(o,x,z,rad-.05))return null;
+  outP[0]=x;outP[1]=z;return outP}
+function inSolid(o,x,z,rad){const dx=x-o.x,dz=z-o.z;if(o.r!=null)return Math.hypot(dx,dz)<o.r+rad;
+  const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;return Math.hypot(lx-clamp(lx,-o.hw,o.hw),lz-clamp(lz,-o.hd,o.hd))<rad}
+const BODY=.45;   // how wide the student is
 
 /* ---------- who owns what. In the test, simulated classmates already have some of the plots ---------- */
 const r0=seed('island-owners'),owner=new Map(),built=[{p:I.STOREHOUSE,k:I.STOREHOUSE.house}];
 {const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter(p=>p.k===k)])),take=k=>free[k].splice(r0()*free[k].length|0,1)[0];
-  const SMALL=['house-g3','house-g2','house-t1','house-l1','house-s1','house-g1','house-e2','house-a1','house-d1'];let n=0;
-  for(const[k,c,houses,empty]of[['small',16,SMALL,2],['medium',9,['bld-g-shop','house-l1','bld-g-hall','house-g2','bld-g-inn','house-t1'],1],['large',5,['bld-g-hall','bld-g-inn','bld-g-hall'],1]])
+  let n=0;for(const[k,c,houses,empty]of[['small',16,['bld-g-shop'],4],['medium',9,['bld-g-inn','bld-g-shop'],2],['large',5,['bld-g-hall','bld-g-inn'],1]])
     for(let i=0;i<c;i++){const p=take(k);owner.set(p.id,NAMES[n++]);if(i>=empty)built.push({p,k:houses[i%houses.length]})}}
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES}=await import('./realm-village.js');
+const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -151,12 +172,36 @@ function paintSign(i){const p=SIGNS[i],x0=i%8*256,y0=(i/8|0)*160,o=p===SH?'Store
 /* ---------- the landing ---------- */
 {const D=I.DOCK,pl=[],ps=[];for(let z=D.z0;z<D.z1;z+=.62)pl.push([D.x,.88,z,4.9,.14,.54]);for(let z=D.z0+1;z<=D.z1;z+=5)for(const s of[-1,1])ps.push([D.x+s*2.55,.3,z,.3,2.8,.3]);boxes('#a77b4c',pl,true);boxes('#6f4c30',ps,true)}
 
-/* ---------- houses ---------- */
-const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const H=HOUSES[b.k],p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.mesh=new THREE.Mesh(geo,m);h.scale.setScalar(b.s);h.rotation.y=p.rot+(H.turn??-Math.PI/2);h.position.set(x,I.heightAt(p.x,p.z),z);h.castShadow=h.receiveShadow=true;m.side=H.floors?THREE.DoubleSide:THREE.FrontSide;scene.add(h);
-  addSolid(b.solid={x,z,hw:H.w*b.s,hd:H.d*b.s,c:Math.cos(p.rot),s:Math.sin(p.rot)})});
+/* ---------- houses you can walk into: the doorway, rooms, stairs and walls work as in realm3d.html ---------- */
+const houseMats={};
+// what a model keeps inside its own walls may not show through the door: anything on the far side of the room, seen from the
+// camera (vHF < 0), and in the larger buildings the model's own floor. Its own doorstep may not stick out in front of the arch
+function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,0],n=v=>v.toFixed(4),x='abs(vHP.x)',y=`abs(vHP.z-(${n(z)}))`;
+  return`if(vHF<0.&&vHP.y<${n(Math.max(2.9/H.s,H.door[2]+.35/H.s))}&&${x}<${n(w)}&&${y}<${n(d)})discard;`
+    +(H.round?`if(vHP.y<${n(.3/H.s)}&&vHP.z>.02&&vHP.z<${n(z+d)}&&dx<${n(H.door[1]+.4/H.s)})discard;`:'')
+    +(H.floors?`if(vHP.y<.4&&${x}<${n(w-.03)}&&${y}<${n(d-.03)})discard;`:'')
+    +`if(vHP.y<${n(ch/H.s)}&&vHP.z>${n(H.d+cz/H.s)}&&dx<${n(H.door[1]+cw/H.s)})discard;`}
+function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
+  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;
+  m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
+    sh.fragmentShader='varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${roomCut(k)}}`)};
+  return houseMats[id]=seeThrough(m)}
+const campMat=campMats({THREE,seeThrough,tiled:c=>new THREE.MeshLambertMaterial({color:c,vertexColors:true})}),KIT={THREE,mat,campMat,roomMat:mat};
+let indoors=null;
+const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.h=new THREE.Group(),q=b.q={k:b.k,s:b.s,x,z,rot:p.rot,n:{reg:'g'},role:p===SH?'Storehouse':owner.get(p.id)==='You'?'home':owner.get(p.id)};b.y=I.heightAt(p.x,p.z);b.solids=[];
+  const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o)};
+  h.position.set(x,b.y,z);h.rotation.y=p.rot;b.shell=new THREE.Group();h.add(b.shell);const c=b.mesh=new THREE.Mesh(geo,houseMat(b.k,{map:m.map}));c.scale.setScalar(b.s);c.rotation.y=HOUSES[b.k].turn??-Math.PI/2;c.castShadow=c.receiveShadow=true;b.shell.add(c);scene.add(h);houseSolids(q,wall);shapeSolids(q,geo,wall)});
 for(const b of built)waits.push(stand(b));
+// the floors above the student are taken off, and the ones below show their outside
+const showFloor=(b,n)=>b.levels&&b.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n});
+// a room is made when the student comes near and drawn only close by; the house they are in opens up
+function stepHomes(){let now=null;for(const b of built){if(!b.h)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28){if(b.room)b.room.visible=false;continue}
+    if(!b.room){const r=buildRoom(KIT,b.q);b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g);b.shell.add(r.door)}b.room.visible=true;if(inRoom(b.q,me.x,me.z,b===indoors?.5:-.1))now=b}
+  if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
 // shows a plot as it is now: its owner's sign, lawn or bare earth, and the house (null for none)
-function showPlot(p,k){const i=built.findIndex(b=>b.p===p);if(i>=0&&built[i].k!==k){const b=built[i];built.splice(i,1);if(b.mesh)scene.remove(b.mesh);if(b.solid)dropSolid(b.solid)}
+function showPlot(p,k){const i=built.findIndex(b=>b.p===p);if(i>=0&&built[i].k!==k){const b=built[i];built.splice(i,1);if(b.h)scene.remove(b.h);(b.solids||[]).forEach(dropSolid);if(indoors===b){indoors=null;me.fl=0}}
   if(k&&!built.some(b=>b.p===p)){const b={p,k};measure(b);built.push(b);stand(b)}
   paintSign(I.PLOTS.indexOf(p));const r=Math.max(p.w,p.d)/2+4;paintGround(p.x-r,p.z-r,p.x+r,p.z+r);miniBase()}
 
@@ -180,7 +225,7 @@ const HATS=[['beanie',{main:'#c9962c',trim:'#5a2f1c'}],['cap',{main:'#26375a',tr
 function lookFor(key){const r=seed('look'+key),one=a=>a[r()*a.length|0],w=a=>{const[m,c]=one(a);return{m,c}};return{skin:one(SKIN),hair:one([...'ABCDEFGHILMO']),hairc:one(HAIRC),eyes:one([...'ABCDEF']),eyec:one(EYE),brows:one([...'ABCF']),nose:one([...'ABCDEF']),mouth:one([...'AACEF']),top:w(TOPS),bottom:w(LEGS),shoes:w(FEET),hat:r()<.3?w(HATS):null,eyewear:r()<.15?{m:'round',c:{main:'#26252c'}}:null,extra:null}}
 
 /* ---------- you ---------- */
-const me={x:0,z:98,y:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle',em:null,emT:0,n:0};scene.add(me.g);
+const me={x:0,z:98,y:0,fl:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle',em:null,emT:0,n:0};scene.add(me.g);
 const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.root);const setLook=()=>mine.set(lookFor('you'+me.n));
 me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
 function emote(e){me.em=e;me.emT=0;if(e==='wave')sim.waved()}
@@ -230,7 +275,7 @@ $('rich').onclick=()=>{purse.gold+=50000;info()};
 let fpsNow='';
 function info(){const p=myPlot(),u=p&&P.upkeep(home,today(),breaks);$('who').textContent=`${gold(purse.gold)} gold`;
   $('info').innerHTML=`${day(today())}${onBreak()?', school break':''}<br>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}<br>${fpsNow}`}
-function offer(){let b=null,m=2.6;for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}me.tag.visible=!b;   // it would stand in front of the sign
+function offer(){let b=null,m=2.6;if(!indoors)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}me.tag.visible=!b&&!indoors;   // it would stand in front of the sign
   const t=b?(b===SH?'Open the storehouse':b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
   if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
@@ -255,13 +300,13 @@ function step(dt,now){
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=run?7:4.55,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),k=1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
   if(I.walkable(nx,nz)){me.x=nx;me.z=nz}else if(I.walkable(nx,oz)){me.x=nx;me.vz*=.5}else if(I.walkable(ox,nz)){me.z=nz;me.vx*=.5}
-  const q=pushOut(me.x,me.z,.45);if(I.walkable(...q)){[me.x,me.z]=q}const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
+  const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes();const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
   if(Math.hypot(me.vx,me.vz)>.4){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
-  me.y=lerp(me.y,I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
+  me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
   const g=spd<.45?'idle':spd<5.6?'walk':'run';if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;const a=mine.clips[g];a.reset().play();cur.crossFadeTo(a,.22,false);cur=a}
   cur.timeScale=me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.6):1;mine.mixer.update(dt);
   if(me.em){me.emT+=dt;if(me.emT>2.4)me.em=null;else emotePose(mine.bones,me.em,me.emT,Math.min(1,me.emT/.2,(2.4-me.emT)/.25),me.yaw)}
-  const cx=me.x+Math.sin(camYaw)*11,cz=me.z+Math.cos(camYaw)*11,e=1-Math.pow(.002,dt);camera.position.lerp(T3.set(cx,Math.max(me.y+6.2,I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z);
+  const tall=camera.aspect<1,cd=indoors?(tall?9.5:7):11,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,e=1-Math.pow(.002,dt);camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z);
   camera.updateMatrixWorld();SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
@@ -270,5 +315,5 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/10
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
 camera.position.set(0,8,110);await Promise.all(waits);swap();$('load').classList.add('off');setCount(30);info();requestAnimationFrame(n=>{last=n;frame(n)});
-window.__isl={me,purse,home,mates,breaks,showPlot,SEE,I,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__isl={me,purse,home,mates,breaks,showPlot,SEE,I,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,stepHomes,HOUSES,get indoors(){return indoors},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script></body></html>

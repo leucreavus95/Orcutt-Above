@@ -211,7 +211,7 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
   // the sign over the door
   const sign=signFor(A,q.role);sign.position.set(X,T+.62,front+.22);sign.rotation.x=.06;
   door.add(sign);return{g,door}}
-function signFor(A,role){const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[role],128,38);
+function signFor(A,role){const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[role]||role,128,38,228);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.BoxGeometry(1.9,.53,.08),[0,1,2,3,4,5].map(i=>i===4?new THREE.MeshLambertMaterial({map:t}):A.mat('#4a3220')))}
 
 /* ---------- the larger buildings: empty rooms on every floor, with stairs between them ----------
