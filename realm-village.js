@@ -10,52 +10,91 @@
 import {makeKit} from './realm-campart.js';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
-   s: size in metres. w, d: half the outside. door: [middle, half its width, height].
+   s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
    room: [half width, half depth, middle z], round: a room with eight sides, hex: six.
    turn: turns the model so its door faces +z. wide: how much the foot of a thin tower is widened. */
 export const HOUSES={
-  'house-g1':{s:9.9, w:.36,d:.3, door:[0,.1,.29],  room:[.235,.19,-.02],wall:'#8a8a84',roof:'#3f8a4a'},   // inn
-  'house-g2':{s:9.8, w:.4, d:.32,door:[.01,.085,.25],room:[.262,.212,0],wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
-  'house-g3':{s:8.6, w:.39,d:.36,door:[.08,.095,.33],room:[.32,.25,.01],wall:'#d8c49a',roof:'#b0443c'},   // red-roofed cottage
-  'house-e1':{s:9.4, w:.4, d:.4, door:[-.07,.085,.28],room:[.25,.25,0],wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
-  'house-e2':{s:9.6, w:.44,d:.46,door:[.01,.08,.25],room:[.33,.33,0],round:1,wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
-  'house-t1':{s:8.6, w:.4, d:.36,door:[.01,.1,.34],room:[.28,.27,0],hex:1,wall:'#3a7a72',roof:'#a8743a'},   // boat house
-  'house-t2':{s:12.5,w:.28,d:.28,door:[0,.075,.27],room:[.2,.2,0],round:1,wall:'#eae6e0',roof:'#2a9a8a'},   // lighthouse
-  'house-l1':{s:8.6, w:.46,d:.48,door:[0,.095,.43],room:[.36,.38,0],hex:1,wall:'#d8c8a8',roof:'#e0a83a'},   // sun villa
-  'house-l2':{s:12,  w:.27,d:.27,door:[0,.075,.33],room:[.174,.174,0],round:1,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
-  'house-d1':{s:10.4,w:.3, d:.31,door:[.02,.11,.27],room:[.23,.23,0],round:1,wall:'#8a6ac0',roof:'#4a2a9a'},   // mushroom
-  'house-d2':{s:12.5,w:.33,d:.32,door:[.06,.09,.2], room:[.165,.155,0],wide:2.15,wall:'#34384a',roof:'#3a2a52'},   // crooked house
-  'house-s1':{s:8.8, w:.41,d:.42,door:[0,.11,.3], room:[.33,.32,0],wall:'#5a3a26',roof:'#eef4fa'},   // snowy log cabin
-  'house-s2':{s:14,  w:.31,d:.31,door:[0,.065,.18],room:[.22,.22,0],round:1,wall:'#8ec8ea',roof:'#eaf6ff'},   // ice dome
-  'house-a1':{s:8.6, w:.44,d:.35,door:[-.01,.105,.38],room:[.36,.25,0],wall:'#c8a878',roof:'#a03a34'},   // library
-  'house-a2':{s:9.6, w:.38,d:.38,door:[0,.1,.3],  room:[.27,.27,0],round:1,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
-// [style, what it is, size, tint] of each building, the most important first: where room is short, the last ones are left out
-export const TOWNS={
-  g:[['house-g1','library'],['house-g3','inn'],['house-g2','bakery'],['house-g3','smithy',.95,'#c9d3e6'],['house-g1','shop',.95,'#ffd9b8'],['house-g2','healer',.95,'#d8ecc8'],['house-g3','home',.92,'#e2f0c4']],
-  e:[['house-e1','smithy'],['house-e2','inn'],['house-e1','shop',.95,'#ffc9a8'],['house-e2','bakery',.92,'#d8b49a'],['house-e1','library',.92,'#c8c0e0'],['house-e2','healer',.9,'#ffd8a8'],['house-e2','home',.85,'#c8a8a0']],
-  t:[['house-t2','library'],['house-t1','inn'],['house-t1','shop',.96,'#ffd8b0'],['house-t1','bakery',.94,'#ffb8a8'],['house-t1','smithy',.96,'#b8c4d8'],['house-t2','healer',.9,'#c8f0e8'],['house-t1','home',.92,'#e8f0a8']],
-  l:[['house-l1','library'],['house-l1','inn',.95,'#ffe0d0'],['house-l2','healer'],['house-l1','shop',.93,'#d8e4ff'],['house-l2','smithy',.95,'#ffe6b8'],['house-l1','bakery',.92,'#ffd0a0'],['house-l2','home',.92,'#ffd0e0']],
-  d:[['house-d1','inn'],['house-d2','library'],['house-d1','shop',.95,'#ffb0b8'],['house-d1','bakery',.93,'#b8c8ff'],['house-d2','healer',.95,'#c0ffd8'],['house-d1','smithy',.95,'#b0a0a8'],['house-d1','home',.9,'#ffd8a0']],
-  s:[['house-s1','inn'],['house-s1','smithy',.96,'#c8d4ff'],['house-s2','library'],['house-s1','bakery',.94,'#ffd8b8'],['house-s2','healer',.92,'#d0ffe8'],['house-s1','shop',.95,'#e0c8c0'],['house-s1','home',.92,'#d0e8c8']],
-  a:[['house-a1','library'],['house-a2','healer'],['house-a1','inn',.95,'#ffd8c8'],['house-a2','shop',.95,'#ffdcc0'],['house-a1','bakery',.93,'#e0ecc0'],['house-a2','smithy',.95,'#b8c4e0'],['house-a2','home',.9,'#ffc8d0']]};
+  'house-g1':{s:9.9, out:[.43,.46],w:.36,d:.3, door:[0,.1,.29],  room:[.235,.19,-.02],wall:'#8a8a84',roof:'#3f8a4a'},   // inn
+  'house-g2':{s:9.8, out:[.5,.4],w:.4, d:.32,door:[.01,.085,.25],room:[.262,.212,0],wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
+  'house-g3':{s:8.6, out:[.5,.385],w:.39,d:.36,door:[.08,.095,.33],room:[.32,.25,.01],wall:'#d8c49a',roof:'#b0443c'},   // red-roofed cottage
+  'house-e1':{s:9.4, out:[.5,.5],w:.4, d:.4, door:[-.07,.085,.28],room:[.25,.25,0],wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
+  'house-e2':{s:9.6, out:[.5,.495],w:.44,d:.46,door:[.01,.08,.25],room:[.33,.33,0],round:1,wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
+  'house-t1':{s:8.6, out:[.5,.475],w:.4, d:.36,door:[.01,.1,.34],room:[.28,.27,0],hex:1,wall:'#3a7a72',roof:'#a8743a'},   // boat house
+  'house-t2':{s:12.5,out:[.32,.31],w:.28,d:.28,door:[0,.075,.27],room:[.2,.2,0],round:1,wall:'#eae6e0',roof:'#2a9a8a'},   // lighthouse
+  'house-l1':{s:8.6, out:[.5,.48],w:.46,d:.48,door:[0,.095,.43],room:[.36,.38,0],hex:1,wall:'#d8c8a8',roof:'#e0a83a'},   // sun villa
+  'house-l2':{s:12,  out:[.295,.255],w:.27,d:.27,door:[0,.075,.33],room:[.174,.174,0],round:1,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
+  'house-d1':{s:10.4,out:[.465,.46],w:.3, d:.31,door:[.02,.11,.27],room:[.23,.23,0],round:1,wall:'#8a6ac0',roof:'#4a2a9a'},   // mushroom
+  'house-d2':{s:12.5,out:[.485,.37],w:.33,d:.32,door:[.06,.09,.2], room:[.165,.155,0],wide:2.15,wall:'#34384a',roof:'#3a2a52'},   // crooked house
+  'house-s1':{s:8.8, out:[.5,.465],w:.41,d:.42,door:[0,.11,.3], room:[.33,.32,0],wall:'#5a3a26',roof:'#eef4fa'},   // snowy log cabin
+  'house-s2':{s:14,  out:[.325,.31],w:.31,d:.31,door:[0,.065,.18],room:[.22,.22,0],round:1,wall:'#8ec8ea',roof:'#eaf6ff'},   // ice dome
+  'house-a1':{s:8.6, out:[.5,.38],w:.44,d:.35,door:[-.01,.105,.38],room:[.36,.25,0],wall:'#c8a878',roof:'#a03a34'},   // library
+  'house-a2':{s:9.6, out:[.405,.41],w:.38,d:.38,door:[0,.1,.3],  room:[.27,.27,0],round:1,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 
 /* ---------- where they stand ----------
-   Round the square with their doors toward it, as close in as they fit, clear of roads, water, camps and each other.
-   Returns every house: {n, k, role, tint, s, x, z, rot, hw, hd} in world metres. */
-const IN=9.6;   // the square: the stall, the workbench and the ring stand here
-export function placeVillages({D,W2,M2,sampleLand,ROADS,PADS,CAMPS,roadDist}){const all=[];
-  for(const P of PADS){if(P.n.t!=='town')continue;const mine=[];
-    for(const[k,role,q=1,tint]of TOWNS[P.n.reg]||TOWNS.g){const H=HOUSES[k],s=H.s*q,hw=H.w*s,hd=H.d*s,R=Math.hypot(hw,hd)*.86;let best=null,bs=-1e9;
-      for(let d=IN+hd;d<31;d+=.9)for(let i=0;i<64;i++){const a=i/64*Math.PI*2,ux=Math.sin(a),uz=Math.cos(a),x=P.x+ux*d,z=P.z+uz*d;
-        const near=Math.min(9,...mine.map(o=>Math.hypot(o.x-x,o.z-z)-o.R-R));if(near<.9)continue;
-        if(CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+R+1.5)||PADS.some(o=>o!==P&&Math.hypot(o.x-x,o.z-z)<R+7))continue;
-        let ok=1,road=9;for(const[u,v]of[[-1,-1],[1,-1],[-1,1],[1,1],[0,1],[0,-1],[1,0],[-1,0]]){const px=x+uz*u*hw+ux*v*hd,pz=z-ux*u*hw+uz*v*hd;if(sampleLand(...M2(px,pz))<.68){ok=0;break}road=Math.min(road,roadDist(px,pz))}
-        // the step in front of the door stays free too
-        const fx=x-ux*(hd+2.2),fz=z-uz*(hd+2.2);if(!ok||road<2.5||sampleLand(...M2(fx,fz))<.66||mine.some(o=>Math.hypot(o.x-fx,o.z-fz)<o.R+1.1||Math.hypot(o.fx-x,o.fz-z)<R+1.1))continue;
-        const sc=-d+Math.min(near,2.2)*.6+Math.min(road,4)*.25;if(sc>bs){bs=sc;best={n:P.n,cx:P.x,cz:P.z,k,role,tint,s,x,z,fx,fz,rot:a+Math.PI,hw,hd,R}}}
-      if(best)mine.push(best)}
-    all.push(...mine)}
+   Round the square with their doors toward it, clear of roads, water, camps and each other. Two rules (Albert's):
+   houses never overlap, measured by the roof, not the walls; and every house has its own walkway, a stone path
+   from its door to the square, or into a road or a neighbour's walkway, with nothing standing on it.
+   Returns every house: {n, k, role, tint, s, x, z, rot, hw, hd, ox, oz, dx, dz, walk} in world metres; dx, dz is the door, walk the walkway's corners. */
+export const SQUARE=8.6,WALK=3.6,APART=1.8;   // how wide the square is, the shortest walkway, and the least space between two roofs
+// how far a spot is from a house's outline (0 when inside)
+export function boxGap(q,x,z){const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z;return Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-q.ox),Math.max(0,Math.abs(dx*s+dz*c)-q.oz))}
+/* LAYOUT: town: [style, role, size, tint, x, z, turn, [the walkway's corners after the door]] for each house, in metres from
+   the town's middle. Made by tools/village-layout.js, which takes seconds, so the answer is kept here. Run it again
+   after changing a house's size, a road, a camp or the coast. */
+export const LAYOUT={
+  // Orcutt Village sits on a point of the coast, so it is laid out by hand: a street east from the square
+  g0:[['house-g1','library',1,'',14.4,11.1,3.1,[[14.4,4.6],[7,2]]],
+    ['house-g3','inn',1,'',-4.1,-13.5,6.58,[[-1.9,-8.62],[0,0]]],
+    ['house-g2','bakery',1,'',16.6,-3.9,0.04,[[16.4,2.6],[7,2]]],
+    ['house-g3','smithy',.95,'#c9d3e6',28.2,-1.6,-0.06,[[28.6,4],[14.4,4.6]]],
+    ['house-g1','shop',.95,'#ffd9b8',25.3,11.4,3.2,[[25.3,4.6],[14.4,4.6]]],
+    ['house-g2','healer',.95,'#d8ecc8',36.6,10.4,3.05,[[36.6,4.8],[25.3,4.6]]]],
+  e2:[['house-e1','smithy',1,'',16.82,1.66,4.61,[[10.22,0.34],[0,0]]],
+    ['house-e2','inn',1,'',-3.31,-16.63,6.48,[[-1.9,-10.02],[0,0]]],
+    ['house-e1','shop',0.95,'#ffc9a8',-15.95,-4.84,7.56,[[-9.94,-2.36],[0,0]]],
+    ['house-e2','bakery',0.92,'#d8b49a',3.23,16.25,3.34,[[1.9,10.02],[0,0]]],
+    ['house-e1','library',0.92,'#c8c0e0',-12.25,12.25,9.04,[[-9.31,6.62],[0,0]]],
+    ['house-e2','healer',0.9,'#ffd8a8',15.03,-10.04,4.5,[[8.87,-11.27],[0,0]]],
+    ['house-e2','home',0.85,'#c8a8a0',-16.57,-16.57,7.47,[[-10.95,-14.38],[1.9,10.02]]]],
+  t1:[['house-t2','library',1,'',3.14,15.77,3.34,[[1.99,10],[0,0]]],
+    ['house-t1','inn',1,'',15.58,-4.73,5.01,[[9.79,-2.88],[0,0]]],
+    ['house-t1','shop',0.96,'#ffd8b0',-12.46,-10.23,7.17,[[-7.83,-6.53],[0,0]]],
+    ['house-t1','bakery',0.94,'#ffb8a8',4.66,-15.35,5.99,[[3.04,-9.74],[0,0]]],
+    ['house-t1','smithy',0.96,'#b8c4d8',14.23,14.23,4.73,[[8.31,14.4],[9.79,-2.88]]],
+    ['house-t2','healer',0.9,'#c8f0e8',-11.54,-21.6,7.57,[[-6.27,-20.08],[0,0]]],
+    ['house-t1','home',0.92,'#e8f0a8',26.23,2.58,4.61,[[20.49,2.1],[1.99,10]]]],
+  l2:[['house-l1','library',1,'',6.25,15.09,3.53,[[3.9,9.42],[0,0]]],
+    ['house-l1','inn',0.95,'#ffe0d0',15.81,3.15,4.52,[[10,1.99],[0,0]]],
+    ['house-l2','healer',1,'',-2.98,-14.97,6.48,[[-1.99,-10],[0,0]]],
+    ['house-l1','shop',0.93,'#d8e4ff',-16.04,0,7.85,[[-10.2,0],[0,0]]],
+    ['house-l2','smithy',0.95,'#ffe6b8',11.68,-9.58,5.4,[[7.88,-6.47],[0,0]]],
+    ['house-l1','bakery',0.92,'#ffd0a0',-11.31,11.31,9.04,[[-9.13,5.94],[0,0]]],
+    ['house-l2','home',0.92,'#ffd0e0',-12.34,-18.47,7.27,[[-8.32,-15.83],[-10.2,0]]]],
+  d1:[['house-d1','inn',1,'',1.66,-16.9,6.19,[[1.21,-10.13],[0,0]]],
+    ['house-d2','library',1,'',-16.74,-1.65,8.16,[[-10.64,-4.33],[0,0]]],
+    ['house-d1','shop',0.95,'#ffb0b8',16.21,-6.71,5.51,[[11.76,-1.91],[0,0]]],
+    ['house-d1','bakery',0.93,'#b8c8ff',29.67,-5.9,4.91,[[23.38,-4.45],[22.13,3.49]]],
+    ['house-d1','smithy',0.95,'#b0a0a8',-27.3,-11.31,8.66,[[-22.91,-16.17],[-19.54,-19.54]]],
+    ['house-d1','healer',0.9,'#ffd8a0',2.79,-28.37,7.76,[[9.09,-27.93],[11.91,-31.8]]]],
+  s2:[['house-s1','inn',1,'',-7.68,-14.37,6.77,[[-4.81,-9],[0,0]]],
+    ['house-s1','smithy',0.96,'#c8d4ff',16.13,0,4.71,[[10.2,0],[0,0]]],
+    ['house-s2','library',1,'',-25.78,7.82,8.15,[[-19.71,5.98],[0,0]]],
+    ['house-s1','bakery',0.94,'#ffd8b8',0,16.05,3.14,[[0,10.2],[0,0]]],
+    ['house-s2','healer',0.92,'#d0ffe8',19.37,-19.37,5.5,[[15.13,-15.13],[0,0]]],
+    ['house-s1','shop',0.95,'#e0c8c0',-8.15,-26.88,6.58,[[-6.44,-21.24],[15.13,-15.13]]],
+    ['house-s1','home',0.92,'#d0e8c8',-19.77,-19.77,7.47,[[-14.43,-17.61],[-6.44,-21.24]]]],
+  a2:[['house-a1','library',1,'',7.29,-13.64,5.79,[[4.73,-9.04],[0,0]]],
+    ['house-a2','healer',1,'',-16.06,-1.58,7.76,[[-10.15,-1],[0,0]]],
+    ['house-a1','inn',0.95,'#ffd8c8',-2.99,15.01,9.23,[[-1.91,10.02],[0,0]]],
+    ['house-a2','shop',0.95,'#ffdcc0',-6.1,-14.73,6.68,[[-3.9,-9.42],[0,0]]],
+    ['house-a1','bakery',0.93,'#e0ecc0',-16.26,8.69,7.94,[[-11.24,8.31],[0,0]]],
+    ['house-a2','smithy',0.95,'#b8c4e0',9.47,-22.86,4.32,[[4.16,-25.05],[0.04,-31.23]]],
+    ['house-a2','home',0.9,'#ffc8d0',-9.7,23.41,9.43,[[-9.74,17.87],[-11.24,8.31]]]]};
+export function placeVillages(PADS){const all=[];
+  for(const P of PADS)for(const[k,role,q,tint,x,z,rot,walk]of LAYOUT[P.n.id]||[]){const H=HOUSES[k],s=H.s*q,cs=Math.cos(rot),sn=Math.sin(rot),ox=H.out[0]*s,oz=H.out[1]*s,hd=H.d*s;
+    const o={n:P.n,cx:P.x,cz:P.z,k,role,tint,s,x:P.x+x,z:P.z+z,rot,hw:H.w*s,hd,ox,oz,R:Math.hypot(ox,oz)*.9};
+    o.dx=o.x+H.door[0]*s*cs+hd*sn;o.dz=o.z-H.door[0]*s*sn+hd*cs;o.walk=[[o.dx,o.dz],...walk.map(p=>[P.x+p[0],P.z+p[1]])];[o.fx,o.fz]=o.walk[1];all.push(o)}
   return all}
 
 /* ---------- a room ---------- */
