@@ -1,0 +1,356 @@
+"use strict";
+/* ================================================================
+   REALM STORY: the tutorial, the main quest and side quests of
+   Greenhollow, monster camps, the Gale Hollow labyrinth and the
+   journal. This file holds the rules, the words and the saves.
+   realm-camps.js and realm-maze.js draw the camps and the labyrinth
+   inside the 3D world and report back through window.__rlWorld.
+
+   Everything is saved in p.st:
+     tut   tutorial step, 'done' when finished
+     main  how many main steps are complete
+     flags story items: key, axe, tools
+     camp  per camp  {paid, k:{pack:1}, horn, re}
+     mz    per labyrinth {paid, k:{room:1}, hp, key, mill, fire, ...}
+     side  side quests
+     pick  a reward the student still has to choose
+   ================================================================ */
+
+/* ---------- who is who ---------- */
+const RL_CAST={
+  odette:{n:'Odette',r:'Librarian of Orcutt Village',eq:{skin:6,hair:5,hairc:10,eyes:1,face:1,brows:1,nose:1,head:'head-none',acc:'acc-glasses-round',top:'top-cardigan-green'}},
+  miller:{n:'Bram',r:'The miller',eq:{skin:3,hair:4,hairc:2,eyes:0,face:1,brows:2,nose:2,head:'head-fedora-tan',acc:'acc-none',top:'top-overalls'}},
+  jory:{n:'Jory',r:'Another Keeper',eq:{skin:4,hair:14,hairc:13,eyes:2,face:3,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-hood-uv'}},
+  farmer:{n:'Hazel',r:'Shepherd',eq:{skin:2,hair:10,hairc:9,eyes:1,face:1,brows:1,nose:1,head:'head-none',acc:'acc-scarf-red',top:'top-denim'}},
+  dot:{n:'Dot',r:'A very small inkling'}};
+const rlCastSVG=who=>who==='dot'?rlMonSVG('inkling','dark',false,{stage:true}):avatarSVG({...RL_CAST[who].eq,pet:'pet-none'},true);
+// the three first partners: an attacker, a defender and a healer
+const RL_FIRST=[['fox','Attacker','Hits hard and burns enemies.'],['turtle','Defender','Shields the team and takes the hits.'],['tree','Healer','Keeps everyone standing.']];
+
+/* ---------- monster camps ----------
+   Places are metres from the middle of the camp, with the gate at +z.
+   face: where the pack looks, in degrees (0 = toward the gate). */
+const RL_CAMPS={
+ g1:{r:9.5,cost:4,goal:'Free Bram, the miller',who:'miller',tower:0,packs:[
+   {n:'Gate guards',at:[0,4.6],face:0,lv:1,m:[['slime','wind'],['slime','wind']]},
+   {n:'Campfire crew',at:[-1.6,-3],face:200,lv:1,m:[['slime','water'],['wolf','wind'],['slime','wind']]}]},
+ g2:{r:11,cost:4,goal:'Free the brook-keepers',who:'farmer',tower:1,packs:[
+   {n:'Gate guards',at:[0,6],face:0,lv:2,m:[['slime','water'],['slime','water'],['owl','wind']]},
+   {n:'Campfire crew',at:[-3.2,-1.4],face:75,lv:2,m:[['slime','water'],['wolf','wind'],['slime','wind']]},
+   {n:'The captain',at:[4,-6],face:10,lv:3,cap:'Captain Puddle',m:[['slime','wind'],['slime','water'],['wolf','wind']]}]},
+ g4:{r:11.5,cost:4,goal:'Free the gardeners',who:'farmer',tower:1,packs:[
+   {n:'Gate guards',at:[0,6.4],face:0,lv:4,m:[['wolf','wind'],['treant','wind'],['wolf','wind']]},
+   {n:'Campfire crew',at:[-3.4,-1.4],face:75,lv:4,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
+   {n:'The captain',at:[4.2,-6.4],face:10,lv:5,cap:'Captain Mossback',m:[['treant','wind'],['golem','wind'],['owl','wind']]}]},
+ g7:{r:13,cost:6,goal:'Take the labyrinth key and free the villagers',who:'farmer',tower:1,packs:[
+   {n:'Gate guards',at:[0,7.6],face:0,lv:6,m:[['wolf','fire'],['golem','wind'],['wolf','fire']]},
+   {n:'Campfire crew',at:[-4.6,.2],face:75,lv:6,m:[['wolf','wind'],['owl','wind'],['treant','wind'],['owl','wind']]},
+   {n:'Archers’ row',at:[5.4,-.6],face:-60,lv:6,m:[['owl','wind'],['slime','water'],['owl','wind']]},
+   {n:'The captain',at:[1.6,-8.4],face:0,lv:7,cap:'Captain Briar',m:[['golem','wind'],['wolf','fire'],['treant','wind']]}]}};
+const rlIsCamp=id=>!!RL_CAMPS[id];
+
+/* ---------- labyrinths ----------
+   Rooms sit on a grid (col,row), row 0 at the entrance. */
+const RL_MAZE={g6:{n:'Gale Hollow',cost:6,
+  rooms:{in:{c:0,r:0,n:'Entrance'},wind:{c:1,r:0,n:'Wind hall'},chest:{c:2,r:0,n:'Treasure'},nest:{c:0,r:1,n:'Owl nest'},guard:{c:1,r:1,n:'Guard room'},fire:{c:2,r:1,n:'Campfire'},
+    key:{c:0,r:2,n:'Feather key'},bridge:{c:1,r:2,n:'Rope bridge'},mill:{c:2,r:2,n:'Windmill'},gate:{c:3,r:2,n:'Locked gate'},hidden:{c:2,r:3,n:'Hidden room'},warden:{c:3,r:3,n:'Warden'}},
+  links:[['in','wind'],['in','nest'],['nest','key'],['key','bridge'],['wind','guard'],['guard','bridge'],['guard','fire'],['fire','mill'],['fire','chest','ask'],['mill','hidden','crack'],['mill','gate','lock'],['gate','warden','pack']],
+  packs:{nest:{n:'Sleeping owls',lv:5,sleep:1,m:[['owl','wind'],['owl','wind'],['owl','wind']]},guard:{n:'Hollow guards',lv:5,m:[['wolf','wind'],['slime','wind'],['wolf','wind']]},
+    bridge:{n:'Bridge patrol',lv:5,walk:1,m:[['slime','water'],['owl','wind'],['wolf','wind']]},gate:{n:'Gate keepers',lv:6,m:[['golem','wind'],['owl','wind'],['treant','wind']]},
+    warden:{n:'The Gale Warden',lv:8,boss:1,m:[['owl','wind'],['owl','wind'],['owl','wind']]}}}};
+
+/* ---------- the main quest ---------- */
+const RL_MAIN=[
+ {id:'brook',node:'g2',n:'Voices at the Brook',d:'Monsters hold the brook-keepers at Whispering Brook. Clear the camp and open the cage.',rw:{xp:70,gold:800,gems:30},pick:'a',scene:'brook'},
+ {id:'grove',node:'g4',n:'The Trampled Grove',d:'The gardeners of Sprout Grove are missing. Find them in the camp there.',rw:{xp:120,gold:1200,tomes:1},pick:'b',scene:'grove'},
+ {id:'thicket',node:'g7',n:'The Thicket Stronghold',d:'Captain Briar carries the key to Gale Hollow. Break into the stronghold at Bramble Thicket.',rw:{xp:160,gems:50,tomes:1},flag:'key',item:'Key to Gale Hollow',scene:'thicket'},
+ {id:'hollow',node:'g6',n:'Into Gale Hollow',d:'Thornback heals through his roots. The axe that can cut them lies deep in the labyrinth.',rw:{xp:200,gems:60,essence:['any',12],gear:'rare',set:'thornwood'},flag:'axe',item:'Root-cutter axe',scene:'hollow'},
+ {id:'thorn',node:'g8',n:'The First Chapter',d:'Thornback the Elder sleeps on the first lost chapter. Cut his roots, then bring him down.',rw:{xp:200,gems:150,gold:3000},pick:'c',flag:'ch1',item:'Lost chapter 1: The Meadow That Remembered',scene:'thorn'}];
+// the first region's battle set (Thornwood) comes from the story; trinkets come from the side of it
+const RL_PICKS={gift:{r:'rare',o:[[6,'atk','thornwood']]},a:{r:'rare',o:[[9,'cr','thornwood'],[8,'def','thornwood'],[7,'hp','thornwood']]},b:{r:'rare',o:[[1,'spd','swift'],[3,'cr','blade'],[5,'hpP','vigor']]},c:{r:'epic',o:[[11,'spd','thornwood'],[8,'def','thornwood'],[10,'hpP','thornwood']]},belt:{r:'rare',o:[[2,'def','swift'],[4,'hp','swift'],[1,'defP','guard']]}};
+const RL_SIDE={
+ miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900,tomes:1,gems:20},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
+ fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700,gems:20},pick:'belt'}};
+const RL_PRINTS=[[318,1034],[299,1026],[281,1036],[279,1058],[296,1074]];   // footprints on the map, the last one is the cellar
+
+/* ---------- scenes ---------- */
+const RL_TALK={
+ start:[['odette','There you are. Quick, look at this page before it goes.'],['odette','See? The words are fading. Something called the Blank is wiping our stories away, one line at a time.'],['odette','When a story is wiped, everyone in it is gone too. The champions fell out first.'],['odette','You can still read them. That makes you a Keeper, and I think you are the last one.'],['odette','Three names are left on this page. Read one out loud. Who do you call?']],
+ pick2:[['odette','It worked! They walked right off the page.'],['odette','A slime has followed the smell of ink into the village. Try a fight. Tap your attack, then tap the slime.']],
+ slime2:[['odette','Well done. A bigger one is coming.'],['odette','Your champion also has a strong skill. When you use it, a question appears. Answer it right and the skill hits at full power.']],
+ void:[['odette','The road! It was here this morning. The Blank has wiped it away.'],['dot','Um. Hello. Please don’t step on me.'],['odette','An inkling! Those are made of the Blank’s own ink. Stay back.'],['dot','I’m Dot. I’m only one sentence long. I don’t want to erase anything. I can draw. Look!'],['dot','There. One road. I can help you read, too. There are two more names on that page.']],
+ back:[['odette','Three champions: one to attack, one to defend, one to heal. That is a real team.'],['odette','Now hurry. Monsters took Bram the miller to a camp on the Meadow Path.'],['dot','Tip! If a pack isn’t looking at you, walk up behind it. Your team gets to go first.']],
+ miller:[['miller','You broke in for me? Thank you, Keeper. They wanted my windmill.'],['miller','Take this weapon. I carved it from thornwood myself. Give it to whoever needs it most.']],
+ open:[['odette','Bram is home safe. Here is your journal. It always shows your next step.'],['odette','More people are trapped in camps like that one. Start at Whispering Brook.'],['dot','And I’m coming too. Somebody has to draw the roads.']],
+ brook:[['farmer','You found us! They kept asking where the old stories are buried.'],['dot','Buried? Stories are buried?'],['farmer','Seven chapters. One under each land. Something big sleeps on ours.']],
+ grove:[['farmer','The one you want is Thornback. He was a kind old tree once. Then his story got wiped.'],['farmer','He heals through his roots. You will need the root-cutter axe from Gale Hollow, and the key is in the stronghold at Bramble Thicket.']],
+ thicket:[['jory','Hey! That key was mine. I’m Jory. I’m a Keeper too, a faster one.'],['dot','Odette said there was only one Keeper left.'],['jory','Odette says a lot of things. Fine, take the key. See you at the end of the maze.']],
+ hollow:[['dot','You got it! The axe that cuts Thornback’s roots.'],['odette','Then it is time. Go to Thornback Den. Cut both roots first, or he will keep healing.']],
+ thorn:[['odette','The first chapter, The Meadow That Remembered! Look, the words are staying on the page.'],['jory','You beat him? Huh. I went to the coast already. Try to keep up.'],['dot','Keeper? The chapter has a line missing. It looks like the same size as me.'],['odette','The roads to Emberpeak and Tidecrest are open. Six chapters to go.']],
+ cellar:[['dot','The footprints stop at a cellar door.'],['miller','Ah. You found my secret. I used to be a woodcutter. Take my tools. You will need them to gather wood, ore and herbs.']],
+ foldwin:[['farmer','I knew that one ate too quietly. Pick something from my chest. You earned it.']]};
+
+/* ---------- save state ---------- */
+function rlSt(p){
+  if(p.st)return p.st;
+  const st=p.st={tut:p.started?'done':0,main:0,flags:{},camp:{},mz:{},side:{},pick:null};
+  if(p.started){ // a save from before the story: what they already beat counts, without paying twice
+    while(st.main<RL_MAIN.length&&p.clr[RL_MAIN[st.main].node]){if(RL_MAIN[st.main].flag)st.flags[RL_MAIN[st.main].flag]=1;st.main++}
+    for(const M of RL_MAIN)if(M.flag&&p.clr[M.node])st.flags[M.flag]=1;
+  }
+  return st}
+const rlCampSt=(p,id)=>{const c=rlSt(p).camp;return c[id]||(c[id]={k:{}})};
+const rlMazeSt=(p,id)=>{const c=rlSt(p).mz;return c[id]||(c[id]={k:{},hp:{},seen:{in:1}})};
+const rlTut=p=>{const t=rlSt(p).tut;return t==='done'?0:t||0};   // 1 to 5 while the tutorial runs
+// one cleared camp a day is taken back by monsters; it pays once
+function rlRetaken(p){const st=rlSt(p),day=rlDay();if(!st.raid||st.raid.d!==day){const L=Object.keys(RL_CAMPS).filter(id=>p.clr[id]);if(!L.length||st.main<1)return null;const r=rlSeed('raid'+day+(ui.sId||''));st.raid={d:day,id:L[Math.floor(r()*L.length)],c:0}}return st.raid.c?null:st.raid.id}
+const rlCampOpen=(p,id)=>!p.clr[id]||rlCampSt(p,id).re;           // still to be fought for
+const rlPackLeft=(p,id)=>RL_CAMPS[id].packs.map((q,i)=>i).filter(i=>!rlCampSt(p,id).k[i]);
+
+/* ---------- building the fights ---------- */
+function rlPackUnits(q,lvUp){const L=q.lv+(lvUp||0);
+  return q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u})}
+const rlTeamUnits=p=>p.team.filter(id=>p.heroes[id]).map(id=>rlHeroUnit(p,id));
+function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||!C)return{ok:false};
+  if(!p.team.length)return{ok:false,msg:'Add creatures to your team first (Creatures tab).'};
+  const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
+  const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),up=st.re?Math.max(0,rlTeamLv(p)-lv):0;
+  rlUI().node=null;
+  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:'wind',loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p),packs.map(q=>rlPackUnits(q,up)),{first:how==='sneak'?'a':how==='horn'?'e':null});
+  return{ok:true}}
+const rlTeamLv=p=>p.team.length?Math.round(p.team.reduce((a,id)=>a+(p.heroes[id]?p.heroes[id].lv:1),0)/p.team.length):1;
+function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add creatures to your team first.'};
+  const up=z.tier!=null?RL_DUNGEON_TIERS[z.tier].lv-6:0,team=rlTeamUnits(p);team.forEach(u=>{u.hp0=z.hp[u.id]==null?1:z.hp[u.id]});
+  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:'wind',loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlPackUnits(q,up)],{first:how==='sneak'?'a':null});
+  return{ok:true}}
+// Thornback: two roots feed him until they are cut
+const _rlEncounter=rlEncounter;
+rlEncounter=function(id,o){const enc=_rlEncounter(id,o);if(id!=='g8')return enc;const p=typeof P_==='function'?P_():null,axe=!p||rlSt(p).flags.axe;
+  const w=enc.waves[1],boss=w.find(u=>u.boss);boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*1.15),atk:rlR1(boss.stats.atk*1.15)};boss.rootHeal=.05;boss.warns=1;
+  const root=()=>{const u=rlMonUnit('root','wind',enc.lv);u.inert=1;if(!axe)u.stats.hp*=3;return u};
+  enc.waves[1]=[boss,root(),root()];return enc};
+RL_MON.root={n:'Thornback’s root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
+const _crMonGet=crMonGet;
+crMonGet=function(type,el,s){if(type!=='root')return _crMonGet(type,el,s);
+  return CR_CACHE.root||(CR_CACHE.root={box:[52,70,188,228],top:[120,72],art:`<g stroke="#2c1a0c" stroke-width="4" stroke-linejoin="round"><path d="M66 228 C60 190 88 176 84 140 C80 110 100 84 122 72 C116 100 132 116 130 142 C128 178 158 186 172 228Z" fill="#6b4a2e"/><path d="M52 228 C58 206 76 206 88 214 L96 228Z M146 228 C150 204 176 202 188 228Z" fill="#5a3a22"/><path d="M122 72 C136 76 146 90 144 106 C132 104 122 92 122 72Z" fill="#7fae3f"/><path d="M84 140 C66 136 58 122 60 108 C74 110 86 122 84 140Z" fill="#7fae3f"/></g><path d="M98 216 C94 186 108 172 106 146 M124 218 C122 192 114 172 118 130" stroke="#3f2814" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#d8ff5a"><circle cx="110" cy="160" r="4"/><circle cx="102" cy="190" r="3"/><circle cx="122" cy="186" r="3"/></g>`})};
+
+/* ---------- after a fight ---------- */
+function rlStoryEnd(s,p,b,won,left){const c=b.ctx,st=rlSt(p);
+  if(!won&&!left&&c.cost){p.energy+=c.cost;b.ctx.loseNote='Your energy is back.'+(c.node==='g8'?' Thornback heals while his roots live, so cut both roots first.':'')}
+  if(c.tut){if(won){st.tut=c.tut+1;if(c.tut===2)rlScene('slime2')}else RL3.cmd={k:'back'}}
+  else if(c.camp){const C=rlCampSt(p,c.camp);if(won){c.packs.forEach(i=>{C.k[i]=1});C.horn=0}else{C.horn=0;RL3.cmd={k:'gate',id:c.camp}}}
+  else if(c.maze){const z=rlMazeSt(p,c.maze);
+    if(won){z.k[c.room]=1;z.ask=0;b.B.side[0].forEach(u=>{z.hp[u.id]=Math.min(1,Math.max(0,u.alive?u.hp/u.maxHp:0)+.2)});if(c.room==='warden')rlMazeDone(p,c.maze,b.res)}
+    else{for(const id of p.team)z.hp[id]=Math.max(.8,z.hp[id]||0);RL3.cmd={k:'maze',id:c.maze,at:z.fire?'fire':'in'}}}
+  else if(c.fold){const f=st.side.fold||(st.side.fold={});if(won){f.done=1;rlScene('foldwin');rlSidePay(p,'fold')}}
+  rlStoryTick(p)}
+// the cage is open: the camp is won
+function rlCampWon(id){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id).length)return'Beat every pack first. The captain has the key to the cage.';
+  const st=rlSt(p),re=C.re,first=!p.clr[id];
+  p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{}};rlQ(p,'win',{node:id});
+  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:500+RL_N[id].lv*150};rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop.',got:rlReward(p,rw)});
+    if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';rlScene('open',{end:()=>{rlUI().v='quests';render()}})}})}}
+  else if(re){st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you.',got:rlReward(p,{gems:15,gold:1200,tomes:1})})}
+  rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return''}
+function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
+  if(tier==null){p.clr[id]=(p.clr[id]||0)+1}
+  else{p.clr[id]=(p.clr[id]||0)+1;p.clr[id+':'+tier]=1;const e=6+tier*6,g=rlGearNew(p,{r:rlDropRarity(RL_DUNGEON_TIERS[tier].lv,14+tier*4),set:rlRand(RL_DUNGEON[id].sets)});p.ess.any+=e;p.tomes++;if(res)res.items.push({k:'ess',el:'any',v:e},{k:'gear',g},{k:'tomes',v:1})}
+  rlQ(p,'dungeon',{node:id});rlQ(p,'win',{node:id});st.mz[id]={k:{},hp:{},seen:{in:1}};RL3.cmd={k:'mazeOut',id}}
+
+/* ---------- main steps and side quests ---------- */
+function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
+  const M=RL_MAIN[st.main];if(!M||!p.clr[M.node])return;
+  st.main++;if(M.flag)st.flags[M.flag]=1;if(M.pick)st.pick={k:M.pick,n:M.n};
+  rlScene(M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
+  if(st.pick)rlScene({pick:1});
+  if(!st.pick)rlStoryTick(p)}
+function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]=1;const got=rlReward(p,Q.rw);if(Q.pick&&!st.pick)st.pick={k:Q.pick,n:Q.n};
+  rlScene({card:1,t:'Side quest complete',s:Q.n,item:Q.item,got});if(st.pick)rlScene({pick:1})}
+const rlSideOpen=(p,k)=>{const st=rlSt(p);if(st.tut!=='done'||(st.side[k]||{}).done)return false;return k==='miller'?true:st.main>=2};
+function rlNext(p){const st=rlSt(p),t=rlTut(p);
+  if(t)return[null,{n:'A Page Goes Blank',d:'Walk to Odette. She is waiting outside the library.',at:'odette'},{n:'A Page Goes Blank',d:'Walk to the slime to fight it.',at:'slime1'},{n:'A Page Goes Blank',d:'A bigger slime is coming. Use your strong skill.',at:'slime2'},{n:'A Page Goes Blank',d:'Follow the road out of the village.',at:'void'},{n:'The Miller’s Cage',d:'Clear the camp on the Meadow Path and free Bram.',at:'g1'}][t];
+  const M=RL_MAIN[st.main];if(M)return{n:M.n,d:M.d,at:M.node};
+  const N=RL_NODES.find(n=>n.t==='boss'&&!p.clr[n.id]&&rlNodeOpen(p,n.id));
+  return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Try the Tower of Trials.',at:'g0'}}
+
+/* ---------- things the student walks into ---------- */
+const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
+function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.push(Object.assign({id,x:xy[0],y:xy[1],kind},o));
+  const mon=(id,el)=>({svg:rl3dSvg('m'+id+el,()=>rlMonSVG(id,el,false,{stage:true})),mon:{id,el}});
+  add('odette',RL_TUTP.odette,'npc',{svg:rl3dSvg('c-odette',()=>rlCastSVG('odette')),label:'Odette',hot:t===1});
+  if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
+  if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
+  if(t>=1&&t<=4)add('void',RL_TUTP.void,'void',{hot:t===4});
+  if(rlSideOpen(p,'miller')){const n=(st.side.miller||{}).s||0;RL_PRINTS.slice(0,n+1).forEach((q,i)=>add('print'+i,q,i===RL_PRINTS.length-1?'cellar':'print',{hot:i===n,to:RL_PRINTS[i+1]||null}))}
+  if(rlSideOpen(p,'fold'))add('fold',RL_FOLD,'fold',{wolf:rlFoldWolf(),label:'Hazel’s fold'});
+  return out}
+const RL_FOLD=[520,1080],rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
+function rlTouch(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b||RLSC.on)return{ok:false};
+  if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else if(t)rlScene({talk:[['odette',rlNext(p).d]]});else rlScene({talk:[['odette',rlOdette(p)]]});rlSceneShow();return{ok:true}}
+  if((id==='slime1'&&t===2)||(id==='slime2'&&t===3)){const big=t===3,u=rlMonUnit('slime',big?'water':'wind',1,{name:big?'Bigger slime':'Lost slime'});u.stats={...u.stats,hp:Math.round(u.stats.hp*(big?1.7:.8)),atk:rlR1(u.stats.atk*(big?.8:.5))};
+    const T=rlTeamUnits(p);rlStartBattle(s,p,{lv:1,xpx:.35,kind:'battle',tut:t,reg:'g',title:big?'A bigger slime':'Your first fight',el:'wind',loseNote:'Catch your breath and try again.'},T,[[u]],{first:'a',noSkills:!big});return{ok:true}}
+  if(id==='void'){if(t!==4){return{ok:false,msg:'The road ahead is blank. Something wiped it away.'}}
+    rlScene('void',{end:()=>{const got=RL_FIRST.map(x=>x[0]).filter(h=>rlAddHero(p,h));got.forEach(h=>{if(!p.team.includes(h)&&p.team.length<4)p.team.push(h)});p.slots=null;st.tut=5;rlScene({card:1,t:'Two champions return',heroes:got});rlScene('back');rlSave(s.id);rl3dPush()}});rlSceneShow();return{ok:true}}
+  if(/^print/.test(id)){const n=+id.slice(5),q=st.side.miller||(st.side.miller={s:0});if(n!==(q.s||0))return{ok:false};
+    if(n<RL_PRINTS.length-1){q.s=n+1;rlSave(s.id);rl3dPush();return{ok:false,msg:n?'More footprints. Keep going.':'Fresh footprints, dusty with flour.'}}
+    q.done=1;rlScene('cellar',{end:()=>{rlSidePay(p,'miller');rlSave(s.id);rl3dPush()}});rlSceneShow();return{ok:true}}
+  if(/^sheep/.test(id)){const n=+id.slice(5);rlScene({talk:[['farmer','Is that the one? Watch how it eats, and look at its tail.']],opts:[['Yes, that is the wolf',()=>rlFoldFight(n===rlFoldWolf())],['No, let me look again',()=>{}]]});rlSceneShow();return{ok:true}}
+  return{ok:false}}
+function rlOdette(p){const N=rlNext(p),st=rlSt(p);return st.main>=RL_MAIN.length?'You saved the first chapter. '+N.d:N.d}
+function rlFoldFight(right){const s=S(ui.sId),p=P_(),w=rlMonUnit('wolf','fire',5,{elite:true,name:'Wolf in wool'}),m=()=>rlMonUnit('wolf','wind',4);
+  rlStartBattle(s,p,{lv:5,kind:'elite',fold:1,reg:'g',title:right?'You found the wolf':'Wrong sheep! The wolf jumps first',el:'wind',loseNote:'The wolf hides among the sheep again.'},rlTeamUnits(p),[[w,m()]],{first:right?'a':'e'})}
+
+/* ---------- labyrinth: what the student does inside ---------- */
+function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg:m}};
+  if(act==='see'){if(z.seen[arg])return{ok:false};z.seen[arg]=1;rlSave(ui.sId);return{ok:true}}
+  if(act==='key'){if(z.key)return{ok:false};z.key=1;return done('You found the feather key. It opens the locked gate past the windmill.')}
+  if(act==='mill'){if(z.mill)return{ok:false};z.mill=1;return done('The windmill turns. The wind drops, and cold air whistles through a crack in the wall.')}
+  if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The cracked wall crumbles. A hidden room!')}
+  if(act==='lock'){if(!z.key)return{ok:false,msg:'Locked. The keyhole is shaped like a feather.'};if(z.open)return{ok:false};z.open=1;return done('The feather key turns. The gate is open.')}
+  if(act==='fire'){if(z.fire)return{ok:false};z.fire=1;for(const h of p.team)z.hp[h]=Math.min(1,(z.hp[h]==null?1:z.hp[h])+.8);return done('Your team rests by the fire and feels much better. If you lose, you wake up here.')}
+  if(act==='ask'){if(z.door)return{ok:false};if(z.ask)return{ok:false,msg:'The door is asleep. It will ask again after your next win.'};
+    const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);
+    rlScene({q,end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});z.door=1}else z.ask=1;rlSave(ui.sId);rl3dPush();rl3dSay(ok?'The stone door grinds open.':'Wrong. The door falls asleep until your next win.')}});rlSceneShow();return{ok:true}}
+  if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{gems:z.tier==null?40:10,tomes:1,gold:1000*(t+1)}:{gold:250*(t+1)};
+    if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'Hidden room':'Treasure room',s:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+  return{ok:false}}
+const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
+
+/* ---------- the scene player ----------
+   Scenes wait in line and play one at a time over the world, never over a fight. */
+const RLSC={q:[],on:null,el:null};
+function rlScene(k,o){RLSC.q.push(Object.assign(typeof k==='string'?{talk:RL_TALK[k]}:k,o))}
+const rlSceneOk=()=>ui.mode==='student'&&ui.sTab==='realm'&&!rlUI().b&&!rlPaused();
+function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';return}
+  const p=P_();if(p&&!RLSC.on&&!RLSC.q.length&&rlSt(p).pick)RLSC.q.push({pick:1});
+  if(!RLSC.on){do RLSC.on=RLSC.q.shift()||null;while(RLSC.on&&RLSC.on.pick&&!(p&&rlSt(p).pick));if(RLSC.on)RLSC.on.i=0;rlSceneDraw()}else if(RLSC.el)RLSC.el.style.display='';
+  try{RL3.f&&RL3.f.contentWindow.__rlHold&&RL3.f.contentWindow.__rlHold(!!RLSC.on)}catch(e){}}
+function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p=P_();if(p)rlStoryTick(p);rlSave(ui.sId);rlSceneShow();if(!RLSC.on)render()}
+function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}"><span class="rar ${i.g.r}">${i.g.r}</span><b>${RL_SETS[i.g.set].n} ${RL_SLOTS[i.g.s].n}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${{ess:'essence',XP:'XP for each champion'}[i.k]||i.k}</span></div>`).join('')}</div>`}
+function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();RLSC.el=null}return}
+  if(!el){el=RLSC.el=document.createElement('div');el.className='rl-scene';document.body.appendChild(el)}
+  el.style.display='';const p=P_();let h='',cls='';
+  if(c.talk&&c.i<c.talk.length){const[w,t]=c.talk[c.i],W=RL_CAST[w],last=c.i===c.talk.length-1;
+    const more=last&&(c.opts||c.ask);
+    h=`<div class="rl-say"><div class="rl-face ${w}">${rlCastSVG(w)}</div><div class="rl-words"><p class="rl-kicker">${W.n} · ${W.r}</p><p class="rl-line">${esc(t)}</p>${last&&c.ask==='first'?rlFirstHTML():last&&c.ask==='charm'?rlCharmHTML(p):last&&c.opts?`<div class="row">${c.opts.map((o,i)=>`<button class="btn${i?'':' pri'}" data-a="rlScOpt" data-v="${i}">${esc(o[0])}</button>`).join('')}</div>`:''}${more?'':`<div class="row rl-saynext"><span class="muted">${c.i+1} / ${c.talk.length}</span><button class="btn pri" data-a="rlScNext">${last?'Continue':'Next'}</button></div>`}</div></div>`;cls='low'}
+  else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.item?`<p class="rl-item">${esc(c.item)}</p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-a="rlScNext">Continue</button></div>`;
+  else if(c.pick)h=rlPickHTML(p,c);
+  else if(c.q)h=`<div class="rl-card"><p class="rl-kicker">The stone door asks</p><div class="q"><small>${esc(c.q.topic)}</small>${c.q.q}</div><div class="choices">${c.q.choices.map((x,i)=>`<button class="choice" data-a="rlScAns" data-v="${i}">${esc(x)}</button>`).join('')}</div></div>`;
+  el.className='rl-scene modal '+cls;el.innerHTML=h;const b=el.querySelector('.btn.pri');if(b)setTimeout(()=>{try{b.focus({preventScroll:true})}catch(e){}},30)}
+const rlTrioCard=(id,act)=>{const F=RL_FIRST.find(x=>x[0]===id)||[id,RL_ROLE[RL_H[id].role],''],n=esc(crName(id,1)),I=`<div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false,lv:1})}</div><b>${n}</b><span class="rl-kicker">${F[1]}</span><span class="muted">${F[2]}</span>`;return act?`<button class="rl-tri" data-a="${act}" data-v="${id}">${I}<span class="btn pri">Call ${n}</span></button>`:`<div class="rl-tri">${I}</div>`};
+const rlFirstHTML=()=>`<div class="rl-trio">${RL_FIRST.map(x=>rlTrioCard(x[0],'rlFirst')).join('')}</div><p class="muted">The other two come back soon.</p>`;
+const rlWho=p=>p.team.map(id=>`<button class="rl-tri small" data-a="rlGive" data-v="${id}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><b>${esc(crName(id,p.heroes[id].lv))}</b><span class="muted">${RL_ROLE[RL_H[id].role]}</span></button>`).join('');
+const rlCharmHTML=p=>`<p class="muted">A weapon raises attack. Who gets it?</p><div class="rl-trio">${rlWho(p)}</div>`;
+function rlPickGear(p,k,i){const P=RL_PICKS[k],[slot,m,set]=P.o[i],g=rlGearNew(p,{slot,r:P.r,set});if(g.m!==m){g.m=m;const have=new Set(g.sub.map(q=>q[0]));g.sub.forEach(q=>{if(q[0]===m){q[0]=RL_SUBKEYS.find(x=>x!==m&&!have.has(x));q[1]=rlRollSub(q[0],RL_SLOTS[slot].bg)}})}return g}
+function rlPickHTML(p,c){const k=rlSt(p).pick;
+  if(c.g)return`<div class="rl-card"><p class="rl-kicker">${RL_SETS[c.g.set].n} ${RL_SLOTS[c.g.s].n}</p><h3>Who wears it?</h3><div class="rl-trio">${rlWho(p)}</div><button class="btn" data-a="rlGive" data-v="">Keep it in the bag</button></div>`;
+  const P=RL_PICKS[k.k];return`<div class="rl-card"><p class="rl-kicker">${esc(k.n)}</p><h3>Choose one reward</h3><div class="rl-trio">${P.o.map(([s,m,set],i)=>`<button class="rl-tri gear ${P.r}" data-a="rlPickR" data-v="${i}"><span class="rar ${P.r}">${P.r}</span><b>${RL_SETS[set].n} ${RL_SLOTS[s].n}</b><span>${RL_STAT[m].n} +${Math.round(RL_GSTAT[m].main[0]*10)/10}${RL_STAT[m].p?'%':''}</span><span class="muted">${{atk:'For an attacker',def:'For a defender',defP:'For a defender',hp:'For anyone who gets hit a lot',hpP:'For a healer or a defender',spd:'More turns for anyone',cr:'More critical hits'}[m]}</span><span class="muted">${RL_SETS[set].pcs} pieces: ${RL_SETS[set].d}</span></button>`).join('')}</div></div>`}
+function rlEquipTo(p,hid,g){rlEquip(p,hid,g.i);rlQ(p,'equip',{})}
+
+/* ---------- buttons ---------- */
+Object.assign(REALM_ACTIONS,{
+  rlBegin(){const s=S(ui.sId),p=P_(),c=rlCfg();if(p.started)return;p.started=true;p.gems+=c.startGems;p.energy=c.energyMax;p.st=null;const st=rlSt(p);st.tut=1;st.main=0;RL3.cmd={k:'start'};rlVisit(p,'g0');rlSave(s.id);rlUI().v='world';render()},
+  rlTutSkip(){const s=S(ui.sId),p=P_(),c=rlCfg();if(!c.tutSkip)return;if(!p.started){p.started=true;p.gems+=c.startGems;p.energy=c.energyMax}rlSt(p);
+    RL_FIRST.forEach(x=>rlAddHero(p,x[0]));p.team=RL_FIRST.map(x=>x[0]);p.slots=null;const g=rlPickGear(p,'gift',0);rlEquipTo(p,'fox',g);p.st.tut='done';p.clr.g1=p.clr.g1||1;RLSC.q=[];RLSC.on=null;rlSceneDraw();rlVisit(p,'g0');rlVisit(p,'g1');rlSave(s.id);rlUI().v='world';render()},
+  rlScNext(){const c=RLSC.on;if(!c)return;if(c.talk&&c.i<c.talk.length-1){c.i++;rlSceneDraw();return}rlSceneEnd()},
+  rlScOpt(d){const c=RLSC.on;if(!c||!c.opts)return;const f=c.opts[+d.v][1];rlSceneEnd();f()},
+  rlFirst(d){const p=P_(),st=rlSt(p);if(st.tut!==1||!RL_FIRST.some(x=>x[0]===d.v))return;rlAddHero(p,d.v);p.team=[d.v];p.slots=null;st.tut=2;rlScene('pick2');rlSceneEnd();rl3dPush()},
+  rlGive(d){const c=RLSC.on,p=P_();if(!c)return;if(c.ask==='charm'){rlEquipTo(p,d.v,rlPickGear(p,'gift',0));rlSceneEnd();return}
+    if(c.pick&&c.g){if(d.v)rlEquipTo(p,d.v,c.g);rlSceneEnd()}},
+  rlPickR(d){const c=RLSC.on,p=P_(),st=rlSt(p);if(!c||!c.pick||!st.pick||c.g)return;c.g=rlPickGear(p,st.pick.k,+d.v);st.pick=null;rlSave(ui.sId);rlSceneDraw()},
+  rlScAns(d){const c=RLSC.on;if(!c||!c.q||c.a!=null)return;c.a=+d.v;const ok=c.q.choices[c.a]===c.q.answer;RLSC.el.querySelectorAll('.choice').forEach((b,i)=>{b.disabled=true;if(c.q.choices[i]===c.q.answer)b.classList.add('right');else if(i===c.a)b.classList.add('wrong')});setTimeout(()=>{if(RLSC.on===c)rlSceneEnd(ok)},ok?700:1500)},
+  rlCampIn(d){const p=P_(),C=RL_CAMPS[d.v],st=rlCampSt(p,d.v),c=rlCfg();if(!C)return;
+    if(!st.paid){const cost=rlTut(p)?0:C.cost;if(p.clr[d.v]&&rlRetaken(p)!==d.v)return;if(c.energy&&rlEnergy(p)<cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=cost;st.paid=1;if(p.clr[d.v])st.re=1;rlSave(ui.sId)}
+    if(rl3dOn()&&document.getElementById('rl3d')){rlUI().node=null;rl3dPush();rl3dPanel();rl3dSay('The gate is open. Look before you walk in.');try{RL3.f.focus()}catch(e){}}
+    else{const left=rlPackLeft(p,d.v);if(left.length)rlCampFight(d.v,[left[0]],'face');else rlCampWon(d.v)}},
+  rlMazeIn(d){const p=P_(),M=RL_MAZE[d.v],z=rlMazeSt(p,d.v),c=rlCfg(),R=rlUI();if(!M||!(rlSt(p).flags.key||p.clr[d.v]))return;
+    if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=R.tier;rlSave(ui.sId)}
+    if(rl3dOn()&&document.getElementById('rl3d')){R.node=null;RL3.cmd={k:'maze',id:d.v,at:z.fire?'fire':'in'};rl3dPush();rl3dPanel();try{RL3.f.focus()}catch(e){}}
+    else{const nx=['guard','bridge','gate','warden'].find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
+  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}rlUI().v='world';rlUI().node=N.at;if(rlUI().flat||!rl3dCan()){if(p.pos!==N.at&&p.seen[N.at])rlTravel(S(ui.sId),p,N.at);else render()}else render()},
+});
+addEventListener('keydown',e=>{if(!RLSC.on||!RLSC.el||RLSC.el.style.display==='none')return;if(e.key==='Enter'&&document.activeElement&&RLSC.el.contains(document.activeElement))return;
+  if(e.key===' '||e.key==='Enter'){const b=RLSC.el.querySelector('[data-a="rlScNext"]');if(b){e.preventDefault();REALM_ACTIONS.rlScNext()}}},true);
+
+/* ---------- screens ---------- */
+rlStartView=function(s,p){return`<div class="rl rl-start"><div class="rl-hero-intro"><p class="rl-kicker">The Realm of Orcutt</p><h2>The words are disappearing</h2><p class="rl-fade" aria-hidden="true">${'Once there was a meadow that remembered every name'.split(' ').map((w,i)=>`<span style="animation-delay:${(i*37%10)*.35}s">${w}</span>`).join(' ')}</p><p class="muted">A blankness is wiping the stories of the Realm. You are a Keeper: when you read a champion’s name, they come back.</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="rlBegin">Begin your story</button>${rlCfg().tutSkip?'<button class="btn" data-a="rlTutSkip">Skip the tutorial</button>':''}</div></div></div>`};
+const _rlNodePanel=rlNodePanel;
+const rlPanelWrap=(n,kind,body)=>`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${kind}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3>${body}</div>`;
+const rlFoes=list=>`<div class="rl-foes">${[...new Map(list.map(m=>[m[0]+m[1],m])).values()].slice(0,5).map(m=>`<div class="rl-foe" title="${esc(RL_MON[m[0]].n)}">${rlMonSVG(m[0],m[1])}</div>`).join('')}</div>`;
+rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getElementById('rl3d');
+  if(p.pos!==n.id||!rlNodeOpen(p,n.id))return _rlNodePanel(s,p,n);
+  if(t&&t<5)return'';
+  const c=rlCfg(),en=rlEnergy(p);
+  if(rlIsCamp(n.id)){const Q=RL_CAMPS[n.id],st=rlCampSt(p,n.id),left=rlPackLeft(p,n.id),kind=n.t==='elite'?'Stronghold':'Monster camp',re=rlRetaken(p)===n.id;
+    if(!rlCampOpen(p,n.id)&&!re)return rlPanelWrap(n,'Rest stop','<p class="good">You cleared this camp.</p><p class="muted">The people you freed keep the fire going. Monsters may try to take it back another day.</p>');
+    const cost=t?0:Q.cost;
+    return rlPanelWrap(n,kind,`<p>${p.clr[n.id]?'Monsters took this camp back last night.':esc(Q.goal)+'.'}</p><p class="muted">Level ${p.clr[n.id]?rlTeamLv(p):n.lv}. ${left.length} of ${Q.packs.length} packs left. ${Q.tower?'A lookout watches from the horn tower. If it sees you, the whole camp comes at once.':'Come at a pack from behind and your team goes first.'}</p>${rlFoes(left.flatMap(i=>Q.packs[i].m))}
+     ${st.paid?(three?'<p class="good">The gate is open. Walk in.</p>':`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}">${left.length?'Fight the next pack':'Open the cage'}</button>`):`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter the camp${cost?` · ${RL_ICON.energy}${cost}`:''}</button>`}<p class="muted">You pay once at the gate. If you lose, beaten packs stay beaten.</p>`)}
+  if(RL_MAZE[n.id]){const M=RL_MAZE[n.id],z=rlMazeSt(p,n.id),R=rlUI(),key=rlSt(p).flags.key||p.clr[n.id];
+    if(!key)return rlPanelWrap(n,'Labyrinth','<p>A stone door with a heavy lock.</p><p class="muted">Captain Briar has the key, in the stronghold at Bramble Thicket.</p>');
+    const again=p.clr[n.id]&&!z.paid,beaten=Object.keys(z.k).length;
+    return rlPanelWrap(n,'Labyrinth',`${p.clr[n.id]?'<p>The labyrinth has filled up again, and it goes deeper now.</p>':'<p>Twelve rooms, one way to the Warden, and a wind that pushes back.</p>'}<p class="muted">Your team’s health carries over from fight to fight. Look for a campfire. You can leave at any time and come back.</p>
+     ${again?`<div class="rl-tiers">${RL_DUNGEON_TIERS.map((q,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${q.n} · Lv ${q.lv}</button>`}).join('')}</div>`:''}${z.paid?`<p class="good">You are part way through: ${beaten} of ${Object.keys(M.packs).length} packs beaten.</p>`:''}
+     <button class="btn pri" data-a="rlMazeIn" data-v="${n.id}" ${!z.paid&&c.energy&&en<M.cost?'disabled':''}>${z.paid?'Go back in':`Enter · ${RL_ICON.energy}${M.cost}`}</button>`)}
+  let h=_rlNodePanel(s,p,n);
+  if(n.id==='g8'&&!p.clr.g8)h=h.replace('<div class="rl-foes">',`<p>${rlSt(p).flags.axe?'Your axe cuts his roots. Cut both, then go for Thornback.':'He heals through two thick roots. The axe from Gale Hollow would cut them fast.'}</p><div class="rl-foes">`);
+  if(n.id==='g0'){const N=rlNext(p);h=h.replace('<h4>Quest board</h4>',`<h4>Next step</h4><p><b>${esc(N.n)}</b></p><p class="muted">${esc(N.d)}</p>`)}
+  return h};
+const rlWhere=at=>RL_N[at]?RL_N[at].n:'Orcutt Village';
+const _rlQuestView=rlQuestView;
+rlQuestView=function(s,p){const st=rlSt(p),N=rlNext(p),side=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)),re=rlRetaken(p),M=RL_MAIN[st.main];
+  const items=[['key','Key to Gale Hollow'],['axe','Root-cutter axe'],['tools','Bram’s old tools'],['ch1','Lost chapter 1 of 7']].filter(x=>st.flags[x[0]]);
+  return`<div class="rl-journal"><div class="panel stack rl-now"><p class="rl-kicker">Next step</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M&&!rlTut(p)?`<p class="muted">Reward: ${rlRwText(Object.fromEntries(Object.entries(M.rw).filter(([k])=>k!=='xp'&&k!=='set')),', ')}, ${M.rw.xp} XP each${M.pick?', and your choice of 3 gear pieces':''}${M.item?`, ${esc(M.item)}`:''}</p>`:''}<div class="row"><button class="btn pri" data-a="rlTutGo">${rlUI().flat?'Go to '+esc(rlWhere(N.at)):'Show me in the world'}</button></div></div>
+   ${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],i=(st.side[k]||{}).s?1:0;return`<div class="rl-quest"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(Q.d[Math.min(i,Q.d.length-1)])}</span><span class="muted">Near ${esc(rlWhere(Q.at))}</span></div></div>`}).join('')}${re?`<div class="rl-quest"><div class="stack" style="gap:4px"><b>Taken back: ${esc(RL_N[re].n)}</b><span class="muted">Monsters are in the camp again. Free it today for 15 gems, gold and a tome.</span></div></div>`:''}</div>`:''}
+   ${items.length?`<div class="panel stack"><h3>Story items</h3><div class="row">${items.map(x=>`<span class="pill">${esc(x[1])}</span>`).join('')}</div></div>`:''}</div>`+(rlTut(p)?'':_rlQuestView(s,p).replace('<h3>Story quests</h3>','<h3>Quests in other lands</h3>'))};
+const _rlWorld=rlWorld;
+rlWorld=function(s,p){if(rl3dOn())return _rlWorld(s,p);const N=rlNext(p);return`<div class="rl-nextbar"><span><b>${esc(N.n)}</b> <span class="muted">${esc(N.d)}</span></span><button class="btn sm pri" data-a="rlTutGo">${rlTut(p)&&rlTut(p)<5?'Continue':'Go there'}</button></div>`+_rlWorld(s,p)};
+
+/* ---------- the bridge to the 3D world ---------- */
+const _rl3dData=rl3dData;
+rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
+  const at=n?[n.x,n.y]:RL_TUTP[N.at],mon=(m,o)=>({id:m[0],el:m[1],svg:rl3dSvg('m'+m[0]+m[1]+(o||''),()=>rlMonSVG(m[0],m[1],o==='b',{stage:true,elite:o==='e'}))});
+  const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
+    camps[id]={r:Q.r,tower:Q.tower,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
+  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,rooms:M.rooms,links:M.links,st:z,hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
+  d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1]},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,svg:rl3dSvg('c-'+k,()=>rlCastSVG(k))})):[]};
+  d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
+const _rl3dBridge=rl3dBridge;
+rl3dBridge=function(){_rl3dBridge();const W=window.__rlWorld,near=W.near,wild=W.wild;
+  Object.assign(W,{near(id){const p=P_();if(p&&id&&rlTut(p)&&rlTut(p)<5)return;near(id)},wild(o){const p=P_();return p&&rlTut(p)?{ok:false,msg:''}:wild(o)},
+    touch:rlTouch,campFight:rlCampFight,campWon:rlCampWon,mazeFight:rlMazeFight,mazeDo:rlMazeDo,
+    mazeOut(id){rlUI().node=null;rlSave(ui.sId)}})};
+const _rlMount=rlMount;
+rlMount=function(){_rlMount();rlSceneShow()};
+// before a fight in the tutorial the strong skills stay closed, so the first fight is only about the basic attack
+const _rlBattle=rlBattle;
+rlBattle=function(a,w,o){const B=_rlBattle(a,w,o);if(o&&o.noSkills)B.side[0].forEach(u=>{u.cds=[0,99,99]});return B};
+const _rlbPanel=rlbPanel;
+rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;const h=document.getElementById('rlb-hint'),t=b.ctx.tut;
+  if(t&&h){h.innerHTML=b.pick!=null?'<b>Now tap the slime.</b>':t===2?'<b>Tap your attack below.</b>':'<b>Try the skill marked ⚡ Question.</b>';document.querySelectorAll('.rlb-sk').forEach((el,i)=>{if(t===2&&i)el.querySelector('.st').textContent='Later'})}
+  else if(h&&b.ctx.node==='g8'&&b.pick!=null&&b.B.side[1].some(u=>u.inert&&u.alive))h.textContent='Cut the roots first. They heal Thornback every turn.'};
+
+/* ---------- styles ---------- */
+(function(){const st=document.createElement('style');st.textContent=`
+.rl-scene{position:fixed;inset:0;z-index:2147481000;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px;background:rgba(8,6,16,.55);width:auto;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;overflow:auto;color:#f4efe7;transform:none;animation:none}
+.rl-scene.low{place-items:end center;background:linear-gradient(transparent 30%,rgba(8,6,16,.75))}
+.rl-say{display:flex;gap:16px;align-items:flex-end;width:min(860px,100%)}
+.rl-face{flex:0 0 132px;height:150px;overflow:hidden}.rl-face svg{width:100%;height:100%}
+.rl-words{flex:1;min-width:0;background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px -20px #000}
+.rl-line{font-size:19px;line-height:1.45;margin:4px 0 12px}
+.rl-saynext{justify-content:space-between}
+.rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(640px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.rl-card h3{margin:0;font-size:22px}.rl-card .choices{width:100%}
+.rl-item{margin:0;padding:8px 16px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}
+.rl-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;width:100%;margin:4px 0}
+.rl-tri{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:14px}
+button.rl-tri{cursor:pointer}button.rl-tri:hover,button.rl-tri:focus-visible{border-color:#ffd60a;background:rgba(255,255,255,.1)}
+.rl-tri .rl-pframe{width:min(120px,100%)}.rl-tri.small .rl-pframe{width:72px}.rl-tri .btn{margin-top:auto}
+.rl-fade{font-family:var(--display);font-size:clamp(20px,3.4vw,30px);line-height:1.5;max-width:24ch;margin:18px auto}
+.rl-fade span{animation:rlFadeW 5s ease-in-out infinite alternate}@keyframes rlFadeW{0%,35%{opacity:1}100%{opacity:.06}}
+.rl-journal{display:grid;gap:14px;margin-bottom:14px}.rl-now{border-color:rgba(255,214,10,.45)}.rl-now h2{margin:0}
+.rl-nextbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.35)}
+@media(max-width:600px){.rl-face{flex-basis:76px;height:92px}.rl-say{gap:8px}.rl-line{font-size:17px}.rl-words{padding:12px 14px}.rl-trio{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rl-say:has(.rl-trio){flex-direction:column;align-items:stretch}.rl-say:has(.rl-trio) .rl-face{flex:0 0 70px;height:70px;width:76px;align-self:flex-end;margin-right:12px}.rl-tri{font-size:12px;padding:6px}.rl-tri .btn{padding:6px 8px;font-size:12px}}
+@media(max-height:500px){.rl-face{flex-basis:80px;height:90px}.rl-line{font-size:16px;margin:2px 0 8px}.rl-tri .rl-pframe{width:56px}.rl-tri .muted{display:none}.rl-card{padding:12px;gap:8px}}
+@media(prefers-reduced-motion:reduce){.rl-fade span{animation:none}}
+`;document.head.appendChild(st)})();
