@@ -24,8 +24,8 @@ function rlSetsView(p){const R=rlUI(),here=rlRegOpen(p,p.pos[0])?p.pos[0]:'g',re
   <div class="rlb-sg">${RL_FTYPES.map(t=>{const has=st.includes(t);return`<div class="rlb-sp${has?' has':''}" style="--sc:${S1.c}"><span class="rl-gtile rl-btile">${rlGearIcon(t,k)}</span><div><b>${esc(S1.names[t])}</b><span class="muted">${esc(from(t).join(', '))}</span></div>${has?'<i class="good" aria-label="You have it">✓</i>':''}</div>`}).join('')}</div>
   <div class="rlb-sb">${rlSetBonus(k)}</div></div>`}
 function rlBagView(s,p){const R=rlUI(),t=R.btab||'mats',f=rlSt(p).flags,items=RL_ITEMS.filter(x=>f[x[0]]);
-  return`<div class="rlb-tabs" role="group" aria-label="Inventory pages">${[['mats','Materials'],['gear',`Gear <span class="num">${p.gear.length}</span>`],['sets','Starter sets'],['items','Quest items']].map(([k,n])=>`<button class="pill" data-a="rlBagTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>
-  ${t==='gear'?rlGearView(s,p):t==='sets'?rlSetsView(p):t==='items'?`<div class="rlb-items">${items.map(x=>`<div class="panel"><b>${esc(x[1])}</b><p class="muted">${esc(x[2])}</p></div>`).join('')||'<p class="muted">Nothing yet. People you help will give you things.</p>'}</div>`:rlBagMats(p)}`}
+  return`<div class="rlb-tabs" role="group" aria-label="Inventory pages">${[['mats','Materials'],['gear',`Gear <span class="num">${p.gear.length}</span>`],['sets','Starter sets'],['meals','Meals'],['items','Quest items']].map(([k,n])=>`<button class="pill" data-a="rlBagTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>
+  ${t==='gear'?rlGearView(s,p):t==='sets'?rlSetsView(p):t==='meals'?rlMealsView(p):t==='items'?`<div class="rlb-items">${items.map(x=>`<div class="panel"><b>${esc(x[1])}</b><p class="muted">${esc(x[2])}</p></div>`).join('')||'<p class="muted">Nothing yet. People you help will give you things.</p>'}</div>`:rlBagMats(p)}`}
 Object.assign(RL_MENUS.bag,{view:rlBagView,sub:(s,p)=>`Bag ${rlBagUsed(p)} of ${RL_BAG}, ${rlPlural(p.gear.length,'gear piece')}`});
 
 /* ---------- the tracker ---------- */

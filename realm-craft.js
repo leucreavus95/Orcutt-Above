@@ -226,7 +226,7 @@ rl3dData=function(){const d=_rlDataG(),p=P_(),reg={},names={};for(const r in RL_
 const _rlBridgeG=rl3dBridge;
 rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
   // hands over raw materials and says how many fit. The world saves with gathered() when the student stops
-  gather(k,n){const p=P_(),got=p&&RL_MAT[k]&&rlRaw(k)?rlGather(p,k,Math.max(0,Math.min(5,n|0))):0;if(got)rlTrackGot(k,got);return{n:got,have:p&&RL_MAT[k]?rlMatHave(p,k):0,used:p?rlBagUsed(p):0}},
+  gather(k,n){const p=P_(),got=p&&RL_MAT[k]&&(rlRaw(k)||RL_MAT[k].t==='food')?rlGather(p,k,Math.max(0,Math.min(5,n|0))):0;if(got)rlTrackGot(k,got);return{n:got,have:p&&RL_MAT[k]?rlMatHave(p,k):0,used:p?rlBagUsed(p):0}},
   gathered(id){const p=P_();if(!p)return;if(id)rlCutClean(p)[id]=Date.now();rlSave(ui.sId)},
   bench(){rlBench()},
   // the crafting scene (realm-forge.js): all three hits are done, and later the student has the finished piece in hand
