@@ -219,6 +219,7 @@ function rlTurnStart(B,u){
   if(u.alive&&rlHas(u,'snare')){rlDamage(B,u,Math.round(u.maxHp*.07*(u.boss?.5:1)),ev,{dot:true});ev.push({k:'rope',u:u.uid})}
   // Thornback drinks through his roots: every living root heals him at the start of his turn
   if(u.alive&&u.rootHeal){const n=B.side[u.side].filter(x=>x.alive&&x.inert).length;if(n)rlHeal(u,u.maxHp*u.rootHeal*n,ev)}
+  if(u.alive&&u.mealHeal)rlHeal(u,u.maxHp*u.mealHeal,ev);   // Kelp soup (realm-meals.js)
   if(u.alive&&rlHas(u,'regen')){const a=Math.round(u.maxHp*.12);rlHeal(u,a,ev)}
   if(!u.alive){rlCheck(B,ev);return{ev,can:false}}
   if(rlHas(u,'stun')){ev.push({k:'skip',u:u.uid});rlTick(u,ev);return{ev,can:false}}
