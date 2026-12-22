@@ -137,7 +137,9 @@ export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=n
   function lump(kind,color,p,sz){const n=bins[kind]?bins[kind].p.length:0;put(kind,'ball',color,p,sz,[rnd(6),rnd(6),0]);const b=bins[kind].p;for(let i=n;i<b.length;i+=3){const h=Math.sin(b[i]*7.1+b[i+1]*5.3)*Math.cos(b[i+2]*6.7+b[i+1]*3.1)*.13;b[i]+=h;b[i+1]+=h;b[i+2]-=h}}
   function done(g,indoors){for(const k in bins){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(bins[k].p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(bins[k].c,3));q.computeVertexNormals();const m=new THREE.Mesh(q,A.campMat(k));m.castShadow=m.receiveShadow=!indoors;g.add(m)}}
   const asked=[],model=(...q)=>asked.push(q);   // model(file,[x,y,z],[rx,ry,rz],scale): a model from models/realm, in the camp's own axes
-  const kit={put,at,lump,rnd,done,model,asked,free:null};return kit}
+  // skip(n) uses up the chance numbers of n drawn pieces that are models now, so the rest of a camp stays as it was
+  const skip=n=>{while(n-->0)rnd()};
+  const kit={put,at,lump,rnd,skip,done,model,asked,free:null};return kit}
 export function campMats(A){const M={},make={snow:()=>new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#2c3a4a'}),wood:()=>new A.THREE.MeshLambertMaterial({vertexColors:true,side:A.THREE.DoubleSide}),hay:()=>A.tiled('#ffffff','grass',2.2,{vertexColors:true}),leaf:()=>A.tiled('#ffffff','grass',2.6,{vertexColors:true}),stone:()=>A.tiled('#ffffff','paving',2.4,{vertexColors:true}),rock:()=>A.tiled('#ffffff','basalt',2.2,{vertexColors:true}),glass:()=>{const m=new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffffff',transparent:true,opacity:.78});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*.42;')};m.userData.key='glass';return m},glow:()=>{const m=new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffffff'});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*.9;')};m.userData.key='glow';return m}};
   return k=>M[k]||(M[k]=A.seeThrough(make[k](),A.NEAR_CAMP))}
 
@@ -243,16 +245,16 @@ function props(K){const{put,at,lump,rnd}=K,turn=n=>{const v=rnd();while(--n>0)rn
   // a tent is a model of 2.8 by 2.2 by 3 metres (models/realm/tent.glb), set down once the rest is built. c: what its canvas is dyed with
   tent(x,z,rot,c,w,h,l){for(let i=0;i<4;i++)rnd();(K.tents??=[]).push([x,z,rot,c,w/1.41,h/2.2,l/1.5])},
   reedhut(x,z,r){K.model('camp-reedhut',[x,0,z],[0,Math.atan2(-x,-z),0],r)},
-  pumpkin(x,z,r){for(let i=0;i<6;i++){const a=i/6*Math.PI*2;put('wood','ball','#e0812c',[x+Math.sin(a)*r*.42,r*.68,z+Math.cos(a)*r*.42],[r*.55,r*.7,r*.55])}put('wood','peg','#5d7a35',[x,r*1.42,z],[r*.13,r*.4,r*.13],[.2,0,.2])},
+  pumpkin(x,z,r){K.skip(7);K.model('camp-pumpkin',[x,-.02,z],[0,x*7+z,0],r*1.9)},
   bed(x,z,rot,w,d,what){at(x,z,rot);put('wood','box','#5a4030',[0,.18,0],[w,.3,d]);for(const s of[-1,1]){put('wood','box',WOOD,[0,.2,s*d/2],[w+.2,.42,.12]);put('wood','box',WOOD,[s*w/2,.2,0],[.12,.42,d])}
     for(let i=.5;i<w;i+=.85)for(let j=.45;j<d;j+=.75){const px=i-w/2,pz=j-d/2;if(rnd()<.2)continue;if(what==='cabbage'){lump('leaf','#8cc063',[px,.48,pz],[.3,.24,.3])}else if(what==='carrot'){put('leaf','cone','#5fa04a',[px,.55,pz],[.16,.5,.16])}else{put('wood','peg','#5d8a3f',[px,.6,pz],[.04,.6,.04]);put('wood','ball',what,[px,.95,pz],[.17,.13,.17])}}},
-  target(x,z,rot){at(x,z,rot);for(const s of[-.5,.5])put('wood','box',DARK,[s,.7,-.1],[.1,1.6,.1],[.2,0,0]);[['#e8dcc0',.75],[RED,.55],['#e8dcc0',.34],[RED,.15]].forEach(([c,r],i)=>put('wood','drum',c,[0,1.1,.05+i*.03],[r,.1,r],[Math.PI/2,0,0]));put('wood','box',WOOD,[.2,1.25,.5],[.04,.04,.8],[.1,.1,0])}};return O}
+  target(x,z,rot){K.skip(7);K.model('camp-target',[x,0,z],[0,rot,0],1.15)}};return O}
 
 /* ---------- each camp's gate, gap, tower and yard. solid(x,z,r) and wall(x,z,w,d,rot) keep people out of things ---------- */
 const YARD={
   g1(K,O,s,z){const{put,at,rnd}=K;at();
     K.model('pc-cart',[6.2,0,3.7],[0,-1.3,0],1.15);s.c(6.2,3.7,1);O.tent(-5.3,2.4,.5,'#ffffff',1.5,2,1.5);s.c(-5.3,2.4,1.5);
-    at();put('hay','dome',HAY,[5.7,0,.3],[1.7,2,1.6]);put('hay','cone',HAY,[5.7,2.2,.3],[.9,.9,.9]);s.c(5.7,.3,1.6);put('wood','peg',DARK,[4.4,.9,1.4],[.05,2.2,.05],[.3,0,.5]);
+    at();K.skip(3);K.model('camp-haystack',[5.7,-.03,.3],[0,-.8,0],[1.6,1.25,1.6]);s.c(5.7,.3,1.6);
     // the millstone they rolled off his mill
     put('stone','drum',ROCK,[-.9,.25,-1.2],[1.1,.34,1.1]);put('wood','drum',DARK,[-.9,.4,-1.2],[.22,.1,.22]);s.c(-.9,-1.2,1);
     for(const[x,z2,y]of[[-6.6,-1.4],[-6.2,-2],[-6.7,-2.2],[-6.5,-1.8,.55],[3,4.7],[3.6,4.5]])O.sack(x,z2,y);s.c(-6.5,-1.9,.7);O.scarecrow(4.7,3.6,RED);s.c(4.7,3.6,.3);O.barrel(6.6,-2.6);O.crate(6.5,-3.7);s.c(6.5,-3.1,.8);O.pumpkin(-3.4,4.4,.42);O.pumpkin(-2.9,4.9,.3)},
@@ -260,17 +262,17 @@ const YARD={
     O.reedhut(-6.9,-3.4,1.25);s.c(-6.9,-3.4,1.25);O.reedhut(-4.1,6.4,1.1);s.c(-4.1,6.4,1.1);
     // the pond's jetty, fish racks, a boat turned over
     for(let i=0;i<7;i++)put('wood','box',PALE,[3.1+i*.5,.3,1.4],[.44,.1,1.3],[0,rnd(-.05,.05),0]);for(const a of[3.1,4.6,6.1])for(const q of[-.6,.6])put('wood','peg',DARK,[a,.4,1.4+q],[.1,1,.1]);
-    for(const x of[2,4.2])put('wood','peg',DARK,[x,.9,-2.6],[.08,1.9,.08]);put('wood','box',DARK,[3.1,1.75,-2.6],[2.6,.08,.08]);for(let i=0;i<5;i++){put('wood','ball','#9db7c0',[2.3+i*.4,1.35,-2.6],[.1,.3,.05]);put('wood','cone','#9db7c0',[2.3+i*.4,1.02,-2.6],[.1,.16,.04])}s.w(3.1,-2.6,2.5,.3,0);
+    K.skip(13);K.model('camp-netrack',[3.1,0,-2.6],[0,0,0],1);s.w(3.1,-2.6,2.5,.3,0);
     K.model('camp-upboat',[5.1,0,6.4],[0,.9,0],.9);s.c(5.1,6.4,1);O.barrel(-7.4,-5.6);O.barrel(3.4,7.6);s.c(-7.4,-5.6,.45);s.c(3.4,7.6,.45)},
   g4(K,O,s,z){const{put,at,lump,rnd}=K;at();
     O.bed(6.6,.9,.05,3.2,1.6,'cabbage');s.w(6.6,.9,3.3,1.7,.05);K.model('pc-flowerbed',[-7.4,0,.1],[0,.1,0],1.3);s.w(-7.4,.1,2.6,1.3,0);O.bed(1.4,-2.6,.35,3,1.5,'carrot');s.w(1.4,-2.6,3.1,1.6,.35);K.model('pc-flowerbed',[7.4,0,-4.2],[0,-.6,0],1.25);s.w(7.4,-4.2,2.5,1.2,-.6);
     // the greenhouse they fell on
-    at(-8,-4.4,.7);for(const x of[-1.2,0,1.2]){put('wood','box','#e9e4d4',[x,.8,-.8],[.08,1.6,.08],[.1,0,x*.1]);put('wood','box','#e9e4d4',[x,.6,.8],[.08,1.2,.08],[-.3,0,.1]);put('wood','box','#e9e4d4',[x,1.6,0],[.07,.07,1.8],[.35,0,0])}for(const d of[-.8,.8])put('wood','box','#e9e4d4',[0,1.2+(-d*.3),d],[2.6,.07,.07],[0,0,.08]);put('leaf','ball','#5b8a45',[0,.3,0],[.8,.35,.5]);s.c(-8,-4.4,1.1);
+    K.skip(12);K.model('camp-greenhouse',[-8,0,-4.4],[0,.7,0],1.1);s.c(-8,-4.4,1.1);
     at();O.scarecrow(2.6,-8.2,'#5a7fa8');s.c(2.6,-8.2,.3);O.pumpkin(-2.6,1.6,.55);O.pumpkin(-3.4,2.1,.36);O.pumpkin(3.4,2.4,.75);s.c(3.4,2.4,.8);s.c(-2.8,1.8,.7)},
   g7(K,O,s,z){const{put,at,rnd}=K;at();
     O.tent(-6,6.3,.5,'#f0a088',1.7,2.4,1.7);s.c(-6,6.3,1.7);at();for(const q of[.6,3])O.target(7.5,q,-Math.PI/2);s.w(7.6,1.8,.8,4,0);
     // a ballista aimed at the gate
-    at(5,6.4,.5);put('wood','box',DARK,[0,.5,0],[.5,.3,2.4],[-.12,0,0]);put('wood','box',WOOD,[0,.72,.1],[.26,.18,2.8],[-.12,0,0]);put('wood','bow',WOOD,[0,.95,1],[1.3,.7,1.2],[Math.PI/2-.12,0,0]);for(const q of[-1,1])O.wheel(q*.6,.5,-.3,.5,Math.PI/2);put('wood','box',PALE,[0,.9,.6],[.08,.08,2.2],[-.12,0,0]);s.c(5,6.4,1.2);
+    K.skip(14);K.model('camp-ballista',[5,0,6.4],[0,.5,0],1.15);s.c(5,6.4,1.2);
     at();for(let i=0;i<4;i++){put('wood','peg',WOOD,[-7.7,1.1,-1.8+i*.5],[.05,2.2,.05],[0,0,.18]);put('stone','cone','#b8bcc4',[-7.9,2.3,-1.8+i*.5],[.1,.35,.1])}O.barrel(3.4,-4.4);O.crate(-7.4,-.9);O.crate(7.4,-2.3);O.crate(7.5,-2.2,.8);s.c(7.4,-2.3,.6);s.c(3.4,-4.4,.45)}};
 Object.assign(YARD,{
   e0(K,O,s,z){const{put,at,rnd}=K;at();
@@ -296,7 +298,7 @@ Object.assign(YARD,{
     // the skull at the back, jaws open over the captain
     K.model('camp-dragonskull',[0,0,-10.8],[0,0,0],1);s.c(0,-11,1.6);
     // eggs in the ash, one of them cracked and warm
-    at();for(const[x,q,r,b]of[[7.6,-3.8,.62,1],[8.7,-3.2,.5],[8.2,-5,.55],[-9.2,5.2,.6],[-10,4.2,.48]]){put('rock','dome','#7c6f6a',[x,0,q],[r*1.5,r*.4,r*1.5]);put('wood','ball',b?'#b5493a':'#8a6a5a',[x,r*1.05,q],[r*.8,r*1.1,r*.8],[rnd(-.2,.2),0,rnd(-.2,.2)]);if(b)for(let i=0;i<4;i++)put('glow','box','#ffb347',[x+rnd(-.2,.2),r*1.3+i*.12,q+r*.74],[.24,.05,.06],[0,0,rnd(-.8,.8)]);s.c(x,q,r)}
+    at();for(const[x,q,r,b]of[[7.6,-3.8,.62,1],[8.7,-3.2,.5],[8.2,-5,.55],[-9.2,5.2,.6],[-10,4.2,.48]]){K.skip(b?16:4);K.model('camp-dragonegg',[x,-.04,q],[0,x*3,0],r*2.7);s.c(x,q,r)}
     for(const[x,q,h]of[[5,8.4,2.6],[-6.4,7,3.2],[9.4,6.4,2.4]]){put('wood','peg','#2c2224',[x,h/2,q],[.26,h,.26],[rnd(-.1,.1),0,rnd(-.12,.12)]);for(let k=0;k<3;k++)put('wood','peg','#3a2c28',[x+rnd(-.5,.5),h*.7+k*.3,q+rnd(-.4,.4)],[.08,1.2,.08],[rnd(-1,1),0,rnd(-1.2,1.2)]);s.c(x,q,.35)}
     for(let i=0;i<14;i++)put('wood','peg','#e6d9bd',[rnd(-7,7),.1,rnd(-6,6)],[.07,rnd(.5,1),.07],[Math.PI/2,rnd(3),0])}});
 Object.assign(YARD,{
@@ -309,7 +311,7 @@ Object.assign(YARD,{
   t2(K,O,s,z){const{put,at,lump,rnd}=K;at();
     // diving gear, a net on a frame, and a clam somebody uses as a table
     K.model('camp-diver',[-6.6,0,6.6],[0,2.4,0],1);s.c(-6.6,6.6,.85);
-    at(8.6,-3.6,-.3);for(const q of[-1,1])put('wood','peg',DARK,[q*1.1,1,0],[.07,2,.07]);put('wood','box',DARK,[0,1.95,0],[2.4,.09,.09]);for(let i=0;i<8;i++)put('wood','box',ROPE,[-1+i*.28,1.2,0],[.03,1.5,.03]);for(let i=0;i<5;i++)put('wood','box',ROPE,[0,.6+i*.3,0],[2.1,.03,.03]);s.w(8.6,-3.6,2.4,.3,-.3);
+    K.skip(16);K.model('camp-netrack',[8.6,0,-3.6],[0,-.3,0],1);s.w(8.6,-3.6,2.4,.3,-.3);
     at();put('wood','dome','#e9d3c4',[-7.6,.05,-1.9],[.9,.5,.8]);s.c(-7.6,-1.9,.8);O.crate(4.4,-8.6);s.c(4.4,-8.6,.55);for(const[x,q]of[[3.6,8.4],[-3.8,8.6],[1,-5.6]])for(let n=0;n<5;n++)put('wood','drum','#b56bb4',[x+rnd(-.3,.3),.35,q+rnd(-.3,.3)],[.12,rnd(.5,1.1),.12])},
   t4(K,O,s,z){const{put,at,lump,rnd}=K;at();
     // the cook's kettle, his table, bowls of soup
@@ -319,7 +321,7 @@ Object.assign(YARD,{
   t7(K,O,s,z){const{put,at,rnd}=K;at();
     // the rock the captain sits on, with a storm drum and a ring of rods
     for(let i=0;i<9;i++){const a=i/9*6.28+.3;put('rock','rock','#4a555c',[Math.sin(a)*3.5,.12,-2.4+Math.cos(a)*3.5],[.5,.22,.42],[0,rnd(3),0])}
-    put('wood','drum','#8d3b34',[2.3,.55,-1.9],[.55,1.1,.55]);put('stone','drum','#efe3c8',[2.3,1.13,-1.9],[.52,.06,.52]);s.c(2.3,-1.9,.6);for(const[x,q]of[[-2.9,-1.4],[0,-5.6]]){put('wood','peg',IRON,[x,1.5,q],[.07,3,.07]);put('glow','ball','#bfe9ff',[x,3.1,q],.16);s.c(x,q,.2)}
+    K.skip(2);K.model('camp-wardrum',[2.3,0,-1.9],[0,0,0],[.54,.85,.54]);s.c(2.3,-1.9,.6);for(const[x,q]of[[-2.9,-1.4],[0,-5.6]]){put('wood','peg',IRON,[x,1.5,q],[.07,3,.07]);put('glow','ball','#bfe9ff',[x,3.1,q],.16);s.c(x,q,.2)}
     // half a boat, crates that washed up
     K.model('camp-upboat',[-7.6,0,6.6],[0,2.47,0],.9);s.c(-7.6,6.6,1.1);at();O.crate(5,-10.6);s.c(5,-10.6,.55);O.barrel(-8.6,-9);s.c(-8.6,-9,.45)}});
 Object.assign(YARD,{
@@ -342,8 +344,8 @@ Object.assign(YARD,{
     // the organist's desk with three rows of keys
     K.model('camp-organdesk',[2,0,-1.2],[0,.1,0],1);s.w(2,-1.2,2.7,1.3,.1);at();K.model('camp-choirbench',[2.1,0,.5],[0,.1,0],[.55,.8,.62]);
     // music stands knocked about, a bell on the floor, a tall drum
-    for(const[x,q]of[[-3.4,-.6],[-2.2,-3.2],[6.6,3.4],[-8.6,4.4]]){at(x,q,rnd(3));put('wood','peg',GOLD,[0,.7,0],[.05,1.4,.05]);put('wood','box','#fbf7ea',[0,1.42,.05],[.75,.5,.04],[-.5,0,0]);put('wood','cone',GOLD,[0,.08,0],[.35,.16,.35]);s.c(x,q,.3,1)}
-    at();for(const[x,q]of[[-6.4,.2],[7.6,-.9]]){put('wood','drum','#b5402f',[x,.85,q],[.85,1.7,.85]);put('stone','drum','#fbf3dd',[x,1.72,q],[.82,.06,.82]);for(const y of[.15,1.55])put('wood','drum',GOLD,[x,y,q],[.89,.12,.89]);s.c(x,q,.9)}
+    for(const[x,q]of[[-3.4,-.6],[-2.2,-3.2],[6.6,3.4],[-8.6,4.4]]){K.model('camp-musicstand',[x,0,q],[0,rnd(3),0],1.12);K.skip(3);s.c(x,q,.3,1)}
+    at();for(const[x,q]of[[-6.4,.2],[7.6,-.9]]){K.skip(4);K.model('camp-wardrum',[x,0,q],[0,x,0],[.85,1.15,.85]);s.c(x,q,.9)}
     at(-2.6,7.4,.4);put('wood','cone',GOLD,[0,.7,0],[.95,1.4,.95],[1.2,0,0]);s.c(-2.6,7.4,.9,1)},
   l7(K,O,s,z){const{put,at,rnd}=K;at();
     // the round floor of the big lamp, lens stands, oil jars, the keeper's hut
@@ -379,22 +381,22 @@ Object.assign(WALLS,{
 Object.assign(YARD,{
   d0(K,O,s,z){const{put,at,lump,rnd}=K;at();
     // stumps with an axe, a fallen trunk to step round, a cart of lamp oil
-    for(const[x,q,r]of[[-3.6,3.6,.7],[3.9,.6,.55],[-3.8,-6,.6]]){at(x,q,rnd(3));put('wood','drum',HUSK[2],[0,.35,0],[r,.7,r]);put('wood','drum','#a08f98',[0,.71,0],[r*.85,.04,r*.85]);s.c(x,q,r)}at(-3.6,3.6,.4);put('wood','peg',WOOD,[.1,1.1,0],[.05,1,.05],[0,0,-.5]);put('wood','box',IRON,[-.15,.82,0],[.32,.3,.08],[0,0,-.5]);
-    at(-.4,-3.4,.35);put('wood','log',HUSK[0],[0,.5,0],[.5,4.6,.5],[0,0,Math.PI/2]);put('wood','drum',INKY,[-2.32,.5,0],[.34,.06,.34],[0,0,Math.PI/2]);for(const q of[-1.2,.4,1.5])put('wood','peg',HUSK[1],[q,1.1,.2],[.08,1.1,.08],[.5,0,.3]);s.w(-.4,-3.4,4.7,1,.35);
+    for(const[x,q,r]of[[-3.6,3.6,.7],[3.9,.6,.55],[-3.8,-6,.6]]){K.model(r===.7?'camp-stump':'camp-stumpbare',[x,-.02,q],[0,rnd(3),0],r*2.9);K.skip(2);s.c(x,q,r)}K.skip(2);
+    K.skip(5);K.model('camp-fallenlog',[-.4,-.1,-3.4],[0,.35,0],1);s.w(-.4,-3.4,4.7,1,.35);
     K.model('camp-oilcart',[7.2,0,3.6],[0,-.9,0],1);s.w(7.2,3.6,2,1.4,-.9);
     at();for(let i=0;i<12;i++)put('glow','dome','#8fe0c8',[rnd(-7,7),.05,rnd(-7,6)],[.12,.12,.12])},
   d2(K,O,s,z){const{put,at,lump,rnd}=K;at();
     // boards laid over the soft ground, a boat pulled up, nets on a rack
     for(const[x,q,w,r]of[[1.4,6.6,3.2,.2],[1.4,2.6,3.4,-.3],[-1.4,-1,3.4,.5],[4,-6.8,3,1.2]]){at(x,q,r);for(let i=0;i<5;i++)put('wood','box',i%2?'#6a5a4a':'#7a6a56',[0,.05,(i-2)*.44],[w+rnd(-.3,.3),.07,.38],[0,rnd(-.04,.04),0])}
     K.model('pc-rowboat',[-6.6,0,-.9],[0,.7,0],1.2);s.w(-6.6,-.9,1.7,4,.7);
-    at(4,2,-.4);for(const e of[-1.1,1.1])put('wood','log',DARK,[e,1,0],[.08,2,.08]);put('wood','log',DARK,[0,1.95,0],[.06,2.6,.06],[0,0,Math.PI/2]);for(let i=0;i<9;i++)put('wood','box','#a89a78',[-1+i*.25,1.25,.02],[.03,1.35,.03],[0,0,rnd(-.1,.1)]);for(let i=0;i<4;i++)put('wood','box','#a89a78',[0,.75+i*.32,.02],[2.1,.03,.03]);s.w(4,2,2.5,.4,-.4);
+    K.skip(25);K.model('camp-netrack',[4,0,2],[0,-.4,0],1);s.w(4,2,2.5,.4,-.4);
     at();for(const[x,q,r]of[[-3.2,1.6,.75],[2.4,-1.9,.6],[-7.2,5,.7]]){lump('leaf','#5e6a48',[x,.3,q],[r,.55,r]);for(let i=0;i<9;i++)put('leaf','box',REED[i%3],[x+rnd(-r*.6,r*.6),.9,q+rnd(-r*.6,r*.6)],[.09,rnd(1,1.7),.05],[rnd(-.2,.2),rnd(3),rnd(-.2,.2)]);s.c(x,q,r*.85)}},
   d4(K,O,s,z){const{put,at,rnd}=K;at();
     // sorting tables, sacks, a stamp as big as a barrel and a red letter box
     for(const[x,q,r]of[[-2.6,3.2,.15],[3.2,1.6,-.2]]){K.model('camp-sorttable',[x,0,q],[0,r,0],1);s.w(x,q,2.9,1.3,r)}
     at();for(const[x,q]of[[9.8,5.6],[8.9,6.2],[-10.2,4.2],[-1,-6.4],[-.2,-6.9],[8,-8.8]]){O.sack(x,q,0,1.55);put('wood','box',PAPER,[x+.1,1.2,q],[.3,.2,.02],[.3,.4,.2])}s.c(9.4,5.9,1);s.c(-10.2,4.2,.6);s.c(-.6,-6.7,.9);s.c(8,-8.8,.6);
-    at(.4,-3,.2);put('wood','drum','#6b5560',[0,.5,0],[.62,1,.62]);put('wood','drum',RED,[0,.06,0],[.72,.12,.72]);put('wood','drum',WOOD,[0,1.35,0],[.16,.8,.16]);put('wood','ball',WOOD,[0,1.85,0],[.34,.3,.34]);s.c(.4,-3,.7);
-    at(-4.8,8.6,1.2);put('wood','drum',RED,[0,.95,0],[.48,1.9,.48]);put('wood','dome',RED,[0,1.9,0],[.54,.3,.54]);put('wood','box',INKY,[0,1.45,.45],[.5,.09,.1]);s.c(-4.8,8.6,.55)},
+    K.skip(4);K.model('camp-bigstamp',[.4,0,-3],[0,.2,0],.78);s.c(.4,-3,.7);
+    K.skip(3);K.model('camp-letterbox',[-4.8,0,8.6],[0,2.6,0],1.2);s.c(-4.8,8.6,.55)},
   d7(K,O,s,z){const{put,at,rnd}=K;at();
     // graves in rows, an open one with a ladder, a broken monument to a king without a name
     for(const[x,q,r]of[[-3,2,.08],[2.6,1.6,-.1],[-3.4,-1.6,.05],[3.8,-3.4,-.12],[-9.6,6.4,.4],[9.8,6,-.4],[-4.2,-8,.15]]){K.model('camp-grave',[x,0,q],[0,r,0],[1,.92+(x*7&3)*.06,1]);s.w(x,q,1.6,.95,r)}
@@ -449,8 +451,8 @@ Object.assign(YARD,{
   s7(K,O,s,z){const{put,at,lump,rnd}=K;at();
     // stones the wind plays: a row of pipes, a drum of hide, a cairn with ribbons
     K.model('camp-windpipes',[-3.6,0,1.6],[0,.25,0],1);s.w(-3.6,1.6,2.6,1.65,.25);
-    at(4.2,2.6,-.4);put('wood','drum','#8a5f4a',[0,.8,0],[.85,1,.85]);put('wood','drum','#e6dfcc',[0,1.32,0],[.88,.06,.88]);for(let i=0;i<8;i++){const a=i/8*6.28;put('wood','peg',ROPE,[Math.sin(a)*.88,.8,Math.cos(a)*.88],[.03,1,.03],[0,0,.2])}s.c(4.2,2.6,.95);
-    for(const[x,q]of[[-4.6,-5],[9.4,-5.4],[-10.4,3]]){at(x,q,rnd(3));for(let k=0;k<5;k++)put('rock','rock',GREY[k%3],[rnd(-.06,.06),.25+k*.36,rnd(-.06,.06)],[.75-k*.12,.26,.7-k*.12],[0,rnd(3),0]);put('wood','peg',DARK,[0,2.4,0],[.04,1.3,.04]);for(let k=0;k<3;k++)put('wood','box',['#c2443a','#d9a83c','#4a6f8a'][k],[.35,2.9-k*.24,0],[.7,.14,.02],[0,k*.5,-.15]);s.c(x,q,.8)}
+    at(4.2,2.6,-.4);K.skip(10);K.model('camp-wardrum',[4.2,0,2.6],[0,-.4,0],[.85,1,.85]);s.c(4.2,2.6,.95);
+    for(const[x,q]of[[-4.6,-5],[9.4,-5.4],[-10.4,3]]){K.model('camp-ribboncairn',[x,-.14,q],[0,rnd(3),0],1.7);K.skip(24);s.c(x,q,.8)}
     // a circle of small stones where the captain howls
     at();for(let i=0;i<12;i++){const a=i/12*6.28;put('rock','rock',GREY[i%3],[Math.sin(a)*3.1,.12,-6+Math.cos(a)*2.4],[.26,.2,.24],[0,i,0])}}});
 /* ---------- the Grand Archive ---------- */
@@ -493,7 +495,7 @@ const BREACH={
 /* a lectern with an open book, a ladder on wheels, a heap of books, a globe on a stand and a reading lamp: what the Archive leaves lying about */
 const READING={
   lectern(K,x,z,r){K.model('camp-lectern',[x,0,z],[0,r,0],1)},
-  ladder(K,x,z,r){const{put,at}=K;at(x,z,r);for(const q of[-1,1])put('wood','box',WOOD,[q*.36,1.55,0],[.08,3.3,.1],[.28,0,0]);for(let i=0;i<8;i++)put('wood','box',PALE,[0,.35+i*.38,-.36+i*.108],[.7,.06,.09]);for(const q of[-1,1])put('wood','drum',IRON,[q*.36,.1,-.48],[.12,.08,.12],[0,0,Math.PI/2]);at()},
+  ladder(K,x,z,r){K.skip(12);K.model('camp-ladder',[x,0,z],[0,r,0],1)},
   heap(K,x,z,n){K.model('camp-bookheap',[x,0,z],[0,x*3+z,0],.7+n*.05)},
   globe(K,x,z){K.model('camp-globe',[x,0,z],[0,.4,0],1)},
   lamp(K,x,z){K.model('camp-readlamp',[x,0,z],[0,x,0],1.47);K.at();K.put('glow','ball','#ffe9a0',[x,1.7,z],.13)}};
@@ -550,7 +552,7 @@ export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','st
 // the other lands' pieces come a little later
 export const LATERFILES=['basalt','wagons','moat','nest','hull','coral','kelp','stacks','colonnade','panes','pipes','wings','husks','peat','shelves','tombs','snowcut','icefall','sledges','howlers','tomes','tollgate','minegate','forgegate','bonegate','shipgate','shellgate','whalegate','stormgate',
   'sungate','glassgate','harpgate','winggate','huskgate','ferrygate','lettergate','knightgate','frostgate','icegate','sledgate','wolfgate','openbookgate','drawergate','indexgate','spinegate','minetower','forgetower','spinetower','coraltower','masttower','lighthouse',
-  'tollhut','anvil','dragonskull','mast','diver','kettle','choirbench','furnace','organdesk','lens','oilcart','sorttable','grave','monument','snowman','icesaw','sledgeload','windpipes','lectern','globe','drawers','bookheap','upboat','hush','lamphouse','iceblocks','icespike','table','reedhut','readlamp','railstop'].map(k=>'camp-'+k);
+  'tollhut','anvil','dragonskull','mast','diver','kettle','choirbench','furnace','organdesk','lens','oilcart','sorttable','grave','monument','snowman','icesaw','sledgeload','windpipes','lectern','globe','drawers','bookheap','upboat','hush','lamphouse','iceblocks','icespike','table','reedhut','readlamp','railstop','sleeper','bookcase','watchlamp','watchlamptop','turnwheel','turnwheeltop','ladder','bigstamp','letterbox','fallenlog','stump','stumpbare','wardrum','netrack','greenhouse','ballista','target','pumpkin','dragonegg','haystack','musicstand','ribboncairn'].map(k=>'camp-'+k);
 // every model a camp asked for, one draw call for each kind
 function models(A,K,g){const by=new Map();for(const q of K.asked)by.has(q[0])?by.get(q[0]).push(q):by.set(q[0],[q]);
   for(const[f,L]of by)A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(A.partOf(m),A.propMat(f,m),L.length),d=new A.THREE.Object3D();
