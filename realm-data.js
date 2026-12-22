@@ -213,20 +213,20 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 
 /* ---------- quests ---------- */
 const RL_QUESTS=[
- {id:'q6',at:'e2',n:'Ember Trial',d:'Prove yourself to the forge-keepers. Defeat 20 fire monsters.',goal:{t:'kill',el:'fire',n:20},rw:{gems:80,essence:['fire',20]}},
- {id:'q7',at:'e2',n:'Forge Ahead',d:'Clear the Magma Forge dungeon once.',goal:{t:'dungeon',node:'e6',n:1},rw:{gold:4000}},
- {id:'q8',at:'e2',n:'The Colossus Wakes',d:'Bring down the Pyre Colossus.',goal:{t:'win',node:'e8',n:1},rw:{gems:200,gear:'legendary'}},
- {id:'q9',at:'t1',n:'Tidebound',d:'Clear the reefs. Defeat 20 water monsters.',goal:{t:'kill',el:'water',n:20},rw:{gems:80,essence:['water',20]}},
- {id:'q10',at:'t1',n:'The Sunken Bell',d:'Divers hear ringing from the deep. Find the Sunken Bell.',goal:{t:'visit',node:'t3',n:1},rw:{gold:3000,tomes:2}},
- {id:'q11',at:'t1',n:'Leviathan Rising',d:"Defeat the Leviathan in its Maw.",goal:{t:'win',node:'t8',n:1},rw:{gems:200,gear:'legendary'}},
- {id:'q12',at:'l2',n:'Song of Glass',d:'Win at the Choir of Glass three times.',goal:{t:'win',node:'l4',n:3},rw:{gems:120,tomes:3}},
- {id:'q13',at:'l2',n:'Dawnbringer',d:'Defeat the Gilded Arbiter atop the Spires.',goal:{t:'win',node:'l8',n:1},rw:{gems:300,gear:'legendary'}},
- {id:'q14',at:'d1',n:'Crypt Keeper',d:'Explore the Forgotten Crypt.',goal:{t:'visit',node:'d3',n:1},rw:{gold:8000}},
- {id:'q15',at:'d1',n:'Lanterns in the Dark',d:'Banish the Eraser Wraith.',goal:{t:'win',node:'d8',n:1},rw:{gems:300,gear:'legendary'}},
- {id:'q18',at:'s2',n:'Cold Storage',d:'Something precious is locked in the ice. Find the Frozen Cache.',goal:{t:'visit',node:'s3',n:1},rw:{gold:8000}},
- {id:'q19',at:'s2',n:'The Long Winter',d:'Climb to the peak and defeat Frostfang the Snowbound to open the Archive.',goal:{t:'win',node:'s8',n:1},rw:{gems:300,gear:'legendary'}},
- {id:'q16',at:'a2',n:'Climb the Tower',d:'Reach floor 10 of the Tower of Trials.',goal:{t:'tower',n:10},rw:{gems:250}},
- {id:'q17',at:'a2',n:'The Last Page',d:'Face the Blank and restore the Archive.',goal:{t:'win',node:'a8',n:1},rw:{gems:600,gear:'legendary'}},
+ {id:'q6',at:'e2',n:'Ember Trial',d:'Prove yourself to the forge-keepers. Defeat 20 fire monsters.',goal:{t:'kill',el:'fire',n:20},rw:{gems:80,essence:['fire',20],find:['e',6]}},
+ {id:'q7',at:'e2',n:'Forge Ahead',d:'Clear the Magma Forge dungeon once.',goal:{t:'dungeon',node:'e6',n:1},rw:{gold:4000,find:['e',8]}},
+ {id:'q8',at:'e2',n:'The Colossus Wakes',d:'Bring down the Pyre Colossus.',goal:{t:'win',node:'e8',n:1},rw:{gems:200,core:['e',3]}},
+ {id:'q9',at:'t1',n:'Tidebound',d:'Clear the reefs. Defeat 20 water monsters.',goal:{t:'kill',el:'water',n:20},rw:{gems:80,essence:['water',20],find:['t',6]}},
+ {id:'q10',at:'t1',n:'The Sunken Bell',d:'Divers hear ringing from the deep. Find the Sunken Bell.',goal:{t:'visit',node:'t3',n:1},rw:{gold:3000,tomes:2,find:['t',8]}},
+ {id:'q11',at:'t1',n:'Leviathan Rising',d:"Defeat the Leviathan in its Maw.",goal:{t:'win',node:'t8',n:1},rw:{gems:200,core:['t',3]}},
+ {id:'q12',at:'l2',n:'Song of Glass',d:'Win at the Choir of Glass three times.',goal:{t:'win',node:'l4',n:3},rw:{gems:120,tomes:3,find:['l',6]}},
+ {id:'q13',at:'l2',n:'Dawnbringer',d:'Defeat the Gilded Arbiter atop the Spires.',goal:{t:'win',node:'l8',n:1},rw:{gems:300,core:['l',3]}},
+ {id:'q14',at:'d1',n:'Crypt Keeper',d:'Explore the Forgotten Crypt.',goal:{t:'visit',node:'d3',n:1},rw:{gold:8000,find:['d',6]}},
+ {id:'q15',at:'d1',n:'Lanterns in the Dark',d:'Banish the Eraser Wraith.',goal:{t:'win',node:'d8',n:1},rw:{gems:300,core:['d',3]}},
+ {id:'q18',at:'s2',n:'Cold Storage',d:'Something precious is locked in the ice. Find the Frozen Cache.',goal:{t:'visit',node:'s3',n:1},rw:{gold:8000,find:['s',6]}},
+ {id:'q19',at:'s2',n:'The Long Winter',d:'Climb to the peak and defeat Frostfang the Snowbound to open the Archive.',goal:{t:'win',node:'s8',n:1},rw:{gems:300,core:['s',3]}},
+ {id:'q16',at:'a2',n:'Climb the Tower',d:'Reach floor 10 of the Tower of Trials.',goal:{t:'tower',n:10},rw:{gems:250,find:['a',6]}},
+ {id:'q17',at:'a2',n:'The Last Page',d:'Face the Blank and restore the Archive.',goal:{t:'win',node:'a8',n:1},rw:{gems:600,core:['a',3]}},
 ];
 const RL_DAILY=[
  {id:'dw',n:'Win 3 battles',goal:{t:'winAny',n:3},rw:{gems:20}},
@@ -265,6 +265,30 @@ const RL_SETS={
  frostbound:{n:'Frostbound',reg:'s',pcs:2,b:{defP:12},d:'+12% DEF',d4:'Enemies that hit the wearer have a 30% chance to be Chilled',d6:'Once per battle, survives a knockout with 1 HP and Freezes the attacker',c:'#a8dcff',for:'Defenders'},
  archivist:{n:'Archivist',reg:'a',pcs:2,b:{acc:10},d:'+10% Accuracy',d4:'A correct answer adds 10% to that skill',d6:'Three correct answers in a row make every skill of the wearer ready',c:'#e8c88a',for:'Any creature'}
 };
-const RL_TSETS=Object.keys(RL_SETS).filter(k=>!RL_SETS[k].reg),RL_BSETS=Object.keys(RL_SETS).filter(k=>RL_SETS[k].reg);
+// starter gear: one named set per region (find), left by that region's monsters and given for its quests. Weaker than crafted gear:
+// common or rare only, up to +6, and small bonuses for 2 (b) and 4 (b4) pieces. n: names by slot, drop: which monster leaves which slots
+const RL_FOUND={
+ wayfarer:{n:'Wayfarer',find:'g',b:{hpP:4},d:'+4% HP',b4:{defP:4},d4:'+4% DEF',c:'#c2a878',drop:{slime:[3,2],wolf:[6,11],treant:[8,1],owl:[7,0],golem:[9,10]},names:{6:'Cudgel',7:'Hood',8:'Vest',9:'Mitts',10:'Trousers',11:'Boots',3:'Charm',1:'Rope Belt',0:'Earring',2:'Ring'}},
+ cinderhide:{n:'Cinderhide',find:'e',b:{atkP:4},d:'+4% ATK',b4:{cd:6},d4:'+6% Crit Dmg',c:'#b5654a',drop:{imp:[6,0],drake:[8,3],golem:[7,10],slime:[9,2],wolf:[11,1]},names:{6:'Cleaver',7:'Cap',8:'Jerkin',9:'Grips',10:'Leggings',11:'Treads',3:'Fang Necklace',1:'Belt',0:'Stud',2:'Band'}},
+ saltworn:{n:'Saltworn',find:'t',b:{res:4},d:'+4% Resist',b4:{hpP:4},d4:'+4% HP',c:'#6d9fae',drop:{crab:[8,9],slime:[11,1],wisp:[0,3],specter:[7,10],drake:[6,2]},names:{6:'Cutlass',7:'Bandana',8:'Coat',9:'Gloves',10:'Breeches',11:'Waders',3:'Shell Necklace',1:'Sash',0:'Hoop',2:'Ring'}},
+ pilgrim:{n:'Pilgrim',find:'l',b:{acc:4},d:'+4% Accuracy',b4:{cr:3},d4:'+3% Crit Rate',c:'#d8cfa6',drop:{wisp:[0,3],owl:[7,9],golem:[8,10],specter:[6,1],drake:[11,2]},names:{6:'Staff',7:'Circlet',8:'Robe',9:'Wraps',10:'Leggings',11:'Sandals',3:'Pendant',1:'Sash',0:'Bell Earring',2:'Band'}},
+ mistwalker:{n:'Mistwalker',find:'d',b:{spdP:3},d:'+3% SPD',b4:{cr:3},d4:'+3% Crit Rate',c:'#8b83a8',drop:{specter:[8,0],inkling:[9,3],wolf:[11,10],imp:[6,2],owl:[7,1]},names:{6:'Knife',7:'Cowl',8:'Cloak',9:'Wraps',10:'Leggings',11:'Soft Boots',3:'Amulet',1:'Cord',0:'Drop Earring',2:'Ring'}},
+ trapper:{n:'Trapper',find:'s',b:{defP:4},d:'+4% DEF',b4:{hpP:4},d4:'+4% HP',c:'#a3b3bd',drop:{golem:[8],wolf:[11,9],owl:[7,0],drake:[6,1],specter:[10,2],wisp:[3]},names:{6:'Hatchet',7:'Fur Hat',8:'Parka',9:'Mittens',10:'Snow Trousers',11:'Snow Boots',3:'Tooth Necklace',1:'Belt',0:'Earring',2:'Ring'}},
+ scribe:{n:'Scribe',find:'a',b:{acc:4},d:'+4% Accuracy',b4:{atkP:4},d4:'+4% ATK',c:'#b59c78',drop:{papergolem:[8,10],inkling:[6,3],drake:[11],wisp:[0,9],golem:[1],specter:[7,2]},names:{6:'Letter Opener',7:'Cap',8:'Gown',9:'Gloves',10:'Trousers',11:'Slippers',3:'Seal',1:'Satchel Belt',0:'Ink-drop Earring',2:'Signet'}}
+};
+for(const k in RL_FOUND)RL_SETS[k]={...RL_FOUND[k],pcs:2};
+const RL_FSETS=Object.keys(RL_FOUND),rlFindSet=reg=>RL_FSETS.find(k=>RL_FOUND[k].find===reg);
+const RL_FTYPES=[6,7,8,9,10,11,3,1,0,2],rlType=s=>s===5?0:s===4?2:s; // both kinds of earring share a name, and both kinds of ring
+// what each region's crafted pieces are called
+const RL_PIECES={
+ thornwood:{6:'Spear',7:'Antler Helm',8:'Barkplate',9:'Vine Gloves',10:'Root Greaves',11:'Moss Boots'},
+ emberforged:{6:'Greataxe',7:'Horned Helm',8:'Chestplate',9:'Gauntlets',10:'Greaves',11:'Sabatons'},
+ tidecaller:{6:'Trident',7:'Coral Crown',8:'Scale Vest',9:'Pearl Gloves',10:'Wave Leggings',11:'Tide Boots'},
+ sunspire:{6:'Scepter',7:'Halo Helm',8:'Sunplate',9:'Radiant Gloves',10:'Gilded Leggings',11:'Dawn Boots'},
+ duskweave:{6:'Sickle',7:'Cowl',8:'Shroud',9:'Shadow Wraps',10:'Night Leggings',11:'Silent Boots'},
+ frostbound:{6:'Warhammer',7:'Ice Crown',8:'Glacier Plate',9:'Frost Fists',10:'Icicle Greaves',11:'Snow Treads'},
+ archivist:{6:'Quill Lance',7:'Laurel',8:'Page Mantle',9:'Ink Gloves',10:'Folio Leggings',11:'Library Boots'}};
+const rlPieceName=(set,s)=>{const S=RL_SETS[set],N=S.find?S.names:RL_PIECES[set];return`${S.n} ${N&&N[rlType(s)]||RL_SLOTS[s].n}`},rlGearName=g=>rlPieceName(g.set,g.s);
+const RL_TSETS=Object.keys(RL_SETS).filter(k=>!RL_SETS[k].reg&&!RL_SETS[k].find),RL_BSETS=Object.keys(RL_SETS).filter(k=>RL_SETS[k].reg);
 const rlRegSet=reg=>RL_BSETS.find(k=>RL_SETS[k].reg===reg);
 const RL_GRAR=['common','rare','epic','legendary'];
