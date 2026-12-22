@@ -758,7 +758,7 @@ function crName(id,lv){const h=RL_H[id];if(!h)return'';const ev=h.ev||[h.n];retu
 /* ---------- portraits and battle sprites ---------- */
 function crFit(box,asp,pad){let[x0,y0,x1,y1]=box;x0-=pad;x1+=pad;y0-=pad;y1+=3;let w=x1-x0,h=y1-y0;
   if(w/h>asp){const nh=w/asp;y0-=nh-h;h=nh}else{const nw=h*asp;x0-=(nw-w)/2;w=nw}return[x0,y0,w,h].map(cf)}
-function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';const o=opt||{},E=RL_EL[h.el];
+function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';const o=opt||{},E=rlBackdrop(h);
   const lv=o.lv!=null?o.lv:(o.stage!=null?[1,CR_EVO[0],CR_EVO[1]][o.stage]:crLv(id)),s=crStage(lv),c=crGet(id,s);if(!c)return'';
   const[x,y,w,hh]=crFit(c.box,200/220,10),u='cp'+id+s;
   const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${cf(x+m[0]*w)}" cy="${cf(y+m[1]*hh)}" r="${cf(m[2]*w/150)}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
