@@ -123,4 +123,37 @@ const RL_GEARART={
   Earring:'<path class="g2" d="M24 3a8 8 0 0 0-7.500 11l3-1A5 5 0 1 1 25.500 16v3h-3v-3h-1.500v6h6v-3.600A8 8 0 0 0 24 3z"/><path class="g4" d="M18 21h12l3 5H15z"/><path class="g2" d="M15 26h18c3 9-3 19-9 19s-12-10-9-19z"/><path class="g1" d="M15 26h8c-3 6-2.500 13 0 18.800C17.500 44 12.200 34.400 15 26z"/><path class="g3" d="M28 30c1.600 3 .8 7.500-2 10.500 4-1.500 5.600-6.500 4-10.500z"/>',
   Ring:'<path class="g2" d="M24 17a14.500 14.500 0 1 0 .01 0zm0 5a9.500 9.500 0 1 1-.01 0z" fill-rule="evenodd"/><path class="g1" d="M24 17A14.500 14.500 0 0 0 13 41l3.600-3.400A9.500 9.500 0 0 1 24 22z"/><path class="g4" d="M16 5h16l5 6-13 13L11 11z"/><path class="g1" d="M16 5h8l-4 6h-9z"/><path class="g3" d="M28 11h9L24 24z"/>'
 };
-const rlGearIcon=s=>`<svg class="rl-gi" viewBox="0 0 48 48" aria-hidden="true">${RL_GEARART[RL_SLOTS[s].n]||''}</svg>`;
+// weapons stand upright here, 24 across and about 60 tall, and are drawn turned 45 degrees
+const _pole=(a,b=50)=>`<path class="g4" d="M22.4 ${a}h3.200V${b}h-3.200z"/>`;
+const RL_WEAPONART={
+  thornwood:_pole(12)+'<path class="g2" d="M24-7C32 1 32 10 24 18 16 10 16 1 24-7z"/><path class="g1" d="M24-7C16 1 16 10 24 18z"/><path class="g3" d="M24 17c4-4 9-4 12-1-3 5-8 6-12 3-4 3-9 2-12-3 3-3 8-3 12 1z"/>',
+  emberforged:_pole(-2)+'<path class="g2" d="M25.600 2C34-6 42-2 42 10s-8 18-16.400 10z"/><path class="g1" d="M22.400 2C14-6 6-2 6 10s8 18 16.400 10z"/><path class="g3" d="M20.500 0h7v22h-7zM24-9l3 9h-6z"/>',
+  tidecaller:_pole(14)+'<path class="g2" d="M12-3l5 6v7c0 3 2 5 5 5V0l2-9 2 9v15c3 0 5-2 5-5V3l5-6v14c0 7-5 11-10 11h-4c-5 0-10-4-10-11z"/><path class="g1" d="M12-3l5 6v7c0 3 2 5 5 5V0l2-9v31h-2c-5 0-10-4-10-11z"/><path class="g3" d="M20 21h8v4h-8z"/>',
+  sunspire:_pole(16)+'<path class="g1" d="M24-9l3.500 6.500L34-6l-1 7.500 7.500 1-5.500 5 5.500 5-7.500 1 1 7.500-6.500-3.500L24 24l-3.500-6.500L14 21l1-7.500-7.500-1 5.500-5-5.500-5 7.500-1-1-7.500 6.500 3.500z"/><path class="g2" d="M24 .5a7 7 0 1 0 .01 0z"/><path class="g3" d="M19.500 23h9v3.500h-9z"/>',
+  duskweave:'<path class="g4" d="M21.500 22h5v24h-5z"/><path class="g2" d="M21 24C6 19 4 1 18-6c14-5 25 6 22 21C36 5 28 0 20 4c-7 4-5 13 5 16z"/><path class="g1" d="M21 24C6 19 4 1 18-6c5-1.800 9-1.500 13 .5C22-5 12 0 12 9c0 6 4 10 11 12z"/><path class="g3" d="M19.500 21h9v4h-9z"/>',
+  frostbound:_pole(10)+'<path class="g2" d="M8-3h32v18H8z"/><path class="g1" d="M8-3h9v18H8z"/><path class="g3" d="M20-5h8v22h-8zM40 0l5 6-5 6z"/><path class="g1" d="M24 0l4 6-4 6-4-6z"/>',
+  archivist:'<path class="g2" d="M24-9c10 9 11 26 2 40h-4C13 17 14 0 24-9z"/><path class="g1" d="M24-9v40h-2C13 17 14 0 24-9z"/><path class="g3" d="M23.200-4h1.600v36h-1.600zM15 14l7 6v3l-7.500-6zM33 14l-7 6v3l7.500-6z"/>'+_pole(30,41)+'<path class="g3" d="M20.500 40h7L24 52z"/>',
+  wayfarer:'<path class="g2" d="M21 48l-2-30C14 8 18-6 24-6s10 14 5 24l-2 30z"/><path class="g1" d="M21 48l-2-30C14 8 18-6 24-6v54z"/><path class="g3" d="M20 34h8v3h-8zM20 40h8v3h-8z"/>',
+  cinderhide:'<path class="g2" d="M19-4h17v25l-5 4H19z"/><path class="g1" d="M31-4h5v25l-5 4z"/><path class="g3" d="M22 0a2 2 0 1 0 .1 0z"/><path class="g4" d="M20 25h7v22h-7z"/>',
+  saltworn:'<path class="g2" d="M21 30C18 12 22 0 34-8c3 15 1 28-6 38z"/><path class="g1" d="M34-8c3 15 1 28-6 38h-2C32 18 34 6 34-8z"/><path class="g3" d="M15 29h19v4H15z"/><path class="g4" d="M22 33h5v14h-5z"/>',
+  pilgrim:_pole(4)+'<path class="g2" d="M24-8a10 10 0 1 0 .01 0zm0 5a5 5 0 1 1-.01 0z" fill-rule="evenodd"/><path class="g3" d="M20.500 13h7v4h-7z"/><path class="g1" d="M24-.5a2.500 2.500 0 1 0 .01 0z"/>',
+  mistwalker:'<path class="g2" d="M19 28V6l5-13 5 13v22z"/><path class="g1" d="M19 28V6l5-13v35z"/><path class="g3" d="M15 27h18v4H15z"/><path class="g4" d="M21.500 31h5v14h-5z"/>',
+  trapper:_pole(-4)+'<path class="g2" d="M25 0C32 1 36-3 38-5c3 8 3 17 0 25-3-4-7-6-13-6z"/><path class="g1" d="M38-5c3 8 3 17 0 25-1.500-2-3-3-4.500-4 2-6 2-12 0-18C35.500-3 37-4 38-5z"/><path class="g3" d="M20-1h6v16h-6z"/>',
+  scribe:'<path class="g2" d="M21 26V0l3-9 3 9v26z"/><path class="g1" d="M21 26V0l3-9v35z"/><path class="g3" d="M17 26h14v3H17z"/><path class="g4" d="M22 29h4v13h-4z"/><path class="g2" d="M24 41a4 4 0 1 0 .01 0z"/>'};
+// a crafted helm's crest, and the mark each region puts on its other pieces (about 12 across, centred on 0,0)
+const RL_CRESTART={
+  thornwood:'<path class="g4" d="M12 12C5 10 2 5 3-3l3 1c0 3 1 5 3 6l1-6 3 .5-.5 8zM36 12c7-2 10-7 9-15l-3 1c0 3-1 5-3 6l-1-6-3 .5.500 8z"/>',
+  emberforged:'<path class="g1" d="M11 15C3 14-1 7 2-2c2 6 6 8 13 9zM37 15c8-1 12-8 9-17-2 6-6 8-13 9z"/>',
+  tidecaller:'<path class="g1" d="M9 14L7 2l6 5 2-9 5 7 4-10 4 10 5-7 2 9 6-5-2 12c-9-6-21-6-30 0z"/>',
+  sunspire:'<path class="g1" d="M24-6a18 9 0 1 0 .01 0zm0 3.500a14 5.500 0 1 1-.01 0z" fill-rule="evenodd"/>',
+  duskweave:'<path class="g3" d="M24 0C10 2 5 14 5 30l5 6c0-14 4-23 14-26 10 3 14 12 14 26l5-6C43 14 38 2 24 0z"/><path class="g1" d="M27 2a6 6 0 1 0 4 9 5.500 5.500 0 0 1-4-9z"/>',
+  frostbound:'<path class="g1" d="M8 15L6 1l6 7 3-12 5 10L24-6l4 10 5-10 3 12 6-7-2 14c-9-6-23-6-32 0z"/>',
+  archivist:'<path class="g1" d="M22 9C14 10 7 15 5 23c5 0 7-2 8-5-1-3 0-5 3-4 1-3 3-4 6-5zM26 9c8 1 15 6 17 14-5 0-7-2-8-5 1-3 0-5-3-4-1-3-3-4-6-5z"/>'};
+const RL_MARKART={
+  thornwood:'<path d="M0-7C6-2 6 3 0 7-6 3-6-2 0-7z"/><path class="k" d="M-.6-3h1.200v10h-1.200z"/>',emberforged:'<path d="M0-8c1 4 6 5 5 11C4 7-4 7-5 3c0-3 2-4 2-6 1 1 2 1 2 2 1-2 1-5 1-7z"/>',
+  tidecaller:'<path d="M0-8c4 5 5 7 5 10a5 5 0 0 1-10 0c0-3 1-5 5-10z"/>',sunspire:'<path d="M0-8l2 5 5-2-2 5 5 0-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5 0-2-5 5 2z"/>',
+  duskweave:'<path d="M2-7a7 7 0 1 0 5 10A6.500 6.500 0 0 1 2-7z"/>',frostbound:'<path d="M-1-8h2v5l4-3 1 2-4 3 4 3-1 2-4-3v5h-2V1l-4 3-1-2 4-3-4-3 1-2 4 3z"/>',
+  archivist:'<path d="M-7-5c3-1 5-1 7 1 2-2 4-2 7-1V5C4 4 2 4 0 6-2 4-4 4-7 5z"/><path class="k" d="M-.5-4h1V6h-1z"/>'};
+const RL_MARKAT={8:[[24,24,1]],9:[[24,27,.72]],10:[[14.500,30,.62],[33.500,30,.62]],11:[[21,29,.72]]};
+// set: draws the piece the way that set makes it
+const rlGearIcon=(s,set)=>{const w=s===6&&RL_WEAPONART[set];return`<svg class="rl-gi" viewBox="0 0 48 48" aria-hidden="true">${w?`<g transform="rotate(45 24 24) translate(24 25) scale(.86) translate(-24 -21)">${w}</g>`:(s===7&&RL_CRESTART[set]?`<g transform="translate(24 27) scale(.86) translate(-24 -24)">${RL_GEARART.Helm}${RL_CRESTART[set]}</g>`:RL_GEARART[RL_SLOTS[s].n]||'')+(RL_MARKART[set]?(RL_MARKAT[s]||[]).map(([x,y,k])=>`<g class="gm" transform="translate(${x} ${y}) scale(${k})">${RL_MARKART[set]}</g>`).join(''):'')}</svg>`};
