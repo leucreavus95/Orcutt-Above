@@ -379,7 +379,7 @@ function rlQuestView(s,p){
 
 /* ---------- battle ---------- */
 function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
-  const R=rlUI();const B=rlBattle(allyDefs,waves,opt);
+  const R=rlUI();const B=rlBattle(allyDefs,rlTryEase(p,ctx,waves),opt);
   R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
 }
@@ -503,7 +503,7 @@ function rlbEnd(){
 }
 function rlbResult(b){const r=b.res;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
   return`<div class="rlb-res"><h2 class="${r.won?'good':'bad'}">${r.won?'Victory':'Defeat'}</h2>${r.arenaD!=null?`<p class="big num ${r.arenaD>=0?'good':'bad'}">${r.arenaD>=0?'+':''}${r.arenaD}</p><p class="muted">Rating now ${r.rating}</p>`:''}
-   ${r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}Answer questions right for stronger skills, keep a healer or a defender on your team, use study tomes to level up, and fill every gear slot. Champions evolve at level 10 and 25.</p>`}
+   ${r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}${r.easier?'You wore them down, so they will be a little weaker next time. ':''}Answer questions right for stronger skills, keep a healer or a defender on your team, use study tomes to level up, and fill every gear slot. Champions evolve at level 10 and 25.</p>`}
    ${Object.keys(r.xp).length?`<div class="row" style="justify-content:center">${Object.keys(r.xp).map(id=>`<span class="pill">${esc(crName(id,(P_()&&P_().heroes[id]||{}).lv))} +${r.xp[id]} XP${r.ups[id]?` <b class="good">Level up!</b>`:''}</span>`).join('')}</div>`:''}${crEvoBlock(r)}
    <div class="row" style="justify-content:center"><button class="btn pri" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
 

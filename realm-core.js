@@ -12,7 +12,7 @@ const rlDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const rlWeek=()=>Math.floor((Date.now()/864e5+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{}}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},tries:{}}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
@@ -196,6 +196,13 @@ const RL_HARD={
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
+// Every team is different, and a fight that suits one can be a wall for another. So a pack, a labyrinth room or a boss that
+// beat the student is a tenth weaker at the next try, up to five times. The first try stays as strong as it is, and a win clears it.
+const RL_TRY=.9,RL_TRY_MAX=5;
+const rlTryKeys=c=>c.arenaVs?[]:c.camp?(c.packs||[]).map(i=>c.camp+'_'+i):c.maze?[c.maze+'_'+c.room]:c.kind==='boss'&&c.node?[c.node]:[];
+function rlTryEase(p,c,waves){const K=rlTryKeys(c);if(K.length)waves.forEach((w,i)=>rlHarden(w,Math.pow(RL_TRY,(p.tries||{})[K[Math.min(i,K.length-1)]]||0)));return waves}
+// after the fight; says whether the next try will be easier
+function rlTryNote(p,c,won){const K=rlTryKeys(c);if(!K.length)return false;const T=p.tries=p.tries||{};let more=false;for(const k of K){if(won)delete T[k];else if((T[k]||0)<RL_TRY_MAX){T[k]=(T[k]||0)+1;more=true}}return more}
 // when the horn calls every pack at once, each one that comes is weaker, by how many there are
 const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
@@ -485,7 +492,7 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
 
 /* ---------- battle rewards ---------- */
 function rlFinish(p,ctx,won,team){
-  const res={won,items:[],xp:{},ups:{}};if(!won)return res;
+  const res={won,items:[],xp:{},ups:{}};res.easier=rlTryNote(p,ctx,won);if(!won)return res;
   const n=ctx.node&&RL_N[ctx.node],lv=ctx.lv;
   const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
   const gold=Math.round(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1);p.gold+=gold;res.items.push({k:'gold',v:gold});
