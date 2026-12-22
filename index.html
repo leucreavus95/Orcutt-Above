@@ -424,13 +424,9 @@ input[type=text],input[type=number],input[type=password],select{background:rgba(
 @keyframes cardFloat{50%{transform:translateY(-8px)}}
 @keyframes shadowPulse{50%{transform:scaleX(.86);opacity:.7}}
 /* idle avatar motion */
-.live .av-head,.live .av-hb{animation:avSway 4.6s ease-in-out infinite;animation-delay:var(--d,0s);transform-origin:100px 146px}
 .live .av-body{animation:avBreathe 3.6s ease-in-out infinite;animation-delay:var(--d,0s);transform-origin:100px 220px}
-.live .av-eyes{animation:avBlink 5.4s infinite;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
 .live .av-pet{animation:avBob 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}
-@keyframes avSway{0%,100%{transform:rotate(-1.8deg) translateY(0)}50%{transform:rotate(2deg) translateY(1.2px)}}
 @keyframes avBreathe{50%{transform:scale(1.012,1.024)}}
-@keyframes avBlink{0%,92%,97%,100%{transform:scaleY(1)}94.5%{transform:scaleY(.08)}}
 @keyframes avBob{50%{transform:translateY(-6px)}}
 .frame{border-radius:12px}
 .tile .frame{box-shadow:0 10px 20px -12px #000}
@@ -478,6 +474,16 @@ td,th{border-bottom-color:rgba(255,255,255,.07)}
 .lp span{font-size:11.5px;font-weight:600;line-height:1.15;text-align:center}
 .lp[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .lp:hover{border-color:var(--muted)}
+/* the turning 3D figure in the Locker and the shop */
+.fig3{position:relative;width:100%;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:radial-gradient(70% 55% at 50% 42%,#4a4263,#201c2b 78%)}
+.fig3-in{position:absolute;inset:0}.fig3-in>p{position:absolute;inset:0;display:grid;place-items:center;margin:0;text-align:center;padding:12px}.fig3-in svg{height:100%}
+.showcase.figcase{padding:0;background:none}.showcase.figcase::after{display:none}
+/* locked clothes keep their color, so students can see what they are saving for */
+.locker .item.locked .thumb{filter:brightness(.72)}
+.figbar{margin-top:10px;justify-content:center}
+.shopv.bought .shopv-card>.fig3{position:relative;z-index:1}
+@media(min-width:701px){.locker>.showcase{position:sticky;top:14px}.locker{grid-template-columns:minmax(240px,340px) 1fr}}
+@media(max-width:700px){.locker>.figcase{position:sticky;top:56px;z-index:5;border-radius:16px}.locker .fig3{aspect-ratio:auto;height:min(32vh,260px)}.locker .figbar{position:absolute;left:8px;right:8px;bottom:8px;margin:0;flex-wrap:nowrap;justify-content:space-between}.locker .figbar .btn{font-size:11px;padding:6px 9px}}
 .look{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01)),#1a1721;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px}
 .look h4{margin-bottom:8px;font-size:15px;color:var(--muted)}
 .look .sw{width:32px;height:32px}.look .sw.txt{width:auto;height:32px;font-size:14px;padding:0 12px}
@@ -661,38 +667,40 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612220622"></script>
-<script src="realm-art.js?v=202612220622"></script>
-<script src="realm-core.js?v=202612220622"></script>
-<script src="realm-ui.js?v=202612220622"></script>
-<script src="realm-battle.js?v=202612220622"></script>
-<script src="realm-figure.js?v=202612220622"></script>
-<script src="realm-creature.js?v=202612220622"></script>
-<script src="realm-hero.js?v=202612220622"></script>
-<script src="realm-roster.js?v=202612220622"></script>
-<script src="realm-scenes.js?v=202612220622"></script>
-<script src="realm-cut.js?v=202612220622"></script>
-<script src="realm-images.js?v=202612220622"></script>
-<script src="realm-arenafx.js?v=202612220622"></script>
-<script src="realm-worldart.js?v=202612220622"></script>
-<script src="realm-icons.js?v=202612220622"></script>
-<script src="realm-craft.js?v=202612220622"></script>
-<script src="realm-story.js?v=202612220622"></script>
-<script src="realm-ember.js?v=202612220622"></script>
-<script src="realm-menu.js?v=202612220622"></script>
-<script src="realm-bag.js?v=202612220622"></script>
-<script src="realm-meals.js?v=202612220622"></script>
-<script src="realm-lesson.js?v=202612220622"></script>
-<script src="meter.js?v=202612220622"></script>
-<script src="voice.js?v=202612220622"></script>
-<script src="video.js?v=202612220622"></script>
-<script src="soccer.js?v=202612220622"></script>
+<script src="student.js?v=202612220625"></script>
+<script src="people2d.js?v=202612220625"></script>
+<script src="realm-data.js?v=202612220625"></script>
+<script src="realm-art.js?v=202612220625"></script>
+<script src="realm-core.js?v=202612220625"></script>
+<script src="realm-ui.js?v=202612220625"></script>
+<script src="realm-battle.js?v=202612220625"></script>
+<script src="realm-figure.js?v=202612220625"></script>
+<script src="realm-creature.js?v=202612220625"></script>
+<script src="realm-hero.js?v=202612220625"></script>
+<script src="realm-roster.js?v=202612220625"></script>
+<script src="realm-scenes.js?v=202612220625"></script>
+<script src="realm-cut.js?v=202612220625"></script>
+<script src="realm-images.js?v=202612220625"></script>
+<script src="realm-arenafx.js?v=202612220625"></script>
+<script src="realm-worldart.js?v=202612220625"></script>
+<script src="realm-icons.js?v=202612220625"></script>
+<script src="realm-craft.js?v=202612220625"></script>
+<script src="realm-story.js?v=202612220625"></script>
+<script src="realm-ember.js?v=202612220625"></script>
+<script src="realm-menu.js?v=202612220625"></script>
+<script src="realm-bag.js?v=202612220625"></script>
+<script src="realm-meals.js?v=202612220625"></script>
+<script src="realm-lesson.js?v=202612220625"></script>
+<script src="meter.js?v=202612220625"></script>
+<script src="voice.js?v=202612220625"></script>
+<script src="video.js?v=202612220625"></script>
+<script src="soccer.js?v=202612220625"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220622"></script>
-<script src="live.js?v=202612220622"></script>
+<script src="abyss.js?v=202612220625"></script>
+<script src="live.js?v=202612220625"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -700,30 +708,6 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
    price:null means drop-only. free:true means everyone owns it.
    ============================================================ */
 const ITEMS=[
- // tops
- {id:'top-tee',slot:'top',name:'Plain tee',rarity:'common',free:true,d:{k:'tee',c1:'#e9e4dc',c2:'#bdb6ab'}},
- {id:'top-hood-blk',slot:'top',name:'Black hoodie',rarity:'common',free:true,d:{k:'hoodie',c1:'#2b2833',c2:'#f4efe7'}},
- {id:'top-hood-volt',slot:'top',name:'Caution hoodie',rarity:'common',price:40,d:{k:'hoodie',c1:'#ffd60a',c2:'#17140a'}},
- {id:'top-hood-cream',slot:'top',name:'Cream hoodie',rarity:'common',price:40,d:{k:'hoodie',c1:'#efe3cc',c2:'#8a7a5c'}},
- {id:'top-jersey-red',slot:'top',name:'Home jersey',rarity:'common',price:60,d:{k:'jersey',c1:'#d7263d',c2:'#ffffff',n:'07'}},
- {id:'top-jersey-blue',slot:'top',name:'Away jersey',rarity:'common',price:60,d:{k:'jersey',c1:'#1f5fd1',c2:'#ffffff',n:'23'}},
- {id:'top-bomber-olive',slot:'top',name:'Olive bomber',rarity:'rare',price:120,d:{k:'bomber',c1:'#5b6b3a',c2:'#e07a1f'}},
- {id:'top-bomber-pink',slot:'top',name:'Bubblegum bomber',rarity:'rare',price:120,d:{k:'bomber',c1:'#ff7eb6',c2:'#2b2833'}},
- {id:'top-jersey-gold',slot:'top',name:'Finals jersey',rarity:'epic',price:null,d:{k:'jersey',c1:'#17140a',c2:'#ffd60a',n:'01'}},
- {id:'top-hood-uv',slot:'top',name:'Ultraviolet hoodie',rarity:'epic',price:null,d:{k:'hoodie',c1:'#7a3cff',c2:'#ff4dd8'}},
- {id:'top-holo',slot:'top',name:'Holo jacket',rarity:'legendary',price:null,d:{k:'holo'}},
- // headgear
- {id:'head-none',slot:'head',name:'Nothing',rarity:'common',free:true,d:{k:'none'}},
- {id:'head-beanie-gray',slot:'head',name:'Gray beanie',rarity:'common',price:30,d:{k:'beanie',c:'#6f6a7a'}},
- {id:'head-beanie-volt',slot:'head',name:'Caution beanie',rarity:'common',price:30,d:{k:'beanie',c:'#ffd60a'}},
- {id:'head-bandana',slot:'head',name:'Red bandana',rarity:'common',price:40,d:{k:'bandana',c:'#d7263d'}},
- {id:'head-cap-blk',slot:'head',name:'Black cap',rarity:'common',price:50,d:{k:'cap',c:'#22202a'}},
- {id:'head-cap-back',slot:'head',name:'Backwards cap',rarity:'rare',price:100,d:{k:'capback',c:'#1f5fd1'}},
- {id:'head-headset',slot:'head',name:'Pro headset',rarity:'rare',price:150,d:{k:'headset',c:'#2b2833',a:'#ffd60a'}},
- {id:'head-visor',slot:'head',name:'Neon visor',rarity:'epic',price:null,d:{k:'visor',c:'#3df2e0'}},
- {id:'head-cat',slot:'head',name:'Cat-ear headset',rarity:'epic',price:null,d:{k:'headset',c:'#ff7eb6',a:'#ffffff',cat:true}},
- {id:'head-crown',slot:'head',name:'Crown',rarity:'legendary',price:null,d:{k:'crown'}},
- {id:'head-halo',slot:'head',name:'Halo',rarity:'legendary',price:null,d:{k:'halo'}},
  // banners (card background)
  {id:'ban-slate',slot:'banner',name:'Slate',rarity:'common',free:true,d:{k:'grad',a:'#4a4556',b:'#2a2633'}},
  {id:'ban-sunset',slot:'banner',name:'Sunset',rarity:'common',price:50,d:{k:'grad',a:'#ff9a3c',b:'#d7263d'}},
@@ -750,76 +734,6 @@ const ITEMS=[
  {id:'ti-boss',slot:'title',name:'Final boss',rarity:'epic',price:null,d:{}},
  {id:'ti-untouch',slot:'title',name:'Untouchable',rarity:'epic',price:null,d:{}},
  {id:'ti-goat',slot:'title',name:'G.O.A.T.',rarity:'legendary',price:null,d:{}},
- // ---- more tops
- {id:'top-tee-blk',slot:'top',name:'Black tee',rarity:'common',price:25,d:{k:'tee',c1:'#22202a',c2:'#55505f'}},
- {id:'top-tee-navy',slot:'top',name:'Navy tee',rarity:'common',price:25,d:{k:'tee',c1:'#1b2a5c',c2:'#4a5fa8'}},
- {id:'top-tee-mint',slot:'top',name:'Mint tee',rarity:'common',price:25,d:{k:'tee',c1:'#9df0cf',c2:'#3fa37f'}},
- {id:'top-hood-red',slot:'top',name:'Red hoodie',rarity:'common',price:40,d:{k:'hoodie',c1:'#d7263d',c2:'#ffffff'}},
- {id:'top-hood-forest',slot:'top',name:'Forest hoodie',rarity:'common',price:40,d:{k:'hoodie',c1:'#1f6b45',c2:'#e9e4dc'}},
- {id:'top-hood-sky',slot:'top',name:'Sky hoodie',rarity:'common',price:40,d:{k:'hoodie',c1:'#7cc4ff',c2:'#1b2a5c'}},
- {id:'top-hood-lav',slot:'top',name:'Lavender hoodie',rarity:'common',price:40,d:{k:'hoodie',c1:'#c3a6ff',c2:'#3d2a6b'}},
- {id:'top-hood-orange',slot:'top',name:'Tangerine hoodie',rarity:'common',price:40,d:{k:'hoodie',c1:'#ff8a1f',c2:'#17140a'}},
- {id:'top-stripe-bw',slot:'top',name:'Breton stripes',rarity:'common',price:45,d:{k:'stripes',c1:'#f4efe7',c2:'#22202a'}},
- {id:'top-stripe-rg',slot:'top',name:'Rugby stripes',rarity:'common',price:45,d:{k:'stripes',c1:'#1f7a4d',c2:'#ffd60a'}},
- {id:'top-jersey-green',slot:'top',name:'Kelly jersey',rarity:'common',price:60,d:{k:'jersey',c1:'#1f9d55',c2:'#ffffff',n:'10'}},
- {id:'top-jersey-purple',slot:'top',name:'Royal jersey',rarity:'common',price:60,d:{k:'jersey',c1:'#5b2bb5',c2:'#ffd60a',n:'34'}},
- {id:'top-jersey-pink',slot:'top',name:'Midnight jersey',rarity:'rare',price:110,d:{k:'jersey',c1:'#17140a',c2:'#ff7eb6',n:'99'}},
- {id:'top-tiedye',slot:'top',name:'Tie-dye tee',rarity:'rare',price:130,d:{k:'tiedye'}},
- {id:'top-puffer-blk',slot:'top',name:'Black puffer',rarity:'rare',price:150,d:{k:'puffer',c1:'#2b2833'}},
- {id:'top-puffer-ice',slot:'top',name:'Ice puffer',rarity:'rare',price:150,d:{k:'puffer',c1:'#bfe9ff'}},
- {id:'top-puffer-orange',slot:'top',name:'Safety puffer',rarity:'rare',price:150,d:{k:'puffer',c1:'#ff7a1a'}},
- {id:'top-bomber-blk',slot:'top',name:'Gold-trim bomber',rarity:'rare',price:180,d:{k:'bomber',c1:'#22202a',c2:'#ffd60a'}},
- {id:'top-varsity-navy',slot:'top',name:'Orcutt varsity',rarity:'rare',price:200,lvl:3,d:{k:'varsity',c1:'#1b2a5c',c2:'#f4efe7',l:'O'}},
- {id:'top-varsity-red',slot:'top',name:'Cherry varsity',rarity:'rare',price:200,lvl:3,d:{k:'varsity',c1:'#b81d33',c2:'#f4efe7',l:'O'}},
- {id:'top-suit-navy',slot:'top',name:'Navy suit',rarity:'rare',price:220,lvl:4,d:{k:'suit',c1:'#1b2a5c',c2:'#d7263d'}},
- {id:'top-varsity-blk',slot:'top',name:'Blackout varsity',rarity:'rare',price:260,lvl:5,d:{k:'varsity',c1:'#17140a',c2:'#ffd60a',l:'O'}},
- {id:'top-jersey-allstar',slot:'top',name:'All-star jersey',rarity:'epic',price:500,lvl:8,d:{k:'jersey',c1:'#d7263d',c2:'#ffd60a',n:'1'}},
- {id:'top-suit-white',slot:'top',name:'White tux',rarity:'epic',price:null,d:{k:'suit',c1:'#f4efe7',c2:'#17140a'}},
- {id:'top-galaxy',slot:'top',name:'Galaxy hoodie',rarity:'epic',price:null,d:{k:'galaxy'}},
- {id:'top-gold',slot:'top',name:'Gold foil jacket',rarity:'legendary',price:null,d:{k:'holo',g:['#8a6a00','#ffd60a','#fff3b0','#ffb800']}},
- // ---- more headgear
- {id:'head-beanie-red',slot:'head',name:'Red beanie',rarity:'common',price:30,d:{k:'beanie',c:'#d7263d'}},
- {id:'head-beanie-navy',slot:'head',name:'Navy beanie',rarity:'common',price:30,d:{k:'beanie',c:'#1b2a5c'}},
- {id:'head-beanie-pink',slot:'head',name:'Pink beanie',rarity:'common',price:30,d:{k:'beanie',c:'#ff7eb6'}},
- {id:'head-band-white',slot:'head',name:'White headband',rarity:'common',price:35,d:{k:'band',c:'#f4efe7',a:'#d7263d'}},
- {id:'head-band-blk',slot:'head',name:'Black headband',rarity:'common',price:35,d:{k:'band',c:'#22202a',a:'#ffd60a'}},
- {id:'head-bow',slot:'head',name:'Hair bow',rarity:'common',price:45,d:{k:'bow',c:'#ff7eb6'}},
- {id:'head-cap-red',slot:'head',name:'Red cap',rarity:'common',price:50,d:{k:'cap',c:'#d7263d'}},
- {id:'head-cap-white',slot:'head',name:'White cap',rarity:'common',price:50,d:{k:'cap',c:'#e9e4dc'}},
- {id:'head-cap-green',slot:'head',name:'Green cap',rarity:'common',price:50,d:{k:'cap',c:'#1f7a4d'}},
- {id:'head-bucket-tan',slot:'head',name:'Tan bucket hat',rarity:'common',price:70,d:{k:'bucket',c:'#cdb48a'}},
- {id:'head-bucket-blk',slot:'head',name:'Black bucket hat',rarity:'common',price:70,d:{k:'bucket',c:'#22202a'}},
- {id:'head-cap-back-blk',slot:'head',name:'Backwards black cap',rarity:'rare',price:100,d:{k:'capback',c:'#22202a'}},
- {id:'head-bucket-pink',slot:'head',name:'Pink bucket hat',rarity:'rare',price:110,d:{k:'bucket',c:'#ff7eb6'}},
- {id:'head-party',slot:'head',name:'Party hat',rarity:'rare',price:120,d:{k:'party',c:'#4aa8ff',a:'#ffd60a'}},
- {id:'head-flowers',slot:'head',name:'Flower crown',rarity:'rare',price:140,d:{k:'flowers'}},
- {id:'head-headset-white',slot:'head',name:'Arctic headset',rarity:'rare',price:170,d:{k:'headset',c:'#f4efe7',a:'#4aa8ff'}},
- {id:'head-headset-red',slot:'head',name:'Redline headset',rarity:'rare',price:170,d:{k:'headset',c:'#d7263d',a:'#17140a'}},
- {id:'head-grad',slot:'head',name:'Grad cap',rarity:'rare',price:250,lvl:6,d:{k:'grad'}},
- {id:'head-tophat',slot:'head',name:'Top hat',rarity:'epic',price:450,lvl:7,d:{k:'tophat',c:'#17140a',a:'#d7263d'}},
- {id:'head-visor-pink',slot:'head',name:'Magenta visor',rarity:'epic',price:null,d:{k:'visor',c:'#ff4dd8'}},
- {id:'head-wizard',slot:'head',name:'Wizard hat',rarity:'epic',price:null,d:{k:'wizard',c:'#3d2a8a',a:'#ffd60a'}},
- {id:'head-horns',slot:'head',name:'Dragon horns',rarity:'epic',price:null,d:{k:'horns',c:'#d7263d'}},
- {id:'head-crown-ice',slot:'head',name:'Ice crown',rarity:'legendary',price:null,d:{k:'crown',c:'#9be8ff',s:'#3a8fd1'}},
- // ---- accessories
- {id:'acc-none',slot:'acc',name:'Nothing',rarity:'common',free:true,d:{k:'none'}},
- {id:'acc-star',slot:'acc',name:'Star sticker',rarity:'common',price:25,d:{k:'star',c:'#ffd60a'}},
- {id:'acc-paint',slot:'acc',name:'Game-day face paint',rarity:'common',price:35,d:{k:'paint',c:'#4aa8ff'}},
- {id:'acc-glasses-round',slot:'acc',name:'Round glasses',rarity:'common',price:40,d:{k:'glasses',c:'#22202a',round:1}},
- {id:'acc-glasses-square',slot:'acc',name:'Square frames',rarity:'common',price:40,d:{k:'glasses',c:'#22202a'}},
- {id:'acc-bowtie',slot:'acc',name:'Bow tie',rarity:'common',price:45,d:{k:'bowtie',c:'#d7263d'}},
- {id:'acc-earbuds',slot:'acc',name:'Earbuds',rarity:'common',price:50,d:{k:'earbuds'}},
- {id:'acc-scarf-red',slot:'acc',name:'Red scarf',rarity:'common',price:55,d:{k:'scarf',c:'#d7263d'}},
- {id:'acc-scarf-blue',slot:'acc',name:'Blue scarf',rarity:'common',price:55,d:{k:'scarf',c:'#1f5fd1'}},
- {id:'acc-shades',slot:'acc',name:'Shades',rarity:'common',price:60,d:{k:'shades',c:'#17140a'}},
- {id:'acc-glasses-gold',slot:'acc',name:'Gold wire frames',rarity:'rare',price:120,d:{k:'glasses',c:'#e0b100',round:1}},
- {id:'acc-shades-sport',slot:'acc',name:'Sport shades',rarity:'rare',price:130,d:{k:'shades',c:'#ff4d6d'}},
- {id:'acc-chain',slot:'acc',name:'Silver chain',rarity:'rare',price:150,d:{k:'chain',c:'#d9dbe3',p:'#d9dbe3'}},
- {id:'acc-chain-gold',slot:'acc',name:'Gold chain',rarity:'rare',price:220,lvl:4,d:{k:'chain',c:'#ffd60a',p:'#ffd60a'}},
- {id:'acc-medal',slot:'acc',name:'Gold medal',rarity:'epic',price:400,lvl:6,d:{k:'medal'}},
- {id:'acc-led',slot:'acc',name:'LED shades',rarity:'epic',price:null,d:{k:'shades',c:'#0b7f78',led:1}},
- {id:'acc-monocle',slot:'acc',name:'Monocle',rarity:'epic',price:null,d:{k:'monocle'}},
- {id:'acc-diamond',slot:'acc',name:'Diamond chain',rarity:'legendary',price:null,d:{k:'chain',c:'#e6fbff',p:'#7ad0ff',big:1}},
  // ---- sidekicks
  {id:'pet-none',slot:'pet',name:'Nothing',rarity:'common',free:true,d:{k:'none'}},
  {id:'pet-slime',slot:'pet',name:'Slime',rarity:'common',price:80,d:{k:'slime',c:'#38d39f'}},
@@ -893,100 +807,6 @@ const ITEMS=[
  {id:'ti-one',slot:'title',name:'One of one',rarity:'legendary',price:null,d:{}},
 ];
 const ITEMS_MORE=[
- // ---- tops
- ...[['red','Red flannel','#b81d33','#22202a'],['blue','Blue flannel','#1f5fd1','#0d1b3a'],['green','Forest flannel','#1f6b45','#0f2a1c'],['yellow','Mustard flannel','#e0a800','#3a2a10']].map(([k,n,a,b],i)=>({id:'top-flannel-'+k,slot:'top',name:n,rarity:'common',price:55,d:{k:'flannel',c1:a,c2:b}})),
- {id:'top-denim',slot:'top',name:'Denim jacket',rarity:'common',price:70,d:{k:'denim',c1:'#3d6bb5',c2:'#f4efe7'}},
- {id:'top-denim-blk',slot:'top',name:'Black denim jacket',rarity:'rare',price:120,d:{k:'denim',c1:'#2b2833',c2:'#d7263d'}},
- {id:'top-denim-light',slot:'top',name:'Light wash jacket',rarity:'common',price:70,d:{k:'denim',c1:'#8fb6e8',c2:'#22202a'}},
- ...[['red','Cozy red sweater','#b81d33','#f4efe7'],['green','Pine sweater','#1f6b45','#f4efe7'],['navy','Snowflake sweater','#1b2a5c','#9fd6ff'],['cream','Cream knit','#efe3cc','#b81d33']].map(([k,n,a,b])=>({id:'top-knit-'+k,slot:'top',name:n,rarity:'common',price:60,d:{k:'knit',c1:a,c2:b}})),
- {id:'top-overalls',slot:'top',name:'Overalls',rarity:'common',price:65,d:{k:'overalls',c1:'#3d6bb5',c2:'#f4efe7'}},
- {id:'top-overalls-pink',slot:'top',name:'Pink overalls',rarity:'rare',price:110,d:{k:'overalls',c1:'#ff7eb6',c2:'#22202a'}},
- {id:'top-labcoat',slot:'top',name:'Lab coat',rarity:'rare',price:140,lvl:2,d:{k:'labcoat',c1:'#9fd6ff',c2:'#1f5fd1'}},
- ...[['red','Red track jacket','#d7263d','#f4efe7'],['blk','Black track jacket','#22202a','#ffd60a'],['teal','Teal track jacket','#1fb5c9','#22202a'],['purple','Purple track jacket','#5b2bb5','#f4efe7']].map(([k,n,a,b])=>({id:'top-track-'+k,slot:'top',name:n,rarity:'common',price:60,d:{k:'track',c1:a,c2:b}})),
- ...[['white','White polo','#f4f4fa','#1f5fd1'],['navy','Navy polo','#1b2a5c','#ffd60a'],['mint','Mint polo','#9df0cf','#1f6b45'],['pink','Pink polo','#ffb3cf','#7a1746']].map(([k,n,a,b])=>({id:'top-polo-'+k,slot:'top',name:n,rarity:'common',price:45,d:{k:'polo',c1:a,c2:b}})),
- {id:'top-vest-red',slot:'top',name:'Puffer vest',rarity:'rare',price:130,d:{k:'vest',c1:'#d7263d',c2:'#2b2833'}},
- {id:'top-vest-blk',slot:'top',name:'Black puffer vest',rarity:'rare',price:130,d:{k:'vest',c1:'#22202a',c2:'#8a8d94'}},
- {id:'top-cardigan-oat',slot:'top',name:'Oat cardigan',rarity:'common',price:60,d:{k:'cardigan',c1:'#cdb48a',c2:'#f4efe7'}},
- {id:'top-cardigan-green',slot:'top',name:'Moss cardigan',rarity:'common',price:60,d:{k:'cardigan',c1:'#5b6b3a',c2:'#efe3cc'}},
- {id:'top-cardigan-lav',slot:'top',name:'Lilac cardigan',rarity:'rare',price:110,d:{k:'cardigan',c1:'#c3a6ff',c2:'#22202a'}},
- ...[['bolt','Lightning tee','#22202a','#ffd60a'],['star','Star tee','#1f5fd1','#ffd60a'],['heart','Heart tee','#f4f4fa','#ff4d6d'],['smile','Smiley tee','#ffd60a','#22202a'],['planet','Planet tee','#1b1147','#ff8a1f'],['atom','Science tee','#1f6b45','#9df0cf'],['pi','Pi tee','#22202a','#3df2e0'],['aplus','A+ tee','#d7263d','#f4f4fa'],['note','Music tee','#5b2bb5','#ff7eb6'],['paw','Paw tee','#cdb48a','#5a3a22']].map(([g,n,a,b])=>({id:'top-g-'+g,slot:'top',name:n,rarity:'common',price:40,d:{k:'graphic',c1:a,c2:b,g}})),
- {id:'top-rain-yellow',slot:'top',name:'Rain slicker',rarity:'common',price:70,d:{k:'raincoat',c1:'#ffd60a'}},
- {id:'top-rain-red',slot:'top',name:'Red slicker',rarity:'rare',price:110,d:{k:'raincoat',c1:'#d7263d'}},
- {id:'top-zip-gray',slot:'top',name:'Gray zip hoodie',rarity:'common',price:50,d:{k:'ziphood',c1:'#8a8d94',c2:'#f4efe7'}},
- {id:'top-zip-maroon',slot:'top',name:'Maroon zip hoodie',rarity:'common',price:50,d:{k:'ziphood',c1:'#7a1f2b',c2:'#f4efe7'}},
- {id:'top-floral-blue',slot:'top',name:'Flower shirt',rarity:'rare',price:120,d:{k:'floral',c1:'#1f5fd1',c2:'#f4f4fa'}},
- {id:'top-floral-red',slot:'top',name:'Sunset flower shirt',rarity:'rare',price:120,d:{k:'floral',c1:'#d7263d',c2:'#ffd1e3'}},
- {id:'top-chef',slot:'top',name:'Chef coat',rarity:'rare',price:160,lvl:3,d:{k:'chef',c1:'#22202a'}},
- {id:'top-astro',slot:'top',name:'Space suit',rarity:'epic',price:550,lvl:9,d:{k:'astro',c1:'#d7263d'}},
- {id:'top-robe',slot:'top',name:'Starry robe',rarity:'epic',price:null,d:{k:'robe',c1:'#2a1f5c',c2:'#ffd60a'}},
- {id:'top-robe-crimson',slot:'top',name:'Crimson robe',rarity:'epic',price:null,d:{k:'robe',c1:'#5a0f1c',c2:'#ff8a1f'}},
- {id:'top-rainbow',slot:'top',name:'Prism jacket',rarity:'legendary',price:null,d:{k:'holo',g:['#ff4d6d','#ffd60a','#38d39f','#4aa8ff']}},
- // ---- headgear
- ...[['red','Red beret','#b81d33'],['blk','Black beret','#22202a'],['pink','Pink beret','#ff7eb6']].map(([k,n,c])=>({id:'head-beret-'+k,slot:'head',name:n,rarity:'common',price:45,d:{k:'beret',c}})),
- {id:'head-earmuffs',slot:'head',name:'Earmuffs',rarity:'common',price:45,d:{k:'earmuffs',c:'#ff7eb6',a:'#f4f4fa'}},
- {id:'head-earmuffs-blue',slot:'head',name:'Blue earmuffs',rarity:'common',price:45,d:{k:'earmuffs',c:'#9fd6ff',a:'#1b2a5c'}},
- {id:'head-chef',slot:'head',name:'Chef hat',rarity:'rare',price:120,d:{k:'chef'}},
- {id:'head-hardhat',slot:'head',name:'Hard hat',rarity:'common',price:60,d:{k:'hardhat',c:'#ffd60a'}},
- {id:'head-hardhat-orange',slot:'head',name:'Orange hard hat',rarity:'common',price:60,d:{k:'hardhat',c:'#ff8a1f'}},
- {id:'head-bunny',slot:'head',name:'Bunny ears',rarity:'rare',price:110,d:{k:'bunny',c:'#f4f4fa'}},
- {id:'head-bear',slot:'head',name:'Bear ears',rarity:'common',price:55,d:{k:'bearears',c:'#8a5a2b'}},
- {id:'head-catband',slot:'head',name:'Cat ears',rarity:'common',price:55,d:{k:'catband',c:'#22202a',a:'#ff7eb6'}},
- {id:'head-catband-white',slot:'head',name:'White cat ears',rarity:'common',price:55,d:{k:'catband',c:'#f4f4fa',a:'#ffb3cf'}},
- {id:'head-propeller',slot:'head',name:'Propeller cap',rarity:'rare',price:130,d:{k:'propeller',c:'#4aa8ff',a:'#ffd60a'}},
- {id:'head-cowboy',slot:'head',name:'Cowboy hat',rarity:'rare',price:150,d:{k:'cowboy',c:'#a4744a',a:'#3a2516'}},
- {id:'head-cowboy-blk',slot:'head',name:'Black cowboy hat',rarity:'rare',price:150,d:{k:'cowboy',c:'#22202a',a:'#d9b36a'}},
- {id:'head-fedora',slot:'head',name:'Fedora',rarity:'rare',price:140,d:{k:'fedora',c:'#4a4556',a:'#22202a'}},
- {id:'head-fedora-tan',slot:'head',name:'Straw fedora',rarity:'rare',price:140,d:{k:'fedora',c:'#e3c98f',a:'#1b2a5c'}},
- {id:'head-antlers',slot:'head',name:'Antlers',rarity:'rare',price:120,d:{k:'antlers',c:'#8a5a2b'}},
- {id:'head-clips',slot:'head',name:'Star clips',rarity:'common',price:35,d:{k:'clips',c:'#ffd60a'}},
- {id:'head-clips-pink',slot:'head',name:'Pink star clips',rarity:'common',price:35,d:{k:'clips',c:'#ff7eb6'}},
- {id:'head-tiara',slot:'head',name:'Tiara',rarity:'epic',price:420,lvl:7,d:{k:'tiara',c:'#e6e6f0',s:'#b970ff'}},
- {id:'head-astro',slot:'head',name:'Space helmet',rarity:'epic',price:null,d:{k:'astro'}},
- {id:'head-frog',slot:'head',name:'Frog bucket hat',rarity:'rare',price:150,d:{k:'frog',c:'#5fd16a'}},
- {id:'head-viking',slot:'head',name:'Horned helmet',rarity:'epic',price:380,lvl:6,d:{k:'viking',c:'#8a8d94'}},
- {id:'head-goggles',slot:'head',name:'Pilot goggles',rarity:'rare',price:130,d:{k:'goggles',c:'#8a5a2b',a:'#7ad0ff'}},
- {id:'head-goggles-lab',slot:'head',name:'Lab goggles',rarity:'common',price:60,d:{k:'goggles',c:'#f4f4fa',a:'#c9f1ff'}},
- {id:'head-flower-pink',slot:'head',name:'Flower pin',rarity:'common',price:40,d:{k:'flower',c:'#ff7eb6'}},
- {id:'head-flower-white',slot:'head',name:'Daisy pin',rarity:'common',price:40,d:{k:'flower',c:'#f4f4fa'}},
- {id:'head-sprout',slot:'head',name:'Head sprout',rarity:'epic',price:null,d:{k:'sprout'}},
- {id:'head-pom-red',slot:'head',name:'Pom-pom beanie',rarity:'common',price:45,d:{k:'pombeanie',c:'#d7263d',a:'#f4f4fa'}},
- {id:'head-pom-blue',slot:'head',name:'Blue pom-pom beanie',rarity:'common',price:45,d:{k:'pombeanie',c:'#1f5fd1',a:'#ffd60a'}},
- {id:'head-pom-mint',slot:'head',name:'Mint pom-pom beanie',rarity:'common',price:45,d:{k:'pombeanie',c:'#9df0cf',a:'#ff7eb6'}},
- {id:'head-santa',slot:'head',name:'Holiday hat',rarity:'rare',price:100,d:{k:'santa'}},
- {id:'head-sunvisor',slot:'head',name:'Sun visor',rarity:'common',price:40,d:{k:'sunvisor',c:'#f4f4fa'}},
- {id:'head-sunvisor-pink',slot:'head',name:'Pink sun visor',rarity:'common',price:40,d:{k:'sunvisor',c:'#ff7eb6'}},
- {id:'head-crown-rose',slot:'head',name:'Rose crown',rarity:'legendary',price:null,d:{k:'crown',c:'#ffb3cf',s:'#d7263d'}},
- // ---- accessories
- {id:'acc-heart-red',slot:'acc',name:'Heart shades',rarity:'rare',price:110,d:{k:'heartshades',c:'#ff4d6d'}},
- {id:'acc-heart-pink',slot:'acc',name:'Pink heart shades',rarity:'rare',price:110,d:{k:'heartshades',c:'#ff7eb6'}},
- {id:'acc-aviators',slot:'acc',name:'Aviators',rarity:'rare',price:140,d:{k:'aviators',c:'#e0b100',a:'#3a2a10'}},
- {id:'acc-aviators-blue',slot:'acc',name:'Mirror aviators',rarity:'rare',price:160,d:{k:'aviators',c:'#d9dbe3',a:'#4aa8ff'}},
- {id:'acc-starshades',slot:'acc',name:'Star shades',rarity:'epic',price:350,lvl:5,d:{k:'starshades',c:'#ffd60a'}},
- {id:'acc-3d',slot:'acc',name:'3D glasses',rarity:'common',price:50,d:{k:'3d'}},
- {id:'acc-whiskers',slot:'acc',name:'Whisker paint',rarity:'common',price:30,d:{k:'whiskers',c:'#22202a'}},
- {id:'acc-bolt',slot:'acc',name:'Lightning paint',rarity:'common',price:35,d:{k:'boltpaint',c:'#ffd60a'}},
- {id:'acc-hearts',slot:'acc',name:'Heart stickers',rarity:'common',price:30,d:{k:'heartcheeks',c:'#ff4d6d'}},
- {id:'acc-hoops',slot:'acc',name:'Gold hoops',rarity:'common',price:45,d:{k:'hoops',c:'#e0b100'}},
- {id:'acc-hoops-silver',slot:'acc',name:'Silver hoops',rarity:'common',price:45,d:{k:'hoops',c:'#d9dbe3'}},
- {id:'acc-studs',slot:'acc',name:'Star studs',rarity:'common',price:35,d:{k:'studs',c:'#7ad0ff'}},
- {id:'acc-tie-red',slot:'acc',name:'Red tie',rarity:'common',price:45,d:{k:'tie',c:'#d7263d',a:'#22202a'}},
- {id:'acc-tie-navy',slot:'acc',name:'Striped tie',rarity:'common',price:45,d:{k:'tie',c:'#1b2a5c',a:'#ffd60a'}},
- {id:'acc-tie-green',slot:'acc',name:'Green tie',rarity:'common',price:45,d:{k:'tie',c:'#1f6b45',a:'#f4efe7'}},
- {id:'acc-pearls',slot:'acc',name:'Pearl necklace',rarity:'rare',price:150,d:{k:'pearls'}},
- {id:'acc-neckphones',slot:'acc',name:'Neck headphones',rarity:'rare',price:140,d:{k:'neckphones',c:'#22202a',a:'#ff4d6d'}},
- {id:'acc-neckphones-white',slot:'acc',name:'White headphones',rarity:'rare',price:140,d:{k:'neckphones',c:'#f4f4fa',a:'#4aa8ff'}},
- {id:'acc-lanyard',slot:'acc',name:'Hall pass lanyard',rarity:'common',price:40,d:{k:'lanyard',c:'#1f5fd1'}},
- {id:'acc-whistle',slot:'acc',name:'Coach whistle',rarity:'common',price:40,d:{k:'whistle',c:'#d9dbe3',a:'#d7263d'}},
- {id:'acc-backpack',slot:'acc',name:'Backpack straps',rarity:'common',price:50,d:{k:'backpack',c:'#ff8a1f'}},
- {id:'acc-backpack-blk',slot:'acc',name:'Black backpack',rarity:'common',price:50,d:{k:'backpack',c:'#22202a'}},
- {id:'acc-pins',slot:'acc',name:'Button pins',rarity:'rare',price:100,d:{k:'pins'}},
- {id:'acc-scarf-yellow',slot:'acc',name:'Yellow scarf',rarity:'common',price:55,d:{k:'scarf',c:'#ffd60a'}},
- {id:'acc-scarf-green',slot:'acc',name:'Green scarf',rarity:'common',price:55,d:{k:'scarf',c:'#1f6b45'}},
- {id:'acc-bowtie-blue',slot:'acc',name:'Blue bow tie',rarity:'common',price:45,d:{k:'bowtie',c:'#1f5fd1'}},
- {id:'acc-bowtie-gold',slot:'acc',name:'Gold bow tie',rarity:'rare',price:120,d:{k:'bowtie',c:'#ffd60a'}},
- {id:'acc-glasses-red',slot:'acc',name:'Red frames',rarity:'common',price:40,d:{k:'glasses',c:'#d7263d'}},
- {id:'acc-glasses-clear',slot:'acc',name:'Clear frames',rarity:'common',price:40,d:{k:'glasses',c:'#c9d2de',round:1}},
- {id:'acc-chain-rose',slot:'acc',name:'Rose gold chain',rarity:'epic',price:null,d:{k:'chain',c:'#f2b8a0',p:'#ff7eb6'}},
  // ---- sidekicks
  {id:'pet-frog',slot:'pet',name:'Frog',rarity:'common',price:90,d:{k:'frog',c:'#5fd16a'}},
  {id:'pet-frog-blue',slot:'pet',name:'Blue frog',rarity:'rare',price:160,d:{k:'frog',c:'#36a8ff'}},
@@ -1057,28 +877,16 @@ const ITEMS_MORE=[
      ['Prodigy','epic'],['Mastermind','epic'],['Unstoppable','epic'],['Top of the class','epic'],['Mythic','legendary'],['Orcutt legend','legendary']]
    .map(([n,r],i)=>({id:'ti-x'+i,slot:'title',name:n,rarity:r,price:r==='common'?35:r==='rare'?110:r==='epic'&&i%2?380:null,...(r==='epic'&&i%2?{lvl:6}:{}),d:{}})),
 ];
-ITEMS.push(...ITEMS_MORE);
+ITEMS.push(...WEAR,...ITEMS_MORE);
 const ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const SLOTS=[['top','Tops','top'],['head','Headgear','headgear'],['acc','Accessories','accessory'],['pet','Sidekicks','sidekick'],['banner','Banners','banner'],['frame','Frames','frame'],['title','Titles','title']];
+const SLOTS=[['top','Tops','top'],['bottom','Bottoms','pair of bottoms'],['shoes','Shoes','pair of shoes'],['hat','Hats','hat'],['eyewear','Glasses','pair of glasses'],['extra','Extras','extra'],['pet','Sidekicks','sidekick'],['banner','Banners','banner'],['frame','Frames','frame'],['title','Titles','title']];
+const WORN=['top','bottom','shoes','hat','eyewear','extra'];
 const RARS=['common','rare','epic','legendary'];
-const SKINS=['#f6dccb','#efcbb0','#e3b896','#d6a47e','#c48d64','#ad7650','#94603d','#7a4c2f','#5f3923','#45281a'];
-const HAIRC=['#1c1a1f','#4a2f1d','#8a5a2b','#d9b36a','#c0392b','#e8e4dc','#3d6bff','#ff5fa2','#38d39f','#8e3b1f','#8a8d94','#f1e2b0','#7a3cff','#ff8a1f','#1fb5c9','#c3b4ff'];
-const HAIRS=['Buzz','Swoop','Curls','Afro','Long','Top knot','Braids','Bald','Middle part','Fade','Ponytail','Bob','Messy','Locs','Spiky','Mohawk','Side part','Space buns','Pigtails','Long waves','Bangs bob','Undercut','Cornrows','Shag','Pixie','Twists','Curtain bangs','Long + bangs','Slicked back','Afro puff'];
 // starting looks: a random face, with hair and details that fit a girl or a boy
 const GIRL_NAMES='mia lisbeth lizbeth valentina monica estrella khloe chloe rosa lexi destiny stephanie sohanny nalani ariel yuleni cattleya arely olivia janilen alani jianna kiara julieta nikki nicky ava emma sophia isabella camila sofia emily abigail ella avery scarlett victoria madison luna grace chloe penelope layla riley zoey nora lily eleanor hannah lillian addison aubrey ellie stella natalie zoe leah hazel violet aurora savannah audrey brooklyn bella claire skylar lucy paisley everly anna caroline nova genesis emilia kennedy samantha maya willow kinsley naomi aaliyah elena sarah ariana allison gabriella alice madelyn cora ruby eva serenity autumn adeline hailey gianna valeria isla eliana quinn nevaeh ivy sadie piper lydia alexa josephine emery julia delilah arianna vivian kaylee sophie brielle madeline daniela ximena jimena valentina guadalupe lupita maria mariana fernanda andrea alejandra daniela jasmine jazmin yesenia yaretzi esmeralda karla karen kimberly jennifer jessica ashley brianna briana alyssa vanessa veronica diana melanie leslie nayeli citlali dulce paola marisol marisa jocelyn jacqueline evelyn angelica angela angie araceli abril aylin ayleen kayla mya nancy perla ruby sabrina selena sienna tatiana xochitl yuliana yuleni yazmin litzy lizeth giselle gisselle carolina catalina isabel isabelle liliana adriana alondra amy anahi arlette aracely bianca cecilia cynthia elisa elizabeth estefania fatima frida gloria haley jade juliana lesly lizbeth luz miranda monserrat natalia nicole regina renata rocio samara sandra stephany tiffany valerie wendy'.split(' ');
 const BOY_NAMES='jacob isaiah marky gilberto chris christopher jimmy dominic manuel dean jonathan desmond miguel kevin nathan liam noah oliver elijah james william benjamin lucas henry alexander mason michael ethan daniel logan jackson levi sebastian mateo jack owen theodore aiden samuel joseph john david wyatt matthew luke asher carter julian grayson leo jayden gabriel isaac lincoln anthony hudson dylan ezra thomas charles jaxon maverick josiah caleb andrew joshua ryan nolan adrian christian aaron eli angel jose juan luis carlos jesus diego alejandro antonio francisco javier ricardo fernando eduardo jorge roberto sergio adrian andres cesar emiliano emmanuel erick eric hector ivan jaime jesse julio leonardo marco mario oscar pablo pedro rafael ramon raul ruben salvador santiago saul tomas victor xavier yahir alan alexis angelo armando axel bryan brian cristian damian edgar edwin efrain elias enrique ernesto gael gerardo giovanni gustavo hugo israel jared jonah josue kaleb lorenzo martin max maximiliano nicolas omar orlando rodrigo samuel sebastian steven uriel'.split(' ');
-const GIRL_HAIR=[4,6,8,10,11,13,17,18,19,20,27,29],BOY_HAIR=[0,1,2,3,5,9,12,14,15,16,21,22,23,25,26,28];
-const GIRL_BROWS=[0,2,3,4,6],BOY_BROWS=[0,1,4,5,7],GIRL_DET=[0,0,0,1,2,3,5,9],BOY_DET=[0,0,0,1,5,6];
 function nameGender(n){const f=String(n||'').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');if(GIRL_NAMES.includes(f))return'f';if(BOY_NAMES.includes(f))return'm';return/(a|ah|ia|ie|ey|lyn|elle|ette|ine|een|ley)$/.test(f)?'f':'m'}
-function randLook(g){const r=n=>Math.random()*n|0,one=a=>a[r(a.length)],f=g==='f';
-  return{skin:r(SKINS.length),shape:r(SHAPES.length),hair:one(f?GIRL_HAIR:BOY_HAIR),hairc:Math.random()<.92?r(4):r(HAIRC.length),eyes:r(EYES.length),eyec:r(EYEC.length),brows:one(f?GIRL_BROWS:BOY_BROWS),nose:r(NOSES.length),face:one([0,1,1,2,3,3,4,10]),det:one(f?GIRL_DET:BOY_DET),top:one(['top-tee','top-hood-blk'])}}
-// gives every student still wearing the plain starting look a random one that fits their name
 function refreshDefaultLooks(){let n=0;state.students.forEach(s=>{if(lookIsDefault(s.equip)){s.equip=Object.assign(s.equip||{},randLook(nameGender(s.name)));n++}});if(n){save();render()}return n}
-const lookIsDefault=e=>!e||['skin','hair','hairc','face','shape','eyes','eyec','brows','nose','det'].every(k=>k==='skin'?(e.skin==null||e.skin===3):!e[k]);
-const FACES=['Neutral','Slight smile','Smirk','Grin','Serious','Unimpressed','Laughing','Surprised','Wink','Tongue out','Determined','Pout','Worried','Cool'];
-const SHAPES=['Oval','Square','Angular','Long','Round','Heart','Wide'],SHAPE_P=[[34,24,132,8,147],[35,30,135,14,146],[35,20,129,5,148],[31,23,136,9,151],[36,28,131,13,145],[36,21,127,3,149],[37,32,134,15,145]];
-const EYES=['Almond','Round','Hooded','Upturned','Narrow','Wide','Sleepy','Cat','Downturned','Monolid'],EYEC=['#5a3a22','#2b1a10','#7a6a2a','#3f7a4a','#3f6fae','#6f7d8a','#b8741a','#6a4bb0','#2f8f8a','#9aa7b4'];
-const BROWS=['Natural','Thick','Thin','Arched','Straight','Bushy','Rounded','Flat','Slit'],NOSES=['Small','Straight','Wide','Defined','Button','Pointed'],DETAILS=['None','Freckles','Beauty mark','Rosy cheeks','Stubble','Dimples','Band-aid','Mustache','Short beard','Freckles + blush'];
 const RANKS=[{n:'Bronze',min:0,c:'#b9774a'},{n:'Silver',min:50,c:'#c9ccd6'},{n:'Gold',min:120,c:'#ffd60a'},{n:'Platinum',min:220,c:'#6fe3d6'},{n:'Diamond',min:350,c:'#7ab8ff'},{n:'Champion',min:500,c:'#ff8a1f'}];
 const BOSSES=[{n:'The Procrastinator',c:'#b970ff',e:'#ffd60a'},{n:'Pop Quiz Hydra',c:'#38d39f',e:'#ff4d6d'},{n:'Missing Assignment',c:'#6f6a7a',e:'#3df2e0'},{n:'The Final Exam',c:'#d7263d',e:'#ffd60a'}];
 const XP={point:10,correct:5,boss:50};
@@ -1212,156 +1020,6 @@ function bannerSVG(d,u){
    default:return`<defs><linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${d.a}"/><stop offset="1" stop-color="${d.b}"/></linearGradient></defs><rect ${full} fill="url(#${u}g)"/>`;
   }
 }
-function topSVG(d,u){
-  if(typeof rlTopSVG==='function'){const r=rlTopSVG(d,u);if(r)return r}
-  const body='M22 220 C22 178 56 162 100 162 C144 162 178 178 178 220Z';
-  switch(d.k){
-   case'hoodie':return`<path d="${body}" fill="${d.c1}"/><path d="M66 172 Q100 206 134 172 Q124 156 100 156 Q76 156 66 172Z" fill="#000" opacity=".22"/><path d="M90 190 V214 M110 190 V214" stroke="${d.c2}" stroke-width="3" stroke-linecap="round"/>`;
-   case'jersey':return`<path d="${body}" fill="${d.c1}"/><path d="M80 163 L100 188 L120 163" fill="none" stroke="${d.c2}" stroke-width="6" stroke-linejoin="round"/><path d="M36 220 V186 M164 220 V186" stroke="${d.c2}" stroke-width="6"/><text x="100" y="216" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="24" fill="${d.c2}">${d.n}</text>`;
-   case'bomber':return`<path d="${body}" fill="${d.c1}"/><path d="M74 166 Q100 186 126 166 L122 160 Q100 172 78 160Z" fill="${d.c2}"/><path d="M100 178 V220" stroke="#000" stroke-opacity=".35" stroke-width="3"/><rect x="118" y="196" width="22" height="5" rx="2" fill="${d.c2}"/>`;
-   case'stripes':return`<defs><clipPath id="${u}c"><path d="${body}"/></clipPath></defs><path d="${body}" fill="${d.c1}"/><g clip-path="url(#${u}c)">${[170,184,198,212].map(y=>`<rect x="0" y="${y}" width="200" height="7" fill="${d.c2}"/>`).join('')}</g>`;
-   case'puffer':return`<defs><clipPath id="${u}c"><path d="${body}"/></clipPath></defs><path d="${body}" fill="${d.c1}"/><g clip-path="url(#${u}c)">${[184,200,216].map(y=>`<path d="M0 ${y} Q100 ${y+10} 200 ${y}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="3"/>`).join('')}</g><path d="M68 174 Q100 148 132 174 Q100 190 68 174Z" fill="${d.c1}"/><path d="M68 174 Q100 148 132 174 Q100 190 68 174Z" fill="#fff" opacity=".16"/><path d="M100 184 V220" stroke="#000" stroke-opacity=".35" stroke-width="3"/>`;
-   case'varsity':return`<path d="${body}" fill="${d.c2}"/><path d="M58 220 V172 Q100 158 142 172 V220Z" fill="${d.c1}"/><path d="M76 166 Q100 186 124 166 L120 160 Q100 174 80 160Z" fill="${d.c2}"/><path d="M100 180 V220" stroke="${d.c2}" stroke-width="2"/><text x="124" y="208" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="22" fill="${d.c2}">${d.l}</text>`;
-   case'suit':return`<path d="${body}" fill="${d.c1}"/><path d="M84 163 L100 204 L116 163Z" fill="#fff"/><path d="M96 170 H104 L107 196 L100 206 L93 196Z" fill="${d.c2}"/><path d="M84 163 L70 180 L100 216 M116 163 L130 180 L100 216" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="3" stroke-linejoin="round"/>`;
-   case'tiedye':return`<defs><radialGradient id="${u}h" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#ff4dd8"/><stop offset=".25" stop-color="#ffd60a"/><stop offset=".5" stop-color="#38d39f"/><stop offset=".75" stop-color="#4aa8ff"/><stop offset="1" stop-color="#b970ff"/></radialGradient></defs><path d="${body}" fill="url(#${u}h)"/><path d="M82 164 Q100 182 118 164" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5"/>`;
-   case'galaxy':return`<defs><linearGradient id="${u}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1147"/><stop offset=".6" stop-color="#7a3cff"/><stop offset="1" stop-color="#ff4dd8"/></linearGradient></defs><path d="${body}" fill="url(#${u}h)"/>${[[60,202],[82,190],[122,206],[142,192],[100,214],[46,214],[158,212],[70,180],[132,180]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.6" fill="#fff"/>`).join('')}<path d="M66 172 Q100 206 134 172 Q124 156 100 156 Q76 156 66 172Z" fill="#000" opacity=".25"/><path d="M90 190 V214 M110 190 V214" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
-   case'holo':{const g=d.g||['#7af7ff','#b970ff','#ff7eb6','#ffe66b'];return`<defs><linearGradient id="${u}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset=".35" stop-color="${g[1]}"/><stop offset=".7" stop-color="${g[2]}"/><stop offset="1" stop-color="${g[3]}"/></linearGradient></defs><path d="${body}" fill="url(#${u}h)"/><path d="M74 166 Q100 186 126 166 L122 160 Q100 172 78 160Z" fill="#fff" opacity=".7"/><path d="M100 178 V220" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><path d="M40 220 L70 176 M150 220 L132 180" stroke="#fff" stroke-opacity=".5" stroke-width="4"/>`}
-   case'flannel':return`<defs><clipPath id="${u}c"><path d="${body}"/></clipPath></defs><path d="${body}" fill="${d.c1}"/><g clip-path="url(#${u}c)"><g opacity=".5">${[26,52,78,104,130,156].map(x=>`<rect x="${x}" y="160" width="9" height="60" fill="${d.c2}"/>`).join('')}${[170,190,210].map(y=>`<rect x="0" y="${y}" width="200" height="8" fill="${d.c2}"/>`).join('')}</g><g opacity=".25">${[34,60,86,112,138,164].map(x=>`<rect x="${x}" y="160" width="2" height="60" fill="#000"/>`).join('')}</g></g><path d="M80 162 L100 186 L120 162 L110 160 L100 174 L90 160Z" fill="${shade(d.c1,-.3)}"/><path d="M100 186 V220" stroke="#000" stroke-opacity=".3" stroke-width="1.5"/>${[196,208].map(y=>`<circle cx="104" cy="${y}" r="2" fill="#f4efe7"/>`).join('')}`;
-   case'denim':return`<path d="${body}" fill="${d.c1}"/><path d="M84 162 L100 220 L116 162 Q100 170 84 162Z" fill="${d.c2}"/><path d="M86 161 L70 170 L86 190 L95 178Z M114 161 L130 170 L114 190 L105 178Z" fill="${shade(d.c1,-.18)}" stroke="${shade(d.c1,.3)}" stroke-width="1" stroke-dasharray="2 2"/><rect x="58" y="192" width="22" height="15" rx="2" fill="none" stroke="${shade(d.c1,.3)}" stroke-width="1.2" stroke-dasharray="2 2"/><rect x="120" y="192" width="22" height="15" rx="2" fill="none" stroke="${shade(d.c1,.3)}" stroke-width="1.2" stroke-dasharray="2 2"/><circle cx="69" cy="196" r="1.8" fill="#d9b36a"/><circle cx="131" cy="196" r="1.8" fill="#d9b36a"/><path d="M96 178 L100 220 M104 178 L100 220" stroke="${shade(d.c1,-.35)}" stroke-width="1.5"/>`;
-   case'knit':return`<defs><clipPath id="${u}c"><path d="${body}"/></clipPath></defs><path d="${body}" fill="${d.c1}"/><g clip-path="url(#${u}c)"><path d="M0 194 ${Array.from({length:21},(_,i)=>`L${i*10} ${i%2?186:194}`).join(' ')}" fill="none" stroke="${d.c2}" stroke-width="5"/><path d="M0 206 ${Array.from({length:21},(_,i)=>`L${i*10} ${i%2?214:206}`).join(' ')}" fill="none" stroke="${d.c2}" stroke-width="5"/>${Array.from({length:10},(_,i)=>`<circle cx="${10+i*20}" cy="200" r="2" fill="#fff" opacity=".8"/>`).join('')}</g><path d="M78 163 Q100 180 122 163" fill="none" stroke="${shade(d.c1,-.22)}" stroke-width="7" stroke-linecap="round"/><path d="M80 164 Q100 178 120 164" fill="none" stroke="#fff" stroke-opacity=".15" stroke-width="1.5" stroke-dasharray="2 2"/>`;
-   case'overalls':return`<path d="${body}" fill="${d.c2}"/><path d="M82 164 Q100 182 118 164" fill="none" stroke="${shade(d.c2,-.2)}" stroke-width="4"/><path d="M72 186 H128 V220 H72Z" fill="${d.c1}"/><path d="M76 188 L60 166 M124 188 L140 166" stroke="${d.c1}" stroke-width="10" stroke-linecap="round"/><rect x="88" y="194" width="24" height="14" rx="2" fill="none" stroke="${shade(d.c1,.3)}" stroke-width="1.3" stroke-dasharray="2 2"/><circle cx="77" cy="190" r="3" fill="#ffd60a"/><circle cx="123" cy="190" r="3" fill="#ffd60a"/>`;
-   case'labcoat':return`<path d="${body}" fill="#f4f6fa"/><path d="M84 162 L100 206 L116 162Z" fill="${d.c1}"/><path d="M97 170 H103 L105 198 L100 205 L95 198Z" fill="${d.c2}"/><path d="M84 162 L72 172 L94 216 L100 206Z M116 162 L128 172 L106 216 L100 206Z" fill="#e2e6ee" stroke="#c6ccd8" stroke-width="1"/><rect x="132" y="194" width="22" height="16" rx="2" fill="none" stroke="#c6ccd8" stroke-width="1.4"/><path d="M137 190 V200 M142 188 V200 M147 191 V200" stroke-width="3" stroke-linecap="round" stroke="#1f5fd1"/><path d="M142 188 V200" stroke="#d7263d" stroke-width="3" stroke-linecap="round"/>`;
-   case'track':return`<path d="${body}" fill="${d.c1}"/><path d="M42 220 L58 172 M158 220 L142 172" stroke="${d.c2}" stroke-width="7"/><path d="M50 220 L64 176 M150 220 L136 176" stroke="#fff" stroke-width="2.5" opacity=".8"/><path d="M82 160 Q100 168 118 160 L118 172 Q100 180 82 172Z" fill="${shade(d.c1,-.2)}"/><path d="M100 176 V220" stroke="#d8d8e0" stroke-width="2.4" stroke-dasharray="2 2"/><rect x="98" y="182" width="4" height="7" rx="1" fill="#d8d8e0"/>`;
-   case'polo':return`<path d="${body}" fill="${d.c1}"/><path d="M84 161 L92 178 L100 167Z M116 161 L108 178 L100 167Z" fill="${shade(d.c1,.2)}" stroke="${shade(d.c1,-.3)}" stroke-width="1"/><rect x="97" y="167" width="6" height="24" rx="1" fill="${shade(d.c1,-.12)}"/>${[173,183].map(y=>`<circle cx="100" cy="${y}" r="1.8" fill="${d.c2}"/>`).join('')}<circle cx="126" cy="188" r="4" fill="${d.c2}"/>`;
-   case'vest':return`<path d="${body}" fill="${d.c2}"/><defs><clipPath id="${u}v"><path d="M48 220 C50 186 68 168 86 163 L100 174 L114 163 C132 168 150 186 152 220Z"/></clipPath></defs><path d="M48 220 C50 186 68 168 86 163 L100 174 L114 163 C132 168 150 186 152 220Z" fill="${d.c1}"/><g clip-path="url(#${u}v)">${[182,196,210].map(y=>`<path d="M40 ${y} Q100 ${y+6} 160 ${y}" stroke="#000" stroke-opacity=".2" stroke-width="2" fill="none"/>`).join('')}</g><path d="M100 174 V220" stroke="#000" stroke-opacity=".35" stroke-width="2"/>`;
-   case'cardigan':return`<path d="${body}" fill="${d.c2}"/><path d="M82 164 Q100 180 118 164" fill="none" stroke="${shade(d.c2,-.2)}" stroke-width="3"/><path d="M22 220 C22 178 56 162 86 162 L96 220Z" fill="${d.c1}"/><path d="M178 220 C178 178 144 162 114 162 L104 220Z" fill="${d.c1}"/><path d="M86 162 L96 220 M114 162 L104 220" stroke="${shade(d.c1,-.3)}" stroke-width="2"/>${[184,198,212].map(y=>`<circle cx="${90+(y-184)*.12}" cy="${y}" r="2.4" fill="${shade(d.c1,.35)}"/>`).join('')}<rect x="54" y="198" width="18" height="12" rx="2" fill="${shade(d.c1,-.1)}"/>`;
-   case'graphic':{const G={bolt:'<path d="M104 180 L90 202 H100 L95 216 L112 192 H101Z"/>',star:'<path d="M100 180 l5 10 11 1.5 -8 7.6 2 11 -10-5.4 -10 5.4 2-11 -8-7.6 11-1.5Z"/>',heart:'<path d="M100 214 C80 202 84 184 96 186 Q100 188 100 192 Q100 188 104 186 C116 184 120 202 100 214Z"/>',smile:'<circle cx="100" cy="198" r="15"/><g fill="#141218"><circle cx="94" cy="194" r="2.2"/><circle cx="106" cy="194" r="2.2"/><path d="M92 201 Q100 208 108 201 Q100 212 92 201Z"/></g>',planet:'<circle cx="100" cy="198" r="11"/><ellipse cx="100" cy="198" rx="20" ry="5" fill="none" stroke-width="2.5" stroke="currentColor" transform="rotate(-18 100 198)"/>',atom:'<g fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="100" cy="198" rx="17" ry="6"/><ellipse cx="100" cy="198" rx="17" ry="6" transform="rotate(60 100 198)"/><ellipse cx="100" cy="198" rx="17" ry="6" transform="rotate(-60 100 198)"/></g><circle cx="100" cy="198" r="3"/>',pi:'<text x="100" y="212" text-anchor="middle" font-family="Georgia,serif" font-size="30" font-weight="700">π</text>',aplus:'<text x="100" y="210" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="24">A+</text>',note:'<path d="M96 210 a5 4 0 1 1 0-.1Z M100 209 V184 L114 180 V204" stroke="currentColor" stroke-width="3" fill="none"/><ellipse cx="96" cy="209" rx="5" ry="4"/><ellipse cx="110" cy="204" rx="5" ry="4"/>',paw:'<ellipse cx="100" cy="204" rx="9" ry="7"/><circle cx="89" cy="193" r="3.6"/><circle cx="96" cy="188" r="3.6"/><circle cx="104" cy="188" r="3.6"/><circle cx="111" cy="193" r="3.6"/>'};
-     return`<path d="${body}" fill="${d.c1}"/><path d="M82 164 Q100 182 118 164" fill="none" stroke="${shade(d.c1,-.2)}" stroke-width="4"/><g fill="${d.c2}" color="${d.c2}">${G[d.g]||G.star}</g>`}
-   case'raincoat':return`<path d="${body}" fill="${d.c1}"/><path d="M66 172 Q100 150 134 172 Q100 160 66 172Z" fill="${shade(d.c1,-.25)}"/><path d="M100 172 V220" stroke="#000" stroke-opacity=".25" stroke-width="2"/>${[184,198,212].map(y=>`<rect x="94" y="${y}" width="12" height="4" rx="2" fill="#5a3a22"/>`).join('')}<path d="M56 202 H74 M126 202 H144" stroke="#000" stroke-opacity=".2" stroke-width="2"/>`;
-   case'ziphood':return`<path d="${body}" fill="${d.c1}"/><path d="M66 172 Q100 206 134 172 Q124 156 100 156 Q76 156 66 172Z" fill="#000" opacity=".22"/><path d="M100 182 V220" stroke="${d.c2}" stroke-width="2.6" stroke-dasharray="2 2"/><rect x="97.5" y="186" width="5" height="9" rx="1.5" fill="${d.c2}"/><path d="M60 210 Q74 198 90 206 M140 210 Q126 198 110 206" stroke="#000" stroke-opacity=".25" stroke-width="2" fill="none"/>`;
-   case'astro':return`<path d="${body}" fill="#e8ecf4"/><path d="${body}" fill="#000" opacity=".06"/><path d="M74 166 Q100 186 126 166" fill="none" stroke="#9aa4b8" stroke-width="9" stroke-linecap="round"/><rect x="86" y="190" width="28" height="20" rx="3" fill="#cfd5e2" stroke="#9aa4b8"/><circle cx="93" cy="197" r="2.6" fill="#d7263d"/><circle cx="100" cy="197" r="2.6" fill="#ffd60a"/><circle cx="107" cy="197" r="2.6" fill="#38d39f"/><rect x="91" y="203" width="18" height="3" rx="1.5" fill="#4aa8ff"/><circle cx="54" cy="196" r="9" fill="${d.c1}"/><path d="M48 196 H60 M54 190 V202" stroke="#fff" stroke-width="2"/><rect x="134" y="188" width="20" height="12" rx="1" fill="#1f5fd1"/><path d="M134 192 H154 M134 196 H154" stroke="#fff" stroke-width="1.2"/>`;
-   case'robe':return`<path d="${body}" fill="${d.c1}"/><path d="M80 162 L100 200 L120 162" fill="none" stroke="${d.c2}" stroke-width="5" stroke-linejoin="round"/>${[[46,196],[68,210],[132,206],[152,194],[60,182],[140,180],[116,214],[84,214]].map((q,i)=>`<path d="M${q[0]} ${q[1]-4} l1.3 2.7 3 .4 -2.2 2 .5 3 -2.6-1.4 -2.6 1.4 .5-3 -2.2-2 3-.4Z" fill="${d.c2}" opacity="${.6+(i%2)*.4}"/>`).join('')}<circle cx="100" cy="200" r="4" fill="${d.c2}"/>`;
-   case'chef':return`<path d="${body}" fill="#f8f8fb"/><path d="${body}" fill="#000" opacity=".04"/><path d="M80 162 Q100 172 120 162 L120 170 Q100 180 80 170Z" fill="#e6e6ee"/><path d="M100 172 L112 220" stroke="#d0d0dc" stroke-width="1.5"/>${[184,198,212].map(y=>`<circle cx="92" cy="${y}" r="2.6" fill="${d.c1}"/><circle cx="114" cy="${y}" r="2.6" fill="${d.c1}"/>`).join('')}<path d="M44 220 V200 M156 220 V200" stroke="${d.c1}" stroke-width="3"/>`;
-   case'floral':return`<defs><clipPath id="${u}c"><path d="${body}"/></clipPath></defs><path d="${body}" fill="${d.c1}"/><g clip-path="url(#${u}c)">${[[40,190],[70,206],[126,186],[150,210],[96,212],[58,176],[142,174],[112,200],[30,214],[176,196]].map(q=>`<g transform="translate(${q[0]} ${q[1]})">${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-5" rx="3.2" ry="5" fill="${d.c2}" transform="rotate(${a})"/>`).join('')}<circle r="2.4" fill="#ffd60a"/></g>`).join('')}</g><path d="M84 161 L92 178 L100 168 L108 178 L116 161" fill="${shade(d.c1,-.15)}"/><path d="M100 168 V220" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>`;
-   default:return`<path d="${body}" fill="${d.c1}"/><path d="M82 164 Q100 182 118 164" fill="none" stroke="${d.c2}" stroke-width="5"/>`;
-  }
-}
-function hairSVG(st,c){
-  const cap='M63 102 Q60 55 100 55 Q140 55 137 102 Q131 79 100 76 Q69 79 63 102Z';
-  const swoop='M61 104 Q54 51 100 51 Q148 51 139 104 Q135 86 121 78 Q96 91 72 80 Q64 90 61 104Z';
-  const P=(d,o)=>`<path d="${d}" fill="${c}"${o?` opacity="${o}"`:''}/>`;
-  const MID='M62 104 Q57 53 100 53 Q143 53 138 104 Q133 85 119 77 Q107 72 100 79 Q93 72 81 77 Q67 85 62 104Z',BANG='M61 100 Q56 50 100 50 Q144 50 139 100 L137 91 Q100 95 63 91Z';
-  let back='',front='';
-  switch(st){
-   case 0:front=P(cap);break;
-   case 1:front=P(swoop);break;
-   case 2:front=[[67,84,12],[78,68,13],[96,60,14],[114,62,13],[128,72,12],[134,88,10],[100,72,14],[86,64,10],[120,82,9]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}" fill="${c}"/>`).join('');break;
-   case 3:back=`<circle cx="100" cy="84" r="52" fill="${c}"/>`;front=P(cap);break;
-   case 4:back=P('M56 98 Q54 47 100 47 Q146 47 144 98 L148 176 L52 176Z');front=P(swoop);break;
-   case 5:front=`<circle cx="100" cy="47" r="14" fill="${c}"/>`+P(cap);break;
-   case 6:front=P(cap)+[112,124,136,148,160].map(y=>`<circle cx="59" cy="${y}" r="6" fill="${c}"/><circle cx="141" cy="${y}" r="6" fill="${c}"/>`).join('');break;
-   case 8:back=P('M60 96 Q56 54 100 51 Q144 54 140 96 L142 128 Q136 131 131 124 L131 98 L69 98 L69 124 Q64 131 58 128Z');front=P('M62 104 Q57 53 100 53 Q143 53 138 104 Q133 85 119 77 Q107 72 100 79 Q93 72 81 77 Q67 85 62 104Z')+`<path d="M100 56 L100 78" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>`;break;
-   case 9:front=P('M65.5 106 Q61 70 72 62 L76 80 Q69 86 68 106Z',.4)+P('M134.5 106 Q139 70 128 62 L124 80 Q131 86 132 106Z',.4)+P('M68 90 Q63 50 100 47 Q137 50 132 90 Q129 76 119 72.5 Q110 70.5 104 73 Q100 70 94 72.5 Q82 70.5 74 76 Q69 81 68 90Z')+[[80,58,84,70],[90,53,92,66],[101,51,101,64],[111,53,109,66],[120,58,116,70]].map(q=>`<path d="M${q[0]} ${q[1]} L${q[2]} ${q[3]}" stroke="#fff" stroke-opacity=".12" stroke-width="1.6" stroke-linecap="round"/>`).join('');break;
-   case 10:back=P('M126 62 Q162 64 157 110 Q155 140 146 154 Q149 120 140 94 Q135 77 124 70Z')+`<rect x="126" y="64" width="9" height="7" rx="2" transform="rotate(30 130 67)" fill="#ff5fa2"/>`;front=P('M63 102 Q58 54 100 54 Q142 54 137 102 Q133 78 100 72 Q72 74 63 102Z');break;
-   case 11:back=P('M57 100 Q54 49 100 49 Q146 49 143 100 L145 140 Q131 145 127 133 L127 104 L73 104 L73 133 Q69 145 55 140Z');front=P('M61 100 Q57 52 100 52 Q143 52 139 100 L135 86 Q100 91 65 86Z');break;
-   case 12:front=P('M63 100 Q56 70 66 62 L63 47 L78 57 L81 41 L94 55 L102 38 L110 55 L122 43 L124 59 L139 53 L134 68 Q144 78 137 100 Q131 80 100 77 Q69 80 63 100Z');break;
-   case 14:front=P('M62 100 Q58 72 66 62 L56 36 L80 52 L82 22 L97 47 L107 16 L114 47 L132 26 L128 55 L148 48 L137 70 Q144 82 138 100 Q132 80 100 76 Q68 80 62 100Z');break;
-   case 15:front=P(cap,.32)+P('M89 80 Q84 58 84 40 L80 26 L92 33 L95 14 L103 28 L112 16 L113 34 L121 30 L116 46 Q115 62 111 80 Q100 74 89 80Z');break;
-   case 16:front=P('M61 104 Q55 52 96 50 Q146 50 139 104 Q134 82 118 76 Q98 72 82 62 Q70 78 61 104Z')+`<path d="M80 52 Q77 57 80 62" stroke="#000" stroke-opacity=".3" stroke-width="1.6" fill="none"/>`;break;
-   case 17:back=`<circle cx="69" cy="58" r="16" fill="${c}"/><circle cx="131" cy="58" r="16" fill="${c}"/>`;front=P(cap)+`<path d="M60 56 Q68 48 78 54 M122 54 Q132 48 140 56" stroke="#000" stroke-opacity=".22" stroke-width="2" fill="none"/>`;break;
-   case 18:back=P('M60 92 Q38 104 42 146 Q46 168 58 174 Q52 146 66 116Z')+P('M140 92 Q162 104 158 146 Q154 168 142 174 Q148 146 134 116Z')+`<rect x="52" y="104" width="10" height="7" rx="3" fill="#ff5fa2" transform="rotate(-25 57 107)"/><rect x="138" y="104" width="10" height="7" rx="3" fill="#ff5fa2" transform="rotate(25 143 107)"/>`;front=P(MID)+`<path d="M100 56 L100 78" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>`;break;
-   case 19:back=P('M56 98 Q50 47 100 47 Q150 47 144 98 Q154 118 144 138 Q156 158 146 180 L54 180 Q44 158 56 138 Q46 118 56 98Z');front=P(MID)+`<path d="M100 56 L100 78" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>`;break;
-   case 20:back=P('M57 100 Q54 49 100 49 Q146 49 143 100 L146 148 Q100 156 54 148Z');front=P(BANG);break;
-   case 21:front=P(cap,.5)+P('M66 78 Q60 48 102 44 Q146 46 141 74 Q136 70 126 70 Q108 66 92 72 Q78 76 70 86Z')+`<path d="M76 66 Q96 52 124 54 M80 74 Q100 62 132 64" stroke="#fff" stroke-opacity=".18" stroke-width="2" fill="none" stroke-linecap="round"/>`;break;
-   case 22:front=P(cap)+[72,82,91,100,109,118,128].map(x=>`<path d="M${100+(x-100)*.55} 57 L${x} 80" stroke="#000" stroke-opacity=".32" stroke-width="2.2" stroke-linecap="round"/>`).join('');break;
-   case 23:back=P('M57 100 Q52 50 100 48 Q148 50 143 100 L148 130 L138 124 L140 146 L126 132 L128 150 L118 138 L82 138 L72 150 L74 132 L60 146 L62 124 L52 130Z');front=P('M61 100 Q56 52 100 50 Q144 52 139 100 L134 84 L126 92 L120 80 L110 90 L102 78 L92 90 L84 80 L76 92 L68 84Z');break;
-   case 24:front=P('M62 100 Q58 54 100 52 Q142 54 138 96 Q132 74 110 70 Q96 82 74 88 Q66 92 62 100Z');break;
-   case 25:front=P(cap)+[[70,70],[80,62],[91,57],[102,55],[113,57],[123,62],[132,70],[75,78],[86,68],[97,64],[108,64],[119,68],[128,78]].map(q=>`<ellipse cx="${q[0]}" cy="${q[1]-6}" rx="4.4" ry="8" fill="${c}"/><path d="M${q[0]-2} ${q[1]-11} L${q[0]+2} ${q[1]-6} L${q[0]-2} ${q[1]-1}" stroke="#000" stroke-opacity=".25" stroke-width="1.2" fill="none"/>`).join('');break;
-   case 26:back=P('M57 98 Q54 48 100 48 Q146 48 143 98 Q151 116 142 134 L58 134 Q49 116 57 98Z');front=P('M62 104 Q57 52 100 51 Q143 52 138 104 Q134 84 116 76 Q106 74 100 82 Q94 74 84 76 Q66 84 62 104Z');break;
-   case 27:back=P('M56 98 Q54 47 100 47 Q146 47 144 98 L148 176 L52 176Z');front=P(BANG);break;
-   case 28:front=P('M62 98 Q58 52 100 50 Q142 52 138 98 Q134 74 100 68 Q66 74 62 98Z')+`<path d="M74 70 Q88 58 110 56 M80 76 Q96 64 122 62 M70 82 Q84 74 100 70" stroke="#fff" stroke-opacity=".2" stroke-width="2" fill="none" stroke-linecap="round"/>`;break;
-   case 29:back=`<circle cx="100" cy="44" r="25" fill="${c}"/>`;front=P(cap)+`<path d="M86 56 Q100 50 114 56" stroke="#000" stroke-opacity=".25" stroke-width="3" fill="none"/>`;break;
-   case 13:back=[56,63,70,130,137,144].map((x,i)=>`<path d="M${x} 84 L${x+(i<3?-2:2)} ${150+(i%3)*8}" stroke="${c}" stroke-width="7.5" stroke-linecap="round"/>`).join('');front=P(cap)+[[74,72],[86,64],[100,61],[114,64],[126,72]].map(q=>`<path d="M${q[0]} ${q[1]-3} L${q[0]} ${q[1]+9}" stroke="#000" stroke-opacity=".22" stroke-width="2" stroke-linecap="round"/>`).join('');break;
-  }
-  return{back,front};
-}
-function headSVG(d){
-  if(typeof rlHeadSVG==='function'){const r=rlHeadSVG(d);if(r)return r}
-  switch(d.k){
-   case'beanie':return`<path d="M59 94 Q56 44 100 44 Q144 44 141 94Z" fill="${d.c}"/><rect x="56" y="82" width="88" height="16" rx="7" fill="${d.c}"/><rect x="56" y="82" width="88" height="16" rx="7" fill="#fff" opacity=".18"/>`;
-   case'cap':return`<path d="M61 90 Q60 48 100 48 Q140 48 139 90Z" fill="${d.c}"/><path d="M59 88 Q104 76 150 90 L172 98 Q118 102 59 96Z" fill="${d.c}"/><path d="M59 88 Q104 76 150 90 L172 98 Q118 102 59 96Z" fill="#fff" opacity=".12"/>`;
-   case'capback':return`<path d="M60 92 Q58 48 100 48 Q142 48 140 92 Q100 80 60 92Z" fill="${d.c}"/><path d="M84 66 Q100 58 116 66" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><rect x="92" y="60" width="16" height="7" rx="2" fill="#fff" opacity=".85"/>`;
-   case'bandana':return`<path d="M61 78 Q100 66 139 78 L140 92 Q100 80 60 92Z" fill="${d.c}"/><path d="M138 82 L156 74 L150 88 L160 98 L140 92Z" fill="${d.c}"/><circle cx="84" cy="80" r="2" fill="#fff"/><circle cx="100" cy="77" r="2" fill="#fff"/><circle cx="116" cy="80" r="2" fill="#fff"/>`;
-   case'headset':return(d.cat?`<path d="M68 58 L62 28 L88 46Z M132 58 L138 28 L112 46Z" fill="${d.c}"/><path d="M70 52 L67 37 L80 46Z M130 52 L133 37 L120 46Z" fill="${d.a}"/>`:'')+`<path d="M58 104 Q58 44 100 44 Q142 44 142 104" fill="none" stroke="${d.c}" stroke-width="8" stroke-linecap="round"/><rect x="49" y="92" width="16" height="30" rx="7" fill="${d.c}"/><rect x="135" y="92" width="16" height="30" rx="7" fill="${d.c}"/><rect x="52" y="100" width="4" height="14" rx="2" fill="${d.a}"/><rect x="144" y="100" width="4" height="14" rx="2" fill="${d.a}"/><path d="M57 120 Q60 138 82 136" fill="none" stroke="${d.c}" stroke-width="3.5" stroke-linecap="round"/><circle cx="85" cy="136" r="4.5" fill="${d.a}"/>`;
-   case'visor':return`<rect x="58" y="93" width="84" height="20" rx="10" fill="${d.c}" opacity=".88"/><rect x="64" y="97" width="40" height="4" rx="2" fill="#fff" opacity=".8"/>`;
-   case'band':return`<path d="M61 78 Q100 66 139 78 L140 92 Q100 80 60 92Z" fill="${d.c}"/><path d="M61 85 Q100 73 139 85" fill="none" stroke="${d.a}" stroke-width="3"/>`;
-   case'bucket':return`<path d="M63 84 Q62 44 100 44 Q138 44 137 84Z" fill="${d.c}"/><path d="M42 100 Q100 62 158 100 Q100 84 42 100Z" fill="${d.c}"/><path d="M42 100 Q100 62 158 100 Q100 84 42 100Z" fill="#000" opacity=".2"/>`;
-   case'bow':return`<path d="M128 60 L104 46 L107 76Z M128 60 L152 46 L149 76Z" fill="${d.c}"/><circle cx="128" cy="60" r="6.5" fill="${d.c}"/><circle cx="128" cy="60" r="6.5" fill="#000" opacity=".2"/>`;
-   case'flowers':return[[64,84],[76,72],[92,66],[108,66],[124,72],[136,84]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="${['#ff7eb6','#ffd60a','#f4efe7'][i%3]}"/><circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${['#ffd60a','#ff8a1f','#ff7eb6'][i%3]}"/>`).join('')+`<path d="M58 92 Q100 74 142 92" fill="none" stroke="#1f9d55" stroke-width="3"/>`;
-   case'party':return`<path d="M80 62 L102 8 L124 62Z" fill="${d.c}"/><path d="M86 48 H118 M93 30 H111" stroke="${d.a}" stroke-width="5"/><circle cx="102" cy="8" r="6" fill="${d.a}"/>`;
-   case'grad':return`<path d="M72 68 V88 Q100 98 128 88 V68L100 80Z" fill="#17140a"/><path d="M50 62 L100 42 L150 62 L100 82Z" fill="#2b2833"/><path d="M100 62 L142 66 V90" fill="none" stroke="#ffd60a" stroke-width="2.5"/><circle cx="142" cy="92" r="4" fill="#ffd60a"/>`;
-   case'tophat':return`<rect x="70" y="8" width="60" height="54" rx="3" fill="${d.c}"/><rect x="70" y="46" width="60" height="10" fill="${d.a}"/><ellipse cx="100" cy="62" rx="52" ry="8" fill="${d.c}"/>`;
-   case'wizard':return`<path d="M60 66 L108 0 L142 66Z" fill="${d.c}"/><ellipse cx="100" cy="66" rx="58" ry="10" fill="${d.c}"/><ellipse cx="100" cy="66" rx="58" ry="10" fill="#000" opacity=".22"/><circle cx="98" cy="38" r="3.5" fill="${d.a}"/><circle cx="114" cy="50" r="2.5" fill="${d.a}"/><circle cx="86" cy="52" r="2.5" fill="${d.a}"/>`;
-   case'horns':return`<path d="M72 66 Q46 54 56 20 Q70 42 90 52Z M128 66 Q154 54 144 20 Q130 42 110 52Z" fill="${d.c}"/><path d="M60 40 Q66 50 78 56 M140 40 Q134 50 122 56" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3"/>`;
-   case'crown':if(d.c)return`<path d="M66 64 L70 30 L86 50 L100 24 L114 50 L130 30 L134 64Z" fill="${d.c}" stroke="${d.s}" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="52" r="5" fill="#fff"/><circle cx="80" cy="56" r="3.5" fill="${d.s}"/><circle cx="120" cy="56" r="3.5" fill="${d.s}"/>`;return`<path d="M66 64 L70 30 L86 50 L100 24 L114 50 L130 30 L134 64Z" fill="#ffd60a" stroke="#b88a00" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="52" r="5" fill="#d7263d"/><circle cx="80" cy="56" r="3.5" fill="#4aa8ff"/><circle cx="120" cy="56" r="3.5" fill="#4aa8ff"/>`;
-   case'halo':return`<ellipse cx="100" cy="34" rx="32" ry="9" fill="none" stroke="#ffe66b" stroke-width="6"/><ellipse cx="100" cy="34" rx="32" ry="9" fill="none" stroke="#fff" stroke-width="2"/>`;
-   case'beret':return`<g transform="translate(0 6)"><ellipse cx="94" cy="58" rx="40" ry="14" fill="${d.c}" transform="rotate(-8 94 58)"/><ellipse cx="94" cy="58" rx="40" ry="14" fill="#fff" opacity=".1" transform="rotate(-8 94 52)"/><path d="M60 68 Q100 60 132 62" stroke="${shade(d.c,-.3)}" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="90" y="38" width="5" height="9" rx="2" fill="${d.c}"/></g>`;
-   case'earmuffs':return`<path d="M61 100 Q58 42 100 42 Q142 42 139 100" fill="none" stroke="${d.a}" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="106" r="14" fill="${d.c}"/><circle cx="140" cy="106" r="14" fill="${d.c}"/><circle cx="56" cy="101" r="5" fill="#fff" opacity=".35"/><circle cx="136" cy="101" r="5" fill="#fff" opacity=".35"/>`;
-   case'chef':return`<path d="M66 76 Q58 56 70 46 Q64 24 86 28 Q96 10 114 26 Q138 18 132 46 Q144 56 134 76Z" fill="#f8f8fb" stroke="#dcdce6" stroke-width="1.5"/><path d="M84 40 Q86 56 82 70 M100 30 V70 M116 40 Q114 56 118 70" stroke="#dcdce6" stroke-width="1.5" fill="none"/><rect x="63" y="70" width="74" height="16" rx="4" fill="#ececf2" stroke="#d0d0dc"/>`;
-   case'hardhat':return`<path d="M62 86 Q60 46 100 44 Q140 46 138 86Z" fill="${d.c}"/><path d="M92 46 Q100 42 108 46 V84 H92Z" fill="${shade(d.c,.2)}"/><path d="M52 86 H148 Q150 95 141 95 H59 Q50 95 52 86Z" fill="${shade(d.c,-.15)}"/><path d="M70 60 Q80 52 90 50" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-   case'bunny':return`<g transform="rotate(-14 82 60)"><ellipse cx="82" cy="34" rx="9" ry="28" fill="${d.c}"/><ellipse cx="82" cy="36" rx="4.5" ry="20" fill="#ffb3cf"/></g><g transform="rotate(22 118 60)"><ellipse cx="118" cy="34" rx="9" ry="28" fill="${d.c}"/><ellipse cx="118" cy="36" rx="4.5" ry="20" fill="#ffb3cf"/></g><path d="M62 88 Q100 46 138 88" fill="none" stroke="${d.c}" stroke-width="5" stroke-linecap="round"/>`;
-   case'bearears':return`<circle cx="68" cy="58" r="13" fill="${d.c}"/><circle cx="132" cy="58" r="13" fill="${d.c}"/><circle cx="68" cy="58" r="7" fill="${shade(d.c,.35)}"/><circle cx="132" cy="58" r="7" fill="${shade(d.c,.35)}"/><path d="M62 90 Q100 48 138 90" fill="none" stroke="${d.c}" stroke-width="5" stroke-linecap="round"/>`;
-   case'catband':return`<path d="M64 70 L62 38 L86 56Z M136 70 L138 38 L114 56Z" fill="${d.c}"/><path d="M67 62 L66 46 L79 56Z M133 62 L134 46 L121 56Z" fill="${d.a}"/><path d="M62 90 Q100 48 138 90" fill="none" stroke="${d.c}" stroke-width="5" stroke-linecap="round"/>`;
-   case'propeller':return`<path d="M61 92 Q58 46 100 46 Q142 46 139 92Z" fill="${d.c}"/><path d="M100 46 Q122 48 139 92 H100Z" fill="${d.a}"/><path d="M61 92 Q58 46 100 46 V92Z" fill="${d.c}"/><rect x="58" y="86" width="84" height="10" rx="5" fill="${shade(d.c,-.2)}"/><rect x="98" y="34" width="4" height="13" fill="#8a8d94"/><path d="M100 34 Q84 26 72 32 Q84 38 100 34 Q116 30 128 36 Q116 40 100 34Z" fill="#d7263d"/><circle cx="100" cy="34" r="3" fill="#ffd60a"/>`;
-   case'cowboy':return`<path d="M70 72 Q68 36 84 34 Q100 44 116 34 Q132 36 130 72Z" fill="${d.c}"/><rect x="69" y="62" width="62" height="9" fill="${d.a}"/><path d="M34 70 Q100 96 166 70 Q158 86 100 90 Q42 86 34 70Z" fill="${shade(d.c,-.12)}"/>`;
-   case'fedora':return`<path d="M68 78 Q66 46 84 42 Q100 50 116 42 Q134 46 132 78Z" fill="${d.c}"/><rect x="67" y="66" width="66" height="10" fill="${d.a}"/><path d="M42 80 Q100 64 158 80 Q100 92 42 80Z" fill="${shade(d.c,-.12)}"/>`;
-   case'antlers':return`<g fill="none" stroke="${d.c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M76 66 Q66 46 58 30 M66 48 L50 44 M62 40 L68 24"/><path d="M124 66 Q134 46 142 30 M134 48 L150 44 M138 40 L132 24"/></g><path d="M62 90 Q100 50 138 90" fill="none" stroke="${shade(d.c,-.3)}" stroke-width="4" stroke-linecap="round"/>`;
-   case'clips':return[[68,82,1],[79,72,.85],[124,72,.85]].map(q=>`<path transform="translate(${q[0]} ${q[1]}) scale(${q[2]})" d="M0 -8 l2.4 5 5.4.7 -4 3.8 1 5.4 -4.8-2.6 -4.8 2.6 1-5.4 -4-3.8 5.4-.7Z" fill="${d.c}" stroke="#fff" stroke-width="1"/>`).join('');
-   case'tiara':return`<path d="M72 70 L78 54 L88 64 L100 44 L112 64 L122 54 L128 70 Q100 60 72 70Z" fill="${d.c}" stroke="${d.s}" stroke-width="1.5" stroke-linejoin="round"/><circle cx="100" cy="56" r="4.5" fill="${d.s}"/><circle cx="80" cy="62" r="2.4" fill="#fff"/><circle cx="120" cy="62" r="2.4" fill="#fff"/>`;
-   case'astro':return`<circle cx="100" cy="104" r="60" fill="#bfe9ff" fill-opacity=".14" stroke="#e8ecf4" stroke-width="7"/><path d="M60 72 Q72 52 96 46" stroke="#fff" stroke-opacity=".7" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M128 54 V30" stroke="#9aa4b8" stroke-width="3"/><circle cx="128" cy="28" r="4" fill="#ff4d6d"/>`;
-   case'frog':return`<path d="M63 84 Q62 44 100 44 Q138 44 137 84Z" fill="${d.c}"/><path d="M42 100 Q100 62 158 100 Q100 84 42 100Z" fill="${shade(d.c,-.15)}"/><circle cx="82" cy="44" r="11" fill="${d.c}"/><circle cx="118" cy="44" r="11" fill="${d.c}"/><circle cx="82" cy="44" r="7" fill="#fff"/><circle cx="118" cy="44" r="7" fill="#fff"/><circle cx="83" cy="45" r="3.4" fill="#141218"/><circle cx="117" cy="45" r="3.4" fill="#141218"/><path d="M88 66 Q100 74 112 66" stroke="#141218" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-   case'viking':return`<path d="M72 64 Q48 58 42 30 Q58 46 76 50Z M128 64 Q152 58 158 30 Q142 46 124 50Z" fill="#f4efe7" stroke="#cbbfa8" stroke-width="1.5"/><path d="M62 88 Q60 46 100 44 Q140 46 138 88Z" fill="${d.c}"/><path d="M60 84 H140 V94 H60Z" fill="${shade(d.c,-.25)}"/>${[68,84,100,116,132].map(x=>`<circle cx="${x}" cy="89" r="2" fill="${shade(d.c,.4)}"/>`).join('')}<path d="M100 44 V84" stroke="${shade(d.c,-.25)}" stroke-width="5"/>`;
-   case'goggles':return`<path d="M60 82 Q100 70 140 82" stroke="#2b2833" stroke-width="6" fill="none"/><circle cx="84" cy="76" r="12" fill="${d.a}" stroke="${d.c}" stroke-width="4"/><circle cx="116" cy="76" r="12" fill="${d.a}" stroke="${d.c}" stroke-width="4"/><circle cx="80" cy="72" r="3.5" fill="#fff" opacity=".7"/><circle cx="112" cy="72" r="3.5" fill="#fff" opacity=".7"/>`;
-   case'flower':return`<g transform="translate(130 74)">${[0,60,120,180,240,300].map(a=>`<ellipse cx="0" cy="-8" rx="5.5" ry="8.5" fill="${d.c}" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffd60a"/></g>`;
-   case'sprout':return`<path d="M100 58 Q96 40 102 24" stroke="#2f8f3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M101 34 Q86 18 72 26 Q84 40 101 34Z" fill="#5fd16a"/><path d="M101 28 Q114 10 130 18 Q120 34 101 28Z" fill="#38b24a"/>`;
-   case'pombeanie':return`<path d="M59 94 Q56 44 100 44 Q144 44 141 94Z" fill="${d.c}"/><path d="M60 70 Q100 62 140 70 L141 78 Q100 70 59 78Z" fill="${d.a}"/><rect x="56" y="82" width="88" height="16" rx="7" fill="${d.c}"/><rect x="56" y="82" width="88" height="16" rx="7" fill="#fff" opacity=".18"/><circle cx="100" cy="40" r="11" fill="${d.a}"/><circle cx="96" cy="36" r="4" fill="#fff" opacity=".35"/>`;
-   case'santa':return`<path d="M60 90 Q58 50 100 46 Q132 44 150 76 L158 100 Q140 70 132 74 Q136 84 140 90Z" fill="#d7263d"/><circle cx="158" cy="102" r="8" fill="#f4f4fa"/><rect x="56" y="82" width="88" height="16" rx="8" fill="#f4f4fa"/>`;
-   case'sunvisor':return`<path d="M60 90 Q100 74 140 90 L140 84 Q100 68 60 84Z" fill="${d.c}"/><path d="M60 88 Q104 78 150 90 L174 100 Q118 102 60 96Z" fill="${d.c}"/><path d="M60 88 Q104 78 150 90 L174 100 Q118 102 60 96Z" fill="#fff" opacity=".18"/>`;
-   default:return'';
-  }
-}
-function accSVG(d){
-  const s3=`stroke-width="3" stroke-linecap="round"`;
-  switch(d.k){
-   case'glasses':return(d.round?`<circle cx="84" cy="105" r="11" fill="#fff" fill-opacity=".14" stroke="${d.c}" stroke-width="3"/><circle cx="116" cy="105" r="11" fill="#fff" fill-opacity=".14" stroke="${d.c}" stroke-width="3"/>`:`<rect x="72" y="95" width="24" height="19" rx="4" fill="#fff" fill-opacity=".14" stroke="${d.c}" stroke-width="3"/><rect x="104" y="95" width="24" height="19" rx="4" fill="#fff" fill-opacity=".14" stroke="${d.c}" stroke-width="3"/>`)+`<path d="M96 104 H104" stroke="${d.c}" ${s3}/>`;
-   case'shades':return`<rect x="69" y="96" width="28" height="17" rx="6" fill="${d.c}"/><rect x="103" y="96" width="28" height="17" rx="6" fill="${d.c}"/><path d="M97 102 H103 M69 102 L61 100 M131 102 L139 100" stroke="${d.c}" ${s3}/>`+(d.led?`<path d="M74 101 H92 M74 107 H92 M108 101 H126 M108 107 H126" stroke="#3df2e0" stroke-width="2.5"/>`:`<path d="M74 100 H84 M108 100 H118" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>`);
-   case'monocle':return`<circle cx="114" cy="105" r="12" fill="#fff" fill-opacity=".15" stroke="#e0b100" stroke-width="3"/><path d="M124 113 Q136 140 122 164" fill="none" stroke="#e0b100" stroke-width="1.5"/>`;
-   case'bowtie':return`<path d="M100 172 L82 161 V183Z M100 172 L118 161 V183Z" fill="${d.c}"/><circle cx="100" cy="172" r="4.5" fill="${d.c}"/><circle cx="100" cy="172" r="4.5" fill="#000" opacity=".25"/>`;
-   case'scarf':return`<path d="M112 178 L127 172 L131 208 L116 211Z" fill="${d.c}"/><path d="M112 178 L127 172 L131 208 L116 211Z" fill="#000" opacity=".18"/><path d="M73 157 Q100 176 127 157 L129 174 Q100 193 71 174Z" fill="${d.c}"/>`;
-   case'earbuds':return`<circle cx="62" cy="110" r="4.5" fill="#fff"/><rect x="60" y="112" width="3.6" height="13" rx="1.8" fill="#fff"/><circle cx="138" cy="110" r="4.5" fill="#fff"/><rect x="136.4" y="112" width="3.6" height="13" rx="1.8" fill="#fff"/>`;
-   case'star':return`<path d="M122 112 l2.5 5.2 5.6.7 -4.1 3.9 1 5.6 -5-2.7 -5 2.7 1-5.6 -4.1-3.9 5.6-.7Z" fill="${d.c}"/>`;
-   case'paint':return`<path d="M75 117 H90 M77 122 H88 M110 117 H125 M112 122 H123" stroke="${d.c}" ${s3}/>`;
-   case'chain':return`<path d="M80 165 Q100 ${d.big?204:198} 120 165" fill="none" stroke="${d.c}" stroke-width="${d.big?6:4}" stroke-dasharray="5 3" stroke-linecap="round"/><rect x="${d.big?92:94}" y="${d.big?186:184}" width="${d.big?16:12}" height="${d.big?16:12}" rx="2" transform="rotate(45 100 ${d.big?194:190})" fill="${d.p}" stroke="#fff" stroke-opacity=".6"/>`;
-   case'medal':return`<path d="M86 164 L100 194 L114 164" fill="none" stroke="#1f5fd1" stroke-width="7"/><circle cx="100" cy="200" r="10" fill="#ffd60a" stroke="#b88a00" stroke-width="2"/><text x="100" y="205" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="12" fill="#b88a00">1</text>`;
-   case'heartshades':return[86.5,113.5].map(cx=>`<path d="M${cx} 115 C${cx-17} 104 ${cx-10} 92 ${cx} 99 C${cx+10} 92 ${cx+17} 104 ${cx} 115Z" fill="${d.c}" stroke="#141218" stroke-width="1.5"/>`).join('')+`<path d="M95 101 H105 M71 101 L61 99 M129 101 L139 99" stroke="#141218" stroke-width="2.5" stroke-linecap="round"/><path d="M80 100 Q83 98 86 100 M107 100 Q110 98 113 100" stroke="#fff" stroke-width="1.6" opacity=".7" fill="none"/>`;
-   case'aviators':return`<path d="M72 98 H97 Q98 116 86 117 Q72 116 72 98Z M128 98 H103 Q102 116 114 117 Q128 116 128 98Z" fill="${d.a}" fill-opacity=".85" stroke="${d.c}" stroke-width="2"/><path d="M97 99 Q100 96 103 99 M72 99 L61 98 M128 99 L139 98" stroke="${d.c}" stroke-width="2" fill="none"/><path d="M76 102 L84 102 M107 102 L115 102" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
-   case'starshades':return[86.5,113.5].map(cx=>`<path transform="translate(${cx} 106) scale(1.55)" d="M0 -9 l2.6 5.6 6 .8 -4.4 4.2 1.1 6 -5.3-2.9 -5.3 2.9 1.1-6 -4.4-4.2 6-.8Z" fill="${d.c}" stroke="#141218" stroke-width="1"/>`).join('')+`<path d="M96 104 H104 M70 103 L61 101 M130 103 L139 101" stroke="#141218" stroke-width="2.4" stroke-linecap="round"/>`;
-   case'3d':return`<rect x="70" y="97" width="27" height="18" rx="3" fill="#ff3b4e" fill-opacity=".75" stroke="#f4f4fa" stroke-width="3"/><rect x="103" y="97" width="27" height="18" rx="3" fill="#36a8ff" fill-opacity=".75" stroke="#f4f4fa" stroke-width="3"/><path d="M97 103 H103 M70 102 L61 100 M130 102 L139 100" stroke="#f4f4fa" stroke-width="3" stroke-linecap="round"/>`;
-   case'whiskers':return`<path d="M70 118 L84 120 M69 124 L84 123 M71 130 L84 126 M130 118 L116 120 M131 124 L116 123 M129 130 L116 126" stroke="${d.c}" stroke-width="1.8" stroke-linecap="round"/><path d="M97 117.6 Q100 120 103 117.6" fill="${d.c}"/>`;
-   case'boltpaint':return`<path d="M122 108 L114 120 H120 L116 132 L128 116 H122 L126 108Z" fill="${d.c}" stroke="#141218" stroke-width=".8"/>`;
-   case'heartcheeks':return[[78,120],[122,120]].map(q=>`<path transform="translate(${q[0]} ${q[1]})" d="M0 5 C-8 0 -6 -6 0 -3 C6 -6 8 0 0 5Z" fill="${d.c}"/>`).join('');
-   case'hoops':return`<circle cx="63" cy="119" r="5" fill="none" stroke="${d.c}" stroke-width="2"/><circle cx="137" cy="119" r="5" fill="none" stroke="${d.c}" stroke-width="2"/>`;
-   case'studs':return`<circle cx="63" cy="113" r="2.4" fill="${d.c}" stroke="#fff" stroke-width=".8"/><circle cx="137" cy="113" r="2.4" fill="${d.c}" stroke="#fff" stroke-width=".8"/>`;
-   case'tie':return`<path d="M95 165 H105 L107 172 L103 175 L109 210 L100 219 L91 210 L97 175 L93 172Z" fill="${d.c}"/><path d="M95 186 L105 180 M94 197 L106 190 M93 208 L107 200" stroke="${d.a}" stroke-width="2.5"/><path d="M95 165 H105 L107 172 L103 175 H97 L93 172Z" fill="#000" opacity=".15"/>`;
-   case'pearls':return Array.from({length:13},(_,i)=>{const t=i/12,x=76+48*t,y=166+Math.sin(t*Math.PI)*20;return`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#f6f2ea" stroke="#cfc6b4" stroke-width=".8"/>`}).join('');
-   case'neckphones':return`<path d="M72 170 Q100 198 128 170" fill="none" stroke="${d.c}" stroke-width="5" stroke-linecap="round"/><ellipse cx="70" cy="170" rx="10" ry="13" fill="${d.c}"/><ellipse cx="130" cy="170" rx="10" ry="13" fill="${d.c}"/><ellipse cx="70" cy="170" rx="5" ry="7" fill="${d.a}"/><ellipse cx="130" cy="170" rx="5" ry="7" fill="${d.a}"/>`;
-   case'lanyard':return`<path d="M84 164 L96 198 M116 164 L104 198" stroke="${d.c}" stroke-width="3.5"/><rect x="88" y="196" width="24" height="24" rx="3" fill="#f4f4fa" stroke="#9aa4b8"/><rect x="92" y="200" width="8" height="9" rx="1" fill="#9aa4b8"/><path d="M102 202 H108 M102 206 H108 M92 213 H108" stroke="${d.c}" stroke-width="1.6"/>`;
-   case'whistle':return`<path d="M84 164 Q92 186 100 194 Q108 186 116 164" stroke="${d.a}" stroke-width="2.2" fill="none"/><path d="M96 194 H110 Q116 194 116 200 Q116 206 110 206 Q104 206 103 200 H96Z" fill="${d.c}" stroke="#141218" stroke-width="1"/><circle cx="110" cy="200" r="2" fill="#141218"/>`;
-   case'backpack':return`<path d="M62 170 Q70 196 66 220 M138 170 Q130 196 134 220" stroke="${d.c}" stroke-width="10" stroke-linecap="round" fill="none"/><rect x="62" y="194" width="10" height="7" rx="1.5" fill="${shade(d.c,-.3)}"/><rect x="128" y="194" width="10" height="7" rx="1.5" fill="${shade(d.c,-.3)}"/>`;
-   case'pins':return[[132,186,'#ffd60a'],[146,194,'#ff4d6d'],[134,204,'#4aa8ff'],[150,208,'#38d39f']].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="${q[2]}" stroke="#141218" stroke-width="1"/><circle cx="${q[0]-1.5}" cy="${q[1]-1.5}" r="1.4" fill="#fff" opacity=".7"/>`).join('');
-   default:return'';
-  }
-}
 function petSVG(d){
   if(!d||d.k==='none')return'';
   const eyes=(c='#141218',y=-2)=>`<circle cx="-7" cy="${y}" r="3" fill="${c}"/><circle cx="7" cy="${y}" r="3" fill="${c}"/>`;let b='';
@@ -1400,65 +1058,6 @@ function petSVG(d){
 }
 function shade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return'#'+[n>>16,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')}
 function mixHex(a,b,k){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round(((A>>s)&255)+(((B>>s)&255)-((A>>s)&255))*k);return'#'+[16,8,0].map(s=>f(s).toString(16).padStart(2,'0')).join('')}
-const BODYP='M22 220 C22 178 56 162 100 162 C144 162 178 178 178 220Z',BODY_ACC=['bowtie','scarf','chain','medal','tie','pearls','neckphones','lanyard','whistle','backpack','pins'];
-function facePath(sh){const[w,jw,jy,cw,ch]=SHAPE_P[sh]||SHAPE_P[0];return`M100 61 C${100-w*.68} 61 ${100-w} 74 ${100-w} 98 C${100-w} 114 ${100-jw-1} ${jy-9} ${100-jw} ${jy} Q${100-cw-3} ${ch} 100 ${ch} Q${100+cw+3} ${ch} ${100+jw} ${jy} C${100+jw+1} ${jy-9} ${100+w} 114 ${100+w} 98 C${100+w} 74 ${100+w*.68} 61 100 61Z`}
-function avatarSVG(eq,sprite){
-  const u='a'+(++_n),skin=SKINS[eq.skin]||SKINS[3],hcol=HAIRC[eq.hairc]||HAIRC[0],ex=eq.face|0,sh=eq.shape|0,es=eq.eyes|0,ec=EYEC[eq.eyec|0]||EYEC[0],bs=eq.brows|0,ns=eq.nose|0,dt=eq.det|0;
-  const it=(id,fb)=>(ITEM[id]||(typeof HITEM!=='undefined'&&HITEM[id])||ITEM[fb]).d;
-  const hd=it(eq.head,'head-none'),covers=['beanie','cap','capback','bucket','hardhat','propeller','cowboy','fedora','frog','viking','chef','pombeanie','santa','rl_hood','rl_helm','rl_feather','rl_witch'].includes(hd.k);
-  const hr=hairSVG(eq.hair|0,`url(#${u}hr)`),capF=hairSVG(0,`url(#${u}hr)`).front,front=covers?((eq.hair|0)===7?'':capF):hr.front;
-  const ac=it(eq.acc,'acc-none'),onBody=BODY_ACC.includes(ac.k);
-  const W=(SHAPE_P[sh]||SHAPE_P[0])[0],fp=facePath(sh);
-  const skL=shade(skin,.14),skD=shade(skin,-.18),skDD=shade(skin,-.36),lip=mixHex(skin,'#a8505a',.42),lipD=shade(lip,-.32),bcol=shade(hcol,-.15);
-  const defs=`<defs><radialGradient id="${u}hl" cx=".42" cy=".34" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<linearGradient id="${u}ct" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${skDD}" stop-opacity=".5"/><stop offset=".22" stop-color="${skDD}" stop-opacity="0"/><stop offset=".78" stop-color="${skDD}" stop-opacity="0"/><stop offset="1" stop-color="${skDD}" stop-opacity=".55"/></linearGradient>
-<linearGradient id="${u}jw" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="${skDD}" stop-opacity="0"/><stop offset="1" stop-color="${skDD}" stop-opacity=".35"/></linearGradient>
-<linearGradient id="${u}nk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${skDD}"/><stop offset=".55" stop-color="${skD}"/><stop offset="1" stop-color="${skin}"/></linearGradient>
-<linearGradient id="${u}hr" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${shade(hcol,.22)}"/><stop offset=".55" stop-color="${hcol}"/><stop offset="1" stop-color="${shade(hcol,-.4)}"/></linearGradient>
-<linearGradient id="${u}sh" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
-<radialGradient id="${u}ir" cx=".42" cy=".38"><stop offset="0" stop-color="${shade(ec,.35)}"/><stop offset=".65" stop-color="${ec}"/><stop offset="1" stop-color="${shade(ec,-.55)}"/></radialGradient>
-<radialGradient id="${u}bl"><stop offset="0" stop-color="#e25c6c" stop-opacity=".3"/><stop offset="1" stop-color="#e25c6c" stop-opacity="0"/></radialGradient>
-<radialGradient id="${u}sp" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<radialGradient id="${u}vg" cx=".5" cy=".45" r=".78"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
-<clipPath id="${u}fc"><path d="${fp}"/></clipPath></defs>`;
-  // eyes: [upper lid rise, lower lid drop, outer-corner tilt, crease]
-  const ES=[[4.8,2.6,.8,1],[5.6,3.6,0,1],[4,2.4,.2,2],[4.2,2.2,2,1],[3.6,2,.6,1],[6.2,4,.2,1],[3.1,2.6,-.4,2.2],[4,1.7,3.2,1],[4.6,2.6,-1.8,1],[3.8,2.2,.4,0]][es]||[4.8,2.6,.8,1];
-  let up=ES[0];up*=({4:.85,5:.55,7:1.3,10:.78,12:1.08,13:.55})[ex]||1;
-  const shut=sd=>ex===6||(ex===8&&sd>0);
-  const eye=(cx,sd)=>{if(shut(sd)){const o=cx+6.8*sd,i=cx-6.8*sd;return`<path d="M${i} 108 Q${cx} 100 ${o} ${108-ES[2]*.5}" fill="none" stroke="#18100e" stroke-width="2" stroke-linecap="round"/><path d="M${o} ${108-ES[2]*.5} l${1.8*sd} -1.4" stroke="#18100e" stroke-width="1.3" stroke-linecap="round"/>`}const o=cx+6.8*sd,i=cx-6.8*sd,y=107,t=ES[2],d=`M${i} ${y} Q${cx} ${y-up*2} ${o} ${y-t} Q${cx} ${y+ES[1]*2} ${i} ${y}Z`,cid=u+'e'+(sd>0?'r':'l');
-    return`<clipPath id="${cid}"><path d="${d}"/></clipPath><path d="${d}" fill="#eee8e1"/><g clip-path="url(#${cid})"><circle cx="${cx+.4*sd}" cy="${y-up*.35+.6}" r="3.3" fill="url(#${u}ir)"/><circle cx="${cx+.4*sd}" cy="${y-up*.35+.6}" r="1.45" fill="#0b0807"/><path d="M${i-2} ${y-9} H${o+2} V${y-up+.4} Q${cx} ${y-up*2+1.8} ${i} ${y}Z" fill="#000" opacity=".1"/></g><circle cx="${cx-.9}" cy="${y-up*.35-.6}" r=".85" fill="#fff" opacity=".9"/><path d="M${i} ${y} Q${cx} ${y-up*2} ${o} ${y-t}" fill="none" stroke="#18100e" stroke-width="1.7" stroke-linecap="round"/><path d="M${o} ${y-t} l${1.6*sd} ${-1.1}" stroke="#18100e" stroke-width="1.2" stroke-linecap="round"/>${ES[3]?`<path d="M${i+1*sd} ${y-up*2-1.4-ES[3]} Q${cx} ${y-up*2-3.4-ES[3]} ${o-.5*sd} ${y-t-2.6-ES[3]*.6}" fill="none" stroke="${skDD}" stroke-width="${ES[3]>1?1.3:.9}" opacity=".5" stroke-linecap="round"/>`:''}<path d="M${i+1*sd} ${y+.8} Q${cx} ${y+ES[1]*2+.6} ${o-.6*sd} ${y-t+.8}" fill="none" stroke="${skDD}" stroke-width=".8" opacity=".4"/>`};
-  // brows: thickness, arch, tilt; expression shifts
-  const BS=[[2.6,2.4,0],[3.8,2,0],[1.7,2.4,0],[2.5,4.4,0],[2.8,.6,0],[4.8,1.8,0],[2.4,3.6,0],[1.5,.3,0],[2.6,2.4,0]][bs]||[2.6,2.4,0];
-  const lift=[0,.4,0,1,-.6,-.2,.8,3.4,.5,.6,-1.3,-.3,1.4,-.5][ex]||0,knit=({4:1.8,10:2.6,12:-2.6,11:.8})[ex]||0,smirk=(ex===2||ex===13)?2.4:ex===8?1.4:0;
-  const brow=(cx,sd)=>{const i=cx-7.5*sd,o=cx+8*sd,y=96.5-lift;return`<path d="M${i} ${y+knit} Q${cx} ${y-BS[1]-(sd>0?smirk:0)} ${o} ${y+1.2-(sd>0?smirk*.6:0)}" stroke="${bcol}" stroke-width="${BS[0]}" fill="none" stroke-linecap="round"/><path d="M${i} ${y+knit+.4} Q${cx-2*sd} ${y-BS[1]*.7+.6} ${cx+2*sd} ${y-BS[1]*.8+.8}" stroke="${bcol}" stroke-width="${BS[0]*1.35}" fill="none" stroke-linecap="round" opacity=".55"/>${bs===8&&sd>0?`<path d="M${cx+2.5} ${y-BS[1]-4} L${cx+4.5} ${y+3}" stroke="${skin}" stroke-width="2.2"/>`:''}`};
-  const nose=[`<path d="M101 106 Q98.8 114 99.6 117.4" stroke="${skD}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/><path d="M96.4 118.4 Q100 120.4 103.6 118.4" stroke="${skDD}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".6"/>`,
-    `<path d="M101.6 99 L99.4 116.4" stroke="${skD}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".75"/><path d="M95.4 118.6 Q97 120.8 100 120.4 Q103 120.8 104.6 118.6" stroke="${skDD}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/><circle cx="97.2" cy="119.2" r=".9" fill="${skDD}" opacity=".5"/><circle cx="102.8" cy="119.2" r=".9" fill="${skDD}" opacity=".5"/>`,
-    `<path d="M101 104 Q99 113 98.6 116" stroke="${skD}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".75"/><path d="M93.2 117.6 Q95 121.6 100 121 Q105 121.6 106.8 117.6" stroke="${skDD}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".6"/><path d="M93.4 117.4 Q92 115.4 94.2 113.8 M106.6 117.4 Q108 115.4 105.8 113.8" stroke="${skDD}" stroke-width="1.1" fill="none" opacity=".45"/>`,
-    `<path d="M102 98 Q103.4 106 100.6 110 L99.6 116.6" stroke="${skD}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".8"/><path d="M95.6 118.6 Q98 121.4 100.4 120.6 Q103 121.2 104.4 118.4" stroke="${skDD}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".65"/>`,
-    `<path d="M100.6 108 Q99.6 113 99.8 115" stroke="${skD}" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".7"/><ellipse cx="100" cy="117.6" rx="3.6" ry="2.6" fill="${skL}" opacity=".7"/><path d="M96.2 118.6 Q100 121.2 103.8 118.6" stroke="${skDD}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".6"/>`,
-    `<path d="M101.8 97 L102.6 112 L99 118.6" stroke="${skD}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/><path d="M96 118.8 Q98 120.6 100 119.6 Q102.4 120.4 104 118.4" stroke="${skDD}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".6"/>`][ns]||'';
-  const mY=129.5,MO=[[0,0],[1.6,1.6],[0,2.6],[0,0],[-1.2,-1.2],[-.4,-.2],[0,0],[0,0],[1.9,1.9],[1.6,1.6],[-.5,-.5],[0,0],[-1.9,-1.9],[0,2.8]][ex]||[0,0];
-  const mouth=ex===6?`<path d="M88.5 ${mY-2.5} Q100 ${mY+14} 111.5 ${mY-2.5} Q100 ${mY-.4} 88.5 ${mY-2.5}Z" fill="#3e1820"/><path d="M90.5 ${mY-1.8} Q100 ${mY+.8} 109.5 ${mY-1.8} L108.5 ${mY+.8} Q100 ${mY+2.8} 91.5 ${mY+.8}Z" fill="#f2ede6"/><path d="M93 ${mY+8} Q100 ${mY+4} 107 ${mY+8} Q100 ${mY+11.5} 93 ${mY+8}Z" fill="#e2687a"/><path d="M88.5 ${mY-2.5} Q100 ${mY+14} 111.5 ${mY-2.5}" fill="none" stroke="${lipD}" stroke-width="1.4"/>`
-    :ex===7?`<ellipse cx="100" cy="${mY+2.5}" rx="4.6" ry="5.8" fill="#3e1820"/><ellipse cx="100" cy="${mY+2.5}" rx="4.6" ry="5.8" fill="none" stroke="${lip}" stroke-width="2"/>`
-    :ex===11?`<ellipse cx="100.5" cy="${mY+1}" rx="5" ry="3.4" fill="${lip}"/><path d="M95.6 ${mY+1} Q100.5 ${mY-.6} 105.4 ${mY+1}" stroke="${lipD}" stroke-width="1.2" fill="none"/><ellipse cx="101" cy="${mY+2.2}" rx="1.8" ry=".7" fill="#fff" opacity=".3"/>`
-    :ex===3?`<path d="M90.5 ${mY-1.5} Q100 ${mY+8.5} 109.5 ${mY-1.5} Q100 ${mY+.6} 90.5 ${mY-1.5}Z" fill="#3e1820"/><path d="M92 ${mY-.9} Q100 ${mY+1.6} 108 ${mY-.9} L107.2 ${mY+1.2} Q100 ${mY+3} 92.8 ${mY+1.2}Z" fill="#f2ede6"/><path d="M90.5 ${mY-1.5} Q100 ${mY+8.5} 109.5 ${mY-1.5}" fill="none" stroke="${lipD}" stroke-width="1.4"/><path d="M94 ${mY+5.6} Q100 ${mY+7.4} 106 ${mY+5.6}" stroke="${lip}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".7"/>`
-    :`<path d="M91.5 ${mY-MO[0]} Q95 ${mY-2.4} 100 ${mY-1.2} Q105 ${mY-2.4} 108.5 ${mY-MO[1]} Q100 ${mY+.6} 91.5 ${mY-MO[0]}Z" fill="${lipD}" opacity=".85"/><path d="M92.5 ${mY-MO[0]*.8+.4} Q100 ${mY+5.2} 107.5 ${mY-MO[1]*.8+.4} Q100 ${mY+1.4} 92.5 ${mY-MO[0]*.8+.4}Z" fill="${lip}"/><path d="M91.5 ${mY-MO[0]} Q100 ${mY+1.2} 108.5 ${mY-MO[1]}" stroke="${shade(lipD,-.3)}" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="100.5" cy="${mY+2.8}" rx="2.6" ry=".9" fill="#fff" opacity=".22"/>`+(ex===9?`<path d="M99 ${mY+.4} Q98.6 ${mY+8.5} 103 ${mY+8.4} Q107 ${mY+8} 106 ${mY}Z" fill="#e2687a" stroke="#b84a5c" stroke-width="1"/><path d="M102.4 ${mY+1.5} L102.6 ${mY+5.5}" stroke="#b84a5c" stroke-width=".8"/>`:'');
-  const det=[``,
-    [[86,116],[90,118.5],[94,116.4],[106,116.4],[110,118.5],[114,116],[89,114],[111,114],[98,112],[102,112.6]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r=".75" fill="${skDD}" opacity=".7"/>`).join(''),
-    `<circle cx="113.5" cy="124.5" r="1.2" fill="${shade(skin,-.6)}"/>`,
-    `<ellipse cx="80" cy="118" rx="8" ry="5.5" fill="url(#${u}bl)"/><ellipse cx="120" cy="118" rx="8" ry="5.5" fill="url(#${u}bl)"/>`,
-    `<g clip-path="url(#${u}fc)"><path d="M60 118 Q80 126 100 124 Q120 126 140 118 L140 160 L60 160Z" fill="${shade(hcol,-.1)}" opacity=".22"/><path d="M90 124.6 Q100 122.6 110 124.6" stroke="${shade(hcol,-.1)}" stroke-opacity=".3" stroke-width="3"/></g>`,
-    `<path d="M87 128 Q86 131.5 88.5 133.5 M113 128 Q114 131.5 111.5 133.5" stroke="${skDD}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".55"/>`,
-    `<g transform="rotate(-28 121 119)"><rect x="113" y="115.5" width="16" height="7" rx="3.5" fill="#f1cf9e" stroke="#c9a26c" stroke-width=".8"/><rect x="118.5" y="116.5" width="5" height="5" rx="1" fill="#e2b984"/><circle cx="115.6" cy="119" r=".5" fill="#c9a26c"/><circle cx="126.4" cy="119" r=".5" fill="#c9a26c"/></g>`,
-    `<path d="M91 125.5 Q95.5 121.6 100 123.6 Q104.5 121.6 109 125.5 Q104.5 124.4 100 125.6 Q95.5 124.4 91 125.5Z" fill="${shade(hcol,-.1)}"/>`,
-    `<g clip-path="url(#${u}fc)"><path d="M56 94 L71 94 Q71 112 80 120 Q88 124.5 100 122.6 Q112 124.5 120 120 Q129 112 129 94 L144 94 L144 162 L56 162Z" fill="${shade(hcol,-.08)}" opacity=".94"/><path d="M56 94 L71 94 Q71 112 80 120 Q88 124.5 100 122.6 Q112 124.5 120 120 Q129 112 129 94 L144 94 L144 162 L56 162Z" fill="none" stroke="${shade(hcol,-.35)}" stroke-width="1.2" opacity=".5"/>${[[76,128],[84,136],[92,141],[100,143],[108,141],[116,136],[124,128],[70,116],[130,116],[80,122],[120,122]].map(q=>`<path d="M${q[0]} ${q[1]-3} l${(q[0]-100)*.04} 4" stroke="${shade(hcol,-.4)}" stroke-width="1.3" opacity=".45" stroke-linecap="round"/>`).join('')}<path d="M100 135.5 l-1.6 4 h3.2Z" fill="${skin}" opacity=".0"/></g>`,
-    `<ellipse cx="80" cy="118" rx="8" ry="5.5" fill="url(#${u}bl)"/><ellipse cx="120" cy="118" rx="8" ry="5.5" fill="url(#${u}bl)"/>`+[[86,116],[90,118.5],[94,116.4],[106,116.4],[110,118.5],[114,116],[89,114],[111,114],[98,112],[102,112.6]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r=".75" fill="${skDD}" opacity=".7"/>`).join('')][dt]||'';
-  const ear=(sd)=>{const x=100+sd*(W+2.5);return`<ellipse cx="${x}" cy="106" rx="5.6" ry="8.4" fill="${skin}"/><ellipse cx="${x}" cy="106" rx="5.6" ry="8.4" fill="${skDD}" opacity=".18"/><path d="M${x-sd*1.2} 101 Q${x+sd*2.6} 105 ${x-sd*.4} 111.5" stroke="${skDD}" stroke-width="1.3" fill="none" opacity=".5" stroke-linecap="round"/>`};
-  const shine=[0,1,4,5,6,8,11,20,24,27,28].includes(eq.hair|0)&&front&&!covers?`<path d="M78 66 Q97 55 120 63" stroke="#fff" stroke-opacity=".22" stroke-width="2.6" fill="none" stroke-linecap="round"/>`:'';
-  return`<svg class="av" viewBox="0 0 200 220" role="img" aria-label="Avatar" style="--d:-${(Math.random()*4).toFixed(2)}s">${defs}${sprite?'':bannerSVG(it(eq.banner,'ban-slate'),u)+`<rect width="200" height="220" fill="url(#${u}sp)"/><rect width="200" height="220" fill="url(#${u}vg)"/>`}<g class="av-hb">${hr.back}</g>
-<g class="av-body">${topSVG(it(eq.top,'top-tee'),u)}<path d="${BODYP}" fill="url(#${u}sh)"/><path d="M50 202 Q56 187 66 180 M150 202 Q144 187 134 180" stroke="#000" stroke-opacity=".2" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="166" rx="18" ry="5.5" fill="#000" opacity=".3"/><path d="M88 128 L87.5 165 Q100 170 112.5 165 L112 128Z" fill="url(#${u}nk)"/><path d="M93 150 Q100 156 107 150" stroke="${skDD}" stroke-opacity=".25" stroke-width="1.5" fill="none"/>${onBody?accSVG(ac):''}</g>
-<g class="av-head">${ear(-1)}${ear(1)}<path d="${fp}" fill="${skin}"/><path d="${fp}" fill="url(#${u}ct)"/><path d="${fp}" fill="url(#${u}jw)"/><path d="${fp}" fill="url(#${u}hl)"/><g clip-path="url(#${u}fc)"><path d="M${100-W} 112 Q${100-W+8} 120 ${100-W+14} 124 M${100+W} 112 Q${100+W-8} 120 ${100+W-14} 124" stroke="${skDD}" stroke-opacity=".18" stroke-width="4" fill="none" stroke-linecap="round"/>${(eq.hair|0)===7?'':`<rect x="60" y="74" width="80" height="8" fill="${skDD}" opacity=".14"/>`}</g>${det}${front}${shine}<g class="av-eyes">${eye(86.5,-1)}${eye(113.5,1)}</g>${brow(86.5,-1)}${brow(113.5,1)}${nose}<path d="M98.6 122.6 Q100 124 101.4 122.6" stroke="${skDD}" stroke-opacity=".3" stroke-width="1" fill="none"/>${mouth}<path d="M95 ${mY+7.5} Q100 ${mY+9} 105 ${mY+7.5}" stroke="${skDD}" stroke-opacity=".2" stroke-width="1.2" fill="none"/>${onBody?'':accSVG(ac)}${headSVG(hd)}</g>${sprite?'':`<g class="av-pet">${petSVG(it(eq.pet,'pet-none'))}</g>`}</svg>`;
-}
 const frameCls=eq=>'frame f-'+((ITEM[eq.frame]||ITEM['fr-basic']).d.k);
 function titleTag(eq){const t=ITEM[eq.title]||ITEM['ti-rookie'];return`${tiPlate(t)}`}
 function rankBadge(p){const r=rankOf(p);return`<span class="rank"><i style="background:${r.c}"></i>${r.n}</span>`}
@@ -1468,7 +1067,7 @@ function playerCard(s){
 
 /* ============================================================ STATE */
 let state=null;
-const ui={mode:'teacher',tTab:'roster',classId:null,multi:false,sel:[],sort:'name',sId:null,sTab:'card',slot:'look',shopSlot:'top',arc:null,game:null,drop:null,modal:null,sample:null,logClass:'all'};
+const ui={mode:'teacher',tTab:'roster',classId:null,multi:false,sel:[],sort:'name',sId:null,sTab:'card',slot:'face',shopSlot:'top',arc:null,game:null,drop:null,modal:null,sample:null,logClass:'all'};
 if(/^#voice/.test(location.hash))ui.tTab='voice';   // a home-screen shortcut to orcuttabove.com/#voice opens straight to Voice
 const store={db:null,kind:'none',writing:false,dirty:false,timer:null,status:'saved'};
 
@@ -1477,10 +1076,10 @@ function defaultState(){
   const names=[['Maya Okafor','c1'],['Diego Ramirez','c1'],['Aaliyah Brooks','c1'],['Ethan Nguyen','c1'],['Sofia Petrova','c1'],['Jamal Carter','c1'],['Priya Shah','c1'],['Lucas Meyer','c1'],
                ['Zoe Kim','c2'],['Marcus Hill','c2'],['Isabella Cruz','c2'],['Noah Anderson','c2'],['Layla Hassan','c2'],['Tyler Brandt','c2'],['Amara Diallo','c2'],['Kai Tanaka','c2']];
   const pts=[64,12,131,38,-4,55,226,19,87,140,31,8,360,22,73,51];
-  const extras=[['top-hood-volt','head-headset','ban-hazard','pet-cat-black'],['acc-glasses-round'],['top-bomber-pink','fr-blue','ti-clutch','ban-dots'],['head-cap-blk'],[],['top-jersey-red','head-bandana'],['top-jersey-gold','fr-uv','ban-vapor','ti-mathlete','head-visor','pet-robot'],['pet-slime'],
-                ['top-hood-cream','head-beanie-gray','ban-ocean'],['top-bomber-olive','head-cap-back','fr-steel','ban-grid'],['ban-sunset'],[],['top-holo','head-crown','fr-champ','ban-aurora','ti-goat','acc-diamond','pet-dragon-gold'],['head-beanie-volt'],['top-jersey-blue','ti-sharp','ban-sunset'],['head-headset','ti-grinder']];
+  const extras=[['top-hoodie-caution','shoes-sneakers-red','ban-hazard','pet-cat-black','hat-beanie-mustard'],['bottom-shorts-navy','hat-cap-navy'],['top-sweater-berry','fr-blue','ti-clutch','ban-dots','eyewear-round-gold','extra-scarf-gold'],['top-tee-forest'],[],['top-varsity-red','shoes-sneakers-black','hat-capback-black'],['top-varsity-navy','fr-uv','ban-vapor','ti-mathlete','bottom-joggers-black','pet-robot','hat-headphones-gold'],['pet-slime','eyewear-square-black'],
+                ['top-hoodie-cream','bottom-joggers-grey','ban-ocean','hat-flowers-pink'],['top-sweater-pine','bottom-academy-khaki','fr-steel','ban-grid'],['ban-sunset'],[],['top-varsity-champ','bottom-joggers-gold','shoes-academy-gold','fr-champ','ban-aurora','ti-goat','pet-dragon-gold','hat-crown-gold','extra-wings-gold'],['top-tee-sun'],['top-sweater-ocean','extra-backpack-blue','ti-sharp','ban-sunset'],['top-academy-navy','ti-grinder']];
   const students=names.map(([name,classId],i)=>{
-    const own=extras[i],eq={skin:[1,3,5,6,8,9,2,4,0,7,5,8,6,3,9,2][i],hair:[11,9,6,12,8,13,1,0,10,3,2,14,4,8,9,12][i]%14,hairc:[1,0,3,0,2,0,1,2,0,0,1,0,9,1,0,11][i],face:[2,0,1,4,5,0,2,1,0,4,1,5,2,0,4,1][i],shape:i%5,eyes:(i*2)%5,eyec:[0,1,4,1,3,1,2,0,5,1,0,1,2,4,1,0][i],brows:(i*3)%5,nose:(i+1)%4,det:[1,0,4,0,2,0,0,3,1,4,0,2,0,0,4,1][i],top:'top-hood-blk',head:'head-none',acc:'acc-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
+    const own=extras[i],s3=START3[i%3],eq={a:{skin:[1,3,5,6,2,7,3,0,1,4,2,5,4,0,6,1][i],hair:'EBCAFDJMRPQGHAOF'[i],hairc:[1,0,3,0,2,0,1,2,0,0,1,0,9,1,0,11][i],eyes:'ABCDEF'[i*5%6],eyec:[0,1,4,1,3,1,2,0,5,1,0,1,2,4,1,0][i],brows:'ABCDEF'[i*3%5],nose:'ABCDEF'[(i+1)%6],mouth:'AFCAEA'[i%6]},top:s3[0],bottom:s3[1],shoes:s3[2],hat:'hat-none',eyewear:'eyewear-none',extra:'extra-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
     own.forEach(id=>{const sl=ITEM[id].slot;eq[sl]=id});
     return{id:'s'+(i+1),classId,name,user:mkUser(name,[]),pin:String(1000+((i*7919+1234)%9000)),points:pts[i],coins:Math.max(15,Math.round(pts[i]*.6)+20+(i*13)%40),owned:own.slice(),equip:eq,pity:i%5,xp:Math.max(0,pts[i])*XP.point+(i*37)%90,gDay:'',gCoins:0,wins:0,correct:0,answered:0,arc:i%3?{flap:{best:(i*7)%23+2,plays:3}}:{}};
   });
@@ -1504,7 +1103,7 @@ function migrate(s){
   if(!s.arcNoLimit){s.settings.arcade.daily=0;s.arcNoLimit=1}
   if(!s.rallyFee10){s.settings.arcade.duelFee=10;s.rallyFee10=1}   // Desk Rally 1v1 went from 5 to 10 coins
   s.log=s.log||[];s.itemCfg=s.itemCfg||{};s.behaviors=s.behaviors||[];
-  s.bosses=s.bosses||[];s.arena=s.arena||{};s.settings.realm=s.settings.realm||{};s.students.forEach(x=>{x.owned=x.owned||[];x.equip=x.equip||{};x.equip.acc=x.equip.acc||'acc-none';x.equip.pet=x.equip.pet||'pet-none';if(x.xp==null)x.xp=Math.max(0,x.points||0)*XP.point});
+  s.bosses=s.bosses||[];s.arena=s.arena||{};s.settings.realm=s.settings.realm||{};s.students.forEach(x=>{x.owned=x.owned||[];x.equip=x.equip||{};x.equip.pet=x.equip.pet||'pet-none';if(x.xp==null)x.xp=Math.max(0,x.points||0)*XP.point});
   return s;
 }
 const S=id=>state.students.find(s=>s.id===id);
@@ -1763,12 +1362,12 @@ function tGames(){
     ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${mathHTML(ui.sample.q)}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}"><span>${mathHTML(esc(c))}</span></div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}</div></div>`;
 }
 /* ---------- fresh start: wipe all student progress, keep logins and looks ---------- */
-const ITEM_SLOTS=['top','head','acc','pet','banner','frame','title'];
-const START_EQUIP={top:'top-tee',head:'head-none',acc:'acc-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
+const ITEM_SLOTS=[...WORN,'pet','banner','frame','title'];
+const START_EQUIP={top:START3[0][0],bottom:START3[0][1],shoes:START3[0][2],hat:'hat-none',eyewear:'eyewear-none',extra:'extra-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
 function freshStudent(s){
   const e=s.equip||{},equip={};
-  // avatar looks (skin, hair, eyes...) stay; an item slot stays only if it's a free starter item
-  for(const k in e)if(!ITEM_SLOTS.includes(k))equip[k]=e[k];
+  // the face and hair stay; an item slot stays only if it's a free starter item
+  equip.a={...lookA(e)};
   ITEM_SLOTS.forEach(k=>{const it=ITEM[e[k]];equip[k]=it&&it.free?e[k]:START_EQUIP[k]});
   const n={id:s.id,classId:s.classId,name:s.name,user:s.user,pin:s.pin,points:0,coins:100,xp:0,owned:[],equip,pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0,gemBank:0};
   if(s.pwSet)n.pwSet=s.pwSet;if(s.hr)n.hr=s.hr;
@@ -1802,7 +1401,7 @@ function tSettings(){
 function renderStudent(){
   const s=S(ui.sId);
   if(!s)return sLogin();
-  claimBosses(s);
+  claimBosses(s);settleLook(s);
   const st=state.settings,tabs=[['card','My card']];tabs.push(['locker','Locker']);
   if(st.shop)tabs.push(['shop','Shop']);if(st.drops.on)tabs.push(['drops','Drops']);if(st.games.on)tabs.push(['arena','Math arena']);if(typeof rlCfg==='function'&&rlCfg().on)tabs.push(['realm','Realm']);if(st.arcade.on)tabs.push(['arcade','Arcade']);if(typeof vdCfg==='function'&&vdCfg().on)tabs.push(['videos','Video break']);if(st.leaderboard!=='off')tabs.push(['ranks','Leaderboard']);
   if(!tabs.some(t=>t[0]===ui.sTab))ui.sTab='card';
@@ -1871,29 +1470,27 @@ function tiThumb(i){return`<div class="thumb tithumb ${i.rarity}">${tiPlate(i,tr
 function itemThumb(s,i){
   if(i.slot==='frame')return`<div class="thumb"><span class="frame f-${i.d.k}"><span></span></span></div>`;
   if(i.slot==='title')return tiThumb(i);
-  return`<div class="thumb">${avatarSVG({...s.equip,[i.slot]:i.id})}</div>`;
+  return`<div class="thumb">${WORN.includes(i.slot)?avatarSVG({...s.equip,[i.slot]:i.id},true,itemView(i)):avatarSVG({...s.equip,[i.slot]:i.id})}</div>`;
 }
+const FIG_AT={face:'head',hair:'head',top:'bust',bottom:'legs',shoes:'shoes',hat:'hat',eyewear:'head',extra:'extra'};   // how close the figure comes for each part
+const figFrame=(eq,slot)=>(ui.figAll?'body':FIG_AT[slot])+(slot==='extra'&&BACKWEAR.includes(wornOf(eq,'extra').d.m)?' back':'');
 function sLocker(s){
-  const slots=[['look','Look'],...SLOTS];let body;
-  if(ui.slot==='look'){
-    const cur=k=>s.equip[k]|0;
-    const txt=(k,arr,label)=>`<div class="look"><h4>${label}</h4><div class="swatches">${arr.map((n,i)=>`<button class="sw txt" data-a="look" data-k="${k}" data-v="${i}" aria-pressed="${cur(k)===i}">${n}</button>`).join('')}</div></div>`;
-    const col=(k,arr,label)=>`<div class="look"><h4>${label}</h4><div class="swatches">${arr.map((c,i)=>`<button class="sw" style="background:${c}" data-a="look" data-k="${k}" data-v="${i}" aria-pressed="${cur(k)===i}" aria-label="${label} ${i+1}"></button>`).join('')}</div></div>`;
-    const VB={hair:'46 22 108 112',shape:'44 46 112 116',face:'62 80 76 66',eyes:'68 80 64 54',brows:'68 76 64 54',nose:'76 90 48 44',det:'58 76 84 76'};
-    const pic=(k,arr,label)=>`<div class="look"><h4>${label} <span class="muted">· ${esc(arr[cur(k)]||'')}</span></h4><div class="lookpics">${arr.map((n,i)=>`<button class="lp" data-a="look" data-k="${k}" data-v="${i}" aria-pressed="${cur(k)===i}" title="${esc(n)}">${avatarSVG({...s.equip,head:'head-none',acc:'acc-none',[k]:i},true).replace('viewBox="0 0 200 220"',`viewBox="${VB[k]}"`)}<span>${esc(n)}</span></button>`).join('')}</div></div>`;
-    const LT=[['face','Face'],['hair','Hair'],['eyes','Eyes'],['mood','Expression']],lt=ui.lookTab||'face';
-    const sec={face:col('skin',SKINS,'Skin tone')+pic('shape',SHAPES,'Face shape')+pic('nose',NOSES,'Nose')+pic('det',DETAILS,'Details'),
-      hair:col('hairc',HAIRC,'Hair color')+pic('hair',HAIRS,'Hair style'),
-      eyes:col('eyec',EYEC,'Eye color')+pic('eyes',EYES,'Eye shape')+pic('brows',BROWS,'Eyebrows'),
-      mood:pic('face',FACES,'Expression')}[lt];
-    body=`<div class="row looktabs">${LT.map(([k,n])=>`<button class="pill" data-a="lookTab" data-v="${k}" aria-pressed="${lt===k}">${n}</button>`).join('')}<button class="btn" data-a="lookRand" style="margin-left:auto">🎲 Randomize</button></div><div class="lookgrid one">${sec}</div>`;
+  const slots=[['face','Face'],['hair','Hair'],...SLOTS],a=lookA(s.equip);if(!slots.some(x=>x[0]===ui.slot))ui.slot='face';let body;
+  if(ui.slot==='face'||ui.slot==='hair'){
+    const col=(k,arr,label)=>`<div class="look"><h4>${label}</h4><div class="swatches">${arr.map(([c,n],i)=>`<button class="sw" style="background:${c}" data-a="look" data-k="${k}" data-v="${i}" aria-pressed="${a[k]===i}" aria-label="${esc(n)}" title="${esc(n)}"></button>`).join('')}</div></div>`;
+    const plain=(arr,n)=>arr.map((c,i)=>[c,n+' '+(i+1)]);
+    const pic=(k,label,view)=>`<div class="look"><h4>${label} <span class="muted">· ${esc(LOOK3[k][a[k]]||'')}</span></h4><div class="lookpics">${Object.entries(LOOK3[k]).map(([v,n])=>`<button class="lp" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${a[k]===v}">${avatarSVG({...s.equip,a:{...a,[k]:v}},true,view)}<span>${esc(n)}</span></button>`).join('')}</div></div>`;
+    const sec=ui.slot==='hair'?pic('hair','Hairstyle','head')+col('hairc',plain(HAIRC,'Hair color'),'Hair color')
+      :col('skin',SKIN3,'Skin tone')+pic('eyes','Eyes','face')+col('eyec',plain(EYEC,'Eye color'),'Eye color')+pic('brows','Eyebrows','face')+pic('nose','Nose','face')+pic('mouth','Mouth','face');
+    body=`<div class="lookgrid one">${sec}</div>`;
   }else{
     const list=ITEMS.filter(i=>i.slot===ui.slot&&(owns(s,i.id)||itemOn(i.id))).sort((a,b)=>owns(s,b.id)-owns(s,a.id));
-    body=`<div class="items">${list.map(i=>{const o=owns(s,i.id),p=itemPrice(i.id);return`<button class="item ${i.rarity} ${o?'':'locked'}" ${o?`data-a="equip" data-v="${i.id}" aria-pressed="${s.equip[i.slot]===i.id}"`:'disabled'}>${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${o?i.rarity:(p==null?'Drops only':'In the shop')}</span></button>`}).join('')}</div>`;
+    body=`<div class="items">${list.map(i=>{const o=owns(s,i.id),p=itemPrice(i.id),buy=!o&&p!=null&&state.settings.shop;return`<button class="item ${i.rarity} ${o?'':'locked'}" ${o?`data-a="equip" data-v="${i.id}" aria-pressed="${s.equip[i.slot]===i.id}"`:buy?`data-a="shopView" data-v="${i.id}"`:'disabled'}>${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${o?i.rarity:(p==null?'Drops only':'In the shop')}</span></button>`}).join('')}</div>`;
   }
-  return`<div class="home"><div class="showcase"><div class="float">${playerCard(s)}</div></div><div class="stack"><div class="row">${slots.map(([k,n])=>`<button class="pill" data-a="slot" data-v="${k}" aria-pressed="${ui.slot===k}">${n}</button>`).join('')}</div>${body}</div></div>`;
+  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button></div>`:`<div class="float">${playerCard(s)}</div>`;
+  return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack"><div class="row">${slots.map(([k,n])=>`<button class="pill" data-a="slot" data-v="${k}" aria-pressed="${ui.slot===k}">${n}</button>`).join('')}</div>${body}</div></div>`;
 }
-const SLOTHINT={top:'Worn on your avatar',head:'Worn on your head',acc:'An accessory for your avatar',pet:'Rides along on your card',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
+const SLOTHINT={top:'Worn on your avatar. Drag to turn it around',bottom:'Worn on your avatar. Drag to turn it around',shoes:'Worn on your avatar. Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Worn on your avatar. Drag to turn it around',extra:'Worn on your avatar. Drag to turn it around',pet:'Rides along on your card',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
 function sShop(s){
   const L=levelOf(s.xp).L;if(!SLOTS.some(x=>x[0]===ui.shopSlot))ui.shopSlot='top';
   const sale=ITEMS.filter(i=>!i.free&&itemOn(i.id)&&itemPrice(i.id)!=null);
@@ -1903,7 +1500,7 @@ function sShop(s){
   const card=i=>{const p=itemPrice(i.id),own=owns(s,i.id),on=s.equip[i.slot]===i.id,lock=!own&&i.lvl&&L<i.lvl,short=!own&&!lock&&s.coins<p;
     const foot=own?`<span class="own-tag ${on?'on':''}">${on?'✓ Wearing':'✓ Owned'}</span>`:lock?`<span class="lock-tag">🔒 Level ${i.lvl}</span>`:`<span class="price ${short?'short':''}"><span class="coin num">${p}</span></span>`;
     return`<button class="item ${i.rarity}${own?' owned':''}${lock?' locked':''}" data-a="shopView" data-v="${i.id}" title="${esc(i.name)}">${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${i.rarity}</span>${foot}</button>`};
-  return`<div class="spread"><div><h2>Shop</h2><p class="muted">Tap anything to try it on before you buy. The rarest gear only comes from drops.</p></div><span class="row"><span class="lv">Level ${L}</span><span class="pill"><span class="coin num" id="shop-coins">${s.coins}</span></span></span></div>
+  return`<div class="spread"><div><h2>Shop</h2><p class="muted">Tap anything to try it on before you buy. The rarest pieces only come from drops.</p></div><span class="row"><span class="lv">Level ${L}</span><span class="pill"><span class="coin num" id="shop-coins">${s.coins}</span></span></span></div>
   <div class="row" style="margin-bottom:16px">${SLOTS.map(([k,n])=>`<button class="pill" data-a="shopSlot" data-v="${k}" aria-pressed="${ui.shopSlot===k}">${n} <span class="muted num">${left(k)}</span></button>`).join('')}</div>
   <div class="row" style="margin:-6px 0 14px;gap:6px">${['all','common','rare','epic'].map(r=>`<button class="pill sm" data-a="shopRar" data-v="${r}" aria-pressed="${rf===r}">${r==='all'?'All':`<span class="rar ${r}">${r}</span>`}</button>`).join('')}<button class="pill sm" data-a="shopHide" aria-pressed="${hide}" style="margin-left:auto">${hide?'✓ ':''}Hide owned</button></div>
   <div class="items">${list.map(card).join('')||`<p class="muted">${hide?'You own everything here. Turn off "Hide owned" to see it all, or try a drop.':'Nothing here right now.'}</p>`}</div>`;
@@ -1913,7 +1510,7 @@ function shopSheet(m){
   const s=S(ui.sId),i=ITEM[m.id];if(!s||!i)return'';
   const L=levelOf(s.xp).L,p=itemPrice(i.id),own=owns(s,i.id),on=s.equip[i.slot]===i.id,lock=!own&&i.lvl&&L<i.lvl,short=!own&&!lock&&s.coins<p;
   const slotName=(SLOTS.find(x=>x[0]===i.slot)||[,,'item'])[2];
-  const preview=playerCard({...s,equip:{...s.equip,[i.slot]:i.id}});
+  const tryOn={...s.equip,[i.slot]:i.id},preview=WORN.includes(i.slot)?figHTML(lookOf(tryOn),BACKWEAR.includes(i.d.m)?'body back':'body'):playerCard({...s,equip:tryOn});
   if(m.phase==='bought'){
     const bits=Array.from({length:26},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k%7)*.07}s;--r:${(k*53)%360}deg;--c:${['var(--rc)','#ffd60a','#fff','var(--rc)','#3df2e0'][k%5]}"></i>`).join('');
     const verb=['banner','frame','title'].includes(i.slot)?'Use it now':'Wear it now';
@@ -2002,8 +1599,7 @@ function stageMount(){
   const b=bossOf(s.classId);FX.k=b?b.k:0;FX.max=b?b.max:1;FX.lives=g.lives;
   if(!FX.hold&&!FX.shots.length&&FX.dead<0)FX.hpT=g.hp;
   const key=JSON.stringify(s.equip);
-  if(key!==FX.imgKey){FX.imgKey=key;const im=new Image();if(STILL)im.onload=()=>{if(FX.cv.isConnected)stageDraw(0)};
-    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG(s.equip).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" '));FX.img=im;
+  if(key!==FX.imgKey){FX.imgKey=key;const im=avImage(s.equip);if(STILL)im.onload=()=>{if(FX.cv.isConnected)stageDraw(0)};FX.img=im;
     const f=ITEM[s.equip.frame];FX.frameC=f&&!f.free?RARC[f.rarity]:'#6f6a7a'}
   host.appendChild(FX.cv);
   if(STILL){FX.hpS=FX.ghost=FX.hpT;stageDraw(0)}
@@ -2511,7 +2107,7 @@ function duelCardBits(s,compact){
   if(compact)return`<button class="btn sm duelbtn" data-a="duelOpen">Challenge a classmate${n?` <span class="dot-on">${n}</span>`:''}</button>`;
   return`<button class="btn duelbtn" data-a="duelOpen">⚔ Challenge a classmate${n?` <span class="dot-on">${n} online</span>`:''}</button><p class="muted small" style="margin:0">Live 1-on-1. Desk Rally: ${feeTxt('rally')} Recess Rumble 3D: ${feeTxt('soccer3d')} Your record: <b class="num">${r.w||0}</b> W · <b class="num">${r.l||0}</b> L</p>`;
 }
-function miniAv(sid){const x=S(sid);return x?`<span class="miniav">${avatarSVG({...x.equip,head:x.equip.head},true).replace('viewBox="0 0 200 220"','viewBox="46 30 108 108"')}</span>`:'<span class="miniav"></span>'}
+function miniAv(sid){const x=S(sid);return x?`<span class="miniav">${avatarSVG(x.equip,true).replace('viewBox="0 0 200 220"','viewBox="38 34 124 124"')}</span>`:'<span class="miniav"></span>'}
 function duelListSheet(){
   const m=ui.modal,o=DUEL.out;
   if(o&&o.mode==='2v2')return duel2WaitSheet(o);
@@ -2888,8 +2484,8 @@ function hordeGame(cv,s,done,resume){
   let W=0,H=0,raf=0,last=performance.now(),stopped=false,px=0,py=0,hpMax=100+20*lv('lunch'),hp=hpMax,inv=sv?2.5:0,deadT=-1,choices=null,rects=[],acc=0,bossAt=Math.floor(G.t/60)*60+60,shake=0,run=0,petx=0,pety=0;
   let choiceAt=0,joy=null,jv=null,moveId=null,aimId=null,tpos=null,mpos=null,mdown=false,space=false,ax=1,ay=0,wp=0,moving=false,throwT=0,swing=null;
   let en=[],shots=[],gems=[],parts=[],rings=[],floats=[],eshots=[],puddles=[],beams=[],bombs=[],chains=[],orbA=0,swarmAt=45;
-  const eq=s.equip,skin=SKINS[eq.skin]||SKINS[2],td=(ITEM[eq.top]||ITEM['top-tee']).d,tc=td.c1||(td.g&&td.g[1])||{tiedye:'#38d39f',galaxy:'#7a3cff',holo:'#b970ff'}[td.k]||'#6f6a7a';
-  const av=new Image();av.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG(eq,true).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" '));
+  const eq=s.equip,skin=lookOf(eq).skin,tc=wornOf(eq,'top').d.c1;
+  const av=avImage(eq,true);
   const pd=ITEM[eq.pet];let pet=null;if(pd&&pd.d.k!=='none'){pet=new Image();pet.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="136 156 60 60">${petSVG(pd.d)}</svg>`)}
   const ck=()=>{};
   const say=(x,y,text,col,sz)=>floats.push({x,y,text,c:col,s:sz||16,life:.8,max:.8});
@@ -3101,8 +2697,8 @@ function dashStep(p,held,course,dt){
 const dashNew=()=>({x:-6,y:0,vy:0,g:true,buf:0,ph:false,i:0,used:{},dead:false,jumps:0,fx:null});
 function dashGame(cv,s,done){
   const c=cv.getContext('2d'),course=dashCourse(),p=dashNew(),r=(s.arc&&s.arc.dash)||{},best=r.best||0,attempt=r.plays||1,TAU=6.2832;
-  const td=(ITEM[s.equip.top]||ITEM['top-tee']).d,col=td.c1||(td.g&&td.g[1])||{tiedye:'#38d39f',galaxy:'#7a3cff',holo:'#b970ff'}[td.k]||'#ffd60a';
-  const av=new Image();av.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG(s.equip,true).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" '));
+  const col=wornOf(s.equip,'top').d.c1;
+  const av=avImage(s.equip,true);
   const BGS=['#3b2bb5','#b5179e','#0f7a5c','#c2410c','#1f5fd1','#7a1fa8'];
   let W=0,H=0,raf=0,last=performance.now(),acc=0,stopped=false,held=false,deadT=-1,rot=0,camY=0,shake=0,parts=[],flash=0,started=false,run=0,lastSp=dashSpeed(0);
   const down=e=>{if(e)e.preventDefault();held=true;started=true},up=()=>{held=false};
@@ -3159,7 +2755,7 @@ function dashGame(cv,s,done){
     if(deadT<0){const X=sx(p.x+.5),Y=sy(p.y+.5);c.save();c.translate(X,Y);c.rotate(rot);
       c.shadowColor=col;c.shadowBlur=14;c.fillStyle=col;c.fillRect(-U/2,-U/2,U,U);c.shadowBlur=0;c.strokeStyle='#fff';c.lineWidth=2.5;c.strokeRect(-U/2+1,-U/2+1,U-2,U-2);
       c.fillStyle='rgba(255,255,255,.9)';c.fillRect(-U*.36,-U*.36,U*.72,U*.72);
-      if(av.complete&&av.naturalWidth){c.save();c.beginPath();c.rect(-U*.36,-U*.36,U*.72,U*.72);c.clip();c.drawImage(av,108,96,184,184,-U*.36,-U*.36,U*.72,U*.72);c.restore()}
+      if(av.complete&&av.naturalWidth){c.save();c.beginPath();c.rect(-U*.36,-U*.36,U*.72,U*.72);c.clip();c.drawImage(av,84,72,232,232,-U*.36,-U*.36,U*.72,U*.72);c.restore()}
       c.strokeStyle='#141218';c.lineWidth=1.5;c.strokeRect(-U*.36,-U*.36,U*.72,U*.72);c.restore()}
     c.restore();
     if(flash>0){c.fillStyle=`rgba(255,255,255,${flash*.35})`;c.fillRect(0,0,W,H)}
@@ -3787,8 +3383,8 @@ function pongGame(cv,s,done,resume,P){
 }
 function snakeGame(cv,s,done){
   const c=cv.getContext('2d'),COLS=20,ROWS=15,TAU=6.2832,best=(s.arc&&s.arc.snake&&s.arc.snake.best)||0;
-  const td=(ITEM[s.equip.top]||ITEM['top-tee']).d,col=td.c1||(td.g&&td.g[1])||{tiedye:'#38d39f',galaxy:'#7a3cff',holo:'#b970ff'}[td.k]||'#38d39f';
-  const av=new Image();av.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(avatarSVG(s.equip,true).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" '));
+  const col=wornOf(s.equip,'top').d.c1;
+  const av=avImage(s.equip,true);
   let snake=[{x:6,y:7},{x:5,y:7},{x:4,y:7}],dir={x:1,y:0},queue=[],lastTail=null,grow=0,score=0,eaten=0,food=null,gold=null,goldT=0,started=false,deadT=-1,stopped=false,acc=0,raf=0,last=performance.now(),shake=0,parts=[],floats=[],swipe=null,W=0,H=0,popI=0;
   const stepT=()=>Math.max(.07,.14-eaten*.0028);
   const free=()=>{const occ=new Set(snake.map(q=>q.x+','+q.y));if(food)occ.add(food.x+','+food.y);if(gold)occ.add(gold.x+','+gold.y);const opts=[];for(let x=0;x<COLS;x++)for(let y=0;y<ROWS;y++)if(!occ.has(x+','+y))opts.push({x,y});return opts.length?pick(opts):null};
@@ -3852,7 +3448,7 @@ function snakeGame(cv,s,done){
       path();c.strokeStyle=col;c.lineWidth=cs*.6;c.stroke();
       path();c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=cs*.16;c.setLineDash([cs*.25,cs*.45]);c.stroke();c.setLineDash([]);
       if(popI===0){const hd=pts[0],r=cs*.46;c.fillStyle='#fff';c.strokeStyle='#141218';c.lineWidth=2.5;c.beginPath();c.arc(hd.x,hd.y,r,0,TAU);c.fill();
-        if(av.complete&&av.naturalWidth){c.save();c.beginPath();c.arc(hd.x,hd.y,r,0,TAU);c.clip();c.drawImage(av,104,92,192,192,hd.x-r,hd.y-r,r*2,r*2);c.restore()}
+        if(av.complete&&av.naturalWidth){c.save();c.beginPath();c.arc(hd.x,hd.y,r,0,TAU);c.clip();c.drawImage(av,84,72,232,232,hd.x-r,hd.y-r,r*2,r*2);c.restore()}
         c.beginPath();c.arc(hd.x,hd.y,r,0,TAU);c.stroke()}}
     // particles + floats
     for(const q of parts){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.globalAlpha=Math.max(0,q.life/q.max);c.fillStyle=q.c;const S=q.s*cs;c.fillRect(px(q.x)-S/2,py(q.y)-S/2,S,S)}
@@ -3900,7 +3496,8 @@ function answer(i){
 function leaveGame(){if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.chess){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();if(ui.game){stopTick();ui.game=null;save()}}
 
 /* ---------- modal + toast ---------- */
-function renderModal(){
+function renderModal(){renderSheet();figMount()}
+function renderSheet(){
   const m=ui.modal,el=document.getElementById('modal');if(!m){el.innerHTML='';return}
   let h='';
   if(m.type==='setpw'){
@@ -3925,6 +3522,7 @@ function renderModal(){
       <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Close</button><button class="btn pri" data-a="annSend">Send to all students</button></div></div></div>`;
     setTimeout(()=>{const t=document.getElementById('ann-txt');if(t)t.focus()},50);return}
   if(m.type==='online'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true" aria-label="Students online">${tpSheet()}</div></div>`;return}
+  if(m.type==='back'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Coins back"><h3>Your avatar is 3D now</h3><p>The old flat clothes, hats and accessories are gone, so you got their full price back: <b class="coin num">${m.coins}</b> for ${m.n} ${m.n===1?'item':'items'}.</p><p class="muted">Pick your new look in the Locker, then spend your coins in the Shop.</p><div class="row"><button class="btn pri" data-a="backLocker">Open the Locker</button><button class="btn" data-a="close">Later</button></div></div></div>`;return}
   if(m.type==='shop'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal shopm" role="dialog" aria-modal="true" aria-label="Shop item">${shopSheet(m)}</div></div>`;return}
   if(m.type==='award'){
     const names=m.ids.length===1?esc(S(m.ids[0]).name):m.label||`${m.ids.length} students`;
@@ -3945,7 +3543,7 @@ function renderModal(){
     const n=state.students.length;
     el.innerHTML=`<div class="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Fresh start"><h3>Fresh start for all ${n} students</h3>
       <p><b>Wiped:</b> points, ranks and levels, all coins, every shop item and drop they own, Realm progress, Realm arena records, arcade high scores and win–loss records, quiz and arena stats, boss battles, and your points history.</p>
-      <p><b>Kept:</b> usernames, PINs and passwords, their avatar looks (skin, hair, face and so on), the free starter clothes, and all your classes, behaviors and settings.</p>
+      <p><b>Kept:</b> usernames, PINs and passwords, their avatar looks (skin, hair and face), the free starter clothes, and all your classes, behaviors and settings.</p>
       <p><b>Everyone starts with</b> <span class="coin num">100</span> coins.</p>
       <p class="bad">This can't be undone. A backup file of everything downloads first, just in case.</p>
       <label class="f">Type RESET to confirm<input type="text" id="fresh-txt" autocomplete="off" autocapitalize="characters"></label>
@@ -3979,7 +3577,7 @@ const A={
   tHome(){ui.tHR=true;ui.tSel=null;render()},
   tImport(d){const c=tCur(),g=d.v;if(!c||c.hr)return;const miss=chartMissing(c,g),hrSet=new Set(ROOM_ROSTER[g].hr.map(x=>x.toLowerCase()));
     const go=()=>{const taken=state.students.map(s=>s.user);
-      miss.forEach(name=>{const u=mkUser(name,taken);taken.push(u);state.students.push({id:uid(),classId:c.id,name,user:u,pin:String(R(1000,9999)),points:0,coins:0,xp:0,owned:[],equip:{head:'head-none',acc:'acc-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0})});
+      miss.forEach(name=>{const u=mkUser(name,taken);taken.push(u);state.students.push({id:uid(),classId:c.id,name,user:u,pin:String(R(1000,9999)),points:0,coins:0,xp:0,owned:[],equip:{pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0})});
       tPool(c).forEach(s=>{if(hrSet.has(firstName(s.name)))s.hr=true});
       tbl(c);const n=seatFromChart(c,g);const h=tblHR();seatFromChart(h,'hr');
       save();render();toast((miss.length?miss.length+' students added, ':'')+n+' seated from your chart')};
@@ -4019,7 +3617,7 @@ const A={
     const taken=state.students.filter(s=>s.id!==m.id).map(s=>s.user);
     if(m.id){const s=S(m.id),u=val('st-user').toLowerCase();if(!u)return err('Enter a username.');if(taken.includes(u))return err('That username is taken. Pick another.');
       if(!same)s.pwSet=false;s.name=name;s.pin=pin;s.user=u;s.classId=val('st-class');s.points=parseInt(val('st-pts'),10)||0;s.coins=Math.max(0,parseInt(val('st-coins'),10)||0)}
-    else state.students.push({id:uid(),classId:val('st-class'),name,user:mkUser(name,taken),pin,points:0,coins:0,xp:0,owned:[],equip:{head:'head-none',acc:'acc-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0});
+    else state.students.push({id:uid(),classId:val('st-class'),name,user:mkUser(name,taken),pin,points:0,coins:0,xp:0,owned:[],equip:{pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0});
     ui.modal=null;save();render();
   },
   removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save()})},
@@ -4050,9 +3648,10 @@ const A={
   slot(d){ui.slot=d.v;render()},
   shopRar(d){ui.shopRar=d.v;render()},
   shopSlot(d){ui.shopSlot=d.v;render()},
-  look(d){const s=S(ui.sId);s.equip[d.k]=+d.v;save();render()},
-  lookTab(d){ui.lookTab=d.v;render()},
-  lookRand(){const s=S(ui.sId),{top,...lk}=randLook(nameGender(s.name));Object.assign(s.equip,lk);save();render()},
+  look(d){const s=S(ui.sId),a=lookA(s.equip);s.equip.a={...a,[d.k]:typeof a[d.k]==='number'?+d.v:d.v};save();render()},
+  backLocker(){ui.modal=null;ui.sTab='locker';ui.slot='face';render()},
+  figAll(){ui.figAll=!ui.figAll;render()},
+  lookRand(){const s=S(ui.sId);s.equip.a=randLook(nameGender(s.name)).a;save();render()},
   equip(d){const s=S(ui.sId),i=ITEM[d.v];if(i&&owns(s,i.id)){s.equip[i.slot]=i.id;save();render();if(ui.sTab==='drops')toast(i.name+' equipped')}},
   buy(d){const s=S(ui.sId),i=ITEM[d.v],p=itemPrice(d.v);if(!i||p==null||s.coins<p||s.owned.includes(i.id)||(i.lvl&&levelOf(s.xp).L<i.lvl))return;const was=s.coins;s.coins-=p;s.owned.push(i.id);save();ui.modal={type:'shop',id:i.id,phase:'bought',paid:p};render();countCoins(was,s.coins)},
   shopView(d){ui.modal={type:'shop',id:d.v,phase:'view'};renderModal()},

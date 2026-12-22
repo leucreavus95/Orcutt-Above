@@ -23,7 +23,7 @@ const RL_CAST={
   jory:{n:'Jory',r:'Another Keeper',eq:{skin:4,hair:14,hairc:13,eyes:2,face:3,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-hood-uv'}},
   farmer:{n:'Hazel',r:'Shepherd',eq:{skin:2,hair:10,hairc:9,eyes:1,face:1,brows:1,nose:1,head:'head-none',acc:'acc-scarf-red',top:'top-denim'}},
   dot:{n:'Dot',r:'A very small inkling'}};
-const rlCastSVG=who=>who==='dot'?rlMonSVG('inkling','dark',false,{stage:true}):avatarSVG({...RL_CAST[who].eq,pet:'pet-none'},true);
+const rlCastSVG=who=>who==='dot'?rlMonSVG('inkling','dark',false,{stage:true}):personSVG({...RL_CAST[who].eq,pet:'pet-none'},true);
 // the three first partners: an attacker, a defender and a healer
 const RL_FIRST=[['fox','Attacker','Hits hard and burns enemies.'],['turtle','Defender','Shields the team and takes the hits.'],['tree','Healer','Keeps everyone standing.']];
 
