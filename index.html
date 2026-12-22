@@ -667,36 +667,36 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220505"></script>
-<script src="people2d.js?v=202612220505"></script>
-<script src="realm-data.js?v=202612220505"></script>
-<script src="realm-art.js?v=202612220505"></script>
-<script src="realm-core.js?v=202612220505"></script>
-<script src="realm-ui.js?v=202612220505"></script>
-<script src="realm-battle.js?v=202612220505"></script>
-<script src="realm-figure.js?v=202612220505"></script>
-<script src="realm-creature.js?v=202612220505"></script>
-<script src="realm-hero.js?v=202612220505"></script>
-<script src="realm-roster.js?v=202612220505"></script>
-<script src="realm-scenes.js?v=202612220505"></script>
-<script src="realm-cut.js?v=202612220505"></script>
-<script src="realm-images.js?v=202612220505"></script>
-<script src="realm-worldart.js?v=202612220505"></script>
-<script src="realm-icons.js?v=202612220505"></script>
-<script src="realm-craft.js?v=202612220505"></script>
-<script src="realm-story.js?v=202612220505"></script>
-<script src="realm-menu.js?v=202612220505"></script>
-<script src="realm-bag.js?v=202612220505"></script>
-<script src="meter.js?v=202612220505"></script>
-<script src="voice.js?v=202612220505"></script>
-<script src="video.js?v=202612220505"></script>
-<script src="soccer.js?v=202612220505"></script>
+<script src="student.js?v=202612220520"></script>
+<script src="people2d.js?v=202612220520"></script>
+<script src="realm-data.js?v=202612220520"></script>
+<script src="realm-art.js?v=202612220520"></script>
+<script src="realm-core.js?v=202612220520"></script>
+<script src="realm-ui.js?v=202612220520"></script>
+<script src="realm-battle.js?v=202612220520"></script>
+<script src="realm-figure.js?v=202612220520"></script>
+<script src="realm-creature.js?v=202612220520"></script>
+<script src="realm-hero.js?v=202612220520"></script>
+<script src="realm-roster.js?v=202612220520"></script>
+<script src="realm-scenes.js?v=202612220520"></script>
+<script src="realm-cut.js?v=202612220520"></script>
+<script src="realm-images.js?v=202612220520"></script>
+<script src="realm-worldart.js?v=202612220520"></script>
+<script src="realm-icons.js?v=202612220520"></script>
+<script src="realm-craft.js?v=202612220520"></script>
+<script src="realm-story.js?v=202612220520"></script>
+<script src="realm-menu.js?v=202612220520"></script>
+<script src="realm-bag.js?v=202612220520"></script>
+<script src="meter.js?v=202612220520"></script>
+<script src="voice.js?v=202612220520"></script>
+<script src="video.js?v=202612220520"></script>
+<script src="soccer.js?v=202612220520"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220505"></script>
-<script src="live.js?v=202612220505"></script>
+<script src="abyss.js?v=202612220520"></script>
+<script src="live.js?v=202612220520"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -875,8 +875,8 @@ const ITEMS_MORE=[
 ];
 ITEMS.push(...WEAR,...ITEMS_MORE);
 const ITEM=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const SLOTS=[['top','Tops','top'],['bottom','Bottoms','pair of bottoms'],['shoes','Shoes','pair of shoes'],['pet','Sidekicks','sidekick'],['banner','Banners','banner'],['frame','Frames','frame'],['title','Titles','title']];
-const WORN=['top','bottom','shoes'];
+const SLOTS=[['top','Tops','top'],['bottom','Bottoms','pair of bottoms'],['shoes','Shoes','pair of shoes'],['hat','Hats','hat'],['eyewear','Glasses','pair of glasses'],['extra','Extras','extra'],['pet','Sidekicks','sidekick'],['banner','Banners','banner'],['frame','Frames','frame'],['title','Titles','title']];
+const WORN=['top','bottom','shoes','hat','eyewear','extra'];
 const RARS=['common','rare','epic','legendary'];
 // starting looks: a random face, with hair and details that fit a girl or a boy
 const GIRL_NAMES='mia lisbeth lizbeth valentina monica estrella khloe chloe rosa lexi destiny stephanie sohanny nalani ariel yuleni cattleya arely olivia janilen alani jianna kiara julieta nikki nicky ava emma sophia isabella camila sofia emily abigail ella avery scarlett victoria madison luna grace chloe penelope layla riley zoey nora lily eleanor hannah lillian addison aubrey ellie stella natalie zoe leah hazel violet aurora savannah audrey brooklyn bella claire skylar lucy paisley everly anna caroline nova genesis emilia kennedy samantha maya willow kinsley naomi aaliyah elena sarah ariana allison gabriella alice madelyn cora ruby eva serenity autumn adeline hailey gianna valeria isla eliana quinn nevaeh ivy sadie piper lydia alexa josephine emery julia delilah arianna vivian kaylee sophie brielle madeline daniela ximena jimena valentina guadalupe lupita maria mariana fernanda andrea alejandra daniela jasmine jazmin yesenia yaretzi esmeralda karla karen kimberly jennifer jessica ashley brianna briana alyssa vanessa veronica diana melanie leslie nayeli citlali dulce paola marisol marisa jocelyn jacqueline evelyn angelica angela angie araceli abril aylin ayleen kayla mya nancy perla ruby sabrina selena sienna tatiana xochitl yuliana yuleni yazmin litzy lizeth giselle gisselle carolina catalina isabel isabelle liliana adriana alondra amy anahi arlette aracely bianca cecilia cynthia elisa elizabeth estefania fatima frida gloria haley jade juliana lesly lizbeth luz miranda monserrat natalia nicole regina renata rocio samara sandra stephany tiffany valerie wendy'.split(' ');
@@ -1072,10 +1072,10 @@ function defaultState(){
   const names=[['Maya Okafor','c1'],['Diego Ramirez','c1'],['Aaliyah Brooks','c1'],['Ethan Nguyen','c1'],['Sofia Petrova','c1'],['Jamal Carter','c1'],['Priya Shah','c1'],['Lucas Meyer','c1'],
                ['Zoe Kim','c2'],['Marcus Hill','c2'],['Isabella Cruz','c2'],['Noah Anderson','c2'],['Layla Hassan','c2'],['Tyler Brandt','c2'],['Amara Diallo','c2'],['Kai Tanaka','c2']];
   const pts=[64,12,131,38,-4,55,226,19,87,140,31,8,360,22,73,51];
-  const extras=[['top-hoodie-caution','shoes-sneakers-red','ban-hazard','pet-cat-black'],['bottom-shorts-navy'],['top-sweater-berry','fr-blue','ti-clutch','ban-dots'],['top-tee-forest'],[],['top-varsity-red','shoes-sneakers-black'],['top-varsity-navy','fr-uv','ban-vapor','ti-mathlete','bottom-joggers-black','pet-robot'],['pet-slime'],
-                ['top-hoodie-cream','bottom-joggers-grey','ban-ocean'],['top-sweater-pine','bottom-academy-khaki','fr-steel','ban-grid'],['ban-sunset'],[],['top-varsity-champ','bottom-joggers-gold','shoes-academy-gold','fr-champ','ban-aurora','ti-goat','pet-dragon-gold'],['top-tee-sun'],['top-sweater-ocean','ti-sharp','ban-sunset'],['top-academy-navy','ti-grinder']];
+  const extras=[['top-hoodie-caution','shoes-sneakers-red','ban-hazard','pet-cat-black','hat-beanie-mustard'],['bottom-shorts-navy','hat-cap-navy'],['top-sweater-berry','fr-blue','ti-clutch','ban-dots','eyewear-round-gold','extra-scarf-gold'],['top-tee-forest'],[],['top-varsity-red','shoes-sneakers-black','hat-capback-black'],['top-varsity-navy','fr-uv','ban-vapor','ti-mathlete','bottom-joggers-black','pet-robot','hat-headphones-gold'],['pet-slime','eyewear-square-black'],
+                ['top-hoodie-cream','bottom-joggers-grey','ban-ocean','hat-flowers-pink'],['top-sweater-pine','bottom-academy-khaki','fr-steel','ban-grid'],['ban-sunset'],[],['top-varsity-champ','bottom-joggers-gold','shoes-academy-gold','fr-champ','ban-aurora','ti-goat','pet-dragon-gold','hat-crown-gold','extra-wings-gold'],['top-tee-sun'],['top-sweater-ocean','extra-backpack-blue','ti-sharp','ban-sunset'],['top-academy-navy','ti-grinder']];
   const students=names.map(([name,classId],i)=>{
-    const own=extras[i],s3=START3[i%3],eq={a:{skin:[1,3,5,6,2,7,3,0,1,4,2,5,4,0,6,1][i],hair:'EBCAFDEAFCDBEACF'[i],hairc:[1,0,3,0,2,0,1,2,0,0,1,0,9,1,0,11][i],eyes:'ABCDEF'[i*5%6],eyec:[0,1,4,1,3,1,2,0,5,1,0,1,2,4,1,0][i],brows:'ABCDEF'[i*3%5],nose:'ABCDEF'[(i+1)%6],mouth:'AFCAEA'[i%6]},top:s3[0],bottom:s3[1],shoes:s3[2],pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
+    const own=extras[i],s3=START3[i%3],eq={a:{skin:[1,3,5,6,2,7,3,0,1,4,2,5,4,0,6,1][i],hair:'EBCAFDEAFCDBEACF'[i],hairc:[1,0,3,0,2,0,1,2,0,0,1,0,9,1,0,11][i],eyes:'ABCDEF'[i*5%6],eyec:[0,1,4,1,3,1,2,0,5,1,0,1,2,4,1,0][i],brows:'ABCDEF'[i*3%5],nose:'ABCDEF'[(i+1)%6],mouth:'AFCAEA'[i%6]},top:s3[0],bottom:s3[1],shoes:s3[2],hat:'hat-none',eyewear:'eyewear-none',extra:'extra-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
     own.forEach(id=>{const sl=ITEM[id].slot;eq[sl]=id});
     return{id:'s'+(i+1),classId,name,user:mkUser(name,[]),pin:String(1000+((i*7919+1234)%9000)),points:pts[i],coins:Math.max(15,Math.round(pts[i]*.6)+20+(i*13)%40),owned:own.slice(),equip:eq,pity:i%5,xp:Math.max(0,pts[i])*XP.point+(i*37)%90,gDay:'',gCoins:0,wins:0,correct:0,answered:0,arc:i%3?{flap:{best:(i*7)%23+2,plays:3}}:{}};
   });
@@ -1359,7 +1359,7 @@ function tGames(){
 }
 /* ---------- fresh start: wipe all student progress, keep logins and looks ---------- */
 const ITEM_SLOTS=[...WORN,'pet','banner','frame','title'];
-const START_EQUIP={top:START3[0][0],bottom:START3[0][1],shoes:START3[0][2],pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
+const START_EQUIP={top:START3[0][0],bottom:START3[0][1],shoes:START3[0][2],hat:'hat-none',eyewear:'eyewear-none',extra:'extra-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
 function freshStudent(s){
   const e=s.equip||{},equip={};
   // the face and hair stay; an item slot stays only if it's a free starter item
@@ -1466,9 +1466,10 @@ function tiThumb(i){return`<div class="thumb tithumb ${i.rarity}">${tiPlate(i,tr
 function itemThumb(s,i){
   if(i.slot==='frame')return`<div class="thumb"><span class="frame f-${i.d.k}"><span></span></span></div>`;
   if(i.slot==='title')return tiThumb(i);
-  return`<div class="thumb">${WORN.includes(i.slot)?avatarSVG({...s.equip,[i.slot]:i.id},true,i.slot):avatarSVG({...s.equip,[i.slot]:i.id})}</div>`;
+  return`<div class="thumb">${WORN.includes(i.slot)?avatarSVG({...s.equip,[i.slot]:i.id},true,itemView(i)):avatarSVG({...s.equip,[i.slot]:i.id})}</div>`;
 }
-const FIG_AT={face:'head',hair:'head',top:'bust',bottom:'legs',shoes:'shoes'};   // how close the figure comes for each part
+const FIG_AT={face:'head',hair:'head',top:'bust',bottom:'legs',shoes:'shoes',hat:'hat',eyewear:'head',extra:'extra'};   // how close the figure comes for each part
+const figFrame=(eq,slot)=>(ui.figAll?'body':FIG_AT[slot])+(slot==='extra'&&BACKWEAR.includes(wornOf(eq,'extra').d.m)?' back':'');
 function sLocker(s){
   const slots=[['face','Face'],['hair','Hair'],...SLOTS],a=lookA(s.equip);if(!slots.some(x=>x[0]===ui.slot))ui.slot='face';let body;
   if(ui.slot==='face'||ui.slot==='hair'){
@@ -1482,10 +1483,10 @@ function sLocker(s){
     const list=ITEMS.filter(i=>i.slot===ui.slot&&(owns(s,i.id)||itemOn(i.id))).sort((a,b)=>owns(s,b.id)-owns(s,a.id));
     body=`<div class="items">${list.map(i=>{const o=owns(s,i.id),p=itemPrice(i.id),buy=!o&&p!=null&&state.settings.shop;return`<button class="item ${i.rarity} ${o?'':'locked'}" ${o?`data-a="equip" data-v="${i.id}" aria-pressed="${s.equip[i.slot]===i.id}"`:buy?`data-a="shopView" data-v="${i.id}"`:'disabled'}>${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${o?i.rarity:(p==null?'Drops only':'In the shop')}</span></button>`}).join('')}</div>`;
   }
-  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),ui.figAll?'body':FIG_AT[ui.slot])}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button></div>`:`<div class="float">${playerCard(s)}</div>`;
+  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button></div>`:`<div class="float">${playerCard(s)}</div>`;
   return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack"><div class="row">${slots.map(([k,n])=>`<button class="pill" data-a="slot" data-v="${k}" aria-pressed="${ui.slot===k}">${n}</button>`).join('')}</div>${body}</div></div>`;
 }
-const SLOTHINT={top:'Worn on your avatar. Drag to turn it around',bottom:'Worn on your avatar. Drag to turn it around',shoes:'Worn on your avatar. Drag to turn it around',pet:'Rides along on your card',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
+const SLOTHINT={top:'Worn on your avatar. Drag to turn it around',bottom:'Worn on your avatar. Drag to turn it around',shoes:'Worn on your avatar. Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Worn on your avatar. Drag to turn it around',extra:'Worn on your avatar. Drag to turn it around',pet:'Rides along on your card',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
 function sShop(s){
   const L=levelOf(s.xp).L;if(!SLOTS.some(x=>x[0]===ui.shopSlot))ui.shopSlot='top';
   const sale=ITEMS.filter(i=>!i.free&&itemOn(i.id)&&itemPrice(i.id)!=null);
@@ -1505,7 +1506,7 @@ function shopSheet(m){
   const s=S(ui.sId),i=ITEM[m.id];if(!s||!i)return'';
   const L=levelOf(s.xp).L,p=itemPrice(i.id),own=owns(s,i.id),on=s.equip[i.slot]===i.id,lock=!own&&i.lvl&&L<i.lvl,short=!own&&!lock&&s.coins<p;
   const slotName=(SLOTS.find(x=>x[0]===i.slot)||[,,'item'])[2];
-  const tryOn={...s.equip,[i.slot]:i.id},preview=WORN.includes(i.slot)?figHTML(lookOf(tryOn),'body'):playerCard({...s,equip:tryOn});
+  const tryOn={...s.equip,[i.slot]:i.id},preview=WORN.includes(i.slot)?figHTML(lookOf(tryOn),BACKWEAR.includes(i.d.m)?'body back':'body'):playerCard({...s,equip:tryOn});
   if(m.phase==='bought'){
     const bits=Array.from({length:26},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k%7)*.07}s;--r:${(k*53)%360}deg;--c:${['var(--rc)','#ffd60a','#fff','var(--rc)','#3df2e0'][k%5]}"></i>`).join('');
     const verb=['banner','frame','title'].includes(i.slot)?'Use it now':'Wear it now';
