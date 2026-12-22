@@ -11,12 +11,17 @@
      - All right in one round: a combined attack on top.
      - A root broken early: right answers store power for the last attack (3 at most).
      - One root left: its student has LATE more rounds, then it withers and the others move on.
+       The Colossus has a clock instead. His shell has one plate for each student. When all are broken he kneels for OPEN
+       rounds and can be hurt, then the shell is whole again. If it still stands after SHELL rounds, he brings the mountain
+       down, his own shell bursts with it, and he can be hurt for one round.
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
 const TEAM = 3, ROUND = 52e3, REST = 45e3, LOBBY = 5 * 60e3, MISS = 3, LATE = 3, LONGEST = 30, MAX_TEAM = 1200;
 const HIT = [.35, .5], ALL = .12, BOSS = .75, BOSS_ALL = .25, STORE = .3;   // the most one hit takes (wrong, right); a combined attack; what a hit does to the boss; stored power
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : a, r4 = v => v < .03 ? 0 : Math.round(v * 1e4) / 1e4;   // a last splinter counts as gone
+
+const KINDS = { g8: { boss: BOSS, all: BOSS_ALL }, e8: { boss: .31, all: .1, shell: 4, open: 2 } };   // by the boss's place on the map
 
 export class Coop {
   // say(id, message) to one student; name(id) of whoever is here, or undefined
@@ -26,17 +31,18 @@ export class Coop {
     const F = this.of.get(id), p = F && F.P.find(q => q.id === id);
     if (x.s === 'ask') return this.ask(id, x, F);
     if (x.s === 'in') return this.join(id, x, F);
-    if (x.s === 'no') { for (const G of new Set(this.of.values())) if (G.id === x.id && G.asked.delete(id)) { this.all(G, { s: 'no', id }); this.lobby(G); } return; }
+    if (x.s === 'no') { for (const G of new Set(this.of.values())) if (G.id === x.id && G.asked.delete(id)) { this.all(G, { s: 'no', id, w: x.w ? 1 : 0 }); this.lobby(G); } return; }
     if (!F) return;
     if (x.s === 'out') return this.leave(id);
     if (x.s === 'go') { if (!F.on && F.P[0].id === id && F.P.length > 1) this.start(F); return; }
     if (!F.on || p.out) return;
     if (x.s === 'rdy' && x.r === F.r && !F.open) { p.rdy = true; this.go(F); }
     else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id, u: p.u }); }
+    else if (x.s === 'q' && x.r === F.r && F.open && !p.a) this.all(F, { s: 'q', id });   // has a skill, reads the question now: the others see the clock
     else if (x.s === 'a' && x.r === F.r && F.open && !p.a) {
       const ok = x.ok === 1 ? 1 : x.ok === 0 ? 0 : null;
       p.a = { ok, u: Math.floor(num(x.u, 0, 3)), i: Math.floor(num(x.i, -1, 2)), f: ok == null ? 0 : num(x.f, 0, HIT[ok]) };
-      if (ok != null) this.all(F, { s: 'did', id });
+      this.all(F, ok != null ? { s: 'did', id } : { s: 'did', id, no: 1 });
       if (F.P.every(q => q.out || q.a)) this.close(F);
     } else if (x.s === 'down') { this.drop(F, p, 'down'); }
   }
@@ -45,10 +51,10 @@ export class Coop {
   // the first invitation opens the group; anyone in it can invite more until it is full
   ask(id, x, F) {
     if (F && F.on) return;
-    if (!F) { const t = this.team(x.t); if (!t) return; F = { id: ++this.n + '-' + id, P: [this.member(id, t)], asked: new Set(), on: false, r: 0, boss: 1, late: null, last: false, timer: 0 }; this.of.set(id, F); this.wait(F, LOBBY, () => this.shut(F)); }
+    if (!F) { const t = this.team(x.t); if (!t) return; F = { b: Object.hasOwn(KINDS, x.b) ? x.b : 'g8', id: ++this.n + '-' + id, P: [this.member(id, t)], asked: new Set(), on: false, r: 0, boss: 1, late: null, last: false, timer: 0 }; this.of.set(id, F); this.wait(F, LOBBY, () => this.shut(F)); }
     if (x.to != null && this.name(x.to) !== undefined && x.to !== id) {
       if (this.of.has(x.to)) this.say(id, { k: 'co', s: 'busy', id: x.to });
-      else if (F.P.length < TEAM) { F.asked.add(x.to); this.say(x.to, { k: 'co', s: 'ask', id: F.id, by: id }); }
+      else if (F.P.length < TEAM) { F.asked.add(x.to); this.say(x.to, { k: 'co', s: 'ask', id: F.id, by: id, b: F.b }); }
     }
     this.lobby(F);
   }
@@ -58,10 +64,10 @@ export class Coop {
     if (!G || G.on || !t || !G.asked.has(id) || G.P.length >= TEAM) return this.say(id, { k: 'co', s: 'late' });
     G.asked.delete(id); G.P.push(this.member(id, t)); this.of.set(id, G); this.lobby(G);
   }
-  lobby(F) { if (!F.on) this.all(F, { s: 'lobby', P: F.P.map(p => p.id), asked: [...F.asked] }); }
+  lobby(F) { if (!F.on) this.all(F, { s: 'lobby', b: F.b, P: F.P.map(p => p.id), asked: [...F.asked] }); }
   shut(F) { this.all(F, { s: 'shut' }); clearTimeout(F.timer); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); F.P = []; }
   wait(F, ms, f) { clearTimeout(F.timer); F.timer = setTimeout(() => { try { f(); } catch (e) { this.shut(F); } }, ms); }
-  start(F) { F.on = true; F.asked.clear(); this.all(F, { s: 'go', P: F.P.map(p => ({ id: p.id, n: p.n, t: p.t })) }); this.rest(F); }
+  start(F) { F.on = true; F.K = KINDS[F.b]; F.sh = F.K.shell || 0; F.asked.clear(); this.all(F, { s: 'go', b: F.b, P: F.P.map(p => ({ id: p.id, n: p.n, t: p.t })) }); this.rest(F); }
   // everybody watches the round; the next one starts when all have seen it
   rest(F) { F.open = false; for (const p of F.P) p.rdy = false; this.wait(F, REST, () => this.go(F, true)); }
   go(F, late) {
@@ -76,21 +82,29 @@ export class Coop {
     for (const p of act) {
       const { ok = null, u = 0, i = -1, f = 0 } = p.a || {}, h = { id: p.id, ok, u, i, d: 0, x: 0 };
       p.tot++; if (ok) p.ok++; if (ok == null) p.miss++; else p.miss = 0;
-      if (final) { h.to = 'boss'; h.d = Math.min(F.boss, f * BOSS * (1 + STORE * p.st) * TEAM / n); F.boss = r4(F.boss - h.d); }
+      if (final) { h.to = 'boss'; h.d = Math.min(F.boss, f * F.K.boss * (1 + STORE * p.st) * TEAM / n); F.boss = r4(F.boss - h.d); }
       else if (was.has(p)) { h.to = 'root'; h.d = Math.min(p.hp, f); p.hp = r4(p.hp - h.d); if (every) { h.x = Math.min(p.hp, ALL); p.hp = r4(p.hp - h.x); } }
       else if (ok) p.st = Math.min(3, p.st + 1);
       h.hp = p.hp; h.st = p.st; H.push(h);
     }
-    let x = 0; if (every && final) { x = Math.min(F.boss, BOSS_ALL); F.boss = r4(F.boss - x); }
+    let x = 0; if (every && final) { x = Math.min(F.boss, F.K.all); F.boss = r4(F.boss - x); }
     const o = { s: 'hit', r: F.r, H, all: every ? 1 : 0, x, boss: F.boss };
     o.out = act.filter(p => p.miss >= MISS).map(p => { p.out = p.quiet = true; return p.id; });
     const left = living(), on = F.P.filter(p => !p.out);
-    if (!final && left.length === 1 && on.length > 1) {
+    if (F.K.shell) { if (F.boss > 0 && on.length) this.shell(F, o, final, on, left); }
+    else if (!final && left.length === 1 && on.length > 1) {
       if (F.late == null) o.late = F.late = LATE; else if (--F.late <= 0) { left[0].quiet = true; o.wither = left[0].id; } else o.late = F.late;
     }
     if (F.boss <= 0) F.end = 'win'; else if (!on.length || F.r >= LONGEST) F.end = 'lose';
-    else if (!final && !living().length) F.last = o.last = true;
+    else if (!F.K.shell && !living().length && !final) F.last = o.last = true;
     this.finish(F, o); this.all(F, o); if (F.end) this.over(F); else this.rest(F);
+  }
+  // the Colossus: whole shell, broken shell, whole again. o.fall: the mountain comes down now; o.raise: the shell is back; o.sh: rounds until the next blow
+  shell(F, o, final, on, left) {
+    if (final) { if (--F.open_ <= 0) { F.last = false; F.sh = F.K.shell; o.raise = 1; for (const p of on) { p.hp = 1; p.st = 0; } } }
+    else if (!left.length) { F.last = o.last = true; F.open_ = F.K.open; }
+    else if (--F.sh <= 0) { for (const p of left) p.hp = 0; o.fall = 1; F.last = o.last = true; F.open_ = 1; }
+    o.sh = F.last ? 0 : F.sh; o.op = F.last ? F.open_ : 0;
   }
   finish(F, o) { if (F.end) { o.end = F.end; o.P = F.P.map(p => [p.id, p.ok, p.tot, p.out ? 1 : 0, p.n]); } }
   over(F) { clearTimeout(F.timer); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); }
@@ -99,7 +113,7 @@ export class Coop {
     if (p.out && !p.gone) return;
     p.out = p.quiet = true; const o = { s: 'left', id: p.id, why };
     if (!F.P.some(q => !q.out)) { F.end = 'lose'; this.finish(F, o); this.all(F, o); return this.over(F); }
-    if (!F.last && !F.P.some(q => q.hp > 0 && !q.quiet)) F.last = o.last = true;
+    if (!F.last && !F.P.some(q => q.hp > 0 && !q.quiet)) { F.last = o.last = true; if (F.K.shell) o.op = F.open_ = F.K.open; }
     this.all(F, o);
     if (F.open) { if (F.P.every(q => q.out || q.a)) this.close(F); } else this.go(F);
   }
