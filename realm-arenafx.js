@@ -222,8 +222,9 @@ async function cragCrystal(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDi
     fxLater(t0+S.length*.13+1.05,()=>{cragShards({x:q.x,y:q.y-.4*m},[14,20,30][st],m);fxGlow('ember',{x:q.x,y:q.y-.4*m},1.7*m,.3);fxSparks('ember',{x:q.x,y:q.y-.4*m},14,m,{speed:3})})})}
 // Earthen Bulwark: a stone wall bursts out of the ground in front of every ally, then crumbles
 async function cragBulwark(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=.4,dur=2.3;if(!T.length)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);rlbShake(false);
-  T.forEach((q,i)=>{const m=q.m,p=fxAt(q,d,.62,0,.12);cragCrack(p,[.75,.9,1.05][st]*m,1.3,i*.12,.08);
-    fx3Rise('wall',p,q.h*[.56,.64,.72][st]/1.27,{life:dur,up:.22,down:.45,delay:i*.12,floor:fxPast(q,p),d,wide:[1,1.12,1.25][st],foot:.08*m,onUp:()=>{fxCloud('crag-dust',p,.55*m,{life:.7});cragRocks(p,2,m,{size:[.06,.1],out:[.6,1.4],up:[1.2,2.2]})}});
+  T.forEach((q,i)=>{const m=q.m,p=fxAt(q,d,.62,0,.12),past=fxPast(q,p),B=past?1.45:1;if(past)p.x=q.x;   // behind him, it has to show around him
+    cragCrack(p,[.75,.9,1.05][st]*m,1.3,i*.12,.08);
+    fx3Rise('wall',p,q.h*[.56,.64,.72][st]*B/1.27,{life:dur,up:.22,down:.45,delay:i*.12,floor:past,d,wide:[1,1.12,1.25][st]*(past?1.15:1),foot:.08*m,onUp:()=>{fxCloud('crag-dust',p,.55*m,{life:.7});cragRocks(p,2,m,{size:[.06,.1],out:[.6,1.4],up:[1.2,2.2]})}});
     fxLater(i*.12+dur-.4,()=>{fxCloud('crag-dust',p,.8*m);cragRocks({x:p.x,y:p.y-.3*m},[3,4,6][st],m,{size:[.08,.14],out:[.8,1.8],up:[1.5,2.5]})})});
   await rlbDelay(500);return true}
 
