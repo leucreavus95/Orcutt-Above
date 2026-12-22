@@ -319,6 +319,9 @@ body.ab-open{overflow:hidden}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .choice{font-size:24px;font-weight:700;padding:18px 10px;background:var(--surface2);border:2px solid var(--line);border-radius:var(--r);display:flex;gap:10px;align-items:center;justify-content:center}
 .choice kbd{font:600 12px var(--body);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.frac{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;text-align:center;line-height:1.15;margin:0 .12em}
+.frac>span{padding:0 .22em}.frac>span:first-child{border-bottom:.085em solid currentColor;padding-bottom:.04em}.frac>span:last-child{padding-top:.04em}
+.choices:has(.frac){grid-auto-rows:1fr}.choice:has(.frac){padding-top:10px;padding-bottom:10px}
 .choice:hover:not(:disabled){border-color:var(--accent)}
 .choice.right{background:#123d30;border-color:var(--good)}
 .choice.wrong{background:#4a1522;border-color:var(--bad)}
@@ -658,35 +661,35 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="realm-data.js?v=202612220450"></script>
-<script src="realm-art.js?v=202612220450"></script>
-<script src="realm-core.js?v=202612220450"></script>
-<script src="realm-ui.js?v=202612220450"></script>
-<script src="realm-battle.js?v=202612220450"></script>
-<script src="realm-figure.js?v=202612220450"></script>
-<script src="realm-creature.js?v=202612220450"></script>
-<script src="realm-hero.js?v=202612220450"></script>
-<script src="realm-roster.js?v=202612220450"></script>
-<script src="realm-scenes.js?v=202612220450"></script>
-<script src="realm-cut.js?v=202612220450"></script>
-<script src="realm-images.js?v=202612220450"></script>
-<script src="realm-arenafx.js?v=202612220450"></script>
-<script src="realm-worldart.js?v=202612220450"></script>
-<script src="realm-icons.js?v=202612220450"></script>
-<script src="realm-craft.js?v=202612220450"></script>
-<script src="realm-story.js?v=202612220450"></script>
-<script src="realm-menu.js?v=202612220450"></script>
-<script src="realm-bag.js?v=202612220450"></script>
-<script src="meter.js?v=202612220450"></script>
-<script src="voice.js?v=202612220450"></script>
-<script src="video.js?v=202612220450"></script>
-<script src="soccer.js?v=202612220450"></script>
+<script src="realm-data.js?v=202612220501"></script>
+<script src="realm-art.js?v=202612220501"></script>
+<script src="realm-core.js?v=202612220501"></script>
+<script src="realm-ui.js?v=202612220501"></script>
+<script src="realm-battle.js?v=202612220501"></script>
+<script src="realm-figure.js?v=202612220501"></script>
+<script src="realm-creature.js?v=202612220501"></script>
+<script src="realm-hero.js?v=202612220501"></script>
+<script src="realm-roster.js?v=202612220501"></script>
+<script src="realm-scenes.js?v=202612220501"></script>
+<script src="realm-cut.js?v=202612220501"></script>
+<script src="realm-images.js?v=202612220501"></script>
+<script src="realm-arenafx.js?v=202612220501"></script>
+<script src="realm-worldart.js?v=202612220501"></script>
+<script src="realm-icons.js?v=202612220501"></script>
+<script src="realm-craft.js?v=202612220501"></script>
+<script src="realm-story.js?v=202612220501"></script>
+<script src="realm-menu.js?v=202612220501"></script>
+<script src="realm-bag.js?v=202612220501"></script>
+<script src="meter.js?v=202612220501"></script>
+<script src="voice.js?v=202612220501"></script>
+<script src="video.js?v=202612220501"></script>
+<script src="soccer.js?v=202612220501"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220450"></script>
-<script src="live.js?v=202612220450"></script>
+<script src="abyss.js?v=202612220501"></script>
+<script src="live.js?v=202612220501"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1105,6 +1108,8 @@ const sup=n=>String(n).split('').map(c=>SUP[c]).join('');
 const sub=n=>String(n).split('').map(c=>SUB[c]).join('');
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1}
 function fr(n,d){const g=gcd(n,d);n/=g;d/=g;return d===1?String(n):n+'/'+d}
+// draws every fraction in a question or an answer stacked, numerator over denominator. Takes HTML, so escape plain text first
+const mathHTML=h=>String(h).replace(/(?<![\w\/.])(\d+|[a-z])\/(\d+|[a-z])(?![\w\/])/g,(m,n,d)=>`<span class="frac" role="img" aria-label="${n} over ${d}"><span>${n}</span><span>${d}</span></span>`);
 function term(co,v,first){if(!co)return'';const a=Math.abs(co),body=(a===1&&v?'':a)+v;return first?(co<0?'−':'')+body:(co<0?' − ':' + ')+body}
 function poly(a,b,c){let s=term(a,'x²',true);s+=term(b,'x',!s);s+=term(c,'',!s);return s||'0'}
 function lin(m,b){let s=term(m,'x',true);s+=term(b,'',!s);return s||'0'}
@@ -1128,7 +1133,7 @@ const GEN={
   ()=>{const p=pick([10,20,25,50,75]),n=R(2,20)*20,a=p*n/100;return numQ('Percent',`${p}% of ${n}`,a,{wrong:[n-a,p*n/10,a/2,a*2],pos:1})},
   ()=>{const a=R(2,9),b=R(2,9),c=R(2,9);return numQ('Order of operations',`${a} + ${b} × ${c}`,a+b*c,{wrong:[(a+b)*c,a*b+c],pos:1})},
   ()=>{const d=pick([4,6,8,10,12]),a=R(1,d-2),b=R(1,d-1-a);const n=a+b;
-       return strQ('Fractions',`${a}/${d} + ${b}/${d}`,fr(n,d),[fr(n,2*d),n+1+'/'+d,fr(n,d+1),n+'/'+(d+d+1),fr(n+2,d+3),fr(1,d),n+3+'/'+(d+5)])},
+       return strQ('Fractions',`${a}/${d} + ${b}/${d}`,fr(n,d),[fr(n,2*d),n+1+'/'+d,fr(n,d+1),n+'/'+(d+d+1),fr(n+2,d+3),fr(1,d),fr(n+3,d+5)])},
   ()=>{const n=R(2,6),p=R(2,9),m=R(7,12);return numQ('Unit rate',`${n} tacos cost $${n*p}. At that rate, what do ${m} tacos cost?`,m*p,{fmt:money,wrong:[n*p+m,m*n,(m-1)*p],pos:1})},
  ],
  2:[
@@ -1156,10 +1161,12 @@ const GEN={
   ()=>{const b=pick([2,3,5,10]),e=R(2,b===2?6:b===10?4:3);return numQ('Logarithms',`log${sub(b)}(${b**e})`,e,{wrong:[b**e/b,b,e*b],pos:1})},
   ()=>{const a=pick([1,2,-1,-2]),h=nz(-5,5),c=R(-5,5);return numQ('Parabolas',`y = ${poly(a,-2*a*h,c)}<br>x-coordinate of the vertex?`,h,{wrong:[-h,2*h,-2*a*h]})},
  ]};
+// topics that take more than one step: timed questions give these half again as long
+const SLOW_TOPICS=new Set(['Unit rate','Percent off','Two-step equations','Variables on both sides','Slope','Evaluating functions','Distributive property','Quadratics','Pythagorean theorem','Composition','Parabolas']);
 function genQuestion(level){
   level=GEN[level]?+level:2;
   const lv=(level>1&&Math.random()<.2)?level-1:level; // 20% review from the level below
-  return pick(GEN[lv])();
+  const q=pick(GEN[lv])();q.slow=SLOW_TOPICS.has(q.topic);return q;
 }
 
 /* ============================================================ AVATAR SVG */
@@ -1750,7 +1757,7 @@ function tGames(){
     ${state.classes.map(c=>{const b=bossOf(c.id);return`<div><h4 style="margin-bottom:8px">${esc(c.name)}</h4>${b?bossPanel(b)+`<button class="btn sm ${b.active?'danger':''}" data-a="bossEnd" data-v="${c.id}">${b.active?'Call off this boss':'Clear it'}</button>`:
       `<div class="row"><label class="f">Boss<select id="bk-${c.id}">${BOSSES.map((x,i)=>`<option value="${i}">${x.n}</option>`).join('')}</select></label><label class="f">HP<input type="number" id="bh-${c.id}" value="${Math.max(40,state.students.filter(s=>s.classId===c.id).length*12)}" min="5" max="5000"></label><label class="f">Coins each<input type="number" id="br-${c.id}" value="40" min="0"></label><button class="btn pri" data-a="bossStart" data-v="${c.id}" style="align-self:flex-end">Release boss</button></div>`}</div>`}).join('')}</div>
    <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Preview a question</h3><div class="row">${Object.entries(LEVELS).map(([k,n])=>`<button class="btn sm" data-a="sample" data-v="${k}">${n.split(' · ')[0]}</button>`).join('')}</div></div>
-    ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${ui.sample.q}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}">${esc(c)}</div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}</div></div>`;
+    ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${mathHTML(ui.sample.q)}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}"><span>${mathHTML(esc(c))}</span></div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}</div></div>`;
 }
 /* ---------- fresh start: wipe all student progress, keep logins and looks ---------- */
 const ITEM_SLOTS=['top','head','acc','pet','banner','frame','title'];
@@ -1970,8 +1977,8 @@ function sArena(s){
    ${raid&&rb?`<div id="stage" class="stage" role="img" aria-label="${esc(BOSSES[rb.k].n)}: ${g.hp} of ${rb.max} HP. You have ${g.lives} of 3 lives."></div>
    ${raidParty(rb,s)}`:''}
    <div class="timer"><i id="tbar"></i></div>
-   <div class="q"><small>${esc(g.q.topic)}</small>${g.q.q}</div>
-   <div class="choices">${g.q.choices.map((ch,i)=>{let cls='';if(g.locked){if(ch===g.q.answer)cls='right';else if(i===g.picked)cls='wrong'}return`<button class="choice ${cls}" data-a="answer" data-v="${i}" ${g.locked?'disabled':''}><kbd>${i+1}</kbd>${esc(ch)}</button>`}).join('')}</div>
+   <div class="q"><small>${esc(g.q.topic)}</small>${mathHTML(g.q.q)}</div>
+   <div class="choices">${g.q.choices.map((ch,i)=>{let cls='';if(g.locked){if(ch===g.q.answer)cls='right';else if(i===g.picked)cls='wrong'}return`<button class="choice ${cls}" data-a="answer" data-v="${i}" ${g.locked?'disabled':''}><kbd>${i+1}</kbd><span>${mathHTML(esc(ch))}</span></button>`}).join('')}</div>
    <div class="streak">${g.locked?(g.lastOk?(g.streak>=3?'Double damage':'Hit'):(g.picked==null?'Out of time':'Miss')):(g.streak>=3?`${g.streak} streak · double damage`:g.streak?`${g.streak} in a row`:'')}</div>
    <div class="row" style="justify-content:space-between"><span class="coin num">+${g.earned}</span><button class="btn sm" data-a="gquit">Leave match</button></div></div>`;
 }
