@@ -41,7 +41,28 @@ export const HOMES={
   'bld-l-home':{n:'Golden leaf cottage',gold:10000,floors:1,land:'Lumen'},
   'bld-l-smithy':{n:'Bronze-roofed cottage',gold:10000,floors:1,land:'Lumen'},
   'bld-l-inn':{n:'Honey stone townhouse',gold:60000,floors:2,land:'Lumen'},
-  'bld-l-library':{n:'Golden dome villa',gold:60000,floors:2,land:'Lumen'}};
+  'bld-l-library':{n:'Golden dome villa',gold:60000,floors:2,land:'Lumen'},
+  'bld-d-shop':{n:'Witch hat cottage',gold:10000,floors:1,land:'Hollowmere'},
+  'bld-d-healer':{n:'Mossy stone cottage',gold:10000,floors:1,land:'Hollowmere'},
+  'bld-d-bakery':{n:'Pumpkin cottage',gold:10000,floors:1,land:'Hollowmere'},
+  'bld-d-home':{n:'Purple leaf cottage',gold:10000,floors:1,land:'Hollowmere'},
+  'bld-d-smithy':{n:'Dark stone cottage',gold:10000,floors:1,land:'Hollowmere'},
+  'bld-d-inn':{n:'Mushroom townhouse',gold:60000,floors:2,land:'Hollowmere'},
+  'bld-d-library':{n:'Moon window villa',gold:60000,floors:2,land:'Hollowmere'},
+  'bld-s-shop':{n:'Red barn cottage',gold:10000,floors:1,land:'Frostfall'},
+  'bld-s-healer':{n:'Ice crystal cottage',gold:10000,floors:1,land:'Frostfall'},
+  'bld-s-bakery':{n:'Gingerbread cottage',gold:10000,floors:1,land:'Frostfall'},
+  'bld-s-home':{n:'Yellow cottage',gold:10000,floors:1,land:'Frostfall'},
+  'bld-s-smithy':{n:'Snowy stone cottage',gold:10000,floors:1,land:'Frostfall'},
+  'bld-s-inn':{n:'Snowy log townhouse',gold:60000,floors:2,land:'Frostfall'},
+  'bld-s-library':{n:'Bell tower villa',gold:60000,floors:2,land:'Frostfall'},
+  'bld-a-shop':{n:'Blue book cottage',gold:10000,floors:1,land:'Grand Archive'},
+  'bld-a-healer':{n:'Potion bottle cottage',gold:10000,floors:1,land:'Grand Archive'},
+  'bld-a-bakery':{n:'Paper scroll cottage',gold:10000,floors:1,land:'Grand Archive'},
+  'bld-a-home':{n:'Fieldstone cottage',gold:10000,floors:1,land:'Grand Archive'},
+  'bld-a-smithy':{n:'Red brick cottage',gold:10000,floors:1,land:'Grand Archive'},
+  'bld-a-inn':{n:'Green-tiled townhouse',gold:60000,floors:2,land:'Grand Archive'},
+  'bld-a-library':{n:'Red book villa',gold:60000,floors:2,land:'Grand Archive'}};
 for(const k in HOMES)HOMES[k].land??='Greenhollow';
 export const tooBig=(k,p)=>Math.max(HOMES[k].floors,HOMES[k].size||0)>p.fits;
 export const newHome=()=>({plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]});
