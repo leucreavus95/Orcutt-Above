@@ -6,10 +6,10 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221235';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221235';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221235';
-import {shelvesOf} from './realm-shelves.js?v=202612221235';
+import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221244';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221244';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221244';
+import {shelvesOf} from './realm-shelves.js?v=202612221244';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -210,7 +210,7 @@ export function makeCamps(A,spots){
     c.boards=new THREE.Group();c.boards.position.set(hole.x,0,hole.z);c.boards.rotation.y=hole.rot;for(const[y,t]of[[.7,.1],[1.35,-.14]]){const b=G(new THREE.BoxGeometry(3.7,.3,.14),dark,0,y,0);b.rotation.z=t;c.boards.add(b)}g.add(c.boards);
     const fp=D.packs.find(q=>q.n==='Campfire crew');c.fireAt=c.k.fire||(fp?[fp.at[0]+Math.sin(fp.face*Math.PI/180)*2.6,fp.at[1]+Math.cos(fp.face*Math.PI/180)*2.6]:[0,0]);
     c.fire=flame();c.fire.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(c.fire);A.solidC(...at(c,...c.fireAt),.5);
-    for(let i=0;i<6;i++){const a=i/6*6.28;g.add(G(new THREE.DodecahedronGeometry(.2,0),mat('#6a6a66',{flatShading:true}),c.fireAt[0]+Math.sin(a)*.65,.1,c.fireAt[1]+Math.cos(a)*.65))}
+    {const f=A.piece('campfire');f.scale.setScalar(1.25);f.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(f)}
     // the cage with someone in it, and the camp chest
     c.cage=c.k.cage;const cg=new THREE.Group();cg.position.set(c.cage[0],0,c.cage[1]);cg.add(G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,.08,0),G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,2.5,0));
     for(let i=0;i<=6;i++)for(const z of[-1.05,1.05])if(!(z>0&&i>1&&i<5))cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),-1.25+i*.416,1.3,z));for(const x of[-1.25,1.25])for(let i=1;i<5;i++)cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),x,1.3,-1.05+i*.42));

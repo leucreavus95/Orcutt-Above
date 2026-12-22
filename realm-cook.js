@@ -16,10 +16,9 @@ export function makeCook(A,K){
   let F=null,k=0,w=0,last=null,held=0,ladle=null,tex=null;
   const cyl=(a,b,h,n=10,k=1,open=false)=>new THREE.CylinderGeometry(a,b,h,n,k,open),put=(g,geo,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;g.add(q);return q};
   function softDot(){if(tex)return tex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.8)');r.addColorStop(.4,'rgba(255,255,255,.3)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);return tex=new THREE.CanvasTexture(c)}
-  // stones, logs, flames, and an iron pot hanging from three poles, which stand clear of the student (at 0) and the camera (about 1 to 2)
-  function fireModel(){const g=new THREE.Group(),st=['#8d8f94','#7a7d84','#9b9a95'].map(c=>L(c,{flatShading:true})),wd=L('#7a4e2c',{flatShading:true}),end=L('#d9a767'),ir=L('#3b4048'),coal=new THREE.MeshBasicMaterial({color:'#ff7a26'});
-    for(let i=0;i<11;i++){const a=i/11*Math.PI*2,q=put(g,new THREE.DodecahedronGeometry(.105+.02*(i%3),0),st[i%3],Math.sin(a)*.47,.05,Math.cos(a)*.47);q.scale.y=.75;q.rotation.set(i,i*2,0)}
-    for(let i=0;i<4;i++){const a=i*Math.PI/4+.3,o=new THREE.Group();put(o,cyl(.052,.056,.62,8).rotateZ(Math.PI/2),wd);for(const s of[-1,1])put(o,cyl(.045,.045,.012,8).rotateZ(Math.PI/2),end,s*.312);o.position.y=.08+.035*i;o.rotation.y=a;g.add(o)}
+  // a ring of stones with logs in it (a model), flames, and an iron pot hanging from three poles, which stand clear of the student (at 0) and the camera (about 1 to 2)
+  function fireModel(){const g=new THREE.Group(),wd=L('#7a4e2c',{flatShading:true}),ir=L('#3b4048'),coal=new THREE.MeshBasicMaterial({color:'#ff7a26'});
+    const ring=A.piece('campfire');ring.scale.setScalar(.92);g.add(ring);
     const bed=new THREE.Mesh(new THREE.CircleGeometry(.36,16).rotateX(-Math.PI/2),coal);bed.position.y=.025;g.add(bed);
     const fl=[['#ff6a1a',.17,.5],['#ffa02e',.12,.4],['#ffe07a',.07,.27]].flatMap(([c,r,h],j)=>[0,1,2].map(i=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,1,true).translate(0,h/2,0),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide})),a=i*2.1+j;m.position.set(Math.sin(a)*.12*(j<2?1:.5),.07,Math.cos(a)*.12*(j<2?1:.5));m.userData.p=i*1.7+j;g.add(m);return m}));
     const top=V(0,1.62,0);for(const a of[2.6,-.8,-2.3]){const b=V(Math.sin(a)*.66,0,Math.cos(a)*.66),d=top.clone().sub(b),q=put(g,cyl(.026,.032,d.length()+.16,7),wd);q.position.copy(b).lerp(top,.54);q.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())}

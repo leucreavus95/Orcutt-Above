@@ -59,19 +59,19 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221235';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221235';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221235';
-import {foeSkin} from './realm-foeskin.js?v=202612221235';
-import {makeMaze} from './realm-maze.js?v=202612221235';
-import {makeMap} from './realm-map.js?v=202612221235';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221235';
-import {makeMood} from './realm-mood.js?v=202612221235';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221235';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221235';
-import {makeRide} from './realm-ride.js?v=202612221235';
-import {makeFolk} from './realm-folk.js?v=202612221235';
-import {makeFriends} from './realm-friends.js?v=202612221235';
+import {kindOf,depth} from './realm-campart.js?v=202612221244';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221244';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221244';
+import {foeSkin} from './realm-foeskin.js?v=202612221244';
+import {makeMaze} from './realm-maze.js?v=202612221244';
+import {makeMap} from './realm-map.js?v=202612221244';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221244';
+import {makeMood} from './realm-mood.js?v=202612221244';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221244';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221244';
+import {makeRide} from './realm-ride.js?v=202612221244';
+import {makeFolk} from './realm-folk.js?v=202612221244';
+import {makeFriends} from './realm-friends.js?v=202612221244';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -464,7 +464,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221235').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221244').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -487,6 +487,8 @@ function prop(name,cb){let c=PROPS[name];
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
 const propMats={};
 function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=seeThrough(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}})))}
+// a model that is already in metres, front to +z: a group that fills as soon as the file is there
+function piece(name,tint){const g=new THREE.Group();prop(name,m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),propMat(name,m,tint));q.castShadow=q.receiveShadow=true;g.add(q)});return g}
 /* The houses: styles, places and rooms are in realm-village.js. */
 const houseGeos={};
 function houseGeo(k,parts){if(houseGeos[k])return houseGeos[k];const H=HOUSES[k],g=houseGeos[k]=partOf(parts).clone();g.rotateY(H.turn!=null?H.turn:-Math.PI/2);
@@ -701,16 +703,15 @@ function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
   h.add(b,r,d);h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
+const STALL=Math.atan2(-2.2,-2.6);   // the way the merchant's stall looks
 function buildPlace(n){
   const g=new THREE.Group(),[x,z]=W2(n.x,n.y),y=heightAt(x,z);g.position.set(x,y,z);
   const c=TYPE_C[n.t];   // the stone around it is painted into the ground (paintRoads)
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,.09,6,48),new THREE.MeshBasicMaterial({color:c}));ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);
   const reg=D.regs[n.reg],ec=D.el[reg.el]||'#fff';
   if(n.t==='town'){const go=VILLAGE.filter(q=>q.n.id===n.id).map(house);farTowns.push({x,z,go:()=>go.forEach(f=>f())});
-    const st=new THREE.Group(),tb=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,1.1),mat('#8a5a34'));tb.position.y=.45;
-    const aw=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,1.6),mat('#d8443a'));aw.position.y=2;aw.rotation.x=.18;
-    [[-1.2,.5],[1.2,.5],[-1.2,-.5],[1.2,-.5]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2),mat('#5a3a22'));p.position.set(a,1,b);st.add(p)});
-    st.add(tb,aw);st.position.set(2.2,0,2.6);st.rotation.y=-.3;g.add(st);const npc=person(D.npc[n.id]);npc.position.set(2.2,0,1.5);g.add(npc);g.userData.npc=npc}
+    const st=piece('stall');st.scale.setScalar(.86);// it faces the middle of the square, with the merchant behind it
+    st.position.set(2.2,0,2.6);st.rotation.y=STALL;g.add(st);const npc=person(D.npc[n.id]);npc.position.set(2.2-Math.sin(STALL)*1.05,0,2.6-Math.cos(STALL)*1.05);npc.rotation.y=STALL;g.add(npc);g.userData.npc=npc}
   else if(CAMPS.some(c=>c.id===n.id)){}   // a real camp stands next to it
   else if(n.t==='battle'||n.t==='elite'){for(let i=0;i<2;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,1.7,6),mat(i?'#8a6a4a':'#b88a5a',{flatShading:true}));t.position.set(i?-4:4.2,.85,-3.6);t.castShadow=true;g.add(t)}
     const fire=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,6),new THREE.MeshBasicMaterial({color:'#ff9a3a'}));fire.position.set(0,.5,-3.2);g.add(fire);g.userData.fire=fire;
@@ -736,7 +737,7 @@ function buildPlace(n){
   g.traverse(o=>{if(o.isMesh&&o!==ring&&!o.material.transparent)o.castShadow=true});
   // the solid parts of each kind of place (houses add their own); the ring in front stays open to walk into
   const C=(a,b,r)=>solidC(x+a,z+b,r);
-  if(n.t==='town'){solidB(x+2.2,z+2.6,2.5,1.1,-.3);C(2.2,1.5,.3)}
+  if(n.t==='town'){solidB(x+2.2,z+2.6,2.3,1.25,STALL);C(2.2-Math.sin(STALL)*1.05,2.6-Math.cos(STALL)*1.05,.3)}
   else if(CAMPS.some(c=>c.id===n.id)){}
   else if(n.t==='battle'||n.t==='elite'){C(4.2,-3.6,1.05);C(-4,-3.6,1.05);C(0,-3.2,.35);if(n.t==='elite')C(-2.6,-2,.12)}
   else if(n.t==='boss')for(let i=0;i<10;i++){const a=i/10*Math.PI*2;solidB(x+Math.cos(a)*5.6,z+Math.sin(a)*5.6-1,.8,.6,-a)}
@@ -934,7 +935,7 @@ function person(w){if(w.look)return folk.person(w.look);const g=cutout('m-'+w.mo
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
-const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,PACE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person,enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,PACE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person,enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -951,7 +952,7 @@ map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e
   // bring in the trees and houses around a spot; true while the picture may still change
   load(x,z,r){const n=farTowns.length;eye.x=x;eye.z=z;eye.r=r;farSwap();loadTowns();return n!==farTowns.length}});
 buildMe();buildWild();buildMini();camps.update();
-gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,sound:(job,good)=>sound.hit(job,good),dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});API.guide=gather.guide;camps.update();
+gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,piece,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,sound:(job,good)=>sound.hit(job,good),dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});API.guide=gather.guide;camps.update();
 // the student's own mount (realm-ride.js). It stays out of houses and labyrinths, and the student gets off to gather
 me.up=()=>me.fl+me.jy;
 const ride=makeRide({scene,me,heightAt,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
