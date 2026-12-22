@@ -26,6 +26,11 @@
   .stam.low i{background:#f2b33d}
   .stam.tired i{background:#e0604c}
   body.touch .keys{display:none}
+  #gring{position:absolute;left:0;top:0;width:0;height:0;opacity:0}#gring.on{opacity:1}
+  #gring i,#gring b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;box-sizing:border-box}
+  #gring i{border:7px solid #ffe27a;box-shadow:0 0 0 2px #5a3d12}#gring b{border:3px solid #fff;box-shadow:0 0 0 1px rgba(43,33,19,.6)}
+  #gring.yes i{border-color:#6fd36a}#gring.no i{border-color:#b9b2a4}
+  .gfly{position:absolute;left:0;top:0;font:800 20px system-ui;white-space:nowrap;text-shadow:0 2px 0 #2b2113,0 0 6px #2b2113}
   @media(max-width:600px){.mini{width:118px;height:105px}}
   .stick{position:fixed;left:0;bottom:0;width:48%;height:58%;display:none;touch-action:none;pointer-events:auto}
   body.touch .stick{display:block}
@@ -39,7 +44,7 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to open chests · walk into places to open them</div>
+  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to gather, open chests and use things · walk into places to open them</div>
   <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
@@ -49,8 +54,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220315';
-import {makeMaze} from './realm-maze.js?v=202612220315';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220317';
+import {makeMaze} from './realm-maze.js?v=202612220317';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220317';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -423,7 +429,9 @@ const TREES={
   gold:    {s:2.1,w:.8,ore:'gold',    cut:'#f2c23a',simple:[['rockL',.4]]},
   cobalt:  {s:2,w:.8,ore:'cobalt',  cut:'#4a5cf0',simple:[['rockD',.4]]},
   platinum:{s:2.4,w:.8,ore:'platinum',cut:'#cfeef5',simple:[['rockL',.4]]},
-  star:    {s:2.1,w:.8,ore:'star',    cut:'#d98cff',simple:[['rockD',.4]]}};
+  star:    {s:2.1,w:.8,ore:'star',    cut:'#d98cff',simple:[['rockD',.4]]},
+  // the Archive's old oaks: the same tree in autumn brown
+  oldoak:  {file:'tree',tint:'#d9a066',s:3.8,w:.55,simple:[['trunk',0],['canopyO',2.1]]}};
 // every rock that holds a metal: {id, ore, reg, x, y, z, s (how tall it is), rot, cut (the metal's colour)}.
 // WOODS are the trees and BUSHES the bushes: {id, kind (the model's name), reg, x, y, z, s, rot}.
 // The id comes from the place on the map, so it stays the same when other things are added.
@@ -487,6 +495,13 @@ function buildDecor(){
       else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)add('icestone',[x,y,z,s*1.1,rot]);else if(k<.83)ore('platinum');else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)add('bogstone',[x,y,z,s,rot]);else ore('cobalt')}
       else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}}
+  // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
+  // They go in after everything else, so nothing that was already there moves.
+  for(const[r,kind,want]of[['e','plant',16],['l','plant',16],['d','plant',16],['s','plant',16],['a','plant',16],['a','oldoak',26]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
+      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
+      const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
+      const oak=kind==='oldoak',k=oak?'oldoak':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,oak?y:y+.3,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
     canopy:[new THREE.IcosahedronGeometry(1.35,0),mat('#3f8a3a',{flatShading:true}),1],
@@ -495,6 +510,8 @@ function buildDecor(){
     pineS:[new THREE.ConeGeometry(1.1,3.2,7).translate(0,1.6,0),mat('#dfeaf2',{flatShading:true}),1],
     canopyS:[new THREE.IcosahedronGeometry(1.2,0),mat('#bfe0f5',{flatShading:true}),1],
     bush:[new THREE.IcosahedronGeometry(.6,0),mat('#4f9a44',{flatShading:true}),0],
+    ...Object.fromEntries(Object.entries(PLANT).map(([r,p])=>['plant-'+r,[new THREE.IcosahedronGeometry(.6,0),mat(p.leaf[0],{flatShading:true}),0]])),
+    canopyO:[new THREE.IcosahedronGeometry(1.35,0),mat('#a8703a',{flatShading:true}),1],
     rockD:[new THREE.DodecahedronGeometry(.8,0),mat('#3a2a26',{flatShading:true}),1],
     rockL:[new THREE.DodecahedronGeometry(.6,0),mat('#9a9a8a',{flatShading:true}),1],
     deadT:[new THREE.CylinderGeometry(.08,.22,3.2,5).translate(0,1.6,0),mat('#3a2e28'),1],
@@ -677,13 +694,11 @@ function avatarRig(key='me-'+D.me.key,svg=D.me.svg){
   svgTex(key,svg,T=>{try{const c=T.img,x=c.getContext('2d'),d=x.getImageData(Math.round(c.width*.5),Math.round(c.height*.93),1,1).data;if(d[3]>100)shirt.color.setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){}});
   return g}
 function buildMe(){
-  // the student plays as their team leader (first creature on the team); the rest follow.
-  // A student with no team yet falls back to the old avatar figure.
-  if(me.g)scene.remove(me.g);const lead=D.me.team[0];
-  if(lead){me.g=cutout('h-'+lead.id,lead,1.7);const mk=modelKey(lead);if(mk)attachModel(me.g,mk,1.65);me.lead=true}else{me.g=avatarRig();me.lead=false}
+  // the student walks as themselves, and the whole team follows. If their body can't load, their portrait stands in.
+  if(me.g)scene.remove(me.g);me.g=cutout('me-'+D.me.key,D.me.svg,1.7);attachModel(me.g,'student-body',TALL*MODEL_H);me.lead=true;
   scene.add(me.g);
   team.forEach(t=>scene.remove(t.g));team.length=0;
-  D.me.team.slice(1).forEach((t,i)=>{const g=cutout('h-'+t.id,t,1.5),mk=modelKey(t);if(mk)attachModel(g,mk,1.45);g.position.set(me.x,heightAt(me.x,me.z),me.z);scene.add(g);team.push({g,x:me.x,z:me.z,walk:i})})}
+  D.me.team.forEach((t,i)=>{const g=cutout('h-'+t.id,t,1.5),mk=modelKey(t);if(mk)attachModel(g,mk,1.45);g.position.set(me.x,heightAt(me.x,me.z),me.z);scene.add(g);team.push({g,x:me.x,z:me.z,walk:i})})}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
   [me.x,me.z]=W2(mx,my);if(!walkable(me.x,me.z)){const n=NODE[D.me.pos]||D.nodes[0];[me.x,me.z]=W2(n.x,n.y+24)}})();
 function walkable(x,z){if(x>FAR)return maze.walk(x,z);if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-4)return false;const[mx,my]=M2(x,z);if(sampleLand(mx,my)<.5)return false;return!lockedAt(x,z)}
@@ -714,8 +729,9 @@ document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.ope
 /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
 const useB=document.getElementById('use');let useF=null,useT='';
 function offer(t,f){useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
-function doUse(){if(still())return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
-useB.onclick=doUse;
+function doUse(){if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
+  if(still())return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
+useB.onclick=doUse;useB.addEventListener('pointerdown',()=>{if(gather.on)doUse()});   // a swing counts from the touch, not the release
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)doUse()});
 
 /* ---------- messages ---------- */
@@ -737,7 +753,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 
 /* ---------- build everything ---------- */
 // what the camps and the labyrinth need from this page
-let hold=false;const right={x:1,z:0},still=()=>busy||hold;
+let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
 const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,offer,labelTex,right,moveTo,
@@ -748,6 +764,7 @@ buildTerrain();buildDecor();syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
 buildMe();buildWild();buildMini();camps.update();
+gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
 // start the camera behind the student, facing into the land
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
 // wait for the scenery models (but never long), so trees and houses don't pop in
@@ -793,7 +810,8 @@ function step(dt,now){
   if(hold)ix=iz=0;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!still()),sp=run?10:6.5;
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
-  const tx=(fx*iz+rx*ix)*sp,tz=(fz*iz+rz*ix)*sp,k=1-Math.pow(.0005,dt);
+  const au=gather.drive(dt,il);   // while gathering, the student is walked to the right spot and stands there
+  const tx=au?au.x:(fx*iz+rx*ix)*sp,tz=au?au.z:(fz*iz+rz*ix)*sp,k=au?1:1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);API.want.x=tx;API.want.z=tz;
   right.x=rx;right.z=rz;
   if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
@@ -813,9 +831,10 @@ function step(dt,now){
     const M=U.model;
     if(M){// 3D leader: face the way it moves; stand / walk / run by speed, with a gap so it never flickers
       M.yaw=me.yaw||0;me.g.position.set(me.x,y,me.z);
-      const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>8)ng='run';else if(g==='run'&&spd<6.5)ng='walk'}
+      const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>2.6)ng='run';else if(g==='run'&&spd<2)ng='walk'}
       if(ng!==g){me.gait=ng;me.gaitT=now+300}
-      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);modelTurn(M,dt);M.mx.update(dt);modelPost(M);
+      // his run covers 1.81 of his height a second at full stride and his walk .58; past that the steps quicken only a little
+      modelAnim(M,me.gait||'pose',me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.2):1);modelTurn(M,dt);gather.body(M,dt,()=>M.mx.update(dt));
     }else{// painted cut-out leader: flip to face left/right on screen and hop as it walks
       faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04),me.z)}
   }else{
@@ -829,7 +848,7 @@ function step(dt,now){
   team.forEach((t,i)=>{const want=(i+1)*1.7;let acc=0,pt=T[T.length-1]||[me.x,me.z],pj=Math.max(0,T.length-2);for(let j=1;j<T.length;j++){acc+=Math.hypot(T[j][0]-T[j-1][0],T[j][1]-T[j-1][1]);if(acc>=want){pt=T[j];pj=j;break}}
     // walk a little to one side of the path, so the team doesn't hide the student from the camera
     const q=T[Math.max(0,pj-1)]||pt,ax=pt[0]-q[0],az=pt[1]-q[1],al=Math.hypot(ax,az)||1,side=(i%2?-1:1)*1.15;
-    const ptx=pt[0]+(-az/al)*side,ptz=pt[1]+(ax/al)*side;
+    const seat=gather.seat(i),ptx=seat?seat[0]:pt[0]+(-az/al)*side,ptz=seat?seat[1]:pt[1]+(ax/al)*side;
     const dx=ptx-t.x,dz=ptz-t.z,d=Math.hypot(dx,dz);let mv=0;if(d>(t.g.userData.model&&(t.gait||'pose')==='pose'?.45:.05)){const m=Math.min(d,(d>4?14:9)*dt);mv=m;t.x+=dx/d*m;t.z+=dz/d*m;
       // the team walks around things too, unless it has fallen far behind
       if(d<4){const q=pushOut(t.x,t.z,.3);if(q&&walkable(q[0],q[1])){t.x=q[0];t.z=q[1]}}const sv=dx*rx+dz*rz;if(Math.abs(sv)>.02)faceDir(t.g,sv>0?1:-1)}
@@ -846,7 +865,7 @@ function step(dt,now){
       modelTurn(M,dt);M.mx.update(dt);modelPost(M);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
-  camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
+  gather.after(dt);camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
@@ -855,7 +874,7 @@ function step(dt,now){
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
   let hc=null;for(const h of hidden){if(D.wch[h.id]||!h.g.visible)continue;if(Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;h.glow.material.opacity=.35+Math.sin(now*.004)*.25}
-  if(!maze.on){const u=still()?null:hc?['Open the chest',()=>openHidden(hc)]:camps.use();if(u)offer(...u);else offer('',null)}
+  if(!maze.on){const u=(still()?null:hc?['Open the chest',()=>openHidden(hc)]:camps.use())||(busy||hold?null:gather.use());if(u)offer(...u);else offer('',null)}
   for(const c of chests){const l=c.userData.lid.rotation,to=c.userData.open?-1.9:0;if(l.x!==to)l.x=Math.abs(to-l.x)<.02?to:l.x+(to-l.x)*Math.min(1,dt*7)}
   // wandering monsters
   for(const w of wild){
@@ -864,6 +883,7 @@ function step(dt,now){
     if(w.gone){if(now>w.gone)respawn(w);continue}
     if(!D.regs[w.r].open){w.g.visible=false;continue}
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
+    if(gather.on&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at work, or right after
     if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!camps.inside(me.x,me.z,2))w.st='chase';
     if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
     let gx,gz,v;
@@ -898,8 +918,9 @@ function step(dt,now){
   if(now-saveT>8000&&spd>.1&&!maze.on){saveT=now;B.savePos(...M2(me.x,me.z))}
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
-  const cd=maze.top?6:maze.on?9:11,ch=maze.top?14:maze.on?8.2:6.2,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+2);
-  const e=1-Math.pow(.002,dt);camera.position.lerp(tmpV.set(cx,cy,cz),e);camera.lookAt(me.x,y+1.4,me.z);
+  // closer in while the student works, so the swing is easy to see
+  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:11,5.4,gk),ch=lerp(maze.top?14:maze.on?8.2:6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
+  const e=1-Math.pow(.002,dt);camera.position.lerp(tmpV.set(cx,cy,cz),e);camera.lookAt(me.x,y+lerp(1.4,1,gk),me.z);
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);
   sea.position.x=me.x;sea.position.z=me.z;
@@ -915,6 +936,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__rl3={gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
