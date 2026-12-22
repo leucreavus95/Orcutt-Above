@@ -225,7 +225,7 @@ async function rlbPlay(ev){
     if(e.k==='act'){if(ev.slice(0,at).some(x=>x.k==='act'))await rlbSettle();if(!rlUI().b)return;
       const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
       const foe=s.tg==='e1'||s.tg==='eA',ult=e.s===2,col=RL_EL[u.el].c,src=rlbPt(e.u);
-      const half=e.p<1?'half power':e.p>1?`+${Math.round((e.p-1)*100)}% power`:'';rlbHush();if(!ult||STILL)rlbSay(e.u,s.n,half,col);
+      const half=e.p<1?`${Math.round(e.p*100)}% power`:e.p>1?`+${Math.round((e.p-1)*100)}% power`:'';rlbHush();if(!ult||STILL)rlbSay(e.u,s.n,half,col);
       if(ult&&!STILL){const d=document.getElementById('rlb-dim');if(d){d.classList.remove('on');void d.offsetWidth;d.classList.add('on')}rlbBanner(e.u,s.n,half,col);await rlbDelay(380)}
       // champions play their 3D arena skills (realm-arenafx.js)
       if(typeof rlArenaSkill==='function'&&await rlArenaSkill(u,e,ev.slice(at+1))){}
