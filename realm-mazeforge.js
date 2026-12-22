@@ -24,8 +24,8 @@ const WHEELS={E:[16.5,7,1],S:[9.9,10.7,-1],A:[8,6,-1],B:[13.1,1.9,1]};   // wher
 const MARK=[-1.35,-.85,-.35],TOP=[-.55,-.3,-.06];   // how high the lava stands, and the tops of the three kinds of way
 const POOL=[2.4,.7,4.6,2.6];   // the pool in the coal store, in tiles; it runs dry with the lake
 const JUGS=[[1.7,2.1],[5.3,2.1],[3.5,1.1]];
-// the hall: vents across the whole width, [tiles from the hall's left end]. Each burns 2.6 s and rests 1.4 s, a little after the one before.
-const VENTS=[8.4,12.4,16.4],DEAD=4,BURN=2.6,REST=1.4,LATER=2.6;
+// the hall: vents across the whole width, [tiles from the hall's left end]. Each burns 3.7 s and rests 2 s, a little after the one before.
+const VENTS=[8.4,12.4,16.4],DEAD=4,BURN=3.7,REST=2,LATER=3.7;
 
 export const FORGE={X0:2000,LAY,NICHES,MAPS,look:{stone:'#75635f',floor:'#77665f',slab:'#5c4a44',cut:[1.55,1.0,.85],top:'models/realm/scoria.webp',under:'#1c100d',sky:'#4a241c',base:-3},
   secret:{wall:'flue',wallFrom:'hall',roof:'under',from:'store',reach:4},
@@ -34,7 +34,7 @@ export const FORGE={X0:2000,LAY,NICHES,MAPS,look:{stone:'#75635f',floor:'#77665f
   map:[31,0],tall:76,tablets:[['in',1.6,1.6],['lake',11.5,1.7],['cast',6.2,5.6]],noteName:'Notes',
   gold:[['gold1','store',1.4,2.4],['gold2','hall2',6,1.4],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=-Math.PI/2;if(k==='cast'){o.yaw=Math.PI/2;o.x+=1}if(k==='store')o.z-=1},
-  setup(K){const{A,Z,THREE,G,X0,tile,mid,smin,list,geo,grid,mat,say,me,floorAt,act,touch}=K;
+  setup(K){const{A,Z,THREE,G,X0,tile,mid,smin,list,geo,bank,mat,say,me,floorAt,act,touch}=K;
     const lk=()=>mid(Z.M.rooms.lake),lt=(i,j)=>{const[x,z]=lk();return[x+(i-LW/2+.5)*T,z+(j-LH/2+.5)*T]};   // a tile of the lake
     const box=(x,z,[x0,z0,x1,z1],r)=>Math.hypot(Math.max(x0-x,x-x1,0),Math.max(z0-z,z-z1,0))+Math.min(Math.max(x0-x,x-x1,z0-z,z-z1),0)-r;
     let lands=null;const isles=()=>lands||(lands=Object.values(LAND).map(([a,b,c,d])=>{const[x0,z0]=lt(a,b),[x1,z1]=lt(c,d);return[x0-.35,z0-.35,x1+.35,z1+.35]}));
@@ -70,8 +70,7 @@ export const FORGE={X0:2000,LAY,NICHES,MAPS,look:{stone:'#75635f',floor:'#77665f
         // lava, and the rock it has eaten into
         {const[cx,cz]=lk();Z.lake=G(new THREE.PlaneGeometry(LW*T-2.4,LH*T-.4).rotateX(-Math.PI/2),lavaM.clone(),cx,MARK[2],cz);Z.lake.material.map=lava.clone();Z.lake.material.map.repeat.set(6,4);const[a,b]=tile(M.rooms.store,3.5,1);Z.pool=G(new THREE.PlaneGeometry(9,8).rotateX(-Math.PI/2),lavaM,a,-.35,b);for(const q of[Z.lake,Z.pool]){q.castShadow=q.receiveShadow=false;g.add(q)}
           const bed=G(new THREE.PlaneGeometry(10,9).rotateX(-Math.PI/2),crust,a,-1.2,b);g.add(bed);
-          const L=list(),side=(x0,z0,x1,z1)=>{for(const ring of grid((x,z)=>Math.max(carve(x,z),floorAt(x,z)-.9),x0,z0,x1,z1,.4).rings(0)){const n=ring.length,k=L.p.length/3;let s=0;for(let i=0;i<=n;i++){const[x,z]=ring[i%n],[u,v]=ring[(i+1)%n],[p,q]=ring[(i+n-1)%n],nx=v-q,nz=-(u-p),l=Math.hypot(nx,nz)||1;
-                for(const y of[0,-2.4]){L.p.push(x-(y?-.25:0)*nx/l,y,z-(y?-.25:0)*nz/l);L.n.push(nx/l,.2,nz/l);L.u.push(s/2.4,y/2.4)}s+=Math.hypot(u-x,v-z)}for(let i=0;i<n;i++){const a=k+i*2;L.i.push(a,a+1,a+2,a+2,a+1,a+3)}}};
+          const L=list(),side=(...q)=>bank(L,carve,...q);
           side(cx-LW-2,cz-LH-2,cx+LW+2,cz+LH+2);side(a-9,b-7,a+9,b+7);g.add(G(geo(L),rock,0,0,0))}
         // the ways across: low ones are blocks that lie dry at low lava, the others are iron rafts that only fit at their own mark
         Z.ways=WAYS.map(([m,L])=>{const q=new THREE.Group();L.forEach(([i,j],n)=>{const[x,z]=lt(i,j);if(m===0){const b=G(new THREE.CylinderGeometry(1.02,1.2,1.9,7),crust,x,TOP[0]-.95,z);b.rotation.y=(i*7+j*3)%6;q.add(b)}
