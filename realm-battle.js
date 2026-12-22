@@ -193,6 +193,8 @@ async function rlbPlay(ev){
     else if(e.k==='revive'){if(b.rezPend)b.rezPend.delete(e.u);const p=rlbPt(e.u);if(p){vfxAoe('light',[p])}rlbFloat(e.u,'Revived','heal');rlbSync();await rlbDelay(260)}
     else if(e.k==='atb'){rlbFloat(e.u,(e.v>0?'+':'')+e.v+'% turn',e.v>0?'buff':'debuff');rlbSync();await rlbDelay(90)}
     else if(e.k==='skip'){rlbFloat(e.u,'Stunned','debuff');await rlbDelay(340)}
+    else if(e.k==='held'){rlbFloat(e.u,'Held on!','buff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,'#a8dcff',true);rlbSync();await rlbDelay(260)}
+    else if(e.k==='ready'){rlbFloat(e.u,'Skills ready!','buff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,'#e8c88a',true);rlbSync();await rlbDelay(200)}
     else if(e.k==='counter'){rlbFloat(e.u,'Counter!','buff');await rlbDelay(160)}
     else if(e.k==='again'){rlbFloat(e.u,'Again!','buff');await rlbDelay(160)}
     else if(e.k==='toxic'){rlbFloat(e.u,'☠'.repeat(Math.min(5,e.v))+' Toxic burst!','crit');const p=rlbPt(e.u);if(p){vfxP({x:p.x,y:p.y,life:.45,s:10,grow:240,c:'#b6e83a',shape:'shock'});for(let i=0;i<10*e.v;i++){const a=Math.random()*6.283,v=vR(60,220);vfxP({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,ay:200,life:vR(.4,.8),s:vR(3,7),c:rlRand(['#eaffb0','#b6e83a','#6aa020'])})}}await rlbDelay(200)}
