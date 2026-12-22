@@ -58,12 +58,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220625';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220625';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220625';
-import {makeMaze} from './realm-maze.js?v=202612220625';
-import {makeMap} from './realm-map.js?v=202612220625';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220625';
+import {kindOf,depth} from './realm-campart.js?v=202612220638';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220638';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220638';
+import {makeMaze} from './realm-maze.js?v=202612220638';
+import {makeMap} from './realm-map.js?v=202612220638';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220638';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -187,9 +187,10 @@ const solidC=(x,z,r)=>addSolid({x,z,r});
 const solidB=(x,z,w,d,rot)=>addSolid({x,z,hw:w/2,hd:d/2,c:Math.cos(rot||0),s:Math.sin(rot||0)});
 // the nearest free spot to (x,z) for someone of radius rad, or null when wedged between things
 const outP=[0,0];
-function pushOut(x,z,rad){
+// up: how high above the ground the feet are. Only houses with more than one floor have solids that care
+function pushOut(x,z,rad,up=0){
   for(let n=0;n<6;n++){const c=solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG));if(!c)break;let hit=false;
-    for(const o of c){const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)*(o.R+rad))continue;
+    for(const o of c){if(o.hi!=null&&(up<o.lo||up>=o.hi))continue;const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)*(o.R+rad))continue;
       if(o.r!=null){const d=Math.hypot(dx,dz)||1e-4,w=o.r+rad;if(d<w-1e-3){x=o.x+(d>1e-3?dx/d:1)*w;z=o.z+dz/d*w;hit=true}}
       else{// into the box's own axes, out through the nearest side, and back
         const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,cx=clamp(lx,-o.hw,o.hw),cz=clamp(lz,-o.hd,o.hd);let nx=lx,nz=lz;
@@ -198,7 +199,7 @@ function pushOut(x,z,rad){
         x=o.x+nx*o.c+nz*o.s;z=o.z-nx*o.s+nz*o.c;hit=true}}
     if(!hit){outP[0]=x;outP[1]=z;return outP}}
   const c=solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG));
-  if(c)for(const o of c)if(inSolid(o,x,z,rad-.05))return null;
+  if(c)for(const o of c)if(!(o.hi!=null&&(up<o.lo||up>=o.hi))&&inSolid(o,x,z,rad-.05))return null;
   outP[0]=x;outP[1]=z;return outP}
 function inSolid(o,x,z,rad){const dx=x-o.x,dz=z-o.z;if(o.r!=null)return Math.hypot(dx,dz)<o.r+rad;
   const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;return Math.hypot(lx-clamp(lx,-o.hw,o.hw),lz-clamp(lz,-o.hd,o.hd))<rad}
@@ -454,7 +455,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220625').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220638').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
@@ -662,7 +663,7 @@ const farTowns=[];
 function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go()}}}
 const homes=[];let indoors=null;
 function house(q){const H=HOUSES[q.k],y=heightAt(q.x,q.z),h=new THREE.Group();h.position.set(q.x,y,q.z);h.rotation.y=q.rot;scene.add(h);
-  const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot)=>solidB(...at(x,z),w,d,q.rot+rot);
+  const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot,lo,hi)=>{const b=solidB(...at(x,z),w,d,q.rot+rot);if(hi!=null){b.lo=lo;b.hi=hi}};
   houseSolids(q,wall);const o={q,h,shell:new THREE.Group(),room:null,wall};h.add(o.shell);homes.push(o);
   return()=>prop(q.k,m=>{if(!m)return houseSimple(o.shell,H.w*q.s/1.2,H.wall,H.roof);
     const c=new THREE.Mesh(houseGeo(q.k,m),houseMat(q.k,m,q.tint));c.scale.setScalar(q.s);c.castShadow=c.receiveShadow=true;o.shell.add(c)})}
@@ -670,9 +671,12 @@ const roomMats={},roomMat=(c,t,z)=>roomMats[c+t+z]||(roomMats[c+t+z]=tiled(c,t,z
 // rooms are built when the student comes near, drawn only close by, and the house they are in opens up
 function stepHomes(){let now=null;
   for(const o of homes){const d=Math.hypot(o.q.x-me.x,o.q.z-me.z);o.h.visible=!maze.on&&(d<150||map&&map.on);if(d>28||!o.shell.children.length&&!inRoom(o.q,me.x,me.z,-.1)){if(o.room)o.room.visible=false;continue}
-    if(!o.room){const r=buildRoom({THREE,mat,campMat:API.campMat,roomMat},o.q);o.room=r.g;o.h.add(r.g);o.shell.add(r.door);r.solids.forEach(v=>o.wall(...v))}
+    if(!o.room){const r=buildRoom({THREE,mat,campMat:API.campMat,roomMat},o.q);o.room=r.g;o.levels=r.levels;showFloor(o,0);o.h.add(r.g);o.shell.add(r.door);r.solids.forEach(v=>o.wall(...v))}
     o.room.visible=true;if(inRoom(o.q,me.x,me.z,o===indoors?.5:-.1))now=o}
-  if(now!==indoors){if(indoors)indoors.shell.visible=true;indoors=now;if(now)now.shell.visible=false}}
+  if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
+// the floors above the student are taken off, and the ones below show their outside
+function showFloor(o,n){if(o.levels)o.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n})}
 function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
@@ -842,7 +846,7 @@ function respawn(w){const p=spawnPoint(w.r,Math.random);if(!p)return;Object.assi
 /* ---------- the student ---------- */
 // how fast the student goes, in metres a second (slowed by 30% at Albert's request). Whatever chases the student is set against these.
 const PACE={walk:4.55,run:7};
-const me={x:0,z:0,vx:0,vz:0,jy:0,jv:0,face:1,g:null,walk:0,reg:null};
+const me={x:0,z:0,vx:0,vz:0,jy:0,jv:0,fl:0,face:1,g:null,walk:0,reg:null};
 // the avatar art is head and shoulders, so it gets a little 3D body to walk on:
 // shirt colour is picked from the bottom of the art, legs swing as they walk
 function avatarRig(key='me-'+D.me.key,svg=D.me.svg){
@@ -915,7 +919,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 /* ---------- build everything ---------- */
 // what the camps and the labyrinth need from this page
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
-function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=0;me.yaw=yaw;camYaw=yaw+Math.PI;
+function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
 const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,PACE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
@@ -998,9 +1002,9 @@ function step(dt,now){
       const lr=nx<FAR&&lockedAt(nx+me.vx*.3,nz+me.vz*.3);if(lr&&now-(me.lockSay||0)>2500){me.lockSay=now;say(`${D.regs[lr].n} is sealed. Defeat ${D.regs[lr].req} to open it.`,3200)}
       if(walkable(nx,me.z)){me.x=nx;me.vz*=.5}else if(walkable(me.x,nz)){me.z=nz;me.vx*=.5}}
     // bump into solid things and slide along them
-    const q=pushOut(me.x,me.z,BODY);
+    const q=pushOut(me.x,me.z,BODY,me.fl);
     if(q&&(q[0]!==me.x||q[1]!==me.z)&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}
-    else if(!q&&pushOut(ox,oz,BODY)){me.x=ox;me.z=oz;me.vx=me.vz=0}}   // someone who starts out wedged may still walk free
+    else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}}   // someone who starts out wedged may still walk free
   // a jump: up and down on the spot or on the move. It doesn't carry the student over walls, fences or gaps
   if(me.jy>0||me.jv>0){me.jv-=GRAV*dt;me.jy=Math.max(0,me.jy+me.jv*dt);if(!me.jy)me.jv=0}
   else if(now<jumpT&&!still()){me.jv=LEAP;me.jy=.001}
@@ -1008,7 +1012,7 @@ function step(dt,now){
   const spd=Math.hypot(me.vx,me.vz);
   // screen-side facing: flip the cut-out when walking left or right on screen
   const sideV=me.vx*rx+me.vz*rz;if(Math.abs(sideV)>.6)me.face=sideV>0?1:-1;
-  me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z),U=me.g.userData,sw=Math.min(1,spd/5);
+  me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z)+me.fl,U=me.g.userData,sw=Math.min(1,spd/5);
   if(spd>.4){const want=Math.atan2(me.vx,me.vz);let d=want-(me.yaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));me.yaw=(me.yaw||0)+d*Math.min(1,dt*10)}
   if(me.lead){
     const M=U.model;
