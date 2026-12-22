@@ -1,0 +1,126 @@
+/* ============================================================
+   THE CRAFTING SCENE AT A WORKBENCH, used by realm-gather.js.
+   The student steps up to the bench, the materials fly onto it,
+   and three hits shape the piece: weapon, helm and chest are
+   hammered on the anvil, gloves, legs and boots are stitched on
+   the bench top. The site then asks the masterwork question
+   (B.forged), and once it is answered (finish) the student lifts
+   the piece, and the site shows who can wear it (B.lifted).
+   Raising a piece is the same scene with one hit and no question.
+   ============================================================ */
+import * as THREE from './three.module.min.js';
+import {sample,place} from './realm-moves.js?v=202612220403';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
+const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
+const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
+const LAY=1.25,LIFT=1.7;
+
+/* ---------- the pieces ---------- */
+// each is a list of parts: shape, 'main' (the set's colour), 'metal', 'trim' or 'dark', and where it sits. x runs along the bench, y is up; metres
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h,n=12)=>new THREE.CylinderGeometry(a,b,h,n),ball=(r,x=1,y=1,z=1)=>new THREE.SphereGeometry(r,14,10).scale(x,y,z),dome=(r,x=1,y=1,z=1)=>new THREE.SphereGeometry(r,18,9,0,Math.PI*2,0,Math.PI/2).scale(x,y,z);
+const blade=()=>{const s=new THREE.Shape([[0,-.036],[.36,-.03],[.45,0],[.36,.03],[0,.036]].map(p=>new THREE.Vector2(...p)));return new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:true,bevelSize:.012,bevelThickness:.008,bevelSegments:1}).rotateX(-Math.PI/2)};
+// a breastplate lying on its back, the neck away from the student. to under 1: only the waist, k: a little larger for a second layer
+const torso=(to=1,k=1)=>{const P=[[.122,-.17],[.118,-.1],[.142,-.02],[.16,.06],[.142,.125],[.08,.16]].map(([x,y])=>new THREE.Vector2(x*k,y));return new THREE.LatheGeometry(to<1?P.slice(0,3):P,20).scale(1,1,.64).rotateX(-Math.PI/2)};
+const pair=f=>[-1,1].flatMap(f);
+const PIECE={
+  6:()=>[[blade(),'metal',-.1,.01,0],[box(.3,.012,.014),'main',.06,.034,0],[box(.036,.045,.2),'main',-.12,.024,0],[cyl(.016,.018,.14).rotateZ(Math.PI/2),'trim',-.2,.024,0],[ball(.028),'main',-.28,.024,0]],
+  7:()=>[[dome(.135,1,1.16,1.06),'metal',0,.085,0],[cyl(.135,.128,.1,22),'metal',0,.04,0],[cyl(.141,.141,.026,22),'main',0,.092,0],[cyl(.135,.138,.018,22),'trim',0,-.006,0],[box(.02,.055,.21).rotateX(-.12),'main',0,.235,-.01],[box(.022,.13,.018),'main',0,.052,.142],
+    ...pair(s=>[[box(.062,.024,.02).rotateY(s*.3),'dark',s*.05,.058,.13],[box(.05,.07,.016).rotateY(s*.75),'main',s*.108,.022,.098]])],
+  8:()=>[[torso(),'metal',0,.1,0],[torso(.5,1.05),'main',0,.1,0],[cyl(.078,.082,.03,16).scale(1,1,.72).rotateX(-Math.PI/2),'main',0,.1,-.165],[cyl(.072,.072,.032,16).scale(1,1,.72).rotateX(-Math.PI/2),'dark',0,.1,-.166],[cyl(.128,.13,.035,20).scale(1,1,.65).rotateX(-Math.PI/2),'trim',0,.1,.165],[ball(.03,1,.5,1),'main',0,.205,-.03],
+    ...pair(s=>[[dome(.075,1,.8,1.05).rotateZ(-s*.75),'main',s*.135,.1,-.115],[cyl(.078,.078,.014,16).rotateZ(-s*.75),'trim',s*.135,.1,-.115]])],
+  9:()=>pair(s=>[[ball(.062,.95,.5,1.25),'main',s*.1,.034,.03],[cyl(.05,.066,.1,12).rotateX(Math.PI/2),'main',s*.1,.036,-.09],[cyl(.07,.072,.025,14).rotateX(Math.PI/2),'metal',s*.1,.038,-.145],[ball(.026,.8,.7,1.5),'main',s*.1-s*.062,.03,.02],[box(.075,.012,.05),'metal',s*.1,.066,.035]]),
+  10:()=>[[box(.27,.045,.05),'trim',0,.03,-.17],[box(.05,.05,.056),'metal',0,.032,-.17],[box(.25,.055,.09),'main',0,.03,-.11],...pair(s=>[[cyl(.045,.066,.32,12).rotateX(Math.PI/2),'main',s*.068,.045,.07],[ball(.05,1,.45,1.2),'metal',s*.068,.086,.07],[cyl(.049,.049,.024,14).rotateX(Math.PI/2),'trim',s*.068,.045,.225]])],
+  11:()=>pair(s=>[[cyl(.058,.05,.17,14),'main',s*.095,.115,-.04],[ball(.056,.95,.8,1.75),'main',s*.095,.045,.03],[box(.1,.022,.21),'trim',s*.095,.011,.015],[cyl(.065,.063,.035,14),'metal',s*.095,.195,-.04],[box(.108,.016,.04),'metal',s*.095,.075,.04]])};
+
+export function makeForge(A,K){
+  const{scene,me,B,camera,heightAt}=A,{chips,ring,onScreen,rigOf,benches}=K,TALL=K.TALL,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});
+  let F=null,k=0,w=0,last=null,held=0,ham=null,needle=null,thread=null,halo=null;const drops=[],sparks=[],focus=V();
+  const sparkG=new THREE.TetrahedronGeometry(1),sparkM=['#ffe08a','#ff9a3a','#fff4cf'].map(c=>new THREE.MeshBasicMaterial({color:c}));
+  function tools(){if(ham)return;const g=new THREE.Group(),m=(geo,mat,x,y,z)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);q.castShadow=true;g.add(q)};
+    // sizes in student heights, the handle along +z, the striking face toward -y
+    m(cyl(.0115,.0125,.36).rotateX(Math.PI/2),L('#a87440'),0,0,.13);m(box(.05,.075,.056),L('#8d979e',{flatShading:true}),0,.012,.285);m(box(.056,.026,.062),L('#c9d2d8',{flatShading:true}),0,-.037,.285);g.visible=false;scene.add(g);ham=g;
+    needle=new THREE.Mesh(cyl(.004,.0015,.11,6),L('#eef3f6'));thread=new THREE.Mesh(cyl(.0025,.0025,1,5).translate(0,.5,0),new THREE.MeshBasicMaterial({color:'#fff1cf'}));needle.visible=thread.visible=false;scene.add(needle,thread);
+    const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.85)');r.addColorStop(.35,'rgba(255,255,255,.32)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);
+    halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.visible=false;scene.add(halo)}
+  // builds the piece, and the plain bar or folded cloth it starts from
+  function build(o){const g=new THREE.Group(),c=new THREE.Color(o.c),mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):'#c3ccd3',{flatShading:false}),trim:L('#5d4230'),dark:L('#1d1a22')},parts=[];
+    for(const[geo,m,x,y,z]of PIECE[o.s]()){const q=new THREE.Mesh(geo,mats[m]);q.castShadow=q.receiveShadow=true;g.add(q);parts.push({q,at:V(x,y,z)})}
+    const bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
+    if(o.sew)[[.3,.02,.24,0],[.27,.018,.2,.02],[.29,.016,.12,.037]].forEach(([a,b,d,y])=>{const q=new THREE.Mesh(box(a,b,d),bm);q.position.set(0,y+.01,0);q.castShadow=true;blank.add(q)});else{const q=new THREE.Mesh(box(.32,.055,.09),bm);q.position.y=.028;q.castShadow=true;blank.add(q)}
+    g.add(blank);scene.add(g);const all=[...Object.values(mats),bm];return{g,parts,blank,all,base:all.map(m=>m.color.clone()),show:0,want:0,heat:0,bump:0}}
+  const HOT=new THREE.Color('#ff8f2c'),EMB=new THREE.Color('#c44a04'),BLACK=new THREE.Color(0);
+  function shape(P,dt){P.show=lerp(P.show,P.want,Math.min(1,dt*9));P.bump=Math.max(0,P.bump-dt*5);const s=clamp(P.show,0,1);
+    for(const p of P.parts){const a=soft(0,1,s);p.q.visible=s>.02;p.q.position.copy(p.at).multiplyScalar(.45+.55*a);p.q.scale.set(.5+.5*a,.35+.65*a,.5+.5*a)}
+    P.blank.visible=s<.97;P.blank.scale.set(1+.25*Math.sin(s*3.1),Math.max(.02,1-s),Math.max(.05,1-s*.8));
+    P.g.scale.set(1+P.bump*.07,1-P.bump*.18,1+P.bump*.07);
+    P.all.forEach((m,i)=>{m.color.copy(P.base[i]).lerp(HOT,Math.min(1,P.heat*2.1));m.emissive.copy(BLACK).lerp(EMB,P.heat*.8)})}
+  function drop(P){if(!P)return;scene.remove(P.g);P.g.traverse(q=>q.geometry&&q.geometry.dispose());P.all.forEach(m=>m.dispose())}
+  function spark(at,n,pow,cols=sparkM){for(let i=0;i<n&&sparks.length<120;i++){const q=new THREE.Mesh(sparkG,cols[i%cols.length]),a=Math.random()*6.3,s=.012+Math.random()*.016;q.scale.setScalar(s);q.position.copy(at);scene.add(q);sparks.push({q,s,v:V(Math.cos(a)*pow*Math.random(),pow*(.4+Math.random()*.8),Math.sin(a)*pow*Math.random()),t:.35+Math.random()*.45})}}
+  const glowM={};const glowOf=c=>glowM[c]||(glowM[c]=[new THREE.MeshBasicMaterial({color:c}),new THREE.MeshBasicMaterial({color:'#ffffff'})]);
+
+  // o: {kind:'craft'|'raise', s: gear slot, sew, c: set colour, mats: colours, fast: may be skipped, resume: already hammered, to: rarity after raising}
+  function start(o){if(F||A.maze()||A.busy())return false;let b=null,bd=4.5;for(const q of benches){const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b||!rigOf())return false;
+    tools();const S=b.g.scale.x,ax=Math.cos(b.yaw),az=-Math.sin(b.yaw),fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),lx=(o.sew?-.1:.42)*S,lz=(o.sew?.17:.02)*S,py=b.g.position.y+(o.sew?.772:.962)*S,off=(o.sew?.66:.79);
+    const spot={x:b.x+ax*lx+fx*off,z:b.z+az*lx+fz*off,yaw:b.yaw+Math.PI},at=V(b.x+ax*lx+fx*lz,py,b.z+az*lx+fz*lz),P=build(o);P.g.position.copy(at);P.g.rotation.y=b.yaw;P.g.visible=false;
+    F={o,b,spot,at,P,st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,need:o.kind==='raise'?1:3,lift:null,side:1};if(o.kind==='raise')P.show=P.want=1;
+    b.g.userData.ham.forEach(q=>q.visible=o.sew);b.lab.visible=false;if(o.sew)b.g.userData.ham.forEach(q=>q.visible=false);
+    if(o.fast&&!o.resume)A.say('Hold '+(document.body.classList.contains('touch')?'the button':'F')+' to skip',2200);return true}
+  function end(){if(!F)return;drop(F.P);F.b.g.userData.ham.forEach(q=>q.visible=true);drops.splice(0).forEach(d=>scene.remove(d.q));ring.className='';halo.visible=needle.visible=thread.visible=ham.visible=false;F=null}
+  function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),n=F.o.mats.length;for(let i=0;i<n*2;i++){const c=F.o.mats[i%n],raise=F.o.kind==='raise',q=new THREE.Mesh(raise?new THREE.OctahedronGeometry(.055):i%n===0?cyl(.03,.03,.13,7).rotateZ(1.57):new THREE.IcosahedronGeometry(.045,0),L(c,{flatShading:true,...(raise?{emissive:c,emissiveIntensity:.5}:{})}));q.castShadow=true;q.visible=false;scene.add(q);
+      drops.push({q,c,t:-.1-i*.11,a:from.clone().add(V((Math.random()-.5)*.3,0,(Math.random()-.5)*.3)),b:F.at.clone().add(V((Math.random()-.5)*.2,.05,(Math.random()-.5)*.1))})}}
+  const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-WIND-DROP)/LOOP));return{n,t:F.s-(WIND+DROP+n*LOOP)}};
+  function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
+  function hit(){const g=F.good,o=F.o;F.good=false;F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
+    if(o.sew)spark(at,g?14:7,g?1.3:.8,glowOf(o.c));else{spark(at,g?34:16,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
+    if(g)K.float(at.clone().add(V(0,.35,0)),o.sew?'Neat stitch!':'Clean hit!');if(o.kind==='raise')F.P.flash=1}
+  function asked(){F.st='ask';F.t=0;F.P.want=1;ring.className='';if(F.o.kind==='raise')finish(F.o.to);else B.forged(F.o.resume?null:F.clean)}
+  function finish(r){if(!F||F.st==='lift')return;if(F.st==='go'){me.x=F.spot.x;me.z=F.spot.z;F.P.g.visible=true}F.P.show=F.P.want=1;F.r=r;F.st='lift';F.t=0;spark(F.at.clone().add(V(0,.1,0)),r?30:12,r?2:1.2,glowOf(RAR[r]))}
+
+  /* ---------- the student's moves ---------- */
+  const fix=(s,p)=>{if(F.lift)s.hand.addScaledVector(F.lift,soft(1,2,p));return s};
+  // measures the last moment of the hammer blow once, so its face lands exactly on the piece whatever the ground is like
+  function aim(piv){F.lift=V();const s=sample('hammer',2);place(ham,piv,TALL,s);const f=ham.localToWorld(V(0,-.05,.285)),want=F.at.clone().add(V(0,F.o.kind==='raise'?.09:.05,0));const d=piv.worldToLocal(want).sub(piv.worldToLocal(f)).divideScalar(TALL);F.lift.set(clamp(d.x,-.05,.05),clamp(d.y,-.12,.12),clamp(d.z,-.08,.08))}
+  function swing(s){if(s<WIND)return[ease(s/WIND),0];s=(s-WIND)%LOOP;if(s<DROP)return[1+(s/DROP)**1.9,0];if(s<.5)return[2,Math.sin(Math.min(1,(s-DROP)/.13)*Math.PI/2)];const a=s-.5;return[lerp(2,1,ease(Math.min(1,a/(LOOP-.5)))),Math.max(0,1-a*5)]}
+  // stitching: the left hand holds the cloth, the right one draws the thread up (p 1) and comes back down with the needle (p 2)
+  function stitch(p){const q=p<1?0:soft(1,2,p),u=p<1?ease(p):1,y=(F.at.y-me.g.position.y)/TALL;return{left:V(.085,y+.055,.262),right:V(lerp(-.09,lerp(-.17,-.035,q),u),y+lerp(.07,lerp(.2,.06,q),u),lerp(.25,lerp(.19,.285,q),u)),hips:0,chest:lerp(0,lerp(-.12,.05,q),u),lean:lerp(.26,lerp(.2,.36,q),u),dip:.03,shift:.01,head:.28}}
+  const reachOut=(k,y)=>({left:V(.1,lerp(.4,y,k),lerp(.12,.29,k)),right:V(-.1,lerp(.4,y,k),lerp(.12,.29,k)),hips:0,chest:0,lean:.2*k,dip:.02,shift:0,head:.2*k});
+
+  return{get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,get k(){return k},focus,
+    get sp(){return F&&F.spot},get side(){return 1},
+    drive(dt,il){if(!F)return null;const f=F;f.t+=dt;if(A.maze()){end();return null}
+      if((f.st==='ask'||f.st==='show')&&il>.25){end();return null}   // left it on the bench: it is still there next time
+      if(f.st==='show'&&f.t>1.4){end();return null}
+      if(f.st==='go'){const dx=f.spot.x-me.x,dz=f.spot.z-me.z,d=Math.hypot(dx,dz);if(d<.05||f.t>1.6){me.x=f.spot.x;me.z=f.spot.z;me.vx=me.vz=0;f.t=0;f.P.g.visible=f.o.kind==='raise'||!!f.o.resume;if(f.o.resume){f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;f.st='ask'}else{f.st='lay';toss()}return{x:0,z:0}}
+        const v=Math.min(3.4,d/dt);me.x+=dx/d*v*dt;me.z+=dz/d*v*dt;return{x:dx/d*v,z:dz/d*v}}
+      // holding the key skips to the question
+      if(f.o.fast&&!f.o.resume&&(f.st==='lay'||f.st==='work')){held=A.useHeld()?held+dt:0;if(held>.55){held=0;f.P.g.visible=true;f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;drops.splice(0).forEach(d=>scene.remove(d.q));f.hit=f.need;asked()}}
+      return{x:0,z:0}},
+    use(){return!F?null:F.st==='work'&&F.hit<F.need?[F.o.sew?'Stitch!':'Hammer!',press]:F.st==='ask'?['Finish the piece',press]:null},
+    // the pose for this frame, or null. Returns [pose, how much of it, tool, sinking on]
+    body(piv,M,dt){if(!F||F.st==='go'){w=lerp(w,0,Math.min(1,dt*9));if(ham&&!F)ham.visible=false;return w>.02&&last?[last,w,null,0]:null}
+      const f=F,turn=wrap(f.spot.yaw-(me.yaw||0));me.yaw=(me.yaw||0)+turn*Math.min(1,dt*12);M.yaw=me.yaw;M.piv.rotation.y=M.yaw+M.off;w=lerp(w,1,Math.min(1,dt*11));let s,give=0,tool=null;const y=(f.at.y-me.g.position.y)/TALL;
+      if(f.st==='lay'){s=reachOut(soft(0,.35,f.t)*(1-.5*soft(.7,LAY,f.t)),y+.14);if(f.t>=LAY){f.st='work';f.s=0;f.P.g.visible=true;f.P.heat=f.o.sew?0:1;if(!f.o.sew){piv.updateWorldMatrix(true,true);aim(piv)}}}
+      else if(f.st==='work'){f.s+=dt;let p;[p,give]=swing(f.s);const n=Math.floor((f.s-WIND-DROP)/LOOP)+1;if(n>f.hit&&f.hit<f.need)hit();
+        if(f.hit>=f.need){const q=f.s-(WIND+DROP+(f.need-1)*LOOP);if(q>.2)p=lerp(2,f.o.sew?1.6:0,soft(.2,.85,q));give=Math.max(0,1-q*4);if(q>.95){asked();if(!F)return null}}
+        if(f.o.sew)s=stitch(p);else{s=fix(sample('hammer',p),p);tool=ham}f.p=p}
+      else if(f.st==='ask'){const q=Math.sin(f.t*1.7)*.012;if(f.o.sew)s=stitch(1.75+q*4);else{s=sample('hammer',Math.max(0,q));tool=ham}f.p=1.75}
+      else{const u=f.st==='show'?1:soft(.1,.75,f.t);s=reachOut(1,lerp(y+.06,.72,u));s.lean=lerp(.24,-.03,u);s.head=lerp(.25,-.02,u)}
+      ham.visible=tool===ham&&w>.3;last=s;return[s,w,tool,give]},
+    // after the body is posed: the piece, what flies, the ring and the light
+    after(dt,r){k=lerp(k,F&&F.st!=='go'?1:0,1-Math.exp(-dt*2.8));if(k<.002)k=0;
+      for(let i=sparks.length;i--;){const s=sparks[i];s.t-=dt;s.v.y-=6*dt;s.q.position.addScaledVector(s.v,dt);s.q.scale.setScalar(Math.max(.001,s.s*Math.min(1,s.t*4)));if(s.t<=0){scene.remove(s.q);sparks.splice(i,1)}}
+      if(!F)return;const f=F,P=f.P;focus.set(lerp(me.x,f.at.x,.5),me.g.position.y+.98,lerp(me.z,f.at.z,.5));
+      for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.45;d.q.rotation.x+=dt*7;d.q.rotation.z+=dt*5;if(u>=1){spark(d.b,5,.9,glowOf(d.c));scene.remove(d.q);drops.splice(i,1);if(f.st==='lay'&&!P.g.visible){P.g.visible=true;P.show=P.want=0}P.bump=.5;if(!f.o.sew)P.heat=Math.min(1,P.heat+.3)}}
+      if(f.st==='work')P.heat=f.o.sew?0:Math.max(.55,P.heat-dt*.22);else if(f.st==='ask')P.heat=f.o.sew?0:lerp(P.heat,.42+Math.sin(f.t*2.2)*.07,Math.min(1,dt*2));else if(f.st!=='lay')P.heat=Math.max(0,P.heat-dt*1.4);
+      shape(P,dt);let gc='#ff8a2e',gs=P.heat*.95,go=P.heat*.7;
+      if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;if(f.o.s===8)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(.14*u));P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar(1+.3*u);
+        // it tips up toward the camera, so its shape is easy to see
+        const tip=u*(f.o.s===7||f.o.s===11?.25:f.o.s===8?1.3:.95);P.g.rotation.set(tip,f.b.yaw+u*(f.o.s<9&&f.o.s>6?1.25:.75),0,'YXZ');gc=RAR[f.r];const fl=f.st==='show'?.4:Math.max(.4*u,Math.sin(Math.min(1,f.t/.9)*Math.PI));gs=.7+fl*1.1;go=(f.r?.75:.3)*fl;
+        if(f.st==='lift'&&f.t>LIFT){f.st='show';f.t=0;B.lifted()}}
+      else if(f.o.sew&&(f.st==='work'||f.st==='ask')){// the needle in the right hand and the thread back to the cloth
+        const h=r.fist('Right'),to=f.at.clone().add(V(0,.05,0)),d=h.clone().sub(to),l=d.length();thread.visible=needle.visible=true;thread.position.copy(to);thread.scale.set(1,Math.max(.01,l-.03),1);thread.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());needle.position.copy(h).add(V(0,-.05,0))}
+      if(f.st!=='work'&&f.st!=='ask')needle.visible=thread.visible=false;
+      halo.visible=go>.02&&P.g.visible;halo.position.copy(P.g.position).add(V(0,.06,0));halo.material.color.set(gc);halo.material.opacity=go;halo.scale.setScalar(gs);
+      if(!A.dragging()&&f.st!=='go'){const c=A.camYaw;A.camYaw=c+wrap(f.b.yaw+(f.st==='lift'||f.st==='show'?-.0+1.9:1.12)-c)*Math.min(1,dt*2.6)}
+      if(f.st==='work'&&f.hit<f.need){const b=beat(),q=clamp(-b.t/LEAD,0,1),[x,y]=onScreen(f.at.clone().add(V(0,.62,0))),on=b.t>=-LEAD&&b.n<f.need;if(!on)ring.className='';else if(f.shut!==b.n)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+q*1.3).toFixed(3)})`}else ring.className=''}};
+}
