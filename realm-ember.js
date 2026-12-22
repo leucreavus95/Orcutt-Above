@@ -115,11 +115,11 @@ Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhid
 Object.assign(RL_SIDE,{
  flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:180,gems:40},open:(p,st)=>!!st.flags.met_marta},
  duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:200,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
-RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=RL_MAIN[st.main],N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n});
+RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n});
   add('marta',RL_SMOLDER[0],'npc',{...N('marta'),hot:!!(M&&M.talk==='marta')||!!(st.side.flame||{}).s&&!(st.side.flame||{}).done});
   if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),hot:rlSideOpen(p,'duel')});
   if(rlSideOpen(p,'flame'))add('flame',[RL_N.e5.x+14,RL_N.e5.y+16],'flame',{on:(st.side.flame||{}).s?1:0,to:RL_SMOLDER[0]})});
-RL_TOUCH.marta=(p,st)=>{const M=RL_MAIN[st.main],f=st.side.flame;
+RL_TOUCH.marta=(p,st)=>{const M=rlMainNow(st),f=st.side.flame;
   if(M&&M.talk==='marta'){st.flags.met_marta=1;rlStoryTick(p)}
   else if(f&&f.s&&!f.done){f.done=1;const say=rlForgeGift(p);rlScene('flameout',{end:()=>{rlSidePay(p,'flame');rlScene({talk:[['marta',say]]});rlSave(ui.sId);rl3dPush()}})}
   else rlScene({talk:[['marta',M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':rlNext(p).d]]});

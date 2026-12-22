@@ -103,6 +103,8 @@ function rlSt(p){
   }
   return st}
 const rlCampSt=(p,id)=>{const c=rlSt(p).camp;return c[id]||(c[id]={k:{}})};
+// Emberpeak and Tidecrest open together. Whoever starts at the coast gets its part of the story first.
+const rlMainNow=st=>{const a=RL_MAIN.findIndex(m=>m.id==='cold'),b=RL_MAIN.findIndex(m=>m.id==='wreck'),n=b-a,i=st.main;return RL_MAIN[st.coast&&i>=a&&i<a+2*n?a+(i-a+n)%(2*n):i]};
 // what is done in a labyrinth. The puzzles are mixed anew each time: the song's order, and how the owls stand
 // (turning owl i also turns owl i+1, so mixing with the same moves always leaves a way back).
 function rlMazeNew(o){const song=['sun','leaf','moon','star'].map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),owl=[0,0,0,0];
@@ -119,7 +121,7 @@ const rlPackLeft=(p,id)=>RL_CAMPS[id].packs.map((q,i)=>i).filter(i=>!rlCampSt(p,
 
 /* ---------- building the fights ---------- */
 // two regions open at once in Acts 2 and 3; whichever the student does second is this many levels stronger
-const RL_SECOND={e:['t8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
+const RL_SECOND={e:['t8',5],t:['e8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
 function rlPackUnits(q,lvUp){const L=q.lv+(lvUp||0);
   return q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u})}
 const rlTeamUnits=p=>p.team.filter(id=>p.heroes[id]).map(id=>rlHeroUnit(p,id));
@@ -178,7 +180,9 @@ function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
 
 /* ---------- main steps and side quests ---------- */
 function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
-  const M=RL_MAIN[st.main];if(!M||!rlMainDone(p,st,M))return;
+  if(p.clr.t0&&!p.clr.e0&&!st.coast&&(rlMainNow(st)||{}).id==='cold')st.coast=1;
+  for(const M of RL_MAIN)if(M.flag&&p.clr[M.node])st.flags[M.flag]=1;   // a key is yours the moment you win it, whatever the story is at
+  const M=rlMainNow(st);if(!M||!rlMainDone(p,st,M))return;
   st.main++;if(M.flag)st.flags[M.flag]=1;if(M.pick)st.pick={k:M.pick,n:M.n};
   rlScene(M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
   if(st.pick)rlScene({pick:1});
@@ -188,7 +192,7 @@ function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]
 const rlSideOpen=(p,k)=>{const st=rlSt(p);if(st.tut!=='done'||(st.side[k]||{}).done)return false;const Q=RL_SIDE[k];return Q.open?Q.open(p,st):k==='miller'?true:st.main>=2};
 function rlNext(p){const st=rlSt(p),t=rlTut(p);
   if(t)return[null,{n:'A Page Goes Blank',d:'Walk to Odette. She is waiting outside the library.',at:'odette'},{n:'A Page Goes Blank',d:'Walk to the slime to fight it.',at:'slime1'},{n:'A Page Goes Blank',d:'A bigger slime is coming. Use your strong skill.',at:'slime2'},{n:'A Page Goes Blank',d:'Follow the road out of the village.',at:'void'},{n:'The Miller’s Cage',d:'Clear the camp on the Meadow Path and free Bram.',at:'g1'}][t];
-  const M=RL_MAIN[st.main];if(M)return{n:M.n,d:M.d,at:rlMainAt(M),xy:M.xy};
+  const M=rlMainNow(st);if(M)return{n:M.n,d:M.d,at:rlMainAt(M),xy:M.xy};
   const N=RL_NODES.find(n=>n.t==='boss'&&!p.clr[n.id]&&rlNodeOpen(p,n.id));
   return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Try the Tower of Trials.',at:'g0'}}
 
@@ -334,18 +338,18 @@ rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getEleme
 const RL_STORYITEMS=[['key','Key to Gale Hollow'],['axe','Root-cutter axe'],['tools','Bram’s old tools'],['ch1','Lost chapter 1 of 7']];
 const rlWhere=at=>RL_N[at]?RL_N[at].n:'Orcutt Village';
 const _rlQuestView=rlQuestView;
-rlQuestView=function(s,p){const st=rlSt(p),N=rlNext(p),side=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)),re=rlRetaken(p),M=RL_MAIN[st.main];
+rlQuestView=function(s,p){const st=rlSt(p),N=rlNext(p),side=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)),re=rlRetaken(p),M=rlMainNow(st);
   const items=RL_STORYITEMS.filter(x=>st.flags[x[0]]);
-  return`<div class="rl-journal"><div class="panel stack rl-now"><p class="rl-kicker">Next step</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M&&!rlTut(p)?`<p class="muted">Reward: ${rlRwText(Object.fromEntries(Object.entries(M.rw).filter(([k])=>k!=='xp'&&k!=='set')),', ')}, ${M.rw.xp} XP each${M.pick?', and your choice of 3 gear pieces':''}${M.item?`, ${esc(M.item)}`:''}</p>`:''}<div class="row"><button class="btn pri" data-a="rlTutGo">Show me in the world</button></div></div>
-   ${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],i=(st.side[k]||{}).s?1:0;return`<div class="rl-quest"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(Q.d[Math.min(i,Q.d.length-1)])}</span><span class="muted">Near ${esc(rlWhere(Q.at))}</span></div></div>`}).join('')}${re?`<div class="rl-quest"><div class="stack" style="gap:4px"><b>Taken back: ${esc(RL_N[re].n)}</b><span class="muted">Monsters are in the camp again. Free it today for 15 gems, gold and a tome.</span></div></div>`:''}</div>`:''}
+  return`<div class="rl-journal"><div class="panel stack rl-now"><p class="rl-kicker">Next step</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M&&!rlTut(p)&&!N.side?`<p class="muted">Reward: ${rlRwText(Object.fromEntries(Object.entries(M.rw).filter(([k])=>k!=='xp'&&k!=='set')),', ')}, ${M.rw.xp} XP each${M.pick?', and your choice of 3 gear pieces':''}${M.item?`, ${esc(M.item)}`:''}</p>`:''}<div class="row"><button class="btn pri" data-a="rlTutGo">Show me in the world</button>${N.side?'<button class="btn" data-a="rlFollow" data-v="">Back to the main story</button>':''}</div></div>
+   ${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span><span class="muted">Near ${esc(rlWhere(Q.at))}. Reward: ${rlRwText(Object.fromEntries(Object.entries(Q.rw).filter(([k])=>k!=='xp')),', ')}, ${Q.rw.xp} XP each</span></div>${N.side===k?'<span class="good">Following</span>':`<button class="btn sm" data-a="rlFollow" data-v="${k}">Show me the way</button>`}</div>`}).join('')}${re?`<div class="rl-quest"><div class="stack" style="gap:4px"><b>Taken back: ${esc(RL_N[re].n)}</b><span class="muted">Monsters are in the camp again. Free it today for 15 gems, gold and a tome.</span></div></div>`:''}</div>`:''}
    ${items.length?`<div class="panel stack"><h3>Story items</h3><div class="row">${items.map(x=>`<span class="pill">${esc(x[1])}</span>`).join('')}</div></div>`:''}</div>`+(rlTut(p)?'':_rlQuestView(s,p).replace('<h3>Story quests</h3>','<h3>Quests in other lands</h3>'))};
 /* ---------- the bridge to the 3D world ---------- */
 const _rl3dData=rl3dData;
 rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
   const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=(m,o)=>({id:m[0],el:m[1],svg:rl3dSvg('m'+m[0]+m[1]+(o||''),()=>rlMonSVG(m[0],m[1],o==='b',{stage:true,elite:o==='e'}))});
   const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
-    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
-  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
+    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
+  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
   d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1]},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,svg:rl3dSvg('c-'+k,()=>rlCastSVG(k))})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;
