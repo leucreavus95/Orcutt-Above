@@ -139,7 +139,8 @@ async function nyxVolley(u,e,st,after){const F=RlFig3d,uid=u.uid,q=fxSpot(e.t[0]
 
 // night falls over the arena behind and around the fighters, then day returns
 function nyxNight(dur){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return;
-  const n=document.createElement('div');n.className='rlb-night';bg.after(n);setTimeout(()=>n.remove(),(dur+1)*1000/vSp());
+  const n=document.createElement('div');n.className='rlb-night';fxFloor();bg.after(n);   // the floor's own effects stay above the dark
+  setTimeout(()=>n.remove(),(dur+1)*1000/vSp());
   const stars=Array.from({length:26},()=>({x:vR(.03,.97),y:vR(.04,.42),s:vR(.03,.065),tw:vR(2,5),r:vR(0,6)})),moths=Array.from({length:9},()=>({x:vR(.06,.94),y:vR(.35,.8),s:vR(.035,.06),w:vR(1.2,2.4),r:vR(0,6)})),life=dur+.6;let k=0;
   fxAdd(life,0,(c,u,dt,t)=>{k=t<dur?Math.min(.8,k+dt*2.2):Math.max(0,k-dt*1.4);n.style.opacity=k;
     c.save();c.globalAlpha=k*.38;c.fillStyle='#0a0618';c.fillRect(0,0,VFX.W,VFX.H);c.restore();c.globalCompositeOperation='lighter';
@@ -155,7 +156,7 @@ async function nyxNightfall(u,e,st,after){const T=e.t.map(t=>({uid:t,...fxSpot(t
     for(const j of[3,2,1,0]){const G=Math.max(0,g-j*.05);fxPic(c,'moon',x0+(x1-x0)*G,y0+(y1-y0)*G,size*1.3*(.7+.3*Math.sin(Math.PI*Math.min(1,t*1.2)))*(.85+.3*G),{a:(t<.15?t/.15:t>.82?(1-t)/.18:1)*[1,.3,.17,.08][j],r:-.25+t*.5,d})}
     if(Math.random()<.6)fxSparks('dusk',{x:x0+(x1-x0)*g,y},2,h/1.3,{speed:1.6,life:.7,size:.08,g:.5});
     for(const q of T)if(!passed.has(q)&&(y>=q.mid-h*.15||t>=1)){passed.add(q);const sealed=after.some(o=>o.k==='fx'&&o.f==='seal'&&o.u===q.uid);
-      nyxSeal(q.x,q.y,q.h*.95,sealed?1.8:1,true);nyxCut(q.x,q.mid,q.h*1.1,{tilt:.3,life:.4,flip:d<0});nyxMoths({x:q.x,y:q.mid},5,q.m);rlbShake(false)}
+      nyxSeal(q.x,q.y,q.h*1.2,sealed?1.8:1.2,true);nyxCut(q.x,q.mid,q.h*1.1,{tilt:.3,life:.4,flip:d<0});nyxMoths({x:q.x,y:q.mid},5,q.m);rlbShake(false)}
     if(passed.size===T.length)res(true)}))}
 
 /* ---------- Kai: renbattle/kai.html and kai-fx3d.js ---------- */
