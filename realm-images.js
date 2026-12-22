@@ -431,13 +431,13 @@ function artDraw(cv,now){
   const P=artPose(st,now,speed),E=RL_EL[RL_H[id].el],t=(now+st.ph)/1000;
   const sc=cw/AW,buf=st.buf;if(buf.width!==cw||buf.height!==ch){buf.width=cw;buf.height=ch}
   const g=buf.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(sc,0,0,sc,-AX0*sc,-AY0*sc);
-  const strips=(im,alpha)=>{const iw=im.naturalWidth,ih=im.naturalHeight,k=(s===2?238:224)/F0.h*iw/F0.w,ky=k*P.sy;g.globalAlpha=alpha;
+  const strips=(im,alpha)=>{const iw=im.naturalWidth,ih=im.naturalHeight,k=(s===2?238:224)/F0.h*iw/F0.w,ky=k*P.sy;g.save();g.globalAlpha=alpha;if(dir<0){g.translate(240,0);g.scale(-1,1)} // enemies face left
     // k converts file pixels to sprite units; the anchor (ax,ay) between the feet lands on (120,228)
     const ax=F0.ax*iw/F0.w,ay=F0.ay*ih/F0.ih,fh=F0.h*iw/F0.w;
     for(let i=0;i<STRIPS;i++){const sy0=i*ih/STRIPS,sy1=(i+1)*ih/STRIPS,v=Math.max(0,(ay-(sy0+sy1)/2)/fh),y0=228-(ay-sy0)*ky,y1=228-(ay-sy1)*ky,
-      cape=v<.55?Math.sin(Math.PI*v/.55):0,off=dir*P.lean*Math.pow(Math.min(v,1.2),1.3)+P.sway*Math.sin(t*1.7+v*4)*cape+P.drift*v*v,
+      cape=v<.55?Math.sin(Math.PI*v/.55):0,off=P.lean*Math.pow(Math.min(v,1.2),1.3)+P.sway*Math.sin(t*1.7+v*4)*cape+P.drift*v*v,
       sx=P.sx*(1+P.chest*Math.exp(-Math.pow((v-.68)/.12,2)));
-      g.drawImage(im,0,sy0,iw,sy1-sy0+.6,120-ax*k*sx+off,y0,iw*k*sx,y1-y0+.7)}};
+      g.drawImage(im,0,sy0,iw,sy1-sy0+.6,120-ax*k*sx+off,y0,iw*k*sx,y1-y0+.7)}g.restore()};
   const Hs=s===2?238:224,frame=(f,al,fi)=>{const im=artImg(f.src),k=Hs/f.h*(1+(P.pulse||0));g.save();g.globalAlpha=al*(veil&&fi!==2?.5:1);g.translate(120-dir*7*(P.kick||0),228);g.scale(dir*k,k);g.drawImage(im,-f.ax,-f.ay);g.restore()};
   if(F3){if(veil)g.globalAlpha=.6;g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)}
   else if(P.seq)P.seq.forEach(([i,al])=>{if(al<=0)return;if(i<0)strips(img,al);else if(i>=10){const C=st.cut&&st.cut[i-10],F=FR[i-10];if(C&&C.b){const im=artImg(C.b);if(im)frame(Object.assign({},F,{src:C.b}),al,i-10);else frame(F,al,i-10)}}else frame(FR[i],al,i)});else strips(img,1);g.globalAlpha=1;
@@ -505,11 +505,15 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
 
 /* ---------- painted battle backgrounds ----------
    Add art/bg-<kind>.webp and list it here. Kinds: wind, fire, water,
-   light, dark, arena, archive. Any kind not listed keeps its drawing. */
-const RL_BGART={};
+   light, dark, arena, archive. Any kind not listed keeps its drawing.
+   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses), 16:9,
+   with the back edge of the floor a little above the middle, where the back row stands. */
+const RL_BGART={wind:'art/bg-wind.webp'};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="background-image:url('${f}')" aria-hidden="true"></div>`};
-  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-size:cover;background-position:center 70%}`;document.head.appendChild(st)})();
+  return`<div class="rl-bgart" style="background-image:url('${f}'),linear-gradient(#9fcbe2,#cfe3cf 40%,#8f9a5c 46%,#a8925f)" aria-hidden="true"></div>`};
+  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-size:cover;background-position:center}
+.rlb-bg:has(.rl-bgart){inset:-2%;height:auto}
+.rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}`;document.head.appendChild(st)})();
 
 /* ---------- Kael's magic ---------- */
 // skill 1: a spinning compass rose that curves to the target, drawing a dotted map route

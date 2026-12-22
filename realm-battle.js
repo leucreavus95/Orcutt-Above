@@ -124,11 +124,21 @@ function vfxHeal(x,y){for(let i=0;i<16;i++)vfxP({x:x+vR(-30,30),y:y+vR(0,40),vy:
 function vfxAura(x,y,col,up){for(let i=0;i<10;i++)vfxP({x:x+vR(-34,34),y:y+(up?vR(10,60):vR(-80,-30)),vy:up?vR(-130,-70):vR(50,110),life:vR(.5,.8),s:vR(5,8),c:col,shape:up?'arrowU':'arrowD',glow:true})}
 
 /* ---------- stage layout ---------- */
-const RL_FORM={a:[[37,89],[31,61],[19,92],[13,64]],e:[[63,89],[69,61],[81,92],[87,64]],boss:[[79,88],[61,62],[60,93],[90,60]]};
-function rlUnitPos(B,u){const side=B.side[u.side],i=side.indexOf(u);if(u.side===0)return RL_FORM.a[i]||[25,75];const hasBoss=side.some(x=>x.boss);if(hasBoss){const order=[side.find(x=>x.boss),...side.filter(x=>!x.boss)];return RL_FORM.boss[order.indexOf(u)]||[70,75]}return RL_FORM.e[i]||[75,75]}
-function rlbUnitEl(B,u,enter){const[x,y]=rlUnitPos(B,u),sc=(.8+(y-55)*.011)*(u.boss?1.5:u.elite?1.15:1),hero=u.kind==='hero';
-  const spr=hero?rlHeroBody(u.id):rlMonSVG(u.id,u.el,u.boss,{stage:true});
-  return`<div class="rlb-u ${u.side?'e':'a'}${hero?' hero':' mon'}${u.boss?' rlboss':''}${enter?' enter':''}" id="rlu-${u.uid}" data-a="rlbTarget" data-v="${u.uid}" style="left:${x}%;top:${y}%;--s:${sc.toFixed(3)};z-index:${Math.round(y)};--d:-${(Math.random()*3).toFixed(2)}s"><div class="rlb-ring"></div><div class="rlb-shadow"></div><div class="rlb-spr live">${spr}</div><div class="rlb-tag"><div class="rlb-nm">${rlElChip(u.el)}<b>${esc(u.name)}</b><span class="num">${u.lv}</span></div><div class="rlb-hp"><i class="hp"></i><i class="sh"></i><span class="num"></span></div><div class="rlb-chips"></div></div></div>`}
+// Where each fighter's feet go, in percent of the unit area: [x, y] on a wide screen, then [x, y] on an upright phone.
+// The list follows team order: front row first (nearest the enemy), then the back row. Enemies are the mirror image.
+const RL_FORM={
+  1:[[32,78,28,70]],
+  2:[[27,92,32,84],[38,60,26,56]],
+  3:[[28,95,34,92],[40,59,34,56],[15,76,15,74]],
+  4:[[27,97,35,95],[39,59,33,59],[11,88,14,77],[21,53,14,41]],
+  boss:[[74,84,73,82],[60,54,60,47],[57,97,60,100],[91,56,87,46]]};
+function rlUnitPos(B,u){const side=B.side[u.side],boss=side.find(x=>x.boss);
+  if(u.side&&boss){const q=[boss,...side.filter(x=>x!==boss)];return RL_FORM.boss[q.indexOf(u)]||RL_FORM.boss[0]}
+  const F=RL_FORM[Math.min(4,side.length)]||RL_FORM[4],[x,y,px,py]=F[side.indexOf(u)]||F[0];
+  return u.side?[100-x,y,100-px,py]:[x,y,px,py]}
+// position and size as CSS variables; fighters further back are a little smaller
+function rlUnitStyle(B,u){const[x,y,px,py]=rlUnitPos(B,u),sc=(.86+(y-55)*.005)*(u.boss?1.5:u.elite?1.12:1);
+  return`--x:${x};--y:${y};--px:${px};--py:${py};--s:${sc.toFixed(3)};--d:-${(Math.random()*3).toFixed(2)}s`}
 
 /* ---------- replacements for the card display ---------- */
 function rlBattleShell(s,p){const R=rlUI(),b=R.b,kind=rlStageKind(b.ctx);
@@ -156,7 +166,8 @@ function rlbShake(big){const c=document.getElementById('rlb-cam');if(!c||STILL)r
 function rlbBanner(text,col){const box=document.getElementById('rlb-floats');if(!box)return;const w=document.createElement('div');w.className='rlb-ult';w.style.setProperty('--uc',col);w.innerHTML=`<span>${esc(text)}</span>`;box.appendChild(w);setTimeout(()=>w.remove(),1100)}
 function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','papergolem','slime','owl'].includes(u.id)}
 async function rlbPlay(ev){
-  const b=rlUI().b,B=b.B;let lastEl='light';
+  const b=rlUI().b;if(!b)return; // the player left in the middle of a turn
+  const B=b.B;let lastEl='light';
   for(const e of ev){
     if(!rlUI().b)return;
     if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbSync();
@@ -211,16 +222,17 @@ window.addEventListener('resize',()=>{if(VFX.cv)vfxSize()});
 /* ---------- styles ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 .rlb-u.iced .rlb-spr{filter:grayscale(.75) brightness(1.22) contrast(.92) drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px #8fd0ff)}
-.rlb-stage{position:relative;isolation:isolate;height:clamp(300px,min(48vw,calc(100dvh - 250px)),540px);border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 60px -30px #000;background:#120f19;user-select:none}
+.rlb{position:fixed;inset:0;z-index:45;display:block;background:#120f19;--rt:64px;--rb:112px}
+html:has(#rlb){overflow:hidden}
+.rlb-stage{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#120f19;user-select:none}
 .rlb-cam{position:absolute;inset:0;transform-origin:50% 70%}
-.rlb-bg{position:absolute;inset:-3%}.rlb-bg svg{width:100%;height:100%;display:block}
-.rlb-units{position:absolute;inset:0}
+.rlb-bg{position:absolute;left:-3%;right:-3%;top:-42%;height:146%}.k-wind .rlb-bg{top:-24%;height:128%}.rlb-bg svg{width:100%;height:100%;display:block}
+.rlb-units{position:absolute;inset:var(--rt) 0 var(--rb);container-type:size}
 #rlb-vfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:150}
 .rlb-floats{position:absolute;inset:0;pointer-events:none;z-index:200}
 .rlb-dim{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,transparent 20%,rgba(0,0,0,.65));opacity:0;pointer-events:none;z-index:140}
 .rlb-dim.on{animation:rlDim 1.3s ease-out}@keyframes rlDim{15%,60%{opacity:1}100%{opacity:0}}
-.rlb-u{position:absolute;height:calc(31% * var(--s));aspect-ratio:200/360;transform:translate(-50%,-100%);cursor:default}
-.rlb-u.mon{aspect-ratio:200/220;height:calc(25% * var(--s))}
+.rlb-u{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);z-index:var(--y);--h:min(41cqh,20cqw);height:calc(var(--h)*var(--s));aspect-ratio:1/1;transform:translate(-50%,-100%);cursor:default}
 .rlb-spr{position:absolute;inset:0;transition:transform .22s cubic-bezier(.3,.7,.3,1),filter .3s,opacity .5s}
 .rlb-spr svg{width:100%;height:100%;display:block;overflow:visible}
 .rlb-u.e .rlb-spr svg{transform:scaleX(-1)}
@@ -235,7 +247,7 @@ window.addEventListener('resize',()=>{if(VFX.cv)vfxSize()});
 .rlb-u.targetable{cursor:pointer}.rlb-u.targetable .rlb-ring{opacity:1;border-color:#ff4d6d;box-shadow:0 0 18px #ff4d6d;animation:rlRing .9s ease-in-out infinite}
 .rlb-u.targetable:hover .rlb-spr{filter:brightness(1.25) drop-shadow(0 0 10px #ff4d6d)}
 @keyframes rlRing{50%{transform:scale(1.08)}}
-.rlb-tag{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);width:max(110px,90%);display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.rlb-tag{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);width:clamp(64px,58%,130px);display:flex;flex-direction:column;gap:2px;pointer-events:none}
 .rlb-nm{opacity:0;transition:opacity .15s;display:flex;gap:4px;align-items:center;justify-content:center;font-size:12px;line-height:1;text-shadow:0 1px 3px #000;white-space:nowrap}.rlb-nm b{overflow:hidden;text-overflow:ellipsis;max-width:110px}.rlb-nm .rl-elc{width:15px;height:15px}.rlb-nm .rl-elc svg{width:10px;height:10px}.rlb-nm .num{opacity:.75}
 .rlb-hp{position:relative;height:10px;background:#2a0d14;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.7);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .rlb-hp .hp{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#5ef0b0,#1f9d6a);transition:width .35s}.rlb-hp .hp.low{background:linear-gradient(180deg,#ff8a9a,#c42a44)}
@@ -244,7 +256,7 @@ window.addEventListener('resize',()=>{if(VFX.cv)vfxSize()});
 .rlb-hp span{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:800;text-shadow:0 1px 2px #000;line-height:1}
 .rlb-u.turn .rlb-nm,.rlb-u.targetable .rlb-nm,.rlb-u:hover .rlb-nm,.rlb-u.rlboss .rlb-nm{opacity:1}
 .rlb-chips{display:flex;gap:2px;justify-content:center;flex-wrap:wrap;min-height:14px}.rlb-chips .rl-fxc{font-size:9px;line-height:11px;padding:0 3px}
-.rlb-u.rlboss .rlb-tag{width:max(150px,70%)}.rlb-u.rlboss .rlb-hp{height:14px}
+.rlb-u.rlboss .rlb-tag{width:clamp(110px,62%,240px)}.rlb-u.rlboss .rlb-hp{height:14px}
 .rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) both}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) both}
 @keyframes rlEnterL{from{transform:translateX(-160%);opacity:0}}@keyframes rlEnterR{from{transform:translateX(160%);opacity:0}}
 .rlb-spr.dash{transform:translate(var(--dx),var(--dy)) scale(1.08)!important;animation:none!important;z-index:300}
@@ -266,6 +278,8 @@ window.addEventListener('resize',()=>{if(VFX.cv)vfxSize()});
 .rlb-ult span{font-family:var(--display);font-size:clamp(28px,5vw,52px);letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:6px 40px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--uc) 70%,#000),transparent);text-shadow:0 0 20px var(--uc)}
 @keyframes rlUlt{0%{transform:translateX(-40%) skewX(-12deg);opacity:0}20%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateX(30%);opacity:0}}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:60px;color:#fff;text-shadow:0 0 30px #000,0 4px 0 #000;animation:rlBanner 1.3s ease-out forwards}
-@media(max-width:700px){.rlb-stage{height:70vw;min-height:290px}.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-tag{width:max(48px,105%)}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips .rl-fxc i{display:none}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
+@media(max-aspect-ratio:1/1){.rlb{--rt:124px;--rb:168px}.rlb-u{left:calc(var(--px)*1%);top:calc(var(--py)*1%);z-index:var(--py);--h:min(27cqh,42cqw)}.rlb-bg{top:-66%;height:170%}.k-wind .rlb-bg{top:-54%;height:158%}}
+@media(max-height:500px){.rlb{--rt:52px;--rb:90px}}
+@media(max-width:700px){.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips .rl-fxc i{display:none}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rlb *{animation:none!important;transition:none!important}}
 `;document.head.appendChild(st)})();

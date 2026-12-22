@@ -116,7 +116,7 @@ function rlDecor(r,x,y,s,rnd){
 function rlMapBase(){
   if(RLU.map)return RLU.map;
   let s=`<defs><radialGradient id="rlsea" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#16314f"/><stop offset="1" stop-color="#081322"/></radialGradient><pattern id="rlwav" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 15 Q15 5 30 15 T60 15" stroke="#2a5a8a" stroke-width="1.2" fill="none" opacity=".35"/></pattern><filter id="rlsoft"><feGaussianBlur stdDeviation="8"/></filter><pattern id="rlfog" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#0b0a10"/><rect width="2" height="16" fill="#1f1b27"/></pattern></defs>
-  <rect x="-400" y="-400" width="2800" height="2200" fill="url(#rlsea)"/><rect x="-400" y="-400" width="2800" height="2200" fill="url(#rlwav)"/>`;
+  <rect x="-400" y="-800" width="2800" height="2600" fill="url(#rlsea)"/><rect x="-400" y="-800" width="2800" height="2600" fill="url(#rlwav)"/>`;
   const regs={};for(const r in RL_REG){const ids=RL_NODES.filter(n=>n.reg===r).map(n=>n.id);regs[r]=rlBlob(ids,r==='a'?80:105)}
   for(const r in regs){const b=regs[r],R=RL_REG[r],E=RL_EL[R.el];
     s+=`<path d="${b.d}" fill="#000" opacity=".45" transform="translate(10 16)" filter="url(#rlsoft)"/><path d="${b.d}" fill="${R.tint}" stroke="${shade(R.tint,.3)}" stroke-width="5"/><path d="${b.d}" fill="${E.c}" opacity=".08"/>`;
@@ -206,7 +206,7 @@ const rl3dSvg=(k,f)=>RL3.svg[k]||(RL3.svg[k]=f());
 // a creature's look for the 3D world: its painting when it has one, else its drawing
 function rl3dHero(id,lv){if(typeof RL_ART!=='undefined'&&RL_ART[id]){const F=RL_ART[id].f[crStage(lv)];if(F&&F.src)return{img:F.src}}
   return{svg:rl3dSvg('h'+id+lv,()=>typeof rlHeroBody==='function'&&!(typeof RL_ART!=='undefined'&&RL_ART[id])?rlHeroBody(id,lv):rlHeroSVG(id,{motes:false}))}}
-const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',a:'#d8c8a0'};
+const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',s:'#b7c6d6',a:'#d8c8a0'};
 function rl3dData(){
   const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
   for(const r in RL_REG){const R=RL_REG[r];regs[r]={n:R.n,el:R.el,lv:R.lv,open:rlRegOpen(p,r),req:R.req.map(id=>RL_N[id].n).join(' and '),poly:base.regs[r].poly};
@@ -772,9 +772,8 @@ const REALM_TCHANGE={
 .rl-qs{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}@media(max-width:900px){.rl-qs{grid-template-columns:1fr}}
 .rl-quest{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.03)}.rl-quest.ready{background:rgba(255,214,10,.08);box-shadow:inset 0 0 0 1px rgba(255,214,10,.4)}.rl-quest.done{opacity:.55}
 /* battle */
-.rlb{display:flex;flex-direction:column;gap:10px}
-.rlb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rlb-top b{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;font-weight:400}
-.rlb-order{display:flex;gap:6px;align-items:center;min-height:40px}.rlb-oc{width:34px;border-radius:6px;overflow:hidden;border:2px solid #4aa8ff}.rlb-oc.e{border-color:#ff4d6d}.rlb-oc:first-of-type{width:44px;box-shadow:0 0 12px #ffd60a}
+.rlb-top{position:absolute;top:0;left:0;right:0;z-index:4;padding:12px 18px 26px;background:linear-gradient(180deg,rgba(10,8,16,.78),transparent);color:#fff;pointer-events:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rlb-order .muted{color:#fff;text-shadow:0 1px 4px #000}.rlb-top>*{pointer-events:auto}.rlb-top .muted{color:#d9d3e4}.rlb-top b{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;font-weight:400}
+.rlb-order{position:absolute;z-index:5;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;min-height:40px}.rlb-oc{width:34px;border-radius:6px;overflow:hidden;border:2px solid #4aa8ff}.rlb-oc.e{border-color:#ff4d6d}.rlb-oc:first-of-type{width:44px;box-shadow:0 0 12px #ffd60a}
 .rlb-field{position:relative;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;padding:18px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(70% 60% at 50% 100%,color-mix(in srgb,var(--elc) 30%,transparent),transparent 70%),radial-gradient(120% 80% at 50% 0%,#2a2340,#120f19);overflow:hidden;min-height:320px}
 .rlb-field::before{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(0,0,0,.4)),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 60px);transform:perspective(400px) rotateX(55deg);transform-origin:bottom;pointer-events:none}
 .rlb-vs{font-family:var(--display);font-size:30px;color:rgba(255,255,255,.18)}
@@ -805,9 +804,9 @@ const REALM_TCHANGE={
 .rlb-float.crit{color:#ffb800;font-size:30px}.rlb-float.dmg{color:#fff}.rlb-float.dot{color:#ff8a3d;font-size:18px}.rlb-float.heal{color:#5ef0b0}.rlb-float.buff{color:#7ab8ff;font-size:15px}.rlb-float.debuff{color:#ff7a8f;font-size:15px}.rlb-float.adv{color:#ffd60a;font-size:13px;top:40%}.rlb-float.weak{color:#a69fb0;font-size:13px;top:40%}.rlb-float.muted{color:#a69fb0;font-size:14px}.rlb-float.name{color:#ffd60a;font-size:15px;top:-6px;font-family:var(--body);font-weight:800}
 @keyframes rlRise{0%{transform:translateY(8px) scale(.7);opacity:0}15%{transform:translateY(0) scale(1.1);opacity:1}100%{transform:translateY(-34px);opacity:0}}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:56px;color:#fff;text-shadow:0 0 30px var(--elc);z-index:5;animation:rlBanner 1.3s ease-out forwards;pointer-events:none}@keyframes rlBanner{0%{transform:scale(1.6);opacity:0}20%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
-.rlb-panel{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),#1a1721;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px}
-.rlb-stage:has(+.rlb-panel.skillbar){border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}
-.rlb-panel.skillbar{display:flex;align-items:center;gap:14px;min-height:78px;padding:9px 12px;border-radius:0 0 16px 16px;border-top:0;margin-top:-10px;position:relative;z-index:3}
+.rlb-panel{position:absolute;z-index:6;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:rgba(22,19,29,.88);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 18px;box-shadow:0 18px 40px -18px #000}
+.rlb-panel.skillbar{display:flex;align-items:center;gap:14px;min-height:78px;padding:9px 12px;width:min(980px,calc(100% - 24px))}
+.rlb-panel:has(.rlb-res){top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(680px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:22px;background:rgba(22,19,29,.95);box-shadow:0 0 0 100vmax rgba(10,8,16,.55)}
 .rlb-who{display:flex;gap:10px;align-items:center;flex:0 0 auto;min-width:0;max-width:240px}.rlb-who .rl-pframe{width:52px;flex:0 0 auto}
 .rlb-hint{display:flex;flex-direction:column;gap:2px;min-width:0}.rlb-hint b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rlb-hint span{font-size:13px;color:var(--muted)}
 .rlb-hint.wide{flex:1;align-items:center;text-align:center}
@@ -823,6 +822,7 @@ const REALM_TCHANGE={
 .rlb-skills .rlb-sk:last-child .tip{left:auto;right:0;transform:translate(0,4px)}.rlb-skills .rlb-sk:last-child:hover .tip,.rlb-skills .rlb-sk:last-child.on .tip,.rlb-skills .rlb-sk:last-child:focus-visible .tip{transform:none}
 .rlb-mathov{position:absolute;inset:0;z-index:400;display:grid;place-items:center;padding:14px;background:rgba(10,8,16,.55);backdrop-filter:blur(2px);animation:rlbOvIn .18s ease-out}
 .rlb-mathov .rlb-math{width:min(560px,100%);max-height:100%;overflow:auto;background:#1a1721f2;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;box-shadow:0 20px 50px -20px #000}
+.rlb:has(.rlb-mathov) .rlb-panel{visibility:hidden}
 .rlb-mathov .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rlb-mathov .rlb-math>.muted{font-size:12px;margin:0}
 .rlb-sk.ic{padding-left:64px}.rlb-sk.ic .rl-skic{position:absolute;left:8px;top:50%;transform:translateY(-50%)}
 .rlb-sk.ic kbd{left:42px;top:auto;bottom:4px;transform:none;width:16px;height:16px;font-size:9.5px;background:#0f0c14d9}
@@ -832,6 +832,9 @@ const REALM_TCHANGE={
 @keyframes rlbOvIn{from{opacity:0}to{opacity:1}}
 .rlb-mathov.sheet{position:fixed;inset:0;z-index:1000;place-items:end center;padding:0;background:rgba(10,8,16,.45)}.rlb-mathov.sheet .rlb-math{border-radius:18px 18px 0 0;max-height:82vh;padding:14px 14px calc(14px + env(safe-area-inset-bottom));animation:rlbUp .2s ease-out}
 @keyframes rlbUp{from{transform:translateY(30px)}to{transform:none}}
+@media(max-width:1000px){.rlb-order{top:58px;left:14px;transform:none;min-height:0}.rlb-oc{width:28px}.rlb-oc:first-of-type{width:34px}.rlb-top{padding:10px 12px 24px;flex-wrap:nowrap;gap:8px}.rlb-top b{font-size:18px}}
+@media(max-width:700px) and (min-height:501px){.rlb-top{flex-wrap:wrap;row-gap:6px}.rlb-top>*{flex:1 0 100%}.rlb-top .row{justify-content:space-between}.rlb-order{top:88px;left:12px}}
+@media(max-height:500px){.rlb-top{padding:6px 12px 14px}.rlb-order{top:34px;left:12px;gap:4px}.rlb-oc,.rlb-oc:first-of-type{width:22px}.rlb:has(.rlb-mathov) :is(.rlb-top,.rlb-order){visibility:hidden}.rlb-mathov{padding:6px}.rlb-mathov .q{padding:8px}.rlb-panel{bottom:6px}.rlb-panel.skillbar{min-height:0;padding:5px 8px}.rlb-sk{min-height:46px}.rlb-top b{font-size:16px}}
 @media(max-width:700px){.rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px;padding:8px}.rlb-who{max-width:none}.rlb-who .rl-pframe{width:38px}.rlb-sk{padding:7px 6px 7px 8px;min-height:52px}.rlb-sk kbd{display:none}.rlb-sk b{font-size:12.5px}.rlb-sk .st{font-size:11px}.rlb-sk .tip{width:min(86vw,300px)}.rlb-mathov .choices{grid-template-columns:1fr}.rlb-field{grid-template-columns:1fr;padding:10px;min-height:0}.rlb-vs{display:none}.rlb-side.e{order:-1}.rlb-side{gap:6px}.rlu{grid-template-columns:44px minmax(0,1fr);gap:6px;padding:5px}.rlu.boss{grid-template-columns:64px minmax(0,1fr)}.rlu-name{font-size:13px}.rlu-name .muted{display:none}}
 .rlb-math{display:flex;flex-direction:column;gap:10px}.rlb-math .q{padding:16px}
 .rlb-mt{height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}.rlb-mt i{display:block;height:100%;background:#ffd60a}
