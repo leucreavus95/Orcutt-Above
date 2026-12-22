@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221935';
-import {fuse} from './realm-light.js?v=202612221935';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221935';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221935';
-import {shelvesOf} from './realm-shelves.js?v=202612221935';
+import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221951';
+import {fuse} from './realm-light.js?v=202612221951';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221951';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221951';
+import {shelvesOf} from './realm-shelves.js?v=202612221951';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -33,7 +33,13 @@ export function makeCamps(A,spots){
   const{THREE,scene,mat,me,say,B}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=true;q.receiveShadow=true;return q};
   const wood=mat('#7a5634',{flatShading:true}),dark=mat('#4a3424',{flatShading:true});
   [wood,dark].forEach(m=>A.seeThrough(m,A.NEAR_CAMP));A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));
-  const flame=()=>{const f=new THREE.Group();f.add(new THREE.Mesh(new THREE.ConeGeometry(.42,1.1,7),new THREE.MeshBasicMaterial({color:'#ff8a2a'})),new THREE.Mesh(new THREE.ConeGeometry(.22,.7,6),new THREE.MeshBasicMaterial({color:'#ffe07a'})));f.children[0].position.y=.55;f.children[1].position.y=.42;f.children[1].scale.setScalar(1.15);return f};
+  // a fire: tongues that lean out and curl back in, yellow at the bottom and red at the tips
+  let fireGeo;const fireM=new THREE.MeshBasicMaterial({vertexColors:true}),flame=()=>{if(!fireGeo){const p=[],col=[],C=[['#fff0a0',0],['#ffc93a',.25],['#ff8a24',.6],['#e8481c',1]].map(([c,t])=>[new THREE.Color(c),t]),K=new THREE.Color();
+      for(const[a,out,h,r]of[[0,0,1.25,.3],[.4,.2,.85,.2],[1.75,.22,1,.21],[2.9,.2,.7,.19],[4.1,.22,.95,.21],[5.3,.21,.76,.19]]){const g=new THREE.LatheGeometry([[0,0],[.75,.06],[1,.2],[.86,.4],[.55,.63],[.24,.84],[0,1]].map(([x,y])=>new THREE.Vector2(x*r,y*h)),7).toNonIndexed(),v=g.attributes.position;
+        for(let i=0;i<v.count;i++){const t=v.getY(i)/h,o=out*(1+.5*Math.sin(t*2.6))+Math.sin(t*5+a)*.07*t;p.push(v.getX(i)+Math.sin(a)*o,v.getY(i),v.getZ(i)+Math.cos(a)*o);
+          const q=t*h/1.1,n=Math.max(1,C.findIndex(c=>c[1]>=q)),[A0,t0]=C[n-1],[B0,t1]=C[n];K.copy(A0).lerp(B0,Math.min(1,(q-t0)/(t1-t0)));col.push(K.r,K.g,K.b)}}
+      fireGeo=new THREE.BufferGeometry();fireGeo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));fireGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3))}
+    const f=new THREE.Group();f.add(new THREE.Mesh(fireGeo,fireM));return f};
   const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
   const sign=(t,s,c,w)=>{const L=A.labelTex(t,s,c),q=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));q.scale.set(w,w/L.a,1);q.renderOrder=5;return q};
 
@@ -79,7 +85,9 @@ export function makeCamps(A,spots){
 
   /* ---------- fire barrels ----------
      Kicked away from the student, a barrel rolls until it meets something. A pack it meets starts its fight hurt and burning. */
-  const barrel=()=>{const g=new THREE.Group(),b=new THREE.Group(),w=mat('#a8432c'),i=mat('#3c3f46');b.add(G(new THREE.CylinderGeometry(.42,.42,1.05,12),w,0,0,0));for(const y of[-.34,.34])b.add(G(new THREE.CylinderGeometry(.45,.45,.09,12),i,0,y,0));for(const y of[-.54,.54])b.add(G(new THREE.CylinderGeometry(.34,.34,.03,10),new THREE.MeshBasicMaterial({color:'#ffb03a'}),0,y,0));b.position.y=.55;g.add(b);g.userData.b=b;return g};
+  const barrel=()=>{const g=new THREE.Group(),b=new THREE.Group(),w=mat('#a8432c'),i=mat('#3c3f46');
+    A.prop('camp-barrel',m=>{if(m){const q=new THREE.Mesh(A.partOf(m),A.propMat('camp-barrel',m,'#ff8a6a'));q.position.y=-.525;q.castShadow=true;b.add(q);return}
+      b.add(G(new THREE.CylinderGeometry(.42,.42,1.05,12),w,0,0,0));for(const y of[-.34,.34])b.add(G(new THREE.CylinderGeometry(.45,.45,.09,12),i,0,y,0))});for(const y of[-.54,.54])b.add(G(new THREE.CylinderGeometry(.34,.34,.03,10),new THREE.MeshBasicMaterial({color:'#ffb03a'}),0,y,0));b.position.y=.55;g.add(b);g.userData.b=b;return g};
   function standUp(c,b){b.x=b.x0;b.z=b.z0;b.v=null;b.gone=false;b.m.visible=true;b.m.position.set(b.x,0,b.z);b.m.rotation.set(0,0,0);b.m.userData.b.rotation.set(0,0,0);if(b.solid)A.dropSolid(b.solid);b.solid=A.solidC(...at(c,b.x,b.z),.42)}
   const booms=[];function boom(x,y,z){const g=new THREE.Group();g.position.set(x,y+.7,z);for(let i=0;i<12;i++){const q=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,0),new THREE.MeshBasicMaterial({color:['#ffd23a','#ff8a2a','#ff5a1a','#6a5650'][i%4],transparent:true}));q.userData.d=[Math.sin(i*2.4)*(.6+i%3*.4),.5+i%4*.35,Math.cos(i*2.4)*(.6+i%3*.4)];g.add(q)}scene.add(g);booms.push({g,t:0})}
   const aim=(()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.75,depthWrite:false});for(let i=0;i<5;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.24-i*.02,3).rotateX(-Math.PI/2),m);q.rotation.y=-Math.PI/2;q.position.set(0,.14,1+i*.85);g.add(q)}g.visible=false;scene.add(g);return g})();
@@ -175,7 +183,7 @@ export function makeCamps(A,spots){
   function chill(c,dt,now,quiet){const D=c.D,raid=c.open&&!c.wait&&!D.done,[lx,lz]=local(c,me.x,me.z),dp=depth(c.k.poly,lx,lz),inn=raid&&dp>-.3;
     if(D.gust&&!quiet&&(inn||c.gt))c.gt=(c.gt+dt)%GUST;const warn=D.gust&&c.gt>GUST-3.6&&c.gt<GUST-2.6,blow=D.gust&&c.gt>=GUST-2.6;
     if(blow&&c.heat.some(h=>h.t>0)){c.heat.forEach(h=>h.t=0);if(inn)say('The wind blows the fires out.',2200)}
-    for(const h of c.heat){if(h.t>0&&!quiet)h.t=Math.max(0,h.t-dt);const on=D.done||h.t>0,{f,glow}=h.m.userData;f.visible=glow.visible=on;f.scale.setScalar((D.done?1:.45+.55*Math.min(1,h.t/5))*(1+Math.sin(now*.02+h.x)*.1));glow.material.opacity=.18+.14*Math.min(1,h.t/5)}
+    for(const h of c.heat){if(h.t>0&&!quiet)h.t=Math.max(0,h.t-dt);const on=D.done||h.t>0,{f,glow}=h.m.userData;f.visible=glow.visible=on;h.m.userData.lit(on);f.scale.setScalar((D.done?1:.45+.55*Math.min(1,h.t/5))*(1+Math.sin(now*.02+h.x)*.1));glow.material.opacity=.18+.14*Math.min(1,h.t/5)}
     for(const P of c.packs)if(P.lure&&(P.gone||P.lure.t<=0))unlure(P);
     if(!quiet){const hot=nearFire(c,lx,lz);c.warm=Math.max(0,Math.min(1,c.warm+(hot?.4:!inn?.5:-(blow?2.4:1)/COLD)*dt))}
     if(inn&&!c.told){c.told=1;say(D.gust?'The wind howls up here. It will blow out every fire you light, so light one when it has just been.':'It is bitterly cold. Light the fire bowls and warm up between fights.',4600)}
@@ -219,14 +227,16 @@ export function makeCamps(A,spots){
     c.fire=flame();c.fire.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(c.fire);A.solidC(...at(c,...c.fireAt),.5);
     {const f=A.piece('campfire');f.scale.setScalar(1.25);f.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(f)}
     // the cage with someone in it, and the camp chest
-    c.cage=c.k.cage;const cg=new THREE.Group();cg.position.set(c.cage[0],0,c.cage[1]);cg.add(G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,.08,0),G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,2.5,0));
-    for(let i=0;i<=6;i++)for(const z of[-1.05,1.05])if(!(z>0&&i>1&&i<5))cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),-1.25+i*.416,1.3,z));for(const x of[-1.25,1.25])for(let i=1;i<5;i++)cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),x,1.3,-1.05+i*.42));
-    c.cdoor=new THREE.Group();c.cdoor.position.set(-.62,0,1.05);for(let i=0;i<4;i++)c.cdoor.add(G(new THREE.CylinderGeometry(.05,.05,2.3,5),mat('#5a5a62'),i*.4,1.3,0));cg.add(c.cdoor);g.add(cg);A.solidB(...at(c,...c.cage),2.7,2.3,c.rot);
+    c.cage=c.k.cage;const cg=new THREE.Group();cg.position.set(c.cage[0],0,c.cage[1]);c.cdoor=new THREE.Group();c.floor=.3;c.cdoor.position.set(-.65,.24,1.01);
+    A.prop('camp-cage',m=>{if(m){cg.add(A.piece('camp-cage'));A.prop('camp-cagedoor',d=>{if(d)A.propMat('camp-cagedoor',d).side=THREE.DoubleSide});c.cdoor.add(A.piece('camp-cagedoor'));return}
+      c.floor=.16;cg.add(G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,.08,0),G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,2.5,0));
+      for(let i=0;i<=6;i++)for(const z of[-1.05,1.05])if(!(z>0&&i>1&&i<5))cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),-1.25+i*.416,1.3,z));for(const x of[-1.25,1.25])for(let i=1;i<5;i++)cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),x,1.3,-1.05+i*.42));
+      for(let i=0;i<4;i++)c.cdoor.add(G(new THREE.CylinderGeometry(.05,.05,2.3,5),mat('#5a5a62'),i*.4,1.06,0))});cg.add(c.cdoor);g.add(cg);A.solidB(...at(c,...c.cage),2.7,2.3,c.rot);
     c.who=A.person(D.who);scene.add(c.who);
     c.chest=A.chestModel(1.2);c.chest.position.set(c.k.chest[0],0,c.k.chest[1]);g.add(c.chest);c.glow=A.chestGlow();c.glow.position.copy(c.chest.position);c.glow.position.y=.06;g.add(c.glow);A.solidC(...at(c,...c.k.chest),.7);
     // the horn tower and its lamp
     if(D.tower){const[tx,tz]=c.tower=c.k.tower,t=new THREE.Group(),foot=buildTower(A,c.id,c.tower,g);t.position.set(tx,0,tz);
-      const horn=G(new THREE.ConeGeometry(.35,1,8,1,true),mat('#e8d8a8',{side:THREE.DoubleSide}),.2,5.2,1.1);horn.rotation.x=-Math.PI/2.4;t.add(horn);g.add(t);A.solidC(...at(c,tx,tz),foot);
+      c.hornG=A.piece('camp-horn');c.hornG.position.set(0,4.55,.8);c.hornG.rotation.y=Math.PI/2;c.hornG.scale.setScalar(.85);t.add(c.hornG);g.add(t);A.solidC(...at(c,tx,tz),foot);
       const lm=D.packs[0].m[0];c.look=A.cutout('m-'+lm.id+lm.el,lm.svg,1.2);A.enemyModel(c.look,lm,1.2,c.id[0]);scene.add(c.look);
       c.lamp=new THREE.Mesh(new THREE.CircleGeometry(2.1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff2a0',transparent:true,opacity:.34,depthWrite:false}));c.lamp.position.y=.12;g.add(c.lamp)}
     // the banner on its pole changes when the camp is won. The pole stands on the ground, just inside the right gatepost
@@ -246,7 +256,7 @@ export function makeCamps(A,spots){
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
     const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?c.leaf.map(p=>{const{s,w,open:t}=p.userData,q=p.position;return A.solidB(...at(c,q.x-s*Math.cos(t)*w/2-s*Math.sin(t)*.08,q.z+Math.sin(t)*w/2),w,.16,c.rot+s*t)}):[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;
     c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.open=D.done&&!D.chest;c.glow.visible=D.done&&D.chest;
-    if(c.look){c.look.visible=!D.done&&!c.off;c.lamp.visible=!D.done&&!c.off}if(D.done)c.off=false}
+    if(c.look){c.look.visible=!D.done&&!c.off;c.lamp.visible=!D.done&&!c.off}if(D.done)c.off=false;if(c.hornG)c.hornG.visible=!c.off}
   const inside=(x,z,pad)=>camps.find(c=>Math.hypot(c.x-x,c.z-z)<c.r+2+(pad||0)&&depth(c.k.poly,...local(c,x,z))>-(pad||0));
 
   /* ---------- story characters and things to touch ---------- */
@@ -352,8 +362,8 @@ export function makeCamps(A,spots){
       if(c.g.visible!==(d<120)){c.g.visible=d<120}
       if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
-      const door=D.done?1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
-      const w=D.done?at(c,c.fireAt[0]+1.6,c.fireAt[1]+.4):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:.16),w[1]);
+      const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
+      const w=D.done?at(c,c.fireAt[0]+1.6,c.fireAt[1]+.4):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:c.floor),w[1]);
       if(D.done||quiet){for(const P of c.packs)if(!P.gone)P.step(0,now,0);continue}
       const raid=c.open&&!c.wait,[lx,lz]=local(c,me.x,me.z),inC=depth(c.k.poly,lx,lz)>-.5,left=c.packs.map((P,i)=>P.gone?-1:i).filter(i=>i>=0);
       // the lamp of the lookout sweeps the yard
@@ -362,7 +372,7 @@ export function makeCamps(A,spots){
         
           const lit=raid&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');
           if(c.hot>.6&&!c.horn){c.horn=true;say('The horn sounds! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}
-          if(raid&&!c.horn&&Math.hypot(lx-c.tower[0],lz-c.tower[1])<2){c.off=true;c.look.visible=c.lamp.visible=false;say('You climb up and take the horn. No one will hear a thing.',3200)}}}
+          if(raid&&!c.horn&&Math.hypot(lx-c.tower[0],lz-c.tower[1])<2){c.off=true;c.hornG.visible=false;c.look.visible=c.lamp.visible=false;say('You climb up and take the horn. No one will hear a thing.',3200)}}}
       // the watch lamps
       if(c.beams.length&&left.length){const lit=raid&&inC&&c.beams.some(b=>b.on<0&&litBy(b,lx,lz));c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);if(c.hot>.42&&!c.horn){c.horn=true;c.packs.forEach(P=>P.blind=false);say('The light has found you! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}}
       for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.busy())break;

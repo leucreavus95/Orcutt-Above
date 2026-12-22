@@ -231,13 +231,14 @@ Object.assign(WALLS,{
     for(let r=0;r<3;r++)for(let i=r*.22;i<s.len+.3;i+=.72){const h=[4.3,3,1.8][r]+rnd(-.2,.2),z=[.0,.3,.55][r];for(const q of r?[-1,1]:[1]){put('wood','ball',c[(r+(i*3|0))%3],[i,h*.52,z*q],[.44,h*.52,.13],[-.05*q,0,-.13]);put('wood','box',r?SAND:GOLD,[i,h*.56,z*q+q*.12],[.05,h*.8,.05],[-.05*q,0,-.13])}if(!r)put('wood','ball',GOLD,[i+.5,h*.99,0],[.16,.34,.13],[0,0,-.13])}}});
 
 /* ---------- things that stand in a camp ---------- */
-function props(K){const{put,at,lump,rnd}=K,O={
+function props(K){const{put,at,lump,rnd}=K,turn=n=>{const v=rnd();while(--n>0)rnd();return v},O={
   wheel(x,y,z,r,ry,rx){put('wood','ring',DARK,[x,y,z],[r,r,r*1.3],[rx||0,ry||0,0]);for(let i=0;i<3;i++)put('wood','box',WOOD,[x,y,z],[r*1.9,.09,.09],[rx||0,ry||0,i*Math.PI/3]);put('wood','ball',DARK,[x,y,z],.16)},
   wagon(x,z,rot,tip){at(x,z,rot,tip?.35:0);const t=tip||0;put('wood','box',WOOD,[0,1,0],[3.4,.16,1.5],[t,0,0]);for(const s of[-1,1]){put('wood','box',WOOD,[0,1.35,s*.72],[3.4,.6,.1],[t,0,0]);put('wood','box',WOOD,[s*1.68,1.3,0],[.1,.5,1.45],[t,0,0]);for(const q of[-1.1,1.1])O.wheel(q,.62,s*.92,.6,0,t)}put('wood','box',DARK,[2.7,.7,0],[2,.1,.1],[0,0,-.3])},
-  sack(x,z,y){put('wood','ball',SACK,[x,(y||0)+.3,z],[.4,.34,.32],[0,rnd(3),0]);put('wood','peg',ROPE,[x,(y||0)+.62,z],[.1,.16,.1])},
-  barrel(x,z){put('wood','drum',WOOD,[x,.5,z],[.42,1,.42]);for(const y of[.25,.75])put('wood','drum',IRON,[x,y,z],[.445,.07,.445])},
-  crate(x,z,y){put('wood','box',PALE,[x,(y||0)+.4,z],.78,[0,rnd(1),0])},
-  scarecrow(x,z,c){put('wood','peg',DARK,[x,1.1,z],[.09,2.2,.09]);put('wood','box',DARK,[x,1.55,z],[1.7,.1,.1]);put('wood','box',c,[x,1.25,z],[.7,.9,.28]);put('hay','ball',HAY,[x,2.15,z],.3);put('hay','cone',HAY,[x,2.5,z],[.55,.5,.55]);for(const s of[-.85,.85])put('hay','cone',HAY,[x+s,1.5,z],[.14,.4,.14])},
+  // small things are models (models/realm/camp-*.glb). turn() also uses up the chance numbers their drawn shapes used to, so the rest of a camp stays as it was
+  sack(x,z,y,k){K.model('camp-sack',[x,y||0,z],[0,turn(3)*6.28,0],k||1)},
+  barrel(x,z){K.model('camp-barrel',[x,0,z],[0,turn(3)*6.28,0],1)},
+  crate(x,z,y){K.model('camp-crate',[x,y||0,z],[0,turn(2),0],1)},
+  scarecrow(x,z,c){turn(7);K.model(c===RED?'camp-scarecrow':'camp-scareblue',[x,0,z],[0,-Math.PI/2+Math.atan2(-x,-z)*.5,0],1.04)},
   // a tent is a model of 2.8 by 2.2 by 3 metres (models/realm/tent.glb), set down once the rest is built. c: what its canvas is dyed with
   tent(x,z,rot,c,w,h,l){for(let i=0;i<4;i++)rnd();(K.tents??=[]).push([x,z,rot,c,w/1.41,h/2.2,l/1.5])},
   reedhut(x,z,r){put('hay','drum','#b79a56',[x,.55,z],[r*.92,1.1,r*.92]);put('hay','cone','#c9ab5e',[x,1.75,z],[r*1.3,1.7,r*1.3]);put('wood','drum',ROPE,[x,1.02,z],[r*1.02,.1,r*1.02]);put('wood','box','#2b2320',[x+r*.62,.5,z+r*.62],[.75,1,.4],[0,Math.PI/4,0])},
@@ -427,7 +428,7 @@ Object.assign(YARD,{
     for(const q of[-1,1]){put('stone','box',TOMB[1],[q*2.75,1.9,z],[1,3.8,1]);put('stone','box',TOMB[2],[q*2.75,3.95,z],[1.2,.3,1.2])}put('wood','box',PAPER,[0,4.7,z],[3.6,1.9,.22]);put('wood','box',INKY,[-.88,5.05,z+.13],[2.05,.07,.04],[0,0,-.62]);put('wood','box',INKY,[.88,5.05,z+.13],[2.05,.07,.04],[0,0,.62]);put('wood','drum',RED,[0,4.5,z+.16],[.32,.1,.32],[Math.PI/2,0,0]);put('stone','box',TOMB[0],[0,3.95,z],[5.4,.24,.7]);
     // sorting tables, sacks, a stamp as big as a barrel and a red letter box
     for(const[x,q,r]of[[-2.6,3.2,.15],[3.2,1.6,-.2]]){at(x,q,r);put('wood','box','#6b5560',[0,.95,0],[2.8,.12,1.2]);for(const e of[-1.2,1.2])put('wood','box','#4c3d4a',[e,.46,0],[.12,.92,1]);for(let i=0;i<9;i++)put('wood','box',PAPER,[rnd(-1.2,1.2),1.03+i*.012,rnd(-.45,.45)],[.32,.02,.21],[0,rnd(3),0]);s.w(x,q,2.9,1.3,r)}
-    at();for(const[x,q]of[[9.8,5.6],[8.9,6.2],[-10.2,4.2],[-1,-6.4],[-.2,-6.9],[8,-8.8]]){put('wood','ball',SACK,[x,.5,q],[.55,.62,.52]);put('wood','ball',SACK,[x,1.12,q],[.2,.2,.2]);put('wood','box',PAPER,[x+.1,1.2,q],[.3,.2,.02],[.3,.4,.2])}s.c(9.4,5.9,1);s.c(-10.2,4.2,.6);s.c(-.6,-6.7,.9);s.c(8,-8.8,.6);
+    at();for(const[x,q]of[[9.8,5.6],[8.9,6.2],[-10.2,4.2],[-1,-6.4],[-.2,-6.9],[8,-8.8]]){O.sack(x,q,0,1.55);put('wood','box',PAPER,[x+.1,1.2,q],[.3,.2,.02],[.3,.4,.2])}s.c(9.4,5.9,1);s.c(-10.2,4.2,.6);s.c(-.6,-6.7,.9);s.c(8,-8.8,.6);
     at(.4,-3,.2);put('wood','drum','#6b5560',[0,.5,0],[.62,1,.62]);put('wood','drum',RED,[0,.06,0],[.72,.12,.72]);put('wood','drum',WOOD,[0,1.35,0],[.16,.8,.16]);put('wood','ball',WOOD,[0,1.85,0],[.34,.3,.34]);s.c(.4,-3,.7);
     at(-4.8,8.6,1.2);put('wood','drum',RED,[0,.95,0],[.48,1.9,.48]);put('wood','dome',RED,[0,1.9,0],[.54,.3,.54]);put('wood','box',INKY,[0,1.45,.45],[.5,.09,.1]);s.c(-4.8,8.6,.55)},
   d7(K,O,s,z){const{put,at,rnd}=K;at();
@@ -607,11 +608,11 @@ const way=(half,out)=>({low:.03,top:2.7,in:[half,half],out:[out,out],turn:[1.72,
 // a lookout as a model: s its size, r how wide its foot is. The floor is at 4.5.
 const LOOKOUT={any:{f:'camp-lookout',s:1.07,turn:0,r:1.15},g4:{f:'camp-lookout',s:1.07,turn:2.2,r:1.15},g7:{f:'camp-tower',s:[.62,.86,.62],turn:-1.6,r:1.3}};
 // fetched with the rest of the world, so that the first camp does not stand open while its walls load
-export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','stone','tower','door'].map(k=>'camp-'+k);
+export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','stone','tower','door','cage','cagedoor','horn','barrel','crate','sack','scarecrow','scareblue','firestand'].map(k=>'camp-'+k);
 // every model a camp asked for, one draw call for each kind
 function models(A,K,g){const by=new Map();for(const q of K.asked)by.has(q[0])?by.get(q[0]).push(q):by.set(q[0],[q]);
   for(const[f,L]of by)A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(A.partOf(m),A.propMat(f,m),L.length),d=new A.THREE.Object3D();
-    L.forEach(([,p,r,k],i)=>{d.position.set(...p);d.rotation.set(...r);typeof k==='number'?d.scale.setScalar(k):d.scale.set(...k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;g.add(o)})}
+    L.forEach(([,p,r,k],i)=>{d.position.set(...p);d.rotation.set(...r);typeof k==='number'?d.scale.setScalar(k):d.scale.set(...k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;o.name=f;g.add(o)})}
 export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D),K=makeKit(A,1000+id.charCodeAt(1)*77),O=props(K),z=D.poly[0][1];
   const wall=s=>{const k=D.mix?D.mix[s.i]:D.wall,M=MODEL[k];if(!M)return WALLS[k](K,s);modelWall(K,D,s,M);A.prop(M.f,m=>{if(m)return;const Q=makeKit(A,s.len*99|0);WALLS[k](Q,s);Q.done(g)})};
   if(D.free)K.free={x:D.free,z};for(const s of S){wall(s);solid.w(s.x,s.z,s.len+.2,D.thick,s.rot)}K.free=null;
