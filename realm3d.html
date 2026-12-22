@@ -372,7 +372,7 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa'}))
+for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
@@ -402,6 +402,8 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   voltan:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','fist','chain','storm','hit','down'],ready:1},
   // Lysa: ready clips too
   lysa:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','shard','snare','fall','hit','down'],ready:1},
+  // Solenne: ready clips too
+  solenne:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','arrow','volley','rain','hit','down'],ready:1},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
   golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]},
   slime:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','gloop','splash','hit','down'],ready:1,pace:[1.5,.34]},
