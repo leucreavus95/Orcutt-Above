@@ -58,12 +58,13 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220854';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220854';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220854';
-import {makeMaze} from './realm-maze.js?v=202612220854';
-import {makeMap} from './realm-map.js?v=202612220854';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220854';
+import {kindOf,depth} from './realm-campart.js?v=202612220859';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220859';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220859';
+import {foeSkin} from './realm-foeskin.js?v=202612220859';
+import {makeMaze} from './realm-maze.js?v=202612220859';
+import {makeMap} from './realm-map.js?v=202612220859';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220859';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -358,7 +359,7 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick'}))
+for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
@@ -380,6 +381,8 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   renfire:{yaw:-Math.PI/2,grow:[1,1.03,1.08],names:['pose','run','walk','slash','bolt','ward','hit','down','back'],ready:1},
   // Wick: ready clips too. flame: the size of the flame on his wick, which is drawn by code
   wick:{yaw:-Math.PI/2,grow:[1,1.04,1.1],names:['pose','run','walk','glob','spit','flick','hit','down'],ready:1,flame:.3},
+  // Burl: ready clips too. pace: his own run and walk speed over the ground
+  burl:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','whack','toss','wall','hit','down','back'],ready:1},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
   golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]},
   slime:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','gloop','splash','hit','down'],ready:1,pace:[1.5,.34]},
@@ -392,22 +395,12 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[.733,.203]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
    by every element; tint recolours it. Anything not listed keeps its painted cut-out. */
-// size: against the 1.6 of a painted monster. walk, chase: his speeds. tint: his color per region (a region left out keeps the texture's own color); its light and dark parts keep their contrast, and the glowing eyes keep their color. snow: regions where snow lies on top of him. pale: how light his texture is, so the tint lands at full strength (the golem's stone is .3). gloss: roughness for wet skin
-const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:3.1,tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
- slime:{file:'slime',size:.85,walk:1,chase:3.2,pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674'}},
- wolf:{file:'wolf',size:1,walk:1.1,chase:3.6,pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}},
- drake:{file:'drake',size:1.1,walk:.8,chase:3.3,pale:.42,tint:{e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}},
- // 'any' covers regions without a color of their own: his cloth is pale in the file and must never show that way
- specter:{file:'specter',size:1.1,walk:1,chase:3.4,pale:.6,tint:{t:'#0a4f5c',l:'#28408f',d:'#5a1f9a',s:'#3a5f86',a:'#5e3a10',any:'#33205c'}},
- // the wisp: tint is his stone, fire is his flame, his core and the light in the cracks
- wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45,tint:{t:'#123440',l:'#2a3050',s:'#28405a',a:'#35241a',any:'#2a2a34'},fire:{t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200',any:'#ff6a12'}},
- owl:{file:'owl',size:.95,walk:1.7,chase:3.6,pale:.6,tint:{g:'#1a7040',l:'#a3680a',d:'#7a28b4',s:'#1f5aa6',any:'#2a4a3a'}},
+// size: against the 1.6 of a painted monster. walk, chase: his speeds. His colors per region are in realm-foeskin.js
+const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:3.1},slime:{file:'slime',size:.85,walk:1,chase:3.2},wolf:{file:'wolf',size:1,walk:1.1,chase:3.6},
+ drake:{file:'drake',size:1.1,walk:.8,chase:3.3},specter:{file:'specter',size:1.1,walk:1,chase:3.4},wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45},
+ owl:{file:'owl',size:.95,walk:1.7,chase:3.6},
  // the treant only lives in Greenhollow (Thornback the Elder is one too), so he keeps the bark and moss in his file
- treant:{file:'treant',size:1.3,walk:.75,chase:3,tint:{}}};
-// a burning core in a stone shell: the "fire" piece glows, hottest where it faces you; the stone piece keeps its light and dark, and its pale cracks glow too
-function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey=()=>'fireshell'+(F?1:0);m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(stone)};sh.uniforms.uFire={value:new THREE.Color(fire)};
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint,uFire;vec3 hot;').replace('#include <map_fragment>','#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(F?'hot=uFire*(.55+lum);diffuseColor.rgb=uFire*.12;':'float crack=smoothstep(.12,.3,lum);hot=uFire*crack*.85;diffuseColor.rgb=mix(uTint*min(pow(lum/.05,1.2),2.2),uFire*.2,crack);'))
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(F?'float face=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=hot*(.32+.75*face*face)+(uFire*.3+pow(uFire,vec3(.35))*.32)*pow(face,5.);':'totalEmissiveRadiance+=hot;'))}}
+ treant:{file:'treant',size:1.3,walk:.75,chase:3}};
 let MESHOPT=null;
 async function meshoptDecoder(){if(MESHOPT!==null)return MESHOPT;
   for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
@@ -455,17 +448,11 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     if(T&&T.hold){const M=g.userData.model;M.rest=[];o.traverse(b=>{if(!b.isBone)return;const m=/^(L|R)_(Clavicle|Upperarm|Forearm|Hand)$/.exec(b.name);if(m)M.rest.push([b,b.quaternion.clone(),m[1]==='R'?T.hold[0]:T.hold[1]])});
       if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
     modelAnim(g.userData.model,'pose',1)})}
-const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220854').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220859').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
-function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
-  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
-    if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
-      float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
-      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(uTint*min(pow(lum/uPale,1.5),2.2),diffuseColor.rgb,eye);${snow?SNOW:''}`)}})})}
+function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
