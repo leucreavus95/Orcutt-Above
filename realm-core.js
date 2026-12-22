@@ -64,12 +64,13 @@ function rlBaseStats(id,lv,st){
   const h=RL_H[id],b=RL_ROLEB[h.role],rm=[1,1,1,1,1.1,1.22][h.r],g=(1+.09*(lv-1))*Math.pow(1.1,Math.max(0,st-h.r))*rm;
   return{hp:Math.round(b[0]*g/RL_SQ),atk:rlR1(b[1]*g/RL_SQ),def:rlR1(b[2]*g/RL_SQ),spd:h.spd,cr:b[3],cd:b[4],acc:b[5],res:b[6],steal:0};
 }
-function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,v=m.main[0]+m.main[1]*g.lv*(bg?RL_BGK:1);if(bg&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
+const RL_FDK=.8,rlGearMax=g=>RL_SETS[g.set].find?6:12; // found gear: a fifth weaker, and it stops at +6
+function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,fd=RL_SETS[g.set].find,v=(m.main[0]+m.main[1]*g.lv*(bg?RL_BGK:1))*(fd?RL_FDK:1);if((bg||fd)&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
 function rlHeroStats(p,id,extra){
   const h=p.heroes[id],s=rlBaseStats(id,h.lv,h.st),flat={hp:0,atk:0,def:0,spd:0,cr:0,cd:0,acc:0,res:0},pct={hp:0,atk:0,def:0,spd:0},sets={};
   const add=(k,v)=>{if(k==='hpP')pct.hp+=v;else if(k==='atkP')pct.atk+=v;else if(k==='defP')pct.def+=v;else if(k==='spdP')pct.spd+=v;else if(k==='steal')s.steal+=v;else flat[k]+=v};
   (h.g||[]).forEach(gid=>{const g=gid&&p.gear.find(x=>x.i===gid);if(!g)return;add(g.m,rlGearVal(g));g.sub.forEach(q=>add(q[0],q[1]));sets[g.set]=(sets[g.set]||0)+1});
-  for(const k in sets){const S=RL_SETS[k];if(!S)continue;const n=S.reg?(sets[k]>=S.pcs?1:0):Math.floor(sets[k]/S.pcs);for(let i=0;i<n;i++)for(const b in S.b)add(b,S.b[b])}
+  for(const k in sets){const S=RL_SETS[k];if(!S)continue;if(S.find){if(sets[k]>=2)for(const b in S.b)add(b,S.b[b]);if(sets[k]>=4)for(const b in S.b4)add(b,S.b4[b]);continue}const n=S.reg?(sets[k]>=S.pcs?1:0):Math.floor(sets[k]/S.pcs);for(let i=0;i<n;i++)for(const b in S.b)add(b,S.b[b])}
   for(const nid in p.shr){const n=RL_N[nid];if(n&&n.buff)add(n.buff[0],n.buff[1])}
   if(extra)for(const k in extra)add(k,extra[k]);
   const out={hp:Math.round(s.hp*(1+pct.hp/100)+flat.hp),atk:rlR1(s.atk*(1+pct.atk/100)+flat.atk),def:rlR1(s.def*(1+pct.def/100)+flat.def),spd:Math.round(s.spd*(1+pct.spd/100)+flat.spd),cr:Math.min(100,s.cr+flat.cr),cd:s.cd+flat.cd,acc:s.acc+flat.acc,res:Math.min(100,s.res+flat.res),steal:s.steal};
@@ -84,21 +85,29 @@ const rlPower=st=>Math.round((st.hp+st.atk*22+st.def*20+st.spd*3+st.cr*3+st.cd*1
 function rlRollSub(k,bg){const r=RL_GSTAT[k].sub,v=r[0]+Math.random()*(r[1]-r[0]);return bg?Math.max(1,Math.round(v*RL_BGK)):Math.round(v)}
 function rlGearNew(p,o){
   const bs=o.set&&RL_SETS[o.set].reg,slot=o.slot!=null?o.slot:rlRand(bs?RL_BATTLE:RL_TRINKET),bg=RL_SLOTS[slot].bg,main=o.main||rlRand(RL_SLOTS[slot].main),rar=o.r||'common',set=o.set||rlRand(bg?RL_BSETS:RL_TSETS);
-  const g={i:p.gid++,s:slot,set,r:rar,lv:0,m:main,sub:[]};
+  const fd=RL_SETS[set].find,g={i:p.gid++,s:slot,set,r:rar,lv:0,m:main,sub:[]};
   const n=RL_GRAR.indexOf(rar)+1;
-  while(g.sub.length<n){const k=rlRand(RL_SUBKEYS.filter(k=>k!==main&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k,bg)])}
+  while(g.sub.length<n){const k=rlRand(RL_SUBKEYS.filter(k=>k!==main&&!g.sub.some(q=>q[0]===k)));const v=rlRollSub(k,bg);g.sub.push([k,fd?Math.max(1,Math.round(v*RL_FDK)):v])}
   p.gear.push(g);return g;
 }
 function rlDropRarity(lv,bonus){const r=Math.random()*100+(bonus||0)+lv*.6;return r>97?'legendary':r>82?'epic':r>50?'rare':'common'}
 const rlUpCost=g=>Math.round((g.lv+1)*(g.lv+1)*55*(1+RL_GRAR.indexOf(g.r)*.5));
 const rlSellVal=g=>Math.round((120+g.lv*g.lv*30)*(1+RL_GRAR.indexOf(g.r)));
-function rlUpgrade(p,g){if(g.lv>=12)return'max';const c=rlUpCost(g);if(p.gold<c)return'gold';p.gold-=c;g.lv++;
+function rlUpgrade(p,g){if(g.lv>=rlGearMax(g))return'max';const c=rlUpCost(g);if(p.gold<c)return'gold';p.gold-=c;g.lv++;
   if(g.lv%3===0){if(g.sub.length<4){const k=rlRand(RL_SUBKEYS.filter(k=>k!==g.m&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k,RL_SLOTS[g.s].bg)])}else{const q=rlRand(g.sub);q[1]+=rlRollSub(q[0],RL_SLOTS[g.s].bg)}}
   return'ok'}
+// brings a piece up to a level for free (a quest reward), as far as the piece goes; it says how many levels it gained
+function rlUpFree(p,g,to){const was=g.lv,gold=p.gold;p.gold=1e12;while(g.lv<Math.min(to,rlGearMax(g))&&rlUpgrade(p,g)==='ok');p.gold=gold;return g.lv-was}
 // puts a piece on a creature: in the place asked for, else the first free place it fits, else the first one it fits
 function rlEquip(p,hid,gid,at){const g=p.gear.find(x=>x.i===gid);if(!g)return;const H=p.heroes[hid],fit=RL_SLOTS.map((x,i)=>i).filter(i=>RL_SLOTS[i].fit.includes(g.s));
   if(!fit.includes(at)){const f=fit.filter(i=>!H.g[i]);at=f.includes(g.s)?g.s:f.length?f[0]:g.s}
   for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===gid?0:x)}H.g[at]=gid}
+// a piece of a region's starter set. mons: only what those monsters leave. Of the pieces it could be, the student gets the one they
+// have the fewest of (earrings and rings are worn in pairs), so a set fills up instead of repeating
+function rlFindPiece(p,reg,o={}){const set=rlFindSet(reg);if(!set)return null;const S=RL_SETS[set],own=t=>p.gear.filter(g=>g.set===set&&rlType(g.s)===t).length/(t===0||t===2?2:1);
+  let c=o.slot!=null?[o.slot]:[...new Set((o.mons||[]).flatMap(m=>S.drop[m]||[]))];if(!c.length)c=RL_FTYPES;const lo=Math.min(...c.map(own));let s=rlRand(c.filter(t=>own(t)===lo));
+  if(s===0||s===2){const b=s===0?5:4,n=x=>p.gear.filter(g=>g.set===set&&g.s===x).length;if(n(b)<n(s)||n(b)===n(s)&&Math.random()<.5)s=b}
+  return rlGearNew(p,{set,slot:s,r:o.r||'common'})}
 // a battle gear piece from a region's set, for a slot the student has the fewest of, so a set fills up instead of repeating
 function rlSetPiece(p,reg,rar){const set=rlRegSet(reg);if(!set)return null;const n=s=>p.gear.filter(g=>g.set===set&&g.s===s).length,lo=Math.min(...RL_BATTLE.map(n));
   return rlGearNew(p,{set,r:rar,slot:rlRand(RL_BATTLE.filter(s=>n(s)===lo))})}
@@ -400,6 +409,8 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
   if(rw.essence){p.ess.any+=rw.essence[1];got.push({k:'ess',el:'any',v:rw.essence[1]})}
   if(rw.energy){p.energy+=rw.energy;got.push({k:'energy',v:rw.energy})}
   if(rw.xp){p.team.forEach(id=>rlGiveXp(p,id,rw.xp));got.push({k:'XP',v:rw.xp})}
+  if(rw.find)got.push({k:'gear',g:rlFindPiece(p,rw.find[0],{slot:rw.find[1],r:'rare'})});
+  if(rw.core)got.push({k:'mat',m:'core_'+rw.core[0],v:rlGather(p,'core_'+rw.core[0],rw.core[1])});
   if(rw.gear){const g=rw.set&&RL_SETS[rw.set].reg?rlSetPiece(p,RL_SETS[rw.set].reg,rw.gear):rlGearNew(p,{r:rw.gear,set:rw.set});got.push({k:'gear',g})}
   return got}
 
@@ -414,7 +425,10 @@ function rlFinish(p,ctx,won,team){
   else if(ctx.node){first=!p.clr[ctx.node];p.clr[ctx.node]=(p.clr[ctx.node]||0)+1;
     if(first&&ctx.kind!=='dungeon'){const gm=ctx.kind==='boss'?100:ctx.kind==='elite'?50:Math.max(10,Math.round(lv*2.5));p.gems+=gm;res.items.push({k:'gems',v:gm})}}
   if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];const e=6+ctx.tier*6;p.ess.any+=e;res.items.push({k:'ess',el:'any',v:e});const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
-  else{const ch=ctx.kind==='boss'?1:ctx.kind==='elite'?.75:ctx.kind==='tower'?.6:.32;if(Math.random()<ch){const g=rlGearNew(p,{r:rlDropRarity(lv,ctx.kind==='boss'?20:ctx.kind==='elite'?10:0)});res.items.push({k:'gear',g})}
+  else{const reg=n?n.reg:ctx.reg||(ctx.camp||ctx.maze||'g')[0],boss=ctx.kind==='boss',elite=ctx.kind==='elite';
+    if(ctx.kind==='tower'){if(Math.random()<.6)res.items.push({k:'gear',g:rlGearNew(p,{r:rlDropRarity(lv,0)})})}
+    // the region's starter set: always from a boss and from the first win at a place
+    else if(first||boss||Math.random()<(elite?.75:.32)){const g=rlFindPiece(p,reg,{mons:boss?null:ctx.mons,r:boss||Math.random()<(elite?.6:.3)?'rare':'common'});if(g)res.items.push({k:'gear',g})}
     // a boss's own material, which raises crafted gear to epic and legendary: 3 on the first win, then 1, or 2 when nobody was knocked out
     if(n&&ctx.kind==='boss'){const v=first?3:ctx.clean?2:1;rlGather(p,'core_'+n.reg,v);res.items.push({k:'mat',m:'core_'+n.reg,v})}
     if(Math.random()<.2){const e='any';p.ess[e]+=2+Math.floor(lv/5);res.items.push({k:'ess',el:e,v:2+Math.floor(lv/5)})}}

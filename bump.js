@@ -18,7 +18,7 @@ const out = html.replace(/<script src="(?!https?:)([^"?]+\.js)(\?v=\d+)?"/g, (m,
 if (out !== html) fs.writeFileSync(file, out);
 
 // the 3D world loads its camps, labyrinth and gathering as modules, so those need a stamp too
-for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-camps.js']) {
+for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-cook.js', 'realm-camps.js']) {
   const world = path.join(__dirname, name);
   const page = fs.readFileSync(world, 'utf8');
   fs.writeFileSync(world, page.replace(/(from '\.\/realm-[a-z]+\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
