@@ -232,24 +232,66 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby'}))
+for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
 // the arena models are built to one scale (a stage 1 champion is about 1.2 tall), so later stages stand taller
 const MODEL_H=1.2;
+/* Champions built in Tripo (chibi art: Chime). Their files differ from the Meshy ones, so each gets a few settings:
+   - the model faces +X, so it is turned a quarter turn (yaw);
+   - every stage comes out about 1 tall, so it is sized to MODEL_H times its stage growth (grow);
+   - clips are [own idle, walk, run] in that order (names);
+   - the bell (or other weapon) is tied to the hand bone alone so it can't flap with the fingers (solid);
+   - the arms keep the pose from the concept art while walking (hold: right arm, left arm), as in the arena;
+   - stage 3's extra left finger is tucked inside the fist (tuck);
+   - the own idle is slowed (idleSlow) and softened (idleCalm), as approved in the arena.
+   Their files use meshopt compression, so the decoder is loaded the first time one is needed. */
+const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'],solid:'R',hold:[.9,.6],tuck:{3:['L_Pinky1','L_Pinky2','L_Pinky3']},idleSlow:.6,idleCalm:.45}};
+let MESHOPT=null;
+async function meshoptDecoder(){if(MESHOPT!==null)return MESHOPT;
+  for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
+    try{const d=(await import(u)).MeshoptDecoder;await d.ready;return MESHOPT=d}catch(e){}
+  return MESHOPT=false}
+// tie the weapon hand's fingers to the hand bone (weights summed onto <side>_Hand), once per loaded file
+function tripoSolid(scene,side){scene.traverse(m=>{if(!m.isSkinnedMesh)return;const B=m.skeleton.bones.map(b=>b.name),hand=B.indexOf(side+'_Hand');if(hand<0)return;
+  const set=new Set(B.map((n,i)=>new RegExp('^'+side+'_(Hand|Thumb|Index|Mid|Ring|Pinky)').test(n)?i:-1).filter(i=>i>=0));
+  const si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight;
+  for(let k=0;k<si.count;k++){const ix=[si.getX(k),si.getY(k),si.getZ(k),si.getW(k)],ws=[sw.getX(k),sw.getY(k),sw.getZ(k),sw.getW(k)];if(!ix.some((b,j)=>set.has(b)&&ws[j]>0))continue;
+    const mp=new Map();ix.forEach((b,j)=>{const t=set.has(b)?hand:b;mp.set(t,(mp.get(t)||0)+ws[j])});const e=[...mp].sort((p,q)=>q[1]-p[1]).concat([[0,0],[0,0],[0,0]]).slice(0,4);
+    si.setXYZW(k,e[0][0],e[1][0],e[2][0],e[3][0]);sw.setXYZW(k,e[0][1],e[1][1],e[2][1],e[3][1])}
+  si.needsUpdate=sw.needsUpdate=true})}
+// slow and soften a clip (keep k of its motion, measured from its first frame)
+function tripoCalm(clip,k,slow){for(const t of clip.tracks){const n=t.values.length/t.times.length,v=t.values,f=v.slice(0,n),q=n===4;
+  for(let i=0;i<t.times.length;i++){let L=0;for(let j=0;j<n;j++){v[i*n+j]=f[j]+(v[i*n+j]-f[j])*k;L+=v[i*n+j]**2}if(q){L=Math.sqrt(L)||1;for(let j=0;j<4;j++)v[i*n+j]/=L}}
+  for(let i=0;i<t.times.length;i++)t.times[i]/=slow}clip.duration/=slow}
+// walk and run stay on the spot (the game moves the champion itself)
+// walk and run stay on the spot (the game moves the champion itself), at the hips' resting height with only a small bounce
+// (Tripo's run bounced and sank a chibi this short into the ground)
+function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.test(t.name)||!/Hip/.test(t.name))continue;const v=t.values,n=v.length/3;let m=0;for(let i=0;i<n;i++)m+=v[i*3+1]/n;
+  for(let i=0;i<n;i++){const b=(v[i*3+1]-m)*.3;v[i*3]=rest?rest.x:v[0];v[i*3+1]=(rest?rest.y:m)+b;v[i*3+2]=rest?rest.z:v[2]}}}
+// after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
+function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
 const glbCache={};
 function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
 function loadModel(k,cb){let c=glbCache[k];
-  if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};new GLTFLoader().load('models/'+k+'.glb',g=>{c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))})}
+  if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};const T=TRIPO[k.split('-')[0]],fail=()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))};
+    const go=dec=>{const L=new GLTFLoader();if(dec)L.setMeshoptDecoder(dec);L.load('models/'+k+'.glb',g=>{
+      if(T){tripoSolid(g.scene,T.solid);g.animations.forEach((a,i)=>{a.name=T.names[i]||a.name;if(a.name==='pose')tripoCalm(a,T.idleCalm,T.idleSlow);else tripoInPlace(a,(g.scene.getObjectByName('Hip')||{}).position)})}
+      c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,fail)};
+    if(T)meshoptDecoder().then(d=>d?go(d):fail());else go(null)}
   if(c.g)cb(c.g);else if(c.fail)cb(null);else c.cbs.push(cb)}
 function attachModel(g,k,height){g.userData.model3d=1;g.userData.sp.visible=false;
   loadModel(k,gl=>{if(!gl){g.userData.model3d=0;g.userData.sp.visible=!!g.userData.sp.material.map;return}
-    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),s=height/MODEL_H;
-    o.scale.setScalar(s);o.position.y=-b.min.y*s;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});
+    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),T=TRIPO[k.split('-')[0]],st=+k.split('-')[1]||1;
+    let s=height/MODEL_H;if(T)s*=MODEL_H*T.grow[st-1]/Math.max(.01,b.max.y-b.min.y);
+    o.scale.setScalar(s);o.position.y=-b.min.y*s;if(T)o.rotation.y=T.yaw;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});
     const piv=new THREE.Group();piv.add(o);g.add(piv);
     const mx=new THREE.AnimationMixer(o),A={};gl.animations.forEach(c=>A[c.name]=mx.clipAction(c));
-    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:IDLE_YAW[k.split('-')[0]]||0,off:0};modelAnim(g.userData.model,'pose',1)})}
+    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:IDLE_YAW[k.split('-')[0]]||0,off:0};
+    if(T){const M=g.userData.model;M.rest=[];o.traverse(b=>{if(!b.isBone)return;const m=/^(L|R)_(Clavicle|Upperarm|Forearm|Hand)$/.exec(b.name);if(m)M.rest.push([b,b.quaternion.clone(),m[1]==='R'?T.hold[0]:T.hold[1]])});
+      if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
+    modelAnim(g.userData.model,'pose',1)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
@@ -619,7 +661,7 @@ function step(dt,now){
       M.yaw=me.yaw||0;me.g.position.set(me.x,y,me.z);
       const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>8)ng='run';else if(g==='run'&&spd<6.5)ng='walk'}
       if(ng!==g){me.gait=ng;me.gaitT=now+300}
-      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);modelTurn(M,dt);M.mx.update(dt);
+      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);modelTurn(M,dt);M.mx.update(dt);modelPost(M);
     }else{// painted cut-out leader: flip to face left/right on screen and hop as it walks
       faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04),me.z)}
   }else{
@@ -647,7 +689,7 @@ function step(dt,now){
       if(!hold){if(g==='pose'&&t.spd>1.4)ng='walk';else if(g==='walk'&&t.spd<.5)ng='pose';else if(g==='walk'&&t.spd>7.5)ng='run';else if(g==='run'&&t.spd<5.5)ng='walk'}
       if(ng!==g){t.gait=ng;t.gaitT=now+350}
       modelAnim(M,t.gait||'pose',t.gait==='run'?Math.max(.8,t.spd/9):t.gait==='walk'?Math.max(.7,Math.min(1.6,t.spd/3.4)):1);
-      modelTurn(M,dt);M.mx.update(dt);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
+      modelTurn(M,dt);M.mx.update(dt);modelPost(M);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(r&&r!==me.reg){me.reg=r;regionBanner(r)}
