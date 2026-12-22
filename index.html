@@ -685,6 +685,37 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .vh{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
 .vh>b{min-width:38px;font-size:20px}.vh span{flex:1;min-width:0;display:flex;flex-direction:column}.vh small{opacity:.6}
 .vh.undone{opacity:.45}.vh.undone>b{text-decoration:line-through}.vh em{font-style:normal;opacity:.7;font-size:13px}
+/* ---------- fewer pages: 3 for the teacher, 4 for students ---------- */
+.tmain{max-width:1480px;margin:0 auto;padding-top:16px}
+.tnav{max-width:520px;margin:0 0 16px}.tnav button[aria-current="true"]{background:linear-gradient(180deg,#ffe45c,#ffc400);color:var(--on-accent)}
+.cbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}.cmain{min-width:0}
+.crail{display:flex;flex-direction:column;gap:14px;min-width:0}.crail .panel{padding:14px}.crail .spread{margin-bottom:10px;align-items:center}
+.ctools{margin-bottom:14px}.cstat{font-size:14px}.cstat b{font-size:16px}
+.mgo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mgo .btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:11px;white-space:normal;line-height:1.15}.mgo .btn span{font-size:20px}
+.crail .vh{padding:8px 10px;gap:8px}.crail .vh>b{min-width:30px;font-size:18px}.crail .vh span{font-size:14px;overflow-wrap:anywhere}
+.modal.wide{width:min(980px,100%)}.modal>.spread{margin:0;align-items:center}
+.folds{display:flex;flex-direction:column;gap:8px}
+.fold{border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#1a1721}.fold.open{border-color:color-mix(in srgb,var(--c) 45%,transparent)}
+.fhd{display:flex;align-items:center;gap:6px;padding-right:16px}
+.fbtn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;text-align:left;padding:15px 16px;font-size:16px;border-radius:14px}
+.fbtn .ni{width:22px;height:22px;flex:none;color:var(--c)}.fbtn b{white-space:nowrap}.fbtn .muted{font-size:14px;min-width:0}
+.chev{width:20px;height:20px;flex:none;margin-left:auto;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.fold.open .chev{transform:rotate(180deg)}
+.fbody{padding:4px 16px 18px;display:flex;flex-direction:column;gap:14px}
+.fbody .bgrid>*,.fbody .row>*,.fbody input,.fbody textarea,.fbody select{min-width:0;max-width:100%}.fhd{scroll-margin-top:70px}
+.onoff{position:relative;display:inline-block;width:46px;height:26px;flex:none;cursor:pointer}.onoff input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.onoff i{display:block;height:100%;border-radius:99px;background:#3a3545;pointer-events:none;transition:background .15s}.onoff i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.onoff input:checked+i{background:#38d39f}.onoff input:checked+i::after{transform:translateX(20px)}.onoff input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.shead{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:26px 0 12px}.shead:first-child{margin-top:0}.shead h3{font-size:26px}.shead .muted{font-size:14px}
+.how{margin-top:10px}.how summary,.vhelp summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}.how p{margin-top:6px}
+.hcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
+.lead{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}.lead li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px}.lead li.me{background:var(--surface2)}
+.lead .pl{font-family:var(--display);font-weight:400;font-size:20px;width:24px;text-align:center;flex:none}.lead .frame{width:38px;flex:none;display:block}.lead .who{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.15}
+.crail .vbox{align-items:stretch;margin:0;padding:14px}.vtop{display:flex;align-items:center;gap:12px}.vtop>div{min-width:0;flex:1}.crail .vmic{width:64px;height:64px;flex:none}.crail .vmic svg{width:30px;height:30px}
+.crail .vstate{font-size:13px}.crail .vheard{font-size:15px;text-align:left;min-height:0;overflow-wrap:anywhere}.crail .vpick{text-align:left}.crail .vpick .row{justify-content:flex-start}.crail .vtype{margin-top:0}
+@media(max-width:1000px){.cgrid{display:flex;flex-direction:column;align-items:stretch;gap:14px}.crail{display:contents}.crail .vbox{order:-1}}   /* on a phone: the mic, then the students, then the rest */
+@media(max-width:700px){.locker .showcase:not(.figcase) .figbar{position:static;justify-content:center;margin-top:12px}}
+@media(max-width:560px){.fbtn{flex-wrap:wrap;gap:4px 10px;padding:13px 12px}.fbtn .muted{order:5;width:100%;padding-left:32px}.lead .rank{font-size:0;gap:0}.tnav button{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1114,8 +1145,8 @@ function playerCard(s){
 
 /* ============================================================ STATE */
 let state=null;
-const ui={mode:'teacher',tTab:'roster',classId:null,multi:false,sel:[],sort:'name',sId:null,sTab:'card',slot:'hair',shopSlot:'top',arc:null,game:null,drop:null,modal:null,sample:null,logClass:'all'};
-if(/^#voice/.test(location.hash))ui.tTab='voice';   // a home-screen shortcut to orcuttabove.com/#voice opens straight to Voice
+const ui={mode:'teacher',tTab:'class',tView:'students',tOpen:null,classId:null,multi:false,sel:[],sort:'name',sId:null,sTab:'card',slot:'hair',arc:null,game:null,drop:null,modal:null,sample:null,logClass:'all'};
+// (a home-screen shortcut to orcuttabove.com/#voice opens the Class page, where the mic is)
 const store={db:null,kind:'none',writing:false,dirty:false,timer:null,status:'saved'};
 
 function defaultState(){
@@ -1259,6 +1290,7 @@ const NAVI={
  meter:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.3"/>',
  voice:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>',
  tables:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ play:'<rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 11v4M6 13h4"/><circle cx="15.5" cy="12" r="1"/><circle cx="17.5" cy="14.5" r="1"/>',
  card:'<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="10" r="3"/><path d="M7 17c1.2-2 3-3 5-3s3.8 1 5 3"/>',
  realm:'<path d="M12 2l3 6 6 1-4.5 4.2L18 20l-6-3.4L6 20l1.5-6.8L3 9l6-1z"/>',
  locker:'<path d="M9 3h6l1 3 4 2-2 4-2-1v10H8V11l-2 1-2-4 4-2z"/>',
@@ -1276,35 +1308,82 @@ const NAVI={
  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 };
-const NAVC={card:'#ffd60a',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
+const NAVC={card:'#ffd60a',play:'#ff4fd8',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
  videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',voice:'#ff5f7e',meter:'#5fd4ff',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
 const navIcon=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${NAVI[k]||NAVI.card}</svg>`;
 /* ---------- teacher ---------- */
-const TTABS=[['roster','Classes'],['voice','Voice'],['meter','Noise meter'],['tables','Tables'],['behaviors','Behaviors'],['log','Activity'],['students','Students'],['store','Shop & drops'],['games','Math arena'],['arcade','Arcade'],['realm','Realm'],['videos','Video break'],['settings','Settings']];
+const TTABS=[['class','Class',tClassPage],['play','Games & shop',tPlayPage],['setup','Setup',tSetupPage]];
 function renderTeacher(){
   if(!C(ui.classId))ui.classId=state.classes[0]?state.classes[0].id:null;
-  const body={roster:tRoster,voice:tVoice,meter:tMeter,tables:tTables,behaviors:tBehaviors,log:tLog,students:tStudents,store:tStore,games:tGames,arcade:tArcade,realm:tRealm,videos:tVideos,settings:tSettings}[ui.tTab]();
-  const groups=[['Class',['roster','voice','meter','tables','behaviors','log','students']],['Rewards',['store']],['Play',['games','arcade','realm','videos']],['',['settings']]];
-  const nm=Object.fromEntries(TTABS);
-  return`<div class="shell" style="--sec:${NAVC[ui.tTab==='arcade'?'arcade_t':ui.tTab==='realm'?'realm_t':ui.tTab]||'#ffd60a'}"><nav class="side" aria-label="Teacher">${groups.map(([g,ks])=>`${g?`<span class="sgrp">${g}</span>`:'<span class="sgrp sp"></span>'}${ks.map(k=>`<button data-a="ttab" data-v="${k}" aria-current="${ui.tTab===k}" style="--c:${NAVC[k==='arcade'?'arcade_t':k==='realm'?'realm_t':k]}">${navIcon(k==='arcade'?'arcade':k==='realm'?'realm':k)}<span>${nm[k]}</span></button>`).join('')}`).join('')}</nav><main class="main">${body}</main></div>`;
+  const t=TTABS.find(x=>x[0]===ui.tTab)||TTABS[0];ui.tTab=t[0];
+  return`<main class="main tmain"><nav class="pgroups tnav" style="--n:${TTABS.length}" aria-label="Teacher">${TTABS.map(([k,n])=>`<button data-a="ttab" data-v="${k}" aria-current="${k===t[0]}">${n}</button>`).join('')}</nav>${t[2]()}</main>`;
 }
-const classPills=()=>state.classes.map(c=>`<button class="pill" data-a="class" data-v="${c.id}" aria-pressed="${ui.classId===c.id}">${esc(c.name)}</button>`).join('');
+// one row that opens to show its settings; a page has at most one open at a time
+const chev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function fold(k,icon,color,name,info,body,sw){const open=ui.tOpen===k;
+  return`<section class="fold${open?' open':''}" style="--c:${color}"><div class="fhd"><button class="fbtn" data-a="tFold" data-v="${k}" aria-expanded="${open}">${navIcon(icon)}<b>${name}</b><span class="muted" data-fi="${k}">${info}</span>${chev}</button>${sw||''}</div>${open?`<div class="fbody">${body()}</div>`:''}</section>`}
+const onOff=(id,attrs,on,label)=>`<label class="onoff"><input type="checkbox" role="switch" id="${id}" ${attrs} data-t="bool"${on?' checked':''} aria-label="${label}"><i></i></label>`;
+/* ---------- Class: students or tables, with the mic, the noise meter and the latest points beside them ---------- */
+function tClassPage(){
+  const c=tCur();if(!c)return`<div class="panel stack"><h3>No classes yet</h3><div class="row"><button class="btn pri" data-a="addClass">Add class</button></div></div>`;
+  const tables=ui.tView==='tables';
+  return`<div class="cbar"><div class="row">${state.classes.map(k=>`<button class="pill" data-a="tClass" data-v="${k.id}" aria-pressed="${!ui.tHR&&ui.classId===k.id}">${esc(k.name)}</button>`).join('')}<button class="pill" data-a="tHome" aria-pressed="${!!ui.tHR}">Homeroom</button></div>
+    <div class="seg" role="group" aria-label="Show"><button data-a="tView" data-v="students" aria-pressed="${!tables}">Students</button><button data-a="tView" data-v="tables" aria-pressed="${tables}">Tables</button></div></div>
+   <div class="cgrid"><div class="cmain">${tables?tTables():tRoster()}</div><aside class="crail">${tVoice()}
+     <div class="panel rmeter"><div class="spread"><h3>Noise meter</h3><button class="btn sm" data-a="tWin" data-v="meter">Settings</button></div><div class="mgo">${MT_PRESETS.map(p=>{const no=p.k==='teacher'&&!mtCfg().voice;return`<button class="btn" data-a="${no?'tWin':'mtStart'}" data-v="${no?'meter':p.k}" title="${esc(p.d)}"><span>${p.ic}</span>${esc(p.n)}</button>`}).join('')}</div></div>
+     <div class="panel"><div class="spread"><h3>Just now</h3><button class="btn sm" data-a="tWin" data-v="log">All activity</button></div>${tJustNow(c)}</div></aside></div>`;
+}
+// the latest points in this class: student points from the log, table points given by voice
+function tJustNow(c){
+  const ids=new Set(tPool(c).map(s=>s.id)),by=new Map();
+  for(const l of state.log){if(!ids.has(l.sid))continue;const x=by.get(l.g);if(x)x.who.push(l.sid);else if(by.size<6)by.set(l.g,{t:l.t,pts:l.pts,name:l.name,who:[l.sid],a:'undo',v:l.g});}
+  const tb=VOICE.done.filter(d=>d.kind==='table'&&!d.undone&&d.cls===(c.hr?'hr':c.id)).map(d=>({t:d.t,pts:d.pts,name:d.label,label:d.who,a:'vUndo',v:d.id}));
+  const all=[...by.values(),...tb].sort((a,b)=>b.t-a.t).slice(0,6);
+  return all.length?`<ul class="vhist">${all.map(x=>`<li class="vh"><b class="num ${x.pts<0?'bad':'good'}">${signed(x.pts)}</b><span>${esc(x.label||(x.who.length>2?x.who.length+' students':x.who.map(i=>S(i).name).join(', ')))}<small>${esc(x.name)} · ${ago(x.t)}</small></span><button class="btn sm" data-a="${x.a}" data-v="${x.v}">Undo</button></li>`).join('')}</ul>`:'<p class="muted">No points yet.</p>';
+}
+/* ---------- Games & shop: a switch for each, settings inside ---------- */
+const plays=n=>n>0?` · ${n} a day`:'';
+// the short line on each row; also refreshed when a number inside is changed
+const FOLD_INFO={
+  shop:()=>`${state.settings.coinsPerPoint} coins per point`,
+  drops:()=>`${state.settings.drops.cost} coins each`,
+  arena:()=>`${state.settings.games.perCorrect} coins per right answer · up to ${state.settings.games.cap} a day`,
+  arcade:()=>`${state.settings.arcade.cost} coins a play${plays(state.settings.arcade.daily)}`,
+  realm:()=>rlCfg().maint?'<span class="bad">Paused for updates</span>':`${rlCfg().gemsPerPoint} gems per point`,
+  videos:()=>`${vdCfg().cost} coins a video${plays(vdCfg().daily)}`,
+};
+function tPlayPage(){
+  const st=state.settings,set=k=>`data-c="set" data-k="${k}"`,F=(k,icon,color,name,body,sw)=>fold(k,icon,color,name,FOLD_INFO[k](),body,sw);
+  return`<div class="folds">
+   ${F('shop','shop',NAVC.shop,'Shop',tShop,onOff('set-shop',set('shop'),st.shop,'Shop is open to students'))}
+   ${F('drops','drops',NAVC.drops,'Drops',tDrops,onOff('set-drops',set('drops.on'),st.drops.on,'Drops are open to students'))}
+   ${F('arena','arena',NAVC.arena,'Math arena',tGames,onOff('set-games',set('games.on'),st.games.on,'Math arena is open to students'))}
+   ${F('arcade','arcade',NAVC.arcade,'Arcade',tArcade,onOff('set-arc',set('arcade.on'),st.arcade.on,'Arcade is open to students'))}
+   ${F('realm','realm',NAVC.realm,'Realm',tRealm,onOff('rls-on','data-c="rlSet" data-k="on"',rlCfg().on,'Realm is open to students'))}
+   ${F('videos','videos',NAVC.videos,'Video break',tVideos,onOff('vds-on','data-c="vdSet" data-k="on"',vdCfg().on,'Video break is open to students'))}</div>`;
+}
+/* ---------- Setup: classes, behaviors, and the rest ---------- */
+function tSetupPage(){
+  const lb={off:'Hidden',top5:'Top 5',full:'Whole class'}[state.settings.leaderboard];
+  return`<div class="cbar"><div class="row"><button class="btn pri" data-a="addStudent">Add student</button><button class="btn" data-a="addClass">Add class</button></div></div><div class="folds">
+   ${state.classes.map(c=>{const n=state.students.filter(s=>s.classId===c.id).length;return fold('c:'+c.id,'roster',NAVC.roster,esc(c.name),`${n} ${n===1?'student':'students'} · code ${esc(c.code)}`,()=>tStudents(c))}).join('')}
+   ${fold('behaviors','behaviors',NAVC.behaviors,'Behaviors',`${state.behaviors.length} point buttons`,tBehaviors)}
+   ${fold('ranks','ranks',NAVC.ranks,'Leaderboard and ranks',lb,tRanks)}
+   ${fold('reset','settings',NAVC.settings,'Start over','Resets',tReset)}</div>`;
+}
 function tRoster(){
-  const c=C(ui.classId);if(!c)return`<h2>No classes yet</h2><p class="muted">Add one under Students.</p>`;
-  let list=state.students.filter(s=>s.classId===c.id);
+  const c=tCur(),list=[...tPool(c)];
   list.sort(ui.sort==='points'?(a,b)=>b.points-a.points:(a,b)=>a.name.localeCompare(b.name));
-  const ids=list.map(s=>s.id),start=new Date().setHours(0,0,0,0),td=state.log.filter(l=>l.t>=start&&ids.includes(l.sid));
+  const ids=new Set(list.map(s=>s.id)),start=new Date().setHours(0,0,0,0),td=state.log.filter(l=>l.t>=start&&ids.has(l.sid));
   const pos=td.filter(l=>l.pts>0).reduce((a,l)=>a+l.pts,0),ng=td.filter(l=>l.pts<0).reduce((a,l)=>a+l.pts,0);
-  const miss=state.log.filter(l=>ids.includes(l.sid)&&/missing/i.test(l.name)&&l.t>Date.now()-7*864e5).length;
-  return`<div class="spread"><div><h2>${esc(c.name)}</h2><p class="muted">Class code ${esc(c.code)} · ${list.length} students · ${LEVELS[c.level]}</p></div>
-    <div class="row">${classPills()}</div></div>
-   <div class="stats"><div class="stat"><b class="good num">+${pos}</b><span>Points given today</span></div><div class="stat"><b class="bad num">${signed(ng)||0}</b><span>Points taken today</span></div><div class="stat"><b class="num">${miss}</b><span>Missing work, last 7 days</span></div></div>
-   <div class="row" style="margin-bottom:14px"><button class="btn pri" data-a="awardClass">Give points to whole class</button>
+  const miss=state.log.filter(l=>ids.has(l.sid)&&/missing/i.test(l.name)&&l.t>Date.now()-7*864e5).length;
+  return`${c.hr?tImportNote(c):''}<div class="row ctools"><button class="btn pri" data-a="awardClass">Points for everyone</button>
      <button class="btn" data-a="multi" aria-pressed="${ui.multi}">${ui.multi?'Done selecting':'Select several'}</button>
+     <span class="cstat muted"><b class="good num">+${pos}</b> <b class="bad num">${ng?signed(ng):'−0'}</b> today</span><span class="cstat muted"><b class="num">${miss}</b> missing work this week</span>
      <label class="row muted" style="margin-left:auto;gap:6px">Sort <select id="sort" data-c="sort"><option value="name"${ui.sort==='name'?' selected':''}>Name</option><option value="points"${ui.sort==='points'?' selected':''}>Points</option></select></label></div>
    <div class="grid">${list.map(s=>`<button class="tile" data-a="tile" data-v="${s.id}" ${ui.multi?`aria-pressed="${ui.sel.includes(s.id)}"`:''}>
       <span class="${frameCls(s.equip)} live">${avatarSVG(s.equip)}</span><span class="nm">${esc(s.name)}</span>
-      <span class="row" style="justify-content:space-between"><span class="pts num ${s.points<0?'bad':''}">${s.points}</span><span class="coin num">${s.coins}</span></span></button>`).join('')||'<p class="muted">No students in this class yet. Add them under Students.</p>'}</div>
+      <span class="row" style="justify-content:space-between"><span class="pts num ${s.points<0?'bad':''}">${s.points}</span><span class="coin num">${s.coins}</span></span></button>`).join('')||(c.hr?'':'<p class="muted">No students yet. Add them in Setup.</p>')}</div>
    ${ui.multi&&ui.sel.length?`<div class="selbar"><span>${ui.sel.length} selected</span><button class="btn pri" data-a="awardSel">Give points</button><button class="btn" data-a="clearSel">Clear</button></div>`:''}`;
 }
 /* ---------- tables: the room's 7 pods of 4, with table points kept apart from student points ---------- */
@@ -1344,7 +1423,7 @@ function tFit(){const r=document.querySelector('.troom');if(!r)return;if(innerWi
   const w=Math.max(150,Math.min(260,Math.floor((avail-chrome)/3)));r.style.setProperty('--podw',w+'px');ui.tTight=w<225;r.classList.toggle('tight',ui.tTight)}
 addEventListener('resize',()=>{clearTimeout(tFit.t);tFit.t=setTimeout(tFit,120)});
 function tTables(){
-  const c=tCur();if(!c)return`<h2>No classes yet</h2><p class="muted">Add one under Students.</p>`;
+  const c=tCur();
   const list=tPool(c),seated=new Set(c.seats.filter(Boolean)),loose=list.filter(s=>!seated.has(s.id)).sort((a,b)=>a.name.localeCompare(b.name));
   const ed=!!ui.tEdit,top=Math.max(...c.tpts),lead=top>0?c.tpts.map((v,i)=>v===top?i:-1).filter(i=>i>=0):[];
   const seat=i=>{const id=c.seats[i],s=id&&S(id),on=ui.tSel===i;
@@ -1354,9 +1433,8 @@ function tTables(){
     return`<section class="tpod${lead.includes(p)?' lead':''}" aria-label="Pod ${p+1}"><div class="tpodhd"><b>Pod ${p+1}</b>${lead.includes(p)?'<span class="tcrown" title="Top table">👑</span>':''}<span class="muted">${n} of 4</span></div>
       <div class="tquad">${[0,1,2,3].map(k=>seat(p*4+k)).join('')}</div>
       <div class="tscore"><button class="tpb neg" data-a="tPts" data-v="${p}:-1" aria-label="Take 1 point from Pod ${p+1}">−1</button><b class="num${pts<0?' bad':''}" aria-label="Pod ${p+1} table points">${pts}</b><button class="tpb" data-a="tPts" data-v="${p}:1" aria-label="Give Pod ${p+1} 1 point">+1</button></div></section>`};
-  return`<div class="spread"><div><h2>Tables · ${esc(c.name)}</h2><p class="muted">Team points for each pod, kept separate from students' own points and coins.</p></div><div class="ttools"><div class="row">${state.classes.map(k=>`<button class="pill" data-a="tClass" data-v="${k.id}" aria-pressed="${!ui.tHR&&ui.classId===k.id}">${esc(k.name)}</button>`).join('')}<button class="pill" data-a="tHome" aria-pressed="${!!ui.tHR}">Homeroom</button></div>
-   <div class="row"><button class="btn${ed?' pri':''}" data-a="tEdit" aria-pressed="${ed}">${ed?'Done moving seats':'Move seats'}</button>
-     <button class="btn" data-a="tChart">Use my room chart</button><button class="btn danger" data-a="tReset">Reset table points</button></div></div></div>
+  return`<div class="row ctools"><button class="btn${ed?' pri':''}" data-a="tEdit" aria-pressed="${ed}">${ed?'Done moving seats':'Move seats'}</button>
+     <button class="btn" data-a="tChart">Use my room chart</button><button class="btn danger" data-a="tReset">Reset table points</button></div>
    ${tImportNote(c)}
    ${ed?`<p class="muted" style="margin:-4px 0 12px">Tap a seat, then tap another seat to swap them, or tap a student below to seat them there. Tap a seated student, then "Unseat" to clear the seat.</p>`:''}
    <div class="troom${ui.tTight?' tight':''}"><p class="tedge">Back of class</p>${POD_BANDS.map((b,i)=>`<div class="tband b${b.length}">${b.map(pod).join('')}</div>`).join('')}<div class="tboard">Front of class</div></div>
@@ -1365,40 +1443,36 @@ function tTables(){
 }
 function tBehaviors(){
   const col=(sign,title)=>`<div class="panel stack"><h3 class="${sign>0?'good':'bad'}">${title}</h3>${state.behaviors.filter(b=>Math.sign(b.pts)===sign).map(b=>`<div class="row" style="flex-wrap:nowrap"><input type="text" id="bn-${b.id}" data-c="bname" data-v="${b.id}" value="${esc(b.name)}" aria-label="Behavior name" style="flex:1"><input type="number" id="bp-${b.id}" data-c="bpts" data-v="${b.id}" value="${Math.abs(b.pts)}" min="1" max="50" aria-label="Points"><button class="btn sm danger" data-a="delBehavior" data-v="${b.id}" aria-label="Remove ${esc(b.name)}">Remove</button></div>`).join('')}<button class="btn" data-a="addBehavior" data-v="${sign}">Add ${sign>0?'a positive':'a negative'}</button></div>`;
-  return`<div class="spread"><div><h2>Behaviors</h2><p class="muted">These are the buttons you tap when giving or taking points. Edits save as you type.</p></div></div><div class="bgrid">${col(1,'Earn points')}${col(-1,'Lose points')}</div>`;
+  return`<div class="bgrid">${col(1,'Earn points')}${col(-1,'Lose points')}</div>`;
 }
 function tLog(){
   const ids=ui.logClass==='all'?null:state.students.filter(s=>s.classId===ui.logClass).map(s=>s.id);
   const rows=state.log.filter(l=>!ids||ids.includes(l.sid)).slice(0,120);
-  return`<div class="spread"><div><h2>Activity</h2><p class="muted">Every point change, newest first. Undo reverses the points and the coins.</p></div>
-   <select id="logclass" data-c="logclass" aria-label="Class"><option value="all">All classes</option>${state.classes.map(c=>`<option value="${c.id}"${ui.logClass===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-   <div class="panel scroll">${rows.length?`<table><thead><tr><th>When</th><th>Student</th><th>Reason</th><th>Points</th><th></th></tr></thead><tbody>${rows.map(l=>{const s=S(l.sid);return`<tr><td class="muted">${ago(l.t)}</td><td>${esc(s?s.name:'Removed student')}</td><td>${esc(l.name)}${l.note?` <span class="muted">· ${esc(l.note)}</span>`:''}</td><td class="num ${l.pts<0?'bad':'good'}"><b>${signed(l.pts)}</b></td><td><button class="btn sm" data-a="undo" data-v="${l.g}">Undo</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">Nothing yet. Give some points from Classes and they will show up here.</p>'}</div>`;
+  return`<div class="spread"><select id="logclass" data-c="logclass" aria-label="Class"><option value="all">All classes</option>${state.classes.map(c=>`<option value="${c.id}"${ui.logClass===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+   <div class="scroll">${rows.length?`<table><thead><tr><th>When</th><th>Student</th><th>Reason</th><th>Points</th><th></th></tr></thead><tbody>${rows.map(l=>{const s=S(l.sid);return`<tr><td class="muted">${ago(l.t)}</td><td>${esc(s?s.name:'Removed student')}</td><td>${esc(l.name)}${l.note?` <span class="muted">· ${esc(l.note)}</span>`:''}</td><td class="num ${l.pts<0?'bad':'good'}"><b>${signed(l.pts)}</b></td><td><button class="btn sm" data-a="undo" data-v="${l.g}">Undo</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No points yet.</p>'}</div>`;
 }
-function tStudents(){
-  return`<div class="spread"><div><h2>Students</h2><p class="muted">Students sign in with a class code, their username and a 4-digit PIN. The first time, they make their own password, which shows here.</p></div><div class="row"><button class="btn pri" data-a="addStudent">Add student</button><button class="btn" data-a="addClass">Add class</button></div></div>
-  <div class="stack">${state.classes.map(c=>{const list=state.students.filter(s=>s.classId===c.id).sort((a,b)=>a.name.localeCompare(b.name));return`<div class="panel stack">
-    <div class="row"><label class="f" style="flex:2;min-width:160px">Class name<input type="text" id="cn-${c.id}" data-c="cname" data-v="${c.id}" value="${esc(c.name)}"></label><label class="f">Class code<input type="text" id="cc-${c.id}" data-c="ccode" data-v="${c.id}" value="${esc(c.code)}" style="width:120px"></label><button class="btn sm danger" data-a="delClass" data-v="${c.id}" style="align-self:flex-end">Delete class</button></div>
-    <div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>PIN / password</th><th>Points</th><th>Coins</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.user)}</td><td class="num">${esc(s.pin)}${s.pwSet?' <span class="muted small">(their password)</span>':''}</td><td class="num">${s.points}</td><td class="num">${s.coins}</td><td><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-a="viewAs" data-v="${s.id}">View as</button><button class="btn sm" data-a="editStudent" data-v="${s.id}">Edit</button><button class="btn sm danger" data-a="removeStudent" data-v="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</tbody></table></div></div>`}).join('')}</div>`;
+function tStudents(c){
+  const list=state.students.filter(s=>s.classId===c.id).sort((a,b)=>a.name.localeCompare(b.name));
+  return`<div class="row"><label class="f" style="flex:2;min-width:160px">Class name<input type="text" id="cn-${c.id}" data-c="cname" data-v="${c.id}" value="${esc(c.name)}"></label><label class="f">Class code<input type="text" id="cc-${c.id}" data-c="ccode" data-v="${c.id}" value="${esc(c.code)}" style="width:120px"></label><button class="btn sm danger" data-a="delClass" data-v="${c.id}" style="align-self:flex-end">Delete class</button></div>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>PIN / password</th><th>Points</th><th>Coins</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.user)}</td><td class="num">${esc(s.pin)}${s.pwSet?' <span class="muted small">(their password)</span>':''}</td><td class="num">${s.points}</td><td class="num">${s.coins}</td><td><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-a="viewAs" data-v="${s.id}">View as</button><button class="btn sm" data-a="editStudent" data-v="${s.id}">Edit</button><button class="btn sm danger" data-a="removeStudent" data-v="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</tbody></table></div>`;
 }
-function tStore(){
-  const st=state.settings,d=st.drops,sum=RARS.reduce((a,r)=>a+(+d.rates[r]||0),0);
-  return`<div class="spread"><div><h2>Shop &amp; drops</h2><p class="muted">Coins only come from points you give and from the math arena. Nothing here can be bought with real money.</p></div></div>
-  <div class="stack"><div class="bgrid">
-   <div class="panel stack"><h3>Shop</h3><label class="chk"><input type="checkbox" id="set-shop" data-c="set" data-k="shop" data-t="bool"${st.shop?' checked':''}>Shop is open to students</label>
-     <label class="f">Coins earned per point you give<input type="number" id="set-cpp" data-c="set" data-k="coinsPerPoint" data-t="int" value="${st.coinsPerPoint}" min="0" max="100"></label>
-     <label class="chk"><input type="checkbox" id="set-pen" data-c="set" data-k="penaltyCoins" data-t="bool"${st.penaltyCoins?' checked':''}>Losing points also takes coins</label></div>
-   <div class="panel stack"><h3>Drops</h3><label class="chk"><input type="checkbox" id="set-drops" data-c="set" data-k="drops.on" data-t="bool"${d.on?' checked':''}>Drops are open to students</label>
-     <div class="row"><label class="f">Cost per drop<input type="number" id="set-dcost" data-c="set" data-k="drops.cost" data-t="int" value="${d.cost}" min="0"></label><label class="f">Coins back for a duplicate<input type="number" id="set-dupe" data-c="set" data-k="drops.dupe" data-t="int" value="${d.dupe}" min="0"></label></div>
+function tShop(){
+  const st=state.settings;
+  return`<div class="row"><label class="f">Coins earned per point you give<input type="number" id="set-cpp" data-c="set" data-k="coinsPerPoint" data-t="int" value="${st.coinsPerPoint}" min="0" max="100"></label>
+     <label class="chk" style="align-self:flex-end;padding-bottom:10px"><input type="checkbox" id="set-pen" data-c="set" data-k="penaltyCoins" data-t="bool"${st.penaltyCoins?' checked':''}>Losing points also takes coins</label></div>
+   <div class="scroll"><h3 style="margin-bottom:8px">Items (${ITEMS.filter(i=>!i.free).length})</h3><table><thead><tr><th>Item</th><th>Type</th><th>Rarity</th><th>Shop price (blank = drop only)</th><th>Available</th></tr></thead><tbody>
+    ${ITEMS.filter(i=>!i.free).map(i=>{const p=itemPrice(i.id);return`<tr><td><b>${esc(i.name)}</b>${i.lvl?` <span class="muted">· level ${i.lvl}+</span>`:''}</td><td class="muted">${SLOTS.find(s=>s[0]===i.slot)[1]}</td><td><span class="rar ${i.rarity}">${i.rarity}</span></td><td><input type="number" id="ip-${i.id}" data-c="iprice" data-v="${i.id}" value="${p==null?'':p}" min="0" placeholder="Drop only" aria-label="Price for ${esc(i.name)}" style="width:120px"></td><td><input type="checkbox" id="io-${i.id}" data-c="ion" data-v="${i.id}"${itemOn(i.id)?' checked':''} aria-label="${esc(i.name)} available"></td></tr>`}).join('')}</tbody></table></div>`;
+}
+function tDrops(){
+  const d=state.settings.drops,sum=RARS.reduce((a,r)=>a+(+d.rates[r]||0),0);
+  return`<div class="row"><label class="f">Cost per drop<input type="number" id="set-dcost" data-c="set" data-k="drops.cost" data-t="int" value="${d.cost}" min="0"></label><label class="f">Coins back for a duplicate<input type="number" id="set-dupe" data-c="set" data-k="drops.dupe" data-t="int" value="${d.dupe}" min="0"></label></div>
      <div class="row">${RARS.map(r=>`<label class="f"><span class="rar ${r}">${r} %</span><input type="number" id="set-r-${r}" data-c="set" data-k="drops.rates.${r}" data-t="int" value="${d.rates[r]}" min="0" max="100"></label>`).join('')}</div>
      <p class="${sum===100?'muted':'bad'}">Odds add up to ${sum}%.${sum===100?' Students see these odds before they open a drop.':' They are scaled to 100% when a drop opens, so set them to total 100 to keep the numbers students see honest.'}</p>
-     <label class="f">Guarantee an epic or better within this many drops (0 turns it off)<input type="number" id="set-pity" data-c="set" data-k="drops.pity" data-t="int" value="${d.pity}" min="0" max="100"></label></div></div>
-   <div class="panel scroll"><h3 style="margin-bottom:8px">Items (${ITEMS.filter(i=>!i.free).length})</h3><table><thead><tr><th>Item</th><th>Type</th><th>Rarity</th><th>Shop price (blank = drop only)</th><th>Available</th></tr></thead><tbody>
-    ${ITEMS.filter(i=>!i.free).map(i=>{const p=itemPrice(i.id);return`<tr><td><b>${esc(i.name)}</b>${i.lvl?` <span class="muted">· level ${i.lvl}+</span>`:''}</td><td class="muted">${SLOTS.find(s=>s[0]===i.slot)[1]}</td><td><span class="rar ${i.rarity}">${i.rarity}</span></td><td><input type="number" id="ip-${i.id}" data-c="iprice" data-v="${i.id}" value="${p==null?'':p}" min="0" placeholder="Drop only" aria-label="Price for ${esc(i.name)}" style="width:120px"></td><td><input type="checkbox" id="io-${i.id}" data-c="ion" data-v="${i.id}"${itemOn(i.id)?' checked':''} aria-label="${esc(i.name)} available"></td></tr>`}).join('')}</tbody></table></div></div>`;
+     <label class="f">Guarantee an epic or better within this many drops (0 turns it off)<input type="number" id="set-pity" data-c="set" data-k="drops.pity" data-t="int" value="${d.pity}" min="0" max="100"></label>`;
 }
 function tGames(){
   const g=state.settings.games;
-  return`<div class="spread"><div><h2>Math arena</h2><p class="muted">Students battle a rival by answering questions. Right answers land hits and earn coins and XP. Arena play never changes behavior points or rank.</p></div></div>
-  <div class="stack"><div class="bgrid"><div class="panel stack"><h3>Rewards</h3><label class="chk"><input type="checkbox" id="set-games" data-c="set" data-k="games.on" data-t="bool"${g.on?' checked':''}>Arena is open to students</label>
+  return`<div class="stack"><div class="bgrid"><div class="panel stack"><h3>Rewards</h3>
     <div class="row"><label class="f">Coins per right answer<input type="number" id="set-gpc" data-c="set" data-k="games.perCorrect" data-t="int" value="${g.perCorrect}" min="0"></label><label class="f">Most arena coins per day<input type="number" id="set-gcap" data-c="set" data-k="games.cap" data-t="int" value="${g.cap}" min="0"></label></div>
     <p class="muted">Win bonuses: ${Object.values(MODES).filter(m=>m.bonus).map(m=>m.n+' +'+m.bonus).join(', ')}. The daily cap covers these too.</p></div>
    <div class="panel stack"><h3>Question level by class</h3>${state.classes.map(c=>`<label class="f">${esc(c.name)}<select id="lv-${c.id}" data-c="clevel" data-v="${c.id}">${Object.entries(LEVELS).map(([k,n])=>`<option value="${k}"${+c.level===+k?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<p class="muted">Each level mixes in about one review question in five from the level below.</p></div></div>
@@ -1437,26 +1511,27 @@ async function freshStart(){
   else{ids.forEach(id=>{try{localStorage.removeItem('clutch-realm-'+id)}catch(e){}});try{localStorage.removeItem('clutch-plots')}catch(e){}}
   save();
 }
-function tSettings(){
+function tRanks(){
   const st=state.settings;
-  return`<div class="spread"><div><h2>Settings</h2></div></div><div class="stack">
-   <div class="panel stack"><h3>Leaderboard</h3><label class="f" style="max-width:340px">What students can see<select id="set-lb" data-c="set" data-k="leaderboard" data-t="str"><option value="off"${st.leaderboard==='off'?' selected':''}>Hidden</option><option value="top5"${st.leaderboard==='top5'?' selected':''}>Top 5 in their class</option><option value="full"${st.leaderboard==='full'?' selected':''}>Whole class</option></select></label><p class="muted">Top 5 keeps students with low or negative points off the board.</p></div>
-   <div class="panel stack"><h3>Ranks</h3><div class="row">${RANKS.map(r=>`<span class="pill"><span class="rank"><i style="background:${r.c}"></i>${r.n}</span><span class="muted num">${r.min}+</span></span>`).join('')}</div><p class="muted">Rank follows behavior points only.</p></div>
-   <div class="panel stack"><h3>Start over</h3><div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button><button class="btn danger" data-a="freshOpen">Fresh start for every student</button></div><p class="muted">A points reset keeps coins, items and avatars. Restoring the demo replaces everything. A fresh start wipes all student progress but keeps their logins and avatar looks.</p></div></div>`;
+  return`<label class="f" style="max-width:340px">What students can see<select id="set-lb" data-c="set" data-k="leaderboard" data-t="str"><option value="off"${st.leaderboard==='off'?' selected':''}>Hidden</option><option value="top5"${st.leaderboard==='top5'?' selected':''}>Top 5 in their class</option><option value="full"${st.leaderboard==='full'?' selected':''}>Whole class</option></select></label><p class="muted">Top 5 keeps students with low or negative points off the board.</p>
+   <div class="row">${RANKS.map(r=>`<span class="pill"><span class="rank"><i style="background:${r.c}"></i>${r.n}</span><span class="muted num">${r.min}+</span></span>`).join('')}</div><p class="muted">Rank follows behavior points only.</p>`;
+}
+function tReset(){return`<div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button><button class="btn danger" data-a="freshOpen">Fresh start for every student</button></div><p class="muted">A points reset keeps coins, items and avatars. Restoring the demo replaces everything. A fresh start wipes all student progress but keeps their logins and avatar looks.</p>`;
 }
 /* ---------- student ---------- */
 function renderStudent(){
   const s=S(ui.sId);
   if(!s)return sLogin();
   claimBosses(s);settleLook(s);
-  const st=state.settings,tabs=[['card','My card']];tabs.push(['locker','Locker']);
-  if(st.shop)tabs.push(['shop','Shop']);if(st.drops.on)tabs.push(['drops','Drops']);if(st.games.on)tabs.push(['arena','Math arena']);if(typeof rlCfg==='function'&&rlCfg().on)tabs.push(['realm','Realm']);if(st.arcade.on)tabs.push(['arcade','Arcade']);if(typeof vdCfg==='function'&&vdCfg().on)tabs.push(['videos','Video break']);if(st.leaderboard!=='off')tabs.push(['ranks','Leaderboard']);
-  if(!tabs.some(t=>t[0]===ui.sTab))ui.sTab='card';
-  const body={card:sCard,locker:sLocker,shop:sShop,drops:sDrops,arena:sArena,arcade:sArcade,realm:sRealm,videos:sVideos,ranks:sRanks}[ui.sTab](s);
+  const st=state.settings,tabs=[['card','Home',sCard],['locker','Locker',sLocker]];
+  if(st.games.on||st.arcade.on||vdCfg().on)tabs.push(['play','Play',sPlay]);
+  if(rlCfg().on)tabs.push(['realm','Realm',sRealm]);
+  const tab=tabs.find(t=>t[0]===ui.sTab)||tabs[0];ui.sTab=tab[0];
+  const body=tab[2](s);
   const lv=levelOf(s.xp),r=rankOf(s.points),first=esc(s.name.split(' ')[0]);
   const hud=`<div class="hud"><div class="hud-me"><span class="hud-av">${avatarSVG(s.equip,true)}</span><div class="hud-id"><b>${first}</b><span>${rankBadge(s.points)}</span></div><div class="hud-lv" style="--p:${lv.pct}"><span>${lv.L}</span></div></div>
     <div class="hud-stats"><span class="hud-stat" title="Behavior points"><i class="pt">★</i><b class="num">${s.points}</b><small>points</small></span><span class="hud-stat" title="Coins"><i class="cn"></i><b class="num">${s.coins}</b><small>coins</small></span><button class="hud-out" data-a="logout" title="Sign out" aria-label="Sign out">${navIcon('logout')}</button></div></div>`;
-  return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}" title="${n}">${navIcon(k)}<span>${({card:'Home',arena:'Arena',ranks:'Ranks',videos:'Videos'})[k]||n}</span></button>`).join('')}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
+  return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}">${navIcon(k)}<span>${n}</span></button>`).join('')}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
 }
 function sLogin(){
   if(store.kind==='live')return`<main class="swrap"><div class="login" style="margin-top:6vh"><h2>Student preview</h2><p class="muted">See the site the way one of your students does. Anything you do here really changes that student's coins and items.</p><div class="row"><select id="li-jump" style="flex:1">${state.classes.map(c=>`<optgroup label="${esc(c.name)}">${state.students.filter(s=>s.classId===c.id).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn pri" data-a="jump">Preview</button></div></div></main>`;
@@ -1467,15 +1542,13 @@ function sLogin(){
    <div class="panel stack"><p class="muted">Prototype shortcut: jump in as any student without the PIN.</p><div class="row"><select id="li-jump" style="flex:1">${state.classes.map(c=>`<optgroup label="${esc(c.name)}">${state.students.filter(s=>s.classId===c.id).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" data-a="jump">Go</button></div></div></div><div class="fan" aria-hidden="true">${[top3[1],top3[0],top3[2]].filter(Boolean).map(x=>`<div>${playerCard(x)}</div>`).join('')}</div></div></main>`;
 }
 function sCard(s){
-  const r=rankOf(s.points),mine=state.log.filter(l=>l.sid===s.id).slice(0,8),g=state.settings.games;
-  const hour=new Date().getHours(),greet=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
-  const hub=`<div class="welcome"><div><p class="wk">${greet}</p><h1>${esc(s.name.split(' ')[0])}</h1><p class="muted">${r.next?`${Math.max(0,r.next.min-s.points)} points to ${r.next.n}. Keep it up.`:'Top rank. Legendary.'}</p></div></div>`;
-  return hub+`<div class="home"><div class="showcase"><div class="float">${playerCard(s)}</div></div><div class="stack">
-    <div class="panel stack"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><p class="muted">Points</p><p class="big num ${s.points<0?'bad':''}">${s.points}</p></div><div style="text-align:right"><p class="muted">Coins</p><p class="big num" style="color:var(--accent)">${s.coins}</p></div></div>
+  const r=rankOf(s.points),l=levelOf(s.xp),st=state.settings,g=st.games,mine=state.log.filter(x=>x.sid===s.id).slice(0,8);
+  return`<div class="home"><div class="showcase"><div class="float">${playerCard(s)}</div></div><div class="stack">
+    <div class="panel stack">
       <div><div class="row" style="justify-content:space-between;margin-bottom:6px">${rankBadge(s.points)}<span class="muted num">${r.next?`${Math.max(0,r.next.min-s.points)} pts to ${r.next.n}`:'Top rank'}</span></div><div class="bar"><i style="width:${r.pct}%;background:${r.c}"></i></div></div>
-      ${(()=>{const l=levelOf(s.xp);return`<div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${l.L}</span><span class="muted num">${l.into} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pct}%"></i></div></div>`})()}
-      ${g.on?`<p class="muted">Arena coins today: <span class="num">${s.gDay===today()?s.gCoins:0}</span> of ${g.cap}. Record: ${s.wins||0} wins, ${s.correct||0} right out of ${s.answered||0}.</p>`:''}</div>
-    <div class="panel"><h3 style="margin-bottom:6px">Recent</h3><div class="feed">${mine.map(l=>`<div><span>${esc(l.name)} <span class="muted">· ${ago(l.t)}</span></span><b class="num ${l.pts<0?'bad':'good'}">${signed(l.pts)}</b></div>`).join('')||'<p class="muted">No points yet. They show up here as your teacher gives them.</p>'}</div></div></div></div>`;
+      <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${l.L}</span><span class="muted num">${l.into} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pct}%"></i></div></div></div>
+    <div class="hcols">${st.leaderboard==='off'?'':sRanks(s)}
+    <div class="panel"><h3 style="margin-bottom:6px">Recent points</h3><div class="feed">${mine.map(x=>`<div><span>${esc(x.name)} <span class="muted">· ${ago(x.t)}</span></span><b class="num ${x.pts<0?'bad':'good'}">${signed(x.pts)}</b></div>`).join('')||'<p class="muted">No points yet.</p>'}</div>${g.on&&s.answered?`<p class="muted small" style="margin-top:12px">Math arena: ${s.wins||0} wins · ${s.correct||0} of ${s.answered} right</p>`:''}</div></div></div></div>`;
 }
 /* ---------- title emblems: every title gets an icon and a rarity nameplate ---------- */
 const TI_ICON={
@@ -1521,9 +1594,9 @@ function itemThumb(s,i){
 }
 const FIG_AT={hair:'head',skin:'head',eyes:'head',mouth:'head',top:'bust',bottom:'legs',shoes:'shoes',hat:'hat',eyewear:'head',extra:'extra'};   // how close the figure comes for each part
 const figFrame=(eq,slot)=>(ui.figAll?'body':FIG_AT[slot])+(slot==='extra'&&BACKWEAR.includes(wornOf(eq,'extra').d.m)?' back':'');
-// the Locker and the shop share these tabs: a few groups on top, the parts of the open group under them
+// the Locker's tabs: a few groups on top, the parts of the open group under them
 const PART_GROUPS=[['look','Look',[['hair','Hair'],['skin','Skin'],['eyes','Eyes'],['mouth','Nose & mouth']]],
-  ...[['clothes','Clothes',['top','bottom','shoes']],['acc','Accessories',['hat','eyewear','extra']],['card','My card',['pet','banner','frame','title']]].map(([k,n,a])=>[k,n,a.map(x=>SLOTS.find(q=>q[0]===x).slice(0,2))])];
+  ...[['clothes','Clothes',['top','bottom','shoes']],['acc','Accessories',['hat','eyewear','extra']],['card','Card',['pet','banner','frame','title']]].map(([k,n,a])=>[k,n,a.map(x=>SLOTS.find(q=>q[0]===x).slice(0,2))])];
 const groupOf=slot=>PART_GROUPS.find(g=>g[2].some(x=>x[0]===slot));
 function partTabs(groups,act,at,more){const g=groupOf(at);
   return`<div class="ptabs"><div class="pgroups" style="--n:${groups.length}">${groups.map(([k,n,a])=>`<button data-a="${act}" data-v="${k===g[0]?at:(ui.lastPart||{})[act+k]||a[0][0]}" aria-pressed="${k===g[0]}">${n}</button>`).join('')}</div><div class="pparts">${g[2].map(([k,n])=>`<button data-a="${act}" data-v="${k}" aria-pressed="${k===at}">${esc(n)}</button>`).join('')}${more||''}</div></div>`}
@@ -1541,26 +1614,19 @@ function sLocker(s){
       eyes:()=>col('eyec',plain(EYEC,'Eye color'),'Eye color')+pic('eyes','Eyes','eyes')+pic('brows','Eyebrows','eyes'),
       mouth:()=>pic('nose','Nose','nose')+pic('mouth','Mouth','mouth')}[ui.slot]()}</div>`;
   }else{
-    const all=rarSort(ITEMS.filter(i=>i.slot===ui.slot&&(owns(s,i.id)||!i.quest&&itemOn(i.id)))),mine=all.filter(i=>owns(s,i.id)),rest=all.filter(i=>!owns(s,i.id));
-    const card=i=>{const o=owns(s,i.id),p=itemPrice(i.id),buy=!o&&p!=null&&state.settings.shop;return`<button class="item ${i.rarity} ${o?'':'locked'}" ${o?`data-a="equip" data-v="${i.id}" aria-pressed="${s.equip[i.slot]===i.id}"`:buy?`data-a="shopView" data-v="${i.id}"`:'disabled'}>${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${o?i.rarity:(p==null?'Drops only':'In the shop')}</span></button>`};
-    body=`<h4 class="phead">Yours <span class="num">${mine.length}</span></h4><div class="items">${mine.map(card).join('')}</div>${rest.length?`<h4 class="phead">Still to collect <span class="num">${rest.length}</span></h4><div class="items">${rest.map(card).join('')}</div>`:''}`;
+    const all=rarSort(ITEMS.filter(i=>i.slot===ui.slot&&(owns(s,i.id)||!i.quest&&itemOn(i.id)))),L=levelOf(s.xp).L,shop=state.settings.shop;
+    const mine=all.filter(i=>owns(s,i.id)),rest=all.filter(i=>!owns(s,i.id)),sale=rest.filter(i=>itemPrice(i.id)!=null).sort((x,y)=>itemPrice(x.id)-itemPrice(y.id)),rare=rest.filter(i=>itemPrice(i.id)==null);
+    const card=i=>{const o=owns(s,i.id),p=itemPrice(i.id),on=s.equip[i.slot]===i.id,buy=!o&&p!=null&&shop,lock=!o&&i.lvl&&L<i.lvl;
+      const foot=o?`<span class="own-tag ${on?'on':''}">${on?'✓ Wearing':'Owned'}</span>`:p==null?'<span class="lock-tag">Drops only</span>':!shop?'<span class="lock-tag">Shop closed</span>':lock?`<span class="lock-tag">🔒 Level ${i.lvl}</span>`:`<span class="price ${s.coins<p?'short':''}"><span class="coin num">${p}</span></span>`;
+      return`<button class="item ${i.rarity}${o||buy&&!lock?'':' locked'}" ${o?`data-a="equip" data-v="${i.id}" aria-pressed="${on}"`:buy?`data-a="shopView" data-v="${i.id}"`:'disabled'} title="${esc(i.name)}">${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${i.rarity}</span>${foot}</button>`};
+    const part=(n,l)=>l.length?`<h4 class="phead">${n} <span class="num">${l.length}</span></h4><div class="items">${l.map(card).join('')}</div>`:'';
+    body=(ui.shopHide?'':part('Yours',mine))+part('Shop',sale)+part('From drops',rare)||'<p class="muted">You own everything here.</p>';
   }
-  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button></div>`:`<div class="float">${playerCard(s)}</div>`;
-  return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack">${partTabs(PART_GROUPS,'slot',ui.slot)}${body}</div></div>`;
+  const dr=state.settings.drops,drop=dr.on?`<button class="btn sm pri" data-a="dropWin">🎁 Drop · <span class="coin num">${dr.cost}</span></button>`:'';
+  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button>${drop}</div>`:`<div class="float">${playerCard(s)}</div>${drop?`<div class="row figbar">${drop}</div>`:''}`;
+  return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack">${partTabs(PART_GROUPS,'slot',ui.slot,groupOf(ui.slot)[0]==='look'?'':`<button class="phide" data-a="shopHide" aria-pressed="${!!ui.shopHide}">${ui.shopHide?'✓ ':''}Hide owned</button>`)}${body}</div></div>`;
 }
 const SLOTHINT={top:'Worn on your avatar. Drag to turn it around',bottom:'Worn on your avatar. Drag to turn it around',shoes:'Worn on your avatar. Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Worn on your avatar. Drag to turn it around',extra:'Worn on your avatar. Drag to turn it around',pet:'Rides along on your card',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
-function sShop(s){
-  const L=levelOf(s.xp).L;if(!SLOTS.some(x=>x[0]===ui.shopSlot))ui.shopSlot='top';
-  const sale=ITEMS.filter(i=>!i.free&&itemOn(i.id)&&itemPrice(i.id)!=null);
-  const hide=!!ui.shopHide;
-  const list=sale.filter(i=>i.slot===ui.shopSlot&&!(hide&&owns(s,i.id))).sort((x,y)=>itemPrice(x.id)-itemPrice(y.id));
-  const card=i=>{const p=itemPrice(i.id),own=owns(s,i.id),on=s.equip[i.slot]===i.id,lock=!own&&i.lvl&&L<i.lvl,short=!own&&!lock&&s.coins<p;
-    const foot=own?`<span class="own-tag ${on?'on':''}">${on?'✓ Wearing':'✓ Owned'}</span>`:lock?`<span class="lock-tag">🔒 Level ${i.lvl}</span>`:`<span class="price ${short?'short':''}"><span class="coin num">${p}</span></span>`;
-    return`<button class="item ${i.rarity}${own?' owned':''}${lock?' locked':''}" data-a="shopView" data-v="${i.id}" title="${esc(i.name)}">${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${i.rarity}</span>${foot}</button>`};
-  return`<div class="spread"><div><h2>Shop</h2><p class="muted">Tap anything to try it on before you buy. The rarest pieces only come from drops.</p></div><span class="row"><span class="lv">Level ${L}</span><span class="pill"><span class="coin num" id="shop-coins">${s.coins}</span></span></span></div>
-  ${partTabs(PART_GROUPS.slice(1),'shopSlot',ui.shopSlot,`<button class="phide" data-a="shopHide" aria-pressed="${hide}">${hide?'✓ ':''}Hide owned</button>`)}
-  ${RARS.map(r=>[r,list.filter(i=>i.rarity===r)]).filter(x=>x[1].length).map(([r,l])=>`<h4 class="phead ${r}">${r} <span class="num">${l.length}</span></h4><div class="items">${l.map(card).join('')}</div>`).join('')||`<p class="muted">${hide?'You own everything here. Turn off "Hide owned" to see it all, or try a drop.':'Nothing here right now.'}</p>`}`;
-}
 // Try-on and purchase sheet.
 function shopSheet(m){
   const s=S(ui.sId),i=ITEM[m.id];if(!s||!i)return'';
@@ -1599,15 +1665,12 @@ function sDrops(s){
   if(dr&&dr.phase==='open')left=`<div class="crate open"></div><p class="muted" style="text-align:center">Opening…</p>`;
   else if(dr&&dr.phase==='done'){const i=dr.item;left=`<div class="reveal item ${i.rarity}" style="max-width:260px;margin:0 auto;width:100%">${itemThumb(s,i)}<span class="rar ${i.rarity}">${i.rarity} ${SLOTS.find(x=>x[0]===i.slot)[2]}</span><h3>${esc(i.name)}</h3>${dr.dupe?`<p class="muted">You already had this one. <span class="coin num">${d.dupe}</span> back.</p>`:`<button class="btn pri" data-a="equip" data-v="${i.id}">Equip it</button>`}</div><div class="row" style="justify-content:center"><button class="btn" data-a="drop" ${s.coins>=d.cost?'':'disabled'}>Open another · <span class="coin num">${d.cost}</span></button></div>`}
   else left=`<div class="crate"></div><div class="row" style="justify-content:center"><button class="btn pri" data-a="drop" ${s.coins>=d.cost?'':'disabled'}>Open a drop · <span class="coin num">${d.cost}</span></button></div>${s.coins<d.cost?`<p class="muted" style="text-align:center">You need ${d.cost-s.coins} more coins.</p>`:''}`;
-  return`<div class="spread"><div><h2>Drops</h2><p class="muted">One random item per drop. Coins come from class and the arena only.</p></div><span class="pill"><span class="coin num">${s.coins}</span></span></div>
-  <div class="drop"><div class="stack">${left}</div><div class="panel stack"><h3>Odds</h3><div class="rates">${RARS.map(r=>{const p=Math.max(0,+d.rates[r]||0)/tot*100;return`<span class="rar ${r}">${r}</span><div class="bar"><i class="${r}" style="width:${p}%"></i></div><span class="num">${Math.round(p*10)/10}%</span>`}).join('')}</div>
-    <p class="muted">You get an item you don't own in that tier while any are left. After that, a duplicate pays back ${d.dupe} coins.</p>${d.pity>0?`<p>Epic or better guaranteed within <b class="num">${Math.max(1,d.pity-(s.pity||0))}</b> more ${d.pity-(s.pity||0)===1?'drop':'drops'}.</p>`:''}</div></div>`;
+  return`<div class="drop"><div class="stack">${left}</div><div class="panel stack"><h3>Odds</h3><div class="rates">${RARS.map(r=>{const p=Math.max(0,+d.rates[r]||0)/tot*100;return`<span class="rar ${r}">${r}</span><div class="bar"><i class="${r}" style="width:${p}%"></i></div><span class="num">${Math.round(p*10)/10}%</span>`}).join('')}</div>
+    <p class="muted">New items first. A duplicate pays back ${d.dupe} coins.</p>${d.pity>0?`<p>Epic or better guaranteed within <b class="num">${Math.max(1,d.pity-(s.pity||0))}</b> more ${d.pity-(s.pity||0)===1?'drop':'drops'}.</p>`:''}</div></div>`;
 }
 function sRanks(s){
-  let list=state.students.filter(x=>x.classId===s.classId).sort((a,b)=>b.points-a.points);
-  if(state.settings.leaderboard==='top5')list=list.slice(0,5);
-  return`<div class="spread"><div><h2>Leaderboard</h2><p class="muted">${esc((C(s.classId)||{}).name||'')} · ${state.settings.leaderboard==='top5'?'top 5':'everyone'}</p></div></div>
-  <div class="panel scroll"><table><tbody>${list.map((x,i)=>`<tr style="${x.id===s.id?'background:var(--surface2)':''}"><td class="num" style="width:40px"><span style="font-family:var(--display);font-size:26px;color:${['#ffd60a','#d9dbe3','#e0965a'][i]||'var(--muted)'}">${i+1}</span></td><td style="width:64px"><span class="${frameCls(x.equip)}" style="display:block;width:52px">${avatarSVG(x.equip)}</span></td><td><b>${esc(x.name)}</b><br>${titleTag(x.equip)}</td><td>${rankBadge(x.points)}</td><td class="num" style="text-align:right"><b>${x.points}</b> pts</td></tr>`).join('')}</tbody></table></div>`;
+  const all=state.students.filter(x=>x.classId===s.classId).sort((a,b)=>b.points-a.points),top=state.settings.leaderboard==='top5';
+  return`<div class="panel"><h3 style="margin-bottom:6px">${top?'Class top 5':'Class leaderboard'}</h3><ol class="lead">${(top?all.slice(0,5):all).map((x,i)=>`<li class="${x.id===s.id?'me':''}"><b class="pl" style="color:${['#ffd60a','#d9dbe3','#e0965a'][i]||'var(--muted)'}">${i+1}</b><span class="${frameCls(x.equip)}">${avatarSVG(x.equip)}</span><span class="who"><b>${esc(x.name)}</b>${titleTag(x.equip)}</span>${rankBadge(x.points)}<b class="num">${x.points}</b></li>`).join('')}</ol></div>`;
 }
 /* ---------- arena ---------- */
 function raidParty(rb,s){return`<div class="party"><span class="muted" style="align-self:center">Raid party</span>${Object.entries({...rb.dmg,[s.id]:rb.dmg[s.id]||0}).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>{const x=S(id);return x?`<span class="pm ${id===s.id?'me':''}" title="${esc(x.name)}"><span class="${frameCls(x.equip)}">${avatarSVG(x.equip)}</span><span class="num">${n}</span></span>`:''}).join('')}</div>`}
@@ -1621,14 +1684,10 @@ function raidSync(){
   if(hp<=0&&!g.locked){stopTick();g.over='win';save();render()}
 }
 function sArena(s){
-  const g=ui.game,c=C(s.classId)||{level:2},left=capLeft(s);
-  if(!g)return`<div class="spread"><div><h2>Arena</h2><p class="muted">${LEVELS[c.level]} · ${state.settings.games.perCorrect} coins per right answer · ${left} arena coins left today</p></div></div>
-    ${bossOf(s.classId)?bossPanel(bossOf(s.classId),true):''}<h3 style="margin-bottom:10px">Solo matches</h3>
-    <div class="modes">${Object.entries(MODES).filter(([k])=>k!=='raid').map(([k,m])=>`<button class="mode" data-a="gstart" data-v="${k}"><h3>${m.n}</h3><span class="muted">${m.d}</span><span class="coin">+${m.bonus} for the win</span></button>`).join('')}</div>
-    <p class="muted" style="margin-top:16px">You get 3 lives. A wrong answer or a timeout costs one. Three right in a row makes your next hits count double. Every right answer is worth ${XP.correct} XP. Keys 1 to 4 answer.</p>`;
+  const g=ui.game;
   const m=MODES[g.mode],raid=g.mode==='raid',rb=raid?bossOf(s.classId):null;
-  if(g.over&&raid)return`<div class="arena" style="text-align:center"><h2 class="${g.over==='win'?'good':'bad'}" style="font-size:56px">${g.over==='win'?'Boss down':'Knocked out'}</h2><p>You dealt ${g.dealt} damage with ${g.correct} right out of ${g.total}.</p>${rb?bossPanel(rb):''}<p class="big"><span class="coin num">+${g.earned+(g.over==='win'&&rb?rb.reward:0)}</span></p><div class="row" style="justify-content:center">${rb&&rb.active?'<button class="btn pri" data-a="gstart" data-v="raid">Jump back in</button>':''}<button class="btn" data-a="gquit">Back to the arena</button></div></div>`;
-  if(g.over)return`<div class="arena" style="text-align:center"><h2 class="${g.over==='win'?'good':'bad'}" style="font-size:64px">${g.over==='win'?'Victory':'Defeated'}</h2><p>${g.correct} right out of ${g.total}${g.best>=3?` · best streak ${g.best}`:''}</p><p class="big"><span class="coin num">+${g.earned}</span></p>${g.capped?'<p class="muted">You hit today\'s arena coin limit. You can keep playing for practice.</p>':''}<div class="row" style="justify-content:center"><button class="btn pri" data-a="gstart" data-v="${g.mode}">Run it back</button><button class="btn" data-a="gquit">Change mode</button></div></div>`;
+  if(g.over&&raid)return`<div class="arena" style="text-align:center"><h2 class="${g.over==='win'?'good':'bad'}" style="font-size:56px">${g.over==='win'?'Boss down':'Knocked out'}</h2><p>You dealt ${g.dealt} damage with ${g.correct} right out of ${g.total}.</p>${rb?bossPanel(rb):''}<p class="big"><span class="coin num">+${g.earned+(g.over==='win'&&rb?rb.reward:0)}</span></p><div class="row" style="justify-content:center">${rb&&rb.active?'<button class="btn pri" data-a="gstart" data-v="raid">Jump back in</button>':''}<button class="btn" data-a="gquit">Back to games</button></div></div>`;
+  if(g.over)return`<div class="arena" style="text-align:center"><h2 class="${g.over==='win'?'good':'bad'}" style="font-size:64px">${g.over==='win'?'Victory':'Defeated'}</h2><p>${g.correct} right out of ${g.total}${g.best>=3?` · best streak ${g.best}`:''}</p><p class="big"><span class="coin num">+${g.earned}</span></p>${g.capped?'<p class="muted">You hit today\'s arena coin limit. You can keep playing for practice.</p>':''}<div class="row" style="justify-content:center"><button class="btn pri" data-a="gstart" data-v="${g.mode}">Run it back</button><button class="btn" data-a="gquit">Back to games</button></div></div>`;
   return`<div class="arena"><div class="vs ${raid&&rb?'hide':''}"><div class="side2"><b>${esc(s.name.split(' ')[0])}</b><span class="hearts" aria-label="${g.lives} lives">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span></div><h3 class="muted">vs</h3><div class="side2 r"><b>${raid&&rb?esc(BOSSES[rb.k].n):m.n+' rival'}</b><div class="hp" aria-label="Health ${g.hp} of ${raid&&rb?rb.max:m.hp}"><i style="width:${g.hp/(raid&&rb?rb.max:m.hp)*100}%"></i></div><span class="muted num">${g.hp} HP</span></div></div>
    ${raid&&rb?`<div id="stage" class="stage" role="img" aria-label="${esc(BOSSES[rb.k].n)}: ${g.hp} of ${rb.max} HP. You have ${g.lives} of 3 lives."></div>
    ${raidParty(rb,s)}`:''}
@@ -2260,7 +2319,7 @@ function duelOnChange(kind){
     if(o.st==='no')duelCoolPut('cool',o.toSid);
     if(o.st!=='wait')duelCancelKeep(o);}
   if(ui.modal&&ui.modal.type==='duel')renderModal();
-  if(kind==='online'&&ui.mode==='student'&&ui.sTab==='arcade'&&!ui.duel&&!(ui.arc&&ui.arc.phase==='play')&&!ui.modal)render();
+  if(kind==='online'&&ui.mode==='student'&&ui.sTab==='play'&&!ui.duel&&!(ui.arc&&ui.arc.phase==='play')&&!ui.game&&!ui.vids&&!ui.modal)render();
 }
 function duelFlashTitle(msg){
   const old=document.title;let n=0;clearInterval(duelFlashTitle.t);
@@ -2299,7 +2358,7 @@ async function inviteAnswer(yes){
 }
 function duelIsBusy(){return!!((ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(ui.rumble&&ui.rumble.phase==='play')||(ui.chess&&ui.chess.phase==='play')||(ui.game&&!ui.game.over)||(typeof rlUI==='function'&&rlUI().b))}
 function duelBegin(d){
-  leaveGame();if(DUEL.out)(DUEL.out.mode==='2v2'?duelCancel2():duelCancel());ui.modal=null;ui.invite=null;ui.mode='student';ui.sTab='arcade';
+  leaveGame();if(DUEL.out)(DUEL.out.mode==='2v2'?duelCancel2():duelCancel());ui.modal=null;ui.invite=null;ui.mode='student';ui.sTab='play';
   const two=d.mode==='2v2',free=two?d.free:duelTest(d.oppUid);
   const s=S(ui.sId),fee=free?0:Math.min(duelFee(duelGameOf(d)),s?s.coins:0);if(s&&fee){s.coins-=fee;save()}
   ui.duel={...d,phase:'play',fee};DUEL.ch=two?duelChannel(d.mid,d.slot==='a'?null:d.slot):duelChannel(d.mid);duelSetBusy(true);render();
@@ -2414,32 +2473,51 @@ function duelScreen(s){
   const head=r.left==='me'?'You left the match':r.left?`${esc(first(d.oppSid))} left. You win!`:r.win?'You win!':`${esc(first(d.oppSid))} wins`;
   return`<div class="arena duelover ${r.win?'won':''}" style="text-align:center">${miniAv(d.oppSid)}<h3 class="muted">${esc(G.name)} vs ${esc(nm)}</h3><h2 class="${r.win?'good':''}" style="font-size:48px;margin:0">${head}</h2>${r.left?'':`<p class="big num">${r.my||0} – ${r.opp||0}</p>`}${r.fee?(soc?`<p class="duelcoins">${r.back?`Winner's prize <span class="coin num">+${r.back}</span> · `:''}${r.fee} coin entry · net <b class="num">−${r.fee-r.back}</b></p>`:`<p class="duelcoins"><span class="coin num">+${r.back}</span> back of your ${r.fee} entry${r.back===r.fee?' · you broke even':` · net <b class="num">−${r.fee-r.back}</b>`}</p>`):''}<p class="muted">Your duel record: <b class="num">${rec.w||0}</b> wins · <b class="num">${rec.l||0}</b> losses</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="duelRematch" ${S(ui.sId).coins<duelFee(duelGameOf(d))?'disabled':''}>Rematch</button><button class="btn" data-a="duelBack">Back to the arcade</button></div></div>`;
 }
+/* ---------- Play: the math arena, the arcade and video breaks on one page ---------- */
+function sPlay(s){
+  const st=state.settings,a=st.arcade,g=st.games;
+  if(a.on&&(ui.duel||ui.rumble||ui.chess||ui.arc))return sArcade(s);
+  if(g.on&&ui.game)return sArena(s);
+  if(vdCfg().on&&ui.vids)return sVideos(s);
+  if(a.on)chessLeftover(s);
+  const boss=g.on&&bossOf(s.classId),c=C(s.classId)||{level:2};
+  const math=g.on?`<div class="shead"><h3>Math arena</h3><span class="muted">${LEVELS[c.level]} · ${g.perCorrect} coins per right answer · ${capLeft(s)} left today</span></div>
+    ${boss?bossPanel(boss,true):''}<div class="modes">${Object.entries(MODES).filter(([k])=>k!=='raid').map(([k,m])=>`<button class="mode" data-a="gstart" data-v="${k}"><h3>${m.n}</h3><span class="muted">${m.d}</span><span class="coin">+${m.bonus} for the win</span></button>`).join('')}</div>
+    <details class="how"><summary>How it works</summary><p class="muted">You get 3 lives. A wrong answer or a timeout costs one. Three right in a row makes your next hits count double. Every right answer is worth ${XP.correct} XP. Keys 1 to 4 answer.</p></details>`:'';
+  const cards=(a.on?arcadeCards(s):'')+(vdCfg().on?videoCard(s):'');
+  const lim=a.on?(a.daily>0?`${arcLeft(s)} of ${a.daily} plays left today`:'One play is one life'):'';
+  return math+(cards?`<div class="shead"><h3>${a.on?'Arcade':'Video break'}</h3><span class="muted">${lim}</span></div><div class="arc-grid">${cards}</div>`:'');
+}
+ARC_ART.videos=`<rect width="320" height="140" fill="#1a1024"/><rect x="92" y="22" width="136" height="88" rx="12" fill="#2c1c3a" stroke="#ff6b6b" stroke-width="4"/><path d="M146 46l36 20-36 20z" fill="#ff6b6b"/><rect x="120" y="118" width="80" height="6" rx="3" fill="#4a3358"/>`;
+function videoCard(s){const c=vdCfg(),left=vdLeft(s);
+  return`<div class="panel arc-card"><div class="arc-frame">${arcArt('videos')}</div><h3>Video break</h3><p class="muted arc-s">Watch one YouTube video.</p>
+    <p class="arc-best">${left===Infinity?'':`<span><b class="num">${left}</b> left today</span>`}</p>${modeRow([{a:'vidsOpen',label:'Pick a video',fee:c.cost,on:true,pri:true}],'')}</div>`}
+// the arcade game, match or result on screen now
 function sArcade(s){
-  const a=state.settings.arcade,left=arcLeft(s),games=ARCADE.filter(g=>!a.off[g.id]),lim=a.daily>0?`${left} of ${a.daily} plays left today.`:'';
+  const a=state.settings.arcade,left=arcLeft(s),lim=a.daily>0?`${left} of ${a.daily} plays left today.`:'';
   if(ui.duel)return duelScreen(s);
   if(ui.rumble)return rumbleScreen(s);
   if(ui.chess)return chessScreen(s);
-  chessLeftover(s);
   if(ui.arc&&ui.arc.phase==='play'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>${esc(gm.name)}</h3><button class="btn sm" data-a="arcQuit">${gm.saves?'Save and quit':'Give up'}</button></div><div id="arcstage" class="stage arc ${gm.tall?'tall':''}"></div><p class="muted" style="text-align:center">${esc(gm.hint)}</p></div>`}
-  if(ui.arc&&ui.arc.phase==='over'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena" style="text-align:center"><h3 class="muted">${esc(gm.name)}</h3><p class="big num reveal">${ui.arc.score}</p><p class="muted">${esc(gm.unit)}${ui.arc.info?' · '+esc(ui.arc.info):''}</p><p class="${ui.arc.nb?'good':'muted'}">${ui.arc.nb?'New personal best':'Your best: '+arcBest(s,gm.id)}</p>${arcButtons(s,gm,true)}<div class="row" style="justify-content:center"><button class="btn" data-a="arcQuit">Back to the arcade</button></div>${lim?`<p class="muted">${lim}</p>`:''}</div>`}
-  return`<div class="spread"><div><h2>Arcade</h2><p class="muted">Spend coins for one play. One play is one life. ${lim}</p></div><span class="pill"><span class="coin num">${s.coins}</span></span></div>
-  <div class="arc-grid">${games.map(g=>{const top=arcTop(g.id,s.classId,1)[0];return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.id==='pong'?'<span class="arc-new">Solo · 1v1</span>':''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
+  if(ui.arc&&ui.arc.phase==='over'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena" style="text-align:center"><h3 class="muted">${esc(gm.name)}</h3><p class="big num reveal">${ui.arc.score}</p><p class="muted">${esc(gm.unit)}${ui.arc.info?' · '+esc(ui.arc.info):''}</p><p class="${ui.arc.nb?'good':'muted'}">${ui.arc.nb?'New personal best':'Your best: '+arcBest(s,gm.id)}</p>${arcButtons(s,gm,true)}<div class="row" style="justify-content:center"><button class="btn" data-a="arcQuit">Back to games</button></div>${lim?`<p class="muted">${lim}</p>`:''}</div>`}
+  return'';
+}
+function arcadeCards(s){
+  const a=state.settings.arcade,games=ARCADE.filter(g=>!a.off[g.id]);
+  return`${games.map(g=>{const top=arcTop(g.id,s.classId,1)[0];return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.id==='pong'?'<span class="arc-new">Solo · 1v1</span>':''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
      <h3>${esc(g.name)}</h3><p class="muted arc-s">${esc(g.s||'')}</p>
      <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='pong'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${rallyGo(s,g).n?`<span class="dot-on">${rallyGo(s,g).n} online</span>`:''}`:top&&arcBest(top,g.id)?`<span>Class <b class="num">${arcBest(top,g.id)}</b></span>`:''}</p>
-     ${g.id==='pong'?rallyGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`}).join('')}${a.off.abyss?'':abyssCard(s)}${a.off.soccer3d?'':rumbleCard(s)}${a.off.chess?'':chessCard(s)}
-   <div class="panel arc-card arc-soon"><h3 class="muted">More games coming</h3><p class="muted">New cabinets get added over time.</p></div></div>`;
+     ${g.id==='pong'?rallyGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`}).join('')}${a.off.abyss?'':abyssCard(s)}${a.off.soccer3d?'':rumbleCard(s)}${a.off.chess?'':chessCard(s)}`;
 }
 function tArcade(){
   const a=state.settings.arcade;
-  return`<div class="spread"><div><h2>Arcade</h2><p class="muted">Just-for-fun mini-games students pay coins to play. One play is one life. Arcade games never give coins, points or XP, so they only spend what students earned in class and the math arena.</p></div></div>
-  <div class="stack"><div class="bgrid"><div class="panel stack"><h3>Access</h3><label class="chk"><input type="checkbox" id="set-arc" data-c="set" data-k="arcade.on" data-t="bool"${a.on?' checked':''}>Arcade is open to students</label>
+  return`<div class="stack"><div class="bgrid"><div class="panel stack"><h3>Prices</h3>
     <div class="row"><label class="f">Coins per play (other arcade games)<input type="number" id="set-acost" data-c="set" data-k="arcade.cost" data-t="int" value="${a.cost}" min="0"></label><label class="f">Plays per student per day (0 = no limit, the current setting)<input type="number" id="set-aday" data-c="set" data-k="arcade.daily" data-t="int" value="${a.daily}" min="0"></label></div>
     <div class="row"><label class="f">Desk Rally solo cost<input type="number" id="set-rsolo" data-c="set" data-k="arcade.rallySolo" data-t="int" value="${a.rallySolo??5}" min="0" max="50"></label><label class="f">Desk Rally 1v1 entry (coins)<input type="number" id="set-dfee" data-c="set" data-k="arcade.duelFee" data-t="int" value="${a.duelFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D cost per match<input type="number" id="set-rfee" data-c="set" data-k="arcade.rumbleFee" data-t="int" value="${a.rumbleFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D vs computer cost<input type="number" id="set-raifee" data-c="set" data-k="arcade.rumbleAIFee" data-t="int" value="${a.rumbleAIFee??5}" min="0" max="50"></label><label class="f">Recess Rumble 3D winner gets back<input type="number" id="set-rprize" data-c="set" data-k="arcade.rumblePrize" data-t="int" value="${a.rumblePrize??5}" min="0" max="50"></label></div>
     <div class="row"><label class="f">Chess 3D 1v1 entry (coins)<input type="number" id="set-cfee" data-c="set" data-k="arcade.chessFee" data-t="int" value="${a.chessFee??5}" min="0" max="50"></label><label class="f">Chess 3D winner gets back<input type="number" id="set-cprize" data-c="set" data-k="arcade.chessPrize" data-t="int" value="${a.chessPrize??5}" min="0" max="50"></label><label class="f">Chess 3D vs computer cost<input type="number" id="set-caifee" data-c="set" data-k="arcade.chessAIFee" data-t="int" value="${a.chessAIFee??0}" min="0" max="50"></label></div>
     <div class="row"><label class="f">Orcutt Abyss coins per 1,000 m<input type="number" id="set-abyc" data-c="set" data-k="arcade.abyssCoins" data-t="int" value="${a.abyssCoins??1}" min="0" max="20"></label></div>
-    <p class="muted">Both players pay the entry when a duel starts and get 1 coin back for every point they score, up to the entry. The winner breaks even and nobody can come out ahead, so losing on purpose never pays. Set it to 0 to make duels free.</p>
-    <p class="muted">Switch the arcade off during work time and on as a reward. It disappears from the student menu while it is off.</p></div>
-   <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><label class="chk"><input type="checkbox" id="ag-chess" data-c="arcOn" data-v="chess"${a.off.chess?'':' checked'}>Chess 3D (vs computer and live 1v1)</label><label class="chk"><input type="checkbox" id="ag-abyss" data-c="arcOn" data-v="abyss"${a.off.abyss?'':' checked'}>Orcutt Abyss (daily dive)</label><p class="muted">More games will be listed here as they are added.</p></div></div>
+    <p class="muted">Both players pay the entry when a duel starts and get 1 coin back for every point they score, up to the entry. The winner breaks even and nobody can come out ahead, so losing on purpose never pays. Set it to 0 to make duels free.</p></div>
+   <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><label class="chk"><input type="checkbox" id="ag-chess" data-c="arcOn" data-v="chess"${a.off.chess?'':' checked'}>Chess 3D (vs computer and live 1v1)</label><label class="chk"><input type="checkbox" id="ag-abyss" data-c="arcOn" data-v="abyss"${a.off.abyss?'':' checked'}>Orcutt Abyss (daily dive)</label></div></div>
    <div class="panel scroll"><h3 style="margin-bottom:8px">Orcutt Abyss today</h3>${(()=>{const d=Abyss.today(),P=Abyss.daily(),R=state.students.filter(x=>x.abyss&&x.abyss.d===d&&(x.abyss.a||[]).length).sort((a,b)=>(b.abyss.tot|0)-(a.abyss.tot|0));
      return`<p class="muted small">${P.map((q,i)=>`${i+1}. ${esc(q.text)}`).join(' · ')}</p>`+(R.length?`<table><thead><tr><th>Student</th><th>Class</th><th>Depth</th><th>Answers</th></tr></thead><tbody>${R.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td class="muted">${esc((C(x.classId)||{}).name||'')}</td><td class="num"><b>${(x.abyss.tot|0).toLocaleString()}</b> m</td><td class="small">${(x.abyss.a||[]).map(e=>e.ans?esc(e.ans):'<span class="muted">—</span>').join(', ')}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No dives yet today.</p>')})()}</div>
    <div class="panel scroll"><h3 style="margin-bottom:8px">Chess 3D ladder</h3>${(()=>{const L=chessClassList(null);return L.length?`<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Rating</th><th>W–L–D</th></tr></thead><tbody>${L.slice(0,40).map((x,i)=>{const st=S(x.sid),c=chGet(st);return`<tr><td class="num">${i+1}</td><td><b>${esc(x.n)}</b> <span class="muted small">${chRank(x.e)[1]}</span></td><td class="muted">${esc((C(st.classId)||{}).name||'')}</td><td class="num"><b>${x.e}</b></td><td class="num">${c.w}–${c.l}–${c.d}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'})()}<p class="muted small">Everyone starts at 800. Games against the computer count too: each level plays at a fixed rating (Pip 400 up to Titan 1900). Students' "All classes" board shows the top 30 and updates while you have the site open.</p></div>
@@ -3542,10 +3620,11 @@ function answer(i){
     else if(g.lives<=0){g.over='lose';save();render()}
     else nextQ()},raid&&ok&&g.hp<=0&&!STILL?2600:raid&&ok?900:ok?650:1500);
 }
-function leaveGame(){if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.chess){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();if(ui.game){stopTick();ui.game=null;save()}}
+function leaveGame(){ui.vids=false;if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.chess){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();if(ui.game){stopTick();ui.game=null;save()}}
 
 /* ---------- modal + toast ---------- */
-function renderModal(){renderSheet();figMount()}
+// a window that is drawn again keeps its place
+function renderModal(){const box=()=>document.querySelector('#modal .modal'),k=ui.modal&&ui.modal.type,b=box(),y=b&&renderModal.k===k?b.scrollTop:0;renderSheet();renderModal.k=k;if(y&&box())box().scrollTop=y;figMount()}
 function renderSheet(){
   const m=ui.modal,el=document.getElementById('modal');if(!m){el.innerHTML='';return}
   let h='';
@@ -3571,12 +3650,14 @@ function renderSheet(){
       <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Close</button><button class="btn pri" data-a="annSend">Send to all students</button></div></div></div>`;
     setTimeout(()=>{const t=document.getElementById('ann-txt');if(t)t.focus()},50);return}
   if(m.type==='online'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true" aria-label="Students online">${tpSheet()}</div></div>`;return}
-  if(m.type==='back'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Coins back"><h3>Your avatar is 3D now</h3><p>The old flat clothes, hats and accessories are gone, so you got their full price back: <b class="coin num">${m.coins}</b> for ${m.n} ${m.n===1?'item':'items'}.</p><p class="muted">Pick your new look in the Locker, then spend your coins in the Shop.</p><div class="row"><button class="btn pri" data-a="backLocker">Open the Locker</button><button class="btn" data-a="close">Later</button></div></div></div>`;return}
+  if(m.type==='back'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Coins back"><h3>Your avatar is 3D now</h3><p>The old flat clothes, hats and accessories are gone, so you got their full price back: <b class="coin num">${m.coins}</b> for ${m.n} ${m.n===1?'item':'items'}.</p><p class="muted">Pick your new look in the Locker.</p><div class="row"><button class="btn pri" data-a="backLocker">Open the Locker</button><button class="btn" data-a="close">Later</button></div></div></div>`;return}
+  if(m.type==='drops'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal shopm" role="dialog" aria-modal="true" aria-label="Drops"><div class="spread"><h3>Drops</h3><span class="row"><span class="coin num">${S(ui.sId).coins}</span><button class="btn sm" data-a="close">Close</button></span></div>${sDrops(S(ui.sId))}</div></div>`;return}
+  if(m.type==='twin'){const[n,f]={meter:['Noise meter',tMeter],log:['Activity',tLog]}[m.v];el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal wide" role="dialog" aria-modal="true" aria-label="${n}"><div class="spread"><h3>${n}</h3><button class="btn sm" data-a="close">Close</button></div>${f()}</div></div>`;return}
   if(m.type==='shop'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal shopm" role="dialog" aria-modal="true" aria-label="Shop item">${shopSheet(m)}</div></div>`;return}
   if(m.type==='award'){
     const names=m.ids.length===1?esc(S(m.ids[0]).name):m.label||`${m.ids.length} students`;
     const col=sign=>state.behaviors.filter(b=>Math.sign(b.pts)===sign).map(b=>`<button class="bbtn ${sign>0?'pos':'neg'}" data-a="give" data-v="${b.id}"><span>${esc(b.name)}</span><b class="${sign>0?'good':'bad'} num">${signed(b.pts)}</b></button>`).join('');
-    h=`<div class="row" style="justify-content:space-between"><h3>Points for ${names}</h3><button class="btn sm" data-a="close">Close</button></div>
+    h=`<div class="row" style="justify-content:space-between"><h3>Points for ${names}</h3><span class="row"><button class="btn sm" data-a="tEditB">Edit behaviors</button><button class="btn sm" data-a="close">Close</button></span></div>
       <label class="f">Note (optional)<input type="text" id="aw-note" placeholder="Unit 4 quiz, homework 12…"></label>
       <div class="bgrid"><div class="stack" style="gap:8px">${col(1)}</div><div class="stack" style="gap:8px">${col(-1)}</div></div>
       <div class="panel row"><label class="f">Custom amount<input type="number" id="aw-n" value="5" min="1" max="500"></label><label class="f" style="flex:1;min-width:140px">Reason<input type="text" id="aw-why" placeholder="Reason"></label><button class="btn" data-a="giveCustom" data-v="1" style="align-self:flex-end">Give</button><button class="btn danger" data-a="giveCustom" data-v="-1" style="align-self:flex-end">Take</button></div>`;
@@ -3621,16 +3702,20 @@ function doGive(name,pts){
 /* ============================================================ ACTIONS */
 const A={
   mode(d){if(store.kind==='live'&&LIVE.role!=='teacher')return;leaveGame();ui.mode=d.v;render()},
-  ttab(d){ui.tTab=d.v;ui.sel=[];ui.multi=false;ui.tSel=null;render()},
-  tClass(d){ui.tHR=false;ui.classId=d.v;ui.tSel=null;render()},
-  tHome(){ui.tHR=true;ui.tSel=null;render()},
+  ttab(d){ui.tTab=d.v;ui.sel=[];ui.multi=false;ui.tSel=null;ui.tOpen=null;render()},
+  tView(d){ui.tView=d.v;ui.sel=[];ui.multi=false;ui.tSel=null;render()},
+  tFold(d){ui.tOpen=ui.tOpen===d.v?null:d.v;if(ui.tOpen&&d.v.startsWith('c:')){ui.classId=d.v.slice(2);ui.tHR=false}render();const f=document.querySelector('.fold.open .fhd');if(f)f.scrollIntoView({block:'nearest'})},
+  tWin(d){ui.modal={type:'twin',v:d.v};renderModal()},
+  tEditB(){ui.modal=null;ui.tTab='setup';ui.tOpen='behaviors';render()},
+  tClass(d){ui.tHR=false;ui.classId=d.v;ui.sel=[];ui.tSel=null;VOICE.pick=null;render()},
+  tHome(){ui.tHR=true;ui.sel=[];ui.tSel=null;VOICE.pick=null;render()},
   tImport(d){const c=tCur(),g=d.v;if(!c||c.hr)return;const miss=chartMissing(c,g),hrSet=new Set(ROOM_ROSTER[g].hr.map(x=>x.toLowerCase()));
     const go=()=>{const taken=state.students.map(s=>s.user);
       miss.forEach(name=>{const u=mkUser(name,taken);taken.push(u);state.students.push({id:uid(),classId:c.id,name,user:u,pin:String(R(1000,9999)),points:0,coins:0,xp:0,owned:[],equip:{pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0})});
       tPool(c).forEach(s=>{if(hrSet.has(firstName(s.name)))s.hr=true});
       tbl(c);const n=seatFromChart(c,g);const h=tblHR();seatFromChart(h,'hr');
       save();render();toast((miss.length?miss.length+' students added, ':'')+n+' seated from your chart')};
-    confirmBox(miss.length?'Add '+miss.length+' students to '+c.name+'?':'Seat '+c.name+' from your chart?',(miss.length?'Each one gets a username and a PIN, which you can see under Students. ':'')+'Seats come from your '+GR[g]+' chart, and your homeroom kids are seated in Homeroom too.',miss.length?'Add students':'Seat them',go)},
+    confirmBox(miss.length?'Add '+miss.length+' students to '+c.name+'?':'Seat '+c.name+' from your chart?',(miss.length?'Each one gets a username and a PIN, which you can see in Setup. ':'')+'Seats come from your '+GR[g]+' chart, and your homeroom kids are seated in Homeroom too.',miss.length?'Add students':'Seat them',go)},
   tEdit(){ui.tEdit=!ui.tEdit;ui.tSel=null;render()},
   tSeat(d){const c=tCur(),i=+d.v;if(ui.tSel==null||ui.tSel===i){ui.tSel=ui.tSel===i?null:i;return render()}
     const a=ui.tSel;[c.seats[a],c.seats[i]]=[c.seats[i],c.seats[a]];ui.tSel=null;save();render()},
@@ -3641,12 +3726,11 @@ const A={
   tPts(d){const c=tCur(),[p,n]=d.v.split(':').map(Number);c.tpts[p]+=n;save();render()},
   tReset(){const c=tCur();confirmBox('Reset table points?','Every pod in '+c.name+' goes back to 0. Students\' own points aren\'t touched.','Reset',()=>{c.tpts=Array(POD_N).fill(0);save();render()})},
 
-  class(d){ui.classId=d.v;ui.sel=[];render()},
   multi(){ui.multi=!ui.multi;ui.sel=[];render()},
   tile(d){if(ui.multi){const i=ui.sel.indexOf(d.v);i<0?ui.sel.push(d.v):ui.sel.splice(i,1);render()}else{ui.modal={type:'award',ids:[d.v]};renderModal()}},
   clearSel(){ui.sel=[];render()},
   awardSel(){if(ui.sel.length){ui.modal={type:'award',ids:ui.sel.slice()};renderModal()}},
-  awardClass(){const ids=state.students.filter(s=>s.classId===ui.classId).map(s=>s.id);if(ids.length){ui.modal={type:'award',ids,label:'the whole class'};renderModal()}},
+  awardClass(){const c=tCur(),ids=c?tPool(c).map(s=>s.id):[];if(ids.length){ui.modal={type:'award',ids,label:'the whole class'};renderModal()}},
   give(d){const b=state.behaviors.find(x=>x.id===d.v);if(b)doGive(b.name,b.pts)},
   giveCustom(d){const n=Math.abs(parseInt(val('aw-n'),10));if(!n)return;doGive(val('aw-why')||(d.v>0?'Bonus':'Deduction'),n*(+d.v))},
   undo(d){undoGroup(d.v);document.getElementById('toast').innerHTML='';render();toast('Undone')},
@@ -3673,7 +3757,7 @@ const A={
   addClass(){ui.modal={type:'class'};renderModal()},
   saveClass(){const name=val('cl-name'),code=val('cl-code').toUpperCase(),err=t=>{document.getElementById('cl-err').textContent=t};
     if(!name||!code)return err('Enter a name and a class code.');if(state.classes.some(c=>c.code.toUpperCase()===code))return err('Another class already uses that code.');
-    const c={id:uid(),name,code,level:+val('cl-level')};state.classes.push(c);ui.classId=c.id;ui.modal=null;save();render()},
+    const c={id:uid(),name,code,level:+val('cl-level')};state.classes.push(c);ui.classId=c.id;ui.modal=null;if(ui.tTab==='setup')ui.tOpen='c:'+c.id;save();render()},
   delClass(d){const c=C(d.v),n=state.students.filter(s=>s.classId===d.v).length;confirmBox('Delete '+c.name+'?',n?`This also removes its ${n} students and everything they have earned. This cannot be undone.`:'This class has no students.','Delete',()=>{state.classes=state.classes.filter(x=>x.id!==d.v);state.bosses=state.bosses.filter(b=>b.classId!==d.v);state.students=state.students.filter(s=>s.classId!==d.v);save()})},
   viewAs(d){ui.sId=d.v;ui.mode='student';ui.sTab='card';render()},
   sample(d){ui.sample=genQuestion(+d.v);render()},
@@ -3693,14 +3777,16 @@ const A={
   jump(){ui.sId=val('li-jump');ui.sTab='card';render()},
   logout(){leaveGame();if(store.kind==='live'&&LIVE.role==='student')return liveOut();ui.sId=null;ui.drop=null;render()},
   liveLogin(){liveLogin()},liveTeacher(){liveTeacher()},liveOut(){liveOut()},
-  stab(d){leaveGame();ui.drop=null;ui.sTab=d.v;render()},
+  stab(d){leaveGame();ui.sTab=d.v;render()},
   slot(d){openPart('slot',d.v);ui.slot=d.v;render()},
-  shopSlot(d){openPart('shopSlot',d.v);ui.shopSlot=d.v;render()},
+  dropWin(){ui.drop=null;ui.modal={type:'drops'};renderModal()},
+  vidsOpen(){ui.vids=true;render()},
+  vidsClose(){ui.vids=false;render()},
   look(d){const s=S(ui.sId),a=lookA(s.equip);s.equip.a={...a,[d.k]:typeof a[d.k]==='number'?+d.v:d.v};save();render()},
   backLocker(){ui.modal=null;ui.sTab='locker';ui.slot='hair';render()},
   figAll(){ui.figAll=!ui.figAll;render()},
   lookRand(){const s=S(ui.sId);s.equip.a=randLook(nameGender(s.name)).a;save();render()},
-  equip(d){const s=S(ui.sId),i=ITEM[d.v];if(i&&owns(s,i.id)){s.equip[i.slot]=i.id;save();render();if(ui.sTab==='drops')toast(i.name+' equipped')}},
+  equip(d){const s=S(ui.sId),i=ITEM[d.v];if(i&&owns(s,i.id)){s.equip[i.slot]=i.id;save();if(ui.modal&&ui.modal.type==='drops'){ui.modal=null;ui.slot=i.slot;toast(i.name+' equipped')}render()}},
   buy(d){const s=S(ui.sId),i=ITEM[d.v],p=itemPrice(d.v);if(!i||p==null||s.coins<p||s.owned.includes(i.id)||(i.lvl&&levelOf(s.xp).L<i.lvl))return;const was=s.coins;s.coins-=p;s.owned.push(i.id);save();ui.modal={type:'shop',id:i.id,phase:'bought',paid:p};render();countCoins(was,s.coins)},
   shopView(d){ui.modal={type:'shop',id:d.v,phase:'view'};renderModal()},
   shopWear(d){const s=S(ui.sId),i=ITEM[d.v];if(!i||!owns(s,i.id))return;s.equip[i.slot]=i.id;save();ui.modal=null;render();toast(['banner','frame','title'].includes(i.slot)?'Now using '+i.name:'Now wearing '+i.name)},
@@ -3765,7 +3851,7 @@ const A={
   drop(){const s=S(ui.sId),d=state.settings.drops;if(s.coins<d.cost||(ui.drop&&ui.drop.phase==='open'))return;
     const r=rollDrop(s);if(!r){toast('No items are in drops right now');return}save();
     const still=matchMedia('(prefers-reduced-motion:reduce)').matches;ui.drop={phase:still?'done':'open',...r};render();
-    if(!still)setTimeout(()=>{if(ui.drop&&ui.drop.item===r.item){ui.drop.phase='done';if(ui.mode==='student'&&ui.sTab==='drops')render()}},950)},
+    if(!still)setTimeout(()=>{if(ui.drop&&ui.drop.item===r.item){ui.drop.phase='done';if(ui.modal&&ui.modal.type==='drops')renderModal()}},950)},
   gstart(d){stopTick();let hp=MODES[d.v].hp;if(d.v==='raid'){const b=bossOf(S(ui.sId).classId);if(!b||!b.active){render();return}hp=b.hp}
     ui.game={mode:d.v,hp,lives:3,streak:0,best:0,correct:0,total:0,earned:0,dealt:0,capped:false,over:null};nextQ()},
   bossStart(d){const c=d.v;if(bossOf(c))return;const hp=Math.max(5,parseInt(val('bh-'+c),10)||100);state.bosses.push({id:uid(),classId:c,k:+val('bk-'+c)||0,hp,max:hp,reward:Math.max(0,parseInt(val('br-'+c),10)||0),active:true,dmg:{}});save();render()},
@@ -3801,12 +3887,12 @@ if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
   document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(el&&!el.disabled&&A[el.dataset.a])A[el.dataset.a](el.dataset,el,ev)});
   document.addEventListener('submit',ev=>{const f=ev.target.closest('[data-c=vType]');if(!f)return;ev.preventDefault();const t=document.getElementById('v-txt');const v=t&&t.value.trim();if(v)vRun(v)});
-  document.addEventListener('change',ev=>{const el=ev.target.closest('[data-c]');if(el&&CH[el.dataset.c])CH[el.dataset.c](el)});
+  document.addEventListener('change',ev=>{const el=ev.target.closest('[data-c]');if(el&&CH[el.dataset.c])CH[el.dataset.c](el);document.querySelectorAll('[data-fi]').forEach(x=>{const f=FOLD_INFO[x.dataset.fi];if(f)x.innerHTML=f()})});
   document.addEventListener('keydown',ev=>{
     if(typeof rlKey==='function'&&!/INPUT|SELECT/.test(ev.target.tagName)&&rlKey(ev))return;
     if(AR.flap&&(ev.key===' '||ev.key==='ArrowUp')){ev.preventDefault();AR.flap();return}
     if(ev.key==='Escape'&&ui.modal){ui.modal=null;renderModal();return}
-    if(ui.mode==='student'&&ui.sTab==='arena'&&ui.game&&!ui.game.over&&'1234'.includes(ev.key)&&!/INPUT|SELECT/.test(ev.target.tagName))answer(+ev.key-1);
+    if(ui.mode==='student'&&ui.sTab==='play'&&ui.game&&!ui.game.over&&'1234'.includes(ev.key)&&!/INPUT|SELECT/.test(ev.target.tagName))answer(+ev.key-1);
     if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('li-')&&store.kind!=='live')A.login();
     if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('ll-'))liveLogin();
   });
@@ -3845,7 +3931,7 @@ async function liveBoot(){
 }
 async function liveEnterTeacher(user){
   ui.live={phase:'loading',msg:'Loading your classes…'};render();
-  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'roster';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);render();save()}
+  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);render();save()}
   catch(e){console.error(e);ui.live={phase:'landing',terr:'Could not load your classes ('+esc(e.code||e.message||'error')+'). Check that the database rules were published.'};render()}
 }
 async function liveEnterStudent(sess){
@@ -3891,7 +3977,7 @@ function liveRender(){
     ${teacher?`<div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student preview</button></div>`:'<span></span>'}
     <div class="row" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher&&!stu?`<button class="btn sm annbtn${annLive()?' on':''}" data-a="annOpen" title="Send a message every student sees">📢 ${annLive()?'Message is up':'Message students'}</button>`:''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
-  if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Students to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
+  if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Setup to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
   h+=stu?renderStudent():renderTeacher();
   $app().innerHTML=h;renderModal();stageMount();arcMount();if(typeof rlMount==='function')rlMount();tFit();
   if(!teacher)duelSetBusy(duelIsBusy());
@@ -3901,7 +3987,7 @@ async function start(snap){
   if(typeof LIVE!=='undefined'&&LIVE.on&&!window.claude)return liveBoot();
   if(!window.claude&&location.protocol!=='file:'){$app().innerHTML=`<div class="loading"><h2>Can't connect right now</h2><p>Orcutt Above couldn't reach its sign-in service. Check your internet connection and reload. If it keeps happening, a school filter may be blocking gstatic.com or firebaseio.com.</p></div>`;return}
   state=await load();
-  if(snap&&snap.mode){ui.mode=snap.mode;ui.tTab=snap.tTab||'roster';ui.sTab=snap.sTab==='arena'?'card':(snap.sTab||'card');ui.sId=snap.sId||null;ui.classId=snap.classId||null}
+  if(snap&&snap.mode){ui.mode=snap.mode;ui.tTab=snap.tTab||'class';ui.sTab=snap.sTab||'card';ui.sId=snap.sId||null;ui.classId=snap.classId||null}
   wire();render();
 }
 if(typeof document!=='undefined'){

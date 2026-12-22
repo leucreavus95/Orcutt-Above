@@ -82,8 +82,8 @@ function sVideos(s){
   const c=vdCfg();vdDay(s);
   const left=vdLeft(s),sleft=vdSearchLeft(s);
   const head=`<div class="vd-head"><div><h2 class="vd-h">Video break</h2>
-    <p class="muted">${c.cost} coins for one video, and it plays once, straight through. ${c.daily>0?`${left} of ${c.daily} left today.`:'Watch as many as you can afford.'}${c.maxMin>0?` Up to ${c.maxMin} minutes long.`:''}</p></div>
-    </div>`;
+    <p class="muted">${c.cost} coins each, plays once.${c.daily>0?` ${left} of ${c.daily} left today.`:''}${c.maxMin>0?` Up to ${c.maxMin} minutes.`:''}</p></div>
+    <button class="btn" data-a="vidsClose">Back to games</button></div>`;
   const openList='';
   let tools='';
   if(c.mode==='search'){
@@ -147,7 +147,7 @@ function vdRefund(v,why){
 // The video is over: close the player and drop the student back on their card.
 function vdFinish(){
   vdTeardown();VD.charged=null;
-  if(ui.mode==='student')ui.sTab='card';
+  if(ui.mode==='student'){ui.sTab='card';ui.vids=false}
   render();toast('Video over');
 }
 function vdLeftText(sec){return sec>0?vdClock(Math.max(0,Math.ceil(sec)))+' left':'almost done'}
@@ -230,11 +230,9 @@ function tVideos(){
       <td>${q.length?q.map(x=>`<div class="muted">${esc(x)}</div>`).join(''):'<span class="muted">—</span>'}</td></tr>`;
   }).filter(Boolean).join('');
   const list=(c.list||[]).map((v,i)=>`<tr><td>${esc(v.title||v.id)}</td><td class="muted">${esc(v.ch||'')}</td><td><button class="btn sm danger" data-a="vdDel" data-v="${i}">Remove</button></td></tr>`).join('');
-  return`<div class="spread"><div><h2>Video break</h2><p class="muted">Students spend coins to watch one video inside the site. Searches use YouTube's strict safe search and only return videos that can play embedded, within your length limit.</p></div></div>
-  <div class="stack">
+  return`<div class="stack">
    <div class="bgrid">
     <div class="panel stack"><h3>Access</h3>
-     ${set('on','Video break is open to students','bool')}
      <label class="f">What students can watch<select data-c="vdSet" data-k="mode" data-t="str" id="vds-mode">
        <option value="search"${c.mode==='search'?' selected':''}>Anything they search for (safe search on)</option>
        <option value="list"${c.mode==='list'?' selected':''}>Only the videos I add below</option></select></label>
