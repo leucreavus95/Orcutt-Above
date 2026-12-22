@@ -136,7 +136,7 @@ function rlNodePanel(s,p,n){
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
     body=`<button class="btn pri" data-a="rlBench">Use the workbench</button><h4 style="margin-top:12px">Quest board</h4>${qs.map(q=>{const st=p.q[q.id];return`<div class="rl-qrow"><b>${esc(q.n)}</b><span class="muted">${st?(st.c?'Complete':st.done?'Ready to claim':`${st.p}/${q.goal.n}`):'New'}</span></div>`}).join('')}
-    <button class="btn" style="margin-top:12px" data-a="rlShop">See the merchant</button>`}
+    <button class="btn" style="margin-top:12px" data-a="rlShop">See the merchant</button> <button class="btn" style="margin-top:12px" data-a="rlOrders">See this week’s orders</button>`}
   else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">You already emptied this chest.</p>`:`<p>Something glints inside.</p><button class="btn pri" data-a="rlChest" data-v="${n.id}">Open the chest${rlKeyF()}</button>`;
   else if(n.t==='shrine'){const b=n.buff;body=p.shr[n.id]?`<p class="good">Blessing active: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for all your champions.</p>`:`<p>Pray here for a permanent blessing: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for every champion you own.</p><button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
