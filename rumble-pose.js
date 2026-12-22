@@ -20,6 +20,15 @@ const T=V(),T2=V(),Q=new THREE.Quaternion();
 // turns bone b so its length points along dir, twisting as little as possible from its parent
 function aim(P,b,child,dir){const s=b.startsWith('Left')?'Left':'Right',q=P.q[b],pq=P.q[PARENT[b]];T.copy(along(b,child)).normalize().applyQuaternion(pq);T2.copy(dir).normalize();q.setFromUnitVectors(T,T2).multiply(pq);return s}
 const jointAt=(P,b)=>{const p=PARENT[b];return p?OFF[b].clone().applyQuaternion(P.q[p]).add(jointAt(P,p)):P.hip.clone()};
+// how the thigh and shin must point for the ankle to be at `at`, with the knee toward `knee`
+function reach(P,s,at,knee){const d=V(...at).sub(jointAt(P,s+'UpLeg'));let n=d.length();const max=(L1+L2)*.998;if(n>max){d.multiplyScalar(max/n);n=max}
+  const x=(L1*L1-L2*L2+n*n)/(2*n),r=Math.sqrt(Math.max(0,L1*L1-x*x)),e=d.clone().normalize(),p=V(...(knee||[s==='Left'?.12:-.12,0,1]));p.addScaledVector(e,-p.dot(e)).normalize();
+  const u=e.clone().multiplyScalar(x).addScaledVector(p,r);return[u,d.sub(u)]}
+/* Where a foot is now, and putting it somewhere else: {x,y,z} of the ankle, yaw it points to, pitch (heel up +), toe bend; angles in radians */
+export function footOf(P,s){const a=jointAt(P,s+'Foot'),q=P.q[s+'Foot'],f=V(0,0,1).applyQuaternion(q);return{x:a.x,y:a.y,z:a.z,yaw:Math.atan2(f.x,f.z),pitch:Math.asin(clamp(-f.y,-1,1)),toe:q.angleTo(P.q[s+'ToeBase'])}}
+export function setFoot(P,s,o){const[u,f]=reach(P,s,[o.x,o.y,o.z]);aim(P,s+'UpLeg',s+'Leg',u);aim(P,s+'Leg',s+'Foot',f);P.q[s+'Foot'].copy(eul(o.pitch/D,o.yaw/D,0));P.q[s+'ToeBase'].copy(P.q[s+'Foot']).multiply(eul(-o.toe/D,0,0))}
+// where the feet belong when standing still
+export const STAND={Left:{x:.112,z:.018,yaw:10*D},Right:{x:-.112,z:-.03,yaw:-10*D}};
 /* o: hip [x,y,z] (moved from standing), hips/chest/head [lean forward, turn left, tilt] in degrees,
    armL/armR {u,f}: which way the upper arm and forearm point; legL/legR {at:[x,y,z] of the ankle, pitch, knee:[x,y,z] pole} or {u,f,pitch} */
 export function build(P,o){
@@ -30,9 +39,7 @@ export function build(P,o){
     P.q[s+'Shoulder'].copy(c);const a=o['arm'+k];
     aim(P,s+'Arm',s+'ForeArm',T.set(...a.u).clone());aim(P,s+'ForeArm',s+'Hand',T.set(...a.f).clone());P.q[s+'Hand'].copy(P.q[s+'ForeArm']);
     const l=o['leg'+k];let u,f;
-    if(l.at){const H=jointAt(P,s+'UpLeg'),A=V(...l.at),d=A.clone().sub(H);let n=d.length();const max=(L1+L2)*.998;if(n>max){d.multiplyScalar(max/n);n=max}
-      const x=(L1*L1-L2*L2+n*n)/(2*n),r=Math.sqrt(Math.max(0,L1*L1-x*x)),e=d.clone().normalize(),p=V(...(l.knee||[k==='L'?.12:-.12,0,1]));p.addScaledVector(e,-p.dot(e)).normalize();
-      u=e.clone().multiplyScalar(x).addScaledVector(p,r);f=d.sub(u)}
+    if(l.at)[u,f]=reach(P,s,l.at,l.knee);
     else{u=V(...l.u);f=V(...l.f)}
     aim(P,s+'UpLeg',s+'Leg',u);aim(P,s+'Leg',s+'Foot',f);
     if(l.loose){P.q[s+'Foot'].copy(P.q[s+'Leg']).multiply(eul(25,0,0))}else P.q[s+'Foot'].copy(eul(l.pitch||0,(l.out??0)*(k==='L'?1:-1)+(o.footTurn||0),0));
