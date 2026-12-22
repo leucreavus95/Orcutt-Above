@@ -1,7 +1,9 @@
 /* Simulated classmates for the island test. They live on their own "server" here: it moves them, and passes on
    where they are five times a second, late and unevenly, as a real connection would. Nothing else reaches the page. */
-import {NODES,route,nearestNode} from './realm-island.js?v=202612221156';
+import {NODES,route,nearestNode} from './realm-island.js?v=202612221248';
+import {EMOTES} from './realm-emotes.js?v=202612221248';
 export const NAMES=['Maya','Leo','Ava','Noah','Zoe','Eli','Mia','Omar','Ruby','Kai','Nina','Theo','Lila','Sam','Ivy','Max','Luz','Finn','Aria','Jude','Cora','Dev','Nora','Beau','Tess','Hugo','June','Ravi','Elsa','Cole','Wren','Milo','Faye','Rex','Isla','Otis','Pia','Seth','Gwen','Ezra','Lana','Troy','Vera','Joel','Skye','Reid','Anya','Cruz','Hope','Dane','Bree','Knox','Remy','Tara','Zane','Opal','Yuri','Lena','Gus','Demi'];
+const EM=Object.keys(EMOTES);
 export function makeSim({news,plots,me}){
   const R=Math.random,bots=new Map(),post=[];let next=0;const S={msgs:0,bytes:0,t0:null};
   const spot=()=>{const r=R();if(r<.42){const a=R()*6.3,d=5+R()*6;return[Math.sin(a)*d,Math.cos(a)*d]};if(r<.62&&plots.length){const p=plots[R()*plots.length|0];return p.gate}if(r<.7)return[(R()-.5)*3,88+R()*10];return NODES[R()*NODES.length|0]};
@@ -13,9 +15,9 @@ export function makeSim({news,plots,me}){
     for(const b of bots.values()){let left=dt;
       if(b.wait>0){b.wait-=dt;if(b.wait<=0)go(b)}
       while(left>0&&b.path.length){const[x,z]=b.path[0],d=Math.hypot(x-b.x,z-b.z),s=b.v*left;if(d<=s){b.x=x;b.z=z;b.path.shift();left-=d/b.v;if(!b.path.length){b.wait=2+R()*9;b.stop=true}}else{b.x+=(x-b.x)/d*s;b.z+=(z-b.z)/d*s;left=0}}
-      if(b.wait>0&&!b.stop&&R()<dt*.09)send(b,now,R()<.6?'wave':'cheer')}
+      if(b.wait>0&&!b.stop&&R()<dt*.09)send(b,now,EM[R()*EM.length|0])}
     if(now>=next){next=now+.2;for(const b of bots.values())if(b.path.length||b.stop){b.stop=false;send(b,now)}}
     for(let i=0;i<post.length;){if(post[i][0]<=now){const[,id,m]=post.splice(i,1)[0];news(id,m)}else i++}}
-  // someone near you waves back
-  function waved(now){for(const b of bots.values())if(b.wait>0&&Math.hypot(b.x-me.x,b.z-me.z)<9)setTimeout(()=>{if(bots.has(b.id))send(b,performance.now()/1000,'wave')},400+R()*900)}
+  // whoever is near you answers with the same emote
+  function waved(e){for(const b of bots.values())if(b.wait>0&&Math.hypot(b.x-me.x,b.z-me.z)<9)setTimeout(()=>{if(bots.has(b.id))send(b,performance.now()/1000,e||'wave')},400+R()*900)}
   return{bots,add,remove:id=>bots.delete(id),step,waved,stats:S}}

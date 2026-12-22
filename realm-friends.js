@@ -6,9 +6,10 @@
      live    the door the page got from the site    heightAt  the ground
      place() where this page is: 'w', 'i' or 'm:' and a labyrinth
      look    worn by a classmate whose own look is not known
+   near(me) who stands next to the student    card(o) opens or closes their card    emote(e,me) tells the others
    step(dt,now,me,up) once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612221156';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612221248';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map();let slow=0,here='';
@@ -23,7 +24,11 @@ export function makeFriends({scene,camera,heightAt,live,place,look}){
   function choose(me){const L=[];for(const o of live.all()){const a=o.at;if(!a||a[1]!==here)continue;const d=Math.hypot(a[2]-me.x,a[3]-me.z);if(d<(crowd.all.has(o.id)?GO:COME))L.push([d,o])}
     L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,MOST);const keep=new Set(L.map(q=>q[1].id));for(const id of[...crowd.all.keys()])if(!keep.has(id))drop(id);
     for(const[,o]of L)if(!crowd.all.has(o.id)){const[l,r]=split(o.look);crowd.join({id:o.id,name:o.n,look:l,key:JSON.stringify(l),ride:r});news(o.at)}}
-  return{crowd,stop,step(dt,now,me,up=0){const p=place();if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
+  // the classmate the student stands next to, and their card (realm-mate.js), which closes when the student walks away
+  const REACH=2.6;let shown=null,high=0;
+  const near=me=>{let b=null,m=REACH;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const d=Math.hypot(o.x-me.x,o.z-me.z)-(shown===o.id?.4:0);if(d<m){m=d;b=o}}return b};
+  const card=o=>{if(shown===o.id){shown=null;live.card(null)}else{shown=o.id;live.card(o.id,()=>{shown=null})}};
+  return{crowd,stop,near,card,get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e),step(dt,now,me,up=0){const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
       live.me(p,me.x,me.z,up);if((slow-=dt)<=0){slow=.5;choose(me)}
       crowd.step(dt,now,me);
       for(const o of crowd.all.values())if(o.ready&&!o.said){o.said=true;const t=nameTag(o.f?o.name+' (in battle)':o.name);t.position.copy(o.tag.position);o.g.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.g.add(o.tag=t)}}}}
