@@ -11,7 +11,8 @@
    again and everything on it goes to the storehouse; it stops in school breaks.
    ================================================================ */
 export const WEEK=7*864e5,GRACE=2,AHEAD=8;   // GRACE: unpaid weeks until the plot is free again. AHEAD: weeks that can be paid at most
-/* the houses. gold: the price, floors: must fit the plot's size */
+/* the houses. gold: the price, floors: must fit the plot's size, size: a wide house that needs a larger plot than its floors do (2 medium, 3 large), land: whose style it is.
+   Each has a picture, models/realm/{key}.webp */
 // only buildings a student can walk into (Albert, Dec 22): the larger ones in realm-village.js, with rooms on every floor
 export const HOMES={
   'bld-g-shop':{n:'Cottage',gold:10000,floors:1},
@@ -19,7 +20,16 @@ export const HOMES={
   'bld-g-healer':{n:'Blue cottage',gold:10000,floors:1},
   'bld-g-bakery':{n:'Thatched cottage',gold:10000,floors:1},
   'bld-g-inn':{n:'Townhouse',gold:60000,floors:2},
-  'bld-g-hall':{n:'Manor',gold:200000,floors:3}};
+  'bld-g-hall':{n:'Manor',gold:200000,floors:3},
+  'bld-e-shop':{n:'Clay cottage',gold:10000,floors:1,land:'Emberpeak'},
+  'bld-e-healer':{n:'Red-tiled cottage',gold:10000,floors:1,land:'Emberpeak'},
+  'bld-e-bakery':{n:'Dome cottage',gold:10000,floors:1,land:'Emberpeak'},
+  'bld-e-home':{n:'Ember cottage',gold:10000,floors:1,land:'Emberpeak'},
+  'bld-e-smithy':{n:'Forge house',gold:30000,floors:1,size:2,land:'Emberpeak'},
+  'bld-e-inn':{n:'Basalt townhouse',gold:60000,floors:2,land:'Emberpeak'},
+  'bld-e-library':{n:'Obsidian manor',gold:200000,floors:3,land:'Emberpeak'}};
+for(const k in HOMES)HOMES[k].land??='Greenhollow';
+export const tooBig=(k,p)=>Math.max(HOMES[k].floors,HOMES[k].size||0)>p.fits;
 export const newHome=()=>({plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]});
 /* the furniture. A student buys the blueprint once, for gold, and then builds the piece from what they gathered, as often as they like (Albert, Dec 22).
    gold: the blueprint. need: [material, how many, what it is for]. w and d: the ground it takes, in metres, with its back to -z. Every piece is a real model, models/realm/fur-{key}.glb */
@@ -54,9 +64,9 @@ export function buyPlot(w,h,p,now,breaks,was=null){if(h.plot===p.id)return'This 
 export const canPay=(h,now,breaks)=>Math.max(0,AHEAD-upkeep(h,now,breaks).weeks+upkeep(h,now,breaks).owed);
 export function payUpkeep(w,h,p,weeks,now,breaks){if(!h.plot||h.plot!==p.id)return'You have no plot.';if(!(Number.isInteger(weeks)&&weeks>0))return'Pick how many weeks.';
   if(weeks>canPay(h,now,breaks))return`You can pay up to ${AHEAD} weeks ahead.`;if(w.gold<weeks*p.tax)return'You don’t have enough gold for that.';w.gold-=weeks*p.tax;h.until+=weeks*WEEK;return''}
-export function buyHouse(w,h,p,k){const H=HOMES[k];if(!h.plot||!H)return'You need a plot first.';if(H.floors>p.fits)return'That house is too big for this plot.';
+export function buyHouse(w,h,p,k){const H=HOMES[k];if(!h.plot||!H)return'You need a plot first.';if(tooBig(k,p))return'That house is too big for this plot.';
   if(h.house===k||h.store.includes(k))return'You already own this house.';if(w.gold<H.gold)return'You don’t have enough gold for this house.';w.gold-=H.gold;stow(h);h.house=k;return''}
-export function fromStore(h,p,k){const i=h.store.indexOf(k);if(!h.plot)return'You need a plot first.';if(i<0)return'That is not in storage.';if(HOMES[k].floors>p.fits)return'That house is too big for this plot.';h.store.splice(i,1);stow(h);h.house=k;return''}
+export function fromStore(h,p,k){const i=h.store.indexOf(k);if(!h.plot)return'You need a plot first.';if(i<0)return'That is not in storage.';if(tooBig(k,p))return'That house is too big for this plot.';h.store.splice(i,1);stow(h);h.house=k;return''}
 const has=k=>Object.hasOwn(FURN,k)?FURN[k]:null;
 export const plans=h=>h.plans||[];
 export function buyPlan(w,h,k){const F=has(k);if(!F)return'That is not for sale.';if(plans(h).includes(k))return'You already have this blueprint.';if(w.gold<F.gold)return'You don’t have enough gold for this.';w.gold-=F.gold;h.plans=[...plans(h),k];return''}

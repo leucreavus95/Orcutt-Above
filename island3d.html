@@ -15,7 +15,7 @@
   .box{background:#16243a;border-radius:16px;padding:16px 18px;width:min(620px,100%);box-sizing:border-box;max-height:calc(100vh - 24px);overflow:auto;font-size:15px;line-height:1.5}
   .box h2{margin:0;font:800 24px Georgia,serif}.box h3{margin:14px 0 6px;font-size:16px}.box p{margin:4px 0 8px}.box .top{display:flex;justify-content:space-between;gap:12px;align-items:start}
   .box .go{background:#ffd23f;color:#1c1604}.box button:disabled{opacity:.45;cursor:default}.warn{background:#6b2f22;border-radius:10px;padding:8px 12px}.note:empty{display:none}.note{font-weight:700;color:#ffd98a}
-  .homes{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}.homes button{text-align:left;padding:8px 12px;line-height:1.35}.homes small{display:block;font-weight:500}
+  .homes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.homes button{text-align:left;padding:6px 10px;line-height:1.35;display:flex;gap:10px;align-items:center}.homes img{width:64px;height:64px;object-fit:contain;flex:none}h4{margin:12px 0 6px;font-size:14px;opacity:.85}.homes small{display:block;font-weight:500}
   .test{border-top:1px solid rgba(255,255,255,.2);margin-top:8px;padding-top:6px}.test summary{cursor:pointer;min-height:28px}.test button{min-height:36px;font-size:13px;padding:0 9px}
   .mini{position:fixed;right:12px;top:12px;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.7);box-sizing:border-box;background:#2f7fb4}
   .msg{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -41,14 +41,14 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612221050';
-import * as P from './realm-plots.js?v=202612221050';
-import {makeStudent} from './student3d.js?v=202612221050';
-import {campMats} from './realm-campart.js?v=202612221050';
-import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612221050';
-import {makeFriends} from './realm-friends.js?v=202612221050';
-import {makeFurnish} from './realm-furnish.js?v=202612221050';
-import {makeSim,NAMES} from './island-sim.js?v=202612221050';
+import * as I from './realm-island.js?v=202612221051';
+import * as P from './realm-plots.js?v=202612221051';
+import {makeStudent} from './student3d.js?v=202612221051';
+import {campMats} from './realm-campart.js?v=202612221051';
+import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612221051';
+import {makeFriends} from './realm-friends.js?v=202612221051';
+import {makeFurnish} from './realm-furnish.js?v=202612221051';
+import {makeSim,NAMES} from './island-sim.js?v=202612221051';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -119,7 +119,7 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221050');
+const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221051');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -256,16 +256,16 @@ let near=null,page='',note='',weeks=1;
 function shut(){$('win').classList.remove('on');page=''}
 function open(what){page=what;if(!saving)note='';weeks=home.plot?Math.max(1,P.upkeep(home,today(),breaks).owed):1;for(const k in keys)keys[k]=false;draw();$('win').classList.add('on');$('box').querySelector('button')?.focus()}
 const head=(t,s)=>`<div class="top"><div><h2>${t}</h2><p>${s}</p></div><button data-do="shut">Close</button></div><p>You have <b>${gold(purse.gold)} gold</b>.</p><div class="note" role="status">${note}</div>`;
-const house=(k,p,kept)=>{const H=P.HOMES[k],big=H.floors>p.fits;return`<button data-do="${kept?'back':'build'}" data-k="${k}" ${big||!kept&&purse.gold<H.gold?'disabled':''}>${H.n}<small>${big?'Too big for this plot':kept?'Put it on this plot':`${gold(H.gold)} gold, ${H.floors===1?'1 floor':H.floors+' floors'}`}</small></button>`};
+const house=(k,p,kept)=>{const H=P.HOMES[k],big=P.tooBig(k,p);return`<button data-do="${kept?'back':'build'}" data-k="${k}" ${big||!kept&&purse.gold<H.gold?'disabled':''}><img src="models/realm/${k}.webp" alt="" loading="lazy"><span>${H.n}<small>${big?`Needs a ${Math.max(H.floors,H.size||0)>2?'large':'medium'} plot`:kept?'Put it on this plot':`${gold(H.gold)} gold, ${H.floors===1?'1 floor':H.floors+' floors'}`}</small></span></button>`},shop=(L,p)=>['Greenhollow','Emberpeak'].map(l=>[l,L.filter(k=>P.HOMES[k].land===l)]).filter(([,l])=>l.length).map(([l,ks])=>`<h4>${l} style</h4><div class="homes">${ks.map(k=>house(k,p)).join('')}</div>`).join('');
 function draw(){const p=myPlot(),now=today();let h='';
   if(page==='buy'){const q=near;if(!q)return shut();
     h=head(I.address(q),`${q.n}, for sale`)+`<p><b>${gold(q.gold)} gold</b> to buy. The first week of upkeep is included.<br><b>${gold(q.tax)} gold</b> upkeep every week after that.</p><p>A house here can have ${q.fits===1?'1 floor':`up to ${q.fits} floors`}.</p>${p?`<p class="warn">You can have one plot. If you buy this one, you give up ${I.address(p)} and get half its price back, ${gold(P.moveBack(p))} gold.${home.house?' Your house goes to the storehouse until you put it up again, and your furniture back into your box.':''}</p>`:''}<button class="go" data-do="buy" ${purse.gold<q.gold-P.moveBack(p)?'disabled':''}>${purse.gold<q.gold-P.moveBack(p)?'Not enough gold':p?'Buy and move here':'Buy this plot'}</button>`}
-  else if(page==='store')h=head('Storehouse','Everything from a plot you no longer have waits here. It costs nothing and is never thrown away.')+(home.store.length?`<div class="homes">${home.store.map(k=>p?house(k,p,1):`<button disabled>${P.HOMES[k].n}<small>Buy a plot to put it up again</small></button>`).join('')}</div>`:'<p>You have nothing in storage.</p>');
+  else if(page==='store')h=head('Storehouse','Everything from a plot you no longer have waits here. It costs nothing and is never thrown away.')+(home.store.length?`<div class="homes">${home.store.map(k=>p?house(k,p,1):`<button disabled><img src="models/realm/${k}.webp" alt=""><span>${P.HOMES[k].n}<small>Buy a plot to put it up again</small></span></button>`).join('')}</div>`:'<p>You have nothing in storage.</p>');
   else if(!p)h=head('My plot','You have no plot yet.')+`<p>Walk to a For Sale sign and press F.</p>${home.store.length?`<p>In the storehouse: ${home.store.map(k=>P.HOMES[k].n).join(', ')}.</p>`:''}`;
   else{const u=P.upkeep(home,now,breaks),max=P.canPay(home,now,breaks);weeks=clamp(weeks,1,Math.max(1,max));const cost=weeks*p.tax;
     h=head(I.address(p),`${p.n}, upkeep ${gold(p.tax)} gold a week`)+(onBreak()?'<p>It’s a school break, so upkeep is paused. Your paid weeks don’t run down.</p>':u.late?`<p class="warn">You owe ${wk(u.owed)} of upkeep. Pay by ${day(u.vacant)}, or the plot goes back up for sale and your things move to the storehouse.</p>`:`<p>Paid until <b>${day(u.ends)}</b>.</p>`)
     +`<h3>Pay upkeep</h3>${max?`<div class="row" style="align-items:center"><button data-do="less" aria-label="One week less" ${weeks<2?'disabled':''}>−</button><b>${wk(weeks)}</b><button data-do="more" aria-label="One week more" ${weeks>=max?'disabled':''}>+</button><button class="go" data-do="pay" ${purse.gold<cost?'disabled':''}>Pay ${gold(cost)} gold</button></div>`:`<p>You are paid ${P.AHEAD} weeks ahead, which is the most you can pay.</p>`}
-    ${home.house?'<p>Go inside your house and press Decorate to add furniture.</p>':''}<h3>${home.house?`Your house: ${P.HOMES[home.house].n}`:'Put up a house'}</h3>${home.store.length?`<p>From the storehouse, free:</p><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div><p>New:</p>`:home.house?'<p>Want a different one? The house you have now goes to the storehouse, and its furniture back into your box.</p>':''}<div class="homes">${Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)).map(k=>house(k,p)).join('')}</div>`}
+    ${home.house?'<p>Go inside your house and press Decorate to add furniture.</p>':''}<h3>${home.house?`Your house: ${P.HOMES[home.house].n}`:'Put up a house'}</h3>${home.store.length?`<p>From the storehouse, free:</p><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div><p>New:</p>`:home.house?'<p>Want a different one? The house you have now goes to the storehouse, and its furniture back into your box.</p>':''}${shop(Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)),p)}`}
   $('box').innerHTML=h}
 // one step: the site saves it on the real island, the test island just does it. here(): the pretend version, '' or why not. done: what to say
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
