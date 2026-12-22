@@ -774,10 +774,10 @@ rlMonSVG=function(type,el,boss,opt){const s=boss?2:(opt&&opt.elite)?2:1,c=crMonG
 for(const k in RL_PC)delete RL_PC[k];
 function rlPort(u){const hero=u.kind==='hero',k=hero?'h'+u.id+crStage(u.lv):'m'+u.id+u.el+(u.boss?1:0);return RL_PC[k]||(RL_PC[k]=hero?rlHeroSVG(u.id,{motes:false,lv:u.lv}):rlMonSVG(u.id,u.el,u.boss))}
 function crBoxOf(u){return u.kind==='hero'?crGet(u.id,crStage(u.lv)):crMonGet(u.id,u.el,u.boss||u.elite?2:1)}
-function rlbUnitEl(B,u,enter){const[x,y]=rlUnitPos(B,u),sc=(.8+(y-55)*.011)*(u.boss?1.5:u.elite?1.15:1),hero=u.kind==='hero';
+function rlbUnitEl(B,u,enter){const hero=u.kind==='hero';
   const spr=hero?rlHeroBody(u.id,u.lv):rlMonSVG(u.id,u.el,u.boss,{stage:true,elite:u.elite});
   const c=crBoxOf(u),top=c?Math.max(0,c.box[1])/240:.2;
-  return`<div class="rlb-u ${u.side?'e':'a'}${hero?' hero':' mon'}${u.boss?' rlboss':''}${enter?' enter':''}${c&&c.float?' flt':''}" id="rlu-${u.uid}" data-a="rlbTarget" data-v="${u.uid}" data-top="${cf(top)}" style="left:${x}%;top:${y}%;--s:${sc.toFixed(3)};--tt:${cf((1-top)*100)}%;z-index:${Math.round(y)};--d:-${(Math.random()*3).toFixed(2)}s"><div class="rlb-ring"></div><div class="rlb-shadow"></div><div class="rlb-spr live">${spr}</div><div class="rlb-tag"><div class="rlb-nm">${rlElChip(u.el)}<b>${esc(u.name)}</b><span class="num">${u.lv}</span></div><div class="rlb-hp"><i class="hp"></i><i class="sh"></i><span class="num"></span></div><div class="rlb-chips"></div></div></div>`}
+  return`<div class="rlb-u ${u.side?'e':'a'}${hero?' hero':' mon'}${u.boss?' rlboss':''}${enter?' enter':''}${c&&c.float?' flt':''}" id="rlu-${u.uid}" data-a="rlbTarget" data-v="${u.uid}" data-top="${cf(top)}" style="${rlUnitStyle(B,u)};--tt:${cf((1-top)*100)}%"><div class="rlb-ring"></div><div class="rlb-shadow"></div><div class="rlb-spr live">${spr}</div><div class="rlb-tag"><div class="rlb-nm">${rlElChip(u.el)}<b>${esc(u.name)}</b><span class="num">${u.lv}</span></div><div class="rlb-hp"><i class="hp"></i><i class="sh"></i><span class="num"></span></div><div class="rlb-chips"></div></div></div>`}
 function rlbPt(uid,where){const st=document.getElementById('rlb-stage'),el=document.getElementById('rlu-'+uid);if(!st||!el)return null;const S=st.getBoundingClientRect(),sp=el.querySelector('.rlb-spr').getBoundingClientRect(),t=+el.dataset.top||0;
   const top=sp.top+sp.height*t,hh=sp.bottom-top;
   return{x:sp.left+sp.width/2-S.left,y:where==='head'?top-S.top+hh*.1:where==='foot'?sp.bottom-S.top:top+hh*.5-S.top,w:sp.width,h:hh}}
@@ -787,7 +787,7 @@ rlHeroUnit=function(p,id,stats){const u=_rlHeroUnit(p,id,stats);u.name=crName(id
 
 /* ---------- styles ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
-.rlb-u.hero,.rlb-u.mon{aspect-ratio:1/1;height:calc(33% * var(--s))}
+.rlb-u.hero,.rlb-u.mon{aspect-ratio:1/1;height:calc(var(--h)*var(--s))}
 .rlb-u.hero.e .rlb-spr svg{transform:scaleX(-1)}
 .rlb-u.hero .rlb-tag,.rlb-u.mon .rlb-tag{bottom:calc(var(--tt) + 4px)}
 .rlb-u .rlb-shadow{opacity:.55}
