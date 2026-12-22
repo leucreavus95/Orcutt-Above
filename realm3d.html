@@ -47,8 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220302';
-import {makeMaze} from './realm-maze.js?v=202612220302';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220304';
+import {makeMaze} from './realm-maze.js?v=202612220304';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -727,7 +727,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 let hold=false;const right={x:1,z:0},still=()=>busy||hold;
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
-const API={THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -781,7 +781,7 @@ function step(dt,now){
   const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!still()),sp=run?10:6.5;
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const tx=(fx*iz+rx*ix)*sp,tz=(fz*iz+rz*ix)*sp,k=1-Math.pow(.0005,dt);
-  me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);
+  me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);API.want.x=tx;API.want.z=tz;
   right.x=rx;right.z=rz;
   if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
     if(walkable(nx,nz)){me.x=nx;me.z=nz}else{
@@ -883,7 +883,7 @@ function step(dt,now){
   if(now-saveT>8000&&spd>.1&&!maze.on){saveT=now;B.savePos(...M2(me.x,me.z))}
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
-  const cd=maze.on?9:11,ch=maze.on?8.2:6.2,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+2);
+  const cd=maze.top?6:maze.on?9:11,ch=maze.top?14:maze.on?8.2:6.2,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+2);
   const e=1-Math.pow(.002,dt);camera.position.lerp(tmpV.set(cx,cy,cz),e);camera.lookAt(me.x,y+1.4,me.z);
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);
