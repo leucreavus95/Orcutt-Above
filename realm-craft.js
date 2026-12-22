@@ -100,7 +100,7 @@ const rlMatFrom=k=>{const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222204').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222215').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -148,10 +148,8 @@ function rlSimHTML(p,M,set,S1){
     ${RL_SLOTS[M.s].main.length>1?`<div class="row rl-main"><span class="muted">Main stat</span>${RL_SLOTS[M.s].main.map(k=>`<button class="pill" data-a="rlBenchMain" data-v="${k}" aria-pressed="${M.m===k}">${rlSt1(k,RL_GSTAT[k].main[0])}</button>`).join('')}</div>`:''}
     <div class="rl-go"><button class="btn" data-a="rlPin" data-v="${M.reg}${M.s}" aria-pressed="${!!pin}">${pin?'Stop tracking':'Track'}</button><button class="btn pri" data-a="rlBenchGo" ${can?'':'disabled'}>Craft</button></div></div>
    <div class="rl-try">${W?`<div class="rl-tw" role="group" aria-label="Try it on">${team.map(id=>`<button class="rl-tb" data-a="rlBenchWho" data-v="${id}" aria-pressed="${id===who}" title="${esc(crName(id,p.heroes[id].lv))}"><span class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</span><b class="num ${up(T[id].power)}">${T[id].power>0?'+':''}${rlNum(T[id].power)}</b></button>`).join('')}</div>
-     <h4>On ${esc(crName(who,p.heroes[who].lv))}</h4><p class="muted">${W.was?`Replaces ${esc(rlGearName(W.was))} +${W.was.lv}`:'Empty now'}</p>
-     <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.a))}</span><i>→</i><span class="num">${rlNum(rlPower(W.b))}</span>${plus(W.power)}</div>
-     ${rows.map(k=>`<div class="rl-tr"><span>${RL_STAT[k].n}</span><span class="num">${num(k,W.a[k])}</span><i>→</i><span class="num">${num(k,W.b[k])}</span>${plus(W.b[k]-W.a[k],k)}</div>`).join('')}
-     <p class="muted">At rare quality</p>`:''}${rlSetBonus(set,W?W.n:0)}</div></div>`}
+     <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.b))}</span>${plus(W.power)}</div>
+     ${rows.map(k=>`<div class="rl-tr"><span>${RL_STAT[k].n}</span><span class="num">${num(k,W.b[k])}</span>${plus(W.b[k]-W.a[k],k)}</div>`).join('')}`:''}${rlSetBonus(set,W?W.n:0)}</div></div>`}
 // raising a piece to the next quality
 function rlRaiseHTML(p,up){
   const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
@@ -285,7 +283,7 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-main{justify-content:center}.rl-go{display:flex;gap:8px;width:100%}.rl-go .btn{flex:1}.rl-go .pri{flex:2}
 .rl-try{display:flex;flex-direction:column;gap:7px;min-width:0}.rl-try p,.rl-try h4{margin:0}.rl-tw{display:flex;gap:8px;flex-wrap:wrap}
 .rl-tb{width:54px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-bottom:3px solid transparent;color:inherit;font-size:13px;cursor:pointer}.rl-tb[aria-pressed=true]{border-color:#fff}.rl-tb[aria-pressed=false]{opacity:.6}.rl-tb:hover{opacity:1}.rl-tb .rl-pframe{width:44px;border-radius:9px}
-.rl-tr{display:grid;grid-template-columns:minmax(0,1fr) auto 14px auto minmax(46px,auto);gap:6px;align-items:baseline}.rl-tr i{font-style:normal;color:var(--muted)}.rl-tr b{text-align:right}.rl-tr.big{font-size:18px}.rl-try .up{color:#5fe0b0}.rl-try .down{color:#ff9aa8}
+.rl-tr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(46px,auto);gap:6px;align-items:baseline}.rl-tr b{text-align:right}.rl-tr.big{font-size:18px}.rl-try .up{color:#5fe0b0}.rl-try .down{color:#ff9aa8}
 .rl-btile{position:relative}.rl-bown{position:absolute;right:-6px;bottom:-6px;min-width:20px;padding:1px 5px;border-radius:10px;background:#f4efe7;color:#1c1604;font-style:normal;font-weight:700;font-size:12px}
 .rl-made{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:8px 0}.rl-made .q{font-size:26px;font-weight:700}.rl-made .q small{display:block;font-size:13px;color:var(--muted);font-weight:500}.rl-made .choices{width:min(560px,100%)}
 .rl-rc{color:#6fb6ff}

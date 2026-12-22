@@ -330,7 +330,7 @@ addEventListener('keydown',e=>{if(!RLSC.on||!RLSC.el||RLSC.el.style.display==='n
 rlStartView=function(s,p){return`<div class="rl rl-start"><div class="rl-hero-intro"><p class="rl-kicker">The Realm of Orcutt</p><h2>The words are disappearing</h2><p class="rl-fade" aria-hidden="true">${'Once there was a meadow that remembered every name'.split(' ').map((w,i)=>`<span style="animation-delay:${(i*37%10)*.35}s">${w}</span>`).join(' ')}</p><p class="muted">A blankness is wiping the stories of the Realm. You are a Keeper: when you read a champion’s name, they come back.</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="rlBegin">Begin your story</button>${rlCfg().tutSkip?'<button class="btn" data-a="rlTutSkip">Skip the tutorial</button>':''}</div></div></div>`};
 const _rlNodePanel=rlNodePanel;
 const rlPanelWrap=(n,kind,body)=>`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${kind}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3>${body}</div>`;
-const rlFoes=(list,reg)=>`<div class="rl-foes">${[...new Map(list.map(m=>[m[0]+m[1],m])).values()].slice(0,5).map(m=>`<div class="rl-foe" title="${esc(RL_MON[m[0]].n)}">${rlMonSVG(m[0],m[1],false,{reg})}</div>`).join('')}</div>`;
+const rlFoes=(list,reg)=>`<div class="rl-foes">${[...new Map(list.map(m=>[m[0]+m[1],m])).values()].slice(0,5).map(m=>rlFoe(m[0],m[1],reg)).join('')}</div>`;
 rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getElementById('rl3d');
   if(p.pos!==n.id||!rlNodeOpen(p,n.id))return _rlNodePanel(s,p,n);
   if(t&&t<5)return'';
