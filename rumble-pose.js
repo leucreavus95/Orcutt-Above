@@ -38,6 +38,9 @@ export function build(P,o){
     if(l.loose){P.q[s+'Foot'].copy(P.q[s+'Leg']).multiply(eul(25,0,0))}else P.q[s+'Foot'].copy(eul(l.pitch||0,(l.out??0)*(k==='L'?1:-1)+(o.footTurn||0),0));
     P.q[s+'ToeBase'].copy(P.q[s+'Foot']);if(l.toe)P.q[s+'ToeBase'].multiply(eul(-l.toe,0,0));
   }return P}
+const LOW=new Set(ORDER.filter(b=>/Hips|Leg|Foot|Toe/.test(b)));
+// only the legs and hips (low), or only what is above them
+export function blendPart(P,A,t,low){if(t<=0)return P;if(low)P.hip.lerp(A.hip,t);for(const b of ORDER)if(LOW.has(b)===low)P.q[b].slerp(A.q[b],t);return P}
 export function blend(P,A,t){if(t<=0)return P;P.hip.lerp(A.hip,t);for(const b of ORDER)P.q[b].slerp(A.q[b],t);return P}
 export function put(P,bones){bones.Hips.position.copy(P.hip);for(const b of ORDER){const p=PARENT[b];if(p)bones[b].quaternion.copy(Q.copy(P.q[p]).invert().multiply(P.q[b]));else bones[b].quaternion.copy(P.q[b])}}
 // the lowest point of the figure, for resting a fallen one on the grass
@@ -112,6 +115,14 @@ export function keeper(P,t,ph,v){const go=ease(Math.abs(v)/.1),D=sidestep(v),h=M
   return build(P,{hip:[v*.015,-.066+h*(1-go)+bob,0],hips:[16,0,-v*5],chest:[22,0,-v*4],head:[-4,0,0],
   armL:{u:[.75,-.55,.45],f:[.35,.1+h*8,.95]},armR:{u:[-.75,-.55,.45],f:[-.35,.1+h*8,.95]},
   legL:{at:[.145+lx*go,.068+up*ly*go,0],knee:[.35,0,1],pitch:ly*go*16,out:16},legR:{at:[-.145+rx*go,.068+up*ry*go,0],knee:[-.35,0,1],pitch:ry*go*16,out:16}})}
+/* Lining up a kick on the move: the body may be going any way while it faces the shot, so the feet step along whichever way that is.
+   l, f: speed to its left and forwards. ph moves on by one for every stepLen(speed) covered; a foot on the grass stays put. */
+export const stepLen=v=>.15+.27*Math.min(v,1.7);
+export function step(P,ph,l,f){const v=Math.hypot(l,f)||1e-6,go=ease(v/.12),D=stepLen(v),DU=.5,dx=l/v,dz=f/v,wide=.1+.05*Math.abs(dx);
+  const at=u=>{if(u<DU)return[D*(DU/2-u),0];const s=(u-DU)/(1-DU);return[D*DU*(ease(s)-.5),Math.sin(Math.PI*s)]};
+  const[a,ay]=at(ph%1),[b,by]=at((ph+.5)%1),up=.04+.045*Math.min(v,1.7),bob=Math.max(ay,by)*.014*go;
+  return build(P,{hip:[0,-.05+bob,0],hips:[8,0,-dx*3*go],chest:[14,0,0],head:[14,0,0],armL:{u:[.5,-.85,.15],f:[.25,-.7,.55]},armR:{u:[-.5,-.85,-.1],f:[-.25,-.8,.45]},
+    legL:{at:[wide+a*dx*go,.068+up*ay*go,-.02+a*dz*go],knee:[.2,0,1],pitch:ay*go*20,out:8},legR:{at:[-wide+b*dx*go,.068+up*by*go,-.02+b*dz*go],knee:[-.2,0,1],pitch:by*go*20,out:8}})}
 // stretched out in the air; d: +1 = diving to its left
 export function dive(P,d){const L=d>0;return build(P,{hip:[0,0,0],hips:[4,0,-d*4],chest:[2,-d*8,-d*10],head:[-6,d*18,d*8],armL:{u:[L?.25:.5,1,.12],f:[L?-.02:-.12,1,.16]},armR:{u:[L?-.5:-.25,1,.12],f:[L?.12:.02,1,.16]},
   legL:{at:L?[.09,.07,-.03]:[.11,.17,-.02],pitch:35},legR:{at:L?[-.11,.17,-.02]:[-.09,.07,-.03],pitch:35}})}
