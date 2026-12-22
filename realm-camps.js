@@ -6,10 +6,10 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221920';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221920';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221920';
-import {shelvesOf} from './realm-shelves.js?v=202612221920';
+import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221933';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221933';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221933';
+import {shelvesOf} from './realm-shelves.js?v=202612221933';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -232,7 +232,9 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     if(D.lamps)makeLamps(c,D.lamps,D.hush||[]);if(D.heat)makeHeat(c,D.heat);
     SH.build(c,D);if(c.sh.length)c.packs.forEach(P=>P.hides=()=>SH.hides(c,P.x,P.z,me.x,me.z));
     sync(c)}
-  function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;c.D=D;
+  function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;
+    // monsters that move back in wait until the student has left, so nobody is shut in with them
+    c.late=!!(D.wild&&!D.paid&&c.D&&c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+25);if(c.late)return;c.D=D;c.who.visible=!D.wild;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
     const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?c.leaf.map(p=>{const{s,w,open:t}=p.userData,q=p.position;return A.solidB(...at(c,q.x-s*Math.cos(t)*w/2-s*Math.sin(t)*.08,q.z+Math.sin(t)*w/2),w,.16,c.rot+s*t)}):[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;
     c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.open=D.done&&!D.chest;c.glow.visible=D.done&&D.chest;
@@ -340,7 +342,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     ridge(dt,now,quiet);
     for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
       if(c.g.visible!==(d<120)){c.g.visible=d<120}
-      if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);
+      if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,c.fireAt[0]+1.6,c.fireAt[1]+.4):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:.16),w[1]);
