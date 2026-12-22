@@ -667,39 +667,40 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220624"></script>
-<script src="people2d.js?v=202612220624"></script>
-<script src="realm-data.js?v=202612220624"></script>
-<script src="realm-art.js?v=202612220624"></script>
-<script src="realm-core.js?v=202612220624"></script>
-<script src="realm-ui.js?v=202612220624"></script>
-<script src="realm-battle.js?v=202612220624"></script>
-<script src="realm-figure.js?v=202612220624"></script>
-<script src="realm-creature.js?v=202612220624"></script>
-<script src="realm-hero.js?v=202612220624"></script>
-<script src="realm-roster.js?v=202612220624"></script>
-<script src="realm-scenes.js?v=202612220624"></script>
-<script src="realm-cut.js?v=202612220624"></script>
-<script src="realm-images.js?v=202612220624"></script>
-<script src="realm-arenafx.js?v=202612220624"></script>
-<script src="realm-worldart.js?v=202612220624"></script>
-<script src="realm-icons.js?v=202612220624"></script>
-<script src="realm-craft.js?v=202612220624"></script>
-<script src="realm-story.js?v=202612220624"></script>
-<script src="realm-ember.js?v=202612220624"></script>
-<script src="realm-menu.js?v=202612220624"></script>
-<script src="realm-bag.js?v=202612220624"></script>
-<script src="realm-meals.js?v=202612220624"></script>
-<script src="meter.js?v=202612220624"></script>
-<script src="voice.js?v=202612220624"></script>
-<script src="video.js?v=202612220624"></script>
-<script src="soccer.js?v=202612220624"></script>
+<script src="student.js?v=202612220626"></script>
+<script src="people2d.js?v=202612220626"></script>
+<script src="realm-data.js?v=202612220626"></script>
+<script src="realm-art.js?v=202612220626"></script>
+<script src="realm-core.js?v=202612220626"></script>
+<script src="realm-pad.js?v=202612220626"></script>
+<script src="realm-ui.js?v=202612220626"></script>
+<script src="realm-battle.js?v=202612220626"></script>
+<script src="realm-figure.js?v=202612220626"></script>
+<script src="realm-creature.js?v=202612220626"></script>
+<script src="realm-hero.js?v=202612220626"></script>
+<script src="realm-roster.js?v=202612220626"></script>
+<script src="realm-scenes.js?v=202612220626"></script>
+<script src="realm-cut.js?v=202612220626"></script>
+<script src="realm-images.js?v=202612220626"></script>
+<script src="realm-arenafx.js?v=202612220626"></script>
+<script src="realm-worldart.js?v=202612220626"></script>
+<script src="realm-icons.js?v=202612220626"></script>
+<script src="realm-craft.js?v=202612220626"></script>
+<script src="realm-story.js?v=202612220626"></script>
+<script src="realm-ember.js?v=202612220626"></script>
+<script src="realm-menu.js?v=202612220626"></script>
+<script src="realm-bag.js?v=202612220626"></script>
+<script src="realm-meals.js?v=202612220626"></script>
+<script src="meter.js?v=202612220626"></script>
+<script src="voice.js?v=202612220626"></script>
+<script src="video.js?v=202612220626"></script>
+<script src="soccer.js?v=202612220626"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220624"></script>
-<script src="live.js?v=202612220624"></script>
+<script src="abyss.js?v=202612220626"></script>
+<script src="live.js?v=202612220626"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -936,11 +937,12 @@ function strQ(topic,q,ans,wrong){
   return{topic,q,answer:ans,choices:shuffle([ans,...out])};
 }
 const money=n=>'$'+n;
+// No question may need a calculator: products stay in the times tables, percents land on whole numbers, squares go up to 20
 const GEN={
  1:[
   ()=>{const a=R(6,12),b=R(6,12);return numQ('Multiplication',`${a} × ${b}`,a*b,{wrong:[a*(b+1),a*(b-1),(a+1)*b],pos:1})},
   ()=>{const b=R(3,12),x=R(4,12);return numQ('Division',`${b*x} ÷ ${b}`,x,{pos:1})},
-  ()=>{const p=pick([10,20,25,50,75]),n=R(2,20)*20,a=p*n/100;return numQ('Percent',`${p}% of ${n}`,a,{wrong:[n-a,p*n/10,a/2,a*2],pos:1})},
+  ()=>{const p=pick([10,20,25,50,75]),n=p%50===25?R(1,8)*20:R(2,10)*20,a=p*n/100;return numQ('Percent',`${p}% of ${n}`,a,{wrong:[n-a,p*n/10,a/2,a*2],pos:1})},
   ()=>{const a=R(2,9),b=R(2,9),c=R(2,9);return numQ('Order of operations',`${a} + ${b} × ${c}`,a+b*c,{wrong:[(a+b)*c,a*b+c],pos:1})},
   ()=>{const d=pick([4,6,8,10,12]),a=R(1,d-2),b=R(1,d-1-a);const n=a+b;
        return strQ('Fractions',`${a}/${d} + ${b}/${d}`,fr(n,d),[fr(n,2*d),n+1+'/'+d,fr(n,d+1),n+'/'+(d+d+1),fr(n+2,d+3),fr(1,d),fr(n+3,d+5)])},
@@ -949,7 +951,7 @@ const GEN={
  2:[
   ()=>{const a=nz(-15,15),b=nz(-15,15);return numQ('Integers',`${neg(a)} + ${par(b)}`,a+b,{wrong:[a-b,-(a+b),b-a]})},
   ()=>{const a=nz(-9,9),b=nz(-9,9);return numQ('Integers',`${par(a)} × ${par(b)}`,a*b,{wrong:[-(a*b),a+b]})},
-  ()=>{const x=nz(-12,12),a=R(2,15);return Math.random()<.5?numQ('One-step equations',`x + ${a} = ${neg(x+a)}<br>Solve for x`,x,{wrong:[x+2*a,-x]}):numQ('One-step equations',`${a}x = ${neg(a*x)}<br>Solve for x`,x,{wrong:[-x,a*x-a]})},
+  ()=>{const x=nz(-12,12),a=R(2,12);return Math.random()<.5?numQ('One-step equations',`x + ${a} = ${neg(x+a)}<br>Solve for x`,x,{wrong:[x+2*a,-x]}):numQ('One-step equations',`${a}x = ${neg(a*x)}<br>Solve for x`,x,{wrong:[-x,a*x-a]})},
   ()=>{const a=R(2,9),x=nz(-9,9),b=nz(-12,12);return numQ('Two-step equations',`${lin(a,b)} = ${neg(a*x+b)}<br>Solve for x`,x,{wrong:[x+b,-x,x-b]})},
   ()=>{const a=R(2,6),b=R(2,9),k=R(2,6);return numQ('Proportions',`${a}/${b} = x/${b*k}<br>Solve for x`,a*k,{wrong:[a+k,b*k-b+a,a*b],pos:1})},
   ()=>{const b=R(2,5),e=R(2,b===2?6:b===3?4:3);return numQ('Exponents',`${b}${sup(e)}`,b**e,{wrong:[b*e,b**(e-1),b**(e+1)],pos:1})},
@@ -964,9 +966,9 @@ const GEN={
  ],
  4:[
   ()=>{let r=nz(-7,7),s=nz(-7,7);while(s===r)s=nz(-7,7);return numQ('Quadratics',`${poly(1,-(r+s),r*s)} = 0<br>What is the larger solution?`,Math.max(r,s),{wrong:[Math.min(r,s),-Math.max(r,s),-Math.min(r,s),r+s]})},
-  ()=>{const[a,b,c]=pick([[3,4,5],[5,12,13],[8,15,17],[7,24,25],[6,8,10],[9,12,15],[20,21,29]]);return Math.random()<.5?numQ('Pythagorean theorem',`A right triangle has legs ${a} and ${b}. How long is the hypotenuse?`,c,{wrong:[a+b,c+1,c-1],pos:1}):numQ('Pythagorean theorem',`A right triangle has hypotenuse ${c} and one leg ${a}. How long is the other leg?`,b,{wrong:[c-a,c+a,b+1],pos:1})},
+  ()=>{const[a,b,c]=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[12,16,20]]);return Math.random()<.5?numQ('Pythagorean theorem',`A right triangle has legs ${a} and ${b}. How long is the hypotenuse?`,c,{wrong:[a+b,c+1,c-1],pos:1}):numQ('Pythagorean theorem',`A right triangle has hypotenuse ${c} and one leg ${a}. How long is the other leg?`,b,{wrong:[c-a,c+a,b+1],pos:1})},
   ()=>{const a=R(2,7),b=R(2,7),f=n=>'x'+sup(n);return Math.random()<.5?numQ('Exponent rules',`x${sup(a)} · x${sup(b)}`,a+b,{fmt:f,wrong:[a*b,Math.abs(a-b)],pos:1}):numQ('Exponent rules',`(x${sup(a)})${sup(b)}`,a*b,{fmt:f,wrong:[a+b,a*b+1],pos:1})},
-  ()=>{const n=R(4,15);return numQ('Square roots',`√${n*n}`,n,{wrong:[n*n/2,n*2],pos:1})},
+  ()=>{const n=R(4,12);return numQ('Square roots',`√${n*n}`,n,{wrong:[n*n/2,n*2],pos:1})},
   ()=>{const a=R(2,4),b=nz(-5,5),c=nz(-4,4),k=nz(-3,3);return numQ('Composition',`f(x) = ${lin(a,b)}, g(x) = ${poly(1,0,c)}<br>Find f(g(${neg(k)}))`,a*(k*k+c)+b,{wrong:[(a*k+b)**2+c,a*k*k+c+b,a*(k+c)+b]})},
   ()=>{const b=pick([2,3,5,10]),e=R(2,b===2?6:b===10?4:3);return numQ('Logarithms',`log${sub(b)}(${b**e})`,e,{wrong:[b**e/b,b,e*b],pos:1})},
   ()=>{const a=pick([1,2,-1,-2]),h=nz(-5,5),c=R(-5,5);return numQ('Parabolas',`y = ${poly(a,-2*a*h,c)}<br>x-coordinate of the vertex?`,h,{wrong:[-h,2*h,-2*a*h]})},
