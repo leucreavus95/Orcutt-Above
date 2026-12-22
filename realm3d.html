@@ -36,6 +36,7 @@
   body.touch .stick{display:block}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
   .stick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
+  body.forging #keys,body.forging .next{visibility:hidden}
   .mzu{display:none;pointer-events:auto;position:fixed;left:50%;bottom:27%;transform:translateX(-50%);font:700 15px system-ui;color:#1c1604;background:#ffd23f;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}.mzu.on{display:block}
   .load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1a2a;font:700 18px system-ui;transition:opacity .5s}
   .load.off{opacity:0;pointer-events:none}
@@ -54,11 +55,11 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220424';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220424';
-import {makeMaze} from './realm-maze.js?v=202612220424';
-import {makeMap} from './realm-map.js?v=202612220424';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220424';
+import {kindOf,depth} from './realm-campart.js?v=202612220428';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220428';
+import {makeMaze} from './realm-maze.js?v=202612220428';
+import {makeMap} from './realm-map.js?v=202612220428';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220428';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -864,11 +865,11 @@ stickEl.addEventListener('pointerup',stickEnd);stickEl.addEventListener('pointer
 document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.openMap)B.openMap()});
 
 /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
-const useB=document.getElementById('use');let useF=null,useT='';
+const useB=document.getElementById('use');let useF=null,useT='',useDown=false;
 function offer(t,f){useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
 function doUse(){if(!visible||map.on)return;if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
   if(still())return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
-useB.onclick=doUse;useB.addEventListener('pointerdown',()=>{if(gather.on)doUse()});   // a swing counts from the touch, not the release
+useB.onclick=doUse;useB.addEventListener('pointerdown',()=>{useDown=true;if(gather.on)doUse()});for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{useDown=false});   // a swing counts from the touch, not the release
 addEventListener('keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&B.menuKey&&B.menuKey(e.code))e.preventDefault()});   // the menus belong to the page around this one
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)doUse()});
 
@@ -882,6 +883,9 @@ function buildMini(){MINI.width=380;MINI.height=338;map.photo(MINI)}
 function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*338;
   mx2.drawImage(MINI,0,0);
   for(const n of D.nodes){if(!n.seen)continue;const[x,z]=W2(n.x,n.y);mx2.fillStyle=n.done||n.clr?'#7adf9a':TYPE_C[n.t];mx2.beginPath();mx2.arc(sx(x),sz(z),n.t==='boss'?6:4,0,7);mx2.fill()}
+  // the tracked piece can be made: a ring round the nearest town
+  if(D.gather&&D.gather.ready){let b=null,bd=1e9;for(const n of D.nodes){if(n.t!=='town'||!n.seen)continue;const[x,z]=W2(n.x,n.y),d=Math.hypot(x-me.x,z-me.z);if(d<bd){bd=d;b=[x,z]}}
+    if(b){mx2.strokeStyle='#ffd23f';mx2.lineWidth=4;mx2.beginPath();mx2.arc(sx(b[0]),sz(b[1]),13,0,7);mx2.stroke()}}
   const px=sx(me.x),pz=sz(me.z),f=camYaw;mx2.save();mx2.translate(px,pz);mx2.rotate(-f+Math.PI);mx2.fillStyle='#fff';mx2.strokeStyle='#000';mx2.lineWidth=2;
   mx2.beginPath();mx2.moveTo(0,-9);mx2.lineTo(6,6);mx2.lineTo(-6,6);mx2.closePath();mx2.stroke();mx2.fill();mx2.restore()}
 
@@ -902,7 +906,7 @@ map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e
   // bring in the trees and houses around a spot; true while the picture may still change
   load(x,z,r){const n=farTowns.length;eye.x=x;eye.z=z;eye.r=r;farSwap();loadTowns();return n!==farTowns.length}});
 buildMe();buildWild();buildMini();camps.update();
-gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
+gather=makeGather({...API,camera,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,partOf,propMat,walkable,roadDist,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
 // start the camera behind the student, facing into the land
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
 // wait for the scenery models (but never long), so trees and houses don't pop in
@@ -930,7 +934,7 @@ let visible=true;window.__rlVisible=v=>{visible=!!v;if(v){for(const k in keys)ke
 
 /* ---------- one frame ---------- */
 let last=performance.now(),near=null,saveT=0,spotT=0,busy=false,fpsN=0,fpsT=0;
-const tmpV=new THREE.Vector3();
+const tmpV=new THREE.Vector3(),tmpW=new THREE.Vector3();
 // a place's name sign hides while it would sit between the camera and the student
 function signInWay(p){const ax=me.x-camera.position.x,az=me.z-camera.position.z,l=Math.hypot(ax,az)||1,bx=p.x-camera.position.x,bz=p.z-camera.position.z,f=(bx*ax+bz*az)/l;return f>-2&&f<l-1&&Math.abs(bx*az-bz*ax)/l<3.2}
 function knock(w){const dx=me.x-w.x,dz=me.z-w.z,l=Math.hypot(dx,dz)||1;for(let s=3;s>0;s-=.5){const nx=me.x+dx/l*s,nz=me.z+dz/l*s,q=pushOut(nx,nz,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];break}}}
@@ -1006,6 +1010,9 @@ function step(dt,now){
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
   gather.after(dt);camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
+  // villagers beside the workbench step out of the picture while the student crafts
+  {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
+    if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
@@ -1061,7 +1068,8 @@ function step(dt,now){
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   // closer in while the student works, so the swing is easy to see
   const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:11,5.4,gk),ch=lerp(maze.top?14:maze.on?8.2:6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
-  const e=1-Math.pow(.002,dt);camera.position.lerp(tmpV.set(cx,cy,cz),e);camera.lookAt(me.x,y+lerp(1.4,1,gk),me.z);
+  const e=1-Math.pow(.002,dt),fk=gather.forge.k,fo=gather.forge.focus;tmpV.set(cx,cy,cz);if(fk)tmpV.lerp(tmpW.set(fo.x+Math.sin(camYaw)*2.7,fo.y+1.05,fo.z+Math.cos(camYaw)*2.7),fk);   // right up to the bench while crafting
+  camera.position.lerp(tmpV,e);camera.lookAt(lerp(me.x,fo.x,fk),lerp(y+lerp(1.4,1,gk),fo.y,fk),lerp(me.z,fo.z,fk));
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);
   sea.position.x=me.x;sea.position.z=me.z;
