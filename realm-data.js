@@ -170,9 +170,9 @@ const RL_NODES=[
  rlNode('g5','Hilltop Shrine',470,1010,'shrine',{buff:['hpP',4]}),rlNode('g6','Gale Hollow',640,1030,'dungeon'),rlNode('g7','Bramble Thicket',710,1275,'elite',{lv:7}),
  rlNode('g8','Thornback Den',800,1120,'boss',{lv:8,boss:['treant','wind','Thornback the Elder']}),
  rlNode('e0','Cinder Gate',960,1160,'battle',{lv:9}),rlNode('e1','Ashfall Road',1110,1260,'battle',{lv:10}),rlNode('e2','Smolder Camp',1180,1100,'town'),
- rlNode('e3','Lava Steps',1310,1250,'battle',{lv:12}),rlNode('e4','Obsidian Cache',1250,975,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),
- rlNode('e5','Flame Shrine',1430,1100,'shrine',{buff:['atkP',4]}),rlNode('e6','Magma Forge',1530,1265,'dungeon'),rlNode('e7','Scorchwing Roost',1610,1060,'elite',{lv:16}),
- rlNode('e8','Pyre Colossus',1760,1180,'boss',{lv:18,boss:['golem','fire','The Pyre Colossus']}),
+ rlNode('e3','Lava Steps',1310,1250,'battle',{lv:11}),rlNode('e4','Obsidian Cache',1250,975,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),
+ rlNode('e5','Flame Shrine',1430,1100,'shrine',{buff:['atkP',4]}),rlNode('e6','Magma Forge',1530,1265,'dungeon'),rlNode('e7','Scorchwing Roost',1610,1060,'elite',{lv:12}),
+ rlNode('e8','Pyre Colossus',1760,1180,'boss',{lv:13,boss:['golem','fire','The Pyre Colossus']}),
  rlNode('t0','Shoreline Trail',430,870,'battle',{lv:9}),rlNode('t1','Saltwind Docks',250,790,'town'),rlNode('t2','Coral Shallows',430,705,'battle',{lv:11}),
  rlNode('t3','Sunken Bell',220,620,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),rlNode('t4','Kelp Maze',580,620,'battle',{lv:13}),
  rlNode('t5','Tide Shrine',380,540,'shrine',{buff:['defP',4]}),rlNode('t6','Abyss Grotto',660,770,'dungeon'),rlNode('t7','Stormcaller Reef',620,470,'elite',{lv:16}),
@@ -213,9 +213,6 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 
 /* ---------- quests ---------- */
 const RL_QUESTS=[
- {id:'q6',at:'e2',n:'Ember Trial',d:'Prove yourself to the forge-keepers. Defeat 20 fire monsters.',goal:{t:'kill',el:'fire',n:20},rw:{gems:80,essence:['fire',20],find:['e',6]}},
- {id:'q7',at:'e2',n:'Forge Ahead',d:'Clear the Magma Forge dungeon once.',goal:{t:'dungeon',node:'e6',n:1},rw:{gold:4000,find:['e',8]}},
- {id:'q8',at:'e2',n:'The Colossus Wakes',d:'Bring down the Pyre Colossus.',goal:{t:'win',node:'e8',n:1},rw:{gems:200,core:['e',3]}},
  {id:'q9',at:'t1',n:'Tidebound',d:'Clear the reefs. Defeat 20 water monsters.',goal:{t:'kill',el:'water',n:20},rw:{gems:80,essence:['water',20],find:['t',6]}},
  {id:'q10',at:'t1',n:'The Sunken Bell',d:'Divers hear ringing from the deep. Find the Sunken Bell.',goal:{t:'visit',node:'t3',n:1},rw:{gold:3000,tomes:2,find:['t',8]}},
  {id:'q11',at:'t1',n:'Leviathan Rising',d:"Defeat the Leviathan in its Maw.",goal:{t:'win',node:'t8',n:1},rw:{gems:200,core:['t',3]}},
