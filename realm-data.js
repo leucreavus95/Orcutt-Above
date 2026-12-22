@@ -251,7 +251,7 @@ const RL_SLOTS=[
  {n:'Weapon',bg:1,fit:[6],main:['atk']},{n:'Helm',bg:1,fit:[7],main:['hp']},{n:'Chest',bg:1,fit:[8],main:['def']},
  {n:'Gloves',bg:1,fit:[9],main:['cr','acc']},{n:'Legs',bg:1,fit:[10],main:['hpP','defP']},{n:'Boots',bg:1,fit:[11],main:['spd']}
 ];
-const RL_BATTLE=[6,7,8,9,10,11],RL_TRINKET=[3,1,0,5,4,2]; // the order they show in
+const RL_BATTLE=[6,7,8,9,10,11],RL_TRINKET=[3,0,4,1,5,2]; // the order they show in
 const RL_BGK=.25; // battle gear starts like a trinket, but its upgrades and bonus stats add a quarter as much: its strength is in the set bonuses
 const RL_GSTAT={hp:{main:[9,4.5],sub:[4,12]},atk:{main:[1,.45],sub:[1,2]},def:{main:[1,.45],sub:[1,2]},hpP:{main:[5,1.8],sub:[3,7]},atkP:{main:[5,1.8],sub:[3,7]},defP:{main:[5,1.8],sub:[3,7]},spd:{main:[4,1.3],sub:[2,5]},cr:{main:[4,1.3],sub:[2,5]},cd:{main:[6,2.2],sub:[3,6]},acc:{main:[5,1.8],sub:[3,7]},res:{main:[5,1.8],sub:[3,7]}};
 const RL_SUBKEYS=['hp','atk','def','hpP','atkP','defP','spd','cr','cd','acc','res'];
