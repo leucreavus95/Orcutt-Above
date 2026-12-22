@@ -200,6 +200,52 @@ async function craShell(u){const a=fxSpot(u.uid),lead=.62;if(!a)return false;con
   for(let t=.04;t<.82;t+=.035)fxLater(t,()=>{const x=vR(-1,1);fxBits(['bead'],{x:a.x+x*.36*m,y:a.y-(.86-.2*x*x)*m},2,m,{out:[Math.abs(x)*.35,Math.abs(x)*.35+.3],up:[3,4.6],size:[.08,.16],spin:0,g:8,floor:a.y+vR(-.1,.2)*m})});
   fxLater(.12,()=>brkStay('dome',a,m*1.12,{life:2.1,open:.42}));await rlbDelay(330);return true}
 
+/* ---------- the inkling ---------- */
+const FOE_INK={d:['#2c1c8c','#9485ff','#130a48'],a:['#0d5a46','#7fe8c2','#052a20']};
+// ink that sticks to a body and runs down it
+function inkStick(q,n,C,life=1.3){const m=q.m;for(let i=0;i<n;i++){const x=vR(-.2,.2),y=vR(.45,1),r=vR(.035,.07),run=vR(.12,.34);fxAdd(life*vR(.8,1.2),vR(0,.08),(c,u,dt,t)=>{const k=1-Math.pow(1-Math.min(1,t*2.2),2),X=q.x+x*m,Y=q.y-y*m,L=run*k*m;c.globalAlpha=Math.min(1,(1-u)*3);c.lineCap='round';c.strokeStyle=C[2];c.lineWidth=r*1.5*m;c.beginPath();c.moveTo(X,Y);c.lineTo(X,Y+L);c.stroke();gooDrop(c,X,Y+L,r*1.9*m,.95,1.25,C)})}}
+// Ink Spit: he sucks himself full, flicks his beak like a pen, and a jet of ink flies off the point
+async function inkSpit(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=foeCol(FOE_INK,u,'d'),lead=.72;if(!q||!a)return false;const m=q.m;RlFig3d.move(u.uid,0,lead);await rlbDelay(lead*1000);
+  const b=fxAt(q,d,-.1,.68),fly=.24,D=[];let owed=1;
+  fxAdd(.5,0,(c,k,dt,t)=>{if(t<.24){owed+=dt*90;const p=fxHand(u.uid,d);while(p&&owed>1){owed--;D.push({t,p,s:vR(.75,1.25),y:vR(-.07,.07)*m})}}
+    const P=[];for(const o of D){const z=(t-o.t)/fly;if(z<=1)P.push({x:o.p.x+(b.x-o.p.x)*z,y:o.p.y+(b.y+o.y-o.p.y)*z-.22*m*4*z*(1-z)*.5,s:o.s*(.6+.6*z)})}
+    if(!P.length)return;c.lineCap=c.lineJoin='round';for(const[w,col,o]of[[.17,C[2],0],[.125,C[0],0],[.03,C[1],-.032]]){c.strokeStyle=c.fillStyle=col;for(let i=0;i<P.length;i++){const p=P[i],n=P[i+1]||p;c.lineWidth=w*p.s*m;c.beginPath();c.moveTo(p.x,p.y+o*m);c.lineTo(n.x+.01,n.y+o*m);c.stroke()}}
+    gooDrop(c,P[0].x,P[0].y,.2*m,1.2,.9,C)});
+  await rlbDelay(fly*1000);const splat=n=>gooDrops({x:b.x,y:b.y},n,m,.7,C);splat(9);inkStick(q,8,C);rlbShake(true);fxLater(.1,()=>{splat(6);inkStick(q,4,C)});fxLater(.18,()=>gooPuddle(q,.5*m,C,1.9));await rlbDelay(70);return true}
+// Blot Out: both nibs stab the floor and write; the ink runs to the target, climbs up around it and closes over it
+async function inkBlot(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=foeCol(FOE_INK,u,'d'),lead=.5;if(!q||!a)return false;const m=q.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
+  const h=fxHand(u.uid,d,true)||a,s={x:h.x,y:Math.min(h.y,a.y+.3*a.m)},dx=q.x-s.x,dy=(q.y-s.y)/FX_FLAT,far=Math.hypot(dx,dy)||1,ex=dx/far,ey=dy/far,go=.5;rlbShake(false);gooDrops(s,6,a.m,.5,C);gooPuddle(s,.24*a.m,C,1.5);
+  // two lines of handwriting over the floor
+  for(const g of[1,-1])fxAdd(1.7,0,(c,k,dt,t)=>{const N=90,U=Math.min(1,t/go);c.globalAlpha=Math.min(1,(1.7-t)*3);c.lineCap='round';c.strokeStyle=C[0];const at=z=>{const w=Math.sin(Math.PI*z),l=.15*m*w,h=z*far/m*8,o=g*(.12+.26*w)*m+l*Math.cos(h),b=l*Math.sin(h)*1.2;return{x:s.x+(q.x-s.x)*z-ex*b-ey*o,y:s.y+(q.y-s.y)*z+(ex*o-ey*b)*FX_FLAT}};
+    let p=at(0);for(let i=1;i<=N*U;i++){const n=at(i/N);c.lineWidth=(.05+.03*Math.sin(i*.6))*m;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(n.x,n.y);c.stroke();p=n}},null,true);
+  await rlbDelay(go*1000-40);gooPuddle(q,.8*m,C,2.1);
+  // the ink climbs, closes, squeezes, and lets go
+  const f=vR(0,6),up=.34,hold=.62;fxAdd(up+hold+.2,0,(c,k,dt,t)=>{const g=foeSs(0,up,t),o=foeSs(up+hold,up+hold+.2,t),z=t>up?1+.06*Math.sin((t-up)*24)*Math.exp(-(t-up)*5):1,H=1.42*m*g*(2-z)*(1-.88*o),W=.6*m*(1.25-.25*g)*z*(1+.4*o);if(H<2)return;
+    const shape=(w,hh,col)=>{c.fillStyle=col;c.beginPath();const N=40;for(let i=0;i<=N;i++){const v=i/N*Math.PI,x=Math.cos(v),y=Math.pow(Math.sin(v),.5),fing=1-(.1+(1-g)*.4)*(.5+.5*Math.sin(v*7+f+t*5)),X=q.x+x*w*(1+.07*Math.sin(y*8+t*9+x*3)),Y=q.y+.1*m*Math.sqrt(Math.max(0,1-x*x))*(1-y)-y*hh*fing;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.ellipse(q.x,q.y,w,w*FX_FLAT*.8,0,Math.PI,0,true);c.fill()};
+    shape(W*1.05,H*1.02,C[2]);shape(W*.95,H*.97,C[0]);
+    // runs of ink down its sides
+    c.lineCap='round';c.strokeStyle=C[2];for(let i=0;i<5;i++){const x=q.x+(i-1.9)*W*.38,l=H*(.2+.16*Math.sin(f+i*2.3)+.14*Math.min(1,t)),y=q.y-H*(.72-.1*Math.abs(i-2));c.lineWidth=.035*m;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+l);c.stroke();c.fillStyle=C[2];c.beginPath();c.arc(x,y+l,.035*m,0,6.3);c.fill()}
+    c.globalAlpha=.75;c.strokeStyle=C[1];c.lineCap='round';c.lineWidth=.05*m;c.beginPath();c.moveTo(q.x-W*.55,q.y-H*.42);c.quadraticCurveTo(q.x-W*.52,q.y-H*.75,q.x-W*.2,q.y-H*.88);c.stroke()});
+  await rlbDelay(up*1000);rlbShake(true);gooDrops({x:q.x,y:q.y-1.3*m},7,m,.6,C);fxLater(hold+.08,()=>{gooDrops({x:q.x,y:q.y-.6*m},13,m,1.1,C);inkStick(q,8,C)});await rlbDelay(60);return true}
+
+/* ---------- the paper golem ---------- */
+// a page with lines of writing on it
+let PAP=null;const papPage=()=>{if(PAP)return PAP;const c=PAP=document.createElement('canvas');c.width=60;c.height=80;const x=c.getContext('2d');x.fillStyle='#f3e4c0';x.fillRect(0,0,60,80);x.fillStyle='#7a6244';for(let i=0;i<9;i++)x.fillRect(8,10+i*7,i%4===3?24:44-(i*7)%9,2);x.strokeStyle='#c4a56c';x.lineWidth=4;x.strokeRect(0,0,60,80);return c};
+// pages that flutter out of p and sail down
+const papFlutter=(p,n,m,{out=1.2,up=1.4,floor=1e9}={})=>{for(let i=0;i<n;i++){let x=p.x+vR(-.15,.15)*m,y=p.y+vR(-.15,.15)*m,vx=vR(-1,1)*out*m,vy=-vR(.3,1)*up*m;const w=vR(5,9),f=vR(0,6),s=vR(.2,.28)*m;fxAdd(vR(.9,1.5),0,(c,u,dt,t)=>{vx*=Math.exp(-dt*2);vy=Math.min(.8*m,vy+2.6*m*dt);if(y<floor){x+=(vx+Math.sin(t*w+f)*.45*m)*dt;y+=vy*dt}fxPic(c,papPage(),x,y,s,{r:.7*Math.sin(t*w*.8+f),wide:Math.max(.15,Math.abs(Math.cos(t*w*.6+f))),a:Math.min(1,(1-u)*4)})})}};
+// Page Slam: he stops well short, folds his right arm up, and it shoots out long like a concertina
+async function papSlam(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:PAP_REACH,own:true,lead:.62,early:.02,after:.8});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,.6);
+  vfxPuff(p,16,m);papFlutter(p,6,m,{floor:q.y});fxRing(q,1.4,.4,'#fff0cf',m);foeDust(fxAt(q,d,-.1,0),.8*m);const a=fxSpot(u.uid);if(a)papFlutter({x:a.x,y:a.y-1.1*a.m},4,a.m,{out:.6,floor:a.y});rlbShake(true);R.home();await rlbDelay(110);return true}
+const PAP_REACH=1.9;
+// Reshuffle: he folds himself up into his own book in a storm of pages, and is dealt out again whole; the pages stay around him as a shield
+async function papShuffle(u){const a=fxSpot(u.uid),lead=1.66;if(!a)return false;const m=a.m,N=44;RlFig3d.move(u.uid,1,lead);fxLater(.36,()=>papFlutter({x:a.x,y:a.y-1.1*m},5,m,{floor:a.y}));
+  const G=Array.from({length:N},(_,i)=>{const r=i<17?0:i<32?1:2,n=[17,15,12][r],j=i-[0,17,32][r];return{s:[vR(0,1),vR(0,1),vR(0,1),vR(0,1)],a:j/n*6.283+r*.3,r:[.82,.8,.56][r],y:[.24,.62,1.02][r]}});
+  // the ones behind him are drawn behind him
+  for(const back of[true,false])fxAdd(3.4,.4,(c,_,dt,t0)=>{const t=t0+.4,k=foeSs(1.5,1.86,t),out=foeSs(3.35,3.8,t);for(const g of G){const[s1,s2,s3,s4]=g.s,b=foeSs(.4+s1*.35,.62+s1*.35,t);if(b<=0)continue;const w=s2*6.283+t*(7.5+3*s3),v=g.a+t*.9,A=k>.5?v:w;
+    const P=(an,r,y)=>[Math.cos(an)*r,Math.sin(an)*r,y],p0=P(w,.2+(.38+.34*s3)*b,(.15+1.25*s4)*b+.75*(1-b)),p1=P(v,g.r*(1+.25*out),g.y),x=p0[0]+(p1[0]-p0[0])*k,z=p0[1]+(p1[1]-p0[1])*k,y=p0[2]+(p1[2]-p0[2])*k;if((z<0)!==back)continue;
+    const face=Math.max(.16,Math.abs(Math.sin(v))),tum=Math.max(.15,Math.abs(Math.cos(t*(4+4*s1)+s2*6)));fxPic(c,papPage(),a.x+x*m,a.y-(y+.02*Math.sin(t*3+g.a*3))*m+z*m*FX_FLAT,(.27+.03*k)*m*b,{wide:tum+(face-tum)*k,r:(1-k)*Math.sin(t*(5+4*s3)+s4*6)*1.4,a:(1-out)*(back?.8:1)})}},null,back);
+  await rlbDelay(lead*1000);foeDust(a,1.2*m);fxRing(a,1.9,.55,'#ffe9b8',m);rlbShake(false);await rlbDelay(300);return true}
+
 /* ---------- Cataclysm: the third skill of bosses and elites ----------
    He plays one of his own moves; what comes up under everyone is his element. The ground warns them first. */
 const FOE_CATA={
@@ -212,10 +258,11 @@ const FOE_CATA={
   dark(q){const m=q.m;for(let i=0;i<9;i++)nyxPuff(q.x+vR(-.3,.3)*m,q.y-(.1+i*.17)*m,vR(.7,1.05)*m,vR(.6,.95),i*.025);nyxCut(q.x,q.y-.65*m,1.5*m);nyxCut(q.x,q.y-.65*m,1.5*m,{flip:true,delay:.1});fxRing(q,2,.55,'#b98aff',m);treCrack(q,1.5*m,1.4)}};
 const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
   wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
-async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
   fxRing(a,3.2,.6,RL_EL[u.el].c,a.m);foeDust(a,1.1*a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
-  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
+  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
+  'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,papShuffle,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
