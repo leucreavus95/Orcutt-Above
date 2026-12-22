@@ -47,8 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=1';
-import {makeMaze} from './realm-maze.js?v=1';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220211';
+import {makeMaze} from './realm-maze.js?v=202612220211';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -689,6 +689,7 @@ buildMe();buildWild();buildMini();camps.update();
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
 // wait for the scenery models (but never long), so trees and houses don't pop in
 Promise.race([Promise.all(propWait),new Promise(ok=>setTimeout(ok,5000))]).then(()=>setTimeout(()=>document.getElementById('load').classList.add('off'),200));
+command(D.cmd);   // a fresh page can already have somewhere to put the student
 B.ready&&B.ready();
 
 /* ---------- updates from the site (after a battle, a chest, a new unlock) ---------- */
@@ -703,7 +704,7 @@ window.__rlUpdate=nd=>{
   if(D.lastWild){const w=wild.find(q=>q.key===D.lastWild.key);if(w){if(D.lastWild.won){w.gone=performance.now()+90000;w.g.visible=false}else{w.cd=5;w.st='roam';knock(w)}}}
 };
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
-function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();else if(c.k==='start'){const[x,z]=W2(192,1277);moveTo(x,z,Math.PI)}
+function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
   else if(c.k==='back'){const n=NODE.g0,[x,z]=W2(n.x+12,n.y+4);moveTo(x,z,Math.PI/2)}}
 let visible=true;window.__rlVisible=v=>{visible=!!v;if(v){for(const k in keys)keys[k]=false;last=performance.now()}};
 

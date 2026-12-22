@@ -413,7 +413,7 @@ function rlArenaView(s,p){
 }
 
 /* ---------- quests ---------- */
-function rlRwText(rw){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:k==='essence'?`${v[1]} ${RL_EL[v[0]].n} essence`:k==='gear'?`${v} gear`:'').join(' ')}
+function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:k==='essence'?`${v[1]}${RL_EL[v[0]]?' '+RL_EL[v[0]].n:''} essence`:k==='gear'?`${v} gear`:'').join(sep||' ')}
 function rlQuestView(s,p){
   const dl=rlDailies(p),act=RL_QUESTS.filter(q=>p.q[q.id]),locked=RL_QUESTS.filter(q=>!p.q[q.id]);
   const row=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="muted num">${v} / ${n} · Reward ${rlRwText(Q.rw)}</span></div>${st.c?'<span class="good">Claimed</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:''}</div>`};
