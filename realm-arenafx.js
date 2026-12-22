@@ -3,7 +3,7 @@
    A champion built for the 3D arena has skills of their own there: how they move and what flies, not only the body's
    swing. This file plays them on the battlefield, with the same pictures, timing and sizes as each arena page.
    Used while the 3D figure is on the field; otherwise the battle plays its usual effects.
-   To add a champion: an entry in RL_ARENA, keyed by art id, with one function for each skill.
+   To add a champion: an entry in RL_ARENA, keyed by art id, with one function for each skill. Monsters are 'm:' and their name.
    Loaded after realm-images.js; rlbPlay (realm-battle.js) calls rlArenaSkill.
    ================================================================ */
 
@@ -367,11 +367,56 @@ async function brTempest(u,e,st,after){const R=await fxRunIn(u,e.t[0],2,{reach:1
   for(let j=0;j<8;j++){const a=j/8*6.283;brBolt({x:g.x,y:g.y-.08*m},{x:g.x+Math.cos(a)*1.6*K*m,y:g.y+Math.sin(a)*1.6*K*m*FX_FLAT},.34,.4,.018*m)}
   return new Promise(res=>[q,...fxOthers(e,after)].forEach((o,i)=>fxLater(.18+i*.07,()=>{const top={x:o.x+vR(-.3,.3)*m,y:-20};brBolt(top,o,.4,.16,.05*m*K);brBolt(top,o,.34,.24,.025*m*K);fxGlow('volt',o,2*m,.3);fxRing(o,1.2,.5,'#9fe6ff',o.m);brHit(brChest(o),o.m,true);if(!i){R.home();res(true)}})))}
 
+/* ---------- the treant ---------- */
+// leaves shaken out of him
+const treLeaves=(p,n,m,up=1)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.4,.4)*m,y:p.y-vR(0,.5)*m,vx:vR(-1.6,1.6)*m,vy:-vR(.4,2.2)*up*m,ay:3*m,drag:.96,life:vR(.7,1.4),s:vR(4,8),c:rlRand(['#3f6b2a','#5d8a34','#2c4d1e','#7a5a34']),shape:'leaf',vr:7,glow:false})};
+// split earth, without the glow of Crag's cracks
+const treCrack=(p,size,life,delay=0)=>fxFlat(fxTint('crag-crack','#7d8a6a')||'crag-crack',p,size*.35,size,{life,delay,grow:.08/life,fade:.6,r:vR(0,6.3)});
+// Branch Swat: he lumbers in, clubs the target sideways and tears back across it with the same hand
+async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
+  const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));
+  R.home();await rlbDelay(110);return true}
+// Timber: he runs up to the front of the team, teeters like a cut tree and topples flat between them. Whoever stands beside his
+// trunk is thrown aside; the ground breaks under everyone else. Then he shoves himself up and goes home.
+async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u);if(!spr||!a||!T.length)return false;
+  const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),sp=vSp(),L=a.h,m=a.m;
+  // the two who stand furthest forward: he falls between them, or right onto a lone one
+  const[f,g]=[...T].sort((b,q)=>d*(b.x-q.x)),x=(g?(f.x+g.x)/2:f.x)-d*L*.58,y=g?(f.y+g.y)/2+L*.03:f.y+L*.06,dx=x-a.x,dy=y-a.y,time=Math.max(.45,Math.min(.85,Math.hypot(dx,dy)/a.h/3.4));
+  const go=(on,s,ease)=>{for(const n of[spr,shadow]){n.style.transition=`transform ${s/sp}s ${ease}`;n.style.transform=on?`translate(${dx}px,${dy}px)`:'translate(0px,0px)'}};
+  // he passes in front of those who stand further back, and behind those who stand nearer
+  const box=unit.parentNode.getBoundingClientRect(),st=document.getElementById('rlb-stage').getBoundingClientRect();
+  ring.style.visibility='hidden';unit.style.zIndex=Math.round((y+st.top-box.top)/box.height*100);void spr.offsetWidth;F.loop(uid,'run');go(true,time,'linear');await rlbDelay(time*1000);
+  // the player left, or the battle was drawn again: nothing more to show
+  const gone=()=>!unit.isConnected&&(F.idle(uid),true);if(gone())return true;
+  const lead=1.15;F.move(uid,1,lead);fxLater(.5,()=>treLeaves({x,y:y-L*1.2},8,m*.7,.3));await rlbDelay(lead*1000);if(gone())return true;
+  // the ground breaks along the whole trunk
+  for(let i=0;i<4;i++){const p={x:x+d*L*(.2+i*.3),y:y+vR(-.02,.03)*L};treCrack(p,[1,1.5,1.8,1.4][i]*m,2.3,i*.02);fxCloud('crag-dust',{x:p.x,y:p.y+.12*L},[.45,.6,.65,.75][i]*m,{life:.55,delay:i*.02,a:.55})}
+  cragRocks({x:x+d*L*.8,y},14,m);treLeaves({x:x+d*L*.8,y},26,m);fxRing({x:x+d*L*.7,y},3,.7,'#c9b48a',m);rlbShake(true);
+  for(const q of T){const at=d*(q.x-x);
+    if(at>0&&at<L*1.3&&Math.abs(q.y-y)<L*.62)treThrow(q,d*L*(.28+.2*(1-at/L/1.3)),(q.y<y?-.1:.1)*L,sp);
+    else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}}
+  const home=(async()=>{await rlbDelay(1750);if(!F.down(uid)){F.turn(uid,true);F.loop(uid,'run');go(false,time*.9,'linear');await rlbDelay(time*900+20)}
+    if(!F.down(uid)){F.turn(uid,false);F.idle(uid,.2);for(const n of[spr,shadow])n.style.transition=n.style.transform='';ring.style.visibility='';unit.style.zIndex=''}})();
+  rlArenaAway[uid]=home.then(()=>{delete rlArenaAway[uid]});await rlbDelay(110);return true}
+// thrown off his feet by (dx, dy), then back to his place at a run. If the blow defeats him he stays where he lands
+function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid);if(!el)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[];
+  F.knock(q.uid);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
+  fxLater(.42,()=>fxCloud('crag-dust',{x:q.x+dx,y:q.y+dy},.55*q.m,{life:.5,a:.8}));
+  return rlArenaAway[q.uid]=(async()=>{await rlbDelay(1300);
+    if(!F.down(q.uid)){F.loop(q.uid,'run');N.forEach(n=>run.push(n.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:420/sp,fill:'forwards'})));await rlbDelay(430);F.idle(q.uid,.2)}
+    else fxLater(1.8,()=>run.forEach(r=>r.cancel()));   // he has faded; if someone revives him, he is on his own spot
+    if(!F.down(q.uid))run.forEach(r=>r.cancel());delete rlArenaAway[q.uid]})()}
+
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest]};
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],
+  'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
+const rlArenaAway={};   // the same for fighters that others have to wait for, too
 // play a skill the way the champion's arena does. Returns false when the battle should play its usual version.
-async function rlArenaSkill(u,e,after){const S=u.kind==='hero'&&RL_ARENA[u.id];if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
+async function rlArenaSkill(u,e,after){const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+u.id];
+  // someone who was knocked away, or lies among the team, is back on his feet before the next blow
+  for(const id of new Set([u.uid,...e.t]))if(rlArenaAway[id])await Promise.race([rlArenaAway[id],rlbDelay(5000)]);
+  if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
   if(rlArenaBack[u.uid]){await rlArenaBack[u.uid];delete rlArenaBack[u.uid]}
   if(!rlUI().b||!RlFig3d.has(u.uid))return false;
   const next=after.findIndex(x=>x.k==='act');
