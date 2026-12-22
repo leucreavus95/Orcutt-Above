@@ -100,7 +100,7 @@ const rlMatFrom=k=>{const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222202').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222317').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -138,7 +138,8 @@ function rlSimHTML(p,M,set,S1){
   const need=[...rlRecipe(M.reg,M.s).map(x=>({k:x.k,nm:RL_MAT[x.k].n,c:RL_MAT[x.k].c,ic:rlMatIcon(x.k),h:rlMatHave(p,x.k),n:x.n,from:rlMatFrom(x.k)})),{k:'coins',nm:'Gold',c:'#ffd040',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,h:p.gold,n:gold,from:'Fight monsters'}],miss=need.filter(x=>x.h<x.n),at=need.find(x=>x.k===M.at)||miss[0];
   const socket=(x,i)=>`<button class="rl-sock s${i}${x.h>=x.n?' ok':''}${at===x?' sel':''}" data-a="rlBenchMat" data-v="${x.k}" style="--sc:${x.c};--f:${Math.min(1,x.h/x.n)}" aria-label="${esc(x.nm)}: ${x.h} of ${x.n}"><i>${x.ic}</i><b class="num">${rlNum(x.h)} / ${rlNum(x.n)}</b><span>${esc(x.nm)}</span></button>`;
   const team=rlSimTeam(p),T=Object.fromEntries(team.map(id=>[id,rlTryOn(p,id,M.reg,M.s,M.m)])),who=team.includes(M.who)?M.who:[...team].sort((a,b)=>T[b].power-T[a].power)[0],W=T[who],num=(k,v)=>rlNum(Math.round(v*10)/10)+(RL_STAT[k].p?'%':'');
-  const rows=W?['hp','atk','def','spd','cr','cd','acc','res'].filter(k=>Math.abs(W.b[k]-W.a[k])>.04):[],up=v=>v>0?'up':v<0?'down':'';
+  const rows=W?['hp','atk','def','spd','cr','cd','acc','res'].filter(k=>Math.abs(W.b[k]-W.a[k])>.04):[],up=v=>v>0?'up':v<0?'down':'',
+    plus=(v,k)=>`<b class="num ${up(v)}">${v>0?'+':v<0?'−':''}${k?num(k,Math.abs(v)):rlNum(Math.abs(v))}</b>`;   // how much better or worse, in green or red
   return`<div class="rl-bregs">${RL_BSETS.map(k=>{const r=RL_SETS[k].reg,on=rlRegOpen(p,r);return`<button class="pill" data-a="rlBenchReg" data-v="${r}" aria-pressed="${M.reg===r}" style="--sc:${RL_SETS[k].c}" title="${esc(RL_REG[r].n)}${on?'':' is still sealed'}">${RL_SETS[k].n}${on?'':' 🔒'}</button>`}).join('')}</div>
   <div class="rl-sim" style="--sc:${S1.c}"><div class="rl-bpieces" role="group" aria-label="Which piece">${RL_BATTLE.map(q=>`<button class="rl-bpiece${M.s===q?' sel':''}" data-a="rlBenchSlot" data-v="${q}" aria-pressed="${M.s===q}"><span class="rl-gtile rl-btile">${rlGearIcon(q,set)}${rlCanCraft(p,M.reg,q)?'<i class="rl-gdot"></i>':''}${own(q)?`<i class="rl-bown num">${own(q)}</i>`:''}</span><b>${RL_PIECES[set][q]}</b></button>`).join('')}</div>
    <div class="rl-stage${can?' ready':''}"><div class="rl-plate"><svg class="rl-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${need.map((x,i)=>`<path class="${x.h>=x.n?'ok':''}" style="--sc:${x.c}" d="M${i%2?86:14} ${i<2?25:75}Q${i%2?66:34} ${i<2?25:75} 50 50"/>`).join('')}</svg><rl-piece o="${esc(JSON.stringify({s:M.s,reg:M.reg,sew:O.sew,c:O.c,wood:O.wood,metal:O.metal}))}">${rlGearIcon(M.s,set)}</rl-piece>${need.map(socket).join('')}</div>
@@ -147,10 +148,8 @@ function rlSimHTML(p,M,set,S1){
     ${RL_SLOTS[M.s].main.length>1?`<div class="row rl-main"><span class="muted">Main stat</span>${RL_SLOTS[M.s].main.map(k=>`<button class="pill" data-a="rlBenchMain" data-v="${k}" aria-pressed="${M.m===k}">${rlSt1(k,RL_GSTAT[k].main[0])}</button>`).join('')}</div>`:''}
     <div class="rl-go"><button class="btn" data-a="rlPin" data-v="${M.reg}${M.s}" aria-pressed="${!!pin}">${pin?'Stop tracking':'Track'}</button><button class="btn pri" data-a="rlBenchGo" ${can?'':'disabled'}>Craft</button></div></div>
    <div class="rl-try">${W?`<div class="rl-tw" role="group" aria-label="Try it on">${team.map(id=>`<button class="rl-tb" data-a="rlBenchWho" data-v="${id}" aria-pressed="${id===who}" title="${esc(crName(id,p.heroes[id].lv))}"><span class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</span><b class="num ${up(T[id].power)}">${T[id].power>0?'+':''}${rlNum(T[id].power)}</b></button>`).join('')}</div>
-     <h4>On ${esc(crName(who,p.heroes[who].lv))}</h4><p class="muted">${W.was?`Replaces ${esc(rlGearName(W.was))} +${W.was.lv}`:'Empty now'}</p>
-     <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.a))}</span><i>→</i><b class="num ${up(W.power)}">${rlNum(rlPower(W.b))}</b></div>
-     ${rows.map(k=>`<div class="rl-tr"><span>${RL_STAT[k].n}</span><span class="num">${num(k,W.a[k])}</span><i>→</i><b class="num ${up(W.b[k]-W.a[k])}">${num(k,W.b[k])}</b></div>`).join('')}
-     <p class="muted">At rare quality</p>`:''}${rlSetBonus(set,W?W.n:0)}</div></div>`}
+     <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.b))}</span>${plus(W.power)}</div>
+     ${rows.map(k=>`<div class="rl-tr"><span>${RL_STAT[k].n}</span><span class="num">${num(k,W.b[k])}</span>${plus(W.b[k]-W.a[k],k)}</div>`).join('')}`:''}${rlSetBonus(set,W?W.n:0)}</div></div>`}
 // raising a piece to the next quality
 function rlRaiseHTML(p,up){
   const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
@@ -283,8 +282,8 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-sock b{color:#ff9aa8}.rl-sock.ok b{color:#5fe0b0}.rl-sock.s0,.rl-sock.s2{left:8px}.rl-sock.s1,.rl-sock.s3{right:8px}.rl-sock.s0,.rl-sock.s1{top:12px}.rl-sock.s2,.rl-sock.s3{bottom:12px}
 .rl-main{justify-content:center}.rl-go{display:flex;gap:8px;width:100%}.rl-go .btn{flex:1}.rl-go .pri{flex:2}
 .rl-try{display:flex;flex-direction:column;gap:7px;min-width:0}.rl-try p,.rl-try h4{margin:0}.rl-tw{display:flex;gap:8px;flex-wrap:wrap}
-.rl-tb{width:54px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:2px solid transparent;border-radius:12px;color:inherit;font-size:13px;cursor:pointer}.rl-tb[aria-pressed=true]{border-color:#ffd60a}.rl-tb .rl-pframe{width:44px;border-radius:9px}
-.rl-tr{display:grid;grid-template-columns:minmax(0,1fr) auto 14px minmax(52px,auto);gap:6px;align-items:baseline}.rl-tr i{font-style:normal;color:var(--muted)}.rl-tr b{text-align:right}.rl-tr.big{font-size:18px}.rl-try .up{color:#5fe0b0}.rl-try .down{color:#ff9aa8}
+.rl-tb{width:54px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-bottom:3px solid transparent;color:inherit;font-size:13px;cursor:pointer}.rl-tb[aria-pressed=true]{border-color:#fff}.rl-tb[aria-pressed=false]{opacity:.6}.rl-tb:hover{opacity:1}.rl-tb .rl-pframe{width:44px;border-radius:9px}
+.rl-tr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(46px,auto);gap:6px;align-items:baseline}.rl-tr b{text-align:right}.rl-tr.big{font-size:18px}.rl-try .up{color:#5fe0b0}.rl-try .down{color:#ff9aa8}
 .rl-btile{position:relative}.rl-bown{position:absolute;right:-6px;bottom:-6px;min-width:20px;padding:1px 5px;border-radius:10px;background:#f4efe7;color:#1c1604;font-style:normal;font-weight:700;font-size:12px}
 .rl-made{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:8px 0}.rl-made .q{font-size:26px;font-weight:700}.rl-made .q small{display:block;font-size:13px;color:var(--muted);font-weight:500}.rl-made .choices{width:min(560px,100%)}
 .rl-rc{color:#6fb6ff}

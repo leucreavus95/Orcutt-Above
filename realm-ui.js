@@ -124,13 +124,15 @@ const rlKeyF=()=>matchMedia('(pointer:coarse)').matches?'':' (F)';
 function rlOpenHere(){if(typeof RLSC!=='undefined'&&RLSC.on||document.querySelector('.modal'))return false;
   const b=document.querySelector('.rl-npanel [data-a="rlChest"],.rl-npanel [data-a="rlCampChest"]');if(!b)return false;REALM_ACTIONS[b.dataset.a](b.dataset);return true}
 addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||ui.mode!=='student'||ui.sTab!=='realm'||(RL3.wrap&&RL3.wrap.style.display!=='none')||(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;rlOpenHere()});
+// a monster's card, with its name in the middle of the bottom edge. One word only: two lines would hide the face
+const rlFoe=(id,el,reg,boss)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg})}<b>${esc(id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
 function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
   if(!open)body=`<p class="muted">Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.</p>`;
   else if(!here)body=rlCanTravel(p,n.id)?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<button class="btn pri" data-a="rlMapShow" data-v="${n.id}">Show on the map</button>`;
   else if(n.t==='battle'||n.t==='elite'||n.t==='boss'){const enc=rlEncounter(n.id),mons=enc.waves.flat(),uniq=[...new Map(mons.map(m=>[m.id+m.el+(m.boss?'b':''),m])).values()].slice(0,5),F=RL_SETS[rlFindSet(n.reg)],first=!p.clr[n.id],drop=[...new Set(uniq.flatMap(m=>F.drop[m.id]||[]))];
-    body=`<div class="rl-foes">${uniq.map(m=>`<div class="rl-foe${m.boss?' rlboss':''}" title="${esc(m.name)}">${rlMonSVG(m.id,m.el,m.boss)}<span>${rlElChip(m.el)}</span></div>`).join('')}</div>
+    body=`<div class="rl-foes">${uniq.map(m=>rlFoe(m.id,m.el,n.reg,m.boss)).join('')}</div>
     <h4>${first?'First win':'Win again'}</h4><div class="rl-lns">${first?rlLine(RL_ICON.gems,'Gems',n.t==='boss'?100:n.t==='elite'?50:Math.max(10,Math.round(n.lv*2.5))):''}${n.t==='boss'?rlLine(rlMatIcon('core_'+n.reg),esc(RL_MAT['core_'+n.reg].n),first?3:'1 to 2'):''}${rlLine(rlGearIcon(drop[0]??6,rlFindSet(n.reg)),F.n+' gear',first?1:'Chance')}</div>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
@@ -660,7 +662,7 @@ const REALM_TCHANGE={
 .rl-lns>*>span:not(.rl-mi){flex:1;min-width:0}.rl-lns>*>.rl-mi,.rl-lns>*>svg:first-child{width:28px;height:28px;flex:none}.rl-lns>*>i:first-child{margin:0 6px;flex:none}.rl-lns u{position:absolute;left:0;bottom:0;height:3px;background:#ffd23f}.rl-lns .ok u{background:#38d39f}.rl-lns .ok>b{color:#5fe0b0;width:20px;text-align:center}.rl-lns small{display:block;color:#b9b5cc;font-size:13px}
 .rl-lns .rl-gi{--g1:#e9dcc4;--g2:#c9a877;--g3:#8d6a43;--g4:#5a422a}.btn:has(>.rl-arr){display:inline-flex;gap:7px;align-items:center;justify-content:center}.btn.pri>.rl-arr{fill:currentColor}.rl-arr{width:18px;height:18px;flex:none;fill:#ffd23f;transform:rotate(45deg)}.rl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-npanel h4,.rl-npanel p{margin:0}.rl-rws{display:inline-flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-weight:600}
 .rl-ntype{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#c9b3ff}
-.rl-npanel .rl-foes{flex-wrap:nowrap}.rl-npanel .rl-foe{flex:0 1 62px;min-width:0}.rl-npanel .rl-foe.rlboss{flex-basis:80px}.rl-npanel .rl-foe svg,.rl-npanel .rl-foe img{max-width:100%}.rl-foes{display:flex;gap:6px;flex-wrap:wrap}.rl-foe{width:62px;position:relative}.rl-foe svg{border-radius:8px;border:1px solid rgba(255,255,255,.1)}.rl-foe span{position:absolute;right:-4px;bottom:-4px}.rl-foe.rlboss{width:80px}
+.rl-npanel .rl-foes{flex-wrap:nowrap}.rl-npanel .rl-foe{flex:0 1 62px;min-width:0}.rl-npanel .rl-foe svg,.rl-npanel .rl-foe img{max-width:100%}.rl-foes{display:flex;gap:6px;flex-wrap:wrap}.rl-foe{width:62px;position:relative}.rl-foe svg{border-radius:8px;border:1px solid rgba(255,255,255,.1)}.rl-foe svg{display:block}.rl-foe b{position:absolute;left:1px;right:1px;bottom:1px;padding:10px 1px 3px;border-radius:0 0 7px 7px;background:linear-gradient(transparent,rgba(8,7,14,.88) 45%);color:#fff;font-size:12px;line-height:1.05;text-align:center}
 .rl-qrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rl-qrow.me{background:rgba(255,214,10,.08)}
 .rl-shop{display:grid;gap:6px}.rl-buy{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:linear-gradient(180deg,#2c2836,#221e2b);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.rl-buy span:last-child{grid-row:1/3;grid-column:2;align-self:center;display:flex;gap:4px;align-items:center;font-weight:700}
 .rl-tiers{display:flex;gap:6px;flex-wrap:wrap}

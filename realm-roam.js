@@ -1,0 +1,159 @@
+/* ================================================================
+   ROAMING BOSS, what the student sees: the boss walking in the open world,
+   the light they throw at it by answering, its warnings on the ground, the
+   health, the question and the scores. The rules are in realm-roamrules.js.
+     makeRoam(A)  A.door: how the page talks to whoever keeps the fight
+       hear(fn)   fn gets every message {k:'rb', e:...}      say(m)   sends one      me()   this student's id
+       ask()      a new question {topic, q, c: [answers as HTML], a: index of the right one, slow}
+       told(ok)   the answer, for the student's own math count   fight(on)   they are in it or not, so the page can tidy its own things away
+   A.boss: a line of ROAMERS
+   Nothing here decides anything, except whether this student stood in the way.
+   ================================================================ */
+import * as THREE from './three.module.min.js';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=0';
+const {min,max,hypot,atan2,sin,cos,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
+const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
+const COLORS=['#6fd8ff','#ffd23f','#ff8ad4','#8dff9a','#c79bff','#ff9d5c'],TALL=5,BODY=2.1;
+const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 system-ui;color:#fff;display:none;z-index:2}.rb.on{display:block}
+.rb-top{position:absolute;left:50%;top:66px;transform:translateX(-50%);width:min(440px,calc(100vw - 620px));min-width:300px;text-align:center;text-shadow:0 1px 4px #000}
+.rb-top b{font-size:19px}.rb-top span{float:right;font-variant-numeric:tabular-nums;font-size:15px;line-height:25px}
+.rb-hp{position:relative;height:18px;border-radius:9px;background:rgba(10,16,30,.8);border:2px solid rgba(255,255,255,.6);overflow:hidden;margin-top:3px}.rb-hp i,.rb-hp u{position:absolute;inset:0;transform-origin:0 50%;background:#e2543f}.rb-hp u{background:#ffd9a0;transition:transform .7s .25s}
+.rb-hp s{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55)}.rb.stone .rb-hp i{background:#8b93a3}.rb.weak .rb-hp i{background:#ffc531}
+.rb-hp em{position:absolute;inset:0;font:700 13px/14px system-ui;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+.rb-note{min-height:21px;margin-top:4px;font-size:15px}
+.rb.fight .rb-top{top:10px;width:min(540px,calc(100vw - 420px))}
+.rb-list{position:absolute;left:12px;top:64px;width:206px;border-radius:12px;background:rgba(18,16,30,.78);padding:8px 10px;box-sizing:border-box}.rb-list div{display:flex;gap:7px;line-height:24px;white-space:nowrap}.rb-list div span{flex:1;overflow:hidden;text-overflow:ellipsis}.rb-list div b{font-variant-numeric:tabular-nums}.rb-list .me{color:#ffd23f}.rb-list .out{opacity:.5}.rb:not(.fight) .rb-list{display:none}
+.rb-q{z-index:1;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:rgba(18,16,30,.88);border:1px solid rgba(255,255,255,.2);pointer-events:auto;display:none}.rb.fight .rb-q{display:block}
+.rb-q .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}.rb-q .bar i{display:block;height:100%;background:#ffd23f;transform-origin:0 50%}
+.rb-q p{margin:2px 0 8px;font:700 20px/1.35 system-ui;text-align:center}.rb-q small{display:flex;justify-content:space-between;font:600 13px system-ui;opacity:.85;margin-top:6px}
+.rb-a{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rb-q p br{content:' '}.rb-a button{min-height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font:700 18px/1.2 system-ui;padding:6px 10px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.rb-a kbd{font:700 12px system-ui;border:1px solid currentColor;border-radius:5px;padding:1px 5px;opacity:.6;margin-right:8px;background:none}.rb-a button:hover{background:rgba(255,255,255,.2)}.rb-a .yes{background:#2f9e55;border-color:#8df0ab}.rb-a .no{background:#b23b35;border-color:#ff9d96}.rb-q.lock .rb-a button:not(.yes):not(.no){opacity:.45}.rb-q.lock .rb-a button{cursor:default}
+.rb .frac{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;text-align:center;line-height:1.15;margin:0 .12em}.rb .frac>span{padding:0 .22em}.rb .frac>span:first-child{border-bottom:.085em solid currentColor;padding-bottom:.04em}.rb .frac>span:last-child{padding-top:.04em}
+.rb-warn{position:absolute;left:50%;top:27%;transform:translateX(-50%);font:800 30px system-ui;text-shadow:0 2px 0 #3a0d08,0 0 12px #000;color:#ffb3a6;opacity:0;white-space:nowrap}.rb-warn.on{opacity:1}
+.rb-red{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px rgba(226,64,44,.5);opacity:0;transition:opacity .2s}.rb-red.on{opacity:1}
+.rb-n{position:absolute;left:0;top:0;font:800 24px system-ui;text-shadow:0 2px 0 #2b2113,0 0 6px #2b2113;white-space:nowrap}
+.rb-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));box-sizing:border-box;padding:20px;border-radius:20px;background:#15121f;border:1px solid rgba(255,255,255,.2);box-shadow:0 20px 60px rgba(0,0,0,.6);pointer-events:auto;text-align:center;display:none}.rb-end.on{display:block}
+.rb-end h2{margin:0 0 4px;font:800 24px system-ui}.rb-end>p{margin:0 0 12px;opacity:.85}.rb-end table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.rb-end th{font:600 13px system-ui;opacity:.7;text-align:right;padding:4px 6px}.rb-end td{padding:8px 6px;text-align:right;border-top:1px solid rgba(255,255,255,.12)}.rb-end th:first-child,.rb-end td:first-child{text-align:left}.rb-end .me td{color:#ffd23f}.rb-end td:last-child{font-weight:800}
+.rb-loot{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:14px;font-weight:700}.rb-loot span{display:inline-flex;align-items:center;gap:8px}.rb-loot svg,.rb-loot img{width:34px;height:34px;object-fit:contain;--g1:#e9dcc4;--g2:#c9a877;--g3:#8d6a43;--g4:#5a422a}
+.rb-loot .rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rb-loot .rl-mi .g2{fill:var(--sc)}.rb-loot .rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rb-loot .rl-gi .g1{fill:var(--g1)}.rb-loot .rl-gi .g2{fill:var(--g2)}.rb-loot .rl-gi .g3{fill:var(--g3)}.rb-loot .rl-gi .g4{fill:var(--g4)}
+.rb-end button{margin-top:16px;min-height:46px;padding:0 26px;border:0;border-radius:12px;background:#ffd23f;color:#1c1604;font:800 16px system-ui;cursor:pointer}
+.touch .rb-a kbd{display:none}
+@media(max-width:760px){.rb-top{left:12px;right:12px;top:150px;right:64px;width:auto;transform:none}.rb.fight .rb-top{left:64px;right:12px;top:8px;width:auto}.rb-top b{font-size:16px}.rb-note{font-size:14px;margin-top:2px}.rb-list{display:none}}
+.touch .rb-a,.rb-q.long .rb-a{grid-template-columns:1fr 1fr}.touch .rb-q.brief .rb-a{grid-template-columns:repeat(4,1fr);gap:6px}.touch .rb-q{top:80px;bottom:auto;padding:8px 10px 10px}.touch .rb-q p{font-size:18px;margin:5px 0 7px}.touch .rb-a button{min-height:44px;font-size:17px}.touch .rb-warn{top:52%;font-size:26px}
+@media(max-height:480px){.touch .rb-q{left:auto;right:12px;top:60px;transform:none;width:min(330px,46vw)}.touch .rb-list{display:none}}
+body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px}
+body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
+export {ROAMERS,roamAt,LANE,lanes};
+export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,ride,turnCam,say}){
+  const name=boss0.n;let on=null,skew=0,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
+  const el=document.createElement('div'),st=document.createElement('style');st.textContent=CSS;document.head.append(st);el.className='rb';
+  el.innerHTML='<div class="rb-red"></div><div class="rb-list"></div><div class="rb-top"><span></span><b></b><div class="rb-hp" role="progressbar" aria-label="Boss health"><u></u><i></i><s style="left:66.7%"></s><s style="left:33.3%"></s><em></em></div><div class="rb-note" aria-live="polite"></div></div><div class="rb-warn" aria-live="assertive"></div><div class="rb-q"><div class="bar"><i></i></div><small><span></span><span></span></small><p></p><div class="rb-a"></div></div><div class="rb-end" role="dialog" aria-label="How the fight went"></div>';document.body.append(el);
+  const $=q=>el.querySelector(q),bodyOf=id=>id===door.me()?me:friends&&friends.crowd.all.get(id),color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
+  /* ---------- effects ---------- */
+  const fx=[],add=(o,T,step,end)=>{scene.add(o);fx.push({o,T,t:0,step,end})};
+  const glow=(c,s,tex=GLOW,normal)=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:c,transparent:true,depthWrite:false,blending:normal?THREE.NormalBlending:THREE.AdditiveBlending}));o.scale.setScalar(s);return o};
+  const puff=(x,y,z,s,c='#b9a88a')=>{const o=glow(c,s,DUST,true),dx=(random()-.5)*2.4,dz=(random()-.5)*2.4,up=.6+random();o.position.set(x,y,z);add(o,.9,(k,dt)=>{o.position.x+=dx*dt;o.position.z+=dz*dt;o.position.y+=up*dt;o.scale.setScalar(s*(1+k*1.4));o.material.opacity=.8*(1-k)})};
+  const rockG=new THREE.IcosahedronGeometry(1,0),rockM=new THREE.MeshLambertMaterial({color:'#6d6a5c',flatShading:true});
+  const stones=(x,y,z,n,s,v=5)=>{for(let i=0;i<n;i++){const o=new THREE.Mesh(rockG,rockM),a=random()*6.283,r=random(),vx=cos(a)*r*v*.6,vz=sin(a)*r*v*.6;let vy=v*(.6+random()*.6);o.scale.set(s*(.5+random()),s*(.5+random()),s*(.5+random()));o.position.set(x+cos(a)*r,y,z+sin(a)*r);o.castShadow=true;const g=heightAt(x,z);
+    add(o,1.5,(k,dt)=>{vy-=14*dt;o.position.x+=vx*dt;o.position.z+=vz*dt;o.position.y=max(g+s*.3,o.position.y+vy*dt);if(o.position.y>g+s*.35){o.rotation.x+=dt*6;o.rotation.z+=dt*4}if(k>.7)o.scale.multiplyScalar(1-dt*5)})}};
+  const number=(p,t,c,big)=>{const n=document.createElement('div');n.className='rb-n';n.textContent=t;n.style.color=c;if(big)n.style.fontSize='34px';el.append(n);const a=p.clone().add(V((random()-.5)*1.8,random()*.8,0)),o=new THREE.Object3D(),v=V();add(o,1.1,k=>{v.copy(a);v.y+=k*1.5;v.project(camera);n.style.opacity=v.z>1?0:k<.65?1:(1-k)/.35;n.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`},()=>n.remove())};
+  // a round sheet that lies on the ground, however uneven: r in steps, so it can be filled from the middle
+  const matOf=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+  function sheet(x,z,r0,r1,mat,rs=5){const N=44,P=[],I=[];for(let j=0;j<=rs;j++)for(let i=0;i<=N;i++){const a=i/N*2*PI,r=r0+(r1-r0)*j/rs,px=x+cos(a)*r,pz=z+sin(a)*r;P.push(px,heightAt(px,pz)+.09,pz)}
+    for(let j=0;j<rs;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=3;return m}
+  const redM=matOf('#ff3b22',.2),fillM=matOf('#ff5a2a',.38),edgeM=matOf('#ffe0c9',.95);
+  const marks=[];   // circles where something is about to come down
+  function mark([x,z,r],T,after){const g=new THREE.Group(),fill=[];g.add(sheet(x,z,0,r,redM),sheet(x,z,r-.16,r,edgeM,1));for(let i=0;i<8;i++){const f=sheet(x,z,r*i/8,r*(i+1)/8,fillM,1);f.visible=false;g.add(f);fill.push(f)}const m={x,z,r};marks.push(m);
+    add(g,T,k=>{g.visible=!m.off;fill.forEach((f,i)=>{f.visible=k*8>i})},()=>{const at=marks.indexOf(m);if(at>=0)marks.splice(at,1);if(m.off)return;const y=heightAt(x,z);stones(x,y,z,8+r*2|0,.18+r*.05,4+r*.5);for(let i=0;i<4+r;i++){const a=random()*6.283,q=random()*r;puff(x+cos(a)*q,y+.3,z+sin(a)*q,1.6)}
+      const d=hypot(me.x-x,me.z-z);shake=max(shake,max(0,.5-d*.02));if(d<r)hurt();if(after)after()})}
+  const wave=()=>{// a ring over the ground. Whoever is in the air when it passes is fine
+    const x=bx,z=bz,g=new THREE.Group(),mat=matOf('#ffcf8a',.9),low=matOf('#ff7a3a',.4);let hit=false,was=hypot(me.x-x,me.z-z),r=BODY;scene.add(g);stones(x,heightAt(x,z),z,14,.3,6);shake=max(shake,.4);
+    add(g,RB.reach/RB.speed,(k,dt)=>{r+=RB.speed*dt;g.children.forEach(c=>c.geometry.dispose());g.clear();g.add(sheet(x,z,max(0,r-.35),r,mat,1),sheet(x,z,max(0,r-1.5),r-.35,low,1));mat.opacity=.9*(1-k*.6);
+      const d=hypot(me.x-x,me.z-z);if(!hit&&d<r+.1&&d>r-1.1&&me.jy<.18){hit=true;hurt()}if(random()<.7){const a=random()*6.283,px=x+cos(a)*r,pz=z+sin(a)*r;puff(px,heightAt(px,pz)+.2,pz,1)}was=d;rings=max(rings,1);const near=r>d-5.5&&r<d+.4;if(near)jumpNow=.12})};let rings=0,jumpNow=0;
+  function hurt(){const t=performance.now();if(!fight||t<down)return;down=t+RB.downFor;door.say({a:'hurt'});me.vx=me.vz=0;act('floor');shake=.6;flash=.5}
+  // light from a student's hand to the boss
+  function bolt(m){const b=bodyOf(m.id),c=color(m.id),mine=m.id===door.me();if(!b||!boss)return land(m,c);
+    if(mine)act('cast');else if(b.emo&&b.ready)b.emo.play('cast',b.spd>.8);else if(b.ready&&friends)friends.pose(b,'cast');
+    const o=glow(c,m.boost?1.5:1),core=glow('#ffffff',.42);o.add(core);core.scale.setScalar(.45);o.visible=false;const A=V(),B=V(),tail=[];const hand=()=>{const bones=mine?me.g.userData.model&&(me.hand??=me.g.userData.model.piv.getObjectByName('RightHand')):b.bones&&b.bones.RightHand;if(bones)bones.getWorldPosition(A);else A.set(b.x,heightAt(b.x,b.z)+1.2,b.z)};let shot=false;
+    add(o,.85,k=>{const t=k*.85;if(t<.36){hand();return}if(!shot){shot=true;hand();o.visible=true;const f=glow(c,.7);f.position.copy(A);add(f,.25,q=>{f.material.opacity=1-q})}
+      const q=(t-.36)/.49;B.set(bx,heightAt(bx,bz)+TALL*.55,bz);const u=q*q*.4+q*.6;o.position.lerpVectors(A,B,u);o.position.y+=sin(u*PI)*1.3;if(tail.length<9){const s=glow(c,.75);s.position.copy(o.position);tail.push(s);add(s,.35,w=>{s.material.opacity=.7*(1-w);s.scale.setScalar(.75*(1-w*.7))})}},()=>land(m,c))}
+  function land(m,c){if(!boss)return;const p=V(bx+sin(yaw)*1.2,heightAt(bx,bz)+TALL*.55,bz+cos(yaw)*1.2),f=glow(c,3.4);f.position.copy(p);add(f,.32,k=>{f.scale.setScalar(2+k*3.4);f.material.opacity=1-k});for(let i=0;i<7;i++){const s=glow(c,.5),v=V((random()-.5)*7,random()*5,(random()-.5)*7);s.position.copy(p);add(s,.6,(k,dt)=>{v.y-=9*dt;s.position.addScaledVector(v,dt);s.material.opacity=1-k})}
+    const mine=m.id===door.me();if(m.stone){number(p,mine?'Crack!':'crack','#d9dee8',mine);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost));if(mode===''&&M)play('hit',1.1)}}
+  /* ---------- the boss ---------- */
+  function make(){boss=new THREE.Group();boss.userData.sp={visible:false,material:{map:null}};scene.add(boss);API.enemyModel(boss,boss0,TALL/boss0.size,boss0.reg);M=null}
+  function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
+  function play(n,ts,hold){const a=M&&M.A[n];if(!a)return;mode=n;modeT=a.getClip().duration/ts;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=!!hold;if(M.cur===a)a.reset();API.modelAnim(M,n,ts)}
+  const skin=(c,k)=>{if(M)M.piv.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.set(c);o.material.emissiveIntensity=k}})};
+  function place(dt){const now=performance.now(),R=S.go?null:roamAt(boss0,Date.now()+skew),g=S.go||{a:R.a,b:R.b,ms:R.walks?1e3:0,t0:now};on=R;const k=R?(R.walks?.5:1):g.ms?min(1,(performance.now()-g.t0)/g.ms):1,nx=R?R.x:g.a[0]+(g.b[0]-g.a[0])*k,nz=R?R.z:g.a[1]+(g.b[1]-g.a[1])*k,v=hypot(nx-bx,nz-bz)/max(dt,.001),go=k<1&&g.ms>50&&mode==='';let to=yaw;
+    if(go)to=atan2(g.b[0]-g.a[0],g.b[1]-g.a[1]);else if(face)to=atan2(face[0]-bx,face[1]-bz);else if(fight||hypot(me.x-bx,me.z-bz)<22)to=atan2(me.x-bx,me.z-bz);
+    bx=nx;bz=nz;yaw+=atan2(sin(to-yaw),cos(to-yaw))*min(1,dt*3);boss.position.set(bx,heightAt(bx,bz),bz);M=boss.userData.model;if(!M)return;M.yaw=yaw;
+    if(mode){modeT-=dt;if(modeT<=0&&mode!=='down'){mode='';face=null}}
+    if(!mode)API.modelAnim(M,go?'walk':'pose',go?min(2,M.pace[0]*v*1.92/TALL):.7);
+    API.modelTurn(M,dt);M.mx.update(dt);
+    const w=weak>0?.13+.07*sin(performance.now()*.012):0;if(S.stone)skin('#5b6b88',.28);else skin('#ffb52e',w)}
+  let face=null;const shards=new Map();
+  function shard(s){if(shards.has(s.i))return;const o=glow('#8fe6ff',1.6),y=heightAt(s.x,s.z);o.position.set(s.x,y+.9,s.z);const r=new THREE.Mesh(new THREE.OctahedronGeometry(.32),new THREE.MeshBasicMaterial({color:'#c9f4ff'}));r.scale.y=1.7;o.add(r);r.scale.multiplyScalar(1/1.6);o.userData={x:s.x,z:s.z,y};scene.add(o);shards.set(s.i,o)}
+  /* ---------- the question ---------- */
+  const qb=$('.rb-q');
+  function ask(){Q=door.ask();Q.t0=performance.now();Q.T=Q.slow?30e3:20e3;Q.pick=null;lock=0;qb.classList.remove('lock');qb.querySelector('p').innerHTML=Q.q;qb.querySelector('small span').textContent=Q.topic;const a=qb.querySelector('.rb-a');{const n=max(...Q.c.map(c=>c.replace(/<[^>]*>/g,'').length));qb.classList.toggle('long',n>13);qb.classList.toggle('brief',n<6)};a.innerHTML=Q.c.map((c,i)=>`<button type="button" data-i="${i}"><kbd>${i+1}</kbd>${c}</button>`).join('')}
+  let miss=0;
+  function pick(i){const t=performance.now();if(!fight||!Q||Q.pick!=null||t<down||!(i<Q.c.length))return false;Q.pick=i;const ok=i===Q.a,q=max(0,1-(t-Q.t0)/Q.T);door.say({a:'ans',ok,q});door.told(ok);miss=ok?0:miss+1;lock=t+(ok?RB.again+250:RB.wrong[min(miss,RB.wrong.length)-1]+150);qb.classList.add('lock');
+    [...qb.querySelectorAll('button')].forEach((b,j)=>{if(j===Q.a)b.classList.add('yes');else if(j===i)b.classList.add('no')});return true}
+  qb.addEventListener('pointerdown',e=>e.stopPropagation());qb.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.blur();pick(+b.dataset.i)}});
+  addEventListener('pointerdown',()=>{cam=performance.now()+2500},true);addEventListener('keydown',e=>{if(e.code==='KeyQ'||e.code==='KeyE')cam=performance.now()+2500});
+  /* ---------- the words on the screen ---------- */
+  let hid=false,listed='',told=false;
+  function hud(now){const near=!hid&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight);
+      // on an upright phone the question is at the top, so the picture moves down and the boss stays in view
+      if(fight&&document.body.classList.contains('touch')&&innerHeight>innerWidth)camera.setViewOffset(innerWidth,innerHeight,0,-round(innerHeight*.13),innerWidth,innerHeight);else camera.clearViewOffset()}if(!S)return;
+    el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){$('.rb-top b').textContent=innerWidth<760?short:name;const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';if(fight&&innerWidth<760){const i=[...S.who].sort((a,b)=>b.dmg-a.dmg).findIndex(w=>w.id===door.me())+1;if(S.who.length>1)$('.rb-top span').prepend(`#${i} · `)}const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
+    const my=S.who.find(w=>w.id===door.me());
+    $('.rb-note').textContent=S.stone?`Stone skin! ${S.stone.need-S.stone.got} more right answers to crack it`:weak>0?`It is open! Double damage for ${Math.ceil(weak)} s`:!fight?(S.on==='fight'?'A fight is on. Come closer to join in':on&&on.meadow<0?`He is on the move. He stops at the next meadow in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:'A boss for the whole class. Come closer to fight it'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'';
+    const L=S.on==='fight'?[...S.who].sort((a,b)=>b.dmg-a.dmg):[],h=L.slice(0,6).map((w,i)=>`<div class="${w.id===door.me()?'me':''}${w.in?'':' out'}"><i style="font-style:normal;opacity:.7">${i+1}</i><span></span><b>${w.dmg}</b></div>`).join('');const key=h+L.map(w=>w.n);if(key!==listed){listed=key;const l=$('.rb-list');l.innerHTML=h;l.style.display=h?'':'none';l.querySelectorAll('span').forEach((s,i)=>{s.textContent=L[i].n})}
+    if(fight&&Q){const u=Q.pick==null?max(0,1-(now-Q.t0)/Q.T):0;qb.querySelector('.bar i').style.transform=`scaleX(${u})`;const i=qb.querySelectorAll('small span')[1],t=now<down?'Knocked down!':Q.pick!=null&&Q.pick!==Q.a?`Next question in ${max(1,Math.ceil((lock-now)/1000))} s`:Q.pick!=null?'Right!':u>0?'Quick answers hit harder':'Take your time';if(i.textContent!==t)i.textContent=t;qb.classList.toggle('lock',Q.pick!=null||now<down)}
+    const inside=fight&&now>=down&&marks.some(m=>hypot(me.x-m.x,me.z-m.z)<m.r+.1),w=inside?'Move out of the circle!':fight&&jumpNow>0&&me.jy<=0&&now>=down?'Jump!':'';const we=$('.rb-warn');if(w)we.textContent=w;we.classList.toggle('on',!!w);$('.rb-red').classList.toggle('on',flash>0||inside)}
+  function finish(m){fight=false;const mine=m.rows.find(r=>r.id===door.me());for(const k of marks.splice(0))k.off=true;if(m.won){play('down',.8,true);shake=.7}
+    if(!mine)return;ended={t:performance.now()+(m.won?3200:700),m,mine}}
+  function card({m,mine}){const e=$('.rb-end'),top=m.rows[0];e.innerHTML='<h2></h2><p></p><table><thead><tr><th>Student</th><th>Right</th><th>Damage</th><th>Gold</th></tr></thead><tbody></tbody></table><button type="button">Back to the world</button>';
+    e.querySelector('h2').textContent=m.won?short+' is beaten!':short+' walked off';e.querySelector('p').textContent=mine.again?'You were already paid for this boss a few minutes ago.':!mine.gold?`Gold needs at least ${m.least} right answers. You had ${mine.right}.`:m.won?(top.id===door.me()&&m.rows.length>1?'You did the most damage. That is worth extra gold.':`You earned ${mine.gold} gold.`):`Time ran out. You still earned ${mine.gold} gold.`;
+    for(const r of m.rows){const tr=document.createElement('tr');if(r===mine)tr.className='me';for(const v of[r.n,r.right,r.dmg,r.gold||'0']){const td=document.createElement('td');td.textContent=v;tr.append(td)}e.querySelector('tbody').append(tr)}
+    if(mine.loot&&mine.loot.length){const l=document.createElement('div');l.className='rb-loot';for(const x of mine.loot){const s=document.createElement('span');s.innerHTML=x.i;s.append(x.n);l.append(s)}e.querySelector('table').after(l)}
+    e.classList.add('on');e.querySelector('button').onclick=()=>{e.classList.remove('on');ended=null}}
+  $('.rb-end').addEventListener('pointerdown',e=>e.stopPropagation());
+  /* ---------- messages ---------- */
+  const hear=m=>{const now=performance.now();if(m.e==='s'){const old=S;S=m;skew=m.t-Date.now();   // not performance.now: it stops while a laptop sleeps
+    if(m.go)m.go.t0=now-m.go.gone;left=m.left;weak=m.weak/1000;const mine=m.who.find(w=>w.id===door.me()),was=fight;fight=m.on==='fight'&&!!mine&&mine.in;
+      if(m.on==='roam'||m.on==='fight'){if(!boss||boss.userData.go){away();make()}if(mode==='down')mode=''}
+      if(fight&&!was){if(ride().on)ride().toggle();miss=0;Q=null;ask();cam=0;say('Answer to attack. Walk to dodge!',3200)}
+      if(was&&!fight&&m.on==='fight')say('You walked away from the fight. Go back and join again: your damage still counts.',4200);
+      for(const s of m.shards)shard(s);for(const i of[...shards.keys()])if(!m.shards.some(s=>s.i===i)){scene.remove(shards.get(i));shards.delete(i)}return}
+    if(!S||!boss)return;
+    if(m.e==='hit'){if(m.stone&&S.stone)S.stone=m.stone;if(m.hp!=null){S.hp=m.hp;S.top=m.top}bolt(m)}
+    else if(m.e==='down'){const o=m.id!==door.me()&&friends&&friends.crowd.all.get(m.id);if(o&&o.ready)friends.pose(o,'floor')}
+    else if(m.e==='shard')shard(m.s);
+    else if(m.e==='got'){const o=shards.get(m.i);if(o){shards.delete(m.i);scene.remove(o);const f=glow('#8fe6ff',2);f.position.copy(o.position);add(f,.4,k=>{f.scale.setScalar(2+k*3);f.material.opacity=1-k})}if(m.id===door.me())say('A glowing shard! Your next right answer hits half again as hard.',2600)}
+    else if(m.e==='stone'){if(m.on){S.stone={got:0,need:m.need};weak=0;play('harden',.8);later=[];for(const k of marks.splice(0))k.off=true;}else{S.stone=null;weak=m.weak/1000;if(m.weak){const y=heightAt(bx,bz);stones(bx,y+2.5,bz,26,.3,7);shake=.6;play('hit',.35);later=[]}}}
+    else if(m.e==='move'){face=m.go?null:m.face;const T=m.in/1000;if(m.go){S.go={...m.go,t0:now}}
+      const wind=(t,f)=>{later.push({t:now+t*1000,f})};
+      if(m.m==='ring')for(let i=0;i<m.rings;i++){const t=T+i*m.gap/1000;if(!i||m.gap>1500)wind(max(0,t-1.2),()=>play('slam',.75));wind(t,wave)}
+      else{wind(max(0,T-1.2),()=>play('slam',.75));for(const c of m.at)mark(c,T)}}
+    else if(m.e==='end'){later=[];finish(m)}};let later=[],short=name.split(',')[0];
+  if(door)off=door.hear(hear);
+  return{get on(){return fight},get safe(){return fight||!!boss&&!hid&&hypot(me.x-bx,me.z-bz)<RB.join+8},get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
+    key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
+    use(){if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&on.meadow<0||hypot(me.x-bx,me.z-bz)>RB.join)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
+    step(dt,now,hide){hid=hide;
+      while(later.length&&later.some(l=>l.t<=now)){const i=later.findIndex(l=>l.t<=now),l=later.splice(i,1)[0];l.f()}
+      jumpNow=max(0,jumpNow-dt);flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
+      if(S&&S.back&&!fight&&(S.back-=dt*1000)<=0){S.back=0;door.say({a:'look'})}   // it is time: is it there again?
+      if(boss){boss.visible=!hide&&hypot(me.x-bx,me.z-bz)<110;if(S)place(dt);if(S&&(S.on==='gone'||S.on==='beaten')&&!boss.userData.go)boss.userData.go=now+(S.on==='gone'?1500:S.back>RB.rest-9e3?7000:0);if(boss.userData.go&&now>boss.userData.go){const k=(now-boss.userData.go)/900;boss.scale.setScalar(max(.01,1-k));if(k>=1)away()}
+        // nobody walks through it
+        const d=hypot(me.x-bx,me.z-bz);if(boss&&!hide&&d<BODY&&!me.jy){const k=BODY/max(d,.01),x=bx+(me.x-bx)*k,z=bz+(me.z-bz)*k;if(walkable(x,z)){me.x=x;me.z=z}}
+        for(const[i,o]of shards){o.position.y=o.userData.y+.9+sin(now*.004+i)*.15;o.children[0].rotation.y+=dt*2;if(fight&&now>=down&&hypot(me.x-o.userData.x,me.z-o.userData.z)<1.5&&!(o.asked>now)){o.asked=now+1000;door.say({a:'get',i})}}}
+      for(let i=fx.length;i--;){const f=fx[i];f.t+=dt;if(f.t<f.T){f.step(f.t/f.T,dt);continue}fx.splice(i,1);scene.remove(f.o);if(f.end)f.end();f.o.traverse(o=>{if(o.geometry&&o.geometry!==rockG&&!o.isSprite)o.geometry.dispose()});if(f.o.isSprite)f.o.material.dispose()}
+      if(fight&&Q&&Q.pick!=null&&now>lock&&now>=down)ask();
+      if(fight&&now>cam&&now>=down){const d=hypot(me.x-bx,me.z-bz);if(d>3)turnCam(atan2(me.x-bx,me.z-bz),min(1,dt*1.6))}
+      if(ended&&now>ended.t&&!ended.up){ended.up=1;card(ended)}hud(now)},
+    // the ground shakes: after the camera has its place
+    shake(dt){if(shake<=0)return;shake=max(0,shake-dt*1.3);camera.position.x+=(random()-.5)*shake*.5;camera.position.y+=(random()-.5)*shake*.5}}}
