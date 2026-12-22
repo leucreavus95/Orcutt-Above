@@ -269,7 +269,7 @@ export function makeGather(A){
   function guide(go){if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node==='g0')||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg==='g'&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
-  const api={guide,forge,fires:cook.fires,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+  const api={guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);
