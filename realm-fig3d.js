@@ -172,7 +172,9 @@ export const fig={
   hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},
   // for the arena skills (realm-arenafx.js), by fighter: play a skill like cast, turn him around to face his own side, or let him stand
   move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},turn(uid,on){const F=byUid(uid);if(F)F.turned=on},
-  idle(uid){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade:0})}},
+  idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
+  // keep a move going until the next call: running, or a hop home (once)
+  loop(uid,name){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=1;F.hitAt=1e9}},
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
   hand(uid,open){const F=byUid(uid),H=F&&(open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},
   // for making the card pictures (tools only)
