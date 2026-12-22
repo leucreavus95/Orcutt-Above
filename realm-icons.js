@@ -61,9 +61,14 @@ const RL_GLYPH={
   roar:'<path d="M4 9.5v5"/><path d="M7.5 7.5a6 6 0 0 1 0 9M11 5a9.5 9.5 0 0 1 0 14"/><path d="M15 8l3-3 3 3M18 5v8"/><path d="M15 19h6"/>',
   veil:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/>'
 };
-// pictures of materials and battle effects: art/items/<name>.webp. One without a picture keeps its drawing.
-const RL_ITEMPIC=new Set(['greenwood','copper','core_g']);
-const RL_FXPIC={atkUp:'atk',defUp:'def',defBreak:'defbreak',regen:'regen',burn:'burn',poison:'poison',freeze:'freeze',stun:'stun'};
+// Pictures of materials (art/items/<key>.webp) and battle effects (art/items/fx-<key in small letters>.webp).
+// Anything not listed here keeps its drawing.
+const RL_ITEMPIC=new Set(('greenwood charwood driftwood sunwood gloomwood icewood oldoak copper iron obsidian silver gold cobalt platinum star '+
+  'fiber ashpetal seagrass lightthread sporesilk snowwool lostpage hide stone goo dust core_g core_e core_t core_l core_d core_s core_a '+
+  'berry pepper kelp honey glowcap snowberry sweetleaf').split(' '));
+const RL_FXPIC=new Set(('windup atkUp defUp spdUp critUp shield immune regen defBreak atkBreak slow stun burn poison sigil static soak blind chill freeze '+
+  'rime daze seed bulwark guard ward veil seal mark drowsy snare taunt lines guilty erased mist dive').split(' '));
+const rlItemPic=k=>`<img src="art/items/${k}.webp" class="rl-mi" alt="" decoding="async">`;
 const RL_SKICON={
   'Ember Slash':'sword','Foxfire Bolt':'fireball','Flame Ward':'shieldflame',
   'Tidal Thrust':'thrust','Shellspin Wave':'wave','Guardian Current':'guard',

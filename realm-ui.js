@@ -623,11 +623,8 @@ const REALM_TCHANGE={
 .rl-dot{position:absolute;top:2px;right:2px;background:var(--bad);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:15px}
 .rl-res{display:flex;gap:6px;flex-wrap:wrap}
 .rl-pill{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#2a2634,#1f1c27);border:1px solid rgba(255,255,255,.09);border-radius:99px;padding:5px 12px;font-size:14px}
-.rl-gem,.rl-gold,.rl-en,.rl-tome{display:inline-block;width:14px;height:14px;flex:none;vertical-align:-2px}
-.rl-gem{background:linear-gradient(135deg,#bfe9ff,#3da5ff 50%,#1b3fa8);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);filter:drop-shadow(0 0 4px #3da5ff)}
-.rl-gold{width:20px;height:20px;margin:-3px 0;vertical-align:-5px;background:url(art/items/gold.webp) center/contain no-repeat}
-.rl-en{background:#4fd17a;clip-path:polygon(55% 0,10% 58%,45% 58%,35% 100%,90% 40%,55% 40%)}
-.rl-tome{background:linear-gradient(90deg,#8a3a3a 0 20%,#c94a4a 20%);border-radius:2px}
+.rl-gem,.rl-gold,.rl-en,.rl-tome{display:inline-block;width:20px;height:20px;margin:-3px 0;flex:none;vertical-align:-5px;background:url(art/items/coin.webp) center/contain no-repeat}
+.rl-gem{background-image:url(art/items/gem.webp)}.rl-en{background-image:url(art/items/energy.webp)}.rl-tome{background-image:url(art/items/tome.webp)}
 .rl-flash{background:linear-gradient(90deg,rgba(56,211,159,.2),rgba(56,211,159,.04));border:1px solid rgba(56,211,159,.4);border-radius:10px;padding:10px 14px;font-weight:600}
 .rl-kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c9b3ff}
 .rl-stars{color:#ffd60a;letter-spacing:-1px;text-shadow:0 0 8px rgba(255,214,10,.5);font-size:13px}.rl-stars.dim{opacity:.35}
