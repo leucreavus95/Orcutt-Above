@@ -3,7 +3,7 @@
    REALM ENGINE: progression, gear, summoning, battles, quests, arena.
    Battle logic is pure (no DOM) so it can be tested headless.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -12,7 +12,7 @@ const rlDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const rlWeek=()=>Math.floor((Date.now()/864e5+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},made:0,pin:null,bench:null,cut:{}}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[]},made:0,pin:null,bench:null,cut:{}}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}

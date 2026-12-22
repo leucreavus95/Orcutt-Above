@@ -283,6 +283,7 @@ async function lWipeRealm(ids){
   const res=await Promise.allSettled(ids.map(id=>LIVE.db.doc('realm/'+id).delete()));
   // offers at the trading stand hold goods from the old saves
   try{const m=await LIVE.db.collection('market').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Trading stand wipe',e)}
+  try{const m=await LIVE.db.collection('plots').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Housing island wipe',e)}
   const bad=res.filter(r=>r.status==='rejected');if(bad.length)console.warn('Realm wipe: '+bad.length+' failed',bad[0].reason);
 }
 /* ---------- Realm saves: same API the Realm code already uses ---------- */

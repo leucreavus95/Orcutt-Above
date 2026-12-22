@@ -692,50 +692,52 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220955"></script>
-<script src="people2d.js?v=202612220955"></script>
-<script src="realm-data.js?v=202612220955"></script>
-<script src="realm-art.js?v=202612220955"></script>
-<script src="realm-core.js?v=202612220955"></script>
-<script src="realm-pad.js?v=202612220955"></script>
-<script src="realm-ui.js?v=202612220955"></script>
-<script src="realm-battle.js?v=202612220955"></script>
-<script src="realm-figure.js?v=202612220955"></script>
-<script src="realm-creature.js?v=202612220955"></script>
-<script src="realm-hero.js?v=202612220955"></script>
-<script src="realm-roster.js?v=202612220955"></script>
-<script src="realm-scenes.js?v=202612220955"></script>
-<script src="realm-cut.js?v=202612220955"></script>
-<script src="realm-images.js?v=202612220955"></script>
-<script src="realm-view.js?v=202612220955"></script>
-<script src="realm-fx3.js?v=202612220955"></script>
-<script src="realm-arenafx.js?v=202612220955"></script>
-<script src="realm-foefx.js?v=202612220955"></script>
-<script src="realm-worldart.js?v=202612220955"></script>
-<script src="realm-icons.js?v=202612220955"></script>
-<script src="realm-craft.js?v=202612220955"></script>
-<script src="realm-story.js?v=202612220955"></script>
-<script src="realm-ember.js?v=202612220955"></script>
-<script src="realm-tide.js?v=202612220955"></script>
-<script src="realm-lumen.js?v=202612220955"></script>
-<script src="realm-mere.js?v=202612220955"></script>
-<script src="realm-menu.js?v=202612220955"></script>
-<script src="realm-music.js?v=202612220955"></script>
-<script src="realm-bag.js?v=202612220955"></script>
-<script src="realm-meals.js?v=202612220955"></script>
-<script src="realm-market.js?v=202612220955"></script>
-<script src="realm-merchant.js?v=202612220955"></script>
-<script src="realm-lesson.js?v=202612220955"></script>
-<script src="meter.js?v=202612220955"></script>
-<script src="voice.js?v=202612220955"></script>
-<script src="video.js?v=202612220955"></script>
-<script src="soccer.js?v=202612220955"></script>
+<script src="student.js?v=202612221004"></script>
+<script src="people2d.js?v=202612221004"></script>
+<script src="realm-data.js?v=202612221004"></script>
+<script src="realm-art.js?v=202612221004"></script>
+<script src="realm-core.js?v=202612221004"></script>
+<script src="realm-pad.js?v=202612221004"></script>
+<script src="realm-ui.js?v=202612221004"></script>
+<script src="realm-battle.js?v=202612221004"></script>
+<script src="realm-figure.js?v=202612221004"></script>
+<script src="realm-creature.js?v=202612221004"></script>
+<script src="realm-hero.js?v=202612221004"></script>
+<script src="realm-roster.js?v=202612221004"></script>
+<script src="realm-scenes.js?v=202612221004"></script>
+<script src="realm-cut.js?v=202612221004"></script>
+<script src="realm-images.js?v=202612221004"></script>
+<script src="realm-view.js?v=202612221004"></script>
+<script src="realm-fx3.js?v=202612221004"></script>
+<script src="realm-arenafx.js?v=202612221004"></script>
+<script src="realm-foefx.js?v=202612221004"></script>
+<script src="realm-worldart.js?v=202612221004"></script>
+<script src="realm-icons.js?v=202612221004"></script>
+<script src="realm-craft.js?v=202612221004"></script>
+<script src="realm-story.js?v=202612221004"></script>
+<script src="realm-ember.js?v=202612221004"></script>
+<script src="realm-tide.js?v=202612221004"></script>
+<script src="realm-lumen.js?v=202612221004"></script>
+<script src="realm-mere.js?v=202612221004"></script>
+<script src="realm-menu.js?v=202612221004"></script>
+<script src="realm-music.js?v=202612221004"></script>
+<script src="realm-bag.js?v=202612221004"></script>
+<script src="realm-meals.js?v=202612221004"></script>
+<script src="realm-market.js?v=202612221004"></script>
+<script src="realm-merchant.js?v=202612221004"></script>
+<script src="realm-home.js?v=202612221004"></script>
+<script src="realm-live.js?v=202612221004"></script>
+<script src="realm-lesson.js?v=202612221004"></script>
+<script src="meter.js?v=202612221004"></script>
+<script src="voice.js?v=202612221004"></script>
+<script src="video.js?v=202612221004"></script>
+<script src="soccer.js?v=202612221004"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220955"></script>
-<script src="live.js?v=202612220955"></script>
+<script src="abyss.js?v=202612221004"></script>
+<script src="live.js?v=202612221004"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1423,7 +1425,7 @@ async function freshStart(){
   state.settings.resetId=uid();   // open student pages see this and reload, so nothing old gets saved back
   if(typeof RLS!=='undefined')ids.forEach(id=>{delete RLS.cache[id];clearTimeout(RLS.timers[id])});
   if(store.kind==='live'&&typeof lWipeRealm==='function')await lWipeRealm(ids);
-  else ids.forEach(id=>{try{localStorage.removeItem('clutch-realm-'+id)}catch(e){}});
+  else{ids.forEach(id=>{try{localStorage.removeItem('clutch-realm-'+id)}catch(e){}});try{localStorage.removeItem('clutch-plots')}catch(e){}}
   save();
 }
 function tSettings(){
@@ -3656,7 +3658,7 @@ const A={
     else state.students.push({id:uid(),classId:val('st-class'),name,user:mkUser(name,taken),pin,points:0,coins:0,xp:0,owned:[],equip:{pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0});
     ui.modal=null;save();render();
   },
-  removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save()})},
+  removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save();if(typeof rlHmForget==='function')rlHmForget(d.v)})},
   addClass(){ui.modal={type:'class'};renderModal()},
   saveClass(){const name=val('cl-name'),code=val('cl-code').toUpperCase(),err=t=>{document.getElementById('cl-err').textContent=t};
     if(!name||!code)return err('Enter a name and a class code.');if(state.classes.some(c=>c.code.toUpperCase()===code))return err('Another class already uses that code.');

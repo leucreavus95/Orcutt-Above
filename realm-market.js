@@ -38,7 +38,6 @@ const rlMkFair=(a,b)=>{const q=rlMkVal(a)/rlMkVal(b);return q<=RL_MKFAIR+1e-9&&q
 /* ---------- offers: Firestore on the site, this browser's storage in a local copy ---------- */
 const RLMK={list:[],on:'',st:'',un:null,seen:{},busy:false};
 const rlMkLive=()=>store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.db;
-const rlMkLocal={all(){try{return JSON.parse(localStorage.getItem('clutch-market')||'{}')}catch(e){return{}}},put(o){localStorage.setItem('clutch-market',JSON.stringify(o));rlMkGot(Object.entries(o))}};
 function rlMkParse(id,d){try{const give=rlMkClean(JSON.parse(d.give)),want=rlMkClean(JSON.parse(d.want));return give&&want&&give.k!=='gold'&&want.k==='gold'&&(d.st==='open'||d.st==='sold')?{id,sid:d.sid,cid:d.classId,give,want,st:d.st,by:d.by||null,t:+d.t||0}:null}catch(e){return null}}
 const rlMkOld=o=>o.st==='open'&&Date.now()-o.t>RL_MKDAYS*864e5;
 const rlMkMine=sid=>RLMK.list.filter(o=>o.sid===sid),rlMkOthers=s=>RLMK.list.filter(o=>o.sid!==s.id&&o.cid===s.classId&&o.st==='open'&&!rlMkOld(o)&&S(o.sid));
@@ -48,35 +47,44 @@ function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)
   const M=typeof rlUI==='function'&&rlUI().modal;if(M&&M.t==='market')render()}
 // listens to the class's offers while the student is in the Realm
 function rlMkStart(s){const key=store.kind+s.id+s.classId;if(RLMK.on===key)return;if(RLMK.un)RLMK.un();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{}});
-  if(!rlMkLive()){if(store.kind==='local')setTimeout(()=>rlMkGot(Object.entries(rlMkLocal.all())),0);else RLMK.st='off';return}
+  if(!rlMkLive()){if(store.kind==='local')setTimeout(()=>rlMkGot(Object.entries(rlLocal.all('market'))),0);else RLMK.st='off';return}
   const c=LIVE.db.collection('market'),q=LIVE.role==='teacher'?c.where('owner','==',LIVE.owner):c.where('classId','==',s.classId);
   RLMK.un=q.onSnapshot(sn=>rlMkGot(sn.docs.map(d=>[d.id,d.data()])),e=>{console.warn('Trading stand',e);RLMK.st='off';const M=rlUI().modal;if(M&&M.t==='market')render()})}
 
-/* ---------- one safe step: the save and the offer change together, or not at all ---------- */
+/* ---------- one safe step: the save and shared documents change together, or not at all ---------- */
 const rlMkErr=c=>Object.assign(new Error(c),{mk:c});
-// pick(offer): is the step still possible? edit(p,offer): changes the save, false if it can't. put(offer): the offer's new fields, null to remove it
-async function rlMkStep(sid,id,{pick,edit,put}){
+// a local copy keeps each shared collection in this browser: clutch-market, clutch-plots
+const rlLocal={all(c){try{return JSON.parse(localStorage.getItem('clutch-'+c)||'{}')}catch(e){return{}}},put(c,o){localStorage.setItem('clutch-'+c,JSON.stringify(o))}};
+// paths: the shared documents this step reads. run(p,docs): changes the save p and returns the documents' new fields by path (null removes one,
+// a path left out stays as it is), or throws rlMkErr(why). It runs on a copy first, and again on the live save once everything is stored
+async function rlSafe(sid,paths,run){
   clearTimeout(RLS.timers[sid]);while(RLS.busy[sid])await new Promise(r=>setTimeout(r,40));   // a normal save must not slip in between
-  RLS.busy[sid]=true;RLMK.busy=true;let hit=null;
+  RLS.busy[sid]=true;let hit=null,copy=null;
   try{
-    const p=RLS.cache[sid],tn=p.tn||0,tk=Math.random().toString(36).slice(2),next=o=>{const c=JSON.parse(JSON.stringify(p));if(!edit(c,o))throw rlMkErr('short');c.tn=tn+1;c.tk=tk;return c};
-    const read=d=>{const o=d&&rlMkParse(id,d);if(!pick(o))throw rlMkErr('gone');return o};
-    if(!rlMkLive()){const all=rlMkLocal.all(),o=read(all[id]),c=next(o),f=put(o);if(f)all[id]={...all[id],...f};else delete all[id];localStorage.setItem('clutch-realm-'+sid,JSON.stringify(c));hit=o||{};rlMkLocal.put(all)}
-    else{const ref=LIVE.db.doc('market/'+id),mine=LIVE.db.doc('realm/'+sid);let last=null;
-      try{await LIVE.db.runTransaction(async T=>{const[sv,of]=[await T.get(mine),await T.get(ref)];if(sv.exists&&(sv.data().tn||0)!==tn)throw rlMkErr('stale');
-        const o=read(of.exists?of.data():null),f=put(o);last=o||{};T.set(mine,lRealmDoc(sid,next(o)));if(!f)T.delete(ref);else if(of.exists)T.update(ref,f);else T.set(ref,f)});hit=last}
+    const p=RLS.cache[sid],tn=p.tn||0,tk=Math.random().toString(36).slice(2),next=docs=>{const c=JSON.parse(JSON.stringify(p)),w=run(c,docs);c.tn=tn+1;c.tk=tk;copy=c;return[c,w]};
+    if(!rlMkLive()){const cols={},of=k=>{const[c,id]=k.split('/');return[cols[c]??=rlLocal.all(c),id,c]},docs={};for(const k of paths){const[c,id]=of(k);docs[k]=c[id]||null}
+      const[c,w]=next(docs);for(const k in w){const[m,id]=of(k);if(w[k])m[id]={...m[id],...w[k]};else delete m[id]}
+      localStorage.setItem('clutch-realm-'+sid,JSON.stringify(c));for(const k in cols)rlLocal.put(k,cols[k]);hit=docs}
+    else{const refs=paths.map(k=>LIVE.db.doc(k)),mine=LIVE.db.doc('realm/'+sid),all=L=>Object.fromEntries(paths.map((k,i)=>[k,L[i].exists?L[i].data():null]));let last=null;
+      try{await LIVE.db.runTransaction(async T=>{const sv=await T.get(mine),docs=all(await Promise.all(refs.map(r=>T.get(r))));if(sv.exists&&(sv.data().tn||0)!==tn)throw rlMkErr('stale');
+        const[c,w]=next(docs);last=docs;T.set(mine,lRealmDoc(sid,c));paths.forEach((k,i)=>{if(!(k in w))return;if(!w[k]){if(docs[k])T.delete(refs[i])}else if(docs[k])T.update(refs[i],w[k]);else T.set(refs[i],w[k])})});hit=last}
       catch(e){if(e.mk)throw e;
-        // the answer got lost on the way, or someone else was a moment faster: the save's last trade (tk) says which
-        const sv=await mine.get({source:'server'}).catch(()=>null);if(!sv)throw e;const d=sv.exists?sv.data():{};
+        // the answer got lost on the way, or someone else was a moment faster: the save's last step (tk) says which
+        const far={source:'server'},sv=await mine.get(far).catch(()=>null);if(!sv)throw e;const d=sv.exists?sv.data():{};
         if(d.tk===tk&&last)hit=last;else if((d.tn||0)!==tn)throw rlMkErr('stale');
-        else{const of=await ref.get({source:'server'}).catch(()=>null);if(of&&!pick(of.exists?rlMkParse(id,of.data()):null))throw rlMkErr('gone');throw e}}}
-    edit(p,hit.id?hit:null);p.tn=tn+1;p.tk=tk;   // the live save may have changed since, so it gets the same edit, not a copy
+        else{const L=await Promise.all(refs.map(r=>r.get(far))).catch(()=>null);if(L)run(JSON.parse(JSON.stringify(p)),all(L));throw e}}}
+    // the live save may have changed since, so it gets the same edit, not a copy. If it can't take it any more, what was stored counts
+    try{run(p,hit);p.tn=tn+1;p.tk=tk}catch(e){RLS.cache[sid]=copy}
     return hit}
-  finally{RLS.busy[sid]=false;RLMK.busy=false;if(hit||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
+  finally{RLS.busy[sid]=false;if(hit||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
+// a step with one offer. pick(offer): is it still possible? edit(p,offer): changes the save, false if it can't. put(offer): the offer's new fields, null to remove it
+async function rlMkStep(sid,id,{pick,edit,put}){const k='market/'+id;RLMK.busy=true;let o=null;
+  try{await rlSafe(sid,[k],(p,docs)=>{o=docs[k]&&rlMkParse(id,docs[k]);if(!pick(o))throw rlMkErr('gone');if(!edit(p,o))throw rlMkErr('short');return{[k]:put(o)}});if(!rlMkLive())rlMkGot(Object.entries(rlLocal.all('market')));return o||{}}
+  finally{RLMK.busy=false}}
 // a save was refused: if another tab has traded since, its save is the true one
 async function rlMkStale(sid){if(!rlMkLive())return false;const d=await LIVE.db.doc('realm/'+sid).get({source:'server'}).catch(()=>null),p=RLS.cache[sid];
   if(!d||!d.exists||!p||(d.data().tn||0)<=(p.tn||0))return false;let v=null;try{v=rlMigrate(JSON.parse(d.data().json))}catch(e){}if(!v)return false;
-  RLS.cache[sid]=v;RLS.again[sid]=false;if(ui.sId===sid&&ui.sTab==='realm'){Object.assign(rlUI(),{modal:null,hero:null});render();toast('You traded in another tab or on another device, so your Realm was loaded again.')}return true}
+  RLS.cache[sid]=v;RLS.again[sid]=false;if(ui.sId===sid&&ui.sTab==='realm'){Object.assign(rlUI(),{modal:null,hero:null});render();toast('You used the Realm in another tab or on another device, so it was loaded again.')}return true}
 const rlMkPost=(sid,give,want)=>{const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()).replace(/[^\w-]/g,''),s=S(sid),held=rlMkClean(give);
   if(!held||held.k==='gold'||!rlMkClean(want)||want.k!=='gold'||!rlMkFair(held,want)||rlMkMine(sid).length>=RL_MKMAX)return Promise.reject(rlMkErr('short'));
   return rlMkStep(sid,id,{pick:o=>!o,edit:p=>rlMkTake(p,give),put:()=>({sid,classId:s.classId,owner:rlMkLive()?LIVE.owner:'',give:JSON.stringify(held),want:JSON.stringify(want),st:'open',by:null,t:Date.now()})})};
