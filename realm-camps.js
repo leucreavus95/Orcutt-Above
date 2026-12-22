@@ -6,7 +6,7 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220603';
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220613';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -114,7 +114,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   /* ---------- story characters and things to touch ---------- */
   const things=new Map();
   const VOID=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,6,64,64,62);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.6,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
-  function makeThing(s){const[x,z]=A.W2(s.x,s.y),y=A.heightAt(x,z),g=new THREE.Group(),T={s,x,z,g,solids:[],r:1.7};g.position.set(x,y,z);scene.add(g);
+  function makeThing(s){const[x,z]=A.spotAt(s.x,s.y),y=A.heightAt(x,z),g=new THREE.Group(),T={s,x,z,g,solids:[],r:1.7};g.position.set(x,y,z);scene.add(g);
     if(s.kind==='npc'){g.add(A.person('c-'+s.id,s.svg));const L=sign(s.label,'','#ffd96a',2.6);L.position.y=2.6;g.add(L);T.r=2.3;T.solids.push(A.solidC(x,z,.4))}
     else if(s.kind==='mon'){const c=A.cutout('m-'+s.mon.id+s.mon.el,s.svg,s.big?2:1.4);A.enemyModel(c,s.mon,s.big?2:1.4,'g');g.add(c);T.mon=c}
     else if(s.kind==='void'){const d=new THREE.Mesh(new THREE.CircleGeometry(3.6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));d.position.y=.12;g.add(d);T.puffs=[];for(let i=0;i<14;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:VOID,transparent:true,depthWrite:false,opacity:.9})),a=i/14*6.28;q.position.set(Math.sin(a)*2.9,1+Math.random(),Math.cos(a)*2.9);q.scale.setScalar(2.6+Math.random()*1.6);g.add(q);T.puffs.push(q)}T.r=4.7;T.solids.push(A.solidC(x,z,3.6))}
@@ -141,11 +141,11 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
   const place=()=>{let full=false;try{full=innerHeight>=parent.innerHeight-2}catch(e){}box.style.top=full?'56px':''};place();addEventListener('resize',place);   // full screen has its own button in that corner
   let next=null;
-  function setNext(n){const[x,z]=A.W2(n.x,n.y);next={x,z};box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;beam.position.set(x,A.heightAt(x,z)+20,z)}
+  function setNext(n){const[x,z]=A.spotAt(n.x,n.y);next={x,z};box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;beam.position.set(x,A.heightAt(x,z)+20,z)}
 
   function update(){const S=A.data().story;setNext(S.next);camps.forEach(sync);syncThings()}
   // back to the gate after a lost fight
-  function toGate(id){const c=camps.find(q=>q.id===id);if(!c)return;A.moveTo(...at(c,0,c.k.poly[0][1]+3.4),c.rot+Math.PI);c.packs.forEach(P=>P.home());c.barrels.forEach(b=>standUp(c,b));c.wait=1.2}
+  function toGate(id){const c=camps.find(q=>q.id===id);if(!c)return;if(!c.built)build(c);A.moveTo(...at(c,0,c.k.poly[0][1]+3.4),c.rot+Math.PI);c.packs.forEach(P=>P.home());c.barrels.forEach(b=>standUp(c,b));c.wait=1.2}
 
   // the camp chest, once the camp is won: what the student can open here, or null
   function use(){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
@@ -203,4 +203,4 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   return{camps,use,step,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
     get lit(){return!!(C.g&&C.g.visible)},   // wild monsters keep away from a flame in the hand
     // nothing grows in a camp, on the way to a gate past Greenhollow, or where a story thing stands
-    clear:(x,z)=>!!inside(x,z,2.6)||camps.some(c=>{if(c.id[0]==='g')return false;const[u,v]=local(c,x,z);return Math.abs(u)<3.4&&v>0&&v<c.r+c.way})||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=A.W2(s.x,s.y);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}
+    clear:(x,z)=>!!inside(x,z,2.6)||camps.some(c=>{if(c.id[0]==='g')return false;const[u,v]=local(c,x,z);return Math.abs(u)<3.4&&v>0&&v<c.r+c.way})||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=A.spotAt(s.x,s.y);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}
