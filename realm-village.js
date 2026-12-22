@@ -48,7 +48,7 @@ export const HOUSES={
   'bld-e-shop':{s:1,turn:0,clear:[.5,.42,.38],lip:.36,out:[5.8,5.25],w:4.3,d:3.75,door:[-1.33,.95,2.65],room:[3.85,3.25,0],floors:1,wall:'#c8783a',roof:'#a85a2c'},   // adobe shop with awnings
   'bld-e-bakery':{s:1,turn:0,clear:[.4,.42,.7],lip:.56,out:[4.9,4.65],w:4.6,d:4.05,door:[0,1.1,2.7],room:[4.1,3.5,0],floors:1,wall:'#b8623c',roof:'#d8492e'},   // red oven dome
   'bld-e-library':{s:1,turn:0,clear:[.6,.42,.33],lip:.31,out:[5.75,4.65],w:5.15,d:4.05,door:[0,.9,2.4],room:[4.65,3.55,0],floors:3,stairs:[[[-2.2,-2.85],[2.2,-2.85],1.4],[[-3.95,2.1],[-3.95,-2.1],1.4]],wall:'#3a3640',roof:'#b86038'},   // obsidian and copper library
-  'bld-e-healer':{s:1,turn:0,clear:[.42,.42,.46],lip:.42,out:[5.3,4.75],w:4.3,d:3.55,door:[-.03,1,2.65],room:[3.8,3.05,0],floors:1,wall:'#b0a898',roof:'#8a2432'},   // red-tiled healer's house
+  'bld-e-healer':{s:1,turn:0,clear:[.6,.14,.5],lip:.34,out:[4.95,4.75],w:4.1,d:3.7,door:[-.88,1.02,2.7],room:[3.4,3.15,0],floors:1,wall:'#c8b48c',roof:'#a02424'},   // red-tiled healer's house
   'bld-e-home':{s:1,turn:0,clear:[.3,.56,.38],lip:.36,out:[6,5.95],w:4.9,d:3.3,door:[2.08,.93,2.55],room:[4.2,2.85,0],floors:1,wall:'#a88468',roof:'#d8a83c'}};   // thatched cottage
 export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
@@ -77,7 +77,7 @@ export const LAYOUT={
     ['bld-e-inn','inn',1,'',-17.61,-5.34,7.96,[[-9.45,-6.2],[0,0]]],
     ['bld-e-shop','shop',1,'',1.71,17.37,2.84,[[5.14,10.84],[0,0]]],
     ['bld-e-bakery','bakery',1,'',-14.88,12.21,8.14,[[-8.5,10.33],[0,0]]],
-    ['bld-e-healer','healer',1,'',5.34,-26.82,6.89,[[9.14,-21.25],[0,0]]],
+    ['bld-e-healer','healer',1,'',5.34,-26.82,6.89,[[8.44,-20.77],[0,0]]],
     ['bld-e-home','home',1,'',-27.73,18.53,8.44,[[-22.27,12.38],[-23.88,6.51]]]],
   t1:[['house-t2','library',1,'',3.14,15.77,3.34,[[1.99,10],[0,0]]],
     ['house-t1','inn',1,'',15.58,-4.73,5.01,[[9.79,-2.88],[0,0]]],
