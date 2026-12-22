@@ -26,12 +26,20 @@ let fxFloorCv=null;const fxFloorOn=new Set();
 function fxFloor(){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return null;
   if(!fxFloorCv||fxFloorCv.parentNode!==cam){fxFloorCv=document.createElement('canvas');fxFloorCv.className='rlb-floorfx';bg.after(fxFloorCv)}
   const W=Math.round(VFX.W),H=Math.round(VFX.H);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H}return fxFloorCv.getContext('2d')}
+// So has a blow from close by: when a champion stands between the viewer and his target, everything his attack draws lies behind him and
+// over the target, never on his own back or head. It goes by itself: fxClose(unit, target, place) before he runs in, fxClose(null) when he goes home
+let fxHitCv=null,fxNear=null;const fxHitOn=new Set();
+function fxClose(unit,tgt,at){fxNear=unit&&!unit.classList.contains('e')?{z:(+getComputedStyle(document.getElementById('rlu-'+tgt)||unit).zIndex||60)+1,at}:null;if(fxNear)fxHitCv&&(fxHitCv.fxAt=at,fxHitCv.style.zIndex=fxNear.z)}
+function fxHits(){const box=document.getElementById('rlb-units');if(!box)return null;let c=fxHitCv;
+  if(!c||c.parentNode!==box){c=fxHitCv=document.createElement('canvas');c.className='rlb-hitfx';if(fxNear){c.fxAt=fxNear.at;c.style.zIndex=fxNear.z}box.append(c)}
+  const d=Math.min(1.5,window.devicePixelRatio||1),W=Math.round(VFX.W*d),H=Math.round(VFX.H*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H;c.style.width=VFX.W+'px';c.style.height=VFX.H+'px'}
+  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
 // an effect that lives `life` seconds at 1x speed; draw(c, u, dt, t) gets its age from 0 to 1. floor: drawn behind the fighters
-function fxAdd(life,delay,draw,end,floor){const sp=vSp();let t=-(delay||0);
-  const it={step(dt,c){t+=dt*sp;if(t<0)return;const u=Math.min(1,t/life);let k=c;if(floor)k=fxFloor();if(k){k.save();draw(k,u,dt*sp,t);k.restore()}if(u>=1){this.done=true;fxFloorOn.delete(it);if(end)end()}}};
-  if(floor){if(!fxFloorOn.size)VFX.items.unshift({step(){const f=fxFloor();if(f)f.clearRect(0,0,VFX.W,VFX.H);if(!fxFloorOn.size)this.done=true}});fxFloorOn.add(it)}
+function fxAdd(life,delay,draw,end,floor){const sp=vSp(),own=floor?fxFloor:fxNear?fxHits:null,on=floor?fxFloorOn:fxHitOn;let t=-(delay||0);
+  const it={step(dt,c){t+=dt*sp;if(t<0)return;const u=Math.min(1,t/life);const k=own?own():c;if(k){k.save();draw(k,u,dt*sp,t);k.restore()}if(u>=1){this.done=true;on.delete(it);if(end)end()}}};
+  if(own){if(!on.size)VFX.items.unshift({step(){const f=own();if(f)f.clearRect(0,0,VFX.W,VFX.H);if(!on.size)this.done=true}});on.add(it)}
   VFX.items.push(it)}
-const fxLater=(s,f)=>fxAdd(.001,s,()=>{},f);
+const fxLater=(s,f)=>{const n=fxNear;fxNear=null;fxAdd(.001,s,()=>{},f);fxNear=n};
 // is floor place p just past fighter q, seen from the viewer? Then what stands there is drawn behind him (floor:true)
 const fxPast=(q,p)=>p.y<q.y-.1*q.h&&p.y>q.y-1.15*q.h&&Math.abs(p.x-q.x)<q.h;
 // something that grows up out of the floor at p, stands, and sinks back
@@ -66,8 +74,8 @@ fxDot('dusk',[[0,'rgba(255,245,255,1)'],[.3,'rgba(190,130,255,.9)'],[1,'rgba(90,
 const fxGlow=(k,p,size,life,delay)=>fxAdd(life,delay,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],p.x,p.y,size*(.5+u),{a:1-u})});
 function fxSparks(k,p,n,m,{speed=2.2,life=.5,size=.07,up=1,g=4}={}){for(let i=0;i<n;i++){const vx=vR(-.5,.5),vy=vR(0,up)+.1,l=Math.hypot(vx,vy,.3),v=speed*vR(.4,1.2)*m/l;let x=p.x,y=p.y,sx=vx*v,sy=-vy*v;
   fxAdd(life*vR(.6,1.2),0,(c,u,dt)=>{sy+=g*m*dt;x+=sx*dt;y+=sy*dt;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*m*(1-u*.6)*1.6,{a:1-u})})}}
-// a ring of light running outward over the floor
-const fxRing=(p,r,life,col,m,delay)=>fxAdd(life,delay,(c,u)=>{const e=(.1+(1-Math.pow(1-u,3))*r)*m;c.globalAlpha=.85*(1-u);c.strokeStyle=col;c.lineWidth=Math.max(1.5,e*.13);c.beginPath();c.ellipse(p.x,p.y,e,e*FX_FLAT,0,0,6.283);c.stroke()},null,true);
+// a ring of the skill's element running outward over the floor (realm-elemfx.js). col: a color, or the element's name
+const fxRing=(p,r,life,col,m,delay)=>fxWave(fxKindOf(col),p,r,m,{life,delay});
 // a painting in another tint, made once
 const FX_TINT={};function fxTint(n,col){const b=FX3_AS[n]||n,im=FX3[b.split('#')[0]]?fx3Cut(b):artImg(FX_IMG[n]),k=n+col;if(FX_TINT[k]||!im)return FX_TINT[k]||null;const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;const x=c.getContext('2d');
   x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return FX_TINT[k]=c}
@@ -79,15 +87,15 @@ const fxOthers=(e,after)=>[...new Set(after.filter(x=>x.k==='hit'&&!x.dot&&x.u!=
 // a whole row of targets: its middle, and its two ends. Moves for everyone go to the middle and land on all of them at the same moment
 function fxRow(T){let a=T[0],b=T[0],D=0;for(const p of T)for(const q of T){const l=Math.hypot(p.x-q.x,p.y-q.y);if(l>D){D=l;a=p;b=q}}if(a.x>b.x)[a,b]=[b,a];const n=T.length,s=k=>T.reduce((t,q)=>t+q[k],0)/n;return{a,b,len:D,x:(a.x+b.x)/2,y:(a.y+b.y)/2,mid:s('mid'),m:s('m'),h:s('h')}}
 const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).filter(Boolean);
-// He runs straight to the target, strikes, turns around and runs straight home. Ends when the blow lands (`lead` seconds after the
-// swing starts; the swing starts `early` seconds before he is there). reach: how far from the target he stops, in metres; own: in his
+// He runs to the target, arrives looking at it, strikes, turns around and runs straight home. Ends when the blow lands (`lead` seconds after the
+// swing starts; the swing starts `early` seconds before he is there, a tenth at most: his feet must not slide). reach: how far from the target he stops, in metres; own: in his
 // own metres only, for a move that leaps an exact way; mid: a list of targets, for a blow that hits them all: he goes to their middle.
 async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
   const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],ring=unit.querySelector('.rlb-ring');
-  ring.style.visibility='hidden';const R=bhRun(u,p,to,run);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
-  await rlbDelay(Math.max(0,R.time-early-.12)*1000);A.want=face;await rlbDelay(Math.min(.12,R.time-early)*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);A.way={p:to,q:to,t0:0,ms:1};
-  const home=async()=>{await rlbDelay(after*1000);if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
-    bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
+  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);const R=bhRun(u,p,to,run,face);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  await rlbDelay((R.time-Math.min(.1,early))*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);A.way={p:to,q:to,t0:0,ms:1};A.want=face;
+  const home=async()=>{await rlbDelay(after*1000);if(!F.down(uid)){const b=bhRun(u,to,p);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
+    fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
 
@@ -311,20 +319,16 @@ async function digBurrow(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(
     if(st===2)digBurst(fxAt(q,d,.25,0,.2),q.h*.9,{delay:.12,life:.6,d:-d});rlbShake(true);res(true)}))}
 
 /* ---------- Ren: her arena page (fire drawn in code, plus the fireball and the fire cut) ---------- */
-fxLoad('ren',['ball','slash']);
-// three painted flame tongues: deep red outside, orange, then a cream heart
-const REN_FLAME=[0,1,2].map(k=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),F=(s,c,dy)=>{x.fillStyle=c;x.beginPath();const w=40*s,h=108*s,b=122-dy,l=k*13-13;x.moveTo(64,b);x.bezierCurveTo(64-w*1.35,b,64-w*1.15,b-h*.45,64-w*.35+l*.3,b-h*.62);x.quadraticCurveTo(64-w*.1+l,b-h*.8,64+l*1.5,b-h);x.quadraticCurveTo(64+w*.25+l*.5,b-h*.72,64+w*.55,b-h*.56);x.bezierCurveTo(64+w*1.3,b-h*.32,64+w*1.15,b,64,b);x.fill()};
-  F(1,'#c33a1a',0);F(.76,'#f0762a',4);F(.52,'#ffbf52',7);F(.3,'#fff2cf',9);return cv});
-function renFlame(p,size,life=.5,rise=0,delay=0,floor){const im=rlRand(REN_FLAME),ph=vR(0,9),flip=Math.random()<.5;fxAdd(life,delay,(c,u,dt,t)=>{const e=Math.sin(Math.PI*Math.min(1,u*.92+.08)),f=1+.13*Math.sin(t*31+ph);
-  fxPic(c,im,p.x,p.y-rise*t,size*1.25*e*f,{ay:.94,wide:.64*(2-f)/f,flip,r:.1*Math.sin(t*13+ph),a:Math.min(1,(1-u)*2.2)*.95})},null,floor)}
+fxLoad('ren',['slash']);
+// a tongue of fire (a moving 3D picture)
+function renFlame(p,size,life=.5,rise=0,delay=0,floor){const ph=vR(0,9),flip=Math.random()<.5;fxAdd(life,delay,(c,u,dt,t)=>{const e=Math.sin(Math.PI*Math.min(1,u*.92+.08)),f=1+.13*Math.sin(t*31+ph);
+  fxPic(c,'flame',p.x,p.y-rise*t,size*1.3*e*f,{ay:.95,wide:.92*(2-f)/f,k:(t*1.7+ph)%1,flip,r:.1*Math.sin(t*13+ph),a:Math.min(1,(1-u)*2.2)*.95})},null,floor)}
 const renEmbers=(p,n,m,speed=2.3)=>fxSparks('ember',p,n,m,{speed,life:.75,size:.06,g:-.4,up:1});
-function renBurst(p,m,big){fxGlow('fire',p,(big?2:1.2)*m,.22);renEmbers(p,big?26:14,m,big?3:2.2);const n=big?11:6;for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.25,.25),r=(big?.3:.17)*m;renFlame({x:p.x+Math.cos(a)*r,y:p.y-Math.sin(a)*r*.6+.1*m},(big?.5:.34)*m,vR(.4,.65),.8*m)}}
+function renBurst(p,m,big){fx3('blast-fire',{x:p.x,y:p.y+.06*m},(big?.92:.6)*m,{life:big?.95:.7,d:Math.random()<.5?-1:1});fxGlow('fire',p,(big?2:1.2)*m,.22);renEmbers(p,big?26:14,m,big?3:2.2);const n=big?7:4;for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.25,.25),r=(big?.3:.17)*m;renFlame({x:p.x+Math.cos(a)*r,y:p.y-Math.sin(a)*r*.6+.1*m},(big?.5:.34)*m,vR(.4,.65),.8*m)}}
 // the target keeps burning for a moment
 const renBurn=(q,dur)=>{for(let t=0;t<dur;t+=.07)fxLater(t,()=>{const a=vR(0,6.283);renFlame({x:q.x+Math.cos(a)*.26*q.m,y:q.y-vR(.15,.95)*q.m},.28*q.m,.5,.35*q.m)})};
 // fire along the blade while it swings
-function renTrail(uid,d,m,dur){const H=[];fxAdd(dur,0,(c,u,dt,t)=>{const p=fxHand(uid,d);if(p)H.unshift([p,t]);while(H.length&&t-H[H.length-1][1]>.18)H.pop();c.globalCompositeOperation='lighter';c.lineCap='round';
-  for(let i=1;i<H.length;i++){const k=1-(t-H[i][1])/.18;c.globalAlpha=k;c.strokeStyle=k>.6?'#ffc060':'#ff6a1a';c.lineWidth=.16*m*k;c.beginPath();c.moveTo(H[i-1][0].x,H[i-1][0].y);c.lineTo(H[i][0].x,H[i][0].y);c.stroke()}
-  if(p&&Math.random()<.4)renFlame({x:p.x,y:p.y+.08*m},.17*m,.3,.3*m)})}
+function renTrail(uid,d,m,dur){foeTrail(uid,d,m,dur,'#ff7a1c',{w:.3,keep:.2});fxAdd(dur,0,()=>{const p=fxHand(uid,d);if(p&&Math.random()<.5)renFlame({x:p.x,y:p.y+.08*m},.2*m,.3,.3*m)})}
 // Ember Slash: she runs in with fire on the blade, cuts, and leaves the target burning
 async function renSlash(u,e,st,after){const s=fxSpot(u.uid);if(s)renTrail(u.uid,fxDir(u),s.m,1.2);const R=await fxRunIn(u,e.t[0],0,{reach:.98,lead:.27,early:.18,back:'back',after:.45});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
   renBurst(p,m,false);const h=[1.1,1.2,1.35][st]*m*.94;fxAdd(.32,0,(c,u)=>fxPic(c,'ren-slash',p.x+d*.02*m,p.y-.08*m,h*(.75+u*.4),{d,r:1.35,a:1-u*u}));rlbShake(false);
@@ -333,7 +337,7 @@ async function renSlash(u,e,st,after){const s=fxSpot(u.uid);if(s)renTrail(u.uid,
 async function renBolt(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.75;if(!q||!s)return false;RlFig3d.move(u.uid,1,lead);
   for(let t=0;t<lead-.05;t+=.045)fxLater(t,()=>{const p=fxHand(u.uid,d);if(!p)return;const a=vR(0,6.283),r=.5*(1-t/.85)*s.m;fxGlow('ember',{x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r},.16*s.m,.25);renFlame({x:p.x+vR(-.1,.1)*s.m,y:p.y+.1*s.m},(.12+.24*t/.72)*s.m,.26,.25*s.m)});
   await rlbDelay(lead*1000);const a=fxHand(u.uid,d);if(!a)return true;const m=q.m,b=fxAt(q,d,-.2,.8),hot=after.some(x=>x.k==='det'),H=[.8,.9,1.05][st]*.62*m;fxGlow('fire',a,1.1*m,.18);renEmbers(a,10,m,2);
-  return new Promise(res=>{let k=0;fxShot('ren-ball',a,b,H,{time:.38,ax:.75,trail:(p,dt)=>{k+=dt;while(k>.03){k-=.03;renFlame({x:p.x-d*vR(.1,.4)*m,y:p.y+vR(-.05,.2)*m},vR(.16,.32)*m,.32,.35*m);fxSparks('ember',{x:p.x-d*.2*m,y:p.y},1,m,{speed:.6,life:.55,size:.05,g:-.4})}},
+  return new Promise(res=>{let k=0;fxShot('fireball',a,b,H*1.35,{time:.38,ax:.72,trail:(p,dt)=>{k+=dt;while(k>.03){k-=.03;renFlame({x:p.x-d*vR(.1,.4)*m,y:p.y+vR(-.05,.2)*m},vR(.16,.32)*m,.32,.35*m);fxSparks('ember',{x:p.x-d*.2*m,y:p.y},1,m,{speed:.6,life:.55,size:.05,g:-.4})}},
     onHit:()=>{renBurst(b,m,hot);if(hot)fxRing(q,1.7,.45,'#ff8a3a',m);rlbShake(hot);res(true)}})})}
 // Flame Ward: she spins a ring of fire, and a dome of heat closes over each ally with flames around their feet
 async function renWard(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=.8,dur=2.1;if(!T.length)return false;const s=fxSpot(u.uid);RlFig3d.move(u.uid,2,lead);
@@ -342,12 +346,12 @@ async function renWard(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u
   T.forEach((q,i)=>{const m=q.m,D=i*.1,w=.8*m,h=1.5*m;fxRing(q,1.7,.55,'#ff9a45',m,D);fxLater(D,()=>{fxGlow('fire',{x:q.x,y:q.y-.4*m},1.7*m,.3);renEmbers({x:q.x,y:q.y-.1*m},12,m,2.6)});
     for(let t=0;t<dur-.4;t+=.06)fxLater(D+t,()=>{const a=vR(0,6.283);renFlame({x:q.x+Math.cos(a)*w,y:q.y+Math.sin(a)*w*FX_FLAT},vR(.3,.52)*m*(1+st*.1),.6,0,0,Math.sin(a)<0)});
     fxAdd(dur,D,(c,k,dt,t)=>{const f=Math.min(1,t*5,(dur-t)*3),g=c.createRadialGradient(q.x,q.y-h*.42,w*.35,q.x,q.y-h*.42,h*.62);g.addColorStop(0,'rgba(255,120,40,0)');g.addColorStop(.75,'rgba(255,130,45,.16)');g.addColorStop(1,'rgba(255,190,90,.6)');
-      c.globalCompositeOperation='lighter';c.globalAlpha=f*(.85+.15*Math.sin(t*7));c.fillStyle=g;c.beginPath();c.ellipse(q.x,q.y,w,w*FX_FLAT,0,0,Math.PI);c.ellipse(q.x,q.y,w,h,0,Math.PI,6.283);c.fill();c.strokeStyle='rgba(255,205,120,.7)';c.lineWidth=Math.max(1.5,.02*m);c.stroke()})});
+      c.globalCompositeOperation='lighter';c.globalAlpha=f*(.85+.15*Math.sin(t*7));c.fillStyle=g;c.beginPath();c.ellipse(q.x,q.y,w,w*FX_FLAT,0,0,Math.PI);c.ellipse(q.x,q.y,w,h,0,Math.PI,6.283);c.fill();c.globalCompositeOperation='source-over';fx3Draw(c,'aura-fire',t*1.2%1,q,m*1.02,{a:f})})});
   await rlbDelay(550);return true}
 
 /* ---------- Chime: his arena page (sound rings, porcelain shards, floor rings) ---------- */
 // a flying ring of sound: seen from the side it is narrow, and it grows as it goes
-const chimeWave=(a,b,time,r0,r1,delay,end)=>fxAdd(time,delay,(c,u)=>{const p=fxMix(a,b,u),r=r0+(r1-r0)*u;c.globalAlpha=.95*(1-u*.5);for(const[w,col]of[[.3,'#2f8f90'],[.18,'#7fe0d6'],[.07,'#f2fffd']]){c.strokeStyle=col;c.lineWidth=Math.max(1,r*w);c.beginPath();c.ellipse(p.x,p.y,r*.36,r,Math.atan2(b.y-a.y,b.x-a.x),0,6.283);c.stroke()}},end);
+const chimeWave=(a,b,time,r0,r1,delay,end)=>fxAdd(time,delay,(c,u,dt,t)=>{const p=fxMix(a,b,u),r=r0+(r1-r0)*u;c.translate(p.x,p.y);c.rotate(Math.atan2(b.y-a.y,b.x-a.x));c.scale(.4,1);fxPic(c,'halo',0,0,r*2.5,{k:t*1.6%1,a:1-u*.4})},end);
 // a piece of porcelain, some of them teal glass
 const chimePiece=(c,x,y,s,r,teal)=>{c.save();c.translate(x,y);c.rotate(r);c.beginPath();c.moveTo(-s*.75,s*.5);c.lineTo(0,-s);c.lineTo(s*.8,s*.35);c.closePath();c.fillStyle=teal?'#3C8D8C':'#F1EADD';c.fill();c.beginPath();c.moveTo(0,-s);c.lineTo(s*.8,s*.35);c.lineTo(s*.1,s*.1);c.closePath();c.fillStyle=teal?'#66bdb8':'#C9BFAE';c.fill();c.lineWidth=Math.max(1,s*.12);c.strokeStyle='rgba(60,45,40,.55)';c.beginPath();c.moveTo(-s*.75,s*.5);c.lineTo(0,-s);c.lineTo(s*.8,s*.35);c.closePath();c.stroke();c.restore()};
 const chimeBits=(p,n,m,speed,floor)=>{for(let i=0;i<n;i++){let x=p.x,y=p.y,r=vR(0,6),vx=vR(-1,1)*speed*m,vy=-vR(.4,1.2)*speed*m;const s=vR(.07,.12)*m,sp=vR(-14,14),teal=Math.random()<.3;fxAdd(1,0,(c,u,dt)=>{vy+=6*m*dt;x+=vx*dt;y+=vy*dt;if(y>floor&&vy>0){y=floor;vx*=.4;vy*=-.3}r+=sp*dt*(1-u);c.globalAlpha=u<.75?1:(1-u)/.25;chimePiece(c,x,y,s,r,teal)})}};
@@ -367,13 +371,14 @@ async function chimeShards(u,e,st){const q=fxSpot(e.t[0]),d=fxDir(u),lead=.85;if
 // Resonance Burst: a shockwave of sound runs out over the whole floor and rings through every enemy
 async function chimeBurst(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=1.2;if(!T.length)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
   const a=fxSpot(u.uid);if(!a)return true;const m=a.m,p=chimeBell(u.uid,d,m),K=[1,1.15,1.3][st];fxGlow('teal',p,1.8*m,.28);fxGlow('teal',{x:a.x,y:a.y-.7*m},1.6*m,.38);rlbShake(true);
-  [[5,.7,'#3C8D8C'],[3.6,.9,'#D9BE7C'],[2.4,1.1,'#F4EDE0']].forEach(([r,l,c])=>fxRing(a,r*K,l,c,m));
-  for(let j=0;j<3;j++)fxAdd(.6,j*.12,(c,u)=>{const r=(.2+(2.6+j*.4)*K*u)*m,y=a.y-(.6+j*.15)*m;c.globalAlpha=.8*(1-u*.8);for(const[w,col]of[[.16,'#3C8D8C'],[.06,'#c9fffa']]){c.strokeStyle=col;c.lineWidth=Math.max(1,w*m*(1-u*.6));c.beginPath();c.ellipse(a.x,y,r,r*FX_FLAT,0,0,6.283);c.stroke()}});
+  fxRing(a,3.2*K,.85,'sound',m);fxRing(a,2.2*K,.9,'gold',m,.12);
+  // rings of sound around him, one above the other
+  for(let j=0;j<3;j++)fxAdd(.6,j*.12,(c,u,dt,t)=>{const r=(.2+(1.9+j*.3)*K*u)*m;fxPic(c,'halo',a.x,a.y-(.6+j*.15)*m,r*2.5,{k:t*1.4%1,flat:FX_FLAT,a:1-u})});
   chimeBits({x:a.x,y:a.y-.7*m},10,m,1.8,a.y);
   // one great ring of sound rolls to the middle of the row, as wide as the row when it gets there, and rings through everyone at once
   const R=fxRow(T),to={x:R.x,y:R.y-.55*R.m},w=Math.max(1.2*K*m,R.len*.5+.7*m),from=p||a;
   return new Promise(res=>{for(let j=0;j<3;j++)fxAdd(.5,j*.1,(c,u)=>{const e=fxEase(u)*.5+u*.5,o=fxMix(from,to,e),rx=(.2*m+(w-.2*m)*e)*(1-j*.14);c.globalAlpha=Math.min(1,u*8)*(1-.45*u);
-      for(const[k,col]of[[.17,'#2f8f90'],[.1,'#7fe0d6'],[.04,'#f2fffd']]){c.strokeStyle=col;c.lineWidth=Math.max(1,k*m*(1-j*.2));c.beginPath();c.ellipse(o.x,o.y,rx,rx*FX_FLAT*.8,0,0,6.283);c.stroke()}},j?null:()=>{T.forEach(q=>chimeHit({x:q.x,y:q.y-.8*q.m},q.m,st>0,q.y));res(true)})})}
+      c.translate(o.x,o.y);c.scale(1,FX_FLAT*.8);fxPic(c,'halo',0,0,rx*2.5,{k:(u*.8+j*.3)%1,a:.95})},j?null:()=>{T.forEach(q=>chimeHit({x:q.x,y:q.y-.8*q.m},q.m,st>0,q.y));res(true)})})}
 
 /* ---------- Brontos: his arena page (lightning drawn in code) ---------- */
 function boltPath(a,b,jag){const n=Math.max(5,Math.round(Math.hypot(b.x-a.x,b.y-a.y)/22)),L=Math.hypot(b.x-a.x,b.y-a.y),P=[a];for(let i=1;i<n;i++){const p=fxMix(a,b,i/n),k=Math.sin(i/n*Math.PI)*.5+.5;P.push({x:p.x+vR(-.5,.5)*jag*L*.5*k,y:p.y+vR(-.5,.5)*jag*L*.5*k})}P.push(b);return P}
@@ -427,7 +432,7 @@ async function wickSpit(u,e,st,after){const q=fxSpot(e.t[0]),d=fxDir(u),lead=.75
   for(let t=.05;t<lead-.15;t+=.05)fxLater(t,()=>{const p=wickFire(u.uid,d);if(!p)return;const a=vR(0,6.283),r=.36*m,x=Math.cos(a)*r,y=Math.sin(a)*r;fxAdd(.26,0,(c,f)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.ember,p.x+x*(1-f),p.y+y*(1-f),.1*m)})});
   await rlbDelay(lead*1000);
   return new Promise(res=>[0,1,2].forEach(i=>fxLater(i*.17,()=>{const a=wickFire(u.uid,d);if(!a)return res(true);const b=fxAt(q,d,-.2,[1.02,.75,.9][i]),an=Math.atan2(b.y-a.y,b.x-a.x);fxGlow('fire',a,.75*m,.14);renEmbers(a,5,m,1.6);let k=0;
-    fxAdd(.25,0,(c,f,dt)=>{const p=fxMix(a,b,f);k+=dt;while(k>.02){k-=.02;renFlame({x:p.x-d*vR(0,.12)*m,y:p.y+vR(-.02,.1)*m},.15*m*K,.24,.1*m)}fxPic(c,REN_FLAME[i],p.x,p.y,.42*m*K,{r:an-Math.PI/2,ay:.72});c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.fire,p.x,p.y,.36*m*K)},()=>{
+    fxAdd(.25,0,(c,f,dt)=>{const p=fxMix(a,b,f);k+=dt;while(k>.02){k-=.02;renFlame({x:p.x-d*vR(0,.12)*m,y:p.y+vR(-.02,.1)*m},.15*m*K,.24,.1*m)}fxPic(c,'fireball',p.x,p.y,.4*m*K,{r:Math.abs(an)>Math.PI/2?Math.PI-an:an,d:Math.abs(an)>Math.PI/2?-1:1,ax:.72});c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.fire,p.x,p.y,.36*m*K)},()=>{
       const big=i===2&&hot;renBurst(b,m*.85,big);rlbShake(big);if(i<2)return;if(big){wickSplat(b,14,m,q.y+.05*m,1.1);fxRing(q,1.6,.45,'#ff8a3a',m)}if(fxAfter(after,q.uid,'burn'))renBurn(q,1.5);res(true)})})))}
 // Flame Flick: he whips his head round; a wall of fire rolls off his flame and over every enemy
 async function wickFlick(u,e,st,after){const T=e.t.map(fxSpot).filter(Boolean).sort((a,b)=>a.y-b.y),s=fxSpot(u.uid),d=fxDir(u),lead=.8;if(!T.length||!s)return false;const m=s.m,K=[1,1.12,1.25][st];RlFig3d.move(u.uid,2,lead);
@@ -527,21 +532,21 @@ async function brkSnap(u,e,st,after){const R=await fxRunIn(u,e.t[0],1,{reach:1.1
 // Riptide Lunge: water gathers round his feet, a breaker lifts him and carries him straight to the target, and crashes over it.
 // The team gets a dome of water; the target is pulled back a little
 async function brkLunge(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
-  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],N=['.rlb-spr','.rlb-shadow'].map(s=>unit.querySelector(s)),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.18*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],go=bhAngle(p,to);
-  const lead=1.36,t0=.5,T=.84,ease=k=>k*k*(3-2*k),at=k=>bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;bhAim(d,go,p);const way=brkSide(d);
+  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],N=['.rlb-spr','.rlb-shadow'].map(s=>unit.querySelector(s)),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.18*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],W={p,q:to,c:bhBend(p,to,face)},go=bhAlong(W,0);
+  const lead=1.36,t0=.5,T=.84,ease=k=>k*k*(3-2*k),at=k=>bhSee(...bhOn(W,k));ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;bhAim(d,go,p);const way=brkSide(d);
   F.move(uid,2,lead);for(let i=0;i<2+(st>1);i++)fx3('swell',a,(1.15-.2*i)*a.m*K,{life:.42,delay:.05+i*.13,floor:true,back:true,d:i%2?-1:1});
   await rlbDelay(t0*1000);if(!unit.isConnected)return true;
   // the ride: straight to the target, lifted by the crest
   const n=16,run=N.map((x,i)=>{x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Array.from({length:n+1},(_,j)=>{const k=ease(j/n),o=at(k),up=i?0:.2*Math.sin(Math.PI*j/n)**.8*a.m*o.k/o0.k;return{transform:`translate(${(o.x-o0.x).toFixed(1)}px,${(o.y-o0.y-up).toFixed(1)}px) scale(${(o.k/o0.k).toFixed(3)})`}}),{duration:T*1000/sp,fill:'both'})});
-  (A.runs||[]).forEach(r=>r.cancel());A.runs=run;A.way={p,q:to,t0:performance.now(),ms:T*1000/sp};fxDepth(unit,q.uid,T);brkCrown(a,a.m,.6*K);brkDrops(a,10,a.m,1,a.y+4);rlbShake(false);
+  (A.runs||[]).forEach(r=>r.cancel());A.runs=run;A.way={...W,t0:performance.now(),ms:T*1000/sp};fxDepth(unit,q.uid,T);brkCrown(a,a.m,.6*K);brkDrops(a,10,a.m,1,a.y+4);rlbShake(false);
   const tail=way.far?'-back':'',wave=(c,k,h,f,al)=>{const o=at(k),m=a.m*o.k/o0.k*K,g={x:a.x+o.x-o0.x+d*.3*m*BH_F[0],y:a.y+o.y-o0.y+d*.3*m*BH_F[1]};fx3Draw(c,'breaker'+tail+'#'+f,0,g,m*(.5+.5*h),{d:way.d,tall:Math.max(.05,h),a:al});return[g,m]};let foam=0;
   fxAdd(T,0,(c,k,dt,t)=>{const[g,m]=wave(c,ease(k),fxEase(Math.min(1,t/.28)),Math.floor(t*22)%10,1);foam+=dt;while(foam>.035){foam-=.035;brkDrops({x:g.x+vR(-.8,.8)*m,y:g.y-vR(.2,.75)*m},1,m,.55)}},null,way.far);
-  await rlbDelay(T*1000);if(!unit.isConnected)return true;A.want=face;A.way={p:to,q:to,t0:0,ms:1};
+  await rlbDelay(T*1000);if(!unit.isConnected)return true;fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);A.want=face;A.way={p:to,q:to,t0:0,ms:1};
   // it breaks over the target
   const o=at(1),m=q.m,h={x:a.x+o.x-o0.x,y:a.y+o.y-o0.y},g={x:h.x+d*.3*m*BH_F[0],y:h.y+d*.3*m*BH_F[1]};fx3('breaker-crash'+tail,g,a.m*sc*K,{life:.7,d:way.d,floor:way.far});
   fxGlow('teal',{x:q.x,y:q.y-.6*m},1.9*m*K,.2);brkCrown(q,m,1.05*K);fx3('swell',q,1.35*m*K,{life:.85,floor:true});fx3('swell',q,.8*m*K,{life:.7,delay:.12,floor:true,d:-1});brkDrops({x:q.x,y:q.y-.3*m},[26,32,38][st],m,1.6,q.y+.05*m);rlbShake(true);if(fxAfter(after,q.uid,'soak'))fxLater(.25,()=>brkSoak(q));
   fxLater(.3,()=>{for(const s of fxTeam(u))if(s.uid!==uid){brkStay('dome',s,s.m*.72*K,{life:2.1,open:.42});fx3('swell',s,.7*s.m,{life:.7,floor:true})}});
-  rlArenaBack[uid]=(async()=>{await rlbDelay(850);if(!F.down(uid)&&unit.isConnected){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid)){F.idle(uid,.2);const s=fxSpot(uid);if(s)brkStay('dome',s,s.m*.72*K,{life:1.6,open:.42})}ring.style.visibility=unit.style.transition=unit.style.zIndex=''})();
+  rlArenaBack[uid]=(async()=>{await rlbDelay(850);fxClose(null);if(!F.down(uid)&&unit.isConnected){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid)){F.idle(uid,.2);const s=fxSpot(uid);if(s)brkStay('dome',s,s.m*.72*K,{life:1.6,open:.42})}ring.style.visibility=unit.style.transition=unit.style.zIndex=''})();
   await rlbDelay(120);return true}
 
 /* ---------- Voltan: his arena page (lightning drawn in code) ---------- */
@@ -560,7 +565,7 @@ function voltCrackle(q,m,R=.8,n=5,life=.35){for(let i=0;i<n;i++){const a=i/n*6.2
 function voltStatic(q,life=2.6){for(let t=.05;t<life;t+=vR(.09,.21))fxLater(t,()=>{const p=()=>({x:q.x+vR(-.27,.27)*q.m,y:q.y-vR(.35,1.35)*q.m}),a=p(),b=p();voltBolt(a,{x:b.x,y:a.y+(b.y-a.y)*.5},q.m,{w:.024,life:.13,amp:.16,forks:0})})}
 // his way home, out of the last blow: he turns while arcs climb up him, bursts into lightning, shoots straight back along the floor and
 // stands on his spot again, facing the enemy. a: that spot on the screen (fxSpot before he left), p: where he is on the floor, to: his spot there
-async function voltHome(u,a,p,to,st,ring){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
+async function voltHome(u,a,p,to,st,ring){fxClose(null);const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
   const sp=vSp(),K=[1,1.09,1.19][st],t0=.34,D=.3,o0=bhSee(...to),body=[...unit.querySelectorAll('.rlb-spr,.rlb-shadow')],m=a.m,
     at=k=>{const o=bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,m:m*o.k/o0.k}},ease=k=>k*k*(3-2*k),seen=on=>{for(const x of body){x.style.transition=`opacity ${.07/sp}s`;x.style.opacity=on?'':'0'}},
     // a tangle of arcs as tall as he is
@@ -594,15 +599,15 @@ async function voltChain(u,e,st,after){const uid=u.uid,T=e.t.map(fxSpot).filter(
   await rlbDelay(100);return true}
 // Stormstep: he streaks to the target on a rail of lightning, strikes left, right and upward, and a bolt from the sky ends it. Back on his spot, arcs run up his legs
 async function voltStorm(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
-  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.03*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],go=bhAngle(p,to),
-    lead=1.36,t0=.46,D=.42,ease=k=>k*k*(3-2*k),at=k=>{const o=bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,k:o.k/o0.k}},m=q.m;
+  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.03*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],W={p,q:to,c:bhBend(p,to,face)},go=bhAlong(W,0),
+    lead=1.36,t0=.46,D=.42,ease=k=>k*k*(3-2*k),at=k=>{const o=bhSee(...bhOn(W,k));return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,k:o.k/o0.k}},m=q.m;
   ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;F.move(uid,2,lead);
   // arcs gather round his feet
   for(let s=.1;s<t0;s+=.05)fxLater(s,()=>{const r=vR(0,6.283);voltBolt({x:a.x+Math.cos(r)*.75*a.m,y:a.y+Math.sin(r)*.75*a.m*FX_FLAT},{x:a.x+vR(-.1,.1)*a.m,y:a.y-.12*a.m},a.m,{w:.026,life:.12,amp:.13,forks:0})});
   await rlbDelay(t0*1000);if(!unit.isConnected)return true;
   const old=A.runs||[],Q=Array.from({length:15},(_,i)=>{const o=at(ease(i/14));return{transform:`translate(${(o.x-a.x).toFixed(1)}px,${(o.y-a.y).toFixed(1)}px) scale(${o.k.toFixed(3)})`}});
   A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Q,{duration:D*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
-  A.way={p,q:to,t0:performance.now(),ms:D*1000/sp};fxDepth(unit,q.uid,D);fxRing(a,1.1*K,.4,'#7fd0ff',a.m);voltSparks(a,14,a.m,2.6);rlbShake(false);let tk=0;
+  A.way={...W,t0:performance.now(),ms:D*1000/sp};fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);fxDepth(unit,q.uid,D);fxRing(a,1.1*K,.4,'#7fd0ff',a.m);voltSparks(a,14,a.m,2.6);rlbShake(false);let tk=0;
   fxAdd(D,0,(c,k,dt)=>{tk-=dt;if(tk>0)return;tk=.035;const o=at(ease(k)),b=at(Math.max(0,ease(k)-.28)),n=a.m*o.k;for(const y of[.03,.1])voltBolt({x:b.x+vR(-.16,.16)*n,y:b.y-y*n},{x:o.x+vR(-.1,.1)*n,y:o.y-y*n},n,{w:.04,life:.16,amp:.06,forks:1,floor:true});voltBolt({x:b.x,y:b.y-vR(.3,.8)*n},{x:o.x,y:o.y-vR(.5,.75)*n},n,{w:.035,life:.1,amp:.08,forks:0})});
   await rlbDelay((.92-t0)*1000);if(!unit.isConnected)return true;A.want=face;A.way={p:to,q:to,t0:0,ms:1};bhAim(d,face,t);
   const jab=()=>{const h=fxAt(q,d,-.2,.68);voltZap(h,1.1*K,m,.15);voltSparks(h,10,m,2.8);for(let i=0;i<2;i++)voltBolt(h,{x:h.x+vR(-.5,.5)*m,y:h.y+vR(-.5,.4)*m},m,{w:.04,life:.18});rlbShake(false)};
@@ -782,18 +787,19 @@ const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurr
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
 // play a skill the way the champion's arena does. Returns false when the battle should play its usual version.
-async function rlArenaSkill(u,e,after){const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+u.id];
+async function rlArenaSkill(u,e,after){fxClose(null);const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+u.id];
   // someone who was knocked away, or lies among the team, is back on his feet before the next blow
   for(const id of new Set([u.uid,...e.t]))if(rlArenaAway[id])await Promise.race([rlArenaAway[id],rlbDelay(5000)]);
   if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
   if(rlArenaBack[u.uid]){await rlArenaBack[u.uid];delete rlArenaBack[u.uid]}
   if(!rlUI().b||!RlFig3d.has(u.uid))return false;
-  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);
+  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);fxCast(u,e.s,u.kind==='hero'?crStage(u.lv||crLv(u.id)):0);
   // an effect that fails must never hold up a battle
   const r=await Promise.race([S[e.s](u,e,crStage(u.lv||crLv(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
   if(r===false)return false;
   if(e.t.every(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('e')===!!u.side}))e.t.forEach(t=>{const x=document.getElementById('rlu-'+t);x.classList.add('blessed');setTimeout(()=>x.classList.remove('blessed'),650)});
   return true}
 (function(){const st=document.createElement('style');st.textContent=`
+.rlb-hitfx{position:absolute;left:0;top:calc(-1*var(--rt));pointer-events:none}
 .rlb-floorfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .rlb-night{position:absolute;inset:-5%;background:#0a0618;opacity:0;pointer-events:none}`;document.head.appendChild(st)})();

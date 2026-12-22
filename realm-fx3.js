@@ -62,6 +62,36 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   "glass-pane":[360,335,2,2,-1.129,-1.051,1.129,1.051],
   "glass-prism":[164,291,20,12,-0.62,-0.32,0.62,1.88],
   "glass-spear":[272,64,6,6,-0.42,-0.16,0.94,0.16],
+  // each element: its ring (wave), what stands around a fighter's feet (aura; all frames in one row, for the style sheet), its burst (blast)
+  "aura-dusk":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-dust":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-fire":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-frost":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-gold":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-gust":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-sound":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-target":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-volt":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "aura-water":[288,168,16,16,-1.35,-0.6,1.35,0.966],
+  "blast-fire":[288,288,18,7,-1.1,-1,1.1,1.2],
+  "blast-frost":[288,288,18,7,-1.1,-1,1.1,1.2],
+  "blast-toxic":[288,288,18,7,-1.1,-1,1.1,1.2],
+  "drop-toxic":[64,64,4,4,-0.5,-0.5,0.5,0.5],
+  fireball:[320,160,12,6,-1.35,-0.6,1.35,0.75],
+  flame:[128,192,16,16,-0.5,-0.08,0.5,1.42],
+  guard:[224,272,18,9,-0.9,-0.25,0.9,1.935],
+  halo:[224,224,12,9,-1.15,-1.15,1.15,1.15],
+  "halo-gold":[224,224,12,9,-1.15,-1.15,1.15,1.15],
+  "splash-toxic":[256,288,20,8,-0.88,-0.33,0.88,1.65],
+  "wave-dusk":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-dust":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-fire":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-frost":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-gold":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-gust":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-sound":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-toxic":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  "wave-volt":[400,232,16,5,-1.35,-0.6,1.35,0.966],
   // Solenne's fire, filmed from her own arena page (solenne-3d/game/tools/bake.js)
   "sol-arrow":[264,72,1,1,-0.06,-0.12,0.82,0.12],
   "sol-bird":[448,328,16,4,-0.56,-0.3,0.56,0.52],
@@ -94,7 +124,11 @@ const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','curren
   crab:['bite','breaker','breaker-back','breaker-crash','breaker-crash-back','crown','dome','puddle','scallop','swell','bead'],
   phx:['sol-sun','sol-bird','sol-ring','sol-arrow','sol-plume'],
   glass:['glass-spear','glass-bit','glass-prism','glass-pane','glass-light'],
-  'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth']};
+  'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:wolf':['halo-gold'],'m:crab':['dome','bead','crown'],
+  // the pictures of each element (fxKind in realm-elemfx.js)
+  'k:*':['aura-target','guard','wave-dust','puff-snow','shard-ice'],'k:fire':['wave-fire','aura-fire','blast-fire','flame','fireball'],'k:water':['ring','splash','drop','aura-water'],'k:frost':['wave-frost','aura-frost','blast-frost','ice','ice2'],
+  'k:volt':['wave-volt','aura-volt'],'k:sound':['wave-sound','aura-sound','halo'],'k:gust':['wave-gust','aura-gust'],'k:gold':['wave-gold','aura-gold'],'k:dusk':['wave-dusk','aura-dusk'],'k:dust':['wave-dust','aura-dust'],
+  'k:poison':['wave-toxic','blast-toxic','splash-toxic','drop-toxic']};
 function fx3Fetch(ids){for(const id of ids)for(const n of FX3_FOR[id]||[]){const s=fx3Src(n);if(ART_IMG[s])continue;artImg(s);if(ART_IMG[s].decode)ART_IMG[s].decode().catch(()=>{})}}
 // a battle has begun: get what its fighters need on the way before the first blow
-function fx3Battle(b){const L=new Set();for(const u of b.B.all?b.B.all():[...b.B.side[0],...b.B.side[1]]){if(u.kind==='hero')L.add(u.id);else{L.add('m:');L.add('m:'+u.el)}}fx3Fetch(L)}
+function fx3Battle(b){const L=new Set(['k:*']);for(const u of b.B.all?b.B.all():[...b.B.side[0],...b.B.side[1]]){if(typeof fxKind==='function')L.add('k:'+fxKind(u));for(const s of u.sk||[])for(const f of s.fx||[])if(f[0]==='poison')L.add('k:poison');else if(f[0]==='burn')L.add('k:fire');else if(f[0]==='chill'||f[0]==='freeze')L.add('k:frost');if(u.kind==='hero')L.add(u.id);else{L.add('m:');L.add('m:'+u.el);L.add('m:'+u.id)}}fx3Fetch(L)}

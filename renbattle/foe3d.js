@@ -20,13 +20,17 @@ export const FOES={
   wisp:{moves:{slash:{clip:'flicker',beat:.45,end:1.9,after:1},bolt:{clip:'glow',beat:.72,end:2.25,after:1},ward:{clip:'glow',beat:.72,end:2.25,after:1},hit:{end:.9},down:{end:1.8}},body:'qCore',top:'qCore',whole:1,hand:'qCore'},
   owl:{moves:{slash:{clip:'storm',beat:.46,end:2.3,after:1},bolt:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},ward:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},hit:{end:.9},down:{end:1.6}},body:'pBody',top:'pHead',hand:'pR_W4',open:'pL_W4'},
   // the imp's Snatch: its beat is the moment he grabs the target; he hurls it down 1.05 s later (impSnatch in realm-foefx.js)
-  imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'}};
+  imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'},
+  crab:{moves:{slash:{clip:'pinch',beat:.56,end:2,after:1},bolt:{clip:'shell',beat:.62,end:2.1,after:1},ward:{clip:'shell',beat:.62,end:2.1,after:1},hit:{end:.84},down:{end:2.6}},body:'pBody',top:'pBody',hand:'pR_FU',open:'pL_FU'},
+  // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
+  inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
+  papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'}};
 const files={};
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}
 
 // the model in the colors of a region, made once; everyone of that kind shares it. The battle's lights are stronger than the world's, so the tint is darker
-const skins={},DIM={golem:.85,imp:1.3,owl:1.15,specter:1.35};
+const skins={},DIM={golem:.85,papergolem:1.25,inkling:1.15,imp:1.3,owl:1.15,specter:1.35};
 const skin=(name,F,reg)=>{const k=name+reg;if(!skins[k])foeSkin(THREE.Color,skins[k]=skelClone(F.scene),name,reg,DIM[name]||.9);return skins[k]};
 
 export async function makeFoe(name,reg=''){
