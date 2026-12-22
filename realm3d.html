@@ -47,8 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220243';
-import {makeMaze} from './realm-maze.js?v=202612220243';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220302';
+import {makeMaze} from './realm-maze.js?v=202612220302';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -387,9 +387,13 @@ const partOf=parts=>Object.entries(parts).find(([k])=>k!=='map')[1];
 
 /* ---------- decor ---------- */
 const decor=new THREE.Group();scene.add(decor);
-function inst(geo,material,list,cast){if(!list.length)return;if(material.isMeshLambertMaterial)seeThrough(material);const m=new THREE.InstancedMesh(geo,material,list.length),o=new THREE.Object3D();
-  list.forEach((t,i)=>{o.position.set(t[0],t[1],t[2]);o.rotation.set(t[6]||0,t[4]||0,t[7]||0);o.scale.setScalar(t[3]||1);if(t[5])o.scale.set(t[3],t[3]*t[5],t[3]);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
-  m.castShadow=!!cast;m.receiveShadow=true;decor.add(m)}
+const instO=new THREE.Object3D();
+// draws one of a list, or nothing where the thing it belongs to (of) is hidden
+function instSet(m,i){const t=m.userData.list[i],s=m.userData.of[i].hid?0:t[3]||1,o=instO;
+  o.position.set(t[0],t[1],t[2]);o.rotation.set(t[6]||0,t[4]||0,t[7]||0);o.scale.set(s,s*(t[5]||1),s);o.updateMatrix();m.setMatrixAt(i,o.matrix)}
+function inst(geo,material,list,cast,of){if(!list.length)return null;if(material.isMeshLambertMaterial)seeThrough(material);const m=new THREE.InstancedMesh(geo,material,list.length);
+  m.userData={list,of:of||list};list.forEach((t,i)=>instSet(m,i));
+  m.castShadow=!!cast;m.receiveShadow=true;decor.add(m);return m}
 /* The trees. s: how tall for size 1. w: how wide the trunk is on the ground, for size 1 (it's solid).
    simple: the shapes drawn if the model can't load: [shape, how high it sits]. */
 const TREES={
@@ -403,44 +407,84 @@ const TREES={
   twisted: {s:3.8,w:.9, simple:[['deadT',0]]},
   mushroom:{s:3.4,w:.6,simple:[['stem',0],['cap',.9]]},
   snowpine:{s:4.4,w:.45,simple:[['trunk',0],['pineS',1.4]]},
-  frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]}};
+  frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]},
+  /* Rocks, drawn the same way. file: the model, when kinds share one. tint: colours the whole rock.
+     ore: the metal a student can mine from it; cut: the metal's colour. */
+  stone:   {s:1.9,w:.8,simple:[['rockL',.4]]},
+  basalt:  {file:'stone',tint:'#6f5a58',s:2.2,w:.8,simple:[['rockD',.4]]},
+  bogstone:{file:'stone',tint:'#8c86a8',s:1.9,w:.8,simple:[['rockD',.4]]},
+  icestone:{file:'stone',tint:'#c4dcf4',s:2.1,w:.8,simple:[['rockL',.4]]},
+  copper:  {s:2.1,w:.8,ore:'copper',  cut:'#d9803c',simple:[['rockL',.4]]},
+  iron:    {s:2.4,w:.8,ore:'iron',    cut:'#8d8f96',simple:[['rockD',.4]]},
+  obsidian:{s:2.4,w:.8,ore:'obsidian',cut:'#ff7a2a',simple:[['rockD',.4]]},
+  silver:  {s:2,w:.8,ore:'silver',  cut:'#dfe6ee',simple:[['rockL',.4]]},
+  gold:    {s:2.1,w:.8,ore:'gold',    cut:'#f2c23a',simple:[['rockL',.4]]},
+  cobalt:  {s:2,w:.8,ore:'cobalt',  cut:'#4a5cf0',simple:[['rockD',.4]]},
+  platinum:{s:2.4,w:.8,ore:'platinum',cut:'#cfeef5',simple:[['rockL',.4]]},
+  star:    {s:2.1,w:.8,ore:'star',    cut:'#d98cff',simple:[['rockD',.4]]}};
+// every rock that holds a metal: {id, ore, reg, x, y, z, s (how tall it is), rot, cut (the metal's colour)}.
+// WOODS are the trees and BUSHES the bushes: {id, kind (the model's name), reg, x, y, z, s, rot}.
+// The id comes from the place on the map, so it stays the same when other things are added.
+const ORES=[],WOODS=[],BUSHES=[];
+/* One rock, tree or bush can be taken away and put back: setProp(id, shown). A hidden one isn't drawn and isn't solid.
+   It works on things that are far away or not loaded yet. t is the thing's entry in the lists that draw it. */
+const GATHER=new Map(),drawn={};let propDirty=false;
+function setProp(id,shown){const p=GATHER.get(id);if(!p)return false;const t=p.t;if(!t.hid===!!shown)return true;
+  t.hid=!shown;if(t.solid)shown?addSolid(t.solid):dropSolid(t.solid);
+  if(t.sq){t.sq.key=null;propDirty=true}   // the next frame redraws its square of the map
+  for(const m of drawn[p.k]||[]){instSet(m,t.i);m.instanceMatrix.needsUpdate=true}
+  return true}
+// is it in the picture, and near enough to make out through the haze? (True for a hidden one too: its spot is in view.)
+const seenF=new THREE.Frustum(),seenM=new THREE.Matrix4(),seenS=new THREE.Sphere();
+function propSeen(id){const p=GATHER.get(id);if(!p||maze.on)return false;const h=p.h/2;
+  if(Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>150)return false;
+  camera.updateMatrixWorld();seenF.setFromProjectionMatrix(seenM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  seenS.center.set(p.x,p.y+h,p.z);seenS.radius=h*1.4;return seenF.intersectsSphere(seenS)}
 /* The far trees stand in squares of the map, so squares out of sight cost nothing, and use a light copy (<name>-far).
    Only the trees near the student are drawn in full. A kind's light copy loads once its trees come out of the fog,
    and the full one when the student gets close, so nobody downloads every region's trees at the start. */
 const groves=[],Q=48,NEAR=26,treeO=new THREE.Object3D();
-const treeMat=(t,size)=>{treeO.position.set(t[0],t[1]-.08,t[2]);treeO.rotation.set(0,t[4],0);treeO.scale.setScalar(t[3]*size);treeO.updateMatrix();return treeO.matrix};
-const treeMesh=(k,parts,n)=>{const m=new THREE.InstancedMesh(partOf(parts),propMat(k,parts),n);m.castShadow=m.receiveShadow=true;decor.add(m);return m};
+const treeMat=(t,size)=>{treeO.position.set(t[0],t[1]-.08,t[2]);treeO.rotation.set(0,t[4],0);treeO.scale.setScalar(t.hid?0:t[3]*size);treeO.updateMatrix();return treeO.matrix};
+const treeMesh=(k,parts,n)=>{const T=TREES[k.replace('-far','')],m=new THREE.InstancedMesh(partOf(parts),propMat(k,parts,T.tint),n);m.castShadow=m.receiveShadow=true;decor.add(m);return m};
 function farSwap(){for(const g of groves){const size=TREES[g.k].s;let d=1e9;
     for(const q of g.sq)d=Math.min(d,Math.hypot(Math.max(0,Math.abs(me.x-q.x)-Q/2),Math.max(0,Math.abs(me.z-q.z)-Q/2)));
-    if(d<195&&!g.far){g.far=1;prop(g.k+'-far',m=>{if(!m)g.noFar=1;else for(const q of g.sq){q.far=treeMesh(g.k+'-far',m,q.list.length);q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,size)));q.far.computeBoundingSphere();q.key=''}farSwap()})}
-    if((d<70||g.noFar)&&!g.near){g.near=1;prop(g.k,m=>{if(m){g.mesh=treeMesh(g.k,m,g.n);g.mesh.count=0;g.mesh.frustumCulled=false}else if(g.noFar)g.simple();farSwap()})}
+    if(d<195&&!g.far){g.far=1;prop((TREES[g.k].file||g.k)+'-far',m=>{if(!m)g.noFar=1;else for(const q of g.sq){q.far=treeMesh(g.k+'-far',m,q.list.length);q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,size)));q.far.computeBoundingSphere();q.key=''}farSwap()})}
+    if((d<70||g.noFar)&&!g.near){g.near=1;prop(TREES[g.k].file||g.k,m=>{if(m){g.mesh=treeMesh(g.k,m,g.n);g.mesh.count=0;g.mesh.frustumCulled=false}else if(g.noFar)g.simple();farSwap()})}
     if(!g.mesh)continue;
     let n=0,moved=false;
-    for(const q of g.sq){const near=[];q.list.forEach((t,i)=>{if(g.noFar||Math.hypot(t[0]-me.x,t[2]-me.z)<NEAR)near.push(i)});const key=near.join();
+    for(const q of g.sq){const near=[];q.list.forEach((t,i)=>{if(!t.hid&&(g.noFar||Math.hypot(t[0]-me.x,t[2]-me.z)<NEAR))near.push(i)});const key=near.join();
       if(key!==q.key){q.key=key;moved=true;if(q.far){q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,near.includes(i)?0:size)));q.far.instanceMatrix.needsUpdate=true}}
       q.near=near}
     if(moved){for(const q of g.sq)for(const i of q.near)g.mesh.setMatrixAt(n++,treeMat(q.list[i],size));g.mesh.count=n;g.mesh.instanceMatrix.needsUpdate=true}}}
-function grove(k,list,simple){const C={};for(const t of list){const i=Math.floor(t[0]/Q),j=Math.floor(t[2]/Q),c=i+','+j;(C[c]=C[c]||{x:(i+.5)*Q,z:(j+.5)*Q,list:[]}).list.push(t)}
+function grove(k,list,simple){const C={};for(const t of list){const i=Math.floor(t[0]/Q),j=Math.floor(t[2]/Q),c=i+','+j;(C[c]=C[c]||{x:(i+.5)*Q,z:(j+.5)*Q,list:[]}).list.push(t);t.sq=C[c]}
   groves.push({k,n:list.length,sq:Object.values(C),simple})}
 function buildDecor(){
-  decor.clear();groves.length=0;
+  decor.clear();groves.length=0;ORES.length=WOODS.length=BUSHES.length=0;GATHER.clear();
   // how wide each kind is on the ground, for size 1 (bushes, lava and leaves can be walked through)
-  const WIDE={rockD:.72,rockL:.55,crystal:.5,column:.45,lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
-  const P={};const add=(k,v)=>{(P[k]=P[k]||[]).push(v);
-    if(WIDE[k])solidC(v[0],v[2],WIDE[k]*v[3]);else if(k==='shelf')solidB(v[0],v[2],1.6*v[3],.6*v[3],v[4])};
+  const WIDE={crystal:.5,column:.45,lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
+  const P={},spots=[];const add=(k,v)=>{const L=P[k]=P[k]||[];v.i=L.length;L.push(v);spots.push([v[0],v[2]]);
+    if(WIDE[k])v.solid=solidC(v[0],v[2],WIDE[k]*v[3]);else if(k==='shelf')solidB(v[0],v[2],1.6*v[3],.6*v[3],v[4]);return v};
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     let placed=0,tries=0;const want=r==='a'?150:230;
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;if(camps.clear(x,z))continue;
       const y=heightAt(x,z),s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;
-      if(r==='g'){if(k<.85)add(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine',[x,y,z,s,rot]);else add('bush',[x,y+.3,z,s,rot])}
-      else if(r==='e'){if(k<.5)add('rockD',[x,y+.4*s,z,s*1.4,rot]);else if(k<.8)add('burnt',[x,y,z,s,rot]);else add('lava',[x,y+.05,z,s,rot])}
-      else if(r==='t'){if(k<.5)add('palm',[x,y,z,s,rot]);else if(k<.8)add('rockL',[x,y+.3*s,z,s,rot]);else add('bush',[x,y+.3,z,s*.8,rot])}
-      else if(r==='l'){if(k<.5)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.75)add('column',[x,y,z,s,rot]);else add('golden',[x,y,z,s,rot])}
-      else if(r==='s'){if(k<.45)add('snowpine',[x,y,z,s,rot]);else if(k<.63)add('frost',[x,y,z,s,rot]);else if(k<.83)add('rockL',[x,y+.3*s,z,s*1.3,rot]);else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
-      else if(r==='d'){if(k<.45)add('twisted',[x,y,z,s*1.1,rot]);else if(k<.75)add('mushroom',[x,y,z,s,rot]);else add('rockD',[x,y+.3,z,s,rot])}
-      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else add('lamp',[x,y,z,s,rot])}}}
+      if(ORES.some(o=>Math.hypot(o.x-x,o.z-z)<3))continue;   // room to stand around an ore rock and swing
+      // keep: list a thing so it can be found by its id, taken away and put back. h: how tall it is
+      const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
+        GATHER.set(id,{k,t:v,x,y,z,h});list.push({id,...more,x,y,z,s:h,rot})};
+      const wood=(n,q=s)=>keep(WOODS,n,add(n,[x,y,z,q,rot]),TREES[n].s*q,{kind:n,reg:r});
+      const bush=q=>keep(BUSHES,'bush',add('bush',[x,y+.3,z,q,rot]),1.2*q,{kind:'bush',reg:r});
+      // ore rocks are close to one size, so the metal sits where a pickaxe reaches
+      const ore=n=>{if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.6))return;const T=TREES[n],q=.85+(s-.7)*.35;keep(ORES,n,add(n,[x,y-.12,z,q,rot]),T.s*q,{ore:T.ore,reg:r,cut:T.cut})};
+      if(r==='g'){if(k<.85)wood(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine');else if(k<.9)bush(s);else if(k<.935)add('stone',[x,y,z,s,rot]);else ore('copper')}
+      else if(r==='e'){if(k<.26)add('basalt',[x,y,z,s*1.2,rot]);else if(k<.41)ore('obsidian');else if(k<.5)ore('iron');else if(k<.8)wood('burnt');else add('lava',[x,y+.05,z,s,rot])}
+      else if(r==='t'){if(k<.5)wood('palm');else if(k<.7)add('stone',[x,y,z,s,rot]);else if(k<.8)ore('silver');else bush(s*.8)}
+      else if(r==='l'){if(k<.4)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.5)ore('gold');else if(k<.75)add('column',[x,y,z,s,rot]);else wood('golden')}
+      else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)add('icestone',[x,y,z,s*1.1,rot]);else if(k<.83)ore('platinum');else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
+      else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)add('bogstone',[x,y,z,s,rot]);else ore('cobalt')}
+      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}}
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
     canopy:[new THREE.IcosahedronGeometry(1.35,0),mat('#3f8a3a',{flatShading:true}),1],
@@ -463,9 +507,9 @@ function buildDecor(){
     lamp:[new THREE.CylinderGeometry(.08,.1,2.6,6).translate(0,1.3,0),new THREE.MeshLambertMaterial({color:'#2a2a2a',emissive:'#ffcc66',emissiveIntensity:.2}),0],
   };
   for(const k in TREES)if(P[k]){const list=P[k];delete P[k];
-    grove(k,list,()=>TREES[k].simple.forEach(([n,h])=>inst(G[n][0],G[n][1],list.map(t=>[t[0],t[1]+h*t[3],t[2],t[3],t[4]]),1)))}
+    grove(k,list,()=>{drawn[k]=TREES[k].simple.map(([n,h])=>inst(G[n][0],G[n][1],list.map(t=>[t[0],t[1]+h*t[3],t[2],t[3],t[4]]),1,list))})}
   farSwap();
-  for(const k in P)inst(G[k][0],G[k][1],P[k],G[k][2]);
+  for(const k in P)drawn[k]=[inst(G[k][0],G[k][1],P[k],G[k][2])];
 }
 
 /* ---------- places ---------- */
@@ -792,6 +836,7 @@ function step(dt,now){
   camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
+  if(propDirty){propDirty=false;farSwap()}
   if(now-spotT>500){spotT=now;farSwap();loadTowns();for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
@@ -855,6 +900,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__rl3={ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
