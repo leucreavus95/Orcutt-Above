@@ -328,7 +328,8 @@ function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){co
 
 /* ---------- world ---------- */
 const rlAdj=id=>RL_EDGES.filter(e=>e[0]===id||e[1]===id).map(e=>e[0]===id?e[1]:e[0]);
-const rlRegOpen=(p,r)=>RL_REG[r].req.every(b=>p.clr[b]);
+// a region also stays open for anyone who has already been to a place in it, so adding a new region before it locks nobody out
+const rlRegOpen=(p,r)=>RL_REG[r].req.every(b=>p.clr[b])||RL_NODES.some(n=>n.reg===r&&p.vis[n.id]);
 function rlNodeOpen(p,id){return rlRegOpen(p,id[0])}
 function rlVisit(p,id){p.pos=id;p.vis[id]=1;p.seen[id]=1;rlAdj(id).forEach(a=>{p.seen[a]=1});rlQ(p,'visit',{node:id})}
 const rlStageXp=lv=>Math.round(25+lv*lv*2.2+lv*10);

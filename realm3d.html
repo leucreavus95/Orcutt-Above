@@ -14,7 +14,7 @@
   .msg{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);max-width:min(560px,90vw);padding:10px 16px;border-radius:12px;
     background:rgba(10,16,30,.82);border:1px solid rgba(255,255,255,.18);font:600 15px system-ui;text-align:center;opacity:0;transition:opacity .3s}
   .msg.on{opacity:1}
-  .mini{position:absolute;right:12px;bottom:12px;width:190px;height:136px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.35);
+  .mini{position:absolute;right:12px;bottom:12px;width:190px;height:169px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.35);
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
   .mini canvas{width:100%;height:100%}
   .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
@@ -26,7 +26,7 @@
   .stam.low i{background:#f2b33d}
   .stam.tired i{background:#e0604c}
   body.touch .keys{display:none}
-  @media(max-width:600px){.mini{width:118px;height:86px}}
+  @media(max-width:600px){.mini{width:118px;height:105px}}
   .stick{position:fixed;left:0;bottom:0;width:48%;height:58%;display:none;touch-action:none;pointer-events:auto}
   body.touch .stick{display:block}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
@@ -39,7 +39,7 @@
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
   <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · walk into places to open them</div>
-  <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="272"></canvas><i>MAP</i></div>
+  <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <div class="load" id="load">Building the Realm…</div>
@@ -66,7 +66,7 @@ if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.
 const S=0.18,CX=985,CY=665;
 const W2=(mx,my)=>[(mx-CX)*S,(my-CY)*S];
 const M2=(wx,wz)=>[wx/S+CX,wz/S+CY];
-const WORLD={x0:-215,x1:215,z0:-160,z1:160};
+const WORLD={x0:-215,x1:215,z0:-222.44,z1:160};
 
 /* ---------- small helpers ---------- */
 function seed(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
@@ -79,10 +79,10 @@ function vnoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,g=(
   const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return lerp(lerp(g(xi,yi),g(xi+1,yi),u),lerp(g(xi,yi+1),g(xi+1,yi+1),u),v)}
 const NODE=Object.fromEntries(D.nodes.map(n=>[n.id,n]));
 const REGK=Object.keys(D.regs);
-const HILL={g:1.1,e:3.2,t:.6,l:1.8,d:.5,a:.8};
+const HILL={g:1.1,e:3.2,t:.6,l:1.8,d:.5,s:2.4,a:.8};
 
 /* ---------- the land: a grid over the map saying land or sea, and whose region ---------- */
-const GC=6,GX0=-60,GY0=-140,GW=Math.ceil((2050-GX0)/GC),GH=Math.ceil((1480-GY0)/GC);
+const GC=6,GX0=-60,GY0=-488,GW=Math.ceil((2050-GX0)/GC),GH=Math.ceil((1480-GY0)/GC);
 const land=new Float32Array(GW*GH),regIdx=new Int8Array(GW*GH).fill(-1);
 (function buildLand(){
   const roads=D.edges.map(([a,b])=>[NODE[a],NODE[b]]);
@@ -190,7 +190,7 @@ function paintRoads(){if(!terrain)return;const a=terrain.geometry.attributes.col
 function buildTerrain(){
   roadPts=[];
   if(terrain){scene.remove(terrain);terrain.geometry.dispose()}
-  const w=WORLD.x1-WORLD.x0,d=WORLD.z1-WORLD.z0,sx=220,sz=164;
+  const w=WORLD.x1-WORLD.x0,d=WORLD.z1-WORLD.z0,sx=220,sz=196;
   const g=new THREE.PlaneGeometry(w,d,sx,sz);g.rotateX(-Math.PI/2);g.translate((WORLD.x0+WORLD.x1)/2,0,(WORLD.z0+WORLD.z1)/2);
   const pos=g.attributes.position,col=new Float32Array(pos.count*3),tc=new THREE.Color();
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),[mx,my]=M2(x,z),l=sampleLand(mx,my),h=heightAt(x,z);pos.setY(i,h);
@@ -228,7 +228,7 @@ function svgTex(key,svg,cb){
   img.src=file||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
 }
 function labelTex(text,sub,color){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=512;c.height=sub?150:100;
-  x.font='800 46px Georgia,serif';const w=Math.min(500,Math.max(x.measureText(text).width+48,sub?240:0));
+  x.font='700 30px system-ui';const sw=sub?Math.max(240,Math.min(480,x.measureText(sub).width)+36):0;x.font='800 46px Georgia,serif';const w=Math.min(508,Math.max(x.measureText(text).width+48,sw));
   x.fillStyle='rgba(12,16,28,.78)';const r=26,X=(512-w)/2,H=sub?132:84;x.beginPath();x.roundRect(X,8,w,H,r);x.fill();x.strokeStyle=color||'#ffd96a';x.lineWidth=4;x.stroke();
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,sub?52:50,480);
   if(sub){x.font='700 30px system-ui';x.fillStyle=color||'#ffd96a';x.fillText(sub,256,104,480)}
@@ -343,12 +343,14 @@ const HOUSES={
   'house-l2':{s:7.5,floor:0,  up:1,   w:.29,d:.26,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
   'house-d1':{s:7,  floor:.5, up:1.2, w:.31,d:.33,wall:'#8a6ac0',roof:'#4a2a9a'},   // mushroom
   'house-d2':{s:9,  floor:.22,up:1.4, w:.22,d:.18,wall:'#34384a',roof:'#3a2a52'},   // crooked house
+  'house-s1':{s:6.4,floor:.31,up:1.2, w:.43,d:.43,wall:'#5a3a26',roof:'#eef4fa'},   // snowy log cabin
+  'house-s2':{s:9.5,floor:.17,up:1.45,w:.29,d:.29,wall:'#8ec8ea',roof:'#eaf6ff'},   // ice dome
   'house-a1':{s:5.9,floor:.36,up:1.1, w:.47,d:.37,wall:'#c8a878',roof:'#a03a34'},   // library
   'house-a2':{s:6.2,floor:.45,up:1.35,w:.41,d:.41,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
 // [style, size, tint] of the three houses in each region's town
 const TOWNS={g:[['house-g1',1],['house-g2',1],['house-g3',1]],e:[['house-e1',1],['house-e2',1],['house-e2',.9,'#d8b49a']],
   t:[['house-t2',1],['house-t1',1],['house-t1',.94,'#ffd8b0']],l:[['house-l1',1],['house-l2',1],['house-l2',.9,'#ffe6b8']],
-  d:[['house-d1',1],['house-d2',1],['house-d1',.92,'#ffb0b8']],a:[['house-a1',1],['house-a2',1],['house-a2',.92,'#ffdcc0']]};
+  d:[['house-d1',1],['house-d2',1],['house-d1',.92,'#ffb0b8']],s:[['house-s1',1],['house-s2',1],['house-s1',.94,'#c8d4ff']],a:[['house-a1',1],['house-a2',1],['house-a2',.92,'#ffdcc0']]};
 const houseGeos={};
 function houseGeo(k,parts){if(houseGeos[k])return houseGeos[k];const H=HOUSES[k],g=houseGeos[k]=partOf(parts).clone();g.rotateY(H.turn!=null?H.turn:-Math.PI/2);
   const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setY(i,y<H.floor?y*H.up:y+H.floor*(H.up-1))}
@@ -371,7 +373,9 @@ const TREES={
   palm:    {s:4.4,w:.5,simple:[['palmT',0],['palmL',3.6]]},
   golden:  {s:4.2,w:.6,simple:[['trunk',0],['canopyL',2.1]]},
   twisted: {s:3.8,w:.9, simple:[['deadT',0]]},
-  mushroom:{s:3.4,w:.6,simple:[['stem',0],['cap',.9]]}};
+  mushroom:{s:3.4,w:.6,simple:[['stem',0],['cap',.9]]},
+  snowpine:{s:4.4,w:.45,simple:[['trunk',0],['pineS',1.4]]},
+  frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]}};
 /* The far trees stand in squares of the map, so squares out of sight cost nothing, and use a light copy (<name>-far).
    Only the trees near the student are drawn in full. A kind's light copy loads once its trees come out of the fog,
    and the full one when the student gets close, so nobody downloads every region's trees at the start. */
@@ -406,6 +410,7 @@ function buildDecor(){
       else if(r==='e'){if(k<.5)add('rockD',[x,y+.4*s,z,s*1.4,rot]);else if(k<.8)add('burnt',[x,y,z,s,rot]);else add('lava',[x,y+.05,z,s,rot])}
       else if(r==='t'){if(k<.5)add('palm',[x,y,z,s,rot]);else if(k<.8)add('rockL',[x,y+.3*s,z,s,rot]);else add('bush',[x,y+.3,z,s*.8,rot])}
       else if(r==='l'){if(k<.5)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.75)add('column',[x,y,z,s,rot]);else add('golden',[x,y,z,s,rot])}
+      else if(r==='s'){if(k<.45)add('snowpine',[x,y,z,s,rot]);else if(k<.63)add('frost',[x,y,z,s,rot]);else if(k<.83)add('rockL',[x,y+.3*s,z,s*1.3,rot]);else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
       else if(r==='d'){if(k<.45)add('twisted',[x,y,z,s*1.1,rot]);else if(k<.75)add('mushroom',[x,y,z,s,rot]);else add('rockD',[x,y+.3,z,s,rot])}
       else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else add('lamp',[x,y,z,s,rot])}}}
   const G={
@@ -413,6 +418,8 @@ function buildDecor(){
     canopy:[new THREE.IcosahedronGeometry(1.35,0),mat('#3f8a3a',{flatShading:true}),1],
     canopyL:[new THREE.IcosahedronGeometry(1.2,0),mat('#e8d47a',{flatShading:true}),1],
     pine:[new THREE.ConeGeometry(1.1,3.2,7).translate(0,1.6,0),mat('#2e6a3a',{flatShading:true}),1],
+    pineS:[new THREE.ConeGeometry(1.1,3.2,7).translate(0,1.6,0),mat('#dfeaf2',{flatShading:true}),1],
+    canopyS:[new THREE.IcosahedronGeometry(1.2,0),mat('#bfe0f5',{flatShading:true}),1],
     bush:[new THREE.IcosahedronGeometry(.6,0),mat('#4f9a44',{flatShading:true}),0],
     rockD:[new THREE.DodecahedronGeometry(.8,0),mat('#3a2a26',{flatShading:true}),1],
     rockL:[new THREE.DodecahedronGeometry(.6,0),mat('#9a9a8a',{flatShading:true}),1],
@@ -630,12 +637,12 @@ let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById
 
 /* ---------- minimap ---------- */
 const mini=document.getElementById('minic'),mx2=mini.getContext('2d'),MINI=document.createElement('canvas');
-function buildMini(){MINI.width=380;MINI.height=272;const x=MINI.getContext('2d'),id=x.createImageData(380,272);
-  for(let j=0;j<272;j++)for(let i=0;i<380;i++){const wx=lerp(WORLD.x0,WORLD.x1,i/379),wz=lerp(WORLD.z0,WORLD.z1,j/271),[mx,my]=M2(wx,wz),l=sampleLand(mx,my),r=regAt(mx,my),k=(j*380+i)*4;
+function buildMini(){MINI.width=380;MINI.height=338;const x=MINI.getContext('2d'),id=x.createImageData(380,338);
+  for(let j=0;j<338;j++)for(let i=0;i<380;i++){const wx=lerp(WORLD.x0,WORLD.x1,i/379),wz=lerp(WORLD.z0,WORLD.z1,j/337),[mx,my]=M2(wx,wz),l=sampleLand(mx,my),r=regAt(mx,my),k=(j*380+i)*4;
     let c;if(l<.5||!r)c=[38,90,130];else{const P=new THREE.Color(LANDC[r].hi);c=[P.r*255,P.g*255,P.b*255];if(!D.regs[r].open)c=c.map(v=>v*.4)}
     id.data[k]=c[0];id.data[k+1]=c[1];id.data[k+2]=c[2];id.data[k+3]=255}
   x.putImageData(id,0,0)}
-function drawMini(){const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*272;
+function drawMini(){const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*338;
   mx2.drawImage(MINI,0,0);
   for(const n of D.nodes){if(!n.seen)continue;const[x,z]=W2(n.x,n.y);mx2.fillStyle=n.done||n.clr?'#7adf9a':TYPE_C[n.t];mx2.beginPath();mx2.arc(sx(x),sz(z),n.t==='boss'?6:4,0,7);mx2.fill()}
   const px=sx(me.x),pz=sz(me.z),f=camYaw;mx2.save();mx2.translate(px,pz);mx2.rotate(-f+Math.PI);mx2.fillStyle='#fff';mx2.strokeStyle='#000';mx2.lineWidth=2;

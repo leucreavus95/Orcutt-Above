@@ -159,7 +159,8 @@ const RL_REG={
  t:{n:'Tidecrest Coast',el:'water',lv:'9–18',req:['g8'],pool:[['crab','water'],['slime','water'],['wisp','water'],['specter','water'],['drake','water'],['crab','fire']],tint:'#14507a',d:'Reefs and sunken ruins along a stormy shore.'},
  l:{n:'Lumen Spires',el:'light',lv:'19–30',req:['e8'],pool:[['wisp','light'],['owl','light'],['golem','light'],['specter','light'],['drake','light']],tint:'#8a7420',d:'Crystal towers that bend sunlight into song.'},
  d:{n:'Hollowmere',el:'dark',lv:'19–30',req:['t8'],pool:[['specter','dark'],['inkling','dark'],['wolf','dark'],['imp','dark'],['owl','dark']],tint:'#3a1f6b',d:'A misty bog where the Blank first seeped in.'},
- a:{n:'The Grand Archive',el:'light',lv:'31–45',req:['l8','d8'],pool:[['papergolem','light'],['papergolem','dark'],['inkling','dark'],['drake','fire'],['wisp','water'],['golem','wind'],['specter','light']],tint:'#5a4a3a',d:'The great library at the heart of the Realm.'}
+ s:{n:'Frostfall Heights',el:'water',lv:'28–34',req:['l8','d8'],pool:[['golem','water'],['wolf','water'],['owl','light'],['drake','water'],['specter','light'],['wisp','water']],tint:'#8fb0c8',d:'Snowfields so quiet that lost words freeze in the air.'},
+ a:{n:'The Grand Archive',el:'light',lv:'31–45',req:['s8'],pool:[['papergolem','light'],['papergolem','dark'],['inkling','dark'],['drake','fire'],['wisp','water'],['golem','wind'],['specter','light']],tint:'#5a4a3a',d:'The great library at the heart of the Realm.'}
 };
 const rlNode=(id,n,x,y,t,o)=>Object.assign({id,n,x,y,t,reg:id[0]},o||{});
 const RL_NODES=[
@@ -183,6 +184,10 @@ const RL_NODES=[
  rlNode('d3','Forgotten Crypt',170,180,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('d4','Moonless Path',420,170,'battle',{lv:24}),
  rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",770,215,'elite',{lv:28}),
  rlNode('d8','The Eraser Wraith',560,55,'boss',{lv:30,boss:['specter','dark','The Eraser Wraith']}),
+ rlNode('s0','Frostgate Pass',900,70,'battle',{lv:28}),rlNode('s1','Icicle Hollow',1060,60,'battle',{lv:29}),rlNode('s2','Hearthfrost',980,-60,'town'),
+ rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1130,-70,'battle',{lv:30}),
+ rlNode('s5','Aurora Shrine',850,-110,'shrine',{buff:['defP',3]}),rlNode('s6','Glacier Vault',1000,-210,'dungeon'),rlNode('s7','Howling Ridge',1230,-160,'elite',{lv:32}),
+ rlNode('s8','Frostfang the Snowbound',1130,-290,'boss',{lv:34,boss:['drake','water','Frostfang the Snowbound']}),
  rlNode('a0','Archive Steps',1000,830,'battle',{lv:31}),rlNode('a1','Hall of Records',890,700,'battle',{lv:33}),rlNode('a2','Scriptorium',1110,700,'town'),
  rlNode('a3','Vault of Lost Pages',1000,600,'chest',{loot:{gems:200,gold:20000,gear:'legendary'}}),rlNode('a4','Index Corridors',880,520,'battle',{lv:36}),
  rlNode('a5','Great Shrine',1120,520,'shrine',{buff:['hpP',3]}),rlNode('a6','Tower of Trials',1000,420,'tower'),rlNode('a7',"Librarian's Sentinel",900,340,'elite',{lv:41}),
@@ -197,10 +202,12 @@ const RL_EDGES=[
  ['e7','l0'],['t8','d0'],
  ['l0','l1'],['l0','l2'],['l1','l3'],['l1','l4'],['l2','l4'],['l2','l5'],['l3','l6'],['l4','l6'],['l4','l7'],['l5','l7'],['l7','l8'],['l6','l8'],
  ['d0','d1'],['d0','d2'],['d1','d3'],['d1','d4'],['d2','d4'],['d2','d7'],['d4','d5'],['d3','d6'],['d4','d6'],['d5','d8'],['d5','d7'],['d7','d8'],
+ ['s0','s1'],['s0','s2'],['s0','s5'],['s1','s2'],['s1','s3'],['s1','s4'],['s2','s5'],['s2','s6'],['s4','s6'],['s4','s7'],['s6','s8'],['s7','s8'],
+ ['d7','s0'],['l8','s3'],
  ['l3','a2'],['d7','a1'],
  ['a0','a1'],['a0','a2'],['a1','a3'],['a2','a3'],['a3','a4'],['a3','a5'],['a4','a7'],['a3','a6'],['a6','a8'],['a7','a8'],['a5','a8'],
 ];
-const RL_DUNGEON={g6:{el:'wind',sets:['swift','focus','vigor']},e6:{el:'fire',sets:['fury','blade','vampire']},t6:{el:'water',sets:['guard','endure','vigor']},l6:{el:'light',sets:['swift','blade','guard']},d6:{el:'dark',sets:['vampire','fury','focus']}};
+const RL_DUNGEON={g6:{el:'wind',sets:['swift','focus','vigor']},e6:{el:'fire',sets:['fury','blade','vampire']},t6:{el:'water',sets:['guard','endure','vigor']},l6:{el:'light',sets:['swift','blade','guard']},d6:{el:'dark',sets:['vampire','fury','focus']},s6:{el:'water',sets:['endure','focus','blade']}};
 const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',lv:22},{n:'Floor IV',lv:32},{n:'Floor V',lv:42}];
 
 /* ---------- quests ---------- */
@@ -220,6 +227,8 @@ const RL_QUESTS=[
  {id:'q13',at:'l2',n:'Dawnbringer',d:'Defeat the Gilded Arbiter atop the Spires.',goal:{t:'win',node:'l8',n:1},rw:{gems:300,gear:'legendary'}},
  {id:'q14',at:'d1',n:'Crypt Keeper',d:'Explore the Forgotten Crypt.',goal:{t:'visit',node:'d3',n:1},rw:{gold:8000}},
  {id:'q15',at:'d1',n:'Lanterns in the Dark',d:'Banish the Eraser Wraith.',goal:{t:'win',node:'d8',n:1},rw:{gems:300,gear:'legendary'}},
+ {id:'q18',at:'s2',n:'Cold Storage',d:'Something precious is locked in the ice. Find the Frozen Cache.',goal:{t:'visit',node:'s3',n:1},rw:{gold:8000}},
+ {id:'q19',at:'s2',n:'The Long Winter',d:'Climb to the peak and defeat Frostfang the Snowbound to open the Archive.',goal:{t:'win',node:'s8',n:1},rw:{gems:300,gear:'legendary'}},
  {id:'q16',at:'a2',n:'Climb the Tower',d:'Reach floor 10 of the Tower of Trials.',goal:{t:'tower',n:10},rw:{gems:250}},
  {id:'q17',at:'a2',n:'The Last Page',d:'Face the Blank and restore the Archive.',goal:{t:'win',node:'a8',n:1},rw:{gems:600,gear:'legendary'}},
 ];
