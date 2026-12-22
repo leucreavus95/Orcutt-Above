@@ -124,8 +124,8 @@ const rlKeyF=()=>matchMedia('(pointer:coarse)').matches?'':' (F)';
 function rlOpenHere(){if(typeof RLSC!=='undefined'&&RLSC.on||document.querySelector('.modal'))return false;
   const b=document.querySelector('.rl-npanel [data-a="rlChest"],.rl-npanel [data-a="rlCampChest"]');if(!b)return false;REALM_ACTIONS[b.dataset.a](b.dataset);return true}
 addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||ui.mode!=='student'||ui.sTab!=='realm'||(RL3.wrap&&RL3.wrap.style.display!=='none')||(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;rlOpenHere()});
-// a monster's card, with its name in the middle of the bottom edge
-const rlFoe=(id,el,reg,boss)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg})}<b>${esc(id==='root'?'Root':RL_MON[id].n)}</b></div>`;
+// a monster's card, with its name in the middle of the bottom edge. One word only: two lines would hide the face
+const rlFoe=(id,el,reg,boss)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg})}<b>${esc(id==='root'?'Root':RL_MON[id].n.split(' ')[0])}</b></div>`;
 function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
