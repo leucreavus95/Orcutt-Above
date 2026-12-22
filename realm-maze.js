@@ -34,8 +34,24 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
   const roomAt=(x,z)=>{const i=Math.floor((x-X0)/T),j=Math.floor(-z/T);for(const k in Z.M.rooms){const r=Z.M.rooms[k];if(i>=r.c*PITCH&&i<r.c*PITCH+N&&j>=r.r*PITCH&&j<r.r*PITCH+N)return k}return null};
   const walk=(x,z)=>{const c=Z.tiles.get(key(Math.floor((x-X0)/T),Math.floor(-z/T)));return c==='.'||c==='f'};
   const tile=(r,x,y)=>[wx(r.c*PITCH+x),wz(r.r*PITCH+N-1-y)];   // middle of a tile, counted from the room's top left
-  const stone=A.tiled('#7d8d84','paving',2.6,{flatShading:true}),moss=A.tiled('#64924e','grass',4,{flatShading:true}),floor=A.tiled('#9a927c','paving',4.6),slab=mat('#8d8672',{flatShading:true}),iron=mat('#3a3f48');
-  [stone,moss,iron].forEach(A.seeThrough);
+  const stone=A.tiled('#7d8d84','paving',2.6,{flatShading:true}),floor=A.tiled('#9a927c','paving',4.6),slab=mat('#8d8672',{flatShading:true}),iron=mat('#3a3f48');
+  const leafTex=new THREE.TextureLoader().load('models/realm/hedge.webp');leafTex.colorSpace=THREE.SRGBColorSpace;leafTex.wrapS=leafTex.wrapT=THREE.RepeatWrapping;leafTex.anisotropy=4;
+  const leaf=new THREE.MeshLambertMaterial({map:leafTex,vertexColors:true});
+  [stone,leaf,iron].forEach(A.seeThrough);
+  /* The hedge on one wall tile, added to L. open(a,b): does the hedge end on that side? Those edges are rounded and hang
+     over the stone; the others run straight on into the next tile. Leaves get darker toward the bottom. */
+  const hedge=(L,x,z,h,open)=>{const n0=L.p.length/3,E=[-1,-.72,.72,1],top=h+.4,o={w:open(-1,0),e:open(1,0),n:open(0,-1),s:open(0,1)};
+    const bump=(a,b)=>.05*Math.sin(a*2.3+b*1.1)+.04*Math.sin(b*3.1-a*.7);
+    const v=(a,y,b,u,w,c)=>{L.p.push(a,y,b);L.u.push(u/2.2,w/2.2);L.c.push(c,c,c);return L.p.length/3-1},quad=(a,b,c,d)=>L.i.push(a,b,c,a,c,d);
+    const T4=E.map((b,j)=>E.map((a,i)=>{const ex=(i===0&&o.w)||(i===3&&o.e),ez=(j===0&&o.n)||(j===3&&o.s),X=x+a*(ex?1.07:1),Z=z+b*(ez?1.07:1);return v(X,top+bump(X,Z)-(ex&&ez?.2:ex||ez?.12:0),Z,X,Z,ex||ez?.92:1.05)}));
+    for(let j=0;j<3;j++)for(let i=0;i<3;i++)quad(T4[j][i],T4[j+1][i],T4[j+1][i+1],T4[j][i+1]);
+    const skirt=(on,ids,dx,dz)=>{if(!on)return;let P=ids;for(const[y,k,c]of[[.17,.06,.72],[-.14,-.02,.42]]){const Q=ids.map(t=>{const X=L.p[t*3]+dx*k,Z=L.p[t*3+2]+dz*k;return v(X,h+y+bump(X*1.7,Z*1.7)*.6,Z,dx?Z:X,h+y,c)});
+      for(let i=0;i<3;i++)quad(P[i],Q[i],Q[i+1],P[i+1]);P=Q}};
+    skirt(o.s,T4[3],0,1);skirt(o.n,[...T4[0]].reverse(),0,-1);skirt(o.w,T4.map(q=>q[0]),-1,0);skirt(o.e,T4.map(q=>q[3]).reverse(),1,0);return n0};
+  const hedges=()=>({p:[],u:[],c:[],i:[]}),hedgeMesh=L=>{const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(L.u,2));q.setAttribute('color',new THREE.Float32BufferAttribute(L.c,3));q.setIndex(L.i);q.computeVertexNormals();return G(q,leaf,0,0,0)};
+  // a plain block of hedge, for the roofs over the secret rooms
+  const hedgeBox=(w,h,d,x,y,z)=>{const q=new THREE.BoxGeometry(w,h,d),a=q.attributes.position,n=q.attributes.normal,u=q.attributes.uv;for(let i=0;i<a.count;i++){const X=a.getX(i)+x,Y=a.getY(i)+y,Z=a.getZ(i)+z;n.getY(i)?u.setXY(i,X/2.2,Z/2.2):u.setXY(i,(n.getX(i)?Z:X)/2.2,Y/2.2)}
+    q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(a.count*3).fill(1.05),3));return G(q,leaf,x,y,z)};
 
   /* The gates: Albert's painted gate (models/realm/maze-gate.webp: twelve pillar stones, the lintel in three pieces, a strip
      of iron), wrapped on rounded blocks. The bars rise into the lintel and are cut off inside it. */
@@ -53,7 +69,9 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     for(const y of[.55,1.2,1.85,2.5])B.push(cell(new THREE.BoxGeometry(3.3,.13,.17).translate(0,y,0),0,512,512,64));
     const iron=new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(1.7,1.7,1.7)});iron.userData.key='gatebars';iron.onBeforeCompile=sh=>{sh.vertexShader='varying float vTop;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTop=(modelMatrix*vec4(position,1.)).y;');
       sh.fragmentShader='varying float vTop;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vTop>3.3)discard;\n#include <map_fragment>')};
-    return{frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(1.75,1.72,1.8)})),iron:A.seeThrough(iron)}})();
+    // the corner post: uneven stone below; the carved block and sloped cap are cut stone, like the gate's lintel
+    const post={rough:join([block(1.16,.46,1.16,0,.23,0,.06),block(.9,2.3,.9,0,1.5,0,.05)]),cut:join([cell(block(.96,.52,.96,0,2.82,0,.05),128,384,256,128),cell(block(1.22,.28,1.22,0,3.2,0,.06),0,384,128,128),cell(new THREE.ConeGeometry(.8,.3,4).rotateY(Math.PI/4).translate(0,3.47,0),384,384,128,128)])};
+    return{post,frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(1.75,1.72,1.8)})),iron:A.seeThrough(iron)}})();
 
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
     for(const k in M.rooms){const r=M.rooms[k];MAPS[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='B')Z.home.push([x,y]);if(c==='P')Z.plates.push([x,y]);if(c!=='#')Z.tiles.set(key(r.c*PITCH+x,r.r*PITCH+N-1-y),'BPS'.includes(c)?'.':c)}))}
@@ -64,14 +82,23 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
       if(kind)Z.doors[kind]={x:h?X0+(c*PITCH+N+at)*T:X0+(c*PITCH+4)*T,z:h?-(r*PITCH+4)*T:-(r*PITCH+N+at)*T,h,kind}}
     const walls=[],fl=[],pits=[],airy=[],seen=new Set();
     for(const[k,c]of Z.tiles){const[i,j]=k.split(',').map(Number);(c==='.'?fl:pits).push([i,j]);if(c==='f')airy.push([i,j]);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const q=key(i+a,j+b);if(!Z.tiles.has(q)&&!seen.has(q)){seen.add(q);walls.push([i+a,j+b])}}}
-    const o=new THREE.Object3D(),R=A.seed('maze'+id),W=new THREE.InstancedMesh(new THREE.BoxGeometry(T,1,T).translate(0,.5,0),stone,walls.length),C=new THREE.InstancedMesh(new THREE.BoxGeometry(T+.12,.3,T+.12),moss,walls.length);
-    walls.forEach(([i,j],n)=>{const h=2.5+R()*.9;o.rotation.set(0,0,0);o.position.set(wx(i),0,wz(j));o.scale.set(1,h,1);o.updateMatrix();W.setMatrixAt(n,o.matrix);o.position.y=h;o.scale.set(1,1,1);o.updateMatrix();C.setMatrixAt(n,o.matrix);W.setColorAt(n,new THREE.Color().setScalar(.8+R()*.25));A.solidB(wx(i),wz(j),T,T,0)});
-    W.castShadow=C.castShadow=W.receiveShadow=C.receiveShadow=true;W.frustumCulled=C.frustumCulled=false;g.add(W,C);
+    /* Walls stand in slabs of five tiles, each slab with its own height. The false wall counts as wall here, so nothing
+       about the hedge gives it away. */
+    const o=new THREE.Object3D(),R=A.seed('maze'+id),slabs={},wallH=(i,j)=>slabs[key(Math.floor((i+2)/5),Math.floor((j+1)/5))]??=2.4+R()*.6,isWall=new Set(walls.map(([i,j])=>key(i,j))),D0=Z.doors.crack,fake=D0?[0,1].map(n=>D0.h?[Math.floor((D0.x-X0)/T),Math.floor(-D0.z/T)-n]:[Math.floor((D0.x-X0)/T)-n,Math.floor(-D0.z/T)]):[];
+    const fakeKeys=fake.map(([i,j])=>key(i,j)),solid=(i,j)=>isWall.has(key(i,j))||fakeKeys.includes(key(i,j)),lower=(i,j)=>(a,b)=>!solid(i+a,j-b)||wallH(i+a,j-b)<wallH(i,j);
+    const secret=(i,j)=>['loft','hidden'].some(k=>{const q=M.rooms[k],a=i-q.c*PITCH,b=j-q.r*PITCH;return a>=-1&&a<=N&&b>=N-PITCH-2&&b<=PITCH+1});
+    const W=new THREE.InstancedMesh(new THREE.BoxGeometry(T,1,T).translate(0,.5,0),stone,walls.length),L=hedges(),posts=[];
+    walls.forEach(([i,j],n)=>{const h=wallH(i,j),x=wx(i),z=wz(j);o.rotation.set(0,0,0);o.position.set(x,0,z);o.scale.set(1,h,1);o.updateMatrix();W.setMatrixAt(n,o.matrix);W.setColorAt(n,new THREE.Color().setScalar(.92+R()*.1));A.solidB(x,z,T,T,0);hedge(L,x,z,h,lower(i,j));
+      // a post where the wall turns a corner into a room, but none near a secret room, where it would be a hint
+      const w=[-1,1].filter(a=>!solid(i+a,j)),q=[-1,1].filter(b=>!solid(i,j+b));if(w.length===1&&q.length===1&&Z.tiles.has(key(i+w[0],j+q[0]))&&!secret(i,j))posts.push([x+w[0]*.72,z-q[0]*.72])});
+    const H=hedgeMesh(L);W.castShadow=W.receiveShadow=true;W.frustumCulled=H.frustumCulled=false;g.add(W,H);
+    for(const[k,m]of[['rough',stone],['cut',gate.stone]]){const q=new THREE.InstancedMesh(gate.post[k],m,posts.length);posts.forEach(([x,z],n)=>{o.position.set(x,0,z);o.scale.set(1,1,1);o.rotation.set(0,n%4*Math.PI/2,0);o.updateMatrix();q.setMatrixAt(n,o.matrix)});q.castShadow=q.receiveShadow=true;q.frustumCulled=false;g.add(q)}
+    o.rotation.set(0,0,0);
     const F=new THREE.InstancedMesh(new THREE.BoxGeometry(T,.2,T),floor,fl.length);fl.forEach(([i,j],n)=>{o.position.set(wx(i),-.1,wz(j));o.scale.set(1,1,1);o.updateMatrix();F.setMatrixAt(n,o.matrix);F.setColorAt(n,new THREE.Color().setScalar(.92+R()*.12))});F.receiveShadow=true;F.frustumCulled=false;g.add(F);
     const base=new THREE.Mesh(new THREE.PlaneGeometry(260,260).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#2c3a33'}));base.position.set(X0+48,-.12,-48);g.add(base);
     for(const[i,j]of pits){const q=new THREE.Mesh(new THREE.PlaneGeometry(T,T).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#070a0e'}));q.position.set(wx(i),-.08,wz(j));g.add(q)}
     // secret rooms stay roofed over until they are found, so nobody spots them over the walls
-    Z.roofs=['loft','hidden'].map(k=>{const q=M.rooms[k],o2=k==='loft'?0:1,q2=G(new THREE.BoxGeometry(N*T,.4,(N+PITCH-N-o2)*T),moss,wx(q.c*PITCH+N/2-.5),3.1,-(q.r*PITCH+N/2-(PITCH-N-o2)/2)*T);q2.castShadow=false;g.add(q2);return q2});
+    Z.roofs=['loft','hidden'].map(k=>{const q=M.rooms[k],o2=k==='loft'?0:1,q2=hedgeBox(N*T,o2?1.2:.4,(N+PITCH-N-o2)*T,wx(q.c*PITCH+N/2-.5),o2?2.7:3.1,-(q.r*PITCH+N/2-(PITCH-N-o2)/2)*T);q2.castShadow=false;g.add(q2);return q2});
     // feathers that rest on nothing: the drop holds there
     Z.feathers=airy.map(([i,j],n)=>{const f=G(new THREE.ConeGeometry(.13,.62,5),new THREE.MeshLambertMaterial({color:'#dfeef0',emissive:'#31474c'}),wx(i)+(n%2?.3:-.25),.06,wz(j)+(n%3-1)*.25);f.rotation.set(1.5,0,n*1.7);f.scale.z=.3;g.add(f);return f});
     {const[bx,bz]=tile(M.rooms.bridge,3.5,6);for(const s of[-1,1])for(const y of[.6,1])g.add(G(new THREE.BoxGeometry(.06,.06,2.2),mat('#a8895a'),bx+s*1.9,y,bz))}
@@ -79,7 +106,7 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     for(const k in Z.doors){const d=Z.doors[k],p=new THREE.Group();p.position.set(d.x,0,d.z);if(d.h)p.rotation.y=Math.PI/2;
       if(k==='lock'||k==='mill'||k.startsWith('pk_')){d.up=1;const f=G(gate.frame,gate.stone,0,0,0),b=G(gate.bars,gate.iron,0,0,0);f.castShadow=f.receiveShadow=b.castShadow=true;f.position.copy(p.position);f.rotation.copy(p.rotation);g.add(f);p.add(b);
         for(const s of[-1,1])A.solidB(d.x+(d.h?0:s*1.98),d.z+(d.h?s*1.98:0),d.h?.9:.76,d.h?.76:.9,0);if(k==='lock')for(const s of[-1,1]){const q=G(new THREE.CylinderGeometry(.42,.42,.24,20).rotateX(Math.PI/2),mat('#b08a4a'),s*.69,1.55,0),e=G(new THREE.ConeGeometry(.15,.62,6).scale(1,1,.3),mat(s<0?'#fbf7ea':'#1d1a30'),0,0,.14),e2=e.clone();e2.position.z=-.14;q.add(e,e2);p.add(q)}}
-      else if(k==='crack')for(const s of[-1,1])p.add(G(new THREE.BoxGeometry(T,3,T),stone,s*T/2,1.5,0),G(new THREE.BoxGeometry(T+.12,.3,T+.12),moss,s*T/2,3,0));
+      else if(k==='crack'){p.rotation.y=0;const L=hedges();for(const[i,j]of fake){const x=wx(i)-d.x,z=wz(j)-d.z,h=wallH(i,j);p.add(G(new THREE.BoxGeometry(T,h,T),stone,x,h/2,z));hedge(L,x,z,h,lower(i,j))}p.add(hedgeMesh(L))}
       else{p.add(G(new THREE.BoxGeometry(4,3,.6),mat('#8a86a0',{flatShading:true}),0,1.5,0));for(const s of[-.7,.7])for(const f of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));e.position.set(s,1.9,f*.32);p.add(e)}}
       g.add(p);d.g=p}
     const P=Z.props,put=(k,q,x,z,s)=>{q.position.x=x;q.position.z=z;g.add(q);P[k]=q;if(s)A.solidC(x,z,s);return q};
