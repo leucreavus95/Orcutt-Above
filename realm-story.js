@@ -52,11 +52,12 @@ const rlIsCamp=id=>!!RL_CAMPS[id];
 /* ---------- labyrinths ----------
    Rooms sit on a grid (col,row), row 0 at the entrance. */
 const RL_MAZE={g6:{n:'Gale Hollow',cost:6,
-  rooms:{in:{c:0,r:0,n:'Entrance'},wind:{c:1,r:0,n:'Wind hall'},chest:{c:2,r:0,n:'Treasure'},nest:{c:0,r:1,n:'Owl nest'},guard:{c:1,r:1,n:'Guard room'},fire:{c:2,r:1,n:'Campfire'},
-    key:{c:0,r:2,n:'Feather key'},bridge:{c:1,r:2,n:'Rope bridge'},mill:{c:2,r:2,n:'Windmill'},gate:{c:3,r:2,n:'Locked gate'},hidden:{c:2,r:3,n:'Hidden room'},warden:{c:3,r:3,n:'Warden'}},
-  links:[['in','wind'],['in','nest'],['nest','key'],['key','bridge'],['wind','guard'],['guard','bridge'],['guard','fire'],['fire','mill'],['fire','chest','ask'],['mill','hidden','crack'],['mill','gate','lock'],['gate','warden','pack']],
+  rooms:{in:{c:0,r:0,n:'Entrance'},wind:{c:1,r:0,n:'Hall of wind'},wind2:{c:2,r:0,n:'Hall of wind'},guard:{c:3,r:0,n:'Guard room'},nest:{c:0,r:1,n:'Owl nest'},mill:{c:1,r:1,n:'Windmill'},fire:{c:2,r:1,n:'Campfire'},statues:{c:3,r:1,n:'Four stone owls'},
+    blocks:{c:0,r:2,n:'Heavy stones'},bridge:{c:1,r:2,n:'Over the drop'},chest:{c:2,r:2,n:'Treasure'},gate:{c:3,r:2,n:'Gate keepers'},loft:{c:1,r:3,n:'Secret: the feather loft'},hidden:{c:2,r:3,n:'Secret: the walled room'},warden:{c:3,r:3,n:'Warden'}},
+  // the third word is what closes the way: pk_ bars lift when that room's pack is beaten
+  links:[['in','nest'],['in','wind'],['wind','wind2'],['wind2','guard'],['guard','statues','pk_guard'],['fire','statues'],['mill','fire'],['fire','chest','ask'],['chest','hidden','crack'],['mill','bridge','mill'],['blocks','bridge','pk_bridge'],['bridge','loft'],['statues','gate','lock'],['gate','warden','pk_gate']],
   packs:{nest:{n:'Sleeping owls',lv:5,sleep:1,m:[['owl','wind'],['owl','wind'],['owl','wind']]},guard:{n:'Hollow guards',lv:5,m:[['wolf','wind'],['slime','wind'],['wolf','wind']]},
-    bridge:{n:'Bridge patrol',lv:5,walk:1,m:[['slime','water'],['owl','wind'],['wolf','wind']]},gate:{n:'Gate keepers',lv:6,m:[['golem','wind'],['owl','wind'],['treant','wind']]},
+    bridge:{n:'Bridge patrol',lv:5,m:[['slime','water'],['owl','wind'],['wolf','wind']]},gate:{n:'Gate keepers',lv:6,m:[['golem','wind'],['owl','wind'],['treant','wind']]},
     warden:{n:'The Gale Warden',lv:8,boss:1,m:[['owl','wind'],['owl','wind'],['owl','wind']]}}}};
 
 /* ---------- the main quest ---------- */
@@ -100,7 +101,14 @@ function rlSt(p){
   }
   return st}
 const rlCampSt=(p,id)=>{const c=rlSt(p).camp;return c[id]||(c[id]={k:{}})};
-const rlMazeSt=(p,id)=>{const c=rlSt(p).mz;return c[id]||(c[id]={k:{},hp:{},seen:{in:1}})};
+// what is done in a labyrinth. The puzzles are mixed anew each time: the song's order, and how the owls stand
+// (turning owl i also turns owl i+1, so mixing with the same moves always leaves a way back).
+function rlMazeNew(o){const song=['sun','leaf','moon','star'].map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),owl=[0,0,0,0];
+  [1,2,3,1+Math.floor(Math.random()*3)].forEach((n,i)=>{owl[i]=(owl[i]+n)%4;if(i<3)owl[i+1]=(owl[i+1]+n)%4});if(!owl[1]&&!owl[2])owl[2]=1;
+  return{v:2,k:{},hp:{},seen:{in:1},song,owl,seq:[],...o}}
+const rlMazeSt=(p,id)=>{const c=rlSt(p).mz,z=c[id];if(z&&z.v===2)return z;return c[id]=rlMazeNew(z&&z.paid?{paid:1,...(z.tier!=null?{tier:z.tier}:{})}:{})};
+// three verses that fit only one order
+const rlVerses=([a,b,c,d])=>[`The ${d} came last of all, when every other voice was still.`,`The ${a} was already gone when the ${b} arrived.`,`The ${c} would not come before the ${b} had been and gone.`];
 const rlTut=p=>{const t=rlSt(p).tut;return t==='done'?0:t||0};   // 1 to 5 while the tutorial runs
 // one cleared camp a day is taken back by monsters; it pays once
 function rlRetaken(p){const st=rlSt(p),day=rlDay();if(!st.raid||st.raid.d!==day){const L=Object.keys(RL_CAMPS).filter(id=>p.clr[id]);if(!L.length||st.main<1)return null;const r=rlSeed('raid'+day+(ui.sId||''));st.raid={d:day,id:L[Math.floor(r()*L.length)],c:0}}return st.raid.c?null:st.raid.id}
@@ -155,7 +163,7 @@ function rlCampWon(id){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id).len
 function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
   if(tier==null){p.clr[id]=(p.clr[id]||0)+1}
   else{p.clr[id]=(p.clr[id]||0)+1;p.clr[id+':'+tier]=1;const e=6+tier*6,g=rlGearNew(p,{r:rlDropRarity(RL_DUNGEON_TIERS[tier].lv,14+tier*4),set:rlRand(RL_DUNGEON[id].sets)});p.ess.any+=e;p.tomes++;if(res)res.items.push({k:'ess',el:'any',v:e},{k:'gear',g},{k:'tomes',v:1})}
-  rlQ(p,'dungeon',{node:id});rlQ(p,'win',{node:id});st.mz[id]={k:{},hp:{},seen:{in:1}};RL3.cmd={k:'mazeOut',id}}
+  rlQ(p,'dungeon',{node:id});rlQ(p,'win',{node:id});st.mz[id]=rlMazeNew();RL3.cmd={k:'mazeOut',id}}
 
 /* ---------- main steps and side quests ---------- */
 function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
@@ -203,16 +211,27 @@ function rlFoldFight(right){const s=S(ui.sId),p=P_(),w=rlMonUnit('wolf','fire',5
 /* ---------- labyrinth: what the student does inside ---------- */
 function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg:m}};
   if(act==='see'){if(z.seen[arg])return{ok:false};z.seen[arg]=1;rlSave(ui.sId);return{ok:true}}
-  if(act==='key'){if(z.key)return{ok:false};z.key=1;return done('You found the feather key. It opens the locked gate past the windmill.')}
-  if(act==='mill'){if(z.mill)return{ok:false};z.mill=1;return done('The windmill turns. The wind drops, and cold air whistles through a crack in the wall.')}
-  if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The cracked wall crumbles. A hidden room!')}
-  if(act==='lock'){if(!z.key)return{ok:false,msg:'Locked. The keyhole is shaped like a feather.'};if(z.open)return{ok:false};z.open=1;return done('The feather key turns. The gate is open.')}
-  if(act==='fire'){if(z.fire)return{ok:false};z.fire=1;for(const h of p.team)z.hp[h]=Math.min(1,(z.hp[h]==null?1:z.hp[h])+.8);return done('Your team rests by the fire and feels much better. If you lose, you wake up here.')}
+  if(act==='verse'){const first=!z['v'+arg];z['v'+arg]=1;const t='“'+rlVerses(z.song)[arg]+'”';if(first){rlSave(ui.sId);rl3dPush()}return{ok:true,msg:t,ms:7000}}
+  if(act==='turn'){if(z.free_black)return{ok:false};z.owl[arg]=(z.owl[arg]+1)%4;if(arg<3)z.owl[arg+1]=(z.owl[arg+1]+1)%4;z.turns=(z.turns||0)+1;
+    if(z.owl.every(v=>!v)){z.free_black=1;return done('All four owls look at the feather. Its cage sinks into the floor.')}
+    rlSave(ui.sId);rl3dPush();return{ok:true,msg:z.turns===16?'Dot whispers: “When you turn one, the next one along the line turns too. Start with the first owl.”':z.turns===1?'The owl grinds round, and so does another. What are they meant to look at?':''}}
+  if(act==='chime'){if(z.mill)return{ok:false};if(z.seq.includes(arg))return{ok:false,msg:'That one is already ringing.'};z.seq.push(arg);
+    const got=[0,1,2].filter(i=>z['v'+i]).length;
+    if(z.seq.length<4){rlSave(ui.sId);rl3dPush();return{ok:true}}
+    if(z.seq.every((k,i)=>k===z.song[i])){z.mill=1;return done('The song is right! The windmill turns, the wind drops, and somewhere bars are pulled up.')}
+    z.seq=[];z.miss=(z.miss||0)+1;for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-.08);
+    return done('Wrong song. A cold gust hits your team, and the chimes fall silent. '+(got<3?`You have found ${got} of 3 verses. The tablets tell the order.`:z.miss>2?'Dot whispers: “Start with the verse about who came last.”':'Read your verses again.'))}
+  if(act==='stones'){z.back=(z.back||0)+1;return{ok:true,msg:z.back===2?'Dot whispers: “A stone in a corner is stuck there. Bring one up each side.”':'The stones slide back to where they were.'}}
+  if(act==='free'){if(z['free_'+arg])return{ok:false};z['free_'+arg]=1;return done('Both plates click. The cage around the white feather sinks into the floor.')}
+  if(act==='take'){if(z[arg]||!z['free_'+arg])return{ok:false};z[arg]=1;const both=z.white&&z.black;return done(`You found the ${arg} feather. `+(both?'You have both feathers now. They open the gate past the stone owls.':'The gate needs two feathers.'))}
+  if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The stones give way. A secret room!')}
+  if(act==='lock'){if(!z.white||!z.black)return{ok:false,msg:z.white||z.black?'Two keyholes, shaped like feathers. You have one feather.':'Two keyholes, shaped like feathers: one white, one black.'};if(z.open)return{ok:false};z.open=1;return done('Both feathers turn. The gate is open.')}
+  if(act==='fire'){const w=Object.keys(z.k).length;if(z.fire&&z.rest===w)return{ok:false};z.fire=1;z.rest=w;for(const h of p.team)z.hp[h]=Math.min(1,(z.hp[h]==null?1:z.hp[h])+.8);return done('Your team rests by the fire and feels much better. If you lose, you wake up here. You can rest again after each fight you win.')}
   if(act==='ask'){if(z.door)return{ok:false};if(z.ask)return{ok:false,msg:'The door is asleep. It will ask again after your next win.'};
     const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);
     rlScene({q,end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});z.door=1}else z.ask=1;rlSave(ui.sId);rl3dPush();rl3dSay(ok?'The stone door grinds open.':'Wrong. The door falls asleep until your next win.')}});rlSceneShow();return{ok:true}}
-  if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{gems:z.tier==null?40:10,tomes:1,gold:1000*(t+1)}:{gold:250*(t+1)};
-    if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'Hidden room':'Treasure room',s:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+  if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{gems:z.tier==null?40:10,tomes:1,gold:1000*(t+1)}:arg==='loft'?{gear:z.tier==null?'epic':'rare',set:'thornwood',gems:z.tier==null?30:10}:{gold:250*(t+1)};
+    if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'The walled room':arg==='loft'?'The feather loft':'Treasure room',s:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':arg==='loft'?'A note under the chest: “I walked on air to hide this. The owls laughed at me.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
   return{ok:false}}
 const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
 
@@ -266,7 +285,7 @@ Object.assign(REALM_ACTIONS,{
   rlMazeIn(d){const p=P_(),M=RL_MAZE[d.v],z=rlMazeSt(p,d.v),c=rlCfg(),R=rlUI();if(!M||!(rlSt(p).flags.key||p.clr[d.v]))return;
     if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=R.tier;rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){R.node=null;RL3.cmd={k:'maze',id:d.v,at:z.fire?'fire':'in'};rl3dPush();rl3dPanel();try{RL3.f.focus()}catch(e){}}
-    else{const nx=['guard','bridge','gate','warden'].find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
+    else{const nx=['nest','guard','bridge','gate','warden'].find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
   rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}rlUI().v='world';rlUI().node=N.at;if(rlUI().flat||!rl3dCan()){if(p.pos!==N.at&&p.seen[N.at])rlTravel(S(ui.sId),p,N.at);else render()}else render()},
 });
 addEventListener('keydown',e=>{if(!RLSC.on||!RLSC.el||RLSC.el.style.display==='none')return;if(e.key==='Enter'&&document.activeElement&&RLSC.el.contains(document.activeElement))return;
@@ -289,7 +308,7 @@ rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getEleme
   if(RL_MAZE[n.id]){const M=RL_MAZE[n.id],z=rlMazeSt(p,n.id),R=rlUI(),key=rlSt(p).flags.key||p.clr[n.id];
     if(!key)return rlPanelWrap(n,'Labyrinth','<p>A stone door with a heavy lock.</p><p class="muted">Captain Briar has the key, in the stronghold at Bramble Thicket.</p>');
     const again=p.clr[n.id]&&!z.paid,beaten=Object.keys(z.k).length;
-    return rlPanelWrap(n,'Labyrinth',`${p.clr[n.id]?'<p>The labyrinth has filled up again, and it goes deeper now.</p>':'<p>Twelve rooms, one way to the Warden, and a wind that pushes back.</p>'}<p class="muted">Your team’s health carries over from fight to fight. Look for a campfire. You can leave at any time and come back.</p>
+    return rlPanelWrap(n,'Labyrinth',`${p.clr[n.id]?'<p>The labyrinth has filled up again, and it goes deeper now.</p>':'<p>Fifteen rooms, three old puzzles, and a wind nobody can outrun. Two of the rooms are secret.</p>'}<p class="muted">Your team’s health carries over from fight to fight. Look for a campfire. You can leave at any time and come back.</p>
      ${again?`<div class="rl-tiers">${RL_DUNGEON_TIERS.map((q,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${q.n} · Lv ${q.lv}</button>`}).join('')}</div>`:''}${z.paid?`<p class="good">You are part way through: ${beaten} of ${Object.keys(M.packs).length} packs beaten.</p>`:''}
      <button class="btn pri" data-a="rlMazeIn" data-v="${n.id}" ${!z.paid&&c.energy&&en<M.cost?'disabled':''}>${z.paid?'Go back in':`Enter · ${RL_ICON.energy}${M.cost}`}</button>`)}
   let h=_rlNodePanel(s,p,n);
@@ -312,7 +331,7 @@ rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.a
   const at=n?[n.x,n.y]:RL_TUTP[N.at],mon=(m,o)=>({id:m[0],el:m[1],svg:rl3dSvg('m'+m[0]+m[1]+(o||''),()=>rlMonSVG(m[0],m[1],o==='b',{stage:true,elite:o==='e'}))});
   const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
     camps[id]={r:Q.r,tower:Q.tower,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
-  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,rooms:M.rooms,links:M.links,st:z,hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
+  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,rooms:M.rooms,links:M.links,st:z,verses:rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
   d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1]},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,svg:rl3dSvg('c-'+k,()=>rlCastSVG(k))})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;
