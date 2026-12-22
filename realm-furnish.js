@@ -6,7 +6,7 @@
    ================================================================ */
 const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
 /* A: {THREE, P, HOUSES, STOREY, model, scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k)} */
-import {sample,rig} from './realm-moves.js?v=202612222339';
+import {sample,rig} from './realm-moves.js?v=202612222342';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -27,6 +27,7 @@ export function makeFurnish(A){
   /* ---------- where a piece may stand ---------- */
   // ground that stays free: the way in, and every flight of stairs with a step before and after it. [x0,x1,z0,z1,why]
   function kept(b,f){const H=HOUSES[b.k],s=b.s,z=H.room[2]*s+H.room[1]*s,X=H.door[0]*s,W=H.door[1]*s,out=[];if(!f)out.push([X-W-.1,X+W+.1,z-1.5,z+1,'Keep the way to the door free.']);
+    if(!f&&H.back){const[u,w]=H.back,e=H.room[2]*s-H.room[1]*s;out.push([(-u-w)*s-.1,(w-u)*s+.1,e-1,e+1.5,'Keep the way to the door free.'])}
     (H.stairs||[]).forEach(([a,c,w],k)=>{if(k!==f&&k!==f-1)return;const i=Math.abs(c[0]-a[0])>Math.abs(c[1]-a[1])?0:1,d=Math.sign(c[i]-a[i]),u=k===f?[a[i]-d*1.1,c[i]]:[a[i],c[i]+d*1.1],v=[a[1-i]-w/2-.15,a[1-i]+w/2+.15],m=[Math.min(...u),Math.max(...u)];out.push([...(i?[...v,...m]:[...m,...v]),'Keep the stairs free.'])});return out}
   // keeps a piece inside the walls, and lets it stick to a wall that is near
   function within(b,o){const H=HOUSES[b.k],[w,d]=size(o),rx=H.room[0]*b.s-w/2-.03,rz=H.room[1]*b.s-d/2-.03,cz=H.room[2]*b.s,stick=(v,r)=>{v=clamp(v,-r,r);return r-Math.abs(v)<.22?Math.sign(v)*r:v};
