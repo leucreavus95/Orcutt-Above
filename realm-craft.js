@@ -112,7 +112,7 @@ function rlBenchHTML(s,p){
     <div><p class="muted">Main stat</p><div class="row">${RL_SLOTS[M.s].main.map(k=>`<button class="pill" data-a="rlBenchMain" data-v="${k}" aria-pressed="${M.m===k}">${rlSt1(k,RL_GSTAT[k].main[0])}</button>`).join('')}</div></div>
     <button class="btn pri" data-a="rlBenchGo" ${can?'':'disabled'}>Craft</button></div>
    <div class="rl-bset">${rlSetBonus(set)}<p class="muted">Good for: ${S1.for}</p></div></div>`}
-// everything the student is carrying, on the Gear tab
+// everything the student is carrying, in the inventory
 function rlMatsHTML(p){const L=[];for(const k in RL_MAT){if(p.ref[k])L.push([k,1,p.ref[k]]);if(p.mat[k])L.push([k,0,p.mat[k]])}
   return`<details class="panel rl-mats"${rlUI().matsOpen?' open':''}><summary data-a="rlMatsOpen"><b>Materials</b> <span class="muted">Bag ${rlBagUsed(p)} of ${RL_BAG}. Craft with them at the workbench in any town.</span></summary><div class="rl-matgrid">${L.map(([k,ref,n])=>`<div class="rl-mat" title="${esc(rlMatFrom(k))}">${rlMatIcon(k,ref)}<b class="num">${n}</b><span>${esc(rlMatName(k,ref))}</span></div>`).join('')||'<p class="muted">Nothing yet. Enemies leave parts, bosses leave cores, and wood, ore and plants come from the lands around you.</p>'}</div></details>`}
 // the extra buttons on a battle gear piece

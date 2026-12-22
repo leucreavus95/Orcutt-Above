@@ -18,7 +18,7 @@
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
   .mini canvas{width:100%;height:100%}
   .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
-  .keys{position:absolute;left:12px;bottom:12px;font:600 12px system-ui;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
+  .keys{position:absolute;left:12px;bottom:84px;font:600 12px system-ui;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
   .stam{position:absolute;bottom:44px;left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui;text-shadow:0 1px 4px #000}
   .stam.on{opacity:1}
   .stam div{height:12px;margin-top:4px;border-radius:7px;overflow:hidden;background:rgba(10,16,30,.75);border:2px solid rgba(255,255,255,.55);box-sizing:border-box}
@@ -44,7 +44,7 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to gather, open chests and use things · walk into places to open them</div>
+  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to gather, open chests and use things · Esc for the menu</div>
   <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
@@ -54,9 +54,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220339';
-import {makeMaze} from './realm-maze.js?v=202612220339';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220339';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220357';
+import {makeMaze} from './realm-maze.js?v=202612220357';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220357';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -394,7 +394,7 @@ function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.t
 // after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
 function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
 const glbCache={};
-function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
+function modelKey(t){const m=t&&t.img&&/art\/(?:3d\/)?([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
 // the clips start one frame late, which held the first pose for a moment each time a walk looped
 function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
 function loadModel(k,cb){let c=glbCache[k];
@@ -855,9 +855,10 @@ document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.ope
 /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
 const useB=document.getElementById('use');let useF=null,useT='';
 function offer(t,f){useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
-function doUse(){if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
+function doUse(){if(!visible)return;if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
   if(still())return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
 useB.onclick=doUse;useB.addEventListener('pointerdown',()=>{if(gather.on)doUse()});   // a swing counts from the touch, not the release
+addEventListener('keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&B.menuKey&&B.menuKey(e.code))e.preventDefault()});   // the menus belong to the page around this one
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)doUse()});
 
 /* ---------- messages ---------- */
@@ -910,7 +911,8 @@ window.__rlUpdate=nd=>{
   if(D.lastWild){const w=wild.find(q=>q.key===D.lastWild.key);if(w){if(D.lastWild.won){w.gone=performance.now()+90000;w.g.visible=false}else{w.cd=5;w.st='roam';knock(w)}}}
 };
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
-function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
+function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();
+  else if(c.k==='go'){if(maze.on)maze.leave();if(camps.has(c.id))camps.toGate(c.id);else{const n=NODE[c.id],[x,z]=W2(n.x+30,n.y+20);moveTo(x,z,Math.atan2(-30,-20))}}else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
   else if(c.k==='back'){const n=NODE.g0,[x,z]=W2(n.x+12,n.y+4);moveTo(x,z,Math.PI/2)}}
 let visible=true;window.__rlVisible=v=>{visible=!!v;if(v){for(const k in keys)keys[k]=false;last=performance.now()}};
 

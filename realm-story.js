@@ -120,14 +120,14 @@ function rlPackUnits(q,lvUp){const L=q.lv+(lvUp||0);
   return q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u})}
 const rlTeamUnits=p=>p.team.filter(id=>p.heroes[id]).map(id=>rlHeroUnit(p,id));
 function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||!C)return{ok:false};
-  if(!p.team.length)return{ok:false,msg:'Add creatures to your team first (Creatures tab).'};
+  if(!p.team.length)return{ok:false,msg:'Add champions to your team first (press C).'};
   const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
   const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),up=st.re?Math.max(0,rlTeamLv(p)-lv):0;
   rlUI().node=null;
   rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:'wind',loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p),packs.map(q=>rlPackUnits(q,up)),{first:how==='sneak'?'a':how==='horn'?'e':null});
   return{ok:true}}
 const rlTeamLv=p=>p.team.length?Math.round(p.team.reduce((a,id)=>a+(p.heroes[id]?p.heroes[id].lv:1),0)/p.team.length):1;
-function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add creatures to your team first.'};
+function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add champions to your team first.'};
   const up=z.tier!=null?RL_DUNGEON_TIERS[z.tier].lv-6:0,team=rlTeamUnits(p);team.forEach(u=>{u.hp0=z.hp[u.id]==null?1:z.hp[u.id]});
   rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:'wind',loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlPackUnits(q,up)],{first:how==='sneak'?'a':null});
   return{ok:true}}
@@ -292,7 +292,7 @@ Object.assign(REALM_ACTIONS,{
     if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=R.tier;rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){R.node=null;RL3.cmd={k:'maze',id:d.v,at:z.fire?'fire':'in'};rl3dPush();rl3dPanel();try{RL3.f.focus()}catch(e){}}
     else{const nx=['nest','guard','bridge','gate','warden'].find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
-  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}rlUI().v='world';rlUI().node=N.at;if(rlUI().flat||!rl3dCan()){if(p.pos!==N.at&&p.seen[N.at])rlTravel(S(ui.sId),p,N.at);else render()}else render()},
+  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'&&p.pos!==N.at&&p.seen[N.at]){rlTravel(S(ui.sId),p,N.at);return}rlUI().v='world';rlUI().node=N.at;if(rlUI().flat||!rl3dCan()){if(p.pos!==N.at&&p.seen[N.at])rlTravel(S(ui.sId),p,N.at);else render()}else render()},
 });
 addEventListener('keydown',e=>{if(!RLSC.on||!RLSC.el||RLSC.el.style.display==='none')return;if(e.key==='Enter'&&document.activeElement&&RLSC.el.contains(document.activeElement))return;
   if(e.key===' '||e.key==='Enter'){const b=RLSC.el.querySelector('[data-a="rlScNext"]');if(b){e.preventDefault();REALM_ACTIONS.rlScNext()}}},true);
