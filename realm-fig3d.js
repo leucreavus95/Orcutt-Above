@@ -71,7 +71,7 @@ function tagAt(F,dt){const[W,H,fx,fy]=F.view,X=v=>(v.project(cam).x+1)/2*W+120-f
   for(const b of F.mass){x+=X(b.getWorldPosition(_p));n++}
   if(n)x/=n;else x=120;if(F.head)x=(x+X(F.head.bone.getWorldPosition(_p)))/2;
   for(const[o,i]of F.crown){o.getVertexPosition(i,_p);X(_p.applyMatrix4(o.matrixWorld));y=Math.min(y,Y(_p))}
-  if(F.api.firePos&&!F.dead)y=Math.min(y,Y(F.api.firePos(_p,.26)));   // above a candle's flame
+  if(F.api.firePos&&!F.dead)y=Math.min(y,Y(F.api.firePos(_p,.26).project(cam)));   // above a candle's flame
   if(y>1e8)y=6;const T=F.tag;if(T){const k=1-Math.exp(-dt*24);T[0]+=(x-T[0])*k;T[1]+=(y-T[1])*k}else F.tag=[x,y]}
 // the middle of his feet while he stands: some idles stand a step away from the origin, and he should be on his spot
 function feet(root,top){const b=new THREE.Box3();root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
