@@ -34,7 +34,7 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
   const roomAt=(x,z)=>{const i=Math.floor((x-X0)/T),j=Math.floor(-z/T);for(const k in Z.M.rooms){const r=Z.M.rooms[k];if(i>=r.c*PITCH&&i<r.c*PITCH+N&&j>=r.r*PITCH&&j<r.r*PITCH+N)return k}return null};
   const walk=(x,z)=>{const c=Z.tiles.get(key(Math.floor((x-X0)/T),Math.floor(-z/T)));return c==='.'||c==='f'};
   const tile=(r,x,y)=>[wx(r.c*PITCH+x),wz(r.r*PITCH+N-1-y)];   // middle of a tile, counted from the room's top left
-  const stone=mat('#6f8078',{flatShading:true}),moss=mat('#5d8a4c',{flatShading:true}),slab=mat('#8d8672',{flatShading:true}),iron=mat('#3a3f48');
+  const stone=A.tiled('#7d8d84','paving',2.6,{flatShading:true}),moss=A.tiled('#64924e','grass',4,{flatShading:true}),floor=A.tiled('#9a927c','paving',4.6),slab=mat('#8d8672',{flatShading:true}),iron=mat('#3a3f48');
   [stone,moss,iron].forEach(A.seeThrough);
 
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
@@ -49,7 +49,7 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     const o=new THREE.Object3D(),R=A.seed('maze'+id),W=new THREE.InstancedMesh(new THREE.BoxGeometry(T,1,T).translate(0,.5,0),stone,walls.length),C=new THREE.InstancedMesh(new THREE.BoxGeometry(T+.12,.3,T+.12),moss,walls.length);
     walls.forEach(([i,j],n)=>{const h=2.5+R()*.9;o.rotation.set(0,0,0);o.position.set(wx(i),0,wz(j));o.scale.set(1,h,1);o.updateMatrix();W.setMatrixAt(n,o.matrix);o.position.y=h;o.scale.set(1,1,1);o.updateMatrix();C.setMatrixAt(n,o.matrix);W.setColorAt(n,new THREE.Color().setScalar(.8+R()*.25));A.solidB(wx(i),wz(j),T,T,0)});
     W.castShadow=C.castShadow=W.receiveShadow=C.receiveShadow=true;W.frustumCulled=C.frustumCulled=false;g.add(W,C);
-    const F=new THREE.InstancedMesh(new THREE.BoxGeometry(T*.97,.2,T*.97),slab,fl.length);fl.forEach(([i,j],n)=>{o.position.set(wx(i),-.1+R()*.03,wz(j));o.scale.set(1,1,1);o.updateMatrix();F.setMatrixAt(n,o.matrix);F.setColorAt(n,new THREE.Color().setScalar(.72+R()*.3))});F.receiveShadow=true;F.frustumCulled=false;g.add(F);
+    const F=new THREE.InstancedMesh(new THREE.BoxGeometry(T,.2,T),floor,fl.length);fl.forEach(([i,j],n)=>{o.position.set(wx(i),-.1,wz(j));o.scale.set(1,1,1);o.updateMatrix();F.setMatrixAt(n,o.matrix);F.setColorAt(n,new THREE.Color().setScalar(.92+R()*.12))});F.receiveShadow=true;F.frustumCulled=false;g.add(F);
     const base=new THREE.Mesh(new THREE.PlaneGeometry(260,260).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#2c3a33'}));base.position.set(X0+48,-.12,-48);g.add(base);
     for(const[i,j]of pits){const q=new THREE.Mesh(new THREE.PlaneGeometry(T,T).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#070a0e'}));q.position.set(wx(i),-.08,wz(j));g.add(q)}
     // secret rooms stay roofed over until they are found, so nobody spots them over the walls
