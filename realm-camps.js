@@ -6,10 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221900';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221900';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221900';
-import {shelvesOf} from './realm-shelves.js?v=202612221900';
+import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221912';
+import {fuse} from './realm-light.js?v=202612221912';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221912';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221912';
+import {shelvesOf} from './realm-shelves.js?v=202612221912';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -29,7 +30,7 @@ export function placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:house}){
 export function makeCamps(A,spots){
   const{THREE,scene,mat,me,say,B}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=true;q.receiveShadow=true;return q};
   const wood=mat('#7a5634',{flatShading:true}),dark=mat('#4a3424',{flatShading:true});
-  [wood,dark].forEach(A.seeThrough);A.campMat=campMats(A);
+  [wood,dark].forEach(A.seeThrough);A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));
   const flame=()=>{const f=new THREE.Group();f.add(new THREE.Mesh(new THREE.ConeGeometry(.42,1.1,7),new THREE.MeshBasicMaterial({color:'#ff8a2a'})),new THREE.Mesh(new THREE.ConeGeometry(.22,.7,6),new THREE.MeshBasicMaterial({color:'#ffe07a'})));f.children[0].position.y=.55;f.children[1].position.y=.42;f.children[1].scale.setScalar(1.15);return f};
   const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
   const sign=(t,s,c,w)=>{const L=A.labelTex(t,s,c),q=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));q.scale.set(w,w/L.a,1);q.renderOrder=5;return q};
@@ -134,7 +135,7 @@ export function makeCamps(A,spots){
      student, the whole camp comes. Only eyes show where a pack is looking this way. */
   const NIGHT=A.camera?darkOf(A):null,MINE=4.3,POST=6.2,EMBER=3.7,CREEP=.85,DIM=4.8,TURN=2.2,HEED=9.5;
   function lampPost(lit){const g=new THREE.Group(),iron=mat('#3a3744',{flatShading:true}),o=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:'#ffd98a'}));g.add(G(new THREE.CylinderGeometry(.24,.34,.3,6),iron,0,.15,0),G(new THREE.CylinderGeometry(.07,.1,2.3,6),iron,0,1.3,0),G(new THREE.CylinderGeometry(.3,.2,.1,6),iron,0,2.42,0),G(new THREE.ConeGeometry(.36,.34,6),iron,0,3.12,0));
-    for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;g.add(G(new THREE.CylinderGeometry(.025,.025,.5,4),iron,Math.sin(a)*.24,2.7,Math.cos(a)*.24))}o.position.y=2.7;o.scale.y=1.4;g.add(o);g.userData.o=o;o.visible=!!lit;return g}
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;g.add(G(new THREE.CylinderGeometry(.025,.025,.5,4),iron,Math.sin(a)*.24,2.7,Math.cos(a)*.24))}o.position.y=2.7;o.scale.y=1.4;g.add(o);g.userData.o=o;o.visible=!!lit;return fuse(g,[o])}
   function makeLamps(c,L,H){c.lamps=L.map(([x,z])=>{const m=lampPost();m.position.set(x,0,z);c.g.add(m);A.solidC(...at(c,x,z),.32);return{x,z,m,lit:false,t:0}});
     c.hush=H.map(([x,z],i)=>{const g=hushModel(A);scene.add(g);return{g,x,z,x0:x,z0:z,i}});c.packs.forEach(P=>{P.look0=P.yaw0;P.view=DIM;if(P.cone)P.cone.scale.setScalar(DIM/VIEW)});   // they see less far in there, too
     c.dk=0}
@@ -198,10 +199,10 @@ export function makeCamps(A,spots){
   function build(c){c.built=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);
     c.low=[];const stand=(f,low)=>{const o=f();if(low)c.low.push({o,f})};
     // walls, gate posts and everything that only stands there (realm-campart.js)
-    const {hole,z:gz}=buildCamp(A,c.id,c.r,g,{c:(x,z,r,low)=>stand(()=>A.solidC(...at(c,x,z),r),low),w:(x,z,w,d,rot,low)=>stand(()=>A.solidB(...at(c,x,z),w,d,c.rot+rot),low)});c.hole=hole;c.gz=gz;
+    const {hole,z:gz,way}=buildCamp(A,c.id,c.r,g,{c:(x,z,r,low)=>stand(()=>A.solidC(...at(c,x,z),r),low),w:(x,z,w,d,rot,low)=>stand(()=>A.solidB(...at(c,x,z),w,d,c.rot+rot),low)});c.hole=hole;c.gz=gz;
     // two doors made to measure (see doorway in realm-campart.js): a timber post on each side, boards behind it where the wall is hollow,
     // and a leaf that hangs on the front of the post and opens outward
-    const W=c.way=doorway(g,gz),H=W.top-W.low,Y=W.low+H/2,F=.17;
+    const W=c.way=way||doorway(g,gz),H=W.top-W.low,Y=W.low+H/2,F=.17;
     c.leaf=[-1,1].map((s,k)=>{const x=s*W.in[k],w=W.half-.008,p=new THREE.Group();p.position.set(x,0,gz+F);
       g.add(G(new THREE.BoxGeometry(.24,W.top+.14,F*2),dark,x+s*.12,W.top/2+.07,gz));A.solidB(...at(c,x+s*.25,gz),.5,F*2,c.rot);
       const b=W.out[k]+.12-W.in[k]-.24;if(b>.02)for(let n=Math.ceil(b/.32),i=0;i<n;i++)g.add(G(new THREE.BoxGeometry(b/n-.012,W.top+.1-(i%2)*.05,.12),wood,x+s*(.24+b/n*(i+.5)),W.top/2+.05-(i%2)*.025,gz));
@@ -218,12 +219,12 @@ export function makeCamps(A,spots){
     c.who=A.person(D.who);scene.add(c.who);
     c.chest=A.chestModel(1.2);c.chest.position.set(c.k.chest[0],0,c.k.chest[1]);g.add(c.chest);c.glow=A.chestGlow();c.glow.position.copy(c.chest.position);c.glow.position.y=.06;g.add(c.glow);A.solidC(...at(c,...c.k.chest),.7);
     // the horn tower and its lamp
-    if(D.tower){const[tx,tz]=c.tower=c.k.tower,t=new THREE.Group();buildTower(A,c.id,c.tower,g);t.position.set(tx,0,tz);
-      const horn=G(new THREE.ConeGeometry(.35,1,8,1,true),mat('#e8d8a8',{side:THREE.DoubleSide}),.2,5.2,1.1);horn.rotation.x=-Math.PI/2.4;t.add(horn);g.add(t);A.solidC(...at(c,tx,tz),1.15);
-      const lm=D.packs[0].m[0];c.look=A.cutout('m-'+lm.id+lm.el,lm.svg,1.2);scene.add(c.look);
+    if(D.tower){const[tx,tz]=c.tower=c.k.tower,t=new THREE.Group(),foot=buildTower(A,c.id,c.tower,g);t.position.set(tx,0,tz);
+      const horn=G(new THREE.ConeGeometry(.35,1,8,1,true),mat('#e8d8a8',{side:THREE.DoubleSide}),.2,5.2,1.1);horn.rotation.x=-Math.PI/2.4;t.add(horn);g.add(t);A.solidC(...at(c,tx,tz),foot);
+      const lm=D.packs[0].m[0];c.look=A.cutout('m-'+lm.id+lm.el,lm.svg,1.2);A.enemyModel(c.look,lm,1.2,c.id[0]);scene.add(c.look);
       c.lamp=new THREE.Mesh(new THREE.CircleGeometry(2.1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff2a0',transparent:true,opacity:.34,depthWrite:false}));c.lamp.position.y=.12;g.add(c.lamp)}
     // the banner over the gate changes when the camp is won
-const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeometry(.07,.09,2.5,6),dark,0,top+1.2,gz));
+    const top=c.k.top||4;g.add(G(new THREE.CylinderGeometry(.07,.09,2.5,6),dark,0,top+1.2,gz));
     c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide}),0,top+1.8,gz);g.add(c.flag);
     D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i});P.still=q.n==='Campfire crew';P.nap=q.nap;c.packs.push(P)});
     if(D.pools)makePools(c,D.pools);
@@ -231,6 +232,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     c.beams=(D.beams||[]).map((q,i)=>makeBeam(c,q,i));
     if(D.lamps)makeLamps(c,D.lamps,D.hush||[]);if(D.heat)makeHeat(c,D.heat);
     SH.build(c,D);if(c.sh.length)c.packs.forEach(P=>P.hides=()=>SH.hides(c,P.x,P.z,me.x,me.z));
+    [g,cg,c.cdoor,c.boards,...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp]));   // what never moves on its own is drawn in one go
     sync(c)}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
@@ -348,6 +350,8 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
       const raid=c.open&&!c.wait,[lx,lz]=local(c,me.x,me.z),inC=depth(c.k.poly,lx,lz)>-.5,left=c.packs.map((P,i)=>P.gone?-1:i).filter(i=>i>=0);
       // the lamp of the lookout sweeps the yard
       if(c.look){c.look.position.set(...(q=>[q[0],c.h+4.6,q[1]])(at(c,...c.tower)));if(!c.off&&left.length){const [mx,mz,ax,az]=c.k.lamp||[0,0,c.r*.52,c.r*.55],px=mx+Math.sin(now*.00052)*ax,pz=mz+Math.cos(now*.00037+1)*az;c.lamp.position.x=px;c.lamp.position.z=pz;
+        const M=c.look.userData.model;if(M){const[wx,wz]=at(c,px,pz);M.yaw+=wrap(Math.atan2(wx-c.look.position.x,wz-c.look.position.z)-M.yaw)*Math.min(1,dt*3);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}   // the lookout follows its own light
+        
           const lit=raid&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');
           if(c.hot>.6&&!c.horn){c.horn=true;say('The horn sounds! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}
           if(raid&&!c.horn&&Math.hypot(lx-c.tower[0],lz-c.tower[1])<2){c.off=true;c.look.visible=c.lamp.visible=false;say('You climb up and take the horn. No one will hear a thing.',3200)}}}

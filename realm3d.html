@@ -61,22 +61,23 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221900';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221900';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612221900';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612221900';
-import {foeSkin} from './realm-foeskin.js?v=202612221900';
-import {makeMaze} from './realm-maze.js?v=202612221900';
-import {makeMap} from './realm-map.js?v=202612221900';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221900';
-import {makeMood} from './realm-mood.js?v=202612221900';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221900';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221900';
-import {makeRide} from './realm-ride.js?v=202612221900';
-import {makeRace} from './realm-racing.js?v=202612221900';
-import {makeFolk} from './realm-folk.js?v=202612221900';
-import {makeFriends} from './realm-friends.js?v=202612221900';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221900';
+import {kindOf,depth} from './realm-campart.js?v=202612221912';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221912';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612221912';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612221912';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612221912';
+import {foeSkin} from './realm-foeskin.js?v=202612221912';
+import {makeMaze} from './realm-maze.js?v=202612221912';
+import {makeMap} from './realm-map.js?v=202612221912';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221912';
+import {makeMood} from './realm-mood.js?v=202612221912';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221912';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221912';
+import {makeRide} from './realm-ride.js?v=202612221912';
+import {makeRace} from './realm-racing.js?v=202612221912';
+import {makeFolk} from './realm-folk.js?v=202612221912';
+import {makeFriends} from './realm-friends.js?v=202612221912';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221912';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -161,7 +162,7 @@ function heightAt(x,z){if(x>FAR)return maze?maze.high(x,z):0;let h=baseH(x,z);
 
 /* ---------- renderer, scene, light ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-let PR=Math.min(1.5,window.devicePixelRatio||1);renderer.setPixelRatio(PR);
+const PR=Math.min(1.5,window.devicePixelRatio||1);renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
 renderer.domElement.tabIndex=0;
@@ -172,6 +173,7 @@ const sun=new THREE.DirectionalLight('#fff4dc',1.6);sun.castShadow=true;sun.shad
 Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:120});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
+const pace=makePace({renderer,resize,base:PR,less:()=>{noTufts=true}});
 const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.stringify(o):'')]=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{})));
 
 /* ---------- scenery between the camera and the student turns see-through ----------
@@ -470,9 +472,9 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221900').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221912').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
-function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
+function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
@@ -762,7 +764,7 @@ function chestModel(s){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.B
   // swap in the model: same hinge, so opening works the same way
   prop('chest',m=>{if(!m||!m.lid)return;g.remove(body,trim);lid.remove(lm);const k=.95*s,seam=.6*k,mt=propMat('chest',m),dark=mat('#1c100a',{side:THREE.DoubleSide});
     const put=(to,geo,y,z)=>{const q=new THREE.Mesh(geo,mt);q.rotation.y=-Math.PI/2;q.scale.setScalar(k);q.position.set(0,y,z);q.castShadow=q.receiveShadow=true;to.add(q);
-      const f=new THREE.Mesh(new THREE.PlaneGeometry(.84*k,.74*k),dark);f.rotation.x=-Math.PI/2;f.position.set(0,y+seam+(to===g?-.02:.02),z);to.add(f)};
+      const f=new THREE.Mesh(new THREE.PlaneGeometry(.84*k,.74*k),dark);f.rotation.x=-Math.PI/2;f.position.set(0,y+seam+(to===g?-.02:.02),z);to.add(f);dark2.push(f)},dark2=g.userData.dark=[];
     put(g,m.base,0,0);lid.position.set(0,seam,-.4*k);put(lid,m.lid,-seam,.4*k)});
   return g}
 function syncPlaces(){
@@ -1000,7 +1002,7 @@ window.__rlMap=v=>{if(v&&maze.on)return false;map.open(v);return true};window.__
 let visible=true;window.__rlVisible=v=>{visible=!!v;sound.show(visible);if(v){for(const k in keys)keys[k]=false;last=performance.now()}};
 
 /* ---------- one frame ---------- */
-let last=performance.now(),near=null,saveT=0,spotT=0,busy=false,fpsN=0,fpsT=0;
+let last=performance.now(),near=null,saveT=0,spotT=0,busy=false;
 const tmpV=new THREE.Vector3(),tmpW=new THREE.Vector3();
 // a place's name sign hides while it would sit between the camera and the student
 function signInWay(p){const ax=me.x-camera.position.x,az=me.z-camera.position.z,l=Math.hypot(ax,az)||1,bx=p.x-camera.position.x,bz=p.z-camera.position.z,f=(bx*ax+bz*az)/l;return f>-2&&f<l-1&&Math.abs(bx*az-bz*ax)/l<3.2}
@@ -1083,7 +1085,7 @@ function step(dt,now){
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
-  if(now-spotT>500){spotT=now;farSwap();loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
+  if(now-spotT>500){spotT=now;farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if(race.on)here=null;   // no place cards over a race
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
@@ -1091,7 +1093,9 @@ function step(dt,now){
   stepTufts(now);
   let hc=null;for(const h of hidden){if(D.wch[h.id]||!h.g.visible)continue;if(Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;h.glow.material.opacity=.35+Math.sin(now*.004)*.25}
   if(!maze.on){const u=(still()?null:hc?['Open the chest',()=>openHidden(hc)]:race.on?null:camps.use()||race.use())||(busy||hold||race.on?null:gather.use());if(u)offer(...u);else offer('',null)}
-  for(const c of chests){const l=c.userData.lid.rotation,to=c.userData.open?-1.9:0;if(l.x!==to)l.x=Math.abs(to-l.x)<.02?to:l.x+(to-l.x)*Math.min(1,dt*7)}
+  for(const c of chests){const l=c.userData.lid.rotation,to=c.userData.open?-1.9:0;
+    {const e=c.matrixWorld.elements,ex=e[12]-me.x,ez=e[14]-me.z,nr=ex*ex+ez*ez<6400;for(const q of c.children)q.visible=nr;if(c.userData.dark)for(const q of c.userData.dark)q.visible=nr&&l.x!==0}   // too small to see past 80 m; the dark inside only shows when it opens
+    if(l.x!==to)l.x=Math.abs(to-l.x)<.02?to:l.x+(to-l.x)*Math.min(1,dt*7)}
   // wandering monsters
   for(const w of wild){
     if(maze.on||D.story&&D.story.calm){w.g.visible=false;continue}
@@ -1130,7 +1134,8 @@ function step(dt,now){
     else if(u.mon&&!u.boss)u.mon.position.y=Math.abs(Math.sin(now*.004+g.position.z))*.08;
     u.ring.scale.setScalar(near&&near.id===id?1+Math.sin(now*.008)*.03:1);
     // labels: hidden up close (the place panel is open then) and far away
-    const dp=Math.hypot(g.position.x-me.x,g.position.z-me.z),want=dp<6||signInWay(g.position)?0:dp<55?1:dp<80?1-(dp-55)/25:0;u.lab.material.opacity=lerp(u.lab.material.opacity,want,Math.min(1,dt*6))}
+    const dp=Math.hypot(g.position.x-me.x,g.position.z-me.z),want=dp<6||signInWay(g.position)?0:dp<55?1:dp<80?1-(dp-55)/25:0;u.lab.material.opacity=lerp(u.lab.material.opacity,want,Math.min(1,dt*6));
+    u.lab.visible=u.lab.material.opacity>.01;u.ring.visible=dp<110;if(u.npc&&dp>80)u.npc.visible=false}
   // save where they are now and then
   if(now-saveT>8000&&spd>.1&&!maze.on){saveT=now;B.savePos(...M2(me.x,me.z))}
   // camera follows, keys Q and E turn it
@@ -1143,19 +1148,18 @@ function step(dt,now){
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);
   sea.position.x=me.x;sea.position.z=me.z;
 }
+let mapped=false;   // the map shows what is too far away to see on foot
 function frame(now){
   requestAnimationFrame(frame);
   if(!visible){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(map.on){mood.plain();map.frame(dt,now,down);fpsN=0;fpsT=now;return}
-  step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(maze.on){mood.plain();life.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run');renderer.render(scene,camera);
-  if((fpsN++,now-fpsT>2000)){const fps=fpsN/((now-fpsT)/1000);fpsN=0;fpsT=now;
-    // weaker devices: draw fewer pixels
-    if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}
-    else if(fps<24)noTufts=true}
+  if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=true;for(const c of chests)c.children.forEach(q=>{q.visible=true})}mood.plain();map.frame(dt,now,down);pace.rest(now);return}mapped=false;
+  step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(maze.on){mood.plain();life.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run');
+  if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
+  pace.shadows();renderer.render(scene,camera);pace.count(now);
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,spotAt,pieces,prop,race,folk,friends,mood,life,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,spotAt,pieces,prop,race,folk,friends,mood,life,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
