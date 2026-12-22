@@ -10,7 +10,8 @@
    database with it, so the database's own rules decide who they are and which
    room is theirs. Names come from there too, never from the browser.
    There is no chat: the only things students can send are a place, a look
-   (what they wear) and one of the EMOTES.
+   (what they wear), one of the EMOTES, and their player card (level, team and
+   the team's numbers) when a classmate asks to see it.
 
    Free of charge, Cloudflare counts messages that come in, not those that go
    out, so browsers send little and this gathers what goes out. */
@@ -18,7 +19,9 @@ import { DurableObject } from 'cloudflare:workers';
 
 const PROJECT = 'orcuttabove-88244';
 const MAX_HERE = 150, MAX_MSG = 6000, MAX_LOOK = 1400;
-const EMOTES = ['wave', 'cheer'], FLUSH = 100;
+// what the browsers know is in realm-emotes.js. HOLD: these go on until the student walks, so whoever comes later sees them too
+const HOLD = ['dance', 'disco', 'sit'], EMOTES = ['wave', 'cheer', 'clap', 'laugh', 'bow', 'flex', ...HOLD, 'leap', 'spin', 'salute', 'shrug', 'facepalm'], FLUSH = 100;
+const MAX_CARD = 1500, ASK = 8000;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const num = (v, m) => typeof v === 'number' && isFinite(v) && Math.abs(v) < m;
 
@@ -46,14 +49,14 @@ export class Crew extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
-    this.news = new Map(); this.rate = new Map(); this.timer = 0;
+    this.news = new Map(); this.rate = new Map(); this.asks = new Map(); this.timer = 0;
   }
   // what is known of a student is kept on their connection, so it is still there after this has slept
   at(w) { return w.deserializeAttachment() || {}; }
   here(skip) { return this.ctx.getWebSockets().filter(w => w !== skip && w.readyState === 1 && this.at(w).id); }
   say(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   card(a) { return { id: a.id, n: a.n, look: a.look, at: this.spot(a) }; }
-  spot(a) { return [a.id, a.p, a.x, a.z, a.t, a.up, a.f]; }
+  spot(a) { const m = [a.id, a.p, a.x, a.z, a.t, a.up, a.f]; if (a.e) m.push(a.e[0]); return m; }
   async fetch(req) {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     if (this.ctx.getWebSockets().length >= MAX_HERE) return new Response('Full', { status: 429 });
@@ -86,8 +89,9 @@ export class Crew extends DurableObject {
       const [p, X, z, t, up, f, e] = x;
       if (typeof p !== 'string' || p.length > 24 || !num(X, 5000) || !num(z, 5000) || !num(t, 1e14) || !num(up || 0, 100)) return;
       const moved = p !== a.p, me = { ...a, p, x: X, z, t, up: up || 0, f: f ? 1 : 0 };
+      if (HOLD.includes(e)) me.e = [e, X, z]; else if (me.e && (e || moved || Math.hypot(X - me.e[1], z - me.e[2]) > .3)) delete me.e;
       ws.serializeAttachment(me);
-      const m = this.spot(me); if (EMOTES.includes(e)) m.push(e);
+      const m = this.spot(me); if (EMOTES.includes(e)) m[7] = e;
       if (moved) {   // everyone hears who went where, and the student hears where the others in the new place are now
         this.news.delete(me.id); const s = JSON.stringify({ k: 'at', m: [m] }); for (const w of this.here(ws)) this.say(w, s);
         const there = this.here(ws).map(w => this.at(w)).filter(o => o.p === p); if (there.length) this.say(ws, { k: 'at', m: there.map(o => this.spot(o)) });
@@ -96,6 +100,9 @@ export class Crew extends DurableObject {
       const old = this.news.get(me.id); if (old && old[7] && !m[7]) m[7] = old[7];
       this.news.set(me.id, m); this.timer ||= setTimeout(() => this.flush(), FLUSH);
     } else if (x && x.k === 'look') { const me = { ...a, look: this.look(x.look) }; ws.serializeAttachment(me); const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of this.here(ws)) this.say(w, s); }
+    // one student looks at another's card: the question goes to that student's browser, and only an answer to a question comes back
+    else if (x && x.k === 'see' && typeof x.id === 'string') { const w = this.here(ws).find(w => this.at(w).id === x.id); if (w) { if (this.asks.size > 500) this.asks.clear(); this.asks.set(a.id + ' ' + x.id, now); this.say(w, { k: 'ask', id: a.id }); } }
+    else if (x && x.k === 'card' && typeof x.to === 'string') { const k = x.to + ' ' + a.id, t = this.asks.get(k); this.asks.delete(k); if (!t || now - t > ASK || !x.c || JSON.stringify(x.c).length > MAX_CARD) return; const w = this.here(ws).find(w => this.at(w).id === x.to); if (w) this.say(w, { k: 'card', id: a.id, c: x.c }); }
   }
   look(l) { try { const s = JSON.stringify(l); return l && typeof l === 'object' && s.length <= MAX_LOOK ? JSON.parse(s) : null; } catch (e) { return null; } }
   flush() {

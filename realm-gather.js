@@ -10,11 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612221856';
-import {makeForge} from './realm-forge.js?v=202612221856';
-import {standModel} from './realm-stand.js?v=202612221856';
-import {signPost} from './realm-village.js?v=202612221856';
-import {makeCook} from './realm-cook.js?v=202612221856';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612221904';
+import {makeForge} from './realm-forge.js?v=202612221904';
+import {signPost} from './realm-village.js?v=202612221904';
+import {makeCook} from './realm-cook.js?v=202612221904';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -160,33 +159,30 @@ export function makeGather(A){
 
   /* ---------- a workbench in every town ---------- */
   const benches=[];
-  function benchModel(){const g=new THREE.Group(),oak=L('#a87440',{flatShading:true}),oak2=L('#b7814a',{flatShading:true}),dk=L('#6d4526',{flatShading:true}),fe=L('#59626b',{flatShading:true}),cu=L('#d9803c',{flatShading:true}),B=(w,h,d,m,x,y,z,ry=0,rz=0)=>{const q=shadow(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m));q.position.set(x,y,z);q.rotation.set(0,ry,rz);g.add(q)};
-    for(let i=0;i<3;i++)B(1.7,.1,.25,i%2?oak:oak2,0,.72,-.26+i*.26);for(const x of[-.7,.7])for(const z of[-.27,.27])B(.13,.68,.13,dk,x,.34,z);B(1.4,.07,.5,dk,0,.2,0);
-    // a back board with tools, an anvil, a hammer, a log and some copper
-    for(const x of[-.72,.72])B(.1,1,.08,dk,x,1.2,-.36);B(1.6,.5,.06,oak,0,1.38,-.36);B(.045,.4,.03,dk,-.42,1.38,-.31,0,.5);B(.2,.1,.04,fe,-.52,1.55,-.3,0,.5);B(.045,.4,.03,dk,.1,1.36,-.31);B(.24,.07,.05,fe,.1,1.56,-.3);B(.05,.34,.02,fe,.5,1.38,-.31,0,-.3);
-    B(.17,.1,.17,fe,.42,.82,.02);B(.42,.1,.2,fe,.42,.91,.02);const horn=shadow(new THREE.Mesh(new THREE.ConeGeometry(.075,.22,8).rotateZ(-Math.PI/2),fe));horn.position.set(.72,.91,.02);
-    const n0=g.children.length;B(.32,.045,.045,dk,-.08,.795,.18,.5);B(.09,.09,.15,fe,-.22,.815,.11,.5);g.userData.ham=g.children.slice(n0);   // the hammer the student picks up
-    const log=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.44,9).rotateZ(Math.PI/2),dk));log.position.set(-.52,.86,-.08);g.add(horn,log);
-    for(let i=0;i<3;i++){const c=shadow(new THREE.Mesh(new THREE.OctahedronGeometry(.07),cu));c.position.set(-.35+i*.11,.31,.1-i*.07);g.add(c)}return g}
-  // the clearest spot around the square: out of the roads, off the houses, with room to stand in front
-  function spotIn(n,far=[4.9,5.6,6.4,7.4,8.6],hw=.9){const[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q));let best=null,bs=-1;
+  // the bench is a model (models/realm/bench.glb: 1.9 m wide, tabletop at .79, anvil at .62, .08), with the hammer the student picks up lying on it
+  function benchModel(){const g=A.piece('bench'),n0=g.children.length,B=(w,h,d,c,x,z)=>{const q=shadow(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),L(c,{flatShading:true})));q.position.set(x,.79+h/2,z);q.rotation.y=.5;g.add(q)};
+    B(.32,.045,.045,'#6d4526',.08,.2);B(.09,.09,.15,'#59626b',-.06,.276);g.userData.ham=g.children.slice(n0);return g}
+  // the clearest spot around the square: the trading stand well away from the merchant's stall, everything out of the roads, off the houses and the paths to their doors, with room to stand in front
+  const spotIn=(n,far,hw)=>{for(const gap of[1.6,1.2,0]){const s=spotFor(n,far,hw,gap);if(s)return s}return null};   // gap: metres kept free beside a path to a door, less where a village has no other room
+  function spotFor(n,far=[4.9,5.6,6.4,7.4,8.6],hw=.9,gap=0){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q));let best=null,bs=-1;
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
-      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires,...stands,...ferries].some(b=>Math.hypot(b.x-x,b.z-z)<2.7+hw)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
+      if(gap&&paths.some(w=>A.segDist(x,z,...w)<gap+hw-.9))continue;
+      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||hw>1&&Math.hypot(x-cx-2.2,z-cz-2.6)<5.5||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires,...stands,...ferries].some(b=>Math.hypot(b.x-x,b.z-z)<2.7+hw)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
       for(const[u,v]of[[0,0],[-hw,0],[hw,0],[-hw,.5],[hw,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3]]){const px=x+Math.sin(a)*v+Math.cos(a)*u,pz=z+Math.cos(a)*v-Math.sin(a)*u,q=A.pushOut(px,pz,.5);if(!q||Math.hypot(q[0]-px,q[1]-pz)>.02){room=0;break}}
       if(!room)continue;const road=Math.min(3,A.roadDist(x,z));if(road<1.9)continue;const s=road-(d-4.9)*.9+Math.abs(heightAt(x,z)-heightAt(cx,cz))*-2;if(s>bs){bs=s;best={x,z,a}}}
     return best}
-  function benchIn(n){const best=spotIn(n);if(!best)return;const g=benchModel(),S=.9,yaw=best.a+Math.PI;g.scale.setScalar(S);g.position.set(best.x,heightAt(best.x,best.z),best.z);g.rotation.y=yaw;
+  function benchIn(n){const best=spotIn(n);if(!best)return;const g=benchModel(),S=.84,yaw=best.a+Math.PI;g.scale.setScalar(S);g.position.set(best.x,heightAt(best.x,best.z),best.z);g.rotation.y=yaw;
     const T=A.labelTex('Workbench','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.3,2.3/T.a,1);lab.position.y=2.3;lab.renderOrder=5;g.add(lab);scene.add(g);
-    A.solidB(best.x,best.z,1.8*S,.8*S,yaw);benches.push({id:'bench-'+n.id,node:n.id,job:'craft',x:best.x,z:best.z,fx:best.x+Math.sin(yaw)*1.1,fz:best.z+Math.cos(yaw)*1.1,yaw,g,lab,r:.6})}
+    A.solidB(best.x,best.z,1.9*S,.95*S,yaw);benches.push({id:'bench-'+n.id,node:n.id,job:'craft',x:best.x,z:best.z,fx:best.x+Math.sin(yaw)*1.1,fz:best.z+Math.cos(yaw)*1.1,yaw,g,lab,r:.6})}
 
   // the campfire goes on the next clearest spot, in towns whose region has something to cook
   function fireIn(n){const s=spotIn(n,[4.4,4.9,5.6,6.4,7.4,8.6,10]);if(s)cook.add(n,{p:V(s.x,heightAt(s.x,s.z),s.z),yaw:s.a+Math.PI})}
 
   // the trading stand takes the next clearest spot after those two; it is wider than the bench
   const stands=[];
-  function standIn(n){const s=spotIn(n,[5.4,6.2,7,8,9.2,10.6,12,13.5],1.5);if(!s)return;const g=standModel(THREE,L,shadow,PLANT[n.id[0]]||PLANT.g),yaw=s.a+Math.PI;g.position.set(s.x,heightAt(s.x,s.z),s.z);g.rotation.y=yaw;
+  function standIn(n){const s=spotIn(n,[5.4,6.2,7,8,9.2,10.6,12,13.5],1.5);if(!s)return;const g=A.piece('stall'),yaw=s.a+Math.PI;g.position.set(s.x,heightAt(s.x,s.z),s.z);g.rotation.y=yaw;
     const T=A.labelTex('Trading stand','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.6,2.6/T.a,1);lab.position.y=3.05;lab.renderOrder=5;g.add(lab);scene.add(g);
-    A.solidB(s.x,s.z,2.5,1,yaw);stands.push({id:'stand-'+n.id,node:n.id,job:'trade',x:s.x,z:s.z,fx:s.x+Math.sin(yaw)*1.2,fz:s.z+Math.cos(yaw)*1.2,yaw,g,lab,r:.6})}
+    A.solidB(s.x,s.z,2.6,1.4,yaw);stands.push({id:'stand-'+n.id,node:n.id,job:'trade',x:s.x,z:s.z,fx:s.x+Math.sin(yaw)*1.35,fz:s.z+Math.cos(yaw)*1.35,yaw,g,lab,r:.6})}
 
   // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have
   const ferries=[];

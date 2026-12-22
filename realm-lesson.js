@@ -65,7 +65,7 @@ Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE
 const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
 
 /* ---------- Bram, and the bridge to the 3D world ---------- */
-RL_SPOTS.push((p,st,add)=>{if(!p.clr.g1||rlTut(p))return;add('bram',RL_BRAM,'npc',{svg:rl3dSvg('c-miller',()=>rlCastSVG('miller')),label:'Bram',hot:!rlCraftQ(p)&&(rlSideOpen(p,'craft')||rlSideOpen(p,'miller')&&!(st.side.miller||{}).s&&st.follow!=='miller')})});
+RL_SPOTS.push((p,st,add)=>{if(!p.clr.g1||rlTut(p))return;add('bram',RL_BRAM,'npc',{who:rlFolk('miller'),label:'Bram',hot:!rlCraftQ(p)&&(rlSideOpen(p,'craft')||rlSideOpen(p,'miller')&&!(st.side.miller||{}).s&&st.follow!=='miller')})});
 const rlShopAsk=p=>rlScene('shop',{opts:[['Show me',()=>rlCraftGo(p)],['Later',()=>{}]]});
 // he only stops the student when he has something to give; otherwise he just says a line in passing
 RL_TOUCH.bram=(p,st)=>{const t=x=>({ok:false,msg:`Bram: “${x}”`});if(rlCraftQ(p))return t(rlCraftStep(p).d.replace(/^\d of 3\. /,''));

@@ -36,20 +36,21 @@
   <div class="row"><button id="myplot">My plot</button><button id="leave" hidden>Leave</button></div><details class="test" id="test" open><summary>For testing only</summary><div class="row"><button id="skip">Skip a week</button><button id="brk" aria-pressed="false">School break</button><button id="rich">+50,000 gold</button></div>Classmates<div class="row" id="counts"></div></details></div>
 <div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><button id="use"></button><div id="win"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <div class="stick" id="stick"><i></i></div>
-<div class="foot"><button id="wave">Wave (1)</button><button id="cheer">Cheer (2)</button><button id="ride" hidden>Ride (R)</button><button id="outfit">Change outfit</button><span class="keys">W A S D to walk · Shift to run · drag or Q E to turn · F at a sign</span></div>
+<div class="foot"><span id="emotes"></span><button id="ride" hidden>Ride (R)</button><button id="outfit">Change outfit</button><span class="keys">W A S D to walk · Shift to run · drag or Q E to turn · F at a sign or a classmate · B for emotes</span></div>
 <div class="load" id="load">Building the island…</div>
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612221856';
-import * as P from './realm-plots.js?v=202612221856';
-import {makeRide} from './realm-ride.js?v=202612221856';
-import {makeStudent} from './student3d.js?v=202612221856';
-import {campMats} from './realm-campart.js?v=202612221856';
-import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612221856';
-import {makeFriends} from './realm-friends.js?v=202612221856';
-import {makeFurnish} from './realm-furnish.js?v=202612221856';
-import {makeSim,NAMES} from './island-sim.js?v=202612221856';
+import * as I from './realm-island.js?v=202612221904';
+import * as P from './realm-plots.js?v=202612221904';
+import {makeRide} from './realm-ride.js?v=202612221904';
+import {makeStudent} from './student3d.js?v=202612221904';
+import {campMats} from './realm-campart.js?v=202612221904';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221904';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612221904';
+import {makeFriends} from './realm-friends.js?v=202612221904';
+import {makeFurnish} from './realm-furnish.js?v=202612221904';
+import {makeSim,NAMES} from './island-sim.js?v=202612221904';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -120,7 +121,7 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221856');
+const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221904');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -169,10 +170,12 @@ boxes('#b5aa95',edge);boxes('#6f4c30',[...posts,...signP],true);
 // every sign's words are on one picture
 const AT=document.createElement('canvas');AT.width=2048;AT.height=1536;const ax=AT.getContext('2d'),ATEX=new THREE.CanvasTexture(AT);ATEX.colorSpace=THREE.SRGBColorSpace;ATEX.anisotropy=4;
 const gold=n=>n.toLocaleString('en-US');
+const nice=new Map(),stampsN=n=>n+(n===1?' stamp':' stamps');   // plot -> {n: stamps this week, given: one is mine, best: nobody has more}
 function paintSign(i){const p=SIGNS[i],x0=i%8*256,y0=(i/8|0)*160,o=p===SH?'Storehouse':owner.get(p.id);ax.fillStyle=o?(o==='You'?'#ffd23f':'#4a3220'):'#f3ead2';ax.fillRect(x0,y0,256,160);ax.strokeStyle=o?'#d9b46a':'#a8432f';ax.lineWidth=8;ax.strokeRect(x0+8,y0+8,240,144);ax.textAlign='center';ax.textBaseline='middle';
   const t=(s,y,f,c)=>{ax.font=f;ax.fillStyle=c;ax.fillText(s,x0+128,y0+y,220)};
   if(p===SH){t('Storehouse',64,'800 40px Georgia,serif','#ffe9b8');t('Your things are safe here',112,'600 21px system-ui','#d8c090')}
-  else if(o){t(o==='You'?'Your plot':o,66,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(I.address(p),116,'600 26px system-ui',o==='You'?'#4a3a10':'#d8c090')}
+  else if(o){const N=nice.get(p.id),up=N&&N.n?12:0;t(o==='You'?'Your plot':o,66-up*1.3,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(I.address(p),116-up*1.7,'600 26px system-ui',o==='You'?'#4a3a10':'#d8c090');
+    if(up)t(N.best?`★ Favorite, ${stampsN(N.n)}`:`★ ${stampsN(N.n)}`,130,'800 25px system-ui',o==='You'?'#7a3d00':'#ffd23f')}
   else{t('For sale',38,'800 38px Georgia,serif','#a8432f');t(gold(p.gold)+' gold',76,'800 34px system-ui','#2b2113');t(gold(p.tax)+' a week',107,'700 23px system-ui','#2b2113');t(p.n,134,'600 21px system-ui','#6a5a40')}ATEX.needsUpdate=true}
 {const P=[],N=[],U=[],X=[];SIGNS.forEach((p,i)=>{paintSign(i);const y=I.heightAt(p.x,p.z),W=.85,H=.53,cy=y+1.45,u0=(i%8)/8,v1=1-(i/8|0)*160/1536,s=Math.sin(p.rot),c=Math.cos(p.rot);
     for(const f of[1,-1]){const b=P.length/3;for(const[a,h]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const lx=a*W*f,lz=.09*f;P.push(p.sign[0]+lx*c+lz*s,cy+h*H,p.sign[1]-lx*s+lz*c);N.push(s*f,0,c*f);U.push(u0+(a+1)/2/8,v1-(1-h)/2*160/1536)}X.push(b,b+1,b+2,b,b+2,b+3)}});
@@ -235,27 +238,29 @@ const HATS=[['beanie',{main:'#c9962c',trim:'#5a2f1c'}],['cap',{main:'#26375a',tr
 function lookFor(key){const r=seed('look'+key),one=a=>a[r()*a.length|0],w=a=>{const[m,c]=one(a);return{m,c}};return{skin:one(SKIN),hair:one([...'ABCDEFGHILMO']),hairc:one(HAIRC),eyes:one([...'ABCDEF']),eyec:one(EYE),brows:one([...'ABCF']),nose:one([...'ABCDEF']),mouth:one([...'AACEF']),top:w(TOPS),bottom:w(LEGS),shoes:w(FEET),hat:r()<.3?w(HATS):null,eyewear:r()<.15?{m:'round',c:{main:'#26252c'}}:null,extra:null}}
 
 /* ---------- you ---------- */
-const me={x:0,z:98,y:0,fl:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle',em:null,emT:0,n:0};scene.add(me.g);
+const me={x:0,z:98,y:0,fl:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle',n:0};scene.add(me.g);
 const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.root);const setLook=()=>mine.set(real?D0.look:lookFor('you'+me.n));
 me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
 me.up=()=>me.y-I.footAt(me.x,me.z);
 const ride=makeRide({scene,me,heightAt:I.footAt,tall:1.65,body:()=>mine.root,may:()=>!indoors&&!furnish.on,never:()=>!!indoors,say:t=>say(t),told:k=>real&&real.ride&&real.ride(k)});
-function emote(e){me.em=e;me.emT=0;if(friends)real.live.me('i',me.x,me.z,me.fl,e);else if(e==='wave')sim.waved()}
+const emo=makeEmoter(mine.root),moves=()=>Math.hypot(me.vx,me.vz)>.5||ride.up>.05;
+function emote(e){const was=emo.on,m=moves();emo.play(e,m);if(m&&(!emo.on||emo.on===was))return;if(friends)friends.emote(e,me);else sim.waved(e)}
+const picker=makePicker({at:$('emotes'),may:()=>!furnish.on&&!$('win').classList.contains('on'),play:emote});
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
-addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(e.code==='Digit1')emote('wave');if(e.code==='Digit2')emote('cheer');if(e.code==='KeyF')use();if(e.code==='KeyR')ride.toggle()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(picker.key(e.code)){e.preventDefault();return}if(e.code==='Escape'&&mate.shown!=null)mate.shut();if(e.code==='KeyF')use();if(e.code==='KeyR')ride.toggle()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 renderer.domElement.addEventListener('pointerdown',e=>{document.activeElement?.blur?.();if(!furnish.down(e))drag={id:e.pointerId,x:e.clientX}});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 const stick={x:0,y:0,id:null},SE=$('stick');SE.onpointerdown=e=>{stick.id=e.pointerId;SE.setPointerCapture(e.pointerId);SE.onpointermove(e)};SE.onpointermove=e=>{if(e.pointerId!==stick.id)return;const r=SE.getBoundingClientRect();let x=(e.clientX-r.left-60)/50,y=(e.clientY-r.top-60)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;SE.firstElementChild.style.transform=`translate(${x*42}px,${y*42}px)`};SE.onpointerup=SE.onpointercancel=()=>{stick.id=null;stick.x=stick.y=0;SE.firstElementChild.style.transform=''};
-$('wave').onclick=()=>emote('wave');$('cheer').onclick=()=>emote('cheer');$('ride').onclick=()=>ride.toggle();ride.own(real?D0.mount:'wolf');$('ride').hidden=!ride.has;$('outfit')&&($('outfit').onclick=()=>{me.n++;setLook()});
+$('ride').onclick=()=>ride.toggle();ride.own(real?D0.mount:'wolf');$('ride').hidden=!ride.has;$('outfit')&&($('outfit').onclick=()=>{me.n++;setLook()});
 let msgT=0;function say(t){$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),4200)}
 
 /* ---------- plots, upkeep and the storehouse. The rules are in realm-plots.js; on the test island the gold, the calendar and the classmates' payments are pretend ---------- */
-let purse={gold:100000,mat:{},store:{greenwood:150,fiber:80,hide:4,copper:6,goo:5}},res=D0?D0.res:{},home=P.newHome(),breaks=[],ahead=0,saving=false;if(D0)({home,breaks}=D0),purse={gold:D0.gold,mat:D0.mat,store:D0.store};const today=()=>Date.now()+ahead,plotOf=id=>I.PLOTS.find(p=>p.id===id)||null,myPlot=()=>plotOf(home.plot);
+let purse={gold:100000,mat:{},store:{greenwood:150,fiber:80,hide:4,copper:6,goo:5},clr:{g8:1}},res=D0?D0.res:{},home=P.newHome(),breaks=[],ahead=0,saving=false;if(D0)({home,breaks}=D0),purse={gold:D0.gold,mat:D0.mat,store:D0.store,clr:D0.clr};const today=()=>Date.now()+ahead,plotOf=id=>I.PLOTS.find(p=>p.id===id)||null,myPlot=()=>plotOf(home.plot);
 const day=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),onBreak=()=>breaks.length&&breaks.at(-1)[1]===null,wk=n=>n+(n===1?' week':' weeks');
 // two classmates stop paying, so a plot can be seen coming free
 const mates=new Map((real?[]:[...owner.keys()]).map((id,i)=>[id,{...P.newHome(),plot:id,until:Date.now()+P.WEEK*.9,pays:i!==4&&i!==19}]));
 function collect(){const now=today(),free=[];for(const[id,h]of mates){const p=plotOf(id);if(h.pays)while(P.upkeep(h,now,breaks).late)h.until+=P.WEEK;if(P.sweep(h,now,breaks)){free.push(I.address(p));mates.delete(id);owner.delete(id);showPlot(p,null)}}
   const id=P.sweep(home,now,breaks);if(id){owner.delete(id);showPlot(plotOf(id),null)}return{free,mine:id}}
-let near=null,page='',note='',weeks=1;
+let near=null,page='',note='',weeks=1,stamping=!!(D0&&D0.stamps);
 function shut(){$('win').classList.remove('on');page=''}
 function open(what){page=what;if(!saving)note='';weeks=home.plot?Math.max(1,P.upkeep(home,today(),breaks).owed):1;for(const k in keys)keys[k]=false;draw();$('win').classList.add('on');$('box').querySelector('button')?.focus()}
 const head=(t,s)=>`<div class="top"><div><h2>${t}</h2><p>${s}</p></div><button data-do="shut">Close</button></div><p>You have <b>${gold(purse.gold)} gold</b>.</p><div class="note" role="status">${note}</div>`;
@@ -267,6 +272,7 @@ function draw(){const p=myPlot(),now=today();let h='';
   else if(!p)h=head('My plot','You have no plot yet.')+`<p>Walk to a For Sale sign and press F.</p>${home.store.length?`<p>In the storehouse: ${home.store.map(k=>P.HOMES[k].n).join(', ')}.</p>`:''}`;
   else{const u=P.upkeep(home,now,breaks),max=P.canPay(home,now,breaks);weeks=clamp(weeks,1,Math.max(1,max));const cost=weeks*p.tax;
     h=head(I.address(p),`${p.n}, upkeep ${gold(p.tax)} gold a week`)+(onBreak()?'<p>It’s a school break, so upkeep is paused. Your paid weeks don’t run down.</p>':u.late?`<p class="warn">You owe ${wk(u.owed)} of upkeep. Pay by ${day(u.vacant)}, or the plot goes back up for sale and your things move to the storehouse.</p>`:`<p>Paid until <b>${day(u.ends)}</b>.</p>`)
+    +(nice.get(p.id)&&nice.get(p.id).n?`<p>★ ${stampsN(nice.get(p.id).n)} this week${nice.get(p.id).best?'. Nobody has more, so yours is the favorite house!':'.'}</p>`:'')
     +`<h3>Pay upkeep</h3>${max?`<div class="row" style="align-items:center"><button data-do="less" aria-label="One week less" ${weeks<2?'disabled':''}>−</button><b>${wk(weeks)}</b><button data-do="more" aria-label="One week more" ${weeks>=max?'disabled':''}>+</button><button class="go" data-do="pay" ${purse.gold<cost?'disabled':''}>Pay ${gold(cost)} gold</button></div>`:`<p>You are paid ${P.AHEAD} weeks ahead, which is the most you can pay.</p>`}
     ${home.house?'<p>Go inside your house and press Decorate to add furniture.</p>':''}<h3>${home.house?`Your house: ${P.HOMES[home.house].n}`:'Put up a house'}</h3>${home.store.length?`<p>From the storehouse, free:</p><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div><p>New:</p>`:home.house?'<p>Want a different one? The house you have now goes to the storehouse, and its furniture back into your box.</p>':''}${shop(Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)),p)}`}
   $('box').innerHTML=h}
@@ -274,7 +280,7 @@ function draw(){const p=myPlot(),now=today();let h='';
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
   saving=true;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
 /* ---------- furniture (realm-furnish.js) ---------- */
-const furnish=makeFurnish({THREE,P,HOUSES,STOREY,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:pushOut,wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:k[0].toUpperCase()+k.slice(1),from:'',icon:''},home:()=>home,real:!!real,
+const furnish=makeFurnish({THREE,P,HOUSES,STOREY,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:pushOut,wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:k[0].toUpperCase()+k.slice(1),from:'',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
   async step(kind,k){if(!real)return kind==='plan'?P.buyPlan(purse,home,k):kind==='make'?P.build(purse,home,k):(home.want=home.want===k?undefined:k,'');saving=true;const bad=await real.step(kind,k);saving=false;pull(real.data());info();return bad},
   async save(t){const b=indoors;let bad='';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
 const DO={shut,less(){weeks--},more(){weeks++},
@@ -283,28 +289,44 @@ const DO={shut,less(){weeks--},more(){weeks++},
   build(k){return act('build',k,()=>{const why=P.buyHouse(purse,home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up!`)},
   back(k){return act('back',k,()=>{const why=P.fromStore(home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up again!`)}};
 // the real island as the site knows it now: whatever changed is shown at once, a classmate's new house too
-function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
+function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store,clr:d.clr};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
   for(const p of I.PLOTS){const[who,k,items]=now.get(p.id)||[],b=built.find(b=>b.p===p);if(who===owner.get(p.id)&&(k||null)===(b?b.k:null)){if(b&&!(furnish.on&&b===indoors))b.items=items||'';continue}if(who)owner.set(p.id,who);else owner.delete(p.id);showPlot(p,k||null,items)}
-  if(d.news)say(d.news)}
+  stamping=!!d.stamps;stampsFrom(d.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));if(d.news)say(d.news)}
 if(real)window.__islUpdate=d=>{if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
 $('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;if(saving&&b.dataset.do!=='shut')return;const w=DO[b.dataset.do](b.dataset.k);if(page)draw();info();w?.then?.(()=>{if(page)draw();info()})};
-function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===FERRY)real.leave();else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
+function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===FERRY)real.leave();else if(near===STAMP)stampIt(STAMP.p);else if(near&&near.mate)mate.card(near.mate);else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
+// gives this house a stamp for the week, or takes it back
+let stampBusy=false;async function stampIt(p){if(stampBusy)return;const was=(nice.get(p.id)||{}).given,who=owner.get(p.id);
+  if(real){stampBusy=true;const bad=await real.stamp(p.id);stampBusy=false;if(bad)return say(bad)}
+  else{const n=nice.get(p.id)||{n:0};stampsFrom([...I.PLOTS].map(q=>({id:q.id,...(nice.get(q.id)||{n:0})})).map(q=>q.id===p.id?{...q,n:n.n+(was?-1:1),given:!was}:q))}
+  me.offer='';say(was?`You took back your stamp from ${who}’s house.`:`You stamped ${who}’s house. Nice house!`);if(!was)emote('cheer');info()}
+// the stamps as they are now: the signs that change are painted again
+function stampsFrom(L){const top=Math.max(0,...L.map(q=>q.n||0)),now=new Map(L.filter(q=>q.n||q.given).map(q=>[q.id,{n:q.n||0,given:!!q.given,best:q.best??(top>0&&q.n===top)}]));
+  I.PLOTS.forEach((p,i)=>{const a=nice.get(p.id),b=now.get(p.id);if((a?a.n+'|'+a.best+a.given:'')===(b?b.n+'|'+b.best+b.given:''))return;if(b)nice.set(p.id,b);else nice.delete(p.id);paintSign(i)});me.offer=''}
+if(D0)stampsFrom(D0.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));
 $('use').onclick=use;$('leave').onclick=()=>real.leave();$('myplot').onclick=()=>open('mine');
 if(!real)$('skip').onclick=()=>{ahead+=P.WEEK;const c=collect(),u=P.upkeep(home,today(),breaks);info();
   say(`${day(today())}. `+(c.mine?`Two weeks went unpaid, so ${I.address(plotOf(c.mine))} is for sale again. Your things are in the storehouse.`:onBreak()?'School break, so no upkeep was due.':home.plot&&u.late?`You owe ${wk(u.owed)} of upkeep.`:home.plot?`Your upkeep is paid until ${day(u.ends)}.`:'')+(c.free.length?` ${c.free.join(' and ')} ${c.free.length>1?'are':'is'} for sale again.`:''))};
 if(!real)$('brk').onclick=()=>{if(onBreak())breaks.at(-1)[1]=today();else breaks.push([today(),null]);$('brk').setAttribute('aria-pressed',!!onBreak());info();say(onBreak()?'School break is on. Nobody’s upkeep runs.':'School is back. Upkeep runs again.')};
 if(!real)$('rich').onclick=()=>{purse.gold+=50000;info()};
-let fpsNow='';
+let fpsNow='';const fav=()=>{const L=I.PLOTS.filter(p=>(nice.get(p.id)||{}).best);return L.length?`<br>★ Favorite this week: ${L.slice(0,2).map(p=>owner.get(p.id)==='You'?'your house':`${owner.get(p.id)}, ${I.address(p)}`).join(' and ')}`:''};
 function info(){const p=myPlot(),u=p&&P.upkeep(home,today(),breaks);$('who').textContent=`${gold(purse.gold)} gold`;
-  $('info').innerHTML=`${day(today())}${onBreak()?', school break':''}<br>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}${real?'':'<br>'+fpsNow}`}
+  $('info').innerHTML=`${day(today())}${onBreak()?', school break':''}<br>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}${fav()}${real?'':'<br>'+fpsNow}`}
 const FERRY={n:'Ferry',gate:[I.DOCK.x,I.DOCK.z1-2]};   // at the end of the landing, the way back to the Realm
-const ROOMY={n:'Room'};   // the student's own house, while they are inside and not on the stairs
-function offer(){let b=null,m=2.6;if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!indoors)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;me.tag.visible=!b&&!indoors;   // it would stand in front of the sign
-  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===FERRY?'Take the ferry back':b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
+const ROOMY={n:'Room'},STAMP={n:'Stamp',p:null};   // the student's own house, while they are inside and not on the stairs
+// whose house can be stamped from here: at its sign, or inside it
+const stampAt=()=>{if(real&&!stamping)return null;const ok=p=>p&&p.id!==home.plot&&owner.has(p.id)&&built.some(b=>b.p===p)?p:null;if(indoors)return ok(indoors.p);let m=2.6,b=null;for(const p of I.PLOTS){const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m&&ok(p)){m=d;b=p}}return b};
+function offer(){let b=null,m=2.6;if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!indoors)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b&&!(b===STAMP&&indoors)?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
+  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
   if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
 /* ---------- the class ---------- */
 const friends=real&&real.live?makeFriends({scene,camera,heightAt:I.footAt,live:real.live,place:()=>'i',look:D0.look}):null,crowd=friends?friends.crowd:makeCrowd({scene,heightAt:I.footAt,camera}),sim=makeSim({news:crowd.news,plots:I.PLOTS,me});let want=0;
+// a classmate next to the student. On the test island their cards come with the page, if it has any
+const mate=(()=>{const at=new Map();let shown=null;const demo=o=>{const f=window.__mateDemo;shown=o&&f?o.id:null;if(f)f(o,()=>{shown=null})};
+  return{at:o=>{let b=at.get(o.id);if(!b||b.mate!==o)at.set(o.id,b={n:'',mate:o});return b},get shown(){return friends?friends.shown:shown},
+    near(){if(friends)return friends.near(me);if(!window.__mateDemo)return null;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>5.6)demo(null)}let b=null,m=2.6;for(const o of crowd.all.values())if(o.ready&&o.g.visible){const d=Math.hypot(o.x-me.x,o.z-me.z)-(shown===o.id?.4:0);if(d<m){m=d;b=o}}return b},
+    card(o){if(friends)friends.card(o);else demo(shown===o.id?null:o)},shut(){const o=crowd.all.get(this.shown);if(o)this.card(o)}}})();
 function setCount(n){want=n;for(let i=0;i<NAMES.length;i++){const has=crowd.all.has(i);if(i<n&&!has){crowd.join({id:i,name:NAMES[i],look:lookFor(NAMES[i])});sim.add(i)}if(i>=n&&has){crowd.leave(i);sim.remove(i)}}
   document.querySelectorAll('#counts button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n))}
 if(!real){$('counts').innerHTML=[0,10,30,60].map(n=>`<button data-n="${n}">${n}</button>`).join('');$('counts').onclick=e=>{if(e.target.dataset.n)setCount(+e.target.dataset.n)}}
@@ -327,10 +349,9 @@ function step(dt,now){
   const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes();const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
   if(Math.hypot(me.vx,me.vz)>.4){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
   me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
-  ride.before();const g=spd<.45||ride.up>.3?'idle':spd<5.6?'walk':'run';if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;const a=mine.clips[g];a.reset().play();cur.crossFadeTo(a,.22,false);cur=a}
+  emo.before();ride.before();const g=spd<.45||ride.up>.3?'idle':spd<5.6?'walk':'run';if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;const a=mine.clips[g];a.reset().play();cur.crossFadeTo(a,.22,false);cur=a}
   cur.timeScale=me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.6):1;furnish.body(dt,()=>mine.mixer.update(dt));
-  if(me.em){me.emT+=dt;if(me.emT>2.4)me.em=null;else emotePose(mine.bones,me.em,me.emT,Math.min(1,me.emT/.2,(2.4-me.emT)/.25),me.yaw)}
-  ride.step(dt);me.tag.position.y=1.98+ride.up*.77;
+  ride.step(dt);if(furnish.on)emo.stop();if(emo.on&&emo.t<.7&&!moves()){const w=camYaw-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moves());me.tag.position.y=1.98+ride.up*.77;
   const tall=camera.aspect<1,cd=indoors?(tall?9.5:7):11,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
   if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;
   camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);

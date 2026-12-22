@@ -12,7 +12,8 @@ const RL_SHOPDAILY=[['tome','Study tome','Up to 1500 champion XP, one level at m
 // c: price, b: the boss to beat first. p.mounts: the ones they own, p.mount: the one that comes when called
 const RL_MOUNTS={wolf:{n:'Silver wolf',c:25000,b:'g8',d:'Trots as fast as you sprint without using stamina, and gallops when you sprint.'},
   ember:{n:'Ember wolf',c:25000,b:'e8',d:'Its mane glows like the lava land it comes from. As fast as the silver wolf.'},
-  midnight:{n:'Midnight wolf',c:150000,b:'d8',d:'The best of them. Trots and gallops faster than any other wolf.'}},
+  stag:{n:'Forest stag',c:60000,b:'t8',d:'Leaves grow in its mane. Faster than the silver and ember wolves.'},
+  midnight:{n:'Midnight wolf',c:150000,b:'d8',d:'The best of them all. Nothing trots or gallops faster.'}},
   rlMounts=p=>p.mounts||(p.mount?[p.mount]:[]),RL_MOUNTHOW='Press R, or the Ride button, to call it.';
 const rlShopDone=p=>p.shop&&p.shop.d===rlDay()?p.shop.b:[];
 // one thing: k kind, n how many, c price; the piece of gear is rolled with the day's own dice, so everyone in the class sees the same one
