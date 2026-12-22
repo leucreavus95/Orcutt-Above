@@ -3,7 +3,7 @@
 // A look is {skin, hair, hairc, eyes, eyec, brows, nose, mouth, marks, beard, top:{m,c}, bottom:{m,c}, shoes:{m,c}, hat, eyewear, extra}: m is a model in models/student/, c its colours by part. The last three may be null.
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {makeFace} from './student-face.js?v=202612221258';
+import {makeFace} from './student-face.js?v=202612221323';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 const parse=async u=>{const b=await file(u);return new Promise((a,n)=>new GLTFLoader().parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];

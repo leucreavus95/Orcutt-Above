@@ -1,0 +1,59 @@
+/* ================================================================
+   RACES: a ride against the clock in every land
+   A race keeper stands near each land's first village. On a mount, F
+   starts the race: three, two, one, and then through a course of rings of
+   light, in order, as fast as the student can. The rings stand on open
+   ground away from the camps, and wandering monsters let a racer pass.
+   Times are kept by realm-races.js (the page around this one).
+   COURSES come from crafting-build/tools/courses.js, which keeps
+   every leg straight, open and clear of houses. Run it again when houses, camps or trees move.
+   ================================================================ */
+// the start, then the rings, in metres. The last ring is the finish: the start line again, except where the way back is too long
+export const COURSES={
+ g:[[-168,134],[-154,92],[-92,92],[-106,124],[-166,110],[-138,64],[-120,98],[-126,134],[-168,134]],
+ e:[[66,86],[66,58],[114,74],[166,88],[184,122],[172,158],[116,168],[124,98],[66,86]],
+ t:[[-164,12],[-106,20],[-100,56],[-60,36],[-106,-4],[-142,-36],[-176,-40],[-196,-16],[-164,12]],
+ l:[[148,-14],[130,-56],[188,-78],[166,-118],[128,-104],[96,-108],[92,-38],[90,-14],[148,-14]],
+ d:[[-150,-80],[-176,-84],[-196,-120],[-186,-142],[-168,-160],[-152,-114]],
+ s:[[6,-206],[40,-260],[50,-236],[24,-236],[-6,-180],[20,-166],[18,-134],[-22,-150],[6,-206]],
+ a:[[36,-24],[0,-26],[28,-80],[58,-74],[44,-44],[20,-54],[42,-96],[64,-52],[36,-24]]};
+const REACH=4.2,TALLEST=240;   // how near a ring counts, and the seconds after which a race is over
+export const raceTime=ms=>{const s=Math.max(0,ms)/1000;return`${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
+/* A: {THREE, scene, me, heightAt, pushOut, labelTex, ride, person, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
+export function makeRace(A){
+  const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,look=0;
+  const box=document.createElement('div');box.id='race';box.setAttribute('role','status');document.querySelector('.hud').append(box);
+  const st=document.createElement('style');st.textContent=`
+  #race{display:none;position:absolute;left:50%;top:74px;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(18,16,30,.82);text-align:center;font:700 15px system-ui;white-space:nowrap}#race.on{display:block}
+  #race .big{display:flex;gap:14px;align-items:center;justify-content:center;font-size:30px;font-variant-numeric:tabular-nums}#race .way{display:inline-block;width:0;height:0;border:11px solid transparent;border-top:0;border-bottom:20px solid #ffd23f}#race small{display:block;font-weight:600;font-size:13px;color:#d8d5e4;margin-top:2px}
+  #race ol{list-style:none;margin:4px 0 0;padding:0;font-size:14px;font-weight:600;display:grid;gap:2px}#race ol li{display:flex;justify-content:space-between;gap:22px}#race .go{font-size:54px;line-height:1;color:#ffd23f}
+  @media(max-width:760px){.hud:has(#race.on) .next{visibility:hidden}}`;document.head.append(st);
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),show=h=>{if(box.dataset.h===h)return;box.dataset.h=h;box.innerHTML=h;box.classList.toggle('on',!!h)};
+  /* ---------- the rings: light only, nothing solid ---------- */
+  const ringG=new THREE.TorusGeometry(2.7,.13,10,44),beamG=new THREE.CylinderGeometry(.5,.5,16,14,1,true),lightM=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+  const mark=c=>{const g=new THREE.Group(),r=new THREE.Mesh(ringG,lightM(c,.95)),b=new THREE.Mesh(beamG,lightM(c,.16));r.position.y=2.3;b.position.y=8;g.add(r,b);g.visible=false;scene.add(g);return g},next=mark('#ffc21f'),after=mark('#6fb4ff');after.scale.setScalar(.8);
+  const put=(g,i)=>{const C=COURSES[R.reg],p=C[i];if(!p)return void(g.visible=false);const q=C[i-1]||p;g.position.set(p[0],A.heightAt(p[0],p[1]),p[1]);g.rotation.y=Math.atan2(p[0]-q[0],p[1]-q[1]);g.visible=true};
+  /* ---------- the race keepers ---------- */
+  function keeper(reg){const C=COURSES[reg],[x,z]=C[0],a=Math.atan2(C[1][0]-x,C[1][1]-z);let at=[x+Math.cos(a)*3.6,z-Math.sin(a)*3.6];for(const s of[1,-1]){const p=[x+Math.cos(a)*3.6*s,z-Math.sin(a)*3.6*s],q=A.pushOut(...p,.5);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break}}
+    const g=A.person(A.data().race.who[reg]),L=A.labelTex('Race','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));lab.scale.set(2.2,2.2/L.a,1);lab.position.y=2.35;lab.renderOrder=5;g.add(lab);g.position.set(at[0],A.heightAt(...at),at[1]);g.rotation.y=Math.atan2(x-at[0],z-at[1]);scene.add(g);return{reg,g,x:at[0],z:at[1]}}
+  function around(){const D=A.data();for(const reg in COURSES){const[x,z]=COURSES[reg][0],on=!!(D.race&&D.regs[reg]&&D.regs[reg].open)&&Math.hypot(x-me.x,z-me.z)<85,k=keepers.get(reg);if(on&&!k)keepers.set(reg,keeper(reg));else if(!on&&k&&!(R&&R.reg===reg)){k.g.removeFromParent();keepers.delete(reg)}}}
+  /* ---------- one race ---------- */
+  function start(k){if(R)return;if(!ride.has)return A.say('You need a mount to race. The merchant in every village sells them.',3600);
+    const C=COURSES[k.reg],[x,z]=C[0];me.x=x;me.z=z;me.vx=me.vz=0;me.yaw=Math.atan2(C[1][0]-x,C[1][1]-z);A.camYaw=me.yaw+Math.PI;if(!ride.on&&ride.state!=='come')ride.toggle();
+    R={reg:k.reg,i:1,t:0,wait:0,go:3.2};A.hold(true);put(next,1);put(after,2)}
+  function end(why){if(!R)return;next.visible=after.visible=false;if(R.go>0)A.hold(false);R=null;show('');if(why)A.say(why,3600)}
+  function ring(){R.i++;const C=COURSES[R.reg];A.ding&&A.ding();if(R.i<C.length){put(next,R.i);put(after,R.i+1);return}
+    const{reg,t}=R,ms=Math.round(t*1000);end('');A.say(A.raced(reg,ms,ride.has)||`You finished in ${raceTime(ms)}.`,6000)}
+  const best=reg=>{const B=(A.data().race||{}).best||{};return B[reg]||{me:0,top:[]}};
+  function step(dt){if(!R&&(look-=dt)<0){look=.5;around()}
+    near=null;if(!R){for(const k of keepers.values())if(Math.hypot(k.x-me.x,k.z-me.z)<3.4)near=k;
+      if(near){const b=best(near.reg);show(`Race through ${COURSES[near.reg].length-1} rings<ol>${b.top.map(([n,ms],i)=>`<li><span>${i+1}. ${esc(n)}</span><span>${raceTime(ms)}</span></li>`).join('')}</ol><small>${b.me?`Your best is ${raceTime(b.me)}`:'You have no time here yet'}</small>`)}else show('');return}
+    if(R.go>0){// the mount comes first, then the count
+      if(ride.on||R.wait>6)R.go-=dt;else{R.wait+=dt;if(R.wait>5)return end('Your mount can’t come right now. Try again in a moment.')}
+      show(ride.on?`<div class="go">${Math.min(3,Math.max(1,Math.ceil(R.go)))}</div>`:'Get ready…');if(R.go<=0)A.hold(false);return}
+    if(!ride.on)return end('You got off, so the race is over.');R.t+=dt;if(R.t>TALLEST)return end('That took too long. Talk to the race keeper to try again.');
+    const C=COURSES[R.reg],[x,z]=C[R.i],dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);if(d<REACH)return ring();
+    next.children[0].scale.setScalar(1+Math.sin(R.t*6)*.05);const a=Math.atan2(dx,dz)-(A.camYaw+Math.PI);
+    show(`<div class="big"><span class="way" style="transform:rotate(${(-a*180/Math.PI).toFixed(0)}deg)"></span><span>${raceTime(R.t*1000)}</span></div><small>Ring ${R.i} of ${C.length-1} · ${Math.round(d)} m</small>`)}
+  return{step,end,use:()=>near?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
+    get safe(){return!!R||[...keepers.values()].some(k=>Math.hypot(k.x-me.x,k.z-me.z)<12)},get R(){return R},keepers,COURSES}}

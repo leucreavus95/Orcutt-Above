@@ -11,7 +11,7 @@
    Nice house stamps are stamps/{isle}_{sid}: {isle, classId, owner, sid, to, wk, t}: whose houses a student stamped this week.
    ================================================================ */
 const RLHM={open:false,list:[],on:'',st:'',un:null,busy:false,mod:null,load:null,wrap:null,f:null,news:'',told:'',st2:'',stamps:[],un2:null};
-const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221258'),import('./realm-island.js?v=202612221258')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
+const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221323'),import('./realm-island.js?v=202612221323')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
 // school breaks are kept as one flat list, from, to, from, to... The last "to" is 0 while the break is on
 const rlHmBreaks=()=>{const b=rlCfg().breaks||[],L=[];for(let i=0;i<b.length;i+=2)L.push([b[i],b[i+1]||null]);return L};
 const rlHmBreakOn=()=>{const b=rlHmBreaks();return!!b.length&&b.at(-1)[1]===null};
@@ -135,7 +135,7 @@ async function rlHmClear(keys){if(!keys.length)return;if(rlMkLive())await Promis
 const rlHmOwn=cid=>state.classes.some(x=>x.id!==cid&&rlHmIsle(x.id)===cid)?cid+'-'+Date.now().toString(36):cid;
 // a removed student's plot goes back up for sale
 async function rlHmForget(sid){try{let keys;if(rlMkLive()){const q=await LIVE.db.collection('plots').where('owner','==',LIVE.owner).get();keys=q.docs.filter(d=>d.data().sid===sid).map(d=>d.id)}else{const all=rlLocal.all('plots');keys=Object.keys(all).filter(k=>all[k].sid===sid)}await rlHmClear(keys);
-  if(rlMkLive()){const q=await LIVE.db.collection('stamps').where('owner','==',LIVE.owner).get();await Promise.all(q.docs.filter(d=>d.data().sid===sid).map(d=>d.ref.delete()))}else{const all=rlLocal.all('stamps');for(const k in all)if(all[k].sid===sid)delete all[k];rlLocal.put('stamps',all)}}catch(e){console.warn('Housing island',e)}}
+  for(const c of['stamps','races'])if(rlMkLive()){const q=await LIVE.db.collection(c).where('owner','==',LIVE.owner).get();await Promise.all(q.docs.filter(d=>d.data().sid===sid).map(d=>d.ref.delete()))}else{const all=rlLocal.all(c);for(const k in all)if(all[k].sid===sid)delete all[k];rlLocal.put(c,all)}}catch(e){console.warn('Housing island',e)}}
 REALM_TCHANGE.rlTLink=function(el){const c=C(el.dataset.k),to=el.value||rlHmOwn(c.id),L=state.classes.filter(x=>x!==c&&rlHmIsle(x.id)===to),n=RLHM.list.filter(d=>d.isle===rlHmIsle(c.id)&&((S(d.sid)||{}).classId||d.cid)===c.id).length;render();   // the menu shows the old choice until this is done
   confirmBox(L.length?`Link ${c.name} with ${L.map(x=>x.name).join(', ')}?`:`Give ${c.name} its own island?`,(L.length?'They share one island, trade with each other, and see each other’s names and houses. ':'It no longer shares an island or trades with other classes. ')+(n?`${rlPlural(n,'plot')} from ${c.name} ${n===1?'moves':'move'} along with house and paid weeks. Where a spot is taken, the student gets another plot of the same size.`:'Nobody in this class has a plot yet.'),L.length?'Link them':'Separate them',()=>{
     rlHmLink(c.id,to).then(r=>{if(r)toast((L.length?'The classes are linked.':`${c.name} has its own island.`)+(r.other?` ${rlPlural(r.other,'student')} got another plot of the same size.`:''))},e=>{if(!e.mk)console.warn(e);toast(e.mk||'That did not go through. Try again.')}).then(render)})};

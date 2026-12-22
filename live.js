@@ -289,6 +289,7 @@ async function lWipeRealm(ids){
   try{const m=await LIVE.db.collection('market').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Trading stand wipe',e)}
   try{const m=await LIVE.db.collection('plots').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Housing island wipe',e)}
   try{const m=await LIVE.db.collection('stamps').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Stamps wipe',e)}
+  try{const m=await LIVE.db.collection('races').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Races wipe',e)}
   const bad=res.filter(r=>r.status==='rejected');if(bad.length)console.warn('Realm wipe: '+bad.length+' failed',bad[0].reason);
 }
 /* ---------- Realm saves: same API the Realm code already uses ---------- */

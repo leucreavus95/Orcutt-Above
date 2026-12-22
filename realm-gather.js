@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612221258';
-import {makeForge} from './realm-forge.js?v=202612221258';
-import {signPost} from './realm-village.js?v=202612221258';
-import {makeCook} from './realm-cook.js?v=202612221258';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612221323';
+import {makeForge} from './realm-forge.js?v=202612221323';
+import {signPost} from './realm-village.js?v=202612221323';
+import {makeCook} from './realm-cook.js?v=202612221323';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -162,9 +162,11 @@ export function makeGather(A){
   // the bench is a model (models/realm/bench.glb: 1.9 m wide, tabletop at .79, anvil at .62, .08), with the hammer the student picks up lying on it
   function benchModel(){const g=A.piece('bench'),n0=g.children.length,B=(w,h,d,c,x,z)=>{const q=shadow(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),L(c,{flatShading:true})));q.position.set(x,.79+h/2,z);q.rotation.y=.5;g.add(q)};
     B(.32,.045,.045,'#6d4526',.08,.2);B(.09,.09,.15,'#59626b',-.06,.276);g.userData.ham=g.children.slice(n0);return g}
-  // the clearest spot around the square: the trading stand well away from the merchant's stall, everything out of the roads, off the houses, with room to stand in front
-  function spotIn(n,far=[4.9,5.6,6.4,7.4,8.6],hw=.9){const[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q));let best=null,bs=-1;
+  // the clearest spot around the square: the trading stand well away from the merchant's stall, everything out of the roads, off the houses and the paths to their doors, with room to stand in front
+  const spotIn=(n,far,hw)=>{for(const gap of[1.6,1.2,0]){const s=spotFor(n,far,hw,gap);if(s)return s}return null};   // gap: metres kept free beside a path to a door, less where a village has no other room
+  function spotFor(n,far=[4.9,5.6,6.4,7.4,8.6],hw=.9,gap=0){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q));let best=null,bs=-1;
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
+      if(gap&&paths.some(w=>A.segDist(x,z,...w)<gap+hw-.9))continue;
       if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||hw>1&&Math.hypot(x-cx-2.2,z-cz-2.6)<5.5||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires,...stands,...ferries].some(b=>Math.hypot(b.x-x,b.z-z)<2.7+hw)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
       for(const[u,v]of[[0,0],[-hw,0],[hw,0],[-hw,.5],[hw,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3]]){const px=x+Math.sin(a)*v+Math.cos(a)*u,pz=z+Math.cos(a)*v-Math.sin(a)*u,q=A.pushOut(px,pz,.5);if(!q||Math.hypot(q[0]-px,q[1]-pz)>.02){room=0;break}}
       if(!room)continue;const road=Math.min(3,A.roadDist(x,z));if(road<1.9)continue;const s=road-(d-4.9)*.9+Math.abs(heightAt(x,z)-heightAt(cx,cz))*-2;if(s>bs){bs=s;best={x,z,a}}}

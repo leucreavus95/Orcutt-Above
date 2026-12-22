@@ -198,6 +198,23 @@ service cloud.firestore {
       allow delete: if owns() || isMe(resource.data.sid);
     }
 
+    // Race times in the Realm: one document for each student, named "{isle}_{their id}", with their best time in each land in ms.
+    match /races/{id} {
+      function lap(k) {
+        return !(k in request.resource.data)
+          || (request.resource.data[k] is int && request.resource.data[k] >= 15000 && request.resource.data[k] < 600000);
+      }
+      allow read: if resource == null || owns() || (hasSess() && isleOf(sess().cid) == resource.data.isle);
+      allow create, update: if request.resource.data.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'name', 'at', 'g', 'e', 't', 'l', 'd', 's', 'a'])
+        && id == request.resource.data.isle + '_' + request.resource.data.sid
+        && isMe(request.resource.data.sid) && inClass(request.resource.data.classId)
+        && request.resource.data.owner == classOwner(request.resource.data.classId)
+        && request.resource.data.isle == isleOf(request.resource.data.classId)
+        && request.resource.data.name == nameOf(request.resource.data.sid)
+        && lap('g') && lap('e') && lap('t') && lap('l') && lap('d') && lap('s') && lap('a');
+      allow delete: if owns() || isMe(resource.data.sid);
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);
