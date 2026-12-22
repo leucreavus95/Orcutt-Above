@@ -3,7 +3,7 @@
 // A look is {skin, hair, hairc, eyes, eyec, brows, nose, mouth, marks, beard, top:{m,c}, bottom:{m,c}, shoes:{m,c}, hat, eyewear, extra}: m is a model in models/student/, c its colours by part. The last three may be null.
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {makeFace} from './student-face.js?v=202612220717';
+import {makeFace} from './student-face.js?v=202612220735';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 const parse=async u=>{const b=await file(u);return new Promise((a,n)=>new GLTFLoader().parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];
@@ -21,6 +21,8 @@ function pressed(g,f,h={}){const c=g.clone(),P=c.attributes.position,[cy,a,b,d,k
     const Y=Math.max(y-cy,0),e=(Math.abs(x/(a+f.o))**k+(Y/(b+f.o))**k+Math.abs(z/(d+f.o))**k)**(1/k),max=1+out*(f.hi<1&&h.g||f.g);if(e<=max)continue;
     const free=Math.min(1,Math.max(0,f.to?(f.to-y)/.012:0,h.tail?(h.tail-z)/.01:0,h.side?(Math.abs(x)-h.side)/.01:0,h.knob&&!(h.open&&f.hi>1)?(e-h.knob)/.12:0)),q=max/e*(1-free)+free;P.setXYZ(i,x*q,y>cy?cy+Y*q:y,z*q)}
   c.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.count*3),3));c.computeVertexNormals();return c}
+const PADDED=['puffer','vest'];   // thick tops: straps and ribbons lie further out on them
+function over(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);P.setZ(i,z+.0115*Math.max(-1,Math.min(1,(z+.012)/.03))*Math.min(1,Math.max(0,(.748-y)/.02)))}return c}
 // Turns a copy of the bare body (its bones and skin) into the student. set(look) changes hair, face and clothes.
 export async function dress(body){
   let skin;const bones={};body.traverse(o=>{if(o.isSkinnedMesh)skin=o;if(o.isBone)bones[o.name]=o});
@@ -40,6 +42,7 @@ export async function dress(body){
       for(const o of got[k].parts){const n=o.material.name;o.visible=!(k==='shoes'&&/fur$/.test(n)&&l.bottom&&LONG.includes(l.bottom.m));if(k==='hair'||k==='beard'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
       for(const t of got[k].hide)off.add(t)}
     if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full}}
+    if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;o.geometry=thick?(o.userData.over??=over(o.userData.full)):o.userData.full}}
     const ix=skin.geometry.index;let n=0;for(let t=0;t<full.length/3;t++)if(!off.has(t)){ix.array[n++]=full[t*3];ix.array[n++]=full[t*3+1];ix.array[n++]=full[t*3+2]}ix.needsUpdate=true;skin.geometry.setDrawRange(0,n);return true}
   // how high and how far out to the side the hat and hair reach, for framing
   const reach=()=>{let top=0,side=0;for(const k of['hat','hair'])if(on[k])for(const o of on[k].parts){const g=o.geometry;g.boundingBox||g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y);if(k==='hair')side=Math.max(side,g.boundingBox.max.x)}return{top,side}};
