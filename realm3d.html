@@ -55,12 +55,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220531';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220531';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220531';
-import {makeMaze} from './realm-maze.js?v=202612220531';
-import {makeMap} from './realm-map.js?v=202612220531';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220531';
+import {kindOf,depth} from './realm-campart.js?v=202612220547';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220547';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220547';
+import {makeMaze} from './realm-maze.js?v=202612220547';
+import {makeMap} from './realm-map.js?v=202612220547';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220547';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -574,13 +574,20 @@ function buildDecor(){
   const WIDE={crystal:.5,column:.45,lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
   const P={},spots=[];const add=(k,v)=>{const L=P[k]=P[k]||[];v.i=L.length;L.push(v);spots.push([v[0],v[2]]);FOOT.push([v[0],v[2],(WIDE[k]||(k==='shelf'?.9:k==='lava'?1:.8))*v[3]]);
     if(WIDE[k])v.solid=solidC(v[0],v[2],WIDE[k]*v[3]);else if(k==='shelf')solidB(v[0],v[2],1.6*v[3],.6*v[3],v[4]);return v};
+  const moved=[];   // what a village took the place of: it gets a new spot in the same land once everything else stands
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     let placed=0,tries=0;const want=r==='a'?150:230;
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;if(camps.clear(x,z))continue;
-      const y=heightAt(x,z),s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;if(inVillage(x,z))continue;
-      if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))continue;   // room to stand around an ore rock and swing
+      const s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;if(inVillage(x,z)){moved.push([r,s,rot,k]);continue}
+      grow(r,mx,my,x,z,s,rot,k)}}
+  for(const[r,s,rot,k]of moved){const rnd=seed('3d-moved-'+r+k),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    for(let t=0;t<200;t++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;const[x,z]=W2(mx,my);
+      if(roadDist(x,z)<3.2||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.1))continue;
+      grow(r,mx,my,x,z,s,rot,k);break}}
+  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z);
+      if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))return;   // room to stand around an ore rock and swing
       // keep: list a thing so it can be found by its id, taken away and put back. h: how tall it is
       const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
         GATHER.set(id,{k,t:v,x,y,z,h});list.push({id,...more,x,y,z,s:h,rot})};
@@ -596,7 +603,7 @@ function buildDecor(){
       else if(r==='l'){if(k<.4)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.5)ore('gold');else if(k<.75)add('column',[x,y,z,s,rot]);else wood('golden')}
       else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
-      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}}
+      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
   // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
   for(const[r,kind,want]of[['e','plant',16],['l','plant',16],['d','plant',16],['s','plant',16],['a','plant',16],['a','oldoak',26]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
