@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221924';
-import {fuse} from './realm-light.js?v=202612221924';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221924';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221924';
-import {shelvesOf} from './realm-shelves.js?v=202612221924';
+import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221926';
+import {fuse} from './realm-light.js?v=202612221926';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221926';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221926';
+import {shelvesOf} from './realm-shelves.js?v=202612221926';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -346,7 +346,7 @@ export function makeCamps(A,spots){
     carry(dt,now,speed,quiet);
     if(!quiet)tide.t=(tide.t+dt)%TIDE_T;const wet=camps.find(c=>c.built&&c.pools&&!c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+9);if(wet||tide.box)tideBox(wet);
     ridge(dt,now,quiet);
-    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen)build(c);else continue}
+    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
       if(c.g.visible!==(d<120)){c.g.visible=d<120}
       if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;

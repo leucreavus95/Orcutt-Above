@@ -61,23 +61,23 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221924';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221924';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612221924';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612221924';
-import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612221924';
-import {foeSkin} from './realm-foeskin.js?v=202612221924';
-import {makeMaze} from './realm-maze.js?v=202612221924';
-import {makeMap} from './realm-map.js?v=202612221924';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221924';
-import {makeMood} from './realm-mood.js?v=202612221924';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221924';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221924';
-import {makeRide} from './realm-ride.js?v=202612221924';
-import {makeRace} from './realm-racing.js?v=202612221924';
-import {makeFolk} from './realm-folk.js?v=202612221924';
-import {makeFriends} from './realm-friends.js?v=202612221924';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221924';
+import {kindOf,depth} from './realm-campart.js?v=202612221926';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221926';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612221926';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612221926';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612221926';
+import {foeSkin} from './realm-foeskin.js?v=202612221926';
+import {makeMaze} from './realm-maze.js?v=202612221926';
+import {makeMap} from './realm-map.js?v=202612221926';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221926';
+import {makeMood} from './realm-mood.js?v=202612221926';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221926';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221926';
+import {makeRide} from './realm-ride.js?v=202612221926';
+import {makeRace} from './realm-racing.js?v=202612221926';
+import {makeFolk} from './realm-folk.js?v=202612221926';
+import {makeFriends} from './realm-friends.js?v=202612221926';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221926';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -472,7 +472,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221924').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221926').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1085,7 +1085,8 @@ function step(dt,now){
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
-  if(now-spotT>500){spotT=now;farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
+  if(now-spotT>500){spotT=now;farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
+    if(Math.hypot(nx-me.x,nz-me.z)<30||k&&Math.hypot(k.x-me.x,k.z-me.z)<k.r+26){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if(race.on)here=null;   // no place cards over a race
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
