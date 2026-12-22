@@ -120,16 +120,15 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     Z.stuck=0;place(b,x,y);if(Z.plates.every(q=>stoneAt(...q))){const m=act('free','white');if(m.msg)say(m.msg,3600)}}
 
   /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
-  const use=document.createElement('button');use.className='mzu';use.onclick=()=>doUse();document.querySelector('.hud').appendChild(use);
-  let useF=null,useT='';function offer(t,f){useF=f;if(t!==useT){useT=t;use.classList.toggle('on',!!t);use.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
-  function doUse(){if(!useF||A.busy())return;const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
-  addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&Z.on)doUse()});
+  const offer=A.offer;
   const guarded=k=>Z.M.packs[k]&&!Z.M.st.k[k];
   function spots(k){const M=Z.M,s=M.st,L=[],add=(p,r,t,f)=>{const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<r)L.push([d,t,f])},P=Z.props;
     const V={nest:0,wind2:1,guard:2}[k];if(V!=null)add(P['verse'+V].position,2.1,'Read the tablet',()=>guarded(k)?{msg:'You can’t read with monsters this close. Beat them first.'}:act('verse',V));
     if(k==='statues'&&!s.free_black)for(let i=0;i<4;i++)add(P['bird'+i].position,1.9,'Turn the owl',()=>act('turn',i));
     if(k==='mill'&&!s.mill)for(const c in CHIMES)add(P['chime_'+c].position,2,'Ring the '+c+' chime',()=>{Z.ring=c;Z.ringT=1;return act('chime',c)});
     if(k==='blocks'&&!s.free_white)add(P.reset.position,1.2,'Put the stones back',()=>{resetStones();return act('stones')});
+    // chests never open by themselves
+    for(const n of['chest','hidden','loft'])if(!s['loot_'+n]&&P['c_'+n].visible&&(n!=='chest'||s.door))add(P['c_'+n].position,2.3,'Open the chest',()=>act('loot',n));
     // the false wall: only a student who stops and leans on that exact spot is asked
     if(k==='chest'&&!s.crack){const d=Z.doors.crack,on=Math.hypot(d.x-me.x,d.z+T/2-me.z)<1.5&&A.want.z<-2;Z.feel=on?(Z.feel||0)+1:Math.max(0,(Z.feel||0)-1);if(Z.feel>14){Z.feel=Math.min(Z.feel,90);L.push([0,'Push the loose stones',()=>act('crack')])}}
     L.sort((a,b)=>a[0]-b[0]);if(L[0])offer(L[0][1],L[0][2]);else offer('',null)}
@@ -139,12 +138,12 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     for(const k in Z.packs){const P=Z.packs[k],v=!s.k[k];if(P.gone===v||P.gone===undefined)P.home();P.gone=!v;P.show(v)}
     for(const k of['white','black']){const u=Z.props[k].userData;u.k.visible=!s[k];u.c.visible=!s['free_'+k]}
     if(s.free_white&&!Z.fixed){Z.fixed=1;Z.stones.forEach((b,i)=>place(b,...Z.plates[i],1))}else if(!s.free_white&&(Z.fixed||!Z.stones[0].solid)){Z.fixed=0;resetStones()}
-    for(const k of['gold1','gold2','gold3'])Z.props[k].visible=!s['loot_'+k];for(const k of['chest','hidden','loft'])Z.props['c_'+k].userData.lid.rotation.x=s['loot_'+k]?-1.9:0;
+    for(const k of['gold1','gold2','gold3'])Z.props[k].visible=!s['loot_'+k];for(const k of['chest','hidden','loft'])Z.props['c_'+k].userData.open=!!s['loot_'+k];
     hud()}
 
   /* ---------- on the screen: the team's health and a way out ---------- */
   const box=document.createElement('div');box.className='mz';document.querySelector('.hud').appendChild(box);
-  const css=document.createElement('style');css.textContent='.mz{position:absolute;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mzu{display:none;pointer-events:auto;position:absolute;left:50%;bottom:27%;transform:translateX(-50%);font:700 15px system-ui;color:#1c1604;background:#ffd23f;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}.mzu.on{display:block}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='.mz{position:absolute;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}';document.head.appendChild(css);
   function hud(){box.innerHTML='';for(const[n,v]of Z.M.hp){const d=document.createElement('div'),u=document.createElement('u'),i=document.createElement('i');d.textContent=n;i.style.width=Math.round(v*100)+'%';if(v<.35)i.className='low';u.appendChild(i);d.appendChild(u);box.appendChild(d)}
     const b=document.createElement('button');b.textContent='Leave';b.onclick=()=>leave();box.appendChild(b);
     const s=Z.M.st,t=document.createElement('p');t.textContent='Secret rooms '+((s.crack?1:0)+(s.seen.loft?1:0))+' of 2';box.appendChild(t);
@@ -184,7 +183,7 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
       const p=n=>[P[n].position.x,P[n].position.z];
       touch('fire',...p('fire'),2.3,()=>act('fire'));for(const n of['white','black'])if(s['free_'+n]&&!s[n])touch(n,...p(n),2.1,()=>act('take',n));
       if(!s.mill)touch('mill',...p('mill'),2.4,()=>({msg:'The windmill is stuck. Four chimes hang around it. They want to be rung in the right order.'}));
-      if(s.door)touch('chest',...p('c_chest'),2.1,()=>act('loot','chest'));for(const n of['hidden','loft'])touch(n,...p('c_'+n),2.1,()=>act('loot',n));for(const n of['gold1','gold2','gold3'])if(P[n].visible)touch(n,...p(n),1.4,()=>act('loot',n));
+      for(const n of['gold1','gold2','gold3'])if(P[n].visible)touch(n,...p(n),1.4,()=>act('loot',n));
       const D=Z.doors;if(!s.door)touch('ask',D.ask.x,D.ask.z,2.6,()=>act('ask'));if(!s.open)touch('lock',D.lock.x,D.lock.z,2.6,()=>act('lock'));if(!s.mill)touch('dmill',D.mill.x,D.mill.z,2.6,()=>({msg:'Ropes run from these bars to the windmill.'}));
       for(const n in M.packs)if(D['pk_'+n]&&!s.k[n])touch('pk'+n,D['pk_'+n].x,D['pk_'+n].z,2.6,()=>({msg:'The bars only lift when the '+(n==='gate'?'gate keepers':'guards')+' are beaten.'}));
       touch('out',...p('out'),1.3,()=>{leave();return null})}
