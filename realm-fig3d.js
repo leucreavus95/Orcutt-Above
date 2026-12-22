@@ -52,7 +52,22 @@ async function build(id,stage,side=1){const ch=CHAMP[id];
   F.look=1;api.play('idle',{fade:0});
   for(let i=0;i<4;i++)pose(F,1/30);
   // size: from the floor to the top of his head and gear while he stands
-  F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);return F}
+  F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);
+  F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);return F}
+// the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
+function crown(root,bone){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
+  root.traverse(o=>{if(!o.isSkinnedMesh)return;const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=p.parent)if(p===bone){own.add(i);break}});if(!own.size)return;
+    const g=o.geometry.attributes,best=[];
+    for(let i=0;i<g.position.count;i++){let w=0;for(let k=0;k<4;k++)if(own.has(g.skinIndex.getComponent(i,k)))w+=g.skinWeight.getComponent(i,k);if(w<.6)continue;
+      o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld).sub(at);
+      for(let d=0;d<17;d++){const e=d<16?.45+(d>7)*.5:1.571,a=d*Math.PI/4,s=_p.x*Math.cos(e)*Math.cos(a)+_p.y*Math.sin(e)+_p.z*Math.cos(e)*Math.sin(a);if(!best[d]||s>best[d][0])best[d]=[s,i]}}
+    for(const i of new Set(best.map(b=>b[1])))out.push([o,i])});return out}
+// where his health bar goes, in units of the 240-wide hero box: centred between his body and head, on top of his head
+function tagAt(F,dt){const X=v=>(v.project(cam).x+1)/2*VW-140,Y=v=>(1-v.y)/2*VH-80;let x=0,n=0,y=1e9;
+  for(const b of F.mass){x+=X(b.getWorldPosition(_p));n++}
+  if(n)x/=n;else x=120;if(F.head)x=(x+X(F.head.bone.getWorldPosition(_p)))/2;
+  for(const[o,i]of F.crown){o.getVertexPosition(i,_p);X(_p.applyMatrix4(o.matrixWorld));y=Math.min(y,Y(_p))}
+  if(y>1e8)y=6;const T=F.tag;if(T){const k=1-Math.exp(-dt*24);T[0]+=(x-T[0])*k;T[1]+=(y-T[1])*k}else F.tag=[x,y]}
 // the middle of his feet while he stands: some idles stand a step away from the origin, and he should be on his spot
 function feet(root,top){const b=new THREE.Box3();root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
   for(let i=0;i<n;i+=3){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);if(_p.y<top)b.expandByPoint(_p)}});
@@ -88,6 +103,11 @@ function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,t
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
 /* ---------- drawing ---------- */
+// download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
+const asked=new Set(),MOVES=['chime','brontos']; // these keep their moves in a second file
+function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
+  for(const f of[k+'.glb',...(MOVES.includes(ch)?[k+'.moves.glb']:TRIPO[ch]?[]:[k+'.lc.json'])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
+  if(TRIPO[ch])TRIPO[ch]().catch(()=>{})}}
 const figs=new Map();                        // canvas -> figure
 const loading=new Set();
 let cost=0,last=0,frameNo=0,tick=0;
@@ -106,7 +126,9 @@ function drop(F){scene.remove(F.api.root);F.api.root.traverse(o=>{if(o.isSkinned
 function frame(cvs,now,speed){
   if(dead)return;const list=[];
   for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id;if(!CHAMP[id])continue;
-    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);console.warn('3D champion unavailable',id,e)})}}
+    // the battle screen was drawn again (a points update, say): the same fighter keeps the figure he had
+    if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===CHAMP[id]&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
+    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}
     const F=figs.get(cv);if(F)list.push([cv,F])}
   for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
   if(!list.length)return;
@@ -126,7 +148,7 @@ function frame(cvs,now,speed){
     if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);pose(F,Math.min(.12,F.wait)*r);F.wait=0}
     const x=(i%cols)*cw,y=Math.floor(i/cols)*ch;lensFor(F,F.side);
     for(const[,G]of list)G.api.root.visible=G===F;
-    R.setViewport(x,EH-y-ch,cw,ch);R.setScissor(x,EH-y-ch,cw,ch);R.render(scene,cam);F.at=[x,y,cw,ch];
+    R.setViewport(x,EH-y-ch,cw,ch);R.setScissor(x,EH-y-ch,cw,ch);R.render(scene,cam);F.at=[x,y,cw,ch];tagAt(F,dt);
     // where his weapon hand is in the canvas, for the spells he throws
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*VW-FX,FY-(1-h.y)/2*VH]});
   for(const[,G]of list)G.api.root.visible=false;
@@ -138,6 +160,10 @@ export const fig={
   // the figure's picture for this canvas: [sheet, x, y, w, h], or null while the painted hero is shown
   pic(cv){const F=figs.get(cv);return F&&F.at?[R.domElement,...F.at]:null},
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
+  // where the health bar goes: [x, y] in the 240-wide hero box
+  tag(cv){const F=figs.get(cv);return F&&F.tag||null},
+  // no 3D figure is coming for this canvas: the painted hero stands in
+  none(cv){return dead||cv.__f3==='none'},fetchTeam,
   get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
