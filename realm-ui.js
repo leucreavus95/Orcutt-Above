@@ -136,7 +136,7 @@ function rlNodePanel(s,p,n){
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
     body=`<button class="btn pri" data-a="rlBench">Use the workbench</button><h4 style="margin-top:12px">Quest board</h4>${qs.map(q=>{const st=p.q[q.id];return`<div class="rl-qrow"><b>${esc(q.n)}</b><span class="muted">${st?(st.c?'Complete':st.done?'Ready to claim':`${st.p}/${q.goal.n}`):'New'}</span></div>`}).join('')}
-    <h4 style="margin-top:12px">Merchant</h4><div class="rl-shop">${[['tome','Study tome','+1500 champion XP',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Random rare or better gear',7000]].filter(x=>x[0]!=='energy'||c.energy).map(x=>`<button class="rl-buy" data-a="rlBuy" data-v="${x[0]}" ${p.gold<x[3]?'disabled':''}><b>${x[1]}</b><span class="muted">${x[2]}</span><span>${RL_ICON.gold}${rlNum(x[3])}</span></button>`).join('')}</div>`}
+    <h4 style="margin-top:12px">Merchant</h4><div class="rl-shop">${[['tome','Study tome','Up to 1500 champion XP, one level at most',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Random rare or better gear',7000]].filter(x=>x[0]!=='energy'||c.energy).map(x=>`<button class="rl-buy" data-a="rlBuy" data-v="${x[0]}" ${p.gold<x[3]?'disabled':''}><b>${x[1]}</b><span class="muted">${x[2]}</span><span>${RL_ICON.gold}${rlNum(x[3])}</span></button>`).join('')}</div>`}
   else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">You already emptied this chest.</p>`:`<p>Something glints inside.</p><button class="btn pri" data-a="rlChest" data-v="${n.id}">Open the chest${rlKeyF()}</button>`;
   else if(n.t==='shrine'){const b=n.buff;body=p.shr[n.id]?`<p class="good">Blessing active: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for all your champions.</p>`:`<p>Pray here for a permanent blessing: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for every champion you own.</p><button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
@@ -199,8 +199,7 @@ function rl3dBridge(){
 // wandering monster: one wave of its kind and its neighbours, a little energy
 function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.team.length)return{ok:false,msg:'Add champions to your team first (press C).'};
   const cost=2;if(c.energy&&rlEnergy(p)<cost)return{ok:false,msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
-  const reg=RL_REG[o.reg],lv=Math.max(1,o.lv|0),rnd=rlSeed(o.key+Date.now()),pick=()=>reg.pool[Math.floor(rnd()*reg.pool.length)];
-  const wave=[rlMonUnit(o.mon.id,o.mon.el,lv)];const n=lv<4?1:2;for(let i=0;i<n;i++){const q=pick();wave.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}
+  const reg=RL_REG[o.reg],lv=Math.max(1,o.lv|0),wave=rlWildWave(o.reg,o.mon,lv,rlSeed(o.key+Date.now()));
   if(c.energy)p.energy-=cost;rlSave(s.id);RL3.lastWild={key:o.key,won:false};R.node=null;
   rlStartBattle(s,p,{lv,kind:'battle',wild:o.key,reg:o.reg,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);
   return{ok:true}}
@@ -530,7 +529,7 @@ const REALM_ACTIONS={
   rlTeamToggle(d){const p=P_(),s=rlSlots(p).slice(),i=s.indexOf(d.v);if(i>=0)s[i]=null;else{const j=s.indexOf(null);if(j<0){toast('Your team is full. Remove someone first.');return}s[j]=d.v}rlSetSlots(p,s)},
   rlLead(d){const p=P_(),s=rlSlots(p).slice(),i=s.indexOf(d.v);if(i>0){s[i]=s[0];s[0]=d.v;rlSetSlots(p,s)}},
   rlSlotOut(d){const p=P_(),s=rlSlots(p).slice();s[+d.v]=null;rlSetSlots(p,s)},
-  rlTome(){const p=P_(),id=rlUI().hero;if(!p.tomes)return;p.tomes--;const ups=rlGiveXp(p,id,1500);rlSave(ui.sId);const lv0=p.heroes[id].lv-ups;rlUI().flash=ups?(crStage(lv0)<crStage(p.heroes[id].lv)?`${crName(id,lv0)} evolved into ${crName(id,p.heroes[id].lv)}!`:`${crName(id,p.heroes[id].lv)} reached level ${p.heroes[id].lv}!`):`${crName(id,p.heroes[id].lv)} gained 1500 XP`;render()},
+  rlTome(){const p=P_(),id=rlUI().hero;if(!p.tomes)return;p.tomes--;const{xp,ups}=rlUseTome(p,id);rlSave(ui.sId);const lv0=p.heroes[id].lv-ups;rlUI().flash=ups?(crStage(lv0)<crStage(p.heroes[id].lv)?`${crName(id,lv0)} evolved into ${crName(id,p.heroes[id].lv)}!`:`${crName(id,p.heroes[id].lv)} reached level ${p.heroes[id].lv}!`):`${crName(id,p.heroes[id].lv)} gained ${xp} XP`;render()},
   rlPromote(){const p=P_(),id=rlUI().hero,h=p.heroes[id],c=rlPromoCost(h.st),el=RL_H[id].el;if(h.lv<rlMaxLv(h.st)||p.ess.any<c.ess||p.gold<c.gold)return;p.ess.any-=c.ess;p.gold-=c.gold;h.st++;rlSave(ui.sId);rlUI().flash=`${crName(id,h.lv)} is now ${h.st}★!`;render()},
   rlGearSlot(d){const R=rlUI();R.modal={t:'gear',slot:+d.v};const p=P_(),h=p.heroes[R.hero];R.gsel=h.g[+d.v]||null;render()},
   rlModalX(){rlUI().modal=null;render()},
