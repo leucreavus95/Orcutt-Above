@@ -12,7 +12,7 @@ export const BRONTOS={slash:{beat:1.37,end:2.5},bolt:{beat:.78,end:1.9},ward:{be
 // the middle of the hammer head, measured from the right hand's bone
 const HEAD=[null,[-.058,.19,-.357],[-.348,.228,.195],[-.095,-.073,-.313]];
 let DEC=null;
-async function decoder(){if(DEC)return DEC;let err;
+export async function decoder(){if(DEC)return DEC;let err;
   for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
     try{const d=(await import(u)).MeshoptDecoder;await d.ready;return DEC=d}catch(e){err=e}
   throw err}

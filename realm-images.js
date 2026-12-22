@@ -360,9 +360,24 @@ const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?3`;
     const L=lv==null?crLv(id):lv,s=crStage(L);setTimeout(artLoop,0);
     return`<div class="rl-body rl-artbox" data-id="${id}" data-s="${s}" role="img" aria-label="${esc(crName(id,L))}"><canvas class="rl-artcv"></canvas></div>`};
   // name tags and hit boxes: painted heroes stand about 224 tall on the 240 sprite box
-  const oldBox=crBoxOf;crBoxOf=function(u){if(u.kind==='hero'&&RL_ART[u.id])return{box:[0,crStage(u.lv)===2?0:6,240,228]};return oldBox(u)};
+  const oldBox=crBoxOf;crBoxOf=function(u){if(u.kind!=='hero'&&RL_MON3D[u.id])return{box:[0,Math.max(0,228-RL_MON3D[u.id].tall),240,228]};if(u.kind==='hero'&&RL_ART[u.id])return{box:[0,crStage(u.lv)===2?0:6,240,228]};return oldBox(u)};
   for(const k in RL_PC)delete RL_PC[k];
 })();
+
+/* ---------- monsters with a 3D model ----------
+   They stand on the field the way the champions do (realm-fig3d.js, renbattle/foe3d.js), with the skills of their own arena page.
+   tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
+   wide enough for his biggest move. */
+const RL_MON3D={treant:{tall:252,view:[800,480,390,436]}};
+const isFoe=id=>id.startsWith('m:');
+function rlMonBody(u){const D=RL_MON3D[u.id],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
+  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}" role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
+// his hits come from the battle screen; his skills from realm-arenafx.js. Without 3D the painted monster stands in.
+function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.RlFig3d&&RlFig3d.pic(cv);if(!unit)return;
+  if(!F){if(!rlArtWaiting(cv)){const D=box.dataset;box.outerHTML=rlMonSVG(D.id.slice(2),D.el,D.big==='2',{stage:true,elite:D.big==='1'})}return}
+  if(!cv.__watch){cv.__watch=1;new MutationObserver(rs=>{for(const r of rs)if(!(r.oldValue||'').split(' ').includes('hit')&&unit.classList.contains('hit')&&!STILL){RlFig3d.hit(cv);break}}).observe(unit,{attributes:true,attributeFilter:['class'],attributeOldValue:true})}
+  if(cv.width!==F[3]||cv.height!==F[4]){cv.width=F[3];cv.height=F[4]}
+  const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(F[0],F[1],F[2],F[3],F[4],0,0,F[3],F[4])}
 
 /* ---------- living art: breathing, sway, spell casts, hits ----------
    The picture is cut into thin horizontal strips and each strip is
@@ -383,7 +398,7 @@ function fig3dLoad(){if(fig3dAsked)return;fig3dAsked=true;const v=(document.quer
 // picture turn into the 3D one. After FIG_WAIT the picture of his model is shown anyway, so a bad connection can't stop a battle.
 const FIG_WAIT=10000;let fig3dOff=false;
 function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(now-cv.__t0>FIG_WAIT)return false;
-  const box=cv.parentNode,id=box.dataset.id,F=window.RlFig3d;if(RL_CARD3D.has(id)&&!fig3dOff&&!(F&&F.none(cv)))return !(F&&F.pic(cv));
+  const box=cv.parentNode,id=box.dataset.id,F=window.RlFig3d;if((RL_CARD3D.has(id)||isFoe(id))&&!fig3dOff&&!(F&&F.none(cv)))return !(F&&F.pic(cv));if(isFoe(id))return false;
   return !artImg(rlPic3d(id,+box.dataset.s))}
 // get the team's 3D models on their way as soon as the Realm is open
 let fig3dAhead='';
@@ -422,7 +437,7 @@ function artPose(st,now,speed){ // the figure's shape at this moment
   if(st.hit>=0){const k=(now-st.hit)/(380/speed);if(k>=1)st.hit=-1;else{const e=Math.sin(Math.PI*k)*(STILL?0:1);P.sy*=1-.075*e;P.sx*=1+.05*e;P.lean-=9*e}}
   return P}
 function artDraw(cv,now){
-  const box=cv.parentNode,id=box.dataset.id,s=+box.dataset.s,A=RL_ART[id];if(!A)return;
+  const box=cv.parentNode,id=box.dataset.id,s=+box.dataset.s,A=RL_ART[id];if(isFoe(id))return foeDraw(cv);if(!A)return;
   const unit0=cv.closest('.rlb-u'),veil=!!(A.fv&&unit0&&unit0.classList.contains('veiled')); // Veiled: the phased-out still pose
   // painted frames are only for heroes without a 3D model, and those aren't in the game (RL_3D)
   const D3=RL_CARD3D.has(id),F3=unit0&&window.RlFig3d&&RlFig3d.pic(cv),F0=D3?{src:rlPic3d(id,s),ax:210,ay:438,w:420,h:402,ih:462}:(veil?A.fv:A.f)[s],img=D3&&F3?null:artImg(F0.src);if(!img&&!F3)return;
@@ -474,7 +489,7 @@ function artLoop(){if(artRaf)return;const step=now=>{const cvs=document.querySel
 (function(){const st=document.createElement('style');st.textContent=`
 .rl-artbox{position:relative;width:100%;height:100%}
 .rl-artcv{position:absolute;left:-58.333%;top:-33.333%;width:233.333%;height:137.5%;pointer-events:none}
-.rlb-u.a .rlb-spr:has(.rl-artbox){animation:none}
+.rlb-u.a .rlb-spr:has(.rl-artbox),.rlb-u.mon:not(.enter) .rlb-spr:has(.rl-artbox){animation:none}
 .rlb-spr.cast:has(.rl-artbox){animation:none!important}
 .rlb-u.dead .rlb-spr.fig3d{transform:none;filter:none;transition:opacity .6s 1.1s}
 .rlb-u.dead.targetable .rlb-spr.fig3d{filter:grayscale(.8) brightness(.8)}`;document.head.appendChild(st)})();
