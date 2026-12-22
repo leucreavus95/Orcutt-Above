@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Shared island test</title>
-<meta name="claude:search" content="A 3D island to walk on, seen from behind your character. It has a town square, ring roads, plots of land with For Sale signs, houses, and simulated classmates walking around. A test of a shared housing island for a school game.">
+<meta name="claude:search" content="A 3D island to walk on, seen from behind your character. It has a town square, neighborhoods, plots of land with For Sale signs, houses, and simulated classmates walking around. A test of a shared housing island for a school game.">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9fd0ee;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   canvas{display:block;outline:none;touch-action:none}
@@ -11,6 +11,12 @@
   .row{display:flex;gap:6px;flex-wrap:wrap}
   button{font:700 14px system-ui;color:#fff;background:#34506f;border:0;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer}
   button[aria-pressed=true]{background:#ffd23f;color:#1c1604}button:focus-visible{outline:3px solid #fff}
+  #win{display:none;position:fixed;inset:0;z-index:5;background:rgba(6,12,22,.55);place-items:center;padding:12px}#win.on{display:grid}
+  .box{background:#16243a;border-radius:16px;padding:16px 18px;width:min(620px,100%);box-sizing:border-box;max-height:calc(100vh - 24px);overflow:auto;font-size:15px;line-height:1.5}
+  .box h2{margin:0;font:800 24px Georgia,serif}.box h3{margin:14px 0 6px;font-size:16px}.box p{margin:4px 0 8px}.box .top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+  .box .go{background:#ffd23f;color:#1c1604}.box button:disabled{opacity:.45;cursor:default}.warn{background:#6b2f22;border-radius:10px;padding:8px 12px}.note:empty{display:none}.note{font-weight:700;color:#ffd98a}
+  .homes{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}.homes button{text-align:left;padding:8px 12px;line-height:1.35}.homes small{display:block;font-weight:500}
+  .test{border-top:1px solid rgba(255,255,255,.2);margin-top:8px;padding-top:6px}.test summary{cursor:pointer;min-height:28px}.test button{min-height:36px;font-size:13px;padding:0 9px}
   .mini{position:fixed;right:12px;top:12px;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.7);box-sizing:border-box;background:#2f7fb4}
   .msg{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
   .msg.on,.hood.on{opacity:1}
@@ -27,8 +33,8 @@
 </style></head><body>
 <div class="mini"><canvas id="mini" width="252" height="252" style="width:100%;height:100%;border-radius:50%"></canvas></div>
 <div class="panel"><b id="who">Shared island test</b><p id="info">Classmates here are simulated.</p>
-  <div class="row" id="counts"></div></div>
-<div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><button id="use"></button>
+  <div class="row"><button id="myplot">My plot</button></div><details class="test" id="test" open><summary>For testing only</summary><div class="row"><button id="skip">Skip a week</button><button id="brk" aria-pressed="false">School break</button><button id="rich">+50,000 gold</button></div>Classmates<div class="row" id="counts"></div></details></div>
+<div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><button id="use"></button><div id="win"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <div class="stick" id="stick"><i></i></div>
 <div class="foot"><button id="wave">Wave (1)</button><button id="cheer">Cheer (2)</button><button id="outfit">Change outfit</button><span class="keys">W A S D to walk · Shift to run · drag or Q E to turn · F at a sign</span></div>
 <div class="load" id="load">Building the island…</div>
@@ -36,12 +42,14 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import * as I from './realm-island.js';
+import * as P from './realm-plots.js';
 import {makeStudent} from './student3d.js';
 import {makeCrowd,emotePose,nameTag} from './realm-crowd.js';
 import {makeSim,NAMES} from './island-sim.js';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
+if(innerWidth<700)$('test').open=false;
 
 /* ---------- scene ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});let PR=Math.min(1.5,devicePixelRatio||1);renderer.setPixelRatio(PR);
@@ -67,13 +75,14 @@ function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;const was=m.o
 
 /* ---------- solid things: circles and turned boxes, in a grid ---------- */
 const SG=6,grid=new Map();function addSolid(o){const R=o.r??Math.hypot(o.hw,o.hd);o.R=R;for(let i=Math.floor((o.x-R-1)/SG);i<=Math.floor((o.x+R+1)/SG);i++)for(let j=Math.floor((o.z-R-1)/SG);j<=Math.floor((o.z+R+1)/SG);j++){const k=i+','+j;grid.has(k)||grid.set(k,[]);grid.get(k).push(o)}}
+const dropSolid=o=>{for(const[k,l]of grid)if(l.includes(o))grid.set(k,l.filter(q=>q!==o))};
 function pushOut(x,z,rad){for(let n=0;n<5;n++){let hit=false;for(const o of grid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]){const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)**2)continue;
     if(o.r!=null){const d=Math.hypot(dx,dz)||1e-4,w=o.r+rad;if(d<w-1e-3){x=o.x+dx/d*w;z=o.z+dz/d*w;hit=true}}
     else{const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,cx=clamp(lx,-o.hw,o.hw),cz=clamp(lz,-o.hd,o.hd);let nx=lx,nz=lz;if(cx===lx&&cz===lz){if(o.hw-Math.abs(lx)<o.hd-Math.abs(lz))nx=(lx<0?-1:1)*(o.hw+rad);else nz=(lz<0?-1:1)*(o.hd+rad)}else{const d=Math.hypot(lx-cx,lz-cz);if(d>=rad-1e-3)continue;nx=cx+(lx-cx)/d*rad;nz=cz+(lz-cz)/d*rad}
       x=o.x+nx*o.c+nz*o.s;z=o.z-nx*o.s+nz*o.c;hit=true}}if(!hit)break}return[x,z]}
 
 /* ---------- who owns what. In the test, simulated classmates already have some of the plots ---------- */
-const r0=seed('island-owners'),owner=new Map(),built=[];
+const r0=seed('island-owners'),owner=new Map(),built=[{p:I.STOREHOUSE,k:I.STOREHOUSE.house}];
 {const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter(p=>p.k===k)])),take=k=>free[k].splice(r0()*free[k].length|0,1)[0];
   const SMALL=['house-g3','house-g2','house-t1','house-l1','house-s1','house-g1','house-e2','house-a1','house-d1'];let n=0;
   for(const[k,c,houses,empty]of[['small',16,SMALL,2],['medium',9,['bld-g-shop','house-l1','bld-g-hall','house-g2','bld-g-inn','house-t1'],1],['large',5,['bld-g-hall','bld-g-inn','bld-g-hall'],1]])
@@ -83,12 +92,16 @@ const r0=seed('island-owners'),owner=new Map(),built=[];
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
 const {HOUSES}=await import('./realm-village.js');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
-for(const b of built){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
-for(let j=0;j<PN;j++)for(let i=0;i<PN;i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z),sq=I.squareGap(x,z);
-  patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=clamp(I.inland(x,z)/12+.2,0,1)*255;
-  let lot=0;for(const p of I.PLOTS){if(Math.abs(p.x-x)+Math.abs(p.z-z)>34)continue;const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}
-for(const b of built){const[ax,az]=b.door,[bx,bz]=b.front;for(let j=0;j<PN;j++){const z=(j+.5)/2-HALF;if(z<Math.min(az,bz)-2||z>Math.max(az,bz)+2)continue;for(let i=0;i<PN;i++){const x=(i+.5)/2-HALF;if(x<Math.min(ax,bx)-2||x>Math.max(ax,bx)+2)continue;const k=(j*PN+i)*4+1,v=clamp(1.15-segD(x,z,ax,az,bx,bz)/1.5,0,1)*255;if(v>patch[k])patch[k]=v}}}
-PATCH.needsUpdate=true;
+function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
+built.forEach(measure);
+// paints the ground between two corners: streets, square, shore, plots and the stone walks to the doors
+function paintGround(x0,z0,x1,z1){const at=v=>clamp(Math.floor((v+HALF)/HALF/2*PN),0,PN-1),i0=at(x0),i1=at(x1),j0=at(z0),j1=at(z1);
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z),sq=I.squareGap(x,z);
+    patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=clamp(I.inland(x,z)/12+.2,0,1)*255;
+    let lot=0;for(const p of I.PLOTS){if(Math.abs(p.x-x)+Math.abs(p.z-z)>34)continue;const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}
+  for(const b of built){const[ax,az]=b.door,[bx,bz]=b.front;for(let j=Math.max(j0,at(Math.min(az,bz)-2));j<=Math.min(j1,at(Math.max(az,bz)+2));j++)for(let i=Math.max(i0,at(Math.min(ax,bx)-2));i<=Math.min(i1,at(Math.max(ax,bx)+2));i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4+1,v=clamp(1.15-segD(x,z,ax,az,bx,bz)/1.5,0,1)*255;if(v>patch[k])patch[k]=v}}
+  PATCH.needsUpdate=true}
+paintGround(-HALF,-HALF,HALF,HALF);
 const plain=new THREE.DataArrayTexture(new Uint8Array(36).fill(147),1,1,9);plain.needsUpdate=true;const GU={uTiles:{value:plain},uPatch:{value:PATCH}};
 const waits=[new Promise(ok=>{const im=new Image();im.onerror=ok;im.onload=()=>{const n=9,c=document.createElement('canvas');c.width=512;c.height=512*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,512,512*n).data.buffer),512,512,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;GU.uTiles.value=t;ok()};im.src='models/realm/ground.webp'})];
 const gMat=new THREE.MeshLambertMaterial({color:'#fff'});gMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=position;');
@@ -120,15 +133,18 @@ for(const p of I.PLOTS){const y=I.heightAt(p.x,p.z);p.gate=I.plotAt(p,p.w/2-2.1,
   const side=(lx,lz,len,turn)=>{const n=Math.round(len/1.5);for(let i=0;i<n;i++){const o=(i+.5)/n*len-len/2,[x,z]=I.plotAt(p,turn?lx:lx+o,turn?lz+o:lz);edge.push([x,I.heightAt(x,z)+.05,z,turn?.22:len/n-.08,.26,turn?len/n-.08:.22,p.rot])}};
   side(0,-p.d/2+.12,p.w-.4,0);side(-p.w/2+.12,0,p.d-.4,1);side(p.w/2-.12,0,p.d-.4,1);
   signP.push([p.sign[0],y+.6,p.sign[1],.14,1.3,.14,p.rot]);addSolid({x:p.sign[0],z:p.sign[1],r:.3})}
+const SH=I.STOREHOUSE,SIGNS=[...I.PLOTS,SH];SH.sign=I.plotAt(SH,4.2,SH.d/2-.6);SH.gate=I.plotAt(SH,built[0].front?HOUSES[SH.house].door[0]*built[0].s:0,built[0].lz+HOUSES[SH.house].d*built[0].s+1.3);
+signP.push([SH.sign[0],I.heightAt(...SH.sign)+.6,SH.sign[1],.14,1.3,.14,SH.rot]);addSolid({x:SH.sign[0],z:SH.sign[1],r:.3});
 boxes('#b5aa95',edge);boxes('#6f4c30',[...posts,...signP],true);
 // every sign's words are on one picture
 const AT=document.createElement('canvas');AT.width=2048;AT.height=1536;const ax=AT.getContext('2d'),ATEX=new THREE.CanvasTexture(AT);ATEX.colorSpace=THREE.SRGBColorSpace;ATEX.anisotropy=4;
 const gold=n=>n.toLocaleString('en-US');
-function paintSign(i){const p=I.PLOTS[i],x0=i%8*256,y0=(i/8|0)*160,o=owner.get(p.id);ax.fillStyle=o?(o==='You'?'#ffd23f':'#4a3220'):'#f3ead2';ax.fillRect(x0,y0,256,160);ax.strokeStyle=o?'#d9b46a':'#a8432f';ax.lineWidth=8;ax.strokeRect(x0+8,y0+8,240,144);ax.textAlign='center';ax.textBaseline='middle';
+function paintSign(i){const p=SIGNS[i],x0=i%8*256,y0=(i/8|0)*160,o=p===SH?'Storehouse':owner.get(p.id);ax.fillStyle=o?(o==='You'?'#ffd23f':'#4a3220'):'#f3ead2';ax.fillRect(x0,y0,256,160);ax.strokeStyle=o?'#d9b46a':'#a8432f';ax.lineWidth=8;ax.strokeRect(x0+8,y0+8,240,144);ax.textAlign='center';ax.textBaseline='middle';
   const t=(s,y,f,c)=>{ax.font=f;ax.fillStyle=c;ax.fillText(s,x0+128,y0+y,220)};
-  if(o){t(o==='You'?'Your plot':o,66,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(I.address(p),116,'600 26px system-ui',o==='You'?'#4a3a10':'#d8c090')}
+  if(p===SH){t('Storehouse',64,'800 40px Georgia,serif','#ffe9b8');t('Your things are safe here',112,'600 21px system-ui','#d8c090')}
+  else if(o){t(o==='You'?'Your plot':o,66,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(I.address(p),116,'600 26px system-ui',o==='You'?'#4a3a10':'#d8c090')}
   else{t('For sale',38,'800 38px Georgia,serif','#a8432f');t(gold(p.gold)+' gold',76,'800 34px system-ui','#2b2113');t(gold(p.tax)+' a week',107,'700 23px system-ui','#2b2113');t(p.n,134,'600 21px system-ui','#6a5a40')}ATEX.needsUpdate=true}
-{const P=[],N=[],U=[],X=[];I.PLOTS.forEach((p,i)=>{paintSign(i);const y=I.heightAt(p.x,p.z),W=.85,H=.53,cy=y+1.45,u0=(i%8)/8,v1=1-(i/8|0)*160/1536,s=Math.sin(p.rot),c=Math.cos(p.rot);
+{const P=[],N=[],U=[],X=[];SIGNS.forEach((p,i)=>{paintSign(i);const y=I.heightAt(p.x,p.z),W=.85,H=.53,cy=y+1.45,u0=(i%8)/8,v1=1-(i/8|0)*160/1536,s=Math.sin(p.rot),c=Math.cos(p.rot);
     for(const f of[1,-1]){const b=P.length/3;for(const[a,h]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const lx=a*W*f,lz=.09*f;P.push(p.sign[0]+lx*c+lz*s,cy+h*H,p.sign[1]-lx*s+lz*c);N.push(s*f,0,c*f);U.push(u0+(a+1)/2/8,v1-(1-h)/2*160/1536)}X.push(b,b+1,b+2,b,b+2,b+3)}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(X);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:ATEX,emissive:'#fff',emissiveMap:ATEX,emissiveIntensity:.25}));m.castShadow=true;scene.add(m)}
 
@@ -136,13 +152,18 @@ function paintSign(i){const p=I.PLOTS[i],x0=i%8*256,y0=(i/8|0)*160,o=owner.get(p
 {const D=I.DOCK,pl=[],ps=[];for(let z=D.z0;z<D.z1;z+=.62)pl.push([D.x,.88,z,4.9,.14,.54]);for(let z=D.z0+1;z<=D.z1;z+=5)for(const s of[-1,1])ps.push([D.x+s*2.55,.3,z,.3,2.8,.3]);boxes('#a77b4c',pl,true);boxes('#6f4c30',ps,true)}
 
 /* ---------- houses ---------- */
-for(const b of built)waits.push(model(b.k).then(({geo,mat:m})=>{const H=HOUSES[b.k],p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=new THREE.Mesh(geo,m);h.scale.setScalar(b.s);h.rotation.y=p.rot+(H.turn??-Math.PI/2);h.position.set(x,I.heightAt(p.x,p.z),z);h.castShadow=h.receiveShadow=true;m.side=H.floors?THREE.DoubleSide:THREE.FrontSide;scene.add(h);
-  addSolid({x,z,hw:H.w*b.s,hd:H.d*b.s,c:Math.cos(p.rot),s:Math.sin(p.rot)})}));
+const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const H=HOUSES[b.k],p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.mesh=new THREE.Mesh(geo,m);h.scale.setScalar(b.s);h.rotation.y=p.rot+(H.turn??-Math.PI/2);h.position.set(x,I.heightAt(p.x,p.z),z);h.castShadow=h.receiveShadow=true;m.side=H.floors?THREE.DoubleSide:THREE.FrontSide;scene.add(h);
+  addSolid(b.solid={x,z,hw:H.w*b.s,hd:H.d*b.s,c:Math.cos(p.rot),s:Math.sin(p.rot)})});
+for(const b of built)waits.push(stand(b));
+// shows a plot as it is now: its owner's sign, lawn or bare earth, and the house (null for none)
+function showPlot(p,k){const i=built.findIndex(b=>b.p===p);if(i>=0&&built[i].k!==k){const b=built[i];built.splice(i,1);if(b.mesh)scene.remove(b.mesh);if(b.solid)dropSolid(b.solid)}
+  if(k&&!built.some(b=>b.p===p)){const b={p,k};measure(b);built.push(b);stand(b)}
+  paintSign(I.PLOTS.indexOf(p));const r=Math.max(p.w,p.d)/2+4;paintGround(p.x-r,p.z-r,p.x+r,p.z+r);miniBase()}
 
 /* ---------- trees: the full one close by, a light one farther off ---------- */
 const trees={};{const r=seed('island-trees'),spots=[],put=(k,x,z,s)=>{if(spots.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.4))return;spots.push([x,z]);(trees[k]??=[]).push([x,I.heightAt(x,z)-.06,z,s,r()*6.3]);addSolid({x,z,r:TREE[k][1]*.75*s})};
   put('blossom',0,0,2.1);for(const x of[-1,1])for(const z of[-1,1])for(const[a,b]of[[15,12.2],[8.5,12.6],[15.2,6.5]])put('blossom',a*x,b*z,.85);
-  const free=(x,z,gap)=>I.inland(x,z)>2.2&&I.roadGap(x,z)>gap&&!I.PLOTS.some(p=>I.plotGap(p,x,z)<1)&&!(Math.abs(x)<4&&z>74);
+  const free=(x,z,gap)=>I.inland(x,z)>2.2&&I.roadGap(x,z)>gap&&!SIGNS.some(p=>I.plotGap(p,x,z)<1)&&!(Math.abs(x)<4&&z>74);
   // each neighborhood has its own tree along its streets
   for(const[ax,az,bx,bz,w]of I.STREETS)for(let L=Math.hypot(bx-ax,bz-az),t=6;t<L-4;t+=8.6)for(const e of[-1,1]){const x=ax+(bx-ax)*t/L+(bz-az)/L*e*(w+1.6),z=az+(bz-az)*t/L-(bx-ax)/L*e*(w+1.6),h=I.hoodAt(x,z);if(h&&free(x,z,1.2))put(h.tree,x,z,.8+r()*.15)}
   // a loose group on each green, with room to walk between
@@ -164,17 +185,54 @@ const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.roo
 me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
 function emote(e){me.em=e;me.emT=0;if(e==='wave')sim.waved()}
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
-addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(e.code==='Digit1')emote('wave');if(e.code==='Digit2')emote('cheer');if(e.code==='KeyF')use()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}keys[e.code]=true;if(e.code==='Digit1')emote('wave');if(e.code==='Digit2')emote('cheer');if(e.code==='KeyF')use()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 renderer.domElement.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX};document.activeElement?.blur?.()});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 const stick={x:0,y:0,id:null},SE=$('stick');SE.onpointerdown=e=>{stick.id=e.pointerId;SE.setPointerCapture(e.pointerId);SE.onpointermove(e)};SE.onpointermove=e=>{if(e.pointerId!==stick.id)return;const r=SE.getBoundingClientRect();let x=(e.clientX-r.left-60)/50,y=(e.clientY-r.top-60)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;SE.firstElementChild.style.transform=`translate(${x*42}px,${y*42}px)`};SE.onpointerup=SE.onpointercancel=()=>{stick.id=null;stick.x=stick.y=0;SE.firstElementChild.style.transform=''};
 $('wave').onclick=()=>emote('wave');$('cheer').onclick=()=>emote('cheer');$('outfit').onclick=()=>{me.n++;setLook()};
 let msgT=0;function say(t){$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),4200)}
 
-/* ---------- plots you can stand at ---------- */
-let near=null,had=null;function use(){if(!near)return;if(had){owner.delete(had.id);paintSign(I.PLOTS.indexOf(had))}had=near;owner.set(near.id,'You');paintSign(I.PLOTS.indexOf(near));say(`${I.address(near)} is yours. Free in this test. It would cost ${gold(near.gold)} gold, then ${gold(near.tax)} a week for upkeep.`);miniBase();near=null;$('use').classList.remove('on')}
-$('use').onclick=use;
-function offer(){let b=null,m=2.6;for(const p of I.PLOTS){if(owner.has(p.id))continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}me.tag.visible=!b;   // it would stand in front of the sign
-  if(b!==near){near=b;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=`${had?'Move here, one plot each':'Claim this '+b.n.toLowerCase()}${document.body.classList.contains('touch')?'':'  (F)'}`}}
+/* ---------- plots, upkeep and the storehouse. The rules are in realm-plots.js; the gold, the calendar and the classmates' payments are pretend here ---------- */
+const purse={gold:100000},home=P.newHome(),breaks=[];let ahead=0;const today=()=>Date.now()+ahead,plotOf=id=>I.PLOTS.find(p=>p.id===id)||null,myPlot=()=>plotOf(home.plot);
+const day=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),onBreak=()=>breaks.length&&breaks.at(-1)[1]===null,wk=n=>n+(n===1?' week':' weeks');
+// two classmates stop paying, so a plot can be seen coming free
+const mates=new Map([...owner.keys()].map((id,i)=>[id,{...P.newHome(),plot:id,until:Date.now()+P.WEEK*.9,pays:i!==4&&i!==19}]));
+function collect(){const now=today(),free=[];for(const[id,h]of mates){const p=plotOf(id);if(h.pays)while(P.upkeep(h,now,breaks).late)h.until+=P.WEEK;if(P.sweep(h,now,breaks)){free.push(I.address(p));mates.delete(id);owner.delete(id);showPlot(p,null)}}
+  const id=P.sweep(home,now,breaks);if(id){owner.delete(id);showPlot(plotOf(id),null)}return{free,mine:id}}
+let near=null,page='',note='',weeks=1;
+function shut(){$('win').classList.remove('on');page=''}
+function open(what){page=what;note='';weeks=Math.max(1,P.upkeep(home,today(),breaks).owed);for(const k in keys)keys[k]=false;draw();$('win').classList.add('on');$('box').querySelector('button')?.focus()}
+const head=(t,s)=>`<div class="top"><div><h2>${t}</h2><p>${s}</p></div><button data-do="shut">Close</button></div><p>You have <b>${gold(purse.gold)} gold</b>.</p><div class="note" role="status">${note}</div>`;
+const house=(k,p,kept)=>{const H=P.HOMES[k],big=H.floors>p.fits;return`<button data-do="${kept?'back':'build'}" data-k="${k}" ${big||!kept&&purse.gold<H.gold?'disabled':''}>${H.n}<small>${big?'Too big for this plot':kept?'Put it on this plot':`${gold(H.gold)} gold, ${H.floors===1?'1 floor':H.floors+' floors'}`}</small></button>`};
+function draw(){const p=myPlot(),now=today();let h='';
+  if(page==='buy'){const q=near;if(!q)return shut();
+    h=head(I.address(q),`${q.n}, for sale`)+`<p><b>${gold(q.gold)} gold</b> to buy. The first week of upkeep is included.<br><b>${gold(q.tax)} gold</b> upkeep every week after that.</p><p>A house here can have ${q.fits===1?'1 floor':`up to ${q.fits} floors`}.</p>${p?`<p class="warn">You can have one plot. If you buy this one, you give up ${I.address(p)} and get half its price back, ${gold(P.moveBack(p))} gold.${home.house?' Your house goes to the storehouse until you put it up again.':''}</p>`:''}<button class="go" data-do="buy" ${purse.gold<q.gold-P.moveBack(p)?'disabled':''}>${purse.gold<q.gold-P.moveBack(p)?'Not enough gold':p?'Buy and move here':'Buy this plot'}</button>`}
+  else if(page==='store')h=head('Storehouse','Everything from a plot you no longer have waits here. It costs nothing and is never thrown away.')+(home.store.length?`<div class="homes">${home.store.map(k=>p?house(k,p,1):`<button disabled>${P.HOMES[k].n}<small>Buy a plot to put it up again</small></button>`).join('')}</div>`:'<p>You have nothing in storage.</p>');
+  else if(!p)h=head('My plot','You have no plot yet.')+`<p>Walk to a For Sale sign and press F.</p>${home.store.length?`<p>In the storehouse: ${home.store.map(k=>P.HOMES[k].n).join(', ')}.</p>`:''}`;
+  else{const u=P.upkeep(home,now,breaks),max=P.canPay(home,now,breaks);weeks=clamp(weeks,1,Math.max(1,max));const cost=weeks*p.tax;
+    h=head(I.address(p),`${p.n}, upkeep ${gold(p.tax)} gold a week`)+(onBreak()?'<p>It’s a school break, so upkeep is paused. Your paid weeks don’t run down.</p>':u.late?`<p class="warn">You owe ${wk(u.owed)} of upkeep. Pay by ${day(u.vacant)}, or the plot goes back up for sale and your things move to the storehouse.</p>`:`<p>Paid until <b>${day(u.ends)}</b>.</p>`)
+    +`<h3>Pay upkeep</h3>${max?`<div class="row" style="align-items:center"><button data-do="less" aria-label="One week less" ${weeks<2?'disabled':''}>−</button><b>${wk(weeks)}</b><button data-do="more" aria-label="One week more" ${weeks>=max?'disabled':''}>+</button><button class="go" data-do="pay" ${purse.gold<cost?'disabled':''}>Pay ${gold(cost)} gold</button></div>`:`<p>You are paid ${P.AHEAD} weeks ahead, which is the most you can pay.</p>`}
+    <h3>${home.house?`Your house: ${P.HOMES[home.house].n}`:'Put up a house'}</h3>${home.store.length?`<p>From the storehouse, free:</p><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div><p>New:</p>`:home.house?'<p>Want a different one? The house you have now goes to the storehouse.</p>':''}<div class="homes">${Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)).map(k=>house(k,p)).join('')}</div>`}
+  $('box').innerHTML=h}
+const DO={shut,less(){weeks--},more(){weeks++},
+  buy(){const q=near,was=myPlot();if(note=P.buyPlot(purse,home,q,today(),breaks,was))return;if(was){owner.delete(was.id);showPlot(was,null)}owner.set(q.id,'You');showPlot(q,null);page='mine';note=`${I.address(q)} is yours!`;weeks=1},
+  pay(){const n=weeks;note=P.payUpkeep(purse,home,myPlot(),n,today(),breaks)||`You paid ${wk(n)} of upkeep.`;weeks=1},
+  build(k){note=P.buyHouse(purse,home,myPlot(),k)||`Your ${P.HOMES[k].n.toLowerCase()} is up!`;showHome()},
+  back(k){note=P.fromStore(home,myPlot(),k)||`Your ${P.HOMES[k].n.toLowerCase()} is up again!`;showHome()}};
+// a house needs its ground: anyone standing there steps out to the sign
+function showHome(){const p=myPlot();showPlot(p,home.house);if(I.plotGap(p,me.x,me.z)<0)[me.x,me.z]=p.gate}
+$('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;DO[b.dataset.do](b.dataset.k);if(page)draw();info()};
+function use(){if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
+$('use').onclick=use;$('myplot').onclick=()=>open('mine');
+$('skip').onclick=()=>{ahead+=P.WEEK;const c=collect(),u=P.upkeep(home,today(),breaks);info();
+  say(`${day(today())}. `+(c.mine?`Two weeks went unpaid, so ${I.address(plotOf(c.mine))} is for sale again. Your things are in the storehouse.`:onBreak()?'School break, so no upkeep was due.':home.plot&&u.late?`You owe ${wk(u.owed)} of upkeep.`:home.plot?`Your upkeep is paid until ${day(u.ends)}.`:'')+(c.free.length?` ${c.free.join(' and ')} ${c.free.length>1?'are':'is'} for sale again.`:''))};
+$('brk').onclick=()=>{if(onBreak())breaks.at(-1)[1]=today();else breaks.push([today(),null]);$('brk').setAttribute('aria-pressed',!!onBreak());info();say(onBreak()?'School break is on. Nobody’s upkeep runs.':'School is back. Upkeep runs again.')};
+$('rich').onclick=()=>{purse.gold+=50000;info()};
+let fpsNow='';
+function info(){const p=myPlot(),u=p&&P.upkeep(home,today(),breaks);$('who').textContent=`${gold(purse.gold)} gold`;
+  $('info').innerHTML=`${day(today())}${onBreak()?', school break':''}<br>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}<br>${fpsNow}`}
+function offer(){let b=null,m=2.6;for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}me.tag.visible=!b;   // it would stand in front of the sign
+  const t=b?(b===SH?'Open the storehouse':b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
+  if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
 /* ---------- the class ---------- */
 const crowd=makeCrowd({scene,heightAt:I.footAt,camera}),sim=makeSim({news:crowd.news,plots:I.PLOTS,me});let want=0;
@@ -210,7 +268,7 @@ function step(dt,now){
   sim.step(now,dt);crowd.step(dt,now,me);swap();offer()}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
-  if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;$('who').textContent=`${crowd.all.size} simulated classmates`;$('info').innerHTML=`${Math.round(fps)} frames a second on this device<br>${had?`Your plot: ${I.address(had)}<br>Upkeep: ${gold(had.tax)} gold a week`:'You have no plot yet'}`;if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
-camera.position.set(0,8,110);await Promise.all(waits);swap();$('load').classList.add('off');setCount(30);requestAnimationFrame(n=>{last=n;frame(n)});
-window.__isl={me,SEE,I,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,get yaw(){return camYaw},set yaw(v){camYaw=v}};
+  if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
+camera.position.set(0,8,110);await Promise.all(waits);swap();$('load').classList.add('off');setCount(30);info();requestAnimationFrame(n=>{last=n;frame(n)});
+window.__isl={me,purse,home,mates,breaks,showPlot,SEE,I,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script></body></html>

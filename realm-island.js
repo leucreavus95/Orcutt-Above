@@ -9,9 +9,9 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1
 export const SQUARE=[18,15],DOCK={x:0,z0:84,z1:106};
 /* the three sizes. w: along the street, d: away from it, gold: the price, tax: upkeep in gold every week, fits: how many floors a house there may have */
 export const KINDS={
-  small:{n:'Small plot',w:13,d:13,gold:5000,tax:250,fits:1},
-  medium:{n:'Medium plot',w:17,d:16,gold:20000,tax:1000,fits:2},
-  large:{n:'Large plot',w:24,d:22,gold:60000,tax:3000,fits:3}};
+  small:{n:'Small plot',w:13,d:13,gold:5000,tax:3000,fits:1},
+  medium:{n:'Medium plot',w:17,d:16,gold:20000,tax:5000,fits:2},
+  large:{n:'Large plot',w:24,d:22,gold:60000,tax:10000,fits:3}};
 /* the neighborhoods. x, z: which corner of the island; tree: what grows along its streets; flip: its green lies by the main street */
 export const HOODS=[
   {n:'Blossom Row',x:-1,z:1,tree:'blossom'},{n:'Palm Harbor',x:1,z:1,tree:'palm',flip:1},
@@ -30,6 +30,8 @@ for(const h of HOODS){let no=1;const put=(k,u,v,du,dv)=>{const x=u*h.x,z=v*h.z;P
   GREENS.push({x:(h.flip?14.5:51.5)*h.x,z:54.6*h.z,w:h.flip?19:20,d:32,hood:h});
   // two large ones by the sea
   for(const v of[17.2,54])put('large',79.6,v,-1,0)}
+/* the storehouse, on the green by the main street: where a student's things wait when their plot is gone */
+export const STOREHOUSE={id:'store',house:'bld-g-shop',x:15.5,z:54.6,w:18,d:19,rot:-Math.PI/2};
 export const address=p=>p.no+' '+p.hood;
 // how far a spot is outside a plot (negative inside)
 export function plotGap(p,x,z){const c=Math.cos(p.rot),s=Math.sin(p.rot),dx=x-p.x,dz=z-p.z;return Math.max(Math.abs(dx*c-dz*s)-p.w/2,Math.abs(dx*s+dz*c)-p.d/2)}
