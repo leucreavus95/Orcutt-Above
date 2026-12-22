@@ -119,6 +119,7 @@ function lMergeInto(cur,fresh){
 /* ---------- reconcile remote snapshots with unsaved local edits ---------- */
 function lReconcile(changed){
   if(!LIVE.ready)return;
+  const quiet=lOnlySeen(changed);
   const cur=lProject(state),docs={},teacher=LIVE.role==='teacher';
   const all=new Set([...Object.keys(LIVE.base),...Object.keys(LIVE.remote),...Object.keys(cur)]);
   // Decide what has unsaved local edits before moving anything forward.
@@ -131,7 +132,11 @@ function lReconcile(changed){
   }
   const fresh=migrate(lAssemble(docs))||lAssemble(docs);
   state=lMergeInto(state,fresh);
-  if(LIVE.onChange)LIVE.onChange();
+  if(LIVE.onChange&&!quiet)LIVE.onChange();
+}
+// A classmate's login time moved and nothing else did: a student's page has nothing new to draw.
+function lOnlySeen(changed){
+  return LIVE.role==='student'&&!!(changed&&changed.length)&&changed.every(p=>{const a=LIVE.remote[p],b=LIVE.base[p];return p.startsWith('students/')&&a&&b&&lSame(lStrip(a,'seen'),lStrip(b,'seen'))});
 }
 
 /* ---------- writing ---------- */
@@ -266,6 +271,7 @@ async function lStudentResume(){
   catch(e){console.warn('Saved sign-in no longer works',e);if(!lIdbErr(e)&&!/network|unavailable|offline/i.test(String(e&&(e.code||e.message))))lRemSet(null);return null}
 }
 async function lSignOut(keepDevice){
+  await seenStop();
   lStop();try{duelStop()}catch(e){}try{tpStop()}catch(e){}const u=LIVE.auth.currentUser;
   try{if(u&&u.isAnonymous)await LIVE.db.doc('sessions/'+u.uid).delete()}catch(e){}
   if(!keepDevice)lRemSet(null);
@@ -307,11 +313,37 @@ const L_REALM_DB={doc(path){
 }};
 
 /* ============================================================
+   LAST LOGIN: students/{sid}.seen = {in: when this visit started, on: when they were last active}
+   The student's own page writes it, and the teacher's "online" window shows it. Opening the site while
+   still signed in counts as a login too. A reload, or a break under 30 minutes, is the same visit.
+   ============================================================ */
+const SEEN={gap:18e5,every:3e5,tick:0,at:0,vis:null};
+function seenMark(login){
+  if(LIVE.role!=='student'||!LIVE.sess||!LIVE.ready)return Promise.resolve();
+  const path='students/'+LIVE.sess.sid,v=(LIVE.remote[path]||{}).seen||{},now=Date.now();
+  SEEN.at=now;
+  const set={'seen.on':now};if(login||!v.in||!v.on||now-v.on>SEEN.gap)set['seen.in']=now;
+  return LIVE.db.doc(path).update(set).catch(e=>console.warn('Login time not saved',e&&e.message));
+}
+function seenStart(login){
+  clearInterval(SEEN.tick);if(SEEN.vis)document.removeEventListener('visibilitychange',SEEN.vis);
+  seenMark(login);
+  SEEN.tick=setInterval(()=>{if(!document.hidden)seenMark()},SEEN.every);
+  // leaving the tab or coming back to it, at most once a minute
+  SEEN.vis=()=>{if(Date.now()-SEEN.at>6e4)seenMark()};document.addEventListener('visibilitychange',SEEN.vis);
+}
+// Never holds up signing out: with no connection the save would wait forever.
+async function seenStop(){
+  if(!SEEN.tick)return;clearInterval(SEEN.tick);SEEN.tick=0;document.removeEventListener('visibilitychange',SEEN.vis);SEEN.vis=null;
+  await Promise.race([seenMark(),new Promise(r=>setTimeout(r,1500))]);
+}
+
+/* ============================================================
    DUELS: live matches over the Realtime Database.
    Linked classes (Realm settings) play each other too. The room is the island their class is on,
    and a class that is on its own is its own room. A student is in presence/{their class}, which the
    teacher's page reads, and in presence/{room}, which the players read.
-   presence/{classId}/{uid}        who is online, and whether they're busy
+   presence/{classId}/{uid}        who is online, whether they're busy, and which page they're on (at)
    invites/{room}/{toUid}/{fromUid}  a pending challenge
    matches/{matchId}               players, status, ball events, paddle positions
    ============================================================ */
@@ -328,6 +360,8 @@ function duelSync(){
   if(DUEL.on&&(!s||DUEL.sid!==s.id)){if(ui.duel&&ui.duel.phase==='play')return;duelStop()}
   if(s&&!DUEL.on){DUEL.onChange=duelOnChange;duelStart({cid:s.classId,sid:s.id,teacher:true})}
 }
+// Which page the student is on, for the teacher's online list.
+function duelAt(at){if(DUEL.at===at)return;DUEL.at=at;if(DUEL.me)DUEL.me.update({at,t:dSV()}).catch(()=>{})}
 function duelNow(){return Date.now()+(DUEL.toff||0)}
 function duelPing(kind){if(DUEL.onChange)try{DUEL.onChange(kind)}catch(e){console.warn(e)}}
 function duelStart(as){
@@ -339,7 +373,7 @@ function duelStart(as){
   on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0;DUEL.toffKnown=true});
   const mine=[...new Set([DUEL.cid,DUEL.room])].map(k=>db.ref('presence/'+k+'/'+DUEL.uid)),all=f=>Promise.all(mine.map(f));
   DUEL.me={set:v=>all(m=>m.set(v)),update:v=>all(m=>m.update(v)),remove:()=>all(m=>m.remove()),drop:()=>all(m=>m.onDisconnect().remove()),keep:()=>all(m=>m.onDisconnect().cancel())};
-  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.drop().catch(()=>{});DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
+  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.drop().catch(()=>{});DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,at:DUEL.at||'',...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
   on(db.ref('presence/'+DUEL.room),s=>{DUEL.online=s.val()||{};for(const uid in DUEL.online)duelPeer((DUEL.online[uid]||{}).sid);duelPing('online')});
   on(db.ref('invites/'+DUEL.room+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
   // Say when this tab is out of sight (another tab, the lid shut), and keep
@@ -593,6 +627,6 @@ function tpList(cid){const out={},P=TP.online[cid]||{},now=Date.now()+(TP.toff||
   for(const uid in P){const p=P[uid];if(!p||!p.sid)continue;
     if(typeof p.t!=='number'||now-p.t>75000)continue;
     const since=p.since||0,prev=out[p.sid];
-    if(!prev)out[p.sid]={sid:p.sid,busy:!!p.busy,away:!!p.away,since};
-    else{prev.busy=prev.busy||!!p.busy;prev.away=prev.away&&!!p.away;if(since&&(!prev.since||since<prev.since))prev.since=since}}
+    if(!prev)out[p.sid]={sid:p.sid,busy:!!p.busy,away:!!p.away,since,at:p.at||''};
+    else{if(p.at&&(prev.away||!prev.at)&&!p.away)prev.at=p.at;prev.busy=prev.busy||!!p.busy;prev.away=prev.away&&!!p.away;if(since&&(!prev.since||since<prev.since))prev.since=since}}
   return Object.values(out)}

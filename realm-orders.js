@@ -40,10 +40,10 @@ function rlOrdFill(p,cls,i,w){const O=rlOrders(p,cls),o=O.l[i];if(O.w!==w||!o||!
   let c=o.c;o.d=1;if(!O.b&&O.l.every(x=>x.d)){O.b=1;c+=rlOrdBonus(O)}p.gold+=c;return c}
 const rlOrdName=(k,n)=>Object.hasOwn(RL_MEAL,k)?n===1?RL_MEAL[k].n:RL_MEAL[k].pl:RL_MAT[k].n;
 function rlOrdersHTML(s,p){const had=p.ord&&p.ord.w,O=rlOrders(p,s.classId);if(had!==O.w)setTimeout(()=>rlSave(s.id),0);const done=O.l.filter(o=>o.d).length;
-  return`<p class="muted">Three villagers need help this week. New orders in ${rlOrdLeft()}.</p><div class="rlo">${O.l.map((o,i)=>{const can=rlOrdCan(p,o);
-    return`<div class="rlo-o${o.d?' done':''}"><div class="rlo-w">${rlCastSVG('order '+o.who)}</div><b class="rlo-n">${esc(o.who)}</b><p>${esc(o.t)}</p><ul>${o.need.map(([k,n])=>{const h=rlOrdHave(p,k),meal=Object.hasOwn(RL_MEAL,k);return`<li class="${o.d||h>=n?'ok':''}">${meal?rlMealIcon(k):rlMatIcon(k)}<span><b>${esc(rlOrdName(k,n))}</b><small>${esc(meal?`Cooked at a campfire in ${RL_REG[k].n}`:RL_MAT[k].from?'From '+RL_MAT[k].from:rlMkSub({k:'mat',m:k}))}</small></span><span class="num">${o.d?'✓':`${Math.min(h,999)} / ${n}`}</span></li>`}).join('')}</ul>
+  return`<div class="rl-shoph"><h4>${done}/3 done</h4><span class="muted">New in ${rlOrdLeft()}</span></div><div class="rlo">${O.l.map((o,i)=>{const can=rlOrdCan(p,o);
+    return`<div class="rlo-o${o.d?' done':''}"><div class="rlo-w">${rlCastSVG('order '+o.who)}</div><b class="rlo-n">${esc(o.who)}</b><div class="rl-lns">${o.need.map(([k,n])=>{const h=rlOrdHave(p,k),meal=Object.hasOwn(RL_MEAL,k);return rlLine(meal?rlMealIcon(k):rlMatIcon(k),esc(rlOrdName(k,n)),`${Math.min(h,999)}/${n}`,{ok:!!o.d||h>=n,pct:o.d?1:h/n,v:k,w:n,act:!meal&&rlCanSeek(p,k)?'rlSeek':''})}).join('')}</div>
       ${o.d?'<span class="good rlo-t">Thank you!</span>':`<button class="btn${can?' pri':''}" data-a="rlOrdGive" data-v="${i}" data-w="${esc(O.w)}" ${can?'':'disabled'} aria-label="Hand over for ${rlNum(o.c)} gold">Hand over · ${RL_ICON.gold} ${rlNum(o.c)}</button>`}</div>`}).join('')}</div>
-  <p class="rlo-b${O.b?' good':''}">${O.b?`All three filled this week. The village paid you a bonus of ${rlNum(rlOrdBonus(O))} gold.`:`Fill all three for a bonus of <b>${RL_ICON.gold} ${rlNum(rlOrdBonus(O))}</b> (${done} of 3 done)`}</p>`}
+  <p class="rlo-b${O.b?' good':''}">${O.b?'✓ ':''}Bonus for all three: <b>${RL_ICON.gold} ${rlNum(rlOrdBonus(O))}</b></p>`}
 Object.assign(REALM_ACTIONS,{
   rlOrders(){rlMarket('orders')},
   rlOrdGive(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,O=rlOrders(p,s.classId),o=O.l[i];if(!o||!rlOrdCan(p,o))return render();
@@ -51,8 +51,8 @@ Object.assign(REALM_ACTIONS,{
 });
 (function(){const st=document.createElement('style');st.textContent=`
 .rlo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rlo-o{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,210,63,.35)}.rlo-o.done{border-color:#5fe0b0}
-.rlo-w{height:132px;display:grid;place-items:end center;overflow:hidden;border-radius:10px;background:radial-gradient(circle at 50% 40%,rgba(255,232,170,.22),rgba(255,255,255,.03) 70%)}.rlo-w svg,.rlo-w img{height:128px;width:auto;max-width:100%}.rlo-n{text-align:center}.rlo-o p{margin:0;font-size:14px;line-height:1.4;flex:1}
-.rlo ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rlo li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;color:#ffc9a8}.rlo li.ok{color:#a9efc4}.rlo li .rl-mi{width:34px;height:34px}.rlo li b,.rlo li small{display:block}.rlo li b{color:#fff}.rlo li small{color:#b9b5cc;font-size:13px}
+.rlo-w{height:132px;display:grid;place-items:end center;overflow:hidden;border-radius:10px;background:radial-gradient(circle at 50% 40%,rgba(255,232,170,.22),rgba(255,255,255,.03) 70%)}.rlo-w svg,.rlo-w img{height:128px;width:auto;max-width:100%}.rlo-n{text-align:center}
+.rlo .rl-lns{flex:1;align-content:start}
 .rlo-t{text-align:center;font-weight:700;padding:9px 0}.rlo-b{margin:0;text-align:center}.rl-btabs{flex-wrap:wrap}
 @media(max-width:760px){.rlo{grid-template-columns:minmax(0,1fr)}.rlo-w{height:104px}.rlo-w svg,.rlo-w img{height:100px}}
 `;document.head.appendChild(st)})();

@@ -76,8 +76,7 @@ function rlWingPath(){for(;;){const W=7,H=8,P=[[3,7]],has=(x,y)=>P.some(q=>q[0]=
 function rlWingNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,path:rlWingPath(),...o}}
 const RL_WINGRIDDLE=[['The gate is a sentence with holes in it: “Once there was a … “',['dot','dragon','king'],0],['“… and it waited for somebody to come and …“',['fight it','read on','lock the door'],1],['“But nobody ever wrote the …“',['next line','title','price'],0]];
 RL_DUNGEON.a9={el:'light',sets:['archivist','focus','blade']};
-RL_MAZE.a9={n:'The Unwritten Wing',cost:6,lv:42,key:'key7',locked:'Philippa the bookbinder has the key. The Sentinel keeps her at the very top of the Archive.',make:rlWingNew,
-  intro:'Fourteen rooms that nobody ever finished writing. A path that fades while you look at it, a floor that forgets every room you leave, and a store full of shelves that only move along their rails. Two more rooms are secret.',
+RL_MAZE.a9={n:'The Unwritten Wing',cost:6,lv:42,key:'key7',locked:'Philippa, top of the Archive',make:rlWingNew,
   notes:()=>['A page forgets you when you turn your back. It takes three more pages before it remembers.','Take hold of a shelf by its end. It goes forward or back, and it never turns.','“Once there was a dot.” The rest of the page is white.'],
   rooms:{in:{c:1,r:0,n:'The last written door'},hush:{c:1,r:1,n:'The fading sentence'},guard:{c:1,r:2,n:'Guard room'},ink:{c:0,r:2,n:'The floor that forgets'},chest:{c:0,r:1,n:'Treasure'},red:{c:2,r:0,n:'The copy desks'},fire:{c:3,r:0,n:'A warm corner'},
     blue:{c:3,r:1,n:'The rejected drafts'},green:{c:2,r:1,n:'The shelf store'},cut:{c:2,r:2,n:'The critics'},store:{c:4,r:1,n:'The unread'},gate:{c:3,r:2,n:'Gate keepers'},warden:{c:3,r:3,n:'The first page'},nook:{c:2,r:9,n:'Secret: the footnote'},under:{c:4,r:9,n:'Secret: between the lines'}},
@@ -226,6 +225,6 @@ rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxA(B,u,ok);if(ok!==true||!u||u.si
   for(const x of B.side[0])if(x.alive&&x!==f)rlIceOff(x,ev);
   if(!J.page)return ev;J.lines++;if(!rlHas(w,'lines')){w.fx.push({k:'lines',t:99});ev.push({k:'fx',u:w.uid,f:'lines'})}
   if(J.lines%RL_BL.stop===0&&!rlHas(w,'stun')){w.fx.push({k:'stun',t:1});ev.push({k:'fx',u:w.uid,f:'stun'})}return ev};
-RL_HINTS.a8=st=>st.flags.page1?'It wipes out skills, freezes your team, and at the end it turns over the Last Page. Every right answer undoes one of its marks and writes a line of its story. Every fourth line makes it stop and read.':'It uses every trick you have met on the way here. Your answers would write its story back, but without the first page from the Unwritten Wing no line stays.';
+RL_HINTS.a8=st=>st.flags.page1?'Right answers undo his marks and write his story.':'Get the first page from the Unwritten Wing.';
 RL_HINTS.fight_a8=B=>{const u=B.side[1].find(x=>x.tale&&x.alive);if(!u)return'';const J=u.tale,E=rlErased(B),I=rlIcy(B),n=J.lines,L=J.page?(n?'Lines written: '+n+'. ':''):'';
   return rlHas(u,'windup')?L+'The Last Page comes next!'+(J.page?' Every line makes it weaker, so answer right.':' Get ready to heal.'):rlHas(u,'stun')?L+'It has stopped to read. Hit it now!':I.length?L+I.map(x=>x.name).join(' and ')+(I.length>1?' are':' is')+' frozen. A right answer thaws one out.':E.length?L+'Forgotten: '+E.map(({u,f})=>u.name+'’s '+u.sk[f.i].n).join(' and ')+'. A right answer writes one back.':J.page&&n?L+(4-n%4===1?'One more and it stops to read.':(4-n%4)+' more and it stops to read.'):''};
