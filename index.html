@@ -396,6 +396,20 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 .item.legendary{background:radial-gradient(120% 70% at 50% 0%,rgba(255,138,31,.28),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),#1a1721;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 22px -8px rgba(255,138,31,.6),0 18px 36px -22px #000}
 .item.epic .rar,.ttag.epic{text-shadow:0 0 10px rgba(185,112,255,.6)}.item.legendary .rar,.ttag.legendary{text-shadow:0 0 10px rgba(255,138,31,.7)}
 .thumb{background:radial-gradient(circle at 50% 30%,#2e2939,#121016);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 -14px 24px -12px rgba(0,0,0,.7)}
+/* item cards show their rarity like the champion cards: a thick frame, a tinted backdrop and a name bar in the rarity's color */
+.item.common{--rc:#b9bcc8;--rt:#1d1e24;--r1:#dfe0e8;--r2:#7f828f;--b1:#6f7380;--b2:#22242b}
+.item.rare{--rc:#4aa8ff;--rt:#04172e;--r1:#8fd0ff;--r2:#1c6fe0;--b1:#2a6cc4;--b2:#0b2150}
+.item.epic{--rc:#c07cff;--rt:#1e0438;--r1:#ecc8ff;--r2:#8a2be2;--b1:#7a38c0;--b2:#2a0d50}
+.item.legendary{--rc:#ffb52e;--rt:#2e1300;--r1:#fff3b0;--r2:#ff8a1f;--b1:#d98418;--b2:#6e2f02}
+.item{border:4px solid transparent;background:linear-gradient(#1a1721,#1a1721) padding-box,linear-gradient(160deg,var(--r1),var(--r2)) border-box}
+.item.rare,.item.epic,.item.legendary{background:linear-gradient(#1a1721,#1a1721) padding-box,linear-gradient(160deg,var(--r1),var(--r2)) border-box}
+.item.epic{box-shadow:0 0 16px -2px #a94dff}
+.item.legendary{box-shadow:0 0 22px 0 #ff8a1f;background:linear-gradient(#1a1721,#1a1721) padding-box,conic-gradient(from var(--ang,0deg),#ffd60a,#ff8a1f,#fff3b0,#ff8a1f,#ffd60a) border-box;animation:spin 6s linear infinite}
+button.item:hover{border-color:transparent}
+.item[aria-pressed="true"]{border-color:transparent;box-shadow:0 0 0 3px #17140a,0 0 0 6px var(--accent)}
+.item .thumb{background:radial-gradient(circle at 50% 35%,var(--b1),var(--b2) 85%)}
+.item .rar{background:var(--rc);color:var(--rt)!important;text-shadow:none!important;text-align:center;border-radius:5px;padding:3px 0;font-weight:800;letter-spacing:.1em}
+@media(prefers-reduced-motion:reduce){.item.legendary{animation:none}}
 .btn{background:linear-gradient(180deg,#302b3b,#231f2c);border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 14px -8px #000;transition:transform .12s,box-shadow .12s,filter .12s}
 .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12)}
 .btn:active:not(:disabled){transform:translateY(1px)}
@@ -485,6 +499,17 @@ td,th{border-bottom-color:rgba(255,255,255,.07)}
 @media(min-width:701px){.locker>.showcase{position:sticky;top:14px}.locker{grid-template-columns:minmax(240px,340px) 1fr}}
 @media(max-width:700px){.locker>.figcase{position:sticky;top:56px;z-index:5;border-radius:16px}.locker .fig3{aspect-ratio:auto;height:min(32vh,260px)}.locker .figbar{position:absolute;left:8px;right:8px;bottom:8px;margin:0;flex-wrap:nowrap;justify-content:space-between}.locker .figbar .btn{font-size:11px;padding:6px 9px}}
 .look{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01)),#1a1721;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px}
+.ptabs{display:grid;gap:4px;min-width:0}
+.pgroups{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;padding:4px;border-radius:14px;background:#15121b;border:1px solid rgba(255,255,255,.08)}
+.pgroups button{border:0;background:none;color:var(--muted);font-weight:700;font-size:16px;padding:11px 4px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.pgroups button:hover{color:var(--text)}.pgroups button[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#ddd6e6);color:var(--bg)}
+.pparts{display:flex;gap:4px 22px;padding:0 10px;border-bottom:1px solid rgba(255,255,255,.1);flex-wrap:wrap}
+.pparts button{border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--muted);font-weight:600;font-size:15px;padding:11px 2px 9px;cursor:pointer;white-space:nowrap}
+.pparts button:hover{color:var(--text)}.pparts button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.pparts .phide{margin-left:auto;font-size:14px}.pparts .phide[aria-pressed="true"]{border-bottom-color:transparent}
+.phead{margin:14px 0 8px;font-size:15px;text-transform:capitalize;color:var(--muted)}.phead .num{opacity:.65;margin-left:4px}.stack>.phead{margin:4px 0 -4px}
+.phead.rare{color:#6db9ff}.phead.epic{color:#c78bff}.phead.legendary{color:#ffb347}
+@media(max-width:480px){.pgroups button{font-size:13.5px;padding:10px 2px}.pparts{gap:0 16px;padding:0 6px}.pparts button{font-size:14px}}
 .look h4{margin-bottom:8px;font-size:15px;color:var(--muted)}
 .look .sw{width:32px;height:32px}.look .sw.txt{width:auto;height:32px;font-size:14px;padding:0 12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -667,46 +692,46 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220820"></script>
-<script src="people2d.js?v=202612220820"></script>
-<script src="realm-data.js?v=202612220820"></script>
-<script src="realm-art.js?v=202612220820"></script>
-<script src="realm-core.js?v=202612220820"></script>
-<script src="realm-pad.js?v=202612220820"></script>
-<script src="realm-ui.js?v=202612220820"></script>
-<script src="realm-battle.js?v=202612220820"></script>
-<script src="realm-figure.js?v=202612220820"></script>
-<script src="realm-creature.js?v=202612220820"></script>
-<script src="realm-hero.js?v=202612220820"></script>
-<script src="realm-roster.js?v=202612220820"></script>
-<script src="realm-scenes.js?v=202612220820"></script>
-<script src="realm-cut.js?v=202612220820"></script>
-<script src="realm-images.js?v=202612220820"></script>
-<script src="realm-arenafx.js?v=202612220820"></script>
-<script src="realm-worldart.js?v=202612220820"></script>
-<script src="realm-icons.js?v=202612220820"></script>
-<script src="realm-craft.js?v=202612220820"></script>
-<script src="realm-story.js?v=202612220820"></script>
-<script src="realm-ember.js?v=202612220820"></script>
-<script src="realm-tide.js?v=202612220820"></script>
-<script src="realm-lumen.js?v=202612220820"></script>
-<script src="realm-mere.js?v=202612220820"></script>
-<script src="realm-menu.js?v=202612220820"></script>
-<script src="realm-bag.js?v=202612220820"></script>
-<script src="realm-meals.js?v=202612220820"></script>
-<script src="realm-market.js?v=202612220820"></script>
-<script src="realm-merchant.js?v=202612220820"></script>
-<script src="realm-lesson.js?v=202612220820"></script>
-<script src="meter.js?v=202612220820"></script>
-<script src="voice.js?v=202612220820"></script>
-<script src="video.js?v=202612220820"></script>
-<script src="soccer.js?v=202612220820"></script>
+<script src="student.js?v=202612220839"></script>
+<script src="people2d.js?v=202612220839"></script>
+<script src="realm-data.js?v=202612220839"></script>
+<script src="realm-art.js?v=202612220839"></script>
+<script src="realm-core.js?v=202612220839"></script>
+<script src="realm-pad.js?v=202612220839"></script>
+<script src="realm-ui.js?v=202612220839"></script>
+<script src="realm-battle.js?v=202612220839"></script>
+<script src="realm-figure.js?v=202612220839"></script>
+<script src="realm-creature.js?v=202612220839"></script>
+<script src="realm-hero.js?v=202612220839"></script>
+<script src="realm-roster.js?v=202612220839"></script>
+<script src="realm-scenes.js?v=202612220839"></script>
+<script src="realm-cut.js?v=202612220839"></script>
+<script src="realm-images.js?v=202612220839"></script>
+<script src="realm-arenafx.js?v=202612220839"></script>
+<script src="realm-worldart.js?v=202612220839"></script>
+<script src="realm-icons.js?v=202612220839"></script>
+<script src="realm-craft.js?v=202612220839"></script>
+<script src="realm-story.js?v=202612220839"></script>
+<script src="realm-ember.js?v=202612220839"></script>
+<script src="realm-tide.js?v=202612220839"></script>
+<script src="realm-lumen.js?v=202612220839"></script>
+<script src="realm-mere.js?v=202612220839"></script>
+<script src="realm-menu.js?v=202612220839"></script>
+<script src="realm-bag.js?v=202612220839"></script>
+<script src="realm-meals.js?v=202612220839"></script>
+<script src="realm-market.js?v=202612220839"></script>
+<script src="realm-merchant.js?v=202612220839"></script>
+<script src="realm-lesson.js?v=202612220839"></script>
+<script src="meter.js?v=202612220839"></script>
+<script src="voice.js?v=202612220839"></script>
+<script src="video.js?v=202612220839"></script>
+<script src="soccer.js?v=202612220839"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220820"></script>
-<script src="live.js?v=202612220820"></script>
+<script src="abyss.js?v=202612220839"></script>
+<script src="live.js?v=202612220839"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1074,7 +1099,7 @@ function playerCard(s){
 
 /* ============================================================ STATE */
 let state=null;
-const ui={mode:'teacher',tTab:'roster',classId:null,multi:false,sel:[],sort:'name',sId:null,sTab:'card',slot:'face',shopSlot:'top',arc:null,game:null,drop:null,modal:null,sample:null,logClass:'all'};
+const ui={mode:'teacher',tTab:'roster',classId:null,multi:false,sel:[],sort:'name',sId:null,sTab:'card',slot:'hair',shopSlot:'top',arc:null,game:null,drop:null,modal:null,sample:null,logClass:'all'};
 if(/^#voice/.test(location.hash))ui.tTab='voice';   // a home-screen shortcut to orcuttabove.com/#voice opens straight to Voice
 const store={db:null,kind:'none',writing:false,dirty:false,timer:null,status:'saved'};
 
@@ -1479,38 +1504,47 @@ function itemThumb(s,i){
   if(i.slot==='title')return tiThumb(i);
   return`<div class="thumb">${WORN.includes(i.slot)?avatarSVG({...s.equip,[i.slot]:i.id},true,itemView(i)):avatarSVG({...s.equip,[i.slot]:i.id})}</div>`;
 }
-const FIG_AT={face:'head',hair:'head',top:'bust',bottom:'legs',shoes:'shoes',hat:'hat',eyewear:'head',extra:'extra'};   // how close the figure comes for each part
+const FIG_AT={hair:'head',skin:'head',eyes:'head',mouth:'head',top:'bust',bottom:'legs',shoes:'shoes',hat:'hat',eyewear:'head',extra:'extra'};   // how close the figure comes for each part
 const figFrame=(eq,slot)=>(ui.figAll?'body':FIG_AT[slot])+(slot==='extra'&&BACKWEAR.includes(wornOf(eq,'extra').d.m)?' back':'');
+// the Locker and the shop share these tabs: a few groups on top, the parts of the open group under them
+const PART_GROUPS=[['look','Look',[['hair','Hair'],['skin','Skin'],['eyes','Eyes'],['mouth','Nose & mouth']]],
+  ...[['clothes','Clothes',['top','bottom','shoes']],['acc','Accessories',['hat','eyewear','extra']],['card','My card',['pet','banner','frame','title']]].map(([k,n,a])=>[k,n,a.map(x=>SLOTS.find(q=>q[0]===x).slice(0,2))])];
+const groupOf=slot=>PART_GROUPS.find(g=>g[2].some(x=>x[0]===slot));
+function partTabs(groups,act,at,more){const g=groupOf(at);
+  return`<div class="ptabs"><div class="pgroups" style="--n:${groups.length}">${groups.map(([k,n,a])=>`<button data-a="${act}" data-v="${k===g[0]?at:(ui.lastPart||{})[act+k]||a[0][0]}" aria-pressed="${k===g[0]}">${n}</button>`).join('')}</div><div class="pparts">${g[2].map(([k,n])=>`<button data-a="${act}" data-v="${k}" aria-pressed="${k===at}">${esc(n)}</button>`).join('')}${more||''}</div></div>`}
+const openPart=(act,v)=>{(ui.lastPart??={})[act+groupOf(v)[0]]=v};
+const rarSort=(list,up)=>[...list].sort((a,b)=>b.id.endsWith('-none')-a.id.endsWith('-none')||(RARS.indexOf(a.rarity)-RARS.indexOf(b.rarity))*(up?1:-1));   // "No hat" and the like always come first
 function sLocker(s){
-  const slots=[['face','Face'],['hair','Hair'],...SLOTS],a=lookA(s.equip);if(!slots.some(x=>x[0]===ui.slot))ui.slot='face';let body;
-  if(ui.slot==='face'||ui.slot==='hair'){
+  const a=lookA(s.equip);if(!groupOf(ui.slot))ui.slot='hair';let body;
+  if(groupOf(ui.slot)[0]==='look'){
     const col=(k,arr,label)=>`<div class="look"><h4>${label}</h4><div class="swatches">${arr.map(([c,n],i)=>`<button class="sw" style="background:${c}" data-a="look" data-k="${k}" data-v="${i}" aria-pressed="${a[k]===i}" aria-label="${esc(n)}" title="${esc(n)}"></button>`).join('')}</div></div>`;
     const plain=(arr,n)=>arr.map((c,i)=>[c,n+' '+(i+1)]);
-    const pic=(k,label,view)=>`<div class="look"><h4>${label} <span class="muted">· ${esc(LOOK3[k][a[k]]||'')}</span></h4><div class="lookpics">${Object.entries(LOOK3[k]).map(([v,n])=>`<button class="lp" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${a[k]===v}">${avatarSVG({...s.equip,a:{...a,[k]:v}},true,view)}<span>${esc(n)}</span></button>`).join('')}</div></div>`;
-    const sec=ui.slot==='hair'?pic('hair','Hairstyle','head')+col('hairc',plain(HAIRC,'Hair color'),'Hair color')
-      :col('skin',SKIN3,'Skin tone')+pic('eyes','Eyes','face')+col('eyec',plain(EYEC,'Eye color'),'Eye color')+pic('brows','Eyebrows','face')+pic('nose','Nose','face')+pic('mouth','Mouth','face');
-    body=`<div class="lookgrid one">${sec}</div>`;
+    const pic=(k,label,view,keys)=>`<div class="look"><h4>${label}</h4><div class="lookpics">${(keys||lookKeys(k)).map(v=>`<button class="lp" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${a[k]===v}">${avatarSVG({...s.equip,a:{...a,[k]:v}},true,view)}<span>${esc(LOOK3[k][v])}</span></button>`).join('')}</div></div>`;
+    body=`<div class="lookgrid one">${{
+      hair:()=>col('hairc',plain(HAIRC,'Hair color'),'Hair color')+pic('hair','Short hair','head',HAIR_SHORT)+pic('hair','Long hair','head',lookKeys('hair').filter(k=>!HAIR_SHORT.includes(k)))+pic('beard','Facial hair','chin'),
+      skin:()=>col('skin',SKIN3,'Skin tone')+pic('marks','Freckles and details','face'),
+      eyes:()=>col('eyec',plain(EYEC,'Eye color'),'Eye color')+pic('eyes','Eyes','eyes')+pic('brows','Eyebrows','eyes'),
+      mouth:()=>pic('nose','Nose','nose')+pic('mouth','Mouth','mouth')}[ui.slot]()}</div>`;
   }else{
-    const list=ITEMS.filter(i=>i.slot===ui.slot&&(owns(s,i.id)||itemOn(i.id))).sort((a,b)=>owns(s,b.id)-owns(s,a.id));
-    body=`<div class="items">${list.map(i=>{const o=owns(s,i.id),p=itemPrice(i.id),buy=!o&&p!=null&&state.settings.shop;return`<button class="item ${i.rarity} ${o?'':'locked'}" ${o?`data-a="equip" data-v="${i.id}" aria-pressed="${s.equip[i.slot]===i.id}"`:buy?`data-a="shopView" data-v="${i.id}"`:'disabled'}>${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${o?i.rarity:(p==null?'Drops only':'In the shop')}</span></button>`}).join('')}</div>`;
+    const all=rarSort(ITEMS.filter(i=>i.slot===ui.slot&&(owns(s,i.id)||itemOn(i.id)))),mine=all.filter(i=>owns(s,i.id)),rest=all.filter(i=>!owns(s,i.id));
+    const card=i=>{const o=owns(s,i.id),p=itemPrice(i.id),buy=!o&&p!=null&&state.settings.shop;return`<button class="item ${i.rarity} ${o?'':'locked'}" ${o?`data-a="equip" data-v="${i.id}" aria-pressed="${s.equip[i.slot]===i.id}"`:buy?`data-a="shopView" data-v="${i.id}"`:'disabled'}>${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${o?i.rarity:(p==null?'Drops only':'In the shop')}</span></button>`};
+    body=`<h4 class="phead">Yours <span class="num">${mine.length}</span></h4><div class="items">${mine.map(card).join('')}</div>${rest.length?`<h4 class="phead">Still to collect <span class="num">${rest.length}</span></h4><div class="items">${rest.map(card).join('')}</div>`:''}`;
   }
   const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button></div>`:`<div class="float">${playerCard(s)}</div>`;
-  return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack"><div class="row">${slots.map(([k,n])=>`<button class="pill" data-a="slot" data-v="${k}" aria-pressed="${ui.slot===k}">${n}</button>`).join('')}</div>${body}</div></div>`;
+  return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack">${partTabs(PART_GROUPS,'slot',ui.slot)}${body}</div></div>`;
 }
 const SLOTHINT={top:'Worn on your avatar. Drag to turn it around',bottom:'Worn on your avatar. Drag to turn it around',shoes:'Worn on your avatar. Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Worn on your avatar. Drag to turn it around',extra:'Worn on your avatar. Drag to turn it around',pet:'Rides along on your card',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
 function sShop(s){
   const L=levelOf(s.xp).L;if(!SLOTS.some(x=>x[0]===ui.shopSlot))ui.shopSlot='top';
   const sale=ITEMS.filter(i=>!i.free&&itemOn(i.id)&&itemPrice(i.id)!=null);
-  const rf=ui.shopRar||'all',hide=!!ui.shopHide;
-  const list=sale.filter(i=>i.slot===ui.shopSlot&&(rf==='all'||i.rarity===rf)&&!(hide&&owns(s,i.id))).sort((x,y)=>itemPrice(x.id)-itemPrice(y.id));
-  const left=k=>sale.filter(i=>i.slot===k&&!owns(s,i.id)).length;
+  const hide=!!ui.shopHide;
+  const list=sale.filter(i=>i.slot===ui.shopSlot&&!(hide&&owns(s,i.id))).sort((x,y)=>itemPrice(x.id)-itemPrice(y.id));
   const card=i=>{const p=itemPrice(i.id),own=owns(s,i.id),on=s.equip[i.slot]===i.id,lock=!own&&i.lvl&&L<i.lvl,short=!own&&!lock&&s.coins<p;
     const foot=own?`<span class="own-tag ${on?'on':''}">${on?'✓ Wearing':'✓ Owned'}</span>`:lock?`<span class="lock-tag">🔒 Level ${i.lvl}</span>`:`<span class="price ${short?'short':''}"><span class="coin num">${p}</span></span>`;
     return`<button class="item ${i.rarity}${own?' owned':''}${lock?' locked':''}" data-a="shopView" data-v="${i.id}" title="${esc(i.name)}">${itemThumb(s,i)}<span class="nm">${esc(i.name)}</span><span class="rar ${i.rarity}">${i.rarity}</span>${foot}</button>`};
   return`<div class="spread"><div><h2>Shop</h2><p class="muted">Tap anything to try it on before you buy. The rarest pieces only come from drops.</p></div><span class="row"><span class="lv">Level ${L}</span><span class="pill"><span class="coin num" id="shop-coins">${s.coins}</span></span></span></div>
-  <div class="row" style="margin-bottom:16px">${SLOTS.map(([k,n])=>`<button class="pill" data-a="shopSlot" data-v="${k}" aria-pressed="${ui.shopSlot===k}">${n} <span class="muted num">${left(k)}</span></button>`).join('')}</div>
-  <div class="row" style="margin:-6px 0 14px;gap:6px">${['all','common','rare','epic'].map(r=>`<button class="pill sm" data-a="shopRar" data-v="${r}" aria-pressed="${rf===r}">${r==='all'?'All':`<span class="rar ${r}">${r}</span>`}</button>`).join('')}<button class="pill sm" data-a="shopHide" aria-pressed="${hide}" style="margin-left:auto">${hide?'✓ ':''}Hide owned</button></div>
-  <div class="items">${list.map(card).join('')||`<p class="muted">${hide?'You own everything here. Turn off "Hide owned" to see it all, or try a drop.':'Nothing here right now.'}</p>`}</div>`;
+  ${partTabs(PART_GROUPS.slice(1),'shopSlot',ui.shopSlot,`<button class="phide" data-a="shopHide" aria-pressed="${hide}">${hide?'✓ ':''}Hide owned</button>`)}
+  ${RARS.map(r=>[r,list.filter(i=>i.rarity===r)]).filter(x=>x[1].length).map(([r,l])=>`<h4 class="phead ${r}">${r} <span class="num">${l.length}</span></h4><div class="items">${l.map(card).join('')}</div>`).join('')||`<p class="muted">${hide?'You own everything here. Turn off "Hide owned" to see it all, or try a drop.':'Nothing here right now.'}</p>`}`;
 }
 // Try-on and purchase sheet.
 function shopSheet(m){
@@ -3643,11 +3677,10 @@ const A={
   logout(){leaveGame();if(store.kind==='live'&&LIVE.role==='student')return liveOut();ui.sId=null;ui.drop=null;render()},
   liveLogin(){liveLogin()},liveTeacher(){liveTeacher()},liveOut(){liveOut()},
   stab(d){leaveGame();ui.drop=null;ui.sTab=d.v;render()},
-  slot(d){ui.slot=d.v;render()},
-  shopRar(d){ui.shopRar=d.v;render()},
-  shopSlot(d){ui.shopSlot=d.v;render()},
+  slot(d){openPart('slot',d.v);ui.slot=d.v;render()},
+  shopSlot(d){openPart('shopSlot',d.v);ui.shopSlot=d.v;render()},
   look(d){const s=S(ui.sId),a=lookA(s.equip);s.equip.a={...a,[d.k]:typeof a[d.k]==='number'?+d.v:d.v};save();render()},
-  backLocker(){ui.modal=null;ui.sTab='locker';ui.slot='face';render()},
+  backLocker(){ui.modal=null;ui.sTab='locker';ui.slot='hair';render()},
   figAll(){ui.figAll=!ui.figAll;render()},
   lookRand(){const s=S(ui.sId);s.equip.a=randLook(nameGender(s.name)).a;save();render()},
   equip(d){const s=S(ui.sId),i=ITEM[d.v];if(i&&owns(s,i.id)){s.equip[i.slot]=i.id;save();render();if(ui.sTab==='drops')toast(i.name+' equipped')}},
