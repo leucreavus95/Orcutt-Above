@@ -174,7 +174,13 @@ const RL_HARD={
  'l4/0':3.10,'l4/1':3.38,'l4/2':2.61,
  'l7/0':4.18,'l7/1':2.65,'l7/2':3.15,'l7/3':2.59,
  'l6/store':3.56,'l6/guard':3.09,'l6/blue':2.19,'l6/cut':3.08,'l6/gate':3.15,'l6/warden':2.93,
- 'l8':2.85};
+ 'l8':2.85,
+ 'd0/0':3.78,'d0/1':3.51,'d0/2':3.04,
+ 'd2/0':3.42,'d2/1':2.76,'d2/2':2.67,
+ 'd4/0':3.38,'d4/1':2.86,'d4/2':2.59,
+ 'd7/0':2.61,'d7/1':2.89,'d7/2':3.13,'d7/3':2.41,
+ 'd6/store':3.67,'d6/guard':2.65,'d6/blue':2.56,'d6/cut':2.58,'d6/gate':3.08,'d6/warden':1.99,
+ 'd8':2.71};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}

@@ -7,6 +7,7 @@
    opens the cage, talks to someone.
    ================================================================ */
 import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220745';
+import {darkOf,hushModel} from './realm-dark.js?v=202612220745';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -55,7 +56,7 @@ export function makeCamps(A,spots){
       if(P.st==='idle'){
         if(P.path){const ox=P.x,oz=P.z;[P.x,P.z]=spot();if(Math.hypot(P.x-ox,P.z-oz)>1e-4)P.yaw+=wrap(Math.atan2(P.x-ox,P.z-oz)-P.yaw)*Math.min(1,dt*4)}
         else P.yaw=P.yaw0+(P.still?0:Math.sin(P.t*.55)*.55);
-        const inView=!P.sleep&&d<VIEW&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))<HALF,near=Math.min(...P.ms.map(q=>Math.hypot(q.x-me.x,q.z-me.z)-q.big*.2));
+        const inView=!P.sleep&&d<(P.view||VIEW)&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))<HALF,near=Math.min(...P.ms.map(q=>Math.hypot(q.x-me.x,q.z-me.z)-q.big*.2));
         if(!P.cd){if(near<1.15)hit='sneak';else if(inView||(speed>RUN&&d<(P.sleep?6.5:5.2)))P.alert()}}
       else if(P.st==='alert'){P.w-=dt;if(P.w<=0)P.st='chase'}
       else if(P.st==='back'){const[tx,tz]=spot(),ex=tx-P.x,ez=tz-P.z,e=Math.hypot(ex,ez),v=BACK*dt;
@@ -124,7 +125,36 @@ export function makeCamps(A,spots){
   const target=(c,b)=>{let best=-1,bd=1e9;c.packs.forEach((P,i)=>{if(P.gone||P.blind||P.st!=='idle')return;const[x,z]=local(c,P.x,P.z),d=Math.hypot(x-b.x,z-b.z);if(d<bd&&d<farAt(b,Math.atan2(x-b.x,z-b.z))+1){bd=d;best=i}});return best};
   const lampHere=()=>{for(const c of camps)if(c.built&&c.beams.length&&c.open&&!c.D.done&&!c.wait&&!c.horn)for(const b of c.beams){if(b.on>=0||!b.far)continue;const[x,z]=at(c,b.x,b.z);if(Math.hypot(x-me.x,z-me.z)<1.9){const i=target(c,b);if(i>=0)return{c,b,i}}}return null};
   function dazzle({c,b,i}){b.on=i;const P=c.packs[i];P.home();P.blind=true;c.hot=0;say(c.D.packs[i].n+': blinded! Walk up to them now, before they can see again.',3800);return null}
-  function restLamps(c){for(const b of c.beams)b.on=-1;for(const P of c.packs)P.blind=false;c.hot=0;c.horn=false}
+  /* ---------- camps in the dark (Hollowmere) ----------
+     Nobody sees further in there than their own lantern shines. Posts can be lit with F. Packs near a lamp that has just been lit turn to look at it, so
+     the student has a moment to walk round behind them. The Hush drifts to the nearest burning lamp and puts it out; if it touches the
+     student, the whole camp comes. Only eyes show where a pack is looking this way. */
+  const NIGHT=A.camera?darkOf(A):null,MINE=4.3,POST=6.2,EMBER=3.7,CREEP=.85,DIM=4.8,TURN=2.2,HEED=9.5;
+  function lampPost(lit){const g=new THREE.Group(),iron=mat('#3a3744',{flatShading:true}),o=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:'#ffd98a'}));g.add(G(new THREE.CylinderGeometry(.24,.34,.3,6),iron,0,.15,0),G(new THREE.CylinderGeometry(.07,.1,2.3,6),iron,0,1.3,0),G(new THREE.CylinderGeometry(.3,.2,.1,6),iron,0,2.42,0),G(new THREE.ConeGeometry(.36,.34,6),iron,0,3.12,0));
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;g.add(G(new THREE.CylinderGeometry(.025,.025,.5,4),iron,Math.sin(a)*.24,2.7,Math.cos(a)*.24))}o.position.y=2.7;o.scale.y=1.4;g.add(o);g.userData.o=o;o.visible=!!lit;return g}
+  function makeLamps(c,L,H){c.lamps=L.map(([x,z])=>{const m=lampPost();m.position.set(x,0,z);c.g.add(m);A.solidC(...at(c,x,z),.32);return{x,z,m,lit:false,t:0}});
+    c.hush=H.map(([x,z],i)=>{const g=hushModel(A);scene.add(g);return{g,x,z,x0:x,z0:z,i}});c.packs.forEach(P=>{P.look0=P.yaw0;P.view=DIM;if(P.cone)P.cone.scale.setScalar(DIM/VIEW)});   // they see less far in there, too
+    c.dk=0}
+  const lampOf=(c,x,z,r)=>{let b=null,bd=r;for(const l of c.lamps)if(l.lit){const d=Math.hypot(l.x-x,l.z-z);if(d<bd){bd=d;b=l}}return b};
+  const inLight=(c,P)=>{const[x,z]=local(c,P.x,P.z);return!!lampOf(c,x,z,POST)||Math.hypot(x-c.fireAt[0],z-c.fireAt[1])<EMBER};
+  const postHere=()=>{for(const c of camps)if(c.built&&c.lamps&&c.open&&!c.D.done&&!c.wait)for(const l of c.lamps)if(!l.lit){const[x,z]=at(c,l.x,l.z);if(Math.hypot(x-me.x,z-me.z)<1.9)return{c,l}}return null};
+  function light({c,l}){l.lit=true;l.t=0;if(!c.lampSaid){c.lampSaid=1;say('Light! They will turn to look at it. Go round behind them, before something puts it out.',4200)}return null}
+  function night(c,dt,now,quiet){const D=c.D,raid=c.open&&!c.wait&&!D.done,[lx,lz]=local(c,me.x,me.z),dp=depth(c.k.poly,lx,lz);c.dk+=((D.done?0:Math.max(0,Math.min(1,(dp+7)/6)))-c.dk)*Math.min(1,dt*3);
+    for(const l of c.lamps){if(l.lit&&!quiet)l.t+=dt;l.m.userData.o.visible=l.lit||D.done;l.m.userData.o.scale.setScalar(1+Math.sin(now*.012+l.x)*.12)}
+    if(raid&&c.dk>.9&&!c.told){c.told=1;say('You can hardly see your own feet. Find the lamp posts and light them.',4000)}
+    for(const h of c.hush){h.g.visible=!D.done;if(D.done)continue;const near=Math.hypot(...at(c,h.x,h.z).map((v,i)=>v-(i?me.z:me.x)));
+      if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){h.x+=dx/d*v;h.z+=dz/d*v;h.yaw=Math.atan2(dx,dz)}
+        if(l&&d<.75){l.lit=false;if(dp>0)say('The pale thing puts the lamp out.',2200)}
+        if(raid&&dp>-.5&&near<1.15&&!c.horn){c.horn=true;say('It has touched you! The whole camp is awake.',3200);c.packs.forEach(P=>{if(!P.gone)P.alert()})}}
+      const[x,z]=at(c,h.x,h.z);h.g.userData.y=c.h;h.g.position.x=x;h.g.position.z=z;h.g.rotation.y=c.rot+(h.yaw||0);h.g.userData.float(now,h.i*2)}
+    const eyes=[],lights=[[me.x,A.heightAt(me.x,me.z)+me.jy,me.z,MINE,.97]];
+    for(const P of c.packs){if(P.gone)continue;const[px,pz]=local(c,P.x,P.z);let b=null,bd=HEED;for(const l of c.lamps)if(l.lit&&l.t>TURN){const d=Math.hypot(l.x-px,l.z-pz);if(d<bd){bd=d;b=l}}
+      if(P.st==='idle'&&!quiet){const w=b?c.rot+Math.atan2(b.x-px,b.z-pz):P.look0;P.yaw0+=wrap(w-P.yaw0)*Math.min(1,dt*3)}
+      const mad=P.st==='alert'||P.st==='chase',a=wrap(Math.atan2(me.x-P.x,me.z-P.z)-P.yaw);if(!inLight(c,P)&&(mad||Math.abs(a)<1.25))for(const q of P.ms)eyes.push([q.x+Math.sin(P.yaw)*.4,A.heightAt(q.x,q.z)+q.big*.62,q.z+Math.cos(P.yaw)*.4,mad?'#ff6a4a':'#ffd86a'])}
+    if(camps.some(q=>q!==c&&q.dk>c.dk)){c.shown=false;return}   // two camps side by side: the darker one is drawn
+    if(c.dk>.01||c.shown){for(const l of c.lamps){const[x,z]=at(c,l.x,l.z);lights.push(l.lit?[x,c.h,z,POST+Math.sin(now*.009+l.x)*.15,1]:[x,c.h+2,z,.6,.55])}const[fx,fz]=at(c,...c.fireAt);lights.push([fx,c.h,fz,EMBER+.4+Math.sin(now*.011)*.15,.95]);for(const h of c.hush){const[x,z]=at(c,h.x,h.z);lights.push([x,c.h+.9,z,1.5,.6])}
+      if(NIGHT)NIGHT.draw('camp',c.dk,lights,eyes);c.shown=c.dk>.01}}
+  function restLamps(c){if(c.lamps){for(const l of c.lamps)l.lit=false;for(const h of c.hush){h.x=h.x0;h.z=h.z0}for(const P of c.packs)P.yaw0=P.look0}for(const b of c.beams)b.on=-1;for(const P of c.packs)P.blind=false;c.hot=0;c.horn=false}
 
   /* ---------- building a camp ---------- */
   const camps=spots.map(s=>({...s,k:kindOf(s.id,s.r),built:false,packs:[],door:[],hot:0}));
@@ -157,6 +187,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     if(D.pools)makePools(c,D.pools);
     c.barrels=(D.barrels||[]).map(([x,z])=>{const m=barrel();g.add(m);const b={m,x0:x,z0:z};standUp(c,b);return b});
     c.beams=(D.beams||[]).map((q,i)=>makeBeam(c,q,i));
+    if(D.lamps)makeLamps(c,D.lamps,D.hush||[]);
     sync(c)}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
@@ -185,6 +216,8 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     else if(s.kind==='spire'){T.r=0;const st=mat('#efe6cf',{flatShading:true}),au=mat('#d9a83c',{flatShading:true});g.add(G(new THREE.CylinderGeometry(1.15,1.4,.5,8),st,0,.25,0),G(new THREE.CylinderGeometry(.62,.95,3.4,8),st,0,2.1,0),G(new THREE.CylinderGeometry(.85,.7,.3,8),au,0,3.9,0),G(new THREE.ConeGeometry(.75,2.2,8),au,0,6.6,0));for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;g.add(G(new THREE.CylinderGeometry(.08,.08,1.6,6),st,Math.sin(a)*.6,4.8,Math.cos(a)*.6))}
       T.bell=new THREE.Group();T.bell.position.y=5.4;for(let i=0;i<3;i++)T.bell.add(G(new THREE.CylinderGeometry(.1,.1,1.1-i*.2,8),new THREE.MeshLambertMaterial({color:s.on?'#ffe07a':'#7f8a96',emissive:s.on?'#7a5a10':'#000000'}),(i-1)*.3,-.55,0));g.add(T.bell);T.solids.push(A.solidC(x,z,1.35));T.reach=3}
     else if(s.kind==='mirror'){T.r=0;const au=mat('#d9a83c',{flatShading:true});g.add(G(new THREE.BoxGeometry(2.4,.3,.9),au,0,.15,0),G(new THREE.TorusGeometry(1.25,.16,8,26).scale(.85,1.25,1),au,0,2,0),new THREE.Mesh(new THREE.CircleGeometry(1.22,26).scale(.85,1.25,1),new THREE.MeshBasicMaterial({color:'#cfeaf6',side:THREE.DoubleSide})));g.children[2].position.set(0,2,0);T.shine=G(new THREE.PlaneGeometry(.22,2.2),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.6,side:THREE.DoubleSide}),0,2,.03);T.shine.rotation.z=-.5;T.shine.castShadow=false;g.add(T.shine);T.solids.push(A.solidB(x,z,2.4,.7,0));T.reach=2.4}
+    else if(s.kind==='post'){T.r=0;const m=lampPost(s.on);g.add(m);if(s.on){const q=new THREE.Mesh(new THREE.CircleGeometry(3.4,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd98a',transparent:true,opacity:.22,depthWrite:false}));q.position.y=.1;g.add(q)}T.solids.push(A.solidC(x,z,.32));T.reach=2.4}
+    else if(s.kind==='book'){T.r=0;const st=mat('#77718c',{flatShading:true}),pg=mat('#f4ecd6');g.add(G(new THREE.CylinderGeometry(.45,.6,.25,8),st,0,.12,0),G(new THREE.CylinderGeometry(.2,.28,1,8),st,0,.7,0));const t=new THREE.Group();t.position.y=1.28;t.rotation.x=.45;t.add(G(new THREE.BoxGeometry(1.25,.08,.85),mat('#6a3b4a'),0,0,0));for(const q of[-1,1]){const p=G(new THREE.BoxGeometry(.56,.1,.76),pg,q*.29,.07,0);p.rotation.z=q*.08;t.add(p);for(let i=0;i<5;i++)t.add(G(new THREE.BoxGeometry(.4,.01,.03),mat('#4a4458'),q*.29,.135,-.26+i*.13))}g.add(t);T.solids.push(A.solidC(x,z,.6));T.reach=2.4}
     if(s.hot){T.dot=sign('!','','#ffd23a',1);T.dot.position.y=s.kind==='npc'?3.4:2.4;T.dot.scale.set(2.2,.45,1);if(s.kind!=='npc'&&s.kind!=='void')T.dot.visible=false;g.add(T.dot)}
     return T}
   function syncThings(){const S=A.data().story,want=new Map(S.spots.map(s=>[s.id+(s.hot?'*':'')+(s.on?'+':''),s]));
@@ -213,6 +246,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   // the camp chest, once the camp is won: what the student can open here, or null
   function use(){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
     const q=kickable();if(q)return['Kick the barrel',()=>kick(q)];
+    const p=postHere();if(p)return['Light the lamp',()=>light(p)];
     const w=lampHere();if(w)return['Turn the lamp on: '+w.c.D.packs[w.i].n,()=>dazzle(w)];
     for(const T of things.values())if(T.s.kind==='flame'&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<2.4)return['Take a flame',()=>{const r=B.touch('flame');if(r&&r.carry)C.p=1;return r}];
     for(const T of things.values())if(T.s.use&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<T.reach)return[T.s.use,()=>B.touch(T.s.id)];
@@ -242,7 +276,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     if(!quiet)tide.t=(tide.t+dt)%TIDE_T;const wet=camps.find(c=>c.built&&c.pools&&!c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+9);if(wet||tide.box)tideBox(wet);
     for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen)build(c);else continue}
       if(c.g.visible!==(d<120)){c.g.visible=d<120}
-      if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});continue}const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);
+      if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}continue}const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*1.75:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,c.fireAt[0]+1.6,c.fireAt[1]+.4):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:.16),w[1]);
@@ -259,7 +293,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
       const leash=(x,z)=>Math.hypot(c.x-x,c.z-z)<c.r+5;
       for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st==='alert'||P.st==='chase')P.home();continue}
         // a pack that gave chase fights wherever it catches the student. One that hasn't noticed can only be surprised from inside, never through the wall
-        if(hit&&(inC||hit==='face')){const many=c.horn&&left.length>1,r=B.campFight(c.id,many?left:[i],many?'horn':P.blind?'dazzle':hit);if(r&&r.ok){A.freeze();c.packs.forEach(q=>q.home());break}else{P.home();P.cd=4;if(r&&r.msg)say(r.msg)}}}
+        if(hit&&(inC||hit==='face')){const many=c.horn&&left.length>1,r=B.campFight(c.id,many?left:[i],many?'horn':P.blind?'dazzle':c.lamps&&!inLight(c,P)?'dark':hit);if(r&&r.ok){A.freeze();c.packs.forEach(q=>q.home());break}else{P.home();P.cd=4;if(r&&r.msg)say(r.msg)}}}
       if(c.horn&&!left.some(i=>/alert|chase/.test(c.packs[i].st)))c.horn=false;   // everyone gave up
       if(raid){const dc=Math.hypot(lx-c.cage[0],lz-c.cage[1])<2.6;if(dc&&!c.atCage){c.atCage=true;const m=B.campWon(c.id);if(m)say(m,3200)}else if(!dc)c.atCage=false}}
     for(const[k,T]of things){const d=Math.hypot(T.x-me.x,T.z-me.z);T.g.visible=d<110;if(d>60)continue;
