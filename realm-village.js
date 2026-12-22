@@ -14,15 +14,15 @@ import {makeKit} from './realm-campart.js';
    room: [half width, half depth, middle z], round: a room with eight sides, hex: six.
    turn: turns the model so its door faces +z. wide: how much the foot of a thin tower is widened. */
 export const HOUSES={
-  'house-g1':{s:9.3, w:.36,d:.3, door:[0,.1,.29],  room:[.275,.225,-.01],wall:'#8a8a84',roof:'#3f8a4a'},   // inn
-  'house-g2':{s:9.8, w:.4, d:.32,door:[.01,.085,.25],room:[.29,.235,0],wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
+  'house-g1':{s:9.9, w:.36,d:.3, door:[0,.1,.29],  room:[.235,.19,-.02],wall:'#8a8a84',roof:'#3f8a4a'},   // inn
+  'house-g2':{s:9.8, w:.4, d:.32,door:[.01,.085,.25],room:[.262,.212,0],wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
   'house-g3':{s:8.6, w:.39,d:.36,door:[.08,.095,.33],room:[.32,.25,.01],wall:'#d8c49a',roof:'#b0443c'},   // red-roofed cottage
   'house-e1':{s:9.4, w:.4, d:.4, door:[-.07,.085,.28],room:[.25,.25,0],wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
   'house-e2':{s:9.6, w:.44,d:.46,door:[.01,.08,.25],room:[.33,.33,0],round:1,wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
   'house-t1':{s:8.6, w:.4, d:.36,door:[.01,.1,.34],room:[.28,.27,0],hex:1,wall:'#3a7a72',roof:'#a8743a'},   // boat house
   'house-t2':{s:12.5,w:.28,d:.28,door:[0,.075,.27],room:[.2,.2,0],round:1,wall:'#eae6e0',roof:'#2a9a8a'},   // lighthouse
   'house-l1':{s:8.6, w:.46,d:.48,door:[0,.095,.43],room:[.36,.38,0],hex:1,wall:'#d8c8a8',roof:'#e0a83a'},   // sun villa
-  'house-l2':{s:12,  w:.27,d:.27,door:[0,.075,.33],room:[.19,.19,0],round:1,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
+  'house-l2':{s:12,  w:.27,d:.27,door:[0,.075,.33],room:[.174,.174,0],round:1,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
   'house-d1':{s:10.4,w:.3, d:.31,door:[.02,.11,.27],room:[.23,.23,0],round:1,wall:'#8a6ac0',roof:'#4a2a9a'},   // mushroom
   'house-d2':{s:12.5,w:.28,d:.27,door:[.05,.09,.2], room:[.19,.18,0],wide:1.75,wall:'#34384a',roof:'#3a2a52'},   // crooked house
   'house-s1':{s:8.8, w:.41,d:.42,door:[0,.11,.3], room:[.33,.32,0],wall:'#5a3a26',roof:'#eef4fa'},   // snowy log cabin

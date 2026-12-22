@@ -55,12 +55,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220453';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220453';
-import {HOUSES,placeVillages,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220453';
-import {makeMaze} from './realm-maze.js?v=202612220453';
-import {makeMap} from './realm-map.js?v=202612220453';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220453';
+import {kindOf,depth} from './realm-campart.js?v=202612220458';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220458';
+import {HOUSES,placeVillages,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220458';
+import {makeMaze} from './realm-maze.js?v=202612220458';
+import {makeMap} from './realm-map.js?v=202612220458';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220458';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -1081,6 +1081,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__inRoom=inRoom;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__rl3={homes,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__rl3={homes,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
