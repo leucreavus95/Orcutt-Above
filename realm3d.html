@@ -55,12 +55,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220506';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220506';
-import {HOUSES,placeVillages,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220506';
-import {makeMaze} from './realm-maze.js?v=202612220506';
-import {makeMap} from './realm-map.js?v=202612220506';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220506';
+import {kindOf,depth} from './realm-campart.js?v=202612220508';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220508';
+import {HOUSES,placeVillages,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220508';
+import {makeMaze} from './realm-maze.js?v=202612220508';
+import {makeMap} from './realm-map.js?v=202612220508';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220508';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -563,11 +563,16 @@ function farSwap(){if(!map||!map.on){eye.x=me.x;eye.z=me.z;eye.r=195}for(const g
     if(moved){for(const q of g.sq)for(const i of q.near)g.mesh.setMatrixAt(n++,treeMat(q.list[i],size));g.mesh.count=n;g.mesh.instanceMatrix.needsUpdate=true}}}
 function grove(k,list,simple){const C={};for(const t of list){const i=Math.floor(t[0]/Q),j=Math.floor(t[2]/Q),c=i+','+j;(C[c]=C[c]||{x:(i+.5)*Q,z:(j+.5)*Q,list:[]}).list.push(t);t.sq=C[c]}
   groves.push({k,n:list.length,sq:Object.values(C),simple})}
+/* Every rock, tree, bush and pillar with how wide it is, also while it is mined away, because it grows back.
+   RULE: a chest never stands in or against any of them. Whatever is placed after the decor asks standsFree first. */
+const FOOT=[];
+const footGap=(x,z)=>{let g=99;for(const[a,b,r]of FOOT){const d=Math.hypot(a-x,b-z)-r;if(d<g)g=d}return g};
+const standsFree=(x,z,gap)=>{if(footGap(x,z)<gap)return false;const p=pushOut(x,z,gap);return!!p&&Math.hypot(p[0]-x,p[1]-z)<.01};
 function buildDecor(){
-  decor.clear();groves.length=0;ORES.length=WOODS.length=BUSHES.length=0;GATHER.clear();
+  decor.clear();FOOT.length=0;groves.length=0;ORES.length=WOODS.length=BUSHES.length=0;GATHER.clear();
   // how wide each kind is on the ground, for size 1 (bushes, lava and leaves can be walked through)
   const WIDE={crystal:.5,column:.45,lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
-  const P={},spots=[];const add=(k,v)=>{const L=P[k]=P[k]||[];v.i=L.length;L.push(v);spots.push([v[0],v[2]]);
+  const P={},spots=[];const add=(k,v)=>{const L=P[k]=P[k]||[];v.i=L.length;L.push(v);spots.push([v[0],v[2]]);FOOT.push([v[0],v[2],(WIDE[k]||(k==='shelf'?.9:k==='lava'?1:.8))*v[3]]);
     if(WIDE[k])v.solid=solidC(v[0],v[2],WIDE[k]*v[3]);else if(k==='shelf')solidB(v[0],v[2],1.6*v[3],.6*v[3],v[4]);return v};
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -752,7 +757,11 @@ function buildHidden(){
   hidden.forEach(h=>{scene.remove(h.g);dropSolid(h.solid)});hidden.length=0;
   for(const r of REGK){const rnd=seed('hidden-'+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);let n=0,tries=0;
     while(n<5&&tries++<400){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-      if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;const[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z)||inVillage(x,z))continue;
+      if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;let[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z)||inVillage(x,z))continue;
+      // a rock or tree in the way: the nearest free ground instead
+      if(!standsFree(x,z,1.7)){let f=null;for(let d=.5;d<9&&!f;d+=.5)for(let i=0;i<16&&!f;i++){const u=x+Math.sin(i*Math.PI/8)*d,v=z+Math.cos(i*Math.PI/8)*d;
+          if(standsFree(u,v,1.7)&&sampleLand(...M2(u,v))>.8&&roadDist(u,v)>5&&!PADS.some(P=>Math.hypot(P.x-u,P.z-v)<9)&&!camps.clear(u,v)&&!inVillage(u,v))f=[u,v]}
+        if(!f)continue;[x,z]=f}
       const id='h'+r+n;n++;const g=chestModel(.9);g.position.set(x,heightAt(x,z),z);g.rotation.y=rnd()*6.3;
       const glow=chestGlow();glow.position.y=.05;g.add(glow);
       scene.add(g);hidden.push({id,r,x,z,g,glow,solid:solidC(x,z,.5)})}}
@@ -1081,6 +1090,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__rl3={homes,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__rl3={homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
