@@ -10,6 +10,14 @@ routes = [ { pattern = "rumble.orcuttabove.com", custom_domain = true } ]
 name = "MATCH"
 class_name = "Match"
 
+[[durable_objects.bindings]]
+name = "CREW"
+class_name = "Crew"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Match"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Crew"]

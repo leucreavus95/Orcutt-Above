@@ -41,12 +41,13 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612220943';
-import * as P from './realm-plots.js?v=202612220943';
-import {makeStudent} from './student3d.js?v=202612220943';
-import {campMats} from './realm-campart.js?v=202612220943';
-import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612220943';
-import {makeSim,NAMES} from './island-sim.js?v=202612220943';
+import * as I from './realm-island.js?v=202612220951';
+import * as P from './realm-plots.js?v=202612220951';
+import {makeStudent} from './student3d.js?v=202612220951';
+import {campMats} from './realm-campart.js?v=202612220951';
+import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612220951';
+import {makeFriends} from './realm-friends.js?v=202612220951';
+import {makeSim,NAMES} from './island-sim.js?v=202612220951';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -117,7 +118,7 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612220943');
+const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612220951');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -235,7 +236,7 @@ function lookFor(key){const r=seed('look'+key),one=a=>a[r()*a.length|0],w=a=>{co
 const me={x:0,z:98,y:0,fl:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle',em:null,emT:0,n:0};scene.add(me.g);
 const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.root);const setLook=()=>mine.set(real?D0.look:lookFor('you'+me.n));
 me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
-function emote(e){me.em=e;me.emT=0;if(e==='wave')sim.waved()}
+function emote(e){me.em=e;me.emT=0;if(friends)real.live.me('i',me.x,me.z,me.fl,e);else if(e==='wave')sim.waved()}
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
 addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}keys[e.code]=true;if(e.code==='Digit1')emote('wave');if(e.code==='Digit2')emote('cheer');if(e.code==='KeyF')use()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 renderer.domElement.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX};document.activeElement?.blur?.()});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
@@ -294,7 +295,7 @@ function offer(){let b=null,m=2.6;if(!indoors)for(const p of SIGNS){if(p!==SH&&o
   if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
 /* ---------- the class ---------- */
-const crowd=makeCrowd({scene,heightAt:I.footAt,camera}),sim=makeSim({news:crowd.news,plots:I.PLOTS,me});let want=0;
+const friends=real&&real.live?makeFriends({scene,camera,heightAt:I.footAt,live:real.live,place:()=>'i',look:D0.look}):null,crowd=friends?friends.crowd:makeCrowd({scene,heightAt:I.footAt,camera}),sim=makeSim({news:crowd.news,plots:I.PLOTS,me});let want=0;
 function setCount(n){want=n;for(let i=0;i<NAMES.length;i++){const has=crowd.all.has(i);if(i<n&&!has){crowd.join({id:i,name:NAMES[i],look:lookFor(NAMES[i])});sim.add(i)}if(i>=n&&has){crowd.leave(i);sim.remove(i)}}
   document.querySelectorAll('#counts button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n))}
 if(!real){$('counts').innerHTML=[0,10,30,60].map(n=>`<button data-n="${n}">${n}</button>`).join('');$('counts').onclick=e=>{if(e.target.dataset.n)setCount(+e.target.dataset.n)}}
@@ -324,7 +325,7 @@ function step(dt,now){
   camera.updateMatrixWorld();SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
-  sim.step(now,dt);crowd.step(dt,now,me);swap();offer()}
+  if(friends)friends.step(dt,now,me,me.fl);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}

@@ -1,0 +1,27 @@
+/* ================================================================
+   CLASSMATES IN A 3D PAGE (the Realm world, its labyrinths, the housing island):
+   takes the news from the connection (realm-live.js) and draws whoever is close with
+   makeCrowd (realm-crowd.js). A body is made only when someone comes near, one at a time,
+   and never more than MOST of them, so a full class in one square stays light.
+     live    the door the page got from the site    heightAt  the ground
+     place() where this page is: 'w', 'i' or 'm:' and a labyrinth
+     look    worn by a classmate whose own look is not known
+   step(dt,now,me,up) once per frame, after the student has moved. now in seconds.
+   ================================================================ */
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612220951';
+const COME=75,GO=100,MOST=24,GAP=.4;
+export function makeFriends({scene,camera,heightAt,live,place,look}){
+  const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map();let slow=0,here='';
+  // each browser has its own clock: the quickest message so far says how far apart theirs and ours are
+  const time=a=>{const t=a[4]/1000,d=performance.now()/1000-t,o=off.get(a[0]);const v=o==null||Math.abs(d-o)>5?d:Math.min(o+.002,d);off.set(a[0],v);return t+v};
+  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;o.up=a[5];if(o.f!==a[6]){o.f=a[6];o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],e:a[7]})};
+  const drop=id=>{crowd.leave(id);off.delete(id)};
+  const stop=live.hear((k,v)=>{if(k==='all'){for(const id of[...crowd.all.keys()])drop(id);slow=0}else if(k==='out')drop(v);else if(k==='in'){if(crowd.all.has(v.id))drop(v.id);slow=0}else if(k==='at'){if(v[1]!==here)drop(v[0]);else news(v)}});
+  // who is close enough to be drawn
+  function choose(me){const L=[];for(const o of live.all()){const a=o.at;if(!a||a[1]!==here)continue;const d=Math.hypot(a[2]-me.x,a[3]-me.z);if(d<(crowd.all.has(o.id)?GO:COME))L.push([d,o])}
+    L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,MOST);const keep=new Set(L.map(q=>q[1].id));for(const id of[...crowd.all.keys()])if(!keep.has(id))drop(id);
+    for(const[,o]of L)if(!crowd.all.has(o.id)){crowd.join({id:o.id,name:o.n,look:o.look||look});news(o.at)}}
+  return{crowd,stop,step(dt,now,me,up=0){const p=place();if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
+      live.me(p,me.x,me.z,up);if((slow-=dt)<=0){slow=.5;choose(me)}
+      crowd.step(dt,now,me);
+      for(const o of crowd.all.values())if(o.ready&&!o.said){o.said=true;const t=nameTag(o.f?o.name+' (in battle)':o.name);t.position.copy(o.tag.position);o.g.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.g.add(o.tag=t)}}}}

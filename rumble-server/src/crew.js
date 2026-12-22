@@ -1,0 +1,109 @@
+/* Orcutt Above: students see each other in the Realm (Cloudflare Durable Object).
+
+   One of these per class, or per group of classes the teacher has linked. Every
+   student in the Realm keeps one WebSocket open to
+   wss://rumble.orcuttabove.com/r/<room>, says who they are once, and then sends
+   where they are a few times a second while they walk. This passes it on.
+
+   Nobody gets in on their word alone: the first message holds the student's
+   Firebase sign-in, and this reads their session, class and name from the
+   database with it, so the database's own rules decide who they are and which
+   room is theirs. Names come from there too, never from the browser.
+   There is no chat: the only things students can send are a place, a look
+   (what they wear) and one of the EMOTES.
+
+   Free of charge, Cloudflare counts messages that come in, not those that go
+   out, so browsers send little and this gathers what goes out. */
+import { DurableObject } from 'cloudflare:workers';
+
+const PROJECT = 'orcuttabove-88244';
+const MAX_HERE = 150, MAX_MSG = 6000, MAX_LOOK = 1400;
+const EMOTES = ['wave', 'cheer'], FLUSH = 100;
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const num = (v, m) => typeof v === 'number' && isFinite(v) && Math.abs(v) < m;
+
+// who does this sign-in belong to? {sid, name, room}, or null
+export async function whoIs(env, tok, as) {
+  if (typeof tok !== 'string' || tok.length > 4000) return null;
+  let uid; try { const p = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); uid = p.user_id || p.sub; } catch (e) { return null; }
+  if (!ID.test(uid || '')) return null;
+  const get = async (path, ...fields) => {
+    const r = await fetch(`${env.FIRESTORE || 'https://firestore.googleapis.com'}/v1/projects/${env.PROJECT || PROJECT}/databases/(default)/documents/${path}?` + fields.map(f => 'mask.fieldPaths=' + f).join('&'), { headers: { authorization: 'Bearer ' + tok } });
+    if (!r.ok) { await r.body?.cancel(); return null; }
+    const f = (await r.json()).fields || {}; return Object.fromEntries(Object.keys(f).map(k => [k, f[k].stringValue]));
+  };
+  let sid, cid;
+  if (as != null) {   // the teacher, looking in as one of their students: only the owner can read this record
+    if (!ID.test(as)) return null;
+    const p = await get('pins/' + as, 'cid'); if (!p) return null; sid = as; cid = p.cid;
+  } else { const s = await get('sessions/' + uid, 'sid', 'cid'); if (!s) return null; sid = s.sid; cid = s.cid; }
+  if (!ID.test(sid || '') || !ID.test(cid || '')) return null;
+  const [c, st] = await Promise.all([get('classes/' + cid, 'isle'), get('students/' + sid, 'name')]);
+  return c && st ? { sid, name: String(st.name || '').slice(0, 40), room: c.isle || cid } : null;
+}
+
+export class Crew extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.news = new Map(); this.rate = new Map(); this.timer = 0;
+  }
+  // what is known of a student is kept on their connection, so it is still there after this has slept
+  at(w) { return w.deserializeAttachment() || {}; }
+  here(skip) { return this.ctx.getWebSockets().filter(w => w !== skip && w.readyState === 1 && this.at(w).id); }
+  say(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
+  card(a) { return { id: a.id, n: a.n, look: a.look, at: this.spot(a) }; }
+  spot(a) { return [a.id, a.p, a.x, a.z, a.t, a.up, a.f]; }
+  async fetch(req) {
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+    if (this.ctx.getWebSockets().length >= MAX_HERE) return new Response('Full', { status: 429 });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ r: decodeURIComponent(new URL(req.url).pathname.split('/')[2]) });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async webSocketMessage(ws, msg) {
+    if (typeof msg !== 'string' || msg.length > MAX_MSG) return;
+    let x; try { x = JSON.parse(msg); } catch (e) { return; }
+    const a = this.at(ws);
+    if (!a.id) {
+      if (!x || x.k !== 'hi' || a.busy) return;
+      ws.serializeAttachment({ ...a, busy: 1 });
+      const who = await whoIs(this.env, x.tok, x.as).catch(() => null);
+      if (!who || who.room !== a.r) { try { ws.close(4003, 'not yours'); } catch (e) {} return; }
+      // one place per student: a second tab takes over
+      for (const w of this.here(ws)) if (this.at(w).sid === who.sid) { this.gone(w); try { w.close(4001, 'opened again'); } catch (e) {} }
+      const me = { r: a.r, id: crypto.randomUUID().slice(0, 8), sid: who.sid, n: who.name, look: this.look(x.look), p: '', x: 0, z: 0, t: 0, up: 0, f: 0 };
+      ws.serializeAttachment(me);
+      const all = this.here(ws);
+      this.say(ws, { k: 'all', me: me.id, who: all.map(w => this.card(this.at(w))) });
+      const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of all) this.say(w, s);
+      return;
+    }
+    // a browser sends 2 or 3 a second; anything far above that is dropped
+    const now = Date.now(), b = this.rate.get(a.id) || { n: 20, t: now }; b.n = Math.min(20, b.n + (now - b.t) * .008); b.t = now; this.rate.set(a.id, b); if (b.n < 1) return; b.n--;
+    if (Array.isArray(x)) {   // [place, x, z, their clock in ms, height above the ground, in battle, emote]
+      const [p, X, z, t, up, f, e] = x;
+      if (typeof p !== 'string' || p.length > 24 || !num(X, 5000) || !num(z, 5000) || !num(t, 1e14) || !num(up || 0, 100)) return;
+      const moved = p !== a.p, me = { ...a, p, x: X, z, t, up: up || 0, f: f ? 1 : 0 };
+      ws.serializeAttachment(me);
+      const m = this.spot(me); if (EMOTES.includes(e)) m.push(e);
+      if (moved) {   // everyone hears who went where, and the student hears where the others in the new place are now
+        this.news.delete(me.id); const s = JSON.stringify({ k: 'at', m: [m] }); for (const w of this.here(ws)) this.say(w, s);
+        const there = this.here(ws).map(w => this.at(w)).filter(o => o.p === p); if (there.length) this.say(ws, { k: 'at', m: there.map(o => this.spot(o)) });
+        return;
+      }
+      const old = this.news.get(me.id); if (old && old[7] && !m[7]) m[7] = old[7];
+      this.news.set(me.id, m); this.timer ||= setTimeout(() => this.flush(), FLUSH);
+    } else if (x && x.k === 'look') { const me = { ...a, look: this.look(x.look) }; ws.serializeAttachment(me); const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of this.here(ws)) this.say(w, s); }
+  }
+  look(l) { try { const s = JSON.stringify(l); return l && typeof l === 'object' && s.length <= MAX_LOOK ? JSON.parse(s) : null; } catch (e) { return null; } }
+  flush() {
+    this.timer = 0; const by = {}; for (const m of this.news.values()) (by[m[1]] ??= []).push(m); this.news.clear();
+    for (const p in by) by[p] = JSON.stringify({ k: 'at', m: by[p] });
+    for (const w of this.here()) { const s = by[this.at(w).p]; if (s) this.say(w, s); }
+  }
+  webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
+  webSocketError(ws) { this.gone(ws); }
+  gone(ws) { const a = this.at(ws); if (!a.id) return; ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s); }
+}
