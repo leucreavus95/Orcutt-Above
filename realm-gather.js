@@ -10,9 +10,9 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220639';
-import {makeForge} from './realm-forge.js?v=202612220639';
-import {makeCook} from './realm-cook.js?v=202612220639';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220643';
+import {makeForge} from './realm-forge.js?v=202612220643';
+import {makeCook} from './realm-cook.js?v=202612220643';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -275,7 +275,7 @@ export function makeGather(A){
       if(forge.on)return forge.drive(dt,il);
       if(work&&(il>.25||A.held()||A.maze()||Math.hypot(me.x-work.sp.x,me.z-work.sp.z)>(work.st==='go'?9:1))){tail=0;stop()}   // walked off, or was taken somewhere else
       if((slow-=dt)<=0){slow=.4;if(!A.maze())tick(dt)}
-      if(linger&&((linger.t-=dt)<=0||work||il>.25))linger=null;   // the camera and the team stay a moment, to watch it fall
+      if(linger&&((linger.t-=dt)<=0||work||il>.25))linger=null;   // the camera stays a moment, to watch it fall
       if(!work)return null;const{t,sp:p,W}=work;work.at+=dt;
       if(work.st==='go'){let dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d<.05||work.at>2.5){work.st='work';me.x=p.x;me.z=p.z;me.vx=me.vz=0;return{x:0,z:0}}
         // walk around the thing, never through it
@@ -284,8 +284,6 @@ export function makeGather(A){
       return{x:0,z:0}},
     // what the shared F button offers here, or null (realm3d.html shows it and runs it)
     use(){if(forge.on)return forge.use();if(work)return work.st==='work'?[work.t.job==='pick'?'Pick!':'Swing!',press]:null;return near?[VERB[near.job]&&!near.hp?VERB[near.job]:`${VERB[near.job]} ${nameOf(near)}`,press]:null},
-    // where the team waits while the student works: on the far side, out of the picture's way
-    seat(i){const q=forge.on?forge:work||linger;if(!q)return null;const a=q.sp.yaw+q.side*((forge.on?2.75:1.1)+i*.45),d=2.5+(i%2)*.9;return[q.sp.x+Math.sin(a)*d,q.sp.z+Math.cos(a)*d]},
     // the student's body: M is its model. mix moves the walking clips on
     body(M,dt,mix){if(M!==M0){M0=M;R={piv:M.piv,r:rig(M.piv,TALL)}}
       const r=R.r;r.before();mix();r.after();const f=forge.body(M.piv,M,dt);if(f){r.pose(f[0],f[1],f[2],f[3]);for(const k in tools)tools[k].visible=false;w=0;return}let s=null,give=0,job=lastJob;
