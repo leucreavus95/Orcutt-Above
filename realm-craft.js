@@ -100,7 +100,7 @@ const rlMatFrom=k=>{const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222151').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222156').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -284,7 +284,7 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-sock b{color:#ff9aa8}.rl-sock.ok b{color:#5fe0b0}.rl-sock.s0,.rl-sock.s2{left:8px}.rl-sock.s1,.rl-sock.s3{right:8px}.rl-sock.s0,.rl-sock.s1{top:12px}.rl-sock.s2,.rl-sock.s3{bottom:12px}
 .rl-main{justify-content:center}.rl-go{display:flex;gap:8px;width:100%}.rl-go .btn{flex:1}.rl-go .pri{flex:2}
 .rl-try{display:flex;flex-direction:column;gap:7px;min-width:0}.rl-try p,.rl-try h4{margin:0}.rl-tw{display:flex;gap:8px;flex-wrap:wrap}
-.rl-tb{width:54px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:2px solid transparent;border-radius:12px;color:inherit;font-size:13px;cursor:pointer}.rl-tb[aria-pressed=true]{border-color:#ffd60a}.rl-tb .rl-pframe{width:44px;border-radius:9px}
+.rl-tb{width:54px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-bottom:3px solid transparent;color:inherit;font-size:13px;cursor:pointer}.rl-tb[aria-pressed=true]{border-color:#fff}.rl-tb[aria-pressed=false]{opacity:.6}.rl-tb:hover{opacity:1}.rl-tb .rl-pframe{width:44px;border-radius:9px}
 .rl-tr{display:grid;grid-template-columns:minmax(0,1fr) auto 14px auto minmax(46px,auto);gap:6px;align-items:baseline}.rl-tr i{font-style:normal;color:var(--muted)}.rl-tr b{text-align:right}.rl-tr.big{font-size:18px}.rl-try .up{color:#5fe0b0}.rl-try .down{color:#ff9aa8}
 .rl-btile{position:relative}.rl-bown{position:absolute;right:-6px;bottom:-6px;min-width:20px;padding:1px 5px;border-radius:10px;background:#f4efe7;color:#1c1604;font-style:normal;font-weight:700;font-size:12px}
 .rl-made{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:8px 0}.rl-made .q{font-size:26px;font-weight:700}.rl-made .q small{display:block;font-size:13px;color:var(--muted);font-weight:500}.rl-made .choices{width:min(560px,100%)}
