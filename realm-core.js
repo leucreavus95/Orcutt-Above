@@ -16,11 +16,12 @@ function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
+  for(const id in p.heroes){const h=p.heroes[id];h.g=Array.isArray(h.g)?h.g:[];while(h.g.length<12)h.g.push(0)} // 12 gear places (saves from before had 6)
   return p}
 function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return null;const fm=Math.max(0,Math.min(2,+f||0)),want=Math.min([1,CR_EVO[0],CR_EVO[1]][fm],rlMaxLv(RL_H[id].r));
   if(!rlAddHero(p,id)){const h=p.heroes[id],k=[1,2,0].find(k=>h.sk[k]<rlSkMax(id,k));if(k!=null)h.sk[k]++}
   const h=p.heroes[id];if(h.lv<want){h.lv=Math.min(want,rlMaxLv(h.st));h.xp=0}return crName(id,h.lv)}
-function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:RL_H[id].r,sk:[1,1,1],g:[0,0,0,0,0,0]};return true}
+function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:RL_H[id].r,sk:[1,1,1],g:Array(12).fill(0)};return true}
 
 /* ---------- storage: one document per student ---------- */
 const RLS={cache:{},timers:{},busy:{},again:{}};
@@ -62,35 +63,44 @@ function rlBaseStats(id,lv,st){
   const h=RL_H[id],b=RL_ROLEB[h.role],rm=[1,1,1,1,1.1,1.22][h.r],g=(1+.09*(lv-1))*Math.pow(1.1,Math.max(0,st-h.r))*rm;
   return{hp:Math.round(b[0]*g/RL_SQ),atk:rlR1(b[1]*g/RL_SQ),def:rlR1(b[2]*g/RL_SQ),spd:h.spd,cr:b[3],cd:b[4],acc:b[5],res:b[6],steal:0};
 }
-function rlGearVal(g){const m=RL_GSTAT[g.m],v=m.main[0]+m.main[1]*g.lv;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
+function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,v=m.main[0]+m.main[1]*g.lv*(bg?RL_BGK:1);if(bg&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
 function rlHeroStats(p,id,extra){
   const h=p.heroes[id],s=rlBaseStats(id,h.lv,h.st),flat={hp:0,atk:0,def:0,spd:0,cr:0,cd:0,acc:0,res:0},pct={hp:0,atk:0,def:0,spd:0},sets={};
   const add=(k,v)=>{if(k==='hpP')pct.hp+=v;else if(k==='atkP')pct.atk+=v;else if(k==='defP')pct.def+=v;else if(k==='spdP')pct.spd+=v;else if(k==='steal')s.steal+=v;else flat[k]+=v};
   (h.g||[]).forEach(gid=>{const g=gid&&p.gear.find(x=>x.i===gid);if(!g)return;add(g.m,rlGearVal(g));g.sub.forEach(q=>add(q[0],q[1]));sets[g.set]=(sets[g.set]||0)+1});
-  for(const k in sets){const S=RL_SETS[k];const n=Math.floor(sets[k]/S.pcs);for(let i=0;i<n;i++)for(const b in S.b)add(b,S.b[b])}
+  for(const k in sets){const S=RL_SETS[k];if(!S)continue;const n=S.reg?(sets[k]>=S.pcs?1:0):Math.floor(sets[k]/S.pcs);for(let i=0;i<n;i++)for(const b in S.b)add(b,S.b[b])}
   for(const nid in p.shr){const n=RL_N[nid];if(n&&n.buff)add(n.buff[0],n.buff[1])}
   if(extra)for(const k in extra)add(k,extra[k]);
   const out={hp:Math.round(s.hp*(1+pct.hp/100)+flat.hp),atk:rlR1(s.atk*(1+pct.atk/100)+flat.atk),def:rlR1(s.def*(1+pct.def/100)+flat.def),spd:Math.round(s.spd*(1+pct.spd/100)+flat.spd),cr:Math.min(100,s.cr+flat.cr),cd:s.cd+flat.cd,acc:s.acc+flat.acc,res:Math.min(100,s.res+flat.res),steal:s.steal};
-  out.sets=Object.keys(sets).filter(k=>sets[k]>=RL_SETS[k].pcs);return out;
+  out.sets=Object.keys(sets).filter(k=>RL_SETS[k]&&sets[k]>=RL_SETS[k].pcs);out.cnt=sets;
+  // region sets with 4 or 6 pieces change how the creature fights: the battle engine reads this
+  for(const k in sets)if(RL_SETS[k]&&RL_SETS[k].reg&&sets[k]>=4)(out.bs=out.bs||{})[k]=sets[k]>=6?6:4;
+  return out;
 }
-const rlPower=st=>Math.round(st.hp+st.atk*22+st.def*20+st.spd*3+st.cr*3+st.cd*1.2+st.acc+st.res);
+const rlPower=st=>Math.round((st.hp+st.atk*22+st.def*20+st.spd*3+st.cr*3+st.cd*1.2+st.acc+st.res)*(1+Object.values(st.bs||{}).reduce((a,n)=>a+(n>=6?.09:.04),0)));
 
 /* ---------- gear ---------- */
-function rlRollSub(k){const r=RL_GSTAT[k].sub;return Math.round(r[0]+Math.random()*(r[1]-r[0]))}
+function rlRollSub(k,bg){const r=RL_GSTAT[k].sub,v=r[0]+Math.random()*(r[1]-r[0]);return bg?Math.max(1,Math.round(v*RL_BGK)):Math.round(v)}
 function rlGearNew(p,o){
-  const slot=o.slot!=null?o.slot:Math.floor(Math.random()*6),main=rlRand(RL_SLOTS[slot].main),rar=o.r||'common',set=o.set||rlRand(Object.keys(RL_SETS));
+  const bs=o.set&&RL_SETS[o.set].reg,slot=o.slot!=null?o.slot:rlRand(bs?RL_BATTLE:RL_TRINKET),bg=RL_SLOTS[slot].bg,main=o.main||rlRand(RL_SLOTS[slot].main),rar=o.r||'common',set=o.set||rlRand(bg?RL_BSETS:RL_TSETS);
   const g={i:p.gid++,s:slot,set,r:rar,lv:0,m:main,sub:[]};
   const n=RL_GRAR.indexOf(rar)+1;
-  while(g.sub.length<n){const k=rlRand(RL_SUBKEYS.filter(k=>k!==main&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k)])}
+  while(g.sub.length<n){const k=rlRand(RL_SUBKEYS.filter(k=>k!==main&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k,bg)])}
   p.gear.push(g);return g;
 }
 function rlDropRarity(lv,bonus){const r=Math.random()*100+(bonus||0)+lv*.6;return r>97?'legendary':r>82?'epic':r>50?'rare':'common'}
 const rlUpCost=g=>Math.round((g.lv+1)*(g.lv+1)*55*(1+RL_GRAR.indexOf(g.r)*.5));
 const rlSellVal=g=>Math.round((120+g.lv*g.lv*30)*(1+RL_GRAR.indexOf(g.r)));
 function rlUpgrade(p,g){if(g.lv>=12)return'max';const c=rlUpCost(g);if(p.gold<c)return'gold';p.gold-=c;g.lv++;
-  if(g.lv%3===0){if(g.sub.length<4){const k=rlRand(RL_SUBKEYS.filter(k=>k!==g.m&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k)])}else{const q=rlRand(g.sub);q[1]+=rlRollSub(q[0])}}
+  if(g.lv%3===0){if(g.sub.length<4){const k=rlRand(RL_SUBKEYS.filter(k=>k!==g.m&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k,RL_SLOTS[g.s].bg)])}else{const q=rlRand(g.sub);q[1]+=rlRollSub(q[0],RL_SLOTS[g.s].bg)}}
   return'ok'}
-function rlEquip(p,hid,gid){const g=p.gear.find(x=>x.i===gid);if(!g)return;for(const id in p.heroes){const h=p.heroes[id];if(h.g[g.s]===gid)h.g[g.s]=0}p.heroes[hid].g[g.s]=gid}
+// puts a piece on a creature: in the place asked for, else the first free place it fits, else the first one it fits
+function rlEquip(p,hid,gid,at){const g=p.gear.find(x=>x.i===gid);if(!g)return;const H=p.heroes[hid],fit=RL_SLOTS.map((x,i)=>i).filter(i=>RL_SLOTS[i].fit.includes(g.s));
+  if(!fit.includes(at)){const f=fit.filter(i=>!H.g[i]);at=f.includes(g.s)?g.s:f.length?f[0]:g.s}
+  for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===gid?0:x)}H.g[at]=gid}
+// a battle gear piece from a region's set, for a slot the student has the fewest of, so a set fills up instead of repeating
+function rlSetPiece(p,reg,rar){const set=rlRegSet(reg);if(!set)return null;const n=s=>p.gear.filter(g=>g.set===set&&g.s===s).length,lo=Math.min(...RL_BATTLE.map(n));
+  return rlGearNew(p,{set,r:rar,slot:rlRand(RL_BATTLE.filter(s=>n(s)===lo))})}
 const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gid));
 
 /* ---------- summoning ---------- */
@@ -114,8 +124,10 @@ function rlSummon(p,n){
 }
 
 /* ---------- encounters ---------- */
+// with 12 gear places creatures are stronger, so past level 8 monsters gain HP (and 60% as much ATK): [per level, most]
+const RL_TOUGH=[.02,.4];
 function rlMonUnit(type,el,lv,o){
-  const m=RL_MON[type].m,g=(1+.13*(lv-1))*(1+lv*.016),gd=1+.085*(lv-1),bs=o&&o.boss?3.6:o&&o.elite?2.1:1,ba=o&&o.boss?1.25:o&&o.elite?1.12:1;
+  const m=RL_MON[type].m,g=(1+.13*(lv-1))*(1+lv*.016),gd=1+.085*(lv-1),tf=Math.max(0,Math.min(RL_TOUGH[1],(lv-8)*RL_TOUGH[0])),bs=(o&&o.boss?3.6:o&&o.elite?2.1:1)*(1+tf),ba=(o&&o.boss?1.25:o&&o.elite?1.12:1)*(1+tf*.6);
   const sk=RL_MON[type].sk.slice();if(o&&(o.boss||o.elite))sk.push(RL_BOSS_SK(el));
   return{kind:'mon',id:type,el,lv,boss:!!(o&&o.boss),elite:!!(o&&o.elite),name:(o&&o.name)||RL_MON[type].n,sk,skl:[1,1,1],
     stats:{hp:Math.round(40*m[0]*g*bs),atk:rlR1(6*m[1]*g*ba),def:rlR1(4.2*m[2]*gd*(o&&o.boss?1.2:1)),spd:m[3]+Math.floor(lv/6),cr:15,cd:50,acc:Math.round(lv*.7),res:Math.round(15+lv*.5),steal:0}};
@@ -135,14 +147,23 @@ function rlEncounter(nodeId,o){
 }
 
 /* ---------- battle engine ---------- */
+const rlBs=(u,k)=>(u.stats&&u.stats.bs&&u.stats.bs[k])||0; // 4 or 6 pieces of a region set worn, else 0
+// what the region sets do when a battle starts
+function rlSetStart(u){if(rlBs(u,'thornwood'))u.fx.push({k:'regen',t:2});if(rlBs(u,'sunspire')>=6)u.fx.push({k:'immune',t:2});if(rlBs(u,'duskweave'))u.fx.push({k:'veil',t:1})}
+// Tidecaller 6: a Shield for the whole team at the start of every wave (the strongest one counts)
+function rlSetWave(units){const v=Math.max(0,...units.filter(u=>u.alive&&rlBs(u,'tidecaller')>=6).map(u=>Math.round(u.maxHp*.08)));
+  if(v)units.forEach(u=>{if(u.alive&&u.shield<v){u.shield=v;u.fx=u.fx.filter(f=>f.k!=='shield');u.fx.push({k:'shield',t:2})}})}
+// how strong a skill is after its question. Archivist: +10% when right (4), and three right in a row ready every skill (6)
+function rlAnswer(B,u,ok){B.streak=ok?(B.streak||0)+1:0;if(B.streak>=3){B.streak=0;B.ready=true}return ok?(rlBs(u,'archivist')?1.1:1):.5}
+
 function rlHeroUnit(p,id,stats){const h=p?p.heroes[id]:null,H=RL_H[id];return{kind:'hero',id,el:H.el,lv:h?h.lv:1,st:h?h.st:H.r,name:H.n,sk:H.sk,skl:h?h.sk.slice():[1,1,1],stats:stats||rlHeroStats(p,id)}}
 function rlBattle(allies,waves,opt){
   const B={side:[[],[]],waves,wave:0,turn:0,log:[],status:'go',uid:1,opt:opt||{}};
   const mk=(d,side)=>{const s=d.stats,u={...d,uid:B.uid++,side,maxHp:s.hp,hp:s.hp,atb:0,cds:[0,0,0],fx:[],alive:true,shield:0,revived:false};
-    u.pas=(d.sk.find(k=>k.pas)||{});if(u.pas.pas==='firstStrike')u.atb=50;if(u.pas.pas==='lifesteal')u.stats={...s,steal:(s.steal||0)+u.pas.v};return u};
+    u.pas=(d.sk.find(k=>k.pas)||{});if(u.pas.pas==='firstStrike')u.atb=50;if(u.pas.pas==='lifesteal')u.stats={...s,steal:(s.steal||0)+u.pas.v};rlSetStart(u);return u};
   const lead=(units)=>{const L=units[0]&&units[0].kind==='hero'&&RL_H[units[0].id].ld;if(!L)return;units.forEach(u=>{const s=u.stats={...u.stats};if(L.s==='hp'){s.hp=Math.round(s.hp*(1+L.v/100));u.maxHp=u.hp=s.hp}else if(L.s==='atk'||L.s==='def')s[L.s]=Math.round(s[L.s]*(1+L.v/100));else if(L.s==='spd')s.spd=Math.round(s.spd*(1+L.v/100));else s[L.s]+=L.v})};
   B.side[0]=allies.map(d=>mk(d,0));lead(B.side[0]);
-  B.loadWave=()=>{B.side[1]=B.waves[B.wave].map(d=>mk(d,1));if(B.opt.enemyLeader)lead(B.side[1]);B.side[0].forEach(u=>{if(u.alive)u.atb=Math.max(u.atb,0)})};
+  B.loadWave=()=>{B.side[1]=B.waves[B.wave].map(d=>mk(d,1));if(B.opt.enemyLeader)lead(B.side[1]);rlSetWave(B.side[0]);rlSetWave(B.side[1]);B.side[0].forEach(u=>{if(u.alive)u.atb=Math.max(u.atb,0)})};
   B.loadWave();
   B.all=()=>B.side[0].concat(B.side[1]);
   B.find=uid=>B.all().find(u=>u.uid===uid);
@@ -195,10 +216,13 @@ function rlDamage(B,u,amt,ev,o){
   u.hp=Math.max(0,u.hp-a);ev.push({k:'hit',u:u.uid,v:Math.round(amt),hp:u.hp,crit:o&&o.crit,adv:o&&o.adv,dot:o&&o.dot});
   if(u.hp<=0&&u.alive){const H=u.kind==='hero'&&typeof RL_H!=='undefined'&&RL_H[u.id];
     if(H&&H.rebirth&&!u.reborn){u.reborn=true;u.hp=Math.round(u.maxHp*H.rebirth);u.fx=u.fx.filter(x=>RL_FX[x.k]&&RL_FX[x.k].buff);ev.push({k:'reborn',u:u.uid});return a}
+    // Frostbound 6: once per battle, holds on with 1 HP and freezes whoever struck
+    if(rlBs(u,'frostbound')>=6&&(!u.held||u.held===B.turn+1)){u.hp=1;if(u.held)return a;u.held=B.turn+1;ev.push({k:'held',u:u.uid});const A=o&&o.by;if(A&&A.alive&&A!==u&&!rlHas(A,'immune')){A.fx=A.fx.filter(x=>x.k!=='freeze');A.fx.push({k:'freeze',t:A===B._acting?2:1});ev.push({k:'fx',u:A.uid,f:'freeze'})}return a}
     u.alive=false;u.atb=0;u.fx=[];u.shield=0;ev.push({k:'die',u:u.uid})}
   return a}
 function rlApplyFx(B,src,tgt,f,power,ev,isEnemy){
   const k=f[0],F=RL_FX[k];
+  if((k==='heal'||k==='healT')&&rlBs(src,'tidecaller'))power*=1.15;
   if(k==='heal'){rlHeal(tgt,src.maxHp*f[1]/100*power,ev);return}
   if(k==='healT'){rlHeal(tgt,tgt.maxHp*f[1]/100*power,ev);return}
   if(k==='cleanse'){if(tgt.fx.some(x=>!RL_FX[x.k].buff)){tgt.fx=tgt.fx.filter(x=>RL_FX[x.k].buff);ev.push({k:'cleanse',u:tgt.uid})}return}
@@ -240,7 +264,7 @@ function rlAct(B,u,i,tid,power){
   const tg=rlTargets(B,u,s,tid);ev.push({k:'act',u:u.uid,s:i,t:tg.map(x=>x.uid),p:pw});
   if((s.tg==='e1'||s.tg==='eA')&&!tg.length&&B.side[1-u.side].some(x=>x.alive))ev.push({k:'lost',u:u.uid}); // every enemy is Veiled
   if(s.cd)u.cds[i]=Math.max(1,s.cd-(lvl>=3?1:0));
-  const foe=s.tg==='e1'||s.tg==='eA';
+  const foe=s.tg==='e1'||s.tg==='eA';let critN=0;if(!B._counter)B._acting=u;
   if(foe&&s.m>0){
     for(const t of tg){if(!t.alive)continue;
       const adv=rlAdv(u.el,t.el);
@@ -261,11 +285,13 @@ function rlAct(B,u,i,tid,power){
         if(s.vsSnare&&rlHas(t,'snare'))d*=1+s.vsSnare;
         if(s.vsChill)d*=1+s.vsChill*t.fx.filter(x=>x.k==='chill').length;
         if(u.tempo)d*=1+.1*u.tempo+(s.crescendo?s.crescendo*u.tempo:0); // Tempo: +10% per beat; Crescendo spends it big
-        if(rlHas(t,'mark'))d*=1.25;if(s.vsBurn&&rlHas(t,'burn'))d*=1+s.vsBurn;
-        const cr=rlEff(u,'cr')+(adv>0?15:adv<0?-15:0),crit=(s.critMark&&rlHas(t,'mark'))||(rlHas(u,'veil')&&u.kind==='hero'&&typeof RL_H!=='undefined'&&RL_H[u.id]&&RL_H[u.id].ambush)||Math.random()*100<cr; // Shadowstrike: hits from the Veil always crit
-        if(crit)d*=1+u.stats.cd/100;
+        if(rlHas(t,'mark'))d*=1.25;if(rlBs(u,'emberforged')>=6&&rlHas(t,'burn'))d*=1.25;
+        const dusk=rlBs(u,'duskweave')>=6&&!u.dusk;if(dusk){u.dusk=true;d*=1.3} // Duskweave 6: the first hit always crits
+        if(s.vsBurn&&rlHas(t,'burn'))d*=1+s.vsBurn;
+        const cr=rlEff(u,'cr')+(adv>0?15:adv<0?-15:0),crit=dusk||(s.critMark&&rlHas(t,'mark'))||(rlHas(u,'veil')&&u.kind==='hero'&&typeof RL_H!=='undefined'&&RL_H[u.id]&&RL_H[u.id].ambush)||Math.random()*100<cr; // Shadowstrike: hits from the Veil always crit
+        if(crit){d*=1+u.stats.cd/100;critN++}
         d*=.95+Math.random()*.1;
-        const dealt=rlDamage(B,t,d,ev,{crit,adv});
+        const dealt=rlDamage(B,t,d,ev,{crit,adv,by:u});
         if(s.splash&&h===0)for(const o2 of B.side[t.side].filter(x=>x.alive&&x!==t&&!rlHas(x,'veil')))rlDamage(B,o2,d*s.splash,ev,{}); // Aftershock
         if(u.stats.steal)rlHeal(u,dealt*u.stats.steal/100,ev);
       }
@@ -281,6 +307,10 @@ function rlAct(B,u,i,tid,power){
       if(s.ring&&t.alive&&preDaze&&!rlHas(t,'immune')){t.fx=t.fx.filter(x=>x.k!=='daze'&&x.k!=='stun');t.fx.push({k:'stun',t:1});ev.push({k:'fx',u:t.uid,f:'stun'})}
       // Foxfire: set off every Burn on the target at once (their remaining burn damage, capped)
       if(s.det&&t.alive){const bs=t.fx.filter(x=>x.k==='burn');if(bs.length){const left=bs.reduce((a,x)=>a+Math.max(1,x.t),0);t.fx=t.fx.filter(x=>x.k!=='burn');ev.push({k:'det',u:t.uid});rlDamage(B,t,Math.min(t.maxHp*.06*left,rlEff(u,'atk')*3.2)*pw,ev,{dot:true})}}
+      // region sets: Emberforged 4 burns what it hits; Thornwood 6 and Frostbound 4 answer whoever hits the wearer
+      if(t.alive&&rlBs(u,'emberforged'))rlApplyFx(B,u,t,['burn',2,20],pw,ev,true);
+      if(u.alive&&t.alive&&rlBs(t,'thornwood')>=6&&Math.random()<.25)rlApplyFx(B,t,u,['seed',2,100],1,ev,true);
+      if(u.alive&&t.alive&&rlBs(t,'frostbound')&&Math.random()<.3)rlApplyFx(B,t,u,['chill',2,100],1,ev,true);
       // Rune Ward: whoever strikes a warded unit gets Chilled
       if(u.alive&&rlHas(t,'rime')&&!B._rime){B._rime=true;rlApplyFx(B,t,u,['chill',3,60],1,ev,true);B._rime=false}
       // Flame Ward: whoever strikes a warded unit may catch fire
@@ -301,6 +331,8 @@ function rlAct(B,u,i,tid,power){
   if(s.crescendo&&u.tempo){u.tempo=0;ev.push({k:'tempo',u:u.uid,v:0})}else if(s.tempo){const b=u.tempo||0;u.tempo=Math.min(3,b+s.tempo);if(u.tempo!==b)ev.push({k:'tempo',u:u.uid,v:u.tempo})}
   // Dusk Dash: landing the final blow lets her move again right away
   if(s.again&&u.alive&&tg.some(t=>!t.alive)){u.atb=100;ev.push({k:'again',u:u.uid})}
+  if(critN&&u.alive&&rlBs(u,'sunspire')){u.atb=Math.min(100,u.atb+15);ev.push({k:'atb',u:u.uid,v:15})} // Sunspire 4
+  if(B.ready&&!B._counter){B.ready=false;for(const x of B.side[0])if(x.alive&&rlBs(x,'archivist')>=6&&x.cds.some(c=>c>0)){x.cds=x.cds.map(()=>0);ev.push({k:'ready',u:x.uid})}} // Archivist 6
   if(!B._counter)rlTick(u,ev);
   rlCheck(B,ev);return ev;
 }
@@ -324,7 +356,7 @@ function rlAI(B,u){
   return{i:0,tid:foes[0]&&foes[0].uid};
 }
 /* run a whole battle with AI on both sides (balance testing, previews) */
-function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){const u=rlNextActor(B);if(!u)break;const st=rlTurnStart(B,u);if(!st.can)continue;const a=rlAI(B,u);rlAct(B,u,a.i,a.tid,u.side===0&&a.i>0?(typeof power==='function'?power():power==null?1:power):1)}return B.status}
+function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){const u=rlNextActor(B);if(!u)break;const st=rlTurnStart(B,u);if(!st.can)continue;const a=rlAI(B,u);rlAct(B,u,a.i,a.tid,u.side===0&&a.i>0?(typeof power==='function'?rlAnswer(B,u,power()):power==null?1:power):1)}return B.status}
 
 /* ---------- world ---------- */
 const rlAdj=id=>RL_EDGES.filter(e=>e[0]===id||e[1]===id).map(e=>e[0]===id?e[1]:e[0]);
@@ -365,10 +397,12 @@ function rlFinish(p,ctx,won,team){
     if(first&&ctx.kind!=='dungeon'){const gm=ctx.kind==='boss'?100:ctx.kind==='elite'?50:Math.max(10,Math.round(lv*2.5));p.gems+=gm;res.items.push({k:'gems',v:gm})}}
   if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];const e=6+ctx.tier*6;p.ess.any+=e;res.items.push({k:'ess',el:'any',v:e});const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
   else{const ch=ctx.kind==='boss'?1:ctx.kind==='elite'?.75:ctx.kind==='tower'?.6:.32;if(Math.random()<ch){const g=rlGearNew(p,{r:rlDropRarity(lv,ctx.kind==='boss'?20:ctx.kind==='elite'?10:0)});res.items.push({k:'gear',g})}
+    // until crafting is in, bosses always and elites sometimes drop a piece of their region's battle set
+    if(n&&(ctx.kind==='boss'||(ctx.kind==='elite'&&Math.random()<.4))){const g=rlSetPiece(p,n.reg,rlDropRarity(lv,ctx.kind==='boss'?20:10));if(g)res.items.push({k:'gear',g})}
     if(Math.random()<.2){const e='any';p.ess[e]+=2+Math.floor(lv/5);res.items.push({k:'ess',el:e,v:2+Math.floor(lv/5)})}}
   if(ctx.node)rlQ(p,'win',{node:ctx.node});rlQ(p,'winAny',{});
   (ctx.kills||[]).forEach(k=>{p.kills[k]=(p.kills[k]||0)+1;rlQ(p,'kill',{el:k});rlQ(p,'killAny',{})});
-  if(p.gear.length>220){const spare=p.gear.filter(g=>!rlOwner(p,g.i)&&g.lv===0&&g.r==='common');spare.slice(0,p.gear.length-220).forEach(g=>{p.gold+=rlSellVal(g)});const ids=new Set(spare.slice(0,p.gear.length-220).map(g=>g.i));p.gear=p.gear.filter(g=>!ids.has(g.i))}
+  if(p.gear.length>300){const spare=p.gear.filter(g=>!rlOwner(p,g.i)&&g.lv===0&&g.r==='common');spare.slice(0,p.gear.length-300).forEach(g=>{p.gold+=rlSellVal(g)});const ids=new Set(spare.slice(0,p.gear.length-300).map(g=>g.i));p.gear=p.gear.filter(g=>!ids.has(g.i))}
   res.first=first;return res;
 }
 
@@ -376,7 +410,7 @@ function rlFinish(p,ctx,won,team){
 const RL_TIERS=[{n:'Bronze',min:0,c:'#b9774a'},{n:'Silver',min:1100,c:'#c9ccd6'},{n:'Gold',min:1250,c:'#ffd60a'},{n:'Platinum',min:1400,c:'#6fe3d6'},{n:'Diamond',min:1600,c:'#7ab8ff'},{n:'Legend',min:1850,c:'#ff8a1f'}];
 const rlTier=r=>{let t=RL_TIERS[0];for(const x of RL_TIERS)if(r>=x.min)t=x;return t};
 function rlArena(sid){if(!state.arena)state.arena={};if(!state.arena[sid])state.arena[sid]={r:1000,w:0,l:0,def:null,log:[],day:'',used:0};return state.arena[sid]}
-function rlSnapshot(p,ids){return{t:Date.now(),sq:1,u:ids.filter(id=>p.heroes[id]).map(id=>{const h=p.heroes[id],s=rlHeroStats(p,id);delete s.sets;return{id,lv:h.lv,st:h.st,sk:h.sk.slice(),s}})}}
+function rlSnapshot(p,ids){return{t:Date.now(),sq:1,u:ids.filter(id=>p.heroes[id]).map(id=>{const h=p.heroes[id],s=rlHeroStats(p,id);delete s.sets;delete s.cnt;return{id,lv:h.lv,st:h.st,sk:h.sk.slice(),s}})}}
 function rlBots(){const r=rlSeed('bots'+rlWeek()),ids=RL_HEROES.map(h=>h.id);return[[850,'Archive Cadet',3],[1000,'Page Warden',8],[1150,'Ink Knight',16],[1350,'Grand Scribe',26],[1600,'Keeper of Tomes',38]].map(([rt,n,lv],i)=>{const team=[0,1,2,3].map(()=>ids[Math.floor(r()*ids.length)]);return{bot:1,id:'bot'+i,name:n,r:rt,def:{u:team.map(id=>{const s=rlBaseStats(id,lv,RL_H[id].r);const k=1+lv/90;return{id,lv,st:RL_H[id].r,sk:[2,2,2],s:{...s,hp:Math.round(s.hp*k),atk:rlR1(s.atk*k),def:rlR1(s.def*k)}}})}}})}
 const rlExpect=(a,b)=>1/(1+Math.pow(10,(b-a)/400));
 function rlArenaResult(sid,opp,won){

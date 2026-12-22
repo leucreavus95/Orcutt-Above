@@ -243,13 +243,32 @@ const RL_DAILY=[
 ];
 
 /* ---------- gear ---------- */
-const RL_SLOTS=[{n:'Charm',main:['atk']},{n:'Cloak',main:['spd','hpP','atkP','defP']},{n:'Boots',main:['def']},{n:'Amulet',main:['cr','cd','hpP','atkP','defP']},{n:'Ring',main:['hp']},{n:'Tome',main:['acc','res','hpP','atkP','defP']}];
+// 12 places on a creature. 0-5 are trinkets, 6-11 are battle gear. A saved piece keeps the number of the slot it dropped as (g.s);
+// the two earring places take either kind of earring, and the two ring places either kind of ring.
+const RL_SLOTS=[
+ {n:'Earring',at:'Earring 1',fit:[0,5],main:['atk']},{n:'Belt',fit:[1],main:['spd','hpP','atkP','defP']},{n:'Ring',at:'Ring 2',fit:[2,4],main:['def']},
+ {n:'Necklace',fit:[3],main:['cr','cd','hpP','atkP','defP']},{n:'Ring',at:'Ring 1',fit:[2,4],main:['hp']},{n:'Earring',at:'Earring 2',fit:[0,5],main:['acc','res','hpP','atkP','defP']},
+ {n:'Weapon',bg:1,fit:[6],main:['atk']},{n:'Helm',bg:1,fit:[7],main:['hp']},{n:'Chest',bg:1,fit:[8],main:['def']},
+ {n:'Gloves',bg:1,fit:[9],main:['cr','acc']},{n:'Legs',bg:1,fit:[10],main:['hpP','defP']},{n:'Boots',bg:1,fit:[11],main:['spd']}
+];
+const RL_BATTLE=[6,7,8,9,10,11],RL_TRINKET=[3,1,0,5,4,2]; // the order they show in
+const RL_BGK=.25; // battle gear starts like a trinket, but its upgrades and bonus stats add a quarter as much: its strength is in the set bonuses
 const RL_GSTAT={hp:{main:[9,4.5],sub:[4,12]},atk:{main:[1,.45],sub:[1,2]},def:{main:[1,.45],sub:[1,2]},hpP:{main:[5,1.8],sub:[3,7]},atkP:{main:[5,1.8],sub:[3,7]},defP:{main:[5,1.8],sub:[3,7]},spd:{main:[4,1.3],sub:[2,5]},cr:{main:[4,1.3],sub:[2,5]},cd:{main:[6,2.2],sub:[3,6]},acc:{main:[5,1.8],sub:[3,7]},res:{main:[5,1.8],sub:[3,7]}};
 const RL_SUBKEYS=['hp','atk','def','hpP','atkP','defP','spd','cr','cd','acc','res'];
 const RL_SETS={
  swift:{n:'Swift',pcs:4,b:{spdP:25},d:'+25% SPD',c:'#4fd17a'},fury:{n:'Fury',pcs:4,b:{cd:40},d:'+40% Crit Dmg',c:'#ff6a3d'},
  vampire:{n:'Vampire',pcs:4,b:{steal:25},d:'Heal 25% of damage dealt',c:'#c23a5a'},vigor:{n:'Vigor',pcs:2,b:{hpP:15},d:'+15% HP',c:'#38d39f'},
  guard:{n:'Guard',pcs:2,b:{defP:15},d:'+15% DEF',c:'#3da5ff'},blade:{n:'Blade',pcs:2,b:{cr:12},d:'+12% Crit Rate',c:'#ffd96a'},
- focus:{n:'Focus',pcs:2,b:{acc:20},d:'+20% Accuracy',c:'#b970ff'},endure:{n:'Endure',pcs:2,b:{res:20},d:'+20% Resist',c:'#9fd6ff'}
+ focus:{n:'Focus',pcs:2,b:{acc:20},d:'+20% Accuracy',c:'#b970ff'},endure:{n:'Endure',pcs:2,b:{res:20},d:'+20% Resist',c:'#9fd6ff'},
+ // battle gear: one set per region (reg). b is the 2-piece stat; the 4 and 6-piece bonuses (d4, d6) are rules in realm-core.js
+ thornwood:{n:'Thornwood',reg:'g',pcs:2,b:{hpP:10},d:'+10% HP',d4:'Starts each battle with Regen for 2 turns',d6:'Enemies that hit the wearer have a 25% chance to be Seeded, which heals your team',c:'#7fc45a',for:'Tanks and beginners'},
+ emberforged:{n:'Emberforged',reg:'e',pcs:2,b:{atkP:10},d:'+10% ATK',d4:'Attacks have a 20% chance to Burn',d6:'+25% damage to Burning enemies',c:'#ff7a3a',for:'Attackers'},
+ tidecaller:{n:'Tidecaller',reg:'t',pcs:2,b:{res:10},d:'+10% Resist',d4:'Healing is 15% stronger',d6:'Your team gets a small Shield at the start of every wave',c:'#4ab4f0',for:'Healers'},
+ sunspire:{n:'Sunspire',reg:'l',pcs:2,b:{cr:8},d:'+8% Crit Rate',d4:'A critical hit moves the wearer\u2019s next turn 15% closer (once per skill)',d6:'Starts each battle with Immunity for 2 turns',c:'#ffd96a',for:'Crit attackers'},
+ duskweave:{n:'Duskweave',reg:'d',pcs:2,b:{spdP:8},d:'+8% SPD',d4:'Starts each battle Veiled until its first turn ends',d6:'The first hit of each battle always crits, for 30% more damage',c:'#a98bff',for:'Fast attackers'},
+ frostbound:{n:'Frostbound',reg:'s',pcs:2,b:{defP:12},d:'+12% DEF',d4:'Enemies that hit the wearer have a 30% chance to be Chilled',d6:'Once per battle, survives a knockout with 1 HP and Freezes the attacker',c:'#a8dcff',for:'Defenders'},
+ archivist:{n:'Archivist',reg:'a',pcs:2,b:{acc:10},d:'+10% Accuracy',d4:'A correct answer adds 10% to that skill',d6:'Three correct answers in a row make every skill of the wearer ready',c:'#e8c88a',for:'Any creature'}
 };
+const RL_TSETS=Object.keys(RL_SETS).filter(k=>!RL_SETS[k].reg),RL_BSETS=Object.keys(RL_SETS).filter(k=>RL_SETS[k].reg);
+const rlRegSet=reg=>RL_BSETS.find(k=>RL_SETS[k].reg===reg);
 const RL_GRAR=['common','rare','epic','legendary'];
