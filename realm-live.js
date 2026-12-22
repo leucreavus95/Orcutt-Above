@@ -1,0 +1,43 @@
+/* ================================================================
+   STUDENTS SEE EACH OTHER, everywhere in the Realm: the connection.
+   One line to the live server (rumble-server/src/crew.js) for as long as the student
+   is in the Realm: in the world, a labyrinth, a battle or on the housing island. The 3D pages
+   say where the student is and draw the others (realm-friends.js); this only carries the news.
+   Who is in the same room is decided by the teacher: the student's class, and the classes linked
+   with it (rlHmIsle in realm-home.js). Without a connection the Realm works as before, alone.
+   ================================================================ */
+const RLLV={ws:null,key:'',me:'',all:new Map(),ears:new Set(),tries:0,timer:0,ping:0,last:null,sent:0,n:0,look:'',pos:null};
+function rlLvCan(){return store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.auth&&!!LIVE.auth.currentUser}
+function rlLvToken(){return LIVE.auth.currentUser.getIdToken()}
+const rlLvLook=s=>lookOf({...s.equip,pet:'pet-none'});
+const rlLvTell=(k,o)=>{for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
+const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false;w.send(JSON.stringify(o));RLLV.n++;return true};
+const RLLV_NEAR=110,RLLV_FAST=400,RLLV_SLOW=3000;   // messages that come in are what the server counts, so a student nobody can see says little
+function rlLvStop(){clearTimeout(RLLV.timer);clearInterval(RLLV.ping);const w=RLLV.ws;Object.assign(RLLV,{ws:null,key:'',me:'',tries:0,last:null});if(w)try{w.close(1000)}catch(e){}if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}}
+function rlLvSync(){const s=ui.mode==='student'&&ui.sTab==='realm'?S(ui.sId):null,p=s&&RLS.cache[s.id];
+  if(!s||!p||!p.started||rlCfg().live===false||rlPaused()||!rlLvCan()){if(RLLV.key)rlLvStop();return}
+  const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RLLV.key!==key){rlLvStop();RLLV.key=key;rlLvOpen(room,s.id,key)}
+  const l=JSON.stringify(rlLvLook(s));if(l!==RLLV.look&&RLLV.me){RLLV.look=l;rlLvSay({k:'look',look:JSON.parse(l)})}}
+async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLLV.key!==key)return;w=RLLV.ws=new WebSocket(RUMBLE_WS+'/r/'+encodeURIComponent(room))}catch(e){if(RLLV.key===key)rlLvAgain(room,sid,key);return}
+  w.onopen=()=>{const s=S(sid);if(!s)return;RLLV.look=JSON.stringify(rlLvLook(s));w.send(JSON.stringify({k:'hi',tok,look:JSON.parse(RLLV.look),...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RLLV.ping);RLLV.ping=setInterval(()=>{try{if(w.readyState===1)w.send('ping')}catch(e){}},25000)};
+  w.onmessage=e=>{if(RLLV.ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
+    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(RLLV.pos)rlLvMe(...RLLV.pos);rlLvTell('all')}
+    else if(m.k==='in'){A.set(m.who.id,m.who);rlLvTell('in',m.who)}
+    else if(m.k==='out'){A.delete(m.id);rlLvTell('out',m.id)}
+    else if(m.k==='at')for(const a of m.m){const o=A.get(a[0]);if(o){o.at=a;rlLvTell('at',a)}}};
+  w.onclose=e=>{if(RLLV.ws!==w)return;clearInterval(RLLV.ping);RLLV.ws=null;RLLV.me='';A_clear();
+    if(e.code===4001)return;   // the Realm was opened in another tab: that one goes on
+    rlLvAgain(room,sid,key,e.code===4003)};
+  const A_clear=()=>{if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}}}
+// a hiccup in the wifi: again after a moment, then less and less often, never all at the same time
+function rlLvAgain(room,sid,key,no){clearTimeout(RLLV.timer);RLLV.tries++;RLLV.timer=setTimeout(()=>{if(RLLV.key===key)rlLvOpen(room,sid,key)},Math.min(120000,(no?15000:1500)*2**Math.min(6,RLLV.tries-1))*(.7+Math.random()*.6))}
+/* where the student is, called on every frame. p: the place ('w' the world, 'i' the island, 'm:' and a labyrinth), up: height above the ground, e: a wave or a cheer */
+function rlLvMe(p,x,z,up,e){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV.pos=[p,x,z,up||0];if(!RLLV.me)return;
+  if(L&&!e&&L.p===p&&L.f===f){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.3)return;
+    const gap=now-RLLV.sent;if(gap<RLLV_FAST)return;if(gap<RLLV_SLOW){let near=false;for(const o of RLLV.all.values()){const a=o.at;if(a&&a[1]===p&&Math.hypot(a[2]-x,a[3]-z)<RLLV_NEAR){near=true;break}}if(!near)return}}
+  const r=v=>Math.round(v*100)/100,m=[p,r(x),r(z),now,r(up||0),f];if(e)m.push(e);if(rlLvSay(m)){RLLV.sent=now;RLLV.last={p,x,z,up:up||0,f}}}
+// what the 3D pages get
+const rlLvDoor={all:()=>[...RLLV.all.values()],me:rlLvMe,hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
+const _rlBridgeV=rl3dBridge;rl3dBridge=function(){RLLV.ears.clear();_rlBridgeV();window.__rlWorld.live=rlLvDoor};
+const _rlHmMountV=rlHmMount;rlHmMount=function(){if(!RLHM.wrap)RLLV.ears.clear();_rlHmMountV();if(window.__rlHome)window.__rlHome.live=rlLvDoor};
+const _rl3dSyncV=rl3dSync;rl3dSync=function(){_rl3dSyncV();rlLvSync();if(RLLV.me&&RLLV.pos)rlLvMe(...RLLV.pos)};   // also tells the class that a battle began or ended
