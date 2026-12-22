@@ -8,13 +8,14 @@
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
 const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.CHIME]),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
   renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE]),
   wick:()=>import('./renbattle/wick3d.js').then(m=>[m.makeWick,m.WICK]),
   burl:()=>import('./renbattle/burl3d.js').then(m=>[m.makeBurl,m.BURL]),
-  brakk:()=>import('./renbattle/brakk3d.js').then(m=>[m.makeBrakk,m.BRAKK])};
+  brakk:()=>import('./renbattle/brakk3d.js').then(m=>[m.makeBrakk,m.BRAKK]),
+  voltan:()=>import('./renbattle/voltan3d.js').then(m=>[m.makeVoltan,m.VOLTAN])};
 // monsters: one file knows them all. key: what tells two figures apart
 const foeOf=id=>id.startsWith('m:')&&id.slice(2);
 const kind=box=>{const id=box.dataset.id;return CHAMP[id]||foeOf(id)&&id+(box.dataset.c||'')};
@@ -48,7 +49,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1,view,tall};
   scene.add(api.root);api.root.visible=false;api.play('idle',{fade:0});
   F.yaw0=api.root.rotation.y;F.off=F.idleYaw=0;F.look=0;
-  F.head=facing(api.root,moves,['Head']);F.open=api.root.getObjectByName('LeftHand')||null;
+  F.head=facing(api.root,moves,['Head']);F.open=api.root.getObjectByName('LeftHand')||api.open||null;
   // how far his idle stands turned from the enemy: the middle of a few seconds of it, hips and chest together
   const mid=['Hips,Hip','Spine02,Spine2'].map(n=>facing(api.root,moves,n.split(','))).filter(Boolean),sum=V();
   for(let i=0;i<40;i++){pose(F,.1);api.root.updateMatrixWorld(true);for(const m of mid)sum.add(faces(m,_d))}

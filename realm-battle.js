@@ -210,6 +210,9 @@ function rlbShake(big){const c=document.getElementById('rlb-cam');if(!c||STILL)r
 function rlbBanner(uid,text,note,col){const box=document.getElementById('rlb-floats');if(!box)return;const w=document.createElement('div');w.className='rlb-ult';w.dataset.u=uid;w.__t=performance.now();w.style.setProperty('--uc',col);w.innerHTML=`<span>${esc(text)}${note?`<small>${esc(note)}</small>`:''}</span>`;box.appendChild(w)}
 // whose turn it is, without showing what his skill will do yet: health, effects and falls change when the blow lands
 function rlbTurn(uid){const b=rlUI().b;for(const u of b.B.all()){const el=document.getElementById('rlu-'+u.uid);if(el)el.classList.toggle('turn',u.uid===uid)}}
+// champions whose own buffs wait until they are back on their spot
+const RL_HOMEBUFF=new Set(['lynx']);
+function rlHomeBuff(uid){const u=rlUI().b.B.find(uid);return !!u&&RL_HOMEBUFF.has(u.id)}
 function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','papergolem','slime','owl'].includes(u.id)}
 // between two blows: everyone who ran out is back on his own spot, then a short breath, so that you can see who hit whom.
 // The breath shrinks less than the rest of the battle at 2x and 3x, or it would be gone
@@ -243,12 +246,12 @@ async function rlbPlay(ev){
       rlbFloat(e.u,(e.dot?'':'−')+rlNum(e.v)+(e.crit?'!':''),e.dot?'dot':e.crit?'crit':'dmg');if(e.crit)rlbShake(true);if(e.adv>0)rlbFloat(e.u,'Strong','adv');if(e.adv<0)rlbFloat(e.u,'Weak','weak');rlbSync();if(!e.now)await rlbDelay(e.crit?230:150)}
     else if(e.k==='heal'){rlbFloat(e.u,'+'+rlNum(e.v),'heal');const p=rlbPt(e.u);if(p)vfxHeal(p.x,p.y);rlbSync();await rlbDelay(110)}
     else if(e.k==='fx'){const F=RL_FX[e.f],show=()=>{const p=rlbPt(e.u);rlbFloat(e.u,F.n,F.buff?'buff':'debuff');if(p){if(e.f==='shield')vfxP({x:p.x,y:p.y,life:.5,s:p.w*.45,grow:20,c:'#9fd6ff',shape:'shock'});else vfxAura(p.x,p.y,F.c,!!F.buff)}};
-      // a champion's own shield shows once he is back on his own spot, not beside the target
-      const back=e.f==='shield'&&e.u===b.actor&&typeof rlArenaBack!=='undefined'&&rlArenaBack[e.u];if(back)back.then(()=>{if(rlUI().b===b)show()});else show();rlbSync();if(!back)await rlbDelay(150)}
+      // a champion's own shield (or any own buff, for those in RL_HOMEBUFF) shows once he is back on his own spot, not beside the target
+      const back=(e.f==='shield'||F.buff&&rlHomeBuff(e.u))&&e.u===b.actor&&typeof rlArenaBack!=='undefined'&&rlArenaBack[e.u];if(back)back.then(()=>{if(rlUI().b===b)show()});else show();rlbSync();if(!back)await rlbDelay(150)}
     else if(e.k==='resist'){rlbFloat(e.u,'Resisted','muted');await rlbDelay(90)}
     else if(e.k==='die'){const u=B.find(e.u),p=rlbPt(e.u);if(u&&u.side===1){b.kills.push(u.el);b.mons.push(u.id)};if(p){vfxBurst(p.x,p.y,u?u.el:'dark',30,1.3);for(let i=0;i<20;i++)vfxP({x:p.x+vR(-p.w/3,p.w/3),y:p.y+vR(-p.h/3,p.h/3),vy:vR(-90,-30),life:vR(.6,1.1),s:vR(2,4),c:'#e8e0ff',glow:false})}rlbSync();await rlbDelay(320)}
     else if(e.k==='revive'){if(b.rezPend)b.rezPend.delete(e.u);const p=rlbPt(e.u);if(p){vfxAoe('light',[p])}rlbFloat(e.u,'Revived','heal');rlbSync();await rlbDelay(260)}
-    else if(e.k==='atb'){rlbFloat(e.u,(e.v>0?'+':'')+e.v+'% turn',e.v>0?'buff':'debuff');rlbSync();await rlbDelay(90)}
+    else if(e.k==='atb'){const show=()=>rlbFloat(e.u,(e.v>0?'+':'')+e.v+'% turn',e.v>0?'buff':'debuff'),back=e.v>0&&e.u===b.actor&&rlHomeBuff(e.u)&&typeof rlArenaBack!=='undefined'&&rlArenaBack[e.u];if(back)back.then(()=>rlbDelay(320)).then(()=>{if(rlUI().b===b)show()});else show();rlbSync();if(!back)await rlbDelay(90)}
     else if(e.k==='skip'){rlbFloat(e.u,'Stunned','debuff');await rlbDelay(340)}
     else if(e.k==='held'){rlbFloat(e.u,'Held on!','buff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,'#a8dcff',true);rlbSync();await rlbDelay(260)}
     else if(e.k==='ready'){rlbFloat(e.u,'Skills ready!','buff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,'#e8c88a',true);rlbSync();await rlbDelay(200)}

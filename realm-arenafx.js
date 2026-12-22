@@ -544,8 +544,73 @@ async function brkLunge(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.ge
   rlArenaBack[uid]=(async()=>{await rlbDelay(850);if(!F.down(uid)&&unit.isConnected){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid)){F.idle(uid,.2);const s=fxSpot(uid);if(s)brkStay('dome',s,s.m*.72*K,{life:1.6,open:.42})}ring.style.visibility=unit.style.transition=unit.style.zIndex=''})();
   await rlbDelay(120);return true}
 
+/* ---------- Voltan: his arena page (lightning drawn in code) ---------- */
+// a jagged bolt with side branches. a, b: places, or functions that give one, so that it can stay on a moving gauntlet. w and amp in metres and shares of its length, m: pixels to the metre
+function voltBolt(a,b,m,{w=.05,life=.28,amp=.085,forks=2,hold=.05,delay=0,floor=false}={}){const at=p=>typeof p==='function'?p():p;let P=null,nx=0;
+  const jag=(p,q,n,k)=>{const dx=q.x-p.x,dy=q.y-p.y,O=[p];let s=0;for(let i=1;i<n;i++){const e=i/n;s=s*.45+vR(-1,1);const o=s*k*Math.pow(Math.sin(Math.PI*e),.6);O.push({x:p.x+dx*e-dy*o,y:p.y+dy*e+dx*o})}O.push(q);return O};
+  fxAdd(life,delay,(c,u,dt,t)=>{if(!P||t>=nx){const p=at(a),q=at(b);if(!p||!q)return;nx=t+hold;const L=Math.hypot(q.x-p.x,q.y-p.y),n=Math.max(4,Math.min(24,Math.round(L/m*10)));P=[[jag(p,q,n,amp*Math.min(1,1.1/Math.max(.3,L/m))**.5),1]];
+      for(let i=0;i<forks;i++){const s=P[0][0][1+Math.floor(Math.random()*(n-2))],r=Math.atan2(q.y-p.y,q.x-p.x)+vR(-1,1),l=L*vR(.12,.28);P.push([jag(s,{x:s.x+Math.cos(r)*l,y:s.y+Math.sin(r)*l},4,.16),.5])}}
+    const f=(u<.5?1:2-2*u)*vR(.75,1);c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineCap='round';
+    for(const[k,col,al]of[[2.4,'#0f4fd0',.42],[1.1,'#35a4ff',.75],[.42,'#e6fbff',1]])for(const[Q,s]of P){c.globalAlpha=f*al*(s<1?.7:1);c.strokeStyle=col;c.lineWidth=Math.max(.8,w*m*k*s);c.beginPath();Q.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke()}},null,floor)}
+const voltZap=(p,s,m,life=.17)=>fxGlow('volt',p,s*m,life);
+const voltSparks=(p,n,m,v=3)=>fxSparks('volt',p,n,m,{speed:v,life:.4,size:.055,up:.9,g:5});
+// arcs that run out over the ground from under q
+function voltCrackle(q,m,R=.8,n=5,life=.35){for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.35,.35),r=R*vR(.7,1.2)*m;voltBolt(q,{x:q.x+Math.cos(a)*r,y:q.y+Math.sin(a)*r*FX_FLAT},m,{w:.028,life:life*vR(.6,1.2),amp:.12,forks:1,floor:true})}}
+// Static: small arcs keep crawling over a charged target
+function voltStatic(q,life=2.6){for(let t=.05;t<life;t+=vR(.09,.21))fxLater(t,()=>{const p=()=>({x:q.x+vR(-.27,.27)*q.m,y:q.y-vR(.35,1.35)*q.m}),a=p(),b=p();voltBolt(a,{x:b.x,y:a.y+(b.y-a.y)*.5},q.m,{w:.024,life:.13,amp:.16,forks:0})})}
+// his way home: out of the last blow he turns, jogs straight back and turns to the enemy again, in one movement (his own clip, planned
+// step by step). x: how far along, z: metres to the side, h: how far he has turned, 10 times a second
+const VOLT_WAY={x:[0,0,.002,.011,.035,.074,.122,.173,.225,.276,.327,.378,.429,.48,.531,.582,.633,.684,.735,.786,.837,.887,.932,.967,.988,.998,1,1,1,1,1],z:[0,0,-.001,-.009,-.039,-.069,-.057,-.021,-.003,0,0,0,0,0,0,0,0,0,0,0,0,.003,.021,.043,.024,.004,0,0,0,0,0],h:[0,.041,.27,.733,1.366,2.042,2.62,2.991,3.132,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.186,3.399,3.818,4.395,5.03,5.607,6.026,6.239,6.283,6.283,6.283,6.283]};
+async function voltHome(u,name,p,to,face,ring){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
+  const T=3.05,sp=vSp(),W=VOLT_WAY,n=W.x.length-1,at=(L,t)=>{const x=Math.min(n-.001,Math.max(0,t*10)),i=Math.floor(x);return L[i]+(L[i+1]-L[i])*(x-i)},dx=p[0]-to[0],dz=p[1]-to[1],l=Math.hypot(dx,dz)||1,o0=bhSee(...p),
+    // where he looks: from the way he struck, over the line home, to the way he stands. The clip's own turn comes on top
+    way=bhAngle(p,to),a1=bhWrap(way-face),a2=bhWrap(bhHome(u.side)-way),turn=t=>face+a1*fxEase(Math.min(1,t/.8))+a2*fxEase(Math.min(1,Math.max(0,(t-1.9)/1)))-at(W.h,t),
+    place=t=>{const k=at(W.x,t),z=at(W.z,t)*M_;return[to[0]+dx*k-dz/l*-z,to[1]+dz*k+dx/l*-z]};
+  F.loop(uid,'home_'+name+(l/M_>5.35?2:1),1);
+  const K=Array.from({length:31},(_,i)=>{const o=bhSee(...place(T*i/30));return{transform:`translate(${(o.x-o0.x).toFixed(1)}px,${(o.y-o0.y).toFixed(1)}px) scale(${(o.k/o0.k).toFixed(3)})`}}),old=A.runs||[];
+  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(K,{duration:T*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
+  unit.style.transition=`z-index ${T/sp}s linear`;unit.style.zIndex='';let on=true;
+  fxAdd(T,0,(c,k,dt,t)=>{if(!on||F.down(uid))return;A.turn=A.want=turn(t);const q=place(t);A.way={p:q,q,t0:0,ms:1}});
+  await rlbDelay(T*1000);on=false;A.turn=A.want=bhHome(u.side);bhRest(uid);if(!F.down(uid))F.idle(uid,.25);ring.style.visibility=unit.style.transition=unit.style.zIndex=''}
+// Thunderclap Fist: he runs in with his right gauntlet loading and drives it into the target, which stays charged with Static
+async function voltFist(u,e,st,after){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],d0=fxDir(u),p=A&&[A.x,A.z],ring=document.querySelector('#rlu-'+uid+' .rlb-ring');
+  const R=await fxRunIn(u,e.t[0],0,{reach:1.06,lead:.44,early:.2});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],g=fxHand(uid,d)||fxAt(q,d,-.27,.74),h=fxAt(q,d,-.2,.74);
+  voltZap(h,1.7*K,m,.2);fxRing(q,1.2*K,.45,'#7fd0ff',m);voltSparks(h,[18,22,26][st],m,3.4);for(let i=0;i<5;i++){const a=i/5*6.283+vR(-.3,.3);voltBolt(g,{x:h.x+Math.cos(a)*.6*m,y:h.y+Math.sin(a)*.6*m},m,{w:.05,life:.26,amp:.1})}
+  voltCrackle(q,m,.9*K,6);rlbShake(true);if(fxAfter(after,q.uid,'static'))fxLater(.2,()=>voltStatic(q));
+  const to=A.way?A.way.p:p,face=A.want;rlArenaBack[uid]=(async()=>{await rlbDelay(240);await voltHome(u,'fist',p,to,face,ring)})();await rlbDelay(90);return true}
+// Chain Arc: he slams his gauntlets together, drives both forward, and lightning jumps from enemy to enemy, in the order in which it hurts them
+async function voltChain(u,e,st,after){const uid=u.uid,T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),a=fxSpot(uid),lead=.92;if(!T.length||!a)return false;const m=a.m,K=[1,1.09,1.19][st];RlFig3d.move(uid,1,lead);
+  const l=()=>fxHand(uid,d,true),r=()=>fxHand(uid,d),mid=()=>{const p=l(),q=r();return p&&q?fxMix(p,q,.5):{x:a.x,y:a.y-.95*m}};
+  fxLater(.5,()=>{const p=mid();voltZap(p,1.3*K,m);voltSparks(p,14,m,2.6);rlbShake(false)});for(let t=.62;t<.9;t+=.05)fxLater(t,()=>voltBolt(l,r,m,{w:.045,life:.09,amp:.16,forks:1}));
+  await rlbDelay(lead*1000);let from=mid();voltZap(from,1.5*K,m);rlbShake(false);
+  // the damage numbers follow each other at the same pace as the jumps
+  T.forEach((q,i)=>fxLater(i*.15,()=>{const o={x:q.x,y:q.y-.92*q.m},same=Math.hypot(o.x-from.x,o.y-from.y)<.3*q.m,b=same?{x:o.x+vR(-.3,.3)*q.m,y:o.y-1.1*q.m}:from;
+    voltBolt(b,o,q.m,{w:.1*K,life:.42,amp:.075,forks:3});voltBolt(b,o,q.m,{w:.045*K,life:.36,amp:.12});voltZap(o,1.3*K,q.m,.2);voltSparks(o,12,q.m,2.6);voltCrackle(q,q.m,.6*K,4);from=o;if(T.findIndex(x=>x.uid===q.uid)===i&&fxAfter(after,q.uid,'static'))fxLater(.25,()=>voltStatic(q))}));
+  await rlbDelay(100);return true}
+// Stormstep: he streaks to the target on a rail of lightning, strikes left, right and upward, and a bolt from the sky ends it. Back on his spot, arcs run up his legs
+async function voltStorm(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
+  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.03*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],go=bhAngle(p,to),
+    lead=1.36,t0=.46,D=.42,ease=k=>k*k*(3-2*k),at=k=>{const o=bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,k:o.k/o0.k}},m=q.m;
+  ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;F.move(uid,2,lead);
+  // arcs gather round his feet
+  for(let s=.1;s<t0;s+=.05)fxLater(s,()=>{const r=vR(0,6.283);voltBolt({x:a.x+Math.cos(r)*.75*a.m,y:a.y+Math.sin(r)*.75*a.m*FX_FLAT},{x:a.x+vR(-.1,.1)*a.m,y:a.y-.12*a.m},a.m,{w:.026,life:.12,amp:.13,forks:0})});
+  await rlbDelay(t0*1000);if(!unit.isConnected)return true;
+  const old=A.runs||[],Q=Array.from({length:15},(_,i)=>{const o=at(ease(i/14));return{transform:`translate(${(o.x-a.x).toFixed(1)}px,${(o.y-a.y).toFixed(1)}px) scale(${o.k.toFixed(3)})`}});
+  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Q,{duration:D*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
+  A.way={p,q:to,t0:performance.now(),ms:D*1000/sp};fxDepth(unit,q.uid,D);fxRing(a,1.1*K,.4,'#7fd0ff',a.m);voltSparks(a,14,a.m,2.6);rlbShake(false);let tk=0;
+  fxAdd(D,0,(c,k,dt)=>{tk-=dt;if(tk>0)return;tk=.035;const o=at(ease(k)),b=at(Math.max(0,ease(k)-.28)),n=a.m*o.k;for(const y of[.03,.1])voltBolt({x:b.x+vR(-.16,.16)*n,y:b.y-y*n},{x:o.x+vR(-.1,.1)*n,y:o.y-y*n},n,{w:.04,life:.16,amp:.06,forks:1,floor:true});voltBolt({x:b.x,y:b.y-vR(.3,.8)*n},{x:o.x,y:o.y-vR(.5,.75)*n},n,{w:.035,life:.1,amp:.08,forks:0})});
+  await rlbDelay((.92-t0)*1000);if(!unit.isConnected)return true;A.want=face;A.way={p:to,q:to,t0:0,ms:1};bhAim(d,face,t);
+  const jab=()=>{const h=fxAt(q,d,-.2,.68);voltZap(h,1.1*K,m,.15);voltSparks(h,10,m,2.8);for(let i=0;i<2;i++)voltBolt(h,{x:h.x+vR(-.5,.5)*m,y:h.y+vR(-.5,.4)*m},m,{w:.04,life:.18});rlbShake(false)};
+  jab();await rlbDelay(180);jab();await rlbDelay(260);
+  // the bolt from the sky
+  const c1=fxAt(q,d,-.1,1.15),sky={x:c1.x+vR(-.35,.35)*m,y:Math.min(-20,c1.y-4*m)};voltBolt(sky,c1,m,{w:.17*K,life:.34,amp:.05,forks:5,hold:.06});voltBolt(sky,{x:q.x,y:q.y-.1*m},m,{w:.08*K,life:.3,amp:.07,forks:3});
+  voltZap({x:q.x,y:q.y-.9*m},2.4*K,m,.24);fxRing(q,1.9*K,.55,'#7fd0ff',m);voltSparks({x:q.x,y:q.y-.9*m},[26,30,34][st],m,3.8);voltCrackle(q,m,1.3*K,8,.45);rlbShake(true);
+  rlArenaBack[uid]=(async()=>{await rlbDelay(240);await voltHome(u,'storm',p,to,face,ring);
+    if(!F.down(uid)&&unit.isConnected){const s=fxSpot(uid);if(s){fxRing(s,.8,.45,'#7fd0ff',s.m);for(let i=0;i<14;i++)fxLater(i*.09,()=>{const r=vR(0,6.283),n=s.m;voltBolt({x:s.x+Math.cos(r)*.3*n,y:s.y+Math.sin(r)*.3*n*FX_FLAT},{x:s.x+Math.cos(r+1.2)*.24*n,y:s.y-vR(.45,.85)*n},n,{w:.026,life:.14,amp:.13,forks:0})})}}})();
+  await rlbDelay(110);return true}
+
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
