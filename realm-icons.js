@@ -61,6 +61,9 @@ const RL_GLYPH={
   roar:'<path d="M4 9.5v5"/><path d="M7.5 7.5a6 6 0 0 1 0 9M11 5a9.5 9.5 0 0 1 0 14"/><path d="M15 8l3-3 3 3M18 5v8"/><path d="M15 19h6"/>',
   veil:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/>'
 };
+// pictures of materials and battle effects: art/items/<name>.webp. One without a picture keeps its drawing.
+const RL_ITEMPIC=new Set(['greenwood','copper','core_g']);
+const RL_FXPIC={atkUp:'atk',defUp:'def',defBreak:'defbreak',regen:'regen',burn:'burn',poison:'poison',freeze:'freeze',stun:'stun'};
 const RL_SKICON={
   'Ember Slash':'sword','Foxfire Bolt':'fireball','Flame Ward':'shieldflame',
   'Tidal Thrust':'thrust','Shellspin Wave':'wave','Guardian Current':'guard',

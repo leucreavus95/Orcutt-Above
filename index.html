@@ -113,8 +113,8 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .stat span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .rar{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 .rar.common{color:var(--common)} .rar.rare{color:var(--rare)} .rar.epic{color:var(--epic)} .rar.legendary{color:var(--legendary)}
-.coin{display:inline-flex;align-items:center;gap:5px;font-weight:700}
-.coin::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 2px #b89600}
+.coin{display:inline-flex;align-items:baseline;gap:5px;font-weight:700}
+.coin::before{content:"";width:1.35em;height:1.35em;margin:-.2em 0;flex:none;align-self:center;background:url(art/items/gold.webp) center/contain no-repeat}
 
 /* roster */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -422,7 +422,6 @@ input[type=text],input[type=number],input[type=password],select{background:rgba(
 .bar>i{background:linear-gradient(90deg,#ffb800,#ffe45c);box-shadow:0 0 14px rgba(255,214,10,.5)}
 .big{text-shadow:0 4px 24px rgba(0,0,0,.6)}
 .lv{background:linear-gradient(180deg,#ffe45c,#ffc400);box-shadow:0 0 14px -2px rgba(255,214,10,.6)}
-.coin::before{background:radial-gradient(circle at 35% 30%,#fff7b0,#ffd60a 45%,#c99a00);box-shadow:0 0 8px rgba(255,214,10,.55)}
 /* player card */
 .pcard{position:relative;background:#141218}
 .pcard .meta{background:linear-gradient(180deg,#221e2b,#16131c);border-top:1px solid rgba(255,255,255,.08)}
@@ -463,7 +462,6 @@ table tr{transition:background .12s}tbody tr:hover{background:rgba(255,255,255,.
 .feed>div{border-bottom-color:rgba(255,255,255,.06)}
 td,th{border-bottom-color:rgba(255,255,255,.07)}
 
-.btn.pri .coin::before{box-shadow:inset 0 0 0 2px #9a7400;background:radial-gradient(circle at 35% 30%,#fffbe0,#ffe45c 50%,#e0a800)}
 .landing{display:grid;grid-template-columns:repeat(2,minmax(0,420px));gap:28px;justify-content:center;max-width:900px;margin:6vh auto 0}.landing .login{margin:0}.landing .login.teach{align-self:start}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0}.gbtn:hover{background:#f5f5f5}
 .who{font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -562,7 +560,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .hud-stats{display:flex;align-items:center;gap:10px}
 .hud-stat{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .hud-stat b{font-size:18px}.hud-stat small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-.hud-stat i.cn{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#ffd60a 45%,#c99a00);box-shadow:0 0 10px rgba(255,214,10,.6)}
+.hud-stat i.cn{width:22px;height:22px;background:url(art/items/gold.webp) center/contain no-repeat}
 .hud-stat i.pt{font-style:normal;color:#9be15d;font-size:14px}
 .hud-out{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--muted);border-radius:12px;width:38px;height:38px;display:grid;place-items:center}
 .hud-out:hover{color:var(--text)}
