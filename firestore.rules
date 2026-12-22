@@ -215,6 +215,19 @@ service cloud.firestore {
       allow delete: if owns() || isMe(resource.data.sid);
     }
 
+    // Player cards: what a linked class may see of a student in the Arcade. The name and the island are the real ones.
+    match /cards/{sid} {
+      allow read: if owns() || (hasSess() && isleOf(sess().cid) == resource.data.isle);
+      allow create, update: if request.resource.data.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'n', 'eq', 'elo'])
+        && sid == request.resource.data.sid && isMe(sid) && inClass(request.resource.data.classId)
+        && request.resource.data.owner == classOwner(request.resource.data.classId)
+        && request.resource.data.isle == isleOf(request.resource.data.classId)
+        && request.resource.data.n == nameOf(sid)
+        && request.resource.data.eq is map && request.resource.data.eq.size() <= 40
+        && request.resource.data.elo is number && request.resource.data.elo >= 100 && request.resource.data.elo < 5000;
+      allow delete: if owns() || isMe(sid);
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);

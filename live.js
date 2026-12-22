@@ -307,12 +307,15 @@ const L_REALM_DB={doc(path){
 }};
 
 /* ============================================================
-   DUELS: live two-player Desk Rally over the Realtime Database.
+   DUELS: live matches over the Realtime Database.
+   Linked classes (Realm settings) play each other too. The room is the island their class is on,
+   and a class that is on its own is its own room. A student is in presence/{their class}, which the
+   teacher's page reads, and in presence/{room}, which the players read.
    presence/{classId}/{uid}        who is online, and whether they're busy
-   invites/{classId}/{toUid}/{fromUid}  a pending challenge
+   invites/{room}/{toUid}/{fromUid}  a pending challenge
    matches/{matchId}               players, status, ball events, paddle positions
    ============================================================ */
-const DUEL={on:false,uid:null,cid:null,sid:null,busy:false,toff:0,online:{},incoming:{},out:null,offs:[],me:null,onChange:null};
+const DUEL={on:false,uid:null,cid:null,room:null,sid:null,busy:false,toff:0,cards:{},online:{},incoming:{},out:null,offs:[],me:null,onChange:null};
 const dSV=()=>firebase.database.ServerValue.TIMESTAMP;
 function duelReady(){return!!(LIVE.on&&LIVE.rt&&(LIVE.role==='student'||LIVE.role==='teacher')&&DUEL.on)}
 // Matches with a teacher in them (testing from Student preview) are free for both players.
@@ -331,24 +334,48 @@ function duelStart(as){
   if(DUEL.on||!LIVE.rt)return;
   if(!as){if(LIVE.role!=='student'||!LIVE.sess)return;as={cid:LIVE.sess.cid,sid:LIVE.sess.sid}}
   const u=LIVE.auth.currentUser;if(!u)return;
-  const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=as.cid;DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
+  const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=as.cid;DUEL.room=duelRoom(as.cid);DUEL.cards={};DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
   const on=(ref,fn)=>{ref.on('value',fn,err=>console.warn('Realtime listen failed',err&&err.message));DUEL.offs.push(()=>ref.off('value',fn))};
   on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0;DUEL.toffKnown=true});
-  DUEL.me=db.ref('presence/'+DUEL.cid+'/'+DUEL.uid);
-  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
-  on(db.ref('presence/'+DUEL.cid),s=>{DUEL.online=s.val()||{};duelPing('online')});
-  on(db.ref('invites/'+DUEL.cid+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
+  const mine=[...new Set([DUEL.cid,DUEL.room])].map(k=>db.ref('presence/'+k+'/'+DUEL.uid)),all=f=>Promise.all(mine.map(f));
+  DUEL.me={set:v=>all(m=>m.set(v)),update:v=>all(m=>m.update(v)),remove:()=>all(m=>m.remove()),drop:()=>all(m=>m.onDisconnect().remove()),keep:()=>all(m=>m.onDisconnect().cancel())};
+  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.drop().catch(()=>{});DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
+  on(db.ref('presence/'+DUEL.room),s=>{DUEL.online=s.val()||{};for(const uid in DUEL.online)duelPeer((DUEL.online[uid]||{}).sid);duelPing('online')});
+  on(db.ref('invites/'+DUEL.room+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
   // Say when this tab is out of sight (another tab, the lid shut), and keep
   // saying "still here" every 25 seconds. A device that goes to sleep stops
   // saying it, so it drops off everyone's list instead of looking available.
   const vis=()=>{if(DUEL.me)DUEL.me.update({away:!!document.hidden,t:dSV()}).catch(()=>{})};
+  duelCard();
   document.addEventListener('visibilitychange',vis);DUEL.offs.push(()=>document.removeEventListener('visibilitychange',vis));
-  const beat=setInterval(()=>{if(DUEL.me)DUEL.me.update({t:dSV()}).catch(()=>{})},25000);DUEL.offs.push(()=>clearInterval(beat));
+  const beat=setInterval(()=>{
+    // the teacher linked or separated this class: move to the other room, once no match is on
+    if(duelRoom(DUEL.cid)!==DUEL.room&&!DUEL.busy&&!DUEL.out&&!DUEL.pend){duelStop();duelStart(as);return duelPing('online')}
+    duelCard();if(DUEL.me)DUEL.me.update({t:dSV()}).catch(()=>{})},25000);DUEL.offs.push(()=>clearInterval(beat));
 }
+const duelRoom=cid=>typeof rlHmIsle==='function'?rlHmIsle(cid):cid;
+/* A student can't read another class's students, so each student keeps a small card for linked classes:
+     cards/{sid}: {isle, classId, owner, sid, n: their name, eq: what they wear, elo: chess rating}
+   The rules check the name and the island, and show it only to classes on that island. */
+async function duelCard(){
+  if(LIVE.role!=='student'||!LIVE.sess)return;const s=S(LIVE.sess.sid);if(!s)return;
+  const d={isle:duelRoom(s.classId),classId:s.classId,owner:LIVE.owner,sid:s.id,n:s.name,eq:s.equip||{},elo:(s.chess&&s.chess.elo)??800},key=JSON.stringify(d);
+  if(LIVE.card===key)return;LIVE.card=key;
+  try{await LIVE.db.doc('cards/'+s.id).set(JSON.parse(key))}catch(e){LIVE.card='';console.warn('Player card',e&&e.message)}
+}
+// Whoever is on the other side: a classmate, or a student of a linked class once their card is here.
+function duelPeer(sid){
+  const s=sid&&S(sid);if(s)return s;const c=DUEL.cards[sid];if(c&&c.name)return c;
+  if(sid&&LIVE.db&&!(c&&Date.now()-c.at<60000)){DUEL.cards[sid]={at:Date.now()};
+    LIVE.db.doc('cards/'+sid).get().then(d=>{const v=d.exists&&d.data();if(!v||v.isle!==DUEL.room)return;DUEL.cards[sid]={id:sid,name:String(v.n||''),classId:v.classId,equip:v.eq||{},chess:{elo:v.elo},linked:true};duelPing('online')}).catch(()=>{})}
+  return null;
+}
+// may these two play? The same class, or linked ones
+const duelMeets=(s,sid)=>{const o=duelPeer(sid);return!!(o&&s&&(o.classId===s.classId||duelRoom(s.classId)===(o.linked?DUEL.room:duelRoom(o.classId))))};
 function duelStop(){
   DUEL.offs.forEach(f=>{try{f()}catch(e){}});DUEL.offs=[];
   if(DUEL.out){try{DUEL.out.mode==='2v2'?duelCancel2():duelCancel()}catch(e){}}if(DUEL.pend){try{duelLeavePend()}catch(e){}}
-  if(DUEL.me){try{DUEL.me.onDisconnect().cancel();DUEL.me.remove()}catch(e){}}
+  if(DUEL.me){try{DUEL.me.keep().catch(()=>{});DUEL.me.remove().catch(()=>{})}catch(e){}}
   Object.assign(DUEL,{on:false,me:null,online:{},incoming:{},out:null,pend:null,busy:false,teacher:false});
 }
 function duelSetBusy(b){b=!!b;if(!DUEL.on||DUEL.busy===b)return;DUEL.busy=b;if(DUEL.me)DUEL.me.update({busy:b}).catch(()=>{})}
@@ -367,7 +394,7 @@ async function duelChallenge(toUid,toSid,game){
   const db=LIVE.rt,mid=db.ref('matches').push().key;
   game=game||'rally';
   await db.ref('matches/'+mid).set({cid:DUEL.cid,a:{uid:DUEL.uid,sid:DUEL.sid},b:{uid:toUid,sid:toSid},st:'wait',game,t:dSV()});
-  await db.ref('invites/'+DUEL.cid+'/'+toUid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,t:dSV()});
+  await db.ref('invites/'+DUEL.room+'/'+toUid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,t:dSV()});
   const o=DUEL.out={mid,toUid,toSid,game,st:'wait',at:Date.now()};
   const r=db.ref('matches/'+mid+'/st'),fn=s=>{if(DUEL.out!==o)return;o.st=s.val()||'gone';duelPing('out')};
   r.on('value',fn);o.off=()=>r.off('value',fn);
@@ -383,7 +410,7 @@ async function duelChallenge2(mate,opps,game){
   const free=!!(DUEL.teacher||Object.values(slots).some(x=>DUEL.online[x.uid]&&DUEL.online[x.uid].teacher));
   await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'2v2',game,free,a:{uid:DUEL.uid,sid:DUEL.sid},
     b:{uid:mate.uid,sid:mate.sid,st:'wait'},c:{uid:opps[0].uid,sid:opps[0].sid,st:'wait'},d:{uid:opps[1].uid,sid:opps[1].sid,st:'wait'},st:'wait',t:dSV()});
-  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref('invites/'+DUEL.cid+'/'+x.uid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,mode:'2v2',slot:k,roster,free,t:dSV()})));
+  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref('invites/'+DUEL.room+'/'+x.uid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,mode:'2v2',slot:k,roster,free,t:dSV()})));
   const o=DUEL.out={mid,mode:'2v2',game,free,slots:{b:{...mate,st:'wait'},c:{...opps[0],st:'wait'},d:{...opps[1],st:'wait'}},st:'wait',at:Date.now()};
   const offs=Object.keys(o.slots).map(k=>{const r=db.ref('matches/'+mid+'/'+k+'/st'),fn=s=>{if(DUEL.out!==o)return;o.slots[k].st=s.val()||'gone';duelPing('out')};r.on('value',fn);return()=>r.off('value',fn)});
   o.off=()=>offs.forEach(f=>f());
@@ -393,14 +420,14 @@ async function duelStart2(){
   const o=DUEL.out;if(!o||o.mode!=='2v2')return null;
   if(o.off)o.off();DUEL.out=null;
   const db=LIVE.rt,ai={};
-  for(const k in o.slots){if(o.slots[k].st!=='go'){ai[k]=true;db.ref('invites/'+DUEL.cid+'/'+o.slots[k].uid+'/'+DUEL.uid).remove().catch(()=>{})}}
+  for(const k in o.slots){if(o.slots[k].st!=='go'){ai[k]=true;db.ref('invites/'+DUEL.room+'/'+o.slots[k].uid+'/'+DUEL.uid).remove().catch(()=>{})}}
   await db.ref('matches/'+o.mid).update({ai,st:'go'}).catch(()=>{});
   return{mid:o.mid,ai,slots:o.slots,free:o.free,game:o.game};
 }
 async function duelCancel2(){
   const o=DUEL.out;if(!o||o.mode!=='2v2')return;
   if(o.off)o.off();DUEL.out=null;const db=LIVE.rt;
-  await Promise.all(Object.values(o.slots).map(x=>db.ref('invites/'+DUEL.cid+'/'+x.uid+'/'+DUEL.uid).remove().catch(()=>{})));
+  await Promise.all(Object.values(o.slots).map(x=>db.ref('invites/'+DUEL.room+'/'+x.uid+'/'+DUEL.uid).remove().catch(()=>{})));
   await db.ref('matches/'+o.mid).remove().catch(()=>{});
 }
 // Answer a 2v2 invite. Saying yes waits for the host to start (or call it off).
@@ -408,7 +435,7 @@ async function duelAnswer2(fromUid,inv,ans){
   const db=LIVE.rt;let ok=false;
   try{const r=await db.ref('matches/'+inv.mid+'/'+inv.slot+'/st').transaction(cur=>cur==='wait'||cur===null?ans:undefined);
     ok=!!(r&&r.committed&&ans==='go'&&r.snapshot&&r.snapshot.val()==='go')}catch(e){console.warn('Answer failed',e&&e.message)}
-  await db.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
+  await db.ref('invites/'+DUEL.room+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
   if(!ok)return false;
   if(DUEL.pend&&DUEL.pend.off)DUEL.pend.off();
   const p=DUEL.pend={mid:inv.mid,slot:inv.slot,fromUid,game:inv.game,st:'wait'};
@@ -423,7 +450,7 @@ function duelLeavePend(){const p=DUEL.pend;if(!p)return;if(p.off)p.off();DUEL.pe
 async function duelCancel(){
   const o=DUEL.out;if(!o)return;DUEL.out=null;if(o.off)o.off();
   const db=LIVE.rt;
-  await db.ref('invites/'+DUEL.cid+'/'+o.toUid+'/'+DUEL.uid).remove().catch(()=>{});
+  await db.ref('invites/'+DUEL.room+'/'+o.toUid+'/'+DUEL.uid).remove().catch(()=>{});
   if(o.st!=='go')await db.ref('matches/'+o.mid).remove().catch(()=>{});
 }
 // Answer a challenge: 'go' (accept), 'no' (decline) or 'busy'. Accept only wins if it's still waiting.
@@ -433,7 +460,7 @@ async function duelAnswer(fromUid,inv,ans){
   // Returning a value for null lets the server re-run it with the real status; returning undefined would give up.
   try{const r=await db.ref('matches/'+inv.mid+'/st').transaction(cur=>cur==='wait'||cur===null?ans:undefined);
     ok=!!(r&&r.committed&&ans==='go'&&r.snapshot&&r.snapshot.val()==='go')}catch(e){console.warn('Answer failed',e&&e.message)}
-  await db.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
+  await db.ref('invites/'+DUEL.room+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
   return ok;
 }
 // The live match connection used by the game.
