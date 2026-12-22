@@ -6,10 +6,11 @@
    Who is in the same room is decided by the teacher: the student's class, and the classes linked
    with it (rlHmIsle in realm-home.js). Without a connection the Realm works as before, alone.
    ================================================================ */
-const RLLV={ws:null,key:'',me:'',all:new Map(),ears:new Set(),tries:0,timer:0,ping:0,last:null,sent:0,n:0,look:'',pos:null};
+const RLLV={ws:null,key:'',me:'',all:new Map(),ears:new Set(),tries:0,timer:0,ping:0,last:null,sent:0,n:0,look:'',pos:null,ride:null};
 function rlLvCan(){return store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.auth&&!!LIVE.auth.currentUser}
 function rlLvToken(){return LIVE.auth.currentUser.getIdToken()}
-const rlLvLook=s=>lookOf({...s.equip,pet:'pet-none'});
+const rlLvLook=s=>{const l=lookOf({...s.equip,pet:'pet-none'});return RLLV.ride?{...l,ride:RLLV.ride}:l};   // ride: the mount they are on (realm-ride.js)
+const rlLvRide=k=>{if(k===RLLV.ride)return;RLLV.ride=k;rlLvSync()};
 const rlLvTell=(k,o)=>{for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
 const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false;w.send(JSON.stringify(o));RLLV.n++;return true};
 const RLLV_NEAR=110,RLLV_FAST=400,RLLV_SLOW=3000;   // messages that come in are what the server counts, so a student nobody can see says little
@@ -38,6 +39,6 @@ function rlLvMe(p,x,z,up,e){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV
   const r=v=>Math.round(v*100)/100,m=[p,r(x),r(z),now,r(up||0),f];if(e)m.push(e);if(rlLvSay(m)){RLLV.sent=now;RLLV.last={p,x,z,up:up||0,f}}}
 // what the 3D pages get
 const rlLvDoor={all:()=>[...RLLV.all.values()],me:rlLvMe,hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
-const _rlBridgeV=rl3dBridge;rl3dBridge=function(){RLLV.ears.clear();_rlBridgeV();window.__rlWorld.live=rlLvDoor};
-const _rlHmMountV=rlHmMount;rlHmMount=function(){if(!RLHM.wrap)RLLV.ears.clear();_rlHmMountV();if(window.__rlHome)window.__rlHome.live=rlLvDoor};
+const _rlBridgeV=rl3dBridge;rl3dBridge=function(){RLLV.ears.clear();_rlBridgeV();rlLvRide(null);window.__rlWorld.live=rlLvDoor;window.__rlWorld.ride=rlLvRide};
+const _rlHmMountV=rlHmMount;rlHmMount=function(){if(!RLHM.wrap)RLLV.ears.clear();_rlHmMountV();if(window.__rlHome&&!window.__rlHome.ride){rlLvRide(null);window.__rlHome.live=rlLvDoor;window.__rlHome.ride=rlLvRide}};
 const _rl3dSyncV=rl3dSync;rl3dSync=function(){_rl3dSyncV();rlLvSync();if(RLLV.me&&RLLV.pos)rlLvMe(...RLLV.pos)};   // also tells the class that a battle began or ended

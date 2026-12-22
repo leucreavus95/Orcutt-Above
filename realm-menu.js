@@ -105,7 +105,9 @@ Object.assign(REALM_ACTIONS,{
   // move the map over a place and pick it
   rlMapShow(d){if(rlUI().v!=='map')rlMenuOpen('map');try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
   rlMenu(d){rlMenuOpen(d.v)},
-  rlSound(){rlSoundSet(RLSO.on&&RLSO.v>0?{on:false}:{on:true,v:RLSO.v||50});render()},
+  rlSound(){rlSoundSet(RLSO.on&&RLSO.v>0?{on:false}:{on:true,v:RLSO.v||50});
+    // in a battle only the button changes: drawing the page again would build every fighter again
+    if(rlUI().b){const x=document.querySelector('.rlb-top [data-a="rlSound"]');if(x){x.outerHTML=rlSoundBtn();document.querySelector('.rlb-top [data-a="rlSound"]').focus()}if(rlSoundNow()===0&&RLBS.S)RLBS.S.volume(0)}else render()},
   rlMenuX(){rlMenuClose()},
   rlLeave(){rlUI().v='world';ui.sTab='card';render()}
 });
@@ -117,6 +119,7 @@ body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rl-n
 .rlm-hud{position:fixed;inset:0;z-index:44;pointer-events:none}.rlm-hud.off{display:none}.rlm-hud button,.rlm-hud .rl-pill,.rlm-track{pointer-events:auto}
 .rlm-tl,.rlm-tr{position:absolute;top:10px;display:flex;gap:8px;align-items:center}.rlm-tl{left:12px}.rlm-tr{right:12px}
 .rlm-b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding:0 9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.86);color:#fff;font:700 14px/1 var(--body,system-ui);cursor:pointer}
+.rlb-top .rlm-b{min-width:34px;height:30px;padding:0 6px;border-radius:9px}
 .rlm-b:hover,.rlm-tile:hover{border-color:#ffd23f}.rlm-b:focus-visible,.rlm-tile:focus-visible,.rlm-face:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .rlm-i{width:21px;height:21px;flex:none}
 .rlm kbd,.rlm-hud kbd{font:700 11px/1 system-ui;color:#cfc6e6;border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:3px 5px;background:rgba(255,255,255,.06)}
