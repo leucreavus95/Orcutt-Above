@@ -100,7 +100,7 @@ const rlMatFrom=k=>{const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222016').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222029').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -187,6 +187,9 @@ function rlBestFor(p,id){const h=p.heroes[id],keep=h.g,G=new Map(p.gear.map(g=>[
   // whole sets, which one swap at a time can miss
   for(const set of RL_BSETS){const was=h.g;h.g=[...was];for(const i of RL_BATTLE){const c=pool.filter(g=>g.set===set&&g.s===i);let b=score(),q=h.g[i];if(c.length){q=c.sort((x,y)=>RL_GRAR.indexOf(y.r)*4+y.lv-RL_GRAR.indexOf(x.r)*4-x.lv)[0].i}h.g[i]=q}const v=score();if(v>best+.01)best=v;else h.g=was}
   const out=h.g;h.g=keep;return out.some((x,i)=>x!==keep[i])?out:null}
+// how far the student is with this land's set: the six pieces, the one just made lit up, and what the next bonus is
+function rlSetPips(p,g,now){const S1=RL_SETS[g.set];if(!S1.reg||!RL_BATTLE.includes(g.s))return'';const have=RL_BATTLE.filter(i=>p.gear.some(x=>x.set===g.set&&x.s===i)),n=have.length,up=[[2,S1.d],[4,S1.d4],[6,S1.d6]].find(x=>x[0]>=n&&x[1]);
+  return`<div class="rl-pips"><b>${esc(S1.n)} set: ${n} of 6</b><span class="rl-pipr">${RL_BATTLE.map(i=>`<i class="${have.includes(i)?'on':''}${i===g.s&&now?' new':''}" style="--sc:${S1.c}" title="${RL_SLOTS[i].n}"></i>`).join('')}</span><span class="muted">${n>=6?'The whole set is yours!':up?(up[0]===n?`One champion wearing all ${n} gets: ${up[1]}`:`${up[0]-n} more to get: ${up[1]}`):''}</span></div>`}
 function rlWhoHTML(p){
   const M=rlUI().modal,g=p.gear.find(x=>x.i===M.g);if(!g)return'';const F=M.fresh&&rlUI().fresh,S1=RL_SETS[g.set],own=rlOwner(p,g.i);
   const ids=[...p.team.filter(id=>p.heroes[id]&&RL_H[id]),...Object.keys(p.heroes).filter(id=>RL_H[id]&&!p.team.includes(id)).sort((a,b)=>p.heroes[b].lv-p.heroes[a].lv)],gain=Object.fromEntries(ids.map(id=>[id,rlGain(p,id,g)])),top=own?null:p.team.reduce((a,id)=>gain[id]>(a?gain[a]:0)?id:a,null);
@@ -194,8 +197,10 @@ function rlWhoHTML(p){
   const row=id=>{const h=p.heroes[id],at=rlPlaceFor(p,id,g),w=p.gear.find(x=>x.i===h.g[at]),has=own===id,n=rlWearN(p,id,g.set)-(w&&w.set===g.set?1:0)+1,v=gain[id];
     return`<div class="rl-wrow${has?' has':''}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><div class="rl-wname"><b>${esc(crName(id,h.lv))}</b><span class="muted">Lv ${h.lv}${p.team.includes(id)?' · Team':''}</span></div>
      <div class="rl-wgear"><div>${RL_BATTLE.map(i=>mini(id,i)).join('')}</div><div>${[3,1,0,5,4,2].map(i=>mini(id,i)).join('')}</div></div>
-     <div class="rl-wact">${has?`<span class="good">Wearing it</span>`:`<span class="${v>0?'good':'muted'} num">${v>0?'▲ +'+rlNum(v):v<0?'▼ '+rlNum(-v):'Same'} power</span><button class="btn sm${id===top?' pri':''}" data-a="rlWho" data-v="${id}">${w?'Swap':'Equip'}</button>`}<span class="muted">${has?'':w?`Now: ${w.r} +${w.lv}`:'Empty slot'}${S1.reg||S1.find?`<br>${S1.n} ${has?n-1||1:n} of ${S1.find?4:6}`:''}</span></div></div>`};
-  return`<div class="rl-whead"><span class="rl-wtile">${rlGearTile(g)}</span><div><p class="${F&&F.ok===false?'muted':'good'}">${!F?'':F.up?`Raised! ${F.up==='new'?'New bonus':'Better bonus'}: ${rlSt1(F.k,F.v)}`:F.ok==null?'Finished!':F.ok?'Correct answer: rare quality!':'Finished as common. You can raise it at the bench.'}${F&&F.hits?' Three clean hits: it starts at +1.':''}</p><h3>${esc(rlGearName(g))} +${g.lv}</h3><p><span class="rar ${g.r}">${g.r}</span> <b>${rlSt1(g.m,rlGearVal(g))}</b>${g.sub.map(q=>' · '+rlSt1(q[0],q[1])).join('')}</p></div><button class="btn sm" data-a="rlModalX">${own||!F?'Close':'Keep in bag'}</button></div>
+     <div class="rl-wact">${has?`<span class="good">Wearing it</span>`:`<span class="${v>0?'good':'muted'} num">${v>0?'▲ +'+rlNum(v):v<0?'▼ '+rlNum(-v):'Same'} power</span><button class="btn sm${id===top?' pri':''}" data-a="rlWho" data-v="${id}">${w?'Swap':'Equip'}</button>`}<span class="muted">${has?'':w?`Now: ${w.r} +${w.lv}`:'Empty slot'}${S1.reg||S1.find?`<br>${S1.n} ${n} of ${S1.find?4:6}`:''}</span></div></div>`};
+  // the finished piece shines once, when the window opens; a later redraw must not play it again
+  const now=F&&Date.now()-(F.at=F.at||Date.now())<1500;
+  return`<div class="rl-whead${F?` rl-won r-${g.r}`:''}${now?' now':''}"><span class="rl-wtile">${rlGearTile(g)}</span><div><p class="${F&&F.ok===false?'muted':'good'}">${!F?'':F.up?`Raised! ${F.up==='new'?'New bonus':'Better bonus'}: ${rlSt1(F.k,F.v)}`:F.ok==null?'Finished!':F.ok?'Correct answer: rare quality!':'Finished as common. You can raise it at the bench.'}${F&&F.hits?' Three clean hits: it starts at +1.':''}</p><h3>${esc(rlGearName(g))} +${g.lv}</h3><p><span class="rar ${g.r}">${g.r}</span> <b>${rlSt1(g.m,rlGearVal(g))}</b>${g.sub.map(q=>' · '+rlSt1(q[0],q[1])).join('')}</p></div><button class="btn sm" data-a="rlModalX">${own||!F?'Close':'Keep in bag'}</button></div>${F?rlSetPips(p,g,now):''}
   <p class="rl-wq"><b>${own?`${esc(crName(own,p.heroes[own].lv))} is wearing it`:`Who gets the ${RL_SLOTS[g.s].n.toLowerCase()}?`}</b> <span class="muted">${own?'You can move it to someone else.':'You can swap it later on the champion’s page.'}</span></p>
   <div class="rl-wlist">${ids.map(row).join('')}</div>${F?`<div class="row" style="justify-content:flex-end"><button class="btn${own?' pri':''}" data-a="rlBenchMore">Back to the workbench</button></div>`:''}`}
 
@@ -291,6 +296,13 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .scrim.rl-amodal-s{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:end;place-items:end center;pointer-events:none}.modal.rl-amodal{pointer-events:auto;width:min(620px,100%);background:rgba(18,16,30,.93);margin:auto auto 0}@media(min-width:1000px){.scrim.rl-amodal-s{place-items:center end;padding-right:4vw}.modal.rl-amodal{width:430px;margin:0}}
 .modal.rl-wmodal{width:min(880px,100%);display:flex;flex-direction:column;gap:10px}
 .rl-whead{display:flex;align-items:center;gap:16px}.rl-whead>div{flex:1;min-width:0}.rl-whead p{margin:2px 0}.rl-whead>.btn{align-self:flex-start}.rl-wtile{width:84px;flex:none}.rl-wtile .rl-gtile{width:100%}.rl-wq{margin:0}
+.rl-won{--rc:#e8e8ee}.rl-won.r-rare{--rc:#4aa8ff}.rl-won.r-epic{--rc:#b970ff}.rl-won.r-legendary{--rc:#ff8a1f}
+.rl-won .rl-wtile{position:relative;isolation:isolate}.rl-won .rl-wtile::before{content:'';position:absolute;inset:-34%;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--rc),transparent 68%);opacity:.45}
+.rl-won.now .rl-wtile{animation:rlwpop .7s cubic-bezier(.2,1.5,.4,1) both}.rl-won.now .rl-wtile::before{animation:rlwglow 1.3s ease-out both}.rl-won.now h3{animation:rlwline 1.1s ease-out both}
+@keyframes rlwpop{0%{transform:scale(.4)}60%{transform:scale(1.14)}100%{transform:none}}@keyframes rlwglow{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.5)}100%{opacity:.45;transform:none}}@keyframes rlwline{0%{text-shadow:0 0 0 transparent}30%{text-shadow:0 0 22px var(--rc)}100%{text-shadow:0 0 0 transparent}}
+.rl-pips{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.rl-pipr{display:inline-flex;gap:5px}.rl-pipr i{width:26px;height:9px;border-radius:5px;background:rgba(255,255,255,.14)}.rl-pipr i.on{background:var(--sc)}.rl-pipr i.new{animation:rlpip 1s .35s ease-out both}
+@keyframes rlpip{0%{transform:scaleX(0);transform-origin:left;filter:brightness(2.4)}55%{transform:scaleX(1);transform-origin:left;filter:brightness(2.4)}100%{transform:none;filter:none}}
+@media(prefers-reduced-motion:reduce){.rl-won.now *,.rl-won.now .rl-wtile::before,.rl-pipr i.new{animation:none}}
 .rl-wlist{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:min(56vh,520px)}
 .rl-wrow{display:grid;grid-template-columns:54px 116px minmax(0,1fr) 128px;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid transparent}.rl-wrow.has{border-color:#38d39f}
 .rl-wrow .rl-pframe{width:54px;border-radius:10px}.rl-wname{display:flex;flex-direction:column;line-height:1.25;min-width:0}

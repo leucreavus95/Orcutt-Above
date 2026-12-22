@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612222016';
-import {makeForge} from './realm-forge.js?v=202612222016';
-import {signPost} from './realm-village.js?v=202612222016';
-import {makeCook} from './realm-cook.js?v=202612222016';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612222029';
+import {makeForge} from './realm-forge.js?v=202612222029';
+import {signPost} from './realm-village.js?v=202612222029';
+import {makeCook} from './realm-cook.js?v=202612222029';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -95,8 +95,8 @@ export function makeGather(A){
   function chips(at,color,n,pow,size=.05){const m=chipM[color]||(chipM[color]=L(color,{flatShading:true}));for(let i=0;i<n&&bits.length<90;i++){const q=new THREE.Mesh(chipG,m);q.scale.setScalar(size*(.6+Math.random()*.8));q.position.copy(at);scene.add(q);bits.push({m:q,s:q.scale.x,y:heightAt(at.x,at.z)+.03,v:V((Math.random()-.5)*pow,Math.random()*pow*.9+.6,(Math.random()-.5)*pow),life:.9+Math.random()*.5,w:Math.random()*9})}}
   const hud=document.querySelector('.hud'),el=(tag,id)=>{const e=document.createElement(tag);e.id=id;hud.append(e);return e},ring=el('div','gring'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;ring.innerHTML='<i></i><b></b>';
   const onScreen=p=>{const q=p.clone().project(camera);return[(q.x+1)/2*innerWidth,(1-q.y)/2*innerHeight]};
-  function float(at,text){const e=document.createElement('div'),[x,y]=onScreen(at);e.className='gfly';e.textContent=text;hud.append(e);
-    e.animate([{transform:`translate(${x}px,${y}px) translate(-50%,0)`,opacity:1},{transform:`translate(${x}px,${y-(still?0:64)}px) translate(-50%,0)`,opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>e.remove()}
+  function float(at,text,big){const e=document.createElement('div'),[x,y]=onScreen(at);e.className='gfly';e.textContent=text;if(big){e.style.color=big;e.style.fontSize='34px'}hud.append(e);   // big: a colour, for the name of a rarity
+    e.animate([{transform:`translate(${x}px,${y}px) translate(-50%,0)`,opacity:1},...(big?[{opacity:1,offset:.65}]:[]),{transform:`translate(${x}px,${y-(still?0:64)}px) translate(-50%,0)`,opacity:0}],{duration:big?2100:1300,easing:'ease-out'}).onfinish=()=>e.remove()}
 
   /* ---------- plants ---------- */
   const LEAF=new THREE.BufferGeometry();LEAF.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,0,.034,.055,.012,0,.05,0,0,0,0,0,.05,0,-.034,.055,.012,.034,.055,.012,0,.125,.02,0,.05,0,0,.05,0,0,.125,.02,-.034,.055,.012]),3));LEAF.computeVertexNormals();

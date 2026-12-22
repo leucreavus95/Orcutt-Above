@@ -57,21 +57,28 @@ export function makeSound(ctx,rand=Math.random){
     snow(t,g){for(let i=0;i<4;i++)puff(steps,0,'bandpass',R(800,1700),1.4,t+i*.024,.035,.06*g,.006);puff(steps,1,'lowpass',260,.7,t,.09,.3*g)},
     wood(t,g){tone(steps,'sine',R(125,150),82,t,.09,.2*g,.003);puff(steps,1,'bandpass',620,1.2,t,.05,.3*g,.002)},
   };
+  // a bell: a clear note with the higher tones real bells have
+  function bell(to,f,t,len,g){tone(to,'sine',f,f,t,len,g,.004);tone(to,'sine',f*2.76,f*2.76,t,len*.42,g*.28,.002);tone(to,'sine',f*5.4,f*5.4,t,len*.16,g*.12,.001);tone(to,'triangle',f*.5,f*.5,t,len*.6,g*.3,.006)}
+  const RISE=[587.3,740,880,1174.7];   // each hit at the workbench sounds a step higher
   const HIT={
+    // the hammer on hot metal, a stitch through cloth, and a material landing on the bench. n: which hit it is
+    forge(t,g,n){const f=1480+n*140;tone(steps,'triangle',210,85,t,.11,.2*g,.002);puff(steps,0,'bandpass',3200,1,t,.035,.2*g,.001);tone(steps,'sine',f,f,t,.5,.045*g,.001);tone(steps,'sine',f*1.51,f*1.5,t,.3,.028*g,.001);if(g>1)bell(steps,RISE[Math.min(n,3)],t+.02,.9,.05)},
+    sew(t,g,n){puff(steps,0,'bandpass',2600,.9,t,.13,.05*g,.03);tone(steps,'triangle',300,190,t+.05,.06,.1*g,.003);if(g>1)bell(steps,RISE[Math.min(n,3)],t+.05,.7,.04)},
+    lay(t,g,n){tone(steps,'triangle',150+n*22,95,t,.09,.15*g,.003);puff(steps,0,'bandpass',1300,.9,t,.05,.07*g,.002)},
     chop(t,g){tone(steps,'triangle',R(205,235),120,t,.12,.24*g,.002);puff(steps,0,'bandpass',1500,1,t,.05,.16*g,.001);tone(steps,'sine',R(480,520),400,t,.05,.08*g,.002)},
     mine(t,g){const f=R(1750,2050);tone(steps,'sine',f,f,t,.32,.05*g,.001);tone(steps,'sine',f*1.47,f*1.47,t,.2,.03*g,.001);puff(steps,0,'bandpass',3000,1,t,.03,.16*g,.001);tone(steps,'triangle',180,90,t,.07,.16*g,.002)},
     pick(t,g){for(let i=0;i<3;i++)puff(steps,0,'bandpass',R(2600,4200),.8,t+i*.05,.06,.045*g,.015)},
   };
 
   /* ---------- the background: it stays well under the steps and calls ---------- */
-  const BED=.42;  const beds={};let land=null,sea=null,next=[],crack=0,level=0,open=false,seaK=0;
+  const BED=.42;  const beds={};let tail=0,land=null,sea=null,next=[],crack=0,level=0,open=false,seaK=0;
   function start(k){const d=LAND[k];if(!beds[k]){const v=ctx.createGain();v.gain.value=0;v.connect(air);beds[k]={v,L:null}}const b=beds[k];if(!b.L)b.L=d.bed.map(l=>bed(l,b.v));b.off=0;b.v.gain.setTargetAtTime(BED,T(),1);next=d.calls.map(c=>T()+R(.4,c[2]))}
   function gusts(b){for(const l of b.L)if(T()>l.at){const n=R(1.2,3.6);l.at=T()+n;const u=1+(R(-.75,.9))*l.gust;l.v.gain.setTargetAtTime(l.g*Math.max(.12,u),T(),n*.4);if(l.w.type==='bandpass')l.w.frequency.setTargetAtTime(l.f*(1+R(-.3,.4)*l.gust),T(),n*.5)}}
   return{ctx,
     // how loud, 0 to 1. The ear hears loudness in steps, so the middle of the slider is the middle for the ear
     volume(v){level=v*v;if(open)out.gain.setTargetAtTime(level,T(),.08)},
     get on(){return open&&level>0},
-    show(v){if(v===open)return;open=v;out.gain.setTargetAtTime(v?level:0,T(),v?.5:.12)},
+    show(v){if(v===open)return;open=v;out.gain.setTargetAtTime(v?level:0,T(),v?.5:tail>T()?.75:.12)},
     /* called a few times a second. place: a key of LAND. water: how near the sea is, 0 to 1. fire: the same for a fire */
     step({place,water=0,fire=0,inside=false}){
       if(!LAND[place])return;const t=T();
@@ -89,7 +96,17 @@ export function makeSound(ctx,rand=Math.random){
     foot(on,run,g=1){(STEP[on]||STEP.dirt)(T()+.005,(run?1.25:.85)*R(.8,1.1)*g)},
     landed(on){const t=T()+.005;puff(steps,1,'lowpass',160,.8,t,.16,.35);(STEP[on]||STEP.dirt)(t,1.5)},
     hop(){puff(steps,0,'bandpass',900,.7,T()+.005,.16,.02,.06)},
-    hit(job,good){if(HIT[job])HIT[job](T()+.005,good?1.25:.9)},
+    hit(job,good,n=0){if(HIT[job])HIT[job](T()+.005,good?1.25:.9,n)},
+    /* a finished piece: light gathers for .55 s, then it rings out. r: 0 common to 3 legendary, more notes and a longer end each time.
+       The notes are D, F sharp and A, which fit the songs. It may ring on for a while after the world is covered by the card */
+    made(r){const t=T()+.02,b=t+.55,D=293.66;tail=b+2.6;out.gain.cancelScheduledValues(T());out.gain.setTargetAtTime(level,T(),.03);
+      puff(steps,0,'bandpass',2400,1.2,t,.6,.05,.5);tone(steps,'sine',D,D*2,t,.56,.05,.45);for(let i=0;i<6;i++)tone(steps,'sine',D*[2,2.52,3,4,5.04,6][i],D*[2,2.52,3,4,5.04,6][i],t+.08*i,.16,.012+.003*i,.01);
+      tone(steps,'sine',110,48,b,.5,.22,.004);puff(steps,0,'highpass',5200,.6,b,.8,.035,.004);
+      for(const k of[1,1.5,2])tone(steps,'triangle',D*k,D*k,b,1.5+r*.3,.03,.012);
+      const N=[2,2.52,3,4,5.04,6,8].slice(0,4+r);N.forEach((k,i)=>bell(side((i%2?.35:-.35),steps),D*k,b+i*.085,1.5+r*.25,.052-i*.0035));
+      if(r>1)for(const k of[4,5.04,6])bell(steps,D*k,b+.95,2,.036);
+      for(let i=0;i<8+r*5;i++){const f=D*[8,10.08,12,16][rand()*4|0];tone(side(R(-.7,.7),steps),'sine',f,f,b+.15+rand()*(1+r*.3),.22,.011,.004)}},
+    get tail(){return Math.max(0,tail-T())},
     arrive(){const t=T()+.05,p=steps;tone(p,'sine',523,523,t,1.3,.05,.02);tone(p,'sine',784,784,t+.17,1.7,.05,.02);tone(p,'sine',1047,1047,t+.34,1.9,.03,.02)},
   }}
 
@@ -101,7 +118,7 @@ export function worldSound(W){
   // browsers only allow sound after the first key or tap
   const wake=()=>{if(!vol)return;if(!S){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{S=makeSound(new C({latencyHint:'interactive'}))}catch(e){return}S.volume(vol)}live()};
   // asleep, it costs nothing at all
-  const live=()=>{if(!S)return;clearTimeout(slow);const on=shown&&!document.hidden&&vol>0;S.show(on);if(on){if(S.ctx.state!=='running')S.ctx.resume().catch(()=>{})}else slow=setTimeout(()=>S.ctx.suspend().catch(()=>{}),900)};
+  const live=()=>{if(!S)return;clearTimeout(slow);const on=shown&&!document.hidden&&vol>0;S.show(on);if(on){if(S.ctx.state!=='running')S.ctx.resume().catch(()=>{})}else slow=setTimeout(()=>S.ctx.suspend().catch(()=>{}),900+S.tail*1000)};
   for(const w of[window,window.parent])try{for(const e of['pointerdown','keydown'])w.addEventListener(e,wake,{capture:true,passive:true,signal:gone.signal})}catch(e){}
   document.addEventListener('visibilitychange',live);
   // a step sounds when a foot has swung all the way forward
@@ -111,7 +128,8 @@ export function worldSound(W){
   return{
     set(v){vol=Math.max(0,Math.min(1,+v||0));if(S){S.volume(vol);live()}},
     show(v){shown=!!v;live()},
-    hit(j,g){if(S&&S.on)S.hit(j,g)},
+    hit(j,g,n){if(S&&S.on)S.hit(j,g,n)},
+    made(r){if(S&&S.on)S.made(r)},
     get state(){return{vol,shown,made:!!S,on:!!S&&S.on,ctx:S&&S.ctx.state,walked,wet,reg}},
     frame(dt,spd,run){if(!S||!S.on||S.ctx.state!=='running')return;const me=W.me;feet(spd,run);
       if(me.jy>0&&!air){air=true;S.hop()}else if(!me.jy&&air){air=false;S.landed(W.ground())}
