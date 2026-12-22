@@ -44,7 +44,7 @@ async function build(id,stage,side=1){const ch=CHAMP[id];
   const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1};
   scene.add(api.root);api.root.visible=false;api.play('idle',{fade:0});
   F.yaw0=api.root.rotation.y;F.off=F.idleYaw=0;F.look=0;
-  F.head=facing(api.root,moves,['Head']);
+  F.head=facing(api.root,moves,['Head']);F.open=api.root.getObjectByName('LeftHand')||null;
   // how far his idle stands turned from the enemy: the middle of a few seconds of it, hips and chest together
   const mid=['Hips,Hip','Spine02,Spine2'].map(n=>facing(api.root,moves,n.split(','))).filter(Boolean),sum=V();
   for(let i=0;i<40;i++){pose(F,.1);api.root.updateMatrixWorld(true);for(const m of mid)sum.add(faces(m,_d))}
@@ -78,7 +78,7 @@ function box(root){const b=new THREE.Box3();root.updateMatrixWorld(true);root.tr
 const FOE=V(3.2,.95,0);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // a point far off in the direction every head looks: across at the enemy, and level in the picture (the camera looks slightly down)
-function gazeAt(F){const up=Math.tan(CAMUP)*Math.sin(TURN+GAZE),h=F.h||1.3;return _p2.set(40*Math.cos(GAZE),h*.75+40*up,40*Math.sin(GAZE)*F.side)}
+function gazeAt(F){const up=Math.tan(CAMUP)*Math.sin(TURN+GAZE),h=F.h||1.3;return _p2.set(40*Math.cos(GAZE),h*.75+40*up,40*Math.sin(GAZE)*(F.turned?-F.side:F.side))}
 function pose(F,dt){const a=F.api,idle=a.name==='idle';
   F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
   if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
@@ -109,6 +109,7 @@ function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'
   for(const f of[k+'.glb',...(MOVES.includes(ch)?[k+'.moves.glb']:TRIPO[ch]?[]:[k+'.lc.json'])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   if(TRIPO[ch])TRIPO[ch]().catch(()=>{})}}
 const figs=new Map();                        // canvas -> figure
+const byUid=uid=>{const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return cv&&figs.get(cv)};
 const loading=new Set();
 let cost=0,last=0,frameNo=0,tick=0;
 function lensFor(F,side){const S=F.stage===3?238:224;       // his height in the canvas, as the painted hero
@@ -146,11 +147,12 @@ function frame(cvs,now,speed){
     if(died&&!F.dead)react(F,'down');else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
     F.wait+=dt;const busy=F.move||F.api.name!=='idle';
     if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);pose(F,Math.min(.12,F.wait)*r);F.wait=0}
-    const x=(i%cols)*cw,y=Math.floor(i/cols)*ch;lensFor(F,F.side);
+    const x=(i%cols)*cw,y=Math.floor(i/cols)*ch;lensFor(F,F.turned?-F.side:F.side);
     for(const[,G]of list)G.api.root.visible=G===F;
     R.setViewport(x,EH-y-ch,cw,ch);R.setScissor(x,EH-y-ch,cw,ch);R.render(scene,cam);F.at=[x,y,cw,ch];tagAt(F,dt);
     // where his weapon hand is in the canvas, for the spells he throws
-    const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*VW-FX,FY-(1-h.y)/2*VH]});
+    const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*VW-FX,FY-(1-h.y)/2*VH];
+    if(F.open){F.open.getWorldPosition(h).project(cam);F.free=[(h.x+1)/2*VW-FX,FY-(1-h.y)/2*VH]}});
   for(const[,G]of list)G.api.root.visible=false;
   cost=cost*.9+(performance.now()-t0)*.1}
 
@@ -168,8 +170,13 @@ export const fig={
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
   hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},
-  // the weapon hand, in units of the 240-wide hero box: how far in front of his feet, and how high
-  hand(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F&&F.hand?[Math.abs(F.hand[0])*Math.sign(F.hand[0]*F.side||1),F.hand[1]]:null},
+  // for the arena skills (realm-arenafx.js), by fighter: play a skill like cast, turn him around to face his own side, or let him stand
+  move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},turn(uid,on){const F=byUid(uid);if(F)F.turned=on},
+  idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
+  // keep a move going until the next call: running, or a hop home (once)
+  loop(uid,name){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=1;F.hitAt=1e9}},
+  // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
+  hand(uid,open){const F=byUid(uid),H=F&&(open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},
   // for making the card pictures (tools only)
   _:{gl,build,pose,lensFor,box,get R(){return R},get scene(){return scene},get cam(){return cam},get sun(){return sun},get rim(){return rim},figs,moveInfo}
 };
