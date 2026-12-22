@@ -8,7 +8,7 @@
      look    worn by a classmate whose own look is not known
    step(dt,now,me,up) once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612221139';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612221142';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map();let slow=0,here='';
