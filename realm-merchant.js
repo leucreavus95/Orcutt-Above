@@ -27,7 +27,7 @@ function rlShopStock(p,cls,day=rlDay()){
   return out}
 const rlShopName=x=>x.k==='ess'?`${x.n} essence`:x.k==='meal'?`${x.n} ${RL_MEAL[x.m].pl.toLowerCase()}`:x.k==='gear'?rlGearName(x.g):rlMkName(x);
 const rlShopSub=x=>x.k==='ess'?'For promoting champions':x.k==='meal'?`${RL_MEAL[x.m].d} · ${rlFights(RL_MEALF)}`:x.k==='gear'?rlMkSub(x):rlMatUse(x.m);
-const rlShopIcon=x=>x.k==='ess'?'<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:#b970ff" aria-hidden="true"><path class="g3" d="M24 3l15 21-15 21L9 24z"/><path class="g2" d="M24 9l10 15H14z"/><path class="g1" d="M24 9l-3 15h-7zM21 24h6l-3 15z"/></svg>':x.k==='meal'?rlMealIcon(x.m):rlMkIcon(x);
+const rlShopIcon=x=>x.k==='ess'?rlItemPic('essence'):x.k==='meal'?rlMealIcon(x.m):rlMkIcon(x);
 function rlShopBuy(p,cls,i){const x=rlShopStock(p,cls)[i],b=rlShopDone(p);if(!x||b.includes(i)||p.gold<x.c)return null;p.gold-=x.c;p.shop={d:rlDay(),b:[...b,i]};
   if(x.k==='ess')p.ess.any=(p.ess.any||0)+x.n;else if(x.k==='meal')rlMeals(p)[x.m]=(rlMeals(p)[x.m]||0)+x.n;else rlMkAdd(p,x);return x}
 // hours until the stock changes
