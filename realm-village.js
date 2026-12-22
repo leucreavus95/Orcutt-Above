@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612220814';
+import {makeKit} from './realm-campart.js?v=202612220824';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -181,10 +181,12 @@ function entrance(A,g,door,X,W,T,z,len,tint){const{THREE}=A,ring=archway(new THR
 /* the door itself, standing open outside: it hangs on the front of the frame, clear of the paving. hinge gives its place in the
    house's own axes, so that the solid part (houseSolids) stands exactly where the door is drawn */
 const SWING=-1.95;
-function hinge(q){const H=HOUSES[q.k],s=q.s,W=H.door[1]*s;return{x:H.door[0]*s-W-.1,z:H.d*s+.17+(H.lip||0),W,T:H.door[2]*s}}
-function leaf(A,door,q){const{x,z,W,T}=hinge(q),O=makeKit(A,5);O.at(x,z,SWING);const d=new A.THREE.Mesh(new A.THREE.ExtrudeGeometry(archway(new A.THREE.Shape(),W+.02,W-.02,T-.06),{depth:.09,bevelEnabled:false,curveSegments:8}).translate(0,.07,-.045),A.mat(WOOD));
+function hinge(q){const H=HOUSES[q.k],s=q.s,W=H.door[1]*s;return{x:H.door[0]*s-W-.1,z:H.d*s+(H.floors?.13:.11)+(H.lip||0),W,T:H.door[2]*s}}
+function leaf(A,door,q){const{x,z,W,T}=hinge(q),O=makeKit(A,5);O.at(x,z,SWING);const d=new A.THREE.Mesh(new A.THREE.ExtrudeGeometry(archway(new A.THREE.Shape(),W-.02,W-.02,T-.06),{depth:.09,bevelEnabled:false,curveSegments:8}).translate(0,.07,-.045),A.mat(WOOD));
   d.position.set(x,0,z);d.rotation.y=SWING;d.castShadow=true;door.add(d);
-  for(const y of[.22,.55])O.put('wood','box',DARK,[W+.02,T*y+.07,0],[W*2-.08,.12,.13]);O.done(door)}
+  for(const y of[.22,.55])O.put('wood','box',DARK,[W-.02,T*y+.07,0],[W*2-.06,.12,.13]);O.done(door);
+  // the post it turns on, as tall as the straight part of the door, so nothing shows between door and frame
+  const h=T-.06-Math.min(W-.02,(T-.06)*.45)+.1,p=new A.THREE.Mesh(new A.THREE.CylinderGeometry(.085,.085,h,10),A.mat(DARK));p.position.set(x,h/2,z);p.castShadow=true;door.add(p)}
 export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);const{THREE}=A,H=HOUSES[q.k],s=q.s,g=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,z0=H.room[2]*s,[dx,dw,dh]=H.door,X=dx*s,W=dw*s,T=dh*s,top=Math.max(2.9,T+.35),rd=H.room[1]*s,rw=H.room[0]*s,front=H.d*s;
   const arch=(p,w,t)=>archway(p,X,w,t);
   const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);g.add(o);return o},P=[],N=[],U=[];
