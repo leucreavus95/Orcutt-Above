@@ -29,13 +29,13 @@ const rlShopName=x=>x.k==='ess'?`${x.n} essence`:x.k==='meal'?`${x.n} ${RL_MEAL[
 // one short line, only where the name does not say enough
 const rlShopSub=x=>x.k==='ess'?'Promotes champions':x.k==='meal'?RL_MEAL[x.m].d:x.k==='gear'?rlSt1(x.g.m,rlGearVal(x.g)):'';
 const rlShopTip=x=>x.k==='gear'?rlMkSub(x):x.k==='mat'?rlMatUse(x.m):x.k==='meal'?`${RL_MEAL[x.m].d}, ${rlFights(RL_MEALF)}`:'Promotes champions';
-const rlShopIcon=x=>x.k==='ess'?'<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:#b970ff" aria-hidden="true"><path class="g3" d="M24 3l15 21-15 21L9 24z"/><path class="g2" d="M24 9l10 15H14z"/><path class="g1" d="M24 9l-3 15h-7zM21 24h6l-3 15z"/></svg>':x.k==='meal'?rlMealIcon(x.m):rlMkIcon(x);
+const rlShopIcon=x=>x.k==='ess'?rlItemPic('essence'):x.k==='meal'?rlMealIcon(x.m):rlMkIcon(x);
 function rlShopBuy(p,cls,i){const x=rlShopStock(p,cls)[i],b=rlShopDone(p);if(!x||b.includes(i)||p.gold<x.c)return null;p.gold-=x.c;p.shop={d:rlDay(),b:[...b,i]};
   if(x.k==='ess')p.ess.any=(p.ess.any||0)+x.n;else if(x.k==='meal')rlMeals(p)[x.m]=(rlMeals(p)[x.m]||0)+x.n;else rlMkAdd(p,x);return x}
 // hours until the stock changes
 const rlShopLeft=()=>{const d=new Date(),h=Math.ceil((new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d)/36e5);return h>1?`${h} hours`:'under an hour'};
 // pictures of the three things that are always there
-const RL_SHOPPIC={tome:'<svg viewBox="0 0 48 48" class="rl-mi" aria-hidden="true"><path d="M9 9h13q2 0 2 3v28q-1-3-4-3H9z" fill="#4a7fd0"/><path d="M39 9H26q-2 0-2 3v28q1-3 4-3h11z" fill="#6ea2ea"/><path d="M13 15h7M13 20h7M28 15h7M28 20h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',energy:'',crate:rlGearIcon(6,'thornwood')};
+const RL_SHOPPIC={tome:rlItemPic('tome'),energy:'',crate:rlGearIcon(6,'thornwood')};
 function rlShopHTML(s,p){const b=rlShopDone(p),c=rlCfg();
   return`<div class="rl-shoph"><h4>Merchant</h4><span class="muted">New in ${rlShopLeft()}</span></div><div class="rlk-ts">${rlShopStock(p,s.classId).map((x,i)=>{const got=b.includes(i),n=esc(rlShopName(x));
     return rlMkTile({cls:'rlk-good '+(got?'got ':'')+(x.k==='gear'?x.g.r:x.k==='mat'&&RL_MAT[x.m].t==='core'?'epic':''),icon:rlShopIcon(x),name:n,sub:esc(rlShopSub(x)),tip:rlShopTip(x),btn:rlMkBtn('rlShopGet',i,got?'Bought':rlMkCost(x.c),!got&&p.gold>=x.c,true,got?'':`Buy ${rlShopName(x)} for ${rlNum(x.c)} gold`)})}).join('')}${RL_SHOPDAILY.filter(x=>x[0]!=='energy'||c.energy).map(x=>rlMkTile({icon:x[0]==='energy'?`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`:RL_SHOPPIC[x[0]],name:x[1],sub:x[2],btn:rlMkBtn('rlBuy',x[0],rlMkCost(x[3]),p.gold>=x[3],true,`Buy ${x[1]} for ${rlNum(x[3])} gold`)})).join('')}</div>
