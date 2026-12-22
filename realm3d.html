@@ -18,7 +18,13 @@
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
   .mini canvas{width:100%;height:100%}
   .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
-  .keys{position:absolute;left:12px;bottom:12px;font:600 12px system-ui;opacity:.75;text-shadow:0 1px 4px #000;max-width:46vw}
+  .keys{position:absolute;left:12px;bottom:12px;font:600 12px system-ui;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
+  .stam{position:absolute;bottom:44px;left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui;text-shadow:0 1px 4px #000}
+  .stam.on{opacity:1}
+  .stam div{height:12px;margin-top:4px;border-radius:7px;overflow:hidden;background:rgba(10,16,30,.75);border:2px solid rgba(255,255,255,.55);box-sizing:border-box}
+  .stam i{display:block;height:100%;background:#6fd36a;transform-origin:0 50%}
+  .stam.low i{background:#f2b33d}
+  .stam.tired i{background:#e0604c}
   body.touch .keys{display:none}
   @media(max-width:600px){.mini{width:118px;height:86px}}
   .stick{position:fixed;left:0;bottom:0;width:48%;height:58%;display:none;touch-action:none;pointer-events:auto}
@@ -31,7 +37,8 @@
 <div class="hud">
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to run · drag or Q E to turn · walk into a place to open it</div>
+  <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
+  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · walk into places to open them</div>
   <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="272"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
@@ -174,20 +181,27 @@ function regionColor(r,x,z,l,locked){const P=LANDC[r]||LANDC.g,n=vnoise(x*.06,z*
   if(locked){const g=(c.r+c.g+c.b)/3;c.setRGB(lerp(c.r,g,.6)*.45,lerp(c.g,g,.6)*.42,lerp(c.b,g,.6)*.55)}
   return c}
 let terrain=null;
+// ground points on a road: [point, its plain colour, the road], so a newly spotted road is only painted in.
+// Building the whole land again took long enough to freeze the walk for a moment.
+let roadPts=[];
+function paintRoads(){if(!terrain)return;const a=terrain.geometry.attributes.color,tc=new THREE.Color(),rc=new THREE.Color();let n=0;
+  roadPts=roadPts.filter(q=>{if(!NODE[q.r.a].seen||!NODE[q.r.b].seen)return true;tc.copy(q.c).lerp(rc.set(q.road),q.k);a.setXYZ(q.i,tc.r,tc.g,tc.b);n++;return false});
+  if(n)a.needsUpdate=true}
 function buildTerrain(){
+  roadPts=[];
   if(terrain){scene.remove(terrain);terrain.geometry.dispose()}
   const w=WORLD.x1-WORLD.x0,d=WORLD.z1-WORLD.z0,sx=220,sz=164;
   const g=new THREE.PlaneGeometry(w,d,sx,sz);g.rotateX(-Math.PI/2);g.translate((WORLD.x0+WORLD.x1)/2,0,(WORLD.z0+WORLD.z1)/2);
   const pos=g.attributes.position,col=new Float32Array(pos.count*3),tc=new THREE.Color();
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),[mx,my]=M2(x,z),l=sampleLand(mx,my),h=heightAt(x,z);pos.setY(i,h);
     const r=regAt(mx,my);if(l<.35||!r){tc.set('#c9b98a').lerp(new THREE.Color('#2a5a7a'),clamp(-h/3,0,1))}
-    else{tc.copy(regionColor(r,x,z,l,!D.regs[r].open));const rd=roadDist(x,z);if(rd<1.6&&roadSeen(x,z))tc.lerp(new THREE.Color(LANDC[r].road||'#b89a6a'),1-rd/1.6*.6)}
+    else{tc.copy(regionColor(r,x,z,l,!D.regs[r].open));const rd=roadDist(x,z);if(rd<1.6)roadPts.push({i,c:tc.clone(),road:LANDC[r].road||'#b89a6a',k:1-rd/1.6*.6,r:nearRoad(x,z)})}
     col[i*3]=tc.r;col[i*3+1]=tc.g;col[i*3+2]=tc.b}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
-  terrain=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));terrain.receiveShadow=true;scene.add(terrain);
+  terrain=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));terrain.receiveShadow=true;scene.add(terrain);paintRoads();
 }
 // a road shows once both its places have been spotted
-function roadSeen(x,z){let best=1e9,r0=null;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<best){best=d;r0=r}}return r0&&NODE[r0.a].seen&&NODE[r0.b].seen}
+function nearRoad(x,z){let best=1e9,r0=null;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<best){best=d;r0=r}}return r0}
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,1000),new THREE.MeshPhongMaterial({color:'#2f7fb4',transparent:true,opacity:.86,shininess:80,specular:'#bfe6ff'}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-.15;scene.add(sea);
 
@@ -232,24 +246,68 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby'}))
+for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
 // the arena models are built to one scale (a stage 1 champion is about 1.2 tall), so later stages stand taller
 const MODEL_H=1.2;
+/* Champions built in Tripo (chibi art: Chime). Their files differ from the Meshy ones, so each gets a few settings:
+   - the model faces +X, so it is turned a quarter turn (yaw);
+   - every stage comes out about 1 tall, so it is sized to MODEL_H times its stage growth (grow);
+   - clips are [own idle, walk, run] in that order (names);
+   - the bell (or other weapon) is tied to the hand bone alone so it can't flap with the fingers (solid);
+   - the arms keep the pose from the concept art while walking (hold: right arm, left arm), as in the arena;
+   - stage 3's extra left finger is tucked inside the fist (tuck);
+   - the own idle is slowed (idleSlow) and softened (idleCalm), as approved in the arena.
+   Their files use meshopt compression, so the decoder is loaded the first time one is needed. */
+const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'],solid:'R',hold:[.9,.6],tuck:{3:['L_Pinky1','L_Pinky2','L_Pinky3']},idleSlow:.6,idleCalm:.45}};
+let MESHOPT=null;
+async function meshoptDecoder(){if(MESHOPT!==null)return MESHOPT;
+  for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
+    try{const d=(await import(u)).MeshoptDecoder;await d.ready;return MESHOPT=d}catch(e){}
+  return MESHOPT=false}
+// tie the weapon hand's fingers to the hand bone (weights summed onto <side>_Hand), once per loaded file
+function tripoSolid(scene,side){scene.traverse(m=>{if(!m.isSkinnedMesh)return;const B=m.skeleton.bones.map(b=>b.name),hand=B.indexOf(side+'_Hand');if(hand<0)return;
+  const set=new Set(B.map((n,i)=>new RegExp('^'+side+'_(Hand|Thumb|Index|Mid|Ring|Pinky)').test(n)?i:-1).filter(i=>i>=0));
+  const si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight;
+  for(let k=0;k<si.count;k++){const ix=[si.getX(k),si.getY(k),si.getZ(k),si.getW(k)],ws=[sw.getX(k),sw.getY(k),sw.getZ(k),sw.getW(k)];if(!ix.some((b,j)=>set.has(b)&&ws[j]>0))continue;
+    const mp=new Map();ix.forEach((b,j)=>{const t=set.has(b)?hand:b;mp.set(t,(mp.get(t)||0)+ws[j])});const e=[...mp].sort((p,q)=>q[1]-p[1]).concat([[0,0],[0,0],[0,0]]).slice(0,4);
+    si.setXYZW(k,e[0][0],e[1][0],e[2][0],e[3][0]);sw.setXYZW(k,e[0][1],e[1][1],e[2][1],e[3][1])}
+  si.needsUpdate=sw.needsUpdate=true})}
+// slow and soften a clip (keep k of its motion, measured from its first frame)
+function tripoCalm(clip,k,slow){for(const t of clip.tracks){const n=t.values.length/t.times.length,v=t.values,f=v.slice(0,n),q=n===4;
+  for(let i=0;i<t.times.length;i++){let L=0;for(let j=0;j<n;j++){v[i*n+j]=f[j]+(v[i*n+j]-f[j])*k;L+=v[i*n+j]**2}if(q){L=Math.sqrt(L)||1;for(let j=0;j<4;j++)v[i*n+j]/=L}}
+  for(let i=0;i<t.times.length;i++)t.times[i]/=slow}clip.duration/=slow}
+// walk and run stay on the spot (the game moves the champion itself)
+// walk and run stay on the spot (the game moves the champion itself), at the hips' resting height with only a small bounce
+// (Tripo's run bounced and sank a chibi this short into the ground)
+function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.test(t.name)||!/Hip/.test(t.name))continue;const v=t.values,n=v.length/3;let m=0;for(let i=0;i<n;i++)m+=v[i*3+1]/n;
+  for(let i=0;i<n;i++){const b=(v[i*3+1]-m)*.3;v[i*3]=rest?rest.x:v[0];v[i*3+1]=(rest?rest.y:m)+b;v[i*3+2]=rest?rest.z:v[2]}}}
+// after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
+function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
 const glbCache={};
 function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
+// the clips start one frame late, which held the first pose for a moment each time a walk looped
+function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
 function loadModel(k,cb){let c=glbCache[k];
-  if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};new GLTFLoader().load('models/'+k+'.glb',g=>{c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))})}
+  if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};const T=TRIPO[k.split('-')[0]],fail=()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))};
+    const go=dec=>{const L=new GLTFLoader();if(dec)L.setMeshoptDecoder(dec);L.load('models/'+k+'.glb',g=>{
+      if(T){tripoSolid(g.scene,T.solid);g.animations.forEach((a,i)=>{a.name=T.names[i]||a.name;if(a.name==='pose')tripoCalm(a,T.idleCalm,T.idleSlow);else tripoInPlace(a,(g.scene.getObjectByName('Hip')||{}).position)})}
+      g.animations.forEach(tightClip);c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,fail)};
+    if(T)meshoptDecoder().then(d=>d?go(d):fail());else go(null)}
   if(c.g)cb(c.g);else if(c.fail)cb(null);else c.cbs.push(cb)}
 function attachModel(g,k,height){g.userData.model3d=1;g.userData.sp.visible=false;
   loadModel(k,gl=>{if(!gl){g.userData.model3d=0;g.userData.sp.visible=!!g.userData.sp.material.map;return}
-    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),s=height/MODEL_H;
-    o.scale.setScalar(s);o.position.y=-b.min.y*s;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});
+    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),T=TRIPO[k.split('-')[0]],st=+k.split('-')[1]||1;
+    let s=height/MODEL_H;if(T)s*=MODEL_H*T.grow[st-1]/Math.max(.01,b.max.y-b.min.y);
+    o.scale.setScalar(s);o.position.y=-b.min.y*s;if(T)o.rotation.y=T.yaw;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});
     const piv=new THREE.Group();piv.add(o);g.add(piv);
     const mx=new THREE.AnimationMixer(o),A={};gl.animations.forEach(c=>A[c.name]=mx.clipAction(c));
-    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:IDLE_YAW[k.split('-')[0]]||0,off:0};modelAnim(g.userData.model,'pose',1)})}
+    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:IDLE_YAW[k.split('-')[0]]||0,off:0};
+    if(T){const M=g.userData.model;M.rest=[];o.traverse(b=>{if(!b.isBone)return;const m=/^(L|R)_(Clavicle|Upperarm|Forearm|Hand)$/.exec(b.name);if(m)M.rest.push([b,b.quaternion.clone(),m[1]==='R'?T.hold[0]:T.hold[1]])});
+      if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
+    modelAnim(g.userData.model,'pose',1)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
@@ -270,13 +328,13 @@ function prop(name,cb){let c=PROPS[name];
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
 const propMats={};
 function propMat(name,parts,tint){const k=name+(tint||'');return propMats[k]||(propMats[k]=seeThrough(new THREE.MeshLambertMaterial({map:parts.map,color:tint||'#fff'})))}
-/* The houses. Each town has its own styles (two per region, plus the old cottage in Orcutt Village).
+/* The houses. Each town has its own styles.
    s: size. turn: turns the model so its door faces +z. The part below `floor` is stretched `up` times, so the door
    is about 2.3 tall and a grown champion fits. w, d: half the width and depth of the walls. The last two colours are for the simple shape. */
 const HOUSES={
-  cottage:   {s:5.2,turn:0,floor:.31,up:1.75,w:.42,d:.41,wall:'#e8dcc0',roof:'#a8443a'},
   'house-g1':{s:6.2,floor:.33,up:1.35,w:.39,d:.34,wall:'#8a8a84',roof:'#3f8a4a'},   // inn
   'house-g2':{s:6,  floor:.27,up:1.5, w:.5, d:.37,wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
+  'house-g3':{s:6.2,floor:.34,up:1.2, w:.38,d:.43,wall:'#d8c49a',roof:'#b0443c'},   // red-roofed cottage
   'house-e1':{s:5.8,floor:.3, up:1.35,w:.5, d:.5, wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
   'house-e2':{s:6,  floor:.3, up:1.4, w:.5, d:.5, wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
   'house-t1':{s:5.8,floor:.33,up:1.35,w:.46,d:.39,wall:'#3a7a72',roof:'#a8743a'},   // boat house
@@ -288,7 +346,7 @@ const HOUSES={
   'house-a1':{s:5.9,floor:.36,up:1.1, w:.47,d:.37,wall:'#c8a878',roof:'#a03a34'},   // library
   'house-a2':{s:6.2,floor:.45,up:1.35,w:.41,d:.41,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
 // [style, size, tint] of the three houses in each region's town
-const TOWNS={g:[['house-g1',1],['house-g2',1],['cottage',1]],e:[['house-e1',1],['house-e2',1],['house-e2',.9,'#d8b49a']],
+const TOWNS={g:[['house-g1',1],['house-g2',1],['house-g3',1]],e:[['house-e1',1],['house-e2',1],['house-e2',.9,'#d8b49a']],
   t:[['house-t2',1],['house-t1',1],['house-t1',.94,'#ffd8b0']],l:[['house-l1',1],['house-l2',1],['house-l2',.9,'#ffe6b8']],
   d:[['house-d1',1],['house-d2',1],['house-d1',.92,'#ffb0b8']],a:[['house-a1',1],['house-a2',1],['house-a2',.92,'#ffdcc0']]};
 const houseGeos={};
@@ -579,7 +637,7 @@ window.__rlUpdate=nd=>{
   const before=D;D=nd;for(const n of D.nodes)NODE[n.id]=n;
   const openNow=REGK.map(r=>D.regs[r].open).join();
   if(openNow!==lastOpen){lastOpen=openNow;buildTerrain();buildLocks();buildWild();buildMini();syncHidden()}
-  else if(D.seenKey!==before.seenKey)buildTerrain();
+  else if(D.seenKey!==before.seenKey)paintRoads();
   syncPlaces();syncHidden();
   if(D.me.key!==before.me.key||D.me.teamKey!==before.me.teamKey)buildMe();
   if(D.lastWild){const w=wild.find(q=>q.key===D.lastWild.key);if(w){if(D.lastWild.won){w.gone=performance.now()+90000;w.g.visible=false}else{w.cd=5;w.st='roam';knock(w)}}}
@@ -592,11 +650,21 @@ const tmpV=new THREE.Vector3();
 // a place's name sign hides while it would sit between the camera and the student
 function signInWay(p){const ax=me.x-camera.position.x,az=me.z-camera.position.z,l=Math.hypot(ax,az)||1,bx=p.x-camera.position.x,bz=p.z-camera.position.z,f=(bx*ax+bz*az)/l;return f>-2&&f<l-1&&Math.abs(bx*az-bz*ax)/l<3.2}
 function knock(w){const dx=me.x-w.x,dz=me.z-w.z,l=Math.hypot(dx,dz)||1;for(let s=3;s>0;s-=.5){const nx=me.x+dx/l*s,nz=me.z+dz/l*s,q=pushOut(nx,nz,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];break}}}
+/* sprinting uses stamina: about 6 seconds from full to empty, and 7 to fill up again after a short breath.
+   Run it dry and the student walks until a third is back. The bar shows only while it isn't full. */
+const STAM={v:1,rest:0,tired:false,shown:'',el:document.getElementById('stam')};
+function sprint(dt,want){const q=STAM;let run=want&&!q.tired&&q.v>0;
+  if(run){q.v=Math.max(0,q.v-dt/6);q.rest=.6;if(q.v===0)q.tired=true}
+  else if(q.rest>0)q.rest-=dt;else q.v=Math.min(1,q.v+dt/7);
+  if(q.tired&&q.v>=.33)q.tired=false;
+  const k=(q.v<1?Math.round(q.v*200):'full')+(q.tired?'t':'');if(k!==q.shown){q.shown=k;q.el.classList.toggle('on',q.v<1);q.el.classList.toggle('tired',q.tired);q.el.classList.toggle('low',q.v<.3);
+    q.el.setAttribute('aria-valuenow',Math.round(q.v*100));q.el.querySelector('i').style.transform='scaleX('+q.v.toFixed(3)+')';q.el.querySelector('span').textContent=q.tired?'Catching breath':'Stamina'}
+  return run}
 function step(dt,now){
   // movement, relative to the camera
   let ix=(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=(down('up')?1:0)-(down('down')?1:0)-stick.y;
   const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
-  const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=run?10:6.5;
+  const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!busy),sp=run?10:6.5;
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const tx=(fx*iz+rx*ix)*sp,tz=(fz*iz+rz*ix)*sp,k=1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);
@@ -619,7 +687,7 @@ function step(dt,now){
       M.yaw=me.yaw||0;me.g.position.set(me.x,y,me.z);
       const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>8)ng='run';else if(g==='run'&&spd<6.5)ng='walk'}
       if(ng!==g){me.gait=ng;me.gaitT=now+300}
-      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);modelTurn(M,dt);M.mx.update(dt);
+      modelAnim(M,me.gait||'pose',me.gait==='run'?Math.max(.8,spd/9):me.gait==='walk'?Math.max(.7,Math.min(1.6,spd/3.4)):1);modelTurn(M,dt);M.mx.update(dt);modelPost(M);
     }else{// painted cut-out leader: flip to face left/right on screen and hop as it walks
       faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04),me.z)}
   }else{
@@ -647,12 +715,12 @@ function step(dt,now){
       if(!hold){if(g==='pose'&&t.spd>1.4)ng='walk';else if(g==='walk'&&t.spd<.5)ng='pose';else if(g==='walk'&&t.spd>7.5)ng='run';else if(g==='run'&&t.spd<5.5)ng='walk'}
       if(ng!==g){t.gait=ng;t.gaitT=now+350}
       modelAnim(M,t.gait||'pose',t.gait==='run'?Math.max(.8,t.spd/9):t.gait==='walk'?Math.max(.7,Math.min(1.6,t.spd/3.4)):1);
-      modelTurn(M,dt);M.mx.update(dt);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
+      modelTurn(M,dt);M.mx.update(dt);modelPost(M);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
-  if(now-spotT>500){spotT=now;farSwap();loadTowns();for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();buildTerrain()}}}
+  if(now-spotT>500){spotT=now;farSwap();loadTowns();for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
@@ -701,10 +769,10 @@ function frame(now){
   step(dt,now);renderer.render(scene,camera);
   if((fpsN++,now-fpsT>2000)){const fps=fpsN/((now-fpsT)/1000);fpsN=0;fpsT=now;
     // weaker devices: draw fewer pixels
-    if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}else if(fps>55&&PR<Math.min(1.5,devicePixelRatio||1)){PR+=.25;renderer.setPixelRatio(PR);resize()}}
+    if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__rl3={probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>

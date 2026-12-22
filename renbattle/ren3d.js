@@ -170,6 +170,8 @@ export async function makeRen(stage,id='ren'){
       a.reset();a.timeScale=SPEED[name]||1;a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;a.play();if(!loop&&USE[name])a.time=USE[name][0];
       if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name;t0=0;onDone=loop?null:()=>{done&&done();if(then)api.play(then)}},
     get name(){return curName},
+    // jump to a moment of the move that is playing (seconds), and read where it is
+    seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
     update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);if(strikeOn&&cur&&USE[curName]&&cur.time+dt*cur.timeScale>=USE[curName][1]){cur.time=USE[curName][1];cur.timeScale=0}mixer.update(dt);snapBones();upright();armNudge();flinch(dt);headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
