@@ -118,7 +118,7 @@ export const FORGE={X0:2000,LAY,NICHES,MAPS,look:{stone:'#75635f',floor:'#77665f
         Z.lake.material.map.offset.set(now*.000006,now*.000011);lava.offset.set(now*.00002,0);
         for(const w of Z.ways)if(w.m){const off=Math.min(1,Math.abs(Z.lv-w.m)*1.15);w.g.position.y=(Z.lv>w.m?-off*1.1:TOP[w.m]-off*.62*(w.m===2?1.3:1.3))+(off<.05?0:Math.sin(now*.0013+w.m)*.03);w.g.visible=!(Z.lv>w.m+.8)}
         Z.spinT=Math.max(0,(Z.spinT||0)-dt*1.1);if(Z.spin&&Z.spinT>0)Z.wheels[Z.spin].rotation.y+=dt*5*WHEELS[Z.spin][2]*Z.spinT;
-        for(const[q,f]of Z.pans)if(Math.hypot(q.position.x-me.x,q.position.z-me.z)<34)f.userData.up(now,1);P.mould.userData.m.rotation.y=now*.001;for(const q of Z.jug)q.f.position.y+=(q.fy-q.f.position.y)*Math.min(1,dt*5);
+        for(const[q,f]of Z.pans)if(Math.hypot(q.position.x-me.x,q.position.z-me.z)<34)f.userData.up(now,1);P.mould.userData.m.rotation.y=now*.001;for(const q of Z.jug){q.f.position.y+=(q.fy-q.f.position.y)*Math.min(1,dt*5);const w=.76+.24*Math.min(1,Math.max(0,(q.f.position.y-.2)/q.h));q.f.scale.set(w,1,w)}
         Z.pipe.forEach((q,i)=>{const w=-s.pipe.r[i]*Math.PI/2,e=w-q.q.rotation.y;q.q.rotation.y+=Math.atan2(Math.sin(e),Math.cos(e))*Math.min(1,dt*10)});
         for(const q of Z.smoke){const u=q.userData;u.o=(u.o+dt*.16)%1;q.position.set(Math.sin(u.o*8)*.12,.2+Math.min(1.2,u.o*2.4),-1-4.6*u.o*u.o);q.scale.setScalar(.5+u.o*1.5);q.material.opacity=.34*(1-u.o)}
         const cyc=BURN+REST,t=now/1000;for(const v of Z.vents){const u=(((t-v.n*LATER)%cyc)+cyc)%cyc,on=u<BURN,h=on?Math.min(1,u*5,(BURN-u)*5+.25):Math.max(0,(u-cyc+.45)*.5);v.on=on;v.f.userData.up(now,h);

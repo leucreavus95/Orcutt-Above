@@ -1033,7 +1033,7 @@ function step(dt,now){
     if(!D.regs[w.r].open){w.g.visible=false;continue}
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
     if(gather.on&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at work, or right after
-    if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!camps.inside(me.x,me.z,2))w.st='chase';
+    if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!camps.inside(me.x,me.z,2)&&!camps.lit)w.st='chase';
     if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
     let gx,gz,v;
     if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||5.2}

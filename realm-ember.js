@@ -38,7 +38,7 @@ Object.assign(RL_CAMPS,{
  e3:{r:13,cost:4,goal:'Free the smiths of Smolder',who:'smith',tower:1,barrels:[[5.6,2.2],[-1.4,-3.2]],packs:[
    {n:'Gate guards',at:[1,5.4],face:0,lv:10,m:[['golem','fire'],['imp','fire'],['golem','fire']]},
    {n:'Campfire crew',at:[-5.4,-1.8],face:75,lv:10,m:[['imp','fire'],['drake','fire'],['imp','fire'],['slime','fire']]},
-   {n:'The captain',at:[3.4,-4.4],face:-20,lv:10,cap:'Captain Slagtooth',m:[['golem','fire'],['wolf','fire'],['drake','fire']]}]},
+   {n:'The captain',at:[2.4,-4.2],face:-20,lv:10,cap:'Captain Slagtooth',m:[['golem','fire'],['wolf','fire'],['drake','fire']]}]},
  e7:{r:14,cost:6,goal:'Take the forge key and open the cage',who:'jory',tower:1,barrels:[[4,5.6],[7.4,-1.4]],packs:[
    {n:'Gate guards',at:[-1.6,5.4],face:0,lv:10,m:[['drake','fire'],['imp','fire'],['drake','fire']]},
    {n:'Campfire crew',at:[-6.6,-2.6],face:75,lv:9,m:[['wolf','fire'],['slime','fire'],['wolf','fire'],['imp','fire']]},
