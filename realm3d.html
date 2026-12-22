@@ -55,11 +55,11 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220428';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220428';
-import {makeMaze} from './realm-maze.js?v=202612220428';
-import {makeMap} from './realm-map.js?v=202612220428';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220428';
+import {kindOf,depth} from './realm-campart.js?v=202612220432';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220432';
+import {makeMaze} from './realm-maze.js?v=202612220432';
+import {makeMap} from './realm-map.js?v=202612220432';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220432';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -364,7 +364,8 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   drake:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','whip','breath','hit','down'],ready:1,pace:[1.46,.233]},
   // the specter floats, so no steps to match: both clips play near their own speed
   specter:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','touch','wail','hit','down'],ready:1,pace:[1,.21]},
-  wisp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','flicker','glow','hit','down'],ready:1,pace:[1,.21]}};
+  wisp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','flicker','glow','hit','down'],ready:1,pace:[1,.21]},
+  owl:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','storm','cyclone','hit','down','sleep'],ready:1,pace:[1,.21]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
    by every element; tint recolours it. Anything not listed keeps its painted cut-out. */
 // size: against the 1.6 of a painted monster. walk, chase: his speeds. tint: his color per region (a region left out keeps the texture's own color); its light and dark parts keep their contrast, and the glowing eyes keep their color. snow: regions where snow lies on top of him. pale: how light his texture is, so the tint lands at full strength (the golem's stone is .3). gloss: roughness for wet skin
@@ -375,7 +376,8 @@ const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:4.4,tint:{g:'#3b5722',e:
  // 'any' covers regions without a color of their own: his cloth is pale in the file and must never show that way
  specter:{file:'specter',size:1.1,walk:1,chase:4.8,pale:.6,tint:{t:'#0a4f5c',l:'#28408f',d:'#5a1f9a',s:'#3a5f86',a:'#5e3a10',any:'#33205c'}},
  // the wisp: tint is his stone, fire is his flame, his core and the light in the cracks
- wisp:{file:'wisp',size:1.15,walk:1.1,chase:4.9,tint:{t:'#123440',l:'#2a3050',s:'#28405a',a:'#35241a',any:'#2a2a34'},fire:{t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200',any:'#ff6a12'}}};
+ wisp:{file:'wisp',size:1.15,walk:1.1,chase:4.9,tint:{t:'#123440',l:'#2a3050',s:'#28405a',a:'#35241a',any:'#2a2a34'},fire:{t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200',any:'#ff6a12'}},
+ owl:{file:'owl',size:.95,walk:1.7,chase:5.1,pale:.6,tint:{g:'#1a7040',l:'#a3680a',d:'#7a28b4',s:'#1f5aa6',any:'#2a4a3a'}}};
 // a burning core in a stone shell: the "fire" piece glows, hottest where it faces you; the stone piece keeps its light and dark, and its pale cracks glow too
 function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey=()=>'fireshell'+(F?1:0);m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(stone)};sh.uniforms.uFire={value:new THREE.Color(fire)};
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint,uFire;vec3 hot;').replace('#include <map_fragment>','#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(F?'hot=uFire*(.55+lum);diffuseColor.rgb=uFire*.12;':'float crack=smoothstep(.12,.3,lum);hot=uFire*crack*.85;diffuseColor.rgb=mix(uTint*min(pow(lum/.05,1.2),2.2),uFire*.2,crack);'))
