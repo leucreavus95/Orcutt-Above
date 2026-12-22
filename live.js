@@ -58,16 +58,19 @@ function lProject(st){
       if(s.user)put('logins/'+s.classId+'~'+String(s.user).toLowerCase(),{sid:s.id,cid:s.classId,owner:own});
     });
     st.bosses.forEach(b=>put('bosses/'+b.id,{...b,owner:own}));
-    for(const sid in (st.arena||{})){const s=st.students.find(x=>x.id===sid);if(s)put('arena/'+sid,{...st.arena[sid],classId:s.classId,owner:own})}
+    for(const sid in (st.arena||{})){const s=st.students.find(x=>x.id===sid);if(s)put('arena/'+sid,{...st.arena[sid],...lArenaTag(st,s,st.arena[sid]),classId:s.classId,owner:own})}
     st.log.forEach(l=>{const s=st.students.find(x=>x.id===l.sid);put('log/'+l.id,{...l,classId:s?s.classId:'',owner:own})});
   }else if(LIVE.role==='student'){
     const me=st.students.find(x=>x.id===LIVE.sess.sid),cid=LIVE.sess.cid;
     if(me){const b=LIVE.base['students/'+me.id];put('students/'+me.id,{...lStrip(me,'pin'),owner:own,ord:b?b.ord:0})}
     st.bosses.filter(b=>b.classId===cid).forEach(b=>put('bosses/'+b.id,{...b,owner:own}));
-    for(const sid in (st.arena||{})){const s=st.students.find(x=>x.id===sid);if(s&&s.classId===cid)put('arena/'+sid,{...st.arena[sid],classId:cid,owner:own})}
+    for(const sid in (st.arena||{})){const s=st.students.find(x=>x.id===sid);const b=LIVE.base['arena/'+sid];if(s&&s.classId===cid)put('arena/'+sid,{...st.arena[sid],classId:cid,owner:own});else if(!s&&b)put('arena/'+sid,{...st.arena[sid],classId:b.classId,owner:own})}
   }
   return out;
 }
+// Linked classes meet in the Realm arena. A student can't read another class's students, so an arena
+// record carries its name (n) and island (isle). The teacher's page keeps both right after a rename or a new link.
+function lArenaTag(st,s,a){if(!a.isle)return{};const c=(st.classes||[]).find(c=>c.id===s.classId);return{isle:c&&c.isle||s.classId,n:s.name}}
 // The school-wide chess ladder. Students can only read their own class, so the
 // teacher's page keeps a short public list of the best players in its config.
 function lChessTop(st){
@@ -166,12 +169,13 @@ async function lFlush(st){
 }
 
 /* ---------- listening ---------- */
-function lListen(q,name,key){
+// skip(data): records another listener already looks after. quiet: this one may be refused without a warning to the student
+function lListen(q,name,skip,quiet){
   return new Promise(res=>{let first=true;
     const un=q.onSnapshot(snap=>{
-      const ch=[];snap.docChanges().forEach(c=>{const p=name+'/'+c.doc.id;ch.push(p);if(c.type==='removed')delete LIVE.remote[p];else LIVE.remote[p]=c.doc.data()});
+      const ch=[];snap.docChanges().forEach(c=>{if(skip&&skip(c.doc.data()))return;const p=name+'/'+c.doc.id;ch.push(p);if(c.type==='removed')delete LIVE.remote[p];else LIVE.remote[p]=c.doc.data()});
       if(first){first=false;res()}else if(ch.length)lReconcile(ch);
-    },err=>{console.warn('Listen failed',name,err&&err.message);if(first){first=false;res()}if(LIVE.onError)LIVE.onError(err)});
+    },err=>{console.warn('Listen failed',name,err&&err.message);if(first){first=false;res()}if(LIVE.onError&&!quiet)LIVE.onError(err)});
     LIVE.unsub.push(un);
   });
 }
@@ -200,7 +204,7 @@ async function lStartStudent(sess){
   if(!cdoc.exists)throw new Error('class-missing');
   LIVE.owner=cdoc.data().owner;
   const w=c=>db.collection(c).where('classId','==',sess.cid);
-  await Promise.all([lListenDoc('configs/'+LIVE.owner),lListenDoc('classes/'+sess.cid),lListen(w('students'),'students'),lListen(w('bosses'),'bosses'),lListen(w('arena'),'arena'),lListen(db.collection('log').where('sid','==',sess.sid),'log')]);
+  await Promise.all([lListenDoc('configs/'+LIVE.owner),lListenDoc('classes/'+sess.cid),lListen(w('students'),'students'),lListen(w('bosses'),'bosses'),lListen(w('arena'),'arena'),lListen(db.collection('arena').where('isle','==',cdoc.data().isle||sess.cid),'arena',d=>d.classId===sess.cid,true),lListen(db.collection('log').where('sid','==',sess.sid),'log')]);
   LIVE.base=lClone(LIVE.remote);LIVE.ready=true;
   const fresh=lAssemble(LIVE.remote);
   return {st:migrate(fresh)||fresh};

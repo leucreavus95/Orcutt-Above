@@ -506,6 +506,12 @@ function rlFinish(p,ctx,won,team){
 const RL_TIERS=[{n:'Bronze',min:0,c:'#b9774a'},{n:'Silver',min:1100,c:'#c9ccd6'},{n:'Gold',min:1250,c:'#ffd60a'},{n:'Platinum',min:1400,c:'#6fe3d6'},{n:'Diamond',min:1600,c:'#7ab8ff'},{n:'Legend',min:1850,c:'#ff8a1f'}];
 const rlTier=r=>{let t=RL_TIERS[0];for(const x of RL_TIERS)if(r>=x.min)t=x;return t};
 function rlArena(sid){if(!state.arena)state.arena={};if(!state.arena[sid])state.arena[sid]={r:1000,w:0,l:0,def:null,log:[],day:'',used:0};return state.arena[sid]}
+// who a record belongs to, and whether two students meet in the arena: the same class, a linked one, or every class if the teacher said so.
+// A student only has their own class's students, so someone from a linked class is known by the name on their arena record
+const rlArenaName=id=>S(id)?S(id).name:state.arena&&state.arena[id]&&state.arena[id].n||'Someone';
+function rlArenaMeets(s,id){const o=S(id);if(!o)return!!(state.arena[id].n&&state.arena[id].isle===rlHmIsle(s.classId));return rlCfg().arenaScope==='all'||o.classId===s.classId||rlHmIsle(o.classId)===rlHmIsle(s.classId)}
+const rlArenaFar=(s,id)=>S(id)?S(id).classId!==s.classId:true;
+function rlArenaSign(s){const a=rlArena(s.id),isle=rlHmIsle(s.classId);if(a.def&&(a.isle!==isle||a.n!==s.name)){a.isle=isle;a.n=s.name;save()}}
 function rlSnapshot(p,ids){return{t:Date.now(),sq:1,u:ids.filter(id=>p.heroes[id]).map(id=>{const h=p.heroes[id],s=rlHeroStats(p,id);delete s.sets;delete s.cnt;return{id,lv:h.lv,st:h.st,sk:h.sk.slice(),s}})}}
 function rlBots(){const r=rlSeed('bots'+rlWeek()),ids=RL_HEROES.map(h=>h.id);return[[850,'Archive Cadet',3],[1000,'Page Warden',8],[1150,'Ink Knight',16],[1350,'Grand Scribe',26],[1600,'Keeper of Tomes',38]].map(([rt,n,lv],i)=>{const left=ids.slice(),team=[0,1,2,3].map(()=>left.splice(Math.floor(r()*left.length),1)[0]);return{bot:1,id:'bot'+i,name:n,r:rt,def:{u:team.map(id=>{const s=rlBaseStats(id,lv,RL_H[id].r);const k=1+lv/90;return{id,lv,st:RL_H[id].r,sk:[2,2,2],s:{...s,hp:Math.round(s.hp*k),atk:rlR1(s.atk*k),def:rlR1(s.def*k)}}})}}})}
 const rlExpect=(a,b)=>1/(1+Math.pow(10,(b-a)/400));
