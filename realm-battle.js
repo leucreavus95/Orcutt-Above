@@ -167,6 +167,9 @@ const RL_FXG={windup:'burst',atkUp:['sword',1],defUp:['shield',1],spdUp:['dash',
   drowsy:'<path d="M4 9h8l-8 10h8M14.500 3.500H21l-6.500 8H21"/>',snare:'<ellipse cx="12" cy="8.500" rx="7.500" ry="5"/><path d="M12 13.500v3l-3 5M12 16.500l3 5"/>',taunt:'<path d="M6 21.500V3M6 4h13l-4 4.500 4 4.500H6"/>'};
 function rlbFxIcon(k){const G=RL_FXG[k]||'star',[g,d]=Array.isArray(G)?G:[G,0],p=g[0]==='<'?g:RL_GLYPH[g]||'';
   return`<svg viewBox="0 0 24 24" aria-hidden="true">${d?`<g transform="translate(-1.500 4.500) scale(.8)">${p}</g><path class="ar" d="${d>0?'M19 12.500V3M15 7l4-4 4 4':'M19 2.500V12M15 8l4 4 4-4'}"/>`:p}</svg>`}
+// the buffs and debuffs a skill gives, as the same icons: on its button in battle, and with their names on the creature's page
+function rlSkFx(s,named){const K=[...new Set((s.fx||[]).map(f=>f[0]==='self'||f[0]==='team'?f[1]:f[0]))].filter(k=>RL_FX[k]).sort((a,b)=>(RL_FX[b].buff||0)-(RL_FX[a].buff||0));
+  return K.length?`<span class="rl-skfx${named?' named':K.length>2?' n3':''}"${named?'':' aria-hidden="true"'}>${K.map(k=>{const F=RL_FX[k],c=`<span class="rlb-fx ${F.buff?'up':'dn'}" style="--fc:${F.c}">${rlbFxIcon(k)}</span>`;return named?`<span>${c}${F.n}</span>`:c}).join('')}</span>`:''}
 // round and green-edged: a buff. Square and red-edged: a debuff. Big number: stacks. Small number: turns left.
 function rlbChips(u,box){const m=new Map();for(const f of u.fx){const x=m.get(f.k)||{n:0,t:0};x.n++;x.t=Math.max(x.t,f.t);m.set(f.k,x)}
   const L=[...m].filter(([k])=>RL_FX[k]).sort((a,b)=>(RL_FX[b[0]].buff||0)-(RL_FX[a[0]].buff||0)),key=L.map(([k,x])=>k+x.n+'.'+x.t).join();
@@ -313,6 +316,10 @@ html:has(#rlb){overflow:hidden}
 .rlb-fx svg{width:86%;height:86%;display:block;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgba(0,0,0,.7))}.rlb-fx .ar{stroke-width:3.2;stroke:#ff8a9a}.rlb-fx.up .ar{stroke:#7dffb8}
 .rlb-fx b,.rlb-fx i{position:absolute;font:700 11px/12px var(--body);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}.rlb-fx b{top:-5px;left:-4px;min-width:12px;text-align:center;background:#ff3b52;border-radius:6px;padding:0 2px;font-size:10px}.rlb-fx.up b{background:#1f9d6a}
 .rlb-fx i{right:-3px;bottom:-4px;font-style:normal}
+.rl-skfx{--c:22px;display:flex;gap:4px;position:absolute;right:8px;bottom:7px;pointer-events:none}
+.rl-skfx.named{position:static;flex-wrap:wrap;gap:4px 12px;margin:3px 0;font-size:13px;font-weight:600}.rl-skfx.named>span{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:1000px){.rlb-sk .rl-skfx{--c:18px;gap:2px;right:5px;bottom:5px}.rlb-sk .rl-skfx.n3{--c:15px;gap:1px;right:3px}}
+@media(max-width:700px){.rlb-sk .rl-skfx{--c:17px;top:6px;right:4px;bottom:auto;height:38px;flex-flow:column wrap-reverse;align-content:flex-start}.rlb-sk .rl-skfx.n3{--c:14px;height:46px}}
 .rlb-fx.new{animation:rlFxIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes rlFxIn{0%{transform:scale(2.2);opacity:0}45%{transform:scale(1.5);opacity:1}}
 .rlb-u.rlboss .rlb-tag{width:clamp(110px,62%,240px)}.rlb-u.rlboss .rlb-hp{height:14px}
 .rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) both}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) both}
