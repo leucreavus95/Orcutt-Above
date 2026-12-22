@@ -328,13 +328,13 @@ function prop(name,cb){let c=PROPS[name];
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
 const propMats={};
 function propMat(name,parts,tint){const k=name+(tint||'');return propMats[k]||(propMats[k]=seeThrough(new THREE.MeshLambertMaterial({map:parts.map,color:tint||'#fff'})))}
-/* The houses. Each town has its own styles (two per region, plus the old cottage in Orcutt Village).
+/* The houses. Each town has its own styles.
    s: size. turn: turns the model so its door faces +z. The part below `floor` is stretched `up` times, so the door
    is about 2.3 tall and a grown champion fits. w, d: half the width and depth of the walls. The last two colours are for the simple shape. */
 const HOUSES={
-  cottage:   {s:5.2,turn:0,floor:.31,up:1.75,w:.42,d:.41,wall:'#e8dcc0',roof:'#a8443a'},
   'house-g1':{s:6.2,floor:.33,up:1.35,w:.39,d:.34,wall:'#8a8a84',roof:'#3f8a4a'},   // inn
   'house-g2':{s:6,  floor:.27,up:1.5, w:.5, d:.37,wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
+  'house-g3':{s:6.2,floor:.34,up:1.2, w:.38,d:.43,wall:'#d8c49a',roof:'#b0443c'},   // red-roofed cottage
   'house-e1':{s:5.8,floor:.3, up:1.35,w:.5, d:.5, wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
   'house-e2':{s:6,  floor:.3, up:1.4, w:.5, d:.5, wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
   'house-t1':{s:5.8,floor:.33,up:1.35,w:.46,d:.39,wall:'#3a7a72',roof:'#a8743a'},   // boat house
@@ -346,7 +346,7 @@ const HOUSES={
   'house-a1':{s:5.9,floor:.36,up:1.1, w:.47,d:.37,wall:'#c8a878',roof:'#a03a34'},   // library
   'house-a2':{s:6.2,floor:.45,up:1.35,w:.41,d:.41,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
 // [style, size, tint] of the three houses in each region's town
-const TOWNS={g:[['house-g1',1],['house-g2',1],['cottage',1]],e:[['house-e1',1],['house-e2',1],['house-e2',.9,'#d8b49a']],
+const TOWNS={g:[['house-g1',1],['house-g2',1],['house-g3',1]],e:[['house-e1',1],['house-e2',1],['house-e2',.9,'#d8b49a']],
   t:[['house-t2',1],['house-t1',1],['house-t1',.94,'#ffd8b0']],l:[['house-l1',1],['house-l2',1],['house-l2',.9,'#ffe6b8']],
   d:[['house-d1',1],['house-d2',1],['house-d1',.92,'#ffb0b8']],a:[['house-a1',1],['house-a2',1],['house-a2',.92,'#ffdcc0']]};
 const houseGeos={};
