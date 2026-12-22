@@ -173,7 +173,7 @@ export function makeGather(A){
     A.solidB(best.x,best.z,1.8*S,.8*S,yaw);benches.push({id:'bench-'+n.id,node:n.id,job:'craft',x:best.x,z:best.z,fx:best.x+Math.sin(yaw)*1.25,fz:best.z+Math.cos(yaw)*1.25,yaw,g,lab,r:.6})}
 
   /* ---------- working ---------- */
-  let R=null,M0=null,work=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,spaceWas=false,slow=0,pk={berry:[-.06,.33,.27],left:false};
+  let R=null,M0=null,work=null,linger=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,spaceWas=false,slow=0,pk={berry:[-.06,.33,.27],left:false};
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
   const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench'};
@@ -212,7 +212,7 @@ export function makeGather(A){
   function*slices(t,W){if(t.job==='chop'){W.pieces=cut(W.geo,UP,footOf(t));return}
     let[up,foot]=cut(W.geo,UP,footOf(t)),list=[up];yield;for(const[n,d]of[[V(1,.25,.3),.02],[V(-.25,.2,1),0],[V(.2,1,.1),.55]]){n.normalize();const next=[];for(const g of list){next.push(...cut(g,n,d));yield}list=next.filter(g=>g.attributes.position.count>8)}W.pieces={foot,list}}
   function finish(){if(work.W.todo){for(const _ of work.W.todo);work.W.todo=null}}
-  function stop(keep){if(!work)return;const{t,W}=work;if(W.whole){scene.remove(W.whole);W.hit.geometry.dispose();if(!keep)setProp(t.id,true)}
+  function stop(keep){if(!work)return;const{t,W}=work;linger=keep&&t.job!=='pick'?{sp:work.sp,side:work.side,t:1.9}:null;if(W.whole){scene.remove(W.whole);W.hit.geometry.dispose();if(!keep)setProp(t.id,true)}
     if(t.job==='pick'){const b=plants.get(t.id);if(b)b.tug=0}ring.className='';if(!keep&&t.hp<t.max)B.gathered();work=null}
   // the hand goes for the easiest bunch to reach
   function aim(t){const b=plants.get(t.id),g=R.piv;g.updateWorldMatrix(true,false);let best=9;for(let i=0;i<13;i++){if(!b.has[i])continue;const q=g.worldToLocal(b.in_.localToWorld(b.p.fruit[i].p.clone())).divideScalar(TALL),c=Math.max(0,q.z-.3)*4+Math.abs(Math.abs(q.x)-.07)+Math.abs(q.y-.33)*.5;if(c<best){best=c;pk={berry:[Math.max(-.16,-Math.abs(q.x)),clamp(q.y,.25,.39),clamp(q.z+.01,.24,.28)],left:q.x>0,i}}}}
@@ -250,6 +250,7 @@ export function makeGather(A){
       const sp=A.key('Space');if(sp&&!spaceWas&&!A.held())press();spaceWas=sp;
       if(work&&(il>.25||A.held()||A.maze()||Math.hypot(me.x-work.sp.x,me.z-work.sp.z)>(work.st==='go'?9:1))){tail=0;stop()}   // walked off, or was taken somewhere else
       if((slow-=dt)<=0){slow=.4;if(!A.maze())tick(dt)}
+      if(linger&&((linger.t-=dt)<=0||work||il>.25))linger=null;   // the camera and the team stay a moment, to watch it fall
       if(!work)return null;const{t,sp:p,W}=work;work.at+=dt;
       if(work.st==='go'){let dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d<.05||work.at>2.5){work.st='work';me.x=p.x;me.z=p.z;me.vx=me.vz=0;return{x:0,z:0}}
         // walk around the thing, never through it
@@ -257,7 +258,7 @@ export function makeGather(A){
         me.x=W.mid.x+cx*k;me.z=W.mid.z+cz*k;return{x:(me.x-ox)/dt,z:(me.z-oz)/dt}}
       return{x:0,z:0}},
     // where the team waits while the student works: on the far side, out of the picture's way
-    seat(i){if(!work)return null;const a=work.sp.yaw+work.side*(1.1+i*.45),d=2.5+(i%2)*.9;return[work.sp.x+Math.sin(a)*d,work.sp.z+Math.cos(a)*d]},
+    seat(i){const q=work||linger;if(!q)return null;const a=q.sp.yaw+q.side*(1.1+i*.45),d=2.5+(i%2)*.9;return[q.sp.x+Math.sin(a)*d,q.sp.z+Math.cos(a)*d]},
     // the student's body: M is its model. mix moves the walking clips on
     body(M,dt,mix){if(M!==M0){M0=M;R={piv:M.piv,r:rig(M.piv,TALL)}}
       const r=R.r;r.before();mix();r.after();let s=null,give=0,job=lastJob;
@@ -281,7 +282,7 @@ export function makeGather(A){
       for(const[id,b]of plants){if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
     // after the student has moved: the button, the ring, the camera and everything that is falling
     after(dt){life(dt);look();for(const b of benches){const d=Math.hypot(b.x-me.x,b.z-me.z);b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!work}
-      camK=lerp(camK,work?1:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
+      camK=lerp(camK,work?1:linger?.55:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
       if(work&&!A.dragging()){const c=A.camYaw;A.camYaw=c+wrap(work.sp.yaw+Math.PI+work.side-c)*Math.min(1,dt*2.5)}
       const show=!!(work?work.st==='work':near),txt=!show?'':work?(work.t.job==='pick'?'Pick!':'Swing!'):near.job==='craft'?VERB.craft:`${VERB[near.job]} ${nameOf(near)}`;
       if(btn.hidden===show)btn.hidden=!show;if(show&&btn.dataset.t!==txt){btn.dataset.t=txt;btn.textContent=txt;const k=document.createElement('kbd');k.textContent='Space';btn.append(k)}
