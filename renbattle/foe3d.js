@@ -1,28 +1,40 @@
 // The Realm's monsters for its battles. Same controls as makeRen in ren3d.js.
 // Every monster is one model without stages (models/<name>.glb, the file the 3D world uses too), with all of its moves in it.
-// To add one: an entry here, one in RL_MON3D (realm-images.js) and its skills in RL_ARENA (realm-arenafx.js).
+// To add one: an entry here, one in RL_MON3D (realm-images.js), its colors in realm-foeskin.js and its skills in realm-foefx.js.
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
+import {foeSkin} from '../realm-foeskin.js';
 
 const BASE=new URL('..',import.meta.url).href;
-// moves: slash and bolt are skills 1 and 2. clip: its name in the file. beat: when it lands (seconds). after: how fast the rest plays.
-// body and top: the bones his health bar follows. hand: where his blow lands from
+// moves: slash and bolt are skills 1 and 2, ward is Cataclysm (bosses and elites). clip: its name in the file. beat: when it lands (seconds). after: how fast the rest plays.
+// body and top: the bones his health bar follows. hand: where his blow lands from. open: a second place light or breath comes from
 export const FOES={
-  treant:{moves:{slash:{clip:'swat',beat:.62,end:1.92,after:1.15},bolt:{clip:'timber',beat:1.42,end:3.3,after:1.05},hit:{end:.93},down:{end:2.6}},body:'pHip',top:'pTop',hand:'pR_Hand'}};
+  treant:{moves:{slash:{clip:'swat',beat:.62,end:1.92,after:1.15},bolt:{clip:'timber',beat:1.42,end:3.3,after:1.05},ward:{clip:'timber',beat:1.42,end:3.3,after:1.2},hit:{end:.93},down:{end:2.6}},body:'pHip',top:'pTop',hand:'pR_Hand'},
+  golem:{moves:{slash:{clip:'slam',beat:.95,end:1.95,after:1.15},bolt:{clip:'harden',beat:1.05,end:1.9,after:1.1},ward:{clip:'slam',beat:.95,end:1.95,after:1},hit:{end:.9},down:{end:2.95}},body:'gWaist',top:'gHead',hand:'gR_Hand',open:'gL_Hand'},
+  slime:{moves:{slash:{clip:'gloop',beat:.8,end:1.9,after:1.15},bolt:{clip:'splash',beat:.86,end:2.45,after:1.15},ward:{clip:'splash',beat:.86,end:2.45,after:1.15},hit:{end:.95},down:{end:2.4}},body:'sBody',top:'sHead',hand:'sR_Hand'},
+  wolf:{moves:{slash:{clip:'pounce',beat:.72,end:2.4,after:1.1},bolt:{clip:'howl',beat:.9,end:2.65,after:1.1},ward:{clip:'howl',beat:.9,end:2.65,after:1.1},hit:{end:.85},down:{end:2.2}},body:'wChest',top:'wHead',hand:'wR_FPaw',open:'wHead'},
+  drake:{moves:{slash:{clip:'whip',beat:.65,end:2.3,after:1.1},bolt:{clip:'breath',beat:.84,end:2.55,after:1},ward:{clip:'breath',beat:.84,end:2.55,after:1},hit:{end:.85},down:{end:2.2}},body:'wChest',top:'wHead',hand:'wTail4',open:'wJaw'},
+  specter:{moves:{slash:{clip:'touch',beat:.53,end:2.05,after:1},bolt:{clip:'grasp',beat:.69,end:2.4,after:1},ward:{clip:'grasp',beat:.69,end:2.4,after:1},hit:{end:.9},down:{end:2.1}},body:'pHips',top:'pHead',hand:'pR_Fing',open:'pMaw'},
+  wisp:{moves:{slash:{clip:'flicker',beat:.45,end:1.9,after:1},bolt:{clip:'glow',beat:.72,end:2.25,after:1},ward:{clip:'glow',beat:.72,end:2.25,after:1},hit:{end:.9},down:{end:1.8}},body:'qCore',top:'qCore',whole:1,hand:'qCore'},
+  owl:{moves:{slash:{clip:'storm',beat:.46,end:2.3,after:1},bolt:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},ward:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},hit:{end:.9},down:{end:1.6}},body:'pBody',top:'pHead',hand:'pR_W4',open:'pL_W4'}};
 const files={};
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}
 
-export async function makeFoe(name){
-  const D=FOES[name],M=D.moves,F=await load(name),root=new THREE.Group(),o=skelClone(F.scene);root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
+// the model in the colors of a region, made once; everyone of that kind shares it. The battle's lights are stronger than the world's, so the tint is darker
+const skins={},DIM={golem:.85,owl:1.15};
+const skin=(name,F,reg)=>{const k=name+reg;if(!skins[k])foeSkin(THREE.Color,skins[k]=skelClone(F.scene),name,reg,DIM[name]||.9);return skins[k]};
+
+export async function makeFoe(name,reg=''){
+  const D=FOES[name],M=D.moves,F=await load(name),root=new THREE.Group(),o=skelClone(skin(name,F,reg));root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
   const bone=n=>o.getObjectByName(n),hand=bone(D.hand),mx=new THREE.AnimationMixer(o),A={};for(const c of F.clips)A[c.name]=mx.clipAction(c);
   let cur=null,curName='idle',onDone=null;
   function start(name,fade){const m=M[name],a=A[name==='idle'?'pose':m&&m.clip||name];if(!a)return;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
-  const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),
+  const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),whole:!!D.whole,open:D.open?bone(D.open):null,
     play(name,{fade=.18,then='idle',done}={}){onDone=M[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},
     get name(){return curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // his moves already face the team

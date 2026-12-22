@@ -365,13 +365,16 @@ const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?3`;
 })();
 
 /* ---------- monsters with a 3D model ----------
-   They stand on the field the way the champions do (realm-fig3d.js, renbattle/foe3d.js), with the skills of their own arena page.
+   They stand on the field the way the champions do (realm-fig3d.js, renbattle/foe3d.js), with the skills of their own arena page (realm-foefx.js).
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
-const RL_MON3D={treant:{tall:252,view:[800,480,390,436]}};
+const RL_MON3D={treant:{tall:252,view:[800,480,390,436]},golem:{tall:236,view:[410,355,180,325]},slime:{tall:170,view:[390,310,200,258]},wolf:{tall:194,view:[460,310,310,272]},
+  drake:{tall:213,view:[500,300,292,254]},specter:{tall:218,view:[370,305,248,270]},wisp:{tall:215,view:[400,380,268,342]},owl:{tall:205,view:[345,330,198,298]}};
+// the region a battle is in decides a monster's color; without a region (tower, arena) his element does
+function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
 const isFoe=id=>id.startsWith('m:');
 function rlMonBody(u){const D=RL_MON3D[u.id],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
-  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}" role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
+  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeReg(u.el)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}" role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js. Without 3D the painted monster stands in.
 function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.RlFig3d&&RlFig3d.pic(cv);if(!unit)return;
   if(!F){if(!rlArtWaiting(cv)){const D=box.dataset;box.outerHTML=rlMonSVG(D.id.slice(2),D.el,D.big==='2',{stage:true,elite:D.big==='1'})}return}

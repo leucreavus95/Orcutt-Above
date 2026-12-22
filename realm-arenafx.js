@@ -3,7 +3,8 @@
    A champion built for the 3D arena has skills of their own there: how they move and what flies, not only the body's
    swing. This file plays them on the battlefield, with the same pictures, timing and sizes as each arena page.
    Used while the 3D figure is on the field; otherwise the battle plays its usual effects.
-   To add a champion: an entry in RL_ARENA, keyed by art id, with one function for each skill. Monsters are 'm:' and their name.
+   To add a champion: an entry in RL_ARENA, keyed by art id, with one function for each skill. Monsters are 'm:' and their name
+   (the treant's skills are here, everyone else's in realm-foefx.js).
    Loaded after realm-images.js; rlbPlay (realm-battle.js) calls rlArenaSkill.
    ================================================================ */
 
@@ -26,7 +27,7 @@ function fxFloor(){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.quer
   const W=Math.round(VFX.W),H=Math.round(VFX.H);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H}return fxFloorCv.getContext('2d')}
 // an effect that lives `life` seconds at 1x speed; draw(c, u, dt, t) gets its age from 0 to 1. floor: drawn behind the fighters
 function fxAdd(life,delay,draw,end,floor){const sp=vSp();let t=-(delay||0);
-  const it={step(dt,c){t+=dt*sp;if(t<0)return;const u=Math.min(1,t/life);let k=c;if(floor)k=fxFloor();if(k)draw(k,u,dt*sp,t);if(u>=1){this.done=true;fxFloorOn.delete(it);if(end)end()}}};
+  const it={step(dt,c){t+=dt*sp;if(t<0)return;const u=Math.min(1,t/life);let k=c;if(floor)k=fxFloor();if(k){k.save();draw(k,u,dt*sp,t);k.restore()}if(u>=1){this.done=true;fxFloorOn.delete(it);if(end)end()}}};
   if(floor){if(!fxFloorOn.size)VFX.items.unshift({step(){const f=fxFloor();if(f)f.clearRect(0,0,VFX.W,VFX.H);if(!fxFloorOn.size)this.done=true}});fxFloorOn.add(it)}
   VFX.items.push(it)}
 const fxLater=(s,f)=>fxAdd(.001,s,()=>{},f);
@@ -69,10 +70,11 @@ const fxDir=u=>u.side?-1:1,fxAfter=(after,uid,f)=>after.some(x=>x.k==='fx'&&x.f=
 const fxOthers=(e,after)=>[...new Set(after.filter(x=>x.k==='hit'&&!x.dot&&x.u!==e.u&&!e.t.includes(x.u)).map(x=>x.u))].map(fxSpot).filter(Boolean);
 const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).filter(Boolean);
 // He runs to the target, strikes, turns around and runs home, like in the arena. Ends when the blow lands (`lead` seconds after the
-// swing starts; the swing starts `early` seconds before he is there). reach: how far from the target he stops, in metres.
-async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',back='run',after=.5}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),q=fxSpot(tgt);if(!spr||!a||!q)return null;
+// swing starts; the swing starts `early` seconds before he is there). reach: how far from the target he stops, in metres; own: in his
+// own metres only, for a move that leaps an exact way.
+async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',back='run',after=.5,own=false}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),q=fxSpot(tgt);if(!spr||!a||!q)return null;
   const d=fxDir(u),up=matchMedia('(max-aspect-ratio:1/1)').matches?'--py':'--y',far=id=>.86+(parseFloat(document.getElementById('rlu-'+id).style.getPropertyValue(up))-55)*.005,sc=far(tgt)/far(uid);
-  const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),dx=q.x-d*(reach*a.m*sc*.7+reach*q.m*.3)-a.x,dy=q.y+q.h*.02-a.y;
+  const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),dx=q.x-d*reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)-a.x,dy=q.y+q.h*.02-a.y;
   const time=Math.max(.42,Math.min(.75,Math.hypot(dx,dy)/a.m/5.5)),sp=vSp();
   const go=(on,s,ease)=>{for(const x of[spr,shadow]){x.style.transition=`transform ${s/sp}s ${ease}`;x.style.transformOrigin=x===spr?'50% 100%':'50% 50%';x.style.transform=on?`translate(${dx}px,${dy}px) scale(${sc})`:'translate(0px,0px) scale(1)'}};
   ring.style.visibility='hidden';unit.style.zIndex=120;void spr.offsetWidth;F.loop(uid,run);go(true,time,'linear');

@@ -59,7 +59,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,true)}return F}
+  if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}return F}
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
 function crown(root,bone,alone){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
   root.traverse(o=>{if(!o.isSkinnedMesh)return;const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=alone?null:p.parent)if(p===bone){own.add(i);break}});if(!own.size)return;

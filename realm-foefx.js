@@ -1,0 +1,180 @@
+/* ================================================================
+   ORCUTT ABOVE · THE REALM · the 3D monsters' skills in Realm battles
+   Same idea and same tools as realm-arenafx.js (loaded just before this): what flies, bursts and glows when a monster strikes,
+   with the timing of its arena page. Its body moves are in renbattle/foe3d.js.
+   Each monster has two skills; bosses and elites have a third, Cataclysm (foeCata), which looks like their element.
+   ================================================================ */
+
+/* ---------- colors: they follow the region, like the monster's own (realm-foeskin.js) ---------- */
+const FOE_GOO={g:['#4f9a20','#a6dc5a','#2b5c10'],e:['#c23a18','#ff9a5a','#6e1808'],t:['#1b83ab','#7fdcf0','#0a4660']};
+const FOE_BREATH={e:['#fff0a0','#ff8a1c','#c81e08'],t:['#e4fbff','#38b8e8','#0b5f9a'],l:['#ffffff','#ffe27a','#d99a1e'],s:['#ffffff','#bfe6ff','#6fa9d6']};
+const FOE_GHOST={t:'#6fe6ee',l:'#ffe58a',d:'#b98aff',s:'#cfeeff',a:'#ffc070'},FOE_WISP={t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200'};
+const FOE_WIND={g:'#a8f0b8',l:'#ffe08a',d:'#c99bff',s:'#cfeeff'},FOE_FEATHER={g:['#1f8a4e','#8fd8a8'],l:['#b97a12','#ffdf8f'],d:['#7a2cb4','#d0a4ff'],s:['#2a68b4','#bfe0ff']};
+const foeCol=(map,u,any)=>map[rlFoeReg(u.el)]||map[any];
+// a soft light of any color; pale: how white its heart is
+function fxTone(col,pale=.75){const k=col+pale;if(!FX_DOT[k]){const n=parseInt(col.slice(1),16),c=[n>>16,n>>8&255,n&255],h=c.map(v=>Math.round(v+(255-v)*pale));fxDot(k,[[0,`rgba(${h},1)`],[.35,`rgba(${c},.85)`],[1,`rgba(${c},0)`]])}return k}
+const foeRgba=(col,a)=>{const n=parseInt(col.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+
+/* ---------- tools ---------- */
+// a soft puff that flies off and fades. add: it shines
+function foePuff(p,size,{vx=0,vy=0,life=.5,col,pale=.5,add=true,grow=1.1,a=.85,slow=.6}={}){let x=p.x,y=p.y;const k=fxTone(col,pale);
+  fxAdd(life,0,(c,u,dt)=>{x+=vx*dt*(1-u*slow);y+=vy*dt*(1-u*slow);if(add)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*(.6+grow*u),{a:a*(1-u)})})}
+function foeBlast(p,n,m,speed,col){fxGlow(fxTone(col),p,1.3*m,.25);for(let i=0;i<n;i++){const a=i*2.4,v=speed*vR(.5,1.2)*m;foePuff(p,vR(.2,.42)*m,{vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-.25*speed*m,life:vR(.35,.6),col,pale:vR(.2,.8)})}}
+// light that hangs in the air behind a hand, a tail or a mouth. lines: how many, side by side
+function foeTrail(uid,d,m,dur,col,{delay=0,w=.14,open=false,lines=1,keep=.2}={}){const H=[];fxAdd(dur+keep,delay,(c,u,dt,t)=>{const p=t<dur&&fxHand(uid,d,open);if(p)H.unshift([p.x,p.y,t]);while(H.length&&t-H[H.length-1][2]>keep)H.pop();if(H.length<2)return;
+  // a smooth curve through the places it was, as a ribbon that thins out toward the oldest
+  const P=[];for(let i=0;i<H.length-1;i++){const a=H[Math.max(0,i-1)],b=H[i],e=H[i+1],f=H[Math.min(H.length-1,i+2)];for(let k=0;k<1;k+=.2)P.push([0,1,2].map(n=>.5*(2*b[n]+(e[n]-a[n])*k+(2*a[n]-5*b[n]+4*e[n]-f[n])*k*k+(3*b[n]-a[n]-3*e[n]+f[n])*k*k*k)))}
+  if(P.length<3)return;const N=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y)||1;return[-y/l,x/l]});
+  for(let j=0;j<lines;j++)for(const[k,col2,al]of[[1,col,.6],[.4,'#ffffff',.85]]){const o=(j-(lines-1)/2)*.1*m;c.globalAlpha=al;c.fillStyle=col2;c.beginPath();const at=(i,s)=>{const f=1-i/(P.length-1),r=w*m*.5*k*f*Math.min(1,i*.5+.2)/(lines>1?2:1);c.lineTo(P[i][0]+o*.5+N[i][0]*r*s,P[i][1]+o+N[i][1]*r*s)};for(let i=0;i<P.length;i++)at(i,1);for(let i=P.length-1;i>=0;i--)at(i,-1);c.fill()}})}
+// three claw marks ripped across a body. turn: their slant
+function foeClaws(p,size,{turn=.7,flip=1,col='#ffffff',life=.42,delay=0,n=3}={}){fxAdd(life,delay,(c,u)=>{const g=Math.min(1,u/.3),a=u<.35?1:1-(u-.35)/.65;c.translate(p.x,p.y);c.scale(flip,1);c.rotate(turn);
+  for(let i=0;i<n;i++){const y=(i-(n-1)/2)*size*.24,L=size*(i===(n-1)/2?1:.84),x0=-L/2,x1=x0+L*g,w=size*.055*(1-.5*u);const blade=(k,s)=>{c.globalAlpha=a*k;c.fillStyle=s;c.beginPath();c.moveTo(x0,y);c.quadraticCurveTo((x0+x1)/2,y-size*.12-w*k*1.6,x1,y);c.quadraticCurveTo((x0+x1)/2,y-size*.12+w*k*1.6,x0,y);c.fill()};blade(1.7,foeRgba(col,.35));blade(1,col);blade(.5,'#ffffff')}})}
+const foeDust=(p,size,o)=>fxCloud('crag-dust',p,size,{life:.55,a:.7,...o});
+const foeStones=(p,n,m,o)=>{const L=CRAG_ROCK.map(k=>fxTint(k,'#b9b2a6')||k);fxBits(L,{x:p.x,y:p.y-.1*m},n,m,{out:[.8,2.4],up:[1.6,3.4],size:[.08,.17],life:[.6,1],floor:p.y,...o})};
+const foeAims=e=>e.t.map(fxSpot).filter(Boolean);
+
+/* ---------- the golem ---------- */
+// Slam: he charges in and brings both fists down; the ground splits under the target
+async function golSlam(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.7,early:.12,after:.85});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.2,0);
+  treCrack(p,1.9*m,2.2);fxRing(p,1.7,.5,'#fff0cf',m);foeDust({x:p.x,y:p.y-.1*m},1.1*m);for(const s of[-1,1])foeDust({x:p.x+s*.5*m,y:p.y},.7*m,{delay:.04});foeStones(p,14,m);rlbShake(true);R.home();await rlbDelay(110);return true}
+// Harden: he knocks his fists together twice, then stands like a rock
+async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m;if(!a)return false;RlFig3d.move(u.uid,1,lead);
+  const knock=n=>()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(!r||!l)return;const p=fxMix(r,l,.5);foeStones({x:p.x,y:p.y+.1*m},n,m,{size:[.05,.11],floor:a.y});fxGlow('gold',p,.6*m,.2);rlbShake(false)};fxLater(.38,knock(5));fxLater(.7,knock(8));
+  await rlbDelay(lead*1000);fxRing(a,1.8,.7,'#ffe0a0',m);fxRing(a,1.2,.7,'#ffe0a0',m,.12);fxGlow('gold',{x:a.x,y:a.y-.6*m},2.2*m,.55);foeDust({x:a.x-.6*m,y:a.y},.8*m);foeDust({x:a.x+.6*m,y:a.y},.8*m);rlbShake(false);
+  // stones lift off the ground around him, and snap onto his body
+  for(let i=0;i<9;i++){const w=i/9*6.283,n=rlRand(CRAG_ROCK),im=fxTint(n,'#b9b2a6')||n,s=vR(.14,.24)*m,r0=vR(0,6);fxAdd(.95,i*.02,(c,k)=>{const g=fxEase(Math.min(1,k/.55)),z=k>.6?fxEase((k-.6)/.4):0,r=(.95-.65*z)*m;fxPic(c,im,a.x+Math.cos(w+k*2)*r,a.y-(.1+.75*g)*m+Math.sin(w+k*2)*r*FX_FLAT*(1-z),s*Math.min(1,k*6),{r:r0+k*4,a:k>.9?(1-k)*10:1})})}
+  await rlbDelay(300);return true}
+
+/* ---------- the slime ---------- */
+// a lump of goo in an arc that lands as a flat splat
+function gooBlob(a,b,size,up,C,{time=.42,delay=0,onHit}={}){let hit=false;const life=time+.55;fxAdd(life,delay,(c,u,dt,t)=>{const k=Math.min(1,t/time);let x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k-up*4*k*(1-k),w=.95,h=1.05;if(k<1&&size>14&&k>.08)for(const n of[1,2]){const z=Math.max(0,k-n*.07);gooDrop(c,a.x+(b.x-a.x)*z,a.y+(b.y-a.y)*z-up*4*z*(1-z),size*(.5-.15*n),1,1,C)}
+  if(k>=1){if(!hit){hit=true;if(onHit)onHit()}const s=(t-time)/.55;w=1+.9*Math.min(1,s*5);h=.32;c.globalAlpha=s>.5?(1-s)*2:1}gooDrop(c,x,y,size,w,h,C)})}
+function gooDrop(c,x,y,s,w,h,C){c.fillStyle=C[2];c.beginPath();c.ellipse(x,y,s*w*.56,s*h*.56,0,0,6.283);c.fill();c.fillStyle=C[0];c.beginPath();c.ellipse(x-s*.02,y-s*h*.04,s*w*.48,s*h*.47,0,0,6.283);c.fill();c.fillStyle=C[1];c.beginPath();c.ellipse(x-s*w*.16,y-s*h*.2,s*w*.16,s*h*.1,-.5,0,6.283);c.fill()}
+const gooDrops=(p,n,m,r,C)=>{for(let i=0;i<n;i++){const a=vR(0,6.283),l=r*vR(.5,1.1)*m;gooBlob(p,{x:p.x+Math.cos(a)*l,y:p.y+Math.sin(a)*l*FX_FLAT},vR(.07,.16)*m,vR(.3,.65)*m,C,{time:vR(.35,.5)})}};
+// sticky goo on the floor
+function gooPuddle(p,r,C,life=2.4,delay=0){const f=vR(0,6);fxAdd(life,delay,(c,u,dt,t)=>{const g=1-Math.exp(-t*12),k=r*g*(u>.75?1-(u-.75)*1.4:1);c.globalAlpha=Math.min(1,(1-u)*4);
+  const shape=(s,col,o)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<=36;i++){const a=i/36*6.283,q=k*s*(1+.13*Math.sin(a*3+f)+.08*Math.sin(a*7+f)),x=p.x+Math.cos(a)*q+o*k,y=p.y+Math.sin(a)*q*FX_FLAT+o*k*FX_FLAT;i?c.lineTo(x,y):c.moveTo(x,y)}c.fill()};shape(1.06,C[2],0);shape(.96,C[0],-.01);c.globalAlpha*=.6;c.fillStyle=C[1];c.beginPath();c.ellipse(p.x-k*.35,p.y-k*.12,k*.28,k*.06,-.1,0,6.283);c.fill()},null,true)}
+// Gloop: he hops in and flops on the target; the goo sticks
+async function sliGloop(u,e){const C=foeCol(FOE_GOO,u,'g'),R=await fxRunIn(u,e.t[0],0,{reach:1.35,own:true,lead:.7,early:.1,after:.8});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,0);
+  gooPuddle(p,.85*m,C);gooDrops({x:p.x,y:p.y-.25*m},14,m,1,C);fxRing(p,1.3,.45,C[1],m);rlbShake(false);R.home();await rlbDelay(110);return true}
+// Split Splash: he swells up, bursts, and a lump of him lands on everyone
+async function sliSplash(u,e){const T=foeAims(e),a=fxSpot(u.uid),C=foeCol(FOE_GOO,u,'g'),lead=.86;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
+  const s={x:a.x,y:a.y-.65*a.m};fxRing(a,2,.5,C[1],a.m);gooDrops(s,9,a.m,1.2,C);rlbShake(false);T.forEach((q,i)=>gooBlob(s,{x:q.x,y:q.y-.1*q.m},.42*q.m,(1+.12*i)*q.m,C,{time:.46,delay:i*.03,onHit(){gooPuddle(q,.62*q.m,C,2);gooDrops({x:q.x,y:q.y-.2*q.m},7,q.m,.7,C);if(!i)rlbShake(true)}}));
+  await rlbDelay(500);return true}
+
+/* ---------- the wolf ---------- */
+// Pounce: he gallops in, leaps claws first, tears twice across the target and bites
+async function wolPounce(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.75,own:true,lead:.62,early:.05,after:1.35});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.72);
+  const bits=(n,y)=>vfxPuff(fxAt(q,d,-.12,y),n,m);
+  foeClaws(p,1.05*m,{flip:d});bits(10,.8);fxRing(q,1.1,.4,'#fff0cf',m);rlbShake(true);fxLater(.1,()=>foeClaws({x:p.x,y:p.y-.05*m},.9*m,{flip:-d,turn:.85}));
+  for(const t of[.2,.32,.44])fxLater(t,()=>{bits(3,.9);rlbShake(false)});fxLater(.56,()=>{foeClaws({x:p.x,y:p.y+.05*m},.8*m,{flip:d,turn:.4});bits(8,.8)});
+  R.home();await rlbDelay(110);return true}
+const vfxPuff=(p,n,m)=>{for(let i=0;i<n;i++)vfxP({x:p.x,y:p.y,vx:vR(-1.8,1.8)*m,vy:-vR(.2,2)*m,ay:5*m,life:vR(.35,.7),s:vR(2,4.5),c:rlRand(['#ffe9c0','#ffffff','#e8c98a']),glow:false})};
+// Howl: rings of sound leave his mouth and the whole pack answers
+async function wolHowl(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.9;if(!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
+  const call=(r)=>{const p=fxHand(u.uid,d,true),m=a.m;if(!p)return;for(let i=0;i<3;i++)fxAdd(.7,i*.07,(c,k)=>{const s=(.1+r*1.25*k)*m;c.globalAlpha=.95*(1-k);c.strokeStyle=i%2?'#fff6d8':'#ffd36a';c.lineWidth=Math.max(1.5,.05*m*(1-k*.6));c.translate(p.x+d*(.12+.7*k)*m,p.y-(.1+1.1*k)*m);c.rotate(d*.55);c.beginPath();c.ellipse(0,0,s,s*.42,0,0,6.283);c.stroke()});fxRing(a,1.2+r,.8,'#ffe7a0',m)};
+  call(.4);fxLater(.36,()=>call(.55));fxLater(.72,()=>call(.7));
+  T.forEach((q,i)=>fxLater(.15+i*.08,()=>{fxGlow('ember',{x:q.x,y:q.y-.55*q.m},1.5*q.m,.6);for(let k=0;k<9;k++)foePuff({x:q.x+vR(-.45,.45)*q.m,y:q.y-vR(0,.5)*q.m},vR(.08,.16)*q.m,{vy:-vR(.8,1.7)*q.m,life:vR(.5,.9),col:'#ff7a3a',pale:.6,grow:.2})}));
+  await rlbDelay(420);return true}
+
+/* ---------- the drake ---------- */
+// Tail Whip: he charges in, spins once, and the tail comes round like a club
+async function draWhip(u,e){const s=fxSpot(u.uid),R=await fxRunIn(u,e.t[0],0,{reach:1.45,own:true,lead:.6,early:.05,after:1.25});if(!R||!s)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.6);
+  foeTrail(u.uid,d,m,.3,'#ffe9c0',{w:.36,keep:.3});vfxPuff(p,22,m);fxRing(q,1.4,.4,'#fff0cf',m);foeDust({x:q.x,y:q.y-.05*m},.9*m);foeStones(q,6,m,{size:[.05,.1]});rlbShake(true);R.home();await rlbDelay(110);return true}
+// Breath: he rears up, fills his chest and pours fire (or water, frost, light) over the whole team
+async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.84,reg=rlFoeReg(u.el),C=foeCol(FOE_BREATH,u,'e');if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);
+  for(let t=.3;t<lead;t+=.06)fxLater(t,()=>{const p=fxHand(u.uid,d,true);if(p)foePuff({x:p.x+d*vR(.1,.5)*a.m,y:p.y+vR(-.3,.3)*a.m},.14*a.m,{vx:-d*.8*a.m,life:.25,col:C[1]})});
+  await rlbDelay(lead*1000);rlbShake(false);foeDust(a,.9*a.m);
+  // a stream to each of them, out of his mouth: white hot at first, dark at the end
+  const K=C.map((c,i)=>fxTone(c,[.7,.3,.05][i])),shine=reg!=='t'&&reg!=='s',dur=.98;let owed=0,n=0;fxAdd(dur,0,(c0,u0,dt)=>{owed+=dt*Math.min(190,80+T.length*30);const p=fxHand(u.uid,d,true);if(!p)return;while(owed>1){owed--;const q=T[n++%T.length],b={x:q.x-d*vR(-.35,.45)*q.m,y:q.y-vR(.05,.95)*q.m},o={x:p.x+d*.05*a.m,y:p.y+vR(-.03,.03)*a.m},s=vR(.75,1.15)*q.m,h=vR(.4,.55);
+    fxAdd(h,0,(c,k)=>{const x=fxMix(o,b,1-Math.pow(1-k,1.4)),z=s*(.3+.95*k),al=Math.min(1,k*8)*Math.pow(1-k,.55),f=k<.3?0:Math.min(1,(k-.3)/.45);fxPic(c,FX_DOT[K[1]],x.x,x.y,z,{a:al*(1-f)});fxPic(c,FX_DOT[K[2]],x.x,x.y,z*1.1,{a:al*f*.9});if(k<.75){if(shine)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[K[0]],x.x,x.y,z*.85,{a:al*.6*(1-k/.75)})}})}});
+  await rlbDelay(420);T.forEach((q,i)=>fxLater(i*.05,()=>{if(reg==='t')kaiSplash(q,.8,q.m,4);else if(reg==='s')arloShards({x:q.x,y:q.y-.5*q.m},6,q.m);else if(reg==='l')fxSparks('gold',{x:q.x,y:q.y-.5*q.m},12,q.m);else{renBurst({x:q.x,y:q.y-.4*q.m},q.m*.8);renBurn(q,.8)}}));rlbShake(true);await rlbDelay(60);return true}
+
+/* ---------- the specter ---------- */
+// Chill Touch: right claw, left claw, then he clamps on and drinks the warmth out of the target
+async function speTouch(u,e){const G=foeCol(FOE_GHOST,u,'d'),s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.55,own:true,lead:.48,early:.05,after:1.45});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.85);
+  foeTrail(u.uid,d,m,.16,G,{lines:3});foeClaws(p,.95*m,{flip:d,col:G});vfxPuff(p,8,m);rlbShake(false);fxLater(.23,()=>{foeClaws(p,.95*m,{flip:-d,col:G,turn:.6});vfxPuff(p,8,m);rlbShake(false)});
+  // warm light streams out of the target, into his mouth
+  for(let t=.45;t<.82;t+=.018)fxLater(t,()=>{const a={x:q.x+vR(-.25,.25)*m,y:q.y-vR(.4,1.15)*m},via={x:a.x-d*vR(.2,.5)*m,y:a.y-vR(.2,.6)*m},k0=fxTone(G,vR(.4,.9)),r=vR(.1,.2)*m;fxAdd(.36,0,(c,k)=>{const b=fxHand(u.uid,d,true)||a,x=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,r*(1.2-.7*k),{a:Math.min(1,k*6)*.9})})});
+  fxLater(.45,()=>fxAdd(.7,0,(c,k)=>{c.globalAlpha=.55*Math.sin(Math.PI*k);fxPic(c,FX_DOT[fxTone('#cfe9f5',.5)],q.x,q.y-.6*m,1.7*m,{a:.55*Math.sin(Math.PI*k)})}));
+  fxLater(.85,()=>{arloShards({x:p.x,y:p.y},9,m,.12);fxRing(q,1.3,.45,G,m);rlbShake(true)});R.home();await rlbDelay(110);return true}
+// a giant hand that bursts out of a dark pool under someone, clenches, and sinks back. t runs from .68, as in his arena
+const foeSs=(a,b,x)=>fxEase(Math.min(1,Math.max(0,(x-a)/(b-a))));
+function graveHand(q,G,delay,onUp){const m=q.m,F=[0,1,2,3,4].map(i=>({a:i/5*6.283+.35,s:vR(.9,1.1)}));let up1=false;
+  fxAdd(1.62,delay,(c,u,dt,t)=>{const op=foeSs(0,.42,t)*(1-foeSs(1.3,1.56,t)),r=.74*m*op;if(op<=0)return;const g=c.createRadialGradient(0,0,r*.2,0,0,r);g.addColorStop(0,'rgba(6,4,14,.96)');g.addColorStop(.8,'rgba(10,7,22,.92)');g.addColorStop(1,'rgba(10,7,22,0)');c.translate(q.x,q.y);c.scale(1,FX_FLAT+.04);c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,6.283);c.fill();c.globalAlpha=.75+.25*Math.sin(t*18);c.strokeStyle=G;c.lineWidth=.045*m;c.beginPath();c.arc(0,0,r*.93,0,6.283);c.stroke()},null,true);
+  // the fingers behind the target are drawn behind it
+  for(const back of[true,false])fxAdd(1.62,delay,(c,u,dt,t)=>{const T=t+.68,up=foeSs(1.24,1.36,T),cl=foeSs(1.36,1.52,T),dn=foeSs(1.7,1.9,T);if(T<1.22||T>1.92)return;if(!up1&&up>.3){up1=true;if(onUp)onUp()}const y0=-1.25*(1-up)-1.3*dn;c.lineCap='round';c.lineJoin='round';
+    F.forEach((f,i)=>{const a=f.a+.5*cl,z=Math.sin(a);if((z<0)!==back)return;const J=[-.42+.3*cl*f.s+cl*.04*Math.sin(T*46+i*2),.12+.62*cl*f.s,.28+.75*cl*f.s];let r=.5,y=y0,w=0;const P=[[r,y]];[.42,.34,.36].forEach((l,j)=>{w+=J[j];r-=l*Math.sin(w);y+=l*Math.cos(w);P.push([r,y])});
+      const S=P.map(([r,y])=>({x:q.x+Math.cos(a)*r*m,y:q.y-y*m+z*r*m*FX_FLAT,h:y})),W=[.19,.16,.13,.004];
+      // a glowing rim, the dark flesh, and a lighter edge on the side the light comes from
+      for(const pass of[0,1,2])for(let j=0;j<3;j++){let A=S[j],B=S[j+1];if(B.h<=0)continue;const cut=A.h<0;if(cut)A=fxMix(A,B,-A.h/(B.h-A.h));const g=pass?0:.03*m,sh=pass===2?-W[j]*.24*m:0,k0=pass===2?W[j]*.3*m:W[j]*m+g*2,k1=pass===2?W[j+1]*.3*m:W[j+1]*m+g*2,n=Math.atan2(B.y-A.y,B.x-A.x)+1.571,x=Math.cos(n),y=Math.sin(n);
+        c.fillStyle=pass===2?(j===2?G:'#4a3f66'):pass?(j===2?'#0f0a1a':'#1d1729'):G;c.globalAlpha=pass===2?.8:1;c.beginPath();c.moveTo(A.x+x*k0/2+sh,A.y+y*k0/2);c.lineTo(B.x+x*k1/2+sh,B.y+y*k1/2);c.lineTo(B.x-x*k1/2+sh,B.y-y*k1/2);c.lineTo(A.x-x*k0/2+sh,A.y-y*k0/2);c.fill();
+        if(pass<2&&j<2){c.beginPath();c.arc(B.x,B.y,k1*.6,0,6.283);c.fill()}}})},null,back)}
+// Grave Grasp: he drives his claws into the ground, and giant hands burst up under everyone
+async function speGrasp(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),G=foeCol(FOE_GHOST,u,'d'),lead=.66;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
+  for(const o of[false,true]){const p=fxHand(u.uid,d,o);if(p&&!o){foeDust({x:p.x,y:a.y},.6*a.m);foeStones({x:p.x,y:a.y},6,a.m,{size:[.05,.1]})}}rlbShake(false);
+  T.forEach((q,i)=>graveHand(q,G,i*.05,()=>{treCrack(q,1.3*q.m,1.2);foeStones(q,7,q.m,{size:[.06,.12]});foeDust(q,.45*q.m,{life:.35});rlbShake(!i)}));fxLater(1.08,()=>fxRing(a,3.4,.6,G,a.m));
+  await rlbDelay(830);return true}
+
+/* ---------- the wisp ---------- */
+// Flicker: he slams in like a wrecking ball, swings back, and comes again, bursting open in fire
+async function wisFlicker(u,e){const G=foeCol(FOE_WISP,u,'a'),s=fxSpot(u.uid);if(!s)return false;const wake=(t0,t1)=>{for(let t=t0;t<t1;t+=.02)fxLater(t,()=>{const p=fxHand(u.uid,fxDir(u));if(p)foePuff({x:p.x+vR(-.2,.2)*s.m,y:p.y+vR(-.25,.25)*s.m},vR(.25,.45)*s.m,{vy:-.4*s.m,life:.4,col:G})})};
+  const R=await fxRunIn(u,e.t[0],0,{reach:1.5,own:true,lead:.42,early:.02,after:1.3});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,.65);wake(.3,.5);
+  foeBlast(p,9,m,1.3,G);vfxPuff(p,10,m);rlbShake(false);fxLater(.5,()=>{foeBlast(p,24,m,2.5,G);fxRing(q,2,.5,G,m);foeDust(q,.9*m);foeStones(q,8,m,{size:[.05,.11]});rlbShake(true)});R.home();await rlbDelay(110);return true}
+// Glow: his shell opens and three slow waves of light heal his allies
+async function wisGlow(u,e){const T=foeAims(e),a=fxSpot(u.uid),G=foeCol(FOE_WISP,u,'a'),lead=.72;if(!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);const m=a.m,k0=fxTone(G,.55);
+  const wave=()=>{fxRing(a,3.4,.95,G,m);fxAdd(.7,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],a.x,a.y-.75*m,(1.2+3*u)*m,{a:.5*(1-u)})});
+    for(const q of T)for(let i=0;i<5;i++)fxAdd(vR(.8,1.2),vR(0,.2),(()=>{const x=q.x+vR(-.5,.5)*q.m,s=vR(.06,.11)*q.m;return(c,u)=>{const y=q.y-(.05+1.1*u)*q.m,z=s*Math.sin(Math.PI*u)*1.4;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x,y,z*3,{a:.6});c.globalCompositeOperation='source-over';c.globalAlpha=Math.sin(Math.PI*u);c.fillStyle='#fff';c.beginPath();c.moveTo(x,y-z);c.lineTo(x+z*.55,y);c.lineTo(x,y+z);c.lineTo(x-z*.55,y);c.fill()}})())};
+  wave();fxLater(.4,wave);fxLater(.8,wave);await rlbDelay(450);return true}
+
+/* ---------- the owl ---------- */
+// a feather like a blade, pointing right
+const FOE_QUILL={};function foeQuill(C){const k=C[0];if(FOE_QUILL[k])return FOE_QUILL[k];const c=document.createElement('canvas');c.width=160;c.height=48;const x=c.getContext('2d'),half=(s,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(156,24);x.quadraticCurveTo(110,24+s*20,50,24+s*18);x.lineTo(44,24+s*9);x.lineTo(34,24+s*16);x.lineTo(14,24+s*9);x.lineTo(4,24);x.fill()};
+  x.lineJoin='round';half(-1,C[1]);half(1,C[0]);x.strokeStyle='#f4fff8';x.lineWidth=3;x.beginPath();x.moveTo(4,24);x.lineTo(150,24);x.stroke();return FOE_QUILL[k]=c}
+// feathers that drift down
+const foeShed=(p,n,m,C)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.3,.3)*m,y:p.y+vR(-.3,.3)*m,vx:vR(-1.2,1.2)*m,vy:-vR(0,1.3)*m,ay:1.6*m,drag:.94,life:vR(.9,1.6),s:vR(.05,.09)*m,c:rlRand(C),shape:'leaf',vr:vR(-6,6),glow:false})};
+// Feather Storm: each wing throws a volley of blades, then he comes talons first
+async function owlStorm(u,e){const C=foeCol(FOE_FEATHER,u,'g'),W=foeCol(FOE_WIND,u,'g'),R=await fxRunIn(u,e.t[0],0,{reach:1.75,own:true,lead:.44,early:.02,after:1.7});if(!R)return false;const{q,d}=R,m=q.m,im=foeQuill(C);
+  const volley=open=>{const p=fxHand(u.uid,d,open);if(!p)return;for(let i=0;i<8;i++){const a={x:p.x+vR(-.1,.1)*m,y:p.y+vR(-.25,.25)*m},b=fxAt(q,d,vR(-.15,.1),vR(.3,1.1)),an=Math.atan2(b.y-a.y,(b.x-a.x)*d);
+    fxShot(im,a,b,.14*m,{time:.17,delay:i*.014,ax:.9,trail:x=>foePuff(x,.1*m,{life:.18,col:W,grow:0,a:.5}),onHit(){vfxPuff(b,1,m);fxAdd(.75,0,(c,k)=>fxPic(c,im,b.x,b.y+Math.max(0,k-.55)**2*2.5*m,.14*m,{ax:.9,d,r:an,a:Math.min(1,(1-k)*4)}))}})}};
+  volley(false);fxLater(.26,()=>volley(true));fxLater(.2,()=>rlbShake(false));fxLater(.46,()=>rlbShake(false));
+  const p=fxAt(q,d,-.1,.85);[.77,.9,1.04].forEach((t,i)=>fxLater(t,()=>{foeClaws({x:p.x,y:p.y+(i-1)*.08*m},.9*m,{flip:i%2?-d:d,col:W,turn:[.7,.9,.45][i]});vfxPuff(p,6,m);foeShed(p,3,m,C);rlbShake(i===2)}));R.home();await rlbDelay(240);return true}
+// a whirlwind. path(t): where its foot is and how big it is (size 1 is 1.75 m tall); [x, y, size, opacity] or null
+function foeTwister(m,dur,path,col,C){const H=1.75,rad=y=>.13+.5*Math.pow(y/H,1.3),B=Array.from({length:12},(_,i)=>({y:vR(.15,1.6),a:vR(0,6.3),s:vR(9,14),o:vR(1.05,1.4),c:C[i%C.length]}));
+  for(const back of[true,false]){let r=0;fxAdd(dur,0,(c,u,dt,t)=>{const P=path(t);r+=dt*13;if(!P||P[2]<=.02||P[3]<=0)return;const[x,y,s,a]=P,k=s*m;c.lineCap='round';
+    if(!back){const g=c.createLinearGradient(x-.6*k,0,x+.6*k,0);g.addColorStop(0,foeRgba(col,.42));g.addColorStop(.35,foeRgba(col,.12));g.addColorStop(.65,foeRgba(col,.12));g.addColorStop(1,foeRgba(col,.42));c.globalAlpha=a;c.fillStyle=g;c.beginPath();for(let i=0;i<=8;i++){const h=i/8*H;c.lineTo(x-rad(h)*k,y-h*k)}for(let i=8;i>=0;i--){const h=i/8*H;c.lineTo(x+rad(h)*k,y-h*k)}c.fill()}
+    for(let j=0;j<13;j++){const h=.05+j/12*(H-.05),w=rad(h)*(1+.05*Math.sin(r+j)),f=r*(1.25-.03*j)+j*1.9;for(let n=0;n<2;n++){const a0=f+n*3.14,L=1.9;c.strokeStyle=(j+n)%3?col:'#ffffff';c.lineWidth=Math.max(1,(.022+.016*(j%3))*k);
+      // only the part of the stroke on this side of the funnel
+      let on=false;c.beginPath();for(let i=0;i<=10;i++){const q=a0+L*i/10,z=Math.sin(q);if((z<0)!==back){on=false;continue}const px=x+Math.cos(q)*w*k,py=y-h*k+z*w*k*FX_FLAT;on?c.lineTo(px,py):c.moveTo(px,py);on=true}c.globalAlpha=a*(back?.45:.8);c.stroke()}}
+    for(const b of B){b.a+=b.s*dt*.5;const z=Math.sin(b.a);if((z<0)!==back)continue;const w=rad(b.y)*b.o;c.save();c.globalAlpha=a;c.translate(x+Math.cos(b.a)*w*k,y-b.y*k+z*w*k*FX_FLAT);c.rotate(b.a*1.5);c.fillStyle=b.c;c.beginPath();c.ellipse(0,0,.1*k,.035*k,0,0,6.283);c.fill();c.restore()}},null,back)}}
+// lifted off the ground, spun and dropped
+function foeLift(q,h,time=.62){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),n=el&&el.querySelector('.rlb-spr');if(!n)return;F.knock(q.uid);const y=-h*q.m,s=vSp();
+  n.animate([{translate:'0px 0px',easing:'cubic-bezier(.2,.6,.4,1)'},{translate:`${.06*q.m}px ${y}px`,offset:.4},{translate:`${-.06*q.m}px ${y*.9}px`,offset:.7,easing:'ease-in'},{translate:'0px 0px'}],{duration:time*1000/s});
+  fxLater(time,()=>{foeDust(q,.7*q.m);foeStones(q,3,q.m,{size:[.05,.09]});if(!F.down(q.uid))F.idle(q.uid,.25)})}
+// Cyclone: he spins a whirlwind up around himself and throws it through the whole team
+async function owlCyclone(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),W=foeCol(FOE_WIND,u,'g'),C=foeCol(FOE_FEATHER,u,'g'),lead=1.4;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);
+  // it runs from the front of the team to the back
+  const Q=[...T].sort((x,y)=>d*(x.x-y.x)),m=a.m,n=Q.length,go=.3,step=.2,way=t=>{if(t<=0)return[a,a,0];if(t<go)return[a,Q[0],t/go];const i=Math.min(n-1,Math.floor((t-go)/step)),k=(t-go)/step-i;return i<n-1?[Q[i],Q[i+1],Math.min(1,k)]:[Q[i],Q[i],0]},end=go+step*(n-1)+.55;
+  const born=lead-.72;fxLater(born,()=>foeTwister(m,.72+end,t=>{const g=foeSs(0,.68,t),z=t-.72,[p,q,k]=way(z),x=fxMix(p,q,k),out=foeSs(end-.35,end,z);return[x.x,x.y+.04*m,g*(1+.35*out)*(z>0?1+.15*Math.min(1,z/go):1),g*(1-out)]},W,C));
+  await rlbDelay(lead*1000);rlbShake(false);fxRing(a,2.2,.5,W,m);foeShed({x:a.x,y:a.y-.8*m},8,m,C);Q.forEach((q,i)=>fxLater(go+i*step-.04,()=>{foeLift(q,.42);foeDust(q,.6*q.m);rlbShake(false)}));
+  await rlbDelay((go+step*(n-1)*.5+.15)*1000);return true}
+
+/* ---------- Cataclysm: the third skill of bosses and elites ----------
+   He plays one of his own moves; what comes up under everyone is his element. The ground warns them first. */
+const FOE_CATA={
+  fire(q,i){const m=q.m;fxGlow('fire',{x:q.x,y:q.y-.3*m},2.6*m,.35);renBurst({x:q.x,y:q.y-.3*m},m*1.15,true);fxRing(q,2,.5,'#ff8a3a',m);foeStones(q,6,m);
+    for(let t=0;t<.75;t+=.035)fxLater(t,()=>{const a=vR(0,6.283),r=vR(.05,.42);renFlame({x:q.x+Math.cos(a)*r*m,y:q.y+Math.sin(a)*r*m*FX_FLAT},vR(.8,1.35)*m*(1-t*.5),vR(.4,.6),.9*m,0,Math.sin(a)<0)})},
+  water(q,i,reg){const m=q.m;if(reg==='s'){for(let k=0;k<5;k++){const a=k/5*6.283+.4,s=Math.sin(a);arloIce({x:q.x+Math.cos(a)*.52*m,y:q.y+s*.52*m*FX_FLAT},vR(.75,1.15)*m,m,{delay:k*.03,tilt:Math.cos(a)*.35,floor:s<0,flip:k%2>0})}fxRing(q,1.9,.5,'#cfeeff',m);return}
+    kaiSplash(q,1.75,m,12);for(const s of[-1,1])fxLater(.08,()=>kaiSplash({x:q.x+s*.45*m,y:q.y+.04*m},1,m,4));fxFlat('kai-ring',q,.4*m,2*m,{life:.8})},
+  wind(q){const m=q.m;foeTwister(m,1,t=>[q.x,q.y+.04*m,1.05*foeSs(0,.2,t)*(1+.3*foeSs(.7,1,t)),1-foeSs(.7,1,t)],'#b8e08a',['#3f6b2a','#5d8a34','#7a5a34','#a8c860']);treLeaves({x:q.x,y:q.y-.3*m},14,m,1.2);foeLift(q,.4,.7)},
+  light(q){const m=q.m,top=0,k=fxTone('#ffe27a',.8);fxAdd(.85,0,(c,u)=>{const w=(u<.12?u/.12:1-Math.pow((u-.12)/.88,2))*.62*m,h=q.y-top;if(w<=0)return;c.globalCompositeOperation='lighter';const g=c.createLinearGradient(q.x-w,0,q.x+w,0);g.addColorStop(0,'rgba(255,200,80,0)');g.addColorStop(.3,'rgba(255,214,110,.6)');g.addColorStop(.5,'rgba(255,252,232,.95)');g.addColorStop(.7,'rgba(255,214,110,.6)');g.addColorStop(1,'rgba(255,200,80,0)');c.fillStyle=g;c.fillRect(q.x-w,top,w*2,h);fxPic(c,FX_DOT[k],q.x,q.y,2.4*w,{flat:.45})});fxSparks('gold',{x:q.x,y:q.y-.1*m},22,m,{speed:3,life:.8,g:1});fxRing(q,2.1,.6,'#ffe9a8',m);fxRing(q,1.3,.6,'#ffffff',m,.1)},
+  dark(q){const m=q.m;for(let i=0;i<9;i++)nyxPuff(q.x+vR(-.3,.3)*m,q.y-(.1+i*.17)*m,vR(.7,1.05)*m,vR(.6,.95),i*.025);nyxCut(q.x,q.y-.65*m,1.5*m);nyxCut(q.x,q.y-.65*m,1.5*m,{flip:true,delay:.1});fxRing(q,2,.55,'#b98aff',m);treCrack(q,1.5*m,1.4)}};
+const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
+  wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
+async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+  await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
+  fxRing(a,3.2,.6,RL_EL[u.el].c,a.m);foeDust(a,1.1*a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
+  T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
+
+Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
+  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
