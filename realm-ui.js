@@ -176,7 +176,7 @@ function rl3dData(){
   const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
     npc:rl3dHero('cinder',1),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
-    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,team:p.team.map(id=>{const lv=p.heroes[id]?p.heroes[id].lv:1;return Object.assign({id:id+'@'+crStage(lv)},rl3dHero(id,lv))}),teamKey:p.team.map(id=>id+(p.heroes[id]?p.heroes[id].lv:'')).join(),pos:p.pos,wpos:p.wpos||null},
+    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,look:lookOf(eq),pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
 }
@@ -216,7 +216,8 @@ function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.
   if(html!==RL3.panelKey){RL3.panelKey=html;RL3.panel.innerHTML=html}rlHudSync()}
 function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById('rl3d')?'block':'none'}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
-  if(!/^(Key[WASDQEF]|Arrow|Shift)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow'))e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+  if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene
+  if(!/^(Key[WASDQEF]|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
   if(!onRealm){if(RL3.stop)RL3.stop();return}
@@ -419,7 +420,7 @@ function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel')
   if(!b.math&&ov)ov.remove();
   if(b.res){el.classList.remove('skillbar');el.innerHTML=rlbResult(b);if(!STILL)el.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   el.classList.add('skillbar');
-  if(b.math){const m=b.math,html=`<div class="rlb-math"><div class="rlb-mh"><p class="rl-kicker">Power up ${esc(m.sk.n)}</p><div class="rlb-clock" role="timer" aria-label="Seconds left"><b class="num" id="rlb-ms">${m.secs}</b><span>seconds left</span></div><div class="rlb-mt"><i id="rlb-mt" style="width:100%"></i></div></div><div class="q"><small>${esc(m.q.topic)}</small>${mathHTML(m.q.q)}</div><div class="choices">${m.q.choices.map((c,i)=>`<button class="choice" data-a="rlbAns" data-v="${i}"><kbd>${i+1}</kbd><span>${mathHTML(esc(c))}</span></button>`).join('')}</div><p class="muted"><b class="good">Right:</b> ${Math.round((RL_QA.right-1)*100)}% stronger, and your next turn comes sooner. <b class="bad">Wrong:</b> half power, no harmful effects, and your next turn comes later. <b>Out of time:</b> half power only.</p></div>`;
+  if(b.math){const m=b.math,html=`<div class="rlb-math"><div class="rlb-mh"><p class="rl-kicker">Power up ${esc(m.sk.n)}</p><div class="rlb-clock" role="timer" aria-label="Seconds left"><b class="num" id="rlb-ms">${m.secs}</b><span>seconds left</span></div><div class="rlb-mt"><i id="rlb-mt" style="width:100%"></i></div></div><div class="rlb-mg"><div class="q"><small>${esc(m.q.topic)}</small>${mathHTML(m.q.q)}</div><div class="choices">${m.q.choices.map((c,i)=>`<button class="choice" data-a="rlbAns" data-v="${i}"><kbd>${i+1}</kbd><span>${mathHTML(esc(c))}</span></button>`).join('')}</div><p class="muted rlb-note"><b class="good">Right:</b> ${Math.round((RL_QA.right-1)*100)}% stronger, and your next turn comes sooner. <b class="bad">Wrong:</b> half power, no harmful effects, and your next turn comes later. <b>Out of time:</b> half power only.</p><rl-pad k="b${m.t0}"></rl-pad></div></div>`;
     // the question floats over the battlefield, so nothing below has to be scrolled to
     if(stage){const sheet=innerWidth<=700;if(!ov){ov=document.createElement('div');ov.id='rlb-mathov';ov.className='rlb-mathov'+(sheet?' sheet':'');(sheet?document.body:stage).appendChild(ov)}if(ov.dataset.k!==String(m.t0)){ov.dataset.k=String(m.t0);ov.innerHTML=html}
       el.innerHTML=`<div class="rlb-hint wide"><b>⚡ ${esc(m.sk.n)}</b><span>Answer the question on the battlefield to make it stronger.</span></div>`}
@@ -770,9 +771,10 @@ const REALM_TCHANGE={
 .rlb-skills .rlb-sk:first-child .tip{left:0;transform:translate(0,4px)}.rlb-skills .rlb-sk:first-child:hover .tip,.rlb-skills .rlb-sk:first-child.on .tip,.rlb-skills .rlb-sk:first-child:focus-visible .tip{transform:none}
 .rlb-skills .rlb-sk:last-child .tip{left:auto;right:0;transform:translate(0,4px)}.rlb-skills .rlb-sk:last-child:hover .tip,.rlb-skills .rlb-sk:last-child.on .tip,.rlb-skills .rlb-sk:last-child:focus-visible .tip{transform:none}
 .rlb-mathov{position:absolute;inset:0;z-index:400;display:grid;place-items:center;padding:14px;background:rgba(10,8,16,.55);backdrop-filter:blur(2px);animation:rlbOvIn .18s ease-out}
-.rlb-mathov .rlb-math{width:min(560px,100%);max-height:100%;overflow:auto;background:#1a1721f2;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;box-shadow:0 20px 50px -20px #000}
+.rlb-mathov .rlb-math{width:min(1040px,100%);max-height:100%;overflow:auto;background:#1a1721f2;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;box-shadow:0 20px 50px -20px #000}
 .rlb:has(.rlb-mathov) .rlb-panel{visibility:hidden}
-.rlb-mathov .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rlb-mathov .rlb-math>.muted{font-size:13px;margin:0}
+.rlb-mathov .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rlb-note{font-size:13px;margin:0}
+.rlb-mg{display:grid;grid-template:"q p" auto "c p" auto "n p" 1fr/minmax(0,1fr) minmax(0,1.15fr);gap:10px 14px}.rlb-mg>.q{grid-area:q}.rlb-mg>.choices{grid-area:c}.rlb-mg>.rlb-note{grid-area:n}.rlb-mg>rl-pad{grid-area:p;min-height:380px}
 .rlb-sk.ic{padding-left:64px}.rlb-sk.ic .rl-skic{position:absolute;left:8px;top:50%;transform:translateY(-50%)}
 .rlb-sk.ic kbd{left:42px;top:auto;bottom:4px;transform:none;width:16px;height:16px;font-size:9.5px;background:#0f0c14d9}
 .rlb-sk.cd .rl-skic{filter:grayscale(.85) brightness(.7)}
@@ -791,8 +793,8 @@ const REALM_TCHANGE={
 .rlb-mh[data-t=low] .rlb-clock b{animation:rlTick 1s ease-in-out infinite}@keyframes rlTick{50%{transform:scale(1.14)}}
 .rlb-mt{grid-column:1/-1;height:12px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}.rlb-mt i{display:block;height:100%;background:var(--tc)}
 .rlb-verdict{font-family:var(--display);font-size:26px;line-height:1.1;margin:0}
-@media(max-height:500px){.rlb-mathov .rlb-math{gap:7px;padding-bottom:8px}.rlb-mathov .rlb-mh{padding:8px 14px 4px;gap:4px 12px}.rlb-clock b{font-size:28px}.rlb-mt{height:8px}.rlb-mathov .rlb-math .q{font-size:23px;padding:8px}.rlb-mathov .q small{margin-bottom:3px;font-size:11px}.rlb-mathov .choices{grid-template-columns:repeat(4,1fr)}.rlb-mathov .choice{font-size:20px;padding:8px 4px;min-height:44px}.rlb-mathov .choice kbd{display:none}.rlb-verdict{font-size:20px}}
-@media(max-width:700px) and (min-height:501px){.rlb-mathov .choices:has(.frac){grid-template-columns:1fr 1fr}}
+@media(max-height:500px){.rlb-mathov .rlb-math{gap:7px;padding-bottom:8px}.rlb-mathov .rlb-mh{padding:8px 14px 4px;gap:4px 12px}.rlb-clock b{font-size:28px}.rlb-mt{height:8px}.rlb-mathov .rlb-math .q{font-size:23px;padding:8px}.rlb-mathov .q small{margin-bottom:3px;font-size:11px}.rlb-mathov .choices{grid-template-columns:1fr 1fr}.rlb-mg{gap:7px 10px}.rlb-mg>rl-pad{min-height:0;--ph:120px}.rlb-mathov .choice:has(.frac){padding:3px}.rlb-note{font-size:11.5px;line-height:1.25}.rlb-mathov .choice{font-size:20px;padding:8px 4px;min-height:44px}.rlb-mathov .choice kbd{display:none}.rlb-verdict{font-size:20px}}
+@media(max-width:700px) and (min-height:501px){.rlb-mg{grid-template:"q" auto "p" auto "c" auto "n" auto/minmax(0,1fr)}.rlb-mg>rl-pad{min-height:0;--ph:clamp(110px,100vh - 590px,260px)}.rlb-mathov.sheet .rlb-math{max-height:94vh}.rlb-mathov .choices{grid-template-columns:1fr 1fr}.rlb-mathov .choice{padding:12px 8px}}
 .rlb-res{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}.rlb-res h2{font-size:56px}
 .rl-ritems{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.rl-ritem{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 14px;min-width:90px;animation:rlReveal .5s both}.rl-ritem.gear{border-left:3px solid #6f6a7a}.rl-ritem.gear.rare{border-left-color:#4aa8ff}.rl-ritem.gear.epic{border-left-color:#b970ff}.rl-ritem.gear.legendary{border-left-color:#ff8a1f}
 @media(prefers-reduced-motion:reduce){.rl *{animation:none!important;transition:none!important}}

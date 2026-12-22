@@ -1,0 +1,80 @@
+"use strict";
+/* ================================================================
+   THE KEEPER'S WORKSHOP: a side quest that teaches gathering,
+   crafting, putting gear on and cooking, one step at a time.
+   Also here: side quests the student can follow. The marker in the
+   world, the box in the corner and the journal then show that quest
+   instead of the main story (p.st.follow holds its key).
+
+   Bram gives the quest once the student has his tools, and points to
+   the Miller's Secret before that. Saved in p.st.side.craft:
+     s     1 while it runs     g     what has been gathered {chop, mine, pick}
+     gift  Bram's materials are in the store      c   the piece that was made
+     worn  a champion wears it                    cook a meal is made
+   Loaded after realm-meals.js.
+   ================================================================ */
+Object.assign(RL_TALK,{
+ tools:[['miller','My windmill is turning again, thanks to you. But I lost something on the way out of it.'],['miller','There are footprints in the flour outside. Follow them, and you can keep what you find.']],
+ shop:[['miller','Good tools want to be used. Cut a tree, break a rock and pick a bush, then meet me at the workbench in the village.'],['miller','I will show you how to make gear that is stronger than anything a monster leaves behind. Ready?']],
+ shopwear:[['miller','Look at that. You made it, so it carries your name.'],['miller','One more thing, Keeper. Nobody fights well on an empty stomach. Bring berries and a little firewood to the campfire.']],
+ shopdone:[['miller','Now you know all I know. Every land has its own wood, ore and plants, and its own gear to make from them.'],['miller','Wear two, four or six pieces of one set and they help each other. And the big bosses drop something rare. Keep it for your best pieces.']]});
+RL_SIDE.craft={n:'The Keeper’s Workshop',d:['Bram wants to show you how to craft your own gear. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:600,gems:30,tomes:1},open:p=>rlHasTools(p)};
+
+/* ---------- the steps ---------- */
+const RL_BRAM=[RL_N.g0.x-20,RL_N.g0.y+14],RL_GIFT={wood:30,ore:30,plant:33},RL_GIFTPART=3,RL_GIFTGOLD=400;   // enough for any one Thornwood piece
+const RL_JOBOF={wood:'chop',ore:'mine',plant:'pick'};
+const rlCraftQ=p=>{const q=rlSt(p).side.craft;return q&&q.s&&!q.done?q:null};
+// what to do now: d is the text, go is what the marker looks for in the world (realm-gather.js, guide)
+function rlCraftStep(p){const q=rlCraftQ(p),g=q.g,left=['chop','mine','pick'].filter(k=>!g[k]),of=`${4-left.length} of 3. `;
+  if(left.length)return{k:'gather',go:left[0],d:of+{chop:'Chop down a tree. Walk up to it and press F. Press F again when the ring closes for a clean hit.',mine:'Mine a rock. Walk up to it and press F, then time your hits.',pick:'Pick a bush. Walk up to it and press F.'}[left[0]]};
+  if(!q.c)return{k:'craft',go:'bench',d:q.gift?'Choose a piece at the workbench and press Craft. Bram left you enough for any one of them.':'Go to the workbench in Orcutt Village. Bram has left something there for you.'};
+  if(!q.worn)return{k:'wear',go:'bench',d:'Put your new piece on a champion. Press C, pick a champion, then tap an empty gear place.'};
+  if(!q.cook){const M=RL_MEAL.g,x=M.need.find(x=>rlMatHave(p,x.k)<x.n);
+    return x?{k:'food',go:RL_MAT[x.k].t==='wood'?'chop':'pick',d:`${RL_MAT[x.k].t==='wood'?'Chop a tree for firewood':'Pick bushes for berries'}: you have ${rlMatHave(p,x.k)} of ${x.n}.`}:{k:'cook',go:'fire',d:'Cook a berry pie at the campfire in Orcutt Village.'}}
+  return{k:'eat',go:'fire',d:'Eat a berry pie before your next fight. Press I and open Meals.'}}
+function rlCraftGo(p){const st=rlSt(p);st.side.craft={s:1,g:{}};st.follow='craft';rlSave(ui.sId);rl3dPush()}
+// called after anything that could finish a step
+function rlTeach(p){const q=rlCraftQ(p);if(!q)return;const was=JSON.stringify(q);
+  // a piece that was sold or broken down again counts as learned, so the quest can't get stuck
+  if(q.c&&!q.worn){const g=p.gear.find(x=>x.i===q.c);if(!g||rlOwner(p,g.i)){q.worn=1;rlScene('shopwear')}}
+  if(q.worn&&q.cook&&(q.ate||!rlMeals(p).g)){q.done=1;if(rlSt(p).follow==='craft')delete rlSt(p).follow;rlScene('shopdone');rlSidePay(p,'craft')}
+  if(JSON.stringify(q)===was)return;rlSave(ui.sId)}
+// scenes wait until the window that is open has closed, so nothing covers what the student is doing
+const rlTeachShow=()=>setTimeout(()=>{rl3dPush();if(RLSC.q.length&&!RLSC.on&&!rlUI().modal)rlSceneShow()},0);
+
+const _rlCraftDoneL=rlCraftDone;rlCraftDone=function(p,ok){const g=_rlCraftDoneL(p,ok),q=rlCraftQ(p);if(g&&q&&!q.c&&['chop','mine','pick'].every(k=>q.g[k])){q.c=g.i;rlTeachShow()}return g};
+const _rlCookDoneL=rlCookDone;rlCookDone=function(p,ok){const o=_rlCookDoneL(p,ok),q=rlCraftQ(p);if(o&&q&&q.worn){q.cook=1;rlTeachShow()}return o};
+const _rlEatL=rlEat;rlEat=function(p,m){const r=_rlEatL(p,m),q=rlCraftQ(p);if(r&&q&&q.cook)q.ate=1;return r};
+// Bram's materials wait at the workbench
+const _rlBenchL=rlBench;rlBench=function(){const p=P_(),q=rlCraftQ(p),R=rlUI();
+  if(!q||q.gift||rlCraftStep(p).k!=='craft'||p.bench)return _rlBenchL();
+  q.gift=1;for(const t in RL_GIFT){const k=rlRegMat('g',t);p.store[k]=(p.store[k]||0)+RL_GIFT[t]}for(const k of RL_REGPART.g)p.mat[k]=(p.mat[k]||0)+RL_GIFTPART;p.gold+=RL_GIFTGOLD;rlSave(ui.sId);_rlBenchL();
+  if(R.modal&&R.modal.t==='craft'){R.modal.reg='g';R.modal.note=`Bram left you ${RL_GIFTGOLD} gold and enough materials for any one piece. Choose one and press Craft.`;render()}rlTeachShow()};
+// every button in the Realm can finish a step: putting gear on, selling it, eating
+for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModalClose','rlMenuClose']){const f=REALM_ACTIONS[k];if(f)REALM_ACTIONS[k]=function(...a){const r=f.apply(this,a),p=P_();if(p&&rlCraftQ(p)){rlTeach(p);rlTeachShow()}return r}}
+
+/* ---------- following a side quest ---------- */
+// where a side quest is right now, for the marker
+const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,
+  lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?null:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys};   // while searching, the clue is all they get
+function rlSideNow(p,k){rlTideClues(p);const Q=RL_SIDE[k],st=rlSt(p),S1=k==='craft'&&rlCraftQ(p)?rlCraftStep(p):null;
+  return{n:Q.n,d:S1?S1.d:Q.d[Math.min((st.side[k]||{}).s?1:0,Q.d.length-1)],at:Q.at,xy:RL_SIDEXY[k]&&RL_SIDEXY[k](p,st)||undefined,go:S1?S1.go:undefined,side:k}}
+const _rlNextL=rlNext;rlNext=function(p){const k=rlSt(p).follow;return k&&!rlTut(p)&&RL_SIDE[k]&&rlSideOpen(p,k)?rlSideNow(p,k):_rlNextL(p)};
+Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE[d.v])st.follow=d.v;else delete st.follow;rlSave(ui.sId);rl3dPush();if(d.v)rlMenuClose();else render()}});
+const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
+
+/* ---------- Bram, and the bridge to the 3D world ---------- */
+RL_SPOTS.push((p,st,add)=>{if(!p.clr.g1||rlTut(p))return;add('bram',RL_BRAM,'npc',{svg:rl3dSvg('c-miller',()=>rlCastSVG('miller')),label:'Bram',hot:!rlCraftQ(p)&&(rlSideOpen(p,'craft')||rlSideOpen(p,'miller')&&!(st.side.miller||{}).s&&st.follow!=='miller')})});
+const rlShopAsk=p=>rlScene('shop',{opts:[['Show me',()=>rlCraftGo(p)],['Later',()=>{}]]});
+// he only stops the student when he has something to give; otherwise he just says a line in passing
+RL_TOUCH.bram=(p,st)=>{const t=x=>({ok:false,msg:`Bram: “${x}”`});if(rlCraftQ(p))return t(rlCraftStep(p).d.replace(/^\d of 3\. /,''));
+  if(rlSideOpen(p,'craft'))rlShopAsk(p);
+  else if(rlSideOpen(p,'miller')&&st.follow!=='miller'&&!(st.side.miller||{}).s)rlScene('tools',{end:()=>{st.follow='miller';rlSave(ui.sId);rl3dPush()}});
+  else return t(rlSideOpen(p,'miller')?'Follow the footprints by my windmill.':p.food?'That smells good. A fed team is a strong team.':'The workbench is all yours, Keeper.');
+  rlSceneShow();return{ok:true}};
+// the cellar gives the tools, and Bram goes straight on to what they are for
+const _rlSidePayL=rlSidePay;rlSidePay=function(p,k){_rlSidePayL(p,k);if(rlSt(p).follow===k)delete rlSt(p).follow;if(k==='miller'&&rlSideOpen(p,'craft')&&!rlCraftQ(p))rlShopAsk(p)};
+const _rlDataL=rl3dData;rl3dData=function(){const d=_rlDataL(),p=P_(),N=rlNext(p);d.story.npc=d.story.npc.filter(q=>q.k!=='miller'||!!rlTut(p));if(N.go)d.story.next.go=N.go;d.story.folk=[RL_TUTP.odette,RL_BRAM];return d};
+const _rlBridgeL=rl3dBridge;rl3dBridge=function(){_rlBridgeL();const W=window.__rlWorld,give=W.gather,done=W.gathered;let last=null;
+  W.gather=(k,n)=>{if(RL_MAT[k]&&RL_JOBOF[RL_MAT[k].t])last=RL_JOBOF[RL_MAT[k].t];return give(k,n)};
+  W.gathered=id=>{const p=P_(),q=p&&rlCraftQ(p);if(q&&id&&last)q.g[last]=1;done(id);if(q&&id)rlTeachShow()}};

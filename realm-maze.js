@@ -3,11 +3,12 @@
    side of the 3D world (realm3d.html) so the same student, team,
    camera and controls are used. This file makes what every labyrinth
    shares: the outline, walls, gates, map and packs. What is special
-   about each one is in its own file (realm-mazegale.js, realm-mazeforge.js). What is open, beaten or found is
+   about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612220716';
-import {FORGE} from './realm-mazeforge.js?v=202612220716';
+import {GALE} from './realm-mazegale.js?v=202612220720';
+import {FORGE} from './realm-mazeforge.js?v=202612220720';
+import {GROTTO} from './realm-mazetide.js?v=202612220720';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -40,7 +41,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   const walk=(x,z)=>floorAt(x,z)<0&&!(H.hole&&H.hole(x,z));
   const stone=A.tiled(LOOK.stone,'paving',2.6,{flatShading:true}),wallM=A.tiled(LOOK.stone,'paving',2.6,{arc:1}),floor=A.tiled(LOOK.floor,LOOK.ground||'paving',4.6),slab=mat(LOOK.slab,{flatShading:true}),iron=mat('#3a3f48');
   const leafTex=new THREE.TextureLoader().load(LOOK.top);leafTex.colorSpace=THREE.SRGBColorSpace;leafTex.wrapS=leafTex.wrapT=THREE.RepeatWrapping;leafTex.anisotropy=4;
-  const leaf=new THREE.MeshLambertMaterial({map:leafTex,vertexColors:true});
+  const leaf=new THREE.MeshLambertMaterial({map:leafTex,color:new THREE.Color(...(LOOK.tint||[1,1,1])),vertexColors:true});
   [stone,wallM,leaf,iron].forEach(A.seeThrough);
   const geo=L=>{const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(L.n,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(L.u,2));if(L.c.length)q.setAttribute('color',new THREE.Float32BufferAttribute(L.c,3));q.setIndex(L.i);return q},list=()=>({p:[],n:[],u:[],c:[],i:[]});
   // cut a big mesh into squares, so only the ones in view are drawn
@@ -64,6 +65,9 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   // a strip of rows along a ring. rows: [how far into the wall, height, normal out, normal up, shade]. uv: world units per 1 of uv; size: where the picture repeats
   const sweep=(L,Q,rows,uv,size)=>{const n=Q.length,k=Math.max(1,Math.round(Q.len/size/uv))*size/Q.len,b=L.p.length/3,R=rows.length;for(let i=0;i<=n;i++){const[x,z,gx,gz,s]=Q[i%n],u=(i===n?Q.len:s)*k;for(const[d,y,no,nu,c]of rows)vert(L,x+gx*d,y,z+gz*d,-gx*no,nu,-gz*no,u,(y-d*.8)/uv,c)}
     for(let i=0;i<n;i++)for(let j=0;j<R-1;j++){const a=b+i*R+j,c=a+R;Q.flip?L.i.push(a,a+1,c,a+1,c+1,c):L.i.push(a,c,a+1,a+1,c,c+1)}};
+  // the sides of a hole cut into the floor: f is above 0 in the hole. They lean out a little on the way down.
+  const bank=(L,f,x0,z0,x1,z1)=>{for(const ring of grid((x,z)=>Math.max(f(x,z),floorAt(x,z)-.9),x0,z0,x1,z1,.4).rings(0)){const n=ring.length,k=L.p.length/3;let s=0;for(let i=0;i<=n;i++){const[x,z]=ring[i%n],[u,v]=ring[(i+1)%n],[p,q]=ring[(i+n-1)%n],nx=v-q,nz=-(u-p),l=Math.hypot(nx,nz)||1;
+        for(const y of[0,-2.4])vert(L,x-(y?-.25:0)*nx/l,y,z-(y?-.25:0)*nz/l,nx/l,.2,nz/l,s/2.4,y/2.4);s+=Math.hypot(u-x,v-z)}for(let i=0;i<n;i++){const a=k+i*2,q=ring[i],r=ring[(i+1)%n];if(Math.hypot(q[0]-r[0],q[1]-r[1])<1)L.i.push(a,a+1,a+2,a+2,a+1,a+3)}}};   // a line cut off by the edge of the search is not closed across the floor
   const hedgeBox=(w,h,d,x,y,z)=>{const q=new THREE.BoxGeometry(w,h,d),a=q.attributes.position,n=q.attributes.normal,u=q.attributes.uv;for(let i=0;i<a.count;i++){const X=a.getX(i)+x,Y=a.getY(i)+y,Z=a.getZ(i)+z;n.getY(i)?u.setXY(i,X/2.2,Z/2.2):u.setXY(i,(n.getX(i)?Z:X)/2.2,Y/2.2)}
     q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(a.count*3).fill(.8),3));return G(q,leaf,x,y,z)};
   const HEDGE=[[.06,WALL-.14,.95,-.3,.42],[-.1,WALL+.06,1,.1,.62],[-.08,WALL+.24,.8,.6,.85],[.12,WALL+.38,.35,.94,.98],[.5,WALL+.42,.05,1,1.05]];
@@ -88,7 +92,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     const post={rough:join([block(1.16,.46,1.16,0,.23,0,.06),block(.9,2.3,.9,0,1.5,0,.05)]),cut:join([cell(block(.96,.52,.96,0,2.82,0,.05),128,384,256,128),cell(block(1.22,.28,1.22,0,3.2,0,.06),0,384,128,128),cell(new THREE.ConeGeometry(.8,.3,4).rotateY(Math.PI/4).translate(0,3.47,0),384,384,128,128)])};
     return{post,frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(...(LOOK.cut||[1.75,1.72,1.8]))})),iron:A.seeThrough(iron)}})();
 
-  const K={A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
+  const K={A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
     const R=A.seed('maze'+id);
     for(const k in M.rooms){[M.rooms[k].x,M.rooms[k].y]=LAY[k];MAPS[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(H.plan)H.plan(k,c,x,y)}))}
@@ -113,7 +117,8 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
       for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1)}
-      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);(H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
+      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL-.2,.3,THICK-.05,.7,2.2);   // the second sheet closes gaps in sharp corners
+      (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
     Z.raise(!!M.st.crack);
     // posts on both sides of the way into each room, but none at a secret one, where they would be a hint
@@ -215,7 +220,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   return{Z,enter,leave,step,walk,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},mid,roomAt}}
 
 /* all labyrinths behind one door: whatever is asked goes to the one the student is in */
-export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs={g6:GALE,e6:FORGE};let cur=null;
+export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs={g6:GALE,e6:FORGE,t6:GROTTO};let cur=null;
   const get=id=>all[id]||(all[id]=oneMaze(A,makePack,defs[id]));
   return{enter(id,at){if(cur&&cur.on&&cur!==get(id))cur.leave();cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
     walk:(x,z)=>!!cur&&cur.walk(x,z),high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top}}}
