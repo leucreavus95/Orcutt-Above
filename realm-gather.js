@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612222110';
-import {makeForge} from './realm-forge.js?v=202612222110';
-import {signPost} from './realm-village.js?v=202612222110';
-import {makeCook} from './realm-cook.js?v=202612222110';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612222114';
+import {makeForge} from './realm-forge.js?v=202612222114';
+import {signPost} from './realm-village.js?v=202612222114';
+import {makeCook} from './realm-cook.js?v=202612222114';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -276,7 +276,10 @@ export function makeGather(A){
     start:o=>!smith.on&&!cook.on&&(o.kind==='cook'?cook:smith).start(o),finish:r=>at_().finish(r),press:()=>at_().press(),end:()=>{smith.end();cook.end()},drive:(dt,il)=>at_().drive(dt,il),use:()=>at_().use(),body:(...a)=>at_().body(...a),after(dt,r){smith.after(dt,r);cook.after(dt,r)}};
   // the nearest thing for a quest step: a job, the workbench or the campfire, in the first land unless go names another ('mine:e:iron', 'bench:e'). It stays on one thing until that is gone or another is much closer
   let led=null;
-  function guide(want){const[go,reg='g',ore]=want.split(':');if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node===reg+'0')||(go==='bench'&&benches.find(b=>b.node[0]===reg))||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
+  // 'fight:e:golem,wolf' is the nearest of those monsters that is about, 'fight:e' any of them
+  function guide(want){const[go,reg='g',ore]=want.split(':');
+    if(go==='fight'){let w=null,d=1e9;for(const q of A.wild){if(q.r!==reg||q.off||A.monAt(q.key).rest||ore&&!ore.split(',').includes(q.m.id))continue;const l=Math.hypot(q.x-me.x,q.z-me.z);if(l<d){d=l;w=q}}return w?[w.x,w.z]:null}
+    if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node===reg+'0')||(go==='bench'&&benches.find(b=>b.node[0]===reg))||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
   const api={guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
