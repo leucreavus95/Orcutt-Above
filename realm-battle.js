@@ -127,11 +127,11 @@ function vfxAura(x,y,col,up){for(let i=0;i<10;i++)vfxP({x:x+vR(-34,34),y:y+(up?v
 // Where each fighter's feet go, in percent of the unit area: [x, y] on a wide screen, then [x, y] on an upright phone.
 // The list follows team order: front row first (nearest the enemy), then the back row. Enemies are the mirror image.
 const RL_FORM={
-  1:[[32,78,28,70]],
-  2:[[27,92,32,86],[38,60,26,60]],
-  3:[[28,95,34,94],[40,59,34,61],[15,76,15,77]],
-  4:[[27,97,35,97],[39,59,33,65],[11,88,14,82],[21,54,14,51]],
-  boss:[[74,84,73,84],[60,55,60,53],[57,97,60,100],[91,56,87,52]]};
+  1:[[33,74,29,68]],
+  2:[[30,88,32,84],[40,62,28,61]],
+  3:[[30,93,34,92],[41,62,34,62],[18,76,17,76]],
+  4:[[30,95,35,95],[41,62,34,64],[15,84,15,80],[25,60,17,56]],
+  boss:[[72,82,72,82],[61,60,61,57],[57,95,60,94],[87,61,85,56]]};
 function rlUnitPos(B,u){const side=B.side[u.side],boss=side.find(x=>x.boss);
   if(u.side&&boss){const q=[boss,...side.filter(x=>x!==boss)];return RL_FORM.boss[q.indexOf(u)]||RL_FORM.boss[0]}
   const F=RL_FORM[Math.min(4,side.length)]||RL_FORM[4],[x,y,px,py]=F[side.indexOf(u)]||F[0];
@@ -234,7 +234,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-floats{position:absolute;inset:0;pointer-events:none;z-index:200}
 .rlb-dim{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,transparent 20%,rgba(0,0,0,.65));opacity:0;pointer-events:none;z-index:140}
 .rlb-dim.on{animation:rlDim 1.3s ease-out}@keyframes rlDim{15%,60%{opacity:1}100%{opacity:0}}
-.rlb-u{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);z-index:var(--y);--h:min(36cqh,17.5cqw);height:calc(var(--h)*var(--s));aspect-ratio:1/1;transform:translate(-50%,-100%);cursor:default}
+.rlb-u{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);z-index:var(--y);--h:min(31cqh,15.2cqw);height:calc(var(--h)*var(--s));aspect-ratio:1/1;transform:translate(-50%,-100%);cursor:default}
 .rlb-spr{position:absolute;inset:0;transition:transform .22s cubic-bezier(.3,.7,.3,1),filter .3s,opacity .5s}
 .rlb-spr svg{width:100%;height:100%;display:block;overflow:visible}
 .rlb-u.e .rlb-spr svg{transform:scaleX(-1)}
@@ -280,7 +280,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-ult span{font-family:var(--display);font-size:clamp(28px,5vw,52px);letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:6px 40px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--uc) 70%,#000),transparent);text-shadow:0 0 20px var(--uc)}
 @keyframes rlUlt{0%{transform:translateX(-40%) skewX(-12deg);opacity:0}20%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateX(30%);opacity:0}}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:60px;color:#fff;text-shadow:0 0 30px #000,0 4px 0 #000;animation:rlBanner 1.3s ease-out forwards}
-@media(max-aspect-ratio:1/1){.rlb{--rt:124px;--rb:168px}.rlb-u{left:calc(var(--px)*1%);top:calc(var(--py)*1%);z-index:var(--py);--h:min(24cqh,37cqw)}.rlb-bg{top:-66%;height:170%}.k-wind .rlb-bg{top:-54%;height:158%}}
+@media(max-aspect-ratio:1/1){.rlb{--rt:124px;--rb:168px}.rlb-u{left:calc(var(--px)*1%);top:calc(var(--py)*1%);z-index:var(--py);--h:min(21cqh,33cqw)}.rlb-bg{top:-66%;height:170%}.k-wind .rlb-bg{top:-54%;height:158%}}
 @media(max-height:500px){.rlb{--rt:52px;--rb:90px}}
 @media(max-width:700px){.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips .rl-fxc i{display:none}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rlb *{animation:none!important;transition:none!important}}
