@@ -198,6 +198,7 @@ async function lStartTeacher(user){
   const db=LIVE.db,w=c=>db.collection(c).where('owner','==',user.uid);
   await Promise.all([lListenDoc('configs/'+user.uid),...L_COLL.map(c=>lListen(w(c),c))]);
   LIVE.base=lClone(LIVE.remote);LIVE.ready=true;
+  aucListen();
   const fresh=lAssemble(LIVE.remote);
   const first=!LIVE.remote['configs/'+user.uid]&&!fresh.classes.length;
   if(first){fresh.classes=[];fresh.students=[];fresh.bosses=[];fresh.log=[];fresh.arena={}}
@@ -211,6 +212,7 @@ async function lStartStudent(sess){
   const w=c=>db.collection(c).where('classId','==',sess.cid);
   await Promise.all([lListenDoc('configs/'+LIVE.owner),lListenDoc('classes/'+sess.cid),lListen(w('students'),'students'),lListen(w('bosses'),'bosses'),lListen(w('arena'),'arena'),lListen(db.collection('arena').where('isle','==',cdoc.data().isle||sess.cid),'arena',d=>d.classId===sess.cid,true),lListen(db.collection('log').where('sid','==',sess.sid),'log')]);
   LIVE.base=lClone(LIVE.remote);LIVE.ready=true;
+  aucListen();
   const fresh=lAssemble(LIVE.remote);
   return {st:migrate(fresh)||fresh};
 }
@@ -291,6 +293,7 @@ function lWhoAmI(){
 // Fresh start: the teacher deletes every student's Realm save.
 async function lWipeRealm(ids){
   const res=await Promise.allSettled(ids.map(id=>LIVE.db.doc('realm/'+id).delete()));
+  for(const c of['auctions','bids'])try{const m=await LIVE.db.collection(c).where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Auctions wipe',e)}
   // offers at the trading stand hold goods from the old saves
   try{const m=await LIVE.db.collection('market').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Trading stand wipe',e)}
   try{const m=await LIVE.db.collection('plots').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Housing island wipe',e)}
