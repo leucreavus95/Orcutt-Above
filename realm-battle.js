@@ -166,7 +166,8 @@ function rlbShake(big){const c=document.getElementById('rlb-cam');if(!c||STILL)r
 function rlbBanner(text,col){const box=document.getElementById('rlb-floats');if(!box)return;const w=document.createElement('div');w.className='rlb-ult';w.style.setProperty('--uc',col);w.innerHTML=`<span>${esc(text)}</span>`;box.appendChild(w);setTimeout(()=>w.remove(),1100)}
 function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','papergolem','slime','owl'].includes(u.id)}
 async function rlbPlay(ev){
-  const b=rlUI().b,B=b.B;let lastEl='light';
+  const b=rlUI().b;if(!b)return; // the player left in the middle of a turn
+  const B=b.B;let lastEl='light';
   for(const e of ev){
     if(!rlUI().b)return;
     if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbSync();
@@ -278,7 +279,7 @@ html:has(#rlb){overflow:hidden}
 @keyframes rlUlt{0%{transform:translateX(-40%) skewX(-12deg);opacity:0}20%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateX(30%);opacity:0}}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:60px;color:#fff;text-shadow:0 0 30px #000,0 4px 0 #000;animation:rlBanner 1.3s ease-out forwards}
 @media(max-aspect-ratio:1/1){.rlb{--rt:124px;--rb:168px}.rlb-u{left:calc(var(--px)*1%);top:calc(var(--py)*1%);z-index:var(--py);--h:min(27cqh,42cqw)}.rlb-bg{top:-66%;height:170%}.k-wind .rlb-bg{top:-54%;height:158%}}
-@media(max-height:500px){.rlb{--rt:52px;--rb:70px}}
+@media(max-height:500px){.rlb{--rt:52px;--rb:90px}}
 @media(max-width:700px){.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips .rl-fxc i{display:none}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rlb *{animation:none!important;transition:none!important}}
 `;document.head.appendChild(st)})();

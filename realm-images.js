@@ -505,11 +505,15 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
 
 /* ---------- painted battle backgrounds ----------
    Add art/bg-<kind>.webp and list it here. Kinds: wind, fire, water,
-   light, dark, arena, archive. Any kind not listed keeps its drawing. */
-const RL_BGART={};
+   light, dark, arena, archive. Any kind not listed keeps its drawing.
+   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses), 16:9,
+   with the back edge of the floor a little above the middle, where the back row stands. */
+const RL_BGART={wind:'art/bg-wind.webp'};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="background-image:url('${f}')" aria-hidden="true"></div>`};
-  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-size:cover;background-position:center 70%}`;document.head.appendChild(st)})();
+  return`<div class="rl-bgart" style="background-image:url('${f}'),linear-gradient(#9fcbe2,#cfe3cf 40%,#8f9a5c 46%,#a8925f)" aria-hidden="true"></div>`};
+  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-size:cover;background-position:center}
+.rlb-bg:has(.rl-bgart){inset:-2%;height:auto}
+.rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}`;document.head.appendChild(st)})();
 
 /* ---------- Kael's magic ---------- */
 // skill 1: a spinning compass rose that curves to the target, drawing a dotted map route
