@@ -61,24 +61,24 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612222246';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612222246';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222246';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222246';
-import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222246';
-import {foeSkin} from './realm-foeskin.js?v=202612222246';
-import {makeMaze} from './realm-maze.js?v=202612222246';
-import {makeMap} from './realm-map.js?v=202612222246';
-import {makeLife,lightWindows} from './realm-life.js?v=202612222246';
-import {makeMood} from './realm-mood.js?v=202612222246';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222246';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222246';
-import {makeRide} from './realm-ride.js?v=202612222246';
-import {makeRace} from './realm-racing.js?v=202612222246';
-import {makeFolk} from './realm-folk.js?v=202612222246';
-import {makeFriends} from './realm-friends.js?v=202612222246';
-import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222246';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222246';
+import {kindOf,depth} from './realm-campart.js?v=202612222250';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612222250';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222250';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222250';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222250';
+import {foeSkin} from './realm-foeskin.js?v=202612222250';
+import {makeMaze} from './realm-maze.js?v=202612222250';
+import {makeMap} from './realm-map.js?v=202612222250';
+import {makeLife,lightWindows} from './realm-life.js?v=202612222250';
+import {makeMood} from './realm-mood.js?v=202612222250';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222250';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222250';
+import {makeRide} from './realm-ride.js?v=202612222250';
+import {makeRace} from './realm-racing.js?v=202612222250';
+import {makeFolk} from './realm-folk.js?v=202612222250';
+import {makeFriends} from './realm-friends.js?v=202612222250';
+import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222250';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222250';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -483,7 +483,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612222246').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612222250').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1028,7 +1028,7 @@ window.__rlUpdate=nd=>{
 const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.look,place:()=>maze.on?'m:'+maze.Z.on:'w'}):null;
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();
-  else if(c.k==='boss'){if(maze.on)maze.leave();const b=roamAt(ROAMERS.g,Date.now());moveTo(b.x+1,b.z+10,Math.PI)}   // beside the roaming boss, wherever it is now
+  else if(c.k==='boss'){if(maze.on)maze.leave();const b=c.at?{x:c.at[0],z:c.at[1]-2}:roamAt(ROAMERS.g,Date.now());moveTo(b.x+1,b.z+10,Math.PI)}   // beside the roaming boss, wherever it is now. at: the middle of the meadow where it is being fought
   else if(c.k==='go'){if(maze.on)maze.leave();if(camps.has(c.id))camps.toGate(c.id);else{const n=NODE[c.id],[x,z]=W2(n.x+30,n.y+20);moveTo(x,z,Math.atan2(-30,-20))}}else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
   else if(c.k==='back'){const n=NODE.g0,[x,z]=W2(n.x+12,n.y+4);moveTo(x,z,Math.PI/2)}}
 window.__rlMap=v=>{if(v&&maze.on)return false;map.open(v);return true};window.__rlMapSel=id=>map.select(id);
