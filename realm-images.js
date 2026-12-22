@@ -350,8 +350,8 @@ const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell']
   // card portrait: element backdrop, figure shown head to knees
   rlHeroSVG=function(id,opt){const A=RL_ART[id];if(!A)return oldPort(id,opt);
     const o=opt||{},h=RL_H[id],E=RL_EL[h.el],lv=lvOf(id,o),s=crStage(lv),F=A.f[s],u='ra'+id+s;
-    // champions with a 3D model: a picture of the model, his face on small cards and the whole figure with full:true
-    if(RL_CARD3D.has(id))return card(id,o,lv,E,u,`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`);
+    // champions with a 3D model: a picture of the model, his face on small cards (straight on, eyes on one line, heads one size) and the whole figure with full:true
+    if(RL_CARD3D.has(id))return card(id,o,lv,E,u,`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?2" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`);
     // zoom to head-to-knees, but never wider than the card, and centre the whole picture
     // (body plus any floating effects) so nothing gets cut off at the sides
     const CF=A.card||{},fl=CF.floor||208,kk=Math.min((CF.tall||186)/F.ih,188/F.w),W=F.w*kk,H=F.ih*kk,x=100-W/2,y=fl-H; // card:{floor,tall} for heroes whose weapon towers over them (Kestran's spear) // whole figure, same fit rule for every creature: feet on the card's floor, centred // one zoom per hero; every form's eyes sit on the same line
