@@ -667,43 +667,43 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220701"></script>
-<script src="people2d.js?v=202612220701"></script>
-<script src="realm-data.js?v=202612220701"></script>
-<script src="realm-art.js?v=202612220701"></script>
-<script src="realm-core.js?v=202612220701"></script>
-<script src="realm-pad.js?v=202612220701"></script>
-<script src="realm-ui.js?v=202612220701"></script>
-<script src="realm-battle.js?v=202612220701"></script>
-<script src="realm-figure.js?v=202612220701"></script>
-<script src="realm-creature.js?v=202612220701"></script>
-<script src="realm-hero.js?v=202612220701"></script>
-<script src="realm-roster.js?v=202612220701"></script>
-<script src="realm-scenes.js?v=202612220701"></script>
-<script src="realm-cut.js?v=202612220701"></script>
-<script src="realm-images.js?v=202612220701"></script>
-<script src="realm-fx3.js?v=202612220701"></script>
-<script src="realm-arenafx.js?v=202612220701"></script>
-<script src="realm-worldart.js?v=202612220701"></script>
-<script src="realm-icons.js?v=202612220701"></script>
-<script src="realm-craft.js?v=202612220701"></script>
-<script src="realm-story.js?v=202612220701"></script>
-<script src="realm-ember.js?v=202612220701"></script>
-<script src="realm-tide.js?v=202612220701"></script>
-<script src="realm-menu.js?v=202612220701"></script>
-<script src="realm-bag.js?v=202612220701"></script>
-<script src="realm-meals.js?v=202612220701"></script>
-<script src="realm-lesson.js?v=202612220701"></script>
-<script src="meter.js?v=202612220701"></script>
-<script src="voice.js?v=202612220701"></script>
-<script src="video.js?v=202612220701"></script>
-<script src="soccer.js?v=202612220701"></script>
+<script src="student.js?v=202612220703"></script>
+<script src="people2d.js?v=202612220703"></script>
+<script src="realm-data.js?v=202612220703"></script>
+<script src="realm-art.js?v=202612220703"></script>
+<script src="realm-core.js?v=202612220703"></script>
+<script src="realm-pad.js?v=202612220703"></script>
+<script src="realm-ui.js?v=202612220703"></script>
+<script src="realm-battle.js?v=202612220703"></script>
+<script src="realm-figure.js?v=202612220703"></script>
+<script src="realm-creature.js?v=202612220703"></script>
+<script src="realm-hero.js?v=202612220703"></script>
+<script src="realm-roster.js?v=202612220703"></script>
+<script src="realm-scenes.js?v=202612220703"></script>
+<script src="realm-cut.js?v=202612220703"></script>
+<script src="realm-images.js?v=202612220703"></script>
+<script src="realm-fx3.js?v=202612220703"></script>
+<script src="realm-arenafx.js?v=202612220703"></script>
+<script src="realm-worldart.js?v=202612220703"></script>
+<script src="realm-icons.js?v=202612220703"></script>
+<script src="realm-craft.js?v=202612220703"></script>
+<script src="realm-story.js?v=202612220703"></script>
+<script src="realm-ember.js?v=202612220703"></script>
+<script src="realm-tide.js?v=202612220703"></script>
+<script src="realm-menu.js?v=202612220703"></script>
+<script src="realm-bag.js?v=202612220703"></script>
+<script src="realm-meals.js?v=202612220703"></script>
+<script src="realm-lesson.js?v=202612220703"></script>
+<script src="meter.js?v=202612220703"></script>
+<script src="voice.js?v=202612220703"></script>
+<script src="video.js?v=202612220703"></script>
+<script src="soccer.js?v=202612220703"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220701"></script>
-<script src="live.js?v=202612220701"></script>
+<script src="abyss.js?v=202612220703"></script>
+<script src="live.js?v=202612220703"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1766,16 +1766,7 @@ const ARC_ART={
   <g transform="translate(276 88)"><circle r="10" fill="#e53935"/><path d="M0 -10 q2 -6 6 -7" stroke="#5d4037" stroke-width="2" fill="none"/><ellipse cx="5" cy="-13" rx="4" ry="2" fill="#7cb342"/><circle cx="-3" cy="-3" r="2.5" fill="#fff" opacity=".6"/></g>`
 };
 /* Recess Rumble 3D (online only, so it is not in ARCADE: it is played by challenging someone) */
-ARC_ART.soccer3d=`<rect width="320" height="140" fill="#14213d"/><rect y="0" width="320" height="52" fill="#1d2b4f"/>
-  ${Array.from({length:44},(_,i)=>`<circle cx="${4+i*7.3}" cy="${18+(i*37)%22}" r="2.6" fill="${['#ff5a68','#4f9bff','#ffd60a','#9be15d','#fff'][i%5]}" opacity=".75"/>`).join('')}
-  <rect y="46" width="320" height="8" fill="#ffd60a"/><text x="160" y="53" font-size="7" font-weight="800" text-anchor="middle" fill="#14213d" font-family="system-ui">RECESS RUMBLE · THANKS CHRIS · RECESS RUMBLE</text>
-  <path d="M0 54 H320 V140 H0Z" fill="#3f9b47"/><path d="M0 54 H40 V140 H0Z M80 54 H120 V140 H80Z M160 54 H200 V140 H160Z M240 54 H280 V140 H240Z" fill="#46a74f"/>
-  <path d="M0 112 Q160 92 320 112" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>
-  <g transform="translate(128 58)"><rect width="64" height="26" fill="none" stroke="#fff" stroke-width="3"/><path d="M0 0 L8 6 H56 L64 0 M8 6 V26 M56 6 V26" stroke="#ddd" stroke-width="1" fill="none"/>${Array.from({length:6},(_,i)=>`<path d="M${10+i*9} 6 V26" stroke="#fff" stroke-width=".6" opacity=".6"/>`).join('')}</g>
-  <g transform="translate(96 104)"><ellipse cy="22" rx="14" ry="4" fill="#000" opacity=".2"/><rect x="-7" y="-6" width="14" height="18" rx="5" fill="#e23b4a"/><rect x="-6" y="12" width="5" height="10" fill="#ddd"/><rect x="1" y="12" width="5" height="10" fill="#ddd"/><circle cy="-13" r="8" fill="#ffcc99"/><path d="M-8 -15 Q0 -24 8 -15" fill="#5d4037"/></g>
-  <g transform="translate(226 98)"><ellipse cy="22" rx="14" ry="4" fill="#000" opacity=".2"/><rect x="-7" y="-6" width="14" height="18" rx="5" fill="#2f7fe0"/><rect x="-6" y="12" width="5" height="10" fill="#ddd"/><rect x="1" y="12" width="5" height="10" fill="#ddd"/><circle cy="-13" r="8" fill="#c68642"/><path d="M-8 -15 Q0 -24 8 -15" fill="#212121"/></g>
-  <g transform="translate(158 116)"><circle r="7" fill="#fff" stroke="#333" stroke-width="1"/><path d="M0 -3 L3 -1 L2 3 L-2 3 L-3 -1Z" fill="#222"/></g>
-  <text x="20" y="132" font-size="13" font-weight="900" fill="#ff5a68" font-family="system-ui">RED</text><text x="300" y="132" font-size="13" font-weight="900" fill="#4f9bff" text-anchor="end" font-family="system-ui">BLUE</text>`;
+ARC_ART.soccer3d=`<image href="art/rumble/card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`;
 /* ---------- game card modes ----------
    House style for every arcade card that has more than one way to play (solo,
    vs the computer, 1v1, 2v2...): one row of equal buttons, each with its own
@@ -2291,9 +2282,9 @@ function soccerMount(host,s,d){
       if(ui.duel===d&&d.phase==='play'){const h=document.getElementById('arcstage');if(h)soccerMount(h,S(ui.sId)||s,d)}});
     return;
   }
-  const opp=S(d.oppSid),meInfo={name:s.name,svg:duelAvSVG(s.id)},oppInfo={name:opp?opp.name:'Opponent',svg:duelAvSVG(d.oppSid)};
+  const opp=S(d.oppSid),meInfo={name:s.name,look:lookOf(s.equip)},oppInfo={name:opp?opp.name:'Opponent',look:opp?lookOf(opp.equip):null};
   window.__soccerDuel=d.mode==='2v2'?{ch:DUEL.ch,mode:'2v2',slot:d.slot,role:d.role,via:d.lane==='srv',
-    players:d.roster.map(r=>({slot:r.slot,team:r.team,uid:r.uid,ai:r.ai,name:(S(r.sid)||{}).name||'Player',svg:duelAvSVG(r.sid)})),
+    players:d.roster.map(r=>({slot:r.slot,team:r.team,uid:r.uid,ai:r.ai,name:(S(r.sid)||{}).name||'Player',look:S(r.sid)?lookOf(S(r.sid).equip):null})),
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}}
   :{ch:DUEL.ch,role:d.role,via:d.lane==='srv',red:d.role==='a'?meInfo:oppInfo,blue:d.role==='a'?oppInfo:meInfo,
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}};
@@ -2309,7 +2300,7 @@ function soccerMount(host,s,d){
 function rumbleMount(){
   const host=document.getElementById('arcstage'),s=S(ui.sId);if(!host||!s||!ui.rumble||ui.rumble.phase!=='play')return;
   if(AR.stop){soccerPlace();return}
-  window.__soccerSolo={name:s.name,svg:duelAvSVG(s.id),done:res=>{
+  window.__soccerSolo={name:s.name,look:lookOf(s.equip),done:res=>{
     if(AR.stop){AR.stop();AR.stop=null}
     const me=S(ui.sId);if(me){me.rumbleAI=me.rumbleAI||{w:0,l:0};if(res.win)me.rumbleAI.w++;else me.rumbleAI.l++;save()}
     ui.rumble={phase:'over',res};render()}};

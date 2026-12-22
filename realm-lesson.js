@@ -55,8 +55,9 @@ for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModal
 
 /* ---------- following a side quest ---------- */
 // where a side quest is right now, for the marker
-const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM};
-function rlSideNow(p,k){const Q=RL_SIDE[k],st=rlSt(p),S1=k==='craft'&&rlCraftQ(p)?rlCraftStep(p):null;
+const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,
+  lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?null:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys};   // while searching, the clue is all they get
+function rlSideNow(p,k){rlTideClues(p);const Q=RL_SIDE[k],st=rlSt(p),S1=k==='craft'&&rlCraftQ(p)?rlCraftStep(p):null;
   return{n:Q.n,d:S1?S1.d:Q.d[Math.min((st.side[k]||{}).s?1:0,Q.d.length-1)],at:Q.at,xy:RL_SIDEXY[k]&&RL_SIDEXY[k](p,st)||undefined,go:S1?S1.go:undefined,side:k}}
 const _rlNextL=rlNext;rlNext=function(p){const k=rlSt(p).follow;return k&&!rlTut(p)&&RL_SIDE[k]&&rlSideOpen(p,k)?rlSideNow(p,k):_rlNextL(p)};
 Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE[d.v])st.follow=d.v;else delete st.follow;rlSave(ui.sId);rl3dPush();if(d.v)rlMenuClose();else render()}});

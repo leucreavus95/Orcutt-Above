@@ -14,7 +14,7 @@ const POT=.74,RIM=.2;   // how high the food in the pot is, and how wide the pot
 export function makeCook(A,K){
   const{scene,me,B}=A,{chips,ring,onScreen,rigOf}=K,TALL=K.TALL,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o}),fires=[],focus=V(),drops=[],puffs=[];
   let F=null,k=0,w=0,last=null,held=0,ladle=null,tex=null;
-  const cyl=(a,b,h,n=10)=>new THREE.CylinderGeometry(a,b,h,n),put=(g,geo,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;g.add(q);return q};
+  const cyl=(a,b,h,n=10,k=1,open=false)=>new THREE.CylinderGeometry(a,b,h,n,k,open),put=(g,geo,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;g.add(q);return q};
   function softDot(){if(tex)return tex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.8)');r.addColorStop(.4,'rgba(255,255,255,.3)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);return tex=new THREE.CanvasTexture(c)}
   // stones, logs, flames, and an iron pot hanging from three poles, which stand clear of the student (at 0) and the camera (about 1 to 2)
   function fireModel(){const g=new THREE.Group(),st=['#8d8f94','#7a7d84','#9b9a95'].map(c=>L(c,{flatShading:true})),wd=L('#7a4e2c',{flatShading:true}),end=L('#d9a767'),ir=L('#3b4048'),coal=new THREE.MeshBasicMaterial({color:'#ff7a26'});
@@ -39,14 +39,31 @@ export function makeCook(A,K){
       put(g,cyl(.155,.115,.055,22),tin,0,.028);put(g,cyl(.14,.14,.02,22),ju,0,.055);
       for(let i=0;i<22;i++){const a=i/22*Math.PI*2;put(g,new THREE.SphereGeometry(.024,8,6),i%2?cr:cl,Math.sin(a)*.146,.064,Math.cos(a)*.146)}
       for(let i=0;i<13;i++){const a=i*2.4,r=.03*Math.sqrt(i);put(g,new THREE.SphereGeometry(.024,8,6),be,Math.sin(a)*r,.068,Math.cos(a)*r)}
-      for(let j=0;j<2;j++)for(let i=-2;i<=2;i++){const x=i*.052,l=2*Math.sqrt(.14*.14-x*x),q=put(g,new THREE.BoxGeometry(.021,.012,l),i%2?cr:cl,j?0:x,.09+j*.009,j?x:0);if(j)q.rotation.y=Math.PI/2}return g}};
+      for(let j=0;j<2;j++)for(let i=-2;i<=2;i++){const x=i*.052,l=2*Math.sqrt(.14*.14-x*x),q=put(g,new THREE.BoxGeometry(.021,.012,l),i%2?cr:cl,j?0:x,.09+j*.009,j?x:0);if(j)q.rotation.y=Math.PI/2}return g},
+    stew(c){const g=bowl('#6b4630','#4e3222',c);for(let i=0;i<5;i++){const a=i*1.26+.3,r=.045+.03*(i%2),p=put(g,new THREE.ConeGeometry(.017,.075,8).rotateZ(1.35),L(i%2?'#e0301e':'#ff8a2a'),Math.sin(a)*r,.098,Math.cos(a)*r);p.rotation.y=a*2;const s=put(g,cyl(.005,.005,.02,5).rotateZ(1.35),L('#4f8f36'),Math.sin(a)*r,.101,Math.cos(a)*r);s.rotation.y=a*2;s.translateX(.044)}
+      for(let i=0;i<4;i++){const a=i*1.57+1;put(g,new THREE.DodecahedronGeometry(.02,0),L(i%2?'#f2d38a':'#8a4f2c'),Math.sin(a)*.09,.095,Math.cos(a)*.09)}return g},
+    soup(c){const g=bowl('#dfe7ec','#8fb3cc','#a8d6c6');for(let i=0;i<6;i++){const a=i*1.05,q=put(g,new THREE.TorusGeometry(.045+.008*(i%3),.009,5,12,2.6).rotateX(Math.PI/2),L(i%2?c:new THREE.Color(c).multiplyScalar(.7)),Math.sin(a)*.03,.094,Math.cos(a)*.03);q.rotation.y=a*1.7}
+      const sh=L('#f7e3c2',{flatShading:true});for(const[x,z]of[[.05,.02],[-.045,.05]]){const s=put(g,new THREE.SphereGeometry(.026,8,5,0,Math.PI*2,0,Math.PI/2),sh,x,.095,z);s.scale.y=.7}const st=put(g,cyl(.028,.028,.008,5),L('#ff9a7a',{flatShading:true}),0,.098,-.06);st.rotation.y=.4;return g},
+    cake(c){const g=new THREE.Group(),b=L('#c98438'),gl=L(c),cr=L('#fff3cf');put(g,cyl(.16,.16,.008,24),L('#e9e4da'),0,.004);put(g,cyl(.118,.122,.04,24),b,0,.03);put(g,cyl(.119,.119,.012,24),cr,0,.055);put(g,cyl(.112,.116,.038,24),b,0,.08);put(g,cyl(.118,.114,.014,24),gl,0,.104);
+      for(let i=0;i<11;i++){const a=i/11*Math.PI*2,h=.022+.018*((i*7)%3);put(g,new THREE.CapsuleGeometry(.0125,h,3,6),gl,Math.sin(a)*.115,.1-h/2,Math.cos(a)*.115)}
+      for(let i=0;i<6;i++){const a=i/6*Math.PI*2,p=put(g,new THREE.SphereGeometry(.021,8,6),cr,Math.sin(a)*.03,.118,Math.cos(a)*.03);p.scale.y=.45}put(g,new THREE.SphereGeometry(.015,8,6),L('#ff9a3a'),0,.123);return g},
+    skewer(c){const g=new THREE.Group(),lf=L('#5a7d4c',{side:THREE.DoubleSide});const p=put(g,cyl(.15,.15,.01,7),lf,0,.006);p.scale.x=1.15;const cap=L(c,{emissive:new THREE.Color(c).multiplyScalar(.35)}),stem=L('#f1e4f8'),dot=L('#fff'),stick=L('#c89a5c');
+      for(const z of[-.06,0,.06]){put(g,cyl(.005,.005,.33,6).rotateZ(Math.PI/2),stick,0,.045,z);for(let i=0;i<3;i++){const x=-.085+i*.085;if(i===1&&z===0){put(g,new THREE.BoxGeometry(.04,.036,.036),L('#ffb35a'),x,.045,z);continue}
+        put(g,new THREE.SphereGeometry(.03,10,6,0,Math.PI*2,0,Math.PI/2),cap,x,.047,z);put(g,cyl(.014,.018,.028,8),stem,x,.034,z);put(g,new THREE.SphereGeometry(.006,6,4),dot,x+.012,.073,z+.006);put(g,new THREE.SphereGeometry(.005,6,4),dot,x-.012,.071,z-.008)}}return g},
+    tea(c){const g=new THREE.Group(),cup=L('#e8eef4',{side:THREE.DoubleSide}),band=L('#7fa9d0');const pr=[[.0,0],[.06,0],[.082,.02],[.09,.07],[.09,.15],[.083,.15],[.083,.04]].map(q=>new THREE.Vector2(...q));put(g,new THREE.LatheGeometry(pr,22),cup);put(g,cyl(.0915,.0915,.026,22,1,true),band,0,.085);
+      const h=put(g,new THREE.TorusGeometry(.038,.011,7,14),cup,.11,.082);h.scale.x=.9;put(g,cyl(.083,.083,.006,22),L(new THREE.Color(c).lerp(new THREE.Color('#c98a5a'),.35)),0,.13);for(let i=0;i<6;i++){const a=i*1.05,r=i?.045:0;put(g,new THREE.SphereGeometry(.0155,8,6),L('#ffffff'),Math.sin(a)*r,.136,Math.cos(a)*r)}
+      const l=put(g,new THREE.SphereGeometry(.02,8,5),L('#5fae6a'),.03,.14,-.03);l.scale.set(1.5,.25,.8);l.rotation.y=.7;return g},
+    roll(c){const g=new THREE.Group(),pl=put(g,cyl(.16,.15,.014,20),L('#8a5c34'),0,.007);pl.scale.z=.8;const wr=L(c),in_=L('#fff8e6'),ln=L('#7a6a3e');for(const[x,y,z,f]of[[-.05,.045,-.05,'#d2604a'],[-.05,.045,.04,'#6aa84f'],[.05,.045,-.05,'#6aa84f'],[.05,.045,.04,'#e0a030'],[0,.1,-.005,'#d2604a']]){
+        put(g,cyl(.034,.034,.085,14).rotateZ(Math.PI/2),wr,x,y,z);for(const s of[-1,1]){put(g,cyl(.026,.026,.004,12).rotateZ(Math.PI/2),in_,x+s*.043,y,z);put(g,cyl(.01,.01,.004,8).rotateZ(Math.PI/2),L(f),x+s*.0455,y,z)}for(const s of[-.018,0,.018])put(g,new THREE.BoxGeometry(.004,.003,.034),ln,x+s,y+.0335,z)}return g}};
+  // a bowl with food in it: outside, foot and soup colours
+  function bowl(o,foot,s){const g=new THREE.Group(),pr=[[0,.012],[.06,.012],[.115,.045],[.145,.105],[.136,.108],[.108,.06],[0,.05]].map(q=>new THREE.Vector2(...q));put(g,new THREE.LatheGeometry(pr,24),L(o,{side:THREE.DoubleSide}));put(g,cyl(.06,.066,.016,20),L(foot),0,.008);put(g,cyl(.128,.12,.008,22),L(s),0,.088);return g}
   const drop=g=>{scene.remove(g);g.traverse(q=>{if(q.geometry){q.geometry.dispose();q.material.dispose()}})};
   function puff(at,n,c='#ffffff',big=.3){for(let i=0;i<n&&puffs.length<40;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot(),color:c,transparent:true,depthWrite:false,opacity:0}));q.position.copy(at).add(V((Math.random()-.5)*.2,0,(Math.random()-.5)*.2));scene.add(q);puffs.push({q,t:0,l:1.1+Math.random()*.7,s:big*(.7+Math.random()*.6),x:(Math.random()-.5)*.12})}}
 
   /* ---------- the scene ---------- */
   // o: {meal: the dish, c: colour of the food, mats: colours that go in, fast: may be skipped, resume: already stirred}
   function start(o){if(F||A.maze()||A.busy()||!rigOf())return false;let b=null,bd=4.5;for(const q of fires){const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b)return false;
-    if(!ladle){ladle=new THREE.Group();put(ladle,cyl(.0125,.014,1,7).translate(0,.5,0),L('#a8763f'));const bowl=put(ladle,new THREE.SphereGeometry(.05,12,6,0,Math.PI*2,Math.PI/2,Math.PI/2),L('#8a5c2e',{side:THREE.DoubleSide}));bowl.userData.bowl=1;ladle.visible=false;scene.add(ladle)}
+    if(!ladle){ladle=new THREE.Group();put(ladle,cyl(.0125,.014,1,7).translate(0,.5,0),L('#a8763f'));const scoop=put(ladle,new THREE.SphereGeometry(.05,12,6,0,Math.PI*2,Math.PI/2,Math.PI/2),L('#8a5c2e',{side:THREE.DoubleSide}));scoop.userData.bowl=1;ladle.visible=false;scene.add(ladle)}
     const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);
     F={o,b,spot:{x:b.x+fx*.83,z:b.z+fz*.83,yaw:b.yaw+Math.PI},at:V(b.x,b.g.position.y+POT,b.z),st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,mix:0,dish:[]};b.lab.visible=false;
     if(o.fast&&!o.resume)A.say('Hold '+(document.body.classList.contains('touch')?'the button':'F')+' to skip',2200);return true}
@@ -65,7 +82,7 @@ export function makeCook(A,K){
   const reachOut=(q,y,wide=.1)=>({left:V(wide,lerp(.4,y,q),lerp(.12,.29,q)),right:V(-wide,lerp(.4,y,q),lerp(.12,.29,q)),hips:0,chest:0,lean:.16*q,dip:.02,shift:0,head:.2*q});
   const turnOf=s=>(s-FIRST)/LOOP*Math.PI*2;
 
-  return{fires,add,get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,get k(){return k},focus,get fading(){return w>.02},
+  return{fires,add,get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,DISH,get k(){return k},focus,get fading(){return w>.02},
     get sp(){return F&&F.spot},get side(){return 1},
     drive(dt,il){if(!F)return null;const f=F;f.t+=dt;if(A.maze()){end();return null}
       if((f.st==='ask'||f.st==='show')&&il>.25){end();return null}   // left it in the pot: it is still there next time
