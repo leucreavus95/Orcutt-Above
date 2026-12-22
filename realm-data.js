@@ -145,7 +145,7 @@ const RL_MON={
  golem:{n:'Golem',m:[1.5,.9,1.4,85],sk:[rlSk('Slam',{m:3.4,sc:'def',fx:[['stun',1,15]]}),rlSk('Harden',{cd:4,tg:'self',fx:[['defUp',2],['shield',20,2]]})]},
  crab:{n:'Crab',m:[1.2,1,1.3,92],sk:[rlSk('Pinch',{m:3.3,fx:[['defBreak',1,25]]}),rlSk('Shell Up',{cd:4,tg:'self',fx:[['shield',20,2]]})]},
  wisp:{n:'Wisp',m:[.8,1.05,.8,116],sk:[rlSk('Flicker',{m:3.2}),rlSk('Glow',{cd:4,tg:'aA',fx:[['heal',12]]})]},
- specter:{n:'Specter',m:[1,1.1,.9,106],sk:[rlSk('Chill Touch',{m:3.4,fx:[['seal',1,20]]}),rlSk('Wail',{cd:4,tg:'eA',m:1.5,fx:[['atkBreak',2,30]]})]},
+ specter:{n:'Specter',m:[1,1.1,.9,106],sk:[rlSk('Chill Touch',{m:3.4,fx:[['seal',1,20]]}),rlSk('Grave Grasp',{cd:4,tg:'eA',m:1.5,fx:[['atkBreak',2,30]]})]},
  inkling:{n:'Inkling',m:[.95,1.1,.9,104],sk:[rlSk('Ink Spit',{m:3.4,fx:[['slow',1,30]]}),rlSk('Blot Out',{cd:4,m:2.4,fx:[['seal',1,40]]})]},
  papergolem:{n:'Paper Golem',m:[1.6,1,1.2,90],sk:[rlSk('Page Slam',{m:3.5}),rlSk('Reshuffle',{cd:4,tg:'self',fx:[['shield',20,2],['regen',2]]})]},
 };
