@@ -8,10 +8,11 @@
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
 const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.CHIME]),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
-  renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE])};
+  renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE]),
+  wick:()=>import('./renbattle/wick3d.js').then(m=>[m.makeWick,m.WICK])};
 // monsters: one file knows them all. key: what tells two figures apart
 const foeOf=id=>id.startsWith('m:')&&id.slice(2);
 const kind=box=>{const id=box.dataset.id;return CHAMP[id]||foeOf(id)&&id+(box.dataset.c||'')};
@@ -73,6 +74,7 @@ function tagAt(F,dt){const[W,H,fx,fy]=F.view,X=v=>(v.project(cam).x+1)/2*W+120-f
   for(const b of F.mass){x+=X(b.getWorldPosition(_p));n++}
   if(n)x/=n;else x=120;if(F.head)x=(x+X(F.head.bone.getWorldPosition(_p)))/2;
   for(const[o,i]of F.crown){o.getVertexPosition(i,_p);X(_p.applyMatrix4(o.matrixWorld));y=Math.min(y,Y(_p))}
+  if(F.api.firePos&&!F.dead)y=Math.min(y,Y(F.api.firePos(_p,.26)));   // above a candle's flame
   if(y>1e8)y=6;const T=F.tag;if(T){const k=1-Math.exp(-dt*24);T[0]+=(x-T[0])*k;T[1]+=(y-T[1])*k}else F.tag=[x,y]}
 // the middle of his feet while he stands: some idles stand a step away from the origin, and he should be on his spot
 function feet(root,top){const b=new THREE.Box3();root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
@@ -158,6 +160,7 @@ function frame(cvs,now,speed){
     R.setViewport(x,EH-y-h2,w,h2);R.setScissor(x,EH-y-h2,w,h2);R.render(scene,cam);F.at=[x,y,w,h2];tagAt(F,dt);
     // where his weapon hand is in the canvas, for the spells he throws
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H];
+    if(F.api.firePos){F.api.firePos(h).project(cam);F.fire=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]}
     if(F.open){F.open.getWorldPosition(h).project(cam);F.free=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]}});
   for(const[,G]of list)G.api.root.visible=false;
   cost=cost*.9+(performance.now()-t0)*.1}
@@ -185,7 +188,8 @@ export const fig={
   knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
-  hand(uid,open){const F=byUid(uid),H=F&&(open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},
+  // 'fire' is the flame on a candle's head
+  hand(uid,open){const F=byUid(uid),H=F&&(open==='fire'?F.fire:open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},
   // for making the card pictures (tools only)
   _:{gl,build,pose,lensFor,box,get R(){return R},get scene(){return scene},get cam(){return cam},get sun(){return sun},get rim(){return rim},figs,moveInfo}
 };
