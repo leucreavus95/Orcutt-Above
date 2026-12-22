@@ -142,7 +142,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   if(door)off=door.hear(hear);
   return{get on(){return fight},get safe(){return fight||!!boss&&!hid&&hypot(me.x-bx,me.z-bz)<RB.join+8},get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
     key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
-    use(){if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&on.meadow<0||hypot(me.x-bx,me.z-bz)>RB.join)return null;return[S.on==='fight'?'Join the fight against '+short:'Fight '+short,()=>door.say({a:'in'})]},
+    use(){if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&on.meadow<0||hypot(me.x-bx,me.z-bz)>RB.join)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
     step(dt,now,hide){hid=hide;
       while(later.length&&later.some(l=>l.t<=now)){const i=later.findIndex(l=>l.t<=now),l=later.splice(i,1)[0];l.f()}
       jumpNow=max(0,jumpNow-dt);flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
