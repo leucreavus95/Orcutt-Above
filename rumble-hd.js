@@ -2,8 +2,8 @@
    The match itself (rules, ball, keepers, online play) is in soccer3d.html and also runs on the match server, which has no screen;
    nothing in here changes what happens in a match. soccer3d.html tells this file where everyone is, and this draws it. */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612220734';
-import * as K from './rumble-pose.js?v=202612220734';
+import {makeStudent} from './student3d.js?v=202612220742';
+import * as K from './rumble-pose.js?v=202612220742';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const SIZE=2.65;                                       // how tall a student is, in metres (the game's players have always been this big)
 const SUN=V(-.42,.78,.46).normalize();
@@ -228,11 +228,27 @@ export function create({F,KEEP,CH,camera,parent}){
   const cheapShadows=(p,on)=>{p.cheap.visible=on;p.st.root.traverse(o=>{if(o.isMesh&&o!==p.cheap&&o.parent!==p.cheap&&!/glass/.test(o.material.name))o.castShadow=!on})};
   const near=(o,k,to,rate,dt)=>o[k]=(o[k]||0)+(to-(o[k]||0))*(1-Math.exp(-rate*dt));   // eases a number toward a goal
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),QA=new THREE.Quaternion(),QB=new THREE.Quaternion(),UP=V(0,1,0);
+  /* Standing still, a foot stays exactly where it is on the grass while the body settles or turns above it. When it ends up too far from
+     where it belongs, it is lifted and set down there, one foot at a time. f: that foot's place on the pitch; f.s: how far through its step */
+  const SIDES=['Left','Right'];
+  function plant(p,P,h,ry,dt,off){const sp=Math.hypot(p.sf||0,p.sl||0),c=Math.cos(ry),s=Math.sin(ry);
+    const out=o=>({...o,x:h.x+(o.x*c+o.z*s)*SIZE,z:h.z+(o.z*c-o.x*s)*SIZE,yaw:o.yaw+ry}),into=o=>{const x=(o.x-h.x)/SIZE,z=(o.z-h.z)/SIZE;return{...o,x:x*c-z*s,z:x*s+z*c,yaw:o.yaw-ry}};
+    const on=!off&&sp<(p.push<-.12?1.1:p.feet?.65:.45);   // sooner when braking
+    if(!on){if(p.feet&&(p.fw=(off?0:p.fw-dt/.1))<=0)p.feet=null;if(!p.feet)return}
+    else{if(!p.feet){p.feet={};for(const k of SIDES)p.feet[k]=out(K.footOf(P,k))}p.fw=1}
+    const F=p.feet,goal={},gap={};for(const k of SIDES){goal[k]=out({y:.068,pitch:0,toe:0,...K.STAND[k]});goal[k].x+=(p.vx||0)*.05;goal[k].z+=(p.vz||0)*.05;gap[k]=Math.hypot(goal[k].x-F[k].x,goal[k].z-F[k].z)/SIZE}
+    if(on)for(const k of[...SIDES].sort((a,b)=>F[b].y-F[a].y||gap[b]-gap[a])){const f=F[k],o=F[k==='Left'?'Right':'Left'],far=gap[k];
+      if(far>.6){Object.assign(f,goal[k]);f.s=undefined;continue}
+      if(f.s===undefined&&(far>.05||f.y>.1||Math.abs(wrap(goal[k].yaw-f.yaw))>.5)&&(o.s===undefined||far>.34)){f.s=0;f.a={...f};f.up=.025+.16*Math.min(far,.25)}
+      if(f.s!==undefined){f.s=Math.min(1,f.s+dt/.17);const e=smooth(f.s),a=f.a,g=goal[k];f.x=mix(a.x,g.x,e);f.z=mix(a.z,g.z,e);f.y=mix(a.y,.068,e)+f.up*Math.sin(Math.PI*f.s);f.yaw=a.yaw+wrap(g.yaw-a.yaw)*e;f.pitch=mix(a.pitch,0,e)+.3*Math.sin(Math.PI*f.s)*(1-f.s);f.toe=mix(a.toe,0,e);if(f.s>=1)f.s=undefined}
+      else{near(f,'y',.068,22,dt);near(f,'pitch',0,22,dt);near(f,'toe',0,22,dt)}}
+    for(const k of SIDES){const free=k==='Right'?p.kf||0:0,wt=p.fw*(1-free);if(free>.98)Object.assign(F[k],out(K.footOf(P,k)),{s:undefined});if(wt<=.01)continue;const a=K.footOf(P,k),b=into(F[k]),m=n=>mix(a[n],b[n],wt);
+      K.setFoot(P,k,{x:m('x'),y:m('y'),z:m('z'),yaw:a.yaw+wrap(b.yaw-a.yaw)*wt,pitch:m('pitch'),toe:m('toe')})}}
   // draws one player. pl is the match's own player: its body points, which way it faces, and pl.view: {kick,slide,charge,jump,down,has}
   function drawPlayer(p,pl,dt,t,bl){
     const b=pl.p,w=p.w,view=pl.view||{},h=b.hip,fx=Math.cos(pl.face),fz=Math.sin(pl.face);
-    if(p.x===undefined||Math.hypot(h.x-p.x,h.z-p.z)>2){p.x=h.x;p.z=h.z;p.v=0;p.yaw=pl.face}
-    const d=dt>0?((h.x-p.x)*fx+(h.z-p.z)*fz)/dt/SIZE:p.v,old=p.v,sd=dt>0?((h.x-p.x)*fz-(h.z-p.z)*fx)/dt/SIZE:0,far=Math.hypot(h.x-p.x,h.z-p.z)/SIZE;if(far<.5){near(p,'sf',clamp(d,-4,4),18,dt);near(p,'sl',clamp(sd,-4,4),18,dt)}p.sp=((p.sp||0)+Math.min(far,.2)/K.stepLen(Math.hypot(p.sf||0,p.sl||0)))%1;p.x=h.x;p.z=h.z;near(p,'v',clamp(d,-4,5),14,dt);near(p,'push',clamp((p.v-old)/Math.max(dt,.004)/9,-1,1),7,dt);
+    if(p.x===undefined||Math.hypot(h.x-p.x,h.z-p.z)>2){p.x=h.x;p.z=h.z;p.v=0;p.yaw=pl.face;p.feet=null}
+    const d=dt>0?((h.x-p.x)*fx+(h.z-p.z)*fz)/dt/SIZE:p.v,old=p.v,sd=dt>0?((h.x-p.x)*fz-(h.z-p.z)*fx)/dt/SIZE:0,far=Math.hypot(h.x-p.x,h.z-p.z)/SIZE;if(far<.5){near(p,'sf',clamp(d,-4,4),18,dt);near(p,'sl',clamp(sd,-4,4),18,dt)}if(dt>0&&far<.5){near(p,'vx',(h.x-p.x)/dt,18,dt);near(p,'vz',(h.z-p.z)/dt,18,dt)}p.sp=((p.sp||0)+Math.min(far,.2)/K.stepLen(Math.hypot(p.sf||0,p.sl||0)))%1;p.x=h.x;p.z=h.z;near(p,'v',clamp(d,-4,5),14,dt);near(p,'push',clamp((p.v-old)/Math.max(dt,.004)/9,-1,1),7,dt);
     near(p,'rate',clamp(-wrap(pl.face-p.yaw)/Math.max(dt,.004)/4.5,-1,1),8,dt);p.yaw=pl.face;const v=Math.abs(p.v);
     p.ph+=K.gait(Math.max(v,.05)).f*dt*(p.v<0?-1:1)*smooth(v/.12);
     near(p,'air',view.jump&&!view.down?1:0,view.jump?26:30,dt);
@@ -257,6 +273,7 @@ export function create({F,KEEP,CH,camera,parent}){
     if(w.down>.01){const c=Math.cos(Math.PI/2-pl.face),s=Math.sin(Math.PI/2-pl.face),pt=k=>b[k]||pl.sh[k],dir=(a,e)=>{const A=pt(a),B=pt(e),X=B.x-A.x,Z=B.z-A.z;return V(X*c-Z*s,B.y-A.y,X*s+Z*c)};
       K.blend(P,K.ragdoll(p.A,dir),w.down);const ry=mix(y,h.y*.826-.43*SIZE,w.down);p.turn.position.y=Math.max(ry,-K.lowest(P)*SIZE)}
     else if(w.slide>.3){p.turn.position.y=Math.max(y,-K.lowest(P)*SIZE*w.slide)}
+    p.kf=Math.max(clamp(kw),w.wind||0);plant(p,P,h,Math.PI/2-pl.face,dt,view.jump||p.air>.05||w.down>.01||w.slide>.01||w.mood>.01);
     if(p.look&&w.down<.5&&!w.mood)P.q.Head.multiply(QA.setFromAxisAngle(UP,p.look*.8*(1-w.down*2)));
     K.put(P,p.st.bones);p.blob.position.set(h.x,.03,h.z);p.blob.material.opacity=.42*clamp(1-p.turn.position.y*.45);
     if(p.tag){p.tag.position.set(h.x,p.turn.position.y+SIZE*(1-.55*w.down)+.62,h.z);const pa=pl.passT?(performance.now()-pl.passT)/1800:9;p.bubble.visible=pa<1;if(pa<1){const pop=Math.min(1,pa*8);p.bubble.position.copy(p.tag.position);p.bubble.position.y+=p.tag.visible?.8:.1;p.bubble.scale.set(1.6*pop,.8*pop,1);p.bubble.material.opacity=pa>.8?(1-pa)*5:1}}
