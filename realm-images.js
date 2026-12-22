@@ -347,9 +347,9 @@ const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell']
     return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,lv))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`};
   const lvOf=(id,o)=>o.lv!=null?o.lv:(o.stage!=null?[1,CR_EVO[0],CR_EVO[1]][o.stage]:crLv(id));
   const oldPort=rlHeroSVG,oldBody=rlHeroBody;
-  // card portrait: element backdrop, figure shown head to knees
+  // card portrait: rarity backdrop, figure shown head to knees
   rlHeroSVG=function(id,opt){const A=RL_ART[id];if(!A)return oldPort(id,opt);
-    const o=opt||{},h=RL_H[id],E=RL_EL[h.el],lv=lvOf(id,o),s=crStage(lv),F=A.f[s],u='ra'+id+s;
+    const o=opt||{},h=RL_H[id],E=rlBackdrop(h),lv=lvOf(id,o),s=crStage(lv),F=A.f[s],u='ra'+id+s;
     // champions with a 3D model: a picture of the model, his face on small cards (straight on, eyes on one line, heads one size) and the whole figure with full:true
     if(RL_CARD3D.has(id))return card(id,o,lv,E,u,`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?2" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`);
     // zoom to head-to-knees, but never wider than the card, and centre the whole picture
