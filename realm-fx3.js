@@ -43,7 +43,19 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   vine:[192,288,14,10,-0.6,-0.15,0.6,1.65],
   wall:[288,360,1,1,-0.7,-0.2,0.7,1.55],
   "wave-back":[320,288,16,6,-1.05,-0.35,1.05,1.54],
-  wave:[320,288,16,6,-1.12,-0.36,1.02,1.566]};
+  wave:[320,288,16,6,-1.12,-0.36,1.02,1.566],
+  // Brakk's water, filmed from his own arena page (brakk-3d/game/tools/bake.js)
+  bead:[56,56,1,1,-0.5,-0.5,0.5,0.5],
+  bite:[240,265,12,8,-0.95,-1,0.95,1.1],
+  "breaker-back":[304,194,10,6,-1.55,-0.8,1.35,1.05],
+  "breaker-crash-back":[320,198,9,6,-1.7,-1.05,1.7,1.05],
+  "breaker-crash":[320,198,9,6,-1.7,-1.05,1.7,1.05],
+  breaker:[304,194,10,6,-1.55,-0.8,1.35,1.05],
+  crown:[336,207,12,6,-1.6,-0.72,1.6,1.25],
+  dome:[240,229,14,8,-1.1,-0.5,1.1,1.6],
+  puddle:[256,123,1,1,-1.25,-0.6,1.25,0.6],
+  scallop:[240,223,14,8,-1.05,-0.2,1.05,1.75],
+  swell:[304,140,12,6,-1.3,-0.6,1.3,0.6]};
 const fx3Src=n=>'art/fx3-'+n+'.webp';
 // older names that other effects still ask for
 const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
@@ -67,6 +79,7 @@ function fx3Rise(n,p,m,{life=2,up=.2,down=.4,delay=0,floor=false,onUp,d=1,wide=1
 // the pictures each champion needs, and each kind of monster, by element
 const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','current','current-back'],moth:['puff','slash','blade','moon','seal','moth'],ram:['crack','puff-earth','crystal','crystal2','wall','rock','shard'],
   tree:['vine','flower','seed','leaves','puff-earth'],ice:['slash-ice','ice','ice2','icelance','shard-ice','seal-ice','shell','puff-snow'],mole:['burst','clod','mound','puff-earth'],
+  crab:['bite','breaker','breaker-back','breaker-crash','breaker-crash-back','crown','dome','puddle','scallop','swell','bead'],
   'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth']};
 function fx3Fetch(ids){for(const id of ids)for(const n of FX3_FOR[id]||[]){const s=fx3Src(n);if(ART_IMG[s])continue;artImg(s);if(ART_IMG[s].decode)ART_IMG[s].decode().catch(()=>{})}}
 // a battle has begun: get what its fighters need on the way before the first blow

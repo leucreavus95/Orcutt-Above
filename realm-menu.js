@@ -46,6 +46,13 @@ function rlMenuOpen(id){const R=rlUI();if(R.b||id!=='menu'&&!RL_MENUS[id])return
   Object.assign(R,{v:id,hero:null,modal:null,sum:null});if(id==='map')R.pick=R.node=null;render()}
 function rlMenuClose(){const R=rlUI();Object.assign(R,{v:'world',hero:null,modal:null,sum:null});render()}
 
+/* ---------- the world's sound: kept on this device. The teacher can turn it off for everyone ---------- */
+const RLSO=(()=>{let o={on:true,v:60};try{o={...o,...JSON.parse(localStorage.getItem('rl-sound')||'{}')}}catch(e){}return o})();
+const rlSoundNow=()=>rlCfg().sound===false||!RLSO.on?0:RLSO.v/100;
+function rlSoundSet(o){Object.assign(RLSO,o);try{localStorage.setItem('rl-sound',JSON.stringify(RLSO))}catch(e){}try{RL3.f.contentWindow.__rlSound(rlSoundNow())}catch(e){}}
+const rlSoundIcon=()=>rlMenuIcon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>'+(RLSO.on&&RLSO.v>0?'<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>':'<path d="M16 9.5l5 5M21 9.5l-5 5"/>'));
+const rlSoundBtn=()=>{if(rlCfg().sound===false)return'';const on=RLSO.on&&RLSO.v>0;return`<button class="rlm-b" data-a="rlSound" title="${on?'Turn the sound off':'Turn the sound on'}" aria-label="Sound" aria-pressed="${on}">${rlSoundIcon()}</button>`};
+
 /* ---------- what sits on the world ---------- */
 const rlPills=p=>`<div class="rl-res">${rlCfg().energy?`<span class="rl-pill" title="Energy. 1 more every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill" title="Gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill" title="Gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span><span class="rl-pill" title="Study tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div>`;
 const rlFace=(p,id)=>{const n=esc(crName(id,p.heroes[id].lv)),w=rlGearWaits(p,id);return`<button class="rlm-face" data-a="rlHero" data-v="${id}" title="${n}${w?': gear to put on':''}" aria-label="${n}, level ${p.heroes[id].lv}${w?', gear to put on':''}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><span class="num">${p.heroes[id].lv}</span>${w?'<i class="rlm-dot"></i>':''}</button>`};
@@ -53,7 +60,7 @@ function rlHudHTML(s,p){
   const any=Object.values(RL_MENUS).some(M=>M.dot&&M.dot(s,p)),quick=id=>{const M=RL_MENUS[id];return`<button class="rlm-b" data-a="rlMenu" data-v="${id}" title="${M.n} (${rlKeyName(M.k)})" aria-label="${M.n}">${rlMenuIcon(M.i)}<kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`};
   const track=typeof rlTrackHTML==='function'&&!rlUI().node?rlTrackHTML(p):'';
   return`<div class="rlm-tl"><button class="rlm-b rlm-main" data-a="rlMenu" data-v="menu">${rlMenuIcon('<path d="M4 6h16M4 12h16M4 18h16"/>')}<b>Menu</b><kbd>Esc</kbd>${any?'<i class="rlm-dot"></i>':''}</button>${rlPills(p)}</div>
-  <div class="rlm-tr${rlUI().node?' place':''}">${quick('quests')}${quick('bag')}</div>${track?`<div class="rlm-track">${track}</div>`:''}
+  <div class="rlm-tr${rlUI().node?' place':''}">${rlSoundBtn()}${quick('quests')}${quick('bag')}</div>${track?`<div class="rlm-track">${track}</div>`:''}
   <div class="rlm-team" role="group" aria-label="Your team">${p.team.filter(id=>p.heroes[id]).map(id=>rlFace(p,id)).join('')}</div>`}
 // gold, gems and dots change while the student walks around, without a full redraw
 function rlHudSync(){const el=document.getElementById('rl-hud'),s=S(ui.sId),p=s&&P_();if(!el||!p)return;const h=rlHudHTML(s,p);if(h!==RLU.hud){RLU.hud=h;el.innerHTML=h}}
@@ -62,7 +69,7 @@ function rlHudSync(){const el=document.getElementById('rl-hud'),s=S(ui.sId),p=s&
 function rlGameMenu(s,p){const pw=p.team.reduce((a,id)=>a+rlPower(rlHeroStats(p,id)),0);
   return`<div class="rlm-who"><div class="rlm-av">${avatarSVG({...s.equip,pet:'pet-none'},true)}</div><div class="rlm-name"><b>${esc(s.name)}</b><span class="muted">Team power ${rlNum(pw)}</span></div><div class="rlm-faces">${p.team.filter(id=>p.heroes[id]).map(id=>rlFace(p,id)).join('')}</div></div>
   <div class="rlm-tiles">${Object.keys(RL_MENUS).filter(id=>RL_MENUS[id].tile!==false&&(id!=='map'||rl3dOn())).map(id=>{const M=RL_MENUS[id];return`<button class="rlm-tile" data-a="rlMenu" data-v="${id}">${rlMenuIcon(M.i)}<span><b>${M.n}</b><span class="muted">${esc(M.sub?M.sub(s,p):'')}</span></span><kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`}).join('')}</div>
-  <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button><button class="btn pri" data-a="rlMenuX">Back to the world</button></div>`}
+  <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button>${rlCfg().sound===false?'':`<label class="rlm-snd">${rlSoundIcon()}<span>Sound</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.v:0}" data-c="rlVolume"></label>`}<button class="btn pri" data-a="rlMenuX">Back to the world</button></div>`}
 function rlMenuHTML(s,p){const v=rlUI().v,M=RL_MENUS[v];if(!M&&v!=='menu')return'';
   const back=`<button class="rlm-b" data-a="rlMenu" data-v="menu" title="Back to the menu" aria-label="Back to the menu">${rlMenuIcon('<path d="M15 5l-7 7 7 7"/>')}</button>`,shut=`<button class="rlm-b" data-a="rlMenuX" title="Close (Esc)" aria-label="Close">${rlMenuIcon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`;
   if(M&&M.own)return`<div class="rlm own"><header>${back}<h2>${rlMenuIcon(M.i)}${M.n}</h2>${shut}</header>${M.view(s,p)}</div>`;
@@ -91,10 +98,12 @@ function rlMenuKey(code){
   if(R.v===id)rlMenuClose();else rlMenuOpen(id);return true}
 addEventListener('keydown',e=>{const t=e.target;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(rlMenuKey(e.code))e.preventDefault()});
 
+Object.assign(REALM_TCHANGE,{rlVolume(el){const v=+el.value;rlSoundSet({on:v>0,v:v||RLSO.v});render()}});
 Object.assign(REALM_ACTIONS,{
   // move the map over a place and pick it
   rlMapShow(d){if(rlUI().v!=='map')rlMenuOpen('map');try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
   rlMenu(d){rlMenuOpen(d.v)},
+  rlSound(){rlSoundSet(RLSO.on&&RLSO.v>0?{on:false}:{on:true,v:RLSO.v||50});render()},
   rlMenuX(){rlMenuClose()},
   rlLeave(){rlUI().v='world';ui.sTab='card';render()}
 });
@@ -130,7 +139,8 @@ body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rl-n
 .rlm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .rlm-tile{position:relative;display:flex;flex-direction:column;gap:12px;align-items:flex-start;text-align:left;min-height:118px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,#2c2640,#1e1a2c);color:#fff;font:inherit;cursor:pointer}
 .rlm-tile .rlm-i{width:32px;height:32px;color:#ffd23f}.rlm-tile>span{display:flex;flex-direction:column;gap:3px}.rlm-tile b{font-size:19px}.rlm-tile .muted{font-size:14px;line-height:1.3}.rlm-tile kbd{position:absolute;right:12px;top:12px}
-.rlm-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rlm-snd{display:flex;align-items:center;gap:10px;font-weight:700}.rlm-snd input{width:150px;accent-color:#ffd23f}
+.rlm-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .rlm-note{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:46;max-width:min(560px,90vw);padding:10px 16px;border-radius:12px;background:#17352c;border:1px solid #38d39f;color:#fff;font-weight:700;box-shadow:0 10px 30px -8px #000;pointer-events:none;animation:rlmNote 5s forwards!important}@keyframes rlmNote{0%{opacity:0}6%,88%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(pointer:coarse){.rlm-hud kbd,.rlm kbd,.rlm-team{display:none}}
 @media(max-width:700px){.rlm{padding:0}.rlm-win,.rlm-win.m-menu{width:100%;height:100%;border-radius:0;border:0}.rlm-tiles{grid-template-columns:1fr 1fr}.rlm-h .rl-res,.rlm-main b,.rlm-hud kbd{display:none}.rlm-tl{gap:6px;left:8px}.rlm-tr{gap:6px;right:8px;top:58px;flex-direction:column}.rlm-tr.place{display:none}.rlm-hud .rl-res{flex-wrap:nowrap;gap:5px}.rlm-hud .rl-pill{padding:0 8px;font-size:13px;gap:4px}.rlm-hud .rl-pill .muted{display:none}.rlm-body{padding:14px 12px}.rlm-track{top:160px}.m-summon .rlm-body{overflow-x:hidden}.rlm-team{display:none}.rlm-place{right:10px;left:10px;top:auto;bottom:10px;width:auto}}
