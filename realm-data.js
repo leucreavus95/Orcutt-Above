@@ -158,8 +158,8 @@ const RL_REG={
  g:{n:'Greenhollow Fields',el:'wind',lv:'1–8',req:[],pool:[['slime','wind'],['wolf','wind'],['treant','wind'],['owl','wind'],['slime','water'],['wolf','fire'],['golem','wind']],tint:'#2f6b3a',d:'Rolling meadows where the first pages of the Archive fell.'},
  e:{n:'Emberpeak Crags',el:'fire',lv:'9–18',req:['g8'],pool:[['imp','fire'],['drake','fire'],['golem','fire'],['slime','fire'],['wolf','fire'],['imp','wind']],tint:'#7a2a14',d:'Volcanic ridges glowing with molten ink.'},
  t:{n:'Tidecrest Coast',el:'water',lv:'9–18',req:['g8'],pool:[['crab','water'],['slime','water'],['wisp','water'],['specter','water'],['drake','water'],['crab','fire']],tint:'#14507a',d:'Reefs and sunken ruins along a stormy shore.'},
- l:{n:'Lumen Spires',el:'light',lv:'19–30',req:['e8'],pool:[['wisp','light'],['owl','light'],['golem','light'],['specter','light'],['drake','light']],tint:'#8a7420',d:'Crystal towers that bend sunlight into song.'},
- d:{n:'Hollowmere',el:'dark',lv:'19–30',req:['t8'],pool:[['specter','dark'],['inkling','dark'],['wolf','dark'],['imp','dark'],['owl','dark']],tint:'#3a1f6b',d:'A misty bog where the Blank first seeped in.'},
+ l:{n:'Lumen Spires',el:'light',lv:'19–24',req:['e8','t8'],pool:[['wisp','light'],['owl','light'],['golem','light'],['specter','light'],['drake','light']],tint:'#8a7420',d:'Crystal towers that bend sunlight into song.'},
+ d:{n:'Hollowmere',el:'dark',lv:'19–30',req:['e8','t8'],pool:[['specter','dark'],['inkling','dark'],['wolf','dark'],['imp','dark'],['owl','dark']],tint:'#3a1f6b',d:'A misty bog where the Blank first seeped in.'},
  s:{n:'Frostfall Heights',el:'water',lv:'28–34',req:['l8','d8'],pool:[['golem','water'],['wolf','water'],['owl','light'],['drake','water'],['specter','light'],['wisp','water']],tint:'#8fb0c8',d:'Snowfields so quiet that lost words freeze in the air.'},
  a:{n:'The Grand Archive',el:'light',lv:'31–45',req:['s8'],pool:[['papergolem','light'],['papergolem','dark'],['inkling','dark'],['drake','fire'],['wisp','water'],['golem','wind'],['specter','light']],tint:'#5a4a3a',d:'The great library at the heart of the Realm.'}
 };
@@ -177,10 +177,10 @@ const RL_NODES=[
  rlNode('t3','Sunken Bell',220,620,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),rlNode('t4','Kelp Maze',580,620,'battle',{lv:11}),
  rlNode('t5','Tide Shrine',380,540,'shrine',{buff:['defP',4]}),rlNode('t6','Abyss Grotto',660,770,'dungeon'),rlNode('t7','Stormcaller Reef',620,470,'elite',{lv:12}),
  rlNode('t8',"Leviathan's Maw",450,420,'boss',{lv:13,boss:['drake','water','The Leviathan']}),
- rlNode('l0','Dawn Stair',1650,820,'battle',{lv:19}),rlNode('l1','Radiant Terrace',1500,700,'battle',{lv:21}),rlNode('l2','Sunspire',1720,620,'town'),
- rlNode('l3','Prism Garden',1340,610,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('l4','Choir of Glass',1560,500,'battle',{lv:24}),
- rlNode('l5','Light Shrine',1800,450,'shrine',{buff:['spd',3]}),rlNode('l6','Gleaming Vault',1380,420,'dungeon'),rlNode('l7',"Seraph's Watch",1640,300,'elite',{lv:28}),
- rlNode('l8','The Gilded Arbiter',1460,200,'boss',{lv:30,boss:['specter','light','The Gilded Arbiter']}),
+ rlNode('l0','Dawn Stair',1650,820,'battle',{lv:19}),rlNode('l1','Radiant Terrace',1500,700,'battle',{lv:20}),rlNode('l2','Sunspire',1720,620,'town'),
+ rlNode('l3','Prism Garden',1340,610,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('l4','Choir of Glass',1560,500,'battle',{lv:21}),
+ rlNode('l5','Light Shrine',1800,450,'shrine',{buff:['spd',3]}),rlNode('l6','Gleaming Vault',1380,420,'dungeon'),rlNode('l7',"Seraph's Watch",1640,300,'elite',{lv:23}),
+ rlNode('l8','The Gilded Arbiter',1460,200,'boss',{lv:24,boss:['specter','light','The Gilded Arbiter']}),
  rlNode('d0','Gloomwood Edge',480,330,'battle',{lv:19}),rlNode('d1','Lantern Hamlet',290,300,'town'),rlNode('d2','Whisper Bog',630,255,'battle',{lv:21}),
  rlNode('d3','Forgotten Crypt',170,180,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('d4','Moonless Path',420,170,'battle',{lv:24}),
  rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",770,215,'elite',{lv:28}),
@@ -213,8 +213,6 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 
 /* ---------- quests ---------- */
 const RL_QUESTS=[
- {id:'q12',at:'l2',n:'Song of Glass',d:'Win at the Choir of Glass three times.',goal:{t:'win',node:'l4',n:3},rw:{gems:120,tomes:3,find:['l',6]}},
- {id:'q13',at:'l2',n:'Dawnbringer',d:'Defeat the Gilded Arbiter atop the Spires.',goal:{t:'win',node:'l8',n:1},rw:{gems:300,core:['l',3]}},
  {id:'q14',at:'d1',n:'Crypt Keeper',d:'Explore the Forgotten Crypt.',goal:{t:'visit',node:'d3',n:1},rw:{gold:8000,find:['d',6]}},
  {id:'q15',at:'d1',n:'Lanterns in the Dark',d:'Banish the Eraser Wraith.',goal:{t:'win',node:'d8',n:1},rw:{gems:300,core:['d',3]}},
  {id:'q18',at:'s2',n:'Cold Storage',d:'Something precious is locked in the ice. Find the Frozen Cache.',goal:{t:'visit',node:'s3',n:1},rw:{gold:8000,find:['s',6]}},
