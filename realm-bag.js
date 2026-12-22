@@ -1,0 +1,56 @@
+/* ============================================================
+   THE INVENTORY AND THE TRACKER.
+   The inventory (I) has three pages: materials, one row for each region; gear; and quest items.
+   The tracker sits in the world's top right corner. It lists only what the pinned piece needs (p.pin),
+   or, with nothing pinned, what was picked up a moment ago. The menus are in realm-menu.js.
+   ============================================================ */
+const RL_ITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale Hollow.'],['axe','Root-cutter axe','Cuts the roots that heal Thornback.'],['tools','Bram’s old tools','An axe, a pick and a basket, for gathering.'],['ch1','Lost chapter 1 of 7','A torn page from the missing book.']];
+const RL_REGMATS=reg=>[['wood'],['ore'],['plant'],['core']].map(([t])=>Object.keys(RL_MAT).filter(k=>RL_MAT[k].reg===reg&&RL_MAT[k].t===t));
+// what a material is for
+function rlMatUse(k){const M=RL_MAT[k];if(M.t==='core')return`Raises ${RL_SETS[rlRegSet(M.reg)].n} gear to epic and legendary.`;
+  if(M.t==='part')return'Used in '+Object.keys(RL_REGPART).filter(r=>RL_REGPART[r].includes(k)).map(r=>RL_SETS[rlRegSet(r)].n).join(', ')+' gear.';
+  const L=RL_BATTLE.filter(s=>rlRecipe(M.reg,s).some(x=>x.k===k)).map(s=>RL_SLOTS[s].n.toLowerCase());return`Makes ${RL_SETS[rlRegSet(M.reg)].n} ${L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0]}.`}
+function rlBagMats(p){
+  const R=rlUI(),sel=R.msel&&RL_MAT[R.msel]?R.msel:null,cell=k=>{const n=rlMatHave(p,k);return`<button class="rlb-c${n?'':' z'}${RL_MAT[k].t==='core'?' bm':''}" style="--sc:${RL_MAT[k].c}" data-a="rlMatSel" data-v="${k}" aria-pressed="${sel===k}">${rlMatIcon(k)}<span><b class="num">${n}</b>${esc(RL_MAT[k].n)}</span></button>`};
+  const pinned=p.pin?rlRecipe(p.pin.reg,p.pin.s).map(x=>x.k):[];
+  return`<div class="rlb-info">${sel?`${rlMatIcon(sel)}<div><b>${esc(RL_MAT[sel].n)}</b><span>${esc(rlMatFrom(sel))}. ${esc(rlMatUse(sel))}${pinned.includes(sel)?' Your tracked piece needs it.':''}</span></div><span class="muted num">${rlRaw(sel)?`${p.mat[sel]||0} in your bag, ${p.store[sel]||0} at the workbench`:`You have ${rlMatHave(p,sel)}`}</span>`:`<div><b>Bag ${rlBagUsed(p)} of ${RL_BAG}</b><span>Any workbench stores your wood, metal and plants, so the bag is empty again. Pick a material to see where to find it.</span></div>`}</div>
+  <div class="rlb-g"><i class="rlb-h">Region</i><i class="rlb-h">Wood</i><i class="rlb-h">Metal</i><i class="rlb-h">Plant</i><i class="rlb-h">Boss material</i>${Object.keys(RL_REG).filter(r=>rlRegSet(r)).map(r=>{const S1=RL_SETS[rlRegSet(r)],open=rlRegOpen(p,r);return`<div class="rlb-r${open?'':' shut'}" style="--sc:${S1.c}"><b>${esc(RL_REG[r].n)}</b><span class="muted">${open?S1.n+' set':'Still sealed'}</span></div>${RL_REGMATS(r).map(L=>`<div class="rlb-cell${open?'':' shut'}">${L.map(cell).join('')}</div>`).join('')}`}).join('')}</div>
+  <div class="rlb-g parts"><div class="rlb-r" style="--sc:#8a86a0"><b>From enemies</b><span class="muted">For every set</span></div>${Object.keys(RL_MAT).filter(k=>RL_MAT[k].t==='part').map(k=>`<div class="rlb-cell">${cell(k)}</div>`).join('')}</div>`}
+function rlBagView(s,p){const R=rlUI(),t=R.btab||'mats',f=rlSt(p).flags,items=RL_ITEMS.filter(x=>f[x[0]]);
+  return`<div class="rlb-tabs" role="group" aria-label="Inventory pages">${[['mats','Materials'],['gear',`Gear <span class="num">${p.gear.length}</span>`],['items','Quest items']].map(([k,n])=>`<button class="pill" data-a="rlBagTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>
+  ${t==='gear'?rlGearView(s,p):t==='items'?`<div class="rlb-items">${items.map(x=>`<div class="panel"><b>${esc(x[1])}</b><p class="muted">${esc(x[2])}</p></div>`).join('')||'<p class="muted">Nothing yet. People you help will give you things.</p>'}</div>`:rlBagMats(p)}`}
+Object.assign(RL_MENUS.bag,{view:rlBagView,sub:(s,p)=>`Bag ${rlBagUsed(p)} of ${RL_BAG}, ${rlPlural(p.gear.length,'gear piece')}`});
+
+/* ---------- the tracker ---------- */
+let rlGot=null;
+// called as things are picked up: with nothing pinned, the tracker shows them for a few seconds
+function rlTrackGot(k,n){const t=Date.now();rlGot=rlGot&&rlGot.k===k&&t-rlGot.at<12000?{k,n:rlGot.n+n,at:t}:{k,n,at:t};rlHudSync();setTimeout(rlHudSync,7100)}
+function rlTrackHTML(p){
+  const bag=`<div class="rlt-f"><span>Bag <b class="num">${rlBagUsed(p)}</b> of ${RL_BAG}</span></div>`;
+  if(!p.pin){const g=rlGot;return g&&Date.now()-g.at<7000?`<div class="rlt got">${rlTrackLine(p,{k:g.k},'+'+g.n)}${bag}</div>`:''}
+  const{reg,s}=p.pin,need=rlRecipe(reg,s),gold=RL_CRAFT_GOLD[reg],mats=rlCanPay(p,need),S1=RL_SETS[rlRegSet(reg)];
+  return`<div class="rlt${mats?' ready':''}" style="--sc:${S1.c}"><div class="rlt-h"><span class="rl-gtile">${rlGearIcon(s)}</span><b>${S1.n} ${RL_SLOTS[s].n}</b><button data-a="rlPin" data-v="${reg}${s}" title="Stop tracking" aria-label="Stop tracking">✕</button></div>
+  ${need.map(x=>rlTrackLine(p,x)).join('')}${mats?`<p class="rlt-go">${p.gold<gold?`You still need ${rlNum(gold-p.gold)} gold`:'Ready! Craft it at a workbench in town'}</p>`:bag}</div>`}
+function rlTrackLine(p,x,plus){const h=rlMatHave(p,x.k),ok=x.n&&h>=x.n;return`<div class="rlt-l${ok?' ok':''}" style="--sc:${RL_MAT[x.k].c}" title="${esc(RL_MAT[x.k].n)}">${rlMatIcon(x.k)}<span class="rlt-n">${esc(RL_MAT[x.k].n)}${x.n?`<i><u style="width:${Math.min(100,h/x.n*100)}%"></u></i>`:''}</span><b class="num">${plus?`<em>${plus}</em> ${h}`:ok?`✓ ${x.n}`:`${h} / ${x.n}`}</b></div>`}
+Object.assign(REALM_ACTIONS,{
+  rlBagTab(d){rlUI().btab=d.v;render()},
+  rlMatSel(d){const R=rlUI();R.msel=R.msel===d.v?null:d.v;render()}
+});
+
+(function(){const st=document.createElement('style');st.textContent=`
+.rlb-tabs{display:flex;gap:8px;flex-wrap:wrap}.rlb-tabs .pill{padding:9px 16px;font-size:15px}.rlb-tabs .pill[aria-pressed=true]{background:#ffd23f;color:#1c1604;border-color:#ffd23f}
+.rlb-info,.rlb-g,.rlb-tabs{flex:none}.rlb-info{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.05);box-sizing:border-box}.rlb-info>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;line-height:1.3}.rlb-info>div span{color:#c9c6d8;font-size:14px}.rlb-info>.num{font-size:14px;text-align:right}
+.rlb-g{display:grid;grid-template-columns:170px repeat(4,minmax(0,1fr));gap:7px 8px}.rlb-g.parts{padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+.rlb-h{font-style:normal;font-size:13px;color:#a9a5bd;padding-left:6px}.rlb-r{display:flex;flex-direction:column;justify-content:center;border-left:5px solid var(--sc);padding-left:10px;line-height:1.25}.rlb-r .muted{font-size:13px}
+.rlb-cell{display:flex;gap:6px;min-width:0}.shut{opacity:.38}
+.rlb-c{flex:1;min-width:0;display:flex;align-items:center;gap:9px;min-height:54px;padding:6px 10px;border-radius:10px;border:1.5px solid transparent;background:rgba(255,255,255,.05);color:#fff;font:inherit;text-align:left;cursor:pointer}.rlb-c>span{display:flex;flex-direction:column;font-size:13px;line-height:1.2;color:#d5d2e2;min-width:0}.rlb-c b{font-size:18px;color:#fff}
+.rlb-c.z .rl-mi,.rlb-c.z>span{opacity:.45}.rlb-c.bm{border-color:color-mix(in srgb,var(--sc) 55%,transparent)}.rlb-c:hover{border-color:rgba(255,255,255,.35)}.rlb-c[aria-pressed=true]{border-color:#ffd23f;background:rgba(255,210,63,.1)}
+.rlb-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rlt{width:256px;max-width:100%;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(18,16,30,.86);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px}.rlt.ready{border-color:#38d39f}
+.rlt-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rlt-h b{flex:1;font-size:15px}.rlt-h .rl-gtile{width:28px;border-radius:8px;border-width:1px}.rlt-h button{border:0;background:none;color:#a9a5bd;font-size:14px;cursor:pointer;padding:6px}.rlt-h button:hover{color:#fff}
+.rlt-l{display:grid;grid-template-columns:26px 1fr auto;gap:9px;align-items:center;padding:3px 0}.rlt-l .rl-mi{width:26px;height:26px}.rlt-n{line-height:1.2}.rlt-n i{display:block;height:5px;margin-top:3px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}.rlt-n u{display:block;height:100%;background:var(--sc)}.rlt-l.ok b{color:#5fe0b0}.rlt-l.ok u{background:#38d39f}.rlt em{font-style:normal;color:#5fe0b0;margin-right:5px}
+.rlt-f{margin-top:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12);color:#c9c6d8;font-size:13px}.rlt-go{margin:6px 0 0;color:#5fe0b0;font-weight:700}
+.rlt.got{animation:rltGot 7s forwards}@keyframes rltGot{0%{opacity:0}4%,85%{opacity:1}100%{opacity:0}}
+@media(max-width:800px){.rlb-g{grid-template-columns:repeat(4,minmax(0,1fr))}.rlb-h{display:none}.rlb-r{grid-column:1/-1;margin-top:6px}.rlb-c{flex-direction:column;text-align:center;gap:4px;padding:6px 3px}.rlb-c>span{align-items:center;font-size:12px}.rlb-info{flex-wrap:wrap}.rlb-info>div{flex:1 1 200px}.rlb-info>.num{flex:1 1 100%;text-align:left}}
+@media(max-width:700px){.rlt{width:auto;padding:6px 9px}.rlt-n,.rlt-h b,.rlt-h .rl-gtile,.rlt-f{display:none}.rlt-l{grid-template-columns:22px auto;gap:6px}.rlt-l .rl-mi{width:22px;height:22px}.rlt-h{justify-content:flex-end;margin:0}.rlt-go{font-size:12px;max-width:120px}}
+`;document.head.appendChild(st)})();
