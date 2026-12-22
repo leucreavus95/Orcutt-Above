@@ -3,7 +3,7 @@
 // A look is {skin, hair, hairc, eyes, eyec, brows, nose, mouth, marks, beard, top:{m,c}, bottom:{m,c}, shoes:{m,c}, hat, eyewear, extra}: m is a model in models/student/, c its colours by part. The last three may be null.
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {makeFace} from './student-face.js?v=202612220739';
+import {makeFace} from './student-face.js?v=202612220756';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 const parse=async u=>{const b=await file(u);return new Promise((a,n)=>new GLTFLoader().parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];
@@ -23,6 +23,9 @@ function pressed(g,f,h={}){const c=g.clone(),P=c.attributes.position,[cy,a,b,d,k
   c.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.count*3),3));c.computeVertexNormals();return c}
 const PADDED=['puffer','vest'];   // thick tops: straps and ribbons lie further out on them
 function over(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);P.setZ(i,z+.0115*Math.max(-1,Math.min(1,(z+.012)/.03))*Math.min(1,Math.max(0,(.748-y)/.02)))}return c}
+// long hair lies against the back, so a board or guitar rides behind it (its strap stays on the shoulder)
+const LONGHAIR=['D','F','Q','V','W','Y','S2'],RIDES=['skateboard','guitar'];
+function behind(g,far){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++)P.setZ(i,P.getZ(i)-far);return c}
 // Turns a copy of the bare body (its bones and skin) into the student. set(look) changes hair, face and clothes.
 export async function dress(body){
   let skin;const bones={};body.traverse(o=>{if(o.isSkinnedMesh)skin=o;if(o.isBone)bones[o.name]=o});
@@ -42,7 +45,7 @@ export async function dress(body){
       for(const o of got[k].parts){const n=o.material.name;o.visible=!(k==='shoes'&&/fur$/.test(n)&&l.bottom&&LONG.includes(l.bottom.m));if(k==='hair'||k==='beard'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
       for(const t of got[k].hide)off.add(t)}
     if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full}}
-    if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;o.geometry=thick?(o.userData.over??=over(o.userData.full)):o.userData.full}}
+    if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const far=RIDES.includes(l.extra.m)&&LONGHAIR.includes(l.hair)&&!/loop$/.test(o.material.name);o.geometry=far?(o.userData['behind'+(l.hair==='Y')]??=behind(o.userData.full,l.hair==='Y'?.046:.030)):thick?(o.userData.over??=over(o.userData.full)):o.userData.full}}
     const ix=skin.geometry.index;let n=0;for(let t=0;t<full.length/3;t++)if(!off.has(t)){ix.array[n++]=full[t*3];ix.array[n++]=full[t*3+1];ix.array[n++]=full[t*3+2]}ix.needsUpdate=true;skin.geometry.setDrawRange(0,n);return true}
   // how high and how far out to the side the hat and hair reach, for framing
   const reach=()=>{let top=0,side=0;for(const k of['hat','hair'])if(on[k])for(const o of on[k].parts){const g=o.geometry;g.boundingBox||g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y);if(k==='hair')side=Math.max(side,g.boundingBox.max.x)}return{top,side}};
@@ -56,7 +59,7 @@ export async function makeStudent(){
 const lights=S=>{S.add(new THREE.HemisphereLight('#ffffff','#b9a48f',2.1));const k=new THREE.DirectionalLight('#fff3df',2);k.position.set(1.2,2.2,3);const r=new THREE.DirectionalLight('#bcd4ff',1.1);r.position.set(-2,1.6,-1.8);S.add(k,r)};
 /* ---------- still pictures, drawn one at a time on one hidden canvas ---------- */
 // what each picture frames: [middle height, height shown, turn, how far in front of the middle it looks]
-export const VIEW={bust:[.865,.55,0],head:[.885,.33,.3],face:[.872,.215,0],eyes:[.862,.158,0],nose:[.832,.115,.4,.1],mouth:[.803,.115,0],chin:[.825,.26,.35],top:[.62,.42,.35],bottom:[.29,.56,.4],shoes:[.092,.285,.65],boots:[.13,.33,.65],body:[.51,1.12,.3],hat:[.925,.36,.4],eyewear:[.87,.235,.4],extra:[.67,.36,.35],backpack:[.62,.42,3.6],wings:[.62,.72,3.45]};
+export const VIEW={bust:[.865,.55,0],head:[.885,.33,.3],face:[.872,.215,0],eyes:[.862,.158,0],nose:[.832,.115,.4,.1],mouth:[.803,.115,0],chin:[.825,.26,.35],top:[.62,.42,.35],bottom:[.29,.56,.4],shoes:[.092,.285,.65],boots:[.13,.33,.65],body:[.51,1.12,.3],hat:[.925,.36,.4],eyewear:[.87,.235,.4],extra:[.67,.36,.35],backpack:[.62,.42,3.6],wings:[.62,.72,3.45],cape:[.56,.52,3.6],guitar:[.68,.60,3.45],skateboard:[.63,.44,3.45],satchel:[.60,.42,3.45],jetpack:[.56,.46,3.6],butterfly:[.66,.80,3.45],dragonwings:[.68,.80,3.45],foxtail:[.54,.46,3.4],bearpack:[.62,.40,3.45],shellpack:[.62,.40,3.45]};
 const WHOLE=['bust','body','hat','head'];   // these views stretch upward for tall hair or a tall hat
 let studio=null,queue=Promise.resolve();
 const open=()=>studio??=(async()=>{const st=await makeStudent(),R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(400,440,false);const S=new THREE.Scene();lights(S);S.add(st.root);st.clips.idle.play();st.mixer.update(.01);return{st,R,S,cam:new THREE.OrthographicCamera(-1,1,1,-1,.1,10)}})().catch(e=>{studio=null;throw e});

@@ -396,6 +396,20 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 .item.legendary{background:radial-gradient(120% 70% at 50% 0%,rgba(255,138,31,.28),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),#1a1721;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 22px -8px rgba(255,138,31,.6),0 18px 36px -22px #000}
 .item.epic .rar,.ttag.epic{text-shadow:0 0 10px rgba(185,112,255,.6)}.item.legendary .rar,.ttag.legendary{text-shadow:0 0 10px rgba(255,138,31,.7)}
 .thumb{background:radial-gradient(circle at 50% 30%,#2e2939,#121016);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 -14px 24px -12px rgba(0,0,0,.7)}
+/* item cards show their rarity like the champion cards: a thick frame, a tinted backdrop and a name bar in the rarity's color */
+.item.common{--rc:#b9bcc8;--rt:#1d1e24;--r1:#dfe0e8;--r2:#7f828f;--b1:#6f7380;--b2:#22242b}
+.item.rare{--rc:#4aa8ff;--rt:#04172e;--r1:#8fd0ff;--r2:#1c6fe0;--b1:#2a6cc4;--b2:#0b2150}
+.item.epic{--rc:#c07cff;--rt:#1e0438;--r1:#ecc8ff;--r2:#8a2be2;--b1:#7a38c0;--b2:#2a0d50}
+.item.legendary{--rc:#ffb52e;--rt:#2e1300;--r1:#fff3b0;--r2:#ff8a1f;--b1:#d98418;--b2:#6e2f02}
+.item{border:4px solid transparent;background:linear-gradient(#1a1721,#1a1721) padding-box,linear-gradient(160deg,var(--r1),var(--r2)) border-box}
+.item.rare,.item.epic,.item.legendary{background:linear-gradient(#1a1721,#1a1721) padding-box,linear-gradient(160deg,var(--r1),var(--r2)) border-box}
+.item.epic{box-shadow:0 0 16px -2px #a94dff}
+.item.legendary{box-shadow:0 0 22px 0 #ff8a1f;background:linear-gradient(#1a1721,#1a1721) padding-box,conic-gradient(from var(--ang,0deg),#ffd60a,#ff8a1f,#fff3b0,#ff8a1f,#ffd60a) border-box;animation:spin 6s linear infinite}
+button.item:hover{border-color:transparent}
+.item[aria-pressed="true"]{border-color:transparent;box-shadow:0 0 0 3px #17140a,0 0 0 6px var(--accent)}
+.item .thumb{background:radial-gradient(circle at 50% 35%,var(--b1),var(--b2) 85%)}
+.item .rar{background:var(--rc);color:var(--rt)!important;text-shadow:none!important;text-align:center;border-radius:5px;padding:3px 0;font-weight:800;letter-spacing:.1em}
+@media(prefers-reduced-motion:reduce){.item.legendary{animation:none}}
 .btn{background:linear-gradient(180deg,#302b3b,#231f2c);border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 14px -8px #000;transition:transform .12s,box-shadow .12s,filter .12s}
 .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12)}
 .btn:active:not(:disabled){transform:translateY(1px)}
@@ -667,42 +681,42 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220739"></script>
-<script src="people2d.js?v=202612220739"></script>
-<script src="realm-data.js?v=202612220739"></script>
-<script src="realm-art.js?v=202612220739"></script>
-<script src="realm-core.js?v=202612220739"></script>
-<script src="realm-pad.js?v=202612220739"></script>
-<script src="realm-ui.js?v=202612220739"></script>
-<script src="realm-battle.js?v=202612220739"></script>
-<script src="realm-figure.js?v=202612220739"></script>
-<script src="realm-creature.js?v=202612220739"></script>
-<script src="realm-hero.js?v=202612220739"></script>
-<script src="realm-roster.js?v=202612220739"></script>
-<script src="realm-scenes.js?v=202612220739"></script>
-<script src="realm-cut.js?v=202612220739"></script>
-<script src="realm-images.js?v=202612220739"></script>
-<script src="realm-arenafx.js?v=202612220739"></script>
-<script src="realm-worldart.js?v=202612220739"></script>
-<script src="realm-icons.js?v=202612220739"></script>
-<script src="realm-craft.js?v=202612220739"></script>
-<script src="realm-story.js?v=202612220739"></script>
-<script src="realm-ember.js?v=202612220739"></script>
-<script src="realm-tide.js?v=202612220739"></script>
-<script src="realm-menu.js?v=202612220739"></script>
-<script src="realm-bag.js?v=202612220739"></script>
-<script src="realm-meals.js?v=202612220739"></script>
-<script src="realm-lesson.js?v=202612220739"></script>
-<script src="meter.js?v=202612220739"></script>
-<script src="voice.js?v=202612220739"></script>
-<script src="video.js?v=202612220739"></script>
-<script src="soccer.js?v=202612220739"></script>
+<script src="student.js?v=202612220756"></script>
+<script src="people2d.js?v=202612220756"></script>
+<script src="realm-data.js?v=202612220756"></script>
+<script src="realm-art.js?v=202612220756"></script>
+<script src="realm-core.js?v=202612220756"></script>
+<script src="realm-pad.js?v=202612220756"></script>
+<script src="realm-ui.js?v=202612220756"></script>
+<script src="realm-battle.js?v=202612220756"></script>
+<script src="realm-figure.js?v=202612220756"></script>
+<script src="realm-creature.js?v=202612220756"></script>
+<script src="realm-hero.js?v=202612220756"></script>
+<script src="realm-roster.js?v=202612220756"></script>
+<script src="realm-scenes.js?v=202612220756"></script>
+<script src="realm-cut.js?v=202612220756"></script>
+<script src="realm-images.js?v=202612220756"></script>
+<script src="realm-arenafx.js?v=202612220756"></script>
+<script src="realm-worldart.js?v=202612220756"></script>
+<script src="realm-icons.js?v=202612220756"></script>
+<script src="realm-craft.js?v=202612220756"></script>
+<script src="realm-story.js?v=202612220756"></script>
+<script src="realm-ember.js?v=202612220756"></script>
+<script src="realm-tide.js?v=202612220756"></script>
+<script src="realm-menu.js?v=202612220756"></script>
+<script src="realm-bag.js?v=202612220756"></script>
+<script src="realm-meals.js?v=202612220756"></script>
+<script src="realm-lesson.js?v=202612220756"></script>
+<script src="meter.js?v=202612220756"></script>
+<script src="voice.js?v=202612220756"></script>
+<script src="video.js?v=202612220756"></script>
+<script src="soccer.js?v=202612220756"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220739"></script>
-<script src="live.js?v=202612220739"></script>
+<script src="abyss.js?v=202612220756"></script>
+<script src="live.js?v=202612220756"></script>
 <script>
 "use strict";
 /* ============================================================

@@ -282,13 +282,58 @@ const WEAR=[
  {id:'extra-medal-silver',slot:'extra',name:'Silver medal',rarity:'rare',price:160,d:{m:'medal',c1:'#bfc5cc',c:{main:'#bfc5cc',trim:'#2c4fa3'}}},
  {id:'extra-wings-white',slot:'extra',name:'Feather wings',rarity:'epic',price:null,d:{m:'wings',c1:'#f2ede2',c:{main:'#f2ede2',trim:'#d9cdb2'}}},
  {id:'extra-wings-raven',slot:'extra',name:'Raven wings',rarity:'epic',price:null,d:{m:'wings',c1:'#3a3850',c:{main:'#3a3850',trim:'#6a6590'}}},
- {id:'extra-wings-gold',slot:'extra',name:'Golden wings',rarity:'legendary',price:null,d:{m:'wings',c1:'#e8b84a',c:{main:'#e8b84a',trim:'#fff0c9'}}}];
+ {id:'extra-wings-gold',slot:'extra',name:'Golden wings',rarity:'legendary',price:null,d:{m:'wings',c1:'#e8b84a',c:{main:'#e8b84a',trim:'#fff0c9'}}},
+ {id:'extra-necklace-sapphire',slot:'extra',name:'Sapphire necklace',rarity:'common',price:60,d:{m:'necklace',c1:'#e2b53a',c:{main:'#e2b53a',gem:'#3a8fe0',trim:'#e2b53a'}}},
+ {id:'extra-necklace-ruby',slot:'extra',name:'Ruby necklace',rarity:'common',price:60,d:{m:'necklace',c1:'#e2b53a',c:{main:'#e2b53a',gem:'#d23b4b',trim:'#e2b53a'}}},
+ {id:'extra-necklace-emerald',slot:'extra',name:'Emerald necklace',rarity:'rare',price:130,d:{m:'necklace',c1:'#cfd4db',c:{main:'#cfd4db',gem:'#2fae72',trim:'#cfd4db'}}},
+ {id:'extra-pearls-white',slot:'extra',name:'Pearl necklace',rarity:'common',price:60,d:{m:'pearls',c1:'#f3eee4',c:{main:'#f3eee4'}}},
+ {id:'extra-pearls-rose',slot:'extra',name:'Rose pearls',rarity:'common',price:60,d:{m:'pearls',c1:'#f0b9c4',c:{main:'#f0b9c4'}}},
+ {id:'extra-pearls-black',slot:'extra',name:'Black pearls',rarity:'rare',price:130,d:{m:'pearls',c1:'#3a3850',c:{main:'#3a3850'}}},
+ {id:'extra-bandana-red',slot:'extra',name:'Red bandana',rarity:'common',price:45,d:{m:'bandana',c1:'#b8362f',c:{main:'#b8362f',trim:'#f4efe7',main2:'#b8362f'}}},
+ {id:'extra-bandana-blue',slot:'extra',name:'Blue bandana',rarity:'common',price:45,d:{m:'bandana',c1:'#2c5aa0',c:{main:'#2c5aa0',trim:'#f4efe7',main2:'#2c5aa0'}}},
+ {id:'extra-bandana-black',slot:'extra',name:'Black bandana',rarity:'common',price:45,d:{m:'bandana',c1:'#2b2a31',c:{main:'#2b2a31',trim:'#f4efe7',main2:'#2b2a31'}}},
+ {id:'extra-bandana-sun',slot:'extra',name:'Sunny bandana',rarity:'common',price:45,d:{m:'bandana',c1:'#e8a92f',c:{main:'#e8a92f',trim:'#7a2f1f',main2:'#e8a92f'}}},
+ {id:'extra-lei-hibiscus',slot:'extra',name:'Hibiscus lei',rarity:'common',price:65,d:{m:'lei',c1:'#e85d8a',c:{main:'#e85d8a',flap:'#fff3e0',trim:'#4f8a4b',gem:'#f2c14e'}}},
+ {id:'extra-lei-plumeria',slot:'extra',name:'Plumeria lei',rarity:'common',price:65,d:{m:'lei',c1:'#fff6e6',c:{main:'#fff6e6',flap:'#ffd873',trim:'#5b9a56',gem:'#f29a3a'}}},
+ {id:'extra-lei-orchid',slot:'extra',name:'Orchid lei',rarity:'rare',price:140,d:{m:'lei',c1:'#a071d6',c:{main:'#a071d6',flap:'#e9dcfa',trim:'#3f7a4b',gem:'#ffe07a'}}},
+ {id:'extra-neckphones-mint',slot:'extra',name:'Neon neck headphones',rarity:'common',price:70,d:{m:'neckphones',c1:'#26252c',c:{main:'#26252c',trim:'#3df2e0'}}},
+ {id:'extra-neckphones-white',slot:'extra',name:'White neck headphones',rarity:'common',price:70,d:{m:'neckphones',c1:'#eceae4',c:{main:'#eceae4',trim:'#ff7a59'}}},
+ {id:'extra-neckphones-pink',slot:'extra',name:'Pink neck headphones',rarity:'rare',price:140,d:{m:'neckphones',c1:'#f0a6bf',c:{main:'#f0a6bf',trim:'#fff3f7'}}},
+ {id:'extra-satchel-brown',slot:'extra',name:'Leather satchel',rarity:'common',price:70,d:{m:'satchel',c1:'#8a5a34',c:{main:'#8a5a34',flap:'#a8713f',gem:'#e8b84a',trim:'#5a3820'}}},
+ {id:'extra-satchel-green',slot:'extra',name:'Canvas satchel',rarity:'common',price:70,d:{m:'satchel',c1:'#5f7350',c:{main:'#5f7350',flap:'#748a62',gem:'#d9d2b8',trim:'#3e4c35'}}},
+ {id:'extra-satchel-red',slot:'extra',name:'Red satchel',rarity:'common',price:70,d:{m:'satchel',c1:'#9c3434',c:{main:'#9c3434',flap:'#b84848',gem:'#e8d9b0',trim:'#5c1f1f'}}},
+ {id:'extra-bearpack-brown',slot:'extra',name:'Teddy backpack',rarity:'rare',price:170,d:{m:'bearpack',c1:'#a8713f',c:{main:'#a8713f',flap:'#e8cfa8',gem:'#241710',trim:'#6b4426'}}},
+ {id:'extra-bearpack-panda',slot:'extra',name:'Panda backpack',rarity:'rare',price:170,d:{m:'bearpack',c1:'#f1eee8',c:{main:'#f1eee8',flap:'#2b2a31',gem:'#6a6570',trim:'#2b2a31'}}},
+ {id:'extra-bearpack-pink',slot:'extra',name:'Pink bear backpack',rarity:'rare',price:170,d:{m:'bearpack',c1:'#eba0b8',c:{main:'#eba0b8',flap:'#fff0f4',gem:'#5a2a3c',trim:'#b86a84'}}},
+ {id:'extra-shellpack-green',slot:'extra',name:'Turtle shell backpack',rarity:'rare',price:160,d:{m:'shellpack',c1:'#4f8a4b',c:{main:'#4f8a4b',flap:'#e8cf8a',trim:'#6b4426'}}},
+ {id:'extra-shellpack-blue',slot:'extra',name:'Sea turtle backpack',rarity:'rare',price:160,d:{m:'shellpack',c1:'#2f7f9c',c:{main:'#2f7f9c',flap:'#cfe8dc',trim:'#2a4a5c'}}},
+ {id:'extra-skateboard-blue',slot:'extra',name:'Blue skateboard',rarity:'rare',price:150,d:{m:'skateboard',c1:'#2f8fb8',c:{main:'#2f8fb8',flap:'#c9ccd4',trim:'#f2c14e',gem:'#f4efe7',loop:'#2b2a31'}}},
+ {id:'extra-skateboard-pink',slot:'extra',name:'Pink skateboard',rarity:'rare',price:150,d:{m:'skateboard',c1:'#e0608c',c:{main:'#e0608c',flap:'#c9ccd4',trim:'#6fe0d0',gem:'#fff3f7',loop:'#2b2a31'}}},
+ {id:'extra-skateboard-black',slot:'extra',name:'Street skateboard',rarity:'rare',price:150,d:{m:'skateboard',c1:'#2b2a31',c:{main:'#2b2a31',flap:'#b9bcc6',trim:'#d7402f',gem:'#d7402f',loop:'#17161c'}}},
+ {id:'extra-guitar-wood',slot:'extra',name:'Acoustic guitar',rarity:'rare',price:180,d:{m:'guitar',c1:'#b5702f',c:{main:'#b5702f',trim:'#3a2418',flap:'#241710',gem:'#efe6d3',loop:'#2b2a31'}}},
+ {id:'extra-guitar-red',slot:'extra',name:'Cherry guitar',rarity:'rare',price:180,d:{m:'guitar',c1:'#a82a2a',c:{main:'#a82a2a',trim:'#2a1a18',flap:'#1a1010',gem:'#efe6d3',loop:'#2b2a31'}}},
+ {id:'extra-guitar-sky',slot:'extra',name:'Sky guitar',rarity:'rare',price:180,d:{m:'guitar',c1:'#4f9ac9',c:{main:'#4f9ac9',trim:'#f1e4c8',flap:'#21323f',gem:'#f4efe7',loop:'#2b2a31'}}},
+ {id:'extra-cape-red',slot:'extra',name:'Hero cape',rarity:'rare',price:180,d:{m:'cape',c1:'#8f2a35',c:{main:'#8f2a35',trim:'#e8b84a',gem:'#4aa8ff'}}},
+ {id:'extra-cape-blue',slot:'extra',name:'Royal blue cape',rarity:'rare',price:180,d:{m:'cape',c1:'#27478f',c:{main:'#27478f',trim:'#d9dde6',gem:'#e8b84a'}}},
+ {id:'extra-cape-green',slot:'extra',name:'Forest cape',rarity:'rare',price:180,d:{m:'cape',c1:'#2f5a44',c:{main:'#2f5a44',trim:'#c9a15a',gem:'#f2c14e'}}},
+ {id:'extra-cape-night',slot:'extra',name:'Starlit cape',rarity:'epic',price:null,d:{m:'cape',c1:'#2d2358',c:{main:'#2d2358',trim:'#8ff0e0',gem:'#ff7ee0'}}},
+ {id:'extra-foxtail-fox',slot:'extra',name:'Fox tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#d9742e',c:{main:'#d9742e',trim:'#f4efe3'}}},
+ {id:'extra-foxtail-wolf',slot:'extra',name:'Wolf tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#6f7480',c:{main:'#6f7480',trim:'#e6e8ee'}}},
+ {id:'extra-foxtail-spirit',slot:'extra',name:'Spirit fox tail',rarity:'epic',price:null,d:{m:'foxtail',c1:'#f1eef8',c:{main:'#f1eef8',trim:'#7fd0ff'}}},
+ {id:'extra-jetpack-silver',slot:'extra',name:'Rocket jetpack',rarity:'epic',price:360,lvl:4,d:{m:'jetpack',c1:'#c9ccd4',c:{main:'#c9ccd4',trim:'#2b2a31',flap:'#d7402f',gem:'#ffab2e'}}},
+ {id:'extra-jetpack-black',slot:'extra',name:'Stealth jetpack',rarity:'epic',price:null,d:{m:'jetpack',c1:'#33323c',c:{main:'#33323c',trim:'#17161c',flap:'#3df2e0',gem:'#66e6ff'}}},
+ {id:'extra-butterfly-pink',slot:'extra',name:'Butterfly wings',rarity:'epic',price:340,lvl:4,d:{m:'butterfly',c1:'#e88ca6',c:{main:'#e88ca6',trim:'#4a2438',gem:'#fff0b8'}}},
+ {id:'extra-butterfly-blue',slot:'extra',name:'Morpho wings',rarity:'epic',price:null,d:{m:'butterfly',c1:'#3f93e0',c:{main:'#3f93e0',trim:'#17213f',gem:'#d9f2ff'}}},
+ {id:'extra-butterfly-sun',slot:'extra',name:'Monarch wings',rarity:'epic',price:null,d:{m:'butterfly',c1:'#f08a2c',c:{main:'#f08a2c',trim:'#2a1a18',gem:'#fff3e0'}}},
+ {id:'extra-dragonwings-red',slot:'extra',name:'Dragon wings',rarity:'epic',price:null,d:{m:'dragonwings',c1:'#a8372f',c:{main:'#a8372f',trim:'#4a1a1a',gem:'#f0e3c0'}}},
+ {id:'extra-dragonwings-shadow',slot:'extra',name:'Shadow dragon wings',rarity:'epic',price:null,d:{m:'dragonwings',c1:'#4b3a78',c:{main:'#4b3a78',trim:'#1f1a30',gem:'#cfc6ea'}}},
+ {id:'extra-dragonwings-gold',slot:'extra',name:'Golden dragon wings',rarity:'legendary',price:null,d:{m:'dragonwings',c1:'#f0b93a',c:{main:'#f0b93a',trim:'#8a4a12',gem:'#fff3cf'}}}];
 
 /* ---------- the face and hair choices. Saved in equip.a by letter or by place in the colour list. ---------- */
 const SKIN3=[['#f4cdb2','Fair'],['#e9b892','Light'],['#d39c70','Tan'],['#c08a5c','Olive'],['#a87047','Golden brown'],['#8a5636','Brown'],['#6b4029','Deep brown'],['#4c2d20','Dark']];
 const HAIRC=['#1c1a1f','#4a2f1d','#8a5a2b','#d9b36a','#c0392b','#e8e4dc','#3d6bff','#ff5fa2','#38d39f','#8e3b1f','#8a8d94','#f1e2b0','#7a3cff','#ff8a1f','#1fb5c9','#c3b4ff'];
 const EYEC=['#5a3a22','#2b1a10','#7a6a2a','#3f7a4a','#3f6fae','#6f7d8a','#b8741a','#6a4bb0','#2f8f8a','#9aa7b4'];
-const LOOK3={hair:{A:'Short crop',B:'Side part',C:'Curly',D:'Long',E:'High ponytail',F:'Braids',G:'Buzz cut',H:'Bob',I:'Top bun',J:'Space buns',K:'Pigtails',L:'Cornrows',M:'Spiky',N:'Mohawk',O:'Short locs',P:'Flat top',Q:'Long waves',R:'Afro puffs','':'None'},eyes:{A:'Friendly',B:'Determined',C:'Calm',D:'Curious',E:'Confident',F:'Cheerful',G:'Almond',H:'Sleepy',I:'Bright',J:'Long lashes',K:'Gentle',L:'Narrow',M:'Happy',N:'Wink'},brows:{A:'Soft',B:'Strong',C:'Straight',D:'Raised',E:'Sharp',F:'Curved',G:'Bushy',H:'Thin',I:'Shaved line',J:'Worried',K:'High arch',L:'Short'},nose:{A:'Round',B:'Straight',C:'Broad',D:'Small',E:'Slim',F:'Soft',G:'Wide',H:'Button',I:'Long',J:'Arched',K:'Pointed',L:'Strong'},mouth:{A:'Smile',B:'Firm',C:'Level',D:'Surprised',E:'Smirk',F:'Big smile',G:'Grin',H:'Laughing',I:'Small smile',J:'Tongue out',K:'Pout',L:'Braces',M:'Frown',N:'Full lips'},
+const LOOK3={hair:{A:'Short crop',B:'Side part',C:'Curly',D:'Long',E:'High ponytail',F:'Braids',G:'Buzz cut',H:'Bob',I:'Top bun',J:'Space buns',K:'Pigtails',L:'Cornrows',M:'Spiky',N:'Mohawk',O:'Short locs',P:'Flat top',Q:'Long waves',R:'Afro puffs',S:'Curly fade',T:'Pixie',U:'Side braid',V:'Half-up bun',W:'Long locs',X:'Low bun',Y:'Ringlets',Z:'Swept back',S1:'Shag',S2:'Long with fringe',S3:'Bubble pigtails','':'None'},eyes:{A:'Friendly',B:'Determined',C:'Calm',D:'Curious',E:'Confident',F:'Cheerful',G:'Almond',H:'Sleepy',I:'Bright',J:'Long lashes',K:'Gentle',L:'Narrow',M:'Happy',N:'Wink'},brows:{A:'Soft',B:'Strong',C:'Straight',D:'Raised',E:'Sharp',F:'Curved',G:'Bushy',H:'Thin',I:'Shaved line',J:'Worried',K:'High arch',L:'Short'},nose:{A:'Round',B:'Straight',C:'Broad',D:'Small',E:'Slim',F:'Soft',G:'Wide',H:'Button',I:'Long',J:'Arched',K:'Pointed',L:'Strong'},mouth:{A:'Smile',B:'Firm',C:'Level',D:'Surprised',E:'Smirk',F:'Big smile',G:'Grin',H:'Laughing',I:'Small smile',J:'Tongue out',K:'Pout',L:'Braces',M:'Frown',N:'Full lips'},
   marks:{'':'None',A:'Freckles',B:'Beauty mark',C:'Rosy cheeks',D:'Dimples',E:'Freckles and blush',F:'Bandage',G:'Team stripes',H:'Star stickers',I:'Scar',J:'Vitiligo'},beard:{'':'None',A:'Stubble',B:'Mustache',C:'Goatee',D:'Short beard',E:'Long beard',F:'Curled mustache'}};
 // students who made a look on the old flat avatar get the closest 3D one, until they change it themselves
 const FROM2D={skin:[0,0,1,2,3,4,5,5,6,7],hair:[...'GBCCDIF','',...'DGEHMOMNBJKQHBLBAODDBR'],eyes:'GICFLDHEKL',brows:'ABHKCGACI',nose:'DBGLHK',mouth:'CIEGBCHDAJBKME',marks:['','A','B','C','','D','F','','','E'],beard:['','','','','A','','','B','D','']};
@@ -300,8 +345,8 @@ function lookOf(eq){const a={...lookA(eq)},w=s=>{const d=wornOf(eq,s).d;return d
   for(const k in LOOK3)if(!(a[k]in LOOK3[k]))a[k]=''in LOOK3[k]&&k!=='hair'?'':'A';
   return{skin:(SKIN3[a.skin]||SKIN3[1])[0],hair:a.hair,hairc:HAIRC[a.hairc]||HAIRC[0],eyes:a.eyes,eyec:EYEC[a.eyec]||EYEC[0],brows:a.brows,nose:a.nose,mouth:a.mouth,marks:a.marks,beard:a.beard,top:w('top'),bottom:w('bottom'),shoes:w('shoes'),hat:w('hat'),eyewear:w('eyewear'),extra:w('extra')}}
 // things on the back are pictured from behind
-const BACKWEAR=['backpack','wings'],TALLBOOTS=['rainboots','kneeboots','furboots'],itemView=i=>i.slot==='extra'&&BACKWEAR.includes(i.d.m)?i.d.m:i.slot==='shoes'&&TALLBOOTS.includes(i.d.m)?'boots':i.slot;
-const GIRL_HAIR='DDEEFFCCHHIJKQQR',BOY_HAIR='AAABBBCCFGGLMMOP';
+const BACKWEAR=['backpack','wings','cape','guitar','skateboard','satchel','jetpack','butterfly','dragonwings','foxtail','bearpack','shellpack'],TALLBOOTS=['rainboots','kneeboots','furboots'],itemView=i=>i.slot==='extra'&&BACKWEAR.includes(i.d.m)?i.d.m:i.slot==='shoes'&&TALLBOOTS.includes(i.d.m)?'boots':i.slot;
+const GIRL_HAIR='D D E E F F C C H H I J K Q Q R T U V W X Y Y S1 S2 S2 S3'.split(' '),BOY_HAIR='A A A B B B C C F G G L M M O P S S W Z Z S1'.split(' ');
 function randLook(g){const r=n=>Math.random()*n|0,one=a=>a[r(a.length)],s=one(START3);
   return{a:{skin:r(SKIN3.length),hair:one(g==='f'?GIRL_HAIR:BOY_HAIR),hairc:Math.random()<.92?r(4):r(HAIRC.length),eyes:one(g==='f'?'ABCDEFGIJKL':'ABCDEFGHIKL'),eyec:r(EYEC.length),brows:one(g==='f'?'AACDFHKL':'ABBCFGIL'),nose:one('ABCDEFGHIJKL'),mouth:one('AAACEFGHILN'),marks:Math.random()<.7?'':one('ABCDE'),beard:''},top:s[0],bottom:s[1],shoes:s[2]}}
 const lookIsDefault=e=>!e||!e.a&&['skin','hair','hairc','face','shape','eyes','eyec','brows','nose','det'].every(k=>k==='skin'?(e.skin==null||e.skin===3):!e[k]);
@@ -322,12 +367,12 @@ function refundOld(s,first){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&(
   s.owned=s.owned.filter(id=>!gone.includes(id));s.old2d=[...new Set([...(s.old2d||[]),...gone])];s.coins+=n;save();return[gone.length,n]}
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
-const AVP={v:8,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
-const av3d=()=>AVP.mod??=import('./student3d.js?v=202612220739').catch(e=>{AVP.mod=null;throw e});
+const AVP={v:9,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
+const av3d=()=>AVP.mod??=import('./student3d.js?v=202612220756').catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};
-const avPut=async(k,v)=>{const d=await avDb();if(!d)return;try{const o=d.transaction('p','readwrite').objectStore('p'),n=o.count();n.onsuccess=()=>{if(n.result>600)o.clear();o.put(v,k)}}catch(e){}};
+const avPut=async(k,v)=>{const d=await avDb();if(!d)return;try{const o=d.transaction('p','readwrite').objectStore('p'),n=o.count();n.onsuccess=()=>{if(n.result>1500)o.clear();o.put(v,k)}}catch(e){}};
 // close-ups leave out what the picture doesn't show, so one picture serves many looks
 function avTrim(l,view){const ware=(m,c)=>({m,c}),bare={hat:null,eyewear:null,extra:null},plain={...bare,hair:'',eyes:'A',brows:'A',nose:'A',mouth:'A',marks:'',beard:''},charcoal=ware('academy',ITEM['bottom-academy-charcoal'].d.c);
   if(view==='top')return{...l,...plain,bottom:charcoal,shoes:null};
