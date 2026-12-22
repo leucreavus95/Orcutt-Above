@@ -47,8 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220309';
-import {makeMaze} from './realm-maze.js?v=202612220309';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220315';
+import {makeMaze} from './realm-maze.js?v=202612220315';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -252,7 +252,7 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'}))
+for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
@@ -270,6 +270,8 @@ const MODEL_H=1.2;
 const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'],solid:'R',hold:[.9,.6],tuck:{3:['L_Pinky1','L_Pinky2','L_Pinky3']},idleSlow:.6,idleCalm:.45},
   // Brontos: his clips were recorded from his arena, so they are ready to use too. grow: his real heights, crown included
   brontos:{yaw:-Math.PI/2,grow:[1,1.005,1.106],names:['pose','walk','run'],ready:1,pace:[.95,.37]},
+  // Ren: every move was written for her in code, so her clips are ready to use too
+  renfire:{yaw:-Math.PI/2,grow:[1,1.03,1.08],names:['pose','run','walk','slash','bolt','ward','hit','down','back'],ready:1},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
   golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]},
   slime:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','gloop','splash','hit','down'],ready:1,pace:[1.5,.34]},
