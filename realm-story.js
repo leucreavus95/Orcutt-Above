@@ -32,21 +32,21 @@ const RL_FIRST=[['fox','Attacker','Hits hard and burns enemies.'],['turtle','Def
    face: where the pack looks, in degrees (0 = toward the gate). */
 const RL_CAMPS={
  g1:{r:9.5,cost:4,goal:'Free Bram, the miller',who:'miller',tower:0,packs:[
-   {n:'Gate guards',at:[0,4.6],face:0,lv:1,m:[['slime','wind'],['slime','wind']]},
-   {n:'Campfire crew',at:[-1.6,-3],face:200,lv:1,m:[['slime','water'],['wolf','wind'],['slime','wind']]}]},
+   {n:'Gate guards',at:[0,2.4],face:0,lv:1,m:[['slime','wind'],['slime','wind']]},
+   {n:'Campfire crew',at:[-2.6,-2.6],face:200,lv:1,m:[['slime','water'],['wolf','wind'],['slime','wind']]}]},
  g2:{r:11,cost:4,goal:'Free the brook-keepers',who:'farmer',tower:1,packs:[
    {n:'Gate guards',at:[0,6],face:0,lv:2,m:[['slime','water'],['slime','water'],['owl','wind']]},
    {n:'Campfire crew',at:[-3.2,-1.4],face:75,lv:2,m:[['slime','water'],['wolf','wind'],['slime','wind']]},
-   {n:'The captain',at:[4,-6],face:10,lv:3,cap:'Captain Puddle',m:[['slime','wind'],['slime','water'],['wolf','wind']]}]},
+   {n:'The captain',at:[3.2,-4.9],face:10,lv:3,cap:'Captain Puddle',m:[['slime','wind'],['slime','water'],['wolf','wind']]}]},
  g4:{r:11.5,cost:4,goal:'Free the gardeners',who:'farmer',tower:1,packs:[
    {n:'Gate guards',at:[0,6.4],face:0,lv:4,m:[['wolf','wind'],['treant','wind'],['wolf','wind']]},
-   {n:'Campfire crew',at:[-3.4,-1.4],face:75,lv:4,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
-   {n:'The captain',at:[4.2,-6.4],face:10,lv:5,cap:'Captain Mossback',m:[['treant','wind'],['golem','wind'],['owl','wind']]}]},
+   {n:'Campfire crew',at:[-4.4,-1.6],face:75,lv:4,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
+   {n:'The captain',at:[4.4,-6.6],face:10,lv:5,cap:'Captain Mossback',m:[['treant','wind'],['golem','wind'],['owl','wind']]}]},
  g7:{r:13,cost:6,goal:'Take the labyrinth key and free the villagers',who:'farmer',tower:1,packs:[
-   {n:'Gate guards',at:[0,7.6],face:0,lv:6,m:[['wolf','fire'],['golem','wind'],['wolf','fire']]},
-   {n:'Campfire crew',at:[-4.6,.2],face:75,lv:6,m:[['wolf','wind'],['owl','wind'],['treant','wind'],['owl','wind']]},
-   {n:'Archers’ row',at:[5.4,-.6],face:-60,lv:6,m:[['owl','wind'],['slime','water'],['owl','wind']]},
-   {n:'The captain',at:[1.6,-8.4],face:0,lv:7,cap:'Captain Briar',m:[['golem','wind'],['wolf','fire'],['treant','wind']]}]}};
+   {n:'Gate guards',at:[0,5.8],face:0,lv:6,m:[['wolf','fire'],['golem','wind'],['wolf','fire']]},
+   {n:'Campfire crew',at:[-4.8,1.6],face:75,lv:6,m:[['wolf','wind'],['owl','wind'],['treant','wind'],['owl','wind']]},
+   {n:'Archers’ row',at:[4.6,1.2],face:-60,lv:6,m:[['owl','wind'],['slime','water'],['owl','wind']]},
+   {n:'The captain',at:[1.8,-6],face:0,lv:7,cap:'Captain Briar',m:[['golem','wind'],['wolf','fire'],['treant','wind']]}]}};
 const rlIsCamp=id=>!!RL_CAMPS[id];
 
 /* ---------- labyrinths ----------
