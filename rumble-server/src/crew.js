@@ -58,8 +58,8 @@ export class Crew extends DurableObject {
     const of = id => this.here().find(w => this.at(w).id === id);
     this.coop = new Coop((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; });
     // the roaming boss walks by the clock, so nothing has to run until a student fights it. When it comes back is kept in storage
-    this.roam = new Roam({ now: () => Date.now(), boss: ROAMERS.g, tell: (id, o) => { const w = of(id); if (w) this.say(w, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
-    this.roam.hears = () => this.here().map(w => this.at(w).id); this.roam.over = (won, back) => this.ctx.storage.put('rb', back); this.beat = 0;
+    this.roam = new Roam({ now: () => Date.now(), boss: ROAMERS.g, tell: (id, o) => { const w = of(id); if (w) return this.say(w, o); if (o.e === 's' || o.e === 'hit') for (const v of this.watching(id)) this.say(v, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
+    this.roam.hears = () => [...this.here().map(w => this.at(w).id), ...this.watching().map(w => this.at(w).watch)]; this.roam.over = (won, back) => this.ctx.storage.put('rb', back); this.beat = 0;
     // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when].
     // Kept in storage, because everything else here is forgotten when the room sleeps
     this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; const t = await this.ctx.storage.get('rb'); if (t > Date.now()) this.roam.away(t); });
@@ -67,6 +67,8 @@ export class Crew extends DurableObject {
   // what is known of a student is kept on their connection, so it is still there after this has slept
   at(w) { return w.deserializeAttachment() || {}; }
   here(skip) { return this.ctx.getWebSockets().filter(w => w !== skip && w.readyState === 1 && this.at(w).id); }
+  // the website's Play page shows the roaming boss's health. It only listens: it is nobody in the room, and what it sends is not read
+  watching(id) { return this.ctx.getWebSockets().filter(w => { const v = this.at(w).watch; return v && w.readyState === 1 && (id == null || v === id); }); }
   say(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   card(a) { return { id: a.id, n: a.n, look: a.look, at: this.spot(a) }; }
   spot(a) { const m = [a.id, a.p, a.x, a.z, a.t, a.up, a.f]; if (a.e) m.push(a.e[0]); return m; }
@@ -87,6 +89,7 @@ export class Crew extends DurableObject {
       ws.serializeAttachment({ ...a, busy: 1 });
       const who = await whoIs(this.env, x.tok, x.as).catch(() => null);
       if (!who || who.room !== a.r) { try { ws.close(4003, 'not yours'); } catch (e) {} return; }
+      if (x.watch) { const id = 'watch ' + crypto.randomUUID().slice(0, 8); ws.serializeAttachment({ r: a.r, busy: 1, watch: id }); this.roam.state(id); return; }
       // one place per student: a second tab takes over
       for (const w of this.here(ws)) if (this.at(w).sid === who.sid) { this.gone(w); try { w.close(4001, 'opened again'); } catch (e) {} }
       const me = { r: a.r, id: crypto.randomUUID().slice(0, 8), sid: who.sid, n: who.name, look: this.look(x.look), p: '', x: 0, z: 0, t: 0, up: 0, f: 0 };

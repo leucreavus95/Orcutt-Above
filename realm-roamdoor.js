@@ -5,16 +5,15 @@
    itself when not. The rules are the same file in both: realm-roamrules.js.
    Here too: the questions, how good the student's gear is, and the gold.
    ================================================================ */
-const RLRB={s:null,ear:null,own:null,live:false,on:false,beat:0,made:0};
+const RLRB={ear:null,own:null,live:false,on:false,beat:0,made:0};
+// what a win gives besides the gold: a rare piece of the land's gear, the kind the student has fewest of, and its boss material. The same as beating Thornback again
+const RLRB_LOOT={find:['g'],core:['g',1]};
 const RLRB_PAID=10*60e3;   // the same win can't be paid twice by opening the page again
 // 0 to 1: the best dressed champion of the team. It counts for little (RB.gear)
 function rlRbGear(p){const one=id=>{const h=p.heroes[id];if(!h)return 0;return(h.g||[]).reduce((a,i)=>{const g=i&&p.gear.find(x=>x.i===i);return g?a+(RL_GRAR.indexOf(g.r)+1)/RL_GRAR.length*(.4+.6*g.lv/RL_UPMAX):a},0)/RL_SLOTS.length};return Math.min(1,Math.max(0,...p.team.map(one)))}
 function rlRbPay(m){const me=RLRB.live?RLLV.me:'me',r=m.rows.find(r=>r.id===me),p=RLS.cache[ui.sId];if(!r||!p||!r.gold)return;const s=p.rb||(p.rb={}),k=m.won?'w':'l',now=Date.now();
-  if(now-(s[k]||0)<RLRB_PAID){r.gold=0;r.again=true;return}s[k]=now;rlReward(p,{gold:r.gold});rlSave(ui.sId);render()}
-// what this page last heard of the boss: {on: roam, fight, beaten or gone, hp, top, back: when it returns (this page's clock), or 0}, or null before the first word
-function rlRbNow(){const s=RLRB.s;return s&&{on:s.on,hp:s.hp,top:s.top,back:s.back?s.at+s.back:0}}
-function rlRbHear(m){if(m.e==='s')RLRB.s={...m,at:Date.now()};else if(m.e==='hit'&&RLRB.s&&m.hp!=null)Object.assign(RLRB.s,{hp:m.hp,top:m.top});
-  if(m.e==='end')rlRbPay(m);
+  if(now-(s[k]||0)<RLRB_PAID){r.gold=0;r.again=true;return}s[k]=now;const got=rlReward(p,{gold:r.gold,...(m.won?RLRB_LOOT:{})});r.loot=got.filter(g=>g.k!=='gold').map(g=>g.k==='gear'?{i:rlGearIcon(g.g.s,g.g.set),n:rlGearName(g.g)}:{i:rlMatIcon(g.m),n:g.v+' '+RL_MAT[g.m].n});rlSave(ui.sId);render()}
+function rlRbHear(m){if(m.e==='end')rlRbPay(m);
   if(RLRB.live&&m.e==='s'&&m.on==='beaten'){const p=RLS.cache[ui.sId];if(p)(p.rb||(p.rb={})).back=Date.now()+m.back}   // beaten for the class: it isn't there without a connection either
   if(RLRB.ear)RLRB.ear(m)}
 // from the live server: from now on the fight is the class's
