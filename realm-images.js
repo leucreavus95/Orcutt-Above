@@ -365,13 +365,16 @@ const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?3`;
 })();
 
 /* ---------- monsters with a 3D model ----------
-   They stand on the field the way the champions do (realm-fig3d.js, renbattle/foe3d.js), with the skills of their own arena page.
+   They stand on the field the way the champions do (realm-fig3d.js, renbattle/foe3d.js), with the skills of their own arena page (realm-foefx.js).
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
-const RL_MON3D={treant:{tall:252,view:[800,480,390,436]}};
+const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[410,505,180,355]},slime:{tall:170,view:[390,460,200,288]},wolf:{tall:194,view:[460,460,310,302]},
+  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]}};
+// the region a battle is in decides a monster's color; without a region (tower, arena) his element does
+function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
 const isFoe=id=>id.startsWith('m:');
 function rlMonBody(u){const D=RL_MON3D[u.id],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
-  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}" role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
+  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeReg(u.el)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}" role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js. Without 3D the painted monster stands in.
 function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.RlFig3d&&RlFig3d.pic(cv);if(!unit)return;
   if(!F){if(!rlArtWaiting(cv)){const D=box.dataset;box.outerHTML=rlMonSVG(D.id.slice(2),D.el,D.big==='2',{stage:true,elite:D.big==='1'})}return}
@@ -386,7 +389,7 @@ function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.
 const ART_IMG={};
 function artImg(src){let i=ART_IMG[src];if(!i){i=ART_IMG[src]=new Image();i.src=src}return i.complete&&i.naturalWidth?i:null}
 const ART_ST=new WeakMap();let artRaf=0;
-const AX0=-140,AY0=-80,AW=560,AH=330,STRIPS=72;
+const AX0=-140,AY0=-80,AW=560,AH=420,STRIPS=72;
 const CAST_T=[0,70,260,320,480,520,950,1100,1150]; // reach in, hold, to charge, hold, to release (spell fires at 500), hold, back out, end
 function rlArtLead(id){if(art3d(id))return 460;const A=RL_ART[id];return A&&A.c&&A.c.some(x=>x&&x.length)?260:0}
 /* 3D champions (realm-fig3d.js): loaded when a battle starts. Until a model is ready, or if 3D isn't available, a
@@ -488,7 +491,7 @@ function artLoop(){if(artRaf)return;const step=now=>{const cvs=document.querySel
   cvs.forEach(cv=>{try{artDraw(cv,now)}catch(e){}});artRaf=requestAnimationFrame(step)};artRaf=requestAnimationFrame(step)}
 (function(){const st=document.createElement('style');st.textContent=`
 .rl-artbox{position:relative;width:100%;height:100%}
-.rl-artcv{position:absolute;left:-58.333%;top:-33.333%;width:233.333%;height:137.5%;pointer-events:none}
+.rl-artcv{position:absolute;left:-58.333%;top:-33.333%;width:233.333%;height:175%;pointer-events:none}
 .rlb-u.a .rlb-spr:has(.rl-artbox),.rlb-u.mon:not(.enter) .rlb-spr:has(.rl-artbox){animation:none}
 .rlb-spr.cast:has(.rl-artbox){animation:none!important}
 .rlb-u.dead .rlb-spr.fig3d{transform:none;filter:none;transition:opacity .6s 1.1s}
@@ -540,16 +543,17 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
   else for(let i=0;i<18;i++){const a=Math.random()*6.283,v=vR(90,300)*K;vfxP({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,ay:520,drag:.96,life:vR(.4,.8),s:vR(4,9)*K,c:rlRand(P),shape:'dia',rot:a,vr:vR(-9,9)})}}
 
 /* ---------- painted battle backgrounds ----------
-   Add art/bg-<kind>.webp and list it here. Kinds: wind, fire, water,
+   Add art/bh-<kind>.webp (16:9) and art/bh-<kind>-p.webp (9:16, upright phones) and list it here. Kinds: wind, fire, water,
    light, dark, snow, arena, archive. Any kind not listed keeps its drawing.
-   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses; the Archive is a modelled library), 16:9,
-   with the back edge of the floor a little above the middle, where the back row stands. */
+   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses; the Archive is a modelled library),
+   drawn with the camera in realm-view.js, so that a place on the floor there is a place in the picture. */
 // each: [sky, far ground, floor], the colours shown until its picture has loaded
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
   snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="background-image:url('art/bg-${kind}.webp?2'),linear-gradient(${f[0]} 20%,${f[1]} 42%,${f[2]} 48%)" aria-hidden="true"></div>`};
-  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-size:cover;background-position:center}
+  return`<div class="rl-bgart" style="--w:url('art/bh-${kind}.webp');--p:url('art/bh-${kind}-p.webp');--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" aria-hidden="true"></div>`};
+  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-image:var(--w),var(--g);background-size:cover;background-position:center}
+@media(max-aspect-ratio:1/1){.rl-bgart{background-image:var(--p),var(--g)}}
 .rlb-bg:has(.rl-bgart){inset:-2%;height:auto}
 .rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}`;document.head.appendChild(st)})();
 

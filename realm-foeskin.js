@@ -1,0 +1,30 @@
+/* The colors of the Realm's 3D monsters, for the 3D world (realm3d.html) and for battles (renbattle/foe3d.js).
+   One model per monster; its color follows the region it lives in. */
+// tint: his color per region (g, e, t, l, d, s, a); a region left out keeps the texture's own color, `any` covers the regions without one.
+// Light and dark parts keep their contrast, and the glowing eyes keep their color. snow: regions where snow lies on top of him.
+// pale: how light his texture is, so the tint lands at full strength (the golem's stone is .3). gloss: roughness for wet skin
+export const FOE_SKIN={golem:{tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
+ slime:{pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674'}},
+ wolf:{pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}},
+ drake:{pale:.42,tint:{e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}},
+ // the specter's cloth is pale in the file and must never show that way
+ specter:{pale:.6,tint:{t:'#0a4f5c',l:'#28408f',d:'#5a1f9a',s:'#3a5f86',a:'#5e3a10',any:'#33205c'}},
+ // the wisp: tint is his stone, fire is his flame, his core and the light in the cracks
+ wisp:{tint:{t:'#123440',l:'#2a3050',s:'#28405a',a:'#35241a',any:'#2a2a34'},fire:{t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200',any:'#ff6a12'}},
+ owl:{pale:.6,tint:{g:'#1a7040',l:'#a3680a',d:'#7a28b4',s:'#1f5aa6',any:'#2a4a3a'}}};
+
+// a burning core in a stone shell: the "fire" piece glows, hottest where it faces you; the stone piece keeps its light and dark, and its pale cracks glow too
+function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey=()=>'fireshell'+(F?1:0);m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:stone};sh.uniforms.uFire={value:fire};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint,uFire;vec3 hot;').replace('#include <map_fragment>','#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(F?'hot=uFire*(.55+lum);diffuseColor.rgb=uFire*.12;':'float crack=smoothstep(.12,.3,lum);hot=uFire*crack*.85;diffuseColor.rgb=mix(uTint*min(pow(lum/.05,1.2),2.2),uFire*.2,crack);'))
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(F?'float face=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=hot*(.32+.75*face*face)+(uFire*.3+pow(uFire,vec3(.35))*.32)*pow(face,5.);':'totalEmissiveRadiance+=hot;'))}}
+const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
+
+// give the model `o` the colors of region r. Color: three.js's own. dim: darkens the tint where the lights are strong
+export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return;
+  const snow=E.snow&&E.snow[r],tint=new Color(c).multiplyScalar(dim);
+  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
+    if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};
+    if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
+      float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
+      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(uTint*min(pow(lum/uPale,1.5),2.2),diffuseColor.rgb,eye);${snow?SNOW:''}`)}})}
