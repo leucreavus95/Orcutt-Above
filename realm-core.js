@@ -3,7 +3,7 @@
    REALM ENGINE: progression, gear, summoning, battles, quests, arena.
    Battle logic is pure (no DOM) so it can be tested headless.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:25,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -163,8 +163,13 @@ function rlSetStart(u){if(rlBs(u,'thornwood'))u.fx.push({k:'regen',t:2});if(rlBs
 // Tidecaller 6: a Shield for the whole team at the start of every wave (the strongest one counts)
 function rlSetWave(units){const v=Math.max(0,...units.filter(u=>u.alive&&rlBs(u,'tidecaller')>=6).map(u=>Math.round(u.maxHp*.08)));
   if(v)units.forEach(u=>{if(u.alive&&u.shield<v){u.shield=v;u.fx=u.fx.filter(f=>f.k!=='shield');u.fx.push({k:'shield',t:2})}})}
+// what a skill question is worth. Right: the skill is stronger and the champion's next turn comes sooner.
+// Wrong: a weak skill without its harmful effects, and the next turn comes later. Out of time (ok is null): only the weak skill.
+// Runs after the skill, when the turn bar is empty, so a late turn is a bar below zero.
+const RL_QA={right:1.25,turn:15,weak:.5};
+function rlAnswerFx(B,u,ok){if(!u.alive||B.status!=='go'||ok==null)return[];const v=ok?RL_QA.turn:-RL_QA.turn;u.atb=Math.min(100,u.atb+v);return[{k:'atb',u:u.uid,v}]}
 // how strong a skill is after its question. Archivist: +10% when right (4), and three right in a row ready every skill (6)
-function rlAnswer(B,u,ok){B.streak=ok?(B.streak||0)+1:0;if(B.streak>=3){B.streak=0;B.ready=true}return ok?(rlBs(u,'archivist')?1.1:1):.5}
+function rlAnswer(B,u,ok){B.streak=ok?(B.streak||0)+1:0;if(B.streak>=3){B.streak=0;B.ready=true}return ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak}
 
 function rlHeroUnit(p,id,stats){const h=p?p.heroes[id]:null,H=RL_H[id];return{kind:'hero',id,el:H.el,lv:h?h.lv:1,st:h?h.st:H.r,name:H.n,sk:H.sk,skl:h?h.sk.slice():[1,1,1],stats:stats||rlHeroStats(p,id)}}
 function rlBattle(allies,waves,opt){
@@ -274,7 +279,7 @@ function rlTargets(B,u,s,tid){
   if(s.tg==='a1')return[mine.find(x=>x.uid===tid)||mine[0]];
   return[foes.find(x=>x.uid===tid)||foes[0]].filter(Boolean);
 }
-/* perform a skill. power: 1 = full, 0.5 = math answer missed */
+/* perform a skill. power: 1 = plain, RL_QA.right = answered right, RL_QA.weak = answer missed */
 function rlAct(B,u,i,tid,power){
   const s=u.sk[i],ev=[],pw=power==null?1:power,lvl=u.skl[i]||1,bonus=1+.1*(lvl-1);
   const tg=rlTargets(B,u,s,tid);ev.push({k:'act',u:u.uid,s:i,t:tg.map(x=>x.uid),p:pw});
@@ -336,8 +341,8 @@ function rlAct(B,u,i,tid,power){
   }else if(foe){for(const t of tg)for(const f of s.fx)if(f[0]!=='self'&&f[0]!=='team')rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
   else{
     // Second Dawn: raise the chosen fallen ally (a living target is fully mended instead)
-    if(s.res){const t=tg[0];const rz=s.fx.find(f=>f[0]==='rez');if(t&&!t.alive){t.alive=true;t.hp=Math.round(t.maxHp*rz[1]/100*pw);t.atb=0;t.fx=[];ev.push({k:'revive',u:t.uid,hp:t.hp})}else if(t){rlHeal(t,t.maxHp*.35*pw,ev)}}
-    for(const f of s.fx){if(f[0]==='revive'){for(const t of B.side[u.side])if(!t.alive&&!t.revived){t.alive=true;t.revived=true;t.hp=Math.round(t.maxHp*f[1]/100*pw);t.atb=0;ev.push({k:'revive',u:t.uid,hp:t.hp})}continue}
+    if(s.res){const t=tg[0];const rz=s.fx.find(f=>f[0]==='rez');if(t&&!t.alive){t.alive=true;t.hp=Math.min(t.maxHp,Math.round(t.maxHp*rz[1]/100*pw));t.atb=0;t.fx=[];ev.push({k:'revive',u:t.uid,hp:t.hp})}else if(t){rlHeal(t,t.maxHp*.35*pw,ev)}}
+    for(const f of s.fx){if(f[0]==='revive'){for(const t of B.side[u.side])if(!t.alive&&!t.revived){t.alive=true;t.revived=true;t.hp=Math.min(t.maxHp,Math.round(t.maxHp*f[1]/100*pw));t.atb=0;ev.push({k:'revive',u:t.uid,hp:t.hp})}continue}
       if(f[0]==='self'||f[0]==='team'||f[0]==='rez')continue;for(const t of tg)if(t.alive)rlApplyFx(B,u,t,f,pw*bonus,ev,false)}
   }
   for(const f of s.fx){if(f[0]==='self')rlApplyFx(B,u,u,f.slice(1),pw*bonus,ev,false);if(f[0]==='team')for(const t of B.side[u.side])if(t.alive)rlApplyFx(B,u,t,f.slice(1),pw*bonus,ev,false)}
@@ -375,7 +380,9 @@ function rlAI(B,u){
   return{i:0,tid:foes[0]&&foes[0].uid};
 }
 /* run a whole battle with AI on both sides (balance testing, previews) */
-function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){const u=rlNextActor(B);if(!u)break;const st=rlTurnStart(B,u);if(!st.can)continue;const a=rlAI(B,u);rlAct(B,u,a.i,a.tid,u.side===0&&a.i>0?(typeof power==='function'?rlAnswer(B,u,power()):power==null?1:power):1)}return B.status}
+function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){const u=rlNextActor(B);if(!u)break;const st=rlTurnStart(B,u);if(!st.can)continue;const a=rlAI(B,u);
+  if(u.side===0&&a.i>0&&typeof power==='function'){const ok=power(),pw=rlAnswer(B,u,ok);rlAct(B,u,a.i,a.tid,pw);rlAnswerFx(B,u,ok)}
+  else rlAct(B,u,a.i,a.tid,u.side===0&&a.i>0&&power!=null?power:1)}return B.status}
 
 /* ---------- world ---------- */
 const rlAdj=id=>RL_EDGES.filter(e=>e[0]===id||e[1]===id).map(e=>e[0]===id?e[1]:e[0]);
