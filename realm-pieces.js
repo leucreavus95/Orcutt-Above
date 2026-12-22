@@ -1,0 +1,89 @@
+/* ================================================================
+   PIECES: the labyrinth entrances, the lookout tower, the stones
+   round a boss, the banners at a stronghold, one great landmark in
+   every land, what stands about in the villages, and the docks.
+   Used by realm3d.html. All of them are Tripo models in metres that
+   face +z (tools/piece.mjs in the project files makes them).
+   Their places come from tools/place-pieces.js, which keeps them off
+   roads and walkways and away from doors, chests, trees and rocks.
+   ================================================================ */
+// R: how much room a piece needs round it. solid: boxes nobody walks through, [x, z, width, depth] in metres
+export const SIZE={
+  'ent-g':{solid:[[0.25,-2,3.9,2.4],[-2,0,0.4,5.4],[2.5,-0.25,0.4,4.9],[-2.5,-0.25,0.4,3.9],[3,-0.5,0.4,3.4],[-3,-0.25,0.4,2.9],[3.5,-0.5,0.4,2.4],[-3.5,-0.25,0.4,0.9],[-1,0.75,1.4,2.9],[1.25,0.5,1.9,2.4],[1.5,2,1.4,0.4]]},
+  'ent-e':{solid:[[-0.25,-1.75,0.9,2.9],[-1.75,0,1.9,5.4],[1.5,-1.5,2.4,2.4],[3.25,-1,0.9,1.4],[-3.25,-0.75,0.9,0.9],[-3,0.75,0.4,1.9],[1.75,1,1.9,2.4],[3,0.5,0.4,1.4],[-3.5,0.75,0.4,0.9],[3.5,0.75,0.4,0.9],[2,2.5,1.4,0.4]]},
+  'ent-t':{solid:[[0.75,-1,2.9,6.4],[-1.25,0,0.9,7.4],[2.5,-0.75,0.4,5.9],[-2.25,0,0.9,6.4],[3.25,-1.25,0.9,3.9],[4,-1.5,0.4,2.4],[-3,0.5,0.4,5.4],[-3.5,0,0.4,3.4],[-4,0,0.4,1.4],[3,1.25,0.4,0.9],[0.25,3,1.9,1.4],[-0.25,4,1.9,0.4]]},
+  'ent-l':{solid:[[0,-0.25,6.4,5.9],[-3.5,0,0.4,3.4],[3.5,0.5,0.4,4.4],[-1.75,3,2.9,0.4],[1.75,3,2.9,0.4]]},
+  'ent-d':{solid:[[-3.5,-1,0.4,4.4],[-4,-0.75,0.4,3.9],[-2.75,-0.75,0.9,3.9],[3.5,-1,0.4,3.4],[-1.75,0,0.9,4.4],[2.75,0,0.9,4.4],[4,-1.75,0.4,0.9],[1.75,0.5,0.9,4.4],[-1,0.75,0.4,1.9],[1,1,0.4,2.4],[4,0.25,0.4,0.9],[-2.5,2,0.4,1.4],[-3,2.25,0.4,0.9]]},
+  'ent-s':{solid:[[-1.75,-1.5,4.9,4.4],[2.5,-1.75,3.4,2.9],[1.75,1.5,1.9,3.4],[3.25,0.25,0.9,0.9],[-3,1.75,2.4,1.9],[-1,1.25,1.4,0.9],[0.5,1.25,0.4,0.9],[0.5,3,0.4,1.4],[-2.5,3,1.4,0.4],[1.25,3.5,0.9,0.4]]},
+  'ent-a':{solid:[[-1,-0.5,0.4,5.4],[0.5,-0.75,0.4,4.9],[-1.5,0.25,0.4,5.9],[-0.25,-2.5,0.9,0.4],[1.25,-2,0.9,1.4],[-2.5,-0.25,1.4,3.9],[-3.5,-0.25,0.4,1.9],[1,0.5,0.4,3.4],[2.25,1.25,1.9,2.9],[3.5,1,0.4,1.4],[-2.25,2.5,0.9,1.4],[1.75,3,0.9,0.4]]},
+  'lm-g':{R:5.3,solid:[[-0.5,-0.25,1.4,9.9],[2.25,-1,0.9,8.4],[-1.75,-0.5,0.9,8.4],[1,-0.75,1.4,7.9],[3,-0.75,0.4,7.9],[-2.5,-0.75,0.4,6.9],[-3.25,-1.5,0.9,4.4],[3.5,0,0.4,7.4],[-4,-2,0.4,2.4],[-4.5,-2.25,0.4,0.9],[4,2,0.4,3.4],[-3,1.25,0.4,0.9],[4.5,2.75,0.4,0.9],[0.75,3.5,0.9,0.4],[-1.5,4.25,0.4,0.9],[-0.75,5,0.9,0.4]]},
+  'lm-e':{R:5.2,solid:[[-2.25,-2.25,1.9,4.9],[3,-2.5,1.4,4.4],[0.5,-0.5,3.4,7.4],[4,-2.5,0.4,3.4],[-3.5,-3,0.4,1.4],[-3.75,0.5,0.9,2.4],[2.75,0,0.9,0.4],[-4.5,0.75,0.4,0.9],[-2.5,0.75,1.4,0.9],[3.25,1.5,1.9,1.4],[3,2.75,1.4,0.9],[-1.75,3.5,0.9,1.4],[-0.25,3.75,1.9,0.9],[1.25,3.5,0.9,0.4],[-1.25,4.5,0.9,0.4]]},
+  'lm-t':{R:5.3,solid:[[0,-0.25,0.4,8.9],[1.75,-1.25,0.9,6.9],[-1.25,-0.5,1.9,7.4],[0.75,-0.25,0.9,7.9],[2.5,-1.25,0.4,3.9],[-2.5,-0.25,0.4,4.9],[1.5,2.75,0.4,0.9],[-1,3.5,1.4,0.4]]},
+  'lm-l':{R:4.6,solid:[[0.25,0,3.9,4.4],[-2,0,0.4,3.4],[2.5,0,0.4,3.4]]},
+  'lm-d':{R:5,solid:[[-0.5,0.5,1.4,6.4],[1.5,0,1.4,5.4],[-2,0.25,1.4,4.9],[0.5,0.75,0.4,5.9],[3,0.25,1.4,4.9],[-3,0.75,0.4,3.9],[-3.5,0.25,0.4,1.9],[4,1.25,0.4,1.9],[4.5,1.75,0.4,0.9],[-1.5,3.25,0.4,0.9],[1.25,3.25,0.9,0.9],[2.75,3,0.9,0.4]]},
+  'lm-s':{R:5.2,solid:[[0,-1,3,7],[0,4,1.4,2.2]]},
+  'lm-a':{R:4.7,solid:[[-2,0,1.4,5.4],[-3.25,0,0.9,4.4],[-0.75,0,0.9,4.4],[-4,0,0.4,3.4],[0,0,0.4,3.4],[2.5,0.25,2.4,3.9],[0.75,0.5,0.9,3.4],[-4.5,0,0.4,1.4],[4.25,-0.25,0.9,0.9],[4,1.25,0.4,1.9]]},
+  'pc-well':{R:1.15,solid:[[0,0,1.8,1.8],[0,0,2.1,1]]},
+  'pc-cart':{R:1.05,solid:[[0,0,1.6,.95]]},
+  'pc-barrels':{R:1.25,solid:[[0,0,1.6,1.9]]},
+  'pc-woodpile':{R:1.25,solid:[[0,0,1.6,1.9]]},
+  'pc-flowerbed':{R:1,solid:[[0,0,1.9,.8]]},
+  'pc-fence':{R:1.1,w:2.15,solid:[[0,0,2.2,.3]]},
+  'pc-rowboat':{R:1.7,solid:[[0,0,1.6,3.2]]}};
+// [piece, x and z from the middle of the village, turn]
+export const DRESS={
+  g0:[['pc-well',4,-6.93,5.76],['pc-flowerbed',2.55,-9.84,6.5],['pc-barrels',-14.26,-16.41,4.93],['pc-barrels',15.65,-3.2,-1.57],['pc-cart',2.54,-24.27,8.07],['pc-woodpile',31.91,-8.55,3.14],['pc-woodpile',15.65,0.66,-1.57]],
+  e2:[['pc-well',5.95,-4.57,5.37],['pc-flowerbed',-10.01,-2.88,7.96],['pc-flowerbed',-20.61,16.51,8.44],['pc-flowerbed',-8.71,-8.94,6.58],['pc-barrels',-24.61,-12.49,9.53],['pc-barrels',9.71,15.73,1.27],['pc-cart',0.15,10.18,2.84],['pc-woodpile',23.8,-4.62,7.17],['pc-woodpile',-36.75,15.7,10.01]],
+  t1:[['pc-well',-5.3,5.3,8.64],['pc-flowerbed',7.63,17.05,4.33],['pc-flowerbed',-6.36,-10.42,7.26],['pc-flowerbed',25.45,-4.76,4.21],['pc-barrels',-24,-7.35,5.69],['pc-barrels',-7.69,12.78,7.94],['pc-cart',-18.21,1.9,9.51],['pc-woodpile',15.07,-14.1,3.54],['pc-woodpile',30.29,-3.65,2.64]],
+  l2:[['pc-well',-4.25,-7.36,6.81],['pc-flowerbed',-11.88,6.12,7.45],['pc-flowerbed',7.22,24.05,2.74],['pc-flowerbed',8.12,8.67,3.53],['pc-barrels',-24.55,4.47,5.88],['pc-barrels',-7.62,-13.39,5.61],['pc-cart',0.34,-24.44,8.75],['pc-woodpile',22.56,-5.34,7.85],['pc-woodpile',5.4,31.79,1.17]],
+  d1:[['pc-well',-4,6.93,8.9],['pc-flowerbed',-5.19,-24.28,7.17],['pc-flowerbed',-10.81,2.85,7.85],['pc-flowerbed',7.84,9.2,3.44],['pc-barrels',-18.53,7,6.28],['pc-barrels',18.98,-0.25,7.08],['pc-cart',6.7,-17.03,7.85],['pc-woodpile',-2.06,-23.26,9.42],['pc-woodpile',-35.02,-15.21,10.1]],
+  s2:[['pc-well',8.23,4.75,4.19],['pc-flowerbed',-0.19,-27.59,6.48],['pc-flowerbed',-1.21,-11.91,6.77],['pc-flowerbed',-23.11,-15.2,7.07],['pc-barrels',-0.99,-17.63,8.34],['pc-barrels',5.89,-21.16,4.43],['pc-cart',18.06,-11.79,7.57],['pc-woodpile',-23.32,-0.7,9.72],['pc-woodpile',-21.62,-31.43,8.64]],
+  a2:[['pc-well',-2.07,-7.73,6.54],['pc-flowerbed',-14.24,20.83,9.03],['pc-flowerbed',-0.83,-21.43,5.48],['pc-flowerbed',8.97,-31.93,4.99],['pc-barrels',4.64,11.34,9.33],['pc-barrels',7.23,-26.38,7.05],['pc-cart',5.31,16.42,7.76],['pc-woodpile',2.04,23.55,12.47],['pc-woodpile',10.58,-35.53,3.42]]};
+// one landmark in each land: [x, z, turn]
+export const MARKS={'g':[-150.35,129.9,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[131.53,-31.13,1.28],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
+// where a dock leaves the shore: [x, z, the way out to sea]
+export const DOCKS=[[-198.15,51.07,5.89],[-203.23,162.13,5.89],[214.04,-7.66,1.37]];
+/* The deck of a dock is walked on: a point on it has a height of its own, although there is water under it. */
+const DECK={w:1.05,from:-1.2,to:6.9,top:2.05};
+export function deckAt(x,z){for(const d of DOCKS){const dx=x-d[0],dz=z-d[1];if(dx*dx+dz*dz>70)continue;const s=Math.sin(d[2]),c=Math.cos(d[2]),u=dx*s+dz*c,v=dx*c-dz*s;if(u>DECK.from&&u<DECK.to&&Math.abs(v)<DECK.w)return d}return null}
+// wood and stone take on a little of the land's own color
+const TINT={e:'#c9a59a',d:'#b9a9d2',s:'#d9e4ee',l:'#fff0d8'};
+
+export function makePieces(A){
+  const{THREE,scene,prop,propMat,heightAt,solidB,roadDist,later}=A,all=[];
+  // a model that is already in metres: a group that fills as soon as the file is there. cloth: the color of its cloth
+  function bit(name,o={}){const g=new THREE.Group();prop(name,m=>{if(!m)return;for(const k in m){if(k==='map')continue;const q=new THREE.Mesh(m[k],propMat(name,m,k==='cloth'?o.cloth:o.tint,o.glow));q.castShadow=q.receiveShadow=true;g.add(q)}});return g}
+  // the solid boxes of a piece that stands at x, z and is turned
+  function solid(name,x,z,rot){const c=Math.cos(rot),s=Math.sin(rot);for(const[a,b,w,d]of SIZE[name].solid)solidB(x+a*c+b*s,z-a*s+b*c,w,d,rot)}
+  // stands a piece on the ground, sunk a little where the ground falls away. It loads when the student comes near
+  function put(name,x,z,rot,o={}){const g=new THREE.Group(),r=(SIZE[name]&&SIZE[name].R||1)*.7;let y=1e9;for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+Math.sin(i*1.05)*r,z+Math.cos(i*1.05)*r));
+    g.position.set(x,Math.max(y,heightAt(x,z)-.35)-(o.sink||.03),z);g.rotation.y=rot;if(o.tilt)g.rotation.z=o.tilt;scene.add(g);all.push({g,x,z,far:o.far||95});later(x,z,()=>g.add(bit(name,o)));if(SIZE[name]){solid(name,x,z,rot);A.room(x,z,SIZE[name].R)}return g}
+  // the way to turn something behind a place so it keeps off the roads: it stands d behind the middle, and is w wide and l deep.
+  // Its front edge is left out, because that is at the middle, where the roads meet
+  function turned(x,z,d,w,l){let best=0,bs=-1;for(let i=0;i<32;i++){const a=(i%2?-1:1)*Math.ceil(i/2)*Math.PI/16,c=Math.cos(a),s=Math.sin(a);let m=9;for(const u of[-1,-.5,0,.5,1])for(const v of[.3,.6,1]){const lx=u*w/2,lz=-d+l/2-v*l;m=Math.min(m,roadDist(x+lx*c+lz*s,z-lx*s+lz*c))}m=Math.min(m,3);if(m>bs+.1){bs=m;best=a}}return best}
+  return{
+    // a labyrinth's way in, behind its ring
+    entrance(g,reg,x,z){const k='ent-'+reg,S={g:[4,7.4,7.5],e:[3.3,7.2,6],t:[4.2,8,8],l:[3.6,7.4,6.7],d:[3.2,8.4,5.8],s:[4.1,8,7.6],a:[3.3,7.4,6]}[reg],rot=turned(x,z,...S),q=new THREE.Group();q.rotation.y=rot;q.position.y=-.06;g.add(q);
+      const c=Math.cos(rot),s=Math.sin(rot);solid(k,x-S[0]*s,z-S[0]*c,rot);
+      later(x,z,()=>{const m=bit(k,{glow:reg==='e'?.35:reg==='d'?.12:0});m.position.z=-S[0];q.add(m)});
+      if(reg==='d'){const dark=new THREE.Mesh(new THREE.PlaneGeometry(3.4,4.2),new THREE.MeshBasicMaterial({color:'#0b0612',side:THREE.DoubleSide}));dark.position.set(0,2.1,-S[0]-.4);q.add(dark)}},   // the hollow tree is open at the back
+    tower(g,x,z){const rot=turned(x,z,4.2,6.6,6.6),q=new THREE.Group();q.rotation.y=rot;g.add(q);later(x,z,()=>{const m=bit('pc-tower',{glow:.18});m.position.set(0,-.05,-4.2);q.add(m)});A.solidC(x-4.2*Math.sin(rot),z-4.2*Math.cos(rot),3.2)},
+    // the ring of carved stones round a boss. The roads that lead in stay open
+    stones(g,x,z){const L=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,u=Math.cos(a)*5.6,v=Math.sin(a)*5.6-1;if(roadDist(x+u,z+v)<1.7)continue;L.push([u,v,3+(i%3)*.7,Math.PI/2-a]);solidB(x+u,z+v,.95,.95,-a)}
+      later(x,z,()=>prop('pc-bossstone',m=>{if(!m)return;const q=new THREE.InstancedMesh(A.partOf(m),propMat('pc-bossstone',m),L.length),o=new THREE.Object3D();q.castShadow=q.receiveShadow=true;
+        L.forEach(([u,v,h,r],i)=>{o.position.set(u,heightAt(x+u,z+v)-g.position.y-.12,v);o.rotation.set((i%3-1)*.05,r+Math.PI,(i%2-.5)*.08);o.scale.set(h*.95,h,h*.95);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.computeBoundingSphere();g.add(q)}))},
+    // two banners in the color of the land's element, one on each side of a stronghold's gate
+    banners(c,color){const ux=Math.sin(c.rot),uz=Math.cos(c.rot),gx=c.x+ux*c.r,gz=c.z+uz*c.r;
+      for(const e of[-1,1]){const x=gx+ux*1.5+uz*e*3.1,z=gz+uz*1.5-ux*e*3.1;if(roadDist(x,z)<1)continue;put('pc-banner',x,z,Math.atan2(ux,uz),{cloth:color});A.solidC(x,z,.45)}},
+    // everything with a place of its own
+    build(){for(const P of A.PADS){for(const[k,x,z,r]of DRESS[P.n.id]||[])put(k,P.x+x,P.z+z,r,{tint:k==='pc-flowerbed'?null:TINT[P.n.reg]})}
+      for(const r in MARKS){if(!MARKS[r])continue;const[x,z,a]=MARKS[r];put('lm-'+r,x,z,a,{far:160,sink:r==='t'?.9:.12,tilt:r==='t'?.07:0,glow:r==='e'?.3:r==='d'?.2:0})}
+      DOCKS.forEach(([x,z,a],i)=>{const y=dockY(DOCKS[i]),g=new THREE.Group(),s=Math.sin(a),c=Math.cos(a);g.position.set(x,y-DECK.top,z);g.rotation.y=a;scene.add(g);all.push({g,x,z,far:120});
+        later(x,z,()=>{for(const d of[2.6,0]){const m=bit('pc-dock');m.position.z=d;g.add(m)}const b=bit('pc-rowboat');b.position.set(2.5,DECK.top-y-.5,4.2);b.rotation.y=.12;g.add(b);g.userData.boat=b})})},
+    // how far above the ground (or the sea bed) a dock's deck is
+    lift(x,z){const d=deckAt(x,z);return d?Math.max(0,dockY(d)-heightAt(x,z)):0},
+    // far away they are not drawn, and the boats rock on the water
+    look(me,map){for(const p of all)p.g.visible=map||Math.hypot(p.x-me.x,p.z-me.z)<p.far},
+    step(now){for(const p of all){const b=p.g.userData.boat;if(b&&p.g.visible){b.rotation.z=Math.sin(now*.0011+p.x)*.05;b.rotation.x=Math.sin(now*.0008)*.025}}}};
+  function dockY(d){return d.y!=null?d.y:d.y=Math.max(.45,heightAt(d[0]-Math.sin(d[2])*1.1,d[1]-Math.cos(d[2])*1.1)+.06)}
+}

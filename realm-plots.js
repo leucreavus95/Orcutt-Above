@@ -34,7 +34,14 @@ export const HOMES={
   'bld-t-home':{n:'Bamboo cottage',gold:10000,floors:1,land:'Tidecrest'},
   'bld-t-smithy':{n:'Green-tiled cottage',gold:10000,floors:1,land:'Tidecrest'},
   'bld-t-inn':{n:'Harbor townhouse',gold:60000,floors:2,land:'Tidecrest'},
-  'bld-t-library':{n:'Coast villa',gold:60000,floors:2,land:'Tidecrest'}};
+  'bld-t-library':{n:'Coast villa',gold:60000,floors:2,land:'Tidecrest'},
+  'bld-l-shop':{n:'Sunburst cottage',gold:10000,floors:1,land:'Lumen'},
+  'bld-l-healer':{n:'Crystal cottage',gold:10000,floors:1,land:'Lumen'},
+  'bld-l-bakery':{n:'Sunflower cottage',gold:10000,floors:1,land:'Lumen'},
+  'bld-l-home':{n:'Golden leaf cottage',gold:10000,floors:1,land:'Lumen'},
+  'bld-l-smithy':{n:'Bronze-roofed cottage',gold:10000,floors:1,land:'Lumen'},
+  'bld-l-inn':{n:'Honey stone townhouse',gold:60000,floors:2,land:'Lumen'},
+  'bld-l-library':{n:'Golden dome villa',gold:60000,floors:2,land:'Lumen'}};
 for(const k in HOMES)HOMES[k].land??='Greenhollow';
 export const tooBig=(k,p)=>Math.max(HOMES[k].floors,HOMES[k].size||0)>p.fits;
 export const newHome=()=>({plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]});
@@ -44,7 +51,18 @@ export const FURN={
   'g-bed':{n:'Oak bed',gold:3000,need:[['greenwood',24,'the frame'],['fiber',18,'the mattress and quilt']],w:1.3,d:2.15},
   'g-table':{n:'Oak table',gold:2000,need:[['greenwood',20,'the top and legs'],['fiber',6,'the runner']],w:1.8,d:1.1},
   'g-shelf':{n:'Bookshelf',gold:4000,need:[['greenwood',26,'the case'],['fiber',10,'the pages'],['hide',3,'the book covers']],w:1.1,d:.55},
-  'g-lamp':{n:'Floor lamp',gold:1500,need:[['greenwood',8,'the post'],['fiber',6,'the shade'],['copper',4,'the ring'],['goo',2,'the lamp oil']],w:.73,d:.73,glow:1}};
+  'g-lamp':{n:'Floor lamp',gold:1500,need:[['greenwood',8,'the post'],['fiber',6,'the shade'],['copper',4,'the ring'],['goo',2,'the lamp oil']],w:.73,d:.73,glow:1},
+  'g-rug':{n:'Braided rug',gold:1500,need:[['fiber',22,'the braids'],['hide',2,'the backing']],w:1.9,d:2.3,flat:1},   // flat: people walk on it and other pieces stand on it
+  'g-chair':{n:'Armchair',gold:2500,need:[['greenwood',14,'the frame'],['fiber',12,'the cushions'],['hide',2,'the throw']],w:.95,d:1.15},
+  'g-chest':{n:'Blanket chest',gold:3000,need:[['greenwood',18,'the chest'],['fiber',8,'the blanket'],['copper',2,'the latch'],['hide',1,'the book covers']],w:1.25,d:1},
+  'g-hearth':{n:'Fireplace',gold:8000,need:[['stone',6,'the stonework'],['greenwood',16,'the mantel and firewood'],['copper',5,'the pots']],w:1.65,d:1.35,glow:1},
+  // boss trophies: statues made from the bosses' own models (crafting-build/tools/bake-trophy.js). The blueprint is for students who have beaten that boss
+  'g-boss':{n:'Greenhollow trophy',boss:'g8',gold:5000,need:[['core_g',2,'the spirit in it'],['stone',3,'the pedestal'],['greenwood',20,'the figure']],w:.7,d:.6},
+  'e-boss':{n:'Emberpeak trophy',boss:'e8',gold:8000,need:[['core_e',2,'the spirit in it'],['stone',3,'the pedestal'],['obsidian',12,'the figure']],w:.9,d:.6},
+  't-boss':{n:'Tidecrest trophy',boss:'t8',gold:11000,need:[['core_t',2,'the spirit in it'],['stone',3,'the pedestal'],['silver',12,'the figure']],w:.6,d:.9},
+  'l-boss':{n:'Lumen trophy',boss:'l8',gold:14000,need:[['core_l',2,'the spirit in it'],['stone',3,'the pedestal'],['gold',12,'the figure']],w:.6,d:.6},
+  'd-boss':{n:'Hollowmere trophy',boss:'d8',gold:17000,need:[['core_d',2,'the spirit in it'],['stone',3,'the pedestal'],['cobalt',12,'the figure']],w:.6,d:.6},
+  's-boss':{n:'Frostfall trophy',boss:'s8',gold:20000,need:[['core_s',2,'the spirit in it'],['stone',3,'the pedestal'],['platinum',12,'the figure']],w:.6,d:.9}};
 export const MOST=60,ROOM=30;   // pieces a student can own, and pieces in one house
 /* a furnished house as text: "key,x,z,turn,floor;...". x and z in steps of 5 cm from the middle of the house, turn in quarters.
    Classmates' browsers read it too, so anything odd in it is left out */
@@ -76,7 +94,9 @@ export function buyHouse(w,h,p,k){const H=HOMES[k];if(!h.plot||!H)return'You nee
 export function fromStore(h,p,k){const i=h.store.indexOf(k);if(!h.plot)return'You need a plot first.';if(i<0)return'That is not in storage.';if(tooBig(k,p))return'That house is too big for this plot.';h.store.splice(i,1);stow(h);h.house=k;return''}
 const has=k=>Object.hasOwn(FURN,k)?FURN[k]:null;
 export const plans=h=>h.plans||[];
-export function buyPlan(w,h,k){const F=has(k);if(!F)return'That is not for sale.';if(plans(h).includes(k))return'You already have this blueprint.';if(w.gold<F.gold)return'You don’t have enough gold for this.';w.gold-=F.gold;h.plans=[...plans(h),k];return''}
+// a trophy's blueprint waits until its boss is beaten (w.clr counts the wins)
+export const locked=(w,k)=>!!FURN[k].boss&&!(w.clr||{})[FURN[k].boss];
+export function buyPlan(w,h,k){const F=has(k);if(!F)return'That is not for sale.';if(locked(w,k))return'You need to beat its boss first.';if(plans(h).includes(k))return'You already have this blueprint.';if(w.gold<F.gold)return'You don’t have enough gold for this.';w.gold-=F.gold;h.plans=[...plans(h),k];return''}
 // w.store is what lies at the workbenches, w.mat what the student carries. The benches' share is used first
 export const got=(w,m)=>((w.mat||{})[m]||0)+((w.store||{})[m]||0);
 export const canBuild=(w,h,k)=>plans(h).includes(k)&&FURN[k].need.every(([m,n])=>got(w,m)>=n);

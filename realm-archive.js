@@ -9,18 +9,16 @@
 
 /* ---------- who is who ---------- */
 Object.assign(RL_CAST,{
-  ansel:{n:'Ansel',r:'Doorkeeper of the Archive',eq:{skin:3,hair:2,hairc:8,eyes:0,face:1,brows:2,nose:3,head:'head-none',acc:'acc-none',top:'top-cardigan-green'}},
-  thea:{n:'Thea',r:'Scribe of the Scriptorium',eq:{skin:5,hair:9,hairc:1,eyes:1,face:0,brows:1,nose:1,head:'head-none',acc:'acc-glasses-round',top:'top-denim'}},
-  beatrix:{n:'Beatrix',r:'Keeper of the records',eq:{skin:1,hair:5,hairc:9,eyes:2,face:2,brows:0,nose:2,head:'head-none',acc:'acc-glasses-round',top:'top-cardigan-green'}},
-  lorenz:{n:'Lorenz',r:'Clerk of the index',eq:{skin:6,hair:1,hairc:0,eyes:1,face:3,brows:3,nose:0,head:'head-none',acc:'acc-scarf-red',top:'top-overalls'}},
-  philippa:{n:'Philippa',r:'Bookbinder',eq:{skin:4,hair:7,hairc:5,eyes:2,face:0,brows:2,nose:1,head:'head-none',acc:'acc-none',top:'top-overalls'}}});
+  ansel:{n:'Ansel',r:'Doorkeeper of the Archive',g:'m',old:1},
+  thea:{n:'Thea',r:'Scribe of the Scriptorium',g:'f'},
+  beatrix:{n:'Beatrix',r:'Keeper of the records',g:'f'},
+  lorenz:{n:'Lorenz',r:'Clerk of the index',g:'m'},
+  philippa:{n:'Philippa',r:'Bookbinder',g:'f'}});
 // the ending the student picked colours Dot from then on
 const RL_ENDINGS={
   read:{el:'light',ti:'ti-endread',tn:'The One Who Read On',b:'Somebody read it',line:'… and every evening, somebody came, sat down, and read it out loud.',dot:'I’m gold! Look at me! I’m the colour of a reading lamp!'},
   write:{el:'water',ti:'ti-endwrite',tn:'Pen in Hand',b:'It wrote on by itself',line:'… and then it picked up the pen, and wrote the next line all by itself.',dot:'I’m blue! Like fresh ink! It wrote me a second sentence, do you want to hear it?'},
   open:{el:'wind',ti:'ti-endopen',tn:'To Be Continued',b:'Leave the last page open',line:'… and nobody can tell you how it ends, because it is still going on.',dot:'I’m green! Like something that is still growing! That means I can be in ALL the next parts.'}};
-const _rlCastA=rlCastSVG;
-rlCastSVG=who=>{const E=who==='dot'&&typeof P_==='function'&&P_()&&RL_ENDINGS[(P_().st||{flags:{}}).flags.end];return E?rlMonSVG('inkling',E.el,false,{stage:true}):_rlCastA(who)};
 
 Object.assign(RL_TALK,{
  archsteps:[['ansel','Mind the shelves! They move. They never used to, but nobody has told them where to stand for a long time.'],['ansel','Every region began as a book in here. When the Blank wiped the books, bits of them fell out. That is why you broke through a hayrick, a ship and a hedge to get to me.'],['dot','Did a boy come by? Purple hood, very fast, only one mitten?'],['ansel','He asked me the way to the Blank. I said nobody goes there. He said, “That’s sort of the point.”'],['ansel','Talk to Thea in the Scriptorium. She writes down everybody who comes in.']],
@@ -165,7 +163,7 @@ Object.assign(RL_SIDE,{
  page:{n:'Jory’s Page',d:['Jory is in the Scriptorium. There is something he can’t remember.','Four pages, hidden somewhere in the Archive. The last clue says where the next one is.','You have all four pages. Bring them to Jory in the Scriptorium.'],at:'a2',rw:{xp:5000,gems:100},open:(p,st)=>!!st.flags.met_mitten}});
 const RL_PAGECLUE=['“Look where the Archive gives you something once, and never asks for it back.”','“Where hurt feet go, and tired hearts.”','“It goes up and up, and has no last step.”','“The first thing you walk on, and the last thing you look back at.”'];
 const RL_SIDEXY_A={books:(p,st)=>{const B=st.side.books||{},i=B.s?B.b.findIndex(v=>!v):-1;return i<0?RL_SCRIPT.thea:rlOff(RL_BOOKS[i].at,RL_BOOKS[i].xy)},page:(p,st)=>{const G=st.side.page||{};return G.s&&G.n<4?null:RL_SCRIPT.jory}};
-RL_SPOTS.push((p,st,add)=>{const N=k=>({svg:rl3dSvg('c-'+k+(k==='dot'?st.flags.end||'':''),()=>rlCastSVG(k)),label:RL_CAST[k].n}),B=st.side.books||{},G=st.side.page||{},M=rlMainNow(st);
+RL_SPOTS.push((p,st,add)=>{const N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),B=st.side.books||{},G=st.side.page||{},M=rlMainNow(st);
   if(rlSideOpen(p,'books')&&B.s)RL_BOOKS.forEach((q,i)=>add('book'+i,rlOff(q.at,q.xy),'book',B.b[i]?{on:1}:{use:'Put a book on the stand'}));
   if(!rlRegOpen(p,'a'))return;
   add('thea',RL_SCRIPT.thea,'npc',{...N('thea'),hot:!!(M&&M.talk==='thea')||rlSideOpen(p,'books')&&(!B.s||B.b.every(Boolean))});

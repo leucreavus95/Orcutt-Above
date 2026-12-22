@@ -8,12 +8,12 @@
 
 /* ---------- who is who ---------- */
 Object.assign(RL_CAST,{
-  remy:{n:'Remy',r:'Choir singer',eq:{skin:4,hair:8,hairc:3,eyes:2,face:0,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-cardigan-green'}},
-  ilse:{n:'Ilse',r:'Tuner of the Spires',eq:{skin:3,hair:11,hairc:9,eyes:1,face:1,brows:2,nose:1,head:'head-none',acc:'acc-glasses-round',top:'top-denim'}},
-  wren:{n:'Wren',r:'Glass blower',eq:{skin:6,hair:9,hairc:1,eyes:0,face:3,brows:0,nose:2,head:'head-none',acc:'acc-none',top:'top-overalls'}},
-  corin:{n:'Corin',r:'Clerk of the court',eq:{skin:1,hair:3,hairc:2,eyes:2,face:2,brows:3,nose:3,head:'head-none',acc:'acc-glasses-round',top:'top-cardigan-green'}},
-  maud:{n:'Maud',r:'Keeper of the Watch',eq:{skin:5,hair:5,hairc:9,eyes:1,face:1,brows:2,nose:1,head:'head-none',acc:'acc-scarf-red',top:'top-denim'}},
-  fenn:{n:'Fenn',r:'Mirror maker',eq:{skin:2,hair:4,hairc:4,eyes:0,face:1,brows:1,nose:2,head:'head-none',acc:'acc-none',top:'top-overalls'}}});
+  remy:{n:'Remy',r:'Choir singer',g:'m'},
+  ilse:{n:'Ilse',r:'Tuner of the Spires',g:'f'},
+  wren:{n:'Wren',r:'Glass blower',g:'f'},
+  corin:{n:'Corin',r:'Clerk of the court',g:'m'},
+  maud:{n:'Maud',r:'Keeper of the Watch',g:'f',old:1},
+  fenn:{n:'Fenn',r:'Mirror maker',g:'m'}});
 Object.assign(RL_TALK,{
  remy:[['remy','You can hear me? Good. I can hardly hear you. I have candle wax in both ears.'],['remy','At dawn the towers sing. They used to sing us awake. Now they sing something else, and everybody stops what they are doing and obeys.'],['dot','What does the song tell them to do?'],['remy','Stand straight. Walk in step. Never answer back. My whole choir walked away like that. Ask Ilse in Sunspire. She tunes the towers, so she wears wax too.']],
  ilse:[['ilse','Speak up, Keeper! And stay where I can see your lips.'],['ilse','The Gilded Arbiter lives above the Spires. He was the fairest judge in the Realm. He heard both sides, every time, however long it took.'],['ilse','Then his story was wiped. All that is left of it is one word: guilty. He put that word into the towers, and the towers sing it.'],['dot','Can’t you tune them back?'],['ilse','Not while he sings louder. Find Wren, who blows our glass. She is held at Radiant Terrace. And mind the lamps in those camps. If the light finds you, the whole camp comes.']],
@@ -105,7 +105,7 @@ Object.assign(RL_SIDE,{
  mirror:{n:'The Honest Mirror',d:['Fenn, the mirror maker in Sunspire, has a mirror he cannot sell. Ask him why.','Go to the mirror in the Prism Garden and beat your own team’s reflection.','Tell Fenn in Sunspire that you beat the mirror.'],at:'l3',rw:{xp:900,gems:80},open:(p,st)=>!!st.flags.met_ilse}});
 const _rlQuestViewL=rlQuestView;
 rlQuestView=function(s,p){const T=rlSt(p).side.tune;RL_SIDE.tune.d[1]=T&&T.s?`Tune the three towers. Each one wants two right answers in a row. Still out of tune: ${RL_TUNE.filter((q,i)=>!T.t[i]).map(q=>q[1]).join(', ')||'none. Tell Ilse'}.`:RL_SIDE.tune.d[1];return _rlQuestViewL(s,p)};
-RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'l'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n}),T=st.side.tune||{},Q=st.side.mirror||{};
+RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'l'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),T=st.side.tune||{},Q=st.side.mirror||{};
   add('ilse',RL_SUNSPIRE.ilse,'npc',{...N('ilse'),hot:!!(M&&M.talk==='ilse')||rlSideOpen(p,'tune')&&(!T.s||T.t.every(Boolean))});
   add('fenn',RL_SUNSPIRE.fenn,'npc',{...N('fenn'),hot:rlSideOpen(p,'mirror')&&(!Q.s||!!Q.won)});
   if(rlSideOpen(p,'tune')&&T.s)RL_TUNE.forEach(([id,n,at],i)=>add('tune'+i,rlOff(id,at),'spire',{on:T.t[i]?1:0,use:'Tune the tower'}));

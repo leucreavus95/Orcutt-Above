@@ -10,9 +10,9 @@ export const TOWNS={
   e:[['bld-e-library','library'],['bld-e-smithy','smithy'],['bld-e-inn','inn'],['bld-e-shop','shop'],['bld-e-bakery','bakery'],['bld-e-healer','healer'],['bld-e-home','home']],
   t:[['bld-t-library','library'],['bld-t-smithy','smithy'],['bld-t-inn','inn'],['bld-t-shop','shop'],['bld-t-bakery','bakery'],['bld-t-healer','healer'],['bld-t-home','home']],
   l:[['bld-l-library','library'],['bld-l-smithy','smithy'],['bld-l-inn','inn'],['bld-l-shop','shop'],['bld-l-bakery','bakery'],['bld-l-healer','healer'],['bld-l-home','home']],
-  d:[['house-d1','inn'],['house-d2','library'],['house-d1','shop',.95,'#ffb0b8'],['house-d1','bakery',.93,'#b8c8ff'],['house-d2','healer',.95,'#c0ffd8'],['house-d1','smithy',.95,'#b0a0a8'],['house-d1','home',.9,'#ffd8a0']],
-  s:[['house-s1','inn'],['house-s1','smithy',.96,'#c8d4ff'],['house-s2','library'],['house-s1','bakery',.94,'#ffd8b8'],['house-s2','healer',.92,'#d0ffe8'],['house-s1','shop',.95,'#e0c8c0'],['house-s1','home',.92,'#d0e8c8']],
-  a:[['house-a1','library'],['house-a2','healer'],['house-a1','inn',.95,'#ffd8c8'],['house-a2','shop',.95,'#ffdcc0'],['house-a1','bakery',.93,'#e0ecc0'],['house-a2','smithy',.95,'#b8c4e0'],['house-a2','home',.9,'#ffc8d0']]};
+  d:[['bld-d-library','library'],['bld-d-smithy','smithy'],['bld-d-inn','inn'],['bld-d-shop','shop'],['bld-d-bakery','bakery'],['bld-d-healer','healer'],['bld-d-home','home']],
+  s:[['bld-s-library','library'],['bld-s-smithy','smithy'],['bld-s-inn','inn'],['bld-s-shop','shop'],['bld-s-bakery','bakery'],['bld-s-healer','healer'],['bld-s-home','home']],
+  a:[['bld-a-library','library'],['bld-a-smithy','smithy'],['bld-a-inn','inn'],['bld-a-shop','shop'],['bld-a-bakery','bakery'],['bld-a-healer','healer'],['bld-a-home','home']]};
 const edge=q=>{const c=Math.cos(q.rot),s=Math.sin(q.rot),o=[];for(let i=-4;i<=4;i++)for(const[u,v]of[[i/4,1],[i/4,-1],[1,i/4],[-1,i/4]])o.push([q.x+u*q.ox*c+v*q.oz*s,q.z-u*q.ox*s+v*q.oz*c]);return o};
 export const houseGap=(a,b)=>Math.min(boxGap(a,b.x,b.z),boxGap(b,a.x,a.z),...edge(a).map(p=>boxGap(b,...p)),...edge(b).map(p=>boxGap(a,...p)));
 // the least space between a walkway and a house. A walkway is a line of corners: the door, the step before it, and on to the square

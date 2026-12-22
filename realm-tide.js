@@ -8,12 +8,12 @@
 
 /* ---------- who is who ---------- */
 Object.assign(RL_CAST,{
-  nerys:{n:'Nerys',r:'Harbour master',eq:{skin:2,hair:10,hairc:6,eyes:1,face:1,brows:2,nose:1,head:'head-none',acc:'acc-none',top:'top-denim'}},
-  pip:{n:'Pip',r:'Lookout of the Marigold',eq:{skin:4,hair:5,hairc:2,eyes:2,face:0,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-tee'}},
-  oona:{n:'Oona',r:'Bell diver',eq:{skin:5,hair:9,hairc:0,eyes:0,face:3,brows:0,nose:2,head:'head-none',acc:'acc-none',top:'top-tee'}},
-  cook:{n:'Barnaby',r:'Ship’s cook',eq:{skin:1,hair:2,hairc:8,eyes:1,face:2,brows:3,nose:3,head:'head-none',acc:'acc-none',top:'top-overalls'}},
-  ivo:{n:'Captain Ivo',r:'Captain of the Marigold',eq:{skin:3,hair:4,hairc:9,eyes:2,face:1,brows:3,nose:2,head:'head-none',acc:'acc-none',top:'top-denim'}},
-  silas:{n:'Silas',r:'Old ferryman',eq:{skin:2,hair:3,hairc:9,eyes:0,face:2,brows:2,nose:3,head:'head-none',acc:'acc-none',top:'top-overalls'}}});
+  nerys:{n:'Nerys',r:'Harbour master',g:'f'},
+  pip:{n:'Pip',r:'Lookout of the Marigold',g:'m'},
+  oona:{n:'Oona',r:'Bell diver',g:'f'},
+  cook:{n:'Barnaby',r:'Ship’s cook',g:'m'},
+  ivo:{n:'Captain Ivo',r:'Captain of the Marigold',g:'m'},
+  silas:{n:'Silas',r:'Old ferryman',g:'m',old:1}});
 Object.assign(RL_TALK,{
  wreck:[['pip','You broke the camp? All of it? I was the lookout of… of… It was painted on the side of the ship. I painted it myself.'],['dot','There is nothing painted on the side.'],['pip','A bell rang under the water. Then nobody on board could say where we were sailing to. Please tell Nerys, at Saltwind Docks. She writes down every ship.']],
  nerys:[['nerys','Eleven ships, Keeper. They sailed out, the bell rang under the sea, and they never came in. In my harbour book their names have turned white.'],['nerys','The Leviathan used to bring ships home. When the deep bell rang, he came up and showed them the way. That was the story.'],['dot','And now the story is gone.'],['nerys','Now the bell rings, he comes up, and he does not know why. So he takes the ship. Oona dives for that bell. She went to the Coral Shallows and did not come back.'],['nerys','One thing before you go. The camps on this coast stand in the sea. Cross the low ground when the tide is out. The crabs sleep then, too.']],
@@ -119,7 +119,7 @@ function rlTideClues(p){const st=rlSt(p),L=st.side.lost,B=st.side.bells;
   RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order. '+(B&&B.o?rlBellRhyme(B.o):'')}
 const _rlQuestViewT=rlQuestView;
 rlQuestView=function(s,p){rlTideClues(p);return _rlQuestViewT(s,p)};
-RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'t'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n}),L=st.side.lost||{},B=st.side.bells||{};
+RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'t'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),L=st.side.lost||{},B=st.side.bells||{};
   add('nerys',RL_DOCKS.nerys,'npc',{...N('nerys'),hot:!!(M&&M.talk==='nerys')||rlSideOpen(p,'bells')&&!B.s});
   add('silas',RL_DOCKS.silas,'npc',{...N('silas'),hot:rlSideOpen(p,'lost')&&(!L.s||(L.n||0)>=RL_LOST.length)});
   if(L.s&&!L.done&&(L.n||0)<RL_LOST.length){const q=RL_LOST[L.n||0];add('lost'+(L.n||0),rlOff(q[0],q[3]),'glint',{})}
