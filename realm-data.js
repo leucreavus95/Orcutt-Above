@@ -139,7 +139,7 @@ const RL_MON={
  slime:{n:'Slime',m:[1.1,.9,1,95],sk:[rlSk('Gloop',{m:3.0,fx:[['slow',1,20]]}),rlSk('Split Splash',{cd:4,tg:'eA',m:1.4})]},
  wolf:{n:'Wolf',m:[.9,1.15,.85,112],sk:[rlSk('Pounce',{m:3.4}),rlSk('Howl',{cd:4,tg:'aA',fx:[['atkUp',2]]})]},
  treant:{n:'Treant',m:[1.4,.8,1.2,88],sk:[rlSk('Branch Swat',{m:3.2}),rlSk('Bark Mend',{cd:4,tg:'aA',fx:[['heal',10]]})]},
- owl:{n:'Owl',m:[.9,1,.9,115],sk:[rlSk('Feather Storm',{m:1.3,h:3}),rlSk('Screech',{cd:4,tg:'eA',m:1.2,fx:[['atbDown',20,50]]})]},
+ owl:{n:'Owl',m:[.9,1,.9,115],sk:[rlSk('Feather Storm',{m:1.3,h:3}),rlSk('Cyclone',{cd:4,tg:'eA',m:1.2,fx:[['atbDown',20,50]]})]},
  imp:{n:'Imp',m:[.85,1.2,.8,108],sk:[rlSk('Firebolt',{m:3.4,fx:[['burn',2,25]]}),rlSk('Cackle',{cd:4,m:2,fx:[['defBreak',2,40]]})]},
  drake:{n:'Drake',m:[1.2,1.15,1,100],sk:[rlSk('Tail Whip',{m:3.6}),rlSk('Breath',{cd:4,tg:'eA',m:1.9,fx:[['slow',1,30]]})]},
  golem:{n:'Golem',m:[1.5,.9,1.4,85],sk:[rlSk('Slam',{m:3.4,sc:'def',fx:[['stun',1,15]]}),rlSk('Harden',{cd:4,tg:'self',fx:[['defUp',2],['shield',20,2]]})]},
