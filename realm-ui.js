@@ -468,7 +468,10 @@ async function rlbStep(){
     if(!b.stood){b.stood=true;await new Promise(r=>setTimeout(r,30));for(let r;r!==rlbReady;){r=rlbReady;await r}await rlbDelay(450)}
     const B=b.B;
     while(B.status==='go'&&rlUI().b===b){
-      const u=rlNextActor(B);if(!u)break;b.actor=u.uid;rlbSync();
+      const u=rlNextActor(B);if(!u)break;
+      // the last blow is over before the next one starts; a student who picks a skill doesn't have to wait for that
+      if(b.moved&&(u.side||b.auto||b.ctx.arenaAuto)){await rlbSettle();if(rlUI().b!==b)break}b.moved=true;
+      b.actor=u.uid;rlbSync();
       const st=rlTurnStart(B,u);if(st.ev.length)await rlbPlay(st.ev);if(!st.can)continue;
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);

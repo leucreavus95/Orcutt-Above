@@ -230,12 +230,19 @@ function rlbBanner(uid,text,note,col){const box=document.getElementById('rlb-flo
 // whose turn it is, without showing what his skill will do yet: health, effects and falls change when the blow lands
 function rlbTurn(uid){const b=rlUI().b;for(const u of b.B.all()){const el=document.getElementById('rlu-'+u.uid);if(el)el.classList.toggle('turn',u.uid===uid)}}
 function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','papergolem','slime','owl'].includes(u.id)}
+// between two blows: everyone who ran out is back on his own spot, then a short breath, so that you can see who hit whom.
+// The breath shrinks less than the rest of the battle at 2x and 3x, or it would be gone
+const RL_BREATH=600;
+async function rlbSettle(){if(STILL)return;const b=rlUI().b;
+  if(typeof rlArenaBack!=='undefined')await Promise.race([Promise.all([...Object.values(rlArenaBack),...Object.values(rlArenaAway)]),rlbDelay(4000)]);
+  await new Promise(r=>setTimeout(r,RL_BREATH/Math.sqrt(b&&b.speed||1)))}
 async function rlbPlay(ev){
   const b=rlUI().b;if(!b)return; // the player left in the middle of a turn
   const B=b.B;let lastEl='light';
   for(const[at,e]of ev.entries()){
     if(!rlUI().b)return;
-    if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
+    if(e.k==='act'){if(ev.slice(0,at).some(x=>x.k==='act'))await rlbSettle();if(!rlUI().b)return;
+      const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
       const foe=s.tg==='e1'||s.tg==='eA',ult=e.s===2,col=RL_EL[u.el].c,src=rlbPt(e.u);
       const half=e.p<1?'half power':e.p>1?`+${Math.round((e.p-1)*100)}% power`:'';rlbHush();if(!ult||STILL)rlbSay(e.u,s.n,half,col);
       if(ult&&!STILL){const d=document.getElementById('rlb-dim');if(d){d.classList.remove('on');void d.offsetWidth;d.classList.add('on')}rlbBanner(e.u,s.n,half,col);await rlbDelay(380)}
