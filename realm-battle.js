@@ -123,23 +123,6 @@ function vfxAoe(el,pts){
 function vfxHeal(x,y){for(let i=0;i<16;i++)vfxP({x:x+vR(-30,30),y:y+vR(0,40),vy:vR(-120,-50),life:vR(.6,1),s:vR(3,6),c:rlRand(['#5ef0b0','#b5ffd9','#fff']),shape:i%3?'c':'plus'})}
 function vfxAura(x,y,col,up){for(let i=0;i<10;i++)vfxP({x:x+vR(-34,34),y:y+(up?vR(10,60):vR(-80,-30)),vy:up?vR(-130,-70):vR(50,110),life:vR(.5,.8),s:vR(5,8),c:col,shape:up?'arrowU':'arrowD',glow:true})}
 
-/* ---------- stage layout ---------- */
-// Where each fighter's feet go, in percent of the unit area: [x, y] on a wide screen, then [x, y] on an upright phone.
-// The list follows team order: front row first (nearest the enemy), then the back row. Enemies are the mirror image.
-const RL_FORM={
-  1:[[33,74,29,68]],
-  2:[[30,88,32,84],[40,62,28,61]],
-  3:[[30,93,34,92],[41,62,34,62],[18,76,17,76]],
-  4:[[30,95,35,95],[41,62,34,64],[15,84,15,80],[25,60,17,56]],
-  boss:[[72,82,72,82],[61,60,61,57],[57,95,60,94],[87,61,85,56]]};
-function rlUnitPos(B,u){const side=B.side[u.side],boss=side.find(x=>x.boss);
-  if(u.side&&boss){const q=[boss,...side.filter(x=>x!==boss)];return RL_FORM.boss[q.indexOf(u)]||RL_FORM.boss[0]}
-  const F=RL_FORM[Math.min(4,side.length)]||RL_FORM[4],[x,y,px,py]=F[side.indexOf(u)]||F[0];
-  return u.side?[100-x,y,100-px,py]:[x,y,px,py]}
-// position and size as CSS variables; fighters further back are a little smaller
-function rlUnitStyle(B,u){const[x,y,px,py]=rlUnitPos(B,u),sc=(.86+(y-55)*.005)*(u.boss?1.5:u.elite?1.12:1);
-  return`--x:${x};--y:${y};--px:${px};--py:${py};--s:${sc.toFixed(3)};--d:-${(Math.random()*3).toFixed(2)}s`}
-
 /* ---------- replacements for the card display ---------- */
 function rlBattleShell(s,p){const R=rlUI(),b=R.b,kind=rlStageKind(b.ctx);
   return`<div class="rlb" id="rlb"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span>${b.ctx.meal?`<span class="good rlb-meal"> · ${esc(b.ctx.meal)}</span>`:''}</div><div class="row"><div class="seg" role="group" aria-label="Speed">${[1,2,3].map(v=>`<button data-a="rlbSpeed" data-v="${v}" aria-pressed="${b.speed===v}">${v}×</button>`).join('')}</div>${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
@@ -228,29 +211,36 @@ function rlbBanner(uid,text,note,col){const box=document.getElementById('rlb-flo
 // whose turn it is, without showing what his skill will do yet: health, effects and falls change when the blow lands
 function rlbTurn(uid){const b=rlUI().b;for(const u of b.B.all()){const el=document.getElementById('rlu-'+u.uid);if(el)el.classList.toggle('turn',u.uid===uid)}}
 function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','papergolem','slime','owl'].includes(u.id)}
+// between two blows: everyone who ran out is back on his own spot, then a short breath, so that you can see who hit whom.
+// The breath shrinks less than the rest of the battle at 2x and 3x, or it would be gone
+const RL_BREATH=600;
+async function rlbSettle(){if(STILL)return;const b=rlUI().b;
+  if(typeof rlArenaBack!=='undefined')await Promise.race([Promise.all([...Object.values(rlArenaBack),...Object.values(rlArenaAway)]),rlbDelay(4000)]);
+  await new Promise(r=>setTimeout(r,RL_BREATH/Math.sqrt(b&&b.speed||1)))}
 async function rlbPlay(ev){
   const b=rlUI().b;if(!b)return; // the player left in the middle of a turn
-  const B=b.B;let lastEl='light';
+  const B=b.B;let lastEl='light';ev=bhAtOnce(ev,B);
   for(const[at,e]of ev.entries()){
     if(!rlUI().b)return;
-    if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
+    if(e.k==='act'){if(ev.slice(0,at).some(x=>x.k==='act'))await rlbSettle();if(!rlUI().b)return;
+      const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
       const foe=s.tg==='e1'||s.tg==='eA',ult=e.s===2,col=RL_EL[u.el].c,src=rlbPt(e.u);
       const half=e.p<1?`${Math.round(e.p*100)}% power`:e.p>1?`+${Math.round((e.p-1)*100)}% power`:'';rlbHush();if(!ult||STILL)rlbSay(e.u,s.n,half,col);
       if(ult&&!STILL){const d=document.getElementById('rlb-dim');if(d){d.classList.remove('on');void d.offsetWidth;d.classList.add('on')}rlbBanner(e.u,s.n,half,col);await rlbDelay(380)}
       // champions play their 3D arena skills (realm-arenafx.js)
       if(typeof rlArenaSkill==='function'&&await rlArenaSkill(u,e,ev.slice(at+1))){}
-      else if(foe&&s.m>0&&rlbMelee(u,e.s)&&s.tg==='e1'&&spr){const tp=rlbPt(e.t[0]);if(tp&&src){spr.dataset.sk=e.s;const dx=tp.x-src.x+(u.side?tp.w*.66:-tp.w*.66),dy=(tp.y-src.y)*.6;spr.style.setProperty('--dx',dx+'px');spr.style.setProperty('--dy',dy+'px');const wind=typeof rlArtWind==='function'?rlArtWind(u):0;rlbDash(e.u,true,dx,dy);await rlbDelay(230+wind);if(!(typeof rlArtMelee==='function'&&rlArtMelee(u,tp,ult,e.s)))vfxBurst(tp.x,tp.y,u.el,22,1.2);rlbShake(false);setTimeout(()=>rlbDash(e.u,false),wind?320/b.speed:120)}}
+      else if(foe&&s.m>0&&rlbMelee(u,e.s)&&s.tg==='e1'&&spr){const tp=rlbPt(e.t[0]);if(tp&&src){spr.dataset.sk=e.s;const dx=tp.x-src.x+(tp.x<src.x?.5:-.5)*tp.w,dy=(tp.y-src.y)*.86;spr.style.setProperty('--dx',dx+'px');spr.style.setProperty('--dy',dy+'px');const wind=typeof rlArtWind==='function'?rlArtWind(u):0;rlbDash(e.u,true,dx,dy);await rlbDelay(230+wind);if(!(typeof rlArtMelee==='function'&&rlArtMelee(u,tp,ult,e.s)))vfxBurst(tp.x,tp.y,u.el,22,1.2);rlbShake(false);setTimeout(()=>rlbDash(e.u,false),wind?320/b.speed:120)}}
       else if(foe&&s.m>0){const AS=u.kind==='hero'&&typeof rlArtSpell==='function'?rlArtSpell(u):null;if(spr){spr.dataset.sk=e.s;spr.classList.remove('cast');void spr.offsetWidth;spr.classList.add('cast')}if(src&&!AS)vfxCharge(src.x,src.y,u.el,.28/b.speed);await rlbDelay(240+(u.kind==='hero'&&typeof rlArtLead==='function'?rlArtLead(u.id):0));
         if(AS)await rlArtFire(AS,e,s,ult);
         else if(s.tg==='eA'){const pts=e.t.map(t=>rlbPt(t)).filter(Boolean);await vfxAoe(u.el,pts)}
-        else{const tp=rlbPt(e.t[0]);if(tp&&src){const n=Math.min(3,s.h||1);for(let i=0;i<n;i++){const p=vfxShot(src.x+(u.side?-20:20),src.y-10,tp.x,tp.y,u.el,ult);if(i===n-1)await p;else await rlbDelay(90)}}}}
+        else{const tp=rlbPt(e.t[0]);if(tp&&src){const n=Math.min(3,s.h||1);for(let i=0;i<n;i++){const p=vfxShot(src.x,src.y-10,tp.x,tp.y,u.el,ult);if(i===n-1)await p;else await rlbDelay(90)}}}}
       else{const AS=u.kind==='hero'&&typeof rlArtSpell==='function'?rlArtSpell(u):null,ASup=AS&&AS.support&&rlArtSupport;if(spr){spr.dataset.sk=e.s;spr.classList.remove('cast');void spr.offsetWidth;spr.classList.add('cast')}if(src&&!ASup)vfxCharge(src.x,src.y,u.el,.28/b.speed);await rlbDelay(260+(u.kind==='hero'&&typeof rlArtLead==='function'?rlArtLead(u.id):0));
         if(ASup)await rlArtSupport(AS,e,s);
         e.t.forEach(t=>{const tp=rlbPt(t);if(!tp)return;if(ASup){const te=document.getElementById('rlu-'+t);if(te){te.classList.add('blessed');setTimeout(()=>te.classList.remove('blessed'),650)}return}const heal=s.fx.some(f=>f[0]==='heal'||f[0]==='healT'||f[0]==='revive');if(heal)vfxHeal(tp.x,tp.y);else vfxAura(tp.x,tp.y,col,true);const te=document.getElementById('rlu-'+t);if(te){te.classList.add('blessed');setTimeout(()=>te.classList.remove('blessed'),650)}});await rlbDelay(260)}
       await rlbDelay(60)}
     else if(e.k==='hit'){const el=document.getElementById('rlu-'+e.u);if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
       if(e.dot){const p=rlbPt(e.u);if(p)vfxBurst(p.x,p.y,'fire',8,.6)}
-      rlbFloat(e.u,(e.dot?'':'−')+rlNum(e.v)+(e.crit?'!':''),e.dot?'dot':e.crit?'crit':'dmg');if(e.crit)rlbShake(true);if(e.adv>0)rlbFloat(e.u,'Strong','adv');if(e.adv<0)rlbFloat(e.u,'Weak','weak');rlbSync();await rlbDelay(e.crit?230:150)}
+      rlbFloat(e.u,(e.dot?'':'−')+rlNum(e.v)+(e.crit?'!':''),e.dot?'dot':e.crit?'crit':'dmg');if(e.crit)rlbShake(true);if(e.adv>0)rlbFloat(e.u,'Strong','adv');if(e.adv<0)rlbFloat(e.u,'Weak','weak');rlbSync();if(!e.now)await rlbDelay(e.crit?230:150)}
     else if(e.k==='heal'){rlbFloat(e.u,'+'+rlNum(e.v),'heal');const p=rlbPt(e.u);if(p)vfxHeal(p.x,p.y);rlbSync();await rlbDelay(110)}
     else if(e.k==='fx'){const F=RL_FX[e.f],p=rlbPt(e.u);rlbFloat(e.u,F.n,F.buff?'buff':'debuff');if(p){if(e.f==='shield')vfxP({x:p.x,y:p.y,life:.5,s:p.w*.45,grow:20,c:'#9fd6ff',shape:'shock'});else vfxAura(p.x,p.y,F.c,!!F.buff)}rlbSync();await rlbDelay(150)}
     else if(e.k==='resist'){rlbFloat(e.u,'Resisted','muted');await rlbDelay(90)}

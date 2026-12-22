@@ -130,13 +130,13 @@ const RL_ROSTER=[
          rlSk('Deep Current',{cd:5,tg:'eA',m:2.4,undertow:true,fx:[['soak',2,60],['team','shield',12,2],['team','atb',20]]})]}},
   // Brontos, the storm hammer knight (chibi art). LEGENDARY. Charges enemies with Static: his cleave shocks
   // the target and arcs into the rest of the line, his chain-bolts seek and crackle harder on Static foes,
-  // and Tempest Drive slams one enemy then discharges every Static enemy at once.
+  // and Tempest Drive slams the middle of their row: it hits every enemy and discharges the Static ones.
   {id:'thun',col:{c:'#2f5fd0',l:'#fff3b0',d:'#0c163a'},vp:['#ffffff','#fff3b0','#ffd23a','#2a4fbf'],
    hero:{n:'Brontos',r:5,role:'atk',spd:111,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'atk',v:20},
      ev:['Brontos','Brontos Stormhelm','Brontos, the Thunder Sovereign'],
      sk:[rlSk('Lightning Cleave',{m:3.8,splash:.3,fx:[['static',2,70]]}),
          rlSk('Chain-Bolt Volley',{cd:3,tg:'eA',m:1.4,bounce:4,vsStatic:.5,fx:[['static',2,40]]}),
-         rlSk('Tempest Drive',{cd:5,m:4.6,discharge:1.6,fx:[['self','spdUp',2]]})]}},
+         rlSk('Tempest Drive',{cd:5,tg:'eA',m:2.3,discharge:1.6,fx:[['self','spdUp',2]]})]}},
   // Aster, the astral sorcerer (chibi art). LEGENDARY. Brands enemies with Sigils: his lance pierces and
   // brands the target, his sigil-bolts each brand a random enemy, and Rift Sweep detonates every Sigil
   // (bonus damage per Sigil) while his orbiting star-sphere refreshes the team's cooldowns.
@@ -229,13 +229,13 @@ const RL_ROSTER=[
      sk:[rlSk('Chainhook Strike',{m:3.8,fx:[['atbDown',25,60]]}),
          rlSk('Cinder Sweep',{cd:3,tg:'eA',m:1.6,fx:[['burn',2,65]]}),
          rlSk('Furnace Break',{cd:4,m:5.0,splash:.35,vsBurn:.5,fx:[['stun',1,40]]})]}},
-  // Burl, the beaver bridgewright (chibi art). COMMON. A sturdy builder: Mallet Tap whacks one enemy
+  // Burl, the beaver bridgewright (chibi art). COMMON. A sturdy builder: Trunk Whack clubs one enemy
   // (DEF-scaled), Timber Toss lobs a log that can stun, and Quick Barricade throws up a wooden wall that
   // shields the whole team and raises their DEF.
   {id:'beav',col:{c:'#a0683a',l:'#f3e2c4',d:'#3a2414'},vp:['#ffffff','#f3e2c4','#c08a52','#4a2e18'],
    hero:{n:'Burl',r:1,role:'def',spd:95,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'def',v:10},
      ev:['Burl','Burl Dambuilder','Burl, the Bridgewright'],
-     sk:[rlSk('Mallet Tap',{m:3.0,sc:'def'}),
+     sk:[rlSk('Trunk Whack',{m:3.0,sc:'def'}),
          rlSk('Timber Toss',{cd:3,m:2.2,sc:'def',fx:[['stun',1,30]]}),
          rlSk('Quick Barricade',{cd:4,tg:'aA',fx:[['shield',14,2],['defUp',2]]})]}},
   // Marla, the marsh trapper (chibi art). RARE. Hooked Jab dashes in with her boat hook, Snare Toss
@@ -350,7 +350,7 @@ const RL_ROSTER=[
 /* THE CHAMPIONS IN THE GAME: only the ones with a 3D model. A painted champion never shows up anywhere. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

@@ -1,0 +1,73 @@
+/* ================================================================
+   ORCUTT ABOVE · THE REALM · moving 3D pictures for battle effects
+   Water, ice, stone, vines, dust and light that were rendered in 3D ahead of time, frame by frame (art/fx3-*.webp), so a slow
+   computer only has to show pictures. Loaded just before realm-arenafx.js, whose tools draw them.
+   Each picture knows its size in metres and where the floor spot is, so fx3(name, place, pixels per metre) is always right.
+   How to change or add one: the shaders and tools are in the project's files, fx-3d/tools (bake.js, then pack.py).
+   ================================================================ */
+
+// name: [frame width, frame height, frames, frames in a row, and the metres it shows: left, bottom, right, top (0,0 is the floor spot)]
+const FX3={blade:[192,192,8,8,-1,-1,1,1],
+  burst:[304,288,18,6,-1.17,-0.3,1.17,1.92],
+  clod:[96,96,4,4,-0.5,-0.5,0.5,0.5],
+  "crack-cold":[384,176,12,5,-1.15,-0.5,1.15,0.55],
+  crack:[384,176,12,5,-1.15,-0.5,1.15,0.55],
+  crystal:[224,256,1,1,-0.7,-0.2,0.7,1.4],
+  crystal2:[224,256,1,1,-0.7,-0.2,0.7,1.4],
+  "current-back":[256,320,16,8,-0.76,-0.26,0.76,1.64],
+  current:[256,320,16,8,-0.76,-0.26,0.76,1.64],
+  drop:[64,64,4,4,-0.5,-0.5,0.5,0.5],
+  flower:[224,208,14,9,-0.7,-0.4,0.7,0.9],
+  ice:[224,256,1,1,-0.7,-0.2,0.7,1.4],
+  ice2:[224,256,1,1,-0.7,-0.2,0.7,1.4],
+  icelance:[320,128,1,1,-1.25,-0.5,1.25,0.5],
+  lance:[384,128,12,5,-1.2,-0.4,1.2,0.4],
+  leaves:[352,176,16,5,-1.1,-0.42,1.1,0.68],
+  moon:[384,384,16,5,-1.05,-1.05,1.05,1.05],
+  moth:[96,96,8,8,-1,-1,1,1],
+  mound:[160,112,10,10,-0.72,-0.36,0.72,0.648],
+  "puff-earth":[256,256,16,8,-1,-1,1,1],
+  "puff-snow":[256,256,16,8,-1,-1,1,1],
+  puff:[256,256,16,8,-1,-1,1,1],
+  ring:[416,192,16,4,-1.3,-0.6,1.3,0.6],
+  rock:[96,96,4,4,-0.5,-0.5,0.5,0.5],
+  "seal-ice":[512,512,1,1,-1,-1,1,1],
+  seal:[512,512,1,1,-1,-1,1,1],
+  seed:[224,112,8,8,-1.4,-0.7,1.4,0.7],
+  "shard-ice":[80,80,4,4,-0.5,-0.5,0.5,0.5],
+  shard:[80,80,4,4,-0.5,-0.5,0.5,0.5],
+  shell:[240,320,12,8,-0.66,-0.12,0.66,1.64],
+  "slash-ice":[288,288,14,7,-1,-1,1,1],
+  slash:[288,288,14,7,-1,-1,1,1],
+  splash:[256,288,20,8,-0.88,-0.33,0.88,1.65],
+  vine:[192,288,14,10,-0.6,-0.15,0.6,1.65],
+  wall:[288,360,1,1,-0.7,-0.2,0.7,1.55],
+  "wave-back":[320,288,16,6,-1.05,-0.35,1.05,1.54],
+  wave:[320,288,16,6,-1.12,-0.36,1.02,1.566]};
+const fx3Src=n=>'art/fx3-'+n+'.webp';
+// older names that other effects still ask for
+const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
+// a picture of one frame: {im, x, y, w, h}. k: 0..1 through the frames, or none for one that loops by itself. 'rock#2' is one frame on its own
+function fx3Frame(n,k,fps=18){const[b,i]=n.split('#'),B=FX3[b],im=B&&artImg(fx3Src(b));if(!im)return null;const[w,h,N,cols]=B;
+  const f=i!==undefined?i%N:k===undefined?Math.floor(performance.now()/1000*fps*vSp())%N:Math.max(0,Math.min(N-1,Math.floor(k*N)));return{im,x:f%cols*w,y:Math.floor(f/cols)*h,w,h}}
+// one frame cut out, for tints
+const FX3_CUT={};function fx3Cut(n){if(FX3_CUT[n])return FX3_CUT[n];const F=fx3Frame(n,0);if(!F)return null;const c=document.createElement('canvas');c.width=F.w;c.height=F.h;c.getContext('2d').drawImage(F.im,F.x,F.y,F.w,F.h,0,0,F.w,F.h);return FX3_CUT[n]=c}
+// draw frame k of a picture with its floor spot at p, m pixels to the metre. d: -1 mirrors it, r: turn, tall: stretched upward
+function fx3Draw(c,n,k,p,m,{a=1,d=1,r=0,tall=1,fps}={}){const F=fx3Frame(n,k,fps);if(!F||a<=0||m<=0)return;const[,,,,x0,y0,x1,y1]=FX3[n.split('#')[0]];
+  c.save();c.globalAlpha*=Math.min(1,a);c.translate(p.x,p.y);c.scale(d,tall);if(r)c.rotate(r);c.drawImage(F.im,F.x,F.y,F.w,F.h,x0*m,-y1*m,(x1-x0)*m,(y1-y0)*m);c.restore()}
+// play one from its first frame to its last over `life` seconds, or let it loop. fin, fout: seconds to fade in and out; grow: seconds to grow;
+// hold: the share of its life after which the last frame stands still; back: played backwards
+function fx3(n,p,m,{life=.8,delay=0,floor=false,loop=false,fps=18,fin=0,fout=0,grow=0,hold=1,back=false,end,...o}={}){
+  fxAdd(life,delay,(c,u,dt,t)=>{const k=loop?(t*fps/FX3[n][2])%1:Math.min(.9999,u/hold),g=grow?Math.max(.02,fxBack(Math.min(1,t/grow))):1;
+    fx3Draw(c,n,back?.9999-k:k,p,m*g,{...o,a:(o.a===undefined?1:o.a)*Math.min(1,fin?t/fin:1,fout?(life-t)/fout:1)})},end,floor)}
+// something that pushes up out of the ground at p and sinks back into it: whatever is still below the floor is cut off
+function fx3Rise(n,p,m,{life=2,up=.2,down=.4,delay=0,floor=false,onUp,d=1,wide=1,foot=0}={}){let shown=false;const H=FX3[n][7];
+  fxAdd(life,delay,(c,u,dt,t)=>{const k=t<up?fxBack(t/up):t<life-down?1:1-fxEase(Math.min(1,(t-(life-down))/down)),z=t<up||t>life-down?vR(-.012,.012)*m:0;if(!shown&&t>=up){shown=true;if(onUp)onUp()}
+    if(k<=0)return;c.save();c.beginPath();c.rect(p.x-2*m,p.y-3*m,4*m,3*m+(k>=1&&t<life-down?.3:.05)*m+foot);c.clip();c.translate(p.x+z,p.y+(1-k)*H*m);c.scale(d*wide,1);fx3Draw(c,n,0,{x:0,y:0},m);c.restore()},null,floor)}
+// the pictures each champion needs, and each kind of monster, by element
+const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','current','current-back'],moth:['puff','slash','blade','moon','seal','moth'],ram:['crack','puff-earth','crystal','crystal2','wall','rock','shard'],
+  tree:['vine','flower','seed','leaves','puff-earth'],ice:['slash-ice','ice','ice2','icelance','shard-ice','seal-ice','shell','puff-snow'],mole:['burst','clod','mound','puff-earth'],
+  'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth']};
+function fx3Fetch(ids){for(const id of ids)for(const n of FX3_FOR[id]||[]){const s=fx3Src(n);if(ART_IMG[s])continue;artImg(s);if(ART_IMG[s].decode)ART_IMG[s].decode().catch(()=>{})}}
+// a battle has begun: get what its fighters need on the way before the first blow
+function fx3Battle(b){const L=new Set();for(const u of b.B.all?b.B.all():[...b.B.side[0],...b.B.side[1]]){if(u.kind==='hero')L.add(u.id);else{L.add('m:');L.add('m:'+u.el)}}fx3Fetch(L)}
