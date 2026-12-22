@@ -9,12 +9,14 @@
 /* ---------- who is who ---------- */
 Object.assign(RL_CAST,{
   marta:{n:'Marta',r:'Keeper of the forge',eq:{skin:5,hair:8,hairc:4,eyes:0,face:1,brows:2,nose:2,head:'head-none',acc:'acc-none',top:'top-overalls'}},
-  tobi:{n:'Tobi',r:'Apprentice smith',eq:{skin:3,hair:6,hairc:7,eyes:1,face:3,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-denim'}}});
+  tobi:{n:'Tobi',r:'Apprentice smith',eq:{skin:3,hair:6,hairc:7,eyes:1,face:3,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-denim'}},
+  driver:{n:'Ines',r:'Wagon driver',eq:{skin:4,hair:12,hairc:1,eyes:2,face:0,brows:0,nose:1,head:'head-none',acc:'acc-none',top:'top-tee'}},
+  smith:{n:'Gus',r:'Oldest smith of Smolder',eq:{skin:1,hair:3,hairc:9,eyes:0,face:2,brows:3,nose:3,head:'head-none',acc:'acc-none',top:'top-overalls'}}});
 Object.assign(RL_TALK,{
  cold:[['tobi','Is it out? The fire, is it out? They took the forge fire of Smolder. It burned for three hundred years.'],['dot','Who steals a fire?'],['tobi','Somebody who is cold, I suppose. Marta will know. She keeps the forge in Smolder Camp.']],
  marta:[['marta','So you are the Keeper. Tobi says you kicked a fire barrel into a pack of imps. Good. We will get along.'],['marta','They carry our fire down into the Magma Forge, one ember at a time. Something is being built down there.'],['dot','Built? Or written?'],['marta','Same thing here. We hammer our stories into iron. The oldest one, The Mountain That Kept Its Promise, is missing its last page.'],['marta','My coal wagons never came up Ashfall Road. No coal, no forge. Start there.']],
- coal:[['tobi','The coal! And they left the ledger. Look, every ember they took is written down. Forty-one. They need forty-two.'],['dot','What happens at forty-two?'],['tobi','Marta drew it once and then burned the drawing.']],
- steps:[['marta','My smiths, all of them. You have paid for your supper for a year, Keeper.'],['marta','They were made to forge a heart of iron, as big as a house. The Pyre Colossus was the mountain’s guard once. His story was wiped, so now he guards nothing, from everyone.'],['marta','His shell is too thick for any blade. But the first smiths kept a hammer in the Magma Forge that was made to open it. The key is up at Scorchwing Roost.']],
+ coal:[['driver','Six wagons, and they tipped every one of them over for a fence. A fence! That is good coal.'],['tobi','And they left the ledger. Look, every ember they took is written down. Forty-one. They need forty-two.'],['dot','What happens at forty-two?'],['tobi','Marta drew it once and then burned the drawing.']],
+ steps:[['smith','They had us hammering day and night. The same piece, over and over. It was warm, Keeper. It beat.'],['marta','My smiths, all of them. You have paid for your supper for a year, Keeper.'],['marta','They were made to forge a heart of iron, as big as a house. The Pyre Colossus was the mountain’s guard once. His story was wiped, so now he guards nothing, from everyone.'],['marta','His shell is too thick for any blade. But the first smiths kept a hammer in the Magma Forge that was made to open it. The key is up at Scorchwing Roost.']],
  roost:[['jory','Do not say a word.'],['dot','You were in a cage!'],['jory','I was resting in a cage. I had the key, and then the nest had me. Take it. I hate owing people, so when you are done, come and find me in Smolder. We will settle it properly.']],
  forge:[['dot','That is the biggest hammer I have ever seen, and I am very small, so they are all big, but still.'],['marta','The Shellbreaker. When the Colossus pulls up his molten shell, hit it with everything you have. Break it in time and he falls to his knees. If you do not, hide behind your best shield.']],
  pyre:[['marta','Listen. The mountain is quiet. He is only sleeping now, the way he promised.'],['odette','The second chapter, The Mountain That Kept Its Promise! The words are staying. That makes two.'],['dot','This one has a missing line too. It is my size again. Why is it always my size?'],['odette','I do not know, Dot. But somebody wrote the same hole into every book. Five chapters to go.']],
@@ -23,25 +25,25 @@ Object.assign(RL_TALK,{
  duelwin:[['jory','Fine. That was fair. Pick one before I change my mind.'],['jory','You know what my chapters say, Keeper? They all stop one line early. I thought it was only mine.']]});
 
 /* ---------- monster camps ----------
-   barrels: fire barrels to kick, [x,z] in the camp's own metres. */
+   barrels: fire barrels to kick, fewer than packs so the student chooses which fight to make easier, [x,z] in the camp's own metres. */
 Object.assign(RL_CAMPS,{
- e0:{r:11,cost:4,goal:'Free Tobi, the apprentice smith',who:'tobi',tower:0,barrels:[[0,6.9],[4.9,.6],[-5.6,.9]],packs:[
+ e0:{r:11,cost:4,goal:'Free Tobi, the apprentice smith',who:'tobi',tower:0,barrels:[[0,6.9],[4.9,.6]],packs:[
    {n:'Gate guards',at:[0,2.2],face:180,lv:8,m:[['imp','fire'],['slime','fire'],['imp','fire']]},
    {n:'Campfire crew',at:[4.9,-4.2],face:200,lv:8,m:[['wolf','fire'],['imp','wind'],['slime','fire']]},
-   {n:'Ember thieves',at:[-5.2,-3.6],face:90,lv:9,m:[['imp','fire'],['golem','fire'],['imp','fire']]}]},
- e1:{r:12.5,cost:4,goal:'Take back the coal wagons and free the driver',who:'tobi',tower:1,barrels:[[-4.4,6.2],[3.8,-1.2],[-3.6,-1.4]],packs:[
+   {n:'Ember thieves',at:[-4.7,-2.6],face:90,lv:9,m:[['imp','fire'],['golem','fire'],['imp','fire']]}]},
+ e1:{r:12.5,cost:4,goal:'Take back the coal wagons and free Ines, the driver',who:'driver',tower:1,barrels:[[-4.4,6.2],[3.8,-1.2]],packs:[
    {n:'Gate guards',at:[1.6,5.2],face:0,lv:9,m:[['wolf','fire'],['imp','fire'],['wolf','fire']]},
    {n:'Campfire crew',at:[-2.8,1.6],face:75,lv:8,m:[['imp','fire'],['wolf','fire'],['slime','fire'],['slime','fire']]},
    {n:'The captain',at:[2.6,-6.4],face:10,lv:10,cap:'Captain Cinderpaw',m:[['wolf','fire'],['imp','fire'],['golem','fire']]}]},
- e3:{r:13,cost:4,goal:'Free the smiths of Smolder',who:'marta',tower:1,barrels:[[-5.2,4.8],[5.6,2.2],[-1.4,-3.2]],packs:[
+ e3:{r:13,cost:4,goal:'Free the smiths of Smolder',who:'smith',tower:1,barrels:[[5.6,2.2],[-1.4,-3.2]],packs:[
    {n:'Gate guards',at:[1,5.4],face:0,lv:10,m:[['golem','fire'],['imp','fire'],['golem','fire']]},
    {n:'Campfire crew',at:[-5.4,-1.8],face:75,lv:10,m:[['imp','fire'],['drake','fire'],['imp','fire'],['slime','fire']]},
-   {n:'The captain',at:[3.6,-5.8],face:-20,lv:10,cap:'Captain Slagtooth',m:[['golem','fire'],['wolf','fire'],['drake','fire']]}]},
- e7:{r:14,cost:6,goal:'Take the forge key and open the cage',who:'jory',tower:1,barrels:[[4,5.6],[-7,3.2],[7.4,-1.4],[-2.4,-3.6]],packs:[
+   {n:'The captain',at:[3.4,-4.4],face:-20,lv:10,cap:'Captain Slagtooth',m:[['golem','fire'],['wolf','fire'],['drake','fire']]}]},
+ e7:{r:14,cost:6,goal:'Take the forge key and open the cage',who:'jory',tower:1,barrels:[[4,5.6],[7.4,-1.4]],packs:[
    {n:'Gate guards',at:[-1.6,5.4],face:0,lv:10,m:[['drake','fire'],['imp','fire'],['drake','fire']]},
    {n:'Campfire crew',at:[-6.6,-2.6],face:75,lv:9,m:[['wolf','fire'],['slime','fire'],['wolf','fire'],['imp','fire']]},
    {n:'Egg watch',at:[5.4,-4.4],face:-60,lv:11,m:[['drake','fire'],['golem','fire'],['imp','fire']]},
-   {n:'The captain',at:[0,-7.6],face:0,lv:11,cap:'Scorchwing',m:[['drake','fire'],['golem','fire'],['imp','fire']]}]}});
+   {n:'The captain',at:[0,-6.2],face:0,lv:11,cap:'Scorchwing',m:[['drake','fire'],['golem','fire'],['imp','fire']]}]}});
 
 /* ---------- the Magma Forge ----------
    Fresh puzzles each time. Sixteen pipe plates hide one way through, and the others only look useful. The iron has to be measured
@@ -94,7 +96,7 @@ RL_MAZE.e6={n:'Magma Forge',cost:6,lv:12,key:'key2',locked:'Scorchwing sleeps on
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_SMOLDER=[[1168,1090],[1196,1112]];   // where Marta and Jory stand in Smolder Camp
+const RL_SMOLDER=[[1226.1,1089.4],[1105.6,1106.7]];   // where Marta and Jory stand in Smolder Camp
 RL_MAIN.push(
  {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:200,gold:2500,gems:40},pick:'e1',scene:'cold'},
  {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:120,gems:30,tomes:1},scene:'marta'},

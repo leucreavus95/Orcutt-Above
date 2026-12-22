@@ -86,7 +86,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
       sh.fragmentShader='varying float vTop;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vTop>3.3)discard;\n#include <map_fragment>')};
     // the corner post: uneven stone below; the carved block and sloped cap are cut stone, like the gate's lintel
     const post={rough:join([block(1.16,.46,1.16,0,.23,0,.06),block(.9,2.3,.9,0,1.5,0,.05)]),cut:join([cell(block(.96,.52,.96,0,2.82,0,.05),128,384,256,128),cell(block(1.22,.28,1.22,0,3.2,0,.06),0,384,128,128),cell(new THREE.ConeGeometry(.8,.3,4).rotateY(Math.PI/4).translate(0,3.47,0),384,384,128,128)])};
-    return{post,frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(1.75,1.72,1.8)})),iron:A.seeThrough(iron)}})();
+    return{post,frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(...(LOOK.cut||[1.75,1.72,1.8]))})),iron:A.seeThrough(iron)}})();
 
   const K={A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
