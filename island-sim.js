@@ -1,10 +1,10 @@
 /* Simulated classmates for the island test. They live on their own "server" here: it moves them, and passes on
    where they are five times a second, late and unevenly, as a real connection would. Nothing else reaches the page. */
-import {NODES,route,nearestNode,at} from './realm-island.js';
+import {NODES,route,nearestNode} from './realm-island.js';
 export const NAMES=['Maya','Leo','Ava','Noah','Zoe','Eli','Mia','Omar','Ruby','Kai','Nina','Theo','Lila','Sam','Ivy','Max','Luz','Finn','Aria','Jude','Cora','Dev','Nora','Beau','Tess','Hugo','June','Ravi','Elsa','Cole','Wren','Milo','Faye','Rex','Isla','Otis','Pia','Seth','Gwen','Ezra','Lana','Troy','Vera','Joel','Skye','Reid','Anya','Cruz','Hope','Dane','Bree','Knox','Remy','Tara','Zane','Opal','Yuri','Lena','Gus','Demi'];
 export function makeSim({news,plots,me}){
   const R=Math.random,bots=new Map(),post=[];let next=0;const S={msgs:0,bytes:0,t0:null};
-  const spot=()=>{const r=R();if(r<.42)return[...at(R()*360,6+R()*9)];if(r<.62&&plots.length){const p=plots[R()*plots.length|0];return p.gate}if(r<.7)return[(R()-.5)*3,100+R()*10];return NODES[R()*NODES.length|0]};
+  const spot=()=>{const r=R();if(r<.42){const a=R()*6.3,d=5+R()*6;return[Math.sin(a)*d,Math.cos(a)*d]};if(r<.62&&plots.length){const p=plots[R()*plots.length|0];return p.gate}if(r<.7)return[(R()-.5)*3,88+R()*10];return NODES[R()*NODES.length|0]};
   function go(b){const[tx,tz]=spot(),w=route(nearestNode(b.x,b.z),nearestNode(tx,tz)).map(i=>NODES[i]);b.path=[...w.slice(1).map(([x,z])=>[x+b.side,z+b.side]),[tx,tz]];b.v=R()<.35?7:4.55}
   function add(id){const[x,z]=spot(),b={id,x,z,side:(R()-.5)*2.6,wait:R()*5,path:[],v:4.55,sent:-9};bots.set(id,b);send(b,performance.now()/1000)}
   function send(b,t,e){const m={t,x:+b.x.toFixed(2),z:+b.z.toFixed(2)};if(e)m.e=e;const s=JSON.stringify([b.id,m.x,m.z,e||0]).length;S.msgs++;S.bytes+=s;

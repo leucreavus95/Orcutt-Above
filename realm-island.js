@@ -1,50 +1,61 @@
 /* ================================================================
-   THE HOUSING ISLAND: its streets, plots and land. Used by island3d.html.
-   One island for a whole class. A paved square in the middle, two ring
-   roads, four streets, and plots of three sizes along them.
-   Angles go round from the south (where the boat lands): 0 south, 90 east,
-   180 north, 270 west. Everything is in metres.
+   THE HOUSING ISLAND: its neighborhoods, streets, plots and land. Used by island3d.html.
+   One island for a whole class. A paved square in the middle, two main
+   streets that cross there, and a neighborhood in each corner: blocks of
+   plots standing back to back between straight side streets.
+   x goes east, z goes south (the boat lands in the south). Everything is in metres.
    ================================================================ */
-const RAD=Math.PI/180,clamp=(v,a,b)=>v<a?a:v>b?b:v,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
-export const at=(a,r)=>[Math.sin(a*RAD)*r,Math.cos(a*RAD)*r];
-export const SQUARE=20,RINGS=[46,82.5],LANE=2.5,DOCK={x:0,z0:96,z1:118};
-/* kinds of plot. w: along the street, d: away from it, gold: the price, fits: how many floors a house there may have */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+export const SQUARE=[18,15],DOCK={x:0,z0:84,z1:106};
+/* the three sizes. w: along the street, d: away from it, gold: the price, tax: upkeep in gold every week, fits: how many floors a house there may have */
 export const KINDS={
-  small:{n:'Small plot',w:13,d:13,gold:5000,fits:1},
-  large:{n:'Large plot',w:18,d:16,gold:25000,fits:2},
-  shore:{n:'Waterfront plot',w:24,d:22,gold:75000,fits:3},
-  hill: {n:'Hilltop plot',w:24,d:22,gold:75000,fits:3}};
-/* PLOTS: {id, k, x, z, rot}. rot turns the plot's front (+z) to its street. */
-export const PLOTS=[];
-{const put=(k,a,r,out)=>{const[x,z]=at(a,r);PLOTS.push({id:k[0]+(PLOTS.filter(p=>p.k===k).length+1),k,x,z,a,r,rot:(out?a:a+180)*RAD,...KINDS[k]})};
-  for(let q=0;q<4;q++){const m=q*90+45;
-    for(const o of[-19.8,19.8])put('large',m+o,33.5);                      // round the square
-    for(const o of[-30,-15,0,15,30])put('small',m+o,57);                   // facing the inner ring road
-    for(const o of[-31,-18.6,-6.2,6.2,18.6,31])put('small',m+o,72,true)}   // back to back with those, facing the outer one
-  for(const a of[81,99,261,279])put('shore',a,99);for(const a of[171,189])put('hill',a,99)}
+  small:{n:'Small plot',w:13,d:13,gold:5000,tax:250,fits:1},
+  medium:{n:'Medium plot',w:17,d:16,gold:20000,tax:1000,fits:2},
+  large:{n:'Large plot',w:24,d:22,gold:60000,tax:3000,fits:3}};
+/* the neighborhoods. x, z: which corner of the island; tree: what grows along its streets; flip: its green lies by the main street */
+export const HOODS=[
+  {n:'Blossom Row',x:-1,z:1,tree:'blossom'},{n:'Palm Harbor',x:1,z:1,tree:'palm',flip:1},
+  {n:'Birch Commons',x:1,z:-1,tree:'birch'},{n:'Pine Corner',x:-1,z:-1,tree:'pine',flip:1}];
+export const hoodAt=(x,z)=>squareGap(x,z)<1?null:HOODS.find(h=>h.x*x>=0&&h.z*z>=0);
+/* STREETS: [x, z, x, z, half its width] */
+export const STREETS=[[-93,0,93,0,3],[0,-74,0,90,3]];
+for(const s of[-1,1])STREETS.push([-65,s*74,65,s*74,2.5],[-65,s*34.5,65,s*34.5,2.5],[s*65,-74,s*65,74,2.5],[s*65,34.5,s*93,34.5,1.7],[s*65,-34.5,s*93,-34.5,1.7]);
+/* PLOTS: {id, k, hood, no, x, z, rot}. rot turns the plot's front (+z) to its street; no is its house number in the neighborhood. GREENS: the open lawns */
+export const PLOTS=[],GREENS=[];
+for(const h of HOODS){let no=1;const put=(k,u,v,du,dv)=>{const x=u*h.x,z=v*h.z;PLOTS.push({id:h.n[0]+h.n[1]+no,k,hood:h.n,no:no++,x,z,rot:Math.atan2(du*h.x,dv*h.z),...KINDS[k]})};
+  // a block of small plots: one row on the main street, one on the side street behind
+  for(const[v,dv]of[[11.5,-1],[25.1,1]])for(let i=0;i<3;i++)put('small',27.6+i*13.4,v,0,dv);
+  // a block of medium ones beside the neighborhood's green
+  const u0=h.flip?34:14;for(const[v,dv]of[[46.3,-1],[62.9,1]])for(let i=0;i<2;i++)put('medium',u0+i*17.6,v,0,dv);
+  GREENS.push({x:(h.flip?14.5:51.5)*h.x,z:54.6*h.z,w:h.flip?19:20,d:32,hood:h});
+  // two large ones by the sea
+  for(const v of[17.2,54])put('large',79.6,v,-1,0)}
+export const address=p=>p.no+' '+p.hood;
 // how far a spot is outside a plot (negative inside)
 export function plotGap(p,x,z){const c=Math.cos(p.rot),s=Math.sin(p.rot),dx=x-p.x,dz=z-p.z;return Math.max(Math.abs(dx*c-dz*s)-p.w/2,Math.abs(dx*s+dz*c)-p.d/2)}
 export const plotAt=(p,lx,lz)=>[p.x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),p.z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot)];
-/* ---------- the land ---------- */
-const turnTo=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
-export function shoreR(a){const near=(c,w)=>1-sstep(w*.5,w,turnTo(a,c));return 106+12*Math.max(near(90,40),near(270,40),near(180,42))+2.2*Math.sin(a*RAD*7+1)+1.4*Math.sin(a*RAD*12)}
-export const inland=(x,z)=>shoreR(Math.atan2(x,z)/RAD)-Math.hypot(x,z);   // metres from the water's edge
-export function heightAt(x,z){const d=inland(x,z);if(d<0)return Math.max(-3.2,-.25+d*.28);
-  const r=Math.hypot(x,z),a=Math.atan2(x,z)/RAD,hill=3.2*sstep(77+7,87,r)*(1-sstep(24,31,turnTo(a,180)))*sstep(1,6,d);
-  return lerp(-.25,1.3,sstep(0,7,d))+hill}
-export function roadGap(x,z){const r=Math.hypot(x,z);let g=Math.max(0,r-SQUARE);for(const R of RINGS)g=Math.min(g,Math.abs(r-R)-LANE);
-  if(r>SQUARE&&r<87)g=Math.min(g,Math.min(Math.abs(x),Math.abs(z))-LANE);
-  if(Math.abs(x)<4&&z>0)g=Math.min(g,Math.abs(x)-LANE);return g}
+/* ---------- the land: a long rounded shape with an uneven shore ---------- */
+export function inland(x,z){const a=Math.atan2(x,z),R=36,qx=Math.abs(x)-(102-R),qz=Math.abs(z)-(89-R),d=Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-R;
+  return 1.6*Math.sin(a*7+1)+1.3*Math.sin(a*12)+1.2*Math.sin(a*3+2)-d}   // metres from the water's edge
+export function heightAt(x,z){const d=inland(x,z);return d<0?Math.max(-3.2,-.25+d*.28):lerp(-.25,1.3,sstep(0,6,d))}
+export function squareGap(x,z){const r=6,qx=Math.abs(x)-SQUARE[0]+r,qz=Math.abs(z)-SQUARE[1]+r;return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r}
+const segGap=(x,z,[ax,az,bx,bz,w])=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)-w};
+export function roadGap(x,z){let g=squareGap(x,z);for(const s of STREETS)g=Math.min(g,segGap(x,z,s));return g}
 export const onDock=(x,z)=>Math.abs(x-DOCK.x)<2.3&&z>DOCK.z0&&z<DOCK.z1-.6;
 export const walkable=(x,z)=>onDock(x,z)||inland(x,z)>1.6;
 export const footAt=(x,z)=>onDock(x,z)?Math.max(.95,heightAt(x,z)):heightAt(x,z);
 /* ---------- the streets as points and links, for anyone who finds their own way ---------- */
 export const NODES=[],LINKS=[];
-{const id={},n=(a,r)=>{a=(a+360)%360;const k=a+'/'+r;if(id[k]==null){id[k]=NODES.length;const[x,z]=at(a,r);NODES.push([x,z]);LINKS.push([])}return id[k]},link=(p,q)=>{LINKS[p].push(q);LINKS[q].push(p)};
-  for(const R of[14,...RINGS])for(let a=0;a<360;a+=7.5)link(n(a,R),n(a+7.5,R));
-  for(let a=0;a<360;a+=90){const rs=[14,31,46,64,82.5];for(let i=1;i<rs.length;i++)link(n(a,rs[i-1]),n(a,rs[i]))}
-  for(let a=0;a<360;a+=45)link(n(a,9),n(a,14)),link(n(a,9),n(a+45,9));
-  link(n(0,82.5),n(0,95));link(n(0,95),n(0,112))}
+{const id={},n=(x,z)=>{const k=x+'/'+z;if(id[k]==null){id[k]=NODES.length;NODES.push([x,z]);LINKS.push([])}return id[k]},link=(p,q)=>{LINKS[p].push(q);LINKS[q].push(p)};
+  for(const[ax,az,bx,bz]of STREETS){const flat=az===bz,at=new Set(flat?[ax,bx]:[az,bz]),[a,b]=flat?[ax,bx]:[az,bz],lo=Math.min(a,b),hi=Math.max(a,b);
+    for(const s of STREETS)if((s[1]===s[3])!==flat){const c=flat?s[0]:s[1],o=flat?az:ax,e=flat?[s[1],s[3]]:[s[0],s[2]];if(c>=lo&&c<=hi&&o>=Math.min(...e)&&o<=Math.max(...e))at.add(c)}
+    for(const c of[-12,12])if(!flat&&!ax||flat&&!az)at.add(c);
+    const L=[...at].sort((p,q)=>p-q),mid=v=>(flat?!az:!ax)&&Math.abs(v)<12,P=v=>flat?n(v,az):n(ax,v);
+    for(let i=1;i<L.length;i++){if(mid(L[i])||mid(L[i-1])||L[i-1]===-12&&L[i]===12)continue;const k=Math.ceil((L[i]-L[i-1])/11);let was=P(L[i-1]);for(let j=1;j<=k;j++){const v=j===k?L[i]:+(L[i-1]+(L[i]-L[i-1])*j/k).toFixed(2),q=P(v);link(was,q);was=q}}}
+  // round the tree in the square
+  const ring=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;ring.push(n(+(Math.sin(a)*8).toFixed(2),+(Math.cos(a)*8).toFixed(2)))}ring.forEach((p,i)=>link(p,ring[(i+1)%8]));
+  link(ring[0],n(0,12));link(ring[2],n(12,0));link(ring[4],n(0,-12));link(ring[6],n(-12,0));
+  link(n(0,90),n(0,100))}
 export function nearestNode(x,z){let b=0,m=1e9;NODES.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-z);if(d<m){m=d;b=i}});return b}
 export function route(from,to){const D=new Array(NODES.length).fill(1e9),P=[],open=new Set([from]);D[from]=0;
   while(open.size){let u=-1;for(const i of open)if(u<0||D[i]<D[u])u=i;open.delete(u);if(u===to)break;

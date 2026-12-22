@@ -13,7 +13,8 @@
   button[aria-pressed=true]{background:#ffd23f;color:#1c1604}button:focus-visible{outline:3px solid #fff}
   .mini{position:fixed;right:12px;top:12px;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.7);box-sizing:border-box;background:#2f7fb4}
   .msg{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
-  .msg.on{opacity:1}
+  .msg.on,.hood.on{opacity:1}
+  .hood{position:fixed;top:21%;left:50%;transform:translateX(-50%);font:800 clamp(26px,4vw,42px) Georgia,serif;white-space:nowrap;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transition:opacity .6s;pointer-events:none}
   #use{display:none;position:fixed;left:50%;bottom:28%;transform:translateX(-50%);background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}
   #use.on{display:block}
   .foot{position:fixed;left:12px;bottom:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}.foot>*{pointer-events:auto}
@@ -27,7 +28,7 @@
 <div class="mini"><canvas id="mini" width="252" height="252" style="width:100%;height:100%;border-radius:50%"></canvas></div>
 <div class="panel"><b id="who">Shared island test</b><p id="info">Classmates here are simulated.</p>
   <div class="row" id="counts"></div></div>
-<div class="msg" id="msg" role="status"></div><button id="use"></button>
+<div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><button id="use"></button>
 <div class="stick" id="stick"><i></i></div>
 <div class="foot"><button id="wave">Wave (1)</button><button id="cheer">Cheer (2)</button><button id="outfit">Change outfit</button><span class="keys">W A S D to walk · Shift to run · drag or Q E to turn · F at a sign</span></div>
 <div class="load" id="load">Building the island…</div>
@@ -73,9 +74,9 @@ function pushOut(x,z,rad){for(let n=0;n<5;n++){let hit=false;for(const o of grid
 
 /* ---------- who owns what. In the test, simulated classmates already have some of the plots ---------- */
 const r0=seed('island-owners'),owner=new Map(),built=[];
-{const free={small:I.PLOTS.filter(p=>p.k==='small'),large:I.PLOTS.filter(p=>p.k==='large'),shore:I.PLOTS.filter(p=>p.k==='shore'),hill:I.PLOTS.filter(p=>p.k==='hill')},take=k=>free[k].splice(r0()*free[k].length|0,1)[0];
+{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter(p=>p.k===k)])),take=k=>free[k].splice(r0()*free[k].length|0,1)[0];
   const SMALL=['house-g3','house-g2','house-t1','house-l1','house-s1','house-g1','house-e2','house-a1','house-d1'];let n=0;
-  for(const[k,c,houses,empty]of[['small',20,SMALL,4],['large',4,['bld-g-inn','bld-g-hall','bld-g-shop'],0],['shore',2,['bld-g-hall','bld-g-inn'],0],['hill',1,['bld-g-hall'],0]])
+  for(const[k,c,houses,empty]of[['small',16,SMALL,2],['medium',9,['bld-g-shop','house-l1','bld-g-hall','house-g2','bld-g-inn','house-t1'],1],['large',5,['bld-g-hall','bld-g-inn','bld-g-hall'],1]])
     for(let i=0;i<c;i++){const p=take(k);owner.set(p.id,NAMES[n++]);if(i>=empty)built.push({p,k:houses[i%houses.length]})}}
 
 /* ---------- ground ---------- */
@@ -83,11 +84,10 @@ const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(
 const {HOUSES}=await import('./realm-village.js');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 for(const b of built){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
-for(let j=0;j<PN;j++)for(let i=0;i<PN;i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,r=Math.hypot(x,z),k=(j*PN+i)*4,g=I.roadGap(x,z);
-  patch[k]=r<SQ()?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp((SQ()-r)/2+.5,0,1)*255;patch[k+2]=clamp(I.inland(x,z)/12+.2,0,1)*255;
+for(let j=0;j<PN;j++)for(let i=0;i<PN;i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z),sq=I.squareGap(x,z);
+  patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=clamp(I.inland(x,z)/12+.2,0,1)*255;
   let lot=0;for(const p of I.PLOTS){if(Math.abs(p.x-x)+Math.abs(p.z-z)>34)continue;const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}
 for(const b of built){const[ax,az]=b.door,[bx,bz]=b.front;for(let j=0;j<PN;j++){const z=(j+.5)/2-HALF;if(z<Math.min(az,bz)-2||z>Math.max(az,bz)+2)continue;for(let i=0;i<PN;i++){const x=(i+.5)/2-HALF;if(x<Math.min(ax,bx)-2||x>Math.max(ax,bx)+2)continue;const k=(j*PN+i)*4+1,v=clamp(1.15-segD(x,z,ax,az,bx,bz)/1.5,0,1)*255;if(v>patch[k])patch[k]=v}}}
-function SQ(){return I.SQUARE}
 PATCH.needsUpdate=true;
 const plain=new THREE.DataArrayTexture(new Uint8Array(36).fill(147),1,1,9);plain.needsUpdate=true;const GU={uTiles:{value:plain},uPatch:{value:PATCH}};
 const waits=[new Promise(ok=>{const im=new Image();im.onerror=ok;im.onload=()=>{const n=9,c=document.createElement('canvas');c.width=512;c.height=512*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,512,512*n).data.buffer),512,512,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;GU.uTiles.value=t;ok()};im.src='models/realm/ground.webp'})];
@@ -123,10 +123,11 @@ for(const p of I.PLOTS){const y=I.heightAt(p.x,p.z);p.gate=I.plotAt(p,p.w/2-2.1,
 boxes('#b5aa95',edge);boxes('#6f4c30',[...posts,...signP],true);
 // every sign's words are on one picture
 const AT=document.createElement('canvas');AT.width=2048;AT.height=1536;const ax=AT.getContext('2d'),ATEX=new THREE.CanvasTexture(AT);ATEX.colorSpace=THREE.SRGBColorSpace;ATEX.anisotropy=4;
+const gold=n=>n.toLocaleString('en-US');
 function paintSign(i){const p=I.PLOTS[i],x0=i%8*256,y0=(i/8|0)*160,o=owner.get(p.id);ax.fillStyle=o?(o==='You'?'#ffd23f':'#4a3220'):'#f3ead2';ax.fillRect(x0,y0,256,160);ax.strokeStyle=o?'#d9b46a':'#a8432f';ax.lineWidth=8;ax.strokeRect(x0+8,y0+8,240,144);ax.textAlign='center';ax.textBaseline='middle';
   const t=(s,y,f,c)=>{ax.font=f;ax.fillStyle=c;ax.fillText(s,x0+128,y0+y,220)};
-  if(o){t(o==='You'?'Your plot':o,66,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(p.n,116,'600 24px system-ui',o==='You'?'#4a3a10':'#d8c090')}
-  else{t('For sale',48,'800 44px Georgia,serif','#a8432f');t(p.gold.toLocaleString('en-US')+' gold',94,'800 34px system-ui','#2b2113');t(p.n,128,'600 22px system-ui','#6a5a40')}ATEX.needsUpdate=true}
+  if(o){t(o==='You'?'Your plot':o,66,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(I.address(p),116,'600 26px system-ui',o==='You'?'#4a3a10':'#d8c090')}
+  else{t('For sale',38,'800 38px Georgia,serif','#a8432f');t(gold(p.gold)+' gold',76,'800 34px system-ui','#2b2113');t(gold(p.tax)+' a week',107,'700 23px system-ui','#2b2113');t(p.n,134,'600 21px system-ui','#6a5a40')}ATEX.needsUpdate=true}
 {const P=[],N=[],U=[],X=[];I.PLOTS.forEach((p,i)=>{paintSign(i);const y=I.heightAt(p.x,p.z),W=.85,H=.53,cy=y+1.45,u0=(i%8)/8,v1=1-(i/8|0)*160/1536,s=Math.sin(p.rot),c=Math.cos(p.rot);
     for(const f of[1,-1]){const b=P.length/3;for(const[a,h]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const lx=a*W*f,lz=.09*f;P.push(p.sign[0]+lx*c+lz*s,cy+h*H,p.sign[1]-lx*s+lz*c);N.push(s*f,0,c*f);U.push(u0+(a+1)/2/8,v1-(1-h)/2*160/1536)}X.push(b,b+1,b+2,b,b+2,b+3)}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(X);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:ATEX,emissive:'#fff',emissiveMap:ATEX,emissiveIntensity:.25}));m.castShadow=true;scene.add(m)}
@@ -140,8 +141,13 @@ for(const b of built)waits.push(model(b.k).then(({geo,mat:m})=>{const H=HOUSES[b
 
 /* ---------- trees: the full one close by, a light one farther off ---------- */
 const trees={};{const r=seed('island-trees'),spots=[],put=(k,x,z,s)=>{if(spots.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.4))return;spots.push([x,z]);(trees[k]??=[]).push([x,I.heightAt(x,z)-.06,z,s,r()*6.3]);addSolid({x,z,r:TREE[k][1]*.75*s})};
-  put('blossom',0,0,2.1);for(let i=0;i<12;i++){const a=i*30+15;if(a%90>8&&a%90<82)put(i%2?'birch':'blossom',...I.at(a,17.6),1)}
-  for(let i=0;i<3400;i++){const a=r()*360,R=22+r()*98,[x,z]=I.at(a,R),d=I.inland(x,z);if(d<2.2||I.roadGap(x,z)<1.3||I.PLOTS.some(p=>I.plotGap(p,x,z)<1)||I.onDock(x,z)||Math.abs(x)<4&&z>80)continue;put(d<7?'palm':z<-70?'pine':r()<.4?'tree':r()<.5?'birch':'blossom',x,z,.75+r()*.45)}}
+  put('blossom',0,0,2.1);for(const x of[-1,1])for(const z of[-1,1])for(const[a,b]of[[15,12.2],[8.5,12.6],[15.2,6.5]])put('blossom',a*x,b*z,.85);
+  const free=(x,z,gap)=>I.inland(x,z)>2.2&&I.roadGap(x,z)>gap&&!I.PLOTS.some(p=>I.plotGap(p,x,z)<1)&&!(Math.abs(x)<4&&z>74);
+  // each neighborhood has its own tree along its streets
+  for(const[ax,az,bx,bz,w]of I.STREETS)for(let L=Math.hypot(bx-ax,bz-az),t=6;t<L-4;t+=8.6)for(const e of[-1,1]){const x=ax+(bx-ax)*t/L+(bz-az)/L*e*(w+1.6),z=az+(bz-az)*t/L-(bx-ax)/L*e*(w+1.6),h=I.hoodAt(x,z);if(h&&free(x,z,1.2))put(h.tree,x,z,.8+r()*.15)}
+  // a loose group on each green, with room to walk between
+  for(const g of I.GREENS)for(let i=0;i<9;i++){const x=g.x+(r()-.5)*(g.w-4),z=g.z+(r()-.5)*(g.d-6);if(Math.hypot(x-g.x,z-g.z)>5&&free(x,z,1.3))put(r()<.65?g.hood.tree:'tree',x,z,.9+r()*.3)}
+  for(let i=0;i<2600;i++){const x=(r()-.5)*206,z=(r()-.5)*180,d=I.inland(x,z);if(d>17||!free(x,z,1.3)||r()<.35)continue;put(d<7?'palm':r()<.5?I.hoodAt(x,z)?.tree||'tree':'tree',x,z,.75+r()*.45)}}
 const groves=[];for(const k in trees)waits.push(Promise.all([model(k),model(k+'-far')]).then(ms=>{const list=trees[k],g={k,list,m:ms.map(q=>{const m=new THREE.InstancedMesh(q.geo,q.mat,list.length);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m})};groves.push(g)}));
 let swapAt=null;function swap(){if(swapAt&&Math.hypot(swapAt[0]-me.x,swapAt[1]-me.z)<2)return;swapAt=[me.x,me.z];for(const g of groves){const n=[0,0];for(const[x,y,z,s,a]of g.list){const w=Math.hypot(x-me.x,z-me.z)<24?0:1;O.position.set(x,y,z);O.rotation.set(0,a,0);O.scale.setScalar(s*TREE[g.k][0]);O.updateMatrix();g.m[w].setMatrixAt(n[w]++,O.matrix)}g.m.forEach((m,i)=>{m.count=n[i];m.instanceMatrix.needsUpdate=true})}}
 
@@ -153,9 +159,9 @@ const HATS=[['beanie',{main:'#c9962c',trim:'#5a2f1c'}],['cap',{main:'#26375a',tr
 function lookFor(key){const r=seed('look'+key),one=a=>a[r()*a.length|0],w=a=>{const[m,c]=one(a);return{m,c}};return{skin:one(SKIN),hair:one([...'ABCDEFGHILMO']),hairc:one(HAIRC),eyes:one([...'ABCDEF']),eyec:one(EYE),brows:one([...'ABCF']),nose:one([...'ABCDEF']),mouth:one([...'AACEF']),top:w(TOPS),bottom:w(LEGS),shoes:w(FEET),hat:r()<.3?w(HATS):null,eyewear:r()<.15?{m:'round',c:{main:'#26252c'}}:null,extra:null}}
 
 /* ---------- you ---------- */
-const me={x:0,z:104,y:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle',em:null,emT:0,n:0};scene.add(me.g);
+const me={x:0,z:98,y:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle',em:null,emT:0,n:0};scene.add(me.g);
 const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.root);const setLook=()=>mine.set(lookFor('you'+me.n));
-{const t=nameTag('You',true);t.position.y=1.98;me.g.add(t)}mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
+me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
 function emote(e){me.em=e;me.emT=0;if(e==='wave')sim.waved()}
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
 addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(e.code==='Digit1')emote('wave');if(e.code==='Digit2')emote('cheer');if(e.code==='KeyF')use()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -165,9 +171,10 @@ $('wave').onclick=()=>emote('wave');$('cheer').onclick=()=>emote('cheer');$('out
 let msgT=0;function say(t){$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),4200)}
 
 /* ---------- plots you can stand at ---------- */
-let near=null,had=null;function use(){if(!near)return;if(had){owner.delete(had.id);paintSign(I.PLOTS.indexOf(had))}had=near;owner.set(near.id,'You');paintSign(I.PLOTS.indexOf(near));say(`${near.n} is yours. It is free in this test; the price would be ${near.gold.toLocaleString('en-US')} gold.`);miniBase();near=null;$('use').classList.remove('on')}
+let near=null,had=null;function use(){if(!near)return;if(had){owner.delete(had.id);paintSign(I.PLOTS.indexOf(had))}had=near;owner.set(near.id,'You');paintSign(I.PLOTS.indexOf(near));say(`${I.address(near)} is yours. Free in this test. It would cost ${gold(near.gold)} gold, then ${gold(near.tax)} a week for upkeep.`);miniBase();near=null;$('use').classList.remove('on')}
 $('use').onclick=use;
-function offer(){let b=null,m=2.6;for(const p of I.PLOTS){if(owner.has(p.id))continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(b!==near){near=b;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=`${had?'Move to':'Claim'} this ${b.n.toLowerCase()}${document.body.classList.contains('touch')?'':'  (F)'}`}}
+function offer(){let b=null,m=2.6;for(const p of I.PLOTS){if(owner.has(p.id))continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}me.tag.visible=!b;   // it would stand in front of the sign
+  if(b!==near){near=b;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=`${had?'Move here, one plot each':'Claim this '+b.n.toLowerCase()}${document.body.classList.contains('touch')?'':'  (F)'}`}}
 
 /* ---------- the class ---------- */
 const crowd=makeCrowd({scene,heightAt:I.footAt,camera}),sim=makeSim({news:crowd.news,plots:I.PLOTS,me});let want=0;
@@ -199,10 +206,11 @@ function step(dt,now){
   const cx=me.x+Math.sin(camYaw)*11,cz=me.z+Math.cos(camYaw)*11,e=1-Math.pow(.002,dt);camera.position.lerp(T3.set(cx,Math.max(me.y+6.2,I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z);
   camera.updateMatrixWorld();SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
+  {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
   sim.step(now,dt);crowd.step(dt,now,me);swap();offer()}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
-  if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;$('who').textContent=`${crowd.all.size} simulated classmates`;$('info').textContent=`${Math.round(fps)} frames a second on this device`;if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
-camera.position.set(0,8,116);await Promise.all(waits);swap();$('load').classList.add('off');setCount(30);requestAnimationFrame(n=>{last=n;frame(n)});
+  if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;$('who').textContent=`${crowd.all.size} simulated classmates`;$('info').innerHTML=`${Math.round(fps)} frames a second on this device<br>${had?`Your plot: ${I.address(had)}<br>Upkeep: ${gold(had.tax)} gold a week`:'You have no plot yet'}`;if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
+camera.position.set(0,8,110);await Promise.all(waits);swap();$('load').classList.add('off');setCount(30);requestAnimationFrame(n=>{last=n;frame(n)});
 window.__isl={me,SEE,I,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script></body></html>
