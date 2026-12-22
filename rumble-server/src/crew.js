@@ -56,7 +56,7 @@ export class Crew extends DurableObject {
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.news = new Map(); this.rate = new Map(); this.asks = new Map(); this.timer = 0;
     const of = id => this.here().find(w => this.at(w).id === id);
-    this.coop = new Coop((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; });
+    this.coop = new Coop((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; }, id => { const w = of(id); return w && this.at(w); });
     // the roaming boss walks by the clock, so nothing has to run until a student fights it. When it comes back is kept in storage
     this.roam = new Roam({ now: () => Date.now(), boss: ROAMERS.g, tell: (id, o) => { const w = of(id); if (w) return this.say(w, o); if (o.e === 's' || o.e === 'hit') for (const v of this.watching(id)) this.say(v, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
     this.roam.hears = () => [...this.here().map(w => this.at(w).id), ...this.watching().map(w => this.at(w).watch)]; this.roam.over = (won, back) => this.ctx.storage.put('rb', back); this.beat = 0;

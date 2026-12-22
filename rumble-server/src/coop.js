@@ -18,15 +18,15 @@
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
-const TEAM = 3, ROUND = 52e3, REST = 45e3, LOBBY = 5 * 60e3, MISS = 3, LATE = 3, LONGEST = 30, MAX_TEAM = 1200;
+const TEAM = 3, ROUND = 52e3, REST = 45e3, LOBBY = 15 * 60e3, NEAR = 30, MISS = 3, LATE = 3, LONGEST = 30, MAX_TEAM = 1200;
 const HIT = [.35, .5], ALL = .12, BOSS = .75, BOSS_ALL = .25, STORE = .3;   // the most one hit takes (wrong, right); a combined attack; what a hit does to the boss; stored power
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : a, r4 = v => v < .03 ? 0 : Math.round(v * 1e4) / 1e4;   // a last splinter counts as gone
 
 const KINDS = { g8: { boss: BOSS, all: BOSS_ALL }, e8: { boss: .31, all: .1, shell: 4, open: 2 } };   // by the boss's place on the map
 
 export class Coop {
-  // say(id, message) to one student; name(id) of whoever is here, or undefined
-  constructor(say, name) { this.say = say; this.name = name; this.of = new Map(); this.n = 0; }
+  // say(id, message) to one student; name(id) of whoever is here, or undefined; where(id): {p: place, x, z, f: in another battle}
+  constructor(say, name, where) { this.say = say; this.name = name; this.where = where; this.of = new Map(); this.n = 0; }
   all(F, o) { for (const p of F.P) if (!p.gone) this.say(p.id, { k: 'co', ...o }); }
   on(id, x) {
     const F = this.of.get(id), p = F && F.P.find(q => q.id === id);
@@ -35,7 +35,7 @@ export class Coop {
     if (x.s === 'no') { for (const G of new Set(this.of.values())) if (G.id === x.id && G.asked.delete(id)) { this.all(G, { s: 'no', id, w: x.w ? 1 : 0 }); this.lobby(G); } return; }
     if (!F) return;
     if (x.s === 'out') return this.leave(id);
-    if (x.s === 'go') { if (!F.on && F.P[0].id === id && F.P.length > 1) this.start(F); return; }
+    if (x.s === 'go') { if (!F.on && F.P[0].id === id && F.P.length > 1) { if (this.met(F)) this.start(F); else this.say(id, { k: 'co', s: 'far' }); } return; }
     if (!F.on || p.out) return;
     if (x.s === 'rdy' && x.r === F.r && !F.open) { p.rdy = true; this.go(F); }
     else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id, u: p.u }); }
@@ -47,6 +47,8 @@ export class Coop {
       if (F.P.every(q => q.out || q.a)) this.close(F);
     } else if (x.s === 'down') { this.drop(F, p, 'down'); }
   }
+  // they meet in the world first. The page knows where the den is; here it only counts that they stand together
+  met(F) { if (!this.where) return true; const [a, ...L] = F.P.map(p => this.where(p.id)); return [a, ...L].every(q => q && q.p === 'w' && !q.f && Math.hypot(q.x - a.x, q.z - a.z) <= NEAR); }
   team(t) { try { return Array.isArray(t) && t.length && t.length <= 4 && JSON.stringify(t).length <= MAX_TEAM ? t : null; } catch (e) { return null; } }
   member(id, t) { return { id, n: this.name(id), t, hp: 1, st: 0, miss: 0, ok: 0, tot: 0, a: null, out: false, quiet: false, gone: false, rdy: false }; }
   // the first invitation opens the group; anyone in it can invite more until it is full
