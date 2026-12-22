@@ -128,7 +128,7 @@ function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
   if(!open)body=`<p class="muted">This region is sealed. Defeat ${reg.req.map(id=>esc(RL_N[id].n)).join(' and ')} to open it.</p>`;
-  else if(!here)body=`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`;
+  else if(!here)body=rlCanTravel(p,n.id)?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<button class="btn pri" data-a="rlMapShow" data-v="${n.id}">Show on the map</button>`;
   else if(n.t==='battle'||n.t==='elite'||n.t==='boss'){const enc=rlEncounter(n.id),mons=enc.waves.flat();const uniq=[...new Map(mons.map(m=>[m.id+m.el+(m.boss?'b':''),m])).values()].slice(0,5);
     body=`<p class="muted">${enc.waves.length} waves · recommended team level ${n.lv}+</p><div class="rl-foes">${uniq.map(m=>`<div class="rl-foe${m.boss?' rlboss':''}" title="${esc(m.name)}">${rlMonSVG(m.id,m.el,m.boss)}<span>${rlElChip(m.el)}</span></div>`).join('')}</div>
     <p class="muted">${p.clr[n.id]?`Cleared ${p.clr[n.id]}×. Repeat for XP, gold and gear.`:`First clear: ${n.t==='boss'?100:n.t==='elite'?50:Math.max(10,Math.round(n.lv*2.5))} gems`}</p>
@@ -145,10 +145,10 @@ function rlNodePanel(s,p,n){
   else if(n.t==='tower'){const f=p.tower+1;body=`<p>Endless floors that keep getting harder. Best floor: <b>${p.tower}</b>.</p><p class="muted">Floor ${f} · enemy level ${Math.round(30+f*1.5)}${f%5===0?' · warden floor':''}. First clears give gems. No energy needed.</p><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`}
   return`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${{town:'Town',battle:'Battle',elite:'Elite battle',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'}[n.t]}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3><p class="muted">${rlElChip(reg.el)} ${esc(reg.n)}${n.lv?' · Lv '+n.lv:''}</p>${body}</div>`;
 }
-function rlPath(p,from,to){const prev={[from]:null},q=[from];while(q.length){const c=q.shift();if(c===to)break;for(const a of rlAdj(c)){if(a in prev)continue;if(!p.seen[a]||!rlNodeOpen(p,a))continue;prev[a]=c;q.push(a)}}if(!(to in prev))return null;const path=[];for(let c=to;c;c=prev[c])path.unshift(c);return path}
-function rlTravel(s,p,to){
-  const path=rlPath(p,p.pos,to);if(!path){toast('You can only reach places you have spotted in an unlocked region');return}
-  path.forEach(id=>rlVisit(p,id));rlArrive(s,p,to)}
+// Albert's rule: travel goes to villages only, and only ones the student has walked to
+const rlCanTravel=(p,id)=>!!RL_N[id]&&RL_N[id].t==='town'&&!!p.vis[id]&&rlNodeOpen(p,id);
+function rlNearVillage(p,id){const n=RL_N[id];return RL_NODES.filter(t=>rlCanTravel(p,t.id)).sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y))[0]}
+function rlTravel(s,p,to){if(!rlCanTravel(p,to)){toast('You can only travel to villages you have visited');return}rlVisit(p,to);rlArrive(s,p,to)}
 // the end of a trip on the map: the student is set down there in the 3D world
 function rlArrive(s,p,to){const R=rlUI();R.v='world';R.node=null;p.wpos=null;RL3.cmd={k:'go',id:to};rlSave(s.id);render()}
 /* ---------- the 3D world (realm3d.html) ----------

@@ -292,7 +292,7 @@ Object.assign(REALM_ACTIONS,{
     if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=R.tier;rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){R.node=null;RL3.cmd={k:'maze',id:d.v,at:z.fire?'fire':'in'};rl3dPush();rl3dPanel();try{RL3.f.focus()}catch(e){}}
     else{const nx=['nest','guard','bridge','gate','warden'].find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
-  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'&&p.pos!==N.at&&p.seen[N.at]){rlTravel(S(ui.sId),p,N.at);return}rlUI().v='world';rlUI().node=N.at;render()},
+  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'){REALM_ACTIONS.rlMapShow({v:N.at});return}rlUI().v='world';rlUI().node=N.at;render()},
 });
 addEventListener('keydown',e=>{if(!RLSC.on||!RLSC.el||RLSC.el.style.display==='none')return;if(e.key==='Enter'&&document.activeElement&&RLSC.el.contains(document.activeElement))return;
   if(e.key===' '||e.key==='Enter'){const b=RLSC.el.querySelector('[data-a="rlScNext"]');if(b){e.preventDefault();REALM_ACTIONS.rlScNext()}}},true);
@@ -325,7 +325,7 @@ const rlWhere=at=>RL_N[at]?RL_N[at].n:'Orcutt Village';
 const _rlQuestView=rlQuestView;
 rlQuestView=function(s,p){const st=rlSt(p),N=rlNext(p),side=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)),re=rlRetaken(p),M=RL_MAIN[st.main];
   const items=[['key','Key to Gale Hollow'],['axe','Root-cutter axe'],['tools','Bram’s old tools'],['ch1','Lost chapter 1 of 7']].filter(x=>st.flags[x[0]]);
-  return`<div class="rl-journal"><div class="panel stack rl-now"><p class="rl-kicker">Next step</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M&&!rlTut(p)?`<p class="muted">Reward: ${rlRwText(Object.fromEntries(Object.entries(M.rw).filter(([k])=>k!=='xp'&&k!=='set')),', ')}, ${M.rw.xp} XP each${M.pick?', and your choice of 3 gear pieces':''}${M.item?`, ${esc(M.item)}`:''}</p>`:''}<div class="row"><button class="btn pri" data-a="rlTutGo">${rlUI().flat?'Go to '+esc(rlWhere(N.at)):'Show me in the world'}</button></div></div>
+  return`<div class="rl-journal"><div class="panel stack rl-now"><p class="rl-kicker">Next step</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M&&!rlTut(p)?`<p class="muted">Reward: ${rlRwText(Object.fromEntries(Object.entries(M.rw).filter(([k])=>k!=='xp'&&k!=='set')),', ')}, ${M.rw.xp} XP each${M.pick?', and your choice of 3 gear pieces':''}${M.item?`, ${esc(M.item)}`:''}</p>`:''}<div class="row"><button class="btn pri" data-a="rlTutGo">Show me in the world</button></div></div>
    ${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],i=(st.side[k]||{}).s?1:0;return`<div class="rl-quest"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(Q.d[Math.min(i,Q.d.length-1)])}</span><span class="muted">Near ${esc(rlWhere(Q.at))}</span></div></div>`}).join('')}${re?`<div class="rl-quest"><div class="stack" style="gap:4px"><b>Taken back: ${esc(RL_N[re].n)}</b><span class="muted">Monsters are in the camp again. Free it today for 15 gems, gold and a tome.</span></div></div>`:''}</div>`:''}
    ${items.length?`<div class="panel stack"><h3>Story items</h3><div class="row">${items.map(x=>`<span class="pill">${esc(x[1])}</span>`).join('')}</div></div>`:''}</div>`+(rlTut(p)?'':_rlQuestView(s,p).replace('<h3>Story quests</h3>','<h3>Quests in other lands</h3>'))};
 /* ---------- the bridge to the 3D world ---------- */

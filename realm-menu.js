@@ -37,10 +37,10 @@ const rlMenuPauses=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]&&!RL_M
 /* the map is the world from above; this is what the page adds to it: a card for the place the student picked */
 function rlMapPick(id){rlUI().pick=id&&RL_N[id]?id:null;render()}
 function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Town',battle:'Monster camp',elite:'Stronghold',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'};
-  if(!n)return`<div class="rlm-place"><p class="rl-kicker">Next step</p><h3>${esc(N.n)}</h3><p class="muted">${esc(N.d)}</p>${RL_N[N.at]?`<button class="btn" data-a="rlMapShow" data-v="${N.at}">Show the place</button>`:''}<p class="muted">Pick a place on the map to travel there.</p></div>`;
-  const vis=p.vis[n.id],open=rlNodeOpen(p,n.id),reg=RL_REG[n.reg],here=p.pos===n.id,way=open&&p.seen[n.id]&&rlPath(p,p.pos,n.id),done=p.clr[n.id]||p.chests[n.id]||p.shr[n.id];
+  if(!n)return`<div class="rlm-place"><p class="rl-kicker">Next step</p><h3>${esc(N.n)}</h3><p class="muted">${esc(N.d)}</p>${RL_N[N.at]?`<button class="btn" data-a="rlMapShow" data-v="${N.at}">Show the place</button>`:''}<p class="muted">Pick a village you have visited to travel there. Everywhere else, you walk.</p></div>`;
+  const vis=p.vis[n.id],open=rlNodeOpen(p,n.id),reg=RL_REG[n.reg],way=rlCanTravel(p,n.id),near=open&&!way&&rlNearVillage(p,n.id),done=p.clr[n.id]||p.chests[n.id]||p.shr[n.id];
   return`<div class="rlm-place"><p class="rl-kicker">${vis?K[n.t]:'Not explored yet'}${vis&&done?' · done':''}</p><h3>${vis?esc(n.n):'Unknown place'}</h3><p class="muted">${esc(reg.n)}${n.lv?' · Level '+n.lv:''}</p>
-   ${n.id===N.at?`<p><b>${esc(N.n)}.</b> ${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">${here?'Go back to it':'Travel here'}</button>`:`<p class="muted">${!open?`Sealed. Defeat ${reg.req.map(id=>esc(RL_N[id].n)).join(' and ')} to open this land.`:'Walk closer to find the way there.'}</p>`}</div>`}
+   ${n.id===N.at?`<p><b>${esc(N.n)}.</b> ${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<p class="muted">${!open?`Sealed. Defeat ${reg.req.map(id=>esc(RL_N[id].n)).join(' and ')} to open this land.`:n.t==='town'&&(vis||p.seen[n.id])?'Walk to this village once, and you can travel here after that.':'You can only walk here.'}</p>${near?`<button class="btn" data-a="rlGo" data-v="${near.id}">Travel to ${esc(near.n)}</button><p class="muted">The closest village you have visited.</p>`:''}`}</div>`}
 
 function rlMenuOpen(id){const R=rlUI();if(R.b||id!=='menu'&&!RL_MENUS[id])return;if(id==='map'&&!rl3dOn())id='world';
   Object.assign(R,{v:id,hero:null,modal:null,sum:null});if(id==='map')R.pick=R.node=null;render()}
@@ -93,7 +93,7 @@ addEventListener('keydown',e=>{const t=e.target;if(e.repeat||e.ctrlKey||e.metaKe
 
 Object.assign(REALM_ACTIONS,{
   // move the map over a place and pick it
-  rlMapShow(d){try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
+  rlMapShow(d){if(rlUI().v!=='map')rlMenuOpen('map');try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
   rlMenu(d){rlMenuOpen(d.v)},
   rlMenuX(){rlMenuClose()},
   rlLeave(){rlUI().v='world';ui.sTab='card';render()}
