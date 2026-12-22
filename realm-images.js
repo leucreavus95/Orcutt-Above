@@ -369,7 +369,7 @@ const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?3`;
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
 const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[410,505,180,355]},slime:{tall:170,view:[390,460,200,288]},wolf:{tall:194,view:[460,460,310,302]},
-  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]}};
+  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},crab:{tall:160,view:[504,346,252,262]}};
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
 const isFoe=id=>id.startsWith('m:');

@@ -20,7 +20,8 @@ export const FOES={
   wisp:{moves:{slash:{clip:'flicker',beat:.45,end:1.9,after:1},bolt:{clip:'glow',beat:.72,end:2.25,after:1},ward:{clip:'glow',beat:.72,end:2.25,after:1},hit:{end:.9},down:{end:1.8}},body:'qCore',top:'qCore',whole:1,hand:'qCore'},
   owl:{moves:{slash:{clip:'storm',beat:.46,end:2.3,after:1},bolt:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},ward:{clip:'cyclone',beat:1.5,end:2.55,after:1.05},hit:{end:.9},down:{end:1.6}},body:'pBody',top:'pHead',hand:'pR_W4',open:'pL_W4'},
   // the imp's Snatch: its beat is the moment he grabs the target; he hurls it down 1.05 s later (impSnatch in realm-foefx.js)
-  imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'}};
+  imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'},
+  crab:{moves:{slash:{clip:'pinch',beat:.56,end:2,after:1},bolt:{clip:'shell',beat:.62,end:2.1,after:1},ward:{clip:'shell',beat:.62,end:2.1,after:1},hit:{end:.84},down:{end:2.6}},body:'pBody',top:'pBody',hand:'pR_FU',open:'pL_FU'}};
 const files={};
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}

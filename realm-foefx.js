@@ -187,6 +187,19 @@ async function impSnatch(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.45,own:t
   await rlbDelay(1050);treCrack(q,1.7*m,2);fxRing(q,1.8,.5,'#fff0cf',m);foeDust(q,1.1*m);for(const s of[-1,1])foeDust({x:q.x+s*.45*m,y:q.y},.7*m,{delay:.04});foeStones(q,12,m);
   fxBits(CRAG_ROCK.map(k=>fxTint(k,'#7f8da8')||k),{x:q.x,y:q.y-.4*m},7,m,{out:[1.2,2.6],up:[1.8,3.4],size:[.09,.15],life:[.6,.9],floor:q.y});rlbShake(true);R.home();await rlbDelay(110);return true}
 
+/* ---------- the crab ---------- */
+// a white star where two claws meet
+function craSnap(p,size){fxAdd(.2,0,(c,u)=>{c.translate(p.x,p.y);c.rotate(.4+u*.3);c.globalAlpha=1-u*u;c.fillStyle='#fffbe8';c.beginPath();const s=size*(.55+.8*u);for(let i=0;i<16;i++){const a=i/16*6.283,r=s*(i%2?.1:i%4?.3:.5);c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.fill()})}
+// Pinch: he scuttles in with his claws wide open, both slam shut on the target, and he wrenches it until its armor cracks
+async function craPinch(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.12,lead:.56,early:.18,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,.55),chips=CRAG_ROCK.map(k=>fxTint(k,'#b4c0d4')||k),
+  chip=(n,o)=>fxBits(chips,{x:p.x+vR(-.1,.1)*m,y:p.y},n,m,{out:[.9,2.4],up:[1.2,2.9],size:[.07,.13],life:[.5,.8],floor:q.y,...o});
+  craSnap(p,1.5*m);fxRing(q,1.3,.4,'#fff0cf',m);foeDust(fxAt(q,d,-.4,0),.7*m);chip(9);rlbShake(true);for(const t of[.24,.5])fxLater(t,()=>{chip(4,{out:[.6,1.6]});rlbShake(false)});R.home();await rlbDelay(110);return true}
+// Shell Up: he drops shut on the ground, his barnacles spout water, and it closes over him as a shield
+async function craShell(u){const a=fxSpot(u.uid),lead=.62;if(!a)return false;const m=a.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
+  rlbShake(false);fxRing(a,2,.5,'#8fd8f2',m);for(const s of[-1,1])foeDust({x:a.x+s*.6*m,y:a.y},.8*m);fxBits(['bead'],{x:a.x,y:a.y-.05*m},14,m,{out:[1,2.2],up:[1,2.2],size:[.04,.09],spin:0,g:8,floor:a.y+.1*m});
+  for(let t=.04;t<.82;t+=.035)fxLater(t,()=>{const x=vR(-1,1);fxBits(['bead'],{x:a.x+x*.36*m,y:a.y-(.86-.2*x*x)*m},2,m,{out:[Math.abs(x)*.35,Math.abs(x)*.35+.3],up:[3,4.6],size:[.08,.16],spin:0,g:8,floor:a.y+vR(-.1,.2)*m})});
+  fxLater(.12,()=>brkStay('dome',a,m*1.12,{life:2.1,open:.42}));await rlbDelay(330);return true}
+
 /* ---------- Cataclysm: the third skill of bosses and elites ----------
    He plays one of his own moves; what comes up under everyone is his element. The ground warns them first. */
 const FOE_CATA={
@@ -199,10 +212,10 @@ const FOE_CATA={
   dark(q){const m=q.m;for(let i=0;i<9;i++)nyxPuff(q.x+vR(-.3,.3)*m,q.y-(.1+i*.17)*m,vR(.7,1.05)*m,vR(.6,.95),i*.025);nyxCut(q.x,q.y-.65*m,1.5*m);nyxCut(q.x,q.y-.65*m,1.5*m,{flip:true,delay:.1});fxRing(q,2,.55,'#b98aff',m);treCrack(q,1.5*m,1.4)}};
 const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
   wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
-async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
   fxRing(a,3.2,.6,RL_EL[u.el].c,a.m);foeDust(a,1.1*a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
-  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
+  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata]});RL_ARENA['m:treant'][2]=foeCata;

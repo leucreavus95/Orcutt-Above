@@ -87,7 +87,7 @@ const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','curren
   tree:['vine','flower','seed','leaves','puff-earth'],ice:['slash-ice','ice','ice2','icelance','shard-ice','seal-ice','shell','puff-snow'],mole:['burst','clod','mound','puff-earth'],
   crab:['bite','breaker','breaker-back','breaker-crash','breaker-crash-back','crown','dome','puddle','scallop','swell','bead'],
   glass:['glass-spear','glass-bit','glass-prism','glass-pane','glass-light'],
-  'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth']};
+  'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:crab':['dome','bead','crown']};
 function fx3Fetch(ids){for(const id of ids)for(const n of FX3_FOR[id]||[]){const s=fx3Src(n);if(ART_IMG[s])continue;artImg(s);if(ART_IMG[s].decode)ART_IMG[s].decode().catch(()=>{})}}
 // a battle has begun: get what its fighters need on the way before the first blow
-function fx3Battle(b){const L=new Set();for(const u of b.B.all?b.B.all():[...b.B.side[0],...b.B.side[1]]){if(u.kind==='hero')L.add(u.id);else{L.add('m:');L.add('m:'+u.el)}}fx3Fetch(L)}
+function fx3Battle(b){const L=new Set();for(const u of b.B.all?b.B.all():[...b.B.side[0],...b.B.side[1]]){if(u.kind==='hero')L.add(u.id);else{L.add('m:');L.add('m:'+u.el);L.add('m:'+u.id)}}fx3Fetch(L)}
