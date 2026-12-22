@@ -161,7 +161,8 @@ function rlStoryEnd(s,p,b,won,left){const c=b.ctx,st=rlSt(p);
   else if(c.camp){const C=rlCampSt(p,c.camp);if(won){c.packs.forEach(i=>{C.k[i]=1});C.horn=0}else{C.horn=0;RL3.cmd={k:'gate',id:c.camp}}}
   else if(c.maze){const z=rlMazeSt(p,c.maze);
     if(won){z.k[c.room]=1;z.ask=0;b.B.side[0].forEach(u=>{z.hp[u.id]=Math.min(1,Math.max(0,u.alive?u.hp/u.maxHp:0)+.2)});if(c.room==='warden')rlMazeDone(p,c.maze,b.res)}
-    else{for(const id of p.team)z.hp[id]=Math.max(.8,z.hp[id]||0);RL3.cmd={k:'maze',id:c.maze,at:z.fire?'fire':'in'}}}
+    else{for(const id of p.team)z.hp[id]=1;   // rested: a next try is never harder than the last
+      RL3.cmd={k:'maze',id:c.maze,at:z.fire?'fire':'in'}}}
   else if(RL_ENDS[c.side])RL_ENDS[c.side](p,st,won);
   else if(c.fold){const f=st.side.fold||(st.side.fold={});if(won){f.done=1;rlScene('foldwin');rlSidePay(p,'fold')}}
   rlStoryTick(p)}
