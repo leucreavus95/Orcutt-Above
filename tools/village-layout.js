@@ -7,7 +7,7 @@ import {HOUSES,SQUARE,WALK,APART,boxGap} from '../realm-village.js';
 // [style, what it is, size, tint] of each building, the most important first: where room is short, the last ones are left out
 export const TOWNS={
   g:[['house-g1','library'],['house-g3','inn'],['house-g2','bakery'],['house-g3','smithy',.95,'#c9d3e6'],['house-g1','shop',.95,'#ffd9b8'],['house-g2','healer',.95,'#d8ecc8'],['house-g3','home',.92,'#e2f0c4']],
-  e:[['house-e1','smithy'],['house-e2','inn'],['house-e1','shop',.95,'#ffc9a8'],['house-e2','bakery',.92,'#d8b49a'],['house-e1','library',.92,'#c8c0e0'],['house-e2','healer',.9,'#ffd8a8'],['house-e2','home',.85,'#c8a8a0']],
+  e:[['bld-e-library','library'],['bld-e-smithy','smithy'],['bld-e-inn','inn'],['bld-e-shop','shop'],['bld-e-bakery','bakery'],['bld-e-healer','healer'],['bld-e-home','home']],
   t:[['house-t2','library'],['house-t1','inn'],['house-t1','shop',.96,'#ffd8b0'],['house-t1','bakery',.94,'#ffb8a8'],['house-t1','smithy',.96,'#b8c4d8'],['house-t2','healer',.9,'#c8f0e8'],['house-t1','home',.92,'#e8f0a8']],
   l:[['house-l1','library'],['house-l1','inn',.95,'#ffe0d0'],['house-l2','healer'],['house-l1','shop',.93,'#d8e4ff'],['house-l2','smithy',.95,'#ffe6b8'],['house-l1','bakery',.92,'#ffd0a0'],['house-l2','home',.92,'#ffd0e0']],
   d:[['house-d1','inn'],['house-d2','library'],['house-d1','shop',.95,'#ffb0b8'],['house-d1','bakery',.93,'#b8c8ff'],['house-d2','healer',.95,'#c0ffd8'],['house-d1','smithy',.95,'#b0a0a8'],['house-d1','home',.9,'#ffd8a0']],
@@ -22,10 +22,11 @@ function onRoad(ROADS,x,z){let b=null,bd=1e9;for(const r of ROADS){const dx=r.bx
 export function plan({only,ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt}){const all=[],land=(x,z)=>sampleLand(...M2(x,z));
   for(const P of PADS){if(P.n.t!=='town'||only&&P.n.id!==only)continue;const mine=[];
     for(const[k,role,q=1,tint]of TOWNS[P.n.reg]||TOWNS.g){const H=HOUSES[k],s=H.s*q,hw=H.w*s,hd=H.d*s,ox=H.out[0]*s,oz=H.out[1]*s,R=Math.hypot(ox,oz)*.9;let best=null,bs=-1e9;
+      // the ground slopes up to a camp from 7 m away, and it may not come up through the floor of a large room
       for(let d=SQUARE+WALK+oz;d<36&&3.2-d>bs;d+=.8)for(let i=0;i<64;i++){const a=i/64*Math.PI*2,x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;if(land(x,z)<.7||regAt(...M2(x,z))!==P.n.reg||roadDist(x,z)<oz+1.5)continue;
         for(const t of[0,.4,-.4,.8,-.8,1.2,-1.2,1.57,-1.57]){if(3.2-d-Math.abs(t)*1.2<=bs)continue;
           const rot=a+Math.PI+t,cs=Math.cos(rot),sn=Math.sin(rot),o={q,n:P.n,cx:P.x,cz:P.z,k,role,tint,s,x,z,rot,hw,hd,ox,oz,R};o.dx=x+H.door[0]*s*cs+hd*sn;o.dz=z-H.door[0]*s*sn+hd*cs;const f=oz-hd+2;o.fx=o.dx+sn*f;o.fz=o.dz+cs*f;
-          if(CAMPS.some(c=>boxGap(o,c.x,c.z)<c.r+1.2)||PADS.some(c=>boxGap(o,c.x,c.z)<(c===P?SQUARE+1:6.5)))continue;
+          if(CAMPS.some(c=>boxGap(o,c.x,c.z)<c.r+(H.floors?5:1.2))||PADS.some(c=>boxGap(o,c.x,c.z)<(c===P?SQUARE+1:6.5)))continue;
           let near=9;for(const m of mine){near=Math.min(near,houseGap(o,m));if(near<APART)break}if(near<APART)continue;
           let road=9;for(const[px,pz]of edge(o)){if(land(px,pz)<.62||regAt(...M2(px,pz))!==P.n.reg){road=0;break}road=Math.min(road,roadDist(px,pz))}if(road<1.8)continue;
           // the way to the square: straight on, or to the nearest road or a neighbour's walkway

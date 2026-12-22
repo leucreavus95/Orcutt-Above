@@ -42,7 +42,14 @@ export const HOUSES={
   'bld-g-smithy':{s:1,turn:0,clear:[.35,.3,.6],lip:.3,out:[6.05,4.6],w:5.4,d:3.2,door:[0,.8,2.44],room:[4.95,2.75,0],floors:1,wall:'#8d8a84',roof:'#a8402e'},   // stone smithy
   'bld-g-healer':{s:1,turn:0,clear:[0,0,0],lip:.2,out:[6.05,4.6],w:5.4,d:3.1,door:[.03,.86,2.72],room:[4.95,2.75,0],floors:1,wall:'#ece8e0',roof:'#5a86ae'},   // blue-slate healer's cottage
   'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
-  'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],wall:'#e8dcc0',roof:'#a03a34'}};   // clock hall
+  'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],wall:'#e8dcc0',roof:'#a03a34'},   // clock hall
+  'bld-e-inn':{s:1,turn:0,clear:[.4,.42,.55],lip:.5,out:[6.5,6.2],w:4.3,d:4,door:[0,.95,2.55],room:[3.8,3.5,0],floors:2,stairs:[[[-2.2,-2.75],[2.2,-2.75],1.4]],wall:'#a8432e',roof:'#3c3c44'},   // clay and basalt inn
+  'bld-e-smithy':{s:1,turn:0,clear:[.4,.42,.54],lip:.52,out:[7.2,5.1],w:4.9,d:4,door:[0,.95,2.6],room:[4.45,3.55,0],floors:1,wall:'#4a4440',roof:'#33302e'},   // forge with a great chimney
+  'bld-e-shop':{s:1,turn:0,clear:[.5,.42,.38],lip:.36,out:[5.8,5.25],w:4.3,d:3.75,door:[-1.33,.95,2.65],room:[3.85,3.25,0],floors:1,wall:'#c8783a',roof:'#a85a2c'},   // adobe shop with awnings
+  'bld-e-bakery':{s:1,turn:0,clear:[.4,.42,.7],lip:.56,out:[4.9,4.65],w:4.6,d:4.05,door:[0,1.1,2.7],room:[4.1,3.5,0],floors:1,wall:'#b8623c',roof:'#d8492e'},   // red oven dome
+  'bld-e-library':{s:1,turn:0,clear:[.6,.42,.33],lip:.31,out:[5.75,4.65],w:5.15,d:4.05,door:[0,.9,2.4],room:[4.65,3.55,0],floors:3,stairs:[[[-2.2,-2.85],[2.2,-2.85],1.4],[[-3.95,2.1],[-3.95,-2.1],1.4]],wall:'#3a3640',roof:'#b86038'},   // obsidian and copper library
+  'bld-e-healer':{s:1,turn:0,clear:[.6,.14,.5],lip:.34,out:[4.95,4.75],w:4.1,d:3.7,door:[-.88,1.02,2.7],room:[3.4,3.15,0],floors:1,wall:'#c8b48c',roof:'#a02424'},   // red-tiled healer's house
+  'bld-e-home':{s:1,turn:0,clear:[.3,.56,.38],lip:.36,out:[6,5.95],w:4.9,d:3.3,door:[2.08,.93,2.55],room:[4.2,2.85,0],floors:1,wall:'#a88468',roof:'#d8a83c'}};   // thatched cottage
 export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 
@@ -65,13 +72,13 @@ export const LAYOUT={
     ['bld-g-smithy','smithy',1,'',37.2,-2.6,0,[[37.2,4.6],[27.4,4.6]]],
     ['bld-g-shop','shop',1,'',27.4,11.2,3.14,[[27.4,4.6],[14.2,4.6]]],
     ['bld-g-healer','healer',1,'',41.7,11.2,3.05,[[41.4,4.8],[27.4,4.6]]]],
-  e2:[['house-e1','smithy',1,'',16.82,1.66,4.61,[[10.22,0.34],[0,0]]],
-    ['house-e2','inn',1,'',-3.31,-16.63,6.48,[[-1.9,-10.02],[0,0]]],
-    ['house-e1','shop',0.95,'#ffc9a8',-15.95,-4.84,7.56,[[-9.94,-2.36],[0,0]]],
-    ['house-e2','bakery',0.92,'#d8b49a',3.23,16.25,3.34,[[1.9,10.02],[0,0]]],
-    ['house-e1','library',0.92,'#c8c0e0',-12.25,12.25,9.04,[[-9.31,6.62],[0,0]]],
-    ['house-e2','healer',0.9,'#ffd8a8',15.03,-10.04,4.5,[[8.87,-11.27],[0,0]]],
-    ['house-e2','home',0.85,'#c8a8a0',-16.57,-16.57,7.47,[[-10.95,-14.38],[1.9,10.02]]]],
+  e2:[['bld-e-library','library',1,'',-4.89,-16.12,6.58,[[-2.96,-9.76],[0,0]]],
+    ['bld-e-smithy','smithy',1,'',15.96,-8.53,5.6,[[11.5,-3.01],[0,0]]],
+    ['bld-e-inn','inn',1,'',-17.61,-5.34,7.96,[[-9.45,-6.2],[0,0]]],
+    ['bld-e-shop','shop',1,'',1.71,17.37,2.84,[[5.14,10.84],[0,0]]],
+    ['bld-e-bakery','bakery',1,'',-14.88,12.21,8.14,[[-8.5,10.33],[0,0]]],
+    ['bld-e-healer','healer',1,'',5.34,-26.82,6.89,[[8.44,-20.77],[0,0]]],
+    ['bld-e-home','home',1,'',-27.73,18.53,8.44,[[-22.27,12.38],[-23.88,6.51]]]],
   t1:[['house-t2','library',1,'',3.14,15.77,3.34,[[1.99,10],[0,0]]],
     ['house-t1','inn',1,'',15.58,-4.73,5.01,[[9.79,-2.88],[0,0]]],
     ['house-t1','shop',0.96,'#ffd8b0',-12.46,-10.23,7.17,[[-7.83,-6.53],[0,0]]],
