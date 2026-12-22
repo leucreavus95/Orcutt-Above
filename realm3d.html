@@ -55,11 +55,11 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220449';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220449';
-import {makeMaze} from './realm-maze.js?v=202612220449';
-import {makeMap} from './realm-map.js?v=202612220449';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220449';
+import {kindOf,depth} from './realm-campart.js?v=202612220450';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220450';
+import {makeMaze} from './realm-maze.js?v=202612220450';
+import {makeMap} from './realm-map.js?v=202612220450';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220450';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -250,16 +250,17 @@ vec3 groundAt(vec3 tint){
   return c;}
 `;
 // a plain material with one of the tiles on it, laid by where it is in the world (floors and walls of a labyrinth)
-const tiled=(color,tile,size,o)=>{const m=new THREE.MeshLambertMaterial(Object.assign({color},o||{}));m.onBeforeCompile=sh=>{sh.uniforms.uTiles=GU.uTiles;
-  sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+// arc: the tile follows the mesh's own uv (in world units), for walls that curve
+const tiled=(color,tile,size,{arc,...o}={})=>{const m=new THREE.MeshLambertMaterial(Object.assign({color},o));m.onBeforeCompile=sh=>{sh.uniforms.uTiles=GU.uTiles;
+  sh.vertexShader='varying vec3 vGP;varying vec2 vArc;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vec4 gp=vec4(position,1.);
     #ifdef USE_INSTANCING
     gp=instanceMatrix*gp;
     #endif
-    vGP=(modelMatrix*gp).xyz;`);
-  sh.fragmentShader='uniform mediump sampler2DArray uTiles;varying vec3 vGP;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    {vec3 w=abs(normalize(cross(dFdx(vGP),dFdy(vGP))));vec2 q=w.y>.6?vGP.xz:w.x>w.z?vGP.zy:vGP.xy;vec3 t=texture(uTiles,vec3(q*${(1/size).toFixed(4)},${TILE[tile]}.)).rgb;diffuseColor.rgb*=t*t*3.;}`)};
-  m.userData.key='tiled'+tile+size;m.customProgramCacheKey=()=>m.userData.key;return m};
+    vGP=(modelMatrix*gp).xyz;vArc=uv;`);
+  sh.fragmentShader='uniform mediump sampler2DArray uTiles;varying vec3 vGP;varying vec2 vArc;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 w=abs(normalize(cross(dFdx(vGP),dFdy(vGP))));vec2 q=${arc?'vArc':'w.y>.6?vGP.xz:w.x>w.z?vGP.zy:vGP.xy'};vec3 t=texture(uTiles,vec3(q*${(1/size).toFixed(4)},${TILE[tile]}.)).rgb;diffuseColor.rgb*=t*t*3.;}`)};
+  m.userData.key='tiled'+tile+size+(arc?'arc':'');m.customProgramCacheKey=()=>m.userData.key;return m};
 const groundMat=new THREE.MeshLambertMaterial({vertexColors:true});
 groundMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);
   sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=(modelMatrix*vec4(position,1.)).xyz;');
@@ -363,7 +364,7 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   wolf:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pounce','howl','hit','down'],ready:1,pace:[1.5,.177]},
   drake:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','whip','breath','hit','down'],ready:1,pace:[1.46,.233]},
   // the specter floats, so no steps to match: both clips play near their own speed
-  specter:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','touch','wail','hit','down'],ready:1,pace:[1,.21]},
+  specter:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','touch','grasp','hit','down'],ready:1,pace:[1,.21]},
   wisp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','flicker','glow','hit','down'],ready:1,pace:[1,.21]},
   owl:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','storm','cyclone','hit','down','sleep'],ready:1,pace:[1,.21]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
@@ -896,7 +897,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
-const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
