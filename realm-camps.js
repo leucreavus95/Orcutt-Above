@@ -6,7 +6,7 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220518';
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220555';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -62,6 +62,19 @@ export function makeCamps(A,spots){
       return hit};
     return P}
 
+  /* ---------- fire barrels ----------
+     Kicked away from the student, a barrel rolls until it meets something. A pack it meets starts its fight hurt and burning. */
+  const barrel=()=>{const g=new THREE.Group(),b=new THREE.Group(),w=mat('#a8432c'),i=mat('#3c3f46');b.add(G(new THREE.CylinderGeometry(.42,.42,1.05,12),w,0,0,0));for(const y of[-.34,.34])b.add(G(new THREE.CylinderGeometry(.45,.45,.09,12),i,0,y,0));for(const y of[-.54,.54])b.add(G(new THREE.CylinderGeometry(.34,.34,.03,10),new THREE.MeshBasicMaterial({color:'#ffb03a'}),0,y,0));b.position.y=.55;g.add(b);g.userData.b=b;return g};
+  function standUp(c,b){b.x=b.x0;b.z=b.z0;b.v=null;b.gone=false;b.m.visible=true;b.m.position.set(b.x,0,b.z);b.m.rotation.set(0,0,0);b.m.userData.b.rotation.set(0,0,0);if(b.solid)A.dropSolid(b.solid);b.solid=A.solidC(...at(c,b.x,b.z),.42)}
+  const booms=[];function boom(x,y,z){const g=new THREE.Group();g.position.set(x,y+.7,z);for(let i=0;i<12;i++){const q=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,0),new THREE.MeshBasicMaterial({color:['#ffd23a','#ff8a2a','#ff5a1a','#6a5650'][i%4],transparent:true}));q.userData.d=[Math.sin(i*2.4)*(.6+i%3*.4),.5+i%4*.35,Math.cos(i*2.4)*(.6+i%3*.4)];g.add(q)}scene.add(g);booms.push({g,t:0})}
+  const aim=(()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.75,depthWrite:false});for(let i=0;i<5;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.24-i*.02,3).rotateX(-Math.PI/2),m);q.rotation.y=-Math.PI/2;q.position.set(0,.14,1+i*.85);g.add(q)}g.visible=false;scene.add(g);return g})();
+  const kickable=()=>{for(const c of camps)if(c.built&&c.barrels.length&&c.open&&!c.D.done&&!c.wait)for(const b of c.barrels)if(!b.gone&&!b.v){const[x,z]=at(c,b.x,b.z),d=Math.hypot(x-me.x,z-me.z);if(d<1.75)return{c,b,x,z,a:Math.atan2(x-me.x,z-me.z)}}return null};
+  function kick(q){A.dropSolid(q.b.solid);q.b.solid=null;const[lx,lz]=local(q.c,q.x+Math.sin(q.a),q.z+Math.cos(q.a));q.b.v=[lx-q.b.x,lz-q.b.z];q.b.far=0;q.b.m.rotation.y=Math.atan2(...q.b.v);return null}
+  function roll(c,b,dt){const s=9.5*dt;b.x+=b.v[0]*s;b.z+=b.v[1]*s;b.far+=s;b.m.position.set(b.x,0,b.z);b.m.userData.b.rotation.set(b.far/.45,0,Math.PI/2);const[x,z]=at(c,b.x,b.z);let i=c.packs.findIndex(P=>!P.gone&&P.ms.some(q=>Math.hypot(q.x-x,q.z-z)<1.15));
+    const p=i<0&&A.pushOut(x,z,.3);if(i<0&&b.far<17&&depth(c.k.poly,b.x,b.z)>1&&!(p&&Math.hypot(p[0]-x,p[1]-z)>.12))return;
+    b.gone=true;b.v=null;b.m.visible=false;boom(x,c.h,z);if(i<0)return;
+    const P=c.packs[i],r=B.campFight(c.id,[i],'boom');if(r&&r.ok){A.freeze();c.packs.forEach(q=>q.home())}else{P.home();P.cd=4;if(r&&r.msg)say(r.msg)}}
+
   /* ---------- building a camp ---------- */
   const camps=spots.map(s=>({...s,k:kindOf(s.id,s.r),built:false,packs:[],door:[],hot:0}));
   const at=(c,x,z)=>[c.x+x*Math.cos(c.rot)+z*Math.sin(c.rot),c.z-x*Math.sin(c.rot)+z*Math.cos(c.rot)];
@@ -71,7 +84,7 @@ export function makeCamps(A,spots){
     const {hole,z:gz}=buildCamp(A,c.id,c.r,g,{c:(x,z,r)=>A.solidC(...at(c,x,z),r),w:(x,z,w,d,rot)=>A.solidB(...at(c,x,z),w,d,c.rot+rot)});c.hole=hole;c.gz=gz;
     c.leaf=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*2,0,gz);const d=G(new THREE.BoxGeometry(1.95,2.6,.18),wood,-s*.98,1.4,0),b=[.6,2.1].map(y=>G(new THREE.BoxGeometry(1.95,.2,.26),dark,-s*.98,y,0));p.add(d,...b);g.add(p);p.userData.s=s;return p});
     c.boards=new THREE.Group();c.boards.position.set(hole.x,0,hole.z);c.boards.rotation.y=hole.rot;for(const[y,t]of[[.7,.1],[1.35,-.14]]){const b=G(new THREE.BoxGeometry(3.7,.3,.14),dark,0,y,0);b.rotation.z=t;c.boards.add(b)}g.add(c.boards);
-    const fp=D.packs.find(q=>q.n==='Campfire crew');c.fireAt=fp?[fp.at[0]+Math.sin(fp.face*Math.PI/180)*2.6,fp.at[1]+Math.cos(fp.face*Math.PI/180)*2.6]:[0,0];
+    const fp=D.packs.find(q=>q.n==='Campfire crew');c.fireAt=c.k.fire||(fp?[fp.at[0]+Math.sin(fp.face*Math.PI/180)*2.6,fp.at[1]+Math.cos(fp.face*Math.PI/180)*2.6]:[0,0]);
     c.fire=flame();c.fire.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(c.fire);A.solidC(...at(c,...c.fireAt),.5);
     for(let i=0;i<6;i++){const a=i/6*6.28;g.add(G(new THREE.DodecahedronGeometry(.2,0),mat('#6a6a66',{flatShading:true}),c.fireAt[0]+Math.sin(a)*.65,.1,c.fireAt[1]+Math.cos(a)*.65))}
     // the cage with someone in it, and the camp chest
@@ -86,9 +99,10 @@ export function makeCamps(A,spots){
       const lm=D.packs[0].m[0];c.look=A.cutout('m-'+lm.id+lm.el,lm.svg,1.2);scene.add(c.look);
       c.lamp=new THREE.Mesh(new THREE.CircleGeometry(2.1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff2a0',transparent:true,opacity:.34,depthWrite:false}));c.lamp.position.y=.12;g.add(c.lamp)}
     // the banner over the gate changes when the camp is won
-const top={g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeometry(.07,.09,2.5,6),dark,0,top+1.2,gz));
+const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeometry(.07,.09,2.5,6),dark,0,top+1.2,gz));
     c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide}),0,top+1.8,gz);g.add(c.flag);
     D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i});P.still=q.n==='Campfire crew';c.packs.push(P)});
+    c.barrels=(D.barrels||[]).map(([x,z])=>{const m=barrel();g.add(m);const b={m,x0:x,z0:z};standUp(c,b);return b});
     sync(c)}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
@@ -106,6 +120,7 @@ const top={g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeo
     else if(s.kind==='void'){const d=new THREE.Mesh(new THREE.CircleGeometry(3.6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));d.position.y=.12;g.add(d);T.puffs=[];for(let i=0;i<14;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:VOID,transparent:true,depthWrite:false,opacity:.9})),a=i/14*6.28;q.position.set(Math.sin(a)*2.9,1+Math.random(),Math.cos(a)*2.9);q.scale.setScalar(2.6+Math.random()*1.6);g.add(q);T.puffs.push(q)}T.r=4.7;T.solids.push(A.solidC(x,z,3.6))}
     else if(s.kind==='print'){const dir=s.to?Math.atan2(s.to[0]-s.x,s.to[1]-s.y):0;for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.2,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f4ecd8',transparent:true,opacity:.85,depthWrite:false}));p.scale.set(.7,1,1.3);p.rotation.y=dir;const f=i*.75-.6,sd=i%2?.24:-.24;p.position.set(Math.sin(dir)*f+Math.cos(dir)*sd,.1,Math.cos(dir)*f-Math.sin(dir)*sd);p.position.y=A.heightAt(x+p.position.x,z+p.position.z)-y+.1;g.add(p)}}
     else if(s.kind==='cellar'){const f=G(new THREE.BoxGeometry(2,.3,1.6),mat('#6a6a66'),0,.16,0),d=G(new THREE.BoxGeometry(1.6,.12,1.25),wood,0,.36,0);d.rotation.x=.08;g.add(f,d);T.r=2;T.solids.push(A.solidB(x,z,1.8,1.4,0))}
+    else if(s.kind==='flame'){T.r=0;g.add(G(new THREE.CylinderGeometry(.5,.34,.35,10),dark,0,1.05,0),G(new THREE.CylinderGeometry(.14,.22,.9,7),dark,0,.45,0));const f=flame();f.position.y=1.15;g.add(f);T.solids.push(A.solidC(x,z,.45));const L=sign('A flame that never dies','','#ffd96a',3);L.position.y=3;g.add(L)}
     else if(s.kind==='fold'){T.r=0;const F=A.person('c-fold',A.data().story.camps.g2.who);F.position.set(5,A.heightAt(x+5,z+1)-y,1);g.add(F);const L=sign('Hazel’s fold','','#ffd96a',3);L.position.set(0,3.4,0);g.add(L);
       for(let i=0;i<14;i++){const a=i/14*6.28+.2;if(Math.abs(wrap(a-1.6))<.35)continue;const p=G(new THREE.BoxGeometry(1.9,.14,.1),wood,Math.sin(a)*4.4,.75,Math.cos(a)*4.4);p.position.y+=A.heightAt(x+p.position.x,z+p.position.z)-y;p.rotation.y=a;g.add(p);const q=G(new THREE.CylinderGeometry(.08,.08,1.1,5),dark,Math.sin(a+.22)*4.4,.5,Math.cos(a+.22)*4.4);q.position.y+=A.heightAt(x+q.position.x,z+q.position.z)-y;g.add(q);T.solids.push(A.solidB(x+Math.sin(a)*4.4,z+Math.cos(a)*4.4,2,.25,a))}
       T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),body=G(new THREE.IcosahedronGeometry(.55,1),mat('#f1ede2',{flatShading:true}),0,.75,0);body.scale.set(.85,.8,1.15);const head=new THREE.Group();head.position.set(0,.85,.62);head.add(G(new THREE.SphereGeometry(.24,8,6),mat('#3a3436'),0,0,.1));q.add(body,head);
@@ -113,7 +128,7 @@ const top={g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeo
         const tail=w?G(new THREE.ConeGeometry(.13,.75,6),mat('#6a6a72'),0,.7,-.85):G(new THREE.SphereGeometry(.14,6,5),mat('#f1ede2'),0,.85,-.66);if(w)tail.rotation.x=-1.9;q.add(tail);g.add(q);const a=i/5*6.28;return{q,head,x:Math.sin(a)*2.1,z:Math.cos(a)*2.1,yaw:a*2,w,t:Math.random()*6,in:false}})}
     if(s.hot){T.dot=sign('!','','#ffd23a',1);T.dot.position.y=s.kind==='npc'?3.4:2.4;T.dot.scale.set(2.2,.45,1);if(s.kind!=='npc'&&s.kind!=='void')T.dot.visible=false;g.add(T.dot)}
     return T}
-  function syncThings(){const S=A.data().story,want=new Map(S.spots.map(s=>[s.id+(s.hot?'*':''),s]));
+  function syncThings(){const S=A.data().story,want=new Map(S.spots.map(s=>[s.id+(s.hot?'*':'')+(s.on?'+':''),s]));
     for(const[k,T]of things)if(!want.has(k)){scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
     for(const[k,s]of want)if(!things.has(k))things.set(k,makeThing(s));
     // people the student freed come to live in the village
@@ -130,14 +145,33 @@ const top={g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeo
 
   function update(){const S=A.data().story;setNext(S.next);camps.forEach(sync);syncThings()}
   // back to the gate after a lost fight
-  function toGate(id){const c=camps.find(q=>q.id===id);if(!c)return;A.moveTo(...at(c,0,c.k.poly[0][1]+3.4),c.rot+Math.PI);c.packs.forEach(P=>P.home());c.wait=1.2}
+  function toGate(id){const c=camps.find(q=>q.id===id);if(!c)return;A.moveTo(...at(c,0,c.k.poly[0][1]+3.4),c.rot+Math.PI);c.packs.forEach(P=>P.home());c.barrels.forEach(b=>standUp(c,b));c.wait=1.2}
 
   // the camp chest, once the camp is won: what the student can open here, or null
-  function use(){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}return null}
+  function use(){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
+    const q=kickable();if(q)return['Kick the barrel',()=>kick(q)];
+    for(const T of things.values())if(T.s.kind==='flame'&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<2.4)return['Take a flame',()=>{const r=B.touch('flame');if(r&&r.carry)C.p=1;return r}];
+    return null}
 
-  let last={};
+  /* ---------- a flame carried by hand (The Cold Forge) ----------
+     The wind comes every 7 seconds, with a second of warning. Walking in it or running at any time shrinks the flame. */
+  const C={p:1,g:null};
+  function carry(dt,now,speed,quiet){const T=[...things.values()].find(q=>q.s.kind==='flame'),on=!!(T&&T.s.on);if(!C.g){if(!on)return;C.g=flame();scene.add(C.g);C.box=document.createElement('div');C.box.className='flm';C.box.innerHTML='<b>Flame</b><u><i></i></u><span></span>';document.querySelector('.hud').appendChild(C.box);
+      const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
+      C.dust=[];for(let i=0;i<18;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.03),new THREE.MeshBasicMaterial({color:'#f4e6d4',transparent:true,opacity:0,depthWrite:false}));q.userData={o:i/18,a:(i*37%18)/18,y:.4+(i%6)*.4};scene.add(q);C.dust.push(q)}}
+    C.g.visible=on;C.box.style.display=on?'':'none';if(!on){C.dust.forEach(q=>q.visible=false);C.t=0;C.p=1;return}
+    if(!quiet)C.t=(C.t||0)+dt;const u=C.t%7,blow=u>4.6,warn=u>3.6&&!blow;
+    if(!quiet){if(speed>7.4)C.p-=dt*.3;if(blow&&speed>.6)C.p-=dt*.55;else if(speed<=7.4)C.p=Math.min(1,C.p+dt*.06)}
+    const y=A.heightAt(me.x,me.z);C.g.position.set(me.x+Math.sin(me.yaw)*.5,y+1.05,me.z+Math.cos(me.yaw)*.5);C.g.scale.set(.35+C.p*.4,(.35+C.p*.4)*(1+Math.sin(now*.02)*.15),.35+C.p*.4);C.g.rotation.z=blow?-.5:0;
+    C.box.querySelector('i').style.width=Math.max(0,C.p*100)+'%';C.box.querySelector('span').textContent=blow?'Stand still!':warn?'The wind is coming':'Walk, don’t run';
+    for(const q of C.dust){const w=q.userData;w.o=(w.o+dt*(blow?.9:.3))%1;q.visible=true;q.position.set(me.x+9-w.o*18,y+w.y,me.z-6+w.a*12);q.material.opacity=blow?.7:warn?.25:0}
+    if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}
+
   function step(dt,now,speed){const S=A.data().story,quiet=A.busy();
     beam.visible=!!next&&Math.hypot(next.x-me.x,next.z-me.z)>5;if(next){beam.material.opacity=.16+Math.sin(now*.003)*.06;const a=Math.atan2(next.x-me.x,next.z-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
+    {const q=quiet?null:kickable();aim.visible=!!q;if(q){aim.position.set(q.x,A.heightAt(q.x,q.z),q.z);aim.rotation.y=q.a}}
+    for(let i=booms.length;i--;){const b=booms[i];b.t+=dt;const k=b.t/.7;if(k>=1){scene.remove(b.g);booms.splice(i,1);continue}for(const q of b.g.children){const[x,y,z]=q.userData.d;q.position.set(x*k*2.6,y*k*2.2,z*k*2.6);q.scale.setScalar(.6+k*1.9);q.material.opacity=1-k*k}}
+    carry(dt,now,speed,quiet);
     for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen)build(c);else continue}
       if(c.g.visible!==(d<120)){c.g.visible=d<120}
       if(d>90)continue;const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);
@@ -151,6 +185,7 @@ const top={g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeo
           const lit=raid&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');
           if(c.hot>.6&&!c.horn){c.horn=true;say('The horn sounds! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}
           if(raid&&!c.horn&&Math.hypot(lx-c.tower[0],lz-c.tower[1])<2){c.off=true;c.look.visible=c.lamp.visible=false;say('You climb up and take the horn. No one will hear a thing.',3200)}}}
+      for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.busy())break;
       const leash=(x,z)=>Math.hypot(c.x-x,c.z-z)<c.r+5;
       for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st!=='idle')P.home();continue}
         if(hit&&inC){const many=c.horn&&left.length>1,r=B.campFight(c.id,many?left:[i],many?'horn':hit);if(r&&r.ok){A.freeze();c.packs.forEach(q=>q.home());break}else{P.home();P.cd=4;if(r&&r.msg)say(r.msg)}}}
@@ -166,4 +201,6 @@ const top={g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeo
       if(!T.r)continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const id=T.s.id;const r=id.startsWith('free-')?(say(id==='free-miller'?'Bram: “My windmill is turning again, thanks to you.”':'Hazel: “It is good to be home.”',3400),null):B.touch(id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
   return{camps,use,step,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
-    clear:(x,z)=>!!inside(x,z,2.6)||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=A.W2(s.x,s.y);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}
+    get lit(){return!!(C.g&&C.g.visible)},   // wild monsters keep away from a flame in the hand
+    // nothing grows in a camp, on the way to a gate past Greenhollow, or where a story thing stands
+    clear:(x,z)=>!!inside(x,z,2.6)||camps.some(c=>{if(c.id[0]==='g')return false;const[u,v]=local(c,x,z);return Math.abs(u)<3.4&&v>0&&v<c.r+c.way})||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=A.W2(s.x,s.y);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}
