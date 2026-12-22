@@ -152,8 +152,8 @@ function rlMonUnit(type,el,lv,o){
 const RL_HARD={
  re:2.5,  // a camp that monsters took back: they are as high as the team there
  'g1/0':3.18,'g1/1':1.57,
- 'g2/0':3.06,'g2/1':3.01,'g2/2':2.57,
- 'g4/0':3.16,'g4/1':2.66,'g4/2':2.6,
+ 'g2/0':3.06,'g2/1':2.8,'g2/2':2.47,
+ 'g4/0':2.91,'g4/1':2.66,'g4/2':2.6,
  'g7/0':3.49,'g7/1':2.53,'g7/2':3.08,'g7/3':2.62,
  'g6/nest':3.47,'g6/guard':3.5,'g6/bridge':2.55,'g6/gate':4.16,'g6/warden':1.6,
  'g8':2.44,fold:2.2,
