@@ -53,7 +53,9 @@ let rbReady=null;
 function rbGate(name){document.getElementById('rl-gate')?.remove();const d=document.createElement('div'),t0=performance.now();d.id='rl-gate';d.setAttribute('role','status');d.innerHTML=`<i></i><p>Into the Realm</p><b>${esc(name)}</b>`;document.body.append(d);
   let gone=false;const out=()=>{if(gone)return;gone=true;rbReady=null;d.classList.add('out');setTimeout(()=>d.remove(),STILL?0:650)};setTimeout(out,20e3);
   return rbReady=()=>setTimeout(out,Math.max(0,(STILL?300:1100)-(performance.now()-t0)))}
-const _rl3dBridgeRc=rl3dBridge;rl3dBridge=function(){_rl3dBridgeRc();const f=window.__rlWorld.ready;window.__rlWorld.ready=()=>{f();if(rbReady)rbReady()}};
+const _rl3dBridgeRc=rl3dBridge;rl3dBridge=function(){_rl3dBridgeRc();const f=window.__rlWorld.ready;window.__rlWorld.ready=()=>{f();rbShown()}};
+// the world is there once its own "Building the Realm" screen is gone
+function rbShown(){if(!rbReady)return;let l=null;try{l=RL3.f.contentDocument.getElementById('load')}catch(e){}if(l&&!l.classList.contains('off'))return void setTimeout(rbShown,100);rbReady()}
 REALM_ACTIONS.rbGo=async()=>{const s=S(ui.sId),R=rlUI();if(!s||!rbOpen())return;leaveGame();ui.sTab='realm';if(R.b){render();toast('Finish this battle first');return}
   const open=rbGate('Boulderback'),p=await rlLoad(s.id);if(ui.sId!==s.id||ui.mode!=='student'||ui.sTab!=='realm')return open();
   const early=!p.started||rlTut(p);R.v='world';R.node=null;if(!early)RL3.cmd={k:'boss'};render();
