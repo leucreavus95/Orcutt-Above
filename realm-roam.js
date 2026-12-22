@@ -45,9 +45,18 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px}
 body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
 export {ROAMERS,roamAt,LANE,lanes};
+/* All of them: one boss in each land, each made once the student comes within sight of it. Everything the world asks is asked of the
+   one the student is fighting, or else of the nearest. A.door: a land's letter in, that boss's door out */
+const SEEN=190;
+export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{const p=roamAt(b,Date.now());return hypot(A.me.x-p.x,A.me.z-p.z)},to=r=>r.at?hypot(A.me.x-r.at.x,A.me.z-r.at.z):1e9;
+  return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
+    pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:()=>cur&&cur.use(),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop()},
+    step(dt,now,hide){for(const[k,b]of Object.entries(ROAMERS))if(!made.has(k)&&near(b)<SEEN)made.set(k,makeRoam({...A,boss:b,door:A.door(k)}));
+      const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide)}}}
+let styled=false;
 export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,ride,turnCam,say}){
   const name=boss0.n;let on=null,skew=0,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
-  const el=document.createElement('div'),st=document.createElement('style');st.textContent=CSS;document.head.append(st);el.className='rb';
+  const el=document.createElement('div'),st=document.createElement('style');if(!styled){styled=true;st.textContent=CSS;document.head.append(st)}el.className='rb';
   el.innerHTML='<div class="rb-red"></div><div class="rb-list"></div><div class="rb-top"><span></span><b></b><div class="rb-hp" role="progressbar" aria-label="Boss health"><u></u><i></i><s style="left:66.7%"></s><s style="left:33.3%"></s><em></em></div><div class="rb-note" aria-live="polite"></div></div><div class="rb-warn" aria-live="assertive"></div><div class="rb-q"><div class="bar"><i></i></div><small><span></span><span></span></small><p></p><div class="rb-a"></div></div><div class="rb-end" role="dialog" aria-label="How the fight went"></div>';document.body.append(el);
   const $=q=>el.querySelector(q),bodyOf=id=>id===door.me()?me:friends&&friends.crowd.all.get(id),color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
   /* ---------- effects ---------- */
@@ -81,7 +90,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   function land(m,c){if(!boss)return;const p=V(bx+sin(yaw)*1.2,heightAt(bx,bz)+TALL*.55,bz+cos(yaw)*1.2),f=glow(c,3.4);f.position.copy(p);add(f,.32,k=>{f.scale.setScalar(2+k*3.4);f.material.opacity=1-k});for(let i=0;i<7;i++){const s=glow(c,.5),v=V((random()-.5)*7,random()*5,(random()-.5)*7);s.position.copy(p);add(s,.6,(k,dt)=>{v.y-=9*dt;s.position.addScaledVector(v,dt);s.material.opacity=1-k})}
     const mine=m.id===door.me();if(m.stone){number(p,mine?'Crack!':'crack','#d9dee8',mine);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost));if(mode===''&&M)play('hit',1.1)}}
   /* ---------- the boss ---------- */
-  function make(){boss=new THREE.Group();boss.userData.sp={visible:false,material:{map:null}};scene.add(boss);API.enemyModel(boss,boss0,TALL/boss0.size,boss0.reg);M=null}
+  function make(){const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,Date.now()+skew);bx=p.x;bz=p.z;boss=new THREE.Group();boss.userData.sp={visible:false,material:{map:null}};scene.add(boss);API.enemyModel(boss,boss0,TALL/boss0.size,boss0.reg);M=null}
   function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
   function play(n,ts,hold){const a=M&&M.A[n];if(!a)return;mode=n;modeT=a.getClip().duration/ts;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=!!hold;if(M.cur===a)a.reset();API.modelAnim(M,n,ts)}
   const skin=(c,k)=>{if(M)M.piv.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.set(c);o.material.emissiveIntensity=k}})};

@@ -61,24 +61,24 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612222212';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612222212';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222212';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222212';
-import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222212';
-import {foeSkin} from './realm-foeskin.js?v=202612222212';
-import {makeMaze} from './realm-maze.js?v=202612222212';
-import {makeMap} from './realm-map.js?v=202612222212';
-import {makeLife,lightWindows} from './realm-life.js?v=202612222212';
-import {makeMood} from './realm-mood.js?v=202612222212';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222212';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222212';
-import {makeRide} from './realm-ride.js?v=202612222212';
-import {makeRace} from './realm-racing.js?v=202612222212';
-import {makeFolk} from './realm-folk.js?v=202612222212';
-import {makeFriends} from './realm-friends.js?v=202612222212';
-import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222212';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222212';
+import {kindOf,depth} from './realm-campart.js?v=202612222326';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612222326';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222326';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222326';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222326';
+import {foeSkin} from './realm-foeskin.js?v=202612222326';
+import {makeMaze} from './realm-maze.js?v=202612222326';
+import {makeMap} from './realm-map.js?v=202612222326';
+import {makeLife,lightWindows} from './realm-life.js?v=202612222326';
+import {makeMood} from './realm-mood.js?v=202612222326';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222326';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222326';
+import {makeRide} from './realm-ride.js?v=202612222326';
+import {makeRace} from './realm-racing.js?v=202612222326';
+import {makeFolk} from './realm-folk.js?v=202612222326';
+import {makeFriends} from './realm-friends.js?v=202612222326';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222326';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222326';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -138,7 +138,7 @@ function regAt(mx,my){const i=clamp(Math.round((mx-GX0)/GC),0,GW-1),j=clamp(Math
 // roads, as segments in metres, for flattening the ground and keeping decor off them
 const ROADS=D.edges.map(([a,b])=>{const A=NODE[a],Bn=NODE[b],p=W2(A.x,A.y),q=W2(Bn.x,Bn.y);return{a,b,ax:p[0],az:p[1],bx:q[0],bz:q[1]}});
 const LANES=Object.values(ROAMERS).flatMap(lanes);
-const MEADOWS=Object.values(ROAMERS).flatMap(b=>b.stops.map(s=>s.at));   // where a roaming boss stops (realm-roamrules.js): x, z, how wide
+const MEADOWS=Object.values(ROAMERS).flatMap(b=>b.stops.map(s=>s.at));   // where the roaming bosses stop (realm-roamrules.js): x, z, how wide
 const PADS=D.nodes.map(n=>{const[x,z]=W2(n.x,n.y);return{n,x,z}});
 // monster camps stand beside their places, on level ground (drawn by realm-camps.js)
 const VILLAGE=placeVillages(PADS),CAMPS=placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:(x,z)=>Math.min(...VILLAGE.map(q=>Math.min(boxGap(q,x,z),...q.walk.slice(1).map((w,i)=>segDist(x,z,...q.walk[i],...w)-1))))});   // near: how far it is to the next house or its path
@@ -480,7 +480,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612222212').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612222326').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -639,7 +639,7 @@ function buildDecor(){
     for(let t=0;t<200;t++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;const[x,z]=W2(mx,my);
       if(roadDist(x,z)<3.2||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.1))continue;
       grow(r,mx,my,x,z,s,rot,k);break}}
-  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z);if(MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2])||LANES.some(l=>segDist(x,z,...l)<LANE))return;   // the roaming boss's meadow and the lane it walks stay open. Nothing else moves for it
+  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z);if(MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2])||LANES.some(l=>segDist(x,z,...l)<LANE))return;   // a roaming boss's meadow and the lane it walks stay open. Nothing else moves for it
       if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))return;   // room to stand around an ore rock and swing
       // keep: list a thing so it can be found by its id, taken away and put back. h: how tall it is
       const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
@@ -956,7 +956,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
   // the tracked piece can be made: a ring round the nearest town
   if(D.gather&&D.gather.ready){let b=null,bd=1e9;for(const n of D.nodes){if(n.t!=='town'||!n.seen)continue;const[x,z]=W2(n.x,n.y),d=Math.hypot(x-me.x,z-me.z);if(d<bd){bd=d;b=[x,z]}}
     if(b){mx2.strokeStyle='#ffd23f';mx2.lineWidth=4;mx2.beginPath();mx2.arc(sx(b[0]),sz(b[1]),13,0,7);mx2.stroke()}}
-  const rb=roam&&roam.at;if(rb){mx2.fillStyle='#e2543f';mx2.strokeStyle='#fff';mx2.lineWidth=2.5;mx2.beginPath();for(let i=0;i<4;i++)mx2.lineTo(sx(rb.x)+[0,9,0,-9][i],sz(rb.z)+[-9,0,9,0][i]);mx2.closePath();mx2.fill();mx2.stroke()}   // the roaming boss
+  for(const rb of roam?roam.places:[]){mx2.fillStyle='#e2543f';mx2.strokeStyle='#fff';mx2.lineWidth=2.5;mx2.beginPath();for(let i=0;i<4;i++)mx2.lineTo(sx(rb.x)+[0,9,0,-9][i],sz(rb.z)+[-9,0,9,0][i]);mx2.closePath();mx2.fill();mx2.stroke()}   // the roaming boss
   const px=sx(me.x),pz=sz(me.z),f=camYaw;mx2.save();mx2.translate(px,pz);mx2.rotate(-f+Math.PI);mx2.fillStyle='#fff';mx2.strokeStyle='#000';mx2.lineWidth=2;
   mx2.beginPath();mx2.moveTo(0,-9);mx2.lineTo(6,6);mx2.lineTo(-6,6);mx2.closePath();mx2.stroke();mx2.fill();mx2.restore()}
 
@@ -1022,7 +1022,7 @@ window.__rlUpdate=nd=>{
 const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.look,place:()=>maze.on?'m:'+maze.Z.on:'w'}):null;
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();
-  else if(c.k==='boss'){if(maze.on)maze.leave();const b=c.at?{x:c.at[0],z:c.at[1]-2}:roamAt(ROAMERS.g,Date.now());moveTo(b.x+1,b.z+10,Math.PI)}   // beside the roaming boss, wherever it is now. at: the middle of the meadow where it is being fought
+  else if(c.k==='boss'){if(maze.on)maze.leave();const b=c.at?{x:c.at[0],z:c.at[1]-2}:roamAt(ROAMERS[c.r]||ROAMERS.g,Date.now());moveTo(b.x+1,b.z+10,Math.PI)}   // beside a land's roaming boss (r, or Greenhollow's), wherever it is now. at: the middle of the meadow where it is being fought
   else if(c.k==='go'){if(maze.on)maze.leave();if(camps.has(c.id))camps.toGate(c.id);else{const n=NODE[c.id],[x,z]=W2(n.x+30,n.y+20);moveTo(x,z,Math.atan2(-30,-20))}}else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
   else if(c.k==='back'){const n=NODE.g0,[x,z]=W2(n.x+12,n.y+4);moveTo(x,z,Math.PI/2)}}
 window.__rlMap=v=>{if(v&&maze.on)return false;map.open(v);return true};window.__rlMapSel=id=>map.select(id);
@@ -1060,8 +1060,8 @@ function airPose(M,dt){if(AIR.M!==M){AIR.M=M;AIR.b={};M.piv.traverse(o=>{if(o.is
 let emo=null,emoM=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
 const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,play(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,was=emo.on;emo.play(e,moving);if(friends&&(!moving||emo.on&&emo.on!==was))friends.emote(e,me)}});
 function emoStep(M,dt,moving){if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}else if(emo.on&&emo.t<.7&&!moving){const w=camYaw-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moving)}}
-/* the roaming boss (realm-roam.js), where the page around this one has a fight to show */
-const roam=B.roam?makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:ROAMERS.g,door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
+/* the roaming bosses (realm-roam.js), where the page around this one has their fights to show */
+const roam=B.roam?makeRoams({API,scene,camera,me,heightAt,walkable,friends,door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
   act(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}if(e==='floor')emo.drop();emo.play(e,e!=='floor'&&(Math.hypot(me.vx,me.vz)>.5||me.jy>0))}}):null;
 function step(dt,now){
   // movement, relative to the camera

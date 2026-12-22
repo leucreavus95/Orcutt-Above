@@ -24,7 +24,7 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
   w.onmessage=e=>{if(RLLV.ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
     if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos)rlLvMe(...RLLV.pos);rlLvTell('all')}
     else if(m.k==='mon')rlLvMonGot(m.l);
-    else if(m.k==='rb')rlRbGot(m);   // the roaming boss (realm-roamdoor.js)
+    else if(/^rb(:|$)/.test(m.k))rlRbGot(m);   // a roaming boss (realm-roamdoor.js)
     else if(m.k==='in'){A.set(m.who.id,m.who);rlLvTell('in',m.who)}
     else if(m.k==='out'){A.delete(m.id);rlLvTell('out',m.id)}
     else if(m.k==='co')rlCoGot(m);   // a boss fight together (realm-coop.js)

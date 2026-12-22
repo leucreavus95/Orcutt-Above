@@ -28,7 +28,7 @@ async function rbListen(room,sid,key){let w;const again=ms=>{RBC.ask=false;RBC.s
   w.onclose=e=>{if(RBC.ws!==w)return;clearInterval(RBC.ping);RBC.ws=null;again(e.code===4003?15000:3000)}}
 // how it is now: {on, hp, top, back, end, who}, or null while that isn't known yet
 function rbNow(){if(!RBC.R||RBC.ask)return null;const now=Date.now(),full={on:'roam',hp:RBC.R.RB.hp,top:RBC.R.RB.hp,who:[]};let s=RBC.s;
-  if(!s){const f=RLRB.own,p=RLS.cache[ui.sId];if(!p)return null;s=f?{at:f.go&&f.go.b,on:f.on,hp:Math.round(f.hp),top:f.top,back:f.back,end:f.end,who:f.in().map(([,w])=>w.n)}:p.rb&&p.rb.back>now?{...full,on:'beaten',hp:0,back:p.rb.back}:full}
+  if(!s){const f=rlRbOf('g').own,p=RLS.cache[ui.sId];if(!p)return null;s=f?{at:f.go&&f.go.b,on:f.on,hp:Math.round(f.hp),top:f.top,back:f.back,end:f.end,who:f.in().map(([,w])=>w.n)}:p.rb&&p.rb.back>now?{...full,on:'beaten',hp:0,back:p.rb.back}:full}
   return s.back&&s.back<=now?full:s}   // it is back, with all its health
 
 /* ---------- the card ---------- */
