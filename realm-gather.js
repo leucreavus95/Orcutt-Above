@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220905';
-import {makeForge} from './realm-forge.js?v=202612220905';
-import {standModel} from './realm-stand.js?v=202612220905';
-import {makeCook} from './realm-cook.js?v=202612220905';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220914';
+import {makeForge} from './realm-forge.js?v=202612220914';
+import {standModel} from './realm-stand.js?v=202612220914';
+import {makeCook} from './realm-cook.js?v=202612220914';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -236,7 +236,7 @@ export function makeGather(A){
     if(t.job==='pick'){const b=plants.get(t.id);if(b)b.tug=0}ring.className='';if(!keep&&t.hp<t.max)B.gathered();work=null}
   // the hand goes for the easiest bunch to reach
   function aim(t){const b=plants.get(t.id),g=R.piv;g.updateWorldMatrix(true,false);let best=9;for(let i=0;i<13;i++){if(!b.has[i])continue;const q=g.worldToLocal(b.in_.localToWorld(b.p.fruit[i].p.clone())).divideScalar(TALL),c=Math.max(0,q.z-.3)*4+Math.abs(Math.abs(q.x)-.07)+Math.abs(q.y-.33)*.5;if(c<best){best=c;pk={berry:[Math.max(-.16,-Math.abs(q.x)),clamp(q.y,.25,.39),clamp(q.z+.01,.24,.28)],left:q.x>0,i}}}}
-  function land(t,at,good){const n=good?2:1;t.hp-=n;const wood=t.job==='chop',b=plants.get(t.id);
+  function land(t,at,good){if(A.sound)A.sound(t.job,good);const n=good?2:1;t.hp-=n;const wood=t.job==='chop',b=plants.get(t.id);
     chips(at,wood?WOODC[t.kind]||'#e2b574':t.job==='mine'?t.o.cut:PLANT[t.reg].leaf[1],good?12:6,good?3:2);if(wood)chips(V(t.x,t.y+t.s*.65,t.z),'#8fae5a',good?8:4,1.6,.07);
     if(b){b.kick=1;b.ka=work.sp.yaw;const have=b.has.map((h,i)=>h?i:-1).filter(i=>i>=0),keep=Math.ceil(13*Math.max(0,t.hp)/t.max),f=b.p.fruit,from=f[pk.i||0].p;have.sort((x,y)=>f[x].p.distanceTo(from)-f[y].p.distanceTo(from)).slice(0,Math.max(0,have.length-keep)).forEach(i=>fruitSet(b,i,false))}else work.kick=1;
     const done=t.hp<=0,want=t.o.plain?(done?n:0):n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
