@@ -8,14 +8,14 @@
 
 /* ---------- who is who ---------- */
 Object.assign(RL_CAST,{
-  tam:{n:'Tam',r:'Lamplighter',eq:{skin:5,hair:6,hairc:0,eyes:1,face:0,brows:1,nose:1,head:'head-none',acc:'acc-scarf-red',top:'top-overalls'}},
-  nessa:{n:'Nessa',r:'Innkeeper of Lantern Hamlet',eq:{skin:2,hair:10,hairc:4,eyes:2,face:1,brows:0,nose:0,head:'head-none',acc:'acc-none',top:'top-cardigan-green'}},
-  orrin:{n:'Orrin',r:'Ferryman of the bog',eq:{skin:6,hair:2,hairc:9,eyes:0,face:2,brows:3,nose:3,head:'head-none',acc:'acc-none',top:'top-denim'}},
-  pell:{n:'Pell',r:'Letter carrier',eq:{skin:3,hair:7,hairc:5,eyes:1,face:3,brows:2,nose:2,head:'head-none',acc:'acc-none',top:'top-denim'}},
-  vesper:{n:'Vesper',r:'Night archivist',eq:{skin:1,hair:12,hairc:9,eyes:2,face:1,brows:2,nose:1,head:'head-none',acc:'acc-glasses-round',top:'top-cardigan-green'}},
-  guest1:{n:'Someone with a stiff neck',r:'A guest at the inn',eq:{skin:4,hair:5,hairc:1,eyes:0,face:2,brows:1,nose:0,head:'head-none',acc:'acc-glasses-round',top:'top-denim'}},
-  guest2:{n:'Someone who limps',r:'A guest at the inn',eq:{skin:1,hair:1,hairc:3,eyes:1,face:0,brows:3,nose:2,head:'head-none',acc:'acc-none',top:'top-overalls'}},
-  guest3:{n:'Someone with white hands',r:'A guest at the inn',eq:{skin:6,hair:9,hairc:0,eyes:2,face:3,brows:0,nose:1,head:'head-none',acc:'acc-scarf-red',top:'top-cardigan-green'}}});
+  tam:{n:'Tam',r:'Lamplighter',g:'m'},
+  nessa:{n:'Nessa',r:'Innkeeper of Lantern Hamlet',g:'f'},
+  orrin:{n:'Orrin',r:'Ferryman of the bog',g:'m',old:1},
+  pell:{n:'Pell',r:'Letter carrier',g:'m'},
+  vesper:{n:'Vesper',r:'Night archivist',g:'f'},
+  guest1:{n:'Someone with a stiff neck',r:'A guest at the inn',g:'f'},
+  guest2:{n:'Someone who limps',r:'A guest at the inn',g:'m'},
+  guest3:{n:'Someone with white hands',r:'A guest at the inn',g:'f'}});
 Object.assign(RL_TALK,{
  tam:[['tam','A light! Hold it higher. Let me look at you. Good. You still have a face.'],['tam','I light the lamps here. I must have done it for years, there are burns on all my fingers. I found my name sewn into my scarf this morning. Tam. It could be somebody else’s scarf.'],['dot','You forgot your own name?'],['tam','Everybody did. Names went first, then faces. Go to the inn in Lantern Hamlet. Nessa writes everything down, so she still knows a few of us.']],
  nessa:[['nessa','Sign here, please. Your name, in ink, before you say another word. … There. Now I will still know you tomorrow.'],['nessa','A thing walks through the mist at night. We call it the Eraser Wraith. It takes one word from everyone it meets, and it always takes the same word. Your name.'],['dot','Does it keep them?'],['nessa','Nobody knows. Orrin might. He rows people across the bog, and he saw where it goes. They have him at Whisper Bog.'],['nessa','Take a good look before you walk in there. Light their lamps, and fight where you can see. The pale things put the lamps out again.']],
@@ -116,7 +116,7 @@ const RL_POSTS=[[325,318],[365,312],[415,318],[470,300],[535,292],[590,275]],LAM
 Object.assign(RL_SIDE,{
  names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.'],at:'d1',rw:{xp:900,gold:9000,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
  lamps:{n:'Lamplighters',d:['The road across Hollowmere is dark. Ask Tam in Lantern Hamlet.','Light the six lamps between Lantern Hamlet and Whisper Bog, one after another, before the first one goes out.'],at:'d1',rw:{xp:900,gems:120},open:(p,st)=>!!p.clr.d0&&!!st.flags.met_nessa}});
-RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'d'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n}),Q=st.side.names||{},L=st.side.lamps||{};
+RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'d'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),Q=st.side.names||{},L=st.side.lamps||{};
   add('nessa',RL_HAMLET.nessa,'npc',{...N('nessa'),hot:!!(M&&M.talk==='nessa')||rlSideOpen(p,'names')&&(!Q.s||Q.t.every(Boolean))});
   if(p.clr.d0)add('tam',RL_HAMLET.tam,'npc',{...N('tam'),hot:rlSideOpen(p,'lamps')&&!L.s});
   if(Q.s)RL_WHO.forEach(([k,n],i)=>add(k,RL_HAMLET[k],'npc',{...N(k),label:Q.t[i]?RL_GUESTS[n]:'?',hot:!Q.t[i]&&Q.s>1}));

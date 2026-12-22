@@ -237,7 +237,8 @@ function props(K){const{put,at,lump,rnd}=K,O={
   barrel(x,z){put('wood','drum',WOOD,[x,.5,z],[.42,1,.42]);for(const y of[.25,.75])put('wood','drum',IRON,[x,y,z],[.445,.07,.445])},
   crate(x,z,y){put('wood','box',PALE,[x,(y||0)+.4,z],.78,[0,rnd(1),0])},
   scarecrow(x,z,c){put('wood','peg',DARK,[x,1.1,z],[.09,2.2,.09]);put('wood','box',DARK,[x,1.55,z],[1.7,.1,.1]);put('wood','box',c,[x,1.25,z],[.7,.9,.28]);put('hay','ball',HAY,[x,2.15,z],.3);put('hay','cone',HAY,[x,2.5,z],[.55,.5,.55]);for(const s of[-.85,.85])put('hay','cone',HAY,[x+s,1.5,z],[.14,.4,.14])},
-  tent(x,z,rot,c,w,h,l){at(x,z,rot);put('wood','ridge',c,[0,0,0],[w,h,l]);put('wood','box',DARK,[0,h+.02,0],[.12,.12,l*2+.5]);for(const s of[-1,1])put('wood','ridge','#2b2320',[0,0,s*(l+.01)],[w*.42,h*.72,.01])},
+  // a tent is a model of 2.8 by 2.2 by 3 metres (models/realm/tent.glb), set down once the rest is built. c: what its canvas is dyed with
+  tent(x,z,rot,c,w,h,l){for(let i=0;i<4;i++)rnd();(K.tents??=[]).push([x,z,rot,c,w/1.41,h/2.2,l/1.5])},
   reedhut(x,z,r){put('hay','drum','#b79a56',[x,.55,z],[r*.92,1.1,r*.92]);put('hay','cone','#c9ab5e',[x,1.75,z],[r*1.3,1.7,r*1.3]);put('wood','drum',ROPE,[x,1.02,z],[r*1.02,.1,r*1.02]);put('wood','box','#2b2320',[x+r*.62,.5,z+r*.62],[.75,1,.4],[0,Math.PI/4,0])},
   pumpkin(x,z,r){for(let i=0;i<6;i++){const a=i/6*Math.PI*2;put('wood','ball','#e0812c',[x+Math.sin(a)*r*.42,r*.68,z+Math.cos(a)*r*.42],[r*.55,r*.7,r*.55])}put('wood','peg','#5d7a35',[x,r*1.42,z],[r*.13,r*.4,r*.13],[.2,0,.2])},
   bed(x,z,rot,w,d,what){at(x,z,rot);put('wood','box','#5a4030',[0,.18,0],[w,.3,d]);for(const s of[-1,1]){put('wood','box',WOOD,[0,.2,s*d/2],[w+.2,.42,.12]);put('wood','box',WOOD,[s*w/2,.2,0],[.12,.42,d])}
@@ -249,7 +250,7 @@ const YARD={
   g1(K,O,s,z){const{put,at,rnd}=K;at();
     for(const q of[-1,1]){put('wood','peg',DARK,[q*2.35,1.7,z],[.2,3.4,.2]);O.wheel(q*3.25,1,z+.62,.95,0);for(let i=0;i<2;i++)O.sack(q*(3.1+i*.6),z+1)}
     put('wood','box',WOOD,[0,3.35,z],[5.6,.3,.3],[0,0,.03]);put('wood','box',PALE,[0,2.75,z+.05],[2.2,.7,.12],[0,0,-.05]);for(const q of[-.7,.7])put('wood','box',ROPE,[q,3.15,z],[.05,.4,.05]);
-    O.wagon(7.7,3.9,-1.3);s.c(7.6,3.9,1.2);O.wagon(-7.1,-6,2.6,-.5);O.tent(-5.3,2.4,.5,'#d9cba6',1.5,2,1.5);s.c(-5.3,2.4,1.5);
+    O.wagon(7.7,3.9,-1.3);s.c(7.6,3.9,1.2);O.wagon(-7.1,-6,2.6,-.5);O.tent(-5.3,2.4,.5,'#ffffff',1.5,2,1.5);s.c(-5.3,2.4,1.5);
     at();put('hay','dome',HAY,[5.7,0,.3],[1.7,2,1.6]);put('hay','cone',HAY,[5.7,2.2,.3],[.9,.9,.9]);s.c(5.7,.3,1.6);put('wood','peg',DARK,[4.4,.9,1.4],[.05,2.2,.05],[.3,0,.5]);
     // the millstone they rolled off his mill
     put('stone','drum',ROCK,[-.9,.25,-1.2],[1.1,.34,1.1]);put('wood','drum',DARK,[-.9,.4,-1.2],[.22,.1,.22]);s.c(-.9,-1.2,1);
@@ -279,7 +280,7 @@ const YARD={
     // the gatehouse
     for(const q of[-1,1]){for(let r=0;r<5;r++)put('stone','box',r%2?'#a0a49a':'#8b9189',[q*2.75,.5+r*.9,z],[1.3,.88,1.5],[0,rnd(-.04,.04),0]);put('wood','box',RED,[q*2.75,2.9,z+.8],[.8,1.9,.06]);put('wood','pyr',RED,[q*2.75,1.8,z+.8],[.55,.6,.04],[Math.PI,0,0])}
     put('stone','box','#b0ada0',[0,4.4,z],[4.6,.8,1.3]);for(let i=-2;i<3;i++)put('stone','box','#8b9189',[i*1.05,5.05,z],[.6,.55,1.1]);for(let i=-3;i<4;i++)put('wood','cone',IRON,[i*.55,3.85,z],[.07,.5,.07],[Math.PI,0,0]);
-    O.tent(-6,6.3,.5,RED,1.7,2.4,1.7);s.c(-6,6.3,1.7);at();for(const q of[.6,3])O.target(7.5,q,-Math.PI/2);s.w(7.6,1.8,.8,4,0);
+    O.tent(-6,6.3,.5,'#f0a088',1.7,2.4,1.7);s.c(-6,6.3,1.7);at();for(const q of[.6,3])O.target(7.5,q,-Math.PI/2);s.w(7.6,1.8,.8,4,0);
     // a ballista aimed at the gate
     at(5,6.4,.5);put('wood','box',DARK,[0,.5,0],[.5,.3,2.4],[-.12,0,0]);put('wood','box',WOOD,[0,.72,.1],[.26,.18,2.8],[-.12,0,0]);put('wood','bow',WOOD,[0,.95,1],[1.3,.7,1.2],[Math.PI/2-.12,0,0]);for(const q of[-1,1])O.wheel(q*.6,.5,-.3,.5,Math.PI/2);put('wood','box',PALE,[0,.9,.6],[.08,.08,2.2],[-.12,0,0]);s.c(5,6.4,1.2);
     at();for(let i=0;i<4;i++){put('wood','peg',WOOD,[-7.7,1.1,-1.8+i*.5],[.05,2.2,.05],[0,0,.18]);put('stone','cone','#b8bcc4',[-7.9,2.3,-1.8+i*.5],[.1,.35,.1])}O.barrel(3.4,-4.4);O.crate(-7.4,-.9);O.crate(7.4,-2.3);O.crate(7.5,-2.2,.8);s.c(7.4,-2.3,.6);s.c(3.4,-4.4,.45)}};
@@ -301,7 +302,7 @@ Object.assign(YARD,{
     // heaps of ash, a rail and its sleepers under the road
     at();for(const[x,q,r]of[[5.6,-6.8,1.4],[-3.4,8.2,1.1],[3.6,7.8,.9]]){put('rock','dome','#8a7f7c',[x,0,q],[r,r*.5,r]);s.c(x,q,r*.7)}
     for(let i=0;i<13;i++)put('wood','box','#4a3a30',[.2+Math.sin(i*.4)*.3,.06,9.4-i*1.45],[2.2,.1,.34],[0,rnd(-.06,.06),0]);for(const q of[-.7,.7])for(let i=0;i<12;i++)if(i!==5||q>0)put('wood','box',IRON,[.2+q+Math.sin(i*.4+.2)*.3,.15,8.7-i*1.45],[.1,.1,1.5],[0,Math.cos(i*.4+.2)*-.08,0]);
-    O.sack(6,2.6);O.sack(6.4,2);O.crate(5.8,-3.2);s.c(6.1,2.3,.6);s.c(5.8,-3.2,.55);O.tent(5.4,6,-.6,'#8a4a3a',1.2,1.8,1.3);s.c(5.4,6,1.2)},
+    O.sack(6,2.6);O.sack(6.4,2);O.crate(5.8,-3.2);s.c(6.1,2.3,.6);s.c(5.8,-3.2,.55);O.tent(5.4,6,-.6,'#d99a86',1.2,1.8,1.3);s.c(5.4,6,1.2)},
   e3(K,O,s,z){const{put,at,rnd}=K;at();
     // a bridge of slabs over the moat, with braziers on two pillars
     put('rock','box','#7d6f72',[0,.12,z],[4.2,.24,3.2]);for(const q of[-1,1]){put('rock','box','#5c5155',[q*2.6,1.7,z],[1,3.4,1]);put('rock','box','#7d6f72',[q*2.6,3.5,z],[1.3,.3,1.3]);put('rock','pyr','#5c5155',[q*2.6,3.95,z],[.6,.5,.6],[Math.PI,0,0]);put('glow','cone','#ffb03a',[q*2.6,4.55,z],[.36,.9,.36])}
@@ -495,8 +496,8 @@ Object.assign(YARD,{
     // two poles with torn flags, a rope of bells between them
     for(const q of[-1,1]){put('wood','log',PINE[0],[q*2.8,2.3,z],[.17,4.6,.17],[0,0,q*.05]);put('wood','box',q>0?'#b8483a':'#4a6f8a',[q*2.8+.6,3.9,z],[1.1,.6,.04],[0,.2,-.1]);lump('snow',SNOW,[q*2.9,.25,z],[1,.6,.9])}for(let i=0;i<9;i++){const x=-2.6+i*.65,y=4.3-Math.sin(i/8*Math.PI)*.6;put('wood','box',ROPE,[x,y,z],[.68,.05,.05],[0,0,(i-4)*.09]);if(i%2)put('wood','cone','#d9a83c',[x,y-.18,z],[.12,.24,.12])}
     // tents the snow has sat down on, a sledge with its load still tied, a long drift to walk round
-    at(-7.6,5,.5);put('wood','ridge','#8a5f4a',[0,0,0],[1.5,1.6,1.5]);lump('snow',SNOW,[0,1.3,-.2],[1.1,.5,1.3]);s.c(-7.6,5,1.4);
-    at(8.6,-1.8,-.7);put('wood','ridge','#5c7488',[0,0,0],[1.3,1.3,1.4]);lump('snow',SNOW,[.2,1.05,0],[1,.45,1.2]);s.c(8.6,-1.8,1.2);
+    O.tent(-7.6,5,.5,'#d9b8a4',1.5,1.6,1.5);at(-7.6,5,.5);lump('snow',SNOW,[0,1.3,-.2],[1.1,.5,1.3]);s.c(-7.6,5,1.4);
+    O.tent(8.6,-1.8,-.7,'#a9c4d8',1.3,1.35,1.4);at(8.6,-1.8,-.7);lump('snow',SNOW,[.2,1.05,0],[1,.45,1.2]);s.c(8.6,-1.8,1.2);
     at(3.2,3,.9);for(const q of[-.5,.5]){put('wood','log',PINE[2],[0,.14,q],[.07,2.9,.07],[0,0,Math.PI/2]);put('wood','bow',PINE[2],[1.45,.16,q],[.3,.36,.7],[0,0,-Math.PI/2])}put('wood','box',PINE[1],[0,.36,0],[2.6,.12,1.2]);put('wood','box','#a86a4a',[-.6,.85,0],[.9,.8,.9]);put('wood','ball',SACK,[.45,.8,.1],[.5,.45,.45]);put('wood','box',ROPE,[0,1.02,0],[2.3,.05,.06],[0,.3,.1]);lump('snow',SNOW,[-.5,1.3,0],[.6,.16,.5]);s.w(3.2,3,2.9,1.3,.9);
     at(-3.4,-.6,.3);for(let i=0;i<5;i++)lump('snow',SNOW,[-1.8+i*.9,.35,rnd(-.2,.2)],[.9,.75-Math.abs(i-2)*.12,.8]);s.w(-3.4,-.6,4.6,1.2,.3);
     at();for(const[x,q]of[[5.8,-5.2],[-8.6,-6],[1.2,-8.6]]){for(const[a,c]of[[-.4,'#a86a4a'],[.5,'#5f7f94']])put('wood','box',c,[x+a,.4,q+a*.4],[.75,.75,.75],[0,a,0]);lump('snow',SNOW,[x,.85,q],[.7,.2,.5]);s.c(x,q,.85)}},
@@ -609,6 +610,7 @@ export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D)
   for(const[ax,az,bx,bz]of D.inner||[]){const len=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/len,uz=(bz-az)/len,rot=Math.atan2(-uz,ux);WALLS[D.wall](K,{ax,az,ux,uz,len,rot,low:1});solid.w((ax+bx)/2,(az+bz)/2,len,.8,rot)}
   for(const q of[-1,1])solid.c(q*2.45,z,.5);
   BREACH[D.wall](K,hole);K.at();if(YARD[id])YARD[id](K,O,solid,z);K.at();K.done(g);
+  for(const[x,z,rot,c,...k]of K.tents||[]){const t=A.piece('tent',c);t.position.set(x,0,z);t.rotation.y=rot;t.scale.set(...k);g.add(t)}
   if(id==='g2'){   // the water behind the dam, and where it runs out
     const w=new A.THREE.MeshPhongMaterial({color:'#3f93b8',transparent:true,opacity:.88,shininess:70,specular:'#9fd0e0'}),p=new A.THREE.Mesh(new A.THREE.CircleGeometry(1,26).rotateX(-Math.PI/2),w),q=new A.THREE.Mesh(new A.THREE.PlaneGeometry(6.4,1.8,1,1).rotateX(-Math.PI/2),w);
     p.scale.set(3.1,1,2.7);p.position.set(5.6,.1,1.2);q.position.set(hole.x+.8,.09,hole.z);p.receiveShadow=q.receiveShadow=true;g.add(p,q)}

@@ -9,15 +9,15 @@
 
 /* ---------- who is who ---------- */
 Object.assign(RL_CAST,{
-  halla:{n:'Halla',r:'Warden of the pass',eq:{skin:2,hair:12,hairc:4,eyes:1,face:0,brows:3,nose:1,head:'head-none',acc:'acc-scarf-red',top:'top-denim'}},
-  sanna:{n:'Sanna',r:'Keeper of the hearth',eq:{skin:5,hair:5,hairc:9,eyes:2,face:1,brows:1,nose:2,head:'head-none',acc:'acc-none',top:'top-cardigan-green'}},
-  kaspar:{n:'Kaspar',r:'Ice cutter',eq:{skin:3,hair:3,hairc:6,eyes:0,face:2,brows:2,nose:3,head:'head-none',acc:'acc-none',top:'top-overalls'}},
-  bruni:{n:'Bruni',r:'Mountain guide',eq:{skin:6,hair:9,hairc:0,eyes:1,face:3,brows:0,nose:0,head:'head-none',acc:'acc-scarf-red',top:'top-overalls'}},
-  ylva:{n:'Ylva',r:'Listener of the glacier',eq:{skin:1,hair:7,hairc:9,eyes:2,face:0,brows:2,nose:1,head:'head-none',acc:'acc-glasses-round',top:'top-denim'}},
-  oda:{n:'Oda',r:'Climber',eq:{skin:4,hair:10,hairc:2,eyes:1,face:1,brows:1,nose:0,head:'head-none',acc:'acc-scarf-red',top:'top-denim'}},
-  tove:{n:'Tove',r:'Climber',eq:{skin:2,hair:6,hairc:5,eyes:0,face:3,brows:0,nose:2,head:'head-none',acc:'acc-none',top:'top-overalls'}},
-  emil:{n:'Emil',r:'Climber',eq:{skin:6,hair:1,hairc:0,eyes:2,face:2,brows:3,nose:1,head:'head-none',acc:'acc-glasses-round',top:'top-denim'}},
-  rasmus:{n:'Rasmus',r:'Leader of the patrol',eq:{skin:3,hair:2,hairc:8,eyes:1,face:0,brows:2,nose:3,head:'head-none',acc:'acc-scarf-red',top:'top-overalls'}}});
+  halla:{n:'Halla',r:'Warden of the pass',g:'f'},
+  sanna:{n:'Sanna',r:'Keeper of the hearth',g:'f'},
+  kaspar:{n:'Kaspar',r:'Ice cutter',g:'m'},
+  bruni:{n:'Bruni',r:'Mountain guide',g:'f'},
+  ylva:{n:'Ylva',r:'Listener of the glacier',g:'f'},
+  oda:{n:'Oda',r:'Climber',g:'f'},
+  tove:{n:'Tove',r:'Climber',g:'f'},
+  emil:{n:'Emil',r:'Climber',g:'m'},
+  rasmus:{n:'Rasmus',r:'Leader of the patrol',g:'m'}});
 Object.assign(RL_TALK,{
  halla:[['halla','“Th—” Oh! Out here it works. In the camp every word I shouted fell on the ground and broke.'],['halla','It is the cold on the Heights. You open your mouth, the word freezes, and it drops into the snow before anyone can hear it.'],['dot','So nobody has said anything all winter?'],['halla','They have said plenty. Nobody has heard it. Go to Hearthfrost. Sanna keeps one great fire there, and next to it you can still have a talk.']],
  sanna:[['sanna','Closer to the fire, please. Closer. … There, now I can hear you.'],['sanna','At night something flies over the roofs and picks our words out of the snow. All of them. It carries them up the mountain.'],['dot','What does it want with them?'],['sanna','Kaspar thinks he knows. He cuts ice for the whole village, and he has seen what is in it. They have him at Icicle Hollow.'],['sanna','Listen now. In those camps the cold gets into your bones. Light the fire bowls and get warm. The monsters like a fire, too. They will walk right up to it and turn their backs on you.']],
@@ -122,7 +122,7 @@ Object.assign(RL_SIDE,{
  patrol:{n:'The Lost Patrol',d:['Bruni lost four climbers on the ridge. Ask her in Hearthfrost.','Follow the tracks from the red flag, north of the village, where the road goes up to the Glacier Vault, and find the four climbers in the storm.'],at:'s2',rw:{xp:1500,gems:120,tomes:3},pick:'patrol',open:(p,st)=>!!p.clr.s4&&!!st.flags.met_sanna}});
 // a trail from a to b: a set of tracks every few steps, bending a little so that it can't be seen all at once
 function rlTrail(a,b,bend){const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(3,Math.round(Math.hypot(dx,dy)/6)),L=[];for(let i=0;i<=n;i++){const t=i/n,s=Math.sin(t*Math.PI)*bend;L.push([a[0]+dx*t-dy*s,a[1]+dy*t+dx*s])}return L}
-RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n}),W=st.side.words||{},C=st.side.patrol||{};
+RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),W=st.side.words||{},C=st.side.patrol||{};
   add('sanna',RL_HEARTH.sanna,'npc',{...N('sanna'),hot:!!(M&&M.talk==='sanna')||rlSideOpen(p,'words')&&(!W.s||W.t.every(Boolean))});
   if(p.clr.s0)add('halla',RL_HEARTH.halla,'npc',N('halla'));
   if(p.clr.s4)add('bruni',RL_HEARTH.bruni,'npc',{...N('bruni'),hot:rlSideOpen(p,'patrol')&&!C.s});
