@@ -30,6 +30,8 @@ function fxAdd(life,delay,draw,end,floor){const sp=vSp();let t=-(delay||0);
   if(floor){if(!fxFloorOn.size)VFX.items.unshift({step(){const f=fxFloor();if(f)f.clearRect(0,0,VFX.W,VFX.H);if(!fxFloorOn.size)this.done=true}});fxFloorOn.add(it)}
   VFX.items.push(it)}
 const fxLater=(s,f)=>fxAdd(.001,s,()=>{},f);
+// is floor place p just past fighter q, seen from the viewer? Then what stands there is drawn behind him (floor:true)
+const fxPast=(q,p)=>p.y<q.y-.1*q.h&&p.y>q.y-1.15*q.h&&Math.abs(p.x-q.x)<q.h;
 // something that grows up out of the floor at p, stands, and sinks back
 function fxRise(n,p,h,{life=1,up=.15,down=.3,delay=0,wide=1,d=1,flip=false,r=0,ay=1,floor=false,onUp}={}){let shown=false;
   fxAdd(life,delay,(c,u,dt,t)=>{const k=t<up?fxBack(t/up):t<life-down?1:Math.max(0,1-(t-(life-down))/down);if(!shown&&t>=up){shown=true;if(onUp)onUp()}
@@ -214,14 +216,14 @@ async function cragCrystal(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDi
   const m=q.m,s=fxAt(a,d,.75,0),n=10,t0=n*.03+.05;cragCrack(s,[.8,.9,1.05][st]*a.m,1.2);fxCloud('crag-dust',s,.6*a.m,{life:.6});rlbShake(false);
   for(let j=1;j<=n;j++){const p=fxMix(s,q,j/n);cragCrack(p,[.62,.72,.84][st]*m,1.2,j*.03,.05);
     // small crystals break through along the way, taller toward the target
-    if(j<n){const z=vR(-.07,.07)*m;cragGem({x:p.x,y:p.y+z},(.16+.30*j/n)*[1,1.1,1.25][st]*m,{n:j%2?'crystal2':'crystal',d:j%2?-1:1,life:.75,delay:j*.03+.03});fxLater(j*.03+.03,()=>cragRocks(p,1,m,{size:[.05,.09],up:[1.2,2.2],out:[.4,1]}))}}
+    if(j<n){const z=vR(-.07,.07)*m;cragGem({x:p.x,y:p.y+z},(.16+.30*j/n)*[1,1.1,1.25][st]*m,{n:j%2?'crystal2':'crystal',d:j%2?-1:1,life:.75,delay:j*.03+.03,floor:fxPast(a,p)});fxLater(j*.03+.03,()=>cragRocks(p,1,m,{size:[.05,.09],up:[1.2,2.2],out:[.4,1]}))}}
   const S=st===2?[[0,0,1.25],[-.32,.28,.85],[.3,-.3,.9],[.28,.32,.7],[-.3,-.28,.75]]:[[-.28,.28,.75],[.26,-.24,.8],[0,0,1]],H=[.8,.88,.95][st]*m;
   return new Promise(res=>{S.forEach(([x,z,k],i)=>{const p=fxAt(q,d,x-.1,0,z);cragGem(p,H*k*1.1,{n:i%2?'crystal2':'crystal',d:x<0?-1:1,r:x*.35,life:1.9-i*.12,delay:t0+i*.13,floor:z<0,onUp:()=>{cragShards(p,3,m,{out:[1,2.2],up:[1.5,3],size:[.08,.14]});fxCloud('crag-dust',p,.45*m,{life:.5});rlbShake(false);if(i===Math.min(2,S.length-1))res(true)}})});
     fxLater(t0+S.length*.13+1.05,()=>{cragShards({x:q.x,y:q.y-.4*m},[14,20,30][st],m);fxGlow('ember',{x:q.x,y:q.y-.4*m},1.7*m,.3);fxSparks('ember',{x:q.x,y:q.y-.4*m},14,m,{speed:3})})})}
 // Earthen Bulwark: a stone wall bursts out of the ground in front of every ally, then crumbles
 async function cragBulwark(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=.4,dur=2.3;if(!T.length)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);rlbShake(false);
   T.forEach((q,i)=>{const m=q.m,p=fxAt(q,d,.62,0,.12);cragCrack(p,[.75,.9,1.05][st]*m,1.3,i*.12,.08);
-    fx3Rise('wall',p,q.h*[.56,.64,.72][st]/1.27,{life:dur,up:.22,down:.45,delay:i*.12,d,wide:[1,1.12,1.25][st],foot:.08*m,onUp:()=>{fxCloud('crag-dust',p,.55*m,{life:.7});cragRocks(p,2,m,{size:[.06,.1],out:[.6,1.4],up:[1.2,2.2]})}});
+    fx3Rise('wall',p,q.h*[.56,.64,.72][st]/1.27,{life:dur,up:.22,down:.45,delay:i*.12,floor:fxPast(q,p),d,wide:[1,1.12,1.25][st],foot:.08*m,onUp:()=>{fxCloud('crag-dust',p,.55*m,{life:.7});cragRocks(p,2,m,{size:[.06,.1],out:[.6,1.4],up:[1.2,2.2]})}});
     fxLater(i*.12+dur-.4,()=>{fxCloud('crag-dust',p,.8*m);cragRocks({x:p.x,y:p.y-.3*m},[3,4,6][st],m,{size:[.08,.14],out:[.8,1.8],up:[1.5,2.5]})})});
   await rlbDelay(500);return true}
 
@@ -232,7 +234,7 @@ function fernVine(p,h,{life=.7,delay=0,tilt=0,hold=.35,flip=false,floor=false}={
   fxLater(delay||0,()=>fx3('puff-earth',{x:p.x,y:p.y-.04*h},h*.22,{life:.6,a:.8}))}
 // Root Snare: vines race along the ground to the target and coil up around it
 async function fernSnare(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),lead=.75;if(!q||!a)return false;RlFig3d.move(u.uid,0,lead);await rlbDelay(lead*1000);
-  const m=q.m,s=fxAt(a,d,.5,0),n=6+st,H=[.8,.95,1.1][st]*m;for(let i=1;i<=n;i++){const p=fxMix(s,q,i/(n+1));fernVine({x:p.x,y:p.y+vR(-.05,.05)*m},H*(.7+.3*i/n),{life:.6,delay:i*.055,hold:.1,tilt:vR(-.25,.25),flip:i%2===1})}
+  const m=q.m,s=fxAt(a,d,.5,0),n=6+st,H=[.8,.95,1.1][st]*m;for(let i=1;i<=n;i++){const p=fxMix(s,q,i/(n+1));fernVine({x:p.x,y:p.y+vR(-.05,.05)*m},H*(.7+.3*i/n),{life:.6,delay:i*.055,hold:.1,tilt:vR(-.25,.25),flip:i%2===1,floor:fxPast(a,p)})}
   return new Promise(res=>fxLater(n*.055+.12,()=>{const h=q.h*[1.05,1.15,1.28][st];
     // behind him, on both sides, and in front of him, all leaning in
     [[-.34,.16,1,-.2],[.32,-.12,.96,-.2],[-.1,.1,1.08,-.3],[.30,-.34,.8,.25],[-.32,.30,.76,.28]].forEach(([x,r,k,z],j)=>fernVine(fxAt(q,1,x,0,z),h*k,{life:2,delay:j*.05,hold:.55,tilt:r,flip:x>0,floor:z<0}));treLeaves({x:q.x,y:q.y-.4*m},10,m,.8);
@@ -288,7 +290,7 @@ async function arloWard(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),lead=.35
 const DIG_CLOD=[0,1,2,3].map(i=>'clod#'+i);
 const digBurst=(p,h,{delay=0,life=.6,d=1,ay=.94}={})=>fx3('burst',{x:p.x,y:p.y+h*(.94-ay)},h/1.42,{life:life*1.35,delay,d});
 const digChunks=(p,n,m,size,floor,o)=>fxBits(DIG_CLOD,p,n,m,{out:[.4,1.7],up:[1.8,3.2],size:[size*.8,size*1.2],life:[.6,.75],spin:8,floor,...o});
-const digMound=(p,w,delay,life=.55)=>{fxAdd(life*1.3,delay,(c,u)=>{const g=Math.min(1,u/.25),f=u>.65?1-(u-.65)/.35:1;fx3Draw(c,'mound',Math.min(.999,g*(.2+.8*f)),{x:p.x,y:p.y},w/1.05,{a:Math.min(1,g*4)*Math.min(1,f*2)})});fx3('puff-earth',{x:p.x,y:p.y-.1*w},w*.4,{life:.6,delay,a:.7})};
+const digMound=(p,w,delay,life=.55,floor=false)=>{fxAdd(life*1.3,delay,(c,u)=>{const g=Math.min(1,u/.25),f=u>.65?1-(u-.65)/.35:1;fx3Draw(c,'mound',Math.min(.999,g*(.2+.8*f)),{x:p.x,y:p.y},w/1.05,{a:Math.min(1,g*4)*Math.min(1,f*2)})},null,floor);fx3('puff-earth',{x:p.x,y:p.y-.1*w},w*.4,{life:.6,delay,a:.7,floor})};
 // Shovel Jab: he charges with the shovel out; dirt and pebbles burst off the target
 async function digJab(u,e,st){const R=await fxRunIn(u,e.t[0],0,{reach:1,lead:.16,run:'charge',after:.4});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.18,.5);
   digBurst(p,q.h*[.5,.58,.66][st],{ay:.6,life:.5,d});for(let i=0;i<[5,7,9][st];i++)fxBit(rlRand(DIG_CLOD),p,[.08,.1,.12][st]*m,{vx:d*vR(.2,2)*m,vy:-vR(1.2,2.6)*m,m,life:.7,spin:vR(-8,8),floor:q.y+vR(-.1,.2)*m});
@@ -301,7 +303,7 @@ async function digToss(u,e,st){const q=fxSpot(e.t[0]),d=fxDir(u),lead=1.1;if(!q)
     digBurst({x:b.x,y:b.y+q.h*.18},q.h*[.55,.62,.7][st],{ay:.75,life:.95,d});digChunks(b,[5,7,9][st],m,[.07,.09,.1][st],q.y);rlbShake(false);res(true)}))}
 // Burrow Burst: mounds pop up across the floor, and the ground erupts under the target
 async function digBurrow(u,e,st){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),lead=.5;if(!q||!a)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);
-  const m=q.m,s=fxAt(a,d,.35,0),n=6+st;rlbShake(false);for(let i=0;i<n;i++){const k=(i+1)/(n+1),p=fxMix(s,q,k);digMound({x:p.x,y:p.y+Math.sin(k*9)*.05*m},[.66,.76,.86][st]*m,i*.07)}
+  const m=q.m,s=fxAt(a,d,.35,0),n=6+st;rlbShake(false);for(let i=0;i<n;i++){const k=(i+1)/(n+1),p=fxMix(s,q,k);digMound({x:p.x,y:p.y+Math.sin(k*9)*.05*m},[.66,.76,.86][st]*m,i*.07,.55,fxPast(a,p))}
   return new Promise(res=>fxLater(n*.07+.05,()=>{digMound({x:q.x,y:q.y+.08*m},[.9,1,1.1][st]*m,0,.9);digBurst({x:q.x,y:q.y+.06*m},q.h*[1.05,1.25,1.45][st],{life:.8,d});digChunks({x:q.x,y:q.y-.2*m},[8,11,14][st],m,[.1,.12,.14][st],q.y);
     if(st===2)digBurst(fxAt(q,d,.25,0,.2),q.h*.9,{delay:.12,life:.6,d:-d});rlbShake(true);res(true)}))}
 
