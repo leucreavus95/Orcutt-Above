@@ -9,7 +9,7 @@
    Raising a piece is the same scene with one hit and no question.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,place} from './realm-moves.js?v=202612220501';
+import {sample,place} from './realm-moves.js?v=202612220512';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
@@ -32,6 +32,34 @@ const PIECE={
   10:()=>[[box(.27,.045,.05),'trim',0,.03,-.17],[box(.05,.05,.056),'metal',0,.032,-.17],[box(.25,.055,.09),'main',0,.03,-.11],...pair(s=>[[cyl(.045,.066,.32,12).rotateX(Math.PI/2),'main',s*.068,.045,.07],[ball(.05,1,.45,1.2),'metal',s*.068,.086,.07],[cyl(.049,.049,.024,14).rotateX(Math.PI/2),'trim',s*.068,.045,.225]])],
   11:()=>pair(s=>[[cyl(.058,.05,.17,14),'main',s*.095,.115,-.04],[ball(.056,.95,.8,1.75),'main',s*.095,.045,.03],[box(.1,.022,.21),'trim',s*.095,.011,.015],[cyl(.065,.063,.035,14),'metal',s*.095,.195,-.04],[box(.108,.016,.04),'metal',s*.095,.075,.04]])};
 
+// each region makes its own: weapons are drawn whole, helms get a crest, and the rest carry the region's mark
+const flat=(pts,k=1,h=.012)=>new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x,y])=>new THREE.Vector2(x*k,y*k))),{depth:h,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1}).rotateX(-Math.PI/2); // lies on the bench: x along it, y away from the student
+const star=(n,a,b)=>Array.from({length:n*2},(_,i)=>{const r=i%2?b:a,t=i*Math.PI/n+Math.PI/2;return[Math.cos(t)*r,Math.sin(t)*r]});
+const moon=(r,o,q)=>[...Array.from({length:19},(_,i)=>{const t=.7+i*(Math.PI*2-1.4)/18;return[Math.cos(t)*r,Math.sin(t)*r]}),...Array.from({length:17},(_,i)=>{const t=Math.PI*2-1-i*(Math.PI*2-2)/16;return[o+Math.cos(t)*q,Math.sin(t)*q]})];
+const MARK={g:[[0,1],[.55,.35],[.55,-.3],[0,-1],[-.55,-.3],[-.55,.35]],e:[[0,1.1],[.25,.4],[.7,.1],[.6,-.6],[0,-.95],[-.6,-.6],[-.65,0],[-.3,.3]],t:[[0,1.1],[.45,.2],[.62,-.35],[.35,-.85],[0,-.95],[-.35,-.85],[-.62,-.35],[-.45,.2]],l:star(8,1,.5),d:moon(.95,.38,.7),s:star(6,1.05,.3),a:[[0,.45],[.85,.7],[.85,-.55],[0,-.75],[-.85,-.55],[-.85,.7]]};
+const rod=(x0,x1,r=.014)=>[cyl(r,r*1.1,Math.abs(x1-x0),10).rotateZ(Math.PI/2),'trim',(x0+x1)/2,.03,0],bar=(r0,r1,h,rz,rx=0)=>cyl(r0,r1,h,8).rotateZ(rz).rotateX(rx);
+const WEAPON={
+  g:()=>[rod(-.33,.2),[flat([[0,-.012],[.05,-.055],[.12,-.05],[.25,0],[.12,.05],[.05,.055],[0,.012]]),'metal',.15,.02,0],[flat(MARK.g,.05).rotateY(.9),'main',.13,.03,.045],[flat(MARK.g,.05).rotateY(-.9+Math.PI),'main',.13,.03,-.045],[cyl(.022,.022,.05,10).rotateZ(Math.PI/2),'main',.12,.03,0]],
+  e:()=>[rod(-.32,.24,.016),[flat([[-.05,.015],[-.1,.12],[0,.165],[.1,.12],[.05,.015]]),'metal',.17,.02,0],[flat([[-.05,-.015],[-.1,-.12],[0,-.165],[.1,-.12],[.05,-.015]]),'metal',.17,.02,0],[box(.12,.044,.05),'main',.17,.03,0],[new THREE.ConeGeometry(.02,.08,6).rotateZ(-Math.PI/2),'main',.28,.03,0],[ball(.026),'main',-.33,.03,0]],
+  t:()=>[rod(-.34,.12),[box(.03,.026,.19),'metal',.13,.03,0],...[-1,0,1].map(s=>[flat([[0,-.012],[.13+(s?0:.05),-.01],[.12+(s?0:.05),-.026],[.2+(s?0:.05),0],[.12+(s?0:.05),.026],[.13+(s?0:.05),.01],[0,.012]]),'metal',.13,.02,s*.085]),[cyl(.024,.024,.05,10).rotateZ(Math.PI/2),'main',.09,.03,0],[ball(.024),'main',-.34,.03,0]],
+  l:()=>[rod(-.3,.12),[flat(star(8,.105,.05),1,.016),'metal',.2,.02,0],[ball(.052),'main',.2,.036,0],[cyl(.028,.02,.045,10).rotateZ(Math.PI/2),'metal',.1,.03,0],[ball(.022),'main',-.31,.03,0]],
+  d:()=>[rod(-.27,.02,.018),[flat(moon(.15,.06,.12)).rotateY(Math.PI*.5),'metal',.15,.02,.0],[cyl(.024,.024,.04,10).rotateZ(Math.PI/2),'main',.02,.03,0],[flat(moon(.03,.012,.022)),'main',-.29,.024,0]],
+  s:()=>[rod(-.33,.16,.016),[box(.12,.1,.25),'metal',.18,.05,0],[box(.13,.11,.045),'main',.18,.05,0],...pair(s=>[[box(.135,.115,.02),'main',.18,.05,s*.115]]),[flat(star(6,.045,.014)),'main',.18,.104,0],[new THREE.OctahedronGeometry(.03),'main',-.34,.03,0]],
+  a:()=>[rod(-.2,-.06,.012),[flat([[0,0],[.06,.05],[.2,.075],[.34,.05],[.44,0],[.34,-.05],[.2,-.075],[.06,-.05]]),'main',-.08,.02,0],[box(.44,.012,.01),'metal',.13,.038,0],[new THREE.ConeGeometry(.02,.09,8).rotateZ(Math.PI/2),'metal',-.24,.03,0],[cyl(.02,.02,.03,10).rotateZ(Math.PI/2),'metal',-.19,.03,0]]};
+const round=(n,f)=>Array.from({length:n},(_,i)=>f(i/n*Math.PI*2,i));
+const CREST={
+  g:()=>pair(s=>[[bar(.008,.013,.15,-s*.7),'trim',s*.13,.23,0],[bar(.006,.01,.1,s*.1),'trim',s*.17,.29,0],[bar(.005,.009,.08,-s*1.35),'trim',s*.2,.25,.0]]),
+  e:()=>pair(s=>[[bar(.02,.032,.1,-s*1.15),'dark',s*.165,.13,0],[bar(.002,.02,.13,-s*.25),'dark',s*.215,.2,0]]),
+  t:()=>round(9,(t,i)=>[bar(.006,.013,i%2?.07:.11,-Math.sin(t)*.35,Math.cos(t)*.35),'main',Math.sin(t)*.125,i%2?.17:.19,Math.cos(t)*.13]),
+  l:()=>[[new THREE.TorusGeometry(.13,.011,8,30),'main',0,.2,-.11],...round(8,t=>[box(.014,.05,.01).rotateZ(-t),'main',Math.sin(t)*.165,.2+Math.cos(t)*.165,-.11])],
+  d:()=>[[dome(.152,1,1.25,1.1).rotateX(-.35),'main',0,.09,-.02],[new THREE.ConeGeometry(.05,.12,10).rotateX(-1.1),'main',0,.22,-.13],[flat(moon(.032,.013,.024)).rotateX(Math.PI/2),'metal',0,.17,.13]],
+  s:()=>round(7,(t,i)=>[new THREE.OctahedronGeometry(.02).scale(1,i%2?2.4:3.6,1).rotateZ(-Math.sin(t)*.25).rotateX(Math.cos(t)*.25),'main',Math.sin(t)*.122,i%2?.17:.19,Math.cos(t)*.128]),
+  a:()=>round(14,(t,i)=>[flat(MARK.g,.036,.004).rotateX(.6).rotateY(t+(t<Math.PI?1:-1)*1.2),'main',Math.sin(t)*.142,.12+(i%2)*.022,Math.cos(t)*.15])};
+const crested=r=>PIECE[7]().filter((_,i)=>i!==4).concat(CREST[r]()); // the crest takes the place of the plain ridge
+const marked=(r,k,at)=>at.map(([x,y,z,q=1])=>[flat(MARK[r],k*q,.008),'metal',x,y,z]);
+const SPIKE=r=>'es'.includes(r)?pair(s=>[[new THREE.ConeGeometry(.022,.08,6).rotateZ(-s*.8),r==='e'?'dark':'metal',s*.185,.16,-.115]]):marked(r,.034,[[-.15,.158,-.115],[.15,.158,-.115]]);
+const piece=(s,r)=>!r?PIECE[s]():s===6?WEAPON[r]():s===7?crested(r):[...PIECE[s](),...s===8?[...marked(r,.05,[[0,.215,.03]]),...SPIKE(r)]:marked(r,s===10?.032:.026,s===9?[[-.1,.075,.035],[.1,.075,.035]]:s===10?[[-.068,.108,.07],[.068,.108,.07]]:[[-.095,.09,.045],[.095,.09,.045]])];
+
 export function makeForge(A,K){
   const{scene,me,B,camera,heightAt}=A,{chips,ring,onScreen,rigOf,benches}=K,TALL=K.TALL,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});
   let F=null,k=0,w=0,last=null,held=0,ham=null,needle=null,thread=null,halo=null;const drops=[],sparks=[],focus=V();
@@ -43,8 +71,8 @@ export function makeForge(A,K){
     const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.85)');r.addColorStop(.35,'rgba(255,255,255,.32)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);
     halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.visible=false;scene.add(halo)}
   // builds the piece, and the plain bar or folded cloth it starts from
-  function build(o){const g=new THREE.Group(),c=new THREE.Color(o.c),mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):'#c3ccd3',{flatShading:false}),trim:L('#5d4230'),dark:L('#1d1a22')},parts=[];
-    for(const[geo,m,x,y,z]of PIECE[o.s]()){const q=new THREE.Mesh(geo,mats[m]);q.castShadow=q.receiveShadow=true;g.add(q);parts.push({q,at:V(x,y,z)})}
+  function build(o){const g=new THREE.Group(),c=new THREE.Color(o.c),mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')},parts=[];
+    for(const[geo,m,x,y,z]of piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.castShadow=q.receiveShadow=true;g.add(q);parts.push({q,at:V(x,y,z)})}
     const bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
     if(o.sew)[[.3,.02,.24,0],[.27,.018,.2,.02],[.29,.016,.12,.037]].forEach(([a,b,d,y])=>{const q=new THREE.Mesh(box(a,b,d),bm);q.position.set(0,y+.01,0);q.castShadow=true;blank.add(q)});else{const q=new THREE.Mesh(box(.32,.055,.09),bm);q.position.y=.028;q.castShadow=true;blank.add(q)}
     g.add(blank);scene.add(g);const all=[...Object.values(mats),bm];return{g,parts,blank,all,base:all.map(m=>m.color.clone()),show:0,want:0,heat:0,bump:0}}
