@@ -11,7 +11,7 @@ function rlLvCan(){return store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE
 function rlLvToken(){return LIVE.auth.currentUser.getIdToken()}
 const rlLvLook=s=>{const l=lookOf({...s.equip,pet:'pet-none'});return RLLV.ride?{...l,ride:RLLV.ride}:l};   // ride: the mount they are on (realm-ride.js)
 const rlLvRide=k=>{if(k===RLLV.ride)return;RLLV.ride=k;rlLvSync()};
-const rlLvTell=(k,o)=>{for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
+const rlLvTell=(k,o)=>{if(RLLV.also&&k!=='at')RLLV.also();for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
 const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false;w.send(JSON.stringify(o));RLLV.n++;return true};
 const RLLV_NEAR=110,RLLV_FAST=400,RLLV_SLOW=3000;   // messages that come in are what the server counts, so a student nobody can see says little
 function rlLvStop(){clearTimeout(RLLV.timer);clearInterval(RLLV.ping);const w=RLLV.ws;Object.assign(RLLV,{ws:null,key:'',me:'',tries:0,last:null});if(w)try{w.close(1000)}catch(e){}if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}}
@@ -26,6 +26,7 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
     else if(m.k==='mon')rlLvMonGot(m.l);
     else if(m.k==='in'){A.set(m.who.id,m.who);rlLvTell('in',m.who)}
     else if(m.k==='out'){A.delete(m.id);rlLvTell('out',m.id)}
+    else if(m.k==='co')rlCoGot(m);   // a boss fight together (realm-coop.js)
     else if(m.k==='ask')rlLvSay({k:'card',to:m.id,c:rlMateMine()});else if(m.k==='card')rlMateGot(m.id,m.c);   // a classmate looks at this student's card, and the answer to our own question (realm-mate.js)
     else if(m.k==='at')for(const a of m.m){const o=A.get(a[0]);if(o){o.at=a;rlLvTell('at',a)}}};
   w.onclose=e=>{if(RLLV.ws!==w)return;clearInterval(RLLV.ping);RLLV.ws=null;RLLV.me='';A_clear();

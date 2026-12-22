@@ -11,11 +11,13 @@
    room is theirs. Names come from there too, never from the browser.
    There is no chat: the only things students can send are a place, a look
    (what they wear), one of the EMOTES, and their player card (level, team and
-   the team's numbers) when a classmate asks to see it.
+   the team's numbers) when a classmate asks to see it. Two or three of them can
+   fight a boss together: coop.js.
 
    Free of charge, Cloudflare counts messages that come in, not those that go
    out, so browsers send little and this gathers what goes out. */
 import { DurableObject } from 'cloudflare:workers';
+import { Coop } from './coop.js';
 
 const PROJECT = 'orcuttabove-88244';
 const MAX_HERE = 150, MAX_MSG = 6000, MAX_LOOK = 1400;
@@ -51,6 +53,8 @@ export class Crew extends DurableObject {
     super(ctx, env);
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.news = new Map(); this.rate = new Map(); this.asks = new Map(); this.timer = 0;
+    const of = id => this.here().find(w => this.at(w).id === id);
+    this.coop = new Coop((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; });
     // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when].
     // Kept in storage, because everything else here is forgotten when the room sleeps
     this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; });
@@ -105,6 +109,7 @@ export class Crew extends DurableObject {
       this.news.set(me.id, m); this.timer ||= setTimeout(() => this.flush(), FLUSH);
     } else if (x && x.k === 'look') { const me = { ...a, look: this.look(x.look) }; ws.serializeAttachment(me); const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of this.here(ws)) this.say(w, s); }
     else if (x && x.k === 'mon' && typeof x.m === 'string' && MON.test(x.m)) this.monster(a, x, now);
+    else if (x && x.k === 'co' && typeof x.s === 'string') this.coop.on(a.id, x);
     // one student looks at another's card: the question goes to that student's browser, and only an answer to a question comes back
     else if (x && x.k === 'see' && typeof x.id === 'string') { const w = this.here(ws).find(w => this.at(w).id === x.id); if (w) { if (this.asks.size > 500) this.asks.clear(); this.asks.set(a.id + ' ' + x.id, now); this.say(w, { k: 'ask', id: a.id }); } }
     else if (x && x.k === 'card' && typeof x.to === 'string') { const k = x.to + ' ' + a.id, t = this.asks.get(k); this.asks.delete(k); if (!t || now - t > ASK || !x.c || JSON.stringify(x.c).length > MAX_CARD) return; const w = this.here(ws).find(w => this.at(w).id === x.to); if (w) this.say(w, { k: 'card', id: a.id, c: x.c }); }
@@ -129,7 +134,7 @@ export class Crew extends DurableObject {
   }
   webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
-  gone(ws) { const a = this.at(ws); if (!a.id) return; ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
+  gone(ws) { const a = this.at(ws); if (!a.id) return; this.coop.leave(a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
     // whoever leaves in the middle of a fight lets the monster go
     const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0]; this.monTell(L); } }
 }
