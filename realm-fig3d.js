@@ -85,10 +85,16 @@ const FOE=V(3.2,.95,0);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // a point far off in the direction every head looks: across at the enemy, and level in the picture (the camera looks slightly down)
 function gazeAt(F){return _p2.set(40,(F.h||1.3)*.75,0)}
-function pose(F,dt){live(F,dt);if(!F.over)return;const[P,w,to]=F.over,o=F.api.root;F.was=snap(F.nodes);o.position.add(F.moved=to.multiplyScalar(w));o.rotation.y=F.yaw0+F.off*(1-w);F.nodes.forEach((o,i)=>{o.position.lerp(P[i][0],w);o.quaternion.slerp(P[i][1],w)})}
+function pose(F,dt){const o=F.api.root;
+  if(F.moved){o.position.sub(F.moved);F.moved=null}
+  if(F.was){F.was.forEach(([p,q],i)=>{F.nodes[i].position.copy(p);F.nodes[i].quaternion.copy(q)});F.was=null;o.updateMatrixWorld(true)}
+  live(F,dt);
+  // held in the air, falling and lying: his hips stay above his spot, wherever the move would take them
+  if(F.pin){F.pin=Math.min(1,F.pin+dt*5);o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V());o.position.add(F.moved=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(F.pin))}
+  if(!F.over)return;
+  const[P,w,to]=F.over;F.was=snap(F.nodes);o.position.add(F.moved=to.multiplyScalar(w));o.rotation.y=F.yaw0+F.off*(1-w);F.nodes.forEach((o,i)=>{o.position.lerp(P[i][0],w);o.quaternion.slerp(P[i][1],w)})}
 function live(F,dt){const a=F.api,idle=a.name==='idle';
   F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
-  if(F.was){F.was.forEach(([p,q],i)=>{F.nodes[i].position.copy(p);F.nodes[i].quaternion.copy(q)});F.was=null;a.root.position.sub(F.moved);a.root.updateMatrixWorld(true)}
   if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
   a.update(dt);if(!F.look||a.name==='down')return;
   if(!F.tripo)a.lookAt(gazeAt(F),idle?1:.8,dt,idle?75:0);else turnHead(F,idle,dt)}
@@ -110,9 +116,9 @@ function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,t
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
-// thrown to the floor and up again, both made from his defeat: [on his feet, lying, how far behind his feet he lies],
-// the first two in seconds of that clip, the last as a share of his height. He gets up along the same way (learnRise)
-const FALL={renfire:[.28,1,.38],kai:[1.19,3.2,0],digby:[3.4,5.2,0],chime:[1.83,3.4,0],brontos:[.54,1.3,.41],crag:[.84,1.8,.33],wick:[.46,1,.32],burl:[.5,1,.35],brakk:[.5,1,.45],nyx:[2.1,3.4,.5],fern:[1.6,2.6,.39],arlo:[.62,2.9,.1]};
+// thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
+// He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
+const FALL={renfire:[.28,1],kai:[1.19,3.2],digby:[3.4,5.2],chime:[1.83,3.4],brontos:[.54,1.3],crag:[.84,1.8],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[2.1,3.4],fern:[1.6,2.6],arlo:[.62,2.9]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
@@ -127,18 +133,17 @@ function learnRise(F){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.tr
   const D=[0];for(let i=1;i<=n;i++)D.push(D[i-1]+W[i].reduce((a,p,k)=>a+p.distanceTo(W[i-1][k]),0));
   let K=[];for(let j=0,i=1;j<=12;j++){const d=D[n]*j/12;while(i<n&&D[i]<d)i++;K.push(mixPose(S[i-1],S[i],Math.min(1,(d-D[i-1])/(D[i]-D[i-1]||1))))}
   for(let r=0;r<3;r++)K=K.map((k,j)=>j&&j<12?mixPose(mixPose(K[j-1],K[j+1],.5),k,.5):k);
-  // put every pose on the floor. Someone who goes down on the spot also gets up on the spot: his hips stay above one place
-  const hip=N.findIndex(o=>/^(p|w)?(hips?|pelvis)$/i.test(o.name)),stay=hip>=0&&(FALL[F.ch]||[])[2]<.2,at=[];
-  const A=K.map(P=>{N.forEach((o,i)=>{o.position.copy(P[i][0]);o.quaternion.copy(P[i][1])});const b=box(F.api.root);if(hip>=0)at.push(N[hip].getWorldPosition(V()));return V(0,-b.min.y,0)});
-  if(stay)A.forEach((v,j)=>{v.x=at[12].x+(at[0].x-at[12].x)*(1-j/12)-at[j].x;v.z=at[12].z+(at[0].z-at[12].z)*(1-j/12)-at[j].z});
-  A.forEach((v,j)=>v.multiplyScalar(Math.min(1,j/3)));   // from where he lies, without a jump
+  // put every pose on the floor, and keep his hips above his spot, so that he does not slide away from it
+  const hip=N.find(o=>/^(p|w)?(hips?|pelvis)$/i.test(o.name))||N[0],h=N.indexOf(hip),end=W[n][h],under=(p,k)=>V(F.mid.x+(end.x-F.mid.x)*k-p.x,0,F.mid.z+(end.z-F.mid.z)*k-p.z);
+  F.hip=hip;
+  const A=K.map((P,j)=>{N.forEach((o,i)=>{o.position.copy(P[i][0]);o.quaternion.copy(P[i][1])});const b=box(F.api.root),v=under(hip.getWorldPosition(V()),j/12);v.y=-b.min.y*Math.min(1,j/3);return v});
   N.forEach((o,i)=>{o.position.copy(S[0][i][0]);o.quaternion.copy(S[0][i][1])});F.nodes=N;F.rise=K;F.shift=A;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
-function fallTo(F,lie){const[on,off]=fallOf(F);F.api.play('down',{fade:.1,then:null});F.move='fall';F.rate=1;F.hitAt=1e9;F.fall={t:0,on,off,lie}}
+function fallTo(F,lie){const[on,off]=fallOf(F);F.api.play('down',{fade:.1,then:null});F.move='fall';F.rate=1;F.hitAt=1e9;F.fall={t:0,on,off,lie};F.pin=F.pin||.01}
 // each frame: where in the fall he is. The figure moves on by dt itself, so that is taken off first.
 // While he gets up he already stands underneath (idle), and the poses of the rise are laid over that and fade out at the end
 function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up>=1){F.fall=null;F.move='';F.over=null;return}
   if(up<=0)return F.api.seek(Math.max(0,f.on+(f.off-f.on)*Math.min(1,.45+.55*f.t/LAND)-dt));
-  if(F.api.name!=='idle')F.api.play('idle',{fade:0});const x=ease(0,.85,up)*12,j=Math.min(11,Math.floor(x));F.over=[mixPose(F.rise[j],F.rise[j+1],x-j),1-ease(.5,1,up),F.shift[j].clone().lerp(F.shift[j+1],x-j)]}
+  F.pin=0;if(F.api.name!=='idle')F.api.play('idle',{fade:0});const x=ease(0,.85,up)*12,j=Math.min(11,Math.floor(x));F.over=[mixPose(F.rise[j],F.rise[j+1],x-j),1-ease(.5,1,up),F.shift[j].clone().lerp(F.shift[j+1],x-j)]}
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
@@ -182,7 +187,7 @@ function frame(cvs,now,speed){
   // on a slow computer, figures that only stand and breathe are posed every third turn
   const slow=cost>14?3:cost>8?2:1;
   list.forEach(([cv,F],i)=>{const died=F.unit.classList.contains('dead');
-    if(F.move!=='fall')F.fall=F.over=null;
+    if(F.move!=='fall'){F.fall=F.over=null;if(!F.dead&&F.move!=='held')F.pin=0}
     if(died&&!F.dead){if(F.fall&&!F.over){F.fall=null;F.move='';F.dead=true;F.rate=1}else react(F,'down')}else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
     F.wait+=dt;const busy=F.move||F.api.name!=='idle';
     if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);const step=Math.min(.12,F.wait)*r;if(F.fall)fallStep(F,step);pose(F,step);F.wait=0}
@@ -219,7 +224,8 @@ export const fig={
   knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
   // hurled to the floor: he lands in his defeat pose, lies there for `lie` seconds and gets up. Gives the seconds until he stands
   fall(uid,lie=.5){const F=byUid(uid);if(!F||F.dead)return 0;fallTo(F,lie);return LAND+lie+RISE+.2},
-  lies(uid){const F=byUid(uid),f=F&&FALL[F.ch];return f?f[2]:.35},
+  // grabbed and lifted: like knock, but he hangs where he was
+  held(uid){const F=byUid(uid);fig.knock(uid);if(F&&F.hip&&F.move==='knock'){F.move='held';F.pin=.01}},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
   // 'fire' is the flame on a candle's head

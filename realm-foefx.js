@@ -172,18 +172,20 @@ async function impBolt(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=
   fxAdd(fly,0,(c,k,dt)=>{const x=fxMix(p,b,k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,.95*m,{a:1});fxPic(c,FX_DOT[k0],x.x,x.y,.5*m,{a:1});owed+=dt*110;while(owed>1){owed--;impFlame({x:x.x+vR(-.09,.09)*m,y:x.y+vR(-.09,.09)*m},vR(.2,.42)*m,C,{vy:-.5*m,life:vR(.2,.4)})}});
   await rlbDelay(fly*1000);const n=q.m;foeBlast(b,16,n,2.1,C[1]);fxRing(q,1.5,.45,C[1],n);fxBits(CRAG_ROCK,{x:b.x,y:b.y},5,n,{size:[.05,.09],floor:q.y});rlbShake(true);
   for(let t=.05;t<.9;t+=.06)fxLater(t,()=>impFlame({x:q.x+vR(-.25,.25)*n,y:q.y-vR(.1,.95)*n},vR(.16,.32)*n*(1.1-t*.6),C,{vy:-.9*n,life:.42}));await rlbDelay(70);return true}
-// what he holds goes where his claws go: up with him for `up` seconds, then down onto its own spot in `fall` seconds, where it bounces once
-function impCarry(u,q,d,up,fall){const el=document.getElementById('rlu-'+q.uid),n=el&&el.querySelector('.rlb-spr'),p0=impGrip(u,d);if(!n||!p0)return;let last=[0,0];const put=(x,y)=>n.style.translate=x||y?`${x.toFixed(1)}px ${y.toFixed(1)}px`:'';RlFig3d.knock(q.uid);
-  fxAdd(up+fall+.2,0,(c,k,dt,t)=>{if(t<up){const p=impGrip(u,d),g=foeSs(0,.15,t);if(p)last=[(p.x-p0.x)*g+Math.sin(t*17)*.02*q.m,Math.min(0,p.y-p0.y)*g];put(...last)}else if(t<up+fall){const f=1-((t-up)/fall)**2;put(last[0]*f,last[1]*f)}else put(0,-.07*q.m*Math.sin((t-up-fall)/.2*Math.PI))},()=>put(0,0));
+// what he holds goes up with his claws for `up` seconds, then straight down onto its own spot in `fall` seconds, where it bounces once.
+// It stays right above that spot: when his claws swing aside, he moves the other way instead
+function impCarry(u,q,d,up,fall){const spr=id=>{const el=document.getElementById('rlu-'+id);return el&&el.querySelector('.rlb-spr')},n=spr(q.uid),me=spr(u.uid),p0=impGrip(u,d);if(!n||!me||!p0)return;
+  const put=(e,x,y)=>e.style.translate=x||y?`${x.toFixed(1)}px ${y.toFixed(1)}px`:'';let high=0,aside=0;RlFig3d.held(q.uid);
+  fxAdd(up+.85,0,(c,k,dt,t)=>{const p=impGrip(u,d);if(t<up){if(p){const g=foeSs(0,.15,t);high=Math.min(0,p.y-p0.y)*g;aside=(p0.x-p.x)*foeSs(0,.4,t)}put(n,Math.sin(t*17)*.02*q.m*(1-foeSs(up-.2,up,t)),high)}
+    else if(t<up+fall)put(n,0,high*(1-((t-up)/fall)**2));else put(n,0,t<up+fall+.2?-.07*q.m*Math.sin((t-up-fall)/.2*Math.PI):0);
+    put(me,aside*(1-foeSs(up+.1,up+.8,t)),0)},()=>{put(n,0,0);put(me,0,0)});
   // on the way down it goes limp, lands in its defeat pose, lies there and gets up; whoever strikes it or needs it next waits for that
   fxLater(up-.02,()=>{const s=RlFig3d.fall(q.uid,.55);if(!s)return;const w=rlArenaAway[q.uid]=rlbDelay(s*1000).then(()=>{if(rlArenaAway[q.uid]===w)delete rlArenaAway[q.uid]})})}
-// where a fighter lies after a fall: most of them fall on their back, away from the enemy
-const foeLies=q=>{const A=BH_AZ[q.uid];if(!A)return q;const[x,z]=bhVec(A.turn),L=RlFig3d.lies(q.uid)*BH.man,p=bhSee(A.x-x*L,A.z-z*L);return{...q,x:p.x,y:p.y}};
 // Snatch: he springs at the target, hooks his claws in, hauls it into the air and hurls it to the floor, so that its armor cracks
 async function impSnatch(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.45,own:true,lead:.45,early:.2,after:.75});if(!R)return false;const{q,d}=R,m=q.m,b=fxAt(q,d,-.1,.6);
   vfxPuff(b,8,m);rlbShake(false);impCarry(u,q,d,.9,.15);for(const t of[.15,.45])fxLater(t,()=>foeDust({x:q.x,y:q.y},.9*m));
-  await rlbDelay(1050);const g=foeLies(q);treCrack(g,1.7*m,2);fxRing(g,1.8,.5,'#fff0cf',m);foeDust(g,1.1*m);for(const s of[-1,1])foeDust({x:g.x+s*.45*m,y:g.y},.7*m,{delay:.04});foeStones(g,12,m);
-  fxBits(CRAG_ROCK.map(k=>fxTint(k,'#7f8da8')||k),{x:g.x,y:g.y-.4*m},7,m,{out:[1.2,2.6],up:[1.8,3.4],size:[.09,.15],life:[.6,.9],floor:g.y});rlbShake(true);R.home();await rlbDelay(110);return true}
+  await rlbDelay(1050);treCrack(q,1.7*m,2);fxRing(q,1.8,.5,'#fff0cf',m);foeDust(q,1.1*m);for(const s of[-1,1])foeDust({x:q.x+s*.45*m,y:q.y},.7*m,{delay:.04});foeStones(q,12,m);
+  fxBits(CRAG_ROCK.map(k=>fxTint(k,'#7f8da8')||k),{x:q.x,y:q.y-.4*m},7,m,{out:[1.2,2.6],up:[1.8,3.4],size:[.09,.15],life:[.6,.9],floor:q.y});rlbShake(true);R.home();await rlbDelay(110);return true}
 
 /* ---------- Cataclysm: the third skill of bosses and elites ----------
    He plays one of his own moves; what comes up under everyone is his element. The ground warns them first. */
