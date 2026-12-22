@@ -302,18 +302,10 @@ body.ab-open{overflow:hidden}
 .rates .bar>i.common{background:var(--common)} .rates .bar>i.rare{background:var(--rare)} .rates .bar>i.epic{background:var(--epic)} .rates .bar>i.legendary{background:var(--legendary)}
 
 /* arena */
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.mode{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:left;display:flex;flex-direction:column;gap:6px}
 .mode:hover{border-color:var(--accent)}
 .arena{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
-.vs .side2{display:flex;flex-direction:column;gap:6px}
-.vs .side2.r{text-align:right}
-.hearts{font-size:22px;letter-spacing:3px;color:var(--bad)}
 .hp{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .hp>i{display:block;height:100%;background:var(--bad);transition:width .25s}
-.timer{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
-.timer>i{display:block;height:100%;background:var(--accent);width:100%}
 .q{font-size:clamp(24px,5vw,38px);font-weight:700;text-align:center;padding:26px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);line-height:1.25}
 .q small{display:block;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -325,7 +317,6 @@ body.ab-open{overflow:hidden}
 .choice:hover:not(:disabled){border-color:var(--accent)}
 .choice.right{background:#123d30;border-color:var(--good)}
 .choice.wrong{background:#4a1522;border-color:var(--bad)}
-.streak{text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.08em;min-height:22px;color:var(--accent)}
 
 .lv{font-family:var(--display);font-size:13px;letter-spacing:.06em;background:var(--accent);color:var(--on-accent);padding:1px 7px;border-radius:3px}
 .boss{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--bad);border-radius:var(--r);padding:14px;margin-bottom:16px}
@@ -372,14 +363,14 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
 .tabs button[aria-current="true"]{background:linear-gradient(180deg,rgba(255,214,10,.16),rgba(255,214,10,0));color:#fff}
 .spread>div>h2{font-size:40px;background:linear-gradient(180deg,#fff 30%,#c9bfd6);-webkit-background-clip:text;background-clip:text;color:transparent;display:flex;align-items:center;gap:12px}
 .spread>div>h2::before{content:"";flex:none;width:16px;height:30px;border-radius:3px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#17140a 5px 10px);box-shadow:0 0 16px rgba(255,214,10,.35)}
-.panel,.stat,.mode,.tile,.item,.boss,.q,.choice,.stage{border-color:rgba(255,255,255,.08)}
-.panel,.stat,.mode,.tile,.item,.q{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 60%),#1a1721;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 36px -22px rgba(0,0,0,.95)}
+.panel,.stat,.tile,.item,.boss,.q,.choice,.stage{border-color:rgba(255,255,255,.08)}
+.panel,.stat,.tile,.item,.q{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 60%),#1a1721;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 36px -22px rgba(0,0,0,.95)}
 .panel{border-radius:14px}
 .stat{position:relative;overflow:hidden;border-radius:14px}
 .stat::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,10,.12),transparent)}
 .stat b:not(.good):not(.bad){background:linear-gradient(180deg,#fff,#d8cfe4);-webkit-background-clip:text;background-clip:text;color:transparent}
 .stat b.good{text-shadow:0 0 18px rgba(56,211,159,.45)}.stat b.bad{text-shadow:0 0 18px rgba(255,77,109,.45)}
-.tile,.item,.mode{transition:transform .18s cubic-bezier(.2,.8,.3,1),box-shadow .18s,border-color .18s}
+.tile,.item{transition:transform .18s cubic-bezier(.2,.8,.3,1),box-shadow .18s,border-color .18s}
 .tile:hover,.item:hover:not(:disabled),.mode:hover{transform:translateY(-4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 22px 36px -18px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.12)}
 .tile[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent),0 0 24px -4px rgba(255,214,10,.6)}
 .tile .pts{text-shadow:0 2px 0 rgba(0,0,0,.4)}
@@ -699,7 +690,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .onoff i{display:block;height:100%;border-radius:99px;background:#3a3545;pointer-events:none;transition:background .15s}.onoff i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
 .onoff input:checked+i{background:#38d39f}.onoff input:checked+i::after{transform:translateX(20px)}.onoff input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 .shead{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:26px 0 12px}.shead:first-child{margin-top:0}.shead h3{font-size:26px}.shead .muted{font-size:14px}
-.how{margin-top:10px}.how summary,.vhelp summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}.how p{margin-top:6px}
+.vhelp summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
 .hcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
 .lead{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}.lead li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px}.lead li.me{background:var(--surface2)}
 .lead .pl{font-family:var(--display);font-weight:400;font-size:20px;width:24px;text-align:center;flex:none}.lead .frame{width:38px;flex:none;display:block}.lead .who{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.15}
@@ -962,11 +953,9 @@ const BOY_NAMES='jacob isaiah marky gilberto chris christopher jimmy dominic man
 function nameGender(n){const f=String(n||'').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');if(GIRL_NAMES.includes(f))return'f';if(BOY_NAMES.includes(f))return'm';return/(a|ah|ia|ie|ey|lyn|elle|ette|ine|een|ley)$/.test(f)?'f':'m'}
 function refreshDefaultLooks(){let n=0;state.students.forEach(s=>{if(lookIsDefault(s.equip)){s.equip=Object.assign(s.equip||{},randLook(nameGender(s.name)));n++}});if(n){save();render()}return n}
 const RANKS=[{n:'Bronze',min:0,c:'#b9774a'},{n:'Silver',min:50,c:'#c9ccd6'},{n:'Gold',min:120,c:'#ffd60a'},{n:'Platinum',min:220,c:'#6fe3d6'},{n:'Diamond',min:350,c:'#7ab8ff'},{n:'Champion',min:500,c:'#ff8a1f'}];
-const XP={point:10,correct:5,boss:50};
+const XP={point:10,boss:50};
 function levelOf(xp){let L=1,need=100;xp=Math.max(0,xp||0);while(xp>=need){xp-=need;L++;need+=50}return{L,into:xp,need,pct:xp/need*100}}
 const LEVELS={1:'Grade 6 · Core arithmetic',2:'Grades 7–8 · Pre-algebra',3:'Algebra 1',4:'Geometry & Algebra 2'};
-const MODES={scrim:{n:'Scrim',hp:5,t:25,bonus:5,d:'5 hits to win. 25 seconds a question. Warm-up pace.'},
-             ranked:{n:'Ranked',hp:8,t:18,bonus:12,d:'8 hits to win. 18 seconds a question.'}};
 
 /* ============================================================ helpers */
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1251,7 +1240,6 @@ function rollDrop(s){
 }
 // The class bosses a teacher could release until Dec 2026 (the Realm's roaming boss took their place): a reward still waiting is paid. Each student collects their own (so no one's device writes another student's coins).
 function claimBosses(s){let got=0;state.bosses.forEach(b=>{if(b.classId!==s.classId||b.active||!(b.dmg||{})[s.id]||(b.claimed||{})[s.id])return;b.claimed={...(b.claimed||{}),[s.id]:1};s.coins+=b.reward;s.xp=(s.xp||0)+XP.boss;got++});if(got)save();return got}
-function capLeft(s){if(s.gDay!==today()){s.gDay=today();s.gCoins=0}return Math.max(0,state.settings.games.cap-s.gCoins)}
 
 /* ============================================================ RENDER */
 const $app=()=>document.getElementById('app');
@@ -1329,7 +1317,7 @@ const plays=n=>n>0?` · ${n} a day`:'';
 const FOLD_INFO={
   shop:()=>`${state.settings.coinsPerPoint} coins per point`,
   drops:()=>`${state.settings.drops.cost} coins each`,
-  arena:()=>`${state.settings.games.perCorrect} coins per right answer · up to ${state.settings.games.cap} a day`,
+  arena:()=>'On the Play page, fought in the Realm',
   arcade:()=>`${state.settings.arcade.cost} coins a play${plays(state.settings.arcade.daily)}`,
   realm:()=>rlCfg().maint?'<span class="bad">Paused for updates</span>':`${rlCfg().gemsPerPoint} gems per point`,
   videos:()=>`${vdCfg().cost} coins a video${plays(vdCfg().daily)}`,
@@ -1339,7 +1327,7 @@ function tPlayPage(){
   return`<div class="folds">
    ${F('shop','shop',NAVC.shop,'Shop',tShop,onOff('set-shop',set('shop'),st.shop,'Shop is open to students'))}
    ${F('drops','drops',NAVC.drops,'Drops',tDrops,onOff('set-drops',set('drops.on'),st.drops.on,'Drops are open to students'))}
-   ${F('arena','arena',NAVC.arena,'Math arena',tGames,onOff('set-games',set('games.on'),st.games.on,'Math arena is open to students'))}
+   ${F('arena','arena',NAVC.arena,'Boss fight',tGames,onOff('set-games',set('games.on'),st.games.on,'Boss fight is on the Play page'))}
    ${F('arcade','arcade',NAVC.arcade,'Arcade',tArcade,onOff('set-arc',set('arcade.on'),st.arcade.on,'Arcade is open to students'))}
    ${F('realm','realm',NAVC.realm,'Realm',tRealm,onOff('rls-on','data-c="rlSet" data-k="on"',rlCfg().on,'Realm is open to students'))}
    ${F('videos','videos',NAVC.videos,'Video break',tVideos,onOff('vds-on','data-c="vdSet" data-k="on"',vdCfg().on,'Video break is open to students'))}</div>`;
@@ -1453,11 +1441,8 @@ function tDrops(){
      <label class="f">Guarantee an epic or better within this many drops (0 turns it off)<input type="number" id="set-pity" data-c="set" data-k="drops.pity" data-t="int" value="${d.pity}" min="0" max="100"></label>`;
 }
 function tGames(){
-  const g=state.settings.games;
-  return`<div class="stack"><div class="bgrid"><div class="panel stack"><h3>Rewards</h3>
-    <div class="row"><label class="f">Coins per right answer<input type="number" id="set-gpc" data-c="set" data-k="games.perCorrect" data-t="int" value="${g.perCorrect}" min="0"></label><label class="f">Most arena coins per day<input type="number" id="set-gcap" data-c="set" data-k="games.cap" data-t="int" value="${g.cap}" min="0"></label></div>
-    <p class="muted">Win bonuses: ${Object.values(MODES).filter(m=>m.bonus).map(m=>m.n+' +'+m.bonus).join(', ')}. The daily cap covers these too.</p></div>
-   <div class="panel stack"><h3>Question level by class</h3>${state.classes.map(c=>`<label class="f">${esc(c.name)}<select id="lv-${c.id}" data-c="clevel" data-v="${c.id}">${Object.entries(LEVELS).map(([k,n])=>`<option value="${k}"${+c.level===+k?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<p class="muted">Each level mixes in about one review question in five from the level below.</p></div></div>
+  return`<div class="stack">
+   <div class="panel stack"><h3>Question level by class</h3>${state.classes.map(c=>`<label class="f">${esc(c.name)}<select id="lv-${c.id}" data-c="clevel" data-v="${c.id}">${Object.entries(LEVELS).map(([k,n])=>`<option value="${k}"${+c.level===+k?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<p class="muted">Each level mixes in about one review question in five from the level below.</p></div>
    <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Preview a question</h3><div class="row">${Object.entries(LEVELS).map(([k,n])=>`<button class="btn sm" data-a="sample" data-v="${k}">${n.split(' · ')[0]}</button>`).join('')}</div></div>
     ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${mathHTML(ui.sample.q)}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}"><span>${mathHTML(esc(c))}</span></div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}</div></div>`;
 }
@@ -1503,7 +1488,7 @@ function renderStudent(){
   if(!s)return sLogin();
   claimBosses(s);settleLook(s);
   const st=state.settings,tabs=[['card','Home',sCard],['locker','Locker',sLocker]];
-  if(st.games.on||st.arcade.on||vdCfg().on)tabs.push(['play','Play',sPlay]);
+  if(st.games.on&&rbOpen()||st.arcade.on||vdCfg().on)tabs.push(['play','Play',sPlay]);
   if(rlCfg().on)tabs.push(['realm','Realm',sRealm]);
   const tab=tabs.find(t=>t[0]===ui.sTab)||tabs[0];ui.sTab=tab[0];
   const body=tab[2](s);
@@ -1527,7 +1512,7 @@ function sCard(s){
       <div><div class="row" style="justify-content:space-between;margin-bottom:6px">${rankBadge(s.points)}<span class="muted num">${r.next?`${Math.max(0,r.next.min-s.points)} pts to ${r.next.n}`:'Top rank'}</span></div><div class="bar"><i style="width:${r.pct}%;background:${r.c}"></i></div></div>
       <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${l.L}</span><span class="muted num">${l.into} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pct}%"></i></div></div></div>
     <div class="hcols">${st.leaderboard==='off'?'':sRanks(s)}
-    <div class="panel"><h3 style="margin-bottom:6px">Recent points</h3><div class="feed">${mine.map(x=>`<div><span>${esc(x.name)} <span class="muted">· ${ago(x.t)}</span></span><b class="num ${x.pts<0?'bad':'good'}">${signed(x.pts)}</b></div>`).join('')||'<p class="muted">No points yet.</p>'}</div>${g.on&&s.answered?`<p class="muted small" style="margin-top:12px">Math arena: ${s.wins||0} wins · ${s.correct||0} of ${s.answered} right</p>`:''}</div></div></div></div>`;
+    <div class="panel"><h3 style="margin-bottom:6px">Recent points</h3><div class="feed">${mine.map(x=>`<div><span>${esc(x.name)} <span class="muted">· ${ago(x.t)}</span></span><b class="num ${x.pts<0?'bad':'good'}">${signed(x.pts)}</b></div>`).join('')||'<p class="muted">No points yet.</p>'}</div></div></div></div></div>`;
 }
 /* ---------- title emblems: every title gets an icon and a rarity nameplate ---------- */
 const TI_ICON={
@@ -1650,18 +1635,6 @@ function sDrops(s){
 function sRanks(s){
   const all=state.students.filter(x=>x.classId===s.classId).sort((a,b)=>b.points-a.points),top=state.settings.leaderboard==='top5';
   return`<div class="panel"><h3 style="margin-bottom:6px">${top?'Class top 5':'Class leaderboard'}</h3><ol class="lead">${(top?all.slice(0,5):all).map((x,i)=>`<li class="${x.id===s.id?'me':''}"><b class="pl" style="color:${['#ffd60a','#d9dbe3','#e0965a'][i]||'var(--muted)'}">${i+1}</b><span class="${frameCls(x.equip)}">${avatarSVG(x.equip)}</span><span class="who"><b>${esc(x.name)}</b>${titleTag(x.equip)}</span>${rankBadge(x.points)}<b class="num">${x.points}</b></li>`).join('')}</ol></div>`;
-}
-/* ---------- arena ---------- */
-function sArena(s){
-  const g=ui.game;
-  const m=MODES[g.mode];
-  if(g.over)return`<div class="arena" style="text-align:center"><h2 class="${g.over==='win'?'good':'bad'}" style="font-size:64px">${g.over==='win'?'Victory':'Defeated'}</h2><p>${g.correct} right out of ${g.total}${g.best>=3?` · best streak ${g.best}`:''}</p><p class="big"><span class="coin num">+${g.earned}</span></p>${g.capped?'<p class="muted">You hit today\'s arena coin limit. You can keep playing for practice.</p>':''}<div class="row" style="justify-content:center"><button class="btn pri" data-a="gstart" data-v="${g.mode}">Run it back</button><button class="btn" data-a="gquit">Back to games</button></div></div>`;
-  return`<div class="arena"><div class="vs"><div class="side2"><b>${esc(s.name.split(' ')[0])}</b><span class="hearts" aria-label="${g.lives} lives">${'♥'.repeat(g.lives)}<span style="opacity:.25">${'♥'.repeat(3-g.lives)}</span></span></div><h3 class="muted">vs</h3><div class="side2 r"><b>${m.n} rival</b><div class="hp" aria-label="Health ${g.hp} of ${m.hp}"><i style="width:${g.hp/m.hp*100}%"></i></div><span class="muted num">${g.hp} HP</span></div></div>
-   <div class="timer"><i id="tbar"></i></div>
-   <div class="q"><small>${esc(g.q.topic)}</small>${mathHTML(g.q.q)}</div>
-   <div class="choices">${g.q.choices.map((ch,i)=>{let cls='';if(g.locked){if(ch===g.q.answer)cls='right';else if(i===g.picked)cls='wrong'}return`<button class="choice ${cls}" data-a="answer" data-v="${i}" ${g.locked?'disabled':''}><kbd>${i+1}</kbd><span>${mathHTML(esc(ch))}</span></button>`}).join('')}</div>
-   <div class="streak">${g.locked?(g.lastOk?(g.streak>=3?'Double damage':'Hit'):(g.picked==null?'Out of time':'Miss')):(g.streak>=3?`${g.streak} streak · double damage`:g.streak?`${g.streak} in a row`:'')}</div>
-   <div class="row" style="justify-content:space-between"><span class="coin num">+${g.earned}</span><button class="btn sm" data-a="gquit">Leave match</button></div></div>`;
 }
 /* ---------- shared by the canvas games ---------- */
 const STILL=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -2185,7 +2158,7 @@ function duelOnChange(kind){
     if(o.st==='no')duelCoolPut('cool',o.toSid);
     if(o.st!=='wait')duelCancelKeep(o);}
   if(ui.modal&&ui.modal.type==='duel')renderModal();
-  if(kind==='online'&&ui.mode==='student'&&ui.sTab==='play'&&!ui.duel&&!(ui.arc&&ui.arc.phase==='play')&&!ui.game&&!ui.vids&&!ui.modal)render();
+  if(kind==='online'&&ui.mode==='student'&&ui.sTab==='play'&&!ui.duel&&!(ui.arc&&ui.arc.phase==='play')&&!ui.vids&&!ui.modal)render();
 }
 function duelFlashTitle(msg){
   const old=document.title;let n=0;clearInterval(duelFlashTitle.t);
@@ -2222,7 +2195,7 @@ async function inviteAnswer(yes){
   const ok=await duelAnswer(v.fromUid,{mid:v.mid},yes?'go':'no');
   if(yes){if(ok)duelBegin({mid:v.mid,role:'b',oppUid:v.fromUid,oppSid:v.sid,game:v.game});else toast('That challenge expired.')}
 }
-function duelIsBusy(){return!!((ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(ui.rumble&&ui.rumble.phase==='play')||(ui.chess&&ui.chess.phase==='play')||(ui.game&&!ui.game.over)||(typeof rlUI==='function'&&rlUI().b))}
+function duelIsBusy(){return!!((ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(ui.rumble&&ui.rumble.phase==='play')||(ui.chess&&ui.chess.phase==='play')||(typeof rlUI==='function'&&rlUI().b))}
 function duelBegin(d){
   leaveGame();if(DUEL.out)(DUEL.out.mode==='2v2'?duelCancel2():duelCancel());ui.modal=null;ui.invite=null;ui.mode='student';ui.sTab='play';
   const two=d.mode==='2v2',free=two?d.free:duelTest(d.oppUid);
@@ -2339,20 +2312,16 @@ function duelScreen(s){
   const head=r.left==='me'?'You left the match':r.left?`${esc(first(d.oppSid))} left. You win!`:r.win?'You win!':`${esc(first(d.oppSid))} wins`;
   return`<div class="arena duelover ${r.win?'won':''}" style="text-align:center">${miniAv(d.oppSid)}<h3 class="muted">${esc(G.name)} vs ${esc(nm)}</h3><h2 class="${r.win?'good':''}" style="font-size:48px;margin:0">${head}</h2>${r.left?'':`<p class="big num">${r.my||0} – ${r.opp||0}</p>`}${r.fee?(soc?`<p class="duelcoins">${r.back?`Winner's prize <span class="coin num">+${r.back}</span> · `:''}${r.fee} coin entry · net <b class="num">−${r.fee-r.back}</b></p>`:`<p class="duelcoins"><span class="coin num">+${r.back}</span> back of your ${r.fee} entry${r.back===r.fee?' · you broke even':` · net <b class="num">−${r.fee-r.back}</b>`}</p>`):''}<p class="muted">Your duel record: <b class="num">${rec.w||0}</b> wins · <b class="num">${rec.l||0}</b> losses</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="duelRematch" ${S(ui.sId).coins<duelFee(duelGameOf(d))?'disabled':''}>Rematch</button><button class="btn" data-a="duelBack">Back to the arcade</button></div></div>`;
 }
-/* ---------- Play: the math arena, the arcade and video breaks on one page ---------- */
+/* ---------- Play: the Realm's boss (realm-roamcard.js), the arcade and video breaks on one page ---------- */
 function sPlay(s){
   const st=state.settings,a=st.arcade,g=st.games;
   if(a.on&&(ui.duel||ui.rumble||ui.chess||ui.arc))return sArcade(s);
-  if(g.on&&ui.game)return sArena(s);
   if(vdCfg().on&&ui.vids)return sVideos(s);
   if(a.on)chessLeftover(s);
-  const c=C(s.classId)||{level:2};
-  const math=g.on?`<div class="shead"><h3>Math arena</h3><span class="muted">${LEVELS[c.level]} · ${g.perCorrect} coins per right answer · ${capLeft(s)} left today</span></div>
-    ${rbCard()}<div class="modes">${Object.entries(MODES).map(([k,m])=>`<button class="mode" data-a="gstart" data-v="${k}"><h3>${m.n}</h3><span class="muted">${m.d}</span><span class="coin">+${m.bonus} for the win</span></button>`).join('')}</div>
-    <details class="how"><summary>How it works</summary><p class="muted">You get 3 lives. A wrong answer or a timeout costs one. Three right in a row makes your next hits count double. Every right answer is worth ${XP.correct} XP. Keys 1 to 4 answer.</p></details>`:'';
+  const card=g.on?rbCard():'',boss=card&&`<div class="shead"><h3>Boss fight</h3></div>${card}`;
   const cards=(a.on?arcadeCards(s):'')+(vdCfg().on?videoCard(s):'');
   const lim=a.on?(a.daily>0?`${arcLeft(s)} of ${a.daily} plays left today`:'One play is one life'):'';
-  return math+(cards?`<div class="shead"><h3>${a.on?'Arcade':'Video break'}</h3><span class="muted">${lim}</span></div><div class="arc-grid">${cards}</div>`:'');
+  return boss+(cards?`<div class="shead"><h3>${a.on?'Arcade':'Video break'}</h3><span class="muted">${lim}</span></div><div class="arc-grid">${cards}</div>`:'');
 }
 ARC_ART.videos=`<rect width="320" height="140" fill="#1a1024"/><rect x="92" y="22" width="136" height="88" rx="12" fill="#2c1c3a" stroke="#ff6b6b" stroke-width="4"/><path d="M146 46l36 20-36 20z" fill="#ff6b6b"/><rect x="120" y="118" width="80" height="6" rx="3" fill="#4a3358"/>`;
 function videoCard(s){const c=vdCfg(),left=vdLeft(s);
@@ -3460,30 +3429,7 @@ function snakeGame(cv,s,done){
   raf=requestAnimationFrame(frame);
   return()=>{stopped=true;cleanup()};
 }
-let tick=null;
-function stopTick(){clearInterval(tick);tick=null}
-function nextQ(){
-  const g=ui.game,s=S(ui.sId);if(!g||!s)return;
-  g.q=genQuestion((C(s.classId)||{}).level);g.locked=false;g.picked=null;g.tEnd=Date.now()+MODES[g.mode].t*1000;
-  render();stopTick();
-  tick=setInterval(()=>{const b=document.getElementById('tbar');const f=Math.max(0,(g.tEnd-Date.now())/(MODES[g.mode].t*1000));if(b)b.style.width=f*100+'%';if(f<=0)answer(null)},100);
-}
-function grant(s,g,n){const give=Math.min(n,capLeft(s));if(give<n)g.capped=true;s.coins+=give;s.gCoins+=give;g.earned+=give}
-function answer(i){
-  const g=ui.game,s=S(ui.sId);if(!g||g.locked||g.over||!s)return;
-  stopTick();g.locked=true;g.picked=i;g.total++;s.answered=(s.answered||0)+1;
-  const ok=i!=null&&g.q.choices[i]===g.q.answer;g.lastOk=ok;
-  if(ok){g.correct++;s.correct=(s.correct||0)+1;g.streak++;g.best=Math.max(g.best,g.streak);const d=g.streak>=3?2:1;s.xp=(s.xp||0)+XP.correct;
-    g.hp=Math.max(0,g.hp-d);
-    grant(s,g,state.settings.games.perCorrect)}
-  else{g.streak=0;g.lives--}
-  render();
-  setTimeout(()=>{if(ui.game!==g)return;
-    if(g.hp<=0){g.over='win';s.wins=(s.wins||0)+1;grant(s,g,MODES[g.mode].bonus);save();render()}
-    else if(g.lives<=0){g.over='lose';save();render()}
-    else nextQ()},ok?650:1500);
-}
-function leaveGame(){ui.vids=false;if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.chess){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();if(ui.game){stopTick();ui.game=null;save()}}
+function leaveGame(){ui.vids=false;if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.chess){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();}
 
 /* ---------- modal + toast ---------- */
 // a window that is drawn again keeps its place
@@ -3715,10 +3661,6 @@ const A={
     const r=rollDrop(s);if(!r){toast('No items are in drops right now');return}save();
     const still=matchMedia('(prefers-reduced-motion:reduce)').matches;ui.drop={phase:still?'done':'open',...r};render();
     if(!still)setTimeout(()=>{if(ui.drop&&ui.drop.item===r.item){ui.drop.phase='done';if(ui.modal&&ui.modal.type==='drops')renderModal()}},950)},
-  gstart(d){stopTick();if(!MODES[d.v])return;
-    ui.game={mode:d.v,hp:MODES[d.v].hp,lives:3,streak:0,best:0,correct:0,total:0,earned:0,capped:false,over:null};nextQ()},
-  answer(d){answer(+d.v)},
-  gquit(){leaveGame();render()},
   arcInfo(d){ui.modal={type:'arcinfo',id:d.v};renderModal()},
   arcPlay(d){const s=S(ui.sId),a=state.settings.arcade,gm=ARCADE.find(x=>x.id===d.v);if(!s||!gm||a.off[gm.id]||s.coins<payCost(gm.id)||arcLeft(s)<=0)return;
     arcStop();s.coins-=payCost(gm.id);s.aPlays=(s.aPlays||0)+1;s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m};render()},
@@ -3754,13 +3696,12 @@ function wire(){
     if(typeof rlKey==='function'&&!/INPUT|SELECT/.test(ev.target.tagName)&&rlKey(ev))return;
     if(AR.flap&&(ev.key===' '||ev.key==='ArrowUp')){ev.preventDefault();AR.flap();return}
     if(ev.key==='Escape'&&ui.modal){ui.modal=null;renderModal();return}
-    if(ui.mode==='student'&&ui.sTab==='play'&&ui.game&&!ui.game.over&&'1234'.includes(ev.key)&&!/INPUT|SELECT/.test(ev.target.tagName))answer(+ev.key-1);
     if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('li-')&&store.kind!=='live')A.login();
     if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('ll-'))liveLogin();
   });
 }
 /* ============================================================ LIVE SITE (Firebase) */
-function liveBusy(){const a=document.activeElement;return(ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(ui.game&&!ui.game.over)||(typeof rlUI==='function'&&rlUI().b)||ui.modal||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
+function liveBusy(){const a=document.activeElement;return(ui.duel&&ui.duel.phase==='play')||(ui.arc&&ui.arc.phase==='play')||(typeof rlUI==='function'&&rlUI().b)||ui.modal||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
 // The teacher's message: kept in the teacher's settings, which every signed-in
 // student is already listening to, so it arrives within a second or two.
 const ANN={shown:null,mem:{}};

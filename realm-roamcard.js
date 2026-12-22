@@ -39,7 +39,7 @@ function rbCard(){if(!rbOpen())return'';const b='Boulderback';
 const rbTime=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=90?Math.round(s/60)+' min':s+' s'};
 function rbSay(s){const now=Date.now(),n=s.who.map(x=>x.split(' ')[0]);
   if(s.on==='beaten'||s.on==='gone')return`${s.on==='beaten'?'Beaten':'He got away'}. Back in ${rbTime(s.back-now)}`;
-  if(s.on==='fight')return n.length?`${n.length>3?n.slice(0,2).join(', ')+` and ${n.length-2} more`:n.join(n.length>2?', ':' and ')} ${n.length>1?'are':'is'} fighting him · ${rbTime(s.end-now)} left`:'In a fight';
+  if(s.on==='fight')return n.length?'Attackers: '+n.join(', '):'In a fight';
   const a=RBC.R.roamAt(RBC.R.ROAMERS.g,now+(s.skew||0));return a.meadow<0?`Walking to his next meadow · ${rbTime(a.left)}`:`In a meadow in ${RL_REG.g.n}`}
 // only the words and the bar change, so a click on the button is never lost
 function rbDraw(){const c=document.getElementById('rb-card');if(!c)return;const s=rbNow(),set=(k,t)=>{const e=c.querySelector(`[data-r="${k}"]`);if(e.textContent!==t)e.textContent=t};if(!s)return;
