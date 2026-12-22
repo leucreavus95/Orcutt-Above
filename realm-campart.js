@@ -280,7 +280,7 @@ Object.assign(YARD,{
     for(const[x,q,h]of[[8,-6.4,1.7],[7.3,-7,1.1],[-8.6,-.8,1.5]]){put('rock','peg','#4a4247',[x,h/2,q],[.55,h,.55]);s.c(x,q,.5)}},
   e1(K,O,s,z){const{put,at,rnd}=K;at();
     // one wagon still standing, heaped with coal
-    K.model('camp-wagons',[-5,0,4.6],[0,1.2,0],.8);s.c(-5,4.6,1.3);s.c(-5.2,3.6,1);
+    K.model('pc-cart',[-5,0,4.3],[0,1.2,0],1.5);s.c(-5,4.3,1.15);s.c(-5.3,3.4,.8);
     // heaps of ash, a rail and its sleepers under the road
     at();for(const[x,q,r]of[[5.6,-6.8,1.4],[-3.4,8.2,1.1],[3.6,7.8,.9]]){put('rock','dome','#8a7f7c',[x,0,q],[r,r*.5,r]);s.c(x,q,r*.7)}
     for(let i=0;i<13;i++)put('wood','box','#4a3a30',[.2+Math.sin(i*.4)*.3,.06,9.4-i*1.45],[2.2,.1,.34],[0,rnd(-.06,.06),0]);for(const q of[-.7,.7])for(let i=0;i<12;i++)if(i!==5||q>0)put('wood','box',IRON,[.2+q+Math.sin(i*.4+.2)*.3,.15,8.7-i*1.45],[.1,.1,1.5],[0,Math.cos(i*.4+.2)*-.08,0]);
@@ -340,7 +340,7 @@ Object.assign(YARD,{
     at();for(const[x,q]of[[-1.8,-2.6],[4.6,-3.6],[-3.9,-.6]]){O.crate(x,q);O.crate(x+.75,q+.15);O.crate(x+.3,q+.05,.8);s.c(x+.35,q+.05,.85)}put('wood','ring',GOLD,[8.2,1.3,-3.9],[1,1,1.4]);put('glass','drum','#d9f2ff',[8.2,1.3,-3.9],[.92,.07,.92],[Math.PI/2,0,0]);put('wood','box',DARK,[8.2,.2,-3.9],[1.2,.4,.4]);s.w(8.2,-3.9,2,.4,0)},
   l4(K,O,s,z){const{put,at,rnd}=K;at();
     // the organist's desk with three rows of keys
-    K.model('camp-organdesk',[2,0,-1.2],[0,.1,0],1);s.w(2,-1.2,2.7,1.3,.1);at();put('wood','box',WOOD,[2.1,.5,.5],[1.6,.12,.5]);
+    K.model('camp-organdesk',[2,0,-1.2],[0,.1,0],1);s.w(2,-1.2,2.7,1.3,.1);at();K.model('camp-choirbench',[2.1,0,.5],[0,.1,0],[.55,.8,.62]);
     // music stands knocked about, a bell on the floor, a tall drum
     for(const[x,q]of[[-3.4,-.6],[-2.2,-3.2],[6.6,3.4],[-8.6,4.4]]){at(x,q,rnd(3));put('wood','peg',GOLD,[0,.7,0],[.05,1.4,.05]);put('wood','box','#fbf7ea',[0,1.42,.05],[.75,.5,.04],[-.5,0,0]);put('wood','cone',GOLD,[0,.08,0],[.35,.16,.35]);s.c(x,q,.3,1)}
     at();for(const[x,q]of[[-6.4,.2],[7.6,-.9]]){put('wood','drum','#b5402f',[x,.85,q],[.85,1.7,.85]);put('stone','drum','#fbf3dd',[x,1.72,q],[.82,.06,.82]);for(const y of[.15,1.55])put('wood','drum',GOLD,[x,y,q],[.89,.12,.89]);s.c(x,q,.9)}
