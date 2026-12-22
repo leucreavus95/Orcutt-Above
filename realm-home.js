@@ -1,25 +1,25 @@
 /* ================================================================
    HOUSING ISLAND, the saving side: who owns which plot, upkeep and storage.
    The rules are in realm-plots.js, the land in realm-island.js, the 3D page is island3d.html.
-   A student's own part is in their Realm save: home = {plot, until, house, store}.
+   A student's own part is in their Realm save: home = {plot, until, house, store, own, put, plans, want}.
    What classmates may see is one document for each plot that is owned:
-     plots/{isle}_{plot}: {isle, classId, owner, sid, name, plot, house, until, t}
+     plots/{isle}_{plot}: {isle, classId, owner, sid, name, plot, house, items, until, t}   (items: the furniture, readRoom in realm-plots.js)
    isle is the island. Every class has its own (the class's id) until the teacher links it with
    another; linked classes hold the same isle on their class record, and share the plots.
    The document's name holds the plot, so a plot can never have two owners. Every step
    changes the save and the plot together (rlSafe in realm-market.js), or not at all.
    ================================================================ */
 const RLHM={open:false,list:[],on:'',st:'',un:null,busy:false,mod:null,load:null,wrap:null,f:null,news:'',told:''};
-const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221014'),import('./realm-island.js?v=202612221014')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
+const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221104'),import('./realm-island.js?v=202612221104')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
 // school breaks are kept as one flat list, from, to, from, to... The last "to" is 0 while the break is on
 const rlHmBreaks=()=>{const b=rlCfg().breaks||[],L=[];for(let i=0;i<b.length;i+=2)L.push([b[i],b[i+1]||null]);return L};
 const rlHmBreakOn=()=>{const b=rlHmBreaks();return!!b.length&&b.at(-1)[1]===null};
 // the teacher and the test student can go there before it is open to the class
 const rlHmMay=()=>{const c=rlCfg();return!!c.island||typeof isTeach==='function'&&isTeach()||!!c.tester&&c.tester===ui.sId};
-const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid},rlHmPath=(s,plot)=>'plots/'+rlHmIsle(s.classId)+'_'+plot;
+const rlHmPath=(s,plot)=>'plots/'+rlHmIsle(s.classId)+'_'+plot;
 
 /* ---------- the class's plots, always up to date ---------- */
-function rlHmGot(docs,old){RLHM.st='on';RLHM.list=docs.map(d=>d&&typeof d.plot==='string'&&d.sid?{plot:d.plot,sid:d.sid,cid:d.classId,isle:d.isle,name:d.name||'',house:d.house||null,until:+d.until||0}:null).filter(Boolean);
+function rlHmGot(docs,old){RLHM.st='on';RLHM.list=docs.map(d=>d&&typeof d.plot==='string'&&d.sid?{plot:d.plot,sid:d.sid,cid:d.classId,isle:d.isle,name:d.name||'',house:d.house||null,items:typeof d.items==='string'?d.items:'',until:+d.until||0}:null).filter(Boolean);
   rlHmPush();if(!old)rlHmCheck().catch(e=>console.warn('Housing island',e));if(ui.mode!=='student'&&document.getElementById('rl-hometeach'))render()}
 function rlHmStart(s){const key=store.kind+(s?s.id+rlHmIsle(s.classId):'teacher');if(RLHM.on===key)return;if(RLHM.un)RLHM.un();Object.assign(RLHM,{on:key,list:[],st:'wait',un:null,told:''});
   if(!rlMkLive()){if(store.kind==='local')setTimeout(()=>rlHmGot(Object.values(rlLocal.all('plots'))),0);else RLHM.st='off';return}
@@ -28,7 +28,7 @@ function rlHmStart(s){const key=store.kind+(s?s.id+rlHmIsle(s.classId):'teacher'
 // is this plot free again because nobody paid for two weeks?
 const rlHmLapsed=(d,now=Date.now())=>RLHM.mod.P.upkeep({plot:d.plot,until:d.until},now,rlHmBreaks()).lost;
 
-/* ---------- one step: buy a plot, pay, put up a house, take one out of storage, or tidy up ---------- */
+/* ---------- one step: buy a plot, pay, put up a house, take one out of storage, buy a blueprint, build furniture, place it, or tidy up ---------- */
 // '' when it is done and saved, or the reason why not
 async function rlHmStep(sid,kind,arg){
   if(RLHM.busy)return'One moment, still saving.';RLHM.busy=true;
@@ -36,7 +36,7 @@ async function rlHmStep(sid,kind,arg){
     if(kind==='buy'&&!plotOf(arg))return'That plot is not on this island.';
     const isle=rlHmIsle(s.classId),cls='classes/'+s.classId,paths=[...new Set([RLS.cache[sid].home.plot,kind==='buy'||kind==='moved'?arg:null])].filter(Boolean).map(id=>rlHmPath(s,id)).concat(cls);
     await rlSafe(sid,paths,(p,docs)=>{const h=p.home,w={},of=id=>'plots/'+isle+'_'+id,D=h.plot?docs[of(h.plot)]:null,mine=!!D&&D.sid===sid;let gone=false;if(docs[cls]&&(docs[cls].isle||s.classId)!==isle)throw rlMkErr('Your class has just moved to another island. Try again in a moment.');
-      const mark=()=>{w[of(h.plot)]={isle,classId:s.classId,name:s.name,owner:rlMkLive()?LIVE.owner:'',sid,plot:h.plot,house:h.house,until:h.until,t:now}};
+      const mark=()=>{w[of(h.plot)]={isle,classId:s.classId,name:s.name,owner:rlMkLive()?LIVE.owner:'',sid,plot:h.plot,house:h.house,items:h.put||'',until:h.until,t:now}};
       // the class was linked or unlinked, and this student's plot is another one of the same size now
       if(kind==='moved'){const d=docs[of(arg)];if(!d||d.sid!==sid)throw rlMkErr('fine');h.plot=arg;return w}
       // two unpaid weeks, or the teacher cleared the plot: everything on it goes to the storehouse
@@ -44,8 +44,10 @@ async function rlHmStep(sid,kind,arg){
       if(kind==='tidy'){if(!gone)throw rlMkErr('fine');return w}
       if(kind==='buy'){const q=plotOf(arg),d=docs[of(arg)],was=plotOf(h.plot);if(d&&d.sid!==sid&&!P.upkeep({plot:arg,until:d.until},now,brk).lost)throw rlMkErr('A classmate already has this plot.');
         must(P.buyPlot(p,h,q,now,brk,was));if(was)w[of(was.id)]=null;mark();return w}
+      if(kind==='plan'||kind==='make'){must((kind==='plan'?P.buyPlan:P.build)(p,h,arg));return w}
+      if(kind==='want'){if(h.want===arg)delete h.want;else{if(!P.plans(h).includes(arg))throw rlMkErr('You need the blueprint first.');h.want=arg;p.pin=null}return w}   // it stays the student's, whatever happens to the plot
       if(gone)throw rlMkErr('This plot is not yours any more. Your things are in the storehouse.');
-      must(kind==='pay'?P.payUpkeep(p,h,plotOf(h.plot),arg,now,brk):kind==='build'?P.buyHouse(p,h,plotOf(h.plot),arg):kind==='back'?P.fromStore(h,plotOf(h.plot),arg):'?');mark();return w});
+      must(kind==='pay'?P.payUpkeep(p,h,plotOf(h.plot),arg,now,brk):kind==='build'?P.buyHouse(p,h,plotOf(h.plot),arg):kind==='place'?P.arrange(h,arg):kind==='back'?P.fromStore(h,plotOf(h.plot),arg):'?');mark();return w});
     if(!rlMkLive())setTimeout(()=>rlHmGot(Object.values(rlLocal.all('plots'))),0);
     return''}
   catch(e){if(e.mk==='stale'){await rlMkStale(sid);return'You used the Realm in another tab or on another device. Try again.'}
@@ -62,8 +64,9 @@ function rlHmTell(t){if(RLHM.open){RLHM.news=t;rlHmPush()}else toast(t)}
 
 /* ---------- the island's page ---------- */
 function rlHmData(){const s=S(ui.sId),p=P_(),news=RLHM.news;RLHM.news='';
-  return{name:s.name,look:lookOf({...s.equip,pet:'pet-none'}),gold:p.gold,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,news,
-    plots:RLHM.list.filter(d=>d.isle===rlHmIsle(s.classId)&&(d.sid===s.id||!rlHmLapsed(d))).map(d=>({id:d.plot,house:d.house,mine:d.sid===s.id,name:d.name||'A student'}))}}
+  const res={};for(const F of Object.values(RLHM.mod.P.FURN))for(const[k]of F.need)res[k]??={n:RL_MAT[k].n,from:rlMatFrom(k),icon:rlMatIcon(k)};
+  return{name:s.name,mat:{...p.mat},store:{...p.store},res,look:lookOf({...s.equip,pet:'pet-none'}),gold:p.gold,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,news,
+    plots:RLHM.list.filter(d=>d.isle===rlHmIsle(s.classId)&&(d.sid===s.id||!rlHmLapsed(d))).map(d=>({id:d.plot,house:d.house,items:d.items,mine:d.sid===s.id,name:d.name||'A student'}))}}
 function rlHmPush(){try{const w=RLHM.f&&RLHM.f.contentWindow;if(w&&w.__islUpdate&&P_())w.__islUpdate(rlHmData())}catch(e){console.warn(e)}}
 async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
   if(!rlHmMay()){toast('The ferry is not sailing right now.');return}
@@ -81,6 +84,10 @@ const _sRealmH=sRealm;sRealm=function(s){return RLHM.open&&!rlPaused()&&RLS.cach
 const _rl3dSyncH=rl3dSync;rl3dSync=function(){if(RLHM.open){if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused()&&rlHmMay()){if(RL3.stop)RL3.stop();rlHmStart(S(ui.sId));rlHmMount();return}
     RLHM.open=false;if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused())return void setTimeout(render,0)}
   _rl3dSyncH()};
+/* the furniture whose materials a student is after, counted at the edge of the screen in the Realm world. It takes the place of a gear piece */
+const _rlTrackH=rlTrackHTML;rlTrackHTML=function(p){const k=p.home&&p.home.want;if(!k||p.pin||!rlHmMay())return _rlTrackH(p);if(!RLHM.mod){rlHmMods().then(()=>rlHudSync()).catch(()=>{});return''}const F=RLHM.mod.P.FURN[k];if(!F)return _rlTrackH(p);const ok=RLHM.mod.P.canBuild(p,p.home,k);
+  return`<div class="rlt${ok?' ready':''}" style="--sc:#b98a4e"><div class="rlt-h"><img src="models/realm/fur-${k}.webp" alt="" width="34" height="34"><b>${F.n}</b><button data-a="rlHmUnwant" title="Stop tracking" aria-label="Stop tracking">✕</button></div>${F.need.map(([m,n])=>rlTrackLine(p,{k:m,n})).join('')}${ok?'<p class="rlt-go">Ready! Build it in your house on the island</p>':`<div class="rlt-f"><span>Bag <b class="num">${rlBagUsed(p)}</b> of ${RL_BAG}</span></div>`}</div>`};
+REALM_ACTIONS.rlHmUnwant=()=>{const p=P_();delete p.home.want;rlSave(ui.sId);render()};
 /* the way there: a ferry sign in Orcutt Village (realm-gather.js) */
 const _rlBridgeH=rl3dBridge;rl3dBridge=function(){_rlBridgeH();window.__rlWorld.island=()=>rlHmGo()};
 const _rlDataH=rl3dData;rl3dData=function(){const d=_rlDataH(),s=S(ui.sId);if(s&&rlHmMay()){rlHmStart(s);d.gather.island=true}return d};
@@ -93,7 +100,7 @@ function rlHomeTeach(set){rlHmStart(null);if(!RLHM.mod)rlHmMods().then(()=>rende
   const rows=M?RLHM.list.map(d=>({d,q:M.I.PLOTS.find(q=>q.id===d.plot),s:S(d.sid),u:M.P.upkeep({plot:d.plot,until:d.until},Date.now(),rlHmBreaks())})).filter(x=>x.q&&!x.u.lost).sort((a,b)=>String(a.d.cid).localeCompare(b.d.cid)||a.d.plot.localeCompare(b.d.plot)):[];
   return`<div class="panel stack" id="rl-hometeach"><h3>Housing island</h3>${set('island','The island is open to students (you and the test student can always go)','bool')}
    <div class="row" style="align-items:center"><button class="btn" data-a="rlTBreak">${on?'End the school break':'Start a school break'}</button><span class="muted">${on?'Upkeep is paused for everyone.':'During a break, nobody owes upkeep and paid weeks don’t run down. Closing the island or the Realm does the same.'}</span></div>
-   ${L.length>1?`<h4 style="margin:0">Linked classes</h4><p class="muted">Linked classes share one island, and their students see each other. An island has ${M?M.I.PLOTS.length:48} plots.</p><div class="row" style="flex-wrap:wrap">${L.map(link).join('')}</div>`:''}
+   ${L.length>1?`<h4 style="margin:0">Linked classes</h4><p class="muted">Linked classes share one island and one trading stand, and their students see each other. An island has ${M?M.I.PLOTS.length:48} plots.</p><div class="row" style="flex-wrap:wrap">${L.map(link).join('')}</div>`:''}
    ${RLHM.st==='off'?'<p class="bad">The plots can’t be read. The database rules for the island may not be published yet.</p>':rows.length?`<div class="scroll"><table><thead><tr><th>Plot</th><th>Class</th><th>Student</th><th>House</th><th>Paid until</th><th></th></tr></thead><tbody>${rows.map(({d,q,s,u})=>`<tr><td><b>${esc(M.I.address(q))}</b></td><td>${esc((C(d.cid)||{name:''}).name)}</td><td>${s?esc(s.name):'<span class="muted">No longer in class</span>'}</td><td>${d.house&&M.P.HOMES[d.house]?M.P.HOMES[d.house].n:'—'}</td><td>${on?'Paused':u.late?'Owes '+rlPlural(u.owed,'week'):new Date(u.ends).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</td><td><button class="btn sm danger" data-a="rlTPlot" data-v="${esc(d.isle+'_'+d.plot)}">Clear</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nobody owns a plot yet.</p>'}</div>`}
 /* moves a class to another island, with everything its students have there. They keep the same spot, or get another plot of the same size.
    docs: both islands' plots by path. Returns the changes by path (null removes one), or null when they don't all fit */
@@ -106,7 +113,7 @@ async function rlHmLink(cid,to){if(RLHM.moving)return;const c=C(cid),from=rlHmIs
   try{if(rlMkLive())await LIVE.db.runTransaction(async T=>{const L=await Promise.all(paths.map(k=>T.get(LIVE.db.doc(k))));plan=rlHmPlan(Object.fromEntries(paths.map((k,i)=>[k,L[i].exists?L[i].data():null])),cid,from,to);if(!plan)throw full();
       for(const k in plan.w)if(plan.w[k])T.set(LIVE.db.doc(k),plan.w[k]);else T.delete(LIVE.db.doc(k));T.update(LIVE.db.doc('classes/'+cid),{isle:to})});
     else{const all=rlLocal.all('plots');plan=rlHmPlan(Object.fromEntries(paths.map(k=>[k,all[k.slice(6)]||null])),cid,from,to);if(!plan)throw full();for(const k in plan.w)if(plan.w[k])all[k.slice(6)]=plan.w[k];else delete all[k.slice(6)];rlLocal.put('plots',all)}
-    c.isle=to;save();if(!rlMkLive())rlHmGot(Object.values(rlLocal.all('plots')));return plan}
+    c.isle=to;save();if(!rlMkLive())rlHmGot(Object.values(rlLocal.all('plots')));await rlMkMove(cid,to).catch(e=>console.warn('Trading stand',e));return plan}
   finally{RLHM.moving=false}}
 async function rlHmClear(keys){if(!keys.length)return;if(rlMkLive())await Promise.all(keys.map(k=>LIVE.db.doc('plots/'+k).delete()));else{const all=rlLocal.all('plots');keys.forEach(k=>delete all[k]);rlLocal.put('plots',all);rlHmGot(Object.values(all))}}
 // "" is an island of its own: the class's own id, or a new one while other classes still use that
@@ -114,7 +121,7 @@ const rlHmOwn=cid=>state.classes.some(x=>x.id!==cid&&rlHmIsle(x.id)===cid)?cid+'
 // a removed student's plot goes back up for sale
 async function rlHmForget(sid){try{let keys;if(rlMkLive()){const q=await LIVE.db.collection('plots').where('owner','==',LIVE.owner).get();keys=q.docs.filter(d=>d.data().sid===sid).map(d=>d.id)}else{const all=rlLocal.all('plots');keys=Object.keys(all).filter(k=>all[k].sid===sid)}await rlHmClear(keys)}catch(e){console.warn('Housing island',e)}}
 REALM_TCHANGE.rlTLink=function(el){const c=C(el.dataset.k),to=el.value||rlHmOwn(c.id),L=state.classes.filter(x=>x!==c&&rlHmIsle(x.id)===to),n=RLHM.list.filter(d=>d.isle===rlHmIsle(c.id)&&((S(d.sid)||{}).classId||d.cid)===c.id).length;render();   // the menu shows the old choice until this is done
-  confirmBox(L.length?`Link ${c.name} with ${L.map(x=>x.name).join(', ')}?`:`Give ${c.name} its own island?`,(L.length?'They share one island and see each other’s names and houses. ':'It no longer shares an island with other classes. ')+(n?`${rlPlural(n,'plot')} from ${c.name} ${n===1?'moves':'move'} along with house and paid weeks. Where a spot is taken, the student gets another plot of the same size.`:'Nobody in this class has a plot yet.'),L.length?'Link them':'Separate them',()=>{
+  confirmBox(L.length?`Link ${c.name} with ${L.map(x=>x.name).join(', ')}?`:`Give ${c.name} its own island?`,(L.length?'They share one island, trade with each other, and see each other’s names and houses. ':'It no longer shares an island or trades with other classes. ')+(n?`${rlPlural(n,'plot')} from ${c.name} ${n===1?'moves':'move'} along with house and paid weeks. Where a spot is taken, the student gets another plot of the same size.`:'Nobody in this class has a plot yet.'),L.length?'Link them':'Separate them',()=>{
     rlHmLink(c.id,to).then(r=>{if(r)toast((L.length?'The classes are linked.':`${c.name} has its own island.`)+(r.other?` ${rlPlural(r.other,'student')} got another plot of the same size.`:''))},e=>{if(!e.mk)console.warn(e);toast(e.mk||'That did not go through. Try again.')}).then(render)})};
 function rlHmSetBreak(on){if(on===rlHmBreakOn())return;if(!state.settings.realm)state.settings.realm={};const b=[...(rlCfg().breaks||[])];if(on)b.push(Date.now(),0);else b[b.length-1]=Date.now();state.settings.realm.breaks=b}
 // while students can't get to the island they can't pay either, so closing it, or the Realm, stops the upkeep, and opening starts it again

@@ -11,7 +11,9 @@ export const FOE_SKIN={golem:{tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f
  specter:{pale:.6,tint:{t:'#0a4f5c',l:'#28408f',d:'#5a1f9a',s:'#3a5f86',a:'#5e3a10',any:'#33205c'}},
  // the wisp: tint is his stone, fire is his flame, his core and the light in the cracks
  wisp:{tint:{t:'#123440',l:'#2a3050',s:'#28405a',a:'#35241a',any:'#2a2a34'},fire:{t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200',any:'#ff6a12'}},
- owl:{pale:.6,tint:{g:'#1a7040',l:'#a3680a',d:'#7a28b4',s:'#1f5aa6',any:'#2a4a3a'}}};
+ owl:{pale:.6,tint:{g:'#1a7040',l:'#a3680a',d:'#7a28b4',s:'#1f5aa6',any:'#2a4a3a'}},
+ // the imp: his hide takes the color, his plates, horns and claws stay charcoal
+ imp:{pale:.55,plates:1,tint:{e:'#86120e',d:'#5a1c78',any:'#7a2216'}}};
 
 // a burning core in a stone shell: the "fire" piece glows, hottest where it faces you; the stone piece keeps its light and dark, and its pale cracks glow too
 function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey=()=>'fireshell'+(F?1:0);m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:stone};sh.uniforms.uFire={value:fire};
@@ -23,8 +25,8 @@ const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4
 export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return;
   const snow=E.snow&&E.snow[r],tint=new Color(c).multiplyScalar(dim);
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
-    if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};
+    if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};
     if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
       float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
-      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(uTint*min(pow(lum/uPale,1.5),2.2),diffuseColor.rgb,eye);${snow?SNOW:''}`)}})}
+      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 hide=uTint*min(pow(lum/uPale,1.5),2.2);${E.plates?'hide=mix(diffuseColor.rgb*.8+uTint*.05,hide+uTint*.06,smoothstep(.05,.16,lum));':''}diffuseColor.rgb=mix(hide,diffuseColor.rgb,eye);${snow?SNOW:''}`)}})}

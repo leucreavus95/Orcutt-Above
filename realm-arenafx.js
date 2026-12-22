@@ -544,8 +544,149 @@ async function brkLunge(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.ge
   rlArenaBack[uid]=(async()=>{await rlbDelay(850);if(!F.down(uid)&&unit.isConnected){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid)){F.idle(uid,.2);const s=fxSpot(uid);if(s)brkStay('dome',s,s.m*.72*K,{life:1.6,open:.42})}ring.style.visibility=unit.style.transition=unit.style.zIndex=''})();
   await rlbDelay(120);return true}
 
+/* ---------- Voltan: his arena page (lightning drawn in code) ---------- */
+// a jagged bolt with side branches. a, b: places, or functions that give one, so that it can stay on a moving gauntlet. w and amp in metres and shares of its length, m: pixels to the metre
+function voltBolt(a,b,m,{w=.05,life=.28,amp=.085,forks=2,hold=.05,delay=0,floor=false}={}){const at=p=>typeof p==='function'?p():p;let P=null,nx=0;
+  const jag=(p,q,n,k)=>{const dx=q.x-p.x,dy=q.y-p.y,O=[p];let s=0;for(let i=1;i<n;i++){const e=i/n;s=s*.45+vR(-1,1);const o=s*k*Math.pow(Math.sin(Math.PI*e),.6);O.push({x:p.x+dx*e-dy*o,y:p.y+dy*e+dx*o})}O.push(q);return O};
+  fxAdd(life,delay,(c,u,dt,t)=>{if(!P||t>=nx){const p=at(a),q=at(b);if(!p||!q)return;nx=t+hold;const L=Math.hypot(q.x-p.x,q.y-p.y),n=Math.max(4,Math.min(24,Math.round(L/m*10)));P=[[jag(p,q,n,amp*Math.min(1,1.1/Math.max(.3,L/m))**.5),1]];
+      for(let i=0;i<forks;i++){const s=P[0][0][1+Math.floor(Math.random()*(n-2))],r=Math.atan2(q.y-p.y,q.x-p.x)+vR(-1,1),l=L*vR(.12,.28);P.push([jag(s,{x:s.x+Math.cos(r)*l,y:s.y+Math.sin(r)*l},4,.16),.5])}}
+    const f=(u<.5?1:2-2*u)*vR(.75,1);c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineCap='round';
+    for(const[k,col,al]of[[2.4,'#0f4fd0',.42],[1.1,'#35a4ff',.75],[.42,'#e6fbff',1]])for(const[Q,s]of P){c.globalAlpha=f*al*(s<1?.7:1);c.strokeStyle=col;c.lineWidth=Math.max(.8,w*m*k*s);c.beginPath();Q.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke()}},null,floor)}
+const voltZap=(p,s,m,life=.17)=>fxGlow('volt',p,s*m,life);
+const voltSparks=(p,n,m,v=3)=>fxSparks('volt',p,n,m,{speed:v,life:.4,size:.055,up:.9,g:5});
+// arcs that run out over the ground from under q
+function voltCrackle(q,m,R=.8,n=5,life=.35){for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.35,.35),r=R*vR(.7,1.2)*m;voltBolt(q,{x:q.x+Math.cos(a)*r,y:q.y+Math.sin(a)*r*FX_FLAT},m,{w:.028,life:life*vR(.6,1.2),amp:.12,forks:1,floor:true})}}
+// Static: small arcs keep crawling over a charged target
+function voltStatic(q,life=2.6){for(let t=.05;t<life;t+=vR(.09,.21))fxLater(t,()=>{const p=()=>({x:q.x+vR(-.27,.27)*q.m,y:q.y-vR(.35,1.35)*q.m}),a=p(),b=p();voltBolt(a,{x:b.x,y:a.y+(b.y-a.y)*.5},q.m,{w:.024,life:.13,amp:.16,forks:0})})}
+// his way home: out of the last blow he turns, jogs straight back and turns to the enemy again, in one movement (his own clip, planned
+// step by step). x: how far along, z: metres to the side, h: how far he has turned, 10 times a second
+const VOLT_WAY={x:[0,0,.002,.011,.035,.074,.122,.173,.225,.276,.327,.378,.429,.48,.531,.582,.633,.684,.735,.786,.837,.887,.932,.967,.988,.998,1,1,1,1,1],z:[0,0,-.001,-.009,-.039,-.069,-.057,-.021,-.003,0,0,0,0,0,0,0,0,0,0,0,0,.003,.021,.043,.024,.004,0,0,0,0,0],h:[0,.041,.27,.733,1.366,2.042,2.62,2.991,3.132,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.142,3.186,3.399,3.818,4.395,5.03,5.607,6.026,6.239,6.283,6.283,6.283,6.283]};
+async function voltHome(u,name,p,to,face,ring){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
+  const T=3.05,sp=vSp(),W=VOLT_WAY,n=W.x.length-1,at=(L,t)=>{const x=Math.min(n-.001,Math.max(0,t*10)),i=Math.floor(x);return L[i]+(L[i+1]-L[i])*(x-i)},dx=p[0]-to[0],dz=p[1]-to[1],l=Math.hypot(dx,dz)||1,o0=bhSee(...p),
+    // where he looks: from the way he struck, over the line home, to the way he stands. The clip's own turn comes on top
+    way=bhAngle(p,to),a1=bhWrap(way-face),a2=bhWrap(bhHome(u.side)-way),turn=t=>face+a1*fxEase(Math.min(1,t/.8))+a2*fxEase(Math.min(1,Math.max(0,(t-1.9)/1)))-at(W.h,t),
+    place=t=>{const k=at(W.x,t),z=at(W.z,t)*M_;return[to[0]+dx*k-dz/l*-z,to[1]+dz*k+dx/l*-z]};
+  F.loop(uid,'home_'+name+(l/M_>5.35?2:1),1);
+  const K=Array.from({length:31},(_,i)=>{const o=bhSee(...place(T*i/30));return{transform:`translate(${(o.x-o0.x).toFixed(1)}px,${(o.y-o0.y).toFixed(1)}px) scale(${(o.k/o0.k).toFixed(3)})`}}),old=A.runs||[];
+  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(K,{duration:T*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
+  unit.style.transition=`z-index ${T/sp}s linear`;unit.style.zIndex='';let on=true;
+  fxAdd(T,0,(c,k,dt,t)=>{if(!on||F.down(uid))return;A.turn=A.want=turn(t);const q=place(t);A.way={p:q,q,t0:0,ms:1}});
+  await rlbDelay(T*1000);on=false;A.turn=A.want=bhHome(u.side);bhRest(uid);if(!F.down(uid))F.idle(uid,.25);ring.style.visibility=unit.style.transition=unit.style.zIndex=''}
+// Thunderclap Fist: he runs in with his right gauntlet loading and drives it into the target, which stays charged with Static
+async function voltFist(u,e,st,after){const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],d0=fxDir(u),p=A&&[A.x,A.z],ring=document.querySelector('#rlu-'+uid+' .rlb-ring');
+  const R=await fxRunIn(u,e.t[0],0,{reach:1.06,lead:.44,early:.2});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],g=fxHand(uid,d)||fxAt(q,d,-.27,.74),h=fxAt(q,d,-.2,.74);
+  voltZap(h,1.7*K,m,.2);fxRing(q,1.2*K,.45,'#7fd0ff',m);voltSparks(h,[18,22,26][st],m,3.4);for(let i=0;i<5;i++){const a=i/5*6.283+vR(-.3,.3);voltBolt(g,{x:h.x+Math.cos(a)*.6*m,y:h.y+Math.sin(a)*.6*m},m,{w:.05,life:.26,amp:.1})}
+  voltCrackle(q,m,.9*K,6);rlbShake(true);if(fxAfter(after,q.uid,'static'))fxLater(.2,()=>voltStatic(q));
+  const to=A.way?A.way.p:p,face=A.want;rlArenaBack[uid]=(async()=>{await rlbDelay(240);await voltHome(u,'fist',p,to,face,ring)})();await rlbDelay(90);return true}
+// Chain Arc: he slams his gauntlets together, drives both forward, and lightning jumps from enemy to enemy, in the order in which it hurts them
+async function voltChain(u,e,st,after){const uid=u.uid,T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),a=fxSpot(uid),lead=.92;if(!T.length||!a)return false;const m=a.m,K=[1,1.09,1.19][st];RlFig3d.move(uid,1,lead);
+  const l=()=>fxHand(uid,d,true),r=()=>fxHand(uid,d),mid=()=>{const p=l(),q=r();return p&&q?fxMix(p,q,.5):{x:a.x,y:a.y-.95*m}};
+  fxLater(.5,()=>{const p=mid();voltZap(p,1.3*K,m);voltSparks(p,14,m,2.6);rlbShake(false)});for(let t=.62;t<.9;t+=.05)fxLater(t,()=>voltBolt(l,r,m,{w:.045,life:.09,amp:.16,forks:1}));
+  await rlbDelay(lead*1000);let from=mid();voltZap(from,1.5*K,m);rlbShake(false);
+  // the damage numbers follow each other at the same pace as the jumps
+  T.forEach((q,i)=>fxLater(i*.15,()=>{const o={x:q.x,y:q.y-.92*q.m},same=Math.hypot(o.x-from.x,o.y-from.y)<.3*q.m,b=same?{x:o.x+vR(-.3,.3)*q.m,y:o.y-1.1*q.m}:from;
+    voltBolt(b,o,q.m,{w:.1*K,life:.42,amp:.075,forks:3});voltBolt(b,o,q.m,{w:.045*K,life:.36,amp:.12});voltZap(o,1.3*K,q.m,.2);voltSparks(o,12,q.m,2.6);voltCrackle(q,q.m,.6*K,4);from=o;if(T.findIndex(x=>x.uid===q.uid)===i&&fxAfter(after,q.uid,'static'))fxLater(.25,()=>voltStatic(q))}));
+  await rlbDelay(100);return true}
+// Stormstep: he streaks to the target on a rail of lightning, strikes left, right and upward, and a bolt from the sky ends it. Back on his spot, arcs run up his legs
+async function voltStorm(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
+  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.03*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],go=bhAngle(p,to),
+    lead=1.36,t0=.46,D=.42,ease=k=>k*k*(3-2*k),at=k=>{const o=bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,k:o.k/o0.k}},m=q.m;
+  ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;F.move(uid,2,lead);
+  // arcs gather round his feet
+  for(let s=.1;s<t0;s+=.05)fxLater(s,()=>{const r=vR(0,6.283);voltBolt({x:a.x+Math.cos(r)*.75*a.m,y:a.y+Math.sin(r)*.75*a.m*FX_FLAT},{x:a.x+vR(-.1,.1)*a.m,y:a.y-.12*a.m},a.m,{w:.026,life:.12,amp:.13,forks:0})});
+  await rlbDelay(t0*1000);if(!unit.isConnected)return true;
+  const old=A.runs||[],Q=Array.from({length:15},(_,i)=>{const o=at(ease(i/14));return{transform:`translate(${(o.x-a.x).toFixed(1)}px,${(o.y-a.y).toFixed(1)}px) scale(${o.k.toFixed(3)})`}});
+  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Q,{duration:D*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
+  A.way={p,q:to,t0:performance.now(),ms:D*1000/sp};fxDepth(unit,q.uid,D);fxRing(a,1.1*K,.4,'#7fd0ff',a.m);voltSparks(a,14,a.m,2.6);rlbShake(false);let tk=0;
+  fxAdd(D,0,(c,k,dt)=>{tk-=dt;if(tk>0)return;tk=.035;const o=at(ease(k)),b=at(Math.max(0,ease(k)-.28)),n=a.m*o.k;for(const y of[.03,.1])voltBolt({x:b.x+vR(-.16,.16)*n,y:b.y-y*n},{x:o.x+vR(-.1,.1)*n,y:o.y-y*n},n,{w:.04,life:.16,amp:.06,forks:1,floor:true});voltBolt({x:b.x,y:b.y-vR(.3,.8)*n},{x:o.x,y:o.y-vR(.5,.75)*n},n,{w:.035,life:.1,amp:.08,forks:0})});
+  await rlbDelay((.92-t0)*1000);if(!unit.isConnected)return true;A.want=face;A.way={p:to,q:to,t0:0,ms:1};bhAim(d,face,t);
+  const jab=()=>{const h=fxAt(q,d,-.2,.68);voltZap(h,1.1*K,m,.15);voltSparks(h,10,m,2.8);for(let i=0;i<2;i++)voltBolt(h,{x:h.x+vR(-.5,.5)*m,y:h.y+vR(-.5,.4)*m},m,{w:.04,life:.18});rlbShake(false)};
+  jab();await rlbDelay(180);jab();await rlbDelay(260);
+  // the bolt from the sky
+  const c1=fxAt(q,d,-.1,1.15),sky={x:c1.x+vR(-.35,.35)*m,y:Math.min(-20,c1.y-4*m)};voltBolt(sky,c1,m,{w:.17*K,life:.34,amp:.05,forks:5,hold:.06});voltBolt(sky,{x:q.x,y:q.y-.1*m},m,{w:.08*K,life:.3,amp:.07,forks:3});
+  voltZap({x:q.x,y:q.y-.9*m},2.4*K,m,.24);fxRing(q,1.9*K,.55,'#7fd0ff',m);voltSparks({x:q.x,y:q.y-.9*m},[26,30,34][st],m,3.8);voltCrackle(q,m,1.3*K,8,.45);rlbShake(true);
+  rlArenaBack[uid]=(async()=>{await rlbDelay(240);await voltHome(u,'storm',p,to,face,ring);
+    if(!F.down(uid)&&unit.isConnected){const s=fxSpot(uid);if(s){fxRing(s,.8,.45,'#7fd0ff',s.m);for(let i=0;i<14;i++)fxLater(i*.09,()=>{const r=vR(0,6.283),n=s.m;voltBolt({x:s.x+Math.cos(r)*.3*n,y:s.y+Math.sin(r)*.3*n*FX_FLAT},{x:s.x+Math.cos(r+1.2)*.24*n,y:s.y-vR(.45,.85)*n},n,{w:.026,life:.14,amp:.13,forks:0})})}}})();
+  await rlbDelay(110);return true}
+
+/* ---------- Lysa: her arena page. Her glass was filmed there (realm-fx3.js); she casts everything from her own spot ---------- */
+fxDot('amber',[[0,'rgba(255,246,222,1)'],[.22,'rgba(255,200,110,.8)'],[.58,'rgba(245,130,30,.26)'],[1,'rgba(160,60,0,0)']]);
+// a four-pointed glint
+(function(){const c=FX_DOT.star=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);
+  for(const[a,l,w]of[[0,62,5],[1.571,62,5],[.785,30,3.5],[-.785,30,3.5]]){x.save();x.rotate(a);const g=x.createLinearGradient(-l,0,l,0);g.addColorStop(0,'rgba(255,190,90,0)');g.addColorStop(.5,'rgba(255,250,235,1)');g.addColorStop(1,'rgba(255,190,90,0)');x.fillStyle=g;x.beginPath();x.moveTo(-l,0);for(const[u,v]of[[0,w],[l,0],[0,-w],[-l,0]])x.quadraticCurveTo(0,(v||(u>0?w:-w))*.6,u,v);x.fill();x.restore()}})();
+const lysAt=p=>typeof p==='function'?p():p;
+// p may be a place, or a function that gives one, so that the light stays on her lens. s in metres
+const lysGlint=(p,s,m,life=.26)=>fxAdd(life,0,(c,u)=>{const o=lysAt(p);if(!o)return;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.star,o.x,o.y,s*m*Math.sin(Math.PI*Math.min(1,u*.85+.15)),{r:.8*u})});
+const lysHalo=(p,s,m,life=.3,hold)=>fxAdd(life,0,(c,u)=>{const o=lysAt(p);if(!o)return;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.amber,o.x,o.y,s*m*(hold?Math.min(1,u*3):.5+.7*u),{a:hold?Math.min(1,(1-u)*4):Math.pow(1-u,1.4)})});
+// splinters of glass that fly, drop and land. sp: metres a second, r: how far apart they start, dx: extra speed away along (vx, vy)
+function lysChips(p,n,m,{sp=2,size=.06,r=.12,floor,push,life=[.6,1]}={}){for(let i=0;i<n;i++){const a=vR(0,6.283),v=vR(.35,1)*sp*m;fxBit('glass-bit#'+Math.floor(vR(0,12)),{x:p.x+vR(-r,r)*m,y:p.y+vR(-r,r)*m},vR(.5,1.4)*size*3.8*m,{vx:Math.cos(a)*v+(push?push.x*v:0),vy:Math.sin(a)*v*.7-.45*v+(push?push.y*v:0),g:6.5,m,life:vR(...life),spin:vR(-9,9),r:a,floor})}}
+// warm motes that run together into a point
+function lysGather(p,n,m,life,R=.7){for(let i=0;i<n;i++){const a=vR(0,6.283),r=R*vR(.55,1);fxAdd(life*.3+.06,i/n*life*.7,(c,u)=>{const o=lysAt(p);if(!o)return;const e=1-u,b=a+e*2.4;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.amber,o.x+Math.cos(b)*r*e*m,o.y+Math.sin(b)*r*e*m,(.07+.1*e)*m,{a:Math.min(1,u*3)})})}}
+// a cone of light from a to b, r0 and r1 pixels wide at its ends
+function lysBeam(a,b,r0,r1,life,pw=1){fxAdd(life,0,(c,u,dt,t)=>{const p=lysAt(a),q=lysAt(b);if(!p||!q)return;const dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,k=pw*Math.min(1,u*6)*Math.min(1,(1-u)*5);
+  for(const[w,al]of[[1,.2],[.74,.2],[.48,.22],[.24,.26]]){const s=w*(1+.04*Math.sin(t*11+w*9)),g=c.createLinearGradient(p.x,p.y,q.x,q.y);g.addColorStop(0,'rgba(255,205,120,1)');g.addColorStop(1,'rgba(255,150,50,.5)');c.globalAlpha=al*k;c.fillStyle=g;c.beginPath();c.moveTo(p.x+nx*r0*s,p.y+ny*r0*s);c.lineTo(q.x+nx*r1*s,q.y+ny*r1*s);c.lineTo(q.x-nx*r1*s,q.y-ny*r1*s);c.lineTo(p.x-nx*r0*s,p.y-ny*r0*s);c.fill()}})}
+// splinters stay in a target whose armor is broken
+function lysSplinters(q,life=2.4){const L=Array.from({length:7},(_,i)=>{const a=i*2.4;return[Math.cos(a)*.27,.66+(i%4)*.17+Math.sin(a)*.06,Math.cos(a)*.95]});fxAdd(life,0,(c,u,dt,t)=>{if(RlFig3d.down(q.uid))return;for(const[x,y,r]of L)fx3Draw(c,'glass-bit#5',0,{x:q.x+x*q.m,y:q.y-y*q.m},.13*q.m,{r:r-.5,a:Math.min(1,(life-t)*2)})})}
+const lysLens=(uid,d)=>()=>fxHand(uid,d),lysK=[1,1.09,1.19];
+
+// Shardline: light gathers in front of the lens and melts into a spear of glass, which shoots through the target
+async function lysShard(u,e,st){const uid=u.uid,q=fxSpot(e.t[0]),a=fxSpot(uid);if(!q||!a)return false;const d=fxDir(u),m=q.m,K=lysK[st],lead=.78,lens=lysLens(uid,d),end=fxAt(q,d,-.05,.8);
+  // the spear hangs a little before the lens, pointing at the target. From behind her it is seen shortened
+  const way=()=>{const p=lens();if(!p)return null;const dx=end.x-p.x,dy=end.y-p.y,l=Math.hypot(dx,dy)||1;return{p,x:dx/l,y:dy/l,r:Math.atan2(dy,dx),l}},tip=()=>{const w=way();return w&&{x:w.p.x+w.x*.24*a.m,y:w.p.y+w.y*.24*a.m}};
+  RlFig3d.move(uid,0,lead);lysGather(tip,24,a.m,.55);lysHalo(lens,.75,a.m,lead,1);
+  const spear=(c,p,r,s,t)=>fx3Draw(c,'glass-spear#'+Math.floor(t*16)%6,0,p,s,{r,tall:1});
+  fxAdd(lead-.12,.12,(c,k,dt,t)=>{const w=way();if(!w)return;const g=1-Math.pow(1-Math.min(1,t/.5),3);spear(c,{x:w.p.x+w.x*.3*a.m,y:w.p.y+w.y*.3*a.m},w.r,.8*a.m*K*g,t)});
+  await rlbDelay(lead*1000);const w=way();if(!w)return true;const from={x:w.p.x+w.x*.3*a.m,y:w.p.y+w.y*.3*a.m},T=.2,D={x:w.x,y:w.y};lysGlint(from,1.2*K,a.m,.2);lysHalo(from,1.3,a.m,.2);lysChips(from,6,a.m,{sp:1.6,size:.04,push:D});rlbShake(false);
+  // it flies, with a ribbon of light behind it
+  fxAdd(T+.16,0,(c,k,dt,t)=>{const f=Math.min(1,t/T),p=fxMix(from,end,f),b=fxMix(from,end,Math.max(0,f-.75)),al=t>T?1-(t-T)/.16:1,g=c.createLinearGradient(b.x,b.y,p.x,p.y);g.addColorStop(0,'rgba(255,115,18,0)');g.addColorStop(1,'rgba(255,215,150,1)');c.globalCompositeOperation='lighter';c.strokeStyle=g;c.lineCap='round';for(const[n,o]of[[.13,.35],[.045,.9]]){c.globalAlpha=al*o;c.lineWidth=n*m;c.beginPath();c.moveTo(b.x,b.y);c.lineTo(p.x,p.y);c.stroke()}});
+  fxAdd(T,0,(c,k,dt,t)=>{const p=fxMix(from,end,k);spear(c,p,w.r,(.8*a.m+(.85*m-.8*a.m)*k)*K,t)});
+  await rlbDelay(T*1000);lysGlint(fxAt(q,d,-.2,.82),1.7*K,m,.24);lysHalo(end,1.8*K,m,.22);lysChips(end,[16,20,24][st],m,{sp:2.6,floor:q.y});lysChips(end,10,m,{sp:3,size:.045,push:D,floor:q.y});rlbShake(true);
+  // it stays stuck in the target for a moment, then bursts
+  const hold=1.1;fxAdd(hold,0,()=>{},()=>{if(!rlUI().b)return;lysGlint(end,.9,m);lysChips(end,18,m,{sp:1.7,floor:q.y})});fxAdd(hold,0,(c,k,dt,t)=>fx3Draw(c,'glass-spear#1',0,{x:end.x-D.x*.12*m,y:end.y-D.y*.12*m},.85*m*K,{r:w.r+.05*Math.exp(-t*7)*Math.sin(t*60)}));
+  await rlbDelay(60);return true}
+
+// Prism Snare: a cone of light, six panes of glass that slide up round the target, and a turn of her lens that shuts the lid. Light comes out of it as a rainbow
+async function lysSnare(u,e,st){const uid=u.uid,q=fxSpot(e.t[0]),a=fxSpot(uid);if(!q||!a)return false;const d=fxDir(u),m=q.m,K=lysK[st],lead=1.18,lens=lysLens(uid,d),mid=fxAt(q,d,0,.8),S=1.12*(1+(K-1)*.5),wide=1.35,stay=lead-.56+1.9;
+  RlFig3d.move(uid,1,lead);fxLater(.38,()=>{lysGlint(lens,.9,a.m,.3);lysBeam(lens,mid,.17*a.m,.44*m,.9,.8)});
+  fxLater(.56,()=>{lysChips(q,10,m,{sp:1.2,size:.045,r:.4,floor:q.y+.1*m});let gone=false;
+    fxAdd(stay,0,(c,k,dt,t)=>{const lock=lead-.56;if(t>lock+.35&&!gone&&RlFig3d.down(q.uid)){gone=true;burst()}if(gone)return;const f=t<lock?Math.min(7,Math.floor(t/.083)):8+Math.floor((t-lock)*10)%12;const box=a=>{c.save();c.translate(q.x,q.y);c.scale(wide,1);fx3Draw(c,'glass-prism#'+f,0,{x:0,y:0},m*S,{a});c.restore()};box(1);
+      if(t>=lock&&t<lock+.28){c.globalCompositeOperation='lighter';box(.9*(1-(t-lock)/.28))}},()=>{if(!gone)burst()})});
+  const burst=()=>{if(!rlUI().b)return;for(const y of[.3,.75,1.2,1.6])lysChips({x:q.x,y:q.y-y*m},9,m,{sp:1.7,size:.08,r:.35,floor:q.y+.08*m});lysGlint(fxAt(q,d,0,.9),1.1,m)};
+  await rlbDelay(lead*1000);lysGlint(fxAt(q,d,0,1.9*S),1.3*K,m,.4);lysHalo(mid,2.2*K,m,.3);lysGlint(lens,1.1,a.m,.25);
+  // the rainbow lies on the floor behind the target, on the way the light went
+  const P=(x,z)=>fxAt(q,d,x,0,z),B=['#ff3b30','#ff9500','#ffe14a','#4cd964','#32c8ff','#3f6bff','#a34bff'];fxAdd(1.1,0,(c,k)=>{const o=P(.3,0),f=P(2.3,0),g=c.createRadialGradient(o.x,o.y,0,o.x,o.y,Math.max(1,Math.hypot(P(2.3,.9).x-o.x,P(2.3,.9).y-o.y)));g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');const al=.8*Math.min(1,k*7)*(1-k);
+    B.forEach((col,i)=>{const z=i/7-.5,w=1/7+.02,p=[P(.3,z*.4),P(2.2,z*1.7),P(2.2,(z+w)*1.7),P(.3,(z+w)*.4)],l=c.createLinearGradient(o.x,o.y,f.x,f.y);l.addColorStop(0,col);l.addColorStop(1,col+'00');c.globalAlpha=al;c.fillStyle=l;c.beginPath();p.forEach((v,j)=>j?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.fill()})},null,true);
+  rlbShake(true);await rlbDelay(110);return true}
+
+// Glassfall: her light grows into one long stained window over the whole enemy row, with a rose above every enemy. It cracks, breaks and falls on all of them at once
+async function lysFall(u,e,st,after){const uid=u.uid,T=[...new Set(e.t)].map(fxSpot).filter(Boolean),a=fxSpot(uid);if(!T.length||!a)return false;const d=fxDir(u),K=lysK[st],lead=1.52,drop=.27,lens=lysLens(uid,d),R=fxRow(T),m=R.m;
+  // the window's cells follow the places in the row. It hangs over the row, its far edge higher, so that the viewer always looks up at the picture
+  const X=T.map(q=>q.x).sort((x,y)=>x-y),gap=Math.min(2.7*m,...X.slice(1).map((x,i)=>Math.max(.8*m,x-X[i]))),one=T.length<2,W=one?2.26*m:gap,n=one?1:Math.round((R.b.x-R.a.x)/W)+1,H=Math.max(1.5,Math.min(2.2,W/m))*.93*m*.95,top=R.y-Math.min(2.45*m,R.y-H*.5-8),L=W*n,cx=R.x,sl=one?0:(R.b.y-R.a.y)/Math.max(1,R.b.x-R.a.x);
+  const at=(x,y)=>({x:cx+x,y:top+y+x*sl}),roses=T.map(q=>q.x-cx);
+  const cell=(c,pic,x,h)=>{const F=fx3Frame(pic,0);if(F)c.drawImage(F.im,F.x,F.y,F.w,F.h,x-W/2-.5,-h/2,W+1,h)};
+  // melting outward from the middle: ext is how far it has come. sq: flattened, for its light on the floor
+  const window=(c,pic,y,h,ext,al,edge)=>{c.save();c.transform(1,sl,0,1,cx,y);c.globalAlpha=al;const r=Math.min(.3*m,h/2),x0=Math.max(-L/2,-ext),w=2*Math.min(L/2,ext);if(w<2){c.restore();return}
+    c.save();c.beginPath();c.roundRect(-L/2,-h/2,L,h,r);c.clip();c.beginPath();c.rect(x0,-h/2,w,h);c.clip();for(let i=0;i<n;i++)cell(c,pic,(i-(n-1)/2)*W,h);
+    if(edge){if(ext<L/2){c.globalCompositeOperation='lighter';for(const s of[-1,1]){const g=c.createLinearGradient(s*ext,0,s*(ext-.45*m),0);g.addColorStop(0,'rgba(255,225,150,1)');g.addColorStop(1,'rgba(255,140,40,0)');c.fillStyle=g;c.fillRect(s>0?ext-.45*m:-ext,-h/2,.45*m,h)}}
+      c.globalCompositeOperation='source-over';c.strokeStyle='#4a4240';c.lineWidth=.11*m;c.beginPath();c.roundRect(-L/2,-h/2,L,h,r);c.stroke()}
+    c.restore();c.restore()};
+  // her window hangs where the skill's name is shown: the name first, then it makes room
+  await rlbDelay(500);RlFig3d.move(uid,2,lead);lysGather(lens,18,a.m,.5,.8);fxLater(.55,()=>document.querySelectorAll('.rlb-ult').forEach(f=>f.classList.add('bye')));
+  fxLater(.62,()=>{lysGlint(lens,1.3,a.m,.3);lysBeam(lens,at(0,0),.17*a.m,.12*m,.78,1);lysHalo(at(0,0),1.6,m,.3)});
+  fxAdd(lead-.64,.64,(c,k,dt,t)=>{const g=fxEase(Math.min(1,t/.6)),cr=t>.7?1:0;window(c,'glass-pane#'+cr,top+.02*m*Math.sin(t*3),H,g*L/2+1,.94,true)});
+  fxAdd(lead-.64+.3,.64,(c,k,dt,t)=>{c.globalCompositeOperation='lighter';window(c,'glass-light',R.y,H*.62,fxEase(Math.min(1,t/.6))*L/2+1,.42*Math.min(1,(lead-.34-t)/.3))},null,true);
+  fxLater(1.34,()=>{roses.forEach(x=>lysGlint(at(x,0),1.1,m,.2));rlbShake(false)});
+  await rlbDelay(lead*1000);
+  for(const x of roses){lysGlint(at(x,0),1.7*K,m,.22);lysHalo(at(x,0),2.2,m,.25)}
+  // big pieces fly at the enemies and all arrive together; the rest of the window rains down
+  T.forEach((q,i)=>{for(let j=0;j<9;j++){const s=at(roses[i]+vR(-.4,.4)*W,vR(-.4,.4)*H),b={x:q.x+vR(-.25,.25)*m,y:q.y-vR(.3,1.2)*m},r=Math.atan2(b.y-s.y,b.x-s.x),z=vR(.2,.34)*m,f='glass-bit#'+(j%2?1:5);fxAdd(drop,0,(c,k)=>{const p=fxMix(s,b,k*k*.55+k*.45);fx3Draw(c,f,0,p,z*.8,{r:r+(j%2?-1.05:1.05)})})}});
+  for(let i=0,N=Math.min(70,Math.round(L/m*8));i<N;i++)fxBit('glass-bit#'+i%12,at(vR(-.5,.5)*L,vR(-.5,.5)*H),vR(.22,.5)*m,{vx:vR(-.5,.5)*m,vy:vR(1,3.6)*m,g:9,m,life:vR(.8,1.3),spin:vR(-9,9),floor:R.y+vR(-.15,.3)*m});
+  await rlbDelay(drop*1000);
+  for(const q of T){const p={x:q.x,y:q.y-.95*q.m};lysChips(p,[14,17,20][st],q.m,{sp:2.4,size:.065,r:.3,floor:q.y+.05*q.m});lysGlint({x:p.x,y:p.y-.2*q.m},1.3*K,q.m,.25);lysHalo(p,1.5*K,q.m,.22);if(fxAfter(after,q.uid,'defBreak'))lysSplinters(q)}
+  rlbShake(true);await rlbDelay(70);return true}
+
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
