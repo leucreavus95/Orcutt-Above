@@ -141,9 +141,9 @@ const WEAR=[
 const SKIN3=[['#f4cdb2','Fair'],['#e9b892','Light'],['#d39c70','Tan'],['#c08a5c','Olive'],['#a87047','Golden brown'],['#8a5636','Brown'],['#6b4029','Deep brown'],['#4c2d20','Dark']];
 const HAIRC=['#1c1a1f','#4a2f1d','#8a5a2b','#d9b36a','#c0392b','#e8e4dc','#3d6bff','#ff5fa2','#38d39f','#8e3b1f','#8a8d94','#f1e2b0','#7a3cff','#ff8a1f','#1fb5c9','#c3b4ff'];
 const EYEC=['#5a3a22','#2b1a10','#7a6a2a','#3f7a4a','#3f6fae','#6f7d8a','#b8741a','#6a4bb0','#2f8f8a','#9aa7b4'];
-const LOOK3={hair:{A:'Short crop',B:'Side part',C:'Curly',D:'Long',E:'High ponytail',F:'Braids','':'None'},eyes:{A:'Friendly',B:'Determined',C:'Calm',D:'Curious',E:'Confident',F:'Cheerful'},brows:{A:'Soft',B:'Strong',C:'Straight',D:'Raised',E:'Sharp',F:'Curved'},nose:{A:'Round',B:'Straight',C:'Broad',D:'Small',E:'Slim',F:'Soft'},mouth:{A:'Smile',B:'Firm',C:'Level',D:'Surprised',E:'Smirk',F:'Big smile'}};
+const LOOK3={hair:{A:'Short crop',B:'Side part',C:'Curly',D:'Long',E:'High ponytail',F:'Braids',G:'Buzz cut',H:'Bob',I:'Top bun',J:'Space buns',K:'Pigtails',L:'Cornrows',M:'Spiky',N:'Mohawk',O:'Short locs',P:'Flat top',Q:'Long waves',R:'Afro puffs','':'None'},eyes:{A:'Friendly',B:'Determined',C:'Calm',D:'Curious',E:'Confident',F:'Cheerful'},brows:{A:'Soft',B:'Strong',C:'Straight',D:'Raised',E:'Sharp',F:'Curved'},nose:{A:'Round',B:'Straight',C:'Broad',D:'Small',E:'Slim',F:'Soft'},mouth:{A:'Smile',B:'Firm',C:'Level',D:'Surprised',E:'Smirk',F:'Big smile'}};
 // students who made a look on the old flat avatar get the closest 3D one, until they change it themselves
-const FROM2D={skin:[0,0,1,2,3,4,5,5,6,7],hair:'ABCCDEF'.split('').concat(['','D','A','E','D','A','F','A','A','B','E','E','D','D','B','F','B','B','F','B','D','B','C']),eyes:'AFCEEDCEAB',brows:'ABFFCBACE',nose:'DBCBAE',mouth:'CAEFBCFDAFBCCE'};
+const FROM2D={skin:[0,0,1,2,3,4,5,5,6,7],hair:[...'GBCCDIF','',...'DGEHMOMNBJKQHBLBAODDBR'],eyes:'AFCEEDCEAB',brows:'ABFFCBACE',nose:'DBCBAE',mouth:'CAEFBCFDAFBCCE'};
 function lookA(eq){eq=eq||{};if(eq.a)return eq.a;const f=(k,v)=>FROM2D[k][v|0]??FROM2D[k][0];
   return{skin:eq.skin==null?1:f('skin',eq.skin),hair:f('hair',eq.hair),hairc:eq.hairc|0,eyes:f('eyes',eq.eyes),eyec:eq.eyec|0,brows:f('brows',eq.brows),nose:f('nose',eq.nose),mouth:f('mouth',eq.face)}}
 const START3=[['top-academy-burgundy','bottom-academy-charcoal','shoes-academy-brown'],['top-hoodie-black','bottom-academy-charcoal','shoes-sneakers-white'],['top-tee-white','bottom-shorts-khaki','shoes-sneakers-white']];
@@ -153,7 +153,7 @@ function lookOf(eq){const a={...lookA(eq)},w=s=>{const d=wornOf(eq,s).d;return d
   return{skin:(SKIN3[a.skin]||SKIN3[1])[0],hair:a.hair,hairc:HAIRC[a.hairc]||HAIRC[0],eyes:a.eyes,eyec:EYEC[a.eyec]||EYEC[0],brows:a.brows,nose:a.nose,mouth:a.mouth,top:w('top'),bottom:w('bottom'),shoes:w('shoes'),hat:w('hat'),eyewear:w('eyewear'),extra:w('extra')}}
 // things on the back are pictured from behind
 const BACKWEAR=['backpack','wings'],itemView=i=>i.slot==='extra'&&BACKWEAR.includes(i.d.m)?i.d.m:i.slot;
-const GIRL_HAIR='DDEEFFCB',BOY_HAIR='AAABBCCF';
+const GIRL_HAIR='DDEEFFCCHHIJKQQR',BOY_HAIR='AAABBBCCFGGLMMOP';
 function randLook(g){const r=n=>Math.random()*n|0,one=a=>a[r(a.length)],s=one(START3);
   return{a:{skin:r(SKIN3.length),hair:one(g==='f'?GIRL_HAIR:BOY_HAIR),hairc:Math.random()<.92?r(4):r(HAIRC.length),eyes:one('ABCDEF'),eyec:r(EYEC.length),brows:one(g==='f'?'AACDF':'ABBCF'),nose:one('ABCDEF'),mouth:one('AAACEF')},top:s[0],bottom:s[1],shoes:s[2]}}
 const lookIsDefault=e=>!e||!e.a&&['skin','hair','hairc','face','shape','eyes','eyec','brows','nose','det'].every(k=>k==='skin'?(e.skin==null||e.skin===3):!e[k]);
@@ -171,8 +171,8 @@ function refundOld(s){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&!ITEM[i
   s.owned=s.owned.filter(id=>!gone.includes(id));s.old2d=[...new Set([...(s.old2d||[]),...gone])];s.coins+=n;save();return[gone.length,n]}
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
-const AVP={v:5,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
-const av3d=()=>AVP.mod??=import('./student3d.js?v=202612220550').catch(e=>{AVP.mod=null;throw e});
+const AVP={v:6,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
+const av3d=()=>AVP.mod??=import('./student3d.js?v=202612220602').catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};

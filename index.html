@@ -667,38 +667,38 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220550"></script>
-<script src="people2d.js?v=202612220550"></script>
-<script src="realm-data.js?v=202612220550"></script>
-<script src="realm-art.js?v=202612220550"></script>
-<script src="realm-core.js?v=202612220550"></script>
-<script src="realm-ui.js?v=202612220550"></script>
-<script src="realm-battle.js?v=202612220550"></script>
-<script src="realm-figure.js?v=202612220550"></script>
-<script src="realm-creature.js?v=202612220550"></script>
-<script src="realm-hero.js?v=202612220550"></script>
-<script src="realm-roster.js?v=202612220550"></script>
-<script src="realm-scenes.js?v=202612220550"></script>
-<script src="realm-cut.js?v=202612220550"></script>
-<script src="realm-images.js?v=202612220550"></script>
-<script src="realm-arenafx.js?v=202612220550"></script>
-<script src="realm-worldart.js?v=202612220550"></script>
-<script src="realm-icons.js?v=202612220550"></script>
-<script src="realm-craft.js?v=202612220550"></script>
-<script src="realm-story.js?v=202612220550"></script>
-<script src="realm-menu.js?v=202612220550"></script>
-<script src="realm-bag.js?v=202612220550"></script>
-<script src="realm-meals.js?v=202612220550"></script>
-<script src="meter.js?v=202612220550"></script>
-<script src="voice.js?v=202612220550"></script>
-<script src="video.js?v=202612220550"></script>
-<script src="soccer.js?v=202612220550"></script>
+<script src="student.js?v=202612220602"></script>
+<script src="people2d.js?v=202612220602"></script>
+<script src="realm-data.js?v=202612220602"></script>
+<script src="realm-art.js?v=202612220602"></script>
+<script src="realm-core.js?v=202612220602"></script>
+<script src="realm-ui.js?v=202612220602"></script>
+<script src="realm-battle.js?v=202612220602"></script>
+<script src="realm-figure.js?v=202612220602"></script>
+<script src="realm-creature.js?v=202612220602"></script>
+<script src="realm-hero.js?v=202612220602"></script>
+<script src="realm-roster.js?v=202612220602"></script>
+<script src="realm-scenes.js?v=202612220602"></script>
+<script src="realm-cut.js?v=202612220602"></script>
+<script src="realm-images.js?v=202612220602"></script>
+<script src="realm-arenafx.js?v=202612220602"></script>
+<script src="realm-worldart.js?v=202612220602"></script>
+<script src="realm-icons.js?v=202612220602"></script>
+<script src="realm-craft.js?v=202612220602"></script>
+<script src="realm-story.js?v=202612220602"></script>
+<script src="realm-menu.js?v=202612220602"></script>
+<script src="realm-bag.js?v=202612220602"></script>
+<script src="realm-meals.js?v=202612220602"></script>
+<script src="meter.js?v=202612220602"></script>
+<script src="voice.js?v=202612220602"></script>
+<script src="video.js?v=202612220602"></script>
+<script src="soccer.js?v=202612220602"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220550"></script>
-<script src="live.js?v=202612220550"></script>
+<script src="abyss.js?v=202612220602"></script>
+<script src="live.js?v=202612220602"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1077,7 +1077,7 @@ function defaultState(){
   const extras=[['top-hoodie-caution','shoes-sneakers-red','ban-hazard','pet-cat-black','hat-beanie-mustard'],['bottom-shorts-navy','hat-cap-navy'],['top-sweater-berry','fr-blue','ti-clutch','ban-dots','eyewear-round-gold','extra-scarf-gold'],['top-tee-forest'],[],['top-varsity-red','shoes-sneakers-black','hat-capback-black'],['top-varsity-navy','fr-uv','ban-vapor','ti-mathlete','bottom-joggers-black','pet-robot','hat-headphones-gold'],['pet-slime','eyewear-square-black'],
                 ['top-hoodie-cream','bottom-joggers-grey','ban-ocean','hat-flowers-pink'],['top-sweater-pine','bottom-academy-khaki','fr-steel','ban-grid'],['ban-sunset'],[],['top-varsity-champ','bottom-joggers-gold','shoes-academy-gold','fr-champ','ban-aurora','ti-goat','pet-dragon-gold','hat-crown-gold','extra-wings-gold'],['top-tee-sun'],['top-sweater-ocean','extra-backpack-blue','ti-sharp','ban-sunset'],['top-academy-navy','ti-grinder']];
   const students=names.map(([name,classId],i)=>{
-    const own=extras[i],s3=START3[i%3],eq={a:{skin:[1,3,5,6,2,7,3,0,1,4,2,5,4,0,6,1][i],hair:'EBCAFDEAFCDBEACF'[i],hairc:[1,0,3,0,2,0,1,2,0,0,1,0,9,1,0,11][i],eyes:'ABCDEF'[i*5%6],eyec:[0,1,4,1,3,1,2,0,5,1,0,1,2,4,1,0][i],brows:'ABCDEF'[i*3%5],nose:'ABCDEF'[(i+1)%6],mouth:'AFCAEA'[i%6]},top:s3[0],bottom:s3[1],shoes:s3[2],hat:'hat-none',eyewear:'eyewear-none',extra:'extra-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
+    const own=extras[i],s3=START3[i%3],eq={a:{skin:[1,3,5,6,2,7,3,0,1,4,2,5,4,0,6,1][i],hair:'EBCAFDJMRPQGHAOF'[i],hairc:[1,0,3,0,2,0,1,2,0,0,1,0,9,1,0,11][i],eyes:'ABCDEF'[i*5%6],eyec:[0,1,4,1,3,1,2,0,5,1,0,1,2,4,1,0][i],brows:'ABCDEF'[i*3%5],nose:'ABCDEF'[(i+1)%6],mouth:'AFCAEA'[i%6]},top:s3[0],bottom:s3[1],shoes:s3[2],hat:'hat-none',eyewear:'eyewear-none',extra:'extra-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'};
     own.forEach(id=>{const sl=ITEM[id].slot;eq[sl]=id});
     return{id:'s'+(i+1),classId,name,user:mkUser(name,[]),pin:String(1000+((i*7919+1234)%9000)),points:pts[i],coins:Math.max(15,Math.round(pts[i]*.6)+20+(i*13)%40),owned:own.slice(),equip:eq,pity:i%5,xp:Math.max(0,pts[i])*XP.point+(i*37)%90,gDay:'',gCoins:0,wins:0,correct:0,answered:0,arc:i%3?{flap:{best:(i*7)%23+2,plays:3}}:{}};
   });
