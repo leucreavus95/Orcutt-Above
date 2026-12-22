@@ -159,6 +159,28 @@ async function owlCyclone(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),W=f
   await rlbDelay(lead*1000);rlbShake(false);fxRing(a,2.2,.5,W,m);foeShed({x:a.x,y:a.y-.8*m},8,m,C);Q.forEach((q,i)=>fxLater(go+i*step-.04,()=>{foeLift(q,.42);foeDust(q,.6*q.m);rlbShake(false)}));
   await rlbDelay((go+step*(n-1)*.5+.15)*1000);return true}
 
+/* ---------- the imp ---------- */
+const FOE_FIRE={e:['#fff0a0','#ff8a1c','#d42a08'],d:['#f4dcff','#b04cff','#5a10b8']};
+// halfway between his two hands
+const impGrip=(u,d)=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);return r&&l?fxMix(r,l,.5):r};
+// a lick of fire: white hot at first, dark at the end
+const impFlame=(p,size,C,o)=>{foePuff(p,size,{col:C[2],pale:.05,...o});foePuff(p,size*.75,{col:C[1],pale:.55,...o})};
+// Firebolt: his wings lift him, fire grows between his claws, and he drives it into the target
+async function impBolt(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=foeCol(FOE_FIRE,u,'e'),lead=.92;if(!q||!a)return false;const m=a.m,k0=fxTone(C[1],.85);RlFig3d.move(u.uid,0,lead);fxLater(.24,()=>foeDust(a,.8*m));
+  for(let t=.36;t<lead-.02;t+=.035)fxLater(t,()=>{const p=impGrip(u,d),k=foeSs(.36,.84,t);if(!p)return;fxGlow(k0,p,(.2+.6*k)*m,.1);impFlame({x:p.x+vR(-.08,.08)*m,y:p.y+vR(-.08,.08)*m},(.12+.26*k)*m,C,{vy:-.6*m,life:.3})});
+  await rlbDelay(lead*1000);const p=impGrip(u,d)||{x:a.x+d*.4*m,y:a.y-.7*m},b=fxAt(q,d,-.06,.6),fly=.2;let owed=0;
+  fxAdd(fly,0,(c,k,dt)=>{const x=fxMix(p,b,k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,.95*m,{a:1});fxPic(c,FX_DOT[k0],x.x,x.y,.5*m,{a:1});owed+=dt*110;while(owed>1){owed--;impFlame({x:x.x+vR(-.09,.09)*m,y:x.y+vR(-.09,.09)*m},vR(.2,.42)*m,C,{vy:-.5*m,life:vR(.2,.4)})}});
+  await rlbDelay(fly*1000);const n=q.m;foeBlast(b,16,n,2.1,C[1]);fxRing(q,1.5,.45,C[1],n);fxBits(CRAG_ROCK,{x:b.x,y:b.y},5,n,{size:[.05,.09],floor:q.y});rlbShake(true);
+  for(let t=.05;t<.9;t+=.06)fxLater(t,()=>impFlame({x:q.x+vR(-.25,.25)*n,y:q.y-vR(.1,.95)*n},vR(.16,.32)*n*(1.1-t*.6),C,{vy:-.9*n,life:.42}));await rlbDelay(70);return true}
+// what he holds goes where his claws go: up with him for `up` seconds, then down onto its own spot in `fall` seconds
+function impCarry(u,q,d,up,fall){const el=document.getElementById('rlu-'+q.uid),n=el&&el.querySelector('.rlb-spr'),p0=impGrip(u,d);if(!n||!p0)return;let last=[0,0];const put=(x,y)=>n.style.translate=x||y?`${x.toFixed(1)}px ${y.toFixed(1)}px`:'';RlFig3d.knock(q.uid);
+  fxAdd(up+fall,0,(c,k,dt,t)=>{if(t<up){const p=impGrip(u,d),g=foeSs(0,.15,t);if(p)last=[(p.x-p0.x)*g+Math.sin(t*17)*.02*q.m,Math.min(0,p.y-p0.y)*g];put(...last)}else{const f=1-((t-up)/fall)**2;put(last[0]*f,last[1]*f)}},()=>put(0,0))}
+// Snatch: he springs at the target, hooks his claws in, hauls it into the air and hurls it into the ground, so that its armor cracks
+async function impSnatch(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.45,own:true,lead:.45,early:.2,after:.75});if(!R)return false;const{q,d}=R,m=q.m,b=fxAt(q,d,-.1,.6);
+  vfxPuff(b,8,m);rlbShake(false);impCarry(u,q,d,.9,.15);for(const t of[.15,.45])fxLater(t,()=>foeDust({x:q.x,y:q.y},.9*m));
+  await rlbDelay(1050);treCrack(q,1.7*m,2);fxRing(q,1.8,.5,'#fff0cf',m);foeDust(q,1.1*m);for(const s of[-1,1])foeDust({x:q.x+s*.45*m,y:q.y},.7*m,{delay:.04});foeStones(q,12,m);
+  fxBits(CRAG_ROCK.map(k=>fxTint(k,'#7f8da8')||k),{x:q.x,y:q.y-.5*m},7,m,{out:[1.2,2.6],up:[1.8,3.4],size:[.09,.15],life:[.6,.9],floor:q.y});rlbShake(true);fxLater(.45,()=>{if(!RlFig3d.down(q.uid))RlFig3d.idle(q.uid,.25)});R.home();await rlbDelay(110);return true}
+
 /* ---------- Cataclysm: the third skill of bosses and elites ----------
    He plays one of his own moves; what comes up under everyone is his element. The ground warns them first. */
 const FOE_CATA={
@@ -171,10 +193,10 @@ const FOE_CATA={
   dark(q){const m=q.m;for(let i=0;i<9;i++)nyxPuff(q.x+vR(-.3,.3)*m,q.y-(.1+i*.17)*m,vR(.7,1.05)*m,vR(.6,.95),i*.025);nyxCut(q.x,q.y-.65*m,1.5*m);nyxCut(q.x,q.y-.65*m,1.5*m,{flip:true,delay:.1});fxRing(q,2,.55,'#b98aff',m);treCrack(q,1.5*m,1.4)}};
 const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
   wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
-async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
   fxRing(a,3.2,.6,RL_EL[u.el].c,a.m);foeDust(a,1.1*a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
-  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
+  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
