@@ -36,7 +36,11 @@ async function build(id,stage,side=1){const ch=CHAMP[id];
   F.yaw0=api.root.rotation.y;F.idleYaw=((CLIPS[ch]||{}).yaw||{}).idle*Math.PI/180||0;F.idleYaw+=(ADJ[ch]||[0,0])[side>0?0:1];F.off=F.idleYaw;
   for(let i=0;i<4;i++)pose(F,1/30);
   // size: from the floor to the top of his head and gear while he stands
-  F.box=box(api.root);F.h=F.box.max.y;return F}
+  F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);return F}
+// the middle of his feet while he stands: some idles stand a step away from the origin, and he should be on his spot
+function feet(root,top){const b=new THREE.Box3();root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
+  for(let i=0;i<n;i+=3){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);if(_p.y<top)b.expandByPoint(_p)}});
+  return b.isEmpty()?V(0,0,0):b.getCenter(V(0,0,0)).setY(0)}
 const _p=V();
 function box(root){const b=new THREE.Box3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
   for(let i=0;i<n;i+=3){o.getVertexPosition(i,_p);b.expandByPoint(_p.applyMatrix4(o.matrixWorld))}});return b}
@@ -68,7 +72,7 @@ function lensFor(F,side){const S=F.stage===3?238:224;       // his height in the
   const dir=V(Math.sin(TURN)*Math.cos(up),Math.sin(up),side*Math.cos(TURN)*Math.cos(up));
   const right=V(-dir.z,0,dir.x).normalize().multiplyScalar(-1),upv=new THREE.Vector3().crossVectors(dir,right);
   // put his feet on the floor spot of the canvas
-  const px=u/VH,look=V(0,0,0).addScaledVector(right,(VW/2-FX)*px).addScaledVector(upv,(FY-VH/2)*px);
+  const px=u/VH,look=F.mid.clone().addScaledVector(right,(VW/2-FX)*px).addScaledVector(upv,(FY-VH/2)*px);
   cam.position.copy(look).addScaledVector(dir,d);cam.up.set(0,1,0);cam.near=d*.4;cam.far=d*2;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   sun.position.copy(dir).multiplyScalar(6).addScaledVector(right,-3*side).add(V(0,6,0));rim.position.copy(dir).multiplyScalar(-6).add(V(0,4,0))}
 function drop(F){scene.remove(F.api.root);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
