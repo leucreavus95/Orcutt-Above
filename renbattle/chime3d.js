@@ -21,8 +21,8 @@ const files={};
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const[g,m]=await Promise.all([L.loadAsync(BASE+'models/chime-'+stage+'.glb'),L.loadAsync(BASE+'models/chime-'+stage+'.moves.glb')]);
   const W={};g.scene.traverse(o=>{if(o.isSkinnedMesh)solidify(o,W)});
-  const clips=[];g.animations.forEach((c,i)=>{const n=['idle','walk','run'][i];if(!n)return;c.name=n;if(n==='idle'){calm(c,.45);seamless(c)}clips.push(c)});
-  m.animations.forEach(c=>{if(c.name==='burst'){smoothClip(c,.18);calmBones(c,/(Spine|Neck|Head)/,.55)}clips.push(c)});
+  const clips=[];g.animations.forEach((c,i)=>{const n=['idle','walk','run'][i];if(!n)return;c.name=n;if(n==='idle'){calm(c,.18);seamless(c)}clips.push(c)});
+  m.animations.forEach(c=>{if(c.name==='burst'){smoothClip(c,.18);calmBones(c,/(Spine|Neck|Head)/,.4)}if(c.name==='shards')calmBones(c,/(Spine|Neck|Head)/,.3);clips.push(c)});
   return{scene:g.scene,clips,W}})().catch(e=>{delete files[stage];throw e}))}
 
 // ---------- preparing the file (once per stage) ----------
@@ -179,6 +179,13 @@ export async function makeChime(stage){
   let holdW=1;
   function holdPose(dt){if(!W.rest)return;const skillArms=busy&&(act==='sound'||act==='shards'||act==='burst')&&ws.arms,hitArms=busy&&(cur===A.hit||cur===A.down)&&ws.arms;const want=(skillArms||hitArms)?1:(!busy&&ws.hold)?.88:(busy?0:.88);holdW+=(want-holdW)*Math.min(1,dt*6);if(holdW<.002)return;
     for(const[b,q]of W.rest)b.quaternion.slerp(q,holdW)}
+  // how he holds the bell while he stands: elbow bent, fist in front of his right shoulder, the bell straight up
+  // (the fist's own bell direction is a little off on each stage: forward, to his right)
+  let standW=1;const STAND=[0,[-.4,-.38],[-.75,-.3],[.05,0]];
+  function standGoal(){const S=BONE.R_Upperarm,E=BONE.R_Forearm,H=BONE.R_Hand,sh=wp(S)(),L=sh.distanceTo(wp(E)())+wp(E)().distanceTo(wp(H)()),f=fwdV(),r=sh.clone().sub(wp(BONE.L_Upperarm)());r.y=0;r.normalize();
+    return{p:sh.addScaledVector(f,.55*L).addScaledVector(r,.3*L).addScaledVector(UP,-.22*L),b:UP.clone().addScaledVector(f,STAND[n][0]).addScaledVector(r,STAND[n][1]).normalize()}}
+  function armStand(dt){if(!ws.arms||!BONE.R_Hand)return;standW+=((busy?0:1)-standW)*Math.min(1,dt*7);if((busy&&AK[act])||standW<.01)return;
+    const g=standGoal(),w=ss(standW);solveArm(wp(BONE.R_Hand)().lerp(g.p,w),bellDirW().lerp(g.b,w).normalize(),1.6)}
   const AK={sound:[[0,'rest'],[.55,'wind'],[1.12,'wind'],[1.35,'aim'],[1.95,'aim'],[2.7,'rest']],
     shards:[[0,'rest'],[.75,'raise'],[1.08,'raise'],[1.25,'aim'],[1.45,'raise'],[1.58,'raise'],[1.75,'aim'],[2.2,'aim'],[2.85,'rest']],
     burst:[[0,'rest'],[.85,'gather'],[1.72,'gather'],[2.0,'up'],[2.6,'up'],[3.35,'rest']]};
@@ -187,12 +194,12 @@ export async function makeChime(stage){
     const t=cur.time,K=AK[act];let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const k0=K[i],k1=K[i+1];const u=ss(THREE.MathUtils.clamp((t-k0[0])/Math.max(1e-3,k1[0]-k0[0]),0,1));
     const sh=wp(S)(),la=sh.distanceTo(wp(E)()),lb=wp(E)().distanceTo(wp(H)()),L=la+lb;
     const f=fwdV(),lsh=wp(BONE.L_Upperarm)(),r=sh.clone().sub(lsh);r.y=0;r.normalize();const tgt=FOES[0].pos().add(V(0,.85,0));
-    const rest={p:wp(H)(),b:bellDirW()},restElbow=wp(E)();
+    const art={p:wp(H)(),b:bellDirW()},rest=standGoal();
     const tilt=(b,fw,up)=>b.clone().addScaledVector(f,fw).addScaledVector(UP,up).normalize();
     const pose=n=>{switch(n){case'rest':return rest;
-      case'wind':return{p:rest.p.clone().addScaledVector(f,-.22*L).addScaledVector(UP,.16*L).addScaledVector(r,.06*L),b:tilt(rest.b,-.45,.1)};
-      case'raise':return{p:rest.p.clone().addScaledVector(UP,.1*L).addScaledVector(r,.08*L),b:tilt(rest.b,.25,.2)};
-      case'up':return{p:rest.p.clone().addScaledVector(UP,.14*L).addScaledVector(r,.14*L),b:UP.clone()};
+      case'wind':return{p:art.p.clone().addScaledVector(f,-.22*L).addScaledVector(UP,.16*L).addScaledVector(r,.06*L),b:tilt(art.b,-.45,.1)};
+      case'raise':return{p:art.p.clone().addScaledVector(UP,.1*L).addScaledVector(r,.08*L),b:tilt(art.b,.25,.2)};
+      case'up':return{p:art.p.clone().addScaledVector(UP,.14*L).addScaledVector(r,.14*L),b:UP.clone()};
       case'gather':return{p:sh.clone().addScaledVector(f,.58*L).addScaledVector(r,.12*L).addScaledVector(UP,-.36*L),b:tilt(UP,.15,0)};
       case'aim':{const d=tgt.clone().sub(sh).normalize();const p=sh.clone().addScaledVector(d,.95*L);return{p,b:tgt.clone().sub(p).normalize()}}}};
     const A0=pose(k0[1]),A1=pose(k1[1]);const goal=A0.p.clone().lerp(A1.p,u),bw=A0.b.clone().lerp(A1.b,u).normalize();
@@ -265,7 +272,7 @@ export async function makeChime(stage){
     weaponPos(v=V()){return v.copy(bellPos())},
     update(dt){mx.update(dt);pinky.forEach(b=>b.scale.setScalar(.02));const M=CHIME[curName];
       if(M&&M.beat&&!kicked&&cur.time>=M.beat){kicked=true;kick(.45)}
-      aim(dt);applyKick(dt);holdPose(dt);plantFeet(dt);tk.updateMatrixWorld(true);armSkill(dt);burstFist();guardHit(dt);legGuard(dt);
+      aim(dt);applyKick(dt);holdPose(dt);plantFeet(dt);tk.updateMatrixWorld(true);armStand(dt);armSkill(dt);burstFist();guardHit(dt);legGuard(dt);
       if(M&&onDone&&cur.time>=Math.min(M.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
   start('idle',0);mx.update(0);settle(o);
   return api}

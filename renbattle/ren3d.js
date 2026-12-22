@@ -38,13 +38,13 @@ export const CLIPS={ren:{use:CLIP_USE,beat:CLIP_BEAT},
   // 131 Mage Spell Cast 2 (big swirling cast); 133 and 221 swung her dagger arm through her wings, 250 Idle 11 (dagger held low and forward), 185 slow fall backward (188 drove the dagger into her)
   nyx:{use:{idle:[0,3.7],slash:[0,2.23],bolt:[0,2.25],ward:[0,2.3],hit:[0,1.23],down:[1.5,4.43],walk:[0,1.07],run:[0,.67]},
        beat:{slash:.5,bolt:.55,ward:.54},anchor:['down']},
-  // Arlo, the frost knight: 245 Idle 5 (sword held forward, ready), 92 Double Combo Attack (chop down, then the rising
+  // Arlo, the frost knight: idle made from his own upright rest pose with a slow breath (Meshy's 245 stood crouched and leaning), 92 Double Combo Attack (chop down, then the rising
   // slash; its first wind-up and the follow-through after the rising slash swing the sword through his head), 220 Shield Push Left (left palm shove, sword low),
   // 365 Kneel on One Knee and Stand (starts on one knee, sword point down), 177 hit, 188 fall (staggers forward:
   // pinned to his spot). Rejected: 99, 241, 202, 199, 128 (sword overhead or through the head), 140/143 (block poses
   // with the sword in his face), 147 (left fist on his face), 182 (backflip)
-  arlo:{use:{idle:[0,1.87],slash:[.56,1.4],bolt:[.3,2.1],ward:[0,1.6],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
-        beat:{slash:.13,slash2:.76,bolt:.45,ward:.08},clampEnd:['slash'],anchor:['slash','down'],rootMove:['down','slash'],rootPin:true},
+  arlo:{use:{idle:[0,3.4],slash:[.56,1.4],bolt:[0,1.95],ward:[0,2.15],hit:[0,1.4],down:[.2,3.53],walk:[0,1.07],run:[0,.67]},
+        beat:{slash:.13,slash2:.76,bolt:.318,ward:.256},clampEnd:['slash'],anchor:['slash','down','ward','bolt'],rootMove:['down','slash'],rootPin:true},
   // Digby, the mole digger: 246 Idle 6, 260 Push Forward and Stop played 2.5x fast (Shovel Jab: a quick two-handed lunge
   // and pull-back; 262's crouch-then-strike looked goofy), 280 Crouch Pick Throw Forward (Dirt-Clod Toss: the shovel
   // scrapes the floor as he scoops, then an overhand throw; cut before the follow-through that hits his head), 256 Angry Ground Stomp 1 (Burrow Burst), 172 Electrocution Reaction (hit: arms out), 181 Electrocuted Fall
