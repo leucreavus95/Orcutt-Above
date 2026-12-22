@@ -179,54 +179,25 @@ export async function makeChime(stage){
   let holdW=1;
   function holdPose(dt){if(!W.rest)return;const skillArms=busy&&(act==='sound'||act==='shards'||act==='burst')&&ws.arms,hitArms=busy&&(cur===A.hit||cur===A.down)&&ws.arms;const want=(skillArms||hitArms)?1:(!busy&&ws.hold)?.88:(busy?0:.88);holdW+=(want-holdW)*Math.min(1,dt*6);if(holdW<.002)return;
     for(const[b,q]of W.rest)b.quaternion.slerp(q,holdW)}
-  // how he holds the bell while he stands: elbow bent, fist in front of his right shoulder, the bell straight up
-  // (the fist's own bell direction is a little off on each stage: forward, to his right)
-  let standW=1;const STAND=[0,[-.4,-.38],[-.75,-.3],[.05,0]];
-  function standGoal(){const S=BONE.R_Upperarm,E=BONE.R_Forearm,H=BONE.R_Hand,sh=wp(S)(),L=sh.distanceTo(wp(E)())+wp(E)().distanceTo(wp(H)()),f=fwdV(),r=sh.clone().sub(wp(BONE.L_Upperarm)());r.y=0;r.normalize();
-    return{p:sh.addScaledVector(f,.55*L).addScaledVector(r,.3*L).addScaledVector(UP,-.22*L),b:UP.clone().addScaledVector(f,STAND[n][0]).addScaledVector(r,STAND[n][1]).normalize()}}
+  // where his fist and the bell go, from his right shoulder: forward, to his right, up (in arm lengths), then the bell's lean forward and right.
+  // The bell always stands on his fist like a cup and the elbow does the work; the wrist never has to wring to point it
+  const HOLD={rest:[.52,.36,-.2,.05,.03],wind:[.3,.5,-.06,-.4,.12],raise:[.42,.42,.02,-.25,.08],aim:[.76,.48,-.04,1,.1],gather:[.5,.4,-.34,.15,.05],up:[.4,.52,.3,.05,.12]};
+  let standW=1,bend=[0,0];
+  function armGoal(n){const S=BONE.R_Upperarm,E=BONE.R_Forearm,H=BONE.R_Hand,sh=wp(S)(),L=sh.distanceTo(wp(E)())+wp(E)().distanceTo(wp(H)()),f=fwdV(),r=sh.clone().sub(wp(BONE.L_Upperarm)()),k=HOLD[n];r.y=0;r.addScaledVector(f,-r.dot(f)).normalize();
+    return{p:sh.addScaledVector(f,k[0]*L).addScaledVector(r,k[1]*L).addScaledVector(UP,k[2]*L),b:UP.clone().addScaledVector(f,k[3]+bend[0]).addScaledVector(r,k[4]+bend[1]).normalize()}}
+  // the helm stays level while he strikes, whatever his body does
+  const headUp=UP.clone().applyQuaternion(BONE.Head.getWorldQuaternion(new THREE.Quaternion()).invert());let lvl=0;
+  function levelHead(dt){lvl+=((busy&&AK[act]?.8:0)-lvl)*Math.min(1,dt*8);if(lvl<.01)return;const u=headUp.clone().applyQuaternion(BONE.Head.getWorldQuaternion(new THREE.Quaternion())),an=Math.acos(THREE.MathUtils.clamp(u.y,-1,1));
+    if(an>1e-3)addRot(BONE.Head,new THREE.Vector3().crossVectors(u,UP).normalize(),an*lvl);tk.updateMatrixWorld(true)}
   function armStand(dt){if(!ws.arms||!BONE.R_Hand)return;standW+=((busy?0:1)-standW)*Math.min(1,dt*7);if((busy&&AK[act])||standW<.01)return;
-    const g=standGoal(),w=ss(standW);solveArm(wp(BONE.R_Hand)().lerp(g.p,w),bellDirW().lerp(g.b,w).normalize(),1.6)}
+    const g=armGoal('rest'),w=ss(standW);solveArm(wp(BONE.R_Hand)().lerp(g.p,w),bellDirW().lerp(g.b,w).normalize(),1.6)}
   const AK={sound:[[0,'rest'],[.55,'wind'],[1.12,'wind'],[1.35,'aim'],[1.95,'aim'],[2.7,'rest']],
     shards:[[0,'rest'],[.75,'raise'],[1.08,'raise'],[1.25,'aim'],[1.45,'raise'],[1.58,'raise'],[1.75,'aim'],[2.2,'aim'],[2.85,'rest']],
     burst:[[0,'rest'],[.85,'gather'],[1.72,'gather'],[2.0,'up'],[2.6,'up'],[3.35,'rest']]};
-  const ss=x=>x*x*(3-2*x),MAXWRIST=1.05;
+  const ss=x=>x*x*(3-2*x);
   function armSkill(dt){if(!ws.arms||!busy||!AK[act]||!cur)return;const S=BONE.R_Upperarm,E=BONE.R_Forearm,H=BONE.R_Hand,HD=BONE.Head;if(!S||!E||!H||!HD)return;
-    const t=cur.time,K=AK[act];let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const k0=K[i],k1=K[i+1];const u=ss(THREE.MathUtils.clamp((t-k0[0])/Math.max(1e-3,k1[0]-k0[0]),0,1));
-    const sh=wp(S)(),la=sh.distanceTo(wp(E)()),lb=wp(E)().distanceTo(wp(H)()),L=la+lb;
-    const f=fwdV(),lsh=wp(BONE.L_Upperarm)(),r=sh.clone().sub(lsh);r.y=0;r.normalize();const tgt=FOES[0].pos().add(V(0,.85,0));
-    const art={p:wp(H)(),b:bellDirW()},rest=standGoal();
-    const tilt=(b,fw,up)=>b.clone().addScaledVector(f,fw).addScaledVector(UP,up).normalize();
-    const pose=n=>{switch(n){case'rest':return rest;
-      case'wind':return{p:art.p.clone().addScaledVector(f,-.22*L).addScaledVector(UP,.16*L).addScaledVector(r,.06*L),b:tilt(art.b,-.45,.1)};
-      case'raise':return{p:art.p.clone().addScaledVector(UP,.1*L).addScaledVector(r,.08*L),b:tilt(art.b,.25,.2)};
-      case'up':return{p:art.p.clone().addScaledVector(UP,.14*L).addScaledVector(r,.14*L),b:UP.clone()};
-      case'gather':return{p:sh.clone().addScaledVector(f,.58*L).addScaledVector(r,.12*L).addScaledVector(UP,-.36*L),b:tilt(UP,.15,0)};
-      case'aim':{const d=tgt.clone().sub(sh).normalize();const p=sh.clone().addScaledVector(d,.95*L);return{p,b:tgt.clone().sub(p).normalize()}}}};
-    const A0=pose(k0[1]),A1=pose(k1[1]);const goal=A0.p.clone().lerp(A1.p,u),bw=A0.b.clone().lerp(A1.b,u).normalize();
-    const a0=k0[1]==='aim',a1=k1[1]==='aim';if(!a0&&!a1){solveArm(goal,bw,MAXWRIST);return}
-    // AIM: take the forearm and fist exactly as they are in the art and turn them together, as one solid piece, until the bell's mouth
-    // points at the enemy. The wrist keeps its art angle (no bending, no wringing), so it works for every stage's grip. The elbow is
-    // then placed where the upper arm reaches, and the hand sits out in front toward the enemy.
-    const F=E,restFq=F.getWorldQuaternion(new THREE.Quaternion()),restHw=H.getWorldQuaternion(new THREE.Quaternion()),restHq=H.quaternion.clone(),restB=bellDirW();
-    const dirFw=wp(H)().sub(wp(F)()).normalize(),axF=dirFw.clone().applyQuaternion(restFq.clone().invert());
-    const ta=FOES[0].pos();ta.y=Math.max(.85,sh.y);const dE=ta.clone().sub(sh).normalize();
-    const q=new THREE.Quaternion().setFromUnitVectors(restB,dE),Fa=q.clone().multiply(restFq),dA=axF.clone().applyQuaternion(Fa);
-    const ud=dE.clone();ud.y*=.5;ud.normalize();const c=ud.dot(dA),disc=lb*lb*c*c-lb*lb+la*la;let tt=disc>0?lb*c+Math.sqrt(disc):L*.9;tt=Math.min(tt,L*.98);
-    const aimP=sh.clone().addScaledVector(ud,tt);
-    const Ha=q.clone().multiply(restHw);let Fx=Fa,Hx=Ha,pX=aimP;if(!(a0&&a1)){const o=a0?A1:A0;solveArm(o.p.clone(),o.b,MAXWRIST);Fx=F.getWorldQuaternion(new THREE.Quaternion());Hx=H.getWorldQuaternion(new THREE.Quaternion());pX=wp(H)()}
-    const w=a0&&a1?1:a1?u:1-u;const Fq=Fx.clone().slerp(Fa,w),Hw=Hx.clone().slerp(Ha,w),g=pX.clone().lerp(aimP,w);
-    const dF=axF.clone().applyQuaternion(Fq);let el=g.clone().addScaledVector(dF,-lb);el=sh.clone().add(el.sub(sh).normalize().multiplyScalar(la));
-    // keep the elbow out of his face: out to his side, no higher than just above the shoulder, and outside the helm's reach.
-    // The forearm and bell stay as they are, so moving the elbow just slides the fist outward; the bell keeps pointing at the enemy.
-    {const hc=wp(HD)(),R0=W.helm?W.helm.r*(hc.distanceTo(wp(BONE.Hip)())/W.helm.ref)*1.05:.3*L;
-     for(let it=0;it<4;it++){const o=el.clone().sub(sh).dot(r);if(o<.45*la)el.addScaledVector(r,.45*la-o);if(el.y>sh.y+.08*la)el.y=sh.y+.08*la;
-       const v=el.clone().sub(hc);v.y=0;const dl2=v.length();if(dl2<R0&&dl2>1e-4)el.addScaledVector(v.divideScalar(dl2),R0-dl2);el=sh.clone().add(el.sub(sh).normalize().multiplyScalar(la))}}
-    for(let j=0;j<2;j++){S.parent.updateMatrixWorld(true);pointBone(S,wp(F),el,1);S.updateMatrixWorld(true)}
-    F.parent.updateMatrixWorld(true);F.quaternion.copy(F.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(Fq));F.updateMatrixWorld(true);
-    // the fist is set by its world turn (not relative to its parent), so any twist bone between forearm and hand cannot throw the bell off
-    H.parent.updateMatrixWorld(true);H.quaternion.copy(H.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(Hw));H.updateMatrixWorld(true);
-    // last touch: aim from where the bell actually ended up (the elbow rule can slide the fist outward), so the mouth points right at the enemy
-    {const bp=bellPos(),want=ta.clone().sub(bp).normalize(),bd=bellDirW(),an=Math.acos(THREE.MathUtils.clamp(bd.dot(want),-1,1));if(an>1e-3)addRot(H,new THREE.Vector3().crossVectors(bd,want).normalize(),Math.min(an,.5)*w);H.updateMatrixWorld(true)}}
+    const t=cur.time,K=AK[act];let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const k0=K[i],k1=K[i+1],u=ss(THREE.MathUtils.clamp((t-k0[0])/Math.max(1e-3,k1[0]-k0[0]),0,1)),a=armGoal(k0[1]),b=armGoal(k1[1]);
+    solveArm(a.p.lerp(b.p,u),a.b.lerp(b.b,u).normalize(),1.6)}
   function helmPush(goal,bw,L){if(!W.helm||!BONE.Head)return 0;const hc=wp(BONE.Head)(),sc=hc.distanceTo(wp(BONE.Hip)())/W.helm.ref,R0=W.helm.r*sc*1.12,brim=hc.y+W.helm.brim*sc,band=.12*L,bl=.3*L;
     const r=wp(BONE.R_Upperarm)().sub(wp(BONE.L_Upperarm)());r.y=0;r.normalize();let tot=0;
     for(let it=0;it<3;it++)for(const P of(bw?[goal.clone(),goal.clone().addScaledVector(bw,bl)]:[goal.clone()])){const w=ss(THREE.MathUtils.clamp((P.y-(brim-band))/band,0,1));if(w<=0)continue;
@@ -272,7 +243,10 @@ export async function makeChime(stage){
     weaponPos(v=V()){return v.copy(bellPos())},
     update(dt){mx.update(dt);pinky.forEach(b=>b.scale.setScalar(.02));const M=CHIME[curName];
       if(M&&M.beat&&!kicked&&cur.time>=M.beat){kicked=true;kick(.45)}
-      aim(dt);applyKick(dt);holdPose(dt);plantFeet(dt);tk.updateMatrixWorld(true);armStand(dt);armSkill(dt);burstFist();guardHit(dt);legGuard(dt);
+      aim(dt);applyKick(dt);holdPose(dt);plantFeet(dt);tk.updateMatrixWorld(true);levelHead(dt);armStand(dt);armSkill(dt);burstFist();guardHit(dt);legGuard(dt);
       if(M&&onDone&&cur.time>=Math.min(M.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
   start('idle',0);mx.update(0);settle(o);
+  // on stages 1 and 2 the bell sits a little crooked in the art's fist: find its real direction once, while he holds it upright
+  if(BONE.R_Hand){const q=W.rest.map(([b])=>[b,b.quaternion.clone()]);for(const[b,x]of W.rest)b.quaternion.copy(x);tk.updateMatrixWorld(true);bend=[0,[-.45,-.38],[-.8,-.3],[0,0]][n];const g=armGoal('rest');bend=[0,0];solveArm(g.p,g.b,1.6);tk.updateMatrixWorld(true);
+    W.bellLocal=UP.clone().addScaledVector(fwdV(),.05).normalize().applyQuaternion(BONE.R_Hand.getWorldQuaternion(new THREE.Quaternion()).invert());for(const[b,x]of q)b.quaternion.copy(x);tk.updateMatrixWorld(true)}
   return api}
