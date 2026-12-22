@@ -213,8 +213,6 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 
 /* ---------- quests ---------- */
 const RL_QUESTS=[
- {id:'q18',at:'s2',n:'Cold Storage',d:'Something precious is locked in the ice. Find the Frozen Cache.',goal:{t:'visit',node:'s3',n:1},rw:{gold:8000,find:['s',6]}},
- {id:'q19',at:'s2',n:'The Long Winter',d:'Climb to the peak and defeat Frostfang the Snowbound to open the Archive.',goal:{t:'win',node:'s8',n:1},rw:{gems:300,core:['s',3]}},
  {id:'q16',at:'a2',n:'Climb the Tower',d:'Reach floor 10 of the Tower of Trials.',goal:{t:'tower',n:10},rw:{gems:250,find:['a',6]}},
  {id:'q17',at:'a2',n:'The Last Page',d:'Face the Blank and restore the Archive.',goal:{t:'win',node:'a8',n:1},rw:{gems:600,core:['a',3]}},
 ];
