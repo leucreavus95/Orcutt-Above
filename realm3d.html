@@ -61,22 +61,22 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221927';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221927';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612221927';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612221927';
-import {foeSkin} from './realm-foeskin.js?v=202612221927';
-import {makeMaze} from './realm-maze.js?v=202612221927';
-import {makeMap} from './realm-map.js?v=202612221927';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221927';
-import {makeMood} from './realm-mood.js?v=202612221927';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221927';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221927';
-import {makeRide} from './realm-ride.js?v=202612221927';
-import {makeRace} from './realm-racing.js?v=202612221927';
-import {makeFolk} from './realm-folk.js?v=202612221927';
-import {makeFriends} from './realm-friends.js?v=202612221927';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221927';
+import {kindOf,depth} from './realm-campart.js?v=202612221942';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221942';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612221942';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612221942';
+import {foeSkin} from './realm-foeskin.js?v=202612221942';
+import {makeMaze} from './realm-maze.js?v=202612221942';
+import {makeMap} from './realm-map.js?v=202612221942';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221942';
+import {makeMood} from './realm-mood.js?v=202612221942';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221942';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221942';
+import {makeRide} from './realm-ride.js?v=202612221942';
+import {makeRace} from './realm-racing.js?v=202612221942';
+import {makeFolk} from './realm-folk.js?v=202612221942';
+import {makeFriends} from './realm-friends.js?v=202612221942';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221942';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -470,7 +470,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221927').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221942').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1110,8 +1110,10 @@ function step(dt,now){
   for(const w of wild){
     if(maze.on||D.story&&D.story.calm){w.g.visible=false;continue}
     const M=monAt(w.key),T=Math.floor(Date.now()/WALKT);if(M.n!==w.n&&!still()){w.n=M.n;wildHome(w)}
-    if(M.rest||w.off||!D.regs[w.r].open){w.g.visible=false;w.far=true;continue}   // beaten: it comes back somewhere else in a while
-    const held=!!M.by&&!M.mine;if(held){w.x=M.x;w.z=M.z;w.st='roam';w.cd=3}          // a classmate is fighting it: it stands there, and nobody else can take it
+    if(M.rest||w.off||!D.regs[w.r].open){   // beaten: it shrinks away where it stood, and comes back somewhere else in a while
+      swords(w,false);if(w.g.visible&&(w.bye=(w.bye||0)+dt)<.5)w.g.scale.setScalar(1-w.bye*2);else{w.g.visible=false;w.far=true}continue}
+    if(w.bye){w.bye=0;w.g.scale.setScalar(1)}
+    const held=!!M.by&&!M.mine;if(held){if(w.far||Math.hypot(M.x-w.x,M.z-w.z)>12){w.x=M.x;w.z=M.z}w.st='roam';w.cd=3}   // a classmate is fighting it: it runs to that place and stays, and nobody else can take it
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
     w.g.visible=dm<90;if(!w.g.visible){w.far=true;continue}   // a dot in the mist: it costs nothing
     if(w.far){w.far=false;if(!held){const q=wildGoal(w,T-1),o=pushOut(...q,.4);[w.x,w.z]=o&&walkable(o[0],o[1])&&regAt(...M2(o[0],o[1]))===w.r?[o[0],o[1]]:[w.hx,w.hz]}}   // back in sight: where everyone else sees it
@@ -1120,13 +1122,13 @@ function step(dt,now){
     if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
     let gx,gz,v;
     if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||3.65}
-    else{[gx,gz]=held?[w.x,w.z]:wildGoal(w,T);v=(ENEMY[w.m.id]||{}).walk||1.6}
+    else{[gx,gz]=held?[M.x,M.z]:wildGoal(w,T);v=held?(ENEMY[w.m.id]||{}).chase||3.65:(ENEMY[w.m.id]||{}).walk||1.6}
     const ox=w.x,oz=w.z,dx=gx-w.x,dz=gz-w.z,d=Math.hypot(dx,dz);if(d>.3){const nx=w.x+dx/d*v*dt,nz=w.z+dz/d*v*dt;const q=pushOut(nx,nz,.4),qx=q?q[0]:nx,qz=q?q[1]:nz;if(walkable(qx,qz)&&regAt(...M2(qx,qz))===w.r){w.x=qx;w.z=qz}
       const sv=dx*rx+dz*rz;if(Math.abs(sv)>.05)faceDir(w.g,sv>0?1:-1)}
     const EM=w.g.userData.model;
     if(EM){const mv=Math.hypot(w.x-ox,w.z-oz)/Math.max(dt,.001);if(d>.3&&mv>.2)EM.yaw+=Math.atan2(Math.sin(Math.atan2(dx,dz)-EM.yaw),Math.cos(Math.atan2(dx,dz)-EM.yaw))*Math.min(1,dt*7);
       w.g.position.set(w.x,heightAt(w.x,w.z),w.z);
-      if(dm<70){const go=mv<.2?'pose':w.st==='chase'?'run':'walk';modelAnim(EM,go,go==='pose'?1:EM.pace[go==='run'?1:0]*mv);modelTurn(EM,dt);EM.mx.update(dt);modelPost(EM)}}
+      if(dm<70){const go=mv<.2?'pose':held||w.st==='chase'?'run':'walk';modelAnim(EM,go,go==='pose'?1:EM.pace[go==='run'?1:0]*mv);modelTurn(EM,dt);EM.mx.update(dt);modelPost(EM)}}
     else{w.ph+=dt*(w.st==='chase'?12:5);w.g.position.set(w.x,heightAt(w.x,w.z)+Math.abs(Math.sin(w.ph))*.14,w.z)}
     swords(w,held,dm,now);
     if(!held&&dm<1.5&&!w.cd&&!still()){
