@@ -6,8 +6,8 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220839';
-import {darkOf,hushModel} from './realm-dark.js?v=202612220839';
+import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220853';
+import {darkOf,hushModel} from './realm-dark.js?v=202612220853';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -164,7 +164,14 @@ export function makeCamps(A,spots){
     c.low=[];const stand=(f,low)=>{const o=f();if(low)c.low.push({o,f})};
     // walls, gate posts and everything that only stands there (realm-campart.js)
     const {hole,z:gz}=buildCamp(A,c.id,c.r,g,{c:(x,z,r,low)=>stand(()=>A.solidC(...at(c,x,z),r),low),w:(x,z,w,d,rot,low)=>stand(()=>A.solidB(...at(c,x,z),w,d,c.rot+rot),low)});c.hole=hole;c.gz=gz;
-    c.leaf=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*2,0,gz);const d=G(new THREE.BoxGeometry(1.95,2.6,.18),wood,-s*.98,1.4,0),b=[.6,2.1].map(y=>G(new THREE.BoxGeometry(1.95,.2,.26),dark,-s*.98,y,0));p.add(d,...b);g.add(p);p.userData.s=s;return p});
+    // two doors made to measure (see doorway in realm-campart.js): a timber post on each side, boards behind it where the wall is hollow,
+    // and a leaf that hangs on the front of the post and opens outward
+    const W=c.way=doorway(g,gz),H=W.top-W.low,Y=W.low+H/2,F=.17;
+    c.leaf=[-1,1].map((s,k)=>{const x=s*W.in[k],w=W.half-.008,p=new THREE.Group();p.position.set(x,0,gz+F);
+      g.add(G(new THREE.BoxGeometry(.24,W.top+.14,F*2),dark,x+s*.12,W.top/2+.07,gz));A.solidB(...at(c,x+s*.25,gz),.5,F*2,c.rot);
+      const b=W.out[k]+.12-W.in[k]-.24;if(b>.02)for(let n=Math.ceil(b/.32),i=0;i<n;i++)g.add(G(new THREE.BoxGeometry(b/n-.012,W.top+.1-(i%2)*.05,.12),wood,x+s*(.24+b/n*(i+.5)),W.top/2+.05-(i%2)*.025,gz));
+      p.add(G(new THREE.BoxGeometry(w,H,.16),wood,-s*w/2,Y,-.08));for(const y of[W.low+.5,W.top-.5])for(const z of[.022,-.182])p.add(G(new THREE.BoxGeometry(w,.2,.05),dark,-s*w/2,y,z));
+      if(s>0)p.add(G(new THREE.BoxGeometry(.1,H,.04),dark,-w,Y,.02));g.add(p);p.userData={s,w,open:W.turn[k]};return p});
     c.boards=new THREE.Group();c.boards.position.set(hole.x,0,hole.z);c.boards.rotation.y=hole.rot;for(const[y,t]of[[.7,.1],[1.35,-.14]]){const b=G(new THREE.BoxGeometry(3.7,.3,.14),dark,0,y,0);b.rotation.z=t;c.boards.add(b)}g.add(c.boards);
     const fp=D.packs.find(q=>q.n==='Campfire crew');c.fireAt=c.k.fire||(fp?[fp.at[0]+Math.sin(fp.face*Math.PI/180)*2.6,fp.at[1]+Math.cos(fp.face*Math.PI/180)*2.6]:[0,0]);
     c.fire=flame();c.fire.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(c.fire);A.solidC(...at(c,...c.fireAt),.5);
@@ -191,7 +198,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     sync(c)}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
-    const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?[]:[A.solidB(...at(c,0,c.gz),4,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;
+    const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?c.leaf.map(p=>{const{s,w,open:t}=p.userData,q=p.position;return A.solidB(...at(c,q.x-s*Math.cos(t)*w/2-s*Math.sin(t)*.08,q.z+Math.sin(t)*w/2),w,.16,c.rot+s*t)}):[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;
     c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.open=D.done&&!D.chest;c.glow.visible=D.done&&D.chest;
     if(c.look){c.look.visible=!D.done&&!c.off;c.lamp.visible=!D.done&&!c.off}if(D.done)c.off=false}
   const inside=(x,z,pad)=>camps.find(c=>Math.hypot(c.x-x,c.z-z)<c.r+2+(pad||0)&&depth(c.k.poly,...local(c,x,z))>-(pad||0));
@@ -277,7 +284,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen)build(c);else continue}
       if(c.g.visible!==(d<120)){c.g.visible=d<120}
       if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}continue}const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);
-      c.leaf.forEach(p=>{const w=c.open?p.userData.s*1.75:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
+      c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,c.fireAt[0]+1.6,c.fireAt[1]+.4):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:.16),w[1]);
       if(D.done||quiet){for(const P of c.packs)if(!P.gone)P.step(0,now,0);continue}

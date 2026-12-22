@@ -2,6 +2,7 @@
    HOW EACH CAMP LOOKS: outline, walls, gate, secret way in and what
    stands inside. Used by realm-camps.js, one entry per camp in KINDS.
    Places are metres from the middle of the camp, the gate toward +z.
+     free   how wide the space in front of the gate must be without pieces of wall, so the doors can swing (left out if nothing is in the way)
      poly   the outline, from the gate's right post round the back to
             its left post. No two camps share one.
      gap    the secret way in: which side of the outline, and how far along
@@ -21,13 +22,13 @@ export const KINDS={
   g7:{poly:[[DOOR,9.4],[8.6,9.4],[8.6,-9.2],[-8.6,-9.2],[-8.6,9.4],[-DOOR,9.4]],gap:[3,.62],ground:'stone',wall:'stone',thick:1.1,cage:[-5.4,-6.4],chest:[-2.2,-7.2],tower:[6.2,-6.6],lamp:[0,1.4,5.6,5.4],
     inner:[[-8.2,-3.4,-1.6,-3.4],[4,-3.4,8.2,-3.4]]},
   // Cinder Gate: an old toll gate in a bend of black basalt columns
-  e0:{poly:[[DOOR,9.6],[7.4,8.2],[10,2.4],[8.2,-3],[9.4,-7.8],[3.6,-9.8],[-1.6,-7],[-7.6,-8.8],[-10,-2.4],[-7.2,2.4],[-8.2,7.6],[-DOOR,9.6]],gap:[8,.5],ground:'stone',wall:'basalt',thick:1.4,cage:[-6.4,-6.2],chest:[4.4,-7.4],top:5.6,fire:[2,-5.6]},
+  e0:{free:1.75,poly:[[DOOR,9.6],[7.4,8.2],[10,2.4],[8.2,-3],[9.4,-7.8],[3.6,-9.8],[-1.6,-7],[-7.6,-8.8],[-10,-2.4],[-7.2,2.4],[-8.2,7.6],[-DOOR,9.6]],gap:[8,.5],ground:'stone',wall:'basalt',thick:1.4,cage:[-6.4,-6.2],chest:[4.4,-7.4],top:5.6,fire:[2,-5.6]},
   // Ashfall Road: Marta's coal wagons, tipped over nose to tail along the road
   e1:{poly:[[DOOR,10.8],[6.4,9.4],[7.8,3.4],[6.8,-3],[8,-8.4],[3,-11.4],[-4.4,-10.8],[-8.2,-7],[-6.6,-1.6],[-8.4,4],[-6.2,9.6],[-DOOR,10.8]],gap:[7,.5],ground:'dirt',wall:'wagons',thick:1.5,cage:[-4.6,-7.6],chest:[-1.4,-8.6],tower:[4.9,.6],lamp:[0,-1.4,4.4,5.4],top:4.4},
   // Lava Steps: an island of old terraces, with a ring of lava for a wall
   e3:{poly:[[DOOR,10.6],[8.6,9.6],[11.4,3.2],[8.6,-2.4],[10.4,-8],[3.4,-11.8],[-3.4,-9],[-9.8,-9.6],[-8.6,-3],[-11.4,2.6],[-7.8,9.2],[-DOOR,10.6]],gap:[2,.5],ground:'stone',wall:'moat',thick:2,cage:[-6.4,-6.6],chest:[-2.6,-6.8],tower:[7.4,5.6],lamp:[0,-.6,6,5],top:4.2},
   // Scorchwing Roost: a nest between the ribs of something much bigger than a drake
-  e7:{poly:[[DOOR,10.8],[8,10.2],[12.2,3.4],[11.4,-3.2],[8.6,-8.4],[3,-9],[0,-12.6],[-3,-9],[-8.6,-8.4],[-11.4,-3.2],[-12.2,3.4],[-8,10.2],[-DOOR,10.8]],gap:[9,.5],ground:'dirt',wall:'nest',thick:1.6,cage:[-7.6,-5.8],chest:[6.6,-6.6],tower:[8.4,3],lamp:[0,.6,6.4,5],top:5.2},
+  e7:{free:2.05,poly:[[DOOR,10.8],[8,10.2],[12.2,3.4],[11.4,-3.2],[8.6,-8.4],[3,-9],[0,-12.6],[-3,-9],[-8.6,-8.4],[-11.4,-3.2],[-12.2,3.4],[-8,10.2],[-DOOR,10.8]],gap:[9,.5],ground:'dirt',wall:'nest',thick:1.6,cage:[-7.6,-5.8],chest:[6.6,-6.6],tower:[8.4,3],lamp:[0,.6,6.4,5],top:5.2},
   // Shoreline Trail: inside the wreck of the Marigold, bow to the back, stern torn open
   t0:{poly:[[DOOR,10],[5.4,9.2],[7.2,4.2],[7.4,-2],[5.4,-7.6],[0,-12.4],[-5.4,-7.6],[-7.4,-2],[-7.2,4.2],[-5.4,9.2],[-DOOR,10]],gap:[3,.45],ground:'dirt',wall:'hull',thick:1,cage:[-.2,-9],chest:[2.9,-7.9],top:4.6,fire:[-.9,-3]},
   // Coral Shallows: a reef in three lobes round a lagoon
@@ -53,7 +54,7 @@ export const KINDS={
   // Moonless Path: a sorting office without a roof, its walls all shelves of letters
   d4:{poly:[[DOOR,11],[6.8,11],[6.8,7.4],[11.6,7.4],[11.6,-1],[9.4,-5.4],[9.4,-10.6],[-1.6,-11.6],[-4.8,-7.4],[-9.8,-7.4],[-11.8,-1.6],[-11.8,5.6],[-6.4,5.6],[-6.4,11],[-DOOR,11]],gap:[8,.5],ground:'stone',wall:'shelves',thick:1.1,cage:[-7.4,-5.2],chest:[.6,-9.4],top:4.8},
   // Hollow Knight's Rest: a burial ground in the shape of a shield, walled with tombstones
-  d7:{poly:[[DOOR,11],[7.8,11.6],[12.6,8],[12.8,.6],[11.2,-5.6],[6.6,-10.4],[2.6,-10.2],[0,-13.2],[-2.6,-10.2],[-6.6,-10.4],[-11.2,-5.6],[-12.8,.6],[-12.6,8],[-7.8,11.6],[-DOOR,11]],gap:[9,.5],ground:'stone',wall:'tombs',thick:1.2,cage:[5,-8],chest:[-.2,-10.8],top:5.4}};
+  d7:{free:2.05,poly:[[DOOR,11],[7.8,11.6],[12.6,8],[12.8,.6],[11.2,-5.6],[6.6,-10.4],[2.6,-10.2],[0,-13.2],[-2.6,-10.2],[-6.6,-10.4],[-11.2,-5.6],[-12.8,.6],[-12.6,8],[-7.8,11.6],[-DOOR,11]],gap:[9,.5],ground:'stone',wall:'tombs',thick:1.2,cage:[5,-8],chest:[-.2,-10.8],top:5.4}};
 const PLAIN={ground:'dirt',wall:'logs',thick:1};
 export function kindOf(id,r){if(KINDS[id])return KINDS[id];   // a camp with no design of its own yet: eight sides
   const p=[[DOOR,r*.9]];for(let i=1;i<8;i++){const a=i/8*Math.PI*2;p.push([Math.sin(a)*r*.93,Math.cos(a)*r*.93])}p.push([-DOOR,r*.9]);
@@ -70,6 +71,29 @@ export function sides(K){const S=[];let hole=null;
     if(i===K.gap[0]){const m=len*K.gap[1];hole={x:ax+ux*m,z:az+uz*m,rot,ux,uz};part(0,m-HOLE);part(m+HOLE,len)}else part(0,len)}
   return{S,hole}}
 
+/* ---------- the doorway ----------
+   No two gates are alike, so the doors are made to measure from what really stands there. Every triangle of the finished camp is cut to the
+   doorway: how far in the posts reach on both sides (in), how deep the hollows between them go (out), how high the threshold is (low), how
+   high a door can be (top), and how far each door can swing outward before it touches something (turn). */
+const JAMB=.17,DOORH=2.7;
+export function doorway(g,gz){
+  const cut=(P,ax,v,s)=>{const o=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],da=(a[ax]-v)*s,db=(b[ax]-v)*s;if(da>=0)o.push(a);if(da*db<0){const t=da/(da-db);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t])}}return o},
+    slab=[],front=[];
+  for(const m of g.children){const at=m.isMesh&&m.geometry.attributes;if(!at||!at.color)continue;const p=at.position.array;
+    for(let i=0;i<p.length;i+=9){const z0=Math.min(p[i+2],p[i+5],p[i+8]),z1=Math.max(p[i+2],p[i+5],p[i+8]);if(z1<gz-JAMB||z0>gz+2.6||Math.min(p[i+1],p[i+4],p[i+7])>DOORH||Math.min(Math.abs(p[i]),Math.abs(p[i+3]),Math.abs(p[i+6]))>5)continue;
+      const T=[[p[i],p[i+1],p[i+2]],[p[i+3],p[i+4],p[i+5]],[p[i+6],p[i+7],p[i+8]]];
+      if(z0<gz+JAMB){const q=cut(cut(T,2,gz-JAMB,1),2,gz+JAMB,-1);if(q.length>2)slab.push(q)}
+      if(z1>gz+JAMB){const q=cut(T,2,gz+JAMB+.02,1);if(q.length>2)front.push(q)}}}
+  const xs=P=>P.map(q=>q[0]),mid=P=>(Math.min(...xs(P))+Math.max(...xs(P)))/2,all=slab.map(P=>({P,m:mid(P),y0:Math.min(...P.map(q=>q[1])),y1:Math.max(...P.map(q=>q[1]))}));
+  let low=.03,roof=DOORH;for(const t of all)if(Math.min(...xs(t.P))<1.1&&Math.max(...xs(t.P))>-1.1){if(t.y1<.5)low=Math.max(low,t.y1+.03);else if(t.y0>1.6)roof=Math.min(roof,t.y0-.05)}
+  // a lower door may fit a wider doorway
+  let best=null;for(let top=roof;top>=Math.min(roof,2.3)-.001;top-=.1){const inn=[2.3,2.3];for(const t of all){if(t.y1<low+.05||t.y0>top)continue;const c=cut(cut(t.P,1,low+.05,1),1,top,-1);if(c.length<3)continue;const m=mid(c),k=m<0?0:1;inn[k]=Math.min(inn[k],m<0?-Math.max(...xs(c)):Math.min(...xs(c)))}
+    const v=inn[0]+inn[1]+top*.8;if(!best||v>best.v+.001)best={v,top,inn}}
+  const {top}=best,inn=best.inn.map(v=>Math.max(1.2,v-.02)),half=(inn[0]+inn[1])/2,out=[0,1].map(k=>{let far=inn[k];
+    for(let y=low;y<top;y+=.15){let n=9;for(const t of all){if(t.m<0!==(k===0)||t.y1<y||t.y0>y+.15)continue;const c=cut(cut(t.P,1,y,1),1,y+.15,-1);if(c.length>2)n=Math.min(n,Math.min(...c.map(q=>Math.abs(q[0]))))}far=Math.max(far,Math.min(n,3.4))}return far}),
+    turn=[0,1].map(k=>{const s=k?1:-1,h=s*inn[k];let a=1.72;for(const P of front){const c=cut(cut(P,1,low+.05,1),1,top,-1);for(const q of c){const dx=(h-q[0])*s,dz=q[2]-gz-JAMB;if(Math.hypot(dx,dz)<half+.05&&Math.hypot(dx,dz)>.08)a=Math.min(a,Math.atan2(dz,dx)-.05)}}return a});
+  return{low,top,in:inn,out,turn,half}}
+
 /* ---------- a kit of coloured pieces, merged by material ---------- */
 export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),C=new THREE.Color();
   let s=seed;const rnd=(a=1,b)=>{s=(s*16807)%2147483647;const v=(s&0xffff)/0x10000;return b===undefined?v*a:a+v*(b-a)};
@@ -82,12 +106,15 @@ export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=n
   const base=new THREE.Matrix4(),L=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Vector3(),v=new THREE.Vector3();
   function at(x,z,rot,y){base.makeRotationY(rot||0);base.setPosition(x||0,y||0,z||0)}
   function put(kind,g,color,p,sz,r){const b=bins[kind]||(bins[kind]={p:[],c:[]}),src=G[g].attributes.position;r=r||[0,0,0];if(typeof sz==='number')sz=[sz,sz,sz];
-    L.compose(P.set(...p),Q.setFromEuler(E.set(...r)),Z.set(...sz));M.multiplyMatrices(base,L);C.set(color);const k=rnd(.88,1.1);
+    L.compose(P.set(...p),Q.setFromEuler(E.set(...r)),Z.set(...sz));M.multiplyMatrices(base,L);C.set(color);const k=rnd(.88,1.1);if(kit.free&&inWay(src))return;
     for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(M);b.p.push(v.x,v.y,v.z);b.c.push(C.r*k,C.g*k,C.b*k)}}
+  // while kit.free is set, a piece that would stand where the doors swing (|x| below free.x, in the gateway and in front of it) is left out
+  function inWay(src){const f=kit.free,lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(M);[v.x,v.y,v.z].forEach((q,n)=>{lo[n]=Math.min(lo[n],q);hi[n]=Math.max(hi[n],q)})}
+    return lo[0]<f.x&&hi[0]>-f.x&&hi[2]>f.z-.9&&lo[2]<f.z+2.2&&hi[1]>.25&&lo[1]<2.7}
   // a leafy lump: a ball with every corner pushed about
   function lump(kind,color,p,sz){const n=bins[kind]?bins[kind].p.length:0;put(kind,'ball',color,p,sz,[rnd(6),rnd(6),0]);const b=bins[kind].p;for(let i=n;i<b.length;i+=3){const h=Math.sin(b[i]*7.1+b[i+1]*5.3)*Math.cos(b[i+2]*6.7+b[i+1]*3.1)*.13;b[i]+=h;b[i+1]+=h;b[i+2]-=h}}
   function done(g,indoors){for(const k in bins){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(bins[k].p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(bins[k].c,3));q.computeVertexNormals();const m=new THREE.Mesh(q,A.campMat(k));m.castShadow=m.receiveShadow=!indoors;g.add(m)}}
-  return{put,at,lump,rnd,done}}
+  const kit={put,at,lump,rnd,done,free:null};return kit}
 export function campMats(A){const M={},make={wood:()=>new A.THREE.MeshLambertMaterial({vertexColors:true,side:A.THREE.DoubleSide}),hay:()=>A.tiled('#ffffff','grass',2.2,{vertexColors:true}),leaf:()=>A.tiled('#ffffff','grass',2.6,{vertexColors:true}),stone:()=>A.tiled('#ffffff','paving',2.4,{vertexColors:true}),rock:()=>A.tiled('#ffffff','basalt',2.2,{vertexColors:true}),glass:()=>{const m=new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffffff',transparent:true,opacity:.78});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*.42;')};m.userData.key='glass';return m},glow:()=>{const m=new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffffff'});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*.9;')};m.userData.key='glow';return m}};
   return k=>M[k]||(M[k]=A.seeThrough(make[k]()))}
 
@@ -199,7 +226,7 @@ function props(K){const{put,at,lump,rnd}=K,O={
 /* ---------- each camp's gate, gap, tower and yard. solid(x,z,r) and wall(x,z,w,d,rot) keep people out of things ---------- */
 const YARD={
   g1(K,O,s,z){const{put,at,rnd}=K;at();
-    for(const q of[-1,1]){put('wood','peg',DARK,[q*2.35,1.7,z],[.2,3.4,.2]);O.wheel(q*2.45,1,z+.45,.95,0);for(let i=0;i<2;i++)O.sack(q*(3.1+i*.6),z+1)}
+    for(const q of[-1,1]){put('wood','peg',DARK,[q*2.35,1.7,z],[.2,3.4,.2]);O.wheel(q*3.25,1,z+.62,.95,0);for(let i=0;i<2;i++)O.sack(q*(3.1+i*.6),z+1)}
     put('wood','box',WOOD,[0,3.35,z],[5.6,.3,.3],[0,0,.03]);put('wood','box',PALE,[0,2.75,z+.05],[2.2,.7,.12],[0,0,-.05]);for(const q of[-.7,.7])put('wood','box',ROPE,[q,3.15,z],[.05,.4,.05]);
     O.wagon(7.7,3.9,-1.3);s.c(7.6,3.9,1.2);O.wagon(-7.1,-6,2.6,-.5);O.tent(-5.3,2.4,.5,'#d9cba6',1.5,2,1.5);s.c(-5.3,2.4,1.5);
     at();put('hay','dome',HAY,[5.7,0,.3],[1.7,2,1.6]);put('hay','cone',HAY,[5.7,2.2,.3],[.9,.9,.9]);s.c(5.7,.3,1.6);put('wood','peg',DARK,[4.4,.9,1.4],[.05,2.2,.05],[.3,0,.5]);
@@ -447,7 +474,7 @@ TOWER.any=TOWER.g2;
 
 /* the still parts of a camp. id: which one, g: its group, solid: {c(x,z,r,low), w(x,z,w,d,rot,low)} in the camp's axes; low: a lamp shines over it */
 export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D),K=makeKit(A,1000+id.charCodeAt(1)*77),O=props(K),z=D.poly[0][1];
-  for(const s of S){WALLS[D.wall](K,s);solid.w(s.x,s.z,s.len+.2,D.thick,s.rot)}
+  if(D.free)K.free={x:D.free,z};for(const s of S){WALLS[D.wall](K,s);solid.w(s.x,s.z,s.len+.2,D.thick,s.rot)}K.free=null;
   for(const[ax,az,bx,bz]of D.inner||[]){const len=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/len,uz=(bz-az)/len,rot=Math.atan2(-uz,ux);WALLS[D.wall](K,{ax,az,ux,uz,len,rot,low:1});solid.w((ax+bx)/2,(az+bz)/2,len,.8,rot)}
   for(const q of[-1,1])solid.c(q*2.45,z,.5);
   BREACH[D.wall](K,hole);K.at();if(YARD[id])YARD[id](K,O,solid,z);K.at();K.done(g);
