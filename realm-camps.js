@@ -67,7 +67,7 @@ export function makeCamps(A,spots){
   const local=(c,x,z)=>{const dx=x-c.x,dz=z-c.z;return[dx*Math.cos(c.rot)-dz*Math.sin(c.rot),dx*Math.sin(c.rot)+dz*Math.cos(c.rot)]};
   const GAP=-1.9;   // where the fence is broken, as an angle from the gate
   function build(c){c.built=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);
-    const R=c.r,ground=G(new THREE.CircleGeometry(R-.2,36).rotateX(-Math.PI/2),mat('#8a7250'),0,.05,0);ground.castShadow=false;g.add(ground);
+    const R=c.r;
     const path=G(new THREE.PlaneGeometry(2.6,Math.max(3,c.way-2.4)).rotateX(-Math.PI/2),mat('#8a7250'),0,.06,R+(c.way-2.4)/2);path.castShadow=false;g.add(path);
     // the fence: pointed stakes, solid in short straight pieces
     const st=[],n=Math.round(R*2*Math.PI/.55);

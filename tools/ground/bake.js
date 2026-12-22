@@ -1,0 +1,4 @@
+// Bakes the Realm's ground tiles: node tools/ground/bake.js, then python3 tools/ground/pack.py (needs playwright, numpy, pillow)
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),k0=process.argv[2]&&process.argv[2].split(',');
+const run=async(k,i)=>{const p=await b.newPage();p.on('pageerror',e=>console.log(k,e.message));await p.setContent('<canvas></canvas>');await p.addScriptTag({path:__dirname+'/tiles.js'});const u=await p.evaluate(([k,i])=>paint(k,i*977+5).toDataURL('image/png'),[k,i]);fs.writeFileSync(require('os').tmpdir()+'/ground-'+k+'.png',Buffer.from(u.split(',')[1],'base64'));await p.close()};
+const K=['grass','basalt','marble','litter','snow','paving','dirt','sand','noise'];for(let i=0;i<K.length;i+=3)await Promise.all([0,1,2].map(j=>K[i+j]&&(!k0||k0.includes(K[i+j]))&&run(K[i+j],i+j)));await b.close()})()
