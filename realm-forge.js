@@ -9,7 +9,8 @@
    Raising a piece is the same scene with one hit and no question.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,place} from './realm-moves.js?v=202612222039';
+import {GLTFLoader} from './three-gltf.js';
+import {sample,place} from './realm-moves.js?v=202612222044';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
@@ -60,9 +61,17 @@ const marked=(r,k,at)=>at.map(([x,y,z,q=1])=>[flat(MARK[r],k*q,.008),'metal',x,y
 const SPIKE=r=>'es'.includes(r)?pair(s=>[[new THREE.ConeGeometry(.022,.08,6).rotateZ(-s*.8),r==='e'?'dark':'metal',s*.185,.16,-.115]]):marked(r,.034,[[-.15,.158,-.115],[.15,.158,-.115]]);
 const piece=(s,r)=>!r?PIECE[s]():s===6?WEAPON[r]():s===7?crested(r):[...PIECE[s](),...s===8?[...marked(r,.05,[[0,.215,.03]]),...SPIKE(r)]:marked(r,s===10?.032:.026,s===9?[[-.1,.075,.035],[.1,.075,.035]]:s===10?[[-.068,.108,.07],[.068,.108,.07]]:[[-.095,.09,.045],[.095,.09,.045]])];
 
+// regions whose six pieces are real models, models/realm/gear/<set>-<slot>.glb. The others are drawn from the parts above.
+// They lie and stand as those do. A new set also goes in RL_GEARPIC (realm-icons.js), which shows their pictures
+const GEAR={g:'thornwood'},got={},asked={};
+// loads a piece once. Resolves when pieceModel can use it, also when it could not be loaded
+export const gearReady=o=>{const set=GEAR[o.reg],k=set+'-'+o.s;if(!set||o.s<6||got[k])return null;
+  return asked[k]||(asked[k]=new GLTFLoader().loadAsync('models/realm/gear/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh&&!got[k])got[k]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}})}).catch(()=>{delete asked[k]}))};
+
 // the finished piece as a model. o: s gear slot, reg region, sew, c: set colour, wood, metal. L makes a material from a colour.
 // The workbench screen (realm-bench3d.js) shows the same one
 export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c),parts=[],mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')};
+  const real=got[GEAR[o.reg]+'-'+o.s];if(real){Object.values(mats).forEach(m=>m.dispose());const m=L('#ffffff',{map:real.map}),q=new THREE.Mesh(real.geo,m);g.add(q);return{g,mats:{main:m},parts:[{q,at:V()}]}}
   for(const[geo,m,x,y,z]of piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
   return{g,mats,parts}}
 
@@ -97,6 +106,8 @@ export function makeForge(A,K){
     const spot={x:b.x+ax*lx+fx*off,z:b.z+az*lx+fz*off,yaw:b.yaw+Math.PI},at=V(b.x+ax*lx+fx*lz,py,b.z+az*lx+fz*lz),P=build(o);P.g.position.copy(at);P.g.rotation.y=b.yaw;P.g.visible=false;
     F={o,b,spot,at,P,st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,need:o.kind==='raise'?1:3,lift:null,side:1};if(o.kind==='raise')P.show=P.want=1;
     b.g.userData.ham.forEach(q=>q.visible=o.sew);b.lab.visible=false;if(o.sew)b.g.userData.ham.forEach(q=>q.visible=false);
+    // the real model takes the drawn one's place as soon as it is here, usually while the student still walks to the bench
+    const f=F,late=gearReady(o);if(late)late.then(()=>{if(F!==f)return;const a=f.P,n=build(o);for(const k of['show','want','heat','bump'])n[k]=a[k];n.g.position.copy(a.g.position);n.g.rotation.copy(a.g.rotation);n.g.visible=a.g.visible;f.P=n;drop(a)});
     if(o.fast&&!o.resume)A.say('Hold '+(document.body.classList.contains('touch')?'the button':'F')+' to skip',2200);return true}
   function end(){if(!F)return;drop(F.P);F.b.g.userData.ham.forEach(q=>q.visible=true);drops.splice(0).forEach(d=>scene.remove(d.q));ring.className='';halo.visible=needle.visible=thread.visible=ham.visible=false;F=null}
   function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),n=F.o.mats.length;for(let i=0;i<n*2;i++){const c=F.o.mats[i%n],raise=F.o.kind==='raise',q=new THREE.Mesh(raise?new THREE.OctahedronGeometry(.055):i%n===0?cyl(.03,.03,.13,7).rotateZ(1.57):new THREE.IcosahedronGeometry(.045,0),L(c,{flatShading:true,...(raise?{emissive:c,emissiveIntensity:.5}:{})}));q.castShadow=true;q.visible=false;scene.add(q);
