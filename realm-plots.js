@@ -1,10 +1,11 @@
 /* ================================================================
    PLOTS, UPKEEP AND STORAGE: the rules of the housing island, and nothing else.
    No screen and no saving in here, so the rules can be tested on their own.
-   A student's home is {plot, until, house, store, own, put}:
+   A student's home is {plot, until, house, store, own, put, plans, want}:
      plot   the plot's id, or null            house  the house standing on it, or null
      until  upkeep is paid up to this moment  store  houses kept in the storehouse
-     own    furniture they bought, how many of each   put  where it stands in the house, as text
+     own    furniture they built, how many of each   put  where it stands in the house, as text
+     plans  blueprints they bought           want   the piece whose materials the Realm world keeps count of
    Rules (Albert, Dec 22): one plot each; upkeep every week, by the plot's size;
    it can be paid several weeks ahead; after two unpaid weeks the plot is free
    again and everything on it goes to the storehouse; it stops in school breaks.
@@ -19,13 +20,14 @@ export const HOMES={
   'bld-g-bakery':{n:'Thatched cottage',gold:10000,floors:1},
   'bld-g-inn':{n:'Townhouse',gold:60000,floors:2},
   'bld-g-hall':{n:'Manor',gold:200000,floors:3}};
-export const newHome=()=>({plot:null,until:0,house:null,store:[],own:{},put:''});
-/* the furniture. gold: the price, w and d: the ground it takes, in metres, with its back to -z. Every piece is a real model, models/realm/fur-{key}.glb */
+export const newHome=()=>({plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]});
+/* the furniture. A student buys the blueprint once, for gold, and then builds the piece from what they gathered, as often as they like (Albert, Dec 22).
+   gold: the blueprint. need: [material, how many, what it is for]. w and d: the ground it takes, in metres, with its back to -z. Every piece is a real model, models/realm/fur-{key}.glb */
 export const FURN={
-  'g-bed':{n:'Oak bed',gold:2000,w:1.3,d:2.15},
-  'g-table':{n:'Oak table',gold:1500,w:1.8,d:1.1},
-  'g-shelf':{n:'Bookshelf',gold:2500,w:1.1,d:.55},
-  'g-lamp':{n:'Floor lamp',gold:800,w:.73,d:.73,glow:1}};
+  'g-bed':{n:'Oak bed',gold:3000,need:[['greenwood',24,'the frame'],['fiber',18,'the mattress and quilt']],w:1.3,d:2.15},
+  'g-table':{n:'Oak table',gold:2000,need:[['greenwood',20,'the top and legs'],['fiber',6,'the runner']],w:1.8,d:1.1},
+  'g-shelf':{n:'Bookshelf',gold:4000,need:[['greenwood',26,'the case'],['fiber',10,'the pages'],['hide',3,'the book covers']],w:1.1,d:.55},
+  'g-lamp':{n:'Floor lamp',gold:1500,need:[['greenwood',8,'the post'],['fiber',6,'the shade'],['copper',4,'the ring'],['goo',2,'the lamp oil']],w:.73,d:.73,glow:1}};
 export const MOST=60,ROOM=30;   // pieces a student can own, and pieces in one house
 /* a furnished house as text: "key,x,z,turn,floor;...". x and z in steps of 5 cm from the middle of the house, turn in quarters.
    Classmates' browsers read it too, so anything odd in it is left out */
@@ -55,8 +57,14 @@ export function payUpkeep(w,h,p,weeks,now,breaks){if(!h.plot||h.plot!==p.id)retu
 export function buyHouse(w,h,p,k){const H=HOMES[k];if(!h.plot||!H)return'You need a plot first.';if(H.floors>p.fits)return'That house is too big for this plot.';
   if(h.house===k||h.store.includes(k))return'You already own this house.';if(w.gold<H.gold)return'You don’t have enough gold for this house.';w.gold-=H.gold;stow(h);h.house=k;return''}
 export function fromStore(h,p,k){const i=h.store.indexOf(k);if(!h.plot)return'You need a plot first.';if(i<0)return'That is not in storage.';if(HOMES[k].floors>p.fits)return'That house is too big for this plot.';h.store.splice(i,1);stow(h);h.house=k;return''}
-export function buyFurn(w,h,k){const F=Object.hasOwn(FURN,k)&&FURN[k],o=h.own??={};if(!F)return'That is not for sale.';if(Object.values(o).reduce((a,n)=>a+n,0)>=MOST)return`You can own up to ${MOST} pieces.`;
-  if(w.gold<F.gold)return'You don’t have enough gold for this.';w.gold-=F.gold;o[k]=(o[k]||0)+1;return''}
+const has=k=>Object.hasOwn(FURN,k)?FURN[k]:null;
+export const plans=h=>h.plans||[];
+export function buyPlan(w,h,k){const F=has(k);if(!F)return'That is not for sale.';if(plans(h).includes(k))return'You already have this blueprint.';if(w.gold<F.gold)return'You don’t have enough gold for this.';w.gold-=F.gold;h.plans=[...plans(h),k];return''}
+// w.store is what lies at the workbenches, w.mat what the student carries. The benches' share is used first
+export const got=(w,m)=>((w.mat||{})[m]||0)+((w.store||{})[m]||0);
+export const canBuild=(w,h,k)=>plans(h).includes(k)&&FURN[k].need.every(([m,n])=>got(w,m)>=n);
+export function build(w,h,k){const F=has(k),o=h.own??={};if(!F||!plans(h).includes(k))return'You need the blueprint first.';if(Object.values(o).reduce((a,n)=>a+n,0)>=MOST)return`You can own up to ${MOST} pieces.`;if(!canBuild(w,h,k))return'You don’t have enough materials for this.';
+  for(const[m,n]of F.need){const a=Math.min(n,(w.store||{})[m]||0);if(a)w.store[m]-=a;if(n-a)w.mat[m]-=n-a}o[k]=(o[k]||0)+1;if(h.want===k)delete h.want;return''}
 // the house as the student left it: only what they own, and only if a house stands there
 export function arrange(h,t){const L=readRoom(t);if(!h.house)return'You need a house first.';if(writeRoom(L)!==t||L.some(o=>spare(h,o.k,L)<0||o.f>=HOMES[h.house].floors))return'Something changed. Try again.';h.put=t;return''}
 /* call this whenever a home is looked at: gives the plot back after two unpaid weeks. Returns the id of the plot that is free again */

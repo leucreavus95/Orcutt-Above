@@ -1,7 +1,7 @@
 /* ================================================================
    HOUSING ISLAND, the saving side: who owns which plot, upkeep and storage.
    The rules are in realm-plots.js, the land in realm-island.js, the 3D page is island3d.html.
-   A student's own part is in their Realm save: home = {plot, until, house, store, own, put}.
+   A student's own part is in their Realm save: home = {plot, until, house, store, own, put, plans, want}.
    What classmates may see is one document for each plot that is owned:
      plots/{isle}_{plot}: {isle, classId, owner, sid, name, plot, house, items, until, t}   (items: the furniture, readRoom in realm-plots.js)
    isle is the island. Every class has its own (the class's id) until the teacher links it with
@@ -10,7 +10,7 @@
    changes the save and the plot together (rlSafe in realm-market.js), or not at all.
    ================================================================ */
 const RLHM={open:false,list:[],on:'',st:'',un:null,busy:false,mod:null,load:null,wrap:null,f:null,news:'',told:''};
-const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221015'),import('./realm-island.js?v=202612221015')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
+const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221020'),import('./realm-island.js?v=202612221020')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
 // school breaks are kept as one flat list, from, to, from, to... The last "to" is 0 while the break is on
 const rlHmBreaks=()=>{const b=rlCfg().breaks||[],L=[];for(let i=0;i<b.length;i+=2)L.push([b[i],b[i+1]||null]);return L};
 const rlHmBreakOn=()=>{const b=rlHmBreaks();return!!b.length&&b.at(-1)[1]===null};
@@ -28,7 +28,7 @@ function rlHmStart(s){const key=store.kind+(s?s.id+rlHmIsle(s.classId):'teacher'
 // is this plot free again because nobody paid for two weeks?
 const rlHmLapsed=(d,now=Date.now())=>RLHM.mod.P.upkeep({plot:d.plot,until:d.until},now,rlHmBreaks()).lost;
 
-/* ---------- one step: buy a plot, pay, put up a house, take one out of storage, buy furniture, place it, or tidy up ---------- */
+/* ---------- one step: buy a plot, pay, put up a house, take one out of storage, buy a blueprint, build furniture, place it, or tidy up ---------- */
 // '' when it is done and saved, or the reason why not
 async function rlHmStep(sid,kind,arg){
   if(RLHM.busy)return'One moment, still saving.';RLHM.busy=true;
@@ -44,7 +44,8 @@ async function rlHmStep(sid,kind,arg){
       if(kind==='tidy'){if(!gone)throw rlMkErr('fine');return w}
       if(kind==='buy'){const q=plotOf(arg),d=docs[of(arg)],was=plotOf(h.plot);if(d&&d.sid!==sid&&!P.upkeep({plot:arg,until:d.until},now,brk).lost)throw rlMkErr('A classmate already has this plot.');
         must(P.buyPlot(p,h,q,now,brk,was));if(was)w[of(was.id)]=null;mark();return w}
-      if(kind==='furn'){must(P.buyFurn(p,h,arg));return w}   // it stays the student's, whatever happens to the plot
+      if(kind==='plan'||kind==='make'){must((kind==='plan'?P.buyPlan:P.build)(p,h,arg));return w}
+      if(kind==='want'){if(h.want===arg)delete h.want;else{if(!P.plans(h).includes(arg))throw rlMkErr('You need the blueprint first.');h.want=arg;p.pin=null}return w}   // it stays the student's, whatever happens to the plot
       if(gone)throw rlMkErr('This plot is not yours any more. Your things are in the storehouse.');
       must(kind==='pay'?P.payUpkeep(p,h,plotOf(h.plot),arg,now,brk):kind==='build'?P.buyHouse(p,h,plotOf(h.plot),arg):kind==='place'?P.arrange(h,arg):kind==='back'?P.fromStore(h,plotOf(h.plot),arg):'?');mark();return w});
     if(!rlMkLive())setTimeout(()=>rlHmGot(Object.values(rlLocal.all('plots'))),0);
@@ -63,7 +64,8 @@ function rlHmTell(t){if(RLHM.open){RLHM.news=t;rlHmPush()}else toast(t)}
 
 /* ---------- the island's page ---------- */
 function rlHmData(){const s=S(ui.sId),p=P_(),news=RLHM.news;RLHM.news='';
-  return{name:s.name,look:lookOf({...s.equip,pet:'pet-none'}),gold:p.gold,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,news,
+  const res={};for(const F of Object.values(RLHM.mod.P.FURN))for(const[k]of F.need)res[k]??={n:RL_MAT[k].n,from:rlMatFrom(k),icon:rlMatIcon(k)};
+  return{name:s.name,mat:{...p.mat},store:{...p.store},res,look:lookOf({...s.equip,pet:'pet-none'}),gold:p.gold,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,news,
     plots:RLHM.list.filter(d=>d.isle===rlHmIsle(s.classId)&&(d.sid===s.id||!rlHmLapsed(d))).map(d=>({id:d.plot,house:d.house,items:d.items,mine:d.sid===s.id,name:d.name||'A student'}))}}
 function rlHmPush(){try{const w=RLHM.f&&RLHM.f.contentWindow;if(w&&w.__islUpdate&&P_())w.__islUpdate(rlHmData())}catch(e){console.warn(e)}}
 async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
@@ -82,6 +84,10 @@ const _sRealmH=sRealm;sRealm=function(s){return RLHM.open&&!rlPaused()&&RLS.cach
 const _rl3dSyncH=rl3dSync;rl3dSync=function(){if(RLHM.open){if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused()&&rlHmMay()){if(RL3.stop)RL3.stop();rlHmStart(S(ui.sId));rlHmMount();return}
     RLHM.open=false;if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused())return void setTimeout(render,0)}
   _rl3dSyncH()};
+/* the furniture whose materials a student is after, counted at the edge of the screen in the Realm world. It takes the place of a gear piece */
+const _rlTrackH=rlTrackHTML;rlTrackHTML=function(p){const k=p.home&&p.home.want;if(!k||p.pin||!rlHmMay())return _rlTrackH(p);if(!RLHM.mod){rlHmMods().then(()=>rlHudSync()).catch(()=>{});return''}const F=RLHM.mod.P.FURN[k];if(!F)return _rlTrackH(p);const ok=RLHM.mod.P.canBuild(p,p.home,k);
+  return`<div class="rlt${ok?' ready':''}" style="--sc:#b98a4e"><div class="rlt-h"><img src="models/realm/fur-${k}.webp" alt="" width="34" height="34"><b>${F.n}</b><button data-a="rlHmUnwant" title="Stop tracking" aria-label="Stop tracking">✕</button></div>${F.need.map(([m,n])=>rlTrackLine(p,{k:m,n})).join('')}${ok?'<p class="rlt-go">Ready! Build it in your house on the island</p>':`<div class="rlt-f"><span>Bag <b class="num">${rlBagUsed(p)}</b> of ${RL_BAG}</span></div>`}</div>`};
+REALM_ACTIONS.rlHmUnwant=()=>{const p=P_();delete p.home.want;rlSave(ui.sId);render()};
 /* the way there: a ferry sign in Orcutt Village (realm-gather.js) */
 const _rlBridgeH=rl3dBridge;rl3dBridge=function(){_rlBridgeH();window.__rlWorld.island=()=>rlHmGo()};
 const _rlDataH=rl3dData;rl3dData=function(){const d=_rlDataH(),s=S(ui.sId);if(s&&rlHmMay()){rlHmStart(s);d.gather.island=true}return d};

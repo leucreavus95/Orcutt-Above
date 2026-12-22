@@ -2,10 +2,11 @@
    FURNITURE in a student's own house on the housing island.
    Prices, sizes and the saved text are in realm-plots.js. This part draws the furniture of every house
    that is near, makes it solid, and lets students decorate the floor they stand on: seen from above,
-   they buy a piece, move it over the floor, turn it and set it down. Done saves the whole house at once.
+   they buy its blueprint once, build it from what they gathered, move it over the floor, turn it and set it down. Done saves the whole house at once.
    ================================================================ */
 const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
-/* A: {THREE, P, HOUSES, STOREY, model, scene, camera, canvas, addSolid, dropSolid, me, buy(k), save(text), purse(), say(text)} */
+/* A: {THREE, P, HOUSES, STOREY, model, scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k)} */
+import {sample,rig} from './realm-moves.js?v=202612221020';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -41,45 +42,69 @@ export function makeFurnish(A){
   const pad=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:'#4fe08a',transparent:true,opacity:.55,depthWrite:false}));
   const st=document.createElement('style');st.textContent=`
 #deco{display:none;position:fixed;left:0;right:0;bottom:0;z-index:4;background:rgba(14,22,36,.92);padding:10px 12px calc(10px + env(safe-area-inset-bottom));font-size:14px}#deco.on{display:block}
-.deco .foot,.deco .mini,.deco .stick,.deco #use,.deco .panel{display:none!important}.deco .msg{bottom:218px}
+.deco .foot,.deco .mini,.deco .stick,.deco #use,.deco .panel{display:none!important}.deco .msg{bottom:250px}
 #deco .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}#deco .bar p{margin:0;font-weight:600;min-width:0}#deco .bar .bad{color:#ffb09c}
-#deco .list{display:flex;gap:8px;overflow-x:auto}#deco .it{flex:none;display:grid;grid-template-columns:64px auto;gap:2px 10px;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:6px 10px 6px 6px}#deco .it img{grid-row:1/3;width:64px;height:64px;object-fit:contain}
+#deco .list{display:flex;gap:8px;overflow-x:auto}#deco .it{flex:none;display:grid;grid-template-columns:56px auto;grid-template-rows:auto 1fr auto;gap:2px 10px;align-items:start;min-width:186px;background:rgba(255,255,255,.07);border-radius:12px;padding:6px 10px 6px 6px}#deco .it img{grid-row:1/3;width:56px;height:56px;object-fit:contain}#deco .it .do{grid-column:1/3;margin-top:4px}#deco .it .do button{flex:1;min-height:36px;padding:0 10px}#deco ul{list-style:none;margin:0;padding:0;font-size:13px;line-height:20px}#deco li{display:flex;gap:6px;align-items:center;white-space:nowrap;color:#ffc9a8}#deco li.ok{color:#a9efc4}
 #deco .it b{white-space:nowrap}#deco .it div{display:flex;gap:6px}#deco button{white-space:nowrap}#deco .go{background:#ffd23f;color:#1c1604}#deco button:disabled{opacity:.45;cursor:default}#deco .acts{display:flex;gap:8px;flex-wrap:wrap}`;document.head.append(st);
+  const ICON='<style>.rl-mi{width:20px;height:20px;flex:none}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}</style>';
   const n0=n=>n.toLocaleString('en-US'),touch=()=>document.body.classList.contains('touch');
   function draw(){ui.classList.toggle('on',D.on);document.body.classList.toggle('deco',D.on);if(!D.on)return;const dis=D.busy?'disabled':'';
     if(D.held){const n=P.FURN[D.held.k].n;ui.innerHTML=`<div class="bar"><p class="${D.bad?'bad':''}" role="status">${D.bad||`${n}: ${touch()?'drag it where you want it.':'move the mouse, then click to set it down.'}`}</p></div><div class="acts"><button data-f="turn">Turn${touch()?'':' (R)'}</button><button class="go" data-f="put" ${D.bad?'disabled':''}>Set down</button><button data-f="away">Put away</button></div>`;return}
-    const left=P.ROOM-D.L.length;ui.innerHTML=`<div class="bar"><p role="status">${D.note||(D.L.length?'Tap a piece in the room to move it.':'Pick a piece to put in your house.')} <span style="opacity:.75">${n0(A.purse())} gold</span></p><button class="go" data-f="done" ${dis}>${D.busy?'Saving…':'Done'}</button></div>
-    <div class="list">${Object.entries(P.FURN).map(([k,F])=>{const s=P.spare(A.home(),k,D.L);return`<div class="it"><img src="models/realm/fur-${k}.webp" alt=""><b>${F.n}</b><div>${s>0?`<button class="go" data-f="take" data-k="${k}" ${dis||left<1?'disabled':''}>Place (${s})</button>`:''}<button data-f="buy" data-k="${k}" ${dis||A.purse()<F.gold?'disabled':''}>Buy, ${n0(F.gold)}</button></div></div>`}).join('')}</div>`}
+    if(D.build){ui.innerHTML=`<div class="bar"><p role="status">Building your ${P.FURN[D.build.o.k].n.toLowerCase()}…</p></div>`;return}
+    const left=P.ROOM-D.L.length,w=A.wallet(),h=A.home(),was=ui.querySelector('.list'),at=was?was.scrollLeft:0;ui.innerHTML=`${ICON}<div class="bar"><p role="status">${D.note||(D.L.length?'Tap a piece in the room to move it.':'Buy a blueprint, then build it from what you gather.')} <span style="opacity:.75">${n0(w.gold)} gold</span></p><button class="go" data-f="done" ${dis}>${D.busy?'Saving…':'Done'}</button></div>
+    <div class="list">${Object.entries(P.FURN).map(([k,F])=>{const s=P.spare(h,k,D.L),own=P.plans(h).includes(k),can=P.canBuild(w,h,k),b=(f,t,go,off)=>`<button ${go?'class="go"':''} data-f="${f}" data-k="${k}" ${dis||off?'disabled':''}>${t}</button>`;
+      return`<div class="it"><img src="models/realm/fur-${k}.webp" alt=""><b>${F.n}</b><ul>${F.need.map(([m,n,why])=>{const r=A.res(m),g=P.got(w,m);return`<li class="${g>=n?'ok':''}" title="For ${why}. ${r.from}">${r.icon}${own?`${Math.min(g,999)} / ${n}`:n} ${r.n}</li>`}).join('')}</ul>
+      <div class="do">${s>0?b('take',`Place (${s})`,1,left<1):''}${!own?b('plan',`Blueprint, ${n0(F.gold)} gold`,0,w.gold<F.gold):can?b('make','Build',!s,left<1):A.real?b('want',h.want===k?'Stop tracking':'Track materials'):b('make','Build',0,1)}</div></div>`}).join('')}</div>`;const l=ui.querySelector('.list');if(at)l.scrollLeft=at}
   function open(b,f){D.was=P.writeRoom(P.readRoom(b.furn));Object.assign(D,{on:true,b,f,L:P.readRoom(b.furn),held:null,g:null,bad:'',note:'',drag:null});draw()}
-  function close(){hold(null);D.on=false;const b=D.b;D.b=null;draw();return b}
+  function close(){built();hold(null);D.on=false;const b=D.b;D.b=null;draw();return b}
   function hold(o){if(D.g&&!o){pad.removeFromParent();D.g=null}D.held=o;D.bad='';if(o){D.g=D.b.pieces.find(g=>g.userData.o===o);D.g.add(pad);check()}}
   function check(){const o=D.held,F=P.FURN[o.k];pose(D.g,o);pad.scale.set(F.w+.12,1,F.d+.12);pad.position.y=.015;const bad=why(D.b,D.L,o);pad.material.color.set(bad?'#ff5a4a':'#4fe08a');if(bad!==D.bad||!ui.querySelector('[data-f=put]')){D.bad=bad;draw()}}
-  function take(k){if(D.L.length>=P.ROOM){D.note=`A house holds up to ${P.ROOM} pieces.`;return draw()}
-    const b=D.b,H=HOUSES[b.k],o={k,x:0,z:H.room[2]*b.s,r:0,f:D.f};within(b,o);
-    // the free spot nearest to the middle, so it can often be set down at once
-    let best=null;for(let x=-H.room[0]*b.s;x<=H.room[0]*b.s;x+=.4)for(let z=-H.room[1]*b.s;z<=H.room[1]*b.s;z+=.4){const q={...o,x,z:z+H.room[2]*b.s};within(b,q);const m=Math.hypot(q.x,q.z-o.z);if((!best||m<best[0])&&!why(b,D.L,q))best=[m,q]}if(best)Object.assign(o,best[1]);
-    D.L.push(o);const g=piece(o);b.pieces.push(g);floorOf(b,o.f).add(g);hold(o);draw()}
+  // the free spot nearest to the middle, so a piece can often be set down at once
+  function spot(k){const b=D.b,H=HOUSES[b.k],o={k,x:0,z:H.room[2]*b.s,r:0,f:D.f};within(b,o);let best=null;for(let x=-H.room[0]*b.s;x<=H.room[0]*b.s;x+=.4)for(let z=-H.room[1]*b.s;z<=H.room[1]*b.s;z+=.4){const q={...o,x,z:z+H.room[2]*b.s};within(b,q);const m=Math.hypot(q.x,q.z-o.z);if((!best||m<best[0])&&!why(b,D.L,q))best=[m,q]}return best?best[1]:o}
+  function bring(k){const b=D.b,o=spot(k),g=piece(o);D.L.push(o);b.pieces.push(g);floorOf(b,o.f).add(g);return[o,g]}
+  function take(k){if(D.L.length>=P.ROOM){D.note=`A house holds up to ${P.ROOM} pieces.`;return draw()}hold(bring(k)[0]);draw()}
+  /* ---------- building: the student hammers three times, and a third of the piece stands after every blow ---------- */
+  const WIND=.36,DROP=.17,LOOP=.72,HITS=3,chips=[],chipG=new THREE.BoxGeometry(.09,.03,.05),CHIP=['#c79d66','#9a6b3c','#7fae4a'].map(c=>new THREE.MeshLambertMaterial({color:c}));let ham=null,R=null,w=0,last=null;
+  function hammer(){if(ham)return;ham=new THREE.Group();const m=(geo,c,x,y,z)=>{const q=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));q.position.set(x,y,z);ham.add(q)};m(new THREE.CylinderGeometry(.0115,.0125,.36,8).rotateX(PI/2),'#a87440',0,0,.13);m(new THREE.BoxGeometry(.05,.075,.056),'#8d979e',0,.012,.285);m(new THREE.BoxGeometry(.056,.026,.062),'#c9d2d8',0,-.037,.285);ham.visible=false;A.scene.add(ham)}   // the workbench's hammer (realm-forge.js)
+  function burst(o,y){const[w,d]=size(o),[x,z]=inWorld(D.b,o.x,o.z);for(let i=0;i<14;i++){const q=new THREE.Mesh(chipG,CHIP[i%3]),a=Math.random()*6.3;q.position.set(x+(Math.random()-.5)*w*.8,D.b.y+D.f*STOREY+y,z+(Math.random()-.5)*d*.8);q.rotation.set(a,a*2,0);A.scene.add(q);chips.push({q,v:new THREE.Vector3(Math.cos(a)*1.6,1.6+Math.random()*1.6,Math.sin(a)*1.6),t:.75})}}
+  async function raise(k){hammer();const[o,g]=bring(k),B=D.build={o,g,t:0,hit:0,y:0,top:.5,ms:[]};draw();
+    // beside the piece, facing it: the first side with room to stand. With none the student stays where they are
+    const[w0,d0]=size(o),b=D.b;for(const[x,z]of[[0,d0/2+.62],[w0/2+.62,0],[-w0/2-.62,0],[0,-d0/2-.62]]){const lx=o.x+x,lz=o.z+z,H=HOUSES[b.k];if(Math.abs(lx)>H.room[0]*b.s-.5||Math.abs(lz-H.room[2]*b.s)>H.room[1]*b.s-.5||kept(b,o.f).some(([a,c,e,f])=>lx>a-.4&&lx<c+.4&&lz>e-.4&&lz<f+.4)||D.L.some(q=>q!==o&&q.f===o.f&&Math.abs(q.x-lx)<size(q)[0]/2+.45&&Math.abs(q.z-lz)<size(q)[1]/2+.45))continue;[me.x,me.z]=inWorld(b,lx,lz);me.vx=me.vz=0;B.by=true;break}
+    {const[x,z]=inWorld(b,o.x,o.z);me.yaw=Math.atan2(x-me.x,z-me.z)}
+    // only what is below a rising line is drawn
+    A.model('fur-'+k).then(({geo})=>{geo.computeBoundingBox();B.top=geo.boundingBox.max.y});B.cut=new THREE.Plane(new THREE.Vector3(0,-1,0),0);A.cuts();
+    B.fit=()=>g.traverse(m=>{if(!m.isMesh||m.userData.cut||m.material===glowM)return;const c=m.material.clone();c.userData={key:m.material.userData.key};c.onBeforeCompile=m.material.onBeforeCompile;c.customProgramCacheKey=m.material.customProgramCacheKey;c.clippingPlanes=[B.cut];c.side=THREE.DoubleSide;m.userData.cut=m.material;m.material=c});B.fit()}
+  function built(){const B=D.build;if(!B)return;B.g.traverse(m=>{if(m.userData.cut){m.material.dispose();m.material=m.userData.cut;delete m.userData.cut}});D.build=null;if(D.on&&D.L.includes(B.o)){hold(B.o);draw()}}
+  // every frame, in place of the plain stand: mix() moves the body the usual way, then the hammer blows go on top
+  function body(dt,mix){for(let i=chips.length;i--;){const c=chips[i];c.t-=dt;c.v.y-=8*dt;c.q.position.addScaledVector(c.v,dt);c.q.rotation.x+=dt*9;c.q.scale.setScalar(Math.max(.01,Math.min(1,c.t*3)));if(c.t<=0){A.scene.remove(c.q);chips.splice(i,1)}}
+    const B=D.build;if(!B&&w<.02){if(ham)ham.visible=false;if(R){R.before();R=null}mix();return}
+    R??=rig(A.mine.root,1);R.before();mix();R.after();
+    if(B){B.t+=dt;const n=Math.min(HITS,Math.max(0,Math.floor((B.t-WIND-DROP)/LOOP)+1));if(n>B.hit){B.hit=n;burst(B.o,B.top*n/HITS*.7)}B.y+=(B.hit/HITS*(B.top+.05)-B.y)*Math.min(1,dt*11);B.cut.constant=D.b.y+D.f*STOREY+.05+B.y;B.fit();
+      const u=B.t%LOOP;last=sample('hammer',B.hit>=HITS?Math.max(0,2-(B.t-WIND-DROP-(HITS-1)*LOOP)*4):u<WIND?u/WIND:u<WIND+DROP?1+(u-WIND)/DROP:Math.max(0,2-(u-WIND-DROP)/(LOOP-WIND-DROP)*2));w+=((B.by?1:0)-w)*Math.min(1,dt*11);if(B.t>WIND+DROP+(HITS-1)*LOOP+.6)built()}
+    else w+=(0-w)*Math.min(1,dt*9);
+    ham.visible=w>.3&&!!B;if(last&&w>.02)R.pose(last,w,ham,0)}
   function put(){if(!D.held||D.bad)return;D.note='';hold(null);draw()}
   function away(){const o=D.held;if(!o)return;D.L.splice(D.L.indexOf(o),1);const i=D.b.pieces.findIndex(g=>g.userData.o===o);D.b.pieces.splice(i,1)[0].removeFromParent();D.note='';hold(null);draw()}
   function turnIt(){const o=D.held;if(!o)return;o.r=(o.r+1)%4;within(D.b,o);check()}
-  async function buy(k){if(D.busy)return;D.busy=true;draw();const bad=await A.buy(k);D.busy=false;if(!D.on)return;D.note=bad;if(bad)draw();else take(k)}
+  async function buy(kind,k){if(D.busy||D.build)return;if(kind==='make'&&D.L.length>=P.ROOM)return;D.busy=true;draw();const bad=await A.step(kind,k);D.busy=false;if(!D.on)return;D.note=bad;const F=P.FURN[k];if(bad)return draw();
+    if(kind==='make')return raise(k);D.note=kind==='plan'?`The ${F.n.toLowerCase()} blueprint is yours.`:A.home().want===k?`The Realm world now counts your materials for the ${F.n.toLowerCase()}.`:'';draw()}
   // everything is solid again and saved. If that fails the student stays here, with nothing lost
-  async function done(){if(D.busy)return;if(D.held){if(D.bad)away();else put()}const t=P.writeRoom(D.L),b=D.b;if(t!==D.was){D.busy=true;draw();const bad=await A.save(t);D.busy=false;if(!D.on||D.b!==b)return;if(bad){D.note=bad;draw();return}}
+  async function done(){if(D.busy||D.build)return;if(D.held){if(D.bad)away();else put()}const t=P.writeRoom(D.L),b=D.b;if(t!==D.was){D.busy=true;draw();const bad=await A.save(t);D.busy=false;if(!D.on||D.b!==b)return;if(bad){D.note=bad;draw();return}}
     b.furn=t;solids(b,D.L);close()}
-  ui.addEventListener('click',e=>{const q=e.target.closest('button[data-f]');if(!q||q.disabled)return;({turn:turnIt,put,away,done,take:()=>take(q.dataset.k),buy:()=>buy(q.dataset.k)})[q.dataset.f]()});
+  ui.addEventListener('click',e=>{const q=e.target.closest('button[data-f]');if(!q||q.disabled)return;({turn:turnIt,put,away,done,take:()=>take(q.dataset.k),plan:()=>buy('plan',q.dataset.k),make:()=>buy('make',q.dataset.k),want:()=>buy('want',q.dataset.k)})[q.dataset.f]()});
   /* ---------- the pointer: over the floor it moves the piece in hand; on a piece it picks it up; anywhere else it turns the view ---------- */
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2(),flat=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitP=new THREE.Vector3();
   const aim=e=>{const r=A.canvas.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(v2,A.camera)};
   function floorAt(e){aim(e);flat.constant=-(D.b.y+D.f*STOREY+.05);const p=ray.ray.intersectPlane(flat,hitP);return p?inHouse(D.b,p.x,p.z):null}
   function moveTo(e){const p=floorAt(e);if(!p)return;const o=D.held,g=D.drag&&D.drag.off||[0,0];o.x=p[0]+g[0];o.z=p[1]+g[1];within(D.b,o);check()}
   // true: the pointer is ours, and the page must not turn the view with it
-  function down(e){if(!D.on)return false;if(D.busy)return true;
+  function down(e){if(!D.on)return false;if(D.busy||D.build)return true;
     if(D.held){if(e.pointerType==='mouse'){moveTo(e);put();return true}const p=floorAt(e);if(!p)return true;const near=Math.hypot(p[0]-D.held.x,p[1]-D.held.z)<1.4;D.drag={id:e.pointerId,off:near?[D.held.x-p[0],D.held.z-p[1]]:[0,0]};if(!near)moveTo(e);return true}
     aim(e);const h=ray.intersectObjects(D.b.pieces.filter(g=>g.userData.o.f===D.f),true)[0];if(!h)return false;let g=h.object;while(!g.userData.o)g=g.parent;hold(g.userData.o);draw();if(e.pointerType!=='mouse'){const p=floorAt(e);D.drag={id:e.pointerId,off:p?[D.held.x-p[0],D.held.z-p[1]]:[0,0]}}return true}
   function move(e){if(!D.on||!D.held)return;if(e.pointerType==='mouse'?e.target===A.canvas:D.drag&&D.drag.id===e.pointerId)moveTo(e)}
   addEventListener('pointermove',move);for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(D.drag&&D.drag.id===e.pointerId)D.drag=null});
-  function key(c){if(!D.on)return false;if(c==='KeyR')turnIt();else if(c==='Enter'||c==='KeyF'){if(D.held)put()}else if(c==='Delete'||c==='Backspace')away();else if(c==='Escape'){if(D.held)away();else done()}else return false;return true}
+  function key(c){if(!D.on)return false;if(D.build)return true;if(c==='KeyR')turnIt();else if(c==='Enter'||c==='KeyF'){if(D.held)put()}else if(c==='Delete'||c==='Backspace')away();else if(c==='Escape'){if(D.held)away();else done()}else return false;return true}
   // where the camera looks from while decorating: above the middle of the room, far enough back to see all of it, whatever the screen
-  function view(yaw,out,at){const b=D.b,H=HOUSES[b.k],cam=A.camera,[x,z]=inWorld(b,0,H.room[2]*b.s),half=Math.max(H.room[0],H.room[1])*b.s+.6,t=Math.tan(cam.fov*PI/360),d=Math.max(half/(t*cam.aspect),(H.room[1]*b.s+2.1)/t),y=b.y+D.f*STOREY,s=Math.sin(yaw),c=Math.cos(yaw);
-    out.set(x+s*d*.42,y+d*.92,z+c*d*.42);at.set(x+s*d*.1,y,z+c*d*.1)}   // looked at a little low, so the room sits above the bar
-  return{dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}
+  function view(yaw,out,at){const b=D.b,H=HOUSES[b.k],cam=A.camera,[x,z]=inWorld(b,0,H.room[2]*b.s),half=Math.max(H.room[0],H.room[1])*b.s+.6,t=Math.tan(cam.fov*PI/360),d=Math.max(half/(t*cam.aspect),(H.room[1]*b.s+2.5)/t),y=b.y+D.f*STOREY,s=Math.sin(yaw),c=Math.cos(yaw);
+    out.set(x+s*d*.42,y+d*.92,z+c*d*.42);at.set(x+s*d*.13,y,z+c*d*.13)}   // looked at a little low, so the room sits above the bar
+  return{body,draw,dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}
