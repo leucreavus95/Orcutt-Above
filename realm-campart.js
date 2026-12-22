@@ -10,6 +10,7 @@
    Each camp is built into a few merged meshes, so all its detail costs
    about as many draw calls as one tree.
    ================================================================ */
+import {thinStill} from './realm-light.js?v=202612222005';
 const DOOR=2.3,HOLE=1.7;
 export const KINDS={
   // Meadow Path: the miller's own farmyard, walled in with his hay and his wagons
@@ -273,19 +274,11 @@ const YARD={
     at();for(let i=0;i<4;i++){put('wood','peg',WOOD,[-7.7,1.1,-1.8+i*.5],[.05,2.2,.05],[0,0,.18]);put('stone','cone','#b8bcc4',[-7.9,2.3,-1.8+i*.5],[.1,.35,.1])}O.barrel(3.4,-4.4);O.crate(-7.4,-.9);O.crate(7.4,-2.3);O.crate(7.5,-2.2,.8);s.c(7.4,-2.3,.6);s.c(3.4,-4.4,.45)}};
 Object.assign(YARD,{
   e0(K,O,s,z){const{put,at,rnd}=K;at();
-    // two square towers of cut stone, a beam and a raised toll bar
-    for(const q of[-1,1]){for(let r=0;r<6;r++)put('rock','box',r%2?'#6f6266':'#5c5155',[q*2.8,.45+r*.82,z],[1.35-r*.05,.8,1.45-r*.05],[0,rnd(-.04,.04),0]);put('rock','box','#7d6f72',[q*2.8,5.15,z],[1.5,.3,1.6]);put('glow','cone','#ffb03a',[q*2.8,5.75,z],[.3,.9,.3]);put('glow','ball','#ff6a1c',[q*2.8,5.4,z],[.42,.2,.42])}
-    put('wood','log',DARK,[0,4.5,z],[.2,4.6,.2],[0,0,Math.PI/2]);
-    // the toll bar, raised: one striped pole on a short post beside the right tower
-    put('wood','box',DARK,[3,.75,z+1],[.3,1.5,.3]);put('wood','drum',IRON,[3,1.45,z+1.18],[.13,.1,.13],[Math.PI/2,0,0]);for(let i=0;i<6;i++){const u=.2+i*.55;put('wood','box',i%2?'#e8dcc0':RED,[3+Math.sin(.2)*u,1.35+Math.cos(.2)*u,z+1],[.17,.56,.17],[0,0,-.2])}
     // the toll keeper's hut and his table of coins
     at(6,5.2,-.8);put('rock','box','#6a5c5c',[0,1,0],[2.4,2,2]);put('wood','ridge','#7a3a2a',[0,2,0],[1.6,1.1,1.3]);put('wood','box','#2b2320',[0,.8,1.02],[.8,1.5,.06]);s.c(6,5.2,1.5);
     at();O.crate(-6,4.6);O.crate(-6.8,4.2);O.crate(-6.3,4.5,.8);s.c(-6.4,4.5,.8);O.barrel(7.6,1.8);O.barrel(8,1);s.c(7.8,1.4,.7);put('wood','box',WOOD,[2.9,.9,5.7],[1.5,.12,.8]);for(const q of[-.6,.6])put('wood','peg',DARK,[2.9+q,.45,5.7],[.07,.9,.07]);for(let i=0;i<4;i++)put('wood','drum','#e8b84a',[2.5+i*.22,1,5.6+(i%2)*.16],[.1,.08+i*.03,.1]);s.w(2.9,5.7,1.6,.9,0);
     for(const[x,q,h]of[[8,-6.4,1.7],[7.3,-7,1.1],[-8.6,-.8,1.5]]){put('rock','peg','#4a4247',[x,h/2,q],[.55,h,.55]);s.c(x,q,.5)}},
   e1(K,O,s,z){const{put,at,rnd}=K;at();
-    // a gate of two wagons stood on end
-    for(const q of[-1,1]){put('wood','box','#7a5338',[q*2.75,1.9,z],[1.2,3.8,.25],[0,q*.12,0]);put('wood','box',DARK,[q*2.75,1.9,z+.45],[1.15,3.6,.1],[0,q*.12,0]);for(const y of[.9,2.9])O.wheel(q*2.75,y,z-.35,.58,0)}
-    put('wood','log',WOOD,[0,3.9,z],[.16,6,.16],[0,0,Math.PI/2+.04]);for(let i=0;i<4;i++)put('wood','box','#d9cba6',[-1.7+i*1.1,3.35,z],[.8,.9,.05],[0,0,rnd(-.12,.12)]);
     // one wagon still standing, heaped with coal
     O.wagon(-5,4.6,1.2);at(-5,4.6,1.2);for(let i=0;i<16;i++)put('rock','rock','#2b2427',[rnd(-1.4,1.4),1.45+rnd(.35),rnd(-.5,.5)],[rnd(.2,.36),rnd(.2,.32),rnd(.2,.34)],[rnd(3),rnd(3),0]);s.c(-5,4.6,1.3);s.c(-5.2,3.6,1);
     // heaps of ash, a rail and its sleepers under the road
@@ -293,15 +286,13 @@ Object.assign(YARD,{
     for(let i=0;i<13;i++)put('wood','box','#4a3a30',[.2+Math.sin(i*.4)*.3,.06,9.4-i*1.45],[2.2,.1,.34],[0,rnd(-.06,.06),0]);for(const q of[-.7,.7])for(let i=0;i<12;i++)if(i!==5||q>0)put('wood','box',IRON,[.2+q+Math.sin(i*.4+.2)*.3,.15,8.7-i*1.45],[.1,.1,1.5],[0,Math.cos(i*.4+.2)*-.08,0]);
     O.sack(6,2.6);O.sack(6.4,2);O.crate(5.8,-3.2);s.c(6.1,2.3,.6);s.c(5.8,-3.2,.55);O.tent(5.4,6,-.6,'#d99a86',1.2,1.8,1.3);s.c(5.4,6,1.2)},
   e3(K,O,s,z){const{put,at,rnd}=K;at();
-    // a bridge of slabs over the moat, with braziers on two pillars
-    put('rock','box','#7d6f72',[0,.12,z],[4.2,.24,3.2]);for(const q of[-1,1]){put('rock','box','#5c5155',[q*2.6,1.7,z],[1,3.4,1]);put('rock','box','#7d6f72',[q*2.6,3.5,z],[1.3,.3,1.3]);put('rock','pyr','#5c5155',[q*2.6,3.95,z],[.6,.5,.6],[Math.PI,0,0]);put('glow','cone','#ffb03a',[q*2.6,4.55,z],[.36,.9,.36])}
+    // a bridge of slabs over the moat
+    put('rock','box','#7d6f72',[0,.12,z],[4.2,.24,3.2]);
     // terraces along the back, and the smiths' anvils left where they worked
     for(const[x,q,w,d,h]of[[6.6,-7,4.4,2.6,.5],[7.4,-7.8,2.6,1.5,1],[-8.6,1.6,1.8,3.6,.5],[4.8,8,3.4,1.4,.5]]){put('rock','box','#6a5c5c',[x,h/2,q],[w,h,d]);put('rock','box','#87787a',[x,h+.03,q],[w-.2,.06,d-.2]);s.w(x,q,w,d,0)}
     for(const[x,q,r]of[[-3.6,2,.4],[6.6,-1,-.7],[1.4,-8.6,.2]]){at(x,q,r);put('wood','drum',WOOD,[0,.35,0],[.45,.7,.45]);put('stone','box',IRON,[0,.95,0],[.45,.24,.4]);put('stone','box',IRON,[0,1.15,0],[1.1,.2,.42]);put('stone','cone',IRON,[.75,1.15,0],[.16,.5,.16],[0,0,-Math.PI/2]);put('glow','box','#ff8a2a',[-.1,1.28,0],[.5,.06,.1]);s.c(x,q,.55)}
     at();O.crate(-9,-7.4);s.c(-9,-7.4,.55);for(let i=0;i<5;i++)put('stone','box','#7a7f8a',[-9.4+i*.16,.12+i*.12,3.9+(i%2)*.1],[1.2,.11,.24],[0,.3+i*.1,0])},
   e7(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // the way in runs between two tusks
-    for(const q of[-1,1]){let x=q*3.1,y=0;for(let k=0;k<8;k++){const a=-.35+k*.2,l=.8,nx=x-q*Math.sin(a)*l,ny=y+Math.cos(a)*l;put('wood','peg','#efe3c8',[(x+nx)/2,(y+ny)/2,z],[.42-k*.045,l*1.12,.42-k*.045],[0,0,q*a]);x=nx;y=ny}put('rock','rock','#4a4247',[q*3.2,.3,z+.2],[.9,.6,.8])}
     // the skull at the back, jaws open over the captain
     at(0,-10.4,0);put('wood','box','#e6d9bd',[0,2.4,-.6],[2.6,1.5,2]);put('wood','box','#ddcfae',[0,2.1,1],[1.7,1,1.6]);for(const q of[-1,1]){put('wood','ball','#2a1a16',[q*.8,2.65,.25],[.34,.4,.4]);put('glow','ball','#ff7a24',[q*.82,2.62,.42],[.13,.13,.13]);put('wood','cone','#efe3c8',[q*1.5,3.6,-1.2],[.26,1.9,.26],[-.7,0,-q*.5]);for(let i=0;i<4;i++)put('wood','cone','#fbf3e0',[q*.68,1.4,.5+i*.4],[.1,.5,.1],[Math.PI,0,0])}put('wood','box','#ddcfae',[0,.4,.9],[1.5,.4,2]);s.c(0,-11,1.6);
     // eggs in the ash, one of them cracked and warm
@@ -310,34 +301,22 @@ Object.assign(YARD,{
     for(let i=0;i<14;i++)put('wood','peg','#e6d9bd',[rnd(-7,7),.1,rnd(-6,6)],[.07,rnd(.5,1),.07],[Math.PI/2,rnd(3),0])}});
 Object.assign(YARD,{
   t0(K,O,s,z){const{put,at,rnd}=K;at();
-    // the stern stood here: two corner posts, a lantern each, and the board with a name nobody can read
-    for(const q of[-1,1]){put('wood','box',DARK,[q*2.7,2.1,z],[.55,4.2,.6],[0,0,-q*.06]);put('wood','box','#d7b65a',[q*2.75,4.2,z],[.7,.2,.75]);put('glow','box','#ffd27a',[q*2.8,4.6,z],[.34,.5,.34]);put('wood','pyr',DARK,[q*2.8,4.98,z],[.36,.3,.36])}
-    put('wood','box','#7d5c40',[0,4.1,z],[4.9,.9,.22],[0,0,.05]);put('wood','box','#ece7d6',[0,4.1,z+.13],[3.4,.45,.04],[0,0,.05]);
     // the mast lies across the yard, with what is left of the sail
     at(-3.9,5.6,.5);put('wood','log','#8a6a4c',[0,.5,0],[.24,7,.24],[Math.PI/2,0,0]);put('wood','box','#e6dfc8',[.9,.25,.4],[1.9,.06,3.2],[0,.1,.12]);put('wood','log','#8a6a4c',[0,.6,1.4],[.14,3.4,.14],[0,0,Math.PI/2]);s.w(-3.9,5.6,.7,6.4,.5);
     // the bowsprit and the carved flower under it
     at(0,-12.2,0);put('wood','log','#8a6a4c',[0,3.4,-1.6],[.2,5,.2],[-1.1,0,0]);for(let i=0;i<8;i++){const a=i/8*6.28;put('wood','ball','#e8b23c',[Math.sin(a)*.42,2.5+Math.cos(a)*.42,.5],[.22,.22,.12])}put('wood','ball','#8a4a26',[0,2.5,.55],[.26,.26,.14]);
     at();O.barrel(4.9,4.4);O.barrel(5.2,5.4);O.crate(-5.6,-4.6);O.crate(-5.4,-4.9,.8);O.sack(4.6,-4);s.c(5,4.9,.8);s.c(-5.5,-4.7,.6);for(let i=0;i<5;i++)put('stone','ball','#e8c9b0',[rnd(-4,4),.06,rnd(3,8)],[.18,.08,.16])},
   t2(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // a gate of two giant shells, standing open
-    for(const q of[-1,1]){for(let i=0;i<7;i++){const a=(i-3)*.24;put('wood','ball',i%2?'#f0cdb8':'#e3a792',[q*3.1+Math.sin(a)*1.7,1.9+Math.cos(a)*1.2,z],[.36,1.5,.3],[0,0,-a])}put('wood','ball','#d99c86',[q*3,.5,z],[.8,.6,.6])}
-    put('wood','bow','#e0705c',[0,3.2,z],[2.7,1.2,2]);for(let i=0;i<9;i++){const a=i/8*Math.PI;put('wood','ball',i%2?'#fff3e2':'#58ac9c',[Math.cos(a)*2.7,3.2+Math.sin(a)*1.25,z],.17)}
     // diving gear, a net on a frame, and a clam somebody uses as a table
     at(-6.6,6.6,.5);put('wood','drum','#c98f3a',[0,.7,0],[.55,1.3,.55]);put('wood','ball','#d9a04a',[0,1.6,0],.5);put('wood','ball','#2f4a52',[0,1.65,.38],[.24,.24,.16]);s.c(-6.6,6.6,.7);
     at(8.6,-3.6,-.3);for(const q of[-1,1])put('wood','peg',DARK,[q*1.1,1,0],[.07,2,.07]);put('wood','box',DARK,[0,1.95,0],[2.4,.09,.09]);for(let i=0;i<8;i++)put('wood','box',ROPE,[-1+i*.28,1.2,0],[.03,1.5,.03]);for(let i=0;i<5;i++)put('wood','box',ROPE,[0,.6+i*.3,0],[2.1,.03,.03]);s.w(8.6,-3.6,2.4,.3,-.3);
     at();put('wood','dome','#e9d3c4',[-7.6,.05,-1.9],[.9,.5,.8]);s.c(-7.6,-1.9,.8);O.crate(4.4,-8.6);s.c(4.4,-8.6,.55);for(const[x,q]of[[3.6,8.4],[-3.8,8.6],[1,-5.6]])for(let n=0;n<5;n++)put('wood','drum','#b56bb4',[x+rnd(-.3,.3),.35,q+rnd(-.3,.3)],[.12,rnd(.5,1.1),.12])},
   t4(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // a gate of whale ribs, hung with kelp
-    for(const q of[-1,1]){let x=q*3,y=0;for(let k=0;k<7;k++){const a=-.15+k*.24,l=.85,nx=x-q*Math.sin(a)*l,ny=y+Math.cos(a)*l;put('wood','peg','#e9e2cc',[(x+nx)/2,(y+ny)/2,z],[.36-k*.035,l*1.12,.36-k*.035],[0,0,q*a]);x=nx;y=ny}}
-    for(let i=0;i<9;i++)put('leaf','box',i%2?'#6c7f30':'#4f6b2c',[-1.8+i*.45,3.9-Math.abs(i-4)*.12,z],[.22,rnd(.7,1.4),.05]);
     // the cook's kettle, his table, bowls of soup
     at();put('stone','ball',IRON,[7.4,.75,-6],[.62,.55,.62]);put('leaf','drum','#7f9a3c',[7.4,1.05,-6],[.5,.06,.5]);for(let i=0;i<3;i++)put('wood','peg',IRON,[7.4+Math.sin(i*2.1)*.45,.3,-6+Math.cos(i*2.1)*.45],[.05,.7,.05]);s.c(7.4,-6,.7);
     put('wood','box',WOOD,[-4.8,.75,-8.6],[2.2,.12,1]);for(const q of[-.9,.9])put('wood','box',DARK,[-4.8+q,.35,-8.6],[.12,.7,.8]);for(let i=0;i<4;i++)put('stone','drum','#e6dabb',[-5.5+i*.46,.88,-8.6+(i%2)*.3],[.15,.1,.15]);s.w(-4.8,-8.6,2.3,1.1,0);
     O.reedhut(5.4,8,1.1);s.c(5.4,8,1.1);O.barrel(-8.6,6.2);s.c(-8.6,6.2,.45);O.barrel(8.2,-1);s.c(8.2,-1,.45);for(let i=0;i<7;i++)put('wood','ball','#d8703a',[-4+i*.5,.12,5.6+Math.sin(i)*.25],.15)},
   t7(K,O,s,z){const{put,at,rnd}=K;at();
-    // two stacks with iron rods that draw the lightning, and a chain across
-    for(const q of[-1,1]){for(let k=0;k<4;k++)put('rock','drum',k%2?'#59656c':'#4a555c',[q*3,.55+k*1.05,z],[1.02-k*.12,1.1,1.02-k*.12],[0,k,0]);put('wood','peg',IRON,[q*3,5.6,z],[.09,2.6,.09]);put('glow','ball','#bfe9ff',[q*3,6.95,z],.2);for(let i=0;i<3;i++)put('wood','ring','#b8794a',[q*3,4.8+i*.35,z],[.26,.26,.4],[Math.PI/2,0,0])}
-    for(let i=0;i<13;i++){const t=i/12;put('wood','ring',IRON,[-2.3+4.6*t,4.5-Math.sin(t*Math.PI)*.55,z],[.17,.22,.2],[0,i%2?Math.PI/2:0,0])}
     // the rock the captain sits on, with a storm drum and a ring of rods
     for(let i=0;i<9;i++){const a=i/9*6.28+.3;put('rock','rock','#4a555c',[Math.sin(a)*3.5,.12,-2.4+Math.cos(a)*3.5],[.5,.22,.42],[0,rnd(3),0])}
     put('wood','drum','#8d3b34',[2.3,.55,-1.9],[.55,1.1,.55]);put('stone','drum','#efe3c8',[2.3,1.13,-1.9],[.52,.06,.52]);s.c(2.3,-1.9,.6);for(const[x,q]of[[-2.9,-1.4],[0,-5.6]]){put('wood','peg',IRON,[x,1.5,q],[.07,3,.07]);put('glow','ball','#bfe9ff',[x,3.1,q],.16);s.c(x,q,.2)}
@@ -345,9 +324,6 @@ Object.assign(YARD,{
     at(-7.6,6.6,.9);put('wood','ball','#8f5a3a',[0,.35,0],[1.7,.6,.75]);put('wood','box',PALE,[0,.92,0],[3,.08,.12]);s.c(-7.6,6.6,1.1);at();O.crate(5,-10.6);s.c(5,-10.6,.55);O.barrel(-8.6,-9);s.c(-8.6,-9,.45)}});
 Object.assign(YARD,{
   l0(K,O,s,z){const{put,at,rnd}=K;at();
-    // the arch of the rising sun
-    for(const q of[-1,1]){put('stone','box',SAND,[q*2.75,.5,z],[1.25,1,1.25]);put('wood','drum',CREAM,[q*2.75,2.5,z],[.44,3.2,.44]);put('stone','box',GOLD,[q*2.75,4.2,z],[1.15,.26,1.15])}put('stone','box',CREAM,[0,4.6,z],[6.7,.55,.95]);
-    put('wood','drum',GOLD,[0,5.05,z],[1.1,.3,1.1],[Math.PI/2,0,0]);for(let i=0;i<7;i++){const a=(i-3)*.42;put('wood','pyr',GOLD,[Math.sin(a)*1.6,5.05+Math.cos(a)*1.6,z],[.17,.75,.12],[0,0,-a])}
     // landings one step up, which only the walls remember, and the choir's benches in rows
     for(const[x,q,w,d]of[[0,-9.9,7.4,2.6],[8.8,.6,4,10.6],[-8.9,-3,3.4,10.8]])put('stone','box','#e2d6ba',[x,.03,q],[w,.08,d]);
     for(const[x,q,r]of[[-3.6,5.6,.1],[-3.9,2.6,-.12],[3.2,2.2,.15],[-3.1,-1.4,.05],[2.9,-1.7,-.1]]){at(x,q,r);put('stone','box',CREAM,[0,.62,0],[2.6,.16,.6]);for(const e of[-1,1])put('stone','box',SAND,[e*.95,.28,0],[.3,.56,.5]);put('wood','box','#b5402f',[.3,.73,0],[.45,.06,.35],[0,.3,0]);s.w(x,q,2.6,.65,r,1)}
@@ -355,8 +331,6 @@ Object.assign(YARD,{
     at(1,4.4,.3);put('stone','box',CREAM,[0,.9,0],[1.5,1.8,1.1]);put('wood','box',GOLD,[0,1.86,0],[1.7,.14,1.3]);put('wood','ball',CREAM,[0,2.4,0],[.42,.5,.42]);s.c(1,4.4,.95);
     at(-.4,-4.6,.5);put('wood','drum',CREAM,[0,.4,0],[.4,3.4,.4],[0,0,Math.PI/2]);put('wood','drum',GOLD,[1.8,.4,0],[.5,.24,.5],[0,0,Math.PI/2]);s.w(-.4,-4.6,3.8,.9,.5,1);at();O.crate(9.8,4.9);O.crate(9.9,3.9);s.c(9.8,4.4,.8)},
   l1(K,O,s,z){const{put,at,rnd}=K;at();
-    // a rose window over the gate
-    for(const q of[-1,1]){put('stone','box',CREAM,[q*2.7,2,z],[.95,4,.95]);put('wood','pyr',GOLD,[q*2.7,4.5,z],[.7,1.1,.7])}put('wood','ring',GOLD,[0,4.3,z],[1.45,1.45,1.8]);for(let i=0;i<8;i++){const a=i/8*6.28;put('glass','ball',GEMS[i%5],[Math.sin(a)*.88,4.3+Math.cos(a)*.88,z],[.4,.4,.08]);put('wood','box',GOLD,[Math.sin(a+.39)*.75,4.3+Math.cos(a+.39)*.75,z],[.06,1.3,.12],[0,0,-a-.39])}put('glass','ball','#fff3c0',[0,4.3,z],[.34,.34,.12]);
     // the furnace with a mouth of white heat, sand in heaps, long pipes on a rack
     at(9.6,3,-2.2);put('stone','dome','#b98a6a',[0,0,0],[1.35,1.9,1.35]);put('stone','drum','#8d6a54',[0,2.1,0],[.3,1.4,.3]);put('glow','box','#ffb84a',[0,.65,1.24],[.75,.7,.2]);s.c(9.6,3,1.35);
     at();put('hay','cone','#f2e6bf',[-8.6,.5,-2.9],[1.1,1,1.1]);s.c(-8.6,-2.9,.9,1);put('hay','cone','#f2e6bf',[-7.6,.32,-1.7],[.7,.64,.7]);
@@ -365,8 +339,6 @@ Object.assign(YARD,{
     at(2.2,.8,.25);put('wood','box',WOOD,[0,.85,0],[2.8,.12,1.1]);for(const e of[-1.2,1.2])put('wood','box',DARK,[e,.42,0],[.12,.85,.9]);for(let i=0;i<7;i++)put('glass',i%2?'drum':'ball',GEMS[i%5],[-1.1+i*.36,1.13,(i%3-1)*.28],[.13,.26,.13]);s.w(2.2,.8,2.8,1.15,.25,1);
     at();for(const[x,q]of[[-1.8,-2.6],[4.6,-3.6],[-3.9,-.6]]){O.crate(x,q);O.crate(x+.75,q+.15);O.crate(x+.3,q+.05,.8);s.c(x+.35,q+.05,.85)}put('wood','ring',GOLD,[8.2,1.3,-3.9],[1,1,1.4]);put('glass','drum','#d9f2ff',[8.2,1.3,-3.9],[.92,.07,.92],[Math.PI/2,0,0]);put('wood','box',DARK,[8.2,.2,-3.9],[1.2,.4,.4]);s.w(8.2,-3.9,2,.4,0)},
   l4(K,O,s,z){const{put,at,rnd}=K;at();
-    // a harp for a gate
-    for(let i=0;i<9;i++){const x=(i-4)*.52;put('wood','peg','#fff0c0',[x,4.6-Math.abs(i-4)*.06,z],[.03,1.1+(4-Math.abs(i-4))*.12,.03])}for(const q of[-1,1]){put('wood','drum',GOLD,[q*2.75,2,z],[.42,4,.42]);put('wood','ball',GOLD,[q*2.75,4.2,z],[.6,.5,.6]);put('wood','ring',GOLD,[q*2.75,4.85,z],[.5,.5,1.6])}put('wood','box',GOLD,[0,4,z],[5.2,.2,.4]);put('wood','bow',GOLD,[0,5,z],[2.7,.75,2]);
     // the organist's desk with three rows of keys
     at(2,-1.2,.1);put('wood','box','#7a5a3a',[0,.6,0],[2.6,1.2,1.2]);put('wood','box','#5a4630',[0,1.6,-.45],[2.6,1.1,.25]);for(let r=0;r<3;r++){put('wood','box','#fbf7ea',[0,1.22+r*.12,.35-r*.24],[2.3,.06,.22]);for(let i=0;i<8;i++)put('wood','box','#2b2320',[-1+i*.28,1.27+r*.12,.3-r*.24],[.09,.05,.12])}s.w(2,-1.2,2.7,1.3,.1);at();put('wood','box',WOOD,[2.1,.5,.5],[1.6,.12,.5]);
     // music stands knocked about, a bell on the floor, a tall drum
@@ -374,8 +346,6 @@ Object.assign(YARD,{
     at();for(const[x,q]of[[-6.4,.2],[7.6,-.9]]){put('wood','drum','#b5402f',[x,.85,q],[.85,1.7,.85]);put('stone','drum','#fbf3dd',[x,1.72,q],[.82,.06,.82]);for(const y of[.15,1.55])put('wood','drum',GOLD,[x,y,q],[.89,.12,.89]);s.c(x,q,.9)}
     at(-2.6,7.4,.4);put('wood','cone',GOLD,[0,.7,0],[.95,1.4,.95],[1.2,0,0]);s.c(-2.6,7.4,.9,1)},
   l7(K,O,s,z){const{put,at,rnd}=K;at();
-    // two seraphs hold a ring over the gate
-    for(const q of[-1,1]){put('stone','box',SAND,[q*2.85,.6,z],[1.3,1.2,1.3]);put('wood','cone',CREAM,[q*2.85,2.5,z],[.7,2.8,.6]);put('wood','ball',CREAM,[q*2.85,4.05,z],[.34,.4,.34]);put('wood','peg',CREAM,[q*2,4.1,z],[.12,1.7,.12],[0,0,q*1]);for(let i=0;i<4;i++)put('wood','ball','#f6f0e2',[q*(3.4+i*.2),3.6-i*.42,z-.15],[.3,1.15-i*.12,.1],[0,0,q*(-.55-i*.2)])}put('wood','ring',GOLD,[0,5,z],[1.15,1.15,2]);put('glow','ball','#ffe9a0',[0,5,z],.3);
     // the round floor of the big lamp, lens stands, oil jars, the keeper's hut
     put('wood','drum','#e2d6ba',[0,.05,1],[3.2,.1,3.2]);put('wood','drum',GOLD,[0,.07,1],[2.9,.1,2.9]);put('wood','drum',CREAM,[0,.09,1],[2.7,.1,2.7]);
     for(const[x,q,r]of[[4.8,3.4,-.9],[-5,2.6,.9],[4.4,-3.2,-2.2],[-5,-4.2,2.4]]){at(x,q,r);put('stone','box',SAND,[0,.3,0],[1.5,.6,.7]);put('wood','ring',GOLD,[0,1.6,0],[1,1,1.5]);put('glass','drum','#d9f2ff',[0,1.6,0],[.93,.08,.93],[Math.PI/2,0,0]);s.w(x,q,1.9,.6,r)}
@@ -408,33 +378,24 @@ Object.assign(WALLS,{
       put('wood','peg','#3a3744',[i,1.6,0],[.07,3.2,.07]);put('wood','cone','#3a3744',[i,3.4,0],[.13,.5,.13]);i+=w+.06}}});
 Object.assign(YARD,{
   d0(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // two trees lean together over the gate, with a lamp that has gone out
-    for(const q of[-1,1]){put('wood','peg',HUSK[0],[q*2.8,2,z],[.62,4,.62],[0,0,q*.1]);put('wood','cone',HUSK[0],[q*2.9,.3,z],[1.1,1,1]);put('wood','peg',HUSK[1],[q*1.5,4.2,z],[.3,3.2,.3],[0,0,q*1.15]);put('wood','peg',HUSK[1],[q*3.2,4.8,z],[.16,2,.16],[.2,0,-q*.5])}put('wood','peg','#3a3744',[0,4,z],[.04,1,.04]);put('wood','drum','#3a3744',[0,3.4,z],[.26,.5,.26]);
     // stumps with an axe, a fallen trunk to step round, a cart of lamp oil
     for(const[x,q,r]of[[-3.6,3.6,.7],[3.9,.6,.55],[-3.8,-6,.6]]){at(x,q,rnd(3));put('wood','drum',HUSK[2],[0,.35,0],[r,.7,r]);put('wood','drum','#a08f98',[0,.71,0],[r*.85,.04,r*.85]);s.c(x,q,r)}at(-3.6,3.6,.4);put('wood','peg',WOOD,[.1,1.1,0],[.05,1,.05],[0,0,-.5]);put('wood','box',IRON,[-.15,.82,0],[.32,.3,.08],[0,0,-.5]);
     at(-.4,-3.4,.35);put('wood','log',HUSK[0],[0,.5,0],[.5,4.6,.5],[0,0,Math.PI/2]);put('wood','drum',INKY,[-2.32,.5,0],[.34,.06,.34],[0,0,Math.PI/2]);for(const q of[-1.2,.4,1.5])put('wood','peg',HUSK[1],[q,1.1,.2],[.08,1.1,.08],[.5,0,.3]);s.w(-.4,-3.4,4.7,1,.35);
     at(7.2,3.6,-.9);put('wood','box',WOOD,[0,.75,0],[1.9,.7,1.2]);O.wheel(.55,.45,.72,.45,0);O.wheel(.55,.45,-.72,.45,0);for(let i=0;i<4;i++)put('wood','drum','#8a6a78',[-.6+i*.4,1.35,(i%2-.5)*.5],[.18,.5,.18]);s.w(7.2,3.6,2,1.4,-.9);
     at();for(let i=0;i<12;i++)put('glow','dome','#8fe0c8',[rnd(-7,7),.05,rnd(-7,6)],[.12,.12,.12])},
   d2(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // the ferry sign over the gate, on four crooked posts
-    for(const q of[-1,1]){put('wood','log',DARK,[q*2.7,2.2,z],[.2,4.4,.2],[0,0,q*.06]);put('wood','log',DARK,[q*3.3,1.7,z+.4],[.15,3.4,.15],[.1,0,-q*.1])}put('wood','box','#6a5a4a',[0,4,z],[5.8,.22,.3]);put('wood','box','#8a7a5e',[0,3.55,z],[2.6,.7,.12]);for(let i=0;i<3;i++)put('wood','bow',INKY,[-.7+i*.7,3.4,z+.08],[.28,.14,.5]);
     // boards laid over the soft ground, a boat pulled up, nets on a rack
     for(const[x,q,w,r]of[[1.4,6.6,3.2,.2],[1.4,2.6,3.4,-.3],[-1.4,-1,3.4,.5],[4,-6.8,3,1.2]]){at(x,q,r);for(let i=0;i<5;i++)put('wood','box',i%2?'#6a5a4a':'#7a6a56',[0,.05,(i-2)*.44],[w+rnd(-.3,.3),.07,.38],[0,rnd(-.04,.04),0])}
     at(-6.6,-.9,.7);put('wood','ball','#5d4a3a',[0,.45,0],[.8,.5,2.1]);put('wood','ball',INKY,[0,.68,0],[.6,.32,1.75]);for(const q of[-.8,.2,1])put('wood','box','#8a7a5e',[0,.8,q],[1.2,.07,.22]);s.w(-6.6,-.9,1.7,4,.7);
     at(4,2,-.4);for(const e of[-1.1,1.1])put('wood','log',DARK,[e,1,0],[.08,2,.08]);put('wood','log',DARK,[0,1.95,0],[.06,2.6,.06],[0,0,Math.PI/2]);for(let i=0;i<9;i++)put('wood','box','#a89a78',[-1+i*.25,1.25,.02],[.03,1.35,.03],[0,0,rnd(-.1,.1)]);for(let i=0;i<4;i++)put('wood','box','#a89a78',[0,.75+i*.32,.02],[2.1,.03,.03]);s.w(4,2,2.5,.4,-.4);
     at();for(const[x,q,r]of[[-3.2,1.6,.75],[2.4,-1.9,.6],[-7.2,5,.7]]){lump('leaf','#5e6a48',[x,.3,q],[r,.55,r]);for(let i=0;i<9;i++)put('leaf','box',REED[i%3],[x+rnd(-r*.6,r*.6),.9,q+rnd(-r*.6,r*.6)],[.09,rnd(1,1.7),.05],[rnd(-.2,.2),rnd(3),rnd(-.2,.2)]);s.c(x,q,r*.85)}},
   d4(K,O,s,z){const{put,at,rnd}=K;at();
-    // the arch of the post office: an envelope of iron, sealed in red
-    for(const q of[-1,1]){put('stone','box',TOMB[1],[q*2.75,1.9,z],[1,3.8,1]);put('stone','box',TOMB[2],[q*2.75,3.95,z],[1.2,.3,1.2])}put('wood','box',PAPER,[0,4.7,z],[3.6,1.9,.22]);put('wood','box',INKY,[-.88,5.05,z+.13],[2.05,.07,.04],[0,0,-.62]);put('wood','box',INKY,[.88,5.05,z+.13],[2.05,.07,.04],[0,0,.62]);put('wood','drum',RED,[0,4.5,z+.16],[.32,.1,.32],[Math.PI/2,0,0]);put('stone','box',TOMB[0],[0,3.95,z],[5.4,.24,.7]);
     // sorting tables, sacks, a stamp as big as a barrel and a red letter box
     for(const[x,q,r]of[[-2.6,3.2,.15],[3.2,1.6,-.2]]){at(x,q,r);put('wood','box','#6b5560',[0,.95,0],[2.8,.12,1.2]);for(const e of[-1.2,1.2])put('wood','box','#4c3d4a',[e,.46,0],[.12,.92,1]);for(let i=0;i<9;i++)put('wood','box',PAPER,[rnd(-1.2,1.2),1.03+i*.012,rnd(-.45,.45)],[.32,.02,.21],[0,rnd(3),0]);s.w(x,q,2.9,1.3,r)}
     at();for(const[x,q]of[[9.8,5.6],[8.9,6.2],[-10.2,4.2],[-1,-6.4],[-.2,-6.9],[8,-8.8]]){O.sack(x,q,0,1.55);put('wood','box',PAPER,[x+.1,1.2,q],[.3,.2,.02],[.3,.4,.2])}s.c(9.4,5.9,1);s.c(-10.2,4.2,.6);s.c(-.6,-6.7,.9);s.c(8,-8.8,.6);
     at(.4,-3,.2);put('wood','drum','#6b5560',[0,.5,0],[.62,1,.62]);put('wood','drum',RED,[0,.06,0],[.72,.12,.72]);put('wood','drum',WOOD,[0,1.35,0],[.16,.8,.16]);put('wood','ball',WOOD,[0,1.85,0],[.34,.3,.34]);s.c(.4,-3,.7);
     at(-4.8,8.6,1.2);put('wood','drum',RED,[0,.95,0],[.48,1.9,.48]);put('wood','dome',RED,[0,1.9,0],[.54,.3,.54]);put('wood','box',INKY,[0,1.45,.45],[.5,.09,.1]);s.c(-4.8,8.6,.55)},
   d7(K,O,s,z){const{put,at,rnd}=K;at();
-    // two stone knights lean on their swords beside the gate; there is nothing in the helmets
-    for(const q of[-1,1]){put('stone','box',TOMB[1],[q*2.85,.5,z],[1.3,1,1.3]);put('stone','cone',TOMB[0],[q*2.85,2.1,z],[.72,2.5,.62]);put('stone','box',TOMB[2],[q*2.85,3,z],[1.35,.5,.7]);put('stone','drum',TOMB[0],[q*2.85,3.65,z],[.36,.75,.36]);put('wood','box',INKY,[q*2.85,3.7,z+.32],[.42,.12,.12]);put('stone','cone',TOMB[2],[q*2.85,4.2,z],[.3,.5,.3]);put('wood','box','#b9b6c6',[q*2.85,1.9,z+.62],[.16,2.2,.06]);put('wood','box','#8a5a62',[q*2.85,2.95,z+.62],[.75,.12,.12])}
-    put('wood','bow','#3a3744',[0,4.2,z],[2.7,1.1,1.6]);for(let i=0;i<5;i++)put('wood','cone','#3a3744',[(i-2)*1.02,5.25-Math.abs(i-2)*.28,z],[.1,.55,.1]);
     // graves in rows, an open one with a ladder, a broken monument to a king without a name
     for(const[x,q,r]of[[-3,2,.08],[2.6,1.6,-.1],[-3.4,-1.6,.05],[3.8,-3.4,-.12],[-9.6,6.4,.4],[9.8,6,-.4],[-4.2,-8,.15]]){at(x,q,r);put('stone','box','#56536a',[0,.12,.7],[1.2,.24,2]);put('stone','box',TOMB[(x*7|0)&1],[0,.85,-.4],[1.15,1.5,.32],[rnd(-.08,.08),0,rnd(-.06,.06)]);put('stone','drum',TOMB[(x*7|0)&1],[0,1.6,-.4],[.57,.32,.57],[Math.PI/2,0,0]);s.w(x,q,1.3,.7,r)}
     at(0,-2.6,0);put('stone','box',TOMB[1],[0,.3,0],[2.6,.6,2.2]);put('stone','box',TOMB[2],[0,.95,0],[1.7,.8,1.4]);put('stone','box','#56536a',[0,1.9,0],[.95,1.4,.85],[0,.2,.06]);put('stone','box',TOMB[0],[1.5,.4,1.3],[.8,.6,.7],[.4,.6,.2]);put('wood','box',PAPER,[0,.95,.72],[1,.4,.04]);s.w(0,-2.6,2.7,2.3,0);
@@ -465,16 +426,13 @@ Object.assign(WALLS,{
     for(let i=.2;i<s.len;i+=1.1)lump('snow',SNOW,[i,.1,(rnd()<.5?-1:1)*rnd(.75,1.1)],[rnd(.5,.9),.3,.5])}});
 Object.assign(YARD,{
   s0(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // two towers of snow with an arch of ice between them, and the bar of the toll gate thrown aside
-    for(const q of[-1,1]){for(let k=0;k<5;k++)put('snow','drum',CUT[k%3],[q*3,.42+k*.84,z],[1-.04*k,.82,1-.04*k],[0,k,0]);put('snow','cone',SNOW,[q*3,4.9,z],[1.15,1.5,1.15]);put('glass','pyr',ICE[0],[q*3,5.9,z],[.16,.7,.16])}put('glass','bow',ICE[1],[0,3.2,z],[2.5,1.5,3.4]);
+    // the bar of the toll gate, thrown aside
     at(-3.8,6.4,.5);for(let i=0;i<6;i++)put('wood','log',i%2?'#d8dfe4':'#c2443a',[-1.6+i*.64,.16,0],[.11,.64,.11],[0,0,Math.PI/2]);
     // the clerk's counter with a pair of scales, a snowman in uniform, stacks of blocks not used yet
     at(4.2,2.2,-.35);put('snow','box',CUT[1],[0,.5,0],[2.6,1,1]);put('wood','box',WOOD,[0,1.05,0],[2.8,.12,1.15]);put('wood','peg','#c9a24a',[.6,1.5,0],[.04,.8,.04]);put('wood','box','#c9a24a',[.6,1.88,0],[.9,.04,.04]);for(const q of[.2,1])put('wood','drum','#c9a24a',[q,1.62,0],[.16,.04,.16]);put('wood','box','#e9dfc8',[-.6,1.14,0],[.5,.05,.36],[0,.3,0]);s.w(4.2,2.2,2.8,1.1,-.35);
     at(-3.6,-6.2,.6);lump('snow',SNOW,[0,.6,0],[.75,.7,.75]);lump('snow',SNOW,[0,1.6,0],[.55,.52,.55]);lump('snow',SNOW,[0,2.35,0],[.38,.36,.38]);put('wood','cone','#e07a2a',[0,2.35,.5],[.07,.42,.07],[Math.PI/2,0,0]);put('wood','drum','#2f4a78',[0,2.72,0],[.42,.1,.42]);put('wood','drum','#2f4a78',[0,2.86,0],[.3,.22,.3]);for(const q of[-1,1])put('wood','peg',DARK,[q*.75,1.75,0],[.04,.9,.04],[0,0,q*-1]);s.c(-3.6,-6.2,.7);
     for(const[x,q,n]of[[-8.4,5.8,3],[9.8,-5.2,2],[-9.4,-5.8,2],[3.2,-5.6,1]]){at(x,q,rnd(1));for(let k=0;k<n;k++)put(k%2?'glass':'snow','box',k%2?ICE[0]:CUT[k%3],[rnd(-.1,.1),.36+k*.7,0],[1.3-k*.2,.68,1.1-k*.15],[0,k*.4,0]);s.c(x,q,.8)}},
   s1(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // two frozen jets bend over the gate
-    for(const q of[-1,1]){put('stone','rock','#6f8494',[q*3.1,1,z],[1.2,1.5,1.1]);for(let k=0;k<6;k++)put('glass','peg',ICE[k%3],[q*(3-.44*k),3.1+Math.sin(k/6*1.7)*1.5,z],[.42-.03*k,1,.42-.03*k],[0,0,q*(.25+k*.25)]);for(let k=0;k<4;k++)put('glass','cone',ICE[1],[q*(2.4-.5*k),3.8+k*.1,z],[.1,rnd(.5,.9),.1],[Math.PI,0,0])}
     // where the ice is cut: a saw in a half-sawn block, tongs, blocks on a sledge, one of them with a word in it
     at(-4,-1.2,.4);put('glass','box',ICE[1],[0,.7,0],[2.2,1.4,1.3]);put('snow','box',SNOW,[0,1.44,0],[2.2,.08,1.3]);put('wood','box','#b9c4cc',[.35,1.7,0],[.05,1.4,2],[.1,0,0]);for(const q of[-1,1])put('wood','peg',WOOD,[.35,2.2,q*1.02],[.06,.5,.06]);s.w(-4,-1.2,2.3,1.5,.4);
     at(4.6,4.4,-.5);for(const q of[-.5,.5])put('wood','log',PINE[2],[0,.14,q],[.07,2.6,.07],[0,0,Math.PI/2]);put('wood','box',PINE[0],[0,.3,0],[2.4,.1,1.2]);put('glass','box',ICE[0],[-.55,.85,0],[1,1,1]);put('glass','box',ICE[2],[.6,.8,0],[.95,.9,.95]);for(let i=0;i<5;i++)put('wood','box','#2a4258',[-.9+i*.17,.9,.3],[.1,.24,.03]);s.w(4.6,4.4,2.6,1.4,-.5);
@@ -482,8 +440,6 @@ Object.assign(YARD,{
     at(2.4,-3.6,0);put('glass','drum',ICE[0],[2.6,.05,-.4],[1.7,.06,1.3]);put('wood','drum',WOOD,[2.8,.3,-.6],[.26,.5,.26],[.4,0,.3]);at();
     for(const[x,q,h]of[[-8.8,1,2.2],[-2.2,-4.8,1.6],[9.6,5,1.8],[-9.4,-5,1.5]]){for(let k=0;k<4;k++)put('glass','pyr',ICE[k%3],[x+rnd(-.5,.5),h*(.5-k*.06),q+rnd(-.5,.5)],[rnd(.3,.5),h*(1-k*.15),rnd(.3,.5)],[rnd(-.25,.25),rnd(3),rnd(-.25,.25)]);s.c(x,q,.75)}},
   s4(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // two poles with torn flags, a rope of bells between them
-    for(const q of[-1,1]){put('wood','log',PINE[0],[q*2.8,2.3,z],[.17,4.6,.17],[0,0,q*.05]);put('wood','box',q>0?'#b8483a':'#4a6f8a',[q*2.8+.6,3.9,z],[1.1,.6,.04],[0,.2,-.1]);lump('snow',SNOW,[q*2.9,.25,z],[1,.6,.9])}for(let i=0;i<9;i++){const x=-2.6+i*.65,y=4.3-Math.sin(i/8*Math.PI)*.6;put('wood','box',ROPE,[x,y,z],[.68,.05,.05],[0,0,(i-4)*.09]);if(i%2)put('wood','cone','#d9a83c',[x,y-.18,z],[.12,.24,.12])}
     // tents the snow has sat down on, a sledge with its load still tied, a long drift to walk round
     O.tent(-7.6,5,.5,'#d9b8a4',1.5,1.6,1.5);at(-7.6,5,.5);lump('snow',SNOW,[0,1.3,-.2],[1.1,.5,1.3]);s.c(-7.6,5,1.4);
     O.tent(8.6,-1.8,-.7,'#a9c4d8',1.3,1.35,1.4);at(8.6,-1.8,-.7);lump('snow',SNOW,[.2,1.05,0],[1,.45,1.2]);s.c(8.6,-1.8,1.2);
@@ -491,8 +447,6 @@ Object.assign(YARD,{
     at(-3.4,-.6,.3);for(let i=0;i<5;i++)lump('snow',SNOW,[-1.8+i*.9,.35,rnd(-.2,.2)],[.9,.75-Math.abs(i-2)*.12,.8]);s.w(-3.4,-.6,4.6,1.2,.3);
     at();for(const[x,q]of[[5.8,-5.2],[-8.6,-6],[1.2,-8.6]]){for(const[a,c]of[[-.4,'#a86a4a'],[.5,'#5f7f94']])put('wood','box',c,[x+a,.4,q+a*.4],[.75,.75,.75],[0,a,0]);lump('snow',SNOW,[x,.85,q],[.7,.2,.5]);s.c(x,q,.85)}},
   s7(K,O,s,z){const{put,at,lump,rnd}=K;at();
-    // the gate is a jaw: fangs of stone above and below, and two pricked ears
-    for(const q of[-1,1]){put('rock','box',GREY[1],[q*3,2,z],[1.25,4,1.1]);put('rock','pyr',GREY[2],[q*3,5.2,z],[.95,2.4,.75],[0,0,-q*.12]);put('rock','box',GREY[0],[q*1.5,4.3,z],[2.2,.8,.9],[0,0,-q*.18]);for(let k=0;k<2;k++)put('stone','pyr','#e6dfcc',[q*(.75+k*.95),3.55,z+.15],[.2,.8,.2],[Math.PI,0,0]);put('glow','drum','#8fd8ff',[q*1.25,4.4,z+.48],[.2,.06,.2],[Math.PI/2,0,0]);lump('snow',SNOW,[q*1.6,4.85,z],[1.2,.24,.5])}
     // stones the wind plays: a row of pipes, a drum of hide, a cairn with ribbons
     at(-3.6,1.6,.25);put('stone','box','#5f6b78',[0,.25,0],[2.8,.5,.9]);for(let i=0;i<6;i++){const h=1.1+i*.28;put('wood','drum','#e6dfcc',[-1.15+i*.46,.5+h/2,0],[.17,h,.17]);put('wood','drum','#27303a',[-1.15+i*.46,.52+h,0],[.11,.04,.11])}s.w(-3.6,1.6,2.9,1,.25);
     at(4.2,2.6,-.4);put('wood','drum','#8a5f4a',[0,.8,0],[.85,1,.85]);put('wood','drum','#e6dfcc',[0,1.32,0],[.88,.06,.88]);for(let i=0;i<8;i++){const a=i/8*6.28;put('wood','peg',ROPE,[Math.sin(a)*.88,.8,Math.cos(a)*.88],[.03,1,.03],[0,0,.2])}s.c(4.2,2.6,.95);
@@ -536,22 +490,6 @@ const BREACH={
   logs:(K,h)=>{K.at(h.x,h.z,h.rot);for(const[x,z,r]of[[-1.5,.9,.6],[1.6,1.2,-.7],[1.5,-.9,.4]])K.put('wood','log','#745640',[x,.22,z],[.26,1.9,.26],[0,r,Math.PI/2+.1])},
   hedge:(K,h)=>{K.at(h.x,h.z,h.rot);for(let i=0;i<6;i++)K.lump('leaf','#7a9a4a',[K.rnd(-1.6,1.6),.1,K.rnd(-1.3,1.3)],[.5,.2,.45]);K.put('wood','bow','#6b4a33',[0,0,.2],[1.9,2.2,1.6])},
   stone:(K,h)=>{K.at(h.x,h.z,h.rot);for(let i=0;i<10;i++)K.put('stone','box','#8b9189',[(K.rnd()<.5?-1:1)*K.rnd(1,1.9),.2,K.rnd(-1.7,1.9)],[K.rnd(.4,.8),.45,.5],[K.rnd(.5),K.rnd(3),K.rnd(.5)])}};
-const TOWER={   // each has its floor at 4.5, where the lookout stands
-};
-Object.assign(TOWER,{
-  e1(K,x,z){const{put,at,rnd}=K;at(x,z);for(const[a,b]of[[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]])put('wood','log',DARK,[a,2.2,b],[.14,4.5,.14],[b*.06,0,-a*.06]);for(const y of[1.3,2.9])for(const q of[-.72,.72]){put('wood','box',WOOD,[0,y,q],[1.7,.12,.1],[0,0,.25]);put('wood','box',WOOD,[q,y,0],[.1,.12,1.7],[.25,0,0])}
-    put('wood','box','#7a5338',[0,4.4,0],[2.3,.18,1.9]);for(const q of[-1,1]){put('wood','box','#7a5338',[0,4.8,q*.92],[2.3,.6,.1]);const O=props(K);O.wheel(q*.8,4.45,1.05,.5,0)}put('wood','peg',DARK,[-1,5.8,-.8],[.07,2.8,.07]);put('wood','box','#d9cba6',[-.3,6.6,-.8],[1.3,.8,.05])},
-  e3(K,x,z){const{put,at,rnd}=K;at(x,z);for(let r=0;r<5;r++)for(let i=0;i<8;i++){const a=(i+(r%2)/2)/8*6.283;put('rock','box',['#6a5c5c','#584c4e','#77686a'][rnd(3)|0],[Math.sin(a)*(.95-r*.03),.45+r*.88,Math.cos(a)*(.95-r*.03)],[.86,.85,.5],[0,a,0])}put('rock','drum','#4c4146',[0,2.2,0],[.8,4.4,.8]);put('rock','box','#87787a',[0,4.42,0],[2.4,.16,2.4]);
-    for(const a of[-1,1])for(const b of[-1,1]){put('rock','box','#584c4e',[a,4.8,b],[.4,.6,.4])}put('glow','box','#ff7a24',[0,1.2,.98],[.5,.9,.1]);for(let i=0;i<10;i++)put('wood','box',PALE,[.98,.35+i*.42,0],[.1,.08,.8])},
-  e7(K,x,z){const{put,at,rnd}=K;at(x,z);let y=0,q=0;for(let k=0;k<6;k++){put('wood','ball','#e6d9bd',[Math.sin(k*.7)*.12,.4+k*.72,0],[.5,.42,.5]);for(const s of[-1,1])put('wood','cone','#ddcfae',[s*.6,.5+k*.72,0],[.12,.8,.12],[0,0,-s*1.3])}put('wood','drum','#3a2c28',[0,4.4,0],[1.25,.2,1.25]);
-    for(let i=0;i<22;i++){const a=i/22*6.28;put('wood','peg',i%2?'#3a2c28':'#54402f',[Math.sin(a)*1.2,4.62+rnd(.25),Math.cos(a)*1.2],[.07,1.5,.07],[rnd(-.3,.3),a,Math.PI/2+rnd(-.3,.3)])}}});
-Object.assign(TOWER,{
-  // a crow's nest on a coral trunk
-  t2(K,x,z){const{put,at,rnd}=K;at(x,z);put('wood','drum','#e0705c',[0,2.2,0],[.5,4.4,.5]);for(let i=0;i<7;i++){const a=i*2.4,y=.6+i*.5;put('wood','peg','#d99a4a',[Math.sin(a)*.75,y+.3,Math.cos(a)*.75],[.13,1.1,.13],[Math.cos(a)*.8,0,-Math.sin(a)*.8])}put('wood','drum','#f0cdb8',[0,4.38,0],[1.35,.2,1.35]);for(let i=0;i<11;i++){const a=i/11*6.28;put('wood','ball',i%2?'#f0cdb8':'#e3a792',[Math.sin(a)*1.25,4.7,Math.cos(a)*1.25],[.3,.5,.3])}},
-  // a ship's mast, with ropes
-  t4(K,x,z){const{put,at,rnd}=K;at(x,z);put('wood','log','#8a6a4c',[0,3.6,0],[.26,7.2,.26]);put('wood','drum',WOOD,[0,4.42,0],[1.2,.16,1.2]);put('wood','ring',DARK,[0,5,0],[1.2,1.2,1.4],[Math.PI/2,0,0]);for(let i=0;i<8;i++){const a=i/8*6.28;put('wood','peg',DARK,[Math.sin(a)*1.18,4.75,Math.cos(a)*1.18],[.06,.7,.06])}put('wood','log','#8a6a4c',[0,6.3,0],[.12,3.6,.12],[0,.4,Math.PI/2]);for(let i=0;i<7;i++)put('leaf','box',i%2?'#6c7f30':'#4f6b2c',[-1.4+i*.46,5.8,.2-i*.1],[.24,rnd(.7,1.3),.05]);for(let i=0;i<10;i++)put('wood','box',ROPE,[0,.35+i*.42,.32],[.8,.06,.06])},
-  // a lighthouse, broken off below its lamp
-  t7(K,x,z){const{put,at,rnd}=K;at(x,z);for(let r=0;r<5;r++)for(let i=0;i<9;i++){const a=(i+(r%2)/2)/9*6.283;put('stone','box',r%2?'#b5402f':'#e9e6da',[Math.sin(a)*(1-r*.05),.45+r*.88,Math.cos(a)*(1-r*.05)],[.8,.86,.42],[0,a,0])}put('stone','drum','#d9d5c6',[0,2.2,0],[.85,4.4,.85]);put('stone','drum',IRON,[0,4.42,0],[1.35,.18,1.35]);for(let i=0;i<9;i++){const a=i/9*6.28;put('wood','peg',IRON,[Math.sin(a)*1.28,4.85,Math.cos(a)*1.28],[.05,.8,.05])}put('glow','drum','#ffe9a0',[.55,4.75,-.5],[.26,.5,.26]);for(let i=0;i<10;i++)put('wood','box',PALE,[0,.35+i*.42,1.08],[.8,.08,.1])}});
 /* a lectern with an open book, a ladder on wheels, a heap of books, a globe on a stand and a reading lamp: what the Archive leaves lying about */
 const READING={
   lectern(K,x,z,r){const{put,at}=K;at(x,z,r);put('wood','box',DARK,[0,.08,0],[.9,.16,.9]);put('wood','drum',WOOD,[0,.65,0],[.12,1.1,.12]);put('wood','box',WOOD,[0,1.25,0],[1.1,.08,.8],[.45,0,0]);for(const q of[-1,1])put('wood','box',LEAFS,[q*.25,1.33,0],[.48,.07,.66],[.45,0,q*.07]);at()},
@@ -559,31 +497,21 @@ const READING={
   heap(K,x,z,n){const{put,at,rnd}=K;at(x,z,0);let y=0;for(let i=0;i<n;i++){const h=rnd(.16,.3),w=rnd(.8,1.2);put('wood','box',COVER[(i*5+n)%6],[rnd(-.08,.08),y+h/2,rnd(-.08,.08)],[w,h,w*.72],[0,rnd(-.5,.5),0]);put('wood','box',LEAFS,[.03,y+h/2,.05],[w*.95,h*.7,w*.7],[0,0,0]);y+=h}at()},
   globe(K,x,z){const{put,at}=K;at(x,z,.4);put('wood','drum',DARK,[0,.1,0],[.6,.2,.6]);put('wood','drum',WOOD,[0,.6,0],[.1,1,.1]);put('wood','ball','#4f86a8',[0,1.75,0],.68);for(const[a,b,c]of[[.3,1.95,.5],[-.45,1.7,.4],[.1,1.45,.6],[-.2,2.2,-.45]])put('wood','ball','#7d9a56',[a,b,c],[.28,.22,.22]);put('wood','ring',GOLD,[0,1.75,0],[.8,.8,.8],[0,0,.4]);at()},
   lamp(K,x,z){const{put,at}=K;at(x,z,0);put('wood','drum',IRON,[0,.08,0],[.4,.16,.4]);put('wood','drum',GOLD,[0,1.2,0],[.06,2.2,.06]);put('wood','cone','#3f7a5a',[0,2.45,0],[.5,.5,.5]);put('glow','ball','#ffe9a0',[0,2.2,0],.17);at()}};
-// two giant books for gate posts, spines to the front
-const bookGate=(K,z,h,a,b)=>{for(const q of[-1,1])tome(K,q*2.95,z,0,1.25,h,1.35,q<0?a:b,0)};
 Object.assign(YARD,{
   a0(K,O,s,z){const{put,at,rnd}=K;at();
-    // an open book lies across the two gate posts like a roof
-    bookGate(K,z,4,COVER[0],COVER[1]);for(const q of[-1,1]){put('wood','box',COVER[3],[q*1.7,4.62,z],[3.6,.12,1.9],[0,0,-q*.24]);for(let i=0;i<3;i++)put('wood','box',LEAFS,[q*1.66,4.48-i*.07,z],[3.3-i*.12,.07,1.7],[0,0,-q*.24])}put('wood','drum',COVER[3],[0,5.02,z],[.16,1.95,.16],[Math.PI/2,0,0]);
     READING.lectern(K,5.9,5.9,-2.4);s.c(5.9,5.9,.6);READING.heap(K,-7.6,5.6,6);s.c(-7.6,5.6,.8);READING.heap(K,8.6,2.1,4);s.c(8.6,2.1,.8);READING.ladder(K,-9,.6,Math.PI/2);s.w(-9.1,.6,.8,.8,0);READING.globe(K,-6.4,-5.2);s.c(-6.4,-5.2,.7);READING.lamp(K,3.6,7.6);s.c(3.6,7.6,.35);
     // broad steps go up to the pages at the back
     at();for(let i=0;i<3;i++)put('stone','box',['#c9b391','#d6c3a2','#e2d2b4'][i],[0,.07+i*.1,-7.2-i*.75],[2.3-i*.3,.14,.8])},
   a1(K,O,s,z){const{put,at,rnd}=K;at();
-    // a gate like a filing drawer: a brass plate, a handle and a card in it
-    bookGate(K,z,4.3,COVER[2],COVER[2]);put('wood','box','#7b5436',[0,4.75,z],[7.2,1.1,1.2]);put('wood','box',GOLD,[0,4.75,z+.63],[2.2,.7,.05]);put('wood','box',LEAFS,[0,4.78,z+.67],[1.9,.46,.04]);put('wood','bow',GOLD,[2.2,4.6,z+.7],[.35,.3,.5],[Math.PI/2,0,0]);put('wood','bow',GOLD,[-2.2,4.6,z+.7],[.35,.3,.5],[Math.PI/2,0,0]);
     // cabinets of little drawers, one of them pulled out as far as it goes
     for(const[x,q,r]of[[9.8,3.6,-Math.PI/2],[-9.4,3.4,Math.PI/2],[-8.8,-3.6,Math.PI/2]]){at(x,q,r);put('wood','box','#6a4a32',[0,1,0],[2.4,2,1]);for(let i=0;i<5;i++)for(let k=0;k<4;k++){put('wood','box',PALE,[-.95+i*.475,.3+k*.47,.5],[.42,.4,.06]);put('wood','ball',GOLD,[-.95+i*.475,.3+k*.47,.56],.05)}s.w(x,q,2.5,1.1,r)}
     at(9.8,3.6,-Math.PI/2);put('wood','box',PALE,[0,1.24,1.3],[.42,.36,1.6]);for(let i=0;i<9;i++)put('wood','box',LEAFS,[0,1.42,.7+i*.15],[.36,.3,.03],[rnd(-.2,.2),0,0]);at();
     READING.lectern(K,-3.2,8.6,2.6);s.c(-3.2,8.6,.6);READING.heap(K,3.9,-8.4,7);s.c(3.9,-8.4,.7);READING.lamp(K,-5.6,8.6);s.c(-5.6,8.6,.35);READING.ladder(K,-9.8,.3,Math.PI/2);s.w(-9.9,.3,.8,.8,0)},
   a4(K,O,s,z){const{put,at,rnd}=K;at();
-    // the letters of the index hang over the way in
-    bookGate(K,z,4.2,COVER[4],COVER[5]);put('wood','box',DARK,[0,4.5,z],[6.6,.22,.3]);for(let i=0;i<5;i++){const x=-1.9+i*.95;put('wood','box',LEAFS,[x,3.85-(i%2)*.12,z],[.72,.86,.1],[0,0,rnd(-.08,.08)]);put('wood','box',ROPE,[x,4.36,z],[.04,.3,.04]);if(i===2)put('wood','ring',INKY,[x,3.85,z+.08],[.2,.24,.6]);else{put('wood','box',INKY,[x-.1,3.8-(i%2)*.12,z+.07],[.08,.5,.03],[0,0,i%2?-.25:0]);put('wood','box',INKY,[x+.08,3.85-(i%2)*.12,z+.07],[.3,.08,.03],[0,0,i%3?.3:0])}}
     READING.globe(K,6.6,9.2);s.c(6.6,9.2,.7);READING.heap(K,-8.6,6.6,6);s.c(-8.6,6.6,.8);READING.ladder(K,-10,-1.8,Math.PI/2);s.w(-10.1,-1.8,.8,.8,0);READING.heap(K,10.4,5.6,5);s.c(10.4,5.6,.8);READING.lectern(K,-8.2,-8.8,.6);s.c(-8.2,-8.8,.6);READING.lamp(K,.6,9.2);s.c(.6,9.2,.35);
     // a card as big as a door: “O, for once”
     at(-2.9,-8.1,.5);put('wood','box',LEAFS,[0,1.1,0],[1.5,2,.08],[-.16,0,0]);put('wood','ring','#b8453a',[0,1.35,.14],[.42,.5,.6],[-.16,0,0]);for(let i=0;i<3;i++)put('wood','box',INKY,[0,.7-i*.16,.12+i*.03],[1-i*.2,.05,.02],[-.16,0,0]);s.w(-2.9,-8.1,1.5,.4,.5);at()},
   a7(K,O,s,z){const{put,at,rnd}=K;at();
-    // the highest gate of all: seven spines of seven lands, set like an arch
-    bookGate(K,z,4.6,COVER[5],COVER[5]);const L=['#5b8a4e','#b5532f','#3f8f9f','#d9a83c','#5b5264','#a9d3ea','#efe4c4'];for(let i=0;i<7;i++){const a=(i-3)*.27;put('wood','box',L[i],[Math.sin(a)*3.4,2.1+Math.cos(a)*3.4,z],[.82,1.15,1.3],[0,0,-a]);put('wood','box',GOLD,[Math.sin(a)*3.4,2.1+Math.cos(a)*3.4,z+.67],[.66,.07,.04],[0,0,-a])}
     READING.globe(K,9.6,7.6);s.c(9.6,7.6,.7);READING.heap(K,-10.4,6.6,7);s.c(-10.4,6.6,.8);READING.lectern(K,-3.9,9.4,2.7);s.c(-3.9,9.4,.6);READING.ladder(K,11.2,-3.4,-Math.PI/2);s.w(11.3,-3.4,.8,.8,0);READING.heap(K,-8.4,-8.6,5);s.c(-8.4,-8.6,.8);READING.lamp(K,8.2,-8.4);s.c(8.2,-8.4,.35);READING.lamp(K,-11.4,-3.8);s.c(-11.4,-3.8,.35);
     // the Sentinel's seat: one book, shut, with a lock on it
     at(0,-6.8,0);put('wood','box','#3a4262',[0,.3,-.2],[2.2,.5,1.5]);put('wood','box',LEAFS,[0,.3,-.1],[2.1,.34,1.5]);put('wood','box',GOLD,[0,.35,.68],[.35,.4,.1]);at()}});
@@ -592,12 +520,21 @@ Object.assign(YARD,{
 /* ---------- parts of a camp that are models (models/realm/camp-*.glb, in metres, front to +z) ----------
    MODEL: a kind of wall as a piece 4.4 long, stretched and repeated along each side. y, z: how high and deep it stands, low: the same inside a
    camp, turn: every other piece is turned round, lap: how far the pieces reach into each other. A camp without that file gets the drawn wall of the same name. */
-const MODEL={hay:{f:'camp-hay',y:1.12,z:1},logs:{f:'camp-logs',y:.95,z:.82,turn:1,lap:.25},hedge:{f:'camp-hedge',y:1.16,z:.95,turn:1,lap:.5},stone:{f:'camp-stone',y:1.5,z:1,low:[1,.7],turn:1,lap:.55}},LONG=4.4,FOLD=.3;
+const MODEL={hay:{f:'camp-hay',y:1.12,z:1},logs:{f:'camp-logs',y:.95,z:.82,turn:1,lap:.25},hedge:{f:'camp-hedge',y:1.16,z:.95,turn:1,lap:.5},stone:{f:'camp-stone',y:1.5,z:1,low:[1,.7],turn:1,lap:.55},
+  basalt:{f:'camp-basalt',y:2.2,z:1.2,turn:1,lap:.3},wagons:{f:'camp-wagons',y:1.25,z:1.2,turn:1,lap:.1},moat:{f:'camp-moat',y:1,z:1,lap:.02},nest:{f:'camp-nest',y:1.35,z:.6,turn:1,lap:.6},
+  hull:{f:'camp-hull',y:1,z:1,lap:.05},coral:{f:'camp-coral',y:1,z:1,turn:1,lap:.4},kelp:{f:'camp-kelp',y:.85,z:1,turn:1,lap:.25,low:[.75,.8]},stacks:{f:'camp-stacks',y:.95,z:1.2,turn:1,lap:.4},
+  colonnade:{f:'camp-colonnade',y:2,z:1.4,lap:.05},panes:{f:'camp-panes',y:1.05,z:.8,lap:.05},pipes:{f:'camp-pipes',y:.85,z:.9,lap:.05,low:[.6,.8]},wings:{f:'camp-wings',y:.82,z:.8,lap:.45},
+  husks:{f:'camp-husks',y:1.05,z:1.1,turn:1,lap:.3},peat:{f:'camp-peat',y:.62,z:.55,turn:1,lap:.6},shelves:{f:'camp-shelves',y:.82,z:1,lap:.05},tombs:{f:'camp-tombs',y:1.05,z:.9,turn:1,lap:.12},
+  snowcut:{f:'camp-snowcut',y:1.7,z:1,turn:1,lap:.25},icefall:{f:'camp-icefall',y:.95,z:.9,lap:.1},sledges:{f:'camp-sledges',y:1.3,z:1,turn:1,lap:.5},howlers:{f:'camp-howlers',y:1.35,z:1,turn:1,lap:.2},tomes:{f:'camp-tomes',y:.9,z:1,lap:.06}},LONG=4.4,FOLD=.3;
 function modelWall(K,D,s,W){const M=W,on=(x,z,i)=>D.poly[i]&&Math.hypot(D.poly[i][0]-x,D.poly[i][1]-z)<.01,
     a=!s.low&&s.i>0&&on(s.ax,s.az,s.i)?FOLD:0,b=!s.low&&s.i<D.poly.length-2&&on(s.ax+s.ux*s.len,s.az+s.uz*s.len,s.i+1)?FOLD:0,L=s.len+a+b,n=Math.max(1,Math.round(L/LONG)),w=L/n,[y,z]=s.low?M.low||[M.y*.7,M.z*.7]:[M.y,M.z];
   for(let i=0;i<n;i++){const u=(i+.5)*w-a;K.model(M.f,[s.ax+s.ux*u,-.04,s.az+s.uz*u],[0,s.rot+(M.turn&&(i+(s.i||0))%2?Math.PI:0),0],[(w+(M.lap||.12))/LONG,y,z])}}
 /* GATE: the gate as models. way: the doorway they leave, so nothing has to be measured (see doorway above). */
-const way=(half,out)=>({low:.03,top:2.7,in:[half,half],out:[out,out],turn:[1.72,1.72],half}),GATE={
+const way=(half,out)=>({low:.03,top:2.7,in:[half,half],out:[out,out],turn:[1.72,1.72],half}),arch=(f,x=1,y=1,z=1)=>({way:way(1.86,2),put(K,s,q){K.model('camp-'+f,[0,0,q],[0,0,0],[x,y,z])}}),GATE={
+  // one model across the way in
+  e0:arch('tollgate'),e1:arch('minegate'),e3:arch('forgegate'),e7:arch('bonegate',1.12),t0:arch('shipgate'),t2:arch('shellgate',1.05),t4:arch('whalegate',1.03),t7:arch('stormgate'),
+  l0:arch('sungate'),l1:arch('glassgate'),l4:arch('harpgate'),l7:arch('winggate'),d0:arch('huskgate',1.12),d2:arch('ferrygate'),d4:arch('lettergate'),d7:arch('knightgate'),
+  s0:arch('frostgate'),s1:arch('icegate'),s4:arch('sledgate'),s7:arch('wolfgate'),a0:arch('openbookgate'),a1:arch('drawergate'),a4:arch('indexgate'),a7:arch('spinegate'),
   g1:{way:way(1.86,2),put(K,s,z){K.model('camp-farmgate',[0,0,z],[0,0,0],[1.09,.95,1])}},
   // driftwood: two bundles of logs on end and one across them
   g2:{way:way(1.86,2),put(K,s,z){for(const q of[-1,1])K.model('camp-logs',[q*1.88,2.3,z],[0,0,-q*Math.PI/2],[1.12,.32,.62]);K.model('camp-logs',[0,3.65,z],[0,0,0],[1.42,.28,.5])}},
@@ -606,13 +543,18 @@ const way=(half,out)=>({low:.03,top:2.7,in:[half,half],out:[out,out],turn:[1.72,
   g7:{way:way(1.86,2.5),put(K,s,z){for(const q of[-1,1]){K.model('camp-tower',[q*3.3,0,z],[0,q*1.7,0],[.6,.84,.6]);s.c(q*3.3,z,1.35)}K.model('camp-stone',[0,2.95,z],[0,0,0],[1.05,.62,.8]);K.put('wood','box',DARK,[0,2.87,z],[4.7,.26,1.1]);
     [[8.6,9.4],[8.6,-9.2],[-8.6,-9.2],[-8.6,9.4]].forEach(([x,q],i)=>{K.model('camp-tower',[x,0,q],[0,i*1.7+.6,0],[.74,.88,.74]);s.c(x,q,1.65)})}}};
 // a lookout as a model: s its size, r how wide its foot is. The floor is at 4.5.
-const LOOKOUT={any:{f:'camp-lookout',s:1.07,turn:0,r:1.15},g4:{f:'camp-lookout',s:1.07,turn:2.2,r:1.15},g7:{f:'camp-tower',s:[.62,.86,.62],turn:-1.6,r:1.3}};
+const LOOKOUT={any:{f:'camp-lookout',s:[.8,.915,.8],r:1.3},g7:{f:'camp-tower',s:[.62,.86,.62],turn:-1.6,r:1.3},
+  e1:{f:'camp-minetower',s:[.9,.867,.9],r:1.2},e3:{f:'camp-forgetower',s:[.8,.905,.8],r:1.2},e7:{f:'camp-spinetower',s:[.8,.93,.8],r:1.1},
+  t2:{f:'camp-coraltower',s:[.8,.885,.8],r:1.2},t4:{f:'camp-masttower',s:[1.7,1.02,1.7],r:.8},t7:{f:'camp-lighthouse',s:[.55,.934,.55],r:1.3}};
 // fetched with the rest of the world, so that the first camp does not stand open while its walls load
 export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','stone','tower','door','cage','cagedoor','horn','barrel','crate','sack','scarecrow','scareblue','firestand'].map(k=>'camp-'+k);
+// the other lands' pieces come a little later
+export const LATERFILES=['basalt','wagons','moat','nest','hull','coral','kelp','stacks','colonnade','panes','pipes','wings','husks','peat','shelves','tombs','snowcut','icefall','sledges','howlers','tomes','tollgate','minegate','forgegate','bonegate','shipgate','shellgate','whalegate','stormgate',
+  'sungate','glassgate','harpgate','winggate','huskgate','ferrygate','lettergate','knightgate','frostgate','icegate','sledgate','wolfgate','openbookgate','drawergate','indexgate','spinegate','minetower','forgetower','spinetower','coraltower','masttower','lighthouse'].map(k=>'camp-'+k);
 // every model a camp asked for, one draw call for each kind
 function models(A,K,g){const by=new Map();for(const q of K.asked)by.has(q[0])?by.get(q[0]).push(q):by.set(q[0],[q]);
   for(const[f,L]of by)A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(A.partOf(m),A.propMat(f,m),L.length),d=new A.THREE.Object3D();
-    L.forEach(([,p,r,k],i)=>{d.position.set(...p);d.rotation.set(...r);typeof k==='number'?d.scale.setScalar(k):d.scale.set(...k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;o.name=f;g.add(o)})}
+    L.forEach(([,p,r,k],i)=>{d.position.set(...p);d.rotation.set(...r);typeof k==='number'?d.scale.setScalar(k):d.scale.set(...k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;o.name=f;g.add(o);thinStill(o)})}
 export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D),K=makeKit(A,1000+id.charCodeAt(1)*77),O=props(K),z=D.poly[0][1];
   const wall=s=>{const k=D.mix?D.mix[s.i]:D.wall,M=MODEL[k];if(!M)return WALLS[k](K,s);modelWall(K,D,s,M);A.prop(M.f,m=>{if(m)return;const Q=makeKit(A,s.len*99|0);WALLS[k](Q,s);Q.done(g)})};
   if(D.free)K.free={x:D.free,z};for(const s of S){wall(s);solid.w(s.x,s.z,s.len+.2,D.thick,s.rot)}K.free=null;
@@ -625,5 +567,5 @@ export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D)
     p.scale.set(3.1,1,2.7);p.position.set(5.6,.1,1.2);q.position.set(hole.x+.8,.09,hole.z);p.receiveShadow=q.receiveShadow=true;g.add(p,q)}
   return{D,hole,z,way:GATE[id]&&GATE[id].way}}
 // builds the lookout and says how wide its foot is
-export function buildTower(A,id,at,g){const K=makeKit(A,555);if(TOWER[id]){TOWER[id](K,...at);K.done(g);return 1.15}
-  const L=LOOKOUT[id]||LOOKOUT.any;K.model(L.f,[at[0],0,at[1]],[0,L.turn,0],L.s);models(A,K,g);return L.r}
+export function buildTower(A,id,at,g){const K=makeKit(A,555);
+  const L=LOOKOUT[id]||LOOKOUT.any;K.model(L.f,[at[0],0,at[1]],[0,L.turn??Math.atan2(-at[0],-at[1]),0],L.s);models(A,K,g);return L.r}

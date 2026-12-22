@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612222005';
-import {fuse} from './realm-light.js?v=202612222005';
-import {darkOf,hushModel} from './realm-dark.js?v=202612222005';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612222005';
-import {shelvesOf} from './realm-shelves.js?v=202612222005';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612222045';
+import {fuse} from './realm-light.js?v=202612222045';
+import {darkOf,hushModel} from './realm-dark.js?v=202612222045';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612222045';
+import {shelvesOf} from './realm-shelves.js?v=202612222045';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -32,7 +32,7 @@ export function placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:house}){
 export function makeCamps(A,spots){
   const{THREE,scene,mat,me,say,B}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=true;q.receiveShadow=true;return q};
   const wood=mat('#7a5634',{flatShading:true}),dark=mat('#4a3424',{flatShading:true});
-  [wood,dark].forEach(m=>A.seeThrough(m,A.NEAR_CAMP));A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));
+  [wood,dark].forEach(m=>A.seeThrough(m,A.NEAR_CAMP));A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));setTimeout(()=>LATERFILES.forEach(k=>A.prop(k,()=>{})),6000);
   // a fire: tongues that lean out and curl back in, yellow at the bottom and red at the tips
   let fireGeo;const fireM=new THREE.MeshBasicMaterial({vertexColors:true}),flame=()=>{if(!fireGeo){const p=[],col=[],C=[['#fff0a0',0],['#ffc93a',.25],['#ff8a24',.6],['#e8481c',1]].map(([c,t])=>[new THREE.Color(c),t]),K=new THREE.Color();
       for(const[a,out,h,r]of[[0,0,1.25,.3],[.4,.2,.85,.2],[1.75,.22,1,.21],[2.9,.2,.7,.19],[4.1,.22,.95,.21],[5.3,.21,.76,.19]]){const g=new THREE.LatheGeometry([[0,0],[.75,.06],[1,.2],[.86,.4],[.55,.63],[.24,.84],[0,1]].map(([x,y])=>new THREE.Vector2(x*r,y*h)),7).toNonIndexed(),v=g.attributes.position;

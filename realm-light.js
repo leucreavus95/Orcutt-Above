@@ -3,6 +3,7 @@
    - thinFoes: enemies are 28,000 triangles each. Two lighter copies
      of each kind are made once, beside the page, and used further
      away. The points are shared, so a copy is only a short list.
+   - thinStill: the same for camp walls and gates, one copy.
    - napFar: what stands behind the haze is not worked out.
    - fuse: many small parts of one color become one mesh.
    - makePace: watches how fast pictures come and, on a slow
@@ -13,24 +14,28 @@ import * as THREE from './three.module.min.js';
 /* ---------- lighter enemies ---------- */
 const MID=20,AWAY=42,SIZES=[[9000,.012],[2600,.05]];   // from how far each copy is used; its triangles and how much it may differ
 let worker,jobN=0;const jobs=new Map();
-function thin(g,cb){
+function thin(g,cb,sizes=SIZES){
   if(worker===undefined)try{worker=new Worker(new URL('./realm-thin.js'+new URL(import.meta.url).search,import.meta.url),{type:'module'});
     worker.onmessage=e=>{const j=jobs.get(e.data.id);jobs.delete(e.data.id);if(j&&e.data.out)j(e.data.out)};worker.onerror=()=>{worker=null;jobs.clear()}}catch(e){worker=null}
   if(!worker)return;   // no copies then: enemies stay as they are
   const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,n=P.count,at=new Float32Array(n*3),ex=new Float32Array(n*6);
   for(let i=0;i<n;i++){at[i*3]=P.getX(i);at[i*3+1]=P.getY(i);at[i*3+2]=P.getZ(i);if(N){ex[i*6]=N.getX(i);ex[i*6+1]=N.getY(i);ex[i*6+2]=N.getZ(i)}if(U){ex[i*6+3]=U.getX(i);ex[i*6+4]=U.getY(i)}}
-  const id=++jobN;jobs.set(id,cb);worker.postMessage({id,index:new Uint32Array(g.index.array),at,ex,sizes:SIZES})}
+  const id=++jobN;jobs.set(id,cb);worker.postMessage({id,index:new Uint32Array(g.index.array),at,ex,sizes})}
 const kinds=new Map(),foes=[];
+// the shape itself and, once they are ready, its lighter copies
+function copies(g,sizes){const K=[g];thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q}),sizes);return K}
+// a still thing, such as the walls of a camp: one lighter copy, used when its group is further than `from` away
+export function thinStill(m,from=48){const g=m.geometry;if(!g.index||g.index.count<3600)return;let K=kinds.get(g);if(!K)kinds.set(g,K=copies(g,[[Math.round(g.index.count/3*.3),.05]]));foes.push({m,K,from})}
 // root: an enemy's model, just made. Its meshes share their geometry with every other enemy of the kind
 export function thinFoes(root){root.traverse(m=>{if(!m.isSkinnedMesh)return;
     // out of the picture it costs nothing. The circle around it leaves room for its widest move
     const s=new THREE.Sphere();m.geometry.computeBoundingSphere();m.computeBoundingSphere();s.copy(m.boundingSphere);s.radius*=2;m.boundingSphere=s;m.frustumCulled=true;
     const g=m.geometry;if(!g.index||g.index.count<15000)return;let K=kinds.get(g);
-    if(!K){kinds.set(g,K=[g]);thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q}))}
+    if(!K)kinds.set(g,K=copies(g));
     foes.push({m,K})})}
 const at=new THREE.Vector3();
-export function stepFoes(eye){for(let i=foes.length;i--;){const{m,K}=foes[i];let top=m;while(top.parent)top=top.parent;if(!top.isScene){foes.splice(i,1);continue}
-    const d=at.setFromMatrixPosition(m.matrixWorld).distanceTo(eye),want=K[d>AWAY?2:d>MID?1:0]||K[0];if(m.geometry!==want)m.geometry=want}}
+export function stepFoes(eye){for(let i=foes.length;i--;){const{m,K,from}=foes[i];let top=m;while(top.parent)top=top.parent;if(!top.isScene){foes.splice(i,1);continue}
+    const d=at.setFromMatrixPosition(m.matrixWorld).distanceTo(eye),want=K[from?+(d>from):d>AWAY?2:d>MID?1:0]||K[0];if(m.geometry!==want)m.geometry=want}}
 
 /* ---------- whoever is behind the haze holds still ----------
    Working out where every bone and board stands costs time, also for what nobody can see. Far things keep the places they have. */
