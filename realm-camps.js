@@ -225,7 +225,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     for(const[k,T]of things)if(!want.has(k)){if(T.on)met.add(T.s.id);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
     for(const[k,s]of want)if(!things.has(k)){const T=makeThing(s);T.on=s.kind==='npc'&&met.has(s.id);things.set(k,T)}
     // people the student freed come to live in the village
-    S.npc.forEach((q,i)=>{const k='free-'+q.k;if(things.has(k))return;const n=A.NODE.g0;things.set(k,makeThing({id:k,kind:'npc',svg:q.svg,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(i?22:-20),y:n.y+(i?-14:14)}))});
+    S.npc.forEach(q=>{const k='free-'+q.k;if(things.has(k))return;const n=A.NODE.g0;things.set(k,makeThing({id:k,kind:'npc',svg:q.svg,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:22),y:n.y+(q.k==='miller'?14:-14)}))});
     for(const k of[...things.keys()])if(k.startsWith('free-')&&!S.npc.some(q=>'free-'+q.k===k)){const T=things.get(k);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}}
 
   /* ---------- the marker for the next step ---------- */

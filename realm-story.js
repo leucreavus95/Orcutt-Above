@@ -128,12 +128,13 @@ const RL_SECOND={e:['t8',5],t:['e8',5],l:['d8',5],d:['l8',5]},rlUp=(p,r)=>{const
 function rlPackUnits(q,lvUp,key){const L=q.lv+(lvUp||0);
   return rlHarden(q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u}),RL_HARD[key])}
 const rlTeamUnits=p=>p.team.filter(id=>p.heroes[id]).map(id=>rlHeroUnit(p,id));
+const RL_DARK_BAR=12;   // in the dark the monsters also start a little ahead: about 50% wins with every answer right. 8 changes nothing, 20 can't be won
 function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||!C)return{ok:false};
   if(!p.team.length)return{ok:false,msg:'Add champions to your team first (press C).'};
   const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
   const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),up=st.re?Math.max(0,rlTeamLv(p)-lv):rlUp(p,id[0]),burnt=how==='boom',dazed=how==='dazzle',blind=how==='dark';
   rlUI().node=null;
-  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p).map(u=>blind?{...u,fx0:[['blind',2]]}:u),rlHorn(packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});if(dazed)U.forEach(u=>{u.fx0=[['blind',2]]});return U})),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind?'e':null});
+  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p).map(u=>blind?{...u,fx0:[['blind',2]]}:u),rlHorn(packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});if(dazed)U.forEach(u=>{u.fx0=[['blind',2]]});return U})),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind?'e':null,bar:blind&&how!=='horn'?RL_DARK_BAR:0});
   return{ok:true}}
 const rlTeamLv=p=>p.team.length?Math.round(p.team.reduce((a,id)=>a+(p.heroes[id]?p.heroes[id].lv:1),0)/p.team.length):1;
 function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add champions to your team first.'};

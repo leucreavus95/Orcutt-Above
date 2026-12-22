@@ -112,7 +112,7 @@ Object.assign(RL_PICKS,{d1:{r:'rare',o:[[11,'spd','mistwalker'],[9,'cr','mistwal
 const RL_GUESTS=['Ada','Bertil','Cosima','Dov','Emmeline'];
 const RL_BOOK=['Room 1. Ada. Snores. Paid in buttons, and counted them twice.','Room 2. Bertil. Bought new boots at the market, in a hurry, and in the dark.','Room 3. Cosima. Asked for the room under the roof, with the window to the north.','Room 4. Dov. Wants no cheese in the house. Sleeps until noon.','Room 5. Emmeline. No breakfast, thank you. She says ours is not how it is done.'];
 const RL_WHO=[['guest1',2,'My neck hurts from looking up. And somebody has written numbers all over the wall of my room, with chalk. Hundreds of them. I think it was me.'],['guest2',1,'I walk in circles. Always to the left. Look at my feet! Both of these are left ones, so what does that make me?'],['guest3',4,'I woke up at four, I was wide awake. My hands wanted to press something soft, over and over. And there is white dust in all my pockets.']];
-const RL_POSTS=[[325,318],[365,312],[415,318],[470,300],[535,292],[590,275]],LAMP_T=30;
+const RL_POSTS=[[325,318],[365,312],[415,318],[470,300],[535,292],[590,275]],LAMP_T=18;
 Object.assign(RL_SIDE,{
  names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.'],at:'d1',rw:{xp:900,gold:9000,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
  lamps:{n:'Lamplighters',d:['The road across Hollowmere is dark. Ask Tam in Lantern Hamlet.','Light the six lamps between Lantern Hamlet and Whisper Bog, one after another, before the first one goes out.'],at:'d1',rw:{xp:900,gems:120},open:(p,st)=>!!p.clr.d0&&!!st.flags.met_nessa}});
@@ -139,7 +139,7 @@ RL_WHO.forEach(([k,n,clue],i)=>RL_TOUCH[k]=(p,st)=>{const Q=st.side.names;if(!Q|
     rlSave(ui.sId);rl3dPush();rlSceneShow()}])});rlSceneShow();return{ok:true}});
 RL_TOUCH.tam=(p,st)=>{const L=st.side.lamps||(st.side.lamps={});
   if(rlSideOpen(p,'lamps')&&!L.s){L.s=1;L.n=0;rlScene('lamps')}
-  else rlScene({talk:[['tam',L.done?'I walk the road every evening. It takes me an hour. It used to take me an hour and a half, but people stopped me to talk.':rlSideOpen(p,'lamps')?'Six lamps, starting at the Hamlet. They have to burn all at once, and the first one gives you half a minute.':'I sleep at the inn now. I leave a light on. Nobody minds.']]});
+  else rlScene({talk:[['tam',L.done?'I walk the road every evening. It takes me an hour. It used to take me an hour and a half, but people stopped me to talk.':rlSideOpen(p,'lamps')?'Six lamps, starting at the Hamlet. They have to burn all at once, and the first one does not wait for long. You will have to run.':'I sleep at the inn now. I leave a light on. Nobody minds.']]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 let rlLampClock=0;
 const rlLampsOut=()=>{clearTimeout(rlLampClock);const p=P_(),L=p&&rlSt(p).side.lamps;if(!L||L.done||!L.n)return;L.n=0;rlSave(ui.sId);rl3dPush();rl3dSay('The first lamp goes out, and then all the others. Start again near Lantern Hamlet.')};

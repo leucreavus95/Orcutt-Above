@@ -74,7 +74,7 @@ RL_TOUCH.bram=(p,st)=>{const t=x=>({ok:false,msg:`Bram: “${x}”`});if(rlCraft
   rlSceneShow();return{ok:true}};
 // the cellar gives the tools, and Bram goes straight on to what they are for
 const _rlSidePayL=rlSidePay;rlSidePay=function(p,k){_rlSidePayL(p,k);if(rlSt(p).follow===k)delete rlSt(p).follow;if(k==='miller'&&rlSideOpen(p,'craft')&&!rlCraftQ(p))rlShopAsk(p)};
-const _rlDataL=rl3dData;rl3dData=function(){const d=_rlDataL(),p=P_(),N=rlNext(p);d.story.npc=d.story.npc.filter(q=>q.k!=='miller'||!!rlTut(p));if(N.go)d.story.next.go=N.go;d.story.folk=[RL_TUTP.odette,RL_BRAM];return d};
+const _rlDataL=rl3dData;rl3dData=function(){const d=_rlDataL(),p=P_(),N=rlNext(p);d.story.npc=d.story.npc.filter(q=>q.k!=='miller'||!!rlTut(p));if(N.go)d.story.next.go=N.go;d.story.folk=[RL_TUTP.odette,RL_BRAM,...[RL_SMOLDER,RL_DOCKS,RL_SUNSPIRE,RL_HAMLET].flatMap(o=>Object.values(o)),RL_POSTS[0]];return d};
 const _rlBridgeL=rl3dBridge;rl3dBridge=function(){_rlBridgeL();const W=window.__rlWorld,give=W.gather,done=W.gathered;let last=null;
   W.gather=(k,n)=>{if(RL_MAT[k]&&RL_JOBOF[RL_MAT[k].t])last=RL_JOBOF[RL_MAT[k].t];return give(k,n)};
   W.gathered=id=>{const p=P_(),q=p&&rlCraftQ(p);if(q&&id&&last)q.g[last]=1;done(id);if(q&&id)rlTeachShow()}};

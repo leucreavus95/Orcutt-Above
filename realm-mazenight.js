@@ -23,7 +23,7 @@ const CELL=1.7,spot=([c,r])=>[(c-2)*CELL,(r-2.5)*CELL];
 const BOWL={red:1,blue:2,green:4,cut:8},TINT={red:'#ff5a48',blue:'#5a8cff',green:'#58e07a',cut:'#fff4dc'};
 const LAMP=4.4,FLAME=6.4,FIRE=8;   // how far they shine
 
-export const NIGHT={X0:5000,LAY,NICHES,MAPS,look:{stone:'#8f88a8',floor:'#6d6580',slab:'#4f4862',cut:[1.5,1.4,1.75],top:'models/realm/scoria.webp',tint:[.75,.75,1.25],under:'#0c0a18',sky:'#141026'},
+export const NIGHT={X0:5000,LAY,NICHES,MAPS,look:{stone:'#8f88a8',floor:'#6d6580',slab:'#4f4862',cut:[1.5,1.4,1.75],top:'models/realm/slate.webp',tint:[1.1,1.05,1.35],under:'#0c0a18',sky:'#141026'},
   secret:{wall:'nook',wallFrom:'cut',roof:'under',from:'store',reach:4.6},
   size:{hush:[4.6,5.2],ink:[4.2,4.8],warden:[5,5],fire:[5,5]},
   shapes:{hall:(x,z)=>{const a=Math.abs(x)-7+1.2,b=Math.abs(z)-9+1.2;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-1.2},page:(x,z)=>{const a=Math.abs(x)-6.6+1.8,b=Math.abs(z)-7.4+1.8;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-1.8}},
