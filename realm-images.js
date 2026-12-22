@@ -506,11 +506,11 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
 /* ---------- painted battle backgrounds ----------
    Add art/bg-<kind>.webp and list it here. Kinds: wind, fire, water,
    light, dark, snow, arena, archive. Any kind not listed keeps its drawing.
-   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses), 16:9,
+   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses; the Archive is a modelled library), 16:9,
    with the back edge of the floor a little above the middle, where the back row stands. */
 // each: [sky, far ground, floor], the colours shown until its picture has loaded
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
-  snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#2c3560','#5a3a28','#26345e']};
+  snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
   return`<div class="rl-bgart" style="background-image:url('art/bg-${kind}.webp'),linear-gradient(${f[0]} 20%,${f[1]} 42%,${f[2]} 48%)" aria-hidden="true"></div>`};
   const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-size:cover;background-position:center}
