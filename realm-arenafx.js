@@ -505,8 +505,47 @@ function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+
     else fxLater(1.8,()=>run.forEach(r=>r.cancel()));
     if(!F.down(q.uid))run.forEach(r=>r.cancel());delete rlArenaAway[q.uid]})()}
 
+/* ---------- Brakk: his arena page. All his water was filmed there (realm-fx3.js) ---------- */
+// which way he looks on the screen: 1 when his "forward" leans to the right; far: he looks away from the viewer
+const brkSide=d=>{const x=d*BH_F[0];return{d:x<0?-1:1,far:d*BH_F[1]<0}};
+const brkDrops=(p,n,m,v=1,floor)=>fxBits(['bead'],p,n,m,{out:[.5*v,1.9*v],up:[.6*v,2.4*v],size:[.04,.1],spin:0,g:8,floor});
+// a picture of water that opens (its first 6 frames) and then keeps moving until it fades
+function brkStay(n,p,m,{life=2,open=.3,floor=false,a=.95,d=1}={}){fxAdd(life,0,(c,u,dt,t)=>{const i=t<open?Math.min(5,Math.floor(t/open*6)):6+Math.floor((t-open)*9)%8,o=Math.min(1,(life-t)/.35);fx3Draw(c,n+'#'+i,0,p,m*(1+.12*(1-o)),{a:a*o,d})},null,floor)}
+const brkCrown=(p,m,k=1)=>fx3('crown',p,m*k,{life:.8,fout:.15,d:Math.random()<.5?-1:1});
+// soaked: a puddle under him, and water that keeps running off
+function brkSoak(q,life=2.4){fxAdd(life,0,(c,u,dt,t)=>fx3Draw(c,'puddle',0,q,.62*q.m*(1-Math.exp(-t*4)),{a:Math.min(1,(life-t)/.6)}),null,true);
+  for(let t=.1;t<life-.5;t+=.13)fxLater(t,()=>{const a=vR(0,6.28);fxBit('bead',{x:q.x+Math.cos(a)*.27*q.m,y:q.y-vR(.45,1)*q.m},.05*q.m,{vy:0,g:6,m:q.m,life:.5,floor:q.y+Math.sin(a)*.1*q.m})})}
+// Clawguard: he runs in and bashes with the back of his claw. Back on his own spot, a scallop shell of water opens in front of him
+async function brkGuard(u,e,st){const R=await fxRunIn(u,e.t[0],0,{reach:1.02,lead:.4,early:.3,after:.5});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.24,.85);
+  fxGlow('teal',p,1.4*m*K,.18);brkDrops(p,[16,20,24][st],m,1.15,q.y+.05*m);brkCrown(q,m,.62*K);fx3('swell',q,.7*m*K,{life:.6,floor:true});rlbShake(true);R.home();const uid=u.uid;
+  rlArenaBack[uid]=rlArenaBack[uid].then(()=>{const s=fxSpot(uid);if(!s||RlFig3d.down(uid)||!rlUI().b)return;bhAim(d,bhHome(u.side),[BH_AZ[uid].x,BH_AZ[uid].z]);const far=!u.side,g=fxAt(s,d,far?.32:.5,0);brkStay('scallop',g,s.m*1.12*K,{life:2.1,floor:far,a:1});brkDrops(g,6,s.m,.7,g.y)});
+  await rlbDelay(110);return true}
+// Brine Snap: the claw reaches out, two jaws of water shut on the target together with it, and leave it soaked
+async function brkSnap(u,e,st,after){const R=await fxRunIn(u,e.t[0],1,{reach:1.13,lead:.36,early:.24,after:.75});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.04,.74),w=brkSide(d);
+  fx3('bite',p,m*1.2*K,{life:.78,d:w.d});await rlbDelay(110);fxGlow('teal',fxAt(q,d,-.2,.72),1.5*m*K,.18);brkDrops(p,[16,20,24][st],m,1.2,q.y+.05*m);fxLater(.12,()=>brkCrown(q,m,.42*K));fx3('swell',q,.95*m*K,{life:.7,floor:true});rlbShake(true);if(fxAfter(after,q.uid,'soak'))fxLater(.2,()=>brkSoak(q));
+  R.home();await rlbDelay(90);return true}
+// Riptide Lunge: water gathers round his feet, a breaker lifts him and carries him straight to the target, and crashes over it.
+// The team gets a dome of water; the target is pulled back a little
+async function brkLunge(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
+  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],N=['.rlb-spr','.rlb-shadow'].map(s=>unit.querySelector(s)),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.18*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],go=bhAngle(p,to);
+  const lead=1.36,t0=.5,T=.84,ease=k=>k*k*(3-2*k),at=k=>bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;bhAim(d,go,p);const way=brkSide(d);
+  F.move(uid,2,lead);for(let i=0;i<2+(st>1);i++)fx3('swell',a,(1.15-.2*i)*a.m*K,{life:.42,delay:.05+i*.13,floor:true,back:true,d:i%2?-1:1});
+  await rlbDelay(t0*1000);if(!unit.isConnected)return true;
+  // the ride: straight to the target, lifted by the crest
+  const n=16,run=N.map((x,i)=>{x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Array.from({length:n+1},(_,j)=>{const k=ease(j/n),o=at(k),up=i?0:.2*Math.sin(Math.PI*j/n)**.8*a.m*o.k/o0.k;return{transform:`translate(${(o.x-o0.x).toFixed(1)}px,${(o.y-o0.y-up).toFixed(1)}px) scale(${(o.k/o0.k).toFixed(3)})`}}),{duration:T*1000/sp,fill:'both'})});
+  (A.runs||[]).forEach(r=>r.cancel());A.runs=run;A.way={p,q:to,t0:performance.now(),ms:T*1000/sp};fxDepth(unit,q.uid,T);brkCrown(a,a.m,.6*K);brkDrops(a,10,a.m,1,a.y+4);rlbShake(false);
+  const tail=way.far?'-back':'',wave=(c,k,h,f,al)=>{const o=at(k),m=a.m*o.k/o0.k*K,g={x:a.x+o.x-o0.x+d*.3*m*BH_F[0],y:a.y+o.y-o0.y+d*.3*m*BH_F[1]};fx3Draw(c,'breaker'+tail+'#'+f,0,g,m*(.5+.5*h),{d:way.d,tall:Math.max(.05,h),a:al});return[g,m]};let foam=0;
+  fxAdd(T,0,(c,k,dt,t)=>{const[g,m]=wave(c,ease(k),fxEase(Math.min(1,t/.28)),Math.floor(t*22)%10,1);foam+=dt;while(foam>.035){foam-=.035;brkDrops({x:g.x+vR(-.8,.8)*m,y:g.y-vR(.2,.75)*m},1,m,.55)}},null,way.far);
+  await rlbDelay(T*1000);if(!unit.isConnected)return true;A.want=face;A.way={p:to,q:to,t0:0,ms:1};
+  // it breaks over the target
+  const o=at(1),m=q.m,h={x:a.x+o.x-o0.x,y:a.y+o.y-o0.y},g={x:h.x+d*.3*m*BH_F[0],y:h.y+d*.3*m*BH_F[1]};fx3('breaker-crash'+tail,g,a.m*sc*K,{life:.7,d:way.d,floor:way.far});
+  fxGlow('teal',{x:q.x,y:q.y-.6*m},1.9*m*K,.2);brkCrown(q,m,1.05*K);fx3('swell',q,1.35*m*K,{life:.85,floor:true});fx3('swell',q,.8*m*K,{life:.7,delay:.12,floor:true,d:-1});brkDrops({x:q.x,y:q.y-.3*m},[26,32,38][st],m,1.6,q.y+.05*m);rlbShake(true);if(fxAfter(after,q.uid,'soak'))fxLater(.25,()=>brkSoak(q));
+  fxLater(.3,()=>{for(const s of fxTeam(u))if(s.uid!==uid){brkStay('dome',s,s.m*.72*K,{life:2.1,open:.42});fx3('swell',s,.7*s.m,{life:.7,floor:true})}});
+  rlArenaBack[uid]=(async()=>{await rlbDelay(850);if(!F.down(uid)&&unit.isConnected){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid)){F.idle(uid,.2);const s=fxSpot(uid);if(s)brkStay('dome',s,s.m*.72*K,{life:1.6,open:.42})}ring.style.visibility=unit.style.transition=unit.style.zIndex=''})();
+  await rlbDelay(120);return true}
+
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],
+  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
