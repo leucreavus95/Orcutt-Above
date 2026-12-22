@@ -235,7 +235,8 @@ export function create({F,KEEP,CH,camera,parent}){
     const d=dt>0?((h.x-p.x)*fx+(h.z-p.z)*fz)/dt/SIZE:p.v,old=p.v;p.x=h.x;p.z=h.z;near(p,'v',clamp(d,-4,5),14,dt);near(p,'push',clamp((p.v-old)/Math.max(dt,.004)/9,-1,1),7,dt);
     near(p,'rate',clamp(-wrap(pl.face-p.yaw)/Math.max(dt,.004)/4.5,-1,1),8,dt);p.yaw=pl.face;const v=Math.abs(p.v);
     p.ph+=K.gait(Math.max(v,.05)).f*dt*(p.v<0?-1:1)*smooth(v/.12);
-    const feet=Math.min(b.footL.y,b.footR.y)-.21,lift=h.y-1.42;near(p,'air',(view.jump||(feet>.3&&lift>.12))&&!view.down?1:0,16,dt);
+    near(p,'air',view.jump&&!view.down?1:0,view.jump?26:30,dt);
+    if(view.jump&&!p.up){p.jt=0;p.leap=smooth((v-.7)/.8);p.h0=Math.min(h.y,1.5)}if(!view.jump&&p.up)p.lt=0;p.up=!!view.jump;p.jt=(p.jt||0)+dt;p.lt=(p.lt??9)+dt;
     // look at the ball
     const bx=bl.x-h.x,bz=bl.z-h.z,ly=clamp(-wrap(Math.atan2(bz,bx)-pl.face),-1.05,1.05)*(Math.abs(wrap(Math.atan2(bz,bx)-pl.face))<2.2?1:0);near(p,'look',ly,6,dt);
     const P=K.run(p.P,{v,ph:p.ph,t:t+p.t0,turn:p.rate,push:p.push});
@@ -244,9 +245,10 @@ export function create({F,KEEP,CH,camera,parent}){
     const kt=p.kt,kp=kt<.1?mix(Math.max(.8,p.from||.8),1.45,(kt/.1)**1.4):kt<.23?mix(1.45,2,(kt-.1)/.13):mix(2,3,clamp((kt-.23)/.3)),kw=kt<.58?1-smooth((kt-.3)/.26):0;
     if(kw<=0&&w.wind>.01)K.blend(P,K.kick(p.A,p.cp||.3),w.wind);if(kw>0)K.blend(P,K.kick(p.A,kp),kw);
     near(w,'slide',view.slide>0?1:0,view.slide>0?22:9,dt);if(w.slide>.01)K.blend(P,K.slide(p.A,t),w.slide);
-    if(p.air>.01)K.blend(P,K.jump(p.A,0,clamp((h.y-(p.hy??h.y))/Math.max(dt,.004)/3,-1,1)),p.air*(1-kw*.6));p.hy=h.y;
+    if(p.air>.01)K.blend(P,K.jump(p.A,clamp(p.jt/.767),p.leap),p.air*(1-kw*.8));
+    if(p.lt<.3&&!view.slide)K.blend(P,K.land(p.A),Math.sin(Math.PI*Math.pow(p.lt/.3,.6))*mix(.95,.3,smooth(v/.9)));   // knees give as it lands
     near(w,'mood',(p.mood&&v<1.1&&!view.down&&!view.slide)?1:0,8,dt);if(w.mood>.01)K.blend(P,p.mood==='sad'?K.sad(p.A,t+p.t0):K.cheer(p.A,t+p.t0,p.dance??1),w.mood);
-    const y=Math.max(0,p.air*Math.max(0,h.y-1.38)*.85);p.turn.rotation.set(0,Math.PI/2-pl.face,0);p.turn.position.set(h.x,y,h.z);
+    const y=view.jump?Math.max(0,h.y-(p.h0||1.42)):0;p.turn.rotation.set(0,Math.PI/2-pl.face,0);p.turn.position.set(h.x,y,h.z);
     // knocked down: the match's ragdoll takes over the whole body, then it gets back up
     const dw=view.down>0?Math.min(1,view.down/22):0;near(w,'down',dw,dw>w.down?26:18,dt);
     if(w.down>.01){const c=Math.cos(Math.PI/2-pl.face),s=Math.sin(Math.PI/2-pl.face),pt=k=>b[k]||pl.sh[k],dir=(a,e)=>{const A=pt(a),B=pt(e),X=B.x-A.x,Z=B.z-A.z;return V(X*c-Z*s,B.y-A.y,X*s+Z*c)};
@@ -257,7 +259,7 @@ export function create({F,KEEP,CH,camera,parent}){
     if(p.tag){p.tag.position.set(h.x,p.turn.position.y+SIZE*(1-.55*w.down)+.62,h.z);const pa=pl.passT?(performance.now()-pl.passT)/1800:9;p.bubble.visible=pa<1;if(pa<1){const pop=Math.min(1,pa*8);p.bubble.position.copy(p.tag.position);p.bubble.position.y+=p.tag.visible?.8:.1;p.bubble.scale.set(1.6*pop,.8*pop,1);p.bubble.material.opacity=pa>.8?(1-pa)*5:1}}
     p.ring.position.set(h.x,.035,h.z)}
   // a keeper: it shuffles, dives, holds the ball and throws it out
-  function drawKeeper(p,k,dt,t){const w=p.w;if(p.z===undefined||Math.abs(k.z-p.z)>2)p.z=k.z;const side=(k.z-p.z)/Math.max(dt,.004)/SIZE*(k.s>0?-1:1)*-1;p.z=k.z;near(p,'side',k.dive?0:clamp(side,-1.5,1.5),10,dt);p.ph+=dt*(1.2+Math.abs(p.side)*1.6)*(Math.abs(p.side)>.05?1:0);
+  function drawKeeper(p,k,dt,t){const w=p.w;if(p.z===undefined||Math.abs(k.z-p.z)>2)p.z=k.z;const side=(k.z-p.z)/Math.max(dt,.004)/SIZE*(k.s>0?-1:1)*-1;p.z=k.z;near(p,'side',k.dive?0:clamp(side,-1.5,1.5),10,dt);const D=K.sidestep(p.side);p.ph=(p.ph+(k.dive?0:side*dt/D)+1000)%1;
     const P=K.keeper(p.P,t+p.t0,p.ph,p.side),dv=k.dive||Math.abs(k.roll)>.3;near(w,'dive',dv?1:0,dv?20:9,dt);if(w.dive>.01)K.blend(P,K.dive(p.A,Math.sign(k.roll||k.diveDir||1)*(k.s>0?-1:1)*-1),w.dive);
     near(w,'hold',k.hold?1:0,16,dt);if(p.held&&!k.hold)p.tt=0;p.held=!!k.hold;p.tt=(p.tt??9)+dt;if(w.hold>.01)K.blend(P,K.hug(p.A,t),w.hold);if(p.tt<.55)K.blend(P,K.toss(p.A,.35+p.tt*1.5),1-smooth((p.tt-.3)/.25));
     near(w,'mood',p.mood?1:0,7,dt);if(w.mood>.01&&!dv)K.blend(P,p.mood==='sad'?K.sad(p.A,t+p.t0):K.cheer(p.A,t+p.t0,1),w.mood);

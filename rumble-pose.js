@@ -81,17 +81,37 @@ export function kick(P,p,run){const k=keys(KICK,p);return build(P,{hip:k.hip,hip
 /* ---------- sliding, jumping, cheering, slumping, the keeper ---------- */
 export function slide(P,t){const s=Math.sin(t*20)*.01;return build(P,{hip:[.0,-.325,-.05],hips:[-48,14,-16],chest:[-26,4,-14],head:[4,0,-4],armL:{u:[.62,-.5,-.62],f:[.3,-.9,-.35]},armR:{u:[-.72,.5,.25],f:[-.45,.8,.35]},
   legL:{at:[.1,.06,.11],knee:[1,.6,.15],pitch:35,out:40},legR:{at:[-.05,.075+s,.33],knee:[0,1,.2],pitch:-38}})}
-export function jump(P,k,rise){return build(P,{hip:[0,.0,0],hips:[2,0,0],chest:[rise>0?-6:10,0,0],head:[-10,0,0],armL:{u:[.75,.35+rise*.3,.35],f:[.35,.9,.3]},armR:{u:[-.75,.35+rise*.3,.35],f:[-.35,.9,.3]},
-  legL:{at:[.09,.15,-.1],pitch:42},legR:{at:[-.09,.2,.05],pitch:28}})}
+/* t: 0 off the ground, .5 at the top, 1 back down. leap: 0 straight up with both knees tucked, 1 a running jump with the legs apart */
+const HOP=[
+  {p:0,  hips:[6,0,0], chest:[8,0,0],  head:[-10,0,0],a:[.5,-.5,.7],  b:[.25,.35,.9], l:[.085,.0,-.07],  r:[-.085,.0,-.07],lp:58,rp:58},
+  {p:.22,hips:[-2,0,0],chest:[-6,0,0], head:[-12,0,0],a:[.5,.75,.45], b:[.2,1,.25],   l:[.09,.09,-.12],  r:[-.09,.12,-.1], lp:55,rp:50},
+  {p:.5, hips:[10,0,0],chest:[8,0,0],  head:[-4,0,0], a:[.8,.45,.4],  b:[.45,.8,.45], l:[.12,.235,-.05], r:[-.12,.25,-.0], lp:34,rp:26},
+  {p:.78,hips:[6,0,0], chest:[8,0,0],  head:[4,0,0],  a:[.95,.1,.2],  b:[.75,.45,.4], l:[.12,.12,.02],   r:[-.12,.12,.05], lp:12,rp:8},
+  {p:1,  hips:[6,0,0], chest:[12,0,0], head:[8,0,0],  a:[.85,-.35,.2],b:[.6,-.1,.7],  l:[.115,.068,.0],  r:[-.115,.068,.0],lp:4, rp:4}];
+const LEAP=[
+  {p:0,  hips:[8,0,0], chest:[14,0,0], head:[-6,0,0], a:[.4,-.6,-.75],b:[.2,-.5,-.6], l:[.07,.27,.17],   r:[-.06,.02,-.2], lp:8, rp:60},
+  {p:.3, hips:[4,-8,0],chest:[4,10,0], head:[-8,0,0], a:[.75,.35,-.5],b:[.5,.75,-.2], l:[.08,.29,.21],   r:[-.07,.2,-.27],lp:4,rp:80},
+  {p:.6, hips:[6,-6,0],chest:[10,8,0], head:[-2,0,0], a:[.95,.15,.0], b:[.75,.5,.3],  l:[.075,.22,.27],   r:[-.07,.21,-.25], lp:-8,rp:78},
+  {p:1,  hips:[8,0,0], chest:[16,0,0], head:[2,0,0],  a:[.6,-.6,-.4], b:[.4,-.4,.5],  l:[.07,.068,.17],  r:[-.07,.17,-.24],lp:-10,rp:58}];
+const flip=(v,s)=>[v[0]*s,v[1],v[2]],air=(P,k,o)=>build(P,{hip:[0,0,0],hips:k.hips,chest:k.chest,head:k.head,armL:{u:k.a,f:k.b},armR:{u:o?[-k.a[0],k.a[1],-k.a[2]]:flip(k.a,-1),f:o?[-k.b[0],k.b[1],Math.abs(k.b[2])+.3]:flip(k.b,-1)},legL:{at:k.l,pitch:k.lp,out:6},legR:{at:k.r,pitch:k.rp,out:6}});
+const B=newPose();
+export function jump(P,t,leap){air(P,keys(HOP,t),0);return leap>.01?blend(P,air(B,keys(LEAP,t),1),leap):P}
+export function land(P){return build(P,{hip:[0,-.115,-.03],hips:[24,0,0],chest:[32,0,0],head:[2,0,0],armL:{u:[.6,-.6,-.35],f:[.4,-.5,.6]},armR:{u:[-.6,-.6,-.35],f:[-.4,-.5,.6]},legL:{at:[.12,.068,-.0],knee:[.3,0,1],out:14},legR:{at:[-.12,.068,-.0],knee:[-.3,0,1],out:14}})}
 export function cheer(P,t,kind){const b=Math.abs(Math.sin(t*7)),w=Math.sin(t*7);
   if(kind===1)return build(P,{hip:[0,-.05+b*.1,0],hips:[0,w*10,0],chest:[-8,w*8,w*4],head:[-14,0,-w*6],armL:{u:[.55,.8,.1],f:[.15,1,.1+.2*w]},armR:{u:[-.55,.8,.1],f:[-.15,1,.1-.2*w]},legL:{at:[.1,.068+Math.max(0,b-.4)*.12,-.03],pitch:b*30},legR:{at:[-.1,.068+Math.max(0,b-.4)*.12,-.03],pitch:b*30}});
   if(kind===2)return build(P,{hip:[w*.03,-.03-b*.02,0],hips:[4,w*16,w*4],chest:[2,-w*18,-w*7],head:[-4,w*8,w*8],armL:{u:[.7,-.2+w*.6,.4],f:[-.1,.9,.45]},armR:{u:[-.7,-.2-w*.6,.4],f:[.1,.9,.45]},legL:{at:[.12,.068,-.03]},legR:{at:[-.12,.068,-.03]}});   // arms pumping in turn
   return build(P,{hip:[0,-.03+b*.05,0],hips:[0,0,0],chest:[-4,w*6,0],head:[-10,0,0],armL:{u:[.7,-.5,.35],f:[.2,-.2,.9]},armR:{u:[-.35,.95,.05],f:[-.1,1,.12*w]},legL:{at:[.1,.068,-.03]},legR:{at:[-.1,.068,-.03]}})}   // one fist up
 export function clap(P,t){const w=.5+.5*Math.sin(t*16);return build(P,{hip:[0,-.012,0],chest:[2,0,0],head:[-4,0,0],armL:{u:[.42,-.7,.6],f:[-.35-.3*w,.5,.8]},armR:{u:[-.42,-.7,.6],f:[.35+.3*w,.5,.8]},legL:{at:[.1,.068,-.03]},legR:{at:[-.1,.068,-.03]}})}
 export function sad(P,t){const b=Math.sin(t*1.6);return build(P,{hip:[0,-.03,0],hips:[8,0,0],chest:[24+b,0,0],head:[42+b*2,Math.sin(t*2.4)*10,0],armL:{u:[.3,-.95,.18],f:[.05,-.95,.3]},armR:{u:[-.3,-.95,.18],f:[-.05,-.95,.3]},legL:{at:[.1,.068,-.03]},legR:{at:[-.1,.068,-.03]}})}
-// v: sideways speed (+ = to its left)
-export function keeper(P,t,ph,v){const s=clamp(Math.abs(v)/.8),a=Math.sin(ph*2*Math.PI),b=Math.cos(ph*2*Math.PI),h=Math.sin(t*3)*.006;return build(P,{hip:[v*.02,-.062+h+Math.abs(b)*.015*s,0],hips:[16,0,-v*3],chest:[22,0,-v*5],head:[-4,0,0],
-  armL:{u:[.75,-.55,.45],f:[.35,.1+h*8,.95]},armR:{u:[-.75,-.55,.45],f:[-.35,.1+h*8,.95]},legL:{at:[.135+.05*a*s,.068+.05*Math.max(0,b)*s,.0],knee:[.35,0,1],out:18},legR:{at:[-.135+.05*a*s,.068+.05*Math.max(0,-b)*s,.0],knee:[-.35,0,1],out:18}})}
+/* v: sideways speed (+ = to its left). ph: place in the side-step, which moves on by one for every sidestep(v) covered. One foot steps out and
+   the other follows; a foot on the grass stays where it is while the body passes over it, and the feet never cross. */
+export const sidestep=v=>.13+.2*clamp(Math.abs(v));
+export function keeper(P,t,ph,v){const go=ease(Math.abs(v)/.1),D=sidestep(v),h=Math.sin(t*3)*.006,DU=.56;
+  const step=u=>{if(u<DU)return[D*(DU/2-u),0];const s=(u-DU)/(1-DU);return[D*DU*(ease(s)-.5),Math.sin(Math.PI*s)]};
+  const[lx,ly]=step(ph%1),[rx,ry]=step((ph+.5)%1),up=.035+.05*clamp(Math.abs(v)),bob=Math.max(ly,ry)*.016*go;
+  return build(P,{hip:[v*.015,-.066+h*(1-go)+bob,0],hips:[16,0,-v*5],chest:[22,0,-v*4],head:[-4,0,0],
+  armL:{u:[.75,-.55,.45],f:[.35,.1+h*8,.95]},armR:{u:[-.75,-.55,.45],f:[-.35,.1+h*8,.95]},
+  legL:{at:[.145+lx*go,.068+up*ly*go,0],knee:[.35,0,1],pitch:ly*go*16,out:16},legR:{at:[-.145+rx*go,.068+up*ry*go,0],knee:[-.35,0,1],pitch:ry*go*16,out:16}})}
 // stretched out in the air; d: +1 = diving to its left
 export function dive(P,d){const L=d>0;return build(P,{hip:[0,0,0],hips:[4,0,-d*4],chest:[2,-d*8,-d*10],head:[-6,d*18,d*8],armL:{u:[L?.25:.5,1,.12],f:[L?-.02:-.12,1,.16]},armR:{u:[L?-.5:-.25,1,.12],f:[L?.12:.02,1,.16]},
   legL:{at:L?[.09,.07,-.03]:[.11,.17,-.02],pitch:35},legR:{at:L?[-.11,.17,-.02]:[-.09,.07,-.03],pitch:35}})}

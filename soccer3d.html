@@ -38,6 +38,11 @@
   .shots{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:9px;z-index:4}
   .shots button{position:relative;min-width:112px;height:42px;border:3px solid var(--card);border-radius:5px;background:var(--card);color:var(--ink);font:400 18px/1 var(--big);letter-spacing:.04em;cursor:pointer;box-shadow:0 3px 9px rgba(0,0,0,.28);touch-action:none}
   .shots button.on{background:var(--go)}
+  /* the slide, filling back up after each one */
+  .shots span{--c:1;position:relative;min-width:104px;height:42px;box-sizing:border-box;display:grid;place-items:center;border:3px solid var(--card);border-radius:5px;color:var(--ink);font:400 18px/1 var(--big);letter-spacing:.04em;pointer-events:none;box-shadow:0 3px 9px rgba(0,0,0,.28);
+    background:linear-gradient(90deg,var(--card) calc(var(--c)*100%),#8f96a3 0)}
+  .pads button[data-k=s]{--c:1;background:linear-gradient(0deg,rgba(255,255,255,.3) calc(var(--c)*100%),rgba(10,16,26,.45) 0)}
+  body.touch .shots span{display:none}
   .shots i{position:absolute;left:-7px;top:-10px;padding:3px 6px;border-radius:3px;background:var(--ink);color:#fff;font:800 11px/1 system-ui}
   .pads{position:fixed;right:12px;bottom:14px;display:none;flex-direction:column;gap:10px}
   .pads button{width:92px;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.28);
@@ -119,7 +124,7 @@
   body.touch .keys{display:none}
   body.touch .note{left:0;right:0;top:calc(clamp(17px,2.4vw,27px)*2.6 + 14px);bottom:auto;margin:auto;max-width:80vw;text-align:center}
   @media (max-width:760px),(max-height:480px){.shots button{min-width:84px;height:36px;font-size:15px}.score{top:8px}.power{bottom:62px}}
-  @media (pointer:coarse){.pads{display:flex}.stick{display:block}.keys{display:none}}
+  @media (pointer:coarse){.shots span{display:none}.pads{display:flex}.stick{display:block}.keys{display:none}}
 </style>
 </head>
 <body>
@@ -142,7 +147,7 @@
 <div class="editbar" id="editbar"><span>Drag the buttons where you want them</span>
   <button id="szDn">Smaller</button><button id="szUp">Bigger</button><button class="main" id="editDone">Done</button></div>
 <div class="keys" id="keyhelp"></div>
-<div class="shots" id="shots"><button data-l="0" class="on"><i id="kKey">1</i>KICK</button><button data-l="1"><i id="lKey">2</i>LOB</button></div>
+<div class="shots" id="shots"><button data-l="0" class="on"><i id="kKey">1</i>KICK</button><button data-l="1"><i id="lKey">2</i>LOB</button><span id="slideChip"><i id="sKey">Shift</i>SLIDE</span></div>
 <div class="note">Practice: score in the far goal.</div>
 <div class="goalflash" id="goalflash"><b>GOAL!</b><span></span></div>
 <div class="boxnote" id="flashnote"></div>
@@ -248,7 +253,7 @@ function toKickoffSpot(pl){
   // drop anything left over from the goal: a swing, a slide, a wound-up shot
   pl.kick=pl.kickCd=pl.kickHold=pl.kickFlash=0;pl.struck=false;
   pl.slide=pl.slideCd=0;pl.charging=false;pl.charge=0;pl.curl=pl.curlT=0;
-  pl.jumped=0;pl.air=0;pl.has=false;pl.roll=pl.rollT=0;pl.shuf=0;
+  pl.jumped=0;pl.jumpCd=0;pl.air=0;pl.has=false;pl.roll=pl.rollT=0;pl.shuf=0;
   pl.lastMx=pl.lastMz=null;
 }
 
@@ -783,7 +788,7 @@ function keyHelp(){
   const k=a=>keyName(BIND[a]);
   document.getElementById('keyhelp').innerHTML=[[[k('up'),k('left'),k('down'),k('right')],'Run'],[[k('kick')],'Kick (hold for power)'],[[k('slide')],'Slide tackle'],[[k('jump')],'Jump'],[[k('pass')],'Call for the ball'],[[k('camL'),k('camR')],'Turn camera'],[[k('sound')],'Sound']]
     .map(([a,t])=>'<span>'+a.map(x=>'<b>'+esc(x)+'</b>').join('')+' '+t+'</span>').join('');
-  document.getElementById('kKey').textContent=k('ground');document.getElementById('lKey').textContent=k('lob');
+  document.getElementById('kKey').textContent=k('ground');document.getElementById('lKey').textContent=k('lob');document.getElementById('sKey').textContent=k('slide');
 }
 let waitFor=null;   // the action waiting for its new key
 const setEl=document.getElementById('set');
@@ -943,7 +948,7 @@ function aiInput(pl){
     const db=dist(ball.x,ball.z),ahead=Math.min(30,db*6);
     const ix=ball.x+cvx*ahead,iz=ball.z+cvz*ahead;          // where they'll be in a moment
     const want=yawTo(ball.x,ball.z);let d=want-pl.face;d=Math.atan2(Math.sin(d),Math.cos(d));
-    if(db<2.4*CH&&Math.abs(d)<0.5&&!pl.slideCd&&Math.random()<0.09)return{s:true,sy:-1,sx:0,yaw:want};   // goes in hard
+    if(db<2.4*CH&&Math.abs(d)<0.5&&!pl.slideCd&&Math.random()<0.04)return{s:true,sy:-1,sx:0,yaw:want};   // goes in hard
     // goal-side first if they're past us, otherwise straight in
     const behind=(h.x-ch.x)*dir>0.5;
     if(behind&&db>1.5)return run(ch.x-dir*1.2,clampZ(ch.z),1);
@@ -986,11 +991,12 @@ function step(dt){
   if(celebrate&&--celebrate===0)startReplay();
 }
 // one player's turn: their input moves their ragdoll
+const JUMP={T:46,H:1.55},SLIDE_REST=150;   // jump: steps in the air (60 a second) and metres up. Slide: steps from one to the next
 function playerStep(inp){
   const sub=1/60;
   // knocked down by a slide: no control, the body just falls, then gets up
   const downed=me.down>0;
-  if(downed){me.down--;inp={yaw:inp.yaw};me.has=false;me.charging=false;me.charge=0;me.slide=0;me.kick=0}
+  if(downed){me.down--;inp={yaw:inp.yaw};me.has=false;me.charging=false;me.charge=0;me.slide=0;me.kick=0;me.jumped=0}
   if(me.downCd)me.downCd--;
   // where the player wants to go, relative to their camera
   const yaw=inp.yaw==null?me.start.face:inp.yaw;
@@ -1051,13 +1057,10 @@ function playerStep(inp){
   me.curl=(me.curl||0)+((me.curlT||0)-(me.curl||0))*0.12;
   me.speed=Math.hypot(vx,vz);
 
-  if(inp.j&&grounded&&!me.jumped&&!downed){
-    // y is up here: a jump lowers the previous position
-    me.p.hip.py-=0.3;me.p.chest.py-=0.27;me.p.head.py-=0.23;
-    me.p.footL.py-=0.13;me.p.footR.py-=0.13;
-    me.jumped=22;me.air=1;
-  }
-  if(me.jumped)me.jumped--;
+  // jump: the whole body goes up and comes down as one, on one clean arc
+  if(inp.j&&grounded&&!me.jumped&&!me.jumpCd&&!me.slide&&!downed){me.jumped=JUMP.T;me.hopY=hip.y;me.air=1}
+  if(me.jumpCd)me.jumpCd--;
+  if(me.jumped&&!--me.jumped)me.jumpCd=8;
   // hold kick to wind up: the power bar fills while it is held, and the
   // boot comes through when you let go
   if(inp.k&&!me.kick&&!me.kickCd&&!me.slide){me.charging=true;me.charge=Math.min(1,(me.charge||0)+1/48)}
@@ -1078,8 +1081,10 @@ function playerStep(inp){
     if(!me.struck&&me.kick<=9&&me.kick>=3&&kickStrike())me.struck=true;
   }
   // slide tackle: throw yourself along the grass, legs first
-  if(inp.s&&grounded&&!me.slide&&!me.slideCd){
-    me.slide=24;me.slideCd=70;
+  // (one slide for each press, then a rest: the computer rests longer)
+  if(!inp.s)me.slideUp=true;
+  if(inp.s&&me.slideUp!==false&&grounded&&!me.jumped&&!me.slide&&!me.slideCd){
+    me.slide=24;me.slideCd=me.ai?SLIDE_REST*2:SLIDE_REST;me.slideUp=false;
     const f=0.075;
     hip.px-=Math.cos(me.face)*f;hip.pz-=Math.sin(me.face)*f;
     chest.px-=Math.cos(me.face)*f*0.8;chest.pz-=Math.sin(me.face)*f*0.8;
@@ -1099,6 +1104,10 @@ function playerStep(inp){
     q.px=q.x;q.py=q.y;q.pz=q.z;
     q.x+=dx;q.y+=dy+F.G*sub*sub;q.z+=dz;
   });
+  if(me.jumped){
+    const t=1-me.jumped/JUMP.T,up=me.hopY+JUMP.H*4*t*(1-t)-me.p.hip.y;
+    me.list.forEach(q=>{q.y+=up;q.py=q.y});
+  }
   placeShoulders();
   if(!downed)upright(gaitGround);      // (knocked down: lie there, then get up below)
   for(let i=0;i<4;i++){
@@ -1304,7 +1313,7 @@ function upright(grounded){
     const az=p.hip.z+Math.sin(side)*off+Math.sin(me.face)*along;
     const dx=(ax-f.x)*0.22,dz=(az-f.z)*0.22;
     f.x+=dx;f.z+=dz;p.hip.x-=dx*0.08;p.hip.z-=dz*0.08;
-    const ay=f.r+up,dy=(ay-f.y)*0.3;
+    const ay=me.jumped?p.hip.y-0.78*CH:f.r+up,dy=(ay-f.y)*0.3;
     f.y+=dy>0?dy:dy*0.45;
     // the knee leads the swing, so the leg bends instead of staying a stick
     k.x+=((p.hip.x+Math.cos(side)*off*0.6+Math.cos(me.face)*along*0.55)-k.x)*0.16;
@@ -1877,6 +1886,7 @@ function showPing(){
 
 /* ---------- render ---------- */
 const camWant=new THREE.Vector3(),lookWant=new THREE.Vector3(),lookAt=new THREE.Vector3();
+let slideAt=-1e9,slideC='';const slideEls=[document.getElementById('slideChip'),document.querySelector('.pads [data-k=s]')];
 let fps=0,frames=0,fpsT=performance.now(),lowest=999;
 /* The game moves in steps of 1/60 s, but screens draw at 60, 75, 144 Hz...
    Drawing the latest step as-is makes a moving player hop unevenly. So each
@@ -1951,10 +1961,12 @@ function render(now){
     if(!replay.on&&!(NET&&NET.role==='b'&&(pl!==local||net.meDown||over)))pl.view=asView(doing(pl));
     const v=pl.view||{};
     if(v.kick>0&&!pl.wasKick&&Math.hypot(ball.x-pl.p.hip.x,ball.z-pl.p.hip.z)<2.6)HD.kicked(pl.p.hip.x+Math.cos(pl.face)*0.8,pl.p.hip.z+Math.sin(pl.face)*0.8,pl.face,0.6);
+    if(pl===local){if(v.slide>0&&!pl.wasSlide)slideAt=now;pl.wasSlide=v.slide>0}
     if(v.slide>4)HD.scrape(pl.p.footR.x,pl.p.footR.z,pl.face);
     pl.wasKick=v.kick>0;
   });
   me=local;
+  {const c=Math.min(1,(now-slideAt)/(SLIDE_REST*1000/60)).toFixed(2);if(c!==slideC){slideC=c;slideEls.forEach(e=>e.style.setProperty('--c',c))}}
   // the wind-up: arrow on the grass the way you face, growing with the power
   powerEl.classList.toggle('on',!!me.charging);
   if(me.charging){
