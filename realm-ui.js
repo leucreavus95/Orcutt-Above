@@ -116,7 +116,7 @@ function rlDecor(r,x,y,s,rnd){
 function rlMapBase(){
   if(RLU.map)return RLU.map;
   let s=`<defs><radialGradient id="rlsea" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#16314f"/><stop offset="1" stop-color="#081322"/></radialGradient><pattern id="rlwav" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 15 Q15 5 30 15 T60 15" stroke="#2a5a8a" stroke-width="1.2" fill="none" opacity=".35"/></pattern><filter id="rlsoft"><feGaussianBlur stdDeviation="8"/></filter><pattern id="rlfog" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#0b0a10"/><rect width="2" height="16" fill="#1f1b27"/></pattern></defs>
-  <rect x="-400" y="-400" width="2800" height="2200" fill="url(#rlsea)"/><rect x="-400" y="-400" width="2800" height="2200" fill="url(#rlwav)"/>`;
+  <rect x="-400" y="-800" width="2800" height="2600" fill="url(#rlsea)"/><rect x="-400" y="-800" width="2800" height="2600" fill="url(#rlwav)"/>`;
   const regs={};for(const r in RL_REG){const ids=RL_NODES.filter(n=>n.reg===r).map(n=>n.id);regs[r]=rlBlob(ids,r==='a'?80:105)}
   for(const r in regs){const b=regs[r],R=RL_REG[r],E=RL_EL[R.el];
     s+=`<path d="${b.d}" fill="#000" opacity=".45" transform="translate(10 16)" filter="url(#rlsoft)"/><path d="${b.d}" fill="${R.tint}" stroke="${shade(R.tint,.3)}" stroke-width="5"/><path d="${b.d}" fill="${E.c}" opacity=".08"/>`;
@@ -206,7 +206,7 @@ const rl3dSvg=(k,f)=>RL3.svg[k]||(RL3.svg[k]=f());
 // a creature's look for the 3D world: its painting when it has one, else its drawing
 function rl3dHero(id,lv){if(typeof RL_ART!=='undefined'&&RL_ART[id]){const F=RL_ART[id].f[crStage(lv)];if(F&&F.src)return{img:F.src}}
   return{svg:rl3dSvg('h'+id+lv,()=>typeof rlHeroBody==='function'&&!(typeof RL_ART!=='undefined'&&RL_ART[id])?rlHeroBody(id,lv):rlHeroSVG(id,{motes:false}))}}
-const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',a:'#d8c8a0'};
+const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',s:'#b7c6d6',a:'#d8c8a0'};
 function rl3dData(){
   const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
   for(const r in RL_REG){const R=RL_REG[r];regs[r]={n:R.n,el:R.el,lv:R.lv,open:rlRegOpen(p,r),req:R.req.map(id=>RL_N[id].n).join(' and '),poly:base.regs[r].poly};
