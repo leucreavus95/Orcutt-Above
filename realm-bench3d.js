@@ -1,7 +1,7 @@
 /* The piece in the middle of the crafting screen (realm-craft.js), in 3D. It turns slowly, and a finger or
    the mouse can turn it. One canvas is kept for all pieces, because the screen draws itself again after every tap. */
 import * as THREE from './three.module.min.js';
-import {pieceModel} from './realm-forge.js?v=202612221932';
+import {pieceModel} from './realm-forge.js?v=202612221935';
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches,TILT=.62;
 let R=null,host=null,key='',piece=null,turn=.5,grab=null,last=0,running=false;
 function setup(){const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
