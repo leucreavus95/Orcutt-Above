@@ -58,12 +58,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220745';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220745';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220745';
-import {makeMaze} from './realm-maze.js?v=202612220745';
-import {makeMap} from './realm-map.js?v=202612220745';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220745';
+import {kindOf,depth} from './realm-campart.js?v=202612220756';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220756';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220756';
+import {makeMaze} from './realm-maze.js?v=202612220756';
+import {makeMap} from './realm-map.js?v=202612220756';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220756';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -458,7 +458,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220745').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220756').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
@@ -497,6 +497,7 @@ const houseMats={};
 // camera (vHF < 0), and in the larger buildings the model's own floor. Its own doorstep may not stick out in front of the arch
 function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,0],n=v=>v.toFixed(4),x='abs(vHP.x)',y=`abs(vHP.z-(${n(z)}))`;
   return`if(vHF<0.&&vHP.y<${n(Math.max(2.9/H.s,H.door[2]+.35/H.s))}&&${x}<${n(w)}&&${y}<${n(d)})discard;`
+    +(H.round?`if(vHP.y<${n(.3/H.s)}&&vHP.z>.02&&vHP.z<${n(z+d)}&&dx<${n(H.door[1]+.4/H.s)})discard;`:'')
     +(H.floors?`if(vHP.y<.4&&${x}<${n(w-.03)}&&${y}<${n(d-.03)})discard;`:'')
     +`if(vHP.y<${n(ch/H.s)}&&vHP.z>${n(H.d+cz/H.s)}&&dx<${n(H.door[1]+cw/H.s)})discard;`}
 function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
