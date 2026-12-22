@@ -3,6 +3,7 @@
    Same idea and same tools as realm-arenafx.js (loaded just before this): what flies, bursts and glows when a monster strikes,
    with the timing of its arena page. Its body moves are in renbattle/foe3d.js.
    Each monster has two skills; bosses and elites have a third, Cataclysm (foeCata), which looks like their element.
+   The land bosses each have their own (realm-bossfx.js).
    ================================================================ */
 
 /* ---------- colors: they follow the region, like the monster's own (realm-foeskin.js) ---------- */
@@ -258,7 +259,8 @@ const FOE_CATA={
   dark(q){const m=q.m;for(let i=0;i<9;i++)nyxPuff(q.x+vR(-.3,.3)*m,q.y-(.1+i*.17)*m,vR(.7,1.05)*m,vR(.6,.95),i*.025);nyxCut(q.x,q.y-.65*m,1.5*m);nyxCut(q.x,q.y-.65*m,1.5*m,{flip:true,delay:.1});fxRing(q,2,.55,'#b98aff',m);treCrack(q,1.5*m,1.4)}};
 const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
   wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
-async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el);if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+  if(own){await rlbDelay(lead*1000);fxRing(a,2.6,.5,RL_EL[u.el].c,a.m);foeDust(a,a.m);await own(u,T,bossGroup(T));return true}
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
   fxRing(a,3.2,.6,RL_EL[u.el].c,a.m);foeDust(a,1.1*a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
