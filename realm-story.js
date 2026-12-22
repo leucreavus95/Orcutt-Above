@@ -122,27 +122,28 @@ const rlPackLeft=(p,id)=>RL_CAMPS[id].packs.map((q,i)=>i).filter(i=>!rlCampSt(p,
 /* ---------- building the fights ---------- */
 // two regions open at once in Acts 2 and 3; whichever the student does second is this many levels stronger
 const RL_SECOND={e:['t8',5],t:['e8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
-function rlPackUnits(q,lvUp){const L=q.lv+(lvUp||0);
-  return q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u})}
+// key: where its strength stands in RL_HARD
+function rlPackUnits(q,lvUp,key){const L=q.lv+(lvUp||0);
+  return rlHarden(q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u}),RL_HARD[key])}
 const rlTeamUnits=p=>p.team.filter(id=>p.heroes[id]).map(id=>rlHeroUnit(p,id));
 function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||!C)return{ok:false};
   if(!p.team.length)return{ok:false,msg:'Add champions to your team first (press C).'};
   const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
   const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),up=st.re?Math.max(0,rlTeamLv(p)-lv):rlUp(p,id[0]),burnt=how==='boom';
   rlUI().node=null;
-  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p),packs.map(q=>{const U=rlPackUnits(q,up);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});return U}),{first:how==='sneak'||burnt?'a':how==='horn'?'e':null});
+  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p),rlHorn(packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});return U})),{first:how==='sneak'||burnt?'a':how==='horn'?'e':null});
   return{ok:true}}
 const rlTeamLv=p=>p.team.length?Math.round(p.team.reduce((a,id)=>a+(p.heroes[id]?p.heroes[id].lv:1),0)/p.team.length):1;
 function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add champions to your team first.'};
   const up=z.tier!=null?Math.max(0,RL_DUNGEON_TIERS[z.tier].lv-(M.lv||6)):rlUp(p,id[0]),team=rlTeamUnits(p);team.forEach(u=>{u.hp0=z.hp[u.id]==null?1:z.hp[u.id]});
-  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlPackUnits(q,up)],{first:how==='sneak'?'a':null});
+  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlPackUnits(q,up,z.tier==null?id+'/'+room:'')],{first:how==='sneak'?'a':null});
   return{ok:true}}
 // Thornback: two roots feed him until they are cut
 const _rlEncounter=rlEncounter;
 rlEncounter=function(id,o){const enc=_rlEncounter(id,o);if(id!=='g8')return enc;const p=typeof P_==='function'?P_():null,axe=!p||rlSt(p).flags.axe;
   const w=enc.waves[1],boss=w.find(u=>u.boss);boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*1.15),atk:rlR1(boss.stats.atk*1.15)};boss.rootHeal=.05;boss.warns=1;
   const root=()=>{const u=rlMonUnit('root','wind',enc.lv);u.inert=1;if(!axe)u.stats.hp*=3;return u};
-  enc.waves[1]=[boss,root(),root()];return enc};
+  enc.waves[1]=[boss,root(),root()];return rlHardBoss(id,enc)};
 RL_MON.root={n:'Thornback’s root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
 const _crMonGet=crMonGet;
 crMonGet=function(type,el,s){if(type!=='root')return _crMonGet(type,el,s);
@@ -223,7 +224,7 @@ function rlTouch(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b|
   return{ok:false}}
 function rlOdette(p){const N=rlNext(p),st=rlSt(p);return st.main>=RL_MAIN.length?'You saved every chapter we know of. '+N.d:N.d}
 function rlFoldFight(right){const s=S(ui.sId),p=P_(),w=rlMonUnit('wolf','fire',5,{elite:true,name:'Wolf in wool'}),m=()=>rlMonUnit('wolf','wind',4);
-  rlStartBattle(s,p,{lv:5,kind:'elite',fold:1,reg:'g',title:right?'You found the wolf':'Wrong sheep! The wolf jumps first',el:'wind',loseNote:'The wolf hides among the sheep again.'},rlTeamUnits(p),[[w,m()]],{first:right?'a':'e'})}
+  rlStartBattle(s,p,{lv:5,kind:'elite',fold:1,reg:'g',title:right?'You found the wolf':'Wrong sheep! The wolf jumps first',el:'wind',loseNote:'The wolf hides among the sheep again.'},rlTeamUnits(p),[rlHarden([w,m()],RL_HARD.fold)],{first:right?'a':'e'})}
 
 /* ---------- labyrinth: what the student does inside ---------- */
 function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg:m}};
