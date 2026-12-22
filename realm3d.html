@@ -49,8 +49,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220315';
-import {makeMaze} from './realm-maze.js?v=202612220315';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220321';
+import {makeMaze} from './realm-maze.js?v=202612220321';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -141,7 +141,7 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    Pixels near the line from the camera to the student are thinned out in a dot pattern,
    so a tree, a roof or a rock never hides them. Shadows stay whole. */
 const SEE={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space
-function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;m.onBeforeCompile=sh=>{sh.uniforms.uSee=SEE;
+function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=SEE;
     sh.fragmentShader='uniform vec3 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
      float keep=st<.88?max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.)))):1.;
@@ -150,7 +150,7 @@ function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;m.onBeforeCom
       vec2 q=mod(floor(gl_FragCoord.xy),4.);vec2 h=mod(q,2.),k=floor(q/2.);
       float d=(4.*mod(2.*h.x+3.*h.y,4.)+mod(2.*k.x+3.*k.y,4.)+.5)/16.;
       if(d>keep)discard;}}`);};
-  m.customProgramCacheKey=()=>'see';m.needsUpdate=true;return m}
+  m.customProgramCacheKey=()=>'see'+key;m.needsUpdate=true;return m}
 
 /* ---------- solid things: what the student, the team and the monsters can't walk through ----------
    Circles and turned boxes on the ground, kept in a grid so a step only looks at what is close. */
@@ -189,27 +189,95 @@ function regionColor(r,x,z,l,locked){const P=LANDC[r]||LANDC.g,n=vnoise(x*.06,z*
   if(locked){const g=(c.r+c.g+c.b)/3;c.setRGB(lerp(c.r,g,.6)*.45,lerp(c.g,g,.6)*.42,lerp(c.b,g,.6)*.55)}
   return c}
 let terrain=null;
-// ground points on a road: [point, its plain colour, the road], so a newly spotted road is only painted in.
-// Building the whole land again took long enough to freeze the walk for a moment.
-let roadPts=[];
-function paintRoads(){if(!terrain)return;const a=terrain.geometry.attributes.color,tc=new THREE.Color(),rc=new THREE.Color();let n=0;
-  roadPts=roadPts.filter(q=>{if(!NODE[q.r.a].seen||!NODE[q.r.b].seen)return true;tc.copy(q.c).lerp(rc.set(q.road),q.k);a.setXYZ(q.i,tc.r,tc.g,tc.b);n++;return false});
-  if(n)a.needsUpdate=true}
+/* The look of the ground. models/realm/ground.webp holds nine 512 px tiles in a column (painted in code, see
+   tools/ground). A tile only says how much lighter or darker each spot is than its average, so the region colours
+   above still decide the colour and a locked region still goes dark. Two small maps say what lies where:
+   PATCH (0.5 m a pixel): how much road, how much land (beach and sea bed below it), how much town square.
+   REGM (one pixel per land square): whose region, and whether it is locked. */
+const TILE={grass:0,basalt:1,marble:2,litter:3,snow:4,paving:5,dirt:6,sand:7};
+// main tile, the tile in the bare patches, and how much of the land those patches take
+const GROUND={g:['grass','dirt',.1],e:['basalt','dirt',.45],t:['grass','sand',.25],l:['marble','grass',.42],d:['litter','grass',.35],s:['snow','dirt',.06],a:['paving','grass',.5]};
+// the colour of those bare patches
+const BARE={g:'#a9834f',e:'#5e3628',t:'#d9c796',l:'#9aa562',d:'#465a4c',s:'#8f9aa2',a:'#8b8c4e'};
+const PW=860,PH=Math.round((WORLD.z1-WORLD.z0)*2),patch=new Uint8Array(PW*PH*4),PATCH=new THREE.DataTexture(patch,PW,PH),regm=new Uint8Array(GW*GH*4),REGM=new THREE.DataTexture(regm,GW,GH);
+PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
+const flat=new Uint8Array(4*9).fill(147),plainArr=new THREE.DataArrayTexture(flat,1,1,9);plainArr.needsUpdate=true;   // until the tiles are here: plain colours
+const GU={uTiles:{value:plainArr},uPatch:{value:PATCH},uReg:{value:REGM},uKind:{value:REGK.map(r=>{const q=GROUND[r]||GROUND.g;return new THREE.Vector3(TILE[q[0]],TILE[q[1]],q[2])})},uBare:{value:REGK.map(r=>new THREE.Color(BARE[r]||BARE.g))},uRoad:{value:REGK.map(r=>new THREE.Color(LANDC[r].road||'#b89a6a'))}};
+{const im=new Image();im.onload=()=>{const n=9,c=document.createElement('canvas');c.width=512;c.height=512*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,512,512*n).data.buffer),512,512,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;GU.uTiles.value=t};
+ im.src='models/realm/ground.webp'}
+const GLSL_GROUND=`
+uniform mediump sampler2DArray uTiles;uniform sampler2D uPatch,uReg;uniform vec3 uKind[${REGK.length}];uniform vec3 uRoad[${REGK.length}],uBare[${REGK.length}];varying vec3 vGP;
+vec3 tileAt(vec2 p,float k){vec3 t=texture(uTiles,vec3(p,k)).rgb;return t*t*3.;}
+float lum(vec3 c){return dot(c,vec3(.3,.55,.15));}
+vec3 groundAt(vec3 tint){
+  vec2 p=vGP.xz;vec3 n=texture(uTiles,vec3(p*.043,8.)).rgb,n2=texture(uTiles,vec3(p*.21+.37,8.)).rgb;
+  vec4 pt=texture2D(uPatch,(p+(n2.xy-.5)*.7-vec2(${WORLD.x0.toFixed(1)},${WORLD.z0.toFixed(2)}))/vec2(${(WORLD.x1-WORLD.x0).toFixed(1)},${(WORLD.z1-WORLD.z0).toFixed(2)}));
+  // region borders are ragged, not ruler straight
+  vec2 m=(p+(n2.yx-.5)*2.4+(n.xy-.5)*3.)/${S}+vec2(${CX}.,${CY}.);ivec2 ij=clamp(ivec2(floor((m-vec2(${GX0}.,${GY0}.))/${GC}.+.5)),ivec2(0),ivec2(${GW-1},${GH-1}));
+  vec4 rg=texelFetch(uReg,ij,0);int ri=int(rg.r*255.+.5);float shut=rg.g;vec3 kind=uKind[ri];
+  // the main tile, taken a second time turned and larger where the noise says, so the repeat never shows
+  float sz=kind.x==5.||kind.x==2.?1.4:1.;vec3 a=tileAt(p*.19*sz,kind.x),a2=tileAt(mat2(.8,.6,-.6,.8)*p*.137*sz+.31,kind.x);a=mix(a,a2,smoothstep(.42,.58,n.z));
+  vec3 b=tileAt(p.yx*.17,kind.y);
+  float bare=smoothstep(-.07,.07,n.x*.7+n2.x*.3-(1.-kind.z)*.82-.06+(lum(b)-lum(a))*.09);
+  vec3 bc=uBare[ri];bc=mix(bc,vec3(dot(bc,vec3(.333)))*vec3(.45,.42,.55),shut);
+  vec3 c=mix(tint*a,mix(tint,bc,.8)*b,bare);
+  // sand where the land runs into the sea, wet at the water's edge
+  float sand=1.-smoothstep(.5,.62,pt.g+(n2.z-.5)*.1);
+  if(sand>0.)c=mix(c,tint*tileAt(p*.16,7.),sand);
+  c*=mix(.62,1.,smoothstep(-.12,.3,vGP.y+(n2.x-.5)*.16));
+  // roads: packed dirt that the ground grows over at the sides
+  vec3 dirt=tileAt(p*.2+.13,6.);
+  float road=smoothstep(.36,.56,pt.r+(n2.y-.5)*.3+(lum(dirt)-lum(a))*.1);
+  vec3 rc=uRoad[ri];rc=mix(rc,vec3(dot(rc,vec3(.333)))*vec3(.45,.42,.55),shut);
+  c*=1.-.3*smoothstep(.12,.5,pt.r)*(1.-road);
+  c=mix(c,rc*mix(1.,.86,smoothstep(.6,1.,pt.r)*n2.z)*dirt,road*.94);
+  // town squares and the ground around each place are laid with stone
+  float sq=smoothstep(.4,.56,pt.b+(n2.z-.5)*.24);
+  if(sq>0.){vec3 s=mix(rc,vec3(.42,.39,.34)*(1.-.6*shut),.6)*tileAt(p*.23,5.);c=mix(c,s,sq);}
+  return c;}
+`;
+// a plain material with one of the tiles on it, laid by where it is in the world (floors and walls of a labyrinth)
+const tiled=(color,tile,size,o)=>{const m=new THREE.MeshLambertMaterial(Object.assign({color},o||{}));m.onBeforeCompile=sh=>{sh.uniforms.uTiles=GU.uTiles;
+  sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    vec4 gp=vec4(position,1.);
+    #ifdef USE_INSTANCING
+    gp=instanceMatrix*gp;
+    #endif
+    vGP=(modelMatrix*gp).xyz;`);
+  sh.fragmentShader='uniform mediump sampler2DArray uTiles;varying vec3 vGP;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 w=abs(normalize(cross(dFdx(vGP),dFdy(vGP))));vec2 q=w.y>.6?vGP.xz:w.x>w.z?vGP.zy:vGP.xy;vec3 t=texture(uTiles,vec3(q*${(1/size).toFixed(4)},${TILE[tile]}.)).rgb;diffuseColor.rgb*=t*t*3.;}`)};
+  m.userData.key='tiled'+tile+size;m.customProgramCacheKey=()=>m.userData.key;return m};
+const groundMat=new THREE.MeshLambertMaterial({vertexColors:true});
+groundMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);
+  sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=(modelMatrix*vec4(position,1.)).xyz;');
+  sh.fragmentShader=GLSL_GROUND+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=groundAt(vColor);')};
+// paint one round or long spot into PATCH, channel ch
+function spot(ch,x0,z0,x1,z1,val){const i0=Math.max(0,Math.floor((x0-WORLD.x0)*2)),i1=Math.min(PW-1,Math.ceil((x1-WORLD.x0)*2)),j0=Math.max(0,Math.floor((z0-WORLD.z0)*2)),j1=Math.min(PH-1,Math.ceil((z1-WORLD.z0)*2));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=clamp(val((i+.5)/2+WORLD.x0,(j+.5)/2+WORLD.z0),0,1)*255,k=(j*PW+i)*4+ch;if(v>patch[k])patch[k]=v}
+  PATCH.needsUpdate=true}
+// roads, squares and camp yards show once they have been spotted. Only new ones are painted.
+const painted=new Set();
+function paintRoads(){
+  for(const r of ROADS){const k=r.a+r.b;if(painted.has(k)||!NODE[r.a].seen||!NODE[r.b].seen)continue;painted.add(k);const W=2.6;
+    spot(0,Math.min(r.ax,r.bx)-W,Math.min(r.az,r.bz)-W,Math.max(r.ax,r.bx)+W,Math.max(r.az,r.bz)+W,(x,z)=>1-segDist(x,z,r.ax,r.az,r.bx,r.bz)/W)}
+  for(const P of PADS){if(painted.has(P.n.id)||!NODE[P.n.id].seen)continue;painted.add(P.n.id);const R=P.n.t==='town'?8.5:5.2;spot(2,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>(R-Math.hypot(x-P.x,z-P.z))/2.4)}
+  for(const c of CAMPS){if(painted.has('c'+c.id)||!NODE[c.id].seen)continue;painted.add('c'+c.id);const R=c.r+1.6;spot(0,c.x-R,c.z-R,c.x+R,c.z+R,(x,z)=>(R-Math.hypot(x-c.x,z-c.z))/2.6)}}
+function buildPatch(){for(let j=0;j<PH;j++)for(let i=0;i<PW;i++){const[mx,my]=M2((i+.5)/2+WORLD.x0,(j+.5)/2+WORLD.z0);patch[(j*PW+i)*4+1]=sampleLand(mx,my)*255}PATCH.needsUpdate=true}
+function lockMap(){for(let k=0;k<GW*GH;k++){const r=Math.max(0,regIdx[k]);regm[k*4]=r;regm[k*4+1]=D.regs[REGK[r]].open?0:255}REGM.needsUpdate=true}
+buildPatch();
 function buildTerrain(){
-  roadPts=[];
   if(terrain){scene.remove(terrain);terrain.geometry.dispose()}
   const w=WORLD.x1-WORLD.x0,d=WORLD.z1-WORLD.z0,sx=220,sz=196;
   const g=new THREE.PlaneGeometry(w,d,sx,sz);g.rotateX(-Math.PI/2);g.translate((WORLD.x0+WORLD.x1)/2,0,(WORLD.z0+WORLD.z1)/2);
   const pos=g.attributes.position,col=new Float32Array(pos.count*3),tc=new THREE.Color();
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),[mx,my]=M2(x,z),l=sampleLand(mx,my),h=heightAt(x,z);pos.setY(i,h);
     const r=regAt(mx,my);if(l<.35||!r){tc.set('#c9b98a').lerp(new THREE.Color('#2a5a7a'),clamp(-h/3,0,1))}
-    else{tc.copy(regionColor(r,x,z,l,!D.regs[r].open));const rd=roadDist(x,z);if(rd<1.6)roadPts.push({i,c:tc.clone(),road:LANDC[r].road||'#b89a6a',k:1-rd/1.6*.6,r:nearRoad(x,z)})}
+    else{tc.copy(regionColor(r,x,z,l,!D.regs[r].open));}
     col[i*3]=tc.r;col[i*3+1]=tc.g;col[i*3+2]=tc.b}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
-  terrain=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));terrain.receiveShadow=true;scene.add(terrain);paintRoads();
+  terrain=new THREE.Mesh(g,groundMat);terrain.receiveShadow=true;scene.add(terrain);lockMap();paintRoads();
 }
-// a road shows once both its places have been spotted
-function nearRoad(x,z){let best=1e9,r0=null;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<best){best=d;r0=r}}return r0}
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,1000),new THREE.MeshPhongMaterial({color:'#2f7fb4',transparent:true,opacity:.86,shininess:80,specular:'#bfe6ff'}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-.15;scene.add(sea);
 
@@ -540,7 +608,7 @@ function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry
   h.add(b,r,d);h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
 function buildPlace(n){
   const g=new THREE.Group(),[x,z]=W2(n.x,n.y),y=heightAt(x,z);g.position.set(x,y,z);
-  const c=TYPE_C[n.t],pad=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.25,28),mat('#8a8274'));pad.position.y=.05;pad.receiveShadow=true;g.add(pad);
+  const c=TYPE_C[n.t];   // the stone around it is painted into the ground (paintRoads)
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,.09,6,48),new THREE.MeshBasicMaterial({color:c}));ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);
   const reg=D.regs[n.reg],ec=D.el[reg.el]||'#fff';
   if(n.t==='town'){const go=houseSpots(n,TOWNS[n.reg]||TOWNS.g).map(q=>house(g,q));farTowns.push({x,z,go:()=>go.forEach(f=>f())});
@@ -643,6 +711,41 @@ function buildHidden(){
       const glow=chestGlow();glow.position.y=.05;g.add(glow);
       scene.add(g);hidden.push({id,r,x,z,g,glow,solid:solidC(x,z,.5)})}}
   syncHidden()}
+/* ---------- grass and flowers around the student ----------
+   One tuft at most in each square of 0.8 m, always the same one, drawn only near the student: two draw calls. */
+const TUFT={g:.8,t:.5,l:.16,d:.3,a:.22},BLOOM={g:['#fff4d8','#ffd23f','#ff9ec4','#b9a2ff'],t:['#fff4d8','#ff8f6b'],l:['#fff4d8','#9fd0ff']},GR=19,GQ=.8;
+const tuftCells=new Map(),windU={value:0},tuftMe={value:new THREE.Vector3()};let noTufts=false,tuftAt=null,tufts=null,blooms=null;
+function sway(m,far){m.onBeforeCompile=sh=>{sh.uniforms.uWind=windU;sh.uniforms.uMe=tuftMe;sh.vertexShader='uniform float uWind;uniform vec3 uMe;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  vec3 ip=instanceMatrix[3].xyz;float fd=distance(ip.xz,uMe.xz);transformed*=1.-smoothstep(${(far-5).toFixed(1)},${far.toFixed(1)},fd);
+  float k=position.y*position.y;transformed.x+=sin(uWind*1.7+ip.x*.7+ip.z*.4)*.16*k;transformed.z+=cos(uWind*1.3+ip.z*.6)*.1*k;
+  vec2 aw=ip.xz-uMe.xz;transformed.xz+=normalize(aw+.001)*(1.-smoothstep(.2,1.1,fd))*.45*k;`);
+  // lit like the ground under it, from both sides
+  sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;')};return m}
+function buildTufts(){
+  const P=[],C=[],I=[],r=seed('tuft');for(let b=0;b<6;b++){const a=b/6*6.28+r(),d=.05+r()*.09,x=Math.sin(a)*d,z=Math.cos(a)*d,h=.24+r()*.2,w=.034,l=.1+r()*.12,cx=Math.cos(a)*w,cz=-Math.sin(a)*w,n=P.length/3;
+    P.push(x-cx,0,z-cz,x+cx,0,z+cz,x+Math.sin(a)*l*.4-cx*.7,h*.6,z+Math.cos(a)*l*.4-cz*.7,x+Math.sin(a)*l*.4+cx*.7,h*.6,z+Math.cos(a)*l*.4+cz*.7,x+Math.sin(a)*l,h,z+Math.cos(a)*l);
+    for(const v of[.62,.62,1,1,1.35])C.push(v,v,v*.85);I.push(n,n+1,n+2,n+1,n+3,n+2,n+2,n+3,n+4)}
+  const geo=(P,C,I)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((v,i)=>i%3===1?1:0),3));g.setIndex(I);return g};
+  const M=()=>new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),N=Math.ceil(Math.PI*GR*GR/GQ/GQ);
+  tufts=new THREE.InstancedMesh(geo(P,C,I),sway(M(),GR),N);
+  // a flower: a stem and five petals round a dark middle
+  const p=[-.012,0,0,.012,0,0,0,.34,0],c=[.2,.42,.12,.2,.42,.12,.3,.5,.16],ix=[0,1,2];for(let i=0;i<5;i++){const a=i/5*6.28,n=p.length/3;p.push(0,.34,0,Math.sin(a-.5)*.085,.37,Math.cos(a-.5)*.085,Math.sin(a+.5)*.085,.37,Math.cos(a+.5)*.085);c.push(.55,.45,.25,1,1,1,1,1,1);ix.push(n,n+1,n+2)}
+  blooms=new THREE.InstancedMesh(geo(p,c,ix),sway(M(),GR),400);
+  for(const m of[tufts,blooms]){m.frustumCulled=false;m.receiveShadow=true;m.count=0;m.setColorAt(0,new THREE.Color());scene.add(m)}}
+// what grows in one square, or 0
+function tuftCell(i,j){const k=i+','+j;let t=tuftCells.get(k);if(t!==undefined)return t;const r=seed('tf'+k),x=(i+r())*GQ,z=(j+r())*GQ,[mx,my]=M2(x,z),g=regAt(mx,my);t=0;
+  const thick=vnoise(x*.13+40,z*.13+7);
+  if(g&&TUFT[g]&&r()<TUFT[g]*(.35+thick*1.1)&&sampleLand(mx,my)>.68&&roadDist(x,z)>1.9&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?8.6:5))&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+.6)){
+    const c=g==='l'||g==='a'?new THREE.Color(BARE[g]):regionColor(g,x,z,1,false),bl=BLOOM[g]&&r()<.09?new THREE.Color(BLOOM[g][r()*BLOOM[g].length|0]):null;c.multiplyScalar(.95+r()*.4);t={x,z,y:heightAt(x,z)-.04,a:r()*6.28,s:.75+r()*.75,c,bl,g}}
+  tuftCells.set(k,t);return t}
+const tuftO=new THREE.Object3D();
+function stepTufts(now){if(!tufts)buildTufts();const on=!maze.on&&!noTufts;tufts.visible=blooms.visible=on;if(!on)return;windU.value=now*.001%6283;tuftMe.value.set(me.x,0,me.z);
+  if(tuftAt&&Math.hypot(tuftAt[0]-me.x,tuftAt[1]-me.z)<2)return;tuftAt=[me.x,me.z];if(tuftCells.size>12000)tuftCells.clear();
+  let n=0,b=0;const q=Math.ceil(GR/GQ),ci=Math.floor(me.x/GQ),cj=Math.floor(me.z/GQ);
+  for(let j=-q;j<=q;j++)for(let i=-q;i<=q;i++){if(i*i+j*j>q*q)continue;const t=tuftCell(ci+i,cj+j);if(!t||!D.regs[t.g].open)continue;
+    tuftO.position.set(t.x,t.y,t.z);tuftO.rotation.y=t.a;tuftO.scale.setScalar(t.s);tuftO.updateMatrix();
+    if(t.bl&&b<400){blooms.setMatrixAt(b,tuftO.matrix);blooms.setColorAt(b++,t.bl)}else if(n<tufts.instanceMatrix.count){tufts.setMatrixAt(n,tuftO.matrix);tufts.setColorAt(n++,t.c)}}
+  tufts.count=n;blooms.count=b;for(const m of[tufts,blooms]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}
 function openHidden(h){D.wch[h.id]=1;syncHidden();return{msg:B.chest(h.id,h.r)||'You found a hidden chest!',ms:3200}}
 function syncHidden(){for(const h of hidden){const got=!!D.wch[h.id];h.g.userData.open=got;h.glow.visible=!got;h.g.visible=D.regs[h.r].open}}
 
@@ -740,7 +843,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 let hold=false;const right={x:1,z:0},still=()=>busy||hold;
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
-const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -854,6 +957,7 @@ function step(dt,now){
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
+  stepTufts(now);
   let hc=null;for(const h of hidden){if(D.wch[h.id]||!h.g.visible)continue;if(Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;h.glow.material.opacity=.35+Math.sin(now*.004)*.25}
   if(!maze.on){const u=still()?null:hc?['Open the chest',()=>openHidden(hc)]:camps.use();if(u)offer(...u);else offer('',null)}
   for(const c of chests){const l=c.userData.lid.rotation,to=c.userData.open?-1.9:0;if(l.x!==to)l.x=Math.abs(to-l.x)<.02?to:l.x+(to-l.x)*Math.min(1,dt*7)}
@@ -911,7 +1015,8 @@ function frame(now){
   step(dt,now);renderer.render(scene,camera);
   if((fpsN++,now-fpsT>2000)){const fps=fpsN/((now-fpsT)/1000);fpsN=0;fpsT=now;
     // weaker devices: draw fewer pixels
-    if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}
+    if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}
+    else if(fps<24)noTufts=true}
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
