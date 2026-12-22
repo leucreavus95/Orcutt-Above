@@ -35,10 +35,10 @@ function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}`,at:r+'0',do
     if(rlCraftQ(p)){const m=rlCraftStep(p);return{...N,d:m.d,b:'Go to '+(m.go==='bench'?'workbench':m.go==='fire'?'campfire':'the next step'),at:'g0',go:m.go}}
     if(!p.bench&&!RL_BATTLE.some(s=>rlCanCraft(p,'g',s))&&rlSideOpen(p,'craft'))return{...N,d:'Learn to craft. Talk to Bram.',b:'Go to Bram',at:'g0',xy:RL_BRAM}}
   if(p.bench)return{...N,d:'Finish your piece at the workbench.',b:'Go to workbench',go:'bench:'+(p.bench.reg||r)};
-  const s=rlDoorPiece(p,r),gold=RL_CRAFT_GOLD[r],miss=rlRecipe(r,s).filter(x=>rlMatHave(p,x.k)<x.n),seek=rlSt(p).seek,x=seek==='gold'&&p.gold<gold?null:miss.find(x=>x.k===seek)||miss[0];   // seek: the row the student tapped
+  const s=rlDoorPiece(p,r),gold=RL_CRAFT_GOLD[r],miss=rlRecipe(r,s).filter(x=>rlMatHave(p,x.k)<x.n),seek=rlSt(p).seek,x=seek==='coins'&&p.gold<gold?null:miss.find(x=>x.k===seek)||miss[0];   // seek: the row the student tapped ('coins' is money, since Lumen has an ore called gold)
   if(x){const M=RL_MAT[x.k],job=RL_JOBOF[M.t],n=`${M.n} ${rlMatHave(p,x.k)}/${x.n}`;
     return job?{...N,d:`${{chop:'Chop trees',mine:'Mine rocks',pick:'Pick bushes'}[job]}: ${n}`,k:x.k,go:job+':'+r+(job==='mine'?':'+x.k:'')}:{...N,d:`Fight ${rlOneOf(rlPartMons(r,x.k))}: ${n}`,k:x.k,go:`fight:${r}:${rlPartMons(r,x.k)}`}}
-  if(p.gold<gold)return{...N,d:`Fight monsters: Gold ${rlNum(p.gold)}/${rlNum(gold)}`,k:'gold',go:'fight:'+r};
+  if(p.gold<gold)return{...N,d:`Fight monsters: Gold ${rlNum(p.gold)}/${rlNum(gold)}`,k:'coins',go:'fight:'+r};
   return{...N,d:`Craft the ${rlPieceName(rlRegSet(r),s)} at the workbench.`,b:'Go to workbench',go:'bench:'+r}}
 // some of the monsters that wander in each land always drop what its recipes need, so no day leaves a student without
 const _rlDataD=rl3dData;rl3dData=function(){const d=_rlDataD();d.drops={};for(const r in RL_REGPART)d.drops[r]=RL_REGPART[r].map(k=>rlPartMons(r,k));return d};
@@ -47,7 +47,7 @@ const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N
 /* ---------- the door ---------- */
 const _rlNodePanelD=rlNodePanel;rlNodePanel=function(s,p,n){
   if(!RL_MAZE[n.id]||p.pos!==n.id||!rlNodeOpen(p,n.id)||rlTut(p)||!rlHasKey(p,n.id)||!rlDoorShut(p,n.id))return _rlNodePanelD(s,p,n);
-  const r=n.id[0],set=rlRegSet(r),at=rlDoorPiece(p,r),N=rlDoorStep(p,n.id),need=[...rlRecipe(r,at).map(x=>({k:x.k,ic:rlMatIcon(x.k),nm:RL_MAT[x.k].n,h:rlMatHave(p,x.k),n:x.n})),{k:'gold',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,nm:'Gold',h:p.gold,n:RL_CRAFT_GOLD[r]}];
+  const r=n.id[0],set=rlRegSet(r),at=rlDoorPiece(p,r),N=rlDoorStep(p,n.id),need=[...rlRecipe(r,at).map(x=>({k:x.k,ic:rlMatIcon(x.k),nm:RL_MAT[x.k].n,h:rlMatHave(p,x.k),n:x.n})),{k:'coins',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,nm:'Gold',h:p.gold,n:RL_CRAFT_GOLD[r]}];
   return rlPanelWrap(n,'Locked',`<p>Craft one to open the door:</p><div class="rl-doorset">${RL_BATTLE.map(i=>`<button data-a="rlDoorPick" data-v="${r}${i}" aria-pressed="${i===at}" aria-label="${esc(rlPieceName(set,i))}">${rlGearTile({set,s:i,r:'common',lv:0})}</button>`).join('')}</div>
   <h4>${esc(rlPieceName(set,at))}</h4><div class="rl-doorneed">${need.map(x=>{const ok=x.h>=x.n;return`<button class="${ok?'ok':x.k===N.k?'on':''}" ${ok?'disabled':`data-a="rlDoorSeek" data-v="${x.k}" data-w="${r}${at}" aria-label="Find ${esc(x.nm)}, ${x.h} of ${x.n}"`}>${x.ic}<span>${esc(x.nm)}</span>${ok?'<b>✓</b>':`<b class="num">${rlNum(x.h)}/${rlNum(x.n)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 19-8-4.500L4 21z"/></svg>`}<i style="width:${Math.min(100,x.h/x.n*100)}%"></i></button>`}).join('')}</div>
   ${N.b?`<button class="btn pri" data-a="rlDoorGo">${N.b}</button>`:''}`)};
