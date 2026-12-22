@@ -281,9 +281,13 @@ function lWhoAmI(){
 // Fresh start: the teacher deletes every student's Realm save.
 async function lWipeRealm(ids){
   const res=await Promise.allSettled(ids.map(id=>LIVE.db.doc('realm/'+id).delete()));
+  // offers at the trading stand hold goods from the old saves
+  try{const m=await LIVE.db.collection('market').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Trading stand wipe',e)}
   const bad=res.filter(r=>r.status==='rejected');if(bad.length)console.warn('Realm wipe: '+bad.length+' failed',bad[0].reason);
 }
 /* ---------- Realm saves: same API the Realm code already uses ---------- */
+// tn counts the student's trades; the rules refuse a save with a lower count. tk names the last trade (see realm-market.js)
+function lRealmDoc(sid,body){const s=state.students.find(x=>x.id===sid);return{json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now(),tn:body.tn||0,tk:body.tk||''}}
 const L_REALM_DB={doc(path){
   const sid=String(path).replace(/^realm\//,''),ref=LIVE.db.doc('realm/'+sid);
   return{
@@ -291,7 +295,7 @@ const L_REALM_DB={doc(path){
     async set(body){
       // a page opened before a fresh start must not save its old Realm progress back
       if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||''))return;
-      const s=state.students.find(x=>x.id===sid);await ref.set({json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now()})}
+      await ref.set(lRealmDoc(sid,body))}
   };
 }};
 

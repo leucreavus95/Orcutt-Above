@@ -10,9 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220800';
-import {makeForge} from './realm-forge.js?v=202612220800';
-import {makeCook} from './realm-cook.js?v=202612220800';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220801';
+import {makeForge} from './realm-forge.js?v=202612220801';
+import {standModel} from './realm-stand.js?v=202612220801';
+import {makeCook} from './realm-cook.js?v=202612220801';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -167,10 +168,10 @@ export function makeGather(A){
     const log=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.44,9).rotateZ(Math.PI/2),dk));log.position.set(-.52,.86,-.08);g.add(horn,log);
     for(let i=0;i<3;i++){const c=shadow(new THREE.Mesh(new THREE.OctahedronGeometry(.07),cu));c.position.set(-.35+i*.11,.31,.1-i*.07);g.add(c)}return g}
   // the clearest spot around the square: out of the roads, off the houses, with room to stand in front
-  function spotIn(n,far=[4.9,5.6,6.4,7.4,8.6]){const[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q));let best=null,bs=-1;
+  function spotIn(n,far=[4.9,5.6,6.4,7.4,8.6],hw=.9){const[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q));let best=null,bs=-1;
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
-      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires].some(b=>Math.hypot(b.x-x,b.z-z)<3.6)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
-      for(const[u,v]of[[0,0],[-.9,0],[.9,0],[-.9,.5],[.9,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3]]){const px=x+Math.sin(a)*v+Math.cos(a)*u,pz=z+Math.cos(a)*v-Math.sin(a)*u,q=A.pushOut(px,pz,.5);if(!q||Math.hypot(q[0]-px,q[1]-pz)>.02){room=0;break}}
+      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires,...stands].some(b=>Math.hypot(b.x-x,b.z-z)<2.7+hw)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
+      for(const[u,v]of[[0,0],[-hw,0],[hw,0],[-hw,.5],[hw,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3]]){const px=x+Math.sin(a)*v+Math.cos(a)*u,pz=z+Math.cos(a)*v-Math.sin(a)*u,q=A.pushOut(px,pz,.5);if(!q||Math.hypot(q[0]-px,q[1]-pz)>.02){room=0;break}}
       if(!room)continue;const road=Math.min(3,A.roadDist(x,z));if(road<1.9)continue;const s=road-(d-4.9)*.9+Math.abs(heightAt(x,z)-heightAt(cx,cz))*-2;if(s>bs){bs=s;best={x,z,a}}}
     return best}
   function benchIn(n){const best=spotIn(n);if(!best)return;const g=benchModel(),S=.9,yaw=best.a+Math.PI;g.scale.setScalar(S);g.position.set(best.x,heightAt(best.x,best.z),best.z);g.rotation.y=yaw;
@@ -180,11 +181,17 @@ export function makeGather(A){
   // the campfire goes on the next clearest spot, in towns whose region has something to cook
   function fireIn(n){const s=spotIn(n,[4.4,4.9,5.6,6.4,7.4,8.6,10]);if(s)cook.add(n,{p:V(s.x,heightAt(s.x,s.z),s.z),yaw:s.a+Math.PI})}
 
+  // the trading stand takes the next clearest spot after those two; it is wider than the bench
+  const stands=[];
+  function standIn(n){const s=spotIn(n,[5.4,6.2,7,8,9.2,10.6,12,13.5],1.5);if(!s)return;const g=standModel(THREE,L,shadow,PLANT[n.id[0]]||PLANT.g),yaw=s.a+Math.PI;g.position.set(s.x,heightAt(s.x,s.z),s.z);g.rotation.y=yaw;
+    const T=A.labelTex('Trading stand','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.6,2.6/T.a,1);lab.position.y=3.05;lab.renderOrder=5;g.add(lab);scene.add(g);
+    A.solidB(s.x,s.z,2.5,1,yaw);stands.push({id:'stand-'+n.id,node:n.id,job:'trade',x:s.x,z:s.z,fx:s.x+Math.sin(yaw)*1.2,fz:s.z+Math.cos(yaw)*1.2,yaw,g,lab,r:.6})}
+
   /* ---------- working ---------- */
   let R=null,M0=null,work=null,linger=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,slow=0,pk={berry:[-.06,.33,.27],left:false};
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
-  const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench',cook:'Cook'};
+  const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench',cook:'Cook',trade:'Open the trading stand'};
   const nameOf=t=>t.o&&t.o.plain?'rock':mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit
   // the side of the model that faces the student along bearing a, for finding where the tool lands
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
@@ -210,7 +217,7 @@ export function makeGather(A){
         const r=tryAt(t,W,a,d),e=r.point?r.stop-AIM[t.job]:.5;r.e=Math.abs(e);if(!best||r.e<best.e)best=r;if(r.e<.06)break;d=clamp(d-clamp(e*(k<4?.8:.45),-.3,.3),.5,3)}
       if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
     if(plain){tryAt(t,W,plain.a,plain.d)}return plain}
-  function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}
+  function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}if(t.job==='trade'){B.market&&B.market();return}
     const G=mats();if(G.used>=G.bag&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. A workbench in town stores what you carry.',3600);return}
     if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. Bram the miller, in Orcutt Village, knows where some are.',3800);return}
     if(t.job==='pick'){const b=plants.get(t.id);if(!b)return;const W={s:b.s,mid:V(t.x,0,t.z)},sp=findSpot(t,W);if(!sp){A.say('There’s no room to pick here.');return}go(t,W,sp);return}
@@ -253,9 +260,9 @@ export function makeGather(A){
     const now=Date.now();for(const[id,at]of down)if(now-at>BACK&&!propSeen(id)&&Math.hypot(byId.get(id).x-me.x,byId.get(id).z-me.z)>3)regrow(byId.get(id));
     for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
       else if(down.has(t.id)){if(d<75&&!stumps.has(t.id))stumpLoad(t);else if(d>95)stumpOff(t.id)}}
-    for(const n of A.data().nodes)if(n.t==='town'&&n.seen&&A.places[n.id]&&!benches.some(b=>b.node===n.id)&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90){benchIn(n);if(mats()&&mats().reg[n.id[0]].food)fireIn(n)}}
+    for(const n of A.data().nodes)if(n.t==='town'&&n.seen&&A.places[n.id]&&!benches.some(b=>b.node===n.id)&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90){benchIn(n);if(mats()&&mats().reg[n.id[0]].food)fireIn(n);if(mats()&&mats().market)standIn(n)}}
   function look(){near=null;if(forge.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
-    {let bd=1.7;for(const b of[...benches,...cook.fires]){const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
+    {let bd=1.7;for(const b of[...benches,...cook.fires,...stands]){const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
     let bs=9;for(const t of things){const dx=t.x-me.x,dz=t.z-me.z,l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id))continue;
       const s=d+(1-(dx*Math.sin(me.yaw||0)+dz*Math.cos(me.yaw||0))/l)*1.5;if(s<bs){bs=s;near=t}}}
@@ -269,7 +276,7 @@ export function makeGather(A){
   function guide(go){if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node==='g0')||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg==='g'&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
-  const api={guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+  const api={guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);
@@ -306,7 +313,7 @@ export function makeGather(A){
       if(job==='pick'&&w>.5&&lastPose&&lastPose.p>2.5&&lastPose.p<3.92){sprig=sprigOf(lastPose.reg);const a=me.yaw,p=lastPose.p,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(r.fist(pk.left?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
       for(const[id,b]of plants){if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
     // after the student has moved: the button, the ring, the camera and everything that is falling
-    after(dt){life(dt);look();if(R)forge.after(dt,R.r);for(const b of benches){const d=Math.hypot(b.x-me.x,b.z-me.z);b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!work&&!forge.on}
+    after(dt){life(dt);look();if(R)forge.after(dt,R.r);for(const b of[...benches,...stands]){const d=Math.hypot(b.x-me.x,b.z-me.z);b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!work&&!forge.on}
       camK=lerp(camK,work?1:linger?.55:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
       if(work&&!A.dragging()){const c=A.camYaw;A.camYaw=c+wrap(work.sp.yaw+Math.PI+work.side-c)*Math.min(1,dt*2.5)}
       if(work&&work.st==='work'){const b=beat(),t=work.t,k=clamp(-b.t/b.lead,0,1),[x,y]=onScreen(V(t.x,me.g.position.y+(t.job==='pick'?1.5:1.95),t.z)),on=b.t>=-b.lead;if(!on)ring.className='';else if(work.shut!==b.k)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+k*1.3).toFixed(3)})`}else if(ring.className&&!forge.on)ring.className=''}};
