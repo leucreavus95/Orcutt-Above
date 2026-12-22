@@ -157,6 +157,12 @@ function rlWorld(s,p){
    <div class="rl-legend"><b>${esc(RL_REG[me.reg].n)}</b><span class="muted">Explored ${visd} of ${RL_NODES.length} places · ${seen-visd} spotted</span></div>
    ${sel?rlNodePanel(s,p,sel):`<div class="rl-npanel hint"><p class="muted">Click a place on the map to travel there. You can go anywhere you've spotted in an unlocked region. Paths reveal new places as you explore.</p><p class="muted">Team: ${p.team.map(id=>esc(RL_H[id].n)).join(', ')||'none yet'}</p></div>`}</div></div>`;
 }
+// chests open with F everywhere; on a touch screen the button is enough
+const rlKeyF=()=>matchMedia('(pointer:coarse)').matches?'':' (F)';
+// F at a place with a closed chest: the same as its button
+function rlOpenHere(){if(typeof RLSC!=='undefined'&&RLSC.on||document.querySelector('.modal'))return false;
+  const b=document.querySelector('.rl-npanel [data-a="rlChest"],.rl-npanel [data-a="rlCampChest"]');if(!b)return false;REALM_ACTIONS[b.dataset.a](b.dataset);return true}
+addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||ui.mode!=='student'||ui.sTab!=='realm'||(RL3.wrap&&RL3.wrap.style.display!=='none')||(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;rlOpenHere()});
 function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
@@ -170,7 +176,7 @@ function rlNodePanel(s,p,n){
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
     body=`<h4>Quest board</h4>${qs.map(q=>{const st=p.q[q.id];return`<div class="rl-qrow"><b>${esc(q.n)}</b><span class="muted">${st?(st.c?'Complete':st.done?'Ready to claim':`${st.p}/${q.goal.n}`):'New'}</span></div>`}).join('')}
     <h4 style="margin-top:12px">Merchant</h4><div class="rl-shop">${[['tome','Study tome','+1500 creature XP',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Random rare or better gear',7000]].filter(x=>x[0]!=='energy'||c.energy).map(x=>`<button class="rl-buy" data-a="rlBuy" data-v="${x[0]}" ${p.gold<x[3]?'disabled':''}><b>${x[1]}</b><span class="muted">${x[2]}</span><span>${RL_ICON.gold}${rlNum(x[3])}</span></button>`).join('')}</div>`}
-  else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">You already emptied this chest.</p>`:`<p>Something glints inside.</p><button class="btn pri" data-a="rlChest" data-v="${n.id}">Open the chest</button>`;
+  else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">You already emptied this chest.</p>`:`<p>Something glints inside.</p><button class="btn pri" data-a="rlChest" data-v="${n.id}">Open the chest${rlKeyF()}</button>`;
   else if(n.t==='shrine'){const b=n.buff;body=p.shr[n.id]?`<p class="good">Blessing active: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for all your creatures.</p>`:`<p>Pray here for a permanent blessing: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for every creature you own.</p><button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
     body=`<p class="muted">Repeatable. Drops essence for promoting creatures and gear from the ${D.sets.map(k=>RL_SETS[k].n).join(', ')} sets.</p><div class="rl-tiers">${RL_DUNGEON_TIERS.map((t,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${t.n} · Lv ${t.lv}</button>`}).join('')}</div>
@@ -242,6 +248,7 @@ function rl3dBridge(){
     near(id){const p=P_(),R=rlUI();if(!p)return;if(id&&rlNodeOpen(p,id)){if(!p.vis[id]){rlVisit(p,id);rl3dPush()}else p.pos=id;rlSave(ui.sId)}R.node=id||null;rl3dPanel()},
     wild(o){return rlLaunchWild(o)},
     chest(id,r){return rl3dChest(id,r)},
+    openHere:rlOpenHere,
     savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
     openMap(){rlUI().flat=true;render()},
   };
@@ -256,7 +263,7 @@ function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.t
   return{ok:true}}
 // hidden chests: better loot in later regions
 function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};if(p.wch[id])return'';p.wch[id]=1;
-  const tier={g:1,e:2,t:2,l:3,d:3,a:4}[r]||1,rw={gold:600*tier*tier,gems:8*tier};if(Math.random()<.3)rw.gear=['rare','rare','epic','epic','legendary'][tier];
+  const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw={gold:600*tier*tier,gems:8*tier};if(Math.random()<.3)rw.gear=['rare','rare','epic','epic','legendary'][tier];
   const got=rlReward(p,rw);rlSave(ui.sId);
   return'Hidden chest: '+got.map(g=>g.k==='gear'?`${g.g.r} ${RL_SETS[g.g.set].n} ${RL_SLOTS[g.g.s].n}`:`${rlNum(g.v)} ${g.k}`).join(', ')}
 function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpdate&&RL3.f.contentWindow.__rlUpdate(rl3dData())}catch(e){console.warn(e)}}
@@ -276,7 +283,7 @@ function rl3dPlace(){const slot=document.getElementById('rl3d');if(!RL3.wrap)ret
   const r=slot.getBoundingClientRect(),full=RL3.wrap.classList.contains('full');RL3.wrap.style.display='block';
   if(!full)Object.assign(RL3.wrap.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none')return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
-  if(!/^(Key[WASDQE]|Arrow|Shift)/.test(e.code))return;if(e.code.startsWith('Arrow'))e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+  if(!/^(Key[WASDQEF]|Arrow|Shift)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow'))e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
   if(!onRealm){if(RL3.stop)RL3.stop();return}
