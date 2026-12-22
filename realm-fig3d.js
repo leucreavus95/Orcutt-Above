@@ -3,16 +3,21 @@
    this module renders the model instead, and that canvas shows it. Everything around it (dashes, spells, hits,
    name tags, health bars) stays as it was. While a model loads, or if 3D isn't available, the painted
    hero is shown, so a battle never waits for a model.
+   Enemies with a 3D model (renbattle/foe3d.js) stand here too; their art id is 'm:' and the monster's name.
    All figures share one hidden WebGL canvas (a sheet with one cell per figure). */
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
 
-const CHAMP={fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
-const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.CHIME]),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS])};
+const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.CHIME]),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
+  renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE])};
+// monsters: one file knows them all. key: what tells two figures apart
+const foeOf=id=>id.startsWith('m:')&&id.slice(2);
+const kind=box=>{const id=box.dataset.id;return CHAMP[id]||foeOf(id)&&id+(box.dataset.c||'')};
 const MOVE=['slash','bolt','ward'];           // skill 1, 2, 3
 // the drawing space of a hero's canvas: 560 x 330 units, feet at (260, 308), as in artDraw
-const VW=560,VH=330,FX=260,FY=308;
+const VW=560,VH=330,FX=260,FY=308,VIEW=[VW,VH,FX,FY]; // a monster can ask for a bigger space: [width, height, feet x, feet y]
 const TURN=.5;                                // how far he turns toward the viewer from a pure side view (radians)
 const CAMUP=.13;                              // how far the camera looks down on him (radians)
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -37,13 +42,14 @@ const UP=V(0,1,0),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_d=V();
 function facing(root,tripo,names){let out=null;root.traverse(o=>{if(!o.isSkinnedMesh||out)return;const sk=o.skeleton,i=sk.bones.findIndex(b=>names.includes(b.name));if(i<0)return;
   const q=new THREE.Quaternion();sk.boneInverses[i].decompose(V(),q,V());out={bone:sk.bones[i],fwd:V(tripo?1:0,0,tripo?0:1).applyQuaternion(q)}});return out}
 const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
-async function build(id,stage,side=1){const ch=CHAMP[id];
-  let api,moves=null;if(TRIPO[ch]){const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
+async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
+  let api,moves=null,view=VIEW,tall=0;if(foe){const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
+  else if(TRIPO[ch]){const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   else{api=await makeRen(stage,ch);api.root.rotation.y=Math.PI/2}
-  const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1};
+  const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1,view,tall};
   scene.add(api.root);api.root.visible=false;api.play('idle',{fade:0});
   F.yaw0=api.root.rotation.y;F.off=F.idleYaw=0;F.look=0;
-  F.head=facing(api.root,moves,['Head']);
+  F.head=facing(api.root,moves,['Head']);F.open=api.root.getObjectByName('LeftHand')||null;
   // how far his idle stands turned from the enemy: the middle of a few seconds of it, hips and chest together
   const mid=['Hips,Hip','Spine02,Spine2'].map(n=>facing(api.root,moves,n.split(','))).filter(Boolean),sum=V();
   for(let i=0;i<40;i++){pose(F,.1);api.root.updateMatrixWorld(true);for(const m of mid)sum.add(faces(m,_d))}
@@ -52,17 +58,18 @@ async function build(id,stage,side=1){const ch=CHAMP[id];
   for(let i=0;i<4;i++)pose(F,1/30);
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);
-  F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);return F}
+  F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
+  if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,true)}return F}
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
-function crown(root,bone){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
-  root.traverse(o=>{if(!o.isSkinnedMesh)return;const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=p.parent)if(p===bone){own.add(i);break}});if(!own.size)return;
+function crown(root,bone,alone){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
+  root.traverse(o=>{if(!o.isSkinnedMesh)return;const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=alone?null:p.parent)if(p===bone){own.add(i);break}});if(!own.size)return;
     const g=o.geometry.attributes,best=[];
     for(let i=0;i<g.position.count;i++){let w=0;for(let k=0;k<4;k++)if(own.has(g.skinIndex.getComponent(i,k)))w+=g.skinWeight.getComponent(i,k);if(w<.6)continue;
       o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld).sub(at);
       for(let d=0;d<17;d++){const e=d<16?.45+(d>7)*.5:1.571,a=d*Math.PI/4,s=_p.x*Math.cos(e)*Math.cos(a)+_p.y*Math.sin(e)+_p.z*Math.cos(e)*Math.sin(a);if(!best[d]||s>best[d][0])best[d]=[s,i]}}
     for(const i of new Set(best.map(b=>b[1])))out.push([o,i])});return out}
 // where his health bar goes, in units of the 240-wide hero box: centred between his body and head, on top of his head
-function tagAt(F,dt){const X=v=>(v.project(cam).x+1)/2*VW-140,Y=v=>(1-v.y)/2*VH-80;let x=0,n=0,y=1e9;
+function tagAt(F,dt){const[W,H,fx,fy]=F.view,X=v=>(v.project(cam).x+1)/2*W+120-fx,Y=v=>(1-v.y)/2*H+228-fy;let x=0,n=0,y=1e9;
   for(const b of F.mass){x+=X(b.getWorldPosition(_p));n++}
   if(n)x/=n;else x=120;if(F.head)x=(x+X(F.head.bone.getWorldPosition(_p)))/2;
   for(const[o,i]of F.crown){o.getVertexPosition(i,_p);X(_p.applyMatrix4(o.matrixWorld));y=Math.min(y,Y(_p))}
@@ -77,7 +84,7 @@ function box(root){const b=new THREE.Box3();root.updateMatrixWorld(true);root.tr
 const FOE=V(3.2,.95,0);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // a point far off in the direction every head looks: across at the enemy, and level in the picture (the camera looks slightly down)
-function gazeAt(F){const up=Math.tan(CAMUP)*Math.sin(TURN+GAZE),h=F.h||1.3;return _p2.set(40*Math.cos(GAZE),h*.75+40*up,40*Math.sin(GAZE)*F.side)}
+function gazeAt(F){const up=Math.tan(CAMUP)*Math.sin(TURN+GAZE),h=F.h||1.3;return _p2.set(40*Math.cos(GAZE),h*.75+40*up,40*Math.sin(GAZE)*(F.turned?-F.side:F.side))}
 function pose(F,dt){const a=F.api,idle=a.name==='idle';
   F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
   if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
@@ -96,7 +103,7 @@ function moveInfo(F,name){if(F.tripo){const m=F.tripo[name]||{};return{a:0,b:m.e
 // play a skill so its strike lands `lead` seconds from now: the wind-up starts as late as it has to, a little faster than in the arena
 function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
-  F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
+  F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
 function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,then:name==='down'?null:'idle'});F.rate=1.5;
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
@@ -108,26 +115,27 @@ function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'
   for(const f of[k+'.glb',...(MOVES.includes(ch)?[k+'.moves.glb']:TRIPO[ch]?[]:[k+'.lc.json'])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   if(TRIPO[ch])TRIPO[ch]().catch(()=>{})}}
 const figs=new Map();                        // canvas -> figure
+const byUid=uid=>{const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return cv&&figs.get(cv)};
 const loading=new Set();
 let cost=0,last=0,frameNo=0,tick=0;
-function lensFor(F,side){const S=F.stage===3?238:224;       // his height in the canvas, as the painted hero
+function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224);       // his height in the canvas, as the painted hero
   // the camera is far away with a narrow view, a little above his waist, looking slightly down
-  const u=F.h*VH/(S*F.size);                 // world height of the whole view
+  const u=F.h*H/(S*F.size);cam.aspect=W/H;                 // world height of the whole view
   const d=u/2/Math.tan(cam.fov*Math.PI/360),up=CAMUP;
   const dir=V(Math.sin(TURN)*Math.cos(up),Math.sin(up),side*Math.cos(TURN)*Math.cos(up));
   const right=V(-dir.z,0,dir.x).normalize().multiplyScalar(-1),upv=new THREE.Vector3().crossVectors(dir,right);
   // put his feet on the floor spot of the canvas
-  const px=u/VH,look=F.mid.clone().addScaledVector(right,(VW/2-FX)*px).addScaledVector(upv,(FY-VH/2)*px);
+  const px=u/H,look=F.mid.clone().addScaledVector(right,(W/2-fx)*px).addScaledVector(upv,(fy-H/2)*px);
   cam.position.copy(look).addScaledVector(dir,d);cam.up.set(0,1,0);cam.near=d*.4;cam.far=d*2;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   sun.position.copy(dir).multiplyScalar(6).addScaledVector(right,-3*side).add(V(0,6,0));rim.position.copy(dir).multiplyScalar(-6).add(V(0,4,0))}
 function drop(F){scene.remove(F.api.root);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
 /* called once per frame with the battle's hero canvases; poses and renders every figure that is ready */
 function frame(cvs,now,speed){
   if(dead)return;const list=[];
-  for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id;if(!CHAMP[id])continue;
+  for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id,who=kind(box);if(!who)continue;
     // the battle screen was drawn again (a points update, say): the same fighter keeps the figure he had
-    if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===CHAMP[id]&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
-    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}
+    if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===who&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
+    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}
     const F=figs.get(cv);if(F)list.push([cv,F])}
   for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
   if(!list.length)return;
@@ -135,9 +143,9 @@ function frame(cvs,now,speed){
   if(now-tick<30)return;const dt=Math.min(.1,(now-tick)/1000);tick=now;frameNo++;
   const t0=performance.now(),dpr=Math.min(1.5,window.devicePixelRatio||1);
   let cw=0,ch=0;for(const[cv]of list){cw=Math.max(cw,Math.round(cv.clientWidth*dpr));ch=Math.max(ch,Math.round(cv.clientHeight*dpr))}
-  cw=Math.min(cw,900);ch=Math.min(ch,Math.round(cw*VH/VW));if(cw<8||ch<8)return;
-  const cols=Math.min(list.length,Math.max(1,Math.floor(4096/cw))),rows=Math.ceil(list.length/cols),W=cw*cols,H=ch*rows,el=R.domElement;
-  if(el.width<W||el.height<H||el.width>W*1.6||el.height>H*1.6)R.setSize(W,H,false);
+  if(cw<8||ch<8)return;const fit=Math.min(1,900/cw);cw=Math.round(cw*fit);ch=Math.round(ch*fit);
+  const cols=Math.min(list.length,Math.max(1,Math.floor(4096/cw))),rows=Math.ceil(list.length/cols),SW=cw*cols,SH=ch*rows,el=R.domElement;
+  if(el.width<SW||el.height<SH||el.width>SW*1.6||el.height>SH*1.6)R.setSize(SW,SH,false);
   const EH=el.height;R.setScissor(0,0,el.width,EH);R.setViewport(0,0,el.width,EH);R.clear();
   // on a slow computer, figures that only stand and breathe are posed every third turn
   const slow=cost>14?3:cost>8?2:1;
@@ -145,11 +153,12 @@ function frame(cvs,now,speed){
     if(died&&!F.dead)react(F,'down');else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
     F.wait+=dt;const busy=F.move||F.api.name!=='idle';
     if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);pose(F,Math.min(.12,F.wait)*r);F.wait=0}
-    const x=(i%cols)*cw,y=Math.floor(i/cols)*ch;lensFor(F,F.side);
+    const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,[W,H,fx,fy]=F.view,w=Math.min(cw,Math.round(cv.clientWidth*dpr*fit)),h2=Math.min(ch,Math.round(w*H/W));lensFor(F,F.turned?-F.side:F.side);
     for(const[,G]of list)G.api.root.visible=G===F;
-    R.setViewport(x,EH-y-ch,cw,ch);R.setScissor(x,EH-y-ch,cw,ch);R.render(scene,cam);F.at=[x,y,cw,ch];tagAt(F,dt);
+    R.setViewport(x,EH-y-h2,w,h2);R.setScissor(x,EH-y-h2,w,h2);R.render(scene,cam);F.at=[x,y,w,h2];tagAt(F,dt);
     // where his weapon hand is in the canvas, for the spells he throws
-    const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*VW-FX,FY-(1-h.y)/2*VH]});
+    const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H];
+    if(F.open){F.open.getWorldPosition(h).project(cam);F.free=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]}});
   for(const[,G]of list)G.api.root.visible=false;
   cost=cost*.9+(performance.now()-t0)*.1}
 
@@ -167,8 +176,16 @@ export const fig={
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
   hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},
-  // the weapon hand, in units of the 240-wide hero box: how far in front of his feet, and how high
-  hand(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F&&F.hand?[Math.abs(F.hand[0])*Math.sign(F.hand[0]*F.side||1),F.hand[1]]:null},
+  // for the arena skills (realm-arenafx.js), by fighter: play a skill like cast, turn him around to face his own side, or let him stand
+  move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},turn(uid,on){const F=byUid(uid);if(F)F.turned=on},
+  idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
+  // keep a move going until the next call: running, or a hop home (once)
+  loop(uid,name){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=1;F.hitAt=1e9}},
+  // knocked off his feet by something big: he plays his hit once and takes no other hits until the next loop or idle
+  knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
+  down(uid){const F=byUid(uid);return !F||!!F.dead},
+  // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
+  hand(uid,open){const F=byUid(uid),H=F&&(open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},
   // for making the card pictures (tools only)
   _:{gl,build,pose,lensFor,box,get R(){return R},get scene(){return scene},get cam(){return cam},get sun(){return sun},get rim(){return rim},figs,moveInfo}
 };
