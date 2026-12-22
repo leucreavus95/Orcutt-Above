@@ -53,7 +53,7 @@ const rlCanEat=(p,m)=>(rlMeals(p)[m]||0)>0&&!(p.food&&p.food.m===m&&p.food.n+RL_
 function rlEat(p,m){if(!rlCanEat(p,m))return false;p.meals[m]--;p.food={m,n:(p.food&&p.food.m===m?p.food.n:0)+RL_MEALF};return true}
 function rlMealUnits(p,defs,m){const e=RL_MEAL[m].eff;return defs.map(d=>{if(d.kind!=='hero')return d;const s={...d.stats};for(const k in e){const b=k.replace(/P$/,'');if(k!==b)s[b]=b==='hp'?Math.round(s.hp*(1+e[k]/100)):rlR1(s[b]*(1+e[k]/100));else s[k]+=e[k]}return{...d,stats:s,...(RL_MEAL[m].turn?{mealHeal:RL_MEAL[m].turn/100}:{})}})}
 const _rlStartF=rlStartBattle;
-rlStartBattle=function(s,p,ctx,defs,waves,opt){const f=p.food;if(f&&f.n>0&&RL_MEAL[f.m]&&!ctx.arenaVs&&!ctx.tut){defs=rlMealUnits(p,defs,f.m);f.n--;ctx.meal=`${RL_MEAL[f.m].n} ${RL_MEAL[f.m].d}`;if(!f.n)p.food=null;rlSave(s.id)}return _rlStartF(s,p,ctx,defs,waves,opt)};
+rlStartBattle=function(s,p,ctx,defs,waves,opt){const f=p.food;if(f&&f.n>0&&RL_MEAL[f.m]&&!ctx.arenaVs&&!ctx.tut&&!ctx.site){defs=rlMealUnits(p,defs,f.m);f.n--;ctx.meal=`${RL_MEAL[f.m].n} ${RL_MEAL[f.m].d}`;if(!f.n)p.food=null;rlSave(s.id)}return _rlStartF(s,p,ctx,defs,waves,opt)};
 
 /* ---------- the campfire ---------- */
 const rlCookOpt=(m,resume)=>{const M=RL_MEAL[m];return{kind:'cook',meal:M.dish,c:M.c,mats:M.need.map(x=>RL_MAT[x.k].c),fast:(P_().cooked||0)>0,resume}};

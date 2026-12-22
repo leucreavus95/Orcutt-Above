@@ -4,9 +4,9 @@
 // Light and dark parts keep their contrast, and the glowing eyes keep their color. snow: regions where snow lies on top of him.
 // pale: how light his texture is, so the tint lands at full strength (the golem's stone is .3). gloss: roughness for wet skin
 export const FOE_SKIN={golem:{tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
- slime:{pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674'}},
+ slime:{pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674',d:'#4a1c86'}},
  wolf:{pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}},
- drake:{pale:.42,tint:{e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}},
+ drake:{pale:.42,tint:{g:'#2c6a1c',e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}},
  // the specter's cloth is pale in the file and must never show that way
  specter:{pale:.6,tint:{t:'#0a4f5c',l:'#28408f',d:'#5a1f9a',s:'#3a5f86',a:'#5e3a10',any:'#33205c'}},
  // the wisp: tint is his stone, fire is his flame, his core and the light in the cracks
