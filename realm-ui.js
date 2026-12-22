@@ -326,7 +326,7 @@ function rlSummonView(s,p){
 }
 
 /* ---------- gear ---------- */
-function rlGearCard(p,g,sel){const S=RL_SETS[g.set],own=rlOwner(p,g.i);return`<button class="rl-gcard ${g.r}${sel?' sel':''}" data-a="rlGSel" data-v="${g.i}">${rlGearTile(g)}<span class="rl-gs-set" style="color:${S.c}">${S.n}</span><b>${rlGearName(g).slice(S.n.length+1)} +${g.lv}</b><span>${RL_STAT[g.m].n} ${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</span><span class="muted">${g.sub.length} bonus stat${g.sub.length===1?'':'s'}</span>${own?`<i class="rl-gown">${esc(RL_H[own].n)}</i>`:''}</button>`}
+function rlGearCard(p,g,sel){const S=RL_SETS[g.set],own=rlOwner(p,g.i);return`<button class="rl-gcard ${g.r}${sel?' sel':''}" data-a="rlGSel" data-v="${g.i}">${rlGearTile(g)}<span class="rl-gs-set" style="color:${S.c}">${S.n}</span><b>${rlGearName(g).slice(S.n.length+1)} ${rlLvTag(g)}</b><span>${RL_STAT[g.m].n} ${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</span><span class="muted">${g.sub.length} bonus stat${g.sub.length===1?'':'s'}</span>${own?`<i class="rl-gown">${esc(RL_H[own].n)}</i>`:''}</button>`}
 function rlGearView(s,p){
   const R=rlUI(),f=R.gf;let list=p.gear.filter(g=>(f.s<0||RL_SLOTS[f.s].fit.includes(g.s))&&(!f.set||g.set===f.set)&&(!f.r||g.r===f.r)&&(!f.w||!!rlOwner(p,g.i)===(f.w==='worn')));
   list.sort((a,b)=>RL_GRAR.indexOf(b.r)-RL_GRAR.indexOf(a.r)||b.lv-a.lv||a.s-b.s);
@@ -334,12 +334,23 @@ function rlGearView(s,p){
   return`<div class="row" style="margin-bottom:10px"><select data-c="rlGf" data-k="s" aria-label="Slot"><option value="-1">All slots</option>${[['Battle gear',RL_BATTLE],['Trinkets',[3,1,0,4]]].map(([t,a])=>`<optgroup label="${t}">${a.map(i=>`<option value="${i}"${f.s===i?' selected':''}>${RL_SLOTS[i].n}</option>`).join('')}</optgroup>`).join('')}</select><select data-c="rlGf" data-k="set" aria-label="Set"><option value="">All sets</option>${[['Crafted sets',RL_BSETS],['Starter sets',RL_FSETS],['Labyrinth trinkets',RL_TSETS]].map(([t,a])=>`<optgroup label="${t}">${a.map(k=>`<option value="${k}"${f.set===k?' selected':''}>${RL_SETS[k].n}: ${RL_SETS[k].d}</option>`).join('')}</optgroup>`).join('')}</select><select data-c="rlGf" data-k="r" aria-label="Rarity"><option value="">All rarities</option>${RL_GRAR.map(r=>`<option value="${r}"${f.r===r?' selected':''}>${r}</option>`).join('')}</select><select data-c="rlGf" data-k="w" aria-label="Worn or spare"><option value="">Worn and spare</option><option value="spare"${f.w==='spare'?' selected':''}>Spare</option><option value="worn"${f.w==='worn'?' selected':''}>Worn</option></select></div>
   <div class="rl-gwrap"><div class="rl-ggrid">${list.map(x=>rlGearCard(p,x,x.i===R.gsel)).join('')||'<p class="muted">No gear yet. Monsters and quests give starter gear, and workbenches make better gear.</p>'}</div>${g?rlGearDetail(p,g):''}</div>`;
 }
+const rlLvTag=g=>`<span class="rl-lv${g.lv>9?' x':g.lv>6?' h':''}">+${g.lv}</span>`;
+// the upgrade box: the chance, what a success gives, what a failure does and the price, all before the student presses
+function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?'%':'';
+  const say=o?`<p class="rl-upsay ${o.r}" role="status">${o.r==='ok'?`Success! It is +${g.lv} now.${g.lv%3===0?' It got its bonus stat.':''}`:o.r==='fail'?`It failed. ${L.safe?'Protected: it':'It'} stays at +${g.lv}.`:`It failed and dropped to +${g.lv}.`}</p>`:'';
+  if(g.lv>=rlGearMax(g))return`<div class="rl-up${o?' '+o.r:''}">${say}<b>Fully upgraded</b></div>`;
+  const c=rlUpCost(g),n=g.lv+1,ch=rlUpOdds(g);
+  return`<div class="rl-up${o?' '+o.r:''}">${say}<div class="rl-uprow"><b>+${g.lv} to +${n}</b><b class="rl-upodds">${ch}% chance</b></div><div class="rl-upbar"><i style="width:${ch}%"></i></div>
+   <p>${RL_STAT[g.m].n} ${rlGearVal(g)}${u} to <b class="good">${rlGearVal({...g,lv:n})}${u}</b>${n%3===0?', and a bonus stat':''}</p>
+   <p class="${ch<100&&rlUpFalls(g)?'bad':'muted'}">${ch===100?'This one always works.':rlUpFalls(g)?`If it fails, the gold is gone and it drops to +${g.lv-1}${g.lv%3===0?', which takes a bonus stat with it':''}.`:`If it fails, the gold is gone. It stays at +${g.lv}.`}</p>
+   <button class="btn pri" data-a="rlUp" data-v="${g.i}" ${p.gold<c?'disabled':''}>Upgrade · ${RL_ICON.gold}${rlNum(c)}</button>
+   ${rlUpFalls(g)?`<button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="1" ${p.gold<rlUpSafeCost(g)?'disabled':''}>Protected · ${RL_ICON.gold}${rlNum(rlUpSafeCost(g))}</button><p class="muted">Protected: same chance, but if it fails it stays at +${g.lv}.</p>`:''}<span class="muted">${p.gold<c?'Not enough gold. ':''}You have ${RL_ICON.gold}${rlNum(p.gold)}</span></div>`}
 function rlGearDetail(p,g,forHero){
-  const S=RL_SETS[g.set],own=rlOwner(p,g.i),cost=rlUpCost(g);
-  return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span></div><h3>${rlGearName(g)} +${g.lv}</h3>
-   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map((q,i)=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}${forHero?'':rlSubRoll(p,g,i)}</p>`).join('')}${g.sub.length<4&&g.lv<rlGearMax(g)?`<p class="muted">${S.find?'A bonus stat unlocks at +3 and +6.':`${4-g.sub.length} more bonus stat${4-g.sub.length>1?'s':''} unlock at +3, +6, +9, +12.`}</p>`:''}
-   ${S.find?rlSetBonus(g.set)+`<p class="muted">Starter gear from ${esc(RL_REG[S.find].n)}. It goes up to +${rlGearMax(g)}.</p>`:S.reg?rlSetBonus(g.set)+`<p class="muted">Good for: ${S.for}. From ${esc(RL_REG[S.reg].n)}.</p>`:`<p class="muted"><b style="color:${S.c}">${S.n} set (${S.pcs}):</b> ${S.d}</p>`}
-   <div class="row">${g.lv<rlGearMax(g)?`<button class="btn pri" data-a="rlUp" data-v="${g.i}" ${p.gold<cost?'disabled':''}>Upgrade · ${RL_ICON.gold}${rlNum(cost)}</button>`:'<span class="muted">Fully upgraded</span>'}${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn pri" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give to a champion'}</button><button class="btn danger" data-a="rlSell" data-v="${g.i}" ${own?'disabled':''}>Sell · ${RL_ICON.gold}${rlNum(rlSellVal(g))}</button>${rlGearWork(p,g,own)}`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
+  const S=RL_SETS[g.set],own=rlOwner(p,g.i);
+  return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
+   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map((q,i)=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}${forHero?'':rlSubRoll(p,g,i)}</p>`).join('')}${g.sub.length<4&&g.lv<9?`<p class="muted">Bonus stats unlock at +3, +6 and +9.</p>`:''}${rlUpBox(p,g)}
+   ${S.find?rlSetBonus(g.set)+`<p class="muted">Starter gear from ${esc(RL_REG[S.find].n)}. Crafted gear is stronger.</p>`:S.reg?rlSetBonus(g.set)+`<p class="muted">Good for: ${S.for}. From ${esc(RL_REG[S.reg].n)}.</p>`:`<p class="muted"><b style="color:${S.c}">${S.n} set (${S.pcs}):</b> ${S.d}</p>`}
+   <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn pri" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give to a champion'}</button><button class="btn danger" data-a="rlSell" data-v="${g.i}" ${own?'disabled':''}>Sell · ${RL_ICON.gold}${rlNum(rlSellVal(g))}</button>${rlGearWork(p,g,own)}`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
 }
 function rlModal(s,p){
   const R=rlUI(),M=R.modal;if(!M)return'';
@@ -493,14 +504,15 @@ function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.do
   setTimeout(()=>m.go(pw,i==null?null:ok),ok?900:2400);}
 function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
-  if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
+  if(b.ctx.friend)b.res={won,items:[],xp:{},ups:{}};   // a friendly battle (realm-mate.js) changes nothing
+  else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
   else{const res=rlFinish(p,{...b.ctx,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild)RL3.lastWild={key:b.ctx.wild,won}}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';
 }
 function rlbResult(b){const r=b.res;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
   return`<div class="rlb-res"><h2 class="${r.won?'good':'bad'}">${r.won?'Victory':'Defeat'}</h2>${r.arenaD!=null?`<p class="big num ${r.arenaD>=0?'good':'bad'}">${r.arenaD>=0?'+':''}${r.arenaD}</p><p class="muted">Rating now ${r.rating}</p>`:''}
-   ${r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}Answer questions right for stronger skills, keep a healer or a defender on your team, use study tomes to level up, and fill every gear slot. Champions evolve at level 10 and 25.</p>`}
+   ${b.ctx.friend?`<p class="muted">A friendly battle with ${esc(b.ctx.friend)}. Nothing is won or lost.</p>`:r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}Upgrade your gear and level up your champions, then come back. Answer questions right for stronger skills, keep a healer or a defender on your team, use study tomes to level up, and fill every gear slot. Champions evolve at level 10 and 25.</p>`}
    ${Object.keys(r.xp).length?`<div class="row" style="justify-content:center">${Object.keys(r.xp).map(id=>`<span class="pill">${esc(crName(id,(P_()&&P_().heroes[id]||{}).lv))} +${r.xp[id]} XP${r.ups[id]?` <b class="good">Level up!</b>`:''}</span>`).join('')}</div>`:''}${crEvoBlock(r)}
    <div class="row" style="justify-content:center"><button class="btn pri" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
 
@@ -535,10 +547,11 @@ const REALM_ACTIONS={
   rlGearSlot(d){const R=rlUI();R.modal={t:'gear',slot:+d.v};const p=P_(),h=p.heroes[R.hero];R.gsel=h.g[+d.v]||null;render()},
   rlModalX(){rlUI().modal=null;render()},
   rlModalClose(d,el,ev){if(ev.target===el){rlUI().modal=null;render()}},
-  rlGSel(d){rlUI().gsel=+d.v;render()},
+  rlGSel(d){rlUI().gsel=+d.v;rlUI().upd=null;render()},
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
-  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g);if(r==='ok'){rlQ(p,'upgrade',{});rlSave(ui.sId);if(g.lv%3===0)rlUI().flash=`+${g.lv}! A bonus stat was ${g.sub.length<=4?'added or improved':'improved'}.`}render()},
+  // saved at once, so closing the page can't undo a failure
+  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(r==='max'||r==='gold')return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
   rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
   rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render()},
   rlSumClear(){rlUI().sum=null;render()},
@@ -557,7 +570,7 @@ const REALM_ACTIONS={
   rlbTarget(d){const b=rlUI().b;if(!b||b.phase!=='pick'||b.pick==null)return;const u=b.B.find(b.actor),s=u.sk[b.pick],t=b.B.find(+d.v);if(!t||(!t.alive&&!s.res))return;if(t.side!==u.side&&rlHas(t,'veil'))return;
     if((s.tg==='e1'&&t.side===u.side)||(s.tg==='a1'&&t.side!==u.side))return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,t.uid)},
   rlbAns(d){rlbAnswer(+d.v)},
-  rlbQuit(){const R=rlUI(),b=R.b;if(!b)return;{const o=document.getElementById('rlb-mathov');if(o&&b.res)o.remove()}if(!b.res&&!b.ctx.arenaVs){confirmBox('Retreat from battle?',b.ctx.camp||b.ctx.maze||b.ctx.tut?'You leave this fight. Everything you already cleared stays cleared.':'You keep nothing from this battle, and the energy is not refunded.','Retreat',()=>{if(typeof rlStoryEnd==='function')rlStoryEnd(S(ui.sId),P_(),b,false,true);R.b=null})}else if(!b.res&&b.ctx.arenaVs){confirmBox('Forfeit this arena battle?','It counts as a loss.','Forfeit',()=>{b.B.status='lose';rlbEnd();R.b=null})}else{R.b=null;R.v=b.ctx.arenaVs?'arena':'world';render()}},
+  rlbQuit(){const R=rlUI(),b=R.b;if(!b)return;{const o=document.getElementById('rlb-mathov');if(o&&b.res)o.remove()}if(!b.res&&b.ctx.friend)confirmBox('Leave the friendly battle?','Nothing is lost.','Leave',()=>{R.b=null});else if(!b.res&&!b.ctx.arenaVs){confirmBox('Retreat from battle?',b.ctx.camp||b.ctx.maze||b.ctx.tut?'You leave this fight. Everything you already cleared stays cleared.':'You keep nothing from this battle, and the energy is not refunded.','Retreat',()=>{if(typeof rlStoryEnd==='function')rlStoryEnd(S(ui.sId),P_(),b,false,true);R.b=null})}else if(!b.res&&b.ctx.arenaVs){confirmBox('Forfeit this arena battle?','It counts as a loss.','Forfeit',()=>{b.B.status='lose';rlbEnd();R.b=null})}else{R.b=null;R.v=b.ctx.arenaVs&&!b.ctx.friend?'arena':'world';render()}},
   rlbAgain(){const R=rlUI(),b=R.b;const node=b.ctx.node;R.b=null;rlLaunch(node)},
   // teacher
   rlTGiveHero(){const id=document.getElementById('rlt-hero').value,f=+document.getElementById('rlt-form').value,who=document.getElementById('rlt-hwho').value;if(!RL_H[id])return;
@@ -698,6 +711,13 @@ const REALM_TCHANGE={
 .rl-gs-set{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .rl-sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.rl-setb{border-left:3px solid var(--sc);padding:2px 0 2px 10px;display:grid;gap:4px;align-content:start}.rl-setb>b{color:var(--sc)}.rl-setb p{display:flex;gap:8px;align-items:baseline;color:var(--muted);font-size:14px}.rl-setb p.on{color:inherit}.rl-setb i{flex:none;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;font-style:normal;font-size:12px;font-weight:800;background:rgba(255,255,255,.1)}.rl-setb p.on i{background:var(--sc);color:#17141d}
 .rl-gown{position:absolute;right:8px;top:8px;font-style:normal;font-size:11px;color:var(--muted)}
+.rl-lv{color:var(--accent)}.rl-lv.h{color:#ff9d3c}.rl-lv.x{color:#ff5f6d;text-shadow:0 0 10px #ff5f6d}
+.rl-up{display:grid;gap:6px;padding:12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}.rl-up p{margin:0}.rl-uprow{display:flex;justify-content:space-between;gap:8px}
+.rl-upbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-upbar i{display:block;height:100%;background:var(--accent)}
+.rl-upsay{font-weight:700}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
+.rl-up.ok{animation:rlUpOk .6s ease-out}.rl-up.fail,.rl-up.down{animation:rlUpNo .4s}
+@keyframes rlUpOk{0%{box-shadow:0 0 0 3px #5fe3a1,0 0 34px #5fe3a1}100%{box-shadow:0 0 0 0 transparent}}@keyframes rlUpNo{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+@media(prefers-reduced-motion:reduce){.rl-up{animation:none!important}}
 .rl-gwrap{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}@media(max-width:820px){.rl-gwrap{grid-template-columns:1fr}}
 .rl-ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;max-height:60vh;overflow:auto;padding:2px}
 .rl-main{font-size:20px}.rl-sub{border-bottom:1px solid rgba(255,255,255,.06);padding:3px 0}
