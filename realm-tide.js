@@ -56,8 +56,7 @@ const RL_TIDEWAY=[['flood','drain',2],['drain','bell',1],['bell','clap',1],['fir
 // the hall of currents: . is a stone to stand on, a letter is water that runs right, left, up or down. The shortest way takes 12 jumps.
 const RL_DRIFT=['.r..dl.ll','.drudu..l','.rdll.u..','..lr.dlr.','.lddl.lll','.dr.urd.l','..ul...ul'];
 function rlGrottoNew(o){return{v:2,k:{},hp:{},seen:{in:1},tide:1,heavy:Math.floor(Math.random()*9),pan:[[],[]],log:[],tilt:0,...o}}
-RL_MAZE.t6={n:'Abyss Grotto',cost:6,lv:12,key:'key3',locked:'The captain of the Marigold has the key, up at Stormcaller Reef.',make:rlGrottoNew,
-  intro:'Thirteen rooms under the sea, currents that carry you off, and three water levels that open different ways. Two more rooms are secret.',
+RL_MAZE.t6={n:'Abyss Grotto',cost:6,lv:12,key:'key3',locked:'The captain, Stormcaller Reef',make:rlGrottoNew,
   notes:()=>['The current decides where you go. You decide where you step in.','Nine pearls look the same. One of them is heavier, and only that one sings. The scale is old. It weighs twice, no more.','Every way through the grotto carries rings on its posts. Count them. It can be crossed only when the sea stands at that mark.'],
   rooms:{in:{c:0,r:0,n:'The sea gate'},store:{c:-1,r:0,n:'The lost boats'},drift:{c:1,r:0,n:'Hall of currents'},guard:{c:3,r:0,n:'Guard room'},scale:{c:3,r:1,n:'The nine pearls'},fire:{c:2,r:1,n:'A dry cave'},flood:{c:0,r:1,n:'The flood wheel'},
     drain:{c:0,r:2,n:'The drain wheel'},rope:{c:2,r:2,n:'The rope maker’s'},chest:{c:3,r:2,n:'Treasure'},bell:{c:0,r:3,n:'The deep bell'},clap:{c:1,r:3,n:'The bell foundry'},gate:{c:-1,r:3,n:'Gate keepers'},warden:{c:-1,r:4,n:'The drowned choir'},nook:{c:1,r:9,n:'Secret: behind the foundry'},under:{c:-1,r:9,n:'Secret: under the boats'}},
@@ -163,5 +162,5 @@ rlAct=function(B,u,i,tid,power){const ev=_rlActT(B,u,i,tid,power),D=u.deep;if(!D
   if(i===2&&D.up){D.up=0;if(D.bell){u.fx.push({k:'defBreak',t:2});ev.push({k:'fx',u:u.uid,f:'defBreak'})}}return ev};
 const _rlDamageT=rlDamage;
 rlDamage=function(B,u,amt,ev,o){return _rlDamageT(B,u,u.deep&&u.deep.under?amt*RL_LEVI.under:amt,ev,o)};
-RL_HINTS.t8=st=>st.flags.bell?'He dives after every second bite. Your bell calls him up belly first, so save your strongest skills for that moment.':'He dives, and nothing hurts him down there. The deep bell in the Abyss Grotto would call him up sooner, belly first.';
+RL_HINTS.t8=st=>st.flags.bell?'Save your best skills for when the bell calls him up.':'Get the bell from Abyss Grotto to call him up.';
 RL_HINTS.fight_t8=B=>{const u=B.side[1].find(x=>x.deep&&x.alive);return!u?'':u.deep.under?'He is under water. Shield, heal and get ready. Do not waste a big skill now.':rlHas(u,'defBreak')?'He is up, and his belly is open. Hit him with everything!':''};

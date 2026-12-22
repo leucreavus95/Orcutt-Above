@@ -10,11 +10,12 @@
    ============================================================ */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {sample,place} from './realm-moves.js?v=202612222135';
+import {sample,place} from './realm-moves.js?v=202612222202';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
-const LAY=1.25,LIFT=1.7;
+const LAY=1.25,LIFT=2.75,BURST=.55;   // the light gathers until BURST, then it bursts out of the finished piece
+const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches,RNAME=['Finished!','Rare!','Epic!','Legendary!'];
 
 /* ---------- the pieces ---------- */
 // each is a list of parts: shape, 'main' (the set's colour), 'metal', 'trim' or 'dark', and where it sits. x runs along the bench, y is up; metres
@@ -77,14 +78,34 @@ export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c)
 
 export function makeForge(A,K){
   const{scene,me,B,camera,heightAt}=A,{chips,ring,onScreen,rigOf,benches}=K,TALL=K.TALL,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});
-  let F=null,k=0,w=0,last=null,held=0,ham=null,needle=null,thread=null,halo=null;const drops=[],sparks=[],focus=V();
+  let F=null,k=0,w=0,last=null,held=0,ham=null,needle=null,thread=null,halo=null,show=null;const drops=[],sparks=[],focus=V();
   const sparkG=new THREE.TetrahedronGeometry(1),sparkM=['#ffe08a','#ff9a3a','#fff4cf'].map(c=>new THREE.MeshBasicMaterial({color:c}));
   function tools(){if(ham)return;const g=new THREE.Group(),m=(geo,mat,x,y,z)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);q.castShadow=true;g.add(q)};
     // sizes in student heights, the handle along +z, the striking face toward -y
     m(cyl(.0115,.0125,.36).rotateX(Math.PI/2),L('#a87440'),0,0,.13);m(box(.05,.075,.056),L('#8d979e',{flatShading:true}),0,.012,.285);m(box(.056,.026,.062),L('#c9d2d8',{flatShading:true}),0,-.037,.285);g.visible=false;scene.add(g);ham=g;
     needle=new THREE.Mesh(cyl(.004,.0015,.11,6),L('#eef3f6'));thread=new THREE.Mesh(cyl(.0025,.0025,1,5).translate(0,.5,0),new THREE.MeshBasicMaterial({color:'#fff1cf'}));needle.visible=thread.visible=false;scene.add(needle,thread);
     const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.85)');r.addColorStop(.35,'rgba(255,255,255,.32)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);
-    halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.visible=false;scene.add(halo)}
+    halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.visible=false;scene.add(halo);
+    show=makeShow()}
+  /* the light of a finished piece, in the colour of its rarity: rays turning behind it, a beam up to the sky and rings running out over the ground */
+  function makeShow(){const paint=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new THREE.CanvasTexture(c)};
+    const add=(M,o)=>new M({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0,...o});
+    const star=paint(256,256,x=>{x.translate(128,128);for(let i=0;i<14;i++){const a=i/14*6.283,w=i%2?.055:.1,l=i%2?92:126,g=x.createRadialGradient(0,0,6,0,0,l);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.moveTo(0,0);x.lineTo(Math.cos(a-w)*l,Math.sin(a-w)*l);x.lineTo(Math.cos(a+w)*l,Math.sin(a+w)*l);x.fill()}});
+    const up=paint(64,128,x=>{const g=x.createLinearGradient(0,0,64,0);for(let i=0;i<=8;i++)g.addColorStop(i/8,`rgba(255,255,255,${(Math.sin(i/8*Math.PI)**2.5).toFixed(3)})`);x.fillStyle=g;x.fillRect(0,0,64,128);x.globalCompositeOperation='destination-in';const v=x.createLinearGradient(0,0,0,128);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.7,'rgba(0,0,0,.7)');v.addColorStop(.93,'rgba(0,0,0,.9)');v.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=v;x.fillRect(0,0,64,128)});
+    const edge=paint(256,256,x=>{const g=x.createRadialGradient(128,128,70,128,128,126);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.8,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256)});
+    const rays=[0,1].map(()=>new THREE.Sprite(add(THREE.SpriteMaterial,{map:star}))),beam=new THREE.Sprite(add(THREE.SpriteMaterial,{map:up})),
+      rings=[0,1].map(()=>new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),add(THREE.MeshBasicMaterial,{map:edge})));
+    beam.center.set(.5,0);const all=[...rays,beam,...rings];all.forEach(q=>{q.visible=false;scene.add(q)});return{rays,beam,rings,all}}
+  // t: seconds since the light began to gather. at: where the piece is
+  function light(t,at,r,dt){const c=RAR[r],big=1+r*.16,b=t-BURST,on=soft(0,.25,b),out=b<0?0:Math.exp(-b*1.5);show.all.forEach(q=>{q.visible=true;q.material.color.set(c)});
+    show.rays.forEach((q,i)=>{q.position.copy(at);if(!CALM)q.material.rotation+=dt*(i?-.35:.5);q.scale.setScalar((i?1.5:2.1)*big*(b<0?.15+.25*soft(0,BURST,t):.55+.45*on));q.material.opacity=b<0?.3*soft(0,BURST,t):(.34+.45*out)*(i?.8:1)});
+    show.beam.position.set(at.x,me.g.position.y,at.z);show.beam.scale.set(1.1*big*(.4+.6*on),4.8,1);show.beam.material.opacity=CALM||b<0?0:on*(.06+.75*out);
+    show.rings.forEach((q,i)=>{const u=clamp((b-i*.22)/.9,0,1);q.position.set(at.x,me.g.position.y+.06,at.z);q.scale.setScalar(.2+ease(u)*2.6*big);q.material.opacity=u<=0||u>=1?0:(1-u)*.8});}
+  const dark=()=>{if(show)show.all.forEach(q=>q.visible=false)};
+  // specks of light: they fly into the piece while the light gathers, and drift up from it afterwards
+  function speck(at,c,into){const q=new THREE.Mesh(sparkG,c),s=.01+Math.random()*.014,a=Math.random()*6.3,d=into?.55+Math.random()*.4:.1+Math.random()*.35,o=V(Math.cos(a)*d,(into?Math.random()-.3:Math.random()*.4-.1)*(into?.9:1),Math.sin(a)*d);q.scale.setScalar(.001);q.position.copy(at).add(o);scene.add(q);
+    sparks.push({q,s,v:into?o.multiplyScalar(-2.6):V(o.x*.25,.35+Math.random()*.5,o.z*.25),t:into?.36:1+Math.random()*.7,g:into?0:.12})}
+
   // builds the piece, and the plain bar or folded cloth it starts from
   function build(o){const{g,mats,parts}=pieceModel(o,L),c=new THREE.Color(o.c);for(const p of parts)p.q.castShadow=p.q.receiveShadow=true;
     const bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
@@ -109,16 +130,16 @@ export function makeForge(A,K){
     // the real model takes the drawn one's place as soon as it is here, usually while the student still walks to the bench
     const f=F,late=gearReady(o);if(late)late.then(()=>{if(F!==f)return;const a=f.P,n=build(o);for(const k of['show','want','heat','bump'])n[k]=a[k];n.g.position.copy(a.g.position);n.g.rotation.copy(a.g.rotation);n.g.visible=a.g.visible;f.P=n;drop(a)});
     if(o.fast&&!o.resume)A.say('Hold '+(document.body.classList.contains('touch')?'the button':'F')+' to skip',2200);return true}
-  function end(){if(!F)return;drop(F.P);F.b.g.userData.ham.forEach(q=>q.visible=true);drops.splice(0).forEach(d=>scene.remove(d.q));ring.className='';halo.visible=needle.visible=thread.visible=ham.visible=false;F=null}
+  function end(){if(!F)return;drop(F.P);F.b.g.userData.ham.forEach(q=>q.visible=true);drops.splice(0).forEach(d=>scene.remove(d.q));ring.className='';dark();halo.visible=needle.visible=thread.visible=ham.visible=false;F=null}
   function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),n=F.o.mats.length;for(let i=0;i<n*2;i++){const c=F.o.mats[i%n],raise=F.o.kind==='raise',q=new THREE.Mesh(raise?new THREE.OctahedronGeometry(.055):i%n===0?cyl(.03,.03,.13,7).rotateZ(1.57):new THREE.IcosahedronGeometry(.045,0),L(c,{flatShading:true,...(raise?{emissive:c,emissiveIntensity:.5}:{})}));q.castShadow=true;q.visible=false;scene.add(q);
       drops.push({q,c,t:-.1-i*.11,a:from.clone().add(V((Math.random()-.5)*.3,0,(Math.random()-.5)*.3)),b:F.at.clone().add(V((Math.random()-.5)*.2,.05,(Math.random()-.5)*.1))})}}
   const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-WIND-DROP)/LOOP));return{n,t:F.s-(WIND+DROP+n*LOOP)}};
   function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
-  function hit(){const g=F.good,o=F.o;F.good=false;F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
-    if(o.sew)spark(at,g?14:7,g?1.3:.8,glowOf(o.c));else{spark(at,g?34:16,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
+  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
+    if(o.sew)spark(at,(g?14:7)+F.hit*4,g?1.3:.8,glowOf(o.c));else{spark(at,(g?30:14)+F.hit*6,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
     if(g)K.float(at.clone().add(V(0,.35,0)),o.sew?'Neat stitch!':'Clean hit!');if(o.kind==='raise')F.P.flash=1}
   function asked(){F.st='ask';F.t=0;F.P.want=1;ring.className='';if(F.o.kind==='raise')finish(F.o.to);else B.forged(F.o.resume?null:F.clean)}
-  function finish(r){if(!F||F.st==='lift')return;if(F.st==='go'){me.x=F.spot.x;me.z=F.spot.z;F.P.g.visible=true}F.P.show=F.P.want=1;F.r=r;F.st='lift';F.t=0;spark(F.at.clone().add(V(0,.1,0)),r?30:12,r?2:1.2,glowOf(RAR[r]))}
+  function finish(r){if(!F||F.st==='lift')return;if(F.st==='go'){me.x=F.spot.x;me.z=F.spot.z;F.P.g.visible=true}F.P.show=F.P.want=1;F.r=r;F.st='lift';F.t=0}
 
   /* ---------- the student's moves ---------- */
   const fix=(s,p)=>{if(F.lift)s.hand.addScaledVector(F.lift,soft(1,2,p));return s};
@@ -128,6 +149,13 @@ export function makeForge(A,K){
   // stitching: the left hand holds the cloth, the right one draws the thread up (p 1) and comes back down with the needle (p 2)
   function stitch(p){const q=p<1?0:soft(1,2,p),u=p<1?ease(p):1,y=(F.at.y-me.g.position.y)/TALL;return{left:V(.085,y+.055,.262),right:V(lerp(-.09,lerp(-.17,-.035,q),u),y+lerp(.07,lerp(.2,.06,q),u),lerp(.25,lerp(.19,.285,q),u)),hips:0,chest:lerp(0,lerp(-.12,.05,q),u),lean:lerp(.26,lerp(.2,.36,q),u),dip:.03,shift:.01,head:.28}}
   const reachOut=(k,y)=>({left:V(.1,lerp(.4,y,k),lerp(.12,.29,k)),right:V(-.1,lerp(.4,y,k),lerp(.12,.29,k)),hips:0,chest:0,lean:.2*k,dip:.02,shift:0,head:.2*k});
+
+  // one moment of the finish: the sound starts with the light, the burst comes with the chord
+  function lit(f,P,dt){const t=f.st==='show'?LIFT+f.t:f.t,at=P.g.position.clone().add(V(0,.08,0)),c=glowOf(RAR[f.r]);if(!f.rung){f.rung=1;if(A.sound)A.sound('made',1,f.r)}
+    light(t,at,f.r,dt);if(f.st==='lift'&&(f.dust=(f.dust||0)+dt)>.03){f.dust=0;if(t<BURST-.1)speck(at,c[0],1);else if(t>BURST&&Math.random()<.35+f.r*.2)speck(at,c[Math.random()<.4?1:0])}
+    if(!f.lit&&t>=BURST){f.lit=1;spark(at,CALM?10:26+f.r*12,2+f.r*.25,c);K.float(at.clone().add(V(0,.42,0)),RNAME[f.r],f.r&&RAR[f.r])}
+    const w=t<BURST?.75*soft(0,BURST,t):.75*Math.exp(-(t-BURST)*2.6)+.05;for(const m of P.all)m.emissive.lerp(TINT.set(RAR[f.r]).lerp(WHITE,.35),CALM?w*.4:w)}
+  const TINT=new THREE.Color(),WHITE=new THREE.Color('#fff');
 
   return{get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,get k(){return k},focus,
     get sp(){return F&&F.spot},get side(){return 1},
@@ -152,14 +180,15 @@ export function makeForge(A,K){
       ham.visible=tool===ham&&w>.3;last=s;return[s,w,tool,give]},
     // after the body is posed: the piece, what flies, the ring and the light
     after(dt,r){k=lerp(k,F&&F.st!=='go'?1:0,1-Math.exp(-dt*2.8));if(k<.002)k=0;
-      for(let i=sparks.length;i--;){const s=sparks[i];s.t-=dt;s.v.y-=6*dt;s.q.position.addScaledVector(s.v,dt);s.q.scale.setScalar(Math.max(.001,s.s*Math.min(1,s.t*4)));if(s.t<=0){scene.remove(s.q);sparks.splice(i,1)}}
+      for(let i=sparks.length;i--;){const s=sparks[i];s.t-=dt;s.v.y-=(s.g==null?6:s.g)*dt;s.q.position.addScaledVector(s.v,dt);s.q.scale.setScalar(Math.max(.001,s.s*Math.min(1,s.t*4)));if(s.t<=0){scene.remove(s.q);sparks.splice(i,1)}}
       if(!F)return;const f=F,P=f.P;focus.set(lerp(me.x,f.at.x,.5),me.g.position.y+.98,lerp(me.z,f.at.z,.5));
-      for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.45;d.q.rotation.x+=dt*7;d.q.rotation.z+=dt*5;if(u>=1){spark(d.b,5,.9,glowOf(d.c));scene.remove(d.q);drops.splice(i,1);if(f.st==='lay'&&!P.g.visible){P.g.visible=true;P.show=P.want=0}P.bump=.5;if(!f.o.sew)P.heat=Math.min(1,P.heat+.3)}}
+      for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.45;d.q.rotation.x+=dt*7;d.q.rotation.z+=dt*5;if(u>=1){if(A.sound)A.sound('lay',0,F.laid=(F.laid||0)+1);spark(d.b,5,.9,glowOf(d.c));scene.remove(d.q);drops.splice(i,1);if(f.st==='lay'&&!P.g.visible){P.g.visible=true;P.show=P.want=0}P.bump=.5;if(!f.o.sew)P.heat=Math.min(1,P.heat+.3)}}
       if(f.st==='work')P.heat=f.o.sew?0:Math.max(.55,P.heat-dt*.22);else if(f.st==='ask')P.heat=f.o.sew?0:lerp(P.heat,.42+Math.sin(f.t*2.2)*.07,Math.min(1,dt*2));else if(f.st!=='lay')P.heat=Math.max(0,P.heat-dt*1.4);
       shape(P,dt);let gc='#ff8a2e',gs=P.heat*.95,go=P.heat*.7;
-      if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;if(f.o.s===8)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(.14*u));P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar(1+.3*u);
+      if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;if(f.o.s===8)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(.14*u));P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar((1+.3*u)*(1+(CALM?0:.16)*Math.max(0,1-Math.abs(f.t-BURST-.08)/.16)));
+        lit(f,P,dt);
         // it tips up toward the camera, so its shape is easy to see
-        const tip=u*(f.o.s===7||f.o.s===11?.25:f.o.s===8?1.3:.95);P.g.rotation.set(tip,f.b.yaw+u*(f.o.s<9&&f.o.s>6?1.25:.75),0,'YXZ');gc=RAR[f.r];const fl=f.st==='show'?.4:Math.max(.4*u,Math.sin(Math.min(1,f.t/.9)*Math.PI));gs=.7+fl*1.1;go=(f.r?.75:.3)*fl;
+        const tip=u*(f.o.s===7||f.o.s===11?.25:f.o.s===8?1.3:.95);P.g.rotation.set(tip,f.b.yaw+u*(f.o.s<9&&f.o.s>6?1.25:.75)+(CALM?0:Math.PI*2*soft(BURST,BURST+1.1,f.st==='show'?9:f.t)),0,'YXZ');gc=RAR[f.r];const fl=f.st==='show'?.4:f.t<BURST?.8*soft(0,BURST,f.t):.4+.6*Math.exp(-(f.t-BURST)*3);gs=.7+fl*1.1;go=(f.r?.75:.45)*fl;
         if(f.st==='lift'&&f.t>LIFT){f.st='show';f.t=0;B.lifted()}}
       else if(f.o.sew&&(f.st==='work'||f.st==='ask')){// the needle in the right hand and the thread back to the cloth
         const h=r.fist('Right'),to=f.at.clone().add(V(0,.05,0)),d=h.clone().sub(to),l=d.length();thread.visible=needle.visible=true;thread.position.copy(to);thread.scale.set(1,Math.max(.01,l-.03),1);thread.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());needle.position.copy(h).add(V(0,-.05,0))}
