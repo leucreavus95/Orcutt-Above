@@ -419,7 +419,7 @@ function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel')
   if(!b.math&&ov)ov.remove();
   if(b.res){el.classList.remove('skillbar');el.innerHTML=rlbResult(b);if(!STILL)el.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   el.classList.add('skillbar');
-  if(b.math){const m=b.math,html=`<div class="rlb-math"><div class="rlb-mh"><p class="rl-kicker">Power up ${esc(m.sk.n)}</p><div class="rlb-clock" role="timer" aria-label="Seconds left"><b class="num" id="rlb-ms">${m.secs}</b><span>seconds left</span></div><div class="rlb-mt"><i id="rlb-mt" style="width:100%"></i></div></div><div class="rlb-mg"><div class="q"><small>${esc(m.q.topic)}</small>${mathHTML(m.q.q)}</div><div class="choices">${m.q.choices.map((c,i)=>`<button class="choice" data-a="rlbAns" data-v="${i}"><kbd>${i+1}</kbd><span>${mathHTML(esc(c))}</span></button>`).join('')}</div><p class="muted rlb-note"><b class="good">Right:</b> ${Math.round((RL_QA.right-1)*100)}% stronger, and your next turn comes sooner. <b class="bad">Wrong:</b> half power, no harmful effects, and your next turn comes later. <b>Out of time:</b> half power only.</p><rl-pad k="b${m.t0}"></rl-pad></div></div>`;
+  if(b.math){const m=b.math,html=`<div class="rlb-math"><div class="rlb-mh"><p class="rl-kicker">Power up ${esc(m.sk.n)}</p><div class="rlb-clock" role="timer" aria-label="Seconds left"><b class="num" id="rlb-ms">${m.secs}</b><span>seconds left</span></div><div class="rlb-mt"><i id="rlb-mt" style="width:100%"></i></div></div><div class="rlb-mg"><div class="q"><small>${esc(m.q.topic)}</small>${mathHTML(m.q.q)}</div><div class="choices">${m.q.choices.map((c,i)=>`<button class="choice" data-a="rlbAns" data-v="${i}"><kbd>${i+1}</kbd><span>${mathHTML(esc(c))}</span></button>`).join('')}</div><p class="muted rlb-note"><b class="good">Right:</b> ${Math.round((RL_QA.right-1)*100)}% stronger, and your next turn comes sooner. <b class="bad">Wrong:</b> ${Math.round(RL_QA.weak*100)}% power, no harmful effects, and your next turn comes later. <b>Out of time:</b> ${Math.round(RL_QA.weak*100)}% power only.</p><rl-pad k="b${m.t0}"></rl-pad></div></div>`;
     // the question floats over the battlefield, so nothing below has to be scrolled to
     if(stage){const sheet=innerWidth<=700;if(!ov){ov=document.createElement('div');ov.id='rlb-mathov';ov.className='rlb-mathov'+(sheet?' sheet':'');(sheet?document.body:stage).appendChild(ov)}if(ov.dataset.k!==String(m.t0)){ov.dataset.k=String(m.t0);ov.innerHTML=html}
       el.innerHTML=`<div class="rlb-hint wide"><b>⚡ ${esc(m.sk.n)}</b><span>Answer the question on the battlefield to make it stronger.</span></div>`}
@@ -473,7 +473,7 @@ async function rlbStep(){
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);
       if(a.warn&&typeof rlbBanner==='function'){rlbBanner(u.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
-      const pw=u.side===0&&a.i>0&&!rlFullAuto()?RL_QA.weak:1;const ev=rlAct(B,u,a.i,a.tid,pw);await rlbPlay(ev);
+      const pw=u.side===0&&a.i>0&&!rlFullAuto()?RL_QA.auto:1;const ev=rlAct(B,u,a.i,a.tid,pw);await rlbPlay(ev);
     }
     if(rlUI().b===b&&B.status!=='go')rlbEnd();
   }finally{b.busy=false}
@@ -487,7 +487,7 @@ function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCf
 function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.done=true;const p=RLS.cache[ui.sId];const ok=i!=null&&m.q.choices[i]===m.q.answer;
   p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}
   document.querySelectorAll('.rlb-math .choice').forEach((el,k)=>{el.disabled=true;if(m.q.choices[k]===m.q.answer)el.classList.add('right');else if(k===i)el.classList.add('wrong')});
-  const fb=document.querySelector('.rlb-mh .rl-kicker');fb.className='rlb-verdict '+(ok?'good':'bad');const pw=rlAnswer(b.B,b.B.find(b.actor),ok);fb.textContent=ok?`Right! +${Math.round((pw-1)*100)}% power`:i==null?'Out of time: half power':'Wrong: half power';
+  const fb=document.querySelector('.rlb-mh .rl-kicker');fb.className='rlb-verdict '+(ok?'good':'bad');const pw=rlAnswer(b.B,b.B.find(b.actor),ok);fb.textContent=ok?`Right! +${Math.round((pw-1)*100)}% power`:`${i==null?'Out of time':'Wrong'}: ${Math.round(RL_QA.weak*100)}% power`;
   // a miss stays up long enough to see the right answer
   setTimeout(()=>m.go(pw,i==null?null:ok),ok?900:2400);}
 function rlbEnd(){
