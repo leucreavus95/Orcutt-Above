@@ -58,17 +58,17 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221014';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221014';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221014';
-import {foeSkin} from './realm-foeskin.js?v=202612221014';
-import {makeMaze} from './realm-maze.js?v=202612221014';
-import {makeMap} from './realm-map.js?v=202612221014';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221014';
-import {makeMood} from './realm-mood.js?v=202612221014';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221014';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221014';
-import {makeFriends} from './realm-friends.js?v=202612221014';
+import {kindOf,depth} from './realm-campart.js?v=202612221104';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221104';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221104';
+import {foeSkin} from './realm-foeskin.js?v=202612221104';
+import {makeMaze} from './realm-maze.js?v=202612221104';
+import {makeMap} from './realm-map.js?v=202612221104';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221104';
+import {makeMood} from './realm-mood.js?v=202612221104';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221104';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221104';
+import {makeFriends} from './realm-friends.js?v=202612221104';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -129,12 +129,12 @@ function regAt(mx,my){const i=clamp(Math.round((mx-GX0)/GC),0,GW-1),j=clamp(Math
 const ROADS=D.edges.map(([a,b])=>{const A=NODE[a],Bn=NODE[b],p=W2(A.x,A.y),q=W2(Bn.x,Bn.y);return{a,b,ax:p[0],az:p[1],bx:q[0],bz:q[1]}});
 const PADS=D.nodes.map(n=>{const[x,z]=W2(n.x,n.y);return{n,x,z}});
 // monster camps stand beside their places, on level ground (drawn by realm-camps.js)
-const CAMPS=placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS});
+const VILLAGE=placeVillages(PADS),CAMPS=placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:(x,z)=>Math.min(...VILLAGE.map(q=>Math.min(boxGap(q,x,z),...q.walk.slice(1).map((w,i)=>segDist(x,z,...q.walk[i],...w)-1))))});   // near: how far it is to the next house or its path
 // how far inside a camp's own outline a spot is (below 0: outside)
 const campDepth=(c,x,z)=>{const dx=x-c.x,dz=z-c.z,q=Math.cos(c.rot),s=Math.sin(c.rot);return depth(kindOf(c.id,c.r).poly,dx*q-dz*s,dx*s+dz*q)};
 let camps=null,maze=null;
 // every house of every village
-const VILLAGE=placeVillages(PADS);
+
 const inVillage=(x,z,pad)=>VILLAGE.some(q=>Math.hypot(q.x-x,q.z-z)<30&&boxGap(q,x,z)<1.6+(pad||0)||q.walk.some((w,i)=>i&&segDist(x,z,...q.walk[i-1],...w)<2+(pad||0)));
 function roadDist(x,z){let m=1e9;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<m)m=d}return m}
 function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return lerp(-3,-.4,l/.35);
@@ -456,7 +456,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221014').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221104').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1118,7 +1118,7 @@ function step(dt,now){
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   // closer in while the student works, so the swing is easy to see
-  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:indoors?(camera.aspect<1?9.5:7):11,5.4,gk),ch=lerp(maze.top?14:maze.on?8.2:indoors?(camera.aspect<1?9:7):6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
+  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:indoors?(camera.aspect<1?9.5:7):11,5.4,gk),ch=lerp(maze.top?14+maze.far:maze.on?8.2:indoors?(camera.aspect<1?9:7):6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
   const e=1-Math.pow(.002,dt),fk=gather.forge.k,fo=gather.forge.focus;tmpV.set(cx,cy,cz);if(fk)tmpV.lerp(tmpW.set(fo.x+Math.sin(camYaw)*2.7,fo.y+1.05,fo.z+Math.cos(camYaw)*2.7),fk);   // right up to the bench while crafting
   camera.position.lerp(tmpV,e);camera.lookAt(lerp(me.x,fo.x,fk),lerp(y+lerp(1.4,1,gk),fo.y,fk),lerp(me.z,fo.z,fk));
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
