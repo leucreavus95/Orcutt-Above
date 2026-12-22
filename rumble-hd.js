@@ -301,7 +301,7 @@ export function create({F,KEEP,CH,camera,parent}){
   function mood(team){[...(T||[]),...(G||[])].forEach((p,i)=>{p.mood=!team?null:p.team===team?'glad':'sad';p.dance=[1,2,0][(i+fr)%3]})}
   const QR=new THREE.Quaternion(),AX=V();
   function draw(s){const{players,keepers,ball:b,dt,now}=s;uTime.value=now/1000%3600;fr++;
-    if(T)players.forEach((pl,i)=>drawPlayer(T[i],pl,dt,uTime.value,b));if(G)keepers.forEach((k,i)=>drawKeeper(G[i],k,dt,uTime.value));
+    if(T)players.forEach((pl,i)=>T[i]&&drawPlayer(T[i],pl,dt,uTime.value,b));if(G)keepers.forEach((k,i)=>G[i]&&drawKeeper(G[i],k,dt,uTime.value));
     // the ball rolls the way it travels
     if(ballAt){const dx=b.x-ballAt.x,dz=b.z-ballAt.z,l=Math.hypot(dx,dz);if(l>1e-4&&l<4)ball.quaternion.premultiply(QR.setFromAxisAngle(AX.set(dz/l,0,-dx/l),l/F.BALL_R));const v=dt>0?Math.hypot(dx,b.y-ballAt.y,dz)/dt:0;
       if(l<4){trail.p.unshift({x:b.x,y:b.y,z:b.z,a:clamp((v-15)/14)});if(trail.p.length>TR)trail.p.pop()}else trail.p=[]}ballAt={x:b.x,y:b.y,z:b.z};ball.position.set(b.x,b.y,b.z);ballBlob.position.set(b.x,.032,b.z);const by=clamp(1-(b.y-F.BALL_R)*.28);ballBlob.material.opacity=.55*by;ballBlob.scale.setScalar(1+(1-by)*.6);

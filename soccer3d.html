@@ -29,7 +29,7 @@
   .score .c{grid-column:1/5;justify-self:center;height:auto;padding:.22em .8em;background:var(--card);color:var(--ink);font-size:.66em;border:0}
   .score .c.hot{background:var(--gold)}
   .hud{display:none}.showfps .hud{display:block}
-  .ping{position:fixed;z-index:4;top:12px;left:12px;font:700 11px system-ui;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
+  .ping{position:fixed;z-index:4;top:64px;left:12px;font:700 11px system-ui;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
   .ping:empty{display:none}.ping.good{color:#9be15d}.ping.ok{color:#ffd60a}.ping.bad{color:#ff6b6b}
   .boxnote{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:800 16px system-ui;padding:8px 14px;border-radius:10px;background:rgba(8,12,20,.72);color:#ffd60a;opacity:0;transition:opacity .25s;pointer-events:none}
   .boxnote.on{opacity:1}
@@ -123,7 +123,7 @@
   body.touch .pads{display:flex}body.touch .stick{display:block}
   body.touch .keys{display:none}
   body.touch .note{left:0;right:0;top:calc(clamp(17px,2.4vw,27px)*2.6 + 14px);bottom:auto;margin:auto;max-width:80vw;text-align:center}
-  @media (max-width:760px),(max-height:480px){.shots button{min-width:84px;height:36px;font-size:15px}.score{top:8px}.power{bottom:62px}}
+  @media (max-width:760px),(max-height:480px){.shots button,.shots span{min-width:84px;height:36px;font-size:15px}.score{top:8px}.power{bottom:62px}}
   @media (pointer:coarse){.shots span{display:none}.pads{display:flex}.stick{display:block}.keys{display:none}}
 </style>
 </head>
@@ -907,6 +907,7 @@ function aiInput(pl){
      else if(Math.max(lx,tx)>back-0.3&&Math.min(lx,tx)<back-0.3){
        const side=Math.sign(h.z||z)||1;
        if(lx>back-0.3){if(Math.abs(h.z)<wide-0.3){x=gs*Math.max(lx,back+0.4);z=side*(wide+0.5)}else if(Math.sign(z)!==side||Math.abs(z)<wide){x=gs*(F.L/2-1);z=side*(wide+0.3)}}
+       else if(Math.abs(h.z)<F.GOAL_W/2+0.9&&lx>F.L/2-2.5){x=gs*(F.L/2-2);z=side*(wide+0.3)}      // round the post, not into it
        else if(Math.abs(z)<wide||Math.sign(z)!==side){x=gs*(back+0.8);z=side*(wide+0.3)}
      }}
     return{sx:0,sy:-(pace||0.95),yaw:yawTo(x,z)};
@@ -1427,7 +1428,7 @@ function goalMode(){
    on your feet you are a round post as wide as your shoulders, lying down
    every part keeps its own distance. */
 function bodySolid(){
-  const p=me.p,flat=me.slide||me.down>0,L2=F.L/2,GW=F.GOAL_W/2,D=F.GOAL_D,mode=me.gMode;
+  const p=me.p,flat=me.slide||me.down>0,L2=F.L/2,GW=F.GOAL_W/2,D=F.GOAL_D,mode=me.gMode=goalMode();   // (asked again: this step may just have crossed the line)
   for(const q of flat?[p.hip,p.chest,p.head,p.kneeL,p.kneeR,p.footL,p.footR]:[p.hip]){
     const R=flat?0.68:0.85,s=Math.sign(q.x)||1,lx=s*q.x,z=q.z,sz=Math.sign(z)||1,az=Math.abs(z);
     let nx=lx,nz=az;                                           // worked out for the +x goal, and z >= 0
@@ -1819,6 +1820,8 @@ function ownCorrection(st,now){
   if(d>3){snapOwn(st);return}        // a kickoff or a big disagreement: just jump there
   // small differences are just timing noise: leave them alone
   const moving=Math.hypot(local.p.hip.x-local.p.hip.px,local.p.hip.z-local.p.hip.pz)>0.02;
+  // stuck apart (on two sides of a net, say, where easing over can't get through): go where the match has us
+  if(d>1.1){net.apart=net.apart||performance.now();if(performance.now()-net.apart>700){net.apart=0;snapOwn(st);return}}else net.apart=0;
   if(d<(moving?0.6:0.15)){net.fixX=net.fixZ=0;return}
   net.fixX=ex;net.fixZ=ez;
 }
@@ -1826,6 +1829,7 @@ function snapOwn(st){
   const idx=players.indexOf(local),per=local.list.length*3+1;let k=idx*per;
   local.list.forEach(q=>{q.x=q.px=st.P[k]/100;q.y=q.py=st.P[k+1]/100;q.z=q.pz=st.P[k+2]/100;k+=3});
   local.face=st.P[k]/100;net.hist.length=0;net.fixX=net.fixZ=0;
+  {const h=local.p.hip,lx=Math.abs(h.x)-F.L/2;local.gMode=lx>0&&lx<F.GOAL_D&&Math.abs(h.z)<F.GOAL_W/2?'in':'out'}   // which side of the net that is
 }
 // the guest's own player, run here from the guest's own keys
 function guestPredict(){
