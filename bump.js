@@ -31,9 +31,9 @@ for (const name of ['student3d.js', 'student-face.js']) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(from '\.\/student-[a-z]+\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
-for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-cook.js', 'realm-camps.js', 'realm-maze.js', 'realm-village.js']) {
+for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-cook.js', 'realm-camps.js', 'realm-maze.js', 'realm-village.js', 'realm-home.js', 'island3d.html', 'realm-crowd.js', 'island-sim.js']) {
   const world = path.join(__dirname, name);
   const page = fs.readFileSync(world, 'utf8');
-  fs.writeFileSync(world, page.replace(/(from '\.\/realm-[a-z]+\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
+  fs.writeFileSync(world, page.replace(/((?:from |import\()'\.\/(?:realm-[a-z]+|island-sim|student3d|three-simplify)\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
 console.log(`stamped ${count} script tags with ?v=${stamp}`);

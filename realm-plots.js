@@ -27,6 +27,8 @@ export function upkeep(h,now,breaks){const c=clock(now,breaks),left=h.until-c,la
     weeks:Math.max(0,Math.ceil(left/WEEK)),                   // paid weeks still to come, this one included
     ends:now+left,vacant:now+left+GRACE*WEEK,                 // paid up to; the plot is free again from (if no break comes in between)
     lost:!!h.plot&&left<=-GRACE*WEEK}}
+// the plot is given up: what stands on it goes to the storehouse
+export const leave=h=>{stow(h);h.plot=null;h.until=0};
 const stow=h=>{if(h.house){h.store.push(h.house);h.house=null}};
 /* Each step returns '' when it is done, or the reason why not. w: whatever holds the student's gold */
 // was: the plot the student has now, or null. Moving gives half of its price back
@@ -40,4 +42,4 @@ export function buyHouse(w,h,p,k){const H=HOMES[k];if(!h.plot||!H)return'You nee
   if(h.house===k||h.store.includes(k))return'You already own this house.';if(w.gold<H.gold)return'You don’t have enough gold for this house.';w.gold-=H.gold;stow(h);h.house=k;return''}
 export function fromStore(h,p,k){const i=h.store.indexOf(k);if(!h.plot)return'You need a plot first.';if(i<0)return'That is not in storage.';if(HOMES[k].floors>p.fits)return'That house is too big for this plot.';h.store.splice(i,1);stow(h);h.house=k;return''}
 /* call this whenever a home is looked at: gives the plot back after two unpaid weeks. Returns the id of the plot that is free again */
-export function sweep(h,now,breaks){if(!upkeep(h,now,breaks).lost)return null;const id=h.plot;stow(h);h.plot=null;h.until=0;return id}
+export function sweep(h,now,breaks){if(!upkeep(h,now,breaks).lost)return null;const id=h.plot;leave(h);return id}
