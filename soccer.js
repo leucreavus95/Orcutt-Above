@@ -235,15 +235,8 @@ function scBotInput(m,side){
 /* ---------- drawing ---------- */
 function scAvatarImage(s){
   // The student's own avatar, rasterised once, drawn as the ragdoll's head.
-  try{
-    if(!s||typeof avatarSVG!=='function')return null;
-    let svg=avatarSVG({...s.equip},true).replace('viewBox="0 0 200 220"','viewBox="56 38 88 88" width="176" height="176"');
-    // inline SVG inherits the page namespace; as a standalone image it needs its own
-    if(!/xmlns=/.test(svg))svg=svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');
-    const img=new Image();
-    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-    return img;
-  }catch(e){return null}
+  // It fills in by itself once the picture is ready.
+  return s&&typeof avImage==='function'?avImage(s.equip,true,'viewBox="38 34 124 124" width="176" height="176"'):null;
 }
 // Blocky limbs with a lit top edge and a shaded underside, so the flat canvas
 // reads as chunky 3D bodies rather than stick figures.
