@@ -8,7 +8,7 @@ import {HOUSES,SQUARE,WALK,APART,boxGap} from '../realm-village.js';
 export const TOWNS={
   g:[['house-g1','library'],['house-g3','inn'],['house-g2','bakery'],['house-g3','smithy',.95,'#c9d3e6'],['house-g1','shop',.95,'#ffd9b8'],['house-g2','healer',.95,'#d8ecc8'],['house-g3','home',.92,'#e2f0c4']],
   e:[['bld-e-library','library'],['bld-e-smithy','smithy'],['bld-e-inn','inn'],['bld-e-shop','shop'],['bld-e-bakery','bakery'],['bld-e-healer','healer'],['bld-e-home','home']],
-  t:[['house-t2','library'],['house-t1','inn'],['house-t1','shop',.96,'#ffd8b0'],['house-t1','bakery',.94,'#ffb8a8'],['house-t1','smithy',.96,'#b8c4d8'],['house-t2','healer',.9,'#c8f0e8'],['house-t1','home',.92,'#e8f0a8']],
+  t:[['bld-t-library','library'],['bld-t-smithy','smithy'],['bld-t-inn','inn'],['bld-t-shop','shop'],['bld-t-bakery','bakery'],['bld-t-healer','healer'],['bld-t-home','home']],
   l:[['house-l1','library'],['house-l1','inn',.95,'#ffe0d0'],['house-l2','healer'],['house-l1','shop',.93,'#d8e4ff'],['house-l2','smithy',.95,'#ffe6b8'],['house-l1','bakery',.92,'#ffd0a0'],['house-l2','home',.92,'#ffd0e0']],
   d:[['house-d1','inn'],['house-d2','library'],['house-d1','shop',.95,'#ffb0b8'],['house-d1','bakery',.93,'#b8c8ff'],['house-d2','healer',.95,'#c0ffd8'],['house-d1','smithy',.95,'#b0a0a8'],['house-d1','home',.9,'#ffd8a0']],
   s:[['house-s1','inn'],['house-s1','smithy',.96,'#c8d4ff'],['house-s2','library'],['house-s1','bakery',.94,'#ffd8b8'],['house-s2','healer',.92,'#d0ffe8'],['house-s1','shop',.95,'#e0c8c0'],['house-s1','home',.92,'#d0e8c8']],

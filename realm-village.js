@@ -42,14 +42,21 @@ export const HOUSES={
   'bld-g-smithy':{s:1,turn:0,clear:[.35,.3,.6],lip:.3,out:[6.05,4.6],w:5.4,d:3.2,door:[0,.8,2.44],room:[4.95,2.75,0],floors:1,wall:'#8d8a84',roof:'#a8402e'},   // stone smithy
   'bld-g-healer':{s:1,turn:0,clear:[0,0,0],lip:.2,out:[6.05,4.6],w:5.4,d:3.1,door:[.03,.86,2.72],room:[4.95,2.75,0],floors:1,wall:'#ece8e0',roof:'#5a86ae'},   // blue-slate healer's cottage
   'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
-  'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],wall:'#e8dcc0',roof:'#a03a34'},   // clock hall
+  'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.77],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],wall:'#e8dcc0',roof:'#a03a34'},   // clock hall
   'bld-e-inn':{s:1,turn:0,clear:[.4,.42,.55],lip:.5,out:[6.5,6.2],w:4.3,d:4,door:[0,.95,2.55],room:[3.8,3.5,0],floors:2,stairs:[[[-2.2,-2.75],[2.2,-2.75],1.4]],wall:'#a8432e',roof:'#3c3c44'},   // clay and basalt inn
   'bld-e-smithy':{s:1,turn:0,clear:[.4,.42,.54],lip:.52,out:[7.2,5.1],w:4.9,d:4,door:[0,.95,2.6],room:[4.45,3.55,0],floors:1,wall:'#4a4440',roof:'#33302e'},   // forge with a great chimney
   'bld-e-shop':{s:1,turn:0,clear:[.5,.42,.38],lip:.36,out:[5.8,5.25],w:4.3,d:3.75,door:[-1.33,.95,2.65],room:[3.85,3.25,0],floors:1,wall:'#c8783a',roof:'#a85a2c'},   // adobe shop with awnings
   'bld-e-bakery':{s:1,turn:0,clear:[.4,.42,.7],lip:.56,out:[4.9,4.65],w:4.6,d:4.05,door:[0,1.1,2.7],room:[4.1,3.5,0],floors:1,wall:'#b8623c',roof:'#d8492e'},   // red oven dome
   'bld-e-library':{s:1,turn:0,clear:[.6,.42,.33],lip:.31,out:[5.75,4.65],w:5.15,d:4.05,door:[0,.9,2.4],room:[4.65,3.55,0],floors:3,stairs:[[[-2.2,-2.85],[2.2,-2.85],1.4],[[-3.95,2.1],[-3.95,-2.1],1.4]],wall:'#3a3640',roof:'#b86038'},   // obsidian and copper library
   'bld-e-healer':{s:1,turn:0,clear:[.6,.14,.5],lip:.34,out:[4.95,4.75],w:4.1,d:3.7,door:[-.88,1.02,2.7],room:[3.4,3.15,0],floors:1,wall:'#c8b48c',roof:'#a02424'},   // red-tiled healer's house
-  'bld-e-home':{s:1,turn:0,clear:[.3,.56,.38],lip:.36,out:[6,5.95],w:4.9,d:3.3,door:[2.08,.93,2.55],room:[4.2,2.85,0],floors:1,wall:'#a88468',roof:'#d8a83c'}};   // thatched cottage
+  'bld-e-home':{s:1,turn:0,clear:[.3,.56,.38],lip:.36,out:[6,5.95],w:4.9,d:3.3,door:[2.08,.93,2.55],room:[4.2,2.85,0],floors:1,wall:'#a88468',roof:'#d8a83c'},   // thatched cottage
+  'bld-t-library':{s:1,turn:0,clear:[0,0,0],lip:.35,out:[5.4,5.5],w:4.7,d:4.35,door:[2.65,.95,2.55],room:[4.25,3.9,0],floors:2,stairs:[[[-2.2,-3.15],[2.2,-3.15],1.4]],wall:'#cdbfa6',roof:'#2f8a76'},   // coral stone library with a lantern on its flat roof
+  'bld-t-inn':{s:1,turn:0,clear:[.5,.5,.33],lip:.3,out:[5.9,5.9],w:4.3,d:4,door:[.5,.95,2.55],room:[3.85,3.5,0],floors:2,stairs:[[[-2.2,-2.75],[2.2,-2.75],1.4]],wall:'#35617a',roof:'#6a4232'},   // inn under a ship's hull
+  'bld-t-smithy':{s:1,turn:0,clear:[0,0,0],lip:.28,out:[5.9,5.2],w:4.9,d:3.85,door:[.5,.95,2.6],room:[4.45,3.4,0],floors:1,wall:'#4a5a6a',roof:'#2f9a6e'},   // rock smithy with a copper roof
+  'bld-t-shop':{s:1,turn:0,clear:[.2,.5,.25],lip:.22,out:[5.3,5],w:4.5,d:3.75,door:[-2.56,.95,2.6],room:[4.05,3.25,0],floors:1,wall:'#4f9a8c',roof:'#e07a5a'},   // plank shop under a striped sail
+  'bld-t-bakery':{s:1,turn:0,clear:[0,0,0],lip:.62,out:[5,5],w:4.7,d:4.1,door:[0,.95,2.65],room:[4.25,3.65,0],floors:1,wall:'#c09a54',roof:'#e88a9a'},   // bakery under a scallop shell
+  'bld-t-healer':{s:1,turn:0,clear:[0,0,0],lip:.24,out:[5.5,4.6],w:4.9,d:3.4,door:[0,.95,2.55],room:[4.45,2.8,0],floors:1,wall:'#e4e2dc',roof:'#2a5aa6'},   // white healer's house with blue tiles
+  'bld-t-home':{s:1,turn:0,clear:[0,0,0],lip:.42,out:[5.3,4.9],w:4.4,d:3.6,door:[.46,.95,2.6],room:[3.95,3.1,0],floors:1,wall:'#b8964a',roof:'#c8a850'}};   // bamboo and pebble cottage
 export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 
@@ -79,13 +86,13 @@ export const LAYOUT={
     ['bld-e-bakery','bakery',1,'',-14.88,12.21,8.14,[[-8.5,10.33],[0,0]]],
     ['bld-e-healer','healer',1,'',5.34,-26.82,6.89,[[8.44,-20.77],[0,0]]],
     ['bld-e-home','home',1,'',-27.73,18.53,8.44,[[-22.27,12.38],[-23.88,6.51]]]],
-  t1:[['house-t2','library',1,'',3.14,15.77,3.34,[[1.99,10],[0,0]]],
-    ['house-t1','inn',1,'',15.58,-4.73,5.01,[[9.79,-2.88],[0,0]]],
-    ['house-t1','shop',0.96,'#ffd8b0',-12.46,-10.23,7.17,[[-7.83,-6.53],[0,0]]],
-    ['house-t1','bakery',0.94,'#ffb8a8',4.66,-15.35,5.99,[[3.04,-9.74],[0,0]]],
-    ['house-t1','smithy',0.96,'#b8c4d8',14.23,14.23,4.73,[[8.31,14.4],[9.79,-2.88]]],
-    ['house-t2','healer',0.9,'#c8f0e8',-11.54,-21.6,7.57,[[-6.27,-20.08],[0,0]]],
-    ['house-t1','home',0.92,'#e8f0a8',26.23,2.58,4.61,[[20.49,2.1],[1.99,10]]]],
+  t1:[['bld-t-library','library',1,'',0,17.7,3.14,[[-2.65,10.2],[0,0]]],
+    ['bld-t-smithy','smithy',1,'',16.08,-6.66,5.11,[[9.61,-3.44],[0,0]]],
+    ['bld-t-inn','inn',1,'',-15.05,-10.06,7.26,[[-8.2,-6.08],[0,0]]],
+    ['bld-t-shop','shop',1,'',-15.17,8.11,7.94,[[-7.97,10.02],[-2.65,10.2]]],
+    ['bld-t-bakery','bakery',1,'',5.23,-17.22,6.39,[[5.96,-10.26],[0,0]]],
+    ['bld-t-healer','healer',1,'',14.71,14.71,4.33,[[8.59,12.23],[0,0]]],
+    ['bld-t-home','home',1,'',28.16,2.77,4.21,[[21.88,-0.12],[-2.65,10.2]]]],
   l2:[['house-l1','library',1,'',6.25,15.09,3.53,[[3.9,9.42],[0,0]]],
     ['house-l1','inn',0.95,'#ffe0d0',15.81,3.15,4.52,[[10,1.99],[0,0]]],
     ['house-l2','healer',1,'',-2.98,-14.97,6.48,[[-1.99,-10],[0,0]]],
@@ -214,7 +221,7 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
   const floorPts=[];
   walls(H,s).forEach(([x,z,hw,a],i)=>{let geo;
     if(i)geo=new THREE.PlaneGeometry(hw*2,top).translate(0,top/2,0).rotateY(Math.PI);
-    else{const S=new THREE.Shape();S.moveTo(-hw,0);S.lineTo(hw,0);S.lineTo(hw,top);S.lineTo(-hw,top);S.lineTo(-hw,0);S.holes.push(arch(new THREE.Path(),W,T));geo=new THREE.ShapeGeometry(S,8);
+    else{const S=new THREE.Shape();S.moveTo(-hw,0);S.lineTo(hw,0);S.lineTo(hw,top);S.lineTo(-hw,top);S.lineTo(-hw,0);S.holes.push(arch(new THREE.Path(),W+.05,T+.05));geo=new THREE.ShapeGeometry(S,8);
       turn(geo)}   // seen from inside
     const f=geo.toNonIndexed().rotateY(a).translate(x,0,z0+z),fp=f.attributes.position,fu=f.attributes.uv;P.push(...fp.array);N.push(...f.attributes.normal.array);for(let k=0;k<fp.count;k++)U.push(i?fu.getX(k)*hw/2:fu.getX(k)/4,fp.getY(k)/top);
     const cs=Math.cos(a),sn=Math.sin(a);for(const u of[-hw,hw])floorPts.push([x+u*cs,z0+z-u*sn]);
@@ -227,7 +234,7 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
   const door=new THREE.Group();entrance(A,g,door,X,W,T,z0+rd-(H.deep||0),front-rd-z0+.12+(H.lip||0)+(H.deep||0),'#c08a58');
   // a low footing outside the walls, where a model does not reach the ground and the floor would show under it
   walls(H,s).forEach(([x,z,hw,a],i)=>{const strip=(l,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(r-l,.2).translate((l+r)/2,.06,.02).rotateY(a),A.mat(DARK));m.position.set(x,0,z0+z);door.add(m)};if(i){const c=Math.cos(a),n=Math.sin(a),inWay=u=>z-u*n>0&&Math.abs(x+u*c-X)<W+.02;let l=-hw,r=hw;while(l<r&&inWay(l))l+=.05;while(r>l&&inWay(r))r-=.05;if(r>l)strip(l,r)}else{strip(-hw,X-W-.1);strip(X+W+.1,hw)}});
-  if(H.gap){const S=new THREE.Shape([[X-W-.65,0],[X+W+.65,0],[X+W+.65,T+.8],[X-W-.65,T+.8]].map(p=>new THREE.Vector2(...p)));S.holes.push(arch(new THREE.Path(),W,T));const m=new THREE.Mesh(new THREE.ShapeGeometry(S,8),A.mat(H.wall));m.position.z=z0+rd+.02;door.add(m)}
+  if(H.gap){const S=new THREE.Shape([[X-W-.65,0],[X+W+.65,0],[X+W+.65,T+.8],[X-W-.65,T+.8]].map(p=>new THREE.Vector2(...p)));S.holes.push(arch(new THREE.Path(),W+.05,T+.05));const m=new THREE.Mesh(new THREE.ShapeGeometry(S,8),A.mat(H.wall));m.position.z=z0+rd+.02;door.add(m)}
   leaf(A,door,q);
   signPost(A,door,q);return{g,door}}
 // the sign: the same words on both sides of a board, on a post in front of the house
@@ -255,7 +262,7 @@ function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=
   const slab=(f,e=0)=>{const S=new THREE.Shape([[-rw-e,-rd-e],[rw+e,-rd-e],[rw+e,rd+e],[-rw-e,rd+e]].map(p=>new THREE.Vector2(p[0],-p[1])));if(f){const[a,b,m,n]=hole(f);S.holes.push(new THREE.Path([[a,m],[b,m],[b,n],[a,n]].map(p=>new THREE.Vector2(p[0],-p[1]))))}return new THREE.ShapeGeometry(S).rotateX(-Math.PI/2)};
   for(let k=0;k<H.floors;k++){const L=new THREE.Group(),skirt=new THREE.Group(),P=[],N=[],U=[],SP=[];L.position.y=k*STOREY;L.add(skirt);skirt.visible=false;
     const add=(geo,m,y,to)=>{const o=new THREE.Mesh(geo,m);o.position.y=y||0;o.receiveShadow=true;(to||L).add(o);return o};
-    walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W,T));
+    walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W+.05,T+.05));
       const geo=new THREE.ShapeGeometry(S,8);turn(geo);const f=geo.toNonIndexed().rotateY(a).translate(x,0,z),fp=f.attributes.position,fu=f.attributes.uv;P.push(...fp.array);N.push(...f.attributes.normal.array);for(let n=0;n<fp.count;n++)U.push(fu.getX(n)/4,fp.getY(n)/top);
       SP.push(new THREE.PlaneGeometry(hw*2+.2,top).translate(0,top/2,.1).rotateY(a).translate(x,0,z));
       // windows, evenly along the wall, but not over the door or the stairs
