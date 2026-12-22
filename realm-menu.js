@@ -7,6 +7,7 @@
      view(s,p): its HTML      sub(s,p): one line for the game menu
      dot(s,p): true when something waits there      tile:false keeps it out of the game menu
      side:true: a card on the right, and the world keeps running
+     own:true: no window; the 3D world itself shows it (the map, realm-map.js)
    Open one with rlMenuOpen(id), close with rlMenuClose().
    The world's top right corner shows rlTrackHTML(p) when that function exists.
    ============================================================ */
@@ -23,7 +24,7 @@ const RL_MENUS={
   arena:{n:'Arena',k:'KeyP',i:'<path d="M4 3l10.5 10.5M20 3L9.5 13.5M12.5 15.5l3-3M8.5 12.5l3 3M16 15l4.5 4.5M8 15l-4.5 4.5"/>',
     view:(s,p)=>rlArenaView(s,p),sub:(s,p)=>{if(!rlCfg().arena)return'Closed right now';const n=rlArenaLeft(s.id);return`${rlTier(rlArena(s.id).r).n} · ${n===Infinity?'battle classmates':rlPlural(n,'battle')+' left today'}`}},
   map:{n:'Map',k:'KeyM',i:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
-    view:(s,p)=>rlFlatMap(s,p),sub:(s,p)=>`${Object.keys(p.vis).length} of ${RL_NODES.length} places explored`}
+    own:true,view:(s,p)=>rlMapCard(s,p),sub:(s,p)=>`${Object.keys(p.vis).length} of ${RL_NODES.length} places explored`}
 };
 // a champion with an empty place that a spare piece would fit
 function rlGearWaits(p,id){const m=p.heroes[id];return!!m&&p.gear.some(g=>!rlOwner(p,g.i)&&RL_SLOTS.some((s,i)=>!m.g[i]&&s.fit.includes(g.s)))}
@@ -31,13 +32,18 @@ const rlMenuIcon=d=>`<svg class="rlm-i" viewBox="0 0 24 24" fill="none" stroke="
 const rlKeyName=k=>k.replace('Key','');
 const rlMenuOn=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]};
 // does the open window stop the world?
-const rlMenuPauses=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]&&!RL_MENUS[v].side};
+const rlMenuPauses=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]&&!RL_MENUS[v].side&&!RL_MENUS[v].own};
 
-/* the painted map, also inside the 3D world */
-function rlFlatMap(s,p){const R=rlUI(),f=R.flat;R.flat=true;try{return rlWorld(s,p)}finally{R.flat=f}}
+/* the map is the world from above; this is what the page adds to it: a card for the place the student picked */
+function rlMapPick(id){rlUI().pick=id&&RL_N[id]?id:null;render()}
+function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Town',battle:'Monster camp',elite:'Stronghold',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'};
+  if(!n)return`<div class="rlm-place"><p class="rl-kicker">Next step</p><h3>${esc(N.n)}</h3><p class="muted">${esc(N.d)}</p>${RL_N[N.at]?`<button class="btn" data-a="rlMapShow" data-v="${N.at}">Show the place</button>`:''}<p class="muted">Pick a place on the map to travel there.</p></div>`;
+  const vis=p.vis[n.id],open=rlNodeOpen(p,n.id),reg=RL_REG[n.reg],here=p.pos===n.id,way=open&&p.seen[n.id]&&rlPath(p,p.pos,n.id),done=p.clr[n.id]||p.chests[n.id]||p.shr[n.id];
+  return`<div class="rlm-place"><p class="rl-kicker">${vis?K[n.t]:'Not explored yet'}${vis&&done?' · done':''}</p><h3>${vis?esc(n.n):'Unknown place'}</h3><p class="muted">${esc(reg.n)}${n.lv?' · Level '+n.lv:''}</p>
+   ${n.id===N.at?`<p><b>${esc(N.n)}.</b> ${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">${here?'Go back to it':'Travel here'}</button>`:`<p class="muted">${!open?`Sealed. Defeat ${reg.req.map(id=>esc(RL_N[id].n)).join(' and ')} to open this land.`:'Walk closer to find the way there.'}</p>`}</div>`}
 
 function rlMenuOpen(id){const R=rlUI();if(R.b||id!=='menu'&&!RL_MENUS[id])return;if(id==='map'&&!rl3dOn())id='world';
-  Object.assign(R,{v:id,hero:null,modal:null,sum:null});if(id==='map'){R.pan=null;R.node=null}render()}
+  Object.assign(R,{v:id,hero:null,modal:null,sum:null});if(id==='map')R.pick=R.node=null;render()}
 function rlMenuClose(){const R=rlUI();Object.assign(R,{v:'world',hero:null,modal:null,sum:null});render()}
 
 /* ---------- what sits on the world ---------- */
@@ -58,14 +64,16 @@ function rlGameMenu(s,p){const pw=p.team.reduce((a,id)=>a+rlPower(rlHeroStats(p,
   <div class="rlm-tiles">${Object.keys(RL_MENUS).filter(id=>RL_MENUS[id].tile!==false&&(id!=='map'||rl3dOn())).map(id=>{const M=RL_MENUS[id];return`<button class="rlm-tile" data-a="rlMenu" data-v="${id}">${rlMenuIcon(M.i)}<span><b>${M.n}</b><span class="muted">${esc(M.sub?M.sub(s,p):'')}</span></span><kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`}).join('')}</div>
   <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button><button class="btn pri" data-a="rlMenuX">Back to the world</button></div>`}
 function rlMenuHTML(s,p){const v=rlUI().v,M=RL_MENUS[v];if(!M&&v!=='menu')return'';
+  const back=`<button class="rlm-b" data-a="rlMenu" data-v="menu" title="Back to the menu" aria-label="Back to the menu">${rlMenuIcon('<path d="M15 5l-7 7 7 7"/>')}</button>`,shut=`<button class="rlm-b" data-a="rlMenuX" title="Close (Esc)" aria-label="Close">${rlMenuIcon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`;
+  if(M&&M.own)return`<div class="rlm own"><header>${back}<h2>${rlMenuIcon(M.i)}${M.n}</h2>${shut}</header>${M.view(s,p)}</div>`;
   return`<div class="rlm${v==='menu'?' game':''}${M&&M.side?' side':''}">${M&&M.side?'':'<div class="rlm-back" data-a="rlMenuX"></div>'}<section class="rlm-win m-${v}" id="rlm-win" role="dialog" aria-modal="${!(M&&M.side)}" aria-label="${M?M.n:'Menu'}" tabindex="-1">
-   <header class="rlm-h">${M&&!M.side?`<button class="rlm-b" data-a="rlMenu" data-v="menu" title="Back to the menu" aria-label="Back to the menu">${rlMenuIcon('<path d="M15 5l-7 7 7 7"/>')}</button>`:''}<h2>${M?rlMenuIcon(M.i)+M.n:'Menu'}</h2>${M?rlPills(p):'<span></span>'}<button class="rlm-b" data-a="rlMenuX" title="Close (Esc)" aria-label="Close">${rlMenuIcon('<path d="M6 6l12 12M18 6L6 18"/>')}</button></header>
+   <header class="rlm-h">${M&&!M.side?back:''}<h2>${M?rlMenuIcon(M.i)+M.n:'Menu'}</h2>${M?rlPills(p):'<span></span>'}${shut}</header>
    <div class="rlm-body" id="rlm-body">${M?M.view(s,p):rlGameMenu(s,p)}</div></section></div>`}
 
 /* the whole Realm screen: the world, what sits on it, and the open window */
 function rlGame(s,p,note){const R=rlUI(),d3=rl3dOn();if(R.v!=='world'&&!rlMenuOn())R.v='world';if(R.v==='map'&&!d3)R.v='world';
   RLU.hud=rlHudHTML(s,p);
-  return`<div class="rl rl-game">${d3?rlWorld(s,p):`<div class="rlm-flat">${rlWorld(s,p)}</div>`}<div class="rlm-hud${rlMenuPauses()?' off':''}" id="rl-hud">${RLU.hud}</div>${rlMenuHTML(s,p)}${note?`<div class="rlm-note" role="status">${note}</div>`:''}${rlModal(s,p)}</div>`}
+  return`<div class="rl rl-game">${rlWorld(s,p)}<div class="rlm-hud${rlMenuPauses()||R.v==='map'?' off':''}" id="rl-hud">${RLU.hud}</div>${rlMenuHTML(s,p)}${note?`<div class="rlm-note" role="status">${note}</div>`:''}${rlModal(s,p)}</div>`}
 
 // after every redraw: stay where the student had scrolled to, and hand the keyboard to the window or back to the world
 function rlMenuMount(){const R=rlUI(),b=document.getElementById('rlm-body'),key=rlMenuOn()&&!R.b?R.v+(R.hero||''):'';
@@ -75,7 +83,7 @@ function rlMenuMount(){const R=rlUI(),b=document.getElementById('rlm-body'),key=
 /* ---------- keys ---------- */
 // true when the key did something. Also called by the world's own page, which has the keyboard while the student walks.
 function rlMenuKey(code){
-  if(ui.mode!=='student'||ui.sTab!=='realm'||!document.getElementById('rl-hud')||RLSC.on||RLU.travel)return false;const R=rlUI();
+  if(ui.mode!=='student'||ui.sTab!=='realm'||!document.getElementById('rl-hud')||RLSC.on)return false;const R=rlUI();
   if(R.modal){if(code!=='Escape')return false;R.modal=null;render();return true}
   if(document.querySelector('.modal'))return false;
   if(code==='Escape'){if(R.hero&&R.v==='heroes'){R.hero=null;render()}else if(rlMenuOn())rlMenuClose();else rlMenuOpen('menu');return true}
@@ -84,6 +92,8 @@ function rlMenuKey(code){
 addEventListener('keydown',e=>{const t=e.target;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(rlMenuKey(e.code))e.preventDefault()});
 
 Object.assign(REALM_ACTIONS,{
+  // move the map over a place and pick it
+  rlMapShow(d){try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
   rlMenu(d){rlMenuOpen(d.v)},
   rlMenuX(){rlMenuClose()},
   rlLeave(){rlUI().v='world';ui.sTab='card';render()}
@@ -92,9 +102,7 @@ Object.assign(REALM_ACTIONS,{
 (function(){const st=document.createElement('style');st.textContent=`
 /* the world's frame hangs on the page itself, under #app (z-index 1). While it shows, the rest of the site steps aside. */
 .rl3d-wrap{position:fixed;inset:0;z-index:0}
-body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rlm-flat,.rlm-hud,.rlm,.rlm-note,.rl-game>.scrim{visibility:visible}
-.rlm-flat{position:fixed;inset:0;z-index:43;overflow:auto;background:#0d2236;padding:64px 12px 12px;box-sizing:border-box}
-.rlm-flat .rl-map{height:calc(100dvh - 210px)}
+body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rl-no3d,.rlm-hud,.rlm,.rlm-note,.rl-game>.scrim{visibility:visible}
 .rlm-hud{position:fixed;inset:0;z-index:44;pointer-events:none}.rlm-hud.off{display:none}.rlm-hud button,.rlm-hud .rl-pill,.rlm-track{pointer-events:auto}
 .rlm-tl,.rlm-tr{position:absolute;top:10px;display:flex;gap:8px;align-items:center}.rlm-tl{left:12px}.rlm-tr{right:12px}
 .rlm-b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding:0 9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.86);color:#fff;font:700 14px/1 var(--body,system-ui);cursor:pointer}
@@ -115,7 +123,9 @@ body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rlm-
 .rlm.side{pointer-events:none;place-items:start end;padding-top:60px}.rlm.side .rlm-win{pointer-events:auto;width:min(360px,100%);height:auto}
 .rlm-h{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1);flex:none}.rlm-h h2{display:flex;align-items:center;gap:10px;font-size:26px;margin:0;margin-right:auto}.rlm-h .rl-res{flex-wrap:nowrap}
 .rlm-body{overflow:auto;overscroll-behavior:contain;padding:18px;display:flex;flex-direction:column;gap:14px;min-height:0;flex:1}
-.m-map .rlm-body{padding:0}.m-map .rl-world{flex:1;min-height:0;display:flex;flex-direction:column}.m-map .rl-map{flex:1;height:auto;min-height:0;border:0;border-radius:0}.m-map .rl-nextbar{margin:0;border-radius:0}
+.rlm.own{display:block;padding:0;pointer-events:none}.rlm.own header{position:absolute;left:12px;top:10px;display:flex;gap:8px;align-items:center;pointer-events:auto}.rlm.own h2{display:flex;align-items:center;gap:9px;height:40px;margin:0;padding:0 14px;font-size:22px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.86);box-sizing:border-box}
+.rlm-place{position:absolute;right:14px;top:10px;width:min(300px,calc(100% - 28px));box-sizing:border-box;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.92);display:flex;flex-direction:column;gap:8px;pointer-events:auto}.rlm-place p,.rlm-place h3{margin:0}.rlm-place .btn{align-self:flex-start}
+.rl-no3d{position:fixed;inset:0;z-index:43;display:grid;place-content:center;gap:10px;padding:80px 24px;text-align:center;background:#0d1a2a}.rl-no3d p{max-width:460px;margin:0 auto}
 .rlm-who{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.rlm-av{width:58px;height:58px;border-radius:14px;overflow:hidden;background:#2a2338;flex:none}.rlm-av svg{width:100%;height:auto;display:block}.rlm-name{display:flex;flex-direction:column;margin-right:auto}.rlm-name b{font-size:20px}.rlm-faces{display:flex;gap:10px}
 .rlm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .rlm-tile{position:relative;display:flex;flex-direction:column;gap:12px;align-items:flex-start;text-align:left;min-height:118px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,#2c2640,#1e1a2c);color:#fff;font:inherit;cursor:pointer}
@@ -123,6 +133,6 @@ body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rlm-
 .rlm-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .rlm-note{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:46;max-width:min(560px,90vw);padding:10px 16px;border-radius:12px;background:#17352c;border:1px solid #38d39f;color:#fff;font-weight:700;box-shadow:0 10px 30px -8px #000;pointer-events:none;animation:rlmNote 5s forwards!important}@keyframes rlmNote{0%{opacity:0}6%,88%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(pointer:coarse){.rlm-hud kbd,.rlm kbd,.rlm-team{display:none}}
-@media(max-width:700px){.rlm{padding:0}.rlm-win,.rlm-win.m-menu{width:100%;height:100%;border-radius:0;border:0}.rlm-tiles{grid-template-columns:1fr 1fr}.rlm-h .rl-res,.rlm-main b,.rlm-hud kbd{display:none}.rlm-tl{gap:6px;left:8px}.rlm-tr{gap:6px;right:8px;top:58px;flex-direction:column}.rlm-tr.place{display:none}.rlm-hud .rl-res{flex-wrap:nowrap;gap:5px}.rlm-hud .rl-pill{padding:0 8px;font-size:13px;gap:4px}.rlm-hud .rl-pill .muted{display:none}.rlm-body{padding:14px 12px}.rlm-track{top:160px}.m-summon .rlm-body{overflow-x:hidden}.rlm-team{display:none}}
+@media(max-width:700px){.rlm{padding:0}.rlm-win,.rlm-win.m-menu{width:100%;height:100%;border-radius:0;border:0}.rlm-tiles{grid-template-columns:1fr 1fr}.rlm-h .rl-res,.rlm-main b,.rlm-hud kbd{display:none}.rlm-tl{gap:6px;left:8px}.rlm-tr{gap:6px;right:8px;top:58px;flex-direction:column}.rlm-tr.place{display:none}.rlm-hud .rl-res{flex-wrap:nowrap;gap:5px}.rlm-hud .rl-pill{padding:0 8px;font-size:13px;gap:4px}.rlm-hud .rl-pill .muted{display:none}.rlm-body{padding:14px 12px}.rlm-track{top:160px}.m-summon .rlm-body{overflow-x:hidden}.rlm-team{display:none}.rlm-place{right:10px;left:10px;top:auto;bottom:10px;width:auto}}
 @media(max-height:500px){.rlm{padding:6px}.rlm-h{padding:6px 10px}.rlm-h h2{font-size:20px}.rlm-tiles{grid-template-columns:repeat(3,1fr)}.rlm-tile{min-height:0;padding:10px;flex-direction:row;align-items:center}.rlm-body{padding:10px;gap:10px}.rlm-win.m-menu{height:auto}.rlm .rl-team{grid-template-columns:repeat(4,minmax(0,120px))}}
 `;document.head.appendChild(st)})();
