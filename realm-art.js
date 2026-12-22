@@ -1,17 +1,8 @@
 "use strict";
 /* ================================================================
-   REALM ART: hero portraits reuse the student avatar art (same faces),
-   with fantasy outfits, headgear and held items layered on top.
+   REALM ART: the elements' signs, and the painted monsters that
+   have no 3D model yet.
    ================================================================ */
-const HITEM={};
-const RL_PAL={
-  fire:[['#8e2414','#e2703a','#ffd27a'],['#5a1a14','#c4452a','#ffb36b'],['#2b1a1a','#d24a2a','#f2c14e']],
-  water:[['#1b4a86','#5fb8ff','#d9f2ff'],['#123a5e','#3d8fd1','#bfe9ff'],['#20304f','#6ea0d8','#e8f4ff']],
-  wind:[['#285f35','#7bd88a','#e8d79a'],['#3d5a2a','#a5c96a','#f1e2b0'],['#1f4a3a','#5fbf9a','#d9f2c4']],
-  light:[['#e6dcc2','#c9a640','#fff6c9'],['#f4efe7','#d9b34a','#fffbe8'],['#d9cfb4','#b8902a','#fff3c4']],
-  dark:[['#2a1a44','#7a4ac9','#c9b3ff'],['#1c1428','#5a3a8a','#b08cff'],['#2e1830','#8a3a7a','#e0a8ff']]
-};
-const RL_STEEL=['#8f95a3','#c9ced8','#5d6270'];
 function rlGlyph(el,col,s){const k=s||1;return`<g transform="scale(${k})">${{
   fire:`<path d="M0 -9 C5 -4 7 0 5 4 C4 7 1 9 0 9 C-1 9 -4 7 -5 4 C-7 0 -3 -2 -2 -6 C-1 -3 0 -2 1 -2 C2 -4 1 -7 0 -9Z" fill="${col}"/>`,
   water:`<path d="M0 -9 C4 -3 7 1 7 4 C7 7.5 4 9.5 0 9.5 C-4 9.5 -7 7.5 -7 4 C-7 1 -4 -3 0 -9Z" fill="${col}"/>`,
@@ -19,64 +10,6 @@ function rlGlyph(el,col,s){const k=s||1;return`<g transform="scale(${k})">${{
   light:`<circle r="4.2" fill="${col}"/>${[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return`<path d="M${(6*Math.cos(a)).toFixed(1)} ${(6*Math.sin(a)).toFixed(1)} L${(9*Math.cos(a)).toFixed(1)} ${(9*Math.sin(a)).toFixed(1)}" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`}).join('')}`,
   dark:`<path d="M3 -9 A9 9 0 1 0 8 5 A7 7 0 1 1 3 -9Z" fill="${col}"/>`
  }[el]||''}</g>`}
-/* hero outfits (called from the avatar's topSVG for kinds starting with rl_) */
-function rlTopSVG(d,u){
-  if(!d.k||d.k.slice(0,3)!=='rl_')return'';
-  const B='M22 220 C22 178 56 162 100 162 C144 162 178 178 178 220Z',c1=d.c1,c2=d.c2,c3=d.c3,dk=shade(c1,-.35);
-  switch(d.k){
-   case'rl_robe':return`<path d="${B}" fill="${c1}"/><path d="M52 186 L150 214 L148 224 L48 197Z" fill="${c2}" opacity=".9"/><path d="M80 163 L100 202 L120 163" fill="none" stroke="${c2}" stroke-width="7" stroke-linejoin="round"/><path d="M80 163 L100 202 L120 163" fill="none" stroke="${c3}" stroke-width="1.5" stroke-linejoin="round"/><path d="M76 168 Q100 182 124 168 L120 158 Q100 170 80 158Z" fill="${c2}"/><circle cx="100" cy="210" r="5" fill="${c3}"/><path d="M40 210 Q46 190 58 182 M160 210 Q154 190 142 182" stroke="${dk}" stroke-width="2" fill="none" opacity=".6"/>`;
-   case'rl_armor':return`<defs><linearGradient id="${u}am" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${RL_STEEL[1]}"/><stop offset=".5" stop-color="${RL_STEEL[0]}"/><stop offset="1" stop-color="${RL_STEEL[2]}"/></linearGradient></defs><path d="${B}" fill="url(#${u}am)"/><path d="M64 178 Q100 166 136 178 L132 224 L68 224Z" fill="${c1}" stroke="${RL_STEEL[2]}" stroke-width="2"/><path d="M100 172 L100 224" stroke="${shade(c1,.25)}" stroke-width="2"/><g transform="translate(100 198)">${rlGlyph(d.el,c3,1.1)}</g><ellipse cx="46" cy="186" rx="27" ry="16" transform="rotate(-20 46 186)" fill="url(#${u}am)" stroke="${c2}" stroke-width="3"/><ellipse cx="154" cy="186" rx="27" ry="16" transform="rotate(20 154 186)" fill="url(#${u}am)" stroke="${c2}" stroke-width="3"/><circle cx="36" cy="182" r="2" fill="${c3}"/><circle cx="164" cy="182" r="2" fill="${c3}"/><path d="M80 164 Q100 175 120 164 L118 173 Q100 184 82 173Z" fill="${RL_STEEL[2]}"/>`;
-   case'rl_cloak':return`<path d="${B}" fill="${c2}"/><path d="${B}" fill="#000" opacity=".45"/><path d="M22 224 C22 182 50 166 86 160 L94 224Z" fill="${c1}"/><path d="M178 224 C178 182 150 166 114 160 L106 224Z" fill="${c1}"/><path d="M58 174 Q100 150 142 174 Q100 168 58 174Z" fill="${shade(c1,.15)}"/><path d="M34 214 Q40 190 58 178 M166 214 Q160 190 142 178" stroke="${dk}" stroke-width="2.5" fill="none" opacity=".7"/><circle cx="100" cy="171" r="7" fill="${c3}"/><g transform="translate(100 171)">${rlGlyph(d.el,shade(c1,-.2),.6)}</g>`;
-   case'rl_vest':return`<path d="${B}" fill="${c2}"/><path d="M56 178 Q78 166 92 168 L94 224 L52 224Z" fill="${c1}"/><path d="M144 178 Q122 166 108 168 L106 224 L148 224Z" fill="${c1}"/><path d="M60 182 L142 218" stroke="${c3}" stroke-width="6"/><rect x="94" y="196" width="12" height="10" rx="2" fill="${c3}" stroke="${dk}"/><path d="M84 164 Q100 176 116 164" fill="none" stroke="${shade(c2,.25)}" stroke-width="4"/>`;
-   case'rl_coat':return`<path d="${B}" fill="${c1}"/><path d="M88 163 L100 192 L112 163Z" fill="#ece6dc"/><path d="M96 170 L104 170 L102 188 L100 192 L98 188Z" fill="${c3}"/><path d="M84 163 L98 198 L90 224 L76 224 L72 182Z" fill="${c2}"/><path d="M116 163 L102 198 L110 224 L124 224 L128 182Z" fill="${c2}"/><circle cx="114" cy="204" r="2.4" fill="${c3}"/><circle cx="114" cy="214" r="2.4" fill="${c3}"/><path d="M48 206 Q54 190 64 182 M152 206 Q146 190 136 182" stroke="${dk}" stroke-width="2" fill="none" opacity=".6"/>`;
-   case'rl_tunic':return`<path d="${B}" fill="${c1}"/><path d="M88 163 L100 186 L112 163" fill="${shade(c1,-.25)}"/><path d="M92 168 L108 172 M91 174 L107 178 M93 180 L105 182" stroke="${c3}" stroke-width="1.6"/><rect x="40" y="204" width="120" height="7" fill="${c3}" opacity=".9"/><rect x="94" y="202" width="12" height="11" rx="2" fill="${c2}" stroke="${dk}"/><path d="M78 164 Q100 178 122 164" fill="none" stroke="${c2}" stroke-width="4"/>`;
-  }
-  return'';
-}
-function rlHeadSVG(d){
-  if(!d.k||d.k.slice(0,3)!=='rl_')return'';
-  const c=d.c,a=d.a,dk=shade(c,-.35);
-  switch(d.k){
-   case'rl_hood':return`<path d="M52 146 Q40 54 100 38 Q160 54 148 146 Q142 160 128 164 Q138 124 130 94 Q122 66 100 64 Q78 66 70 94 Q62 124 72 164 Q58 160 52 146Z" fill="${c}"/><path d="M128 164 Q138 124 130 94 Q122 66 100 64 Q78 66 70 94 Q62 124 72 164" fill="none" stroke="${dk}" stroke-width="4" opacity=".8"/><path d="M60 70 Q80 46 100 44" stroke="#fff" stroke-opacity=".14" stroke-width="3" fill="none"/>`;
-   case'rl_helm':return`<path d="M96 50 Q102 18 126 22 Q112 32 106 50Z" fill="${a}"/><path d="M62 106 Q58 50 100 47 Q142 50 138 106 L132 126 Q125 114 125 98 Q123 74 100 72 Q77 74 75 98 Q75 114 68 126Z" fill="${c}" stroke="${dk}" stroke-width="2"/><path d="M64 86 Q100 70 136 86" stroke="${a}" stroke-width="4" fill="none"/><path d="M76 60 Q92 52 104 52" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-   case'rl_circlet':return`<path d="M64 85 Q100 73 136 85" stroke="${c}" stroke-width="3.6" fill="none"/><path d="M100 70 L105 77 L100 84 L95 77Z" fill="${a}" stroke="${c}" stroke-width="1.5"/>`;
-   case'rl_feather':return`<path d="M118 60 Q140 30 156 14 Q150 38 128 62Z" fill="${a}"/><path d="M120 58 L152 20" stroke="${shade(a,-.3)}" stroke-width="1.2"/><path d="M64 74 Q66 46 100 44 Q134 46 136 74Z" fill="${c}"/><ellipse cx="100" cy="75" rx="46" ry="8" fill="${dk}"/><path d="M66 66 Q100 58 134 66" stroke="${a}" stroke-width="4" fill="none"/>`;
-   case'rl_tiara':return`<path d="M72 76 L80 60 L88 70 L100 50 L112 70 L120 60 L128 76 Q100 68 72 76Z" fill="${c}" stroke="${shade(c,-.3)}" stroke-width="1.2"/><circle cx="100" cy="62" r="3.2" fill="${a}"/><circle cx="80" cy="66" r="2" fill="${a}"/><circle cx="120" cy="66" r="2" fill="${a}"/>`;
-   case'rl_witch':return`<path d="M60 74 L112 0 L140 74Z" fill="${c}"/><path d="M112 0 L140 74 L118 74Z" fill="#000" opacity=".2"/><ellipse cx="100" cy="74" rx="56" ry="10" fill="${c}"/><ellipse cx="100" cy="74" rx="56" ry="10" fill="#000" opacity=".2"/><path d="M66 66 Q100 58 134 66 L134 72 Q100 64 66 72Z" fill="${a}"/>`;
-   case'rl_antlers':return`<path d="M76 70 Q60 52 64 30 M68 46 Q56 42 52 30 M124 70 Q140 52 136 30 M132 46 Q144 42 148 30" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M64 70 Q100 58 136 70" stroke="${a}" stroke-width="5" fill="none"/>`;
-  }
-  return'';
-}
-/* register each hero's outfit and headgear as hidden avatar items */
-RL_HEROES.forEach((h,i)=>{
-  const P=RL_PAL[h.el][i%3],steel=h.o==='armor';
-  HITEM['hx-t-'+h.id]={slot:'top',d:{k:'rl_'+h.o,c1:steel?P[0]:P[0],c2:P[1],c3:P[2],el:h.el}};
-  if(h.hg)HITEM['hx-h-'+h.id]={slot:'head',d:{k:'rl_'+h.hg,c:h.hg==='helm'?RL_STEEL[0]:h.hg==='tiara'||h.hg==='circlet'?'#e0b100':h.hg==='antlers'?'#6b4423':P[0],a:h.hg==='helm'?P[1]:P[2]}};
-});
-function rlLook(h){const k=h.lk;return{skin:k[0],hair:k[1],hairc:k[2],face:k[3],shape:k[4],eyes:k[5],eyec:k[6],brows:k[7],nose:k[8],det:k[9],top:'hx-t-'+h.id,head:h.hg?'hx-h-'+h.id:'head-none',acc:'acc-none',pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie'}}
-function rlItemSVG(it,el,skin,u){
-  const E=RL_EL[el],g=`filter="url(#${u}gw)"`;
-  const hand=(x,y)=>`<circle cx="${x}" cy="${y}" r="8" fill="${skin}" stroke="#1b1416" stroke-width="1.4"/><path d="M${x-5} ${y-2} H${x+5} M${x-5} ${y+2} H${x+5}" stroke="${shade(skin,-.35)}" stroke-width="1"/>`;
-  switch(it){
-   case'staff':return`<path d="M178 224 L160 70" stroke="#5a3a1e" stroke-width="7" stroke-linecap="round"/><path d="M176 220 L159 74" stroke="#9a6a3a" stroke-width="2" stroke-linecap="round"/><path d="M150 72 Q160 50 170 72 Q160 64 150 72Z" fill="#5a3a1e"/><circle class="rl-glow" cx="160" cy="56" r="11" fill="${E.c}" ${g}/><circle cx="157" cy="53" r="4" fill="#fff" opacity=".8"/>${hand(169,160)}`;
-   case'orb':return`<defs><radialGradient id="${u}ob" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="${E.l}"/><stop offset=".75" stop-color="${E.c}"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><g class="rl-float"><circle cx="164" cy="138" r="18" fill="url(#${u}ob)" ${g}/><ellipse class="rl-spin" cx="164" cy="138" rx="26" ry="8" fill="none" stroke="${E.l}" stroke-width="1.6" opacity=".8" style="transform-origin:164px 138px"/></g>${hand(162,170)}`;
-   case'book':return`<g class="rl-float"><path d="M134 146 L162 152 L162 182 L134 176Z" fill="#f4efe7" stroke="${E.d}" stroke-width="2"/><path d="M190 146 L162 152 L162 182 L190 176Z" fill="#ece4d6" stroke="${E.d}" stroke-width="2"/><path d="M140 156 L156 159 M140 162 L156 165 M140 168 L152 170 M168 159 L184 156 M168 165 L184 162" stroke="${E.c}" stroke-width="1.6"/><path d="M134 176 L162 182 L190 176 L190 180 L162 186 L134 180Z" fill="${E.d}"/><circle cx="162" cy="140" r="10" fill="${E.c}" opacity=".35" ${g}/><g transform="translate(176 170)">${rlGlyph(el,E.c,.5)}</g></g>`;
-   case'shield':return`<path d="M134 142 L182 142 L182 176 Q182 204 158 220 Q134 204 134 176Z" fill="${E.d}" stroke="${RL_STEEL[1]}" stroke-width="4"/><path d="M140 148 L176 148 L176 176 Q176 198 158 212 Q140 198 140 176Z" fill="${E.c}" opacity=".85"/><g transform="translate(158 176)">${rlGlyph(el,'#fff',1.2)}</g><path d="M142 150 L150 150" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>`;
-   case'lantern':return`<path d="M168 92 L168 118" stroke="#3a3545" stroke-width="2.5"/><path d="M160 92 Q168 84 176 92" fill="none" stroke="#3a3545" stroke-width="3"/><g class="rl-float"><circle cx="168" cy="140" r="22" fill="${E.c}" opacity=".25" ${g}/><path d="M156 120 L180 120 L184 128 L152 128Z" fill="#3a3545"/><rect x="155" y="128" width="26" height="26" rx="3" fill="${E.l}" stroke="#3a3545" stroke-width="3"/><path d="M168 128 V154 M155 141 H181" stroke="#3a3545" stroke-width="2"/><circle class="rl-glow" cx="168" cy="141" r="6" fill="#fff"/><path d="M152 154 L184 154 L180 160 L156 160Z" fill="#3a3545"/></g>`;
-   case'lute':return`<path d="M150 170 L190 104" stroke="#5a3a1e" stroke-width="6" stroke-linecap="round"/><path d="M186 100 L196 92" stroke="#3a2412" stroke-width="7" stroke-linecap="round"/><ellipse cx="146" cy="186" rx="22" ry="28" transform="rotate(32 146 186)" fill="#b5762f" stroke="#5a3a1e" stroke-width="3"/><circle cx="148" cy="182" r="6" fill="#3a2412"/><path d="M140 196 L188 106 M144 198 L191 108" stroke="#f1e2b0" stroke-width=".8"/><circle cx="134" cy="200" r="10" fill="${E.c}" opacity=".3" ${g}/>${hand(170,150)}`;
-   case'quill':return`<path d="M146 214 L186 70" stroke="#3a3545" stroke-width="2"/><path d="M186 70 Q204 110 168 170 Q160 186 152 196 Q158 150 170 118 Q178 92 186 70Z" fill="${E.c}"/><path d="M186 70 Q164 108 156 150 Q154 170 152 196 Q148 160 156 128 Q166 96 186 70Z" fill="${E.l}" opacity=".8"/><path d="M144 208 L150 214 L146 222Z" fill="#1b1416"/><circle cx="182" cy="86" r="10" fill="${E.l}" opacity=".35" ${g}/>${hand(158,176)}`;
-   case'banner':return`<path d="M174 224 L174 62" stroke="#5a3a1e" stroke-width="5" stroke-linecap="round"/><circle cx="174" cy="58" r="5" fill="#e0b100"/><path class="rl-wave" d="M176 66 Q192 70 200 66 L200 112 Q190 116 176 112Z" fill="${E.c}" stroke="${E.d}" stroke-width="2"/><g transform="translate(188 89)">${rlGlyph(el,'#fff',.7)}</g>${hand(172,160)}`;
-  }
-  return'';
-}
-/* full hero portrait */
-function rlHeroSVG(id,opt){
-  const h=RL_H[id];if(!h)return'';const o=opt||{},u='hr'+(++_n),E=RL_EL[h.el],look=rlLook(h);
-  const av=personSVG(look,true).replace('<svg class="av"','<svg class="av" x="0" y="0" width="200" height="220"');
-  const motes=o.motes===false?'':[[30,60,3,0],[48,150,2.2,1.2],[176,40,2.6,.6],[26,110,1.8,2],[184,190,2,1.6],[70,30,1.6,2.6]].map(m=>`<circle class="rl-mote" cx="${m[0]}" cy="${m[1]}" r="${m[2]}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
-  return`<svg class="rl-port" viewBox="0 0 200 220" role="img" aria-label="${esc(h.n)}"><defs><radialGradient id="${u}bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${E.l}" stop-opacity=".55"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient><filter id="${u}gw" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<rect width="200" height="220" fill="#0f0d14"/><rect width="200" height="220" fill="url(#${u}bg)"/><g opacity=".22" stroke="${E.l}" fill="none"><circle cx="100" cy="100" r="78" stroke-width="1.2"/><circle cx="100" cy="100" r="66" stroke-width=".8" stroke-dasharray="3 5"/></g>${motes}${av}${rlItemSVG(h.it,h.el,SKINS[h.lk[0]]||SKINS[3],u)}</svg>`;
-}
 /* ---------- monsters ---------- */
 const RL_MPAL={fire:['#c4452a','#ffb36b','#5a1a14'],water:['#2f78c4','#9fd6ff','#12305a'],wind:['#4f9a5a','#c4f0a5','#1f4a2a'],light:['#e8d79a','#fffbe8','#9a7a20'],dark:['#5a3a8a','#c9b3ff','#1c1030']};
 function rlMonSVG(type,el,boss,opt){

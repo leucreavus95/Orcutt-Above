@@ -8,10 +8,10 @@
 
 /* ---------- who is who ---------- */
 Object.assign(RL_CAST,{
-  marta:{n:'Marta',r:'Keeper of the forge',eq:{skin:5,hair:8,hairc:4,eyes:0,face:1,brows:2,nose:2,head:'head-none',acc:'acc-none',top:'top-overalls'}},
-  tobi:{n:'Tobi',r:'Apprentice smith',eq:{skin:3,hair:6,hairc:7,eyes:1,face:3,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-denim'}},
-  driver:{n:'Ines',r:'Wagon driver',eq:{skin:4,hair:12,hairc:1,eyes:2,face:0,brows:0,nose:1,head:'head-none',acc:'acc-none',top:'top-tee'}},
-  smith:{n:'Gus',r:'Oldest smith of Smolder',eq:{skin:1,hair:3,hairc:9,eyes:0,face:2,brows:3,nose:3,head:'head-none',acc:'acc-none',top:'top-overalls'}}});
+  marta:{n:'Marta',r:'Keeper of the forge',g:'f'},
+  tobi:{n:'Tobi',r:'Apprentice smith',g:'m'},
+  driver:{n:'Ines',r:'Wagon driver',g:'f'},
+  smith:{n:'Gus',r:'Oldest smith of Smolder',g:'m',old:1}});
 Object.assign(RL_TALK,{
  cold:[['tobi','Is it out? The fire, is it out? They took the forge fire of Smolder. It burned for three hundred years.'],['dot','Who steals a fire?'],['tobi','Somebody who is cold, I suppose. Marta will know. She keeps the forge in Smolder Camp.']],
  marta:[['marta','So you are the Keeper. Tobi says you kicked a fire barrel into a pack of imps. Good. We will get along.'],['marta','They carry our fire down into the Magma Forge, one ember at a time. Something is being built down there.'],['dot','Built? Or written?'],['marta','Same thing here. We hammer our stories into iron. The oldest one, The Mountain That Kept Its Promise, is missing its last page.'],['marta','My coal wagons never came up Ashfall Road. No coal, no forge. Start there.']],
@@ -115,7 +115,7 @@ Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhid
 Object.assign(RL_SIDE,{
  flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:180,gems:40},open:(p,st)=>!!st.flags.met_marta},
  duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:200,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
-RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n});
+RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n});
   add('marta',RL_SMOLDER[0],'npc',{...N('marta'),hot:!!(M&&M.talk==='marta')||!!(st.side.flame||{}).s&&!(st.side.flame||{}).done});
   if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),hot:rlSideOpen(p,'duel')});
   if(rlSideOpen(p,'flame'))add('flame',[RL_N.e5.x+14,RL_N.e5.y+16],'flame',{on:(st.side.flame||{}).s?1:0,to:RL_SMOLDER[0]})});

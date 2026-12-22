@@ -161,9 +161,6 @@ const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,can:null,svg:{},p
 function rl3dCan(){if(RL3.can==null){try{const c=document.createElement('canvas');RL3.can=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){RL3.can=false}}return RL3.can}
 const rl3dOn=()=>rl3dCan();
 const rl3dSvg=(k,f)=>RL3.svg[k]||(RL3.svg[k]=f());
-// a creature's look for the 3D world: a picture of its 3D model (the world swaps in the model itself), else its drawing
-function rl3dHero(id,lv){if(RL_CARD3D.has(id))return{img:rlPic3d(id,crStage(lv))};if(typeof RL_ART!=='undefined'&&RL_ART[id]){const F=RL_ART[id].f[crStage(lv)];if(F&&F.src)return{img:F.src}}
-  return{svg:rl3dSvg('h'+id+lv,()=>typeof rlHeroBody==='function'&&!(typeof RL_ART!=='undefined'&&RL_ART[id])?rlHeroBody(id,lv):rlHeroSVG(id,{motes:false}))}}
 const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',s:'#b7c6d6',a:'#d8c8a0'};
 function rl3dData(){
   const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
@@ -175,7 +172,7 @@ function rl3dData(){
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
   const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
-    npc:rl3dHero('cinder',1),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
+    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
     me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;

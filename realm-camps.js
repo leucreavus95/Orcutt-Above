@@ -6,10 +6,10 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221156';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221156';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221156';
-import {shelvesOf} from './realm-shelves.js?v=202612221156';
+import {doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221235';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221235';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221235';
+import {shelvesOf} from './realm-shelves.js?v=202612221235';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -215,7 +215,7 @@ export function makeCamps(A,spots){
     c.cage=c.k.cage;const cg=new THREE.Group();cg.position.set(c.cage[0],0,c.cage[1]);cg.add(G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,.08,0),G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,2.5,0));
     for(let i=0;i<=6;i++)for(const z of[-1.05,1.05])if(!(z>0&&i>1&&i<5))cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),-1.25+i*.416,1.3,z));for(const x of[-1.25,1.25])for(let i=1;i<5;i++)cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),x,1.3,-1.05+i*.42));
     c.cdoor=new THREE.Group();c.cdoor.position.set(-.62,0,1.05);for(let i=0;i<4;i++)c.cdoor.add(G(new THREE.CylinderGeometry(.05,.05,2.3,5),mat('#5a5a62'),i*.4,1.3,0));cg.add(c.cdoor);g.add(cg);A.solidB(...at(c,...c.cage),2.7,2.3,c.rot);
-    c.who=A.person('c-camp-'+c.id,D.who);scene.add(c.who);
+    c.who=A.person(D.who);scene.add(c.who);
     c.chest=A.chestModel(1.2);c.chest.position.set(c.k.chest[0],0,c.k.chest[1]);g.add(c.chest);c.glow=A.chestGlow();c.glow.position.copy(c.chest.position);c.glow.position.y=.06;g.add(c.glow);A.solidC(...at(c,...c.k.chest),.7);
     // the horn tower and its lamp
     if(D.tower){const[tx,tz]=c.tower=c.k.tower,t=new THREE.Group();buildTower(A,c.id,c.tower,g);t.position.set(tx,0,tz);
@@ -245,13 +245,13 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   // most places in the story are a short walk from a node; real: out in the open, at its true place on the map
   const whereIs=s=>(s.real?A.W2:A.spotAt)(s.x,s.y);
   function makeThing(s){const[x,z]=whereIs(s),y=A.heightAt(x,z),g=new THREE.Group(),T={s,x,z,g,solids:[],r:1.7};g.position.set(x,y,z);scene.add(g);
-    if(s.kind==='npc'){g.add(A.person('c-'+s.id,s.svg));const L=sign(s.label,'','#ffd96a',2.6);L.position.y=2.6;g.add(L);T.r=2.3;T.solids.push(A.solidC(x,z,.4))}
+    if(s.kind==='npc'){g.add(A.person(s.who));const L=sign(s.label,'','#ffd96a',2.6);L.position.y=2.6;g.add(L);T.r=2.3;T.solids.push(A.solidC(x,z,.4))}
     else if(s.kind==='mon'){const c=A.cutout('m-'+s.mon.id+s.mon.el,s.svg,s.big?2:1.4);A.enemyModel(c,s.mon,s.big?2:1.4,'g');g.add(c);T.mon=c}
     else if(s.kind==='void'){const d=new THREE.Mesh(new THREE.CircleGeometry(3.6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));d.position.y=.12;g.add(d);T.puffs=[];for(let i=0;i<14;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:VOID,transparent:true,depthWrite:false,opacity:.9})),a=i/14*6.28;q.position.set(Math.sin(a)*2.9,1+Math.random(),Math.cos(a)*2.9);q.scale.setScalar(2.6+Math.random()*1.6);g.add(q);T.puffs.push(q)}T.r=4.7;T.solids.push(A.solidC(x,z,3.6))}
     else if(s.kind==='print'){const dir=s.to?Math.atan2(s.to[0]-s.x,s.to[1]-s.y):0;for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.2,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f4ecd8',transparent:true,opacity:.85,depthWrite:false}));p.scale.set(.7,1,1.3);p.rotation.y=dir;const f=i*.75-.6,sd=i%2?.24:-.24;p.position.set(Math.sin(dir)*f+Math.cos(dir)*sd,.1,Math.cos(dir)*f-Math.sin(dir)*sd);p.position.y=A.heightAt(x+p.position.x,z+p.position.z)-y+.1;g.add(p)}}
     else if(s.kind==='cellar'){const f=G(new THREE.BoxGeometry(2,.3,1.6),mat('#6a6a66'),0,.16,0),d=G(new THREE.BoxGeometry(1.6,.12,1.25),wood,0,.36,0);d.rotation.x=.08;g.add(f,d);T.r=2;T.solids.push(A.solidB(x,z,1.8,1.4,0))}
     else if(s.kind==='flame'){T.r=0;g.add(G(new THREE.CylinderGeometry(.5,.34,.35,10),dark,0,1.05,0),G(new THREE.CylinderGeometry(.14,.22,.9,7),dark,0,.45,0));const f=flame();f.position.y=1.15;g.add(f);T.solids.push(A.solidC(x,z,.45));const L=sign('A flame that never dies','','#ffd96a',3);L.position.y=3;g.add(L)}
-    else if(s.kind==='fold'){T.r=0;const F=A.person('c-fold',A.data().story.camps.g2.who);F.position.set(5,A.heightAt(x+5,z+1)-y,1);g.add(F);const L=sign('Hazel’s fold','','#ffd96a',3);L.position.set(0,3.4,0);g.add(L);
+    else if(s.kind==='fold'){T.r=0;const F=A.person(A.data().story.camps.g2.who);F.position.set(5,A.heightAt(x+5,z+1)-y,1);g.add(F);const L=sign('Hazel’s fold','','#ffd96a',3);L.position.set(0,3.4,0);g.add(L);
       for(let i=0;i<14;i++){const a=i/14*6.28+.2;if(Math.abs(wrap(a-1.6))<.35)continue;const p=G(new THREE.BoxGeometry(1.9,.14,.1),wood,Math.sin(a)*4.4,.75,Math.cos(a)*4.4);p.position.y+=A.heightAt(x+p.position.x,z+p.position.z)-y;p.rotation.y=a;g.add(p);const q=G(new THREE.CylinderGeometry(.08,.08,1.1,5),dark,Math.sin(a+.22)*4.4,.5,Math.cos(a+.22)*4.4);q.position.y+=A.heightAt(x+q.position.x,z+q.position.z)-y;g.add(q);T.solids.push(A.solidB(x+Math.sin(a)*4.4,z+Math.cos(a)*4.4,2,.25,a))}
       T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),body=G(new THREE.IcosahedronGeometry(.55,1),mat('#f1ede2',{flatShading:true}),0,.75,0);body.scale.set(.85,.8,1.15);const head=new THREE.Group();head.position.set(0,.85,.62);head.add(G(new THREE.SphereGeometry(.24,8,6),mat('#3a3436'),0,0,.1));q.add(body,head);
         for(const[a,b]of[[-.25,-.3],[.25,-.3],[-.25,.3],[.25,.3]])q.add(G(new THREE.CylinderGeometry(.07,.06,.5,5),mat('#3a3436'),a,.25,b));
@@ -286,7 +286,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     for(const[k,T]of things)if(!want.has(k)){if(T.on)met.add(T.s.id);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
     for(const[k,s]of want)if(!things.has(k)){const T=makeThing(s);T.on=s.kind==='npc'&&met.has(s.id);things.set(k,T)}
     // people the student freed come to live in the village
-    S.npc.forEach(q=>{const k='free-'+q.k;if(things.has(k))return;const n=A.NODE.g0;things.set(k,makeThing({id:k,kind:'npc',svg:q.svg,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:22),y:n.y+(q.k==='miller'?14:-14)}))});
+    S.npc.forEach(q=>{const k='free-'+q.k;if(things.has(k))return;const n=A.NODE.g0;things.set(k,makeThing({id:k,kind:'npc',who:q.who,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:22),y:n.y+(q.k==='miller'?14:-14)}))});
     for(const k of[...things.keys()])if(k.startsWith('free-')&&!S.npc.some(q=>'free-'+q.k===k)){const T=things.get(k);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}}
 
   /* ---------- the marker for the next step ---------- */
