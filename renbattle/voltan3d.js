@@ -8,9 +8,7 @@ import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
 // the moment each skill lands (seconds into the move) and where the move is over; after: how fast it plays from there.
-// home_...: the way home after a blow, for a short and a long run. realm-arenafx.js (voltHome) moves him along with it
-export const VOLTAN={slash:{beat:.44,end:1.2,after:1},bolt:{beat:.92,end:1.7,after:1},ward:{beat:1.36,end:2.1,after:1},hit:{end:.85},down:{end:2.2},
-  home_fist1:{end:3.05},home_fist2:{end:3.05},home_storm1:{end:3.05},home_storm2:{end:3.05}};
+export const VOLTAN={slash:{beat:.44,end:1.2,after:1},bolt:{beat:.92,end:1.7,after:1},ward:{beat:1.36,end:2.1,after:1},hit:{end:.85},down:{end:2.2}};
 const CLIP={slash:'fist',bolt:'chain',ward:'storm'};
 // the striking plate of each gauntlet, seen from its hand bone, on each stage
 const PLATE=[[[0.0445,0.1068,-0.0214],[0.0464,0.1049,0.0261]],[[0.0089,0.0836,-0.0633],[-0.0289,-0.0089,-0.1008]],[[0.0302,0.0701,-0.081],[0.0871,0.068,-0.0138]]];

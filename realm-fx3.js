@@ -91,7 +91,13 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   "wave-gust":[400,232,16,5,-1.35,-0.6,1.35,0.966],
   "wave-sound":[400,232,16,5,-1.35,-0.6,1.35,0.966],
   "wave-toxic":[400,232,16,5,-1.35,-0.6,1.35,0.966],
-  "wave-volt":[400,232,16,5,-1.35,-0.6,1.35,0.966]};
+  "wave-volt":[400,232,16,5,-1.35,-0.6,1.35,0.966],
+  // Solenne's fire, filmed from her own arena page (solenne-3d/game/tools/bake.js)
+  "sol-arrow":[264,72,1,1,-0.06,-0.12,0.82,0.12],
+  "sol-bird":[448,328,16,4,-0.56,-0.3,0.56,0.52],
+  "sol-plume":[96,96,1,1,-0.5,-0.5,0.5,0.5],
+  "sol-ring":[336,160,12,6,-1.05,-0.5,1.05,0.5],
+  "sol-sun":[224,224,12,9,-1,-1,1,1]};
 const fx3Src=n=>'art/fx3-'+n+'.webp';
 // older names that other effects still ask for
 const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
@@ -116,6 +122,7 @@ function fx3Rise(n,p,m,{life=2,up=.2,down=.4,delay=0,floor=false,onUp,d=1,wide=1
 const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','current','current-back'],moth:['puff','slash','blade','moon','seal','moth'],ram:['crack','puff-earth','crystal','crystal2','wall','rock','shard'],
   tree:['vine','flower','seed','leaves','puff-earth'],ice:['slash-ice','ice','ice2','icelance','shard-ice','seal-ice','shell','puff-snow'],mole:['burst','clod','mound','puff-earth'],
   crab:['bite','breaker','breaker-back','breaker-crash','breaker-crash-back','crown','dome','puddle','scallop','swell','bead'],
+  phx:['sol-sun','sol-bird','sol-ring','sol-arrow','sol-plume'],
   glass:['glass-spear','glass-bit','glass-prism','glass-pane','glass-light'],
   'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:wolf':['halo-gold'],'m:crab':['dome','bead','crown'],
   // the pictures of each element (fxKind in realm-elemfx.js)
