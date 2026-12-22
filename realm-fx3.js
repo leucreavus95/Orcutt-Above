@@ -65,7 +65,7 @@ function fx3Rise(n,p,m,{life=2,up=.2,down=.4,delay=0,floor=false,onUp,d=1,wide=1
   fxAdd(life,delay,(c,u,dt,t)=>{const k=t<up?fxBack(t/up):t<life-down?1:1-fxEase(Math.min(1,(t-(life-down))/down)),z=t<up||t>life-down?vR(-.012,.012)*m:0;if(!shown&&t>=up){shown=true;if(onUp)onUp()}
     if(k<=0)return;c.save();c.beginPath();c.rect(p.x-2*m,p.y-3*m,4*m,3*m+(k>=1&&t<life-down?.3:.05)*m+foot);c.clip();c.translate(p.x+z,p.y+(1-k)*H*m);c.scale(d*wide,1);fx3Draw(c,n,0,{x:0,y:0},m);c.restore()},null,floor)}
 // the pictures each champion needs, and each kind of monster, by element
-const FX3_FOR={turtle:['splash','drop','ring','wave','lance','current','current-back'],moth:['puff','slash','blade','moon','seal','moth'],ram:['crack','puff-earth','crystal','crystal2','wall','rock','shard'],
+const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','current','current-back'],moth:['puff','slash','blade','moon','seal','moth'],ram:['crack','puff-earth','crystal','crystal2','wall','rock','shard'],
   tree:['vine','flower','seed','leaves','puff-earth'],ice:['slash-ice','ice','ice2','icelance','shard-ice','seal-ice','shell','puff-snow'],mole:['burst','clod','mound','puff-earth'],
   'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth']};
 function fx3Fetch(ids){for(const id of ids)for(const n of FX3_FOR[id]||[]){const s=fx3Src(n);if(ART_IMG[s])continue;artImg(s);if(ART_IMG[s].decode)ART_IMG[s].decode().catch(()=>{})}}
