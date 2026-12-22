@@ -10,7 +10,7 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
 
-const BASE=new URL('.',import.meta.url).href,VER='?1';
+const BASE=new URL('.',import.meta.url).href,VER='?2';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),TREES=/^(tree|birch|pine|blossom|burnt|palm|golden|twisted|mushroom|frost|snowpine)$/;
 const pic=(f,o={})=>new Promise((ok,no)=>new THREE.TextureLoader().load(BASE+'art/'+f+VER,t=>{t.flipY=!!o.flip;t.anisotropy=o.sharp||1;if(o.tile)t.wrapS=t.wrapT=THREE.RepeatWrapping;ok(t)},undefined,no));
