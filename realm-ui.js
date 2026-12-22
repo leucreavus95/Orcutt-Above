@@ -3,7 +3,7 @@
    REALM SCREENS: world map, heroes, summon, gear, arena, quests,
    battle, and the teacher's Realm controls.
    ================================================================ */
-const RLU={map:null,drag:null,dragged:false,travel:false,anim:false};
+const RLU={map:null};
 function rlUI(){if(!ui.rl)ui.rl={v:'world',hero:null,hf:'all',gsel:null,gf:{s:-1,set:'',r:''},node:null,tier:0,pan:null,sum:null,b:null,modal:null,tsel:'team'};return ui.rl}
 const rlNum=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':String(Math.round(n));
 const RL_ICON={gems:'<i class="rl-gem"></i>',gold:'<i class="rl-gold"></i>',energy:'<i class="rl-en"></i>',tomes:'<i class="rl-tome"></i>'};
@@ -102,30 +102,11 @@ function rlBlob(ids,pad){const pts=ids.map(id=>[RL_N[id].x,RL_N[id].y]),cx=pts.r
   let h=rlHull(pts).map(q=>{const dx=q[0]-cx,dy=q[1]-cy,l=Math.hypot(dx,dy)||1;return[q[0]+dx/l*pad,q[1]+dy/l*pad]});
   const ext=[];for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];ext.push(a,[(a[0]+b[0])/2+(b[1]-a[1])*.08,(a[1]+b[1])/2-(b[0]-a[0])*.08])}h=ext;
   const n=h.length;let d=`M${((h[n-1][0]+h[0][0])/2).toFixed(0)} ${((h[n-1][1]+h[0][1])/2).toFixed(0)}`;for(let i=0;i<n;i++){const a=h[i],b=h[(i+1)%n];d+=` Q${a[0].toFixed(0)} ${a[1].toFixed(0)} ${((a[0]+b[0])/2).toFixed(0)} ${((a[1]+b[1])/2).toFixed(0)}`}return{d:d+'Z',poly:h,cx,cy}}
-function rlInPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
-function rlDecor(r,x,y,s,rnd){
-  switch(r){
-   case'g':return rnd()<.25?`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 4 L0 -16 L14 4Z" fill="#3f8a4a"/><path d="M-6 4 L8 -10 L16 4Z" fill="#2f6b3a"/></g>`:`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-2" y="0" width="4" height="10" fill="#5a3a1e"/><circle cx="0" cy="-6" r="10" fill="#3f8a4a"/><circle cx="-6" cy="-1" r="7" fill="#357a40"/><circle cx="5" cy="-10" r="5" fill="#5aa65a" opacity=".7"/></g>`;
-   case'e':return rnd()<.4?`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-22 10 L-4 -22 L4 -14 L22 10Z" fill="#4a2018"/><path d="M-4 -22 L4 -14 L-2 -10Z" fill="#ff6a3d"/><path d="M-1 -20 Q2 -30 -2 -36" stroke="#8a8f9a" stroke-width="3" fill="none" opacity=".5"/></g>`:`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-16 8 L-2 -14 L14 8Z" fill="#5a2a1c"/><path d="M-8 8 Q0 2 10 8" stroke="#ff8a3d" stroke-width="2" fill="none" opacity=".7"/></g>`;
-   case't':return rnd()<.5?`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="#9fd6ff" stroke-width="2" opacity=".55"><path d="M-14 0 Q-7 -6 0 0 Q7 6 14 0"/><path d="M-8 8 Q-2 3 4 8"/></g>`:`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="4" rx="12" ry="5" fill="#1b3a5a"/><path d="M-10 4 Q-8 -8 0 -8 Q8 -8 10 4Z" fill="#3a5a7a"/></g>`;
-   case'l':return`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -26 L7 -6 L0 8 L-7 -6Z" fill="#fff6c9" opacity=".9"/><path d="M0 -26 L7 -6 L0 8Z" fill="#ffd96a"/><path d="M10 -12 L14 -2 L10 6 L6 -2Z" fill="#fffbe8" opacity=".8"/></g>`;
-   case'd':return rnd()<.4?`<ellipse cx="${x}" cy="${y}" rx="${30*s}" ry="${8*s}" fill="#b9a6e6" opacity=".12"/>`:`<g transform="translate(${x} ${y}) scale(${s})" stroke="#1c1428" stroke-width="3" fill="none" stroke-linecap="round"><path d="M0 10 L0 -12 M0 -4 L-8 -14 M0 -8 L7 -18 M-8 -14 L-12 -12"/></g>`;
-   case'a':return`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-10" y="-20" width="20" height="28" fill="#4a3a2e"/>${[0,1,2].map(i=>`<rect x="-8" y="${-18+i*9}" width="16" height="6" fill="${['#8a3a3a','#3a5a8a','#5a7a3a'][i]}"/>`).join('')}</g>`;
-  }return'';
-}
+// the shape of each region's land, in map units
 function rlMapBase(){
-  if(RLU.map)return RLU.map;
-  let s=`<defs><radialGradient id="rlsea" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#16314f"/><stop offset="1" stop-color="#081322"/></radialGradient><pattern id="rlwav" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 15 Q15 5 30 15 T60 15" stroke="#2a5a8a" stroke-width="1.2" fill="none" opacity=".35"/></pattern><filter id="rlsoft"><feGaussianBlur stdDeviation="8"/></filter><pattern id="rlfog" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#0b0a10"/><rect width="2" height="16" fill="#1f1b27"/></pattern></defs>
-  <rect x="-400" y="-800" width="2800" height="2600" fill="url(#rlsea)"/><rect x="-400" y="-800" width="2800" height="2600" fill="url(#rlwav)"/>`;
-  const regs={};for(const r in RL_REG){const ids=RL_NODES.filter(n=>n.reg===r).map(n=>n.id);regs[r]=rlBlob(ids,r==='a'?80:105)}
-  for(const r in regs){const b=regs[r],R=RL_REG[r],E=RL_EL[R.el];
-    s+=`<path d="${b.d}" fill="#000" opacity=".45" transform="translate(10 16)" filter="url(#rlsoft)"/><path d="${b.d}" fill="${R.tint}" stroke="${shade(R.tint,.3)}" stroke-width="5"/><path d="${b.d}" fill="${E.c}" opacity=".08"/>`;
-    const rnd=rlSeed('decor'+r);const minX=Math.min(...b.poly.map(q=>q[0])),maxX=Math.max(...b.poly.map(q=>q[0])),minY=Math.min(...b.poly.map(q=>q[1])),maxY=Math.max(...b.poly.map(q=>q[1]));
-    let placed=0,tries=0;while(placed<38&&tries++<600){const x=minX+rnd()*(maxX-minX),y=minY+rnd()*(maxY-minY);if(!rlInPoly(x,y,b.poly))continue;if(RL_NODES.some(n=>Math.hypot(n.x-x,n.y-y)<48))continue;s+=rlDecor(r,x.toFixed(0),y.toFixed(0),(.8+rnd()*.7).toFixed(2),rnd);placed++}
-    s+=`<text x="${b.cx}" y="${Math.max(...b.poly.map(q=>q[1]))-22}" text-anchor="middle" class="rl-mlabel">${R.n.toUpperCase()}</text>`;
-  }
-  RLU.map={s,regs};return RLU.map;
-}
+  if(RLU.map)return RLU.map;const regs={};
+  for(const r in RL_REG)regs[r]=rlBlob(RL_NODES.filter(n=>n.reg===r).map(n=>n.id),r==='a'?80:105);
+  return RLU.map={regs}}
 function rlNodeIcon(t){return{
   town:'<path d="M-9 2 L0 -8 L9 2 V9 H-9Z" fill="#f4efe7"/><rect x="-3" y="3" width="6" height="6" fill="#5a3a1e"/>',
   battle:'<path d="M-7 -7 L-2 8 M0 -8 L3 8 M6 -6 L8 7" stroke="#f4efe7" stroke-width="2.6" stroke-linecap="round"/>',
@@ -135,24 +116,8 @@ function rlNodeIcon(t){return{
   shrine:'<path d="M-6 9 L-4 -8 L0 -12 L4 -8 L6 9Z" fill="#c9ced8"/><circle cx="0" cy="-2" r="2.6" fill="#7af7ff"/>',
   dungeon:'<path d="M-10 9 V-2 Q-10 -11 0 -11 Q10 -11 10 -2 V9 H5 V-1 Q5 -6 0 -6 Q-5 -6 -5 -1 V9Z" fill="#c9ced8"/>',
   tower:'<path d="M-6 10 L-5 -6 L-8 -6 L-8 -11 L-4 -11 L-4 -8 L-1 -8 L-1 -11 L1 -11 L1 -8 L4 -8 L4 -11 L8 -11 L8 -6 L5 -6 L6 10Z" fill="#c9ced8"/>'}[t]||''}
-function rlWorld(s,p){
-  if(rl3dOn())return rl3dView(s,p);
-  const R=rlUI(),base=rlMapBase();let roads='',nodes='',fog='';
-  for(const[a,b]of RL_EDGES){if(!p.seen[a]||!p.seen[b])continue;const A=RL_N[a],Bn=RL_N[b],open=rlNodeOpen(p,a)&&rlNodeOpen(p,b);roads+=`<path d="M${A.x} ${A.y} Q${(A.x+Bn.x)/2+(Bn.y-A.y)*.12} ${(A.y+Bn.y)/2-(Bn.x-A.x)*.12} ${Bn.x} ${Bn.y}" class="rl-road${open?'':' locked'}"/>`}
-  for(const r in RL_REG){if(rlRegOpen(p,r))continue;const b=base.regs[r];const bosses=RL_REG[r].req.map(id=>RL_N[id].n).join(' and ');fog+=`<path d="${b.d}" fill="url(#rlfog)" opacity=".86"/><g class="rl-lock" transform="translate(${b.cx} ${b.cy})"><rect x="-120" y="-24" width="240" height="48" rx="10"/><text y="-4" text-anchor="middle">LOCKED</text><text y="13" text-anchor="middle" class="sm">Defeat ${esc(bosses)}</text></g>`}
-  for(const n of RL_NODES){if(!p.seen[n.id])continue;const vis=p.vis[n.id],open=rlNodeOpen(p,n.id),clr=p.clr[n.id],done=(n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]);
-    const cls=['rl-node','t-'+n.t,vis?'vis':'',open?'':'locked',R.node===n.id?'sel':'',(clr||done)?'clr':''].join(' ');
-    nodes+=`<g class="${cls}" data-a="rlNode" data-v="${n.id}" transform="translate(${n.x} ${n.y})" tabindex="0" role="button" aria-label="${esc(n.n)}"><circle class="rl-nring" r="${n.t==='boss'?27:22}"/><circle class="rl-nbg" r="${n.t==='boss'?23:18}"/>${vis?rlNodeIcon(n.t):'<text class="rl-q" y="6" text-anchor="middle">?</text>'}${clr&&['battle','elite','boss'].includes(n.t)?'<circle class="rl-chk" cx="15" cy="-15" r="7"/><path d="M11.5 -15 L14 -12.5 L18.5 -17.5" stroke="#0f3a2c" stroke-width="2.2" fill="none"/>':''}${n.lv&&vis?`<text class="rl-nlv" y="${n.t==='boss'?40:35}" text-anchor="middle">${esc(n.n)} · Lv ${n.lv}</text>`:vis?`<text class="rl-nlv" y="35" text-anchor="middle">${esc(n.n)}</text>`:''}</g>`}
-  const me=RL_N[p.pos],face=avatarSVG({...s.equip,pet:'pet-none'},true).replace('<svg class="av" viewBox="0 0 200 220"','<svg x="-22" y="-22" width="44" height="44" viewBox="56 50 88 88"');
-  const token=`<g id="rl-token" transform="translate(${me.x} ${me.y-34})"><g class="rl-bob"><path d="M0 26 L-9 12 L9 12Z" fill="#ffd60a"/><circle r="24" fill="#ffd60a"/><clipPath id="rltc"><circle r="21"/></clipPath><circle r="21" fill="#1a1721"/><g clip-path="url(#rltc)">${face}</g></g></g>`;
-  const pan=R.pan||{x:460/.9-me.x,y:300/.9-me.y,k:.9};R.pan=pan;
-  const sel=R.node&&RL_N[R.node];
-  const seen=Object.keys(p.seen).length,visd=Object.keys(p.vis).length;
-  return`<div class="rl-world"><div class="rl-map" id="rl-map"><svg id="rl-svg" viewBox="0 0 920 600" preserveAspectRatio="xMidYMid slice"><g id="rl-pan" transform="translate(${pan.x*pan.k} ${pan.y*pan.k}) scale(${pan.k})">${base.s}${roads}${fog}${nodes}${token}</g></svg>
-   <div class="rl-mapui">${R.v!=='map'&&rl3dCan()?'<button class="btn sm pri" data-a="rlView" data-v="3d">3D world</button>':''}<button class="btn sm" data-a="rlZoom" data-v="1" aria-label="Zoom in">+</button><button class="btn sm" data-a="rlZoom" data-v="-1" aria-label="Zoom out">−</button><button class="btn sm" data-a="rlCenter">Find me</button></div>
-   <div class="rl-legend"><b>${esc(RL_REG[me.reg].n)}</b><span class="muted">Explored ${visd} of ${RL_NODES.length} places · ${seen-visd} spotted</span></div>
-   ${sel?rlNodePanel(s,p,sel):`<div class="rl-npanel hint"><p class="muted">Click a place on the map to travel there. You can go anywhere you've spotted in an unlocked region. Paths reveal new places as you explore.</p><p class="muted">Team: ${p.team.map(id=>esc(RL_H[id].n)).join(', ')||'none yet'}</p></div>`}</div></div>`;
-}
+// the world itself is drawn by realm3d.html, in a frame laid over #rl3d
+function rlWorld(s,p){return rl3dOn()?'<div id="rl3d"></div>':`<div class="rl-no3d"><h2>This device can't show the 3D world</h2><p>The Realm needs WebGL. Try an up-to-date Chrome, or another computer. Your champions, gear and quests are still in the menu.</p></div>`}
 // chests open with F everywhere; on a touch screen the button is enough
 const rlKeyF=()=>matchMedia('(pointer:coarse)').matches?'':' (F)';
 // F at a place with a closed chest: the same as its button
@@ -163,7 +128,7 @@ function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
   if(!open)body=`<p class="muted">This region is sealed. Defeat ${reg.req.map(id=>esc(RL_N[id].n)).join(' and ')} to open it.</p>`;
-  else if(!here)body=`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`;
+  else if(!here)body=rlCanTravel(p,n.id)?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<button class="btn pri" data-a="rlMapShow" data-v="${n.id}">Show on the map</button>`;
   else if(n.t==='battle'||n.t==='elite'||n.t==='boss'){const enc=rlEncounter(n.id),mons=enc.waves.flat();const uniq=[...new Map(mons.map(m=>[m.id+m.el+(m.boss?'b':''),m])).values()].slice(0,5);
     body=`<p class="muted">${enc.waves.length} waves · recommended team level ${n.lv}+</p><div class="rl-foes">${uniq.map(m=>`<div class="rl-foe${m.boss?' rlboss':''}" title="${esc(m.name)}">${rlMonSVG(m.id,m.el,m.boss)}<span>${rlElChip(m.el)}</span></div>`).join('')}</div>
     <p class="muted">${p.clr[n.id]?`Cleared ${p.clr[n.id]}×. Repeat for XP, gold and gear.`:`First clear: ${n.t==='boss'?100:n.t==='elite'?50:Math.max(10,Math.round(n.lv*2.5))} gems`}</p>
@@ -180,28 +145,12 @@ function rlNodePanel(s,p,n){
   else if(n.t==='tower'){const f=p.tower+1;body=`<p>Endless floors that keep getting harder. Best floor: <b>${p.tower}</b>.</p><p class="muted">Floor ${f} · enemy level ${Math.round(30+f*1.5)}${f%5===0?' · warden floor':''}. First clears give gems. No energy needed.</p><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`}
   return`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${{town:'Town',battle:'Battle',elite:'Elite battle',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'}[n.t]}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3><p class="muted">${rlElChip(reg.el)} ${esc(reg.n)}${n.lv?' · Lv '+n.lv:''}</p>${body}</div>`;
 }
-function rlPath(p,from,to){const prev={[from]:null},q=[from];while(q.length){const c=q.shift();if(c===to)break;for(const a of rlAdj(c)){if(a in prev)continue;if(!p.seen[a]||!rlNodeOpen(p,a))continue;prev[a]=c;q.push(a)}}if(!(to in prev))return null;const path=[];for(let c=to;c;c=prev[c])path.unshift(c);return path}
-function rlTravel(s,p,to){
-  const path=rlPath(p,p.pos,to);if(!path){toast('You can only reach places you have spotted in an unlocked region');return}
-  if(path.length<2){rlUI().node=to;render();return}
-  RLU.travel=true;const tok=document.getElementById('rl-token');let i=0;
-  const hop=()=>{if(i>=path.length-1){RLU.travel=false;path.forEach(id=>rlVisit(p,id));rlArrive(s,p,to);return}
-    const A=RL_N[path[i]],B=RL_N[path[i+1]],t0=performance.now(),dur=STILL?1:Math.min(520,Math.hypot(B.x-A.x,B.y-A.y)*2.2);
-    const step=now=>{const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,mx=(A.x+B.x)/2+(B.y-A.y)*.12,my=(A.y+B.y)/2-(B.x-A.x)*.12,x=(1-e)*(1-e)*A.x+2*(1-e)*e*mx+e*e*B.x,y=(1-e)*(1-e)*A.y+2*(1-e)*e*my+e*e*B.y;
-      const t=document.getElementById('rl-token');if(t)t.setAttribute('transform',`translate(${x} ${y-34})`);if(k<1)requestAnimationFrame(step);else{rlVisit(p,path[i+1]);i++;hop()}};
-    requestAnimationFrame(step)};
-  if(tok)hop();else{path.forEach(id=>rlVisit(p,id));rlArrive(s,p,to)}
-}
-// the end of a trip on the map. From the map window the student is set down there in the 3D world.
-function rlArrive(s,p,to){const R=rlUI();if(R.v==='map'){R.v='world';R.node=null;p.wpos=null;RL3.cmd={k:'go',id:to}}else R.node=to;rlSave(s.id);render()}
-function rlMapWire(){
-  const svg=document.getElementById('rl-svg'),g=document.getElementById('rl-pan');if(!svg||!g)return;const R=rlUI();
-  const apply=()=>g.setAttribute('transform',`translate(${R.pan.x*R.pan.k} ${R.pan.y*R.pan.k}) scale(${R.pan.k})`);
-  svg.onpointerdown=e=>{RLU.drag={x:e.clientX,y:e.clientY,px:R.pan.x,py:R.pan.y};RLU.dragged=false};
-  svg.onpointermove=e=>{if(!RLU.drag)return;const b=svg.getBoundingClientRect(),sc=920/b.width*(b.width/b.height<920/600?600/b.height*b.width/920:1),dx=(e.clientX-RLU.drag.x),dy=(e.clientY-RLU.drag.y);if(Math.hypot(dx,dy)>5){RLU.dragged=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}}if(!RLU.dragged)return;const f=Math.max(920/b.width,600/b.height);R.pan.x=RLU.drag.px+dx*f/R.pan.k;R.pan.y=RLU.drag.py+dy*f/R.pan.k;apply()};
-  svg.onpointerup=()=>{RLU.drag=null;setTimeout(()=>{RLU.dragged=false},0)};
-  svg.onwheel=e=>{e.preventDefault();rlZoomBy(e.deltaY<0?1:-1)};
-}
+// Albert's rule: travel goes to villages only, and only ones the student has walked to
+const rlCanTravel=(p,id)=>!!RL_N[id]&&RL_N[id].t==='town'&&!!p.vis[id]&&rlNodeOpen(p,id);
+function rlNearVillage(p,id){const n=RL_N[id];return RL_NODES.filter(t=>rlCanTravel(p,t.id)).sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y))[0]}
+function rlTravel(s,p,to){if(!rlCanTravel(p,to)){toast('You can only travel to villages you have visited');return}rlVisit(p,to);rlArrive(s,p,to)}
+// the end of a trip on the map: the student is set down there in the 3D world
+function rlArrive(s,p,to){const R=rlUI();R.v='world';R.node=null;p.wpos=null;RL3.cmd={k:'go',id:to};rlSave(s.id);render()}
 /* ---------- the 3D world (realm3d.html) ----------
    The world page sits in a frame that fills the screen, and talks to the
    Realm through window.__rlWorld: it asks for the map and progress, and
@@ -210,7 +159,7 @@ function rlMapWire(){
    progress happens here, with the same rules as the flat map. */
 const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,can:null,svg:{},panelKey:''};
 function rl3dCan(){if(RL3.can==null){try{const c=document.createElement('canvas');RL3.can=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){RL3.can=false}}return RL3.can}
-function rl3dOn(){return!rlUI().flat&&rl3dCan()}
+const rl3dOn=()=>rl3dCan();
 const rl3dSvg=(k,f)=>RL3.svg[k]||(RL3.svg[k]=f());
 // a creature's look for the 3D world: a picture of its 3D model (the world swaps in the model itself), else its drawing
 function rl3dHero(id,lv){if(RL_CARD3D.has(id))return{img:rlPic3d(id,crStage(lv))};if(typeof RL_ART!=='undefined'&&RL_ART[id]){const F=RL_ART[id].f[crStage(lv)];if(F&&F.src)return{img:F.src}}
@@ -231,9 +180,6 @@ function rl3dData(){
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
 }
-function rl3dView(s,p){
-  return'<div id="rl3d"></div>';
-}
 function rl3dBridge(){
   window.__rlWorld={
     data:()=>rl3dData(),
@@ -247,6 +193,7 @@ function rl3dBridge(){
     savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
     openMap(){rlMenuOpen('map')},
     menuKey:code=>rlMenuKey(code),
+    mapPick:id=>rlMapPick(id),placeIcon:t=>rlNodeIcon(t),
   };
 }
 // wandering monster: one wave of its kind and its neighbours, a little energy
@@ -283,9 +230,10 @@ function rl3dSync(){
     setTimeout(()=>{try{f.focus()}catch(e){}},400);
     RL3.stop=()=>{clearInterval(tick);removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null};
   }else{try{RL3.f.contentWindow.__rlVisible(!rlMenuPauses())}catch(e){}rl3dPush()}
+  try{const m=rlUI().v==='map';if(RL3.f.contentWindow.__rlMap&&!RL3.f.contentWindow.__rlMap(m)&&m)setTimeout(()=>{if(rlUI().v==='map'){toast('There is no map inside the labyrinth');rlMenuClose()}},0)}catch(e){}
   rl3dPlace();rl3dPanel();
 }
-function rlZoomBy(d){const R=rlUI(),k0=R.pan.k,k=rlClamp(k0*(d>0?1.18:1/1.18),.45,1.6);const cx=460,cy=300;R.pan.x+=cx/k-cx/k0;R.pan.y+=cy/k-cy/k0;R.pan.k=k;const g=document.getElementById('rl-pan');if(g)g.setAttribute('transform',`translate(${R.pan.x*R.pan.k} ${R.pan.y*R.pan.k}) scale(${R.pan.k})`)}
+
 
 /* ---------- heroes ---------- */
 function rlHeroCard(p,id,o){const h=RL_H[id],m=p.heroes[id];const inTeam=p.team.indexOf(id);
@@ -440,7 +388,6 @@ function rlBattleShell(s,p){const R=rlUI(),b=R.b;
 function rlMount(){
   rl3dSync();
   if(ui.mode!=='student'||ui.sTab!=='realm')return;const R=rlUI();rlMenuMount();
-  if(document.getElementById('rl-svg'))rlMapWire();
   if(document.querySelector('.rl-heroes'))rlTeamWire();
   if(R.b&&document.getElementById('rlb')){rlbBuild();rlbPanel()}
   const rv=document.querySelector('.rl-sumres');if(rv&&!STILL)rv.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -564,12 +511,8 @@ function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlC
   rlStartBattle(s,p,ctx,p.team.map(id=>rlHeroUnit(p,id)),enc.waves);
 }
 const REALM_ACTIONS={
-  rlNode(d){if(RLU.dragged||RLU.travel)return;const p=P_();const R=rlUI();if(p.pos===d.v||!rlNodeOpen(p,d.v)){R.node=d.v;render();return}R.node=d.v;rlTravel(S(ui.sId),p,d.v)},
-  rlGo(d){if(RLU.travel)return;rlTravel(S(ui.sId),P_(),d.v)},
-  rlView(d){const R=rlUI();R.flat=d.v==='flat';R.node=null;render()},
+  rlGo(d){rlTravel(S(ui.sId),P_(),d.v)},
   rlNodeClose(){rlUI().node=null;render()},
-  rlZoom(d){rlZoomBy(+d.v)},
-  rlCenter(){const p=P_(),me=RL_N[p.pos],R=rlUI();R.pan={x:460/R.pan.k-me.x,y:300/R.pan.k-me.y,k:R.pan.k};render()},
   rlFight(d){rlLaunch(d.v)},
   rlTier(d){rlUI().tier=+d.v;render()},
   rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${RL_SETS[g.g.set].n} ${RL_SLOTS[g.g.s].n}`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},
@@ -686,28 +629,12 @@ const REALM_TCHANGE={
 .rl-starter{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01)),#1a1721;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;transition:transform .2s}
 .rl-starter:hover{transform:translateY(-6px);box-shadow:0 20px 40px -20px #000,0 0 0 1px #b970ff}
 .rl-sname{display:flex;gap:8px;align-items:center;font-size:18px}.rl-sdesc{font-size:14px}
-.rl-world{position:relative}
 .rl3d-wrap{overflow:hidden;display:none}
 .rl3d-frame{width:100%;height:100%;border:0;display:block}
 .rl3d-panel{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .rl3d-panel>*{pointer-events:auto}
 .rl3d-panel .rl-npanel{position:static;width:auto;max-height:none;overflow:auto}
 .rl3d-panel .rl-flash{margin:0}
-.rl-map{position:relative;height:min(68vh,620px);min-height:420px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 60px -30px #000;background:#081322;touch-action:none;cursor:grab}
-.rl-map svg{width:100%;height:100%;display:block}
-.rl-mlabel{font-family:var(--display);font-size:26px;fill:#fff;opacity:.55;letter-spacing:.12em;paint-order:stroke;stroke:#000;stroke-width:4px;stroke-opacity:.4;pointer-events:none}
-.rl-road{fill:none;stroke:#e8d9b0;stroke-width:4;stroke-dasharray:10 8;opacity:.7}.rl-road.locked{opacity:.2}
-.rl-node{cursor:pointer}.rl-node .rl-nring{fill:none;stroke:#fff;stroke-opacity:.0;stroke-width:3}.rl-node .rl-nbg{fill:#2a2433;stroke:#e8d9b0;stroke-width:2.5}
-.rl-node.vis .rl-nbg{fill:#3a2f52}.rl-node.t-boss .rl-nbg{fill:#5a1a24;stroke:#ffd60a}.rl-node.t-elite .rl-nbg{fill:#4a1f3a}.rl-node.t-town .rl-nbg{fill:#2a4a3a}.rl-node.t-dungeon .rl-nbg{fill:#1f3a5a}.rl-node.t-tower .rl-nbg{fill:#3a3a5a;stroke:#ffd60a}.rl-node.t-chest .rl-nbg{fill:#5a3a1e}.rl-node.t-shrine .rl-nbg{fill:#1f4a5a}
-.rl-node.clr .rl-nbg{stroke:#38d39f}.rl-node.locked{opacity:.45}
-.rl-node:hover .rl-nring,.rl-node.sel .rl-nring{stroke-opacity:.9;animation:rlPulse 1.4s ease-in-out infinite}@keyframes rlPulse{50%{stroke-opacity:.2}}
-.rl-q{font-family:var(--display);font-size:20px;fill:#e8d9b0}
-.rl-nlv{font-size:13px;font-weight:700;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3.5px;stroke-opacity:.75;pointer-events:none}
-.rl-chk{fill:#38d39f}
-.rl-lock rect{fill:rgba(15,13,20,.85);stroke:rgba(255,255,255,.2)}.rl-lock text{fill:#fff;font-family:var(--display);font-size:18px;letter-spacing:.1em}.rl-lock text.sm{font-family:var(--body);font-size:12px;letter-spacing:0;fill:#c9bfd6}
-.rl-bob{animation:rlBob 1.6s ease-in-out infinite}@keyframes rlBob{50%{transform:translateY(-5px)}}
-.rl-mapui{position:absolute;left:12px;top:12px;display:flex;gap:6px}
-.rl-legend{position:absolute;left:12px;bottom:12px;background:rgba(15,13,20,.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;font-size:14px}
 .rl-npanel{position:absolute;right:12px;top:12px;bottom:12px;width:min(340px,calc(100% - 24px));overflow:auto;background:rgba(20,17,28,.88);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 40px -20px #000;cursor:default}
 .rl-npanel.hint{bottom:auto}
 .rl-ntype{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#c9b3ff}
@@ -715,7 +642,7 @@ const REALM_TCHANGE={
 .rl-qrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rl-qrow.me{background:rgba(255,214,10,.08)}
 .rl-shop{display:grid;gap:6px}.rl-buy{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:linear-gradient(180deg,#2c2836,#221e2b);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.rl-buy span:last-child{grid-row:1/3;grid-column:2;align-self:center;display:flex;gap:4px;align-items:center;font-weight:700}
 .rl-tiers{display:flex;gap:6px;flex-wrap:wrap}
-@media(max-width:700px){.rl-map{height:58vh;min-height:340px}.rl-npanel{position:static;width:auto;margin-top:12px;max-height:none}.rl-world{display:flex;flex-direction:column}.rl-legend{display:none}}
+@media(max-width:700px){.rl-npanel{position:static;width:auto;margin-top:12px;max-height:none}}
 .rl-sec{margin-bottom:6px}
 .rl-team{display:grid;grid-template-columns:repeat(4,minmax(0,170px));gap:12px}
 .rl-slot{border:2px dashed rgba(255,255,255,.15);border-radius:12px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:none;color:var(--muted);padding:6px}
