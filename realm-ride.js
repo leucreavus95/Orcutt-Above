@@ -17,7 +17,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cla
 const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],names:['pose','walk','run'],walk:1.9,run:6.4};
 export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
   ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
-  midnight:{...WOLF,n:'Midnight wolf',fur:['#08081a','#1c1c4e','#6552d6',.25]}};
+  midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]}};
 function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U={fLow:C(low),fHigh:C(high),fLight:C(light),fGlow:{value:glow}};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying float vFur;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFur=position.y;');
     s.fragmentShader='varying float vFur;uniform vec3 fLow,fHigh,fLight;uniform float fGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -57,7 +57,8 @@ export function makeRider(group){
       if(was)all.forEach((b,i)=>b.quaternion.copy(was[i].slerp(b.quaternion,w)))}}}
 /* The student's own mount. A: {scene, me, heightAt(x,z), body(): the student's group, tall, may(): can they ride now, never(): a place no mount goes, say(text), told(k): it was called or sent away}
    me has x, z, vx, vz, yaw and up(): how high the student's feet are above the ground. Pages call step(dt) after the student's own animation. */
-export const PACE={trot:7,gallop:9.5};
+// metres a second. A mount with its own pace has it in MOUNTS
+const PACE={trot:7,gallop:9.5};
 export function makeRide(A){
   const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0;
   const gone=()=>{if(M){A.scene.remove(M.g);M.dispose();M=null}st='';w=0};
@@ -65,7 +66,7 @@ export function makeRide(A){
   async function call(){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your wolf can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
     // it comes running from behind the student
     M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;A.told(k)}
-  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},off,get has(){return k},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
+  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
     before(){if(R&&R.used){R.before();R.used=false}},
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;
