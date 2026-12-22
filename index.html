@@ -687,7 +687,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .vh.undone{opacity:.45}.vh.undone>b{text-decoration:line-through}.vh em{font-style:normal;opacity:.7;font-size:13px}
 /* ---------- fewer pages: 3 for the teacher, 4 for students ---------- */
 .tmain{max-width:1480px;margin:0 auto;padding-top:16px}
-.tnav{max-width:520px;margin:0 0 16px}.tnav button[aria-current="true"]{background:linear-gradient(180deg,#ffe45c,#ffc400);color:var(--on-accent)}
+.tnav{width:440px;max-width:100%;margin:0 18px 14px 0}@media(min-width:1001px){.tnav{float:left}.tnav+.cbar{min-height:54px}.tnav+.folds,.cbar+*{clear:both}}.tnav button[aria-current="true"]{background:linear-gradient(180deg,#ffe45c,#ffc400);color:var(--on-accent)}
 .cbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
 .cgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}.cmain{min-width:0}
 .crail{display:flex;flex-direction:column;gap:14px;min-width:0}.crail .panel{padding:14px}.crail .spread{margin-bottom:10px;align-items:center}
@@ -716,6 +716,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 @media(max-width:1000px){.cgrid{display:flex;flex-direction:column;align-items:stretch;gap:14px}.crail{display:contents}.crail .vbox{order:-1}}   /* on a phone: the mic, then the students, then the rest */
 @media(max-width:700px){.locker .showcase:not(.figcase) .figbar{position:static;justify-content:center;margin-top:12px}}
 @media(max-width:560px){.fbtn{flex-wrap:wrap;gap:4px 10px;padding:13px 12px}.fbtn .muted{order:5;width:100%;padding-left:32px}.lead .rank{font-size:0;gap:0}.tnav button{font-size:14px}}
+.troom.tiny .tseat:not(.open)>:first-child{display:none}.troom.tiny .tseat span{white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.1;font-size:12px}   /* small pods: the name matters more than the face */
 </style>
 </head>
 <body>
@@ -1418,9 +1419,9 @@ function tImportNote(c){
   const miss=chartMissing(c,g);if(!miss.length)return'';
   return`<div class="panel tnote"><p><b>${miss.length} student${miss.length>1?'s':''} from your ${GR[g]} seating chart ${miss.length>1?'aren\'t':'isn\'t'} in this class yet:</b> ${miss.map(esc).join(', ')}</p><div class="row"><button class="btn pri" data-a="tImport" data-v="${g}">Add ${miss.length>1?'them':'this student'} and seat everyone</button></div></div>`}
 // size the pods so all three rows fit on screen without scrolling (wide screens only)
-function tFit(){const r=document.querySelector('.troom');if(!r)return;if(innerWidth<900){r.style.removeProperty('--podw');r.classList.remove('tight');ui.tTight=false;return}
+function tFit(){const r=document.querySelector('.troom');if(!r)return;if(innerWidth<900){r.style.removeProperty('--podw');r.classList.remove('tight','tiny');ui.tTight=false;return}
   const top=r.getBoundingClientRect().top+scrollY,avail=innerHeight-top-12,chrome=r.offsetHeight-[...r.querySelectorAll('.tpod')].slice(0,1).reduce((a,p)=>a+p.offsetHeight*3,0);
-  const w=Math.max(150,Math.min(260,Math.floor((avail-chrome)/3)));r.style.setProperty('--podw',w+'px');ui.tTight=w<225;r.classList.toggle('tight',ui.tTight)}
+  const w=Math.max(150,Math.min(260,Math.floor((avail-chrome)/3)));r.style.setProperty('--podw',w+'px');ui.tTight=w<225;r.classList.toggle('tight',ui.tTight);r.classList.toggle('tiny',w<180)}
 addEventListener('resize',()=>{clearTimeout(tFit.t);tFit.t=setTimeout(tFit,120)});
 function tTables(){
   const c=tCur();
