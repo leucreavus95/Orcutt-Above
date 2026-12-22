@@ -10,9 +10,9 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220638';
-import {makeForge} from './realm-forge.js?v=202612220638';
-import {makeCook} from './realm-cook.js?v=202612220638';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220640';
+import {makeForge} from './realm-forge.js?v=202612220640';
+import {makeCook} from './realm-cook.js?v=202612220640';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -167,9 +167,9 @@ export function makeGather(A){
     const log=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.44,9).rotateZ(Math.PI/2),dk));log.position.set(-.52,.86,-.08);g.add(horn,log);
     for(let i=0;i<3;i++){const c=shadow(new THREE.Mesh(new THREE.OctahedronGeometry(.07),cu));c.position.set(-.35+i*.11,.31,.1-i*.07);g.add(c)}return g}
   // the clearest spot around the square: out of the roads, off the houses, with room to stand in front
-  function spotIn(n,far=[4.9,5.6,6.4,7.4,8.6]){const[cx,cz]=A.W2(n.x,n.y);let best=null,bs=-1;
+  function spotIn(n,far=[4.9,5.6,6.4,7.4,8.6]){const[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q));let best=null,bs=-1;
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
-      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires].some(b=>Math.hypot(b.x-x,b.z-z)<3.6))continue;
+      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires].some(b=>Math.hypot(b.x-x,b.z-z)<3.6)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
       for(const[u,v]of[[0,0],[-.9,0],[.9,0],[-.9,.5],[.9,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3]]){const px=x+Math.sin(a)*v+Math.cos(a)*u,pz=z+Math.cos(a)*v-Math.sin(a)*u,q=A.pushOut(px,pz,.5);if(!q||Math.hypot(q[0]-px,q[1]-pz)>.02){room=0;break}}
       if(!room)continue;const road=Math.min(3,A.roadDist(x,z));if(road<1.9)continue;const s=road-(d-4.9)*.9+Math.abs(heightAt(x,z)-heightAt(cx,cz))*-2;if(s>bs){bs=s;best={x,z,a}}}
     return best}
@@ -212,7 +212,7 @@ export function makeGather(A){
     if(plain){tryAt(t,W,plain.a,plain.d)}return plain}
   function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}
     const G=mats();if(G.used>=G.bag&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. A workbench in town stores what you carry.',3600);return}
-    if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. The miller at the Old Windmill knows where some are.',3800);return}
+    if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. Bram the miller, in Orcutt Village, knows where some are.',3800);return}
     if(t.job==='pick'){const b=plants.get(t.id);if(!b)return;const W={s:b.s,mid:V(t.x,0,t.z)},sp=findSpot(t,W);if(!sp){A.say('There’s no room to pick here.');return}go(t,W,sp);return}
     prop(fileOf(t),parts=>{if(!parts||work||down.has(t.id))return;const geo=partOf(parts),W={parts,geo,trunk:null};
       if(t.job==='chop'){W.trunk=trunkAt(geo,footOf(t),KIND[t.kind].w*1.3/KIND[t.kind].s);W.rad=W.trunk.r*t.s;W.mid=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s).add(V(t.x,0,t.z))}else{W.rad=t.r*.8;W.mid=V(t.x,0,t.z)}
@@ -264,7 +264,12 @@ export function makeGather(A){
   const at_=()=>cook.on||!smith.on&&(cook.k>smith.k||cook.fading)?cook:smith;
   const forge={get on(){return smith.on||cook.on},get st(){return at_().st},get state(){return at_().state},get k(){return at_().k},get focus(){return at_().focus},get sp(){return at_().sp},get side(){return at_().side},
     start:o=>!smith.on&&!cook.on&&(o.kind==='cook'?cook:smith).start(o),finish:r=>at_().finish(r),press:()=>at_().press(),end:()=>{smith.end();cook.end()},drive:(dt,il)=>at_().drive(dt,il),use:()=>at_().use(),body:(...a)=>at_().body(...a),after(dt,r){smith.after(dt,r);cook.after(dt,r)}};
-  const api={forge,fires:cook.fires,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+  // the nearest thing for a quest step: a job in the student's first land, the workbench or the campfire. It stays on one thing until that is gone or another is much closer
+  let led=null;
+  function guide(go){if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node==='g0')||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
+    let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg==='g'&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
+    if(led&&led.job===go&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
+  const api={guide,forge,fires:cook.fires,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);
