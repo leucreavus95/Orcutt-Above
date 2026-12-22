@@ -24,6 +24,7 @@ const RL_STAT={
 
 /* ---------- status effects ---------- */
 const RL_FX={
+  windup:{n:'Big move next',buff:1,c:'#ffb347',g:'!!',d:'Its strongest move comes next turn. Shield, heal or finish it.'},
   atkUp:{n:'ATK Up',buff:1,c:'#ff8a3d',g:'A↑',d:'+50% ATK'},
   defUp:{n:'DEF Up',buff:1,c:'#3da5ff',g:'D↑',d:'+50% DEF'},
   spdUp:{n:'SPD Up',buff:1,c:'#4fd17a',g:'S↑',d:'+30% SPD'},
@@ -212,11 +213,6 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 
 /* ---------- quests ---------- */
 const RL_QUESTS=[
- {id:'q1',at:'g0',n:'A Gust of Trouble',d:'Monsters are spilling onto the Meadow Path. Win a battle there.',goal:{t:'win',node:'g1',n:1},rw:{gems:50,gold:500}},
- {id:'q2',at:'g0',n:'Find a Friend',d:'Visit the Summon portal and call a new creature.',goal:{t:'summon',n:1},rw:{tomes:2}},
- {id:'q3',at:'g0',n:'Windmill Secrets',d:'The miller says something shines inside the Old Windmill. Go look.',goal:{t:'visit',node:'g3',n:1},rw:{gold:1000}},
- {id:'q4',at:'g0',n:'Gear Up',d:'Put a piece of gear on any creature.',goal:{t:'equip',n:1},rw:{gold:800}},
- {id:'q5',at:'g0',n:'The Thornback Threat',d:'An ancient treant guards the road east. Defeat Thornback the Elder.',goal:{t:'win',node:'g8',n:1},rw:{gems:150,gear:'epic'}},
  {id:'q6',at:'e2',n:'Ember Trial',d:'Prove yourself to the forge-keepers. Defeat 20 fire monsters.',goal:{t:'kill',el:'fire',n:20},rw:{gems:80,essence:['fire',20]}},
  {id:'q7',at:'e2',n:'Forge Ahead',d:'Clear the Magma Forge dungeon once.',goal:{t:'dungeon',node:'e6',n:1},rw:{gold:4000}},
  {id:'q8',at:'e2',n:'The Colossus Wakes',d:'Bring down the Pyre Colossus.',goal:{t:'win',node:'e8',n:1},rw:{gems:200,gear:'legendary'}},
