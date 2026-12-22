@@ -103,7 +103,8 @@ function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return ler
 // the walking surface: hills, flattened along roads and at each place
 function heightAt(x,z){let h=baseH(x,z);
   const rd=roadDist(x,z);if(rd<4)h=lerp(h,Math.min(h,.8+vnoise(x*.035,z*.035)*.5),(1-rd/4)*.75);
-  for(const P of PADS){const d=Math.hypot(P.x-x,P.z-z);if(d<6){P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(3.5,6,d))}}
+  for(const P of PADS){const d=Math.hypot(P.x-x,P.z-z);const town=P.n.t==='town',r1=town?16:6;   // towns get level ground under the houses too, so no door is buried
+    if(d<r1){P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(town?10.5:3.5,r1,d))}}
   return h}
 
 /* ---------- renderer, scene, light ---------- */
@@ -125,8 +126,7 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    Pixels near the line from the camera to the student are thinned out in a dot pattern,
    so a tree, a roof or a rock never hides them. Shadows stay whole. */
 const SEE={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space
-// roof: paints the red roof tiles of the cottage model in another colour
-function seeThrough(m,roof){if(m.userData.see)return m;m.userData.see=1;m.onBeforeCompile=sh=>{sh.uniforms.uSee=SEE;
+function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;m.onBeforeCompile=sh=>{sh.uniforms.uSee=SEE;
     sh.fragmentShader='uniform vec3 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
      float keep=st<.88?max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.)))):1.;
@@ -134,12 +134,8 @@ function seeThrough(m,roof){if(m.userData.see)return m;m.userData.see=1;m.onBefo
      if(keep<1.){
       vec2 q=mod(floor(gl_FragCoord.xy),4.);vec2 h=mod(q,2.),k=floor(q/2.);
       float d=(4.*mod(2.*h.x+3.*h.y,4.)+mod(2.*k.x+3.*k.y,4.)+.5)/16.;
-      if(d>keep)discard;}}`);
-    if(roof){sh.uniforms.uRoof={value:new THREE.Color(roof)};
-      sh.vertexShader='attribute float isRoof;varying float vRoof;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRoof=isRoof;');
-      sh.fragmentShader='uniform vec3 uRoof;varying float vRoof;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-    diffuseColor.rgb=mix(diffuseColor.rgb,uRoof*diffuseColor.r*3.,vRoof*smoothstep(3.6,4.8,diffuseColor.r/max(diffuseColor.g,.004)));`)}};
-  m.customProgramCacheKey=()=>roof?'see-roof':'see';m.needsUpdate=true;return m}
+      if(d>keep)discard;}}`);};
+  m.customProgramCacheKey=()=>'see';m.needsUpdate=true;return m}
 
 /* ---------- solid things: what the student, the team and the monsters can't walk through ----------
    Circles and turned boxes on the ground, kept in a grid so a step only looks at what is close. */
@@ -273,16 +269,32 @@ function prop(name,cb){let c=PROPS[name];
       c.parts=parts;c.done=true;c.cbs.forEach(f=>f(parts));c.cbs=[];ok()},undefined,()=>{c.done=true;c.cbs.forEach(f=>f(null));c.cbs=[];ok()})))}
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
 const propMats={};
-function propMat(name,parts,roof){const k=name+(roof||'');return propMats[k]||(propMats[k]=seeThrough(new THREE.MeshLambertMaterial({map:parts.map}),roof))}
-// the cottage's ground floor is drawn taller than the model has it, so its door (a quarter of the model's
-// height) is tall enough for a grown champion. Everything above the beam just moves up.
-const FLOOR=.31,FLOOR_UP=1.75,HOUSE=5.2;
-let tallGeo=null;
-function cottageGeo(parts){if(tallGeo)return tallGeo;tallGeo=partOf(parts).clone();const p=tallGeo.attributes.position;
-  const isRoof=new Float32Array(p.count);
-  for(let i=0;i<p.count;i++){const y=p.getY(i);isRoof[i]=y>.33&&!(Math.abs(p.getX(i))<.14&&y<.62)?1:0;p.setY(i,y<FLOOR?y*FLOOR_UP:y+FLOOR*(FLOOR_UP-1))}
-  tallGeo.setAttribute('isRoof',new THREE.BufferAttribute(isRoof,1));   // where roof tiles can be, for the other roof colours
-  tallGeo.computeBoundingSphere();tallGeo.computeBoundingBox();return tallGeo}
+function propMat(name,parts,tint){const k=name+(tint||'');return propMats[k]||(propMats[k]=seeThrough(new THREE.MeshLambertMaterial({map:parts.map,color:tint||'#fff'})))}
+/* The houses. Each town has its own styles (two per region, plus the old cottage in Orcutt Village).
+   s: size. turn: turns the model so its door faces +z. The part below `floor` is stretched `up` times, so the door
+   is about 2.3 tall and a grown champion fits. w, d: half the width and depth of the walls. The last two colours are for the simple shape. */
+const HOUSES={
+  cottage:   {s:5.2,turn:0,floor:.31,up:1.75,w:.42,d:.41,wall:'#e8dcc0',roof:'#a8443a'},
+  'house-g1':{s:6.2,floor:.33,up:1.35,w:.39,d:.34,wall:'#8a8a84',roof:'#3f8a4a'},   // inn
+  'house-g2':{s:6,  floor:.27,up:1.5, w:.5, d:.37,wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
+  'house-e1':{s:5.8,floor:.3, up:1.35,w:.5, d:.5, wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
+  'house-e2':{s:6,  floor:.3, up:1.4, w:.5, d:.5, wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
+  'house-t1':{s:5.8,floor:.33,up:1.35,w:.46,d:.39,wall:'#3a7a72',roof:'#a8743a'},   // boat house
+  'house-t2':{s:8,  floor:.36,up:1.15,w:.32,d:.32,wall:'#eae6e0',roof:'#2a9a8a'},   // lighthouse
+  'house-l1':{s:5.9,floor:0,  up:1,   w:.5, d:.48,wall:'#d8c8a8',roof:'#e0a83a'},   // sun villa
+  'house-l2':{s:7.5,floor:0,  up:1,   w:.29,d:.26,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
+  'house-d1':{s:7,  floor:.5, up:1.2, w:.31,d:.33,wall:'#8a6ac0',roof:'#4a2a9a'},   // mushroom
+  'house-d2':{s:9,  floor:.22,up:1.4, w:.22,d:.18,wall:'#34384a',roof:'#3a2a52'},   // crooked house
+  'house-a1':{s:5.9,floor:.36,up:1.1, w:.47,d:.37,wall:'#c8a878',roof:'#a03a34'},   // library
+  'house-a2':{s:6.2,floor:.45,up:1.35,w:.41,d:.41,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
+// [style, size, tint] of the three houses in each region's town
+const TOWNS={g:[['house-g1',1],['house-g2',1],['cottage',1]],e:[['house-e1',1],['house-e2',1],['house-e2',.9,'#d8b49a']],
+  t:[['house-t2',1],['house-t1',1],['house-t1',.94,'#ffd8b0']],l:[['house-l1',1],['house-l2',1],['house-l2',.9,'#ffe6b8']],
+  d:[['house-d1',1],['house-d2',1],['house-d1',.92,'#ffb0b8']],a:[['house-a1',1],['house-a2',1],['house-a2',.92,'#ffdcc0']]};
+const houseGeos={};
+function houseGeo(k,parts){if(houseGeos[k])return houseGeos[k];const H=HOUSES[k],g=houseGeos[k]=partOf(parts).clone();g.rotateY(H.turn!=null?H.turn:-Math.PI/2);
+  const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setY(i,y<H.floor?y*H.up:y+H.floor*(H.up-1))}
+  g.computeBoundingSphere();g.computeBoundingBox();return g}
 const partOf=parts=>Object.entries(parts).find(([k])=>k!=='map')[1];
 
 /* ---------- decor ---------- */
@@ -346,18 +358,21 @@ function buildDecor(){
 const TYPE_C={town:'#ffd96a',battle:'#ff7a5a',elite:'#ff4d8a',boss:'#ff3a3a',chest:'#ffc44a',shrine:'#7ad8ff',dungeon:'#b98aff',tower:'#ffe9a8'};
 const TYPE_N={town:'Town',battle:'Battle',elite:'Elite',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'};
 const places={};
-function house(g,x,z,s,rot,wall,roof,y){const h=new THREE.Group();h.position.set(x,y-g.position.y,z);h.rotation.y=rot;g.add(h);
-  solidB(g.position.x+x,g.position.z+z,.84*HOUSE*s,.82*HOUSE*s,rot);   // the whole footprint, corner stones included
-  prop('cottage',m=>{if(!m)return houseSimple(h,s*1.8,wall,roof);
-    const c=new THREE.Mesh(cottageGeo(m),propMat('cottage',m,roof==='#a8443a'?'':roof));c.scale.setScalar(HOUSE*s);c.castShadow=c.receiveShadow=true;h.add(c)})}
-// where a town's houses go: around the square with their doors facing it, clear of the roads and the stall
-function houseSpots(n,count){const[x,z]=W2(n.x,n.y),R0=7.4,off=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+// a town's models load once the student is within sight of it, so nobody downloads all twelve at the start
+const farTowns=[];
+function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150){farTowns.splice(i,1);t.go()}}}
+function house(g,q){const H=HOUSES[q.k],s=H.s*q.s,h=new THREE.Group();h.position.set(q.x,q.y-g.position.y,q.z);h.rotation.y=q.rot;g.add(h);
+  solidB(g.position.x+q.x,g.position.z+q.z,2*H.w*s,2*H.d*s,q.rot);
+  return()=>prop(q.k,m=>{if(!m)return houseSimple(h,H.w*s/1.2,H.wall,H.roof);
+    const c=new THREE.Mesh(houseGeo(q.k,m),propMat(q.k,m,q.tint));c.scale.setScalar(s);c.castShadow=c.receiveShadow=true;h.add(c)})}
+// where a town's houses go: around the square with their doors facing it, clear of the roads, the stall and each other
+function houseSpots(n,list){const[x,z]=W2(n.x,n.y),IN=5.2,off=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   const roads=ROADS.filter(r=>r.a===n.id||r.b===n.id).map(r=>{const o=r.a===n.id;return Math.atan2((o?r.bx-r.ax:r.ax-r.bx),(o?r.bz-r.az:r.az-r.bz))}),stall=Math.atan2(2.2,2.6),out=[];
-  for(let k=0;k<count;k++){let best=null,bs=-1;
-    for(let i=0;i<72;i++){const a=i/72*Math.PI*2,px=x+Math.sin(a)*R0,pz=z+Math.cos(a)*R0;if(sampleLand(...M2(px,pz))<.62||out.some(q=>off(q.a,a)<.86))continue;
-      const sc=Math.min(1,...roads.map(r=>off(r,a)))+Math.min(.7,off(stall,a))+(Math.cos(a)<0?.15:0);if(sc>bs){bs=sc;best={a,x:px-x,z:pz-z,rot:a+Math.PI}}}
+  for(const[k,s,tint]of list){const H=HOUSES[k],hw=H.w*H.s*s,hd=H.d*H.s*s,R0=IN+hd,half=Math.atan2(hw,IN);let best=null,bs=-1;
+    for(let i=0;i<72;i++){const a=i/72*Math.PI*2,px=x+Math.sin(a)*R0,pz=z+Math.cos(a)*R0;if(sampleLand(...M2(px,pz))<.62||out.some(q=>off(q.a,a)<q.half+half+.06))continue;
+      const sc=Math.min(1,...roads.map(r=>off(r,a)-half+.4))+Math.min(.7,off(stall,a))+(Math.cos(a)<0?.15:0);if(sc>bs){bs=sc;best={k,s,tint,a,half,x:px-x,z:pz-z,rot:a+Math.PI}}}
     if(best){// stand on the lowest corner, so no side floats
-      let y=1e9;for(const[u,v]of[[-2,-2],[2,-2],[-2,2],[2,2],[0,0]])y=Math.min(y,heightAt(x+best.x+u,z+best.z+v));best.y=y-.05;out.push(best)}}
+      let y=1e9;const c=Math.cos(best.rot),sn=Math.sin(best.rot);for(const[u,v]of[[-hw,-hd],[hw,-hd],[-hw,hd],[hw,hd],[0,0]])y=Math.min(y,heightAt(x+best.x+u*c+v*sn,z+best.z-u*sn+v*c));best.y=y-.05;out.push(best)}}
   return out}
 function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
@@ -368,8 +383,7 @@ function buildPlace(n){
   const c=TYPE_C[n.t],pad=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.25,28),mat('#8a8274'));pad.position.y=.05;pad.receiveShadow=true;g.add(pad);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,.09,6,48),new THREE.MeshBasicMaterial({color:c}));ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);
   const reg=D.regs[n.reg],ec=D.el[reg.el]||'#fff';
-  if(n.t==='town'){const HS=[[1,'#e8dcc0','#a8443a'],[1.05,'#dcd0b0','#3a6a9a'],[1.1,'#efe4c8','#6a8a3a']];
-    houseSpots(n,3).forEach((q,i)=>house(g,q.x,q.z,HS[i][0],q.rot,HS[i][1],HS[i][2],q.y));
+  if(n.t==='town'){const go=houseSpots(n,TOWNS[n.reg]||TOWNS.g).map(q=>house(g,q));farTowns.push({x,z,go:()=>go.forEach(f=>f())});
     const st=new THREE.Group(),tb=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,1.1),mat('#8a5a34'));tb.position.y=.45;
     const aw=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,1.6),mat('#d8443a'));aw.position.y=2;aw.rotation.x=.18;
     [[-1.2,.5],[1.2,.5],[-1.2,-.5],[1.2,-.5]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2),mat('#5a3a22'));p.position.set(a,1,b);st.add(p)});
@@ -549,7 +563,7 @@ function drawMini(){const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WO
   mx2.beginPath();mx2.moveTo(0,-9);mx2.lineTo(6,6);mx2.lineTo(-6,6);mx2.closePath();mx2.stroke();mx2.fill();mx2.restore()}
 
 /* ---------- build everything ---------- */
-buildTerrain();buildDecor();syncPlaces();buildLocks();buildHidden();
+buildTerrain();buildDecor();syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
 buildMe();buildWild();buildMini();
@@ -638,7 +652,7 @@ function step(dt,now){
   // region banner
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
-  if(now-spotT>500){spotT=now;farSwap();for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();buildTerrain()}}}
+  if(now-spotT>500){spotT=now;farSwap();loadTowns();for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();buildTerrain()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
