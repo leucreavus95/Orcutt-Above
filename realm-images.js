@@ -403,7 +403,7 @@ function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=perfor
 // get the team's 3D models on their way as soon as the Realm is open
 let fig3dAhead='';
 function rlArtAhead(){const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].lv)+1]),k=T.join();
-  if(!T.length||k===fig3dAhead)return;fig3dLoad();if(window.RlFig3d){fig3dAhead=k;RlFig3d.fetchTeam(T)}}
+  if(!T.length||k===fig3dAhead)return;fig3dLoad();if(window.RlFig3d){fig3dAhead=k;RlFig3d.fetchTeam(T);fx3Fetch(T.map(t=>t[0]))}}
 setInterval(()=>{try{if(ui.mode==='student'&&ui.sTab==='realm'&&!document.hidden)rlArtAhead()}catch(e){}},4000);
 function art3d(id){return !!window.RlFig3d&&[...document.querySelectorAll('.rlb-u .rl-artbox[data-id="'+id+'"]')].some(b=>RlFig3d.pic(b.firstElementChild))}
 function rlArtWind(u){return !STILL&&window.RlFig3d&&RlFig3d.has(u.uid)?FIG_WIND:0}
