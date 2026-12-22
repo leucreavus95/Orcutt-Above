@@ -47,8 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220224';
-import {makeMaze} from './realm-maze.js?v=202612220224';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220236';
+import {makeMaze} from './realm-maze.js?v=202612220236';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -399,17 +399,34 @@ const TREES={
   twisted: {s:3.8,w:.9, simple:[['deadT',0]]},
   mushroom:{s:3.4,w:.6,simple:[['stem',0],['cap',.9]]},
   snowpine:{s:4.4,w:.45,simple:[['trunk',0],['pineS',1.4]]},
-  frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]}};
+  frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]},
+  /* Rocks, drawn the same way. file: the model, when kinds share one. tint: colours the whole rock.
+     ore: the metal a student can mine from it; cut: the metal's colour. */
+  stone:   {s:1.9,w:.8,simple:[['rockL',.4]]},
+  basalt:  {file:'stone',tint:'#6f5a58',s:2.2,w:.8,simple:[['rockD',.4]]},
+  bogstone:{file:'stone',tint:'#8c86a8',s:1.9,w:.8,simple:[['rockD',.4]]},
+  icestone:{file:'stone',tint:'#c4dcf4',s:2.1,w:.8,simple:[['rockL',.4]]},
+  copper:  {s:2.1,w:.8,ore:'copper',  cut:'#d9803c',simple:[['rockL',.4]]},
+  iron:    {s:2.1,w:.8,ore:'iron',    cut:'#8d8f96',simple:[['rockD',.4]]},
+  obsidian:{s:2.4,w:.8,ore:'obsidian',cut:'#ff7a2a',simple:[['rockD',.4]]},
+  silver:  {s:2.3,w:.8,ore:'silver',  cut:'#dfe6ee',simple:[['rockL',.4]]},
+  gold:    {s:2.1,w:.8,ore:'gold',    cut:'#f2c23a',simple:[['rockL',.4]]},
+  cobalt:  {s:2.3,w:.8,ore:'cobalt',  cut:'#4a5cf0',simple:[['rockD',.4]]},
+  platinum:{s:2.1,w:.8,ore:'platinum',cut:'#cfeef5',simple:[['rockL',.4]]},
+  star:    {s:2.1,w:.8,ore:'star',    cut:'#d98cff',simple:[['rockD',.4]]}};
+// every rock that holds a metal: {id, ore, x, y, z, s (height for size 1 times its size), rot, cut}.
+// The id comes from the rock's place on the map, so it stays the same when other rocks are added.
+const ORES=[];
 /* The far trees stand in squares of the map, so squares out of sight cost nothing, and use a light copy (<name>-far).
    Only the trees near the student are drawn in full. A kind's light copy loads once its trees come out of the fog,
    and the full one when the student gets close, so nobody downloads every region's trees at the start. */
 const groves=[],Q=48,NEAR=26,treeO=new THREE.Object3D();
 const treeMat=(t,size)=>{treeO.position.set(t[0],t[1]-.08,t[2]);treeO.rotation.set(0,t[4],0);treeO.scale.setScalar(t[3]*size);treeO.updateMatrix();return treeO.matrix};
-const treeMesh=(k,parts,n)=>{const m=new THREE.InstancedMesh(partOf(parts),propMat(k,parts),n);m.castShadow=m.receiveShadow=true;decor.add(m);return m};
+const treeMesh=(k,parts,n)=>{const T=TREES[k.replace('-far','')],m=new THREE.InstancedMesh(partOf(parts),propMat(k,parts,T.tint),n);m.castShadow=m.receiveShadow=true;decor.add(m);return m};
 function farSwap(){for(const g of groves){const size=TREES[g.k].s;let d=1e9;
     for(const q of g.sq)d=Math.min(d,Math.hypot(Math.max(0,Math.abs(me.x-q.x)-Q/2),Math.max(0,Math.abs(me.z-q.z)-Q/2)));
-    if(d<195&&!g.far){g.far=1;prop(g.k+'-far',m=>{if(!m)g.noFar=1;else for(const q of g.sq){q.far=treeMesh(g.k+'-far',m,q.list.length);q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,size)));q.far.computeBoundingSphere();q.key=''}farSwap()})}
-    if((d<70||g.noFar)&&!g.near){g.near=1;prop(g.k,m=>{if(m){g.mesh=treeMesh(g.k,m,g.n);g.mesh.count=0;g.mesh.frustumCulled=false}else if(g.noFar)g.simple();farSwap()})}
+    if(d<195&&!g.far){g.far=1;prop((TREES[g.k].file||g.k)+'-far',m=>{if(!m)g.noFar=1;else for(const q of g.sq){q.far=treeMesh(g.k+'-far',m,q.list.length);q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,size)));q.far.computeBoundingSphere();q.key=''}farSwap()})}
+    if((d<70||g.noFar)&&!g.near){g.near=1;prop(TREES[g.k].file||g.k,m=>{if(m){g.mesh=treeMesh(g.k,m,g.n);g.mesh.count=0;g.mesh.frustumCulled=false}else if(g.noFar)g.simple();farSwap()})}
     if(!g.mesh)continue;
     let n=0,moved=false;
     for(const q of g.sq){const near=[];q.list.forEach((t,i)=>{if(g.noFar||Math.hypot(t[0]-me.x,t[2]-me.z)<NEAR)near.push(i)});const key=near.join();
@@ -419,10 +436,10 @@ function farSwap(){for(const g of groves){const size=TREES[g.k].s;let d=1e9;
 function grove(k,list,simple){const C={};for(const t of list){const i=Math.floor(t[0]/Q),j=Math.floor(t[2]/Q),c=i+','+j;(C[c]=C[c]||{x:(i+.5)*Q,z:(j+.5)*Q,list:[]}).list.push(t)}
   groves.push({k,n:list.length,sq:Object.values(C),simple})}
 function buildDecor(){
-  decor.clear();groves.length=0;
+  decor.clear();groves.length=0;ORES.length=0;
   // how wide each kind is on the ground, for size 1 (bushes, lava and leaves can be walked through)
-  const WIDE={rockD:.72,rockL:.55,crystal:.5,column:.45,lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
-  const P={};const add=(k,v)=>{(P[k]=P[k]||[]).push(v);
+  const WIDE={crystal:.5,column:.45,lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
+  const P={},spots=[];const add=(k,v)=>{(P[k]=P[k]||[]).push(v);spots.push([v[0],v[2]]);
     if(WIDE[k])solidC(v[0],v[2],WIDE[k]*v[3]);else if(k==='shelf')solidB(v[0],v[2],1.6*v[3],.6*v[3],v[4])};
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -430,13 +447,16 @@ function buildDecor(){
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;if(camps.clear(x,z))continue;
       const y=heightAt(x,z),s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;
-      if(r==='g'){if(k<.85)add(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine',[x,y,z,s,rot]);else add('bush',[x,y+.3,z,s,rot])}
-      else if(r==='e'){if(k<.5)add('rockD',[x,y+.4*s,z,s*1.4,rot]);else if(k<.8)add('burnt',[x,y,z,s,rot]);else add('lava',[x,y+.05,z,s,rot])}
-      else if(r==='t'){if(k<.5)add('palm',[x,y,z,s,rot]);else if(k<.8)add('rockL',[x,y+.3*s,z,s,rot]);else add('bush',[x,y+.3,z,s*.8,rot])}
-      else if(r==='l'){if(k<.5)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.75)add('column',[x,y,z,s,rot]);else add('golden',[x,y,z,s,rot])}
-      else if(r==='s'){if(k<.45)add('snowpine',[x,y,z,s,rot]);else if(k<.63)add('frost',[x,y,z,s,rot]);else if(k<.83)add('rockL',[x,y+.3*s,z,s*1.3,rot]);else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
-      else if(r==='d'){if(k<.45)add('twisted',[x,y,z,s*1.1,rot]);else if(k<.75)add('mushroom',[x,y,z,s,rot]);else add('rockD',[x,y+.3,z,s,rot])}
-      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else add('lamp',[x,y,z,s,rot])}}}
+      if(ORES.some(o=>Math.hypot(o.x-x,o.z-z)<3))continue;   // room to stand around an ore rock and swing
+      // ore rocks are close to one size, so the metal sits where a pickaxe reaches
+      const ore=n=>{if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.6))return;const T=TREES[n],q=.85+(s-.7)*.35;add(n,[x,y-.12,z,q,rot]);ORES.push({id:r+Math.round(mx)+'_'+Math.round(my),ore:T.ore,x,y,z,s:T.s*q,rot,cut:T.cut})};
+      if(r==='g'){if(k<.85)add(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine',[x,y,z,s,rot]);else if(k<.9)add('bush',[x,y+.3,z,s,rot]);else if(k<.935)add('stone',[x,y,z,s,rot]);else ore('copper')}
+      else if(r==='e'){if(k<.26)add('basalt',[x,y,z,s*1.2,rot]);else if(k<.41)ore('obsidian');else if(k<.5)ore('iron');else if(k<.8)add('burnt',[x,y,z,s,rot]);else add('lava',[x,y+.05,z,s,rot])}
+      else if(r==='t'){if(k<.5)add('palm',[x,y,z,s,rot]);else if(k<.7)add('stone',[x,y,z,s,rot]);else if(k<.8)ore('silver');else add('bush',[x,y+.3,z,s*.8,rot])}
+      else if(r==='l'){if(k<.4)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.5)ore('gold');else if(k<.75)add('column',[x,y,z,s,rot]);else add('golden',[x,y,z,s,rot])}
+      else if(r==='s'){if(k<.45)add('snowpine',[x,y,z,s,rot]);else if(k<.63)add('frost',[x,y,z,s,rot]);else if(k<.72)add('icestone',[x,y,z,s*1.1,rot]);else if(k<.83)ore('platinum');else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
+      else if(r==='d'){if(k<.45)add('twisted',[x,y,z,s*1.1,rot]);else if(k<.75)add('mushroom',[x,y,z,s,rot]);else if(k<.91)add('bogstone',[x,y,z,s,rot]);else ore('cobalt')}
+      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}}
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
     canopy:[new THREE.IcosahedronGeometry(1.35,0),mat('#3f8a3a',{flatShading:true}),1],
@@ -851,6 +871,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__rl3={ORES,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
