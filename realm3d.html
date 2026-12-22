@@ -127,7 +127,7 @@ function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return ler
   return lerp(-.4,.8,sstep(.35,.62,l))+n*amp*sstep(.45,.8,l)}
 // the walking surface: hills, flattened along roads and at each place
 const FAR=500;   // past this the ground belongs to a labyrinth, not to the map
-function heightAt(x,z){if(x>FAR)return 0;let h=baseH(x,z);
+function heightAt(x,z){if(x>FAR)return maze?maze.high(x,z):0;let h=baseH(x,z);
   const rd=roadDist(x,z);if(rd<4)h=lerp(h,Math.min(h,.8+vnoise(x*.035,z*.035)*.5),(1-rd/4)*.75);
   for(const P of PADS){const d=Math.hypot(P.x-x,P.z-z);const town=P.n.t==='town',r1=town?16:6;   // towns get level ground under the houses too, so no door is buried
     if(d<r1){P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(town?10.5:3.5,r1,d))}}
