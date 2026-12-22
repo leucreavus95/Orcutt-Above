@@ -64,8 +64,7 @@ function rlPipeNew(){const R=n=>Math.floor(Math.random()*n);
 function rlForgeNew(o){const j=RL_JUGS[Math.floor(Math.random()*RL_JUGS.length)],pipe=rlPipeNew();
   return{v:2,k:{},hp:{},seen:{in:1},lava:2,pipe,flow:rlPipeFlow(pipe).on,jug:{size:j.slice(0,3),goal:j[3],v:[j[0],0,0]},sel:null,...o}}
 const RL_WHEEL={E:1,S:-1,A:-1,B:1};
-RL_MAZE.e6={n:'Magma Forge',cost:6,lv:12,key:'key2',locked:'Scorchwing sleeps on the key, up at Scorchwing Roost.',make:rlForgeNew,
-  intro:'Twelve rooms under the mountain, a lake of lava that rises and falls, and iron to measure without a ruler. Two more rooms are secret.',
+RL_MAZE.e6={n:'Magma Forge',cost:6,lv:12,key:'key2',locked:'Scorchwing Roost',make:rlForgeNew,
   notes:z=>['Watch before you walk. What burns must also rest.','Every way across carries rings on its posts. Count them. It holds only when the lava stands at that mark.',`The key takes ${z.jug.goal} measures of iron, no more and no less. The vessels have no marks, only their full size.`],
   rooms:{in:{c:0,r:0,n:'The old gatehouse'},store:{c:-1,r:0,n:'Coal store'},hall:{c:1,r:0,n:'Hall of vents'},hall2:{c:2,r:0,n:'Hall of vents'},guard:{c:3,r:0,n:'Guard room'},pipes:{c:3,r:1,n:'The old pipes'},fire:{c:2,r:1,n:'A cool cave'},lake:{c:0,r:1,n:'The lava lake'},
     cast:{c:-1,r:1,n:'Casting room'},chest:{c:2,r:2,n:'Treasure'},gate:{c:0,r:2,n:'Gate keepers'},warden:{c:0,r:3,n:'The great anvil'},flue:{c:1,r:9,n:'Secret: inside the pipe'},under:{c:-1,r:9,n:'Secret: under the coal'}},
@@ -156,5 +155,5 @@ rlAct=function(B,u,i,tid,power){const ev=_rlActE(B,u,i,tid,power);if(u.shell&&i=
 const _rlDamageE=rlDamage;
 rlDamage=function(B,u,amt,ev,o){const had=u.shell&&u.charge>0&&u.shield>0,r=_rlDamageE(B,u,amt,ev,o);
   if(had&&u.alive&&u.shield<=0){u.charge=0;u.cds[1]=4;u.fx=u.fx.filter(f=>f.k!=='windup'&&f.k!=='stun'&&f.k!=='defBreak');u.fx.push({k:'stun',t:1},{k:'defBreak',t:2});ev.push({k:'fx',u:u.uid,f:'stun'},{k:'fx',u:u.uid,f:'defBreak'})}return r};
-RL_HINTS.e8=st=>st.flags.hammer?'Your hammer cracks his molten shell. Break it before his second turn, or he brings the mountain down.':'He pulls up a molten shell and then strikes everyone. A hammer from the Magma Forge would make the shell half as thick.';
+RL_HINTS.e8=st=>st.flags.hammer?'Break his shell before his second turn.':'Get the hammer from Magma Forge to crack his shell.';
 RL_HINTS.fight_e8=B=>{const u=B.side[1].find(x=>x.shell&&x.alive);return u&&u.charge>0?'Break the shell now! His next big move is Mountainfall.':''};

@@ -65,8 +65,7 @@ const RL_ICEWAYS=[['fire','red',6],['fire','blue',5],['red','green',9],['blue','
    to come to rest on the star. #: rock, o: a hole. The first board takes nine slides, the second one thirteen. */
 const RL_LAKES=[{map:['...o...','..o#..#','.....#.','..#.#o.','......#','.......','#......','#...##.'],end:[6,0]},{map:['.#.....','.....#.','.o#....','.#.....','.......','.......','.#....#','.#o#..#'],end:[6,3]}],RL_LAKEIN=[0,4];
 function rlFrostNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,lit:0,...o}}
-RL_MAZE.s6={n:'Glacier Vault',cost:6,lv:32,key:'key6',locked:'Ylva, who listens to the glacier, has the key. She is held at Howling Ridge.',make:rlFrostNew,
-  intro:'Fourteen rooms inside a glacier: a breath that freezes you where you stand, a lake that only knows straight lines, and four fires that melt one wall and flood another. Two more rooms are secret.',
+RL_MAZE.s6={n:'Glacier Vault',cost:6,lv:32,key:'key6',locked:'Ylva, Howling Ridge',make:rlFrostNew,
   notes:()=>['He breathes in his sleep. Stand behind a pillar, and he will not find you. But no pillar holds his breath twice.','Two stones on every wall of ice. One fire thaws it. No fire leaves it frozen. Two fires flood it, and the flood freezes.','The gate opens for the green fire and the white fire, burning alone. Put out the others.'],
   rooms:{in:{c:3,r:0,n:'The blue door'},hush:{c:3,r:1,n:'The breath'},guard:{c:3,r:2,n:'Guard room'},ink:{c:4,r:2,n:'The frozen lake'},chest:{c:4,r:1,n:'Treasure'},red:{c:2,r:0,n:'The red fire'},fire:{c:1,r:0,n:'A warm corner'},
     blue:{c:1,r:1,n:'The blue fire'},green:{c:2,r:1,n:'The green fire'},cut:{c:2,r:2,n:'The white fire'},store:{c:0,r:1,n:'The lost sledges'},gate:{c:1,r:2,n:'Gate keepers'},warden:{c:1,r:3,n:'Under the glacier'},nook:{c:2,r:9,n:'Secret: the listening room'},under:{c:0,r:9,n:'Secret: the first winter'}},
@@ -185,6 +184,6 @@ const _rlAnswerFxS=rlAnswerFx;
 rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxS(B,u,ok);if(ok!==true||!u||u.side!==0||B.status!=='go')return ev;const w=B.side[1].find(x=>x.frost&&x.alive);if(!w)return ev;
   if(!w.frost.ember)return ev;
   const f=rlIcy(B)[0];if(f){f.fx=f.fx.filter(x=>x.k!=='freeze');ev.push({k:'fxgone',u:f.uid})}for(const x of B.side[0])if(x.alive&&x!==f)rlIceOff(x,ev);return ev};
-RL_HINTS.s8=st=>st.flags.ember?'Every breath puts a layer of ice on your team, and the second one freezes them solid. A right answer takes the ice off everyone and thaws out one champion. While he burns, he only coughs.':'His breath freezes your team solid, a layer at a time, and you have nothing to thaw them with. With the First Ember from the Glacier Vault, every right answer would warm everyone.';
+RL_HINTS.s8=st=>st.flags.ember?'Right answers melt the ice off your team.':'He freezes your team. Get the ember from Glacier Vault.';
 RL_HINTS.fight_s8=B=>{const u=B.side[1].find(x=>x.frost&&x.alive);if(!u)return'';const I=rlIcy(B),T=I.map(x=>x.name).join(' and '),most=Math.max(0,...B.side[0].filter(x=>x.alive).map(x=>x.fx.filter(f=>f.k==='chill').length));
   return rlHas(u,'windup')?(I.length?'The Avalanche comes next, and it crushes '+T+'! '+(u.frost.ember?'A right answer thaws one out.':''):'The Avalanche comes next, but nobody is frozen. It will not hurt as much.'):I.length?T+(I.length>1?' are':' is')+' frozen solid.'+(u.frost.ember?' A right answer thaws one out.':''):most>0?'One more breath freezes your team.'+(u.frost.ember?' A right answer takes the ice off everyone.':' Cleanse them, or burn him.'):''};

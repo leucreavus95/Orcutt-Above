@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612222136';
-import {makeForge} from './realm-forge.js?v=202612222136';
-import {signPost} from './realm-village.js?v=202612222136';
-import {makeCook} from './realm-cook.js?v=202612222136';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612222203';
+import {makeForge} from './realm-forge.js?v=202612222203';
+import {signPost} from './realm-village.js?v=202612222203';
+import {makeCook} from './realm-cook.js?v=202612222203';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -95,8 +95,8 @@ export function makeGather(A){
   function chips(at,color,n,pow,size=.05){const m=chipM[color]||(chipM[color]=L(color,{flatShading:true}));for(let i=0;i<n&&bits.length<90;i++){const q=new THREE.Mesh(chipG,m);q.scale.setScalar(size*(.6+Math.random()*.8));q.position.copy(at);scene.add(q);bits.push({m:q,s:q.scale.x,y:heightAt(at.x,at.z)+.03,v:V((Math.random()-.5)*pow,Math.random()*pow*.9+.6,(Math.random()-.5)*pow),life:.9+Math.random()*.5,w:Math.random()*9})}}
   const hud=document.querySelector('.hud'),el=(tag,id)=>{const e=document.createElement(tag);e.id=id;hud.append(e);return e},ring=el('div','gring'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;ring.innerHTML='<i></i><b></b>';
   const onScreen=p=>{const q=p.clone().project(camera);return[(q.x+1)/2*innerWidth,(1-q.y)/2*innerHeight]};
-  function float(at,text){const e=document.createElement('div'),[x,y]=onScreen(at);e.className='gfly';e.textContent=text;hud.append(e);
-    e.animate([{transform:`translate(${x}px,${y}px) translate(-50%,0)`,opacity:1},{transform:`translate(${x}px,${y-(still?0:64)}px) translate(-50%,0)`,opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>e.remove()}
+  function float(at,text,big){const e=document.createElement('div'),[x,y]=onScreen(at);e.className='gfly';e.textContent=text;if(big){e.style.color=big;e.style.fontSize='34px'}hud.append(e);   // big: a colour, for the name of a rarity
+    e.animate([{transform:`translate(${x}px,${y}px) translate(-50%,0)`,opacity:1},...(big?[{opacity:1,offset:.65}]:[]),{transform:`translate(${x}px,${y-(still?0:64)}px) translate(-50%,0)`,opacity:0}],{duration:big?2100:1300,easing:'ease-out'}).onfinish=()=>e.remove()}
 
   /* ---------- plants ---------- */
   const LEAF=new THREE.BufferGeometry();LEAF.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,0,.034,.055,.012,0,.05,0,0,0,0,0,.05,0,-.034,.055,.012,.034,.055,.012,0,.125,.02,0,.05,0,0,.05,0,0,.125,.02,-.034,.055,.012]),3));LEAF.computeVertexNormals();
@@ -274,11 +274,14 @@ export function makeGather(A){
   const at_=()=>cook.on||!smith.on&&(cook.k>smith.k||cook.fading)?cook:smith;
   const forge={get on(){return smith.on||cook.on},get st(){return at_().st},get state(){return at_().state},get k(){return at_().k},get focus(){return at_().focus},get sp(){return at_().sp},get side(){return at_().side},
     start:o=>!smith.on&&!cook.on&&(o.kind==='cook'?cook:smith).start(o),finish:r=>at_().finish(r),press:()=>at_().press(),end:()=>{smith.end();cook.end()},drive:(dt,il)=>at_().drive(dt,il),use:()=>at_().use(),body:(...a)=>at_().body(...a),after(dt,r){smith.after(dt,r);cook.after(dt,r)}};
-  // the nearest thing for a quest step: a job in the student's first land, the workbench or the campfire. It stays on one thing until that is gone or another is much closer
+  // the nearest thing for a quest step: a job, the workbench or the campfire, in the first land unless go names another ('mine:e:iron', 'bench:e'). It stays on one thing until that is gone or another is much closer
   let led=null;
-  function guide(go){if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node==='g0')||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
-    let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg==='g'&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
-    if(led&&led.job===go&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
+  // 'fight:e:golem,wolf' is the nearest of those monsters that is about, 'fight:e' any of them
+  function guide(want){const[go,reg='g',ore]=want.split(':');
+    if(go==='fight'){let w=null,d=1e9;for(const q of A.wild){if(q.r!==reg||q.off||A.monAt(q.key).rest||ore&&!ore.split(',').includes(q.m.id))continue;const l=Math.hypot(q.x-me.x,q.z-me.z);if(l<d){d=l;w=q}}return w?[w.x,w.z]:null}
+    if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node===reg+'0')||(go==='bench'&&benches.find(b=>b.node[0]===reg))||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
+    let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
+    if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
   const api={guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
