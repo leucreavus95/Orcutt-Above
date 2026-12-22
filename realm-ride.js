@@ -17,7 +17,9 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cla
 const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],names:['pose','walk','run'],walk:1.9,run:6.4};
 export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
   ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
-  midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]}};
+  midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]},
+  // the forest stag: its own model, bones and clips (crafting-build/stag/rig.mjs)
+  stag:{file:'stag',n:'Forest stag',size:2.1,back:'Spine',seat:[-.07,.12],names:['pose','walk','run'],walk:.97,run:5.9,coat:'#ffffff',pace:{trot:7.5,gallop:10}}};
 function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U={fLow:C(low),fHigh:C(high),fLight:C(light),fGlow:{value:glow}};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying float vFur;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFur=position.y;');
     s.fragmentShader='varying float vFur;uniform vec3 fLow,fHigh,fLight;uniform float fGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
