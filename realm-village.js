@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612222318';
+import {makeKit} from './realm-campart.js?v=202612222324';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -156,16 +156,16 @@ export function placeVillages(PADS){const all=[];
   for(const o of all)o.post=signSpot(o,all.filter(q=>q.n===o.n));
   return all}
 /* where a house's sign stands: under the edge of its own roof, close to the front wall beside the door, so the walkways and roads stay
-   free. In the house's own axes, in metres: [x, z]; measured from the models by tools/signs.mjs, which keeps it off windows and clear
-   of the open door. On the housing island the plot has a sign of its own */
+   free. In the house's own axes, in metres: [x, z]; measured from the models by tools/signs.mjs, which keeps it within an arm's
+   length of the doorway. On the housing island the plot has a sign of its own */
 const SIGN={
-  'bld-g-hall':[2.1,5.5],'bld-g-inn':[2.6,5.44],'bld-g-bakery':[0.2,4.07],'bld-g-smithy':[1.85,4.18],'bld-g-shop':[1.85,4.32],'bld-g-healer':[1.95,3.85],'bld-e-library':[1.95,4.76],
-  'bld-e-smithy':[2.4,4.82],'bld-e-inn':[2.1,5.06],'bld-e-shop':[4.3,4.23],'bld-e-bakery':[4.2,4.93],'bld-e-healer':[1.25,4.63],'bld-e-home':[4.1,4.62],'bld-t-library':[4.7,5.35],
-  'bld-t-smithy':[2.5,4.83],'bld-t-inn':[2.5,4.97],'bld-t-shop':[-0.5,5.13],'bld-t-bakery':[4.4,4.79],'bld-t-healer':[2,4.13],'bld-t-home':[4.2,4.32],'bld-l-library':[4.05,4.88],
-  'bld-l-smithy':[1.85,4.58],'bld-l-inn':[3.85,4.7],'bld-l-shop':[2.05,4.73],'bld-l-bakery':[2.35,4.53],'bld-l-healer':[3.95,4.39],'bld-l-home':[3,4.63],'bld-d-library':[4.35,4.74],
-  'bld-d-smithy':[3.85,4.35],'bld-d-inn':[4.05,4.7],'bld-d-shop':[3.55,4.2],'bld-d-bakery':[2,4.55],'bld-d-healer':[2.35,4.81],'bld-d-home':[2,4.93],'bld-s-library':[4.55,4.37],
-  'bld-s-smithy':[4.3,4.67],'bld-s-inn':[3.1,4.64],'bld-s-shop':[4,4.59],'bld-s-bakery':[4.35,4.63],'bld-s-healer':[4.2,4.56],'bld-s-home':[4.4,4.36],'bld-a-library':[2.1,4.79],
-  'bld-a-smithy':[4.25,4.91],'bld-a-inn':[4.5,4.52],'bld-a-shop':[4.55,4.22],'bld-a-bakery':[3.95,4.61],'bld-a-healer':[4.3,4.66],'bld-a-home':[3.6,4.84]};
+  'bld-g-hall':[2,5.45],'bld-g-inn':[2.5,5.39],'bld-g-bakery':[4.8,3.45],'bld-g-smithy':[1.75,4.13],'bld-g-shop':[1.75,4.27],'bld-g-healer':[1.85,3.78],'bld-e-library':[2.05,4.59],
+  'bld-e-smithy':[1.9,4.93],'bld-e-inn':[2,4.88],'bld-e-shop':[0.7,4.55],'bld-e-bakery':[2.1,5.07],'bld-e-healer':[1.15,4.58],'bld-e-home':[4,4.56],'bld-t-library':[4.6,5.3],
+  'bld-t-smithy':[2.4,4.78],'bld-t-inn':[2.4,4.92],'bld-t-shop':[-0.6,5.08],'bld-t-bakery':[1.9,5.11],'bld-t-healer':[1.9,4.08],'bld-t-home':[2.5,4.32],'bld-l-library':[1.95,4.83],
+  'bld-l-smithy':[1.75,4.53],'bld-l-inn':[1.45,4.76],'bld-l-shop':[1.95,4.68],'bld-l-bakery':[2.25,4.48],'bld-l-healer':[2.35,4.03],'bld-l-home':[2.9,4.58],'bld-d-library':[2.25,4.96],
+  'bld-d-smithy':[3.25,4.6],'bld-d-inn':[2.35,4.42],'bld-d-shop':[3.45,4.13],'bld-d-bakery':[1.9,4.5],'bld-d-healer':[2.25,4.76],'bld-d-home':[1.9,4.84],'bld-s-library':[2.05,4.82],
+  'bld-s-smithy':[2.1,4.6],'bld-s-inn':[2.4,4.61],'bld-s-shop':[2,4.49],'bld-s-bakery':[2.05,4.63],'bld-s-healer':[2.1,4.59],'bld-s-home':[2.1,4.37],'bld-a-library':[2,4.74],
+  'bld-a-smithy':[2.25,4.59],'bld-a-inn':[2.1,4.72],'bld-a-shop':[2.35,4.31],'bld-a-bakery':[2.15,4.49],'bld-a-healer':[2.1,4.61],'bld-a-home':[3.5,4.79]};
 function signSpot(o,town){const S=SIGN[o.k];if(!S)return null;const c=Math.cos(o.rot),s=Math.sin(o.rot),x=o.x+S[0]*c+S[1]*s,z=o.z-S[0]*s+S[1]*c;
   return town.some(q=>q!==o&&boxGap(q,x,z)<.3)?null:[S[0],S[1],0]}
 
@@ -273,7 +273,7 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
 export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[q.role]||q.role,128,38,228);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
   const face=new THREE.MeshLambertMaterial({map:t}),wood=A.mat('#6f4c30'),g=new THREE.Group(),put=(w,h,d,y,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=true;g.add(o)};
-  g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];if(q.k)g.scale.setScalar(.75);to.add(g);
+  g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];if(q.k)g.scale.setScalar(.65);to.add(g);
   const drawn=()=>{put(1.9,.53,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
   // the carved post. One that stands free is there twice, back to back, so the words can be read from both sides; a house's has its wall behind it
   if(!post)return drawn();
