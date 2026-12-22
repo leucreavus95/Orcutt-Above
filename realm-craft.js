@@ -100,7 +100,7 @@ const rlMatFrom=k=>{const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222135').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612222202').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -121,7 +121,7 @@ function rlAsk(){const q=rlBenchQ();if(q){rlUI().modal={t:'ask',q,pick:null};ren
 function rlMade(ok){const p=P_(),R=rlUI(),h=p.bench&&p.bench.hits,g=rlCraftDone(p,ok!==false);if(!g)return;R.fresh={g:g.i,ok,hits:h>=3};rlSave(ui.sId);return g}
 function rlLift(){const R=rlUI(),p=P_(),g=R.fresh&&p.gear.find(x=>x.i===R.fresh.g),F=rlForge();if(!g)return;R.modal=null;
   if(F&&F.on)F.finish(RL_GRAR.indexOf(g.r));else R.modal={t:'who',g:g.i,fresh:true};render()}
-function rlNeedRow(p,x){const h=rlMatHave(p,x.k),ok=h>=x.n;return`<div class="rl-need${ok?' ok':''}">${rlMatIcon(x.k)}<div><b>${esc(RL_MAT[x.k].n)}</b><span class="muted">${ok?'Ready':esc(rlMatFrom(x.k))}</span></div><b class="num">${h} / ${x.n}</b></div>`}
+function rlNeedRow(p,x){const h=rlMatHave(p,x.k),ok=h>=x.n;return rlLine(rlMatIcon(x.k),esc(RL_MAT[x.k].n),`${h}/${x.n}`,{ok,pct:h/x.n,w:x.n,v:x.k,act:rlCanSeek(p,x.k)?'rlSeek':''})}
 function rlBenchHTML(s,p){
   const M=rlUI().modal,set=rlRegSet(M.reg),S1=RL_SETS[set],up=p.gear.filter(g=>rlRaiseCost(g)),can1=up.filter(g=>rlCanRaise(p,g)).length;
   const head=`<div class="rl-bhead"><h3>Workbench</h3><div class="rl-btabs" role="group" aria-label="What to do"><button class="pill" data-a="rlBenchTab" data-v="craft" aria-pressed="${M.tab==='craft'}">Craft gear</button><button class="pill" data-a="rlBenchTab" data-v="raise" aria-pressed="${M.tab==='raise'}">Raise gear${can1?` <b class="num">${can1}</b>`:''}</button><button class="pill" data-a="rlBenchTab" data-v="old" aria-pressed="${M.tab==='old'}">Sell or break down</button></div><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="good">${esc(M.note)}</p>`:''}`;
@@ -135,7 +135,7 @@ function rlTryOn(p,id,reg,slot,main){const g={i:-1,set:rlRegSet(reg),s:slot,m:ma
 const rlSimTeam=p=>p.team.filter(id=>p.heroes[id]&&RL_H[id]);
 function rlSimHTML(p,M,set,S1){
   const gold=RL_CRAFT_GOLD[M.reg],can=rlCanCraft(p,M.reg,M.s),open=rlRegOpen(p,M.reg),pin=p.pin&&p.pin.reg===M.reg&&p.pin.s===M.s,own=q=>p.gear.filter(g=>g.set===set&&g.s===q).length,O=rlForgeOpt({kind:'craft',reg:M.reg,s:M.s});
-  const need=[...rlRecipe(M.reg,M.s).map(x=>({k:x.k,nm:RL_MAT[x.k].n,c:RL_MAT[x.k].c,ic:rlMatIcon(x.k),h:rlMatHave(p,x.k),n:x.n,from:rlMatFrom(x.k)})),{k:'gold',nm:'Gold',c:'#ffd040',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,h:p.gold,n:gold,from:'Win battles, finish quests or sell spare gear'}],miss=need.filter(x=>x.h<x.n),at=need.find(x=>x.k===M.at)||miss[0];
+  const need=[...rlRecipe(M.reg,M.s).map(x=>({k:x.k,nm:RL_MAT[x.k].n,c:RL_MAT[x.k].c,ic:rlMatIcon(x.k),h:rlMatHave(p,x.k),n:x.n,from:rlMatFrom(x.k)})),{k:'coins',nm:'Gold',c:'#ffd040',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,h:p.gold,n:gold,from:'Fight monsters'}],miss=need.filter(x=>x.h<x.n),at=need.find(x=>x.k===M.at)||miss[0];
   const socket=(x,i)=>`<button class="rl-sock s${i}${x.h>=x.n?' ok':''}${at===x?' sel':''}" data-a="rlBenchMat" data-v="${x.k}" style="--sc:${x.c};--f:${Math.min(1,x.h/x.n)}" aria-label="${esc(x.nm)}: ${x.h} of ${x.n}"><i>${x.ic}</i><b class="num">${rlNum(x.h)} / ${rlNum(x.n)}</b><span>${esc(x.nm)}</span></button>`;
   const team=rlSimTeam(p),T=Object.fromEntries(team.map(id=>[id,rlTryOn(p,id,M.reg,M.s,M.m)])),who=team.includes(M.who)?M.who:[...team].sort((a,b)=>T[b].power-T[a].power)[0],W=T[who],num=(k,v)=>rlNum(Math.round(v*10)/10)+(RL_STAT[k].p?'%':'');
   const rows=W?['hp','atk','def','spd','cr','cd','acc','res'].filter(k=>Math.abs(W.b[k]-W.a[k])>.04):[],up=v=>v>0?'up':v<0?'down':'';
@@ -143,35 +143,35 @@ function rlSimHTML(p,M,set,S1){
   <div class="rl-sim" style="--sc:${S1.c}"><div class="rl-bpieces" role="group" aria-label="Which piece">${RL_BATTLE.map(q=>`<button class="rl-bpiece${M.s===q?' sel':''}" data-a="rlBenchSlot" data-v="${q}" aria-pressed="${M.s===q}"><span class="rl-gtile rl-btile">${rlGearIcon(q,set)}${rlCanCraft(p,M.reg,q)?'<i class="rl-gdot"></i>':''}${own(q)?`<i class="rl-bown num">${own(q)}</i>`:''}</span><b>${RL_PIECES[set][q]}</b></button>`).join('')}</div>
    <div class="rl-stage${can?' ready':''}"><div class="rl-plate"><svg class="rl-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${need.map((x,i)=>`<path class="${x.h>=x.n?'ok':''}" style="--sc:${x.c}" d="M${i%2?86:14} ${i<2?25:75}Q${i%2?66:34} ${i<2?25:75} 50 50"/>`).join('')}</svg><rl-piece o="${esc(JSON.stringify({s:M.s,reg:M.reg,sew:O.sew,c:O.c,wood:O.wood,metal:O.metal}))}">${rlGearIcon(M.s,set)}</rl-piece>${need.map(socket).join('')}</div>
     <h3>${esc(rlPieceName(set,M.s))}</h3>
-    <p class="rl-from">${!open?`${esc(RL_REG[M.reg].n)} is still sealed. Beat ${RL_REG[M.reg].req.map(x=>esc(RL_N[x].boss[2])).join(' and ')} to craft its gear.`:at?at.h>=at.n?`<b>${esc(at.nm)}:</b> you have enough`:`<b>${rlNum(at.n-at.h)} more ${esc(at.nm)}.</b> ${esc(at.from)}`:'Everything is ready. A right answer makes it <b class="rl-rc">rare</b>, and three clean hits start it at +1.'}</p>
+    <p class="rl-from">${!open?`Sealed. First beat ${RL_REG[M.reg].req.map(x=>esc(RL_N[x].boss[2])).join(' and ')}.`:at?at.h>=at.n?`${esc(at.nm)} ✓`:rlCanSeek(p,at.k)?`<button class="btn sm rl-find" data-a="rlSeek" data-v="${at.k}" data-w="${at.n}">${RL_ARROW}${esc(at.from)}</button>`:esc(at.from):'Ready to craft'}</p>
     ${RL_SLOTS[M.s].main.length>1?`<div class="row rl-main"><span class="muted">Main stat</span>${RL_SLOTS[M.s].main.map(k=>`<button class="pill" data-a="rlBenchMain" data-v="${k}" aria-pressed="${M.m===k}">${rlSt1(k,RL_GSTAT[k].main[0])}</button>`).join('')}</div>`:''}
-    <div class="rl-go"><button class="btn" data-a="rlPin" data-v="${M.reg}${M.s}" aria-pressed="${!!pin}">${pin?'Stop tracking':'Track materials'}</button><button class="btn pri" data-a="rlBenchGo" ${can?'':'disabled'}>Craft</button></div></div>
+    <div class="rl-go"><button class="btn" data-a="rlPin" data-v="${M.reg}${M.s}" aria-pressed="${!!pin}">${pin?'Stop tracking':'Track'}</button><button class="btn pri" data-a="rlBenchGo" ${can?'':'disabled'}>Craft</button></div></div>
    <div class="rl-try">${W?`<div class="rl-tw" role="group" aria-label="Try it on">${team.map(id=>`<button class="rl-tb" data-a="rlBenchWho" data-v="${id}" aria-pressed="${id===who}" title="${esc(crName(id,p.heroes[id].lv))}"><span class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</span><b class="num ${up(T[id].power)}">${T[id].power>0?'+':''}${rlNum(T[id].power)}</b></button>`).join('')}</div>
-     <h4>On ${esc(crName(who,p.heroes[who].lv))}</h4><p class="muted">${W.was?`Replaces: ${esc(rlGearName(W.was))} +${W.was.lv} (${W.was.r})`:`Fills an empty ${RL_SLOTS[M.s].n.toLowerCase()} place`}</p>
+     <h4>On ${esc(crName(who,p.heroes[who].lv))}</h4><p class="muted">${W.was?`Replaces ${esc(rlGearName(W.was))} +${W.was.lv}`:'Empty now'}</p>
      <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.a))}</span><i>→</i><b class="num ${up(W.power)}">${rlNum(rlPower(W.b))}</b></div>
      ${rows.map(k=>`<div class="rl-tr"><span>${RL_STAT[k].n}</span><span class="num">${num(k,W.a[k])}</span><i>→</i><b class="num ${up(W.b[k]-W.a[k])}">${num(k,W.b[k])}</b></div>`).join('')}
-     <p class="muted">Shown at rare quality, before its 2 surprise bonus stats.</p>`:''}${rlSetBonus(set,W?W.n:0)}<p class="muted">Good for: ${S1.for}</p></div></div>`}
+     <p class="muted">At rare quality</p>`:''}${rlSetBonus(set,W?W.n:0)}</div></div>`}
 // raising a piece to the next quality
 function rlRaiseHTML(p,up){
-  const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece of battle gear first. Then you can raise it here from common to rare, epic and legendary.</p>`;
+  const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
   const list=[...up].sort((a,b)=>rlCanRaise(p,b)-rlCanRaise(p,a)||!!rlOwner(p,b.i)-!!rlOwner(p,a.i)||RL_GRAR.indexOf(b.r)-RL_GRAR.indexOf(a.r)||b.lv-a.lv),g=up.find(x=>x.i===M.g)||list[0],nx=RL_GRAR[RL_GRAR.indexOf(g.r)+1],own=rlOwner(p,g.i);M.g=g.i;
   return`<div class="rl-raise"><div class="rl-rlist">${list.map(x=>{const o=rlOwner(p,x.i);return`<button class="rl-bpiece${x.i===g.i?' sel':''}" data-a="rlRaiseSel" data-v="${x.i}" aria-pressed="${x.i===g.i}"><span class="rl-rtile">${rlGearTile(x)}${rlCanRaise(p,x)?'<i class="rl-gdot"></i>':''}</span><b>${RL_PIECES[x.set][x.s]}</b><span class="muted">${o?esc(crName(o,p.heroes[o].lv)):'Spare'}</span></button>`}).join('')}</div>
-   <div class="panel stack rl-bdet"><h3>${esc(rlGearName(g))} +${g.lv}</h3><div class="rl-rto"><span class="rar ${g.r}">${g.r}</span><i>→</i><span class="rar ${nx}">${nx}</span></div>${rlRaiseCost(g).map(x=>rlNeedRow(p,x)).join('')}
-    <p class="muted">It keeps its level and stats${own?`, and ${esc(crName(own,p.heroes[own].lv))} keeps wearing it`:''}. ${g.sub.length<4?'It gains a new bonus stat.':'One of its bonus stats gets better.'}</p>
+   <div class="panel stack rl-bdet"><h3>${esc(rlGearName(g))} +${g.lv}</h3><div class="rl-rto"><span class="rar ${g.r}">${g.r}</span><i>→</i><span class="rar ${nx}">${nx}</span></div><div class="rl-lns">${rlRaiseCost(g).map(x=>rlNeedRow(p,x)).join('')}</div>
+    <p class="muted">${g.sub.length<4?'+1 new bonus stat':'A better bonus stat'}</p>
     <button class="btn pri" data-a="rlRaiseGo" data-v="${g.i}" ${rlCanRaise(p,g)?'':'disabled'}>Raise to ${nx}</button></div></div>`}
 // spare pieces turned into gold or materials: tap the ones to go, then choose. M.old: the marked ones
 const rlSpare=p=>p.gear.filter(g=>!rlOwner(p,g.i)),rlOldSum=L=>{const n={};for(const g of L)for(const x of rlSalvageGives(g))n[x.k]=(n[x.k]||0)+x.n;return Object.keys(n).map(k=>({k,n:n[k]}))};
 // extra starter pieces: spares that the student has the same or a better one of
 const rlOldPick=p=>rlSpare(p).filter(g=>RL_SETS[g.set].find&&!g.lv&&p.gear.some(x=>x!==g&&x.set===g.set&&x.s===g.s&&(x.r===g.r?x.lv>0||x.i<g.i:RL_GRAR.indexOf(x.r)>RL_GRAR.indexOf(g.r))));
 function rlOldHTML(p){const M=rlUI().modal,all=rlSpare(p).sort((a,b)=>!!RL_SETS[b.set].find-!!RL_SETS[a.set].find||RL_GRAR.indexOf(a.r)-RL_GRAR.indexOf(b.r)||a.lv-b.lv||a.set.localeCompare(b.set)),L=all.filter(g=>(M.old||[]).includes(g.i)),pk=rlOldPick(p).length;
-  if(!all.length)return'<p class="muted">You have no spare gear. Pieces your champions wear are safe and never show here.</p>';
-  return`<div class="rl-raise"><div><div class="row rl-oldh"><span class="muted">Pick the pieces you don’t need. Worn gear never shows here.</span>${pk?`<button class="btn sm" data-a="rlOldAuto">Pick ${pk} extra starter piece${pk===1?'':'s'}</button>`:''}${L.length?'<button class="btn sm" data-a="rlOldNone">Clear</button>':''}</div>
+  if(!all.length)return'<p class="muted">No spare gear. Worn gear never shows here.</p>';
+  return`<div class="rl-raise"><div><div class="row rl-oldh"><span class="muted">Pick pieces to remove</span>${pk?`<button class="btn sm" data-a="rlOldAuto">Pick ${pk} extra${pk===1?'':'s'}</button>`:''}${L.length?'<button class="btn sm" data-a="rlOldNone">Clear</button>':''}</div>
    <div class="rl-rlist rl-oldl">${all.map(g=>{const on=L.includes(g);return`<button class="rl-bpiece${on?' sel':''}" data-a="rlOldSel" data-v="${g.i}" aria-pressed="${on}" title="${esc(rlGearName(g))}"><span class="rl-rtile">${rlGearTile(g)}</span><b>${esc(rlGearName(g))}</b></button>`}).join('')}</div></div>
-   <div class="panel stack rl-bdet"><h3>${L.length?`${L.length} piece${L.length===1?'':'s'} picked`:'Nothing picked yet'}</h3>
-    ${L.length?`<div class="rl-oldg">${rlOldSum(L).map(x=>`<span>${rlMatIcon(x.k)}<b class="num">${x.n}</b>${esc(RL_MAT[x.k].n)}</span>`).join('')}</div>`:'<p class="muted">Breaking down gives back materials. Selling gives gold.</p>'}
+   <div class="panel stack rl-bdet"><h3>${L.length?`${L.length} picked`:'None picked'}</h3>
+    ${L.length?`<div class="rl-oldg">${rlOldSum(L).map(x=>`<span>${rlMatIcon(x.k)}<b class="num">${x.n}</b>${esc(RL_MAT[x.k].n)}</span>`).join('')}</div>`:'<p class="muted">Break down for materials, or sell for gold.</p>'}
     <button class="btn pri" data-a="rlOldGo" data-v="mat" ${L.length?'':'disabled'}>Break down</button><button class="btn" data-a="rlOldGo" data-v="gold" ${L.length?'':'disabled'}>Sell${L.length?` for ${RL_ICON.gold}${rlNum(L.reduce((a,g)=>a+rlSellVal(g),0))}`:''}</button></div></div>`}
 function rlAskHTML(p){const M=rlUI().modal,b=p.bench,ok=M.pick!=null&&M.q.choices[M.pick]===M.q.answer,nm=b?rlPieceName(rlRegSet(b.reg),b.s):M.nm;M.nm=nm;
-  return`<div class="rl-made"><p class="rl-kicker">Masterwork question</p><p class="${M.pick==null?'muted':ok?'good':'muted'}">${M.pick==null?`Answer right and your ${esc(nm)} is <b class="rl-rc">rare</b>. A wrong answer still makes it common.`:ok?'Correct! Your work is rare.':'Not quite. It’s common, and you can raise it later.'}</p><div class="q"><small>${esc(M.q.topic)}</small>${mathHTML(M.q.q)}</div><rl-pad fold k="${esc(M.q.q)}"></rl-pad><div class="choices">${M.q.choices.map((c,i)=>`<button class="choice${M.pick==null?'':c===M.q.answer?' right':i===M.pick?' wrong':''}" data-a="rlBenchAns" data-v="${i}" ${M.pick==null?'':'disabled'}><span>${mathHTML(esc(c))}</span></button>`).join('')}</div></div>`}
+  return`<div class="rl-made"><p class="rl-kicker">Masterwork question</p><p class="${M.pick==null?'muted':ok?'good':'muted'}">${M.pick==null?`Right: <b class="rl-rc">rare</b> · Wrong: common`:ok?'Correct! It’s rare.':'Not quite. It’s common.'}</p><div class="q"><small>${esc(M.q.topic)}</small>${mathHTML(M.q.q)}</div><rl-pad fold k="${esc(M.q.q)}"></rl-pad><div class="choices">${M.q.choices.map((c,i)=>`<button class="choice${M.pick==null?'':c===M.q.answer?' right':i===M.pick?' wrong':''}" data-a="rlBenchAns" data-v="${i}" ${M.pick==null?'':'disabled'}><span>${mathHTML(esc(c))}</span></button>`).join('')}</div></div>`}
 
 /* ---------- who wears it: every champion's gear side by side ---------- */
 // top row: battle gear. Bottom row: necklace, belt, both earrings, both rings
@@ -187,6 +187,9 @@ function rlBestFor(p,id){const h=p.heroes[id],keep=h.g,G=new Map(p.gear.map(g=>[
   // whole sets, which one swap at a time can miss
   for(const set of RL_BSETS){const was=h.g;h.g=[...was];for(const i of RL_BATTLE){const c=pool.filter(g=>g.set===set&&g.s===i);let b=score(),q=h.g[i];if(c.length){q=c.sort((x,y)=>RL_GRAR.indexOf(y.r)*4+y.lv-RL_GRAR.indexOf(x.r)*4-x.lv)[0].i}h.g[i]=q}const v=score();if(v>best+.01)best=v;else h.g=was}
   const out=h.g;h.g=keep;return out.some((x,i)=>x!==keep[i])?out:null}
+// how far the student is with this land's set: the six pieces, the one just made lit up, and what the next bonus is
+function rlSetPips(p,g,now){const S1=RL_SETS[g.set];if(!S1.reg||!RL_BATTLE.includes(g.s))return'';const have=RL_BATTLE.filter(i=>p.gear.some(x=>x.set===g.set&&x.s===i)),n=have.length,up=[[2,S1.d],[4,S1.d4],[6,S1.d6]].find(x=>x[0]>=n&&x[1]);
+  return`<div class="rl-pips"><b>${esc(S1.n)} set ${n}/6</b><span class="rl-pipr">${RL_BATTLE.map(i=>`<i class="${have.includes(i)?'on':''}${i===g.s&&now?' new':''}" style="--sc:${S1.c}" title="${RL_SLOTS[i].n}"></i>`).join('')}</span><span class="muted">${n>=6?'Set complete!':up?`Wear ${up[0]}: ${up[1]}`:''}</span></div>`}
 function rlWhoHTML(p){
   const M=rlUI().modal,g=p.gear.find(x=>x.i===M.g);if(!g)return'';const F=M.fresh&&rlUI().fresh,S1=RL_SETS[g.set],own=rlOwner(p,g.i);
   const ids=[...p.team.filter(id=>p.heroes[id]&&RL_H[id]),...Object.keys(p.heroes).filter(id=>RL_H[id]&&!p.team.includes(id)).sort((a,b)=>p.heroes[b].lv-p.heroes[a].lv)],gain=Object.fromEntries(ids.map(id=>[id,rlGain(p,id,g)])),top=own?null:p.team.reduce((a,id)=>gain[id]>(a?gain[a]:0)?id:a,null);
@@ -194,14 +197,16 @@ function rlWhoHTML(p){
   const row=id=>{const h=p.heroes[id],at=rlPlaceFor(p,id,g),w=p.gear.find(x=>x.i===h.g[at]),has=own===id,n=rlWearN(p,id,g.set)-(w&&w.set===g.set?1:0)+1,v=gain[id];
     return`<div class="rl-wrow${has?' has':''}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><div class="rl-wname"><b>${esc(crName(id,h.lv))}</b><span class="muted">Lv ${h.lv}${p.team.includes(id)?' · Team':''}</span></div>
      <div class="rl-wgear"><div>${RL_BATTLE.map(i=>mini(id,i)).join('')}</div><div>${[3,1,0,5,4,2].map(i=>mini(id,i)).join('')}</div></div>
-     <div class="rl-wact">${has?`<span class="good">Wearing it</span>`:`<span class="${v>0?'good':'muted'} num">${v>0?'▲ +'+rlNum(v):v<0?'▼ '+rlNum(-v):'Same'} power</span><button class="btn sm${id===top?' pri':''}" data-a="rlWho" data-v="${id}">${w?'Swap':'Equip'}</button>`}<span class="muted">${has?'':w?`Now: ${w.r} +${w.lv}`:'Empty slot'}${S1.reg||S1.find?`<br>${S1.n} ${has?n-1||1:n} of ${S1.find?4:6}`:''}</span></div></div>`};
-  return`<div class="rl-whead"><span class="rl-wtile">${rlGearTile(g)}</span><div><p class="${F&&F.ok===false?'muted':'good'}">${!F?'':F.up?`Raised! ${F.up==='new'?'New bonus':'Better bonus'}: ${rlSt1(F.k,F.v)}`:F.ok==null?'Finished!':F.ok?'Correct answer: rare quality!':'Finished as common. You can raise it at the bench.'}${F&&F.hits?' Three clean hits: it starts at +1.':''}</p><h3>${esc(rlGearName(g))} +${g.lv}</h3><p><span class="rar ${g.r}">${g.r}</span> <b>${rlSt1(g.m,rlGearVal(g))}</b>${g.sub.map(q=>' · '+rlSt1(q[0],q[1])).join('')}</p></div><button class="btn sm" data-a="rlModalX">${own||!F?'Close':'Keep in bag'}</button></div>
-  <p class="rl-wq"><b>${own?`${esc(crName(own,p.heroes[own].lv))} is wearing it`:`Who gets the ${RL_SLOTS[g.s].n.toLowerCase()}?`}</b> <span class="muted">${own?'You can move it to someone else.':'You can swap it later on the champion’s page.'}</span></p>
-  <div class="rl-wlist">${ids.map(row).join('')}</div>${F?`<div class="row" style="justify-content:flex-end"><button class="btn${own?' pri':''}" data-a="rlBenchMore">Back to the workbench</button></div>`:''}`}
+     <div class="rl-wact">${has?`<span class="good">✓ Wearing</span>`:`<span class="${v>0?'good':'muted'} num">${v>0?'▲ +'+rlNum(v):v<0?'▼ '+rlNum(-v):'Same'} power</span><button class="btn sm${id===top?' pri':''}" data-a="rlWho" data-v="${id}">${w?'Swap':'Equip'}</button>`}<span class="muted">${S1.reg||S1.find?`${S1.n} ${n}/${S1.find?4:6}`:''}</span></div></div>`};
+  // the finished piece shines once, when the window opens; a later redraw must not play it again
+  const now=F&&Date.now()-(F.at=F.at||Date.now())<1500;
+  return`<div class="rl-whead${F?` rl-won r-${g.r}`:''}${now?' now':''}"><span class="rl-wtile">${rlGearTile(g)}</span><div><p class="${F&&F.ok===false?'muted':'good'}">${!F?'':F.up?`Raised! ${F.up==='new'?'New bonus':'Better bonus'}: ${rlSt1(F.k,F.v)}`:F.ok==null?'Finished!':F.ok?'Correct: rare!':'Common'}${F&&F.hits?' Clean hits: +1':''}</p><h3>${esc(rlGearName(g))} +${g.lv}</h3><p><span class="rar ${g.r}">${g.r}</span> <b>${rlSt1(g.m,rlGearVal(g))}</b>${g.sub.map(q=>' · '+rlSt1(q[0],q[1])).join('')}</p></div><button class="btn sm" data-a="rlModalX">${own||!F?'Close':'Keep'}</button></div>${F?rlSetPips(p,g,now):''}
+  <p class="rl-wq"><b>${own?`${esc(crName(own,p.heroes[own].lv))} wears it`:`Who gets the ${RL_SLOTS[g.s].n.toLowerCase()}?`}</b></p>
+  <div class="rl-wlist">${ids.map(row).join('')}</div>${F?`<div class="row" style="justify-content:flex-end"><button class="btn${own?' pri':''}" data-a="rlBenchMore">Workbench</button></div>`:''}`}
 
 /* ---------- the extra buttons on a battle gear piece ---------- */
 const rlCostText=a=>a.map(x=>`${x.n} ${RL_MAT[x.k].n}`).join(', ');
-function rlGearWork(p,g,own){return own?'':'<span class="muted">Any workbench can break it down for materials.</span>'}
+function rlGearWork(p,g,own){return''}
 const rlSubRoll=(p,g,i)=>RL_SETS[g.set].reg?`<button class="btn sm" data-a="rlReroll" data-v="${g.i}" data-i="${i}" ${rlCanReroll(p,g)?'':'disabled'} title="Swap for a different bonus. Costs ${esc(rlCostText(rlRerollCost(g)))}">Re-roll</button>`:'';
 const _rlCraftModal=rlModal;
 rlModal=function(s,p){const M=rlUI().modal,box=(c,l,h)=>`<div class="scrim ${c}-s" data-a="rlModalClose"><div class="modal ${c}" role="dialog" aria-modal="true" aria-label="${l}">${h}</div></div>`;
@@ -268,7 +273,7 @@ rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
 .rl-bpiece:hover{border-color:rgba(255,255,255,.3)}.rl-bpiece.sel{border-color:#ffd60a;background:rgba(255,214,10,.08)}
 .rl-btile{width:60px;border-color:var(--sc);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--sc) 38%,#1a1626),#15111f)}
 /* the stage: the piece in the middle, a socket for each material at its corners */
-.rl-stage{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-width:0}.rl-stage p{margin:0;max-width:44ch}.rl-from{min-height:2.8em}
+.rl-stage{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-width:0}.rl-stage p{margin:0;max-width:44ch}.rl-from{min-height:36px;display:grid;place-items:center}.rl-find{display:inline-flex;gap:8px;align-items:center;text-transform:none}
 .rl-plate{position:relative;width:100%;height:min(340px,44vh);min-height:270px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 52%,color-mix(in srgb,var(--sc) 34%,#16121f) 0,#16121f 62%)}
 .rl-stage.ready .rl-plate{box-shadow:inset 0 0 0 2px var(--sc)}
 .rl-wires{position:absolute;inset:0;width:100%;height:100%}.rl-wires path{fill:none;stroke:rgba(255,255,255,.16);stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:4 5}.rl-wires .ok{stroke:var(--sc);stroke-dasharray:none}
@@ -281,8 +286,6 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-tb{width:54px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:2px solid transparent;border-radius:12px;color:inherit;font-size:13px;cursor:pointer}.rl-tb[aria-pressed=true]{border-color:#ffd60a}.rl-tb .rl-pframe{width:44px;border-radius:9px}
 .rl-tr{display:grid;grid-template-columns:minmax(0,1fr) auto 14px minmax(52px,auto);gap:6px;align-items:baseline}.rl-tr i{font-style:normal;color:var(--muted)}.rl-tr b{text-align:right}.rl-tr.big{font-size:18px}.rl-try .up{color:#5fe0b0}.rl-try .down{color:#ff9aa8}
 .rl-btile{position:relative}.rl-bown{position:absolute;right:-6px;bottom:-6px;min-width:20px;padding:1px 5px;border-radius:10px;background:#f4efe7;color:#1c1604;font-style:normal;font-weight:700;font-size:12px}
-.rl-need{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);border-left:3px solid #ff6b81}.rl-need.ok{border-left-color:#38d39f}
-.rl-need>div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.rl-need .muted{font-size:13px}.rl-need .num{white-space:nowrap}.rl-need.ok>.num{color:#5fe0b0}
 .rl-made{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:8px 0}.rl-made .q{font-size:26px;font-weight:700}.rl-made .q small{display:block;font-size:13px;color:var(--muted);font-weight:500}.rl-made .choices{width:min(560px,100%)}
 .rl-rc{color:#6fb6ff}
 .rl-bhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rl-bhead h3{margin-right:4px}.rl-btabs{display:flex;gap:6px;margin-right:auto}.rl-btabs .pill[aria-pressed=true]{background:#ffd23f;color:#1c1604;border-color:#ffd23f}
@@ -291,6 +294,13 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .scrim.rl-amodal-s{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:end;place-items:end center;pointer-events:none}.modal.rl-amodal{pointer-events:auto;width:min(620px,100%);background:rgba(18,16,30,.93);margin:auto auto 0}@media(min-width:1000px){.scrim.rl-amodal-s{place-items:center end;padding-right:4vw}.modal.rl-amodal{width:430px;margin:0}}
 .modal.rl-wmodal{width:min(880px,100%);display:flex;flex-direction:column;gap:10px}
 .rl-whead{display:flex;align-items:center;gap:16px}.rl-whead>div{flex:1;min-width:0}.rl-whead p{margin:2px 0}.rl-whead>.btn{align-self:flex-start}.rl-wtile{width:84px;flex:none}.rl-wtile .rl-gtile{width:100%}.rl-wq{margin:0}
+.rl-won{--rc:#e8e8ee}.rl-won.r-rare{--rc:#4aa8ff}.rl-won.r-epic{--rc:#b970ff}.rl-won.r-legendary{--rc:#ff8a1f}
+.rl-won .rl-wtile{position:relative;isolation:isolate}.rl-won .rl-wtile::before{content:'';position:absolute;inset:-34%;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--rc),transparent 68%);opacity:.45}
+.rl-won.now .rl-wtile{animation:rlwpop .7s cubic-bezier(.2,1.5,.4,1) both}.rl-won.now .rl-wtile::before{animation:rlwglow 1.3s ease-out both}.rl-won.now h3{animation:rlwline 1.1s ease-out both}
+@keyframes rlwpop{0%{transform:scale(.4)}60%{transform:scale(1.14)}100%{transform:none}}@keyframes rlwglow{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.5)}100%{opacity:.45;transform:none}}@keyframes rlwline{0%{text-shadow:0 0 0 transparent}30%{text-shadow:0 0 22px var(--rc)}100%{text-shadow:0 0 0 transparent}}
+.rl-pips{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}.rl-pipr{display:inline-flex;gap:5px}.rl-pipr i{width:26px;height:9px;border-radius:5px;background:rgba(255,255,255,.14)}.rl-pipr i.on{background:var(--sc)}.rl-pipr i.new{animation:rlpip 1s .35s ease-out both}
+@keyframes rlpip{0%{transform:scaleX(0);transform-origin:left;filter:brightness(2.4)}55%{transform:scaleX(1);transform-origin:left;filter:brightness(2.4)}100%{transform:none;filter:none}}
+@media(prefers-reduced-motion:reduce){.rl-won.now *,.rl-won.now .rl-wtile::before,.rl-pipr i.new{animation:none}}
 .rl-wlist{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:min(56vh,520px)}
 .rl-wrow{display:grid;grid-template-columns:54px 116px minmax(0,1fr) 128px;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid transparent}.rl-wrow.has{border-color:#38d39f}
 .rl-wrow .rl-pframe{width:54px;border-radius:10px}.rl-wname{display:flex;flex-direction:column;line-height:1.25;min-width:0}

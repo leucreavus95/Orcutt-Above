@@ -18,13 +18,13 @@ const RL_MENUS={
   bag:{n:'Inventory',k:'KeyI',i:'<path d="M6 9a6 6 0 0 1 12 0v9.5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 18.5z"/><path d="M9.5 3.8V2.5h5v1.3M9 14h6v7M6 14h3M15 14h3"/>',
     view:(s,p)=>rlGearView(s,p),sub:(s,p)=>rlPlural(p.gear.length,'gear piece')},
   quests:{n:'Quests',k:'KeyJ',i:'<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 21.5A2.5 2.5 0 0 0 7.5 22H19M9 7h6M9 11h4"/>',
-    view:(s,p)=>rlQuestView(s,p),sub:(s,p)=>{const n=rlClaimable(p);return n?`${rlPlural(n,'reward')} to claim`:'Your story and daily quests'},dot:(s,p)=>rlClaimable(p)>0},
+    view:(s,p)=>rlQuestView(s,p),sub:(s,p)=>{const n=rlClaimable(p);return n?`${rlPlural(n,'reward')} to claim`:'Story and daily'},dot:(s,p)=>rlClaimable(p)>0},
   summon:{n:'Summon',k:'KeyU',i:'<path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z"/><path d="M19 17v4M17 19h4"/>',
     view:(s,p)=>rlSummonView(s,p),sub:(s,p)=>{const c=rlCfg().summonCost,n=c>0?Math.floor(p.gems/c):0;return n?`${rlPlural(n,'summon')} ready`:`${rlNum(Math.max(0,c-p.gems))} more gems for a summon`},dot:(s,p)=>p.gems>=rlCfg().summonCost},
   arena:{n:'Arena',k:'KeyP',i:'<path d="M4 3l10.5 10.5M20 3L9.5 13.5M12.5 15.5l3-3M8.5 12.5l3 3M16 15l4.5 4.5M8 15l-4.5 4.5"/>',
     view:(s,p)=>rlArenaView(s,p),sub:(s,p)=>{if(!rlCfg().arena)return'Closed right now';const n=rlArenaLeft(s.id);return`${rlTier(rlArena(s.id).r).n} · ${n===Infinity?'battle classmates':rlPlural(n,'battle')+' left today'}`}},
   map:{n:'Map',k:'KeyM',i:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
-    own:true,view:(s,p)=>rlMapCard(s,p),sub:(s,p)=>`${Object.keys(p.vis).length} of ${RL_NODES.length} places explored`}
+    own:true,view:(s,p)=>rlMapCard(s,p),sub:(s,p)=>`${Object.keys(p.vis).length} of ${RL_NODES.length} places`}
 };
 // a champion with an empty place that a spare piece would fit
 function rlGearWaits(p,id){const m=p.heroes[id];return!!m&&p.gear.some(g=>!rlOwner(p,g.i)&&RL_SLOTS.some((s,i)=>!m.g[i]&&s.fit.includes(g.s)))}
@@ -36,11 +36,11 @@ const rlMenuPauses=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]&&!RL_M
 
 /* the map is the world from above; this is what the page adds to it: a card for the place the student picked */
 function rlMapPick(id){rlUI().pick=id&&RL_N[id]?id:null;render()}
-function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Town',battle:'Monster camp',elite:'Stronghold',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'};
-  if(!n)return`<div class="rlm-place"><p class="rl-kicker">Next step</p><h3>${esc(N.n)}</h3><p class="muted">${esc(N.d)}</p>${RL_N[N.at]?`<button class="btn" data-a="rlMapShow" data-v="${N.at}">Show the place</button>`:''}<p class="muted">Pick a village you have visited to travel there. Everywhere else, you walk.</p></div>`;
+function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Village',battle:'Monster camp',elite:'Stronghold',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'};
+  if(!n)return`<div class="rlm-place"><p class="rl-kicker">Next step</p><h3>${esc(N.n)}</h3><p class="muted">${esc(N.d)}</p>${RL_N[N.at]?`<button class="btn" data-a="rlMapShow" data-v="${N.at}">${RL_ARROW} Show it</button>`:''}<p class="muted">Tap a village to travel.</p></div>`;
   const vis=p.vis[n.id],open=rlNodeOpen(p,n.id),reg=RL_REG[n.reg],way=rlCanTravel(p,n.id),near=open&&!way&&rlNearVillage(p,n.id),done=p.clr[n.id]||p.chests[n.id]||p.shr[n.id];
   return`<div class="rlm-place"><p class="rl-kicker">${vis?K[n.t]:'Not explored yet'}${vis&&done?' · done':''}</p><h3>${vis?esc(n.n):'Unknown place'}</h3><p class="muted">${esc(reg.n)}${n.lv?' · Level '+n.lv:''}</p>
-   ${n.id===N.at?`<p><b>${esc(N.n)}.</b> ${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<p class="muted">${!open?`Sealed. Defeat ${reg.req.map(id=>esc(RL_N[id].n)).join(' and ')} to open this land.`:n.t==='town'&&(vis||p.seen[n.id])?'Walk to this village once, and you can travel here after that.':'You can only walk here.'}</p>${near?`<button class="btn" data-a="rlGo" data-v="${near.id}">Travel to ${esc(near.n)}</button><p class="muted">The closest village you have visited.</p>`:''}`}</div>`}
+   ${n.id===N.at?`<p>${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<p class="muted">${!open?`Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.`:n.t==='town'&&(vis||p.seen[n.id])?'Walk here once to unlock travel.':'Walk here.'}</p>${near?`<button class="btn" data-a="rlGo" data-v="${near.id}">Travel to ${esc(near.n)}</button>`:''}`}</div>`}
 
 function rlMenuOpen(id){const R=rlUI();if(R.b||id!=='menu'&&!RL_MENUS[id])return;if(id==='map'&&!rl3dOn())id='world';
   Object.assign(R,{v:id,hero:null,modal:null,sum:null});if(id==='map')R.pick=R.node=null;render()}
@@ -69,7 +69,7 @@ function rlHudSync(){const el=document.getElementById('rl-hud'),s=S(ui.sId),p=s&
 function rlGameMenu(s,p){const pw=p.team.reduce((a,id)=>a+rlPower(rlHeroStats(p,id)),0);
   return`<div class="rlm-who"><div class="rlm-av">${avatarSVG({...s.equip,pet:'pet-none'},true)}</div><div class="rlm-name"><b>${esc(s.name)}</b><span class="muted">Team power ${rlNum(pw)}</span></div><div class="rlm-faces">${p.team.filter(id=>p.heroes[id]).map(id=>rlFace(p,id)).join('')}</div></div>
   <div class="rlm-tiles">${Object.keys(RL_MENUS).filter(id=>RL_MENUS[id].tile!==false&&(id!=='map'||rl3dOn())).map(id=>{const M=RL_MENUS[id];return`<button class="rlm-tile" data-a="rlMenu" data-v="${id}">${rlMenuIcon(M.i)}<span><b>${M.n}</b><span class="muted">${esc(M.sub?M.sub(s,p):'')}</span></span><kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`}).join('')}</div>
-  <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button>${rlCfg().sound===false?'':`<label class="rlm-snd">${rlSoundIcon()}<span>Sound</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.v:0}" data-c="rlVolume"></label><label class="rlm-snd">${rlMenuIcon('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span>Music</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.m:0}" data-c="rlMusicVol"></label>`}<button class="btn pri" data-a="rlMenuX">Back to the world</button></div>`}
+  <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button>${rlCfg().sound===false?'':`<label class="rlm-snd">${rlSoundIcon()}<span>Sound</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.v:0}" data-c="rlVolume"></label><label class="rlm-snd">${rlMenuIcon('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span>Music</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.m:0}" data-c="rlMusicVol"></label>`}<button class="btn pri" data-a="rlMenuX">Play</button></div>`}
 function rlMenuHTML(s,p){const v=rlUI().v,M=RL_MENUS[v];if(!M&&v!=='menu')return'';
   const back=`<button class="rlm-b" data-a="rlMenu" data-v="menu" title="Back to the menu" aria-label="Back to the menu">${rlMenuIcon('<path d="M15 5l-7 7 7 7"/>')}</button>`,shut=`<button class="rlm-b" data-a="rlMenuX" title="Close (Esc)" aria-label="Close">${rlMenuIcon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`;
   if(M&&M.own)return`<div class="rlm own"><header>${back}<h2>${rlMenuIcon(M.i)}${M.n}</h2>${shut}</header>${M.view(s,p)}</div>`;

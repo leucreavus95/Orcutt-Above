@@ -64,8 +64,7 @@ const rlFlames=z=>(z.c?1:0)+[1,2,4,8].filter(b=>z.lit&b).length;
    no: blots that nobody can stand on. Each page has one single solution. */
 const RL_PAGES=[{no:[[3,1],[2,2],[4,5]],end:[1,0]},{no:[[2,0],[4,0],[4,5]],end:[3,0]}];
 function rlNightNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,lit:0,c:0,...o}}
-RL_MAZE.d6={n:'Night Archive',cost:6,lv:22,key:'key5',locked:'Vesper, the archivist, has the key. She is held at Hollow Knight’s Rest.',make:rlNightNew,
-  intro:'Fourteen rooms without a single window, a librarian who hates noise, a page that wants to be written, and two flames for four bowls. Two more rooms are secret.',
+RL_MAZE.d6={n:'Night Archive',cost:6,lv:22,key:'key5',locked:'Vesper, Hollow Knight’s Rest',make:rlNightNew,
   notes:()=>['Quiet, please. The boards creak and the stones do not. Whoever runs will be shown to the door.','The hearth gives away two flames, never three. What you set down, you may pick up again.','The gate opens for the red bowl and the white bowl. The blue one and the green one are only friends on the way.'],
   rooms:{in:{c:1,r:0,n:'The night door'},hush:{c:1,r:1,n:'The silent hall'},guard:{c:1,r:2,n:'Reading room'},ink:{c:0,r:2,n:'The empty page'},chest:{c:0,r:1,n:'Treasure'},red:{c:2,r:0,n:'The red bowl'},fire:{c:3,r:0,n:'The hearth'},
     blue:{c:3,r:1,n:'The blue bowl'},green:{c:2,r:1,n:'The green bowl'},cut:{c:2,r:2,n:'The white bowl'},store:{c:4,r:1,n:'Lost and found'},gate:{c:3,r:2,n:'Gate keepers'},warden:{c:3,r:3,n:'The last reader'},nook:{c:2,r:9,n:'Secret: behind the shelf'},under:{c:4,r:9,n:'Secret: past the last light'}},
@@ -182,6 +181,6 @@ const _rlAnswerFxD=rlAnswerFx;
 rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxD(B,u,ok);if(ok!==true||!u||u.side!==0||B.status!=='go')return ev;const w=B.side[1].find(x=>x.wipe&&x.alive);if(!w)return ev;
   const e=rlErased(B)[0];if(e){e.u.fx=e.u.fx.filter(f=>f!==e.f);ev.push({k:'fxgone',u:e.u.uid})}
   if(rlHas(w,'mist')){w.stats={...w.stats,def:w.wipe.def};w.fx=w.fx.filter(f=>f.k!=='mist');ev.push({k:'fxgone',u:w.uid})}return ev};
-RL_HINTS.d8=st=>st.flags.lantern?'He wipes out one strong skill at a time. A right answer from anyone writes it back. The more skills are missing, the harder his Blank Page hits.':'He wipes out your strong skills and slips into the mist, where hardly anything hurts him. A right answer finds him again. In the light of the First Lantern from the Night Archive, he couldn’t hide.';
+RL_HINTS.d8=st=>st.flags.lantern?'He wipes out skills. Right answers bring them back.':'He hides in the mist. Get the lantern from Night Archive.';
 RL_HINTS.fight_d8=B=>{const u=B.side[1].find(x=>x.wipe&&x.alive);if(!u)return'';const E=rlErased(B),T=E.map(({u,f})=>u.name+'’s '+u.sk[f.i].n);
   return rlHas(u,'mist')?'He is in the mist. Use a strong skill and answer right to find him.':rlHas(u,'windup')?(T.length?'The Blank Page comes next! Missing: '+T.join(' and ')+'. A right answer writes one back.':'The Blank Page comes next, but nothing is missing. It will not hurt much.'):T.length?'Wiped out: '+T.join(' and ')+'. A right answer from anyone writes one back.':''};

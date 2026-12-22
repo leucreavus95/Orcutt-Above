@@ -4,7 +4,7 @@
    is the picture of realm-dark.js in white, so it costs no light in the
    3D scene. Used by the camps and the lost patrol (realm-camps.js).
    ================================================================ */
-import {darkOf} from './realm-dark.js?v=202612222135';
+import {darkOf} from './realm-dark.js?v=202612222202';
 const WHITE='228,238,248';
 export function coldOf(A){if(A.cold)return A.cold;const{THREE,scene,me}=A,veil=A.camera?darkOf(A):null,says={};let box=null,snow=null,o=null;
   function make(){const st=document.createElement('style');st.textContent='.cold{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui;text-shadow:0 1px 3px #000}.cold u{display:block;height:11px;margin-top:4px;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.55);overflow:hidden}.cold i{display:block;height:100%}';document.head.appendChild(st);
@@ -23,7 +23,10 @@ export function coldOf(A){if(A.cold)return A.cold;const{THREE,scene,me}=A,veil=A
 
 /* an iron bowl on three legs. lit: whether it burns */
 export function fireBowl(A,flame){const{THREE,mat}=A,g=new THREE.Group(),iron=mat('#3c4654',{flatShading:true}),G=(q,m,x,y,z)=>{const n=new THREE.Mesh(q,m);n.position.set(x,y,z);n.castShadow=n.receiveShadow=true;g.add(n);return n};
-  G(new THREE.CylinderGeometry(.62,.34,.4,10),iron,0,1.02,0);G(new THREE.TorusGeometry(.62,.06,6,16).rotateX(Math.PI/2),iron,0,1.22,0);for(let i=0;i<3;i++){const a=i*2.094,l=G(new THREE.CylinderGeometry(.05,.07,1.2,5),iron,Math.sin(a)*.42,.55,Math.cos(a)*.42);l.rotation.set(-Math.cos(a)*.22,0,Math.sin(a)*.22)}
-  for(let i=0;i<6;i++)G(new THREE.DodecahedronGeometry(.17,0),mat('#2b2a30',{flatShading:true}),Math.sin(i*1.05)*.32,1.2,Math.cos(i*1.05)*.32);
-  const f=flame();f.position.y=1.2;f.visible=false;g.add(f);const glow=new THREE.Mesh(new THREE.CircleGeometry(3.2,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffb45a',transparent:true,opacity:.3,depthWrite:false}));glow.position.y=.1;glow.visible=false;g.add(glow);
-  g.userData={f,glow};return g}
+  let bowl=null,on=false;
+  A.prop('camp-firestand',m=>{if(m){const mats=[A.propMat('camp-firestand',m,'#59616e'),A.propMat('camp-firestand',m,'',.55)];   // cold coals are gray
+      bowl=new THREE.Mesh(A.partOf(m),mats[+on]);bowl.castShadow=bowl.receiveShadow=true;bowl.userData.mats=mats;g.add(bowl);return}
+    G(new THREE.CylinderGeometry(.62,.34,.4,10),iron,0,1.02,0);G(new THREE.TorusGeometry(.62,.06,6,16).rotateX(Math.PI/2),iron,0,1.22,0);for(let i=0;i<3;i++){const a=i*2.094,l=G(new THREE.CylinderGeometry(.05,.07,1.2,5),iron,Math.sin(a)*.42,.55,Math.cos(a)*.42);l.rotation.set(-Math.cos(a)*.22,0,Math.sin(a)*.22)}
+    for(let i=0;i<6;i++)G(new THREE.DodecahedronGeometry(.17,0),mat('#2b2a30',{flatShading:true}),Math.sin(i*1.05)*.32,1.2,Math.cos(i*1.05)*.32)});
+  const f=flame();f.position.y=1.05;f.visible=false;g.add(f);const glow=new THREE.Mesh(new THREE.CircleGeometry(3.2,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffb45a',transparent:true,opacity:.3,depthWrite:false}));glow.position.y=.1;glow.visible=false;g.add(glow);
+  g.userData={f,glow,lit(v){on=v;if(bowl)bowl.material=bowl.userData.mats[+v]}};return g}
