@@ -3,7 +3,7 @@
    REALM ENGINE: progression, gear, summoning, battles, quests, arena.
    Battle logic is pure (no DOM) so it can be tested headless.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:25,auto:true,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:25,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -142,8 +142,12 @@ function rlBattle(allies,waves,opt){
     u.pas=(d.sk.find(k=>k.pas)||{});if(u.pas.pas==='firstStrike')u.atb=50;if(u.pas.pas==='lifesteal')u.stats={...s,steal:(s.steal||0)+u.pas.v};return u};
   const lead=(units)=>{const L=units[0]&&units[0].kind==='hero'&&RL_H[units[0].id].ld;if(!L)return;units.forEach(u=>{const s=u.stats={...u.stats};if(L.s==='hp'){s.hp=Math.round(s.hp*(1+L.v/100));u.maxHp=u.hp=s.hp}else if(L.s==='atk'||L.s==='def')s[L.s]=Math.round(s[L.s]*(1+L.v/100));else if(L.s==='spd')s.spd=Math.round(s.spd*(1+L.v/100));else s[L.s]+=L.v})};
   B.side[0]=allies.map(d=>mk(d,0));lead(B.side[0]);
+  // hp0: the share of health a creature brings from its last fight (labyrinths)
+  B.side[0].forEach(u=>{if(u.hp0!=null)u.hp=Math.max(1,Math.min(u.maxHp,Math.round(u.maxHp*u.hp0)))});
   B.loadWave=()=>{B.side[1]=B.waves[B.wave].map(d=>mk(d,1));if(B.opt.enemyLeader)lead(B.side[1]);B.side[0].forEach(u=>{if(u.alive)u.atb=Math.max(u.atb,0)})};
   B.loadWave();
+  // first: the side that caught the other off guard ('a' the team, 'e' the enemies) starts with a full turn bar
+  if(B.opt.first)B.side[B.opt.first==='a'?0:1].forEach(u=>{u.atb=100});
   B.all=()=>B.side[0].concat(B.side[1]);
   B.find=uid=>B.all().find(u=>u.uid===uid);
   return B;
@@ -159,7 +163,7 @@ function rlAdv(a,b){return 0} // no element matchups
 /* advance the turn bar until someone can act; returns that unit or null when battle is over */
 function rlNextActor(B){
   if(B.status!=='go')return null;
-  const live=B.all().filter(u=>u.alive);
+  const live=B.all().filter(u=>u.alive&&!u.inert); // inert things (Thornback's roots) never take a turn
   let best=null;for(const u of live)if(u.atb>=100&&(!best||u.atb>best.atb))best=u;
   if(!best){let tmin=Infinity;for(const u of live){const t=(100-u.atb)/rlEff(u,'spd');if(t<tmin)tmin=t}
     for(const u of live)u.atb+=rlEff(u,'spd')*tmin;for(const u of live)if(u.atb>=99.999&&(!best||u.atb>best.atb||(u.atb===best.atb&&rlEff(u,'spd')>rlEff(best,'spd'))))best=u}
@@ -175,6 +179,8 @@ function rlTurnStart(B,u){
   if(u.alive&&rlHas(u,'seed')){const d=Math.round(u.maxHp*.05);rlDamage(B,u,d,ev,{dot:true});const fr=B.side[1-u.side].filter(x=>x.alive).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(fr)rlHeal(fr,d,ev)}
   // Snared (Marla's noose): the rope tightens whenever the noosed unit tries to act
   if(u.alive&&rlHas(u,'snare')){rlDamage(B,u,Math.round(u.maxHp*.07*(u.boss?.5:1)),ev,{dot:true});ev.push({k:'rope',u:u.uid})}
+  // Thornback drinks through his roots: every living root heals him at the start of his turn
+  if(u.alive&&u.rootHeal){const n=B.side[u.side].filter(x=>x.alive&&x.inert).length;if(n)rlHeal(u,u.maxHp*u.rootHeal*n,ev)}
   if(u.alive&&rlHas(u,'regen')){const a=Math.round(u.maxHp*.12);rlHeal(u,a,ev)}
   if(!u.alive){rlCheck(B,ev);return{ev,can:false}}
   if(rlHas(u,'stun')){ev.push({k:'skip',u:u.uid});rlTick(u,ev);return{ev,can:false}}
@@ -307,7 +313,8 @@ function rlAct(B,u,i,tid,power){
 function rlCheck(B,ev){
   if(B.status!=='go')return;
   if(!B.side[0].some(u=>u.alive)){B.status='lose';ev.push({k:'end',r:'lose'});return}
-  if(!B.side[1].some(u=>u.alive)){if(B.wave<B.waves.length-1){B.wave++;B.loadWave();ev.push({k:'wave',n:B.wave})}else{B.status='win';ev.push({k:'end',r:'win'})}}
+  if(!B.side[1].some(u=>u.alive&&!u.inert)){B.side[1].forEach(u=>{if(u.alive){u.alive=false;u.hp=0;ev.push({k:'die',u:u.uid})}});
+    if(B.wave<B.waves.length-1){B.wave++;B.loadWave();ev.push({k:'wave',n:B.wave})}else{B.status='win';ev.push({k:'end',r:'win'})}}
 }
 /* simple tactical AI, used for enemies, arena defense and auto-battle */
 function rlAI(B,u){
@@ -316,6 +323,8 @@ function rlAI(B,u){
     const heals=s.fx.some(f=>f[0]==='heal'||f[0]==='healT');
     if(s.fx.some(f=>f[0]==='revive')&&!dead&&!mine.some(x=>x.hp/x.maxHp<.5))continue;
     if((s.tg==='a1'||s.tg==='aA')&&heals&&!s.fx.some(f=>RL_FX[f[0]]&&RL_FX[f[0]].buff)&&!mine.some(x=>x.hp/x.maxHp<.7))continue;
+    if(i===2&&u.warns&&!u.wound){u.wound=1;u.fx.push({k:'windup',t:2});return{i:0,tid:foes[0]&&foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0].uid,warn:s.n}} // shows the big move one turn ahead
+    if(i===2)u.wound=0;
     let tid;
     if(s.tg==='a1'){tid=mine.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0].uid}
     else if(s.tg==='e1'){if(!foes.length)continue;tid=foes.slice().sort((a,b)=>(rlAdv(u.el,b.el)-rlAdv(u.el,a.el))*.4+(a.hp/a.maxHp-b.hp/b.maxHp))[0].uid}
@@ -350,6 +359,7 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
   if(rw.tomes){p.tomes+=rw.tomes;got.push({k:'tomes',v:rw.tomes})}
   if(rw.essence){p.ess.any+=rw.essence[1];got.push({k:'ess',el:'any',v:rw.essence[1]})}
   if(rw.energy){p.energy+=rw.energy;got.push({k:'energy',v:rw.energy})}
+  if(rw.xp){p.team.forEach(id=>rlGiveXp(p,id,rw.xp));got.push({k:'XP',v:rw.xp})}
   if(rw.gear){const g=rlGearNew(p,{r:rw.gear,set:rw.set});got.push({k:'gear',g})}
   return got}
 
@@ -357,7 +367,7 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
 function rlFinish(p,ctx,won,team){
   const res={won,items:[],xp:{},ups:{}};if(!won)return res;
   const n=ctx.node&&RL_N[ctx.node],lv=ctx.lv;
-  const xp=rlStageXp(lv);team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
+  const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
   const gold=Math.round(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1);p.gold+=gold;res.items.push({k:'gold',v:gold});
   let first=false;
   if(ctx.kind==='tower'){if(ctx.floor>p.tower){p.tower=ctx.floor;first=true;const gm=10+Math.floor(ctx.floor/5)*5;p.gems+=gm;res.items.push({k:'gems',v:gm})}rlQ(p,'tower',{n:p.tower})}

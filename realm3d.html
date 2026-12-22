@@ -47,6 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
+import {placeCamps,makeCamps} from './realm-camps.js?v=1';
+import {makeMaze} from './realm-maze.js?v=1';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -103,15 +105,19 @@ function regAt(mx,my){const i=clamp(Math.round((mx-GX0)/GC),0,GW-1),j=clamp(Math
 // roads, as segments in metres, for flattening the ground and keeping decor off them
 const ROADS=D.edges.map(([a,b])=>{const A=NODE[a],Bn=NODE[b],p=W2(A.x,A.y),q=W2(Bn.x,Bn.y);return{a,b,ax:p[0],az:p[1],bx:q[0],bz:q[1]}});
 const PADS=D.nodes.map(n=>{const[x,z]=W2(n.x,n.y);return{n,x,z}});
+// monster camps stand beside their places, on level ground (drawn by realm-camps.js)
+const CAMPS=placeCamps({D,W2,M2,sampleLand,ROADS,PADS});let camps=null,maze=null;
 function roadDist(x,z){let m=1e9;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<m)m=d}return m}
 function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return lerp(-3,-.4,l/.35);
   const r=regAt(mx,my)||'g',amp=HILL[r]||1,n=vnoise(x*.035,z*.035)*.7+vnoise(x*.11,z*.11)*.3;
   return lerp(-.4,.8,sstep(.35,.62,l))+n*amp*sstep(.45,.8,l)}
 // the walking surface: hills, flattened along roads and at each place
-function heightAt(x,z){let h=baseH(x,z);
+const FAR=500;   // past this the ground belongs to a labyrinth, not to the map
+function heightAt(x,z){if(x>FAR)return 0;let h=baseH(x,z);
   const rd=roadDist(x,z);if(rd<4)h=lerp(h,Math.min(h,.8+vnoise(x*.035,z*.035)*.5),(1-rd/4)*.75);
   for(const P of PADS){const d=Math.hypot(P.x-x,P.z-z);const town=P.n.t==='town',r1=town?16:6;   // towns get level ground under the houses too, so no door is buried
     if(d<r1){P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(town?10.5:3.5,r1,d))}}
+  for(const c of CAMPS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r+7){c.h=c.h!=null?c.h:Math.max(.6,baseH(c.x,c.z));h=lerp(c.h,h,sstep(c.r+1.2,c.r+7,d))}}
   return h}
 
 /* ---------- renderer, scene, light ---------- */
@@ -420,7 +426,7 @@ function buildDecor(){
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     let placed=0,tries=0;const want=r==='a'?150:230;
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
-      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;
+      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;if(camps.clear(x,z))continue;
       const y=heightAt(x,z),s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;
       if(r==='g'){if(k<.85)add(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine',[x,y,z,s,rot]);else add('bush',[x,y+.3,z,s,rot])}
       else if(r==='e'){if(k<.5)add('rockD',[x,y+.4*s,z,s*1.4,rot]);else if(k<.8)add('burnt',[x,y,z,s,rot]);else add('lava',[x,y+.05,z,s,rot])}
@@ -490,6 +496,7 @@ function buildPlace(n){
     const aw=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,1.6),mat('#d8443a'));aw.position.y=2;aw.rotation.x=.18;
     [[-1.2,.5],[1.2,.5],[-1.2,-.5],[1.2,-.5]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2),mat('#5a3a22'));p.position.set(a,1,b);st.add(p)});
     st.add(tb,aw);st.position.set(2.2,0,2.6);st.rotation.y=-.3;g.add(st);const npc=cutout('npc-merchant',D.npc,1.7);npc.position.set(2.2,0,1.5);g.add(npc);g.userData.npc=npc}
+  else if(CAMPS.some(c=>c.id===n.id)){}   // a real camp stands next to it
   else if(n.t==='battle'||n.t==='elite'){for(let i=0;i<2;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,1.7,6),mat(i?'#8a6a4a':'#b88a5a',{flatShading:true}));t.position.set(i?-4:4.2,.85,-3.6);t.castShadow=true;g.add(t)}
     const fire=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,6),new THREE.MeshBasicMaterial({color:'#ff9a3a'}));fire.position.set(0,.5,-3.2);g.add(fire);g.userData.fire=fire;
     const mons=D.mons[n.reg]||[];const m=mons[seed(n.id)()*mons.length|0];
@@ -508,13 +515,14 @@ function buildPlace(n){
   else if(n.t==='tower'){const tw=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,18,10),mat('#d8ccb0'));tw.position.set(0,9,-3.5);tw.castShadow=true;
     const rf=new THREE.Mesh(new THREE.ConeGeometry(3,4,10),mat('#6a4aaa',{flatShading:true}));rf.position.set(0,20,-3.5);g.add(tw,rf);
     for(let i=0;i<5;i++){const w=new THREE.Mesh(new THREE.PlaneGeometry(.6,1),new THREE.MeshBasicMaterial({color:'#ffe08a'}));w.position.set(0,3+i*3,-3.5+2.62-i*.08);g.add(w)}}
-  const L=labelTex(n.n,TYPE_N[n.t]+(n.lv?' · Lv '+n.lv:''),c),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));
+  const L=labelTex(n.n,(CAMPS.some(c=>c.id===n.id)?n.t==='elite'?'Stronghold':'Camp':D.story&&D.story.mazes[n.id]?'Labyrinth':TYPE_N[n.t])+(n.lv?' · Lv '+n.lv:''),c),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));
   lab.scale.set(3.6,3.6/L.a,1);lab.position.y=n.t==='boss'?8.6:n.t==='tower'?23.5:n.t==='town'?5.2:4.3;lab.material.opacity=0;lab.renderOrder=5;g.add(lab);
   g.userData.lab=lab;g.userData.ring=ring;g.userData.n=n;
   g.traverse(o=>{if(o.isMesh&&o!==ring&&!o.material.transparent)o.castShadow=true});
   // the solid parts of each kind of place (houses add their own); the ring in front stays open to walk into
   const C=(a,b,r)=>solidC(x+a,z+b,r);
   if(n.t==='town'){solidB(x+2.2,z+2.6,2.5,1.1,-.3);C(2.2,1.5,.3)}
+  else if(CAMPS.some(c=>c.id===n.id)){}
   else if(n.t==='battle'||n.t==='elite'){C(4.2,-3.6,1.05);C(-4,-3.6,1.05);C(0,-3.2,.35);if(n.t==='elite')C(-2.6,-2,.12)}
   else if(n.t==='boss')for(let i=0;i<10;i++){const a=i/10*Math.PI*2;solidB(x+Math.cos(a)*5.6,z+Math.sin(a)*5.6-1,.8,.6,-a)}
   else if(n.t==='chest')solidB(x,z-.6,1.4,1.25,0);
@@ -575,7 +583,7 @@ function buildHidden(){
   hidden.forEach(h=>{scene.remove(h.g);dropSolid(h.solid)});hidden.length=0;
   for(const r of REGK){const rnd=seed('hidden-'+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);let n=0,tries=0;
     while(n<5&&tries++<400){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-      if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;const[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10))continue;
+      if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;const[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z))continue;
       const id='h'+r+n;n++;const g=chestModel(.9);g.position.set(x,heightAt(x,z),z);g.rotation.y=rnd()*6.3;
       const glow=new THREE.Mesh(new THREE.RingGeometry(.9,1.1,24),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.6,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=.05;g.add(glow);
       scene.add(g);hidden.push({id,r,x,z,g,glow,solid:solidC(x,z,.5)})}}
@@ -587,7 +595,7 @@ const wild=[];
 function regionLv(r,x,z){let best=null,bd=1e9;for(const n of D.nodes){if(n.reg!==r||!n.lv)continue;const[nx,nz]=W2(n.x,n.y),d=Math.hypot(nx-x,nz-z);if(d<bd){bd=d;best=n.lv}}return best||1}
 function spawnPoint(r,rnd){const poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
   for(let t=0;t<200;t++){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<9))continue;if(Math.hypot(x-me.x,z-me.z)<18)continue;return[x,z]}
+    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<9)||camps.inside(x,z,3))continue;if(Math.hypot(x-me.x,z-me.z)<18)continue;return[x,z]}
   return null}
 function buildWild(){
   wild.forEach(w=>scene.remove(w.g));wild.length=0;
@@ -602,15 +610,15 @@ const me={x:0,z:0,vx:0,vz:0,face:1,g:null,trail:[],walk:0,reg:null};
 const team=[];window.__team=team;
 // the avatar art is head and shoulders, so it gets a little 3D body to walk on:
 // shirt colour is picked from the bottom of the art, legs swing as they walk
-function avatarRig(){
-  const g=new THREE.Group(),head=cutout('me-'+D.me.key,D.me.svg,1.25);head.position.y=.88;head.children[1].visible=false;g.add(head);
-  const shirt=mat('#3a6ad8'),pants=new THREE.MeshLambertMaterial({color:'#2a3448'}),shoe=mat('#1a1a1e');
+function avatarRig(key='me-'+D.me.key,svg=D.me.svg){
+  const g=new THREE.Group(),head=cutout(key,svg,1.25);head.position.y=.88;head.children[1].visible=false;g.add(head);
+  const shirt=new THREE.MeshLambertMaterial({color:'#3a6ad8'}),pants=new THREE.MeshLambertMaterial({color:'#2a3448'}),shoe=mat('#1a1a1e');
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.32,4,10),shirt);torso.position.y=.82;torso.scale.z=.7;torso.castShadow=true;g.add(torso);
   const legs=[-1,1].map(sd=>{const pv=new THREE.Group();pv.position.set(sd*.13,.62,0);const l=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.4,4,8),pants);l.position.y=-.27;l.castShadow=true;
     const f=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),shoe);f.position.set(0,-.53,.05);f.scale.set(1,.6,1.5);pv.add(l,f);g.add(pv);return pv});
   const sh=blob(.55);sh.position.y=.04;g.add(sh);
   g.userData={head,torso,legs,shirt,sp:head.userData.sp,h:1.25};
-  svgTex('me-'+D.me.key,D.me.svg,T=>{try{const c=T.img,x=c.getContext('2d'),d=x.getImageData(Math.round(c.width*.5),Math.round(c.height*.93),1,1).data;if(d[3]>100)shirt.color.setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){}});
+  svgTex(key,svg,T=>{try{const c=T.img,x=c.getContext('2d'),d=x.getImageData(Math.round(c.width*.5),Math.round(c.height*.93),1,1).data;if(d[3]>100)shirt.color.setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){}});
   return g}
 function buildMe(){
   // the student plays as their team leader (first creature on the team); the rest follow.
@@ -622,7 +630,7 @@ function buildMe(){
   D.me.team.slice(1).forEach((t,i)=>{const g=cutout('h-'+t.id,t,1.5),mk=modelKey(t);if(mk)attachModel(g,mk,1.45);g.position.set(me.x,heightAt(me.x,me.z),me.z);scene.add(g);team.push({g,x:me.x,z:me.z,walk:i})})}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
   [me.x,me.z]=W2(mx,my);if(!walkable(me.x,me.z)){const n=NODE[D.me.pos]||D.nodes[0];[me.x,me.z]=W2(n.x,n.y+24)}})();
-function walkable(x,z){if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-4)return false;const[mx,my]=M2(x,z);if(sampleLand(mx,my)<.5)return false;return!lockedAt(x,z)}
+function walkable(x,z){if(x>FAR)return maze.walk(x,z);if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-4)return false;const[mx,my]=M2(x,z);if(sampleLand(mx,my)<.5)return false;return!lockedAt(x,z)}
 
 /* ---------- input ---------- */
 const keys={};
@@ -645,7 +653,7 @@ stickEl.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let 
   stick.x=dx/m;stick.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`});
 const stickEnd=e=>{if(e.pointerId!==stick.id)return;stick.id=null;stick.x=stick.y=0;stickHome()};
 stickEl.addEventListener('pointerup',stickEnd);stickEl.addEventListener('pointercancel',stickEnd);addEventListener('resize',stickHome);stickHome();
-document.getElementById('mini').addEventListener('click',()=>B.openMap&&B.openMap());
+document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.openMap)B.openMap()});
 
 /* ---------- messages ---------- */
 let msgT=0;function say(t,ms){const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||2600)}
@@ -658,17 +666,25 @@ function buildMini(){MINI.width=380;MINI.height=338;const x=MINI.getContext('2d'
     let c;if(l<.5||!r)c=[38,90,130];else{const P=new THREE.Color(LANDC[r].hi);c=[P.r*255,P.g*255,P.b*255];if(!D.regs[r].open)c=c.map(v=>v*.4)}
     id.data[k]=c[0];id.data[k+1]=c[1];id.data[k+2]=c[2];id.data[k+3]=255}
   x.putImageData(id,0,0)}
-function drawMini(){const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*338;
+function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*338;
   mx2.drawImage(MINI,0,0);
   for(const n of D.nodes){if(!n.seen)continue;const[x,z]=W2(n.x,n.y);mx2.fillStyle=n.done||n.clr?'#7adf9a':TYPE_C[n.t];mx2.beginPath();mx2.arc(sx(x),sz(z),n.t==='boss'?6:4,0,7);mx2.fill()}
   const px=sx(me.x),pz=sz(me.z),f=camYaw;mx2.save();mx2.translate(px,pz);mx2.rotate(-f+Math.PI);mx2.fillStyle='#fff';mx2.strokeStyle='#000';mx2.lineWidth=2;
   mx2.beginPath();mx2.moveTo(0,-9);mx2.lineTo(6,6);mx2.lineTo(-6,6);mx2.closePath();mx2.stroke();mx2.fill();mx2.restore()}
 
 /* ---------- build everything ---------- */
+// what the camps and the labyrinth need from this page
+let hold=false;const right={x:1,z:0},still=()=>busy||hold;
+function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
+  const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
+const API={THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,labelTex,right,moveTo,
+  busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
+  outside(v){decor.visible=v;if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
+camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
 buildTerrain();buildDecor();syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
-buildMe();buildWild();buildMini();
+buildMe();buildWild();buildMini();camps.update();
 // start the camera behind the student, facing into the land
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
 // wait for the scenery models (but never long), so trees and houses don't pop in
@@ -682,10 +698,13 @@ window.__rlUpdate=nd=>{
   const openNow=REGK.map(r=>D.regs[r].open).join();
   if(openNow!==lastOpen){lastOpen=openNow;buildTerrain();buildLocks();buildWild();buildMini();syncHidden()}
   else if(D.seenKey!==before.seenKey)paintRoads();
-  syncPlaces();syncHidden();
+  syncPlaces();syncHidden();camps.update();maze.update();command(D.cmd);
   if(D.me.key!==before.me.key||D.me.teamKey!==before.me.teamKey)buildMe();
   if(D.lastWild){const w=wild.find(q=>q.key===D.lastWild.key);if(w){if(D.lastWild.won){w.gone=performance.now()+90000;w.g.visible=false}else{w.cd=5;w.st='roam';knock(w)}}}
 };
+window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
+function command(c){if(!c)return;if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')maze.enter(c.id,c.at);else if(c.k==='mazeOut')maze.leave();else if(c.k==='start'){const[x,z]=W2(192,1277);moveTo(x,z,Math.PI)}
+  else if(c.k==='back'){const n=NODE.g0,[x,z]=W2(n.x+12,n.y+4);moveTo(x,z,Math.PI/2)}}
 let visible=true;window.__rlVisible=v=>{visible=!!v;if(v){for(const k in keys)keys[k]=false;last=performance.now()}};
 
 /* ---------- one frame ---------- */
@@ -707,14 +726,15 @@ function sprint(dt,want){const q=STAM;let run=want&&!q.tired&&q.v>0;
 function step(dt,now){
   // movement, relative to the camera
   let ix=(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=(down('up')?1:0)-(down('down')?1:0)-stick.y;
-  const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
-  const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!busy),sp=run?10:6.5;
+  if(hold)ix=iz=0;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
+  const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!still()),sp=run?10:6.5;
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const tx=(fx*iz+rx*ix)*sp,tz=(fz*iz+rz*ix)*sp,k=1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);
-  if(!busy){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
+  right.x=rx;right.z=rz;
+  if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
     if(walkable(nx,nz)){me.x=nx;me.z=nz}else{
-      const lr=lockedAt(nx+me.vx*.3,nz+me.vz*.3);if(lr&&now-(me.lockSay||0)>2500){me.lockSay=now;say(`${D.regs[lr].n} is sealed. Defeat ${D.regs[lr].req} to open it.`,3200)}
+      const lr=nx<FAR&&lockedAt(nx+me.vx*.3,nz+me.vz*.3);if(lr&&now-(me.lockSay||0)>2500){me.lockSay=now;say(`${D.regs[lr].n} is sealed. Defeat ${D.regs[lr].req} to open it.`,3200)}
       if(walkable(nx,me.z)){me.x=nx;me.vz*=.5}else if(walkable(me.x,nz)){me.z=nz;me.vx*=.5}}
     // bump into solid things and slide along them
     const q=pushOut(me.x,me.z,BODY);
@@ -762,7 +782,8 @@ function step(dt,now){
       modelTurn(M,dt);M.mx.update(dt);modelPost(M);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
-  const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(r&&r!==me.reg){me.reg=r;regionBanner(r)}
+  camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
+  const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(now-spotT>500){spotT=now;farSwap();loadTowns();for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
@@ -771,10 +792,12 @@ function step(dt,now){
   for(const h of hidden){if(D.wch[h.id]||!h.g.visible)continue;if(Math.hypot(h.x-me.x,h.z-me.z)<1.8){D.wch[h.id]=1;syncHidden();const t=B.chest(h.id,h.r);say(t||'You found a hidden chest!',3200)}h.glow.material.opacity=.35+Math.sin(now*.004)*.25}
   // wandering monsters
   for(const w of wild){
+    if(maze.on||D.story&&D.story.calm){w.g.visible=false;continue}
+    if(!w.gone&&D.regs[w.r].open)w.g.visible=true;
     if(w.gone){if(now>w.gone)respawn(w);continue}
     if(!D.regs[w.r].open){w.g.visible=false;continue}
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
-    if(w.st!=='chase'&&dm<7&&!w.cd&&!busy)w.st='chase';
+    if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!camps.inside(me.x,me.z,2))w.st='chase';
     if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
     let gx,gz,v;
     if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||5.2}
@@ -786,12 +809,12 @@ function step(dt,now){
       w.g.position.set(w.x,heightAt(w.x,w.z),w.z);
       if(dm<70){const go=mv<.2?'pose':w.st==='chase'?'run':'walk';modelAnim(EM,go,go==='pose'?1:EM.pace[go==='run'?1:0]*mv);modelTurn(EM,dt);EM.mx.update(dt);modelPost(EM)}}
     else{w.ph+=dt*(w.st==='chase'?12:5);w.g.position.set(w.x,heightAt(w.x,w.z)+Math.abs(Math.sin(w.ph))*.14,w.z)}
-    if(dm<1.5&&!w.cd&&!busy){
+    if(dm<1.5&&!w.cd&&!still()){
       const res=B.wild({key:w.key,reg:w.r,mon:{id:w.m.id,el:w.m.el},lv:w.lv});
       if(res&&res.ok){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)}else{w.cd=6;w.st='roam';knock(w);say(res&&res.msg||'You slip away.',3200)}}
   }
   // places: little life
-  for(const id in places){const g=places[id];if(!g.visible)continue;const u=g.userData;
+  for(const id in places){const g=places[id],u=g.userData;if(u.off){g.visible=false;continue}if(u.off===false){u.off=undefined;g.visible=!!NODE[id].seen}if(!g.visible)continue;
     if(u.pop<1){u.pop=Math.min(1,u.pop+dt*2.2);const e=1-Math.pow(1-u.pop,3);g.scale.setScalar(.01+e*.99)}
     if(u.fire)u.fire.scale.y=1+Math.sin(now*.02+g.position.x)*.2;
     if(u.orb)u.orb.position.y=3+Math.sin(now*.002)*.15;
@@ -805,10 +828,10 @@ function step(dt,now){
     // labels: hidden up close (the place panel is open then) and far away
     const dp=Math.hypot(g.position.x-me.x,g.position.z-me.z),want=dp<6||signInWay(g.position)?0:dp<55?1:dp<80?1-(dp-55)/25:0;u.lab.material.opacity=lerp(u.lab.material.opacity,want,Math.min(1,dt*6))}
   // save where they are now and then
-  if(now-saveT>8000&&spd>.1){saveT=now;B.savePos(...M2(me.x,me.z))}
+  if(now-saveT>8000&&spd>.1&&!maze.on){saveT=now;B.savePos(...M2(me.x,me.z))}
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
-  const cd=11,ch=6.2,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+2);
+  const cd=maze.on?9:11,ch=maze.on?8.2:6.2,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+2);
   const e=1-Math.pow(.002,dt);camera.position.lerp(tmpV.set(cx,cy,cz),e);camera.lookAt(me.x,y+1.4,me.z);
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);
@@ -825,6 +848,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__rl3={get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
