@@ -42,7 +42,7 @@ const rlOrdName=(k,n)=>Object.hasOwn(RL_MEAL,k)?n===1?RL_MEAL[k].n:RL_MEAL[k].pl
 function rlOrdersHTML(s,p){const had=p.ord&&p.ord.w,O=rlOrders(p,s.classId);if(had!==O.w)setTimeout(()=>rlSave(s.id),0);const done=O.l.filter(o=>o.d).length;
   return`<div class="rl-shoph"><h4>${done}/3 done</h4><span class="muted">New in ${rlOrdLeft()}</span></div><div class="rlo">${O.l.map((o,i)=>{const can=rlOrdCan(p,o);
     return`<div class="rlo-o${o.d?' done':''}"><div class="rlo-w">${rlCastSVG('order '+o.who)}</div><b class="rlo-n">${esc(o.who)}</b><div class="rl-lns">${o.need.map(([k,n])=>{const h=rlOrdHave(p,k),meal=Object.hasOwn(RL_MEAL,k);return rlLine(meal?rlMealIcon(k):rlMatIcon(k),esc(rlOrdName(k,n)),`${Math.min(h,999)}/${n}`,{ok:!!o.d||h>=n,pct:o.d?1:h/n,v:k,w:n,act:!meal&&rlCanSeek(p,k)?'rlSeek':''})}).join('')}</div>
-      ${o.d?'<span class="good rlo-t">Thank you!</span>':`<button class="btn${can?' pri':''}" data-a="rlOrdGive" data-v="${i}" data-w="${esc(O.w)}" ${can?'':'disabled'} aria-label="Hand over for ${rlNum(o.c)} gold">Hand over · ${RL_ICON.gold} ${rlNum(o.c)}</button>`}</div>`}).join('')}</div>
+      ${o.d?'<span class="good rlo-t">Thank you!</span>':`<button class="btn${can?' pri':''}" data-a="rlOrdGive" data-v="${i}" data-w="${esc(O.w)}" ${can?'':'disabled'} aria-label="Sell for ${rlNum(o.c)} gold">Sell for ${RL_ICON.gold} ${rlNum(o.c)}</button>`}</div>`}).join('')}</div>
   <p class="rlo-b${O.b?' good':''}">${O.b?'✓ ':''}Bonus for all three: <b>${RL_ICON.gold} ${rlNum(rlOrdBonus(O))}</b></p>`}
 Object.assign(REALM_ACTIONS,{
   rlOrders(){rlMarket('orders')},

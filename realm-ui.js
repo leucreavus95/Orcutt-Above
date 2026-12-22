@@ -130,7 +130,7 @@ function rlNodePanel(s,p,n){
   if(!open)body=`<p class="muted">Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.</p>`;
   else if(!here)body=rlCanTravel(p,n.id)?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<button class="btn pri" data-a="rlMapShow" data-v="${n.id}">Show on the map</button>`;
   else if(n.t==='battle'||n.t==='elite'||n.t==='boss'){const enc=rlEncounter(n.id),mons=enc.waves.flat(),uniq=[...new Map(mons.map(m=>[m.id+m.el+(m.boss?'b':''),m])).values()].slice(0,5),F=RL_SETS[rlFindSet(n.reg)],first=!p.clr[n.id],drop=[...new Set(uniq.flatMap(m=>F.drop[m.id]||[]))];
-    body=`<div class="rl-foes">${uniq.map(m=>`<div class="rl-foe${m.boss?' rlboss':''}" title="${esc(m.name)}">${rlMonSVG(m.id,m.el,m.boss)}<span>${rlElChip(m.el)}</span></div>`).join('')}</div>
+    body=`<div class="rl-foes">${uniq.map(m=>`<div class="rl-foe${m.boss?' rlboss':''}" title="${esc(m.name)}">${rlMonSVG(m.id,m.el,m.boss,{reg:n.reg})}<span>${rlElChip(m.el)}</span></div>`).join('')}</div>
     <h4>${first?'First win':'Win again'}</h4><div class="rl-lns">${first?rlLine(RL_ICON.gems,'Gems',n.t==='boss'?100:n.t==='elite'?50:Math.max(10,Math.round(n.lv*2.5))):''}${n.t==='boss'?rlLine(rlMatIcon('core_'+n.reg),esc(RL_MAT['core_'+n.reg].n),first?3:'1 to 2'):''}${rlLine(rlGearIcon(drop[0]??6,rlFindSet(n.reg)),F.n+' gear',first?1:'Chance')}</div>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);

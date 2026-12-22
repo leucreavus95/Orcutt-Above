@@ -330,7 +330,7 @@ addEventListener('keydown',e=>{if(!RLSC.on||!RLSC.el||RLSC.el.style.display==='n
 rlStartView=function(s,p){return`<div class="rl rl-start"><div class="rl-hero-intro"><p class="rl-kicker">The Realm of Orcutt</p><h2>The words are disappearing</h2><p class="rl-fade" aria-hidden="true">${'Once there was a meadow that remembered every name'.split(' ').map((w,i)=>`<span style="animation-delay:${(i*37%10)*.35}s">${w}</span>`).join(' ')}</p><p class="muted">A blankness is wiping the stories of the Realm. You are a Keeper: when you read a champion’s name, they come back.</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="rlBegin">Begin your story</button>${rlCfg().tutSkip?'<button class="btn" data-a="rlTutSkip">Skip the tutorial</button>':''}</div></div></div>`};
 const _rlNodePanel=rlNodePanel;
 const rlPanelWrap=(n,kind,body)=>`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${kind}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3>${body}</div>`;
-const rlFoes=list=>`<div class="rl-foes">${[...new Map(list.map(m=>[m[0]+m[1],m])).values()].slice(0,5).map(m=>`<div class="rl-foe" title="${esc(RL_MON[m[0]].n)}">${rlMonSVG(m[0],m[1])}</div>`).join('')}</div>`;
+const rlFoes=(list,reg)=>`<div class="rl-foes">${[...new Map(list.map(m=>[m[0]+m[1],m])).values()].slice(0,5).map(m=>`<div class="rl-foe" title="${esc(RL_MON[m[0]].n)}">${rlMonSVG(m[0],m[1],false,{reg})}</div>`).join('')}</div>`;
 rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getElementById('rl3d');
   if(p.pos!==n.id||!rlNodeOpen(p,n.id))return _rlNodePanel(s,p,n);
   if(t&&t<5)return'';
@@ -339,7 +339,7 @@ rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getEleme
     if(!rlCampOpen(p,n.id)&&!re)return rlPanelWrap(n,'Rest stop',`<p class="good">✓ Cleared</p>${!rlCampHas(p,n.id)?'':three?'<p>The chest is still closed.</p>':`<button class="btn pri" data-a="rlCampChest" data-v="${n.id}">Open the chest${rlKeyF()}</button>`}`);
     const cost=t?0:Q.cost;
     const lv=re||st.re?rlTeamLv(p):Q.packs[0].lv+rlUp(p,n.id[0]),won=Q.packs.length-left.length;
-    return rlPanelWrap(n,`${kind} · Level ${lv}`,`<p>${re||st.re||st.wild?'Monsters are back.':esc(Q.goal)+'.'}</p>${rlFoes(left.flatMap(i=>Q.packs[i].m))}<div class="rl-lns">${rlLine('','Packs beaten',`${won}/${Q.packs.length}`,{pct:won/Q.packs.length})}</div>
+    return rlPanelWrap(n,`${kind} · Level ${lv}`,`<p>${re||st.re||st.wild?'Monsters are back.':esc(Q.goal)+'.'}</p>${rlFoes(left.flatMap(i=>Q.packs[i].m),n.reg)}<div class="rl-lns">${rlLine('','Packs beaten',`${won}/${Q.packs.length}`,{pct:won/Q.packs.length})}</div>
      <p class="muted">${Q.barrels?'Kick a fire barrel into a pack.':Q.lamps?'Light the lamps before you fight.':Q.beams?'Stay out of the light.':Q.tower?'Stay out of the lookout’s sight.':'Attack from behind to go first.'}</p>
      ${st.paid?(three?'<p class="good">The gate is open.</p>':`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}">${left.length?'Fight the next pack':'Open the cage'}</button>`):`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter${cost?` · ${RL_ICON.energy}${cost}`:''}</button>`}`)}
   if(RL_MAZE[n.id]){const M=RL_MAZE[n.id],z=rlMazeSt(p,n.id),R=rlUI(),key=rlSt(p).flags[M.key||'key']||p.clr[n.id];
@@ -390,7 +390,7 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-scene{position:fixed;inset:0;z-index:2147481000;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px;background:rgba(8,6,16,.55);width:auto;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;overflow:auto;color:#f4efe7;transform:none;animation:none}
 .rl-scene.low{place-items:end center;background:linear-gradient(transparent 30%,rgba(8,6,16,.75))}
 .rl-say{display:flex;gap:16px;align-items:flex-end;width:min(860px,100%)}
-.rl-face{flex:0 0 132px;height:150px;overflow:hidden}.rl-face svg{width:100%;height:100%}
+.rl-face{flex:0 0 132px;height:150px;overflow:hidden}.rl-face svg{width:100%;height:100%}.rl-face .rl-mon{border-radius:12px}
 .rl-words{flex:1;min-width:0;background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px -20px #000}
 .rl-line{font-size:19px;line-height:1.45;margin:4px 0 12px}
 .rl-saynext{justify-content:space-between}
