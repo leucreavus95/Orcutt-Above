@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221951';
-import {fuse} from './realm-light.js?v=202612221951';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221951';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221951';
-import {shelvesOf} from './realm-shelves.js?v=202612221951';
+import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612222005';
+import {fuse} from './realm-light.js?v=202612222005';
+import {darkOf,hushModel} from './realm-dark.js?v=202612222005';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612222005';
+import {shelvesOf} from './realm-shelves.js?v=202612222005';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -228,7 +228,8 @@ export function makeCamps(A,spots){
     {const f=A.piece('campfire');f.scale.setScalar(1.25);f.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(f)}
     // the cage with someone in it, and the camp chest
     c.cage=c.k.cage;const cg=new THREE.Group();cg.position.set(c.cage[0],0,c.cage[1]);c.cdoor=new THREE.Group();c.floor=.3;c.cdoor.position.set(-.65,.24,1.01);
-    A.prop('camp-cage',m=>{if(m){cg.add(A.piece('camp-cage'));A.prop('camp-cagedoor',d=>{if(d)A.propMat('camp-cagedoor',d).side=THREE.DoubleSide});c.cdoor.add(A.piece('camp-cagedoor'));return}
+    A.prop('camp-cage',m=>{if(m){cg.add(A.piece('camp-cage'));A.prop('camp-cagedoor',d=>{if(d)A.propMat('camp-cagedoor',d).side=THREE.DoubleSide});c.cdoor.position.z=.78;   // the model's door hangs a little further in
+      c.cdoor.add(A.piece('camp-cagedoor'));return}
       c.floor=.16;cg.add(G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,.08,0),G(new THREE.BoxGeometry(2.6,.16,2.2),dark,0,2.5,0));
       for(let i=0;i<=6;i++)for(const z of[-1.05,1.05])if(!(z>0&&i>1&&i<5))cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),-1.25+i*.416,1.3,z));for(const x of[-1.25,1.25])for(let i=1;i<5;i++)cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),x,1.3,-1.05+i*.42));
       for(let i=0;i<4;i++)c.cdoor.add(G(new THREE.CylinderGeometry(.05,.05,2.3,5),mat('#5a5a62'),i*.4,1.06,0))});cg.add(c.cdoor);g.add(cg);A.solidB(...at(c,...c.cage),2.7,2.3,c.rot);

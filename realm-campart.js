@@ -595,16 +595,16 @@ Object.assign(YARD,{
 const MODEL={hay:{f:'camp-hay',y:1.12,z:1},logs:{f:'camp-logs',y:.95,z:.82,turn:1,lap:.25},hedge:{f:'camp-hedge',y:1.16,z:.95,turn:1,lap:.5},stone:{f:'camp-stone',y:1.5,z:1,low:[1,.7],turn:1,lap:.55}},LONG=4.4,FOLD=.3;
 function modelWall(K,D,s,W){const M=W,on=(x,z,i)=>D.poly[i]&&Math.hypot(D.poly[i][0]-x,D.poly[i][1]-z)<.01,
     a=!s.low&&s.i>0&&on(s.ax,s.az,s.i)?FOLD:0,b=!s.low&&s.i<D.poly.length-2&&on(s.ax+s.ux*s.len,s.az+s.uz*s.len,s.i+1)?FOLD:0,L=s.len+a+b,n=Math.max(1,Math.round(L/LONG)),w=L/n,[y,z]=s.low?M.low||[M.y*.7,M.z*.7]:[M.y,M.z];
-  for(let i=0;i<n;i++){const u=(i+.5)*w-a;K.model(M.f,[s.ax+s.ux*u,-.04,s.az+s.uz*u],[0,s.rot+(M.turn&&(i+(s.i||0))%2?Math.PI:0),0],[(w+(M.lap||.12))/LONG,y*(1+((i*5+(s.i||0)*3)%4)*.025),z])}}
+  for(let i=0;i<n;i++){const u=(i+.5)*w-a;K.model(M.f,[s.ax+s.ux*u,-.04,s.az+s.uz*u],[0,s.rot+(M.turn&&(i+(s.i||0))%2?Math.PI:0),0],[(w+(M.lap||.12))/LONG,y,z])}}
 /* GATE: the gate as models. way: the doorway they leave, so nothing has to be measured (see doorway above). */
 const way=(half,out)=>({low:.03,top:2.7,in:[half,half],out:[out,out],turn:[1.72,1.72],half}),GATE={
   g1:{way:way(1.86,2),put(K,s,z){K.model('camp-farmgate',[0,0,z],[0,0,0],[1.09,.95,1])}},
   // driftwood: two bundles of logs on end and one across them
-  g2:{way:way(1.86,2),put(K,s,z){for(const q of[-1,1])K.model('camp-logs',[q*1.88,2.3,z],[0,0,-q*Math.PI/2],[1.12,.32,.62]);K.model('camp-logs',[0,3.65,z],[0,0,.03],[1.42,.28,.5])}},
+  g2:{way:way(1.86,2),put(K,s,z){for(const q of[-1,1])K.model('camp-logs',[q*1.88,2.3,z],[0,0,-q*Math.PI/2],[1.12,.32,.62]);K.model('camp-logs',[0,3.65,z],[0,0,0],[1.42,.28,.5])}},
   g4:{way:way(1.8,2),put(K,s,z){K.model('camp-rosegate',[0,0,z],[0,0,0],[1.02,.86,1])}},
   // a gatehouse: two towers with a piece of the wall on a beam between them, and a tower on every corner
   g7:{way:way(1.86,2.5),put(K,s,z){for(const q of[-1,1]){K.model('camp-tower',[q*3.3,0,z],[0,q*1.7,0],[.6,.84,.6]);s.c(q*3.3,z,1.35)}K.model('camp-stone',[0,2.95,z],[0,0,0],[1.05,.62,.8]);K.put('wood','box',DARK,[0,2.87,z],[4.7,.26,1.1]);
-    [[8.6,9.4],[8.6,-9.2],[-8.6,-9.2],[-8.6,9.4]].forEach(([x,q],i)=>{K.model('camp-tower',[x,0,q],[0,i*1.7+.6,0],[.74,i%2?.8:.92,.74]);s.c(x,q,1.65)})}}};
+    [[8.6,9.4],[8.6,-9.2],[-8.6,-9.2],[-8.6,9.4]].forEach(([x,q],i)=>{K.model('camp-tower',[x,0,q],[0,i*1.7+.6,0],[.74,.88,.74]);s.c(x,q,1.65)})}}};
 // a lookout as a model: s its size, r how wide its foot is. The floor is at 4.5.
 const LOOKOUT={any:{f:'camp-lookout',s:1.07,turn:0,r:1.15},g4:{f:'camp-lookout',s:1.07,turn:2.2,r:1.15},g7:{f:'camp-tower',s:[.62,.86,.62],turn:-1.6,r:1.3}};
 // fetched with the rest of the world, so that the first camp does not stand open while its walls load
