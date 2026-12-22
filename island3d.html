@@ -41,15 +41,15 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612221244';
-import * as P from './realm-plots.js?v=202612221244';
-import {makeRide} from './realm-ride.js?v=202612221244';
-import {makeStudent} from './student3d.js?v=202612221244';
-import {campMats} from './realm-campart.js?v=202612221244';
-import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612221244';
-import {makeFriends} from './realm-friends.js?v=202612221244';
-import {makeFurnish} from './realm-furnish.js?v=202612221244';
-import {makeSim,NAMES} from './island-sim.js?v=202612221244';
+import * as I from './realm-island.js?v=202612221249';
+import * as P from './realm-plots.js?v=202612221249';
+import {makeRide} from './realm-ride.js?v=202612221249';
+import {makeStudent} from './student3d.js?v=202612221249';
+import {campMats} from './realm-campart.js?v=202612221249';
+import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612221249';
+import {makeFriends} from './realm-friends.js?v=202612221249';
+import {makeFurnish} from './realm-furnish.js?v=202612221249';
+import {makeSim,NAMES} from './island-sim.js?v=202612221249';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -120,7 +120,7 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221244');
+const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221249');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -249,7 +249,7 @@ $('wave').onclick=()=>emote('wave');$('cheer').onclick=()=>emote('cheer');$('rid
 let msgT=0;function say(t){$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),4200)}
 
 /* ---------- plots, upkeep and the storehouse. The rules are in realm-plots.js; on the test island the gold, the calendar and the classmates' payments are pretend ---------- */
-let purse={gold:100000,mat:{},store:{greenwood:150,fiber:80,hide:4,copper:6,goo:5}},res=D0?D0.res:{},home=P.newHome(),breaks=[],ahead=0,saving=false;if(D0)({home,breaks}=D0),purse={gold:D0.gold,mat:D0.mat,store:D0.store};const today=()=>Date.now()+ahead,plotOf=id=>I.PLOTS.find(p=>p.id===id)||null,myPlot=()=>plotOf(home.plot);
+let purse={gold:100000,mat:{},store:{greenwood:150,fiber:80,hide:4,copper:6,goo:5},clr:{g8:1}},res=D0?D0.res:{},home=P.newHome(),breaks=[],ahead=0,saving=false;if(D0)({home,breaks}=D0),purse={gold:D0.gold,mat:D0.mat,store:D0.store,clr:D0.clr};const today=()=>Date.now()+ahead,plotOf=id=>I.PLOTS.find(p=>p.id===id)||null,myPlot=()=>plotOf(home.plot);
 const day=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),onBreak=()=>breaks.length&&breaks.at(-1)[1]===null,wk=n=>n+(n===1?' week':' weeks');
 // two classmates stop paying, so a plot can be seen coming free
 const mates=new Map((real?[]:[...owner.keys()]).map((id,i)=>[id,{...P.newHome(),plot:id,until:Date.now()+P.WEEK*.9,pays:i!==4&&i!==19}]));
@@ -274,7 +274,7 @@ function draw(){const p=myPlot(),now=today();let h='';
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
   saving=true;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
 /* ---------- furniture (realm-furnish.js) ---------- */
-const furnish=makeFurnish({THREE,P,HOUSES,STOREY,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:pushOut,wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:k[0].toUpperCase()+k.slice(1),from:'',icon:''},home:()=>home,real:!!real,
+const furnish=makeFurnish({THREE,P,HOUSES,STOREY,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:pushOut,wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:k[0].toUpperCase()+k.slice(1),from:'',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
   async step(kind,k){if(!real)return kind==='plan'?P.buyPlan(purse,home,k):kind==='make'?P.build(purse,home,k):(home.want=home.want===k?undefined:k,'');saving=true;const bad=await real.step(kind,k);saving=false;pull(real.data());info();return bad},
   async save(t){const b=indoors;let bad='';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
 const DO={shut,less(){weeks--},more(){weeks++},
@@ -283,7 +283,7 @@ const DO={shut,less(){weeks--},more(){weeks++},
   build(k){return act('build',k,()=>{const why=P.buyHouse(purse,home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up!`)},
   back(k){return act('back',k,()=>{const why=P.fromStore(home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up again!`)}};
 // the real island as the site knows it now: whatever changed is shown at once, a classmate's new house too
-function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
+function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store,clr:d.clr};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
   for(const p of I.PLOTS){const[who,k,items]=now.get(p.id)||[],b=built.find(b=>b.p===p);if(who===owner.get(p.id)&&(k||null)===(b?b.k:null)){if(b&&!(furnish.on&&b===indoors))b.items=items||'';continue}if(who)owner.set(p.id,who);else owner.delete(p.id);showPlot(p,k||null,items)}
   if(d.news)say(d.news)}
 if(real)window.__islUpdate=d=>{if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
