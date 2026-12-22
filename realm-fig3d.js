@@ -1,0 +1,120 @@
+/* The Realm's 3D champions in battle.
+   realm-images.js draws every hero of a battle into a small canvas each frame. For heroes with a 3D model,
+   this module renders the model instead, and that canvas shows it. Everything around it (dashes, spells, hits,
+   name tags, health bars) stays as it was. While a model loads, or if 3D isn't available, the painted
+   hero is shown, so a battle never waits for a model.
+   All figures share one hidden WebGL canvas (a sheet with one cell per figure). */
+import * as THREE from './three.module.min.js';
+import {makeRen,CLIPS} from './renbattle/ren3d.js';
+
+const CHAMP={fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime'};
+const MOVE=['slash','bolt','ward'];           // skill 1, 2, 3
+// the drawing space of a hero's canvas: 560 x 330 units, feet at (260, 308), as in artDraw
+const VW=560,VH=330,FX=260,FY=308;
+const TURN=.72;                               // how far he turns toward the viewer from a pure side view (radians)
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+let R=null,dead=false,scene,cam,sun,rim;
+function gl(){if(R||dead)return R;
+  try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'})}catch(e){dead=true;return null}
+  R.outputColorSpace=THREE.SRGBColorSpace;R.setPixelRatio(1);R.setClearColor(0,0);R.setScissorTest(true);R.autoClear=false;
+  R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;figs.clear()});
+  scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xfff6ea,0x6a5a70,1.9));
+  sun=new THREE.DirectionalLight(0xfff2e0,2);rim=new THREE.DirectionalLight(0xbfd4ff,.9);scene.add(sun,sun.target,rim,rim.target);
+  cam=new THREE.PerspectiveCamera(16,VW/VH,.5,60);return R}
+
+/* ---------- one figure ---------- */
+// every champion stands at the origin facing +x; the camera goes to his other side when he fights on the right
+// ADJ: extra turn while standing [left side, right side], so both sides show the face
+const ADJ={crag:[-.7,0],ren:[0,.4]};
+async function build(id,stage,side=1){const ch=CHAMP[id];
+  let api;if(ch==='chime')api=await(await import('./renbattle/chime3d.js')).makeChime(stage);
+  else{api=await makeRen(stage,ch);api.root.rotation.y=Math.PI/2}
+  const F={api,ch,stage,side,chime:ch==='chime',t:0,wait:0,move:'',size:1};
+  scene.add(api.root);api.root.visible=false;api.play('idle',{fade:0});
+  // Crag's idle stands turned away: turn him back while it plays (the same angle as in his arena)
+  F.yaw0=api.root.rotation.y;F.idleYaw=((CLIPS[ch]||{}).yaw||{}).idle*Math.PI/180||0;F.idleYaw+=(ADJ[ch]||[0,0])[side>0?0:1];F.off=F.idleYaw;
+  for(let i=0;i<4;i++)pose(F,1/30);
+  // size: from the floor to the top of his head and gear while he stands
+  F.box=box(api.root);F.h=F.box.max.y;return F}
+const _p=V();
+function box(root){const b=new THREE.Box3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
+  for(let i=0;i<n;i+=3){o.getVertexPosition(i,_p);b.expandByPoint(_p.applyMatrix4(o.matrixWorld))}});return b}
+const FOE=V(3.2,.95,0),HEAD=V(3.2,.95,0);
+function pose(F,dt){const a=F.api;if(!F.chime){const w=a.name==='idle'?F.idleYaw:0;F.off+=(w-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off}
+  a.update(dt);if(!F.chime&&a.name!=='down')a.lookAt(HEAD,.8,dt)}
+
+/* ---------- moves ---------- */
+// where a move's strike is, and its window, in seconds of the clip
+let CH=null;import('./renbattle/chime3d.js').then(m=>CH=m.CHIME).catch(()=>{});
+function moveInfo(F,name){if(F.chime){const m=CH&&CH[name]||{};return{a:0,b:m.end||1.5,hit:m.beat||.6}}
+  const C=CLIPS[F.ch],u=C.use[name],sp=(C.speed||{})[name]||1;return{a:u[0],b:u[1],hit:u[0]+(u[1]-u[0])*(C.beat[name]||0),sp}}
+// play a skill so its strike lands `lead` seconds from now: the wind-up starts as late as it has to, a little faster than in the arena
+function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));
+  F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
+  F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
+function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,then:name==='down'?null:'idle'});F.rate=1.5;
+  // a fall is over in about 1.2 seconds, then he fades
+  if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
+
+/* ---------- drawing ---------- */
+const figs=new Map();                        // canvas -> figure
+const loading=new Set();
+let cost=0,last=0,frameNo=0,tick=0;
+function lensFor(F,side){const S=F.stage===3?238:224;       // his height in the canvas, as the painted hero
+  // the camera is far away with a narrow view, a little above his waist, looking slightly down
+  const u=F.h*VH/(S*F.size);                 // world height of the whole view
+  const d=u/2/Math.tan(cam.fov*Math.PI/360),up=.13;
+  const dir=V(Math.sin(TURN)*Math.cos(up),Math.sin(up),side*Math.cos(TURN)*Math.cos(up));
+  const right=V(-dir.z,0,dir.x).normalize().multiplyScalar(-1),upv=new THREE.Vector3().crossVectors(dir,right);
+  // put his feet on the floor spot of the canvas
+  const px=u/VH,look=V(0,0,0).addScaledVector(right,(VW/2-FX)*px).addScaledVector(upv,(FY-VH/2)*px);
+  cam.position.copy(look).addScaledVector(dir,d);cam.up.set(0,1,0);cam.near=d*.4;cam.far=d*2;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  sun.position.copy(dir).multiplyScalar(6).addScaledVector(right,-3*side).add(V(0,6,0));rim.position.copy(dir).multiplyScalar(-6).add(V(0,4,0))}
+function drop(F){scene.remove(F.api.root);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
+/* called once per frame with the battle's hero canvases; poses and renders every figure that is ready */
+function frame(cvs,now,speed){
+  if(dead)return;const list=[];
+  for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id;if(!CHAMP[id])continue;
+    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);console.warn('3D champion unavailable',id,e)})}}
+    const F=figs.get(cv);if(F)list.push([cv,F])}
+  for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
+  if(!list.length)return;
+  // 30 frames a second is plenty for figures this size, and leaves room for the effects
+  if(now-tick<30)return;const dt=Math.min(.1,(now-tick)/1000);tick=now;frameNo++;
+  const t0=performance.now(),dpr=Math.min(1.5,window.devicePixelRatio||1);
+  let cw=0,ch=0;for(const[cv]of list){cw=Math.max(cw,Math.round(cv.clientWidth*dpr));ch=Math.max(ch,Math.round(cv.clientHeight*dpr))}
+  cw=Math.min(cw,900);ch=Math.min(ch,Math.round(cw*VH/VW));if(cw<8||ch<8)return;
+  const cols=Math.min(list.length,Math.max(1,Math.floor(4096/cw))),rows=Math.ceil(list.length/cols),W=cw*cols,H=ch*rows,el=R.domElement;
+  if(el.width<W||el.height<H||el.width>W*1.6||el.height>H*1.6)R.setSize(W,H,false);
+  const EH=el.height;R.setScissor(0,0,el.width,EH);R.setViewport(0,0,el.width,EH);R.clear();
+  // on a slow computer, figures that only stand and breathe are posed every third turn
+  const slow=cost>14?3:cost>8?2:1;
+  list.forEach(([cv,F],i)=>{const died=F.unit.classList.contains('dead');
+    if(died&&!F.dead)react(F,'down');else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
+    F.wait+=dt;const busy=F.move||F.api.name!=='idle';
+    if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);pose(F,Math.min(.12,F.wait)*r);F.wait=0}
+    const x=(i%cols)*cw,y=Math.floor(i/cols)*ch;lensFor(F,F.side);
+    for(const[,G]of list)G.api.root.visible=G===F;
+    R.setViewport(x,EH-y-ch,cw,ch);R.setScissor(x,EH-y-ch,cw,ch);R.render(scene,cam);F.at=[x,y,cw,ch];
+    // where his weapon hand is in the canvas, for the spells he throws
+    const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*VW-FX,FY-(1-h.y)/2*VH]});
+  for(const[,G]of list)G.api.root.visible=false;
+  cost=cost*.9+(performance.now()-t0)*.1}
+
+/* ---------- what realm-images.js and realm-battle.js use ---------- */
+export const fig={
+  frame,
+  // the figure's picture for this canvas: [sheet, x, y, w, h], or null while the painted hero is shown
+  pic(cv){const F=figs.get(cv);return F&&F.at?[R.domElement,...F.at]:null},
+  has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
+  get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},
+  // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
+  cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
+  hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},
+  // the weapon hand, in units of the 240-wide hero box: how far in front of his feet, and how high
+  hand(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F&&F.hand?[Math.abs(F.hand[0])*Math.sign(F.hand[0]*F.side||1),F.hand[1]]:null},
+  // for making the card pictures (tools only)
+  _:{gl,build,pose,lensFor,box,get R(){return R},get scene(){return scene},get cam(){return cam},get sun(){return sun},get rim(){return rim},figs,moveInfo}
+};
+window.RlFig3d=fig;
