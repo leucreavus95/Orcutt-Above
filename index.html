@@ -692,48 +692,49 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220932"></script>
-<script src="people2d.js?v=202612220932"></script>
-<script src="realm-data.js?v=202612220932"></script>
-<script src="realm-art.js?v=202612220932"></script>
-<script src="realm-core.js?v=202612220932"></script>
-<script src="realm-pad.js?v=202612220932"></script>
-<script src="realm-ui.js?v=202612220932"></script>
-<script src="realm-battle.js?v=202612220932"></script>
-<script src="realm-figure.js?v=202612220932"></script>
-<script src="realm-creature.js?v=202612220932"></script>
-<script src="realm-hero.js?v=202612220932"></script>
-<script src="realm-roster.js?v=202612220932"></script>
-<script src="realm-scenes.js?v=202612220932"></script>
-<script src="realm-cut.js?v=202612220932"></script>
-<script src="realm-images.js?v=202612220932"></script>
-<script src="realm-view.js?v=202612220932"></script>
-<script src="realm-fx3.js?v=202612220932"></script>
-<script src="realm-arenafx.js?v=202612220932"></script>
-<script src="realm-foefx.js?v=202612220932"></script>
-<script src="realm-worldart.js?v=202612220932"></script>
-<script src="realm-icons.js?v=202612220932"></script>
-<script src="realm-craft.js?v=202612220932"></script>
-<script src="realm-story.js?v=202612220932"></script>
-<script src="realm-ember.js?v=202612220932"></script>
-<script src="realm-tide.js?v=202612220932"></script>
-<script src="realm-lumen.js?v=202612220932"></script>
-<script src="realm-menu.js?v=202612220932"></script>
-<script src="realm-bag.js?v=202612220932"></script>
-<script src="realm-meals.js?v=202612220932"></script>
-<script src="realm-market.js?v=202612220932"></script>
-<script src="realm-merchant.js?v=202612220932"></script>
-<script src="realm-lesson.js?v=202612220932"></script>
-<script src="meter.js?v=202612220932"></script>
-<script src="voice.js?v=202612220932"></script>
-<script src="video.js?v=202612220932"></script>
-<script src="soccer.js?v=202612220932"></script>
+<script src="student.js?v=202612220937"></script>
+<script src="people2d.js?v=202612220937"></script>
+<script src="realm-data.js?v=202612220937"></script>
+<script src="realm-art.js?v=202612220937"></script>
+<script src="realm-core.js?v=202612220937"></script>
+<script src="realm-pad.js?v=202612220937"></script>
+<script src="realm-ui.js?v=202612220937"></script>
+<script src="realm-battle.js?v=202612220937"></script>
+<script src="realm-figure.js?v=202612220937"></script>
+<script src="realm-creature.js?v=202612220937"></script>
+<script src="realm-hero.js?v=202612220937"></script>
+<script src="realm-roster.js?v=202612220937"></script>
+<script src="realm-scenes.js?v=202612220937"></script>
+<script src="realm-cut.js?v=202612220937"></script>
+<script src="realm-images.js?v=202612220937"></script>
+<script src="realm-view.js?v=202612220937"></script>
+<script src="realm-fx3.js?v=202612220937"></script>
+<script src="realm-arenafx.js?v=202612220937"></script>
+<script src="realm-foefx.js?v=202612220937"></script>
+<script src="realm-worldart.js?v=202612220937"></script>
+<script src="realm-icons.js?v=202612220937"></script>
+<script src="realm-craft.js?v=202612220937"></script>
+<script src="realm-story.js?v=202612220937"></script>
+<script src="realm-ember.js?v=202612220937"></script>
+<script src="realm-tide.js?v=202612220937"></script>
+<script src="realm-lumen.js?v=202612220937"></script>
+<script src="realm-menu.js?v=202612220937"></script>
+<script src="realm-music.js?v=202612220937"></script>
+<script src="realm-bag.js?v=202612220937"></script>
+<script src="realm-meals.js?v=202612220937"></script>
+<script src="realm-market.js?v=202612220937"></script>
+<script src="realm-merchant.js?v=202612220937"></script>
+<script src="realm-lesson.js?v=202612220937"></script>
+<script src="meter.js?v=202612220937"></script>
+<script src="voice.js?v=202612220937"></script>
+<script src="video.js?v=202612220937"></script>
+<script src="soccer.js?v=202612220937"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220932"></script>
-<script src="live.js?v=202612220932"></script>
+<script src="abyss.js?v=202612220937"></script>
+<script src="live.js?v=202612220937"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1886,7 +1887,7 @@ function chessFrame(bridge){
   if(AR.stop){soccerPlace();return}
   window.__chess=bridge;
   const w=document.createElement('div');w.id='soccerwrap';
-  const f=document.createElement('iframe');f.className='soccerframe';f.src='chess.html'+siteV();f.allow='autoplay; fullscreen';
+  const f=document.createElement('iframe');f.className='soccerframe';f.src='chess.html?v='+siteV();f.allow='autoplay; fullscreen';
   w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);const tick=setInterval(keep,400);
   setTimeout(()=>{try{f.focus()}catch(e){}},300);
