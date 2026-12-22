@@ -24,7 +24,7 @@ export const HOUSES={
   'house-l1':{s:8.6, w:.46,d:.48,door:[0,.095,.43],room:[.36,.38,0],hex:1,wall:'#d8c8a8',roof:'#e0a83a'},   // sun villa
   'house-l2':{s:12,  w:.27,d:.27,door:[0,.075,.33],room:[.174,.174,0],round:1,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
   'house-d1':{s:10.4,w:.3, d:.31,door:[.02,.11,.27],room:[.23,.23,0],round:1,wall:'#8a6ac0',roof:'#4a2a9a'},   // mushroom
-  'house-d2':{s:12.5,w:.28,d:.27,door:[.05,.09,.2], room:[.19,.18,0],wide:1.75,wall:'#34384a',roof:'#3a2a52'},   // crooked house
+  'house-d2':{s:12.5,w:.33,d:.32,door:[.06,.09,.2], room:[.165,.155,0],wide:2.15,wall:'#34384a',roof:'#3a2a52'},   // crooked house
   'house-s1':{s:8.8, w:.41,d:.42,door:[0,.11,.3], room:[.33,.32,0],wall:'#5a3a26',roof:'#eef4fa'},   // snowy log cabin
   'house-s2':{s:14,  w:.31,d:.31,door:[0,.065,.18],room:[.22,.22,0],round:1,wall:'#8ec8ea',roof:'#eaf6ff'},   // ice dome
   'house-a1':{s:8.6, w:.44,d:.35,door:[-.01,.105,.38],room:[.36,.25,0],wall:'#c8a878',roof:'#a03a34'},   // library
