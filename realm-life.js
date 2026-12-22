@@ -122,7 +122,8 @@ export function makeLife({THREE,scene,camera,me,homes,heightAt,free,regionAt,roa
         if(b.go){const g=b.go;if(g.wait>0){g.wait-=dt;continue}
           g.t=Math.min(1,g.t+dt/g.long);const t=g.t<1?g.t*(1.25-.25*g.t):1,a=mix(g.p,g.A,g.B,g.q,t),c=mix(g.p,g.A,g.B,g.q,Math.min(1,t+.03));
           if(Math.hypot(c[0]-a[0],c[2]-a[2])>.02){const w=Math.atan2(c[0]-a[0],c[2]-a[2]);b.rot+=Math.atan2(Math.sin(w-b.rot),Math.cos(w-b.rot))*Math.min(1,dt*9)}
-          [b.x,b.y,b.z]=a;const up=c[1]-a[1];b.pitch=t>.93?.35:Math.max(-.6,Math.min(.6,-up*.5));   // leans back to land
+          [b.x,b.y,b.z]=a;b.y=Math.max(b.y,heightAt(b.x,b.z));   // never through a bump in the ground
+          const up=c[1]-a[1];b.pitch=t>.93?.35:Math.max(-.6,Math.min(.6,-up*.5));   // leans back to land
           b.fly=t>.96?Math.max(0,(1-t)/.04):Math.min(1,b.fly+dt*7);b.flap+=dt*(up<-.05&&t<.8?5:t>.85?26:21);if(up<-.05&&t<.8)b.flap=Math.abs(Math.sin(b.flap))<.25?b.flap-dt*3:b.flap;
           if(g.t>=1){b.go=null;b.fly=0;b.pitch=0;b.y=heightAt(b.x,b.z);b.next=rnd(.3,2)}continue}
         b.fly=Math.max(0,b.fly-dt*6);
