@@ -667,39 +667,39 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612220613"></script>
-<script src="people2d.js?v=202612220613"></script>
-<script src="realm-data.js?v=202612220613"></script>
-<script src="realm-art.js?v=202612220613"></script>
-<script src="realm-core.js?v=202612220613"></script>
-<script src="realm-ui.js?v=202612220613"></script>
-<script src="realm-battle.js?v=202612220613"></script>
-<script src="realm-figure.js?v=202612220613"></script>
-<script src="realm-creature.js?v=202612220613"></script>
-<script src="realm-hero.js?v=202612220613"></script>
-<script src="realm-roster.js?v=202612220613"></script>
-<script src="realm-scenes.js?v=202612220613"></script>
-<script src="realm-cut.js?v=202612220613"></script>
-<script src="realm-images.js?v=202612220613"></script>
-<script src="realm-arenafx.js?v=202612220613"></script>
-<script src="realm-worldart.js?v=202612220613"></script>
-<script src="realm-icons.js?v=202612220613"></script>
-<script src="realm-craft.js?v=202612220613"></script>
-<script src="realm-story.js?v=202612220613"></script>
-<script src="realm-ember.js?v=202612220613"></script>
-<script src="realm-menu.js?v=202612220613"></script>
-<script src="realm-bag.js?v=202612220613"></script>
-<script src="realm-meals.js?v=202612220613"></script>
-<script src="meter.js?v=202612220613"></script>
-<script src="voice.js?v=202612220613"></script>
-<script src="video.js?v=202612220613"></script>
-<script src="soccer.js?v=202612220613"></script>
+<script src="student.js?v=202612220624"></script>
+<script src="people2d.js?v=202612220624"></script>
+<script src="realm-data.js?v=202612220624"></script>
+<script src="realm-art.js?v=202612220624"></script>
+<script src="realm-core.js?v=202612220624"></script>
+<script src="realm-ui.js?v=202612220624"></script>
+<script src="realm-battle.js?v=202612220624"></script>
+<script src="realm-figure.js?v=202612220624"></script>
+<script src="realm-creature.js?v=202612220624"></script>
+<script src="realm-hero.js?v=202612220624"></script>
+<script src="realm-roster.js?v=202612220624"></script>
+<script src="realm-scenes.js?v=202612220624"></script>
+<script src="realm-cut.js?v=202612220624"></script>
+<script src="realm-images.js?v=202612220624"></script>
+<script src="realm-arenafx.js?v=202612220624"></script>
+<script src="realm-worldart.js?v=202612220624"></script>
+<script src="realm-icons.js?v=202612220624"></script>
+<script src="realm-craft.js?v=202612220624"></script>
+<script src="realm-story.js?v=202612220624"></script>
+<script src="realm-ember.js?v=202612220624"></script>
+<script src="realm-menu.js?v=202612220624"></script>
+<script src="realm-bag.js?v=202612220624"></script>
+<script src="realm-meals.js?v=202612220624"></script>
+<script src="meter.js?v=202612220624"></script>
+<script src="voice.js?v=202612220624"></script>
+<script src="video.js?v=202612220624"></script>
+<script src="soccer.js?v=202612220624"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612220613"></script>
-<script src="live.js?v=202612220613"></script>
+<script src="abyss.js?v=202612220624"></script>
+<script src="live.js?v=202612220624"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1473,14 +1473,16 @@ function itemThumb(s,i){
 }
 const FIG_AT={face:'head',hair:'head',top:'bust',bottom:'legs',shoes:'shoes',hat:'hat',eyewear:'head',extra:'extra'};   // how close the figure comes for each part
 const figFrame=(eq,slot)=>(ui.figAll?'body':FIG_AT[slot])+(slot==='extra'&&BACKWEAR.includes(wornOf(eq,'extra').d.m)?' back':'');
+const FACE_PARTS=[['skin','Skin'],['eyes','Eyes'],['brows','Eyebrows'],['nose','Nose'],['mouth','Mouth'],['marks','Details'],['beard','Facial hair']];
 function sLocker(s){
   const slots=[['face','Face'],['hair','Hair'],...SLOTS],a=lookA(s.equip);if(!slots.some(x=>x[0]===ui.slot))ui.slot='face';let body;
   if(ui.slot==='face'||ui.slot==='hair'){
     const col=(k,arr,label)=>`<div class="look"><h4>${label}</h4><div class="swatches">${arr.map(([c,n],i)=>`<button class="sw" style="background:${c}" data-a="look" data-k="${k}" data-v="${i}" aria-pressed="${a[k]===i}" aria-label="${esc(n)}" title="${esc(n)}"></button>`).join('')}</div></div>`;
     const plain=(arr,n)=>arr.map((c,i)=>[c,n+' '+(i+1)]);
     const pic=(k,label,view)=>`<div class="look"><h4>${label} <span class="muted">· ${esc(LOOK3[k][a[k]]||'')}</span></h4><div class="lookpics">${Object.entries(LOOK3[k]).map(([v,n])=>`<button class="lp" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${a[k]===v}">${avatarSVG({...s.equip,a:{...a,[k]:v}},true,view)}<span>${esc(n)}</span></button>`).join('')}</div></div>`;
+    const part=FACE_PARTS.some(x=>x[0]===ui.facePart)?ui.facePart:'skin';   // one part at a time, so only its pictures are drawn
     const sec=ui.slot==='hair'?pic('hair','Hairstyle','head')+col('hairc',plain(HAIRC,'Hair color'),'Hair color')
-      :col('skin',SKIN3,'Skin tone')+pic('eyes','Eyes','face')+col('eyec',plain(EYEC,'Eye color'),'Eye color')+pic('brows','Eyebrows','face')+pic('nose','Nose','face')+pic('mouth','Mouth','face');
+      :`<div class="row">${FACE_PARTS.map(([k,n])=>`<button class="pill sm" data-a="facePart" data-v="${k}" aria-pressed="${part===k}">${n}</button>`).join('')}</div>`+(part==='skin'?col('skin',SKIN3,'Skin tone'):part==='eyes'?col('eyec',plain(EYEC,'Eye color'),'Eye color')+pic('eyes','Eyes','eyes'):pic(part,FACE_PARTS.find(x=>x[0]===part)[1],{brows:'eyes',nose:'nose',mouth:'mouth',beard:'chin'}[part]||'face'));
     body=`<div class="lookgrid one">${sec}</div>`;
   }else{
     const list=ITEMS.filter(i=>i.slot===ui.slot&&(owns(s,i.id)||itemOn(i.id))).sort((a,b)=>owns(s,b.id)-owns(s,a.id));
@@ -3645,6 +3647,7 @@ const A={
   liveLogin(){liveLogin()},liveTeacher(){liveTeacher()},liveOut(){liveOut()},
   stab(d){leaveGame();ui.drop=null;ui.sTab=d.v;render()},
   slot(d){ui.slot=d.v;render()},
+  facePart(d){ui.facePart=d.v;render()},
   shopRar(d){ui.shopRar=d.v;render()},
   shopSlot(d){ui.shopSlot=d.v;render()},
   look(d){const s=S(ui.sId),a=lookA(s.equip);s.equip.a={...a,[d.k]:typeof a[d.k]==='number'?+d.v:d.v};save();render()},
