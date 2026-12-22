@@ -350,7 +350,7 @@ const RL_ROSTER=[
 /* THE CHAMPIONS IN THE GAME: only the ones with a 3D model. A painted champion never shows up anywhere. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
