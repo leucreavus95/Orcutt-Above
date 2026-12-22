@@ -57,10 +57,10 @@ function gooPuddle(p,r,C,life=2.4,delay=0){const f=vR(0,6);fxAdd(life,delay,(c,u
   const shape=(s,col,o)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<=36;i++){const a=i/36*6.283,q=k*s*(1+.13*Math.sin(a*3+f)+.08*Math.sin(a*7+f)),x=p.x+Math.cos(a)*q+o*k,y=p.y+Math.sin(a)*q*FX_FLAT+o*k*FX_FLAT;i?c.lineTo(x,y):c.moveTo(x,y)}c.fill()};shape(1.06,C[2],0);shape(.96,C[0],-.01);c.globalAlpha*=.6;c.fillStyle=C[1];c.beginPath();c.ellipse(p.x-k*.35,p.y-k*.12,k*.28,k*.06,-.1,0,6.283);c.fill()},null,true)}
 // Gloop: he hops in and flops on the target; the goo sticks
 async function sliGloop(u,e){const C=foeCol(FOE_GOO,u,'g'),R=await fxRunIn(u,e.t[0],0,{reach:1.35,own:true,lead:.7,early:.1,after:.8});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,0);
-  gooPuddle(p,.85*m,C);gooDrops({x:p.x,y:p.y-.25*m},14,m,1,C);fxRing(p,1.3,.45,C[1],m);rlbShake(false);R.home();await rlbDelay(110);return true}
+  gooPuddle(p,.85*m,C);gooDrops({x:p.x,y:p.y-.25*m},14,m,1,C);fxRing(p,1.3,.45,C[1]==='#a6dc5a'?'toxic':'dust',m);rlbShake(false);R.home();await rlbDelay(110);return true}
 // Split Splash: he swells up, bursts, and a lump of him lands on everyone
 async function sliSplash(u,e){const T=foeAims(e),a=fxSpot(u.uid),C=foeCol(FOE_GOO,u,'g'),lead=.86;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
-  const s={x:a.x,y:a.y-.65*a.m};fxRing(a,2,.5,C[1],a.m);gooDrops(s,9,a.m,1.2,C);rlbShake(false);T.forEach((q,i)=>gooBlob(s,{x:q.x,y:q.y-.1*q.m},.42*q.m,(1+.12*i)*q.m,C,{time:.46,delay:i*.03,onHit(){gooPuddle(q,.62*q.m,C,2);gooDrops({x:q.x,y:q.y-.2*q.m},7,q.m,.7,C);if(!i)rlbShake(true)}}));
+  const s={x:a.x,y:a.y-.65*a.m};fxRing(a,2,.5,C[1]==='#a6dc5a'?'toxic':'dust',a.m);gooDrops(s,9,a.m,1.2,C);rlbShake(false);T.forEach((q,i)=>gooBlob(s,{x:q.x,y:q.y-.1*q.m},.42*q.m,(1+.12*i)*q.m,C,{time:.46,delay:i*.03,onHit(){gooPuddle(q,.62*q.m,C,2);gooDrops({x:q.x,y:q.y-.2*q.m},7,q.m,.7,C);if(!i)rlbShake(true)}}));
   await rlbDelay(500);return true}
 
 /* ---------- the wolf ---------- */
@@ -73,7 +73,7 @@ async function wolPounce(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.75,own:t
 const vfxPuff=(p,n,m)=>{for(let i=0;i<n;i++)vfxP({x:p.x,y:p.y,vx:vR(-1.8,1.8)*m,vy:-vR(.2,2)*m,ay:5*m,life:vR(.35,.7),s:vR(2,4.5),c:rlRand(['#ffe9c0','#ffffff','#e8c98a']),glow:false})};
 // Howl: rings of sound leave his mouth and the whole pack answers
 async function wolHowl(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.9;if(!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
-  const call=(r)=>{const p=fxHand(u.uid,d,true),m=a.m;if(!p)return;for(let i=0;i<3;i++)fxAdd(.7,i*.07,(c,k)=>{const s=(.1+r*1.25*k)*m;c.globalAlpha=.95*(1-k);c.strokeStyle=i%2?'#fff6d8':'#ffd36a';c.lineWidth=Math.max(1.5,.05*m*(1-k*.6));c.translate(p.x+d*(.12+.7*k)*m,p.y-(.1+1.1*k)*m);c.rotate(d*.55);c.beginPath();c.ellipse(0,0,s,s*.42,0,0,6.283);c.stroke()});fxRing(a,1.2+r,.8,'#ffe7a0',m)};
+  const call=(r)=>{const p=fxHand(u.uid,d,true),m=a.m;if(!p)return;for(let i=0;i<3;i++)fxAdd(.7,i*.07,(c,k)=>{const s=(.1+r*1.25*k)*m;c.translate(p.x+d*(.12+.7*k)*m,p.y-(.1+1.1*k)*m);c.rotate(d*.55);c.scale(1,.42);fxPic(c,'halo-gold',0,0,s*2.5,{k:(k*.8+i*.3)%1,a:.95*(1-k)})});fxRing(a,1.2+r,.8,'#ffe7a0',m)};
   call(.4);fxLater(.36,()=>call(.55));fxLater(.72,()=>call(.7));
   T.forEach((q,i)=>fxLater(.15+i*.08,()=>{fxGlow('ember',{x:q.x,y:q.y-.55*q.m},1.5*q.m,.6);for(let k=0;k<9;k++)foePuff({x:q.x+vR(-.45,.45)*q.m,y:q.y-vR(0,.5)*q.m},vR(.08,.16)*q.m,{vy:-vR(.8,1.7)*q.m,life:vR(.5,.9),col:'#ff7a3a',pale:.6,grow:.2})}));
   await rlbDelay(420);return true}
@@ -85,10 +85,11 @@ async function draWhip(u,e){const s=fxSpot(u.uid),R=await fxRunIn(u,e.t[0],0,{re
 // Breath: he rears up, fills his chest and pours fire (or water, frost, light) over the whole team
 async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.84,reg=rlFoeReg(u.el),C=foeCol(FOE_BREATH,u,'e');if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);
   for(let t=.3;t<lead;t+=.06)fxLater(t,()=>{const p=fxHand(u.uid,d,true);if(p)foePuff({x:p.x+d*vR(.1,.5)*a.m,y:p.y+vR(-.3,.3)*a.m},.14*a.m,{vx:-d*.8*a.m,life:.25,col:C[1]})});
-  await rlbDelay(lead*1000);rlbShake(false);foeDust(a,.9*a.m);
+  await rlbDelay(lead*1000);rlbShake(false);fxRing(a,1.1,.5,'dust',a.m);
   // a stream to each of them, out of his mouth: white hot at first, dark at the end
   const K=C.map((c,i)=>fxTone(c,[.7,.3,.05][i])),shine=reg!=='t'&&reg!=='s',dur=.98;let owed=0,n=0;fxAdd(dur,0,(c0,u0,dt)=>{owed+=dt*Math.min(190,80+T.length*30);const p=fxHand(u.uid,d,true);if(!p)return;while(owed>1){owed--;const q=T[n++%T.length],b={x:q.x-d*vR(-.35,.45)*q.m,y:q.y-vR(.05,.95)*q.m},o={x:p.x+d*.05*a.m,y:p.y+vR(-.03,.03)*a.m},s=vR(.75,1.15)*q.m,h=vR(.4,.55);
-    fxAdd(h,0,(c,k)=>{const x=fxMix(o,b,1-Math.pow(1-k,1.4)),z=s*(.3+.95*k),al=Math.min(1,k*8)*Math.pow(1-k,.55),f=k<.3?0:Math.min(1,(k-.3)/.45);fxPic(c,FX_DOT[K[1]],x.x,x.y,z,{a:al*(1-f)});fxPic(c,FX_DOT[K[2]],x.x,x.y,z*1.1,{a:al*f*.9});if(k<.75){if(shine)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[K[0]],x.x,x.y,z*.85,{a:al*.6*(1-k/.75)})}})}});
+    const pic=reg==='s'?'blast-frost':reg==='t'||reg==='l'?null:'blast-fire',tn=vR(-.6,.6);if(pic&&n%3)continue;
+    fxAdd(h,0,(c,k)=>{const x=fxMix(o,b,1-Math.pow(1-k,1.4)),z=s*(.3+.95*k),al=Math.min(1,k*8)*Math.pow(1-k,.55),f=k<.3?0:Math.min(1,(k-.3)/.45);if(pic){fx3Draw(c,pic,.1+k*.62,x,z*.62,{a:al*1.1,r:tn});return}fxPic(c,FX_DOT[K[1]],x.x,x.y,z,{a:al*(1-f)});fxPic(c,FX_DOT[K[2]],x.x,x.y,z*1.1,{a:al*f*.9});if(k<.75){if(shine)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[K[0]],x.x,x.y,z*.85,{a:al*.6*(1-k/.75)})}})}});
   await rlbDelay(420);T.forEach((q,i)=>fxLater(i*.05,()=>{if(reg==='t')kaiSplash(q,.8,q.m,4);else if(reg==='s')arloShards({x:q.x,y:q.y-.5*q.m},6,q.m);else if(reg==='l')fxSparks('gold',{x:q.x,y:q.y-.5*q.m},12,q.m);else{renBurst({x:q.x,y:q.y-.4*q.m},q.m*.8);renBurn(q,.8)}}));rlbShake(true);await rlbDelay(60);return true}
 
 /* ---------- the specter ---------- */
@@ -260,9 +261,9 @@ const FOE_CATA={
 const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
   wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
 async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
-  if(own){await rlbDelay(lead*1000);fxRing(a,2.6,.5,RL_EL[u.el].c,a.m);foeDust(a,a.m);await own(u,T,bossGroup(T));return true}
+  if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
-  fxRing(a,3.2,.6,RL_EL[u.el].c,a.m);foeDust(a,1.1*a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
+  fxRing(a,3.2,.6,fxKind(u),a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
