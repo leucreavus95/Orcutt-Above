@@ -9,7 +9,7 @@
    a workbench here, which opens the crafting screen.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220256';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220258';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -182,6 +182,8 @@ export function makeGather(A){
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9;
     const m=new THREE.Mesh(facing(W.geo,c.x,c.z,Math.sin(b),Math.cos(b),chop?W.trunk.r*1.4:.6*k,(y-(chop?.5:1))*k,(y+1)*k),hitM);m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);m.updateMatrixWorld(true);return m}
+  // a trunk hidden deep in branches (the pines) is stood in for by a plain post of the same width
+  function post(t,W){const m=new THREE.Mesh(new THREE.CylinderGeometry(W.rad*.95,W.rad*.95,2.4,14),hitM);m.position.set(W.mid.x,t.y+cutAt(t)+.3,W.mid.z);m.updateMatrixWorld(true);return m}
   // stands the body at distance d from the thing along bearing a (from the thing to the student)
   const dummy=new THREE.Group();
   function stand(t,W,a,d){const c=W.mid,side=t.job==='chop'?Math.atan2(W.rad*.8,d):0;const x=c.x+Math.sin(a)*Math.hypot(d,t.job==='chop'?W.rad*.8:0),z=c.z+Math.cos(a)*Math.hypot(d,t.job==='chop'?W.rad*.8:0);return{x,z,yaw:a+Math.PI-side}}
@@ -189,14 +191,17 @@ export function makeGather(A){
     const c=contact(q=>place(tools[t.job],dummy,TALL,pose(t,q)),tools[t.job],EDGE[t.job],BODY[t.job],[W.hit],.05,t.job==='chop'?q=>Math.hypot(q.x-W.mid.x,q.z-W.mid.z)<W.rad*1.35:undefined);return{...p,d,stop:c.stop,point:c.point}}
   const AIM={chop:1.8,mine:1.8};   // how far through the swing the tool should land
   // a spot with nothing else in the way, starting from the side the student is on, where the swing lands well
-  function findSpot(t,W){const a0=Math.atan2(me.x-W.mid.x,me.z-W.mid.z);
+  function findSpot(t,W){const a0=Math.atan2(me.x-W.mid.x,me.z-W.mid.z);let plain=null,tries=0;
     const clear=p=>{if(!A.walkable(p.x,p.z))return false;const q=A.pushOut(p.x,p.z,.38);return q&&Math.hypot(q[0]-p.x,q[1]-p.z)<.03};
     for(let i=0;i<16;i++){const a=a0+(i%2?1:-1)*Math.ceil(i/2)*.39;
       if(t.job==='pick'){const d=.5*W.s+.36,p={x:t.x+Math.sin(a)*d,z:t.z+Math.cos(a)*d,yaw:a+Math.PI,d};if(clear(p))return p;continue}
-      let d=W.rad*(t.job==='chop'?.6:1)+(t.job==='chop'?1.02:.83),best=null;if(!clear(stand(t,W,a,d)))continue;if(W.hit)W.hit.geometry.dispose();W.hit=target(t,W,a);
-      for(let k=0;k<9;k++){const r=tryAt(t,W,a,d),e=r.point?r.stop-AIM[t.job]:.5;r.e=Math.abs(e);if(!best||r.e<best.e)best=r;if(r.e<.06)break;d=clamp(d-clamp(e*(k<4?.8:.45),-.3,.3),.5,3)}
+      const p0d=W.rad*(t.job==='chop'?.6:1)+(t.job==='chop'?1.02:.83);let d=p0d,best=null;const p0=stand(t,W,a,d);if(!clear(p0))continue;
+      // where no good landing is found (a steep slope, thick branches), the swing simply ends at the near side
+      if(!plain){const s=Math.sin(a)*W.rad*.8,c=Math.cos(a)*W.rad*.8;plain={...p0,a,d,stop:AIM[t.job],e:0,plain:1,point:V(W.mid.x+s,t.y+(t.job==='chop'?cutAt(t):.9),W.mid.z+c)}}if(tries++>2)break;if(W.hit)W.hit.geometry.dispose();W.hit=W.post?post(t,W):target(t,W,a);
+      for(let k=0;k<9;k++){if(k===3&&!best.point&&t.job==='chop'&&!W.post){W.post=1;W.hit.geometry.dispose();W.hit=post(t,W);d=p0d;best=null;k=0}
+        const r=tryAt(t,W,a,d),e=r.point?r.stop-AIM[t.job]:.5;r.e=Math.abs(e);if(!best||r.e<best.e)best=r;if(r.e<.06)break;d=clamp(d-clamp(e*(k<4?.8:.45),-.3,.3),.5,3)}
       if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
-    return null}
+    if(plain){tryAt(t,W,plain.a,plain.d)}return plain}
   function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}
     const G=mats();if(G.used>=G.bag){A.say('Your bag is full. Refine what you have at a workbench in town.',3600);return}
     if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. The miller at the Old Windmill knows where some are.',3800);return}
