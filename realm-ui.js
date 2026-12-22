@@ -63,7 +63,7 @@ function rlSkillText(h,s,lvl,st){
 function rlAmbushText(h){return h.ambush?`Passive, Shadowstrike: every hit ${h.n} lands while Veiled is a critical hit.`:''}
 function rlPlatingText(h){return h.plating?`Passive, Scale Plating: ${h.n} takes ${Math.round(h.plating*100)}% less damage from hits while above half HP.`:''}
 function rlRebirthText(h){return h.rebirth?`Passive, Rebirth: the first time ${h.n} falls in a battle, she rises again with ${Math.round(h.rebirth*100)}% HP.`:''}
-function rlLeadText(h){if(!h.ld)return'';return`Leader: +${h.ld.v}% ${RL_STAT[h.ld.s].n} for every ally while this creature leads the team.`}
+function rlLeadText(h){if(!h.ld)return'';return`Leader: +${h.ld.v}% ${RL_STAT[h.ld.s].n} for every ally while this champion leads the team.`}
 
 /* ---------- entry ---------- */
 // is the Realm paused for whoever is looking? The teacher and the chosen test student still get in.
@@ -72,7 +72,7 @@ function rlMaintNote(){const m=rlCfg().maintMsg;return(m&&String(m).trim())||RL_
 function rlMaintView(){
   return`<div class="panel rl-maint"><div class="rl-maint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/></svg></div>
   <h3>The Realm is closed for updates</h3><p>${esc(rlMaintNote())}</p>
-  <p class="muted">Your gems keep adding up from class points while it is down, and your creatures and progress are safe.</p></div>`;
+  <p class="muted">Your gems keep adding up from class points while it is down, and your champions and progress are safe.</p></div>`;
 }
 function sRealm(s){
   const R=rlUI(),p=RLS.cache[s.id];
@@ -85,16 +85,12 @@ function sRealm(s){
   if(Array.isArray(s.heroGift)&&s.heroGift.length){const got=s.heroGift.map(g=>rlGiftHero(p,g)).filter(Boolean);s.heroGift=[];save();rlSave(s.id);
     if(got.length)R.flash=`Your teacher gave you ${got.join(', ')}!`}
   if(R.b)return rlBattleShell(s,p);
-  const tabs=[['world','World'],['heroes','Creatures'],['summon','Summon'],['gear','Gear'],['arena','Arena'],['quests','Quests']];
-  const claim=rlClaimable(p);
-  const top=`<div class="rl-top"><div class="rl-tabs">${tabs.map(([k,n])=>`<button data-a="rlTab" data-v="${k}" aria-current="${R.v===k}">${n}${k==='quests'&&claim?`<b class="rl-dot">${claim}</b>`:''}</button>`).join('')}</div>
-   <div class="rl-res">${rlCfg().energy?`<span class="rl-pill" title="Energy refills 1 every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill">${RL_ICON.gems}<b class="num">${p.gems}</b></span><span class="rl-pill" title="Study tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div></div>`;
-  const body={world:rlWorld,heroes:rlHeroes,summon:rlSummonView,gear:rlGearView,arena:rlArenaView,quests:rlQuestView}[R.v](s,p);
-  const fl=(teachPeek?`<div class="rl-flash">The Realm is closed for students right now. You're previewing it as the teacher.</div>`:'')+(R.flash?`<div class="rl-flash">${esc(R.flash)}</div>`:'');R.flash=null;
-  return`<div class="rl">${top}${fl}${body}${rlModal(s,p)}</div>`;
+  // the world fills the screen; everything else opens over it (realm-menu.js)
+  const note=[teachPeek?'The Realm is closed for students right now. You\'re previewing it as the teacher.':'',R.flash?esc(R.flash):''].filter(Boolean).join('<br>');R.flash=null;
+  return rlGame(s,p,note);
 }
 function rlStartView(s,p){
-  return`<div class="rl rl-start"><div class="rl-hero-intro"><p class="rl-kicker">The Realm of Orcutt</p><h2>The Archive has been scattered</h2><p class="muted">A creeping blankness called the Blank is erasing the Realm's stories. Its pages fell across six regions, and monsters made of lost ink now guard them. Choose your first creature partner. You'll befriend more as you go, and each one evolves twice as it levels up (at level 10 and level 25).</p></div>
+  return`<div class="rl rl-start"><div class="rl-hero-intro"><p class="rl-kicker">The Realm of Orcutt</p><h2>The Archive has been scattered</h2><p class="muted">A creeping blankness called the Blank is erasing the Realm's stories. Its pages fell across six regions, and monsters made of lost ink now guard them. Choose your first champion partner. You'll befriend more as you go, and each one evolves twice as it levels up (at level 10 and level 25).</p></div>
   <div class="rl-starters">${RL_STARTERS.map(id=>{const h=RL_H[id];return`<button class="rl-starter" data-a="rlStart" data-v="${id}"><div class="rl-pframe r${h.r} live">${rlHeroSVG(id)}</div><div class="rl-sname">${rlElChip(h.el)}<b>${esc(h.n)}</b>${rlStars(h.r)}</div><p class="muted">${RL_ROLE[h.role]} · ${RL_EL[h.el].n}</p><p class="rl-sdesc">${esc(rlSkillText(h,h.sk[1],1))}</p><span class="btn pri">Choose ${esc(h.n)}</span></button>`}).join('')}</div>
   <p class="muted" style="text-align:center">${RL_FREE.length?RL_FREE.map(id=>RL_H[id].n).join(', ').replace(/, ([^,]*)$/,' and $1')+' join you too, plus ':'You also get '}${rlCfg().startGems} gems for your first summons.</p></div>`;
 }
@@ -153,7 +149,7 @@ function rlWorld(s,p){
   const sel=R.node&&RL_N[R.node];
   const seen=Object.keys(p.seen).length,visd=Object.keys(p.vis).length;
   return`<div class="rl-world"><div class="rl-map" id="rl-map"><svg id="rl-svg" viewBox="0 0 920 600" preserveAspectRatio="xMidYMid slice"><g id="rl-pan" transform="translate(${pan.x*pan.k} ${pan.y*pan.k}) scale(${pan.k})">${base.s}${roads}${fog}${nodes}${token}</g></svg>
-   <div class="rl-mapui">${rl3dCan()?'<button class="btn sm pri" data-a="rlView" data-v="3d">3D world</button>':''}<button class="btn sm" data-a="rlZoom" data-v="1" aria-label="Zoom in">+</button><button class="btn sm" data-a="rlZoom" data-v="-1" aria-label="Zoom out">−</button><button class="btn sm" data-a="rlCenter">Find me</button></div>
+   <div class="rl-mapui">${R.v!=='map'&&rl3dCan()?'<button class="btn sm pri" data-a="rlView" data-v="3d">3D world</button>':''}<button class="btn sm" data-a="rlZoom" data-v="1" aria-label="Zoom in">+</button><button class="btn sm" data-a="rlZoom" data-v="-1" aria-label="Zoom out">−</button><button class="btn sm" data-a="rlCenter">Find me</button></div>
    <div class="rl-legend"><b>${esc(RL_REG[me.reg].n)}</b><span class="muted">Explored ${visd} of ${RL_NODES.length} places · ${seen-visd} spotted</span></div>
    ${sel?rlNodePanel(s,p,sel):`<div class="rl-npanel hint"><p class="muted">Click a place on the map to travel there. You can go anywhere you've spotted in an unlocked region. Paths reveal new places as you explore.</p><p class="muted">Team: ${p.team.map(id=>esc(RL_H[id].n)).join(', ')||'none yet'}</p></div>`}</div></div>`;
 }
@@ -175,11 +171,11 @@ function rlNodePanel(s,p,n){
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
     body=`<button class="btn pri" data-a="rlBench">Use the workbench</button><h4 style="margin-top:12px">Quest board</h4>${qs.map(q=>{const st=p.q[q.id];return`<div class="rl-qrow"><b>${esc(q.n)}</b><span class="muted">${st?(st.c?'Complete':st.done?'Ready to claim':`${st.p}/${q.goal.n}`):'New'}</span></div>`}).join('')}
-    <h4 style="margin-top:12px">Merchant</h4><div class="rl-shop">${[['tome','Study tome','+1500 creature XP',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Random rare or better gear',7000]].filter(x=>x[0]!=='energy'||c.energy).map(x=>`<button class="rl-buy" data-a="rlBuy" data-v="${x[0]}" ${p.gold<x[3]?'disabled':''}><b>${x[1]}</b><span class="muted">${x[2]}</span><span>${RL_ICON.gold}${rlNum(x[3])}</span></button>`).join('')}</div>`}
+    <h4 style="margin-top:12px">Merchant</h4><div class="rl-shop">${[['tome','Study tome','+1500 champion XP',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Random rare or better gear',7000]].filter(x=>x[0]!=='energy'||c.energy).map(x=>`<button class="rl-buy" data-a="rlBuy" data-v="${x[0]}" ${p.gold<x[3]?'disabled':''}><b>${x[1]}</b><span class="muted">${x[2]}</span><span>${RL_ICON.gold}${rlNum(x[3])}</span></button>`).join('')}</div>`}
   else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">You already emptied this chest.</p>`:`<p>Something glints inside.</p><button class="btn pri" data-a="rlChest" data-v="${n.id}">Open the chest${rlKeyF()}</button>`;
-  else if(n.t==='shrine'){const b=n.buff;body=p.shr[n.id]?`<p class="good">Blessing active: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for all your creatures.</p>`:`<p>Pray here for a permanent blessing: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for every creature you own.</p><button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}
+  else if(n.t==='shrine'){const b=n.buff;body=p.shr[n.id]?`<p class="good">Blessing active: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for all your champions.</p>`:`<p>Pray here for a permanent blessing: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for every champion you own.</p><button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
-    body=`<p class="muted">Repeatable. Drops essence for promoting creatures and gear from the ${D.sets.map(k=>RL_SETS[k].n).join(', ')} sets.</p><div class="rl-tiers">${RL_DUNGEON_TIERS.map((t,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${t.n} · Lv ${t.lv}</button>`}).join('')}</div>
+    body=`<p class="muted">Repeatable. Drops essence for promoting champions and gear from the ${D.sets.map(k=>RL_SETS[k].n).join(', ')} sets.</p><div class="rl-tiers">${RL_DUNGEON_TIERS.map((t,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${t.n} · Lv ${t.lv}</button>`}).join('')}</div>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter ${RL_DUNGEON_TIERS[R.tier].n} · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='tower'){const f=p.tower+1;body=`<p>Endless floors that keep getting harder. Best floor: <b>${p.tower}</b>.</p><p class="muted">Floor ${f} · enemy level ${Math.round(30+f*1.5)}${f%5===0?' · warden floor':''}. First clears give gems. No energy needed.</p><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`}
   return`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${{town:'Town',battle:'Battle',elite:'Elite battle',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'}[n.t]}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3><p class="muted">${rlElChip(reg.el)} ${esc(reg.n)}${n.lv?' · Lv '+n.lv:''}</p>${body}</div>`;
@@ -189,13 +185,15 @@ function rlTravel(s,p,to){
   const path=rlPath(p,p.pos,to);if(!path){toast('You can only reach places you have spotted in an unlocked region');return}
   if(path.length<2){rlUI().node=to;render();return}
   RLU.travel=true;const tok=document.getElementById('rl-token');let i=0;
-  const hop=()=>{if(i>=path.length-1){RLU.travel=false;path.forEach(id=>rlVisit(p,id));rlUI().node=to;rlSave(s.id);render();return}
+  const hop=()=>{if(i>=path.length-1){RLU.travel=false;path.forEach(id=>rlVisit(p,id));rlArrive(s,p,to);return}
     const A=RL_N[path[i]],B=RL_N[path[i+1]],t0=performance.now(),dur=STILL?1:Math.min(520,Math.hypot(B.x-A.x,B.y-A.y)*2.2);
     const step=now=>{const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,mx=(A.x+B.x)/2+(B.y-A.y)*.12,my=(A.y+B.y)/2-(B.x-A.x)*.12,x=(1-e)*(1-e)*A.x+2*(1-e)*e*mx+e*e*B.x,y=(1-e)*(1-e)*A.y+2*(1-e)*e*my+e*e*B.y;
       const t=document.getElementById('rl-token');if(t)t.setAttribute('transform',`translate(${x} ${y-34})`);if(k<1)requestAnimationFrame(step);else{rlVisit(p,path[i+1]);i++;hop()}};
     requestAnimationFrame(step)};
-  if(tok)hop();else{path.forEach(id=>rlVisit(p,id));rlUI().node=to;rlSave(s.id);render()}
+  if(tok)hop();else{path.forEach(id=>rlVisit(p,id));rlArrive(s,p,to)}
 }
+// the end of a trip on the map. From the map window the student is set down there in the 3D world.
+function rlArrive(s,p,to){const R=rlUI();if(R.v==='map'){R.v='world';R.node=null;p.wpos=null;RL3.cmd={k:'go',id:to}}else R.node=to;rlSave(s.id);render()}
 function rlMapWire(){
   const svg=document.getElementById('rl-svg'),g=document.getElementById('rl-pan');if(!svg||!g)return;const R=rlUI();
   const apply=()=>g.setAttribute('transform',`translate(${R.pan.x*R.pan.k} ${R.pan.y*R.pan.k}) scale(${R.pan.k})`);
@@ -205,7 +203,7 @@ function rlMapWire(){
   svg.onwheel=e=>{e.preventDefault();rlZoomBy(e.deltaY<0?1:-1)};
 }
 /* ---------- the 3D world (realm3d.html) ----------
-   The world page sits in a frame laid over the World tab, and talks to the
+   The world page sits in a frame that fills the screen, and talks to the
    Realm through window.__rlWorld: it asks for the map and progress, and
    reports reaching a place, touching a wandering monster, opening a hidden
    chest, and where the student is standing. Everything that changes
@@ -234,10 +232,7 @@ function rl3dData(){
   RL3.lastWild=null;return d;
 }
 function rl3dView(s,p){
-  const seen=Object.keys(p.seen).length,visd=Object.keys(p.vis).length;
-  return`<div class="rl-world rl3d-world"><div class="rl3d-slot" id="rl3d"></div>
-    <div class="rl3d-bar"><span class="muted">Explored ${visd} of ${RL_NODES.length} places · ${seen-visd} spotted · walk into a place to open it</span>
-    <div class="row"><button class="btn sm" data-a="rlView" data-v="flat">Flat map</button><button class="btn sm" data-a="rl3dFull">Full screen</button></div></div></div>`;
+  return'<div id="rl3d"></div>';
 }
 function rl3dBridge(){
   window.__rlWorld={
@@ -250,11 +245,12 @@ function rl3dBridge(){
     chest(id,r){return rl3dChest(id,r)},
     openHere:rlOpenHere,
     savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
-    openMap(){rlUI().flat=true;render()},
+    openMap(){rlMenuOpen('map')},
+    menuKey:code=>rlMenuKey(code),
   };
 }
 // wandering monster: one wave of its kind and its neighbours, a little energy
-function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.team.length)return{ok:false,msg:'Add creatures to your team first (Creatures tab).'};
+function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.team.length)return{ok:false,msg:'Add champions to your team first (press C).'};
   const cost=2;if(c.energy&&rlEnergy(p)<cost)return{ok:false,msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
   const reg=RL_REG[o.reg],lv=Math.max(1,o.lv|0),rnd=rlSeed(o.key+Date.now()),pick=()=>reg.pool[Math.floor(rnd()*reg.pool.length)];
   const wave=[rlMonUnit(o.mon.id,o.mon.el,lv)];const n=lv<4?1:2;for(let i=0;i<n;i++){const q=pick();wave.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}
@@ -270,19 +266,9 @@ function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpda
 // the place panel sits on top of the 3D world, outside the frame
 function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.node&&RL_N[R.node];
   const html=n&&p?rlNodePanel(s,p,n):'';
-  if(html!==RL3.panelKey){RL3.panelKey=html;RL3.panel.innerHTML=html}}
-// full screen on or off. A phone held sideways has room for little else, so the world opens that way
-// there, until the student leaves full screen themselves.
-function rl3dSetFull(on){const w=RL3.wrap;if(!w)return;w.classList.toggle('full',on);
-  if(on)Object.assign(w.style,{left:'0',top:'0',width:'',height:''});rl3dPlace()}
-function rl3dAutoFull(){if(!RL3.wrap||RL3.noAuto||!document.getElementById('rl3d'))return;
-  const small=innerHeight<=500&&innerWidth>innerHeight&&matchMedia('(pointer:coarse)').matches,on=RL3.wrap.classList.contains('full');
-  if(small&&!on){RL3.auto=true;rl3dSetFull(true)}else if(!small&&on&&RL3.auto){RL3.auto=false;rl3dSetFull(false)}}
-function rl3dPlace(){const slot=document.getElementById('rl3d');if(!RL3.wrap)return;
-  if(!slot){RL3.wrap.style.display='none';return}
-  const r=slot.getBoundingClientRect(),full=RL3.wrap.classList.contains('full');RL3.wrap.style.display='block';
-  if(!full)Object.assign(RL3.wrap.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
-function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none')return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
+  if(html!==RL3.panelKey){RL3.panelKey=html;RL3.panel.innerHTML=html}rlHudSync()}
+function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById('rl3d')?'block':'none'}
+function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(!/^(Key[WASDQEF]|Arrow|Shift)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow'))e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
@@ -291,13 +277,13 @@ function rl3dSync(){
   if(!RL3.wrap){
     rl3dBridge();const w=document.createElement('div');w.className='rl3d-wrap';
     const f=document.createElement('iframe');f.className='rl3d-frame';f.src='realm3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The Realm in 3D';f.allow='fullscreen';
-    const pn=document.createElement('div');pn.className='rl3d-panel';const ex=document.createElement('button');ex.className='btn sm rl3d-exit';ex.dataset.a='rl3dFull';ex.textContent='Exit full screen';w.append(f,pn,ex);document.body.appendChild(w);RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
-    const keep=()=>{rl3dAutoFull();rl3dPlace()};addEventListener('resize',keep);addEventListener('scroll',keep,true);const tick=setInterval(keep,400);
+    const pn=document.createElement('div');pn.className='rl3d-panel';w.append(f,pn);document.body.appendChild(w);RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
+    const tick=setInterval(()=>{rl3dPlace();rlHudSync()},400);
     addEventListener('keydown',rl3dKey,true);addEventListener('keyup',rl3dKey,true);
     setTimeout(()=>{try{f.focus()}catch(e){}},400);
-    RL3.stop=()=>{clearInterval(tick);removeEventListener('resize',keep);removeEventListener('scroll',keep,true);removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null};
-  }else{try{RL3.f.contentWindow.__rlVisible(true)}catch(e){}rl3dPush()}
-  rl3dAutoFull();rl3dPlace();rl3dPanel();
+    RL3.stop=()=>{clearInterval(tick);removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null};
+  }else{try{RL3.f.contentWindow.__rlVisible(!rlMenuPauses())}catch(e){}rl3dPush()}
+  rl3dPlace();rl3dPanel();
 }
 function rlZoomBy(d){const R=rlUI(),k0=R.pan.k,k=rlClamp(k0*(d>0?1.18:1/1.18),.45,1.6);const cx=460,cy=300;R.pan.x+=cx/k-cx/k0;R.pan.y+=cy/k-cy/k0;R.pan.k=k;const g=document.getElementById('rl-pan');if(g)g.setAttribute('transform',`translate(${R.pan.x*R.pan.k} ${R.pan.y*R.pan.k}) scale(${R.pan.k})`)}
 
@@ -312,8 +298,8 @@ function rlHeroes(s,p){
   const team=i=>{const id=slots[i];return id?`<div class="rl-slot filled" data-slot="${i}"><button class="rl-sbtn" data-a="rlHero" data-v="${id}" data-drag="slot" data-i="${i}" data-id="${id}" title="Drag to move, tap to open"><div class="rl-pframe r${RL_H[id].r} live">${rlHeroSVG(id)}</div><span>${p.team[0]===id?'Leader':'Slot '+(i+1)}</span></button><button class="rl-sx" data-a="rlSlotOut" data-v="${i}" aria-label="Remove ${esc(RL_H[id].n)} from team" title="Remove">×</button></div>`:`<div class="rl-slot" data-slot="${i}"><span class="rl-plus">+</span><span>${i===0?'Leader slot':'Slot '+(i+1)}</span></div>`};
   const pw=p.team.reduce((a,id)=>a+rlPower(rlHeroStats(p,id)),0);
   const lead=p.team[0]&&RL_H[p.team[0]].ld;
-  return`<div class="rl-heroes"><div class="rl-sec"><div class="spread"><div><h2>Your team</h2><p class="muted">Power ${rlNum(pw)}. Drag creatures from your collection into any slot. Drag between slots to swap, or drag one out (or tap ×) to remove it. The first filled slot leads.${lead?' '+esc(rlLeadText(RL_H[p.team[0]])):''}</p></div></div><div class="rl-team">${[0,1,2,3].map(team).join('')}</div></div>
-  <div class="rl-sec"><div class="spread"><div><h2>Collection</h2><p class="muted">${owned.length} of ${RL_HEROES.length} creatures found</p></div><div class="row">${[].map(e=>`<button class="pill" data-a="rlHf" data-v="${e}" aria-pressed="${R.hf===e}">${e==='all'?'All':rlElChip(e)+RL_EL[e].n}</button>`).join('')}</div></div>
+  return`<div class="rl-heroes"><div class="rl-sec"><div class="spread"><div><h2>Your team</h2><p class="muted">Power ${rlNum(pw)}. Drag champions from your collection into any slot. Drag between slots to swap, or drag one out (or tap ×) to remove it. The first filled slot leads.${lead?' '+esc(rlLeadText(RL_H[p.team[0]])):''}</p></div></div><div class="rl-team">${[0,1,2,3].map(team).join('')}</div></div>
+  <div class="rl-sec"><div class="spread"><div><h2>Collection</h2><p class="muted">${owned.length} of ${RL_HEROES.length} champions found</p></div><div class="row">${[].map(e=>`<button class="pill" data-a="rlHf" data-v="${e}" aria-pressed="${R.hf===e}">${e==='all'?'All':rlElChip(e)+RL_EL[e].n}</button>`).join('')}</div></div>
   <div class="rl-grid">${list.map(h=>rlHeroCard(p,h.id)).join('')}</div></div></div>`;
 }
 /* team slots: p.slots keeps the 4 slots (with gaps); p.team is the packed list battles use */
@@ -369,7 +355,7 @@ function rlHeroDetail(s,p,id){
   const spare=i=>!m.g[i]&&p.gear.some(g=>RL_SLOTS[i].fit.includes(g.s)&&!rlOwner(p,g.i));
   const place=i=>{const g=p.gear.find(x=>x.i===m.g[i]),nm=RL_SLOTS[i].at||RL_SLOTS[i].n,tip=g?`${nm}: ${RL_SETS[g.set].n} +${g.lv}, ${RL_STAT[g.m].n} +${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}`:`${nm}: empty${spare(i)?', you have a piece that fits':''}`;return`<button class="rl-gplace" data-a="rlGearSlot" data-v="${i}" title="${esc(tip)}" aria-label="${esc(tip)}">${rlGearTile(g,i)}${spare(i)?'<i class="rl-gdot"></i>':''}</button>`};
   const worn=RL_BSETS.filter(k=>st.cnt[k]);
-  return`<div class="rl-sec"><button class="btn sm" data-a="rlHeroBack">← All creatures</button></div>
+  return`<div class="rl-sec"><button class="btn sm" data-a="rlHeroBack">← All champions</button></div>
   <div class="rl-hd"><div class="rl-hd-art"><div class="showcase"><div class="float"><div class="rl-pframe big r${h.r} live">${rlHeroSVG(id)}</div></div></div></div>
   <div class="panel rl-gpanel"><h3>Gear</h3><div class="rl-gplaces">${RL_BATTLE.map(place).join('')}</div><div class="rl-gline"><span>Trinkets</span></div><div class="rl-gplaces">${RL_TRINKET.map(place).join('')}</div>
    <h4 class="rl-gtot">Total stats</h4><div class="rl-stats">${rlStatRows(st,base)}</div></div>
@@ -384,13 +370,13 @@ function rlHeroDetail(s,p,id){
 /* ---------- summon ---------- */
 function rlSummonView(s,p){
   const c=rlCfg(),R=rlUI(),feat=RL_H[rlFeatured()],tot=(+c.rates[3])+(+c.rates[4])+(+c.rates[5])||100,cost10=c.summonCost*9;
-  const res=R.sum?`<div class="rl-sumres">${R.sum.map((o,i)=>{const h=RL_H[o.id];return`<div class="rl-reveal r${h.r}" style="animation-delay:${i*.12}s"><div class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</div><b>${esc(h.n)}</b>${rlStars(h.r)}<span class="${o.note==='new'?'good':'muted'}">${o.note==='new'?'New creature!':o.note==='skill'?'Skill level up':'+ essence'}</span></div>`}).join('')}</div><div class="row" style="justify-content:center"><button class="btn" data-a="rlSumClear">Done</button></div>`:'';
+  const res=R.sum?`<div class="rl-sumres">${R.sum.map((o,i)=>{const h=RL_H[o.id];return`<button class="rl-reveal r${h.r}" data-a="rlHero" data-v="${o.id}" style="animation-delay:${i*.12}s"><div class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</div><b>${esc(h.n)}</b>${rlStars(h.r)}<span class="${o.note==='new'?'good':'muted'}">${o.note==='new'?'New champion!':o.note==='skill'?'Skill level up':'+ essence'}</span></button>`}).join('')}</div><div class="row" style="justify-content:center"><button class="btn" data-a="rlSumClear">Done</button></div>`:'';
   return`<div class="rl-sum"><div class="rl-portal"><div class="rl-ring a"></div><div class="rl-ring b"></div><div class="rl-ring c"></div><div class="rl-core"></div></div>
   <div class="stack"><div class="panel stack"><p class="rl-kicker">Featured this week</p><div class="row" style="gap:16px;flex-wrap:nowrap"><div class="rl-pframe r5 live" style="width:120px;flex:none">${rlHeroSVG(feat.id)}</div><div><h3>${esc(feat.n)}</h3><p class="muted">${RL_ROLE[feat.role]} ${rlStars(feat.r)}</p><p class="muted">Your best odds this week are ${esc(feat.n)}. ${esc(rlLeadText(feat))}</p></div></div></div>
    <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Summon</h3><span class="rl-pill">${RL_ICON.gems}<b class="num">${p.gems}</b></span></div>
     <div class="row"><button class="btn pri" data-a="rlSummon" data-v="1" ${p.gems<c.summonCost?'disabled':''}>Summon ×1 · ${RL_ICON.gems}${c.summonCost}</button><button class="btn pri" data-a="rlSummon" data-v="10" ${p.gems<cost10?'disabled':''}>Summon ×10 · ${RL_ICON.gems}${cost10}</button></div>
     <div class="rates">${[5,4,3].map(r=>`<span class="rl-stars">${'★'.repeat(r)}</span><div class="bar"><i style="width:${c.rates[r]/tot*100}%;background:${r===5?'#ff8a1f':r===4?'#b970ff':'#4aa8ff'}"></i></div><span class="num">${Math.round(c.rates[r]/tot*1000)/10}%</span>`).join('')}</div>
-    <p class="muted">${c.pity>0?`A 5★ creature is guaranteed within <b>${Math.max(1,c.pity-p.pity)}</b> more summons. `:''}A ×10 summon costs 10% less and always includes a 4★ or better. Gems come from class points, first clears, quests and the arena. Real money is never involved.</p></div></div>${res}</div>`;
+    <p class="muted">${c.pity>0?`A 5★ champion is guaranteed within <b>${Math.max(1,c.pity-p.pity)}</b> more summons. `:''}A ×10 summon costs 10% less and always includes a 4★ or better. Gems come from class points, first clears, quests and the arena. Real money is never involved.</p></div></div>${res}</div>`;
 }
 
 /* ---------- gear ---------- */
@@ -454,7 +440,7 @@ function rlBattleShell(s,p){const R=rlUI(),b=R.b;
    <div class="rlb-order" id="rlb-order"></div><div class="rlb-field" id="rlb-field"><div class="rlb-side a" id="rlb-a"></div><div class="rlb-vs">VS</div><div class="rlb-side e" id="rlb-e"></div><div class="rlb-fx" id="rlb-fx"></div></div><div class="rlb-panel" id="rlb-panel"></div></div>`}
 function rlMount(){
   rl3dSync();
-  if(ui.mode!=='student'||ui.sTab!=='realm')return;const R=rlUI();
+  if(ui.mode!=='student'||ui.sTab!=='realm')return;const R=rlUI();rlMenuMount();
   if(document.getElementById('rl-svg'))rlMapWire();
   if(document.querySelector('.rl-heroes'))rlTeamWire();
   if(R.b&&document.getElementById('rlb')){rlbBuild();rlbPanel()}
@@ -562,13 +548,13 @@ function rlbEnd(){
 }
 function rlbResult(b){const r=b.res;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${RL_SETS[i.g.set].n} ${RL_SLOTS[i.g.s].n}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
   return`<div class="rlb-res"><h2 class="${r.won?'good':'bad'}">${r.won?'Victory':'Defeat'}</h2>${r.arenaD!=null?`<p class="big num ${r.arenaD>=0?'good':'bad'}">${r.arenaD>=0?'+':''}${r.arenaD}</p><p class="muted">Rating now ${r.rating}</p>`:''}
-   ${r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}Answer questions for full power, keep a healer or a defender on your team, use study tomes to level up, and fill every gear slot. Creatures evolve at level 10 and 25.</p>`}
+   ${r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}Answer questions for full power, keep a healer or a defender on your team, use study tomes to level up, and fill every gear slot. Champions evolve at level 10 and 25.</p>`}
    ${Object.keys(r.xp).length?`<div class="row" style="justify-content:center">${Object.keys(r.xp).map(id=>`<span class="pill">${esc(crName(id,(P_()&&P_().heroes[id]||{}).lv))} +${r.xp[id]} XP${r.ups[id]?` <b class="good">Level up!</b>`:''}</span>`).join('')}</div>`:''}${crEvoBlock(r)}
    <div class="row" style="justify-content:center"><button class="btn pri" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
 
 /* ---------- actions ---------- */
 const P_=()=>RLS.cache[ui.sId];
-function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlCfg();if(!p.team.length){toast('Add creatures to your team first (Creatures tab)');return}
+function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlCfg();if(!p.team.length){toast('Add champions to your team first (press C)');return}
   const cost=RL_COST[n.t]||0;if(c.energy&&rlEnergy(p)<cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}
   let enc,ctx;
   if(n.t==='dungeon'){enc=rlEncounter(nodeId,{tier:R.tier,seed:Date.now()});ctx={node:nodeId,lv:enc.lv,kind:'dungeon',tier:R.tier,title:`${n.n} · ${RL_DUNGEON_TIERS[R.tier].n}`,el:RL_DUNGEON[nodeId].el}}
@@ -579,18 +565,16 @@ function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlC
   rlStartBattle(s,p,ctx,p.team.map(id=>rlHeroUnit(p,id)),enc.waves);
 }
 const REALM_ACTIONS={
-  rlTab(d){const R=rlUI();R.v=d.v;R.hero=null;R.modal=null;R.sum=null;render()},
   rlNode(d){if(RLU.dragged||RLU.travel)return;const p=P_();const R=rlUI();if(p.pos===d.v||!rlNodeOpen(p,d.v)){R.node=d.v;render();return}R.node=d.v;rlTravel(S(ui.sId),p,d.v)},
   rlGo(d){if(RLU.travel)return;rlTravel(S(ui.sId),P_(),d.v)},
   rlView(d){const R=rlUI();R.flat=d.v==='flat';R.node=null;render()},
-  rl3dFull(){if(!RL3.wrap)return;const on=!RL3.wrap.classList.contains('full');RL3.auto=false;if(!on)RL3.noAuto=true;rl3dSetFull(on);try{RL3.f.focus()}catch(e){}},
   rlNodeClose(){rlUI().node=null;render()},
   rlZoom(d){rlZoomBy(+d.v)},
   rlCenter(){const p=P_(),me=RL_N[p.pos],R=rlUI();R.pan={x:460/R.pan.k-me.x,y:300/R.pan.k-me.y,k:R.pan.k};render()},
   rlFight(d){rlLaunch(d.v)},
   rlTier(d){rlUI().tier=+d.v;render()},
   rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${RL_SETS[g.g.set].n} ${RL_SLOTS[g.g.s].n}`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},
-  rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every creature.`;render()},
+  rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
   rlBuy(d){const p=P_(),c={tome:1800,energy:1500,crate:7000}[d.v];if(p.gold<c)return;p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;msg='Bought a study tome'}else if(d.v==='energy'){p.energy+=20;msg='+20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});msg=`Crate: ${g.r} ${RL_SETS[g.set].n} ${RL_SLOTS[g.s].n}`}rlSave(ui.sId);rlUI().flash=msg;render()},
   rlHero(d){const R=rlUI();R.hero=d.v;R.v='heroes';render()},
   rlHeroBack(){rlUI().hero=null;render()},
@@ -650,14 +634,14 @@ function tRealm(){
   const set=(k,label,t,extra)=>t==='bool'?`<label class="chk"><input type="checkbox" id="rls-${k}" data-c="rlSet" data-k="${k}" data-t="bool"${c[k]?' checked':''}>${label}</label>`:`<label class="f">${label}<input type="number" id="rls-${k}" data-c="rlSet" data-k="${k}" data-t="int" value="${c[k]}" min="0"${extra||''}></label>`;
   const rows=state.students.map(s=>{const p=RLS.cache[s.id],a=(state.arena||{})[s.id];if(!p||!p.started)return`<tr><td><b>${esc(s.name)}</b></td><td class="muted" colspan="6">${p?'Not started':R.tload?'Not started':'…'}</td><td class="num">${(s.gemBank||0)}</td></tr>`;
     const lv=Math.max(...Object.values(p.heroes).map(h=>h.lv)),boss=RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length;return`<tr><td><b>${esc(s.name)}</b></td><td class="num">${Object.keys(p.heroes).length}</td><td class="num">${lv}</td><td class="num">${boss}/6</td><td class="num">${p.tower}</td><td class="num">${a?a.r:'—'}</td><td class="num">${p.math.tot?Math.round(p.math.ok/p.math.tot*100)+'%':'—'}</td><td class="num">${p.gems}${s.gemBank?` (+${s.gemBank})`:''}</td></tr>`}).join('');
-  return`<div class="spread"><div><h2>Realm</h2><p class="muted">The collectible RPG. Students explore the map, summon creatures, battle with math-powered skills and challenge classmates in the arena. Their Realm progress saves separately from points.</p></div></div>
+  return`<div class="spread"><div><h2>Realm</h2><p class="muted">The collectible RPG. Students explore the map, summon champions, battle with math-powered skills and challenge classmates in the arena. Their Realm progress saves separately from points.</p></div></div>
   <div class="stack"><div class="bgrid"><div class="panel stack"><h3>Access</h3>${set('on','Realm is open to students','bool')}${set('maint','Paused for updates (students see a notice instead of the Realm)','bool')}<label class="f">What students see while it is closed<input type="text" id="rls-maintMsg" data-c="rlSet" data-k="maintMsg" data-t="str" value="${esc(c.maintMsg||'')}" placeholder="${esc(RL_SET_DEFAULT.maintMsg)}"></label><label class="f">Test student (can play the Realm while it is paused)<select data-c="rlSet" data-k="tester" data-t="str" id="rls-tester"><option value="">None</option>${state.students.map(s=>`<option value="${esc(s.id)}"${c.tester===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>${set('mathSkills','Special skills need a correct math answer for full power','bool')}${set('mathTime','Seconds to answer')}${set('auto','Allow auto battle (skills at half power, no questions)','bool')}${set('tutSkip','Students may skip the tutorial','bool')}</div>
    <div class="panel stack"><h3>Gems and summoning</h3>${set('gemsPerPoint','Gems per positive point you give')}${set('startGems','Starting gems for new players')}${set('summonCost','Gems per summon (×10 costs 9×)')}<div class="row">${[3,4,5].map(r=>`<label class="f"><span class="rl-stars">${'★'.repeat(r)}</span> %<input type="number" id="rls-r${r}" data-c="rlSet" data-k="rates.${r}" data-t="int" value="${c.rates[r]}" min="0" max="100"></label>`).join('')}</div><p class="${tot===100?'muted':'bad'}">Odds add up to ${tot}%.</p>${set('pity','Guaranteed 5★ within this many summons (0 = off)')}</div></div>
    <div class="bgrid"><div class="panel stack"><h3>Energy</h3>${set('energy','Battles cost energy (limits how much students can play)','bool')}${set('energyMax','Most energy a student can hold')}${set('energyMin','Minutes for 1 energy to refill')}<p class="muted">Battles cost 4, elites 6, bosses 8, dungeons 6. The tower is free.</p></div>
    <div class="panel stack"><h3>Arena</h3>${set('arena','Arena is open','bool')}${set('arenaDaily','Arena battles per student per day (0 = no limit)')}<label class="f">Who students can challenge<select data-c="rlSet" data-k="arenaScope" data-t="str" id="rls-scope"><option value="class"${c.arenaScope==='class'?' selected':''}>Their own class</option><option value="all"${c.arenaScope==='all'?' selected':''}>All my classes</option></select></label><button class="btn danger" data-a="rlTSeason">Start a new season (reset ratings)</button></div></div>
    <div class="panel stack"><h3>Give gems</h3><div class="row"><label class="f">To<select id="rlt-who"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Gems<input type="number" id="rlt-gems" value="100" min="1"></label><button class="btn pri" data-a="rlTGive" style="align-self:flex-end">Send</button></div></div>
-   <div class="panel stack"><h3>Give a creature</h3><p class="muted">Lands in their collection next time they open the Realm. If they already have it, it levels up to the form you pick and gets a skill upgrade.</p><div class="row" style="flex-wrap:wrap"><label class="f">To<select id="rlt-hwho"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Creature<select id="rlt-hero">${[0].map(()=>`<optgroup label="Heroes">${RL_HEROES.map(h=>`<option value="${h.id}">${esc(h.n)} ${'★'.repeat(h.r)}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="f">Form<select id="rlt-form"><option value="0">Base (Lv 1)</option><option value="1">Evolved (Lv ${CR_EVO[0]})</option><option value="2">Fully evolved (Lv ${CR_EVO[1]})</option></select></label><button class="btn pri" data-a="rlTGiveHero" style="align-self:flex-end">Give</button></div></div>
-   <div class="panel scroll"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Student progress</h3><button class="btn sm" data-a="rlTLoad">${R.tload?'Refresh':'Load progress'}</button></div><table><thead><tr><th>Student</th><th>Creatures</th><th>Top level</th><th>Bosses</th><th>Tower</th><th>Arena</th><th>Skill questions</th><th>Gems</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+   <div class="panel stack"><h3>Give a champion</h3><p class="muted">Lands in their collection next time they open the Realm. If they already have it, it levels up to the form you pick and gets a skill upgrade.</p><div class="row" style="flex-wrap:wrap"><label class="f">To<select id="rlt-hwho"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Champion<select id="rlt-hero">${[0].map(()=>`<optgroup label="Heroes">${RL_HEROES.map(h=>`<option value="${h.id}">${esc(h.n)} ${'★'.repeat(h.r)}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="f">Form<select id="rlt-form"><option value="0">Base (Lv 1)</option><option value="1">Evolved (Lv ${CR_EVO[0]})</option><option value="2">Fully evolved (Lv ${CR_EVO[1]})</option></select></label><button class="btn pri" data-a="rlTGiveHero" style="align-self:flex-end">Give</button></div></div>
+   <div class="panel scroll"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Student progress</h3><button class="btn sm" data-a="rlTLoad">${R.tload?'Refresh':'Load progress'}</button></div><table><thead><tr><th>Student</th><th>Champions</th><th>Top level</th><th>Bosses</th><th>Tower</th><th>Arena</th><th>Skill questions</th><th>Gems</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 const REALM_TCHANGE={
   rlSet(el){if(!state.settings.realm)state.settings.realm={};const k=el.dataset.k,t=el.dataset.t,v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value;
@@ -672,10 +656,6 @@ const REALM_TCHANGE={
 .rl-maint p{margin:0;max-width:46ch}
 .rl-maint-ic{color:#b970ff;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:rgba(185,112,255,.14);border:1px solid rgba(185,112,255,.4)}
 .rl-maint-ic svg{width:28px;height:28px}
-.rl-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.rl-tabs{display:flex;gap:4px;flex-wrap:wrap;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:4px}
-.rl-tabs button{border:0;background:none;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:13px;padding:8px 14px;border-radius:9px;position:relative}
-.rl-tabs button[aria-current="true"]{background:linear-gradient(180deg,#3a2f52,#2a2338);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 18px -6px #b970ff}
 .rl-dot{position:absolute;top:2px;right:2px;background:var(--bad);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:15px}
 .rl-res{display:flex;gap:6px;flex-wrap:wrap}
 .rl-pill{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#2a2634,#1f1c27);border:1px solid rgba(255,255,255,.09);border-radius:99px;padding:5px 12px;font-size:14px}
@@ -708,16 +688,12 @@ const REALM_TCHANGE={
 .rl-starter:hover{transform:translateY(-6px);box-shadow:0 20px 40px -20px #000,0 0 0 1px #b970ff}
 .rl-sname{display:flex;gap:8px;align-items:center;font-size:18px}.rl-sdesc{font-size:14px}
 .rl-world{position:relative}
-.rl3d-slot{height:min(70vh,640px);min-height:420px;border-radius:16px;background:#0d1a2a;border:1px solid rgba(255,255,255,.1)}
-.rl3d-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
-.rl3d-wrap{position:fixed;z-index:40;border-radius:16px;overflow:hidden;display:none}
-.rl3d-wrap.full{border-radius:0;z-index:2147480000;width:100vw;height:100vh;height:100dvh}
+.rl3d-wrap{overflow:hidden;display:none}
 .rl3d-frame{width:100%;height:100%;border:0;display:block}
 .rl3d-panel{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .rl3d-panel>*{pointer-events:auto}
 .rl3d-panel .rl-npanel{position:static;width:auto;max-height:none;overflow:auto}
 .rl3d-panel .rl-flash{margin:0}
-.rl3d-exit{position:absolute;left:12px;top:12px;display:none}.rl3d-wrap.full .rl3d-exit{display:inline-flex}
 .rl-map{position:relative;height:min(68vh,620px);min-height:420px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 60px -30px #000;background:#081322;touch-action:none;cursor:grab}
 .rl-map svg{width:100%;height:100%;display:block}
 .rl-mlabel{font-family:var(--display);font-size:26px;fill:#fff;opacity:.55;letter-spacing:.12em;paint-order:stroke;stroke:#000;stroke-width:4px;stroke-opacity:.4;pointer-events:none}
