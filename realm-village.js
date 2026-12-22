@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612220645';
+import {makeKit} from './realm-campart.js?v=202612220647';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -28,7 +28,15 @@ export const HOUSES={
   'house-s1':{s:8.8, out:[.5,.465],w:.41,d:.42,door:[0,.11,.3], room:[.33,.32,0],wall:'#5a3a26',roof:'#eef4fa'},   // snowy log cabin
   'house-s2':{s:14,  out:[.325,.31],w:.31,d:.31,door:[0,.065,.18],room:[.22,.22,0],round:1,wall:'#8ec8ea',roof:'#eaf6ff'},   // ice dome
   'house-a1':{s:8.6, out:[.5,.38],w:.44,d:.35,door:[-.01,.105,.38],room:[.36,.25,0],wall:'#c8a878',roof:'#a03a34'},   // library
-  'house-a2':{s:9.6, out:[.405,.41],w:.38,d:.38,door:[0,.1,.3],  room:[.27,.27,0],round:1,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
+  'house-a2':{s:9.6, out:[.405,.41],w:.38,d:.38,door:[0,.1,.3],  room:[.27,.27,0],round:1,wall:'#c09a62',roof:'#4a8a7a'},  // observatory
+  /* The larger buildings: already in metres and facing +z (tools/bake-building.mjs), sized to the student, who is 1.65 m tall.
+     Their rooms are left empty, to be furnished later. floors: how many. stairs: one flight for each floor but the last:
+     [x, z] at its foot, [x, z] at its top, and its width. It runs along a wall, with room to stand at both ends.
+     sign: where the sign hangs [x, y, how far out from the wall]. */
+  'bld-g-shop':{s:1,turn:0,out:[6.25,4.55],w:5.55,d:3.5,door:[.04,.74,2.45],room:[5.1,3.05,0],floors:1,sign:[.04,3.02,.42],wall:'#e6d6b4',roof:'#5a9a3a'},   // green-roofed shop
+  'bld-g-inn':{s:1,turn:0,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],sign:[-1.65,1.75,.42],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
+  'bld-g-hall':{s:1,turn:0,out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],sign:[0,3.62,.42],wall:'#e8dcc0',roof:'#a03a34'}};   // clock hall
+export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 
 /* ---------- where they stand ----------
@@ -44,12 +52,12 @@ export function boxGap(q,x,z){const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x
    after changing a house's size, a road, a camp or the coast. */
 export const LAYOUT={
   // Orcutt Village sits on a point of the coast, so it is laid out by hand: a street east from the square
-  g0:[['house-g1','library',1,'',14.4,11.1,3.1,[[14.4,4.6],[7,2]]],
-    ['house-g3','inn',1,'',-4.1,-13.5,6.58,[[-1.9,-8.62],[0,0]]],
+  g0:[['bld-g-hall','library',1,'',14.2,11.9,3.14,[[14.2,4.6],[7,2]]],
+    ['bld-g-inn','inn',1,'',-4.8,-16,6.5,[[-2.2,-8.9],[0,0]]],
     ['house-g2','bakery',1,'',16.6,-3.9,0.04,[[16.4,2.6],[7,2]]],
-    ['house-g3','smithy',.95,'#c9d3e6',28.2,-1.6,-0.06,[[28.6,4],[14.4,4.6]]],
-    ['house-g1','shop',.95,'#ffd9b8',25.3,11.4,3.2,[[25.3,4.6],[14.4,4.6]]],
-    ['house-g2','healer',.95,'#d8ecc8',36.6,10.4,3.05,[[36.6,4.8],[25.3,4.6]]]],
+    ['house-g3','smithy',.95,'#c9d3e6',28.2,-1.6,-0.06,[[28.6,4],[14.2,4.6]]],
+    ['bld-g-shop','shop',1,'',27.4,11.2,3.14,[[27.4,4.6],[14.2,4.6]]],
+    ['house-g2','healer',.95,'#d8ecc8',40.2,10.4,3.05,[[40.2,4.8],[27.4,4.6]]]],
   e2:[['house-e1','smithy',1,'',16.82,1.66,4.61,[[10.22,0.34],[0,0]]],
     ['house-e2','inn',1,'',-3.31,-16.63,6.48,[[-1.9,-10.02],[0,0]]],
     ['house-e1','shop',0.95,'#ffc9a8',-15.95,-4.84,7.56,[[-9.94,-2.36],[0,0]]],
@@ -113,7 +121,23 @@ export function inRoom(q,x,z,pad){const H=HOUSES[q.k],c=Math.cos(q.rot),s=Math.s
 export function houseSolids(q,wall){const H=HOUSES[q.k],s=q.s,z0=H.room[2]*s,[dx,dw]=H.door;
   walls(H,s).forEach(([x,z,hw,a],i)=>{const out=i?Math.abs(Math.sin(a))*(H.w*s-H.room[0]*s)+Math.abs(Math.cos(a))*(H.d*s-H.room[1]*s):H.d*s-H.room[1]*s,t=Math.max(.5,out),ox=Math.sin(a)*t/2,oz=Math.cos(a)*t/2;
     if(i){wall(x+ox,z0+z+oz,hw*2+.3,t,a);return}
-    const L=hw+Math.max(.3,H.w*s-hw)*.8,l=dx*s-dw*s,r=dx*s+dw*s;wall((-L+l)/2,z0+z+t/2,l+L,t,0);wall((r+L)/2,z0+z+t/2,L-r,t,0)})}
+    const L=hw+Math.max(.3,H.w*s-hw)*.8,l=dx*s-dw*s,r=dx*s+dw*s;wall((-L+l)/2,z0+z+t/2,l+L,t,0);wall((r+L)/2,z0+z+t/2,L-r,t,0)});stairSolids(H,wall)}
+
+/* ---------- more than one floor ----------
+   How high the floor is under someone at x, z who now stands `now` metres above the ground floor. On a flight of
+   stairs that is the slope of the stairs; anywhere else it is the floor they are on. */
+const flight=([a,b,w])=>{const along=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1])?0:1,len=Math.abs(b[along]-a[along]),dir=Math.sign(b[along]-a[along]);return{a,b,w,along,len,dir,
+  at:(x,z)=>((along?z:x)-a[along])*dir/len,off:(x,z)=>(along?x:z)-a[1-along]}};   // at: 0 at the foot, 1 at the top. off: how far to the side
+export function floorAt(q,x,z,now){const H=HOUSES[q.k];if(!(H.floors>1))return 0;const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z,lx=dx*c-dz*s,lz=dx*s+dz*c;
+  for(let k=0;k<H.stairs.length;k++){const f=flight(H.stairs[k]),t=f.at(lx,lz);if(t>0&&t<1&&Math.abs(f.off(lx,lz))<f.w/2+.05&&now>k*STOREY-.7&&now<(k+1)*STOREY+.7)return(k+t)*STOREY}
+  return Math.min(H.floors-1,Math.max(0,Math.floor((now+.7)/STOREY)))*STOREY}
+// what stops people on the stairs and upstairs: wall(x,z,w,d,rot,from,to), solid only for feet between from and to
+function stairSolids(H,wall){if(!(H.floors>1))return;const[X,W]=H.door;wall(X,H.room[1]+.4,W*2+.6,.8,0,1.5,99);   // no doorway upstairs
+  H.stairs.forEach((v,k)=>{const f=flight(v),L=k*STOREY,mid=(f.a[f.along]+f.b[f.along])/2,side=f.a[1-f.along],inn=side-Math.sign(side)*(f.w/2+.06);
+    const box=(u,o,len,wid,lo,hi)=>f.along?wall(o,u,wid,len,0,lo,hi):wall(u,o,len,wid,0,lo,hi);
+    box(mid,inn,f.len,.12,L-.5,L+STOREY+1.5);                         // along its open side, and the railing above it
+    box(f.b[f.along]-f.dir*.1,side,.2,f.w,L-.5,L+STOREY-1);           // nobody walks in under it
+    box(f.a[f.along]+f.dir*.1,side,.2,f.w,L+1.5,L+STOREY+1.5)})}      // and nobody falls down it
 
 /* furniture for each kind of building. w, d: half the room; put, at, lump: the kit; solid(x,z,w,d) keeps people off it.
    Everything stands along the walls, so the middle stays free to walk. c: the region's colour */
@@ -151,8 +175,9 @@ function plaster(A,reg,color){if(plasters[reg])return plasters[reg];const{THREE}
   for(const[y,h]of[[0,20],[234,22]]){x.fillStyle='#6f4c30';x.fillRect(0,y,256,h);x.fillStyle='#8a6242';x.fillRect(0,y,256,4)}
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;return plasters[reg]=new THREE.MeshLambertMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.32})}
 /* everything inside one house, in a group that stands where the house does. A: tools from the page */
-export function buildRoom(A,q){const{THREE}=A,H=HOUSES[q.k],s=q.s,g=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,z0=H.room[2]*s,[dx,dw,dh]=H.door,X=dx*s,W=dw*s,T=dh*s,top=Math.max(2.9,T+.35),rd=H.room[1]*s,rw=H.room[0]*s,front=H.d*s;
-  const arch=(p,w,t,ccw)=>{const r=Math.min(w,t*.45);p.moveTo(X-w,0);p.lineTo(X-w,t-r);p.absellipse(X,t-r,w,r,Math.PI,0,true);p.lineTo(X+w,0);p.lineTo(X-w,0);return p};
+const archway=(p,X,w,t)=>{const r=Math.min(w,t*.45);p.moveTo(X-w,0);p.lineTo(X-w,t-r);p.absellipse(X,t-r,w,r,Math.PI,0,true);p.lineTo(X+w,0);p.lineTo(X-w,0);return p};
+export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);const{THREE}=A,H=HOUSES[q.k],s=q.s,g=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,z0=H.room[2]*s,[dx,dw,dh]=H.door,X=dx*s,W=dw*s,T=dh*s,top=Math.max(2.9,T+.35),rd=H.room[1]*s,rw=H.room[0]*s,front=H.d*s;
+  const arch=(p,w,t)=>archway(p,X,w,t);
   const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);g.add(o);return o},P=[],N=[],U=[];
   const floorPts=[];
   walls(H,s).forEach(([x,z,hw,a],i)=>{let geo;
@@ -174,6 +199,49 @@ export function buildRoom(A,q){const{THREE}=A,H=HOUSES[q.k],s=q.s,g=new THREE.Gr
   const solids=[],rs=H.round?.8:H.hex?.82:1,rz=H.round?.86:1;ROOM[q.role](K,(x,z,w,d,rot)=>solids.push([x,z+z0,w,d,rot||0]),rw*rs,rd*rz,c);FURN.rug(K,X*.4,rd*.15,Math.min(1.05,rw*.4),c);
   const inside=new THREE.Group();inside.position.z=z0;K.done(inside,true);g.add(inside);
   // the sign over the door
-  const cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[q.role],128,38);
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const sign=new THREE.Mesh(new THREE.BoxGeometry(1.9,.53,.08),[0,1,2,3,4,5].map(i=>i===4?new THREE.MeshLambertMaterial({map:t}):A.mat('#4a3220')));sign.position.set(X,T+.62,front+.22);sign.rotation.x=.06;
+  const sign=signFor(A,q.role);sign.position.set(X,T+.62,front+.22);sign.rotation.x=.06;
   door.add(sign);return{g,door,solids}}
+function signFor(A,role){const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[role],128,38);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.BoxGeometry(1.9,.53,.08),[0,1,2,3,4,5].map(i=>i===4?new THREE.MeshLambertMaterial({map:t}):A.mat('#4a3220')))}
+
+/* ---------- the larger buildings: empty rooms on every floor, with stairs between them ----------
+   levels[k]: what stands on floor k, and skirt, the outside of its walls, shown when the student is on a floor above it. */
+let pane=null;
+function paneMat(A){if(pane)return pane;const cv=document.createElement('canvas');cv.width=128;cv.height=144;const x=cv.getContext('2d'),g=x.createLinearGradient(0,0,0,144);g.addColorStop(0,'#bfe6ff');g.addColorStop(1,'#fff3cf');
+  x.fillStyle='#6f4c30';x.fillRect(0,0,128,144);x.fillStyle='#93693f';x.fillRect(4,4,120,132);x.fillStyle=g;x.fillRect(14,14,100,112);x.fillStyle='#7d5735';x.fillRect(60,14,8,112);x.fillRect(14,64,100,8);x.fillStyle='#a87a4c';x.fillRect(0,130,128,14);
+  const t=new A.THREE.CanvasTexture(cv);t.colorSpace=A.THREE.SRGBColorSpace;return pane=new A.THREE.MeshBasicMaterial({map:t})}
+// floorboards, one picture for all of them. The tint changes from floor to floor
+let boards=null;const boardMats={};
+function boardMat(A,tint){if(!boards){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');let s=31;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+    for(let i=0;i<8;i++){let u=-rnd()*150;while(u<256){const w=130+rnd()*90,v=205+rnd()*42|0;x.fillStyle=`rgb(${v},${v*.97|0},${v*.92|0})`;x.fillRect(u,i*32,w,32);x.fillStyle='rgba(70,40,15,.16)';for(let k=0;k<5;k++)x.fillRect(u,i*32+4+rnd()*25,w,1);x.fillStyle='rgba(40,20,5,.55)';x.fillRect(u,i*32,2,32);u+=w}x.fillRect(0,i*32,256,2)}
+    boards=new A.THREE.CanvasTexture(cv);boards.colorSpace=A.THREE.SRGBColorSpace;boards.wrapS=boards.wrapT=A.THREE.RepeatWrapping;boards.repeat.set(.4,.4);boards.anisotropy=4}
+  return boardMats[tint]||(boardMats[tint]=new A.THREE.MeshLambertMaterial({map:boards,color:tint}))}
+function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,[X,W,T]=H.door,[rw,rd]=H.room,one=H.floors<2,top=one?Math.max(2.9,T+.35):STOREY,levels=[];
+  const flights=(H.stairs||[]).map(flight),hole=f=>{const u=f.a[f.along],v=f.b[f.along],o=f.a[1-f.along],x0=f.along?o-f.w/2:Math.min(u,v),x1=f.along?o+f.w/2:Math.max(u,v),z0=f.along?Math.min(u,v):o-f.w/2,z1=f.along?Math.max(u,v):o+f.w/2;return[Math.max(-rw,x0),Math.min(rw,x1),Math.max(-rd,z0),Math.min(rd,z1)]};
+  const slab=(f,e=0)=>{const S=new THREE.Shape([[-rw-e,-rd-e],[rw+e,-rd-e],[rw+e,rd+e],[-rw-e,rd+e]].map(p=>new THREE.Vector2(p[0],-p[1])));if(f){const[a,b,m,n]=hole(f);S.holes.push(new THREE.Path([[a,m],[b,m],[b,n],[a,n]].map(p=>new THREE.Vector2(p[0],-p[1]))))}return new THREE.ShapeGeometry(S).rotateX(-Math.PI/2)};
+  for(let k=0;k<H.floors;k++){const L=new THREE.Group(),skirt=new THREE.Group(),P=[],N=[],U=[],SP=[];L.position.y=k*STOREY;L.add(skirt);skirt.visible=false;
+    const add=(geo,m,y,to)=>{const o=new THREE.Mesh(geo,m);o.position.y=y||0;o.receiveShadow=true;(to||L).add(o);return o};
+    walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W,T));
+      const geo=new THREE.ShapeGeometry(S,8);turn(geo);const f=geo.toNonIndexed().rotateY(a).translate(x,0,z),fp=f.attributes.position,fu=f.attributes.uv;P.push(...fp.array);N.push(...f.attributes.normal.array);for(let n=0;n<fp.count;n++)U.push(fu.getX(n)/4,fp.getY(n)/top);
+      SP.push(new THREE.PlaneGeometry(hw*2+.2,top).translate(0,top/2,.1).rotateY(a).translate(x,0,z));
+      // windows, evenly along the wall, but not over the door or the stairs
+      const n=Math.max(1,Math.floor(hw*2/2.6)),cs=Math.cos(a),sn=Math.sin(a);for(let j=0;j<n;j++){const u=(j+.5)*2*hw/n-hw,wx=x+u*cs,wz=z-u*sn;if(!i&&!k&&Math.abs(u-X)<W+.85)continue;if(flights.some((f,m)=>(m===k||m===k-1)&&f.at(wx,wz)>-.12&&f.at(wx,wz)<1.12&&Math.abs(f.off(wx,wz))<f.w/2+.3))continue;
+        const w=add(new THREE.PlaneGeometry(1.15,1.3).rotateY(a+Math.PI),paneMat(A),1.75);w.position.x=wx-sn*.03;w.position.z=wz-cs*.03}});
+    const w=new THREE.BufferGeometry();[['position',P,3],['normal',N,3],['uv',U,2]].forEach(([n,v,m])=>w.setAttribute(n,new THREE.Float32BufferAttribute(v,m)));add(w,plaster(A,q.n.reg,pw));
+    for(const s of SP)add(s,plaster(A,q.n.reg,pw),0,skirt);
+    const below=flights[k-1],up=flights[k];add(slab(below,k?.12:0),boardMat(A,['#c08a58','#a87448','#b98050'][k%3]),.045);
+    {const u=slab(up);turn(u);add(u,A.roomMat('#8a6a48','dirt',2.4),top-.02)}   // the ceiling, seen only from below
+    const K=makeKit(A,911+k);
+    if(up){const n=15,f=up,m=1-f.along,rise=STOREY/n,run=f.len/n,o=f.a[m],inn=o-Math.sign(o)*(f.w/2-.05),place=(kind,geo,col,u,y,v,su,sy,sv,r)=>f.along?K.put(kind,geo,col,[v,y,u],[sv,sy,su],r?[-r,0,0]:0):K.put(kind,geo,col,[u,y,v],[su,sy,sv],r?[0,0,r]:0),at=i=>f.a[f.along]+f.dir*(i+.5)*run;
+      for(let i=0;i<n;i++){const h=rise*(i+1);place('wood','box',DARK,at(i),h/2-.04,o,run,h-.08,f.w-.06);place('wood','box',PALE,at(i),h-.03,o,run+.05,.09,f.w)}
+      for(let i=1;i<n;i+=3)place('wood','box',WOOD,at(i),rise*(i+1)+.45,inn,.08,.9,.08);
+      place('wood','box',PALE,(f.a[f.along]+f.b[f.along])/2,STOREY/2+1,inn,Math.hypot(f.len,STOREY),.1,.13,f.dir*Math.atan2(STOREY,f.len))}
+    if(below){const f=below,m=1-f.along,o=f.a[m],inn=o-Math.sign(o)*(f.w/2+.05),u0=f.a[f.along],u1=f.b[f.along],mid=(u0+u1)/2,p=(u,y,v,su,sy,sv,col)=>f.along?K.put('wood','box',col,[v,y,u],[sv,sy,su]):K.put('wood','box',col,[u,y,v],[su,sy,sv]);
+      const n=Math.round(f.len/.55);for(let i=0;i<=n;i++)p(u0+(u1-u0)*i/n,.5,inn,.08,.95,.08,i%n?WOOD:DARK);p(mid,1,inn,f.len+.12,.1,.13,PALE);
+      for(let i=1;i<3;i++)p(u0,.5,o+(i/3-.5)*f.w,.08,.95,.08,WOOD);p(u0,1,o,.13,.1,f.w+.1,PALE)}
+    K.done(L,true);g.add(L);levels.push({g:L,skirt})}
+  // the way in: a wooden arch through the wall, a stone threshold and the door standing open
+  const ring=archway(new THREE.Shape(),X,W+.16,T+.16);ring.holes.push(archway(new THREE.Path(),X,W,T));const len=H.d-rd+.14,jamb=new THREE.Mesh(new THREE.ExtrudeGeometry(ring,{depth:len,bevelEnabled:false,curveSegments:8}),A.mat(DARK));jamb.position.z=rd-.02;jamb.castShadow=true;door.add(jamb);
+  const step=new THREE.Mesh(new THREE.PlaneGeometry(W*2,len+1).rotateX(-Math.PI/2),A.roomMat('#9a927c','paving',2.4));step.position.set(X,.05,rd+len/2+.5);step.receiveShadow=true;g.add(step);
+  const O=makeKit(A,5);O.at(X-W-.08,H.d+.12,-1.95);O.put('wood','box',WOOD,[W*.9,T*.47,0],[W*1.8,T*.9,.09]);for(const y of[.25,.7])O.put('wood','box',DARK,[W*.9,T*y,0],[W*1.8,.12,.13]);O.done(door);
+  const sign=signFor(A,q.role),[sx,sy,sz]=H.sign;sign.position.set(sx,sy,H.d+sz);sign.rotation.x=.06;door.add(sign);return{g,door,solids:[],levels}}
