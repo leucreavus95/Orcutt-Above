@@ -94,10 +94,13 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     Z.plateG=Z.plates.map(([x,y])=>{const[a,b]=tile(B0,x,y),q=G(new THREE.BoxGeometry(1.5,.12,1.5),plateM(),a,.06,b);g.add(q);return q});
     Z.stones=Z.home.map(([x,y])=>{const[a,b]=tile(B0,x,y),q=new THREE.Group();q.add(G(new THREE.BoxGeometry(1.8,1.5,1.8),mat('#a99f86',{flatShading:true}),0,.75,0),G(new THREE.TorusGeometry(.45,.07,6,18),mat('#6f654e'),0,.8,.91));q.position.set(a,0,b);g.add(q);return{x,y,g:q,solid:null}});
     {const[a,b]=tile(B0,6,3.5),q=G(new THREE.CylinderGeometry(.55,.55,.08,20),new THREE.MeshLambertMaterial({color:'#5a86b8'}),a,.04,b);g.add(q);P.reset=q}
+    // Tripo's textures come out dark under the maze's light
+    const bright=(k,m)=>{const w=A.propMat(k,m);w.color.setRGB(1.6,1.52,1.6);return w};
+    let owlGeo;const statue=m=>owlGeo||(owlGeo=A.partOf(m).clone().rotateY(-Math.PI/2).scale(2.6,2.6,2.6)); // beak to +z
     // four stone owls, joined by a line cut in the floor: turning one also turns the next along the line
-    const SR=M.rooms.statues;Z.birds=STATUES.map(([x,y],i)=>{const[a,b]=tile(SR,x,y),q=new THREE.Group(),h=new THREE.Group(),o1=mat('#8d92a4',{flatShading:true});q.add(G(new THREE.CylinderGeometry(.7,.8,.6,8),stone,0,.3,0));
-      h.add(G(new THREE.SphereGeometry(.55,8,7).scale(1,1.35,.9),o1,0,1.25,0),G(new THREE.SphereGeometry(.42,8,7),o1,0,2.05,0),G(new THREE.ConeGeometry(.11,.3,4).rotateX(Math.PI/2),mat('#e0b04a'),0,1.98,.5));for(const s of[-1,1]){h.add(G(new THREE.ConeGeometry(.13,.35,4),o1,s*.26,2.45,0));const e=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:'#ffd86a'}));e.position.set(s*.17,2.12,.35);h.add(e)}
-      q.add(h);put('bird'+i,q,a,b,.75);const[cx,cz]=mid(SR);return{h,a0:Math.atan2(cx-a,cz-b)}});
+    const SR=M.rooms.statues;Z.birds=STATUES.map(([x,y],i)=>{const[a,b]=tile(SR,x,y),q=new THREE.Group(),h=new THREE.Group();
+      A.prop('maze-owl',m=>{const o=m?G(statue(m),bright('maze-owl',m),0,0,0):G(new THREE.ConeGeometry(.9,2.6,8),stone,0,1.3,0);o.castShadow=o.receiveShadow=true;h.add(o)});
+      q.add(h);put('bird'+i,q,a,b,.95);const[cx,cz]=mid(SR);return{h,a0:Math.atan2(cx-a,cz-b)}});
     for(let i=0;i<3;i++){const[a,b]=tile(SR,...STATUES[i]),[c,d]=tile(SR,...STATUES[i+1]),L=Math.hypot(c-a,d-b)-1.9,q=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:'#3b4a58'});q.add(G(new THREE.BoxGeometry(.16,.03,L),m,0,.02,0));const t=G(new THREE.ConeGeometry(.32,.6,3).rotateX(Math.PI/2),m,0,.02,L/2-.1);t.scale.y=.1;q.add(t);q.position.set((a+c)/2,0,(b+d)/2);q.rotation.y=Math.atan2(c-a,d-b);g.add(q)}
     // four wind chimes in the windmill's room, each with its sign
     const sign=k=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='rgba(14,20,32,.85)';x.beginPath();x.arc(48,48,44,0,7);x.fill();x.fillStyle=x.strokeStyle={sun:'#ffc83a',leaf:'#7fd06a',moon:'#cfd8ff',star:'#fff4b0'}[k];x.lineWidth=6;x.beginPath();
@@ -112,7 +115,11 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     // a torch in the treasure room: its smoke leans toward the draft
     {const[a,b]=tile(M.rooms.chest,2,2),q=new THREE.Group();q.add(G(new THREE.CylinderGeometry(.08,.1,1.6,6),mat('#5a3a22'),0,.8,0));const f=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,6),new THREE.MeshBasicMaterial({color:'#ffb04a'}));f.position.y=1.85;q.add(f);Z.smoke=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.16,7,5),new THREE.MeshBasicMaterial({color:'#e8efee',transparent:true,opacity:.4,depthWrite:false}));m.userData.o=i/9;q.add(m);Z.smoke.push(m)}put('torch',q,a,b,.3)}
     // the windmill
-    {const[x,z]=tile(M.rooms.mill,2,3.5),f=new THREE.Group();f.add(G(new THREE.CylinderGeometry(.7,1,3.6,8),mat('#c9b48a',{flatShading:true}),0,1.8,0),G(new THREE.ConeGeometry(.95,1,8),mat('#a8553a',{flatShading:true}),0,4.1,0));const s=new THREE.Group();for(let i=0;i<4;i++){const b=G(new THREE.BoxGeometry(.5,2.3,.06),mat('#f0e6cc'),0,1.2,0),h=new THREE.Group();h.add(b);h.rotation.x=i*Math.PI/2;b.rotation.y=Math.PI/2;s.add(h)}s.position.set(1,3.2,0);f.add(s);f.userData.s=s;put('mill',f,x,z,1.1)}
+    // the windmill: its two sail wheels share one axle, .634 of the way up
+    {const[x,z]=tile(M.rooms.mill,2,3.5),f=new THREE.Group(),s=new THREE.Group(),H=5;s.position.y=H*.634;f.rotation.y=-.9;f.add(s);f.userData.s=s;
+      A.prop('maze-windmill',m=>{if(!m){f.add(G(new THREE.CylinderGeometry(.9,1.4,H,8),stone,0,H/2,0));return}
+        const w=bright('maze-windmill',m),t=G(m.tower,w,0,0,0),v=G(m.sails,w,0,-H*.634,0);t.scale.setScalar(H);v.scale.setScalar(H);for(const o of[t,v])o.castShadow=o.receiveShadow=true;f.add(t);s.add(v)});
+      put('mill',f,x,z,1.5)}
     // chests and loose gold
     for(const k of['chest','hidden','loft']){const[x,z]=k==='loft'?tile(M.rooms.loft,5,2):mid(M.rooms[k]),c=A.chestModel(1.3);c.position.y=0;put('c_'+k,c,x,z,.7)}
     [['gold1',M.rooms.nest,1,6],['gold2',M.rooms.wind,1,1],['gold3',M.rooms.gate,6,1]].forEach(([k,r,i,j])=>{const f=new THREE.Group();for(let n=0;n<7;n++)f.add(G(new THREE.CylinderGeometry(.16,.16,.06,10),new THREE.MeshLambertMaterial({color:'#ffc83a',emissive:'#6a4a00'}),(n%3-1)*.24,.05+(n/3|0)*.07,((n*7)%3-1)*.22));put(k,f,wx(r.c*PITCH+i),wz(r.r*PITCH+j))});
