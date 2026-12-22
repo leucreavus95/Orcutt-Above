@@ -55,13 +55,13 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220609';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220609';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220609';
-import {makeMaze} from './realm-maze.js?v=202612220609';
-import {makeMap} from './realm-map.js?v=202612220609';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220609';
-import {foeSkin} from './realm-foeskin.js?v=202612220609';
+import {kindOf,depth} from './realm-campart.js?v=202612220614';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220614';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220614';
+import {makeMaze} from './realm-maze.js?v=202612220614';
+import {makeMap} from './realm-map.js?v=202612220614';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220614';
+import {foeSkin} from './realm-foeskin.js?v=202612220614';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -78,10 +78,13 @@ let D=B.data();
 if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
 
 /* ---------- world scale: map units -> metres ---------- */
-const S=0.18,CX=985,CY=665;
+// S: how many metres one map unit is. Raise it for more land between the places: camps, villages and roads keep their own size.
+const S=0.25,CX=985,CY=665;
 const W2=(mx,my)=>[(mx-CX)*S,(my-CY)*S];
 const M2=(wx,wz)=>[wx/S+CX,wz/S+CY];
-const WORLD={x0:-215,x1:215,z0:-222.44,z1:160};
+const WORLD={x0:-1200*S,x1:1200*S,z0:-1236*S,z1:888*S};
+// for a spot chosen by hand beside a place (someone to talk to, a footprint): it stays as near to that place as it was drawn, whatever S is
+const spotAt=(mx,my)=>{let n=null,b=150;for(const q of D.nodes){const d=Math.hypot(q.x-mx,q.y-my);if(d<b){b=d;n=q}}if(!n)return W2(mx,my);const p=W2(n.x,n.y);return[p[0]+(mx-n.x)*.18,p[1]+(my-n.y)*.18]};
 
 /* ---------- small helpers ---------- */
 function seed(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
@@ -217,7 +220,7 @@ const TILE={grass:0,basalt:1,marble:2,litter:3,snow:4,paving:5,dirt:6,sand:7};
 const GROUND={g:['grass','dirt',.1],e:['basalt','dirt',.45],t:['grass','sand',.25],l:['marble','grass',.42],d:['litter','grass',.35],s:['snow','dirt',.06],a:['paving','grass',.5]};
 // the colour of those bare patches
 const BARE={g:'#a9834f',e:'#5e3628',t:'#d9c796',l:'#9aa562',d:'#465a4c',s:'#8f9aa2',a:'#8b8c4e'};
-const PW=860,PH=Math.round((WORLD.z1-WORLD.z0)*2),patch=new Uint8Array(PW*PH*4),PATCH=new THREE.DataTexture(patch,PW,PH),regm=new Uint8Array(GW*GH*4),REGM=new THREE.DataTexture(regm,GW,GH);
+const PW=Math.round((WORLD.x1-WORLD.x0)*2),PH=Math.round((WORLD.z1-WORLD.z0)*2),patch=new Uint8Array(PW*PH*4),PATCH=new THREE.DataTexture(patch,PW,PH),regm=new Uint8Array(GW*GH*4),REGM=new THREE.DataTexture(regm,GW,GH);
 PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
 const flat=new Uint8Array(4*9).fill(147),plainArr=new THREE.DataArrayTexture(flat,1,1,9);plainArr.needsUpdate=true;   // until the tiles are here: plain colours
 const GU={uTiles:{value:plainArr},uPatch:{value:PATCH},uReg:{value:REGM},uKind:{value:REGK.map(r=>{const q=GROUND[r]||GROUND.g;return new THREE.Vector3(TILE[q[0]],TILE[q[1]],q[2])})},uBare:{value:REGK.map(r=>new THREE.Color(BARE[r]||BARE.g))},uRoad:{value:REGK.map(r=>new THREE.Color(LANDC[r].road||'#b89a6a'))}};
@@ -230,7 +233,7 @@ vec3 tileAt(vec2 p,float k){vec3 t=texture(uTiles,vec3(p,k)).rgb;return t*t*3.;}
 float lum(vec3 c){return dot(c,vec3(.3,.55,.15));}
 vec3 groundAt(vec3 tint){
   vec2 p=vGP.xz;vec3 n=texture(uTiles,vec3(p*.043,8.)).rgb,n2=texture(uTiles,vec3(p*.21+.37,8.)).rgb;
-  vec4 pt=texture2D(uPatch,(p+(n2.xy-.5)*.7-vec2(${WORLD.x0.toFixed(1)},${WORLD.z0.toFixed(2)}))/vec2(${(WORLD.x1-WORLD.x0).toFixed(1)},${(WORLD.z1-WORLD.z0).toFixed(2)}));
+  vec4 pt=texture2D(uPatch,(p+(n2.xy-.5)*.7-vec2(${WORLD.x0.toFixed(2)},${WORLD.z0.toFixed(2)}))/vec2(${(WORLD.x1-WORLD.x0).toFixed(2)},${(WORLD.z1-WORLD.z0).toFixed(2)}));
   // region borders are ragged, not ruler straight
   vec2 m=(p+(n2.yx-.5)*2.4+(n.xy-.5)*3.)/${S}+vec2(${CX}.,${CY}.);ivec2 ij=clamp(ivec2(floor((m-vec2(${GX0}.,${GY0}.))/${GC}.+.5)),ivec2(0),ivec2(${GW-1},${GH-1}));
   vec4 rg=texelFetch(uReg,ij,0);int ri=int(rg.r*255.+.5);float shut=rg.g;vec3 kind=uKind[ri];
@@ -291,8 +294,8 @@ function buildPatch(){for(let j=0;j<PH;j++)for(let i=0;i<PW;i++){const[mx,my]=M2
 function lockMap(){for(let k=0;k<GW*GH;k++){const r=Math.max(0,regIdx[k]);regm[k*4]=r;regm[k*4+1]=D.regs[REGK[r]].open?0:255}REGM.needsUpdate=true}
 buildPatch();
 function buildTerrain(){
-  if(terrain){scene.remove(terrain);terrain.geometry.dispose()}
-  const w=WORLD.x1-WORLD.x0,d=WORLD.z1-WORLD.z0,sx=220,sz=196;
+  if(terrain){scene.remove(terrain);terrain.children.forEach(q=>q.geometry.dispose())}
+  const w=WORLD.x1-WORLD.x0,d=WORLD.z1-WORLD.z0,TX=6,TZ=5,sx=Math.round(w/2/TX)*TX,sz=Math.round(d/2/TZ)*TZ;
   const g=new THREE.PlaneGeometry(w,d,sx,sz);g.rotateX(-Math.PI/2);g.translate((WORLD.x0+WORLD.x1)/2,0,(WORLD.z0+WORLD.z1)/2);
   const pos=g.attributes.position,col=new Float32Array(pos.count*3),tc=new THREE.Color();
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),[mx,my]=M2(x,z),l=sampleLand(mx,my),h=heightAt(x,z);pos.setY(i,h);
@@ -300,7 +303,13 @@ function buildTerrain(){
     else{tc.copy(regionColor(r,x,z,l,!D.regs[r].open));}
     col[i*3]=tc.r;col[i*3+1]=tc.g;col[i*3+2]=tc.b}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
-  terrain=new THREE.Mesh(g,groundMat);terrain.receiveShadow=true;scene.add(terrain);lockMap();paintRoads();
+  // one sheet of points, drawn in tiles, so only the ground in view is drawn
+  terrain=new THREE.Group();const ix=g.index.array,nx=sx/TX,nz=sz/TZ,v=new THREE.Vector3();
+  for(let b=0;b<TZ;b++)for(let a=0;a<TX;a++){const t=new THREE.BufferGeometry(),part=new Uint32Array(nx*nz*6);for(const k of['position','normal','color'])t.setAttribute(k,g.attributes[k]);
+    for(let j=0;j<nz;j++)part.set(ix.subarray(((b*nz+j)*sx+a*nx)*6,((b*nz+j)*sx+a*nx+nx)*6),j*nx*6);t.setIndex(new THREE.BufferAttribute(part,1));
+    const box=new THREE.Box3();for(const i of part)box.expandByPoint(v.fromBufferAttribute(pos,i));t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+    const m=new THREE.Mesh(t,groundMat);m.receiveShadow=true;terrain.add(m)}
+  scene.add(terrain);lockMap();paintRoads();
 }
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,1000),new THREE.MeshPhongMaterial({color:'#2f7fb4',transparent:true,opacity:.86,shininess:80,specular:'#bfe6ff'}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-.15;scene.add(sea);
@@ -545,6 +554,8 @@ function farSwap(){if(!map||!map.on){eye.x=me.x;eye.z=me.z;eye.r=195}for(const g
     for(const q of g.sq){d=Math.min(d,Math.hypot(Math.max(0,Math.abs(me.x-q.x)-Q/2),Math.max(0,Math.abs(me.z-q.z)-Q/2)));de=Math.min(de,Math.hypot(Math.max(0,Math.abs(eye.x-q.x)-Q/2),Math.max(0,Math.abs(eye.z-q.z)-Q/2)))}
     if(de<eye.r&&!g.far){g.far=1;prop((TREES[g.k].file||g.k)+'-far',m=>{if(!m)g.noFar=1;else for(const q of g.sq){q.far=treeMesh(g.k+'-far',m,q.list.length);q.list.forEach((t,i)=>q.far.setMatrixAt(i,treeMat(t,size)));q.far.computeBoundingSphere();q.key=''}farSwap()})}
     if((d<70||g.noFar)&&!g.near){g.near=1;prop(TREES[g.k].file||g.k,m=>{if(m){g.mesh=treeMesh(g.k,m,g.n);g.mesh.count=0;g.mesh.frustumCulled=false}else if(g.noFar)g.simple();farSwap()})}
+    // past 155 m the mist hides nearly all of it, so it isn't drawn (the map shows everything)
+    const all=map&&map.on;for(const q of g.sq)if(q.far)q.far.visible=all||Math.hypot(Math.max(0,Math.abs(me.x-q.x)-Q/2),Math.max(0,Math.abs(me.z-q.z)-Q/2))<155;
     if(!g.mesh)continue;
     let n=0,moved=false;
     for(const q of g.sq){const near=[];q.list.forEach((t,i)=>{if(!t.hid&&(g.noFar||Math.hypot(t[0]-me.x,t[2]-me.z)<NEAR))near.push(i)});const key=near.join();
@@ -567,7 +578,7 @@ function buildDecor(){
   const moved=[];   // what a village took the place of: it gets a new spot in the same land once everything else stands
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-    let placed=0,tries=0;const want=r==='a'?150:230;
+    let placed=0,tries=0;const want=r==='a'?270:410;
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;if(camps.clear(x,z))continue;
       const s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;if(inVillage(x,z)){moved.push([r,s,rot,k]);continue}
@@ -596,7 +607,7 @@ function buildDecor(){
       else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
   // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
-  for(const[r,kind,want]of[['e','plant',16],['l','plant',16],['d','plant',16],['s','plant',16],['a','plant',16],['a','oldoak',26]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  for(const[r,kind,want]of[['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
       const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
@@ -753,7 +764,7 @@ const hidden=[];
 function buildHidden(){
   hidden.forEach(h=>{scene.remove(h.g);dropSolid(h.solid)});hidden.length=0;
   for(const r of REGK){const rnd=seed('hidden-'+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);let n=0,tries=0;
-    while(n<5&&tries++<400){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
+    while(n<8&&tries++<700){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
       if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;let[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z)||inVillage(x,z))continue;
       // a rock or tree in the way: the nearest free ground instead
       if(!standsFree(x,z,1.7)){let f=null;for(let d=.5;d<9&&!f;d+=.5)for(let i=0;i<16&&!f;i++){const u=x+Math.sin(i*Math.PI/8)*d,v=z+Math.cos(i*Math.PI/8)*d;
@@ -811,7 +822,7 @@ function spawnPoint(r,rnd){const poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=pol
 function buildWild(){
   wild.forEach(w=>scene.remove(w.g));wild.length=0;
   for(const r of REGK){if(!D.regs[r].open)continue;const mons=D.mons[r]||[];if(!mons.length)continue;const rnd=seed('wild-'+r+Date.now());
-    for(let i=0;i<5;i++){const p=spawnPoint(r,rnd);if(!p)continue;const m=mons[(rnd()*mons.length)|0],key=r+i;
+    for(let i=0;i<9;i++){const p=spawnPoint(r,rnd);if(!p)continue;const m=mons[(rnd()*mons.length)|0],key=r+i;
       const g=cutout('m-'+m.id+m.el,m.svg,1.6);g.position.set(p[0],heightAt(p[0],p[1]),p[1]);scene.add(g);enemyModel(g,m,1.6,r);
       wild.push({key,r,m,g,x:p[0],z:p[1],hx:p[0],hz:p[1],tx:p[0],tz:p[1],st:'roam',wait:rnd()*3,cd:0,gone:0,ph:rnd()*6,lv:regionLv(r,p[0],p[1])})}}}
 function respawn(w){const p=spawnPoint(w.r,Math.random);if(!p)return;Object.assign(w,{x:p[0],z:p[1],hx:p[0],hz:p[1],tx:p[0],tz:p[1],st:'roam',gone:0,cd:3});w.g.visible=true;w.lv=regionLv(w.r,w.x,w.z)}
@@ -894,7 +905,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
-const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -1031,6 +1042,7 @@ function step(dt,now){
     if(w.gone){if(now>w.gone)respawn(w);continue}
     if(!D.regs[w.r].open){w.g.visible=false;continue}
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
+    w.g.visible=dm<90;if(!w.g.visible)continue;   // a dot in the mist: it waits there, and costs nothing
     if(gather.on&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at work, or right after
     if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit)w.st='chase';
     if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
