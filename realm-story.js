@@ -194,17 +194,18 @@ function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
 function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
   for(const[x,,mark,first,other]of RL_SWAP)if(p.clr[other]&&!p.clr[first]&&!st[mark]&&(rlMainNow(st)||{}).id===x)st[mark]=1;
   for(const M of RL_MAIN)if(M.flag&&p.clr[M.node])st.flags[M.flag]=1;   // a key is yours the moment you win it, whatever the story is at
-  const M=rlMainNow(st);if(!M||!rlMainDone(p,st,M))return;
+  // places won ahead of the story finish their quests one at a time: the next one waits until the student has walked around for a while
+  const M=rlMainNow(st);if(!M||!rlMainDone(p,st,M)||RLSC.rest>0)return;
   st.main++;if(M.flag)st.flags[M.flag]=1;if(M.pick)st.pick={k:M.pick,n:M.n};
   rlScene(M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
-  if(st.pick)rlScene({pick:1});
-  if(!st.pick)rlStoryTick(p)}
+  if(st.pick)rlScene({pick:1});const N=rlMainNow(st);if(N&&rlMainDone(p,st,N))RLSC.rest=60}
 function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]=1;const got=rlReward(p,Q.rw);if(Q.pick&&!st.pick)st.pick={k:Q.pick,n:Q.n};
   rlScene({card:1,t:'Side quest complete',s:Q.n,item:Q.item,got});if(st.pick)rlScene({pick:1})}
 const rlSideOpen=(p,k)=>{const st=rlSt(p);if(st.tut!=='done'||(st.side[k]||{}).done)return false;const Q=RL_SIDE[k];return Q.open?Q.open(p,st):k==='miller'?true:st.main>=2};
 function rlNext(p){const st=rlSt(p),t=rlTut(p);
   if(t)return[null,{n:'A Page Goes Blank',d:'Walk to Odette. She is waiting outside the library.',at:'odette'},{n:'A Page Goes Blank',d:'Walk to the slime to fight it.',at:'slime1'},{n:'A Page Goes Blank',d:'A bigger slime is coming. Use your strong skill.',at:'slime2'},{n:'A Page Goes Blank',d:'Follow the road out of the village.',at:'void'},{n:'The Miller’s Cage',d:'Clear the camp on the Meadow Path and free Bram.',at:'g1'}][t];
-  const M=rlMainNow(st);if(M)return{n:M.n,d:M.d,at:rlMainAt(M),xy:M.xy};
+  let M=null;for(let i=st.main;i<RL_MAIN.length&&!M;i++){const m=rlMainNow({...st,main:i});if(!rlMainDone(p,st,m))M=m}   // a quest that is won already only waits for its turn, so point past it
+  if(M)return{n:M.n,d:M.d,at:rlMainAt(M),xy:M.xy};
   const N=RL_NODES.find(n=>n.t==='boss'&&!p.clr[n.id]&&rlNodeOpen(p,n.id));
   return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Try the Tower of Trials.',at:'g0'}}
 
@@ -267,7 +268,10 @@ const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
 
 /* ---------- the scene player ----------
    Scenes wait in line and play one at a time over the world, never over a fight. */
-const RLSC={q:[],on:null,el:null};
+const RLSC={q:[],on:null,el:null,rest:0};   // rest: seconds in the open world until the next main quest that is already won finishes
+setInterval(()=>{const p=rlSceneOk()&&P_(),R=rlUI();if(!p||!p.started||RLSC.on||RLSC.q.length||R.modal||rlMenuOn()||document.hidden)return;const st=rlSt(p),N=st.tut==='done'&&!st.pick&&rlMainNow(st);
+  if(!N||!rlMainDone(p,st,N)){RLSC.rest=0;return}   // nothing waits
+  if(!RLSC.rest)RLSC.rest=20;else if(!--RLSC.rest){rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow()}},1000);
 function rlScene(k,o){RLSC.q.push(Object.assign(typeof k==='string'?{talk:RL_TALK[k]}:k,o))}
 const rlSceneOk=()=>ui.mode==='student'&&ui.sTab==='realm'&&!rlUI().b&&!rlPaused();
 function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';return}
