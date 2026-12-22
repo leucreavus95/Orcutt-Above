@@ -10,9 +10,15 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220546';
-import {makeForge} from './realm-forge.js?v=202612220546';
-import {makeCook} from './realm-cook.js?v=202612220546';
+<<<<<<< HEAD
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220549';
+import {makeForge} from './realm-forge.js?v=202612220549';
+import {makeCook} from './realm-cook.js?v=202612220549';
+=======
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220549';
+import {makeForge} from './realm-forge.js?v=202612220549';
+import {makeCook} from './realm-cook.js?v=202612220549';
+>>>>>>> origin/preview
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down

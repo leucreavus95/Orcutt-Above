@@ -14,7 +14,7 @@ Classroom points, avatars, shop, math arena, arcade and the Realm, for grades 6â
 - A new garment: a model in `models/student/<name>.glb` on the shared body's bones, then lines in `WEAR` with `m:'<name>'`.
 - `firestore.rules` â€” database security rules (paste into Firebase console > Firestore Database > Rules, then Publish)
 
-Hosted on Netlify, which redeploys automatically when this repository changes.
+Hosted on GitHub Pages at orcuttabove.com (see `CNAME`), which redeploys automatically when `main` changes.
 
 ## Adding a Realm hero (painted art)
 

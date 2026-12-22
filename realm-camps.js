@@ -6,7 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220546';
+<<<<<<< HEAD
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220549';
+=======
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220549';
+>>>>>>> origin/preview
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
