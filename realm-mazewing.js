@@ -6,7 +6,7 @@
    realm-maze.js builds everything a labyrinth shares and calls in here;
    the rules, the puzzles and the saves are in realm-archive.js.
    ================================================================ */
-import {shelfModel} from './realm-shelves.js?v=202612221846';
+import {shelfModel} from './realm-shelves.js?v=202612221856';
 const LAY={in:[21,0,'soft',4.4,3.6,5],hush:[21,19,'hall'],guard:[21,39,'six',4.4],ink:[0,39,'square'],chest:[0,19,'round',3.7,3.5],red:[42,0,'soft',4.5,3.8,4],fire:[63,-1,'round',4.6,4.2],
   blue:[63,19,'clover'],green:[42,19,'store'],cut:[42,39,'cloud'],store:[84,20,'soft',4.5,4,3.6],gate:[63,39,'six',4.4],warden:[63,59,'flower'],nook:[42,50,'round',3.1,2.5],under:[84,33,'round',3,2.7]};
 const NICHES=[['guard',-Math.PI/2-.3,3.6],['red',-Math.PI/2+.4,3.4],['store',.3,4.1],['in',Math.PI-.4,3.8],['fire',.3,4],['gate',0,3.9],['blue',.7,4.2]];

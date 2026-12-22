@@ -340,13 +340,14 @@ function rlGearView(s,p){
 const rlLvTag=g=>`<span class="rl-lv${g.lv>9?' x':g.lv>6?' h':''}">+${g.lv}</span>`;
 // the upgrade box: the chance, what a success gives, what a failure does and the price, all before the student presses
 function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?'%':'';
-  const say=o?`<p class="rl-upsay ${o.r}" role="status">${o.r==='ok'?`Success! It is +${g.lv} now.${g.lv%3===0?' It got its bonus stat.':''}`:o.r==='fail'?`It failed. The piece stays at +${g.lv}.`:`It failed and dropped to +${g.lv}.`}</p>`:'';
+  const say=o?`<p class="rl-upsay ${o.r}" role="status">${o.r==='ok'?`Success! It is +${g.lv} now.${g.lv%3===0?' It got its bonus stat.':''}`:o.r==='fail'?`It failed. ${L.safe?'Protected: it':'It'} stays at +${g.lv}.`:`It failed and dropped to +${g.lv}.`}</p>`:'';
   if(g.lv>=rlGearMax(g))return`<div class="rl-up${o?' '+o.r:''}">${say}<b>Fully upgraded</b></div>`;
   const c=rlUpCost(g),n=g.lv+1,ch=rlUpOdds(g);
   return`<div class="rl-up${o?' '+o.r:''}">${say}<div class="rl-uprow"><b>+${g.lv} to +${n}</b><b class="rl-upodds">${ch}% chance</b></div><div class="rl-upbar"><i style="width:${ch}%"></i></div>
    <p>${RL_STAT[g.m].n} ${rlGearVal(g)}${u} to <b class="good">${rlGearVal({...g,lv:n})}${u}</b>${n%3===0?', and a bonus stat':''}</p>
    <p class="${ch<100&&rlUpFalls(g)?'bad':'muted'}">${ch===100?'This one always works.':rlUpFalls(g)?`If it fails, the gold is gone and it drops to +${g.lv-1}${g.lv%3===0?', which takes a bonus stat with it':''}.`:`If it fails, the gold is gone. It stays at +${g.lv}.`}</p>
-   <button class="btn pri" data-a="rlUp" data-v="${g.i}" ${p.gold<c?'disabled':''}>Upgrade · ${RL_ICON.gold}${rlNum(c)}</button><span class="muted">${p.gold<c?'Not enough gold. ':''}You have ${RL_ICON.gold}${rlNum(p.gold)}</span></div>`}
+   <button class="btn pri" data-a="rlUp" data-v="${g.i}" ${p.gold<c?'disabled':''}>Upgrade · ${RL_ICON.gold}${rlNum(c)}</button>
+   ${rlUpFalls(g)?`<button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="1" ${p.gold<rlUpSafeCost(g)?'disabled':''}>Protected · ${RL_ICON.gold}${rlNum(rlUpSafeCost(g))}</button><p class="muted">Protected: same chance, but if it fails it stays at +${g.lv}.</p>`:''}<span class="muted">${p.gold<c?'Not enough gold. ':''}You have ${RL_ICON.gold}${rlNum(p.gold)}</span></div>`}
 function rlGearDetail(p,g,forHero){
   const S=RL_SETS[g.set],own=rlOwner(p,g.i);
   return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
@@ -552,7 +553,7 @@ const REALM_ACTIONS={
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // saved at once, so closing the page can't undo a failure
-  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g);if(r==='max'||r==='gold')return;rlUI().upd={i:g.i,r};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
+  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(r==='max'||r==='gold')return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
   rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
   rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render()},
   rlSumClear(){rlUI().sum=null;render()},
