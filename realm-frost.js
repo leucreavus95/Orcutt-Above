@@ -112,14 +112,14 @@ const RL_FROZEN=[
   {at:()=>rlOff('s3',[-9,6]),n:'at the cache',t:['Dear Jory,','if you ever come back this way,','knock three times,','and then once more,','so that I know it is you.'],end:'Jory? Our Jory? We should tell Sanna.'}];
 const RL_PATROL=[['oda','stick'],['tove','drag'],['emil','small'],['rasmus','one']],RL_WALKS={stick:'a hole next to every step',drag:'a long line between the steps',small:'very small steps, close together',one:'one deep boot and one light one'};
 const RL_CLIMB=[   // where each climber waits, in map units, and where the wrong trail from the climber before ends; 0 starts beside Bruni's flag
-  {at:[904,-164],lie:[924,-88]},{at:[860,-220],lie:[836,-148]},{at:[936,-260],lie:[916,-196]},{at:[1036,-288],lie:[972,-192]}],RL_FLAG=[968,-132];
+  {at:[856,-184],lie:[944,-264]},{at:[916,-244],lie:[812,-116]},{at:[972,-296],lie:[964,-240]},{at:[1044,-308],lie:[1032,-240]}],RL_FLAG=[936,-192];
 const RL_PATROLSAY=[null,
   [['oda','You found me! I sat down, and then I couldn’t think of a reason to get up. That is the cold, isn’t it?'],['oda','Tove went on ahead. She hurt her knee, so she pulls one leg behind her. There should be a line in the snow, all the way along.']],
   [['tove','Oda’s fire! I can see it from here now. I am staying right beside this one until I have knees again.'],['tove','Emil was with me until the big rock. You can’t miss his tracks. He has the smallest feet of all of us, and he never takes a long step.']],
   [['emil','I had the map. The wind wanted it more than I did.'],['emil','Rasmus gave me his left boot to put my hands in. So look for one boot, and one sock.']]];
 Object.assign(RL_SIDE,{
  words:{n:'Frozen Words',d:['Sanna in Hearthfrost walks past three frozen sentences every day. Ask her about them.','Thaw the three sentences and put the pieces in order: one in Hearthfrost, one near the Aurora Shrine, one at the Frozen Cache.','Go back to Sanna in Hearthfrost.'],at:'s2',rw:{xp:1500,gems:60,core:['s',1]},open:(p,st)=>!!p.clr.s1&&!!st.flags.met_sanna},
- patrol:{n:'The Lost Patrol',d:['Bruni lost four climbers on the ridge. Ask her in Hearthfrost.','Follow the tracks from the red flag, on the road up to the Glacier Vault, and find the four climbers in the storm.'],at:'s2',rw:{xp:1500,gems:120,tomes:3},pick:'patrol',open:(p,st)=>!!p.clr.s4&&!!st.flags.met_sanna}});
+ patrol:{n:'The Lost Patrol',d:['Bruni lost four climbers on the ridge. Ask her in Hearthfrost.','Follow the tracks from the red flag, north of the village, where the road goes up to the Glacier Vault, and find the four climbers in the storm.'],at:'s2',rw:{xp:1500,gems:120,tomes:3},pick:'patrol',open:(p,st)=>!!p.clr.s4&&!!st.flags.met_sanna}});
 // a trail from a to b: a set of tracks every few steps, bending a little so that it can't be seen all at once
 function rlTrail(a,b,bend){const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(3,Math.round(Math.hypot(dx,dy)/6)),L=[];for(let i=0;i<=n;i++){const t=i/n,s=Math.sin(t*Math.PI)*bend;L.push([a[0]+dx*t-dy*s,a[1]+dy*t+dx*s])}return L}
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k=>({svg:rl3dSvg('c-'+k,()=>rlCastSVG(k)),label:RL_CAST[k].n}),W=st.side.words||{},C=st.side.patrol||{};
@@ -149,7 +149,7 @@ RL_FROZEN.forEach((q,i)=>RL_TOUCH['ice'+i]=(p,st)=>{const W=st.side.words;if(!W|
   const left=Math.ceil((((W.w||{})[i]||0)-Date.now())/1000);if(left>0)return{ok:false,msg:'The coals are still too cold. Try again in '+left+' seconds.'};rlThaw(p,i,[]);rlSceneShow();return{ok:true}});
 RL_TOUCH.bruni=(p,st)=>{const C=st.side.patrol||(st.side.patrol={});
   if(rlSideOpen(p,'patrol')&&!C.s){C.s=1;C.n=0;rlScene('patrol')}
-  else rlScene({talk:[['bruni',C.done?'We go up again next week. With a longer rope.':rlSideOpen(p,'patrol')?'Start at the red flag, on the road up to the Glacier Vault. '+(C.n?'You have found '+C.n+' of 4 already!':'Oda walks with a stick. There will be a little hole next to each step.'):'I am thawing. Slowly. From the feet up.']]});
+  else rlScene({talk:[['bruni',C.done?'We go up again next week. With a longer rope.':rlSideOpen(p,'patrol')?'Start at the red flag, north of the village, where the road goes up to the Glacier Vault. '+(C.n?'You have found '+C.n+' of 4 already!':'Oda walks with a stick. There will be a little hole next to each step.'):'I am thawing. Slowly. From the feet up.']]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_PATROL.forEach(([k],i)=>RL_TOUCH[k]=(p,st)=>{const C=st.side.patrol;if(!C||!C.s)return{ok:false};
   if(C.done||i<(C.n||0)){rlScene({talk:[[k,i<3?RL_PATROLSAY[i+1][1][1]:'I am right behind you.']]});rlSceneShow();return{ok:true}}
