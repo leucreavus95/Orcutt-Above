@@ -34,11 +34,16 @@ export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{for(const u o
 export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(gltf.scene),turn=new THREE.Group();o.rotation.y=-Math.PI/2;o.scale.setScalar(M.size);turn.add(o);g.add(turn);
   const own=[];o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(!M.fur)m.material.color.set(M.coat);else if(m.material.map)dye(m.material,M.fur);own.push(m.material)});
   const mx=new THREE.AnimationMixer(o),clip=n=>mx.clipAction(gltf.animations.find(a=>a.name===n)),pose=clip('pose'),L=M.gaits.map(([n,v,from])=>({n,v,from,a:clip(n)}));let cur=pose,at=-1,pace=0;cur.play();const bone=o.getObjectByName(M.back),seat=V(),rest=V();mx.update(0);
+  // fade(0 to 1): how much of it shows. Its depth is drawn first, so the far legs don't shine through the body
+  const skins=[];let shown=1,deep=null;o.traverse(m=>{if(m.isMesh)skins.push(m)});
+  const fade=a=>{if(a===shown)return;const part=a<1;if(part!==shown<1){if(part&&!deep){deep=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true});own.push(deep);for(const m of skins){const d=m.clone(false);d.material=deep;d.castShadow=d.receiveShadow=false;d.renderOrder=1;d.userData.deep=true;m.renderOrder=2;m.parent.add(d);m.userData.deepOf=d}}
+      for(const m of skins){m.material.transparent=part;m.material.needsUpdate=true;if(m.userData.deepOf)m.userData.deepOf.visible=part}}
+    shown=a;for(const m of skins){m.material.opacity=a;m.castShadow=a>.5}};
   // from one gait to the next in the same moment of the stride, so the legs don't start over
   const go=i=>{const a=i<0?pose:L[i].a,part=i>=0&&at>=0?cur.time/cur.getClip().duration:0;a.reset();a.time=part*a.getClip().duration;a.play();cur.crossFadeTo(a,.25,false);cur=a;at=i};
   // where the rider sits, in the mount's own space: it goes up and down with the back
   const find=()=>{g.updateWorldMatrix(true,true);bone.getWorldPosition(seat);g.worldToLocal(seat);if(!rest.y)rest.copy(seat);seat.set(0,seat.y+M.seat[1]*M.size,seat.z+M.seat[0]*M.size)};find();
-  return{g,seat,k,step(dt,spd){pace+=(spd-pace)*Math.min(1,dt*12);let i=at;while(i+1<L.length&&pace>L[i+1].from)i++;while(i>=0&&pace<L[i].from-(i?.5:.2))i--;if(i!==at)go(i);
+  return{g,seat,k,fade,step(dt,spd){pace+=(spd-pace)*Math.min(1,dt*12);let i=at;while(i+1<L.length&&pace>L[i+1].from)i++;while(i>=0&&pace<L[i].from-(i?.5:.2))i--;if(i!==at)go(i);
       if(at>=0)for(const g of L)g.a.timeScale=clamp(pace/g.v,.45,1.5);mx.update(dt);find()},get gait(){return at<0?'pose':L[at].n},dispose(){mx.stopAllAction();own.forEach(m=>m.dispose())}}}
 /* The rider's seat: hips on the back, knees out and around the ribs, hands in the fur of the neck, eyes ahead.
    Lengths are in the student's heights. */
@@ -73,12 +78,12 @@ export function makeRide(A){
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
     before(){if(R&&R.used){R.before();R.used=false}},
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;
-      if(st==='come'){const dx=me.x-x,dz=me.z-z,d=Math.hypot(dx,dz),go=Math.max(11,spd+7);v=go;s=Math.min(1,t/.2);if(d<go*dt+.4||t>2.5){st='on';t=0}else{x+=dx/d*go*dt;z+=dz/d*go*dt;yaw=Math.atan2(dx,dz)}}
+      if(st==='come'){const dx=me.x-x,dz=me.z-z,d=Math.hypot(dx,dz),go=Math.max(11,spd+7);v=go;s=Math.min(1,t/.35);if(d<go*dt+.4||t>2.5){st='on';t=0}else{x+=dx/d*go*dt;z+=dz/d*go*dt;yaw=Math.atan2(dx,dz)}}
       if(st==='on'){w=Math.min(1,w+dt/.4);x=me.x;z=me.z;const d=(me.yaw||0)-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*12)}
       if(st==='off'){w=Math.max(0,w-dt/.3);x=me.x;z=me.z;if(!w){st='away';t=0;yaw+=.7}}
-      if(st==='away'){v=8;x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.5)/.4,0,1);if(t>.9)return gone()}
+      if(st==='away'){v=8;x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.3)/.9,0,1);if(t>1.2)return gone()}
       const y=A.heightAt(x,z),up=st==='on'||st==='off'?me.up():0,ground=(st==='on'||st==='off')&&t>.3?low+(y-low)*Math.min(1,dt*14):y;low=ground;
       M.g.position.set(x,ground+up,z);M.g.rotation.order='YXZ';M.g.rotation.y=yaw;
       // on a slope it leans with the ground, so all four paws reach it
-      const nx=Math.sin(yaw)*.75,nz=Math.cos(yaw)*.75,lean=clamp(Math.atan2(A.heightAt(x-nx,z-nz)-A.heightAt(x+nx,z+nz),1.5),-.4,.4);tilt+=((up>.05?0:lean)-tilt)*Math.min(1,dt*10);M.g.rotation.x=tilt;M.g.scale.setScalar(Math.max(.01,s));M.step(dt,v);gal+=((v>8?1:v>4?.45:0)-gal)*Math.min(1,dt*6);
+      const nx=Math.sin(yaw)*.75,nz=Math.cos(yaw)*.75,lean=clamp(Math.atan2(A.heightAt(x-nx,z-nz)-A.heightAt(x+nx,z+nz),1.5),-.4,.4);tilt+=((up>.05?0:lean)-tilt)*Math.min(1,dt*10);M.g.rotation.x=tilt;M.fade(s);M.step(dt,v);gal+=((v>8?1:v>4?.45:0)-gal)*Math.min(1,dt*6);
       if(w>0){const g=A.body();if(!g)return;if(g!==Rg){Rg=g;R=makeRider(g)}R.after();R.used=true;const e=w*w*(3-2*w),at=M.g.localToWorld(M.seat.clone());at.y+=Math.sin(w*Math.PI)*.3;R.sit(at,A.tall,e,gal)}}}}

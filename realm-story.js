@@ -160,7 +160,8 @@ function rlStoryEnd(s,p,b,won,left){const c=b.ctx,st=rlSt(p);
   else if(c.camp){const C=rlCampSt(p,c.camp);if(won){c.packs.forEach(i=>{C.k[i]=1});C.horn=0}else{C.horn=0;RL3.cmd={k:'gate',id:c.camp}}}
   else if(c.maze){const z=rlMazeSt(p,c.maze);
     if(won){z.k[c.room]=1;z.ask=0;b.B.side[0].forEach(u=>{z.hp[u.id]=Math.min(1,Math.max(0,u.alive?u.hp/u.maxHp:0)+.2)});if(c.room==='warden')rlMazeDone(p,c.maze,b.res)}
-    else{for(const id of p.team)z.hp[id]=Math.max(.8,z.hp[id]||0);RL3.cmd={k:'maze',id:c.maze,at:z.fire?'fire':'in'}}}
+    else{for(const id of p.team)z.hp[id]=1;   // rested: a next try is never harder than the last
+      RL3.cmd={k:'maze',id:c.maze,at:z.fire?'fire':'in'}}}
   else if(RL_ENDS[c.side])RL_ENDS[c.side](p,st,won);
   else if(c.fold){const f=st.side.fold||(st.side.fold={});if(won){f.done=1;rlScene('foldwin');rlSidePay(p,'fold')}}
   rlStoryTick(p)}
@@ -285,7 +286,7 @@ const rlCharmHTML=p=>`<p class="muted">A weapon raises attack. Who gets it?</p><
 function rlPickGear(p,k,i){const P=RL_PICKS[k],[slot,m,set]=P.o[i],g=rlGearNew(p,{slot,r:P.r,set});if(g.m!==m){g.m=m;const have=new Set(g.sub.map(q=>q[0]));g.sub.forEach(q=>{if(q[0]===m){q[0]=RL_SUBKEYS.find(x=>x!==m&&!have.has(x));q[1]=rlRollSub(q[0],RL_SLOTS[slot].bg)}})}return g}
 function rlPickHTML(p,c){const k=rlSt(p).pick;
   if(c.g)return`<div class="rl-card"><p class="rl-kicker">${rlGearName(c.g)}</p><h3>Who wears it?</h3><div class="rl-trio">${rlWho(p)}</div><button class="btn" data-a="rlGive" data-v="">Keep it in the bag</button></div>`;
-  const P=RL_PICKS[k.k];return`<div class="rl-card"><p class="rl-kicker">${esc(k.n)}</p><h3>Choose one reward</h3><div class="rl-trio">${P.o.map(([s,m,set],i)=>`<button class="rl-tri gear ${P.r}" data-a="rlPickR" data-v="${i}"><span class="rar ${P.r}">${P.r}</span><b>${rlPieceName(set,s)}</b><span>${RL_STAT[m].n} +${rlGearVal({s,set,m,lv:0})}${RL_STAT[m].p?'%':''}</span><span class="muted">${{atk:'For an attacker',def:'For a defender',defP:'For a defender',hp:'For anyone who gets hit a lot',hpP:'For a healer or a defender',spd:'More turns for anyone',cr:'More critical hits'}[m]}</span><span class="muted">${RL_SETS[set].pcs} pieces: ${RL_SETS[set].d}</span></button>`).join('')}</div></div>`}
+  const P=RL_PICKS[k.k];return`<div class="rl-card"><p class="rl-kicker">${esc(k.n)}</p><h3>Choose one reward</h3><div class="rl-trio">${P.o.map(([s,m,set],i)=>`<button class="rl-tri gear ${P.r}" data-a="rlPickR" data-v="${i}"><span class="rar ${P.r}">${P.r}</span><b>${rlPieceName(set,s)}</b><span>${RL_STAT[m].n} +${rlGearVal({s,set,m,lv:0})}${RL_STAT[m].p?'%':''}</span><span class="muted">${{atk:'For an attacker',atkP:'For an attacker',def:'For a defender',defP:'For a defender',hp:'For anyone who gets hit a lot',hpP:'For a healer or a defender',spd:'More turns for anyone',cr:'More critical hits',cd:'Harder critical hits',acc:'Harmful effects land more often',res:'Shrugs off harmful effects'}[m]}</span><span class="muted">${RL_SETS[set].pcs} pieces: ${RL_SETS[set].d}</span></button>`).join('')}</div></div>`}
 function rlEquipTo(p,hid,g){rlEquip(p,hid,g.i);rlQ(p,'equip',{})}
 
 /* ---------- buttons ---------- */

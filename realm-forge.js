@@ -9,7 +9,7 @@
    Raising a piece is the same scene with one hit and no question.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,place} from './realm-moves.js?v=202612221900';
+import {sample,place} from './realm-moves.js?v=202612221920';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
@@ -60,6 +60,12 @@ const marked=(r,k,at)=>at.map(([x,y,z,q=1])=>[flat(MARK[r],k*q,.008),'metal',x,y
 const SPIKE=r=>'es'.includes(r)?pair(s=>[[new THREE.ConeGeometry(.022,.08,6).rotateZ(-s*.8),r==='e'?'dark':'metal',s*.185,.16,-.115]]):marked(r,.034,[[-.15,.158,-.115],[.15,.158,-.115]]);
 const piece=(s,r)=>!r?PIECE[s]():s===6?WEAPON[r]():s===7?crested(r):[...PIECE[s](),...s===8?[...marked(r,.05,[[0,.215,.03]]),...SPIKE(r)]:marked(r,s===10?.032:.026,s===9?[[-.1,.075,.035],[.1,.075,.035]]:s===10?[[-.068,.108,.07],[.068,.108,.07]]:[[-.095,.09,.045],[.095,.09,.045]])];
 
+// the finished piece as a model. o: s gear slot, reg region, sew, c: set colour, wood, metal. L makes a material from a colour.
+// The workbench screen (realm-bench3d.js) shows the same one
+export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c),parts=[],mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')};
+  for(const[geo,m,x,y,z]of piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
+  return{g,mats,parts}}
+
 export function makeForge(A,K){
   const{scene,me,B,camera,heightAt}=A,{chips,ring,onScreen,rigOf,benches}=K,TALL=K.TALL,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});
   let F=null,k=0,w=0,last=null,held=0,ham=null,needle=null,thread=null,halo=null;const drops=[],sparks=[],focus=V();
@@ -71,8 +77,7 @@ export function makeForge(A,K){
     const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.85)');r.addColorStop(.35,'rgba(255,255,255,.32)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);
     halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.visible=false;scene.add(halo)}
   // builds the piece, and the plain bar or folded cloth it starts from
-  function build(o){const g=new THREE.Group(),c=new THREE.Color(o.c),mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')},parts=[];
-    for(const[geo,m,x,y,z]of piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.castShadow=q.receiveShadow=true;g.add(q);parts.push({q,at:V(x,y,z)})}
+  function build(o){const{g,mats,parts}=pieceModel(o,L),c=new THREE.Color(o.c);for(const p of parts)p.q.castShadow=p.q.receiveShadow=true;
     const bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
     if(o.sew)[[.3,.02,.24,0],[.27,.018,.2,.02],[.29,.016,.12,.037]].forEach(([a,b,d,y])=>{const q=new THREE.Mesh(box(a,b,d),bm);q.position.set(0,y+.01,0);q.castShadow=true;blank.add(q)});else{const q=new THREE.Mesh(box(.32,.055,.09),bm);q.position.y=.028;q.castShadow=true;blank.add(q)}
     g.add(blank);scene.add(g);const all=[...Object.values(mats),bm];return{g,parts,blank,all,base:all.map(m=>m.color.clone()),show:0,want:0,heat:0,bump:0}}
