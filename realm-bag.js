@@ -16,9 +16,16 @@ function rlBagMats(p){
   return`<div class="rlb-info">${sel?`${rlMatIcon(sel)}<div><b>${esc(RL_MAT[sel].n)}</b><span>${esc(rlMatFrom(sel))}. ${esc(rlMatUse(sel))}${pinned.includes(sel)?' Your tracked piece needs it.':''}</span></div><span class="muted num">${rlRaw(sel)?`${p.mat[sel]||0} in your bag, ${p.store[sel]||0} at the workbench`:`You have ${rlMatHave(p,sel)}`}</span>`:`<div><b>Bag ${rlBagUsed(p)} of ${RL_BAG}</b><span>Any workbench stores your wood, metal and plants, so the bag is empty again. Pick a material to see where to find it.</span></div>`}</div>
   <div class="rlb-g"><i class="rlb-h">Region</i><i class="rlb-h">Wood</i><i class="rlb-h">Metal</i><i class="rlb-h">Plant</i><i class="rlb-h">Boss material</i>${Object.keys(RL_REG).filter(r=>rlRegSet(r)).map(r=>{const S1=RL_SETS[rlRegSet(r)],open=rlRegOpen(p,r);return`<div class="rlb-r${open?'':' shut'}" style="--sc:${S1.c}"><b>${esc(RL_REG[r].n)}</b><span class="muted">${open?S1.n+' set':'Still sealed'}</span></div>${RL_REGMATS(r).map(L=>`<div class="rlb-cell${open?'':' shut'}">${L.map(cell).join('')}</div>`).join('')}`}).join('')}</div>
   <div class="rlb-g parts"><div class="rlb-r" style="--sc:#8a86a0"><b>From enemies</b><span class="muted">For every set</span></div>${Object.keys(RL_MAT).filter(k=>RL_MAT[k].t==='part').map(k=>`<div class="rlb-cell">${cell(k)}</div>`).join('')}</div>`}
+// where every starter piece comes from, and which ones the student has
+function rlSetsView(p){const R=rlUI(),here=rlRegOpen(p,p.pos[0])?p.pos[0]:'g',reg=R.sreg||here,k=rlFindSet(reg),S1=RL_SETS[k],Q=RL_QUESTS.filter(q=>q.rw.find&&q.rw.find[0]===reg),st=[...new Set(p.gear.filter(g=>g.set===k).map(g=>rlType(g.s)))];
+  const from=t=>[...Object.keys(S1.drop).filter(m=>S1.drop[m].includes(t)).map(m=>RL_MON[m].n),...Q.filter(q=>q.rw.find[1]===t).map(q=>`quest “${q.n}”`)];
+  return`<div class="rlb-sets"><div class="rl-bregs">${RL_FSETS.map(f=>{const r=RL_SETS[f].find;return`<button class="pill" data-a="rlSetReg" data-v="${r}" aria-pressed="${r===reg}" style="--sc:${RL_SETS[f].c}">${RL_SETS[f].n}${rlRegOpen(p,r)?'':' 🔒'}</button>`}).join('')}</div>
+  <p><b>${S1.n} gear from ${esc(RL_REG[reg].n)}.</b> <span class="muted">You have ${st.length} of 10 kinds. The boss can leave any piece, and the first win at a place always leaves one. It is weaker than crafted gear, but quick to get.</span></p>
+  <div class="rlb-sg">${RL_FTYPES.map(t=>{const has=st.includes(t);return`<div class="rlb-sp${has?' has':''}" style="--sc:${S1.c}"><span class="rl-gtile rl-btile">${rlGearIcon(t,k)}</span><div><b>${esc(S1.names[t])}</b><span class="muted">${esc(from(t).join(', '))}</span></div>${has?'<i class="good" aria-label="You have it">✓</i>':''}</div>`}).join('')}</div>
+  <div class="rlb-sb">${rlSetBonus(k)}</div></div>`}
 function rlBagView(s,p){const R=rlUI(),t=R.btab||'mats',f=rlSt(p).flags,items=RL_ITEMS.filter(x=>f[x[0]]);
-  return`<div class="rlb-tabs" role="group" aria-label="Inventory pages">${[['mats','Materials'],['gear',`Gear <span class="num">${p.gear.length}</span>`],['items','Quest items']].map(([k,n])=>`<button class="pill" data-a="rlBagTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>
-  ${t==='gear'?rlGearView(s,p):t==='items'?`<div class="rlb-items">${items.map(x=>`<div class="panel"><b>${esc(x[1])}</b><p class="muted">${esc(x[2])}</p></div>`).join('')||'<p class="muted">Nothing yet. People you help will give you things.</p>'}</div>`:rlBagMats(p)}`}
+  return`<div class="rlb-tabs" role="group" aria-label="Inventory pages">${[['mats','Materials'],['gear',`Gear <span class="num">${p.gear.length}</span>`],['sets','Starter sets'],['meals','Meals'],['items','Quest items']].map(([k,n])=>`<button class="pill" data-a="rlBagTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>
+  ${t==='gear'?rlGearView(s,p):t==='sets'?rlSetsView(p):t==='meals'?rlMealsView(p):t==='items'?`<div class="rlb-items">${items.map(x=>`<div class="panel"><b>${esc(x[1])}</b><p class="muted">${esc(x[2])}</p></div>`).join('')||'<p class="muted">Nothing yet. People you help will give you things.</p>'}</div>`:rlBagMats(p)}`}
 Object.assign(RL_MENUS.bag,{view:rlBagView,sub:(s,p)=>`Bag ${rlBagUsed(p)} of ${RL_BAG}, ${rlPlural(p.gear.length,'gear piece')}`});
 
 /* ---------- the tracker ---------- */
@@ -29,15 +36,17 @@ function rlTrackHTML(p){
   const bag=`<div class="rlt-f"><span>Bag <b class="num">${rlBagUsed(p)}</b> of ${RL_BAG}</span></div>`;
   if(!p.pin){const g=rlGot;return g&&Date.now()-g.at<7000?`<div class="rlt got">${rlTrackLine(p,{k:g.k},'+'+g.n)}${bag}</div>`:''}
   const{reg,s}=p.pin,need=rlRecipe(reg,s),gold=RL_CRAFT_GOLD[reg],mats=rlCanPay(p,need),S1=RL_SETS[rlRegSet(reg)];
-  return`<div class="rlt${mats?' ready':''}" style="--sc:${S1.c}"><div class="rlt-h"><span class="rl-gtile">${rlGearIcon(s)}</span><b>${S1.n} ${RL_SLOTS[s].n}</b><button data-a="rlPin" data-v="${reg}${s}" title="Stop tracking" aria-label="Stop tracking">✕</button></div>
+  return`<div class="rlt${mats?' ready':''}" style="--sc:${S1.c}"><div class="rlt-h"><span class="rl-gtile">${rlGearIcon(s,rlRegSet(reg))}</span><b>${esc(rlPieceName(rlRegSet(reg),s))}</b><button data-a="rlPin" data-v="${reg}${s}" title="Stop tracking" aria-label="Stop tracking">✕</button></div>
   ${need.map(x=>rlTrackLine(p,x)).join('')}${mats?`<p class="rlt-go">${p.gold<gold?`You still need ${rlNum(gold-p.gold)} gold`:'Ready! Craft it at a workbench in town'}</p>`:bag}</div>`}
 function rlTrackLine(p,x,plus){const h=rlMatHave(p,x.k),ok=x.n&&h>=x.n;return`<div class="rlt-l${ok?' ok':''}" style="--sc:${RL_MAT[x.k].c}" title="${esc(RL_MAT[x.k].n)}">${rlMatIcon(x.k)}<span class="rlt-n">${esc(RL_MAT[x.k].n)}${x.n?`<i><u style="width:${Math.min(100,h/x.n*100)}%"></u></i>`:''}</span><b class="num">${plus?`<em>${plus}</em> ${h}`:ok?`✓ ${x.n}`:`${h} / ${x.n}`}</b></div>`}
 Object.assign(REALM_ACTIONS,{
+  rlSetReg(d){rlUI().sreg=d.v;render()},
   rlBagTab(d){rlUI().btab=d.v;render()},
   rlMatSel(d){const R=rlUI();R.msel=R.msel===d.v?null:d.v;render()}
 });
 
 (function(){const st=document.createElement('style');st.textContent=`
+.rlb-sets{display:flex;flex-direction:column;gap:12px}.rlb-sets p{margin:0}.rlb-sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.rlb-sp{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}.rlb-sp>div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.rlb-sp .muted{font-size:13px}.rlb-sp .rl-gtile{width:50px;flex:none}.rlb-sp:not(.has) .rl-gtile{opacity:.55}.rlb-sp.has{border-color:color-mix(in srgb,var(--sc) 60%,transparent)}.rlb-sb{max-width:340px}
 .rlb-tabs{display:flex;gap:8px;flex-wrap:wrap}.rlb-tabs .pill{padding:9px 16px;font-size:15px}.rlb-tabs .pill[aria-pressed=true]{background:#ffd23f;color:#1c1604;border-color:#ffd23f}
 .rlb-info,.rlb-g,.rlb-tabs{flex:none}.rlb-info{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.05);box-sizing:border-box}.rlb-info>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;line-height:1.3}.rlb-info>div span{color:#c9c6d8;font-size:14px}.rlb-info>.num{font-size:14px;text-align:right}
 .rlb-g{display:grid;grid-template-columns:170px repeat(4,minmax(0,1fr));gap:7px 8px}.rlb-g.parts{padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
