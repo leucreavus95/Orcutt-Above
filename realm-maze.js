@@ -37,6 +37,24 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
   const stone=A.tiled('#7d8d84','paving',2.6,{flatShading:true}),moss=A.tiled('#64924e','grass',4,{flatShading:true}),floor=A.tiled('#9a927c','paving',4.6),slab=mat('#8d8672',{flatShading:true}),iron=mat('#3a3f48');
   [stone,moss,iron].forEach(A.seeThrough);
 
+  /* The gates: Albert's painted gate (models/realm/maze-gate.webp: twelve pillar stones, the lintel in three pieces, a strip
+     of iron), wrapped on rounded blocks. The bars rise into the lintel and are cut off inside it. */
+  const gate=(()=>{const tex=new THREE.TextureLoader().load('models/realm/maze-gate.webp');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+    const join=L=>{const P=[],N=[],U=[],I=[];for(const g of L){const n=P.length/3;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);U.push(...g.attributes.uv.array);for(const i of g.index.array)I.push(i+n)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g};
+    const cell=(g,x,y,w,h)=>{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,(x+3+u.getX(i)*(w-6))/512,1-(y+3+(1-u.getY(i))*(h-6))/576);return g};
+    // a block with rounded edges
+    const block=(w,h,d,x,y,z,b)=>{const g=new THREE.BoxGeometry(w,h,d,3,3,3),p=g.attributes.position,n=g.attributes.normal,H=[w/2,h/2,d/2],v=new THREE.Vector3();
+      for(let i=0;i<p.count;i++){const q=[p.getX(i),p.getY(i),p.getZ(i)].map((c,a)=>Math.abs(c)>H[a]*.9?c:Math.sign(c)*(H[a]-b)),k=q.map((c,a)=>Math.max(-H[a]+b,Math.min(H[a]-b,c)));v.set(q[0]-k[0],q[1]-k[1],q[2]-k[2]).normalize();
+        p.setXYZ(i,k[0]+v.x*b+x,k[1]+v.y*b+y,k[2]+v.z*b+z);n.setXYZ(i,v.x,v.y,v.z)}return g};
+    const L=[];for(const s of[0,1])for(let i=0;i<6;i++){const n=s*6+i,foot=i===5?.1:0,j=((n*37)%7-3)*.006;L.push(cell(block(.8+foot,.5,.88+foot+j*2,(s?1:-1)*2+j,2.75-i*.5,j,.05),n%4*128,(n>>2)*128,128,128))}
+    for(const[x,w,u,q]of[[-1.72,1.64,0,128],[0,1.8,128,256],[1.72,1.64,384,128]])L.push(cell(block(w,.58,1.06,x,3.28,0,.06),u,384,q,128));
+    const B=[];for(let i=0;i<7;i++){const x=(i-3)*.46;B.push(cell(new THREE.CylinderGeometry(.07,.07,2.9,8).translate(x,1.65,0),0,512,512,64),cell(new THREE.ConeGeometry(.07,.2,8).rotateX(Math.PI).translate(x,.1,0),0,512,128,64))}
+    for(const y of[.55,1.2,1.85,2.5])B.push(cell(new THREE.BoxGeometry(3.3,.13,.17).translate(0,y,0),0,512,512,64));
+    const iron=new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(1.7,1.7,1.7)});iron.userData.key='gatebars';iron.onBeforeCompile=sh=>{sh.vertexShader='varying float vTop;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTop=(modelMatrix*vec4(position,1.)).y;');
+      sh.fragmentShader='varying float vTop;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vTop>3.3)discard;\n#include <map_fragment>')};
+    return{frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(1.75,1.72,1.8)})),iron:A.seeThrough(iron)}})();
+
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
     for(const k in M.rooms){const r=M.rooms[k];MAPS[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='B')Z.home.push([x,y]);if(c==='P')Z.plates.push([x,y]);if(c!=='#')Z.tiles.set(key(r.c*PITCH+x,r.r*PITCH+N-1-y),'BPS'.includes(c)?'.':c)}))}
     // corridors, and the doors in the middle of some
@@ -59,7 +77,8 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     {const[bx,bz]=tile(M.rooms.bridge,3.5,6);for(const s of[-1,1])for(const y of[.6,1])g.add(G(new THREE.BoxGeometry(.06,.06,2.2),mat('#a8895a'),bx+s*1.9,y,bz))}
     // doors
     for(const k in Z.doors){const d=Z.doors[k],p=new THREE.Group();p.position.set(d.x,0,d.z);if(d.h)p.rotation.y=Math.PI/2;
-      if(k==='lock'||k==='mill'||k.startsWith('pk_')){for(let i=0;i<9;i++)p.add(G(new THREE.CylinderGeometry(.08,.08,3,6),iron,-1.8+i*.45,1.5,0));p.add(G(new THREE.BoxGeometry(4,.2,.2),iron,0,2.4,0),G(new THREE.BoxGeometry(4,.2,.2),iron,0,.8,0));if(k==='lock')for(const s of[-1,1])p.add(G(new THREE.BoxGeometry(.6,.8,.3),mat(s<0?'#f2efe2':'#2b2d3a'),s*.6,1.5,.05))}
+      if(k==='lock'||k==='mill'||k.startsWith('pk_')){d.up=1;const f=G(gate.frame,gate.stone,0,0,0),b=G(gate.bars,gate.iron,0,0,0);f.castShadow=f.receiveShadow=b.castShadow=true;f.position.copy(p.position);f.rotation.copy(p.rotation);g.add(f);p.add(b);
+        for(const s of[-1,1])A.solidB(d.x+(d.h?0:s*1.98),d.z+(d.h?s*1.98:0),d.h?.9:.76,d.h?.76:.9,0);if(k==='lock')for(const s of[-1,1]){const q=G(new THREE.CylinderGeometry(.42,.42,.24,20).rotateX(Math.PI/2),mat('#b08a4a'),s*.69,1.55,0),e=G(new THREE.ConeGeometry(.15,.62,6).scale(1,1,.3),mat(s<0?'#fbf7ea':'#1d1a30'),0,0,.14),e2=e.clone();e2.position.z=-.14;q.add(e,e2);p.add(q)}}
       else if(k==='crack')for(const s of[-1,1])p.add(G(new THREE.BoxGeometry(T,3,T),stone,s*T/2,1.5,0),G(new THREE.BoxGeometry(T+.12,.3,T+.12),moss,s*T/2,3,0));
       else{p.add(G(new THREE.BoxGeometry(4,3,.6),mat('#8a86a0',{flatShading:true}),0,1.5,0));for(const s of[-.7,.7])for(const f of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));e.position.set(s,1.9,f*.32);p.add(e)}}
       g.add(p);d.g=p}
@@ -162,7 +181,7 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};
     const k=roomAt(me.x,me.z);if(k&&k!==Z.room){Z.room=k;if(act('see',k).ok)s.seen[k]=1;say(M.rooms[k].n,1600);if(k==='loft')hud();if(k==='mill'&&!s.mill&&M.verses.some((v,i)=>s['v'+i])){Z.notes=true;hud()}}
     if(k&&k!=='mill'&&Z.inMill&&Z.notes){Z.notes=false;hud()}if(k)Z.inMill=k==='mill';
     if(k&&k!=='blocks'&&Z.inBlocks&&!s.free_white)resetStones();if(k)Z.inBlocks=k==='blocks';
-    for(const n in Z.doors){const d=Z.doors[n];d.y=(d.y||0)+((d.o?-3.4:0)-(d.y||0))*Math.min(1,dt*2.5);d.g.position.y=d.y}
+    for(const n in Z.doors){const d=Z.doors[n];d.y=(d.y||0)+((d.o?(d.up?2.5:-3.4):0)-(d.y||0))*Math.min(1,dt*2.5);d.g.position.y=d.y}
     Z.roofs[0].visible=!s.seen.loft&&!(roomAt(me.x,me.z)===null&&me.x<X0+(M.rooms.loft.c*PITCH+N)*T&&me.x>X0+M.rooms.loft.c*PITCH*T&&-me.z>(M.rooms.bridge.r*PITCH+N)*T);Z.roofs[1].visible=!s.crack;for(const n of['hidden','loft'])Z.props['c_'+n].visible=!Z.roofs[n==='loft'?0:1].visible;
     const P=Z.props;P.fire.userData.f.scale.y=1+Math.sin(now*.02)*.2;P.fire.userData.f.material.color.set(s.fire?'#ffb04a':'#8a6a5a');for(const n of['white','black']){const q=P[n].userData.k;q.rotation.y=now*.002;q.position.y=1.3+Math.sin(now*.003)*.12}
     Z.birds.forEach((b,i)=>{const w=b.a0+s.owl[i]*Math.PI/2,d=w-b.h.rotation.y;b.h.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*7)});
