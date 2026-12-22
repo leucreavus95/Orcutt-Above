@@ -758,7 +758,7 @@ function crName(id,lv){const h=RL_H[id];if(!h)return'';const ev=h.ev||[h.n];retu
 /* ---------- portraits and battle sprites ---------- */
 function crFit(box,asp,pad){let[x0,y0,x1,y1]=box;x0-=pad;x1+=pad;y0-=pad;y1+=3;let w=x1-x0,h=y1-y0;
   if(w/h>asp){const nh=w/asp;y0-=nh-h;h=nh}else{const nw=h*asp;x0-=(nw-w)/2;w=nw}return[x0,y0,w,h].map(cf)}
-function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';const o=opt||{},E=RL_EL[h.el];
+function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';const o=opt||{},E=rlBackdrop(h);
   const lv=o.lv!=null?o.lv:(o.stage!=null?[1,CR_EVO[0],CR_EVO[1]][o.stage]:crLv(id)),s=crStage(lv),c=crGet(id,s);if(!c)return'';
   const[x,y,w,hh]=crFit(c.box,200/220,10),u='cp'+id+s;
   const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${cf(x+m[0]*w)}" cy="${cf(y+m[1]*hh)}" r="${cf(m[2]*w/150)}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
@@ -831,7 +831,7 @@ rlHeroUnit=function(p,id,stats){const u=_rlHeroUnit(p,id,stats);u.name=crName(id
 
 /* ---------- evolution UI ---------- */
 function crEvoPath(id,lv){const h=RL_H[id];if(!h||!h.ev)return'';const s=crStage(lv),at=[1,CR_EVO[0],CR_EVO[1]];
-  return`<div class="cr-evo" aria-label="Evolution path">${[0,1,2].map(i=>`${i?'<span class="arr" aria-hidden="true">→</span>':''}<div class="cr-evs${i>s?' lock':''}"><div class="rl-pframe r${h.r}">${rlHeroSVG(id,{stage:i,motes:false,full:true})}</div><span><b>${esc(h.ev[i])}</b><br><span class="muted">${i===0?'Base form':i<=s?'Evolved':'Evolves at Lv '+at[i]}</span></span></div>`).join('')}</div>`}
+  return`<div class="cr-evo" aria-label="Evolution path">${[0,1,2].map(i=>`${i?'<span class="arr" aria-hidden="true">→</span>':''}<div class="cr-evs${i>s?' lock':''}"><div class="rl-pframe r${h.r}">${rlHeroSVG(id,{stage:i,motes:false})}</div><span><b>${esc(h.ev[i])}</b><br><span class="muted">${i===0?'Base form':i<=s?'Evolved':'Evolves at Lv '+at[i]}</span></span></div>`).join('')}</div>`}
 function crEvoBlock(r){const p=typeof P_==='function'?P_():null;if(!p||!r||!r.ups)return'';
   const ev=Object.keys(r.ups).filter(id=>{const m=p.heroes[id];return m&&r.ups[id]&&crStage(m.lv-r.ups[id])<crStage(m.lv)});
   return ev.map(id=>{const m=p.heroes[id],a=m.lv-r.ups[id];return`<div class="cr-evolve"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{lv:a,motes:false,full:true})}</div><span class="arr" style="font-size:22px">→</span><div class="rl-pframe r${RL_H[id].r} new live">${rlHeroSVG(id,{lv:m.lv,full:true})}</div></div><p class="good" style="text-align:center"><b>${esc(crName(id,a))} evolved into ${esc(crName(id,m.lv))}!</b></p>`}).join('')}

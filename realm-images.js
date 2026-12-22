@@ -347,9 +347,9 @@ const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell']
     return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,lv))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`};
   const lvOf=(id,o)=>o.lv!=null?o.lv:(o.stage!=null?[1,CR_EVO[0],CR_EVO[1]][o.stage]:crLv(id));
   const oldPort=rlHeroSVG,oldBody=rlHeroBody;
-  // card portrait: element backdrop, figure shown head to knees
+  // card portrait: rarity backdrop, figure shown head to knees
   rlHeroSVG=function(id,opt){const A=RL_ART[id];if(!A)return oldPort(id,opt);
-    const o=opt||{},h=RL_H[id],E=RL_EL[h.el],lv=lvOf(id,o),s=crStage(lv),F=A.f[s],u='ra'+id+s;
+    const o=opt||{},h=RL_H[id],E=rlBackdrop(h),lv=lvOf(id,o),s=crStage(lv),F=A.f[s],u='ra'+id+s;
     // champions with a 3D model: a picture of the model, his face on small cards (straight on, eyes on one line, heads one size) and the whole figure with full:true
     if(RL_CARD3D.has(id))return card(id,o,lv,E,u,`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?2" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`);
     // zoom to head-to-knees, but never wider than the card, and centre the whole picture
@@ -506,11 +506,11 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
 /* ---------- painted battle backgrounds ----------
    Add art/bg-<kind>.webp and list it here. Kinds: wind, fire, water,
    light, dark, snow, arena, archive. Any kind not listed keeps its drawing.
-   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses), 16:9,
+   These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses; the Archive is a modelled library), 16:9,
    with the back edge of the floor a little above the middle, where the back row stands. */
 // each: [sky, far ground, floor], the colours shown until its picture has loaded
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
-  snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#2c3560','#5a3a28','#26345e']};
+  snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
   return`<div class="rl-bgart" style="background-image:url('art/bg-${kind}.webp'),linear-gradient(${f[0]} 20%,${f[1]} 42%,${f[2]} 48%)" aria-hidden="true"></div>`};
   const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-size:cover;background-position:center}

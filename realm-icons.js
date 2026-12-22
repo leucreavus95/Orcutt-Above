@@ -105,3 +105,22 @@ function rlSkIcon(id,lv,i){const H=RL_H[id],s=H&&H.sk[i];if(!s||s.pas)return'';
 .rl-skic svg{width:64%;height:64%;overflow:visible;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rl-skic svg .sh{stroke:rgba(0,0,0,.4);stroke-width:3.6;transform:translate(.4px,.9px)}
 .rl-skic .ult{position:absolute;inset:-1px;border-radius:12px;box-shadow:inset 0 0 0 2px #ffd60a;opacity:.85;pointer-events:none}`;document.head.appendChild(st)})();
+
+/* ================================================================
+   GEAR ICONS on a 48×48 grid, one per gear type. Four tones come from
+   CSS: g1 light, g2 middle, g3 dark, g4 trim, so the same drawing works
+   as a faded outline (empty place) or in its set's colour (worn).
+   ================================================================ */
+const RL_GEARART={
+  Weapon:'<path class="g2" d="M38 5l5 0 0 5L20.500 32.500l-5-5z"/><path class="g1" d="M38 5l5 0L18 30l-2.500-2.500z"/><path class="g4" d="M9.500 24.500l3-3 14 14-3 3-4.500-3-6.500-6.500z"/><path class="g3" d="M14.500 29.500l4 4-7.500 7.500-4-4z"/><circle class="g4" cx="8" cy="40" r="3.800"/>',
+  Helm:'<path class="g2" d="M24 5c-10 0-16 7-16 17v12l7 8h4V29l-6-4v-4l11 3 11-3v4l-6 4v13h4l7-8V22C40 12 34 5 24 5z"/><path class="g1" d="M24 5C14 5 8 12 8 22v12l3 3.400V23c0-9 5-15 13-16z"/><path class="g4" d="M22 3h4v22l-2 5-2-5z"/><path class="g3" d="M13 21l9 2.400V27l-3 2-6-4zM35 21l-9 2.400V27l3 2 6-4z"/>',
+  Chest:'<path class="g2" d="M15 6l4 4c3 2.500 7 2.500 10 0l4-4 9 5-2 11-5 1v16c-6 5-16 5-22 0V23l-5-1L6 11z"/><path class="g1" d="M15 6L6 11l2 11 5 1v16c2 1.700 5 2.900 8 3.400V24c-4-3-6-8-6-18z"/><path class="g3" d="M23 14h2v28.500h-2zM14 31h20v2.500H14z"/><path class="g4" d="M15 6l4 4c3 2.500 7 2.500 10 0l4-4 2.500 1.400-4.500 5c-4 3.400-10 3.400-14 0l-4.500-5z"/>',
+  Gloves:'<path class="g2" d="M12 20c0-4 3-5 5-3l1-8c.4-3 4.600-3 5 0l.4 5 .6-7c.4-3 4.600-3 5 0l.4 8 1.200-6c.8-3 4.800-2 4.600 1L34 24l-3 7H16z"/><path class="g1" d="M12 20c0-4 3-5 5-3l1-8c.2-1.500 1.400-2.300 2.600-2.200L20 22l1 9h-5z"/><path class="g3" d="M18 21h14l-.6 2.400H18.400z"/><path class="g4" d="M14 31h19v3.500H14z"/><path class="g2" d="M15 34.500h17l3 9c-6 2.500-17 2.500-23 0z"/><path class="g1" d="M15 34.500h5l-2 10c-2.200-.2-4.300-.6-6-1z"/>',
+  Legs:'<path class="g2" d="M12 6h24l3 34-10 3-3.500-22h-3L19 43 9 40z"/><path class="g1" d="M12 6h6l-3 36L9 40z"/><path class="g4" d="M12 5h24l.6 5.500H11.400z"/><path class="g3" d="M10.600 24l9.800 1-.6 4.500-9.600-1zM37.400 24l-9.800 1 .6 4.500 9.600-1zM22.500 5h3v5.500h-3z"/>',
+  Boots:'<path class="g2" d="M13 5h15l-1 19c1 4 13 5 15 12v5H12c-1-12 2-20 1-36z"/><path class="g1" d="M13 5h5c0 14-3 22-2 33h-4c-1-10 2-17 1-33z"/><path class="g4" d="M12 4h17l-.4 6H12.600z"/><path class="g3" d="M11.500 39H42v5H11.500zM14 19l13 .5-.2 2.500-13-.5z"/>',
+  Necklace:'<path class="g2" d="M6 5c2 13 8 20 18 22 10-2 16-9 18-22l-3.500-.5C36.600 15.500 32 21.500 24 23.500 16 21.500 11.400 15.500 9.500 4.500z"/><path class="g4" d="M24 22l10 9-10 14-10-14z"/><path class="g1" d="M24 25.500L30 31h-12z"/><path class="g3" d="M18 31h12l-6 9.500z"/><path class="g1" d="M18 31h6v9.500z" opacity=".5"/>',
+  Belt:'<path class="g2" d="M3 18c14 4 28 4 42 0v13c-14 4-28 4-42 0z"/><path class="g1" d="M3 18c14 4 28 4 42 0v3.500c-14 4-28 4-42 0z"/><path class="g3" d="M8 26a1.600 1.600 0 1 0 .1 0zM40 26a1.600 1.600 0 1 0 .1 0z"/><path class="g4" d="M15 14h18v22H15z"/><path class="g3" d="M19 18.500h10v13H19z"/><path class="g1" d="M22.500 23.500H34v3H22.500z"/>',
+  Earring:'<path class="g2" d="M24 3a8 8 0 0 0-7.500 11l3-1A5 5 0 1 1 25.500 16v3h-3v-3h-1.500v6h6v-3.600A8 8 0 0 0 24 3z"/><path class="g4" d="M18 21h12l3 5H15z"/><path class="g2" d="M15 26h18c3 9-3 19-9 19s-12-10-9-19z"/><path class="g1" d="M15 26h8c-3 6-2.500 13 0 18.800C17.500 44 12.200 34.400 15 26z"/><path class="g3" d="M28 30c1.600 3 .8 7.500-2 10.500 4-1.500 5.600-6.500 4-10.500z"/>',
+  Ring:'<path class="g2" d="M24 17a14.500 14.500 0 1 0 .01 0zm0 5a9.500 9.500 0 1 1-.01 0z" fill-rule="evenodd"/><path class="g1" d="M24 17A14.500 14.500 0 0 0 13 41l3.600-3.400A9.500 9.500 0 0 1 24 22z"/><path class="g4" d="M16 5h16l5 6-13 13L11 11z"/><path class="g1" d="M16 5h8l-4 6h-9z"/><path class="g3" d="M28 11h9L24 24z"/>'
+};
+const rlGearIcon=s=>`<svg class="rl-gi" viewBox="0 0 48 48" aria-hidden="true">${RL_GEARART[RL_SLOTS[s].n]||''}</svg>`;
