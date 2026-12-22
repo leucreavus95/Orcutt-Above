@@ -214,7 +214,7 @@ async function inkSpit(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=
   await rlbDelay(fly*1000);const splat=n=>gooDrops({x:b.x,y:b.y},n,m,.7,C);splat(9);inkStick(q,8,C);rlbShake(true);fxLater(.1,()=>{splat(6);inkStick(q,4,C)});fxLater(.18,()=>gooPuddle(q,.5*m,C,1.9));await rlbDelay(70);return true}
 // Blot Out: both nibs stab the floor and write; the ink runs to the target, climbs up around it and closes over it
 async function inkBlot(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=foeCol(FOE_INK,u,'d'),lead=.5;if(!q||!a)return false;const m=q.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
-  const h=fxHand(u.uid,d,true)||a,s={x:h.x,y:Math.min(h.y,a.y+.3*a.m)},dx=q.x-s.x,dy=(q.y-s.y)/FX_FLAT,far=Math.hypot(dx,dy)||1,ex=dx/far,ey=dy/far,go=.5;rlbShake(false);gooDrops(s,6,a.m,.5,C);gooPuddle(s,.24*a.m,C,1.5);
+  const s=fxAt(a,d,.45,0),dx=q.x-s.x,dy=(q.y-s.y)/FX_FLAT,far=Math.hypot(dx,dy)||1,ex=dx/far,ey=dy/far,go=.5;rlbShake(false);gooDrops(s,6,a.m,.5,C);gooPuddle(s,.24*a.m,C,1.5);
   // two lines of handwriting over the floor
   for(const g of[1,-1])fxAdd(1.7,0,(c,k,dt,t)=>{const N=90,U=Math.min(1,t/go);c.globalAlpha=Math.min(1,(1.7-t)*3);c.lineCap='round';c.strokeStyle=C[0];const at=z=>{const w=Math.sin(Math.PI*z),l=.15*m*w,h=z*far/m*8,o=g*(.12+.26*w)*m+l*Math.cos(h),b=l*Math.sin(h)*1.2;return{x:s.x+(q.x-s.x)*z-ex*b-ey*o,y:s.y+(q.y-s.y)*z+(ex*o-ey*b)*FX_FLAT}};
     let p=at(0);for(let i=1;i<=N*U;i++){const n=at(i/N);c.lineWidth=(.05+.03*Math.sin(i*.6))*m;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(n.x,n.y);c.stroke();p=n}},null,true);
