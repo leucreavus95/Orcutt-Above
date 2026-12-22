@@ -55,11 +55,11 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220434';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220434';
-import {makeMaze} from './realm-maze.js?v=202612220434';
-import {makeMap} from './realm-map.js?v=202612220434';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220434';
+import {kindOf,depth} from './realm-campart.js?v=202612220437';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220437';
+import {makeMaze} from './realm-maze.js?v=202612220437';
+import {makeMap} from './realm-map.js?v=202612220437';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220437';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -364,7 +364,7 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   wolf:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pounce','howl','hit','down'],ready:1,pace:[1.5,.177]},
   drake:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','whip','breath','hit','down'],ready:1,pace:[1.46,.233]},
   // the specter floats, so no steps to match: both clips play near their own speed
-  specter:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','touch','wail','hit','down'],ready:1,pace:[1,.21]},
+  specter:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','touch','grasp','hit','down'],ready:1,pace:[1,.21]},
   wisp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','flicker','glow','hit','down'],ready:1,pace:[1,.21]},
   owl:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','storm','cyclone','hit','down','sleep'],ready:1,pace:[1,.21]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
