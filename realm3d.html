@@ -61,19 +61,19 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221248';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221248';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221248';
-import {foeSkin} from './realm-foeskin.js?v=202612221248';
-import {makeMaze} from './realm-maze.js?v=202612221248';
-import {makeMap} from './realm-map.js?v=202612221248';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221248';
-import {makeMood} from './realm-mood.js?v=202612221248';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221248';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221248';
-import {makeRide} from './realm-ride.js?v=202612221248';
-import {makeFriends} from './realm-friends.js?v=202612221248';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221248';
+import {kindOf,depth} from './realm-campart.js?v=202612221253';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221253';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221253';
+import {foeSkin} from './realm-foeskin.js?v=202612221253';
+import {makeMaze} from './realm-maze.js?v=202612221253';
+import {makeMap} from './realm-map.js?v=202612221253';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221253';
+import {makeMood} from './realm-mood.js?v=202612221253';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221253';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221253';
+import {makeRide} from './realm-ride.js?v=202612221253';
+import {makeFriends} from './realm-friends.js?v=202612221253';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612221253';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -466,7 +466,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221248').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221253').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1030,10 +1030,10 @@ function airPose(M,dt){if(AIR.M!==M){AIR.M=M;AIR.b={};M.piv.traverse(o=>{if(o.is
     airQ.setFromAxisAngle(airV.fromArray(ax).applyQuaternion(airW.clone().invert()),w*k);b.quaternion.premultiply(airQ)};
   turn('LeftUpLeg',side,-.95);turn('LeftLeg',side,1.25);turn('RightUpLeg',side,-.3);turn('RightLeg',side,.95);
   turn('LeftArm',fwd,.75);turn('RightArm',fwd,-.75);turn('Spine',side,.12)}
-/* emotes (realm-emotes.js), over everything else the body does */
+/* emotes (realm-emotes.js), over everything else the body does. The student turns to the camera, to see their own face */
 let emo=null,emoM=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
 const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,play(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,was=emo.on;emo.play(e,moving);if(friends&&(!moving||emo.on&&emo.on!==was))friends.emote(e,me)}});
-function emoStep(M,dt,moving){if(emo&&emoM===M){if(still())emo.stop();emo.step(dt,moving)}}
+function emoStep(M,dt,moving){if(emo&&emoM===M){if(still())emo.stop();if(emo.on&&emo.t<.7&&!moving){const w=camYaw-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moving)}}
 function step(dt,now){
   // movement, relative to the camera
   let ix=(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=(down('up')?1:0)-(down('down')?1:0)-stick.y;
