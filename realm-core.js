@@ -170,7 +170,9 @@ function rlHeroUnit(p,id,stats){const h=p?p.heroes[id]:null,H=RL_H[id];return{ki
 function rlBattle(allies,waves,opt){
   const B={side:[[],[]],waves,wave:0,turn:0,log:[],status:'go',uid:1,opt:opt||{}};
   const mk=(d,side)=>{const s=d.stats,u={...d,uid:B.uid++,side,maxHp:s.hp,hp:s.hp,atb:0,cds:[0,0,0],fx:[],alive:true,shield:0,revived:false};
-    u.pas=(d.sk.find(k=>k.pas)||{});if(u.pas.pas==='firstStrike')u.atb=50;if(u.pas.pas==='lifesteal')u.stats={...s,steal:(s.steal||0)+u.pas.v};rlSetStart(u);return u};
+    u.pas=(d.sk.find(k=>k.pas)||{});if(u.pas.pas==='firstStrike')u.atb=50;if(u.pas.pas==='lifesteal')u.stats={...s,steal:(s.steal||0)+u.pas.v};rlSetStart(u);
+    // a pack caught by a fire barrel starts hurt and burning
+    if(side&&d.hp0!=null)u.hp=Math.max(1,Math.round(u.maxHp*d.hp0));if(d.fx0)for(const[k,t]of d.fx0)u.fx.push({k,t});return u};
   const lead=(units)=>{const L=units[0]&&units[0].kind==='hero'&&RL_H[units[0].id].ld;if(!L)return;units.forEach(u=>{const s=u.stats={...u.stats};if(L.s==='hp'){s.hp=Math.round(s.hp*(1+L.v/100));u.maxHp=u.hp=s.hp}else if(L.s==='atk'||L.s==='def')s[L.s]=Math.round(s[L.s]*(1+L.v/100));else if(L.s==='spd')s.spd=Math.round(s.spd*(1+L.v/100));else s[L.s]+=L.v})};
   B.side[0]=allies.map(d=>mk(d,0));lead(B.side[0]);
   // hp0: the share of health a creature brings from its last fight (labyrinths)
