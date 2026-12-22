@@ -181,12 +181,18 @@ const RL_HARD={
  'd7/0':2.49,'d7/1':2.81,'d7/2':2.93,'d7/3':2.28,
  'd6/store':3.58,'d6/guard':2.50,'d6/blue':2.36,'d6/cut':2.40,'d6/gate':2.89,'d6/warden':1.93,
  'd8':2.57,
- 's0/0':3.28,'s0/1':3.87,'s0/2':3.07,
- 's1/0':3.51,'s1/1':2.04,'s1/2':2.00,
- 's4/0':2.52,'s4/1':2.77,'s4/2':2.79,
- 's7/0':1.91,'s7/1':2.38,'s7/2':2.57,'s7/3':1.58,
- 's6/store':2.90,'s6/guard':2.55,'s6/blue':1.51,'s6/cut':1.58,'s6/gate':2.28,'s6/warden':2.09,
- 's8':2.25};
+ 's0/0':3.45,'s0/1':4.18,'s0/2':3.34,
+ 's1/0':3.79,'s1/1':2.23,'s1/2':2.18,
+ 's4/0':2.76,'s4/1':3.04,'s4/2':3.06,
+ 's7/0':2.24,'s7/1':2.67,'s7/2':2.81,'s7/3':1.76,
+ 's6/store':3.20,'s6/guard':2.88,'s6/blue':1.69,'s6/cut':1.77,'s6/gate':2.57,'s6/warden':2.37,
+ 's8':2.58,
+ 'a0/0':3.77,'a0/1':3.82,'a0/2':3.16,
+ 'a1/0':4.01,'a1/1':2.05,'a1/2':3.39,
+ 'a4/0':2.69,'a4/1':2.93,'a4/2':2.18,
+ 'a7/0':3.59,'a7/1':1.87,'a7/2':2.03,'a7/3':2.98,
+ 'a9/store':3.47,'a9/guard':2.95,'a9/blue':1.54,'a9/cut':1.90,'a9/gate':3.35,'a9/warden':1.70,
+ 'a8':2.54};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
@@ -195,7 +201,7 @@ const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
 const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
 // wandering monsters, by level: [level, strength], a straight line between two points
-const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[27,2.75],[28,2.4],[33,2]];
+const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[27,2.75],[28,2.5],[33,2.45],[36,2.7],[45,2.4]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
 // a monster met on the road, and the ones that join it
 function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
@@ -506,6 +512,12 @@ function rlFinish(p,ctx,won,team){
 const RL_TIERS=[{n:'Bronze',min:0,c:'#b9774a'},{n:'Silver',min:1100,c:'#c9ccd6'},{n:'Gold',min:1250,c:'#ffd60a'},{n:'Platinum',min:1400,c:'#6fe3d6'},{n:'Diamond',min:1600,c:'#7ab8ff'},{n:'Legend',min:1850,c:'#ff8a1f'}];
 const rlTier=r=>{let t=RL_TIERS[0];for(const x of RL_TIERS)if(r>=x.min)t=x;return t};
 function rlArena(sid){if(!state.arena)state.arena={};if(!state.arena[sid])state.arena[sid]={r:1000,w:0,l:0,def:null,log:[],day:'',used:0};return state.arena[sid]}
+// who a record belongs to, and whether two students meet in the arena: the same class, a linked one, or every class if the teacher said so.
+// A student only has their own class's students, so someone from a linked class is known by the name on their arena record
+const rlArenaName=id=>S(id)?S(id).name:state.arena&&state.arena[id]&&state.arena[id].n||'Someone';
+function rlArenaMeets(s,id){const o=S(id);if(!o)return!!(state.arena[id].n&&state.arena[id].isle===rlHmIsle(s.classId));return rlCfg().arenaScope==='all'||o.classId===s.classId||rlHmIsle(o.classId)===rlHmIsle(s.classId)}
+const rlArenaFar=(s,id)=>S(id)?S(id).classId!==s.classId:true;
+function rlArenaSign(s){const a=rlArena(s.id),isle=rlHmIsle(s.classId);if(a.def&&(a.isle!==isle||a.n!==s.name)){a.isle=isle;a.n=s.name;save()}}
 function rlSnapshot(p,ids){return{t:Date.now(),sq:1,u:ids.filter(id=>p.heroes[id]).map(id=>{const h=p.heroes[id],s=rlHeroStats(p,id);delete s.sets;delete s.cnt;return{id,lv:h.lv,st:h.st,sk:h.sk.slice(),s}})}}
 function rlBots(){const r=rlSeed('bots'+rlWeek()),ids=RL_HEROES.map(h=>h.id);return[[850,'Archive Cadet',3],[1000,'Page Warden',8],[1150,'Ink Knight',16],[1350,'Grand Scribe',26],[1600,'Keeper of Tomes',38]].map(([rt,n,lv],i)=>{const left=ids.slice(),team=[0,1,2,3].map(()=>left.splice(Math.floor(r()*left.length),1)[0]);return{bot:1,id:'bot'+i,name:n,r:rt,def:{u:team.map(id=>{const s=rlBaseStats(id,lv,RL_H[id].r);const k=1+lv/90;return{id,lv,st:RL_H[id].r,sk:[2,2,2],s:{...s,hp:Math.round(s.hp*k),atk:rlR1(s.atk*k),def:rlR1(s.def*k)}}})}}})}
 const rlExpect=(a,b)=>1/(1+Math.pow(10,(b-a)/400));

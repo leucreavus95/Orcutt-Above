@@ -112,7 +112,7 @@ const RL_FROZEN=[
   {at:()=>rlOff('s3',[-9,6]),n:'at the cache',t:['Dear Jory,','if you ever come back this way,','knock three times,','and then once more,','so that I know it is you.'],end:'Jory? Our Jory? We should tell Sanna.'}];
 const RL_PATROL=[['oda','stick'],['tove','drag'],['emil','small'],['rasmus','one']],RL_WALKS={stick:'a hole next to every step',drag:'a long line between the steps',small:'very small steps, close together',one:'one deep boot and one light one'};
 const RL_CLIMB=[   // where each climber waits, in map units, and where the wrong trail from the climber before ends; 0 starts beside Bruni's flag
-  {at:[856,-184],lie:[944,-264]},{at:[916,-244],lie:[812,-116]},{at:[972,-296],lie:[964,-240]},{at:[1044,-308],lie:[1032,-240]}],RL_FLAG=[936,-192];
+  {at:[856,-184],lie:[944,-264]},{at:[916,-244],lie:[812,-116]},{at:[972,-296],lie:[964,-240]},{at:[1044,-308],lie:[1032,-240]}],RL_FLAG=[940,-226];
 const RL_PATROLSAY=[null,
   [['oda','You found me! I sat down, and then I couldn’t think of a reason to get up. That is the cold, isn’t it?'],['oda','Tove went on ahead. She hurt her knee, so she pulls one leg behind her. There should be a line in the snow, all the way along.']],
   [['tove','Oda’s fire! I can see it from here now. I am staying right beside this one until I have knees again.'],['tove','Emil was with me until the big rock. You can’t miss his tracks. He has the smallest feet of all of us, and he never takes a long step.']],

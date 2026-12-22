@@ -111,7 +111,7 @@ function turnHead(F,idle,dt){const H=F.head;if(!H)return;F.lookW=(F.lookW||0)+((
 function moveInfo(F,name){if(F.tripo){const m=F.tripo[name]||{};return{a:0,b:m.end||1.5,hit:m.beat||.6}}
   const C=CLIPS[F.ch],u=C.use[name],sp=(C.speed||{})[name]||1;return{a:u[0],b:u[1],hit:u[0]+(u[1]-u[0])*(C.beat[name]||0),sp}}
 // play a skill so its strike lands `lead` seconds from now: the wind-up starts as late as it has to, a little faster than in the arena
-function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));
+function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));if(window.rlSfxMove)rlSfxMove(F.unit.id.slice(4),k,lead);
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
 function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,then:name==='down'?null:'idle'});F.rate=1.5;

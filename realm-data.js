@@ -161,7 +161,7 @@ const RL_REG={
  l:{n:'Lumen Spires',el:'light',lv:'19–24',req:['e8','t8'],pool:[['wisp','light'],['owl','light'],['golem','light'],['specter','light'],['drake','light']],tint:'#8a7420',d:'Crystal towers that bend sunlight into song.'},
  d:{n:'Hollowmere',el:'dark',lv:'19–24',req:['e8','t8'],pool:[['specter','dark'],['inkling','dark'],['wolf','dark'],['imp','dark'],['owl','dark']],tint:'#3a1f6b',d:'A misty bog where the Blank first seeped in.'},
  s:{n:'Frostfall Heights',el:'water',lv:'28–34',req:['l8','d8'],pool:[['golem','water'],['wolf','water'],['owl','light'],['drake','water'],['specter','light'],['wisp','water']],tint:'#8fb0c8',d:'Snowfields so quiet that lost words freeze in the air.'},
- a:{n:'The Grand Archive',el:'light',lv:'31–45',req:['s8'],pool:[['papergolem','light'],['papergolem','dark'],['inkling','dark'],['drake','fire'],['wisp','water'],['golem','wind'],['specter','light']],tint:'#5a4a3a',d:'The great library at the heart of the Realm.'}
+ a:{n:'The Grand Archive',el:'light',lv:'34–45',req:['s8'],pool:[['papergolem','light'],['papergolem','dark'],['inkling','dark'],['drake','fire'],['wisp','water'],['golem','wind'],['specter','light']],tint:'#5a4a3a',d:'The great library at the heart of the Realm.'}
 };
 const rlNode=(id,n,x,y,t,o)=>Object.assign({id,n,x,y,t,reg:id[0]},o||{});
 const RL_NODES=[
@@ -189,10 +189,10 @@ const RL_NODES=[
  rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1130,-70,'battle',{lv:30}),
  rlNode('s5','Aurora Shrine',850,-110,'shrine',{buff:['defP',3]}),rlNode('s6','Glacier Vault',1000,-210,'dungeon'),rlNode('s7','Howling Ridge',1230,-160,'elite',{lv:32}),
  rlNode('s8','Frostfang the Snowbound',1130,-290,'boss',{lv:34,boss:['drake','water','Frostfang the Snowbound']}),
- rlNode('a0','Archive Steps',1000,830,'battle',{lv:31}),rlNode('a1','Hall of Records',890,700,'battle',{lv:33}),rlNode('a2','Scriptorium',1110,700,'town'),
- rlNode('a3','Vault of Lost Pages',1000,600,'chest',{loot:{gems:200,gold:20000,gear:'legendary'}}),rlNode('a4','Index Corridors',880,520,'battle',{lv:36}),
+ rlNode('a0','Archive Steps',1000,830,'battle',{lv:34}),rlNode('a1','Hall of Records',890,700,'battle',{lv:36}),rlNode('a2','Scriptorium',1110,700,'town'),
+ rlNode('a3','Vault of Lost Pages',1000,600,'chest',{loot:{gems:200,gold:20000,gear:'legendary'}}),rlNode('a4','Index Corridors',880,520,'battle',{lv:38}),
  rlNode('a5','Great Shrine',1120,520,'shrine',{buff:['hpP',3]}),rlNode('a6','Tower of Trials',1000,420,'tower'),rlNode('a7',"Librarian's Sentinel",900,340,'elite',{lv:41}),
- rlNode('a8','The Blank',1090,320,'boss',{lv:45,boss:['papergolem','dark','The Blank']}),
+ rlNode('a8','The Blank',1090,320,'boss',{lv:45,boss:['papergolem','dark','The Blank']}),rlNode('a9','The Unwritten Wing',1230,440,'dungeon'),
 ];
 const RL_N=Object.fromEntries(RL_NODES.map(n=>[n.id,n]));
 const RL_EDGES=[
@@ -206,7 +206,7 @@ const RL_EDGES=[
  ['s0','s1'],['s0','s2'],['s0','s5'],['s1','s2'],['s1','s3'],['s1','s4'],['s2','s5'],['s2','s6'],['s4','s6'],['s4','s7'],['s6','s8'],['s7','s8'],
  ['d7','s0'],['l8','s3'],
  ['l3','a2'],['d7','a1'],
- ['a0','a1'],['a0','a2'],['a1','a3'],['a2','a3'],['a3','a4'],['a3','a5'],['a4','a7'],['a3','a6'],['a6','a8'],['a7','a8'],['a5','a8'],
+ ['a0','a1'],['a0','a2'],['a1','a3'],['a2','a3'],['a3','a4'],['a3','a5'],['a4','a7'],['a3','a6'],['a6','a8'],['a7','a8'],['a5','a8'],['a5','a9'],['a9','a8'],
 ];
 const RL_DUNGEON={g6:{el:'wind',sets:['swift','focus','vigor']},e6:{el:'fire',sets:['fury','blade','vampire']},t6:{el:'water',sets:['guard','endure','vigor']},l6:{el:'light',sets:['swift','blade','guard']},d6:{el:'dark',sets:['vampire','fury','focus']},s6:{el:'water',sets:['endure','focus','blade']}};
 const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',lv:22},{n:'Floor IV',lv:32},{n:'Floor V',lv:42}];
@@ -214,7 +214,6 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 /* ---------- quests ---------- */
 const RL_QUESTS=[
  {id:'q16',at:'a2',n:'Climb the Tower',d:'Reach floor 10 of the Tower of Trials.',goal:{t:'tower',n:10},rw:{gems:250,find:['a',6]}},
- {id:'q17',at:'a2',n:'The Last Page',d:'Face the Blank and restore the Archive.',goal:{t:'win',node:'a8',n:1},rw:{gems:600,core:['a',3]}},
 ];
 const RL_DAILY=[
  {id:'dw',n:'Win 3 battles',goal:{t:'winAny',n:3},rw:{gems:20}},
