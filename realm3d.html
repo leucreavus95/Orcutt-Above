@@ -59,18 +59,19 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612221301';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612221301';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612221301';
-import {foeSkin} from './realm-foeskin.js?v=202612221301';
-import {makeMaze} from './realm-maze.js?v=202612221301';
-import {makeMap} from './realm-map.js?v=202612221301';
-import {makeLife,lightWindows} from './realm-life.js?v=202612221301';
-import {makeMood} from './realm-mood.js?v=202612221301';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221301';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221301';
-import {makeRide} from './realm-ride.js?v=202612221301';
-import {makeFriends} from './realm-friends.js?v=202612221301';
+import {kindOf,depth} from './realm-campart.js?v=202612221329';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612221329';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612221329';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612221329';
+import {foeSkin} from './realm-foeskin.js?v=202612221329';
+import {makeMaze} from './realm-maze.js?v=202612221329';
+import {makeMap} from './realm-map.js?v=202612221329';
+import {makeLife,lightWindows} from './realm-life.js?v=202612221329';
+import {makeMood} from './realm-mood.js?v=202612221329';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612221329';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612221329';
+import {makeRide} from './realm-ride.js?v=202612221329';
+import {makeFriends} from './realm-friends.js?v=202612221329';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -137,7 +138,7 @@ const campDepth=(c,x,z)=>{const dx=x-c.x,dz=z-c.z,q=Math.cos(c.rot),s=Math.sin(c
 let camps=null,maze=null;
 // every house of every village
 
-const inVillage=(x,z,pad)=>VILLAGE.some(q=>Math.hypot(q.x-x,q.z-z)<30&&boxGap(q,x,z)<1.6+(pad||0)||q.walk.some((w,i)=>i&&segDist(x,z,...q.walk[i-1],...w)<2+(pad||0)));
+const inVillage=(x,z,pad)=>VILLAGE.some(q=>Math.hypot(q.x-x,q.z-z)<30&&boxGap(q,x,z)<1.6+(pad||0)||q.walk.some((w,i)=>i&&segDist(x,z,...q.walk[i-1],...w)<2+(pad||0)))||Object.keys(MARKS).some(r=>MARKS[r]&&Math.hypot(MARKS[r][0]-x,MARKS[r][1]-z)<SIZE['lm-'+r].R+1.4+(pad||0));   // and round a great landmark
 function roadDist(x,z){let m=1e9;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<m)m=d}return m}
 function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return lerp(-3,-.4,l/.35);
   const r=regAt(mx,my)||'g',amp=HILL[r]||1,n=vnoise(x*.035,z*.035)*.7+vnoise(x*.11,z*.11)*.3;
@@ -146,9 +147,10 @@ function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return ler
 const FAR=500;   // past this the ground belongs to a labyrinth, not to the map
 function heightAt(x,z){if(x>FAR)return maze?maze.high(x,z):0;let h=baseH(x,z);
   const rd=roadDist(x,z);if(rd<4)h=lerp(h,Math.min(h,.8+vnoise(x*.035,z*.035)*.5),(1-rd/4)*.75);
-  for(const P of PADS){const d=Math.hypot(P.x-x,P.z-z);const town=P.n.t==='town',r1=town?16:6;   // towns get level ground under the houses too, so no door is buried
-    if(d<r1){P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(town?10.5:3.5,r1,d))}}
+  for(const P of PADS){const d=Math.hypot(P.x-x,P.z-z);const town=P.n.t==='town',big=P.n.t==='dungeon'||P.n.t==='tower',r1=town?16:big?11.5:6;   // towns get level ground under the houses too, so no door is buried
+    if(d<r1){P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(town?10.5:big?8:3.5,r1,d))}}
   for(const q of VILLAGE){const d=Math.hypot(q.x-x,q.z-z),r=q.R+.8;if(d>r+6)continue;const P=PADS.find(o=>o.n===q.n);P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(r,r+6,d))}
+  for(const r in MARKS){const m=MARKS[r];if(!m)continue;const d=Math.hypot(m[0]-x,m[1]-z);if(d<10){m.h=m.h!=null?m.h:Math.max(.6,baseH(m[0],m[1]));h=lerp(m.h,h,sstep(5,10,d))}}   // the great landmarks stand level
   for(const c of CAMPS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r+7){c.h=c.h!=null?c.h:Math.max(.6,baseH(c.x,c.z));h=lerp(c.h,h,sstep(c.r+1.2,c.r+7,d))}}
   return h}
 
@@ -463,7 +465,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612221301').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612221329').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -551,6 +553,11 @@ const TREES={
   cobalt:  {s:2,w:.8,ore:'cobalt',  cut:'#4a5cf0',simple:[['rockD',.4]]},
   platinum:{s:2.4,w:.8,ore:'platinum',cut:'#cfeef5',simple:[['rockL',.4]]},
   star:    {s:2.1,w:.8,ore:'star',    cut:'#d98cff',simple:[['rockD',.4]]},
+  // small things, lit from inside where they glow. A bush close by is drawn leaf by leaf (realm-gather.js), so these are seen from afar
+  lamp:    {file:'pc-lamp',s:3.3,w:.2,glow:.45,simple:[['lamp',0]]},
+  lava:    {file:'pc-lavarim',s:.42,w:1,glow:.8,simple:[['lava',.05]]},
+  bush:    {file:'pc-bush1',s:.82,w:0,simple:[['bush',.3]]},
+  ...Object.fromEntries(Object.entries(PLANT).map(([r,p])=>['plant-'+r,{file:'pc-bush2',tint:p.leaf[3],s:.82,w:0,simple:[['plant-'+r,.3]]}])),
   // the Archive's old oaks: the same tree in autumn brown
   oldoak:  {file:'tree',tint:'#d9a066',s:3.8,w:.55,simple:[['trunk',0],['canopyO',2.1]]}};
 // every rock: {id, ore, reg, x, y, z, s (how tall it is), rot, cut (its colour inside)}. An ordinary one also has kind and plain.
@@ -621,7 +628,7 @@ function buildDecor(){
       const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
         GATHER.set(id,{k,t:v,x,y,z,h});list.push({id,...more,x,y,z,s:h,rot})};
       const wood=(n,q=s)=>keep(WOODS,n,add(n,[x,y,z,q,rot]),TREES[n].s*q,{kind:n,reg:r});
-      const bush=q=>keep(BUSHES,'bush',add('bush',[x,y+.3,z,q,rot]),1.2*q,{kind:'bush',reg:r});
+      const bush=(q,k='bush')=>keep(BUSHES,k,add(k,[x,y,z,q,rot]),1.2*q,{kind:'bush',reg:r});
       // ore rocks are close to one size, so the metal sits where a pickaxe reaches
       const ore=n=>{if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.6))return;const T=TREES[n],q=.85+(s-.7)*.35;keep(ORES,n,add(n,[x,y-.12,z,q,rot]),T.s*q,{ore:T.ore,reg:r,cut:T.cut})};
       // an ordinary rock can be mined too, for a little of the region's metal
@@ -629,8 +636,8 @@ function buildDecor(){
       // columns, crystals and shelves keep their place in line, but only go in at the end, where nothing else came to stand
       const stand=(n,q)=>{const p=[x,z];spots.push(p);late.push([n,[x,y,z,q,rot],p])};
       if(r==='g'){if(k<.85)wood(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine');else if(k<.9)bush(s);else if(k<.935)rock('stone',s,'copper');else ore('copper')}
-      else if(r==='e'){if(k<.26)rock('basalt',s*1.2);else if(k<.41)ore('obsidian');else if(k<.5)ore('iron');else if(k<.8)wood('burnt');else add('lava',[x,y+.05,z,s,rot])}
-      else if(r==='t'){if(k<.5)wood('palm');else if(k<.7)rock('stone',s,'silver');else if(k<.8)ore('silver');else bush(s*.8)}
+      else if(r==='e'){if(k<.26)rock('basalt',s*1.2);else if(k<.41)ore('obsidian');else if(k<.5)ore('iron');else if(k<.8)wood('burnt');else add('lava',[x,y,z,s,rot])}
+      else if(r==='t'){if(k<.5)wood('palm');else if(k<.7)rock('stone',s,'silver');else if(k<.8)ore('silver');else bush(s*.8,'plant-t')}
       else if(r==='l'){if(k<.4)stand('crystal',s*1.15);else if(k<.5)ore('gold');else if(k<.75)stand('column',s);else wood('golden')}
       else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else stand('crystal',s*.8)}
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
@@ -642,7 +649,7 @@ function buildDecor(){
     for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
       const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
-      const oak=kind==='oldoak',k=oak?'oldoak':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,oak?y:y+.3,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
+      const oak=kind==='oldoak',k=oak?'oldoak':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
     canopy:[new THREE.IcosahedronGeometry(1.35,0),mat('#3f8a3a',{flatShading:true}),1],
@@ -693,13 +700,16 @@ function stepHomes(){let now=null;
     o.room.visible=true;if(inRoom(o.q,me.x,me.z,o===indoors?.5:-.1))now=o;
     else if(inRoom(o.q,camera.position.x,camera.position.z,.6))o.room.visible=false}   // the camera backed into a house: its walls would fill the picture
   if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
-  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):pieces.lift(me.x,me.z);if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
 // the floors above the student are taken off, and the ones below show their outside
 function showFloor(o,n){if(o.levels)o.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n})}
 function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
   h.add(b,r,d);h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
+// the labyrinth entrances, the tower, landmarks, village pieces and docks: realm-pieces.js
+const pieces=makePieces({THREE,scene,prop,partOf,propMat,heightAt,solidB,solidC,roadDist,PADS,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r])});
+signModel({THREE,prop,partOf,propMat});
 function buildPlace(n){
   const g=new THREE.Group(),[x,z]=W2(n.x,n.y),y=heightAt(x,z);g.position.set(x,y,z);
   const c=TYPE_C[n.t];   // the stone around it is painted into the ground (paintRoads)
@@ -714,21 +724,15 @@ function buildPlace(n){
   else if(n.t==='battle'||n.t==='elite'){for(let i=0;i<2;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,1.7,6),mat(i?'#8a6a4a':'#b88a5a',{flatShading:true}));t.position.set(i?-4:4.2,.85,-3.6);t.castShadow=true;g.add(t)}
     const fire=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,6),new THREE.MeshBasicMaterial({color:'#ff9a3a'}));fire.position.set(0,.5,-3.2);g.add(fire);g.userData.fire=fire;
     const mons=D.mons[n.reg]||[];const m=mons[seed(n.id)()*mons.length|0];
-    if(m){const big=n.t==='elite'?2.6:1.7;const cm=cutout('m-'+m.id+m.el+(n.t==='elite'?'e':''),m.svg,big);cm.position.set(0,0,-1.4);g.add(cm);g.userData.mon=cm;enemyModel(cm,m,big,n.reg)}
-    if(n.t==='elite'){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,4.2),mat('#4a3a2a'));pole.position.set(-2.6,2.1,-2);
-      const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.9),new THREE.MeshLambertMaterial({color:ec,side:THREE.DoubleSide}));fl.position.set(-1.9,3.7,-2);g.add(pole,fl);g.userData.flag=fl}}
-  else if(n.t==='boss'){for(let i=0;i<10;i++){const a=i/10*Math.PI*2,st=new THREE.Mesh(new THREE.BoxGeometry(.8,2.6+(i%3)*.6,.6),mat('#6a6a6a',{flatShading:true}));st.position.set(Math.cos(a)*5.6,1.3,Math.sin(a)*5.6-1);st.rotation.y=-a;st.castShadow=true;g.add(st)}
+    if(m){const big=n.t==='elite'?2.6:1.7;const cm=cutout('m-'+m.id+m.el+(n.t==='elite'?'e':''),m.svg,big);cm.position.set(0,0,-1.4);g.add(cm);g.userData.mon=cm;enemyModel(cm,m,big,n.reg)}}
+  else if(n.t==='boss'){pieces.stones(g,x,z);
     if(n.boss){const bm=cutout('boss-'+n.id,n.bossSvg,6.5);bm.position.set(0,0,-2.2);g.add(bm);g.userData.mon=bm;if(Array.isArray(n.boss))enemyModel(bm,{id:n.boss[0],el:n.boss[1]},4.6,n.reg);g.userData.boss=1}}
   else if(n.t==='chest'){const ch=chestModel(1.4);ch.position.set(0,.2,-.6);g.add(ch);g.userData.chest=ch}
   else if(n.t==='shrine'){const orb=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));orb.position.y=3.6;g.add(orb);g.userData.orb=orb;
     prop('shrine',m=>{let pl;if(m){pl=new THREE.Mesh(partOf(m),propMat('shrine',m));pl.scale.setScalar(2.9);{let b=99;for(let a=0;a<6.28;a+=.2){const d=roadDist(x+Math.sin(a)*6,z+Math.cos(a)*6);if(d<b){b=d;pl.rotation.y=a}}}pl.receiveShadow=true}else{pl=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,2.4,8),mat('#d8d0c0'));pl.position.y=1.2}pl.castShadow=true;g.add(pl)});
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,12,1,true),new THREE.MeshBasicMaterial({color:'#bfeaff',transparent:true,opacity:.18,depthWrite:false}));beam.position.y=16;g.add(beam);g.userData.beam=beam}
-  else if(n.t==='dungeon'){const cave=new THREE.Mesh(new THREE.SphereGeometry(3.2,10,8,0,Math.PI*2,0,Math.PI/2),mat('#4a4248',{flatShading:true}));cave.position.set(0,0,-2.6);cave.scale.set(1,1.1,.8);cave.castShadow=true;
-    const mouth=new THREE.Mesh(new THREE.CircleGeometry(1.4,16,0,Math.PI),new THREE.MeshBasicMaterial({color:'#08060c'}));mouth.position.set(0,.02,-.05);g.add(cave,mouth);
-    [-1.9,1.9].forEach(a=>{const t=new THREE.Mesh(new THREE.ConeGeometry(.18,.5,6),new THREE.MeshBasicMaterial({color:'#ffb04a'}));t.position.set(a,1.9,-.3);g.add(t)})}
-  else if(n.t==='tower'){const tw=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,18,10),mat('#d8ccb0'));tw.position.set(0,9,-3.5);tw.castShadow=true;
-    const rf=new THREE.Mesh(new THREE.ConeGeometry(3,4,10),mat('#6a4aaa',{flatShading:true}));rf.position.set(0,20,-3.5);g.add(tw,rf);
-    for(let i=0;i<5;i++){const w=new THREE.Mesh(new THREE.PlaneGeometry(.6,1),new THREE.MeshBasicMaterial({color:'#ffe08a'}));w.position.set(0,3+i*3,-3.5+2.62-i*.08);g.add(w)}}
+  else if(n.t==='dungeon')pieces.entrance(g,n.reg,x,z);
+  else if(n.t==='tower')pieces.tower(g,x,z);
   const L=labelTex(n.n,(CAMPS.some(c=>c.id===n.id)?n.t==='elite'?'Stronghold':'Camp':D.story&&D.story.mazes[n.id]?'Labyrinth':TYPE_N[n.t])+(n.lv?' · Lv '+n.lv:''),c),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));
   lab.scale.set(3.6,3.6/L.a,1);lab.position.y=n.t==='boss'?8.6:n.t==='tower'?23.5:n.t==='town'?5.2:4.3;lab.material.opacity=0;lab.renderOrder=5;g.add(lab);
   g.userData.lab=lab;g.userData.ring=ring;g.userData.n=n;
@@ -737,12 +741,9 @@ function buildPlace(n){
   const C=(a,b,r)=>solidC(x+a,z+b,r);
   if(n.t==='town'){solidB(x+2.2,z+2.6,2.5,1.1,-.3);C(2.2,1.5,.3)}
   else if(CAMPS.some(c=>c.id===n.id)){}
-  else if(n.t==='battle'||n.t==='elite'){C(4.2,-3.6,1.05);C(-4,-3.6,1.05);C(0,-3.2,.35);if(n.t==='elite')C(-2.6,-2,.12)}
-  else if(n.t==='boss')for(let i=0;i<10;i++){const a=i/10*Math.PI*2;solidB(x+Math.cos(a)*5.6,z+Math.sin(a)*5.6-1,.8,.6,-a)}
+  else if(n.t==='battle'||n.t==='elite'){C(4.2,-3.6,1.05);C(-4,-3.6,1.05);C(0,-3.2,.35)}
   else if(n.t==='chest')solidB(x,z-.6,1.4,1.25,0);
   else if(n.t==='shrine')C(0,0,1);
-  else if(n.t==='dungeon')C(0,-2.9,2.6);
-  else if(n.t==='tower')C(0,-3.5,2.8);
   g.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial&&!o.material.transparent)seeThrough(o.material)});
   scene.add(g);return g}
 const chestGlow=()=>{const q=new THREE.Mesh(new THREE.RingGeometry(.9,1.1,24),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.6,side:THREE.DoubleSide}));q.rotation.x=-Math.PI/2;return q};
@@ -884,7 +885,7 @@ function buildMe(){
   scene.add(me.g)}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
   [me.x,me.z]=W2(mx,my);if(!walkable(me.x,me.z)){const n=NODE[D.me.pos]||D.nodes[0];[me.x,me.z]=W2(n.x,n.y+24)}})();
-function walkable(x,z){if(x>FAR)return maze.walk(x,z);if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-4)return false;const[mx,my]=M2(x,z);if(sampleLand(mx,my)<.5)return false;return!lockedAt(x,z)}
+function walkable(x,z){if(x>FAR)return maze.walk(x,z);if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-4)return false;const[mx,my]=M2(x,z);if(sampleLand(mx,my)<.5&&!deckAt(x,z))return false;return!lockedAt(x,z)}
 
 /* ---------- input ---------- */
 const keys={};
@@ -946,7 +947,7 @@ const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
-buildTerrain();buildDecor();syncPlaces();loadTowns();buildLocks();buildHidden();
+buildTerrain();buildDecor();pieces.build();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='elite')pieces.banners(c,D.el[D.regs[n.reg].el]||'#c2382e')}syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
 const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z))});
@@ -1079,7 +1080,7 @@ function step(dt,now){
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
-  if(now-spotT>500){spotT=now;farSwap();loadTowns();for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
+  if(now-spotT>500){spotT=now;farSwap();loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<30){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
@@ -1143,7 +1144,7 @@ function frame(now){
   if(!visible){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(map.on){mood.plain();map.frame(dt,now,down);fpsN=0;fpsT=now;return}
-  step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(maze.on){mood.plain();life.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts})}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run');renderer.render(scene,camera);
+  step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(maze.on){mood.plain();life.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run');renderer.render(scene,camera);
   if((fpsN++,now-fpsT>2000)){const fps=fpsN/((now-fpsT)/1000);fpsN=0;fpsT=now;
     // weaker devices: draw fewer pixels
     if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}
@@ -1151,6 +1152,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={friends,mood,life,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,spotAt,pieces,prop,friends,mood,life,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>

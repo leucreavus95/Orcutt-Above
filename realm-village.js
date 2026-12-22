@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612221301';
+import {makeKit} from './realm-campart.js?v=202612221329';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -270,7 +270,16 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
 export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[q.role]||q.role,128,38,228);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
   const face=new THREE.MeshLambertMaterial({map:t}),wood=A.mat('#6f4c30'),g=new THREE.Group(),put=(w,h,d,y,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=true;g.add(o)};
-  put(1.9,.53,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood);g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];to.add(g)}
+  g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];to.add(g);
+  const drawn=()=>{put(1.9,.53,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
+  // the carved post, twice, back to back, so the words can be read from both sides
+  if(!post)return drawn();
+  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,256,72);x.fillStyle='#3a2210';x.font='800 48px Georgia,serif';x.fillText(NAMES[q.role]||q.role,128,38,250);t.needsUpdate=true;
+    const ink=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),geo=new THREE.PlaneGeometry(1.5,.42);
+    for(const e of[0,Math.PI]){const s=new THREE.Group(),o=new THREE.Mesh(post.partOf(m),post.propMat('pc-signpost',m)),w=new THREE.Mesh(geo,ink);o.castShadow=o.receiveShadow=true;w.position.set(0,INK[0],INK[1]);s.rotation.y=e;s.add(o,w);g.add(s)}})}
+// the sign's model, handed over by the page that has it. INK: how high the words stand and how far in front of the middle
+let post=null;const INK=[1.2,.33];
+export const signModel=kit=>{post=kit};
 
 /* ---------- the larger buildings: empty rooms on every floor, with stairs between them ----------
    levels[k]: what stands on floor k, and skirt, the outside of its walls, shown when the student is on a floor above it. */

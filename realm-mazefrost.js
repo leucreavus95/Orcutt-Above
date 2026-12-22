@@ -6,7 +6,7 @@
    realm-maze.js builds everything a labyrinth shares and calls in
    here; the rules and the saves are in realm-frost.js.
    ================================================================ */
-import {fireBowl} from './realm-cold.js?v=202612221301';
+import {fireBowl} from './realm-cold.js?v=202612221329';
 const T=2,N=8;
 const LAY={in:[42,0,'round',4,3.7],hush:[42,19,'hall'],guard:[42,39,'six',4.4],ink:[64,39,'lake'],chest:[64,19,'soft',3.8,3.4,4],red:[21,0,'soft',4.4,3.9,3.6],fire:[0,-1,'round',4.7,4.3],
   blue:[0,19,'flower'],green:[21,19,'round',4.4,4.4],cut:[21,39,'cloud'],store:[-22,20,'soft',4.6,4,3.4],gate:[0,39,'six',4.4],warden:[0,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[-22,33,'round',3,2.7]};
