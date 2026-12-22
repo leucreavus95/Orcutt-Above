@@ -24,8 +24,8 @@ const WHEELS={E:[16.5,7,1],S:[9.9,10.7,-1],A:[8,6,-1],B:[13.1,1.9,1]};   // wher
 const MARK=[-1.35,-.85,-.35],TOP=[-.55,-.3,-.06];   // how high the lava stands, and the tops of the three kinds of way
 const POOL=[2.4,.7,4.6,2.6];   // the pool in the coal store, in tiles; it runs dry with the lake
 const JUGS=[[1.7,2.1],[5.3,2.1],[3.5,1.1]];
-// the hall: vents across the whole width, [tiles from the hall's left end]. Each burns 2.6 s and rests 1.4 s, a little after the one before.
-const VENTS=[8.4,12.4,16.4],DEAD=4,BURN=2.6,REST=1.4,LATER=2.6;
+// the hall: vents across the whole width, [tiles from the hall's left end]. Each burns 3.7 s and rests 2 s, a little after the one before.
+const VENTS=[8.4,12.4,16.4],DEAD=4,BURN=3.7,REST=2,LATER=3.7;
 
 export const FORGE={X0:2000,LAY,NICHES,MAPS,look:{stone:'#75635f',floor:'#77665f',slab:'#5c4a44',cut:[1.55,1.0,.85],top:'models/realm/scoria.webp',under:'#1c100d',sky:'#4a241c',base:-3},
   secret:{wall:'flue',wallFrom:'hall',roof:'under',from:'store',reach:4},

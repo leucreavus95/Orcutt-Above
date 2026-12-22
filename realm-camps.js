@@ -6,7 +6,7 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220645';
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220647';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -33,7 +33,7 @@ export function makeCamps(A,spots){
   /* ---------- one pack of monsters ----------
      It looks one way, shown by the light patch on the ground. Step into it, or run close by, and it comes for you.
      Touch the pack from anywhere else and your team moves first. */
-  const VIEW=7,HALF=.95;
+  const VIEW=7,HALF=.95,RUN=(A.PACE.walk+A.PACE.run)/2;   // RUN: faster than this counts as running
   function makePack(o){// o: m (monsters), x, z, yaw, reg, cap, boss, sleep, path
     const P={...o,hx:o.x,hz:o.z,yaw0:o.yaw,st:'idle',t:Math.random()*6,cd:0,g:new THREE.Group(),ms:[]};scene.add(P.g);
     const n=o.m.length;o.m.forEach((m,i)=>{const big=(o.boss&&!i)?4:(o.cap&&!i)?2.6:1.6,first=(o.cap||o.boss)&&!i,a=first?0:(i/n)*Math.PI*2+.6,rr=first?0:(o.cap||o.boss)?2.3:n>3?1.6:1.25;
@@ -52,11 +52,11 @@ export function makeCamps(A,spots){
         if(P.path){const k=(Math.sin(P.t*.42)+1)/2,q=P.path,ox=P.x,oz=P.z;P.x=q[0][0]+(q[1][0]-q[0][0])*k;P.z=q[0][1]+(q[1][1]-q[0][1])*k;if(Math.hypot(P.x-ox,P.z-oz)>1e-4)P.yaw+=wrap(Math.atan2(P.x-ox,P.z-oz)-P.yaw)*Math.min(1,dt*4)}
         else P.yaw=P.yaw0+(P.still?0:Math.sin(P.t*.55)*.55);
         const inView=!P.sleep&&d<VIEW&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))<HALF,near=Math.min(...P.ms.map(q=>Math.hypot(q.x-me.x,q.z-me.z)-q.big*.2));
-        if(!P.cd){if(near<1.15)hit='sneak';else if(inView||(speed>8&&d<(P.sleep?6.5:5.2)))P.alert()}}
+        if(!P.cd){if(near<1.15)hit='sneak';else if(inView||(speed>RUN&&d<(P.sleep?6.5:5.2)))P.alert()}}
       else if(P.st==='alert'){P.w-=dt;if(P.w<=0)P.st='chase'}
-      else{const v=5.6*dt;if(d>.4){P.x+=dx/d*v;P.z+=dz/d*v;P.yaw=Math.atan2(dx,dz)}if(d<1.5)hit='face';if(leash&&!leash(me.x,me.z)){P.home();P.cd=1.5}}
+      else{const v=3.9*dt;if(d>.4){P.x+=dx/d*v;P.z+=dz/d*v;P.yaw=Math.atan2(dx,dz)}if(d<1.5)hit='face';if(leash&&!leash(me.x,me.z)){P.home();P.cd=1.5}}
       P.bang.visible=P.st!=='idle';P.g.position.set(P.x,A.heightAt(P.x,P.z),P.z);if(P.cone){P.cone.rotation.y=P.yaw;P.cone.material.color.set(P.st==='idle'?'#ffe27a':'#ff5a3a');P.cone.visible=P.st==='idle'&&!P.sleep}
-      for(const q of P.ms){const tx=P.x+q.ox,tz=P.z+q.oz,ex=tx-q.x,ez=tz-q.z,e=Math.hypot(ex,ez),mv=Math.min(e,(P.st==='chase'?7:2.4)*dt);if(e>.02){q.x+=ex/e*mv;q.z+=ez/e*mv}
+      for(const q of P.ms){const tx=P.x+q.ox,tz=P.z+q.oz,ex=tx-q.x,ez=tz-q.z,e=Math.hypot(ex,ez),mv=Math.min(e,(P.st==='chase'?4.9:2.4)*dt);if(e>.02){q.x+=ex/e*mv;q.z+=ez/e*mv}
         const y=A.heightAt(q.x,q.z),M=q.g.userData.model,vel=mv/Math.max(dt,.001);
         if(M){const want=vel>.4?Math.atan2(ex,ez):P.yaw;M.yaw+=wrap(want-M.yaw)*Math.min(1,dt*6);q.g.position.set(q.x,y,q.z);const go=vel<.3?(P.sleep&&P.st==='idle'&&M.A.sleep?'sleep':'pose'):P.st==='chase'?'run':'walk';A.modelAnim(M,go,vel<.3?1:M.pace[go==='run'?1:0]*vel);A.modelTurn(M,dt);M.mx.update(dt)}
         else{q.ph+=dt*(P.st==='chase'?12:P.sleep?1.4:3);q.g.position.set(q.x,y+Math.abs(Math.sin(q.ph))*(P.sleep?.05:.09),q.z);const s=Math.sin(P.yaw)*A.right.x+Math.cos(P.yaw)*A.right.z;if(Math.abs(s)>.15)A.faceDir(q.g,s>0?1:-1)}}
@@ -187,8 +187,8 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
       C.dust=[];for(let i=0;i<18;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.03),new THREE.MeshBasicMaterial({color:'#f4e6d4',transparent:true,opacity:0,depthWrite:false}));q.userData={o:i/18,a:(i*37%18)/18,y:.4+(i%6)*.4};scene.add(q);C.dust.push(q)}}
     C.g.visible=on;C.box.style.display=on?'':'none';if(!on){C.dust.forEach(q=>q.visible=false);C.t=0;C.p=1;return}
     if(!quiet)C.t=(C.t||0)+dt;const u=C.t%7,blow=u>4.6,warn=u>3.6&&!blow;
-    if(!quiet){if(speed>7.4)C.p-=dt*.3;if(blow&&speed>.6)C.p-=dt*.55;else if(speed<=7.4)C.p=Math.min(1,C.p+dt*.06)}
-    const y=A.heightAt(me.x,me.z);C.g.position.set(me.x+Math.sin(me.yaw)*.5,y+1.05,me.z+Math.cos(me.yaw)*.5);C.g.scale.set(.35+C.p*.4,(.35+C.p*.4)*(1+Math.sin(now*.02)*.15),.35+C.p*.4);C.g.rotation.z=blow?-.5:0;
+    if(!quiet){if(speed>RUN)C.p-=dt*.3;if(blow&&speed>.6)C.p-=dt*.55;else if(speed<=RUN)C.p=Math.min(1,C.p+dt*.06)}
+    const y=A.heightAt(me.x,me.z)+me.jy;C.g.position.set(me.x+Math.sin(me.yaw)*.5,y+1.05,me.z+Math.cos(me.yaw)*.5);C.g.scale.set(.35+C.p*.4,(.35+C.p*.4)*(1+Math.sin(now*.02)*.15),.35+C.p*.4);C.g.rotation.z=blow?-.5:0;
     C.box.querySelector('i').style.width=Math.max(0,C.p*100)+'%';C.box.querySelector('span').textContent=blow?'Stand still!':warn?'The wind is coming':'Walk, don’t run';
     for(const q of C.dust){const w=q.userData;w.o=(w.o+dt*(blow?.9:.3))%1;q.visible=true;q.position.set(me.x+9-w.o*18,y+w.y,me.z-6+w.a*12);q.material.opacity=blow?.7:warn?.25:0}
     if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}
