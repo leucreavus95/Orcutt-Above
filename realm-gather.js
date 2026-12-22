@@ -9,7 +9,7 @@
    a workbench here, which opens the crafting screen.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220315';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220317';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -89,8 +89,7 @@ export function makeGather(A){
   /* ---------- small bits that fly, and numbers that float up ---------- */
   const bits=[],chipG=new THREE.TetrahedronGeometry(1),chipM={};
   function chips(at,color,n,pow,size=.05){const m=chipM[color]||(chipM[color]=L(color,{flatShading:true}));for(let i=0;i<n&&bits.length<90;i++){const q=new THREE.Mesh(chipG,m);q.scale.setScalar(size*(.6+Math.random()*.8));q.position.copy(at);scene.add(q);bits.push({m:q,s:q.scale.x,y:heightAt(at.x,at.z)+.03,v:V((Math.random()-.5)*pow,Math.random()*pow*.9+.6,(Math.random()-.5)*pow),life:.9+Math.random()*.5,w:Math.random()*9})}}
-  const hud=document.querySelector('.hud'),el=(tag,id)=>{const e=document.createElement(tag);e.id=id;hud.append(e);return e},btn=el('button','gbtn'),ring=el('div','gring'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;btn.type='button';btn.className='mzu';   // the same button, in the same place, as the labyrinth's (realm-maze.js)
-  ring.innerHTML='<i></i><b></b>';
+  const hud=document.querySelector('.hud'),el=(tag,id)=>{const e=document.createElement(tag);e.id=id;hud.append(e);return e},ring=el('div','gring'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;ring.innerHTML='<i></i><b></b>';
   const onScreen=p=>{const q=p.clone().project(camera);return[(q.x+1)/2*innerWidth,(1-q.y)/2*innerHeight]};
   function float(at,text){const e=document.createElement('div'),[x,y]=onScreen(at);e.className='gfly';e.textContent=text;hud.append(e);
     e.animate([{transform:`translate(${x}px,${y}px) translate(-50%,0)`,opacity:1},{transform:`translate(${x}px,${y-(still?0:64)}px) translate(-50%,0)`,opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>e.remove()}
@@ -174,7 +173,7 @@ export function makeGather(A){
     A.solidB(best.x,best.z,1.8*S,.8*S,yaw);benches.push({id:'bench-'+n.id,node:n.id,job:'craft',x:best.x,z:best.z,fx:best.x+Math.sin(yaw)*1.25,fz:best.z+Math.cos(yaw)*1.25,yaw,g,lab,r:.6})}
 
   /* ---------- working ---------- */
-  let R=null,M0=null,work=null,linger=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,keyWas=false,slow=0,pk={berry:[-.06,.33,.27],left:false};
+  let R=null,M0=null,work=null,linger=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,slow=0,pk={berry:[-.06,.33,.27],left:false};
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
   const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench'};
@@ -213,7 +212,7 @@ export function makeGather(A){
       W.whole=shadow(new THREE.Mesh(geo,propMat(fileOf(t),parts,KIND[t.kind].tint)));W.whole.position.set(t.x,t.y,t.z);W.whole.rotation.y=t.rot;W.whole.scale.setScalar(t.s);scene.add(W.whole);go(t,W,sp)})}
   // which side the camera swings round to: the one with less in the way
   function sideOf(t,sp){const cost=[1,-1].map(sd=>{const a=sp.yaw+Math.PI+sd,dx=Math.sin(a),dz=Math.cos(a);let c=Math.abs(wrap(a-A.camYaw))*.5;for(const o of things){if(o===t||o.job==='pick'||down.has(o.id))continue;const x=o.x-sp.x,z=o.z-sp.z,f=x*dx+z*dz;if(f>0&&f<7&&Math.abs(x*dz-z*dx)<1.6)c+=1}return c});return cost[0]<=cost[1]?1:-1}
-  function go(t,W,sp){work={t,W,sp,side:sideOf(t,sp),st:'go',at:0,s:0,hit:0,good:false,shut:-1};W.todo=t.job==='pick'?null:slices(t,W);btn.blur()}
+  function go(t,W,sp){work={t,W,sp,side:sideOf(t,sp),st:'go',at:0,s:0,hit:0,good:false,shut:-1};W.todo=t.job==='pick'?null:slices(t,W)}
   // cuts the model up while the student is still swinging, one slice a frame, so nothing stutters when it breaks
   function*slices(t,W){if(t.job==='chop'){W.pieces=cut(W.geo,UP,footOf(t));return}
     let[up,foot]=cut(W.geo,UP,footOf(t)),list=[up];yield;for(const[n,d]of[[V(1,.25,.3),.02],[V(-.25,.2,1),0],[V(.2,1,.1),.55]]){n.normalize();const next=[];for(const g of list){next.push(...cut(g,n,d));yield}list=next.filter(g=>g.attributes.position.count>8)}W.pieces={foot,list}}
@@ -239,7 +238,6 @@ export function makeGather(A){
   const BEAT={pick:{first:.5+.75,loop:2.3,lead:.95},swing:{first:WIND,loop:LOOP,lead:.8}},GOOD=[-.26,.12];
   const beat=()=>{const b=BEAT[work.t.job==='pick'?'pick':'swing'],k=Math.max(0,Math.ceil((work.s-GOOD[1]-b.first)/b.loop));return{k,t:work.s-(b.first+k*b.loop),lead:b.lead}};
   function press(){if(!work){if(near)start(near);return}if(work.st!=='work')return;const b=beat();if(work.shut===b.k||b.t<-b.lead)return;work.shut=b.k;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)work.good=true;ring.className='on '+(ok?'yes':'no')}
-  btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();press()});btn.addEventListener('click',e=>{if(!e.detail)press()});
 
   /* ---------- each frame ---------- */
   function tick(dt){// a few times a second: what is close, what grows back, and what needs drawing
@@ -253,7 +251,6 @@ export function makeGather(A){
   const api={get on(){return!!work},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
-      const sp=A.key('KeyF');if(sp&&!keyWas&&!A.held())press();keyWas=sp;
       if(work&&(il>.25||A.held()||A.maze()||Math.hypot(me.x-work.sp.x,me.z-work.sp.z)>(work.st==='go'?9:1))){tail=0;stop()}   // walked off, or was taken somewhere else
       if((slow-=dt)<=0){slow=.4;if(!A.maze())tick(dt)}
       if(linger&&((linger.t-=dt)<=0||work||il>.25))linger=null;   // the camera and the team stay a moment, to watch it fall
@@ -263,6 +260,8 @@ export function makeGather(A){
         const v=Math.min(4,d/dt),nx=me.x+dx/d*v*dt,nz=me.z+dz/d*v*dt,cx=nx-W.mid.x,cz=nz-W.mid.z,r=Math.hypot(cx,cz)||1,min=Math.min(Math.hypot(p.x-W.mid.x,p.z-W.mid.z),Math.hypot(me.x-W.mid.x,me.z-W.mid.z)+v*dt),k=r<min?min/r:1,ox=me.x,oz=me.z;
         me.x=W.mid.x+cx*k;me.z=W.mid.z+cz*k;return{x:(me.x-ox)/dt,z:(me.z-oz)/dt}}
       return{x:0,z:0}},
+    // what the shared F button offers here, or null (realm3d.html shows it and runs it)
+    use(){if(work)return work.st==='work'?[work.t.job==='pick'?'Pick!':'Swing!',press]:null;return near?[near.job==='craft'?VERB.craft:`${VERB[near.job]} ${nameOf(near)}`,press]:null},
     // where the team waits while the student works: on the far side, out of the picture's way
     seat(i){const q=work||linger;if(!q)return null;const a=q.sp.yaw+q.side*(1.1+i*.45),d=2.5+(i%2)*.9;return[q.sp.x+Math.sin(a)*d,q.sp.z+Math.cos(a)*d]},
     // the student's body: M is its model. mix moves the walking clips on
@@ -290,7 +289,5 @@ export function makeGather(A){
     after(dt){life(dt);look();for(const b of benches){const d=Math.hypot(b.x-me.x,b.z-me.z);b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!work}
       camK=lerp(camK,work?1:linger?.55:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
       if(work&&!A.dragging()){const c=A.camYaw;A.camYaw=c+wrap(work.sp.yaw+Math.PI+work.side-c)*Math.min(1,dt*2.5)}
-      const show=!!(work?work.st==='work':near),txt=!show?'':work?(work.t.job==='pick'?'Pick!':'Swing!'):near.job==='craft'?VERB.craft:`${VERB[near.job]} ${nameOf(near)}`;
-      if(btn.dataset.t!==txt){btn.dataset.t=txt;btn.classList.toggle('on',show);btn.textContent=txt+(document.body.classList.contains('touch')||!show?'':'  (F)')}
       if(work&&work.st==='work'){const b=beat(),t=work.t,k=clamp(-b.t/b.lead,0,1),[x,y]=onScreen(V(t.x,me.g.position.y+(t.job==='pick'?1.5:1.95),t.z)),on=b.t>=-b.lead;if(!on)ring.className='';else if(work.shut!==b.k)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+k*1.3).toFixed(3)})`}else if(ring.className)ring.className=''}};
   return api}

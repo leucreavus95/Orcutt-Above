@@ -92,7 +92,7 @@ export function makeCamps(A,spots){
     for(let i=0;i<=6;i++)for(const z of[-1.05,1.05])if(!(z>0&&i>1&&i<5))cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),-1.25+i*.416,1.3,z));for(const x of[-1.25,1.25])for(let i=1;i<5;i++)cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),x,1.3,-1.05+i*.42));
     c.cdoor=new THREE.Group();c.cdoor.position.set(-.62,0,1.05);for(let i=0;i<4;i++)c.cdoor.add(G(new THREE.CylinderGeometry(.05,.05,2.3,5),mat('#5a5a62'),i*.4,1.3,0));cg.add(c.cdoor);g.add(cg);A.solidB(...at(c,...c.cage),2.7,2.3,c.rot);
     c.who=A.person('c-camp-'+c.id,D.who);scene.add(c.who);
-    c.chest=A.chestModel(1.2);c.chest.position.set(c.cage[0]+R*.32,0,c.cage[1]-.4);g.add(c.chest);A.solidC(...at(c,c.cage[0]+R*.32,c.cage[1]-.4),.7);
+    c.chest=A.chestModel(1.2);c.chest.position.set(c.cage[0]+R*.32,0,c.cage[1]-.4);g.add(c.chest);c.glow=A.chestGlow();c.glow.position.copy(c.chest.position);c.glow.position.y=.06;g.add(c.glow);A.solidC(...at(c,c.cage[0]+R*.32,c.cage[1]-.4),.7);
     // the horn tower and its lamp
     if(D.tower){const[tx,tz]=[R*.66,-R*.12];c.tower=[tx,tz];const t=new THREE.Group();t.position.set(tx,0,tz);for(const[a,b]of[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]])t.add(G(new THREE.CylinderGeometry(.11,.14,4.6,5),dark,a,2.3,b));t.add(G(new THREE.BoxGeometry(2.2,.2,2.2),wood,0,4.5,0),G(new THREE.ConeGeometry(1.8,1.1,4).rotateY(Math.PI/4),cloth,0,7,0));
       for(let i=0;i<9;i++)t.add(G(new THREE.BoxGeometry(.8,.07,.07),wood,0,.4+i*.46,.95));for(const a of[-.9,.9])t.add(G(new THREE.CylinderGeometry(.06,.06,2.2,5),dark,a,5.6,0));
@@ -106,7 +106,7 @@ export function makeCamps(A,spots){
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
     const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?[]:[A.solidB(...at(c,0,c.r),4,.5,c.rot),A.solidB(...at(c,Math.sin(GAP)*c.r,Math.cos(GAP)*c.r),3.4,.5,c.rot+GAP)];c.open=open;c.boards.visible=!open;
-    c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.lid.rotation.x=D.done?-1.9:0;
+    c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.open=D.done&&!D.chest;c.glow.visible=D.done&&D.chest;
     if(c.look){c.look.visible=!D.done&&!c.off;c.lamp.visible=!D.done&&!c.off}if(D.done)c.off=false}
   const inside=(x,z,pad)=>camps.find(c=>Math.hypot(c.x-x,c.z-z)<c.r+(pad||0));
 
@@ -145,6 +145,9 @@ export function makeCamps(A,spots){
   // back to the gate after a lost fight
   function toGate(id){const c=camps.find(q=>q.id===id);if(!c)return;A.moveTo(...at(c,0,c.r+3.4),c.rot+Math.PI);c.packs.forEach(P=>P.home());c.wait=1.2}
 
+  // the camp chest, once the camp is won: what the student can open here, or null
+  function use(){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}return null}
+
   let last={};
   function step(dt,now,speed){const S=A.data().story,quiet=A.busy();
     beam.visible=!!next&&Math.hypot(next.x-me.x,next.z-me.z)>5;if(next){beam.material.opacity=.16+Math.sin(now*.003)*.06;const a=Math.atan2(next.x-me.x,next.z-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
@@ -175,5 +178,5 @@ export function makeCamps(A,spots){
         const near=Math.hypot(T.x+q.x-me.x,T.z+q.z-me.z)<1.35;if(near&&!q.in&&!quiet){q.in=true;B.touch('sheep'+T.sheep.indexOf(q))}else if(!near)q.in=false}
       if(!T.r)continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const id=T.s.id;const r=id.startsWith('free-')?(say(id==='free-miller'?'Bram: “My windmill is turning again, thanks to you.”':'Hazel: “It is good to be home.”',3400),null):B.touch(id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
-  return{camps,step,update,toGate,inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
+  return{camps,use,step,update,toGate,inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
     clear:(x,z)=>!!inside(x,z,2.6)||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=A.W2(s.x,s.y);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}

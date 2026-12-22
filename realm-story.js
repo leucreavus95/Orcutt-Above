@@ -152,13 +152,18 @@ function rlStoryEnd(s,p,b,won,left){const c=b.ctx,st=rlSt(p);
     else{for(const id of p.team)z.hp[id]=Math.max(.8,z.hp[id]||0);RL3.cmd={k:'maze',id:c.maze,at:z.fire?'fire':'in'}}}
   else if(c.fold){const f=st.side.fold||(st.side.fold={});if(won){f.done=1;rlScene('foldwin');rlSidePay(p,'fold')}}
   rlStoryTick(p)}
+// a won camp leaves its reward in the camp chest until the student opens it (what was never opened is kept)
+function rlCampBox(st,id,rw){const b=st.box||(st.box={}),o=b[id]||(b[id]={});for(const k in rw)o[k]=(o[k]||0)+rw[k]}
+const rlCampHas=(p,id)=>!!(rlSt(p).box||{})[id]&&!rlCampOpen(p,id);
+function rlCampChest(id){const p=P_();if(!p||!rlCampHas(p,id))return{ok:false};const b=rlSt(p).box,rw=b[id];delete b[id];
+  rlScene({card:1,t:'Camp chest',s:'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
 // the cage is open: the camp is won
 function rlCampWon(id){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id).length)return'Beat every pack first. The captain has the key to the cage.';
   const st=rlSt(p),re=C.re,first=!p.clr[id];
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{}};rlQ(p,'win',{node:id});
-  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:500+RL_N[id].lv*150};rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop.',got:rlReward(p,rw)});
+  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:500+RL_N[id].lv*150};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop. The camp chest is yours to open.'});
     if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';rlScene('open',{end:()=>{rlUI().v='quests';render()}})}})}}
-  else if(re){st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you.',got:rlReward(p,{gems:15,gold:1200,tomes:1})})}
+  else if(re){st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1})}
   rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return''}
 function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
   if(tier==null){p.clr[id]=(p.clr[id]||0)+1}
@@ -282,6 +287,7 @@ Object.assign(REALM_ACTIONS,{
     if(!st.paid){const cost=rlTut(p)?0:C.cost;if(p.clr[d.v]&&rlRetaken(p)!==d.v)return;if(c.energy&&rlEnergy(p)<cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=cost;st.paid=1;if(p.clr[d.v])st.re=1;rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){rlUI().node=null;rl3dPush();rl3dPanel();rl3dSay('The gate is open. Look before you walk in.');try{RL3.f.focus()}catch(e){}}
     else{const left=rlPackLeft(p,d.v);if(left.length)rlCampFight(d.v,[left[0]],'face');else rlCampWon(d.v)}},
+  rlCampChest(d){rlCampChest(d.v);render()},
   rlMazeIn(d){const p=P_(),M=RL_MAZE[d.v],z=rlMazeSt(p,d.v),c=rlCfg(),R=rlUI();if(!M||!(rlSt(p).flags.key||p.clr[d.v]))return;
     if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=R.tier;rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){R.node=null;RL3.cmd={k:'maze',id:d.v,at:z.fire?'fire':'in'};rl3dPush();rl3dPanel();try{RL3.f.focus()}catch(e){}}
@@ -301,7 +307,7 @@ rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getEleme
   if(t&&t<5)return'';
   const c=rlCfg(),en=rlEnergy(p);
   if(rlIsCamp(n.id)){const Q=RL_CAMPS[n.id],st=rlCampSt(p,n.id),left=rlPackLeft(p,n.id),kind=n.t==='elite'?'Stronghold':'Monster camp',re=rlRetaken(p)===n.id;
-    if(!rlCampOpen(p,n.id)&&!re)return rlPanelWrap(n,'Rest stop','<p class="good">You cleared this camp.</p><p class="muted">The people you freed keep the fire going. Monsters may try to take it back another day.</p>');
+    if(!rlCampOpen(p,n.id)&&!re)return rlPanelWrap(n,'Rest stop',`<p class="good">You cleared this camp.</p>${!rlCampHas(p,n.id)?'':three?'<p>The camp chest is still closed. Walk up to it to open it.</p>':`<button class="btn pri" data-a="rlCampChest" data-v="${n.id}">Open the camp chest${rlKeyF()}</button>`}<p class="muted">The people you freed keep the fire going. Monsters may try to take it back another day.</p>`);
     const cost=t?0:Q.cost;
     return rlPanelWrap(n,kind,`<p>${p.clr[n.id]?'Monsters took this camp back last night.':esc(Q.goal)+'.'}</p><p class="muted">Level ${p.clr[n.id]?rlTeamLv(p):n.lv}. ${left.length} of ${Q.packs.length} packs left. ${Q.tower?'A lookout watches from the horn tower. If it sees you, the whole camp comes at once.':'Come at a pack from behind and your team goes first.'}</p>${rlFoes(left.flatMap(i=>Q.packs[i].m))}
      ${st.paid?(three?'<p class="good">The gate is open. Walk in.</p>':`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}">${left.length?'Fight the next pack':'Open the cage'}</button>`):`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter the camp${cost?` · ${RL_ICON.energy}${cost}`:''}</button>`}<p class="muted">You pay once at the gate. If you lose, beaten packs stay beaten.</p>`)}
@@ -330,14 +336,14 @@ const _rl3dData=rl3dData;
 rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
   const at=n?[n.x,n.y]:RL_TUTP[N.at],mon=(m,o)=>({id:m[0],el:m[1],svg:rl3dSvg('m'+m[0]+m[1]+(o||''),()=>rlMonSVG(m[0],m[1],o==='b',{stage:true,elite:o==='e'}))});
   const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
-    camps[id]={r:Q.r,tower:Q.tower,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
+    camps[id]={r:Q.r,tower:Q.tower,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
   const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,rooms:M.rooms,links:M.links,st:z,verses:rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
   d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1]},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,svg:rl3dSvg('c-'+k,()=>rlCastSVG(k))})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;
 rl3dBridge=function(){_rl3dBridge();const W=window.__rlWorld,near=W.near,wild=W.wild;
   Object.assign(W,{near(id){const p=P_();if(p&&id&&rlTut(p)&&rlTut(p)<5)return;near(id)},wild(o){const p=P_();return p&&rlTut(p)?{ok:false,msg:''}:wild(o)},
-    touch:rlTouch,campFight:rlCampFight,campWon:rlCampWon,mazeFight:rlMazeFight,mazeDo:rlMazeDo,
+    touch:rlTouch,campFight:rlCampFight,campWon:rlCampWon,campChest:rlCampChest,mazeFight:rlMazeFight,mazeDo:rlMazeDo,
     mazeOut(id){rlUI().node=null;rlSave(ui.sId)}})};
 const _rlMount=rlMount;
 rlMount=function(){_rlMount();rlSceneShow()};
