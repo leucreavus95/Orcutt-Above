@@ -380,7 +380,7 @@ function rlQuestView(s,p){
 function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
   const R=rlUI();const B=rlBattle(allyDefs,waves,opt);
   R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
-  R.node=ctx.node||R.node;render();rlbStep();
+  fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
 }
 function rlBattleShell(s,p){const R=rlUI(),b=R.b;
   return`<div class="rlb" id="rlb" style="--elc:${RL_EL[(b.ctx.el)||'light'].c}"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span></div><div class="row"><div class="seg" role="group" aria-label="Speed">${[1,2,3].map(v=>`<button data-a="rlbSpeed" data-v="${v}" aria-pressed="${b.speed===v}">${v}×</button>`).join('')}</div>${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
@@ -468,7 +468,10 @@ async function rlbStep(){
     if(!b.stood){b.stood=true;await new Promise(r=>setTimeout(r,30));for(let r;r!==rlbReady;){r=rlbReady;await r}await rlbDelay(450)}
     const B=b.B;
     while(B.status==='go'&&rlUI().b===b){
-      const u=rlNextActor(B);if(!u)break;b.actor=u.uid;rlbSync();
+      const u=rlNextActor(B);if(!u)break;
+      // the last blow is over before the next one starts; a student who picks a skill doesn't have to wait for that
+      if(b.moved&&(u.side||b.auto||b.ctx.arenaAuto)){await rlbSettle();if(rlUI().b!==b)break}b.moved=true;
+      b.actor=u.uid;rlbSync();
       const st=rlTurnStart(B,u);if(st.ev.length)await rlbPlay(st.ev);if(!st.can)continue;
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);
