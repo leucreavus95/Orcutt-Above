@@ -8,7 +8,7 @@
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
 const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.CHIME]),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
   renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE]),
@@ -16,7 +16,8 @@ const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.C
   burl:()=>import('./renbattle/burl3d.js').then(m=>[m.makeBurl,m.BURL]),
   brakk:()=>import('./renbattle/brakk3d.js').then(m=>[m.makeBrakk,m.BRAKK]),
   voltan:()=>import('./renbattle/voltan3d.js').then(m=>[m.makeVoltan,m.VOLTAN]),
-  lysa:()=>import('./renbattle/lysa3d.js').then(m=>[m.makeLysa,m.LYSA])};
+  lysa:()=>import('./renbattle/lysa3d.js').then(m=>[m.makeLysa,m.LYSA]),
+  solenne:()=>import('./renbattle/solenne3d.js').then(m=>[m.makeSolenne,m.SOLENNE])};
 // monsters: one file knows them all. key: what tells two figures apart
 const foeOf=id=>id.startsWith('m:')&&id.slice(2);
 const kind=box=>{const id=box.dataset.id;return CHAMP[id]||foeOf(id)&&id+(box.dataset.c||'')};
@@ -58,7 +59,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   F.look=1;api.play('idle',{fade:0});
   for(let i=0;i<4;i++)pose(F,1/30);
   // size: from the floor to the top of his head and gear while he stands
-  F.box=box(api.root);F.h=F.box.max.y;F.mid=feet(api.root,F.h*.12);
+  F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
   if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);return F}
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
@@ -120,7 +121,7 @@ function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,t
 
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
-const FALL={renfire:[.28,1],kai:[1.19,3.2],digby:[3.4,5.2],chime:[1.83,3.4],brontos:[.54,1.3],crag:[.84,1.8],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[2.1,3.4],fern:[1.6,2.6],arlo:[.62,2.9],voltan:[.5,1],lysa:[.52,1.02]};
+const FALL={renfire:[.28,1],kai:[1.19,3.2],digby:[3.4,5.2],chime:[1.83,3.4],brontos:[.54,1.3],crag:[.84,1.8],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[2.1,3.4],fern:[1.6,2.6],arlo:[.62,2.9],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
@@ -199,7 +200,8 @@ function frame(cvs,now,speed){
     // where his weapon hand is in the canvas, for the spells he throws
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0);h.project(cam);F.hand=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H];
     if(F.api.firePos){F.api.firePos(h).project(cam);F.fire=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]}
-    if(F.open){F.open.getWorldPosition(h).project(cam);F.free=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]}});
+    if(F.open){F.open.getWorldPosition(h).project(cam);F.free=[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]}
+    if(F.api.marks)F.marks=F.api.marks.map(([b,o])=>{h.copy(o).applyMatrix4(b.matrixWorld).project(cam);return[(h.x+1)/2*W-fx,fy-(1-h.y)/2*H]})});
   for(const[,G]of list)G.api.root.visible=false;
   cost=cost*.9+(performance.now()-t0)*.1}
 
@@ -232,6 +234,8 @@ export const fig={
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
   // 'fire' is the flame on a candle's head
   hand(uid,open){const F=byUid(uid),H=F&&(open==='fire'?F.fire:open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},
+  // other spots on a figure that its effects follow (wing tips, arrow points), counted from the screen's left: [x, height]
+  mark(uid,i){const F=byUid(uid);return F&&F.marks&&F.marks[i]||null},
   // for making the card pictures (tools only)
   _:{gl,build,pose,lensFor,box,get R(){return R},get scene(){return scene},get cam(){return cam},get sun(){return sun},get rim(){return rim},figs,moveInfo,learnRise,fallTo,fallStep}
 };
