@@ -247,7 +247,7 @@ function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.t
   const reg=RL_REG[o.reg],lv=Math.max(1,o.lv|0),rnd=rlSeed(o.key+Date.now()),pick=()=>reg.pool[Math.floor(rnd()*reg.pool.length)];
   const wave=[rlMonUnit(o.mon.id,o.mon.el,lv)];const n=lv<4?1:2;for(let i=0;i<n;i++){const q=pick();wave.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}
   if(c.energy)p.energy-=cost;rlSave(s.id);RL3.lastWild={key:o.key,won:false};R.node=null;
-  rlStartBattle(s,p,{lv,kind:'battle',wild:o.key,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);
+  rlStartBattle(s,p,{lv,kind:'battle',wild:o.key,reg:o.reg,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);
   return{ok:true}}
 // hidden chests: better loot in later regions
 function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};if(p.wch[id])return'';p.wch[id]=1;
