@@ -3,7 +3,7 @@
    REALM ENGINE: progression, gear, summoning, battles, quests, arena.
    Battle logic is pure (no DOM) so it can be tested headless.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -39,7 +39,7 @@ async function rlFlush(sid){
   if(RLS.busy[sid]){RLS.again[sid]=true;return}
   RLS.busy[sid]=true;
   try{const body=JSON.parse(JSON.stringify(p));if(store.db)await store.db.doc('realm/'+sid).set(body);else if(store.kind==='local')localStorage.setItem('clutch-realm-'+sid,JSON.stringify(body))}
-  catch(e){if(typeof setStatus==='function')setStatus('error')}
+  catch(e){if(!(e&&e.code==='permission-denied'&&typeof rlMkStale==='function'&&await rlMkStale(sid))&&typeof setStatus==='function')setStatus('error')}
   RLS.busy[sid]=false;if(RLS.again[sid]){RLS.again[sid]=false;rlFlush(sid)}
 }
 
