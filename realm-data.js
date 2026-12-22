@@ -173,10 +173,10 @@ const RL_NODES=[
  rlNode('e3','Lava Steps',1310,1250,'battle',{lv:11}),rlNode('e4','Obsidian Cache',1250,975,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),
  rlNode('e5','Flame Shrine',1430,1100,'shrine',{buff:['atkP',4]}),rlNode('e6','Magma Forge',1530,1265,'dungeon'),rlNode('e7','Scorchwing Roost',1610,1060,'elite',{lv:12}),
  rlNode('e8','Pyre Colossus',1760,1180,'boss',{lv:13,boss:['golem','fire','The Pyre Colossus']}),
- rlNode('t0','Shoreline Trail',430,870,'battle',{lv:9}),rlNode('t1','Saltwind Docks',250,790,'town'),rlNode('t2','Coral Shallows',430,705,'battle',{lv:11}),
- rlNode('t3','Sunken Bell',220,620,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),rlNode('t4','Kelp Maze',580,620,'battle',{lv:13}),
- rlNode('t5','Tide Shrine',380,540,'shrine',{buff:['defP',4]}),rlNode('t6','Abyss Grotto',660,770,'dungeon'),rlNode('t7','Stormcaller Reef',620,470,'elite',{lv:16}),
- rlNode('t8',"Leviathan's Maw",450,420,'boss',{lv:18,boss:['drake','water','The Leviathan']}),
+ rlNode('t0','Shoreline Trail',430,870,'battle',{lv:9}),rlNode('t1','Saltwind Docks',250,790,'town'),rlNode('t2','Coral Shallows',430,705,'battle',{lv:10}),
+ rlNode('t3','Sunken Bell',220,620,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),rlNode('t4','Kelp Maze',580,620,'battle',{lv:11}),
+ rlNode('t5','Tide Shrine',380,540,'shrine',{buff:['defP',4]}),rlNode('t6','Abyss Grotto',660,770,'dungeon'),rlNode('t7','Stormcaller Reef',620,470,'elite',{lv:12}),
+ rlNode('t8',"Leviathan's Maw",450,420,'boss',{lv:13,boss:['drake','water','The Leviathan']}),
  rlNode('l0','Dawn Stair',1650,820,'battle',{lv:19}),rlNode('l1','Radiant Terrace',1500,700,'battle',{lv:21}),rlNode('l2','Sunspire',1720,620,'town'),
  rlNode('l3','Prism Garden',1340,610,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('l4','Choir of Glass',1560,500,'battle',{lv:24}),
  rlNode('l5','Light Shrine',1800,450,'shrine',{buff:['spd',3]}),rlNode('l6','Gleaming Vault',1380,420,'dungeon'),rlNode('l7',"Seraph's Watch",1640,300,'elite',{lv:28}),
@@ -213,9 +213,6 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 
 /* ---------- quests ---------- */
 const RL_QUESTS=[
- {id:'q9',at:'t1',n:'Tidebound',d:'Clear the reefs. Defeat 20 water monsters.',goal:{t:'kill',el:'water',n:20},rw:{gems:80,essence:['water',20],find:['t',6]}},
- {id:'q10',at:'t1',n:'The Sunken Bell',d:'Divers hear ringing from the deep. Find the Sunken Bell.',goal:{t:'visit',node:'t3',n:1},rw:{gold:3000,tomes:2,find:['t',8]}},
- {id:'q11',at:'t1',n:'Leviathan Rising',d:"Defeat the Leviathan in its Maw.",goal:{t:'win',node:'t8',n:1},rw:{gems:200,core:['t',3]}},
  {id:'q12',at:'l2',n:'Song of Glass',d:'Win at the Choir of Glass three times.',goal:{t:'win',node:'l4',n:3},rw:{gems:120,tomes:3,find:['l',6]}},
  {id:'q13',at:'l2',n:'Dawnbringer',d:'Defeat the Gilded Arbiter atop the Spires.',goal:{t:'win',node:'l8',n:1},rw:{gems:300,core:['l',3]}},
  {id:'q14',at:'d1',n:'Crypt Keeper',d:'Explore the Forgotten Crypt.',goal:{t:'visit',node:'d3',n:1},rw:{gold:8000,find:['d',6]}},

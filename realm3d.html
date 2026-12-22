@@ -55,12 +55,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220632';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220632';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220632';
-import {makeMaze} from './realm-maze.js?v=202612220632';
-import {makeMap} from './realm-map.js?v=202612220632';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220632';
+import {kindOf,depth} from './realm-campart.js?v=202612220640';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220640';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220640';
+import {makeMaze} from './realm-maze.js?v=202612220640';
+import {makeMap} from './realm-map.js?v=202612220640';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220640';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -121,7 +121,7 @@ function regAt(mx,my){const i=clamp(Math.round((mx-GX0)/GC),0,GW-1),j=clamp(Math
 const ROADS=D.edges.map(([a,b])=>{const A=NODE[a],Bn=NODE[b],p=W2(A.x,A.y),q=W2(Bn.x,Bn.y);return{a,b,ax:p[0],az:p[1],bx:q[0],bz:q[1]}});
 const PADS=D.nodes.map(n=>{const[x,z]=W2(n.x,n.y);return{n,x,z}});
 // monster camps stand beside their places, on level ground (drawn by realm-camps.js)
-const CAMPS=placeCamps({D,W2,M2,sampleLand,ROADS,PADS});
+const CAMPS=placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS});
 // how far inside a camp's own outline a spot is (below 0: outside)
 const campDepth=(c,x,z)=>{const dx=x-c.x,dz=z-c.z,q=Math.cos(c.rot),s=Math.sin(c.rot);return depth(kindOf(c.id,c.r).poly,dx*q-dz*s,dx*s+dz*q)};
 let camps=null,maze=null;
@@ -451,7 +451,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220632').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220640').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
