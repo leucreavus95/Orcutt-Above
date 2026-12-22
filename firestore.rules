@@ -111,10 +111,33 @@ service cloud.firestore {
     // Realm progress: only that student (and the teacher).
     match /realm/{sid} {
       allow read: if owns() || isMe(sid);
-      allow create, update: if ownsNew()
-        || (isMe(sid) && inClass(request.resource.data.classId)
-            && request.resource.data.owner == classOwner(request.resource.data.classId));
+      function mayWrite() {
+        return ownsNew()
+          || (isMe(sid) && inClass(request.resource.data.classId)
+              && request.resource.data.owner == classOwner(request.resource.data.classId));
+      }
+      allow create: if mayWrite();
+      // tn counts trades. An old tab can't save over a newer trade.
+      allow update: if mayWrite()
+        && request.resource.data.get('tn', 0) >= resource.data.get('tn', 0);
       allow delete: if owns();
+    }
+
+    // Trading stand offers. Only the student who posted one can post it or take it down.
+    // A classmate can only take an open one, once.
+    match /market/{id} {
+      allow read: if resource == null || owns() || inClass(resource.data.classId);
+      allow create: if request.resource.data.st == 'open'
+        && request.resource.data.give is string && request.resource.data.give.size() < 700
+        && request.resource.data.want is string && request.resource.data.want.size() < 700
+        && (ownsNew()
+          || (isMe(request.resource.data.sid) && inClass(request.resource.data.classId)
+              && request.resource.data.owner == classOwner(request.resource.data.classId)));
+      allow update: if resource.data.st == 'open' && request.resource.data.st == 'sold'
+        && changed().hasOnly(['st', 'by'])
+        && request.resource.data.by != resource.data.sid
+        && (owns() || (inClass(resource.data.classId) && isMe(request.resource.data.by)));
+      allow delete: if owns() || isMe(resource.data.sid);
     }
 
     // Points history: the teacher writes it; a student can read their own entries.
