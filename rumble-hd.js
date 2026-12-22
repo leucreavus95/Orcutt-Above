@@ -2,8 +2,8 @@
    The match itself (rules, ball, keepers, online play) is in soccer3d.html and also runs on the match server, which has no screen;
    nothing in here changes what happens in a match. soccer3d.html tells this file where everyone is, and this draws it. */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612220720';
-import * as K from './rumble-pose.js?v=202612220720';
+import {makeStudent} from './student3d.js?v=202612220725';
+import * as K from './rumble-pose.js?v=202612220725';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const SIZE=2.65;                                       // how tall a student is, in metres (the game's players have always been this big)
 const SUN=V(-.42,.78,.46).normalize();
@@ -232,7 +232,7 @@ export function create({F,KEEP,CH,camera,parent}){
   function drawPlayer(p,pl,dt,t,bl){
     const b=pl.p,w=p.w,view=pl.view||{},h=b.hip,fx=Math.cos(pl.face),fz=Math.sin(pl.face);
     if(p.x===undefined||Math.hypot(h.x-p.x,h.z-p.z)>2){p.x=h.x;p.z=h.z;p.v=0;p.yaw=pl.face}
-    const d=dt>0?((h.x-p.x)*fx+(h.z-p.z)*fz)/dt/SIZE:p.v,old=p.v;p.x=h.x;p.z=h.z;near(p,'v',clamp(d,-4,5),14,dt);near(p,'push',clamp((p.v-old)/Math.max(dt,.004)/9,-1,1),7,dt);
+    const d=dt>0?((h.x-p.x)*fx+(h.z-p.z)*fz)/dt/SIZE:p.v,old=p.v,sd=dt>0?((h.x-p.x)*fz-(h.z-p.z)*fx)/dt/SIZE:0,far=Math.hypot(h.x-p.x,h.z-p.z)/SIZE;if(far<.5){near(p,'sf',clamp(d,-4,4),18,dt);near(p,'sl',clamp(sd,-4,4),18,dt)}p.sp=((p.sp||0)+Math.min(far,.2)/K.stepLen(Math.hypot(p.sf||0,p.sl||0)))%1;p.x=h.x;p.z=h.z;near(p,'v',clamp(d,-4,5),14,dt);near(p,'push',clamp((p.v-old)/Math.max(dt,.004)/9,-1,1),7,dt);
     near(p,'rate',clamp(-wrap(pl.face-p.yaw)/Math.max(dt,.004)/4.5,-1,1),8,dt);p.yaw=pl.face;const v=Math.abs(p.v);
     p.ph+=K.gait(Math.max(v,.05)).f*dt*(p.v<0?-1:1)*smooth(v/.12);
     near(p,'air',view.jump&&!view.down?1:0,view.jump?26:30,dt);
@@ -240,10 +240,13 @@ export function create({F,KEEP,CH,camera,parent}){
     // look at the ball
     const bx=bl.x-h.x,bz=bl.z-h.z,ly=clamp(-wrap(Math.atan2(bz,bx)-pl.face),-1.05,1.05)*(Math.abs(wrap(Math.atan2(bz,bx)-pl.face))<2.2?1:0);near(p,'look',ly,6,dt);
     const P=K.run(p.P,{v,ph:p.ph,t:t+p.t0,turn:p.rate,push:p.push});
-    if(view.charge>0||view.charging){near(w,'wind',v>.7?.4:1,14,dt);p.cp=.3+.7*(view.charge||0)}else near(w,'wind',0,view.kick?40:10,dt);
+    if(view.charge>0||view.charging){near(w,'wind',1,14,dt);p.cp=.3+.7*(view.charge||0)}else near(w,'wind',0,view.kick?40:10,dt);
     if(view.kick>0&&!p.kicking){p.kt=0;p.from=p.cp||.8}p.kicking=view.kick>0;p.kt+=dt;if(p.kt>.6)p.cp=0;
     const kt=p.kt,kp=kt<.1?mix(Math.max(.8,p.from||.8),1.45,(kt/.1)**1.4):kt<.23?mix(1.45,2,(kt-.1)/.13):mix(2,3,clamp((kt-.23)/.3)),kw=kt<.58?1-smooth((kt-.3)/.26):0;
-    if(kw<=0&&w.wind>.01)K.blend(P,K.kick(p.A,p.cp||.3),w.wind);if(kw>0)K.blend(P,K.kick(p.A,kp),kw);
+    if(kw<=0&&w.wind>.01){   // winding up: the arms and chest draw back; the legs do too when standing still, and keep stepping when not
+      const go=smooth((Math.hypot(p.sf||0,p.sl||0)-.06)/.12);if(go>0)K.blendPart(P,K.step(p.A,p.sp,p.sl||0,p.sf||0),w.wind*go,true);
+      K.kick(p.A,p.cp||.3);K.blendPart(P,p.A,w.wind*(1-go),true);K.blendPart(P,p.A,w.wind*(1-go*.25),false)}
+    if(kw>0)K.blend(P,K.kick(p.A,kp),kw);
     near(w,'slide',view.slide>0?1:0,view.slide>0?22:9,dt);if(w.slide>.01)K.blend(P,K.slide(p.A,t),w.slide);
     if(p.air>.01)K.blend(P,K.jump(p.A,clamp(p.jt/.767),p.leap),p.air*(1-kw*.8));
     if(p.lt<.3&&!view.slide)K.blend(P,K.land(p.A),Math.sin(Math.PI*Math.pow(p.lt/.3,.6))*mix(.95,.3,smooth(v/.9)));   // knees give as it lands
