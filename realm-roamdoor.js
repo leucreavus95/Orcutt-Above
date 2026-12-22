@@ -16,7 +16,9 @@ const RLRB_PAID=10*60e3;   // the same win can't be paid twice by opening the pa
 // 0 to 1: the best dressed champion of the team. It counts for little (RB.gear)
 function rlRbGear(p){const one=id=>{const h=p.heroes[id];if(!h)return 0;return(h.g||[]).reduce((a,i)=>{const g=i&&p.gear.find(x=>x.i===i);return g?a+(RL_GRAR.indexOf(g.r)+1)/RL_GRAR.length*(.4+.6*g.lv/RL_UPMAX):a},0)/RL_SLOTS.length};return Math.min(1,Math.max(0,...p.team.map(one)))}
 function rlRbPay(F,m){const me=F.live?RLLV.me:'me',r=m.rows.find(r=>r.id===me),p=RLS.cache[ui.sId];if(!r||!p||!r.gold)return;const s=rlRbSaved(p,F.r),k=m.won?'w':'l',now=Date.now();
-  if(now-(s[k]||0)<RLRB_PAID){r.gold=0;r.again=true;return}s[k]=now;const got=rlReward(p,{gold:r.gold,...(m.won?rlRbLoot(F.r):{})});r.loot=got.filter(g=>g.k!=='gold').map(g=>g.k==='gear'?{i:rlGearIcon(g.g.s,g.g.set),n:rlGearName(g.g)}:{i:rlMatIcon(g.m),n:g.v+' '+RL_MAT[g.m].n});rlSave(ui.sId);render()}
+  if(now-(s[k]||0)<RLRB_PAID){r.gold=0;r.again=true;return}
+  if(m.won&&new Date(s.w||0).toDateString()===new Date(now).toDateString()){r.gold=Math.round(r.gold/20)*10;r.half=true}   // the first win of the day over each boss pays in full, the others half
+  s[k]=now;const got=rlReward(p,{gold:r.gold,...(m.won?rlRbLoot(F.r):{})});r.loot=got.filter(g=>g.k!=='gold').map(g=>g.k==='gear'?{i:rlGearIcon(g.g.s,g.g.set),n:rlGearName(g.g)}:{i:rlMatIcon(g.m),n:g.v+' '+RL_MAT[g.m].n});rlSave(ui.sId);render()}
 function rlRbHear(F,m){if(m.e==='end')rlRbPay(F,m);
   if(F.live&&m.e==='s'&&m.on==='beaten'){const p=RLS.cache[ui.sId];if(p)rlRbSaved(p,F.r).back=Date.now()+m.back}   // beaten for the class: it isn't there without a connection either
   if(F.ear)F.ear(m)}
