@@ -9,12 +9,13 @@
    ================================================================ */
 
 /* ---------- the tools ----------
-   Arena pages measure in metres (a champion is about 1.3 m tall) with x toward the enemy, y up and z toward the viewer.
-   fxAt turns such a place, seen from a fighter's feet, into a spot on the screen; q.m is how many pixels a metre is there. */
+   Arena pages measure in metres (a champion is about 1.3 m tall) with x toward the enemy, y up and z to the side (his right).
+   fxAt turns such a place, seen from a fighter's feet, into a spot on the screen, along the way the current attack runs (bhAim in
+   realm-view.js); q.m is how many pixels a metre is there. */
 const FX_IMG={},fxLoad=(who,list)=>list.forEach(n=>{FX_IMG[who+'-'+n]='art/fx-'+who+'-'+n+'.webp';artImg(FX_IMG[who+'-'+n])});
-const fxEase=u=>u*u*(3-2*u),fxBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),FX_FLAT=.34;
+const fxEase=u=>u*u*(3-2*u),fxBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),FX_FLAT=.46;
 const fxSpot=uid=>{const f=rlbPt(uid,'foot');return f&&{x:f.x,y:f.y,h:f.h,w:f.w,mid:f.y-f.h*.55,m:f.h/1.3,uid}};
-const fxAt=(q,d,x,y,z)=>({x:q.x+d*x*q.m,y:q.y-y*q.m+(z||0)*q.m*FX_FLAT});
+const fxAt=(q,d,x,y,z)=>({x:q.x+d*x*q.m*BH_F[0]+(z||0)*q.m*BH_R[0],y:q.y+d*x*q.m*BH_F[1]-y*q.m+(z||0)*q.m*BH_R[1]});
 const fxMix=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});
 // a picture h high. a: opacity, r: turn, d: -1 mirrors it with its turn, flip: mirrors only the picture, flat: squashed onto the floor,
 // ax/ay: which part of it sits on (x, y), wide: stretched sideways
@@ -69,62 +70,15 @@ const fxDir=u=>u.side?-1:1,fxAfter=(after,uid,f)=>after.some(x=>x.k==='fx'&&x.f=
 // the other enemies this skill also hurts, for shocks that run on through the line
 const fxOthers=(e,after)=>[...new Set(after.filter(x=>x.k==='hit'&&!x.dot&&x.u!==e.u&&!e.t.includes(x.u)).map(x=>x.u))].map(fxSpot).filter(Boolean);
 const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).filter(Boolean);
-// ---- room to fight: nobody covers anybody else ----
-// how much of his own square a fighter fills while he stands: half the width and the height, as parts of the square
-function fxBody(el){if(el.__body)return el.__body;const spr=el.querySelector('.rlb-spr'),cv=spr.querySelector('canvas');let out={w:.34,h:.95};
-  if(cv&&cv.width)try{const n=48,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,n,n);const D=x.getImageData(0,0,n,n).data,col=new Array(n).fill(0);let top=n,all=0;
-    for(let i=0;i<n*n;i++)if(D[i*4+3]>90){col[i%n]++;all++;top=Math.min(top,i/n|0)}
-    if(all>40){let l=0,r=n-1;for(let k=0;k<all*.03;)k+=col[l++];for(let k=0;k<all*.03;)k+=col[r--];   // a wing tip or a tail end does not count
-      const S=spr.getBoundingClientRect(),C=cv.getBoundingClientRect(),at=k=>(C.left+C.width*k/n-S.left)/S.width-.5;
-      out=el.__body={w:Math.min(.75,Math.max(.2,Math.abs(at(l-1)),Math.abs(at(r+2)))),h:Math.min(1.5,Math.max(.5,(S.bottom-C.top-C.height*top/n)/S.height))}}}catch(e){}
-  return out}
-const fxCover=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x-a.w,b.x-b.w))*Math.max(0,Math.min(a.y,b.y)-Math.max(a.y-a.h,b.y-b.h));
-const fxAside={};   // uid -> the last order to step aside
-// u is about to fight tgt at (x, y), sc times his size. Everyone he would cover, or who would cover him, steps aside, only a boss stays put; call the
-// function you get back when he leaves, and they return.
-function fxRoom(u,tgt,x,y,sc=1){const F=window.RlFig3d,b=rlUI().b,st=document.getElementById('rlb-stage'),none=()=>{};if(!b||!st||STILL)return none;
-  const S=st.getBoundingClientRect(),area=document.getElementById('rlb-units').getBoundingClientRect(),all=[];
-  // everyone's own spot, wherever he is on his way to
-  for(const el of document.getElementById('rlb-units').children){const uid=+el.id.slice(4);if(!el.id.startsWith('rlu-')||el.classList.contains('dead')||el.classList.contains('wait'))continue;const R=el.getBoundingClientRect(),B=fxBody(el);all.push({uid,el,x:R.left+R.width/2-S.left,y:R.bottom-S.top,w:R.width*B.w,h:R.height*B.h})}
-  const me=all.find(q=>q.uid===u.uid),aim=all.find(q=>q.uid===+tgt);if(!me||!aim)return none;
-  // a little more than he fills while he stands: arms and weapon go out and up when he strikes
-  const he={x,y,w:me.w*sc*1.1,h:me.h*sc*1.12},rest=all.filter(q=>q!==me&&q!==aim),L=area.left-S.left,T=area.top-S.top,from=new Map(rest.map(q=>[q,{...q}]));
-  // twice, so that someone who made room for one does not end up behind another
-  for(let k=0;k<2;k++)for(const q of rest.map(q=>[fxCover(q,he)+(k?rest.reduce((n,o)=>o===q||from.get(o).x===o.x&&from.get(q).x===q.x?n:n+fxCover(q,o)*.5,0):0),q]).filter(([c,q])=>c>q.w*2*q.h*.1&&!q.el.classList.contains('rlboss')).sort((a,b)=>b[0]-a[0]).map(a=>a[1])){
-    const o0=from.get(q),cost=p=>4*fxCover(p,he)+2.5*fxCover(p,aim)+rest.reduce((n,o)=>o===q?n:n+1.5*fxCover(p,o),0)+(Math.abs(p.x-o0.x)+2*Math.abs(p.y-o0.y))*q.h*.12;
-    let best={x:q.x,y:q.y},low=cost(q);
-    for(let i=-16;i<=16;i++)for(const j of[0,-.1,.1,-.2,.2]){const p={...q,x:o0.x+i*.08*q.h,y:o0.y+j*q.h},fx=(p.x-L)/area.width,fy=(p.y-T)/area.height;
-      if(j&&(fy<.56||fy>.96)||i&&(fx<.1||fx>.9))continue;const c=cost(p);if(c<low-1){low=c;best={x:p.x,y:p.y}}}
-    Object.assign(q,best)}
-  const moved=rest.filter(q=>q.x!==from.get(q).x||q.y!==from.get(q).y).map(q=>fxStep(q,q.x-from.get(q).x,q.y-from.get(q).y,Math.round((q.y-T)/area.height*100)));
-  return()=>moved.forEach(f=>f())}
-// one fighter steps aside by (dx, dy), and back when the function he gives is called
-function fxStep(q,dx,dy,z){const F=window.RlFig3d,{uid,el}=q,tok=fxAside[uid]={},N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),fwd=el.classList.contains('e')?-1:1,time=.3,mine=()=>fxAside[uid]===tok&&el.isConnected;
-  const free=()=>F&&F.has(uid)&&!F.down(uid)&&!el.classList.contains('dead')&&!el.classList.contains('iced')&&!el.classList.contains('stunned');
-  const go=async(x,y,dir)=>{const s=time/vSp(),run=free();N.forEach(n=>{n.style.transition=`translate ${s}s cubic-bezier(.35,.1,.4,1)`;n.style.translate=`${x}px ${y}px`});el.style.zIndex=z;
-    if(run){F.turn(uid,dir*fwd<0);F.loop(uid,'run')}await rlbDelay(time*1000+20);if(run&&mine()&&!F.down(uid)){F.turn(uid,false);F.idle(uid,.15)}};
-  // someone still running home from his own blow gets there first
-  const out=(async()=>{if(rlArenaBack[uid])await rlArenaBack[uid];if(mine())await go(dx,dy,dx)})();let left=false;
-  return()=>{if(left)return;left=true;const back=(async()=>{await out;if(!mine())return;await go(0,0,-dx);if(mine()){N.forEach(n=>n.style.translate=n.style.transition='');el.style.zIndex='';delete fxAside[uid]}})();
-    const p=rlArenaAway[uid]=back.then(()=>{if(rlArenaAway[uid]===p)delete rlArenaAway[uid]})}}
-// his place in the row while he fights: just in front of his target, behind those who stand nearer
-const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.style.transition=`z-index ${s/vSp()}s linear`;unit.style.zIndex=t?(+getComputedStyle(t).zIndex||60)+1:120};
-
-// He runs to the target, strikes, turns around and runs home, like in the arena. Ends when the blow lands (`lead` seconds after the
+// He runs straight to the target, strikes, turns around and runs straight home. Ends when the blow lands (`lead` seconds after the
 // swing starts; the swing starts `early` seconds before he is there). reach: how far from the target he stops, in metres; own: in his
-// own metres only, for a move that leaps an exact way.
-async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',back='run',after=.5,own=false}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),q=fxSpot(tgt);if(!spr||!a||!q)return null;
-  const d=fxDir(u),up=matchMedia('(max-aspect-ratio:1/1)').matches?'--py':'--y',far=id=>.86+(parseFloat(document.getElementById('rlu-'+id).style.getPropertyValue(up))-55)*.005,sc=far(tgt)/far(uid);
-  const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),dx=q.x-d*reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)-a.x,dy=q.y+q.h*.02-a.y;
-  const time=Math.max(.42,Math.min(.75,Math.hypot(dx,dy)/a.m/5.5)),sp=vSp();
-  const go=(on,s,ease)=>{for(const x of[spr,shadow]){x.style.transition=`transform ${s/sp}s ${ease}`;x.style.transformOrigin=x===spr?'50% 100%':'50% 50%';x.style.transform=on?`translate(${dx}px,${dy}px) scale(${sc})`:'translate(0px,0px) scale(1)'}};
-  const room=fxRoom(u,tgt,a.x+dx,a.y+dy,sc);
-  ring.style.visibility='hidden';fxDepth(unit,tgt,time);void spr.offsetWidth;F.loop(uid,run);go(true,time,'linear');
-  await rlbDelay((time-early)*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);
-  const home=async()=>{await rlbDelay(after*1000);room();unit.style.zIndex='';
-    if(back==='run'){F.turn(uid,true);F.loop(uid,'run')}else F.loop(uid,back);
-    go(false,time*.9,back==='run'?'linear':'cubic-bezier(.3,.1,.5,1)');await rlbDelay(time*900+20);F.turn(uid,false);F.idle(uid,.2);
-    for(const x of[spr,shadow])x.style.transition=x.style.transform=x.style.transformOrigin='';ring.style.visibility=unit.style.transition=''};
+// own metres only, for a move that leaps an exact way; mid: a list of targets, for a blow that hits them all: he goes to their middle.
+async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
+  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],ring=unit.querySelector('.rlb-ring');
+  ring.style.visibility='hidden';const R=bhRun(u,p,to,run);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  await rlbDelay(Math.max(0,R.time-early-.12)*1000);A.want=face;await rlbDelay(Math.min(.12,R.time-early)*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);A.way={p:to,q:to,t0:0,ms:1};
+  const home=async()=>{await rlbDelay(after*1000);if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
+    bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
 
@@ -139,27 +93,19 @@ function nyxCut(x,y,h,{tilt=.55,flip=false,life=.45,delay=0}={}){
   fxAdd(life,delay,(c,u)=>nyxPic(c,'cut',x,y,h*(.85+.15*fxEase(u)),u<.25?u/.25:u<.55?1:1-(u-.55)/.45,flip?tilt:-tilt,flip))}
 // a moon seal: flat on the floor under someone, or standing over them
 function nyxSeal(x,y,size,life,floor){let r=0;
-  fxAdd(life,0,(c,u,dt)=>{r+=floor?.8*dt:0;nyxPic(c,'seal',x,y-(floor?0:size*.3*u),size*fxBack(Math.min(1,u*3.5)),u<.75?Math.min(1,u*5):1-(u-.75)/.25,r,false,floor?.34:0)})}
+  fxAdd(life,0,(c,u,dt)=>{r+=floor?.8*dt:0;nyxPic(c,'seal',x,y-(floor?0:size*.3*u),size*fxBack(Math.min(1,u*3.5)),u<.75?Math.min(1,u*5):1-(u-.75)/.25,r,false,floor?FX_FLAT:0)})}
 function nyxBlinkOut(p,size){nyxPuff(p.x,p.y-p.h*.42,p.h*size,.6);for(let i=0;i<4;i++)nyxPuff(p.x+vR(-.25,.25)*p.h,p.y-vR(.15,.8)*p.h,p.h*.36,.7,i*.04)}
 
-// Dusk Dash: she bursts into moth dust, reappears behind the target and cuts across it (twice at stage 3), then blinks home
-async function nyxDash(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),q=fxSpot(e.t[0]);if(!spr||!a||!q)return false;
-  const d=u.side?-1:1,W=VFX.W,up=matchMedia('(max-aspect-ratio:1/1)').matches?'--py':'--y';
-  // her size where the target stands. Read from the screen: a blow that ends a wave has already put the next wave in the battle's own list
-  const far=id=>.86+(parseFloat(document.getElementById('rlu-'+id).style.getPropertyValue(up))-55)*.005,sc=far(e.t[0])/far(uid);
-  const bx=Math.max(a.w*.3,Math.min(W-a.w*.3,q.x+d*q.h*.66)),by=q.y+q.h*.09,sp=vSp(),shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring');
-  // seen(false) fades her away in the dust, seen(true) brings her back
-  const seen=on=>{for(const x of[spr,shadow]){x.style.transition=`opacity ${.13/sp}s`;x.style.opacity=on?'':'0'}};
-  const place=to=>{for(const x of[spr,shadow]){x.style.transform=to;x.style.transformOrigin=to&&(x===spr?'50% 100%':'50% 50%')}ring.style.visibility=to?'hidden':''};
+// Dusk Dash: she bursts into moth dust, reappears on the far side of the target, a little to the side so that she can be seen, and cuts back across it (twice at stage 3), then blinks home
+async function nyxDash(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
+  const d=fxDir(u),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),sp=vSp(),p=[A.x,A.z],t=bhFloor(q.x,q.y),o0=bhSee(...p),way=bhStrike(u,p,t,1),[hx,hz]=bhVec(way),gap=.62*q.h/bhSee(...t).k,to=[t[0]+hx*gap,t[1]+hz*gap],o=bhSee(...to),bx=a.x+o.x-o0.x,by=a.y+o.y-o0.y,sc=o.k/o0.k;
+  const seen=on=>{for(const x of[spr,shadow]){x.style.transition=`opacity ${.13/sp}s`;x.style.opacity=on?'':'0'}},place=v=>{for(const x of[spr,shadow]){x.style.transform=v;x.style.transformOrigin=v&&(x===spr?'50% 100%':'50% 50%')}ring.style.visibility=v?'hidden':''};
   nyxBlinkOut(a,[.95,1.1,1.25][st]);for(let i=1;i<6;i++)nyxPuff(a.x+(bx-a.x)*i/6,a.y+(by-a.y)*i/6-a.h*vR(.45,.7),a.h*vR(.28,.42),.55,i*.03);
-  const room=fxRoom(u,e.t[0],bx,by,sc);seen(false);await rlbDelay(280);
-  const lead=.85;F.turn(uid,true);fxDepth(unit,e.t[0],0);place(`translate(${bx-a.x}px,${by-a.y}px) scale(${sc})`);
-  nyxPuff(bx,by-a.h*.42,a.h*.8,.5);seen(true);F.move(uid,0,lead);await rlbDelay(lead*1000);
-  nyxCut(q.x,q.mid,q.h*[1.05,1.2,1.35][st],{flip:d<0});rlbShake(false);
+  seen(false);await rlbDelay(280);const lead=.85,back=bhWrap(way+Math.PI);A.way={p:to,q:to,t0:0,ms:1};bhFace(uid,back,'now');bhAim(d,back,t);
+  const z=document.getElementById('rlu-'+e.t[0]);unit.style.zIndex=(z?+getComputedStyle(z).zIndex||60:60)+(u.side?1:-1);place(`translate(${bx-a.x}px,${by-a.y}px) scale(${sc})`);
+  nyxPuff(bx,by-a.h*sc*.42,a.h*.8*sc,.5);seen(true);F.move(uid,0,lead);await rlbDelay(lead*1000);nyxCut(q.x,q.mid,q.h*[1.05,1.2,1.35][st],{flip:d<0});rlbShake(false);
   if(st===2){await rlbDelay(220);nyxCut(q.x,q.mid,q.h*1.25,{tilt:.5,flip:d>0});rlbShake(false)}
-  // the damage shows while she finishes the swing and goes home; her next skill waits for that
-  const home=async()=>{await rlbDelay(480);nyxBlinkOut({x:bx,y:by,h:a.h},.95);seen(false);room();await rlbDelay(300);
-    F.turn(uid,false);F.idle(uid);place('');unit.style.zIndex=unit.style.transition='';
+  const home=async()=>{await rlbDelay(480);nyxBlinkOut({x:bx,y:by,h:a.h*sc},.95);seen(false);await rlbDelay(300);A.way=null;bhFace(uid,bhHome(u.side),'now');F.idle(uid);place('');unit.style.zIndex=unit.style.transition='';
     if(unit.isConnected)nyxPuff(a.x,a.y-a.h*.5,a.h*.7,.5);seen(true);await rlbDelay(150);spr.style.transition=shadow.style.transition=''};
   rlArenaBack[uid]=home();await rlbDelay(90);return true}
 
@@ -405,11 +351,12 @@ async function brVolley(u,e,st){const T=[...new Set(e.t)].map(fxSpot).filter(Boo
   let first;const hit=new Promise(r=>{first=r});
   const bolt=async i=>{let a=fxHand(u.uid,d);if(!a)return first();fxGlow('volt',a,.9*T[0].m,.2);for(let j=0;j<Math.min(3,T.length);j++){const b=brChest(T[(i+j)%T.length]);await fly(a,b,j?.16:.22);a=b;first()}};
   bolt(0);fxLater(.36,()=>bolt(1));fxLater(.72,()=>bolt(2));await hit;await rlbDelay(420);return true}
-// Tempest Drive: he leaps in and slams the ground; lightning runs over the floor and strikes the target from the sky
-async function brTempest(u,e,st,after){const R=await fxRunIn(u,e.t[0],2,{reach:1.12,lead:.95,early:.5,after:.6});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.15,1.3][st],g=fxAt(q,d,-.5,0,.1);
-  fxGlow('volt',{x:g.x,y:g.y-.4*m},2.2*m,.28);fxRing(g,4*K,.7,'#9fe6ff',m);fxRing(g,2.9*K,.9,'#3b78cf',m);brSmoke(g,10,m,.6);fxSparks('volt',g,26,m,{speed:4,life:.7,size:.09});rlbShake(true);
+// Tempest Drive: he runs to the middle of the enemies and slams the ground; lightning strikes all of them at the same moment
+async function brTempest(u,e,st){const R=await fxRunIn(u,e.t[0],2,{reach:1.5,lead:.95,early:.5,after:.6,mid:e.t});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.15,1.3][st],g=fxAt(q,d,-.7,0),T=[...new Set(e.t)].map(fxSpot).filter(Boolean);
+  fxGlow('volt',{x:g.x,y:g.y-.4*m},2.2*m,.28);fxRing(g,5.5*K,.7,'#9fe6ff',m);fxRing(g,3.6*K,.9,'#3b78cf',m);brSmoke(g,10,m,.6);fxSparks('volt',g,26,m,{speed:4,life:.7,size:.09});rlbShake(true);
   for(let j=0;j<8;j++){const a=j/8*6.283;brBolt({x:g.x,y:g.y-.08*m},{x:g.x+Math.cos(a)*1.6*K*m,y:g.y+Math.sin(a)*1.6*K*m*FX_FLAT},.34,.4,.018*m)}
-  return new Promise(res=>[q,...fxOthers(e,after)].forEach((o,i)=>fxLater(.18+i*.07,()=>{const top={x:o.x+vR(-.3,.3)*m,y:-20};brBolt(top,o,.4,.16,.05*m*K);brBolt(top,o,.34,.24,.025*m*K);fxGlow('volt',o,2*m,.3);fxRing(o,1.2,.5,'#9fe6ff',o.m);brHit(brChest(o),o.m,true);if(!i){R.home();res(true)}})))}
+  for(const o of T)brBolt({x:g.x,y:g.y-.08*m},{x:o.x,y:o.y-.05*o.m},.4,.3,.03*m*K);
+  return new Promise(res=>fxLater(.18,()=>{for(const o of T){const top={x:o.x+vR(-.3,.3)*m,y:-20};brBolt(top,o,.4,.16,.05*m*K);brBolt(top,o,.34,.24,.025*m*K);fxGlow('volt',o,2*m,.3);fxRing(o,1.2,.5,'#9fe6ff',o.m);brHit(brChest(o),o.m,true)}R.home();res(true)}))}
 
 /* ---------- Wick: his arena page (wax and candle fire drawn in code) ---------- */
 // a drop of wax: cream, darker underneath
@@ -458,35 +405,26 @@ const treCrack=(p,size,life,delay=0)=>fxFlat(fxTint('crag-crack','#7d8a6a')||'cr
 async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
   const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));
   R.home();await rlbDelay(110);return true}
-// Timber: he runs up to the front of the team, teeters like a cut tree and topples flat between them. Whoever stands beside his
-// trunk is thrown aside; the ground breaks under everyone else. Then he shoves himself up and goes home.
-async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),spr=unit&&unit.querySelector('.rlb-spr'),a=fxSpot(uid),T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u);if(!spr||!a||!T.length)return false;
-  const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),sp=vSp(),L=a.h,m=a.m;
-  // the two who stand furthest forward: he falls between them, or right onto a lone one
-  const[f,g]=[...T].sort((b,q)=>d*(b.x-q.x)),x=(g?(f.x+g.x)/2:f.x)-d*L*.58,y=g?(f.y+g.y)/2+L*.03:f.y+L*.06,dx=x-a.x,dy=y-a.y,time=Math.max(.45,Math.min(.85,Math.hypot(dx,dy)/a.h/3.4));
-  const go=(on,s,ease)=>{for(const n of[spr,shadow]){n.style.transition=`transform ${s/sp}s ${ease}`;n.style.transform=on?`translate(${dx}px,${dy}px)`:'translate(0px,0px)'}};
-  // he passes in front of those who stand further back, and behind those who stand nearer
-  const box=unit.parentNode.getBoundingClientRect(),st=document.getElementById('rlb-stage').getBoundingClientRect();
-  ring.style.visibility='hidden';unit.style.zIndex=Math.round((y+st.top-box.top)/box.height*100);void spr.offsetWidth;F.loop(uid,'run');go(true,time,'linear');await rlbDelay(time*1000);
-  // the player left, or the battle was drawn again: nothing more to show
-  const gone=()=>!unit.isConnected&&(F.idle(uid),true);if(gone())return true;
-  const lead=1.15;F.move(uid,1,lead);fxLater(.5,()=>treLeaves({x,y:y-L*1.2},8,m*.7,.3));await rlbDelay(lead*1000);if(gone())return true;
-  // the ground breaks along the whole trunk
-  for(let i=0;i<4;i++){const p={x:x+d*L*(.2+i*.3),y:y+vR(-.02,.03)*L};treCrack(p,[1,1.5,1.8,1.4][i]*m,2.3,i*.02);fxCloud('crag-dust',{x:p.x,y:p.y+.12*L},[.45,.6,.65,.75][i]*m,{life:.55,delay:i*.02,a:.55})}
-  cragRocks({x:x+d*L*.8,y},14,m);treLeaves({x:x+d*L*.8,y},26,m);fxRing({x:x+d*L*.7,y},3,.7,'#c9b48a',m);rlbShake(true);
-  for(const q of T){const at=d*(q.x-x);
-    if(at>0&&at<L*1.3&&Math.abs(q.y-y)<L*.62)treThrow(q,d*L*(.28+.2*(1-at/L/1.3)),(q.y<y?-.1:.1)*L,sp);
-    else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}}
-  const home=(async()=>{await rlbDelay(1750);if(!F.down(uid)){F.turn(uid,true);F.loop(uid,'run');go(false,time*.9,'linear');await rlbDelay(time*900+20)}
-    if(!F.down(uid)){F.turn(uid,false);F.idle(uid,.2);for(const n of[spr,shadow])n.style.transition=n.style.transform='';ring.style.visibility='';unit.style.zIndex=''}})();
+// Timber: he walks up to the middle of the team, falls over it, and gets up again
+async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],T=e.t.map(fxSpot).filter(Boolean),c=T.length&&bhMiddle(e.t);if(!unit||!A||!c)return false;
+  const d=fxDir(u),sp=vSp(),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(c.x,c.y),face=T.length>1?bhAngle(p,t):bhStrike(u,p,t),[hx,hz]=bhVec(face),big=u.boss?1.5:u.elite?1.12:1,to=[t[0]-hx*BH.man*big*.5,t[1]-hz*BH.man*big*.5];
+  ring.style.visibility='hidden';const R=bhRun(u,p,to);fxDepth(unit,c.uid,R.time);bhAim(d,face,t);await R.done;A.want=face;const gone=()=>!unit.isConnected&&(F.idle(uid),true);if(gone())return true;
+  const o=bhSee(...to),L=o.k*BH.man*big,m=L/1.3,x=o.x,y=o.y,at=k=>({x:x+d*L*k*BH_F[0],y:y+d*L*k*BH_F[1]}),lead=1.15;A.way={p:to,q:to,t0:0,ms:1};
+  F.move(uid,1,lead);fxLater(.5,()=>treLeaves({x,y:y-L*1.2},8,m*.7,.3));await rlbDelay(lead*1000);if(gone())return true;
+  for(let i=0;i<4;i++){const s=at(.2+i*.3);treCrack(s,[1,1.5,1.8,1.4][i]*m,2.3,i*.02);fxCloud('crag-dust',{x:s.x,y:s.y+.12*L},[.45,.6,.65,.75][i]*m,{life:.55,delay:i*.02,a:.55})}
+  cragRocks(at(.8),14,m);treLeaves(at(.8),26,m);fxRing(at(.7),3,.7,'#c9b48a',m);rlbShake(true);
+  // the ones next to the trunk are thrown off to their own side
+  const near=[...T].sort((g,h)=>Math.abs(g.x-c.x)-Math.abs(h.x-c.x)).slice(0,2);
+  for(const q of T)if(near.includes(q)&&Math.abs(q.x-c.x)<L*1.1){const s=q.x<c.x?-1:1;treThrow(q,s*.42*L,(s<0?-.12:.16)*L,sp)}else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}
+  const home=(async()=>{await rlbDelay(1750);if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/sp}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.zIndex=unit.style.transition=''})();
   rlArenaAway[uid]=home.then(()=>{delete rlArenaAway[uid]});await rlbDelay(110);return true}
-// thrown off his feet by (dx, dy), then back to his place at a run. If the blow defeats him he stays where he lands
-function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid);if(!el)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[];
+// thrown off his feet; then he turns to his own spot and runs back to it
+function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),A=BH_AZ[q.uid];if(!el||!A)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[],p=[A.x,A.z],t=bhFloor(q.x+dx,q.y+dy),s=.5;
   F.knock(q.uid);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
   fxLater(.42,()=>fxCloud('crag-dust',{x:q.x+dx,y:q.y+dy},.55*q.m,{life:.5,a:.8}));
-  return rlArenaAway[q.uid]=(async()=>{await rlbDelay(1300);
-    if(!F.down(q.uid)){F.loop(q.uid,'run');N.forEach(n=>run.push(n.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:420/sp,fill:'forwards'})));await rlbDelay(430);F.idle(q.uid,.2)}
-    else fxLater(1.8,()=>run.forEach(r=>r.cancel()));   // he has faded; if someone revives him, he is on his own spot
+  return rlArenaAway[q.uid]=(async()=>{await rlbDelay(1200);
+    if(!F.down(q.uid)){F.loop(q.uid,'run',.8);A.want=bhAngle(t,p);await rlbDelay(150);N.forEach(n=>run.push(n.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:s*1000/sp,fill:'forwards'})));await rlbDelay(s*1000);F.idle(q.uid,.2)}
+    else fxLater(1.8,()=>run.forEach(r=>r.cancel()));
     if(!F.down(q.uid))run.forEach(r=>r.cancel());delete rlArenaAway[q.uid]})()}
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
@@ -501,7 +439,7 @@ async function rlArenaSkill(u,e,after){const S=RL_ARENA[u.kind==='hero'?u.id:'m:
   if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
   if(rlArenaBack[u.uid]){await rlArenaBack[u.uid];delete rlArenaBack[u.uid]}
   if(!rlUI().b||!RlFig3d.has(u.uid))return false;
-  const next=after.findIndex(x=>x.k==='act');
+  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);
   // an effect that fails must never hold up a battle
   const r=await Promise.race([S[e.s](u,e,crStage(u.lv||crLv(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
   if(r===false)return false;

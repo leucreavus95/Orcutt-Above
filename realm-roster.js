@@ -130,13 +130,13 @@ const RL_ROSTER=[
          rlSk('Deep Current',{cd:5,tg:'eA',m:2.4,undertow:true,fx:[['soak',2,60],['team','shield',12,2],['team','atb',20]]})]}},
   // Brontos, the storm hammer knight (chibi art). LEGENDARY. Charges enemies with Static: his cleave shocks
   // the target and arcs into the rest of the line, his chain-bolts seek and crackle harder on Static foes,
-  // and Tempest Drive slams one enemy then discharges every Static enemy at once.
+  // and Tempest Drive slams the middle of their row: it hits every enemy and discharges the Static ones.
   {id:'thun',col:{c:'#2f5fd0',l:'#fff3b0',d:'#0c163a'},vp:['#ffffff','#fff3b0','#ffd23a','#2a4fbf'],
    hero:{n:'Brontos',r:5,role:'atk',spd:111,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'atk',v:20},
      ev:['Brontos','Brontos Stormhelm','Brontos, the Thunder Sovereign'],
      sk:[rlSk('Lightning Cleave',{m:3.8,splash:.3,fx:[['static',2,70]]}),
          rlSk('Chain-Bolt Volley',{cd:3,tg:'eA',m:1.4,bounce:4,vsStatic:.5,fx:[['static',2,40]]}),
-         rlSk('Tempest Drive',{cd:5,m:4.6,discharge:1.6,fx:[['self','spdUp',2]]})]}},
+         rlSk('Tempest Drive',{cd:5,tg:'eA',m:2.3,discharge:1.6,fx:[['self','spdUp',2]]})]}},
   // Aster, the astral sorcerer (chibi art). LEGENDARY. Brands enemies with Sigils: his lance pierces and
   // brands the target, his sigil-bolts each brand a random enemy, and Rift Sweep detonates every Sigil
   // (bonus damage per Sigil) while his orbiting star-sphere refreshes the team's cooldowns.

@@ -18,9 +18,7 @@ const foeOf=id=>id.startsWith('m:')&&id.slice(2);
 const kind=box=>{const id=box.dataset.id;return CHAMP[id]||foeOf(id)&&id+(box.dataset.c||'')};
 const MOVE=['slash','bolt','ward'];           // skill 1, 2, 3
 // the drawing space of a hero's canvas: 560 x 330 units, feet at (260, 308), as in artDraw
-const VW=560,VH=330,FX=260,FY=308,VIEW=[VW,VH,FX,FY]; // a monster can ask for a bigger space: [width, height, feet x, feet y]
-const TURN=.5;                                // how far he turns toward the viewer from a pure side view (radians)
-const CAMUP=.13;                              // how far the camera looks down on him (radians)
+const VW=560,VH=420,FX=260,FY=308,VIEW=[VW,VH,FX,FY]; // a monster can ask for a bigger space: [width, height, feet x, feet y]
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
 let R=null,dead=false,scene,cam,sun,rim;
@@ -34,10 +32,8 @@ function gl(){if(R||dead)return R;
 
 /* ---------- one figure ---------- */
 // every champion stands at the origin facing +x; the camera goes to his other side when he fights on the right
-// Everyone faces the enemy the same way, whatever his idle animation does: while he stands, his body is turned to
-// BODY and his head to GAZE. Both are radians away from straight at the enemy, + toward the viewer. Each figure's own
-// stance is measured when it is built, so a new model needs no numbers here.
-const BODY=.26,GAZE=-.05;
+// Everyone faces the enemy, whatever his idle animation does: while he stands, his body and head point straight at them. Each
+// figure's own stance is measured when it is built, so a new model needs no numbers here.
 const UP=V(0,1,0),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_d=V();
 // a bone and the way it faces, in its own space, read from the model's rest pose (Tripo models face +x, the others +z)
 function facing(root,tripo,names){let out=null;root.traverse(o=>{if(!o.isSkinnedMesh||out)return;const sk=o.skeleton,i=sk.bones.findIndex(b=>names.includes(b.name));if(i<0)return;
@@ -54,7 +50,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // how far his idle stands turned from the enemy: the middle of a few seconds of it, hips and chest together
   const mid=['Hips,Hip','Spine02,Spine2'].map(n=>facing(api.root,moves,n.split(','))).filter(Boolean),sum=V();
   for(let i=0;i<40;i++){pose(F,.1);api.root.updateMatrixWorld(true);for(const m of mid)sum.add(faces(m,_d))}
-  if(mid.length)F.off=F.idleYaw=wrap(Math.atan2(sum.z,sum.x)-BODY*side);
+  if(mid.length)F.off=F.idleYaw=wrap(Math.atan2(sum.z,sum.x));
   F.look=1;api.play('idle',{fade:0});
   for(let i=0;i<4;i++)pose(F,1/30);
   // size: from the floor to the top of his head and gear while he stands
@@ -86,7 +82,7 @@ function box(root){const b=new THREE.Box3();root.updateMatrixWorld(true);root.tr
 const FOE=V(3.2,.95,0);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // a point far off in the direction every head looks: across at the enemy, and level in the picture (the camera looks slightly down)
-function gazeAt(F){const up=Math.tan(CAMUP)*Math.sin(TURN+GAZE),h=F.h||1.3;return _p2.set(40*Math.cos(GAZE),h*.75+40*up,40*Math.sin(GAZE)*(F.turned?-F.side:F.side))}
+function gazeAt(F){return _p2.set(40,(F.h||1.3)*.75,0)}
 function pose(F,dt){const a=F.api,idle=a.name==='idle';
   F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
   if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
@@ -123,8 +119,8 @@ let cost=0,last=0,frameNo=0,tick=0;
 function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224);       // his height in the canvas, as the painted hero
   // the camera is far away with a narrow view, a little above his waist, looking slightly down
   const u=F.h*H/(S*F.size);cam.aspect=W/H;                 // world height of the whole view
-  const d=u/2/Math.tan(cam.fov*Math.PI/360),up=CAMUP;
-  const dir=V(Math.sin(TURN)*Math.cos(up),Math.sin(up),side*Math.cos(TURN)*Math.cos(up));
+  const d=u/2/Math.tan(cam.fov*Math.PI/360);
+  const dir=V(...bhDir(F));   // where the viewer is, as this fighter sees it (realm-view.js)
   const right=V(-dir.z,0,dir.x).normalize().multiplyScalar(-1),upv=new THREE.Vector3().crossVectors(dir,right);
   // put his feet on the floor spot of the canvas
   const px=u/H,look=F.mid.clone().addScaledVector(right,(W/2-fx)*px).addScaledVector(upv,(fy-H/2)*px);
@@ -155,7 +151,7 @@ function frame(cvs,now,speed){
     if(died&&!F.dead)react(F,'down');else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
     F.wait+=dt;const busy=F.move||F.api.name!=='idle';
     if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);pose(F,Math.min(.12,F.wait)*r);F.wait=0}
-    const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,[W,H,fx,fy]=F.view,w=Math.min(cw,Math.round(cv.clientWidth*dpr*fit)),h2=Math.min(ch,Math.round(w*H/W));lensFor(F,F.turned?-F.side:F.side);
+    const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,[W,H,fx,fy]=F.view,w=Math.min(cw,Math.round(cv.clientWidth*dpr*fit)),h2=Math.min(ch,Math.round(w*H/W));lensFor(F,F.side);
     for(const[,G]of list)G.api.root.visible=G===F;
     R.setViewport(x,EH-y-h2,w,h2);R.setScissor(x,EH-y-h2,w,h2);R.render(scene,cam);F.at=[x,y,w,h2];tagAt(F,dt);
     // where his weapon hand is in the canvas, for the spells he throws
@@ -180,10 +176,10 @@ export const fig={
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
   hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},
   // for the arena skills (realm-arenafx.js), by fighter: play a skill like cast, turn him around to face his own side, or let him stand
-  move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},turn(uid,on){const F=byUid(uid);if(F)F.turned=on},
+  move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
   // keep a move going until the next call: running, or a hop home (once)
-  loop(uid,name){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=1;F.hitAt=1e9}},
+  loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
   // knocked off his feet by something big: he plays his hit once and takes no other hits until the next loop or idle
   knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
