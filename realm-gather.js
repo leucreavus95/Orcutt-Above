@@ -1,0 +1,289 @@
+/* ============================================================
+   GATHERING IN THE 3D WORLD, used by realm3d.html.
+   The student walks up to a tree, an ore rock or a plant, and
+   chops, mines or picks it. Trees fall and leave a stump, rocks
+   break apart, plants are picked clean, and all of them grow
+   back after 30 minutes, but only while they are out of view.
+   What was gathered and what is cut down is saved by the site
+   (window.__rlWorld: gather and gathered). Every town also gets
+   a workbench here, which opens the crafting screen.
+   ============================================================ */
+import * as THREE from './three.module.min.js';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220256';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
+export const TALL=1.65;            // how tall the student stands
+const BACK=30*60*1000;             // how long things stay cut down
+// a plant's look in each region: its leaves, how long they are, and what is picked from it (shape, colour, glow)
+export const PLANT={
+  g:{leaf:['#4b9440','#5fae4b','#3f8439','#74bd55'],long:1,   fruit:'berry',c:'#d8405e',glow:'#4a0a18'},
+  e:{leaf:['#4a3b3a','#5c4744','#3a2f30','#6b514b'],long:1.1, fruit:'petal',c:'#ff7a3c',glow:'#8a2408'},
+  t:{leaf:['#2f9c86','#46b79c','#257f70','#69cbb0'],long:2.1, fruit:'berry',c:'#bff3dc',glow:'#1c5a4c'},
+  l:{leaf:['#c9a94e','#dcc26c','#b08f3a','#ead893'],long:1.3, fruit:'puff', c:'#fff3bf',glow:'#a88a30'},
+  d:{leaf:['#4f3a78','#66499a','#3f2f62','#7d5cb4'],long:1.2, fruit:'puff', c:'#d6a6ff',glow:'#6a2fb0'},
+  s:{leaf:['#9fc4d6','#b9d9e6','#86adc2','#d5ecf4'],long:.9,  fruit:'puff', c:'#ffffff',glow:'#5a6a78'},
+  a:{leaf:['#7a6a3e','#93814e','#645632','#a8975f'],long:1.2, fruit:'page', c:'#f6e9c6',glow:'#5a4d2c'}};
+// fresh wood where a tree is cut
+const WOODC={burnt:'#a4633a',palm:'#e8d3a0',twisted:'#a78fc6',mushroom:'#efe2f2',frost:'#cfe2ec',snowpine:'#e3c795',oldoak:'#c98d55'};
+
+/* ---------- cutting a model in two ---------- */
+// slices with a flat plane and closes both cut faces. Returns [part on the plane's front side, part behind it].
+function cut(geo,n,dist){
+  const g=geo.index?geo.toNonIndexed():geo,names=Object.keys(g.attributes).filter(k=>k!=='cap'),P=g.attributes.position;
+  const size=Object.fromEntries(names.map(k=>[k,g.attributes[k].itemSize])),caps=g.attributes.cap;
+  const vert=i=>{const v={c:caps?caps.getX(i):0};for(const k of names){v[k]=[];for(let j=0;j<size[k];j++)v[k].push(g.attributes[k].getComponent(i,j))}return v};
+  const side=v=>v.position[0]*n.x+v.position[1]*n.y+v.position[2]*n.z-dist;
+  const mix=(a,b,t)=>{const v={c:a.c};for(const k of names)v[k]=a[k].map((x,j)=>x+(b[k][j]-x)*t);return v};
+  const out=[[],[]],edge=[];
+  for(let i=0;i<P.count;i+=3){const T=[vert(i),vert(i+1),vert(i+2)],D=T.map(side);
+    for(const s of[0,1]){const keep=d=>s?d<0:d>=0,poly=[];
+      for(let k=0;k<3;k++){const a=T[k],b=T[(k+1)%3],da=D[k],db=D[(k+1)%3];if(keep(da))poly.push(a);if(keep(da)!==keep(db)){const m=mix(a,b,da/(da-db));poly.push(m);if(!s)edge.push(m)}}
+      for(let k=1;k<poly.length-1;k++)out[s].push(poly[0],poly[k],poly[k+1])}}
+  // close the hole: a fan from the middle of the cut
+  if(edge.length){const c=[0,1,2].map(j=>edge.reduce((a,e)=>a+e.position[j],0)/edge.length),ab=V(),ac=V();
+    const mk=(p,s)=>{const v={c:1};for(const k of names)v[k]=k==='position'?p:k==='normal'?[n.x,n.y,n.z].map(x=>s?x:-x):new Array(size[k]).fill(0);return v};
+    for(let i=0;i+1<edge.length;i+=2){const a=edge[i].position,b=edge[i+1].position;ab.set(a[0]-c[0],a[1]-c[1],a[2]-c[2]);ac.set(b[0]-c[0],b[1]-c[1],b[2]-c[2]);
+      const up=ab.cross(ac).dot(n)>0;for(const s of[0,1])out[s].push(...((up===!!s)?[c,a,b]:[c,b,a]).map(p=>mk(p,s)))}}
+  return out.map(L=>{const r=new THREE.BufferGeometry();for(const k of names)r.setAttribute(k,new THREE.Float32BufferAttribute(L.flatMap(v=>v[k]),size[k]));
+    r.setAttribute('cap',new THREE.Float32BufferAttribute(L.map(v=>v.c),1));return r})}
+// the material of a cut thing: its own texture, and one plain colour on the closed cut faces
+function cutMat(map,tint,cap){const m=new THREE.MeshLambertMaterial({map,vertexColors:!map,color:tint||'#fff',side:THREE.DoubleSide}),c=new THREE.Color(cap);
+  m.onBeforeCompile=s=>{s.uniforms.uCap={value:c};s.vertexShader='attribute float cap;varying float vCap;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCap=cap;');
+    s.fragmentShader='uniform vec3 uCap;varying float vCap;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vCap>.5)diffuseColor.rgb=uCap;')};
+  m.customProgramCacheKey=()=>'cut';return m}
+// the middle and the width of a trunk at a height, looking only near where the trunk stands
+function trunkAt(geo,y,near){const P=geo.attributes.position,I=geo.index,n=I?I.count:P.count,at=i=>I?I.getX(i):i;let x0=9,x1=-9,z0=9,z1=-9;
+  for(let i=0;i<n;i+=3)for(let k=0;k<3;k++){const a=at(i+k),b=at(i+(k+1)%3),ya=P.getY(a)-y,yb=P.getY(b)-y;if((ya<0)===(yb<0))continue;const t=ya/(ya-yb),x=lerp(P.getX(a),P.getX(b),t),z=lerp(P.getZ(a),P.getZ(b),t);
+    if(Math.hypot(x,z)>near)continue;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+  return x1<x0?{x:0,z:0,r:near*.5}:{x:(x0+x1)/2,z:(z0+z1)/2,r:(x1-x0+z1-z0)/4}}
+// only the triangles in front of the student and near the swing, so looking for where a tool lands stays quick.
+// (mx,mz): the middle. (sx,sz): the way to the student. half: how far to each side. All in the model's own size.
+function facing(geo,mx,mz,sx,sz,half,y0,y1){const P=geo.attributes.position,I=geo.index,n=I?I.count:P.count,out=[];
+  for(let i=0;i<n;i+=3){let y=0,f=0,l=0;const v=[0,1,2].map(k=>{const j=I?I.getX(i+k):i+k,X=P.getX(j)-mx,Z=P.getZ(j)-mz,Y=P.getY(j),F=X*sx+Z*sz,D=X*sz-Z*sx;y|=(Y>y0?1:0)|(Y<y1?2:0);f|=F>-.02?1:0;l|=(D>-half?1:0)|(D<half?2:0);return j});
+    if(y!==3||!f||l!==3)continue;for(const j of v)out.push(P.getX(j),P.getY(j),P.getZ(j))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));return g}
+function join(list){const pos=[],nor=[];for(const g0 of list){const g=g0.index?g0.toNonIndexed():g0;pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return g}
+
+export function makeGather(A){
+  const{scene,me,B,camera,heightAt,setProp,propSeen,KIND,prop,partOf,propMat}=A,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o}),shadow=m=>{m.castShadow=m.receiveShadow=true;return m};
+  const mats=()=>A.data().gather||null;
+  /* ---------- the things: trees, ore rocks and plants, in one list ---------- */
+  const things=[],byId=new Map();
+  const add=(list,job)=>{for(const o of list){const t={id:o.id,job,o,x:o.x,z:o.z,reg:o.reg,kind:o.kind||o.ore,s:o.s,rot:o.rot,y:o.y-(job==='chop'?.08:job==='mine'?.2:0),r:job==='pick'?.5:KIND[o.kind||o.ore].w*o.s/KIND[o.kind||o.ore].s,max:job==='pick'?3:4};t.hp=t.max;things.push(t);byId.set(t.id,t)}};
+  add(A.TREES,'chop');add(A.ORES,'mine');add(A.BUSHES,'pick');
+  const matOf=t=>t.job==='mine'?t.o.ore:mats().reg[t.reg][t.job==='chop'?'wood':'plant'];
+  const cutAt=t=>.55*clamp(t.s/4,.8,1.15);    // how high above the ground a tree is cut
+  // what is cut down now: id -> when. The site keeps the same list with the student's progress.
+  const down=new Map(Object.entries((mats()||{}).cut||{}));
+  for(const[id,at]of down){if(!byId.has(id)||Date.now()-at>BACK)down.delete(id);else if(byId.get(id).job!=='pick')setProp(id,false)}
+
+  /* ---------- tools ---------- */
+  const oak=L('#a87440'),steel=L('#c9d2d8',{flatShading:true}),iron=L('#5d4a3a'),tools={};
+  {const T=(k,parts)=>{const g=new THREE.Group();for(const[geo,m,x,y,z,rx=0]of parts){const q=shadow(new THREE.Mesh(geo,m));q.position.set(x,y,z);q.rotation.x=rx;g.add(q)}g.visible=false;scene.add(g);tools[k]=g};
+    const haft=new THREE.CylinderGeometry(.0115,.0125,.54,12).rotateX(Math.PI/2).translate(0,0,.09),blade=new THREE.Shape([[-.045,.01],[-.05,-.05],[-.085,-.14],[0,-.165],[.085,-.14],[.05,-.05],[.045,.01]].map(p=>new THREE.Vector2(...p)));
+    const bg=new THREE.ExtrudeGeometry(blade,{depth:.028,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:1}).translate(0,0,-.014).rotateY(Math.PI/2).translate(0,0,.08);
+    T('chop',[[haft,oak,0,0,.14],[bg,steel,0,0,.36],[new THREE.BoxGeometry(.05,.06,.075),iron,0,.02,.44]]);
+    T('mine',[[haft,oak,0,0,.14],[new THREE.ConeGeometry(.032,.24,6),steel,0,-.12,.455,Math.PI-.18],[new THREE.ConeGeometry(.032,.2,6),steel,0,.1,.455,.18],[new THREE.BoxGeometry(.055,.08,.06),iron,0,0,.46]])}
+  const EDGE={chop:[V(0,-.171,.44),V(0,-.15,.37),V(0,-.15,.51)],mine:[V(0,-.24,.432)]},BODY={chop:[V(0,-.05,.49),V(0,.05,.44),V(0,0,.33)],mine:[V(0,-.1,.455),V(0,0,.49),V(0,0,.36)]};
+
+  /* ---------- small bits that fly, and numbers that float up ---------- */
+  const bits=[],chipG=new THREE.TetrahedronGeometry(1),chipM={};
+  function chips(at,color,n,pow,size=.05){const m=chipM[color]||(chipM[color]=L(color,{flatShading:true}));for(let i=0;i<n&&bits.length<90;i++){const q=new THREE.Mesh(chipG,m);q.scale.setScalar(size*(.6+Math.random()*.8));q.position.copy(at);scene.add(q);bits.push({m:q,s:q.scale.x,y:heightAt(at.x,at.z)+.03,v:V((Math.random()-.5)*pow,Math.random()*pow*.9+.6,(Math.random()-.5)*pow),life:.9+Math.random()*.5,w:Math.random()*9})}}
+  const hud=document.querySelector('.hud'),el=(tag,id)=>{const e=document.createElement(tag);e.id=id;hud.append(e);return e},btn=el('button','gbtn'),ring=el('div','gring'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;btn.type='button';btn.hidden=true;ring.innerHTML='<i></i><b></b>';
+  const onScreen=p=>{const q=p.clone().project(camera);return[(q.x+1)/2*innerWidth,(1-q.y)/2*innerHeight]};
+  function float(at,text){const e=document.createElement('div'),[x,y]=onScreen(at);e.className='gfly';e.textContent=text;hud.append(e);
+    e.animate([{transform:`translate(${x}px,${y}px) translate(-50%,0)`,opacity:1},{transform:`translate(${x}px,${y-(still?0:64)}px) translate(-50%,0)`,opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>e.remove()}
+
+  /* ---------- plants ---------- */
+  const LEAF=new THREE.BufferGeometry();LEAF.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,0,.034,.055,.012,0,.05,0,0,0,0,0,.05,0,-.034,.055,.012,.034,.055,.012,0,.125,.02,0,.05,0,0,.05,0,0,.125,.02,-.034,.055,.012]),3));LEAF.computeVertexNormals();
+  const FRUIT={berry:()=>new THREE.SphereGeometry(.06,8,6),puff:()=>new THREE.IcosahedronGeometry(.075,1),petal:()=>join([0,1,2,3,4].map(i=>new THREE.OctahedronGeometry(.045,0).scale(1,.35,.6).translate(.045,0,0).rotateZ(.4).rotateY(i*1.257))),page:()=>new THREE.BoxGeometry(.13,.17,.008)};
+  const BALLS=[[0,.34,0,.46],[.36,.24,.12,.32],[-.34,.26,.1,.34],[.05,.24,-.34,.32],[.02,.22,.36,.3]],plants=new Map(),proto={};
+  // every plant of a region is built the same way once, then copied
+  function plantProto(r){if(proto[r])return proto[r];const P=PLANT[r],rnd=A.seed('plant-'+r),leaves=[],fruit=[],col=[];
+    for(let i=0,k=0;i<130&&k<4000;k++){const b=BALLS[k%5],d=V(rnd()-.5,rnd()*.75-.2,rnd()-.5).normalize(),q=V(b[0],b[1],b[2]).addScaledVector(d,b[3]*.97);if(q.y<.08||BALLS.some(o=>o!==b&&Math.hypot(o[0]-q.x,o[1]-q.y,o[2]-q.z)<o[3]*.95))continue;
+      leaves.push({home:q,out:d,q:new THREE.Quaternion().setFromUnitVectors(UP,d.clone().add(V(rnd()-.5,rnd()*.5,rnd()-.5)).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(UP,rnd()*6.3)),s:.75+rnd()*.6});col.push(new THREE.Color(P.leaf[i%4]));i++}
+    for(let i=0;i<13;i++){const a=i*2.4,h=.3+.42*rnd(),rr=.5-.55*Math.max(0,h-.4);fruit.push({p:V(Math.sin(a)*rr,h,Math.cos(a)*rr),a,q:new THREE.Quaternion().setFromEuler(P.fruit==='page'?new THREE.Euler(-.3+rnd()*.5,a,rnd()-.5,'YXZ'):P.fruit==='petal'?new THREE.Euler(1.2,a,0,'YXZ'):new THREE.Euler())})}
+    return proto[r]={leaves,fruit,col,long:P.long,ball:join(BALLS.map(b=>new THREE.IcosahedronGeometry(b[3],1).translate(b[0],b[1],b[2]))),ballM:L(P.leaf[0],{flatShading:true}),leafM:L('#fff',{flatShading:true,side:THREE.DoubleSide}),fruitG:FRUIT[P.fruit](),fruitM:L(P.c,{emissive:P.glow,flatShading:P.fruit!=='berry'})}}
+  const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),v3=V(),v4=V(),sc=V();
+  function fruitSet(b,i,on){const f=b.p.fruit[i];b.fruit.setMatrixAt(i,m4.compose(f.p,f.q,sc.setScalar(on?1:0)));b.has[i]=on;b.fruit.instanceMatrix.needsUpdate=true}
+  function plantOn(t){const p=plantProto(t.reg),g=new THREE.Group(),in_=new THREE.Group(),s=clamp(t.s/1.2,.85,1.2),b={g,in_,p,s,has:[],off:null,tug:0,kick:0,ka:0};g.position.set(t.x,t.y-.04,t.z);g.rotation.y=t.rot;g.scale.setScalar(s);g.add(in_);
+    b.lv=shadow(new THREE.InstancedMesh(LEAF,p.leafM,p.leaves.length));b.fruit=shadow(new THREE.InstancedMesh(p.fruitG,p.fruitM,13));in_.add(shadow(new THREE.Mesh(p.ball,p.ballM)),b.lv,b.fruit);
+    p.leaves.forEach((l,i)=>{b.lv.setMatrixAt(i,m4.compose(l.home,l.q,sc.set(l.s,l.s*p.long,l.s)));b.lv.setColorAt(i,p.col[i])});
+    const left=down.has(t.id)?0:Math.ceil(13*t.hp/t.max);for(let i=0;i<13;i++)fruitSet(b,i,i<left);
+    scene.add(g);plants.set(t.id,b);setProp(t.id,false)}
+  function plantOff(id){const b=plants.get(id);if(!b)return;scene.remove(b.g);b.lv.dispose();b.fruit.dispose();plants.delete(id);setProp(id,true)}
+  // leaves near a hand are pushed away from it, and spring back when it has gone
+  function rustle(b,dt,hands){if(!hands&&!b.live)return;if(!b.off)b.off=b.p.leaves.map(()=>({o:V(),v:V()}));b.live=0;b.in_.updateWorldMatrix(true,false);const hs=hands?hands.map(h=>b.in_.worldToLocal(h.clone())):[];
+    b.p.leaves.forEach((l,i)=>{const f=b.off[i];v3.set(0,0,0);for(const h of hs){v4.copy(l.home).sub(h);const d=v4.length();if(d<.23){const k=1-d/.23;v3.addScaledVector(v4.normalize(),k*.13).addScaledVector(l.out,k*.05)}}
+      f.v.addScaledVector(v3.sub(f.o),dt*260).multiplyScalar(Math.exp(-dt*13));f.o.addScaledVector(f.v,dt);b.live+=f.o.lengthSq()+f.v.lengthSq()*.01;
+      v4.copy(l.out).addScaledVector(f.o,7).normalize();q4.setFromUnitVectors(l.out,v4).multiply(l.q);b.lv.setMatrixAt(i,m4.compose(v4.copy(l.home).add(f.o),q4,sc.set(l.s,l.s*b.p.long,l.s)))});
+    b.lv.instanceMatrix.needsUpdate=true;if(!hands&&b.live<1e-5)b.live=0}
+  // the bunch in the student's hand after a pull
+  const sprigs={};let sprig=null;
+  function sprigOf(r){if(sprigs[r])return sprigs[r];const g=new THREE.Group(),p=plantProto(r),lf=L(PLANT[r].leaf[1],{flatShading:true,side:THREE.DoubleSide}),st=L(PLANT[r].leaf[2]);
+    for(const[a,l]of[[0,.2],[.45,.17],[-.5,.16]]){const m=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,l,5).translate(0,l/2-.05,0),st));m.rotation.z=a;g.add(m)}
+    for(let i=0;i<8;i++){const m=shadow(new THREE.Mesh(LEAF,lf));m.position.set(Math.sin(i*2.4)*.03,.05+i*.013,Math.cos(i*2.4)*.03);m.rotation.set(Math.cos(i*2.4)*.9,0,-Math.sin(i*2.4)*.9);g.add(m)}
+    for(const[x,y,z]of[[.05,.11,.03],[-.055,.1,.02],[.01,.15,-.03]]){const m=shadow(new THREE.Mesh(p.fruitG,p.fruitM));m.scale.setScalar(.75);m.position.set(x,y,z);g.add(m)}g.visible=false;scene.add(g);return sprigs[r]=g}
+
+  /* ---------- stumps, falling trees and broken rocks ---------- */
+  const stumps=new Map(),falling=[],cutMats={};
+  const matCut=(t,parts,base)=>{const c=t.job==='chop'?WOODC[t.kind]||'#e9bf7d':base?'#77726c':t.o.cut,k=t.kind+c;return cutMats[k]||(cutMats[k]=cutMat(parts.map,KIND[t.kind].tint,c))};
+  const fileOf=t=>KIND[t.kind].file||t.kind;
+  const LOW=.38;   // a mined rock leaves this much of its foot, measured from where the model starts
+  function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts,true)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
+  function stumpOff(id){const m=stumps.get(id);if(!m)return;stumps.delete(id);if(m===1)return;scene.remove(m);m.geometry.dispose()}
+  const footOf=t=>(t.job==='chop'?cutAt(t)+.08:LOW)/t.s;
+  function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t))[1],parts)})}
+  function regrow(t){down.delete(t.id);t.hp=t.max;stumpOff(t.id);if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,true)}else setProp(t.id,true)}
+  function fell(t,W){// the hinge is the far edge of the trunk; the tree stops where its crown meets the ground
+    const[top,foot]=W.pieces,dir=V(t.x-me.x,0,t.z-me.z).normalize(),c=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s),cy=footOf(t)*t.s,piv=new THREE.Group(),m=shadow(new THREE.Mesh(top,matCut(t,W.parts)));
+    piv.position.set(t.x+c.x+dir.x*W.trunk.r*t.s,t.y+cy,t.z+c.z+dir.z*W.trunk.r*t.s);m.position.set(t.x,t.y,t.z).sub(piv.position);m.rotation.y=t.rot;m.scale.setScalar(t.s);piv.add(m);scene.add(piv);stumpOn(t,foot,W.parts);
+    const p=top.attributes.position,q=V(),pts=[];for(let i=0;i<p.count;i+=5){q.fromBufferAttribute(p,i).multiplyScalar(t.s).applyAxisAngle(UP,t.rot).add(m.position);pts.push([q.dot(dir),q.y])}
+    const ground=heightAt(t.x+dir.x*t.s*.7,t.z+dir.z*t.s*.7)-piv.position.y;let end=1.62;for(let a=.6;a<1.62;a+=.02){let lo=9;for(const[u,y]of pts)lo=Math.min(lo,y*Math.cos(a)-u*Math.sin(a));if(lo<ground-.12){end=a;break}}
+    falling.push({t,piv,m,ax:V(dir.z,0,-dir.x),dir,end,a:.02,v:.12,at:0,st:0})}
+  function shatter(t,W){const foot=W.pieces.foot,mat=matCut(t,W.parts),list=[];stumpOn(t,foot,W.parts);
+    for(const g of W.pieces.list){g.computeBoundingBox();const c=g.boundingBox.getCenter(V());g.translate(-c.x,-c.y,-c.z);const m=shadow(new THREE.Mesh(g,mat)),h=g.boundingBox.getSize(V()).y*t.s;m.scale.setScalar(t.s);m.rotation.y=t.rot;m.position.copy(c).multiplyScalar(t.s).applyAxisAngle(UP,t.rot).add(V(t.x,t.y,t.z));scene.add(m);
+      const o=m.position.clone().sub(V(t.x,0,t.z)).setY(0);if(o.length()<.05)o.set(Math.random()-.5,0,Math.random()-.5);list.push({m,h,v:o.normalize().multiplyScalar(1.3+Math.random()).setY(1.8+Math.random()*1.4),spin:V(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(8)})}
+    falling.push({t,rock:list,at:0})}
+  function life(dt){
+    for(let i=falling.length;i--;){const f=falling[i];f.at+=dt;
+      if(f.rock){for(const b of f.rock){b.v.y-=9*dt;b.m.position.addScaledVector(b.v,dt);const lo=heightAt(b.m.position.x,b.m.position.z)+b.h*.32;if(b.m.position.y<lo){b.m.position.y=lo;b.v.y*=-.25;b.v.x*=.5;b.v.z*=.5;b.spin.multiplyScalar(.4)}b.m.rotation.x+=b.spin.x*dt;b.m.rotation.y+=b.spin.y*dt;b.m.rotation.z+=b.spin.z*dt;if(f.at>2.4)b.m.scale.setScalar(Math.max(.001,1-(f.at-2.4)/.9)*f.t.s)}
+        if(f.at>3.3){f.rock.forEach(b=>{scene.remove(b.m);b.m.geometry.dispose()});falling.splice(i,1)}continue}
+      if(!f.st){f.v+=(1.1+4.2*Math.sin(f.a))*dt;f.a+=f.v*dt;if(f.a>=f.end){f.a=f.end;if(f.v>.6){chips(V(f.t.x,f.piv.position.y,f.t.z).addScaledVector(f.dir,f.t.s*.62),'#8fae5a',26,4,.09);f.v*=-.16}else{f.st=1;f.at=0}}f.piv.quaternion.setFromAxisAngle(f.ax,f.a)}
+      else if(f.at>1.8){f.piv.position.y-=dt*1.1;if(f.at>4.2){scene.remove(f.piv);f.m.geometry.dispose();falling.splice(i,1)}}}
+    for(let i=bits.length;i--;){const b=bits[i];b.life-=dt;b.v.y-=7*dt;b.m.position.addScaledVector(b.v,dt);if(b.m.position.y<b.y){b.m.position.y=b.y;b.v.set(0,0,0)}b.m.rotation.x+=b.w*dt;if(b.life<.3)b.m.scale.setScalar(Math.max(.001,b.s*b.life/.3));if(b.life<=0){scene.remove(b.m);bits.splice(i,1)}}}
+
+  /* ---------- a workbench in every town ---------- */
+  const benches=[];
+  function benchModel(){const g=new THREE.Group(),oak=L('#a87440',{flatShading:true}),oak2=L('#b7814a',{flatShading:true}),dk=L('#6d4526',{flatShading:true}),fe=L('#59626b',{flatShading:true}),cu=L('#d9803c',{flatShading:true}),B=(w,h,d,m,x,y,z,ry=0,rz=0)=>{const q=shadow(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m));q.position.set(x,y,z);q.rotation.set(0,ry,rz);g.add(q)};
+    for(let i=0;i<3;i++)B(1.7,.1,.25,i%2?oak:oak2,0,.72,-.26+i*.26);for(const x of[-.7,.7])for(const z of[-.27,.27])B(.13,.68,.13,dk,x,.34,z);B(1.4,.07,.5,dk,0,.2,0);
+    // a back board with tools, an anvil, a hammer, a log and some copper
+    for(const x of[-.72,.72])B(.1,1,.08,dk,x,1.2,-.36);B(1.6,.5,.06,oak,0,1.38,-.36);B(.045,.4,.03,dk,-.42,1.38,-.31,0,.5);B(.2,.1,.04,fe,-.52,1.55,-.3,0,.5);B(.045,.4,.03,dk,.1,1.36,-.31);B(.24,.07,.05,fe,.1,1.56,-.3);B(.05,.34,.02,fe,.5,1.38,-.31,0,-.3);
+    B(.17,.1,.17,fe,.42,.82,.02);B(.42,.1,.2,fe,.42,.91,.02);const horn=shadow(new THREE.Mesh(new THREE.ConeGeometry(.075,.22,8).rotateZ(-Math.PI/2),fe));horn.position.set(.72,.91,.02);
+    B(.32,.045,.045,dk,-.08,.795,.18,.5);B(.09,.09,.15,fe,-.22,.815,.11,.5);const log=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.44,9).rotateZ(Math.PI/2),dk));log.position.set(-.52,.86,-.08);g.add(horn,log);
+    for(let i=0;i<3;i++){const c=shadow(new THREE.Mesh(new THREE.OctahedronGeometry(.07),cu));c.position.set(-.35+i*.11,.31,.1-i*.07);g.add(c)}return g}
+  // the clearest spot around the square: out of the roads, off the houses, with room to stand in front
+  function benchIn(n){const[cx,cz]=A.W2(n.x,n.y);let best=null,bs=-1;
+    for(const d of[4.9,5.6,6.4,7.4,8.6])for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
+      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6))continue;
+      for(const[u,v]of[[0,0],[-.9,0],[.9,0],[-.9,.5],[.9,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3]]){const px=x+Math.sin(a)*v+Math.cos(a)*u,pz=z+Math.cos(a)*v-Math.sin(a)*u,q=A.pushOut(px,pz,.5);if(!q||Math.hypot(q[0]-px,q[1]-pz)>.02){room=0;break}}
+      if(!room)continue;const road=Math.min(3,A.roadDist(x,z));if(road<1.9)continue;const s=road-(d-4.9)*.9+Math.abs(heightAt(x,z)-heightAt(cx,cz))*-2;if(s>bs){bs=s;best={x,z,a}}}
+    if(!best)return;const g=benchModel(),S=1.12,yaw=best.a+Math.PI;g.scale.setScalar(S);g.position.set(best.x,heightAt(best.x,best.z),best.z);g.rotation.y=yaw;
+    const T=A.labelTex('Workbench','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.1,2.1/T.a,1);lab.position.y=2.15;lab.renderOrder=5;g.add(lab);scene.add(g);
+    A.solidB(best.x,best.z,1.8*S,.8*S,yaw);benches.push({id:'bench-'+n.id,node:n.id,job:'craft',x:best.x,z:best.z,fx:best.x+Math.sin(yaw)*1.25,fz:best.z+Math.cos(yaw)*1.25,yaw,g,lab,r:.6})}
+
+  /* ---------- working ---------- */
+  let R=null,M0=null,work=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,spaceWas=false,slow=0,pk={berry:[-.06,.33,.27],left:false};
+  const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
+  const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
+  const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench'};
+  const nameOf=t=>mats().names[matOf(t)];
+  // the side of the model that faces the student along bearing a, for finding where the tool lands
+  const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+  function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9;
+    const m=new THREE.Mesh(facing(W.geo,c.x,c.z,Math.sin(b),Math.cos(b),chop?W.trunk.r*1.4:.6*k,(y-(chop?.5:1))*k,(y+1)*k),hitM);m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);m.updateMatrixWorld(true);return m}
+  // stands the body at distance d from the thing along bearing a (from the thing to the student)
+  const dummy=new THREE.Group();
+  function stand(t,W,a,d){const c=W.mid,side=t.job==='chop'?Math.atan2(W.rad*.8,d):0;const x=c.x+Math.sin(a)*Math.hypot(d,t.job==='chop'?W.rad*.8:0),z=c.z+Math.cos(a)*Math.hypot(d,t.job==='chop'?W.rad*.8:0);return{x,z,yaw:a+Math.PI-side}}
+  function tryAt(t,W,a,d){const p=stand(t,W,a,d);dummy.position.set(p.x,heightAt(p.x,p.z),p.z);dummy.rotation.y=p.yaw;dummy.updateMatrixWorld(true);if(t.job==='chop')t.lift=clamp((t.y+.08+cutAt(t)-dummy.position.y)/TALL-.39,-.16,.16);
+    const c=contact(q=>place(tools[t.job],dummy,TALL,pose(t,q)),tools[t.job],EDGE[t.job],BODY[t.job],[W.hit],.05,t.job==='chop'?q=>Math.hypot(q.x-W.mid.x,q.z-W.mid.z)<W.rad*1.35:undefined);return{...p,d,stop:c.stop,point:c.point}}
+  const AIM={chop:1.8,mine:1.8};   // how far through the swing the tool should land
+  // a spot with nothing else in the way, starting from the side the student is on, where the swing lands well
+  function findSpot(t,W){const a0=Math.atan2(me.x-W.mid.x,me.z-W.mid.z);
+    const clear=p=>{if(!A.walkable(p.x,p.z))return false;const q=A.pushOut(p.x,p.z,.38);return q&&Math.hypot(q[0]-p.x,q[1]-p.z)<.03};
+    for(let i=0;i<16;i++){const a=a0+(i%2?1:-1)*Math.ceil(i/2)*.39;
+      if(t.job==='pick'){const d=.5*W.s+.36,p={x:t.x+Math.sin(a)*d,z:t.z+Math.cos(a)*d,yaw:a+Math.PI,d};if(clear(p))return p;continue}
+      let d=W.rad*(t.job==='chop'?.6:1)+(t.job==='chop'?1.02:.83),best=null;if(!clear(stand(t,W,a,d)))continue;if(W.hit)W.hit.geometry.dispose();W.hit=target(t,W,a);
+      for(let k=0;k<9;k++){const r=tryAt(t,W,a,d),e=r.point?r.stop-AIM[t.job]:.5;r.e=Math.abs(e);if(!best||r.e<best.e)best=r;if(r.e<.06)break;d=clamp(d-clamp(e*(k<4?.8:.45),-.3,.3),.5,3)}
+      if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
+    return null}
+  function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}
+    const G=mats();if(G.used>=G.bag){A.say('Your bag is full. Refine what you have at a workbench in town.',3600);return}
+    if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. The miller at the Old Windmill knows where some are.',3800);return}
+    if(t.job==='pick'){const b=plants.get(t.id);if(!b)return;const W={s:b.s,mid:V(t.x,0,t.z)},sp=findSpot(t,W);if(!sp){A.say('There’s no room to pick here.');return}go(t,W,sp);return}
+    prop(fileOf(t),parts=>{if(!parts||work||down.has(t.id))return;const geo=partOf(parts),W={parts,geo,trunk:null};
+      if(t.job==='chop'){W.trunk=trunkAt(geo,footOf(t),KIND[t.kind].w*1.3/KIND[t.kind].s);W.rad=W.trunk.r*t.s;W.mid=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s).add(V(t.x,0,t.z))}else{W.rad=t.r*.8;W.mid=V(t.x,0,t.z)}
+      setProp(t.id,false);const sp=findSpot(t,W);if(!sp){setProp(t.id,true);A.say(t.job==='chop'?'There’s no room to swing here.':'There’s no room to swing at this rock.');return}
+      W.whole=shadow(new THREE.Mesh(geo,propMat(fileOf(t),parts,KIND[t.kind].tint)));W.whole.position.set(t.x,t.y,t.z);W.whole.rotation.y=t.rot;W.whole.scale.setScalar(t.s);scene.add(W.whole);go(t,W,sp)})}
+  // which side the camera swings round to: the one with less in the way
+  function sideOf(t,sp){const cost=[1,-1].map(sd=>{const a=sp.yaw+Math.PI+sd,dx=Math.sin(a),dz=Math.cos(a);let c=Math.abs(wrap(a-A.camYaw))*.5;for(const o of things){if(o===t||o.job==='pick'||down.has(o.id))continue;const x=o.x-sp.x,z=o.z-sp.z,f=x*dx+z*dz;if(f>0&&f<7&&Math.abs(x*dz-z*dx)<1.6)c+=1}return c});return cost[0]<=cost[1]?1:-1}
+  function go(t,W,sp){work={t,W,sp,side:sideOf(t,sp),st:'go',at:0,s:0,hit:0,good:false,shut:-1};W.todo=t.job==='pick'?null:slices(t,W);btn.blur()}
+  // cuts the model up while the student is still swinging, one slice a frame, so nothing stutters when it breaks
+  function*slices(t,W){if(t.job==='chop'){W.pieces=cut(W.geo,UP,footOf(t));return}
+    let[up,foot]=cut(W.geo,UP,footOf(t)),list=[up];yield;for(const[n,d]of[[V(1,.25,.3),.02],[V(-.25,.2,1),0],[V(.2,1,.1),.55]]){n.normalize();const next=[];for(const g of list){next.push(...cut(g,n,d));yield}list=next.filter(g=>g.attributes.position.count>8)}W.pieces={foot,list}}
+  function finish(){if(work.W.todo){for(const _ of work.W.todo);work.W.todo=null}}
+  function stop(keep){if(!work)return;const{t,W}=work;if(W.whole){scene.remove(W.whole);W.hit.geometry.dispose();if(!keep)setProp(t.id,true)}
+    if(t.job==='pick'){const b=plants.get(t.id);if(b)b.tug=0}ring.className='';if(!keep&&t.hp<t.max)B.gathered();work=null}
+  // the hand goes for the easiest bunch to reach
+  function aim(t){const b=plants.get(t.id),g=R.piv;g.updateWorldMatrix(true,false);let best=9;for(let i=0;i<13;i++){if(!b.has[i])continue;const q=g.worldToLocal(b.in_.localToWorld(b.p.fruit[i].p.clone())).divideScalar(TALL),c=Math.max(0,q.z-.3)*4+Math.abs(Math.abs(q.x)-.07)+Math.abs(q.y-.33)*.5;if(c<best){best=c;pk={berry:[Math.max(-.16,-Math.abs(q.x)),clamp(q.y,.25,.39),clamp(q.z+.01,.24,.28)],left:q.x>0,i}}}}
+  function land(t,at,good){const n=good?2:1;t.hp-=n;const wood=t.job==='chop',b=plants.get(t.id);
+    chips(at,wood?WOODC[t.kind]||'#e2b574':t.job==='mine'?t.o.cut:PLANT[t.reg].leaf[1],good?12:6,good?3:2);if(wood)chips(V(t.x,t.y+t.s*.65,t.z),'#8fae5a',good?8:4,1.6,.07);
+    if(b){b.kick=1;b.ka=work.sp.yaw;const have=b.has.map((h,i)=>h?i:-1).filter(i=>i>=0),keep=Math.ceil(13*Math.max(0,t.hp)/t.max),f=b.p.fruit,from=f[pk.i||0].p;have.sort((x,y)=>f[x].p.distanceTo(from)-f[y].p.distanceTo(from)).slice(0,Math.max(0,have.length-keep)).forEach(i=>fruitSet(b,i,false))}else work.kick=1;
+    const done=t.hp<=0,want=n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
+    if(got.n)float(at.clone().add(V(0,t.job==='pick'?.75:.35,0)),`${good?(t.job==='pick'?'Good pick! ':'Clean hit! '):''}+${got.n} ${mats().names[k]}`);
+    const full=got.n<want||got.used>=G.bag;
+    if(done){down.set(t.id,Date.now());B.gathered(t.id);if(wood||t.job==='mine'){finish();if(wood)fell(t,work.W);else shatter(t,work.W)}t.hp=0;tail=wood?.8:t.job==='mine'?.8:1;stop(true)}
+    else if(full){tail=.6;stop()}
+    if(full)A.say(`Your bag is full (${got.used} of ${G.bag}). Refine it at a workbench in town.`,3800);
+    else if(done)A.say(`${mats().names[k]}: ${got.have}. Bag ${got.used} of ${G.bag}.`,2600)}
+  // where the swing is at time s: [how far through, how much the body sinks on after a hit]
+  function swing(job,s,end){const top=TOP[job];if(s<WIND)return[top*ease(s/WIND),0];s=(s-WIND)%LOOP;if(s<DROP)return[Math.min(end,top+(s/DROP)**1.9*(end-top)),0];if(s<.52)return[end,Math.sin(Math.min(1,(s-DROP)/.13)*Math.PI/2)];const a=s-.52;return[lerp(end,top,ease(Math.min(1,a/.86))),Math.max(0,1-a*5)]}
+  function pickAt(s){s%=2.3;return s<.45?1+ease(s/.45):s<.75?2+.4*(s-.45)/.3:s<1.15?2.4+.6*ease((s-.75)/.4):s<1.7?3+ease((s-1.15)/.55):4+ease((s-1.7)/.6)}
+  // the ring closes toward one moment in each move. Pressing right then makes a clean hit, worth two
+  const BEAT={pick:{first:.5+.75,loop:2.3,lead:.95},swing:{first:WIND,loop:LOOP,lead:.8}},GOOD=[-.26,.12];
+  const beat=()=>{const b=BEAT[work.t.job==='pick'?'pick':'swing'],k=Math.max(0,Math.ceil((work.s-GOOD[1]-b.first)/b.loop));return{k,t:work.s-(b.first+k*b.loop),lead:b.lead}};
+  function press(){if(!work){if(near)start(near);return}if(work.st!=='work')return;const b=beat();if(work.shut===b.k||b.t<-b.lead)return;work.shut=b.k;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)work.good=true;ring.className='on '+(ok?'yes':'no')}
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();press()});btn.addEventListener('click',e=>{if(!e.detail)press()});
+
+  /* ---------- each frame ---------- */
+  function tick(dt){// a few times a second: what is close, what grows back, and what needs drawing
+    const now=Date.now();for(const[id,at]of down)if(now-at>BACK&&!propSeen(id)&&Math.hypot(byId.get(id).x-me.x,byId.get(id).z-me.z)>3)regrow(byId.get(id));
+    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
+      else if(down.has(t.id)){if(d<75&&!stumps.has(t.id))stumpLoad(t);else if(d>95)stumpOff(t.id)}}
+    for(const n of A.data().nodes)if(n.t==='town'&&n.seen&&A.places[n.id]&&!benches.some(b=>b.node===n.id)&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90)benchIn(n)}
+  function look(){near=null;if(!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;let bd=1.7;
+    for(const b of benches){const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<1.7){near=b;return}}
+    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z)-t.r;if(d<bd&&!down.has(t.id)){bd=d;near=t}}}
+  const api={get on(){return!!work},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+    // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
+    drive(dt,il){
+      const sp=A.key('Space');if(sp&&!spaceWas&&!A.held())press();spaceWas=sp;
+      if(work&&(il>.25||A.held()||A.maze()||Math.hypot(me.x-work.sp.x,me.z-work.sp.z)>(work.st==='go'?9:1))){tail=0;stop()}   // walked off, or was taken somewhere else
+      if((slow-=dt)<=0){slow=.4;if(!A.maze())tick(dt)}
+      if(!work)return null;const{t,sp:p,W}=work;work.at+=dt;
+      if(work.st==='go'){let dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);if(d<.05||work.at>2.5){work.st='work';me.x=p.x;me.z=p.z;me.vx=me.vz=0;return{x:0,z:0}}
+        // walk around the thing, never through it
+        const v=Math.min(4,d/dt),nx=me.x+dx/d*v*dt,nz=me.z+dz/d*v*dt,cx=nx-W.mid.x,cz=nz-W.mid.z,r=Math.hypot(cx,cz)||1,min=Math.min(Math.hypot(p.x-W.mid.x,p.z-W.mid.z),Math.hypot(me.x-W.mid.x,me.z-W.mid.z)+v*dt),k=r<min?min/r:1,ox=me.x,oz=me.z;
+        me.x=W.mid.x+cx*k;me.z=W.mid.z+cz*k;return{x:(me.x-ox)/dt,z:(me.z-oz)/dt}}
+      return{x:0,z:0}},
+    // where the team waits while the student works: on the far side, out of the picture's way
+    seat(i){if(!work)return null;const a=work.sp.yaw+work.side*(1.1+i*.45),d=2.5+(i%2)*.9;return[work.sp.x+Math.sin(a)*d,work.sp.z+Math.cos(a)*d]},
+    // the student's body: M is its model. mix moves the walking clips on
+    body(M,dt,mix){if(M!==M0){M0=M;R={piv:M.piv,r:rig(M.piv,TALL)}}
+      const r=R.r;r.before();mix();r.after();let s=null,give=0,job=lastJob;
+      if(work&&work.st==='work'){const{t,W}=work,first=work.s===0;job=lastJob=t.job;work.s+=dt;if(W.todo&&W.todo.next().done)W.todo=null;
+        const turn=wrap(work.sp.yaw-(me.yaw||0));me.yaw=(me.yaw||0)+turn*Math.min(1,dt*12);M.yaw=me.yaw;M.piv.rotation.y=M.yaw+M.off;
+        if(t.job==='pick'){const b=plants.get(t.id);if(first)work.n=0;const q=work.s-.5,c=q<0?0:q%2.3,n=Math.max(0,Math.floor(q/2.3));if(n!==work.n||first){work.n=n;work.got=work.in=false}
+          if(!work.aim||work.aim!==n+1){if(Math.abs(turn)<.1){aim(t);work.aim=n+1}}
+          const p=q<0?ease(work.s/.5):pickAt(q);s=reach(p,pk);b.ka=work.sp.yaw;b.tug=q<0||c<.45?0:c<.75?.012*Math.sin(c*70):c<1?.17*Math.min(1,(p-2.4)/.22):0;
+          if(q>0&&!work.in&&c>.35){work.in=true;for(const k of['Left','Right'])chips(r.fist(k),PLANT[t.reg].leaf[1],3,1.2,.04)}
+          if(q>0&&!work.got&&c<1.2&&p>=2.62){work.got=true;b.tug=0;const g=work.good;work.good=false;lastPose={p,reg:t.reg};land(t,r.fist(pk.left?'Left':'Right'),g)}else lastPose={p,reg:t.reg}}
+        else{const end=work.sp.stop;let p;[p,give]=swing(t.job,work.s,end);s=pose(t,p);lastPose={p,t};const n=Math.floor((work.s-WIND-DROP)/LOOP)+1;
+          if(n>work.hit){work.hit=n;const g=work.good;work.good=false;land(t,work.sp.point.clone(),g)}
+          if(work&&W.whole){work.kick=Math.max(0,(work.kick||0)-dt*3.2);const q=Math.sin(work.kick*22)*work.kick*.03;W.whole.rotation.x=q;W.whole.rotation.z=q*.7}}
+        w=lerp(w,1,Math.min(1,dt*12))}
+      else if(tail>0&&lastPose){tail-=dt;if(job==='pick'){lastPose.p=Math.min(4,lastPose.p+dt*(lastPose.p<3?3.6:2.4));s=reach(lastPose.p,pk)}else{if(tail<.55)lastPose.p=Math.max(1.5,lastPose.p-dt*1.1);s=pose(lastPose.t,lastPose.p)}}
+      else{w=lerp(w,0,Math.min(1,dt*9));if(w<.01)w=0;if(w&&lastPose)s=job==='pick'?reach(lastPose.p,pk):pose(lastPose.t,lastPose.p)}
+      for(const k in tools)tools[k].visible=w>.4&&k===job;
+      if(s&&w)r.pose(s,w,job==='pick'?null:tools[job],give);
+      if(sprig)sprig.visible=false;
+      if(job==='pick'&&w>.5&&lastPose&&lastPose.p>2.5&&lastPose.p<3.92){sprig=sprigOf(lastPose.reg);const a=me.yaw,p=lastPose.p,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(r.fist(pk.left?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
+      for(const[id,b]of plants){if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
+    // after the student has moved: the button, the ring, the camera and everything that is falling
+    after(dt){life(dt);look();for(const b of benches){const d=Math.hypot(b.x-me.x,b.z-me.z);b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!work}
+      camK=lerp(camK,work?1:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
+      if(work&&!A.dragging()){const c=A.camYaw;A.camYaw=c+wrap(work.sp.yaw+Math.PI+work.side-c)*Math.min(1,dt*2.5)}
+      const show=!!(work?work.st==='work':near),txt=!show?'':work?(work.t.job==='pick'?'Pick!':'Swing!'):near.job==='craft'?VERB.craft:`${VERB[near.job]} ${nameOf(near)}`;
+      if(btn.hidden===show)btn.hidden=!show;if(show&&btn.dataset.t!==txt){btn.dataset.t=txt;btn.textContent=txt;const k=document.createElement('kbd');k.textContent='Space';btn.append(k)}
+      if(work&&work.st==='work'){const b=beat(),t=work.t,k=clamp(-b.t/b.lead,0,1),[x,y]=onScreen(V(t.x,me.g.position.y+(t.job==='pick'?1.5:1.95),t.z)),on=b.t>=-b.lead;if(!on)ring.className='';else if(work.shut!==b.k)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+k*1.3).toFixed(3)})`}else if(ring.className)ring.className=''}};
+  return api}

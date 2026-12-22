@@ -128,6 +128,22 @@ Object.assign(REALM_ACTIONS,{
     confirmBox(`Re-roll ${rlSt1(q[0],q[1])}?`,`It becomes a different, random bonus. This costs ${rlCostText(rlRerollCost(g))}.`,'Re-roll',()=>{if(!rlReroll(p,g,i))return;rlUI().flash=`New bonus: ${rlSt1(g.sub[i][0],g.sub[i][1])}`;rlSave(ui.sId);render()})}
 });
 
+/* ---------- gathering in the 3D world (realm-gather.js) ---------- */
+// p.cut: trees, rocks and plants that are cut down, id -> when. They grow back 30 minutes later, once out of view.
+const RL_REGROW=30*60*1000;
+function rlCutClean(p){const now=Date.now();for(const id in p.cut)if(now-p.cut[id]>RL_REGROW||p.cut[id]>now+6e4)delete p.cut[id];return p.cut}
+// Bram's old tools, from the miller's side quest, are the axe, pick and basket. Anyone past Greenhollow has them too.
+const rlHasTools=p=>!!(rlSt(p).flags.tools||p.clr.g8);
+const _rlDataG=rl3dData;
+rl3dData=function(){const d=_rlDataG(),p=P_(),reg={},names={};for(const r in RL_REG)reg[r]={wood:rlRegMat(r,'wood'),plant:rlRegMat(r,'plant')};for(const k in RL_MAT)names[k]=RL_MAT[k].n;
+  d.gather={cut:{...rlCutClean(p)},used:rlBagUsed(p),bag:RL_BAG,tools:rlHasTools(p),reg,names};return d};
+const _rlBridgeG=rl3dBridge;
+rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
+  // hands over raw materials and says how many fit. The world saves with gathered() when the student stops
+  gather(k,n){const p=P_(),got=p&&RL_MAT[k]&&rlHasRef(k)?rlGather(p,k,Math.max(0,Math.min(5,n|0))):0;return{n:got,have:p?p.mat[k]||0:0,used:p?rlBagUsed(p):0}},
+  gathered(id){const p=P_();if(!p)return;if(id)rlCutClean(p)[id]=Date.now();rlSave(ui.sId)},
+  bench(){rlBench()}})};
+
 /* ---------- styles ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 .rl-mi{width:36px;height:36px;flex:none;display:block}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}

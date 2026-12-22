@@ -276,7 +276,7 @@ function rl3dPlace(){const slot=document.getElementById('rl3d');if(!RL3.wrap)ret
   const r=slot.getBoundingClientRect(),full=RL3.wrap.classList.contains('full');RL3.wrap.style.display='block';
   if(!full)Object.assign(RL3.wrap.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none')return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
-  if(!/^(Key[WASDQE]|Arrow|Shift)/.test(e.code))return;if(e.code.startsWith('Arrow'))e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+  if(!/^(Key[WASDQE]|Arrow|Shift|Space)/.test(e.code))return;if(e.code==='Space'&&t&&/^(BUTTON|A|SUMMARY)$/.test(t.tagName))return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
   if(!onRealm){if(RL3.stop)RL3.stop();return}
