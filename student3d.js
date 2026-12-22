@@ -3,17 +3,18 @@
 // A look is {skin, hair, hairc, eyes, eyec, brows, nose, mouth, top:{m,c}, bottom:{m,c}, shoes:{m,c}, hat, eyewear, extra}: m is a model in models/student/, c its colours by part. The last three may be null.
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {makeFace} from './student-face.js?v=202612220526';
+import {makeFace} from './student-face.js?v=202612220546';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 const parse=async u=>{const b=await file(u);return new Promise((a,n)=>new GLTFLoader().parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];
 /* Presses hair in under a hat, so no style ever pokes through it. A hat model carries fit: hair whose distance t from the plane n.p=d
-   lies between lo and hi stays within the skull grown by o; outside that it is let out again by g per unit, so it bulges out below the brim. */
+   lies between lo and hi stays within the skull grown by o; outside that it is let out again by g per unit, so it bulges out below the brim.
+   A ponytail hangs free: a hair model's fit.tail is how far back it starts, and fit.under names the style to wear instead when a hat covers the head. */
 const SKULL=[.885,.0975,.115,.1015,2.4];
-function pressed(g,f){const c=g.clone(),P=c.attributes.position,[cy,a,b,d,k]=SKULL;
+function pressed(g,f,tail){const c=g.clone(),P=c.attributes.position,[cy,a,b,d,k]=SKULL;
   for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),t=f.n[0]*x+f.n[1]*y+f.n[2]*z-f.d,out=t<f.lo?f.lo-t:t>f.hi?t-f.hi:0;if(out>.12)continue;
     const Y=Math.max(y-cy,0),e=(Math.abs(x/(a+f.o))**k+(Y/(b+f.o))**k+Math.abs(z/(d+f.o))**k)**(1/k),max=1+out*f.g;if(e<=max)continue;
-    const q=max/e;P.setXYZ(i,x*q,y>cy?cy+Y*q:y,z*q)}
+    const free=tail?Math.min(1,Math.max(0,(tail-z)/.01)):0,q=max/e*(1-free)+free;P.setXYZ(i,x*q,y>cy?cy+Y*q:y,z*q)}
   c.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.count*3),3));c.computeVertexNormals();return c}
 // Turns a copy of the bare body (its bones and skin) into the student. set(look) changes hair, face and clothes.
 export async function dress(body){
@@ -28,12 +29,12 @@ export async function dress(body){
   async function set(l){
     const my=++turn,want={hair:l.hair?load('hair-'+l.hair,`models/student/hair-${l.hair}.glb`):null};
     for(const s of SLOT){const w=l[s];want[s]=w?load(s+'-'+w.m,w.m==='academy'?'models/student-academy.glb':`models/student/${w.m}.glb`,w.m==='academy'?s:null):null}
-    const got={};for(const k in want)got[k]=await want[k];if(my!==turn)return false;
+    const got={};for(const k in want)got[k]=await want[k];const low=got.hair&&got.hair.fit&&got.hair.fit.under;if(low&&got.hat&&got.hat.fit&&got.hat.fit.hi>1)got.hair=await load('hair-'+low,`models/student/hair-${low}.glb`);if(my!==turn)return false;
     await face.set({eyes:l.eyes,brows:l.brows,mouth:l.mouth,nose:l.nose,iris:l.eyec,hair:l.hairc,tone:l.skin});if(my!==turn)return false;
     const off=new Set();for(const k in got){if(on[k]&&on[k]!==got[k])for(const o of on[k].parts)o.visible=false;on[k]=got[k];if(!got[k])continue;
       for(const o of got[k].parts){o.visible=true;const n=o.material.name;if(k==='hair'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
       for(const t of got[k].hide)off.add(t)}
-    if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit),o.userData.full)):o.userData.full}}
+    if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit&&got.hair.fit.tail),o.userData.full)):o.userData.full}}
     const ix=skin.geometry.index;let n=0;for(let t=0;t<full.length/3;t++)if(!off.has(t)){ix.array[n++]=full[t*3];ix.array[n++]=full[t*3+1];ix.array[n++]=full[t*3+2]}ix.needsUpdate=true;skin.geometry.setDrawRange(0,n);return true}
   // how high the hat reaches, for framing
   const height=()=>on.hat?Math.max(...on.hat.parts.map(o=>{o.geometry.boundingBox||o.geometry.computeBoundingBox();return o.geometry.boundingBox.max.y})):0;
