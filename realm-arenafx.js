@@ -69,6 +69,47 @@ const fxDir=u=>u.side?-1:1,fxAfter=(after,uid,f)=>after.some(x=>x.k==='fx'&&x.f=
 // the other enemies this skill also hurts, for shocks that run on through the line
 const fxOthers=(e,after)=>[...new Set(after.filter(x=>x.k==='hit'&&!x.dot&&x.u!==e.u&&!e.t.includes(x.u)).map(x=>x.u))].map(fxSpot).filter(Boolean);
 const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).filter(Boolean);
+// ---- room to fight: nobody covers anybody else ----
+// how much of his own square a fighter fills while he stands: half the width and the height, as parts of the square
+function fxBody(el){if(el.__body)return el.__body;const spr=el.querySelector('.rlb-spr'),cv=spr.querySelector('canvas');let out={w:.34,h:.95};
+  if(cv&&cv.width)try{const n=48,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,n,n);const D=x.getImageData(0,0,n,n).data,col=new Array(n).fill(0);let top=n,all=0;
+    for(let i=0;i<n*n;i++)if(D[i*4+3]>90){col[i%n]++;all++;top=Math.min(top,i/n|0)}
+    if(all>40){let l=0,r=n-1;for(let k=0;k<all*.03;)k+=col[l++];for(let k=0;k<all*.03;)k+=col[r--];   // a wing tip or a tail end does not count
+      const S=spr.getBoundingClientRect(),C=cv.getBoundingClientRect(),at=k=>(C.left+C.width*k/n-S.left)/S.width-.5;
+      out=el.__body={w:Math.min(.75,Math.max(.2,Math.abs(at(l-1)),Math.abs(at(r+2)))),h:Math.min(1.5,Math.max(.5,(S.bottom-C.top-C.height*top/n)/S.height))}}}catch(e){}
+  return out}
+const fxCover=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x-a.w,b.x-b.w))*Math.max(0,Math.min(a.y,b.y)-Math.max(a.y-a.h,b.y-b.h));
+const fxAside={};   // uid -> the last order to step aside
+// u is about to fight tgt at (x, y), sc times his size. Everyone he would cover, or who would cover him, steps aside, only a boss stays put; call the
+// function you get back when he leaves, and they return.
+function fxRoom(u,tgt,x,y,sc=1){const F=window.RlFig3d,b=rlUI().b,st=document.getElementById('rlb-stage'),none=()=>{};if(!b||!st||STILL)return none;
+  const S=st.getBoundingClientRect(),area=document.getElementById('rlb-units').getBoundingClientRect(),all=[];
+  // everyone's own spot, wherever he is on his way to
+  for(const el of document.getElementById('rlb-units').children){const uid=+el.id.slice(4);if(!el.id.startsWith('rlu-')||el.classList.contains('dead')||el.classList.contains('wait'))continue;const R=el.getBoundingClientRect(),B=fxBody(el);all.push({uid,el,x:R.left+R.width/2-S.left,y:R.bottom-S.top,w:R.width*B.w,h:R.height*B.h})}
+  const me=all.find(q=>q.uid===u.uid),aim=all.find(q=>q.uid===+tgt);if(!me||!aim)return none;
+  // a little more than he fills while he stands: arms and weapon go out and up when he strikes
+  const he={x,y,w:me.w*sc*1.1,h:me.h*sc*1.12},rest=all.filter(q=>q!==me&&q!==aim),L=area.left-S.left,T=area.top-S.top,from=new Map(rest.map(q=>[q,{...q}]));
+  // twice, so that someone who made room for one does not end up behind another
+  for(let k=0;k<2;k++)for(const q of rest.map(q=>[fxCover(q,he)+(k?rest.reduce((n,o)=>o===q||from.get(o).x===o.x&&from.get(q).x===q.x?n:n+fxCover(q,o)*.5,0):0),q]).filter(([c,q])=>c>q.w*2*q.h*.1&&!q.el.classList.contains('rlboss')).sort((a,b)=>b[0]-a[0]).map(a=>a[1])){
+    const o0=from.get(q),cost=p=>4*fxCover(p,he)+2.5*fxCover(p,aim)+rest.reduce((n,o)=>o===q?n:n+1.5*fxCover(p,o),0)+(Math.abs(p.x-o0.x)+2*Math.abs(p.y-o0.y))*q.h*.12;
+    let best={x:q.x,y:q.y},low=cost(q);
+    for(let i=-16;i<=16;i++)for(const j of[0,-.1,.1,-.2,.2]){const p={...q,x:o0.x+i*.08*q.h,y:o0.y+j*q.h},fx=(p.x-L)/area.width,fy=(p.y-T)/area.height;
+      if(j&&(fy<.56||fy>.96)||i&&(fx<.1||fx>.9))continue;const c=cost(p);if(c<low-1){low=c;best={x:p.x,y:p.y}}}
+    Object.assign(q,best)}
+  const moved=rest.filter(q=>q.x!==from.get(q).x||q.y!==from.get(q).y).map(q=>fxStep(q,q.x-from.get(q).x,q.y-from.get(q).y,Math.round((q.y-T)/area.height*100)));
+  return()=>moved.forEach(f=>f())}
+// one fighter steps aside by (dx, dy), and back when the function he gives is called
+function fxStep(q,dx,dy,z){const F=window.RlFig3d,{uid,el}=q,tok=fxAside[uid]={},N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),fwd=el.classList.contains('e')?-1:1,time=.3,mine=()=>fxAside[uid]===tok&&el.isConnected;
+  const free=()=>F&&F.has(uid)&&!F.down(uid)&&!el.classList.contains('dead')&&!el.classList.contains('iced')&&!el.classList.contains('stunned');
+  const go=async(x,y,dir)=>{const s=time/vSp(),run=free();N.forEach(n=>{n.style.transition=`translate ${s}s cubic-bezier(.35,.1,.4,1)`;n.style.translate=`${x}px ${y}px`});el.style.zIndex=z;
+    if(run){F.turn(uid,dir*fwd<0);F.loop(uid,'run')}await rlbDelay(time*1000+20);if(run&&mine()&&!F.down(uid)){F.turn(uid,false);F.idle(uid,.15)}};
+  // someone still running home from his own blow gets there first
+  const out=(async()=>{if(rlArenaBack[uid])await rlArenaBack[uid];if(mine())await go(dx,dy,dx)})();let left=false;
+  return()=>{if(left)return;left=true;const back=(async()=>{await out;if(!mine())return;await go(0,0,-dx);if(mine()){N.forEach(n=>n.style.translate=n.style.transition='');el.style.zIndex='';delete fxAside[uid]}})();
+    const p=rlArenaAway[uid]=back.then(()=>{if(rlArenaAway[uid]===p)delete rlArenaAway[uid]})}}
+// his place in the row while he fights: just in front of his target, behind those who stand nearer
+const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.style.transition=`z-index ${s/vSp()}s linear`;unit.style.zIndex=t?(+getComputedStyle(t).zIndex||60)+1:120};
+
 // He runs to the target, strikes, turns around and runs home, like in the arena. Ends when the blow lands (`lead` seconds after the
 // swing starts; the swing starts `early` seconds before he is there). reach: how far from the target he stops, in metres; own: in his
 // own metres only, for a move that leaps an exact way.
@@ -77,12 +118,13 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',back='run',after=.5
   const shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),dx=q.x-d*reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)-a.x,dy=q.y+q.h*.02-a.y;
   const time=Math.max(.42,Math.min(.75,Math.hypot(dx,dy)/a.m/5.5)),sp=vSp();
   const go=(on,s,ease)=>{for(const x of[spr,shadow]){x.style.transition=`transform ${s/sp}s ${ease}`;x.style.transformOrigin=x===spr?'50% 100%':'50% 50%';x.style.transform=on?`translate(${dx}px,${dy}px) scale(${sc})`:'translate(0px,0px) scale(1)'}};
-  ring.style.visibility='hidden';unit.style.zIndex=120;void spr.offsetWidth;F.loop(uid,run);go(true,time,'linear');
+  const room=fxRoom(u,tgt,a.x+dx,a.y+dy,sc);
+  ring.style.visibility='hidden';fxDepth(unit,tgt,time);void spr.offsetWidth;F.loop(uid,run);go(true,time,'linear');
   await rlbDelay((time-early)*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);
-  const home=async()=>{await rlbDelay(after*1000);
+  const home=async()=>{await rlbDelay(after*1000);room();unit.style.zIndex='';
     if(back==='run'){F.turn(uid,true);F.loop(uid,'run')}else F.loop(uid,back);
     go(false,time*.9,back==='run'?'linear':'cubic-bezier(.3,.1,.5,1)');await rlbDelay(time*900+20);F.turn(uid,false);F.idle(uid,.2);
-    for(const x of[spr,shadow])x.style.transition=x.style.transform=x.style.transformOrigin='';ring.style.visibility='';unit.style.zIndex=''};
+    for(const x of[spr,shadow])x.style.transition=x.style.transform=x.style.transformOrigin='';ring.style.visibility=unit.style.transition=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
 
@@ -110,14 +152,14 @@ async function nyxDash(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElemen
   const seen=on=>{for(const x of[spr,shadow]){x.style.transition=`opacity ${.13/sp}s`;x.style.opacity=on?'':'0'}};
   const place=to=>{for(const x of[spr,shadow]){x.style.transform=to;x.style.transformOrigin=to&&(x===spr?'50% 100%':'50% 50%')}ring.style.visibility=to?'hidden':''};
   nyxBlinkOut(a,[.95,1.1,1.25][st]);for(let i=1;i<6;i++)nyxPuff(a.x+(bx-a.x)*i/6,a.y+(by-a.y)*i/6-a.h*vR(.45,.7),a.h*vR(.28,.42),.55,i*.03);
-  seen(false);await rlbDelay(280);
-  const lead=.85;F.turn(uid,true);unit.style.zIndex=120;place(`translate(${bx-a.x}px,${by-a.y}px) scale(${sc})`);
+  const room=fxRoom(u,e.t[0],bx,by,sc);seen(false);await rlbDelay(280);
+  const lead=.85;F.turn(uid,true);fxDepth(unit,e.t[0],0);place(`translate(${bx-a.x}px,${by-a.y}px) scale(${sc})`);
   nyxPuff(bx,by-a.h*.42,a.h*.8,.5);seen(true);F.move(uid,0,lead);await rlbDelay(lead*1000);
   nyxCut(q.x,q.mid,q.h*[1.05,1.2,1.35][st],{flip:d<0});rlbShake(false);
   if(st===2){await rlbDelay(220);nyxCut(q.x,q.mid,q.h*1.25,{tilt:.5,flip:d>0});rlbShake(false)}
   // the damage shows while she finishes the swing and goes home; her next skill waits for that
-  const home=async()=>{await rlbDelay(480);nyxBlinkOut({x:bx,y:by,h:a.h},.95);seen(false);await rlbDelay(300);
-    F.turn(uid,false);F.idle(uid);place('');unit.style.zIndex='';
+  const home=async()=>{await rlbDelay(480);nyxBlinkOut({x:bx,y:by,h:a.h},.95);seen(false);room();await rlbDelay(300);
+    F.turn(uid,false);F.idle(uid);place('');unit.style.zIndex=unit.style.transition='';
     if(unit.isConnected)nyxPuff(a.x,a.y-a.h*.5,a.h*.7,.5);seen(true);await rlbDelay(150);spr.style.transition=shadow.style.transition=''};
   rlArenaBack[uid]=home();await rlbDelay(90);return true}
 
