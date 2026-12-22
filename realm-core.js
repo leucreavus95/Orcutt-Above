@@ -168,7 +168,7 @@ function rlMonUnit(type,el,lv,o){
 // How strong each story fight is. 1 = the monsters as rlMonUnit makes them; attack grows by the whole number, health more slowly, so
 // fights get dangerous rather than long. The game gets harder land by land (Albert, Dec 22, 2026), so gear and levels matter more and more.
 // Set for a student who answers every question right, does the story, and puts all the gold into upgrades: the first try at a camp pack or
-// boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 52% in the lands after it. Without upgrades and
+// boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 54% in the lands after it. Without upgrades and
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
