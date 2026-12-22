@@ -63,7 +63,7 @@ const piece=(s,r)=>!r?PIECE[s]():s===6?WEAPON[r]():s===7?crested(r):[...PIECE[s]
 
 // regions whose six pieces are real models, models/realm/gear/<set>-<slot>.glb. The others are drawn from the parts above.
 // They lie and stand as those do. A new set also goes in RL_GEARPIC (realm-icons.js), which shows their pictures
-const GEAR={g:'thornwood'},got={},asked={};
+const GEAR={g:'thornwood',e:'emberforged',t:'tidecaller',l:'sunspire',d:'duskweave',s:'frostbound',a:'archivist'},got={},asked={};
 // loads a piece once. Resolves when pieceModel can use it, also when it could not be loaded
 export const gearReady=o=>{const set=GEAR[o.reg],k=set+'-'+o.s;if(!set||o.s<6||got[k])return null;
   return asked[k]||(asked[k]=new GLTFLoader().loadAsync('models/realm/gear/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh&&!got[k])got[k]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}})}).catch(()=>{delete asked[k]}))};

@@ -3,7 +3,7 @@
 import * as THREE from './three.module.min.js';
 import {pieceModel,gearReady} from './realm-forge.js?v=202612222141';
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let R=null,host=null,key='',piece=null,turn=.5,grab=null,last=0,running=false;
+let R=null,host=null,key='',piece=null,turn=-.5,grab=null,last=0,running=false;
 function setup(){const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
   const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.05,20),tilt=new THREE.Group(),spin=new THREE.Group();
   r.setPixelRatio(Math.min(2,devicePixelRatio||1));tilt.add(spin);scene.add(tilt,new THREE.HemisphereLight('#ffffff','#5a4a78',2));
@@ -23,4 +23,5 @@ function frame(t){if(!host||!host.isConnected){running=false;grab=null;return}
     const half=Math.tan(R.cam.fov*Math.PI/360);R.cam.position.z=piece.size*1.02/(half*Math.min(1,R.cam.aspect));R.spin.rotation.y=turn;R.spin.parent.rotation.x=.3;R.r.render(R.scene,R.cam)}
   requestAnimationFrame(frame)}
 export async function showPiece(el,o){R=R||setup();const late=gearReady(o);if(late){await late;if(!el.isConnected)return}   // its picture stays until then
-  const k=JSON.stringify(o);if(k!==key){build(o);key=k}host=el;el.replaceChildren(R.cv);if(!running){running=true;requestAnimationFrame(frame)}}
+  const k=JSON.stringify(o);if(k!==key){build(o);key=k;turn=-.5}   // a new piece shows its front first
+  host=el;el.replaceChildren(R.cv);if(!running){running=true;requestAnimationFrame(frame)}}
