@@ -22,13 +22,13 @@ async function rbListen(room,sid,key){let w;const again=ms=>{RBC.ask=false;RBC.s
     w.onopen=()=>{w.send(JSON.stringify({k:'hi',tok,watch:1,...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RBC.ping);RBC.ping=setInterval(()=>{try{if(w.readyState===1)w.send('ping')}catch(e){}},25000)}}
   catch(e){if(RBC.key===key)again(3000);return}
   w.onmessage=e=>{if(RBC.ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.k!=='rb')return;
-    if(m.e==='s'){RBC.tries=0;RBC.ask=false;const now=Date.now();RBC.s={on:m.on,hp:m.hp,top:m.top,skew:m.t-now,back:m.back?now+m.back:0,end:m.left?now+m.left:0,who:m.who.filter(w=>w.in).map(w=>w.n)}}
+    if(m.e==='s'){RBC.tries=0;RBC.ask=false;const now=Date.now();RBC.s={at:m.go&&m.go.b,on:m.on,hp:m.hp,top:m.top,skew:m.t-now,back:m.back?now+m.back:0,end:m.left?now+m.left:0,who:m.who.filter(w=>w.in).map(w=>w.n)}}
     else if(m.e==='hit'&&RBC.s&&m.hp!=null){RBC.s.hp=m.hp;RBC.s.top=m.top}
     rbDraw()};
   w.onclose=e=>{if(RBC.ws!==w)return;clearInterval(RBC.ping);RBC.ws=null;again(e.code===4003?15000:3000)}}
 // how it is now: {on, hp, top, back, end, who}, or null while that isn't known yet
 function rbNow(){if(!RBC.R||RBC.ask)return null;const now=Date.now(),full={on:'roam',hp:RBC.R.RB.hp,top:RBC.R.RB.hp,who:[]};let s=RBC.s;
-  if(!s){const f=RLRB.own,p=RLS.cache[ui.sId];if(!p)return null;s=f?{on:f.on,hp:Math.round(f.hp),top:f.top,back:f.back,end:f.end,who:f.in().map(([,w])=>w.n)}:p.rb&&p.rb.back>now?{...full,on:'beaten',hp:0,back:p.rb.back}:full}
+  if(!s){const f=RLRB.own,p=RLS.cache[ui.sId];if(!p)return null;s=f?{at:f.go&&f.go.b,on:f.on,hp:Math.round(f.hp),top:f.top,back:f.back,end:f.end,who:f.in().map(([,w])=>w.n)}:p.rb&&p.rb.back>now?{...full,on:'beaten',hp:0,back:p.rb.back}:full}
   return s.back&&s.back<=now?full:s}   // it is back, with all its health
 
 /* ---------- the card ---------- */
@@ -57,8 +57,10 @@ const _rl3dBridgeRc=rl3dBridge;rl3dBridge=function(){_rl3dBridgeRc();const f=win
 // the world is there once its own "Building the Realm" screen is gone
 function rbShown(){if(!rbReady)return;let l=null;try{l=RL3.f.contentDocument.getElementById('load')}catch(e){}if(l&&!l.classList.contains('off'))return void setTimeout(rbShown,100);rbReady()}
 REALM_ACTIONS.rbGo=async()=>{const s=S(ui.sId),R=rlUI();if(!s||!rbOpen())return;leaveGame();ui.sTab='realm';if(R.b){render();toast('Finish this battle first');return}
+  // in a fight he stays in the meadow where it began, whatever the clock says
+  const b=rbNow(),d=q=>Math.hypot(q.at[0]-b.at[0],q.at[1]-b.at[1]),at=b&&b.on==='fight'&&b.at?[...RBC.R.ROAMERS.g.stops].sort((x,y)=>d(x)-d(y))[0].at:null;
   const open=rbGate('Boulderback'),p=await rlLoad(s.id);if(ui.sId!==s.id||ui.mode!=='student'||ui.sTab!=='realm')return open();
-  const early=!p.started||rlTut(p);R.v='world';R.node=null;if(!early)RL3.cmd={k:'boss'};render();
+  const early=!p.started||rlTut(p);R.v='world';R.node=null;if(!early)RL3.cmd={k:'boss',at};render();
   if(early)toast('Finish the first quest to meet Boulderback');if(!document.getElementById('rl3d'))open()};
 
 (function(){const st=document.createElement('style');st.textContent=`
