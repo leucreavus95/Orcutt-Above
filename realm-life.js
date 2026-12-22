@@ -9,12 +9,13 @@ export const CHIMNEY={
   'bld-g-shop':[4.24,7,.35,.9],'bld-g-inn':[6.1,11.7,-.3,1.3],'bld-g-hall':[1.02,13.6,-1.15,.9],'bld-g-bakery':[-4.18,7.8,0,1.1],'bld-g-smithy':[-4.37,7.48,1.3,1.4],
   'bld-e-inn':[2.68,10.6,-1.05,1.4],'bld-e-smithy':[1.95,9.6,-1.7,1.8],'bld-e-shop':[2.73,7,0,.8],'bld-e-bakery':[-1.9,7.6,-2,1.2],'bld-e-home':[0,7.9,.3,.9],
   'bld-t-inn':[.05,10.7,4.35,1.2],'bld-t-smithy':[2.45,8.7,0,1.5],'bld-t-bakery':[-4.3,4.8,3.4,.8],'bld-t-home':[2.2,7.6,-1.9,1.1],
+  'bld-l-inn':[-.25,11,-2.45,1.3],'bld-l-smithy':[-3.8,8.5,.9,1.5],'bld-l-bakery':[-2.4,8.2,-1,1.1],'bld-l-home':[2.8,7.2,-1.95,1],
 };
 const SMOKE={g:['#ffffff',.85],e:['#4a3e3c',.8],t:['#ffffff',.8],l:['#fff6e2',.8],d:['#c4bce0',.75],s:['#f4f7fb',.95],a:['#efe2cc',.8]};   // color, how thick
 // how bright the windows are, by land: the darker the land, the brighter
 const LIT={g:.4,e:.95,t:.35,l:.4,d:1.25,s:.8,a:.6};
 // paint as yellow as a window: only what is below this height can be one
-const EAVES={'house-g2':.27,'house-l1':.56,'house-a2':.62,'bld-e-home':3},SANDY={'house-a2':1,'house-a1':1,'bld-e-inn':1,'bld-e-bakery':1,'bld-e-healer':1,'bld-e-shop':1,'bld-e-home':1,'bld-t-library':1,'bld-t-inn':1,'bld-t-shop':1,'bld-t-bakery':1,'bld-t-healer':1,'bld-t-home':1};   // SANDY: pale walls close to the color of a window
+const EAVES={'house-g2':.27,'house-l1':.56,'house-a2':.62,'bld-e-home':3,'bld-l-library':7,'bld-l-smithy':3.8,'bld-l-shop':3.6,'bld-l-bakery':4,'bld-l-home':3},SANDY={'house-a2':1,'house-a1':1,'bld-e-inn':1,'bld-e-bakery':1,'bld-e-healer':1,'bld-e-shop':1,'bld-e-home':1,'bld-t-library':1,'bld-t-inn':1,'bld-t-shop':1,'bld-t-bakery':1,'bld-t-healer':1,'bld-t-home':1,'bld-l-library':1,'bld-l-inn':1,'bld-l-healer':1,'bld-l-home':1};   // SANDY: pale walls close to the color of a window
 const land=k=>k.replace(/^bld-/,'').replace(/^house-/,'')[0];
 
 // lights the windows of a house. Goes inside the house paint, which already hands over vHP (the spot on the model)
