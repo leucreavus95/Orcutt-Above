@@ -10,7 +10,7 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {RB,ROAMERS,roamAt} from './realm-roamrules.js?v=202612222009';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612222009';
 const {min,max,hypot,atan2,sin,cos,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -41,7 +41,7 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 @media(max-height:480px){.touch .rb-q{left:auto;right:12px;top:60px;transform:none;width:min(330px,46vw)}.touch .rb-list{display:none}}
 body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px}
 body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
-export {ROAMERS,roamAt};
+export {ROAMERS,roamAt,LANE,lanes};
 export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,ride,turnCam,say}){
   const name=boss0.n;let on=null,skew=0,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
   const el=document.createElement('div'),st=document.createElement('style');st.textContent=CSS;document.head.append(st);el.className='rb';

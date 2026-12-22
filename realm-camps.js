@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612222203';
-import {fuse} from './realm-light.js?v=202612222203';
-import {darkOf,hushModel} from './realm-dark.js?v=202612222203';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612222203';
-import {shelvesOf} from './realm-shelves.js?v=202612222203';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612222212';
+import {fuse} from './realm-light.js?v=202612222212';
+import {darkOf,hushModel} from './realm-dark.js?v=202612222212';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612222212';
+import {shelvesOf} from './realm-shelves.js?v=202612222212';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -352,6 +352,7 @@ export function makeCamps(A,spots){
     for(const q of C.dust){const w=q.userData;w.o=(w.o+dt*(blow?.9:.3))%1;q.visible=true;q.position.set(me.x+9-w.o*18,y+w.y,me.z-6+w.a*12);q.material.opacity=blow?.7:warn?.25:0}
     if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}
 
+  const SIGHT=165;   // a camp stands from this far on, where the haze still hides most of it, so it never appears in front of a student
   function step(dt,now,speed){const S=A.data().story,quiet=A.busy();
     beam.visible=!!next&&Math.hypot(next.x-me.x,next.z-me.z)>5;if(next){if(next.n.go&&(next.t+=dt)>.5){next.t=0;aimNext()}beam.material.opacity=.16+Math.sin(now*.003)*.06;const a=Math.atan2(next.x-me.x,next.z-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
     {const q=quiet?null:kickable();aim.visible=!!q;if(q){aim.position.set(q.x,A.heightAt(q.x,q.z),q.z);aim.rotation.y=q.a}}
@@ -359,8 +360,9 @@ export function makeCamps(A,spots){
     carry(dt,now,speed,quiet);
     if(!quiet)tide.t=(tide.t+dt)%TIDE_T;const wet=camps.find(c=>c.built&&c.pools&&!c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+9);if(wet||tide.box)tideBox(wet);
     ridge(dt,now,quiet);
-    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
-      if(c.g.visible!==(d<120)){c.g.visible=d<120}
+    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<SIGHT&&(A.NODE[c.id].seen||A.NODE[c.id].open)){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
+      if(c.g.visible!==(d<SIGHT)){c.g.visible=d<SIGHT}
+      if(!!c.dim!==(d>95)){c.dim=d>95;c.g.traverse(o=>{if(!o.isMesh)return;if(c.dim){if(o.castShadow){o.userData.cast=true;o.castShadow=false}}else if(o.userData.cast)o.castShadow=true})}   // far away only the walls count: no shadows
       if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);

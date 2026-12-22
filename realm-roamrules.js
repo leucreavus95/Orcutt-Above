@@ -18,9 +18,11 @@ export const RB={rest:20*60e3,shy:45e3,hp:1500,time:300e3,join:16,far:48,hit:100
   enough:3,gold:{base:600,share:900,top:300,lost:.5},speed:9,reach:22};
 const {min,max,round,hypot,cos,sin}=Math,cut=(v,a,b)=>min(b,max(a,+v||0));
 /* The bosses. stops: the meadows, in the order it visits them: at [x, z, how far no tree grows], stay: how long (ms), way: the corners on the walk to the next.
-   The meadows were checked for camps, places and houses, and the ways for anything solid within 2.3 m. n: its name; the part before the comma is the short one */
+   The meadows were checked for camps, places and houses, and the ways for walls, houses, stones and chests within 5 m. n: its name; the part before the comma is the short one */
 export const ROAMERS={g:{n:'Boulderback, the Wandering Mountain',id:'golem',el:'nature',size:1.2,reg:'g',stops:[
-  {at:[-132,108,18],stay:240e3,way:[]},{at:[-92,108,17],stay:240e3,way:[[-78,119],[-58,119]]},{at:[-44,134,14],stay:240e3,way:[[-58,119],[-70,119],[-113,109]]}]}};
+  {at:[-132,108,18],stay:240e3,way:[[-120,110],[-104,111]]},{at:[-92,108,17],stay:240e3,way:[[-80,110],[-70,115],[-62,115.5]]},{at:[-44,134,14],stay:240e3,way:[[-62,115.5],[-70,115],[-80,112],[-104,112],[-120,110]]}]}};
+// the lane it walks, as pieces [x, z, x, z]: nothing grows within LANE of it (realm3d.html), so its arms never go through a tree
+export const LANE=5.5,lanes=b=>b.stops.flatMap((s,i)=>{const P=[s.at,...s.way,b.stops[(i+1)%b.stops.length].at];return P.slice(1).map((q,k)=>[P[k][0],P[k][1],q[0],q[1]])});
 const STROLL=1.3,MARCH=2,FIGHT_IN=6;
 // everything it does while nobody fights it, as straight walks: [when it sets off, ms on the way, from, to, meadow or -1]
 function plan(boss){if(boss.plan)return boss.plan;const L=[];let t=0;const go=(a,b,v,i,rest=0)=>{const ms=hypot(b[0]-a[0],b[1]-a[1])/v*1000;L.push([t,ms,a,b,i]);t+=ms+rest};
