@@ -58,12 +58,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220710';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220710';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220710';
-import {makeMaze} from './realm-maze.js?v=202612220710';
-import {makeMap} from './realm-map.js?v=202612220710';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220710';
+import {kindOf,depth} from './realm-campart.js?v=202612220711';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220711';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220711';
+import {makeMaze} from './realm-maze.js?v=202612220711';
+import {makeMap} from './realm-map.js?v=202612220711';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220711';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -358,7 +358,7 @@ function cutout(key,svg,height){
    otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a painting to its model file: each champion's three stages use its arena models. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'}))
+for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
 const IDLE_YAW={crag:Math.PI/4};
@@ -378,6 +378,8 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   brontos:{yaw:-Math.PI/2,grow:[1,1.005,1.106],names:['pose','walk','run'],ready:1,pace:[.95,.37]},
   // Ren: every move was written for her in code, so her clips are ready to use too
   renfire:{yaw:-Math.PI/2,grow:[1,1.03,1.08],names:['pose','run','walk','slash','bolt','ward','hit','down','back'],ready:1},
+  // Wick: ready clips too. flame: the size of the flame on his wick, which is drawn by code
+  wick:{yaw:-Math.PI/2,grow:[1,1.04,1.1],names:['pose','run','walk','glob','spit','flick','hit','down'],ready:1,flame:.3},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
   golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]},
   slime:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','gloop','splash','hit','down'],ready:1,pace:[1.5,.34]},
@@ -446,6 +448,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),T=TRIPO[k.split('-')[0]],st=+k.split('-')[1]||1;
     let s=height/MODEL_H;if(T)s*=MODEL_H*T.grow[st-1]/Math.max(.01,b.max.y-b.min.y);
     o.scale.setScalar(s);o.position.y=-b.min.y*s;if(T)o.rotation.y=T.yaw;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});if(dress)dress(o);
+    if(T&&T.flame)import('./renbattle/wick-flame.js').then(f=>f.addFlame(o,T.flame)).catch(()=>{});
     const piv=new THREE.Group();piv.add(o);g.add(piv);
     const mx=new THREE.AnimationMixer(o),A={};gl.animations.forEach(c=>A[c.name]=mx.clipAction(c));
     g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:IDLE_YAW[k.split('-')[0]]||0,off:0,pace:T&&T.pace||[.6,.2]};
@@ -455,7 +458,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220710').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220711').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
