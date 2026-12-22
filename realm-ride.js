@@ -1,7 +1,7 @@
 /* ================================================================
    RIDING: a mount under the student, in the Realm world and on the
    housing island. The wolf is the same model as the wolf enemy
-   (models/wolf.glb) in its own coat, with its walk and run clips.
+   (models/wolf.glb) in its own coat, with its trot, lope and gallop.
      makeMount(gltf,clone)   one mount: {g, step(dt,speed), seat, dispose}
      makeRider(group)        puts the student's body on it: before(), after(), sit(at,tall,w,gallop)
      makeRide(A)             the student's own: call it, get on, get off, in either page
@@ -11,13 +11,15 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone} from './three-skel.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),clamp=THREE.MathUtils.clamp;
-// size: how much larger than the file. seat: where the rider sits, from the spine bone, in the file's own size (x is ahead). names: the clips in the file
-// walk, run: metres one second of the clip covers. coat: brighter and colder than any wolf enemy's
+// size: how much larger than the file. seat: where the rider sits, from the spine bone, in the file's own size (x is ahead). gaits: the clips it moves with, slowest first:
+// [clip, metres a second it covers at its own speed, where it takes over from the one before]. A clip plays faster or slower to match, so a paw stays where it lands. coat: brighter and colder than any wolf enemy's
 // fur: another coat on the same model, [the paws, the body, the top of the back and mane, glow]. The fur keeps its own light and dark, and goes from the paws' color up to the back's. Eyes and mouth stay as they are
-const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],names:['pose','walk','run'],walk:1.9,run:6.4};
+const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],gaits:[['trot',2.8,.5],['lope',7,4.2],['gallop',9.6,8.6]]};
 export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
   ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
-  midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]}};
+  midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]},
+  // the forest stag: its own model, bones and clips (crafting-build/stag/rig.mjs)
+  stag:{file:'stag',n:'Forest stag',size:2.1,back:'Spine',seat:[-.07,.12],gaits:[['trot',3.36,.5],['lope',7.56,4.6],['gallop',10.08,8.8]],coat:'#ffffff',pace:{trot:7.5,gallop:10}}};
 function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U={fLow:C(low),fHigh:C(high),fLight:C(light),fGlow:{value:glow}};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying float vFur;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFur=position.y;');
     s.fragmentShader='varying float vFur;uniform vec3 fLow,fHigh,fLight;uniform float fGlow;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -27,16 +29,17 @@ function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U=
 const files={};
 // the wolf's file is packed, so it needs the same unpacker as the enemies in realm3d.html. Without it there is no mount, and the student walks
 export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
-  try{const d=(await import(u)).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb')}catch(e){}
+  try{const d=(await import(u)).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb?gaits=2')}catch(e){}
   delete files[f];return null})();
 export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(gltf.scene),turn=new THREE.Group();o.rotation.y=-Math.PI/2;o.scale.setScalar(M.size);turn.add(o);g.add(turn);
   const own=[];o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(!M.fur)m.material.color.set(M.coat);else if(m.material.map)dye(m.material,M.fur);own.push(m.material)});
-  const mx=new THREE.AnimationMixer(o),A={};M.names.forEach((n,i)=>A[n]=mx.clipAction(gltf.animations[i]));let cur=A.pose;cur.play();const bone=o.getObjectByName(M.back),seat=V(),rest=V();mx.update(0);
-  let gait='pose';const go=n=>{if(n===gait)return;gait=n;const a=A[n];a.reset().play();cur.crossFadeTo(a,.2,false);cur=a};
+  const mx=new THREE.AnimationMixer(o),clip=n=>mx.clipAction(gltf.animations.find(a=>a.name===n)),pose=clip('pose'),L=M.gaits.map(([n,v,from])=>({n,v,from,a:clip(n)}));let cur=pose,at=-1,pace=0;cur.play();const bone=o.getObjectByName(M.back),seat=V(),rest=V();mx.update(0);
+  // from one gait to the next in the same moment of the stride, so the legs don't start over
+  const go=i=>{const a=i<0?pose:L[i].a,part=i>=0&&at>=0?cur.time/cur.getClip().duration:0;a.reset();a.time=part*a.getClip().duration;a.play();cur.crossFadeTo(a,.25,false);cur=a;at=i};
   // where the rider sits, in the mount's own space: it goes up and down with the back
   const find=()=>{g.updateWorldMatrix(true,true);bone.getWorldPosition(seat);g.worldToLocal(seat);if(!rest.y)rest.copy(seat);seat.set(0,seat.y+M.seat[1]*M.size,seat.z+M.seat[0]*M.size)};find();
-  return{g,seat,k,step(dt,spd){if(gait==='pose'?spd>.5:gait==='walk'&&spd<.3)go(gait==='pose'?'walk':'pose');else if(gait==='walk'&&spd>4)go('run');else if(gait==='run'&&spd<3.2)go('walk');
-      cur.timeScale=gait==='walk'?clamp(spd/M.walk,.7,2.2):gait==='run'?clamp(spd/M.run,.75,1.7):1;mx.update(dt);find()},get gait(){return gait},dispose(){mx.stopAllAction();own.forEach(m=>m.dispose())}}}
+  return{g,seat,k,step(dt,spd){pace+=(spd-pace)*Math.min(1,dt*12);let i=at;while(i+1<L.length&&pace>L[i+1].from)i++;while(i>=0&&pace<L[i].from-(i?.5:.2))i--;if(i!==at)go(i);
+      if(at>=0)for(const g of L)g.a.timeScale=clamp(pace/g.v,.45,1.5);mx.update(dt);find()},get gait(){return at<0?'pose':L[at].n},dispose(){mx.stopAllAction();own.forEach(m=>m.dispose())}}}
 /* The rider's seat: hips on the back, knees out and around the ribs, hands in the fur of the neck, eyes ahead.
    Lengths are in the student's heights. */
 const SIT={knee:[.62,.35],foot:[.135,-.235,-.03],hand:[.052,.1,.2],lean:.2};
@@ -60,7 +63,7 @@ export function makeRider(group){
 // metres a second. A mount with its own pace has it in MOUNTS
 const PACE={trot:7,gallop:9.5};
 export function makeRide(A){
-  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0;
+  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0;
   const gone=()=>{if(M){A.scene.remove(M.g);M.dispose();M=null}st='';w=0};
   const off=now=>{if(!st)return;const was=st;if(now||was==='come'){gone()}else if(was==='on')st='off';if(was==='come'||was==='on')A.told(null)};
   async function call(){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your wolf can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
@@ -75,5 +78,7 @@ export function makeRide(A){
       if(st==='off'){w=Math.max(0,w-dt/.3);x=me.x;z=me.z;if(!w){st='away';t=0;yaw+=.7}}
       if(st==='away'){v=8;x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.5)/.4,0,1);if(t>.9)return gone()}
       const y=A.heightAt(x,z),up=st==='on'||st==='off'?me.up():0,ground=(st==='on'||st==='off')&&t>.3?low+(y-low)*Math.min(1,dt*14):y;low=ground;
-      M.g.position.set(x,ground+up,z);M.g.rotation.y=yaw;M.g.scale.setScalar(Math.max(.01,s));M.step(dt,v);gal+=((v>8?1:v>4?.45:0)-gal)*Math.min(1,dt*6);
+      M.g.position.set(x,ground+up,z);M.g.rotation.order='YXZ';M.g.rotation.y=yaw;
+      // on a slope it leans with the ground, so all four paws reach it
+      const nx=Math.sin(yaw)*.75,nz=Math.cos(yaw)*.75,lean=clamp(Math.atan2(A.heightAt(x-nx,z-nz)-A.heightAt(x+nx,z+nz),1.5),-.4,.4);tilt+=((up>.05?0:lean)-tilt)*Math.min(1,dt*10);M.g.rotation.x=tilt;M.g.scale.setScalar(Math.max(.01,s));M.step(dt,v);gal+=((v>8?1:v>4?.45:0)-gal)*Math.min(1,dt*6);
       if(w>0){const g=A.body();if(!g)return;if(g!==Rg){Rg=g;R=makeRider(g)}R.after();R.used=true;const e=w*w*(3-2*w),at=M.g.localToWorld(M.seat.clone());at.y+=Math.sin(w*Math.PI)*.3;R.sit(at,A.tall,e,gal)}}}}

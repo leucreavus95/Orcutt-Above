@@ -183,6 +183,51 @@ service cloud.firestore {
       allow delete: if owns() || isMe(resource.data.sid);
     }
 
+    // "Nice house" stamps on the housing island: one document for each student, named "{isle}_{their id}", with the
+    // owners of the houses they stamped this week (wk, the Monday it began on). Nobody can stamp their own house or for someone else.
+    match /stamps/{id} {
+      allow read: if resource == null || owns() || (hasSess() && isleOf(sess().cid) == resource.data.isle);
+      allow create, update: if request.resource.data.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'to', 'wk', 't'])
+        && id == request.resource.data.isle + '_' + request.resource.data.sid
+        && isMe(request.resource.data.sid) && inClass(request.resource.data.classId)
+        && request.resource.data.owner == classOwner(request.resource.data.classId)
+        && request.resource.data.isle == isleOf(request.resource.data.classId)
+        && request.resource.data.to is list && request.resource.data.to.size() <= 48
+        && !(request.resource.data.sid in request.resource.data.to)
+        && request.resource.data.wk is string && request.resource.data.wk.size() < 12;
+      allow delete: if owns() || isMe(resource.data.sid);
+    }
+
+    // Race times in the Realm: one document for each student, named "{isle}_{their id}", with their best time in each land in ms.
+    match /races/{id} {
+      function lap(k) {
+        return !(k in request.resource.data)
+          || (request.resource.data[k] is int && request.resource.data[k] >= 15000 && request.resource.data[k] < 600000);
+      }
+      allow read: if resource == null || owns() || (hasSess() && isleOf(sess().cid) == resource.data.isle);
+      allow create, update: if request.resource.data.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'name', 'at', 'g', 'e', 't', 'l', 'd', 's', 'a'])
+        && id == request.resource.data.isle + '_' + request.resource.data.sid
+        && isMe(request.resource.data.sid) && inClass(request.resource.data.classId)
+        && request.resource.data.owner == classOwner(request.resource.data.classId)
+        && request.resource.data.isle == isleOf(request.resource.data.classId)
+        && request.resource.data.name == nameOf(request.resource.data.sid)
+        && lap('g') && lap('e') && lap('t') && lap('l') && lap('d') && lap('s') && lap('a');
+      allow delete: if owns() || isMe(resource.data.sid);
+    }
+
+    // Player cards: what a linked class may see of a student in the Arcade. The name and the island are the real ones.
+    match /cards/{sid} {
+      allow read: if owns() || (hasSess() && isleOf(sess().cid) == resource.data.isle);
+      allow create, update: if request.resource.data.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'n', 'eq', 'elo'])
+        && sid == request.resource.data.sid && isMe(sid) && inClass(request.resource.data.classId)
+        && request.resource.data.owner == classOwner(request.resource.data.classId)
+        && request.resource.data.isle == isleOf(request.resource.data.classId)
+        && request.resource.data.n == nameOf(sid)
+        && request.resource.data.eq is map && request.resource.data.eq.size() <= 40
+        && request.resource.data.elo is number && request.resource.data.elo >= 100 && request.resource.data.elo < 5000;
+      allow delete: if owns() || isMe(sid);
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);

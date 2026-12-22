@@ -7,9 +7,10 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612221156';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612221156';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612221156';
+import {makeStudent} from './student3d.js?v=202612221900';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612221900';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612221900';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612221900';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -54,17 +55,11 @@ const blobG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
 export function nameTag(text,mine){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=256;c.height=64;x.font='700 30px system-ui,sans-serif';const w=Math.min(250,x.measureText(text).width+34);
   x.fillStyle=mine?'rgba(255,210,63,.94)':'rgba(16,24,38,.78)';x.beginPath();x.roundRect((256-w)/2,8,w,48,24);x.fill();x.fillStyle=mine?'#1c1604':'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,226);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.7,.425,1);s.center.set(.5,0);return s}
-/* The poses for waving and cheering, put on top of whatever the body is doing. k: how far into the pose, 0 to 1 */
-export function emotePose(bones,e,t,k,yaw){if(!e||k<=0)return;
-  const side=[Math.cos(yaw),0,-Math.sin(yaw)],fwd=[Math.sin(yaw),0,Math.cos(yaw)];
-  const turn=(n,ax,w)=>{const b=bones[n];if(!b)return;b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(qw).invert();b.quaternion.premultiply(q.setFromAxisAngle(v.fromArray(ax).applyQuaternion(qw),w*k))};
-  if(e==='wave'){turn('RightArm',fwd,-2.15);turn('RightForeArm',fwd,-.35+Math.sin(t*9)*.42);turn('Head',side,-.06)}
-  if(e==='cheer'){const s=Math.sin(t*10)*.16;turn('RightArm',fwd,-2.45-s);turn('LeftArm',fwd,2.45+s);turn('Head',side,-.18)}}
 // close: how many at most get the full body, the nearest ones. late: how far in the past the others are shown, step: the usual time between two messages (seconds)
 export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99}){
   const all=new Map(),frustum=new THREE.Frustum(),M=new THREE.Matrix4(),ball=new THREE.Sphere();let queue=Promise.resolve();
   // someone comes ashore: {id, name, look}. They appear once their body is made
-  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emT:0,emK:0,g:null,skip:0};all.set(p.id,o);
+  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emo:null,due:null,g:null,skip:0};all.set(p.id,o);
     const g=new THREE.Group();g.visible=false;scene.add(g);o.g=g;
     queue=queue.then(async()=>{if(all.get(p.id)!==o)return;const b=await lightBody(p.look),st=b.st;o.own=b.own;if(all.get(p.id)!==o)return;
       // a skeleton of their own, copied from the tailor's figure
@@ -84,7 +79,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     const m=o.mount;if(!m)return;m.g.rotation.y=o.yaw;m.step(dt,o.spd);o.rider??=makeRider(o.turn);o.rider.after();o.sat=true;o.rider.sit(m.g.localToWorld(m.seat.clone()),TALL,1,o.spd>8?1:o.spd>4?.45:0)}
   function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.mount)o.mount.dispose();if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
   // news of someone: where they were at time t (seconds, on the sender's clock)
-  function news(id,m){const o=all.get(id);if(!o)return;if(m.e){o.em=m.e;o.emT=0}const b=o.buf;const l=b[b.length-1];if(l&&m.t<=l.t)return;
+  function news(id,m){const o=all.get(id);if(!o)return;if(m.e)o.due={e:m.e,t:m.t};const b=o.buf;const l=b[b.length-1];if(l&&m.t<=l.t)return;
     if(l&&m.t-l.t>usual*2+.05)b.push({t:m.t-usual,x:l.x,z:l.z});   // they stood still in between, and only now set off
     b.push(m);if(b.length>12)b.shift()}
   /* Everyone is shown a little in the past, so there is nearly always a next message to walk toward. */
@@ -99,14 +94,15 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const sp=d>12?0:d/Math.max(dt,.001);o.spd+=(sp-o.spd)*Math.min(1,dt*9);
       if(o.spd>.5&&d>.001){const w=Math.atan2(dx,dz)-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}
       if(!o.ready)continue;if(o.off){o.g.visible=false;stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(o.x,o.z)+(o.up||0);
+      if(o.due&&(t>=o.due.t+.6||t>=o.due.t&&(o.spd<.8||o.mount))){(o.emo??=makeEmoter(o.turn)).play(o.due.e,o.spd>.8||!!o.mount);o.due=null}   // when they are seen to be where they made it
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
-      o.skip+=dt;if(!seen){o.g.visible=false;stats.hidden++;continue}
+      o.skip+=dt;if(!seen){o.g.visible=false;stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
       o.g.visible=true;o.g.position.set(o.x,y,o.z);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near;near?stats.near++:stats.far++;
       o.turn.rotation.y=o.yaw;o.tag.visible=dm<32;if(o.tag.visible)o.tag.material.opacity=Math.min(1,(32-dm)/6);
       // far away, the body moves in fewer steps
-      const every=dm<20?0:dm<40?.032:.065;if(o.em)o.emT+=dt;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.sat){o.rider.before();o.sat=false}
+      const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.sat){o.rider.before();o.sat=false}
       let g=o.gait;if(g==='idle'?o.spd>.8:g==='walk'&&o.spd<.35||g==='run'&&o.spd<4.9)g=g==='idle'?'walk':g==='walk'?'idle':'walk';else if(g==='walk'&&o.spd>5.6)g='run';
       if(o.mount)g='idle';if(g!==o.gait){o.gait=g;const a=o.clips[g];a.reset().play();o.cur.crossFadeTo(a,.22,false);o.cur=a}
       o.cur.timeScale=g==='run'?Math.min(1.9,Math.max(.8,o.spd/4.2)):g==='walk'?Math.min(2.6,Math.max(.8,o.spd/.96)):1;o.mx.update(Math.min(run,.2));mounted(o,Math.min(run,.2),y);
-      if(o.em){const T=2.4;o.emK=Math.min(1,o.emT/.2,Math.max(0,(T-o.emT)/.25));if(o.emT>T)o.em=null;else emotePose(o.bones,o.em,o.emT,o.emK,o.yaw)}}}
+      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}}
   return{all,join,leave,news,step,stats,ready:()=>queue}}

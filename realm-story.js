@@ -18,12 +18,11 @@
 
 /* ---------- who is who ---------- */
 const RL_CAST={
-  odette:{n:'Odette',r:'Librarian of Orcutt Village',eq:{skin:6,hair:5,hairc:10,eyes:1,face:1,brows:1,nose:1,head:'head-none',acc:'acc-glasses-round',top:'top-cardigan-green'}},
-  miller:{n:'Bram',r:'The miller',eq:{skin:3,hair:4,hairc:2,eyes:0,face:1,brows:2,nose:2,head:'head-fedora-tan',acc:'acc-none',top:'top-overalls'}},
-  jory:{n:'Jory',r:'Another Keeper',eq:{skin:4,hair:14,hairc:13,eyes:2,face:3,brows:1,nose:0,head:'head-none',acc:'acc-none',top:'top-hood-uv'}},
-  farmer:{n:'Hazel',r:'Shepherd',eq:{skin:2,hair:10,hairc:9,eyes:1,face:1,brows:1,nose:1,head:'head-none',acc:'acc-scarf-red',top:'top-denim'}},
+  odette:{n:'Odette',r:'Librarian of Orcutt Village',g:'f'},
+  miller:{n:'Bram',r:'The miller',g:'m'},
+  jory:{n:'Jory',r:'Another Keeper',g:'m'},
+  farmer:{n:'Hazel',r:'Shepherd',g:'f'},
   dot:{n:'Dot',r:'A very small inkling'}};
-let rlCastSVG=who=>who==='dot'?rlMonSVG('inkling','dark',false,{stage:true}):personSVG({...RL_CAST[who].eq,pet:'pet-none'},true);
 // the three first partners: an attacker, a defender and a healer
 const RL_FIRST=[['fox','Attacker','Hits hard and burns enemies.'],['turtle','Defender','Shields the team and takes the hits.'],['tree','Healer','Keeps everyone standing.']];
 
@@ -205,7 +204,7 @@ function rlNext(p){const st=rlSt(p),t=rlTut(p);
 const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
 function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.push(Object.assign({id,x:xy[0],y:xy[1],kind},o));
   const mon=(id,el)=>({svg:rl3dSvg('m'+id+el,()=>rlMonSVG(id,el,false,{stage:true})),mon:{id,el}});
-  add('odette',RL_TUTP.odette,'npc',{svg:rl3dSvg('c-odette',()=>rlCastSVG('odette')),label:'Odette',hot:t===1});
+  add('odette',RL_TUTP.odette,'npc',{who:rlFolk('odette'),label:'Odette',hot:t===1});
   if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
   if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
   if(t>=1&&t<=4)add('void',RL_TUTP.void,'void',{hot:t===4});
@@ -353,9 +352,9 @@ const _rl3dData=rl3dData;
 rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
   const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=(m,o)=>({id:m[0],el:m[1],svg:rl3dSvg('m'+m[0]+m[1]+(o||''),()=>rlMonSVG(m[0],m[1],o==='b',{stage:true,elite:o==='e'}))});
   const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
-    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
+    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
   const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
-  d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,svg:rl3dSvg('c-'+k,()=>rlCastSVG(k))})):[]};
+  d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k)})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;
 rl3dBridge=function(){_rl3dBridge();const W=window.__rlWorld,near=W.near,wild=W.wild;

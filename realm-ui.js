@@ -136,7 +136,7 @@ function rlNodePanel(s,p,n){
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
     body=`<button class="btn pri" data-a="rlBench">Use the workbench</button><h4 style="margin-top:12px">Quest board</h4>${qs.map(q=>{const st=p.q[q.id];return`<div class="rl-qrow"><b>${esc(q.n)}</b><span class="muted">${st?(st.c?'Complete':st.done?'Ready to claim':`${st.p}/${q.goal.n}`):'New'}</span></div>`}).join('')}
-    <button class="btn" style="margin-top:12px" data-a="rlShop">See the merchant</button>`}
+    <button class="btn" style="margin-top:12px" data-a="rlShop">See the merchant</button> <button class="btn" style="margin-top:12px" data-a="rlOrders">See this week’s orders</button>`}
   else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">You already emptied this chest.</p>`:`<p>Something glints inside.</p><button class="btn pri" data-a="rlChest" data-v="${n.id}">Open the chest${rlKeyF()}</button>`;
   else if(n.t==='shrine'){const b=n.buff;body=p.shr[n.id]?`<p class="good">Blessing active: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for all your champions.</p>`:`<p>Pray here for a permanent blessing: +${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n} for every champion you own.</p><button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
@@ -161,9 +161,6 @@ const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,can:null,svg:{},p
 function rl3dCan(){if(RL3.can==null){try{const c=document.createElement('canvas');RL3.can=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){RL3.can=false}}return RL3.can}
 const rl3dOn=()=>rl3dCan();
 const rl3dSvg=(k,f)=>RL3.svg[k]||(RL3.svg[k]=f());
-// a creature's look for the 3D world: a picture of its 3D model (the world swaps in the model itself), else its drawing
-function rl3dHero(id,lv){if(RL_CARD3D.has(id))return{img:rlPic3d(id,crStage(lv))};if(typeof RL_ART!=='undefined'&&RL_ART[id]){const F=RL_ART[id].f[crStage(lv)];if(F&&F.src)return{img:F.src}}
-  return{svg:rl3dSvg('h'+id+lv,()=>typeof rlHeroBody==='function'&&!(typeof RL_ART!=='undefined'&&RL_ART[id])?rlHeroBody(id,lv):rlHeroSVG(id,{motes:false}))}}
 const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',s:'#b7c6d6',a:'#d8c8a0'};
 function rl3dData(){
   const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
@@ -175,7 +172,7 @@ function rl3dData(){
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
   const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
-    npc:rl3dHero('cinder',1),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
+    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
     me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
@@ -217,7 +214,7 @@ function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.
 function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById('rl3d')?'block':'none'}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene
-  if(!/^(Key[WASDQEFR]|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+  if(!/^(Key[WASDQEFRB]|Digit|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
   if(!onRealm){if(RL3.stop)RL3.stop();return}
