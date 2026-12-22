@@ -31,6 +31,7 @@
   body.touch .stick{display:block}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
   .stick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
+  .mzu{display:none;pointer-events:auto;position:fixed;left:50%;bottom:27%;transform:translateX(-50%);font:700 15px system-ui;color:#1c1604;background:#ffd23f;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}.mzu.on{display:block}
   .load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1a2a;font:700 18px system-ui;transition:opacity .5s}
   .load.off{opacity:0;pointer-events:none}
 </style></head><body>
@@ -38,17 +39,18 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · walk into places to open them</div>
+  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to open chests · walk into places to open them</div>
   <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
+<button class="mzu" id="use"></button>
 <div class="load" id="load">Building the Realm…</div>
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220320';
-import {makeMaze} from './realm-maze.js?v=202612220320';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220315';
+import {makeMaze} from './realm-maze.js?v=202612220315';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -585,10 +587,13 @@ function buildPlace(n){
   else if(n.t==='tower')C(0,-3.5,2.8);
   g.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial&&!o.material.transparent)seeThrough(o.material)});
   scene.add(g);return g}
+const chestGlow=()=>{const q=new THREE.Mesh(new THREE.RingGeometry(.9,1.1,24),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.6,side:THREE.DoubleSide}));q.rotation.x=-Math.PI/2;return q};
+// every chest: set userData.open and the lid swings
+const chests=[];
 function chestModel(s){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1*s,.6*s,.65*s),mat('#8a5a2e'));body.position.y=.3*s;
   const lid=new THREE.Group(),lm=new THREE.Mesh(new THREE.CylinderGeometry(.33*s,.33*s,1*s,10,1,false,0,Math.PI),mat('#a86a34'));lm.rotation.z=Math.PI/2;lm.rotation.y=Math.PI/2;lm.position.z=.33*s;
   lid.add(lm);lid.position.set(0,.6*s,-.33*s);const trim=new THREE.Mesh(new THREE.BoxGeometry(1.04*s,.1*s,.69*s),mat('#ffd04a'));trim.position.y=.55*s;
-  g.add(body,lid,trim);g.userData.lid=lid;g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  g.add(body,lid,trim);g.userData.lid=lid;g.userData.open=false;chests.push(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true});
   // swap in the model: same hinge, so opening works the same way
   prop('chest',m=>{if(!m||!m.lid)return;g.remove(body,trim);lid.remove(lm);const k=.95*s,seam=.6*k,mt=propMat('chest',m),dark=mat('#1c100a',{side:THREE.DoubleSide});
     const put=(to,geo,y,z)=>{const q=new THREE.Mesh(geo,mt);q.rotation.y=-Math.PI/2;q.scale.setScalar(k);q.position.set(0,y,z);q.castShadow=q.receiveShadow=true;to.add(q);
@@ -601,7 +606,7 @@ function syncPlaces(){
     if(!g){g=places[n.id]=buildPlace(n);g.scale.setScalar(.01);g.userData.pop=0}
     g.visible=true;g.userData.n=n;
     const done=n.done||n.clr>0;
-    if(g.userData.chest)g.userData.chest.userData.lid.rotation.x=n.done?-1.9:0;
+    if(g.userData.chest)g.userData.chest.userData.open=!!n.done;
     if(g.userData.orb)g.userData.orb.material.color.set(n.done?'#ffe27a':'#7ad8ff');
     if(g.userData.boss&&g.userData.mon){g.userData.mon.userData.sp.material.opacity=n.clr?.45:1;g.userData.mon.userData.sp.material.transparent=true}
     g.userData.ring.material.color.set(!n.open?'#666':done?'#7adf9a':TYPE_C[n.t])}
@@ -639,10 +644,11 @@ function buildHidden(){
     while(n<5&&tries++<400){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
       if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;const[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z))continue;
       const id='h'+r+n;n++;const g=chestModel(.9);g.position.set(x,heightAt(x,z),z);g.rotation.y=rnd()*6.3;
-      const glow=new THREE.Mesh(new THREE.RingGeometry(.9,1.1,24),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.6,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=.05;g.add(glow);
+      const glow=chestGlow();glow.position.y=.05;g.add(glow);
       scene.add(g);hidden.push({id,r,x,z,g,glow,solid:solidC(x,z,.5)})}}
   syncHidden()}
-function syncHidden(){for(const h of hidden){const got=!!D.wch[h.id];h.g.userData.lid.rotation.x=got?-1.9:0;h.glow.visible=!got;h.g.visible=D.regs[h.r].open}}
+function openHidden(h){D.wch[h.id]=1;syncHidden();return{msg:B.chest(h.id,h.r)||'You found a hidden chest!',ms:3200}}
+function syncHidden(){for(const h of hidden){const got=!!D.wch[h.id];h.g.userData.open=got;h.glow.visible=!got;h.g.visible=D.regs[h.r].open}}
 
 /* ---------- wandering monsters ---------- */
 const wild=[];
@@ -692,7 +698,7 @@ const K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-window.__rlKey=(code,down)=>{keys[code]=!!down};
+window.__rlKey=(code,down)=>{if(code==='KeyF'&&down&&!keys[code])doUse();keys[code]=!!down};
 const down=a=>K[a].some(c=>keys[c]);
 let camYaw=Math.PI,drag=null;
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.focus();drag={id:e.pointerId,x:e.clientX}});
@@ -708,6 +714,13 @@ stickEl.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;let 
 const stickEnd=e=>{if(e.pointerId!==stick.id)return;stick.id=null;stick.x=stick.y=0;stickHome()};
 stickEl.addEventListener('pointerup',stickEnd);stickEl.addEventListener('pointercancel',stickEnd);addEventListener('resize',stickHome);stickHome();
 document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.openMap)B.openMap()});
+
+/* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
+const useB=document.getElementById('use');let useF=null,useT='';
+function offer(t,f){useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
+function doUse(){if(still())return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
+useB.onclick=doUse;
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)doUse()});
 
 /* ---------- messages ---------- */
 let msgT=0;function say(t,ms){const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||2600)}
@@ -731,7 +744,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 let hold=false;const right={x:1,z:0},still=()=>busy||hold;
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
-const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -845,7 +858,9 @@ function step(dt,now){
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=W2(n.x,n.y);if(Math.hypot(nx-me.x,nz-me.z)<3.4){here=n;break}}
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
-  for(const h of hidden){if(D.wch[h.id]||!h.g.visible)continue;if(Math.hypot(h.x-me.x,h.z-me.z)<1.8){D.wch[h.id]=1;syncHidden();const t=B.chest(h.id,h.r);say(t||'You found a hidden chest!',3200)}h.glow.material.opacity=.35+Math.sin(now*.004)*.25}
+  let hc=null;for(const h of hidden){if(D.wch[h.id]||!h.g.visible)continue;if(Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;h.glow.material.opacity=.35+Math.sin(now*.004)*.25}
+  if(!maze.on){const u=still()?null:hc?['Open the chest',()=>openHidden(hc)]:camps.use();if(u)offer(...u);else offer('',null)}
+  for(const c of chests){const l=c.userData.lid.rotation,to=c.userData.open?-1.9:0;if(l.x!==to)l.x=Math.abs(to-l.x)<.02?to:l.x+(to-l.x)*Math.min(1,dt*7)}
   // wandering monsters
   for(const w of wild){
     if(maze.on||D.story&&D.story.calm){w.g.visible=false;continue}
