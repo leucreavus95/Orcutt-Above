@@ -6,19 +6,19 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220643';
+import {kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612220645';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
-   A camp sits beside its place on the map, with the gate toward it, so the roads stay free. */
+   A camp sits beside its place on the map, with the gate toward it, so the roads stay free. It keeps to its own land: the mist over a locked one would cover it. */
 const segD=(x,z,r)=>{const dx=r.bx-r.ax,dz=r.bz-r.az,t=Math.max(0,Math.min(1,((x-r.ax)*dx+(z-r.az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-r.ax-dx*t,z-r.az-dz*t)};
-export function placeCamps({D,W2,M2,sampleLand,ROADS,PADS}){
+export function placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS}){
   const out=[],C=D.story?D.story.camps:{};
   for(const n of D.nodes){const c=C[n.id];if(!c)continue;const[nx,nz]=W2(n.x,n.y);let best=null,bs=-1e9;
-    for(let d=c.r+5.2;d<c.r+20;d+=1.6)for(let i=0;i<72;i++){const a=i/72*Math.PI*2,x=nx+Math.sin(a)*d,z=nz+Math.cos(a)*d;let land=1;
-      for(let k=0;k<12;k++){const b=k/12*Math.PI*2;land=Math.min(land,sampleLand(...M2(x+Math.sin(b)*(c.r+1),z+Math.cos(b)*(c.r+1))))}
+    for(let d=c.r+5.2;d<c.r+20;d+=1.6)for(let i=0;i<72;i++){const a=i/72*Math.PI*2,x=nx+Math.sin(a)*d,z=nz+Math.cos(a)*d;let land=1,away=0;
+      for(let k=0;k<12;k++){const b=k/12*Math.PI*2;if(regAt(...M2(x+Math.sin(b)*(c.r+3),z+Math.cos(b)*(c.r+3)))!==n.id[0])away++;land=Math.min(land,sampleLand(...M2(x+Math.sin(b)*(c.r+1),z+Math.cos(b)*(c.r+1))))}
       const road=Math.min(...ROADS.map(r=>segD(x,z,r)-c.r-1.8)),pad=Math.min(...PADS.filter(P=>P.n.id!==n.id).map(P=>Math.hypot(P.x-x,P.z-z)-c.r-(P.n.t==='town'?14:6)));
-      const near=Math.min(9,...out.map(q=>Math.hypot(q.x-x,q.z-z)-q.r-c.r-3)),s=Math.min(road,1.4)*(road<0?1.2:.3)+Math.min(0,pad)*.5+Math.min(0,near)+(land<.62?-40+land*20:0)-(d-c.r-5.2)*.12;if(s>bs){bs=s;best={id:n.id,x,z,r:c.r,rot:a+Math.PI,nx,nz,way:d-c.r}}}
+      const near=Math.min(9,...out.map(q=>Math.hypot(q.x-x,q.z-z)-q.r-c.r-3)),s=Math.min(road,1.4)*(road<0?1.2:.3)+Math.min(0,pad)*.5+Math.min(0,near)+(land<.62?-40+land*20:0)-(d-c.r-5.2)*.12-away*3;if(s>bs){bs=s;best={id:n.id,x,z,r:c.r,rot:a+Math.PI,nx,nz,way:d-c.r}}}
     out.push(best)}
   return out}
 
@@ -47,6 +47,7 @@ export function makeCamps(A,spots){
     // returns 'sneak' or 'face' when the student reaches the pack
     P.step=(dt,now,speed,leash)=>{P.t+=dt;P.cd=Math.max(0,P.cd-dt);const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);let hit=null;
       if(d>75&&P.st==='idle')return null;
+      P.sleep=!!o.sleep||P.st==='idle'&&!!P.nap&&P.nap===P.tide;   // some packs sleep while the tide is in, or out
       if(P.st==='idle'){
         if(P.path){const k=(Math.sin(P.t*.42)+1)/2,q=P.path,ox=P.x,oz=P.z;P.x=q[0][0]+(q[1][0]-q[0][0])*k;P.z=q[0][1]+(q[1][1]-q[0][1])*k;if(Math.hypot(P.x-ox,P.z-oz)>1e-4)P.yaw+=wrap(Math.atan2(P.x-ox,P.z-oz)-P.yaw)*Math.min(1,dt*4)}
         else P.yaw=P.yaw0+(P.still?0:Math.sin(P.t*.55)*.55);
@@ -54,7 +55,7 @@ export function makeCamps(A,spots){
         if(!P.cd){if(near<1.15)hit='sneak';else if(inView||(speed>8&&d<(P.sleep?6.5:5.2)))P.alert()}}
       else if(P.st==='alert'){P.w-=dt;if(P.w<=0)P.st='chase'}
       else{const v=5.6*dt;if(d>.4){P.x+=dx/d*v;P.z+=dz/d*v;P.yaw=Math.atan2(dx,dz)}if(d<1.5)hit='face';if(leash&&!leash(me.x,me.z)){P.home();P.cd=1.5}}
-      P.bang.visible=P.st!=='idle';P.g.position.set(P.x,A.heightAt(P.x,P.z),P.z);if(P.cone){P.cone.rotation.y=P.yaw;P.cone.material.color.set(P.st==='idle'?'#ffe27a':'#ff5a3a');P.cone.visible=P.st==='idle'}
+      P.bang.visible=P.st!=='idle';P.g.position.set(P.x,A.heightAt(P.x,P.z),P.z);if(P.cone){P.cone.rotation.y=P.yaw;P.cone.material.color.set(P.st==='idle'?'#ffe27a':'#ff5a3a');P.cone.visible=P.st==='idle'&&!P.sleep}
       for(const q of P.ms){const tx=P.x+q.ox,tz=P.z+q.oz,ex=tx-q.x,ez=tz-q.z,e=Math.hypot(ex,ez),mv=Math.min(e,(P.st==='chase'?7:2.4)*dt);if(e>.02){q.x+=ex/e*mv;q.z+=ez/e*mv}
         const y=A.heightAt(q.x,q.z),M=q.g.userData.model,vel=mv/Math.max(dt,.001);
         if(M){const want=vel>.4?Math.atan2(ex,ez):P.yaw;M.yaw+=wrap(want-M.yaw)*Math.min(1,dt*6);q.g.position.set(q.x,y,q.z);const go=vel<.3?(P.sleep&&P.st==='idle'&&M.A.sleep?'sleep':'pose'):P.st==='chase'?'run':'walk';A.modelAnim(M,go,vel<.3?1:M.pace[go==='run'?1:0]*vel);A.modelTurn(M,dt);M.mx.update(dt)}
@@ -74,6 +75,23 @@ export function makeCamps(A,spots){
     const p=i<0&&A.pushOut(x,z,.3);if(i<0&&b.far<17&&depth(c.k.poly,b.x,b.z)>1&&!(p&&Math.hypot(p[0]-x,p[1]-z)>.12))return;
     b.gone=true;b.v=null;b.m.visible=false;boom(x,c.h,z);if(i<0)return;
     const P=c.packs[i],r=B.campFight(c.id,[i],'boom');if(r&&r.ok){A.freeze();c.packs.forEach(q=>q.home())}else{P.home();P.cd=4;if(r&&r.msg)say(r.msg)}}
+
+  /* ---------- the tide (Tidecrest) ----------
+     Low ground in a camp is dry for 12 seconds, floods, stays deep for 8 and drains again. Whoever is still in it is carried back to
+     the gate. The clock stands still during fights and talk, and once a camp is won the sea stays out. */
+  const TIDE={low:12,rise:3,high:8,fall:3},TIDE_T=26,seaM=new THREE.MeshLambertMaterial({color:'#2f93b0',emissive:'#0c3e50'}),foamM=new THREE.MeshLambertMaterial({color:'#e6f7f5',emissive:'#4a5a5a'}),wetM=mat('#8d8262');
+  const tide={t:0,box:null};
+  const seaLevel=u=>u<TIDE.low?0:u<TIDE.low+TIDE.rise?(u-TIDE.low)/TIDE.rise:u<TIDE_T-TIDE.fall?1:(TIDE_T-u)/TIDE.fall;
+  function makePools(c,P){const disc=new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2),o=new THREE.Object3D(),sheet=(m,y)=>{const q=new THREE.InstancedMesh(disc,m,P.length);q.receiveShadow=true;q.frustumCulled=false;c.g.add(q);
+        q.userData.fit=(k,more,wave)=>{P.forEach(([x,z,r],i)=>{const w=Math.max(.001,r*k+more+(wave?Math.sin(wave+i*1.7)*.07:0));o.position.set(x,y,z);o.scale.set(w,1,w);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.instanceMatrix.needsUpdate=true};return q};
+    const wet=sheet(wetM,.05);wet.userData.fit(1,.25);c.pools={P,foam:sheet(foamM,.07),sea:sheet(seaM,.09),solid:[],lv:-1}}
+  const inPool=(c,x,z)=>c.pools&&c.pools.P.some(([a,b,r])=>Math.hypot(a-x,b-z)<r-.1);
+  function flow(c,now){const W=c.pools,lv=c.D.done?0:seaLevel(tide.t),k=.16+.84*lv;W.foam.userData.fit(k,.1+.06*lv,now*.002);W.sea.userData.fit(k,0,now*.0015);
+    const deep=lv>.6,[lx,lz]=local(c,me.x,me.z);c.packs.forEach(P=>P.tide=lv>.5?'high':'low');
+    if(deep!==!!W.solid.length){if(deep){if(inPool(c,lx,lz)&&!A.busy()){toGate(c.id);say('The tide takes you back to the gate. Cross when the water has just gone out.',4200)}W.solid=W.P.map(([x,z,r])=>A.solidC(...at(c,x,z),Math.max(.4,r-.25)))}else{W.solid.forEach(A.dropSolid);W.solid=[]}}
+    W.lv=lv}
+  function tideBox(c){if(!tide.box){tide.box=document.createElement('div');tide.box.className='tide';tide.box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(tide.box);const st=document.createElement('style');st.textContent='.tide{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui;text-shadow:0 1px 3px #000}.tide u{display:block;height:9px;margin-top:4px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.tide i{display:block;height:100%;background:linear-gradient(90deg,#2f93b0,#8fe4ea)}';document.head.appendChild(st)}
+    tide.box.style.display=c?'':'none';if(!c)return;const u=tide.t,lo=u<TIDE.low,left=lo?1-u/TIDE.low:u<TIDE_T-TIDE.fall?1-(u-TIDE.low)/(TIDE_T-TIDE.fall-TIDE.low):1;tide.box.querySelector('b').textContent=lo?'Low tide: you can cross':u<TIDE.low+TIDE.rise?'The tide is coming in!':u<TIDE_T-TIDE.fall?'High tide: wait':'The tide is going out';tide.box.querySelector('i').style.width=left*100+'%'}
 
   /* ---------- building a camp ---------- */
   const camps=spots.map(s=>({...s,k:kindOf(s.id,s.r),built:false,packs:[],door:[],hot:0}));
@@ -101,7 +119,8 @@ export function makeCamps(A,spots){
     // the banner over the gate changes when the camp is won
 const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.CylinderGeometry(.07,.09,2.5,6),dark,0,top+1.2,gz));
     c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide}),0,top+1.8,gz);g.add(c.flag);
-    D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i});P.still=q.n==='Campfire crew';c.packs.push(P)});
+    D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i});P.still=q.n==='Campfire crew';P.nap=q.nap;c.packs.push(P)});
+    if(D.pools)makePools(c,D.pools);
     c.barrels=(D.barrels||[]).map(([x,z])=>{const m=barrel();g.add(m);const b={m,x0:x,z0:z};standUp(c,b);return b});
     sync(c)}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;c.D=D;
@@ -126,11 +145,14 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
       T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),body=G(new THREE.IcosahedronGeometry(.55,1),mat('#f1ede2',{flatShading:true}),0,.75,0);body.scale.set(.85,.8,1.15);const head=new THREE.Group();head.position.set(0,.85,.62);head.add(G(new THREE.SphereGeometry(.24,8,6),mat('#3a3436'),0,0,.1));q.add(body,head);
         for(const[a,b]of[[-.25,-.3],[.25,-.3],[-.25,.3],[.25,.3]])q.add(G(new THREE.CylinderGeometry(.07,.06,.5,5),mat('#3a3436'),a,.25,b));
         const tail=w?G(new THREE.ConeGeometry(.13,.75,6),mat('#6a6a72'),0,.7,-.85):G(new THREE.SphereGeometry(.14,6,5),mat('#f1ede2'),0,.85,-.66);if(w)tail.rotation.x=-1.9;q.add(tail);g.add(q);const a=i/5*6.28;return{q,head,x:Math.sin(a)*2.1,z:Math.cos(a)*2.1,yaw:a*2,w,t:Math.random()*6,in:false}})}
+    else if(s.kind==='bell'){T.r=0;for(const q of[-1,1])g.add(G(new THREE.CylinderGeometry(.09,.13,2.7,6),dark,q*.75,1.35,0));g.add(G(new THREE.BoxGeometry(1.9,.18,.22),dark,0,2.7,0));const b=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:s.color,side:THREE.DoubleSide});b.position.y=2.55;b.add(G(new THREE.LatheGeometry([[0,0],[.2,-.02],[.27,-.12],[.32,-.5],[.42,-.85],[.55,-1]].map(q=>new THREE.Vector2(...q)),16),m,0,0,0),G(new THREE.SphereGeometry(.13,8,6),mat('#3c3f46'),0,-1.02,0));g.add(b);T.bell=b;if(s.on)T.swing=2.5;T.solids.push(A.solidC(x,z,.6))}
+    else if(s.kind==='glint'){T.r=0;const m=new THREE.MeshBasicMaterial({color:'#fff3b0',transparent:true,depthWrite:false,side:THREE.DoubleSide});T.glint=new THREE.Group();T.glint.visible=false;for(let i=0;i<2;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.5,4),m);q.scale.set(.28,1,1);q.rotation.z=i*Math.PI/2;T.glint.add(q)}T.glint.position.y=.8;g.add(T.glint,G(new THREE.SphereGeometry(.7,12,6,0,6.28,0,Math.PI/2).scale(1,.3,1),mat('#d8c690'),0,0,0))}
     if(s.hot){T.dot=sign('!','','#ffd23a',1);T.dot.position.y=s.kind==='npc'?3.4:2.4;T.dot.scale.set(2.2,.45,1);if(s.kind!=='npc'&&s.kind!=='void')T.dot.visible=false;g.add(T.dot)}
     return T}
   function syncThings(){const S=A.data().story,want=new Map(S.spots.map(s=>[s.id+(s.hot?'*':'')+(s.on?'+':''),s]));
-    for(const[k,T]of things)if(!want.has(k)){scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
-    for(const[k,s]of want)if(!things.has(k))things.set(k,makeThing(s));
+    const met=new Set();   // someone the student is already standing with doesn't start talking again when only their mark changes
+    for(const[k,T]of things)if(!want.has(k)){if(T.on)met.add(T.s.id);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
+    for(const[k,s]of want)if(!things.has(k)){const T=makeThing(s);T.on=s.kind==='npc'&&met.has(s.id);things.set(k,T)}
     // people the student freed come to live in the village
     S.npc.forEach((q,i)=>{const k='free-'+q.k;if(things.has(k))return;const n=A.NODE.g0;things.set(k,makeThing({id:k,kind:'npc',svg:q.svg,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(i?22:-20),y:n.y+(i?-14:14)}))});
     for(const k of[...things.keys()])if(k.startsWith('free-')&&!S.npc.some(q=>'free-'+q.k===k)){const T=things.get(k);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}}
@@ -138,10 +160,12 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   /* ---------- the marker for the next step ---------- */
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,40,12,1,true),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));scene.add(beam);
   const box=document.createElement('div');box.className='next';box.innerHTML='<i>➤</i><div><b></b><span></span></div>';document.querySelector('.hud').appendChild(box);
-  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
   const place=()=>{let full=false;try{full=innerHeight>=parent.innerHeight-2}catch(e){}box.style.top=full?'56px':''};place();addEventListener('resize',place);   // full screen has its own button in that corner
   let next=null;
-  function setNext(n){const[x,z]=A.spotAt(n.x,n.y);next={x,z};box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;beam.position.set(x,A.heightAt(x,z)+20,z)}
+  // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
+  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),[x,z]=q||A.spotAt(n.x,n.y);next.x=x;next.z=z;beam.position.set(x,A.heightAt(x,z)+20,z)}
+  function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
 
   function update(){const S=A.data().story;setNext(S.next);camps.forEach(sync);syncThings()}
   // back to the gate after a lost fight
@@ -151,6 +175,8 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
   function use(){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
     const q=kickable();if(q)return['Kick the barrel',()=>kick(q)];
     for(const T of things.values())if(T.s.kind==='flame'&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<2.4)return['Take a flame',()=>{const r=B.touch('flame');if(r&&r.carry)C.p=1;return r}];
+    for(const T of things.values()){if(!T.bell&&!(T.glint&&T.glint.visible)||Math.hypot(T.x-me.x,T.z-me.z)>2.4)continue;
+      if(T.glint)return['Dig it out',()=>B.touch(T.s.id)];if(!T.s.on)return['Ring the '+T.s.name+' bell',()=>{T.swing=2.5;return B.touch(T.s.id)}]}
     return null}
 
   /* ---------- a flame carried by hand (The Cold Forge) ----------
@@ -168,13 +194,14 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
     if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}
 
   function step(dt,now,speed){const S=A.data().story,quiet=A.busy();
-    beam.visible=!!next&&Math.hypot(next.x-me.x,next.z-me.z)>5;if(next){beam.material.opacity=.16+Math.sin(now*.003)*.06;const a=Math.atan2(next.x-me.x,next.z-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
+    beam.visible=!!next&&Math.hypot(next.x-me.x,next.z-me.z)>5;if(next){if(next.n.go&&(next.t+=dt)>.5){next.t=0;aimNext()}beam.material.opacity=.16+Math.sin(now*.003)*.06;const a=Math.atan2(next.x-me.x,next.z-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
     {const q=quiet?null:kickable();aim.visible=!!q;if(q){aim.position.set(q.x,A.heightAt(q.x,q.z),q.z);aim.rotation.y=q.a}}
     for(let i=booms.length;i--;){const b=booms[i];b.t+=dt;const k=b.t/.7;if(k>=1){scene.remove(b.g);booms.splice(i,1);continue}for(const q of b.g.children){const[x,y,z]=q.userData.d;q.position.set(x*k*2.6,y*k*2.2,z*k*2.6);q.scale.setScalar(.6+k*1.9);q.material.opacity=1-k*k}}
     carry(dt,now,speed,quiet);
+    if(!quiet)tide.t=(tide.t+dt)%TIDE_T;const wet=camps.find(c=>c.built&&c.pools&&!c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+9);if(wet||tide.box)tideBox(wet);
     for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<85&&A.NODE[c.id].seen)build(c);else continue}
       if(c.g.visible!==(d<120)){c.g.visible=d<120}
-      if(d>90)continue;const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);
+      if(d>90)continue;const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*1.75:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,c.fireAt[0]+1.6,c.fireAt[1]+.4):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:.16),w[1]);
@@ -192,6 +219,7 @@ const top=c.k.top||{g1:3.45,g2:3.95,g4:4.2,g7:5.3}[c.id]||4;g.add(G(new THREE.Cy
       if(c.horn&&!inC&&!leash(me.x,me.z))c.horn=false;
       if(raid){const dc=Math.hypot(lx-c.cage[0],lz-c.cage[1])<2.6;if(dc&&!c.atCage){c.atCage=true;const m=B.campWon(c.id);if(m)say(m,3200)}else if(!dc)c.atCage=false}}
     for(const[k,T]of things){const d=Math.hypot(T.x-me.x,T.z-me.z);T.g.visible=d<110;if(d>60)continue;
+      if(T.bell){T.swing=Math.max(0,(T.swing||0)-dt);T.bell.rotation.x=Math.sin(now*.009)*.5*Math.min(1,T.swing)}if(T.glint){T.glint.visible=seaLevel(tide.t)<.3;T.glint.rotation.y=now*.002;T.glint.scale.setScalar(.8+Math.sin(now*.006)*.25)}
       if(T.puffs)T.puffs.forEach((q,i)=>{q.position.y=1.1+Math.sin(now*.0012+i)*.5});if(T.dot)T.dot.position.y+=Math.sin(now*.005)*.003;
       if(T.mon){const M=T.mon.userData.model;if(M){M.yaw+=wrap(Math.atan2(me.x-T.x,me.z-T.z)-M.yaw)*Math.min(1,dt*4);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}else T.mon.position.y=Math.abs(Math.sin(now*.004))*.12}
       if(T.sheep)for(const q of T.sheep){q.t+=dt;const k=q.t%7;if(k<2){q.x+=Math.sin(q.yaw)*dt*.5;q.z+=Math.cos(q.yaw)*dt*.5;if(Math.hypot(q.x,q.z)>3)q.yaw=Math.atan2(-q.x,-q.z)+Math.random()-.5}else if(k-dt<2)q.yaw+=Math.random()*2-1;
