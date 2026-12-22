@@ -61,6 +61,14 @@ const RL_GLYPH={
   roar:'<path d="M4 9.5v5"/><path d="M7.5 7.5a6 6 0 0 1 0 9M11 5a9.5 9.5 0 0 1 0 14"/><path d="M15 8l3-3 3 3M18 5v8"/><path d="M15 19h6"/>',
   veil:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/>'
 };
+// Pictures of materials (art/items/<key>.webp) and battle effects (art/items/fx-<key in small letters>.webp).
+// Anything not listed here keeps its drawing.
+const RL_ITEMPIC=new Set(('greenwood charwood driftwood sunwood gloomwood icewood oldoak copper iron obsidian silver gold cobalt platinum star '+
+  'fiber ashpetal seagrass lightthread sporesilk snowwool lostpage hide stone goo dust core_g core_e core_t core_l core_d core_s core_a '+
+  'berry pepper kelp honey glowcap snowberry sweetleaf').split(' '));
+const RL_FXPIC=new Set(('windup atkUp defUp spdUp critUp shield immune regen defBreak atkBreak slow stun burn poison sigil static soak blind chill freeze '+
+  'rime daze seed bulwark guard ward veil seal mark drowsy snare taunt lines guilty erased mist dive').split(' '));
+const rlItemPic=k=>`<img src="art/items/${k}.webp" class="rl-mi" alt="" decoding="async">`;
 const RL_SKICON={
   'Ember Slash':'sword','Foxfire Bolt':'fireball','Flame Ward':'shieldflame',
   'Tidal Thrust':'thrust','Shellspin Wave':'wave','Guardian Current':'guard',
@@ -155,7 +163,7 @@ const RL_MARKART={
   duskweave:'<path d="M2-7a7 7 0 1 0 5 10A6.500 6.500 0 0 1 2-7z"/>',frostbound:'<path d="M-1-8h2v5l4-3 1 2-4 3 4 3-1 2-4-3v5h-2V1l-4 3-1-2 4-3-4-3 1-2 4 3z"/>',
   archivist:'<path d="M-7-5c3-1 5-1 7 1 2-2 4-2 7-1V5C4 4 2 4 0 6-2 4-4 4-7 5z"/><path class="k" d="M-.5-4h1V6h-1z"/>'};
 const RL_MARKAT={8:[[24,24,1]],9:[[24,27,.72]],10:[[14.500,30,.62],[33.500,30,.62]],11:[[21,29,.72]]};
-// sets whose six pieces are real models (GEAR in realm-forge.js): their pictures are made from those
-const RL_GEARPIC={thornwood:1,emberforged:1,tidecaller:1,sunspire:1,duskweave:1,frostbound:1,archivist:1};
+// sets with pictures of real models, models/realm/gear/<set>-<slot>.webp: 1 = the six worn pieces (GEAR in realm-forge.js), 2 = the jewelry and belt too (the named sets, RL_FOUND)
+const RL_GEARPIC={thornwood:1,emberforged:1,tidecaller:1,sunspire:1,duskweave:1,frostbound:1,archivist:1,wayfarer:2,cinderhide:2,saltworn:2,pilgrim:2,mistwalker:2,trapper:2,scribe:2};
 // set: draws the piece the way that set makes it
-const rlGearIcon=(s,set)=>{if(s>5&&RL_GEARPIC[set])return`<img class="rl-gi pic" src="models/realm/gear/${set}-${s}.webp" alt="" draggable="false">`;const w=s===6&&RL_WEAPONART[set];return`<svg class="rl-gi" viewBox="0 0 48 48" aria-hidden="true">${w?`<g transform="rotate(45 24 24) translate(24 25) scale(.86) translate(-24 -21)">${w}</g>`:(s===7&&RL_CRESTART[set]?`<g transform="translate(24 27) scale(.86) translate(-24 -24)">${RL_GEARART.Helm}${RL_CRESTART[set]}</g>`:RL_GEARART[RL_SLOTS[s].n]||'')+(RL_MARKART[set]?(RL_MARKAT[s]||[]).map(([x,y,k])=>`<g class="gm" transform="translate(${x} ${y}) scale(${k})">${RL_MARKART[set]}</g>`).join(''):'')}</svg>`};
+const rlGearIcon=(s,set)=>{if(RL_GEARPIC[set]>(s<6))return`<img class="rl-gi pic" src="models/realm/gear/${set}-${rlType(s)}.webp" alt="" draggable="false">`;const w=s===6&&RL_WEAPONART[set];return`<svg class="rl-gi" viewBox="0 0 48 48" aria-hidden="true">${w?`<g transform="rotate(45 24 24) translate(24 25) scale(.86) translate(-24 -21)">${w}</g>`:(s===7&&RL_CRESTART[set]?`<g transform="translate(24 27) scale(.86) translate(-24 -24)">${RL_GEARART.Helm}${RL_CRESTART[set]}</g>`:RL_GEARART[RL_SLOTS[s].n]||'')+(RL_MARKART[set]?(RL_MARKAT[s]||[]).map(([x,y,k])=>`<g class="gm" transform="translate(${x} ${y}) scale(${k})">${RL_MARKART[set]}</g>`).join(''):'')}</svg>`};
