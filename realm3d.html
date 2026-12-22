@@ -54,10 +54,11 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220411';
-import {makeMaze} from './realm-maze.js?v=202612220411';
-import {makeMap} from './realm-map.js?v=202612220411';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220411';
+import {kindOf,depth} from './realm-campart.js?v=202612220423';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220423';
+import {makeMaze} from './realm-maze.js?v=202612220423';
+import {makeMap} from './realm-map.js?v=202612220423';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220423';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -115,7 +116,10 @@ function regAt(mx,my){const i=clamp(Math.round((mx-GX0)/GC),0,GW-1),j=clamp(Math
 const ROADS=D.edges.map(([a,b])=>{const A=NODE[a],Bn=NODE[b],p=W2(A.x,A.y),q=W2(Bn.x,Bn.y);return{a,b,ax:p[0],az:p[1],bx:q[0],bz:q[1]}});
 const PADS=D.nodes.map(n=>{const[x,z]=W2(n.x,n.y);return{n,x,z}});
 // monster camps stand beside their places, on level ground (drawn by realm-camps.js)
-const CAMPS=placeCamps({D,W2,M2,sampleLand,ROADS,PADS});let camps=null,maze=null;
+const CAMPS=placeCamps({D,W2,M2,sampleLand,ROADS,PADS});
+// how far inside a camp's own outline a spot is (below 0: outside)
+const campDepth=(c,x,z)=>{const dx=x-c.x,dz=z-c.z,q=Math.cos(c.rot),s=Math.sin(c.rot);return depth(kindOf(c.id,c.r).poly,dx*q-dz*s,dx*s+dz*q)};
+let camps=null,maze=null;
 function roadDist(x,z){let m=1e9;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<m)m=d}return m}
 function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return lerp(-3,-.4,l/.35);
   const r=regAt(mx,my)||'g',amp=HILL[r]||1,n=vnoise(x*.035,z*.035)*.7+vnoise(x*.11,z*.11)*.3;
@@ -269,7 +273,10 @@ function paintRoads(){
   for(const r of ROADS){const k=r.a+r.b;if(painted.has(k)||!NODE[r.a].seen||!NODE[r.b].seen)continue;painted.add(k);const W=2.6;
     spot(0,Math.min(r.ax,r.bx)-W,Math.min(r.az,r.bz)-W,Math.max(r.ax,r.bx)+W,Math.max(r.az,r.bz)+W,(x,z)=>1-segDist(x,z,r.ax,r.az,r.bx,r.bz)/W)}
   for(const P of PADS){if(painted.has(P.n.id)||!NODE[P.n.id].seen)continue;painted.add(P.n.id);const R=P.n.t==='town'?8.5:5.2;spot(2,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>(R-Math.hypot(x-P.x,z-P.z))/2.4)}
-  for(const c of CAMPS){if(painted.has('c'+c.id)||!NODE[c.id].seen)continue;painted.add('c'+c.id);const R=c.r+1.6;spot(0,c.x-R,c.z-R,c.x+R,c.z+R,(x,z)=>(R-Math.hypot(x-c.x,z-c.z))/2.6)}}
+  for(const c of CAMPS){if(painted.has('c'+c.id)||!NODE[c.id].seen)continue;painted.add('c'+c.id);const R=c.r+2,K=kindOf(c.id,c.r),gx=c.x+Math.sin(c.rot)*K.poly[0][1],gz=c.z+Math.cos(c.rot)*K.poly[0][1];
+    if(K.ground!=='grass')spot(K.ground==='stone'?2:0,c.x-R,c.z-R,c.x+R,c.z+R,(x,z)=>(campDepth(c,x,z)+1.4)/2.4);
+    const W=2.3;spot(0,Math.min(gx,c.nx)-W,Math.min(gz,c.nz)-W,Math.max(gx,c.nx)+W,Math.max(gz,c.nz)+W,(x,z)=>1-segDist(x,z,gx,gz,c.nx,c.nz)/W);   // the path to the gate
+    if(K.ground==='grass')spot(0,c.x-R,c.z-R,c.x+R,c.z+R,(x,z)=>Math.max(0,1-segDist(x,z,gx,gz,c.x,c.z)/2)*(campDepth(c,x,z)>0?1:0))}}
 function buildPatch(){for(let j=0;j<PH;j++)for(let i=0;i<PW;i++){const[mx,my]=M2((i+.5)/2+WORLD.x0,(j+.5)/2+WORLD.z0);patch[(j*PW+i)*4+1]=sampleLand(mx,my)*255}PATCH.needsUpdate=true}
 function lockMap(){for(let k=0;k<GW*GH;k++){const r=Math.max(0,regIdx[k]);regm[k*4]=r;regm[k*4+1]=D.regs[REGK[r]].open?0:255}REGM.needsUpdate=true}
 buildPatch();
@@ -777,7 +784,7 @@ function buildTufts(){
 // what grows in one square, or 0
 function tuftCell(i,j){const k=i+','+j;let t=tuftCells.get(k);if(t!==undefined)return t;const r=seed('tf'+k),x=(i+r())*GQ,z=(j+r())*GQ,[mx,my]=M2(x,z),g=regAt(mx,my);t=0;
   const thick=vnoise(x*.13+40,z*.13+7);
-  if(g&&TUFT[g]&&r()<TUFT[g]*(.35+thick*1.1)&&sampleLand(mx,my)>.68&&roadDist(x,z)>1.9&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?8.6:5))&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+.6)){
+  if(g&&TUFT[g]&&r()<TUFT[g]*(.35+thick*1.1)&&sampleLand(mx,my)>.68&&roadDist(x,z)>1.9&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?8.6:5))&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2&&campDepth(c,x,z)>-1.4)){
     const c=g==='l'||g==='a'?new THREE.Color(BARE[g]):regionColor(g,x,z,1,false),bl=BLOOM[g]&&r()<.09?new THREE.Color(BLOOM[g][r()*BLOOM[g].length|0]):null;c.multiplyScalar(.95+r()*.4);t={x,z,y:heightAt(x,z)-.04,a:r()*6.28,s:.75+r()*.75,c,bl,g}}
   tuftCells.set(k,t);return t}
 const tuftO=new THREE.Object3D();
