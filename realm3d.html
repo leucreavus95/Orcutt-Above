@@ -26,11 +26,6 @@
   .stam.low i{background:#f2b33d}
   .stam.tired i{background:#e0604c}
   body.touch .keys{display:none}
-  #gbtn{position:absolute;left:50%;bottom:136px;transform:translateX(-50%);pointer-events:auto;font:800 18px system-ui;color:#2b2113;background:#f2b632;border:2px solid #7a5427;border-bottom-width:5px;border-radius:14px;min-height:50px;padding:6px 20px;cursor:pointer;touch-action:none;white-space:nowrap}
-  #gbtn[hidden]{display:none}#gbtn:active{border-bottom-width:3px;margin-bottom:-2px}#gbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
-  #gbtn kbd{margin-left:10px;padding:2px 8px;border-radius:6px;background:rgba(43,33,19,.16);font:700 13px system-ui}
-  body.touch #gbtn{left:auto;right:12px;bottom:196px;transform:none;min-height:60px}body.touch #gbtn kbd{display:none}
-  @media(max-width:600px){body.touch #gbtn{bottom:134px}}
   #gring{position:absolute;left:0;top:0;width:0;height:0;opacity:0}#gring.on{opacity:1}
   #gring i,#gring b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;box-sizing:border-box}
   #gring i{border:7px solid #ffe27a;box-shadow:0 0 0 2px #5a3d12}#gring b{border:3px solid #fff;box-shadow:0 0 0 1px rgba(43,33,19,.6)}
@@ -48,7 +43,7 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · Space to gather · walk into places to open them</div>
+  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to gather or use things · walk into places to open them</div>
   <div class="mini" id="mini" title="Open the full map"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
@@ -57,9 +52,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220258';
-import {makeMaze} from './realm-maze.js?v=202612220258';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220258';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220312';
+import {makeMaze} from './realm-maze.js?v=202612220312';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220312';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -708,7 +703,8 @@ const K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-window.__rlKey=(code,down)=>{keys[code]=!!down};
+// F also works while the page around the world has the focus
+window.__rlKey=(code,down)=>{if(code==='KeyF'&&down&&!keys.KeyF)dispatchEvent(new KeyboardEvent('keydown',{code}));keys[code]=!!down};
 const down=a=>K[a].some(c=>keys[c]);
 let camYaw=Math.PI,drag=null;
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.focus();drag={id:e.pointerId,x:e.clientX}});
@@ -747,7 +743,7 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
-const API={THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -803,7 +799,7 @@ function step(dt,now){
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const au=gather.drive(dt,il);   // while gathering, the student is walked to the right spot and stands there
   const tx=au?au.x:(fx*iz+rx*ix)*sp,tz=au?au.z:(fz*iz+rz*ix)*sp,k=au?1:1-Math.pow(.0005,dt);
-  me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);
+  me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);API.want.x=tx;API.want.z=tz;
   right.x=rx;right.z=rz;
   if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
     if(walkable(nx,nz)){me.x=nx;me.z=nz}else{
@@ -908,7 +904,7 @@ function step(dt,now){
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   // closer in while the student works, so the swing is easy to see
-  const gk=gather.camK,cd=lerp(maze.on?9:11,5.4,gk),ch=lerp(maze.on?8.2:6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
+  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:11,5.4,gk),ch=lerp(maze.top?14:maze.on?8.2:6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
   const e=1-Math.pow(.002,dt);camera.position.lerp(tmpV.set(cx,cy,cz),e);camera.lookAt(me.x,y+lerp(1.4,1,gk),me.z);
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);

@@ -175,11 +175,12 @@ export async function makeRen(stage,id='ren'){
     progress(){if(!cur)return 0;const u=USE[curName]||[0,cur.getClip().duration];return Math.min(1,Math.max(0,(cur.time-u[0])/(u[1]-u[0])))},
     update(dt){uTime.value+=dt;if(head&&api._headAnim)head.quaternion.copy(api._headAnim);hipsRestore();clampEnd(dt);if(strikeOn&&cur&&USE[curName]&&cur.time+dt*cur.timeScale>=USE[curName][1]){cur.time=USE[curName][1];cur.timeScale=0}mixer.update(dt);snapBones();upright();armNudge();flinch(dt);headClear(dt);headCalm();api.turnBody&&api.turnBody(dt);anchorHips();bodyFloor();contact(dt);limbClear(dt);if(hand)(api._handAnim||(api._handAnim=new THREE.Quaternion())).copy(hand.quaternion);api._clearDt=dt;clearBlade(dt);floorFix();if(onDone&&cur){const u=USE[curName];if(cur.time>=u[1]-.02){const f=onDone;onDone=null;f()}}
       },
-    // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°
-    lookAt(target,weight=.8,dt=1/60){if(!head)return;if(CALM&&CALM.look!=null)weight*=CALM.look;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
+    // turn the head toward a point in the world (after the animation has posed him): weight 0..1, limited to 40°.
+    // max: another limit in degrees, for a head that has to follow all the way (the Realm's battles)
+    lookAt(target,weight=.8,dt=1/60,max=0){if(!head)return;if(!max&&CALM&&CALM.look!=null)weight*=CALM.look;(api._headAnim||(api._headAnim=new THREE.Quaternion())).copy(head.quaternion);root.updateMatrixWorld(true);
       head.getWorldQuaternion(_q);const cur=_v.copy(headFwd).applyQuaternion(_q).normalize();
       head.getWorldPosition(_p);const want=_v2.copy(target).sub(_p).normalize();
-      const corr=_q2.setFromUnitVectors(cur,want);const ang=2*Math.acos(Math.min(1,Math.abs(corr.w)));const lim=Math.min(1,(LOOKMAX*Math.PI/180)/Math.max(ang,1e-4));
+      const corr=_q2.setFromUnitVectors(cur,want);const ang=2*Math.acos(Math.min(1,Math.abs(corr.w)));const lim=Math.min(1,((max||LOOKMAX)*Math.PI/180)/Math.max(ang,1e-4));
       corr.slerp(new THREE.Quaternion(),1-weight*lim);
       const world=corr.multiply(_q);
       // ease the head toward its new direction, so a jump in the animation (like an idle loop
