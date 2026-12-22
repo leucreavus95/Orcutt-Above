@@ -57,8 +57,7 @@ Object.assign(RL_CAMPS,{
 const RL_LIGHT={1:'red',2:'green',3:'yellow (red and green)',4:'blue',5:'magenta (red and blue)',6:'cyan (green and blue)',7:'white (all three)'};
 const RL_LAMPS={red:1,green:2,blue:4};
 function rlVaultNew(o){return{v:2,k:{},hp:{},seen:{in:1},twin:0,lamp:0,...o}}
-RL_MAZE.l6={n:'Gleaming Vault',cost:6,lv:22,key:'key4',locked:'Maud, the keeper of the Watch, has the key, up at Seraph’s Watch.',make:rlVaultNew,
-  intro:'Fourteen rooms, a lamp that hunts you through the shade, a twin made of glass, and bridges built from colored light. Two more rooms are secret.',
+RL_MAZE.l6={n:'Gleaming Vault',cost:6,lv:22,key:'key4',locked:'Maud, Seraph’s Watch',make:rlVaultNew,
   notes:()=>['The lamp walks, and the shade walks with it. Wait for the shade to come to you.','Your twin does what you do, the other way round. A wall can stop one of you and not the other.','Red and green make yellow. Red and blue make magenta. Green and blue make cyan. A bridge answers only to its own color.'],
   rooms:{in:{c:0,r:0,n:'The bright door'},store:{c:1,r:0,n:'The lost lenses'},shade:{c:-1,r:0,n:'Hall of shade'},guard:{c:-2,r:0,n:'Guard room'},twin:{c:-2,r:1,n:'The glass twin'},fire:{c:-1,r:1,n:'A quiet corner'},red:{c:0,r:1,n:'The red lamp'},
     blue:{c:-1,r:2,n:'The blue lamp'},green:{c:0,r:2,n:'The green lamp'},cut:{c:1,r:2,n:'The glass cutters'},chest:{c:-2,r:2,n:'Treasure'},gate:{c:0,r:3,n:'Gate keepers'},warden:{c:1,r:3,n:'The empty court'},nook:{c:1,r:9,n:'Secret: behind the cutters'},under:{c:1,r:9,n:'Secret: over the white bridge'}},
@@ -157,6 +156,6 @@ rlAct=function(B,u,i,tid,power){const J=u.judge,bad=J&&i===2?B.side[1-u.side].fi
     if(!bad.length&&J.lens&&!rlHas(u,'immune')){u.fx=u.fx.filter(f=>f.k!=='defBreak'&&f.k!=='stun');u.fx.push({k:'defBreak',t:2},{k:'stun',t:1});ev.push({k:'fx',u:u.uid,f:'defBreak'},{k:'fx',u:u.uid,f:'stun'})}
     rlCheck(B,ev)}
   return ev};
-RL_HINTS.l8=st=>st.flags.lens?'A champion who uses the same skill twice in a row is guilty. If nobody is guilty when he gives his Verdict, he lowers his hammer and stands open.':'A champion who uses the same skill twice in a row is guilty, and his Verdict hits the guilty hard. The Judge’s Lens from the Gleaming Vault would make him doubt.';
+RL_HINTS.l8=st=>st.flags.lens?'Never use the same skill twice in a row.':'Never use the same skill twice in a row. The lens from Gleaming Vault helps.';
 RL_HINTS.fight_l8=B=>{const u=B.side[1].find(x=>x.judge&&x.alive);if(!u)return'';const G=B.side[0].filter(x=>x.alive&&rlHas(x,'guilty')).map(x=>x.name);
   return rlHas(u,'defBreak')?'He has lowered his hammer. Hit him with everything!':rlHas(u,'windup')?(G.length?'The Verdict comes next! '+G.join(' and ')+(G.length>1?' are':' is')+' guilty. Use a different skill than last time.':'The Verdict comes next, and nobody is guilty. Keep changing skills.'):G.length?G.join(' and ')+(G.length>1?' are':' is')+' guilty. A different skill clears it.':''};

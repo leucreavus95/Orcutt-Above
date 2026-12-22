@@ -27,6 +27,9 @@ function rlDoorPiece(p,r){const left=s=>rlRecipe(r,s).reduce((a,x)=>a+Math.max(0
 // the monsters of a land that drop a part, and their names: 'a golem or treant'
 const rlPartMons=(r,k)=>[...new Set(RL_REG[r].pool.map(m=>m[0]))].filter(m=>RL_PART[m]===k);
 const rlOneOf=L=>{const n=L.map(m=>RL_MON[m].n.toLowerCase()),s=n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0];return(/^[aeiou]/.test(s)?'an ':'a ')+s};
+// how to get a material in land r: what to do, how far it is, and what the marker looks for
+function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':''),of=`${M.n} ${rlMatHave(p,k)}/${n}`;
+  return job?{d:`${{chop:'Chop trees',mine:'Mine rocks',pick:'Pick bushes'}[job]}: ${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(r,k))}: ${of}`,go:`fight:${r}:${rlPartMons(r,k)}`}}
 // d is one short line: what to do, and how far it is. k is the row it belongs to on the door;
 // steps without a row (Bram, the workbench) have b, the words on a button
 function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}`,at:r+'0',door:1};
@@ -36,13 +39,28 @@ function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}`,at:r+'0',do
     if(!p.bench&&!RL_BATTLE.some(s=>rlCanCraft(p,'g',s))&&rlSideOpen(p,'craft'))return{...N,d:'Learn to craft. Talk to Bram.',b:'Go to Bram',at:'g0',xy:RL_BRAM}}
   if(p.bench)return{...N,d:'Finish your piece at the workbench.',b:'Go to workbench',go:'bench:'+(p.bench.reg||r)};
   const s=rlDoorPiece(p,r),gold=RL_CRAFT_GOLD[r],miss=rlRecipe(r,s).filter(x=>rlMatHave(p,x.k)<x.n),seek=rlSt(p).seek,x=seek==='coins'&&p.gold<gold?null:miss.find(x=>x.k===seek)||miss[0];   // seek: the row the student tapped ('coins' is money, since Lumen has an ore called gold)
-  if(x){const M=RL_MAT[x.k],job=RL_JOBOF[M.t],n=`${M.n} ${rlMatHave(p,x.k)}/${x.n}`;
-    return job?{...N,d:`${{chop:'Chop trees',mine:'Mine rocks',pick:'Pick bushes'}[job]}: ${n}`,k:x.k,go:job+':'+r+(job==='mine'?':'+x.k:'')}:{...N,d:`Fight ${rlOneOf(rlPartMons(r,x.k))}: ${n}`,k:x.k,go:`fight:${r}:${rlPartMons(r,x.k)}`}}
+  if(x)return{...N,...rlMatStep(p,x.k,x.n,r),k:x.k};
   if(p.gold<gold)return{...N,d:`Fight monsters: Gold ${rlNum(p.gold)}/${rlNum(gold)}`,k:'coins',go:'fight:'+r};
   return{...N,d:`Craft the ${rlPieceName(rlRegSet(r),s)} at the workbench.`,b:'Go to workbench',go:'bench:'+r}}
 // some of the monsters that wander in each land always drop what its recipes need, so no day leaves a student without
 const _rlDataD=rl3dData;rl3dData=function(){const d=_rlDataD();d.drops={};for(const r in RL_REGPART)d.drops[r]=RL_REGPART[r].map(k=>rlPartMons(r,k));return d};
 const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N.side&&!N.xy&&RL_MAZE[N.at]&&rlHasKey(p,N.at)&&rlDoorShut(p,N.at)?rlDoorStep(p,N.at):N};
+
+/* ---------- a material tapped in any window ----------
+   The marker leads to it until the student has enough: p.st.want = {k: material or 'coins', n: how many} */
+// the land to look in: its own, or for enemy parts the land the student is in if its monsters drop them. '' while that land is sealed
+function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return here;if(M.reg)return rlRegOpen(p,M.reg)?M.reg:'';
+  const L=Object.keys(RL_DOOR).filter(r=>rlRegOpen(p,r)&&rlPartMons(r,k).length);return L.includes(here)?here:L.find(r=>RL_REGPART[r].includes(k))||L[0]||''}
+const rlCanSeek=(p,k)=>rl3dOn()&&!rlTut(p)&&!!rlMatLand(p,k),rlWantHave=(p,k)=>k==='coins'?p.gold:rlMatHave(p,k);
+function rlWantStep(p){const w=rlSt(p).want;if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k);if(h>=w.n||!r)return null;
+  const M=RL_MAT[w.k],N={n:`Find ${M?M.n:'gold'}`,at:r+'0',side:'want'};
+  if(!M)return{...N,d:`Fight monsters: Gold ${rlNum(h)}/${rlNum(w.n)}`,go:'fight:'+r};
+  if(M.t==='core'){const b=RL_NODES.find(n=>n.reg===r&&n.t==='boss');return{...N,d:`Beat ${b.boss[2]}: ${M.n} ${h}/${w.n}`,at:b.id}}
+  return{...N,...rlMatStep(p,w.k,w.n,r)}}
+const _rlNextW=rlNext;rlNext=function(p){return rlWantStep(p)||_rlNextW(p)};
+const _rlFollowW=REALM_ACTIONS.rlFollow;
+Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_();if(!rlCanSeek(p,d.v))return;rlSt(p).want={k:d.v,n:+d.w};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
+  rlFollow(d){delete rlSt(P_()).want;return _rlFollowW.call(this,d)}});
 
 /* ---------- the door ---------- */
 // what the chosen piece does: its main stat, how much stronger it makes the champion who gains most, and the set's first bonus
@@ -52,13 +70,13 @@ const _rlNodePanelD=rlNodePanel;rlNodePanel=function(s,p,n){
   if(!RL_MAZE[n.id]||p.pos!==n.id||!rlNodeOpen(p,n.id)||rlTut(p)||!rlHasKey(p,n.id)||!rlDoorShut(p,n.id))return _rlNodePanelD(s,p,n);
   const r=n.id[0],set=rlRegSet(r),at=rlDoorPiece(p,r),N=rlDoorStep(p,n.id),need=[...rlRecipe(r,at).map(x=>({k:x.k,ic:rlMatIcon(x.k),nm:RL_MAT[x.k].n,h:rlMatHave(p,x.k),n:x.n})),{k:'coins',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,nm:'Gold',h:p.gold,n:RL_CRAFT_GOLD[r]}];
   return rlPanelWrap(n,'Locked',`<p>Craft one to open the door:</p><div class="rl-doorset">${RL_BATTLE.map(i=>`<button data-a="rlDoorPick" data-v="${r}${i}" aria-pressed="${i===at}" aria-label="${esc(rlPieceName(set,i))}">${rlGearTile({set,s:i,r:'common',lv:0})}</button>`).join('')}</div>
-  <div class="rl-doorpiece"><h4>${esc(rlPieceName(set,at))}</h4>${rlDoorStats(p,r,at)}</div><div class="rl-doorneed">${need.map(x=>{const ok=x.h>=x.n;return`<button class="${ok?'ok':x.k===N.k?'on':''}" ${ok?'disabled':`data-a="rlDoorSeek" data-v="${x.k}" data-w="${r}${at}" aria-label="Find ${esc(x.nm)}, ${x.h} of ${x.n}"`}>${x.ic}<span>${esc(x.nm)}</span>${ok?'<b>✓</b>':`<b class="num">${rlNum(x.h)}/${rlNum(x.n)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 19-8-4.500L4 21z"/></svg>`}<i style="width:${Math.min(100,x.h/x.n*100)}%"></i></button>`}).join('')}</div>
+  <div class="rl-doorpiece"><h4>${esc(rlPieceName(set,at))}</h4>${rlDoorStats(p,r,at)}</div><div class="rl-lns">${need.map(x=>rlLine(x.ic,esc(x.nm),`${rlNum(x.h)}/${rlNum(x.n)}`,{ok:x.h>=x.n,pct:x.h/x.n,on:x.k===N.k,act:'rlDoorSeek',v:x.k,w:r+at})).join('')}</div>
   ${N.b?`<button class="btn pri" data-a="rlDoorGo">${N.b}</button>`:''}`)};
 const _rlMazeInD=REALM_ACTIONS.rlMazeIn;
 Object.assign(REALM_ACTIONS,{rlMazeIn(d){if(RL_MAZE[d.v]&&rlDoorShut(P_(),d.v))return;return _rlMazeInD.call(this,d)},
   rlDoorPick(d){P_().pin={reg:d.v[0],s:+d.v.slice(1)};rlSave(ui.sId);rl3dPush();render()},   // the same as tracking it at the bench
   // a tapped row: the marker leads to that one until it is complete, and the piece it is for stays the chosen one
-  rlDoorSeek(d){const p=P_();rlSt(p).seek=d.v;p.pin={reg:d.w[0],s:+d.w.slice(1)};REALM_ACTIONS.rlDoorGo()},
+  rlDoorSeek(d){const p=P_();delete rlSt(p).want;rlSt(p).seek=d.v;p.pin={reg:d.w[0],s:+d.w.slice(1)};REALM_ACTIONS.rlDoorGo()},
   // the marker already leads to the work, so the panel only has to get out of the way
   rlDoorGo(){const p=P_(),st=rlSt(p);delete st.follow;rlUI().node=null;rlSave(ui.sId);rl3dPush();render()}});
 
@@ -67,4 +85,4 @@ const _rlCraftDoneD=rlCraftDone;rlCraftDone=function(p,ok){const f=rlForged(p),i
   if(!r||f[r])return g;f[r]=1;
   if(shut)rlScene({card:1,t:'Door unlocked',s:RL_MAZE[id].n,item:rlPieceName(g.set,g.s)});
   rlSave(ui.sId);rlTeachShow();return g};
-(function(){const e=document.createElement('style');e.textContent='.rl-doorset{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.rl-doorset button{all:unset;cursor:pointer;border-radius:10px;padding:2px;border:2px solid transparent}.rl-doorset button[aria-pressed=true]{border-color:#ffd23f}.rl-doorset button:focus-visible{outline:2px solid #fff}.rl-doorset .rl-glv,.rl-doorset .rl-gst{display:none}.rl-doorpiece{display:grid;gap:3px}.rl-doorpiece p,.rl-doorpiece h4{margin:0}.rl-doorpiece p:not(.muted){display:flex;flex-wrap:wrap;gap:2px 12px}.rl-doorneed{display:grid;gap:6px}.rl-doorneed button{all:unset;box-sizing:border-box;position:relative;display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 10px 8px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden;cursor:pointer}.rl-doorneed button:hover{background:rgba(255,255,255,.13)}.rl-doorneed button:focus-visible{outline:2px solid #fff}.rl-doorneed .on{box-shadow:inset 0 0 0 2px #ffd23f}.rl-doorneed .ok{cursor:default;pointer-events:none}.rl-doorneed button>span:not(.rl-mi){flex:1}.rl-doorneed .rl-mi{width:28px;height:28px}.rl-doorneed .rl-mgold i{transform:scale(1.4)}.rl-doorneed button>svg:last-of-type:not(.rl-mi){width:20px;height:20px;fill:#ffd23f;transform:rotate(45deg)}.rl-doorneed button>i{position:absolute;left:0;bottom:0;height:3px;background:#ffd23f}.rl-doorneed .ok>i{background:#38d39f}.rl-doorneed .ok b{color:#5fe0b0;width:20px;text-align:center}';document.head.append(e)})();
+(function(){const e=document.createElement('style');e.textContent='.rl-doorset{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.rl-doorset button{all:unset;cursor:pointer;border-radius:10px;padding:2px;border:2px solid transparent}.rl-doorset button[aria-pressed=true]{border-color:#ffd23f}.rl-doorset button:focus-visible{outline:2px solid #fff}.rl-doorset .rl-glv,.rl-doorset .rl-gst{display:none}.rl-doorpiece{display:grid;gap:3px}.rl-doorpiece p,.rl-doorpiece h4{margin:0}.rl-doorpiece p:not(.muted){display:flex;flex-wrap:wrap;gap:2px 12px}';document.head.append(e)})();
