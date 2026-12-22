@@ -39,6 +39,9 @@ export const HOUSES={
      [x, z] at its foot, [x, z] at its top, and its width. It runs along a wall, with room to stand at both ends.
      sign: where the sign hangs [x, y, how far out from the wall]. */
   'bld-g-shop':{s:1,turn:0,clear:[.35,.5,.14],out:[6.25,4.55],w:5.55,d:3.5,door:[.04,.74,2.45],room:[5.1,3.05,0],floors:1,sign:[.04,3.02,.42],wall:'#e6d6b4',roof:'#5a9a3a'},   // green-roofed shop
+  'bld-g-bakery':{s:1,turn:0,clear:[.2,.31,.27],lip:.15,out:[6.2,5.15],w:4.4,d:2.97,door:[2.93,.87,2.72],room:[4.05,2.6,0],floors:1,sign:[2.93,2.92,1.62],wall:'#ead9b4',roof:'#cf9a3c'},   // thatched bakery
+  'bld-g-smithy':{s:1,turn:0,clear:[.35,.3,.6],lip:.3,out:[6.05,4.6],w:5.4,d:3.2,door:[0,.8,2.44],room:[4.95,2.75,0],floors:1,sign:[0,3.02,.42],wall:'#8d8a84',roof:'#a8402e'},   // stone smithy
+  'bld-g-healer':{s:1,turn:0,clear:[0,0,0],lip:.2,out:[6.05,4.6],w:5.4,d:3.1,door:[.03,.86,2.72],room:[4.95,2.75,0],floors:1,sign:[1.75,2.35,.42],wall:'#ece8e0',roof:'#5a86ae'},   // blue-slate healer's cottage
   'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],sign:[-1.65,1.75,.42],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
   'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],sign:[0,3.62,.42],wall:'#e8dcc0',roof:'#a03a34'}};   // clock hall
 export const STOREY=3.1;   // from one floor to the next
@@ -59,10 +62,10 @@ export const LAYOUT={
   // Orcutt Village sits on a point of the coast, so it is laid out by hand: a street east from the square
   g0:[['bld-g-hall','library',1,'',14.2,11.9,3.14,[[14.2,4.6],[7,2]]],
     ['bld-g-inn','inn',1,'',-4.8,-16,6.5,[[-2.2,-8.9],[0,0]]],
-    ['house-g2','bakery',1,'',16.6,-3.9,0.04,[[16.4,2.6],[7,2]]],
-    ['house-g3','smithy',.95,'#c9d3e6',28.2,-1.6,-0.06,[[28.6,4],[14.2,4.6]]],
+    ['bld-g-bakery','bakery',1,'',23.2,-3.2,0,[[26.1,4.6],[14.2,4.6]]],
+    ['bld-g-smithy','smithy',1,'',37.2,-2.6,0,[[37.2,4.6],[27.4,4.6]]],
     ['bld-g-shop','shop',1,'',27.4,11.2,3.14,[[27.4,4.6],[14.2,4.6]]],
-    ['house-g2','healer',.95,'#d8ecc8',40.2,10.4,3.05,[[40.2,4.8],[27.4,4.6]]]],
+    ['bld-g-healer','healer',1,'',41.7,11.2,3.05,[[41.4,4.8],[27.4,4.6]]]],
   e2:[['house-e1','smithy',1,'',16.82,1.66,4.61,[[10.22,0.34],[0,0]]],
     ['house-e2','inn',1,'',-3.31,-16.63,6.48,[[-1.9,-10.02],[0,0]]],
     ['house-e1','shop',0.95,'#ffc9a8',-15.95,-4.84,7.56,[[-9.94,-2.36],[0,0]]],

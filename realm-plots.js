@@ -13,6 +13,9 @@ export const WEEK=7*864e5,GRACE=2,AHEAD=8;   // GRACE: unpaid weeks until the pl
 // only buildings a student can walk into (Albert, Dec 22): the larger ones in realm-village.js, with rooms on every floor
 export const HOMES={
   'bld-g-shop':{n:'Cottage',gold:10000,floors:1},
+  'bld-g-smithy':{n:'Stone cottage',gold:10000,floors:1},
+  'bld-g-healer':{n:'Blue cottage',gold:10000,floors:1},
+  'bld-g-bakery':{n:'Thatched cottage',gold:10000,floors:1},
   'bld-g-inn':{n:'Townhouse',gold:60000,floors:2},
   'bld-g-hall':{n:'Manor',gold:200000,floors:3}};
 export const newHome=()=>({plot:null,until:0,house:null,store:[]});

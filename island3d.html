@@ -106,7 +106,7 @@ const BODY=.45;   // how wide the student is
 /* ---------- who owns what. In the test, simulated classmates already have some of the plots ---------- */
 const r0=seed('island-owners'),owner=new Map(),built=[{p:I.STOREHOUSE,k:I.STOREHOUSE.house}];
 {const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter(p=>p.k===k)])),take=k=>free[k].splice(r0()*free[k].length|0,1)[0];
-  let n=0;for(const[k,c,houses,empty]of[['small',16,['bld-g-shop'],4],['medium',9,['bld-g-inn','bld-g-shop'],2],['large',5,['bld-g-hall','bld-g-inn'],1]])
+  let n=0;for(const[k,c,houses,empty]of[['small',16,['bld-g-shop','bld-g-smithy','bld-g-healer','bld-g-bakery'],4],['medium',9,['bld-g-inn','bld-g-healer','bld-g-smithy'],2],['large',5,['bld-g-hall','bld-g-inn'],1]])
     for(let i=0;i<c;i++){const p=take(k);owner.set(p.id,NAMES[n++]);if(i>=empty)built.push({p,k:houses[i%houses.length]})}}
 
 /* ---------- ground ---------- */
