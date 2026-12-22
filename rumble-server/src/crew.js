@@ -22,6 +22,7 @@ const MAX_HERE = 150, MAX_MSG = 6000, MAX_LOOK = 1400;
 // what the browsers know is in realm-emotes.js. HOLD: these go on until the student walks, so whoever comes later sees them too
 const HOLD = ['dance', 'disco', 'sit'], EMOTES = ['wave', 'cheer', 'clap', 'laugh', 'bow', 'flex', ...HOLD, 'leap', 'spin', 'salute', 'shrug', 'facepalm'], FLUSH = 100;
 const MAX_CARD = 1500, ASK = 8000;
+const MON = /^[a-z][0-8]$/, FIGHT = 15 * 60e3, REST = 2 * 60e3;   // the nine roaming monsters of each land; how long a fight holds one, and how long a beaten one is away
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const num = (v, m) => typeof v === 'number' && isFinite(v) && Math.abs(v) < m;
 
@@ -50,6 +51,9 @@ export class Crew extends DurableObject {
     super(ctx, env);
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     this.news = new Map(); this.rate = new Map(); this.asks = new Map(); this.timer = 0;
+    // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when].
+    // Kept in storage, because everything else here is forgotten when the room sleeps
+    this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; });
   }
   // what is known of a student is kept on their connection, so it is still there after this has slept
   at(w) { return w.deserializeAttachment() || {}; }
@@ -79,7 +83,7 @@ export class Crew extends DurableObject {
       const me = { r: a.r, id: crypto.randomUUID().slice(0, 8), sid: who.sid, n: who.name, look: this.look(x.look), p: '', x: 0, z: 0, t: 0, up: 0, f: 0 };
       ws.serializeAttachment(me);
       const all = this.here(ws);
-      this.say(ws, { k: 'all', me: me.id, who: all.map(w => this.card(this.at(w))) });
+      this.say(ws, { k: 'all', me: me.id, who: all.map(w => this.card(this.at(w))), mon: Object.keys(this.mon).map(k => this.monSpot(k)) });
       const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of all) this.say(w, s);
       return;
     }
@@ -100,11 +104,24 @@ export class Crew extends DurableObject {
       const old = this.news.get(me.id); if (old && old[7] && !m[7]) m[7] = old[7];
       this.news.set(me.id, m); this.timer ||= setTimeout(() => this.flush(), FLUSH);
     } else if (x && x.k === 'look') { const me = { ...a, look: this.look(x.look) }; ws.serializeAttachment(me); const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of this.here(ws)) this.say(w, s); }
+    else if (x && x.k === 'mon' && typeof x.m === 'string' && MON.test(x.m)) this.monster(a, x, now);
     // one student looks at another's card: the question goes to that student's browser, and only an answer to a question comes back
     else if (x && x.k === 'see' && typeof x.id === 'string') { const w = this.here(ws).find(w => this.at(w).id === x.id); if (w) { if (this.asks.size > 500) this.asks.clear(); this.asks.set(a.id + ' ' + x.id, now); this.say(w, { k: 'ask', id: a.id }); } }
     else if (x && x.k === 'card' && typeof x.to === 'string') { const k = x.to + ' ' + a.id, t = this.asks.get(k); this.asks.delete(k); if (!t || now - t > ASK || !x.c || JSON.stringify(x.c).length > MAX_CARD) return; const w = this.here(ws).find(w => this.at(w).id === x.to); if (w) this.say(w, { k: 'card', id: a.id, c: x.c }); }
   }
   look(l) { try { const s = JSON.stringify(l); return l && typeof l === 'object' && s.length <= MAX_LOOK ? JSON.parse(s) : null; } catch (e) { return null; } }
+  // a roaming monster: a student starts to fight it ('on'), beats it ('won') or loses ('lost'). While it is fought nobody else can take it;
+  // beaten, it is gone for a while and comes back somewhere else. The first to say 'on' has it
+  monster(a, x, now) {
+    const [n = 0, by = '', , , end = 0] = this.mon[x.m] || [], busy = end > now;
+    if (x.s === 'on') { if (busy || !num(x.x, 5000) || !num(x.z, 5000)) return; this.mon[x.m] = [n, a.id, x.x, x.z, now + FIGHT]; }
+    else if (x.s === 'won' && (by === a.id || !busy)) this.mon[x.m] = [n + 1, '', 0, 0, now + REST];
+    else if (x.s === 'lost' && by === a.id) this.mon[x.m] = [n, '', 0, 0, 0];
+    else return;
+    this.monTell([x.m]);
+  }
+  monSpot(k) { const [n, by, x, z, end] = this.mon[k], left = Math.max(0, end - Date.now()); return [k, n, left ? by : '', x, z, left]; }   // time left, as every clock is a little different
+  monTell(L) { this.ctx.storage.put('mon', this.mon); const s = JSON.stringify({ k: 'mon', l: L.map(k => this.monSpot(k)) }); for (const w of this.here()) this.say(w, s); }
   flush() {
     this.timer = 0; const by = {}; for (const m of this.news.values()) (by[m[1]] ??= []).push(m); this.news.clear();
     for (const p in by) by[p] = JSON.stringify({ k: 'at', m: by[p] });
@@ -112,5 +129,7 @@ export class Crew extends DurableObject {
   }
   webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
-  gone(ws) { const a = this.at(ws); if (!a.id) return; ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s); }
+  gone(ws) { const a = this.at(ws); if (!a.id) return; ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
+    // whoever leaves in the middle of a fight lets the monster go
+    const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0]; this.monTell(L); } }
 }

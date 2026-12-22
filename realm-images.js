@@ -548,12 +548,12 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
    Add art/bh-<kind>.webp (16:9) and art/bh-<kind>-p.webp (9:16, upright phones) and list it here. Kinds: wind, fire, water,
    light, dark, snow, arena, archive. Any kind not listed keeps its drawing.
    These are pictures of real 3D scenes (a Tripo arena floor with the Realm's own trees and houses; the Archive is a modelled library),
-   drawn with the camera in realm-view.js, so that a place on the floor there is a place in the picture. */
+   drawn with the camera in realm-view.js (raise the ?2 here and in realm-depth.js when a picture changes), so that a place on the floor there is a place in the picture. */
 // each: [sky, far ground, floor], the colours shown until its picture has loaded
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
   snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
 (function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="--w:url('art/bh-${kind}.webp');--p:url('art/bh-${kind}-p.webp');--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`};
+  return`<div class="rl-bgart" style="--w:url('art/bh-${kind}.webp?2');--p:url('art/bh-${kind}-p.webp?2');--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`};
   const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background-image:var(--w),var(--g);background-size:cover;background-position:center}
 @media(max-aspect-ratio:1/1){.rl-bgart{background-image:var(--p),var(--g)}}
 .rlb-bg:has(.rl-bgart){inset:-2%;height:auto}

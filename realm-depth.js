@@ -18,7 +18,7 @@ void main(){float y=C.x+p.y*C.z-p.z*C.w,z=p.z*C.z+p.y*C.w;vec2 d=vec2(y-E.x,z+E.
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cv.remove();BHD.off=true});
   Object.assign(BHD,{cv,gl,P,loc:n=>gl.getUniformLocation(P,n),pos:gl.createBuffer(),idx:gl.createBuffer()});return true}
 // the picture and its shape, once both are here
-function bhDepthLoad(key,C){BHD.key=key;BHD.ready=false;const im=new Image(),dp=new Image(),all=[im,dp].map(i=>new Promise((a,b)=>{i.onload=a;i.onerror=b}));im.src=`art/${key}.webp`;dp.src=`art/${key}-d.png`;
+function bhDepthLoad(key,C){BHD.key=key;BHD.ready=false;const im=new Image(),dp=new Image(),all=[im,dp].map(i=>new Promise((a,b)=>{i.onload=a;i.onerror=b}));im.src=`art/${key}.webp?2`;dp.src=`art/${key}-d.png?2`;
   Promise.all(all).then(()=>{if(BHD.key!==key)return;const gl=BHD.gl,W=dp.naturalWidth,H=dp.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(dp,0,0);const D=g.getImageData(0,0,W,H).data,
     t=Math.tan(C.fov*Math.PI/360),V=new Float32Array(W*H*5),I=new Uint16Array((W-1)*(H-1)*6);let n=0;
    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,u=x/(W-1),v=y/(H-1),d=Math.max(2,(D[i*4]*256+D[i*4+1])/65535*BHD_FAR);V.set([(u*2-1)*t*C.asp*d,(1-v*2)*t*d,d,u,v],i*5);if(x<W-1&&y<H-1){I.set([i,i+W,i+1,i+1,i+W,i+W+1],n);n+=6}}
