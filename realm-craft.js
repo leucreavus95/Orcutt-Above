@@ -1,80 +1,90 @@
 /* ================================================================
    REALM CRAFTING — materials, recipes and the workbench
    Every region gives its own wood, ore and plant, and those make only
-   that region's battle gear set. Enemies add parts, and a region's boss
-   adds a core. Trees, rocks and bushes hand materials over with
+   that region's battle gear set. Enemies add parts. A region's boss
+   leaves its own material, which raises a finished piece to epic and
+   legendary. Trees, rocks and bushes hand materials over with
    rlGather(p, key, n); the workbench opens with rlBench().
+   p.mat is what the student carries, p.store what the benches keep
+   for them (every town's bench has the same store).
    ================================================================ */
 /* ---------- materials ---------- */
-// n: raw name, r: name once refined, c: colour
+// n: name, c: colour
 const RL_MAT={
- greenwood:{t:'wood',reg:'g',n:'Greenwood',r:'Greenwood planks',c:'#b98a4e'},copper:{t:'ore',reg:'g',n:'Copper',r:'Copper bars',c:'#e08a52'},fiber:{t:'plant',reg:'g',n:'Wild fiber',r:'Fiber cloth',c:'#8ccf5a'},
- charwood:{t:'wood',reg:'e',n:'Charwood',r:'Charwood planks',c:'#6b5a58'},iron:{t:'ore',reg:'e',n:'Iron',r:'Iron bars',c:'#c3a79a'},obsidian:{t:'ore',reg:'e',n:'Obsidian',r:'Cut obsidian',c:'#8a5a9e'},ashpetal:{t:'plant',reg:'e',n:'Ash petal',r:'Ash cloth',c:'#ff7a52'},
- driftwood:{t:'wood',reg:'t',n:'Driftwood',r:'Driftwood planks',c:'#c9b592'},silver:{t:'ore',reg:'t',n:'Silver',r:'Silver bars',c:'#d3dde6'},seagrass:{t:'plant',reg:'t',n:'Sea grass',r:'Sea cloth',c:'#4fc9b0'},
- sunwood:{t:'wood',reg:'l',n:'Sunwood',r:'Sunwood planks',c:'#e8bb55'},gold:{t:'ore',reg:'l',n:'Gold',r:'Gold bars',c:'#ffd040'},lightthread:{t:'plant',reg:'l',n:'Light thread',r:'Light cloth',c:'#fff0b0'},
- gloomwood:{t:'wood',reg:'d',n:'Gloomwood',r:'Gloomwood planks',c:'#7a6398'},cobalt:{t:'ore',reg:'d',n:'Cobalt',r:'Cobalt bars',c:'#5a74ff'},sporesilk:{t:'plant',reg:'d',n:'Spore silk',r:'Spore cloth',c:'#c08cf0'},
- icewood:{t:'wood',reg:'s',n:'Icewood',r:'Icewood planks',c:'#a8cbe0'},platinum:{t:'ore',reg:'s',n:'Platinum',r:'Platinum bars',c:'#dff2f7'},snowwool:{t:'plant',reg:'s',n:'Snow wool',r:'Snow cloth',c:'#f4f8ff'},
- oldoak:{t:'wood',reg:'a',n:'Old oak',r:'Old oak planks',c:'#96643c'},star:{t:'ore',reg:'a',n:'Star metal',r:'Star bars',c:'#9fe8ff'},lostpage:{t:'plant',reg:'a',n:'Lost page',r:'Bound pages',c:'#f0e2bd'},
+ greenwood:{t:'wood',reg:'g',n:'Greenwood',c:'#b98a4e'},copper:{t:'ore',reg:'g',n:'Copper',c:'#e08a52'},fiber:{t:'plant',reg:'g',n:'Wild fiber',c:'#8ccf5a'},
+ charwood:{t:'wood',reg:'e',n:'Charwood',c:'#6b5a58'},iron:{t:'ore',reg:'e',n:'Iron',c:'#c3a79a'},obsidian:{t:'ore',reg:'e',n:'Obsidian',c:'#8a5a9e'},ashpetal:{t:'plant',reg:'e',n:'Ash petal',c:'#ff7a52'},
+ driftwood:{t:'wood',reg:'t',n:'Driftwood',c:'#c9b592'},silver:{t:'ore',reg:'t',n:'Silver',c:'#d3dde6'},seagrass:{t:'plant',reg:'t',n:'Sea grass',c:'#4fc9b0'},
+ sunwood:{t:'wood',reg:'l',n:'Sunwood',c:'#e8bb55'},gold:{t:'ore',reg:'l',n:'Gold',c:'#ffd040'},lightthread:{t:'plant',reg:'l',n:'Light thread',c:'#fff0b0'},
+ gloomwood:{t:'wood',reg:'d',n:'Gloomwood',c:'#7a6398'},cobalt:{t:'ore',reg:'d',n:'Cobalt',c:'#5a74ff'},sporesilk:{t:'plant',reg:'d',n:'Spore silk',c:'#c08cf0'},
+ icewood:{t:'wood',reg:'s',n:'Icewood',c:'#a8cbe0'},platinum:{t:'ore',reg:'s',n:'Platinum',c:'#dff2f7'},snowwool:{t:'plant',reg:'s',n:'Snow wool',c:'#f4f8ff'},
+ oldoak:{t:'wood',reg:'a',n:'Old oak',c:'#96643c'},star:{t:'ore',reg:'a',n:'Star metal',c:'#9fe8ff'},lostpage:{t:'plant',reg:'a',n:'Lost page',c:'#f0e2bd'},
  hide:{t:'part',n:'Hide',c:'#c08a5c',from:'wolves, owls, drakes and crabs'},stone:{t:'part',n:'Stone heart',c:'#a9b0ad',from:'golems, treants and paper golems'},goo:{t:'part',n:'Goo',c:'#6fd06a',from:'slimes and inklings'},dust:{t:'part',n:'Spirit dust',c:'#b9a6ff',from:'wisps, specters and imps'}
 };
-for(const r in RL_REG)RL_MAT['core_'+r]={t:'core',reg:r,n:RL_SETS[rlRegSet(r)].n+' core',c:RL_SETS[rlRegSet(r)].c};
+const RL_BOSSMAT={g:'Elder heartwood',e:'Colossus ember',t:'Leviathan scale',l:'Gilded feather',d:'Wraith ink',s:'Everfrost fang',a:'Unwritten page'};
+for(const r in RL_REG)RL_MAT['core_'+r]={t:'core',reg:r,n:RL_BOSSMAT[r],c:RL_SETS[rlRegSet(r)].c};
 const RL_PART={wolf:'hide',owl:'hide',drake:'hide',crab:'hide',golem:'stone',treant:'stone',slime:'goo',inkling:'goo',wisp:'dust',specter:'dust',imp:'dust',papergolem:'stone'};
 // the part a region's hard pieces (weapon, helm, chest) and soft pieces take, from monsters that live there
 const RL_REGPART={g:['stone','goo'],e:['hide','dust'],t:['hide','dust'],l:['hide','dust'],d:['dust','goo'],s:['hide','dust'],a:['stone','dust']};
-const RL_REFINE=3,RL_BAG=100;
+const RL_BAG=100;
 const rlRegMat=(reg,t)=>Object.keys(RL_MAT).find(k=>RL_MAT[k].reg===reg&&RL_MAT[k].t===t);
-const rlHasRef=k=>['wood','ore','plant'].includes(RL_MAT[k].t);
-const rlBagUsed=p=>Object.keys(p.mat).reduce((a,k)=>a+(RL_MAT[k]&&rlHasRef(k)?p.mat[k]:0),0);
-// puts raw materials in the bag and says how many fit; parts and cores never fill it
-function rlGather(p,k,n){if(!RL_MAT[k])return 0;const fit=rlHasRef(k)?Math.max(0,Math.min(n,RL_BAG-rlBagUsed(p))):n;if(fit)p.mat[k]=(p.mat[k]||0)+fit;return fit}
-function rlRefine(p,k){const n=Math.floor((p.mat[k]||0)/RL_REFINE);if(!n||!rlHasRef(k))return 0;p.mat[k]-=n*RL_REFINE;p.ref[k]=(p.ref[k]||0)+n;return n}
+const rlRaw=k=>['wood','ore','plant'].includes(RL_MAT[k].t);   // these fill the bag; parts and boss materials don't
+const rlBagUsed=p=>Object.keys(p.mat).reduce((a,k)=>a+(RL_MAT[k]&&rlRaw(k)?p.mat[k]:0),0);
+// puts materials in the bag and says how many fit
+function rlGather(p,k,n){if(!RL_MAT[k])return 0;const fit=rlRaw(k)?Math.max(0,Math.min(n,RL_BAG-rlBagUsed(p))):n;if(fit)p.mat[k]=(p.mat[k]||0)+fit;return fit}
+// the bench takes the wood, ore and plants the student carries, so the bag is empty again
+function rlStow(p){let n=0;for(const k in p.mat)if(RL_MAT[k]&&rlRaw(k)&&p.mat[k]){n+=p.mat[k];p.store[k]=(p.store[k]||0)+p.mat[k];delete p.mat[k]}return n}
+const rlMatHave=(p,k)=>(p.mat[k]||0)+(p.store[k]||0);
+function rlMatSpend(p,k,n){const a=Math.min(n,p.store[k]||0);if(a)p.store[k]-=a;if(n-a)p.mat[k]-=n-a}
 // three in four defeated enemies leave their part
 function rlParts(p,ids){const got={};for(const id of ids||[]){const k=RL_PART[id];if(k&&Math.random()<.75)got[k]=(got[k]||0)+1}
   return Object.keys(got).map(k=>({k:'mat',m:k,v:rlGather(p,k,got[k])}))}
 
 /* ---------- recipes ---------- */
-// refined wood, ore and plant for each piece; a full set takes 30 of each
-const RL_RECIPE={6:[9,6,0],7:[0,10,5],8:[5,10,0],9:[0,4,11],10:[6,0,9],11:[10,0,5]};
+// wood, ore and plant for each piece; a full set takes 90 of each
+const RL_RECIPE={6:[27,18,0],7:[0,30,15],8:[15,30,0],9:[0,12,33],10:[18,0,27],11:[30,0,15]};
 const RL_CRAFT_GOLD={g:400,e:1200,t:1200,l:2500,d:2500,s:3500,a:5000};
 function rlRecipe(reg,slot){const[w,o,l]=RL_RECIPE[slot],out=[],add=(k,n)=>{if(n)out.push({k,n})};
   add(rlRegMat(reg,'wood'),w);add(reg==='e'&&(slot===6||slot===9)?'obsidian':rlRegMat(reg,'ore'),o);add(rlRegMat(reg,'plant'),l);
-  add(RL_REGPART[reg][slot===6||slot===7||slot===8?0:1],3);if(slot===6||slot===8)add('core_'+reg,1);return out}
-const rlMatHave=(p,k)=>(rlHasRef(k)?p.ref:p.mat)[k]||0;
-const rlCanCraft=(p,reg,slot)=>!p.bench&&rlRegOpen(p,reg)&&p.gold>=RL_CRAFT_GOLD[reg]&&rlRecipe(reg,slot).every(x=>rlMatHave(p,x.k)>=x.n);
+  add(RL_REGPART[reg][slot===6||slot===7||slot===8?0:1],3);return out}
+const rlCanPay=(p,list)=>list.every(x=>rlMatHave(p,x.k)>=x.n);
+const rlCanCraft=(p,reg,slot)=>!p.bench&&rlRegOpen(p,reg)&&p.gold>=RL_CRAFT_GOLD[reg]&&rlCanPay(p,rlRecipe(reg,slot));
 // takes the materials and leaves the piece on the bench until the question is answered, so closing the page can't lose it
 function rlCraftStart(p,reg,slot,main){if(!rlCanCraft(p,reg,slot)||!RL_SLOTS[slot].main.includes(main))return false;
-  rlRecipe(reg,slot).forEach(x=>{(rlHasRef(x.k)?p.ref:p.mat)[x.k]-=x.n});p.gold-=RL_CRAFT_GOLD[reg];p.bench={reg,s:slot,m:main};return true}
-const RL_QUALITY={ok:[['legendary',12],['epic',33],['rare',100]],no:[['epic',10],['rare',50],['common',100]]};
-function rlCraftDone(p,ok){const b=p.bench;if(!b)return null;p.bench=null;const x=Math.random()*100,r=RL_QUALITY[ok?'ok':'no'].find(q=>x<q[1])[0];
-  const g=rlGearNew(p,{set:rlRegSet(b.reg),slot:b.s,main:b.m,r});rlQ(p,'craft',{});return g}
+  rlRecipe(reg,slot).forEach(x=>rlMatSpend(p,x.k,x.n));p.gold-=RL_CRAFT_GOLD[reg];p.bench={reg,s:slot,m:main};return true}
+// a right answer makes the piece rare, a wrong one common. Three clean hits at the bench (p.bench.hits) start it at +1
+function rlCraftDone(p,ok){const b=p.bench;if(!b)return null;p.bench=null;p.made=(p.made||0)+1;
+  const g=rlGearNew(p,{set:rlRegSet(b.reg),slot:b.s,main:b.m,r:ok?'rare':'common'});if(b.hits>=3)g.lv=1;
+  if(p.pin&&p.pin.reg===b.reg&&p.pin.s===b.s)p.pin=null;rlQ(p,'craft',{});return g}
+// raising a piece one step: common to rare with more of the region's metal, then epic and legendary with its boss's material
+function rlRaiseCost(g){const r=RL_SETS[g.set].reg,i=RL_GRAR.indexOf(g.r);return!r||i>2?null:i===0?[{k:rlRegMat(r,'ore'),n:9}]:[{k:'core_'+r,n:1}]}
+const rlCanRaise=(p,g)=>{const c=rlRaiseCost(g);return!!c&&rlCanPay(p,c)};
+// it keeps its level and bonus stats, and gets one more; a piece that already has four gets a better one
+function rlRaise(p,g){if(!rlCanRaise(p,g))return false;rlRaiseCost(g).forEach(x=>rlMatSpend(p,x.k,x.n));g.r=RL_GRAR[RL_GRAR.indexOf(g.r)+1];const bg=RL_SLOTS[g.s].bg;
+  if(g.sub.length<4){const k=rlRand(RL_SUBKEYS.filter(k=>k!==g.m&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k,bg)])}else{const q=rlRand(g.sub);q[1]+=rlRollSub(q[0],bg)}
+  rlQ(p,'raise',{});return true}
 
 /* ---------- old gear ---------- */
-// a third of what the piece takes to make, never its core
-const rlSalvageGives=g=>rlRecipe(RL_SETS[g.set].reg,g.s).filter(x=>RL_MAT[x.k].t!=='core').map(x=>({k:x.k,n:Math.floor(x.n/3)})).filter(x=>x.n);
-function rlSalvage(p,g){if(!RL_SETS[g.set].reg||rlOwner(p,g.i))return null;const out=rlSalvageGives(g);out.forEach(x=>{const b=rlHasRef(x.k)?p.ref:p.mat;b[x.k]=(b[x.k]||0)+x.n});p.gear=p.gear.filter(y=>y!==g);return out}
-const rlRerollCost=g=>{const r=RL_SETS[g.set].reg;return['wood','ore','plant'].map(t=>({k:rlRegMat(r,t),n:1}))};
-const rlCanReroll=(p,g)=>!!RL_SETS[g.set].reg&&rlRerollCost(g).every(x=>rlMatHave(p,x.k)>=x.n);
+// a third of what the piece takes to make, never its boss material
+const rlSalvageGives=g=>rlRecipe(RL_SETS[g.set].reg,g.s).map(x=>({k:x.k,n:Math.floor(x.n/3)})).filter(x=>x.n);
+function rlSalvage(p,g){if(!RL_SETS[g.set].reg||rlOwner(p,g.i))return null;const out=rlSalvageGives(g);out.forEach(x=>{const b=rlRaw(x.k)?p.store:p.mat;b[x.k]=(b[x.k]||0)+x.n});p.gear=p.gear.filter(y=>y!==g);return out}
+const rlRerollCost=g=>{const r=RL_SETS[g.set].reg;return['wood','ore','plant'].map(t=>({k:rlRegMat(r,t),n:3}))};
+const rlCanReroll=(p,g)=>!!RL_SETS[g.set].reg&&rlCanPay(p,rlRerollCost(g));
 // a different bonus stat, rolled as many times as the old one had been, so an upgraded bonus keeps its upgrades
-function rlReroll(p,g,i){const q=g.sub[i];if(!q||!rlCanReroll(p,g))return false;rlRerollCost(g).forEach(x=>{p.ref[x.k]-=x.n});
+function rlReroll(p,g,i){const q=g.sub[i];if(!q||!rlCanReroll(p,g))return false;rlRerollCost(g).forEach(x=>rlMatSpend(p,x.k,x.n));
   const r=RL_GSTAT[q[0]].sub,n=Math.max(1,Math.min(5,Math.round(q[1]/Math.max(1,(r[0]+r[1])/2*RL_BGK))));
   const k=rlRand(RL_SUBKEYS.filter(k=>k!==g.m&&!g.sub.some(x=>x[0]===k)));let v=0;for(let j=0;j<n;j++)v+=rlRollSub(k,true);g.sub[i]=[k,v];return true}
 
 /* ---------- pictures ---------- */
 const RL_MATART={
  wood:'<path class="g2" d="M8 30 31 12l9 8-23 19z"/><path class="g3" d="M17 39l23-19v6L17 45z"/><path class="g1" d="M12 31.500 32 15.500l2 1.800L14 33.3zM17 35.500l19-15.400 1.500 1.400-19 15.400z"/><ellipse class="g4" cx="12.500" cy="35" rx="5.200" ry="6.800" transform="rotate(-35 12.500 35)"/><ellipse class="g1" cx="12.500" cy="35" rx="2.600" ry="3.600" transform="rotate(-35 12.500 35)"/>',
- plank:'<path class="g3" d="M6 31l28-10 8 5-28 11z"/><path class="g2" d="M6 25l28-10 8 5-28 11z"/><path class="g1" d="M6 19 34 9l8 5-28 11z"/><path class="g3" d="M6 19l8 6v3l-8-6zM6 25l8 6v3l-8-6zM6 31l8 6v3l-8-6z"/>',
  ore:'<path class="g4" d="M7 34 11 19l12-9 13 5 6 13-4 11H12z"/><path class="g5" d="M11 19l12-9 2 11-9 5zM36 15l6 13-9-1-8-6-2-11z"/><path class="g2" d="M16 26l5-5 5 4-2 6-6 1zM29 30l5-3 4 4-3 5-5-1zM26 14l5 1-1 5-4-1z"/><path class="g1" d="M16 26l5-5 1 4zM29 30l5-3-1 4zM26 14l5 1-3 2z"/>',
- bar:'<path class="g3" d="M6 34l5-10h15l5 10zM22 34"/><path class="g2" d="M18 24l5-10h14l6 10zM27 36l3-9h9l5 9z"/><path class="g1" d="M11 24h15l1.600 3H9.500zM23 14h14l1.800 3H21.500z"/>',
  plant:'<path class="g3" d="M23 43c0-14 2-22 8-31l2 1c-5 9-7 17-7 30z"/><path class="g2" d="M25 27C14 28 8 22 7 12c11 0 18 5 18 15zM27 32c1-9 7-13 15-12 0 9-6 14-15 12z"/><path class="g1" d="M7 12c8 3 13 8 18 15C20 18 15 14 7 12zM42 20c-7 2-11 6-15 12 6-4 10-8 15-12z"/>',
- cloth:'<path class="g2" d="M8 16c0-4 3-6 7-6h20c4 0 6 2 6 6v20H14c-4 0-6-2-6-6z"/><path class="g1" d="M8 16c0-4 3-6 7-6s6 2 6 6-3 5-6 5-7-1-7-5z"/><path class="g3" d="M12 16c0-2 1-3 3-3s3 1 3 3-1 2-3 2-3 0-3-2zM21 24h20v2.500H21zM21 30h20v2.500H21z"/>',
  part_hide:'<path class="g2" d="M12 8l7 4h10l7-4 5 6-5 6v10l5 6-6 5-6-4H19l-6 4-6-5 5-6V20l-5-6z"/><path class="g1" d="M19 12h10l3-1.700-3 6H19l-3-6zM17 20h14v2H17z"/><path class="g3" d="M19 37h10l-2-4h-6z"/>',
  part_stone:'<path class="g2" d="M24 42 8 25c-4-6 0-15 7-15 4 0 7 2 9 6 2-4 5-6 9-6 7 0 11 9 7 15z"/><path class="g1" d="M15 10c4 0 7 2 9 6l-6 6-9-6c1-4 3-6 6-6z"/><path class="g3" d="M24 42l3-12-5-6 6-8 2 9 7 2z"/>',
  part_goo:'<path class="g2" d="M7 34c0-6 5-8 7-14s5-11 10-11 8 5 10 11 7 8 7 14-7 7-17 7-17-1-17-7z"/><path class="g1" d="M17 21c1-5 3-8 6-8 1 2-3 5-3 10s-4 3-3-2z"/><circle class="g3" cx="31" cy="32" r="2.500"/><circle class="g3" cx="20" cy="35" r="1.800"/>',
  part_dust:'<path class="g3" d="M15 18h18l5 16c1 5-2 8-6 8H16c-4 0-7-3-6-8z"/><path class="g2" d="M12 30c6-4 12 4 24 0l2 6c0 4-3 6-6 6H16c-4 0-6-3-6-6z"/><path class="g1" d="M16 14h16v4H16zM24 3l1.500 3.500L29 8l-3.500 1.500L24 13l-1.500-3.500L19 8l3.500-1.500zM19 33h2v2h-2zM28 36h2v2h-2z"/>',
  core:'<path class="g3" d="M24 4l16 10v20L24 44 8 34V14z"/><path class="g2" d="M24 10l11 7v14l-11 7-11-7V17z"/><path class="g1" d="M24 10l11 7-11 6-11-6z"/><circle class="g1" cx="24" cy="27" r="4"/>'};
-const RL_REFART={wood:'plank',ore:'bar',plant:'cloth'};
-function rlMatIcon(k,ref){const M=RL_MAT[k];return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.t==='part'?'part_'+k:ref?RL_REFART[M.t]:M.t]}</svg>`}
-const rlMatName=(k,ref)=>ref?RL_MAT[k].r:RL_MAT[k].n;
+function rlMatIcon(k){const M=RL_MAT[k];return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.t==='part'?'part_'+k:M.t]}</svg>`}
 const rlMatFrom=k=>{const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
   return(M.t==='wood'?'Chop trees':M.t==='ore'?(k==='obsidian'?'Mine volcanic rocks':`Mine ${M.n.toLowerCase()} rocks`):'Pick bushes and plants')+' in '+RL_REG[M.reg].n};
 
