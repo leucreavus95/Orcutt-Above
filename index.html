@@ -248,7 +248,7 @@ body.ab-open{overflow:hidden}
 .duelrow>div{display:flex;flex-direction:column;gap:2px}.duelrow span{font-size:13px}
 .remme{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted,#aab);cursor:pointer;user-select:none}.remme input{width:18px;height:18px;accent-color:#f5c542;margin:0}
 .tpbtn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.tpdot{width:9px;height:9px;border-radius:50%;background:#5b6070;flex:none}.tpbtn.on .tpdot{background:#38d39f;box-shadow:0 0 0 3px rgba(56,211,159,.22);animation:tppulse 2s ease-in-out infinite}@keyframes tppulse{50%{box-shadow:0 0 0 6px rgba(56,211,159,0)}}
-.tpgrp{display:flex;flex-direction:column;gap:8px}.tpgrp h4{margin:6px 0 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#9aa)}.tprow{grid-template-columns:48px 1fr}.tplist{max-height:56vh}.tplist .duelrow>span{white-space:nowrap}.tplast{margin-top:14px}.tppick{gap:6px;flex-wrap:wrap}.tppick .pill{font-size:13px;padding:6px 12px}@media(max-width:900px){.tpl{display:none}}
+.tpgrp{display:flex;flex-direction:column;gap:8px}.tpgrp h4{margin:6px 0 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#9aa)}.tprow{grid-template-columns:48px 1fr}.tplist{max-height:58vh}.tplist .duelrow>span{white-space:nowrap}.tplast{margin-top:14px}@media(max-width:900px){.tpl{display:none}}
 .duelwait{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:8px 0}.duelwait .miniav{width:84px;height:84px;border-radius:18px}
 .duelwait h3{margin:0}.duelwait .got{margin:0;font-family:Anton,Impact,sans-serif;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:#ff5fa2}
 .duelwait.invite .miniav{animation:buyPop .5s cubic-bezier(.2,1.5,.4,1) both;box-shadow:0 0 0 3px #ff5fa2,0 10px 30px -10px #ff5fa2}
@@ -2204,7 +2204,8 @@ const nameOf=sid=>{const x=S(sid)||(typeof DUEL!=='undefined'&&DUEL.cards[sid]&&
 function tpOnline(){if(typeof TP==='undefined')return[];const out=[];state.classes.forEach(c=>{const list=tpList(c.id).filter(x=>{const st=S(x.sid);return st&&st.classId===c.id});if(list.length)out.push({c,list:list.sort((a,b)=>nameOf(a.sid).localeCompare(nameOf(b.sid)))})});
   out.sort((a,b)=>(b.c.id===ui.classId)-(a.c.id===ui.classId));return out}
 function tpBtn(){const n=tpOnline().reduce((a,g)=>a+g.list.length,0);return`<button class="btn sm tpbtn${n?' on':''}" id="tp-btn" data-a="onlineOpen" title="See who is online and when each student last logged in"><span class="tpdot"></span><span><span class="num">${n}</span> online<span class="tpl"> · last logins</span></span></button>`}
-function tpChanged(){const b=document.getElementById('tp-btn');if(b)b.outerHTML=tpBtn();if(ui.modal&&ui.modal.type==='online')tpDraw()}
+function tpChanged(){const b=document.getElementById('tp-btn');if(b)b.outerHTML=tpBtn();if(ui.modal&&ui.modal.type==='online'&&!(document.activeElement&&document.activeElement.id==='tp-cls'))tpDraw()}
+// (not while the class list is open: redrawing would shut it)
 function tpDraw(top){const l=()=>document.querySelector('#modal .duellist'),y=!top&&l()?l().scrollTop:0;renderModal();if(l())l().scrollTop=y}
 const TP_AT={card:'on Home',locker:'in the Locker',play:'on Play',realm:'in the Realm'};
 const tpTime=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
@@ -2217,7 +2218,7 @@ function tpSheet(){const now=Date.now(),hr=state.students.some(s=>s.hr),pick=ui.
   // the class picked at the top goes for both lists
   const inP=s=>pick==='all'||(pick==='hr'?!!s.hr:s.classId===pick);
   const G=tpOnline().map(g=>({c:g.c,list:g.list.filter(x=>inP(S(x.sid)))})).filter(g=>g.list.length),on=new Map(G.flatMap(g=>g.list.map(x=>[x.sid,x]))),n=on.size;
-  const pills=[['all','All classes'],...state.classes.map(c=>[c.id,c.name]),...(hr?[['hr','Homeroom']]:[])];
+  const opts=[['all','All classes'],...state.classes.map(c=>[c.id,c.name]),...(hr?[['hr','Homeroom']]:[])];
   const nowRow=x=>{const t=tpIn(x),where=TP_AT[x.at]?' '+TP_AT[x.at]:'';
     return`<div class="duelrow tprow">${miniAv(x.sid)}<div><b>${esc(nameOf(x.sid))}</b><span class="${x.busy?'':x.away?'muted':'good'}" style="${x.busy?'color:#f5c542':''}">${x.busy?'In a live match':x.away?'Online · site not on screen':'Online'+where}</span>${t?`<span class="muted">Logged in ${tpDays(t)>0?tpDay(t)+', ':''}${tpTime(t)} · ${tpFor(now-t)}</span>`:''}</div></div>`};
   // a student who is online is in the list above, so only the others are here
@@ -2226,7 +2227,7 @@ function tpSheet(){const now=Date.now(),hr=state.students.some(s=>s.hr),pick=ui.
   const lastRow=({s,t,on})=>{const d=t?tpDays(t):0;
     return`<div class="duelrow">${miniAv(s.id)}<div><b>${esc(s.name)}</b><span class="muted">${t?`${tpDay(t)}, ${tpTime(t)}${on-t>=6e4?` · active until ${tpDays(on)!==d?tpDay(on)+', ':''}${tpTime(on)}`:''}`:'No login recorded yet'}</span></div><span class="muted">${!t?'':d<=0?ago(t):d===1?'1 day ago':d+' days ago'}</span></div>`};
   return`<div class="row" style="justify-content:space-between"><h3>Online now · <span class="num">${n}</span></h3><button class="btn sm" data-a="close">Close</button></div>
-   ${pills.length>2?`<div class="row tppick" role="group" aria-label="Class">${pills.map(([k,name])=>`<button class="pill" data-a="tpCls" data-v="${esc(k)}" aria-pressed="${k===pick}">${esc(name)}</button>`).join('')}</div>`:''}
+   ${opts.length>2?`<select id="tp-cls" data-c="tpCls" aria-label="Class">${opts.map(([k,name])=>`<option value="${esc(k)}" ${k===pick?'selected':''}>${esc(name)}</option>`).join('')}</select>`:''}
    <div class="duellist tplist">${n?G.map(g=>`<div class="tpgrp">${pick==='all'&&state.classes.length>1||pick==='hr'?`<h4>${esc(g.c.name)} · ${g.list.length}</h4>`:''}${g.list.map(nowRow).join('')}</div>`).join(''):`<p class="muted" style="margin:0">${pick==='all'?'No students are signed in right now.':'No one here is signed in right now.'}</p>`}
     <div class="tplast"><h3>Last login</h3></div>
     ${rows.length?rows.map(lastRow).join(''):`<p class="muted" style="margin:0">${cls.length?'Everyone here is online now.':'No students in this class yet.'}</p>`}</div>
@@ -3820,7 +3821,6 @@ const A={
     state.settings.ann={id:uid(),text:txt.slice(0,280),at:Date.now()};save();ui.modal=null;render();toast('Message sent to every student')},
   annClear(){delete state.settings.ann;save();ui.modal=null;render();toast('Message taken down')},
   annOk(){const a=annLive();if(a){ANN.mem[annKey()]=a.id;try{localStorage.setItem(annKey(),a.id)}catch(e){}}annSync()},
-  tpCls(d){ui.tpCls=d.v;tpDraw(true)},
   onlineOpen(){ui.modal={type:'online'};renderModal()},
   duelOpen(){if(!duelReady())return;ui.modal={type:'duel'};renderModal()},
   duelGame(d){ui.duelGame=d.v;renderModal()},
@@ -3890,6 +3890,7 @@ const A={
 if(typeof REALM_ACTIONS!=='undefined'){const rlShut=fn=>function(d,el){if(ui.mode==='student'&&typeof rlPaused==='function'&&rlPaused()){toast(typeof rlMaintNote==='function'?rlMaintNote():'The Realm is closed for updates.');render();return}return fn.apply(this,arguments)};Object.keys(REALM_ACTIONS).forEach(k=>{A[k]=rlShut(REALM_ACTIONS[k])})}
 function setPath(k,v){const p=k.split('.');let o=state.settings;while(p.length>1)o=o[p.shift()];o[p[0]]=v}
 const CH={
+  tpCls(el){ui.tpCls=el.value;tpDraw(true)},
   pwShow(el){['pw-1','pw-2'].forEach(id=>{const i=document.getElementById(id);if(i)i.type=el.checked?'text':'password'})},
   sort(el){ui.sort=el.value;render()},
   logclass(el){ui.logClass=el.value;render()},
