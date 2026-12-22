@@ -229,6 +229,8 @@ export const fig={
   // grabbed and lifted: like knock, but he hangs where he was
   held(uid){const F=byUid(uid);fig.knock(uid);if(F&&F.hip&&F.move==='knock'){F.move='held';F.pin=.01}},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
+  // is anyone on the field doing anything but standing? The defeated don't count
+  busy(){for(const F of figs.values())if(F.unit.isConnected&&!F.dead&&(F.move||F.api.name!=='idle'))return true;return false},
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
   // 'fire' is the flame on a candle's head
   hand(uid,open){const F=byUid(uid),H=F&&(open==='fire'?F.fire:open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},

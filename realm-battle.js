@@ -181,10 +181,14 @@ function rlHomeBuff(uid){const u=rlUI().b.B.find(uid);return !!u&&RL_HOMEBUFF.ha
 function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','papergolem','slime','owl'].includes(u.id)}
 // between two blows: everyone who ran out is back on his own spot, then a short breath, so that you can see who hit whom.
 // The breath shrinks less than the rest of the battle at 2x and 3x, or it would be gone
-const RL_BREATH=600;
-async function rlbSettle(){if(STILL)return;const b=rlUI().b;
-  if(typeof rlArenaBack!=='undefined')await Promise.race([Promise.all([...Object.values(rlArenaBack),...Object.values(rlArenaAway)]),rlbDelay(4000)]);
-  await new Promise(r=>setTimeout(r,RL_BREATH/Math.sqrt(b&&b.speed||1)))}
+const RL_BREATH=800;
+// Is anyone still busy: striking, flinching, running home, or getting up from the floor? This looks at the fighters themselves, so it holds for
+// every skill, near or far, and a new one doesn't have to report anything. A tab in the background draws nothing, so nobody waits for it there.
+const rlbBusy=()=>!document.hidden&&!!window.RlFig3d&&RlFig3d.busy();
+async function rlbSettle(pause=RL_BREATH){if(STILL)return;const b=rlUI().b,sp=b&&b.speed||1;
+  let home=typeof rlArenaBack==='undefined';if(!home)Promise.allSettled([...Object.values(rlArenaBack),...Object.values(rlArenaAway)]).then(()=>home=true);
+  await null;for(const t0=performance.now();(!home||rlbBusy())&&rlUI().b===b&&performance.now()-t0<9000;)await new Promise(r=>setTimeout(r,40)); // a figure that hangs must not hold up the battle
+  if(pause)await new Promise(r=>setTimeout(r,pause/Math.sqrt(sp)))}
 async function rlbPlay(ev){
   const b=rlUI().b;if(!b)return; // the player left in the middle of a turn
   const B=b.B;let lastEl='light';ev=bhAtOnce(ev,B);
