@@ -10,7 +10,7 @@
    changes the save and the plot together (rlSafe in realm-market.js), or not at all.
    ================================================================ */
 const RLHM={open:false,list:[],on:'',st:'',un:null,busy:false,mod:null,load:null,wrap:null,f:null,news:'',told:''};
-const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221115'),import('./realm-island.js?v=202612221115')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
+const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612221113'),import('./realm-island.js?v=202612221113')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
 // school breaks are kept as one flat list, from, to, from, to... The last "to" is 0 while the break is on
 const rlHmBreaks=()=>{const b=rlCfg().breaks||[],L=[];for(let i=0;i<b.length;i+=2)L.push([b[i],b[i+1]||null]);return L};
 const rlHmBreakOn=()=>{const b=rlHmBreaks();return!!b.length&&b.at(-1)[1]===null};
@@ -65,7 +65,7 @@ function rlHmTell(t){if(RLHM.open){RLHM.news=t;rlHmPush()}else toast(t)}
 /* ---------- the island's page ---------- */
 function rlHmData(){const s=S(ui.sId),p=P_(),news=RLHM.news;RLHM.news='';
   const res={};for(const F of Object.values(RLHM.mod.P.FURN))for(const[k]of F.need)res[k]??={n:RL_MAT[k].n,from:rlMatFrom(k),icon:rlMatIcon(k)};
-  return{name:s.name,mat:{...p.mat},store:{...p.store},res,look:lookOf({...s.equip,pet:'pet-none'}),gold:p.gold,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,news,
+  return{name:s.name,mat:{...p.mat},store:{...p.store},res,look:lookOf({...s.equip,pet:'pet-none'}),gold:p.gold,mount:p.mount||null,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,news,
     plots:RLHM.list.filter(d=>d.isle===rlHmIsle(s.classId)&&(d.sid===s.id||!rlHmLapsed(d))).map(d=>({id:d.plot,house:d.house,items:d.items,mine:d.sid===s.id,name:d.name||'A student'}))}}
 function rlHmPush(){try{const w=RLHM.f&&RLHM.f.contentWindow;if(w&&w.__islUpdate&&P_())w.__islUpdate(rlHmData())}catch(e){console.warn(e)}}
 async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
