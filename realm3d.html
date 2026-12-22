@@ -314,10 +314,10 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     if(T&&T.hold){const M=g.userData.model;M.rest=[];o.traverse(b=>{if(!b.isBone)return;const m=/^(L|R)_(Clavicle|Upperarm|Forearm|Hand)$/.exec(b.name);if(m)M.rest.push([b,b.quaternion.clone(),m[1]==='R'?T.hold[0]:T.hold[1]])});
       if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
     modelAnim(g.userData.model,'pose',1)})}
-const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.48,.7,vUp+(lum-.3)*.5)*(1.-eye));';
+const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-.3)*.5)*(1.-eye));';
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r];if(!c)return;const snow=E.snow&&E.snow[r];
-  o.traverse(q=>{if(!q.isMesh)return;q.material=q.material.clone();q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};
+  o.traverse(q=>{if(!q.isMesh)return;q.material=q.material.clone();q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};
     if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;'+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
       float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
