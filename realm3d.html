@@ -58,15 +58,16 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220919';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220919';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220919';
-import {foeSkin} from './realm-foeskin.js?v=202612220919';
-import {makeMaze} from './realm-maze.js?v=202612220919';
-import {makeMap} from './realm-map.js?v=202612220919';
-import {makeMood} from './realm-mood.js?v=202612220919';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612220919';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220919';
+import {kindOf,depth} from './realm-campart.js?v=202612220927';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220927';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220927';
+import {foeSkin} from './realm-foeskin.js?v=202612220927';
+import {makeMaze} from './realm-maze.js?v=202612220927';
+import {makeMap} from './realm-map.js?v=202612220927';
+import {makeLife,lightWindows} from './realm-life.js?v=202612220927';
+import {makeMood} from './realm-mood.js?v=202612220927';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612220927';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220927';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -454,7 +455,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220919').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220927').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>foeSkin(THREE.Color,o,m.id,r))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -495,7 +496,7 @@ function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return ho
   const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;
   m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
     sh.fragmentShader='varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${roomCut(k)}}`)};
+    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${roomCut(k)}}`);lightWindows(k,sh)};
   return houseMats[id]=seeThrough(m)}
 const partOf=parts=>Object.entries(parts).find(([k])=>k!=='map')[1];
 
@@ -939,6 +940,10 @@ buildTerrain();buildDecor();syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
 const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z))});
+// smoke, birds and butterflies (realm-life.js). free: nothing solid within r, dry ground, and no monsters' camp
+const life=makeLife({THREE,scene,camera,me,homes,heightAt,roadDist,regionAt:(x,z)=>regAt(...M2(x,z)),
+  free:(x,z,r)=>walkable(x,z)&&sampleLand(...M2(x,z))>.55&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r))&&!homes.some(o=>Math.hypot(o.q.x-x,o.q.z-z)<5.5)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<13),
+  village:(x,z)=>PADS.some(p=>p.n.t==='town'&&Math.hypot(p.x-x,p.z-z)<24)?1:0});
 map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e4252',see:SEE.value,colors:TYPE_C,data:()=>D,
   resetFog(){mood.haze()},
   // bring in the trees and houses around a spot; true while the picture may still change
@@ -1122,7 +1127,7 @@ function frame(now){
   if(!visible){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(map.on){mood.plain();map.frame(dt,now,down);fpsN=0;fpsT=now;return}
-  step(dt,now);if(maze.on)mood.plain();else mood.step(dt,{indoors:!!indoors,weak:noTufts});sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run');renderer.render(scene,camera);
+  step(dt,now);if(maze.on){mood.plain();life.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts})}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run');renderer.render(scene,camera);
   if((fpsN++,now-fpsT>2000)){const fps=fpsN/((now-fpsT)/1000);fpsN=0;fpsT=now;
     // weaker devices: draw fewer pixels
     if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}
@@ -1130,6 +1135,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__rl3={mood,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__rl3={mood,life,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
