@@ -34,6 +34,8 @@
   @media(max-width:600px){.mini{width:118px;height:105px}}
   .stick{position:fixed;left:0;bottom:0;width:48%;height:58%;display:none;touch-action:none;pointer-events:auto}
   body.touch .stick{display:block}
+  .jump{display:none;position:fixed;right:22px;bottom:200px;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,30,.6);color:#fff;font:800 15px system-ui;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+  .jump:active{background:#ffd23f;color:#1c1604}body.touch .jump{display:block}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
   .stick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
   body.forging #keys,body.forging .next{visibility:hidden}
@@ -45,22 +47,23 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · drag or Q E to turn · F to gather, open chests and use things · Esc for the menu</div>
+  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · Space to jump · drag or Q E to turn · F to gather, open chests and use things · Esc for the menu</div>
   <div class="mini" id="mini" title="Open the map (M)"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <button class="mzu" id="use"></button>
+<button class="jump" id="jump" aria-label="Jump">Jump</button>
 <div class="load" id="load">Building the Realm…</div>
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220640';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220640';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220640';
-import {makeMaze} from './realm-maze.js?v=202612220640';
-import {makeMap} from './realm-map.js?v=202612220640';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220640';
+import {kindOf,depth} from './realm-campart.js?v=202612220647';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220647';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom,floorAt,STOREY} from './realm-village.js?v=202612220647';
+import {makeMaze} from './realm-maze.js?v=202612220647';
+import {makeMap} from './realm-map.js?v=202612220647';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220647';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -172,7 +175,7 @@ function seeThrough(m){if(m.userData.see)return m;m.userData.see=1;const was=m.o
       if(d>keep)discard;}}`);};
   m.customProgramCacheKey=()=>'see'+key;m.needsUpdate=true;return m}
 
-/* ---------- solid things: what the student, the team and the monsters can't walk through ----------
+/* ---------- solid things: what the student and the monsters can't walk through ----------
    Circles and turned boxes on the ground, kept in a grid so a step only looks at what is close. */
 const SG=5,solidGrid=new Map();
 function addSolid(o){const R=o.r!=null?o.r:Math.hypot(o.hw,o.hd);o.R=R;o.cells=[];
@@ -184,9 +187,10 @@ const solidC=(x,z,r)=>addSolid({x,z,r});
 const solidB=(x,z,w,d,rot)=>addSolid({x,z,hw:w/2,hd:d/2,c:Math.cos(rot||0),s:Math.sin(rot||0)});
 // the nearest free spot to (x,z) for someone of radius rad, or null when wedged between things
 const outP=[0,0];
-function pushOut(x,z,rad){
+// up: how high above the ground the feet are. Only houses with more than one floor have solids that care
+function pushOut(x,z,rad,up=0){
   for(let n=0;n<6;n++){const c=solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG));if(!c)break;let hit=false;
-    for(const o of c){const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)*(o.R+rad))continue;
+    for(const o of c){if(o.hi!=null&&(up<o.lo||up>=o.hi))continue;const dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz>(o.R+rad)*(o.R+rad))continue;
       if(o.r!=null){const d=Math.hypot(dx,dz)||1e-4,w=o.r+rad;if(d<w-1e-3){x=o.x+(d>1e-3?dx/d:1)*w;z=o.z+dz/d*w;hit=true}}
       else{// into the box's own axes, out through the nearest side, and back
         const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c,cx=clamp(lx,-o.hw,o.hw),cz=clamp(lz,-o.hd,o.hd);let nx=lx,nz=lz;
@@ -195,7 +199,7 @@ function pushOut(x,z,rad){
         x=o.x+nx*o.c+nz*o.s;z=o.z-nx*o.s+nz*o.c;hit=true}}
     if(!hit){outP[0]=x;outP[1]=z;return outP}}
   const c=solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG));
-  if(c)for(const o of c)if(inSolid(o,x,z,rad-.05))return null;
+  if(c)for(const o of c)if(!(o.hi!=null&&(up<o.lo||up>=o.hi))&&inSolid(o,x,z,rad-.05))return null;
   outP[0]=x;outP[1]=z;return outP}
 function inSolid(o,x,z,rad){const dx=x-o.x,dz=z-o.z;if(o.r!=null)return Math.hypot(dx,dz)<o.r+rad;
   const lx=dx*o.c-dz*o.s,lz=dx*o.s+dz*o.c;return Math.hypot(lx-clamp(lx,-o.hw,o.hw),lz-clamp(lz,-o.hd,o.hd))<rad}
@@ -387,17 +391,17 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
    by every element; tint recolours it. Anything not listed keeps its painted cut-out. */
 // size: against the 1.6 of a painted monster. walk, chase: his speeds. tint: his color per region (a region left out keeps the texture's own color); its light and dark parts keep their contrast, and the glowing eyes keep their color. snow: regions where snow lies on top of him. pale: how light his texture is, so the tint lands at full strength (the golem's stone is .3). gloss: roughness for wet skin
-const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:4.4,tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
- slime:{file:'slime',size:.85,walk:1,chase:4.6,pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674'}},
- wolf:{file:'wolf',size:1,walk:1.1,chase:5.1,pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}},
- drake:{file:'drake',size:1.1,walk:.8,chase:4.7,pale:.42,tint:{e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}},
+const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:3.1,tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
+ slime:{file:'slime',size:.85,walk:1,chase:3.2,pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674'}},
+ wolf:{file:'wolf',size:1,walk:1.1,chase:3.6,pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}},
+ drake:{file:'drake',size:1.1,walk:.8,chase:3.3,pale:.42,tint:{e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}},
  // 'any' covers regions without a color of their own: his cloth is pale in the file and must never show that way
- specter:{file:'specter',size:1.1,walk:1,chase:4.8,pale:.6,tint:{t:'#0a4f5c',l:'#28408f',d:'#5a1f9a',s:'#3a5f86',a:'#5e3a10',any:'#33205c'}},
+ specter:{file:'specter',size:1.1,walk:1,chase:3.4,pale:.6,tint:{t:'#0a4f5c',l:'#28408f',d:'#5a1f9a',s:'#3a5f86',a:'#5e3a10',any:'#33205c'}},
  // the wisp: tint is his stone, fire is his flame, his core and the light in the cracks
- wisp:{file:'wisp',size:1.15,walk:1.1,chase:4.9,tint:{t:'#123440',l:'#2a3050',s:'#28405a',a:'#35241a',any:'#2a2a34'},fire:{t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200',any:'#ff6a12'}},
- owl:{file:'owl',size:.95,walk:1.7,chase:5.1,pale:.6,tint:{g:'#1a7040',l:'#a3680a',d:'#7a28b4',s:'#1f5aa6',any:'#2a4a3a'}},
+ wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45,tint:{t:'#123440',l:'#2a3050',s:'#28405a',a:'#35241a',any:'#2a2a34'},fire:{t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200',any:'#ff6a12'}},
+ owl:{file:'owl',size:.95,walk:1.7,chase:3.6,pale:.6,tint:{g:'#1a7040',l:'#a3680a',d:'#7a28b4',s:'#1f5aa6',any:'#2a4a3a'}},
  // the treant only lives in Greenhollow (Thornback the Elder is one too), so he keeps the bark and moss in his file
- treant:{file:'treant',size:1.3,walk:.75,chase:4.3,tint:{}}};
+ treant:{file:'treant',size:1.3,walk:.75,chase:3,tint:{}}};
 // a burning core in a stone shell: the "fire" piece glows, hottest where it faces you; the stone piece keeps its light and dark, and its pale cracks glow too
 function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey=()=>'fireshell'+(F?1:0);m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(stone)};sh.uniforms.uFire={value:new THREE.Color(fire)};
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint,uFire;vec3 hot;').replace('#include <map_fragment>','#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(F?'hot=uFire*(.55+lum);diffuseColor.rgb=uFire*.12;':'float crack=smoothstep(.12,.3,lum);hot=uFire*crack*.85;diffuseColor.rgb=mix(uTint*min(pow(lum/.05,1.2),2.2),uFire*.2,crack);'))
@@ -427,7 +431,7 @@ function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.t
 // after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
 function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
 const glbCache={};
-function modelKey(t){const m=t&&t.img&&/art\/(?:3d\/)?([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
+
 // the clips start one frame late, which held the first pose for a moment each time a walk looped
 function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
 function loadModel(k,cb){let c=glbCache[k];
@@ -451,7 +455,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220640').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220647').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
@@ -659,7 +663,7 @@ const farTowns=[];
 function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go()}}}
 const homes=[];let indoors=null;
 function house(q){const H=HOUSES[q.k],y=heightAt(q.x,q.z),h=new THREE.Group();h.position.set(q.x,y,q.z);h.rotation.y=q.rot;scene.add(h);
-  const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot)=>solidB(...at(x,z),w,d,q.rot+rot);
+  const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot,lo,hi)=>{const b=solidB(...at(x,z),w,d,q.rot+rot);if(hi!=null){b.lo=lo;b.hi=hi}};
   houseSolids(q,wall);const o={q,h,shell:new THREE.Group(),room:null,wall};h.add(o.shell);homes.push(o);
   return()=>prop(q.k,m=>{if(!m)return houseSimple(o.shell,H.w*q.s/1.2,H.wall,H.roof);
     const c=new THREE.Mesh(houseGeo(q.k,m),houseMat(q.k,m,q.tint));c.scale.setScalar(q.s);c.castShadow=c.receiveShadow=true;o.shell.add(c)})}
@@ -667,9 +671,12 @@ const roomMats={},roomMat=(c,t,z)=>roomMats[c+t+z]||(roomMats[c+t+z]=tiled(c,t,z
 // rooms are built when the student comes near, drawn only close by, and the house they are in opens up
 function stepHomes(){let now=null;
   for(const o of homes){const d=Math.hypot(o.q.x-me.x,o.q.z-me.z);o.h.visible=!maze.on&&(d<150||map&&map.on);if(d>28||!o.shell.children.length&&!inRoom(o.q,me.x,me.z,-.1)){if(o.room)o.room.visible=false;continue}
-    if(!o.room){const r=buildRoom({THREE,mat,campMat:API.campMat,roomMat},o.q);o.room=r.g;o.h.add(r.g);o.shell.add(r.door);r.solids.forEach(v=>o.wall(...v))}
+    if(!o.room){const r=buildRoom({THREE,mat,campMat:API.campMat,roomMat},o.q);o.room=r.g;o.levels=r.levels;showFloor(o,0);o.h.add(r.g);o.shell.add(r.door);r.solids.forEach(v=>o.wall(...v))}
     o.room.visible=true;if(inRoom(o.q,me.x,me.z,o===indoors?.5:-.1))now=o}
-  if(now!==indoors){if(indoors)indoors.shell.visible=true;indoors=now;if(now)now.shell.visible=false}}
+  if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
+// the floors above the student are taken off, and the ones below show their outside
+function showFloor(o,n){if(o.levels)o.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n})}
 function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
@@ -836,9 +843,10 @@ function buildWild(){
       wild.push({key,r,m,g,x:p[0],z:p[1],hx:p[0],hz:p[1],tx:p[0],tz:p[1],st:'roam',wait:rnd()*3,cd:0,gone:0,ph:rnd()*6,lv:regionLv(r,p[0],p[1])})}}}
 function respawn(w){const p=spawnPoint(w.r,Math.random);if(!p)return;Object.assign(w,{x:p[0],z:p[1],hx:p[0],hz:p[1],tx:p[0],tz:p[1],st:'roam',gone:0,cd:3});w.g.visible=true;w.lv=regionLv(w.r,w.x,w.z)}
 
-/* ---------- the student and their team ---------- */
-const me={x:0,z:0,vx:0,vz:0,face:1,g:null,trail:[],walk:0,reg:null};
-const team=[];window.__team=team;
+/* ---------- the student ---------- */
+// how fast the student goes, in metres a second (slowed by 30% at Albert's request). Whatever chases the student is set against these.
+const PACE={walk:4.55,run:7};
+const me={x:0,z:0,vx:0,vz:0,jy:0,jv:0,fl:0,face:1,g:null,walk:0,reg:null};
 // the avatar art is head and shoulders, so it gets a little 3D body to walk on:
 // shirt colour is picked from the bottom of the art, legs swing as they walk
 function avatarRig(key='me-'+D.me.key,svg=D.me.svg){
@@ -852,11 +860,9 @@ function avatarRig(key='me-'+D.me.key,svg=D.me.svg){
   svgTex(key,svg,T=>{try{const c=T.img,x=c.getContext('2d'),d=x.getImageData(Math.round(c.width*.5),Math.round(c.height*.93),1,1).data;if(d[3]>100)shirt.color.setRGB(d[0]/255,d[1]/255,d[2]/255).convertSRGBToLinear()}catch(e){}});
   return g}
 function buildMe(){
-  // the student walks as themselves, and the whole team follows. If their body can't load, their portrait stands in.
+  // the student walks alone, as themselves (the team waits in the menus and the battles). If their body can't load, their portrait stands in.
   if(me.g)scene.remove(me.g);me.g=cutout('me-'+D.me.key,D.me.svg,1.7);attachModel(me.g,'student-body',TALL*MODEL_H,dressMe);me.lead=true;
-  scene.add(me.g);
-  team.forEach(t=>scene.remove(t.g));team.length=0;
-  D.me.team.forEach((t,i)=>{const g=cutout('h-'+t.id,t,1.5),mk=modelKey(t);if(mk)attachModel(g,mk,1.45);g.position.set(me.x,heightAt(me.x,me.z),me.z);scene.add(g);team.push({g,x:me.x,z:me.z,walk:i})})}
+  scene.add(me.g)}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
   [me.x,me.z]=W2(mx,my);if(!walkable(me.x,me.z)){const n=NODE[D.me.pos]||D.nodes[0];[me.x,me.z]=W2(n.x,n.y+24)}})();
 function walkable(x,z){if(x>FAR)return maze.walk(x,z);if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-4)return false;const[mx,my]=M2(x,z);if(sampleLand(mx,my)<.5)return false;return!lockedAt(x,z)}
@@ -864,10 +870,10 @@ function walkable(x,z){if(x>FAR)return maze.walk(x,z);if(x<WORLD.x0+4||x>WORLD.x
 /* ---------- input ---------- */
 const keys={};
 const K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']};
-addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true});
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&e.target.tagName!=='BUTTON')e.preventDefault();if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON')jump();keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-window.__rlKey=(code,down)=>{if(code==='KeyF'&&down&&!keys[code])doUse();keys[code]=!!down};
+window.__rlKey=(code,down)=>{if(code==='KeyF'&&down&&!keys[code])doUse();if(code==='Space'&&down&&!keys[code])jump();keys[code]=!!down};
 const down=a=>K[a].some(c=>keys[c]);
 let camYaw=Math.PI,drag=null,map=null;
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.focus();drag={id:e.pointerId,x:e.clientX}});
@@ -889,6 +895,7 @@ const useB=document.getElementById('use');let useF=null,useT='',useDown=false;
 function offer(t,f){useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
 function doUse(){if(!visible||map.on)return;if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
   if(still())return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 useB.onclick=doUse;useB.addEventListener('pointerdown',()=>{useDown=true;if(gather.on)doUse()});for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{useDown=false});   // a swing counts from the touch, not the release
 addEventListener('keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&B.menuKey&&B.menuKey(e.code))e.preventDefault()});   // the menus belong to the page around this one
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)doUse()});
@@ -912,9 +919,9 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 /* ---------- build everything ---------- */
 // what the camps and the labyrinth need from this page
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
-function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
+function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
-const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,PACE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -942,7 +949,7 @@ window.__rlUpdate=nd=>{
   if(openNow!==lastOpen){lastOpen=openNow;buildTerrain();buildLocks();buildWild();buildMini();syncHidden()}
   else if(D.seenKey!==before.seenKey)paintRoads();
   syncPlaces();syncHidden();camps.update();maze.update();map.refresh();command(D.cmd);
-  if(D.me.key!==before.me.key||D.me.teamKey!==before.me.teamKey)buildMe();
+  if(D.me.key!==before.me.key)buildMe();
   if(D.lastWild){const w=wild.find(q=>q.key===D.lastWild.key);if(w){if(D.lastWild.won){w.gone=performance.now()+90000;w.g.visible=false}else{w.cd=5;w.st='roam';knock(w)}}}
 };
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
@@ -968,11 +975,23 @@ function sprint(dt,want){const q=STAM;let run=want&&!q.tired&&q.v>0;
   const k=(q.v<1?Math.round(q.v*200):'full')+(q.tired?'t':'');if(k!==q.shown){q.shown=k;q.el.classList.toggle('on',q.v<1);q.el.classList.toggle('tired',q.tired);q.el.classList.toggle('low',q.v<.3);
     q.el.setAttribute('aria-valuenow',Math.round(q.v*100));q.el.querySelector('i').style.transform='scaleX('+q.v.toFixed(3)+')';q.el.querySelector('span').textContent=q.tired?'Catching breath':'Stamina'}
   return run}
+/* the jump: about 1.1 m high and three quarters of a second long. The pose is put on top of the walking clip
+   each frame and taken off again before the next one: knees up, arms out, straightening for the landing. */
+const LEAP=6,GRAV=16;let jumpT=0;const jump=()=>{jumpT=performance.now()+130};
+const AIR={M:null,k:0,kept:[]},airV=new THREE.Vector3(),airQ=new THREE.Quaternion(),airW=new THREE.Quaternion();
+function airOff(M){if(AIR.M===M)for(const[b,q]of AIR.kept)b.quaternion.copy(q);AIR.kept.length=0}
+function airPose(M,dt){if(AIR.M!==M){AIR.M=M;AIR.b={};M.piv.traverse(o=>{if(o.isBone)AIR.b[o.name]=o})}
+  const up=me.jy>0?clamp(.35+me.jv/LEAP*.2+me.jy*.6,0,1):0;AIR.k+=(up-AIR.k)*Math.min(1,dt*(up?14:18));if(AIR.k<.01){AIR.k=0;return}
+  const k=AIR.k,a=me.yaw||0,side=[Math.cos(a),0,-Math.sin(a)],fwd=[Math.sin(a),0,Math.cos(a)];
+  const turn=(n,ax,w)=>{const b=AIR.b[n];if(!b)return;AIR.kept.push([b,b.quaternion.clone()]);b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(airW);
+    airQ.setFromAxisAngle(airV.fromArray(ax).applyQuaternion(airW.clone().invert()),w*k);b.quaternion.premultiply(airQ)};
+  turn('LeftUpLeg',side,-.95);turn('LeftLeg',side,1.25);turn('RightUpLeg',side,-.3);turn('RightLeg',side,.95);
+  turn('LeftArm',fwd,.75);turn('RightArm',fwd,-.75);turn('Spine',side,.12)}
 function step(dt,now){
   // movement, relative to the camera
   let ix=(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=(down('up')?1:0)-(down('down')?1:0)-stick.y;
   if(hold)ix=iz=0;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
-  const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!still()),sp=run?10:6.5;
+  const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!still()),sp=run?PACE.run:PACE.walk;
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const au=gather.drive(dt,il);   // while gathering, the student is walked to the right spot and stands there
   const tx=au?au.x:(fx*iz+rx*ix)*sp,tz=au?au.z:(fz*iz+rz*ix)*sp,k=au?1:1-Math.pow(.0005,dt);
@@ -983,51 +1002,35 @@ function step(dt,now){
       const lr=nx<FAR&&lockedAt(nx+me.vx*.3,nz+me.vz*.3);if(lr&&now-(me.lockSay||0)>2500){me.lockSay=now;say(`${D.regs[lr].n} is sealed. Defeat ${D.regs[lr].req} to open it.`,3200)}
       if(walkable(nx,me.z)){me.x=nx;me.vz*=.5}else if(walkable(me.x,nz)){me.z=nz;me.vx*=.5}}
     // bump into solid things and slide along them
-    const q=pushOut(me.x,me.z,BODY);
+    const q=pushOut(me.x,me.z,BODY,me.fl);
     if(q&&(q[0]!==me.x||q[1]!==me.z)&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}
-    else if(!q&&pushOut(ox,oz,BODY)){me.x=ox;me.z=oz;me.vx=me.vz=0}}   // someone who starts out wedged may still walk free
+    else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}}   // someone who starts out wedged may still walk free
+  // a jump: up and down on the spot or on the move. It doesn't carry the student over walls, fences or gaps
+  if(me.jy>0||me.jv>0){me.jv-=GRAV*dt;me.jy=Math.max(0,me.jy+me.jv*dt);if(!me.jy)me.jv=0}
+  else if(now<jumpT&&!still()){me.jv=LEAP;me.jy=.001}
+  if(!me.jy&&now>=jumpT&&jumpT)jumpT=0;
   const spd=Math.hypot(me.vx,me.vz);
   // screen-side facing: flip the cut-out when walking left or right on screen
   const sideV=me.vx*rx+me.vz*rz;if(Math.abs(sideV)>.6)me.face=sideV>0?1:-1;
-  me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z),U=me.g.userData,sw=Math.min(1,spd/5);
+  me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z)+me.fl,U=me.g.userData,sw=Math.min(1,spd/5);
   if(spd>.4){const want=Math.atan2(me.vx,me.vz);let d=want-(me.yaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));me.yaw=(me.yaw||0)+d*Math.min(1,dt*10)}
   if(me.lead){
     const M=U.model;
     if(M){// 3D leader: face the way it moves; stand / walk / run by speed, with a gap so it never flickers
-      M.yaw=me.yaw||0;me.g.position.set(me.x,y,me.z);
+      M.yaw=me.yaw||0;me.g.position.set(me.x,y+me.jy,me.z);
       const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>2.6)ng='run';else if(g==='run'&&spd<2)ng='walk'}
       if(ng!==g){me.gait=ng;me.gaitT=now+300}
       // his run covers 1.81 of his height a second at full stride and his walk .58; past that the steps quicken only a little
-      modelAnim(M,me.gait||'pose',me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.2):1);modelTurn(M,dt);gather.body(M,dt,()=>M.mx.update(dt));
+      modelAnim(M,me.gait||'pose',me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.2):1);modelTurn(M,dt);
+      airOff(M);gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));airPose(M,dt);
     }else{// painted cut-out leader: flip to face left/right on screen and hop as it walks
-      faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04),me.z)}
+      faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04)+me.jy,me.z)}
   }else{
-    me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.08:0),me.z);
+    me.g.position.set(me.x,y+me.jy+(spd>.5?Math.abs(Math.sin(me.walk*2))*.08:0),me.z);
     U.legs[0].rotation.x=Math.sin(me.walk*2)*.7*sw;U.legs[1].rotation.x=-Math.sin(me.walk*2)*.7*sw;
     U.torso.rotation.y=me.yaw||0;U.legs.forEach(l=>{l.rotation.y=0});U.legs[0].parent.rotation.y=0;
     for(const l of U.legs){l.position.x=Math.cos(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.position.z=-Math.sin(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.rotation.order='YXZ';l.rotation.y=me.yaw||0}
     U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01)}
-  // a trail for the team to follow
-  const T=me.trail;if(!T.length||Math.hypot(T[0][0]-me.x,T[0][1]-me.z)>.25){T.unshift([me.x,me.z]);if(T.length>120)T.pop()}
-  team.forEach((t,i)=>{const want=(i+1)*1.7;let acc=0,pt=T[T.length-1]||[me.x,me.z],pj=Math.max(0,T.length-2);for(let j=1;j<T.length;j++){acc+=Math.hypot(T[j][0]-T[j-1][0],T[j][1]-T[j-1][1]);if(acc>=want){pt=T[j];pj=j;break}}
-    // walk a little to one side of the path, so the team doesn't hide the student from the camera
-    const q=T[Math.max(0,pj-1)]||pt,ax=pt[0]-q[0],az=pt[1]-q[1],al=Math.hypot(ax,az)||1,side=(i%2?-1:1)*1.15;
-    const seat=gather.seat(i),ptx=seat?seat[0]:pt[0]+(-az/al)*side,ptz=seat?seat[1]:pt[1]+(ax/al)*side;
-    const dx=ptx-t.x,dz=ptz-t.z,d=Math.hypot(dx,dz);let mv=0;if(d>(t.g.userData.model&&(t.gait||'pose')==='pose'?.45:.05)){const m=Math.min(d,(d>4?14:9)*dt);mv=m;t.x+=dx/d*m;t.z+=dz/d*m;
-      // the team walks around things too, unless it has fallen far behind
-      if(d<4){const q=pushOut(t.x,t.z,.3);if(q&&walkable(q[0],q[1])){t.x=q[0];t.z=q[1]}}const sv=dx*rx+dz*rz;if(Math.abs(sv)>.02)faceDir(t.g,sv>0?1:-1)}
-    const M=t.g.userData.model;
-    if(M){// a real 3D model: turn to face where it walks, and pick idle / walk / run from its speed
-      const sp=mv/Math.max(dt,1e-3);t.spd=(t.spd||0)+(sp-(t.spd||0))*Math.min(1,dt*4);
-      // only turn while really moving, so tiny corrections don't make it twitch
-      if(t.spd>.8&&d>.15){const want=Math.atan2(dx,dz);let a=want-M.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));M.yaw+=a*Math.min(1,dt*7)}
-      // pick a gait with a gap between switch-on and switch-off speeds, and hold each for a moment
-      const g=t.gait||'pose',hold=(t.gaitT||0)>now;let ng=g;
-      if(!hold){if(g==='pose'&&t.spd>1.4)ng='walk';else if(g==='walk'&&t.spd<.5)ng='pose';else if(g==='walk'&&t.spd>7.5)ng='run';else if(g==='run'&&t.spd<5.5)ng='walk'}
-      if(ng!==g){t.gait=ng;t.gaitT=now+350}
-      modelAnim(M,t.gait||'pose',t.gait==='run'?Math.max(.8,t.spd/9):t.gait==='walk'?Math.max(.7,Math.min(1.6,t.spd/3.4)):1);
-      modelTurn(M,dt);M.mx.update(dt);modelPost(M);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
-    t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
   stepHomes();gather.after(dt);camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
   // villagers beside the workbench step out of the picture while the student crafts
@@ -1056,7 +1059,7 @@ function step(dt,now){
     if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit)w.st='chase';
     if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
     let gx,gz,v;
-    if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||5.2}
+    if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||3.65}
     else{w.wait-=dt;if(w.wait<=0||Math.hypot(w.tx-w.x,w.tz-w.z)<.5){const a=Math.random()*6.3,d=2+Math.random()*7;w.tx=w.hx+Math.sin(a)*d;w.tz=w.hz+Math.cos(a)*d;w.wait=2+Math.random()*4}gx=w.tx;gz=w.tz;v=(ENEMY[w.m.id]||{}).walk||1.6}
     const ox=w.x,oz=w.z,dx=gx-w.x,dz=gz-w.z,d=Math.hypot(dx,dz);if(d>.3){const nx=w.x+dx/d*v*dt,nz=w.z+dz/d*v*dt;const q=pushOut(nx,nz,.4),qx=q?q[0]:nx,qz=q?q[1]:nz;if(walkable(qx,qz)&&regAt(...M2(qx,qz))===w.r){w.x=qx;w.z=qz}else{w.tx=w.hx;w.tz=w.hz}
       const sv=dx*rx+dz*rz;if(Math.abs(sv)>.05)faceDir(w.g,sv>0?1:-1)}
@@ -1108,6 +1111,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__rl3={homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__rl3={homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>

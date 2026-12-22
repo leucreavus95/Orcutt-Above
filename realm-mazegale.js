@@ -114,9 +114,9 @@ export const GALE={X0:1000,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c'
     Z.plateG.forEach((q,i)=>q.material.emissive.set(stoneAt(...Z.plates[i])?'#6a4a00':'#000000'));
     for(const q of Z.smoke){const u=q.userData;u.o=(u.o+dt*.22)%1;q.position.set(1.1*u.o*u.o+Math.sin(u.o*9)*.08,2.1+Math.min(.9,u.o*1.6),-2.6*u.o*u.o);q.scale.setScalar(.5+u.o*1.3);q.material.opacity=.42*(1-u.o)}
     if(s.mill)P.mill.userData.s.rotation.x+=dt*1.6;
-    // a long hall: every 5.2 s it blows for 2.8 s, harder than anyone can sprint, back toward the entrance.
+    // a long hall: every 6.2 s it blows for 2.8 s, harder than anyone can sprint, back toward the entrance.
     // A pillar within two tiles upwind gives shelter. It stops for good when the windmill turns.
-    const w=M.rooms.wind,cyc=(now/1000)%5.2,gust=!s.mill&&cyc<2.8?Math.min(1,cyc*2.5,(2.8-cyc)*4):0,x0=X0+w.x*T,LEN=21*T,z0=-(w.y+N)*T,soon=!s.mill&&cyc>4.6;
+    const w=M.rooms.wind,cyc=(now/1000)%6.2,gust=!s.mill&&cyc<2.8?Math.min(1,cyc*2.5,(2.8-cyc)*4):0,x0=X0+w.x*T,LEN=21*T,z0=-(w.y+N)*T,soon=!s.mill&&cyc>5.6;
     for(const q of Z.dust){const u=q.userData;u.o=(u.o+dt*.75)%1;q.position.set(x0+LEN*(1-u.o),u.y,z0+N*T*u.w);q.material.opacity=Math.max(gust*.7,soon?.22:0)}
     if(me.x>x0&&me.x<x0+LEN&&me.z<z0+N*T&&me.z>z0&&gust&&!quiet){let hide=false;for(let a=.6;a<5.6;a+=.4)if(floorAt(me.x+a,me.z)>0)hide=true;
       if(!hide){const nx=me.x-gust*19*dt,q=A.pushOut(nx,me.z,A.BODY);if(q&&walk(q[0],q[1])){me.x=q[0];me.z=q[1]}}if(!Z.told){Z.told=1;say('Nobody can run against this wind. Hide behind a pillar, then move when it drops.',4600)}}
