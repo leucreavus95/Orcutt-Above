@@ -167,7 +167,7 @@ import * as THREE from './three.module.min.js';
 // The pitch is 92 x 56 m (twice as long and twice as wide as it first was:
 // four times the room). Goals, ball and players are the same size as before.
 const F={L:92,W:56,GOAL_W:10.2,GOAL_H:3.7,GOAL_D:3.4,BALL_R:0.42,G:-15,
-  WALL_X:50.6,WALL_Z:30,WALL_BOUNCE:0.3};
+  WALL_X:54.2,WALL_Z:30,WALL_BOUNCE:0.3};
 
 // the keeper's area in front of each goal: 4.5 m deep, 8.8 m across
 const KEEP_AREA={d:5.5,w:6.2};
@@ -894,6 +894,13 @@ function aiInput(pl){
   const yawTo=(x,z)=>Math.atan2(z-h.z,x-h.x),dist=(x,z)=>Math.hypot(x-h.x,z-h.z);
   // run somewhere, going round a keeper's box rather than into its wall
   const run=(x,z,pace)=>{
+    // a goal's net in the way: round its side, never through it
+    {const gs=Math.sign(h.x)||1,lx=gs*h.x,tx=gs*x,back=F.L/2+F.GOAL_D+0.5,wide=F.GOAL_W/2+1.5,inside=lx>F.L/2&&lx<back&&Math.abs(h.z)<F.GOAL_W/2;
+     if(!inside&&Math.max(lx,tx)>back-0.3&&Math.min(lx,tx)<back-0.3){
+       const side=Math.sign(h.z||z)||1;
+       if(lx>back-0.3){if(Math.abs(h.z)<wide-0.3){x=gs*Math.max(lx,back+0.4);z=side*(wide+0.5)}else if(Math.sign(z)!==side||Math.abs(z)<wide){x=gs*(F.L/2-1);z=side*(wide+0.3)}}
+       else if(Math.abs(z)<wide||Math.sign(z)!==side){x=gs*(back+0.8);z=side*(wide+0.3)}
+     }}
     const sx=Math.sign(x)||1;
     if(Math.abs(x)>BOX.x-0.3&&Math.abs(h.x)<BOX.x+0.2&&Math.sign(h.x)===sx&&Math.abs(h.z)<BOX.z+0.6&&(Math.abs(z)>BOX.z||Math.abs(x)>BOX.x)){
       const cz=(Math.sign(z||h.z)||1)*(BOX.z+0.9);
@@ -1028,7 +1035,9 @@ function playerStep(inp){
   const grip=downed?0:gaitGround?0.19:0.05;       // (between footfalls a runner is still running: only a real jump loosens it)
   const hip=me.p.hip,chest=me.p.chest;
   const vx=hip.x-hip.px,vz=hip.z-hip.pz;
-  const pace=TOP*drive*(me.charging?0.4:1);          // you slow right down to line a shot up
+  let pace=TOP*drive*(me.charging?0.4:1);          // you slow right down to line a shot up
+  // the computer turns with the ball before it runs with it, so it never goes along backwards
+  if(me.ai&&me.has&&moving)pace*=Math.max(0.15,Math.min(1,0.45+0.75*(mx*Math.cos(me.face)+mz*Math.sin(me.face))));
   const tx=moving?mx*pace:0,tz=moving?mz*pace:0;
   const ax=(tx-vx)*grip,az=(tz-vz)*grip;
   hip.x+=ax;hip.z+=az;chest.x+=ax*0.7;chest.z+=az*0.7;
@@ -1038,10 +1047,11 @@ function playerStep(inp){
   // across to the other foot instead of spinning the whole body round
   if(moving){
     const dot=(me.lastMx||0)*mx+(me.lastMz||0)*mz;
-    if(me.has&&me.lastMx!=null&&dot<-0.25){me.rollT=me.rollT>0?-1:1;me.shuf=42}
+    if(me.has&&!me.ai&&me.lastMx!=null&&dot<-0.25){me.rollT=me.rollT>0?-1:1;me.shuf=42}
     me.lastMx=mx;me.lastMz=mz;
   }
   if(me.shuf)me.shuf--;
+  if(moving&&me.shuf&&me.shuf<30)me.shuf=0;      // kept going the new way: that is a turn, not a shuffle
   // turn to face the way you are running, easing round rather than snapping;
   // on the ball the turn is slower, and nearly held while shuffling it about
   if(moving){
@@ -1050,7 +1060,7 @@ function playerStep(inp){
     while(d>Math.PI)d-=Math.PI*2;
     while(d<-Math.PI)d+=Math.PI*2;
     // winding up, the aim swings round slowly; the rest of the turn becomes curl
-    if(!me.shuf&&!me.kick)me.face+=d*(me.charging?0.012:me.has?0.14:0.22);   // and held through the swing   // held still while shuffling
+    if(!me.shuf&&!me.kick)me.face+=d*(me.charging?0.012:me.has?(Math.abs(d)>1.2?0.22:0.14):0.22);   // and held through the swing   // held still while shuffling
     if(me.charging)me.curlT=Math.max(-1,Math.min(1,d*1.6));
   }
   if(!moving||!me.charging)me.curlT=0;
@@ -1198,7 +1208,8 @@ function slideHits(){
   }
 }
 function knockDown(o,fx,fz){
-  o.down=84;o.downCd=160;o.has=false;o.charging=false;o.charge=0;
+  o.down=122;o.downCd=198;      // two seconds from the fall to being back up, then safe for a moment
+  o.has=false;o.charging=false;o.charge=0;
   // legs swept out the way the slide was going, the body tips the other way
   [o.p.footL,o.p.footR].forEach(q=>{q.px-=fx*0.13;q.pz-=fz*0.13;q.py-=0.05});
   [o.p.kneeL,o.p.kneeR].forEach(q=>{q.px-=fx*0.08;q.pz-=fz*0.08;q.py-=0.03});
