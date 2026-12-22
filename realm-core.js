@@ -155,12 +155,10 @@ function rlSetStart(u){if(rlBs(u,'thornwood'))u.fx.push({k:'regen',t:2});if(rlBs
 function rlSetWave(units){const v=Math.max(0,...units.filter(u=>u.alive&&rlBs(u,'tidecaller')>=6).map(u=>Math.round(u.maxHp*.08)));
   if(v)units.forEach(u=>{if(u.alive&&u.shield<v){u.shield=v;u.fx=u.fx.filter(f=>f.k!=='shield');u.fx.push({k:'shield',t:2})}})}
 // what a skill question is worth. Right: the skill is stronger and the champion's next turn comes sooner.
-// Wrong: a weak skill without its harmful effects, and it backfires on the champion. Out of time (ok is null): only the weak skill.
-const RL_QA={right:1.25,turn:15,weak:.5,hurt:.1};
-function rlAnswerFx(B,u,ok){const ev=[];if(!u.alive||B.status!=='go')return ev;
-  if(ok){u.atb=Math.min(100,u.atb+RL_QA.turn);ev.push({k:'atb',u:u.uid,v:RL_QA.turn})}
-  else if(ok===false){const d=Math.min(u.hp-1,Math.round(u.maxHp*RL_QA.hurt));if(d>0){u.hp-=d;ev.push({k:'backfire',u:u.uid,v:d})}}
-  return ev}
+// Wrong: a weak skill without its harmful effects, and the next turn comes later. Out of time (ok is null): only the weak skill.
+// Runs after the skill, when the turn bar is empty, so a late turn is a bar below zero.
+const RL_QA={right:1.25,turn:15,weak:.5};
+function rlAnswerFx(B,u,ok){if(!u.alive||B.status!=='go'||ok==null)return[];const v=ok?RL_QA.turn:-RL_QA.turn;u.atb=Math.min(100,u.atb+v);return[{k:'atb',u:u.uid,v}]}
 // how strong a skill is after its question. Archivist: +10% when right (4), and three right in a row ready every skill (6)
 function rlAnswer(B,u,ok){B.streak=ok?(B.streak||0)+1:0;if(B.streak>=3){B.streak=0;B.ready=true}return ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak}
 
@@ -374,7 +372,7 @@ function rlAI(B,u){
 }
 /* run a whole battle with AI on both sides (balance testing, previews) */
 function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){const u=rlNextActor(B);if(!u)break;const st=rlTurnStart(B,u);if(!st.can)continue;const a=rlAI(B,u);
-  if(u.side===0&&a.i>0&&typeof power==='function'){const ok=power(),pw=rlAnswer(B,u,ok);if(!ok)rlAnswerFx(B,u,ok);rlAct(B,u,a.i,a.tid,pw);if(ok)rlAnswerFx(B,u,ok)}
+  if(u.side===0&&a.i>0&&typeof power==='function'){const ok=power(),pw=rlAnswer(B,u,ok);rlAct(B,u,a.i,a.tid,pw);rlAnswerFx(B,u,ok)}
   else rlAct(B,u,a.i,a.tid,u.side===0&&a.i>0&&power!=null?power:1)}return B.status}
 
 /* ---------- world ---------- */
