@@ -7,17 +7,19 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612220707';
+import {makeKit} from './realm-campart.js?v=202612220729';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
    room: [half width, half depth, middle z], round: a room with eight sides, hex: six.
+   clear: what is taken away of the model's own doorstep: [how far beside the door, how high, how far in front of the wall], in metres.
+   gap: the model is open beside the arch, so a panel closes it.
    turn: turns the model so its door faces +z. wide: how much the foot of a thin tower is widened. */
 export const HOUSES={
   'house-g1':{s:9.9, out:[.43,.46],w:.36,d:.3, door:[0,.1,.29],  room:[.235,.19,-.02],wall:'#8a8a84',roof:'#3f8a4a'},   // inn
   'house-g2':{s:9.8, out:[.5,.4],w:.4, d:.32,door:[.01,.085,.25],room:[.262,.212,0],wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
   'house-g3':{s:8.6, out:[.5,.385],w:.39,d:.36,door:[.08,.095,.33],room:[.32,.25,.01],wall:'#d8c49a',roof:'#b0443c'},   // red-roofed cottage
-  'house-e1':{s:9.4, out:[.5,.5],w:.4, d:.4, door:[-.07,.085,.28],room:[.25,.25,0],wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
+  'house-e1':{s:9.4,gap:1, out:[.5,.5],w:.4, d:.4, door:[-.07,.085,.28],room:[.25,.25,0],wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
   'house-e2':{s:9.6, out:[.5,.495],w:.44,d:.46,door:[.01,.08,.25],room:[.33,.33,0],round:1,wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
   'house-t1':{s:8.6, out:[.5,.475],w:.4, d:.36,door:[.01,.1,.34],room:[.28,.27,0],hex:1,wall:'#3a7a72',roof:'#a8743a'},   // boat house
   'house-t2':{s:12.5,out:[.32,.31],w:.28,d:.28,door:[0,.075,.27],room:[.2,.2,0],round:1,wall:'#eae6e0',roof:'#2a9a8a'},   // lighthouse
@@ -33,9 +35,9 @@ export const HOUSES={
      Their rooms are left empty, to be furnished later. floors: how many. stairs: one flight for each floor but the last:
      [x, z] at its foot, [x, z] at its top, and its width. It runs along a wall, with room to stand at both ends.
      sign: where the sign hangs [x, y, how far out from the wall]. */
-  'bld-g-shop':{s:1,turn:0,out:[6.25,4.55],w:5.55,d:3.5,door:[.04,.74,2.45],room:[5.1,3.05,0],floors:1,sign:[.04,3.02,.42],wall:'#e6d6b4',roof:'#5a9a3a'},   // green-roofed shop
-  'bld-g-inn':{s:1,turn:0,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],sign:[-1.65,1.75,.42],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
-  'bld-g-hall':{s:1,turn:0,out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],sign:[0,3.62,.42],wall:'#e8dcc0',roof:'#a03a34'}};   // clock hall
+  'bld-g-shop':{s:1,turn:0,clear:[.35,.5,.14],out:[6.25,4.55],w:5.55,d:3.5,door:[.04,.74,2.45],room:[5.1,3.05,0],floors:1,sign:[.04,3.02,.42],wall:'#e6d6b4',roof:'#5a9a3a'},   // green-roofed shop
+  'bld-g-inn':{s:1,turn:0,clear:[0,0,0],out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],room:[5,3.45,0],floors:2,stairs:[[[-1.2,-2.7],[3.4,-2.7],1.5]],sign:[-1.65,1.75,.42],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
+  'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.7],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],sign:[0,3.62,.42],wall:'#e8dcc0',roof:'#a03a34'}};   // clock hall
 export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 
@@ -165,6 +167,13 @@ function plaster(A,reg,color){if(plasters[reg])return plasters[reg];const{THREE}
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;return plasters[reg]=new THREE.MeshLambertMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.32})}
 /* everything inside one house, in a group that stands where the house does. A: tools from the page */
 const archway=(p,X,w,t)=>{const r=Math.min(w,t*.45);p.moveTo(X-w,0);p.lineTo(X-w,t-r);p.absellipse(X,t-r,w,r,Math.PI,0,true);p.lineTo(X+w,0);p.lineTo(X-w,0);return p};
+/* the way through the wall, from the room's edge at z outward for len metres: the wooden arch, the room's own floor carried
+   on to the front of the wall, and a sill there, so the paved walkway outside stops at the door.
+   The hole runs the other way round from the arch: otherwise its sides face into the wood and cannot be seen. */
+function entrance(A,g,door,X,W,T,z,len,tint){const{THREE}=A,ring=archway(new THREE.Shape(),X,W+.16,T+.16);ring.holes.push(new THREE.Path(archway(new THREE.Path(),X,W,T).getPoints(8).reverse()));
+  const jamb=new THREE.Mesh(new THREE.ExtrudeGeometry(ring,{depth:len,bevelEnabled:false,curveSegments:8}),A.mat(DARK));jamb.position.z=z-.02;jamb.castShadow=true;door.add(jamb);
+  const floor=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[X-W,-z-len],[X+W,-z-len],[X+W,-z],[X-W,-z]].map(p=>new THREE.Vector2(...p)))).rotateX(-Math.PI/2),boardMat(A,tint));floor.position.y=.045;floor.receiveShadow=true;g.add(floor);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(W*2,.08,.2),A.mat(WOOD));sill.position.set(X,.03,z+len-.1);sill.receiveShadow=true;g.add(sill)}
 export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);const{THREE}=A,H=HOUSES[q.k],s=q.s,g=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,z0=H.room[2]*s,[dx,dw,dh]=H.door,X=dx*s,W=dw*s,T=dh*s,top=Math.max(2.9,T+.35),rd=H.room[1]*s,rw=H.room[0]*s,front=H.d*s;
   const arch=(p,w,t)=>archway(p,X,w,t);
   const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);g.add(o);return o},P=[],N=[],U=[];
@@ -181,10 +190,11 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
   const F=new THREE.Shape(floorPts.map(p=>new THREE.Vector2(p[0],-p[1])));add(new THREE.ShapeGeometry(F).rotateX(-Math.PI/2),boardMat(A,'#c08a58'),0,.045,0);
   {const c=new THREE.ShapeGeometry(F).rotateX(-Math.PI/2);turn(c);add(c,A.roomMat('#8a6a48','dirt',2.4),0,top,0)}   // the ceiling, seen only from below
   // the way in: a stone or wooden arch through the thickness of the wall, a step, and the door standing open
-  const ring=arch(new THREE.Shape(),W+.16,T+.16);ring.holes.push(arch(new THREE.Path(),W,T));
-  const len=front-rd-z0+.12,door=new THREE.Group(),jamb=add(new THREE.ExtrudeGeometry(ring,{depth:len,bevelEnabled:false,curveSegments:8}),A.mat(DARK),0,0,z0+rd-.02);jamb.castShadow=true;door.add(jamb);
-  add(new THREE.PlaneGeometry(W*2,len+.7).rotateX(-Math.PI/2),A.roomMat('#9a927c','paving',2.4),X,.05,z0+rd+len/2+.3);
-  const O=makeKit(A,5);O.at(X-W-.04,z0+rd-.08,1.72);O.put('wood','box',WOOD,[W*.9,T*.47,0],[W*1.8,T*.9,.09]);for(const y of[.25,.7])O.put('wood','box',DARK,[W*.9,T*y,0],[W*1.8,.12,.13]);O.done(door);
+  const door=new THREE.Group();entrance(A,g,door,X,W,T,z0+rd,front-rd-z0+.12,'#c08a58');
+  // a low footing outside the walls, where a model does not reach the ground and the floor would show under it
+  walls(H,s).forEach(([x,z,hw,a],i)=>{const strip=(l,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(r-l,.2).translate((l+r)/2,.06,.02).rotateY(a),A.mat(DARK));m.position.set(x,0,z0+z);door.add(m)};if(i)strip(-hw,hw);else{strip(-hw,X-W-.1);strip(X+W+.1,hw)}});
+  if(H.gap){const S=new THREE.Shape([[X-W-.65,0],[X+W+.65,0],[X+W+.65,T+.8],[X-W-.65,T+.8]].map(p=>new THREE.Vector2(...p)));S.holes.push(arch(new THREE.Path(),W,T));const m=new THREE.Mesh(new THREE.ShapeGeometry(S,8),A.mat(H.wall));m.position.z=z0+rd+.02;door.add(m)}
+  const O=makeKit(A,5);O.at(X-W-.04,z0+rd-.03,1.72);O.put('wood','box',WOOD,[W*.9,T*.47,0],[W*1.8,T*.9,.09]);for(const y of[.25,.7])O.put('wood','box',DARK,[W*.9,T*y,0],[W*1.8,.12,.13]);O.done(door);
   // the sign over the door
   const sign=signFor(A,q.role);sign.position.set(X,T+.62,front+.22);sign.rotation.x=.06;
   door.add(sign);return{g,door}}
@@ -230,7 +240,6 @@ function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=
       for(let i=1;i<3;i++)p(u0,.5,o+(i/3-.5)*f.w,.08,.95,.08,WOOD);p(u0,1,o,.13,.1,f.w+.1,PALE)}
     K.done(L,true);g.add(L);levels.push({g:L,skirt})}
   // the way in: a wooden arch through the wall, a stone threshold and the door standing open
-  const ring=archway(new THREE.Shape(),X,W+.16,T+.16);ring.holes.push(archway(new THREE.Path(),X,W,T));const len=H.d-rd+.14,jamb=new THREE.Mesh(new THREE.ExtrudeGeometry(ring,{depth:len,bevelEnabled:false,curveSegments:8}),A.mat(DARK));jamb.position.z=rd-.02;jamb.castShadow=true;door.add(jamb);
-  const step=new THREE.Mesh(new THREE.PlaneGeometry(W*2,len+1).rotateX(-Math.PI/2),A.roomMat('#9a927c','paving',2.4));step.position.set(X,.05,rd+len/2+.5);step.receiveShadow=true;g.add(step);
-  const O=makeKit(A,5);O.at(X-W-.04,rd-.08,1.72);O.put('wood','box',WOOD,[W*.9,T*.47,0],[W*1.8,T*.9,.09]);for(const y of[.25,.7])O.put('wood','box',DARK,[W*.9,T*y,0],[W*1.8,.12,.13]);O.done(door);
+  entrance(A,g,door,X,W,T,rd,H.d-rd+.14,'#c08a58');
+  const O=makeKit(A,5);O.at(X-W-.04,rd-.03,1.72);O.put('wood','box',WOOD,[W*.9,T*.47,0],[W*1.8,T*.9,.09]);for(const y of[.25,.7])O.put('wood','box',DARK,[W*.9,T*y,0],[W*1.8,.12,.13]);O.done(door);
   const sign=signFor(A,q.role),[sx,sy,sz]=H.sign;sign.position.set(sx,sy,H.d+sz);sign.rotation.x=.06;door.add(sign);return{g,door,levels}}
