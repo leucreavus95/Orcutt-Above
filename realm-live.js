@@ -22,7 +22,8 @@ function rlLvSync(){const s=ui.mode==='student'&&ui.sTab==='realm'?S(ui.sId):nul
 async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLLV.key!==key)return;w=RLLV.ws=new WebSocket(RUMBLE_WS+'/r/'+encodeURIComponent(room))}catch(e){if(RLLV.key===key)rlLvAgain(room,sid,key);return}
   w.onopen=()=>{const s=S(sid);if(!s)return;RLLV.look=JSON.stringify(rlLvLook(s));w.send(JSON.stringify({k:'hi',tok,look:JSON.parse(RLLV.look),...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RLLV.ping);RLLV.ping=setInterval(()=>{try{if(w.readyState===1)w.send('ping')}catch(e){}},25000)};
   w.onmessage=e=>{if(RLLV.ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
-    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(RLLV.pos)rlLvMe(...RLLV.pos);rlLvTell('all')}
+    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos)rlLvMe(...RLLV.pos);rlLvTell('all')}
+    else if(m.k==='mon')rlLvMonGot(m.l);
     else if(m.k==='in'){A.set(m.who.id,m.who);rlLvTell('in',m.who)}
     else if(m.k==='out'){A.delete(m.id);rlLvTell('out',m.id)}
     else if(m.k==='ask')rlLvSay({k:'card',to:m.id,c:rlMateMine()});else if(m.k==='card')rlMateGot(m.id,m.c);   // a classmate looks at this student's card, and the answer to our own question (realm-mate.js)
@@ -38,8 +39,18 @@ function rlLvMe(p,x,z,up,e){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV
   if(L&&!e&&L.p===p&&L.f===f){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.3)return;
     const gap=now-RLLV.sent;if(gap<RLLV_FAST)return;if(gap<RLLV_SLOW){let near=false;for(const o of RLLV.all.values()){const a=o.at;if(a&&a[1]===p&&Math.hypot(a[2]-x,a[3]-z)<RLLV_NEAR){near=true;break}}if(!near)return}}
   const r=v=>Math.round(v*100)/100,m=[p,r(x),r(z),now,r(up||0),f];if(e)m.push(e);if(rlLvSay(m)){RLLV.sent=now;RLLV.last={p,x,z,up:up||0,f}}}
+/* ---------- roaming monsters ----------
+   The same ones for everybody in the room: where each starts and walks comes from its key, the day and how often it has come back (n),
+   so no page has to be told. The server only passes on who is fighting one and which are beaten. Without a connection, or with a
+   server that doesn't know them, the student's own page keeps the same rules for itself.
+   key -> {n, by: who fights it, x, z: where, end: until when by this page's clock} */
+RLLV.mon=new Map();const RLLV_REST=2*60e3,RLLV_FIGHT=15*60e3;
+function rlLvMonGot(L){if(Array.isArray(L))for(const[k,n,by,x,z,left]of L)RLLV.mon.set(k,{n,by,x,z,end:left?Date.now()+left:0})}
+function rlLvMon(k){const o=RLLV.mon.get(k);if(!o)return{n:0,by:'',rest:false};const on=o.end>Date.now();return{n:o.n,by:on?o.by:'',mine:on&&!!o.by&&o.by===RLLV.fights,x:o.x,z:o.z,rest:on&&!o.by}}
+function rlLvMonOn(k,x,z){const o=rlLvMon(k);if(o.by||o.rest)return;RLLV.fight=k;RLLV.fights=RLLV.me||'me';RLLV.mon.set(k,{n:o.n,by:RLLV.fights,x,z,end:Date.now()+RLLV_FIGHT});rlLvSay({k:'mon',m:k,s:'on',x:Math.round(x*100)/100,z:Math.round(z*100)/100})}
+function rlLvMonEnd(won){const k=RLLV.fight,o=k&&rlLvMon(k);if(!k)return;RLLV.fight='';if(!o.by||o.mine)RLLV.mon.set(k,{n:o.n+(won?1:0),by:'',x:0,z:0,end:won?Date.now()+RLLV_REST:0});rlLvSay({k:'mon',m:k,s:won?'won':'lost'})}
 // what the 3D pages get
-const rlLvDoor={all:()=>[...RLLV.all.values()],me:rlLvMe,card:(id,shut)=>rlMateShow(id,shut),hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
+const rlLvDoor={mon:rlLvMon,day:()=>{const s=S(ui.sId);return(s?rlHmIsle(s.classId):'')+rlDay()},all:()=>[...RLLV.all.values()],me:rlLvMe,card:(id,shut)=>rlMateShow(id,shut),hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
 const _rlBridgeV=rl3dBridge;rl3dBridge=function(){RLLV.ears.clear();_rlBridgeV();rlLvRide(null);window.__rlWorld.live=rlLvDoor;window.__rlWorld.ride=rlLvRide};
 const _rlHmMountV=rlHmMount;rlHmMount=function(){if(!RLHM.wrap)RLLV.ears.clear();_rlHmMountV();if(window.__rlHome&&!window.__rlHome.ride){rlLvRide(null);window.__rlHome.live=rlLvDoor;window.__rlHome.ride=rlLvRide}};
-const _rl3dSyncV=rl3dSync;rl3dSync=function(){_rl3dSyncV();rlLvSync();if(RLLV.me&&RLLV.pos)rlLvMe(...RLLV.pos)};   // also tells the class that a battle began or ended
+const _rl3dSyncV=rl3dSync;rl3dSync=function(){_rl3dSyncV();rlLvSync();if(RLLV.fight&&!rlUI().b)rlLvMonEnd(false);if(RLLV.me&&RLLV.pos)rlLvMe(...RLLV.pos)};   // also tells the class that a battle began or ended
