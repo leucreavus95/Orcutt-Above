@@ -607,7 +607,7 @@ const way=(half,out)=>({low:.03,top:2.7,in:[half,half],out:[out,out],turn:[1.72,
 // a lookout as a model: s its size, r how wide its foot is. The floor is at 4.5.
 const LOOKOUT={any:{f:'camp-lookout',s:1.07,turn:0,r:1.15},g4:{f:'camp-lookout',s:1.07,turn:2.2,r:1.15},g7:{f:'camp-tower',s:[.62,.86,.62],turn:-1.6,r:1.3}};
 // fetched with the rest of the world, so that the first camp does not stand open while its walls load
-export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','stone','tower'].map(k=>'camp-'+k);
+export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','stone','tower','door'].map(k=>'camp-'+k);
 // every model a camp asked for, one draw call for each kind
 function models(A,K,g){const by=new Map();for(const q of K.asked)by.has(q[0])?by.get(q[0]).push(q):by.set(q[0],[q]);
   for(const[f,L]of by)A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(A.partOf(m),A.propMat(f,m),L.length),d=new A.THREE.Object3D();

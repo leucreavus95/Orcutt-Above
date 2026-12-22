@@ -6,11 +6,13 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221915';
-import {fuse} from './realm-light.js?v=202612221915';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221915';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221915';
-import {shelvesOf} from './realm-shelves.js?v=202612221915';
+import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221924';
+import {fuse} from './realm-light.js?v=202612221924';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221924';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221924';
+import {shelvesOf} from './realm-shelves.js?v=202612221924';
+// what the gate doors are dyed with, by land
+const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
@@ -206,8 +208,12 @@ export function makeCamps(A,spots){
     c.leaf=[-1,1].map((s,k)=>{const x=s*W.in[k],w=W.half-.008,p=new THREE.Group();p.position.set(x,0,gz+F);
       g.add(G(new THREE.BoxGeometry(.24,W.top+.14,F*2),dark,x+s*.12,W.top/2+.07,gz));A.solidB(...at(c,x+s*.25,gz),.5,F*2,c.rot);
       const b=W.out[k]+.12-W.in[k]-.24;if(b>.02)for(let n=Math.ceil(b/.32),i=0;i<n;i++)g.add(G(new THREE.BoxGeometry(b/n-.012,W.top+.1-(i%2)*.05,.12),wood,x+s*(.24+b/n*(i+.5)),W.top/2+.05-(i%2)*.025,gz));
-      p.add(G(new THREE.BoxGeometry(w,H,.16),wood,-s*w/2,Y,-.08));for(const y of[W.low+.5,W.top-.5])for(const z of[.022,-.182])p.add(G(new THREE.BoxGeometry(w,.2,.05),dark,-s*w/2,y,z));
-      if(s>0)p.add(G(new THREE.BoxGeometry(.1,H,.04),dark,-w,Y,.02));g.add(p);p.userData={s,w,open:W.turn[k]};return p});
+      // the leaf is a model one metre wide and high (its handle at the free side), stretched to this gateway and tinted for the land; plain boards if it is missing
+      A.prop('camp-door',m=>{if(m){const q=new THREE.Mesh(A.partOf(m),A.propMat('camp-door',m,DOOR[c.id[0]]));q.scale.set(s*w,H,1);q.position.set(-s*w/2,W.low,-.08);q.castShadow=q.receiveShadow=true;
+        p.add(q,G(new THREE.BoxGeometry(w+(s>0?.04:0),H-.06,.07),dark,-s*w/2-(s>0?.02:0),Y,-.08));return}   // the dark board inside closes the slits between the planks, and the one between the two leaves
+        p.add(G(new THREE.BoxGeometry(w,H,.16),wood,-s*w/2,Y,-.08));for(const y of[W.low+.5,W.top-.5])for(const z of[.022,-.182])p.add(G(new THREE.BoxGeometry(w,.2,.05),dark,-s*w/2,y,z));
+        if(s>0)p.add(G(new THREE.BoxGeometry(.1,H,.04),dark,-w,Y,.02));});
+      g.add(p);p.userData={s,w,open:W.turn[k]};return p});
     c.boards=new THREE.Group();c.boards.position.set(hole.x,0,hole.z);c.boards.rotation.y=hole.rot;for(const[y,t]of[[.7,.1],[1.35,-.14]]){const b=G(new THREE.BoxGeometry(3.7,.3,.14),dark,0,y,0);b.rotation.z=t;c.boards.add(b)}g.add(c.boards);
     const fp=D.packs.find(q=>q.n==='Campfire crew');c.fireAt=c.k.fire||(fp?[fp.at[0]+Math.sin(fp.face*Math.PI/180)*2.6,fp.at[1]+Math.cos(fp.face*Math.PI/180)*2.6]:[0,0]);
     c.fire=flame();c.fire.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(c.fire);A.solidC(...at(c,...c.fireAt),.5);
