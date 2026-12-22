@@ -13,6 +13,7 @@
    The match id is a random Firebase key that only the players know.        */
 import { DurableObject } from 'cloudflare:workers';
 import { Room } from './room.js';
+export { Crew } from './crew.js';   // students seeing each other in the Realm
 
 const ORIGINS = [/^https:\/\/(www\.)?orcuttabove\.com$/, /^https:\/\/leucreavus95\.github\.io$/, /^http:\/\/localhost(:\d+)?$/];
 const MAX_PLAYERS = 6;          // 4 players plus room for a reconnect
@@ -68,6 +69,8 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), origin = req.headers.get('Origin') || '';
     const m = url.pathname.match(/^\/m\/([A-Za-z0-9_-]{6,64})$/);
+    const r = url.pathname.match(/^\/r\/([A-Za-z0-9_-]{1,80})$/);
+    if (r) return ORIGINS.some(o => o.test(origin)) ? env.CREW.get(env.CREW.idFromName(r[1]), { locationHint: 'wnam' }).fetch(req) : new Response('Not allowed', { status: 403 });
     if (!m) return new Response('Orcutt Above · Recess Rumble server is running.', { headers: { 'content-type': 'text/plain' } });
     if (!ORIGINS.some(r => r.test(origin))) return new Response('Not allowed', { status: 403 });
     // keep the match on the US west coast, near the school (wnam = western North America)
