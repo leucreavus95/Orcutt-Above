@@ -24,7 +24,7 @@ function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTF
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}
 
 // the model in the colors of a region, made once; everyone of that kind shares it. The battle's lights are stronger than the world's, so the tint is darker
-const skins={},DIM={golem:.85,owl:1.15};
+const skins={},DIM={golem:.85,owl:1.15,specter:1.35};
 const skin=(name,F,reg)=>{const k=name+reg;if(!skins[k])foeSkin(THREE.Color,skins[k]=skelClone(F.scene),name,reg,DIM[name]||.9);return skins[k]};
 
 export async function makeFoe(name,reg=''){
