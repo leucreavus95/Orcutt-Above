@@ -441,12 +441,21 @@ function artDraw(cv,now){
   const Hs=s===2?238:224,frame=(f,al,fi)=>{const im=artImg(f.src),k=Hs/f.h*(1+(P.pulse||0));g.save();g.globalAlpha=al*(veil&&fi!==2?.5:1);g.translate(120-dir*7*(P.kick||0),228);g.scale(dir*k,k);g.drawImage(im,-f.ax,-f.ay);g.restore()};
   if(F3){if(veil)g.globalAlpha=.6;g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)}
   else if(P.seq)P.seq.forEach(([i,al])=>{if(al<=0)return;if(i<0)strips(img,al);else if(i>=10){const C=st.cut&&st.cut[i-10],F=FR[i-10];if(C&&C.b){const im=artImg(C.b);if(im)frame(Object.assign({},F,{src:C.b}),al,i-10);else frame(F,al,i-10)}}else frame(FR[i],al,i)});else strips(img,1);g.globalAlpha=1;
+  if(!F3&&!st.tag&&st.cast<0&&!P.seq)st.tag=artTag(buf);
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);
   if(P.ring>0){c.setTransform(sc,0,0,sc,-AX0*sc,-AY0*sc);c.save();c.translate(120,229);c.scale(1,.24);{const rg=c.createRadialGradient(0,0,0,0,0,80);rg.addColorStop(0,E.l);rg.addColorStop(.5,E.c);rg.addColorStop(1,'rgba(0,0,0,0)');c.globalAlpha=.45*P.ring;c.fillStyle=rg;c.beginPath();c.arc(0,0,80,0,7);c.fill()}c.globalAlpha=P.ring;c.strokeStyle=E.l;c.shadowColor=E.c;c.shadowBlur=14;
     const r=46+20*Math.min(1,P.ring*1.3);c.lineWidth=4.5;c.beginPath();c.arc(0,0,r,0,7);c.stroke();c.lineWidth=1.6;c.setLineDash([10,7]);c.rotate(t*2.4);c.beginPath();c.arc(0,0,r*.74,0,7);c.stroke();c.setLineDash([]);
     for(let k=0;k<8;k++){const a=k/8*6.283-t*1.6;c.beginPath();c.arc(Math.cos(a)*r*.88,Math.sin(a)*r*.88,2.6,0,7);c.fillStyle=E.l;c.fill()}c.restore();c.setTransform(1,0,0,1,0,0)}
   if(P.glow>0){c.save();c.shadowColor=E.c;c.shadowBlur=26*P.glow*sc;c.drawImage(buf,0,0);c.restore();c.globalCompositeOperation='lighter';c.globalAlpha=.22*P.glow;c.drawImage(buf,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1}
   else{if(veil)c.globalAlpha=.8+.12*Math.sin(t*3.1);c.drawImage(buf,0,0);c.globalAlpha=1}}
+/* where a painted hero's health bar goes, in units of the 240-wide sprite box: over the middle of the picture's weight,
+   on top of whatever stands there (a raised weapon off to the side doesn't push the bar up) */
+function artTag(buf){const w=140,h=Math.round(w*AH/AW),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(buf,0,0,w,h);
+  let d;try{d=g.getImageData(0,0,w,h).data}catch(e){return[120,6]}
+  const on=(x,y)=>d[(y*w+x)*4+3]>110;let m=0,sx=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(on(x,y)){m++;sx+=x}
+  if(!m)return null;const cx=Math.round(sx/m);let top=0;for(let y=0;y<h&&!top;y++){let n=0;for(let x=cx-6;x<=cx+6;x++)n+=on(x,y);if(n>=4)top=y}
+  return[sx/m*AW/w+AX0,top*AH/h+AY0]}
+function rlArtTag(cv){const F=window.RlFig3d&&RlFig3d.tag&&RlFig3d.tag(cv);if(F)return F;const s=ART_ST.get(cv);return s&&s.tag||null}
 function artLoop(){if(artRaf)return;const step=now=>{const cvs=document.querySelectorAll('.rl-artcv');if(!cvs.length){artRaf=0;if(window.RlFig3d)RlFig3d.frame(cvs,now,1);return} // the battle is over: its figures are let go
   if(document.querySelector('.rlb-u .rl-artcv')){fig3dLoad();if(window.RlFig3d)try{const b=rlUI().b;RlFig3d.frame(cvs,now,b&&b.speed||1)}catch(e){console.warn('3D champions',e)}}
   cvs.forEach(cv=>{try{artDraw(cv,now)}catch(e){}});artRaf=requestAnimationFrame(step)};artRaf=requestAnimationFrame(step)}
