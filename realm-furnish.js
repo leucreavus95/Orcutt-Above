@@ -6,7 +6,7 @@
    ================================================================ */
 const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
 /* A: {THREE, P, HOUSES, STOREY, model, scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k)} */
-import {sample,rig} from './realm-moves.js?v=202612222127';
+import {sample,rig} from './realm-moves.js?v=202612222134';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -49,12 +49,12 @@ export function makeFurnish(A){
   const ICON='<style>.rl-mi{width:20px;height:20px;flex:none}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}</style>';
   const n0=n=>n.toLocaleString('en-US'),touch=()=>document.body.classList.contains('touch');
   function draw(){ui.classList.toggle('on',D.on);document.body.classList.toggle('deco',D.on);if(!D.on)return;const dis=D.busy?'disabled':'';
-    if(D.held){const n=P.FURN[D.held.k].n;ui.innerHTML=`<div class="bar"><p class="${D.bad?'bad':''}" role="status">${D.bad||`${n}: ${touch()?'drag it where you want it.':'move the mouse, then click to set it down.'}`}</p></div><div class="acts"><button data-f="turn">Turn${touch()?'':' (R)'}</button><button class="go" data-f="put" ${D.bad?'disabled':''}>Set down</button><button data-f="away">Put away</button></div>`;return}
+    if(D.held){const n=P.FURN[D.held.k].n;ui.innerHTML=`<div class="bar"><p class="${D.bad?'bad':''}" role="status">${D.bad||`${n}: ${touch()?'drag to move':'click to place'}`}</p></div><div class="acts"><button data-f="turn">Turn${touch()?'':' (R)'}</button><button class="go" data-f="put" ${D.bad?'disabled':''}>Set down</button><button data-f="away">Put away</button></div>`;return}
     if(D.build){ui.innerHTML=`<div class="bar"><p role="status">Building your ${P.FURN[D.build.o.k].n.toLowerCase()}…</p></div>`;return}
-    const left=P.ROOM-D.L.length,w=A.wallet(),h=A.home(),was=ui.querySelector('.list'),at=was?was.scrollLeft:0;ui.innerHTML=`${ICON}<div class="bar"><p role="status">${D.note||(D.L.length?'Tap a piece in the room to move it.':'Buy a blueprint, then build it from what you gather.')} <span style="opacity:.75">${n0(w.gold)} gold</span></p><button class="go" data-f="done" ${dis}>${D.busy?'Saving…':'Done'}</button></div>
+    const left=P.ROOM-D.L.length,w=A.wallet(),h=A.home(),was=ui.querySelector('.list'),at=was?was.scrollLeft:0;ui.innerHTML=`${ICON}<div class="bar"><p role="status">${D.note||(D.L.length?'Tap a piece to move it':'Buy a blueprint to build')} <span style="opacity:.75">${n0(w.gold)} gold</span></p><button class="go" data-f="done" ${dis}>${D.busy?'Saving…':'Done'}</button></div>
     <div class="list">${Object.entries(P.FURN).map(([k,F])=>{const s=P.spare(h,k,D.L),own=P.plans(h).includes(k),lock=!own&&P.locked(w,k),can=P.canBuild(w,h,k),b=(f,t,go,off)=>`<button ${go?'class="go"':''} data-f="${f}" data-k="${k}" ${dis||off?'disabled':''}>${t}</button>`;
-      return`<div class="it"><img src="models/realm/fur-${k}.webp" alt=""><b>${F.n}</b><ul>${F.need.map(([m,n,why])=>{const r=A.res(m),g=P.got(w,m);return`<li class="${g>=n?'ok':''}" title="For ${why}. ${r.from}">${r.icon}${own?`${Math.min(g,999)} / ${n}`:n} ${r.n}</li>`}).join('')}</ul>
-      <div class="do">${s>0?b('take',`Place (${s})`,1,left<1):''}${lock?`<button disabled>Beat ${A.boss(F.boss)} first</button>`:!own?b('plan',`Blueprint, ${n0(F.gold)} gold`,0,w.gold<F.gold):can?b('make','Build',!s,left<1):A.real?b('want',h.want===k?'Stop tracking':'Track materials'):b('make','Build',0,1)}</div></div>`}).join('')}</div>`;const l=ui.querySelector('.list');if(at)l.scrollLeft=at}
+      return`<div class="it"><img src="models/realm/fur-${k}.webp" alt=""><b>${F.n}</b><ul>${F.need.map(([m,n,why])=>{const r=A.res(m),g=P.got(w,m);return`<li class="${g>=n?'ok':''}" title="For ${why}. ${r.from}">${r.icon}${own?`${Math.min(g,999)}/${n}`:n} ${r.n}</li>`}).join('')}</ul>
+      <div class="do">${s>0?b('take',`Place (${s})`,1,left<1):''}${lock?`<button disabled>Beat ${A.boss(F.boss)}</button>`:!own?b('plan',`Blueprint · ${n0(F.gold)} gold`,0,w.gold<F.gold):can?b('make','Build',!s,left<1):A.real?b('want',h.want===k?'Stop tracking':'Track'):b('make','Build',0,1)}</div></div>`}).join('')}</div>`;const l=ui.querySelector('.list');if(at)l.scrollLeft=at}
   function open(b,f){D.was=P.writeRoom(P.readRoom(b.furn));Object.assign(D,{on:true,b,f,L:P.readRoom(b.furn),held:null,g:null,bad:'',note:'',drag:null});draw()}
   function close(){built();hold(null);D.on=false;const b=D.b;D.b=null;draw();return b}
   function hold(o){if(D.g&&!o){pad.removeFromParent();D.g=null}D.held=o;D.bad='';if(o){D.g=D.b.pieces.find(g=>g.userData.o===o);D.g.add(pad);check()}}
@@ -87,7 +87,7 @@ export function makeFurnish(A){
   function away(){const o=D.held;if(!o)return;D.L.splice(D.L.indexOf(o),1);const i=D.b.pieces.findIndex(g=>g.userData.o===o);D.b.pieces.splice(i,1)[0].removeFromParent();D.note='';hold(null);draw()}
   function turnIt(){const o=D.held;if(!o)return;o.r=(o.r+1)%4;within(D.b,o);check()}
   async function buy(kind,k){if(D.busy||D.build)return;if(kind==='make'&&D.L.length>=P.ROOM)return;D.busy=true;draw();const bad=await A.step(kind,k);D.busy=false;if(!D.on)return;D.note=bad;const F=P.FURN[k];if(bad)return draw();
-    if(kind==='make')return raise(k);D.note=kind==='plan'?`The ${F.n.toLowerCase()} blueprint is yours.`:A.home().want===k?`The Realm world now counts your materials for the ${F.n.toLowerCase()}.`:'';draw()}
+    if(kind==='make')return raise(k);D.note=kind==='plan'?`The ${F.n.toLowerCase()} blueprint is yours.`:A.home().want===k?`Tracking the ${F.n.toLowerCase()} in the Realm.`:'';draw()}
   // everything is solid again and saved. If that fails the student stays here, with nothing lost
   async function done(){if(D.busy||D.build)return;if(D.held){if(D.bad)away();else put()}const t=P.writeRoom(D.L),b=D.b;if(t!==D.was){D.busy=true;draw();const bad=await A.save(t);D.busy=false;if(!D.on||D.b!==b)return;if(bad){D.note=bad;draw();return}}
     b.furn=t;solids(b,D.L);close()}
