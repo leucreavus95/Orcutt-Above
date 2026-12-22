@@ -121,28 +121,29 @@ const rlPackLeft=(p,id)=>RL_CAMPS[id].packs.map((q,i)=>i).filter(i=>!rlCampSt(p,
 
 /* ---------- building the fights ---------- */
 // two regions open at once in Acts 2 and 3; whichever the student does second is this many levels stronger
-const RL_SECOND={e:['t8',5],t:['e8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
-function rlPackUnits(q,lvUp){const L=q.lv+(lvUp||0);
-  return q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u})}
+const RL_SECOND={e:['t8',5],t:['e8',5],l:['d8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
+// key: where its strength stands in RL_HARD
+function rlPackUnits(q,lvUp,key){const L=q.lv+(lvUp||0);
+  return rlHarden(q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u}),RL_HARD[key])}
 const rlTeamUnits=p=>p.team.filter(id=>p.heroes[id]).map(id=>rlHeroUnit(p,id));
 function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||!C)return{ok:false};
   if(!p.team.length)return{ok:false,msg:'Add champions to your team first (press C).'};
   const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
-  const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),up=st.re?Math.max(0,rlTeamLv(p)-lv):rlUp(p,id[0]),burnt=how==='boom';
+  const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),up=st.re?Math.max(0,rlTeamLv(p)-lv):rlUp(p,id[0]),burnt=how==='boom',dazed=how==='dazzle';
   rlUI().node=null;
-  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p),packs.map(q=>{const U=rlPackUnits(q,up);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});return U}),{first:how==='sneak'||burnt?'a':how==='horn'?'e':null});
+  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},rlTeamUnits(p),rlHorn(packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});if(dazed)U.forEach(u=>{u.fx0=[['blind',2]]});return U})),{first:how==='sneak'||burnt||dazed?'a':how==='horn'?'e':null});
   return{ok:true}}
 const rlTeamLv=p=>p.team.length?Math.round(p.team.reduce((a,id)=>a+(p.heroes[id]?p.heroes[id].lv:1),0)/p.team.length):1;
 function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add champions to your team first.'};
   const up=z.tier!=null?Math.max(0,RL_DUNGEON_TIERS[z.tier].lv-(M.lv||6)):rlUp(p,id[0]),team=rlTeamUnits(p);team.forEach(u=>{u.hp0=z.hp[u.id]==null?1:z.hp[u.id]});
-  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlPackUnits(q,up)],{first:how==='sneak'?'a':null});
+  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlPackUnits(q,up,z.tier==null?id+'/'+room:'')],{first:how==='sneak'?'a':null});
   return{ok:true}}
 // Thornback: two roots feed him until they are cut
 const _rlEncounter=rlEncounter;
 rlEncounter=function(id,o){const enc=_rlEncounter(id,o);if(id!=='g8')return enc;const p=typeof P_==='function'?P_():null,axe=!p||rlSt(p).flags.axe;
   const w=enc.waves[1],boss=w.find(u=>u.boss);boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*1.15),atk:rlR1(boss.stats.atk*1.15)};boss.rootHeal=.05;boss.warns=1;
   const root=()=>{const u=rlMonUnit('root','wind',enc.lv);u.inert=1;if(!axe)u.stats.hp*=3;return u};
-  enc.waves[1]=[boss,root(),root()];return enc};
+  enc.waves[1]=[boss,root(),root()];return rlHardBoss(id,enc)};
 RL_MON.root={n:'Thornback’s root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
 const _crMonGet=crMonGet;
 crMonGet=function(type,el,s){if(type!=='root')return _crMonGet(type,el,s);
@@ -223,7 +224,7 @@ function rlTouch(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b|
   return{ok:false}}
 function rlOdette(p){const N=rlNext(p),st=rlSt(p);return st.main>=RL_MAIN.length?'You saved every chapter we know of. '+N.d:N.d}
 function rlFoldFight(right){const s=S(ui.sId),p=P_(),w=rlMonUnit('wolf','fire',5,{elite:true,name:'Wolf in wool'}),m=()=>rlMonUnit('wolf','wind',4);
-  rlStartBattle(s,p,{lv:5,kind:'elite',fold:1,reg:'g',title:right?'You found the wolf':'Wrong sheep! The wolf jumps first',el:'wind',loseNote:'The wolf hides among the sheep again.'},rlTeamUnits(p),[[w,m()]],{first:right?'a':'e'})}
+  rlStartBattle(s,p,{lv:5,kind:'elite',fold:1,reg:'g',title:right?'You found the wolf':'Wrong sheep! The wolf jumps first',el:'wind',loseNote:'The wolf hides among the sheep again.'},rlTeamUnits(p),[rlHarden([w,m()],RL_HARD.fold)],{first:right?'a':'e'})}
 
 /* ---------- labyrinth: what the student does inside ---------- */
 function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg:m}};
@@ -272,7 +273,7 @@ function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();
     h=`<div class="rl-say"><div class="rl-face ${w}">${rlCastSVG(w)}</div><div class="rl-words"><p class="rl-kicker">${W.n} · ${W.r}</p><p class="rl-line">${esc(t)}</p>${last&&c.ask==='first'?rlFirstHTML():last&&c.ask==='charm'?rlCharmHTML(p):last&&c.opts?`<div class="row">${c.opts.map((o,i)=>`<button class="btn${i?'':' pri'}" data-a="rlScOpt" data-v="${i}">${esc(o[0])}</button>`).join('')}</div>`:''}${more?'':`<div class="row rl-saynext"><span class="muted">${c.i+1} / ${c.talk.length}</span><button class="btn pri" data-a="rlScNext">${last?'Continue':'Next'}</button></div>`}</div></div>`;cls='low'}
   else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.item?`<p class="rl-item">${esc(c.item)}</p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-a="rlScNext">Continue</button></div>`;
   else if(c.pick)h=rlPickHTML(p,c);
-  else if(c.q)h=`<div class="rl-card"><p class="rl-kicker">The stone door asks</p><div class="q"><small>${esc(c.q.topic)}</small>${mathHTML(c.q.q)}</div><rl-pad fold k="${esc(c.q.q)}"></rl-pad><div class="choices">${c.q.choices.map((x,i)=>`<button class="choice" data-a="rlScAns" data-v="${i}"><span>${mathHTML(esc(x))}</span></button>`).join('')}</div></div>`;
+  else if(c.q)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.who||'The stone door asks')}</p><div class="q"><small>${esc(c.q.topic)}</small>${mathHTML(c.q.q)}</div><rl-pad fold k="${esc(c.q.q)}"></rl-pad><div class="choices">${c.q.choices.map((x,i)=>`<button class="choice" data-a="rlScAns" data-v="${i}"><span>${mathHTML(esc(x))}</span></button>`).join('')}</div></div>`;
   el.className='rl-scene modal '+cls;el.innerHTML=h;const b=el.querySelector('.btn.pri');if(b)setTimeout(()=>{try{b.focus({preventScroll:true})}catch(e){}},30)}
 const rlTrioCard=(id,act)=>{const F=RL_FIRST.find(x=>x[0]===id)||[id,RL_ROLE[RL_H[id].role],''],n=esc(crName(id,1)),I=`<div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false,lv:1})}</div><b>${n}</b><span class="rl-kicker">${F[1]}</span><span class="muted">${F[2]}</span>`;return act?`<button class="rl-tri" data-a="${act}" data-v="${id}">${I}<span class="btn pri">Call ${n}</span></button>`:`<div class="rl-tri">${I}</div>`};
 const rlFirstHTML=()=>`<div class="rl-trio">${RL_FIRST.map(x=>rlTrioCard(x[0],'rlFirst')).join('')}</div><p class="muted">The other two come back soon.</p>`;
@@ -322,7 +323,7 @@ rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getEleme
   if(rlIsCamp(n.id)){const Q=RL_CAMPS[n.id],st=rlCampSt(p,n.id),left=rlPackLeft(p,n.id),kind=n.t==='elite'?'Stronghold':'Monster camp',re=rlRetaken(p)===n.id;
     if(!rlCampOpen(p,n.id)&&!re)return rlPanelWrap(n,'Rest stop',`<p class="good">You cleared this camp.</p>${!rlCampHas(p,n.id)?'':three?'<p>The camp chest is still closed. Walk up to it to open it.</p>':`<button class="btn pri" data-a="rlCampChest" data-v="${n.id}">Open the camp chest${rlKeyF()}</button>`}<p class="muted">The people you freed keep the fire going. Monsters may try to take it back another day.</p>`);
     const cost=t?0:Q.cost;
-    return rlPanelWrap(n,kind,`<p>${p.clr[n.id]?'Monsters took this camp back last night.':esc(Q.goal)+'.'}</p><p class="muted">Level ${p.clr[n.id]?rlTeamLv(p):Q.packs[0].lv+rlUp(p,n.id[0])}. ${left.length} of ${Q.packs.length} packs left. ${Q.barrels?'Fire barrels stand in the yard. Kick one into a pack. ':''}${Q.tower?'A lookout watches from the horn tower. If it sees you, the whole camp comes at once.':'Come at a pack from behind and your team goes first.'}</p>${rlFoes(left.flatMap(i=>Q.packs[i].m))}
+    return rlPanelWrap(n,kind,`<p>${p.clr[n.id]?'Monsters took this camp back last night.':esc(Q.goal)+'.'}</p><p class="muted">Level ${p.clr[n.id]?rlTeamLv(p):Q.packs[0].lv+rlUp(p,n.id[0])}. ${left.length} of ${Q.packs.length} packs left. ${Q.barrels?'Fire barrels stand in the yard. Kick one into a pack. ':''}${Q.beams?'Watch lamps sweep the yard. If the light finds you, the whole camp comes at once. Walk up behind a lamp to turn it on a pack.':Q.tower?'A lookout watches from the horn tower. If it sees you, the whole camp comes at once.':'Come at a pack from behind and your team goes first.'}</p>${rlFoes(left.flatMap(i=>Q.packs[i].m))}
      ${st.paid?(three?'<p class="good">The gate is open. Walk in.</p>':`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}">${left.length?'Fight the next pack':'Open the cage'}</button>`):`<button class="btn pri" data-a="rlCampIn" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter the camp${cost?` · ${RL_ICON.energy}${cost}`:''}</button>`}<p class="muted">You pay once at the gate. If you lose, beaten packs stay beaten.</p>`)}
   if(RL_MAZE[n.id]){const M=RL_MAZE[n.id],z=rlMazeSt(p,n.id),R=rlUI(),key=rlSt(p).flags[M.key||'key']||p.clr[n.id];
     if(!key)return rlPanelWrap(n,'Labyrinth','<p>A stone door with a heavy lock.</p><p class="muted">'+(M.locked||'Captain Briar has the key, in the stronghold at Bramble Thicket.')+'</p>');
@@ -348,7 +349,7 @@ const _rl3dData=rl3dData;
 rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
   const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=(m,o)=>({id:m[0],el:m[1],svg:rl3dSvg('m'+m[0]+m[1]+(o||''),()=>rlMonSVG(m[0],m[1],o==='b',{stage:true,elite:o==='e'}))});
   const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
-    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
+    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,goal:Q.goal,who:rl3dSvg('c-'+Q.who,()=>rlCastSVG(Q.who)),open,paid:!!c.paid,done:!open,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
   const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
   d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1]},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,svg:rl3dSvg('c-'+k,()=>rlCastSVG(k))})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};

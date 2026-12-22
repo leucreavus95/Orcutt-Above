@@ -52,6 +52,9 @@ const RL_COST={battle:4,elite:6,boss:8,dungeon:6,tower:0,arena:0};
 /* ---------- levels ---------- */
 const rlMaxLv=st=>[0,20,25,30,40,50,60][st]||60;
 const rlXpNeed=lv=>40+lv*lv*12;
+// a study tome is worth 1500 XP, but never more than one level: at the start 1500 XP would be five levels at once
+const RL_TOME=1500;
+function rlUseTome(p,id){const h=p.heroes[id],xp=Math.min(RL_TOME,rlXpNeed(h.lv));return{xp,ups:rlGiveXp(p,id,xp)}}
 function rlGiveXp(p,id,xp){const h=p.heroes[id];if(!h)return 0;let ups=0;const mx=rlMaxLv(h.st);if(h.lv>=mx)return 0;h.xp+=xp;while(h.lv<mx&&h.xp>=rlXpNeed(h.lv)){h.xp-=rlXpNeed(h.lv);h.lv++;ups++}if(h.lv>=mx)h.xp=0;return ups}
 const RL_PROMO=[0,0,0,0,30,60,120];
 const rlPromoCost=st=>({ess:RL_PROMO[st+1]||0,gold:6000*st});
@@ -142,6 +145,48 @@ function rlMonUnit(type,el,lv,o){
   return{kind:'mon',id:type,el,lv,boss:!!(o&&o.boss),elite:!!(o&&o.elite),name:(o&&o.name)||RL_MON[type].n,sk,skl:[1,1,1],
     stats:{hp:Math.round(40*m[0]*g*bs),atk:rlR1(6*m[1]*g*ba),def:rlR1(4.2*m[2]*gd*(o&&o.boss?1.2:1)),spd:m[3]+Math.floor(lv/6),cr:15,cd:50,acc:Math.round(lv*.7),res:Math.round(15+lv*.5),steal:0}};
 }
+// How strong each story fight is. 1 = the monsters as rlMonUnit makes them; attack grows by the whole number, health more slowly, so
+// fights get dangerous rather than long. Set so an ordinary student who picks the skills by hand and answers every question right wins about
+// 80% of first tries (a wandering monster: 90%). A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place.
+// A place that has no number here keeps 1. Find a number with the simulator, see realm-playtest/balance/sim.js in the project files.
+const RL_HARD={
+ re:2.5,  // a camp that monsters took back: they are as high as the team there
+ 'g1/0':3.18,'g1/1':1.57,
+ 'g2/0':3.06,'g2/1':2.8,'g2/2':2.47,
+ 'g4/0':2.91,'g4/1':2.66,'g4/2':2.6,
+ 'g7/0':3.49,'g7/1':2.53,'g7/2':3.08,'g7/3':2.62,
+ 'g6/nest':3.47,'g6/guard':3.5,'g6/bridge':2.55,'g6/gate':4.16,'g6/warden':1.6,
+ 'g8':2.44,fold:2.2,
+ 'e0/0':3.98,'e0/1':3.7,'e0/2':3.74,
+ 'e1/0':3.7,'e1/1':3.53,'e1/2':2.95,
+ 'e3/0':4.71,'e3/1':3.13,'e3/2':2.84,
+ 'e7/0':2.87,'e7/1':4.74,'e7/2':3.93,'e7/3':2.81,
+ 'e6/store':3.48,'e6/guard':3.32,'e6/cast':2.84,'e6/gate':3.76,'e6/warden':1.99,
+ 'e8':2.62,
+ 't0/0':4.18,'t0/1':4.44,'t0/2':3.99,
+ 't2/0':4.21,'t2/1':3.93,'t2/2':3.14,
+ 't4/0':3.95,'t4/1':3.7,'t4/2':2.87,
+ 't7/0':3.64,'t7/1':4.81,'t7/2':2.9,'t7/3':2.68,
+ 't6/store':3.98,'t6/guard':2.6,'t6/rope':2.6,'t6/clap':2.52,'t6/gate':3.06,'t6/warden':2.02,
+ 't8':2.79,
+ 'l0/0':3.43,'l0/1':4.50,'l0/2':3.01,
+ 'l1/0':4.06,'l1/1':2.53,'l1/2':3.48,
+ 'l4/0':3.10,'l4/1':3.38,'l4/2':2.61,
+ 'l7/0':4.18,'l7/1':2.65,'l7/2':3.15,'l7/3':2.59,
+ 'l6/store':3.56,'l6/guard':3.09,'l6/blue':2.19,'l6/cut':3.08,'l6/gate':3.15,'l6/warden':2.93,
+ 'l8':2.85};
+const RL_HARD_HP=.6;
+// a golem hits with its armour, so there the skill itself grows
+function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
+// when the horn calls every pack at once, each one that comes is weaker, by how many there are
+const RL_HARD_HORN=[1,1,.68,.62,.57];
+const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
+const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
+// wandering monsters, by level: [level, strength], a straight line between two points
+const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75]];
+function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
+// a monster met on the road, and the ones that join it
+function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
 function rlEncounter(nodeId,o){
   const n=RL_N[nodeId],reg=RL_REG[n?n.reg:'a'],rnd=rlSeed(nodeId+':'+(o&&o.seed||0)),pick=a=>a[Math.floor(rnd()*a.length)];
   let lv=n&&n.lv||1,waves=[],kind=n?n.t:'battle',pool=reg.pool;
@@ -172,6 +217,8 @@ function rlAnswerFx(B,u,ok){if(!u.alive||B.status!=='go'||ok==null)return[];cons
 function rlAnswer(B,u,ok){B.streak=ok?(B.streak||0)+1:0;if(B.streak>=3){B.streak=0;B.ready=true}return ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak}
 
 function rlHeroUnit(p,id,stats){const h=p?p.heroes[id]:null,H=RL_H[id];return{kind:'hero',id,el:H.el,lv:h?h.lv:1,st:h?h.st:H.r,name:H.n,sk:H.sk,skl:h?h.sk.slice():[1,1,1],stats:stats||rlHeroStats(p,id)}}
+// a surprise is a head start, not a free round: with a full bar (100) a pack caught from behind never won
+const RL_FIRST_BAR=30;
 function rlBattle(allies,waves,opt){
   const B={side:[[],[]],waves,wave:0,turn:0,log:[],status:'go',uid:1,opt:opt||{}};
   const mk=(d,side)=>{const s=d.stats,u={...d,uid:B.uid++,side,maxHp:s.hp,hp:s.hp,atb:0,cds:[0,0,0],fx:[],alive:true,shield:0,revived:false};
@@ -184,8 +231,8 @@ function rlBattle(allies,waves,opt){
   B.side[0].forEach(u=>{if(u.hp0!=null)u.hp=Math.max(1,Math.min(u.maxHp,Math.round(u.maxHp*u.hp0)))});
   B.loadWave=()=>{B.side[1]=B.waves[B.wave].map(d=>mk(d,1));if(B.opt.enemyLeader)lead(B.side[1]);rlSetWave(B.side[0]);rlSetWave(B.side[1]);B.side[0].forEach(u=>{if(u.alive)u.atb=Math.max(u.atb,0)})};
   B.loadWave();
-  // first: the side that caught the other off guard ('a' the team, 'e' the enemies) starts with a full turn bar
-  if(B.opt.first)B.side[B.opt.first==='a'?0:1].forEach(u=>{u.atb=100});
+  // first: the side that caught the other off guard ('a' the team, 'e' the enemies) starts with part of its turn bar full
+  if(B.opt.first)B.side[B.opt.first==='a'?0:1].forEach(u=>{u.atb=Math.max(u.atb,RL_FIRST_BAR)});
   B.all=()=>B.side[0].concat(B.side[1]);
   B.find=uid=>B.all().find(u=>u.uid===uid);
   return B;
