@@ -158,6 +158,7 @@ let rlbReady=Promise.resolve();
 function rlbHold(box){const late=()=>typeof rlArtWaiting==='function'&&[...box.querySelectorAll('.rl-artcv')].some(rlArtWaiting);if(!late())return;
   const E=[...box.children].filter(el=>el.classList.contains('enter')||[...el.querySelectorAll('.rl-artcv')].some(rlArtWaiting));E.forEach(el=>el.classList.add('wait'));
   const t0=performance.now();rlbReady=new Promise(done=>{const look=()=>{if(box.isConnected&&late()){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';return setTimeout(look,40)}
+    const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&h.textContent==='Getting the fighters ready…')h.textContent='…';
     E.forEach(el=>el.classList.remove('wait'));done()};look()})}
 function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
   for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;

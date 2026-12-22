@@ -9,7 +9,7 @@
    a workbench here, which opens the crafting screen.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220337';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612220345';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -69,7 +69,7 @@ export function makeGather(A){
   const mats=()=>A.data().gather||null;
   /* ---------- the things: trees, ore rocks and plants, in one list ---------- */
   const things=[],byId=new Map();
-  const add=(list,job)=>{for(const o of list){const t={id:o.id,job,o,x:o.x,z:o.z,reg:o.reg,kind:o.kind||o.ore,s:o.s,rot:o.rot,y:o.y-(job==='chop'?.08:job==='mine'?.2:0),r:job==='pick'?.5:KIND[o.kind||o.ore].w*o.s/KIND[o.kind||o.ore].s,max:job==='pick'?3:4};t.hp=t.max;things.push(t);byId.set(t.id,t)}};
+  const add=(list,job)=>{for(const o of list){const t={id:o.id,job,o,x:o.x,z:o.z,reg:o.reg,kind:o.kind||o.ore,s:o.s,rot:o.rot,y:o.y-(job==='chop'||o.plain?.08:job==='mine'?.2:0),r:job==='pick'?.5:KIND[o.kind||o.ore].w*o.s/KIND[o.kind||o.ore].s,max:job==='pick'?3:o.plain?2:4};t.hp=t.max;things.push(t);byId.set(t.id,t)}};
   add(A.TREES,'chop');add(A.ORES,'mine');add(A.BUSHES,'pick');
   const matOf=t=>t.job==='mine'?t.o.ore:mats().reg[t.reg][t.job==='chop'?'wood':'plant'];
   const cutAt=t=>.55*clamp(t.s/4,.8,1.15);    // how high above the ground a tree is cut
@@ -177,7 +177,7 @@ export function makeGather(A){
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
   const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench'};
-  const nameOf=t=>mats().names[matOf(t)];
+  const nameOf=t=>t.o&&t.o.plain?'rock':mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit
   // the side of the model that faces the student along bearing a, for finding where the tool lands
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9;
@@ -224,7 +224,7 @@ export function makeGather(A){
   function land(t,at,good){const n=good?2:1;t.hp-=n;const wood=t.job==='chop',b=plants.get(t.id);
     chips(at,wood?WOODC[t.kind]||'#e2b574':t.job==='mine'?t.o.cut:PLANT[t.reg].leaf[1],good?12:6,good?3:2);if(wood)chips(V(t.x,t.y+t.s*.65,t.z),'#8fae5a',good?8:4,1.6,.07);
     if(b){b.kick=1;b.ka=work.sp.yaw;const have=b.has.map((h,i)=>h?i:-1).filter(i=>i>=0),keep=Math.ceil(13*Math.max(0,t.hp)/t.max),f=b.p.fruit,from=f[pk.i||0].p;have.sort((x,y)=>f[x].p.distanceTo(from)-f[y].p.distanceTo(from)).slice(0,Math.max(0,have.length-keep)).forEach(i=>fruitSet(b,i,false))}else work.kick=1;
-    const done=t.hp<=0,want=n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
+    const done=t.hp<=0,want=t.o.plain?(done?n:0):n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
     if(got.n)float(at.clone().add(V(0,t.job==='pick'?.75:.35,0)),`${good?(t.job==='pick'?'Good pick! ':'Clean hit! '):''}+${got.n} ${mats().names[k]}`);
     const full=got.n<want||got.used>=G.bag;
     if(done){down.set(t.id,Date.now());B.gathered(t.id);if(wood||t.job==='mine'){finish();if(wood)fell(t,work.W);else shatter(t,work.W)}t.hp=0;tail=wood?.8:t.job==='mine'?.8:1;stop(true)}
@@ -245,9 +245,11 @@ export function makeGather(A){
     for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
       else if(down.has(t.id)){if(d<75&&!stumps.has(t.id))stumpLoad(t);else if(d>95)stumpOff(t.id)}}
     for(const n of A.data().nodes)if(n.t==='town'&&n.seen&&A.places[n.id]&&!benches.some(b=>b.node===n.id)&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90)benchIn(n)}
-  function look(){near=null;if(!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;let bd=1.7;
+  function look(){near=null;if(!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
     for(const b of benches){const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<1.7){near=b;return}}
-    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z)-t.r;if(d<bd&&!down.has(t.id)){bd=d;near=t}}}
+    // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
+    let bs=9;for(const t of things){const dx=t.x-me.x,dz=t.z-me.z,l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id))continue;
+      const s=d+(1-(dx*Math.sin(me.yaw||0)+dz*Math.cos(me.yaw||0))/l)*1.5;if(s<bs){bs=s;near=t}}}
   const api={get on(){return!!work},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){

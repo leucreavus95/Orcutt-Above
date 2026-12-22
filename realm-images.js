@@ -338,10 +338,9 @@ const RL_ART={
                {vp:['#ffffff','#fff0b8','#ffb347','#e0461c'],hand:[118,92],support:'flameward',bySkill:[null,{shot:'art/fx-fox-ball2.webp',burst:'art/fx-fox-ball2.webp'},null]},
                {vp:['#ffffff','#fff0b8','#ffb347','#e0461c'],hand:[118,92],support:'flameward',bySkill:[null,{shot:'art/fx-fox-ball3.webp',burst:'art/fx-fox-ball3.webp'},null]}]},
 };
-// champions whose cards show their 3D model (art/3d)
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun']);
+// the picture of a champion's 3D model, standing (art/3d); stage counts from 0
+const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?3`;
 (function(){
-  const preload=()=>{if(typeof RL_CUT!=='undefined')for(const id in RL_CUT)for(const st in RL_CUT[id])for(const k in RL_CUT[id][st]){const c=RL_CUT[id][st][k];if(c.b){const i=new Image();i.src=c.b;(window.__rlPre=window.__rlPre||[]).push(i)}}for(const id in RL_ART)[...RL_ART[id].f,...(RL_ART[id].fv||[])].forEach(f=>{const i=new Image();i.decoding='async';i.src=f.src;(window.__rlPre=window.__rlPre||[]).push(i)})};preload();
   const card=(id,o,lv,E,u,pic)=>{
     const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${m[0]*200}" cy="${m[1]*220}" r="${m[2]*1.3}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
     return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,lv))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`};
@@ -351,7 +350,7 @@ const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell',
   rlHeroSVG=function(id,opt){const A=RL_ART[id];if(!A)return oldPort(id,opt);
     const o=opt||{},h=RL_H[id],E=rlBackdrop(h),lv=lvOf(id,o),s=crStage(lv),F=A.f[s],u='ra'+id+s;
     // champions with a 3D model: a picture of the model, his face on small cards (straight on, eyes on one line, heads one size) and the whole figure with full:true
-    if(RL_CARD3D.has(id))return card(id,o,lv,E,u,`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?2" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`);
+    if(RL_CARD3D.has(id))return card(id,o,lv,E,u,`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?3" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`);
     // zoom to head-to-knees, but never wider than the card, and centre the whole picture
     // (body plus any floating effects) so nothing gets cut off at the sides
     const CF=A.card||{},fl=CF.floor||208,kk=Math.min((CF.tall||186)/F.ih,188/F.w),W=F.w*kk,H=F.ih*kk,x=100-W/2,y=fl-H; // card:{floor,tall} for heroes whose weapon towers over them (Kestran's spear) // whole figure, same fit rule for every creature: feet on the card's floor, centred // one zoom per hero; every form's eyes sit on the same line
@@ -375,17 +374,17 @@ const ART_ST=new WeakMap();let artRaf=0;
 const AX0=-140,AY0=-80,AW=560,AH=330,STRIPS=72;
 const CAST_T=[0,70,260,320,480,520,950,1100,1150]; // reach in, hold, to charge, hold, to release (spell fires at 500), hold, back out, end
 function rlArtLead(id){if(art3d(id))return 460;const A=RL_ART[id];return A&&A.c&&A.c.some(x=>x&&x.length)?260:0}
-/* 3D champions (realm-fig3d.js): loaded when a battle starts. Until a model is ready, or if 3D isn't available, the
-   painted hero is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
+/* 3D champions (realm-fig3d.js): loaded when a battle starts. Until a model is ready, or if 3D isn't available, a
+   picture of the model is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
 const FIG_WIND=250;let fig3dAsked=false;
 function fig3dLoad(){if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
   import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
-// true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees the painted
-// hero turn into the 3D one. After FIG_WAIT the painted hero is shown anyway, so a bad connection can't stop a battle.
+// true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees a flat
+// picture turn into the 3D one. After FIG_WAIT the picture of his model is shown anyway, so a bad connection can't stop a battle.
 const FIG_WAIT=10000;let fig3dOff=false;
 function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(now-cv.__t0>FIG_WAIT)return false;
   const box=cv.parentNode,id=box.dataset.id,F=window.RlFig3d;if(RL_CARD3D.has(id)&&!fig3dOff&&!(F&&F.none(cv)))return !(F&&F.pic(cv));
-  const A=RL_ART[id];return !!A&&!artImg(A.f[+box.dataset.s].src)}
+  return !artImg(rlPic3d(id,+box.dataset.s))}
 // get the team's 3D models on their way as soon as the Realm is open
 let fig3dAhead='';
 function rlArtAhead(){const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].lv)+1]),k=T.join();
@@ -425,7 +424,9 @@ function artPose(st,now,speed){ // the figure's shape at this moment
 function artDraw(cv,now){
   const box=cv.parentNode,id=box.dataset.id,s=+box.dataset.s,A=RL_ART[id];if(!A)return;
   const unit0=cv.closest('.rlb-u'),veil=!!(A.fv&&unit0&&unit0.classList.contains('veiled')); // Veiled: the phased-out still pose
-  const F0=(veil?A.fv:A.f)[s],img=artImg(F0.src);if(!img)return;if(A.fv)artImg(A.fv[s].src);const FR=A.c&&A.c[s]&&A.c[s].length?A.c[s]:null;if(FR)FR.forEach(f=>artImg(f.src));
+  // painted frames are only for heroes without a 3D model, and those aren't in the game (RL_3D)
+  const D3=RL_CARD3D.has(id),F3=unit0&&window.RlFig3d&&RlFig3d.pic(cv),F0=D3?{src:rlPic3d(id,s),ax:210,ay:438,w:420,h:402,ih:462}:(veil?A.fv:A.f)[s],img=D3&&F3?null:artImg(F0.src);if(!img&&!F3)return;
+  const FR=!D3&&A.c&&A.c[s]&&A.c[s].length?A.c[s]:null;if(FR)FR.forEach(f=>artImg(f.src));
   const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(cv.clientWidth*dpr),ch=Math.round(cv.clientHeight*dpr);if(!cw||!ch)return;
   if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
   const spr=cv.closest('.rlb-spr'),unit=cv.closest('.rlb-u'),b=typeof rlUI==='function'&&rlUI().b,speed=b&&b.speed||1,dir=unit&&unit.classList.contains('e')?-1:1;
@@ -435,7 +436,6 @@ function artDraw(cv,now){
     watch(spr,'cast','cast');new MutationObserver(()=>{if(spr&&spr.dataset.sk!=null)st.sk=+spr.dataset.sk}).observe(spr,{attributes:true,attributeFilter:['data-sk']});if(spr&&spr.dataset.sk!=null)st.sk=+spr.dataset.sk;watch(unit,'hit','hit');watch(spr,'dash','dash')}
   st.dashOn=!!(spr&&spr.classList.contains('dash'));st.mode=A.pose||'seq';st.dashPose=A.dashPose;st.rel=A.release;st.cut=typeof RL_CUT!=='undefined'&&RL_CUT[id]&&RL_CUT[id][s]||null;st.frames=!!(FR&&FR.every(f=>artImg(f.src)));
   // a 3D champion plays the same moments (cast, blow, hit) with his own moves
-  const F3=unit&&window.RlFig3d&&RlFig3d.pic(cv);
   if(F3&&!STILL){if(st.cast>=0&&st.cast!==st.c3){st.c3=st.cast;RlFig3d.cast(cv,st.sk|0,.7)}
     if(st.dash>=0&&st.dash!==st.d3){st.d3=st.dash;RlFig3d.cast(cv,st.sk|0,(230+FIG_WIND)/1000)}
     if(st.hit>=0&&st.hit!==st.h3){st.h3=st.hit;RlFig3d.hit(cv)}}

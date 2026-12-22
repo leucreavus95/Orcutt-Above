@@ -54,9 +54,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220337';
-import {makeMaze} from './realm-maze.js?v=202612220337';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220337';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220345';
+import {makeMaze} from './realm-maze.js?v=202612220345';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220345';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -387,7 +387,7 @@ function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.t
 // after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
 function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
 const glbCache={};
-function modelKey(t){const m=t&&t.img&&/art\/([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
+function modelKey(t){const m=t&&t.img&&/art\/(?:3d\/)?([a-z]+-\d)\.webp/.exec(t.img);return m&&MODELS[m[1]]||null}
 // the clips start one frame late, which held the first pose for a moment each time a walk looped
 function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
 function loadModel(k,cb){let c=glbCache[k];
@@ -409,6 +409,15 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
       if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
     modelAnim(g.userData.model,'pose',1)})}
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
+/* Puts clothes on the student. models/<outfit>.glb holds one piece per slot (top, bottom, shoes), made for the student body's
+   bones. userData.hide lists the body's triangles a piece covers: they aren't drawn, so skin can't poke through. */
+function wear(o,outfit){let body;o.traverse(m=>{if(m.isSkinnedMesh)body=m});if(!body)return;const bones={};body.skeleton.bones.forEach(b=>bones[b.name]=b);
+  o.visible=false;   // nobody sees the bare body while the clothes load
+  loadModel(outfit,gl=>{o.visible=true;if(!gl)return;const off=new Set(),pieces=[];
+    gl.scene.traverse(m=>{(m.userData.hide||[]).forEach(t=>off.add(t));if(m.isSkinnedMesh)pieces.push(m)});
+    for(const p of pieces){const m=new THREE.SkinnedMesh(p.geometry,p.material);m.name=p.name;m.bind(new THREE.Skeleton(p.skeleton.bones.map(b=>bones[b.name]),p.skeleton.boneInverses),body.bindMatrix);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;body.parent.add(m)}
+    const g=body.geometry.clone(),ix=g.index.array,keep=[];for(let t=0;t<ix.length/3;t++)if(!off.has(t))keep.push(ix[t*3],ix[t*3+1],ix[t*3+2]);
+    g.setIndex(keep);body.geometry=g})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
@@ -489,11 +498,12 @@ const TREES={
   snowpine:{s:4.4,w:.45,simple:[['trunk',0],['pineS',1.4]]},
   frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]},
   /* Rocks, drawn the same way. file: the model, when kinds share one. tint: colours the whole rock.
-     ore: the metal a student can mine from it; cut: the metal's colour. */
-  stone:   {s:1.9,w:.8,simple:[['rockL',.4]]},
-  basalt:  {file:'stone',tint:'#6f5a58',s:2.2,w:.8,simple:[['rockD',.4]]},
-  bogstone:{file:'stone',tint:'#8c86a8',s:1.9,w:.8,simple:[['rockD',.4]]},
-  icestone:{file:'stone',tint:'#c4dcf4',s:2.1,w:.8,simple:[['rockL',.4]]},
+     ore: the metal a student can mine from it; cut: the metal's colour.
+     plain: an ordinary rock with only a little of its region's metal in it. */
+  stone:   {s:1.9,w:.8,plain:1,cut:'#8f8b82',simple:[['rockL',.4]]},
+  basalt:  {file:'stone',tint:'#6f5a58',s:2.2,w:.8,plain:1,ore:'iron',cut:'#7d6a68',simple:[['rockD',.4]]},
+  bogstone:{file:'stone',tint:'#8c86a8',s:1.9,w:.8,plain:1,ore:'cobalt',cut:'#7f7a96',simple:[['rockD',.4]]},
+  icestone:{file:'stone',tint:'#c4dcf4',s:2.1,w:.8,plain:1,ore:'platinum',cut:'#b5cbe0',simple:[['rockL',.4]]},
   copper:  {s:2.1,w:.8,ore:'copper',  cut:'#d9803c',simple:[['rockL',.4]]},
   iron:    {s:2.4,w:.8,ore:'iron',    cut:'#8d8f96',simple:[['rockD',.4]]},
   obsidian:{s:2.4,w:.8,ore:'obsidian',cut:'#ff7a2a',simple:[['rockD',.4]]},
@@ -504,7 +514,7 @@ const TREES={
   star:    {s:2.1,w:.8,ore:'star',    cut:'#d98cff',simple:[['rockD',.4]]},
   // the Archive's old oaks: the same tree in autumn brown
   oldoak:  {file:'tree',tint:'#d9a066',s:3.8,w:.55,simple:[['trunk',0],['canopyO',2.1]]}};
-// every rock that holds a metal: {id, ore, reg, x, y, z, s (how tall it is), rot, cut (the metal's colour)}.
+// every rock: {id, ore, reg, x, y, z, s (how tall it is), rot, cut (its colour inside)}. An ordinary one also has kind and plain.
 // WOODS are the trees and BUSHES the bushes: {id, kind (the model's name), reg, x, y, z, s, rot}.
 // The id comes from the place on the map, so it stays the same when other things are added.
 const ORES=[],WOODS=[],BUSHES=[];
@@ -552,7 +562,7 @@ function buildDecor(){
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;if(camps.clear(x,z))continue;
       const y=heightAt(x,z),s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;
-      if(ORES.some(o=>Math.hypot(o.x-x,o.z-z)<3))continue;   // room to stand around an ore rock and swing
+      if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))continue;   // room to stand around an ore rock and swing
       // keep: list a thing so it can be found by its id, taken away and put back. h: how tall it is
       const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
         GATHER.set(id,{k,t:v,x,y,z,h});list.push({id,...more,x,y,z,s:h,rot})};
@@ -560,12 +570,14 @@ function buildDecor(){
       const bush=q=>keep(BUSHES,'bush',add('bush',[x,y+.3,z,q,rot]),1.2*q,{kind:'bush',reg:r});
       // ore rocks are close to one size, so the metal sits where a pickaxe reaches
       const ore=n=>{if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.6))return;const T=TREES[n],q=.85+(s-.7)*.35;keep(ORES,n,add(n,[x,y-.12,z,q,rot]),T.s*q,{ore:T.ore,reg:r,cut:T.cut})};
-      if(r==='g'){if(k<.85)wood(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine');else if(k<.9)bush(s);else if(k<.935)add('stone',[x,y,z,s,rot]);else ore('copper')}
-      else if(r==='e'){if(k<.26)add('basalt',[x,y,z,s*1.2,rot]);else if(k<.41)ore('obsidian');else if(k<.5)ore('iron');else if(k<.8)wood('burnt');else add('lava',[x,y+.05,z,s,rot])}
-      else if(r==='t'){if(k<.5)wood('palm');else if(k<.7)add('stone',[x,y,z,s,rot]);else if(k<.8)ore('silver');else bush(s*.8)}
+      // an ordinary rock can be mined too, for a little of the region's metal
+      const rock=(n,q,metal)=>keep(ORES,n,add(n,[x,y,z,q,rot]),TREES[n].s*q,{kind:n,ore:TREES[n].ore||metal,reg:r,cut:TREES[n].cut,plain:1});
+      if(r==='g'){if(k<.85)wood(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine');else if(k<.9)bush(s);else if(k<.935)rock('stone',s,'copper');else ore('copper')}
+      else if(r==='e'){if(k<.26)rock('basalt',s*1.2);else if(k<.41)ore('obsidian');else if(k<.5)ore('iron');else if(k<.8)wood('burnt');else add('lava',[x,y+.05,z,s,rot])}
+      else if(r==='t'){if(k<.5)wood('palm');else if(k<.7)rock('stone',s,'silver');else if(k<.8)ore('silver');else bush(s*.8)}
       else if(r==='l'){if(k<.4)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.5)ore('gold');else if(k<.75)add('column',[x,y,z,s,rot]);else wood('golden')}
-      else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)add('icestone',[x,y,z,s*1.1,rot]);else if(k<.83)ore('platinum');else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
-      else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)add('bogstone',[x,y,z,s,rot]);else ore('cobalt')}
+      else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
+      else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
       else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}}
   // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
@@ -802,7 +814,7 @@ function avatarRig(key='me-'+D.me.key,svg=D.me.svg){
   return g}
 function buildMe(){
   // the student walks as themselves, and the whole team follows. If their body can't load, their portrait stands in.
-  if(me.g)scene.remove(me.g);me.g=cutout('me-'+D.me.key,D.me.svg,1.7);attachModel(me.g,'student-body',TALL*MODEL_H);me.lead=true;
+  if(me.g)scene.remove(me.g);me.g=cutout('me-'+D.me.key,D.me.svg,1.7);attachModel(me.g,'student-body',TALL*MODEL_H,o=>wear(o,'student-academy'));me.lead=true;
   scene.add(me.g);
   team.forEach(t=>scene.remove(t.g));team.length=0;
   D.me.team.forEach((t,i)=>{const g=cutout('h-'+t.id,t,1.5),mk=modelKey(t);if(mk)attachModel(g,mk,1.45);g.position.set(me.x,heightAt(me.x,me.z),me.z);scene.add(g);team.push({g,x:me.x,z:me.z,walk:i})})}
