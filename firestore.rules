@@ -147,9 +147,10 @@ service cloud.firestore {
       function isleOf(cid) { return get(/databases/$(database)/documents/classes/$(cid)).data.get('isle', cid); }
       function plotOk() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'name', 'plot', 'house', 'until', 't'])
+        return d.keys().hasOnly(['isle', 'classId', 'owner', 'sid', 'name', 'plot', 'house', 'items', 'until', 't'])
           && d.plot is string && d.plot.size() < 8 && id == d.isle + '_' + d.plot
           && (d.house == null || (d.house is string && d.house.size() < 30))
+          && (!('items' in d) || (d.items is string && d.items.size() < 800))   // the furniture inside
           && d.until is number && d.until < request.time.toMillis() + 57 * 86400000;   // 8 weeks ahead at most
       }
       function mineNew() {

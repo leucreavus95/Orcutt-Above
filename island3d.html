@@ -41,13 +41,14 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612221004';
-import * as P from './realm-plots.js?v=202612221004';
-import {makeStudent} from './student3d.js?v=202612221004';
-import {campMats} from './realm-campart.js?v=202612221004';
-import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612221004';
-import {makeFriends} from './realm-friends.js?v=202612221004';
-import {makeSim,NAMES} from './island-sim.js?v=202612221004';
+import * as I from './realm-island.js?v=202612221012';
+import * as P from './realm-plots.js?v=202612221012';
+import {makeStudent} from './student3d.js?v=202612221012';
+import {campMats} from './realm-campart.js?v=202612221012';
+import {makeCrowd,emotePose,nameTag} from './realm-crowd.js?v=202612221012';
+import {makeFriends} from './realm-friends.js?v=202612221012';
+import {makeFurnish} from './realm-furnish.js?v=202612221012';
+import {makeSim,NAMES} from './island-sim.js?v=202612221012';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -111,14 +112,14 @@ const BODY=.45;   // how wide the student is
 
 /* ---------- who owns what. In the test, simulated classmates already have some of the plots ---------- */
 const r0=seed('island-owners'),owner=new Map(),built=[{p:I.STOREHOUSE,k:I.STOREHOUSE.house}];
-if(D0)for(const q of D0.plots){const p=I.PLOTS.find(x=>x.id===q.id);if(!p)continue;owner.set(p.id,q.mine?'You':q.name);if(P.HOMES[q.house])built.push({p,k:q.house})}
+if(D0)for(const q of D0.plots){const p=I.PLOTS.find(x=>x.id===q.id);if(!p)continue;owner.set(p.id,q.mine?'You':q.name);if(P.HOMES[q.house])built.push({p,k:q.house,items:q.items})}
 else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter(p=>p.k===k)])),take=k=>free[k].splice(r0()*free[k].length|0,1)[0];
   let n=0;for(const[k,c,houses,empty]of[['small',16,['bld-g-shop','bld-g-smithy','bld-g-healer','bld-g-bakery'],4],['medium',9,['bld-g-inn','bld-g-healer','bld-g-smithy'],2],['large',5,['bld-g-hall','bld-g-inn'],1]])
     for(let i=0;i<c;i++){const p=take(k);owner.set(p.id,NAMES[n++]);if(i>=empty)built.push({p,k:houses[i%houses.length]})}}
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221004');
+const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612221012');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -204,12 +205,12 @@ for(const b of built)waits.push(stand(b));
 const showFloor=(b,n)=>b.levels&&b.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n});
 // a room is made when the student comes near and drawn only close by; the house they are in opens up
 function stepHomes(){let now=null;for(const b of built){if(!b.h)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28){if(b.room)b.room.visible=false;continue}
-    if(!b.room){const r=buildRoom(KIT,b.q);b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g);b.shell.add(r.door)}b.room.visible=true;if(inRoom(b.q,me.x,me.z,b===indoors?.5:-.1))now=b}
+    if(!b.room){const r=buildRoom(KIT,b.q);b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g);b.shell.add(r.door)}b.room.visible=true;furnish.dress(b,b.items||'');if(inRoom(b.q,me.x,me.z,b===indoors?.5:-.1))now=b}
   if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
   me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
 // shows a plot as it is now: its owner's sign, lawn or bare earth, and the house (null for none)
-function showPlot(p,k){const i=built.findIndex(b=>b.p===p);if(i>=0&&built[i].k!==k){const b=built[i];built.splice(i,1);if(b.h)scene.remove(b.h);(b.solids||[]).forEach(dropSolid);if(indoors===b){indoors=null;me.fl=0}}
-  if(k&&!built.some(b=>b.p===p)){const b={p,k};measure(b);built.push(b);stand(b);
+function showPlot(p,k,items=''){const i=built.findIndex(b=>b.p===p);if(i>=0&&built[i].k!==k){const b=built[i];built.splice(i,1);if(b.h)scene.remove(b.h);(b.solids||[]).forEach(dropSolid);furnish.clear(b);if(indoors===b){indoors=null;me.fl=0}}
+  if(k&&!built.some(b=>b.p===p)){const b={p,k,items};measure(b);built.push(b);stand(b);
     if(I.plotGap(p,me.x,me.z)<.5)[me.x,me.z]=p.gate}   // a house needs its ground: anyone standing there steps out to the sign
   paintSign(I.PLOTS.indexOf(p));const r=Math.max(p.w,p.d)/2+4;paintGround(p.x-r,p.z-r,p.x+r,p.z+r);miniBase()}
 
@@ -238,8 +239,8 @@ const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.roo
 me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
 function emote(e){me.em=e;me.emT=0;if(friends)real.live.me('i',me.x,me.z,me.fl,e);else if(e==='wave')sim.waved()}
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
-addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}keys[e.code]=true;if(e.code==='Digit1')emote('wave');if(e.code==='Digit2')emote('cheer');if(e.code==='KeyF')use()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-renderer.domElement.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX};document.activeElement?.blur?.()});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
+addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(e.code==='Digit1')emote('wave');if(e.code==='Digit2')emote('cheer');if(e.code==='KeyF')use()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+renderer.domElement.addEventListener('pointerdown',e=>{document.activeElement?.blur?.();if(!furnish.down(e))drag={id:e.pointerId,x:e.clientX}});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 const stick={x:0,y:0,id:null},SE=$('stick');SE.onpointerdown=e=>{stick.id=e.pointerId;SE.setPointerCapture(e.pointerId);SE.onpointermove(e)};SE.onpointermove=e=>{if(e.pointerId!==stick.id)return;const r=SE.getBoundingClientRect();let x=(e.clientX-r.left-60)/50,y=(e.clientY-r.top-60)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;SE.firstElementChild.style.transform=`translate(${x*42}px,${y*42}px)`};SE.onpointerup=SE.onpointercancel=()=>{stick.id=null;stick.x=stick.y=0;SE.firstElementChild.style.transform=''};
 $('wave').onclick=()=>emote('wave');$('cheer').onclick=()=>emote('cheer');$('outfit')&&($('outfit').onclick=()=>{me.n++;setLook()});
 let msgT=0;function say(t){$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),4200)}
@@ -258,29 +259,33 @@ const head=(t,s)=>`<div class="top"><div><h2>${t}</h2><p>${s}</p></div><button d
 const house=(k,p,kept)=>{const H=P.HOMES[k],big=H.floors>p.fits;return`<button data-do="${kept?'back':'build'}" data-k="${k}" ${big||!kept&&purse.gold<H.gold?'disabled':''}>${H.n}<small>${big?'Too big for this plot':kept?'Put it on this plot':`${gold(H.gold)} gold, ${H.floors===1?'1 floor':H.floors+' floors'}`}</small></button>`};
 function draw(){const p=myPlot(),now=today();let h='';
   if(page==='buy'){const q=near;if(!q)return shut();
-    h=head(I.address(q),`${q.n}, for sale`)+`<p><b>${gold(q.gold)} gold</b> to buy. The first week of upkeep is included.<br><b>${gold(q.tax)} gold</b> upkeep every week after that.</p><p>A house here can have ${q.fits===1?'1 floor':`up to ${q.fits} floors`}.</p>${p?`<p class="warn">You can have one plot. If you buy this one, you give up ${I.address(p)} and get half its price back, ${gold(P.moveBack(p))} gold.${home.house?' Your house goes to the storehouse until you put it up again.':''}</p>`:''}<button class="go" data-do="buy" ${purse.gold<q.gold-P.moveBack(p)?'disabled':''}>${purse.gold<q.gold-P.moveBack(p)?'Not enough gold':p?'Buy and move here':'Buy this plot'}</button>`}
+    h=head(I.address(q),`${q.n}, for sale`)+`<p><b>${gold(q.gold)} gold</b> to buy. The first week of upkeep is included.<br><b>${gold(q.tax)} gold</b> upkeep every week after that.</p><p>A house here can have ${q.fits===1?'1 floor':`up to ${q.fits} floors`}.</p>${p?`<p class="warn">You can have one plot. If you buy this one, you give up ${I.address(p)} and get half its price back, ${gold(P.moveBack(p))} gold.${home.house?' Your house goes to the storehouse until you put it up again, and your furniture back into your box.':''}</p>`:''}<button class="go" data-do="buy" ${purse.gold<q.gold-P.moveBack(p)?'disabled':''}>${purse.gold<q.gold-P.moveBack(p)?'Not enough gold':p?'Buy and move here':'Buy this plot'}</button>`}
   else if(page==='store')h=head('Storehouse','Everything from a plot you no longer have waits here. It costs nothing and is never thrown away.')+(home.store.length?`<div class="homes">${home.store.map(k=>p?house(k,p,1):`<button disabled>${P.HOMES[k].n}<small>Buy a plot to put it up again</small></button>`).join('')}</div>`:'<p>You have nothing in storage.</p>');
   else if(!p)h=head('My plot','You have no plot yet.')+`<p>Walk to a For Sale sign and press F.</p>${home.store.length?`<p>In the storehouse: ${home.store.map(k=>P.HOMES[k].n).join(', ')}.</p>`:''}`;
   else{const u=P.upkeep(home,now,breaks),max=P.canPay(home,now,breaks);weeks=clamp(weeks,1,Math.max(1,max));const cost=weeks*p.tax;
     h=head(I.address(p),`${p.n}, upkeep ${gold(p.tax)} gold a week`)+(onBreak()?'<p>It’s a school break, so upkeep is paused. Your paid weeks don’t run down.</p>':u.late?`<p class="warn">You owe ${wk(u.owed)} of upkeep. Pay by ${day(u.vacant)}, or the plot goes back up for sale and your things move to the storehouse.</p>`:`<p>Paid until <b>${day(u.ends)}</b>.</p>`)
     +`<h3>Pay upkeep</h3>${max?`<div class="row" style="align-items:center"><button data-do="less" aria-label="One week less" ${weeks<2?'disabled':''}>−</button><b>${wk(weeks)}</b><button data-do="more" aria-label="One week more" ${weeks>=max?'disabled':''}>+</button><button class="go" data-do="pay" ${purse.gold<cost?'disabled':''}>Pay ${gold(cost)} gold</button></div>`:`<p>You are paid ${P.AHEAD} weeks ahead, which is the most you can pay.</p>`}
-    <h3>${home.house?`Your house: ${P.HOMES[home.house].n}`:'Put up a house'}</h3>${home.store.length?`<p>From the storehouse, free:</p><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div><p>New:</p>`:home.house?'<p>Want a different one? The house you have now goes to the storehouse.</p>':''}<div class="homes">${Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)).map(k=>house(k,p)).join('')}</div>`}
+    ${home.house?'<p>Go inside your house and press Decorate to add furniture.</p>':''}<h3>${home.house?`Your house: ${P.HOMES[home.house].n}`:'Put up a house'}</h3>${home.store.length?`<p>From the storehouse, free:</p><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div><p>New:</p>`:home.house?'<p>Want a different one? The house you have now goes to the storehouse, and its furniture back into your box.</p>':''}<div class="homes">${Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)).map(k=>house(k,p)).join('')}</div>`}
   $('box').innerHTML=h}
 // one step: the site saves it on the real island, the test island just does it. here(): the pretend version, '' or why not. done: what to say
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
   saving=true;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
+/* ---------- furniture (realm-furnish.js) ---------- */
+const furnish=makeFurnish({THREE,P,HOUSES,STOREY,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,purse:()=>purse.gold,home:()=>home,
+  async buy(k){if(!real)return P.buyFurn(purse,home,k);saving=true;const bad=await real.step('furn',k);saving=false;pull(real.data());info();return bad},
+  async save(t){const b=indoors;let bad='';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
 const DO={shut,less(){weeks--},more(){weeks++},
   buy(){const q=near,was=myPlot();return act('buy',q.id,()=>{const why=P.buyPlot(purse,home,q,today(),breaks,was);if(why)return why;if(was){owner.delete(was.id);showPlot(was,null)}owner.set(q.id,'You');showPlot(q,null);page='mine';weeks=1},`${I.address(q)} is yours!`)},
   async pay(){const n=weeks;await act('pay',n,()=>P.payUpkeep(purse,home,myPlot(),n,today(),breaks),`You paid ${wk(n)} of upkeep.`);weeks=1},
   build(k){return act('build',k,()=>{const why=P.buyHouse(purse,home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up!`)},
   back(k){return act('back',k,()=>{const why=P.fromStore(home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up again!`)}};
 // the real island as the site knows it now: whatever changed is shown at once, a classmate's new house too
-function pull(d){purse={gold:d.gold};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null]]));
-  for(const p of I.PLOTS){const[who,k]=now.get(p.id)||[],b=built.find(b=>b.p===p);if(who===owner.get(p.id)&&(k||null)===(b?b.k:null))continue;if(who)owner.set(p.id,who);else owner.delete(p.id);showPlot(p,k||null)}
+function pull(d){purse={gold:d.gold};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
+  for(const p of I.PLOTS){const[who,k,items]=now.get(p.id)||[],b=built.find(b=>b.p===p);if(who===owner.get(p.id)&&(k||null)===(b?b.k:null)){if(b&&!(furnish.on&&b===indoors))b.items=items||'';continue}if(who)owner.set(p.id,who);else owner.delete(p.id);showPlot(p,k||null,items)}
   if(d.news)say(d.news)}
 if(real)window.__islUpdate=d=>{if(saving)return;pull(d);if(page)draw();info()};
 $('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;if(saving&&b.dataset.do!=='shut')return;const w=DO[b.dataset.do](b.dataset.k);if(page)draw();info();w?.then?.(()=>{if(page)draw();info()})};
-function use(){if(near===FERRY)real.leave();else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
+function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===FERRY)real.leave();else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
 $('use').onclick=use;$('leave').onclick=()=>real.leave();$('myplot').onclick=()=>open('mine');
 if(!real)$('skip').onclick=()=>{ahead+=P.WEEK;const c=collect(),u=P.upkeep(home,today(),breaks);info();
   say(`${day(today())}. `+(c.mine?`Two weeks went unpaid, so ${I.address(plotOf(c.mine))} is for sale again. Your things are in the storehouse.`:onBreak()?'School break, so no upkeep was due.':home.plot&&u.late?`You owe ${wk(u.owed)} of upkeep.`:home.plot?`Your upkeep is paid until ${day(u.ends)}.`:'')+(c.free.length?` ${c.free.join(' and ')} ${c.free.length>1?'are':'is'} for sale again.`:''))};
@@ -290,8 +295,9 @@ let fpsNow='';
 function info(){const p=myPlot(),u=p&&P.upkeep(home,today(),breaks);$('who').textContent=`${gold(purse.gold)} gold`;
   $('info').innerHTML=`${day(today())}${onBreak()?', school break':''}<br>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}${real?'':'<br>'+fpsNow}`}
 const FERRY={n:'Ferry',gate:[I.DOCK.x,I.DOCK.z1-2]};   // at the end of the landing, the way back to the Realm
-function offer(){let b=null,m=2.6;if(!indoors)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;me.tag.visible=!b&&!indoors;   // it would stand in front of the sign
-  const t=b?(b===SH?'Open the storehouse':b===FERRY?'Take the ferry back':b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
+const ROOMY={n:'Room'};   // the student's own house, while they are inside and not on the stairs
+function offer(){let b=null,m=2.6;if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!indoors)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;me.tag.visible=!b&&!indoors;   // it would stand in front of the sign
+  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===FERRY?'Take the ferry back':b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
   if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
 /* ---------- the class ---------- */
@@ -308,9 +314,9 @@ miniBase();
 function drawMini(){MC.drawImage(MB,0,0);MC.fillStyle='#ff5a4a';for(const o of crowd.all.values())if(o.ready){MC.beginPath();MC.arc(mm(o.x),mm(o.z),3,0,7);MC.fill()}MC.save();MC.translate(mm(me.x),mm(me.z));MC.rotate(-camYaw);MC.fillStyle='#fff';MC.strokeStyle='#000';MC.lineWidth=2;MC.beginPath();MC.moveTo(0,-9);MC.lineTo(6,6);MC.lineTo(-6,6);MC.closePath();MC.stroke();MC.fill();MC.restore()}
 
 /* ---------- every frame ---------- */
-const T3=new THREE.Vector3();let last=performance.now(),fpsN=0,fpsT=last,lowest=0,miniT=0;
+const T3=new THREE.Vector3(),DP=new THREE.Vector3(),DL=new THREE.Vector3();let last=performance.now(),fpsN=0,fpsT=last,lowest=0,miniT=0;
 function step(dt,now){
-  let ix=(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=(down('up')?1:0)-(down('down')?1:0)-stick.y;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
+  const deco=furnish.on;let ix=deco?0:(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=deco?0:(down('up')?1:0)-(down('down')?1:0)-stick.y;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=run?7:4.55,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),k=1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
@@ -321,8 +327,9 @@ function step(dt,now){
   const g=spd<.45?'idle':spd<5.6?'walk':'run';if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;const a=mine.clips[g];a.reset().play();cur.crossFadeTo(a,.22,false);cur=a}
   cur.timeScale=me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.6):1;mine.mixer.update(dt);
   if(me.em){me.emT+=dt;if(me.emT>2.4)me.em=null;else emotePose(mine.bones,me.em,me.emT,Math.min(1,me.emT/.2,(2.4-me.emT)/.25),me.yaw)}
-  const tall=camera.aspect<1,cd=indoors?(tall?9.5:7):11,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,e=1-Math.pow(.002,dt);camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z);
-  camera.updateMatrixWorld();SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
+  const tall=camera.aspect<1,cd=indoors?(tall?9.5:7):11,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
+  if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;
+  camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
   if(friends)friends.step(dt,now,me,me.fl);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
@@ -330,5 +337,5 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/10
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
 camera.position.set(0,8,110);await Promise.all(waits);swap();$('load').classList.add('off');setCount(real?0:30);info();if(D0&&D0.news)say(D0.news);requestAnimationFrame(n=>{last=n;frame(n)});
-window.__isl={me,get purse(){return purse},get home(){return home},real,mates,breaks,use,showPlot,SEE,I,P,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,stepHomes,HOUSES,get indoors(){return indoors},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__isl={furnish,STOREY,me,get purse(){return purse},get home(){return home},real,mates,breaks,use,showPlot,SEE,I,P,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,stepHomes,HOUSES,get indoors(){return indoors},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script></body></html>
