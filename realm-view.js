@@ -4,7 +4,8 @@
    facing them. This file holds the camera, everybody's place on the floor, which way each fighter faces, and how he runs.
    The arena pictures (art/bh-<kind>.webp, and -p for an upright phone) are drawn with exactly the camera below.
    Rules for every fighter: he runs straight at his target and straight home, never sideways, no faster than his feet can follow;
-   a skill is aimed at its target; a skill for the whole team faces the middle of the row and strikes everyone at once.
+   he looks where he goes and is already facing his
+   target when he arrives, so he never turns or slides on the spot before the blow; a skill is aimed at its target; a skill for the whole team faces the middle of the row and strikes everyone at once.
    A new fighter gets a line in BH_RUN. Loaded before realm-arenafx.js.
    ================================================================ */
 const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5,44],at:[0,2,-4],fov:38,asp:9/16},
@@ -47,6 +48,7 @@ function bhFloor(X,Y){const C=bhTall()?BH.tall:BH.wide,S=bhStage(),[,cy,cz]=C.po
 const BH_SPIN=11;   // radians a second
 window.bhDir=F=>{const uid=F.unit.id.slice(4),A=BH_AZ[uid]||{side:F.side<0,turn:bhHome(F.side<0),x:0,z:0,t:0},C=bhTall()?BH.tall:BH.wide,now=performance.now(),dt=Math.min(.1,(now-A.t)/1000)*vSp();A.t=now;
   if(F.move)A.hold=0;else if(!(A.hold>now)&&!A.way&&!F.dead)A.want=bhHome(A.side);
+  if(A.way&&A.way.c)A.want=bhAlong(A.way,bhPart(A.way,now));
   if(!F.dead){const o=bhWrap(A.want-A.turn),s=BH_SPIN*dt*Math.min(1,.25+Math.abs(o)*2);A.turn+=Math.abs(o)<=s?o:Math.sign(o)*s}
   let x=A.x,z=A.z;const W=A.way;if(W){[x,z]=bhWay(W,now)}
   const ez=C.pos[2]+BH_EYE.z,ex=BH_EYE.x-x,r=Math.hypot(ex,ez-z),cx=ex/r,cz=(ez-z)/r,el=Math.atan2(C.pos[1]+BH_EYE.y-BH.floor,r),[hx,hz]=bhVec(A.turn);
@@ -63,26 +65,31 @@ function bhAim(d,a,p){const o=bhSee(...p),v=(x,z)=>{const q=bhSee(p[0]+x*.3,p[1]
 function bhMiddle(T){const Q=[...new Set(T)].map(fxSpot).filter(Boolean);if(!Q.length)return null;const P=Q.map(q=>bhFloor(q.x,q.y)),X=P.map(p=>p[0]),x=(Math.min(...X)+Math.max(...X))/2,z=P.reduce((s,p)=>s+p[1],0)/P.length,o=bhSee(x,z),h=o.k*BH.man;
   return{x:o.x,y:o.y,h,w:h,mid:o.y-h*.55,m:h/1.3,uid:Q[0].uid}}
 // in front of his target when he comes from the viewer's side, behind it when he comes from the far side
-const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.style.transition=`z-index ${s/vSp()}s linear`;unit.style.zIndex=(t?+getComputedStyle(t).zIndex||60:60)+(unit.classList.contains('e')?-1:1)};
+const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.style.transition=`z-index ${s/vSp()}s linear`;unit.style.zIndex=(t?+getComputedStyle(t).zIndex||60:60)+(unit.classList.contains('e')?-1:2)};
 /* ---------- running ----------
    run: metres a second. gait: how fast his own run moves over the ground when it plays at normal speed; it plays faster or slower so that the
    feet match (nothing for those who float or hop). 'm:' in front of a name means only the monster, when a champion has the same name. */
 const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],imp:[3.3],thun:[2.9,2.6],beav:[2.55,1.75],crab:[2.5,1.67],lynx:[2.9,2],glass:[2.4,1.79],phx:[2.5,1.73],'m:crab':[2.4,1.48],inkling:[2.8,1.35],papergolem:[2.6,1.42],any:[3.4,2.9]};
 // he gathers speed and slows down; the way he has gone after a part k of the time
 const bhPace=k=>{const a=.14;k=Math.min(1,Math.max(0,k));return k<a?k*k/(2*a*(1-a)):k>1-a?1-(1-k)*(1-k)/(2*a*(1-a)):(k-a/2)/(1-a)};
-const bhWay=(W,now)=>{let k=Math.min(1,Math.max(0,(now-W.t0)/W.ms));if(W.pace)k=bhPace(k);return[W.p[0]+(W.q[0]-W.p[0])*k,W.p[1]+(W.q[1]-W.p[1])*k]};
-// run in a straight line from floor place p to q, looking where he goes. Gives the time in seconds, and a promise for the arrival
-function bhRun(u,p,q,loop='run'){const uid=u.uid,A=BH_AZ[uid],F=RlFig3d,unit=document.getElementById('rlu-'+uid),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),home=bhSee(A.x,A.z),big=u.boss?1.5:u.elite?1.12:1,
-  [v,gait]=u.kind!=='hero'&&BH_RUN['m:'+u.id]||BH_RUN[u.id]||BH_RUN.any,dist=Math.hypot(q[0]-p[0],q[1]-p[1])/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),a=bhAngle(p,q),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
+// c: his way bends a little, towards this point first (bhBend). bhOn: the place after a part k of the way; bhAlong: which way he goes there
+const bhOn=({p,q,c},k)=>[0,1].map(i=>c?(1-k)*(1-k)*p[i]+2*k*(1-k)*c[i]+k*k*q[i]:p[i]+(q[i]-p[i])*k);
+const bhAlong=({p,q,c},k)=>c?bhAngle([0,0],[0,1].map(i=>(1-k)*(c[i]-p[i])+k*(q[i]-c[i]))):bhAngle(p,q);
+const bhPart=(W,now)=>{const k=Math.min(1,Math.max(0,(now-W.t0)/W.ms));return W.pace?bhPace(k):k},bhWay=(W,now)=>bhOn(W,bhPart(W,now));
+// the way from p to q on which he arrives looking along `face`
+const bhBend=(p,q,face)=>{const[x,z]=bhVec(face),l=Math.hypot(q[0]-p[0],q[1]-p[1])*.34;return Math.abs(bhWrap(bhAngle(p,q)-face))<.02?null:[q[0]-x*l,q[1]-z*l]};
+// run from floor place p to q, looking where he goes; face: which way he looks when he arrives (without it, a straight line). Gives the time in seconds, and a promise for the arrival
+function bhRun(u,p,q,loop='run',face=null){const uid=u.uid,A=BH_AZ[uid],F=RlFig3d,unit=document.getElementById('rlu-'+uid),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),home=bhSee(A.x,A.z),big=u.boss?1.5:u.elite?1.12:1,
+  [v,gait]=u.kind!=='hero'&&BH_RUN['m:'+u.id]||BH_RUN[u.id]||BH_RUN.any,dist=Math.hypot(q[0]-p[0],q[1]-p[1])/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),W={p,q,c:face==null?null:bhBend(p,q,face)},a=bhAlong(W,0),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
   A.want=a;F.loop(uid,loop,gait?Math.max(.8,Math.min(1.6,dist/s/gait)):1);
-  const N=20,K=Array.from({length:N+1},(_,i)=>{const e=bhPace(i/N),o=bhSee(p[0]+(q[0]-p[0])*e,p[1]+(q[1]-p[1])*e);return{transform:`translate(${(o.x-home.x).toFixed(1)}px,${(o.y-home.y).toFixed(1)}px) scale(${(o.k/home.k).toFixed(3)})`}});
-  A.way={p,q,t0:performance.now()+turn*1000/sp,ms:s*1000/sp,pace:1};if(A.x!==q[0]||A.z!==q[1])bhWatch(q,u.side,s*1000+3500,1,uid);else bhWatch(null);const old=A.runs||[];
+  const N=20,K=Array.from({length:N+1},(_,i)=>{const e=bhPace(i/N),o=bhSee(...bhOn(W,e));return{transform:`translate(${(o.x-home.x).toFixed(1)}px,${(o.y-home.y).toFixed(1)}px) scale(${(o.k/home.k).toFixed(3)})`}});
+  A.way={...W,t0:performance.now()+turn*1000/sp,ms:s*1000/sp,pace:1};if(A.x!==q[0]||A.z!==q[1])bhWatch(q,u.side,s*1000+3500,1,uid);else bhWatch(null);const old=A.runs||[];
   A.runs=[spr,shadow].map(x=>{x.style.transformOrigin=x===spr?'50% 100%':'50% 50%';return x.animate(K,{duration:s*1000/sp,delay:turn*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
   return{time:s+turn,done:rlbDelay((s+turn)*1000)}}
 // he is home: everything as it was
 function bhRest(uid){const A=BH_AZ[uid];(A.runs||[]).forEach(r=>r.cancel());A.runs=A.way=null;const unit=document.getElementById('rlu-'+uid);if(unit)for(const x of unit.querySelectorAll('.rlb-spr,.rlb-shadow'))x.style.transformOrigin=''}
 // from which angle he strikes: straight from where he stands, but never so exactly in line with the viewer that one hides the other
-function bhStrike(u,p,t,least=.5){const h=bhHome(u.side);let o=bhWrap(bhAngle(p,t)-h);if(Math.abs(o)<least){const mid=(u.side?-1:1)*(t[0]<0?-1:1);o=least*(Math.abs(o)>.12?Math.sign(o):mid)}return h+o}
+function bhStrike(u,p,t,least=.3){const h=bhHome(u.side);let o=bhWrap(bhAngle(p,t)-h);if(Math.abs(o)<least){const mid=(u.side?-1:1)*(t[0]<0?-1:1);o=least*(Math.abs(o)>.12?Math.sign(o):mid)}return h+o}
 // before a skill he turns to his target; to the middle of the row when it is for all of them
 function bhTurn(u,e){const A=BH_AZ[u.uid],T=[...new Set(e.t)];if(!A)return;const foe=T.length&&T.every(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),q=foe&&!A.way&&(T.length>1?bhMiddle(T):fxSpot(T[0]));
   if(q){const t=bhFloor(q.x,q.y);bhWatch([t[0]*.5,(t[1]+A.z)/2],u.side,1900,.4);const a=bhAngle([A.x,A.z],t);bhFace(u.uid,a);bhAim(fxDir(u),a,t)}else bhAim(fxDir(u),bhHome(u.side),[A.x,A.z])}
@@ -109,8 +116,8 @@ function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.
   for(const el of box.children){const A=BH_AZ[el.id.slice(4)];if(!A)continue;const p=A.way?bhWay(A.way,now):[A.x,A.z],h=bhSee(A.x,A.z),b=A.way?bhSee(...p):h,l=bhSee(...p,1),s=l.k/b.k;
     A.cam=[s,l.x-h.x-s*(b.x-h.x),l.y-h.y-s*(b.y-h.y),h.x,h.y];el.style.scale=s.toFixed(4);el.style.translate=`${A.cam[1].toFixed(2)}px ${A.cam[2].toFixed(2)}px`}
   // the effects are flat pictures at the place of whoever runs, or else where the camera looks (E.gx, E.gz)
-  const g=bhSee(E.gx,E.gz),l=bhSee(E.gx,E.gz,1),s=l.k/g.k,m=`matrix(${s.toFixed(4)},0,0,${s.toFixed(4)},${(l.x-s*g.x).toFixed(2)},${(l.y-s*g.y).toFixed(2)})`;
-  for(const c of[document.getElementById('rlb-vfx'),typeof fxFloorCv!=='undefined'&&fxFloorCv])if(c){c.style.transformOrigin='0 0';c.style.transform=m}
+  const g=bhSee(E.gx,E.gz),l=bhSee(E.gx,E.gz,1),s=l.k/g.k,m=(E.m=[s,l.x-s*g.x,l.y-s*g.y])&&`matrix(${s.toFixed(4)},0,0,${s.toFixed(4)},${(l.x-s*g.x).toFixed(2)},${(l.y-s*g.y).toFixed(2)})`;
+  for(const c of[document.getElementById('rlb-vfx'),typeof fxFloorCv!=='undefined'&&fxFloorCv,typeof fxHitCv!=='undefined'&&fxHitCv])if(c){c.style.transformOrigin='0 0';c.style.transform=m}
   if(typeof bhDepth==='function')bhDepth(now)}
 // a box on the screen (from the stage's corner) that belongs to a fighter -> the same box for the resting camera
 function bhHere(uid,r){const A=BH_AZ[uid],C=A&&A.cam;if(!C||bhStill())return r;const[s,tx,ty,hx,hy]=C;return{x:hx+(r.x-hx-tx)/s,y:hy+(r.y-hy-ty)/s,w:r.w/s,h:r.h/s}}
