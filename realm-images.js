@@ -379,7 +379,18 @@ function rlArtLead(id){if(art3d(id))return 460;const A=RL_ART[id];return A&&A.c&
    painted hero is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
 const FIG_WIND=250;let fig3dAsked=false;
 function fig3dLoad(){if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
-  import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>console.warn('3D champions unavailable',e))}
+  import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
+// true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees the painted
+// hero turn into the 3D one. After FIG_WAIT the painted hero is shown anyway, so a bad connection can't stop a battle.
+const FIG_WAIT=10000;let fig3dOff=false;
+function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(now-cv.__t0>FIG_WAIT)return false;
+  const box=cv.parentNode,id=box.dataset.id,F=window.RlFig3d;if(RL_CARD3D.has(id)&&!fig3dOff&&!(F&&F.none(cv)))return !(F&&F.pic(cv));
+  const A=RL_ART[id];return !!A&&!artImg(A.f[+box.dataset.s].src)}
+// get the team's 3D models on their way as soon as the Realm is open
+let fig3dAhead='';
+function rlArtAhead(){const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].lv)+1]),k=T.join();
+  if(!T.length||k===fig3dAhead)return;fig3dLoad();if(window.RlFig3d){fig3dAhead=k;RlFig3d.fetchTeam(T)}}
+setInterval(()=>{try{if(ui.mode==='student'&&ui.sTab==='realm'&&!document.hidden)rlArtAhead()}catch(e){}},4000);
 function art3d(id){return !!window.RlFig3d&&[...document.querySelectorAll('.rlb-u .rl-artbox[data-id="'+id+'"]')].some(b=>RlFig3d.pic(b.firstElementChild))}
 function rlArtWind(u){return !STILL&&window.RlFig3d&&RlFig3d.has(u.uid)?FIG_WIND:0}
 const aEase=k=>k<0?0:k>1?1:k*k*(3-2*k),aBack=k=>{k=Math.min(1,Math.max(0,k));const c=1.7;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
@@ -428,6 +439,7 @@ function artDraw(cv,now){
   if(F3&&!STILL){if(st.cast>=0&&st.cast!==st.c3){st.c3=st.cast;RlFig3d.cast(cv,st.sk|0,.7)}
     if(st.dash>=0&&st.dash!==st.d3){st.d3=st.dash;RlFig3d.cast(cv,st.sk|0,(230+FIG_WIND)/1000)}
     if(st.hit>=0&&st.hit!==st.h3){st.h3=st.hit;RlFig3d.hit(cv)}}
+  if(!F3&&rlArtWaiting(cv)){cv.getContext('2d').clearRect(0,0,cw,ch);return}
   const P=artPose(st,now,speed),E=RL_EL[RL_H[id].el],t=(now+st.ph)/1000;
   const sc=cw/AW,buf=st.buf;if(buf.width!==cw||buf.height!==ch){buf.width=cw;buf.height=ch}
   const g=buf.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(sc,0,0,sc,-AX0*sc,-AY0*sc);

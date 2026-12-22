@@ -147,7 +147,18 @@ function rlBattleShell(s,p){const R=rlUI(),b=R.b,kind=rlStageKind(b.ctx);
    <div class="rlb-stage k-${kind}" id="rlb-stage"><div class="rlb-cam" id="rlb-cam"><div class="rlb-bg">${rlStageBG(kind)}</div><div class="rlb-units" id="rlb-units"></div></div><canvas id="rlb-vfx" aria-hidden="true"></canvas><div class="rlb-dim" id="rlb-dim"></div><div class="rlb-floats" id="rlb-floats"></div></div>
    <div class="rlb-panel" id="rlb-panel"></div></div>`}
 function rlbBuild(es){const b=rlUI().b,B=b.B,box=document.getElementById('rlb-units');if(!box)return;const enter=!b.built;b.built=true;
-  box.innerHTML=B.all().map(u=>rlbUnitEl(B,u,es!=null?u.side===es:enter)).join('');vfxInit(rlStageKind(b.ctx));rlbSync();if(!rlbTagRaf)rlbTags()}
+  const html=u=>rlbUnitEl(B,u,es!=null?u.side===es:enter);
+  // a new wave only brings new enemies: the team stays as it stands
+  if(es!=null){[...box.children].forEach(el=>{if(el.classList.contains(es?'e':'a'))el.remove()});box.insertAdjacentHTML('beforeend',B.side[es].map(html).join(''))}
+  else box.innerHTML=B.all().map(html).join('');
+  rlbHold(box);vfxInit(rlStageKind(b.ctx));rlbSync();if(!rlbTagRaf)rlbTags()}
+// Fighters wait off the field until every picture and 3D model is there, then they all run in together.
+// rlbReady: a promise for that moment. The first turn waits for it (rlbStep in realm-ui.js), and so does every new wave.
+let rlbReady=Promise.resolve();
+function rlbHold(box){const late=()=>typeof rlArtWaiting==='function'&&[...box.querySelectorAll('.rl-artcv')].some(rlArtWaiting);if(!late())return;
+  const E=[...box.children].filter(el=>el.classList.contains('enter')||[...el.querySelectorAll('.rl-artcv')].some(rlArtWaiting));E.forEach(el=>el.classList.add('wait'));
+  const t0=performance.now();rlbReady=new Promise(done=>{const look=()=>{if(box.isConnected&&late()){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';return setTimeout(look,40)}
+    E.forEach(el=>el.classList.remove('wait'));done()};look()})}
 function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
   for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;
     const pend=!!(b.rezPend&&b.rezPend.has(u.uid));el.classList.toggle('dead',!u.alive||pend);el.classList.toggle('turn',b.actor===u.uid&&u.alive);el.classList.toggle('stunned',rlHas(u,'stun'));el.classList.toggle('veiled',u.alive&&rlHas(u,'veil'));el.classList.toggle('iced',u.alive&&rlHas(u,'freeze'));
@@ -264,7 +275,7 @@ async function rlbPlay(ev){
     else if(e.k==='guarded'){rlbFloat(e.g,'Guard!','buff');const a=rlbPt(e.u),g=rlbPt(e.g);if(a&&g){for(let i=0;i<14;i++){const k=i/14;vfxP({x:a.x+(g.x-a.x)*k,y:a.y+(g.y-a.y)*k-Math.sin(k*Math.PI)*40,vy:vR(-40,-10),life:vR(.3,.6),s:vR(2,4),c:rlRand(RL_VP.turtle||RL_VP.light)})}}await rlbDelay(120)}
     else if(e.k==='det'){rlbFloat(e.u,'Detonate!','crit');const p=rlbPt(e.u);if(p){vfxBurst(p.x,p.y,'fox',40,1.6);vfxP({x:p.x,y:p.y,life:.45,s:10,grow:320,c:'#ffb347',shape:'shock'})}rlbShake(true);await rlbDelay(260)}
     else if(e.k==='cleanse'||e.k==='strip'){rlbFloat(e.u,e.k==='cleanse'?'Cleansed':'Buffs removed',e.k==='cleanse'?'buff':'debuff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,e.k==='cleanse'?'#ffffff':'#ff4d6d',e.k==='cleanse');rlbSync();await rlbDelay(130)}
-    else if(e.k==='wave'){await rlbDelay(520);const f=document.getElementById('rlb-floats');if(f){const w=document.createElement('div');w.className='rlb-banner';w.textContent=`Wave ${e.n+1}`;f.appendChild(w);setTimeout(()=>w.remove(),1300)}rlbBuild(1);await rlbDelay(800)}
+    else if(e.k==='wave'){await rlbDelay(520);const f=document.getElementById('rlb-floats');if(f){const w=document.createElement('div');w.className='rlb-banner';w.textContent=`Wave ${e.n+1}`;f.appendChild(w);setTimeout(()=>w.remove(),1300)}rlbBuild(1);await rlbReady;await rlbDelay(800)}
     else if(e.k==='end'&&e.r==='win'){const st=document.getElementById('rlb-stage');if(st){const S=st.getBoundingClientRect();for(let i=0;i<70;i++)vfxP({x:vR(0,S.width),y:-10,vx:vR(-40,40),vy:vR(120,260),life:vR(1.4,2.4),s:vR(4,7),c:rlRand(['#ffd60a','#38d39f','#4aa8ff','#ff7eb6','#fff']),shape:'sq',vr:vR(-8,8),glow:false})}}
     else if(e.k==='fxgone')rlbSync();
   }
@@ -322,6 +333,7 @@ html:has(#rlb){overflow:hidden}
 @media(max-width:700px){.rlb-sk .rl-skfx{--c:17px;top:6px;right:4px;bottom:auto;height:38px;flex-flow:column wrap-reverse;align-content:flex-start}.rlb-sk .rl-skfx.n3{--c:14px;height:46px}}
 .rlb-fx.new{animation:rlFxIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes rlFxIn{0%{transform:scale(2.2);opacity:0}45%{transform:scale(1.5);opacity:1}}
 .rlb-u.rlboss .rlb-tag{width:clamp(110px,62%,240px)}.rlb-u.rlboss .rlb-hp{height:14px}
+.rlb-u.wait{visibility:hidden}.rlb-u.wait .rlb-spr{animation:none!important}
 .rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) both}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) both}
 @keyframes rlEnterL{from{transform:translateX(-160%);opacity:0}}@keyframes rlEnterR{from{transform:translateX(160%);opacity:0}}
 .rlb-spr.dash{transform:translate(var(--dx),var(--dy)) scale(1.08)!important;animation:none!important;z-index:300}

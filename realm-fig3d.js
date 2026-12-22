@@ -102,6 +102,11 @@ function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,t
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
 /* ---------- drawing ---------- */
+// download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
+const asked=new Set(),MOVES=['chime','brontos']; // these keep their moves in a second file
+function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
+  for(const f of[k+'.glb',...(MOVES.includes(ch)?[k+'.moves.glb']:TRIPO[ch]?[]:[k+'.lc.json'])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
+  if(TRIPO[ch])TRIPO[ch]().catch(()=>{})}}
 const figs=new Map();                        // canvas -> figure
 const loading=new Set();
 let cost=0,last=0,frameNo=0,tick=0;
@@ -120,7 +125,9 @@ function drop(F){scene.remove(F.api.root);F.api.root.traverse(o=>{if(o.isSkinned
 function frame(cvs,now,speed){
   if(dead)return;const list=[];
   for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id;if(!CHAMP[id])continue;
-    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);console.warn('3D champion unavailable',id,e)})}}
+    // the battle screen was drawn again (a points update, say): the same fighter keeps the figure he had
+    if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===CHAMP[id]&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
+    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}
     const F=figs.get(cv);if(F)list.push([cv,F])}
   for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
   if(!list.length)return;
@@ -154,6 +161,8 @@ export const fig={
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
   // where the health bar goes: [x, y] in the 240-wide hero box
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
+  // no 3D figure is coming for this canvas: the painted hero stands in
+  none(cv){return dead||cv.__f3==='none'},fetchTeam,
   get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
