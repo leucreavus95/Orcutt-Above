@@ -476,7 +476,7 @@ async function rlbStep(){
       const st=rlTurnStart(B,u);if(st.ev.length)await rlbPlay(st.ev);if(!st.can)continue;
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);
-      if(a.warn&&typeof rlbBanner==='function'){rlbBanner(u.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
+      if(a.warn&&typeof rlbBanner==='function'){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(u.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
       const pw=u.side===0&&a.i>0&&!rlFullAuto()?RL_QA.auto:1;const ev=rlAct(B,u,a.i,a.tid,pw);await rlbPlay(ev);
     }
     if(rlUI().b===b&&B.status!=='go')rlbEnd();
@@ -495,7 +495,7 @@ function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.do
   // a miss stays up long enough to see the right answer
   setTimeout(()=>m.go(pw,i==null?null:ok),ok?900:2400);}
 function rlbEnd(){
-  const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';
+  const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
   else{const res=rlFinish(p,{...b.ctx,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild)RL3.lastWild={key:b.ctx.wild,won}}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
