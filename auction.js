@@ -9,6 +9,8 @@ const AUC_PICS={
   pass:['Class pass','<path d="M14 36h92v14a10 10 0 0 0 0 20v14H14V70a10 10 0 0 0 0-20z" fill="#b970ff"/><path d="M38 40v40" stroke="#f4efe7" stroke-width="3" stroke-dasharray="5 5"/><path d="M71 45l5 10 11 1.5-8 7.5 2 11-10-5-10 5 2-11-8-7.5 11-1.5z" fill="#ffd60a"/>'],
   box:['Surprise','<path d="M22 50h76v48H22z" fill="#ff5fa2"/><path d="M16 34h88v18H16z" fill="#ff8ac0"/><path d="M52 34h16v64H52z" fill="#ffd60a"/><path d="M60 34c-6-20-30-16-24-4 3 6 16 6 24 4zm0 0c6-20 30-16 24-4-3 6-16 6-24 4z" fill="#ffd60a" stroke="#b98a00" stroke-width="2"/>'],
 };
+// points a won prize cost: a line in the student's history, which Undo or Reopen gives back
+function aucPay(s,a,amt){const g='auc-'+a.id+'-'+uid();s.points-=amt;state.log.unshift({id:uid(),g,t:Date.now(),sid:s.id,name:a.title,pts:-amt,coins:0,xp:0,gm:0,note:'Silent auction'});return g}
 const aucCfg=()=>state.settings.auction||(state.settings.auction={on:true});
 const aucAll=()=>state.auctions||(state.auctions=[]);
 const aucGet=id=>aucAll().find(a=>a.id===id);
@@ -16,10 +18,10 @@ const aucPic=a=>a.photo?`<img src="${esc(a.photo)}" alt="">`:`<svg viewBox="0 0 
 const aucBids=a=>Object.entries(a.bids||{}).filter(([sid])=>S(sid)).sort((x,y)=>y[1]-x[1]);
 const aucTop=a=>{const b=aucBids(a)[0];return b?{sid:b[0],amt:b[1]}:null};
 const aucNext=a=>{const t=aucTop(a);return t?t.amt+1:a.min};
-// points a student can still bid here: what they earned, less what they paid for prizes, less what they lead with elsewhere
+// points a student can still bid here: what they have, less what they lead with elsewhere
 function aucHave(s,a){
   const held=aucAll().filter(x=>!x.end&&x!==a).reduce((n,x)=>{const t=aucTop(x);return n+(t&&t.sid===s.id?t.amt:0)},0);
-  return{free:Math.max(0,s.points-(s.spent||0)-held),held};
+  return{free:Math.max(0,s.points-held),held};
 }
 const aucFor=s=>aucAll().filter(a=>a.classes.includes(s.classId)&&(!a.end||Date.now()-a.end.t<3*864e5));
 
@@ -60,7 +62,7 @@ function aucRow(a){
 }
 function aucDone(a){
   return`<article class="trow done"><div class="apic">${aucPic(a)}</div><div class="ainfo"><b class="anm">${esc(a.title)}</b><span class="muted">${a.end.sid?`<b>${esc(a.end.name)}</b> won for ${a.end.amt} points`:'No bids'}</span></div>
-   <div class="row abtns">${a.end.sid?`<label class="agive"><input type="checkbox" id="ag-${a.id}" data-c="aucGiven" data-v="${a.id}"${a.given?' checked':''}> Handed over</label>`:''}<button class="btn sm" data-a="aucReopen" data-v="${a.id}">Reopen</button></div></article>`;
+   <div class="row abtns">${a.end.sid?`<label class="agive"><input type="checkbox" id="ag-${a.id}" data-c="aucGiven" data-v="${a.id}"${a.given?' checked':''}> Handed over</label>`:''}${!a.end.sid||state.log.some(l=>l.g===a.end.g)?`<button class="btn sm" data-a="aucReopen" data-v="${a.id}">Reopen</button>`:''}</div></article>`;
 }
 function aucForm(n){
   return`<div class="aform"><label class="f">Prize<input type="text" id="an-title" value="${esc(n.title)}" maxlength="60" placeholder="$5 coffee gift card"></label>
@@ -72,7 +74,7 @@ function aucForm(n){
 // keep what is typed when a picture or a class is picked
 const aucKeep=()=>{const n=ui.aucNew;if(n&&document.getElementById('an-title')){n.title=val('an-title');n.min=Math.max(1,parseInt(val('an-min'),10)||1)}return n};
 // who wins if it closes now: the highest bidder who still has the points
-function aucWinner(a){for(const[sid,amt]of aucBids(a)){const s=S(sid);if(s.points-(s.spent||0)>=amt)return{sid,amt,name:s.name}}return null}
+function aucWinner(a){for(const[sid,amt]of aucBids(a)){const s=S(sid);if(s.points>=amt)return{sid,amt,name:s.name}}return null}
 const AUC_ACTIONS={
   aucStep(d){const[id,n]=d.v.split(':'),a=aucGet(id),s=S(ui.sId);if(!a||!s)return;aucSetBid(a,s,(+val('ab-'+id)||aucNext(a))+ +n);render()},
   aucBid(d){
@@ -93,12 +95,12 @@ const AUC_ACTIONS={
   aucDrop(d){const[id,sid]=d.v.split(':'),a=aucGet(id);if(!a)return;delete a.bids[sid];save();render();toast('Bid removed')},
   aucClose(d){
     const a=aucGet(d.v),w=a&&aucWinner(a);if(!a)return;
-    confirmBox(`Close ${a.title}?`,w?`${w.amt} points come off the winner's total, and their name is shown to the class.`:'Nobody has bid, so there is no winner.','Close auction',()=>{
-      const x=aucWinner(a);a.end={t:Date.now(),...(x||{})};if(x){const s=S(x.sid);s.spent=(s.spent||0)+x.amt}
+    confirmBox(`Close ${a.title}?`,w?`${w.amt} points are taken from the winner, and their name is shown to the class.`:'Nobody has bid, so there is no winner.','Close auction',()=>{
+      const x=aucWinner(a);a.end={t:Date.now(),...(x||{})};if(x)a.end.g=aucPay(S(x.sid),a,x.amt);
       ui.modal=null;ui.aucShow=null;save();render();toast(x?`${x.name} won ${a.title}`:'Auction closed');
     });
   },
-  aucReopen(d){const a=aucGet(d.v);if(!a||!a.end)return;const s=S(a.end.sid);if(s)s.spent=Math.max(0,(s.spent||0)-a.end.amt);delete a.end;delete a.given;save();render();toast('Auction open again')},
+  aucReopen(d){const a=aucGet(d.v);if(!a||!a.end)return;if(a.end.g)undoGroup(a.end.g);delete a.end;delete a.given;save();render();toast('Auction open again')},
 };
 const AUC_CHANGE={
   aucAmt(el){const a=aucGet(el.dataset.v),s=S(ui.sId);if(a&&s)el.value=aucSetBid(a,s,parseInt(el.value,10))},

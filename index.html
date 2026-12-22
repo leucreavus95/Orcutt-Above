@@ -987,7 +987,8 @@ const GIRL_NAMES='mia lisbeth lizbeth valentina monica estrella khloe chloe rosa
 const BOY_NAMES='jacob isaiah marky gilberto chris christopher jimmy dominic manuel dean jonathan desmond miguel kevin nathan liam noah oliver elijah james william benjamin lucas henry alexander mason michael ethan daniel logan jackson levi sebastian mateo jack owen theodore aiden samuel joseph john david wyatt matthew luke asher carter julian grayson leo jayden gabriel isaac lincoln anthony hudson dylan ezra thomas charles jaxon maverick josiah caleb andrew joshua ryan nolan adrian christian aaron eli angel jose juan luis carlos jesus diego alejandro antonio francisco javier ricardo fernando eduardo jorge roberto sergio adrian andres cesar emiliano emmanuel erick eric hector ivan jaime jesse julio leonardo marco mario oscar pablo pedro rafael ramon raul ruben salvador santiago saul tomas victor xavier yahir alan alexis angelo armando axel bryan brian cristian damian edgar edwin efrain elias enrique ernesto gael gerardo giovanni gustavo hugo israel jared jonah josue kaleb lorenzo martin max maximiliano nicolas omar orlando rodrigo samuel sebastian steven uriel'.split(' ');
 function nameGender(n){const f=String(n||'').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');if(GIRL_NAMES.includes(f))return'f';if(BOY_NAMES.includes(f))return'm';return/(a|ah|ia|ie|ey|lyn|elle|ette|ine|een|ley)$/.test(f)?'f':'m'}
 function refreshDefaultLooks(){let n=0;state.students.forEach(s=>{if(lookIsDefault(s.equip)){s.equip=Object.assign(s.equip||{},randLook(nameGender(s.name)));n++}});if(n){save();render()}return n}
-const RANKS=[{n:'Bronze',min:0,c:'#b9774a'},{n:'Silver',min:50,c:'#c9ccd6'},{n:'Gold',min:120,c:'#ffd60a'},{n:'Platinum',min:220,c:'#6fe3d6'},{n:'Diamond',min:350,c:'#7ab8ff'},{n:'Champion',min:500,c:'#ff8a1f'}];
+// min: the level a rank starts at. Levels never go down, so spending points in an auction costs no rank.
+const RANKS=[{n:'Bronze',min:1,c:'#b9774a'},{n:'Silver',min:4,c:'#c9ccd6'},{n:'Gold',min:6,c:'#ffd60a'},{n:'Platinum',min:9,c:'#6fe3d6'},{n:'Diamond',min:11,c:'#7ab8ff'},{n:'Champion',min:13,c:'#ff8a1f'}];
 const BOSSES=[{n:'The Procrastinator',c:'#b970ff',e:'#ffd60a'},{n:'Pop Quiz Hydra',c:'#38d39f',e:'#ff4d6d'},{n:'Missing Assignment',c:'#6f6a7a',e:'#3df2e0'},{n:'The Final Exam',c:'#d7263d',e:'#ffd60a'}];
 const XP={point:10,correct:5,boss:50};
 function levelOf(xp){let L=1,need=100;xp=Math.max(0,xp||0);while(xp>=need){xp-=need;L++;need+=50}return{L,into:xp,need,pct:xp/need*100}}
@@ -1009,7 +1010,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
-function rankOf(p){let r=RANKS[0],i=0;RANKS.forEach((x,k)=>{if(p>=x.min){r=x;i=k}});const nx=RANKS[i+1];return{...r,next:nx,pct:nx?Math.max(0,Math.min(100,(p-r.min)/(nx.min-r.min)*100)):100}}
+function rankOf(xp){const L=levelOf(xp).L;let r=RANKS[0],i=0;RANKS.forEach((x,k)=>{if(L>=x.min){r=x;i=k}});return{...r,next:RANKS[i+1]}}
 
 /* ============================================================ MATH QUESTIONS */
 const neg=n=>n<0?'−'+(-n):String(n);
@@ -1161,9 +1162,9 @@ function shade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min
 function mixHex(a,b,k){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round(((A>>s)&255)+(((B>>s)&255)-((A>>s)&255))*k);return'#'+[16,8,0].map(s=>f(s).toString(16).padStart(2,'0')).join('')}
 const frameCls=eq=>'frame f-'+((ITEM[eq.frame]||ITEM['fr-basic']).d.k);
 function titleTag(eq){const t=ITEM[eq.title]||ITEM['ti-rookie'];return`${tiPlate(t)}`}
-function rankBadge(p){const r=rankOf(p);return`<span class="rank"><i style="background:${r.c}"></i>${r.n}</span>`}
+function rankBadge(xp){const r=rankOf(xp);return`<span class="rank"><i style="background:${r.c}"></i>${r.n}</span>`}
 function playerCard(s){
-  return`<div class="${frameCls(s.equip)}"><div class="pcard live">${avatarSVG(s.equip)}<div class="meta"><div class="row" style="justify-content:space-between">${titleTag(s.equip)}<span class="lv">LV ${levelOf(s.xp).L}</span></div><h3>${esc(s.name)}</h3><div class="row" style="justify-content:space-between">${rankBadge(s.points)}<span class="num muted">${s.points} pts</span></div></div></div></div>`;
+  return`<div class="${frameCls(s.equip)}"><div class="pcard live">${avatarSVG(s.equip)}<div class="meta"><div class="row" style="justify-content:space-between">${titleTag(s.equip)}<span class="lv">LV ${levelOf(s.xp).L}</span></div><h3>${esc(s.name)}</h3><div class="row" style="justify-content:space-between">${rankBadge(s.xp)}<span class="num muted">${s.points} pts</span></div></div></div></div>`;
 }
 
 /* ============================================================ STATE */
@@ -1539,10 +1540,10 @@ async function freshStart(){
 }
 function tRanks(){
   const st=state.settings;
-  return`<label class="f" style="max-width:340px">What students can see<select id="set-lb" data-c="set" data-k="leaderboard" data-t="str"><option value="off"${st.leaderboard==='off'?' selected':''}>Hidden</option><option value="top5"${st.leaderboard==='top5'?' selected':''}>Top 5 in their class</option><option value="full"${st.leaderboard==='full'?' selected':''}>Whole class</option></select></label><p class="muted">Top 5 keeps students with low or negative points off the board.</p>
-   <div class="row">${RANKS.map(r=>`<span class="pill"><span class="rank"><i style="background:${r.c}"></i>${r.n}</span><span class="muted num">${r.min}+</span></span>`).join('')}</div><p class="muted">Rank follows behavior points only.</p>`;
+  return`<label class="f" style="max-width:340px">What students can see<select id="set-lb" data-c="set" data-k="leaderboard" data-t="str"><option value="off"${st.leaderboard==='off'?' selected':''}>Hidden</option><option value="top5"${st.leaderboard==='top5'?' selected':''}>Top 5 in their class</option><option value="full"${st.leaderboard==='full'?' selected':''}>Whole class</option></select></label><p class="muted">Top 5 keeps low levels off the board.</p>
+   <div class="row">${RANKS.map(r=>`<span class="pill"><span class="rank"><i style="background:${r.c}"></i>${r.n}</span><span class="muted num">Level ${r.min}</span></span>`).join('')}</div><p class="muted">Rank and the leaderboard follow a student's level. Levels only go up, so spending or losing points never costs a rank.</p>`;
 }
-function tReset(){return`<div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button><button class="btn danger" data-a="freshOpen">Fresh start for every student</button></div><p class="muted">A points reset keeps coins, items and avatars. Restoring the demo replaces everything. A fresh start wipes all student progress but keeps their logins and avatar looks.</p>`;
+function tReset(){return`<div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button><button class="btn danger" data-a="freshOpen">Fresh start for every student</button></div><p class="muted">A points reset keeps levels, coins, items and avatars. Restoring the demo replaces everything. A fresh start wipes all student progress but keeps their logins and avatar looks.</p>`;
 }
 /* ---------- student ---------- */
 function renderStudent(){
@@ -1554,8 +1555,8 @@ function renderStudent(){
   if(rlCfg().on)tabs.push(['realm','Realm',sRealm]);
   const tab=tabs.find(t=>t[0]===ui.sTab)||tabs[0];ui.sTab=tab[0];
   const body=tab[2](s);
-  const lv=levelOf(s.xp),r=rankOf(s.points),first=esc(s.name.split(' ')[0]);
-  const hud=`<div class="hud"><div class="hud-me"><span class="hud-av">${avatarSVG(s.equip,true)}</span><div class="hud-id"><b>${first}</b><span>${rankBadge(s.points)}</span></div><div class="hud-lv" style="--p:${lv.pct}"><span>${lv.L}</span></div></div>
+  const lv=levelOf(s.xp),first=esc(s.name.split(' ')[0]);
+  const hud=`<div class="hud"><div class="hud-me"><span class="hud-av">${avatarSVG(s.equip,true)}</span><div class="hud-id"><b>${first}</b><span>${rankBadge(s.xp)}</span></div><div class="hud-lv" style="--p:${lv.pct}"><span>${lv.L}</span></div></div>
     <div class="hud-stats"><span class="hud-stat" title="Behavior points"><i class="pt">★</i><b class="num">${s.points}</b><small>points</small></span><span class="hud-stat" title="Coins"><i class="cn"></i><b class="num">${s.coins}</b><small>coins</small></span><button class="hud-out" data-a="logout" title="Sign out" aria-label="Sign out">${navIcon('logout')}</button></div></div>`;
   return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}">${navIcon(k)}<span>${n}</span></button>`).join('')}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
 }
@@ -1568,11 +1569,9 @@ function sLogin(){
    <div class="panel stack"><p class="muted">Prototype shortcut: jump in as any student without the PIN.</p><div class="row"><select id="li-jump" style="flex:1">${state.classes.map(c=>`<optgroup label="${esc(c.name)}">${state.students.filter(s=>s.classId===c.id).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" data-a="jump">Go</button></div></div></div><div class="fan" aria-hidden="true">${[top3[1],top3[0],top3[2]].filter(Boolean).map(x=>`<div>${playerCard(x)}</div>`).join('')}</div></div></main>`;
 }
 function sCard(s){
-  const r=rankOf(s.points),l=levelOf(s.xp),st=state.settings,g=st.games,mine=state.log.filter(x=>x.sid===s.id).slice(0,8);
+  const r=rankOf(s.xp),l=levelOf(s.xp),st=state.settings,g=st.games,mine=state.log.filter(x=>x.sid===s.id).slice(0,8);
   return`<div class="home"><div class="showcase"><div class="float">${playerCard(s)}</div></div><div class="stack">${sAuctions(s)}
-    <div class="panel stack">
-      <div><div class="row" style="justify-content:space-between;margin-bottom:6px">${rankBadge(s.points)}<span class="muted num">${r.next?`${Math.max(0,r.next.min-s.points)} pts to ${r.next.n}`:'Top rank'}</span></div><div class="bar"><i style="width:${r.pct}%;background:${r.c}"></i></div></div>
-      <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${l.L}</span><span class="muted num">${l.into} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pct}%"></i></div></div></div>
+    <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="row"><span class="lv">Level ${l.L}</span>${rankBadge(s.xp)}</span><span class="muted num">${r.next?`${r.next.n} at level ${r.next.min}`:'Top rank'}</span></div><div class="bar"><i style="width:${l.pct}%"></i></div></div>
     <div class="hcols">${st.leaderboard==='off'?'':sRanks(s)}
     <div class="panel"><h3 style="margin-bottom:6px">Recent points</h3><div class="feed">${mine.map(x=>`<div><span>${esc(x.name)} <span class="muted">· ${ago(x.t)}</span></span><b class="num ${x.pts<0?'bad':'good'}">${signed(x.pts)}</b></div>`).join('')||'<p class="muted">No points yet.</p>'}</div>${g.on&&s.answered?`<p class="muted small" style="margin-top:12px">Math arena: ${s.wins||0} wins · ${s.correct||0} of ${s.answered} right</p>`:''}</div></div></div></div>`;
 }
@@ -1695,8 +1694,8 @@ function sDrops(s){
     <p class="muted">New items first. A duplicate pays back ${d.dupe} coins.</p>${d.pity>0?`<p>Epic or better guaranteed within <b class="num">${Math.max(1,d.pity-(s.pity||0))}</b> more ${d.pity-(s.pity||0)===1?'drop':'drops'}.</p>`:''}</div></div>`;
 }
 function sRanks(s){
-  const all=state.students.filter(x=>x.classId===s.classId).sort((a,b)=>b.points-a.points),top=state.settings.leaderboard==='top5';
-  return`<div class="panel"><h3 style="margin-bottom:6px">${top?'Class top 5':'Class leaderboard'}</h3><ol class="lead">${(top?all.slice(0,5):all).map((x,i)=>`<li class="${x.id===s.id?'me':''}"><b class="pl" style="color:${['#ffd60a','#d9dbe3','#e0965a'][i]||'var(--muted)'}">${i+1}</b><span class="${frameCls(x.equip)}">${avatarSVG(x.equip)}</span><span class="who"><b>${esc(x.name)}</b>${titleTag(x.equip)}</span>${rankBadge(x.points)}<b class="num">${x.points}</b></li>`).join('')}</ol></div>`;
+  const all=state.students.filter(x=>x.classId===s.classId).sort((a,b)=>(b.xp||0)-(a.xp||0)),top=state.settings.leaderboard==='top5';
+  return`<div class="panel"><h3 style="margin-bottom:6px">${top?'Class top 5':'Class leaderboard'}</h3><ol class="lead">${(top?all.slice(0,5):all).map((x,i)=>`<li class="${x.id===s.id?'me':''}"><b class="pl" style="color:${['#ffd60a','#d9dbe3','#e0965a'][i]||'var(--muted)'}">${i+1}</b><span class="${frameCls(x.equip)}">${avatarSVG(x.equip)}</span><span class="who"><b>${esc(x.name)}</b>${titleTag(x.equip)}</span>${rankBadge(x.xp)}<b class="num">Lv ${levelOf(x.xp).L}</b></li>`).join('')}</ol></div>`;
 }
 /* ---------- arena ---------- */
 function raidParty(rb,s){return`<div class="party"><span class="muted" style="align-self:center">Raid party</span>${Object.entries({...rb.dmg,[s.id]:rb.dmg[s.id]||0}).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>{const x=S(id);return x?`<span class="pm ${id===s.id?'me':''}" title="${esc(x.name)}"><span class="${frameCls(x.equip)}">${avatarSVG(x.equip)}</span><span class="num">${n}</span></span>`:''}).join('')}</div>`}
@@ -3815,7 +3814,7 @@ const A={
     const b=document.querySelector('[data-a=freshGo]');if(b){b.disabled=true;b.textContent='Backing up…'}
     try{await freshStart()}catch(e){console.error(e);ui.modal={type:'fresh',err:'Something went wrong: '+(e&&e.message||e)+'. Nothing was reset.'};renderModal();return}
     ui.modal=null;render();toast('Fresh start done. Every student has 100 coins.')},
-  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points and Bronze. Coins, items and avatars stay.','Reset points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()})},
+  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points. Levels, ranks, coins, items and avatars stay.','Reset points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()})},
   askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()})},
   // student
   login(){const code=val('li-code').toUpperCase(),u=val('li-user').toLowerCase(),pin=val('li-pin');
