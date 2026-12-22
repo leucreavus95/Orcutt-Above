@@ -339,7 +339,7 @@ const RL_ART={
                {vp:['#ffffff','#fff0b8','#ffb347','#e0461c'],hand:[118,92],support:'flameward',bySkill:[null,{shot:'art/fx-fox-ball3.webp',burst:'art/fx-fox-ball3.webp'},null]}]},
 };
 // champions whose cards show their 3D model (art/3d)
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun']);
 (function(){
   const preload=()=>{if(typeof RL_CUT!=='undefined')for(const id in RL_CUT)for(const st in RL_CUT[id])for(const k in RL_CUT[id][st]){const c=RL_CUT[id][st][k];if(c.b){const i=new Image();i.src=c.b;(window.__rlPre=window.__rlPre||[]).push(i)}}for(const id in RL_ART)[...RL_ART[id].f,...(RL_ART[id].fv||[])].forEach(f=>{const i=new Image();i.decoding='async';i.src=f.src;(window.__rlPre=window.__rlPre||[]).push(i)})};preload();
   const card=(id,o,lv,E,u,pic)=>{
