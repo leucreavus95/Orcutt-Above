@@ -7,7 +7,9 @@
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
 
-const CHAMP={fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime'};
+const CHAMP={fox:'ren',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos'};
+// champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
+const TRIPO={chime:()=>import('./renbattle/chime3d.js').then(m=>[m.makeChime,m.CHIME]),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS])};
 const MOVE=['slash','bolt','ward'];           // skill 1, 2, 3
 // the drawing space of a hero's canvas: 560 x 330 units, feet at (260, 308), as in artDraw
 const VW=560,VH=330,FX=260,FY=308;
@@ -26,11 +28,11 @@ function gl(){if(R||dead)return R;
 /* ---------- one figure ---------- */
 // every champion stands at the origin facing +x; the camera goes to his other side when he fights on the right
 // ADJ: extra turn while standing [left side, right side], so both sides show the face
-const ADJ={crag:[-.7,0],ren:[0,.4]};
+const ADJ={crag:[-.7,0],ren:[0,.4],brontos:[-.6,.35]};
 async function build(id,stage,side=1){const ch=CHAMP[id];
-  let api;if(ch==='chime')api=await(await import('./renbattle/chime3d.js')).makeChime(stage);
+  let api,moves=null;if(TRIPO[ch]){const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   else{api=await makeRen(stage,ch);api.root.rotation.y=Math.PI/2}
-  const F={api,ch,stage,side,chime:ch==='chime',t:0,wait:0,move:'',size:1};
+  const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1};
   scene.add(api.root);api.root.visible=false;api.play('idle',{fade:0});
   // Crag's idle stands turned away: turn him back while it plays (the same angle as in his arena)
   F.yaw0=api.root.rotation.y;F.idleYaw=((CLIPS[ch]||{}).yaw||{}).idle*Math.PI/180||0;F.idleYaw+=(ADJ[ch]||[0,0])[side>0?0:1];F.off=F.idleYaw;
@@ -45,13 +47,12 @@ const _p=V();
 function box(root){const b=new THREE.Box3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;
   for(let i=0;i<n;i+=3){o.getVertexPosition(i,_p);b.expandByPoint(_p.applyMatrix4(o.matrixWorld))}});return b}
 const FOE=V(3.2,.95,0),HEAD=V(3.2,.95,0);
-function pose(F,dt){const a=F.api;if(!F.chime){const w=a.name==='idle'?F.idleYaw:0;F.off+=(w-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off}
-  a.update(dt);if(!F.chime&&a.name!=='down')a.lookAt(HEAD,.8,dt)}
+function pose(F,dt){const a=F.api;if(!F.tripo||ADJ[F.ch]){const w=a.name==='idle'?F.idleYaw:0;F.off+=(w-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off}
+  a.update(dt);if(!F.tripo&&a.name!=='down')a.lookAt(HEAD,.8,dt)}
 
 /* ---------- moves ---------- */
 // where a move's strike is, and its window, in seconds of the clip
-let CH=null;import('./renbattle/chime3d.js').then(m=>CH=m.CHIME).catch(()=>{});
-function moveInfo(F,name){if(F.chime){const m=CH&&CH[name]||{};return{a:0,b:m.end||1.5,hit:m.beat||.6}}
+function moveInfo(F,name){if(F.tripo){const m=F.tripo[name]||{};return{a:0,b:m.end||1.5,hit:m.beat||.6}}
   const C=CLIPS[F.ch],u=C.use[name],sp=(C.speed||{})[name]||1;return{a:u[0],b:u[1],hit:u[0]+(u[1]-u[0])*(C.beat[name]||0),sp}}
 // play a skill so its strike lands `lead` seconds from now: the wind-up starts as late as it has to, a little faster than in the arena
 function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));
