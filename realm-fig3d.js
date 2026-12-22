@@ -118,7 +118,7 @@ function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,t
 
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
-const FALL={renfire:[.28,1],kai:[1.19,3.2],digby:[3.4,5.2],chime:[1.83,3.4],brontos:[.54,1.3],crag:[.84,1.8],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[2.1,3.4],fern:[1.6,2.6],arlo:[.62,2.9]};
+const FALL={renfire:[.28,1],kai:[1.19,3.2],digby:[3.4,5.2],chime:[1.83,3.4],brontos:[.54,1.3],crag:[.84,1.8],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[2.1,3.4],fern:[1.6,2.6],arlo:[.62,2.9],voltan:[.5,1],lysa:[.52,1.02]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
