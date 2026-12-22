@@ -55,11 +55,12 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612220602';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220602';
-import {makeMaze} from './realm-maze.js?v=202612220602';
-import {makeMap} from './realm-map.js?v=202612220602';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220602';
+import {kindOf,depth} from './realm-campart.js?v=202612220603';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220603';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,buildRoom,inRoom} from './realm-village.js?v=202612220603';
+import {makeMaze} from './realm-maze.js?v=202612220603';
+import {makeMap} from './realm-map.js?v=202612220603';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612220603';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -121,16 +122,20 @@ const CAMPS=placeCamps({D,W2,M2,sampleLand,ROADS,PADS});
 // how far inside a camp's own outline a spot is (below 0: outside)
 const campDepth=(c,x,z)=>{const dx=x-c.x,dz=z-c.z,q=Math.cos(c.rot),s=Math.sin(c.rot);return depth(kindOf(c.id,c.r).poly,dx*q-dz*s,dx*s+dz*q)};
 let camps=null,maze=null;
+// every house of every village
+const VILLAGE=placeVillages(PADS);
+const inVillage=(x,z,pad)=>VILLAGE.some(q=>Math.hypot(q.x-x,q.z-z)<30&&boxGap(q,x,z)<1.6+(pad||0)||q.walk.some((w,i)=>i&&segDist(x,z,...q.walk[i-1],...w)<2+(pad||0)));
 function roadDist(x,z){let m=1e9;for(const r of ROADS){const d=segDist(x,z,r.ax,r.az,r.bx,r.bz);if(d<m)m=d}return m}
 function baseH(x,z){const[mx,my]=M2(x,z),l=sampleLand(mx,my);if(l<.35)return lerp(-3,-.4,l/.35);
   const r=regAt(mx,my)||'g',amp=HILL[r]||1,n=vnoise(x*.035,z*.035)*.7+vnoise(x*.11,z*.11)*.3;
   return lerp(-.4,.8,sstep(.35,.62,l))+n*amp*sstep(.45,.8,l)}
 // the walking surface: hills, flattened along roads and at each place
 const FAR=500;   // past this the ground belongs to a labyrinth, not to the map
-function heightAt(x,z){if(x>FAR)return 0;let h=baseH(x,z);
+function heightAt(x,z){if(x>FAR)return maze?maze.high(x,z):0;let h=baseH(x,z);
   const rd=roadDist(x,z);if(rd<4)h=lerp(h,Math.min(h,.8+vnoise(x*.035,z*.035)*.5),(1-rd/4)*.75);
   for(const P of PADS){const d=Math.hypot(P.x-x,P.z-z);const town=P.n.t==='town',r1=town?16:6;   // towns get level ground under the houses too, so no door is buried
     if(d<r1){P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(town?10.5:3.5,r1,d))}}
+  for(const q of VILLAGE){const d=Math.hypot(q.x-x,q.z-z),r=q.R+.8;if(d>r+6)continue;const P=PADS.find(o=>o.n===q.n);P.h=P.h!=null?P.h:Math.max(.6,baseH(P.x,P.z));h=lerp(P.h,h,sstep(r,r+6,d))}
   for(const c of CAMPS){const d=Math.hypot(c.x-x,c.z-z);if(d<c.r+7){c.h=c.h!=null?c.h:Math.max(.6,baseH(c.x,c.z));h=lerp(c.h,h,sstep(c.r+1.2,c.r+7,d))}}
   return h}
 
@@ -274,7 +279,9 @@ const painted=new Set();
 function paintRoads(){
   for(const r of ROADS){const k=r.a+r.b;if(painted.has(k)||!NODE[r.a].seen||!NODE[r.b].seen)continue;painted.add(k);const W=2.6;
     spot(0,Math.min(r.ax,r.bx)-W,Math.min(r.az,r.bz)-W,Math.max(r.ax,r.bx)+W,Math.max(r.az,r.bz)+W,(x,z)=>1-segDist(x,z,r.ax,r.az,r.bx,r.bz)/W)}
-  for(const P of PADS){if(painted.has(P.n.id)||!NODE[P.n.id].seen)continue;painted.add(P.n.id);const R=P.n.t==='town'?8.5:5.2;spot(2,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>(R-Math.hypot(x-P.x,z-P.z))/2.4)}
+  for(const P of PADS){if(painted.has(P.n.id)||!NODE[P.n.id].seen)continue;painted.add(P.n.id);const R=P.n.t==='town'?SQUARE+.8:5.2;spot(2,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>(R-Math.hypot(x-P.x,z-P.z))/2.4);
+    // every house has its walkway: paved from the square right up to the door
+    for(const q of VILLAGE)if(q.n.id===P.n.id)for(let i=0;i<q.walk.length-1;i++){const W=1.9,[ax,az]=q.walk[i],[bx,bz]=q.walk[i+1];spot(2,Math.min(ax,bx)-W,Math.min(az,bz)-W,Math.max(ax,bx)+W,Math.max(az,bz)+W,(x,z)=>1.15-segDist(x,z,ax,az,bx,bz)/W)}}
   for(const c of CAMPS){if(painted.has('c'+c.id)||!NODE[c.id].seen)continue;painted.add('c'+c.id);const R=c.r+2,K=kindOf(c.id,c.r),gx=c.x+Math.sin(c.rot)*K.poly[0][1],gz=c.z+Math.cos(c.rot)*K.poly[0][1];
     if(K.ground!=='grass')spot(K.ground==='stone'?2:0,c.x-R,c.z-R,c.x+R,c.z+R,(x,z)=>(campDepth(c,x,z)+1.4)/2.4);
     const W=2.3;spot(0,Math.min(gx,c.nx)-W,Math.min(gz,c.nz)-W,Math.max(gx,c.nx)+W,Math.max(gz,c.nz)+W,(x,z)=>1-segDist(x,z,gx,gz,c.nx,c.nz)/W);   // the path to the gate
@@ -435,7 +442,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612220602').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612220603').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(!E)return;attachModel(g,E.file,height*E.size,o=>{const c=E.tint[r]||E.tint.any;if(!c)return;const snow=E.snow&&E.snow[r];
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,c,E.fire[r]||E.fire.any);if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:new THREE.Color(c)};sh.uniforms.uPale={value:E.pale||.3};
@@ -463,33 +470,19 @@ function prop(name,cb){let c=PROPS[name];
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
 const propMats={};
 function propMat(name,parts,tint){const k=name+(tint||'');return propMats[k]||(propMats[k]=seeThrough(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff'})))}
-/* The houses. Each town has its own styles.
-   s: size. turn: turns the model so its door faces +z. The part below `floor` is stretched `up` times, so the door
-   is about 2.3 tall and a grown champion fits. w, d: half the width and depth of the walls. The last two colours are for the simple shape. */
-const HOUSES={
-  'house-g1':{s:6.2,floor:.33,up:1.35,w:.39,d:.34,wall:'#8a8a84',roof:'#3f8a4a'},   // inn
-  'house-g2':{s:6,  floor:.27,up:1.5, w:.5, d:.37,wall:'#efe6d8',roof:'#d8a83a'},   // thatched farmhouse
-  'house-g3':{s:6.2,floor:.34,up:1.2, w:.38,d:.43,wall:'#d8c49a',roof:'#b0443c'},   // red-roofed cottage
-  'house-e1':{s:5.8,floor:.3, up:1.35,w:.5, d:.5, wall:'#3a3436',roof:'#2a2a32',turn:Math.PI},   // forge
-  'house-e2':{s:6,  floor:.3, up:1.4, w:.5, d:.5, wall:'#9a3a2e',roof:'#7a2a26'},   // clay dome
-  'house-t1':{s:5.8,floor:.33,up:1.35,w:.46,d:.39,wall:'#3a7a72',roof:'#a8743a'},   // boat house
-  'house-t2':{s:8,  floor:.36,up:1.15,w:.32,d:.32,wall:'#eae6e0',roof:'#2a9a8a'},   // lighthouse
-  'house-l1':{s:5.9,floor:0,  up:1,   w:.5, d:.48,wall:'#d8c8a8',roof:'#e0a83a'},   // sun villa
-  'house-l2':{s:7.5,floor:0,  up:1,   w:.29,d:.26,wall:'#d8dce0',roof:'#2a8ad8'},   // crystal spire
-  'house-d1':{s:7,  floor:.5, up:1.2, w:.31,d:.33,wall:'#8a6ac0',roof:'#4a2a9a'},   // mushroom
-  'house-d2':{s:9,  floor:.22,up:1.4, w:.22,d:.18,wall:'#34384a',roof:'#3a2a52'},   // crooked house
-  'house-s1':{s:6.4,floor:.31,up:1.2, w:.43,d:.43,wall:'#5a3a26',roof:'#eef4fa'},   // snowy log cabin
-  'house-s2':{s:9.5,floor:.17,up:1.45,w:.29,d:.29,wall:'#8ec8ea',roof:'#eaf6ff'},   // ice dome
-  'house-a1':{s:5.9,floor:.36,up:1.1, w:.47,d:.37,wall:'#c8a878',roof:'#a03a34'},   // library
-  'house-a2':{s:6.2,floor:.45,up:1.35,w:.41,d:.41,wall:'#c09a62',roof:'#4a8a7a'}};  // observatory
-// [style, size, tint] of the three houses in each region's town
-const TOWNS={g:[['house-g1',1],['house-g2',1],['house-g3',1]],e:[['house-e1',1],['house-e2',1],['house-e2',.9,'#d8b49a']],
-  t:[['house-t2',1],['house-t1',1],['house-t1',.94,'#ffd8b0']],l:[['house-l1',1],['house-l2',1],['house-l2',.9,'#ffe6b8']],
-  d:[['house-d1',1],['house-d2',1],['house-d1',.92,'#ffb0b8']],s:[['house-s1',1],['house-s2',1],['house-s1',.94,'#c8d4ff']],a:[['house-a1',1],['house-a2',1],['house-a2',.92,'#ffdcc0']]};
+/* The houses: styles, places and rooms are in realm-village.js. */
 const houseGeos={};
 function houseGeo(k,parts){if(houseGeos[k])return houseGeos[k];const H=HOUSES[k],g=houseGeos[k]=partOf(parts).clone();g.rotateY(H.turn!=null?H.turn:-Math.PI/2);
-  const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setY(i,y<H.floor?y*H.up:y+H.floor*(H.up-1))}
+  if(H.wide){const p=g.attributes.position;for(let i=0;i<p.count;i++){const k=lerp(H.wide,1,sstep(.3,.6,p.getY(i)));p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}}
   g.computeBoundingSphere();g.computeBoundingBox();return g}
+// a house's own paint, with the doorway left open. The cut follows the arch built in realm-village.js
+const houseMats={};
+function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
+  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff'});m.userData.key='house'+k;
+  m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vHP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHP=position;');
+    sh.fragmentShader='varying vec3 vHP;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;}`)};
+  return houseMats[id]=seeThrough(m)}
 const partOf=parts=>Object.entries(parts).find(([k])=>k!=='map')[1];
 
 /* ---------- decor ---------- */
@@ -569,19 +562,31 @@ function farSwap(){if(!map||!map.on){eye.x=me.x;eye.z=me.z;eye.r=195}for(const g
     if(moved){for(const q of g.sq)for(const i of q.near)g.mesh.setMatrixAt(n++,treeMat(q.list[i],size));g.mesh.count=n;g.mesh.instanceMatrix.needsUpdate=true}}}
 function grove(k,list,simple){const C={};for(const t of list){const i=Math.floor(t[0]/Q),j=Math.floor(t[2]/Q),c=i+','+j;(C[c]=C[c]||{x:(i+.5)*Q,z:(j+.5)*Q,list:[]}).list.push(t);t.sq=C[c]}
   groves.push({k,n:list.length,sq:Object.values(C),simple})}
+/* Every rock, tree, bush and pillar with how wide it is, also while it is mined away, because it grows back.
+   RULE: a chest never stands in or against any of them. Whatever is placed after the decor asks standsFree first. */
+const FOOT=[];
+const footGap=(x,z)=>{let g=99;for(const[a,b,r]of FOOT){const d=Math.hypot(a-x,b-z)-r;if(d<g)g=d}return g};
+const standsFree=(x,z,gap)=>{if(footGap(x,z)<gap)return false;const p=pushOut(x,z,gap);return!!p&&Math.hypot(p[0]-x,p[1]-z)<.01};
 function buildDecor(){
-  decor.clear();groves.length=0;ORES.length=WOODS.length=BUSHES.length=0;GATHER.clear();
+  decor.clear();FOOT.length=0;groves.length=0;ORES.length=WOODS.length=BUSHES.length=0;GATHER.clear();
   // how wide each kind is on the ground, for size 1 (bushes, lava and leaves can be walked through)
   const WIDE={crystal:.5,column:.45,lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
-  const P={},spots=[];const add=(k,v)=>{const L=P[k]=P[k]||[];v.i=L.length;L.push(v);spots.push([v[0],v[2]]);
+  const P={},spots=[];const add=(k,v)=>{const L=P[k]=P[k]||[];v.i=L.length;L.push(v);spots.push([v[0],v[2]]);FOOT.push([v[0],v[2],(WIDE[k]||(k==='shelf'?.9:k==='lava'?1:.8))*v[3]]);
     if(WIDE[k])v.solid=solidC(v[0],v[2],WIDE[k]*v[3]);else if(k==='shelf')solidB(v[0],v[2],1.6*v[3],.6*v[3],v[4]);return v};
+  const moved=[];   // what a village took the place of: it gets a new spot in the same land once everything else stands
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     let placed=0,tries=0;const want=r==='a'?150:230;
     while(placed<want&&tries++<want*8){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.2)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8)))continue;if(camps.clear(x,z))continue;
-      const y=heightAt(x,z),s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;
-      if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))continue;   // room to stand around an ore rock and swing
+      const s=.7+rnd()*.7,rot=rnd()*6.3,k=rnd();placed++;if(inVillage(x,z)){moved.push([r,s,rot,k]);continue}
+      grow(r,mx,my,x,z,s,rot,k)}}
+  for(const[r,s,rot,k]of moved){const rnd=seed('3d-moved-'+r+k),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    for(let t=0;t<200;t++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;const[x,z]=W2(mx,my);
+      if(roadDist(x,z)<3.2||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?13:8))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.1))continue;
+      grow(r,mx,my,x,z,s,rot,k);break}}
+  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z);
+      if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))return;   // room to stand around an ore rock and swing
       // keep: list a thing so it can be found by its id, taken away and put back. h: how tall it is
       const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
         GATHER.set(id,{k,t:v,x,y,z,h});list.push({id,...more,x,y,z,s:h,rot})};
@@ -597,12 +602,12 @@ function buildDecor(){
       else if(r==='l'){if(k<.4)add('crystal',[x,y+1*s,z,s,rot,1.8]);else if(k<.5)ore('gold');else if(k<.75)add('column',[x,y,z,s,rot]);else wood('golden')}
       else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else add('crystal',[x,y+.6*s,z,s*.7,rot,1.6])}
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
-      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}}
+      else{if(k<.45)add('column',[x,y,z,s*1.1,rot]);else if(k<.7)add('shelf',[x,y+1*s,z,s,rot]);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
   // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
   for(const[r,kind,want]of[['e','plant',16],['l','plant',16],['d','plant',16],['s','plant',16],['a','plant',16],['a','oldoak',26]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
-      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
+      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
       const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
       const oak=kind==='oldoak',k=oak?'oldoak':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,oak?y:y+.3,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
   const G={
@@ -641,19 +646,19 @@ const places={};
 // a town's models load once the student is within sight of it, so nobody downloads all twelve at the start
 const farTowns=[];
 function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go()}}}
-function house(g,q){const H=HOUSES[q.k],s=H.s*q.s,h=new THREE.Group();h.position.set(q.x,q.y-g.position.y,q.z);h.rotation.y=q.rot;g.add(h);
-  solidB(g.position.x+q.x,g.position.z+q.z,2*H.w*s,2*H.d*s,q.rot);
-  return()=>prop(q.k,m=>{if(!m)return houseSimple(h,H.w*s/1.2,H.wall,H.roof);
-    const c=new THREE.Mesh(houseGeo(q.k,m),propMat(q.k,m,q.tint));c.scale.setScalar(s);c.castShadow=c.receiveShadow=true;h.add(c)})}
-// where a town's houses go: around the square with their doors facing it, clear of the roads, the stall and each other
-function houseSpots(n,list){const[x,z]=W2(n.x,n.y),IN=5.2,off=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
-  const roads=ROADS.filter(r=>r.a===n.id||r.b===n.id).map(r=>{const o=r.a===n.id;return Math.atan2((o?r.bx-r.ax:r.ax-r.bx),(o?r.bz-r.az:r.az-r.bz))}),stall=Math.atan2(2.2,2.6),out=[];
-  for(const[k,s,tint]of list){const H=HOUSES[k],hw=H.w*H.s*s,hd=H.d*H.s*s,R0=IN+hd,half=Math.atan2(hw,IN);let best=null,bs=-1;
-    for(let i=0;i<72;i++){const a=i/72*Math.PI*2,px=x+Math.sin(a)*R0,pz=z+Math.cos(a)*R0;if(sampleLand(...M2(px,pz))<.62||out.some(q=>off(q.a,a)<q.half+half+.06))continue;
-      const sc=Math.min(1,...roads.map(r=>off(r,a)-half+.4))+Math.min(.7,off(stall,a))+(Math.cos(a)<0?.15:0);if(sc>bs){bs=sc;best={k,s,tint,a,half,x:px-x,z:pz-z,rot:a+Math.PI}}}
-    if(best){// stand on the lowest corner, so no side floats
-      let y=1e9;const c=Math.cos(best.rot),sn=Math.sin(best.rot);for(const[u,v]of[[-hw,-hd],[hw,-hd],[-hw,hd],[hw,hd],[0,0]])y=Math.min(y,heightAt(x+best.x+u*c+v*sn,z+best.z-u*sn+v*c));best.y=y-.05;out.push(best)}}
-  return out}
+const homes=[];let indoors=null;
+function house(q){const H=HOUSES[q.k],y=heightAt(q.x,q.z),h=new THREE.Group();h.position.set(q.x,y,q.z);h.rotation.y=q.rot;scene.add(h);
+  const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot)=>solidB(...at(x,z),w,d,q.rot+rot);
+  houseSolids(q,wall);const o={q,h,shell:new THREE.Group(),room:null,wall};h.add(o.shell);homes.push(o);
+  return()=>prop(q.k,m=>{if(!m)return houseSimple(o.shell,H.w*q.s/1.2,H.wall,H.roof);
+    const c=new THREE.Mesh(houseGeo(q.k,m),houseMat(q.k,m,q.tint));c.scale.setScalar(q.s);c.castShadow=c.receiveShadow=true;o.shell.add(c)})}
+const roomMats={},roomMat=(c,t,z)=>roomMats[c+t+z]||(roomMats[c+t+z]=tiled(c,t,z));
+// rooms are built when the student comes near, drawn only close by, and the house they are in opens up
+function stepHomes(){let now=null;
+  for(const o of homes){const d=Math.hypot(o.q.x-me.x,o.q.z-me.z);o.h.visible=!maze.on&&(d<150||map&&map.on);if(d>28||!o.shell.children.length&&!inRoom(o.q,me.x,me.z,-.1)){if(o.room)o.room.visible=false;continue}
+    if(!o.room){const r=buildRoom({THREE,mat,campMat:API.campMat,roomMat},o.q);o.room=r.g;o.h.add(r.g);o.shell.add(r.door);r.solids.forEach(v=>o.wall(...v))}
+    o.room.visible=true;if(inRoom(o.q,me.x,me.z,o===indoors?.5:-.1))now=o}
+  if(now!==indoors){if(indoors)indoors.shell.visible=true;indoors=now;if(now)now.shell.visible=false}}
 function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
@@ -663,7 +668,7 @@ function buildPlace(n){
   const c=TYPE_C[n.t];   // the stone around it is painted into the ground (paintRoads)
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,.09,6,48),new THREE.MeshBasicMaterial({color:c}));ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);
   const reg=D.regs[n.reg],ec=D.el[reg.el]||'#fff';
-  if(n.t==='town'){const go=houseSpots(n,TOWNS[n.reg]||TOWNS.g).map(q=>house(g,q));farTowns.push({x,z,go:()=>go.forEach(f=>f())});
+  if(n.t==='town'){const go=VILLAGE.filter(q=>q.n.id===n.id).map(house);farTowns.push({x,z,go:()=>go.forEach(f=>f())});
     const st=new THREE.Group(),tb=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,1.1),mat('#8a5a34'));tb.position.y=.45;
     const aw=new THREE.Mesh(new THREE.BoxGeometry(2.8,.12,1.6),mat('#d8443a'));aw.position.y=2;aw.rotation.x=.18;
     [[-1.2,.5],[1.2,.5],[-1.2,-.5],[1.2,-.5]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2),mat('#5a3a22'));p.position.set(a,1,b);st.add(p)});
@@ -758,7 +763,11 @@ function buildHidden(){
   hidden.forEach(h=>{scene.remove(h.g);dropSolid(h.solid)});hidden.length=0;
   for(const r of REGK){const rnd=seed('hidden-'+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);let n=0,tries=0;
     while(n<5&&tries++<400){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-      if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;const[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z))continue;
+      if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;let[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z)||inVillage(x,z))continue;
+      // a rock or tree in the way: the nearest free ground instead
+      if(!standsFree(x,z,1.7)){let f=null;for(let d=.5;d<9&&!f;d+=.5)for(let i=0;i<16&&!f;i++){const u=x+Math.sin(i*Math.PI/8)*d,v=z+Math.cos(i*Math.PI/8)*d;
+          if(standsFree(u,v,1.7)&&sampleLand(...M2(u,v))>.8&&roadDist(u,v)>5&&!PADS.some(P=>Math.hypot(P.x-u,P.z-v)<9)&&!camps.clear(u,v)&&!inVillage(u,v))f=[u,v]}
+        if(!f)continue;[x,z]=f}
       const id='h'+r+n;n++;const g=chestModel(.9);g.position.set(x,heightAt(x,z),z);g.rotation.y=rnd()*6.3;
       const glow=chestGlow();glow.position.y=.05;g.add(glow);
       scene.add(g);hidden.push({id,r,x,z,g,glow,solid:solidC(x,z,.5)})}}
@@ -787,7 +796,7 @@ function buildTufts(){
 // what grows in one square, or 0
 function tuftCell(i,j){const k=i+','+j;let t=tuftCells.get(k);if(t!==undefined)return t;const r=seed('tf'+k),x=(i+r())*GQ,z=(j+r())*GQ,[mx,my]=M2(x,z),g=regAt(mx,my);t=0;
   const thick=vnoise(x*.13+40,z*.13+7);
-  if(g&&TUFT[g]&&r()<TUFT[g]*(.35+thick*1.1)&&sampleLand(mx,my)>.68&&roadDist(x,z)>1.9&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?8.6:5))&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2&&campDepth(c,x,z)>-1.4)){
+  if(g&&TUFT[g]&&r()<TUFT[g]*(.35+thick*1.1)&&sampleLand(mx,my)>.68&&roadDist(x,z)>1.9&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?9.4:5))&&!inVillage(x,z,-1)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2&&campDepth(c,x,z)>-1.4)){
     const c=g==='l'||g==='a'?new THREE.Color(BARE[g]):regionColor(g,x,z,1,false),bl=BLOOM[g]&&r()<.09?new THREE.Color(BLOOM[g][r()*BLOOM[g].length|0]):null;c.multiplyScalar(.95+r()*.4);t={x,z,y:heightAt(x,z)-.04,a:r()*6.28,s:.75+r()*.75,c,bl,g}}
   tuftCells.set(k,t);return t}
 const tuftO=new THREE.Object3D();
@@ -806,7 +815,7 @@ const wild=[];
 function regionLv(r,x,z){let best=null,bd=1e9;for(const n of D.nodes){if(n.reg!==r||!n.lv)continue;const[nx,nz]=W2(n.x,n.y),d=Math.hypot(nx-x,nz-z);if(d<bd){bd=d;best=n.lv}}return best||1}
 function spawnPoint(r,rnd){const poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
   for(let t=0;t<200;t++){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<9)||camps.inside(x,z,3))continue;if(Math.hypot(x-me.x,z-me.z)<18)continue;return[x,z]}
+    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<9)||camps.inside(x,z,3)||inVillage(x,z,4))continue;if(Math.hypot(x-me.x,z-me.z)<18)continue;return[x,z]}
   return null}
 function buildWild(){
   wild.forEach(w=>scene.remove(w.g));wild.length=0;
@@ -893,10 +902,10 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 // what the camps and the labyrinth need from this page
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.trail.length=0;me.yaw=yaw;camYaw=yaw+Math.PI;team.forEach((t,i)=>{t.x=x-Math.sin(yaw)*(i+1)*.8;t.z=z-Math.cos(yaw)*(i+1)*.8});
-  const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11)}
+  const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
 const API={want:{x:0,z:0},THREE,scene,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,NODE,BODY,seed,heightAt,seeThrough,solidB,solidC,dropSolid,pushOut,cutout,person:(k,svg)=>avatarRig(k,svg),enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
-  outside(v){decor.visible=v;if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
+  outside(v){decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
 buildTerrain();buildDecor();syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
@@ -1009,7 +1018,7 @@ function step(dt,now){
       modelTurn(M,dt);M.mx.update(dt);modelPost(M);t.g.position.set(t.x,heightAt(t.x,t.z),t.z);return}
     t.walk+=Math.min(d,1)*dt*9;t.g.position.set(t.x,heightAt(t.x,t.z)+(d>.15?Math.abs(Math.sin(t.walk))*.12:Math.sin(now*.003+i)*.04),t.z)});
   // region banner
-  gather.after(dt);camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
+  stepHomes();gather.after(dt);camps.step(dt,now,maze.on?0:spd);maze.step(dt,now,spd);
   // villagers beside the workbench step out of the picture while the student crafts
   {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
     if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}
@@ -1032,7 +1041,7 @@ function step(dt,now){
     if(!D.regs[w.r].open){w.g.visible=false;continue}
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
     if(gather.on&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at work, or right after
-    if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!camps.inside(me.x,me.z,2))w.st='chase';
+    if(w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit)w.st='chase';
     if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
     let gx,gz,v;
     if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||5.2}
@@ -1067,7 +1076,7 @@ function step(dt,now){
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   // closer in while the student works, so the swing is easy to see
-  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:11,5.4,gk),ch=lerp(maze.top?14:maze.on?8.2:6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
+  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:indoors?(camera.aspect<1?9.5:7):11,5.4,gk),ch=lerp(maze.top?14:maze.on?8.2:indoors?(camera.aspect<1?9:7):6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
   const e=1-Math.pow(.002,dt),fk=gather.forge.k,fo=gather.forge.focus;tmpV.set(cx,cy,cz);if(fk)tmpV.lerp(tmpW.set(fo.x+Math.sin(camYaw)*2.7,fo.y+1.05,fo.z+Math.cos(camYaw)*2.7),fk);   // right up to the bench while crafting
   camera.position.lerp(tmpV,e);camera.lookAt(lerp(me.x,fo.x,fk),lerp(y+lerp(1.4,1,gk),fo.y,fk),lerp(me.z,fo.z,fk));
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
@@ -1087,6 +1096,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__rl3={map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__rl3={homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,team,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
