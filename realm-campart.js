@@ -138,7 +138,7 @@ export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=n
   const asked=[],model=(...q)=>asked.push(q);   // model(file,[x,y,z],[rx,ry,rz],scale): a model from models/realm, in the camp's own axes
   const kit={put,at,lump,rnd,done,model,asked,free:null};return kit}
 export function campMats(A){const M={},make={snow:()=>new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#2c3a4a'}),wood:()=>new A.THREE.MeshLambertMaterial({vertexColors:true,side:A.THREE.DoubleSide}),hay:()=>A.tiled('#ffffff','grass',2.2,{vertexColors:true}),leaf:()=>A.tiled('#ffffff','grass',2.6,{vertexColors:true}),stone:()=>A.tiled('#ffffff','paving',2.4,{vertexColors:true}),rock:()=>A.tiled('#ffffff','basalt',2.2,{vertexColors:true}),glass:()=>{const m=new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffffff',transparent:true,opacity:.78});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*.42;')};m.userData.key='glass';return m},glow:()=>{const m=new A.THREE.MeshLambertMaterial({vertexColors:true,emissive:'#ffffff'});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vColor*.9;')};m.userData.key='glow';return m}};
-  return k=>M[k]||(M[k]=A.seeThrough(make[k]()))}
+  return k=>M[k]||(M[k]=A.seeThrough(make[k](),A.NEAR_CAMP))}
 
 const WOOD='#80593a',DARK='#4f3826',PALE='#c9a26b',HAY='#e0b84e',ROPE='#8a6a35',SACK='#e6dabb',ROCK='#8f958f',RED='#b5402f',IRON='#3c3f46';
 

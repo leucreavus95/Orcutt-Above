@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221926';
-import {fuse} from './realm-light.js?v=202612221926';
-import {darkOf,hushModel} from './realm-dark.js?v=202612221926';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612221926';
-import {shelvesOf} from './realm-shelves.js?v=202612221926';
+import {CAMPFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612221932';
+import {fuse} from './realm-light.js?v=202612221932';
+import {darkOf,hushModel} from './realm-dark.js?v=202612221932';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612221932';
+import {shelvesOf} from './realm-shelves.js?v=202612221932';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -32,7 +32,7 @@ export function placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:house}){
 export function makeCamps(A,spots){
   const{THREE,scene,mat,me,say,B}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=true;q.receiveShadow=true;return q};
   const wood=mat('#7a5634',{flatShading:true}),dark=mat('#4a3424',{flatShading:true});
-  [wood,dark].forEach(A.seeThrough);A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));
+  [wood,dark].forEach(m=>A.seeThrough(m,A.NEAR_CAMP));A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));
   const flame=()=>{const f=new THREE.Group();f.add(new THREE.Mesh(new THREE.ConeGeometry(.42,1.1,7),new THREE.MeshBasicMaterial({color:'#ff8a2a'})),new THREE.Mesh(new THREE.ConeGeometry(.22,.7,6),new THREE.MeshBasicMaterial({color:'#ffe07a'})));f.children[0].position.y=.55;f.children[1].position.y=.42;f.children[1].scale.setScalar(1.15);return f};
   const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
   const sign=(t,s,c,w)=>{const L=A.labelTex(t,s,c),q=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));q.scale.set(w,w/L.a,1);q.renderOrder=5;return q};
