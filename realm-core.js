@@ -12,12 +12,14 @@ const rlDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const rlWeek=()=>Math.floor((Date.now()/864e5+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},tries:{}}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{}}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
   if(p.ref){for(const k in p.ref)p.store[k]=(p.store[k]||0)+p.ref[k]*3;delete p.ref} // refined materials (Dec 2026) count as the raw ones they were made from
   for(const id in p.heroes){const h=p.heroes[id];h.g=Array.isArray(h.g)?h.g:[];while(h.g.length<12)h.g.push(0)} // 12 gear places (saves from before had 6)
+  // upgrades went up to +12 until Dec 2026: those pieces are +10 now, and the gold for the levels above it comes back
+  for(const g of p.gear)while(g.lv>RL_UPMAX){g.lv--;p.gold+=rlUpCost(g)}
   return p}
 function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return null;const fm=Math.max(0,Math.min(2,+f||0)),want=Math.min([1,CR_EVO[0],CR_EVO[1]][fm],rlMaxLv(RL_H[id].r));
   if(!rlAddHero(p,id)){const h=p.heroes[id],k=[1,2,0].find(k=>h.sk[k]<rlSkMax(id,k));if(k!=null)h.sk[k]++}
@@ -67,8 +69,10 @@ function rlBaseStats(id,lv,st){
   const h=RL_H[id],b=RL_ROLEB[h.role],rm=[1,1,1,1,1.1,1.22][h.r],g=(1+.09*(lv-1))*Math.pow(1.1,Math.max(0,st-h.r))*rm;
   return{hp:Math.round(b[0]*g/RL_SQ),atk:rlR1(b[1]*g/RL_SQ),def:rlR1(b[2]*g/RL_SQ),spd:h.spd,cr:b[3],cd:b[4],acc:b[5],res:b[6],steal:0};
 }
-const RL_FDK=.8,rlGearMax=g=>RL_SETS[g.set].find?6:12; // found gear: a fifth weaker, and it stops at +6
-function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,fd=RL_SETS[g.set].find,v=(m.main[0]+m.main[1]*g.lv*(bg?RL_BGK:1))*(fd?RL_FDK:1);if((bg||fd)&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
+const RL_FDK=.8;                                     // found gear is a fifth weaker
+// every piece goes from +0 to +10. What each level is worth, counted in steps of the main stat: past +5 they are hard to get, so they give more
+const RL_UPMAX=10,RL_UPSTEP=[0,1,2,3,4,5,6.5,8.5,11,14,18],rlGearMax=()=>RL_UPMAX;
+function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,fd=RL_SETS[g.set].find,v=(m.main[0]+m.main[1]*RL_UPSTEP[Math.min(RL_UPMAX,g.lv)]*(bg?RL_BGK:1))*(fd?RL_FDK:1);if((bg||fd)&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
 function rlHeroStats(p,id,extra){
   const h=p.heroes[id],s=rlBaseStats(id,h.lv,h.st),flat={hp:0,atk:0,def:0,spd:0,cr:0,cd:0,acc:0,res:0},pct={hp:0,atk:0,def:0,spd:0},sets={};
   const add=(k,v)=>{if(k==='hpP')pct.hp+=v;else if(k==='atkP')pct.atk+=v;else if(k==='defP')pct.def+=v;else if(k==='spdP')pct.spd+=v;else if(k==='steal')s.steal+=v;else flat[k]+=v};
@@ -96,11 +100,27 @@ function rlGearNew(p,o){
 function rlDropRarity(lv,bonus){const r=Math.random()*100+(bonus||0)+lv*.6;return r>97?'legendary':r>82?'epic':r>50?'rare':'common'}
 const rlUpCost=g=>Math.round((g.lv+1)*(g.lv+1)*55*(1+RL_GRAR.indexOf(g.r)*.5));
 const rlSellVal=g=>Math.round((120+g.lv*g.lv*30)*(1+RL_GRAR.indexOf(g.r)));
-function rlUpgrade(p,g){if(g.lv>=rlGearMax(g))return'max';const c=rlUpCost(g);if(p.gold<c)return'gold';p.gold-=c;g.lv++;
-  if(g.lv%3===0){if(g.sub.length<4){const k=rlRand(RL_SUBKEYS.filter(k=>k!==g.m&&!g.sub.some(q=>q[0]===k)));g.sub.push([k,rlRollSub(k,RL_SLOTS[g.s].bg)])}else{const q=rlRand(g.sub);q[1]+=rlRollSub(q[0],RL_SLOTS[g.s].bg)}}
-  return'ok'}
-// brings a piece up to a level for free (a quest reward), as far as the piece goes; it says how many levels it gained
-function rlUpFree(p,g,to){const was=g.lv,gold=p.gold;p.gold=1e12;while(g.lv<Math.min(to,rlGearMax(g))&&rlUpgrade(p,g)==='ok');p.gold=gold;return g.lv-was}
+// the chance that an upgrade works, by the level it goes to (Albert, Dec 22, 2026). A failure always costs the gold; from RL_UPFALL on
+// the piece also drops a level
+const RL_UPODDS=[0,100,90,80,70,60,50,40,30,20,10],RL_UPFALL=4;
+// what a level costs on average, failures and lost levels included, all added up: what a piece at that level is worth in upgrades
+function rlUpWorth(g){let sum=0,last=0;for(let n=1;n<=Math.min(g.lv,RL_UPMAX);n++){const o=RL_UPODDS[n]/100;last=(rlUpCost({...g,lv:n-1})+(n>=RL_UPFALL?(1-o)*last:0))/o;sum+=last}return Math.round(sum)}
+const rlUpOdds=g=>RL_UPODDS[g.lv+1]||0,rlUpFalls=g=>g.lv+1>=RL_UPFALL;
+// +3, +6 and +9 each add a bonus stat, or make one better. g.up remembers what each gave, so a drop takes exactly that away and winning the
+// level back returns the same: nobody can fish for a better one. 0 = nothing to take or give (pieces from before Dec 2026)
+function rlUpGain(g){const U=g.up=g.up||{},bg=RL_SLOTS[g.s].bg;let b=U[g.lv];if(b===0)return;
+  if(!b){const k=g.sub.length<4?rlRand(RL_SUBKEYS.filter(k=>k!==g.m&&!g.sub.some(q=>q[0]===k))):rlRand(g.sub)[0];b=[k,rlRollSub(k,bg)]}
+  let q=g.sub.find(q=>q[0]===b[0]);if(!q&&g.sub.length>=4){q=rlRand(g.sub);b=[q[0],rlRollSub(q[0],bg)]}
+  if(q)q[1]+=b[1];else g.sub.push([b[0],b[1]]);U[g.lv]=b}
+function rlUpLose(g){const U=g.up=g.up||{},b=U[g.lv],q=b&&g.sub.find(q=>q[0]===b[0]);if(!q){U[g.lv]=0;return}
+  q[1]-=b[1];if(q[1]<=0)g.sub.splice(g.sub.indexOf(q),1)}
+function rlUpWin(g){g.lv++;if(g.lv%3===0)rlUpGain(g)}
+// one try: 'ok', 'fail' (only the gold is gone), 'down' (it dropped a level), or 'max' / 'gold' when there is no try
+function rlUpgrade(p,g){if(g.lv>=rlGearMax(g))return'max';const c=rlUpCost(g);if(p.gold<c)return'gold';p.gold-=c;
+  if(Math.random()*100<rlUpOdds(g)){rlUpWin(g);return'ok'}
+  if(!rlUpFalls(g))return'fail';if(g.lv%3===0)rlUpLose(g);g.lv--;return'down'}
+// brings a piece up to a level for free (a quest reward), and it can't fail; it says how many levels it gained
+function rlUpFree(p,g,to){const was=g.lv;while(g.lv<Math.min(to,rlGearMax(g)))rlUpWin(g);return g.lv-was}
 // puts a piece on a creature: in the place asked for, else the first free place it fits, else the first one it fits
 function rlEquip(p,hid,gid,at){const g=p.gear.find(x=>x.i===gid);if(!g)return;const H=p.heroes[hid],fit=RL_SLOTS.map((x,i)=>i).filter(i=>RL_SLOTS[i].fit.includes(g.s));
   if(!fit.includes(at)){const f=fit.filter(i=>!H.g[i]);at=f.includes(g.s)?g.s:f.length?f[0]:g.s}
@@ -146,9 +166,12 @@ function rlMonUnit(type,el,lv,o){
     stats:{hp:Math.round(40*m[0]*g*bs),atk:rlR1(6*m[1]*g*ba),def:rlR1(4.2*m[2]*gd*(o&&o.boss?1.2:1)),spd:m[3]+Math.floor(lv/6),cr:15,cd:50,acc:Math.round(lv*.7),res:Math.round(15+lv*.5),steal:0}};
 }
 // How strong each story fight is. 1 = the monsters as rlMonUnit makes them; attack grows by the whole number, health more slowly, so
-// fights get dangerous rather than long. Set so an ordinary student who picks the skills by hand and answers every question right wins about
-// 80% of first tries (a wandering monster: 90%). A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place.
-// A place that has no number here keeps 1. Find a number with the simulator, see realm-playtest/balance/sim.js in the project files.
+// fights get dangerous rather than long. The game gets harder land by land (Albert, Dec 22, 2026), so gear and levels matter more and more.
+// Set for a student who answers every question right, does the story, and puts all the gold into upgrades: the first try at a camp pack or
+// boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 52% in the lands after it. Without upgrades and
+// with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
+// A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
+// Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
  'g1/0':3.06,'g1/1':1.42,
@@ -158,51 +181,44 @@ const RL_HARD={
  'g6/nest':3.47,'g6/guard':2.84,'g6/bridge':2.52,'g6/gate':4.16,'g6/warden':1.61,
  'g8':2.34,fold:2.2,
  'e0/0':3.48,'e0/1':3.06,'e0/2':3.49,
- 'e1/0':3.12,'e1/1':3.22,'e1/2':2.79,
+ 'e1/0':4.16,'e1/1':3.22,'e1/2':2.93,
  'e3/0':4.59,'e3/1':2.78,'e3/2':2.61,
- 'e7/0':2.59,'e7/1':3.86,'e7/2':3.55,'e7/3':2.65,
- 'e6/store':3.25,'e6/guard':2.99,'e6/cast':2.89,'e6/gate':3.59,'e6/warden':1.91,
+ 'e7/0':2.71,'e7/1':4.29,'e7/2':3.72,'e7/3':2.51,
+ 'e6/store':3.47,'e6/guard':4.12,'e6/cast':3.98,'e6/gate':3.74,'e6/warden':2.19,
  'e8':2.63,
- 't0/0':4.19,'t0/1':4.37,'t0/2':3.97,
- 't2/0':4.21,'t2/1':3.83,'t2/2':3.00,
- 't4/0':3.83,'t4/1':3.47,'t4/2':2.70,
- 't7/0':3.54,'t7/1':4.26,'t7/2':2.60,'t7/3':2.41,
- 't6/store':3.79,'t6/guard':3.04,'t6/rope':2.93,'t6/clap':2.70,'t6/gate':2.71,'t6/warden':2.21,
- 't8':2.59,
- 'l0/0':3.34,'l0/1':4.14,'l0/2':2.88,
+ 't0/0':4.52,'t0/1':4.53,'t0/2':4.24,
+ 't2/0':4.30,'t2/1':3.83,'t2/2':3.06,
+ 't4/0':3.91,'t4/1':3.38,'t4/2':2.63,
+ 't7/0':3.62,'t7/1':4.13,'t7/2':2.48,'t7/3':2.35,
+ 't6/store':3.71,'t6/guard':3.40,'t6/rope':3.23,'t6/clap':2.90,'t6/gate':2.58,'t6/warden':2.34,
+ 't8':2.54,
+ 'l0/0':3.29,'l0/1':4.14,'l0/2':2.70,
  'l1/0':4.04,'l1/1':2.33,'l1/2':3.02,
- 'l4/0':2.70,'l4/1':3.07,'l4/2':2.33,
- 'l7/0':3.76,'l7/1':2.34,'l7/2':2.72,'l7/3':2.10,
- 'l6/store':3.10,'l6/guard':3.20,'l6/blue':2.28,'l6/cut':3.10,'l6/gate':2.62,'l6/warden':3.01,
- 'l8':2.57,
- 'd0/0':3.41,'d0/1':3.14,'d0/2':2.73,
- 'd2/0':2.98,'d2/1':2.36,'d2/2':2.37,
- 'd4/0':3.07,'d4/1':2.56,'d4/2':2.40,
- 'd7/0':2.34,'d7/1':2.54,'d7/2':2.77,'d7/3':2.09,
- 'd6/store':3.39,'d6/guard':2.78,'d6/blue':2.65,'d6/cut':2.63,'d6/gate':2.84,'d6/warden':2.07,
- 'd8':2.43,
- 's0/0':3.69,'s0/1':4.47,'s0/2':3.74,
- 's1/0':4.21,'s1/1':2.47,'s1/2':2.34,
- 's4/0':3.27,'s4/1':3.23,'s4/2':3.38,
- 's7/0':2.31,'s7/1':2.75,'s7/2':3.13,'s7/3':1.84,
- 's6/store':3.54,'s6/guard':3.44,'s6/blue':1.94,'s6/cut':2.13,'s6/gate':2.87,'s6/warden':2.73,
- 's8':2.76,
- 'a0/0':3.96,'a0/1':3.44,'a0/2':2.95,
- 'a1/0':4.01,'a1/1':1.87,'a1/2':3.31,
- 'a4/0':2.69,'a4/1':2.75,'a4/2':2.06,
- 'a7/0':3.59,'a7/1':1.73,'a7/2':1.84,'a7/3':2.88,
- 'a9/store':3.47,'a9/guard':3.19,'a9/blue':1.65,'a9/cut':2.20,'a9/gate':3.16,'a9/warden':1.89,
- 'a8':2.70};
+ 'l4/0':2.70,'l4/1':2.96,'l4/2':2.22,
+ 'l7/0':3.70,'l7/1':2.26,'l7/2':2.53,'l7/3':2.01,
+ 'l6/store':3.05,'l6/guard':3.49,'l6/blue':2.32,'l6/cut':3.33,'l6/gate':2.44,'l6/warden':3.01,
+ 'l8':2.41,
+ 'd0/0':3.27,'d0/1':3.01,'d0/2':2.59,
+ 'd2/0':2.86,'d2/1':2.30,'d2/2':2.19,
+ 'd4/0':2.98,'d4/1':2.37,'d4/2':2.26,
+ 'd7/0':2.15,'d7/1':2.36,'d7/2':2.70,'d7/3':1.91,
+ 'd6/store':3.02,'d6/guard':2.90,'d6/blue':2.79,'d6/cut':2.69,'d6/gate':2.56,'d6/warden':2.07,
+ 'd8':2.28,
+ 's0/0':3.59,'s0/1':4.16,'s0/2':3.62,
+ 's1/0':4.14,'s1/1':2.47,'s1/2':2.30,
+ 's4/0':3.21,'s4/1':3.18,'s4/2':3.38,
+ 's7/0':2.31,'s7/1':2.75,'s7/2':3.26,'s7/3':1.84,
+ 's6/store':3.63,'s6/guard':4.00,'s6/blue':2.17,'s6/cut':2.38,'s6/gate':2.98,'s6/warden':3.11,
+ 's8':2.94,
+ 'a0/0':4.08,'a0/1':3.52,'a0/2':2.88,
+ 'a1/0':4.08,'a1/1':1.94,'a1/2':3.44,
+ 'a4/0':2.75,'a4/1':2.71,'a4/2':2.15,
+ 'a7/0':3.99,'a7/1':1.82,'a7/2':1.87,'a7/3':2.96,
+ 'a9/store':3.66,'a9/guard':3.74,'a9/blue':1.84,'a9/cut':2.54,'a9/gate':3.45,'a9/warden':2.14,
+ 'a8':2.92};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
-// Every team is different, and a fight that suits one can be a wall for another. So a pack, a labyrinth room or a boss that
-// beat the student is a tenth weaker at the next try, up to five times. The first try stays as strong as it is, and a win clears it.
-const RL_TRY=.9,RL_TRY_MAX=5;
-const rlTryKeys=c=>c.arenaVs?[]:c.camp?(c.packs||[]).map(i=>c.camp+'_'+i):c.maze?[c.maze+'_'+c.room]:c.kind==='boss'&&c.node?[c.node]:[];
-function rlTryEase(p,c,waves){const K=rlTryKeys(c);if(K.length)waves.forEach((w,i)=>rlHarden(w,Math.pow(RL_TRY,(p.tries||{})[K[Math.min(i,K.length-1)]]||0)));return waves}
-// after the fight; says whether the next try will be easier
-function rlTryNote(p,c,won){const K=rlTryKeys(c);if(!K.length)return false;const T=p.tries=p.tries||{};let more=false;for(const k of K){if(won)delete T[k];else if((T[k]||0)<RL_TRY_MAX){T[k]=(T[k]||0)+1;more=true}}return more}
 // when the horn calls every pack at once, each one that comes is weaker, by how many there are
 const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
@@ -492,7 +508,7 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
 
 /* ---------- battle rewards ---------- */
 function rlFinish(p,ctx,won,team){
-  const res={won,items:[],xp:{},ups:{}};res.easier=rlTryNote(p,ctx,won);if(!won)return res;
+  const res={won,items:[],xp:{},ups:{}};if(!won)return res;
   const n=ctx.node&&RL_N[ctx.node],lv=ctx.lv;
   const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
   const gold=Math.round(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1);p.gold+=gold;res.items.push({k:'gold',v:gold});

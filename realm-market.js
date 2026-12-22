@@ -18,7 +18,7 @@ const RL_MKMAX=5,RL_MKDAYS=3,RL_MKFAIR=3;   // offers per student; days an offer
 /* ---------- goods ---------- */
 const RL_MKBASE={g:10,e:20,t:20,l:35,d:35,s:50,a:70};
 const rlMkMatVal=k=>{const M=RL_MAT[k];return M.t==='part'?15:M.t==='core'?RL_MKBASE[M.reg]*50:RL_MKBASE[M.reg]};
-function rlMkGearVal(g){const r=RL_SETS[g.set].reg,q=RL_GRAR.indexOf(g.r);return Math.round(rlSellVal(g)*1.5+(r?rlRecipe(r,g.s).reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0)+RL_CRAFT_GOLD[r]*.5+Math.max(0,q-1)*rlMkMatVal('core_'+r):0))}
+function rlMkGearVal(g){const r=RL_SETS[g.set].reg,q=RL_GRAR.indexOf(g.r);return Math.round(rlSellVal({...g,lv:0})*1.5+rlUpWorth(g)*.5+(r?rlRecipe(r,g.s).reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0)+RL_CRAFT_GOLD[r]*.5+Math.max(0,q-1)*rlMkMatVal('core_'+r):0))}
 const rlMkVal=x=>x.k==='gold'?x.n:x.k==='gear'?rlMkGearVal(x.g):rlMkMatVal(x.m)*x.n;
 // offers are written by classmates' browsers, so everything in them is checked before it is shown or taken
 function rlMkClean(x){const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;if(!x||typeof x!=='object')return null;
@@ -26,7 +26,8 @@ function rlMkClean(x){const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;if(!x||
   if(x.k==='mat')return Object.hasOwn(RL_MAT,x.m)&&int(x.n,1,999)?{k:'mat',m:x.m,n:x.n}:null;
   const g=x.k==='gear'&&x.g;if(!g||!Object.hasOwn(RL_SETS,g.set)||!int(g.s,0,11)||!RL_GRAR.includes(g.r)||!RL_SLOTS[g.s].main.includes(g.m)||!int(g.lv,0,rlGearMax(g))||!Array.isArray(g.sub)||g.sub.length>4)return null;
   const sub=g.sub.map(q=>Array.isArray(q)&&RL_SUBKEYS.includes(q[0])&&typeof q[1]==='number'&&q[1]>0&&q[1]<=RL_GSTAT[q[0]].sub[1]*6?[q[0],q[1]]:null);
-  return sub.includes(null)?null:{k:'gear',g:{s:g.s,set:g.set,r:g.r,lv:g.lv,m:g.m,sub}}}
+  const up={};for(const l of[3,6,9]){const b=g.up&&g.up[l];if(b===0)up[l]=0;else if(Array.isArray(b)&&RL_SUBKEYS.includes(b[0])&&typeof b[1]==='number'&&b[1]>0&&b[1]<=RL_GSTAT[b[0]].sub[1])up[l]=[b[0],b[1]]} // what its upgrades gave (rlUpGain)
+  return sub.includes(null)?null:{k:'gear',g:{s:g.s,set:g.set,r:g.r,lv:g.lv,m:g.m,sub,up}}}
 const rlMkReg=x=>x.k==='mat'?RL_MAT[x.m].reg:x.k==='gear'?RL_SETS[x.g.set].reg||RL_SETS[x.g.set].find:null;
 const rlMkOpen=(p,x)=>{const r=rlMkReg(x);return!r||rlRegOpen(p,r)};   // only goods from lands the student has reached
 const rlMkHas=(p,x)=>x.k==='gold'?p.gold>=x.n:x.k==='mat'?rlMatHave(p,x.m)>=x.n:!!p.gear.find(g=>g.i===x.i&&!rlOwner(p,g.i));
