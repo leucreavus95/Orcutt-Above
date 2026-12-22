@@ -47,8 +47,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612220245';
-import {makeMaze} from './realm-maze.js?v=202612220245';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612220255';
+import {makeMaze} from './realm-maze.js?v=202612220255';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -417,9 +417,9 @@ const TREES={
   copper:  {s:2.1,w:.8,ore:'copper',  cut:'#d9803c',simple:[['rockL',.4]]},
   iron:    {s:2.4,w:.8,ore:'iron',    cut:'#8d8f96',simple:[['rockD',.4]]},
   obsidian:{s:2.4,w:.8,ore:'obsidian',cut:'#ff7a2a',simple:[['rockD',.4]]},
-  silver:  {s:2.3,w:.8,ore:'silver',  cut:'#dfe6ee',simple:[['rockL',.4]]},
+  silver:  {s:2,w:.8,ore:'silver',  cut:'#dfe6ee',simple:[['rockL',.4]]},
   gold:    {s:2.1,w:.8,ore:'gold',    cut:'#f2c23a',simple:[['rockL',.4]]},
-  cobalt:  {s:2.3,w:.8,ore:'cobalt',  cut:'#4a5cf0',simple:[['rockD',.4]]},
+  cobalt:  {s:2,w:.8,ore:'cobalt',  cut:'#4a5cf0',simple:[['rockD',.4]]},
   platinum:{s:2.4,w:.8,ore:'platinum',cut:'#cfeef5',simple:[['rockL',.4]]},
   star:    {s:2.1,w:.8,ore:'star',    cut:'#d98cff',simple:[['rockD',.4]]}};
 // every rock that holds a metal: {id, ore, reg, x, y, z, s (how tall it is), rot, cut (the metal's colour)}.
