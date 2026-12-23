@@ -87,16 +87,20 @@ export function rig(group,height,{grip=[.0095,-.055,.005],bend=10}={}){
     // s: a sample of a move. w: how much of it to use. tool: moved into the hands. give: the body sinking on after a hit
     pose(s,w,tool,give=0){if(w<=0)return;group.updateWorldMatrix(true,true);
       const gq=group.getWorldQuaternion(Qt()),right=V(1,0,0).applyQuaternion(gq),up=V(0,1,0),fwd=V(0,0,1).applyQuaternion(gq),scale=height*group.scale.x;
+      // s.legs: only the body and legs, the arms as they are. s.arms: only the arms, over whatever the legs are doing, for carrying something in front
+      if(!s.arms){
       // a planted stance: left foot ahead, right foot behind and a little out, turned with the hips
       const step=w,feet=['Left','Right'].map((k,i)=>{const f=p(B[k+'Foot']).addScaledVector(fwd,(i?-.105:.045)*step*scale).addScaledVector(right,(i?-.035:.015)*step*scale),q=B[k+'Foot'].getWorldQuaternion(Qt());
         f.y+=Math.sin(Math.min(1,w)*Math.PI)*.02*scale*step;const heel=i?Math.max(0,s.shift)*5*step:0;   // the back heel lifts as the weight goes forward
         f.y+=heel*.05*scale;q.premultiply(Qt().setFromAxisAngle(up,(i?-32+s.hips/D*.7:4)*D*step));q.premultiply(Qt().setFromAxisAngle(V(1,0,0).applyQuaternion(q),heel*.55));return[k,f,q]});
-      const lean=s.lean+give*.09,dip=s.dip+give*.012,hip=p(B.Hips);hip.y-=dip*w*scale;hip.addScaledVector(fwd,(s.shift-Math.max(0,lean)*.14)*w*scale);hip.addScaledVector(right,s.shift*.4*w*scale);
+      const lean=s.lean+give*.09,dip=s.dip+give*.012,hip=p(B.Hips);hip.y-=dip*w*scale;hip.addScaledVector(fwd,(s.shift+(s.ahead||0)-Math.max(0,lean)*.14)*w*scale);hip.addScaledVector(right,s.shift*.4*w*scale);
       B.Hips.position.copy(B.Hips.parent.worldToLocal(hip));B.Hips.updateWorldMatrix(false,true);
       spin(B.Hips,up,s.hips*w);spin(B.Hips,right,lean*.25*w);
       for(const b of['Spine','Spine01','Spine02']){spin(B[b],up,s.chest/3*w);spin(B[b],right,lean*.25*w)}
       spin(B.Head,up,-(s.hips+s.chest)*.85*w);spin(B.Head,right,(-lean*.5+(s.head||0))*w);   // eyes stay on the target
       for(const[k,f,q]of feet){limb(B[k+'UpLeg'],B[k+'Leg'],B[k+'Foot'],f,fwd.clone().addScaledVector(right,k==='Left'?.15:-.35));B[k+'Foot'].quaternion.copy(B[k+'Leg'].getWorldQuaternion(Qt()).invert().multiply(q));B[k+'Foot'].updateWorldMatrix(false,true)}
+      }
+      if(s.legs)return;
       this.gap=0;
       // An arm is a hinge: the elbow only folds toward the front of the upper arm, so the upper arm rolls to face the fold and the forearm
       // turns the hand (thumb up is neutral). Given where the elbow and wrist go, this gives both bones and how far each is turned.

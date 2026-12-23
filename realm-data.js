@@ -258,7 +258,7 @@ const RL_SETS={
  sunspire:{n:'Sunspire',reg:'l',pcs:2,b:{cr:8},d:'+8% Crit Rate',d4:'A critical hit moves the wearer\u2019s next turn 15% closer (once per skill)',d6:'Starts each battle with Immunity for 2 turns',c:'#ffd96a',for:'Crit attackers'},
  duskweave:{n:'Duskweave',reg:'d',pcs:2,b:{spdP:8},d:'+8% SPD',d4:'Starts each battle Veiled until its first turn ends',d6:'The first hit of each battle always crits, for 30% more damage',c:'#a98bff',for:'Fast attackers'},
  frostbound:{n:'Frostbound',reg:'s',pcs:2,b:{defP:12},d:'+12% DEF',d4:'Enemies that hit the wearer have a 30% chance to be Chilled',d6:'Once per battle, survives a knockout with 1 HP and Freezes the attacker',c:'#a8dcff',for:'Defenders'},
- archivist:{n:'Archivist',reg:'a',pcs:2,b:{acc:10},d:'+10% Accuracy',d4:'A correct answer adds 10% to that skill',d6:'Three correct answers in a row make every skill of the wearer ready',c:'#e8c88a',for:'Any creature'}
+ archivist:{n:'Archivist',reg:'a',pcs:2,b:{acc:10},d:'+10% Accuracy',d4:'Strong skills after a right answer get 10% stronger',d6:'Three strong skills without a wrong answer make every skill of the wearer ready',c:'#e8c88a',for:'Any creature'}
 };
 // starter gear: one named set per region (find), left by that region's monsters and given for its quests. Weaker than crafted gear:
 // common or rare only, up to +6, and small bonuses for 2 (b) and 4 (b4) pieces. n: names by slot, drop: which monster leaves which slots
