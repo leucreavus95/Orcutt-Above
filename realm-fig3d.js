@@ -7,9 +7,9 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612230509';
+import * as A3 from './realm-arena3d.js?v=202612230513';
 import * as LFX from './renbattle/live-fx.js';
-import {thinShadows} from './realm-light.js?v=202612230509';
+import {thinShadows} from './realm-light.js?v=202612230513';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
