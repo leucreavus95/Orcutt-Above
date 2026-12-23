@@ -101,6 +101,11 @@ const RL_DRESS={
   'race keeper d':'varsity-violet joggers-uv runners-comet cap-black goggles-orange -',
   'race keeper s':'jersey-navy joggers-blue furboots-grey beanie-red goggles-ice - L 0',
   'race keeper a':'jersey-gold academy-brown runners-pink cap-green shades-white -'};
+// where they live, so that no villager of that land wears the same top. Jory turns up in every land; merchants and race keepers carry their place in their name
+const RL_HOME={g:'odette miller farmer rose basil flora otto',e:'marta tobi driver smith edda hale',t:'nerys pip oona cook ivo silas tilly rolf mara finn odil',
+  l:'remy ilse wren corin maud fenn lioba anton jonna aldo brice',d:'tam nessa orrin pell vesper guest1 guest2 guest3 marlo greta ode silvan petra',
+  s:'halla sanna kaspar bruni ylva oda tove emil rasmus sven runa eskil liv torv',a:'ansel thea beatrix lorenz philippa nils cleo hugo selma abel'};
+const rlLivesIn=(who,land)=>who==='jory'||RL_HOME[land].split(' ').includes(who)||/^(merchant|race keeper) /.test(who)&&who.split(' ').pop()[0]===land;
 const RL_FOLK={};
 function rlFolkEq(who){
   if(RL_FOLK[who])return RL_FOLK[who];
@@ -117,9 +122,11 @@ function rlFolk(who){return who==='dot'?{mon:{id:'inkling',el:rlDotEl()}}:{look:
 // the four who stroll about a village, and a fifth who comes along to help against a roaming boss (realm-helpers.js), three who work out in the land and two who travel (realm-workers.js): nobody in the same top, hair or trousers as a neighbour, and warm clothes in the snow
 const RL_THIN=/^(tank|tee|jersey|polo|blouse|vest|shorts|aline|denimskirt|midi|plaid|pleated|ruffle|sandals|slides|flats|maryjanes)$/;
 function rlVillagers(town,many=10){const out=[],kind=id=>(WEAR.find(i=>i.id===id)||{d:{}}).d.m,used=new Set();
-  // where the closet runs out, only the top has to be their own
+  // not the top of someone who lives in this land, nor the top and hair of someone with a part in the story
+  const cast=Object.keys(RL_DRESS),near=new Set(cast.filter(k=>rlLivesIn(k,town[0])).map(k=>rlFolkEq(k).top)),both=q=>q.top+q.a.hair,twins=new Set(cast.map(k=>both(rlFolkEq(k))));
+  // where the closet runs out, only the kind of top has to be their own, and in the end only its colour
   for(let i=1;i<900&&out.length<many;i++){const who='villager '+town+' '+i,q=rlFolkEq(who),own=['t'+kind(q.top),'b'+kind(q.bottom),'h'+q.a.hair];
-    if(own.some((k,n)=>used.has(k)&&!(i>300&&n))||town[0]==='s'&&[q.top,q.bottom,q.shoes].some(id=>RL_THIN.test(kind(id))))continue;own.forEach(k=>used.add(k));out.push(rlFolk(who))}
+    if(near.has(q.top)||twins.has(both(q))||(i>600?used.has(q.top):own.some((k,n)=>used.has(k)&&!(i>300&&n)))||town[0]==='s'&&[q.top,q.bottom,q.shoes].some(id=>RL_THIN.test(kind(id))))continue;[...own,q.top].forEach(k=>used.add(k));out.push(rlFolk(who))}
   return out}
 // Dot takes the colour of the ending the student picked
 function rlDotEl(){const p=typeof P_==='function'&&P_(),E=p&&typeof RL_ENDINGS!=='undefined'&&RL_ENDINGS[((p.st||{}).flags||{}).end];return E?E.el:'dark'}
