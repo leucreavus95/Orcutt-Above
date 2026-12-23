@@ -5,6 +5,7 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 p.on('pageerror',e=>ok('page error '+e.message,false));await p.route(/googleapis|gstatic|youtube|ytimg/,r=>r.abort());
 // the games open their test door only when the address asks for it
 await p.route(/(horde3d|hall3d|lunch3d|supply3d|rider3d|heist3d)\.html/,async r=>{const q=await r.fetch();r.fulfill({response:q,body:(await q.text()).replace('<head>','<head><script>history.replaceState(0,"",location.pathname+"?test=1")</script>')})});
+NAMES.lights3d='LIGHTS';if(process.argv.length<3)ids.push('lights3d');await p.route(/lights3d\.html/,async r=>{const q=await r.fetch();r.fulfill({response:q,body:(await q.text()).replace('<head>','<head><script>history.replaceState(0,"",location.pathname+"?test=1")</script>')})});
 await p.addInitScript(()=>{window.claude={}});await p.goto('http://localhost:8123/');await p.waitForFunction(()=>typeof state!=='undefined'&&state);const E=(f,a)=>p.evaluate(f,a);
 await E(()=>{state=defaultState();ui.mode='student';ui.sId=state.students[0].id;S(ui.sId).coins=5000;ui.sTab='play';state.settings.arcade.daily=0;render()});
 for(const id of ids){const N=NAMES[id];

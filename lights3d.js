@@ -137,11 +137,11 @@ const halo=many(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:gl
 const bulbTop=(()=>{const p=[];for(let i=0;i<=16;i++){const a=i/16,t=a*PI*.8;p.push(new THREE.Vector2(a>=1?.085:Math.sin(t)*.2,.2+Math.cos(t)*.2-(a>.75?(a-.75)*.3:0)))}return new THREE.LatheGeometry(p.reverse(),18)})();
 const bulbG=many(bulbTop,new THREE.MeshBasicMaterial({toneMapped:false}),16),bulbB=many(join([part(rod(.085,.085,.05),'#cfd6e8',[0,-.03,0]),part(rod(.09,.09,.03),'#8f9ab8',[0,-.065,0]),part(rod(.085,.07,.06),'#cfd6e8',[0,-.11,0]),part(rod(.05,.03,.05),'#3a415c',[0,-.16,0])]),shiny,16);
 const eyeG=many(join([part(ball,'#ffffff',[0,0,0],[0,0,0],[.075,.1,.03]),part(ball,'#1a0b33',[0,0,.03],[0,0,0],[.035,.05,.012])]),new THREE.MeshBasicMaterial({vertexColors:true}),60),armG=(()=>{const c=[];for(let i=0;i<=8;i++){const k=i/8;c.push(V(Math.sin(k*2.6)*.16,k*.62,0))}const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c),14,.07,8),P=g.attributes.position;for(let i=0;i<P.count;i++){const k=clamp(P.getY(i)/.62),q=1-k*.75,cx=Math.sin(k*2.6)*.16;P.setX(i,cx+(P.getX(i)-cx)*q);P.setZ(i,P.getZ(i)*q)}return many(g,new THREE.MeshBasicMaterial({color:'#2a1450'}),60)})();
-const drops=many(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,toneMapped:false}),150),windM=many(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#dff2ff',transparent:true,opacity:.28,depthWrite:false}),70),orbs=many(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.85}),90);
+const drops=many(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,toneMapped:false}),150),windM=many(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#dff2ff',transparent:true,opacity:.28,depthWrite:false}),70),orbs=many(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.6}),90);
 
 /* ---------- one room ---------- */
 let view=null;const worldG=new THREE.Group();scene.add(worldG);
-const cableOn=new THREE.Color(),capG=new THREE.PlaneGeometry(1,1);
+const capG=new THREE.PlaneGeometry(1,1);
 function doorOf(i,d){const c=i?BLUE:GOLD,g=new THREE.Group(),dark=i?'#1d5f96':'#a8720a';g.position.set(d.x,d.y,BACK+.12);g.add(mesh([box(c,-.62,.95,0,.14,1.9,.3),box(c,.62,.95,0,.14,1.9,.3),box(c,0,1.92,0,1.38,.16,.3),part(slab(1.0,.56,.14,.08,.03),dark,[0,2.34,.06])]));
   const icon=i?[part(slab(.13,.3,.04,.04,.01),'#eaf7ff',[-.05,.05,0]),part(slab(.28,.13,.04,.05,.01),'#eaf7ff',[.03,-.1,0])]:[part(slab(.22,.24,.04,.04,.01),'#fff3c4',[0,-.03,0]),part(ring(.09,.018,16,PI),'#fff3c4',[0,.1,0]),part(slab(.26,.05,.05,.02,.01),'#fff3c4',[0,-.16,0])];const s=mesh(icon,glow,false);s.position.set(0,2.35,.15);g.add(s);
   const hole=mesh([box(i?'#bfe8ff':'#ffeaa8',0,.92,-.06,1.1,1.84,.02)],glow,false);g.add(hole);const leaf=new THREE.Group();leaf.position.set(-.55,0,.06);leaf.add(mesh([part(slab(1.08,1.82,.07,.02,.015),dark,[.55,.92,0]),part(slab(.7,.55,.03,.03,.01),c,[.55,1.36,.035]),part(slab(.7,.55,.03,.03,.01),c,[.55,.55,.035]),part(ball,'#fff',[.98,.92,.08],[0,0,0],[.06,.06,.06])]));g.add(leaf);worldG.add(g);return{g,leaf,hole,open:0}}
@@ -170,10 +170,10 @@ function build(G){const Q=G.room.R,L=LOOKS[Q.def.look];if(view)for(const o of[..
     worldG.add(g);for(const id of f.on||[])cable(id,cx,f.y+(Number.isInteger(f.y)?1.2:.8));return{f,k:0}});
   v.crates=Q.crates.map((c,i)=>{const g=mesh([part(slab(CRATE,CRATE,CRATE*1.1,.04,.03),'#cf9a5e',[0,CRATE/2,0]),box('#f0dcae',0,CRATE/2,CRATE*.55+.005,.16,CRATE*.98,.012),box('#f0dcae',0,CRATE+.002,0,.16,.012,CRATE*1.08),box('#8a5a30',-.28,.3,CRATE*.55+.006,.22,.22,.012),box('#8a5a30',.3,.68,CRATE*.55+.006,.2,.05,.012),box('#8a5a30',.3,.58,CRATE*.55+.006,.2,.05,.012)]);worldG.add(g);return g});
   v.eyes=[];for(const p of Q.pools)if(p.k==='d')for(let i=0;i<p.w;i++)v.eyes.push({x:p.x+.5+i+(noise(i+p.x)-.5)*.3,y:p.y,s:noise(i*7+p.x),z:-.1-noise(i*3+p.x)*.7});
-  v.bubbles=Q.pools.filter(p=>p.k!=='d');v.bulb=Q.bulbs.map((_,i)=>({t:i*.9,gone:0}));for(const m of me)Object.assign(m,{pop:0,wave:0,clear:0,x:null});hits.length=0;R.shadowMap.needsUpdate=true}
+  v.bubbles=Q.pools.filter(p=>p.k!=='d');v.bulb=Q.bulbs.map((_,i)=>({t:i*.9,gone:0}));for(const m of me)Object.assign(m,{pop:0,wave:0,clear:0,x:null});R.shadowMap.needsUpdate=true}
 
 /* ---------- the two students ---------- */
-const SIZE=1.5,me=[],hits=[];
+const SIZE=1.5,me=[];
 const lantern=(()=>{const g=new THREE.Group(),m=mesh([part(rod(.075,.085,.035,14),'#59638a',[0,-.27,0]),part(rod(.085,.06,.05,14),'#59638a',[0,-.075,0]),part(ring(.055,.01,16,PI),'#cfd6e8',[0,-.05,0]),...[0,1,2,3].map(i=>bar('#cfd6e8',[Math.cos(i*PI/2+.7)*.075,-.27,Math.sin(i*PI/2+.7)*.075],[Math.cos(i*PI/2+.7)*.075,-.08,Math.sin(i*PI/2+.7)*.075],.008,5))],shiny),l=mesh([part(rod(.055,.06,.16,14),'#fff0b0',[0,-.175,0])],glow,false);g.add(m,l);g.scale.setScalar(1.6);scene.add(g);return g})();
 const tagG=new THREE.ConeGeometry(.16,.22,4).rotateX(PI),tags=[GOLD,BLUE].map(c=>{const m=new THREE.Mesh(tagG,new THREE.MeshBasicMaterial({color:c,toneMapped:false}));scene.add(m);return m});
 async function student(l,i){const st=await makeStudent();await st.set(l);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);me[i]={i,st,at,P:K.newPose(),A:K.newPose(),B:K.newPose(),yaw:i?.6:.4,ph:i*.4,v:0,air:0,land:0,push:0,wave:0,pop:0,float:0,idle:0,wade:0,clear:0,sw:0}}
@@ -185,7 +185,7 @@ function drawStudent(G,p,k,dt,t){const i=p.i,go=(q,v,r)=>p[q]+=(v-p[q])*(1-Math.
   const gone=S.out>0;p.pop=gone?Math.max(0,p.pop-dt*5):Math.min(1,p.pop+dt*4);const pop=gone?p.pop:1+Math.sin(p.pop*PI)*.18*(p.pop<1?1:0)-(1-p.pop);p.at.visible=pop>.02;p.at.scale.setScalar(Math.max(.01,pop));
   // the speed over the ground, from where it was drawn last, so the feet always fit
   const moved=p.x===null||gone?0:(x-p.x)/Math.max(dt,1e-3);p.x=x;const vx=clamp(Math.abs(S.vx)<.05&&!S.push?0:moved,-7,7)/SIZE;p.v+=(Math.abs(vx)-p.v)*(1-Math.exp(-dt*22));p.idle=p.v<.1&&S.gr?p.idle+dt:0;
-  const want=won&&!G.lesson||won?0:p.idle>1.2?S.face*.55:S.face*1.32;p.yaw+=wrap(want-p.yaw)*(1-Math.exp(-dt*(p.idle>1.2?5:16)));p.at.position.set(x,y-(S.wet?.07:0),i?-.3:.28);p.at.rotation.y=p.yaw;
+  const want=won?0:p.idle>1.2?S.face*.55:S.face*1.32;p.yaw+=wrap(want-p.yaw)*(1-Math.exp(-dt*(p.idle>1.2?5:16)));p.at.position.set(x,y-(S.wet?.07:0),i?-.3:.28);p.at.rotation.y=p.yaw;
   if(S.gr)p.ph=(p.ph+K.gait(Math.max(p.v,.05)).f*dt*ease(p.v/.12))%1;const P=K.run(p.P,{v:p.v,ph:p.ph,t:t+i*2,turn:0,push:0});
   go('push',S.push?1:0,14);if(p.push>.01)K.blendPart(P,K.build(p.A,PUSH),p.push,false);
   const fly=!S.gr&&!gone;go('float',S.fan&&fly?1:0,9);go('air',fly?1:0,fly?20:14);if(p.air>.01){K.jump(p.A,clamp(.5-S.vy/(2*ME.jump)),clamp(p.v/3)*.75);if(p.float>.01)K.blend(p.A,K.build(p.B,floaty(t+i)),p.float);K.blend(P,p.A,p.air)}
@@ -226,7 +226,7 @@ function music(G){if(!AC||muted||paused||G.phase!=='run'||G.done)return;if(beatA
 let banner=0,best=0,beaten=false,shake=0,flick=0,solo=false,who=0,nagged=false;
 const at=(G,i)=>G.room.s.me[i],POOLN={1:'dark',2:'wet',3:'slime'},POOLP={1:'#8a4dff',2:'#5fc4ff',3:'#9cf04a'},WHY={1:'Only the lantern can cross shadows',2:'Only the rain boots can cross water',3:'Nobody can cross slime'};
 function happened(e,G){switch(e.k){
-  case'room':build(G);who=solo?0:who;nagged=false;fadeIn=1;if(G.lesson)say('The Lobby','');else say(`${e.def.n}`,G.rooms===0||noise(e.n)>.0?e.def.tip:'');shown.where=null;break;
+  case'room':build(G);who=solo?0:who;nagged=false;fadeIn=1;say(e.def.n,e.def.tip||'');shown.where=null;break;
   case'again':build(G);fadeIn=.6;break;
   case'jump':sound('jump'+e.i);break;case'land':me[e.i].land=clamp(e.v/12);sound('land');for(let i=0;i<4;i++)puffs(at(G,e.i).x,at(G,e.i).y-.3,'#cfd6e8',1,1.2,.09);break;
   case'bulb':{const b=G.room.R.bulbs[e.b],c=e.i?BLUE:GOLD;sound('bulb'+e.i);for(let i=0;i<12;i++)drop(b.x,b.y,.2,i%3?c:'#ffffff',3.4,.12,.7);break}
@@ -244,17 +244,17 @@ const HEART='<svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 11.500 2 7.800 2 4.
 function say(a,b,secs){$('banner').innerHTML='<b></b><span></span>';$('banner').firstChild.textContent=a;$('banner').lastChild.textContent=b;$('banner').classList.add('on');banner=secs||(b&&b.length>8?2.6:1.5)}
 const shown={},set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}},touchy=()=>document.body.classList.contains('touch');
 // the lobby explains one thing at a time, and waits until it is done
-function hintOf(G){const T=touchy(),k=s=>`<kbd>${s}</kbd>`;if(!G.lesson){if(!nagged&&G.stay>70&&!G.done){return T?'Stuck? Open the pause menu to start this room over':`Stuck? Press ${k('R')} to start this room over`}return''}if(G.done)return'';const[a,b]=G.room.s.me,s=G.room.s;
+function hintOf(G){const T=touchy(),k=s=>`<kbd>${s}</kbd>`;if(!G.lesson){if(!nagged&&G.stay>70&&!G.done){return T?'Stuck? Open the pause menu to start this room over':`Stuck? Press ${k('R')} to start this room over`}return''}if(G.done)return'';const[a,b]=G.room.s.me,pressed=k=>G.room.s.pl[G.room.R.plates.findIndex(p=>p.id===k)];
   if(a.x<6&&b.x<6&&Math.max(a.x,b.x)<5)return T?(solo?'Walk with the arrows. SWITCH changes who you play':'Yellow buttons move the lantern, blue buttons move the boots'):solo?`Walk with ${k('A')} ${k('D')} and jump with ${k('W')}. Press ${k('Q')} to switch between the two`:`Lantern: ${k('A')} ${k('D')} to walk, ${k('W')} to jump. Boots: ${k('←')} ${k('→')} and ${k('↑')}`;
   if(a.x<14.4||b.x<14.4){if(b.x>=14.4||a.x>=14.4)return`Now bring ${a.x<14.4?'the lantern':'the boots'} across too`;return'The lantern can cross living shadows. The rain boots can cross water'}
-  if(a.x<18.7)return s.pl[1-0]&&0?'':G.room.s.pl[G.room.R.plates.findIndex(p=>p.id==='1')]?'The red gate is open. Walk the lantern through':'Stand on the red plate with the boots. It opens the red gate for the lantern';
-  if(b.x<20.7)return G.room.s.pl[G.room.R.plates.findIndex(p=>p.id==='2')]?'The green gate is open. Walk the boots through':'Now the lantern stands on the green plate, for the boots';
+  if(a.x<18.7)return pressed('1')?'The red gate is open. Walk the lantern through':'Stand on the red plate with the boots. It opens the red gate for the lantern';
+  if(b.x<20.7)return pressed('2')?'The green gate is open. Walk the boots through':'Now the lantern stands on the green plate, for the boots';
   return'Each student goes to the door in their own color'}
 function hud(G,dt){set('points',G.lesson?'Practice':G.score,v=>$('points').textContent=v.toLocaleString('en-US'));set('hearts',G.hearts,v=>{$('hearts').innerHTML=Array.from({length:HEARTS},(_,i)=>i<v?HEART:HEART.replace('<svg','<svg class="no"')).join('');$('hearts').setAttribute('aria-label',v+' hearts left')});
   set('charge',G.full?Math.ceil(G.left/G.full*100):100,v=>$('charge').style.width=v+'%');set('low',!!G.full&&G.left<20,v=>$('battery').classList.toggle('low',v));if(shown.where!==G.def){shown.where=G.def;$('where').textContent=G.lesson?'':`Room ${G.rooms+1+(G.done?-1:0)} · ${G.def.n}`}
   set('hint',banner>0&&!G.lesson?'':hintOf(G),v=>{$('hint').hidden=!v;$('hint').innerHTML=v});set('who',solo?who:2,v=>{document.body.classList.toggle('boots',v===1)});
   if(best&&!beaten&&!G.lesson&&G.score>best){beaten=true;sound('best');if(banner<=0)say('New best','')}if(banner>0&&(banner-=dt)<=0)$('banner').classList.remove('on')}
-function finish(G){const n=G.score,info=`${G.rooms} room${G.rooms===1?'':'s'}, ${G.bulbs} bulb${G.bulbs===1?'':'s'}, reached ${G.def.n.toLowerCase().replace(/^the /,'the ')}`,better=n>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;if(!HOST&&better)try{localStorage.lightsBest=n}catch(e){}
+function finish(G){const n=G.score,info=`${G.rooms} room${G.rooms===1?'':'s'}, ${G.bulbs} bulb${G.bulbs===1?'':'s'}, reached the ${G.def.n.toLowerCase().replace(/^the /,'')}`,better=n>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;if(!HOST&&better)try{localStorage.lightsBest=n}catch(e){}
   setTimeout(()=>{if(G!==mine||title)return;$('banner').classList.remove('on');$('hint').hidden=true;$('end').hidden=false;$('endscore').textContent=n.toLocaleString('en-US')+(n===1?' point':' points');$('endinfo').textContent=line;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},900);
   if(HOST&&HOST.end)try{HOST.end(n)}catch(e){}   // saved now, so leaving early loses nothing
   if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(n,info)}catch(e){}},2700)}
@@ -273,7 +273,7 @@ $('view').addEventListener('contextmenu',e=>e.preventDefault());$('view').addEve
 const press=e=>{const b=document.elementFromPoint(e.clientX,e.clientY),k=b&&b.dataset?b.dataset.k:null,was=pads.get(e.pointerId);if(k===was)return;pads.set(e.pointerId,k);document.querySelectorAll('.pad [data-k]').forEach(q=>q.classList.toggle('on',[...pads.values()].includes(q.dataset.k)))};
 for(const id of['padL','padR']){$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(e.target.id==='swap'){swap();return}if(e.target.releasePointerCapture)try{e.target.releasePointerCapture(e.pointerId)}catch(x){}press(e)});$(id).addEventListener('contextmenu',e=>e.preventDefault())}
 addEventListener('pointermove',e=>{if(pads.has(e.pointerId))press(e)});const up=e=>{if(pads.delete(e.pointerId))document.querySelectorAll('.pad [data-k]').forEach(q=>q.classList.toggle('on',[...pads.values()].includes(q.dataset.k)))};addEventListener('pointerup',up);addEventListener('pointercancel',up);
-function swap(){if(!solo||paused||!G||G.phase!=='run')return;who=1-who;keys.clear();sound('swap');me[who].hop=1}
+function swap(){if(!solo||paused||!G||G.phase!=='run')return;who=1-who;keys.clear();sound('swap')}
 function redo(){if(!G||G.phase!=='run'||G.done||title)return;pause(false);nagged=true;G.again();for(const e of G.events.splice(0))happened(e,G)}
 $('go').onclick=()=>begin(false);$('solo').onclick=()=>begin(true);$('again').onclick=()=>{$('end').hidden=true;begin(solo)};$('mute').onclick=()=>{mute(!muted);$('mute').blur()};$('pausebtn').onclick=()=>{pause(!paused);$('pausebtn').blur()};$('resume').onclick=()=>pause(false);$('redo').onclick=redo;
 function pause(on){if(on&&(!G||G.phase!=='run'||title))return;paused=on;$('paused').hidden=!on;if(!on){letGo();focus()}}
@@ -282,7 +282,7 @@ let input=()=>{const h=new Set(pads.values()),A=[keys.has('KeyA'),keys.has('KeyD
   else for(const[i,q]of[[0,A],[1,B]]){const t=T(i);INPUT[i]={x:(q[1]||t[1]?1:0)-(q[0]||t[0]?1:0),jump:q[2]||t[2]||!i&&keys.has('Space')}}return INPUT};
 
 /* ---------- drawing one moment ---------- */
-let title=true,fadeIn=0,camX=W/2,wasX=[0,0],stepT=0;const place=[{x:0,y:0},{x:0,y:0}],nightH=1.35,nightS=1.0,day=new THREE.Color('#fff4dc'),moon=new THREE.Color('#b9c9ff'),skyN=new THREE.Color('#a9bcff'),skyD=new THREE.Color('#ffffff'),gN=new THREE.Color('#39406e'),gD=new THREE.Color('#b7a48c');
+let title=true,fadeIn=0,camX=W/2,stepT=0;const place=[{x:0,y:0},{x:0,y:0}],nightH=1.35,nightS=1.0,day=new THREE.Color('#fff4dc'),moon=new THREE.Color('#b9c9ff'),skyN=new THREE.Color('#a9bcff'),skyD=new THREE.Color('#ffffff'),gN=new THREE.Color('#39406e'),gD=new THREE.Color('#b7a48c');
 function draw(G,dt,t,L){const Q=view.Q,s=G.room.s;for(const p of me)drawStudent(G,p,L.me[p.i],dt,t);
   // the light comes back with a flicker
   const on=G.done>0?(G.lesson?2.2:3)-G.done:-1,want=on<0?0:on<.05?.8:on<.13?.1:on<.2?.9:on<.34?.15:1;view.lit+=(want-view.lit)*(on<0?1-Math.exp(-dt*6):.75);flick=Math.max(0,flick-dt*1.2);const l=view.lit,dim=1-flick*.7*(CALM?1:.5+.5*Math.sin(t*40));
