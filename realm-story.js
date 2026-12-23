@@ -206,7 +206,8 @@ function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
   st.main++;if(M.flag)st.flags[M.flag]=1;if(M.pick)st.pick={k:M.pick,n:M.n};
   rlScene(M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
   if(st.pick)rlScene({pick:1});const N=rlMainNow(st);if(N&&rlMainDone(p,st,N))RLSC.rest=60}
-function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]=1;const got=rlReward(p,Q.rw);if(Q.pick&&!st.pick)st.pick={k:Q.pick,n:Q.n};
+function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]=1;const got=rlReward(p,Q.rw);
+  if(Q.pick){const w={k:Q.pick,n:Q.n};if(st.pick)(st.picks||(st.picks=[])).push(w);else st.pick=w}   // a choice that is still open comes first
   rlScene({card:1,t:'Side quest complete',s:Q.n,item:Q.item,got});if(st.pick)rlScene({pick:1})}
 const rlSideOpen=(p,k)=>{const st=rlSt(p);if(st.tut!=='done'||(st.side[k]||{}).done)return false;const Q=RL_SIDE[k];return Q.open?Q.open(p,st):k==='miller'?true:st.main>=2};
 function rlNext(p){const st=rlSt(p),t=rlTut(p);
@@ -317,7 +318,7 @@ Object.assign(REALM_ACTIONS,{
   rlFirst(d){const p=P_(),st=rlSt(p);if(st.tut!==1||!RL_FIRST.some(x=>x[0]===d.v))return;rlAddHero(p,d.v);p.team=[d.v];p.slots=null;st.tut=2;rlScene('pick2');rlSceneEnd();rl3dPush()},
   rlGive(d){const c=RLSC.on,p=P_();if(!c)return;if(c.ask==='charm'){rlEquipTo(p,d.v,rlPickGear(p,'gift',0));rlSceneEnd();return}
     if(c.pick&&c.g){if(d.v)rlEquipTo(p,d.v,c.g);rlSceneEnd()}},
-  rlPickR(d){const c=RLSC.on,p=P_(),st=rlSt(p);if(!c||!c.pick||!st.pick||c.g)return;c.g=rlPickGear(p,st.pick.k,+d.v);st.pick=null;rlSave(ui.sId);rlSceneDraw()},
+  rlPickR(d){const c=RLSC.on,p=P_(),st=rlSt(p);if(!c||!c.pick||!st.pick||c.g)return;c.g=rlPickGear(p,st.pick.k,+d.v);st.pick=(st.picks||[]).shift()||null;rlSave(ui.sId);rlSceneDraw()},
   rlScAns(d){const c=RLSC.on;if(!c||!c.q||c.a!=null)return;c.a=+d.v;const ok=c.q.choices[c.a]===c.q.answer;RLSC.el.querySelectorAll('.choice').forEach((b,i)=>{b.disabled=true;if(c.q.choices[i]===c.q.answer)b.classList.add('right');else if(i===c.a)b.classList.add('wrong')});setTimeout(()=>{if(RLSC.on===c)rlSceneEnd(ok)},ok?700:1500)},
   rlCampIn(d){const p=P_(),C=RL_CAMPS[d.v],st=rlCampSt(p,d.v),c=rlCfg();if(!C)return;
     if(!st.paid){const cost=rlTut(p)?0:C.cost;const raid=p.clr[d.v]&&rlRetaken(p)===d.v;if(p.clr[d.v]&&!raid&&!st.wild)return;if(c.energy&&rlEnergy(p)<cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=cost;st.paid=1;if(raid){st.re=1;delete st.wild}rlSave(ui.sId)}

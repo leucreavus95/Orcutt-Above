@@ -100,10 +100,11 @@ Object.assign(RL_PICKS,{l1:{r:'rare',o:[[9,'cr','pilgrim'],[7,'hp','pilgrim'],[1
    The Honest Mirror: a fight against the reflection of the student's own team. One champion gets better at a skill. */
 const RL_TUNE=[['l1','the tower at Radiant Terrace',[7,-6.5]],['l3','the tower in the Prism Garden',[7.5,6]],['l5','the tower by the Light Shrine',[-11,9.5]]],RL_MIRROR=['l3',[-7,-2]];
 Object.assign(RL_SIDE,{
- tune:{n:'Out of Tune',d:['Three towers still sing the wrong note. Ask Ilse in Sunspire.','Tune the three towers. Each one wants two right answers in a row.'],at:'l2',rw:{xp:900,gold:9000,gems:40},pick:'tune',open:(p,st)=>!!p.clr.l4&&!!st.flags.met_ilse},
+ tune:{n:'Out of Tune',d:['Three towers still sing the wrong note. Ask Ilse in Sunspire.','Tune the three towers. Each one wants two right answers in a row.','All three towers sing again. Tell Ilse in Sunspire.'],at:'l2',rw:{xp:900,gold:9000,gems:40},pick:'tune',open:(p,st)=>!!p.clr.l4&&!!st.flags.met_ilse},
  mirror:{n:'The Honest Mirror',d:['Fenn, the mirror maker in Sunspire, has a mirror he cannot sell. Ask him why.','Go to the mirror in the Prism Garden and beat your own team’s reflection.','Tell Fenn in Sunspire that you beat the mirror.'],at:'l3',rw:{xp:900,gems:80},open:(p,st)=>!!st.flags.met_ilse}});
-const _rlQuestViewL=rlQuestView;
-rlQuestView=function(s,p){const T=rlSt(p).side.tune;RL_SIDE.tune.d[1]=T&&T.s?`Tune the three towers. Each one wants two right answers in a row. Still out of tune: ${RL_TUNE.filter((q,i)=>!T.t[i]).map(q=>q[1]).join(', ')||'none. Tell Ilse'}.`:RL_SIDE.tune.d[1];return _rlQuestViewL(s,p)};
+// which towers are left, in the journal and in the corner
+const _rlTideCluesL=rlTideClues;
+rlTideClues=function(p){_rlTideCluesL(p);const T=rlSt(p).side.tune;if(T&&T.s)RL_SIDE.tune.d[1]=`Tune the three towers. Each one wants two right answers in a row. Still out of tune: ${RL_TUNE.filter((q,i)=>!T.t[i]).map(q=>q[1]).join(', ')}.`};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'l'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),T=st.side.tune||{},Q=st.side.mirror||{};
   add('ilse',RL_SUNSPIRE.ilse,'npc',{...N('ilse'),hot:!!(M&&M.talk==='ilse')||rlSideOpen(p,'tune')&&(!T.s||T.t.every(Boolean))});
   add('fenn',RL_SUNSPIRE.fenn,'npc',{...N('fenn'),hot:rlSideOpen(p,'mirror')&&(!Q.s||!!Q.won)});

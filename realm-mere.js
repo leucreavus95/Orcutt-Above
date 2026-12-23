@@ -108,18 +108,18 @@ Object.assign(RL_PICKS,{d1:{r:'rare',o:[[11,'spd','mistwalker'],[9,'cr','mistwal
 /* ---------- side quests ----------
    Who Am I?: the guest book at the Forgotten Crypt says something about five guests, and three people in the Hamlet say something about themselves.
    Lamplighters: six posts from the Hamlet to the bog, in order. The first lamp burns for LAMP_T seconds, and all six have to burn at once. */
-const RL_GUESTS=['Ada','Bertil','Cosima','Dov','Emmeline'];
+const RL_GUESTBOOK=['d3',[6,5]],RL_GUESTS=['Ada','Bertil','Cosima','Dov','Emmeline'];
 const RL_BOOK=['Room 1. Ada. Snores. Paid in buttons, and counted them twice.','Room 2. Bertil. Bought new boots at the market, in a hurry, and in the dark.','Room 3. Cosima. Asked for the room under the roof, with the window to the north.','Room 4. Dov. Wants no cheese in the house. Sleeps until noon.','Room 5. Emmeline. No breakfast, thank you. She says ours is not how it is done.'];
 const RL_WHO=[['guest1',2,'My neck hurts from looking up. And somebody has written numbers all over the wall of my room, with chalk. Hundreds of them. I think it was me.'],['guest2',1,'I walk in circles. Always to the left. Look at my feet! Both of these are left ones, so what does that make me?'],['guest3',4,'I woke up at four, I was wide awake. My hands wanted to press something soft, over and over. And there is white dust in all my pockets.']];
 const RL_POSTS=[[325,318],[365,312],[415,318],[470,300],[535,314],[629,269]],LAMP_T=18;
 Object.assign(RL_SIDE,{
- names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.'],at:'d1',rw:{xp:900,gold:9000,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
+ names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.','All three have their names back. Tell Nessa in Lantern Hamlet.'],at:'d1',rw:{xp:900,gold:9000,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
  lamps:{n:'Lamplighters',d:['The road across Hollowmere is dark. Ask Tam in Lantern Hamlet.','Light the six lamps between Lantern Hamlet and Whisper Bog, one after another, before the first one goes out.'],at:'d1',rw:{xp:900,gems:120},open:(p,st)=>!!p.clr.d0&&!!st.flags.met_nessa}});
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'d'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),Q=st.side.names||{},L=st.side.lamps||{};
   add('nessa',RL_HAMLET.nessa,'npc',{...N('nessa'),hot:!!(M&&M.talk==='nessa')||rlSideOpen(p,'names')&&(!Q.s||Q.t.every(Boolean))});
   if(p.clr.d0)add('tam',RL_HAMLET.tam,'npc',{...N('tam'),hot:rlSideOpen(p,'lamps')&&!L.s});
   if(Q.s)RL_WHO.forEach(([k,n],i)=>add(k,RL_HAMLET[k],'npc',{...N(k),label:Q.t[i]?RL_GUESTS[n]:'?',hot:!Q.t[i]&&Q.s>1}));
-  if(rlSideOpen(p,'names')&&Q.s)add('book',rlOff('d3',[6,5]),'book',{use:'Read the guest book'});
+  if(rlSideOpen(p,'names')&&Q.s)add('book',rlOff(...RL_GUESTBOOK),'book',{use:'Read the guest book'});
   if(L.s)RL_POSTS.forEach((xy,i)=>add('post'+i,xy,'post',{on:L.done||i<(L.n||0)?1:0,use:'Light the lamp'}))});
 RL_TOUCH.nessa=(p,st)=>{const M=rlMainNow(st),Q=st.side.names||(st.side.names={});
   if(M&&M.talk==='nessa'){st.flags.met_nessa=1;rlStoryTick(p)}
