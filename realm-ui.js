@@ -142,7 +142,6 @@ function rlNodePanel(s,p,n){
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
     body=`<div class="rl-tiers">${RL_DUNGEON_TIERS.map((t,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${t.n} · Lv ${t.lv}</button>`}).join('')}</div><p class="muted">Drops essence and ${D.sets.map(k=>RL_SETS[k].n).join(', ')} gear.</p>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter · ${RL_ICON.energy}${cost}</button>`}
-  else if(n.t==='tower'){const f=p.tower+1;body=`<div class="rl-lns">${rlLine('','Best floor',p.tower)}${rlLine('','Enemy level',Math.round(30+f*1.5))}</div><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`}
   return`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${{town:'Village',battle:'Battle',elite:'Elite battle',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'}[n.t]}${n.lv?' · Level '+n.lv:''}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3>${body}</div>`;
 }
 /* One line of a window: a picture, a name and a value, with a thin bar for progress (pct, 0 to 1). ok: done, a check mark.
@@ -526,11 +525,11 @@ function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlC
   const cost=RL_COST[n.t]||0;if(c.energy&&rlEnergy(p)<cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}
   let enc,ctx;
   if(n.t==='dungeon'){enc=rlEncounter(nodeId,{tier:R.tier,seed:Date.now()});ctx={node:nodeId,lv:enc.lv,kind:'dungeon',tier:R.tier,title:`${n.n} · ${RL_DUNGEON_TIERS[R.tier].n}`,el:RL_DUNGEON[nodeId].el}}
-  else if(n.t==='tower'){const f=p.tower+1;enc=rlEncounter(nodeId,{floor:f,seed:f});ctx={node:nodeId,lv:enc.lv,kind:'tower',floor:f,title:`Tower of Trials · Floor ${f}`,el:'light'}}
+  else if(n.t==='tower'){enc=rlTwFight(p);ctx=enc.ctx}   // realm-tower.js
   else{enc=rlEncounter(nodeId,{seed:(p.clr[nodeId]||0)});ctx={node:nodeId,lv:enc.lv,kind:enc.kind,title:n.n,el:RL_REG[n.reg].el}}
   ctx.cost=c.energy?cost:0;
   if(c.energy)p.energy-=cost;rlSave(s.id);
-  rlStartBattle(s,p,ctx,p.team.map(id=>rlHeroUnit(p,id)),enc.waves);
+  rlStartBattle(s,p,ctx,p.team.map(id=>rlHeroUnit(p,id)),enc.waves,ctx.tw?{tw:ctx.tw}:undefined);
 }
 const REALM_ACTIONS={
   rlGo(d){rlTravel(S(ui.sId),P_(),d.v)},
@@ -574,7 +573,7 @@ const REALM_ACTIONS={
   rlbTarget(d){const b=rlUI().b;if(!b||b.phase!=='pick'||b.pick==null)return;const u=b.B.find(b.actor),s=u.sk[b.pick],t=b.B.find(+d.v);if(!t||(!t.alive&&!s.res))return;if(t.side!==u.side&&rlHas(t,'veil'))return;
     if((s.tg==='e1'&&t.side===u.side)||(s.tg==='a1'&&t.side!==u.side))return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,t.uid)},
   rlbAns(d){rlbAnswer(+d.v)},
-  rlbQuit(){const R=rlUI(),b=R.b;if(!b)return;{const o=document.getElementById('rlb-mathov');if(o&&b.res)o.remove()}if(!b.res&&b.ctx.friend)confirmBox('Leave the friendly battle?','Nothing is lost.','Leave',()=>{R.b=null});else if(!b.res&&!b.ctx.arenaVs){confirmBox('Retreat from battle?',b.ctx.camp||b.ctx.maze||b.ctx.tut?'You leave this fight. Everything you already cleared stays cleared.':'You keep nothing from this battle, and the energy is not refunded.','Retreat',()=>{if(typeof rlStoryEnd==='function')rlStoryEnd(S(ui.sId),P_(),b,false,true);R.b=null})}else if(!b.res&&b.ctx.arenaVs){confirmBox('Forfeit this arena battle?','It counts as a loss.','Forfeit',()=>{b.B.status='lose';rlbEnd();R.b=null})}else{R.b=null;R.v=b.ctx.arenaVs&&!b.ctx.friend?'arena':'world';render()}},
+  rlbQuit(){const R=rlUI(),b=R.b;if(!b)return;{const o=document.getElementById('rlb-mathov');if(o&&b.res)o.remove()}if(!b.res&&b.ctx.friend)confirmBox('Leave the friendly battle?','Nothing is lost.','Leave',()=>{R.b=null});else if(!b.res&&!b.ctx.arenaVs){confirmBox('Retreat from battle?',b.ctx.camp||b.ctx.maze||b.ctx.tut?'You leave this fight. Everything you already cleared stays cleared.':b.ctx.kind==='tower'?`You go back to floor ${rlTw(P_()).base}.`:'You keep nothing from this battle, and the energy is not refunded.','Retreat',()=>{if(typeof rlStoryEnd==='function')rlStoryEnd(S(ui.sId),P_(),b,false,true);R.b=null})}else if(!b.res&&b.ctx.arenaVs){confirmBox('Forfeit this arena battle?','It counts as a loss.','Forfeit',()=>{b.B.status='lose';rlbEnd();R.b=null})}else{R.b=null;R.v=b.ctx.arenaVs&&!b.ctx.friend?'arena':'world';render()}},
   rlbAgain(){const R=rlUI(),b=R.b;const node=b.ctx.node;R.b=null;rlLaunch(node)},
   // teacher
   rlTGiveHero(){const id=document.getElementById('rlt-hero').value,f=+document.getElementById('rlt-form').value,who=document.getElementById('rlt-hwho').value;if(!RL_H[id])return;

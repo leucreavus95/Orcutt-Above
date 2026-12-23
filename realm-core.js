@@ -237,8 +237,6 @@ function rlEncounter(nodeId,o){
   const mob=(L)=>{const q=pick(pool);return rlMonUnit(q[0],q[1],L)};
   if(o&&o.tier!=null){const D=RL_DUNGEON[nodeId];lv=RL_DUNGEON_TIERS[o.tier].lv;pool=[['golem',D.el],['wisp',D.el],['slime',D.el],['specter',D.el]];
     waves=[[mob(lv),mob(lv),mob(lv)],[mob(lv),mob(lv),mob(lv)],[mob(lv),rlMonUnit('golem',D.el,lv+1,{elite:true,name:'Vault Guardian'}),mob(lv)]];kind='dungeon'}
-  else if(o&&o.floor){lv=Math.round(30+o.floor*1.5);pool=RL_REG.a.pool;const bossF=o.floor%5===0;
-    waves=[[mob(lv),mob(lv),mob(lv)],bossF?[mob(lv),rlMonUnit(pick(['drake','papergolem','golem']),pick(RL_ELS),lv+1,{boss:true,name:'Trial Warden '+o.floor}),mob(lv)]:[mob(lv),mob(lv),mob(lv),mob(lv)]];kind='tower'}
   else if(kind==='boss'){const b=n.boss;waves=[[mob(lv-1),mob(lv-1),mob(lv-1)],[mob(lv-1),rlMonUnit(b[0],b[1],lv,{boss:true,name:b[2]}),mob(lv-1)]]}
   else if(kind==='elite'){const q=pick(pool);waves=[[mob(lv),mob(lv),mob(lv)],[mob(lv),rlMonUnit(q[0],q[1],lv+1,{elite:true,name:'Elite '+RL_MON[q[0]].n}),mob(lv)]]}
   else{const nw=lv<6?2:3;for(let w=0;w<nw;w++)waves.push(Array.from({length:lv<3?2+w:3},()=>mob(Math.max(1,lv-(w<nw-1?1:0)))))}
@@ -516,14 +514,12 @@ function rlFinish(p,ctx,won,team){
   const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
   const gold=Math.round(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1);p.gold+=gold;res.items.push({k:'gold',v:gold});
   let first=false;
-  if(ctx.kind==='tower'){if(ctx.floor>p.tower){p.tower=ctx.floor;first=true;const gm=10+Math.floor(ctx.floor/5)*5;p.gems+=gm;res.items.push({k:'gems',v:gm})}rlQ(p,'tower',{n:p.tower})}
-  else if(ctx.node){first=!p.clr[ctx.node];p.clr[ctx.node]=(p.clr[ctx.node]||0)+1;
+  if(ctx.node){first=!p.clr[ctx.node];p.clr[ctx.node]=(p.clr[ctx.node]||0)+1;
     if(first&&ctx.kind!=='dungeon'){const gm=ctx.kind==='boss'?100:ctx.kind==='elite'?50:Math.max(10,Math.round(lv*2.5));p.gems+=gm;res.items.push({k:'gems',v:gm})}}
   if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];const e=6+ctx.tier*6;p.ess.any+=e;res.items.push({k:'ess',el:'any',v:e});const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
   else{const reg=n?n.reg:ctx.reg||(ctx.camp||ctx.maze||'g')[0],boss=ctx.kind==='boss',elite=ctx.kind==='elite';
-    if(ctx.kind==='tower'){if(Math.random()<.6)res.items.push({k:'gear',g:rlGearNew(p,{r:rlDropRarity(lv,0)})})}
     // the region's starter set: always from a boss and from the first win at a place
-    else if(first||boss||Math.random()<(elite?.75:.32)){const g=rlFindPiece(p,reg,{mons:boss?null:ctx.mons,r:boss||Math.random()<(elite?.6:.3)?'rare':'common'});if(g)res.items.push({k:'gear',g})}
+    if(first||boss||Math.random()<(elite?.75:.32)){const g=rlFindPiece(p,reg,{mons:boss?null:ctx.mons,r:boss||Math.random()<(elite?.6:.3)?'rare':'common'});if(g)res.items.push({k:'gear',g})}
     // a boss's own material, which raises crafted gear to epic and legendary: 3 on the first win, then 1, or 2 when nobody was knocked out
     if(n&&ctx.kind==='boss'){const v=first?3:ctx.clean?2:1;rlGather(p,'core_'+n.reg,v);res.items.push({k:'mat',m:'core_'+n.reg,v})}
     if(Math.random()<.2){const e='any';p.ess[e]+=2+Math.floor(lv/5);res.items.push({k:'ess',el:e,v:2+Math.floor(lv/5)})}}
