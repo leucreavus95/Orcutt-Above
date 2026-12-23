@@ -131,8 +131,7 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   "sol-arrow":[264,72,1,1,-0.06,-0.12,0.82,0.12],
   "sol-bird":[448,328,16,4,-0.56,-0.3,0.56,0.52],
   "sol-plume":[96,96,1,1,-0.5,-0.5,0.5,0.5],
-  "sol-ring":[336,160,12,6,-1.05,-0.5,1.05,0.5],
-  "sol-sun":[224,224,12,9,-1,-1,1,1]};
+  "sol-ring":[336,160,12,6,-1.05,-0.5,1.05,0.5]};
 const fx3Src=n=>'art/fx3-'+n+'.webp';
 // older names that other effects still ask for
 const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
@@ -157,7 +156,7 @@ function fx3Rise(n,p,m,{life=2,up=.2,down=.4,delay=0,floor=false,onUp,d=1,wide=1
 const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','current','current-back'],moth:['puff','slash','blade','moon','seal','moth'],ram:['crack','puff-earth','crystal','crystal2','wall','rock','shard'],
   tree:['vine','flower','seed','leaves','puff-earth'],ice:['slash-ice','ice','ice2','icelance','shard-ice','seal-ice','shell','puff-snow'],mole:['burst','clod','mound','puff-earth'],
   crab:['bite','breaker','breaker-back','breaker-crash','breaker-crash-back','crown','dome','puddle','scallop','swell','bead'],
-  phx:['sol-sun','sol-bird','sol-ring','sol-arrow','sol-plume'],
+  phx:['blast-fire','sol-bird','sol-ring','sol-arrow','sol-plume'],
   glass:['glass-spear','glass-bit','glass-prism','glass-pane','glass-light'],
   'm:':['puff-earth','crack-cold','rock','rip','hitflash'],'m:fire':['crack','rip-fire'],'m:light':['lightfall'],'m:wind':['whirl'],'m:owl':['whirl'],'m:specter':['hand'],'m:papergolem':['page'],
   'm:slime:g':['goo-glob','goo-pool'],'m:slime:e':['goo-glob-red','goo-pool-red'],'m:slime:t':['goo-glob-blue','goo-pool-blue'],'m:inkling:d':['goo-glob-ink','goo-pool-ink','goo-cling-ink','goo-hood'],'m:inkling:a':['goo-glob-inkg','goo-pool-inkg','goo-cling-inkg','goo-hood-inkg'],'m:wraith':['goo-glob-ink','goo-pool-ink','goo-cling-ink'],

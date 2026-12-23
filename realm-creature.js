@@ -11,6 +11,8 @@ const crStage=lv=>lv>=CR_EVO[1]?2:lv>=CR_EVO[0]?1:0;
 const cf=v=>Math.round(v*10)/10;
 // what stands on the field without being a fighter (Thornback's roots, realm-story.js): its space in the 240-wide box and its picture
 const CR_CACHE={};
+// cards already made (rlPort)
+const RL_PC={};
 function crMonGet(type){return CR_CACHE[type]}
 
 /* ---------- names, levels and stages ---------- */

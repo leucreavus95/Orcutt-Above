@@ -9,8 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612231104';
-import {fitPictures} from './realm-light.js?v=202612231104';
+import * as props from './realm-props3d.js?v=202612231121';
+import {fitPictures} from './realm-light.js?v=202612231121';
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
