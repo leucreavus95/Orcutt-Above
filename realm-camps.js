@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230259';
-import {fuse} from './realm-light.js?v=202612230259';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230259';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230259';
-import {shelvesOf} from './realm-shelves.js?v=202612230259';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230321';
+import {fuse} from './realm-light.js?v=202612230321';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230321';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230321';
+import {shelvesOf} from './realm-shelves.js?v=202612230321';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -57,15 +57,16 @@ export function makeCamps(A,spots){
       const g=A.figure(big);A.enemyModel(g,m,big,o.reg);scene.add(g);P.ms.push({g,ox:Math.sin(a)*rr,oz:Math.cos(a)*rr,x:o.x+Math.sin(a)*rr,z:o.z+Math.cos(a)*rr,ph:Math.random()*6,big})});
     if(!o.sleep){const s=new THREE.CircleGeometry(VIEW,20,Math.PI/2-HALF,HALF*2);s.rotateX(-Math.PI/2);s.rotateY(Math.PI);P.cone=new THREE.Mesh(s,new THREE.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:.2,depthWrite:false}));P.cone.position.y=.09;P.g.add(P.cone)}
     P.bang=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));P.bang.scale.set(1.3,1.3,1);P.bang.position.y=o.boss?5:3;P.bang.visible=false;P.g.add(P.bang);
-    P.show=v=>{P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};
-    P.home=()=>{P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
+    const draw=()=>{const v=P.up&&!P.away;P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};P.up=true;
+    P.show=v=>{P.up=v;draw()};P.far=v=>{P.away=v;draw()};   // far: the student is too far off to see them, so they are not drawn
+    P.home=()=>{P.set=false;P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
     P.alert=()=>{if(P.st==='idle'||P.st==='back'){P.st='alert';P.w=.55;P.ran=0}};
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
     P.free=()=>{scene.remove(P.g);P.ms.forEach(q=>scene.remove(q.g))};
     // returns 'sneak' or 'face' when the student reaches the pack
     P.step=(dt,now,speed,leash)=>{if(P.st==='idle')P.t+=dt;   // a patrol waits for the pack where it left off
       P.cd=Math.max(0,P.cd-dt);const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);let hit=null;
-      if(d>75&&P.st==='idle')return null;
+      if(d>75&&P.set&&P.st==='idle')return null;P.set=true;
       P.sleep=!!P.blind||!!o.sleep||P.st==='idle'&&!!P.nap&&P.nap===P.tide;   // some packs sleep while the tide is in, or out
       if(P.st==='idle'){
         if(P.path){const ox=P.x,oz=P.z;[P.x,P.z]=spot();if(Math.hypot(P.x-ox,P.z-oz)>1e-4)P.yaw+=wrap(Math.atan2(P.x-ox,P.z-oz)-P.yaw)*Math.min(1,dt*4)}
@@ -166,8 +167,15 @@ export function makeCamps(A,spots){
      the student has a moment to walk round behind them. The Hush drifts to the nearest burning lamp and puts it out; if it touches the
      student, the whole camp comes. Only eyes show where a pack is looking this way. */
   const NIGHT=A.camera?darkOf(A):null,MINE=4.3,POST=6.2,EMBER=3.7,CREEP=.85,DIM=4.8,TURN=2.2,HEED=9.5;
-  function lampPost(lit){const g=new THREE.Group(),iron=mat('#3a3744',{flatShading:true}),o=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:'#ffd98a'}));g.add(G(new THREE.CylinderGeometry(.24,.34,.3,6),iron,0,.15,0),G(new THREE.CylinderGeometry(.07,.1,2.3,6),iron,0,1.3,0),G(new THREE.CylinderGeometry(.3,.2,.1,6),iron,0,2.42,0),G(new THREE.ConeGeometry(.36,.34,6),iron,0,3.12,0));
-    for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;g.add(G(new THREE.CylinderGeometry(.025,.025,.5,4),iron,Math.sin(a)*.24,2.7,Math.cos(a)*.24))}o.position.y=2.7;o.scale.y=1.4;g.add(o);g.userData.o=o;o.visible=!!lit;return fuse(g,[o])}
+  // a real model: s its size, col a dye, yaw its turn, then: gets the mesh
+  const skins={},real=(p,k,{col,s=1,at=[0,0,0],yaw=0,then}={})=>{const q=new THREE.Group();q.position.set(...at);q.rotation.y=yaw;q.scale.setScalar(s);p.add(q);
+      A.prop(k,m=>{if(!m)return;const c=k+col,w=skins[c]||(skins[c]=A.seeThrough(new THREE.MeshLambertMaterial({map:m.map,color:new THREE.Color(...(col||[1,1,1]))}),A.NEAR_CAMP)),e=G(A.partOf(m),w,0,0,0);q.add(e);if(then)then(e,m)});return q},
+    // a soft pool of light: strong in the middle, gone at the edge
+    glowTex=(()=>{let t;return()=>{if(!t){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);t=new THREE.CanvasTexture(c)}return t}})();
+  // userData.o is the light: the glass of the lantern, bright, and a halo round it
+  let paneGeo;function lampPost(lit){const g=new THREE.Group(),o=new THREE.Group(),halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ffc766',transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.y=2.78;halo.scale.setScalar(1.7);o.add(halo);
+    real(g,'side-lamppost',{then:(e,m)=>{if(!paneGeo){const b=e.geometry,P=b.attributes.position,I=b.index.array,L=[];for(let i=0;i<I.length;i+=3){const[a,c,d]=[I[i],I[i+1],I[i+2]],y=(P.getY(a)+P.getY(c)+P.getY(d))/3;if(y>2.52&&y<3.03)L.push(a,c,d)}paneGeo=b.clone();paneGeo.setIndex(L);paneGeo.translate(0,-2.78,0).scale(1.012,1.004,1.012).translate(0,2.78,0)}
+      o.add(new THREE.Mesh(paneGeo,skins.pane||(skins.pane=new THREE.MeshBasicMaterial({map:m.map,color:new THREE.Color(2.1,1.45,.62)}))))}});g.add(o);g.userData.o=o;o.userData.halo=halo;o.visible=!!lit;return g}
   function makeLamps(c,L,H){c.lamps=L.map(([x,z])=>{const m=lampPost();m.position.set(x,0,z);c.g.add(m);A.solidC(...at(c,x,z),.32);return{x,z,m,lit:false,t:0}});
     c.hush=H.map(([x,z],i)=>{const g=hushModel(A);scene.add(g);return{g,x,z,x0:x,z0:z,i}});c.packs.forEach(P=>{P.look0=P.yaw0;P.view=DIM;if(P.cone)P.cone.scale.setScalar(DIM/VIEW)});   // they see less far in there, too
     c.dk=0}
@@ -176,7 +184,7 @@ export function makeCamps(A,spots){
   const postHere=()=>{for(const c of camps)if(c.built&&c.lamps&&c.open&&!c.D.done&&!c.wait)for(const l of c.lamps)if(!l.lit){const[x,z]=at(c,l.x,l.z);if(Math.hypot(x-me.x,z-me.z)<1.9)return{c,l}}return null};
   function light({c,l}){l.lit=true;l.t=0;if(!c.lampSaid){c.lampSaid=1;say('Light! They will turn to look at it. Go round behind them, before something puts it out.',4200)}return null}
   function night(c,dt,now,quiet){const D=c.D,raid=c.open&&!c.wait&&!D.done,[lx,lz]=local(c,me.x,me.z),dp=depth(c.k.poly,lx,lz);c.dk+=((D.done?0:Math.max(0,Math.min(1,(dp+7)/6)))-c.dk)*Math.min(1,dt*3);
-    for(const l of c.lamps){if(l.lit&&!quiet)l.t+=dt;l.m.userData.o.visible=l.lit||D.done;l.m.userData.o.scale.setScalar(1+Math.sin(now*.012+l.x)*.12)}
+    for(const l of c.lamps){if(l.lit&&!quiet)l.t+=dt;l.m.userData.o.visible=l.lit||D.done;l.m.userData.o.userData.halo.scale.setScalar(1.7+Math.sin(now*.012+l.x)*.2)}
     if(raid&&c.dk>.9&&!c.told){c.told=1;say('You can hardly see your own feet. Find the lamp posts and light them.',4000)}
     for(const h of c.hush){h.g.visible=!D.done;if(D.done)continue;const near=Math.hypot(...at(c,h.x,h.z).map((v,i)=>v-(i?me.z:me.x)));
       if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){h.x+=dx/d*v;h.z+=dz/d*v;h.yaw=Math.atan2(dx,dz)}
@@ -228,7 +236,7 @@ export function makeCamps(A,spots){
   const local=(c,x,z)=>{const dx=x-c.x,dz=z-c.z;return[dx*Math.cos(c.rot)-dz*Math.sin(c.rot),dx*Math.sin(c.rot)+dz*Math.cos(c.rot)]};
   // shelves on rails and white patches (the Grand Archive, realm-shelves.js)
   const SH=shelvesOf({A,at,local,depth,toGate:id=>toGate(id),say});
-  function build(c){c.built=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);
+  function build(c){c.built=c.away=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);
     c.low=[];const stand=(f,low)=>{const o=f();if(low)c.low.push({o,f})};
     // walls, gate posts and everything that only stands there (realm-campart.js)
     const {hole,z:gz,way}=buildCamp(A,c.id,c.r,g,{c:(x,z,r,low)=>stand(()=>A.solidC(...at(c,x,z),r),low),w:(x,z,w,d,rot,low)=>stand(()=>A.solidB(...at(c,x,z),w,d,c.rot+rot),low)});c.hole=hole;c.gz=gz;
@@ -273,17 +281,24 @@ export function makeCamps(A,spots){
     SH.build(c,D);if(c.sh.length)c.packs.forEach(P=>P.hides=()=>SH.hides(c,P.x,P.z,me.x,me.z));
     [g,cg,c.cdoor,c.boards,...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp]));   // what never moves on its own is drawn in one go
     sync(c)}
+  // everyone who lives in a camp is drawn only while the student is near enough to see them. Until then nobody has been put in their place yet
+  function crew(c){const D=c.D,on=!c.away;c.packs.forEach(P=>P.far(!on));c.who.visible=on&&!D.wild;if(c.look)c.look.visible=on&&!D.done&&!c.off}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;
     // monsters that move back in wait until the student has left, so nobody is shut in with them
-    c.late=!!(D.wild&&!D.paid&&c.D&&c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+25);if(c.late)return;c.D=D;c.who.visible=!D.wild;
+    c.late=!!(D.wild&&!D.paid&&c.D&&c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+25);if(c.late)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
     const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?c.leaf.map(p=>{const{s,w,open:t}=p.userData,q=p.position;return A.solidB(...at(c,q.x-s*Math.cos(t)*w/2-s*Math.sin(t)*.08,q.z+Math.sin(t)*w/2),w,.16,c.rot+s*t)}):[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;
     c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.open=D.done&&!D.chest;c.glow.visible=D.done&&D.chest;
-    if(c.look){c.look.visible=!D.done&&!c.off;c.lamp.visible=!D.done&&!c.off}if(D.done)c.off=false;if(c.hornG)c.hornG.visible=!c.off}
+    if(c.look)c.lamp.visible=!D.done&&!c.off;crew(c);if(D.done)c.off=false;if(c.hornG)c.hornG.visible=!c.off}
   const inside=(x,z,pad)=>camps.find(c=>Math.hypot(c.x-x,c.z-z)<c.r+2+(pad||0)&&depth(c.k.poly,...local(c,x,z))>-(pad||0));
 
   /* ---------- story characters and things to touch ---------- */
-  const things=new Map();
+  const things=new Map(),DYE={red:[2.1,.36,.3],green:[.35,1.3,.48],white:[2.5,2.15,2.3],black:[.24,.21,.26]};
+  // handwriting nobody can read from here: L lines of pen strokes, w x h meters. last: the color of the bottom line, '' leaves it empty
+  function script(w,h,L,ink,last){const W=256,H=Math.round(W*h/w),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),R=A.seed(L*7+3);x.lineCap=x.lineJoin='round';const gap=H/L;
+    for(let i=0;i<L;i++){const low=i===L-1&&last!==undefined;if(low&&!last)continue;x.strokeStyle=low?last:ink;x.lineWidth=low?6:4;const y=gap*(i+.6),end=W*(i%3===2?.62+R()*.15:.86+R()*.08);let u=W*.06;
+      while(u<end){const n=2+Math.floor(R()*5);x.beginPath();x.moveTo(u,y);for(let k=0;k<n;k++){const a=gap*(R()<.25?.42:.2);x.bezierCurveTo(u+3,y-a*1.5,u+9,y-a*1.2,u+8,y);u+=9;if(u>end)break}if(R()<.3)x.quadraticCurveTo(u,y+gap*.3,u-7,y+gap*.26);x.stroke();u+=13}}
+    const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:Object.assign(new THREE.CanvasTexture(c),{colorSpace:THREE.SRGBColorSpace}),transparent:true,depthWrite:false}));return q}
   const VOID=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,6,64,64,62);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.6,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
   // most places in the story are a short walk from a node; real: out in the open, at its true place on the map
   const whereIs=s=>(s.real?A.W2:A.spotAt)(s.x,s.y);
@@ -292,31 +307,29 @@ export function makeCamps(A,spots){
     else if(s.kind==='mon'){const c=A.figure(s.big?2:1.4);A.enemyModel(c,s.mon,s.big?2:1.4,'g');g.add(c);T.mon=c}
     else if(s.kind==='void'){const d=new THREE.Mesh(new THREE.CircleGeometry(3.6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));d.position.y=.12;g.add(d);T.puffs=[];for(let i=0;i<14;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:VOID,transparent:true,depthWrite:false,opacity:.9})),a=i/14*6.28;q.position.set(Math.sin(a)*2.9,1+Math.random(),Math.cos(a)*2.9);q.scale.setScalar(2.6+Math.random()*1.6);g.add(q);T.puffs.push(q)}T.r=4.7;T.solids.push(A.solidC(x,z,3.6))}
     else if(s.kind==='print'){const dir=s.to?Math.atan2(s.to[0]-s.x,s.to[1]-s.y):0;for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.2,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f4ecd8',transparent:true,opacity:.85,depthWrite:false}));p.scale.set(.7,1,1.3);p.rotation.y=dir;const f=i*.75-.6,sd=i%2?.24:-.24;p.position.set(Math.sin(dir)*f+Math.cos(dir)*sd,.1,Math.cos(dir)*f-Math.sin(dir)*sd);p.position.y=A.heightAt(x+p.position.x,z+p.position.z)-y+.1;g.add(p)}}
-    else if(s.kind==='cellar'){const f=G(new THREE.BoxGeometry(2,.3,1.6),mat('#6a6a66'),0,.16,0),d=G(new THREE.BoxGeometry(1.6,.12,1.25),wood,0,.36,0);d.rotation.x=.08;g.add(f,d);T.r=2;T.solids.push(A.solidB(x,z,1.8,1.4,0))}
-    else if(s.kind==='flame'){T.r=0;g.add(G(new THREE.CylinderGeometry(.5,.34,.35,10),dark,0,1.05,0),G(new THREE.CylinderGeometry(.14,.22,.9,7),dark,0,.45,0));const f=flame();f.position.y=1.15;g.add(f);T.solids.push(A.solidC(x,z,.45));const L=sign('A flame that never dies','','#ffd96a',3);L.position.y=3;g.add(L)}
+    else if(s.kind==='cellar'){real(g,'side-cellar',{s:.9,at:[0,-.05,0]});T.r=2.15;T.solids.push(A.solidB(x,z,2.3,2.1,0))}
+    else if(s.kind==='flame'){T.r=0;real(g,'camp-firestand',{s:1.15});const f=flame();f.position.y=1;f.scale.setScalar(1.15);g.add(f);T.solids.push(A.solidC(x,z,.6));const L=sign('A flame that never dies','','#ffd96a',3);L.position.y=3;g.add(L)}
     else if(s.kind==='fold'){T.r=0;const F=A.person(A.data().story.camps.g2.who);F.position.set(5,A.heightAt(x+5,z+1)-y,1);g.add(F);const L=sign('Hazel’s fold','','#ffd96a',3);L.position.set(0,3.4,0);g.add(L);
-      for(let i=0;i<14;i++){const a=i/14*6.28+.2;if(Math.abs(wrap(a-1.6))<.35)continue;const p=G(new THREE.BoxGeometry(1.9,.14,.1),wood,Math.sin(a)*4.4,.75,Math.cos(a)*4.4);p.position.y+=A.heightAt(x+p.position.x,z+p.position.z)-y;p.rotation.y=a;g.add(p);const q=G(new THREE.CylinderGeometry(.08,.08,1.1,5),dark,Math.sin(a+.22)*4.4,.5,Math.cos(a+.22)*4.4);q.position.y+=A.heightAt(x+q.position.x,z+q.position.z)-y;g.add(q);T.solids.push(A.solidB(x+Math.sin(a)*4.4,z+Math.cos(a)*4.4,2,.25,a))}
-      T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),body=G(new THREE.IcosahedronGeometry(.55,1),mat('#f1ede2',{flatShading:true}),0,.75,0);body.scale.set(.85,.8,1.15);const head=new THREE.Group();head.position.set(0,.85,.62);head.add(G(new THREE.SphereGeometry(.24,8,6),mat('#3a3436'),0,0,.1));q.add(body,head);
-        for(const[a,b]of[[-.25,-.3],[.25,-.3],[-.25,.3],[.25,.3]])q.add(G(new THREE.CylinderGeometry(.07,.06,.5,5),mat('#3a3436'),a,.25,b));
-        const tail=w?G(new THREE.ConeGeometry(.13,.75,6),mat('#6a6a72'),0,.7,-.85):G(new THREE.SphereGeometry(.14,6,5),mat('#f1ede2'),0,.85,-.66);if(w)tail.rotation.x=-1.9;q.add(tail);g.add(q);const a=i/5*6.28;return{q,head,x:Math.sin(a)*2.1,z:Math.cos(a)*2.1,yaw:a*2,w,t:Math.random()*6,in:false}})}
-    else if(s.kind==='bell'){T.r=0;for(const q of[-1,1])g.add(G(new THREE.CylinderGeometry(.09,.13,2.7,6),dark,q*.75,1.35,0));g.add(G(new THREE.BoxGeometry(1.9,.18,.22),dark,0,2.7,0));const b=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:s.color,side:THREE.DoubleSide});b.position.y=2.55;b.add(G(new THREE.LatheGeometry([[0,0],[.2,-.02],[.27,-.12],[.32,-.5],[.42,-.85],[.55,-1]].map(q=>new THREE.Vector2(...q)),16),m,0,0,0),G(new THREE.SphereGeometry(.13,8,6),mat('#3c3f46'),0,-1.02,0));g.add(b);T.bell=b;if(s.on)T.swing=2.5;T.solids.push(A.solidC(x,z,.6))}
-    else if(s.kind==='glint'){T.r=0;const m=new THREE.MeshBasicMaterial({color:'#fff3b0',transparent:true,depthWrite:false,side:THREE.DoubleSide});T.glint=new THREE.Group();T.glint.visible=false;for(let i=0;i<2;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.5,4),m);q.scale.set(.28,1,1);q.rotation.z=i*Math.PI/2;T.glint.add(q)}T.glint.position.y=.8;g.add(T.glint,G(new THREE.SphereGeometry(.7,12,6,0,6.28,0,Math.PI/2).scale(1,.3,1),mat('#d8c690'),0,0,0))}
-    else if(s.kind==='spire'){T.r=0;const st=mat('#efe6cf',{flatShading:true}),au=mat('#d9a83c',{flatShading:true});g.add(G(new THREE.CylinderGeometry(1.15,1.4,.5,8),st,0,.25,0),G(new THREE.CylinderGeometry(.62,.95,3.4,8),st,0,2.1,0),G(new THREE.CylinderGeometry(.85,.7,.3,8),au,0,3.9,0),G(new THREE.ConeGeometry(.75,2.2,8),au,0,6.6,0));for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;g.add(G(new THREE.CylinderGeometry(.08,.08,1.6,6),st,Math.sin(a)*.6,4.8,Math.cos(a)*.6))}
-      T.bell=new THREE.Group();T.bell.position.y=5.4;for(let i=0;i<3;i++)T.bell.add(G(new THREE.CylinderGeometry(.1,.1,1.1-i*.2,8),new THREE.MeshLambertMaterial({color:s.on?'#ffe07a':'#7f8a96',emissive:s.on?'#7a5a10':'#000000'}),(i-1)*.3,-.55,0));g.add(T.bell);T.solids.push(A.solidC(x,z,1.35));T.reach=3}
-    else if(s.kind==='mirror'){T.r=0;const au=mat('#d9a83c',{flatShading:true});g.add(G(new THREE.BoxGeometry(2.4,.3,.9),au,0,.15,0),G(new THREE.TorusGeometry(1.25,.16,8,26).scale(.85,1.25,1),au,0,2,0),new THREE.Mesh(new THREE.CircleGeometry(1.22,26).scale(.85,1.25,1),new THREE.MeshBasicMaterial({color:'#cfeaf6',side:THREE.DoubleSide})));g.children[2].position.set(0,2,0);T.shine=G(new THREE.PlaneGeometry(.22,2.2),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.6,side:THREE.DoubleSide}),0,2,.03);T.shine.rotation.z=-.5;T.shine.castShadow=false;g.add(T.shine);T.solids.push(A.solidB(x,z,2.4,.7,0));T.reach=2.4}
-    else if(s.kind==='post'){T.r=0;const m=lampPost(s.on);g.add(m);if(s.on){const q=new THREE.Mesh(new THREE.CircleGeometry(3.4,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd98a',transparent:true,opacity:.22,depthWrite:false}));q.position.y=.1;g.add(q)}T.solids.push(A.solidC(x,z,.32));T.reach=2.4}
-    else if(s.kind==='book'){T.r=0;const st=mat('#77718c',{flatShading:true}),pg=mat('#f4ecd6');g.add(G(new THREE.CylinderGeometry(.45,.6,.25,8),st,0,.12,0),G(new THREE.CylinderGeometry(.2,.28,1,8),st,0,.7,0));const t=new THREE.Group();t.position.y=1.28;t.rotation.x=.45;t.add(G(new THREE.BoxGeometry(1.25,.08,.85),mat('#6a3b4a'),0,0,0));for(const q of[-1,1]){const p=G(new THREE.BoxGeometry(.56,.1,.76),pg,q*.29,.07,0);p.rotation.z=q*.08;t.add(p);for(let i=0;i<5;i++)t.add(G(new THREE.BoxGeometry(.4,.01,.03),mat('#4a4458'),q*.29,.135,-.26+i*.13))}g.add(t);T.solids.push(A.solidC(x,z,.6));T.reach=2.4}
-    else if(s.kind==='words'){T.r=0;const ice=new THREE.MeshLambertMaterial({color:'#bfe6f7',emissive:'#1d4a63',transparent:true,opacity:.62,flatShading:true}),ink=mat('#2a4258');for(const[a,b,w,h,r]of[[0,0,2.2,1.7,.1],[-1.1,.5,1,1,.6],[1,.4,1.1,1.25,-.4]]){const q=G(new THREE.BoxGeometry(w,h,.95),ice,a,h/2-.1,b);q.rotation.set(.05,r,.04);g.add(q)}
-      for(let i=0;i<4;i++)for(let k=0,x=-.8;x<.6;k++){const w=.18+((i*7+k*5)%4)*.11;g.add(G(new THREE.BoxGeometry(w,.12,.06),ink,x+w/2,1.35-i*.3,.1+(k%2)*.12));x+=w+.12}T.solids.push(A.solidB(x,z,2.6,1.4,0));T.reach=2.6}
-    else if(s.kind==='flag'){T.r=0;g.add(G(new THREE.CylinderGeometry(.06,.08,3.4,6),dark,0,1.7,0),G(new THREE.PlaneGeometry(1.5,.9).translate(.75,0,0),new THREE.MeshLambertMaterial({color:'#d2382e',side:THREE.DoubleSide}),.05,2.9,0));const f=flame();f.position.set(-.9,.1,.6);f.scale.setScalar(.8);g.add(f);T.fire=f;T.solids.push(A.solidC(x,z,.3),A.solidC(x-.9,z+.6,.45))}
-    else if(s.kind==='hearth'){T.r=0;for(let i=0;i<7;i++){const a=i/7*6.28;g.add(G(new THREE.DodecahedronGeometry(.2,0),mat('#6a6a66',{flatShading:true}),Math.sin(a)*.65,.1,Math.cos(a)*.65))}const f=flame();f.position.y=.1;g.add(f);T.fire=f;T.solids.push(A.solidC(x,z,.6))}
-    else if(s.kind==='mitten'){T.r=0;const wool=mat('#7a4fa3'),cuff=mat('#d9cfe6'),q=new THREE.Group();q.rotation.set(-Math.PI/2+.12,0,.5);q.position.y=.16;q.add(G(new THREE.SphereGeometry(.26,12,9).scale(1,1.35,.5),wool,0,.2,0),G(new THREE.SphereGeometry(.12,10,7).scale(.9,1.7,.8),wool,.27,.1,0),G(new THREE.CylinderGeometry(.21,.23,.2,12).scale(1,1,.6),cuff,0,-.2,0));q.children[1].rotation.z=-.7;g.add(q);
-      const h=new THREE.Mesh(new THREE.RingGeometry(.75,.95,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#b58be0',transparent:true,opacity:.7,depthWrite:false}));h.position.y=.08;g.add(h);T.reach=2.4}
-    else if(s.kind==='sheet'){T.r=0;const pg=new THREE.MeshLambertMaterial({color:'#f4ecd6',side:THREE.DoubleSide}),q=new THREE.Group();q.position.y=.14;q.rotation.y=(s.x*7)%3;const a=G(new THREE.PlaneGeometry(.42,.6).rotateX(-Math.PI/2),pg,-.2,.05,0),b=G(new THREE.PlaneGeometry(.42,.6).rotateX(-Math.PI/2),pg,.2,.05,0);a.rotation.z=.25;b.rotation.z=-.25;q.add(a,b,G(new THREE.DodecahedronGeometry(.13,0),mat('#6a6a66',{flatShading:true}),.06,.08,.1));g.add(q);T.reach=2}
-    else if(s.kind==='lastline'){T.r=0;const col={light:'#ffd96a',water:'#5aa6f0',wind:'#6fd07a'}[s.el]||'#ffffff',pg=new THREE.MeshLambertMaterial({color:'#fbf6e8',emissive:'#5a5546',side:THREE.DoubleSide}),ink=mat('#2c2838'),q=new THREE.Group();q.rotation.y=0;q.add(G(new THREE.BoxGeometry(2.7,4,.12),pg,0,2.2,0),G(new THREE.BoxGeometry(2.9,.3,.7),mat('#77718c',{flatShading:true}),0,.15,0));
+      const rails=[];for(let i=0;i<14;i++){const a=i/14*6.28+.2;if(Math.abs(wrap(a-1.6))<.35)continue;const X=Math.sin(a)*4.4,Z=Math.cos(a)*4.4;rails.push([X,A.heightAt(x+X,z+Z)-y-.08,Z,a]);T.solids.push(A.solidB(x+X,z+Z,2,.25,a))}
+      real(g,'pc-fence',{then:e=>{const q=new THREE.InstancedMesh(e.geometry,e.material,rails.length),o=new THREE.Object3D();rails.forEach(([a,b,c,r],i)=>{o.position.set(a,b,c);o.rotation.y=r;o.scale.set(.93,.8,.8);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.castShadow=q.receiveShadow=true;e.parent.add(q);e.removeFromParent()}});
+      // down: how far the head is lowered to the grass, 0 to 1. The neck bends in a second shape of the same model
+      T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),a=i/5*6.28,S={q,x:Math.sin(a)*2.1,z:Math.cos(a)*2.1,yaw:a*2,w,t:Math.random()*6,down:0,in:false};g.add(q);
+        real(q,w?'side-wolfsheep':'side-sheep',{col:[1.35,1.33,1.3],then:e=>{if(w)return;const b=e.geometry;if(!b.morphAttributes.position){const P=b.attributes.position,M=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const X=P.getX(i),Y=P.getY(i),Z=P.getZ(i),k=Math.max(0,Math.min(1,(Z-.12)/.34))*Math.max(0,Math.min(1,(Y-.5)/.2)),r=1.25*k*k*(3-2*k),u=Y-.66,v=Z-.2;M[i*3]=X;M[i*3+1]=.66+u*Math.cos(r)-v*Math.sin(r);M[i*3+2]=.2+v*Math.cos(r)+u*Math.sin(r)}b.morphAttributes.position=[new THREE.BufferAttribute(M,3)]}e.updateMorphTargets();S.m=e}});return S})}
+    else if(s.kind==='bell'){T.r=0;real(g,'maze-t-bellframe');const b=new THREE.Group();b.position.set(0,2.5,.06);real(b,'maze-t-bell',{col:DYE[s.name],s:1.3,at:[0,-1.11,0]});real(b,'maze-t-clapper',{s:.62,at:[0,-1.24,0]});g.add(b);T.bell=b;if(s.on)T.swing=2.5;T.solids.push(A.solidC(x,z,.55),A.solidC(x-1,z,.25),A.solidC(x+1,z,.25))}
+    else if(s.kind==='glint'){T.r=0;const m=new THREE.MeshBasicMaterial({color:'#fff3b0',transparent:true,depthWrite:false,side:THREE.DoubleSide});T.glint=new THREE.Group();T.glint.visible=false;for(let i=0;i<2;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.5,4),m);q.scale.set(.28,1,1);q.rotation.z=i*Math.PI/2;T.glint.add(q)}T.glint.position.set(-.17,.95,.1);g.add(T.glint);real(g,'side-sandmound',{col:[1.35,1.3,1.25],at:[0,-.05,0]})}
+    else if(s.kind==='spire'){T.r=0;real(g,'side-spire');
+      T.bell=new THREE.Group();T.bell.position.y=5.95;for(const[u,v,z]of[[-.42,-.1,.62],[.05,.2,.8],[.45,-.12,.52]])real(T.bell,'maze-t-bell',{col:s.on?[2.8,1.9,.55]:[.62,.66,.74],s:z,at:[u,-.853*z,v]});if(s.on){const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ffd873',transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending}));h.scale.setScalar(4);h.position.y=5.4;g.add(h)}g.add(T.bell);T.solids.push(A.solidC(x,z,1.7));T.reach=3.2}
+    else if(s.kind==='mirror'){T.r=0;real(g,'side-mirror',{s:1.15,col:[1.35,1.35,1.35]});T.shine=G(new THREE.PlaneGeometry(.39,1.72),new THREE.MeshBasicMaterial({map:glowTex(),color:'#ffffff',transparent:true,opacity:.75,depthWrite:false}),0,2.09,.195);T.shine.rotation.z=-.5;T.shine.castShadow=false;g.add(T.shine);T.solids.push(A.solidB(x,z,2.5,.7,0));T.reach=2.4}
+    else if(s.kind==='post'){T.r=0;g.add(lampPost(s.on));if(s.on){const q=new THREE.Mesh(new THREE.PlaneGeometry(7.5,7.5).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:glowTex(),color:'#ffcf80',transparent:true,opacity:.4,depthWrite:false}));q.position.y=.1;g.add(q)}T.solids.push(A.solidC(x,z,.32));T.reach=2.4}
+    else if(s.kind==='book'){T.r=0;real(g,s.on||s.id==='book'?'camp-lectern':'side-stand');T.solids.push(A.solidC(x,z,.6));T.reach=2.4}
+    else if(s.kind==='words'){T.r=0;real(g,'side-frozenwords');const q=script(.86,1.02,5,'#17406b');q.position.set(.08,.78,.6);q.rotation.x=.05;g.add(q);T.solids.push(A.solidB(x,z,2.8,1.6,0));T.reach=2.6}
+    else if(s.kind==='flag'){T.r=0;real(g,'side-flag',{at:[0,-.04,0]});const c=new THREE.Group(),f=flame();c.position.set(-1.35,A.heightAt(x-1.35,z+1)-y,1);c.add(f);real(c,'campfire');f.position.y=.12;f.scale.setScalar(.8);g.add(c);T.fire=f;T.solids.push(A.solidC(x,z,.7),A.solidC(x-1.35,z+1,.6))}
+    else if(s.kind==='hearth'){T.r=0;real(g,'campfire',{s:1.1});const f=flame();f.position.y=.14;f.scale.setScalar(.9);g.add(f);T.fire=f;T.solids.push(A.solidC(x,z,.65))}
+    else if(s.kind==='mitten'){T.r=0;real(g,'side-mitten',{s:1.4,at:[0,-.03,0],yaw:.5});T.reach=2.4}
+    else if(s.kind==='sheet'){T.r=0;real(g,'side-pages',{s:1.15,yaw:(s.x*7)%3});T.reach=2}
+    else if(s.kind==='lastline'){T.r=0;const col={light:'#c98a10',water:'#2f74c8',wind:'#2f9a44'}[s.el];real(g,'maze-a-tablet',{s:2.4,col:[1.1,1.1,1.1]});
       // seven lines, the way a hand writes them, and a gap at the bottom until the student has filled it
-      for(let i=0;i<(s.el?8:7);i++)for(let k=0,u=-1.1;u<(i%3===2?.5:.95);k++){const w=.14+((i*7+k*5)%5)*.07;q.add(G(new THREE.BoxGeometry(w,i>6?.1:.07,.03),i>6?new THREE.MeshBasicMaterial({color:col}):ink,u+w/2,3.8-i*.38,.075));u+=w+.1}
-      const h=new THREE.Mesh(new THREE.RingGeometry(1.9,2.2,36).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75,depthWrite:false}));h.position.y=.08;g.add(q,h);T.solids.push(A.solidB(x,z,2.8,.6,0));T.reach=3}
+      const q=script(1.7,2.5,8,'#2c2838',col||'');q.position.set(0,2.35,.1);g.add(q);T.solids.push(A.solidB(x,z,2.7,1.5,0));T.reach=3}
     else if(s.kind==='track'){T.r=0;const[u,v]=s.to?A.W2(...s.to):[x,z+1],a=Math.atan2(u-x,v-z),L=Math.hypot(u-x,v-z),step=s.w==='small'?.34:.72,m=new THREE.MeshBasicMaterial({color:'#5d7d98',transparent:true,opacity:.8,depthWrite:false}),pale=new THREE.MeshBasicMaterial({color:'#9db6c9',transparent:true,opacity:.6,depthWrite:false}),
         lay=(q,f,d,rx)=>{q.rotation.y=a;q.position.set(Math.sin(a)*f+Math.cos(a)*d,0,Math.cos(a)*f-Math.sin(a)*d);q.position.y=A.heightAt(x+q.position.x,z+q.position.z)-y+.1;g.add(q)};
       for(let f=0,i=0;f<L-.1;f+=step,i++){const sd=i%2?1:-1,sm=s.w==='small',q=new THREE.Mesh(new THREE.CircleGeometry(sm?.12:.19,10).scale(.62,1.15,1).rotateX(-Math.PI/2),s.w==='one'&&i%2?pale:m);lay(q,f,sd*(sm?.13:.21));
@@ -392,6 +405,7 @@ export function makeCamps(A,spots){
     for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<SIGHT&&(A.NODE[c.id].seen||A.NODE[c.id].open)){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
       if(c.g.visible!==(d<SIGHT)){c.g.visible=d<SIGHT}
       if(!!c.dim!==(d>95)){c.dim=d>95;c.g.traverse(o=>{if(!o.isMesh)return;if(c.dim){if(o.castShadow){o.userData.cast=true;o.castShadow=false}}else if(o.userData.cast)o.castShadow=true})}   // far away only the walls count: no shadows
+      if(c.away!==d>90&&c.D){c.away=d>90;crew(c)}
       if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
@@ -415,11 +429,12 @@ export function makeCamps(A,spots){
       if(c.horn&&!left.some(i=>/alert|chase/.test(c.packs[i].st)))c.horn=false;}   // everyone gave up
     for(const[k,T]of things){const d=Math.hypot(T.x-me.x,T.z-me.z);T.g.visible=d<110;if(d>60){T.on=false;continue}
       if(T.bell){T.swing=Math.max(0,(T.swing||0)-dt);T.bell.rotation.x=Math.sin(now*.009)*.5*Math.min(1,T.swing)}if(T.glint){T.glint.visible=seaLevel(tide.t)<.3;T.glint.rotation.y=now*.002;T.glint.scale.setScalar(.8+Math.sin(now*.006)*.25)}
-      if(T.fire)T.fire.scale.y=.8+Math.sin(now*.02+T.x)*.14;if(T.shine)T.shine.position.x=Math.sin(now*.0011)*.7;if(T.s.kind==='spire')T.swing=T.s.on?1:.35;if(T.puffs)T.puffs.forEach((q,i)=>{q.position.y=1.1+Math.sin(now*.0012+i)*.5});if(T.dot)T.dot.position.y+=Math.sin(now*.005)*.003;
+      if(T.fire)T.fire.scale.y=.8+Math.sin(now*.02+T.x)*.14;if(T.shine)T.shine.position.x=Math.sin(now*.0011)*.3;if(T.s.kind==='spire')T.swing=T.s.on?1:.35;if(T.puffs)T.puffs.forEach((q,i)=>{q.position.y=1.1+Math.sin(now*.0012+i)*.5});if(T.dot)T.dot.position.y+=Math.sin(now*.005)*.003;
       if(T.mon){const M=T.mon.userData.model;if(M){M.yaw+=wrap(Math.atan2(me.x-T.x,me.z-T.z)-M.yaw)*Math.min(1,dt*4);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}else T.mon.position.y=Math.abs(Math.sin(now*.004))*.12}
       if(T.sheep)for(const q of T.sheep){q.t+=dt;const k=q.t%7;if(k<2){q.x+=Math.sin(q.yaw)*dt*.5;q.z+=Math.cos(q.yaw)*dt*.5;if(Math.hypot(q.x,q.z)>3)q.yaw=Math.atan2(-q.x,-q.z)+Math.random()-.5}else if(k-dt<2)q.yaw+=Math.random()*2-1;
-        // real sheep put their heads down to graze; the wolf only lifts his to look at you
-        const want=q.w?(k>2?-.05:0):k>2.4?-.55:0;q.head.position.y+=((.85+want)-q.head.position.y)*Math.min(1,dt*3);q.q.position.set(q.x,A.heightAt(T.x+q.x,T.z+q.z)-T.g.position.y,q.z);q.q.rotation.y=q.yaw;
+        // real sheep put their heads down to graze; the wolf never does
+        const want=!q.w&&k>2.4?1:0;q.down+=(want-q.down)*Math.min(1,dt*3);if(q.m)q.m.morphTargetInfluences[0]=q.down;for(const o of T.sheep){const u=q.x-o.x,v=q.z-o.z,m=Math.hypot(u,v);if(o!==q&&m<1.5&&m>.01){q.x+=u/m*dt*.8;q.z+=v/m*dt*.8}}
+        q.q.position.set(q.x,A.heightAt(T.x+q.x,T.z+q.z)-T.g.position.y+(k<2?Math.abs(Math.sin(q.t*8))*.03:0),q.z);q.q.rotation.y=q.yaw;
         const near=Math.hypot(T.x+q.x-me.x,T.z+q.z-me.z)<1.35;if(near&&!q.in&&!quiet){q.in=true;B.touch('sheep'+T.sheep.indexOf(q))}else if(!near)q.in=false}
       if(!T.r)continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const id=T.s.id;const r=id.startsWith('free-')?(say(id==='free-miller'?'Bram: “My windmill is turning again, thanks to you.”':'Hazel: “It is good to be home.”',3400),null):B.touch(id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
