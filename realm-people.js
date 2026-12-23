@@ -20,6 +20,12 @@ function rlFolkEq(who){
   return RL_FOLK[who]=eq}
 // what the 3D world needs to put someone there: their look, or for Dot the inkling that Dot is
 function rlFolk(who){return who==='dot'?{mon:{id:'inkling',el:rlDotEl()}}:{look:lookOf(rlFolkEq(who))}}
+// the four who stroll about a village: nobody in the same top, hair or trousers as a neighbour, and warm clothes in the snow
+const RL_THIN=/^(tank|tee|jersey|polo|blouse|vest|shorts|aline|denimskirt|midi|plaid|pleated|ruffle|sandals|slides|flats|maryjanes)$/;
+function rlVillagers(town){const out=[],kind=id=>(WEAR.find(i=>i.id===id)||{d:{}}).d.m,used=new Set();
+  for(let i=1;i<200&&out.length<4;i++){const who='villager '+town+' '+i,q=rlFolkEq(who),own=['t'+kind(q.top),'b'+kind(q.bottom),'h'+q.a.hair];
+    if(own.some(k=>used.has(k))||town[0]==='s'&&[q.top,q.bottom,q.shoes].some(id=>RL_THIN.test(kind(id))))continue;own.forEach(k=>used.add(k));out.push(rlFolk(who))}
+  return out}
 // Dot takes the colour of the ending the student picked
 function rlDotEl(){const p=typeof P_==='function'&&P_(),E=p&&typeof RL_ENDINGS!=='undefined'&&RL_ENDINGS[((p.st||{}).flags||{}).end];return E?E.el:'dark'}
 const rlCastSVG=who=>who==='dot'?rlMonSVG('inkling',rlDotEl(),false,{reg:'a'}):avatarSVG(rlFolkEq(who),true);
