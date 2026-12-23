@@ -19,26 +19,27 @@ export const RB={rest:20*60e3,shy:45e3,hp:1500,time:300e3,join:16,far:48,hit:100
 const {min,max,round,hypot,cos,sin}=Math,cut=(v,a,b)=>min(b,max(a,+v||0));
 /* The bosses. stops: the meadows, in the order it visits them: at [x, z, how far the fight goes and no monster lives, and, if farther, how far nothing grows, so that a flyer stays in view], stay: how long (ms), way: the corners on the walk to the next.
    The meadows were checked for camps, places and houses, and the ways for walls, houses, stones and chests within 5 m. n: its name; the part before the comma is the short one.
-   One boss in each land, under the land's letter. fly: it goes from meadow to meadow in the air, that high, so nothing has to make way. rb: what differs for it from RB. moves: what it does, calm: what it does during the class test (its skin of stone, or test: the words and the color for another. lit: answers count only in one of that many circles of light. each: how many one student can give before the rest may help. burst: what happens when it fails) */
+   One boss in each land, under the land's letter. fly: it goes from meadow to meadow in the air, that high, so nothing has to make way. rb: what differs for it from RB. moves: what it does, calm: what it does during the class test (its skin of stone, or test: the words and the color for another. lit: answers count only in one of that many circles of light. each: how many one student can give before the rest may help. burst: what happens when it fails)
+   id: its model (ENEMY in realm3d.html), tall: how tall that is (5 m without it). clips: a move's animation: its name, when in it the blow lands (s), and what follows: a pose to hold while the move lasts, or how it leaps or slides */
 export const ROAMERS={
  g:{n:'Boulderback, the Wandering Mountain',id:'golem',el:'nature',size:1.2,reg:'g',moves:['slam','rain','ring','step'],calm:['ring','rain'],stops:[
   {at:[-132,108,18],stay:240e3,way:[[-120,110],[-104,111]]},{at:[-92,108,17],stay:240e3,way:[[-80,110],[-70,115],[-62,115.5]]},{at:[-44,134,14],stay:240e3,way:[[-62,115.5],[-70,115],[-80,112],[-104,112],[-120,110]]}]},
- e:{n:'Cinderwing, the Ash Drake',id:'drake',el:'fire',size:1.1,reg:'e',clips:{breath:['breath',.8],charge:[],embers:['whip',.6]},moves:['breath','charge','embers'],calm:['embers','breath'],
-  rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'White hot! {n} more right answers to cool it down',off:'It is cooling off! Double damage for {s} s',hit:'Hiss!',burst:1,skin:['#ffd9a0',.55]},stops:[
+ e:{n:'Cinderwing, the Ash Drake',id:'cinderwing',size:1,el:'fire',reg:'e',tall:5.4,clips:{breath:['breath',.94],charge:['charge',2],embers:['embers',1.1]},moves:['breath','charge','embers'],calm:['embers','breath'],
+  rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'White hot! {n} more right answers to cool it down',off:'It is cooling off! Double damage for {s} s',hit:'Hiss!',burst:1,skin:['#ffd9a0',1.1]},stops:[
   {at:[93,146,13],stay:240e3,way:[[109,148],[127,148],[133,142]]},{at:[151,142,11],stay:240e3,way:[[167,138],[171,134]]},{at:[177,122,11],stay:240e3,way:[[171,134],[167,138],[131,144],[127,148],[107,148]]}]},
- t:{n:'Reefback, the Walking Shoal',id:'golem',el:'water',size:1.2,reg:'t',moves:['claw','tide','spout'],calm:['spout','claw'],
+ t:{n:'Reefback, the Walking Shoal',id:'reefback',size:1,el:'water',reg:'t',clips:{claw:['claw',.95],tide:['tide',1.2],spout:['spout',1]},moves:['claw','tide','spout'],calm:['spout','claw'],
   rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'Shut in its shell! {n} more right answers to pry it open',off:'It is wide open! Double damage for {s} s',hit:'Crack!',skin:['#3f8fb0',.3]},stops:[
   {at:[-178,-26,16],stay:240e3,way:[[-166,-36],[-154,-48]]},{at:[-154,-50,16],stay:240e3,way:[[-128,-52],[-124,-56],[-104,-62]]},{at:[-94,-62,14],stay:240e3,way:[[-118,-60],[-126,-54],[-130,-50],[-158,-40]]}]},
- l:{n:'Solstice, the Dawn Owl',id:'owl',el:'light',size:.95,reg:'l',fly:7,moves:['rays','dive','plumes'],calm:['plumes','rays'],
-  rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It is out of reach! Stand in the light: {n} more right answers to bring it down',off:'It is down! Double damage for {s} s',hit:'Light!',skin:['#ffe9a8',.4],lit:3,up:5},stops:[
+ l:{n:'Solstice, the Dawn Owl',id:'solstice',size:1,el:'light',reg:'l',tall:5.4,clips:{rays:['rays',1,'shine'],dive:['dive',1.3],plumes:['plumes',.9]},fly:7,moves:['rays','dive','plumes'],calm:['plumes','rays'],
+  rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It is out of reach! Stand in the light: {n} more right answers to bring it down',off:'It is down! Double damage for {s} s',hit:'Light!',skin:['#ffe9a8',.4],lit:3,up:2.6},stops:[
   {at:[144,-112,12,14],stay:240e3,way:[[130,-104]]},{at:[118,-96,10,14],stay:240e3,way:[[106,-85]]},{at:[90,-76,10,14],stay:240e3,way:[[117,-93]]}]},
- d:{n:'Blotmaw, the Great Spill',id:'wolf',el:'dark',size:1,reg:'d',moves:['spill','jet','dark'],calm:['jet','spill'],
+ d:{n:'Blotmaw, the Great Spill',id:'blotmaw',size:1,el:'dark',reg:'d',clips:{spill:['spill',.95],jet:['jet',.7],dark:['dark',2.55]},moves:['spill','jet','dark'],calm:['jet','spill'],
   rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It melted! {n} more right answers to write it back into shape',off:'It is solid again! Double damage for {s} s',hit:'Ink!',skin:['#2a1c6e',.7],flat:.3},stops:[
   {at:[-52,-123,14],stay:240e3,way:[[-80,-145],[-94,-145],[-110,-129],[-108,-103]]},{at:[-104,-97,14],stay:240e3,way:[[-110,-117],[-108,-131]]},{at:[-86,-153,13],stay:240e3,way:[]}]},
- s:{n:'Stillwinter, the Pale Wolf',id:'wolf',el:'water',size:1,reg:'s',moves:['pounce','slide','freeze'],calm:['freeze','pounce'],
+ s:{n:'Stillwinter, the Pale Wolf',id:'stillwinter',size:1,el:'water',reg:'s',tall:5.2,clips:{pounce:['crouch',1.4,'leap'],slide:['crouch',1.4,'slide'],freeze:['howl',2]},moves:['pounce','slide','freeze'],calm:['freeze','pounce'],
   rb:{gold:{base:1500,share:2250,top:750,lost:.5},hp:2100,time:330e3},test:{on:'Ice armor! {n} more right answers to crack it',off:'The ice is off! Double damage for {s} s',hit:'Crack!',skin:['#a9d8f4',.45]},stops:[
   {at:[56,-232,14],stay:300e3,way:[[48,-244],[44,-248],[40,-252],[30,-250],[26,-246]]},{at:[18,-236,12],stay:300e3,way:[[26,-246],[32,-252],[42,-250],[46,-246],[50,-242]]}]},
- a:{n:'The Overdue Dragon',id:'drake',el:'light',size:1.1,reg:'a',fly:9,moves:['books','dive','ring'],calm:['books','ring'],
+ a:{n:'The Overdue Dragon',id:'overdue',size:1,el:'light',reg:'a',tall:6,clips:{books:['books',.8],dive:['dive',1.3]},fly:9,moves:['books','dive','ring'],calm:['books','ring'],
   rb:{gold:{base:2000,share:3000,top:1000,lost:.5},hp:2300,time:340e3},test:{on:'Overdue books! {n} more right answers to return them',off:'All returned! Double damage for {s} s',hit:'Returned!',skin:['#ffe2a0',.35],each:2},stops:[
   {at:[3,41,9,15],stay:240e3,way:[]},{at:[-33,-39,9,15],stay:240e3,way:[]},{at:[-23,-83,9,15],stay:240e3,way:[]}]}};
 export const tagOf=b=>b.reg==='g'?'rb':'rb:'+b.reg,ofTag=k=>k==='rb'?'g':typeof k==='string'&&k.startsWith('rb:')&&Object.hasOwn(ROAMERS,k.slice(3))?k.slice(3):'';
