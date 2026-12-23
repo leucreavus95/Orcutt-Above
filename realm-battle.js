@@ -143,9 +143,8 @@ function rlbChips(u,box){const m=new Map();for(const f of u.fx){const x=m.get(f.
 // at: the spot in the fighter's own box, as fractions of its width and height.
 function rlbTagSpot(el,spr){const cv=spr.querySelector('.rl-artcv');if(cv){const T=typeof rlArtTag==='function'&&rlArtTag(cv);return T?[T[0]/240,T[1]/240]:null}
   if(el.__at)return el.__at;const svg=spr.querySelector('svg');if(!svg)return null;const S=svg.getBoundingClientRect();if(!S.width)return null;
-  const q=c=>{const n=svg.querySelector(c),r=n&&n.getBoundingClientRect();return r&&r.width?r:null},B=q('.cr-body'),H=q('.cr-head'),W=q('.rlb-crown'),R=[B,H].filter(Boolean);
-  if(!R.length)return null;const x=R.reduce((a,r)=>a+r.left+r.width/2,0)/R.length,y=Math.min(...R.concat(W||[]).map(r=>r.top));
-  return el.__at=[(x-S.left)/S.width,(y-S.top)/S.height]}
+  const n=svg.querySelector('.cr-body'),r=n&&n.getBoundingClientRect();if(!r||!r.width)return null;   // the badge of a monster whose model didn't load
+  return el.__at=[(r.left+r.width/2-S.left)/S.width,(r.top-S.top)/S.height]}
 // A dash is a CSS transition, which keeps running smoothly even when the page is busy, so the bar and the skill name make the same
 // transition instead of being moved frame by frame: on a slow computer they would fall behind the fighter.
 function rlbDash(uid,on,dx,dy){const el=document.getElementById('rlu-'+uid),spr=el&&el.querySelector('.rlb-spr'),tag=el&&el.querySelector('.rlb-tag');if(!tag)return;el.__dash=performance.now()+(on?1e6:260);

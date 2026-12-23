@@ -1,8 +1,8 @@
 /* The Realm's 3D champions in battle.
    realm-images.js draws every hero of a battle into a small canvas each frame. For heroes with a 3D model,
    this module renders the model instead, and that canvas shows it. Everything around it (dashes, spells, hits,
-   name tags, health bars) stays as it was. While a model loads, or if 3D isn't available, the painted
-   hero is shown, so a battle never waits for a model.
+   name tags, health bars) stays as it was. If a model can't load, the picture
+   of the model is shown, so a battle never waits for long.
    Enemies with a 3D model (renbattle/foe3d.js) stand here too; their art id is 'm:' and the monster's name.
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
@@ -165,7 +165,7 @@ const figs=new Map();                        // canvas -> figure
 const byUid=uid=>{const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return cv&&figs.get(cv)};
 const loading=new Set();
 let cost=0,last=0,frameNo=0,tick=0;
-function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224);       // his height in the canvas, as the painted hero
+function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224);       // his height in the canvas, as on his picture
   // the camera is far away with a narrow view, a little above his waist, looking slightly down
   const u=F.h*H/(S*F.size);cam.aspect=W/H;                 // world height of the whole view
   const d=u/2/Math.tan(cam.fov*Math.PI/360);
@@ -244,7 +244,7 @@ function frame(cvs,now,speed){
 /* ---------- what realm-images.js and realm-battle.js use ---------- */
 export const fig={
   frame,
-  // the figure's picture for this canvas: [sheet, x, y, w, h], or null while the painted hero is shown
+  // the figure's picture for this canvas: [sheet, x, y, w, h], or null while there is none
   pic(cv){const F=figs.get(cv);return F&&F.at?F.at===BLANK?BLANK:[R.domElement,...F.at]:null},
   // his shadow for the same place: [sheet, x, y, w, h, how dark]
   shade(cv){const F=figs.get(cv);return F&&F.dark?[R.domElement,...F.dark,F.dead?SHADE*.6:SHADE]:null},
@@ -253,7 +253,7 @@ export const fig={
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
   // where the health bar goes: [x, y] in the 240-wide hero box
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
-  // no 3D figure is coming for this canvas: the painted hero stands in
+  // no 3D figure is coming for this canvas: the picture of his model stands in
   none(cv){return dead||cv.__f3==='none'},fetchTeam,
   get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)

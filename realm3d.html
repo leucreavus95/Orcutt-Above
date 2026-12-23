@@ -61,24 +61,24 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612222317';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612222317';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222317';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222317';
-import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222317';
-import {foeSkin} from './realm-foeskin.js?v=202612222317';
-import {makeMaze} from './realm-maze.js?v=202612222317';
-import {makeMap} from './realm-map.js?v=202612222317';
-import {makeLife,lightWindows} from './realm-life.js?v=202612222317';
-import {makeMood} from './realm-mood.js?v=202612222317';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222317';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222317';
-import {makeRide} from './realm-ride.js?v=202612222317';
-import {makeRace} from './realm-racing.js?v=202612222317';
-import {makeFolk} from './realm-folk.js?v=202612222317';
-import {makeFriends} from './realm-friends.js?v=202612222317';
-import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222317';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222317';
+import {kindOf,depth} from './realm-campart.js?v=202612222357';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612222357';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612222357';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612222357';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612222357';
+import {foeSkin} from './realm-foeskin.js?v=202612222357';
+import {makeMaze} from './realm-maze.js?v=202612222357';
+import {makeMap} from './realm-map.js?v=202612222357';
+import {makeLife,lightWindows} from './realm-life.js?v=202612222357';
+import {makeMood} from './realm-mood.js?v=202612222357';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612222357';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612222357';
+import {makeRide} from './realm-ride.js?v=202612222357';
+import {makeRace} from './realm-racing.js?v=202612222357';
+import {makeFolk} from './realm-folk.js?v=202612222357';
+import {makeFriends} from './realm-friends.js?v=202612222357';
+import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612222357';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222357';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -86,8 +86,7 @@ import {makeEmoter,makePicker} from './realm-emotes.js?v=202612222317';
    rewards all stay in the site; this page only draws the world,
    moves the student around it, and tells the site what happened
    (reached a place, touched a monster, opened a chest).
-   Champions with a 3D model use it; everyone else is a flat
-   cut-out of their usual art that always faces the camera.
+   Everyone in it is a 3D model.
    ============================================================ */
 const B=(()=>{try{return window.parent&&window.parent.__rlWorld||null}catch(e){return null}})();
 if(!B){document.getElementById('load').textContent='Open the Realm from the site to explore.';throw new Error('no bridge')}
@@ -339,28 +338,7 @@ function buildTerrain(){
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,1000),new THREE.MeshPhongMaterial({color:'#2f7fb4',transparent:true,opacity:.86,shininess:80,specular:'#bfe6ff'}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-.15;scene.add(sea);
 
-/* ---------- canvas textures: art, labels, shadows ---------- */
-const TEX={};
-function svgTex(key,svg,cb){
-  if(TEX[key]){if(TEX[key].img)cb(TEX[key]);else TEX[key].wait.push(cb);return}
-  const T={wait:[cb]};TEX[key]=T;
-  const file=svg&&typeof svg==='object'?(svg.img||null):null;if(svg&&typeof svg==='object'&&!file)svg=svg.svg||'';
-  let s=file?'':String(svg);const head=s.slice(0,s.indexOf('>')+1);
-  // drawn as a picture, an SVG needs its namespace (inline in a page it doesn't)
-  if(!/xmlns=/.test(head))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
-  if(!/xmlns:xlink=/.test(head)&&/xlink:/.test(s))s=s.replace('<svg','<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
-  if(!/\swidth=/.test(head))s=s.replace('<svg','<svg width="512" height="512"');
-  const img=new Image();img.onload=()=>{const vw=img.naturalWidth||512,vh=img.naturalHeight||512,sc=512/Math.max(vw,vh),c=document.createElement('canvas');
-    c.width=Math.round(vw*sc);c.height=Math.round(vh*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    // trim empty space so feet sit on the ground
-    const g=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let top=c.height,bot=0,l=c.width,r=0;
-    for(let y=0;y<c.height;y+=2)for(let x=0;x<c.width;x+=2){if(g[(y*c.width+x)*4+3]>20){if(y<top)top=y;if(y>bot)bot=y;if(x<l)l=x;if(x>r)r=x}}
-    if(bot<=top){top=0;bot=c.height-1;l=0;r=c.width-1}
-    const t=document.createElement('canvas');t.width=r-l+3;t.height=bot-top+3;t.getContext('2d').drawImage(c,l,top,t.width,t.height,0,0,t.width,t.height);
-    const tx=new THREE.CanvasTexture(t);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;T.img=t;T.tex=tx;T.aspect=t.width/t.height;T.wait.forEach(f=>f(T));T.wait=[]};
-  img.onerror=()=>{T.img=document.createElement('canvas');T.tex=new THREE.CanvasTexture(T.img);T.aspect=1;T.wait.forEach(f=>f(T))};
-  img.src=file||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
-}
+/* ---------- canvas textures: labels, shadows ---------- */
 function labelTex(text,sub,color){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=512;c.height=sub?150:100;
   x.font='700 30px system-ui';const sw=sub?Math.max(240,Math.min(480,x.measureText(sub).width)+36):0;x.font='800 46px Georgia,serif';const w=Math.min(508,Math.max(x.measureText(text).width+48,sw));
   x.fillStyle='rgba(12,16,28,.78)';const r=26,X=(512-w)/2,H=sub?132:84;x.beginPath();x.roundRect(X,8,w,H,r);x.fill();x.strokeStyle=color||'#ffd96a';x.lineWidth=4;x.stroke();
@@ -369,16 +347,14 @@ function labelTex(text,sub,color){const c=document.createElement('canvas'),x=c.g
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return{t,a:512/c.height}}
 const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 function blob(r){const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),new THREE.MeshBasicMaterial({map:BLOB,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;return m}
-// a cut-out character standing on the ground, always facing the camera
-function cutout(key,svg,height){
-  const g=new THREE.Group(),sm=new THREE.SpriteMaterial({transparent:true,alphaTest:.12,depthWrite:true});const sp=new THREE.Sprite(sm);sp.center.set(.5,0);sp.visible=false;g.add(sp);
-  const sh=blob(height*.38);sh.position.y=.04;g.add(sh);g.userData={sp,h:height,flip:1};
-  svgTex(key,svg,T=>{sm.map=T.tex.clone();sm.map.needsUpdate=true;sm.needsUpdate=true;sp.scale.set(height*T.aspect,height,1);sp.visible=!g.userData.model3d;g.userData.aspect=T.aspect});
-  return g}
-/* ---------- real 3D models (made in Meshy from the creature paintings) ----------
-   A creature uses models/<id>-<stage>.glb when its name is in MODELS, and its painted cut-out
-   otherwise. Each model carries the clips walk, run and pose (or idle, for the arena champions).
-   MODELS maps a painting to its model file: each champion's three stages use its arena models. */
+// someone standing on the ground: a shadow, until attachModel or enemyModel puts the 3D model on it. h: how tall
+function figure(h){const g=new THREE.Group(),sh=blob(h*.38);sh.position.y=.04;g.add(sh);g.userData={h};return g}
+// a model that can't load: a glowing light marks the spot, so a monster can still be seen and met
+const LOST=new THREE.MeshBasicMaterial({color:'#bfe8ff',transparent:true,opacity:.75});
+function lost(g,h){const m=new THREE.Mesh(new THREE.SphereGeometry(h*.2,16,12),LOST);m.position.y=h*.55;m.name='lost';g.add(m)}
+/* ---------- the characters' 3D models ----------
+   models/<id>-<stage>.glb. Each model carries the clips walk, run and pose (or idle, for the arena champions).
+   MODELS maps a champion's art id to the arena model of each of the three stages. */
 const MODELS={};
 for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
@@ -427,8 +403,8 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   papergolem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','shuffle','hit','down'],ready:1,pace:[1.73,.485]},
   treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[.733,.203]}};
 /* Enemies: one Tripo model per kind (no stages), listed by monster id from realm-data.js. The same model is shared
-   by every element; tint recolours it. Anything not listed keeps its painted cut-out. */
-// size: against the 1.6 of a painted monster. walk, chase: his speeds. His colors per region are in realm-foeskin.js
+   by every element; tint recolours it. Every monster needs a line here. */
+// size: 1 stands 1.6 tall. walk, chase: his speeds. His colors per region are in realm-foeskin.js
 const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:3.1},slime:{file:'slime',size:.85,walk:1,chase:3.2},wolf:{file:'wolf',size:1,walk:1.1,chase:3.6},
  drake:{file:'drake',size:1.1,walk:.8,chase:3.3},specter:{file:'specter',size:1.1,walk:1,chase:3.4},wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45},
  owl:{file:'owl',size:.95,walk:1.7,chase:3.6},imp:{file:'imp',size:1,walk:.6,chase:3.4},crab:{file:'crab',size:.75,walk:.6,chase:3},inkling:{file:'inkling',size:1,walk:.6,chase:3.1},papergolem:{file:'papergolem',size:1.2,walk:.75,chase:3.1},
@@ -469,8 +445,8 @@ function loadModel(k,cb){let c=glbCache[k];
       g.animations.forEach(tightClip);c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,fail)};
     if(T)meshoptDecoder().then(d=>d?go(d):fail());else go(null)}
   if(c.g)cb(c.g);else if(c.fail)cb(null);else c.cbs.push(cb)}
-function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visible=false;
-  loadModel(k,gl=>{if(!gl){g.userData.model3d=0;g.userData.sp.visible=!!g.userData.sp.material.map;return}
+function attachModel(g,k,height,dress){
+  loadModel(k,gl=>{if(!gl)return lost(g,height);
     const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),T=TRIPO[k.split('-')[0]],st=+k.split('-')[1]||1;
     let s=height/MODEL_H;if(T)s*=MODEL_H*T.grow[st-1]/Math.max(.01,b.max.y-b.min.y);
     o.scale.setScalar(s);o.position.y=-b.min.y*s;if(T)o.rotation.y=T.yaw;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});if(dress)dress(o);
@@ -483,13 +459,12 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612222317').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
-// put an enemy's model in place of its cut-out, recoloured for the region it lives in
+  import('./student3d.js?v=202612222357').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+// put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
-function faceDir(g,dir){if(!dir||g.userData.flip===dir)return;g.userData.flip=dir;const m=g.userData.sp.material.map;if(!m)return;m.repeat.x=dir;m.offset.x=dir<0?1:0;m.wrapS=THREE.RepeatWrapping}
 
 /* ---------- scenery models (made in Tripo, slimmed for Chromebooks) ----------
    models/realm/<name>.glb, each 1 tall with its feet at 0. Loaded once and shared; if one can't
@@ -747,9 +722,9 @@ function buildPlace(n){
   else if(n.t==='battle'||n.t==='elite'){for(let i=0;i<2;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,1.7,6),mat(i?'#8a6a4a':'#b88a5a',{flatShading:true}));t.position.set(i?-4:4.2,.85,-3.6);t.castShadow=true;g.add(t)}
     const fire=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,6),new THREE.MeshBasicMaterial({color:'#ff9a3a'}));fire.position.set(0,.5,-3.2);g.add(fire);g.userData.fire=fire;
     const mons=D.mons[n.reg]||[];const m=mons[seed(n.id)()*mons.length|0];
-    if(m){const big=n.t==='elite'?2.6:1.7;const cm=cutout('m-'+m.id+m.el+(n.t==='elite'?'e':''),m.svg,big);cm.position.set(0,0,-1.4);g.add(cm);g.userData.mon=cm;enemyModel(cm,m,big,n.reg)}}
+    if(m){const big=n.t==='elite'?2.6:1.7;const cm=figure(big);cm.position.set(0,0,-1.4);g.add(cm);g.userData.mon=cm;enemyModel(cm,m,big,n.reg)}}
   else if(n.t==='boss'){pieces.stones(g,x,z);
-    if(n.boss){const bm=cutout('boss-'+n.id,n.bossSvg,6.5);bm.position.set(0,0,-2.2);g.add(bm);g.userData.mon=bm;if(Array.isArray(n.boss))enemyModel(bm,{id:n.boss[0],el:n.boss[1]},4.6,n.reg);g.userData.boss=1}}
+    if(n.boss){const bm=figure(6.5);bm.position.set(0,0,-2.2);g.add(bm);g.userData.mon=bm;if(Array.isArray(n.boss))enemyModel(bm,{id:n.boss[0],el:n.boss[1]},4.6,n.reg);g.userData.boss=1}}
   else if(n.t==='chest'){const ch=chestModel(1.4);ch.position.set(0,.2,-.6);g.add(ch);g.userData.chest=ch}
   else if(n.t==='shrine'){const orb=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));orb.position.y=3.6;g.add(orb);g.userData.orb=orb;
     prop('shrine',m=>{let pl;if(m){pl=new THREE.Mesh(partOf(m),propMat('shrine',m));pl.scale.setScalar(2.9);{let b=99;for(let a=0;a<6.28;a+=.2){const d=roadDist(x+Math.sin(a)*6,z+Math.cos(a)*6);if(d<b){b=d;pl.rotation.y=a}}}pl.receiveShadow=true}else{pl=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,2.4,8),mat('#d8d0c0'));pl.position.y=1.2}pl.castShadow=true;g.add(pl)});
@@ -899,16 +874,16 @@ function buildWild(){
   for(const r of REGK){if(!D.regs[r].open)continue;const mons=D.mons[r]||[];if(!mons.length)continue;const day=B.live&&B.live.day?B.live.day():new Date().toDateString();
     for(let i=0;i<9;i++){const key=r+i,pick=(D.drops||{})[r],need=pick&&i<4?mons.filter(m=>pick[i%2].includes(m.id)):[],from=need.length?need:mons,   // the first four drop what this land's recipes need
         m=from[(seed('kind'+day+key)()*from.length)|0];
-      const g=cutout('m-'+m.id+m.el,m.svg,1.6);g.visible=false;scene.add(g);enemyModel(g,m,1.6,r);
+      const g=figure(1.6);g.visible=false;scene.add(g);enemyModel(g,m,1.6,r);
       const w={key,r,m,g,day,n:monAt(key).n,x:0,z:0,hx:0,hz:0,st:'roam',cd:0,ph:i};wildHome(w);wild.push(w)}}}
 
 /* ---------- the student ---------- */
 // how fast the student goes, in metres a second (slowed by 30% at Albert's request). Whatever chases the student is set against these.
 const PACE={walk:4.55,run:7};
-const me={x:0,z:0,vx:0,vz:0,jy:0,jv:0,fl:0,face:1,g:null,walk:0,reg:null};
+const me={x:0,z:0,vx:0,vz:0,jy:0,jv:0,fl:0,g:null,walk:0,reg:null};
 function buildMe(){
-  // the student walks alone, as themselves (the team waits in the menus and the battles). If their body can't load, their portrait stands in.
-  if(me.g)scene.remove(me.g);me.g=cutout('me-'+D.me.key,D.me.svg,1.7);attachModel(me.g,'student-body',TALL*MODEL_H,dressMe);me.lead=true;
+  // the student walks alone, as themselves (the team waits in the menus and the battles)
+  if(me.g)scene.remove(me.g);me.g=figure(1.7);attachModel(me.g,'student-body',TALL*MODEL_H,dressMe);me.lead=true;
   scene.add(me.g)}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
   [me.x,me.z]=W2(mx,my);if(!walkable(me.x,me.z)){const n=NODE[D.me.pos]||D.nodes[0];[me.x,me.z]=W2(n.x,n.y+24)}})();
@@ -970,11 +945,11 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 // what the camps and the labyrinth need from this page
 // everyone in the story is a 3D figure (realm-folk.js); Dot is an inkling
 const folk=makeFolk({scene});
-function person(w){if(w.look)return folk.person(w.look);const g=cutout('m-'+w.mon.id+w.mon.el,w.svg,1.1);enemyModel(g,w.mon,1.1,'d');return g}
+function person(w){if(w.look)return folk.person(w.look);const g=figure(1.1);enemyModel(g,w.mon,1.1,'d');return g}
 let hold=false,gather=null;const right={x:1,z:0},still=()=>busy||hold||!!(gather&&gather.on);
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
-const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,PACE,BODY,seed,heightAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,cutout,person,enemyModel,modelAnim,modelTurn,faceDir,chestModel,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,PACE,BODY,seed,heightAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,modelAnim,modelTurn,chestModel,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{heightAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -1092,8 +1067,6 @@ function step(dt,now){
   else if(now<jumpT&&!still()&&!(roam&&roam.down)){me.jv=LEAP;me.jy=.001}
   if(!me.jy&&now>=jumpT&&jumpT)jumpT=0;
   const spd=Math.hypot(me.vx,me.vz);
-  // screen-side facing: flip the cut-out when walking left or right on screen
-  const sideV=me.vx*rx+me.vz*rz;if(Math.abs(sideV)>.6)me.face=sideV>0?1:-1;
   me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z)+me.fl,U=me.g.userData,sw=Math.min(1,spd/5);
   if(spd>.4){const want=Math.atan2(me.vx,me.vz);let d=want-(me.yaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));me.yaw=(me.yaw||0)+d*Math.min(1,dt*10)}
   if(me.lead){
@@ -1105,8 +1078,8 @@ function step(dt,now){
       // his run covers 1.81 of his height a second at full stride and his walk .58; past that the steps quicken only a little
       modelAnim(M,me.gait||'pose',me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.2):1);modelTurn(M,dt);
       airOff(M);gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)airPose(M,dt);ride.step(dt);emoStep(M,dt,spd>.5||me.jy>0||ride.up>.05);
-    }else{// painted cut-out leader: flip to face left/right on screen and hop as it walks
-      faceDir(me.g,me.face);me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04)+me.jy,me.z)}
+    }else{// the model is still on its way: what stands there hops as it walks
+      me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04)+me.jy,me.z)}
   }else{
     me.g.position.set(me.x,y+me.jy+(spd>.5?Math.abs(Math.sin(me.walk*2))*.08:0),me.z);
     U.legs[0].rotation.x=Math.sin(me.walk*2)*.7*sw;U.legs[1].rotation.x=-Math.sin(me.walk*2)*.7*sw;
@@ -1150,8 +1123,7 @@ function step(dt,now){
     let gx,gz,v;
     if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||3.65}
     else{[gx,gz]=held?[M.x,M.z]:wildGoal(w,T);v=held?(ENEMY[w.m.id]||{}).chase||3.65:(ENEMY[w.m.id]||{}).walk||1.6}
-    const ox=w.x,oz=w.z,dx=gx-w.x,dz=gz-w.z,d=Math.hypot(dx,dz);if(d>.3){const nx=w.x+dx/d*v*dt,nz=w.z+dz/d*v*dt;const q=pushOut(nx,nz,.4),qx=q?q[0]:nx,qz=q?q[1]:nz;if(walkable(qx,qz)&&regAt(...M2(qx,qz))===w.r){w.x=qx;w.z=qz}
-      const sv=dx*rx+dz*rz;if(Math.abs(sv)>.05)faceDir(w.g,sv>0?1:-1)}
+    const ox=w.x,oz=w.z,dx=gx-w.x,dz=gz-w.z,d=Math.hypot(dx,dz);if(d>.3){const nx=w.x+dx/d*v*dt,nz=w.z+dz/d*v*dt;const q=pushOut(nx,nz,.4),qx=q?q[0]:nx,qz=q?q[1]:nz;if(walkable(qx,qz)&&regAt(...M2(qx,qz))===w.r){w.x=qx;w.z=qz}}
     const EM=w.g.userData.model;
     if(EM){const mv=Math.hypot(w.x-ox,w.z-oz)/Math.max(dt,.001);if(d>.3&&mv>.2)EM.yaw+=Math.atan2(Math.sin(Math.atan2(dx,dz)-EM.yaw),Math.cos(Math.atan2(dx,dz)-EM.yaw))*Math.min(1,dt*7);
       w.g.position.set(w.x,heightAt(w.x,w.z),w.z);
