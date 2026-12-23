@@ -27,7 +27,7 @@ const PASS_WEEKLY=[
  {id:'craft',n:'Craft gear',goal:3},
  {id:'gather',n:'Gather materials',goal:30},
  {id:'right',n:'Answer questions right',goal:25}];
-// from: the Monday it begins. free and paid: {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land) or mount
+// from: the Monday it begins. free and paid: {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land), stones (summon stones, p.stones: one free summon each) or mount
 const PASS_SEASONS=[
  {n:'Northern Lights',from:[2027,1,4],
   free:{
@@ -35,9 +35,9 @@ const PASS_SEASONS=[
    11:{gold:1000},12:{tomes:1},13:{gold:1000},14:{tomes:1},15:{gems:25},16:{gold:1000},17:{tomes:1},18:{piece:1},19:{tomes:1},20:{gems:25},
    21:{gold:1000},22:{tomes:1},23:{gold:1000},24:{gold:1000},25:{gems:25},26:{gold:1000},27:{tomes:1},28:{gold:1000},29:{gems:25},30:{wear:'top-varsity-aurora'}},
   paid:{
-   1:{wear:'ban-polar'},2:{wear:'top-tee-polar'},3:{wear:'hat-pom-aurora'},4:{wear:'extra-scarf-polar'},5:{wear:'bottom-shorts-polar'},6:{wear:'bottom-joggers-aurora'},7:{wear:'hat-capback-polar'},8:{wear:'eyewear-round-polar'},9:{wear:'eyewear-shades-aurora'},10:{wear:'shoes-sneakers-polar'},
-   11:{wear:'extra-necklace-polar'},12:{wear:'ti-aurora'},13:{wear:'bottom-leggings-polar'},14:{wear:'ti-nightwatch'},15:{wear:'shoes-hightops-aurora'},16:{wear:'top-turtleneck-polar'},17:{wear:'hat-headphones-polar'},18:{wear:'top-hoodie-aurora'},19:{wear:'extra-skateboard-polar'},20:{wear:'bottom-cargos-polar'},
-   21:{wear:'fr-aurora'},22:{wear:'shoes-furboots-polar'},23:{wear:'eyewear-goggles-polar'},24:{wear:'extra-backpack-aurora'},25:{wear:'top-sweater-polar'},26:{wear:'bottom-pleated-polar'},27:{wear:'extra-cape-aurora'},28:{wear:'extra-butterfly-polar'},29:{wear:'hat-crown-polar'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
+   1:{wear:'ban-polar'},2:{gold:1000},3:{wear:'hat-pom-aurora'},4:{tomes:1},5:{stones:1},6:{wear:'extra-scarf-polar'},7:{essence:['any',10]},8:{wear:'ti-aurora'},9:{gold:1000},10:{stones:1},
+   11:{wear:'eyewear-shades-aurora'},12:{tomes:1},13:{wear:'shoes-hightops-aurora'},14:{essence:['any',10]},15:{stones:1},16:{wear:'hat-headphones-polar'},17:{gold:1000},18:{wear:'top-hoodie-aurora'},19:{tomes:1},20:{stones:1},
+   21:{wear:'fr-aurora'},22:{essence:['any',10]},23:{wear:'eyewear-goggles-polar'},24:{wear:'extra-backpack-aurora'},25:{stones:1},26:{gold:1000},27:{wear:'extra-cape-aurora'},28:{wear:'extra-butterfly-polar'},29:{wear:'hat-crown-polar'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
 const PASS_TOP=30;
 
 /* ---------- the season and the stars ---------- */
@@ -91,29 +91,31 @@ const passLand=p=>Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)&&rlFindSet(r)).po
 function passGive(p,R){
   if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]&&!s.owned.includes(R.wear)){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
   if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
+  if(R.stones){p.stones=(p.stones||0)+R.stones;return[{k:'summon stones',v:R.stones}]}
   return rlReward(p,R)}
-const passName=g=>g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
+const passName=g=>g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):g.k==='ess'?`${g.v} essence`:g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
 function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,N.S.free[t])}
 
 /* ---------- the window ---------- */
 const passPic=(s,R)=>{
   if(R.mount)return`<img src="models/realm/ride-${R.mount}.webp" alt="">`;
   if(R.piece)return rlGearIcon(6,rlFindSet(passLand(P_())));
+  if(R.stones||R.essence)return`<img src="art/items/${R.stones?'summon':'essence'}.webp" alt="">`;
   if(!R.wear)return R.gold?'<img src="art/items/coin.webp" alt="">':R.gems?'<img src="art/items/gem.webp" alt="">':'<img src="art/items/tome.webp" alt="">';
   const I=ITEM[R.wear];if(I.slot==='title')return'<span class="ps-title">Title</span>';if(I.slot==='banner')return`<svg viewBox="0 0 200 220" aria-hidden="true">${bannerSVG(I.d,'psb')}</svg>`;if(I.slot==='frame')return`<span class="frame f-${I.d.k}"><span></span></span>`;
   return avatarSVG({...s.equip,[I.slot]:R.wear},true,itemView(I))};
-const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:rlPlural(R.tomes,'tome');
+const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:R.stones?rlPlural(R.stones,'summon stone'):R.essence?`${R.essence[1]} essence`:rlPlural(R.tomes,'tome');
 const passStar='<svg class="ps-star" viewBox="0 0 24 24" role="img" aria-label="stars"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8-6.1-3.3L5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg>';
 function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div class="panel"><p class="muted">The next season starts soon.</p></div>';
   passDay(p);const S=N.S,T=passTier(P),wait=passWaits(P,S),into=P.x-T*PASS_STEP,full=T>=PASS_TOP,paid=rlPassPaid(p);
   const cell=(R,t,free)=>{if(!R)return'<div class="ps-c none"></div>';const got=free&&P.got.includes(t),ready=free&&wait.includes(t);
-    return`<div class="ps-c${got?' got':ready?' ready':''}${free||paid?'':' locked'}"><div class="ps-p">${passPic(s,R)}</div><b>${esc(passSay(R))}</b>${got?'<span class="good">✓ Yours</span>':ready?`<button class="btn pri" data-a="rlPassGet" data-v="${t}" aria-label="Collect ${esc(passSay(R))}">Collect</button>`:free||paid?'':`<span class="ps-lock">${rlMenuIcon('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}Locked</span>`}</div>`};
+    return`<div class="ps-c${got?' got':ready?' ready':''}${free||paid?'':' locked'}"><div class="ps-p">${passPic(s,R)}</div><b>${esc(passSay(R))}</b>${got?'<span class="good">✓ Yours</span>':ready?`<button class="btn pri" data-a="rlPassGet" data-v="${t}" aria-label="Collect ${esc(passSay(R))}">Collect</button>`:''}</div>`};
   const goal=(n,v,of,stars)=>rlLine('',esc(n),of>1?`${Math.min(v,of)}/${of}`:v>=of?'':'0/1',{ok:v>=of,pct:v/of})+`<span class="ps-gain">${stars}${passStar}</span>`;
   const row=h=>`<div class="ps-g rl-lns">${h}</div>`,week=i=>PASS_WEEKLY.map(G=>row(goal(G.n,(P.w[i]||{})[G.id]||0,G.goal,PASS_WEEK))).join('');
   const late=Array.from({length:N.week},(_,i)=>i).filter(i=>PASS_WEEKLY.some(G=>((P.w[i]||{})[G.id]||0)<G.goal));
   const lateGoals=i=>PASS_WEEKLY.filter(G=>((P.w[i]||{})[G.id]||0)<G.goal).map(G=>row(goal(G.n,(P.w[i]||{})[G.id]||0,G.goal,PASS_WEEK))).join('');
   return`<div class="ps"><div class="ps-top"><div class="ps-tier"><small>Tier</small><b class="num">${T}</b></div><div class="ps-bar"><h3>${esc(S.n)}</h3><div class="bar"><i style="width:${full?100:into/PASS_STEP*100}%"></i></div><span>${full?'All tiers open':`<b class="num">${into}/${PASS_STEP}</b> ${passStar}`}<span class="muted">${rlPlural(N.left,'day')} left</span></span></div>${wait.length>1?'<button class="btn pri" data-a="rlPassAll">Collect all</button>':''}</div>
-  <div class="ps-road"><div class="ps-names" aria-hidden="true"><i></i><b>Free</b><b>Supporter</b></div><div class="ps-track" id="ps-track" tabindex="0" role="group" aria-label="Rewards by tier">${Array.from({length:PASS_TOP},(_,i)=>i+1).filter(t=>S.free[t]||S.paid[t]).map(t=>`<div class="ps-col${t<=T?' on':''}" data-t="${t}"><i class="num">${t}</i>${cell(S.free[t],t,true)}${cell(S.paid[t],t,false)}</div>`).join('')}</div></div>
+  <div class="ps-road"><div class="ps-names" aria-hidden="true"><i></i><b>Free</b><b>Supporter</b></div><div class="ps-view"><div class="ps-track" id="ps-track" tabindex="0" role="group" aria-label="Rewards by tier">${Array.from({length:PASS_TOP},(_,i)=>i+1).filter(t=>S.free[t]||S.paid[t]).map(t=>`<div class="ps-col${t<=T?' on':''}" data-t="${t}"><i class="num">${t}</i>${cell(S.free[t],t,true)}${cell(S.paid[t],t,false)}</div>`).join('')}</div>${paid?'':`<div class="ps-shut"><span>${rlMenuIcon('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}Locked</span></div>`}</div></div>
   <div class="ps-goals"><div class="panel"><h3>Today</h3>${row(goal('Log in',1,1,PASS_LOGIN))}${rlDailies(p).list.map(q=>{const D=RL_DAILY.find(x=>x.id===q.id);return row(goal(D.n,q.p,D.goal.n,PASS_DAILY))}).join('')}</div>
    <div class="panel"><h3>Week ${N.week+1}</h3>${week(N.week)}${late.map(i=>`<h3>Week ${i+1}</h3>${lateGoals(i)}`).join('')}</div></div></div>`}
 RL_MENUS.pass={n:'Battle pass',k:'KeyO',i:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/>',get tile(){return!!rlPassNow()},
@@ -121,6 +123,10 @@ RL_MENUS.pass={n:'Battle pass',k:'KeyO',i:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 
 function passCollect(L){const p=P_(),got=L.flatMap(t=>passTake(p,t)),sum={};if(!got.length)return;rlSave(ui.sId);for(const g of got)if(g.v)sum[g.k]=(sum[g.k]||0)+g.v;
   toast([...Object.entries(sum).map(([k,v])=>passName({k,v})),...got.filter(g=>!g.v).map(passName)].join(', '));render()}
 Object.assign(REALM_ACTIONS,{rlPassGet(d){passCollect([+d.v])},rlPassAll(){const N=rlPassNow(),P=rlPass(P_());if(N&&P)passCollect(passWaits(P,N.S))}});
+// a summon stone is one free summon with the same chances as one for gems
+const _rlSummonViewPass=rlSummonView;
+rlSummonView=function(s,p){const n=p.stones||0,h=_rlSummonViewPass(s,p);return n?h.replace('<div class="rates">',`<div class="row"><button class="btn pri" data-a="rlSummonStone"><img src="art/items/summon.webp" alt="" style="width:26px;height:26px"> Use a summon stone (${n})</button></div><div class="rates">`):h};
+REALM_ACTIONS.rlSummonStone=()=>{const p=P_();if(!(p.stones>0))return;p.stones--;const out=rlSummon(p,1);rlQ(p,'summon',{n:1});rlSave(ui.sId);rlUI().sum=out;render()};
 // the road opens at the first reward that waits, or at the tier that comes next, and stays put while the window is open
 const _rlMenuMountPass=rlMenuMount;
 let passAt=null;
@@ -136,6 +142,7 @@ rlMenuMount=function(){_rlMenuMountPass();const e=document.getElementById('ps-tr
 .ps-track{position:relative;display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-color:#8f88ad transparent}.ps-track:focus-visible{outline:2px solid #fff;outline-offset:3px}.ps-col{flex:0 0 118px}.ps-col>i{display:grid;place-items:center;font-style:normal;font-weight:700;border-radius:8px;background:rgba(255,255,255,.08)}.ps-col.on>i{background:#5ff0c0;color:#0b1226}
 .ps-c{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.07);text-align:center;min-width:0}.ps-c.none{background:rgba(255,255,255,.025)}.ps-c.ready{background:rgba(95,240,192,.2)}.ps-c.got{opacity:.6}
 .ps-c b{font-size:14px;line-height:1.2}.ps-c>.btn{margin-top:auto;width:100%;min-height:34px;padding:4px}.ps-c>span{margin-top:auto;font-size:14px}.ps-p{height:72px;width:100%;display:grid;place-items:center}.ps-p .rl-gi{width:68px;margin:0;transform:none}.ps-p img,.ps-p svg{max-width:100%;height:68px;width:auto;object-fit:contain}.ps-c.locked{background:rgba(138,108,240,.13)}
-.ps-lock{display:inline-flex;gap:4px;align-items:center;color:#cfc9de}.ps-lock .rlm-i{width:16px;height:16px}.ps-title{padding:6px 12px;border-radius:8px;background:#16243f;color:#5ff0c0;font-weight:700}.ps-p .frame{display:block;width:56px;height:62px}.ps-p .frame>span{display:block;width:100%;height:100%}
+.ps-view{position:relative;min-width:0}.ps-shut{position:absolute;left:0;right:0;top:200px;height:158px;display:flex;align-items:flex-end;border-radius:12px;overflow:hidden;background:rgba(11,18,38,.28);pointer-events:none}.ps-shut span{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;height:38px;background:rgba(255,255,255,.2);color:#fff;font:400 20px/1 var(--display);letter-spacing:.08em;text-transform:uppercase}.ps-shut .rlm-i{width:22px;height:22px}
+.ps-title{padding:6px 12px;border-radius:8px;background:#16243f;color:#5ff0c0;font-weight:700}.ps-p .frame{display:block;width:56px;height:62px}.ps-p .frame>span{display:block;width:100%;height:100%}
 .ps-goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.ps-goals h3{margin:0 0 8px}.ps-g+h3{margin-top:16px}.ps-g{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px;margin-bottom:6px}.ps-g>.ps-gain{gap:4px;justify-content:center;font-weight:700}.ps-g .ps-star{width:20px;height:20px}
 @media(max-width:760px){.ps-goals{grid-template-columns:minmax(0,1fr)}.ps-top{flex-wrap:wrap}.ps-top>.btn{width:100%}.ps-tier{width:60px;height:60px}.ps-tier small{margin-bottom:-10px}.ps-tier b{font-size:24px}.ps-col{flex-basis:104px}}`;document.head.appendChild(e)})();

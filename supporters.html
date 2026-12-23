@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Support Orcutt Above</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141218}
+.sup{box-sizing:border-box;max-width:620px;margin:0 auto;padding:32px 20px 48px;color:#f4efe7;font:400 18px/1.5 "Barlow Semi Condensed",system-ui,sans-serif;color-scheme:dark}
+.sup *{box-sizing:border-box}.sup h1{margin:0 0 12px;font:400 38px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}.sup p{margin:0 0 16px}
+.sup ul{margin:0 0 24px;padding-left:22px}.sup li{margin-bottom:6px}
+.sup fieldset{margin:0 0 20px;padding:0;border:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sup legend,.sup .lab{display:block;padding:0;margin-bottom:8px;font-weight:700}
+.sup .plan{display:grid;justify-items:center;padding:14px 8px;border-radius:12px;background:#27232f;border:2px solid #3a3545;cursor:pointer}.sup .plan b{font-size:28px;line-height:1.1}.sup .plan input{margin:0 0 8px;width:20px;height:20px;accent-color:#5ff0c0}.sup .plan:has(:checked){border-color:#5ff0c0}
+.sup .code{width:100%;min-height:48px;margin-bottom:20px;padding:0 14px;border-radius:10px;border:2px solid #3a3545;background:#1d1a23;color:inherit;font-family:inherit;font-size:20px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.sup .ok{display:flex;gap:12px;align-items:flex-start;margin-bottom:20px;cursor:pointer}.sup .ok input{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:#5ff0c0}
+.sup .pay{width:100%;min-height:54px;border:0;border-radius:12px;background:#5ff0c0;color:#0b1226;font-family:inherit;font-size:20px;font-weight:700;cursor:pointer}.sup .pay:disabled{background:#3a3545;color:#c9c2d4;cursor:default}
+.sup .say{min-height:27px;margin:10px 0 16px;color:#ffd60a}.sup .fine{color:#b9b2c4;font-size:16px}.sup a{color:#5ff0c0}.sup :focus-visible{outline:3px solid #ffd60a;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="sup">
+  <h1>Support Orcutt Above</h1>
+  <p>Orcutt Above is free for every student. If you would like to help pay for the tools behind it, you can support it monthly. This is for parents and guardians, and it is completely optional.</p>
+  <ul>
+    <li>Your student gets the supporter row of the battle pass: season outfits, a mount, 5 summon stones and small items such as gold.</li>
+    <li>Each summon stone brings one random champion. The chances are shown in the game, and students can earn free summons by playing.</li>
+    <li>Nothing here affects grades or class points.</li>
+    <li>Every amount gives the same rewards.</li>
+  </ul>
+  <fieldset id="plans"><legend>Choose a monthly amount</legend></fieldset>
+  <label class="lab" for="code">Student’s supporter code</label>
+  <input class="code" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <label class="ok"><input type="checkbox" id="agree"><span id="terms"></span></label>
+  <button class="pay" id="pay" type="button">Pay with card</button>
+  <p class="say" id="say" role="status"></p>
+  <p class="fine">You enter your card on Stripe’s own secure page. Orcutt Above never sees or stores your card number.</p>
+  <p class="fine" id="manage" hidden>Already a supporter? <a rel="noreferrer">Change your card or cancel</a></p>
+</main>
+<script src="supporters.js"></script>
+</body>
+</html>
