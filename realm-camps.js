@@ -236,7 +236,7 @@ export function makeCamps(A,spots){
   const at=(c,x,z)=>[c.x+x*Math.cos(c.rot)+z*Math.sin(c.rot),c.z-x*Math.sin(c.rot)+z*Math.cos(c.rot)];
   const local=(c,x,z)=>{const dx=x-c.x,dz=z-c.z;return[dx*Math.cos(c.rot)-dz*Math.sin(c.rot),dx*Math.sin(c.rot)+dz*Math.cos(c.rot)]};
   // what a camp is about besides its fights (realm-campgoals.js)
-  const GO=goalsOf({A,at,local,depth,B,say,G:{bang:()=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));q.scale.set(1.3,1.3,1);return q}}});
+  const GO=goalsOf({A,at,local,depth,B,say,standUp,G:{bang:()=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));q.scale.set(1.3,1.3,1);return q}}});
   // shelves on rails and white patches (the Grand Archive, realm-shelves.js)
   const SH=shelvesOf({A,at,local,depth,toGate:id=>toGate(id),say});
   function build(c){c.built=c.away=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);
