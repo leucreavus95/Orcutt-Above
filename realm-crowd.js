@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612230513';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612230513';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612230513';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230513';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612230513';
+import {makeStudent} from './student3d.js?v=202612230550';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612230550';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612230550';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230550';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612230550';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
