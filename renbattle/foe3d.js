@@ -22,6 +22,8 @@ export const FOES={
   // the imp's Snatch: its beat is the moment he grabs the target; he hurls it down 1.05 s later (impSnatch in realm-foefx.js)
   imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'},
   crab:{moves:{slash:{clip:'pinch',beat:.56,end:2,after:1},bolt:{clip:'shell',beat:.62,end:2.1,after:1},ward:{clip:'shell',beat:.62,end:2.1,after:1},hit:{end:.84},down:{end:2.6}},body:'pBody',top:'pBody',hand:'pR_FU',open:'pL_FU'},
+  // the Leviathan: Dive takes him under water, and there he stays (rest: 'under') until Rising Tide. His water is in levi-water.js
+  leviathan:{moves:{slash:{clip:'bite',beat:.56,end:1.95,after:1},bolt:{clip:'dive',beat:.72,end:1.75,after:1},ward:{clip:'rise',beat:1.3,end:2.4,after:1},hit:{end:.84},down:{end:2.4}},body:'pT20',top:'pHead',hand:'pJaw',open:'pHead',water:1},
   // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'}};
@@ -36,16 +38,19 @@ const skin=(name,F,reg)=>{const k=name+reg;if(!skins[k])foeSkin(THREE.Color,skin
 export async function makeFoe(name,reg=''){
   const D=FOES[name],M=D.moves,F=await load(name),root=new THREE.Group(),o=skelClone(skin(name,F,reg));root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
   const bone=n=>o.getObjectByName(n),hand=bone(D.hand),mx=new THREE.AnimationMixer(o),A={};for(const c of F.clips)A[c.name]=mx.clipAction(c);
-  let cur=null,curName='idle',onDone=null;
-  function start(name,fade){const m=M[name],a=A[name==='idle'?'pose':m&&m.clip||name];if(!a)return;
+  let cur=null,curName='idle',onDone=null,rest='pose',water=null;
+  function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
   const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),whole:!!D.whole,open:D.open?bone(D.open):null,
     play(name,{fade=.18,then='idle',done}={}){onDone=M[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},
+    // what he does while he waits: another clip than his idle. Gives the one he has
+    rest(n){if(n&&n!==rest){rest=n;if(curName==='idle')start('idle',.35)}return rest},
     get name(){return curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // his moves already face the team
     weaponPos(v=new THREE.Vector3()){return hand.getWorldPosition(v)},
-    update(dt){mx.update(dt);const m=M[curName];
+    update(dt){mx.update(dt);if(water)water.step(dt,cur.getClip().name,cur.time);const m=M[curName];
       if(m&&onDone&&cur.time>=Math.min(m.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
+  if(D.water)water=(await import('./levi-water.js')).makePool(root);
   start('idle',0);mx.update(0);root.updateMatrixWorld(true);
   return api}

@@ -63,7 +63,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);A3.wear(F);return F}
+  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
 function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
@@ -122,7 +122,7 @@ function moveInfo(F,name){if(F.tripo){const m=F.tripo[name]||{};return{a:0,b:m.e
 function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));if(window.rlSfxMove)rlSfxMove(F.unit.id.slice(4),k,lead);
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
-function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,then:name==='down'?null:'idle'});F.rate=1.5;
+function react(F,name){const low=F.api.rest&&F.api.rest()!=='pose';if(name==='hit'&&(F.move||low))return;F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
@@ -203,7 +203,7 @@ function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)re
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0).applyMatrix4(F.hold.matrixWorld);F.hand=at(h);if(F.api.firePos)F.fire=at(F.api.firePos(h));if(F.open)F.free=at(F.open.getWorldPosition(h));
     // his health bar: over the middle of his body and head, on top of what he wears there
     const[lx,ly,lk]=A3.onStage(F.see.p,1);let x=0,n=0,y=1e9;for(const b of F.mass){x+=A3.onStage(b.getWorldPosition(_p),1)[0];n++}x=n?x/n:lx;if(F.head)x=(x+A3.onStage(F.head.bone.getWorldPosition(_p),1)[0])/2;
-    for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;
+    for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;if(F.api.rest)y=Math.min(y,ly-lk*F.unitH*.22);   // never under the floor with him
     const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=1-Math.exp(-dt*24);T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}}
 // back to a picture of each fighter, when the arena could not be loaded
 function flat(list){full=false;A3.rested(R.domElement);sun.castShadow=false;R.shadowMap.enabled=false;for(const F of figs.values()){A3.unseat(F);F.hold.visible=true;F.at=null;F.see=F.top3=F.over3=null;F.api.root.visible=false;F.fx.gain.value.set(1,0,0,1);F.fx.glow.value.w=0;if(F.clear)for(const m of F.mats){m.transparent=false;m.needsUpdate=true}F.clear=false}}
@@ -262,6 +262,10 @@ export const fig={
   // for the arena skills (realm-arenafx.js), by fighter: play a skill like cast, turn him around to face his own side, or let him stand
   move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
+  // how large he is: units of the place for one unit of his model
+  scale(uid){const F=byUid(uid);return F&&F.unitH?F.unitH/F.h:0},
+  // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now
+  stance(uid,name){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name):'pose'},
   // keep a move going until the next call: running, or a hop home (once)
   loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
   // knocked off his feet by something big: he plays his hit once and takes no other hits until the next loop or idle

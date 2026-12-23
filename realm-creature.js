@@ -530,6 +530,7 @@ const CR_MON={
  owl:{plan:'bird',beak:'hook',owl:1,fold:1},
  imp:{plan:'biped',h:'imp',tail:'tuft',claw:1},
  drake:{plan:'quad',h:'drake',tail:'flame',heavy:1,drakeWings:1},
+ leviathan:{plan:'quad',h:'drake',tail:'flame',heavy:1},
  golem:{plan:'biped',h:'golem',brute:1},
  crab:{plan:'shell',crab:1},
  wisp:{plan:'sprite',wisp:1,wing:'none'},
