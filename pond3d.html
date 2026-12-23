@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pond Day</title>
+<style>
+@font-face{font-family:Anton;src:url(art/rumble/anton.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2f9cc9;color:#fff;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;z-index:1}.live .hud{opacity:1}
+.an{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;letter-spacing:.01em}
+.sh{text-shadow:0 2px 0 rgba(10,30,60,.55),0 0 12px rgba(10,30,60,.5)}
+#stat{left:14px;top:12px;display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+#coins{display:flex;align-items:center;gap:8px;font-size:34px;font-variant-numeric:tabular-nums}#coins i,.coin{flex:none;display:inline-block;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#fdeef8 45%,#d9c3e6)}
+.coin{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
+#casts{font-size:18px}#casts.last{color:#ffd84a}
+#want{display:flex;align-items:center;gap:8px;background:rgba(10,30,60,.62);border-radius:12px;padding:6px 12px 6px 6px;font-size:14px;max-width:210px}#want img{width:46px;height:46px;object-fit:contain;flex:none}#want b{display:block;font:400 16px/1.15 Anton,Impact,sans-serif}#wantpay{white-space:nowrap}#want.hit{background:#1f8d57}
+#mid{left:50%;top:12px;transform:translateX(-50%);text-align:center;white-space:nowrap}#deep{font-size:38px;font-variant-numeric:tabular-nums}#hooks{font-size:19px;margin-top:5px}#hooks.full{color:#ffd84a}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:0;z-index:4}.live #tools{opacity:1}
+#tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(10,30,60,.55);color:#fff;padding:9px}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff9ba6}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
+#meter{left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,86vw);text-align:center}#meter p{margin:0 0 9px;font-size:22px}
+#scale{position:relative;height:30px;border-radius:15px;border:4px solid #fff;background:linear-gradient(90deg,#e8493f,#f3a72e 14%,#ffd84a 22.5%,#8fd154 22.5%,#8fd154 42%,#18a957 42%,#18a957 58%,#8fd154 58%,#8fd154 77.5%,#ffd84a 77.5%,#f3a72e 86%,#e8493f)}
+#needle{position:absolute;top:-11px;bottom:-11px;left:50%;width:8px;margin-left:-4px;border-radius:4px;background:#14233f;border:2px solid #fff}
+#netbtn{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;border:0;border-radius:18px;background:#ffc400;color:#14233f;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:6px;font:400 20px/1 Anton,Impact,sans-serif}#netbtn img{width:44px;height:44px;object-fit:contain}
+#pops{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}.pop{position:absolute;left:0;top:0;font:400 24px/1 Anton,Impact,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 0 rgba(10,30,60,.6),0 0 10px rgba(10,30,60,.55)}.pop.new{color:#ffe064}
+#banner{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;padding:0 16px;z-index:1}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(28px,5.2vw,48px)/1.1 Anton,Impact,sans-serif}#banner span{font-size:clamp(15px,2.2vw,20px)}
+body.hinted #banner{top:38%}
+#warn{position:fixed;width:52px;height:52px;margin:-26px 0 0;border-radius:50%;background:#e8332f;border:4px solid #fff;font:400 32px/43px Anton,Impact,sans-serif;text-align:center;pointer-events:none;z-index:1}#warn.l{left:12px}#warn.r{right:12px}
+#hint{position:fixed;left:50%;top:104px;transform:translateX(-50%);width:max-content;max-width:min(92vw,32em);background:#fff;color:#14233f;border-radius:12px;padding:10px 18px;text-align:center;font-size:clamp(15px,2vw,19px);text-wrap:balance;pointer-events:none;z-index:3}
+#shop{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(980px,calc(100vw - 20px));max-height:calc(100vh - 70px);overflow:auto;background:#fff8e8;color:#1b2a48;border-radius:20px;padding:12px 14px 14px;z-index:2;box-shadow:0 10px 40px rgba(6,20,50,.45)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:9px}.top h2{margin:0;font-size:26px}.top .bal{font-size:22px;font-variant-numeric:tabular-nums}#sum{color:#5a6684;font-size:14px;margin-right:auto}
+#wares{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.w1{position:relative;border:0;border-radius:14px;background:#ffffff;padding:6px 6px 8px;text-align:center;box-shadow:0 0 0 2px #ead9b4;display:flex;flex-direction:column;align-items:center;min-width:0}.w1 img{width:60px;height:56px;object-fit:contain}.w1 b{font:400 16px/1.1 Anton,Impact,sans-serif}.w1 small{font-size:12px;line-height:1.25;color:#4b587a;flex:1;margin:3px 0 6px}.w1 em{font:400 17px/1 Anton,Impact,sans-serif;background:#1f9d5b;color:#fff;border-radius:9px;padding:6px 10px;width:100%}.w1:disabled{cursor:default}.w1:disabled em{background:#e4dcc9;color:#6d6650}.w1.main{box-shadow:0 0 0 2px #6cb8dc;background:#eaf7ff}.w1.max em{background:#ffd84a;color:#4b3a00}.w1.tip{box-shadow:0 0 0 5px #ffb400}
+.w1:not(:disabled):hover{transform:translateY(-2px)}button:focus-visible{outline:3px solid #2f7dff;outline-offset:2px}
+.low{display:flex;align-items:center;gap:14px;margin-top:10px}.fishbook{flex:1;display:flex;flex-wrap:wrap;gap:3px;min-width:0}.fishbook span{width:34px;height:34px;border-radius:8px;background:#efe3c8;display:block}.fishbook img{width:34px;height:34px;object-fit:contain;display:block;filter:brightness(0);opacity:.2}.fishbook .on{background:#cdebfa}.fishbook .on img{filter:none;opacity:1}
+.btn{border:0;border-radius:13px;background:#ffc400;color:#14233f;font:400 22px/1 Anton,Impact,sans-serif;padding:14px 30px;white-space:nowrap}.btn:disabled{opacity:.6;cursor:default}
+.over{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:16px;background:rgba(10,28,60,.72);text-align:center;overflow:auto;z-index:5}
+.over h1,.over h2{margin:0;font:400 clamp(34px,7.4vw,66px)/1.05 Anton,Impact,sans-serif}.over h2{font-size:clamp(24px,4.6vw,38px)}.over p{margin:0;max-width:38em;text-wrap:balance}
+#end .fishbook{flex:none;justify-content:center;max-width:470px}#end .fishbook span{width:42px;height:42px}#end .fishbook img{width:42px;height:42px}#end .fishbook span:not(.on){background:rgba(255,255,255,.22)}
+.how{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:15px}.how kbd{background:#fff;color:#14233f;border-radius:6px;padding:1px 8px;font:700 13px/1.6 system-ui,sans-serif;margin:0 4px}.how.t{display:none}.touch .how.k{display:none}.touch .how.t{display:flex}
+#load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
+#start{justify-content:space-between;background:linear-gradient(rgba(10,28,60,.6),rgba(10,28,60,0) 30%,rgba(10,28,60,0) 55%,rgba(10,28,60,.86) 80%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:11px}
+@media (max-width:760px){#wares{grid-template-columns:repeat(2,1fr)}.w1{display:grid;grid-template-columns:52px 1fr;column-gap:6px;text-align:left;padding:6px}.w1 img{grid-row:1/3;width:52px;height:48px}.w1 small{margin:0 0 4px}.w1 em{grid-column:1/3;text-align:center;padding:5px}.w1.main{grid-column:span 1}.w1:last-child{grid-column:1/3}.low{flex-direction:column;align-items:stretch;gap:9px}.fishbook span,.fishbook img{width:31px;height:31px}#shop .fishbook{justify-content:center}}
+@media (max-width:560px){#casts{font-size:15px}#coins{font-size:27px}#coins i{width:21px;height:21px}#deep{font-size:30px;}#hooks{font-size:16px}#want{font-size:12px;padding:4px 9px 4px 4px;max-width:172px}#want img{width:36px;height:36px}#want b{font-size:13px}#hint{top:158px}#sum{display:none}.top .bal{margin-left:auto}}
+@media (max-height:430px){#shop{padding:8px 10px;bottom:6px;max-height:calc(100vh - 58px)}#wares{grid-template-columns:repeat(4,1fr);gap:6px}.w1{display:grid;grid-template-columns:40px 1fr;column-gap:5px;text-align:left;padding:4px 5px}.w1 img{grid-row:1/3;width:40px;height:38px}.w1 b{font-size:14px}.w1 small{font-size:11px;line-height:1.15;margin:0 0 3px}.w1 em{grid-column:1/3;text-align:center;padding:3px;font-size:15px}.w1:last-child{grid-column:auto}.top{margin-bottom:5px}.top h2{font-size:20px}.low{margin-top:6px;flex-direction:row;align-items:center}.low .btn{padding:9px 20px;font-size:18px}.fishbook span,.fishbook img{width:23px;height:23px}#banner{top:30%}#start p{display:none}#start h1{font-size:34px}.over{gap:8px}#hint{top:70px;font-size:15px;padding:7px 14px}.diving #hint{top:auto;bottom:14px}#meter{bottom:16px}#meter p{font-size:17px;margin-bottom:7px}#scale{height:24px}#end .fishbook{max-width:none}#end .fishbook span,#end .fishbook img{width:30px;height:30px}#want img{width:34px;height:34px}}
+</style></head>
+<body>
+<div id="view"></div>
+<div class="hud" id="stat"><div id="coins" class="an sh"><i></i><span id="cash">0</span></div><div id="casts" class="an sh"></div><div id="want"><img id="wantpic" alt=""><span><b id="wantname"></b><span id="wantpay"></span></span></div></div>
+<div class="hud" id="mid"><div id="deep" class="an sh"></div><div id="hooks" class="an sh"></div></div>
+<div class="hud" id="meter" hidden><p class="an sh" id="metertext"></p><div id="scale"><div id="needle"></div></div></div>
+<div id="tools"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="pops"></div><div id="banner" class="sh" aria-live="polite"></div><div id="warn" hidden>!</div><div id="hint" hidden></div>
+<button id="netbtn" hidden><img id="netpic" alt="">Net</button>
+<div id="shop" hidden><div class="top"><h2 class="an">Tackle shop</h2><span id="sum"></span><span class="bal an"><i class="coin"></i><span id="bal"></span></span></div><div id="wares"></div><div class="low"><div class="fishbook" id="book"></div><button class="btn" id="next">Cast again</button></div></div>
+<div class="over" id="paused" hidden><h2>Paused</h2><button class="btn" id="resume">Keep fishing</button></div>
+<div class="over" id="end" hidden><h2>The bell rings!</h2><h1 id="endscore"></h1><p id="endinfo"></p><div class="fishbook" id="endbook"></div><button class="btn" id="again" hidden>Fish again</button></div>
+<div class="over" id="start"><h1>Pond Day</h1><div class="foot"><p>Something odd lives in the school pond. Drop your line, steer it past fish on the way up, and sell the catch for pearls. Buy longer lines to go deeper.</p>
+<div class="how k"><span>Click or<kbd>Space</kbd>to cast</span><span>Mouse or<kbd>&#9664;</kbd><kbd>&#9654;</kbd>to steer</span></div>
+<div class="how t"><span>Tap to cast</span><span>Slide your finger to steer</span></div>
+<button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
+<script type="module" src="./pond3d.js?v=202612232324"></script>
+</body></html>
