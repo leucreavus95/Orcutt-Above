@@ -16,24 +16,27 @@ const RlComic=(()=>{
   // more: the same champion's other pictures, art/comic/<id>-<name>.webp, 16 wide and 9 high, each with its own point.
   // A close-up (face) is one flat picture without a -front: its edges melt into the dark, and two layers would show them twice
   const SCENES=[
-    {id:'ren',fly:'ember',at:[47,30],c:'#ff8a1f'},
-    {id:'kai',fly:'spray',at:[57,28],c:'#2fd6d0'},
-    {id:'crag',fly:'rock',at:[52,28],c:'#ffa02e'},
-    {id:'nyx',fly:'moon',at:[52,38],c:'#b79bff'},
-    {id:'voltan',fly:'bolt',at:[53,28],c:'#5cc8ff'},
-    {id:'arlo',fly:'snow',at:[53,22],c:'#8fe4ff'},
-    {id:'solenne',fly:'plume',at:[49,35],c:'#ffd23f'},
-    {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0'},
-    {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f'},
-    {id:'fern',fly:'leaf',at:[50,30],c:'#b6f03c'},
-    {id:'digby',fly:'rock',at:[53,29],c:'#ffc05a'},
-    {id:'chime',fly:'chime',at:[50,28],c:'#5fe0c8'},
-    {id:'wick',fly:'ember',at:[50,28],c:'#ffb52e'},
-    {id:'burl',fly:'chip',at:[51,25],c:'#ffe2ae'},
-    {id:'brakk',fly:'spray',at:[55,25],c:'#3fa8f0'},
-    {id:'lysa',fly:'glass',at:[48,24],c:'#ffb02e'},
-    {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
-    {id:'frostfang',fly:'snow',at:[50,22],c:'#9fdcff'}].flatMap(({more,...s})=>[{...s,who:s.id},...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at,r:16/9,flat:n==='face'}))]);
+    {id:'ren',fly:'ember',at:[56,40],c:'#ff8a1f',more:{spirit:[48,45],face:[60,50]}},
+    {id:'kai',fly:'spray',at:[56,42],c:'#2fd6d0',more:{spirit:[48,45],face:[60,48]}},
+    {id:'crag',fly:'rock',at:[58,44],c:'#ffa02e',more:{spirit:[48,45],face:[58,42]}},
+    {id:'nyx',fly:'moon',at:[58,46],c:'#b79bff',more:{spirit:[48,45],face:[60,52]}},
+    {id:'voltan',fly:'bolt',at:[62,36],c:'#5cc8ff',more:{spirit:[48,45],face:[60,48]}},
+    {id:'arlo',fly:'snow',at:[57,43],c:'#8fe4ff',more:{spirit:[48,45],face:[60,45]}},
+    {id:'solenne',fly:'plume',at:[50,48],c:'#ffd23f',more:{spirit:[48,45],face:[60,50]}},
+    {id:'origa',fly:'paper',at:[62,45],c:'#ffd9a0',more:{spirit:[48,45],face:[60,50]}},
+    {id:'brontos',fly:'bolt',at:[60,42],c:'#ffd23f',more:{spirit:[48,45],face:[58,52]}},
+    {id:'fern',fly:'leaf',at:[58,47],c:'#b6f03c',more:{spirit:[48,45],face:[60,50]}},
+    {id:'digby',fly:'rock',at:[57,42],c:'#ffc05a',more:{spirit:[48,45],face:[60,48]}},
+    {id:'chime',fly:'chime',at:[58,50],c:'#5fe0c8',more:{spirit:[48,45],face:[60,55]}},
+    {id:'wick',fly:'ember',at:[58,50],c:'#ffb52e',more:{spirit:[48,45],face:[60,52]}},
+    {id:'burl',fly:'chip',at:[56,45],c:'#ffe2ae',more:{spirit:[48,45],face:[60,45]}},
+    {id:'brakk',fly:'spray',at:[55,46],c:'#3fa8f0',more:{spirit:[48,45],face:[60,45]}},
+    {id:'lysa',fly:'glass',at:[56,45],c:'#ffb02e',more:{spirit:[48,45],face:[60,48]}},
+    {id:'garrow',fly:'rock',at:[58,45],c:'#3ff0a0',more:{spirit:[48,45],face:[60,45]}},
+    {id:'tink',fly:'ember',at:[55,48],c:'#5cff8a',more:{spirit:[48,45],face:[58,50]}},
+    {id:'vexis',fly:'leaf',at:[60,48],c:'#b4e63c',more:{spirit:[48,45],face:[60,48]}},
+    {id:'leviathan',fly:'spray',at:[53,38],c:'#36c9a8'},
+    {id:'frostfang',fly:'snow',at:[54,40],c:'#9fdcff'}].flatMap(({more,...s})=>[{...s,who:s.id},...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at,r:16/9,flat:n==='face',wide:n==='spirit'}))]);
   const LIMIT=45e3,MIN=3500;
   const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
   const CSS=`
@@ -74,9 +77,9 @@ const RlComic=(()=>{
   const ON=new Map();let styled=false,bag=[],next=null;const fetched=new Map();
   const style=()=>{if(styled)return;styled=true;const s=document.createElement('style');s.textContent=CSS;document.head.append(s)};
   function get(src){if(!fetched.has(src)){const im=new Image();im.decoding='async';im.src=src;fetched.set(src,im)}}
-  // every picture once, in random order, before any comes again. The last one is remembered, so a fresh visit starts with another
+  // every picture once (wide: two figures side by side, not for an upright phone), in random order, before any comes again. The last one is remembered, so a fresh visit starts with another
   function pick(){let was='';try{was=localStorage.getItem('cmx')}catch(e){}
-    if(!bag.length)bag=SCENES.map(s=>[Math.random(),s]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
+    const up=innerHeight>innerWidth;if(up)bag=bag.filter(s=>!s.wide);if(!bag.length)bag=SCENES.filter(s=>!up||!s.wide).map(s=>[Math.random(),s]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
     // never the same champion twice in a row
     const i=bag.findLastIndex(s=>s.who!==was);return bag.splice(i<0?bag.length-1:i,1)[0]}
   // the next picture comes early, so the screen is there at once
