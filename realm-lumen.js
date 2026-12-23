@@ -18,9 +18,9 @@ Object.assign(RL_TALK,{
  remy:[['remy','You can hear me? Good. I can hardly hear you. I have candle wax in both ears.'],['remy','At dawn the towers sing. They used to sing us awake. Now they sing something else, and everybody stops what they are doing and obeys.'],['dot','What does the song tell them to do?'],['remy','Stand straight. Walk in step. Never answer back. My whole choir walked away like that. Ask Ilse in Sunspire. She tunes the towers, so she wears wax too.']],
  ilse:[['ilse','Speak up, Keeper! And stay where I can see your lips.'],['ilse','The Gilded Arbiter lives above the Spires. He was the fairest judge in the Realm. He heard both sides, every time, however long it took.'],['ilse','Then his story was wiped. All that is left of it is one word: guilty. He put that word into the towers, and the towers sing it.'],['dot','Can’t you tune them back?'],['ilse','Not while he sings louder. Find Wren, who blows our glass. She is held at Radiant Terrace. And mind the lamps in those camps. If the light finds you, the whole camp comes.']],
  wren:[['wren','They made me grind lenses for their lamps. I ground every one of them a little bit wrong.'],['wren','You want the Arbiter? You need the Judge’s Lens. My grandmother made it, so that he could see a thing from the other side.'],['wren','It is in the Gleaming Vault. Corin would know who has the key. He writes everything down. They have him at the Choir of Glass.']],
- corin:[['corin','Case four thousand and eleven: Corin the clerk, accused of whispering. Guilty. Case four thousand and twelve: my hat. Guilty.'],['dot','Your hat was guilty?'],['corin','He does not listen any more, he only counts. The same word again and again. And anyone who repeats themselves makes him furious. I think it reminds him of himself.'],['corin','Maud keeps the key to the Vault, up at Seraph’s Watch. Please hurry. There is one old case I want him to hear again.']],
+ corin:[['corin','Case four thousand and eleven: Corin the clerk, accused of whispering. Guilty. Case four thousand and twelve: my hat. Guilty.'],['dot','Your hat was guilty?'],['corin','He does not listen any more, he only counts. The same word again and again. And anyone who repeats what was just done makes him furious. I think it reminds him of himself.'],['corin','Maud keeps the key to the Vault, up at Seraph’s Watch. Please hurry. There is one old case I want him to hear again.']],
  maud:[['maud','Forty years I kept those lamps, so that people could find their way home at night. And they turned them round to hunt with.'],['maud','Here is the key to the Vault. The light in there still belongs to nobody. Be kind to it, and it will build you a bridge.'],['jory','Took you long enough. I tried the Vault. My own reflection would not let me through.'],['dot','What did you say to it?'],['jory','That I was right and it was wrong. Why?']],
- lens:[['dot','Look through it! You can see what he is about to do.'],['ilse','That is the Judge’s Lens. He used to hold it up before every verdict, to see the other side.'],['ilse','Remember what Corin said. If one of yours does the same thing twice in a row, he will call it guilty. Give him nothing to say, and he will have to lower his scythe.']],
+ lens:[['dot','Look through it! You can see what he is about to do.'],['ilse','That is the Judge’s Lens. He used to hold it up before every verdict, to see the other side.'],['ilse','Remember what Corin said. If one of yours does the same thing the one before did, he will call it guilty. Give him nothing to say, and he will have to lower his scythe.']],
  arbiter:[['corin','He put the scythe down. He said: “I would like to hear that again, please.” Forty witnesses are lining up outside.'],['odette','The fourth chapter, The Judge Who Listened! The towers are singing it already.'],['corin','And here is that old case. “Everybody against the Blank.” It was never closed. In the space for the other side, there is nothing. Nobody ever spoke for it.'],['dot','Maybe nobody asked.'],['odette','… Dot, there is a line missing here, too.']],
  tune:[['ilse','With the choir free, I can work again. But three towers are out of tune, and I have only two hands and bad knees.'],['ilse','A tower is just numbers. Every note is a sum, and a tower knows when the sum is wrong. Two right answers in a row, and it will hold its note.'],['ilse','They stand at Radiant Terrace, in the Prism Garden and by the Light Shrine.']],
  tuneall:[['ilse','Hush. Listen. There it is! I have not taken this wax out for a hundred and six days.'],['remy','That is my part! That is the part I sing!'],['ilse','Take one of these, Keeper. They are cut from tower glass, so they never go flat.']],
@@ -90,7 +90,7 @@ RL_MAIN.push(
  {id:'corin',node:'l4',n:'Case Four Thousand and Eleven',d:'The court’s clerk is held at the Choir of Glass. He knows who has the key to the Gleaming Vault.',rw:{xp:1200,gold:11000,tomes:3},pick:'l2',scene:'corin'},
  {id:'maud',node:'l7',n:'The Lamps of the Watch',d:'Maud kept the lamps at Seraph’s Watch until somebody turned them round. Free her and get the key.',rw:{xp:1300,gems:90,tomes:3},flag:'key4',item:'Key to the Gleaming Vault',scene:'maud'},
  {id:'vault',node:'l6',n:'Into the Gleaming Vault',d:'The Judge’s Lens lies in the Gleaming Vault. It shows the other side of things, and what the Arbiter does next.',rw:{xp:1500,gems:100,essence:['any',35],core:['l',1],find:['l',7]},flag:'lens',item:'The Judge’s Lens',scene:'lens'},
- {id:'arbiter',node:'l8',n:'The Fourth Chapter',d:'The Gilded Arbiter punishes whoever does the same thing twice in a row. Change your skills, and he has nothing to say.',rw:{xp:1500,gems:250,gold:20000,core:['l',2]},pick:'l3',flag:'ch4',item:'Lost chapter 4: The Judge Who Listened',scene:'arbiter'});
+ {id:'arbiter',node:'l8',n:'The Fourth Chapter',d:'The Gilded Arbiter punishes whoever repeats the skill that was just used. Take turns with your skills, and he has nothing to say.',rw:{xp:1500,gems:250,gold:20000,core:['l',2]},pick:'l3',flag:'ch4',item:'Lost chapter 4: The Judge Who Listened',scene:'arbiter'});
 RL_STORYITEMS.push(['key4','Key to the Gleaming Vault'],['lens','The Judge’s Lens'],['ch4','Lost chapter 4 of 7']);
 Object.assign(RL_PICKS,{l1:{r:'rare',o:[[9,'cr','pilgrim'],[7,'hp','pilgrim'],[11,'spd','pilgrim']]},l2:{r:'rare',o:[[1,'spd','pilgrim'],[3,'cr','pilgrim'],[8,'def','pilgrim']]},l3:{r:'rare',o:[[10,'hpP','pilgrim'],[6,'atk','pilgrim'],[2,'res','pilgrim']]},
   tune:{r:'rare',o:[[0,'cr','pilgrim'],[5,'hpP','pilgrim'],[0,'atkP','pilgrim']]}});
@@ -133,10 +133,11 @@ function rlMirrorFight(p){const s=S(ui.sId),T=rlTeamUnits(p),foes=T.map(u=>({...
 RL_ENDS.mirror=(p,st,won)=>{if(!won)return;(st.side.mirror||(st.side.mirror={})).won=1;rlScene({talk:[['dot','You beat yourself! I mean that in a nice way. Let’s tell Fenn.']]})};
 
 /* ---------- the Gilded Arbiter ----------
-   He watches what every champion does. Whoever uses the same skill twice in a row is guilty until they use a different one. After two
+   He watches the whole team. Whoever uses the same skill (first, second or third) as the champion who went before is guilty, until they
+   use another one than the champion before them (Albert, Dec 22). B.said: the skill used last, and by whom. After two
    blows he raises his scythe, and on his next turn he gives the Verdict: hard on the guilty, light on the rest. If nobody is guilty and
    the student has the Judge's Lens, he lowers the scythe and stands open. */
-RL_FX.guilty={n:'Guilty',c:'#ffb52e',g:'⚖',d:'Used the same skill twice in a row. The Verdict hits much harder. Use a different skill to clear it'};
+RL_FX.guilty={n:'Guilty',c:'#ffb52e',g:'⚖',d:'Used the same skill as the champion before. The Verdict hits much harder. Next turn, use a different skill than the champion before to clear it'};
 if(typeof RL_FXG!=='undefined')RL_FXG.guilty=['star',1];
 const RL_ARB_SK=[rlSk('Sentence',{m:2.9}),rlSk('Order in Court',{cd:0,tg:'self',fx:[]}),rlSk('Verdict',{cd:0,tg:'eA',m:1.7})],RL_ARB={hp:1,atk:1,guilty:3.2,cold:4.4};
 const _rlEncL=rlEncounter;
@@ -144,20 +145,28 @@ rlEncounter=function(id,o){if(id!=='l8')return _rlEncL(id,o);const p=typeof P_==
   const boss=enc.waves[1].find(u=>u.boss);boss.judge={lens:!p||!!rlSt(p).flags.lens,n:0};boss.sk=RL_ARB_SK;boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*RL_ARB.hp),atk:rlR1(boss.stats.atk*RL_ARB.atk)};
   const small=(id,d)=>rlMonUnit(id,'light',enc.lv-d);enc.waves=[[small('owl',2),small('golem',3),small('wisp',2)],[small('wisp',4),boss,small('owl',4)]];return rlHardBoss(id,enc)};
 const _rlAIL=rlAI;
-rlAI=function(B,u){const J=u.judge;if(!J){const a=_rlAIL(B,u);if(u.side===0&&a.i===u.last&&!a.warn&&B.side[1].some(x=>x.judge&&x.alive)){   // on auto, a champion changes skills when there is another one ready
-      const k=[1,2,0].find(i=>i!==u.last&&rlUsable(u,i)&&u.sk[i].tg!=='a1');if(k!=null)return{i:k,tid:a.tid}}return a}
+rlAI=function(B,u){const J=u.judge;if(!J){const a=_rlAIL(B,u);if(u.side===0&&B.said&&a.i===B.said.i&&!a.warn&&B.side[1].some(x=>x.judge&&x.alive)){   // on auto, a champion takes another skill than the one before him when it is ready
+      const k=[1,2,0].find(i=>i!==B.said.i&&rlUsable(u,i)&&u.sk[i].tg!=='a1');if(k!=null)return{i:k,tid:a.tid}}return a}
   const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>(rlHas(b,'guilty')?1:0)-(rlHas(a,'guilty')?1:0)||a.hp/a.maxHp-b.hp/b.maxHp)[0];
   J.open=0;if(J.n<1)J.due=0;if(++J.n>2){J.n=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:2}}
   if(J.n===2)J.due=1,u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,...(J.n===2?{warn:'Verdict'}:{})}};
 const _rlActL=rlAct;
 rlAct=function(B,u,i,tid,power){const J=u.judge,bad=J&&i===2?B.side[1-u.side].filter(x=>x.alive&&rlHas(x,'guilty')):[],ev=_rlActL(B,u,i,tid,power);
-  if(u.side===0&&!B._counter){const j=B.side[1].find(x=>x.judge&&x.alive);if(j&&u.alive){const g=u.last===i,had=rlHas(u,'guilty');u.fx=u.fx.filter(f=>f.k!=='guilty');if(g&&!rlHas(u,'immune')){u.fx.push({k:'guilty',t:99});if(!had)ev.push({k:'fx',u:u.uid,f:'guilty'})}else if(had)ev.push({k:'fxgone',u:u.uid})}u.last=i}
+  if(u.side===0&&!B._counter){const j=B.side[1].find(x=>x.judge&&x.alive);if(j&&u.alive){const g=B.said&&B.said.i===i,had=rlHas(u,'guilty');u.fx=u.fx.filter(f=>f.k!=='guilty');if(g&&!rlHas(u,'immune')){u.fx.push({k:'guilty',t:99});if(!had)ev.push({k:'fx',u:u.uid,f:'guilty'})}else if(had)ev.push({k:'fxgone',u:u.uid})}if(j)B.said={i,n:u.name}}
   if(J&&i===2&&u.alive){for(const t of bad)if(t.alive){rlDamage(B,t,rlEff(u,'atk')*(J.lens?RL_ARB.guilty:RL_ARB.cold)*1000/(1140+3.5*RL_SQ*rlEff(t,'def')),ev,{by:u});if(t.alive)t.fx=t.fx.filter(f=>f.k!=='guilty')}
     if(!bad.length&&J.lens&&!rlHas(u,'immune')){J.open=1;u.fx=u.fx.filter(f=>f.k!=='defBreak'&&f.k!=='stun');u.fx.push({k:'defBreak',t:2},{k:'stun',t:1});ev.push({k:'fx',u:u.uid,f:'defBreak'},{k:'fx',u:u.uid,f:'stun'})}
     rlCheck(B,ev)}
   return ev};
 // he shows it: hands raised from the warning (due) until the scythe answers them (arbVerdict), hanging low while he is open
 if(typeof rlbSync==='function'){const _rlbSyncL=rlbSync;rlbSync=function(){_rlbSyncL();const b=rlUI().b;if(b&&window.RlFig3d&&!STILL)for(const u of b.B.side[1])if(u.judge&&u.alive)RlFig3d.stance(u.uid,rlMonRest(u))}}
-RL_HINTS.l8=st=>st.flags.lens?'Never use the same skill twice in a row.':'Never use the same skill twice in a row. The lens from Gleaming Vault helps.';
-RL_HINTS.fight_l8=B=>{const u=B.side[1].find(x=>x.judge&&x.alive);if(!u)return'';const G=B.side[0].filter(x=>x.alive&&rlHas(x,'guilty')).map(x=>x.name);
-  return rlHas(u,'defBreak')?'He has lowered his scythe. Hit him with everything!':rlHas(u,'windup')?(G.length?'The Verdict comes next! '+G.join(' and ')+(G.length>1?' are':' is')+' guilty. Use a different skill than last time.':'The Verdict comes next, and nobody is guilty. Keep changing skills.'):G.length?G.join(' and ')+(G.length>1?' are':' is')+' guilty. A different skill clears it.':''};
+RL_HINTS.l8=st=>'Never use the same skill as the champion who went before.'+(st.flags.lens?'':' The lens from Gleaming Vault helps.');
+RL_HINTS.fight_l8=B=>{const u=B.side[1].find(x=>x.judge&&x.alive);if(!u)return'';const n=B.side[0].filter(x=>x.alive&&rlHas(x,'guilty')).length,
+  said=B.said?B.said.n.split(',')[0]+' just used '+(B.said.i?'skill '+(B.said.i+1):'the basic attack')+', so pick another one.':'';
+  return(u.judge.open?'He is wide open, hit him hard! ':rlHas(u,'windup')?`Verdict next, ${n||'nobody'} guilty! `:'')+said};
+// the skill that would make the champion guilty carries the Guilty sign
+if(typeof rlbPanel==='function'){const _rlbPanelL=rlbPanel;rlbPanel=function(){_rlbPanelL();const b=rlUI().b,B=b&&b.B,u=B&&b.phase==='pick'&&B.find(b.actor),h=document.getElementById('rlb-hint');if(!u||b.res||b.math||!B.side[1].some(x=>x.judge&&x.alive))return;
+  // what to look out for comes before the choice, not after it
+  if(h)h.textContent=b.pick==null?RL_HINTS.fight_l8(B)||'Choose a skill.':B.said&&b.pick===B.said.i&&!rlHas(u,'immune')?'This makes '+u.name.split(',')[0]+' guilty. Pick another skill, or tap a target anyway.':'Tap a target for '+u.sk[b.pick].n+'.';
+  if(!B.said)return;
+  const el=document.querySelector(`.rlb-skills .rlb-sk[data-v="${B.said.i}"]`);if(!el)return;let x=el.querySelector('.rl-skfx');if(!x){el.querySelector('.st').insertAdjacentHTML('afterend','<span class="rl-skfx" aria-hidden="true"></span>');x=el.querySelector('.rl-skfx')}
+  x.insertAdjacentHTML('afterbegin',`<span class="rlb-fx dn" style="--fc:${RL_FX.guilty.c}">${rlbFxIcon('guilty')}</span>`);x.classList.toggle('n3',x.children.length>2);el.setAttribute('aria-label',el.getAttribute('aria-label')+'. Would make this champion guilty')}}
