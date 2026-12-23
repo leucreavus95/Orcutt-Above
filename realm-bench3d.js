@@ -14,7 +14,7 @@ function setup(){const cv=document.createElement('canvas');cv.setAttribute('aria
 const mat=(c,o)=>new THREE.MeshPhongMaterial({color:c,shininess:55,specular:'#55506a',...o});
 function build(o){if(piece){R.spin.remove(piece.g);piece.parts.forEach(p=>p.q.geometry.dispose());Object.values(piece.mats).forEach(m=>m.dispose())}
   // chest, gloves and legs lie on the bench in the crafting scene. Here they stand up, and a weapon leans, so it stays long while it turns
-  piece=pieceModel(o,mat);if(o.s>=8&&o.s<=10)piece.g.rotation.x=Math.PI/2;else if(o.s===6)piece.g.rotation.set(Math.PI/2,0,1,'ZYX');const b=new THREE.Box3().setFromObject(piece.g),c=b.getCenter(new THREE.Vector3());piece.g.position.sub(c);
+  piece=pieceModel(o,mat);if(o.s>=8&&o.s<=10||o.s===0||o.s===3)piece.g.rotation.x=Math.PI/2;else if(o.s===6)piece.g.rotation.set(Math.PI/2,0,1,'ZYX');const b=new THREE.Box3().setFromObject(piece.g),c=b.getCenter(new THREE.Vector3());piece.g.position.sub(c);
   piece.size=b.getSize(new THREE.Vector3()).length()/2;R.spin.add(piece.g)}
 function frame(t){if(!host||!host.isConnected){running=false;grab=null;return}
   const dt=Math.min(.05,(t-last)/1000||0);last=t;if(grab==null&&!CALM)turn+=dt*.45;

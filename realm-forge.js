@@ -7,7 +7,8 @@
    is heated before, then cooled and sharpened. A helm and a chest are
    heated before, then bent and polished. Cloth is cut and folded
    before, and its thread is pulled tight at the end. The slab or the
-   cloth itself changes shape little by little on the way (forms). The site then asks the masterwork question
+   cloth itself changes shape little by little on the way (forms). Jewelry
+   and belts are made the same two ways, with a gem to set. The site then asks the masterwork question
    (B.forged), and once it is answered (finish) the student lifts
    the piece, and the site shows who can wear it (B.lifted).
    Raising a piece is the same scene with one hit and no question.
@@ -39,6 +40,10 @@ const PIECE={
   10:()=>[[box(.27,.045,.05),'trim',0,.03,-.17],[box(.05,.05,.056),'metal',0,.032,-.17],[box(.25,.055,.09),'main',0,.03,-.11],...pair(s=>[[cyl(.045,.066,.32,12).rotateX(Math.PI/2),'main',s*.068,.045,.07],[ball(.05,1,.45,1.2),'metal',s*.068,.086,.07],[cyl(.049,.049,.024,14).rotateX(Math.PI/2),'trim',s*.068,.045,.225]])],
   11:()=>pair(s=>[[cyl(.058,.05,.17,14),'main',s*.095,.115,-.04],[ball(.056,.95,.8,1.75),'main',s*.095,.045,.03],[box(.1,.022,.21),'trim',s*.095,.011,.015],[cyl(.065,.063,.035,14),'metal',s*.095,.195,-.04],[box(.108,.016,.04),'metal',s*.095,.075,.04]])};
 
+// jewelry and belts are real models; these plain ones only stand in while those load
+const loop=(r,t,y,o)=>[new THREE.TorusGeometry(r,t,8,24).rotateX(Math.PI/2),o||'metal',0,y,0];
+const JPIECE={0:()=>[loop(.05,.008,.02),[ball(.03,1,.6,1.3),'main',0,.02,.07]],1:()=>[loop(.15,.02,.05,'main'),[box(.06,.06,.02),'metal',0,.05,.155]],2:()=>[loop(.065,.012,.02),[ball(.03),'main',0,.03,.075]],3:()=>[loop(.12,.008,.02),[ball(.035,1,.6,1),'main',0,.02,.13]]};
+
 // each region makes its own: weapons are drawn whole, helms get a crest, and the rest carry the region's mark
 const flat=(pts,k=1,h=.012)=>new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x,y])=>new THREE.Vector2(x*k,y*k))),{depth:h,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1}).rotateX(-Math.PI/2); // lies on the bench: x along it, y away from the student
 const star=(n,a,b)=>Array.from({length:n*2},(_,i)=>{const r=i%2?b:a,t=i*Math.PI/n+Math.PI/2;return[Math.cos(t)*r,Math.sin(t)*r]});
@@ -69,15 +74,17 @@ const piece=(s,r)=>!r?PIECE[s]():s===6?WEAPON[r]():s===7?crested(r):[...PIECE[s]
 
 // regions whose six pieces are real models, models/realm/gear/<set>-<slot>.glb. The others are drawn from the parts above.
 // They lie and stand as those do. A new set also goes in RL_GEARPIC (realm-icons.js), which shows their pictures
-const GEAR={g:'thornwood',e:'emberforged',t:'tidecaller',l:'sunspire',d:'duskweave',s:'frostbound',a:'archivist'},got={},asked={};
+const GEAR={g:'thornwood',e:'emberforged',t:'tidecaller',l:'sunspire',d:'duskweave',s:'frostbound',a:'archivist'},got={},asked={},JEWEL=['vigor','blade','guard','swift','vampire','endure','fury','focus'],gearKey=o=>(o.s<6?o.set:GEAR[o.reg])+'-'+o.s;
 // loads a piece once. Resolves when pieceModel can use it, also when it could not be loaded
-export const gearReady=o=>{const set=GEAR[o.reg],k=set+'-'+o.s;if(!set||o.s<6||got[k])return null;
+export const gearReady=o=>{const k=gearKey(o),pack=o.s<6&&(JEWEL.indexOf(o.set)>3?2:1);if(got[k]||!pack&&!GEAR[o.reg])return null;
+  // jewelry and belts come 16 to a file, each under its own name
+  if(pack)return asked[pack]||(asked[pack]=new GLTFLoader().loadAsync('models/realm/gear/jewel-'+pack+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh){let n=q;while(n&&!/^[a-z]+-\d$/.test(n.name))n=n.parent;if(n&&!got[n.name])got[n.name]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}}})}).catch(()=>{delete asked[pack]}));
   return asked[k]||(asked[k]=new GLTFLoader().loadAsync('models/realm/gear/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh&&!got[k])got[k]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}})}).catch(()=>{delete asked[k]}))};
 
 /* ---------- the shapes a piece goes through ----------
    The model's own points, moved: a slab (0), the slab cut or beaten to the outline (1), the rough piece without its details (2),
    and the model itself (3). Returns the model's shape with the first three as morph targets. sizes: half length, half depth and height of the slab */
-const SLAB={sew:[.15,.12,.022],6:[.16,.045,.05],7:[.12,.1,.035],8:[.12,.1,.035]};
+const SLAB={sew:[.15,.12,.022],6:[.16,.045,.05],7:[.12,.1,.035],8:[.12,.1,.035],0:[.075,.06,.035],2:[.075,.065,.035],3:[.11,.07,.035]};
 export function forms(k,s,sew){const G=got[k];if(G.forms)return G.forms;const a=G.geo.attributes.position,n=a.count,ix=G.geo.index?Array.from(G.geo.index.array):Array.from({length:n},(_,i)=>i);
   // points that share a place are one point, so the shape has no open seams
   const id=new Map(),of=new Int32Array(n),P=[];for(let i=0;i<n;i++){const q=[a.getX(i),a.getY(i),a.getZ(i)],key=q.map(v=>Math.round(v*2000)).join();let j=id.get(key);if(j==null){id.set(key,j=P.length);P.push(q)}of[i]=j}
@@ -88,6 +95,8 @@ export function forms(k,s,sew){const G=got[k];if(G.forms)return G.forms;const a=
   const[hx,hz,h]=SLAB[sew?'sew':s],[X,Y,Z]=B,c01=v=>clamp(v,0,1),fill=v=>c01(.5+(v-.5)*1.45),two=!P.some(q=>Math.abs(q[0])<.004),in0=two?Math.min(...P.map(q=>Math.abs(q[0]))):0,ex=Math.max(-X[0],X[1]);
   const up=q=>c01(.5+((q[1]-Y[0])/(Y[1]-Y[0])-.5)*2.2);
   const flat=R.map(q=>[q[0]*(sew?1.12:1.06),up(q)*h*.75,q[2]*(sew?1.12:1.06)]),slab=R.map(q=>{const w=Math.abs(q[0]),x=two?Math.sign(q[0])*fill((w-in0)/(ex-in0)):fill((q[0]+ex)/ex/2)*2-1;return[x*hx,up(q)*h,(fill((q[2]-Z[0])/(Z[1]-Z[0]))*2-1)*hz]});
+  // a belt starts as a straight strip, the buckle in its middle, and curls into the loop
+  if(s===1){const y0=Y[0],yh=Y[1]-Y[0],rim=Math.max(X[1],Z[1]);[slab,flat].forEach((L,k)=>R.forEach((q,i)=>{const t=Math.atan2(q[0],q[2])/Math.PI,o=c01((Math.hypot(q[0],q[2])/rim-.6)*2.5);L[i]=[t*(k?.27:.16),.014+o*.018,((q[1]-y0)/yh-.5)*(k?.085:.14)]}))}
   const g=G.geo.clone(),spread=L=>{const o=new Float32Array(n*3);for(let i=0;i<n;i++)o.set(L[of[i]],i*3);return o};
   const nor=L=>{const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.BufferAttribute(new Float32Array(L.flat()),3));w.setIndex(ix.map(i=>of[i]));w.computeVertexNormals();const m=w.attributes.normal,o=new Float32Array(n*3);for(let i=0;i<n;i++)o.set([m.getX(of[i]),m.getY(of[i]),m.getZ(of[i])],i*3);w.dispose();return o};
   g.setAttribute('position',new THREE.BufferAttribute(spread(P),3));{const m=g.attributes.normal;if(m){const o=new Float32Array(n*3);for(let i=0;i<n;i++)o.set([m.getX(i),m.getY(i),m.getZ(i)],i*3);g.setAttribute('normal',new THREE.BufferAttribute(o,3))}}
@@ -96,8 +105,8 @@ export function forms(k,s,sew){const G=got[k];if(G.forms)return G.forms;const a=
 // the finished piece as a model. o: s gear slot, reg region, sew, c: set colour, wood, metal. L makes a material from a colour.
 // The workbench screen (realm-bench3d.js) shows the same one
 export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c),parts=[],mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')};
-  const real=got[GEAR[o.reg]+'-'+o.s];if(real){Object.values(mats).forEach(m=>m.dispose());const m=L('#ffffff',{map:real.map}),q=new THREE.Mesh(real.geo,m);g.add(q);return{g,mats:{main:m},parts:[{q,at:V()}]}}
-  for(const[geo,m,x,y,z]of piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
+  const real=got[gearKey(o)];if(real){Object.values(mats).forEach(m=>m.dispose());const m=L('#ffffff',{map:real.map}),q=new THREE.Mesh(real.geo,m);g.add(q);return{g,mats:{main:m},parts:[{q,at:V()}]}}
+  for(const[geo,m,x,y,z]of o.s<6?JPIECE[o.s]():piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
   return{g,mats,parts}}
 
 export function makeForge(A,K){
@@ -140,21 +149,25 @@ export function makeForge(A,K){
   function steam(at,n){for(let i=0;i<n&&puffs.length<40;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:halo.material.map,transparent:true,depthWrite:false,color:'#eef4f7'}));q.position.copy(at).add(V((Math.random()-.5)*.26,Math.random()*.08,(Math.random()-.5)*.26));scene.add(q);puffs.push({q,t:0,l:.8+Math.random()*.8,s:.22+Math.random()*.2,v:V((Math.random()-.5)*.25,.45+Math.random()*.5,(Math.random()-.5)*.25)})}}
   // builds the piece, and the plain bar or folded cloth it starts from
   function build(o){const{g,mats,parts}=pieceModel(o,L),c=new THREE.Color(o.c);for(const p of parts)p.q.castShadow=p.q.receiveShadow=true;
-    const real=got[GEAR[o.reg]+'-'+o.s],bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
-    if(o.sew)(real?[[.3,.022,.24,0]]:[[.3,.02,.24,0],[.27,.018,.2,.02],[.29,.016,.12,.037]]).forEach(([a,b,d,y])=>{const q=new THREE.Mesh(box(a,b,d),bm);q.position.set(0,y+.01,0);q.castShadow=true;blank.add(q)});else{const q=new THREE.Mesh(box(o.s===6?.32:.24,o.s===6?.055:.035,o.s===6?.09:.2),bm);q.position.y=.028;q.castShadow=true;blank.add(q)}
+    const j=o.s<6,real=got[gearKey(o)],bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):j?new THREE.Color(o.metal||'#aab2b8').lerp(new THREE.Color('#aab2b8'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
+    if(o.sew)(real?[[.3,.022,.24,0]]:[[.3,.02,.24,0],[.27,.018,.2,.02],[.29,.016,.12,.037]]).forEach(([a,b,d,y])=>{const q=new THREE.Mesh(box(a,b,d),bm);q.position.set(0,y+.01,0);q.castShadow=true;blank.add(q)});else{const q=new THREE.Mesh(box(o.s===6?.32:j?SLAB[o.s][0]*2:.24,o.s===6?.055:.035,o.s===6?.09:j?SLAB[o.s][1]*2:.2),bm);q.position.y=.028;q.castShadow=true;blank.add(q)}
     // the model shows its own colours only as the details come: until then it is plain metal or cloth
-    let morph=null,plain=null;if(real){const q=parts[0].q;q.geometry=forms(GEAR[o.reg]+'-'+o.s,o.s,o.sew);q.updateMorphTargets();morph=q;plain={mix:{value:1},tint:{value:bm.color.clone()}};q.frustumCulled=false;
+    let morph=null,plain=null,strip=null;if(real){const q=parts[0].q;q.geometry=forms(gearKey(o),o.s,o.sew);q.updateMorphTargets();morph=q;plain={mix:{value:1},tint:{value:bm.color.clone()}};q.frustumCulled=false;
+      if(o.s===1){strip=new THREE.Mesh(box(2,.026,1).translate(0,.021,0),bm);strip.castShadow=true;g.add(strip)}
       mats.main.side=THREE.DoubleSide;mats.main.onBeforeCompile=S=>{S.uniforms.uMix=plain.mix;S.uniforms.uTint=plain.tint;S.fragmentShader='uniform float uMix;uniform vec3 uTint;\n'+S.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=mix(texture2D(map,vMapUv).rgb,uTint,uMix);')};mats.main.customProgramCacheKey=()=>'forge'}
-    g.add(blank);scene.add(g);const all=[...Object.values(mats),bm];return{g,parts,blank,all,morph,plain,base:all.map(m=>m.color.clone()),show:0,want:0,heat:0,over:0,shine:0,bump:0}}
+    // the gem of a jewel, held in the tongs until it is set. gemAt: where it sits
+    let gem=null;if(j){gem=new THREE.Mesh(new THREE.OctahedronGeometry(o.s===1?.034:.042).scale(1,.75,1),L(c.clone(),{flatShading:true,emissive:c.clone().multiplyScalar(.35)}));gem.visible=false;gem.castShadow=true;g.add(gem)}
+    g.add(blank);scene.add(g);const all=[...Object.values(mats),bm];return{g,parts,blank,all,morph,plain,gem,strip,base:all.map(m=>m.color.clone()),show:0,want:0,heat:0,over:0,shine:0,bump:0}}
   const HOT=new THREE.Color('#ff8f2c'),EMB=new THREE.Color('#c44a04'),BLACK=new THREE.Color(0),PALE=new THREE.Color('#fff3c4');
   function shape(P,dt){P.show=lerp(P.show,P.want,Math.min(1,dt*(P.morph?6:9)));if(P.want-P.show<.002)P.show=P.want;P.bump=Math.max(0,P.bump-dt*5);const s=clamp(P.show,0,1);
-    if(P.morph){const m=s*3,I=P.morph.morphTargetInfluences;for(let i=0;i<3;i++)I[i]=Math.max(0,1-Math.abs(m-i));P.plain.mix.value=1-soft(1.9,2.9,m)}
+    if(P.morph){const m=s*3,I=P.morph.morphTargetInfluences;for(let i=0;i<3;i++)I[i]=Math.max(0,1-Math.abs(m-i));P.plain.mix.value=1-soft(1.9,2.9,m);
+      if(P.strip){const k=clamp(m,0,1);P.strip.visible=m<1.02;P.morph.visible=!P.strip.visible;P.strip.scale.set(lerp(.16,.27,k),1,lerp(.14,.085,k))}}   // the straight strip of a belt, until it curls
     else for(const p of P.parts){const a=soft(0,1,s);p.q.visible=s>.02;p.q.position.copy(p.at).multiplyScalar(.45+.55*a);p.q.scale.set(.5+.5*a,.35+.65*a,.5+.5*a)}
     // the plain slab around it wears away as the outline comes out of it
     P.blank.visible=s<(P.morph?.2:.97);if(P.morph)P.blank.scale.set(1-s*.9,Math.max(.02,1-s*4.6),1-s*.9);else P.blank.scale.set(1+.25*Math.sin(s*3.1),Math.max(.02,1-s),Math.max(.05,1-s*.8));
     P.g.scale.set(1+P.bump*.07,1-P.bump*.18,1+P.bump*.07);
     P.all.forEach((m,i)=>{m.color.copy(P.base[i]).lerp(HOT,Math.min(1,P.heat*2.1)).lerp(PALE,P.over);m.emissive.copy(BLACK).lerp(EMB,P.heat*.8).lerp(PALE,P.shine*.05)});P.shine=Math.max(0,P.shine-dt*3.5)}
-  function drop(P){if(!P)return;scene.remove(P.g);P.g.traverse(q=>q.geometry&&q.geometry.dispose());P.all.forEach(m=>m.dispose())}
+  function drop(P){if(!P)return;scene.remove(P.g);P.g.traverse(q=>q.geometry&&q.geometry.dispose());P.all.forEach(m=>m.dispose());if(P.gem)P.gem.material.dispose()}
   function spark(at,n,pow,cols=sparkM){for(let i=0;i<n&&sparks.length<120;i++){const q=new THREE.Mesh(sparkG,cols[i%cols.length]),a=Math.random()*6.3,s=.012+Math.random()*.016;q.scale.setScalar(s);q.position.copy(at);scene.add(q);sparks.push({q,s,v:V(Math.cos(a)*pow*Math.random(),pow*(.4+Math.random()*.8),Math.sin(a)*pow*Math.random()),t:.35+Math.random()*.45})}}
   const glowM={};const glowOf=c=>glowM[c]||(glowM[c]=[new THREE.MeshBasicMaterial({color:c}),new THREE.MeshBasicMaterial({color:'#ffffff'})]);
 
@@ -182,7 +195,7 @@ export function makeForge(A,K){
       drops.push({q,c,t:-.1-i*.11,a:from.clone().add(V((Math.random()-.5)*.3,0,(Math.random()-.5)*.3)),b:F.at.clone().add(V((Math.random()-.5)*.2,.05,(Math.random()-.5)*.1))})}}
   const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-WIND-DROP)/LOOP));return{n,t:F.s-(WIND+DROP+n*LOOP)}};
   function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st==='cool'){const t=F.t-DIP;if(F.shut===9||t>GOOD[1])return;F.shut=9;F.good=t>=GOOD[0];ring.className='on '+(F.good?'yes':'no');return}if(F.st==='tap'){tap();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
-  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.way?(o.sew?2/3+F.hit*.06:F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
+  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.way?(o.sew?2/3+F.hit*.06:F.hit/F.need*(o.s===6?2/3:o.s<6?.5:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
     if(o.sew)spark(at,(g?14:7)+F.hit*4,g?1.3:.8,glowOf(o.c));else{spark(at,(g?30:14)+F.hit*6,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
     if(g)K.float(at.clone().add(V(0,.35,0)),o.sew?'Neat stitch!':'Clean hit!');if(o.kind==='raise')F.P.flash=1}
   // out of the fire: ok when it was let go at the right heat
@@ -190,11 +203,13 @@ export function makeForge(A,K){
   // the next step in the same place
   function next(k){const f=F;f.st=k;f.t=f.s=f.h=f.tap=0;f.shut=-1;f.was=f.free=false;f.fan=0;ring.className='';if(k==='work')f.aim=1}
   // the three steps where the key is held: what to say, and how far the piece is shaped before and after
-  const HELD={cut:['Hold to cut','Clean cut!','Too far!',0,1/3,'snip','fold'],fold:['Hold to fold','Neat fold!','Too tight!',1/3,2/3,'fold','work'],bend:['Hold to bend','Good curve!','Too much!',1/3,2/3,'bend','tap']},FINISH=o=>o.sew?['Tap to pull tight','Nice and tight!']:o.s===6?['Tap to sharpen','Razor sharp!']:['Tap to polish','It shines!'];
+  const HELD={cut:['Hold to cut','Clean cut!','Too far!',0,1/3,'snip','fold'],fold:['Hold to fold','Neat fold!','Too tight!',1/3,2/3,'fold','work'],bend:['Hold to bend','Good curve!','Too much!',1/3,2/3,'bend','tap'],set:['Hold to set the gem','Perfect fit!','Too hard!',.5,2/3,'set','tap']},FINISH=o=>o.sew?['Tap to pull tight','Nice and tight!']:o.s===6?['Tap to sharpen','Razor sharp!']:['Tap to polish','It shines!'];
   // quick taps: a rub of the cloth, or a pull on the thread
   function tap(){const f=F;if(f.tap>=1)return;const g=f.o.s===6;f.tap=Math.min(1,f.tap+1/TAPS+.001);f.yank=1;f.P.bump=f.o.sew?.35:0;f.P.want=lerp(f.o.sew?.85:2/3,1,f.tap);f.P.shine=f.o.sew?0:.5+f.tap*.5;if(A.sound)A.sound(f.o.sew?'tug':g?'whet':'rub',1,Math.round(f.tap*TAPS));spark(f.at.clone().add(V(0,.1,0)),g?9:3,g?1.7:.9,g?sparkM:glowOf(f.o.sew?f.o.c:'#fff6d0'));if(f.tap>=1)done(f.t<=QUICK)}
   function done(ok){F.over=.001;if(ok){F.extra++;K.float(F.at.clone().add(V(0,.35,0)),FINISH(F.o)[1]);spark(F.at.clone().add(V(0,.1,0)),18,1.8,glowOf(F.o.sew?F.o.c:'#fff6d0'))}F.P.shine=F.o.sew?.4:1;ring.className='on'+(ok?' yes':'')}
-  function held3(ok){const f=F,k=f.st,H=HELD[k];if(k==='cut')f.P.scrap.t=.001;f.P.want=H[4];K.float(f.at.clone().add(V(0,.45,0)),ok?H[1]:f.h>HOTOK[1]?H[2]:'Good enough');if(ok)f.extra++;if(A.sound)A.sound(H[5],1,3);next(H[6])}
+  // a strip for a belt is curled into its loop, not folded
+  const heldOf=k=>k==='fold'&&F.o.s===1?['Hold to curl','Neat loop!','Too tight!',...HELD.fold.slice(3)]:HELD[k];
+  function held3(ok){const f=F,k=f.st,H=heldOf(k);if(k==='cut')f.P.scrap.t=.001;f.P.want=k==='set'&&f.o.sew?1:H[4];if(k==='set'){f.P.bump=.4;spark(f.P.gem.getWorldPosition(V()),ok?22:8,1.6,glowOf(f.o.c))}K.float(f.at.clone().add(V(0,.45,0)),ok?H[1]:f.h>HOTOK[1]?H[2]:'Good enough');if(ok)f.extra++;if(A.sound)A.sound(H[5],1,3);next(H[6]);if(k==='set'&&f.o.sew){f.tap=1;f.over=.001;f.P.shine=.4}}   // the buckle's gem ends a belt
   function asked(){F.st='ask';F.t=0;F.P.want=1;ring.className='';if(F.o.kind==='raise')finish(F.o.to);else B.forged(F.o.resume?null:F.way?(F.clean+F.extra>=5?3:Math.min(2,F.clean)):F.clean)}   // a piece has six steps, and five good ones count like three clean hits
   function finish(r){if(!F||F.st==='lift')return;if(F.st==='go'){me.x=F.spot.x;me.z=F.spot.z;F.P.g.visible=true}F.P.show=F.P.want=1;F.r=r;F.st='lift';F.t=0}
 
@@ -217,6 +232,9 @@ export function makeForge(A,K){
     const w=t<BURST?.75*soft(0,BURST,t):.75*Math.exp(-(t-BURST)*2.6)+.05;for(const m of P.all)m.emissive.lerp(TINT.set(RAR[f.r]).lerp(WHITE,.35),CALM?w*.4:w)}
   const TINT=new THREE.Color(),WHITE=new THREE.Color('#fff');
 
+  // where a jewel's gem goes: over the thickest part of a ring's top, an earring or a pendant, and on a belt's buckle
+  function gemAt(P,s){if(P.gemAt)return P.gemAt;const at=V(0,.03,0);if(P.morph){const a=P.morph.geometry.attributes.position;let lo=1e9,hi=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<a.count;i++){z0=Math.min(z0,a.getZ(i));z1=Math.max(z1,a.getZ(i))}const z=s===2?(z0+z1)/2:s===1?z1-.015:lerp(z0,z1,.76);for(let i=0;i<a.count;i++)if(Math.abs(a.getZ(i)-z)<.025&&Math.abs(a.getX(i))<.025){lo=Math.min(lo,a.getY(i));hi=Math.max(hi,a.getY(i))}at.set(0,hi>0?s===1?hi:hi*.94:.04,z)}return P.gemAt=at}
+
   // the bar in the fire: it heats while the key is held. Letting go when the ring turns green takes it out; too long and it comes out too hot. Left alone it is done after a while
   function heat(dt){const f=F,on=A.useHeld();f.h+=dt*(on?1/HOTTIME:.05);f.fan=lerp(f.fan||0,on?1:0,Math.min(1,dt*7));const ok=f.h>=HOTOK[0]&&f.h<=HOTOK[1];
     if(on&&(f.blow=(f.blow||0)-dt)<=0){f.blow=.55;if(A.sound)A.sound('blow',1,f.h)}if(on&&Math.random()<dt*16)spark(f.at.clone().add(V((Math.random()-.5)*.2,.02,0)),1,1.1);
@@ -224,7 +242,7 @@ export function makeForge(A,K){
     if(f.h>1.35)hot(false,'Too hot!');else if(f.was&&!on&&f.h>=HOTOK[0])hot(ok,'Too hot!');else if(f.t>10)hot(false,'Hot enough');f.was=on}
   // cutting, folding and bending: the piece takes shape while the key is held. Letting go at the end is done well
   function press3(dt){const f=F,H=HELD[f.st],on=A.useHeld()&&(f.st==='cut'||f.free);f.h+=dt*(on?1/HOTTIME:.05);f.fan=lerp(f.fan||0,on?1:0,Math.min(1,dt*9));const u=clamp(f.h/.95,0,1),ok=f.h>=HOTOK[0]&&f.h<=HOTOK[1];
-    f.P.want=lerp(H[3],H[4],u);if(f.st==='cut')f.P.scrap.cut=u;
+    f.P.want=f.st==='set'&&f.o.sew?lerp(.85,1,u):lerp(H[3],H[4],u);if(f.st==='cut')f.P.scrap.cut=u;
     if(on&&(f.blow=(f.blow||0)-dt)<=0){f.blow=f.st==='cut'?.3:.5;if(A.sound)A.sound(H[5],1,0)}
     if(f.h>1.3||f.was&&!on&&f.h>=HOTOK[0]||f.t>10)held3(ok&&f.t<=10);else f.was=on}
   // where the piece is held while the tongs have it, and which way it points
@@ -250,7 +268,7 @@ export function makeForge(A,K){
       if(f.o.fast&&!f.o.resume&&(f.way?f.st==='work'&&f.free:f.st==='lay'||f.st==='work')){held=A.useHeld()?held+dt:0;if(held>.55){held=0;f.P.g.visible=true;f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;drops.splice(0).forEach(d=>scene.remove(d.q));f.hit=f.need;asked()}}
       if(f.st==='heat')heat(dt);else if(HELD[f.st])press3(dt);else if(f.st==='tap'){f.yank=Math.max(0,(f.yank||0)-dt*5);if(f.over){f.over+=dt;if(f.over>.75)asked()}else{f.tap+=dt*.1;f.P.want=lerp(f.o.sew?.85:2/3,1,Math.min(1,f.tap));if(f.tap>=1)done(f.t<=QUICK)}}
       return{x:0,z:0}},
-    use(){return!F?null:F.st==='heat'?[F.h>=HOTOK[0]?'Let go!':'Hold to heat',press]:HELD[F.st]?[F.h>=HOTOK[0]?'Let go!':HELD[F.st][0],press]:F.st==='tap'?F.over?null:[FINISH(F.o)[0],press]:F.st==='cool'&&F.t<DIP+GOOD[1]?['Cool it!',press]:F.st==='work'&&F.hit<F.need?[F.o.sew?'Stitch!':'Hammer!',press]:F.st==='ask'?['Finish the piece',press]:null},
+    use(){return!F?null:F.st==='heat'?[F.h>=HOTOK[0]?'Let go!':'Hold to heat',press]:HELD[F.st]?[F.h>=HOTOK[0]?'Let go!':heldOf(F.st)[0],press]:F.st==='tap'?F.over?null:[FINISH(F.o)[0],press]:F.st==='cool'&&F.t<DIP+GOOD[1]?['Cool it!',press]:F.st==='work'&&F.hit<F.need?[F.o.sew?'Stitch!':'Hammer!',press]:F.st==='ask'?['Finish the piece',press]:null},
     // the pose for this frame, or null. Returns [pose, how much of it, tool, sinking on]
     body(piv,M,dt){if(!F||F.st==='go'&&!(F.next!=='lay')){w=lerp(w,0,Math.min(1,dt*9));if(ham&&!F)ham.visible=false;return w>.02&&last?[last,w,null,0]:null}
       const f=F,turn=wrap(f.spot.yaw-(me.yaw||0));me.yaw=(me.yaw||0)+turn*Math.min(1,dt*12);M.yaw=me.yaw;M.piv.rotation.y=M.yaw+M.off;w=lerp(w,1,Math.min(1,dt*11));let s,give=0,tool=null;const y=(f.at.y-me.g.position.y)/TALL;
@@ -259,11 +277,12 @@ export function makeForge(A,K){
       else if(f.st==='cut'){const u=clamp(f.h/.95,0,1),j=Math.sin(f.t*20)*.006*(f.fan||0);s={left:V(.05,y+.045,.3),right:V(-.1,y+.095+j,lerp(.125,.255,u)),hips:0,chest:lerp(-.08,.06,u),lean:lerp(.24,.34,u),dip:.035,shift:.01,head:.28}}
       else if(f.st==='fold'){const u=clamp(f.h/.95,0,1),a=Math.sin(u*Math.PI);s={left:V(lerp(.135,.075,u),y+.05+a*.07,lerp(.3,.27,u)),right:V(-lerp(.135,.075,u),y+.05+a*.07,lerp(.3,.27,u)),hips:0,chest:0,lean:lerp(.34,.27,u),dip:.035,shift:.01,head:.28}}
       else if(f.st==='bend'){const u=clamp(f.h/.95,0,1),j=Math.sin(f.t*16)*.004*(f.fan||0);s=hold(y+lerp(.05,.17,u)+j,lerp(.25,.21,u),.45-.3*u)}
+      else if(f.st==='set'){const u=clamp(f.h/.95,0,1),j=Math.sin(f.t*18)*.003*(f.fan||0);s=hold(y+lerp(.2,.1,u)+j,f.o.sew?.2:.23,.4)}
       else if(f.st==='tap'){const q=f.yank||0;if(f.o.sew)s=stitch(1.55-.55*q);else{const a=f.tap*TAPS*2.4+(1-q)*.9;s={left:V(.1,y+.06,.37),right:V(-.03+Math.cos(a)*.045,y+.12+Math.sin(a)*.03,.39),hips:0,chest:.03*Math.cos(a),lean:.46,dip:.05,shift:.02,head:.2}}}
       else if(f.st==='go')s=hold(.52,.2);
       else if(f.st==='cool'){water();s=hold(lerp(.66,.5,f.P.dn||0),.23,.35*(f.P.dn||0))}
       else if(f.st==='work'){if(f.aim){f.aim=0;piv.updateWorldMatrix(true,true);aim(piv)}f.s+=dt;let p;[p,give]=swing(f.s);const n=Math.floor((f.s-WIND-DROP)/LOOP)+1;if(n>f.hit&&f.hit<f.need)hit();
-        if(f.hit>=f.need){const q=f.s-(WIND+DROP+(f.need-1)*LOOP);if(q>.2)p=lerp(2,f.o.sew?1.6:0,soft(.2,.85,q));give=Math.max(0,1-q*4);if(q>.95){if(f.way&&f.way.tub)go('tub','cool');else if(f.way)next(f.o.sew?'tap':'bend');else asked();if(!F)return null}}
+        if(f.hit>=f.need){const q=f.s-(WIND+DROP+(f.need-1)*LOOP);if(q>.2)p=lerp(2,f.o.sew?1.6:0,soft(.2,.85,q));give=Math.max(0,1-q*4);if(q>.95){if(f.way&&f.way.tub)go('tub','cool');else if(f.way)next(f.o.s<6?'set':f.o.sew?'tap':'bend');else asked();if(!F)return null}}
         if(f.o.sew)s=stitch(p);else{s=fix(sample('hammer',p),p);tool=ham}f.p=p}
       else if(f.st==='ask'){const q=Math.sin(f.t*1.7)*.012;if(f.o.sew)s=stitch(1.75+q*4);else{s=sample('hammer',Math.max(0,q));tool=ham}f.p=1.75}
       else{const u=f.st==='show'?1:soft(.1,.75,f.t);s=reachOut(1,lerp(y+.06,.72,u));s.lean=lerp(.24,-.03,u);s.head=lerp(.25,-.02,u)}
@@ -272,19 +291,22 @@ export function makeForge(A,K){
     after(dt,r){k=lerp(k,F&&(F.st!=='go'||F.way&&F.next!=='lay')?1:0,1-Math.exp(-dt*2.8));if(k<.002)k=zoom=0;
       for(let i=sparks.length;i--;){const s=sparks[i];s.t-=dt;s.v.y-=(s.g==null?6:s.g)*dt;s.q.position.addScaledVector(s.v,dt);s.q.scale.setScalar(Math.max(.001,s.s*Math.min(1,s.t*4)));if(s.t<=0){scene.remove(s.q);sparks.splice(i,1)}}
       for(let i=puffs.length;i--;){const p=puffs[i];p.t+=dt;const u=p.t/p.l;p.q.position.addScaledVector(p.v,dt);p.q.scale.setScalar(p.s*(1+u*2.2));p.q.material.opacity=.6*Math.min(1,u*8)*(1-u);if(u>=1){scene.remove(p.q);p.q.material.dispose();puffs.splice(i,1)}}
-      if(!F)return;const f=F,P=f.P;const fine=f.way&&(f.o.sew&&f.st!=='lift'&&f.st!=='show'&&f.st!=='go'||f.st==='tap'||f.st==='bend');zoom=lerp(zoom,fine?1:0,1-Math.exp(-dt*3));   // close up for the finer work
+      if(!F)return;const f=F,P=f.P;const fine=f.way&&(f.o.sew&&f.st!=='lift'&&f.st!=='show'&&f.st!=='go'||f.st==='tap'||f.st==='bend'||f.st==='set');zoom=lerp(zoom,f.o.s<6&&f.way?fine?1.3:f.st==='work'?.7:0:fine?1:0,1-Math.exp(-dt*3));   // close up for the finer work
       tmp.set(lerp(me.x,f.at.x,.5),me.g.position.y+(f.way&&f.way.fire&&(f.st==='heat'||f.st==='lay')?.62:.98),lerp(me.z,f.at.z,.5));focus.lerp(tmp,first||!f.way?1:1-Math.exp(-dt*5));first=false;
-      const tong=f.way&&(f.st==='heat'||f.st==='cool'||f.st==='go'&&f.next!=='lay');if(tong)carried(r,dt);else if(f.way&&(f.st==='work'||f.st==='tap'||f.st==='bend')){P.g.position.lerp(f.at,1-Math.exp(-dt*14));P.g.quaternion.slerp(TURN.setFromEuler(AXIS.set(0,f.b.yaw+(f.o.s===7||f.o.s===8?f.hit*Math.PI*2/3:0),0,'YXZ')),1-Math.exp(-dt*(f.hit?7:14)))}else if(f.way&&f.way.fire&&!f.wet&&(f.st==='lay'||f.st==='go')){P.g.position.copy(f.at);P.g.rotation.set(0,f.b.yaw+Math.PI/2,-.35,'YXZ')}
+      const tong=f.way&&(f.st==='heat'||f.st==='cool'||f.st==='go'&&f.next!=='lay');if(tong)carried(r,dt);else if(f.way&&(f.st==='work'||f.st==='tap'||f.st==='bend'||f.st==='set')){P.g.position.lerp(f.at,1-Math.exp(-dt*14));P.g.quaternion.slerp(TURN.setFromEuler(AXIS.set(0,f.b.yaw+(f.o.s===7||f.o.s===8?f.hit*Math.PI*2/3:f.o.s===2&&f.st!=='work'||f.o.s===1?1.15:0),0,'YXZ')),1-Math.exp(-dt*(f.hit?7:14)))}else if(f.way&&f.way.fire&&!f.wet&&(f.st==='lay'||f.st==='go')){P.g.position.copy(f.at);P.g.rotation.set(0,f.b.yaw+Math.PI/2,-.35,'YXZ')}
       if(f.st==='bend'){const h=r.fist('Left').add(r.fist('Right')).multiplyScalar(.5),e=V(Math.sin(f.b.yaw)*.1,.03+.07*clamp(f.h/.95,0,1),Math.cos(f.b.yaw)*.1).add(f.at);tongs.visible=w>.3;tongs.position.copy(h);tongs.lookAt(e);tongs.scale.set(1,1,Math.max(.1,h.distanceTo(e)))}
+      else if(f.st==='set'){const h=r.fist('Left').add(r.fist('Right')).multiplyScalar(.5),e=P.gem.getWorldPosition(V());tongs.visible=w>.3;tongs.position.copy(h);tongs.lookAt(e);tongs.scale.set(.6,.6,Math.max(.1,h.distanceTo(e)))}
       else if(!tong)tongs.visible=false;
+      // the gem comes down onto its place, and stays until the model's own one shows
+      if(P.gem){const u=f.st==='set'?clamp(f.h/.95,0,1):1,on=f.st==='set'||f.way&&f.st==='tap'&&!f.o.sew;P.gem.visible=on;if(on){P.gem.position.copy(gemAt(P,f.o.s));P.gem.position.y+=.13*(1-ease(u));P.gem.rotation.y=(1-u)*2.5;P.gem.scale.setScalar(f.st==='tap'?Math.max(.001,1-soft(.25,.75,f.tap)):1)}}
       trim(P,dt);if(f.way&&f.way.fire){const e=f.way.fire.at,on=(f.st==='lay'||f.st==='heat')?1:0;f.gl=lerp(f.gl||0,on*(.35+.5*(f.fan||0)),Math.min(1,dt*5));blaze.visible=f.gl>.02;blaze.position.copy(e).add(V(0,.05,0));blaze.scale.setScalar(.9+(f.fan||0)*.6+Math.random()*.08);blaze.material.opacity=f.gl}
       for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.45;d.q.rotation.x+=dt*7;d.q.rotation.z+=dt*5;if(u>=1){if(A.sound)A.sound('lay',0,F.laid=(F.laid||0)+1);spark(d.b,5,.9,glowOf(d.c));scene.remove(d.q);drops.splice(i,1);if(f.st==='lay'&&!P.g.visible){P.g.visible=true;P.show=P.want=0}P.bump=.5;if(!f.o.sew)P.heat=f.way?0:Math.min(1,P.heat+.3)}}
-      if(f.way){P.over=f.st==='heat'?P.over:Math.max(0,P.over-dt);if(f.st==='heat'||f.st==='lay');else if(f.o.sew)P.heat=0;else if(f.wet||f.st==='tap'||f.st==='lift'||f.st==='show')P.heat=Math.max(0,P.heat-dt*2.4);else if(f.st==='work'||f.st==='bend')P.heat=Math.max(.5,P.heat-dt*.15)}else if(f.st==='work')P.heat=f.o.sew?0:Math.max(.55,P.heat-dt*.22);else if(f.st==='ask')P.heat=f.o.sew?0:lerp(P.heat,.42+Math.sin(f.t*2.2)*.07,Math.min(1,dt*2));else if(f.st!=='lay')P.heat=Math.max(0,P.heat-dt*1.4);
+      if(f.way){P.over=f.st==='heat'?P.over:Math.max(0,P.over-dt);if(f.st==='heat'||f.st==='lay');else if(f.o.sew)P.heat=0;else if(f.wet||f.st==='set'||f.st==='tap'||f.st==='lift'||f.st==='show')P.heat=Math.max(0,P.heat-dt*2.4);else if(f.st==='work'||f.st==='bend')P.heat=Math.max(.5,P.heat-dt*.15)}else if(f.st==='work')P.heat=f.o.sew?0:Math.max(.55,P.heat-dt*.22);else if(f.st==='ask')P.heat=f.o.sew?0:lerp(P.heat,.42+Math.sin(f.t*2.2)*.07,Math.min(1,dt*2));else if(f.st!=='lay')P.heat=Math.max(0,P.heat-dt*1.4);
       shape(P,dt);let gc='#ff8a2e',gs=P.heat*.95,go=P.heat*.7;
-      if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;if(f.o.s===8)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(.14*u));P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar((1+.3*u)*(1+(CALM?0:.16)*Math.max(0,1-Math.abs(f.t-BURST-.08)/.16)));
+      if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;if(f.o.s===8)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(.14*u));P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar((1+(f.o.s<6?.7:.3)*u)*(1+(CALM?0:.16)*Math.max(0,1-Math.abs(f.t-BURST-.08)/.16)));
         lit(f,P,dt);
         // it tips up toward the camera, so its shape is easy to see
-        const tip=u*(f.o.s===7||f.o.s===11?.25:f.o.s===8?1.3:.95);P.g.rotation.set(tip,f.b.yaw+u*(f.o.s<9&&f.o.s>6?1.25:.75)+(CALM?0:Math.PI*2*soft(BURST,BURST+1.1,f.st==='show'?9:f.t)),0,'YXZ');gc=RAR[f.r];const fl=f.st==='show'?.4:f.t<BURST?.8*soft(0,BURST,f.t):.4+.6*Math.exp(-(f.t-BURST)*3);gs=.7+fl*1.1;go=(f.r?.75:.45)*fl;
+        const tip=u*(f.o.s===7||f.o.s===11||f.o.s===2?.25:f.o.s===1?.5:f.o.s<6?1.2:f.o.s===8?1.3:.95);P.g.rotation.set(tip,f.b.yaw+u*(f.o.s===6||f.o.s>8?.75:f.o.s<6?1.6:1.25)+(CALM?0:Math.PI*2*soft(BURST,BURST+1.1,f.st==='show'?9:f.t)),0,'YXZ');gc=RAR[f.r];const fl=f.st==='show'?.4:f.t<BURST?.8*soft(0,BURST,f.t):.4+.6*Math.exp(-(f.t-BURST)*3);gs=.7+fl*1.1;go=(f.r?.75:.45)*fl;
         if(f.st==='lift'&&f.t>LIFT){f.st='show';f.t=0;B.lifted()}}
       else if(f.o.sew&&(f.st==='work'||f.st==='ask'||f.st==='tap')){// the needle in the right hand and the thread back to the cloth
         const h=r.fist('Right'),to=f.at.clone().add(V(0,.05,0)),d=h.clone().sub(to),l=d.length();thread.visible=needle.visible=true;thread.position.copy(to);thread.scale.set(1,Math.max(.01,l-.03),1);thread.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());needle.position.copy(h).add(V(0,-.05,0))}
