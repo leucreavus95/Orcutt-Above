@@ -90,14 +90,25 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 // He runs to the target, arrives looking at it, strikes, turns around and runs straight home. Ends when the blow lands (`lead` seconds after the
 // swing starts; the swing starts `early` seconds before he is there, a tenth at most: his feet must not slide). reach: how far from the target he stops, in metres; own: in his
 // own metres only, for a move that leaps an exact way; mid: a list of targets, for a blow that hits them all: he goes to their middle.
-async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
-  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],ring=unit.querySelector('.rlb-ring');
-  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);const R=bhRun(u,p,to,run,face);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
-  await rlbDelay((R.time-Math.min(.1,early))*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);A.way={p:to,q:to,t0:0,ms:1};A.want=face;
-  const home=async()=>{await rlbDelay(after*1000);if(!F.down(uid)){const b=bhRun(u,to,p);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
+// live: a skill with its own 3D effects (fxLive): he runs on into the blow without slowing down, and goes home when his move is over
+async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null,live=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
+  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
+  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);const R=bhRun(u,p,from,run,face,!!live);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  await rlbDelay((R.time-Math.min(.1,early))*1000);let L=null;if(live){A.want=face;L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
+  const home=async()=>{await(L?Promise.race([L.end,rlbDelay(4000)]):rlbDelay(after*1000));if(!F.down(uid)){const b=bhRun(u,to,p);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
+
+/* ---------- skills whose effects are real 3D things (renbattle/live-fx.js and renbattle/fx/) ----------
+   old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
+const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
+  const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));
+  if(S.at&&!foes.length)return old(u,e,st,after);
+  if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,live:{run:S.run,start:()=>F.live(uid,k,foes,team)}});if(!R)return false;R.home();return true}
+  // a skill for the whole team, her own included, goes to those who stand
+  const L=F.live(uid,k,foes,team);if(!L)return old(u,e,st,after);rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
+const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 
 /* ---------- Nyx: renbattle/nyx.html and renbattle/nyx-fx3d.js ---------- */
 // moths of light that flutter away from p, each on its own winding way
@@ -781,8 +792,8 @@ async function solRain(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.get
 // warm light runs up her
 function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){const a=i*2.4,r=(.34+.12*(i%3)/2)*m;solAdd(.85,i*.022,(c,u)=>{const w=a+u*3;fxPic(c,FX_DOT[i%3?'fire':'gold'],s.x+Math.cos(w)*r*(1-u*.4),s.y-1.35*u*m+Math.sin(w)*r*FX_FLAT,(i%3?.2:.26)*m*Math.sin(Math.PI*Math.min(1,u*.9+.1)))})}}
 
-const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
+const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
+  ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
