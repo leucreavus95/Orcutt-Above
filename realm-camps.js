@@ -235,7 +235,7 @@ export function makeCamps(A,spots){
     if(!L.length)return;RIDGE.on=true;if(!quiet)RIDGE.w=Math.max(0,Math.min(1,RIDGE.w+(hot?.45:-1/STORM)*dt));if(quiet)return;
     FROST.draw('ridge',now,{w:RIDGE.w,see:7.5,wind:.75+Math.sin(now*.0011)*.2,lights:L});
     if(RIDGE.w<=0){RIDGE.w=1;const r=B.touch('froze');if(r&&r.to){const[x,z]=A.W2(...r.to);A.moveTo(x+1.8,z+1.2,me.yaw);if(r.msg)say(r.msg,5200)}}}
-  function restLamps(c){if(c.heat){c.heat.forEach(h=>h.t=0);c.packs.forEach(P=>{if(P.own)unlure(P,1)});c.warm=1;c.gt=0;c.numb=0}if(c.lamps){for(const l of c.lamps)l.lit=false;for(const h of c.hush){h.x=h.x0;h.z=h.z0}for(const P of c.packs)P.yaw0=P.look0}for(const b of c.beams)b.on=-1;for(const P of c.packs)P.blind=false;c.hot=0;c.horn=false}
+  function restLamps(c){if(c.heat){c.heat.forEach(h=>h.t=0);c.packs.forEach(P=>{if(P.own)unlure(P,1)});c.warm=1;c.gt=0;c.numb=0}if(c.lamps){for(const l of c.lamps)l.lit=false;for(const h of c.hush){h.x=h.x0;h.z=h.z0}for(const P of c.packs)P.yaw0=P.look0}for(const b of c.beams)b.on=-1;for(const P of c.packs)P.blind=false;c.hot=0;c.horn=c.call=false}
 
   /* ---------- building a camp ---------- */
   const camps=spots.map(s=>({...s,k:kindOf(s.id,s.r),built:false,packs:[],door:[],hot:0}));
@@ -444,6 +444,8 @@ export function makeCamps(A,spots){
           if(raid&&!c.horn&&Math.hypot(lx-c.tower[0],lz-c.tower[1])<2){c.off=true;c.hornG.visible=false;c.look.visible=c.lamp.visible=false;if(c.goal&&c.goal.t.k==='runner')B.campGoal(c.id,'off');say('You climb up and take the horn. No one will hear a thing.',3200)}}}
       // the watch lamps
       if(c.beams.length&&left.length){const lit=raid&&!A.peace()&&inC&&c.beams.some(b=>b.on<0&&litBy(b,lx,lz));c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);if(c.hot>.42&&!c.horn){c.horn=true;c.packs.forEach(P=>P.blind=false);say('The light has found you! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}}
+      // the one that got away has reached the alarm (realm-campgoals.js). It runs right after a battle, so the camp sets out when the quiet seconds are over
+      if(c.call&&!A.peace()){c.call=false;c.horn=true;left.forEach(i=>c.packs[i].alert())}
       for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.busy())break;
       const leash=(x,z)=>Math.hypot(c.x-x,c.z-z)<c.r+5;
       for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st==='alert'||P.st==='chase')P.home();continue}
