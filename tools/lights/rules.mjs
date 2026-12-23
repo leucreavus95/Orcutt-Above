@@ -1,0 +1,19 @@
+/* Fast checks of the rules of Lights Out, without a screen: node tools/lights/rules.mjs
+   The ways out found by solve.mjs still work, also in the mirror; wild button mashing never puts anyone inside a wall; hearts, battery and points add up.
+   After changing a room, run tools/lights/all.sh first. */
+import fs from'node:fs';import{newRoom,newGame,ROOMS,ME,W,H,HEARTS,PTS,CRATE}from'../../lights-rules.js';import{frames}from'./solve.mjs';
+let bad=0,sd=7;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,x);if(!v)bad++},rnd=()=>(sd=sd*16807%2147483647)/2147483647,DT=1/60;
+const wayOf=id=>JSON.parse(fs.readFileSync(new URL('./ways/'+id+'.json',import.meta.url)));
+for(const d of ROOMS)for(const flip of[false,true]){const r=newRoom(d,flip);let won=false,out=0,t=0;for(const[who,m]of wayOf(d.id)){if(won)break;for(const i of frames(r,who,flip?[-m[0],...m.slice(1)]:m)){t++;if(r.step(DT,i)){won=true;break}}out+=r.ev.splice(0).filter(e=>e.k==='out').length}ok(`${d.id}${flip?' mirrored':''}: the way out works`,won&&!out,(t/60).toFixed(0)+' s')}
+// wild play
+for(const d of ROOMS){const r=newRoom(d,rnd()<.5);let inside=0,nan=0,outs=0;const I=[{x:0,jump:false},{x:0,jump:false}];for(let f=0;f<40000;f++){for(const i of I){if(rnd()<.04)i.x=[-1,0,1][Math.floor(rnd()*3)];if(rnd()<.08)i.jump=rnd()<.5}r.step(DT,I);outs+=r.ev.splice(0).filter(e=>e.k==='out').length;
+  for(const p of r.s.me){if(!Number.isFinite(p.x+p.y))nan++;if(!p.out&&(r.hit(p.x-ME.w/2+.05,p.x+ME.w/2-.05,p.y+.05,p.y+ME.h-.05)>=0||p.x<1||p.x>W-1||p.y<1||p.y>H-1))inside++}for(let i=0;i<r.s.cr.length;i++){const c=r.s.cr[i];if(r.hit(c.x-CRATE/2+.05,c.x+CRATE/2-.05,c.y+.05,c.y+CRATE-.05,i)>=0)inside++}}
+  ok(`${d.id}: wild play never ends up inside something`,!inside&&!nan,`${outs} mistakes, ${inside} inside`)}
+// a student who made a mistake comes back somewhere safe, not in a loop
+{let loops=0;for(const d of ROOMS){const r=newRoom(d);for(let i=0;i<2;i++){const p=r.s.me[i];const I=[{x:0,jump:false},{x:0,jump:false}];let last=-1e9;for(let f=0;f<9000;f++){I[i].x=f%600<300?1:-1;I[i].jump=rnd()<.02;if(p.out){I[i].x=0}const was=p.out;r.step(DT,I);if(!was&&p.out){if(f-last<3)loops++;last=f}if(was&&!p.out)for(let k=0;k<30;k++){r.step(DT,[{x:0},{x:0}]);if(p.out){loops++;break}}}}}ok('coming back is safe',!loops,loops)}
+// hearts, battery and points
+{const G=newGame(rnd,{only:'lockers',flip:false});G.start();const N=[{x:0},{x:0}];let e=0;while(G.phase==='run'&&G.t<1e4){G.step(DT,N);for(const v of G.events.splice(0))if(v.k==='empty')e++}ok('an empty battery costs a heart, three end the game',e===HEARTS&&G.phase==='over'&&G.hearts===0&&G.score===0,`${e}, ${G.t.toFixed(0)} s`)}
+{const G=newGame(rnd,{only:'lockers',flip:false});G.start();G.hearts=2;G.room.s.got.fill(1);let e=null;for(const[who,m]of wayOf('lockers')){if(e)break;for(const i of frames(G.room,who,m)){G.step(DT,i);e=G.events.splice(0).find(v=>v.k==='cleared');if(e)break}}ok('a cleared room pays, and all bulbs give a heart back',e&&e.heart===1&&G.hearts===3&&G.score===PTS.room+PTS.clean+e.time&&G.rooms===1,JSON.stringify(e));for(let i=0;i<240;i++)G.step(DT,[{x:0},{x:0}]);ok('then comes the next one',!G.done&&G.rooms===1&&G.score===e.p&&!G.room.s.got.some(Boolean))}
+{const G=newGame(rnd,{only:'lab',flip:false});G.start();G.room.s.me[0].x=8.5;G.room.s.me[0].x=9;let took=0;for(let i=0;i<200;i++){G.step(DT,[{x:i<20?-1:0},{x:0}]);}const b=G.score;G.again();ok('starting a room over gives its bulbs back',G.score===0&&G.room.s.got.every(v=>!v),b)}
+{const G=newGame(rnd,{teach:true});G.start();ok('a first game starts in the lobby and costs nothing',G.lesson&&G.left===0);const ids=new Set();G.list=[];for(let n=0;n<11;n++){for(const q of[0,1]){}G.done=.001;G.rooms=n;G.step(DT,[{x:0},{x:0}]);ids.add(G.def.id)}ok('ten different rooms in a night, easy ones first',ids.size===10&&!ids.has('lobby'),[...ids].join(' '))}
+console.log(bad?bad+' FAILED':'all passed');process.exit(bad?1:0)

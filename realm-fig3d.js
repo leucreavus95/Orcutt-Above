@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612232030';
+import * as A3 from './realm-arena3d.js?v=202612232045';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612232030';
+import {thinShadows,letGo} from './realm-light.js?v=202612232045';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -230,7 +230,7 @@ function whole(list,now,speed){if(!full){full=true;for(const[,F]of list){F.api.r
   list.forEach(([,F],i)=>{A3.unseat(F);act(F,dt,i,spent>20?2:1,speed);F.api.root.visible=true;F.at=BLANK;F.tallH=(F.tall||(F.stage===3?238:224))/240/F.size});
   spent=spent*.9+(performance.now()-t0)*.1}
 function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)return;const list=[...figs.values()].filter(F=>F.tallH&&F.unit.isConnected),dt=Math.min(.1,(now-last)/1000);last=now;if(!list.length)return;
-  A3.draw({R,scene,sun,rim,hemi,figs:list,box,now,fx(){LFX.step(scene,dt*vSp())}});
+  A3.draw({R,scene,sun,rim,hemi,figs:list,box,now,fx(){LFX.step(scene,dt*vSp())},lights:LFX.lights});
   for(const F of list){if(!F.see)continue;const[fx,fy,k]=A3.onStage(F.see.p),u=k*F.boxH/240,at=v=>{const[x,y]=A3.onStage(v);return[(x-fx)/u,(fy-y)/u-12]};
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0).applyMatrix4(F.hold.matrixWorld);F.hand=at(h);if(F.api.firePos)F.fire=at(F.api.firePos(h));if(F.open)F.free=at(F.open.getWorldPosition(h));
     if(F.api.marks)F.marks=F.api.marks.map(([b,o])=>at(h.copy(o).applyMatrix4(b.matrixWorld)));

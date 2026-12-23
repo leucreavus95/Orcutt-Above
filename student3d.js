@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace,facePics} from './student-face.js?v=202612232030';
+import {makeFace,facePics} from './student-face.js?v=202612232045';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
@@ -37,7 +37,10 @@ export async function dress(body){
   skin.geometry=skin.geometry.clone();skin.material=skin.material.clone();skin.castShadow=skin.receiveShadow=true;skin.frustumCulled=false;
   const face=await makeFace(THREE,skin,bones.Head),full=skin.geometry.index.array.slice();
   const pieces={},on={};
-  const bind=o=>{o.removeFromParent();o.bind(new THREE.Skeleton(o.skeleton.bones.map(b=>bones[b.name]),o.skeleton.boneInverses),skin.bindMatrix);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.visible=false;skin.parent.add(o)};
+  // clothes and hair that hang on the same bones in the same way share one skeleton, so it is worked out and sent to the graphics card once
+  const skels=[],shared=s=>{const B=s.bones.map(b=>bones[b.name]),I=s.boneInverses;let k=skels.find(q=>q.bones.length===B.length&&q.bones.every((b,i)=>b===B[i])&&q.boneInverses.every((m,i)=>m.elements.every((e,j)=>Math.abs(e-I[i].elements[j])<1e-6)));
+    if(!k)skels.push(k=new THREE.Skeleton(B,I));return k};
+  const bind=o=>{o.removeFromParent();o.bind(shared(o.skeleton),skin.bindMatrix);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.visible=false;skin.parent.add(o)};
   const load=(id,url,node)=>pieces[id]??=parse(url).then(q=>{const at=node?q.scene.getObjectByName(node):q.scene,parts=[];let hide=[],fit=null;at.traverse(o=>{if(o.userData.hide)hide=o.userData.hide;if(o.userData.fit)fit=o.userData.fit;if(o.isSkinnedMesh)parts.push(o)});parts.forEach(bind);return{parts,hide,fit}}).catch(e=>{delete pieces[id];throw e});
   let turn=0;
   // changes the look; the figure keeps its old look until every new part has arrived. pause: where nobody is looking at the figure, waits between two pieces of work
