@@ -3,9 +3,9 @@
    the side being run on is always at the bottom of the picture. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612230831';
-import * as K from './rumble-pose.js?v=202612230831';
-import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612230831';
+import {makeStudent} from './student3d.js?v=202612230952';
+import * as K from './rumble-pose.js?v=202612230952';
+import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612230952';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
@@ -216,7 +216,8 @@ function hud(G,dt){const most=Math.max(ME.hearts,G.hp);set('hp',G.hp+'/'+most,()
   for(const k in ICON){const v=G.me[k]>0?Math.ceil(G.me[k]/POWERS[k].t*40)/40:0;set(k,v,()=>{const el=$('p-'+k);el.hidden=!v;el.style.setProperty('--p',v)})}
   if(banner>0&&(banner-=dt)<=0)$('banner').classList.remove('on')}
 function finish(G){const Z=ZONES[G.zone%ZONES.length].n,info='Reached the '+Z.replace(/^After Dark$/,'dark hallway');const better=G.far>best;if(!HOST&&better)try{localStorage.hallBest=G.far}catch(e){}
-  setTimeout(()=>{$('end').hidden=false;$('endscore').textContent=G.far+' m';$('endinfo').textContent=better&&best?'New best! '+info:best?`${info}. Your best: ${best} m`:info;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},800);if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.far,info)}catch(e){}},3000)}
+  setTimeout(()=>{$('end').hidden=false;$('endscore').textContent=G.far+' m';$('endinfo').textContent=better&&best?'New best! '+info:best?`${info}. Your best: ${best} m`:info;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},800);if(HOST&&HOST.end)try{HOST.end(G.far)}catch(e){}   // saved now, so leaving early loses nothing
+  if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.far,info)}catch(e){}},3000)}
 for(const k in ICON){const d=document.createElement('i');d.id='p-'+k;d.hidden=true;d.innerHTML=`<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${ICON[k]}</svg>`;$('powers').appendChild(d)}
 
 /* ---------- controls ---------- */
@@ -274,12 +275,13 @@ function draw(G,dt,t){const m=G.me;tShift=t-G.t;drawStudent(G,dt,t);
   camera.updateProjectionMatrix();sky.position.copy(camera.position);
   hemi.position.set(s,c,0);sun.target.position.set(s*-HALF,c*-HALF,m.z+(title?-6:0));sun.position.copy(sun.target.position).add(P3.set(s*9+c*2.6,c*9-s*2.6,-3.4));R.render(scene,camera)}
 
-/* ---------- keeping up on slow computers: sharpness and shadows step down when pictures come too slowly ---------- */
-const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.25,DPR),1024],[1,512],[.8,0],[.65,0]];let tier=0,slow=0,count=0;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier];R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize()}
+/* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
+const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),512],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(30*Math.PI/180)}
 addEventListener('resize',resize);
-function pace(ms){if(ms>200)return;slow+=ms;if(++count<70)return;const a=slow/count;slow=count=0;if(a>23&&tier<TIER.length-1)quality(tier+1)}
+// the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
+function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;

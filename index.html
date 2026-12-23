@@ -1722,7 +1722,7 @@ function chessFrame(bridge){
   window.__chess=bridge;
   const w=document.createElement('div');w.id='soccerwrap';
   const f=document.createElement('iframe');f.className='soccerframe';f.src='chess.html?v='+siteV();f.allow='autoplay; fullscreen';
-  w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
+  w.appendChild(f);document.body.appendChild(w);AR.cv=f;arcSee(document.getElementById('arcstage'));soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);const tick=setInterval(keep,400);
   setTimeout(()=>{try{f.focus()}catch(e){}},300);
   AR.stop=()=>{clearInterval(tick);removeEventListener('resize',keep);removeEventListener('scroll',keep,true);w.remove();window.__chess=null};
@@ -1923,6 +1923,8 @@ const AR={cv:null,stop:null,flap:null};
 function arcLeft(s){const a=state.settings.arcade;if(s.aDay!==today()){s.aDay=today();s.aPlays=0}return a.daily>0?Math.max(0,a.daily-s.aPlays):Infinity}
 const arcBest=(s,id)=>(s.arc&&s.arc[id]&&s.arc[id].best)||0;
 function arcStop(){if(AR.stop){AR.stop();AR.stop=null;save()}AR.flap=null;if(ui.arc&&ui.arc.phase==='play')ui.arc=null}
+// a game that opens partly off the screen is scrolled into view
+function arcSee(host){const r=host.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)host.scrollIntoView({block:'center'})}
 function arcMount(){
   if(ui.duel)return duelMount();
   if(ui.rumble)return rumbleMount();
@@ -1930,17 +1932,19 @@ function arcMount(){
   const host=document.getElementById('arcstage'),s=S(ui.sId),a=ui.arc;if(!host||!s||!a||a.phase!=='play')return;
   const gm=ARCADE.find(x=>x.id===a.id);
   if(AR.stop){gm.frame?soccerPlace():host.appendChild(AR.cv);return}
-  const over=(score,info)=>{AR.stop=null;AR.flap=null;const st=S(ui.sId);if(!st||!ui.arc)return;st.arc=st.arc||{};const r=st.arc[gm.id]=st.arc[gm.id]||{best:0,plays:1};const nb=score>(r.best||0);if(nb)r.best=score;ui.arc={id:gm.id,phase:'over',score,nb,info:info||''};save();render()};
-  if(gm.frame)return frameMount(gm,s,over);
-  AR.cv=document.createElement('canvas');host.appendChild(AR.cv);if(host.getBoundingClientRect().bottom>innerHeight)host.scrollIntoView({block:'center'});
+  let nb=false;const keep=score=>{const st=S(ui.sId);if(!st)return;st.arc=st.arc||{};const r=st.arc[gm.id]=st.arc[gm.id]||{best:0,plays:1};if(score>(r.best||0)){r.best=score;nb=true}save()};
+  const over=(score,info)=>{AR.stop=null;AR.flap=null;if(!S(ui.sId)||!ui.arc)return;keep(score);ui.arc={id:gm.id,phase:'over',score,nb,info:info||''};render()};
+  if(gm.frame)return frameMount(gm,s,over,keep);
+  AR.cv=document.createElement('canvas');host.appendChild(AR.cv);arcSee(host);
   AR.stop=gm.run(AR.cv,s,over,a.m==='resume');
 }
-// A game with its own page (Homework Horde, Hallway Run) runs in a frame laid over the stage, like Recess Rumble (see soccerPlace). It reads window.__horde.
-function frameMount(gm,s,over){
+// A game with its own page (Homework Horde, Hallway Run) runs in a frame laid over the stage, like Recess Rumble (see soccerPlace). It reads window.__horde:
+// end(score) keeps the score the moment a game is over, done(score,info) closes the game a little later.
+function frameMount(gm,s,over,keepScore){
   const w=document.createElement('div');w.id='soccerwrap';
   const f=document.createElement('iframe');f.className='soccerframe';f.title=gm.name;f.src=gm.frame+'?v='+siteV();f.allow='autoplay; fullscreen';
-  window.__horde={name:s.name,look:lookOf(s.equip),best:((s.arc||{})[gm.id]||{}).best||0,done:(score,info)=>{if(AR.stop){AR.stop();over(score,info)}}};
-  w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
+  window.__horde={name:s.name,look:lookOf(s.equip),best:((s.arc||{})[gm.id]||{}).best||0,end:keepScore,done:(score,info)=>{if(AR.stop){AR.stop();over(score,info)}}};
+  w.appendChild(f);document.body.appendChild(w);AR.cv=f;arcSee(document.getElementById('arcstage'));soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
   setTimeout(()=>{try{f.focus()}catch(e){}},300);
@@ -2202,7 +2206,7 @@ function soccerMount(host,s,d){
     done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}};
   const w=document.createElement('div');w.id='soccerwrap';
   const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?duel=1&v='+siteV();f.allow='autoplay; fullscreen';
-  w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
+  w.appendChild(f);document.body.appendChild(w);AR.cv=f;arcSee(document.getElementById('arcstage'));soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
   setTimeout(()=>{try{f.focus()}catch(e){}},300);
@@ -2218,7 +2222,7 @@ function rumbleMount(){
     ui.rumble={phase:'over',res};render()}};
   const w=document.createElement('div');w.id='soccerwrap';
   const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?vs=ai&solo=1&v='+siteV();f.allow='autoplay; fullscreen';
-  w.appendChild(f);document.body.appendChild(w);AR.cv=f;soccerPlace();
+  w.appendChild(f);document.body.appendChild(w);AR.cv=f;arcSee(document.getElementById('arcstage'));soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
   setTimeout(()=>{try{f.focus()}catch(e){}},300);

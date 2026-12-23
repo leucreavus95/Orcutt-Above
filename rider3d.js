@@ -3,9 +3,9 @@
    Every stretch of ground is one mesh, made when it comes near. Everything that is there more than once is drawn as copies of one shape. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612230847';
-import * as K from './rumble-pose.js?v=202612230847';
-import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=202612230847';
+import {makeStudent} from './student3d.js?v=202612230952';
+import * as K from './rumble-pose.js?v=202612230952';
+import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=202612230952';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2,PI=Math.PI;
@@ -320,7 +320,7 @@ function hud(G,dt){const most=Math.max(BIKE.helmets,G.hp);set('hp',G.hp+'/'+most
   if(banner>0&&(banner-=dt)<=0)$('banner').classList.remove('on')}
 function finish(G){const info=`${G.far} m, ${G.flips} flip${G.flips===1?'':'s'}, reached the ${ZONES[G.zone%ZONES.length].n.toLowerCase()}`,better=G.score>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;if(!HOST&&better)try{localStorage.riderBest=G.score}catch(e){}
   setTimeout(()=>{if(G!==mine||title)return;$('end').hidden=false;$('endwhy').textContent=G.why==='time'?'Out of time':'Out of helmets';$('endscore').textContent=G.score.toLocaleString('en-US')+' points';$('endinfo').textContent=line;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},600);
-  // the page saves the score, so it hears of it soon
+  if(HOST&&HOST.end)try{HOST.end(G.score)}catch(e){}   // saved now, so leaving early loses nothing
   if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.score,info)}catch(e){}},1900)}
 
 /* ---------- controls ---------- */
