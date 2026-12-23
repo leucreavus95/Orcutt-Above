@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612230831';
-import {GALE} from './realm-mazegale.js?v=202612230831';
-import {FORGE} from './realm-mazeforge.js?v=202612230831';
-import {GROTTO} from './realm-mazetide.js?v=202612230831';
-import {VAULT} from './realm-mazevault.js?v=202612230831';
-import {NIGHT} from './realm-mazenight.js?v=202612230831';
-import {GLACIER} from './realm-mazefrost.js?v=202612230831';
-import {WING} from './realm-mazewing.js?v=202612230831';
+import {makeFire} from './realm-fire.js?v=202612230944';
+import {GALE} from './realm-mazegale.js?v=202612230944';
+import {FORGE} from './realm-mazeforge.js?v=202612230944';
+import {GROTTO} from './realm-mazetide.js?v=202612230944';
+import {VAULT} from './realm-mazevault.js?v=202612230944';
+import {NIGHT} from './realm-mazenight.js?v=202612230944';
+import {GLACIER} from './realm-mazefrost.js?v=202612230944';
+import {WING} from './realm-mazewing.js?v=202612230944';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -125,7 +125,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
       for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
-      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL-.2,.3,THICK-.05,.7,2.2);   // the second sheet closes gaps in sharp corners
+      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL+.34,.14,THICK-.14,1.03,2.2);   // the second sheet, just under the first, closes the gaps in sharp corners
       (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
     Z.raise(!!M.st.crack);
