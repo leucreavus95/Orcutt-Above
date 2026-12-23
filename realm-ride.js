@@ -28,7 +28,7 @@ function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U=
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fc*fh*fGlow;')};m.customProgramCacheKey=()=>'fur'}
 const files={};
 // the wolf's file is packed, so it needs the same unpacker as the enemies in realm3d.html. Without it there is no mount, and the student walks
-export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{try{const d=(await import('./three-meshopt.js')).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb?gaits=2')}catch(e){}
+export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{try{const d=(await import('./three-meshopt.js')).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb?gaits=3')}catch(e){}
   delete files[f];return null})();
 export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(gltf.scene),turn=new THREE.Group();o.rotation.y=-Math.PI/2;o.scale.setScalar(M.size);turn.add(o);g.add(turn);
   const own=[];o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(!M.fur)m.material.color.set(M.coat);else if(m.material.map)dye(m.material,M.fur);own.push(m.material)});
