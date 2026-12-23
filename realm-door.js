@@ -65,7 +65,7 @@ function rlWantStep(p){const w=rlSt(p).want;if(!w||rlTut(p)||w.k!=='coins'&&!RL_
   return{...N,...rlMatStep(p,w.k,w.n,r)}}
 // a piece the student set out to make after a loss: p.st.make = {r: land, s: slot}, for as long as they track that piece
 function rlMakeStep(p){const m=rlSt(p).make;return m&&!rlTut(p)&&p.pin&&p.pin.reg===m.r&&p.pin.s===m.s?rlPieceStep(p,{n:`Craft the ${rlPieceName(rlRegSet(m.r),m.s)}`,at:m.r+'0',side:'make'},m.r,m.s):null}
-const _rlNextW=rlNext;rlNext=function(p){return rlWantStep(p)||rlMakeStep(p)||_rlNextW(p)};
+const _rlNextW=rlNext;rlNext=function(p){return rlCoStep(p)||rlWantStep(p)||rlMakeStep(p)||_rlNextW(p)};   // first of all the way to a group that is meeting (realm-coop.js)
 const _rlFollowW=REALM_ACTIONS.rlFollow;
 Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_();if(!rlCanSeek(p,d.v))return;rlSt(p).want={k:d.v,n:+d.w};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
   rlFollow(d){const st=rlSt(P_());delete st.want;delete st.make;return _rlFollowW.call(this,d)}});

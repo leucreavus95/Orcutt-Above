@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230110';
-import {fuse} from './realm-light.js?v=202612230110';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230110';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230110';
-import {shelvesOf} from './realm-shelves.js?v=202612230110';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230111';
+import {fuse} from './realm-light.js?v=202612230111';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230111';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230111';
+import {shelvesOf} from './realm-shelves.js?v=202612230111';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -52,7 +52,7 @@ export function makeCamps(A,spots){
   function makePack(o){// o: m (monsters), x, z, yaw, reg, cap, boss, sleep, path
     const P={...o,hx:o.x,hz:o.z,yaw0:o.yaw,st:'idle',t:Math.random()*6,cd:0,g:new THREE.Group(),ms:[]};scene.add(P.g);
     const n=o.m.length;o.m.forEach((m,i)=>{const big=(o.boss&&!i)?4:(o.cap&&!i)?2.6:1.6,first=(o.cap||o.boss)&&!i,a=first?0:(i/n)*Math.PI*2+.6,rr=first?0:(o.cap||o.boss)?2.3:n>3?1.6:1.25;
-      const g=A.cutout('m-'+m.id+m.el+(o.boss&&!i?'b':o.cap&&!i?'e':''),m.svg,big);A.enemyModel(g,m,big,o.reg);scene.add(g);P.ms.push({g,ox:Math.sin(a)*rr,oz:Math.cos(a)*rr,x:o.x+Math.sin(a)*rr,z:o.z+Math.cos(a)*rr,ph:Math.random()*6,big})});
+      const g=A.figure(big);A.enemyModel(g,m,big,o.reg);scene.add(g);P.ms.push({g,ox:Math.sin(a)*rr,oz:Math.cos(a)*rr,x:o.x+Math.sin(a)*rr,z:o.z+Math.cos(a)*rr,ph:Math.random()*6,big})});
     if(!o.sleep){const s=new THREE.CircleGeometry(VIEW,20,Math.PI/2-HALF,HALF*2);s.rotateX(-Math.PI/2);s.rotateY(Math.PI);P.cone=new THREE.Mesh(s,new THREE.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:.2,depthWrite:false}));P.cone.position.y=.09;P.g.add(P.cone)}
     P.bang=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));P.bang.scale.set(1.3,1.3,1);P.bang.position.y=o.boss?5:3;P.bang.visible=false;P.g.add(P.bang);
     P.show=v=>{P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};
@@ -79,7 +79,7 @@ export function makeCamps(A,spots){
       for(const q of P.ms){const tx=P.x+q.ox,tz=P.z+q.oz,ex=tx-q.x,ez=tz-q.z,e=Math.hypot(ex,ez),mv=Math.min(e,(P.st==='chase'?4.9:2.4)*dt);if(e>.02){q.x+=ex/e*mv;q.z+=ez/e*mv}
         const y=A.heightAt(q.x,q.z),M=q.g.userData.model,vel=mv/Math.max(dt,.001);
         if(M){const want=vel>.4?Math.atan2(ex,ez):P.yaw;M.yaw+=wrap(want-M.yaw)*Math.min(1,dt*6);q.g.position.set(q.x,y,q.z);const go=vel<.3?(P.sleep&&!P.blind&&P.st==='idle'&&M.A.sleep?'sleep':'pose'):P.st==='chase'?'run':'walk';A.modelAnim(M,go,vel<.3?1:M.pace[go==='run'?1:0]*vel);A.modelTurn(M,dt);M.mx.update(dt)}
-        else{q.ph+=dt*(P.st==='chase'?12:P.sleep?1.4:3);q.g.position.set(q.x,y+Math.abs(Math.sin(q.ph))*(P.sleep?.05:.09),q.z);const s=Math.sin(P.yaw)*A.right.x+Math.cos(P.yaw)*A.right.z;if(Math.abs(s)>.15)A.faceDir(q.g,s>0?1:-1)}}
+        else{q.ph+=dt*(P.st==='chase'?12:P.sleep?1.4:3);q.g.position.set(q.x,y+Math.abs(Math.sin(q.ph))*(P.sleep?.05:.09),q.z);}}
       return hit};
     return P}
 
@@ -239,7 +239,7 @@ export function makeCamps(A,spots){
     // the horn tower and its lamp
     if(D.tower){const[tx,tz]=c.tower=c.k.tower,t=new THREE.Group(),foot=buildTower(A,c.id,c.tower,g);t.position.set(tx,0,tz);
       c.hornG=A.piece('camp-horn');c.hornG.position.set(0,4.55,.8);c.hornG.rotation.y=Math.PI/2;c.hornG.scale.setScalar(.85);t.add(c.hornG);g.add(t);A.solidC(...at(c,tx,tz),foot);
-      const lm=D.packs[0].m[0];c.look=A.cutout('m-'+lm.id+lm.el,lm.svg,1.2);A.enemyModel(c.look,lm,1.2,c.id[0]);scene.add(c.look);
+      const lm=D.packs[0].m[0];c.look=A.figure(1.2);A.enemyModel(c.look,lm,1.2,c.id[0]);scene.add(c.look);
       c.lamp=new THREE.Mesh(new THREE.CircleGeometry(2.1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff2a0',transparent:true,opacity:.34,depthWrite:false}));c.lamp.position.y=.12;g.add(c.lamp)}
     // the banner on its pole changes when the camp is won. The pole stands on the ground, just inside the right gatepost
     const top=c.k.top||4,px=W.in[1]+.36,pz=gz-1.05;g.add(G(new THREE.CylinderGeometry(.07,.1,top+2.5,6),dark,px,(top+2.5)/2,pz),G(new THREE.SphereGeometry(.13,8,6),dark,px,top+2.5,pz));A.solidC(...at(c,px,pz),.12);
@@ -268,7 +268,7 @@ export function makeCamps(A,spots){
   const whereIs=s=>(s.real?A.W2:A.spotAt)(s.x,s.y);
   function makeThing(s){const[x,z]=whereIs(s),y=A.heightAt(x,z),g=new THREE.Group(),T={s,x,z,g,solids:[],r:1.7};g.position.set(x,y,z);scene.add(g);
     if(s.kind==='npc'){g.add(A.person(s.who));const L=sign(s.label,'','#ffd96a',2.6);L.position.y=2.6;g.add(L);T.r=2.3;T.solids.push(A.solidC(x,z,.4))}
-    else if(s.kind==='mon'){const c=A.cutout('m-'+s.mon.id+s.mon.el,s.svg,s.big?2:1.4);A.enemyModel(c,s.mon,s.big?2:1.4,'g');g.add(c);T.mon=c}
+    else if(s.kind==='mon'){const c=A.figure(s.big?2:1.4);A.enemyModel(c,s.mon,s.big?2:1.4,'g');g.add(c);T.mon=c}
     else if(s.kind==='void'){const d=new THREE.Mesh(new THREE.CircleGeometry(3.6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));d.position.y=.12;g.add(d);T.puffs=[];for(let i=0;i<14;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:VOID,transparent:true,depthWrite:false,opacity:.9})),a=i/14*6.28;q.position.set(Math.sin(a)*2.9,1+Math.random(),Math.cos(a)*2.9);q.scale.setScalar(2.6+Math.random()*1.6);g.add(q);T.puffs.push(q)}T.r=4.7;T.solids.push(A.solidC(x,z,3.6))}
     else if(s.kind==='print'){const dir=s.to?Math.atan2(s.to[0]-s.x,s.to[1]-s.y):0;for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.2,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f4ecd8',transparent:true,opacity:.85,depthWrite:false}));p.scale.set(.7,1,1.3);p.rotation.y=dir;const f=i*.75-.6,sd=i%2?.24:-.24;p.position.set(Math.sin(dir)*f+Math.cos(dir)*sd,.1,Math.cos(dir)*f-Math.sin(dir)*sd);p.position.y=A.heightAt(x+p.position.x,z+p.position.z)-y+.1;g.add(p)}}
     else if(s.kind==='cellar'){const f=G(new THREE.BoxGeometry(2,.3,1.6),mat('#6a6a66'),0,.16,0),d=G(new THREE.BoxGeometry(1.6,.12,1.25),wood,0,.36,0);d.rotation.x=.08;g.add(f,d);T.r=2;T.solids.push(A.solidB(x,z,1.8,1.4,0))}

@@ -162,23 +162,21 @@ function rlArrive(s,p,to){const R=rlUI();R.v='world';R.node=null;p.wpos=null;RL3
    reports reaching a place, touching a wandering monster, opening a hidden
    chest, and where the student is standing. Everything that changes
    progress happens here, with the same rules as the flat map. */
-const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,can:null,svg:{},panelKey:''};
+const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,can:null,panelKey:''};
 function rl3dCan(){if(RL3.can==null){try{const c=document.createElement('canvas');RL3.can=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){RL3.can=false}}return RL3.can}
 const rl3dOn=()=>rl3dCan();
-const rl3dSvg=(k,f)=>RL3.svg[k]||(RL3.svg[k]=f());
 const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',s:'#b7c6d6',a:'#d8c8a0'};
 function rl3dData(){
   const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
   for(const r in RL_REG){const R=RL_REG[r];regs[r]={n:R.n,el:R.el,lv:R.lv,open:rlRegOpen(p,r),req:R.req.map(id=>RL_N[id].n).join(' and '),poly:base.regs[r].poly};
     land[r]=Object.assign({},(typeof RL_LAND!=='undefined'&&RL_LAND[r])||{lo:R.tint,hi:R.tint,beach:'#d9c98f'},{road:RL3_ROAD[r]});
-    const seen={};mons[r]=R.pool.filter(([id,el])=>{const k=id+el;if(seen[k])return false;return seen[k]=1}).map(([id,el])=>({id,el,svg:rl3dSvg('m'+id+el,()=>rlMonSVG(id,el,false,{stage:true}))}))}
+    const seen={};mons[r]=R.pool.filter(([id,el])=>{const k=id+el;if(seen[k])return false;return seen[k]=1}).map(([id,el])=>({id,el}))}
   const nodes=RL_NODES.map(n=>({id:n.id,n:n.n,x:n.x,y:n.y,t:n.t,reg:n.reg,lv:n.lv||0,boss:n.boss||null,
-    bossSvg:n.boss?rl3dSvg('b'+n.id,()=>rlMonSVG(n.boss[0],n.boss[1],true,{stage:true})):null,
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
-  const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
+  const eq=s.equip,key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
     npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
-    me:{svg:rl3dSvg('me'+key,()=>avatarSVG(eq,true)),key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
+    me:{key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
 }

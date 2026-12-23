@@ -9,10 +9,7 @@ const BASE=new URL('..',import.meta.url).href;
 // the moment each skill lands (seconds into the move) and where the move is over
 export const RENFIRE={slash:{beat:.27,end:1.2},bolt:{beat:.735,end:1.55},ward:{beat:.885,end:2},hit:{end:.78},down:{end:2.2}};
 let DEC=null;
-async function decoder(){if(DEC)return DEC;let err;
-  for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
-    try{const d=(await import(u)).MeshoptDecoder;await d.ready;return DEC=d}catch(e){err=e}
-  throw err}
+async function decoder(){if(DEC)return DEC;const d=(await import('../three-meshopt.js')).MeshoptDecoder;await d.ready;return DEC=d}
 // the tip of her blade, measured from the right hand's bone: the point furthest to her right in the pose of the art
 function bladeTip(scene){let tip=null;scene.updateMatrixWorld(true);scene.traverse(m=>{if(!m.isSkinnedMesh||tip)return;
   const P=m.geometry.attributes.position,v=new THREE.Vector3(),sk=m.skeleton;let far=-Infinity;
