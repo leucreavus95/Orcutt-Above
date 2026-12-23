@@ -19,55 +19,57 @@ const RL_RARBG={1:['#a9adb8','#6b6f7b','#2b2d35'],2:['#8fe08a','#2f8a3c','#0f3a1
 // monsters keep their element's colours
 function rlBackdrop(h){const C=RL_HEROES.includes(h)&&RL_RARBG[h.r];return C?{l:C[0],c:C[1],d:C[2]}:RL_EL[h.el]}
 function rlRarTag(r){const R=RL_RAR[r]||RL_RAR[3];return`<span class="rl-rar" style="color:${R[1]};border-color:${R[1]}">${R[0]}</span>`}
+// short on purpose: the amount first, then each effect as "chance, name, turns". The effect's icon explains the rest
+const RL_FXV={soak:'Soak',blind:'Blind',daze:'Daze',seed:'Seed',snare:'Snare',freeze:'Freeze',taunt:'Taunt'};
 function rlSkillText(h,s,lvl,st){
   if(!st){const p=typeof P_==='function'?P_():null;st=p&&p.heroes&&p.heroes[h.id]?rlHeroStats(p,h.id):rlBaseStats(h.id,1,1)}
-  if(s.pas)return({counter:`Passive: sometimes strikes back when hit (${s.v}% chance).`,lifesteal:`Passive: heals itself with ${s.v}% of the damage it deals.`,firstStrike:'Passive: gets a head start every battle.'}[s.pas]||'Passive.');
-  const who={e1:'one enemy',eA:'all enemies',a1:'one ally',aA:'all allies',self:'itself'}[s.tg]||'one enemy',who2=s.bounce?`random enemies (${s.bounce} ricochets)`:null,bonus=1+.1*((lvl||1)-1);
-  const parts=[];const turns=t=>`${t} turn${t>1?'s':''}`;
-  if(s.m>0){const base=s.sc==='def'?st.def:s.sc==='hp'?st.hp*2:st.atk,v=base*s.m*bonus,lo=Math.max(1,Math.round(v*.95)),hi=Math.max(lo,Math.round(v*1.05));
-    parts.push(`Deals ${lo}–${hi} damage to ${who2||who}${s.h>1?`, ${s.h} times`:''}`)}
-  if(s.ign)parts.push('Pierces armor');if(s.vsBurn)parts.push('Extra damage to burning enemies');if(s.vsSnare)parts.push(`Deals ${Math.round(s.vsSnare*100)}% more damage to Snared enemies`);if(s.opener)parts.push(`Deals ${Math.round(s.opener*100)}% more damage to an enemy at full HP`);if(s.vsBreak)parts.push(`Deals ${Math.round(s.vsBreak*100)}% more damage to enemies with DEF Break`);if(s.vsPoison)parts.push(`Deals ${Math.round(s.vsPoison*100)}% more damage per Poison stack on the target`);if(s.pburst)parts.push('Every Poison stack on each enemy bursts at once for instant damage');if(s.rift)parts.push(`Detonates every Sigil: +${Math.round(s.rift*100)}% damage per Sigil on the target`);if(s.vsStatic)parts.push(`Deals ${Math.round(s.vsStatic*100)}% more damage to enemies with Static`);if(s.discharge)parts.push('Then discharges Static on every enemy for heavy lightning damage');if(s.vsSoak)parts.push(`Deals ${Math.round(s.vsSoak*100)}% more damage to Soaked enemies`);if(s.undertow)parts.push(s.tg==='e1'?'Undertow: drags its turn back (much further if Soaked)':'Undertow: drags every enemy\'s turn back (much further for Soaked enemies)');if(s.waxBurn)parts.push('Slowed (waxed) enemies catch a second Burn');if(s.critMark)parts.push('Always a critical hit on Marked enemies');if(s.tempo)parts.push('Adds 1 Tempo (max 3). Each Tempo makes Rio\'s attacks deal 10% more');if(s.crescendo)parts.push(`Crescendo: spends all Tempo for +${Math.round(s.crescendo*100)}% damage per beat`);if(s.vsChill)parts.push(`Deals ${Math.round(s.vsChill*100)}% more damage for each Chill on the target`);if(s.vsDaze)parts.push(`Deals ${Math.round(s.vsDaze*100)}% more damage to Dazed enemies`);if(s.ring)parts.push('Stuns every enemy that was already Dazed');if(s.exec)parts.push(`Deals ${Math.round(s.exec*100)}% more damage to enemies under half HP`);if(s.again)parts.push('If it defeats the target, she acts again right away');if(s.splash)parts.push(`Aftershock: ${Math.round(s.splash*100)}% of the damage also hits every other enemy`);if(s.det)parts.push('Sets off all of the target\'s Burns at once');
-  s.fx.forEach(f=>{let tgt=who,k=f[0],a=f;if(k==='self'||k==='team'){tgt=k==='self'?'itself':'all allies';a=f.slice(1);k=a[0]}
-    const F=RL_FX[k];
-    if(k==='heal')parts.push(`Heals ${tgt} for ${Math.round(st.hp*a[1]/100*bonus)} HP`);
-    else if(k==='healT')parts.push(`Heals ${tgt} for about ${Math.round(st.hp*a[1]/100*bonus)} HP`);
-    else if(k==='cleanse')parts.push(`Removes debuffs from ${tgt}`);
-    else if(k==='strip')parts.push(a[1]===1?(s.tg==='e1'?'Yanks away 1 of its buffs':'Washes away 1 buff from each enemy'):'Removes enemy buffs');
-    else if(k==='atb')parts.push(`${tgt==='itself'?'Acts':'Allies act'} sooner`);
-    else if(k==='atbDown')parts.push(`Delays enemy turns (${a[2]}% chance)`);
+  if(s.pas)return({counter:`${s.v}% chance to strike back when hit.`,lifesteal:`Heals ${s.v}% of the damage dealt.`,firstStrike:'Starts every battle sooner.'}[s.pas]||'');
+  const bonus=1+.1*((lvl||1)-1),all=s.tg==='eA',it=all?'enemies':'the target',parts=[],pc=v=>Math.round(v*100),hp=v=>Math.round(st.hp*v/100*bonus),turns=t=>`${t} turn${t>1?'s':''}`;
+  if(s.m>0){const v=Math.max(1,Math.round((s.sc==='def'?st.def:s.sc==='hp'?st.hp*2:st.atk)*s.m*bonus)),n=s.bounce||s.h;
+    parts.push(`${n>1?n+' × ':''}${v} damage${s.bounce?' to random enemies':all?' to all enemies':''}`)}
+  if(s.ign)parts.push('Ignores armor');
+  for(const[k,t]of[['opener','at full HP'],['exec','below half HP'],['vsSnare','if Snared'],['vsBreak','with DEF Break'],['vsStatic','with Static'],['vsSoak','if Soaked'],['vsDaze','if Dazed'],['vsPoison','per Poison'],['vsChill','per Chill']])if(s[k])parts.push(`+${pc(s[k])}% ${t}`);
+  if(s.vsBurn)parts.push('More if burning');
+  if(s.critMark)parts.push('Always crits Marked enemies');
+  if(s.splash)parts.push(`${pc(s.splash)}% splash to the others`);
+  if(s.det)parts.push('Sets off all Burns');if(s.pburst)parts.push('Sets off all Poison');if(s.discharge)parts.push('Sets off all Static');if(s.rift)parts.push(`Sets off Sigils, +${pc(s.rift)}% each`);
+  if(s.undertow)parts.push(`Delays ${it}, more if Soaked`);
+  if(s.waxBurn)parts.push('Second Burn if Slowed');
+  if(s.tempo)parts.push('+1 Tempo (max 3, +10% each)');if(s.crescendo)parts.push(`Uses all Tempo, +${pc(s.crescendo)}% each`);
+  if(s.ring)parts.push('Stuns Dazed enemies');
+  if(s.again)parts.push('Acts again after a defeat');
+  const burns=s.fx.filter(f=>f[0]==='burn');
+  s.fx.forEach(f=>{const own=f[0]==='self',team=f[0]==='team'||!own&&s.tg==='aA',a=own||f[0]==='team'?f.slice(1):f,k=a[0],F=RL_FX[k],who=own||s.tg==='self'?h.n:team?'the team':s.tg==='a1'?'an ally':it,Who=who==='the team'?'Team':who==='an ally'?'Ally':who,ch=a[2]<100?a[2]+'% ':'';
+    if(k==='heal'||k==='healT')parts.push(`Heals ${who} for ${hp(a[1])} HP`);
+    else if(k==='cleanse')parts.push('Removes debuffs');
+    else if(k==='strip')parts.push(a[1]===1?'Removes 1 buff':'Removes buffs');
+    else if(k==='atb')parts.push(team?'Team acts sooner':'Next turn comes sooner');
+    else if(k==='atbDown')parts.push(a[2]<100?`${a[2]}% to delay ${it}`:`Delays ${it}`);
     else if(k==='revive')parts.push('Revives fallen allies');
-    else if(k==='rez')parts.push(`Raises the chosen fallen ally with ${a[1]}% HP (a living ally is healed instead)`);
-    else if(k==='shield')parts.push(`Shields ${tgt} for ${Math.round(st.hp*a[1]/100*bonus)} HP (${turns(a[2])})`);
-    else if(k==='poison')parts.push(`Poisons ${tgt}: ${a[3]||1} stack${(a[3]||1)>1?'s':''} (${a[2]}% chance, ${turns(a[1])}). Each stack deals 4% max HP per turn, up to 5`);
-    else if(k==='sigil')parts.push(`Brands ${tgt} with a Sigil (${a[2]}% chance, stacks up to 3)`);
-    else if(k==='cdDown')parts.push(`Your team's skill cooldowns tick down by ${a[1]}`);
-    else if(k==='static')parts.push(`Charges ${tgt} with Static (${a[2]}% chance, ${turns(a[1])})`);
-    else if(k==='soak')parts.push(`Soaks ${tgt} (${a[2]}% chance, ${turns(a[1])})`);
-    else if(k==='blind')parts.push(`Blinds ${tgt} (${a[2]}% chance, ${turns(a[1])}): their attacks may miss`);
-    else if(k==='drowsy')parts.push(`Makes ${tgt} Drowsy (${a[2]}% chance, ${turns(a[1])}): 35% chance each turn to doze off and lose it`);
-    else if(k==='chill')parts.push(`Adds 1 Chill (${a[2]}% chance). At 3 Chill the enemy freezes and skips a turn`);
-    else if(k==='burn'&&s.fx.filter(x=>x[0]==='burn').length>1){if(s.fx.find(x=>x[0]==='burn')===f)parts.push(`Ignites ${tgt}: up to ${s.fx.filter(x=>x[0]==='burn').length} Burn stacks (${s.fx.filter(x=>x[0]==='burn').map(x=>x[2]+'%').join(' and ')} chance, ${turns(a[1])}). Each stack burns for 6% max HP per turn`)}
-    else if(k==='snare')parts.push(`Noose ${tgt} (${a[2]}% chance, ${turns(a[1])}): they can't gain buffs, and take 7% max HP each time they act`);
-    else if(k==='immune')parts.push(`Wards ${tgt} (${turns(a[1])}): no debuffs can be applied to them`);
-    else if(k==='freeze')parts.push(`Freezes ${tgt} solid (${a[2]}% chance, ${turns(a[1])}): they skip their turns until they thaw`);
-    else if(k==='taunt')parts.push(`Taunts ${tgt} (${a[2]}% chance, ${turns(a[1])}): their single-target attacks must hit ${h.n}`);
-    else if(k==='veil')parts.push(`Then slips into the Veil (${turns(a[1])}): enemies can't target or hit ${tgt==='itself'?'him':tgt}`);
-    else if(k==='rime')parts.push(`Rune Ward on ${tgt} (${turns(a[1])}): enemies that strike them get Chilled`);
-    else if(k==='daze')parts.push(`Dazes ${tgt} (${a[2]}% chance, ${turns(a[1])})`);
-    else if(k==='seed')parts.push(`Plants a seed (${a[2]}% chance, ${turns(a[1])}): drains 5% HP each turn to heal your most hurt ally`);
-    else if(k==='regen')parts.push(`Regrowth for ${tgt}: heals 12% HP each turn (${turns(a[1])})`);
-    else if(k==='bulwark')parts.push(`Raises a stone wall: ${tgt} take 25% less damage from hits (${turns(a[1])})`);
-    else if(k==='guard')parts.push(`${h.n} takes 30% of the damage aimed at ${tgt} (${turns(a[1])})`);
-    else if(k==='ward')parts.push(`Wards ${tgt} for ${turns(a[1])}: enemies that strike a warded ally may catch fire`);
-    else if(F&&F.buff)parts.push(`${F.n} for ${tgt} (${turns(a[1])})`);
-    else if(F)parts.push(`${k==='stun'?'Stun':F.n} (${a[2]}% chance, ${turns(a[1])})`)});
+    else if(k==='rez')parts.push(`Revives an ally with ${a[1]}% HP, or heals one`);
+    else if(k==='cdDown')parts.push(`Team cooldowns -${a[1]}`);
+    else if(k==='shield')parts.push(`Shields ${who} for ${hp(a[1])} HP, ${turns(a[2])}`);
+    else if(k==='regen')parts.push(`${Who} heals 12% HP each turn, ${turns(a[1])}`);
+    else if(k==='bulwark')parts.push(`${Who} takes 25% less damage, ${turns(a[1])}`);
+    else if(k==='guard')parts.push(`${h.n} takes 30% of the team's damage, ${turns(a[1])}`);
+    else if(k==='ward')parts.push(`Attackers may catch fire, ${turns(a[1])}`);
+    else if(k==='rime')parts.push(`Attackers get Chill, ${turns(a[1])}`);
+    else if(k==='immune')parts.push(`Blocks debuffs, ${turns(a[1])}`);
+    else if(k==='veil')parts.push(`${Who} can't be targeted, ${turns(a[1])}`);
+    else if(k==='burn'&&burns.length>1){if(burns[0]===f)parts.push(`${burns.map(x=>x[2]+'%').join(' + ')} Burn, ${turns(a[1])}`)}
+    else if(k==='poison')parts.push(`${ch}Poison${a[3]>1?' ×'+a[3]:''}, ${turns(a[1])}`);
+    else if(k==='sigil')parts.push(`${ch}Sigil`);
+    else if(k==='chill')parts.push(`${ch}Chill, 3 freeze`);
+    else if(k==='seed')parts.push(`${ch}Seed, ${turns(a[1])}: drains HP for your team`);
+    else if(F&&F.buff)parts.push(`${Who==='Team'?'Team ':''}${F.n}, ${turns(a[1])}`);
+    else if(F)parts.push(`${ch}${RL_FXV[k]||F.n}, ${turns(a[1])}`)});
   if(s.add)parts.push(s.add.s);
   return parts.join('. ')+'.';
 }
-function rlAmbushText(h){return h.ambush?`Passive, Shadowstrike: every hit ${h.n} lands while Veiled is a critical hit.`:''}
-function rlPlatingText(h){return h.plating?`Passive, Scale Plating: ${h.n} takes ${Math.round(h.plating*100)}% less damage from hits while above half HP.`:''}
-function rlRebirthText(h){return h.rebirth?`Passive, Rebirth: the first time ${h.n} falls in a battle, she rises again with ${Math.round(h.rebirth*100)}% HP.`:''}
-function rlLeadText(h){if(!h.ld)return'';return`Leader: +${h.ld.v}% ${RL_STAT[h.ld.s].n} for the team`}
+function rlAmbushText(h){return h.ambush?'Always crits while Veiled.':''}
+function rlPlatingText(h){return h.plating?`Takes ${Math.round(h.plating*100)}% less damage above half HP.`:''}
+function rlRebirthText(h){return h.rebirth?`Comes back once a battle with ${Math.round(h.rebirth*100)}% HP.`:''}
+function rlLeadText(h){if(!h.ld)return'';return`+${h.ld.v}% ${RL_STAT[h.ld.s].n} for the team`}
 
 /* ---------- entry ---------- */
 // is the Realm paused for whoever is looking? The teacher and the chosen test student still get in.
@@ -326,7 +328,7 @@ function rlHeroDetail(s,p,id){
     <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${m.lv} / ${mx}</span><span class="muted num">${m.lv>=mx?'Max level':`${m.xp} / ${need} XP`}</span></div><div class="bar"><i style="width:${m.lv>=mx?100:m.xp/need*100}%"></i></div></div>${crEvoPath(id,m.st)}
     <div class="row"><button class="btn" data-a="rlTome" ${p.tomes&&m.lv<mx?'':'disabled'}>${RL_ICON.tomes} Use Experience Tome (${p.tomes})</button><button class="btn ${inTeam?'danger':'pri'}" data-a="rlTeamToggle" data-v="${id}">${inTeam?'Remove from team':'Add to team'}</button>${inTeam&&p.team[0]!==id?`<button class="btn" data-a="rlLead" data-v="${id}">Make leader</button>`:''}</div></div>
    <div class="panel stack"><h3>Set bonuses</h3>${worn.length?`<div class="rl-sets">${worn.map(k=>rlSetBonus(k,st.cnt[k])).join('')}</div>`:'<p class="muted">Wear 2, 4 or 6 pieces of one set.</p>'}${st.sets.some(k=>RL_TSETS.includes(k))?`<p class="muted">Trinket sets: ${st.sets.filter(k=>RL_TSETS.includes(k)).map(k=>`<b style="color:${RL_SETS[k].c}">${RL_SETS[k].n}</b> (${RL_SETS[k].d})`).join(', ')}</p>`:''}</div>
-   <div class="panel"><div class="spread" style="margin-bottom:8px"><h3>Skills</h3>${rlSktRow(p,id)}</div><div class="stack" style="gap:10px">${rlStageSk(id,m.st).map((k,i)=>`<div class="rl-skill${!k.pas?' ic':''}">${k.pas?'':rlSkIcon(id,m.lv,i)}<div class="row" style="justify-content:space-between"><b>${esc(k.n)}</b><span class="muted">${k.pas?'Passive':k.cd?`Cooldown ${k.cd}`:'Basic'}</span></div>${k.pas?'':rlSktStars(p,id,i)}${rlSkFx(k,true)}<p class="muted">${esc(rlSkillText(h,{...k,add:null},m.sk[i],st))}${i>0&&!k.pas?' <span class="rl-mathtag">⚡ Question</span>':''}</p>${rlAddLine(id,m.st,i)}</div>`).join('')}${h.plating?`<div class="rl-skill lead"><b>Scale Plating</b><p class="muted">${esc(rlPlatingText(h))}</p></div>`:''}${h.ambush?`<div class="rl-skill lead"><b>Shadowstrike</b><p class="muted">${esc(rlAmbushText(h))}</p></div>`:''}${h.rebirth?`<div class="rl-skill lead"><b>Rebirth</b><p class="muted">${esc(rlRebirthText(h))}</p></div>`:''}${h.ld?`<div class="rl-skill lead"><b>Leader skill</b><p class="muted">${esc(rlLeadText(h))}</p></div>`:''}</div></div></div></div>`;
+   <div class="panel"><div class="spread" style="margin-bottom:8px"><h3>Skills</h3>${rlSktRow(p,id)}</div><div class="stack" style="gap:10px">${rlStageSk(id,m.st).map((k,i)=>`<div class="rl-skill${!k.pas?' ic':''}">${k.pas?'':rlSkIcon(id,m.lv,i)}<div class="row" style="justify-content:space-between"><b>${esc(k.n)}</b><span class="muted">${k.pas?'Passive':k.cd?`Cooldown ${k.cd}`:'Basic'}</span></div>${k.pas?'':rlSktStars(p,id,i,rlSkFx(k,true))}<p class="muted">${esc(rlSkillText(h,{...k,add:null},m.sk[i],st))}</p>${rlAddLine(id,m.st,i)}</div>`).join('')}${h.plating?`<div class="rl-skill lead"><b>Scale Plating</b><p class="muted">${esc(rlPlatingText(h))}</p></div>`:''}${h.ambush?`<div class="rl-skill lead"><b>Shadowstrike</b><p class="muted">${esc(rlAmbushText(h))}</p></div>`:''}${h.rebirth?`<div class="rl-skill lead"><b>Rebirth</b><p class="muted">${esc(rlRebirthText(h))}</p></div>`:''}${h.ld?`<div class="rl-skill lead"><b>Leader skill</b><p class="muted">${esc(rlLeadText(h))}</p></div>`:''}</div></div></div></div>`;
 }
 
 /* ---------- summon ---------- */

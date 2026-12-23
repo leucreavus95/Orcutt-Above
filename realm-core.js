@@ -94,24 +94,24 @@ const RL_SKTODDS={g:[65,32,3,0,0],e:[58,34,8,0,0],t:[52,34,12,2,0],l:[44,34,17,5
 function rlSktRoll(land){let x=Math.random()*100,r=1;for(const v of RL_SKTODDS[land]||RL_SKTODDS.g){if((x-=v)<0)break;r++}return Math.min(5,r)}
 // the add-ons. s: the line students read, fx: effects like a skill's own. They come last, so Ren's new burn isn't set off by the same bolt
 const RL_ADDON={
-  fox:[{s:'Leaves a new burn for 2 turns',fx:[['burn',2,100]]},{s:'Ren crits more often for 2 turns',fx:[['self','critUp',2]]}],
-  turtle:[{s:'Slows all enemies for 1 turn',fx:[['slow',1,100]]},{s:'Heals the team by 10%',fx:[['team','healT',10]]}],
-  ram:[{s:'Marks the target: it takes 25% more damage for 2 turns',fx:[['mark',2,100]]},{s:'Shields the team for 2 turns',fx:[['team','shield',10,2]]}],
-  moth:[{s:'Nyx crits more often for 2 turns',fx:[['self','critUp',2]]},{s:'Enemies can’t target Nyx for 1 turn',fx:[['self','veil',1]]}],
-  tree:[{s:'Heals the team by 8%',fx:[['team','healT',8]]},{s:'Blocks all bad effects on the team for 1 turn',fx:[['team','immune',1]]}],
-  bug:[{s:'40% chance to slow each enemy for 2 turns',fx:[['slow',2,40]]},{s:'50% chance to break each enemy’s defense for 2 turns',fx:[['defBreak',2,50]]}],
-  bell:[{s:'Delays the target’s next turn',fx:[['atbDown',25,100]]},{s:'Heals the team by 12%',fx:[['team','healT',12]]}],
-  ice:[{s:'40% chance to break the target’s defense for 1 turn',fx:[['defBreak',1,40]]},{s:'The team heals each turn for 2 turns',fx:[['team','regen',2]]}],
-  mole:[{s:'Slows the target for 2 turns',fx:[['slow',2,100]]},{s:'Digby takes 25% less damage for 2 turns',fx:[['self','bulwark',2]]}],
-  wick:[{s:'Weakens the target’s attack for 2 turns',fx:[['atkBreak',2,100]]},{s:'Slows all enemies for 1 turn',fx:[['slow',1,100]]}],
-  thun:[{s:'Brontos gets the next turn sooner',fx:[['self','atb',20]]},{s:'30% chance to stun each enemy for 1 turn',fx:[['stun',1,30]]}],
-  phx:[{s:'Heals Solenne by 10%',fx:[['self','healT',10]]},{s:'Heals the whole team by 10%',fx:[['team','healT',10]]}],
-  glass:[{s:'Weakens the target’s attack for 2 turns',fx:[['atkBreak',2,100]]},{s:'40% chance to blind each enemy for 2 turns',fx:[['blind',2,40]]}],
-  crab:[{s:'Shields Brakk for 2 turns',fx:[['self','shield',12,2]]},{s:'The target must attack Brakk for 2 turns',fx:[['taunt',2,100]]}],
-  beav:[{s:'Breaks the target’s defense for 2 turns',fx:[['defBreak',2,100]]},{s:'The team heals on its next turn',fx:[['team','regen',1]]}],
-  lynx:[{s:'30% chance to slow each enemy for 2 turns',fx:[['slow',2,30]]},{s:'Breaks the target’s defense for 2 turns',fx:[['defBreak',2,100]]}],
-  crane:[{s:'Origa gets the next turn sooner',fx:[['self','atb',20]]},{s:'Removes one good effect from each enemy',fx:[['strip',1]]}],
-  tort:[{s:'Shields Garrow for 2 turns',fx:[['self','shield',12,2]]},{s:'50% chance to stun the target for 1 turn',fx:[['stun',1,50]]}]};
+  fox:[{s:'Burns again, 2 turns',fx:[['burn',2,100]]},{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]}],
+  turtle:[{s:'Slows all enemies, 1 turn',fx:[['slow',1,100]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}],
+  ram:[{s:'Target takes 25% more damage, 2 turns',fx:[['mark',2,100]]},{s:'Shields the team, 2 turns',fx:[['team','shield',10,2]]}],
+  moth:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Can’t be targeted, 1 turn',fx:[['self','veil',1]]}],
+  tree:[{s:'Heals the team 8%',fx:[['team','healT',8]]},{s:'Blocks debuffs, 1 turn',fx:[['team','immune',1]]}],
+  bug:[{s:'40% Slow, 2 turns',fx:[['slow',2,40]]},{s:'50% DEF Break, 2 turns',fx:[['defBreak',2,50]]}],
+  bell:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'Heals the team 12%',fx:[['team','healT',12]]}],
+  ice:[{s:'40% DEF Break, 1 turn',fx:[['defBreak',1,40]]},{s:'Team heals each turn, 2 turns',fx:[['team','regen',2]]}],
+  mole:[{s:'Slow, 2 turns',fx:[['slow',2,100]]},{s:'Digby takes 25% less damage, 2 turns',fx:[['self','bulwark',2]]}],
+  wick:[{s:'ATK Break, 2 turns',fx:[['atkBreak',2,100]]},{s:'Slows all enemies, 1 turn',fx:[['slow',1,100]]}],
+  thun:[{s:'Next turn comes sooner',fx:[['self','atb',20]]},{s:'30% Stun, 1 turn',fx:[['stun',1,30]]}],
+  phx:[{s:'Heals Solenne 10%',fx:[['self','healT',10]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}],
+  glass:[{s:'ATK Break, 2 turns',fx:[['atkBreak',2,100]]},{s:'40% Blind, 2 turns',fx:[['blind',2,40]]}],
+  crab:[{s:'Shields Brakk, 2 turns',fx:[['self','shield',12,2]]},{s:'Taunt, 2 turns',fx:[['taunt',2,100]]}],
+  beav:[{s:'DEF Break, 2 turns',fx:[['defBreak',2,100]]},{s:'Team heals next turn',fx:[['team','regen',1]]}],
+  lynx:[{s:'30% Slow, 2 turns',fx:[['slow',2,30]]},{s:'DEF Break, 2 turns',fx:[['defBreak',2,100]]}],
+  crane:[{s:'Next turn comes sooner',fx:[['self','atb',20]]},{s:'Removes 1 buff',fx:[['strip',1]]}],
+  tort:[{s:'Shields Garrow, 2 turns',fx:[['self','shield',12,2]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 
