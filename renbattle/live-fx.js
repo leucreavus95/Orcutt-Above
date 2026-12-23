@@ -20,6 +20,7 @@ const mods={},asked={},casts=new Set();
 export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
 // S.run.fly: he is something else on the way there and back (Origa's paper crane), so the cast begins before the run and ends when he is home. realm-arenafx.js tells it of both ways: leg('in' or 'back', seconds it takes), and home()
+// S.own and S.run.own: the effects take him along themselves, from the first moment or from S.out on (Garrow in his shell): start(clip) or goHome(), then clip() and put() until home()
 // F: the caster's figure (anyone may be asked for: monsters and the other champions have no effects here), k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
 export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
   const S=M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
@@ -29,12 +30,18 @@ export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
   const[HOME,HOMEZ]=X(A.x,A.z),live=()=>api.clip===S.clip&&(!F.dead||S.clip==='down');
   // someone the skill is for: got(f): this skill gives him the effect f, at(y) is a place on him, y as on a training dummy of the pages (1.4 high), w: how much wider than one he is, me: he is the caster
   const who=Q=>{const B=BH_AZ[Q.unit.id.slice(4)],b=Q.box,h=(Q.unitH||3.9)/M_,r=(b.max.x-b.min.x+b.max.z-b.min.z)/4*h/Q.h;
-    return{h,w:clamp(r,.28,.8)-.28,me:Q===F,got:f=>!!given&&given(Q.unit.id.slice(4),f),at(y=.85){const p=Q.see?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
+    return{h,w:clamp(r,.28,.8)-.28,me:Q===F,got:f=>!!given&&given(Q.unit.id.slice(4),f),
+      // lift him off his spot, in metres of the page (nothing: down again), a jolt, and for a champion: hung up by his hips, then hurled down to lie there and get up
+      lift(x,y,z,roll=0){Q.lift=x==null?null:[s*z*M_,y*M_,-s*x*M_,roll]},flinch(){const c=Q.unit.querySelector('.rl-artcv');if(c)RlFig3d.hit(c)},
+      grab(){if(!Q.foe)RlFig3d.held(Q.unit.id.slice(4));else this.flinch()},
+      slam(){const id=Q.unit.id.slice(4),t=Q.foe?0:RlFig3d.fall(id,.55);if(!t)return;const w=rlArenaAway[id]=rlbDelay(t*1000).then(()=>{if(rlArenaAway[id]===w)delete rlArenaAway[id]})},at(y=.85){const p=Q.see?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
   const FOES=foes.map(who),MATES=(team.length?team:[F]).map(who),bone=(n,x=0,y=0,z=0)=>V(x,y,z).applyMatrix4(api.root.getObjectByName(n).matrixWorld).applyMatrix4(inv),G=api.grip;
   const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=[].concat(m.material||[])[0];if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
   const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone('R_Hand',...v);
+  // the middle of those he strikes: x how far away their row is, z halfway between the outermost two. One enemy left is his own middle
+  const zs=FOES.map(q=>q.at(0).z);
   let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);
-  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,add,bone,hand,tipDir,stage:F.stage,
+  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,ROWZ:zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,add,bone,hand,tipDir,stage:F.stage,
     later:(t,f)=>add(new THREE.Object3D(),q=>q.t<t||(f(),false)),TG:()=>FOES[0]||MATES[0],
     // which way someone is from where he stands now
     way(Q){const p=F.see.p,[x,z]=X(p.x,p.z);return Q.at(0).setY(0).sub(V(x,0,z)).normalize()},
@@ -47,6 +54,8 @@ export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
     halo(p,size=1,life=.3,col=M.glow){const o=sprite(GLOW);o.material.color.set(col);add(o,f=>{const u=f.t/life;o.position.copy(at(p));o.scale.setScalar(size*(.5+.7*u));o.material.opacity=(1-u)**1.4;return u<1})},
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
     show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
+    // his own way (S.own): play one of his clips, and at last: he is home and stands
+    clip(n,fade=.12){F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(){C.free()},
     // on his way there or back (S.run.fly): which way, seconds since he set out, and seconds until he is there
     leg:()=>C.way,
     // where he is now and which way he looks, as on a page
@@ -58,14 +67,18 @@ export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
       const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const o=new THREE.Points(q,new THREE.PointsMaterial({map:STAR,size:.34*M_,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
       C.night=d;add(o,f=>{const k=sstep(f.t,0,.45)*(1-sstep(f.t,dur-.55,dur));d.style.opacity=.8*k;o.material.opacity=k;if(f.t<dur)return true;d.remove();return false})}};
-  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,way:null,started:0,fired:0,night:null,
+  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,own:!!S.own,foes,way:null,started:0,fired:0,night:null,
     leg(n,time){this.way={n,t:0,left:time}},home(){this.way=null;this.closed=1},
-    tick(dt){if(this.way){this.way.t+=dt;this.way.left-=dt}if(!this.closed){const on=live();if(on)this.started=1;if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
-        if(this.started&&!on||F.dead&&S.clip!=='down'){if(!(S.run&&S.run.fly)||F.dead)this.closed=1;F.gone=false;ok();over()}}
+    // his own way is over
+    free(){this.closed=1;this.own=false;bhRest(F.unit.id.slice(4));if(!F.dead){F.move='';F.rate=1;api.play('idle',{fade:.2})}ok();over()},
+    tick(dt){if(this.way){this.way.t+=dt;this.way.left-=dt}if(this.own){if(F.dead)this.free();else if(!this.started){this.started=1;if(S.own)fx.start(S.clip)}}
+      else if(!this.closed){const on=live();if(on)this.started=1;if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
+        if(S.out&&!F.dead&&this.started&&(!on||api.time()>=S.out)){this.own=true;ok();fx.goHome()}
+        else if(this.started&&!on||F.dead&&S.clip!=='down'){if(!(S.run&&S.run.fly)||F.dead)this.closed=1;F.gone=false;ok();over()}}
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
-function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
    that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
    taken out of every layer, so only the packs are seen. */

@@ -3,6 +3,7 @@
 // Files: models/renfire-<stage>.glb (model and all moves). The older models/ren-<stage>.glb are only used by the renbattle demo pages.
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 
 const BASE=new URL('..',import.meta.url).href;
@@ -15,7 +16,7 @@ function bladeTip(scene){let tip=null;scene.updateMatrixWorld(true);scene.traver
   const P=m.geometry.attributes.position,v=new THREE.Vector3(),sk=m.skeleton;let far=-Infinity;
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z>far){far=v.z;tip=v.clone()}}
   tip.applyMatrix4(sk.boneInverses[sk.bones.findIndex(b=>b.name==='R_Hand')])});return tip}
-const files={};
+const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/renfire-'+stage+'.glb');return{scene:g.scene,clips:g.animations,tip:bladeTip(g.scene)}})().catch(e=>{delete files[stage];throw e}))}
 
