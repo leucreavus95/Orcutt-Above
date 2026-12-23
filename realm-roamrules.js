@@ -17,7 +17,7 @@
 export const RB={rest:20*60e3,shy:45e3,hp:1500,time:300e3,join:16,far:48,hit:100,quick:.5,streak:.1,most:.5,gear:.25,shard:.5,weak:2,weakFor:8000,stoneFor:30e3,need:2,downFor:3400,again:700,wrong:[4000,8000,12000],
   enough:3,gold:{base:600,share:900,top:300,lost:.5},speed:9,reach:22};
 const {min,max,round,hypot,cos,sin}=Math,cut=(v,a,b)=>min(b,max(a,+v||0));
-/* The bosses. stops: the meadows, in the order it visits them: at [x, z, how far no tree grows], stay: how long (ms), way: the corners on the walk to the next.
+/* The bosses. stops: the meadows, in the order it visits them: at [x, z, how far the fight goes and no monster lives, and, if farther, how far nothing grows, so that a flyer stays in view], stay: how long (ms), way: the corners on the walk to the next.
    The meadows were checked for camps, places and houses, and the ways for walls, houses, stones and chests within 5 m. n: its name; the part before the comma is the short one.
    One boss in each land, under the land's letter. fly: it goes from meadow to meadow in the air, that high, so nothing has to make way. rb: what differs for it from RB. moves: what it does, calm: what it does during the class test (its skin of stone, or test: the words and the color for another. lit: answers count only in one of that many circles of light. each: how many one student can give before the rest may help. burst: what happens when it fails) */
 export const ROAMERS={
@@ -31,7 +31,7 @@ export const ROAMERS={
   {at:[-178,-26,16],stay:240e3,way:[[-166,-36],[-154,-48]]},{at:[-154,-50,16],stay:240e3,way:[[-128,-52],[-124,-56],[-104,-62]]},{at:[-94,-62,14],stay:240e3,way:[[-118,-60],[-126,-54],[-130,-50],[-158,-40]]}]},
  l:{n:'Solstice, the Dawn Owl',id:'owl',el:'light',size:.95,reg:'l',fly:7,moves:['rays','dive','plumes'],calm:['plumes','rays'],
   rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It is out of reach! Stand in the light: {n} more right answers to bring it down',off:'It is down! Double damage for {s} s',hit:'Light!',skin:['#ffe9a8',.4],lit:3,up:5},stops:[
-  {at:[144,-112,12],stay:240e3,way:[[130,-104]]},{at:[118,-96,10],stay:240e3,way:[[106,-85]]},{at:[90,-76,10],stay:240e3,way:[[117,-93]]}]},
+  {at:[144,-112,12,14],stay:240e3,way:[[130,-104]]},{at:[118,-96,10,14],stay:240e3,way:[[106,-85]]},{at:[90,-76,10,14],stay:240e3,way:[[117,-93]]}]},
  d:{n:'Blotmaw, the Great Spill',id:'wolf',el:'dark',size:1,reg:'d',moves:['spill','jet','dark'],calm:['jet','spill'],
   rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It melted! {n} more right answers to write it back into shape',off:'It is solid again! Double damage for {s} s',hit:'Ink!',skin:['#2a1c6e',.7],flat:.3},stops:[
   {at:[-52,-123,14],stay:240e3,way:[[-80,-145],[-94,-145],[-110,-129],[-108,-103]]},{at:[-104,-97,14],stay:240e3,way:[[-110,-117],[-108,-131]]},{at:[-86,-153,13],stay:240e3,way:[]}]},
@@ -40,7 +40,7 @@ export const ROAMERS={
   {at:[56,-232,14],stay:300e3,way:[[48,-244],[44,-248],[40,-252],[30,-250],[26,-246]]},{at:[18,-236,12],stay:300e3,way:[[26,-246],[32,-252],[42,-250],[46,-246],[50,-242]]}]},
  a:{n:'The Overdue Dragon',id:'drake',el:'light',size:1.1,reg:'a',fly:9,moves:['books','dive','ring'],calm:['books','ring'],
   rb:{gold:{base:2000,share:3000,top:1000,lost:.5},hp:2300,time:340e3},test:{on:'Overdue books! {n} more right answers to return them',off:'All returned! Double damage for {s} s',hit:'Returned!',skin:['#ffe2a0',.35],each:2},stops:[
-  {at:[3,41,9],stay:240e3,way:[]},{at:[-33,-39,9],stay:240e3,way:[]},{at:[-23,-83,9],stay:240e3,way:[]}]}};
+  {at:[3,41,9,15],stay:240e3,way:[]},{at:[-33,-39,9,15],stay:240e3,way:[]},{at:[-23,-83,9,15],stay:240e3,way:[]}]}};
 export const tagOf=b=>b.reg==='g'?'rb':'rb:'+b.reg,ofTag=k=>k==='rb'?'g':typeof k==='string'&&k.startsWith('rb:')&&Object.hasOwn(ROAMERS,k.slice(3))?k.slice(3):'';
 // the lane it walks, as pieces [x, z, x, z]: nothing grows within LANE of it (realm3d.html), so its arms never go through a tree
 export const LANE=5.5,lanes=b=>b.fly?[]:b.stops.flatMap((s,i)=>{const P=[s.at,...s.way,b.stops[(i+1)%b.stops.length].at];return P.slice(1).map((q,k)=>[P[k][0],P[k][1],q[0],q[1]])});
