@@ -6,13 +6,13 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612231802';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612231802';
-import {fuse} from './realm-light.js?v=202612231802';
-import {darkOf,hushModel} from './realm-dark.js?v=202612231802';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612231802';
-import {goalsOf} from './realm-campgoals.js?v=202612231802';
-import {shelvesOf} from './realm-shelves.js?v=202612231802';
+import {makeFire} from './realm-fire.js?v=202612231830';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612231830';
+import {fuse} from './realm-light.js?v=202612231830';
+import {darkOf,hushModel} from './realm-dark.js?v=202612231830';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612231830';
+import {goalsOf} from './realm-campgoals.js?v=202612231830';
+import {shelvesOf} from './realm-shelves.js?v=202612231830';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -283,6 +283,12 @@ export function makeCamps(A,spots){
     [g,cg,c.cdoor,c.boards,...c.steps?[c.steps]:[],...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp,g.userData.pond]));   // what never moves on its own is drawn in one go
     sync(c)}
   // everyone who lives in a camp is drawn only while the student is near enough to see them. Until then nobody has been put in their place yet
+  // where the freed one waits: beside the fire, on the side with the most open ground
+  function byFire(c){const[fx,fz]=c.fireAt,voids=c.D.voids||[];let best=null;
+    for(const r of[1.65,2,2.4])for(let i=0;i<16;i++){const a=.25-i*Math.PI/8,x=fx+Math.cos(a)*r,z=fz+Math.sin(a)*r;if(depth(c.k.poly,x,z)<1.2||inPool(c,x,z)||voids.some(([ax,az,bx,bz,q])=>{const l=(bx-ax)**2+(bz-az)**2||1,t=Math.max(0,Math.min(1,((x-ax)*(bx-ax)+(z-az)*(bz-az))/l));return Math.hypot(ax+(bx-ax)*t-x,az+(bz-az)*t-z)<q+.8}))continue;
+      const[wx,wz]=at(c,x,z);let room=0;for(const w of[1.9,1.5,1.1,.8]){const q=A.pushOut(wx,wz,w);if(q&&Math.hypot(q[0]-wx,q[1]-wz)<.03){room=w;break}}
+      const v=room*3-r*.4-(i>8?16-i:i)*.02;if(room&&(!best||v>best[0]))best=[v,x,z]}
+    return best?[best[1],best[2]]:[fx+1.6,fz+.4]}
   function crew(c){const D=c.D,on=!c.away;c.packs.forEach(P=>P.far(!on));c.who.visible=on&&!D.wild;if(c.look)c.look.visible=on&&!D.done&&!c.off}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;
     // monsters that move back in wait until the student has left, so nobody is shut in with them
@@ -413,7 +419,7 @@ export function makeCamps(A,spots){
       GO.near(c,d<=90);if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);GO.step(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
-      const w=D.done?at(c,c.fireAt[0]+1.6,c.fireAt[1]+.4):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:c.floor),w[1]);
+      const w=D.done?at(c,...(c.rest=c.rest||byFire(c))):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:c.floor),w[1]);
       if(D.done||quiet||c.blast){for(const P of c.packs)if(!P.gone)P.step(0,now,0);if(c.blast)blast(c,dt);continue}
       const raid=c.open&&!c.wait,[lx,lz]=local(c,me.x,me.z),inC=depth(c.k.poly,lx,lz)>-.5,left=c.packs.map((P,i)=>P.gone?-1:i).filter(i=>i>=0);
       // the lamp of the lookout sweeps the yard
