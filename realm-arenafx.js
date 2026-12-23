@@ -734,9 +734,6 @@ async function lysFall(u,e,st,after){const uid=u.uid,T=[...new Set(e.t)].map(fxS
   for(const q of T){const p={x:q.x,y:q.y-.95*q.m};lysChips(p,[14,17,20][st],q.m,{sp:2.4,size:.065,r:.3,floor:q.y+.05*q.m});lysGlint({x:p.x,y:p.y-.2*q.m},1.3*K,q.m,.25);lysHalo(p,1.5*K,q.m,.22);if(fxAfter(after,q.uid,'defBreak'))lysSplinters(q)}
   rlbShake(true);await rlbDelay(70);return true}
 
-// the same with real panes (renbattle/fx/lysa.js); the splinters that show a broken defense are drawn here
-const lysPanes=async(u,e,st,after)=>{const live=RlFig3d.liveSkill&&RlFig3d.liveSkill(u.uid,2),r=await fxLive(2,lysFall)(u,e,st,after);if(live&&r)for(const t of new Set(e.t))if(fxAfter(after,t,'defBreak')){const q=fxSpot(t);if(q)lysSplinters(q)}return r};
-
 /* ---------- Solenne: her arena page. Her sun, ring and phoenix were filmed there (realm-fx3.js); bowstring and arrows are parts of her model ---------- */
 // how high she is, every tenth of a second of Feather Volley and Phoenix Rain. Her clips have her at floor height: the battle lifts her picture, and her shadow stays below
 const SOL_H=[null,[0,0,0,0,0.1,0.24,0.35,0.39,0.41,0.43,0.43,0.42,0.41,0.38,0.31,0.17,0.06,0,0,0,0,0,0],[0,0,0,0.01,0.33,0.7,0.96,0.99,0.99,0.87,0.86,0.91,1.05,1.25,1.46,1.6,1.67,1.69,1.7,1.71,1.71,1.73,1.72,1.69,1.63,1.54,1.39,1.21,0.98,0.75,0.51,0.28,0.1,0,0,0,0,0,0]],SOL_K=[1,1.09,1.19];
@@ -824,7 +821,7 @@ async function solRain(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.get
 function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){const a=i*2.4,r=(.34+.12*(i%3)/2)*m;solAdd(.85,i*.022,(c,u)=>{const w=a+u*3;fxPic(c,FX_DOT[i%3?'fire':'gold'],s.x+Math.cos(w)*r*(1-u*.4),s.y-1.35*u*m+Math.sin(w)*r*FX_FLAT,(i%3?.2:.26)*m*Math.sin(Math.PI*Math.min(1,u*.9+.1)))})}}
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
-  ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysPanes],phx:[solArrow,solVolley,solRain],
+  ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
   // Origa, Garrow and Tink have only their 3D effects: without them the battle plays its usual version
   crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};

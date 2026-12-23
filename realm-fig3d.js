@@ -22,7 +22,7 @@ const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','ch
   burl:()=>import('./renbattle/burl3d.js').then(m=>[m.makeBurl,m.BURL]),
   brakk:()=>import('./renbattle/brakk3d.js').then(m=>[m.makeBrakk,m.BRAKK]),
   voltan:()=>import('./renbattle/voltan3d.js').then(m=>[m.makeVoltan,m.VOLTAN]),
-  lysa:()=>import('./renbattle/lysa3d.js').then(m=>(LFX.fetchFx('lysa').catch(()=>{}),[m.makeLysa,m.LYSA])),
+  lysa:()=>import('./renbattle/lysa3d.js').then(m=>[m.makeLysa,m.LYSA]),
   solenne:()=>import('./renbattle/solenne3d.js').then(m=>[m.makeSolenne,m.SOLENNE])};
 // monsters: one file knows them all. key: what tells two figures apart
 const foeOf=id=>id.startsWith('m:')&&id.slice(2);

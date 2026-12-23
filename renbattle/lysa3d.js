@@ -30,10 +30,9 @@ export async function makeLysa(stage){
   function start(name,fade){const M=LYSA[name],a=A[CLIP[name]||name];if(!a)return;
     a.reset();a.setLoop(M?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!M;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
-  const api={root,stage,mixer:mx,hand,grip:{tip:LENS[stage-1],butt:LENS[stage-1],dir:[0,0,1]},   // for her real 3D effects (fx/lysa.js)
-    
+  const api={root,stage,mixer:mx,hand,
     play(name,{fade=.18,then='idle',done}={}){onDone=LYSA[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},
-    get name(){return curName},get clip(){return CLIP[curName]||curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
+    get name(){return curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // her moves already face the enemy
     weaponPos(v=new THREE.Vector3()){hand.updateWorldMatrix(true,false);return v.copy(lens).applyMatrix4(hand.matrixWorld)},
     update(dt){mx.update(dt);const M=LYSA[curName],C=CHARGE[curName],t=cur.time;power.value+=((C&&t>C[0]&&t<C[2]?C[3]*Math.min(1,(t-C[0])/(C[1]-C[0])):0)-power.value)*Math.min(1,dt*9);
