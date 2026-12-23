@@ -39,7 +39,12 @@ export const FOES={
   blot:{n:'The Big Blot',hp:480,sp:.5,pay:120,bite:5,r:.7,armor:1,boss:true,every:5.5,t:'Boss. Spills ink on your tools'},
   overdue:{n:'The Overdue Dragon',hp:620,sp:.46,pay:160,bite:5,r:.75,armor:2,boss:true,every:7,t:'Boss. Makes homework rush'}};
 export const NEW={2:'quiz',3:'note',4:'binder',5:'jet',6:'pad',9:'coffee',10:'book'},BOSS=['golem','blot','overdue'];
-export const FAN={full:100,time:1.3,push:3.2},PLANE={wait:.55,speed:13};
+export const FAN={full:100,time:1.3,push:3.2};
+// the student throws paper airplanes without being asked, slowly at first. WIND: how long the arm swings before the plane leaves the hand
+export const PLANES={n:'Paper airplanes',d:'You throw them on your own, at the homework closest to your backpack',lv:[
+  {rate:3.2,dmg:6,grow:1,multi:1},{n:'Two at once',d:'Every throw sends two airplanes',cost:80,rate:3.2,dmg:6,grow:1,multi:2},{n:'Quick hands',d:'Throws almost twice as often',cost:150,rate:1.8,dmg:7,grow:1.1,multi:2}],
+  a:{n:'Loop glider',cost:240,d:'Flies on from one to the next, six times',rate:1.8,dmg:12,grow:1.6,multi:1,hops:6},b:{n:'Paper fleet',cost:240,d:'Five airplanes with every throw',rate:1.8,dmg:7,grow:1.1,multi:5}},WIND=.3,PLANE={speed:13};
+const book=t=>t.k==='plane'?PLANES:TOOLS[t.k];
 export const tough=w=>1+.17*(w-1)+.05*(w-1)**2+.004*(w-1)**3;
 
 // the walk with round corners: a point and a direction for every distance
@@ -58,16 +63,17 @@ export function wave(w,rnd=Math.random){const r=(w-1)%PER+1,lap=Math.floor((w-1)
   return{q,fresh,boss:r===PER?BOSS[lap%3]:null,kinds:[...new Set(q.map(e=>e.k))]}}
 
 export function newGame(rnd=Math.random){
-  const G={wave:0,cleared:0,desk:0,coins:150,hearts:HEARTS,erased:0,phase:'build',rest:0,t:0,tools:[],foes:[],shots:[],events:[],fan:0,fanT:0,planeT:0,queue:[],spawnT:0,next:null,boss:null,early:0};
+  const G={wave:0,cleared:0,desk:0,coins:150,hearts:HEARTS,erased:0,phase:'build',rest:0,t:0,tools:[],foes:[],shots:[],events:[],fan:0,fanT:0,me:{id:0,k:'plane',L:1,sp:null,cd:1,wind:0,spent:0},queue:[],spawnT:0,next:null,boss:null,early:0};
   let id=1;const say=(k,o)=>G.events.push({k,...o}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   G.load=i=>{const D=G.map=DESKS[i%DESKS.length];G.road=walk(D.path);G.closed=new Set();for(let k=1;k<D.path.length;k++){const[a,b]=[D.path[k-1],D.path[k]],n=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])));for(let j=0;j<=n;j++)G.closed.add(Math.round(a[0]+(b[0]-a[0])*j/n)+','+Math.round(a[1]+(b[1]-a[1])*j/n))}G.prop=new Set(D.props.map(p=>p[1]+','+p[2]))};
-  G.stat=t=>t.sp?TOOLS[t.k][t.sp]:TOOLS[t.k].lv[t.L-1];
+  G.book=book;G.stat=t=>t.sp?book(t)[t.sp]:book(t).lv[t.L-1];
   G.at=(x,y)=>G.tools.find(t=>t.x===x&&t.y===y);
   G.free=(x,y)=>x>=0&&y>=0&&x<GW&&y<GH&&!G.closed.has(x+','+y)&&!G.prop.has(x+','+y)&&!G.at(x,y);
   G.build=(k,x,y)=>{const T=TOOLS[k];if(G.phase==='over'||!G.free(x,y)||G.coins<T.cost)return null;G.coins-=T.cost;const t={id:id++,k,x,y,L:1,sp:null,cd:.2,spent:T.cost,a:0,n:0,ink:0,age:0,shot:9};G.tools.push(t);say('build',{t});return t};
-  // what the next step costs: level 2, or the special you name
-  G.price=(t,sp)=>t.sp?null:t.L<2?TOOLS[t.k].lv[1].cost:sp?TOOLS[t.k][sp].cost:Math.min(TOOLS[t.k].a.cost,TOOLS[t.k].b.cost);
-  G.upgrade=(t,sp)=>{if(G.phase==='over'||t.sp||!G.tools.includes(t))return false;if(t.L===2&&sp!=='a'&&sp!=='b')return false;const c=G.price(t,sp);if(G.coins<c)return false;G.coins-=c;t.spent+=c;if(t.L<2)t.L=2;else{t.sp=sp;t.L=3}say('up',{t});return true};
+  // the next step is a level (undefined: there are none left, now a special is chosen) or the special you name
+  G.level=t=>t.sp?undefined:book(t).lv[t.L];
+  G.price=(t,sp)=>{const B=book(t),n=G.level(t);return t.sp?null:n?n.cost:sp?B[sp].cost:Math.min(B.a.cost,B.b.cost)};
+  G.upgrade=(t,sp)=>{if(G.phase==='over'||t.sp||t!==G.me&&!G.tools.includes(t))return false;const n=G.level(t);if(!n&&sp!=='a'&&sp!=='b')return false;const c=G.price(t,sp);if(G.coins<c)return false;G.coins-=c;t.spent+=c;t.L++;if(!n)t.sp=sp;say('up',{t});return true};
   G.worth=t=>Math.round(t.spent*.7);
   G.sell=t=>{if(G.phase==='over'||!G.tools.includes(t))return;G.coins+=G.worth(t);G.tools=G.tools.filter(q=>q!==t);say('sell',{t})};
   // starting before the break is over pays a coin for each second left
@@ -79,8 +85,12 @@ export function newGame(rnd=Math.random){
   const tired=(e,n)=>{const k=(e.F.boss?.3:1)*.75**e.used;e.used++;return n*k};
   const shove=(e,n)=>{if(e.back<=0)e.back=tired(e,n)},stun=(e,n)=>{if(e.stun<=0)e.stun=tired(e,n)};
   G.fly=()=>{if(G.fan<FAN.full||G.phase!=='wave'||!G.foes.length)return false;G.fan=0;G.fanT=FAN.time;for(const e of G.foes){e.back=Math.max(e.back,FAN.push*(e.F.boss?.35:1));hurt(e,4+G.wave,true)}say('fan',{});return true};
-  // the student's own paper airplane
-  G.toss=e=>{if(G.planeT>0||G.phase==='over'||!e||e.dead||e.gone)return false;G.planeT=PLANE.wait;G.shots.push({id:id++,k:'plane',x:GW+.4,y:G.road.at(G.road.len).y-1.6,h:1.5,e,dmg:4+G.wave*.9,v:PLANE.speed});say('toss',{e});return true};
+  // the student: the arm swings first, then the airplanes leave the hand for the homework that is furthest along
+  const ahead=()=>G.foes.filter(e=>!e.dead&&!e.gone&&e.d>.4).sort((a,b)=>b.d-a.d);
+  function student(dt){const m=G.me;m.cd-=dt;if(m.wind>0){if((m.wind-=dt)>0)return;const S=G.stat(m),l=ahead(),y=G.road.at(G.road.len).y-1.75;if(!l.length)l.push(m.aim);for(let i=0;i<S.multi;i++)G.shots.push({id:id++,k:'plane',i:i-(S.multi-1)/2,x:GW+.25,y,h:1.35,e:l[i%l.length],dmg:S.dmg+S.grow*G.wave,v:PLANE.speed,hops:S.hops||1,been:new Set(),t:0});return}
+    if(m.cd>0)return;const e=ahead()[0];if(!e)return;m.cd=G.stat(m).rate;m.wind=WIND;m.aim=e;say('toss',{e})}
+  // an airplane looks for other homework when its own is gone or it can fly on
+  const other=s=>{let b=null,d=1e9;for(const e of G.foes){if(e.dead||e.gone||s.been.has(e.id))continue;const q=dist(e,s);if(q<d){d=q;b=e}}return b};
   const near=(t,r,ok)=>{const l=[];for(const e of G.foes)if(!e.dead&&e.d>.4&&Math.hypot(e.x-t.x,e.y-t.y)<r+e.F.r*.5&&(!ok||ok(e)))l.push(e);return l.sort((a,b)=>b.d-a.d)};G.near=near;
   function work(t,dt){t.age+=dt;t.shot+=dt;if(t.ink>0){t.ink-=dt;return}const S=G.stat(t);if(t.k==='jar')return;let fast=1;for(const j of G.tools)if(j.sp==='b'&&j.k==='jar'&&Math.hypot(j.x-t.x,j.y-t.y)<=TOOLS.jar.b.range)fast=TOOLS.jar.b.cheer;t.fast=fast;
     if(t.k==='glue'){for(const e of near(t,S.range,e=>!e.F.fly)){e.slow=Math.min(e.slow,1-S.slow*(e.F.boss?.5:1));if(S.weak)e.weak=S.weak}if(!S.hold)return}
@@ -97,11 +107,11 @@ export function newGame(rnd=Math.random){
     if(e.k==='golem')for(let i=0;i<3;i++)spawn('ball',e.hm*.8,Math.max(0,e.d-.5+i*.5));
     else if(e.k==='blot'){for(const t of near2.slice(0,2))if(dist(t,e)<4.5){t.ink=4;say('ink',{e,t})}}
     else for(const q of G.foes)if(q!==e&&!q.F.boss&&dist(q,e)<4)q.rush=3;if(e.k==='overdue')for(let i=0;i<4;i++)spawn('quiz',e.hm*.7,Math.max(0,e.d-.6+i*.4),{rush:3});say('cast',{e})}
-  G.step=(dt=DT)=>{if(G.phase==='over')return;G.t+=dt;G.planeT=Math.max(0,G.planeT-dt);G.fanT=Math.max(0,G.fanT-dt);
+  G.step=(dt=DT)=>{if(G.phase==='over')return;G.t+=dt;G.fanT=Math.max(0,G.fanT-dt);
     if(G.phase==='build'){if(G.rest>0&&(G.rest-=dt)<=0){G.rest=0;G.start()}}
     else{G.spawnT-=dt;if(G.spawnT<=0&&G.queue.length){const q=G.queue.shift();spawn(q.k,q.hm);G.spawnT=q.gap}}
     for(const e of G.foes){e.slow=1;e.weak=1}
-    for(const t of G.tools)work(t,dt);
+    for(const t of G.tools)work(t,dt);if(G.phase==='wave')student(dt);
     for(const e of G.foes){if(e.dead)continue;e.age+=dt;e.hurt-=dt;
       if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt*e.weak;if(e.hp<=0){kill(e);continue}}
       if(e.F.heal)for(const q of G.foes)if(!q.F.heal&&!q.F.boss&&!q.dead&&q.healT!==G.t&&q.hp<q.max&&dist(q,e)<1.5){q.healT=G.t;q.hp=Math.min(q.max,q.hp+q.max*.06*dt)};
@@ -111,10 +121,10 @@ export function newGame(rnd=Math.random){
       G.road.at(e.d,e);if(e.d>=G.road.len){e.gone=true;G.hearts=Math.max(0,G.hearts-e.F.bite);if(e.F.boss)G.boss=null;say('leak',{e,n:e.F.bite})}}
     for(const s of G.shots){if(s.k==='lump'){s.t+=dt;const k=Math.min(1,s.t/s.T);s.x=s.x0+(s.x1-s.x0)*k;s.y=s.y0+(s.y1-s.y0)*k;s.h=.6*(1-k)+Math.sin(k*Math.PI)*1.5;if(k>=1){s.done=true;for(const e of G.foes)if(!e.F.fly&&Math.hypot(e.x-s.x,e.y-s.y)<s.splash+e.F.r*.4){hurt(e,s.dmg);if(s.push)shove(e,s.push)}say('splat',{x:s.x,y:s.y,r:s.splash,big:s.big})}}
       else if(s.k==='giant'){s.x+=s.vx*dt;s.y+=s.vy*dt;s.left-=11*dt;for(const e of G.foes)if(!e.dead&&!s.hit.has(e.id)&&Math.hypot(e.x-s.x,e.y-s.y)<.3+e.F.r){s.hit.add(e.id);hurt(e,s.dmg);say('hit',{x:e.x,y:e.y,s:s.k})}if(s.left<=0)s.done=true}
-      else{const e=s.e;if(e.dead||e.gone){s.done=true;say('miss',{x:s.x,y:s.y,h:s.h,s:s.k});continue}const dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy),m=s.v*dt;s.a=Math.atan2(dy,dx);if(d<=m+.12){s.done=true;hurt(e,s.dmg,s.through);if(s.pin)stun(e,1);say('hit',{x:e.x,y:e.y,s:s.k,pin:s.pin})}else{s.x+=dx/d*m;s.y+=dy/d*m;s.h+=(.45-s.h)*Math.min(1,m/d)}}}
+      else{if(s.k==='plane'){s.t+=dt;if(s.e.dead||s.e.gone)s.e=other(s)||s.e}const e=s.e;if(e.dead||e.gone){s.done=true;say('miss',{x:s.x,y:s.y,h:s.h,s:s.k});continue}const dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy),m=s.v*dt;s.a=Math.atan2(dy,dx);if(d<=m+.12){s.done=true;hurt(e,s.dmg,s.through);if(s.pin)stun(e,1);say('hit',{x:e.x,y:e.y,s:s.k,pin:s.pin});if(s.k==='plane'&&--s.hops>0){s.been.add(e.id);const n=other(s);if(n){s.e=n;s.done=false;s.h=.8}}}else{s.x+=dx/d*m;s.y+=dy/d*m;s.h+=(.45-s.h)*Math.min(1,m/d)}}}
     G.shots=G.shots.filter(s=>!s.done);G.foes=G.foes.filter(e=>!e.dead&&!e.gone);
     if(G.hearts<=0){G.phase='over';say('over',{});return}
-    if(G.phase==='wave'&&!G.queue.length&&!G.foes.length){G.cleared=G.wave;let jar=0;for(const t of G.tools)if(t.k==='jar'){jar+=G.stat(t).inc;say('jar',{t,n:G.stat(t).inc})}const pay=22+G.wave*4+jar;G.coins+=pay;G.phase='build';G.shots=[];G.next=wave(G.wave+1,rnd);G.rest=12;say('clear',{n:G.wave,pay});
+    if(G.phase==='wave'&&!G.queue.length&&!G.foes.length){G.cleared=G.wave;let jar=0;for(const t of G.tools)if(t.k==='jar'){jar+=G.stat(t).inc;say('jar',{t,n:G.stat(t).inc})}const pay=22+G.wave*4+jar;G.coins+=pay;G.phase='build';G.shots=[];G.me.wind=0;G.next=wave(G.wave+1,rnd);G.rest=12;say('clear',{n:G.wave,pay});
       // the boss of this desk is beaten: everything is packed up, paid back, and the next desk begins without a clock
       if(G.wave%PER===0){const back=Math.round(G.tools.reduce((a,t)=>a+t.spent,0)*.9);G.coins+=back;G.hearts=Math.min(HEARTS,G.hearts+3);G.tools=[];G.desk++;G.load(G.desk);G.rest=0;say('desk',{n:G.map.n,back})}}};
   G.load(0);G.next=wave(1,rnd);return G}
