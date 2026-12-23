@@ -263,7 +263,7 @@ export function makeCamps(A,spots){
       for(let i=0;i<=6;i++)for(const z of[-1.05,1.05])if(!(z>0&&i>1&&i<5))cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),-1.25+i*.416,1.3,z));for(const x of[-1.25,1.25])for(let i=1;i<5;i++)cg.add(G(new THREE.CylinderGeometry(.05,.05,2.4,5),mat('#3a3a40'),x,1.3,-1.05+i*.42));
       for(let i=0;i<4;i++)c.cdoor.add(G(new THREE.CylinderGeometry(.05,.05,2.3,5),mat('#5a5a62'),i*.4,1.06,0))});cg.add(c.cdoor);g.add(cg);A.solidB(...at(c,...c.cage),2.7,2.3,c.rot);
     c.who=A.person(D.who);scene.add(c.who);
-    c.chest=A.chestModel(1.2);c.chest.position.set(c.k.chest[0],0,c.k.chest[1]);g.add(c.chest);c.glow=A.chestGlow();c.glow.position.copy(c.chest.position);c.glow.position.y=.06;g.add(c.glow);A.solidC(...at(c,...c.k.chest),.7);
+    c.chest=A.chestModel(1.2);c.chest.position.set(c.k.chest[0],0,c.k.chest[1]);g.add(c.chest);c.glow=A.chestGlow();c.glow.position.copy(c.chest.position);c.glow.position.y=.06;g.add(c.glow);c.chest.userData.solid=A.solidC(...at(c,...c.k.chest),.7);
     // the horn tower and its lamp
     if(D.tower){const[tx,tz]=c.tower=c.k.tower,t=new THREE.Group(),foot=buildTower(A,c.id,c.tower,g);t.position.set(tx,0,tz);
       c.hornG=A.piece('camp-horn');c.hornG.position.set(0,4.55,.8);c.hornG.rotation.y=Math.PI/2;c.hornG.scale.setScalar(.85);t.add(c.hornG);g.add(t);A.solidC(...at(c,tx,tz),foot);
