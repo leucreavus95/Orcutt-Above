@@ -153,6 +153,8 @@ export function newGame(rnd=Math.random,opt={}){
       if(!G.teach){const f=Math.max(0,Math.floor(b.x-(G.teachEnd||0)));if(f>G.far){G.score+=f-G.far;G.far=f}G.time-=dt;if(G.comboT>0&&(b.ground>.3)&&(G.comboT-=dt)<=0)G.combo=1}
       for(const p of pieces){if(p.x0>b.x+3||p.x0<b.x-50)continue;for(const q of p.stars)if(!q.got&&(q.x-b.x)**2+(q.y-b.y-.3)**2<1.35){q.got=true;G.stars++;if(!G.teach)G.score+=STAR;G.turbo=Math.min(1,G.turbo+.05);ev('star',{q})}
         for(const q of p.props)if(q.k==='helmet'&&!q.got&&(q.x-b.x)**2+(q.y-b.y-.3)**2<1.6){q.got=true;G.hp=Math.min(5,G.hp+1);ev('helmet',{q})}}
+      // in the lesson every part is its own checkpoint
+      if(G.teach&&b.on[0]&&b.on[1])for(const p of pieces)if(/^t\d/.test(p.k)&&b.x>p.x0+1&&p.x0+1>G.cp.x)G.cp={x:p.x0+1,y:p.y0};
       const c=checks[G.check+1];if(c&&b.x>c.x){G.check++;G.cp=c;const first=!!c.opens;if(first){G.teach=0;G.time=26;G.score=0;G.combo=1}else if(!G.teach)G.time=Math.min(45,G.time+mix(11,7.2,clamp(c.x/2300)));ev('check',{c,first});if(c.fresh&&!first){G.zone=c.zone;ev('zone',{zone:c.zone})}}
       if(G.time<=0&&!G.teach){G.time=0;over('time')}
       // stuck on its back or in a hole
