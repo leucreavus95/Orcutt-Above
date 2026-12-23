@@ -483,7 +483,7 @@ async function rlCoTale(c,m){const on=()=>rlCoOn()===c,X=c.boss,J=X.tale,fresh=m
     await rlCoLeaves(c);if(!on())return;return m.fall?rlCoSay('What you wrote is still there','Fill the rest',1800):rlCoSay('He wipes the pages clean','Write them again',1800)}
   c.sh=m.n;const k=c.trick,L=c.K.leaf[k];
   if(c.roots[k].alive){rlCoMark();await(k?rlCoBoss(c,{i:RL_TALE_ACT[k]}):rlCoForget(c))}
-  else{const q=rlbPt(c.roots[k].uid);if(q)vfxAura(q.x,q.y,'#ffd98a',true);if(typeof rlSfx==='function')rlSfx('toll');await rlCoSay(`${L.n} stops ${L.t}!`,'He loses his turn',1800)}
+  else{const q=rlbPt(c.roots[k].uid);if(q)vfxAura(q.x,q.y,'#ffd98a',true);if(typeof rlSfx==='function')rlSfx('toll');await rlCoSay(`${L.n} stops ${L.t}!`,c.out?'':'All he can do is hit one of you',1700);if(!on())return;await rlCoBoss(c,{i:0})}
   if(!on())return;c.trick=1-k;rlCoMark();
   if(m.n===1){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'The Last Page next!','','#e8c88a');await rlbDelay(1200)}}
 // the story is whole: he picks it up and reads
