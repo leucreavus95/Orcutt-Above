@@ -8,9 +8,9 @@
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
-import * as A3 from './realm-arena3d.js?v=202612230436';
+import * as A3 from './realm-arena3d.js?v=202612230443';
 import * as LFX from './renbattle/live-fx.js';
-import {thinShadows} from './realm-light.js?v=202612230436';
+import {thinShadows} from './realm-light.js?v=202612230443';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -55,7 +55,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   let api,moves=null,view=VIEW,tall=0;if(foe){const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else if(TRIPO[ch]){const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   else{api=await makeRen(stage,ch);api.root.rotation.y=Math.PI/2}
-  const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1,view,tall};
+  const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
   F.hold=new THREE.Group();F.hold.matrixAutoUpdate=false;F.hold.add(api.root);scene.add(F.hold);api.root.visible=false;api.play('idle',{fade:0});
   F.yaw0=api.root.rotation.y;F.off=F.idleYaw=0;F.look=0;
   F.head=facing(api.root,moves,['Head']);F.open=api.root.getObjectByName('LeftHand')||api.open||null;
@@ -68,11 +68,33 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);A3.wear(F);return F}
+  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);skin(F);A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
 function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
   try{const a=at('idle'),b=at('run');if(F.api.name==='run'){a.sub(b).setY(0);if(a.length()>F.h*.1)F.runOff=a}}catch(e){}F.runW=0;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
+/* ---------- nobody runs into anybody ----------
+   Before a blow from close by, the attacker's own shape is laid against the shapes on the other side, and he stops where they would touch.
+   skin: a few hundred points of a figure's surface. body: what others must not enter (a champion's hands and weapon don't count).
+   trunk: what he must not push into others himself: everything but his arms, wings and tail */
+const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing/i;
+function skin(F){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=0;F.api.root.updateMatrixWorld(true);
+  F.api.root.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry.attributes,B=o.skeleton.bones.map(b=>b.name);
+    for(let i=0;i<g.position.count;i++){let w=0,j=0;for(let k=0;k<4;k++){const v=g.skinWeight.getComponent(i,k);if(v>w){w=v;j=g.skinIndex.getComponent(i,k)}}
+      o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const t=TRUNK.test(B[j]),c=[_p.x,_p.y,_p.z].map(v=>Math.round(v/q)).join()+t;if(seen.has(c))continue;seen.add(c);
+      if(t)F.trunk.push([o,i]);if(t||F.foe||!LOOSE.test(B[j])){F.body.push([o,i]);if(_p.y<F.h*.5&&!/tail|t\d$/i.test(B[j]))F.wide=Math.max(F.wide,Math.hypot(_p.x-F.mid.x,_p.z-F.mid.z))}}})}
+const CELL=.3,cellOf=(l,y)=>Math.round(l/CELL)*1000+Math.round(y/CELL);
+// how far forward he comes during his skill k, for each patch of his front: [sideways, up] -> units of the place. Tried out once, in the moment before he sets out
+function lungeOf(F,k){const n=MOVE[k]||'slash',s=F.unitH/F.h,id=n+s.toFixed(3);if(F.lunge[id])return F.lunge[id];const L=F.lunge[id]=new Map(),m=moveInfo(F,n),N=14;
+  A3.unseat(F);F.api.play(n,{fade:0,then:null});F.api.seek(m.a);for(let j=0;j<=N;j++){pose(F,j?(m.b-m.a)*.97/N:0);F.api.root.updateMatrixWorld(true);
+    for(const[o,i]of F.trunk){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const c=cellOf((_p.z-F.mid.z)*s,_p.y*s),f=(_p.x-F.mid.x)*s;if(!(L.get(c)>=f))L.set(c,f)}}
+  F.api.play('idle',{fade:0});F.off=F.idleYaw;pose(F,1/30);return L}
+// the least distance between the spot `at` and his own, when he strikes from there looking along [hx,hz]
+function roomFor(F,k,[x,z],[hx,hz],thing,to){const L=lungeOf(F,k);let far=0;
+  if(thing)for(const[c,f]of L){const l=Math.round(c/1000)*CELL,y=(c-Math.round(c/1000)*1000)*CELL;if(Math.abs(l)<thing.r&&y<thing.h)far=Math.max(far,f+Math.sqrt(thing.r**2-l*l))}
+  for(const G of figs.values()){if(G===F||G.side===F.side||G.dead||!G.see||!G.unit.isConnected)continue;A3.reseat(G);
+    for(const[o,i]of G.body){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const dx=_p.x-x,dz=_p.z-z;if(G!==to&&-dx*hx-dz*hz>2.2)continue;const f=L.get(cellOf(dz*hx-dx*hz,_p.y-BH.floor));if(f!==undefined)far=Math.max(far,f-dx*hx-dz*hz)}}
+  return far?far+(F.foe?.05:.35):0}   // monsters bite and ram with their bodies, so they come close enough to touch
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
 function crown(root,bone,alone){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
   root.traverse(o=>{if(!o.isSkinnedMesh)return;const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=alone?null:p.parent)if(p===bone){own.add(i);break}});if(!own.size)return;
@@ -275,6 +297,10 @@ export const fig={
   async lands(uid,most=1200){for(const end=performance.now()+most;performance.now()<end;){const F=byUid(uid);if(!F||F.dead||!F.move||!MOVE.includes(F.move)||F.api.time()>=F.hitAt-.03)return;await new Promise(r=>setTimeout(r,16))}},
   // how large he is: units of the place for one unit of his model
   scale(uid){const F=byUid(uid);return F&&F.unitH?F.unitH/F.h:0},
+  // how far from a spot of the floor he has to stop, so that his body doesn't enter anybody's while he strikes along dir; to: the one he strikes (of the others only what is right beside that spot counts), thing: a bell or a fire he strikes (0: nobody can tell, or nobody is there)
+  room(uid,k,at,dir,to,thing){const F=full&&byUid(uid);return F&&!F.dead&&F.see?roomFor(F,k,at,dir,thing,to==null?null:byUid(to)):0},
+  // how wide he is near the floor, from his middle
+  girth(uid){const F=byUid(uid);return F&&F.unitH?F.wide*F.unitH/F.h:1},
   // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now
   stance(uid,name){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name):'pose'},
   // keep a move going until the next call: running, or a hop home (once)
