@@ -321,7 +321,7 @@ async function arbSentence(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.2,own:
 async function arbOrder(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;RlFig3d.move(u.uid,1,.6);await rlbDelay(600);rlbShake(false);fxWave('dusk',a,2,m,{life:.7});treCrack(a,1.6*m,1.4);
   for(let i=0;i<16;i++){const w=i/16*6.283,c=Math.cos(w),s=Math.sin(w)*.45;bossSmoke({x:a.x+c*.5*m,y:a.y+s*.5*m},vR(.5,.9)*m,{vx:c*vR(1,2)*m,vy:s*vR(.8,1.6)*m-vR(.1,.4)*m})}await rlbDelay(350);return true}
 // Verdict: he lifts his hands, the scythe rises behind his team's enemies and cuts through all of them
-async function arbVerdict(u,e){const T=foeAims(e);if(!T.length)return false;RlFig3d.move(u.uid,2,.5);await rlbDelay(500);await bossVerdict(u,T,bossGroup(T));return true}
+async function arbVerdict(u,e){const T=foeAims(e);if(!T.length)return false;RlFig3d.move(u.uid,2,.5);if(u.judge)u.judge.due=0;await rlbDelay(500);await bossVerdict(u,T,bossGroup(T));return true}
 
 async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
