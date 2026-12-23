@@ -174,10 +174,11 @@ function rlMonUnit(type,el,lv,o){
 // boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 54% in the lands after it. Without upgrades and
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
+// The very first pack, 'g1/0', is a quarter weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026).
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
- 'g1/0':3.06,'g1/1':1.42,
+ 'g1/0':2.3,'g1/1':1.42,
  'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
  'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
  'g7/0':2.98,'g7/1':2.52,'g7/2':3.02,'g7/3':2.51,
@@ -510,8 +511,16 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
   return got}
 
 /* ---------- battle rewards ---------- */
+// A lost fight pays a quarter of its experience (Albert, Dec 22, 2026), so every try moves the team forward. Losing on purpose doesn't pay:
+// it takes RL_LOSS.right right answers in that fight, and each place pays for RL_LOSS.most lost fights a day (all wandering monsters count as one).
+const RL_LOSS={part:.25,right:2,most:3};
+const rlLossKey=c=>c.camp?c.camp+'-'+(c.packs||[]).join(''):c.maze?c.maze+'-'+c.room:c.node||c.side||(c.wild?'wild':c.fold?'fold':c.tut?'tut':'other');
+// ctx.right: right answers in this fight. Returns 1 when it pays, else why not: 'right' or 'most'
+function rlLossPays(p,ctx){const L=p.lose&&p.lose.d===rlDay()?p.lose:p.lose={d:rlDay(),n:{}},k=rlLossKey(ctx);
+  if((L.n[k]||0)>=RL_LOSS.most)return'most';if(!(ctx.right>=RL_LOSS.right))return'right';L.n[k]=(L.n[k]||0)+1;return 1}
 function rlFinish(p,ctx,won,team){
-  const res={won,items:[],xp:{},ups:{}};if(!won)return res;
+  const res={won,items:[],xp:{},ups:{}};
+  if(!won){res.pays=rlLossPays(p,ctx);if(res.pays===1){const xp=Math.max(1,Math.round(rlStageXp(ctx.lv)*(ctx.xpx||1)*RL_LOSS.part));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)})}return res}
   const n=ctx.node&&RL_N[ctx.node],lv=ctx.lv;
   const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
   const gold=Math.round(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1);p.gold+=gold;res.items.push({k:'gold',v:gold});
