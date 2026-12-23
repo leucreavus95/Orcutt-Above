@@ -27,17 +27,17 @@ const PASS_WEEKLY=[
  {id:'craft',n:'Craft gear',goal:3},
  {id:'gather',n:'Gather materials',goal:30},
  {id:'right',n:'Answer questions right',goal:25}];
-// from: the Monday it begins. free and paid: {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land), stones (summon stones, p.stones: one free summon each) or mount
+// from: the Monday it begins. free and paid: {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land), stones or epics (summon stones, see RL_STONES) or mount
 const PASS_SEASONS=[
  {n:'Northern Lights',from:[2027,1,4],
   free:{
    1:{gold:1000},2:{tomes:1},3:{gold:1000},4:{tomes:1},5:{gems:25},6:{gold:1000},7:{tomes:1},8:{gold:1000},9:{tomes:1},10:{gems:25},
    11:{gold:1000},12:{tomes:1},13:{gold:1000},14:{tomes:1},15:{gems:25},16:{gold:1000},17:{tomes:1},18:{piece:1},19:{tomes:1},20:{gems:25},
-   21:{gold:1000},22:{tomes:1},23:{gold:1000},24:{gold:1000},25:{gems:25},26:{gold:1000},27:{tomes:1},28:{gold:1000},29:{gems:25},30:{wear:'top-varsity-aurora'}},
+   21:{gold:1000},22:{tomes:1},23:{gold:1000},24:{gold:1000},25:{gems:25},26:{gold:1000},27:{tomes:1},28:{gold:1000},29:{epics:1},30:{wear:'top-varsity-aurora'}},
   paid:{
    1:{wear:'ban-polar'},2:{gold:1000},3:{wear:'hat-pom-aurora'},4:{tomes:1},5:{stones:1},6:{wear:'extra-scarf-polar'},7:{essence:['any',10]},8:{wear:'ti-aurora'},9:{gold:1000},10:{stones:1},
    11:{wear:'eyewear-shades-aurora'},12:{tomes:1},13:{wear:'shoes-hightops-aurora'},14:{essence:['any',10]},15:{stones:1},16:{wear:'hat-headphones-polar'},17:{gold:1000},18:{wear:'top-hoodie-aurora'},19:{tomes:1},20:{stones:1},
-   21:{wear:'fr-aurora'},22:{essence:['any',10]},23:{wear:'eyewear-goggles-polar'},24:{wear:'extra-backpack-aurora'},25:{stones:1},26:{gold:1000},27:{wear:'extra-cape-aurora'},28:{wear:'extra-butterfly-polar'},29:{wear:'hat-crown-polar'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
+   21:{wear:'fr-aurora'},22:{essence:['any',10]},23:{wear:'eyewear-goggles-polar'},24:{wear:'extra-backpack-aurora'},25:{epics:1},26:{gold:1000},27:{wear:'extra-cape-aurora'},28:{wear:'extra-butterfly-polar'},29:{wear:'hat-crown-polar'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
 const PASS_TOP=30;
 
 /* ---------- the season and the stars ---------- */
@@ -52,7 +52,7 @@ function rlPass(p){const N=rlPassNow(),P=p.pass;
   else if(P)return P;
   return N?p.pass={s:N.i,x:0,d:0,w:[],got:[]}:null}
 function passSettle(p,P){const S=PASS_SEASONS[P.s],L=S?passWaits(P,S):[];if(!L.length)return;const sum={},more=[];
-  for(const t of L){const R=S.free[t];if(R.wear||R.piece)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
+  for(const t of L){const R=S.free[t];if(R.wear||R.piece||R.stones||R.epics)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
   rlMailSend(p,{k:'pass'+P.s,n:`${S.n}: rewards you left`,tx:more.length?`Already yours: ${more.join(', ')}.`:'The season is over.',rw:sum})}
 function passStars(p,n){const P=rlPass(p);if(P)P.x=Math.min(PASS_TOP*PASS_STEP,P.x+n)}
 // the day's first visit, and daily quests that are done
@@ -91,7 +91,7 @@ const passLand=p=>Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)&&rlFindSet(r)).po
 function passGive(p,R){
   if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]&&!s.owned.includes(R.wear)){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
   if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
-  if(R.stones){p.stones=(p.stones||0)+R.stones;return[{k:'summon stones',v:R.stones}]}
+  for(const k in RL_STONES)if(R[k]){p[k]=(p[k]||0)+R[k];return[{k:RL_STONES[k].n+'s',v:R[k]}]}
   return rlReward(p,R)}
 const passName=g=>g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):g.k==='ess'?`${g.v} essence`:g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
 function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,N.S.free[t])}
@@ -100,11 +100,11 @@ function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N
 const passPic=(s,R)=>{
   if(R.mount)return`<img src="models/realm/ride-${R.mount}.webp" alt="">`;
   if(R.piece)return rlGearIcon(6,rlFindSet(passLand(P_())));
-  if(R.stones||R.essence)return`<img src="art/items/${R.stones?'summon':'essence'}.webp" alt="">`;
+  const st=Object.keys(RL_STONES).find(k=>R[k]);if(st||R.essence)return`<img src="art/items/${st?RL_STONES[st].pic:'essence'}.webp" alt="">`;
   if(!R.wear)return R.gold?'<img src="art/items/coin.webp" alt="">':R.gems?'<img src="art/items/gem.webp" alt="">':'<img src="art/items/tome.webp" alt="">';
   const I=ITEM[R.wear];if(I.slot==='title')return'<span class="ps-title">Title</span>';if(I.slot==='banner')return`<svg viewBox="0 0 200 220" aria-hidden="true">${bannerSVG(I.d,'psb')}</svg>`;if(I.slot==='frame')return`<span class="frame f-${I.d.k}"><span></span></span>`;
   return avatarSVG({...s.equip,[I.slot]:R.wear},true,itemView(I))};
-const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:R.stones?rlPlural(R.stones,'summon stone'):R.essence?`${R.essence[1]} essence`:rlPlural(R.tomes,'tome');
+const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:R.stones?rlPlural(R.stones,'summon stone'):R.epics?rlPlural(R.epics,'epic summon stone'):R.essence?`${R.essence[1]} essence`:rlPlural(R.tomes,'tome');
 const passStar='<svg class="ps-star" viewBox="0 0 24 24" role="img" aria-label="stars"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8-6.1-3.3L5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg>';
 function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div class="panel"><p class="muted">The next season starts soon.</p></div>';
   passDay(p);const S=N.S,T=passTier(P),wait=passWaits(P,S),into=P.x-T*PASS_STEP,full=T>=PASS_TOP,paid=rlPassPaid(p);
@@ -123,10 +123,15 @@ RL_MENUS.pass={n:'Battle pass',k:'KeyO',i:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 
 function passCollect(L){const p=P_(),got=L.flatMap(t=>passTake(p,t)),sum={};if(!got.length)return;rlSave(ui.sId);for(const g of got)if(g.v)sum[g.k]=(sum[g.k]||0)+g.v;
   toast([...Object.entries(sum).map(([k,v])=>passName({k,v})),...got.filter(g=>!g.v).map(passName)].join(', '));render()}
 Object.assign(REALM_ACTIONS,{rlPassGet(d){passCollect([+d.v])},rlPassAll(){const N=rlPassNow(),P=rlPass(P_());if(N&&P)passCollect(passWaits(P,N.S))}});
-// a summon stone is one free summon with the same chances as one for gems
+// Summon stones, one free summon each. k: where the student's own are counted. A plain one has the chances of a summon for gems;
+// the epic one always brings an epic champion or better (Albert, Dec 22, 2026). Both count toward the promised legendary.
+const RL_STONES={
+ stones:{n:'summon stone',pic:'summon'},
+ epics:{n:'epic summon stone',pic:'summon-epic',rates:{3:0,4:80,5:20}}};
 const _rlSummonViewPass=rlSummonView;
-rlSummonView=function(s,p){const n=p.stones||0,h=_rlSummonViewPass(s,p);return n?h.replace('<div class="rates">',`<div class="row"><button class="btn pri" data-a="rlSummonStone"><img src="art/items/summon.webp" alt="" style="width:26px;height:26px"> Use a summon stone (${n})</button></div><div class="rates">`):h};
-REALM_ACTIONS.rlSummonStone=()=>{const p=P_();if(!(p.stones>0))return;p.stones--;const out=rlSummon(p,1);rlQ(p,'summon',{n:1});rlSave(ui.sId);rlUI().sum=out;render()};
+rlSummonView=function(s,p){const L=Object.keys(RL_STONES).filter(k=>p[k]>0),h=_rlSummonViewPass(s,p);if(!L.length)return h;
+  return h.replace('<div class="rates">',`<div class="row">${L.map(k=>{const T=RL_STONES[k];return`<button class="btn pri" data-a="rlSummonStone" data-v="${k}"><img src="art/items/${T.pic}.webp" alt="" style="width:26px;height:26px"> Use ${/^[aeiou]/.test(T.n)?'an':'a'} ${T.n} (${p[k]})</button>`}).join('')}</div>${p.epics>0?`<p class="muted">Epic summon stone: ${RL_STONES.epics.rates[4]}% epic, ${RL_STONES.epics.rates[5]}% legendary.</p>`:''}<div class="rates">`)};
+REALM_ACTIONS.rlSummonStone=d=>{const p=P_(),T=RL_STONES[d.v];if(!T||!(p[d.v]>0))return;p[d.v]--;const out=rlSummon(p,1,T.rates);rlQ(p,'summon',{n:1});rlSave(ui.sId);rlUI().sum=out;render()};
 // the road opens at the first reward that waits, or at the tier that comes next, and stays put while the window is open
 const _rlMenuMountPass=rlMenuMount;
 let passAt=null;
