@@ -90,16 +90,27 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 // He runs to the target, arrives looking at it, strikes, turns around and runs straight home. Ends when the blow lands (`lead` seconds after the
 // swing starts; the swing starts `early` seconds before he is there, a tenth at most: his feet must not slide). reach: how far from the target he stops, in metres; own: in his
 // own metres only, for a move that leaps an exact way; mid: a list of targets, for a blow that hits them all: he goes to their middle.
-async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
-  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],ring=unit.querySelector('.rlb-ring');
-  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);const R=bhRun(u,p,to,run,face);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
-  await rlbDelay((R.time-Math.min(.1,early))*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);A.way={p:to,q:to,t0:0,ms:1};A.want=face;
-  const home=async()=>{await rlbDelay(after*1000);if(!F.down(uid)){const b=bhRun(u,to,p);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
+// live: a skill with its own 3D effects (fxLive): he runs on into the blow without slowing down, and goes home when his move is over
+async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null,live=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
+  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
+  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);const R=bhRun(u,p,from,run,face,!!live);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  await rlbDelay((R.time-Math.min(.1,early))*1000);let L=null;if(live){A.want=face;L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
+  const home=async()=>{await(L?Promise.race([L.end,rlbDelay(4000)]):rlbDelay(after*1000));if(!F.down(uid)){const b=bhRun(u,to,p);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
 
-/* ---------- Nyx: renbattle/nyx.html and renbattle/nyx-fx3d.js ---------- */
+/* ---------- skills whose effects are real 3D things (renbattle/live-fx.js and renbattle/fx/) ----------
+   old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
+const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
+  const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));
+  if(S.at&&!foes.length)return old(u,e,st,after);
+  if(S.team)team.push(...rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>x.uid));
+  if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,live:{run:S.run,start:()=>F.live(uid,k,foes,team)}});if(!R)return false;R.home();return true}
+  const L=F.live(uid,k,foes,team);if(!L)return old(u,e,st,after);rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
+const fxLives=l=>l.map((f,k)=>fxLive(k,f));
+
+/* ---------- Nyx: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */
 // moths of light that flutter away from p, each on its own winding way
 function nyxMoths(p,n,m,{out=1.1,up=.9,life=1.1,size=.2,delay=0}={}){for(let i=0;i<n;i++){const a=vR(0,6.283),v=vR(.4,1)*out*m,w=vR(5,9),ph=vR(0,6),s=vR(.7,1.3)*size*m,b=vR(0,1);fxAdd(life*vR(.7,1.2),delay+i*.02,(c,u,dt,t)=>{
   const e=1-Math.pow(1-u,1.6),x=p.x+Math.cos(a)*v*e+Math.sin(t*w+ph)*.09*m,y=p.y+Math.sin(a)*v*.6*e-up*m*e*vR(.99,1.01)+Math.cos(t*w*1.3+ph)*.05*m;fxPic(c,'moth',x,y,s,{k:(t*3.2+b)%1,r:.5*Math.sin(t*w+ph),a:Math.min(1,u*8)*Math.min(1,(1-u)*2.5)})})}}
@@ -163,7 +174,7 @@ async function nyxNightfall(u,e,st,after){const T=e.t.map(t=>({uid:t,...fxSpot(t
       nyxSeal(q.x,q.y,q.h*1.2,sealed?1.8:1.2,true);nyxCut(q.x,q.mid,q.h*1.1,{tilt:.3,life:.4,flip:d<0});nyxMoths({x:q.x,y:q.mid},5,q.m);rlbShake(false)}
     if(passed.size===T.length)res(true)}))}
 
-/* ---------- Kai: renbattle/kai.html and kai-fx3d.js ---------- */
+/* ---------- Kai: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */
 const KAI_DROPS=[0,1,2,3].map(i=>'drop#'+i);
 const kaiDrops=(p,n,m,floor)=>fxBits(KAI_DROPS,p,n,m,{spin:0,g:8,floor});
 const kaiSplash=(p,h,m,n)=>{fx3('splash',p,h*m*.86,{life:.85,d:Math.random()<.5?-1:1});kaiDrops({x:p.x,y:p.y-.5*h*m},n,m,p.y+4)};
@@ -203,7 +214,7 @@ async function kaiCurrent(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),lead=.
     for(let t=.3;t<dur-.4;t+=.2)fxLater(D+t,()=>{const w=vR(0,6.283);fxBit(rlRand(KAI_DROPS),{x:q.x+Math.cos(w)*.5*m,y:q.y-vR(.2,1)*m},vR(.05,.09)*m,{vx:Math.cos(w)*.5*m,vy:-1.1*m,m,g:5,life:.6,floor:q.y+.1*m})})});
   await rlbDelay(550);return true}
 
-/* ---------- Crag: renbattle/crag.html and crag-fx3d.js ---------- */
+/* ---------- Crag: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */
 const CRAG_ROCK=[0,1,2,3].map(i=>'rock#'+i),CRAG_SHARD=[0,1,2,3].map(i=>'shard#'+i);
 // a cluster of crystal that shoots up at p, h high, stands, and is gone (it shatters)
 const cragGem=(p,h,{life=1.2,delay=0,floor=false,d=1,r=0,onUp,n='crystal'}={})=>{let up=false;fxAdd(life,delay,(c,u,dt,t)=>{const k=fxBack(Math.min(1,t/.15)),e=Math.min(1,(life-t)/.1);if(!up&&t>.13){up=true;fxGlow('ember',{x:p.x,y:p.y-h*.4},h*1.3,.3);if(onUp)onUp()}fx3Draw(c,n,0,p,h/1.24*(.5+.5*k),{d,r,tall:Math.max(.03,k),a:e})},null,floor)};
@@ -234,7 +245,7 @@ async function cragBulwark(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxD
     fxLater(i*.12+dur-.4,()=>{fxCloud('crag-dust',p,.8*m);cragRocks({x:p.x,y:p.y-.3*m},[3,4,6][st],m,{size:[.08,.14],out:[.8,1.8],up:[1.5,2.5]})})});
   await rlbDelay(500);return true}
 
-/* ---------- Fern: renbattle/fern.html and fern-fx3d.js ---------- */
+/* ---------- Fern: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */
 // a vine out of the ground that holds for a while and sinks back
 function fernVine(p,h,{life=.7,delay=0,tilt=0,hold=.35,flip=false,floor=false}={}){fxAdd(life,delay,(c,u)=>{const g=u<.35?fxEase(u/.35):u<.35+hold?1:1-fxEase((u-.35-hold)/(.65-hold));
   fx3Draw(c,'vine',Math.min(.999,g),{x:p.x,y:p.y+.02*h},h/1.3,{r:tilt*(flip?-1:1),d:flip?-1:1,a:Math.min(1,u*8)*Math.min(1,(1-u)*10)})},null,floor);
@@ -266,7 +277,7 @@ async function fernBloom(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),lead=.7
     for(let j=0;j<8+2*st;j++){const x=q.x+vR(-.4,.4)*m,y=q.y-vR(.2,.9)*m,v=vR(.5,1)*m,z=vR(.12,.2)*m;fxAdd(vR(.7,1.1),D+.25+vR(0,.5),(c,k,dt,t)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.gold,x,y-v*t,z,{a:Math.sin(Math.PI*k)})})}});
   await rlbDelay(600);return true}
 
-/* ---------- Arlo: renbattle/arlo.html and arlo-fx3d.js ---------- */
+/* ---------- Arlo: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */
 const ARLO_SHARD=[0,1,2,3].map(i=>'shard-ice#'+i),arloShards=(p,n,m,size=.14)=>fxBits(ARLO_SHARD,p,n,m,{out:[.5,1.6],up:[1.2,2.6],size:[size*.8,size*1.2],life:[.5,.65],g:7});
 // ice that bursts up, stands, and shatters
 function arloIce(p,h,m,{delay=0,hold=.55,flip=false,tilt=0,floor=false}={}){const up=.32;let broke=false;fxAdd(up+hold+.18,delay,(c,u,dt,t)=>{const g=Math.min(1,t/up),k=t>up+hold?Math.max(0,1-(t-up-hold)/.18):1;
@@ -297,7 +308,7 @@ async function arloWard(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),lead=.35
     for(let k=0;k<n;k++){const a=k/n*6.283+.3;arloIce({x:q.x+Math.cos(a)*r*.85,y:q.y+Math.sin(a)*r*.85*FX_FLAT},.3*m,m,{delay:D+.3+k*.04,hold:1.2,flip:k%2===1,floor:Math.sin(a)<0})}});
   fxGlow('ice',{x:T[0].x,y:T[0].mid},1.6*T[0].m,.4);await rlbDelay(600);return true}
 
-/* ---------- Digby: renbattle/digby.html and digby-fx3d.js ---------- */
+/* ---------- Digby: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */
 const DIG_CLOD=[0,1,2,3].map(i=>'clod#'+i);
 const digBurst=(p,h,{delay=0,life=.6,d=1,ay=.94}={})=>fx3('burst',{x:p.x,y:p.y+h*(.94-ay)},h/1.42,{life:life*1.35,delay,d});
 const digChunks=(p,n,m,size,floor,o)=>fxBits(DIG_CLOD,p,n,m,{out:[.4,1.7],up:[1.8,3.2],size:[size*.8,size*1.2],life:[.6,.75],spin:8,floor,...o});
@@ -781,8 +792,8 @@ async function solRain(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.get
 // warm light runs up her
 function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){const a=i*2.4,r=(.34+.12*(i%3)/2)*m;solAdd(.85,i*.022,(c,u)=>{const w=a+u*3;fxPic(c,FX_DOT[i%3?'fire':'gold'],s.x+Math.cos(w)*r*(1-u*.4),s.y-1.35*u*m+Math.sin(w)*r*FX_FLAT,(i%3?.2:.26)*m*Math.sin(Math.PI*Math.min(1,u*.9+.1)))})}}
 
-const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:[kaiThrust,kaiWave,kaiCurrent],ram:[cragSeismic,cragCrystal,cragBulwark],moth:[nyxDash,nyxVolley,nyxNightfall],tree:[fernSnare,fernSeeds,fernBloom],
-  ice:[arloCleave,arloLances,arloWard],mole:[digJab,digToss,digBurrow],bell:[chimeSound,chimeShards,chimeBurst],thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
+const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
+  ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too

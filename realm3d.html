@@ -61,25 +61,26 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230156';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230156';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230156';
-import {makeRooms} from './realm-rooms.js?v=202612230156';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230156';
-import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612230156';
-import {foeSkin} from './realm-foeskin.js?v=202612230156';
-import {makeMaze} from './realm-maze.js?v=202612230156';
-import {makeMap} from './realm-map.js?v=202612230156';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230156';
-import {makeMood} from './realm-mood.js?v=202612230156';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230156';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230156';
-import {makeRide} from './realm-ride.js?v=202612230156';
-import {makeRace} from './realm-racing.js?v=202612230156';
-import {makeFolk} from './realm-folk.js?v=202612230156';
-import {makeFriends} from './realm-friends.js?v=202612230156';
-import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230156';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230156';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230204';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230204';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230204';
+import {makeRooms} from './realm-rooms.js?v=202612230204';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230204';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612230204';
+import {foeSkin} from './realm-foeskin.js?v=202612230204';
+import {makeMaze} from './realm-maze.js?v=202612230204';
+import {makeMap} from './realm-map.js?v=202612230204';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230204';
+import {makeMood} from './realm-mood.js?v=202612230204';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230204';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230204';
+import {makeRide} from './realm-ride.js?v=202612230204';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230204';
+import {makeRace} from './realm-racing.js?v=202612230204';
+import {makeFolk} from './realm-folk.js?v=202612230204';
+import {makeFriends} from './realm-friends.js?v=202612230204';
+import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230204';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230204';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -373,20 +374,23 @@ function lost(g,h){const m=new THREE.Mesh(new THREE.SphereGeometry(h*.2,16,12),L
 const MODELS={};
 for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
-// Crag's idle clip stands turned away; turn him back while it plays (same angle as in the arena)
-const IDLE_YAW={crag:Math.PI/4};
 // the arena models are built to one scale (a stage 1 champion is about 1.2 tall), so later stages stand taller
 const MODEL_H=1.2;
-/* Champions built in Tripo (chibi art: Chime). Their files differ from the Meshy ones, so each gets a few settings:
+/* Champions built in Tripo . Their files differ from the Meshy ones, so each gets a few settings:
    - the model faces +X, so it is turned a quarter turn (yaw);
    - every stage comes out about 1 tall, so it is sized to MODEL_H times its stage growth (grow);
-   - clips are [own idle, walk, run] in that order (names);
-   - the bell (or other weapon) is tied to the hand bone alone so it can't flap with the fingers (solid);
-   - the arms keep the pose from the concept art while walking (hold: right arm, left arm), as in the arena;
-   - stage 3's extra left finger is tucked inside the fist (tuck);
-   - the own idle is slowed (idleSlow) and softened (idleCalm), as approved in the arena.
+   - names: his clips, in the order they have in the file; ready: they are used just as they are.
+     A bare Tripo rig (no ready) can still ask for solid, hold, tuck, idleSlow and idleCalm, see below.
    Their files use meshopt compression, so the decoder is loaded the first time one is needed. */
-const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'],solid:'R',hold:[.9,.6],tuck:{3:['L_Pinky1','L_Pinky2','L_Pinky3']},idleSlow:.6,idleCalm:.45},
+const TRIPO={
+  // the seven rebuilt champions (renbattle/rebuilt3d.js): ready clips too. Kai's trident stands taller than he does, so his box is scaled up
+  kai:{yaw:-Math.PI/2,grow:[1.13,1.19,1.13],names:['pose','run','walk','thrust','wave','ward','hit','down'],ready:1},
+  fern:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','snare','seeds','bloom','hit','down'],ready:1},
+  crag:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','quake','crystal','wall','hit','down'],ready:1},
+  nyx:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','dash','volley','night','hit','down'],ready:1},
+  arlo:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','cleave','lances','ward','hit','down'],ready:1},
+  digby:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','jab','toss','burrow','hit','down'],ready:1},
+  chime:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','wave','shards','burst','hit','down'],ready:1},
   // Brontos: his clips were recorded from his arena, so they are ready to use too. grow: his real heights, crown included
   brontos:{yaw:-Math.PI/2,grow:[1,1.005,1.106],names:['pose','walk','run'],ready:1,pace:[.95,.37]},
   // Ren: every move was written for her in code, so her clips are ready to use too
@@ -414,6 +418,7 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
   owl:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','storm','cyclone','hit','down','sleep'],ready:1,pace:[1,.21]},
   imp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','firebolt','snatch','hit','down'],ready:1,pace:[2.27,.294]},
   leviathan:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','bite','dive','under','rise','hit','down'],ready:1,pace:[1,.6]},
+  frostfang:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','claw','breath','avalanche','hit','down'],ready:1,pace:[1.87,.413]},
   crab:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pinch','shell','hit','down'],ready:1,pace:[2.34,.523]},
   inkling:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','spit','blot','hit','down'],ready:1,pace:[2.42,.549]},
   papergolem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','shuffle','hit','down'],ready:1,pace:[1.73,.485]},
@@ -423,7 +428,7 @@ const TRIPO={chime:{yaw:-Math.PI/2,grow:[1,1.06,1.12],names:['pose','walk','run'
 // size: 1 stands 1.6 tall. walk, chase: his speeds. His colors per region are in realm-foeskin.js
 const ENEMY={golem:{file:'golem',size:1.2,walk:.9,chase:3.1},slime:{file:'slime',size:.85,walk:1,chase:3.2},wolf:{file:'wolf',size:1,walk:1.1,chase:3.6},
  drake:{file:'drake',size:1.1,walk:.8,chase:3.3},specter:{file:'specter',size:1.1,walk:1,chase:3.4},wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45},
- owl:{file:'owl',size:.95,walk:1.7,chase:3.6},imp:{file:'imp',size:1,walk:.6,chase:3.4},leviathan:{file:'leviathan',size:1.25,walk:.8,chase:3.2},crab:{file:'crab',size:.75,walk:.6,chase:3},inkling:{file:'inkling',size:1,walk:.6,chase:3.1},papergolem:{file:'papergolem',size:1.2,walk:.75,chase:3.1},
+ owl:{file:'owl',size:.95,walk:1.7,chase:3.6},imp:{file:'imp',size:1,walk:.6,chase:3.4},leviathan:{file:'leviathan',size:1.25,walk:.8,chase:3.2},frostfang:{file:'frostfang',size:1.38,walk:.6,chase:3},crab:{file:'crab',size:.75,walk:.6,chase:3},inkling:{file:'inkling',size:1,walk:.6,chase:3.1},papergolem:{file:'papergolem',size:1.2,walk:.75,chase:3.1},
  // the treant only lives in Greenhollow (Thornback the Elder is one too), so he keeps the bark and moss in his file
  treant:{file:'treant',size:1.3,walk:.75,chase:3}};
 let MESHOPT=null;
@@ -468,13 +473,13 @@ function attachModel(g,k,height,dress){
     if(T&&T.flame)import('./renbattle/wick-flame.js').then(f=>f.addFlame(o,T.flame)).catch(()=>{});
     const piv=new THREE.Group();piv.add(o);g.add(piv);
     const mx=new THREE.AnimationMixer(o),A={};gl.animations.forEach(c=>A[c.name]=mx.clipAction(c));
-    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:IDLE_YAW[k.split('-')[0]]||0,off:0,pace:T&&T.pace||[.6,.2]};
+    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:0,off:0,pace:T&&T.pace||[.6,.2]};
     if(T&&T.hold){const M=g.userData.model;M.rest=[];o.traverse(b=>{if(!b.isBone)return;const m=/^(L|R)_(Clavicle|Upperarm|Forearm|Hand)$/.exec(b.name);if(m)M.rest.push([b,b.quaternion.clone(),m[1]==='R'?T.hold[0]:T.hold[1]])});
       if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230156').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230204').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -494,8 +499,8 @@ function prop(name,cb){let c=PROPS[name];
         if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);parts[o.name||name]=geo;parts.map=o.material.map});
       c.parts=parts;c.done=true;c.cbs.forEach(f=>f(parts));c.cbs=[];ok()},undefined,()=>{c.done=true;c.cbs.forEach(f=>f(null));c.cbs=[];ok()})))}
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
-const propMats={},SOLID=new Set(['bench','campfire']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
-function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:NEAR_ALL))}
+const propMats={},SOLID=new Set(['bench','bench-forge','bench-water','campfire']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
+function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow},...name==='bench-forge'&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:.4}}),/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:NEAR_ALL))}
 // a model that is already in metres, front to +z: a group that fills as soon as the file is there
 function piece(name,tint){const g=new THREE.Group();prop(name,m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),propMat(name,m,tint));q.castShadow=q.receiveShadow=true;g.add(q)});return g}
 /* The houses: styles, places and rooms are in realm-village.js. */
@@ -1091,10 +1096,9 @@ function step(dt,now){
     const M=U.model;
     if(M){// 3D leader: face the way it moves; stand / walk / run by speed, with a gap so it never flickers
       M.yaw=me.yaw||0;me.g.position.set(me.x,y+me.jy,me.z);
-      const g=me.gait||'pose';let ng=g;if((me.gaitT||0)<now){if(g==='pose'&&spd>1.2)ng='walk';else if(g==='walk'&&spd<.5)ng='pose';else if(g==='walk'&&spd>2.6)ng='run';else if(g==='run'&&spd<2)ng='walk'}
-      if(ride.up>.3)ng='pose';if(ng!==g){me.gait=ng;me.gaitT=now+300}
-      // his run covers 1.81 of his height a second at full stride and his walk .58; past that the steps quicken only a little
-      modelAnim(M,me.gait||'pose',me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.2):1);modelTurn(M,dt);
+      const g=me.gait||'idle';let ng=g;if((me.gaitT||0)<now)ng=gaitOf(g,spd,M.A);
+      if(ride.up>.3)ng='idle';if(ng!==g){me.gait=ng;me.gaitT=now+250}
+      const ga=M.A[ng];if(M.cur!==ga)M.cur=gaitTo(M.cur,ga,.25);ga.timeScale=gaitRate(ng,spd);modelTurn(M,dt);
       airOff(M);gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)airPose(M,dt);ride.step(dt);emoStep(M,dt,spd>.5||me.jy>0||ride.up>.05);
     }else{// the model is still on its way: what stands there hops as it walks
       me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04)+me.jy,me.z)}
@@ -1182,7 +1186,7 @@ function frame(now){
   if(!visible){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=true})}mood.plain();map.frame(dt,now,down);pace.rest(now);return}mapped=false;
-  step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run');
+  step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
   pace.shadows();renderer.render(scene,camera);pace.count(now);
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}

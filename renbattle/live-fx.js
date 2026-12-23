@@ -1,0 +1,97 @@
+/* Skill effects that are real 3D things in the battle's 3D place (realm-arena3d.js): roots, rocks, ice, water, a moon.
+   They were made for the champions' arena pages and run here as they are: a cast gives them the same measures as a page has. One metre is
+   a page's metre, x runs from the caster toward the other team, y is up, z is to his right, and the floor is at y 0.
+   Each champion's effects are in renbattle/fx/<name>.js: SKILLS says when what happens, and the default export makes the effects of one cast.
+   realm-arenafx.js (fxLive) starts a cast; step() moves all of them on, right before the picture is drawn. */
+import * as THREE from '../three.module.min.js';
+// at: a place, or a function that gives it (for what follows a hand)
+export const T=THREE,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rnd=(a=1)=>(Math.random()-.5)*a,EO=k=>1-(1-k)**3,clamp=THREE.MathUtils.clamp,sstep=THREE.MathUtils.smoothstep,at=p=>typeof p==='function'?p():p;
+export const canvasTex=(n,fn)=>{const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
+// a soft round light
+export const dot=st=>canvasTex(64,x=>{const g=x.createRadialGradient(32,32,0,32,32,32);st.forEach(([o,c])=>g.addColorStop(o,c));x.fillStyle=g;x.fillRect(0,0,64,64)});
+export const sprite=(map,addv=true)=>new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,blending:addv?THREE.AdditiveBlending:THREE.NormalBlending}));
+export const PLANE=new THREE.PlaneGeometry(1,1),FLOOR=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+// a material for something that lies flat on the floor. The floors of the lands are a little uneven, so it is painted onto them, under the fighters
+export const onFloor=m=>{m.transparent=false;m.depthTest=m.depthWrite=false;m.userData.floor=true;if(m.blending===THREE.NormalBlending){m.blending=THREE.CustomBlending;m.blendSrc=THREE.SrcAlphaFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor}return m};
+const GLOW=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]),STAR=dot([[0,'rgba(255,250,255,1)'],[.3,'rgba(196,170,255,.85)'],[1,'rgba(110,70,230,0)']]);
+
+const mods={},asked={},casts=new Set();
+// get a champion's effects on the way, long before they are needed
+export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
+export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
+// F: the caster's figure (anyone may be asked for: monsters and the other champions have no effects here), k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
+export function cast(F,k,foes,team){const M=mods[F.ch];if(!M)return null;
+  const S=M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
+  // the measures of the page: his own spot is (HOME, 0, HOMEZ)
+  const s=A.side?-1:1,g=new THREE.Group(),inv=new THREE.Matrix4(),items=[],X=(x,z)=>[-s*z/M_,s*x/M_];
+  g.position.y=BH.floor;g.rotation.y=s*Math.PI/2;g.scale.setScalar(M_);g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert();
+  const[HOME,HOMEZ]=X(A.x,A.z),live=()=>api.clip===S.clip&&(!F.dead||S.clip==='down');
+  // someone the skill is for: at(y) is a place on him, y as on a training dummy of the pages (1.4 high), w: how much wider than one he is, me: he is the caster
+  const who=Q=>{const B=BH_AZ[Q.unit.id.slice(4)],b=Q.box,h=(Q.unitH||3.9)/M_,r=(b.max.x-b.min.x+b.max.z-b.min.z)/4*h/Q.h;
+    return{h,w:clamp(r,.28,.8)-.28,me:Q===F,at(y=.85){const p=Q.see?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
+  const FOES=foes.map(who),MATES=(team.length?team:[F]).map(who),bone=(n,x=0,y=0,z=0)=>V(x,y,z).applyMatrix4(api.root.getObjectByName(n).matrixWorld).applyMatrix4(inv),G=api.grip;
+  const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=[].concat(m.material||[])[0];if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
+  const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone('R_Hand',...v);
+  let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);
+  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,add,bone,hand,tipDir,stage:F.stage,
+    later:(t,f)=>add(new THREE.Object3D(),q=>q.t<t||(f(),false)),TG:()=>FOES[0]||MATES[0],
+    // which way someone is from where he stands now
+    way(Q){const p=F.see.p,[x,z]=X(p.x,p.z);return Q.at(0).setY(0).sub(V(x,0,z)).normalize()},
+    tipAt:(b=0)=>hand(G.tip).addScaledVector(tipDir(),b),butt:()=>hand(G.butt),lpalm:(v=G.palm)=>bone('L_Hand',...v),sideTip:i=>hand(G.side[i]),
+    // is his move `c` still going on, and how far is it
+    on:c=>c===S.clip&&live(),time:()=>live()?api.time():99,
+    // the blow lands: from the `land`th on, the battle goes on (numbers, flinching)
+    hitFoe(){if(++n>=(S.land||1))ok()},
+    shake(p){if(p>=.1)rlbShake(true);else if(p>=.045)rlbShake(false)},
+    halo(p,size=1,life=.3,col=M.glow){const o=sprite(GLOW);o.material.color.set(col);add(o,f=>{const u=f.t/life;o.position.copy(at(p));o.scale.setScalar(size*(.5+.7*u));o.material.opacity=(1-u)**1.4;return u<1})},
+    // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
+    show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
+    // night falls over the place for a while, and stars come out
+    night(dur){const bg=document.querySelector('#rlb-cam .rlb-bg');if(!bg)return;const d=document.createElement('div');d.className='rlb-night';bg.after(d);
+      const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
+      const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const o=new THREE.Points(q,new THREE.PointsMaterial({map:STAR,size:.34*M_,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
+      C.night=d;add(o,f=>{const k=sstep(f.t,0,.45)*(1-sstep(f.t,dur-.55,dur));d.style.opacity=.8*k;o.material.opacity=k;if(f.t<dur)return true;d.remove();return false})}};
+  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,started:0,fired:0,night:null,
+    tick(dt){if(!this.closed){const on=live();if(on)this.started=1;if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
+        if(this.started&&!on||F.dead&&S.clip!=='down'){this.closed=1;F.gone=false;ok();over()}}
+      if(fx.tick)fx.tick(dt)}};
+  if(fx.onUse)fx.onUse(S.clip);casts.add(C);return C}
+const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
+function close(C,scene){casts.delete(C);C.F.gone=false;C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+/* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
+   that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
+   taken out of every layer, so only the packs are seen. */
+const packs=new Map(),PACK=new THREE.Group(),QUAD=new THREE.PlaneGeometry(1,1);
+PACK.name='packs';
+const LIGHT_V=`#include <project_vertex>
+  {vec2 q=position.xy*iS.xy;float c=cos(iS.z),s=sin(iS.z);mvPosition=viewMatrix*vec4(iP,1.);mvPosition.xy+=vec2(c*q.x-s*q.y,s*q.x+c*q.y);gl_Position=projectionMatrix*mvPosition;vC=iC;}`;
+function lights(m,n){const g=new THREE.InstancedBufferGeometry().copy(QUAD);   // its own copy: throwing a pack away frees what it holds
+  
+  for(const[k,q]of[['iP',3],['iS',3],['iC',4]])g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(n*q),q).setUsage(THREE.DynamicDrawUsage));
+  const M=new THREE.MeshBasicMaterial({map:m.map,transparent:true,depthWrite:false,depthTest:m.depthTest,blending:m.blending,toneMapped:m.toneMapped});
+  M.onBeforeCompile=c=>{c.vertexShader='attribute vec3 iP,iS;attribute vec4 iC;varying vec4 vC;\n'+c.vertexShader.replace('#include <project_vertex>',LIGHT_V);
+    c.fragmentShader='varying vec4 vC;\n'+c.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor*=vC;')};
+  M.customProgramCacheKey=()=>'lights';return new THREE.Mesh(g,M)}
+const room=n=>Math.max(16,2**Math.ceil(Math.log2(n)));
+function pack(scene){const L=new Map(),put=(k,o)=>{const l=L.get(k);l?l.push(o):L.set(k,[o])};
+  for(const C of casts){C.g.updateMatrixWorld(true);C.g.traverseVisible(o=>{const m=o.material;if(!m)return;
+    if(o.isSprite){if(m.map){put('s'+m.map.id+'_'+m.blending+'_'+m.depthTest+'_'+o.renderOrder,o);o.layers.mask=0}return}
+    const a=[].concat(m);if(o.isMesh&&!o.isSkinnedMesh&&o.geometry.id<=C.last&&a.every(q=>q.id<=C.lastM)&&!a[0].isShaderMaterial&&!a[0].userData.floor){put('m'+o.geometry.id+'_'+a.map(q=>q.id).join('_')+'_'+o.renderOrder+o.castShadow+o.receiveShadow,o);o.layers.mask=0}})}
+  if(PACK.parent!==scene)scene.add(PACK);
+  for(const[k,P]of packs)if(!L.has(k))P.o.visible=false;
+  for(const[k,l]of L){let P=packs.get(k);const f=l[0],sp=f.isSprite;
+    if(!P||P.n<l.length){if(P)toss(P);const n=room(l.length);P={n,o:sp?lights(f.material,n):new THREE.InstancedMesh(f.geometry,f.material,n),sp};P.o.frustumCulled=false;P.o.renderOrder=f.renderOrder+(sp&&f.material.blending===THREE.AdditiveBlending?.001:0);
+      if(!sp){P.o.castShadow=f.castShadow;P.o.receiveShadow=f.receiveShadow}packs.set(k,P);PACK.add(P.o)}
+    P.o.visible=true;
+    if(sp){const g=P.o.geometry,{iP,iS,iC}=g.attributes;l.forEach((o,i)=>{const e=o.matrixWorld.elements,m=o.material;iP.setXYZ(i,e[12],e[13],e[14]);iS.setXYZ(i,Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),m.rotation);iC.setXYZW(i,m.color.r,m.color.g,m.color.b,m.opacity)});
+      g.instanceCount=l.length;iP.needsUpdate=iS.needsUpdate=iC.needsUpdate=true}
+    else{l.forEach((o,i)=>P.o.setMatrixAt(i,o.matrixWorld));P.o.count=l.length;P.o.instanceMatrix.needsUpdate=true}}}
+function toss(P){PACK.remove(P.o);if(P.sp){P.o.geometry.dispose();P.o.material.dispose()}else P.o.dispose()}
+// one step of everything that flies. dt: seconds, already at the speed of the battle
+export function step(scene,dt){for(const C of casts){if(!C.F.unit.isConnected){close(C,scene);continue}if(C.g.parent!==scene)scene.add(C.g);
+    try{C.tick(dt);for(let i=C.items.length-1;i>=0;i--){const f=C.items[i];f.t+=dt;if(!f.on)f.on=f.o.visible=true;if(f.upd(f,dt)===false){free(C,f.o);C.items.splice(i,1)}}}
+    catch(e){console.warn('skill effect',C.F.ch,C.skill.clip,e);close(C,scene);continue}
+    if(C.closed&&!C.items.length)close(C,scene)}
+  if(casts.size||PACK.children.some(o=>o.visible))pack(scene)}
+export const clear=scene=>{for(const C of casts)close(C,scene)};
+export const count=()=>casts.size;
