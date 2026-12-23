@@ -15,7 +15,7 @@ for(const[k,who]of Object.entries({
   fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab m:arbiter',
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
-   by id), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, and 0 keeps
+   by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, and 0 keeps
    the made sound. at: the second in the file that meets the blow,
    for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
@@ -27,9 +27,11 @@ const RL_SFX_FILE={
   'shot:bolt':{f:'lightning-bolt',g:.8},
   'shot:ice':{f:'ice-burst',at:.1,g:.8},
   'shot:water':{f:'water-burst',at:.15,g:.8},
+  'charge:turtle.2':{f:'whirlpool',at:1.57,g:.8},   // while Kai spins
+  'shot:phx.1':{f:'arrow-shot',at:.18,g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
-const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];
+const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who+'.'+o.sk,n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];
 const RL_SFX_GAIN=1.6;   // everything together, with the slider all the way up
 
 function makeBattleSound(ctx,rand=Math.random){
@@ -130,7 +132,7 @@ function makeBattleSound(ctx,rand=Math.random){
 const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null};
 // fetches the recordings this battle can need: the ones for everybody, and those of the champions and magic on the field
 function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B||RLBS.of===b)return;RLBS.of=b;const all=b.B.all(),has=new Set(all.flatMap(u=>[u.id,rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
-  for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q)continue;const w=k.split(':')[1];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
+  for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q)continue;const w=(k.split(':')[1]||'').split('.')[0];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
     fetch('audio/sfx/'+q.f+'.mp3?'+ver).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>s.ctx.decodeAudioData(a)).then(d=>{s.buf[q.f]=d}).catch(()=>{RLBS.got[q.f]=0})}}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
 function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return null;
@@ -150,18 +152,18 @@ function rlSfxPan(uid){const p=typeof rlbPt==='function'&&rlbPt(uid);return p&&V
 const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
   // someone who ran up to the enemy swings; everyone else casts from where they stand
-  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1')return rlSfx('swing',{len:l,pan,who:u.id});
-  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,len:l,pan,g:foe?1:.7});if(foe)rlSfx('shot',{kind,who:u.id,pan,g:.8},l)}
+  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1')return rlSfx('swing',{len:l,pan,who:u.id,sk:k+1});
+  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe)rlSfx('shot',{kind,who:u.id,sk:k+1,pan,g:.8},l)}
 const SFX_FX={shield:'shield',bulwark:'shield',guard:'shield',ward:'shield',rime:'shield',stun:'stun',daze:'stun',drowsy:'stun',taunt:'debuff'};
 const SFX_EV={heal:'heal',revive:'revive',reborn:'revive',held:'shield',ready:'ready',counter:'buff',again:'buff',skip:'stun',doze:'stun',miss:'miss',lost:'miss',resist:'block',guarded:'block',cleanse:'buff',strip:'debuff',rope:'debuff',bound:'debuff',tempo:'buff',wave:'wave'};
 const SFX_BURST={toxic:'dark',rift:'light',zap:'bolt',frozen:'ice',det:'fire',iced:'ice'};
 function rlSfxEvent(e,B){const pan=e.u?rlSfxPan(e.u):0;
-  if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],foe=s.tg==='e1'||s.tg==='eA';RLBS.el=foe&&s.m>0?rlSfxKind(u):null;RLBS.who=u.id;RLBS.melee=foe&&s.tg==='e1'&&e.s===0&&rlbMelee(u,e.s);
+  if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],foe=s.tg==='e1'||s.tg==='eA';RLBS.el=foe&&s.m>0?rlSfxKind(u):null;RLBS.who=u.id;RLBS.sk=e.s+1;RLBS.melee=foe&&s.tg==='e1'&&e.s===0&&rlbMelee(u,e.s);
     if(e.s===2&&!STILL)rlSfx('big',{g:u.side?.8:1});
     // a fighter without a 3D figure on the field, or a battle without movement: nothing will call rlSfxMove
-    if(STILL||!window.RlFig3d||!RlFig3d.has(e.u))rlSfx(RLBS.melee?'swing':'shot',{kind:rlSfxKind(u),who:u.id,pan,len:.2,g:.8},e.s===2&&!STILL?.38/vSp():0);return}
+    if(STILL||!window.RlFig3d||!RlFig3d.has(e.u))rlSfx(RLBS.melee?'swing':'shot',{kind:rlSfxKind(u),who:u.id,sk:e.s+1,pan,len:.2,g:.8},e.s===2&&!STILL?.38/vSp():0);return}
   if(e.k==='hit'){if(e.dot){const u=B.find(e.u);return rlSfx('dot',{kind:u&&u.fx.some(f=>f.k==='poison')?'leaf':'fire',pan})}
-    return rlSfx('hit',{kind:RLBS.el,who:RLBS.who,crit:e.crit,weak:e.adv<0,pan,g:RLBS.melee?1:.9})}
+    return rlSfx('hit',{kind:RLBS.el,who:RLBS.who,sk:RLBS.sk,crit:e.crit,weak:e.adv<0,pan,g:RLBS.melee?1:.9})}
   if(e.k==='fx'){if(e.f==='windup')return rlSfx('warn',{pan});if(e.f==='freeze')return rlSfx('hit',{kind:'ice',weak:1,pan,g:.7});return rlSfx(SFX_FX[e.f]||(RL_FX[e.f]&&RL_FX[e.f].buff?'buff':'debuff'),{pan})}
   if(e.k==='atb')return rlSfx(e.v>0?'buff':'debuff',{pan,g:.7});
   if(e.k==='die'){const u=B.find(e.u);return rlSfx('die',{pan,own:u&&!u.side})}
