@@ -6,13 +6,13 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612230344';
-import {FORGE} from './realm-mazeforge.js?v=202612230344';
-import {GROTTO} from './realm-mazetide.js?v=202612230344';
-import {VAULT} from './realm-mazevault.js?v=202612230344';
-import {NIGHT} from './realm-mazenight.js?v=202612230344';
-import {GLACIER} from './realm-mazefrost.js?v=202612230344';
-import {WING} from './realm-mazewing.js?v=202612230344';
+import {GALE} from './realm-mazegale.js?v=202612230403';
+import {FORGE} from './realm-mazeforge.js?v=202612230403';
+import {GROTTO} from './realm-mazetide.js?v=202612230403';
+import {VAULT} from './realm-mazevault.js?v=202612230403';
+import {NIGHT} from './realm-mazenight.js?v=202612230403';
+import {GLACIER} from './realm-mazefrost.js?v=202612230403';
+import {WING} from './realm-mazewing.js?v=202612230403';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -67,7 +67,10 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   const even=(R,f,step,inward)=>{const S=[0];for(let i=1;i<=R.length;i++)S.push(S[i-1]+Math.hypot(R[i%R.length][0]-R[i-1][0],R[i%R.length][1]-R[i-1][1]));const len=S[R.length],n=Math.max(8,Math.round(len/step)),o=[];
     for(let k=0,i=0;k<n;k++){const s=k*len/n;while(S[i+1]<s)i++;const a=R[i],b=R[(i+1)%R.length],t=(s-S[i])/(S[i+1]-S[i]||1),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,g=slope(f,x,z);o.push([x,z,g[0]*inward,g[1]*inward,s])}o.len=len;o.flip=inward<0;return o};
   // a strip of rows along a ring. rows: [how far into the wall, height, normal out, normal up, shade]. uv: world units per 1 of uv; size: where the picture repeats
-  const sweep=(L,Q,rows,uv,size)=>{const n=Q.length,k=Math.max(1,Math.round(Q.len/size/uv))*size/Q.len,b=L.p.length/3,R=rows.length;for(let i=0;i<=n;i++){const[x,z,gx,gz,s]=Q[i%n],u=(i===n?Q.len:s)*k;for(const[d,y,no,nu,c]of rows)vert(L,x+gx*d,y,z+gz*d,-gx*no,nu,-gz*no,u,(y-d*.8)/uv,c)}
+  // f: the field the ring was taken from. Where outlines run into each other it rises more slowly, so a row goes on until it is as deep
+  // in the wall as it should be, and always meets the flat sheet on top
+  const sweep=(L,Q,rows,uv,size,f)=>{const deep=([x,z,gx,gz],d)=>{if(!f||d<=0)return d;const v=f(x,z);let m=d;for(let n=0;n<6;n++){const at=Math.abs(f(x+gx*m,z+gz*m)-v);if(at>d-.004)break;m=Math.min(d*2.5,m*Math.min(1.6,d/Math.max(.01,at)))}return m};
+    const n=Q.length,k=Math.max(1,Math.round(Q.len/size/uv))*size/Q.len,b=L.p.length/3,R=rows.length;for(let i=0;i<=n;i++){const[x,z,gx,gz,s]=Q[i%n],u=(i===n?Q.len:s)*k;for(const[d,y,no,nu,c]of rows){const m=deep(Q[i%n],d);vert(L,x+gx*m,y,z+gz*m,-gx*no,nu,-gz*no,u,(y-d*.8)/uv,c)}}
     for(let i=0;i<n;i++)for(let j=0;j<R-1;j++){const a=b+i*R+j,c=a+R;Q.flip?L.i.push(a,a+1,c,a+1,c+1,c):L.i.push(a,c,a+1,a+1,c,c+1)}};
   // the sides of a hole cut into the floor: f is above 0 in the hole. They lean out a little on the way down.
   const bank=(L,f,x0,z0,x1,z1)=>{for(const ring of grid((x,z)=>Math.max(f(x,z),floorAt(x,z)-.9),x0,z0,x1,z1,.4).rings(0)){const n=ring.length,k=L.p.length/3;let s=0;for(let i=0;i<=n;i++){const[x,z]=ring[i%n],[u,v]=ring[(i+1)%n],[p,q]=ring[(i+n-1)%n],nx=v-q,nz=-(u-p),l=Math.hypot(nx,nz)||1;
@@ -117,10 +120,10 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     // everything that follows the outline; made again when the false wall falls
     Z.raise=open=>{if(Z.shell){g.remove(Z.shell);Z.shell.traverse(q=>q.geometry&&q.geometry.dispose());Z.wallSolids.forEach(A.dropSolid)}const S=Z.shell=new THREE.Group();g.add(S);Z.wallSolids=[];Z.shellOpen=open;
       const f=floorAt=field(open),F=grid(f,B0x,B0z,B1x,B1z,.5),W=list(),L=list(),fl=list();
-      for(const ring of F.rings(0)){const Q=even(ring,f,.55,1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1);
+      for(const ring of F.rings(0)){const Q=even(ring,f,.55,1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f);
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
-      for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1)}
+      for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
       F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL-.2,.3,THICK-.05,.7,2.2);   // the second sheet closes gaps in sharp corners
       (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
