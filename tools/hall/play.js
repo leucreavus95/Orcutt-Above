@@ -19,9 +19,9 @@ else{await p.keyboard.press('KeyP');const z=await E(()=>HALL.G.me.z);await p.wai
   await p.keyboard.down('KeyD');await E(()=>dispatchEvent(new Event('blur')));await p.waitForTimeout(100);ok('leaving the window pauses and lets go of the keys',await p.isVisible('#paused')&&await E(()=>HALL.keys.size===0));await p.keyboard.up('KeyD');await p.click('#resume');
   const J=()=>E(()=>HALL.G.me.turn);const t0=await J();await p.keyboard.down('ArrowLeft');await until('arrow keys steer too',()=>HALL.INPUT.x===-1);await p.keyboard.up('ArrowLeft')}
 // falling: one heart, carried back, running again
-await E(()=>{clearInterval(pt);const i=Math.floor(HALL.G.me.z/3)+2;for(let k=i;k<i+4;k++)HALL.G.rows[k].c.fill(0)});await until('a fall costs a heart',()=>HALL.G.hp===2);await until('and puts you back',()=>HALL.G.me.float<=0&&HALL.G.me.h>-.3&&HALL.G.me.ground);
+await E(()=>{clearInterval(pt);HALL.G.hp=3;const i=Math.floor(HALL.G.me.z/3)+2;for(let k=i;k<i+4;k++)HALL.G.rows[k].c.fill(0)});await until('a fall costs a heart',()=>HALL.G.hp===2);await until('and puts you back',()=>HALL.G.me.float<=0&&HALL.G.me.h>-.3&&HALL.G.me.ground);
 await E(()=>{HALL.G.me.bubble=true;const i=Math.floor(HALL.G.me.z/3)+2;for(let k=i;k<i+4;k++)HALL.G.rows[k].c.fill(0)});await until('a bubble saves you',()=>!HALL.G.me.bubble);ok('without losing a heart',await E(()=>HALL.G.hp===2));
 await until('back again',()=>HALL.G.me.float<=0&&HALL.G.me.ground);await E(()=>{HALL.G.me.board=6;const i=Math.floor(HALL.G.me.z/3)+2;for(let k=i;k<i+4;k++)HALL.G.rows[k].c.fill(0);window.z0=(i+4)*3});await until('the skateboard rolls over a gap',()=>HALL.G.me.z>z0);ok('without a scratch',await E(()=>HALL.G.hp===2));
 await E(()=>{HALL.G.me.board=0;HALL.G.hp=1;const i=Math.floor(HALL.G.me.z/3)+2;for(let k=i;k<i+4;k++)HALL.G.rows[k].c.fill(0)});await until('the last heart ends the run',()=>HALL.G.phase==='over');await p.waitForSelector('#end:not([hidden])');await p.screenshot({path:tag+'-end.jpg',type:'jpeg'});
-await p.click('#again');await p.waitForTimeout(300);ok('runs again',await E(()=>HALL.G.phase==='run'&&HALL.G.hp===3&&HALL.G.far<20));
+await p.click('#again');await p.waitForTimeout(300);ok('runs again',await E(()=>HALL.G.phase==='run'&&HALL.G.hp===1&&HALL.G.far<20));
 console.log(size,bad?bad+' FAILED':'all passed');await b.close();process.exit(bad?1:0)})()

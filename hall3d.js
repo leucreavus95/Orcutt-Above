@@ -195,7 +195,7 @@ function happened(e,G){const m=G.me;switch(e.k){
   case'bounce':for(let i=0;i<10;i++)puff(m.s,m.x+J(1),.2,m.z+J(1),'#8fc0ff',.7,.4,2,.6);shake=.2;sound('bounce');break;
   case'land':for(let i=0;i<5;i++)puff(m.s,m.x+J(.5),m.h+.08,m.z+J(.4),'#ffffff',.55,.35,1.1,.4);sound('land',80);break;
   case'wall':for(let i=0;i<6;i++)puff(m.s,m.x+J(.4),.1,m.z+J(.6),'#ffffff',.55,.35,1.2,.4);sound('wall',120);break;
-  case'star':puff(e.d.s,e.d.x,e.d.h,e.d.z,'#ffe27a',1.1,.3,.3,.8);sound('star',35);if(e.up){say('Extra heart','');sound('heart')}break;
+  case'star':puff(e.d.s,e.d.x,e.d.h,e.d.z,'#ffe27a',1.1,.3,.3,.8);sound('star',35);if(e.up){say('Extra life','');sound('heart')}break;
   case'power':say(POWERS[e.p].n,POWERS[e.p].d);for(let i=0;i<14;i++)puff(e.d.s,e.d.x+J(1),e.d.h+J(1),e.d.z+J(1),['#ffe27a','#ffffff','#8ff0ff'][i%3],.6,.5,2.4,.9);sound('power');break;
   case'done':sound('done');break;
   case'smash':for(let i=0;i<22;i++)scrap(e.o.s,e.o.x+J(.7),.2+Math.random()*e.o.T.h,e.o.z,BITS[e.o.k][i%BITS[e.o.k].length],5,.24,1,m.v*.6);puff(e.o.s,e.o.x,.6,e.o.z,'#fff6e0',2.4,.35,.6,.6);shake=.4;sound('smash',60);break;

@@ -4,9 +4,9 @@
    is "down". Each side has 5 lanes, and the 20 lanes are numbered around the tube, so running right always counts up.
    Lengths are in metres for a student 1.65 tall. x: to the right on the side you run on, h: height above it, z: how far down the hallway. */
 export const LANES=5,CELL=1.4,ROW=3,WIDE=LANES*CELL,AROUND=LANES*4;
-export const ME={r:.3,tall:1.5,side:6.6,jump:9.2,pull:26,bounce:13.6,hearts:3,slow:8.5,fast:14.5};
+export const ME={r:.3,tall:1.5,side:6.6,jump:9.2,pull:26,bounce:13.6,hearts:1,slow:9.2,fast:16};
 export const HOLE=0,TILE=1,LOOSE=2,SLICK=3,MAT=4;       // what a piece of a side is. LOOSE falls out just before you get there
-export const STARS_FOR_HEART=40,ZONE=70;                // ZONE: rows in one part of the school
+export const STARS_FOR_HEART=100,ZONE=70;                // ZONE: rows in one part of the school
 export const ZONES=[{k:'main',n:'Main Hall'},{k:'lab',n:'Science Wing',tip:'Green goo is slippery'},{k:'gym',n:'Gym',tip:'Blue mats bounce you'},{k:'books',n:'Library',tip:'Taped tiles drop out'},{k:'night',n:'After Dark',tip:'Everything at once'}];
 // things that stand in the way. w, h, d: how wide, high and deep. A tall one can't be jumped
 export const THINGS={books:{w:1,h:.75,d:.8},sign:{w:.8,h:.8,d:.6},can:{w:.85,h:1,d:.85},bags:{w:1.1,h:.65,d:.8},vending:{w:1.25,h:2.05,d:1,tall:true},ball:{w:.8,h:.8,d:.8,rolls:5}};
@@ -15,7 +15,7 @@ export const POWERS={board:{n:'Skateboard',d:'Rolls over holes and smashes throu
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),LIM=WIDE/2-ME.r;
 export const laneOf=x=>clamp(Math.floor(x/CELL+LANES/2),0,LANES-1),xOf=lane=>(lane-(LANES-1)/2)*CELL,sideOf=u=>Math.floor(u/LANES),wrap=u=>(u%AROUND+AROUND)%AROUND;
-export const speedAt=z=>ME.slow+(ME.fast-ME.slow)*(1-Math.exp(-z/900));
+export const speedAt=z=>ME.slow+(ME.fast-ME.slow)*(1-Math.exp(-z/650));
 // the same point seen from another side of the tube
 export function seenFrom(s,x,h,to){for(let n=((to-s)%4+4)%4;n--;){const nx=h-WIDE/2;h=WIDE/2-x;x=nx}return[x,h]}
 
@@ -54,7 +54,7 @@ export function newGame(rnd=Math.random){
      A path is walked first (one lane per row) and always stays open; the rest is taken away around it. */
   let path=2,dir=1,sincePower=0,lastKind='';
   const chance=p=>rnd()<p,int=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[Math.floor(rnd()*a.length)];
-  const vAt=()=>speedAt(G.rows.length*ROW),hard=()=>Math.min(1,G.rows.length*ROW/1500),zoneNow=()=>Math.floor(G.rows.length/ZONE);
+  const vAt=()=>speedAt(G.rows.length*ROW),hard=()=>{const z=G.rows.length*ROW;return z<120?0:Math.min(1,.15+z/900)},zoneNow=()=>Math.floor(G.rows.length/ZONE);
   function add(f,o={}){const i=G.rows.length,c=new Uint8Array(AROUND);for(let u=0;u<AROUND;u++)c[u]=f(u,sideOf(u),u%LANES);if(!o.gap&&!c[path])c[path]=TILE;G.rows.push({c,path,gap:!!o.gap,zone:zoneNow()});sincePower++;return i}
   const step=d=>{path=wrap(path+d)},apart=(a,b)=>{const d=Math.abs(wrap(a)-wrap(b));return Math.min(d,AROUND-d)};
   const drop=(k,i,u,h=.9)=>G.drops.push({id:++G.id,k,z:(i+.5)*ROW,s:sideOf(u),x:xOf(u%LANES),h});
@@ -64,28 +64,29 @@ export function newGame(rnd=Math.random){
   const every=()=>vAt()>11.5?2:1;
   const spare=()=>{const k=ZONES[Math.min(ZONES.length-1,zoneNow()%ZONES.length)].k;return(k==='books'||k==='night')&&chance(.35)?LOOSE:HOLE};
   const PARTS={
-    holes(){const p=.16+.42*hard(),n=int(6,10);let hold=0;for(let i=0;i<n;i++){if(hold--<=0&&chance(.6)){step(pick([-1,1]));hold=every()-1}const a=add(u=>apart(u,path)>0&&chance(p)?spare():TILE);if(chance(.6))drop('star',a,path)}},
+    holes(){const p=.2+.45*hard(),n=int(6,10);let hold=0;for(let i=0;i<n;i++){if(hold--<=0&&chance(.8)){step(pick([-1,1]));hold=hard()?every()-1:2}const a=add(u=>apart(u,path)>0&&chance(p)?spare():TILE);if(chance(.6))drop('star',a,path)}},
     // the side you are on ends; the wall beside it goes on
     walls(){dir=chance(.7)?dir:-dir;const s=sideOf(path),to=(s+dir+4)%4;let k=0;while(sideOf(path)!==to||k<2){const a=add(()=>TILE);drop('star',a,path);if(sideOf(path)===to)k++;if(G.rows.length%every()===0||sideOf(path)===to)step(dir);}
-      const edge=path,n=int(5,9);path=edge;for(let i=0;i<n;i++){const a=add((u,q)=>q===to&&!(apart(u,path)>1&&chance(.35*hard()))?TILE:q===(to+2)%4&&chance(.4)?TILE:HOLE);if(i%2)drop('star',a,path)}},
+      const edge=path,n=int(5,9);path=edge;for(let i=0;i<n;i++){const a=add((u,q)=>q===to&&!(apart(u,path)>1&&chance(.6*hard()))?TILE:q===(to+2)%4&&chance(.4)?TILE:HOLE);if(i%2)drop('star',a,path)}},
     // a gap all the way around: jump
-    gap(){const g=(2*ROW+1.4)<=vAt()*.7&&chance(.5)?2:1;rest(1);for(let i=0;i<g;i++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,2)}for(let i=0;i<3;i++)add(u=>apart(u,path)>1&&chance(.3*hard())?HOLE:TILE)},
+    gap(){const g=(2*ROW+1.4)<=vAt()*.7&&chance(.5)?2:1;rest(1);for(let i=0;i<g;i++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,2)}for(let i=0;i<3;i++)add(u=>apart(u,path)>1&&chance(.55*hard())?HOLE:TILE)},
     // a strip that winds around the tube
-    ribbon(){const n=int(10,16),e=every()+1;dir=chance(.6)?dir:-dir;for(let i=0;i<n;i++){if(i%e===e-1)step(dir);const wide=hard()<.5?2:1,a=add(u=>apart(u,path)<=wide||apart(u,path+10)<1&&chance(.4)?TILE:HOLE);if(i%2===0)drop('star',a,path)}},
+    ribbon(){const n=int(10,16),e=every()+1;dir=chance(.6)?dir:-dir;for(let i=0;i<n;i++){if(i%e===e-1)step(dir);const wide=hard()<.4?2:1,a=add(u=>apart(u,path)<=wide||apart(u,path+10)<1&&chance(.4)?TILE:HOLE);if(i%2===0)drop('star',a,path)}},
     stones(){const n=int(3,5);rest(1);for(let k=0;k<n;k++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,1.9);if(k&&vAt()<12)step(pick([-1,1]));for(let i=0;i<3;i++)add(u=>apart(u,path)<=1?TILE:chance(.12)?TILE:HOLE)}},
-    clutter(){const n=int(7,11),low=['books','sign','can','bags'];let quiet=2;for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.18*hard())?HOLE:TILE);
-        for(let s=0;s<4;s++)if(chance(.5+.3*hard())){const u=s*LANES+int(1,3);if(!G.rows[a].c[u])continue;if(apart(u,path)>1)thing(chance(.35)?'vending':pick(low),a,u);else if(i>1&&i<n-2&&--quiet<0){thing(pick(low),a,u);quiet=2}}
+    clutter(){const n=int(7,11),low=['books','sign','can','bags'];let quiet=1;for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.4*hard())?HOLE:TILE);
+        for(let s=0;s<4;s++)if(chance(.65+.3*hard())){const u=s*LANES+int(1,3);if(!G.rows[a].c[u])continue;if(apart(u,path)>1)thing(chance(.35)?'vending':pick(low),a,u);else if(i>1&&i<n-2&&--quiet<0){thing(pick(low),a,u);quiet=2}}
         if(chance(.4))drop('star',a,path,1.1)}rest(1)},
     goo(){const n=int(7,10);let hold=2;for(let i=0;i<n;i++){if(hold--<=0&&chance(.45)){step(pick([-1,1]));hold=3}const a=add(u=>apart(u,path)<=1?SLICK:chance(.3)?SLICK:apart(u,path)>2&&chance(.15+.3*hard())?HOLE:TILE);if(i%2)drop('star',a,path)}},
     mats(){rest(2);const s=sideOf(path);add((u,q)=>q===s?MAT:chance(.7)?TILE:HOLE);const air=2*ME.bounce/ME.pull*vAt(),g=clamp(Math.floor((air-2.5)/ROW),1,4);for(let i=0;i<g;i++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,3)}rest(4)},
-    balls(){const n=int(8,11);for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.12)?HOLE:TILE);if(i>3&&i%2===0)thing('ball',a,sideOf(path)*LANES+int(0,4));if(i%3===0)drop('star',a,path,1.1)}},
+    balls(){const n=int(8,11);for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.12)?HOLE:TILE);if(i>3&&(i%2===0||chance(.5*hard())))thing('ball',a,sideOf(path)*LANES+int(0,4));if(i%3===0)drop('star',a,path,1.1)}},
     loose(){const n=int(7,10);let hold=1;for(let i=0;i<n;i++){if(hold--<=0){step(pick([-1,1]));hold=every()}const a=add(u=>apart(u,path)>0&&chance(.4+.25*hard())?LOOSE:TILE);if(i%2)drop('star',a,path)}}};
   const MENU={main:{holes:3,walls:3,gap:3,clutter:2,ribbon:1},lab:{goo:4,holes:2,gap:2,walls:2,ribbon:2},gym:{mats:4,balls:3,clutter:2,gap:1,walls:2,stones:1},books:{loose:4,clutter:2,walls:2,stones:2,ribbon:2},night:{stones:2,mats:2,goo:1,loose:2,walls:2,ribbon:3,balls:1,gap:2,clutter:2}};
   function build(){while(G.rows.length*ROW<me.z+110){const i=G.rows.length;
       if(!i){rest(7);PARTS.holes.call();rest(1);PARTS.gap();rest(1);PARTS.walls();continue}
       const z=ZONES[zoneNow()%ZONES.length].k,M=Object.entries(MENU[z]).filter(([k])=>k!==lastKind);let q=rnd()*M.reduce((s,[,w])=>s+w,0),k=M[0][0];for(const[n,w]of M){q-=w;if(q<=0){k=n;break}}
-      rest(hard()<.4?2:1);PARTS[k]();lastKind=k;
-      if(sincePower>38){sincePower=0;rest(2);G.drops=G.drops.filter(d=>d.z<G.rows.length*ROW);const have=me.bubble;drop(pick(['board','wings','springs',have?'wings':'bubble']),G.rows.length-1,path,1)}}}
+      rest(1);PARTS[k]();lastKind=k;
+      if(sincePower>55){sincePower=0;rest(2);G.drops=G.drops.filter(d=>d.z<G.rows.length*ROW);// a bubble is as good as a life, so it is rare
+        drop(!me.bubble&&G.rows.length>130&&chance(.12)?'bubble':pick(['board','wings','springs']),G.rows.length-1,path,1)}}}
 
   /* ---------- things you bump into, land on or pick up ---------- */
   const tops=(m,h0)=>{let t=0;for(const o of G.things){if(o.gone||o.T.tall||o.s!==m.s||o.h<0)continue;if(Math.abs(o.z-m.z)<o.T.d/2+.2&&Math.abs(o.x-m.x)<o.T.w/2+.2&&h0>=o.T.h-.25&&m.vh<=0)t=Math.max(t,o.T.h)}return t};
@@ -112,7 +113,7 @@ export function newGame(rnd=Math.random){
     for(const o of G.things){if(o.gone)continue;if(o.T.rolls&&o.z-me.z<34){o.z-=o.T.rolls*dt;if(o.h<0||!at(o.z,o.s*LANES+laneOf(o.x))){o.v-=ME.pull*dt;o.h+=o.v*dt}}
       if(me.float<=0&&touches(me,o)){if(me.board>0){o.gone=true;say('smash',{o})}else if(me.safe<=0){o.gone=true;say('smash',{o});me.safe=1.4;me.v*=.45;if(lose('bump')&&G.phase==='over')return}}}
     for(const d of G.drops){if(d.gone||Math.abs(d.z-me.z)>.9)continue;const[x,h]=seenFrom(me.s,me.x,me.h+.8,d.s);if(Math.hypot(x-d.x,h-d.h)>(d.k==='star'?1.15:1.35))continue;d.gone=true;
-      if(d.k==='star'){G.stars++;let up=false;if(G.stars%STARS_FOR_HEART===0&&G.hp<5){G.hp++;up=true}say('star',{d,up})}else{if(d.k==='bubble')me.bubble=true;else{me[d.k]=POWERS[d.k].t;if(d.k==='board'&&me.h<0){me.h=0}}say('power',{d,p:d.k})}}
+      if(d.k==='star'){G.stars++;let up=false;if(G.stars%STARS_FOR_HEART===0&&G.hp<3){G.hp++;up=true}say('star',{d,up})}else{if(d.k==='bubble')me.bubble=true;else{me[d.k]=POWERS[d.k].t;if(d.k==='board'&&me.h<0){me.h=0}}say('power',{d,p:d.k})}}
     G.far=Math.max(G.far,Math.floor(me.z-4));
     const zn=row(me.z).zone;if(zn!==G.zone){G.zone=zn;say('zone',{zone:zn})}
     const back=me.z-14;if(G.things.length&&G.things[0].z<back)G.things=G.things.filter(o=>o.z>back);if(G.drops.length&&G.drops[0].z<back)G.drops=G.drops.filter(o=>o.z>back)};
