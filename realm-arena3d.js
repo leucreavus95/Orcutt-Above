@@ -9,8 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612230632';
-import {fitPictures} from './realm-light.js?v=202612230632';
+import * as props from './realm-props3d.js?v=202612230635';
+import {fitPictures} from './realm-light.js?v=202612230635';
 
 const BASE=new URL('.',import.meta.url).href,VER='?2';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
@@ -77,7 +77,7 @@ function settle(kind,J,g,U,sh){
 const BLEND={transparent:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,depthTest:false,depthWrite:false};
 // the effects on the floor (fxFloor in realm-arenafx.js), laid between the floor and the fighters
 // order 6: over the fighters, but under those who stand in front (front(), for fxHits)
-function floorSheet(order=2){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...BLEND,uniforms:{t:{value:null},m:{value:new THREE.Vector4(1,1,0,0)},b:{value:new THREE.Vector4(0,0,1,1)}},vertexShader:'uniform vec4 m,b;varying vec2 v;void main(){v=mix(b.xy,b.zw,uv);gl_Position=vec4(m.zw+vec2(v.x,-v.y)*m.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}'}));m.frustumCulled=false;m.renderOrder=order;m.visible=false;return m}
+function floorSheet(order=2){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...BLEND,side:THREE.DoubleSide,uniforms:{t:{value:null},m:{value:new THREE.Vector4(1,1,0,0)},b:{value:new THREE.Vector4(0,0,1,1)}},vertexShader:'uniform vec4 m,b;varying vec2 v;void main(){v=mix(b.xy,b.zw,uv);gl_Position=vec4(m.zw+vec2(v.x,-v.y)*m.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}'}));m.frustumCulled=false;m.renderOrder=order;m.visible=false;return m}
 // an effects canvas onto its sheet: only the part that is drawn on (fxWatch in realm-arenafx.js) is sent to the graphics card, and shown. false: it is empty
 function send(R,u,c){const W=c.width,H=c.height,B=c.fxBox||[0,0,W,H],x=Math.max(0,Math.floor(B[0])-2),y=Math.max(0,Math.floor(B[1])-2),w=Math.min(W,Math.ceil(B[2])+2)-x,h=Math.min(H,Math.ceil(B[3])+2)-y;if(!(w>0&&h>0))return false;
   let t=u.t.value;if(!t||t.image!==c||t.w!==W||t.h!==H){if(t)t.dispose();t=u.t.value=new THREE.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.w=W;t.h=H}
@@ -142,7 +142,9 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   // gone: a skill hides him for a moment (live-fx.js)
   const o=F.gone?0:1,v=F.shown==null?1:F.shown,e=Math.min(.1,(now-(F.shownAt||now))/1000)*vSp()/.09;F.shownAt=now;F.shown=v<o?Math.min(o,v+e):Math.max(o,v-e);
   const air=Math.max(0,1-Math.max(0,p.y-BH.floor)/.5);p.y=Math.max(BH.floor-.05,p.y)+arena.place.rise(p.x,p.z)*air;
-  F.see={p,turn:Math.atan2(-hz,hx),roll,alpha:F.shown*+cs.opacity*(el.classList.contains('veiled')?.6:1)*(el.classList.contains('wait')?0:1),filter:cs.filter,ring:el.classList.contains('targetable')?'target':el.classList.contains('turn')&&!el.classList.contains('casting')?el.dataset.fx||'gold':''};return F.see}
+  // lift: somebody holds him up, or has knocked him into the air (live-fx.js)
+  if(F.lift){p.x+=F.lift[0];p.y+=F.lift[1];p.z+=F.lift[2]}
+  F.see={p,turn:Math.atan2(-hz,hx),roll:roll+(F.lift?F.lift[3]:0),alpha:F.shown*+cs.opacity*(el.classList.contains('veiled')?.6:1)*(el.classList.contains('wait')?0:1),filter:cs.filter,ring:el.classList.contains('targetable')?'target':el.classList.contains('turn')&&!el.classList.contains('casting')?el.dataset.fx||'gold':''};return F.see}
 const _s=V(),_r=new THREE.Matrix4(),_t=new THREE.Matrix4();
 // put the model there: figures are posed at the origin facing +x, so only the group around them moves. squash: a skill folds him up: how long, high and wide he still is, and how far off the floor (live-fx.js)
 function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x,s.p.y+(F.squash?F.squash[3]:0),s.p.z);if(s.roll)F.hold.matrix.multiply(_r.makeRotationZ(-s.roll));F.hold.matrix.multiply(_r.makeRotationY(s.turn)).multiply(F.squash?_t.makeScale(k*F.squash[0],k*F.squash[1],k*F.squash[2]):_t.makeScale(k,k,k)).multiply(_t.makeTranslation(-F.mid.x,0,-F.mid.z));F.hold.updateMatrixWorld(true);

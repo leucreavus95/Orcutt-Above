@@ -27,6 +27,11 @@ for (const [name, re] of [['soccer3d.html', /(src="\.\/rumble-hd\.js)(\?v=\d+)?/
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Homework Horde: the page, then what its picture is made of
+for (const [name, re] of [['horde3d.html', /(src="\.\/horde3d\.js)(\?v=\d+)?/g], ['horde3d.js', /(from '\.\/(?:student3d|rumble-pose|realm-foeskin|horde-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 for (const name of ['student3d.js', 'student-face.js']) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(from '\.\/student-[a-z]+\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));

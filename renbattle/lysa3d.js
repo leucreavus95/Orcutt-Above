@@ -3,6 +3,7 @@
 // Files: models/lysa-<stage>.glb (model and all moves).
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
@@ -15,7 +16,7 @@ const CLIP={slash:'shard',bolt:'snare',ward:'fall'};
 const LENS=[[.063,.0053,-.0238],[.0537,-.003,-.0342],[-.0705,-.0428,.0238]];
 // the amber glass she wears lights up while she casts: [from, full, off again], in seconds of the move, and how strongly
 const CHARGE={slash:[.1,.5,.78,1],bolt:[.4,.6,1.18,1],ward:[.12,.64,1.52,1]};
-const files={};
+const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/lysa-'+stage+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[stage];throw e}))}
 function glowing(mat,power){const m=mat.clone();m.side=THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.chg=power;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float chg;')

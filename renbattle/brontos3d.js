@@ -4,6 +4,7 @@
 // Files: models/brontos-<stage>.glb (model, pose, walk, run) and models/brontos-<stage>.moves.glb (skills, hit, defeat).
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 
 const BASE=new URL('..',import.meta.url).href;
@@ -13,7 +14,7 @@ export const BRONTOS={slash:{beat:1.37,end:2.5},bolt:{beat:.78,end:1.9},ward:{be
 const HEAD=[null,[-.058,.19,-.357],[-.348,.228,.195],[-.095,-.073,-.313]];
 let DEC=null;
 export async function decoder(){if(DEC)return DEC;const d=(await import('../three-meshopt.js')).MeshoptDecoder;await d.ready;return DEC=d}
-const files={};
+const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const[g,m]=await Promise.all([L.loadAsync(BASE+'models/brontos-'+stage+'.glb'),L.loadAsync(BASE+'models/brontos-'+stage+'.moves.glb')]);
   return{scene:g.scene,clips:[...g.animations,...m.animations]}})().catch(e=>{delete files[stage];throw e}))}

@@ -3,6 +3,7 @@
 // Files: models/brakk-<stage>.glb (model and all moves).
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
@@ -12,7 +13,7 @@ export const BRAKK={slash:{beat:.40,end:1.15},bolt:{beat:.36,end:1.25},ward:{bea
 const CLIP={slash:'guard',bolt:'snap',ward:'lunge'};
 // the tip of the giant claw on each stage, in the model's own rest pose
 const TOP=[[.184,.996,.31],[.192,1,.32],[.142,1,.292]];
-const files={};
+const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/brakk-'+stage+'.glb');let top=null;g.scene.updateMatrixWorld(true);
   g.scene.traverse(m=>{if(!m.isSkinnedMesh||top)return;const sk=m.skeleton;top=new THREE.Vector3(...TOP[stage-1]).applyMatrix4(sk.boneInverses[sk.bones.findIndex(b=>b.name==='R_Hand')])});
