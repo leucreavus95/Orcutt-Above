@@ -234,6 +234,8 @@ function rlMonUnit(type,el,lv,o){
 // Set for a student who answers every question right, does the story, and puts all the gold into upgrades: the first try at a camp pack or
 // boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 54% in the lands after it. Without upgrades and
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
+// Tidecrest and the lands after it were set again for levels to 50 and stages from copies (Dec 23, 2026), for four teams played through the
+// whole story, with all Experience Tomes and copies used and no Skill Tomes: those make fights easier, and that is meant (Albert).
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
 // The very first pack, 'g1/0', is weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026). It was 2.3 before combo points;
 // with them a new team wins as often at 2.6 (about 95 times in 100).
@@ -252,36 +254,36 @@ const RL_HARD={
  'e7/0':2.71,'e7/1':4.29,'e7/2':3.72,'e7/3':2.51,
  'e6/store':3.47,'e6/guard':4.12,'e6/cast':3.98,'e6/gate':3.74,'e6/warden':2.19,
  'e8':2.63,
- 't0/0':4.52,'t0/1':4.53,'t0/2':4.24,
- 't2/0':4.30,'t2/1':3.83,'t2/2':3.06,
- 't4/0':3.91,'t4/1':3.38,'t4/2':2.63,
- 't7/0':3.62,'t7/1':4.13,'t7/2':2.48,'t7/3':2.35,
- 't6/store':3.71,'t6/guard':3.40,'t6/rope':3.23,'t6/clap':2.90,'t6/gate':2.58,'t6/warden':2.34,
- 't8':2.54,
- 'l0/0':3.29,'l0/1':4.14,'l0/2':2.70,
- 'l1/0':4.04,'l1/1':2.33,'l1/2':3.02,
- 'l4/0':2.70,'l4/1':2.96,'l4/2':2.22,
- 'l7/0':3.70,'l7/1':2.26,'l7/2':2.53,'l7/3':2.01,
- 'l6/store':3.05,'l6/guard':3.49,'l6/blue':2.32,'l6/cut':3.33,'l6/gate':2.44,'l6/warden':3.01,
- 'l8':2.41,
- 'd0/0':3.27,'d0/1':3.01,'d0/2':2.59,
- 'd2/0':2.86,'d2/1':2.30,'d2/2':2.19,
- 'd4/0':2.98,'d4/1':2.37,'d4/2':2.26,
- 'd7/0':2.15,'d7/1':2.36,'d7/2':2.70,'d7/3':1.91,
- 'd6/store':3.02,'d6/guard':2.90,'d6/blue':2.79,'d6/cut':2.69,'d6/gate':2.56,'d6/warden':2.07,
- 'd8':2.28,
- 's0/0':3.59,'s0/1':4.16,'s0/2':3.62,
- 's1/0':4.14,'s1/1':2.47,'s1/2':2.30,
- 's4/0':3.21,'s4/1':3.18,'s4/2':3.38,
- 's7/0':2.31,'s7/1':2.75,'s7/2':3.26,'s7/3':1.84,
- 's6/store':3.63,'s6/guard':4.00,'s6/blue':2.17,'s6/cut':2.38,'s6/gate':2.98,'s6/warden':3.11,
- 's8':2.94,
- 'a0/0':4.08,'a0/1':3.52,'a0/2':2.88,
- 'a1/0':4.08,'a1/1':1.94,'a1/2':3.44,
- 'a4/0':2.75,'a4/1':2.71,'a4/2':2.15,
- 'a7/0':3.99,'a7/1':1.82,'a7/2':1.87,'a7/3':2.96,
- 'a9/store':3.66,'a9/guard':3.74,'a9/blue':1.84,'a9/cut':2.54,'a9/gate':3.45,'a9/warden':2.14,
- 'a8':3.12};
+ 't0/0':5.17,'t0/1':5.53,'t0/2':5.03,
+ 't2/0':5.55,'t2/1':5.26,'t2/2':3.81,
+ 't4/0':5.35,'t4/1':4.90,'t4/2':3.56,
+ 't7/0':4.86,'t7/1':5.85,'t7/2':3.46,'t7/3':3.18,
+ 't6/store':5.75,'t6/guard':4.94,'t6/rope':4.90,'t6/clap':4.29,'t6/gate':3.77,'t6/warden':3.28,
+ 't8':3.61,
+ 'l0/0':4.40,'l0/1':5.76,'l0/2':3.86,
+ 'l1/0':5.93,'l1/1':3.42,'l1/2':4.40,
+ 'l4/0':4.24,'l4/1':4.36,'l4/2':3.20,
+ 'l7/0':5.93,'l7/1':3.56,'l7/2':4.02,'l7/3':3.05,
+ 'l6/store':4.91,'l6/guard':5.92,'l6/blue':3.86,'l6/cut':6.14,'l6/gate':3.96,'l6/warden':4.89,
+ 'l8':3.49,
+ 'd0/0':5.06,'d0/1':4.55,'d0/2':4.11,
+ 'd2/0':4.31,'d2/1':3.56,'d2/2':3.37,
+ 'd4/0':4.54,'d4/1':3.82,'d4/2':3.42,
+ 'd7/0':3.37,'d7/1':3.77,'d7/2':4.05,'d7/3':2.99,
+ 'd6/store':4.66,'d6/guard':4.53,'d6/blue':4.31,'d6/cut':4.38,'d6/gate':3.96,'d6/warden':3.17,
+ 'd8':3.27,
+ 's0/0':5.48,'s0/1':6.19,'s0/2':5.53,
+ 's1/0':6.31,'s1/1':3.73,'s1/2':3.38,
+ 's4/0':4.85,'s4/1':4.85,'s4/2':5.48,
+ 's7/0':3.56,'s7/1':4.34,'s7/2':5.12,'s7/3':2.89,
+ 's6/store':5.90,'s6/guard':6.56,'s6/blue':3.74,'s6/cut':4.22,'s6/gate':4.78,'s6/warden':5.27,
+ 's8':4.76,
+ 'a0/0':6.95,'a0/1':5.53,'a0/2':4.64,
+ 'a1/0':6.28,'a1/1':3.07,'a1/2':5.16,
+ 'a4/0':4.17,'a4/1':4.65,'a4/2':3.36,
+ 'a7/0':6.09,'a7/1':2.81,'a7/2':2.88,'a7/3':4.67,
+ 'a9/store':5.18,'a9/guard':5.36,'a9/blue':2.76,'a9/cut':3.86,'a9/gate':4.57,'a9/warden':3.02,
+ 'a8':3.79};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
@@ -290,7 +292,7 @@ const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
 const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
 // wandering monsters, by level: [level, strength], a straight line between two points
-const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[27,2.75],[28,2.5],[33,2.45],[36,2.7],[45,2.4]];
+const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[13,2.8],[14,3.2],[24,3.3],[25,3.6],[28,3.3],[32,3.5],[36,3.85],[41,3.35],[45,2.95]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
 // a monster met on the road, and the ones that join it
 function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
