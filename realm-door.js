@@ -43,11 +43,13 @@ function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}`,at:r+'0',do
     if(!p.bench&&!RL_BATTLE.some(s=>rlCanCraft(p,'g',s))&&rlSideOpen(p,'craft'))return{...N,d:'Learn to craft. Talk to Bram.',b:'Go to Bram',at:'g0',xy:RL_BRAM}}
   return rlPieceStep(p,N,r,rlDoorPiece(p,r))}
 // what is still missing for piece s of land r, one thing at a time, then the workbench. N: the step's name and place
-function rlPieceStep(p,N,r,s){if(p.bench)return{...N,d:'Finish your piece at the workbench.',b:'Go to workbench',go:'bench:'+(p.bench.reg||r)};
+// at: the marker finds a workbench only once its village is near. Until then it leads to the village, which is not the first place of every land
+const rlTown=r=>RL_NODES.find(n=>n.reg===r&&n.t==='town').id;
+function rlPieceStep(p,N,r,s){if(p.bench){const at=p.bench.reg||r;return{...N,d:'Finish your piece at the workbench.',b:'Go to workbench',at:rlTown(at),go:'bench:'+at}}
   const gold=RL_CRAFT_GOLD[r],miss=rlRecipe(r,s).filter(x=>rlMatHave(p,x.k)<x.n),seek=rlSt(p).seek,x=seek==='coins'&&p.gold<gold?null:miss.find(x=>x.k===seek)||miss[0];   // seek: the row the student tapped ('coins' is money, since Lumen has an ore called gold)
   if(x)return{...N,...rlMatStep(p,x.k,x.n,r),k:x.k};
   if(p.gold<gold)return{...N,d:`Fight monsters: Gold ${rlNum(p.gold)}/${rlNum(gold)}`,k:'coins',go:'fight:'+r};
-  return{...N,d:`Craft the ${rlPieceName(rlRegSet(r),s)} at the workbench.`,b:'Go to workbench',go:'bench:'+r}}
+  return{...N,d:`Craft the ${rlPieceName(rlRegSet(r),s)} at the workbench.`,b:'Go to workbench',at:rlTown(r),go:'bench:'+r}}
 // some of the monsters that wander in each land always drop what its recipes need, so no day leaves a student without
 const _rlDataD=rl3dData;rl3dData=function(){const d=_rlDataD();d.drops={};for(const r in RL_REGPART)d.drops[r]=RL_REGPART[r].map(k=>rlPartMons(r,k));return d};
 const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N.side&&!N.xy&&RL_MAZE[N.at]&&rlHasKey(p,N.at)&&rlDoorShut(p,N.at)?rlDoorStep(p,N.at):N};
@@ -73,7 +75,7 @@ Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_();if(!rlCanSeek(p,d.v))return;
 /* ---------- the door ---------- */
 // what the chosen piece does: its main stat, how much stronger it makes the champion who gains most, and the set's first bonus
 function rlDoorStats(p,r,s){const S1=RL_SETS[rlRegSet(r)],main=RL_SLOTS[s].main,T=rlSimTeam(p).flatMap(id=>main.map(m=>({id,v:rlTryOn(p,id,r,s,m).power}))).sort((a,b)=>b.v-a.v)[0];
-  return`<p><b>${main.map(k=>rlSt1(k,RL_GSTAT[k].main[0])).join(' or ')}</b>${T&&T.v>0?` <span class="good num">▲ ${rlNum(T.v)} power on ${esc(crName(T.id,p.heroes[T.id].st).split(' ')[0])}</span>`:''}</p><p class="muted">Set of ${S1.pcs}: ${S1.d}</p>`}
+  return`<p><b>${main.map(k=>rlSt1(k,RL_GSTAT[k].main[0])).join(' or ')}</b>${T&&T.v>0?` <span class="good num">▲ ${rlNum(T.v)} power on ${esc(RL_H[T.id].n)}</span>`:''}</p><p class="muted">Set of ${S1.pcs}: ${S1.d}</p>`}
 const _rlNodePanelD=rlNodePanel;rlNodePanel=function(s,p,n){
   if(!RL_MAZE[n.id]||p.pos!==n.id||!rlNodeOpen(p,n.id)||rlTut(p)||!rlHasKey(p,n.id)||!rlDoorShut(p,n.id))return _rlNodePanelD(s,p,n);
   const r=n.id[0],set=rlRegSet(r),at=rlDoorPiece(p,r),N=rlDoorStep(p,n.id),need=[...rlRecipe(r,at).map(x=>({k:x.k,ic:rlMatIcon(x.k),nm:RL_MAT[x.k].n,h:rlMatHave(p,x.k),n:x.n})),{k:'coins',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,nm:'Gold',h:p.gold,n:RL_CRAFT_GOLD[r]}];
