@@ -329,7 +329,7 @@ async function wraQuill(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.15,own:tr
   foeTrail(u.uid,d,m,.16,FOE_GHOST.d,{w:.16,lines:3,keep:.22});nyxCut(p.x,p.y-.1*m,1.35*m,{tilt:1.15,flip:d<0});fxGlow(fxTone(FOE_GHOST.d,.7),p,1.3*m,.22);gooDrops(p,11,m,.7,C);inkStick(q,8,C);RlFig3d.knock(q.uid);rlbShake(true);
   for(let i=0;i<6;i++)bossSmoke({x:p.x+vR(-.2,.2)*m,y:p.y+vR(-.1,.3)*m},vR(.4,.65)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.7)*m,life:vR(.45,.75)});fxLater(.14,()=>gooPuddle(q,.5*m,C,1.7));R.home();await rlbDelay(110);return true}
 // Wipe Out: his wing rubs over one champion, to and fro. He fades like pencil under it, and is there again when the wing lets go
-async function wraWipe(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.3,own:true,lead:.62,early:.05,after:.96});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),n=bossBody(q),back=.72,end=1.15;
+async function wraWipe(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.1,own:true,lead:.62,early:.05,after:.96});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),n=bossBody(q),back=.72,end=1.15;
   foeTrail(u.uid,d,m,.2,FOE_GHOST.d,{w:.26,lines:4,keep:.2,open:true});
   const rub=f=>{for(let i=0;i<5;i++)nyxPuff(q.x+(i-2)*.17*f*m,q.y-(.2+i*.2)*m,vR(.5,.8)*m,vR(.45,.7),i*.025);foeShed(p,9,m,['#6d2fd0','#3b1d73','#241046']);rlbShake(false)};
   rub(1);RlFig3d.knock(q.uid);fxLater(.33,()=>rub(-1));
