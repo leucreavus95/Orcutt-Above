@@ -241,9 +241,9 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
 // each: [sky, far ground, floor], the colors shown until then
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
   snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
-(function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`};
-  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background:var(--g)}
+function rlStageBG(kind){const f=RL_BGART[kind];
+  return`<div class="rl-bgart" style="--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`}
+(function(){const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background:var(--g)}
 .rlb-bg:has(.rl-bgart){inset:-2%;height:auto}
 .rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}
 .rlb-stage:has(.rl-bgart) .sunlit .rlb-shadow{opacity:.6;left:24%;right:24%;bottom:-3%;height:9%}`;document.head.appendChild(st)})();

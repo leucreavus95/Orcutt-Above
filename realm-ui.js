@@ -395,31 +395,12 @@ function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
   R.b.asked0={...p.math};   // the questions so far, so the end knows how many this fight asked (rlFought)
   fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
 }
-function rlBattleShell(s,p){const R=rlUI(),b=R.b;
-  return`<div class="rlb" id="rlb" style="--elc:${RL_EL[(b.ctx.el)||'light'].c}"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span></div><div class="row"><div class="seg" role="group" aria-label="Speed">${[1,2,3].map(v=>`<button data-a="rlbSpeed" data-v="${v}" aria-pressed="${b.speed===v}">${v}×</button>`).join('')}</div>${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
-   <div class="rlb-order" id="rlb-order"></div><div class="rlb-field" id="rlb-field"><div class="rlb-side a" id="rlb-a"></div><div class="rlb-vs">VS</div><div class="rlb-side e" id="rlb-e"></div><div class="rlb-fx" id="rlb-fx"></div></div><div class="rlb-panel" id="rlb-panel"></div></div>`}
 function rlMount(){
   rl3dSync();
   if(ui.mode!=='student'||ui.sTab!=='realm')return;const R=rlUI();rlMenuMount();
   if(document.querySelector('.rl-heroes'))rlTeamWire();
   if(R.b&&document.getElementById('rlb')){rlbBuild();rlbPanel()}
   const rv=document.querySelector('.rl-sumres');if(rv&&!STILL)rv.scrollIntoView({behavior:'smooth',block:'nearest'});
-}
-const RL_PC={};function rlPort(u){const k=u.kind==='hero'?'h'+u.id:'m'+u.id+u.el+(u.boss?1:0);return RL_PC[k]||(RL_PC[k]=u.kind==='hero'?rlHeroSVG(u.id,{motes:false}):rlMonSVG(u.id,u.el,u.boss))}
-function rlbUnitHTML(u){const port=rlPort(u);
-  return`<div class="rlu${u.boss?' boss':''}${u.alive?'':' dead'}" id="rlu-${u.uid}" data-a="rlbTarget" data-v="${u.uid}"><div class="rlu-port">${port}</div><div class="rlu-info"><div class="rlu-name">${rlElChip(u.el)}<b>${esc(u.name)}</b><span class="muted num">${u.lv}</span></div><div class="rlu-hp"><i class="hp"></i><i class="sh"></i><span class="num"></span></div><div class="rlu-atb"><i></i></div><div class="rlu-fx"></div></div></div>`}
-function rlbBuild(){const b=rlUI().b,B=b.B;const A=document.getElementById('rlb-a'),E=document.getElementById('rlb-e');if(!A)return;
-  A.innerHTML=B.side[0].map(rlbUnitHTML).join('');E.innerHTML=B.side[1].map(rlbUnitHTML).join('');rlbSync()}
-function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
-  for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;
-    el.classList.toggle('dead',!u.alive);el.classList.toggle('turn',b.actor===u.uid);
-    const hp=el.querySelector('.hp'),sh=el.querySelector('.sh'),tx=el.querySelector('.rlu-hp span'),at=el.querySelector('.rlu-atb i'),fx=el.querySelector('.rlu-fx');
-    hp.style.width=(u.hp/u.maxHp*100)+'%';hp.classList.toggle('low',u.hp/u.maxHp<.3);sh.style.width=Math.min(100,u.shield/u.maxHp*100)+'%';tx.textContent=u.alive?`${rlNum(u.hp)} / ${rlNum(u.maxHp)}`:'Defeated';at.style.width=Math.max(0,Math.min(100,u.atb))+'%';
-    const counts={};u.fx.forEach(f=>counts[f.k]=(counts[f.k]||0)+1);
-    fx.innerHTML=Object.keys(counts).map(k=>{const F=RL_FX[k],t=Math.max(...u.fx.filter(f=>f.k===k).map(f=>f.t));return`<span class="rl-fxc${F.buff?' b':''}" style="--fc:${F.c}" title="${F.n}: ${F.d} (${t} turn${t>1?'s':''})">${F.g}${counts[k]>1?'×'+counts[k]:''}<i>${t}</i></span>`}).join('')}
-  const w=document.getElementById('rlb-wave');if(w)w.textContent=` · Wave ${B.wave+1} of ${B.waves.length}`;
-  const o=document.getElementById('rlb-order');if(o){const live=B.all().filter(u=>u.alive).map(u=>({u,t:(100-u.atb)/rlEff(u,'spd')})).sort((a,c)=>a.t-c.t).slice(0,8);const key=live.map(x=>x.u.uid).join(',');
-    if(o.dataset.k!==key){o.dataset.k=key;o.innerHTML=`<span class="muted">Next</span>`+live.map(x=>`<span class="rlb-oc ${x.u.side?'e':'a'}" title="${esc(x.u.name)}">${rlPort(x.u)}</span>`).join('')}}
 }
 // a question sheet left open when the battle view goes away (tab switch, retreat) is cleared
 setInterval(()=>{const o=document.getElementById('rlb-mathov');if(o&&(!document.getElementById('rlb')||!(rlUI().b&&rlUI().b.math)))o.remove()},500);
@@ -445,36 +426,6 @@ function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel')
      return`<button class="rlb-sk${pk===i?' on':''}${ok?'':' cd'}${rlSkIcon(u.id,u.lv,i)?' ic':''}" data-a="rlbSkill" data-v="${i}" ${ok?'':'disabled'} aria-label="${esc(k.n)}: ${tip(i)}">${rlSkIcon(u.id,u.lv,i)}<kbd>${'QWE'[i]}</kbd><b>${esc(k.n)}</b><span class="st">${st}</span>${rlSkFx(k)}<span class="tip" role="tooltip">${tip(i)}</span></button>`}).join('')}</div>`;
 }
 function rlbDelay(ms){const b=rlUI().b;return new Promise(r=>setTimeout(r,STILL?0:ms/(b?b.speed:1)))}
-function rlbFloat(uid,text,cls){const el=document.getElementById('rlu-'+uid);if(!el)return;const f=document.createElement('span');f.className='rlb-float '+(cls||'');f.textContent=text;f.style.left=(30+Math.random()*40)+'%';el.appendChild(f);setTimeout(()=>f.remove(),1100)}
-function rlbShot(fromUid,toUid,col,big){const fx=document.getElementById('rlb-fx'),a=document.getElementById('rlu-'+fromUid),t=document.getElementById('rlu-'+toUid);if(!fx||!a||!t||STILL)return;
-  const F=fx.getBoundingClientRect(),A=a.getBoundingClientRect(),T=t.getBoundingClientRect(),o=document.createElement('i');o.className='rlb-orb'+(big?' big':'');o.style.setProperty('--oc',col);
-  o.style.left=(A.left+A.width/2-F.left)+'px';o.style.top=(A.top+A.height/2-F.top)+'px';fx.appendChild(o);
-  requestAnimationFrame(()=>{o.style.transform=`translate(${T.left-A.left+(T.width-A.width)/2}px,${T.top-A.top+(T.height-A.height)/2}px) scale(${big?1.4:1})`});setTimeout(()=>o.remove(),420/(rlUI().b.speed))}
-async function rlbPlay(ev){
-  const b=rlUI().b,B=b.B;
-  for(const e of ev){
-    if(!rlUI().b)return;
-    if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u);b.actor=e.u;rlbSync();
-      rlbFloat(e.u,s.n+(e.p<1?' (half)':''),'name');if(el){el.classList.add('acting',u.side?'lunge-l':'lunge-r');setTimeout(()=>el.classList.remove('acting','lunge-l','lunge-r'),420)}
-      const foe=s.tg==='e1'||s.tg==='eA';const col=RL_EL[u.el].c;
-      if(foe)e.t.forEach(t=>rlbShot(e.u,t,col,s.tg==='e1'&&e.s>0));else e.t.forEach(t=>{const te=document.getElementById('rlu-'+t);if(te){te.classList.add('blessed');setTimeout(()=>te.classList.remove('blessed'),600)}});
-      await rlbDelay(foe?380:300)}
-    else if(e.k==='hit'){const el=document.getElementById('rlu-'+e.u);if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
-      rlbFloat(e.u,(e.dot?'':'−')+rlNum(e.v)+(e.crit?'!':''),e.dot?'dot':e.crit?'crit':'dmg');if(e.adv>0)rlbFloat(e.u,'Strong','adv');if(e.adv<0)rlbFloat(e.u,'Weak','weak');rlbSync();await rlbDelay(e.crit?220:150)}
-    else if(e.k==='heal'){rlbFloat(e.u,'+'+rlNum(e.v),'heal');rlbSync();await rlbDelay(120)}
-    else if(e.k==='fx'){const F=RL_FX[e.f];rlbFloat(e.u,F.n,F.buff?'buff':'debuff');rlbSync();await rlbDelay(140)}
-    else if(e.k==='resist'){rlbFloat(e.u,'Resisted','muted');await rlbDelay(90)}
-    else if(e.k==='die'){const u=B.find(e.u);if(u&&u.side===1){b.kills.push(u.el);b.mons.push(u.id)};rlbSync();await rlbDelay(260)}
-    else if(e.k==='revive'){rlbFloat(e.u,'Revived','heal');rlbSync();await rlbDelay(220)}
-    else if(e.k==='atb'){rlbFloat(e.u,(e.v>0?'+':'')+e.v+'% turn',e.v>0?'buff':'debuff');rlbSync();await rlbDelay(90)}
-    else if(e.k==='skip'){rlbFloat(e.u,'Stunned','debuff');await rlbDelay(320)}
-    else if(e.k==='counter'){rlbFloat(e.u,'Counter!','buff');await rlbDelay(150)}
-    else if(e.k==='cleanse'||e.k==='strip'){rlbFloat(e.u,e.k==='cleanse'?'Cleansed':'Buffs removed',e.k==='cleanse'?'buff':'debuff');rlbSync();await rlbDelay(120)}
-    else if(e.k==='wave'){await rlbDelay(500);const f=document.getElementById('rlb-field');if(f){const w=document.createElement('div');w.className='rlb-banner';w.textContent=`Wave ${e.n+1}`;f.appendChild(w);setTimeout(()=>w.remove(),1300)}rlbBuild();await rlbDelay(700)}
-    else if(e.k==='fxgone')rlbSync();
-  }
-  rlbSync();
-}
 async function rlbStep(){
   const R=rlUI(),b=R.b;if(!b||b.res||b.busy)return;b.busy=true;
   try{
@@ -751,34 +702,9 @@ const REALM_TCHANGE={
 /* battle */
 .rlb-top{position:absolute;top:0;left:0;right:0;z-index:4;padding:12px 18px 26px;background:linear-gradient(180deg,rgba(10,8,16,.78),transparent);color:#fff;pointer-events:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rlb-order .muted{color:#fff;text-shadow:0 1px 4px #000}.rlb-top>*{pointer-events:auto}.rlb-top .muted{color:#d9d3e4}.rlb-top b{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;font-weight:400}
 .rlb-order{position:absolute;z-index:5;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;min-height:40px}.rlb-oc{width:34px;border-radius:6px;overflow:hidden;border:2px solid #4aa8ff}.rlb-oc.e{border-color:#ff4d6d}.rlb-oc:first-of-type{width:44px;box-shadow:0 0 12px #ffd60a}
-.rlb-field{position:relative;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;padding:18px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(70% 60% at 50% 100%,color-mix(in srgb,var(--elc) 30%,transparent),transparent 70%),radial-gradient(120% 80% at 50% 0%,#2a2340,#120f19);overflow:hidden;min-height:320px}
-.rlb-field::before{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(0,0,0,.4)),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 60px);transform:perspective(400px) rotateX(55deg);transform-origin:bottom;pointer-events:none}
-.rlb-vs{font-family:var(--display);font-size:30px;color:rgba(255,255,255,.18)}
-.rlb-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;position:relative;z-index:1}
 .rlb-fx{position:absolute;inset:0;pointer-events:none;z-index:3}
-.rlu{min-width:0;display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:center;background:rgba(15,13,20,.72);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px;position:relative;transition:transform .25s cubic-bezier(.2,.8,.3,1),opacity .3s,filter .3s;cursor:default}
-.rlu.boss{grid-column:1/-1;grid-template-columns:130px 1fr;border-color:#ffd60a;box-shadow:0 0 24px -8px #ffd60a}
-.rlu-port{border-radius:8px;overflow:hidden}
-.rlu-info{min-width:0}.rlu-name{min-width:0;display:flex;gap:5px;align-items:center;font-size:15px;line-height:1.1}.rlu-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rlu-hp{position:relative;height:16px;background:#2a0d14;border-radius:5px;overflow:hidden;margin-top:4px;border:1px solid rgba(0,0,0,.5)}
-.rlu-hp .hp{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#5ef0b0,#1f9d6a);transition:width .35s}.rlu-hp .hp.low{background:linear-gradient(180deg,#ff8a9a,#c42a44)}
-.rlu-hp .sh{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,rgba(159,214,255,.8) 0 4px,rgba(159,214,255,.5) 4px 8px);transition:width .35s}
-.rlu-hp span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}
-.rlu-atb{height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:3px;overflow:hidden}.rlu-atb i{display:block;height:100%;background:#4aa8ff;transition:width .3s}.e .rlu-atb i{background:#ff7a8f}
-.rlu-fx{display:flex;gap:3px;flex-wrap:wrap;min-height:18px;margin-top:3px}
-.rl-fxc{position:relative;font-size:10px;font-weight:800;padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--fc) 25%,#1a1721);border:1px solid var(--fc);color:#fff;line-height:14px;animation:rlPop .25s}
-.rl-fxc i{font-style:normal;opacity:.7;margin-left:2px}
-@keyframes rlPop{from{transform:scale(.4)}}
-.rlu.turn{border-color:#ffd60a;box-shadow:0 0 0 2px #ffd60a,0 0 24px -4px #ffd60a}
-.rlu.dead{opacity:.35;filter:grayscale(1)}
-.rlu.targetable{cursor:pointer;animation:rlTarget 1s ease-in-out infinite}.rlu.targetable:hover{transform:scale(1.04);border-color:#fff}
-@keyframes rlTarget{50%{box-shadow:0 0 0 2px #ff4d6d,0 0 24px -4px #ff4d6d}}
-.rlu.lunge-r{transform:translateX(18px) scale(1.04)}.rlu.lunge-l{transform:translateX(-18px) scale(1.04)}
-.rlu.hit{animation:rlHit .3s}@keyframes rlHit{25%{transform:translateX(-6px);filter:brightness(2.2)}60%{transform:translateX(5px)}}
-.rlu.blessed{box-shadow:0 0 0 2px #38d39f,0 0 30px -2px #38d39f}
-.rlb-orb{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:radial-gradient(circle,#fff,var(--oc) 45%,transparent 70%);box-shadow:0 0 20px var(--oc),0 0 40px var(--oc);transition:transform .3s cubic-bezier(.4,0,.6,1)}.rlb-orb.big{width:30px;height:30px;margin:-15px}
 .rlb-float{position:absolute;top:10%;font-family:var(--display);font-size:22px;pointer-events:none;z-index:4;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);animation:rlRise 1.05s ease-out forwards;white-space:nowrap}
-.rlb-float.crit{color:#ffb800;font-size:30px}.rlb-float.dmg{color:#fff}.rlb-float.dot{color:#ff8a3d;font-size:18px}.rlb-float.heal{color:#5ef0b0}.rlb-float.buff{color:#7ab8ff;font-size:15px}.rlb-float.debuff{color:#ff7a8f;font-size:15px}.rlb-float.adv{color:#ffd60a;font-size:13px;top:40%}.rlb-float.weak{color:#a69fb0;font-size:13px;top:40%}.rlb-float.muted{color:#a69fb0;font-size:14px}.rlb-float.name{color:#ffd60a;font-size:15px;top:-6px;font-family:var(--body);font-weight:800}
+.rlb-float.crit{color:#ffb800;font-size:30px}.rlb-float.dmg{color:#fff}.rlb-float.dot{color:#ff8a3d;font-size:18px}.rlb-float.heal{color:#5ef0b0}.rlb-float.buff{color:#7ab8ff;font-size:15px}.rlb-float.debuff{color:#ff7a8f;font-size:15px}.rlb-float.adv{color:#ffd60a;font-size:13px;top:40%}.rlb-float.weak{color:#a69fb0;font-size:13px;top:40%}.rlb-float.muted{color:#a69fb0;font-size:14px}
 @keyframes rlRise{0%{transform:translateY(8px) scale(.7);opacity:0}15%{transform:translateY(0) scale(1.1);opacity:1}100%{transform:translateY(-34px);opacity:0}}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:56px;color:#fff;text-shadow:0 0 30px var(--elc);z-index:5;animation:rlBanner 1.3s ease-out forwards;pointer-events:none}@keyframes rlBanner{0%{transform:scale(1.6);opacity:0}20%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
 .rlb-panel{position:absolute;z-index:6;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:rgba(22,19,29,.88);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 18px;box-shadow:0 18px 40px -18px #000}
@@ -787,7 +713,6 @@ const REALM_TCHANGE={
 .rlb-who{display:flex;gap:10px;align-items:center;flex:0 0 auto;min-width:0;max-width:240px}.rlb-who .rl-pframe{width:52px;flex:0 0 auto}
 .rlb-hint{display:flex;flex-direction:column;gap:2px;min-width:0}.rlb-hint b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rlb-hint span{font-size:13px;color:var(--muted)}
 .rlb-hint.wide{flex:1;align-items:center;text-align:center}
-.rlb-wait{text-align:center;padding:14px 0}
 .rlb-skills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1;min-width:0}
 .rlb-sk{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;min-height:58px;background:linear-gradient(180deg,#3a3349,#262031);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:8px 10px 8px 36px;transition:transform .12s,border-color .12s,box-shadow .12s}
 .rlb-sk b{font-size:14px;line-height:1.15}.rlb-sk kbd{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:20px;height:20px;display:grid;place-items:center;border-radius:6px;background:rgba(255,255,255,.1);font:700 11px/1 var(--mono,monospace);color:var(--muted)}
@@ -813,7 +738,7 @@ const REALM_TCHANGE={
 @media(max-width:1000px){.rlb-order{top:58px;left:14px;transform:none;min-height:0}.rlb-oc{width:28px}.rlb-oc:first-of-type{width:34px}.rlb-top{padding:10px 12px 24px;flex-wrap:nowrap;gap:8px}.rlb-top b{font-size:18px}}
 @media(max-width:700px) and (min-height:501px){.rlb-top{flex-wrap:wrap;row-gap:6px}.rlb-top>*{flex:1 0 100%}.rlb-top .row{justify-content:space-between}.rlb-order{top:88px;left:12px}}
 @media(max-height:500px){.rlb-top{padding:6px 12px 14px}.rlb-order{top:34px;left:12px;gap:4px}.rlb-oc,.rlb-oc:first-of-type{width:22px}.rlb:has(.rlb-mathov) :is(.rlb-top,.rlb-order){visibility:hidden}.rlb-mathov{padding:6px}.rlb-mathov .q{padding:8px}.rlb-panel{bottom:6px}.rlb-panel.skillbar{min-height:0;padding:5px 8px}.rlb-sk{min-height:46px}.rlb-top b{font-size:16px}}
-@media(max-width:700px){.rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px;padding:8px}.rlb-who{max-width:none}.rlb-who .rl-pframe{width:38px}.rlb-sk{padding:7px 6px 7px 8px;min-height:52px}.rlb-sk kbd{display:none}.rlb-sk b{font-size:12.5px}.rlb-sk .st{font-size:11px}.rlb-sk .tip{width:min(86vw,300px)}.rlb-mathov .choices{grid-template-columns:1fr}.rlb-field{grid-template-columns:1fr;padding:10px;min-height:0}.rlb-vs{display:none}.rlb-side.e{order:-1}.rlb-side{gap:6px}.rlu{grid-template-columns:44px minmax(0,1fr);gap:6px;padding:5px}.rlu.boss{grid-template-columns:64px minmax(0,1fr)}.rlu-name{font-size:13px}.rlu-name .muted{display:none}}
+@media(max-width:700px){.rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px;padding:8px}.rlb-who{max-width:none}.rlb-who .rl-pframe{width:38px}.rlb-sk{padding:7px 6px 7px 8px;min-height:52px}.rlb-sk kbd{display:none}.rlb-sk b{font-size:12.5px}.rlb-sk .st{font-size:11px}.rlb-sk .tip{width:min(86vw,300px)}.rlb-mathov .choices{grid-template-columns:1fr}}
 .rlb-math{display:flex;flex-direction:column;gap:10px}.rlb-math .q{padding:16px}
 .rlb-mh{--tc:#ffd60a;position:sticky;top:-14px;z-index:1;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;background:#1a1721;margin:-14px -14px 0;padding:14px 14px 8px}.rlb-mh .rl-kicker{margin:0}.rlb-mh[data-t=mid]{--tc:#ff9a3c}.rlb-mh[data-t=low]{--tc:#ff4d6d}
 .rlb-clock{display:flex;align-items:baseline;gap:7px;color:var(--tc)}.rlb-clock b{font-family:var(--display);font-weight:400;font-size:40px;line-height:1;min-width:1.1em;text-align:right}.rlb-clock span{font-size:13px;font-weight:600}

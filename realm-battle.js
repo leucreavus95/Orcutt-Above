@@ -1,27 +1,11 @@
 "use strict";
 /* ================================================================
    REALM BATTLE SCENE: full-body characters on an illustrated
-   battlefield, with canvas spell effects. Loaded after realm-ui.js;
-   it replaces the card-based battle display there.
+   battlefield, with canvas spell effects. Loaded after realm-ui.js,
+   which runs the turns and the question panel.
    ================================================================ */
 
-/* ---------- battlefield backdrops (1600 × 900) ---------- */
-function rlStageBG(kind){
-  const r=rlSeed('bg'+kind);let s='';
-  const sky=(a,b)=>`<defs><linearGradient id="bgsky${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#bgsky${kind})"/>`;
-  const ground=(a,b,y)=>`<defs><linearGradient id="bggr${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M0 ${y} Q400 ${y-20} 800 ${y} T1600 ${y} V900 H0Z" fill="url(#bggr${kind})"/>`;
-  const hills=(col,y,amp,seg)=>{let d=`M0 900 L0 ${y}`;for(let i=0;i<=seg;i++){const x=i*1600/seg;d+=` Q${x-800/seg} ${y-amp*(.5+r())} ${x} ${y-amp*.2*r()}`}return`<path d="${d} L1600 900Z" fill="${col}"/>`};
-  switch(kind){
-   case'wind':s=sky('#5fb3ff','#dff3ff')+`<circle cx="1260" cy="170" r="70" fill="#fff8d6" opacity=".9"/>`+[0,1,2,3].map(i=>`<ellipse cx="${200+i*380+r()*80}" cy="${120+r()*90}" rx="${90+r()*60}" ry="${22+r()*12}" fill="#fff" opacity=".8"/>`).join('')+hills('#8fc48a',470,120,5)+hills('#5fa35f',540,90,7)+Array.from({length:14},()=>{const x=r()*1600,y=505+r()*40,k=.7+r()*.6;return`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-5" y="0" width="10" height="34" fill="#5a3a1e"/><circle cx="0" cy="-12" r="30" fill="#3f8a4a"/><circle cx="-18" cy="2" r="20" fill="#357a40"/><circle cx="16" cy="-24" r="16" fill="#5aa65a"/></g>`}).join('')+ground('#6fbf5f','#2f6b3a',600)+Array.from({length:60},()=>`<path d="M${r()*1600} ${640+r()*250} l4 -14 l4 14" stroke="#9fdc8a" stroke-width="3" fill="none" opacity=".6"/>`).join('');break;
-   case'fire':s=sky('#1c0a10','#b3401f')+`<circle cx="1180" cy="250" r="90" fill="#ff8a3d" opacity=".35"/>`+hills('#3a1410',500,220,4)+`<path d="M520 520 L700 220 L760 250 L940 520Z" fill="#2a0e0a"/><path d="M700 220 L760 250 L730 300 L690 280Z" fill="#ff6a3d"/><path d="M725 230 Q740 140 700 60" stroke="#6b5a5a" stroke-width="40" fill="none" opacity=".4" stroke-linecap="round"/>`+hills('#2a0e0a',580,80,6)+ground('#4a2018','#1c0a08',610)+Array.from({length:12},()=>{const x=r()*1600,y=660+r()*220;return`<path d="M${x} ${y} l${30+r()*50} ${r()*20-10} l${20+r()*30} ${r()*20}" stroke="#ff6a3d" stroke-width="${3+r()*3}" fill="none" opacity=".75"/>`}).join('');break;
-   case'water':s=sky('#1a6aa8','#a8e4ff')+`<circle cx="320" cy="180" r="60" fill="#fffbe0" opacity=".9"/><rect x="0" y="430" width="1600" height="160" fill="#2a7fc4"/>`+Array.from({length:18},()=>`<path d="M${r()*1600} ${450+r()*120} q20 -10 40 0 t40 0" stroke="#bfe9ff" stroke-width="3" fill="none" opacity=".6"/>`).join('')+`<path d="M1200 440 L1260 360 L1310 440Z" fill="#3a5a7a"/><path d="M1380 440 L1420 390 L1450 440Z" fill="#3a5a7a"/>`+ground('#e8d39a','#a88a52',590)+`<path d="M0 595 Q400 575 800 595 T1600 590" stroke="#fff" stroke-width="6" fill="none" opacity=".6"/>`+Array.from({length:10},()=>`<ellipse cx="${r()*1600}" cy="${680+r()*200}" rx="${20+r()*30}" ry="${8+r()*6}" fill="#8a6a3a" opacity=".5"/>`).join('');break;
-   case'light':s=sky('#ffd98a','#fffaf0')+`<circle cx="800" cy="200" r="130" fill="#fff" opacity=".7"/>`+Array.from({length:9},(_,i)=>{const x=100+i*180+r()*60,h=200+r()*220;return`<path d="M${x} 560 L${x+28} ${560-h} L${x+56} 560Z" fill="#fff6c9" opacity=".85"/><path d="M${x+28} ${560-h} L${x+56} 560 L${x+30} 560Z" fill="#ffd96a" opacity=".7"/>`}).join('')+ground('#f8f3ea','#cfc2a8',580)+Array.from({length:8},(_,i)=>`<path d="M${i*230-100} 900 L${400+i*100} 580" stroke="#e0b100" stroke-width="2" opacity=".35"/>`).join('');break;
-   case'dark':s=sky('#0d0718','#3a1f6b')+`<circle cx="1250" cy="170" r="70" fill="#e8e0ff"/><circle cx="1225" cy="155" r="64" fill="#1a0f30"/>`+Array.from({length:40},()=>`<circle cx="${r()*1600}" cy="${r()*380}" r="${1+r()*1.6}" fill="#fff" opacity="${.4+r()*.5}"/>`).join('')+hills('#1c1030',520,120,5)+Array.from({length:9},()=>{const x=r()*1600,y=560+r()*30,k=.8+r()*.7;return`<g transform="translate(${x} ${y}) scale(${k})" stroke="#0d0718" stroke-width="7" fill="none" stroke-linecap="round"><path d="M0 0 L0 -90 M0 -50 L-30 -80 M0 -66 L26 -100 M-30 -80 L-44 -76"/></g>`}).join('')+ground('#2a1a44','#0d0718',600)+Array.from({length:6},()=>`<ellipse cx="${r()*1600}" cy="${640+r()*200}" rx="${200+r()*160}" ry="${24+r()*16}" fill="#b9a6e6" opacity=".09"/>`).join('');break;
-   case'arena':s=sky('#2a1a3a','#c4602a')+Array.from({length:14},(_,i)=>`<path d="M${i*120-20} 520 V${360+(i%2)*10} Q${i*120+40} ${320+(i%2)*10} ${i*120+100} ${360+(i%2)*10} V520" fill="#5a3a2a" stroke="#3a2418" stroke-width="6"/>`).join('')+`<rect x="0" y="500" width="1600" height="30" fill="#3a2418"/>`+Array.from({length:40},()=>`<circle cx="${r()*1600}" cy="${380+r()*110}" r="7" fill="${rlRand(['#ffd60a','#4aa8ff','#ff4d6d','#38d39f','#b970ff'])}" opacity=".55"/>`).join('')+ground('#d9b98a','#8a6a3a',590)+`<ellipse cx="800" cy="740" rx="620" ry="120" fill="none" stroke="#fff" stroke-width="6" opacity=".35"/>`;break;
-   case'archive':s=`<rect width="1600" height="900" fill="#2a1f18"/>`+Array.from({length:8},(_,i)=>`<rect x="${i*210}" y="80" width="180" height="480" fill="#3a2a1e" stroke="#1c140e" stroke-width="8"/>${Array.from({length:6},(_,j)=>`<rect x="${i*210+10}" y="${100+j*76}" width="160" height="8" fill="#1c140e"/>${Array.from({length:9},(_,k)=>`<rect x="${i*210+14+k*17}" y="${100+j*76-58+((k*7+j)%3)*4}" width="14" height="${54-((k*7+j)%3)*4}" fill="${['#8a3a3a','#3a5a8a','#5a7a3a','#8a7a3a','#5a3a7a'][(i+j+k)%5]}"/>`).join('')}`).join('')}`).join('')+`<rect x="0" y="0" width="1600" height="900" fill="#000" opacity=".25"/>`+ground('#6b4a2e','#2a1a10',590)+Array.from({length:9},(_,i)=>`<path d="M${i*200} 590 L${i*200-120} 900" stroke="#1c140e" stroke-width="4" opacity=".6"/>`).join('');break;
-  }
-  return`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
-}
+/* ---------- which land the battle is in: its colors are in RL_BGART (realm-images.js), its 3D arena in realm-arena3d.js ---------- */
 function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.node||'')[0];if(r==='a')return'archive';if(r==='s')return'snow';return ctx.el||'wind'}
 
 /* ---------- effects engine (canvas) ---------- */
@@ -88,7 +72,7 @@ function vfxAoe(el,pts){
 function vfxHeal(x,y){for(let i=0;i<16;i++)vfxP({x:x+vR(-30,30),y:y+vR(0,40),vy:vR(-120,-50),life:vR(.6,1),s:vR(3,6),c:rlRand(['#5ef0b0','#b5ffd9','#fff']),shape:i%3?'c':'plus'})}
 function vfxAura(x,y,col,up){for(let i=0;i<10;i++)vfxP({x:x+vR(-34,34),y:y+(up?vR(10,60):vR(-80,-30)),vy:up?vR(-130,-70):vR(50,110),life:vR(.5,.8),s:vR(5,8),c:col,shape:up?'arrowU':'arrowD',glow:true})}
 
-/* ---------- replacements for the card display ---------- */
+/* ---------- the battle screen ---------- */
 function rlBattleShell(s,p){const R=rlUI(),b=R.b,kind=rlStageKind(b.ctx);
   return`<div class="rlb" id="rlb"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span>${b.ctx.meal?`<span class="good rlb-meal"> · ${esc(b.ctx.meal)}</span>`:''}</div><div class="row"><div class="seg" role="group" aria-label="Speed">${[1,2,3].map(v=>`<button data-a="rlbSpeed" data-v="${v}" aria-pressed="${b.speed===v}">${v}×</button>`).join('')}</div>${typeof rlSoundBtn==='function'?rlSoundBtn():''}${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
    <div class="rlb-order" id="rlb-order"></div>
@@ -174,10 +158,6 @@ const RL_SAYMIN=1500;
 function rlbHush(uid,now){document.querySelectorAll('.rlb-say,.rlb-ult').forEach(f=>{if(uid&&f.dataset.u!==uid||f.__bye)return;f.__bye=1;const sp=(rlUI().b||{}).speed||1;
   const go=()=>{f.classList.add('bye');const el=document.getElementById('rlu-'+f.dataset.u);if(el&&!document.querySelector(`.rlb-say:not(.bye)[data-u="${f.dataset.u}"]`))el.classList.remove('saying');setTimeout(()=>f.remove(),220)};
   if(now)go();else setTimeout(go,Math.max(0,RL_SAYMIN/Math.sqrt(sp)-(performance.now()-f.__t)))})}
-function rlbPt(uid,where){const st=document.getElementById('rlb-stage'),el=document.getElementById('rlu-'+uid);if(!st||!el)return null;const S=st.getBoundingClientRect(),sp=el.querySelector('.rlb-spr').getBoundingClientRect();
-  // effects are drawn for the resting camera (bhCamera in realm-view.js)
-  const r=bhHere(uid,{x:sp.left-S.left,y:sp.top-S.top,w:sp.width,h:sp.height});
-  return{x:r.x+r.w/2,y:r.y+r.h*(where==='head'?.12:where==='foot'?1:.45),w:r.w,h:r.h}}
 function rlbFloat(uid,text,cls){const box=document.getElementById('rlb-floats'),p=rlbPt(uid,'head');if(!box||!p)return;const f=document.createElement('span');f.className='rlb-float '+(cls||'');f.textContent=text;const at=document.getElementById('rlu-'+uid).__pt;f.style.left=((at?at[0]:p.x)+vR(-14,14))+'px';f.style.top=(at?at[1]+p.h*.1:p.y)+'px';box.appendChild(f);setTimeout(()=>f.remove(),1200)}
 function rlbShake(big){const c=document.getElementById('rlb-cam');if(!c||STILL)return;c.classList.remove('shake','shake2');void c.offsetWidth;c.classList.add(big?'shake2':'shake')}
 function rlbBanner(uid,text,note,col){const box=document.getElementById('rlb-floats');if(!box)return;const w=document.createElement('div');w.className='rlb-ult';w.dataset.u=uid;w.__t=performance.now();w.style.setProperty('--uc',col);w.innerHTML=`<span>${esc(text)}${note?`<small>${esc(note)}</small>`:''}</span>`;box.appendChild(w)}
@@ -267,7 +247,7 @@ window.addEventListener('resize',()=>{if(VFX.cv)vfxSize()});
 html:has(#rlb){overflow:hidden}
 .rlb-stage{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#120f19;user-select:none}
 .rlb-cam{position:absolute;inset:0;transform-origin:50% 70%}
-.rlb-bg{position:absolute;left:-3%;right:-3%;top:-42%;height:146%}.k-wind .rlb-bg{top:-24%;height:128%}.rlb-bg svg{width:100%;height:100%;display:block}
+.rlb-bg{position:absolute;left:-3%;right:-3%;top:-42%;height:146%}
 .rlb-units{position:absolute;inset:var(--rt) 0 var(--rb);container-type:size}
 #rlb-vfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:150}
 .rlb-floats{position:absolute;inset:0;pointer-events:none;z-index:200}

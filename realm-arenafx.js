@@ -62,10 +62,6 @@ function fxAdd(life,delay,draw,end,floor){const sp=vSp(),own=floor?fxFloor:fxNea
 const fxLater=(s,f)=>{const n=fxNear;fxNear=null;fxAdd(.001,s,()=>{},f);fxNear=n};
 // is floor place p just past fighter q, seen from the viewer? Then what stands there is drawn behind him (floor:true)
 const fxPast=(q,p)=>p.y<q.y-.1*q.h&&p.y>q.y-1.15*q.h&&Math.abs(p.x-q.x)<q.h;
-// something that grows up out of the floor at p, stands, and sinks back
-function fxRise(n,p,h,{life=1,up=.15,down=.3,delay=0,wide=1,d=1,flip=false,r=0,ay=1,floor=false,onUp}={}){let shown=false;
-  fxAdd(life,delay,(c,u,dt,t)=>{const k=t<up?fxBack(t/up):t<life-down?1:Math.max(0,1-(t-(life-down))/down);if(!shown&&t>=up){shown=true;if(onUp)onUp()}
-    fxPic(c,n,p.x,p.y,Math.max(.1,h*k),{wide:wide*Math.min(1,.6+.4*k)/Math.max(.02,k),d,flip,r,ay,a:t>life-down*.6?(life-t)/(down*.6):Math.min(1,t/.05)})},null,floor)}
 // a painting lying on the floor under everyone, growing from size s0 to s1
 function fxFlat(n,p,s0,s1,{life=1,delay=0,grow=1,fade=.5,r=0,spin=0,a=1}={}){
   // broken ground and rings of water are 3D: they open by themselves, up to the size asked for
