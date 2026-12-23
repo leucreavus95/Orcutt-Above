@@ -39,6 +39,8 @@ for (const [name, re] of [['hall3d.html', /(src="\.\/hall3d\.js)(\?v=\d+)?/g], [
 }
 // Lunch Rush, the same way
 for (const [name, re] of [['lunch3d.html', /(src="\.\/lunch3d\.js)(\?v=\d+)?/g], ['lunch3d.js', /(from '\.\/(?:student3d|rumble-pose|lunch-rules)\.js)(\?v=\d+)?/g]]) {
+// Supply Drop, the same way
+for (const [name, re] of [['supply3d.html', /(src="\.\/supply3d\.js)(\?v=\d+)?/g], ['supply3d.js', /(from '\.\/(?:student3d|rumble-pose|supply-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
