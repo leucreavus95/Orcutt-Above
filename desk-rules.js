@@ -1,11 +1,14 @@
 /* Desk Defense, the rules only: the desks, the tools, the homework and what happens in every step. desk3d.js draws it, tools/desk tests it.
    One cell of the desk is 1 long. A cell (x,y) has its middle at x,y; homework walks from the paper tray along the notebook paper to the backpack. */
-export const GW=14,GH=9,HEARTS=10,PER=7,DT=1/60;
+export const GW=14,GH=9,HEARTS=10,PER=5,DT=1/60;
 // path: the corners. props: things that stand on a cell, so nothing can be built there
 export const DESKS=[
   {n:'Classroom desk',path:[[-1.2,2],[3,2],[3,6],[7,6],[7,2],[11,2],[11,6],[14,6]],props:[['apple',5,0],['books',0,7],['tape',13,1],['calc',9,8],['cactus',0,4]]},
   {n:'Art table',path:[[-1.2,1],[10,1],[10,4],[2,4],[2,7],[14,7]],props:[['paint',12,2],['paint',0,3],['tape',6,6],['brushes',13,4],['cube',0,8],['paint',8,8]]},
-  {n:'Science lab',path:[[-1.2,6],[4,6],[4,2],[9,2],[9,7],[12,7],[12,3],[14,3]],props:[['flask',1,1],['books',6,4],['flask',7,8],['calc',13,0],['magnet',2,8],['flask',10,0],['cube',6,0]]}];
+  {n:'Science lab',path:[[-1.2,6],[4,6],[4,2],[9,2],[9,7],[12,7],[12,3],[14,3]],props:[['flask',1,1],['books',6,4],['flask',7,8],['calc',13,0],['magnet',2,8],['flask',10,0],['cube',6,0]]},
+  {n:'Library table',path:[[-1.2,7],[2,7],[2,1],[5,1],[5,7],[8,7],[8,1],[11,1],[11,5],[14,5]],props:[['books',0,2],['globe',13,1],['lamp',9,8],['books',12,7],['mug',0,5]]},
+  {n:'Music room',path:[[-1.2,1],[12,1],[12,3],[1,3],[1,5],[12,5],[12,7],[14,7]],props:[['drum',0,7],['metronome',13,2],['shaker',4,8],['drum',9,0],['metronome',6,7]]},
+  {n:'Midnight desk',path:[[-1.2,1],[4,1],[4,4],[1,4],[1,7],[7,7],[7,1],[12,1],[12,4],[10,4],[10,7],[14,7]],props:[['clock',0,3],['mug',0,8],['lamp',13,0],['books',3,8],['mug',12,8],['cube',9,2]]}];
 // a tool has level 1, level 2, and then one of two specials (a or b)
 export const TOOLS={
   pencil:{n:'Pencil cup',cost:50,d:'Fires sharp pencils, quick and cheap',lv:[{dmg:3,rate:.5,range:2.4},{cost:50,dmg:4.2,rate:.38,range:2.7}],
@@ -37,15 +40,18 @@ export const FOES={
   book:{n:'Textbook',hp:85,sp:.68,pay:24,bite:3,r:.5,armor:2,t:'Slow and very tough'},
   golem:{n:'The Paper Golem',hp:330,sp:.5,pay:90,bite:5,r:.7,armor:1,boss:true,every:6,t:'Boss. Calls more crumpled paper'},
   blot:{n:'The Big Blot',hp:480,sp:.5,pay:120,bite:5,r:.7,armor:1,boss:true,every:5.5,t:'Boss. Spills ink on your tools'},
-  overdue:{n:'The Overdue Dragon',hp:620,sp:.46,pay:160,bite:5,r:.75,armor:2,boss:true,every:7,t:'Boss. Makes homework rush'}};
-export const NEW={2:'quiz',3:'note',4:'binder',5:'jet',6:'pad',9:'coffee',10:'book'},BOSS=['golem','blot','overdue'];
+  overdue:{n:'The Overdue Dragon',hp:620,sp:.46,pay:160,bite:5,r:.75,armor:2,boss:true,every:7,t:'Boss. Makes homework rush'},
+  bookworm:{n:'The Bookworm',hp:700,sp:.46,pay:180,bite:5,r:.75,armor:2,boss:true,every:6,t:'Boss. Reads homework back to health'},
+  shrill:{n:'Cantor Shrill',hp:780,sp:.46,pay:200,bite:5,r:.7,armor:2,boss:true,every:6.5,t:'Boss. Sings your tools to sleep'},
+  nil:{n:'Postmaster Nil',hp:860,sp:.48,pay:240,bite:5,r:.7,armor:2,boss:true,every:6,t:'Boss. Sends out paper jets'}};
+export const NEW={2:'quiz',3:'note',4:'binder',5:'jet',6:'pad',9:'coffee',10:'book'},BOSS=['golem','blot','overdue','bookworm','shrill','nil'];
 export const FAN={full:100,time:1.3,push:3.2};
 // the student throws paper airplanes without being asked, slowly at first. WIND: how long the arm swings before the plane leaves the hand
 export const PLANES={n:'Paper airplanes',d:'You throw them on your own, at the homework closest to your backpack',lv:[
   {rate:3.2,dmg:6,grow:1,multi:1},{n:'Two at once',d:'Every throw sends two airplanes',cost:80,rate:3.2,dmg:6,grow:1,multi:2},{n:'Quick hands',d:'Throws almost twice as often',cost:150,rate:1.8,dmg:7,grow:1.1,multi:2}],
   a:{n:'Loop glider',cost:240,d:'Flies on from one to the next, six times',rate:1.8,dmg:12,grow:1.6,multi:1,hops:6},b:{n:'Paper fleet',cost:240,d:'Five airplanes with every throw',rate:1.8,dmg:7,grow:1.1,multi:5}},WIND=.3,PLANE={speed:13};
 const book=t=>t.k==='plane'?PLANES:TOOLS[t.k];
-export const tough=w=>1+.17*(w-1)+.05*(w-1)**2+.004*(w-1)**3;
+export const tough=w=>1+.18*(w-1)+.05*(w-1)**2+.0016*(w-1)**3;
 
 // the walk with round corners: a point and a direction for every distance
 export function walk(path){const R=.42,P=[];const add=(x,y)=>P.push([x,y]);add(...path[0]);
@@ -55,12 +61,12 @@ export function walk(path){const R=.42,P=[];const add=(x,y)=>P.push([x,y]);add(.
   return{len:D[D.length-1],pts:P,at(d,o={}){d=Math.max(0,Math.min(this.len,d));let i=1;while(i<D.length-1&&D[i]<d)i++;const t=(d-D[i-1])/(D[i]-D[i-1]||1),a=P[i-1],b=P[i];o.x=a[0]+(b[0]-a[0])*t;o.y=a[1]+(b[1]-a[1])*t;o.a=Math.atan2(b[1]-a[1],b[0]-a[0]);return o}}}
 
 export function wave(w,rnd=Math.random){const r=(w-1)%PER+1,lap=Math.floor((w-1)/PER),pool=Object.keys(NEW).filter(k=>w>=+k).map(k=>NEW[k]),fresh=NEW[w],q=[],hm=tough(w),pick=l=>l[Math.floor(rnd()*l.length)];
-  const packs=2+Math.floor((r-1)/3)+(lap?1:0),many=5+Math.round(r*.9)+lap*2;
+  const packs=2+Math.floor((r-1)/3)+(lap?1:0),many=5+Math.round(r*1.2+lap*1.4);
   const cost={ball:1,quiz:1,note:.6,binder:1.6,jet:1.2,pad:2,coffee:2.2,book:4};
   for(let p=0;p<packs;p++){const main=p===packs-1&&fresh?fresh:p===0||!pool.length?'ball':pick(pool);let left=many;
     while(left>0){const k=rnd()<.7?main:pick(['ball',...pool]);left-=cost[k];q.push({k,hm,gap:{note:.24,quiz:.42,book:1.3,pad:.8,coffee:.8}[k]||.55})}q[q.length-1].gap=2.4}
-  if(r===PER)q.push({k:BOSS[lap%3],hm:hm**.86*(1+.25*Math.floor(lap/3)),gap:1});
-  return{q,fresh,boss:r===PER?BOSS[lap%3]:null,kinds:[...new Set(q.map(e=>e.k))]}}
+  if(r===PER)q.push({k:BOSS[lap%6],hm:hm**.8*(1+.25*Math.floor(lap/6)),gap:1});
+  return{q,fresh,boss:r===PER?BOSS[lap%6]:null,kinds:[...new Set(q.map(e=>e.k))]}}
 
 export function newGame(rnd=Math.random){
   const G={wave:0,cleared:0,desk:0,coins:150,hearts:HEARTS,erased:0,phase:'build',rest:0,t:0,tools:[],foes:[],shots:[],events:[],fan:0,fanT:0,me:{id:0,k:'plane',L:1,sp:null,cd:1,wind:0,spent:0},queue:[],spawnT:0,next:null,boss:null,early:0};
@@ -103,9 +109,12 @@ export function newGame(rnd=Math.random){
     else if(t.k==='chalk')for(const q of l){hurt(q,S.dmg);if(S.drag){q.drag=S.drag;q.dragT=1.1}}
     else if(t.k==='bell')for(const q of l){hurt(q,S.dmg,true);if(S.stun)stun(q,S.stun);if(S.push)shove(q,S.push)}
     else if(t.k==='glue')for(const q of l)stun(q,S.hold)}
-  function cast(e){const near2=G.tools.filter(t=>t.ink<=0).sort((a,b)=>dist(a,e)-dist(b,e));e.act=e.k==='golem'?'call':e.k==='blot'?'spill':'books';e.actT=1.4;
+  function cast(e){const near2=G.tools.filter(t=>t.ink<=0).sort((a,b)=>dist(a,e)-dist(b,e));e.act='cast';e.actT=1.4;
     if(e.k==='golem')for(let i=0;i<3;i++)spawn('ball',e.hm*.8,Math.max(0,e.d-.5+i*.5));
-    else if(e.k==='blot'){for(const t of near2.slice(0,2))if(dist(t,e)<4.5){t.ink=4;say('ink',{e,t})}}
+    else if(e.k==='blot'){for(const t of near2.slice(0,2))if(dist(t,e)<4.5){t.ink=4;t.nap=false;say('ink',{e,t})}}
+    else if(e.k==='bookworm'){for(const q of G.foes)if(!q.dead)q.hp=Math.min(q.max,q.hp+q.max*(q===e?.05:.35));for(let i=0;i<2;i++)spawn('binder',e.hm*.6,Math.max(0,e.d-.6+i*.7))}
+    else if(e.k==='shrill'){for(const t of near2.slice(0,4))if(dist(t,e)<5){t.ink=3;t.nap=true;say('song',{e,t})}for(let i=0;i<3;i++)spawn('note',e.hm*.8,Math.max(0,e.d-.5+i*.4))}
+    else if(e.k==='nil')for(let i=0;i<3;i++)spawn('jet',e.hm*.6,Math.max(0,e.d-.7+i*.6));
     else for(const q of G.foes)if(q!==e&&!q.F.boss&&dist(q,e)<4)q.rush=3;if(e.k==='overdue')for(let i=0;i<4;i++)spawn('quiz',e.hm*.7,Math.max(0,e.d-.6+i*.4),{rush:3});say('cast',{e})}
   G.step=(dt=DT)=>{if(G.phase==='over')return;G.t+=dt;G.fanT=Math.max(0,G.fanT-dt);
     if(G.phase==='build'){if(G.rest>0&&(G.rest-=dt)<=0){G.rest=0;G.start()}}
