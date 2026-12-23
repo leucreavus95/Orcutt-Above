@@ -45,7 +45,7 @@ const RL_ROSTER=[
      sk:[rlSk('Root Snare',{m:3.2,fx:[['stun',1,30]]}),
          rlSk('Seedburst',{cd:3,tg:'eA',m:1.4,fx:[['seed',2,60]]}),
          rlSk('Rejuvenation Bloom',{cd:4,tg:'aA',fx:[['healT',22],['cleanse'],['regen',2]]})]}},
-  // Tink, the clockwork beetle (chibi art). Epic. A gear-slinger: his shot cracks armor, his volley
+  // Tink, the clockwork beetle. Epic. His right arm is a cannon that shoots cogs: his shot cracks armor, his volley
   // ricochets between random enemies, and his cogblast jams the whole line's turns.
   {id:'bug',col:{c:'#c97a3a',l:'#d6fff2',d:'#1c1410'},vp:['#ffffff','#d6fff2','#5fe0c0','#8a4a1e'],
    hero:{n:'Tink',r:4,role:'atk',spd:102,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'acc',v:20},
@@ -350,7 +350,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

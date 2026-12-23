@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa and Garrow: one player for all nine. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow and Tink: one player for all ten. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -46,7 +46,12 @@ const HERO={
     {tip:[.0032,.0338,.311],butt:[.0585,-.1237,-.514],dir:[-.0657,.1871,.9801],palm:[.0179,-.0441,.001],side:[[.053,.0197,.311]]},
     {tip:[.0048,.0297,.286],butt:[.0789,-.1166,-.464],dir:[-.0965,.1906,.9769],palm:[.0179,-.0391,.004],side:[[.052,.0245,.2845]]}]},
   // no weapon: his fists stand in for it
-  garrow:{K:[1.5,1.53,1.58],clips:[['ram',.34,.8],['tuck',.46,.46],['drop',1.4,1.68]],more:{tuck:.46,pop:.55},down:2.2,grip:[0,0,0].map(()=>({tip:[.03,-.07,0],butt:[.03,-.05,0],dir:[1,0,0],palm:[.03,-.07,0]}))}};
+  garrow:{K:[1.5,1.53,1.58],clips:[['ram',.34,.8],['tuck',.46,.46],['drop',1.4,1.68]],more:{tuck:.46,pop:.55},down:2.2,grip:[0,0,0].map(()=>({tip:[.03,-.07,0],butt:[.03,-.05,0],dir:[1,0,0],palm:[.03,-.07,0]}))},
+  // his right arm is the cannon: tip is its mouth
+  tink:{K:[1.4,1.45,1.5],clips:[['gear',.8,1.64],['volley',.4,1.8],['blast',.58,1.95]],down:3.3,grip:[
+    {tip:[.1726,-.0107,.1392],butt:[-.1085,.0067,-.0875],dir:[.7776,-.0481,.6269],palm:[.0,.0,.0]},
+    {tip:[.2179,.0121,.1389],butt:[-.113,-.0063,-.072],dir:[.8423,.0469,.5369],palm:[.0,.0,.0]},
+    {tip:[.2098,.0614,.158],butt:[-.1559,-.0456,-.1174],dir:[.7779,.2277,.5857],palm:[.0,.0,.0]}]}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
