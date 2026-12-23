@@ -195,12 +195,13 @@ export function fuse(g,keep=[]){const sets=new Map();
   return g}
 
 /* ---------- a slow computer ----------
-   Step 1: shadows are drawn every other picture. 2: at most one point per screen point. 3: three quarters of that.
-   4: no grass tufts, and the air holds less. A step is taken after two slow stretches in a row. The step is remembered in the
-   browser, and the next visit starts one lower, so a slow day does not count forever. */
-const SLOW=[46,36,27,22],KEY='rl3-pace';
-export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,odd=0;
-  const cap=()=>step>2?.75:step>1?Math.min(1,base):base;
+   Step 1: shadows are drawn every other picture. 2: a little less sharp on a fine screen. 3: one point per screen point, never fewer: that blurs
+   the student. 4: no grass tufts, and the air holds less. A step is taken after two slow stretches in a row, and taken back when the pictures
+   come fast again for ten seconds, twice at most. The step is remembered in the browser, and the next visit starts one lower, so a slow day
+   does not count forever. The time under a loading picture says nothing about the computer: rest() there. */
+const SLOW=[46,36,27,22],KEY='rl3-pace2';
+export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,odd=0,good=0,backs=0;
+  const cap=()=>step>1?Math.min(step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step)}catch(e){}};
   const set=v=>{const was=cap();step=v;if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>3)less()};
   let kept=0;try{kept=Math.max(0,Math.min(4,(+localStorage.getItem(KEY)||0)-1))}catch(e){}
   if(kept)set(kept);
@@ -209,5 +210,6 @@ export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,o
     shadows(){const s=renderer.shadowMap;s.autoUpdate=step<1;if(step>0&&(odd^=1))s.needsUpdate=true},
     // after it. A page in the background, or one still loading, tells nothing about the computer
     count(now){if(!t||now-t>5000){t=now;n=0;return}n++;if(now-t<2000)return;const fps=n/((now-t)/1000);n=0;t=now;
-      bad=step<4&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);try{localStorage.setItem(KEY,step)}catch(e){}}},
-    rest(now){n=0;t=now;bad=0}}}
+      bad=step<4&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
+      good=step>0&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
+    rest(now){n=0;t=now;bad=good=0}}}
