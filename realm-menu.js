@@ -47,7 +47,7 @@ function rlMenuOpen(id){const R=rlUI();if(R.b||id!=='menu'&&!RL_MENUS[id])return
 function rlMenuClose(){const R=rlUI();Object.assign(R,{v:'world',hero:null,modal:null,sum:null});render()}
 
 /* ---------- the world's sound: kept on this device. The teacher can turn it off for everyone ---------- */
-const RLSO=(()=>{let o={on:true,v:60,m:50};try{o={...o,...JSON.parse(localStorage.getItem('rl-sound')||'{}')}}catch(e){}return o})();
+const RLSO=(()=>{let o={on:true,v:60,m:50,s:100};try{o={...o,...JSON.parse(localStorage.getItem('rl-sound')||'{}')}}catch(e){}return o})();
 const rlSoundNow=()=>rlCfg().sound===false||!RLSO.on?0:RLSO.v/100;
 function rlSoundSet(o){Object.assign(RLSO,o);try{localStorage.setItem('rl-sound',JSON.stringify(RLSO))}catch(e){}try{RL3.f.contentWindow.__rlSound(rlSoundNow())}catch(e){}rlMusicStep()}
 const rlSoundIcon=()=>rlMenuIcon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>'+(RLSO.on&&RLSO.v>0?'<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>':'<path d="M16 9.5l5 5M21 9.5l-5 5"/>'));
@@ -69,7 +69,7 @@ function rlHudSync(){const el=document.getElementById('rl-hud'),s=S(ui.sId),p=s&
 function rlGameMenu(s,p){const pw=p.team.reduce((a,id)=>a+rlPower(rlHeroStats(p,id)),0);
   return`<div class="rlm-who"><div class="rlm-av">${avatarSVG(s.equip,true)}</div><div class="rlm-name"><b>${esc(s.name)}</b><span class="muted">Team power ${rlNum(pw)}</span></div><div class="rlm-faces">${p.team.filter(id=>p.heroes[id]).map(id=>rlFace(p,id)).join('')}</div></div>
   <div class="rlm-tiles">${Object.keys(RL_MENUS).filter(id=>RL_MENUS[id].tile!==false&&(id!=='map'||rl3dOn())).map(id=>{const M=RL_MENUS[id];return`<button class="rlm-tile" data-a="rlMenu" data-v="${id}">${rlMenuIcon(M.i)}<span><b>${M.n}</b><span class="muted">${esc(M.sub?M.sub(s,p):'')}</span></span><kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`}).join('')}</div>
-  <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button>${rlCfg().sound===false?'':`<label class="rlm-snd">${rlSoundIcon()}<span>Sound</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.v:0}" data-c="rlVolume"></label><label class="rlm-snd">${rlMenuIcon('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span>Music</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.m:0}" data-c="rlMusicVol"></label>`}<button class="btn pri" data-a="rlMenuX">Play</button></div>`}
+  <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button>${rlCfg().sound===false?'':`<label class="rlm-snd">${rlSoundIcon()}<span>Sound</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.v:0}" data-c="rlVolume"></label><label class="rlm-snd">${rlMenuIcon('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span>Music</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.m:0}" data-c="rlMusicVol"></label><label class="rlm-snd">${rlMenuIcon('<path d="M4 5h16v11H11l-5 4v-4H4z"/>')}<span>Voices</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.s:0}" data-c="rlVoiceVol"></label>`}<button class="btn pri" data-a="rlMenuX">Play</button></div>`}
 function rlMenuHTML(s,p){const v=rlUI().v,M=RL_MENUS[v];if(!M&&v!=='menu')return'';
   const back=`<button class="rlm-b" data-a="rlMenu" data-v="menu" title="Back to the menu" aria-label="Back to the menu">${rlMenuIcon('<path d="M15 5l-7 7 7 7"/>')}</button>`,shut=`<button class="rlm-b" data-a="rlMenuX" title="Close (Esc)" aria-label="Close">${rlMenuIcon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`;
   if(M&&M.own)return`<div class="rlm own"><header>${back}<h2>${rlMenuIcon(M.i)}${M.n}</h2>${shut}</header>${M.view(s,p)}</div>`;
@@ -100,7 +100,8 @@ addEventListener('keydown',e=>{const t=e.target;if(e.repeat||e.ctrlKey||e.metaKe
 
 Object.assign(REALM_TCHANGE,{rlVolume(el){const v=+el.value;rlSoundSet({on:v>0,v:v||RLSO.v});render()},
   // moving the music up while everything is muted turns the sound back on
-  rlMusicVol(el){const m=+el.value;rlSoundSet({m,...m&&!RLSO.on&&{on:true}});render()}});
+  rlMusicVol(el){const m=+el.value;rlSoundSet({m,...m&&!RLSO.on&&{on:true}});render()},
+  rlVoiceVol(el){const s=+el.value;rlSoundSet({s,...s&&!RLSO.on&&{on:true}});render()}});
 Object.assign(REALM_ACTIONS,{
   // move the map over a place and pick it
   rlMapShow(d){if(rlUI().v!=='map')rlMenuOpen('map');try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
