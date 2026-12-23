@@ -308,7 +308,7 @@ export function create({F,KEEP,CH,camera,parent}){
   /* ---------- the whole picture ---------- */
   // how much is drawn: [sharpness, blades of grass, shadow detail]; the game steps down this list when a computer can't keep up
   const TIER=[[Math.min(2,devicePixelRatio||1),BL,2048],[Math.min(1.25,devicePixelRatio||1),BL*.6,2048],[1,0,1024],[.8,0,1024],[.62,0,512]];let level=0,every=1,fr=0;
-  function quality(l){level=clamp(l,0,TIER.length-1);const[p,b,s]=TIER[level];R.setPixelRatio(p);blades.visible=b>0;blades.geometry.instanceCount=b|0;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}every=level>=3?2:1;sun.shadow.autoUpdate=every===1;people.forEach(q=>cheapShadows(q,level>=2));resize()}
+  function quality(l){level=clamp(l,0,TIER.length-1);const[p,b,s]=TIER[level];R.setPixelRatio(p);blades.visible=b>0;blades.geometry.instanceCount=b|0;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}every=level>=3?2:1;sun.shadow.autoUpdate=every===1;people.forEach(q=>cheapShadows(q,level>=2));if(level)try{localStorage.setItem('rumble-q',JSON.stringify([level,Date.now()]))}catch(e){}resize()}
   function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
   let T=null,G=null,ballAt=null;
   async function teams(players,keepers,local,step){await FONT_READY;lettered.forEach(f=>f());adMats.forEach(t=>t.needsUpdate=true);scrKey='';
@@ -332,7 +332,20 @@ export function create({F,KEEP,CH,camera,parent}){
     hereT=Math.max(0,hereT-dt);here.visible=hereT>0;if(here.visible){here.position.y=F.GOAL_H+2.2+Math.sin(uTime.value*4)*.25;const d=camera.position.distanceTo(here.position);here.scale.set(d*.12,d*.06,1);here.material.opacity=Math.min(1,hereT)}
     const f=s.focus;uFocus.value.set(f.x,0,f.z);sun.target.position.set(f.x,0,f.z);sun.position.set(f.x,0,f.z).addScaledVector(SUN,55);if(every>1)sun.shadow.needsUpdate=fr%every===0;
     R.render(scene,camera)}
-  quality(0);
+  /* What never moves is drawn in one go per material: about 260 posts, rails, lamps and boxes would each be a call of their own. */
+  {const M=new Map(),v=new THREE.Vector3(),nm=new THREE.Matrix3();scene.updateMatrixWorld(true);
+    scene.traverse(o=>{const m=o.material;if(!o.isMesh||o===ball||o.isInstancedMesh||!o.visible||Array.isArray(m)||m.transparent||!/^(Box|Cylinder|Circle|Sphere|Shape|Extrude)Geometry$/.test(o.geometry.type)||!/^Mesh(Standard|Basic)Material$/.test(m.type))return;
+      const k=[m.type,m.color.getHex(),m.roughness,m.metalness,m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.envMapIntensity,m.map&&m.map.uuid,m.side,m.toneMapped,m.fog,o.castShadow,o.receiveShadow,o.renderOrder].join();if(!M.has(k))M.set(k,[]);M.get(k).push(o)});
+    for(const L of M.values()){if(L.length<2)continue;const G=L.map(o=>o.geometry.index?o.geometry.toNonIndexed():o.geometry),N=G.reduce((s,g)=>s+g.attributes.position.count,0),P=new Float32Array(N*3),Q=new Float32Array(N*3),U=new Float32Array(N*2);let at=0;
+      L.forEach((o,i)=>{const a=G[i].attributes;nm.getNormalMatrix(o.matrixWorld);for(let k=0;k<a.position.count;k++){v.fromBufferAttribute(a.position,k).applyMatrix4(o.matrixWorld).toArray(P,(at+k)*3);v.fromBufferAttribute(a.normal,k).applyMatrix3(nm).normalize().toArray(Q,(at+k)*3);U[(at+k)*2]=a.uv.getX(k);U[(at+k)*2+1]=a.uv.getY(k)}at+=a.position.count});
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Q,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));
+      const o=new THREE.Mesh(g,L[0].material);o.castShadow=L[0].castShadow;o.receiveShadow=L[0].receiveShadow;o.renderOrder=L[0].renderOrder;scene.add(o);
+      for(const q of L){for(const c of[...q.children])scene.attach(c);q.removeFromParent()}}}
+  // the four layers of ground come last and the top one first, so that what lies hidden under it is never painted
+  scene.children.filter(o=>o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width>60&&!o.material.transparent).sort((a,b)=>b.position.y-a.position.y).forEach((o,i)=>o.renderOrder=1+i);
+  // a computer that couldn't keep up in its last match starts simpler, so it doesn't stutter through the first seconds of every match. Never below level 2, which is still sharp, and only for a day
+  let slow=0;try{const[l,t]=JSON.parse(localStorage.getItem('rumble-q'))||[];if(Date.now()-t<864e5)slow=Math.min(2,l|0)}catch(e){}
+  quality(slow);
   return{canvas:R.domElement,draw,resize,quality,levels:TIER.length,level:()=>level,teams,netHit,score,aim:setAim,mood,quiet:()=>{bits.length=0;hereT=0},here:side=>{here.position.set(side*F.L/2,6,0);hereT=5},kicked:(x,z,face,p)=>turfUp(x,z,Math.cos(face),Math.sin(face),6+p*22|0),scrape:(x,z,face)=>turfUp(x,z,Math.cos(face)*.6,Math.sin(face)*.6,3),confetti,info:()=>R.info.render,scene,people:()=>[T,G]};
 }
 window.RumbleHD={create};

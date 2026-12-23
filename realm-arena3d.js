@@ -154,7 +154,7 @@ function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x
 export const reseat=F=>{if(F.see)seat(F)};
 export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F.hold.updateMatrixWorld(true)};
 /* one picture of the battle. figs: every figure that is ready, already posed. fx: moves the skills' own 3D things on, once everybody is in place */
-export function draw({R,scene,sun,rim,hemi,figs,box,now,fx}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
+export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
   // too slow here: fewer pixels first, then a small shadow that is made anew only for every third picture
   const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>42&&arena.level<3){arena.level++;slow=16}}then=now;
   const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
@@ -175,7 +175,25 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx}){enter(scene);aim(bo
   rim.position.set(-14,14,30);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
   const small=arena.level>2;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small;if(small){if(nth++%3===0)R.shadowMap.needsUpdate=true;else freshBones(R)}
   if(arena.level||navigator.deviceMemory<=4)fitPictures(scene,cam,R,now);   // smaller pictures for the fighters on a slow computer, where nobody can tell
-  R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);R.setScissorTest(true);R.setClearColor(0,0)}
+  R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);prepare(R,scene,cam,figs,lights);R.setScissorTest(true);R.setClearColor(0,0)}
+/* ---------- drawing programs made ahead ----------
+   For each new kind of material the graphics card needs a program, and making one can hold the picture up. A fight used to make up to 24 of them, each
+   at the moment a skill or a fading fighter first needed it. Now they are made while the loading picture is up, a few with each picture, and kept:
+   both looks of every fighter (solid and fading), what lies on the floor, and the kinds the skills use (PROGS). A material missing there still works,
+   it is only made late. To see which are late: /mnt/project-files/optimization/fight-programs. */
+const PROGS=[],ahead=new WeakSet();let kept=null;
+{const B='MeshBasicMaterial',S='MeshStandardMaterial',D=THREE.DoubleSide,F=THREE.FrontSide,flat={blending:THREE.CustomBlending};   // flat: lying on the floor (onFloor in live-fx.js)
+  for(const side of[F,D]){for(const o of[{side,transparent:true},{side,...flat}])PROGS.push([B,{...o,map:1}],[B,o]);
+    for(const transparent of[true,false])for(const flatShading of[false,true])PROGS.push([S,{side,transparent,flatShading},'many'],[S,{side,transparent,flatShading}]);PROGS.push([S,{side,map:1}])}
+  for(const o of[{transparent:true},flat])PROGS.push([B,{side:D,vertexColors:true,...o},'colors']);
+  PROGS.push([S,{side:D,vertexColors:true,...flat},'colors']);
+  PROGS.push([B,{side:D,transparent:true,alphaTest:.3,map:1},'many'],['PointsMaterial',{transparent:true,map:1},'points'],['LineBasicMaterial',{transparent:true},'line'])}
+function prepare(R,scene,cam,figs,lights){
+  const F=figs.find(F=>F.mats&&!ahead.has(F));
+  if(F){ahead.add(F);const was=F.mats.map(m=>m.transparent);for(const on of[true,false]){F.mats.forEach(m=>{m.transparent=on||!!m.userData.clear;m.needsUpdate=true});R.compile(F.hold,cam,scene)}F.mats.forEach((m,i)=>{m.transparent=was[i];m.needsUpdate=true});return}
+  if(!kept){kept={n:0,all:new THREE.Group(),geo:new THREE.PlaneGeometry(1,1),colors:new THREE.PlaneGeometry(1,1),map:new THREE.DataTexture(new Uint8Array(4).fill(255),1,1)};kept.map.colorSpace=THREE.SRGBColorSpace;
+    kept.points=new THREE.BufferGeometry().setAttribute('position',kept.geo.attributes.position);kept.colors.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));const l=lights({map:kept.map,blending:THREE.AdditiveBlending,depthTest:true,toneMapped:true},1);kept.all.add(l);for(const o of[sheet,hits,ring(),l])R.compile(o,cam,scene);return}
+  for(let i=0;i<2&&kept.n<PROGS.length;i++){const[type,o,how='']=PROGS[kept.n++],m=new THREE[type](o.map?{...o,map:kept.map}:o),q=how==='many'?new THREE.InstancedMesh(kept.geo,m,1):new THREE[how==='points'?'Points':how==='line'?'Line':'Mesh'](kept[how]||kept.geo,m);kept.all.add(q);R.compile(q,cam,scene)}}
 export const rested=el=>{if(el.parentNode)el.remove()};
 (function(){const st=document.createElement('style');st.textContent=`.rl-a3{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rlb-stage.a3d .rlb-shadow,.rlb-stage.a3d .rlb-ring,.rlb-stage.a3d .rlb-floorfx,.rlb-stage.a3d .rlb-hitfx,.rlb-stage.a3d .rlb-night,.rlb-stage.a3d .rl-artcv,.rlb-stage.a3d .prop3 .rl-root{visibility:hidden!important}`;document.head.appendChild(st)})();
