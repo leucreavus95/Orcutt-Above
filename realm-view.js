@@ -72,17 +72,33 @@ const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.st
 const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],imp:[3.3],thun:[2.9,2.6],beav:[2.55,1.75],crab:[2.5,1.67],lynx:[2.9,2],glass:[2.4,1.79],phx:[2.5,1.73],turtle:[3.4,2.89],tree:[3,2.51],ram:[3.3,3],moth:[3.1,3.09],ice:[3.9,3.75],mole:[3.3,2.5],bell:[3.2,3.04],crane:[4.6],leviathan:[3,1.56],frostfang:[2.6,1.78],'m:crab':[2.4,1.48],inkling:[2.8,1.35],papergolem:[2.6,1.42],any:[3.4,2.9]};
 // he gathers speed and slows down; the way he has gone after a part k of the time
 const bhPace=k=>{const a=.14;k=Math.min(1,Math.max(0,k));return k<a?k*k/(2*a*(1-a)):k>1-a?1-(1-k)*(1-k)/(2*a*(1-a)):(k-a/2)/(1-a)};
-// c: his way bends a little, towards this point first (bhBend). bhOn: the place after a part k of the way; bhAlong: which way he goes there
-const bhOn=({p,q,c},k)=>[0,1].map(i=>c?(1-k)*(1-k)*p[i]+2*k*(1-k)*c[i]+k*k*q[i]:p[i]+(q[i]-p[i])*k);
-const bhAlong=({p,q,c},k)=>c?bhAngle([0,0],[0,1].map(i=>(1-k)*(c[i]-p[i])+k*(q[i]-c[i]))):bhAngle(p,q);
+// c: his way bends a little, towards this point first (bhBend). e: a second such point, for a way around something (bhRound). bhOn: the place after a part k of the way; bhAlong: which way he goes there
+const bhOn=({p,q,c,e},k)=>e?[0,1].map(i=>{const j=1-k;return j*j*j*p[i]+3*j*j*k*c[i]+3*j*k*k*e[i]+k*k*k*q[i]}):[0,1].map(i=>c?(1-k)*(1-k)*p[i]+2*k*(1-k)*c[i]+k*k*q[i]:p[i]+(q[i]-p[i])*k);
+const bhAlong=({p,q,c,e},k)=>e?bhAngle([0,0],[0,1].map(i=>{const j=1-k;return j*j*(c[i]-p[i])+2*j*k*(e[i]-c[i])+k*k*(q[i]-e[i])})):c?bhAngle([0,0],[0,1].map(i=>(1-k)*(c[i]-p[i])+k*(q[i]-c[i]))):bhAngle(p,q);
 // flow: he does not slow down at the end, because his blow carries him on. path: his way during a blow, as a function of the seconds since it began
 const bhFlow=k=>{const a=.14;k=Math.min(1,Math.max(0,k));return k<a?k*k/(2*a*(1-a/2)):(k-a/2)/(1-a/2)};
 const bhPart=(W,now)=>{if(W.path)return W.path(Math.max(0,now-W.t0)/1000*W.sp);const k=Math.min(1,Math.max(0,(now-W.t0)/W.ms));return W.flow?bhFlow(k):W.pace?bhPace(k):k},bhWay=(W,now)=>bhOn(W,bhPart(W,now));
 // the way from p to q on which he arrives looking along `face`
 const bhBend=(p,q,face)=>{const[x,z]=bhVec(face),l=Math.hypot(q[0]-p[0],q[1]-p[1])*.34;return Math.abs(bhWrap(bhAngle(p,q)-face))<.02?null:[q[0]-x*l,q[1]-z*l]};
+// what stands in the way of u: the 3D things on the field (bells, fires) and, in a group fight, the friends' champions beside them. `to`: the one he runs to doesn't count
+function bhThings(u,to){const F=window.RlFig3d,b=rlUI().b,L=window.RlProp3&&F&&F.full?RlProp3.things():[];if(!L.length||!b)return[];const me=F.girth(u.uid);
+  for(const x of b.B.all())if(x.pal&&x.uid!==u.uid&&BH_AZ[x.uid]&&document.getElementById('rlu-'+x.uid))L.push({uid:x.uid,x:BH_AZ[x.uid].x,z:BH_AZ[x.uid].z,r:F.girth(x.uid),pal:1});
+  return L.filter(t=>t.uid!=to&&t.uid!=u.uid).map(t=>({...t,r:t.r+me+.15}))}
+// how deep he would be in them at the place [x,z]
+const bhInto=(T,[x,z])=>T.reduce((s,t)=>s+Math.max(0,t.r-Math.hypot(x-t.x,z-t.z))*(t.pal?.3:1),0);
+// the way W, bent just as much as it takes to pass beside them. face: how he looks when he arrives
+function bhRound(W,T,face){const deep=w=>{let s=0;for(let i=1;i<24;i++){const p=bhOn(w,i/24);if(Math.hypot(p[0]-W.p[0],p[1]-W.p[1])>1.2)s+=bhInto(T,p)}return s};let best=W,low=T.length?deep(W):0;if(low<.05)return W;
+  const{p,q}=W,l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[(p[1]-q[1])/l,(q[0]-p[0])/l],[fx,fz]=face==null?[0,0]:bhVec(face);
+  for(let s=.5;s<=11;s+=.5)for(const v of[s,-s])for(const u of face==null?[1,.4,0]:[.15,.3]){const c=[0,1].map(i=>p[i]+(q[i]-p[i])*.4+n[i]*v),e=face==null?[0,1].map(i=>p[i]+(q[i]-p[i])*.7+n[i]*v*u):[q[0]-fx*l*u,q[1]-fz*l*u],w={...W,c,e},d=deep(w)+s*.02;if(d<low-.01){low=d;best=w}}
+  // no way around, for someone as wide as a boss on a narrow screen: he goes straight on and leaps over it. up: how high he is after a part k of the way
+  const deepIn=(w,t,d)=>Array.from({length:23},(_,i)=>bhOn(w,(i+1)/24)).some(o=>Math.hypot(o[0]-t.x,o[1]-t.z)<t.r-d);if(!T.some(t=>deepIn(best,t,.9)))return best;
+  const over=T.filter(t=>!t.pal&&deepIn(W,t,0));if(!over.length)return best;
+  const K=[];for(let i=0;i<=40;i++){const o=bhOn(W,i/40);if(over.some(t=>Math.hypot(o[0]-t.x,o[1]-t.z)<t.r))K.push(i/40)}if(!K.length)return W;
+  const a=Math.max(0,K[0]-.06),z=Math.min(1,K[K.length-1]+.06),h=Math.max(...over.map(t=>t.h))+.5;return{...W,up:k=>k<=a||k>=z?0:h*1.15*Math.min(1,4.6*(k-a)*(z-k)/(z-a)**2)}}
 // run from floor place p to q, looking where he goes; face: which way he looks when he arrives (without it, a straight line). Gives the time in seconds, and a promise for the arrival
-function bhRun(u,p,q,loop='run',face=null,flow=0){const uid=u.uid,A=BH_AZ[uid],F=RlFig3d,unit=document.getElementById('rlu-'+uid),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),home=bhSee(A.x,A.z),big=u.boss?1.5:u.elite?1.12:1,
-  [v,gait]=u.kind!=='hero'&&BH_RUN['m:'+u.id]||BH_RUN[u.id]||BH_RUN.any,dist=Math.hypot(q[0]-p[0],q[1]-p[1])/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),W={p,q,c:face==null?null:bhBend(p,q,face)},a=bhAlong(W,0),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
+const bhLong=W=>{let s=0,a=W.p;for(let i=1;i<=16;i++){const b=bhOn(W,i/16);s+=Math.hypot(b[0]-a[0],b[1]-a[1]);a=b}return s};
+function bhRun(u,p,q,loop='run',face=null,flow=0,to=null){const uid=u.uid,A=BH_AZ[uid],F=RlFig3d,unit=document.getElementById('rlu-'+uid),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),home=bhSee(A.x,A.z),big=u.boss?1.5:u.elite?1.12:1,
+  [v,gait]=u.kind!=='hero'&&BH_RUN['m:'+u.id]||BH_RUN[u.id]||BH_RUN.any,W=bhRound({p,q,c:face==null?null:bhBend(p,q,face)},bhThings(u,to),face),dist=bhLong(W)/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),a=bhAlong(W,0),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
   A.want=a;F.loop(uid,loop,gait?Math.max(.8,Math.min(1.6,dist/s/gait)):1);
   const N=20,K=Array.from({length:N+1},(_,i)=>{const e=flow?bhFlow(i/N):bhPace(i/N),o=bhSee(...bhOn(W,e));return{transform:`translate(${(o.x-home.x).toFixed(1)}px,${(o.y-home.y).toFixed(1)}px) scale(${(o.k/home.k).toFixed(3)})`}});
   A.way={...W,t0:performance.now()+turn*1000/sp,ms:s*1000/sp,pace:1,flow};if(A.x!==q[0]||A.z!==q[1])bhWatch(q,u.side,s*1000+3500,1,uid);else bhWatch(null);const old=A.runs||[];

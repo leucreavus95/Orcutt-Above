@@ -19,10 +19,10 @@ let flameTex=null;
 function flames(it,P){if(!flameTex){flameTex=new THREE.TextureLoader().load(BASE+'art/fx3-flame.webp');flameTex.colorSpace=THREE.SRGBColorSpace}
   it.fire=[[0,0,1],[-.5,.12,.72],[.48,.16,.78],[.06,.34,.6]].map(([x,z,s],i)=>{const t=flameTex.clone();t.repeat.set(1/16,1);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));m.center.set(.5,.05);m.renderOrder=7+i;m.position.set(x*P.fire[1]*P.tall*.8,P.fire[0]*P.tall,z*P.fire[1]*P.tall*.8);m.userData={s,t:i*.37};it.g.add(m);return m})}
 const files={},all=new Map();
-const load=n=>files[n]||(files[n]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());const s=(await L.loadAsync(BASE+(PROPS[n]?PROPS[n].file:`models/realm/${n}.glb`))).scene,b=new THREE.Box3().setFromObject(s);return{s,h:b.max.y}})().catch(e=>{setTimeout(()=>delete files[n],4000);console.warn('no model',n,e);return null}));
+const load=n=>files[n]||(files[n]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());const s=(await L.loadAsync(BASE+(PROPS[n]?PROPS[n].file:`models/realm/${n}.glb`))).scene,b=new THREE.Box3().setFromObject(s);return{s,h:b.max.y,r:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2}})().catch(e=>{setTimeout(()=>delete files[n],4000);console.warn('no model',n,e);return null}));
 
 async function make(scene,el,name){const it={el,name,up:0,t:Math.random()*9,push:0,glow:0};all.set(el,it);const f=await load(name);if(!f){all.delete(el);return}if(all.get(el)!==it)return;
-  const P=PROPS[name];it.o=clone(f.s);it.k=P.tall/f.h;it.o.scale.setScalar(it.k);it.swing=it.o.getObjectByName(PROPS[name].swing);it.mats=[];
+  const P=PROPS[name];it.o=clone(f.s);it.k=P.tall/f.h;it.r=f.r*it.k;it.o.scale.setScalar(it.k);it.swing=it.o.getObjectByName(PROPS[name].swing);it.mats=[];
   it.o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=5});
   if(it.swing)it.swing.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(PROPS[name].shine);m.material.emissiveIntensity=0;it.mats.push(m.material)}});
   if(P.fire){const g=it.g=new THREE.Group();it.o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(P.shine);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=0;it.mats.push(m.material)}});g.add(it.o);it.o=g;it.heat=0;flames(it,P)}
@@ -48,6 +48,8 @@ let stage=null,known=null;
 // a boss who needs one is in this battle: fetch it before his turn
 function early(){const b=typeof rlUI==='function'&&rlUI().b,B=b&&b.B;if(!B||B===known)return;known=B;for(const u of[...B.side[1],...(B.waves||[]).flat()])for(const n of MOVES[u.name]||[])if(!got[n])load(n).then(f=>{if(f)got[n]=f.s})}
 export const RlProp3=window.RlProp3={
+  // what stands on the field now, for whoever runs there (bhRound in realm-view.js): whose box it is, its place, how wide and how high it is
+  things:()=>[...all.values()].filter(it=>it.o&&it.up>.3&&BH_AZ[it.el.id.slice(4)]).map(it=>({uid:it.el.id.slice(4),x:it.o.position.x,z:it.o.position.z,r:it.r,h:PROPS[it.name].tall*(1+1.1*(it.heat||0))})),
   // can it be shown now? If not, the move draws a simple picture of it instead
   has:n=>!!(stage&&got[n]),
   add(n){const o=clone(got[n]);o.userData.mats=[];o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();o.userData.mats.push(m.material);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=6});o.rotation.order='YXZ';o.userData.seen=performance.now();o.visible=false;loose.add(o);stage.add(o);return o},
