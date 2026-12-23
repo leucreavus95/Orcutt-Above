@@ -630,15 +630,19 @@ async function voltFist(u,e,st,after){const uid=u.uid,A=BH_AZ[uid],a=fxSpot(uid)
   voltZap(h,1.7*K,m,.2);fxRing(q,1.2*K,.45,'#7fd0ff',m);voltSparks(h,[18,22,26][st],m,3.4);for(let i=0;i<5;i++){const a=i/5*6.283+vR(-.3,.3);voltBolt(g,{x:h.x+Math.cos(a)*.6*m,y:h.y+Math.sin(a)*.6*m},m,{w:.05,life:.26,amp:.1})}
   voltCrackle(q,m,.9*K,6);rlbShake(true);if(fxAfter(after,q.uid,'static'))fxLater(.2,()=>voltStatic(q));
   const at=A.way?A.way.p:p;rlArenaBack[uid]=(async()=>{await rlbDelay(330);await voltHome(u,a,at,p,st,ring)})();await rlbDelay(90);return true}
+let VOLT_JUMP=.42;   // seconds from one jump of the lightning to the next
 // Chain Arc: he slams his gauntlets together, drives both forward, and lightning jumps from enemy to enemy, in the order in which it hurts them
 async function voltChain(u,e,st,after){const uid=u.uid,T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),a=fxSpot(uid),lead=.92;if(!T.length||!a)return false;const m=a.m,K=[1,1.09,1.19][st];RlFig3d.move(uid,1,lead);
   const l=()=>fxHand(uid,d,true),r=()=>fxHand(uid,d),mid=()=>{const p=l(),q=r();return p&&q?fxMix(p,q,.5):{x:a.x,y:a.y-.95*m}};
   fxLater(.5,()=>{const p=mid();voltZap(p,1.3*K,m);voltSparks(p,14,m,2.6);rlbShake(false)});for(let t=.62;t<.9;t+=.05)fxLater(t,()=>voltBolt(l,r,m,{w:.045,life:.09,amp:.16,forks:1}));
-  await rlbDelay(lead*1000);let from=mid();voltZap(from,1.5*K,m);rlbShake(false);
-  // the damage numbers follow each other at the same pace as the jumps
-  T.forEach((q,i)=>fxLater(i*.15,()=>{const o={x:q.x,y:q.y-.92*q.m},same=Math.hypot(o.x-from.x,o.y-from.y)<.3*q.m,b=same?{x:o.x+vR(-.3,.3)*q.m,y:o.y-1.1*q.m}:from;
-    voltBolt(b,o,q.m,{w:.1*K,life:.42,amp:.075,forks:3});voltBolt(b,o,q.m,{w:.045*K,life:.36,amp:.12});voltZap(o,1.3*K,q.m,.2);voltSparks(o,12,q.m,2.6);voltCrackle(q,q.m,.6*K,4);from=o;if(T.findIndex(x=>x.uid===q.uid)===i&&fxAfter(after,q.uid,'static'))fxLater(.25,()=>voltStatic(q))}));
-  await rlbDelay(100);return true}
+  await rlbDelay(lead*1000-60);let from=null;
+  // each jump is one moment: the bolt, its zap, the flash of the enemy and the number all come with that hit (x.go, called by rlbPlay)
+  const seen=new Set(),hits=after.slice(0,(after.findIndex(x=>x.k==='act')+1||after.length+1)-1).filter(x=>x.k==='hit'&&!x.dot&&e.t.includes(x.u));
+  const jump=t=>{const q=fxSpot(t);if(!from){from=mid();voltZap(from,1.5*K,m);rlbShake(false)}if(typeof rlSfxShot==='function')rlSfxShot(u,1);if(!q)return;
+    const o={x:q.x,y:q.y-.92*q.m},same=Math.hypot(o.x-from.x,o.y-from.y)<.3*q.m,b=same?{x:o.x+vR(-.3,.3)*q.m,y:o.y-1.1*q.m}:from;
+    voltBolt(b,o,q.m,{w:.1*K,life:.42,amp:.075,forks:3});voltBolt(b,o,q.m,{w:.045*K,life:.36,amp:.12});voltZap(o,1.3*K,q.m,.2);voltSparks(o,12,q.m,2.6);voltCrackle(q,q.m,.6*K,4);from=o;if(!seen.has(t)&&fxAfter(after,t,'static'))fxLater(.25,()=>voltStatic(q));seen.add(t)};
+  hits.forEach((x,i)=>{x.go=()=>jump(x.u);if(i<hits.length-1)x.gap=VOLT_JUMP*1000});after.forEach((x,i)=>{if(x.k==='fx'&&i<after.indexOf(hits[hits.length-1]))x.now=1});
+  if(!hits.length)jump(e.t[0]);return true}
 // Stormstep: he streaks to the target on a rail of lightning, strikes left, right and upward, and a bolt from the sky ends it. Back on his spot, arcs run up his legs
 async function voltStorm(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
   const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,{face,gap}=fxStop(u,2,t,1.03*(a.m*sc*.7+q.m*.3)/kt,bhStrike(u,p,t),q.uid),[hx,hz]=bhVec(face),to=[t[0]-hx*gap,t[1]-hz*gap],W=bhRound({p,q:to,c:bhBend(p,to,face)},bhThings(u,q.uid),face),go=bhAlong(W,0),
@@ -830,8 +834,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
-  // Origa, Garrow, Tink and Vexis have only their 3D effects: without them the battle plays its usual version
-  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),
+  // Origa, Garrow, Tink, Vexis and Pip have only their 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too

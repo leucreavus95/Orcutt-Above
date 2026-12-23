@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink and Vexis: one player for all eleven. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis and Pip: one player for all twelve. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?4';   // raise it when a model file changes
+export const VER='?5';   // raise it when a model file changes
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
@@ -54,7 +54,9 @@ const HERO={
     {tip:[.2179,.0121,.1389],butt:[-.113,-.0063,-.072],dir:[.8423,.0469,.5369],palm:[.0,.0,.0]},
     {tip:[.2098,.0614,.158],butt:[-.1559,-.0456,-.1174],dir:[.7779,.2277,.5857],palm:[.0,.0,.0]}]},
   // no weapon: his right hand stands in for it. dive and rise: his way home through his own venom
-  vexis:{K:[1.5,1.53,1.58],clips:[['fang',.24,.98],['cres',.33,1.35],['mire',.66,1.65]],more:{dive:.64,rise:1.12},down:2.6,grip:[0,0,0].map(()=>({tip:[.07,-.11,0],butt:[.02,.1,0],dir:[0,-1,0],palm:[.055,-.075,0]}))}};
+  vexis:{K:[1.5,1.53,1.58],clips:[['fang',.24,.98],['cres',.33,1.35],['mire',.66,1.65]],more:{dive:.64,rise:1.12},down:2.6,grip:[0,0,0].map(()=>({tip:[.07,-.11,0],butt:[.02,.1,0],dir:[0,-1,0],palm:[.055,-.075,0]}))},
+  // his own cap is his weapon, on a bone of its own; his right hand stands in for it here. glide and hopoff: his ride home on the cap
+  pip:{K:[1.42,1.47,1.54],clips:[['wallop',.78,1.84],['puff',.89,2.24],['burst',.72,2.23]],more:{hopoff:1.2},down:2.2,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}

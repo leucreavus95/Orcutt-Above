@@ -37,7 +37,7 @@ Object.assign(RL_CAMPS,{
  t2:{r:12.5,cost:4,goal:'Free Oona, the bell diver',who:'oona',tower:1,pools:[[0,-1.6,3],[-3.3,-.4,2.1],[3.3,-.4,2.1],[5.6,.7,1.7],[-5.5,.9,1.7]],packs:[
    {n:'Gate guards',at:[-.8,6.2],face:0,nap:'low',lv:9,m:[['crab','water'],['wisp','water'],['crab','water']]},
    {n:'Campfire crew',at:[7,-6],face:-20,nap:'high',lv:9,m:[['crab','fire'],['slime','water'],['crab','fire'],['wisp','water']]},
-   {n:'The captain',at:[-6.4,-4.2],face:30,lv:10,cap:'Captain Pinchworth',m:[['crab','water'],['wisp','water'],['slime','water']]}]},
+   {n:'The captain',at:[-3.7,-4.6],face:30,lv:10,cap:'Captain Pinchworth',m:[['crab','water'],['wisp','water'],['slime','water']]}]},
  t4:{r:13,cost:4,goal:'Free Barnaby, the ship’s cook',who:'cook',tower:1,pools:[[6.4,4.2,2.9],[9.4,3.6,2],[-6.5,-2.8,2.9],[-9.3,-2.8,1.9]],packs:[
    {n:'Gate guards',at:[-3.4,7.4],face:60,nap:'low',lv:10,m:[['crab','water'],['specter','water'],['crab','water']]},
    {n:'Campfire crew',at:[1.4,.8],face:80,nap:'high',lv:10,m:[['wisp','water'],['slime','water'],['wisp','water'],['crab','fire']]},
