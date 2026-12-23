@@ -138,7 +138,7 @@ REALM_ACTIONS.rlTwAgain=()=>{const T=rlTw(P_());T.at=T.base=1;rlSave(ui.sId);ren
 /* ---------- the window at its door ---------- */
 const twIcon=k=>`<span class="tw-ic" aria-hidden="true">${rlbFxIcon(TW_RULE[k].ic)}</span>`;
 const twRow=f=>{const T=TW_RULE[TW_FLOOR[f].r];return`<div class="tw-rule">${twIcon(TW_FLOOR[f].r)}<span><b>${T.n}</b><small>${T.d}</small></span></div>`};
-const twSteps=T=>`<div class="tw-steps" role="img" aria-label="Floor ${Math.min(T.at,TW_TOP)} of ${TW_TOP}">${Array.from({length:TW_TOP},(_,i)=>`<i class="${i+1<T.at?'ok':i+1===T.at?'on':''}${TW_FLOOR[i+1].b?' boss':''}">${i+1}</i>`).join('')}</div>`;
+const twSteps=T=>`<div class="tw-steps" role="img" aria-label="Floor ${Math.min(T.at,TW_TOP)} of ${TW_TOP}">${Array.from({length:TW_TOP},(_,i)=>`<i class="${i+1<T.at?'ok':i+1===T.at?'on':''}${TW_FLOOR[i+1].b?' bs':''}">${i+1}</i>`).join('')}</div>`;
 const _rlNodePanelTw=rlNodePanel;
 rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))return _rlNodePanelTw(s,p,n);
   if(!rlTwOpen(p))return rlPanelWrap(n,'Locked',`<div class="rl-lns">${rlLine('',`Beat ${esc(RL_N.a8.boss[2])}`,'',{act:'rlMapShow',v:'a8'})}</div>`);
@@ -151,7 +151,7 @@ rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))
 
 /* ---------- in the battle ---------- */
 const _rlBattleShellTw=rlBattleShell;
-rlBattleShell=function(s,p){const h=_rlBattleShellTw(s,p),b=rlUI().b;return b&&b.B.tw?h.replace('id="rlb-wave"></span>','id="rlb-wave"></span><span class="tw-chip" id="tw-chip"></span>').replace('<canvas id="rlb-vfx"','<div class="tw-mood" id="tw-mood"></div><canvas id="rlb-vfx"'):h};
+rlBattleShell=function(s,p){const h=_rlBattleShellTw(s,p),b=rlUI().b;return b&&b.B.tw?h.replace('<div class="rlb-order"','<div class="tw-chip" id="tw-chip"></div><div class="rlb-order"').replace('<canvas id="rlb-vfx"','<div class="tw-mood" id="tw-mood"></div><canvas id="rlb-vfx"'):h};
 const _rlbSyncTw=rlbSync;
 rlbSync=function(){_rlbSyncTw();const b=rlUI().b,B=b&&b.B,T=twRule(B),c=document.getElementById('tw-chip');if(!T||!c)return;const R=B.tw,[n,m]=T.pips?T.pips(R):[0,0],key=R.k+n+(R.on||0);if(c.dataset.k===key)return;c.dataset.k=key;
   c.title=T.d;c.innerHTML=`${twIcon(R.k)}<b>${T.n}</b>${m?`<span class="tw-pips" role="img" aria-label="${n} of ${m}">${Array.from({length:m},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</span>`:''}`;
@@ -185,10 +185,10 @@ rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower'||!b.res.won)
 (function(){const e=document.createElement('style');e.textContent=`
 .tw-ic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px}.tw-ic img,.tw-ic svg{width:100%;height:100%;object-fit:contain;fill:none;stroke:#fff;stroke-width:2}.tw-ic .pa{display:none}
 .tw-rule{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.08);text-align:left}.tw-rule .tw-ic{width:40px;height:40px}.tw-rule b,.tw-rule small{display:block}.tw-rule small{color:#d9d3e4;font-size:14px;line-height:1.35}
-.tw-steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.tw-steps i{display:grid;place-items:center;height:26px;border-radius:6px;background:rgba(255,255,255,.08);color:#b9b5cc;font:700 13px/1 system-ui,sans-serif}.tw-steps .boss{box-shadow:inset 0 0 0 2px #ff7a6a}.tw-steps .ok{background:#1f6b50;color:#d6ffee}.tw-steps .on{background:#ffd23f;color:#1c1408}
-.tw-chip{display:inline-flex;gap:8px;align-items:center;vertical-align:middle;margin-left:12px;padding:3px 12px 3px 6px;border-radius:99px;background:rgba(10,8,16,.72);color:#fff;font-size:15px}.tw-chip .tw-ic{width:26px;height:26px}.rlb-top .tw-chip b{font:700 15px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.tw-steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.tw-steps i{display:grid;place-items:center;height:26px;border-radius:6px;background:rgba(255,255,255,.08);color:#b9b5cc;font:700 13px/1 system-ui,sans-serif}.tw-steps .bs{box-shadow:inset 0 0 0 2px #ff7a6a}.tw-steps .ok{background:#1f6b50;color:#d6ffee}.tw-steps .on{background:#ffd23f;color:#1c1408}
+.tw-chip{position:absolute;z-index:4;top:56px;left:14px;display:flex;gap:8px;align-items:center;padding:3px 12px 3px 6px;border-radius:99px;background:rgba(10,8,16,.72);color:#fff;font-size:15px}.tw-chip .tw-ic{width:26px;height:26px}
 .tw-pips{display:inline-flex;gap:4px}.tw-pips i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff80}.tw-pips .on{background:#ffd23f;box-shadow:none}
 .tw-next{width:min(420px,100%);margin:0 auto}.tw-next h4{margin:0 0 6px}
 .tw-mood{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s}.tw-mood[data-r=dark]{background:radial-gradient(ellipse at 50% 62%,rgba(6,4,14,.5),rgba(6,4,14,.9) 75%)}
 .tw-mood[data-r=heat]{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(255,84,20,.55))}.tw-mood[data-r=cold]{background:radial-gradient(ellipse at 50% 45%,transparent 48%,rgba(170,220,255,.6))}.tw-mood[data-r=tide]{background:linear-gradient(transparent 45%,rgba(24,110,170,.6))}.tw-mood[data-r=erase]{background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(240,232,214,.5))}
-@media(max-width:700px){.tw-chip{margin-left:0;display:flex;width:max-content}.rlb-top .tw-chip b{font-size:13px}}`;document.head.appendChild(e)})();
+@media(max-width:1000px){.tw-chip{top:104px}}@media(max-width:700px) and (min-height:501px){.tw-chip{top:130px;left:12px;font-size:14px}}@media(max-height:500px){.tw-chip{top:62px;left:12px;font-size:13px}.tw-chip .tw-ic{width:20px;height:20px}.rlb:has(.rlb-mathov) .tw-chip{visibility:hidden}}`;document.head.appendChild(e)})();
