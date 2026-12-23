@@ -11,20 +11,23 @@
    Leaving after a won floor keeps the place.
 
    A floor: {land, r, w}. land gives the arena, the colors and the
-   materials. r is a rule in TW_RULE, or b a boss's place. w: two waves.
-   A rule lives on the battle as B.tw and works in simulations as well:
+   materials. r: one rule of TW_RULE, or two with a + between them.
+   b: a boss's place, and then the first rule is his new move (TW_BOSS).
+   w: two waves. The rules live on the battle as B.tw, a list with one
+   state R for each, and work in simulations as well:
      tick(B,R,ev)      before every turn of anybody
-     right(B,R,ev)     after a right answer
+     right(B,R,ev)     after a right answer. wrong: after a wrong one
      act(B,R,u,i,ev)   after somebody used skill i
      wave(B,R)         a new wave stands ready
      pips(R)           [how many are lit, how many there are]
      hint(B,R)         what to look out for, over the skills
    Loaded after realm-door.js. Tests: realm-tower/ in the project files.
    ================================================================ */
-const TW_TOP=10,TW_HOME='a6';
-const twLv=f=>41+Math.round(f*.4);
-// strength on top of the level, tuned with sim.js for a team that has just finished the story
-const TW_HARD=[0,1.99,1.73,2.15,2.2,.9,1.91,1.96,1.96,1.77,.96];
+const TW_TOP=50,TW_HOME='a6';
+const twLv=f=>f<=10?41+Math.round(f*.4):45+Math.round((f-10)*.375);
+// strength on top of the level, tuned with sim.js: floors 1 to 10 for a team that has just finished the story, then for one that grows to level 60 with +10 gear on floor 50
+const TW_HARD=[0,1.99,1.73,2.15,2.2,.9,1.91,1.96,1.96,1.77,.96,
+  2.02,2.08,2.55,3.26,1.12,2.66,2.62,2.3,3.76,1.19,2.11,3.16,2.99,2.82,1.17,1.94,3.21,2.94,2.7,1.39,3.4,2.82,2.27,2.94,2,3.21,3.45,3.71,3.07,1.91,2.9,2.74,3.93,3.45,1.09,2.48,2.24,2.41,2.74,1.39];
 const TW_FLOOR=[null,
  {land:'g',r:'roots',w:[['slime','wolf'],['wolf','treant']]},
  {land:'d',r:'dark',w:[['inkling','wolf','inkling'],['specter','inkling','owl']]},
@@ -35,7 +38,48 @@ const TW_FLOOR=[null,
  {land:'l',r:'law',w:[['owl','wisp','owl'],['specter','golem','wisp']]},
  {land:'a',r:'erase',w:[['papergolem','wisp','specter'],['inkling','papergolem','drake']]},
  {land:'t',r:'wheel',w:[['slime','drake','slime'],['crab','drake','wisp']]},
- {land:'e',b:'e8',r:'ash'}];
+ {land:'e',b:'e8',r:'ash'},
+ {land:'g',r:'rage',w:[['wolf','owl','wolf'],['treant','wolf','golem']]},
+ {land:'d',r:'spores',w:[['inkling','specter','inkling'],['imp','specter','wolf']]},
+ {land:'l',r:'song',w:[['wisp','golem','wisp'],['owl','drake','specter']]},
+ {land:'s',r:'armor',w:[['golem','wolf','golem'],['drake','golem','wisp']]},
+ {land:'t',b:'t8',r:'undertow'},
+ {land:'s',r:'cold',w:[['wisp','drake','wisp'],['wolf','golem','owl']]},
+ {land:'a',r:'law',w:[['papergolem','inkling','papergolem'],['wisp','papergolem','specter']]},
+ {land:'t',r:'tide',w:[['drake','crab','drake'],['crab','specter','wisp']]},
+ {land:'e',r:'heat',w:[['golem','imp','golem'],['drake','golem','imp']]},
+ {land:'l',b:'l8',r:'seize'},
+ {land:'d',r:'dark',w:[['owl','specter','owl'],['wolf','inkling','imp']]},
+ {land:'a',r:'erase',w:[['inkling','golem','inkling'],['specter','papergolem','wisp']]},
+ {land:'g',r:'roots',w:[['golem','owl'],['treant','wolf']]},
+ {land:'t',r:'wheel',w:[['crab','wisp','crab'],['drake','specter','crab']]},
+ {land:'d',b:'d8',r:'hide'},
+ {land:'d',r:'dark+rage',w:[['wolf','inkling','wolf'],['imp','owl','specter']]},
+ {land:'t',r:'tide+armor',w:[['crab','slime','crab'],['wisp','drake','crab']]},
+ {land:'s',r:'cold+song',w:[['wolf','drake','wolf'],['golem','owl','wisp']]},
+ {land:'e',r:'heat+law',w:[['imp','drake','imp'],['wolf','golem','slime']]},
+ {land:'s',b:'s8',r:'plate'},
+ {land:'g',r:'spores+wheel',w:[['slime','treant','slime'],['owl','golem','wolf']]},
+ {land:'a',r:'erase+rage',w:[['wisp','inkling','drake'],['papergolem','golem','specter']]},
+ {land:'d',r:'dark+tide',w:[['specter','wolf','specter'],['inkling','imp','owl']]},
+ {land:'s',r:'cold+heat',w:[['drake','golem','drake'],['wisp','wolf','owl']]},
+ {land:'g',b:'g8',r:'regrow+cold'},
+ {land:'l',r:'law+armor',w:[['golem','owl','golem'],['specter','drake','wisp']]},
+ {land:'a',r:'erase+song',w:[['specter','papergolem','specter'],['drake','inkling','wisp']]},
+ {land:'t',r:'tide+wheel',w:[['wisp','drake','wisp'],['crab','slime','specter']]},
+ {land:'d',r:'spores+cold',w:[['imp','inkling','imp'],['owl','specter','wolf']]},
+ {land:'e',b:'e8',r:'ash+heat'},
+ {land:'e',r:'heat+roots',w:[['drake','golem'],['imp','wolf']]},
+ {land:'d',r:'dark+law',w:[['inkling','owl','inkling'],['wolf','specter','imp']]},
+ {land:'g',r:'rage+wheel',w:[['wolf','golem','wolf'],['owl','treant','slime']]},
+ {land:'s',r:'cold+tide',w:[['wisp','owl','wisp'],['drake','golem','wolf']]},
+ {land:'t',b:'t8',r:'undertow+rage'},
+ {land:'a',r:'erase+heat',w:[['drake','papergolem','drake'],['golem','inkling','specter']]},
+ {land:'d',r:'dark+spores',w:[['specter','imp','specter'],['owl','inkling','wolf']]},
+ {land:'l',r:'armor+rage',w:[['owl','golem','owl'],['drake','wisp','specter']]},
+ {land:'t',r:'tide+law',w:[['crab','drake','crab'],['specter','crab','wisp']]},
+ {land:'a',b:'a8',r:'again'}];
+const twRs=f=>TW_FLOOR[f].r.split('+');
 
 /* ---------- the rules ---------- */
 const twTeam=B=>B.side[0].filter(u=>u.alive);
@@ -71,45 +115,83 @@ const TW_RULE={
  wheel:{n:'Healing Wheel',d:'Monsters heal until 3 right answers turn the wheel.',ic:'regen',max:3,heal:.05,
   start(B,R,u,ev){if(u.side&&u.alive&&(R.v||0)<this.max)rlHeal(u,u.maxHp*this.heal,ev)},right(B,R){R.v=Math.min(this.max,(R.v||0)+1)},wave(B,R){R.v=0},pips(R){return[R.v||0,this.max]},
   hint(B,R){const n=this.max-(R.v||0);return n>0?`${n} more right answer${n>1?'s':''} to stop the healing.`:'The wheel has turned. They no longer heal.'}},
+ rage:{n:'Last Stand',d:'Each monster that falls makes the others hit harder.',ic:'atkUp',each:.3,
+  down:B=>B.side[1].filter(u=>!u.alive&&!u.inert).length,power(R,B){return 1+this.each*this.down(B)},
+  hint(B){const n=this.down(B);return n?`The others hit ${Math.round(n*this.each*100)}% harder now.`:''}},
+ spores:{n:'Bad Spores',d:'A full cloud poisons everyone. Right answers clear it.',ic:'poison',max:4,
+  tick(B,R,ev){if(!twEvery(R,3))return;R.v=(R.v||0)+1;if(R.v<this.max)return;R.v=0;ev.push({k:'tw',r:'spores'});for(const u of twTeam(B))if(!rlHas(u,'immune')){for(let i=0;i<2;i++)if(u.fx.filter(f=>f.k==='poison').length<5)u.fx.push({k:'poison',t:3});ev.push({k:'fx',u:u.uid,f:'poison'})}},
+  right(B,R,ev){R.v=Math.max(0,(R.v||0)-1);for(const u of twTeam(B)){const i=u.fx.findIndex(f=>f.k==='poison');if(i>=0){u.fx.splice(i,1);ev.push({k:'fxgone',u:u.uid})}}},pips(R){return[R.v||0,this.max]},
+  hint(B,R){return twTeam(B).some(u=>rlHas(u,'poison'))?'Poisoned. Every right answer takes some of it away.':R.v===this.max-1?'The cloud is almost full. A right answer clears some of it.':''}},
+ song:{n:'Bell Song',d:'Three right answers in a row heal your team.',ic:'regen',max:3,heal:.18,
+  right(B,R,ev){R.v=(R.v||0)+1;if(R.v>=this.max){R.v=0;for(const u of twTeam(B))rlHeal(u,u.maxHp*this.heal,ev)}},wrong(B,R){R.v=0},pips(R){return[R.v||0,this.max]},
+  hint(B,R){return R.v===this.max-1?'One more right answer heals your team.':''}},
+ armor:{n:'Stone Skin',d:'Monsters grow shields. A right answer breaks them.',ic:'shield',size:.16,
+  on:B=>B.side[1].some(u=>u.alive&&u.shield>0),
+  tick(B,R,ev){if(!twEvery(R,7))return;for(const u of B.side[1])if(u.alive&&!u.inert&&!(u.shield>0)){u.shield=Math.round(u.maxHp*this.size);u.fx.push({k:'shield',t:9});ev.push({k:'fx',u:u.uid,f:'shield'})}},
+  right(B,R,ev){for(const u of B.side[1])if(u.alive&&u.shield>0&&!u.boss){u.shield=0;twOff(u,'shield',ev)}},
+  hint(B){return this.on(B)?'They have shields. A right answer breaks them all.':''}},
  regrow:{n:'Thornback',d:'His roots grow back at half health. Cut them again.',ic:'seed',
   hint:B=>B.side[1].some(u=>u.inert&&u.alive)?'Cut the roots first. They heal Thornback every turn.':B.side[1].some(u=>u.boss&&u.alive&&!u.tw.done)?'At half health his roots grow back.':''},
  ash:{n:'Pyre Colossus',d:'His ash blinds you. A right answer clears it.',ic:'blind',
   right(B,R,ev){twTeam(B).forEach(u=>twOff(u,'blind',ev))},
-  hint:B=>twTeam(B).some(u=>rlHas(u,'blind'))?'Ash in your eyes. A right answer clears it.':RL_HINTS.fight_e8(B)}
+  hint:B=>twTeam(B).some(u=>rlHas(u,'blind'))?'Ash in your eyes. A right answer clears it.':RL_HINTS.fight_e8(B)},
+ undertow:{n:'Leviathan',d:'His undertow pulls everyone’s next turn back.',ic:'slow',hint:B=>RL_HINTS.fight_t8(B)},
+ seize:{n:'Gilded Arbiter',d:'He takes your shields and good effects for himself.',ic:'atkUp',hint:B=>RL_HINTS.fight_l8(B)},
+ hide:{n:'Eraser Wraith',d:'He hides in the mist. A right answer finds him.',ic:'mist',hint:B=>RL_HINTS.fight_d8(B)},
+ plate:{n:'Frostfang',d:'He grows ice armor. Right answers crack it.',ic:'shield',
+  right(B,R,ev){const u=B.side[1].find(x=>x.frost&&x.alive&&x.shield>0);if(u){u.shield-=Math.min(u.shield,Math.ceil(u.plate/3));if(!u.shield)twOff(u,'shield',ev)}},
+  hint(B){const u=B.side[1].find(x=>x.frost&&x.alive);return u&&u.shield>0&&!rlHas(u,'windup')?'He wears ice armor. Every right answer cracks it.':RL_HINTS.fight_s8(B)}},
+ again:{n:'The Blank',d:'He starts his story over and heals. Every line you wrote makes it weaker.',ic:'erased',hint:B=>RL_HINTS.fight_a8(B)}
 };
-const twRule=B=>B&&B.tw&&TW_RULE[B.tw.k];
+const twHas=(B,k)=>B.tw&&B.tw.find(R=>R.k===k);
 
-// the bosses' new moves are their fourth skill. The first three stay as they are in their own land
-const TW_MOVE={regrow:rlSk('Regrowth',{tg:'self',fx:[]}),ash:rlSk('Ash Cloud',{tg:'eA',m:.7,fx:[['blind',3,100]]})};
+/* The bosses' new moves. sk: the move, i: its place after the ones he has in his own land, hp: he starts at this share of his health,
+   once: only one time, else on every fourth chance. if: more to wait for. do: what it does besides its damage */
+const TW_BOSS={
+ regrow:{i:3,hp:.5,once:1,sk:rlSk('Regrowth',{tg:'self',fx:[]}),if:(B,u)=>B.side[u.side].some(x=>x.inert&&!x.alive),
+  do(B,u,ev){for(const x of B.side[u.side])if(x.inert&&!x.alive){x.alive=true;x.hp=Math.round(x.maxHp*.6);x.fx=[];ev.push({k:'tw',r:'root',u:x.uid})}}},
+ ash:{i:3,hp:.75,sk:rlSk('Ash Cloud',{tg:'eA',m:.7,fx:[['blind',3,100]]})},
+ undertow:{i:3,hp:.8,sk:rlSk('Undertow',{tg:'eA',m:.7,fx:[['slow',2,60]]}),do(B){for(const x of twTeam(B))x.atb=0}},
+ seize:{i:3,hp:.85,sk:rlSk('Seize',{tg:'eA',m:.6}),if:B=>twTeam(B).some(x=>x.shield>0||x.fx.some(f=>RL_FX[f.k]&&RL_FX[f.k].buff)),
+  do(B,u,ev){let n=0;for(const x of twTeam(B)){const g=x.fx.filter(f=>RL_FX[f.k]&&RL_FX[f.k].buff);if(!g.length&&!x.shield)continue;n+=g.length||1;x.fx=x.fx.filter(f=>!g.includes(f));x.shield=0;ev.push({k:'strip',u:x.uid})}
+   if(n){rlHeal(u,u.maxHp*Math.min(.06,.01*n),ev);u.fx=u.fx.filter(f=>f.k!=='atkUp');u.fx.push({k:'atkUp',t:3});ev.push({k:'fx',u:u.uid,f:'atkUp'})}}},
+ hide:{i:3,hp:.8,sk:rlSk('Into the Mist',{tg:'self',fx:[]}),if:(B,u)=>!rlHas(u,'mist'),
+  do(B,u,ev){u.wipe.def=u.stats.def;u.stats={...u.stats,def:u.stats.def*RL_WR.mist};u.fx.push({k:'mist',t:99});ev.push({k:'fx',u:u.uid,f:'mist'})}},
+ plate:{i:3,hp:.8,sk:rlSk('Ice Armor',{tg:'self',fx:[]}),if:(B,u)=>!(u.shield>0),
+  do(B,u,ev){u.plate=u.shield=Math.round(u.maxHp*.12);u.fx=u.fx.filter(f=>f.k!=='shield');u.fx.push({k:'shield',t:12});ev.push({k:'fx',u:u.uid,f:'shield'})}},
+ again:{i:4,hp:.35,once:1,sk:rlSk('Start Over',{tg:'self',fx:[]}),do(B,u,ev){rlHeal(u,u.maxHp*Math.max(.08,.32-.02*u.tale.lines),ev)}}};
 const _rlAITw=rlAI;
-rlAI=function(B,u){const M=u.tw,R=B.tw;
-  if(M&&M.k==='regrow'&&!M.done&&u.hp<=u.maxHp*.5&&B.side[u.side].some(x=>x.inert&&!x.alive)){M.done=1;return{i:3}}
-  if(M&&M.k==='ash'&&!(u.charge>0)&&u.hp<=u.maxHp*.75&&!((M.n=(M.n||0)+1)%4-1))return{i:3};
+rlAI=function(B,u){const M=u.tw,Q=M&&TW_BOSS[M.k],R=!u.side&&twHas(B,'law');
+  // never in the middle of a blow he has announced
+  if(Q&&u.hp<=u.maxHp*Q.hp&&!M.done&&!(u.charge>0)&&!rlHas(u,'windup')&&!(u.deep&&u.deep.under)&&!(u.judge&&(u.judge.due||u.judge.open))&&(!Q.if||Q.if(B,u))){
+    if(Q.once){M.done=1;return{i:Q.i}}if((M.n=(M.n||0)+1)%4===1)return{i:Q.i}}
   const a=_rlAITw(B,u);
   // on auto a champion doesn't repeat the skill before him when another one is ready
-  if(R&&R.k==='law'&&!u.side&&R.said&&a.i===R.said.i){const k=[1,2,0].find(i=>i!==R.said.i&&rlUsable(u,i)&&u.sk[i].tg!=='a1');if(k!=null)return{i:k,tid:B.side[1].filter(x=>x.alive).sort((a,b)=>a.hp-b.hp)[0].uid}}
+  if(R&&R.said&&a.i===R.said.i){const k=[1,2,0].find(i=>i!==R.said.i&&rlUsable(u,i)&&u.sk[i].tg!=='a1');if(k!=null)return{i:k,tid:B.side[1].filter(x=>x.alive).sort((a,b)=>a.hp-b.hp)[0].uid}}
   return a};
+const twAll=(B,h,f)=>{if(B.tw)for(const R of B.tw)if(TW_RULE[R.k][h]&&B.status==='go')f(TW_RULE[R.k],R)};
 const _rlBattleTw=rlBattle;
-rlBattle=function(a,w,o){const B=_rlBattleTw(a,w,o);if(o&&o.tw){B.tw={k:o.tw,t:0};const load=B.loadWave;B.loadWave=()=>{load();const T=twRule(B);if(T.wave)T.wave(B,B.tw)}}return B};
+rlBattle=function(a,w,o){const B=_rlBattleTw(a,w,o);if(o&&o.tw){B.tw=o.tw.split('+').map(k=>({k,t:0}));const load=B.loadWave;B.loadWave=()=>{load();for(const R of B.tw)if(TW_RULE[R.k].wave)TW_RULE[R.k].wave(B,R)}}return B};
 const _rlTurnStartTw=rlTurnStart;
-rlTurnStart=function(B,u){const T=twRule(B),pre=[];if(!T)return _rlTurnStartTw(B,u);
-  if(T.tick)T.tick(B,B.tw,pre);if(B.status!=='go'||!u.alive)return{ev:pre,can:false};
-  if(T.start)T.start(B,B.tw,u,pre);const r=_rlTurnStartTw(B,u);return{ev:pre.concat(r.ev),can:r.can}};
+rlTurnStart=function(B,u){if(!B.tw)return _rlTurnStartTw(B,u);const pre=[];
+  twAll(B,'tick',(T,R)=>T.tick(B,R,pre));if(B.status!=='go'||!u.alive)return{ev:pre,can:false};
+  twAll(B,'start',(T,R)=>T.start(B,R,u,pre));const r=_rlTurnStartTw(B,u);return{ev:pre.concat(r.ev),can:r.can}};
 const _rlActTw=rlAct;
-rlAct=function(B,u,i,tid,power){const T=twRule(B),R=B.tw;if(T&&T.power&&u.side)power=(power==null?1:power)*T.power(R);
-  const back=B._counter,ev=_rlActTw(B,u,i,tid,power);if(!T||back||B.status!=='go')return ev;
-  if(i===3&&u.tw&&u.tw.k==='regrow'&&u.alive)for(const x of B.side[u.side])if(x.inert&&!x.alive){x.alive=true;x.hp=Math.round(x.maxHp*.6);x.fx=[];ev.push({k:'tw',r:'root',u:x.uid})}
-  if(T.act)T.act(B,R,u,i,ev);return ev};
+rlAct=function(B,u,i,tid,power){if(!B.tw)return _rlActTw(B,u,i,tid,power);if(u.side)twAll(B,'power',(T,R)=>{const k=T.power(R,B);if(k!==1)power=(power==null?1:power)*k});
+  const back=B._counter,ev=_rlActTw(B,u,i,tid,power),Q=u.tw&&TW_BOSS[u.tw.k];if(back||B.status!=='go')return ev;
+  if(Q&&i===Q.i&&u.alive&&Q.do)Q.do(B,u,ev);twAll(B,'act',(T,R)=>T.act(B,R,u,i,ev));return ev};
 const _rlAnswerFxTw=rlAnswerFx;
-rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxTw(B,u,ok),T=twRule(B);if(ok===true&&T&&T.right&&u&&!u.side&&B.status==='go')T.right(B,B.tw,ev);return ev};
+rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxTw(B,u,ok);if(B.tw&&u&&!u.side){if(ok===true)twAll(B,'right',(T,R)=>T.right(B,R,ev));else if(ok===false)twAll(B,'wrong',(T,R)=>T.wrong(B,R,ev))}return ev};
 
 /* ---------- building a floor ---------- */
 function twWaves(p,f){const F=TW_FLOOR[f],lv=twLv(f),el=RL_REG[F.land].pool;let W;
   if(F.b){const n=RL_N[F.b],was=n.lv;n.lv=lv-rlUp(p,F.b[0]);try{W=rlEncounter(F.b,{seed:f}).waves}finally{n.lv=was}
-    for(const u of W.flat())if(u.boss){u.tw={k:F.r};u.sk=[...u.sk.slice(0,3),TW_MOVE[F.r]]}}
-  else W=F.w.map((w,i)=>{const U=w.map(id=>rlMonUnit(id,(el.find(q=>q[0]===id)||[0,RL_REG[F.land].el])[1],lv));
-    if(F.r==='roots'){for(const u of U)u.rootHeal=.06;const r=rlMonUnit('root','wind',lv);r.inert=1;U.splice(1,0,r)}return U});
-  W.forEach(w=>rlHarden(w,TW_HARD[f]));return W}
+    for(const u of W.flat())if(u.boss){const k=twRs(f)[0],Q=TW_BOSS[k];u.tw={k};u.sk=[...u.sk.slice(0,Q.i),Q.sk]}}
+  // from floor 31 the middle one of the second wave is a big one
+  else W=F.w.map((w,i)=>{const U=w.map((id,j)=>rlMonUnit(id,(el.find(q=>q[0]===id)||[0,RL_REG[F.land].el])[1],lv,{elite:f>30&&i===1&&j===Math.floor((w.length-1)/2)}));
+    if(twRs(f).includes('roots')){for(const u of U)u.rootHeal=.06;const r=rlMonUnit('root','wind',lv);r.inert=1;U.splice(1,0,r)}return U});
+  // higher up they hit hard rather than hold out long, so a fight stays under about 100 turns
+  W.forEach(w=>{rlHarden(w,TW_HARD[f]);if(f>10)for(const u of w)u.stats={...u.stats,hp:Math.round(u.stats.hp*.65)}});return W}
 
 /* ---------- the climb ---------- */
 const rlTwOpen=p=>!!p.clr.a8||p.tower>0;   // whoever climbed the old tower may stay
@@ -117,7 +199,7 @@ const rlTw=p=>{const st=rlSt(p);return st.tw||(st.tw={at:1,base:1,best:0})};
 // rlLaunch asks for the next floor
 function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=TW_FLOOR[f];T.at=f;
   return{waves:twWaves(p,f),ctx:{node:TW_HOME,kind:'tower',floor:f,lv:twLv(f),reg:F.land,el:RL_REG[F.land].el,tw:F.r,title:`Tower · Floor ${f}`}}}
-const TW_PRIZE={10:['ti-tower10','extra-cape-tower']};
+const TW_PRIZE={10:['ti-tower10','extra-cape-tower'],25:['ti-tower25','extra-wings-tower'],50:['ti-tower50','extra-dragonwings-tower']};
 // what a floor pays, once (Albert, Dec 22: a lot less gold; 10 gems and 2 tomes a floor, 20 and 5 at bosses, and no gear from bosses)
 const twGold=f=>f%5?1000:2000,twGems=f=>f%5?10:20,twTomes=f=>f%5?2:5;
 const twMats=f=>['wood','ore','plant'].map(t=>rlRegMat(TW_FLOOR[f].land,t));
@@ -144,8 +226,9 @@ REALM_ACTIONS.rlTwAgain=()=>{const T=rlTw(P_());T.at=T.base=1;rlSave(ui.sId);ren
 
 /* ---------- the window at its door ---------- */
 const twIcon=k=>`<span class="tw-ic" aria-hidden="true">${rlbFxIcon(TW_RULE[k].ic)}</span>`;
-const twRow=f=>{const T=TW_RULE[TW_FLOOR[f].r];return`<div class="tw-rule">${twIcon(TW_FLOOR[f].r)}<span><b>${T.n}</b><small>${T.d}</small></span></div>`};
-const twSteps=T=>`<div class="tw-steps" role="img" aria-label="Floor ${Math.min(T.at,TW_TOP)} of ${TW_TOP}">${Array.from({length:TW_TOP},(_,i)=>`<i class="${i+1<T.at?'ok':i+1===T.at?'on':''}${TW_FLOOR[i+1].b?' bs':''}">${i+1}</i>`).join('')}</div>`;
+const twRow=f=>twRs(f).map(k=>`<div class="tw-rule">${twIcon(k)}<span><b>${TW_RULE[k].n}</b><small>${TW_RULE[k].d}</small></span></div>`).join('');
+// the ten floors around the one that comes next
+const twSteps=T=>{const from=Math.floor((Math.min(T.at,TW_TOP)-1)/10)*10;return`<div class="tw-steps" role="img" aria-label="Floor ${Math.min(T.at,TW_TOP)} of ${TW_TOP}">${Array.from({length:10},(_,i)=>{const n=from+i+1;return`<i class="${n<T.at?'ok':n===T.at?'on':''}${TW_FLOOR[n].b?' bs':''}">${n}</i>`}).join('')}</div>`};
 const _rlNodePanelTw=rlNodePanel;
 rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))return _rlNodePanelTw(s,p,n);
   if(!rlTwOpen(p))return rlPanelWrap(n,'Locked',`<div class="rl-lns">${rlLine('',`Beat ${esc(RL_N.a8.boss[2])}`,'',{act:'rlMapShow',v:'a8'})}</div>`);
@@ -158,16 +241,18 @@ rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))
 
 /* ---------- in the battle ---------- */
 const _rlBattleShellTw=rlBattleShell;
-rlBattleShell=function(s,p){const h=_rlBattleShellTw(s,p),b=rlUI().b;return b&&b.B.tw?h.replace('<div class="rlb-order"','<div class="tw-chip" id="tw-chip"></div><div class="rlb-order"').replace('<canvas id="rlb-vfx"','<div class="tw-mood" id="tw-mood"></div><canvas id="rlb-vfx"'):h};
+rlBattleShell=function(s,p){const h=_rlBattleShellTw(s,p),b=rlUI().b;return b&&b.B.tw?h.replace('<div class="rlb-order"',`<div class="tw-chips">${b.B.tw.map((R,i)=>`<div class="tw-chip" id="tw-chip${i}"></div>`).join('')}</div><div class="rlb-order"`).replace('<canvas id="rlb-vfx"',b.B.tw.map((R,i)=>`<div class="tw-mood" id="tw-mood${i}" data-r="${R.k}"></div>`).join('')+'<canvas id="rlb-vfx"'):h};
 const _rlbSyncTw=rlbSync;
-rlbSync=function(){_rlbSyncTw();const b=rlUI().b,B=b&&b.B,T=twRule(B),c=document.getElementById('tw-chip');if(!T||!c)return;const R=B.tw,[n,m]=T.pips?T.pips(R):[0,0],key=R.k+n+(R.on||0);if(c.dataset.k===key)return;c.dataset.k=key;
+rlbSync=function(){_rlbSyncTw();const b=rlUI().b,B=b&&b.B;if(B&&B.tw)B.tw.forEach((R,i)=>{const T=TW_RULE[R.k],c=document.getElementById('tw-chip'+i);if(!c)return;const[n,m]=T.pips?T.pips(R):[0,0],key=R.k+n+(R.on||0);if(c.dataset.k===key)return;c.dataset.k=key;
   c.title=T.d;c.innerHTML=`${twIcon(R.k)}<b>${T.n}</b>${m?`<span class="tw-pips" role="img" aria-label="${n} of ${m}">${Array.from({length:m},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</span>`:''}`;
-  const d=document.getElementById('tw-mood');if(d){d.dataset.r=R.k;d.style.opacity=R.k==='dark'?(R.on?1:0):R.k==='wheel'?0:m?n/m:0}};
+  const d=document.getElementById('tw-mood'+i);if(d)d.style.opacity=R.k==='dark'?(R.on?1:0):m?n/m:0})};
+// of two rules, the one that is about to strike speaks
+const twHint=B=>B.tw.map(R=>{const T=TW_RULE[R.k],[n,m]=T.pips?T.pips(R):[0,0];return{t:T.hint?T.hint(B,R):'',w:R.on?1:m?n/m:.5}}).filter(h=>h.t).sort((a,b)=>b.w-a.w).map(h=>h.t)[0];
 const _rlbPanelTw=rlbPanel;
-rlbPanel=function(){_rlbPanelTw();const b=rlUI().b,T=b&&twRule(b.B);if(!T||b.res||b.math||b.phase!=='pick')return;const h=document.getElementById('rlb-hint'),t=T.hint&&T.hint(b.B,b.B.tw);
+rlbPanel=function(){_rlbPanelTw();const b=rlUI().b;if(!b||!b.B.tw||b.res||b.math||b.phase!=='pick')return;const h=document.getElementById('rlb-hint'),t=twHint(b.B),L=twHas(b.B,'law');
   if(h&&t&&b.pick==null)h.textContent=t;
   // the skill that would break the law carries the sign of what it brings
-  if(b.B.tw.k==='law'&&b.B.tw.said){const el=document.querySelector(`.rlb-skills .rlb-sk[data-v="${b.B.tw.said.i}"] .st`);if(el&&!el.closest('.cd')){el.textContent='Marks you';el.style.color='#ff9cc6'}}};
+  if(L&&L.said){const el=document.querySelector(`.rlb-skills .rlb-sk[data-v="${L.said.i}"] .st`);if(el&&!el.closest('.cd')){el.textContent='Marks you';el.style.color='#ff9cc6'}}};
 // what a rule does to everybody at once
 const _rlbPlayTw=rlbPlay;
 rlbPlay=async function(ev){let from=0;for(const[i,e]of ev.entries())if(e.k==='tw'){if(i>from)await _rlbPlayTw(ev.slice(from,i));from=i+1;if(!rlUI().b)return;try{await twShow(e)}catch(x){console.warn('tower',x)}}
@@ -176,6 +261,7 @@ async function twShow(e){const b=rlUI().b;
   if(e.r==='root'){const q=fxSpot(e.u);rlbSync();if(q&&!STILL){treCrack(q,1.3*q.m,1.8);foeDust(q,1*q.m);treLeaves({x:q.x,y:q.y-.5*q.m},12,q.m,1.1);rlbShake(false)}return rlbDelay(260)}
   rlbSync();if(STILL)return;const T=twTeam(b.B).map(u=>fxSpot(u.uid)).filter(Boolean);
   if(e.r==='dark'){if(typeof rlSfx==='function')rlSfx('warn');return rlbDelay(500)}
+  if(e.r==='spores'&&T.length){const g=bossGroup(T);for(let i=0;i<26;i++)fxLater(vR(0,.5),()=>foePuff({x:g.x+vR(-1,1)*(g.half+.6*g.m),y:g.y-vR(0,1.1)*g.m},vR(.5,1)*g.m,{col:'#7fae3a',pale:.2,add:false,a:.6,vx:vR(-.3,.3)*g.m,vy:-vR(.1,.5)*g.m,life:vR(.7,1.2)}));return rlbDelay(700)}
   if(e.r==='tide'&&T.length)return bossMaelstrom(null,T,bossGroup(T))}
 RL_ARENA['m:treant'][3]=async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,1.15);await rlbDelay(1000);treCrack(a,2.2*a.m,2);foeDust(a,1.4*a.m);treLeaves({x:a.x,y:a.y-.6*a.m},22,a.m,1.3);rlbShake(true);await rlbDelay(260);return true};
 // he beats his fists together, and the ash off his body rolls over the team
@@ -184,6 +270,18 @@ RL_ARENA['m:golem'][3]=async(u,e)=>{const a=fxSpot(u.uid),T=foeAims(e);if(!a||!T
   for(let i=0;i<34;i++)fxLater(i*.018,()=>{const x=g.x+vR(-1,1)*(g.half+.7*m),y=g.y-vR(0,1.1)*m,t=vR(.45,.7);ash({x:a.x+vR(-.5,.5)*a.m,y:a.y-vR(.3,1.2)*a.m},vR(.7,1.2)*m,{vx:(x-a.x)/t,vy:(y-a.y)/t,slow:.2,life:t+.25})});
   await rlbDelay(620);for(let i=0;i<24;i++)fxLater(vR(0,.5),()=>ash({x:g.x+vR(-1,1)*(g.half+.7*m),y:g.y-vR(0,1.2)*m},vR(.8,1.4)*m,{vx:vR(-.4,.4)*m,vy:-vR(0,.35)*m,life:vR(.8,1.3)}));
   for(const q of T)renEmbers({x:q.x,y:q.y-.5*m},5,m,.9);await rlbDelay(280);return true};
+// the Leviathan's undertow is his whirlpool, but it only holds them back
+const twMove=(id,i,f)=>{(RL_ARENA['m:'+id]=RL_ARENA['m:'+id]||[])[i]=f},twPuffs=(p,m,n,col,o={})=>{for(let i=0;i<n;i++)fxLater(vR(0,.6),()=>foePuff({x:p.x+vR(-.7,.7)*m,y:p.y-vR(0,1.7)*m},vR(.5,1.1)*m,{col,pale:.15,add:false,a:.75,vx:vR(-.35,.35)*m,vy:-vR(0,.4)*m,life:vR(.8,1.4),...o}))};
+twMove('leviathan',3,async(u,e)=>{const T=foeAims(e);if(!T.length)return false;RlFig3d.move(u.uid,0,.6);await rlbDelay(450);await bossMaelstrom(u,T,bossGroup(T));return true});
+// the Arbiter calls their light over to himself
+twMove('arbiter',3,async(u,e)=>{const a=fxSpot(u.uid),T=foeAims(e);if(!a||!T.length)return false;RlFig3d.move(u.uid,1,.7);await rlbDelay(450);
+  for(const q of T)for(let i=0;i<9;i++)fxLater(i*.05,()=>{const t=vR(.5,.7),x=q.x+vR(-.3,.3)*q.m,y=q.y-vR(.3,1.1)*q.m;foePuff({x,y},vR(.16,.3)*q.m,{col:'#ffcf5a',pale:.6,vx:(a.x-x)/t,vy:(a.y-1.1*a.m-y)/t,slow:0,grow:.6,life:t})});
+  await rlbDelay(800);fxGlow(fxTone('#ffcf5a',.7),{x:a.x,y:a.y-a.m},2.2*a.m,.6);await rlbDelay(260);return true});
+twMove('specter',3,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,.8);twPuffs(a,1.2*a.m,34,'#3a3158');await rlbDelay(950);return true});
+twMove('frostfang',3,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,1);twPuffs(a,1.3*a.m,26,'#bfe6ff',{pale:.5});await rlbDelay(700);fxGlow(fxTone('#bfe6ff',.8),{x:a.x,y:a.y-a.m},2.4*a.m,.5);await rlbDelay(300);return true});
+// pages fly back to the Blank from all sides
+twMove('papergolem',4,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,1.66);for(let i=0;i<30;i++)fxLater(i*.035,()=>{const w=vR(0,6.28),d=vR(1.6,2.6)*a.m,t=vR(.4,.6),x=a.x+Math.cos(w)*d,y=a.y-a.m+Math.sin(w)*d*.7;foePuff({x,y},vR(.25,.45)*a.m,{col:'#f4ead2',pale:.7,add:false,vx:(a.x-x)/t,vy:(a.y-a.m-y)/t,slow:0,grow:.5,life:t})});
+  await rlbDelay(1400);fxGlow(fxTone('#fff3d0',.8),{x:a.x,y:a.y-a.m},2.6*a.m,.6);await rlbDelay(260);return true});
 // after a won floor: what waits on the next one, and what went into the Locker
 const _rlbResultTw=rlbResult;
 rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower'||!b.res.won)return h;if(!b.res.first)h=h.replace('<div class="rl-ritems"></div>','<p class="muted">You already have the rewards of this floor.</p>');const f=b.ctx.floor+1,i=h.lastIndexOf('<div class="row"'),P=b.res.prize||[];
@@ -193,9 +291,9 @@ rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower'||!b.res.won)
 .tw-ic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px}.tw-ic img,.tw-ic svg{width:100%;height:100%;object-fit:contain;fill:none;stroke:#fff;stroke-width:2}.tw-ic .pa{display:none}
 .tw-rule{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.08);text-align:left}.tw-rule .tw-ic{width:40px;height:40px}.tw-rule b,.tw-rule small{display:block}.tw-rule small{color:#d9d3e4;font-size:14px;line-height:1.35}
 .tw-steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.tw-steps i{display:grid;place-items:center;height:26px;border-radius:6px;background:rgba(255,255,255,.08);color:#b9b5cc;font:700 13px/1 system-ui,sans-serif}.tw-steps .bs{box-shadow:inset 0 0 0 2px #ff7a6a}.tw-steps .ok{background:#1f6b50;color:#d6ffee}.tw-steps .on{background:#ffd23f;color:#1c1408}
-.tw-chip{position:absolute;z-index:4;top:56px;left:14px;display:flex;gap:8px;align-items:center;padding:3px 12px 3px 6px;border-radius:99px;background:rgba(10,8,16,.72);color:#fff;font-size:15px}.tw-chip .tw-ic{width:26px;height:26px}
+.tw-chips{position:absolute;z-index:4;top:56px;left:14px;display:grid;gap:6px;justify-items:start;pointer-events:none}.tw-chip{display:flex;gap:8px;align-items:center;padding:3px 12px 3px 6px;border-radius:99px;background:rgba(10,8,16,.72);color:#fff;font-size:15px}.tw-chip .tw-ic{width:26px;height:26px}
 .tw-pips{display:inline-flex;gap:4px}.tw-pips i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff80}.tw-pips .on{background:#ffd23f;box-shadow:none}
-.tw-next{width:min(420px,100%);margin:0 auto}.tw-next h4{margin:0 0 6px}
+.tw-rule+.tw-rule{margin-top:6px}.tw-next{width:min(420px,100%);margin:0 auto}.tw-next h4{margin:0 0 6px}
 .tw-mood{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s}.tw-mood[data-r=dark]{background:radial-gradient(ellipse at 50% 62%,rgba(6,4,14,.5),rgba(6,4,14,.9) 75%)}
-.tw-mood[data-r=heat]{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(255,84,20,.55))}.tw-mood[data-r=cold]{background:radial-gradient(ellipse at 50% 45%,transparent 48%,rgba(170,220,255,.6))}.tw-mood[data-r=tide]{background:linear-gradient(transparent 45%,rgba(24,110,170,.6))}.tw-mood[data-r=erase]{background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(240,232,214,.5))}
-@media(max-width:1000px){.tw-chip{top:104px}}@media(max-width:700px) and (min-height:501px){.tw-chip{top:130px;left:12px;font-size:14px}}@media(max-height:500px){.tw-chip{top:62px;left:12px;font-size:13px}.tw-chip .tw-ic{width:20px;height:20px}}.rlb:has(.rlb-mathov) .tw-chip{visibility:hidden}`;document.head.appendChild(e)})();
+.tw-mood[data-r=heat]{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(255,84,20,.55))}.tw-mood[data-r=cold]{background:radial-gradient(ellipse at 50% 45%,transparent 48%,rgba(170,220,255,.6))}.tw-mood[data-r=tide]{background:linear-gradient(transparent 45%,rgba(24,110,170,.6))}.tw-mood[data-r=spores]{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(110,160,40,.5))}.tw-mood[data-r=erase]{background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(240,232,214,.5))}
+@media(max-width:1000px){.tw-chips{top:104px}}@media(max-width:700px) and (min-height:501px){.tw-chips{top:130px;left:12px}.tw-chip{font-size:14px}}@media(max-height:500px){.tw-chips{top:62px;left:12px;display:flex}.tw-chip{font-size:13px}.tw-chip .tw-ic{width:20px;height:20px}}.rlb:has(.rlb-mathov) .tw-chips{visibility:hidden}`;document.head.appendChild(e)})();
