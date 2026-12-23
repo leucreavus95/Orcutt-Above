@@ -30,9 +30,9 @@ const RL_SFX_FILE={
   'charge:turtle.2':{f:'whirlpool',at:1.57,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',at:.18,g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
   // made with Stable Audio 3 (sounds/tools/runsfx.py)
-  'swing:thun.1':{f:'hammer-slam',g:.9},'swing:ram.1':{f:'hammer-slam',g:.9},'hit:ram.2':{f:'rock-crash',g:.6},
-  'swing:beav.1':{f:'log-thud',g:.9},'swing:lynx.1':{f:'electric-punch',g:.9},'shot:moth.1':{f:'blade-slash',g:.8},
-  'charge:mole.2':{f:'shovel-dig',at:.35,g:.8},'swing:crab':{f:'claw-snap',g:.9},'shot:bell':{f:'bell-toll',g:.8},
+  'swing:thun.1':{f:'hammer-slam',at:-.19,g:.9},'swing:ram.1':{f:'hammer-slam',at:-.19,g:.9},'hit:ram.2':{f:'rock-crash',g:.6},
+  'swing:beav.1':{f:'log-thud',at:-.19,g:.9},'swing:lynx.1':{f:'electric-punch',at:-.19,g:.9},'shot:moth.1':{f:'blade-slash',g:.8},
+  'shot:mole.2':{f:'shovel-dig',at:.1,g:.8},'swing:crab':{f:'claw-snap',at:-.19,g:.9},'shot:bell':{f:'bell-toll',g:.8},
   'hit:glass.1':{f:'glass-shatter',at:.15,g:.8},'shot:wick.1':0,'hit:wick.1':{f:'wax-splat',g:.9},'shot:tree.1':{f:'vine-lash',g:.8},
   'shield':{f:'shield-up',g:.7},'heal':{f:'heal',g:.7},
   'shot:glass':0,   // Lysa counts as ice, but throws glass
@@ -168,7 +168,7 @@ const SFX_EV={heal:'heal',revive:'revive',reborn:'revive',held:'shield',ready:'r
 const SFX_BURST={toxic:'dark',rift:'light',zap:'bolt',frozen:'ice',det:'fire',iced:'ice'};
 function rlSfxEvent(e,B){const pan=e.u?rlSfxPan(e.u):0;
   if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],foe=s.tg==='e1'||s.tg==='eA';RLBS.el=foe&&s.m>0?rlSfxKind(u):null;RLBS.who=u.id;RLBS.sk=e.s+1;RLBS.melee=foe&&s.tg==='e1'&&e.s===0&&rlbMelee(u,e.s);
-    const o={kind:rlSfxKind(u),who:u.id,sk:e.s+1};rlSfxOn();RLBS.only=(RLBS.melee?['swing','hit']:foe?['charge','shot','hit']:['charge']).some(n=>rlSfxReal(n,o));
+    const o={kind:rlSfxKind(u),who:u.id,sk:e.s+1};rlSfxOn();RLBS.only=(RLBS.melee?['swing','hit']:foe?['charge','shot','hit']:['charge']).some(n=>rlSfxReal(n,o))||!foe&&s.fx.some(f=>{const n=/^heal/.test(f[0])?'heal':SFX_FX[f[0]];return n==='heal'||n==='shield'?rlSfxReal(n,o):false});
     if(e.s===2&&!STILL)rlSfx('big',{g:u.side?.8:1});
     // a fighter without a 3D figure on the field, or a battle without movement: nothing will call rlSfxMove
     if(STILL||!window.RlFig3d||!RlFig3d.has(e.u))rlSfx(RLBS.melee?'swing':'shot',{kind:rlSfxKind(u),who:u.id,sk:e.s+1,pan,len:.2,g:.8},e.s===2&&!STILL?.38/vSp():0);return}
