@@ -103,12 +103,12 @@ function rlBlob(pts,pad){const cx=pts.reduce((a,q)=>a+q[0],0)/pts.length,cy=pts.
   const ext=[];for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];ext.push(a,[(a[0]+b[0])/2+(b[1]-a[1])*.08,(a[1]+b[1])/2-(b[0]-a[0])*.08])}h=ext;
   const n=h.length;let d=`M${((h[n-1][0]+h[0][0])/2).toFixed(0)} ${((h[n-1][1]+h[0][1])/2).toFixed(0)}`;for(let i=0;i<n;i++){const a=h[i],b=h[(i+1)%n];d+=` Q${a[0].toFixed(0)} ${a[1].toFixed(0)} ${((a[0]+b[0])/2).toFixed(0)} ${((a[1]+b[1])/2).toFixed(0)}`}return{d:d+'Z',poly:h,cx,cy}}
 // The shape of each region's land, in map units: the coast is drawn round these points. They are not the places themselves,
-// so a place can move without the coast moving. Emberpeak, Frostfall and the Archive have a few more, to give their camps room away from the villages.
+// so a place can move without the coast moving. Emberpeak, Hollowmere, Frostfall and the Archive have a few more, to give their camps room away from the villages.
 const RL_COAST={g:[[190,1250],[310,1175],[440,1265],[330,1050],[570,1170],[470,1010],[640,1030],[710,1275],[800,1120]],
  e:[[960,1160],[1110,1260],[1180,1100],[1310,1250],[1250,975],[1430,1100],[1530,1265],[1610,1060],[1760,1180],[1040,1300],[1130,1330],[1330,1330]],
  t:[[430,870],[250,790],[430,705],[220,620],[580,620],[380,540],[660,770],[620,470],[450,420]],
  l:[[1650,820],[1500,700],[1720,620],[1340,610],[1560,500],[1800,450],[1380,420],[1640,300],[1460,200]],
- d:[[480,330],[290,300],[630,255],[170,180],[420,170],[650,110],[290,75],[770,215],[560,55]],
+ d:[[480,330],[290,300],[630,255],[170,180],[420,170],[650,110],[290,75],[770,215],[560,55],[705,268]],
  s:[[900,70],[1060,60],[980,-60],[1200,60],[1130,-70],[850,-110],[1000,-210],[1230,-160],[1130,-290],[935,106],[1080,92],[1290,-20]],
  a:[[1000,830],[890,700],[1110,700],[1000,600],[880,520],[1120,520],[1000,420],[900,340],[1090,320],[1230,440],[880,842]]};
 function rlMapBase(){

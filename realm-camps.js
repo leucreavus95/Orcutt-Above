@@ -6,13 +6,13 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612230958';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230958';
-import {fuse} from './realm-light.js?v=202612230958';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230958';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230958';
-import {goalsOf} from './realm-campgoals.js?v=202612230958';
-import {shelvesOf} from './realm-shelves.js?v=202612230958';
+import {makeFire} from './realm-fire.js?v=202612231009';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612231009';
+import {fuse} from './realm-light.js?v=202612231009';
+import {darkOf,hushModel} from './realm-dark.js?v=202612231009';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612231009';
+import {goalsOf} from './realm-campgoals.js?v=202612231009';
+import {shelvesOf} from './realm-shelves.js?v=202612231009';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -25,9 +25,9 @@ const SPOT={g1:[-180,99], g2:[-121,163], g4:[-99.8,144.4], g7:[-72.7,134.5],
   e0:[-11,140.5], e1:[31.6,167.6], e3:[76,167], e7:[151.3,117.3],
   t0:[-116,46], t2:[-140.3,-7.6], t4:[-83.1,-12.8], t7:[-112.0,-36.7],
   l0:[148.2,36.5], l1:[121.1,25.2], l4:[125.2,-32.4], l7:[142.2,-83.4],
-  d0:[-130.5,-103.8], d2:[-90.4,-121.8], d4:[-138,-150], d7:[-73.9,-95.3],
+  d0:[-130.5,-103.8], d2:[-91.5,-122], d4:[-138,-150], d7:[-63.5,-97],
   s0:[-10,-131.0], s1:[29.6,-136.4], s4:[55.6,-172.3], s7:[78,-195.1],
-  a0:[-24,44], a1:[-4.8,11.6], a4:[-8,-41.6], a7:[0.6,-71.9]};
+  a0:[-24,44], a1:[-4.8,11.6], a4:[-10.1,-47.3], a7:[1.8,-89.6]};
 export function placeCamps({D,W2}){
   const C=D.story?D.story.camps:{};
   return D.nodes.filter(n=>C[n.id]).map(n=>{const[nx,nz]=W2(n.x,n.y),[x,z]=SPOT[n.id]||[nx,nz-C[n.id].r-5.2],r=C[n.id].r;return{id:n.id,x,z,r,rot:Math.atan2(nx-x,nz-z),nx,nz,way:Math.hypot(nx-x,nz-z)-r}})}
