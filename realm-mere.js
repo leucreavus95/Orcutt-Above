@@ -116,16 +116,17 @@ Object.assign(RL_SIDE,{
  names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.','All three have their names back. Tell Nessa in Lantern Hamlet.'],at:'d1',rw:{xp:120,gold:6500,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
  lamps:{n:'Lamplighters',d:['The road across Hollowmere is dark. Ask Tam in Lantern Hamlet.','Light the six lamps between Lantern Hamlet and Whisper Bog, one after another, before the first one goes out.'],at:'d1',rw:{xp:120,gems:120},open:(p,st)=>!!p.clr.d0&&!!st.flags.met_nessa}});
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'d'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),Q=st.side.names||{},L=st.side.lamps||{};
-  add('nessa',RL_HAMLET.nessa,'npc',{...N('nessa'),hot:!!(M&&M.talk==='nessa')||rlSideOpen(p,'names')&&(!Q.s||Q.t.every(Boolean))});
-  if(p.clr.d0)add('tam',RL_HAMLET.tam,'npc',{...N('tam'),hot:rlSideOpen(p,'lamps')&&!L.s});
-  if(Q.s)RL_WHO.forEach(([k,n],i)=>add(k,RL_HAMLET[k],'npc',{...N(k),label:Q.t[i]?RL_GUESTS[n]:'?',hot:!Q.t[i]&&Q.s>1}));
+  add('nessa',RL_HAMLET.nessa,'npc',{...N('nessa'),mark:rlMark(M&&M.talk==='nessa'||rlSideOpen(p,'names')&&Q.s&&Q.t.every(Boolean),rlSideOpen(p,'names')&&!Q.s)});
+  if(p.clr.d0)add('tam',RL_HAMLET.tam,'npc',{...N('tam'),mark:rlMark(0,rlSideOpen(p,'lamps')&&!L.s)});
+  if(Q.s)RL_WHO.forEach(([k,n],i)=>add(k,RL_HAMLET[k],'npc',{...N(k),label:Q.t[i]?RL_GUESTS[n]:'Guest',mark:Q.t[i]?'':'talk'}));
   if(rlSideOpen(p,'names')&&Q.s)add('book',rlOff(...RL_GUESTBOOK),'book',{use:'Read the guest book'});
   if(L.s)RL_POSTS.forEach((xy,i)=>add('post'+i,xy,'post',{on:L.done||i<(L.n||0)?1:0,use:'Light the lamp'}))});
+RL_SAYS.nessa=(p,st)=>{const Q=st.side.names||{};return !p.clr.d0?'Did you come by Gloomwood Edge? There is a light missing there, and the lad who goes with it.':p.clr.d8?'Forty-one names since this morning. My hand hurts, and I have never been happier.':rlSideOpen(p,'names')?Q.s>1?'You have read the book, so listen to them. What are they still doing, without knowing why?':'The guest book is in the Forgotten Crypt, up in the northwest.':rlNext(p).d};
 RL_TOUCH.nessa=(p,st)=>{const M=rlMainNow(st),Q=st.side.names||(st.side.names={});
   if(M&&M.talk==='nessa'){st.flags.met_nessa=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'names')&&!Q.s){Q.s=1;Q.t=[0,0,0];rlScene('names')}
-  else if(rlSideOpen(p,'names')&&Q.t.every(Boolean)){Q.done=1;rlScene('namesall',{end:()=>{rlSidePay(p,'names');rlSave(ui.sId);rl3dPush()}})}
-  else rlScene({talk:[['nessa',!p.clr.d0?'Did you come by Gloomwood Edge? There is a light missing there, and the lad who goes with it.':p.clr.d8?'Forty-one names since this morning. My hand hurts, and I have never been happier.':rlSideOpen(p,'names')?Q.s>1?'You have read the book, so listen to them. What are they still doing, without knowing why?':'The guest book is in the Forgotten Crypt, up in the northwest.':rlNext(p).d]]});
+  else if(rlSideOpen(p,'names')&&Q.t.every(Boolean)){Q.done=1;rlScene('namesall');rlSidePay(p,'names')}
+  else rlSays(p,'nessa','nessa');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_TOUCH.book=(p,st)=>{const Q=st.side.names;if(!Q||!Q.s)return{ok:false};if(Q.s<2)Q.s=2;rlScene({talk:RL_BOOK.map(t=>['nessa',t]).concat([['dot','That is Nessa’s handwriting. We can come back and read it again, if we forget.']])});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_WHO.forEach(([k,n,clue],i)=>RL_TOUCH[k]=(p,st)=>{const Q=st.side.names;if(!Q||!Q.s)return{ok:false};
@@ -136,9 +137,10 @@ RL_WHO.forEach(([k,n,clue],i)=>RL_TOUCH[k]=(p,st)=>{const Q=st.side.names;if(!Q|
     if(j===n){Q.t[i]=1;rlScene({talk:[[k,RL_GUESTS[n]+' … '+RL_GUESTS[n]+'! Yes! That one fits!'],...(Q.t.every(Boolean)?[['dot','That was the last one. Let’s tell Nessa!']]:[])]})}
     else{(Q.w||(Q.w={}))[i]=Date.now()+20000;rlScene({talk:[[k,name+'? … '+name+'. Hm. If you say so.'],['dot','I don’t think that was right.']]})}
     rlSave(ui.sId);rl3dPush();rlSceneShow()}])});rlSceneShow();return{ok:true}});
+RL_SAYS.tam=(p,st)=>{const L=st.side.lamps||{};return L.done?'I walk the road every evening. It takes me an hour. It used to take me an hour and a half, but people stopped me to talk.':rlSideOpen(p,'lamps')?'Six lamps, starting at the Hamlet. They have to burn all at once, and the first one does not wait for long. You will have to run.':'I sleep at the inn now. I leave a light on. Nobody minds.'};
 RL_TOUCH.tam=(p,st)=>{const L=st.side.lamps||(st.side.lamps={});
   if(rlSideOpen(p,'lamps')&&!L.s){L.s=1;L.n=0;rlScene('lamps')}
-  else rlScene({talk:[['tam',L.done?'I walk the road every evening. It takes me an hour. It used to take me an hour and a half, but people stopped me to talk.':rlSideOpen(p,'lamps')?'Six lamps, starting at the Hamlet. They have to burn all at once, and the first one does not wait for long. You will have to run.':'I sleep at the inn now. I leave a light on. Nobody minds.']]});
+  else rlSays(p,'tam','tam');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 let rlLampClock=0;
 const rlLampsOut=()=>{clearTimeout(rlLampClock);const p=P_(),L=p&&rlSt(p).side.lamps;if(!L||L.done||!L.n)return;L.n=0;rlSave(ui.sId);rl3dPush();rl3dSay('The first lamp goes out, and then all the others. Start again near Lantern Hamlet.')};
@@ -146,7 +148,7 @@ RL_POSTS.forEach((_,i)=>RL_TOUCH['post'+i]=(p,st)=>{const L=st.side.lamps;if(!L|
   const left=Math.ceil(((L.t||0)-Date.now())/1000);if(L.n&&left<=0)L.n=0;   // the page was closed while they burned
   if(i!==L.n)return{ok:false,msg:L.n?'The match goes out. The next lamp in the row comes first.':'The mist puts it straight out. Start with the lamp closest to Lantern Hamlet.'};
   if(!i){L.t=Date.now()+LAMP_T*1000;clearTimeout(rlLampClock);rlLampClock=setTimeout(rlLampsOut,LAMP_T*1000)}
-  L.n=i+1;if(L.n===RL_POSTS.length){clearTimeout(rlLampClock);L.done=1;rlScene('lampsall',{end:()=>{rlSidePay(p,'lamps');rlSave(ui.sId);rl3dPush()}});rlSceneShow()}
+  L.n=i+1;if(L.n===RL_POSTS.length){clearTimeout(rlLampClock);L.done=1;rlScene('lampsall');rlSidePay(p,'lamps');rlSceneShow()}
   rlSave(ui.sId);rl3dPush();return{ok:true,msg:L.done?'':`Lamp ${L.n} of ${RL_POSTS.length} burns. ${i?left:LAMP_T} seconds left.`}});
 
 /* ---------- the Eraser Wraith ----------

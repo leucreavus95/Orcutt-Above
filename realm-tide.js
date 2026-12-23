@@ -119,24 +119,26 @@ function rlTideClues(p){const st=rlSt(p),L=st.side.lost,B=st.side.bells;
 const _rlQuestViewT=rlQuestView;
 rlQuestView=function(s,p){rlTideClues(p);return _rlQuestViewT(s,p)};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'t'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),L=st.side.lost||{},B=st.side.bells||{};
-  add('nerys',RL_DOCKS.nerys,'npc',{...N('nerys'),hot:!!(M&&M.talk==='nerys')||rlSideOpen(p,'bells')&&!B.s});
-  add('silas',RL_DOCKS.silas,'npc',{...N('silas'),hot:rlSideOpen(p,'lost')&&(!L.s||(L.n||0)>=RL_LOST.length)});
+  add('nerys',RL_DOCKS.nerys,'npc',{...N('nerys'),mark:rlMark(M&&M.talk==='nerys',rlSideOpen(p,'bells')&&!B.s)});
+  add('silas',RL_DOCKS.silas,'npc',{...N('silas'),mark:rlMark(rlSideOpen(p,'lost')&&L.s&&(L.n||0)>=RL_LOST.length,rlSideOpen(p,'lost')&&!L.s)});
   if(L.s&&!L.done&&(L.n||0)<RL_LOST.length){const q=RL_LOST[L.n||0];add('lost'+(L.n||0),rlOff(q[0],q[3]),'glint',{})}
   if(rlSideOpen(p,'bells')&&B.s)RL_BELLS.forEach(([k,c,at])=>add('bell-'+k,rlOff('t3',at),'bell',{color:c,name:k,on:(B.r||[]).includes(k)?1:0}))});
+RL_SAYS.nerys=(p,st)=>{const M=rlMainNow(st);return M&&M.id==='nerys'?'':!p.clr.t0?'You came the long way round. There is still a camp in that wreck on Shoreline Trail.':p.clr.t8?'Every line in my book is black again. All but one. I think a passenger is missing.':RL_N[rlMainAt(M||{})]&&rlMainAt(M)[0]==='t'?M.d:'Eleven ships are still out there, Keeper. We are not finished here.'};
 RL_TOUCH.nerys=(p,st)=>{const M=rlMainNow(st),B=st.side.bells||(st.side.bells={});
   if(M&&M.talk==='nerys'){st.flags.met_nerys=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'bells')){if(!B.s){B.s=1;B.o=rlBellNew();B.r=[]}rlScene({talk:[['nerys','Four bells stand around the Sunken Bell. Rung in the right order, they lead boats home through the fog. My mother taught me the rhyme, but not the order.'],['nerys',rlBellRhyme(B.o)]]})}
-  else rlScene({talk:[['nerys',M&&M.id==='nerys'?'':!p.clr.t0?'You came the long way round. There is still a camp in that wreck on Shoreline Trail.':p.clr.t8?'Every line in my book is black again. All but one. I think a passenger is missing.':RL_N[rlMainAt(M||{})]&&rlMainAt(M)[0]==='t'?M.d:'Eleven ships are still out there, Keeper. We are not finished here.']]});
+  else rlSays(p,'nerys','nerys');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
+RL_SAYS.silas=(p,st)=>{const L=st.side.lost||{},q=rlSideOpen(p,'lost')&&RL_LOST[L.n||0];return q?q[2]+' Wait for the tide to go out.':L.done?'The seat in my boat is still empty. But it does not feel empty any more.':'The sea is keeping something back today.'};
 RL_TOUCH.silas=(p,st)=>{const L=st.side.lost||(st.side.lost={});
-  if(!rlSideOpen(p,'lost'))rlScene({talk:[['silas',L.done?'The seat in my boat is still empty. But it does not feel empty any more.':'The sea is keeping something back today.']]});
+  if(!rlSideOpen(p,'lost'))rlSays(p,'silas');
   else if(!L.s){L.s=1;L.n=0;rlScene('lost')}
-  else if(L.n>=RL_LOST.length){L.done=1;rlScene('lostall',{end:()=>{rlSidePay(p,'lost');rlSave(ui.sId);rl3dPush()}})}
-  else rlScene({talk:[['silas',RL_LOST[L.n][2]+' Wait for the tide to go out.']]});
+  else if(L.n>=RL_LOST.length){L.done=1;rlScene('lostall');rlSidePay(p,'lost')}
+  else rlSays(p,'silas');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_LOST.forEach(([,what],i)=>RL_TOUCH['lost'+i]=(p,st)=>{const L=st.side.lost;if(!L||!L.s||L.n!==i)return{ok:false};L.n++;rlSave(ui.sId);rl3dPush();const q=RL_LOST[L.n];return{ok:false,ms:7000,msg:`You found ${what}. ${q?q[2]:'That is all five. Bring them to Silas.'}`}});
 RL_BELLS.forEach(([k])=>RL_TOUCH['bell-'+k]=(p,st)=>{const B=st.side.bells;if(!B||!B.s||B.done||B.r.includes(k))return{ok:false};B.r.push(k);let msg='The '+k+' bell rings out over the water.';
-  if(B.r.length===4){if(B.r.every((x,i)=>x===B.o[i])){B.done=1;rlScene('bells',{end:()=>{rlSidePay(p,'bells');rlSave(ui.sId);rl3dPush()}});rlSceneShow()}
+  if(B.r.length===4){if(B.r.every((x,i)=>x===B.o[i])){B.done=1;rlScene('bells');rlSidePay(p,'bells');rlSceneShow()}
     else{B.r=[];B.o=rlBellNew();msg='Wrong order. Fog rolls in, and the bells mix up their voices. The rhyme has changed: '+rlBellRhyme(B.o)}}
   rlSave(ui.sId);rl3dPush();return{ok:false,msg,ms:B.r.length?2600:9000}});
 

@@ -10,7 +10,7 @@
    and a timetable (at) says where they are at any time. Someone who was held up walks a
    little faster until they are back on it.
    ================================================================ */
-import {dice} from './realm-same.js?v=202612232136';
+import {dice} from './realm-same.js?v=202612232222';
 const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
 const SLOT=80,SPOTS=6;   // seconds from one place to stay to the next; how many spots each has
@@ -18,6 +18,7 @@ const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const seg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(ax+dx*t-x,az+dz*t-z)};
 /* away(town): how many of its people are off helping against a roaming boss. A: scene, me, folk, looks (town id: list of looks), towns ([{id,x,z}]), VILLAGE, ROADS, ground, room(x,z,r) (is there space: only what stands there for every student counts), build(T) (puts up what is still missing in a village, and says how much stands there), people(all, town) (everyone
    who stands still: [x,z]; without all only those every student has, and where the workers of the town rest), now() (the time everybody shares, seconds), students() ([x,z] of everybody who plays here, this student first), solidC and dropSolid */
+/* ways(town): its ways as they stand in realm-ways.js, or nothing when the village was changed since (then they are worked out here) */
 export function makeWalkers(A){
   const{me,folk}=A;
   const towns=A.towns.map(t=>({...t,all:null,cells:null}));let on=null;
@@ -66,8 +67,9 @@ export function makeWalkers(A){
 
   // the way in pieces, how long it is, and how long it takes with a slow first and last step
   const EASE=.7;
-  function leg(T,a,b){const key=a.join()+b.join();let L=T.legs.get(key);if(L)return L;const w=Math.hypot(a[0]-b[0],a[1]-b[1])<.05?null:way(T,a,b),P=w?[a,...w]:[a],at=[0];for(let i=1;i<P.length;i++)at.push(at[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-    if(T.legs.size>400)T.legs.clear();const len=at[at.length-1];T.legs.set(key,L={P,at,len,end:P[P.length-1],T:len?len/SPEED+EASE:0});return L}
+  const measured=P=>{const at=[0];for(let i=1;i<P.length;i++)at.push(at[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const len=at[at.length-1];return{P,at,len,end:P[P.length-1],T:len?len/SPEED+EASE:0}};
+  function leg(T,a,b){const key=a.join()+b.join();let L=T.legs.get(key);if(L)return L;const w=T.fix||Math.hypot(a[0]-b[0],a[1]-b[1])<.05?null:way(T,a,b);
+    if(!T.fix&&T.legs.size>400)T.legs.clear();T.legs.set(key,L=measured(w?[a,...w]:[a]));return L}
   function along(L,t,f){const len=L.len,E=EASE/f,v=SPEED*f,full=len/v+E;t=Math.max(0,Math.min(full,t));let d,s;
     if(len<v*E){d=len*t/full;s=len/full}else if(t<E){d=v*t*t/E/2;s=v*t/E}else if(t>full-E){const r=full-t;d=len-v*r*r/E/2;s=v*r/E}else{d=v*(t-E/2);s=v}
     let i=1;while(i<L.P.length-1&&L.at[i]<d)i++;const a=L.P[i-1],b=L.P[i],k=(d-L.at[i-1])/(L.at[i]-L.at[i-1]||1);return{x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,rot:Math.atan2(b[0]-a[0],b[1]-a[1]),speed:s}}
@@ -83,8 +85,19 @@ export function makeWalkers(A){
     if(s<end&&D.b.len)return{...along(D.b,s-D.t2,D.f),go:true};
     const p=D.b.end,f=D.to.face;return{x:p[0],z:p[1],speed:0,rot:f&&Math.hypot(f[0]-p[0],f[1]-p[1])<2?Math.atan2(f[0]-p[0],f[1]-p[1]):(last(D.b)??last(D.a||D.b)??0)-D.rot,until:t0+SLOT}}
 
+  /* The spots and ways of a village as they are kept in realm-ways.js, the same for every student whatever they have chopped, opened or built:
+     home, spots (0: none), beside, and the ways between those one villager uses [from, to, x, z, x, z...]; centimetres from the village's middle */
+  const HOME=MANY*SPOTS*2,nodes=T=>{const L=[];for(let j=0;j<MANY*SPOTS;j++){L[j]=spot(T,j);L[MANY*SPOTS+j]=beside(T,j)}L[HOME]=T.home;return L};
+  function known(T,W){const p=(x,z)=>[T.x+x/100,T.z+z/100],at=v=>v?p(...v):null,n=MANY*SPOTS;T.fix=true;T.prep=null;T.home=at(W.home);T.spots=new Map();T.legs=new Map();W.spots.forEach((v,j)=>T.spots.set(j,at(v)));W.beside.forEach((v,j)=>T.spots.set('b'+j,at(v)));const N=nodes(T);
+    for(const[u,v,...q]of W.legs){const P=[N[u]];for(let i=0;i<q.length;i+=2)P.push(p(q[i],q[i+1]));P.push(N[v]);T.legs.set(N[u].join()+N[v].join(),measured(P));T.legs.set(N[v].join()+N[u].join(),measured(P.slice().reverse()))}}
+  // for tools/walk/ways.js, which writes that file
+  function*write(T){T={...T,cells:null,fix:false,spots:new Map(),legs:new Map(),base:A.people(false,T.id)};A.build(T);plan(T);yield*reach(T);const cm=p=>p&&[Math.round((p[0]-T.x)*100),Math.round((p[1]-T.z)*100)],flat=p=>{if(p){const q=cm(p);p[0]=T.x+q[0]/100;p[1]=T.z+q[1]/100}},N=nodes(T);N.forEach(flat);const legs=[],own=MANY*SPOTS;
+    for(let i=0;i<MANY;i++){const L=[HOME];for(let j=i;j<own;j+=MANY){L.push(j);if(i%2)L.push(own+j-1)}for(const u of L)for(const v of L)if(u<v&&N[u]&&N[v]&&!legs.some(l=>l[0]===u&&l[1]===v)){const w=way(T,N[u],N[v]);if(w)legs.push([u,v,...w.slice(0,-1).flatMap(cm)]);yield}}
+    return{home:cm(T.home),spots:N.slice(0,own).map(p=>cm(p)||0),beside:N.slice(own,HOME).map(p=>cm(p)||0),legs}}
+
   // sig: what has been built in the village. When a workbench or a stand comes up, everybody plans anew
-  function wake(T){const sig=A.build(T);if(T.sig!==sig){T.sig=sig;T.cells=null;for(const w of T.all||[])w.day=null}T.base=A.people(false,T.id);T.fixed=A.people(true);if(!T.cells){plan(T);T.spots=new Map();T.legs=new Map();T.prep=reach(T)}
+  function wake(T){const W=A.ways&&A.ways(T);if(W){if(T.sig!=='kept'){T.sig='kept';known(T,W)}T.fixed=A.people(true)}
+    const sig=W?T.sig:A.build(T);if(T.sig!==sig){T.sig=sig;T.cells=null;for(const w of T.all||[])w.day=null}if(!W){T.base=A.people(false,T.id);T.fixed=A.people(true)}if(!W&&!T.cells){plan(T);T.spots=new Map();T.legs=new Map();T.prep=reach(T)}
     if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,solid:null,at:0,sx:0,sz:0,tired:0,tall:.95+(i*37%9)*.011}))}
   function sleep(T){for(const w of T.all||[])lift(w)}
   // out of the world, to be put back later
@@ -105,11 +118,11 @@ export function makeWalkers(A){
     w.rot+=turn(w.rot,p.rot)*Math.min(1,dt*(p.go?6:2.6))*(halt&&p.go?0:1)}
 
   let last=0;
-  return{towns,at,
+  return{towns,at,write,
     step(dt,{away,hide,weak}){const now=A.now();dt=Math.max(dt,Math.min(.25,now-last));last=now;   // a slow computer cuts its steps short, but the timetable goes on
       let T=null,b=NEAR+(on?14:0);if(!away)for(const t of towns){const d=Math.hypot(t.x-me.x,t.z-me.z);if(d<b){b=d;T=t}}
       if(T!==on){if(on)sleep(on);on=T;if(T)wake(T)}if(!T)return;
-      if((T.look=(T.look||0)-dt)<0){T.look=3;T.fixed=A.people(true);if(A.build(T)!==T.sig){wake(T);for(const w of T.all)w.placed=false}}
+      if((T.look=(T.look||0)-dt)<0){T.look=3;T.fixed=A.people(true);if(!T.fix&&A.build(T)!==T.sig){wake(T);for(const w of T.all)w.placed=false}}
       if(T.prep){const end=performance.now()+2;while(!T.prep.next().done)if(performance.now()>end)return;T.prep=null}
       T.all.forEach((w,i)=>{if(weak&&i>=FEW){if(w.g)w.g.visible=false;w.placed=false;return}
         if(i<A.away(T.id)){if(w.g&&Math.hypot(w.x-me.x,w.z-me.z)>30)lift(w);if(!w.g)return}

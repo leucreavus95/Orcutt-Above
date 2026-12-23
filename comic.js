@@ -11,30 +11,29 @@
    pic: a scene's id, to show that picture and no other.
    Everything moves by CSS transform and opacity only: while a world is being built the page's own code stands still for
    seconds at a time, and those two keep moving through it. Pages inside a frame use parent.RlComic.
-   A new scene: art/comic/<id>.webp (the scenery), <id>-front.webp (the hero alone) and a line in SCENES. */
+   A new scene: art/comic/<id>.webp, 1600 by 900, and a line in SCENES. */
 const RlComic=(()=>{
-  // at: the point of the picture (3 wide, 2 high) that must stay in sight, in %. c: colour of its light. fly: what drifts through the air (FLY below)
-  // more: the same champion's other pictures, art/comic/<id>-<name>.webp, 16 wide and 9 high, each with its own point.
-  // A close-up (face) is one flat picture without a -front: its edges melt into the dark, and two layers would show them twice
+  // at: the point of the picture (16 wide, 9 high) that must stay in sight, in %. c: colour of its light. fly: what drifts through the air (FLY below)
+  // more: the same champion's other pictures, art/comic/<id>-<name>.webp, each with its own point: spirit = with its nature in the distance, face = close up.
+  // Without an at there is no picture <id>.webp, only those in more
   const SCENES=[
-    {id:'ren',fly:'ember',at:[47,30],c:'#ff8a1f'},
-    {id:'kai',fly:'spray',at:[57,28],c:'#2fd6d0'},
-    {id:'crag',fly:'rock',at:[52,28],c:'#ffa02e'},
-    {id:'nyx',fly:'moon',at:[52,38],c:'#b79bff'},
-    {id:'voltan',fly:'bolt',at:[53,28],c:'#5cc8ff'},
-    {id:'arlo',fly:'snow',at:[53,22],c:'#8fe4ff'},
-    {id:'solenne',fly:'plume',at:[49,35],c:'#ffd23f'},
-    {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0'},
-    {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f'},
-    {id:'fern',fly:'leaf',at:[50,30],c:'#b6f03c'},
-    {id:'digby',fly:'rock',at:[53,29],c:'#ffc05a'},
-    {id:'chime',fly:'chime',at:[50,28],c:'#5fe0c8'},
-    {id:'wick',fly:'ember',at:[50,28],c:'#ffb52e'},
-    {id:'burl',fly:'chip',at:[51,25],c:'#ffe2ae'},
-    {id:'brakk',fly:'spray',at:[55,25],c:'#3fa8f0'},
-    {id:'lysa',fly:'glass',at:[48,24],c:'#ffb02e'},
-    {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
-    {id:'frostfang',fly:'snow',at:[50,22],c:'#9fdcff'}].flatMap(({more,...s})=>[{...s,who:s.id},...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at,r:16/9,flat:n==='face'}))]);
+    {id:'ren',fly:'ember',c:'#ff8a1f',more:{spirit:[40,36],face:[55,53]}},
+    {id:'crag',fly:'rock',c:'#ffa02e',more:{spirit:[41,41],face:[62,40]}},
+    {id:'nyx',fly:'moon',c:'#b79bff',more:{spirit:[42,35],face:[62,40]}},
+    {id:'voltan',fly:'bolt',at:[52,36],c:'#5cc8ff',more:{spirit:[40,31]}},
+    {id:'solenne',fly:'plume',c:'#ffd23f',more:{spirit:[39,40],face:[57,56]}},
+    {id:'origa',fly:'paper',c:'#ffd9a0',more:{spirit:[44,32],face:[63,49]}},
+    {id:'fern',fly:'leaf',at:[56,50],c:'#b6f03c',more:{face:[61,56]}},
+    {id:'digby',fly:'rock',c:'#ffc05a',more:{spirit:[45,35]}},
+    {id:'chime',fly:'chime',c:'#5fe0c8',more:{spirit:[44,44],face:[60,58]}},
+    {id:'wick',fly:'ember',c:'#ffb52e',more:{face:[54,61]}},
+    {id:'burl',fly:'chip',c:'#ffe2ae',more:{spirit:[42,40]}},
+    {id:'brakk',fly:'spray',c:'#3fa8f0',more:{spirit:[45,30]}},
+    {id:'lysa',fly:'glass',c:'#ffb02e',more:{spirit:[43,29],face:[58,41]}},
+    {id:'garrow',fly:'rock',c:'#4fd8b8',more:{face:[50,51]}},
+    {id:'vexis',fly:'leaf',c:'#a8f03c',more:{spirit:[41,32]}},
+    {id:'tink',fly:'ember',c:'#3fe08a',more:{spirit:[43,47],face:[53,42]}},
+    {id:'pip',fly:'leaf',c:'#a4f03c',more:{face:[53,64]}}].flatMap(({more,...s})=>[...(s.at?[{...s,who:s.id}]:[]),...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at}))]);
   const LIMIT=45e3,MIN=3500;
   const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
   const CSS=`
@@ -49,11 +48,9 @@ const RlComic=(()=>{
 @keyframes cmx-pan{from{transform:translateX(8%)}to{transform:translateX(-8%)}}
 .cmx-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--ax) var(--ay);opacity:0;transition:opacity .35s}
 .cmx-box img.on{opacity:1}
-/* the hero moves a little more than the land behind, which gives the picture depth */
-.cmx-mv{position:absolute;inset:0;transform-origin:var(--fx) var(--fy);animation:cmx-far 9s ease-in-out infinite alternate}
-.cmx-mv.near{animation-name:cmx-near}
-@keyframes cmx-far{from{transform:scale(1.03)}to{transform:scale(1.06) translate(.5%,.3%)}}
-@keyframes cmx-near{from{transform:scale(1.03)}to{transform:scale(1.095) translate(-.5%,-.5%)}}
+/* a slow ride towards the hero */
+.cmx-mv{position:absolute;inset:0;transform-origin:var(--fx) var(--fy);animation:cmx-ride 9s ease-in-out infinite alternate}
+@keyframes cmx-ride{from{transform:scale(1.02)}to{transform:scale(1.1) translate(-.6%,-.4%)}}
 /* the picture's own light: its bright parts (slash, fire, ice) swell and fade, and a gleam passes over them */
 .cmx-lit{position:absolute;inset:0;mix-blend-mode:screen;animation:cmx-lit 2.6s ease-in-out infinite alternate}
 .cmx-lit img{filter:brightness(.62) contrast(2.4)}
@@ -82,7 +79,7 @@ const RlComic=(()=>{
     // never the same champion twice in a row
     const i=bag.findLastIndex(s=>s.who!==was);return bag.splice(i<0?bag.length-1:i,1)[0]}
   // the next picture comes early, so the screen is there at once
-  function ahead(){if(!next){next=pick();get(pic(next.id));if(!next.flat)get(pic(next.id+'-front'))}return next}
+  function ahead(){if(!next){next=pick();get(pic(next.id))}return next}
   // what drifts through each scene: [colours, shape, size in vmin, drift across in vmax, drift down in vmax]
   const SHAPE={spark:'polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)',drop:'circle(42%)',shard:'polygon(50% 0,88% 60%,58% 100%,18% 70%)',feather:'polygon(0 50%,30% 22%,100% 44%,34% 74%)'};
   const FLY={ember:[['#ffd76a','#ff8a1f','#ff4d1a'],'shard',1,8,-34],spray:[['#fff','#bff6ff','#59dcd8'],'drop',1,6,-22],rock:[['#ffd08a','#ff8a2a','#ffb35c'],'shard',1.1,5,-26],moon:[['#fff','#d9c8ff','#a583ff'],'spark',2,4,-9],bolt:[['#fff','#9fe6ff','#ffe45c'],'spark',2.2,3,-7],
@@ -90,12 +87,12 @@ const RlComic=(()=>{
     paper:[['#fffaf0','#f1e6cf','#e8604e'],'feather',2.4,34,10]};
   const fly=k=>{const[C,sh,w,x,y]=FLY[k],R=Math.random;return'<div class="cmx-fly">'+Array.from({length:26},(_,i)=>{const t=5+R()*5;return`<i style="--k:${C[i%3]};--shape:${SHAPE[sh]};--w:${(w*(.5+R())).toFixed(2)}vmin;--l:${(R()*110-5-x/2).toFixed()}%;--u:${(R()*110-5-y/2).toFixed()}%;--x:${(x*(.6+R()*.8)).toFixed(1)}vmax;--y:${(y*(.6+R()*.8)).toFixed(1)}vmax;--s:${(R()*6-3).toFixed(1)}vmax;--r:${Math.round(R()*500-250)}deg;--t:${t.toFixed(1)}s;--a:${(-R()*t).toFixed(1)}s"></i>`}).join('')+'</div>'};
   // cuts the picture to w by h pixels so that the scene's point comes near the middle: where that point ends up, and object-position, in %
-  function frame(s,w,h){const r=s.r||1.5,W=Math.max(w,h*r),H=W/r,one=(at,all,room,to)=>{const spare=room-all;if(spare>-1)return[at,50];const off=Math.min(0,Math.max(spare,room*to-all*at/100));return[(off+all*at/100)/room*100,off/spare*100]},a=one(s.at[0],W,w,.5),b=one(s.at[1],H,h,.38);
+  function frame(s,w,h){const r=16/9,W=Math.max(w,h*r),H=W/r,one=(at,all,room,to)=>{const spare=room-all;if(spare>-1)return[at,50];const off=Math.min(0,Math.max(spare,room*to-all*at/100));return[(off+all*at/100)/room*100,off/spare*100]},a=one(s.at[0],W,w,.5),b=one(s.at[1],H,h,.38);
     return[a[0],b[0],a[1],b[1]].map(v=>+v.toFixed(1))}
   function scene(want){const s=want&&SCENES.find(q=>q.id===want)||ahead(),tall=innerHeight>innerWidth,[fx,fy,ax,ay]=frame(s,innerWidth*(tall?1.6:1),innerHeight),el=document.createElement('div'),img=n=>`<img alt="" src="${pic(n)}">`;if(s===next)next=null;
     try{localStorage.setItem('cmx',s.who)}catch(e){}
     el.className='cmx-box'+(tall?' tall':'');el.style.cssText=`--c:${s.c};--fx:${fx}%;--fy:${fy}%;--ax:${ax}%;--ay:${ay}%`;
-    el.innerHTML=`<div class="cmx-mv">${img(s.id)}<div class="cmx-lit">${img(s.id)}</div></div>${s.flat?'':`<div class="cmx-mv near">${img(s.id+'-front')}<div class="cmx-lit">${img(s.id+'-front')}</div></div>`}<div class="cmx-gleam"></div>${fly(s.fly)}`;
+    el.innerHTML=`<div class="cmx-mv">${img(s.id)}<div class="cmx-lit">${img(s.id)}</div></div><div class="cmx-gleam"></div>${fly(s.fly)}`;
     el.querySelectorAll('img').forEach(im=>{const on=()=>im.classList.add('on');im.complete&&im.naturalWidth?on():im.onload=on});
     return el}
   /* THE BAR AND THE SECONDS both come from one number: how much longer it will take. What a caller sets says how far the work is, but equal

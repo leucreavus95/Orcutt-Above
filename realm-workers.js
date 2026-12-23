@@ -16,8 +16,8 @@
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {nameTag} from './realm-crowd.js?v=202612232136';
-import {dice} from './realm-same.js?v=202612232136';
+import {nameTag} from './realm-crowd.js?v=202612232222';
+import {dice} from './realm-same.js?v=202612232222';
 const CELL=1.5,SLOWER=5,LAND=156,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],TRIP=190,TOUR=150,CLOSER=2.5;     // how far from the village they work; seconds for one trip there and back, for a traveler's way from one place to the next, and for the last steps up to the work
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-logs',s:.5},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
@@ -95,17 +95,34 @@ export function makeWorkers(A){
       const path=yield*search(h,[t.x,t.z],t.r+2);if(!path)continue;const l=long(path),free=rest-l/STEP-l/LADEN;if(free<2)continue;
       if(!best||free<best.free){let a=free;const at={home:0};for(const[st,s]of[['out',l/STEP],['near',CLOSER],['work',work],['load',load],['back',l/LADEN+CLOSER],['drop',2.85]]){at[st]=a;a+=s}best={t,path,l,d,free,at}}if(free<40)break}
     w.trips.set(k,best)}
+  /* The same from realm-ways.js, where the ways are kept so that they are alike for every student, whatever each has chopped, opened or built: for each of the three
+     jobs the places of each third [id, strokes, how wide, x, z, their spot x, z, yaw, then the way], for the two travelers a round of ways; centimetres from the village's middle */
+  const cm=(T,p)=>p.flatMap(q=>[Math.round((q[0]-T.x)*100),Math.round((q[1]-T.z)*100)]),un=(T,l)=>{const p=[];for(let i=0;i<l.length;i+=2)p.push([T.x+l[i]/100,T.z+l[i+1]/100]);return p};
+  const times=(t,l)=>{const work=effort(t),load=wait(t)+2.45,free=TRIP-work-load-CLOSER*2-2.85-l/STEP-l/LADEN,at={home:0};let a=free;for(const[st,s]of[['out',l/STEP],['near',CLOSER],['work',work],['load',load],['back',l/LADEN+CLOSER],['drop',2.85]]){at[st]=a;a+=s}return{free,at}};
+  function known(w,k){const T=w.town,W=T.kept,mod=n=>((k%n)+n)%n;if(w.job==='road'){const L=W.tours[w.i-3],q=L[mod(L.length)];if(!q)return null;const path=un(T,q),l=long(path);return{path,l,at:{road:0,rest:Math.min(TOUR-6,l/STEP)}}}
+    const L=W.trips[w.i][mod(3)];if(!L.length)return null;const[id,max,r,x,z,sx,sz,yaw,...q]=L[dice(T.id,w.job,k)*L.length|0],own=kit.things.find(t=>t.id===id),[at,sp]=un(T,[x,z,sx,sz]),t=own||{id,job:w.job,x:at[0],z:at[1],r:r/100,max},path=un(T,q),l=long(path);
+    // a few trees and rocks stand elsewhere for some students: there they stop at the same place all the same
+    return{t,path,l,...times({job:w.job,max},l),sp:{x:sp[0],z:sp[1],yaw:yaw/100},...own?{}:{asked:true,told:true,again:true}}}
+  // for tools/walk/ways.js, which writes that file
+  function*write(T0){const T={...T0,sig:null,kept:null};ready(T,true);const out={posts:T.posts.map(p=>cm(T,[[p.X,p.Z],[p.x,p.z]])),trips:[],tours:[]};T.posts=out.posts.map((p,i)=>{const[[X,Z],[x,z]]=un(T,p);return{X,Z,x,z,slot:JOBS[i]}});
+    for(let i=0;i<3;i++){const job=JOBS[i],h=[T.posts[i].X,T.posts[i].Z];out.trips.push([]);for(let m=0;m<3;m++){const L=[];
+      for(const t of T.things[job].filter((_,q)=>q%3===m)){const path=yield*search(h,[t.x,t.z],t.r+2);if(!path)continue;const flat=cm(T,path),l=long(un(T,flat)),{free}=times(t,l);if(free<2)continue;let sp;kit.ready(t,{x:path[path.length-1][0],z:path[path.length-1][1]},(W,s)=>{sp=W&&s||null});while(sp===undefined)yield 'wait';if(sp)L.push([free,[t.id,t.max,Math.round(t.r*100),...cm(T,[[t.x,t.z],[sp.x,sp.z]]),Math.round(sp.yaw*100),...flat]])}
+      out.trips[i].push(L.sort((a,b)=>a[0]-b[0]).slice(0,6).map(q=>q[1]))}}
+    for(let i=3;i<5;i++){const N=12,w={town:T,i},P=[];for(let k=0;k<N;k+=2)P[k]=stop(w,k,0);for(let k=1;k<N;k+=2){const a=P[k-1],b=P[(k+1)%N];let top=-1;P[k]=null;for(let n=0;n<6&&a&&b;n++){const p=stop(w,k,n),m=p?Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1])):-1;if(m>top){top=m;P[k]=p}}}
+      // a round without a gap: a place that can't be reached from the last one, or without a way home, is left out
+      const Q=P.filter(Boolean),L=[];let at=Q[0],home=null;for(const b of Q.slice(1)){const p=yield*search(at,b,.8),h=p&&(yield*search(b,Q[0],.8));if(!h)continue;L.push(cm(T,p));at=b;home=h}if(home)L.push(cm(T,home));out.tours.push(L)}
+    return out}
   // a traveler's places: on the roads, every other one as far as can be from the two around it
   const stop=(w,k,n)=>{const T=w.town;for(let m=0;m<30;m++){const d=q=>dice(T.id,w.i,k,n,m,q),r=T.roads[d(0)*T.roads.length|0];if(!r)return null;const t=.12+.76*d(1),x=r.ax+(r.bx-r.ax)*t,z=r.az+(r.bz-r.az)*t,l=Math.hypot(x-T.x,z-T.z);if(l>14&&l<115&&A.regAt(x,z)===T.id[0]&&A.room(x,z,.6)&&!A.away(x,z))return[x,z]}return null};
   function place(w,k){const key='p'+k;if(w.trips.has(key))return w.trips.get(key);let r=stop(w,k,0);if(k%2){const a=place(w,k-1),b=place(w,k+1);let top=-1;for(let n=0;n<6&&a&&b;n++){const p=stop(w,k,n),m=p?Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1])):-1;if(m>top){top=m;r=p}}}w.trips.set(key,r);return r}
   function*tour(w,k){const a=place(w,k-1),b=place(w,k),path=a&&b&&(yield*search(a,b,.8));if(!path){w.trips.set(k,null);return}const l=long(path),s=Math.min(TOUR-6,l/STEP);w.trips.set(k,{path,l,at:{road:0,rest:s}})}
-  const ask=(w,k)=>{if(w.trips.has(k)||w.asked.has(k))return;w.asked.add(k);queue.push({w,run:function*(){yield*w.job==='road'?tour(w,k):trip(w,k);w.asked.delete(k)}()})};
+  const ask=(w,k)=>{if(w.trips.has(k)||w.asked.has(k))return;if(w.town.kept){w.trips.set(k,known(w,k));return}w.asked.add(k);queue.push({w,run:function*(){yield*w.job==='road'?tour(w,k):trip(w,k);w.asked.delete(k)}()})};
   // which part of a trip it is s seconds after it began
   const part=(D,s)=>{let r=null;for(const st in D.at)if(D.at[st]<=s)r=st;return r};
   // someone who comes by later finds what they took gone as well
   function gone(w,k,now){const D=w.trips.get(k);if(!D||!D.t||D.told)return;const left=kit.THEIRS/1000-(now-begins(w,k)-D.at.load);if(now<begins(w,k)+D.at.load)return;D.told=true;if(left>0&&!kit.down.has(D.t.id)&&kit.theirs!==D.t)kit.take(D.t,null,w,false,left*1000)}
   // the spot to stand at, once somebody can see it
-  function begin(w,D){if(D.asked||!w.g||far(w,me)>LIVE||kit.down.has(D.t.id))return;D.asked=true;const e=D.path[D.path.length-1];kit.ready(D.t,{x:e[0],z:e[1]},(W,sp,todo)=>{if(!W||!sp)return;D.W=W;D.sp=sp;D.todo=todo})}
+  function begin(w,D){if(D.asked||!w.g||far(w,me)>LIVE||kit.down.has(D.t.id))return;D.asked=true;const e=D.path[D.path.length-1];kit.ready(D.t,{x:e[0],z:e[1]},(W,sp,todo)=>{if(!W||!sp)return;D.W=W;D.sp={...sp,...D.sp};D.todo=todo})}
   function work(w,D,s){const t=D.t,W=D.W;if(!W||!w.o||!w.o.ready||!w.R||kit.down.has(t.id)||kit.theirs===t){w.move=null;return}   // somebody else got it: they wait beside it
     if(D.todo&&D.todo.next().done)D.todo=null;const first=w.n<0;
     if(t.job==='pick'){const q=s-.5,c=q<0?0:q%2.3,n=Math.max(0,Math.floor(q/2.3)),p=q<0?ease(s/.5):kit.pickAt(q),b=kit.plants.get(t.id),at={berry:[-.06,.33,.27],left:n%2>0};w.move={s:kit.reach(p,at)};
@@ -166,13 +183,14 @@ export function makeWorkers(A){
     const rooted=!walks&&st!=='near'&&!p.go&&w.speed<.05&&w.job!=='road';if(rooted&&!w.solid&&Math.hypot(w.x-me.x,w.z-me.z)>.75)w.solid=A.solidC(w.x,w.z,.28);else if(!rooted&&w.solid){A.dropSolid(w.solid);w.solid=null}
     w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed;w.o.fixed=st!=='rest'&&st!=='home'&&!halt;if(!w.o.ready||far(w,me)>LIVE){if(w.tool)w.tool.visible=false;if(w.pack&&(!w.o.ready||w.job!=='road'))w.pack.visible=w.o.ready&&far(w,me)<BODY}}
   // what grows around a village, its roads, and where its people rest. All of it is worked out again when something was built there
-  function ready(T){const sig=A.build(T);if(T.sig===sig)return;T.sig=sig;posts(T);T.roads=A.ROADS.filter(r=>[.12,.5,.88].some(t=>Math.hypot(r.ax+(r.bx-r.ax)*t-T.x,r.az+(r.bz-r.az)*t-T.z)<115));
+  function ready(T,anew){const W=!anew&&A.ways&&A.ways(T);if(W){if(!T.kept){T.kept=W;T.sig='kept';T.posts=W.posts.map((p,i)=>{const[[X,Z],[x,z]]=un(T,p);return{X,Z,x,z,slot:JOBS[i]}})}return}
+    const sig=A.build(T);if(T.sig===sig)return;T.sig=sig;posts(T);T.roads=A.ROADS.filter(r=>[.12,.5,.88].some(t=>Math.hypot(r.ax+(r.bx-r.ax)*t-T.x,r.az+(r.bz-r.az)*t-T.z)<115));
     T.things=Object.fromEntries(JOBS.map(j=>[j,kit.things.filter(t=>{const d=Math.hypot(t.x-T.x,t.z-T.z);return t.job===j&&t.reg===T.id[0]&&d>NEARBY[0]&&d<NEARBY[1]&&!A.away(t.x,t.z)}).sort((a,b)=>a.id<b.id?-1:1)]))}
   function wake(T){T.on=true;T.piles=T.piles||[];T.look=3;ready(T);
     (A.looks[T.id]||[]).slice(5,10).forEach((l,i)=>all.push({look:l.look,town:T,sig:T.sig,job:i<3?JOBS[i]:'road',st:'',i,k:null,len:i<3?TRIP:TOUR,off:i<3?i*63:(i-3)*75,post:T.posts[i],trips:new Map(),asked:new Set(),at:A.now(),x:T.x,z:T.z,rot:0,speed:0,sx:0,sz:0,said:0,tired:0,n:0,up:1,placed:false}))}
   function sleep(T){T.on=false;for(let i=all.length;i--;)if(all[i].town===T){bare(all[i]);drop(all[i]);all.splice(i,1)}for(const p of T.piles.splice(0))p.g.removeFromParent()}
   let last=0;
-  return{all,towns:A.towns,posts(id){const T=A.towns.find(t=>t.id===id);if(!T)return[];ready(T);return T.posts.map(p=>[p.X,p.Z])},
+  return{all,towns:A.towns,write,posts(id){const T=A.towns.find(t=>t.id===id);if(!T)return[];ready(T);return T.posts.map(p=>[p.X,p.Z])},
     step(dt,{away,hide,weak}){const now=A.now();dt=Math.max(dt,Math.min(.25,now-last));last=now;
       for(const T of A.towns){const near=!away&&Math.hypot(T.x-me.x,T.z-me.z)<LAND+(T.on?14:0);if(near!==!!T.on)near?wake(T):sleep(T);if(T.on&&(T.look-=dt)<0){T.look=3;ready(T);if(all.some(w=>w.town===T&&w.sig!==T.sig)){sleep(T);wake(T)}}}
       think();

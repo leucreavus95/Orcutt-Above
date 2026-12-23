@@ -69,13 +69,13 @@ Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE
 const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
 
 /* ---------- Bram, and the bridge to the 3D world ---------- */
-RL_SPOTS.push((p,st,add)=>{if(!p.clr.g1||rlTut(p))return;add('bram',RL_BRAM,'npc',{who:rlFolk('miller'),label:'Bram',hot:!rlCraftQ(p)&&(rlSideOpen(p,'craft')||rlSideOpen(p,'miller')&&!(st.side.miller||{}).s&&st.follow!=='miller')})});
+RL_SPOTS.push((p,st,add)=>{if(!p.clr.g1||rlTut(p))return;add('bram',RL_BRAM,'npc',{who:rlFolk('miller'),label:'Bram',mark:rlMark(0,!rlCraftQ(p)&&(rlSideOpen(p,'craft')||rlSideOpen(p,'miller')&&!(st.side.miller||{}).s&&st.follow!=='miller'))})});
 const rlShopAsk=p=>rlScene('shop',{opts:[['Show me',()=>rlCraftGo(p)],['Later',()=>{}]]});
-// he only stops the student when he has something to give; otherwise he just says a line in passing
-RL_TOUCH.bram=(p,st)=>{const t=x=>({ok:false,msg:`Bram: “${x}”`});if(rlCraftQ(p))return t(rlCraftStep(p).d.replace(/^\d of 3\. /,''));
-  if(rlSideOpen(p,'craft'))rlShopAsk(p);
+RL_SAYS.bram=p=>rlCraftQ(p)?rlCraftStep(p).d.replace(/^\d of 3\. /,''):rlSideOpen(p,'miller')?'Follow the footprints by my windmill.':p.food?'That smells good. A fed team is a strong team.':'The workbench is all yours, Keeper.';
+RL_TOUCH.bram=(p,st)=>{if(rlCraftQ(p))rlSays(p,'bram','miller');
+  else if(rlSideOpen(p,'craft'))rlShopAsk(p);
   else if(rlSideOpen(p,'miller')&&st.follow!=='miller'&&!(st.side.miller||{}).s)rlScene('tools',{end:()=>{st.follow='miller';rlSave(ui.sId);rl3dPush()}});
-  else return t(rlSideOpen(p,'miller')?'Follow the footprints by my windmill.':p.food?'That smells good. A fed team is a strong team.':'The workbench is all yours, Keeper.');
+  else rlSays(p,'bram','miller');
   rlSceneShow();return{ok:true}};
 // the cellar gives the tools, and Bram goes straight on to what they are for
 const _rlSidePayL=rlSidePay;rlSidePay=function(p,k){_rlSidePayL(p,k);if(rlSt(p).follow===k)delete rlSt(p).follow;if(k==='miller'&&rlSideOpen(p,'craft')&&!rlCraftQ(p))rlShopAsk(p)};
