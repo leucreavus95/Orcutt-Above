@@ -37,7 +37,7 @@ function rlTrackHTML(p){
   const{reg,s}=p.pin,need=rlRecipe(reg,s),gold=RL_CRAFT_GOLD[reg],mats=rlCanPay(p,need),S1=RL_SETS[rlRegSet(reg)];
   return`<div class="rlt${mats?' ready':''}" style="--sc:${S1.c}"><div class="rlt-h"><span class="rl-gtile">${rlGearIcon(s,rlRegSet(reg))}</span><b>${esc(rlPieceName(rlRegSet(reg),s))}</b><button data-a="rlPin" data-v="${reg}${s}" title="Stop tracking" aria-label="Stop tracking">✕</button></div>
   ${need.map(x=>rlTrackLine(p,x)).join('')}${mats?`<p class="rlt-go">${p.gold<gold?`${rlNum(gold-p.gold)} more gold`:'Ready! Go to a workbench'}</p>`:bag}</div>`}
-function rlTrackLine(p,x,plus){const h=rlMatHave(p,x.k),ok=x.n&&h>=x.n;return`<div class="rlt-l${ok?' ok':''}" style="--sc:${RL_MAT[x.k].c}" title="${esc(RL_MAT[x.k].n)}">${rlMatIcon(x.k)}<span class="rlt-n">${esc(RL_MAT[x.k].n)}${x.n?`<i><u style="width:${Math.min(100,h/x.n*100)}%"></u></i>`:''}</span><b class="num">${plus?`<em>${plus}</em> ${h}`:ok?`✓ ${x.n}`:`${h} / ${x.n}`}</b></div>`}
+function rlTrackLine(p,x,plus){const M=RL_ANY[x.k]||RL_MAT[x.k],h=rlMatHave(p,x.k),ok=x.n&&h>=x.n;return`<div class="rlt-l${ok?' ok':''}" style="--sc:${M.c}" title="${esc(M.n)}">${rlMatIcon(x.k)}<span class="rlt-n">${esc(M.n)}${x.n?`<i><u style="width:${Math.min(100,h/x.n*100)}%"></u></i>`:''}</span><b class="num">${plus?`<em>${plus}</em> ${h}`:ok?`✓ ${x.n}`:`${h} / ${x.n}`}</b></div>`}
 Object.assign(REALM_ACTIONS,{
   rlSetReg(d){rlUI().sreg=d.v;render()},
   rlBagTab(d){rlUI().btab=d.v;render()},
@@ -55,6 +55,7 @@ Object.assign(REALM_ACTIONS,{
 .rlb-c.z .rl-mi,.rlb-c.z>span{opacity:.45}.rlb-c.bm{border-color:color-mix(in srgb,var(--sc) 55%,transparent)}.rlb-c:hover{border-color:rgba(255,255,255,.35)}.rlb-c[aria-pressed=true]{border-color:#ffd23f;background:rgba(255,210,63,.1)}
 .rlb-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .rlt{width:256px;max-width:100%;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(18,16,30,.86);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px}.rlt.ready{border-color:#38d39f}
+.rlt-fur .furpic{display:block;width:34px;height:34px}
 .rlt-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rlt-h b{flex:1;font-size:15px}.rlt-h .rl-gtile{width:28px;border-radius:8px;border-width:1px}.rlt-h button{border:0;background:none;color:#a9a5bd;font-size:14px;cursor:pointer;padding:6px}.rlt-h button:hover{color:#fff}
 .rlt-l{display:grid;grid-template-columns:26px 1fr auto;gap:9px;align-items:center;padding:3px 0}.rlt-l .rl-mi{width:26px;height:26px}.rlt-n{line-height:1.2}.rlt-n i{display:block;height:5px;margin-top:3px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}.rlt-n u{display:block;height:100%;background:var(--sc)}.rlt-l.ok b{color:#5fe0b0}.rlt-l.ok u{background:#38d39f}.rlt em{font-style:normal;color:#5fe0b0;margin-right:5px}
 .rlt-f{margin-top:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12);color:#c9c6d8;font-size:13px}.rlt-go{margin:6px 0 0;color:#5fe0b0;font-weight:700}
