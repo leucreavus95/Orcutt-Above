@@ -10,8 +10,8 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeZones} from './realm-roamzones.js?v=202612230059';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612230059';
+import {makeZones} from './realm-roamzones.js?v=202612230110';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612230110';
 const {min,max,hypot,atan2,sin,cos,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -49,7 +49,7 @@ body.roam .tide,body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b
 export {ROAMERS,roamAt,LANE,lanes};
 /* All of them: one boss in each land, each made once the student comes within sight of it. Everything the world asks is asked of the
    one the student is fighting, or else of the nearest. A.door: a land's letter in, that boss's door out */
-const SEEN=190;
+const SEEN=190,SIGHT=165;   // from here on he is there, where the haze still hides most of him, as with the camps
 export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{const p=roamAt(b,Date.now());return hypot(A.me.x-p.x,A.me.z-p.z)},to=r=>r.at?hypot(A.me.x-r.at.x,A.me.z-r.at.z):1e9;
   return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
     pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:()=>cur&&cur.use(),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop()},
@@ -110,7 +110,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     if(!mode)API.modelAnim(M,...aloft&&M.A.fly?['fly',1]:hold?[hold.n,1]:fast&&g.as?[g.as,1]:fast?['run',own?step(1):1.3]:go?['walk',min(2,step(0))]:S.stone&&M.A.guard?['guard',1]:['pose',own?1:.7]);
     API.modelTurn(M,dt);M.mx.update(dt);
     const w=weak>0?.13+.07*sin(performance.now()*.012):0;if(S.stone)skin(...test.skin);else skin('#ffb52e',w)}
-  let face=null,air=0,flat=1;const lit=[],lights=L=>{for(const o of lit.splice(0)){scene.remove(o);o.geometry.dispose();o.material.dispose()}for(const c of L||[]){const a=sheet(c[0],c[1],0,c[2],matOf('#fff0a8',.42)),b=sheet(c[0],c[1],c[2]-.16,c[2],matOf('#fffbe6',.95),1);lit.push(a,b);scene.add(a,b)}};const shards=new Map();
+  let face=null,air=0,flat=1,tilt=0;const lit=[],lights=L=>{for(const o of lit.splice(0)){scene.remove(o);o.geometry.dispose();o.material.dispose()}for(const c of L||[]){const a=sheet(c[0],c[1],0,c[2],matOf('#fff0a8',.42)),b=sheet(c[0],c[1],c[2]-.16,c[2],matOf('#fffbe6',.95),1);lit.push(a,b);scene.add(a,b)}};const shards=new Map();
   function shard(s){if(shards.has(s.i))return;const o=glow('#8fe6ff',1.6),y=heightAt(s.x,s.z);o.position.set(s.x,y+.9,s.z);const r=new THREE.Mesh(new THREE.OctahedronGeometry(.32),new THREE.MeshBasicMaterial({color:'#c9f4ff'}));r.scale.y=1.7;o.add(r);r.scale.multiplyScalar(1/1.6);o.userData={x:s.x,z:s.z,y};scene.add(o);shards.set(s.i,o)}
   /* ---------- the question ---------- */
   const qb=$('.rb-q');
@@ -175,7 +175,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
       zoned=zones.step(dt);if(zoned.hit&&fight&&now>after){hurt();after=down+1500}   // time to get off the hot ground
       jumpNow=max(0,jumpNow-dt);flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
       if(S&&S.back&&!fight&&(S.back-=dt*1000)<=0){S.back=0;door.say({a:'look'})}   // it is time: is it there again?
-      if(boss){boss.visible=!hide&&hypot(me.x-bx,me.z-bz)<110;if(S)place(dt);if(S&&(S.on==='gone'||S.on==='beaten')&&!boss.userData.go)boss.userData.go=now+(S.on==='gone'?1500:S.back>RB.rest-9e3?7000:0);if(boss.userData.go&&now>boss.userData.go){const k=(now-boss.userData.go)/900;boss.scale.setScalar(max(.01,1-k));if(k>=1)away()}
+      if(boss){boss.visible=!hide&&hypot(me.x-bx,me.z-bz)<SIGHT;if(S)place(dt);if(S&&(S.on==='gone'||S.on==='beaten')&&!boss.userData.go)boss.userData.go=now+(S.on==='gone'?1500:S.back>RB.rest-9e3?7000:0);if(boss.userData.go&&now>boss.userData.go){const k=(now-boss.userData.go)/900;boss.scale.setScalar(max(.01,1-k));if(k>=1)away()}
         // nobody walks through it
         const d=hypot(me.x-bx,me.z-bz);if(boss&&!hide&&d<BODY&&!me.jy){const k=BODY/max(d,.01),x=bx+(me.x-bx)*k,z=bz+(me.z-bz)*k;if(walkable(x,z)){me.x=x;me.z=z}}
         for(const[i,o]of shards){o.position.y=o.userData.y+.9+sin(now*.004+i)*.15;o.children[0].rotation.y+=dt*2;if(fight&&now>=down&&hypot(me.x-o.userData.x,me.z-o.userData.z)<1.5&&!(o.asked>now)){o.asked=now+1000;door.say({a:'get',i})}}}
@@ -184,4 +184,6 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
       if(fight&&now>cam&&now>=down){const d=hypot(me.x-bx,me.z-bz);if(d>3)turnCam(atan2(me.x-bx,me.z-bz),min(1,dt*1.6))}
       if(ended&&now>ended.t&&!ended.up){ended.up=1;card(ended)}hud(now)},
     // the ground shakes: after the camera has its place
-    shake(dt){if(shake<=0)return;shake=max(0,shake-dt*1.3);camera.position.x+=(random()-.5)*shake*.5;camera.position.y+=(random()-.5)*shake*.5}}}
+    shake(dt){// he is taller than the picture has room for: near him the camera looks up a little
+      const d=hypot(me.x-bx,me.z-bz),seen=!hid&&boss&&d<30&&(fight||(bx-me.x)*(me.x-camera.position.x)+(bz-me.z)*(me.z-camera.position.z)>0);tilt+=((seen?fight?.13:.13*min(1,(30-d)/12):0)-tilt)*min(1,dt*2);if(tilt>.001&&innerWidth>innerHeight)camera.rotateX(tilt);
+      if(shake<=0)return;shake=max(0,shake-dt*1.3);camera.position.x+=(random()-.5)*shake*.5;camera.position.y+=(random()-.5)*shake*.5}}}
