@@ -12,6 +12,8 @@
    ================================================================ */
 import {thinStill} from './realm-light.js?v=0';
 const DOOR=2.3,HOLE=1.7;
+// the brook of Whispering Brook, from its pond to the sea, as seen from the middle of the camp. Trees, rocks and grass keep off it
+export const BROOK={id:'g2',path:[[7.6,1.1],[10,1],[12.6,1.7],[15.6,1.9],[18.4,.7],[21,-.6],[24.5,-1]]};
 export const KINDS={
   // Meadow Path: the miller's own farmyard, walled in with his hay and his wagons
   g1:{poly:[[DOOR,6.2],[7.2,5.9],[8.4,1.6],[7.6,-5.2],[.5,-7.6],[-7.8,-5],[-7.6,5.4],[-DOOR,6.2]],gap:[5,.5],ground:'dirt',wall:'hay',thick:1.1,cage:[4,-4.2],chest:[1.1,-5.2],top:4.45},
@@ -564,9 +566,15 @@ export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D)
   for(const q of[-1,1])solid.c(q*2.45,z,.5);
   BREACH[D.wall](K,hole);K.at();if(YARD[id])YARD[id](K,O,solid,z);K.at();if(GATE[id])GATE[id].put(K,solid,z);K.done(g);models(A,K,g);
   for(const[x,z,rot,c,...k]of K.tents||[]){const t=A.piece('tent',c);t.position.set(x,0,z);t.rotation.y=rot;t.scale.set(...k);g.add(t)}
-  if(id==='g2'){   // the water behind the dam, and where it runs out
-    const w=new A.THREE.MeshPhongMaterial({color:'#3f93b8',transparent:true,opacity:.88,shininess:70,specular:'#9fd0e0'}),p=new A.THREE.Mesh(new A.THREE.CircleGeometry(1,26).rotateX(-Math.PI/2),w),q=new A.THREE.Mesh(new A.THREE.PlaneGeometry(6.4,1.8,1,1).rotateX(-Math.PI/2),w);
-    p.scale.set(3.1,1,2.7);p.position.set(5.6,.1,1.2);q.position.set(hole.x+.8,.09,hole.z);p.receiveShadow=q.receiveShadow=true;g.add(p,q)}
+  if(id==='g2'){   // the water behind the dam. The brook runs out through the gap and down to the sea
+    const w=new A.THREE.MeshPhongMaterial({color:'#3f93b8',transparent:true,opacity:.88,shininess:70,specular:'#9fd0e0'}),p=new A.THREE.Mesh(new A.THREE.CircleGeometry(1,26).rotateX(-Math.PI/2),w);
+    p.scale.set(3.1,1,2.7);p.position.set(5.6,.1,1.2);p.receiveShadow=true;const c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),up=(x,z)=>A.ground(g.position.x+x*c+z*n,g.position.z+z*c-x*n)-g.position.y;
+    const L=new A.THREE.CatmullRomCurve3(BROOK.path.map(([x,z])=>new A.THREE.Vector3(x,0,z))).getSpacedPoints(44),pos=[],ix=[],M=6,rnd=K.rnd,rock=[];
+    L.forEach((q,i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(44,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/l,uz=(b.z-a.z)/l,t=i/44,h=.85+t*t*.9+.1*Math.sin(i*1.1);
+      for(let k=0;k<=M;k++){const v=(k/M*2-1)*h,x=q.x-uz*v,z=q.z+ux*v;pos.push(x,Math.max(up(x,z)+.07,i<4?.09:-9),z);if(i&&k){const e=i*(M+1)+k;ix.push(e,e-1,e-M-2,e,e-M-2,e-M-1)}}
+      // stones on both banks, down to the beach
+      if(i>9&&t<.9)for(const s of[-1,1]){if(rnd(1)<.25)continue;const v=s*(h+rnd(-.02,.22)),x=q.x-uz*v,z=q.z+ux*v,k=.2+rnd(.24);rock.push(['stone',[x,up(x,z)-.05,z],[0,rnd(6.28),0],k])}});
+    const G=new A.THREE.BufferGeometry();G.setAttribute('position',new A.THREE.Float32BufferAttribute(pos,3));G.setIndex(ix);G.computeVertexNormals();const q=new A.THREE.Mesh(G,w);q.receiveShadow=true;g.add(p,q);models(A,{asked:rock},g)}
   return{D,hole,z,way:GATE[id]&&GATE[id].way}}
 // builds the lookout and says how wide its foot is
 export function buildTower(A,id,at,g){const K=makeKit(A,555);
