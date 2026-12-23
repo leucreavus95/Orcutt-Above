@@ -24,7 +24,7 @@ export function darkOf(A){if(A.dark)return A.dark;const{THREE,camera}=A,cv=docum
   return A.dark={draw,off(who){draw(who,0,[],[])}}}
 
 /* A pale thing that hates light and noise. It has no eyes, only a finger to its lips. */
-export function hushModel(A){const{THREE}=A,g=new THREE.Group(),m=o=>new THREE.MeshBasicMaterial({color:'#eceaf6',transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
-  const body=new THREE.Mesh(new THREE.LatheGeometry([[0,2.3],[.24,2.24],[.36,2],[.34,1.72],[.42,1.5],[.52,1],[.5,.6],[.66,.25],[.5,.12]].map(q=>new THREE.Vector2(...q)),14),m(.72)),veil=new THREE.Mesh(new THREE.ConeGeometry(.95,2,12,1,true),m(.22)),hand=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.42,3,6),m(.95)),mouth=new THREE.Mesh(new THREE.CircleGeometry(.09,10),new THREE.MeshBasicMaterial({color:'#2a2540'}));
-  veil.position.y=1.05;hand.position.set(.05,1.72,.42);hand.rotation.z=.12;mouth.position.set(0,1.86,.36);g.add(body,veil,hand,mouth);
-  g.userData.float=(now,s)=>{g.children[0].rotation.y=now*.0006;veil.rotation.y=-now*.0009;veil.scale.set(1+Math.sin(now*.003+s)*.08,1,1+Math.cos(now*.0026+s)*.08);g.position.y=(g.userData.y||0)+.18+Math.sin(now*.0021+s)*.12};return g}
+export function hushModel(A){const{THREE}=A,g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  // it shines by itself, because it has to be seen where no lamp burns
+  A.prop('camp-hush',m=>{if(m)body.add(new THREE.Mesh(A.partOf(m),A.hushMat||(A.hushMat=new THREE.MeshBasicMaterial({map:m.map,transparent:true,opacity:.9}))))});
+  g.userData.float=(now,s)=>{body.rotation.set(Math.sin(now*.0013+s)*.05,Math.sin(now*.0007+s)*.18,Math.sin(now*.0011+s*2)*.04);g.position.y=(g.userData.y||0)+.18+Math.sin(now*.0021+s)*.12};return g}

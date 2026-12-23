@@ -5,7 +5,8 @@
    them, and no watch lamp shines through them. White patches wander
    over the floor and wipe whoever steps on them back to the gate.
    The places are in realm-archive.js (RL_CAMPS); realm-camps.js builds
-   the camp around them. shelfModel is used by realm-mazewing.js, too.
+   the camp around them. shelfModel, drawn in code, is for
+   realm-mazewing.js.
    ================================================================ */
 const DEEP=.8,TALL=2.4,REST=5,TRIP=2.2,BOOKS=['#a8443c','#3f6f8f','#5b8a4e','#c79a3a','#7a4f86','#d8cdb0','#44506e','#b5673a'];
 
@@ -21,18 +22,27 @@ export function shelfModel(A,len,seed,wood){const{THREE}=A,p=[],c=[],C=new THREE
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();
   const m=new THREE.Mesh(g,A.shelfMat||(A.shelfMat=A.seeThrough(new THREE.MeshLambertMaterial({vertexColors:true}))));m.castShadow=m.receiveShadow=true;return m}
 
+/* the same as models: cases of about 2 m side by side (models/realm/camp-bookcase.glb is 2.3 m long, with books on both
+   sides; its feet and top stand out, so the cases overlap a little and no gap is left between them) */
+function bookcases(A,len){const g=new A.THREE.Group(),n=Math.max(1,Math.round(len/2)),w=len/n;for(let i=0;i<n;i++){const q=A.piece('camp-bookcase');q.position.set((i-(n-1)/2)*w,i%2*.012,0);q.scale.x=w/2.12;if(i%2)q.rotation.y=Math.PI;g.add(q)}return g}
+
 /* K: {A, at(c,x,z), local(c,x,z), depth, toGate(id), say} from realm-camps.js */
 export function shelvesOf({A,at,local,depth,toGate,say}){const{THREE,mat,me}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=q.receiveShadow=true;return q};
   const white=new THREE.MeshBasicMaterial({color:'#ffffff'}),scrap=new THREE.MeshBasicMaterial({color:'#fffdf4',side:THREE.DoubleSide});
   const size=s=>s.lie?[DEEP,s.len]:[s.len,DEEP],set=(c,s)=>{const[w,d]=size(s);s.solid=A.solidB(...at(c,s.x,s.z),w,d,c.rot)},drop=s=>{if(s.solid)A.dropSolid(s.solid);s.solid=null};
-  function build(c,D){const g=c.g,iron=mat('#4a4c55',{flatShading:true}),brass=mat('#c9973a',{flatShading:true});
-    c.sh=(D.slides||[]).map(([ax,az,bx,bz,len,lie,wheel],i)=>{const m=shelfModel(A,len,i*31+c.id.charCodeAt(1),['#7b5436','#6a4a52','#5f5a44'][i%3]),dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),a=Math.atan2(dx,dz),along=lie?Math.abs(dz)>Math.abs(dx):Math.abs(dx)>Math.abs(dz),off=along?.26:len*.36,s={ax,az,bx,bz,len,lie,wheel,m,k:0,to:0,t:-i*1.7,x:ax,z:az,solid:null};
+  function build(c,D){const g=c.g,iron=mat('#4a4c55',{flatShading:true}),stops=[],ties=[],tracks=[];
+    c.sh=(D.slides||[]).map(([ax,az,bx,bz,len,lie,wheel],i)=>{const m=bookcases(A,len),dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),a=Math.atan2(dx,dz),along=lie?Math.abs(dz)>Math.abs(dx):Math.abs(dx)>Math.abs(dz),off=along?.26:len*.36,s={ax,az,bx,bz,len,lie,wheel,m,k:0,to:0,t:-i*1.7,x:ax,z:az,solid:null};
       if(lie)m.rotation.y=Math.PI/2;m.position.set(ax,0,az);g.add(m);
-      // two rails in the floor show the whole way it travels, with a buffer at each end
-      const more=along?len/2+.2:.65;for(const q of[-1,1]){const r=G(new THREE.BoxGeometry(.13,.07,L+more*2),iron,(ax+bx)/2+Math.cos(a)*off*q,.045,(az+bz)/2-Math.sin(a)*off*q);r.rotation.y=a;r.castShadow=false;g.add(r);
-        for(const e of[-1,1]){const b=G(new THREE.BoxGeometry(.3,.34,.2),brass,(ax+bx)/2+Math.cos(a)*off*q+Math.sin(a)*e*(L/2+more),.17,(az+bz)/2-Math.sin(a)*off*q+Math.cos(a)*e*(L/2+more));b.rotation.y=a;g.add(b)}}
-      set(c,s);return s});
-    c.wheels=(D.wheels||[]).map(([x,z])=>{const q=new THREE.Group(),w=new THREE.Group();q.position.set(x,0,z);q.add(G(new THREE.CylinderGeometry(.3,.42,.3,8),iron,0,.15,0),G(new THREE.CylinderGeometry(.12,.16,1.1,8),iron,0,.75,0));w.position.y=1.32;w.add(G(new THREE.TorusGeometry(.52,.07,7,20).rotateX(Math.PI/2),brass));for(let i=0;i<3;i++){const b=G(new THREE.BoxGeometry(1.02,.07,.08),brass);b.rotation.y=i*Math.PI/3;w.add(b)}q.add(w);g.add(q);A.solidC(...at(c,x,z),.5);return{x,z,w}});
+      // a track shows the whole way it travels: two rails on wooden planks, with a buffer at each end
+      const more=along?len/2+.2:.65;for(const q of[-1,1]){const r=G(new THREE.BoxGeometry(.13,.07,L+more*2),iron,(ax+bx)/2+Math.cos(a)*off*q,.08,(az+bz)/2-Math.sin(a)*off*q);r.rotation.y=a;r.castShadow=false;g.add(r);
+        for(const e of[-1,1])stops.push([i,(ax+bx)/2+Math.cos(a)*off*q+Math.sin(a)*e*(L/2+more),(az+bz)/2-Math.sin(a)*off*q+Math.cos(a)*e*(L/2+more),a+(e>0?Math.PI:0)])}
+      const T=L+more*2-.5,n=Math.round(T/.6);for(let k=0;k<=n;k++){const e=(k/n-.5)*T;ties.push([i,(ax+bx)/2+Math.sin(a)*e,(az+bz)/2+Math.cos(a)*e,a])}
+      tracks.push([(ax+bx)/2,(az+bz)/2,a,L/2+more]);set(c,s);return s});
+    // where two tracks meet, the first one keeps its planks, and no buffer stands in the way of the other shelf
+    const on=([i,x,z],w,all)=>tracks.some(([cx,cz,a,h],k)=>(all?k!==i:k<i)&&Math.abs((x-cx)*Math.cos(a)-(z-cz)*Math.sin(a))<w&&Math.abs((x-cx)*Math.sin(a)+(z-cz)*Math.cos(a))<h+.2);
+    const many=(name,L)=>{if(L.length)A.prop(name,m=>{if(!m)return;const o=new THREE.InstancedMesh(A.partOf(m),A.propMat(name,m),L.length),d=new THREE.Object3D();L.forEach(([,x,z,r],i)=>{d.position.set(x,0,z);d.rotation.y=r;d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;g.add(o)})};
+    many('camp-railstop',stops.filter(q=>!on(q,.75,true)));many('camp-sleeper',ties.filter(q=>!on(q,.72)));
+    c.wheels=(D.wheels||[]).map(([x,z])=>{const q=new THREE.Group(),w=A.piece('camp-turnwheeltop'),post=A.piece('camp-turnwheel');q.position.set(x,0,z);post.scale.set(.75,.69,.75);w.position.y=1.256;w.scale.set(.75,.8,.75);q.add(post);q.add(w);g.add(q);A.solidC(...at(c,x,z),.5);return{x,z,w}});
     c.voids=(D.voids||[]).map(([ax,az,bx,bz,r,v],i)=>{const q=new THREE.Group(),d=new THREE.Mesh(new THREE.CircleGeometry(r,26).rotateX(-Math.PI/2),white);d.position.y=.1;q.add(d);const bits=[];for(let k=0;k<12;k++){const b=new THREE.Mesh(new THREE.PlaneGeometry(.2+k%3*.09,.26),scrap);q.add(b);bits.push(b)}g.add(q);return{ax,az,bx,bz,r,v,q,bits,L:Math.hypot(bx-ax,bz-az),t:i*2.6,x:ax,z:az}})}
   // is somebody at (x,z) in the way of a shelf that wants to stand at (px,pz)?
   const inWay=(s,px,pz,x,z)=>{const[w,d]=size(s);return Math.abs(x-px)<w/2+.5&&Math.abs(z-pz)<d/2+.5};

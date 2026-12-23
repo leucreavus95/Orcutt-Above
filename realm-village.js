@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612222354';
+import {makeKit} from './realm-campart.js?v=202612230022';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -155,16 +155,19 @@ export function placeVillages(PADS){const all=[];
     o.dx=o.x+H.door[0]*s*cs+hd*sn;o.dz=o.z-H.door[0]*s*sn+hd*cs;o.walk=[[o.dx,o.dz],...walk.map(p=>[P.x+p[0],P.z+p[1]])];[o.fx,o.fz]=o.walk[1];all.push(o)}
   for(const o of all)o.post=signSpot(o,all.filter(q=>q.n===o.n));
   return all}
-/* where a house's sign stands: on a post beside its own walkway, just outside the roof, clear of every walkway, house, open door
-   and the square. In the house's own axes, in metres: [x, z, how it is turned]. A house without a spot (or on the housing island,
-   where the plot has a sign of its own) has no sign */
-const segGap=(x,z,[ax,az],[bx,bz])=>{const u=bx-ax,v=bz-az,t=Math.max(0,Math.min(1,((x-ax)*u+(z-az)*v)/(u*u+v*v||1)));return Math.hypot(x-ax-u*t,z-az-v*t)};
-function signSpot(o,town){const H=HOUSES[o.k],c=Math.cos(o.rot),s=Math.sin(o.rot),X=H.door[0]*o.s,W=H.door[1]*o.s;let best=null;
-  for(const side of[1,-1])for(let u=1.3;u<4.6;u+=.15)for(let v=0;v<3.4;v+=.15){const lx=X+side*(W+u),lz=o.hd+.8+v,x=o.x+lx*c+lz*s,z=o.z-lx*s+lz*c;
-    if(boxGap(o,x,z)<.35||Math.hypot(x-o.cx,z-o.cz)<SQUARE+.7||side<0&&v<1.8&&u<3)continue;
-    let own=99,near=99;for(const q of town){if(q!==o&&boxGap(q,x,z)<1){near=0;break}for(let i=1;i<q.walk.length;i++){const d=segGap(x,z,q.walk[i-1],q.walk[i]);near=Math.min(near,d);if(q===o&&i===1)own=Math.min(own,d)}}
-    if(near<1.4)continue;const cost=Math.abs(own-1.9)*2+v+Math.max(0,1.75-near)*2+(side<0?.8:0);if(!best||cost<best[3])best=[lx,lz,-side*.3,cost]}
-  return best&&best.slice(0,3)}
+/* where a house's sign stands: under the edge of its own roof, close to the front wall beside the door, so the walkways and roads stay
+   free. In the house's own axes, in metres: [x, z]; measured from the models by tools/signs.mjs, which keeps it within an arm's
+   length of the doorway. On the housing island the plot has a sign of its own */
+const SIGN={
+  'bld-g-hall':[2,5.45],'bld-g-inn':[2.5,5.39],'bld-g-bakery':[4.8,3.45],'bld-g-smithy':[1.75,4.13],'bld-g-shop':[1.75,4.27],'bld-g-healer':[1.85,3.78],'bld-e-library':[2.05,4.59],
+  'bld-e-smithy':[1.9,4.93],'bld-e-inn':[2,4.88],'bld-e-shop':[0.7,4.55],'bld-e-bakery':[2.1,5.07],'bld-e-healer':[1.15,4.58],'bld-e-home':[4,4.56],'bld-t-library':[4.6,5.3],
+  'bld-t-smithy':[2.4,4.78],'bld-t-inn':[2.4,4.92],'bld-t-shop':[-0.6,5.08],'bld-t-bakery':[1.9,5.11],'bld-t-healer':[1.9,4.08],'bld-t-home':[2.5,4.32],'bld-l-library':[1.95,4.83],
+  'bld-l-smithy':[1.75,4.53],'bld-l-inn':[1.45,4.76],'bld-l-shop':[1.95,4.68],'bld-l-bakery':[2.25,4.48],'bld-l-healer':[2.35,4.03],'bld-l-home':[2.9,4.58],'bld-d-library':[2.25,4.96],
+  'bld-d-smithy':[3.25,4.6],'bld-d-inn':[2.35,4.42],'bld-d-shop':[3.45,4.13],'bld-d-bakery':[1.9,4.5],'bld-d-healer':[2.25,4.76],'bld-d-home':[1.9,4.84],'bld-s-library':[2.05,4.82],
+  'bld-s-smithy':[2.1,4.6],'bld-s-inn':[2.4,4.61],'bld-s-shop':[2,4.49],'bld-s-bakery':[2.05,4.63],'bld-s-healer':[2.1,4.59],'bld-s-home':[2.1,4.37],'bld-a-library':[2,4.74],
+  'bld-a-smithy':[2.25,4.59],'bld-a-inn':[2.1,4.72],'bld-a-shop':[2.35,4.31],'bld-a-bakery':[2.15,4.49],'bld-a-healer':[2.1,4.61],'bld-a-home':[3.5,4.79]};
+function signSpot(o,town){const S=SIGN[o.k];if(!S)return null;const c=Math.cos(o.rot),s=Math.sin(o.rot),x=o.x+S[0]*c+S[1]*s,z=o.z-S[0]*s+S[1]*c;
+  return town.some(q=>q!==o&&boxGap(q,x,z)<.3)?null:[S[0],S[1],0]}
 
 /* ---------- a room ---------- */
 const PAINT={g:['#efe2c4','#b5402f'],e:['#c9a58c','#e0672c'],t:['#d5ebe4','#2f8fa8'],l:['#f6ecd2','#d9a531'],d:['#cdbbe2','#7a4ac0'],s:['#e4e9ee','#3f7fc0'],a:['#ead9b6','#2f8a6a']};
@@ -272,13 +275,13 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
 export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[q.role]||q.role,128,38,228);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
   const face=new THREE.MeshLambertMaterial({map:t}),wood=A.mat('#6f4c30'),g=new THREE.Group(),put=(w,h,d,y,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=true;g.add(o)};
-  g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];to.add(g);
+  g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];if(q.k)g.scale.setScalar(.65);to.add(g);
   const drawn=()=>{put(1.9,.53,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
-  // the carved post, twice, back to back, so the words can be read from both sides
+  // the carved post. One that stands free is there twice, back to back, so the words can be read from both sides; a house's has its wall behind it
   if(!post)return drawn();
   post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,256,72);x.fillStyle='#3a2210';x.font='800 48px Georgia,serif';x.fillText(NAMES[q.role]||q.role,128,38,250);t.needsUpdate=true;
     const ink=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),geo=new THREE.PlaneGeometry(1.5,.42);
-    for(const e of[0,Math.PI]){const s=new THREE.Group(),o=new THREE.Mesh(post.partOf(m),post.propMat('pc-signpost',m)),w=new THREE.Mesh(geo,ink);o.castShadow=o.receiveShadow=true;w.position.set(0,INK[0],INK[1]);s.rotation.y=e;s.add(o,w);g.add(s)}})}
+    for(const e of q.k?[0]:[0,Math.PI]){const s=new THREE.Group(),o=new THREE.Mesh(post.partOf(m),post.propMat('pc-signpost',m)),w=new THREE.Mesh(geo,ink);o.castShadow=o.receiveShadow=true;w.position.set(0,INK[0],INK[1]);s.rotation.y=e;s.add(o,w);g.add(s)}})}
 // the sign's model, handed over by the page that has it. INK: how high the words stand and how far in front of the middle
 let post=null;const INK=[1.2,.33];
 export const signModel=kit=>{post=kit};
