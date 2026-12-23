@@ -146,6 +146,8 @@ const RL_MON={
  leviathan:{n:'Leviathan',m:[1.2,1.15,1,100],sk:[rlSk('Riptide Bite',{m:3.3,fx:[['soak',2,40]]}),rlSk('Dive',{cd:4,tg:'self',fx:[]})]},
  // only the boss of Frostfall Heights; his fight and his skills are in realm-frost.js
  frostfang:{n:'Frostfang',m:[1.2,1.15,1,100],sk:[rlSk('Ice Claw',{m:2.6}),rlSk('Frost Breath',{cd:4,tg:'eA',m:.9})]},
+ // only the boss of Lumen Spires; his fight and his skills are in realm-lumen.js
+ arbiter:{n:'Arbiter',m:[1,1.1,.9,106],sk:[rlSk('Sentence',{m:3.4}),rlSk('Order in Court',{cd:4,tg:'self',fx:[]})]},
  golem:{n:'Golem',m:[1.5,.9,1.4,85],sk:[rlSk('Slam',{m:3.4,sc:'def',fx:[['stun',1,15]]}),rlSk('Harden',{cd:4,tg:'self',fx:[['defUp',2],['shield',20,2]]})]},
  crab:{n:'Crab',m:[1.2,1,1.3,92],sk:[rlSk('Pinch',{m:3.3,fx:[['defBreak',1,25]]}),rlSk('Shell Up',{cd:4,tg:'self',fx:[['shield',20,2]]})]},
  wisp:{n:'Wisp',m:[.8,1.05,.8,116],sk:[rlSk('Flicker',{m:3.2}),rlSk('Glow',{cd:4,tg:'aA',fx:[['heal',12]]})]},
@@ -184,7 +186,7 @@ const RL_NODES=[
  rlNode('l0','Dawn Stair',1650,820,'battle',{lv:19}),rlNode('l1','Radiant Terrace',1500,700,'battle',{lv:20}),rlNode('l2','Sunspire',1720,620,'town'),
  rlNode('l3','Prism Garden',1340,610,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('l4','Choir of Glass',1560,500,'battle',{lv:21}),
  rlNode('l5','Light Shrine',1800,450,'shrine',{buff:['spd',3]}),rlNode('l6','Gleaming Vault',1380,420,'dungeon'),rlNode('l7',"Seraph's Watch",1640,300,'elite',{lv:23}),
- rlNode('l8','The Gilded Arbiter',1460,200,'boss',{lv:24,boss:['specter','light','The Gilded Arbiter']}),
+ rlNode('l8','The Gilded Arbiter',1460,200,'boss',{lv:24,boss:['arbiter','light','The Gilded Arbiter']}),
  rlNode('d0','Gloomwood Edge',480,330,'battle',{lv:19}),rlNode('d1','Lantern Hamlet',290,300,'town'),rlNode('d2','Whisper Bog',630,255,'battle',{lv:20}),
  rlNode('d3','Forgotten Crypt',170,180,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('d4','Moonless Path',420,170,'battle',{lv:21}),
  rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",770,215,'elite',{lv:23}),
@@ -262,7 +264,7 @@ const RL_FOUND={
  wayfarer:{n:'Wayfarer',find:'g',b:{hpP:4},d:'+4% HP',b4:{defP:4},d4:'+4% DEF',c:'#c2a878',drop:{slime:[3,2],wolf:[6,11],treant:[8,1],owl:[7,0],golem:[9,10]},names:{6:'Cudgel',7:'Hood',8:'Vest',9:'Mitts',10:'Trousers',11:'Boots',3:'Charm',1:'Rope Belt',0:'Earring',2:'Ring'}},
  cinderhide:{n:'Cinderhide',find:'e',b:{atkP:4},d:'+4% ATK',b4:{cd:6},d4:'+6% Crit Dmg',c:'#b5654a',drop:{imp:[6,0],drake:[8,3],golem:[7,10],slime:[9,2],wolf:[11,1]},names:{6:'Cleaver',7:'Cap',8:'Jerkin',9:'Grips',10:'Leggings',11:'Treads',3:'Fang Necklace',1:'Belt',0:'Stud',2:'Band'}},
  saltworn:{n:'Saltworn',find:'t',b:{res:4},d:'+4% Resist',b4:{hpP:4},d4:'+4% HP',c:'#6d9fae',drop:{crab:[8,9],slime:[11,1],wisp:[0,3],specter:[7,10],drake:[6,2],leviathan:[6,2]},names:{6:'Cutlass',7:'Bandana',8:'Coat',9:'Gloves',10:'Breeches',11:'Waders',3:'Shell Necklace',1:'Sash',0:'Hoop',2:'Ring'}},
- pilgrim:{n:'Pilgrim',find:'l',b:{acc:4},d:'+4% Accuracy',b4:{cr:3},d4:'+3% Crit Rate',c:'#d8cfa6',drop:{wisp:[0,3],owl:[7,9],golem:[8,10],specter:[6,1],drake:[11,2]},names:{6:'Staff',7:'Circlet',8:'Robe',9:'Wraps',10:'Leggings',11:'Sandals',3:'Pendant',1:'Sash',0:'Bell Earring',2:'Band'}},
+ pilgrim:{n:'Pilgrim',find:'l',b:{acc:4},d:'+4% Accuracy',b4:{cr:3},d4:'+3% Crit Rate',c:'#d8cfa6',drop:{wisp:[0,3],owl:[7,9],golem:[8,10],specter:[6,1],arbiter:[6,1],drake:[11,2]},names:{6:'Staff',7:'Circlet',8:'Robe',9:'Wraps',10:'Leggings',11:'Sandals',3:'Pendant',1:'Sash',0:'Bell Earring',2:'Band'}},
  mistwalker:{n:'Mistwalker',find:'d',b:{spdP:3},d:'+3% SPD',b4:{cr:3},d4:'+3% Crit Rate',c:'#8b83a8',drop:{specter:[8,0],inkling:[9,3],wolf:[11,10],imp:[6,2],owl:[7,1]},names:{6:'Knife',7:'Cowl',8:'Cloak',9:'Wraps',10:'Leggings',11:'Soft Boots',3:'Amulet',1:'Cord',0:'Drop Earring',2:'Ring'}},
  trapper:{n:'Trapper',find:'s',b:{defP:4},d:'+4% DEF',b4:{hpP:4},d4:'+4% HP',c:'#a3b3bd',drop:{golem:[8],wolf:[11,9],owl:[7,0],drake:[6,1],frostfang:[6,1],specter:[10,2],wisp:[3]},names:{6:'Hatchet',7:'Fur Hat',8:'Parka',9:'Mittens',10:'Snow Trousers',11:'Snow Boots',3:'Tooth Necklace',1:'Belt',0:'Earring',2:'Ring'}},
  scribe:{n:'Scribe',find:'a',b:{acc:4},d:'+4% Accuracy',b4:{atkP:4},d4:'+4% ATK',c:'#b59c78',drop:{papergolem:[8,10],inkling:[6,3],drake:[11],wisp:[0,9],golem:[1],specter:[7,2]},names:{6:'Letter Opener',7:'Cap',8:'Gown',9:'Gloves',10:'Trousers',11:'Slippers',3:'Seal',1:'Satchel Belt',0:'Ink-drop Earring',2:'Signet'}}
@@ -282,4 +284,8 @@ const RL_PIECES={
 const rlPieceName=(set,s)=>{const S=RL_SETS[set],N=S.find?S.names:RL_PIECES[set];return`${S.n} ${N&&N[rlType(s)]||RL_SLOTS[s].n}`},rlGearName=g=>rlPieceName(g.set,g.s);
 const RL_TSETS=Object.keys(RL_SETS).filter(k=>!RL_SETS[k].reg&&!RL_SETS[k].find),RL_BSETS=Object.keys(RL_SETS).filter(k=>RL_SETS[k].reg);
 const rlRegSet=reg=>RL_BSETS.find(k=>RL_SETS[k].reg===reg);
+// the land whose materials make each labyrinth set's jewelry and belt. A piece to craft is {reg, s, set}: set only for these, and s is its kind (rlType)
+const RL_JEWEL={vigor:'g',blade:'e',guard:'t',swift:'l',vampire:'d',endure:'s',fury:'a',focus:'a'},RL_JKINDS=[3,1,0,2],rlMakeSet=x=>x.set||rlRegSet(x.reg);
+// what its main stat can be, and the place that goes with it: the two kinds of earring and of ring are one piece at the bench
+const rlMains=s=>s===0?[...RL_SLOTS[0].main,...RL_SLOTS[5].main]:s===2?[...RL_SLOTS[2].main,...RL_SLOTS[4].main]:RL_SLOTS[s].main,rlSlotFor=(s,m)=>s===0&&!RL_SLOTS[0].main.includes(m)?5:s===2&&!RL_SLOTS[2].main.includes(m)?4:s;
 const RL_GRAR=['common','rare','epic','legendary'];

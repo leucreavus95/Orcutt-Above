@@ -78,13 +78,19 @@ function vdErrText(e){
 }
 
 /* ---------- student view ---------- */
+// What a student can pick from: their search results, or the teacher's own list.
+// A video added while YouTube could not be reached has no picture or length saved.
+function vdItems(){
+  const c=vdCfg();
+  if(c.mode==='search')return VD.res;
+  return(c.list||[]).map(v=>({...v,title:v.title&&v.title!==v.id?v.title:'Video from your teacher',thumb:v.thumb||`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}));
+}
 function sVideos(s){
   const c=vdCfg();vdDay(s);
   const left=vdLeft(s),sleft=vdSearchLeft(s);
   const head=`<div class="vd-head"><div><h2 class="vd-h">Video break</h2>
-    <p class="muted">${c.cost} coins each, plays once.${c.daily>0?` ${left} of ${c.daily} left today.`:''}${c.maxMin>0?` Up to ${c.maxMin} minutes.`:''}</p></div>
+    <p class="muted">${c.cost} coins each, plays once.${c.daily>0?` ${left} of ${c.daily} left today.`:''}${c.mode==='search'&&c.maxMin>0?` Up to ${c.maxMin} minutes.`:''}</p></div>
     <button class="btn" data-a="vidsClose">Back to games</button></div>`;
-  const openList='';
   let tools='';
   if(c.mode==='search'){
     tools=`<form class="vd-search" data-a="vdGo"><input type="search" id="vd-q" placeholder="Search YouTube" value="${esc(VD.q)}" aria-label="Search YouTube" ${sleft<=0?'disabled':''}>
@@ -92,18 +98,18 @@ function sVideos(s){
       <p class="muted">${sleft===Infinity?'':sleft>0?`${sleft} searches left today.`:'No searches left today.'}</p>`;
   }
   const err=VD.err?`<p class="bad">${esc(VD.err)}</p>`:'';
-  const items=c.mode==='search'?VD.res:(VD.res.length?VD.res:[]);
+  const items=vdItems();
   const grid=items.length?`<div class="vd-grid">${items.map(v=>vdCard(s,v)).join('')}</div>`
     :c.mode==='search'?`<p class="muted vd-empty">${VD.q&&!VD.busy?'Nothing came back for that. Try other words.':'Search for something to watch.'}</p>`
     :`<p class="muted vd-empty">Your teacher has not added any videos yet.</p>`;
-  return`<div class="vd">${head}${tools}${err}${openList}${grid}</div>`;
+  return`<div class="vd">${head}${tools}${err}${grid}</div>`;
 }
 function vdCard(s,v){
   const c=vdCfg(),can=s.coins>=c.cost&&vdLeft(s)>0;
   return`<div class="vd-card">
     <button class="vd-thumb" data-a="vdPlay" data-v="${esc(v.id)}" ${can?'':'disabled'} aria-label="Watch ${esc(v.title)}">
       ${v.thumb?`<img src="${esc(v.thumb)}" alt="" loading="lazy">`:'<span class="vd-noimg"></span>'}
-      <span class="vd-time">${vdClock(v.sec)}</span></button>
+      ${v.sec?`<span class="vd-time">${vdClock(v.sec)}</span>`:''}</button>
     <div class="vd-meta"><b title="${esc(v.title)}">${esc(v.title)}</b><span class="muted">${esc(v.ch)}</span></div>
     <button class="btn sm pri" data-a="vdPlay" data-v="${esc(v.id)}" ${can?'':'disabled'}>Watch · ${c.cost} coins</button>
   </div>`;
@@ -158,7 +164,7 @@ function vdOpen(v){
     <div class="vdx-box"><div class="vdx-bar"><b>${esc(v.title)}</b>
       <span class="vdx-vol"><button class="vdx-mute" id="vd-mute" type="button" aria-label="Mute">${VD.muted?VD_ICON.off:VD_ICON.on}</button>
         <input type="range" id="vd-vol" min="0" max="100" step="5" value="${VD.muted?0:VD.vol}" aria-label="Volume"></span>
-      <span class="vdx-left" id="vd-left">${vdLeftText(v.sec)}</span>
+      <span class="vdx-left" id="vd-left">${v.sec?vdLeftText(v.sec):'plays once'}</span>
       <button class="btn sm" data-a="vdQuit">Stop watching</button></div>
      <div class="vdx-stage"><div id="vd-player"></div><div class="vdx-shield" aria-hidden="true"></div>
       <div class="vdx-start" id="vd-start"><button class="btn pri" data-a="vdStart">Play video</button></div>
@@ -208,12 +214,14 @@ function vdWatchTime(){
   const wait=document.getElementById('vd-wait');if(wait)wait.hidden=true;
   VD.tick=setInterval(()=>{
     const label=document.getElementById('vd-left');
-    let left=v.sec;
-    try{const d=VD.player.getDuration()||v.sec,t=VD.player.getCurrentTime()||0;left=d-t}catch(e){}
+    let left=v.sec||Infinity;
+    try{const d=VD.player.getDuration()||v.sec||Infinity,t=VD.player.getCurrentTime()||0;left=d-t}catch(e){}
+    if(left===Infinity)return;   // length not known yet
+    if(!VD.cap)VD.cap=setTimeout(vdFinish,(left+45)*1000);
     if(label)label.textContent=vdLeftText(left);
     if(left<=0.6)vdFinish();
   },500);
-  VD.cap=setTimeout(vdFinish,(v.sec+45)*1000);
+  if(v.sec)VD.cap=setTimeout(vdFinish,(v.sec+45)*1000);
 }
 
 /* ---------- teacher view ---------- */
@@ -230,6 +238,12 @@ function tVideos(){
       <td>${q.length?q.map(x=>`<div class="muted">${esc(x)}</div>`).join(''):'<span class="muted">—</span>'}</td></tr>`;
   }).filter(Boolean).join('');
   const list=(c.list||[]).map((v,i)=>`<tr><td>${esc(v.title||v.id)}</td><td class="muted">${esc(v.ch||'')}</td><td><button class="btn sm danger" data-a="vdDel" data-v="${i}">Remove</button></td></tr>`).join('');
+  const search=c.mode!=='list';   // the rest only matters when students search
+  const mine=`<div class="panel stack"><h3>My video list</h3>
+    <p class="muted">${search?'Used when you pick "only the videos I add".':'Students see these on the Play page.'} Paste a YouTube link.</p>
+    <div class="row"><input type="text" id="vd-add" placeholder="https://www.youtube.com/watch?v=…" style="flex:1"><button class="btn pri" data-a="vdAdd">Add</button></div>
+    ${list?`<table><thead><tr><th>Video</th><th>Channel</th><th></th></tr></thead><tbody>${list}</tbody></table>`:'<p class="muted">No videos yet.</p>'}
+   </div>`;
   return`<div class="stack">
    <div class="bgrid">
     <div class="panel stack"><h3>Access</h3>
@@ -238,21 +252,16 @@ function tVideos(){
        <option value="list"${c.mode==='list'?' selected':''}>Only the videos I add below</option></select></label>
      ${set('cost','Coins per video')}
      ${set('daily','Videos per student per day (0 = no limit)')}
-     ${set('searches','Searches per student per day (0 = no limit)')}
-     ${set('maxMin','Longest video in minutes (0 = no limit)')}
+     ${search?set('searches','Searches per student per day (0 = no limit)')+set('maxMin','Longest video in minutes (0 = no limit)'):''}
     </div>
     <div class="panel stack"><h3>YouTube key</h3>
-     <p class="muted">From Google Cloud: enable YouTube Data API v3, make an API key, and restrict it to this site's address. Searching does not work without it.</p>
+     <p class="muted">From Google Cloud: enable YouTube Data API v3, make an API key, and restrict it to this site's address. ${search?'Searching does not work without it.':'With it, the videos you add get their name and length by themselves.'}</p>
      <label class="f">API key<input type="text" id="vds-key" data-c="vdSet" data-k="key" data-t="str" value="${esc(c.key)}" placeholder="AIza…" autocomplete="off" spellcheck="false"></label>
-     <label class="f">Blocked words (comma separated)<textarea id="vds-block" data-c="vdSet" data-k="block" data-t="str" rows="3" placeholder="word, phrase">${esc(c.block)}</textarea></label>
-     <p class="muted">A search or result containing one of these is refused.</p>
+     ${search?`<label class="f">Blocked words (comma separated)<textarea id="vds-block" data-c="vdSet" data-k="block" data-t="str" rows="3" placeholder="word, phrase">${esc(c.block)}</textarea></label>
+     <p class="muted">A search or result containing one of these is refused.</p>`:''}
     </div>
    </div>
-   <div class="panel stack"><h3>My video list</h3>
-    <p class="muted">Used when you pick "only the videos I add". Paste a YouTube link.</p>
-    <div class="row"><input type="text" id="vd-add" placeholder="https://www.youtube.com/watch?v=…" style="flex:1"><button class="btn pri" data-a="vdAdd">Add</button></div>
-    ${list?`<table><thead><tr><th>Video</th><th>Channel</th><th></th></tr></thead><tbody>${list}</tbody></table>`:'<p class="muted">No videos yet.</p>'}
-   </div>
+   ${mine}
    <div class="panel scroll"><h3>What students watched</h3>
     ${watched?`<table><thead><tr><th>Student</th><th>Videos watched</th><th>Searched for</th></tr></thead><tbody>${watched}</tbody></table>`:'<p class="muted">Nothing watched yet.</p>'}
    </div>
@@ -280,7 +289,7 @@ const VIDEO_ACTIONS={
   },
   vdPlay(d){
     const s=S(ui.sId);if(!s||VD.play)return;
-    const v=VD.res.find(x=>x.id===d.v)||(vdCfg().list||[]).find(x=>x.id===d.v);
+    const v=vdItems().find(x=>x.id===d.v);
     if(!v)return;
     const c=vdCfg();
     if(vdLeft(s)<=0){toast('No videos left today');return}
@@ -298,7 +307,7 @@ const VIDEO_ACTIONS={
     const c=vdCfg();
     if((c.list||[]).some(v=>v.id===id)){toast('Already on the list');return}
     let item={id,title:id,ch:''};
-    try{const got=await vdLookup([id]);if(got[0])item=got[0]}catch(e){toast(vdErrText(e))}
+    try{const got=await vdLookup([id]);if(got[0])item=got[0]}catch(e){toast(c.key?vdErrText(e):'Added. With a YouTube key it would also show its name and length.')}
     state.settings.video={...vdCfg(),list:[...(c.list||[]),item]};
     save();render();
   },

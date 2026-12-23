@@ -21,6 +21,13 @@ const RlComic=(()=>{
     {id:'solenne',fly:'plume',at:[49,35],c:'#ffd23f'},
     {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0'},
     {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f'},
+    {id:'fern',fly:'leaf',at:[50,30],c:'#b6f03c'},
+    {id:'digby',fly:'rock',at:[53,29],c:'#ffc05a'},
+    {id:'chime',fly:'chime',at:[50,28],c:'#5fe0c8'},
+    {id:'wick',fly:'ember',at:[50,28],c:'#ffb52e'},
+    {id:'burl',fly:'chip',at:[51,25],c:'#ffe2ae'},
+    {id:'brakk',fly:'spray',at:[55,25],c:'#3fa8f0'},
+    {id:'lysa',fly:'glass',at:[48,24],c:'#ffb02e'},
     {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[50,22],c:'#9fdcff'}];
   const LIMIT=45e3;
@@ -71,7 +78,8 @@ const RlComic=(()=>{
   // what drifts through each scene: [colours, shape, size in vmin, drift across in vmax, drift down in vmax]
   const SHAPE={spark:'polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)',drop:'circle(42%)',shard:'polygon(50% 0,88% 60%,58% 100%,18% 70%)',feather:'polygon(0 50%,30% 22%,100% 44%,34% 74%)'};
   const FLY={ember:[['#ffd76a','#ff8a1f','#ff4d1a'],'shard',1,8,-34],spray:[['#fff','#bff6ff','#59dcd8'],'drop',1,6,-22],rock:[['#ffd08a','#ff8a2a','#ffb35c'],'shard',1.1,5,-26],moon:[['#fff','#d9c8ff','#a583ff'],'spark',2,4,-9],bolt:[['#fff','#9fe6ff','#ffe45c'],'spark',2.2,3,-7],
-    snow:[['#fff','#e6f8ff','#bfe9ff'],'drop',1.1,-12,36],plume:[['#fff1b0','#ffb52e','#ff7a2a'],'feather',2.2,10,-26],paper:[['#fffaf0','#f1e6cf','#e8604e'],'feather',2.4,34,10]};
+    snow:[['#fff','#e6f8ff','#bfe9ff'],'drop',1.1,-12,36],plume:[['#fff1b0','#ffb52e','#ff7a2a'],'feather',2.2,10,-26],leaf:[['#d9ff7a','#8fd63a','#fff6e0'],'feather',2,14,18],chime:[['#fff','#bff6ee','#3fd6b8'],'spark',2.2,3,-8],chip:[['#c98f4e','#8a5a2e','#f0d29a'],'shard',1.4,12,14],glass:[['#fff0b8','#ffb52e','#e07a10'],'shard',1.8,6,-16],
+    paper:[['#fffaf0','#f1e6cf','#e8604e'],'feather',2.4,34,10]};
   const fly=k=>{const[C,sh,w,x,y]=FLY[k],R=Math.random;return'<div class="cmx-fly">'+Array.from({length:26},(_,i)=>{const t=5+R()*5;return`<i style="--k:${C[i%3]};--shape:${SHAPE[sh]};--w:${(w*(.5+R())).toFixed(2)}vmin;--l:${(R()*110-5-x/2).toFixed()}%;--u:${(R()*110-5-y/2).toFixed()}%;--x:${(x*(.6+R()*.8)).toFixed(1)}vmax;--y:${(y*(.6+R()*.8)).toFixed(1)}vmax;--s:${(R()*6-3).toFixed(1)}vmax;--r:${Math.round(R()*500-250)}deg;--t:${t.toFixed(1)}s;--a:${(-R()*t).toFixed(1)}s"></i>`}).join('')+'</div>'};
   // cuts the picture to w by h pixels so that the scene's point comes near the middle: where that point ends up, and object-position, in %
   function frame(s,w,h){const W=Math.max(w,h*1.5),H=W/1.5,one=(at,all,room,to)=>{const spare=room-all;if(spare>-1)return[at,50];const off=Math.min(0,Math.max(spare,room*to-all*at/100));return[(off+all*at/100)/room*100,off/spare*100]},a=one(s.at[0],W,w,.5),b=one(s.at[1],H,h,.38);

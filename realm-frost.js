@@ -88,7 +88,7 @@ RL_MAZE.s6={n:'Glacier Vault',cost:6,lv:32,key:'key6',locked:'Ylva, Howling Ridg
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_HEARTH={sanna:[1004,-38],halla:[948,-40],bruni:[1010,-84]};   // where they stand in Hearthfrost
+const RL_HEARTH={sanna:[1013,-38],halla:[948,-40],bruni:[1010,-84]};   // where they stand in Hearthfrost
 RL_MAIN.push(
  {id:'halla',node:'s0',n:'Words That Fall',d:'In Frostfall every word freezes before anyone can hear it. The warden is held at Frostgate Pass. Keep warm in there: light the fire bowls.',rw:{xp:1300,gold:14000,gems:50},pick:'s1',scene:'halla'},
  {id:'sanna',talk:'sanna',at:'s2',xy:RL_HEARTH.sanna,n:'A Fire to Talk By',d:'Find Sanna in Hearthfrost. She keeps the one fire that people can still talk beside.',rw:{xp:800,gems:40,tomes:2},scene:'sanna'},

@@ -12,7 +12,7 @@
    Arena pages measure in metres (a champion is about 1.3 m tall) with x toward the enemy, y up and z to the side (his right).
    fxAt turns such a place, seen from a fighter's feet, into a spot on the screen, along the way the current attack runs (bhAim in
    realm-view.js); q.m is how many pixels a metre is there. */
-const FX_IMG={},fxLoad=(who,list)=>list.forEach(n=>{FX_IMG[who+'-'+n]='art/fx-'+who+'-'+n+'.webp';artImg(FX_IMG[who+'-'+n])});
+const FX_IMG={},fxLoad=(who,list)=>list.forEach(n=>{FX_IMG[who+'-'+n]='art/fx-'+who+'-'+n+'.webp';artSoon(FX_IMG[who+'-'+n])});
 const fxEase=u=>u*u*(3-2*u),fxBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),FX_FLAT=.46;
 const fxSpot=uid=>{const f=rlbPt(uid,'foot');return f&&{x:f.x,y:f.y,h:f.h,w:f.w,mid:f.y-f.h*.55,m:f.h/1.3,uid}};
 const fxAt=(q,d,x,y,z)=>({x:q.x+d*x*q.m*BH_F[0]+(z||0)*q.m*BH_R[0],y:q.y+d*x*q.m*BH_F[1]-y*q.m+(z||0)*q.m*BH_R[1]});
@@ -21,19 +21,39 @@ const fxMix=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});
 // ax/ay: which part of it sits on (x, y), wide: stretched sideways, k: which frame of a moving 3D picture (realm-fx3.js), 0..1
 function fxPic(c,n,x,y,h,{a=1,r=0,d=1,flip=false,flat=0,ax=.5,ay=.5,wide=1,k}={}){let im=n,F=null;if(typeof n==='string'){const b=FX3_AS[n]||n;if(FX3[b.split('#')[0]]){F=fx3Frame(b,k);im=F&&F.im}else im=artImg(FX_IMG[n])}if(!im||a<=0||h<=0)return;const w=h*wide*(F?F.w/F.h:(im.naturalWidth||im.width)/(im.naturalHeight||im.height));
   c.save();c.globalAlpha=Math.min(1,a);c.translate(x,y);if(flat)c.scale(1,flat);if(d<0)c.scale(-1,1);if(r)c.rotate(r);if(flip)c.scale(-1,1);F?c.drawImage(im,F.x,F.y,F.w,F.h,-w*ax,-h*ay,w,h):c.drawImage(im,-w*ax,-h*ay,w,h);c.restore()}
+/* What an effect draws on a canvas of its own goes to the graphics card for every picture (realm-arena3d.js), and most of that canvas is empty.
+   fxWatch notes which part is drawn on, as [x0, y0, x1, y1] in its points: c.fxBox. It follows the pen's place, turn and size by itself, since asking the canvas for them is slow. */
+function fxWatch(c){const x=c.getContext('2d');if(c.fxBox)return x;const B=c.fxBox=[1e9,1e9,-1e9,-1e9],own={};let T=[1,0,0,1,0,0],S=[],P=[1e9,1e9,-1e9,-1e9];
+  const to=(o,a,b)=>{const X=T[0]*a+T[2]*b+T[4],Y=T[1]*a+T[3]*b+T[5];if(X<o[0])o[0]=X;if(X>o[2])o[2]=X;if(Y<o[1])o[1]=Y;if(Y>o[3])o[3]=Y},rect=(o,a,b,w,h)=>{to(o,a,b);to(o,a+w,b);to(o,a,b+h);to(o,a+w,b+h)};
+  const all=()=>{B[0]=B[1]=0;B[2]=c.width;B[3]=c.height},size=()=>Math.max(Math.hypot(T[0],T[1]),Math.hypot(T[2],T[3]));
+  // add what was drawn, with room for a line's width and a blurred edge
+  const put=(o,line)=>{if(o[2]<o[0])return;if(x.filter&&x.filter!=='none')return all();const e=(line?x.lineWidth*size()*(x.lineJoin==='miter'?x.miterLimit/2:.75):0)+(x.shadowBlur?x.shadowBlur*2+Math.abs(x.shadowOffsetX)+Math.abs(x.shadowOffsetY):0)+1;
+    B[0]=Math.min(B[0],o[0]-e);B[1]=Math.min(B[1],o[1]-e);B[2]=Math.max(B[2],o[2]+e);B[3]=Math.max(B[3],o[3]+e)};
+  const on=(n,f)=>{const o=own[n]=x[n];x[n]=function(...a){f(...a);return o.apply(x,a)}},mul=(a,b,c1,d,e,f)=>{const t=T;T=[t[0]*a+t[2]*b,t[1]*a+t[3]*b,t[0]*c1+t[2]*d,t[1]*c1+t[3]*d,t[0]*e+t[2]*f+t[4],t[1]*e+t[3]*f+t[5]]};
+  on('save',()=>S.push(T));on('restore',()=>{if(S.length)T=S.pop()});on('translate',(a,b)=>mul(1,0,0,1,a,b));on('scale',(a,b)=>mul(a,0,0,b,0,0));on('rotate',a=>mul(Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0));on('transform',mul);
+  on('setTransform',(a,...b)=>{T=a&&typeof a==='object'?[a.a,a.b,a.c,a.d,a.e,a.f]:a===undefined?[1,0,0,1,0,0]:[a,...b]});on('resetTransform',()=>{T=[1,0,0,1,0,0]});
+  on('beginPath',()=>{P=[1e9,1e9,-1e9,-1e9]});on('moveTo',(a,b)=>to(P,a,b));on('lineTo',(a,b)=>to(P,a,b));on('quadraticCurveTo',(a,b,d,e)=>{to(P,a,b);to(P,d,e)});on('bezierCurveTo',(a,b,d,e,f,g)=>{to(P,a,b);to(P,d,e);to(P,f,g)});on('arcTo',(a,b,d,e)=>{to(P,a,b);to(P,d,e)});
+  on('arc',(a,b,r)=>rect(P,a-r,b-r,2*r,2*r));on('ellipse',(a,b,r,q)=>{const m=Math.max(r,q);rect(P,a-m,b-m,2*m,2*m)});on('rect',(a,b,w,h)=>rect(P,a,b,w,h));on('roundRect',(a,b,w,h)=>rect(P,a,b,w,h));
+  on('fill',p=>p&&typeof p==='object'?all():put(P));on('stroke',p=>p?all():put(P,1));
+  const box=(a,b,w,h,line)=>{const o=[1e9,1e9,-1e9,-1e9];rect(o,a,b,w,h);put(o,line)};
+  on('fillRect',(a,b,w,h)=>box(a,b,w,h));on('strokeRect',(a,b,w,h)=>box(a,b,w,h,1));on('fillText',all);on('strokeText',all);on('putImageData',all);
+  on('drawImage',(im,...a)=>a.length>4?box(...a.slice(4)):box(a[0],a[1],a.length>2?a[2]:im.width,a.length>2?a[3]:im.height));
+  // wiped as a whole, or made anew by a change of size: nothing is on it
+  const none=()=>{B[0]=B[1]=1e9;B[2]=B[3]=-1e9};on('clearRect',(a,b,w,h)=>{const o=[1e9,1e9,-1e9,-1e9];rect(o,a,b,w,h);if(o[0]<=0&&o[1]<=0&&o[2]>=c.width-1&&o[3]>=c.height-1)none()});
+  c.fxNew=()=>{T=[1,0,0,1,0,0];S=[];none()};return x}
 // the floor has its own canvas, behind the fighters, for cracks, rings and seals under their feet
 let fxFloorCv=null;const fxFloorOn=new Set();
 function fxFloor(){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return null;
   if(!fxFloorCv||fxFloorCv.parentNode!==cam){fxFloorCv=document.createElement('canvas');fxFloorCv.className='rlb-floorfx';bg.after(fxFloorCv)}
-  const W=Math.round(VFX.W),H=Math.round(VFX.H);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H}return fxFloorCv.getContext('2d')}
+  const W=Math.round(VFX.W),H=Math.round(VFX.H);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H;if(fxFloorCv.fxNew)fxFloorCv.fxNew()}return fxWatch(fxFloorCv)}
 // So has a blow from close by: when a champion stands between the viewer and his target, everything his attack draws lies behind him and
 // over the target, never on his own back or head. It goes by itself: fxClose(unit, target, place) before he runs in, fxClose(null) when he goes home
 let fxHitCv=null,fxNear=null;const fxHitOn=new Set();
 function fxClose(unit,tgt,at){fxNear=unit&&!unit.classList.contains('e')?{z:(+getComputedStyle(document.getElementById('rlu-'+tgt)||unit).zIndex||60)+1,at}:null;if(fxNear)fxHitCv&&(fxHitCv.fxAt=at,fxHitCv.style.zIndex=fxNear.z)}
 function fxHits(){const box=document.getElementById('rlb-units');if(!box)return null;let c=fxHitCv;
   if(!c||c.parentNode!==box){c=fxHitCv=document.createElement('canvas');c.className='rlb-hitfx';if(fxNear){c.fxAt=fxNear.at;c.style.zIndex=fxNear.z}box.append(c)}
-  const d=Math.min(1.5,window.devicePixelRatio||1),W=Math.round(VFX.W*d),H=Math.round(VFX.H*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H;c.style.width=VFX.W+'px';c.style.height=VFX.H+'px'}
-  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return x}
+  const d=Math.min(1.5,window.devicePixelRatio||1),W=Math.round(VFX.W*d),H=Math.round(VFX.H*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H;c.style.width=VFX.W+'px';c.style.height=VFX.H+'px';if(c.fxNew)c.fxNew()}
+  const x=fxWatch(c);x.setTransform(d,0,0,d,0,0);return x}
 // an effect that lives `life` seconds at 1x speed; draw(c, u, dt, t) gets its age from 0 to 1. floor: drawn behind the fighters
 function fxAdd(life,delay,draw,end,floor){const sp=vSp(),own=floor?fxFloor:fxNear?fxHits:null,on=floor?fxFloorOn:fxHitOn;let t=-(delay||0);
   const it={step(dt,c){t+=dt*sp;if(t<0)return;const u=Math.min(1,t/life);const k=own?own():c;if(k){k.save();draw(k,u,dt*sp,t);k.restore()}if(u>=1){this.done=true;on.delete(it);if(end)end()}}};
