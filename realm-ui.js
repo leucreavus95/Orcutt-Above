@@ -393,6 +393,7 @@ function rlQuestView(s,p){
 function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
   const R=rlUI();const B=rlBattle(allyDefs,waves,opt);
   R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b.asked0={...p.math};   // the questions so far, so the end knows how many this fight asked (rlFought)
   fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
 }
 function rlBattleShell(s,p){const R=rlUI(),b=R.b;
@@ -506,20 +507,22 @@ function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.do
   const fb=document.querySelector('.rlb-mh .rl-kicker');fb.className='rlb-verdict '+(ok?'good':'bad');const pw=rlAnswer(b.B,b.B.find(b.actor),ok);fb.textContent=ok?`Right! +${Math.round((pw-1)*100)}% power`:`${i==null?'Out of time':'Wrong'}: ${Math.round(RL_QA.weak*100)}% power`;
   // a miss stays up long enough to see the right answer
   setTimeout(()=>m.go(pw,i==null?null:ok),ok?900:2400);}
+// the questions of this fight. Without questions (the teacher turned them off) a fight played by hand counts as all right
+function rlFought(p,b){const a=b.asked0||p.math;return rlCfg().mathSkills?{ok:p.math.ok-a.ok,tot:p.math.tot-a.tot}:{ok:b.auto?0:99,tot:0}}
 function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.friend)b.res={won,items:[],xp:{},ups:{}};   // a friendly battle (realm-mate.js) changes nothing
   else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
-  else{const res=rlFinish(p,{...b.ctx,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}}
+  else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
   try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';
 }
-function rlbResult(b){const r=b.res,help=!r.won&&r.arenaD==null&&typeof rlLossHTML==='function'?rlLossHTML(P_(),b):'';const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
+function rlbResult(b){const r=b.res,help=!r.won&&typeof rlLossHTML==='function'?rlLossHTML(P_(),b):'',craft=help&&b.piece&&!b.tips.length;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
   return`<div class="rlb-res"><h2 class="${r.won?'good':'bad'}">${r.won?'Victory':'Defeat'}</h2>${r.arenaD!=null?`<p class="big num ${r.arenaD>=0?'good':'bad'}">${r.arenaD>=0?'+':''}${r.arenaD}</p><p class="muted">Rating now ${r.rating}</p>`:''}
-   ${b.ctx.friend?`<p class="muted">A friendly battle with ${esc(b.ctx.friend)}. Nothing is won or lost.</p>`:r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}${help?'':'Upgrade gear, level up your champions, and try again.'}</p>${help}`}
+   ${b.ctx.friend?`<p class="muted">A friendly battle with ${esc(b.ctx.friend)}. Nothing is won or lost.</p>`:r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>${help}`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}${help?'':'Upgrade gear, level up your champions, and try again.'}</p>${help}`}
    ${Object.keys(r.xp).length?`<div class="row" style="justify-content:center">${Object.keys(r.xp).map(id=>`<span class="pill">${esc(crName(id,(P_()&&P_().heroes[id]||{}).lv))} +${r.xp[id]} XP${r.ups[id]?` <b class="good">Level up!</b>`:''}</span>`).join('')}</div>`:''}${crEvoBlock(r)}
-   <div class="row" style="justify-content:center">${help?`<button class="btn pri" data-a="rlLossMake">${rlCanCraft(P_(),b.piece.r,b.piece.s)?'Go to workbench':'Make it'}</button>`:''}<button class="btn${help?'':' pri'}" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
+   <div class="row" style="justify-content:center">${craft?`<button class="btn pri" data-a="rlLossMake">${rlCanCraft(P_(),b.piece.r,b.piece.s)?'Go to workbench':'Make it'}</button>`:''}<button class="btn${craft?'':' pri'}" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
 
 /* ---------- actions ---------- */
 const P_=()=>RLS.cache[ui.sId];
