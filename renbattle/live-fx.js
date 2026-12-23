@@ -15,6 +15,21 @@ export const PLANE=new THREE.PlaneGeometry(1,1),FLOOR=new THREE.PlaneGeometry(1,
 export const onFloor=m=>{m.transparent=false;m.depthTest=m.depthWrite=false;m.userData.floor=true;if(m.blending===THREE.NormalBlending){m.blending=THREE.CustomBlending;m.blendSrc=THREE.SrcAlphaFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor}return m};
 const GLOW=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]),STAR=dot([[0,'rgba(255,250,255,1)'],[.3,'rgba(196,170,255,.85)'],[1,'rgba(110,70,230,0)']]);
 
+/* a piece of the caster's own model, so what he throws is made of the very same painted stuff, on every stage. It is cut once from the model
+   as it rests: every triangle whose corners `keep` likes (the place as seen from the bone, and how much the corner belongs to that bone).
+   The piece is centered and `size` across at its longest; dir: this way (seen from the bone) becomes up */
+const CUTS=new WeakMap();
+export function ownPiece(root,bone,name,dir,size,keep){let sk=null;root.traverse(o=>{if(!sk&&o.isSkinnedMesh&&o.skeleton.bones.some(b=>b.name===bone))sk=o});if(!sk)return null;
+  const src=sk.geometry,all=CUTS.get(src)||{};CUTS.set(src,all);if(!all[name]){const bi=sk.skeleton.bones.findIndex(b=>b.name===bone),m=sk.skeleton.boneInverses[bi].clone().multiply(sk.bindMatrix),q=new THREE.Quaternion().setFromUnitVectors(V(...dir).normalize(),V(0,1,0)),
+      at=src.attributes,P=[],N=[],U=[],p=[V(),V(),V()],n=V(),nm=new THREE.Matrix3().getNormalMatrix(m),part=i=>{let w=0;for(let k=0;k<4;k++)if(at.skinIndex.getComponent(i,k)===bi)w+=at.skinWeight.getComponent(i,k);return w},ix=src.index,cnt=ix?ix.count:at.position.count;
+    for(let t=0;t<cnt;t+=3){const I=[0,1,2].map(k=>ix?ix.getX(t+k):t+k);if(!I.every((i,k)=>keep(p[k].fromBufferAttribute(at.position,i).applyMatrix4(m),part(i))))continue;
+      I.forEach((i,k)=>{const c=p[k].clone().applyQuaternion(q);P.push(c.x,c.y,c.z);n.fromBufferAttribute(at.normal,i).applyMatrix3(nm).normalize().applyQuaternion(q);N.push(n.x,n.y,n.z);U.push(at.uv.getX(i),at.uv.getY(i))})}
+    if(!P.length)return null;
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+    g.center();g.computeBoundingBox();const z=g.boundingBox.getSize(V());g.scale(...Array(3).fill(size/Math.max(z.x,z.y,z.z)));g.computeBoundingBox();const M=[].concat(sk.material)[0];
+    all[name]={g,m:new THREE.MeshStandardMaterial({map:M.map,color:M.color,roughness:.9,metalness:0,side:THREE.DoubleSide})}}
+  const{g,m}=all[name],o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;return o}
+
 const mods={},asked={},casts=new Set();
 // get a champion's effects on the way, long before they are needed
 export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
@@ -41,7 +56,7 @@ export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
   // the middle of those he strikes: x how far away their row is, z halfway between the outermost two. One enemy left is his own middle
   const zs=FOES.map(q=>q.at(0).z);
   let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);
-  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,ROWZ:zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,add,bone,hand,tipDir,stage:F.stage,
+  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,ROWZ:zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,add,bone,hand,tipDir,stage:F.stage,own:(...a)=>ownPiece(api.root,...a),grip:G,
     later:(t,f)=>add(new THREE.Object3D(),q=>q.t<t||(f(),false)),TG:()=>FOES[0]||MATES[0],
     // which way someone is from where he stands now
     way(Q){const p=F.see.p,[x,z]=X(p.x,p.z);return Q.at(0).setY(0).sub(V(x,0,z)).normalize()},
