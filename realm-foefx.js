@@ -286,6 +286,31 @@ async function levRise(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)
   for(let t=.7;t<1.5;t+=.07)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:a.x+vR(-.35,.35)*m,y:a.y-vR(.6,1.6)*m},vR(.06,.12)*m,{vx:vR(-.4,.4)*m,vy:0,m,g:7,life:.8,floor:a.y}));
   await bossMaelstrom(u,T,bossGroup(T));return true}
 
+/* ---------- Frostfang the Snowbound ---------- */
+const FNG='#bfe6ff',fngSnow=(p,m,n,o)=>{for(let i=0;i<n;i++)foePuff({x:p.x+vR(-.5,.5)*m,y:p.y+vR(-.25,.1)*m},vR(.35,.7)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.6)*m,life:vR(.5,.85),col:'#dff2ff',pale:.8,add:false,a:.6,...o})};
+// Ice Claw: he runs in and rakes his right hand across; the cuts freeze and burst
+async function fngClaw(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.25,own:true,lead:.62,early:.05,after:.98});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7);
+  foeTrail(u.uid,d,m,.2,FNG,{w:.2,lines:3,keep:.24});foeClaws(p,1.15*m,{flip:d,col:'#e6f8ff',n:4});fx3('blast-frost',p,.95*m,{life:.8,a:.95});arloShards(p,14,m,.15);fxRing(q,1.4,.4,FNG,m);RlFig3d.knock(q.uid);rlbShake(true);
+  fxLater(.12,()=>{for(let i=0;i<4;i++)arloIce({x:q.x+(i-1.5)*.24*m,y:q.y+(i%2?.06:-.08)*m},vR(.4,.62)*m,m,{delay:i*.03,hold:.45,tilt:(i-1.5)*.22,floor:i%2===0,flip:i%2>0})});R.home();await rlbDelay(110);return true}
+// Frost Breath: he fills his chest, leans in and breathes over the whole team at once. While he burns, he only coughs up a little steam
+async function fngBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=1;if(!T.length||!a)return false;const m=a.m;RlFig3d.move(u.uid,1,lead);const mouth=()=>fxHand(u.uid,d,true);
+  for(let t=.3;t<lead-.12;t+=.05)fxLater(t,()=>{const p=mouth();if(!p)return;const w=vR(0,6.283),r=vR(.4,.7)*m;foePuff({x:p.x+Math.cos(w)*r,y:p.y+Math.sin(w)*r},.13*m,{vx:-Math.cos(w)*r*3,vy:-Math.sin(w)*r*3,life:.28,col:FNG})});
+  await rlbDelay(lead*1000);
+  if(e.cough){for(let i=0;i<3;i++)fxLater(i*.3,()=>{const p=mouth();if(!p)return;rlbShake(false);for(let j=0;j<7;j++)foePuff({x:p.x+vR(-.1,.1)*m,y:p.y+vR(-.06,.06)*m},vR(.2,.4)*m,{vx:BH_F[0]*vR(.3,1.4)*m+vR(-.3,.3)*m,vy:BH_F[1]*vR(.3,1.4)*m-vR(.1,.5)*m,life:vR(.45,.8),col:j%3?'#d8d4d0':'#ffb070',pale:.6,add:false,a:.6})});
+    await rlbDelay(760);T.forEach(q=>vfxPuff(fxBody(q),6,q.m));await rlbDelay(60);return true}
+  rlbShake(false);const K=[.8,.35,.08].map(w=>fxTone('#7cc4f2',w));let owed=0,n=0;
+  fxAdd(.92,0,(c0,u0,dt)=>{owed+=dt*Math.min(200,90+T.length*30);const p=mouth();if(!p)return;while(owed>1){owed--;const q=T[n++%T.length],b={x:q.x+vR(-.5,.5)*q.m,y:q.y-vR(.05,1)*q.m},o={x:p.x+vR(-.04,.04)*m,y:p.y+vR(-.03,.03)*m},s=vR(.75,1.2)*q.m,h=vR(.42,.58),ice=n%3===0,tn=vR(-.6,.6);
+    fxAdd(h,0,(c,k)=>{const x=fxMix(o,b,1-Math.pow(1-k,1.4)),z=s*(.24+k),al=Math.min(1,k*8)*Math.pow(1-k,.55);if(ice){fx3Draw(c,'blast-frost',.1+k*.62,x,z*.62,{a:al*1.1,r:tn});return}fxPic(c,FX_DOT[K[1]],x.x,x.y,z,{a:al*.8});if(k<.7){c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[K[0]],x.x,x.y,z*.7,{a:al*.55*(1-k/.7)})}})}});
+  // splinters of ice fly along in it
+  for(let t=.05;t<.8;t+=.05)fxLater(t,()=>{const p=mouth(),q=rlRand(T);if(!p)return;const b={x:q.x+vR(-.4,.4)*q.m,y:q.y-vR(.1,.9)*q.m},k0=rlRand(ARLO_SHARD),r=vR(0,6),s=vR(.1,.2)*q.m;fxAdd(.36,0,(c,k)=>{const x=fxMix(p,b,k);fxPic(c,k0,x.x,x.y,s,{r:r+k*7,a:Math.min(1,k*8)*Math.min(1,(1-k)*5)})})});
+  await rlbDelay(520);T.forEach(q=>frostHit(q,true));rlbShake(true);await rlbDelay(80);return true}
+// Avalanche: both fists hit the ground, it cracks toward the team, and the ice closes over them
+async function fngAvalanche(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)return false;const m=a.m,g=bossGroup(T);RlFig3d.move(u.uid,2,1);await rlbDelay(1000);
+  const p={x:a.x+BH_F[0]*.5*m,y:a.y+BH_F[1]*.5*m};rlbShake(true);fxWave('frost',p,2.3*m/g.m,g.m,{life:.6});for(const s of[-1,1])fngSnow({x:p.x+s*.45*m,y:p.y},m,7);arloShards(p,16,m,.17);fx3('blast-frost',{x:p.x,y:p.y-.2*m},1.1*m,{life:.9});
+  // a row of ice runs along the ground from his fists to them
+  for(let i=1;i<=7;i++)fxLater(i*.045,()=>{const k=i/8,x=fxMix(p,g,k);for(const s of[-1,1])arloIce({x:x.x+s*vR(.1,.35+.5*k)*g.m,y:x.y+vR(-.08,.08)*g.m},vR(.45,.75)*(m+(g.m-m)*k),g.m,{hold:.5,tilt:s*vR(.1,.35),floor:true,flip:s>0});fngSnow(x,g.m*.8,1)});
+  await rlbDelay(300);await bossJaw(u,T,g);return true}
+
 async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
@@ -293,5 +318,5 @@ async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slim
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
-  'm:leviathan':[levBite,levDive,levRise],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
+  'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
   'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,papShuffle,foeCata]});RL_ARENA['m:treant'][2]=foeCata;

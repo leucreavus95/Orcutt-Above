@@ -124,7 +124,7 @@ const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','curren
   crab:['bite','breaker','breaker-back','breaker-crash','breaker-crash-back','crown','dome','puddle','scallop','swell','bead'],
   phx:['sol-sun','sol-bird','sol-ring','sol-arrow','sol-plume'],
   glass:['glass-spear','glass-bit','glass-prism','glass-pane','glass-light'],
-  'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:wolf':['halo-gold'],'m:crab':['dome','bead','crown'],'m:leviathan':['splash','drop','ring'],
+  'm:':['puff-earth','crack-cold','rock'],'m:fire':['crack'],'m:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:wolf':['halo-gold'],'m:crab':['dome','bead','crown'],'m:leviathan':['splash','drop','ring'],'m:frostfang':['blast-frost','wave-frost','ice','ice2','shard-ice'],
   // the pictures of each element (fxKind in realm-elemfx.js)
   'k:*':['aura-target','guard','wave-dust','puff-snow','shard-ice'],'k:fire':['wave-fire','aura-fire','blast-fire','flame','fireball'],'k:water':['ring','splash','drop','aura-water'],'k:frost':['wave-frost','aura-frost','blast-frost','ice','ice2'],
   'k:volt':['wave-volt','aura-volt'],'k:sound':['wave-sound','aura-sound','halo'],'k:gust':['wave-gust','aura-gust'],'k:gold':['wave-gold','aura-gold'],'k:dusk':['wave-dusk','aura-dusk'],'k:dust':['wave-dust','aura-dust'],

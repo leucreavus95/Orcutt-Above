@@ -22,7 +22,7 @@ const RL_MAT={
 };
 const RL_BOSSMAT={g:'Elder heartwood',e:'Colossus ember',t:'Leviathan scale',l:'Gilded feather',d:'Wraith ink',s:'Everfrost fang',a:'Unwritten page'};
 for(const r in RL_REG)RL_MAT['core_'+r]={t:'core',reg:r,n:RL_BOSSMAT[r],c:RL_SETS[rlRegSet(r)].c};
-const RL_PART={wolf:'hide',owl:'hide',drake:'hide',leviathan:'hide',crab:'hide',golem:'stone',treant:'stone',slime:'goo',inkling:'goo',wisp:'dust',specter:'dust',imp:'dust',papergolem:'stone'};
+const RL_PART={wolf:'hide',owl:'hide',drake:'hide',leviathan:'hide',frostfang:'hide',crab:'hide',golem:'stone',treant:'stone',slime:'goo',inkling:'goo',wisp:'dust',specter:'dust',imp:'dust',papergolem:'stone'};
 // the part a region's hard pieces (weapon, helm, chest) and soft pieces take, from monsters that live there
 const RL_REGPART={g:['stone','goo'],e:['hide','dust'],t:['hide','dust'],l:['hide','dust'],d:['dust','goo'],s:['hide','dust'],a:['stone','dust']};
 const RL_BAG=100;
@@ -102,7 +102,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612230152').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612230206').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
