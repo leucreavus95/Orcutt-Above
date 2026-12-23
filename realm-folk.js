@@ -5,12 +5,12 @@
    They stand and breathe, and turn to a student who comes close.
    The ones of realm-walkers.js and realm-helpers.js also walk and run:
    of(group).speed says how fast. fixed: they don't turn to the student. emo: a makeEmoter for their gestures,
-   or anything with before() and step() that moves the bones after the clip. live: from how near they move at all (45 m).
+   or anything with before() and step() that moves the bones after the clip. live: from how near they move at all (45 m); whoever walks always does, or they would slide.
    makeFolk().person(look) gives a group to put anywhere.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {lightBody} from './realm-crowd.js?v=202612230707';
-import {gaitTo,gaitRate} from './student-gait.js?v=202612230707';
+import {lightBody} from './realm-crowd.js?v=202612230726';
+import {gaitTo,gaitRate} from './student-gait.js?v=202612230726';
 const TALL=1.65,CLOSE=16,SEEN=80,TURN=5.5,at=new THREE.Vector3(),turnQ=new THREE.Quaternion(),ahead=new THREE.Vector3();
 const cloth=new THREE.MeshLambertMaterial({vertexColors:true}),shade=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 const shadeG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
@@ -42,5 +42,5 @@ export function makeFolk({scene}){
     /* 1.28 keeps a standing foot on its spot at a stroll */const gait=o.speed>2.4?'run':o.speed>.12?'walk':'idle';if(o.cur!==o.acts[gait])o.cur=gaitTo(o.cur,o.acts[gait],.25);o.cur.timeScale=gait==='walk'?gaitRate('walk',o.speed*1.28):gaitRate(gait,o.speed);
     let want=0;if(gait==='idle'&&!o.fixed&&d<TURN&&d>.3){o.g.getWorldQuaternion(turnQ);ahead.set(0,0,1).applyQuaternion(turnQ);want=Math.atan2(dx,dz)-Math.atan2(ahead.x,ahead.z)}
     const w=Math.atan2(Math.sin(want-o.yaw),Math.cos(want-o.yaw));o.yaw+=w*Math.min(1,dt*4);o.turn.rotation.y=o.yaw;
-    if(d<(o.live||45)){if(o.emo)o.emo.before();o.mx.update(dt);if(o.emo)o.emo.step(dt,o.speed>.8)}}}
+    if(d<(o.live||45)||o.speed>.05){if(o.emo)o.emo.before();o.mx.update(dt);if(o.emo)o.emo.step(dt,o.speed>.8)}}}
   return{person,step,all,of}}

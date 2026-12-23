@@ -6,14 +6,15 @@
    longer for them to break [...] Travelers too").
    Three of every village walk out, one for wood, one for ore, one for
    plants, work with the student's own moves (kit of realm-gather.js),
-   and carry what they got to the trading stand. Two travelers walk the
+   and carry what they got to the trading stand. The goods drop at the stump,
+   and they pick them up and hold them in front of them with both hands (Albert, 11:12 PM). Two travelers walk the
    roads near the student with a sack on their back.
    Every student sees their own: nothing is saved, and nobody gets goods.
    Only the land the student is in is awake. Someone too far away to be
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {nameTag} from './realm-crowd.js?v=202612230707';
+import {nameTag} from './realm-crowd.js?v=202612230726';
 const CELL=1.5,SLOWER=5,LAND=170,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],SHY=9;     // how far from the village they work; they leave alone what is this close to the student when they choose
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-woodpile',s:.3},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
@@ -32,9 +33,9 @@ export function makeWorkers(A){
     const push=(f,k)=>{let i=heap.length;heap.push([f,k]);while(i){const p=i-1>>1;if(heap[p][0]<=f)break;heap[i]=heap[p];i=p}heap[i]=[f,k]},pop=()=>{const r=heap[0],l=heap.pop();if(heap.length){let i=0;for(;;){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=l[0])break;heap[i]=heap[c];i=c}heap[i]=l}return r};
     const s=key(I(from[0]),I(from[1])),gx=to[0],gz=to[1];cost.set(s,0);push(0,s);let n=0,end=null;
     while(heap.length&&n<9000){const[,k]=pop();if(shut.has(k))continue;shut.add(k);const i=k/4096|0,j=k%4096,x=X(i),z=X(j);if(Math.hypot(x-gx,z-gz)<=near){end=k;break}
-      if(++n%14===0)yield;
+      if(++n%9===0)yield;
       for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!(a||b))continue;const q=key(i+a,j+b);if(shut.has(q))continue;let w=ok.get(q);if(w===undefined){const u=X(i+a),v=X(j+b);w=!A.free(u,v,.55)||A.away(u,v)?0:A.roadDist(u,v)<1.5?1:1.35;ok.set(q,w)}if(!w)continue;
-        const c=cost.get(k)+Math.hypot(a,b)*w;if(c<(cost.get(q)??1e9)){cost.set(q,c);back.set(q,k);push(c+Math.hypot(X(i+a)-gx,X(j+b)-gz)/CELL,q)}}}
+        const c=cost.get(k)+Math.hypot(a,b)*w;if(c<(cost.get(q)??1e9)&&A.free(x+a*CELL/2,z+b*CELL/2,.45)){cost.set(q,c);back.set(q,k);push(c+Math.hypot(X(i+a)-gx,X(j+b)-gz)/CELL,q)}}}
     if(end==null)return null;const raw=[];for(let k=end;k!==s&&k!=null;k=back.get(k))raw.unshift([X(k/4096|0),X(k%4096)]);if(near<1.2)raw.push(to);raw.unshift(from);yield;
     // pulled straight, but it stays on the road where it was on one
     const line=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.ceil(d/.5);for(let i=1;i<m;i++){const x=a[0]+(b[0]-a[0])*i/m,z=a[1]+(b[1]-a[1])*i/m;if(!A.free(x,z,.5)||A.away(x,z))return false}return true},out=[from];
@@ -48,24 +49,30 @@ export function makeWorkers(A){
     for(let n=0;n<12;n++){let d=rnd(0,.9)*len;for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(d>l){d-=l;continue}const x=p[i-1][0]+(p[i][0]-p[i-1][0])*d/(l||1),z=p[i-1][1]+(p[i][1]-p[i-1][1])*d/(l||1);if(seen(x,z)&&!on.fresh||Math.hypot(x-me.x,z-me.z)<6)break;w.x=x;w.z=z;w.leg=i;w.rot=Math.atan2(p[i][0]-x,p[i][1]-z);return}}}
 
   /* ---------- what they carry ---------- */
-  // on the back, held by the middle of the spine, or on the ground at the stand
+  // in front, between both hands; on a traveler's back; or on the ground
   const mats={};
   function goods(kind){const g=new THREE.Group(),L=LOAD[kind];A.prop(L.file,m=>{if(!m)return;const q=new THREE.Mesh(A.partOf(m),mats[L.file]||(mats[L.file]=new THREE.MeshLambertMaterial({map:m.map,vertexColors:!m.map}))),b=q.geometry.boundingBox||(q.geometry.computeBoundingBox(),q.geometry.boundingBox);q.castShadow=true;q.scale.setScalar(L.s);
       q.position.set(-(b.min.x+b.max.x)/2,-(b.min.y+b.max.y)/2,-(b.min.z+b.max.z)/2).multiplyScalar(L.s);if(b.max.x-b.min.x<b.max.z-b.min.z){const t=q.position.x;q.rotation.y=Math.PI/2;q.position.x=q.position.z;q.position.z=-t}
-      g.userData.deep=Math.min(b.max.x-b.min.x,b.max.z-b.min.z)*L.s;g.userData.tall=(b.max.y-b.min.y)*L.s;g.add(q)});return g}
+      g.userData.deep=Math.min(b.max.x-b.min.x,b.max.z-b.min.z)*L.s;g.userData.tall=(b.max.y-b.min.y)*L.s;g.userData.wide=Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*L.s;g.add(q)});return g}
   // (materials of their own: the camera doesn't see through what somebody carries)
   const drop=w=>{if(w.pack){w.pack.removeFromParent();w.pack=null}};
   // the load moves with the chest, a hand's width behind it
   const mid=new THREE.Vector3(),q0=new THREE.Quaternion();
   function onBack(w){const b=w.R&&w.R.bones.Spine02;if(!w.pack||!b)return;if(w.pack.parent!==A.scene)A.scene.add(w.pack);w.pack.visible=w.g.visible&&w.o.turn.visible;b.getWorldPosition(mid);const d=.13+(w.pack.userData.deep||.3)/2,a=w.rot+w.o.yaw;
     w.pack.position.set(mid.x-Math.sin(a)*d,mid.y+.02,mid.z-Math.cos(a)*d);w.o.turn.getWorldQuaternion(q0);w.pack.quaternion.copy(q0)}
-  function put(w){const T=w.town,s=w.pile;if(!w.pack||!s)return;const g=w.pack;w.pack=null;g.rotation.set(0,s.yaw+rnd(-.25,.25),0);g.visible=true;const n=T.piles.length%3,u=(n-1)*.0;g.position.set(s.x+u,A.ground(s.x,s.z)+(g.userData.tall||.4)/2-.02,s.z);A.scene.add(g);
+  // in front of the chest, or on its way between there and the ground (w.low: the place on the ground, w.up: 0 on the ground, 1 carried). The hands go where it is
+  const spot=new THREE.Vector3(),flat=(g,x,z)=>A.ground(x,z)+(g.userData.tall||.4)/2-.02;
+  function inFront(w,dt){const g=w.pack,b=w.R&&w.R.bones.Spine02;w.grip+=((g&&w.up>-1?1:0)-w.grip)*Math.min(1,dt*10);if(g&&b){if(g.parent!==A.scene)A.scene.add(g);g.visible=w.g.visible&&w.o.turn.visible;const a=w.rot+w.o.yaw,U=g.userData,d=.2+(U.deep||.3)/2,k=ease(Math.max(0,Math.min(1,w.up)));
+      b.getWorldPosition(mid);g.position.set(mid.x+Math.sin(a)*d,mid.y-.1,mid.z+Math.cos(a)*d);if(k<1&&w.low){spot.set(w.low[0],flat(g,w.low[0],w.low[1])+(w.air||0),w.low[1]);g.position.lerpVectors(spot,g.position.clone(),k)}g.rotation.set(0,a,0);
+      const h=Math.min(.34,(U.wide||.5)/2+.015),y=g.position.y-(U.tall||.4)*.12,c=Math.cos(a),s=Math.sin(a),at=x=>w.o.turn.worldToLocal(new THREE.Vector3(g.position.x+c*x,y,g.position.z-s*x)).divideScalar(kit.TALL);w.hands={arms:true,left:at(h),right:at(-h)}}
+    if(w.grip>.02&&w.hands)w.R.pose(w.hands,w.grip)}
+  function put(w){const T=w.town,s=w.pile;if(!w.pack||!s)return;const g=w.pack;w.pack=null;g.rotation.set(0,w.rot+(w.o?w.o.yaw:0),0);g.visible=true;g.position.set(s.x,flat(g,s.x,s.z),s.z);A.scene.add(g);
     const old=T.piles.find(q=>q.slot===s.slot);if(old){old.g.removeFromParent();T.piles.splice(T.piles.indexOf(old),1)}T.piles.push({g,slot:s.slot,t:0})}
 
   /* ---------- bodies ---------- */
-  function body(w){if(w.g)return;w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=11;w.o.live=LIVE;w.g.scale.setScalar(1);w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;A.scene.add(w.g);w.w=0;
+  function body(w){if(w.g)return;w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=11;w.o.live=LIVE;w.g.scale.setScalar(1);w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;A.scene.add(w.g);w.w=0;w.grip=0;
     // the working moves go over the clip, like the student's
-    w.o.emo={before(){if(!w.R)w.R=kit.rig(w.o.turn,kit.TALL);w.R.before()},step(dt){const r=w.R;r.after();w.w+=((w.move?1:0)-w.w)*Math.min(1,dt*9);if(w.move)w.last=w.move;if(w.w>.02&&w.last)r.pose(w.last.s,w.w,w.last.tool&&tool(w),w.last.give||0);if(w.tool)w.tool.visible=!!(w.last&&w.last.tool&&w.w>.4&&w.g.visible);onBack(w)}}}
+    w.o.emo={before(){if(!w.R)w.R=kit.rig(w.o.turn,kit.TALL);w.R.before()},step(dt){const r=w.R;r.after();w.w+=((w.move?1:0)-w.w)*Math.min(1,dt*9);if(w.move)w.last=w.move;if(w.w>.02&&w.last)r.pose(w.last.s,w.w,w.last.tool&&tool(w),w.last.give||0);if(w.tool)w.tool.visible=!!(w.last&&w.last.tool&&w.w>.4&&w.g.visible);if(w.job==='road')onBack(w);else inFront(w,dt)}}}
   function tool(w){if(!w.tool){w.tool=kit.tools[w.job].clone();A.scene.add(w.tool)}return w.tool}
   function bare(w){if(w.g)A.scene.remove(w.g);if(w.tool)A.scene.remove(w.tool);if(w.pack)w.pack.removeFromParent();if(w.solid)A.dropSolid(w.solid);if(w.tag)hush(w);Object.assign(w,{g:null,o:null,R:null,tool:null,solid:null,move:null,last:null})}
   const hush=w=>{w.tag.removeFromParent();w.tag.material.map.dispose();w.tag.material.dispose();w.tag=null};
@@ -89,12 +96,17 @@ export function makeWorkers(A){
     else{const[p,give]=kit.swing(t.job,w.s,w.sp.stop);w.move={s:kit.pose(t,p),tool:true,give};const n=Math.floor((w.s-kit.WIND-kit.DROP)/kit.LOOP)+1;
       if(n>w.n){w.n=n;if(far(w,me)<40)kit.chips(w.sp.point?w.sp.point.clone():new THREE.Vector3(t.x,t.y+1,t.z),kit.bit(t),4,2);if(n>=t.max*SLOWER)done(w)}}}
   function quit(w){const b=w.thing&&kit.plants.get(w.thing.id);if(b)b.tug=0;w.move=null;w.thing=w.W=w.todo=null;w.st='home';w.wait=rnd(1,2);if(w.solid){A.dropSolid(w.solid);w.solid=null}}
-  function done(w){const t=w.thing,near=far(w,me)<70;if(w.todo){for(const _ of w.todo);w.todo=null}kit.take(t,w.W,w,near);const b=kit.plants.get(t.id);if(b)b.tug=0;w.move=null;w.thing=w.W=null;if(w.solid){A.dropSolid(w.solid);w.solid=null}w.st='load';w.t=t.job==='chop'?-3.4:-1.2}
+  function done(w){const t=w.thing,near=far(w,me)<70;if(w.todo){for(const _ of w.todo);w.todo=null}kit.take(t,w.W,w,near);const b=kit.plants.get(t.id);if(b)b.tug=0;w.move=null;w.thing=w.W=null;if(w.solid){A.dropSolid(w.solid);w.solid=null}w.st='load';w.t=t.job==='chop'?-3.2:-1.4;w.up=1;w.low=null;w.air=0;w.half=false;
+    // the goods drop on the ground at the stump, right in front of whoever cut it down; next to a bush, since that stays, and next to the rubble of a rock
+    if(w.g&&w.o.ready){const a=w.rot+({pick:1.25,mine:.95}[t.job]||0),d=.68;w.low=[w.x+Math.sin(a)*d,w.z+Math.cos(a)*d];w.up=-2;w.air=.75;w.fall=0;w.pack=goods(w.job)}}
   // bending down for the load, and to put it down again
-  function bend(w,dt,half){w.t+=dt;if(w.t<0)return false;const k=Math.min(1,w.t/1.7);w.move=k<.85?{s:kit.reach(2,{berry:[-.09,.24,.26],left:false})}:null;if(w.t>.75&&!w.half){w.half=true;half()}if(w.t>2.1){w.half=false;w.move=null;return true}return false}
+  function bend(w,dt,up){if(w.air>0){w.fall+=9*dt;w.air=Math.max(0,w.air-w.fall*dt);if(!w.air&&w.fall>1.6){w.air=.001;w.fall*=-.28}}else if(w.fall<0)w.fall=0;
+    w.t+=dt;if(w.t<0)return false;w.air=0;const T=w.t;w.move=T<1.15?{s:kit.reach(2,{berry:[-.09,.24,.26],left:false})}:null;
+    if(up){if(T>.45&&w.up<-1)w.up=0;if(T>.8)w.up=Math.min(1,w.up+dt/.7)}else{w.up=Math.max(0,1-Math.max(0,T-.15)/.7)}
+    if(!up&&T>1.05&&w.pack)put(w);if(T>1.9){w.move=null;return true}return false}
   function home(w){const T=w.town,s=A.stands().find(s=>s.node===T.id);let to=[T.x,T.z],near=5;w.pile=null;
-    if(s){const i=JOBS.indexOf(w.job),c=Math.cos(s.yaw),n=Math.sin(s.yaw);let best=null;for(const u of[[-1.85,1.85,2.5],[1.85,-1.85,-2.5],[2.5,-2.5,1.85]][i])for(const v of[.2,.75,-.4]){const x=s.x+c*u+n*v,z=s.z-n*u+c*v,e=1.05,X=x+n*e,Z=z+c*e;if(!best&&A.free(x,z,.3)&&A.free(X,Z,.45)&&!T.piles.some(p=>p.slot!==w.job&&Math.hypot(p.g.position.x-x,p.g.position.z-z)<.75))best={x,z,X,Z,yaw:s.yaw,slot:w.job}}
-      if(best){w.pile=best;to=[best.X,best.Z];near=1.1}}
+    if(s){const i=JOBS.indexOf(w.job),c=Math.cos(s.yaw),n=Math.sin(s.yaw);let best=null;for(const u of[[-1.85,1.85,2.5],[1.85,-1.85,-2.5],[2.5,-2.5,1.85]][i])for(const v of[.2,.75,-.4]){const x=s.x+c*u+n*v,z=s.z-n*u+c*v,e=.72,X=x+n*e,Z=z+c*e;if(!best&&A.free(x,z,.3)&&A.free(X,Z,.45)&&!T.piles.some(p=>p.slot!==w.job&&Math.hypot(p.g.position.x-x,p.g.position.z-z)<.75))best={x,z,X,Z,yaw:s.yaw,slot:w.job}}
+      if(best){w.pile=best;to=[best.X,best.Z];near=1.1;w.low=[best.x,best.z]}}
     go(w,to,near,p=>{if(!p){w.fail=(w.fail||0)+1;w.st='home';w.wait=2;if(w.fail>3&&!seen(w.x,w.z)){w.fail=0;drop(w);w.x=T.x+3;w.z=T.z+3}return}w.fail=0;walk(w,p);w.st='back'})}
 
   /* ---------- travelers ---------- */
@@ -127,16 +139,16 @@ export function makeWorkers(A){
     else if(w.st==='near'){if(!w.path||w.stuck>1.2){w.path=null;w.st='work';w.s=0;w.n=0;w.want=w.sp.yaw;if(w.stuck<=1.2){w.x=w.sp.x;w.z=w.sp.z}if(w.g)w.solid=A.solidC(w.x,w.z,.28)}}
     else if(w.st==='work'){work(w,dt);if(d<4.5&&w.st==='work')hello(w,w.job)}
     else if(w.st==='blind'){if(d<LIVE)begin(w);else if((w.left-=dt)<0)done(w)}
-    else if(w.st==='load'){if(!w.g||bend(w,dt,()=>{w.pack=goods(w.job)})){if(!w.pack)w.pack=goods(w.job);w.half=false;w.st='home';w.wait=0}}
+    else if(w.st==='load'){if(w.low)w.want=Math.atan2(w.low[0]-w.x,w.low[1]-w.z);if(!w.g||!w.low||bend(w,dt,true)){if(!w.pack)w.pack=goods(w.job);w.up=1;w.low=null;w.move=null;w.st='home';w.wait=0}}
     else if(w.st==='back'){if(!w.path){if(w.pile){w.st='drop';w.t=-.4}else{drop(w);w.st='home';w.wait=rnd(4,9)}}}
-    else if(w.st==='drop'){w.want=Math.atan2(w.pile.x-w.x,w.pile.z-w.z);if(!w.g||bend(w,dt,()=>put(w))){if(w.pack)put(w);w.half=false;w.st='home';w.wait=rnd(3,8)}}
+    else if(w.st==='drop'){w.want=Math.atan2(w.pile.x-w.x,w.pile.z-w.z);if(!w.g||bend(w,dt,false)){if(w.pack)put(w);w.move=null;w.low=null;w.up=1;w.st='home';w.wait=rnd(3,8)}}
     else if(w.st==='slip'){if(!w.path||w.stuck>1){w.path=null;w.slip=false;w.st=w.job==='road'?'rest':'home';w.wait=0}}
     else if(w.st==='rest'){if(!w.asked&&(w.wait-=dt)<0){if(w.lost||d>125&&!w.g)start(w);travel(w)}}
     else if(w.st==='road'){if(!w.path){w.st='rest';w.wait=rnd(2,6)}else if(d>135){w.path=null;w.st='rest';w.lost=true;w.wait=0}}
     // caught at a wall or a fence: out into the open first, then on from there
     if(w.stuck>1.6){w.stuck=0;const p=open_(w),was=w.st;w.st=w.job==='road'?'rest':'home';w.wait=.1;if(was==='out')w.thing=null;w.path=null;if(p){if(seen(w.x,w.z)){w.path=[[w.x,w.z],p];w.leg=1;w.slip=true;w.st='slip'}else{w.x=p[0];w.z=p[1]}}}
     move(w,dt,w.pack&&w.job!=='road'?LADEN:STEP);
-    if(w.g){w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed;w.o.fixed=w.st!=='rest'&&!w.halt;if(!w.o.ready||far(w,me)>LIVE){if(w.tool)w.tool.visible=false;if(w.o.ready)onBack(w);else if(w.pack)w.pack.visible=false}}}
+    if(w.g){w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed;w.o.fixed=w.st!=='rest'&&!w.halt;if(!w.o.ready||far(w,me)>LIVE){if(w.tool)w.tool.visible=false;if(w.pack&&(!w.o.ready||w.job!=='road'))w.pack.visible=w.o.ready&&far(w,me)<BODY}}}
   function wake(T){T.piles=T.piles||[];T.fresh=true;T.t=0;(A.looks[T.id]||[]).slice(5,10).forEach((l,i)=>all.push({look:l.look,town:T,job:i<3?JOBS[i]:'road',st:i<3?'home':'rest',x:T.x+3-i*2,z:T.z+4,rot:0,speed:0,wait:i*.2,said:0,stuck:0,new:true,lost:i>2,skip:new Set(),i}));for(const w of all)if(w.job==='road')w.pack=goods('road')}
   function sleep(){for(const w of all.splice(0)){bare(w);drop(w)}queue.length=0;for(const p of on.piles.splice(0))p.g.removeFromParent()}
   return{all,get on(){return on},
