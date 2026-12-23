@@ -284,6 +284,13 @@ service cloud.firestore {
       allow delete: if owns();
     }
 
+    // Backups of a teacher's classes, with names and PINs in them: only the teacher who made one can open or delete it,
+    // and nobody can change it. The pieces of its text are in backups/{id}/parts.
+    match /backups/{doc=**} {
+      allow read, delete: if owns();
+      allow create: if ownsNew();
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);
