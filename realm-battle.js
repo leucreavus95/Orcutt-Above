@@ -116,8 +116,8 @@ function rlbFxIcon(k){const G=RL_FXG[k]||'star',[g,d]=Array.isArray(G)?G:[G,0],p
   if(RL_FXPIC.has(k))return`<img src="art/items/fx-${k.toLowerCase()}.webp" alt="">${/Up$/.test(k)?'<svg class="pa" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 5.500H8V13H4V6.500H1z"/></svg>':''}`;
   return`<svg viewBox="0 0 24 24" aria-hidden="true">${d?`<g transform="translate(-1.500 4.500) scale(.8)">${p}</g><path class="ar" d="${d>0?'M19 12.500V3M15 7l4-4 4 4':'M19 2.500V12M15 8l4 4 4-4'}"/>`:p}</svg>`}
 // the buffs and debuffs a skill gives, as the same icons: on its button in battle, and with their names on the creature's page
-function rlSkFx(s,named){const K=[...new Set((s.fx||[]).map(f=>f[0]==='self'||f[0]==='team'?f[1]:f[0]))].filter(k=>RL_FX[k]).sort((a,b)=>(RL_FX[b].buff||0)-(RL_FX[a].buff||0));
-  return K.length?`<span class="rl-skfx${named?' named':K.length>2?' n3':''}"${named?'':' aria-hidden="true"'}>${K.map(k=>{const F=RL_FX[k],c=`<span class="rlb-fx ${F.buff?'up':'dn'}" style="--fc:${F.c}">${rlbFxIcon(k)}</span>`;return named?`<span>${c}${F.n}</span>`:c}).join('')}</span>`:''}
+function rlSkFx(s,named){const K=[...new Set([...s.fx||[],...s.add?s.add.fx:[]].map(f=>f[0]==='self'||f[0]==='team'?f[1]:f[0]))].filter(k=>RL_FX[k]).sort((a,b)=>(RL_FX[b].buff||0)-(RL_FX[a].buff||0));
+  return K.length?`<span class="rl-skfx${named?' named':K.length>2?' n3':''}"${named?'':' aria-hidden="true"'}>${K.map(k=>{const F=RL_FX[k],c=`<span class="rlb-fx ${F.buff?'up':'dn'}" style="--fc:${F.c}">${rlbFxIcon(k)}</span>`;return named?`<span title="${esc(F.n+': '+F.d)}">${c}</span>`:c}).join('')}</span>`:''}
 // round and green-edged: a buff. Square and red-edged: a debuff. Big number: stacks. Small number: turns left.
 function rlbChips(u,box){const m=new Map();for(const f of u.fx){const x=m.get(f.k)||{n:0,t:0};x.n++;x.t=Math.max(x.t,f.t);m.set(f.k,x)}
   const L=[...m].filter(([k])=>RL_FX[k]).sort((a,b)=>(RL_FX[b[0]].buff||0)-(RL_FX[a[0]].buff||0)),key=L.map(([k,x])=>k+x.n+'.'+x.t).join();

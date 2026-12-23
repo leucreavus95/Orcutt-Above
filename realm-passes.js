@@ -53,3 +53,6 @@ const PASS_LOOKS=PASS_THEME.flatMap(T=>[passLook(T,T.free,'epic'),...T.looks.spl
   {id:'fr-pass-'+T.key,slot:'frame',name:T.n+' frame',rarity:'epic',price:null,quest:1,pass:1,d:{k:'pass-'+T.key}}]);
 const passWolf=T=>T.s+' wolf';
 if(typeof document!=='undefined'){const e=document.createElement('style');e.textContent=PASS_THEME.map(T=>`.frame.f-pass-${T.key}{background:linear-gradient(150deg,${T.colors[3]},${T.colors[1]} 45%,${T.colors[4]});box-shadow:0 0 18px ${T.colors[3]}88}`).join('');document.head.append(e)}
+// The supporters server (supporters-server/). Empty until payments open: then https://supporters.orcuttabove.com
+// It is here, and not in realm-pass.js, because the teacher's Edit student window asks for it before the Realm has loaded
+let PASS_SERVER='';
