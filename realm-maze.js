@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612230845';
-import {GALE} from './realm-mazegale.js?v=202612230845';
-import {FORGE} from './realm-mazeforge.js?v=202612230845';
-import {GROTTO} from './realm-mazetide.js?v=202612230845';
-import {VAULT} from './realm-mazevault.js?v=202612230845';
-import {NIGHT} from './realm-mazenight.js?v=202612230845';
-import {GLACIER} from './realm-mazefrost.js?v=202612230845';
-import {WING} from './realm-mazewing.js?v=202612230845';
+import {makeFire} from './realm-fire.js?v=202612230857';
+import {GALE} from './realm-mazegale.js?v=202612230857';
+import {FORGE} from './realm-mazeforge.js?v=202612230857';
+import {GROTTO} from './realm-mazetide.js?v=202612230857';
+import {VAULT} from './realm-mazevault.js?v=202612230857';
+import {NIGHT} from './realm-mazenight.js?v=202612230857';
+import {GLACIER} from './realm-mazefrost.js?v=202612230857';
+import {WING} from './realm-mazewing.js?v=202612230857';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -162,7 +162,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
       else if(DEF.real)for(const s of[-1,1]){const q=real(LOOKS.door,{col:[1.15,1.12,1.1],see:1,shape:b=>b.scale(LOOKS.wide||1.05,1.02,1)});q.position.set(s*1.07,0,s*.008);p.add(q)}   // two carved leaves side by side
       else{p.add(G(new THREE.BoxGeometry(4.6,3,.6),mat('#8a86a0',{flatShading:true}),0,1.5,0));for(const s of[-.7,.7])for(const f of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));e.position.set(s,1.9,f*.32);p.add(e)}}
       g.add(p);d.g=p}
-    const P=Z.props,put=(k,q,x,z,s)=>{q.position.x=x;q.position.z=z;g.add(q);P[k]=q;if(s)A.solidC(x,z,s);return q};
+    const P=Z.props,put=(k,q,x,z,s)=>{q.position.x=x;q.position.z=z;g.add(q);P[k]=q;if(s)q.userData.solid=A.solidC(x,z,s);return q};
     // campfire
     if(DEF.real){const[x,z]=mid(M.rooms.fire),f=new THREE.Group(),fl=flame(.42,1.15);let w=null;fl.position.y=.12;f.add(real('campfire',{col:[1,1,1],shape:b=>b.scale(1.3,1.3,1.3),then:o=>w=o.material}),fl);
       f.userData.lit=(on,now)=>{fl.visible=on;if(on)fl.userData.go(now);if(w)on?w.color.setRGB(1.7,1.5,1.35):w.color.setRGB(1,1.05,1.12)};put('fire',f,x,z,.7)}
