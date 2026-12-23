@@ -37,6 +37,11 @@ export function thinFoes(root){root.traverse(m=>{if(!m.isSkinnedMesh)return;
     const g=m.geometry;if(!g.index||g.index.count<15000)return;let K=kinds.get(g);
     if(!K)kinds.set(g,K=copies(g));
     foes.push({m,K})})}
+// lighter shapes for the shadow alone: a shadow's points are much larger than what is left out. list(): the meshes that cast one now
+export function thinShadows(renderer,list){const S=renderer.shadowMap,draw=S.render,own=new WeakMap();
+  // three.js has noted every shape for the picture itself before it comes to the shadows, so a change here is seen by the shadows only
+  S.render=function(...a){const back=[];for(const m of list()){const g=m.geometry;if(!g.index||g.index.count<15000)continue;let K=own.get(g);if(!K)own.set(g,K=copies(g,[[14000,.002]]));if(K[1]){back.push([m,g]);m.geometry=K[1]}}
+    try{draw.apply(this,a)}finally{for(const[m,g]of back)m.geometry=g}}}
 const at=new THREE.Vector3();
 export function stepFoes(eye){for(let i=foes.length;i--;){const{m,K,from}=foes[i];let top=m;while(top.parent)top=top.parent;if(!top.isScene){foes.splice(i,1);continue}
     const d=at.setFromMatrixPosition(m.matrixWorld).distanceTo(eye),want=K[from?+(d>from):d>AWAY?2:d>MID?1:0]||K[0];if(m.geometry!==want)m.geometry=want}}
@@ -68,20 +73,22 @@ const entries=new WeakMap(),grain=new WeakMap(),EASE=5000,SLACK=2.5;   // how lo
 let halver,askN=0;const asks=new Map();
 function smaller(E){if(halver===undefined)try{halver=new Worker(new URL('./realm-half.js'+new URL(import.meta.url).search,import.meta.url));
     halver.onmessage=e=>{const E=asks.get(e.data.id),out=e.data.out;asks.delete(e.data.id);if(E&&out)for(const b of out){const t=E.t[0].clone();t.source=new THREE.Source(b);t.needsUpdate=true;E.t.push(t);entries.set(t,E)}};halver.onerror=()=>{halver=null;asks.clear()}}catch(e){halver=null}
-  E.asked=true;if(halver)createImageBitmap(E.t[0].image).then(image=>{const id=++askN;asks.set(id,E);halver.postMessage({id,image},[image])}).catch(()=>{})}
+  E.asked=true;if(halver)createImageBitmap(E.t[0].image).then(image=>{const id=++askN;asks.set(id,E);halver.postMessage({id,image,dots:fits.filter(f=>f.E===E).flatMap(f=>dabs.get(f.o.geometry.attributes.position)||[])},[image])}).catch(()=>{})}
 // a picture this can be done for: one from a model file, drawn the usual way
-function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&i.width>=512&&!(i.width&i.width-1)&&!(i.height&i.height-1)&&!t.flipY&&t.anisotropy===1&&t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter&&t.colorSpace===THREE.SRGBColorSpace;
-    E=ok?{t:[t],at:0,since:0,large:i.width}:null;if(i)entries.set(t,E)}
+function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&i.width>=512&&i.height>=512&&!t.flipY&&t.anisotropy===1&&t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter&&t.colorSpace===THREE.SRGBColorSpace;
+    E=ok?{t:[t],at:0,since:0,large:Math.min(i.width,i.height)}:null;if(i)entries.set(t,E)}
   return E}
 /* How finely a shape is painted, in pictures per metre of its own space, where it is painted most coarsely: all but a 50th of its skin is finer. */
+const dabs=new WeakMap();   // parts painted with one single point of the picture: those points. realm-half.js looks whether they keep their color
 const A=new THREE.Vector3(),B2=new THREE.Vector3(),C=new THREE.Vector3();
 function fine(m){const g=m.geometry,P=g.attributes.position,U=g.attributes.uv;if(!U)return 0;let v=grain.get(P);if(v!==undefined)return v;
-  const ix=g.index,n=(ix?ix.count:P.count)/3|0,step=Math.max(1,n/3000|0),L=[];let all=0;const p=(i,q)=>m.isSkinnedMesh?m.getVertexPosition(i,q):q.fromBufferAttribute(P,i);
-  for(let i=0;i<n;i+=step){const a=ix?ix.getX(i*3):i*3,b=ix?ix.getX(i*3+1):i*3+1,c=ix?ix.getX(i*3+2):i*3+2;p(a,A);p(b,B2).sub(A);p(c,C).sub(A);
+  const ix=g.index,n=(ix?ix.count:P.count)/3|0,step=Math.max(1,n/3000|0),L=[],D=new Map();let all=0;const p=(i,q)=>m.isSkinnedMesh?m.getVertexPosition(i,q):q.fromBufferAttribute(P,i);
+  const dab=(a,b,c)=>{const u=U.getX(a),v=U.getY(a);return Math.max(Math.abs(u-U.getX(b)),Math.abs(u-U.getX(c)),Math.abs(v-U.getY(b)),Math.abs(v-U.getY(c)))<3e-4&&[u,v]};
+  for(let i=0;i<n;i++){const a=ix?ix.getX(i*3):i*3,b=ix?ix.getX(i*3+1):i*3+1,c=ix?ix.getX(i*3+2):i*3+2,q=dab(a,b,c);if(q)D.set((q[0]*8192|0)+'_'+(q[1]*8192|0),q);if(q||i%step)continue;p(a,A);p(b,B2).sub(A);p(c,C).sub(A);
     const x1=B2.length();if(!x1)continue;const x2=B2.dot(C)/x1,y2=Math.sqrt(Math.max(0,C.lengthSq()-x2*x2)),area=x1*y2/2;if(!(area>0))continue;
     const u1=U.getX(b)-U.getX(a),v1=U.getY(b)-U.getY(a),u2=U.getX(c)-U.getX(a),v2=U.getY(c)-U.getY(a),ux=u1/x1,vx=v1/x1,uy=(u2-ux*x2)/y2,vy=(v2-vx*x2)/y2;
     L.push([Math.sqrt((ux*ux+vx*vx+uy*uy+vy*vy)/2),area]);all+=area}
-  L.sort((a,b)=>a[0]-b[0]);let k=0,sum=0;while(k<L.length-1&&(sum+=L[k][1])<all*.02)k++;grain.set(P,v=L.length?L[k][0]:0);return v}
+  L.sort((a,b)=>a[0]-b[0]);let k=0,sum=0;while(k<L.length-1&&(sum+=L[k][1])<all*.02)k++;dabs.set(P,[...D.values()]);grain.set(P,v=L.length?L[k][0]:0);return v}
 // how much larger than its shape a thing stands in the world; of a group drawn together, the largest
 const big=new WeakMap();function size(o){let s=o.matrixWorld.getMaxScaleOnAxis();if(!o.isInstancedMesh)return s;const a=o.instanceMatrix;let b=big.get(o);
   if(!b||b.v!==a.version||b.n!==o.count){let k=0;const e=a.array;for(let i=0;i<o.count*16;i+=16)for(let c=0;c<12;c+=4)k=Math.max(k,e[i+c]**2+e[i+c+1]**2+e[i+c+2]**2);big.set(o,b={v:a.version,n:o.count,k:Math.sqrt(k)});o.computeBoundingSphere()}
@@ -97,12 +104,13 @@ export function fitPictures(scene,camera,renderer,now,on=true){const L=scene.chi
   if(!fits.length||on&&!all&&rest++%3)return;const P=camera.projectionMatrix.elements,f=renderer.domElement.height*P[5]/2*Math.sqrt(1+1/P[0]**2+1/P[5]**2);   // points of the screen for a metre at one metre, in the corners, where it is most
   for(const{E}of fits)E.want=on?2:0;
   for(const{o,E}of fits){if(!E.want)continue;const k=size(o);if(!k)continue;   // a group with nothing in it
-    const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);
+    const g=o.geometry;if(o.isSkinnedMesh&&!o.boundingSphere){o.computeBoundingSphere();o.boundingSphere.radius*=1.5}   // room to move
+    if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);
     const d=ball.center.distanceTo(camera.position)-ball.radius-SLACK,dots=d>0?fine(o)*E.large*d/(k*f):0;E.want=Math.min(E.want,dots>=4?2:dots>=2?1:0)}
   for(const{q,k,E}of fits){
     if(E.want<E.at)E.at=E.want;
     else if(E.want===E.at)E.since=now;
-    else if(now-E.since>EASE){if(!E.asked)smaller(E);if(E.t.length>E.want){E.at=E.want;E.since=now;E.gone=walked+2}}
+    else if(now-E.since>EASE){if(!E.asked)smaller(E);const to=Math.min(E.want,E.t.length-1);if(to>E.at){E.at=to;E.since=now;E.gone=walked+2}}
     const t=E.t[E.at];if(q[k]!==t)q[k]=t}
   for(const{E}of fits)if(E.gone&&walked>=E.gone){E.gone=0;for(let i=0;i<E.at;i++){E.t[i].dispose();pics.delete(E.t[i])}}}   // by now nothing uses the larger one
 

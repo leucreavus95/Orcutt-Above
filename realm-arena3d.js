@@ -9,7 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js';
+import * as props from './realm-props3d.js?v=202612230344';
+import {fitPictures} from './realm-light.js?v=202612230344';
 
 const BASE=new URL('.',import.meta.url).href,VER='?2';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
@@ -76,7 +77,14 @@ function settle(kind,J,g,U,sh){
 const BLEND={transparent:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,depthTest:false,depthWrite:false};
 // the effects on the floor (fxFloor in realm-arenafx.js), laid between the floor and the fighters
 // order 6: over the fighters, but under those who stand in front (front(), for fxHits)
-function floorSheet(order=2){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...BLEND,uniforms:{t:{value:null},m:{value:new THREE.Vector4(1,1,0,0)}},vertexShader:'uniform vec4 m;varying vec2 v;void main(){v=uv;gl_Position=vec4(m.zw+vec2(uv.x,uv.y-1.)*m.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}'}));m.frustumCulled=false;m.renderOrder=order;m.visible=false;return m}
+function floorSheet(order=2){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...BLEND,uniforms:{t:{value:null},m:{value:new THREE.Vector4(1,1,0,0)},b:{value:new THREE.Vector4(0,0,1,1)}},vertexShader:'uniform vec4 m,b;varying vec2 v;void main(){v=mix(b.xy,b.zw,uv);gl_Position=vec4(m.zw+vec2(v.x,-v.y)*m.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}'}));m.frustumCulled=false;m.renderOrder=order;m.visible=false;return m}
+// an effects canvas onto its sheet: only the part that is drawn on (fxWatch in realm-arenafx.js) is sent to the graphics card, and shown. false: it is empty
+function send(R,u,c){const W=c.width,H=c.height,B=c.fxBox||[0,0,W,H],x=Math.max(0,Math.floor(B[0])-2),y=Math.max(0,Math.floor(B[1])-2),w=Math.min(W,Math.ceil(B[2])+2)-x,h=Math.min(H,Math.ceil(B[3])+2)-y;if(!(w>0&&h>0))return false;
+  let t=u.t.value;if(!t||t.image!==c||t.w!==W||t.h!==H){if(t)t.dispose();t=u.t.value=new THREE.CanvasTexture(c);t.premultiplyAlpha=true;t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.w=W;t.h=H}
+  u.b.value.set(x/W,y/H,(x+w)/W,(y+h)/H);const at=R.properties.get(t).__webglTexture;if(!at){t.needsUpdate=true;return true}
+  const g=R.getContext(),from=(b,d)=>{g.pixelStorei(g.UNPACK_SKIP_PIXELS,b);g.pixelStorei(g.UNPACK_SKIP_ROWS,d)};R.state.activeTexture(g.TEXTURE0);R.state.bindTexture(g.TEXTURE_2D,at);
+  g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.pixelStorei(g.UNPACK_ALIGNMENT,4);g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE);
+  from(x,y);g.texSubImage2D(g.TEXTURE_2D,0,x,y,w,h,g.RGBA,g.UNSIGNED_BYTE,c);from(0,0);return true}
 // whoever stands nearer to the viewer than a blow from close by is drawn after its effects
 function front(F,z){const on=z!=null&&F.see.p.z>z;if(on===!!F.near)return;F.near=on;for(const o of F.meshes)o.renderOrder=on?7:5}
 // the moving ring of whose turn it is, or of whom you can pick (the same pictures as .rlb-ring in realm-elemfx.js)
@@ -154,7 +162,7 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx}){enter(scene);aim(bo
   for(const[F,r]of rings)if(!figs.includes(F)){scene.remove(r);rings.delete(F)}
   for(const F of figs){if(!F.see)continue;let r=rings.get(F);const n=F.see.ring;if(!r){if(!n)continue;rings.set(F,r=ring());scene.add(r)}const u=r.material.uniforms;if(n)u.t.value=aura(n);u.a.value+=((n?1:0)-u.a.value)*.2;r.visible=u.a.value>.02&&!!u.t.value.image;u.f.value=Math.floor(now/1000*16)%16;u.w.value=1.38*F.boxH;r.position.copy(F.see.p).setY(BH.floor);r.updateMatrixWorld()}
   // the effects on the floor and of a blow from close by, moved along with the camera like their canvases (bhCamera)
-  for(const[o,c,set]of[[sheet,fxFloorCv,fxFloorOn],[hits,fxHitCv,fxHitOn]]){const on=c&&c.isConnected&&c.width&&set.size;o.visible=!!on;if(on){const u=o.material.uniforms;let t=u.t.value;if(!t||t.image!==c||t.w!==c.width||t.h!==c.height){if(t)t.dispose();t=u.t.value=new THREE.CanvasTexture(c);t.premultiplyAlpha=true;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.w=c.width;t.h=c.height}t.needsUpdate=true;
+  for(const[o,c,set]of[[sheet,fxFloorCv,fxFloorOn],[hits,fxHitCv,fxHitOn]]){const on=c&&c.isConnected&&c.width&&set.size&&send(R,o.material.uniforms,c);o.visible=!!on;if(on){const u=o.material.uniforms;
     const[s,x,y]=BH_EYE.m||[1,0,0],{S,bw,bh,x0,y0}=view;u.m.value.set(2*S.width*s/bw,2*S.height*s/bh,(x-x0)/bw*2-1,1-(y-y0)/bh*2)}}
   for(const F of figs)if(F.see)front(F,hits.visible&&fxHitCv.fxAt?fxHitCv.fxAt[1]:null);
   props.place(scene,dt,(x,z)=>BH.floor+P.rise(x,z));
@@ -162,6 +170,7 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx}){enter(scene);aim(bo
   sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();if(!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
   rim.position.set(-14,14,30);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
   const small=arena.level>2;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small;if(small&&nth++%3===0)R.shadowMap.needsUpdate=true;
+  if(arena.level||navigator.deviceMemory<=4)fitPictures(scene,cam,R,now);   // smaller pictures for the fighters on a slow computer, where nobody can tell
   R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);R.setScissorTest(true);R.setClearColor(0,0)}
 export const rested=el=>{if(el.parentNode)el.remove()};
 (function(){const st=document.createElement('style');st.textContent=`.rl-a3{position:absolute;inset:0;width:100%;height:100%;display:block}
