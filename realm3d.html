@@ -61,28 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230814';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230814';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230814';
-import {makeRooms} from './realm-rooms.js?v=202612230814';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230814';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230814';
-import {foeSkin} from './realm-foeskin.js?v=202612230814';
-import {makeMaze} from './realm-maze.js?v=202612230814';
-import {makeMap} from './realm-map.js?v=202612230814';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230814';
-import {makeAnimals} from './realm-animals.js?v=202612230814';
-import {makeMood} from './realm-mood.js?v=202612230814';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230814';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230814';
-import {makeRide} from './realm-ride.js?v=202612230814';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230814';
-import {makeRace} from './realm-racing.js?v=202612230814';
-import {makeFolk} from './realm-folk.js?v=202612230814';
-import {makeWalkers} from './realm-walkers.js?v=202612230814';
-import {makeFriends} from './realm-friends.js?v=202612230814';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230814';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230814';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230828';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230828';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230828';
+import {makeRooms} from './realm-rooms.js?v=202612230828';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230828';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230828';
+import {foeSkin} from './realm-foeskin.js?v=202612230828';
+import {makeMaze} from './realm-maze.js?v=202612230828';
+import {makeMap} from './realm-map.js?v=202612230828';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230828';
+import {makeAnimals} from './realm-animals.js?v=202612230828';
+import {makeMood} from './realm-mood.js?v=202612230828';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230828';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230828';
+import {makeRide} from './realm-ride.js?v=202612230828';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230828';
+import {makeRace} from './realm-racing.js?v=202612230828';
+import {makeFolk} from './realm-folk.js?v=202612230828';
+import {makeWalkers} from './realm-walkers.js?v=202612230828';
+import {makeFriends} from './realm-friends.js?v=202612230828';
+import {fires} from './realm-fire.js?v=202612230828';
+import {makeWorkers} from './realm-workers.js?v=202612230828';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230828';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230828';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -507,7 +509,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230814').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230828').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -777,7 +779,10 @@ function buildPlace(n){
   else if(n.t==='boss'){const a=pieces.lair(g,n.reg,x,z);   // the boss stands in front of it and looks where the roads come in
     if(n.boss){const bm=figure(6.5);bm.position.set(-2.2*Math.sin(a),0,-2.2*Math.cos(a));g.add(bm);g.userData.mon=bm;if(Array.isArray(n.boss))enemyModel(bm,{id:n.boss[0],el:n.boss[1]},4.6,n.reg);g.userData.boss=1}}
   else if(n.t==='chest'){const ch=chestModel(1.4);ch.position.set(0,0,-.6);g.add(ch);g.userData.chest=ch}
-  else if(n.t==='shrine'){const orb=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));orb.position.y=3.6;g.add(orb);g.userData.orb=orb;
+  else if(n.t==='shrine'){// a crystal floats over the stones, blue until the shrine has given what it holds
+    const orb=new THREE.Group();orb.position.y=3.15;g.add(orb);g.userData.orb=orb;
+    orb.userData.paint=k=>{if(k)n=k;const c=orb.userData.m;if(c){c.color.set(n.done?'#ffd86a':'#8fdcff').multiplyScalar(1.5);c.emissive.set(n.done?'#a86a10':'#1f7fb8')}};
+    prop('maze-l-prism',m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),new THREE.MeshLambertMaterial({map:m.map,vertexColors:!m.map}));q.scale.setScalar(1.15);orb.add(q);orb.userData.m=q.material;orb.userData.paint()});
     prop('shrine',m=>{let pl;if(m){pl=new THREE.Mesh(partOf(m),propMat('shrine',m));pl.scale.setScalar(2.9);{let b=99;for(let a=0;a<6.28;a+=.2){const d=roadDist(x+Math.sin(a)*6,z+Math.cos(a)*6);if(d<b){b=d;pl.rotation.y=a}}}pl.receiveShadow=true}else{pl=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,2.4,8),mat('#d8d0c0'));pl.position.y=1.2}pl.castShadow=true;g.add(pl)});
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,12,1,true),new THREE.MeshBasicMaterial({color:'#bfeaff',transparent:true,opacity:.18,depthWrite:false}));beam.position.y=16;g.add(beam);g.userData.beam=beam}
   else if(n.t==='dungeon')pieces.entrance(g,n.reg,x,z);
@@ -816,7 +821,7 @@ function syncPlaces(){   // a place stands there before the student has found it
     g.visible=true;g.userData.n=n;
     const done=n.done||n.clr>0;
     if(g.userData.chest)g.userData.chest.userData.open=!!n.done;
-    if(g.userData.orb)g.userData.orb.material.color.set(n.done?'#ffe27a':'#7ad8ff');
+    if(g.userData.orb)g.userData.orb.userData.paint(n);
     g.userData.ring.material.color.set(!n.open?'#666':done?'#7adf9a':TYPE_C[n.t])}
 }
 
@@ -1018,6 +1023,7 @@ const animals=makeAnimals({THREE,scene,me,prop,partOf,ground:heightAt,regionAt:(
 // the villagers who stroll about: on the paths, clear of whoever stands still
 const walkers=makeWalkers({scene,me,folk,looks:D.folk||{},towns:PADS.filter(P=>P.n.t==='town').map(P=>({id:P.n.id,x:P.x,z:P.z})),VILLAGE,ROADS,ground:heightAt,solidC,dropSolid,
   free:(x,z,r)=>walkable(x,z)&&!bossWay(x,z)&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r)),
+  away:id=>roam?roam.helping(id[0]):0,
   people:()=>{const v=new THREE.Vector3();return[...Object.values(places).filter(g=>g.userData.npc).map(g=>g.userData.npc.getWorldPosition(v).toArray()).map(p=>[p[0],p[2]]),...[...camps.things.values()].filter(T=>T.s.kind==='npc').map(T=>[T.x,T.z])]}});
 map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e4252',see:SEE.value,colors:TYPE_C,data:()=>D,
   resetFog(){mood.haze()},
@@ -1025,6 +1031,11 @@ map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e
   load(x,z,r){const n=farTowns.length;eye.x=x;eye.z=z;eye.r=r;farSwap();loadTowns();return n!==farTowns.length}});
 buildMe();buildWild();buildMini();camps.update();
 gather=makeGather({...API,camera,wild,monAt,setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,piece,partOf,propMat,walkable,roadDist,segDist,VILLAGE,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,sound:(job,good,n)=>job==='made'?sound.made(n):sound.hit(job,good,n),dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});API.guide=gather.guide;camps.update();
+// villagers who work out in the land, and travelers (realm-workers.js)
+const workers=makeWorkers({scene,me,camera,folk,kit:gather.kit,prop,partOf,looks:D.folk||{},towns:PADS.filter(P=>P.n.t==='town').map(P=>({id:P.n.id,x:P.x,z:P.z})),ROADS,stands:()=>gather.stands,ground:heightAt,roadDist,solidC,dropSolid,
+  regAt:(x,z)=>regAt(...M2(x,z)),others:()=>walkers.towns.flatMap(T=>T.all||[]).filter(w=>w.placed),
+  free:(x,z,r)=>walkable(x,z)&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r)),
+  away:(x,z)=>bossWay(x,z)||CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
 // the student's own mount (realm-ride.js). It stays out of houses and labyrinths, and the student gets off to gather
 me.up=()=>me.fl+me.jy;
 const ride=makeRide({scene,me,heightAt,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
@@ -1119,7 +1130,7 @@ let emo=null,emoM=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
 const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,play(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,was=emo.on;emo.play(e,moving);if(friends&&(!moving||emo.on&&emo.on!==was))friends.emote(e,me)}});
 function emoStep(M,dt,moving){if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}else if(emo.on&&emo.t<.7&&!moving){const w=camYaw-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moving)}}
 /* the roaming bosses (realm-roam.js), where the page around this one has their fights to show */
-const roam=B.roam?makeRoams({API,scene,camera,me,heightAt,walkable,friends,door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
+const roam=B.roam?makeRoams({API,scene,camera,me,heightAt,walkable,friends,folk,helpers:r=>{const P=PADS.find(P=>P.n.t==='town'&&P.n.reg===r);return{looks:P&&(D.folk||{})[P.n.id]||[],home:P}},door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
   act(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}if(e==='floor')emo.drop();emo.play(e,e!=='floor'&&(Math.hypot(me.vx,me.vz)>.5||me.jy>0))}}):null;
 function step(dt,now){
   // movement, relative to the camera
@@ -1153,7 +1164,9 @@ function step(dt,now){
       const g=me.gait||'idle';let ng=g;if((me.gaitT||0)<now)ng=gaitOf(g,spd,M.A);
       if(ride.up>.3)ng='idle';if(ng!==g){me.gait=ng;me.gaitT=now+250}
       const ga=M.A[ng];if(M.cur!==ga)M.cur=gaitTo(M.cur,ga,.25);ga.timeScale=gaitRate(ng,spd);modelTurn(M,dt);
-      airOff(M);gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)airPose(M,dt);ride.step(dt);emoStep(M,dt,spd>.5||me.jy>0||ride.up>.05);
+      airOff(M);gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)airPose(M,dt);ride.step(dt);
+      // a flame carried by hand: both hands stay cupped under it
+      me.cup=(me.cup||0)+((camps.lit?1:0)-(me.cup||0))*Math.min(1,dt*8);if(me.cup>.02&&gather.rig)gather.rig.pose({arms:true,left:new THREE.Vector3(.06,.62,.265),right:new THREE.Vector3(-.06,.62,.265)},me.cup);emoStep(M,dt,spd>.5||me.jy>0||ride.up>.05);
     }else{// the model is still on its way: what stands there hops as it walks
       me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04)+me.jy,me.z)}
   }else{
@@ -1163,7 +1176,7 @@ function step(dt,now){
     for(const l of U.legs){l.position.x=Math.cos(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.position.z=-Math.sin(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.rotation.order='YXZ';l.rotation.y=me.yaw||0}
     U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01)}
   // region banner
-  stepHomes();gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});folk.step(dt,me);if(!maze.on)race.step(dt);maze.step(dt,now,spd);
+  stepHomes();gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});workers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});folk.step(dt,me);if(!maze.on)race.step(dt);maze.step(dt,now,spd);
   // villagers beside the workbench step out of the picture while the student crafts
   {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
     if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}
@@ -1215,7 +1228,7 @@ function step(dt,now){
   // places: little life
   for(const id in places){const g=places[id],u=g.userData;if(u.off){g.visible=false;continue}if(u.off===false){u.off=undefined;g.visible=there(NODE[id])}if(!g.visible)continue;
     if(u.fire)u.fire.scale.y=1+Math.sin(now*.02+g.position.x)*.2;
-    if(u.orb)u.orb.position.y=3.6+Math.sin(now*.002)*.15;
+    if(u.orb){u.orb.position.y=3.15+Math.sin(now*.002)*.12;u.orb.rotation.y=now*.0006}
     if(u.flag)u.flag.rotation.y=Math.sin(now*.003)*.3;
     // a 3D enemy keeping a place stands, breathes and turns to watch the student
     const PM=u.mon&&u.mon.userData.model;
@@ -1242,13 +1255,13 @@ function frame(now){
   if(!visible){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;if(arriving)hopStep(now);
   if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=true})}mood.plain();if(fitting())fitPictures(scene,camera,renderer,now);map.frame(dt,now,down);pace.rest(now);return}mapped=false;
-  step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});animals.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
+  fires(now);step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});animals.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
   if(fitting())fitPictures(scene,camera,renderer,now);
   pace.shadows();renderer.render(scene,camera);pace.count(now);
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,walkers,push:pushOut,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,walkers,workers,push:pushOut,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>

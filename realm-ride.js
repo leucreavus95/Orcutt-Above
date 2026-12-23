@@ -18,8 +18,19 @@ const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],gaits:[['trot',
 export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
   ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
   midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]},
-  // battle pass, season 1: a season reward, so the merchant (RL_MOUNTS) doesn't sell it. As fast as the silver wolf
+  // one for each month's battle pass (realm-passes.js, same keys): a season reward, so the merchant (RL_MOUNTS) doesn't sell them. As fast as the silver wolf
   aurora:{...WOLF,n:'Northern lights wolf',fur:['#0a1230','#1f3f7a','#5ff0c0',.3]},
+  heart:{...WOLF,n:'Heartlight wolf',fur:['#4a0f24','#a3234e','#ff6f91',.3]},
+  storm:{...WOLF,n:'Storm wolf',fur:['#1f2a38','#4b6580','#ffd84a',.3]},
+  blossom:{...WOLF,n:'Blossom wolf',fur:['#5b2f45','#d77fa1','#ff9fc4',.3]},
+  meadow:{...WOLF,n:'Wildflower wolf',fur:['#1f4a2c','#4f9a4f','#ffd24a',.3]},
+  reef:{...WOLF,n:'Reef wolf',fur:['#0c3b4a','#16808c','#ff7d6b',.3]},
+  firefly:{...WOLF,n:'Firefly wolf',fur:['#14202b','#2c4a3e','#d4f25a',.3]},
+  sands:{...WOLF,n:'Golden sands wolf',fur:['#5a3a1c','#c48a3e','#2cc4b8',.3]},
+  maple:{...WOLF,n:'Maple wolf',fur:['#3c1a16','#a63a24','#ff9a3d',.3]},
+  pumpkin:{...WOLF,n:'Pumpkin moon wolf',fur:['#1b1230','#55308c','#ff8a1f',.3]},
+  harvest:{...WOLF,n:'Amber wolf',fur:['#3a2a12','#8a6420','#ffc233',.3]},
+  snowglobe:{...WOLF,n:'Snow globe wolf',fur:['#17305c','#3f7fd0','#a9e4ff',.3]},
   // the forest stag: its own model, bones and clips (crafting-build/stag/rig.mjs)
   stag:{file:'stag',n:'Forest stag',size:2.1,back:'Spine',seat:[-.07,.12],gaits:[['trot',3.36,.5],['lope',7.56,4.6],['gallop',10.08,8.8]],coat:'#ffffff',pace:{trot:7.5,gallop:10}}};
 function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U={fLow:C(low),fHigh:C(high),fLight:C(light),fGlow:{value:glow}};

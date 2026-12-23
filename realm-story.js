@@ -388,7 +388,7 @@ const _rlBattle=rlBattle;
 rlBattle=function(a,w,o){const B=_rlBattle(a,w,o);if(o&&o.noSkills)B.side[0].forEach(u=>{u.cds=[0,99,99]});return B};
 const _rlbPanel=rlbPanel;
 rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;const h=document.getElementById('rlb-hint'),t=b.ctx.tut;
-  if(t&&h){h.innerHTML=b.pick!=null?'<b>Now tap the slime.</b>':t===2?'<b>Tap your attack below.</b>':'<b>Try the skill marked ⚡ Question.</b>';document.querySelectorAll('.rlb-sk').forEach((el,i)=>{if(t===2&&i)el.querySelector('.st').textContent='Later'})}
+  if(t&&h){h.innerHTML=b.pick!=null?'<b>Now tap the slime.</b>':t===2?'<b>Tap your attack below.</b>':rlbCombo()?'<b>Pick a skill. A right answer fills your 5 points.</b>':'<b>Try the skill marked ⚡ Question.</b>';document.querySelectorAll('.rlb-sk').forEach((el,i)=>{if(t===2&&i)el.querySelector('.st').textContent='Later'})}
   else if(h&&RL_HINTS['fight_'+b.ctx.node]&&b.pick!=null&&RL_HINTS['fight_'+b.ctx.node](b.B))h.textContent=RL_HINTS['fight_'+b.ctx.node](b.B);
   else if(h&&b.ctx.node==='g8'&&b.pick!=null&&b.B.side[1].some(u=>u.inert&&u.alive))h.textContent='Cut the roots first. They heal Thornback every turn.'};
 

@@ -320,19 +320,6 @@ const WEAR=[
  {id:'extra-cape-tower',slot:'extra',name:'Tower cape',rarity:'epic',price:null,quest:1,d:{m:'cape',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a',gem:'#ff5a36'}}},   // floor 10 of the Tower of Trials
  {id:'extra-wings-tower',slot:'extra',name:'Tower wings',rarity:'epic',price:null,quest:1,d:{m:'wings',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a'}}},   // floor 25
  {id:'extra-dragonwings-tower',slot:'extra',name:'Tower dragon wings',rarity:'legendary',price:null,quest:1,d:{m:'dragonwings',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a',gem:'#ff5a36'}}},   // floor 50
- // battle pass, season 1 "Northern lights" (realm-pass.js). quest: never sold, never in a drop
- {id:'top-varsity-aurora',slot:'top',name:'Northern lights jacket',rarity:'epic',price:null,quest:1,d:{m:'varsity',c1:'#16243f',c:{main:'#16243f',trim:'#5ff0c0',sleeve:'#3f3a8c'}}},
- {id:'top-hoodie-aurora',slot:'top',name:'Northern lights hoodie',rarity:'epic',price:null,quest:1,d:{m:'hoodie',c1:'#3f3a8c',c:{main:'#3f3a8c',trim:'#5ff0c0'}}},
- {id:'shoes-hightops-aurora',slot:'shoes',name:'Northern lights high-tops',rarity:'epic',price:null,quest:1,d:{m:'hightops',c1:'#16243f',c:{main:'#16243f',sole:'#5ff0c0',lace:'#5ff0c0',trim:'#8a6cf0'}}},
- {id:'hat-pom-aurora',slot:'hat',name:'Northern lights beanie',rarity:'epic',price:null,quest:1,d:{m:'pom',c1:'#16243f',c:{main:'#16243f',trim:'#8a6cf0',pom:'#5ff0c0'}}},
- {id:'eyewear-shades-aurora',slot:'eyewear',name:'Northern lights shades',rarity:'epic',price:null,quest:1,d:{m:'shades',c1:'#16243f',c:{main:'#16243f',lens:'#2fae9a'}}},
- {id:'extra-backpack-aurora',slot:'extra',name:'Northern lights backpack',rarity:'epic',price:null,quest:1,d:{m:'backpack',c1:'#3f3a8c',c:{main:'#3f3a8c',trim:'#16243f',flap:'#5ff0c0',loop:'#16243f'}}},
- {id:'extra-cape-aurora',slot:'extra',name:'Northern lights cape',rarity:'legendary',price:null,quest:1,d:{m:'cape',c1:'#16243f',c:{main:'#16243f',trim:'#5ff0c0',gem:'#8a6cf0'}}},
- {id:'hat-headphones-polar',slot:'hat',name:'Polar headphones',rarity:'rare',price:null,quest:1,d:{m:'headphones',c1:'#dfeefa',c:{main:'#dfeefa',trim:'#5ff0c0'}}},
- {id:'hat-crown-polar',slot:'hat',name:'Ice crown',rarity:'legendary',price:null,quest:1,d:{m:'crown',c1:'#8cc8e8',c:{main:'#8cc8e8',trim:'#dfeefa',gem:'#8a6cf0'}}},
- {id:'eyewear-goggles-polar',slot:'eyewear',name:'Polar goggles',rarity:'rare',price:null,quest:1,d:{m:'goggles',c1:'#dfeefa',c:{main:'#dfeefa',lens:'#8a6cf0',trim:'#5ff0c0'}}},
- {id:'extra-scarf-polar',slot:'extra',name:'Aurora scarf',rarity:'rare',price:null,quest:1,d:{m:'scarf',c1:'#2fae9a',c:{main:'#2fae9a',trim:'#3f3a8c'}}},
- {id:'extra-butterfly-polar',slot:'extra',name:'Aurora butterfly wings',rarity:'legendary',price:null,quest:1,d:{m:'butterfly',c1:'#5ff0c0',c:{main:'#5ff0c0',trim:'#3f3a8c',gem:'#dfeefa'}}},
  {id:'extra-foxtail-fox',slot:'extra',name:'Fox tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#d9742e',c:{main:'#d9742e',trim:'#f4efe3'}}},
  {id:'extra-foxtail-wolf',slot:'extra',name:'Wolf tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#6f7480',c:{main:'#6f7480',trim:'#e6e8ee'}}},
  {id:'extra-foxtail-spirit',slot:'extra',name:'Spirit fox tail',rarity:'epic',price:null,d:{m:'foxtail',c1:'#f1eef8',c:{main:'#f1eef8',trim:'#7fd0ff'}}},
@@ -389,7 +376,7 @@ function refundOld(s,first){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&(
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
 const AVP={v:9,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
-const av3d=()=>AVP.mod??=import('./student3d.js?v=202612230814').catch(e=>{AVP.mod=null;throw e});
+const av3d=()=>AVP.mod??=import('./student3d.js?v=202612230828').catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};

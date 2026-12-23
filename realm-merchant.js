@@ -10,7 +10,7 @@
 const RL_SHOPCORE={g:2500,e:6000,t:6000,l:12000,d:12000,s:17000,a:25000};
 const RL_SHOPDAILY=[['tome','Study tome','Up to 1500 XP',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Rare or better gear',7000]];
 // mounts from a battle pass: never sold, listed once a student has one
-const RL_SEASONMOUNTS={aurora:{n:'Northern lights wolf',d:'Fast'}};
+const RL_SEASONMOUNTS=Object.fromEntries(PASS_THEME.map(T=>[T.key,{n:passWolf(T),d:'Fast'}]));   // realm-passes.js
 // c: price, b: the boss to beat first. p.mounts: the ones they own, p.mount: the one that comes when called
 const RL_MOUNTS={wolf:{n:'Silver wolf',c:25000,b:'g8',d:'Fast'},
   ember:{n:'Ember wolf',c:25000,b:'e8',d:'Fast'},

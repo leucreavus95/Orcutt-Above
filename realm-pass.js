@@ -1,6 +1,6 @@
 "use strict";
 /* ================================================================
-   THE BATTLE PASS: a season of four weeks with 30 tiers. Playing gives
+   THE BATTLE PASS: a season is one calendar month with 30 tiers. Playing gives
    stars, and every 80 stars open a tier. Every tier has a reward in both rows, even
    if it is a small one (Albert, Dec 22, 2026).
 
@@ -16,12 +16,13 @@
 
    p.pass = {s: season, x: stars, d: day of the last login star, w: [{goal: count} for each week], got: [tiers collected, a supporter tier as -tier], sup: 1 once the supporter row is open}
    A daily quest carries ps:1 once its stars are paid.
-   Seasons begin on a Monday at midnight, school time (rlWeek). A season needs
-   its line in PASS_SEASONS; without one there is no pass, no button, no window.
+   A season begins at midnight on the 1st, school time, and ends with the month, whatever
+   its length. The next one starts by itself: its looks come from realm-passes.js. Season
+   202701 is January 2027, the first (PASS_FIRST). The month has four sets of weekly goals,
+   on the 1st, 8th, 15th and 22nd, so every month can be finished the same way.
    Loaded after realm-tower.js and realm-roamdoor.js, whose functions it listens to.
    ================================================================ */
-const PASS_WEEKS=4,PASS_STEP=80,PASS_LOGIN=10,PASS_DAILY=15,PASS_WEEK=75;
-const passWeekOf=(y,m,d)=>Math.floor((Date.UTC(y,m-1,d)/864e5+3)/7);
+const PASS_FIRST=202701,PASS_WEEKS=4,PASS_STEP=80,PASS_LOGIN=10,PASS_DAILY=15,PASS_WEEK=75;
 const PASS_WEEKLY=[
  {id:'kill',n:'Defeat monsters',goal:40},
  {id:'boss',n:'Defeat a boss',goal:1},
@@ -29,22 +30,27 @@ const PASS_WEEKLY=[
  {id:'craft',n:'Craft gear',goal:3},
  {id:'gather',n:'Gather materials',goal:30},
  {id:'right',n:'Answer questions right',goal:25}];
-// from: the Monday it begins. free and paid: {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land), stones or epics (summon stones, see RL_STONES) or mount
-const PASS_SEASONS=[
- {n:'Northern Lights',from:[2027,1,4],
-  free:{
-   1:{gold:1000},2:{tomes:1},3:{gold:1000},4:{tomes:1},5:{gems:25},6:{gold:1000},7:{tomes:1},8:{gold:1000},9:{tomes:1},10:{gems:25},
-   11:{gold:1000},12:{tomes:1},13:{gold:1000},14:{tomes:1},15:{gems:25},16:{gold:1000},17:{tomes:1},18:{piece:1},19:{tomes:1},20:{gems:25},
-   21:{gold:1000},22:{tomes:1},23:{gold:1000},24:{gold:1000},25:{gems:25},26:{gold:1000},27:{tomes:1},28:{gold:1000},29:{epics:1},30:{wear:'top-varsity-aurora'}},
-  paid:{
-   1:{wear:'ban-polar'},2:{gold:1000},3:{wear:'hat-pom-aurora'},4:{tomes:1},5:{stones:1},6:{wear:'extra-scarf-polar'},7:{essence:['any',10]},8:{wear:'ti-aurora'},9:{gold:1000},10:{stones:1},
-   11:{wear:'eyewear-shades-aurora'},12:{tomes:1},13:{wear:'shoes-hightops-aurora'},14:{essence:['any',10]},15:{stones:1},16:{wear:'hat-headphones-polar'},17:{gold:1000},18:{wear:'top-hoodie-aurora'},19:{tomes:1},20:{stones:1},
-   21:{wear:'fr-aurora'},22:{essence:['any',10]},23:{wear:'eyewear-goggles-polar'},24:{wear:'extra-backpack-aurora'},25:{epics:1},26:{gold:1000},27:{wear:'extra-cape-aurora'},28:{wear:'extra-butterfly-polar'},29:{wear:'hat-crown-polar'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
+// {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land), stones or epics (summon stones, see RL_STONES) or mount.
+// Every month pays the same. The month's looks fill the tiers of PASS_LOOKAT
+const PASS_FREE={
+  1:{gold:1000},2:{tomes:1},3:{gold:1000},4:{tomes:1},5:{gems:25},6:{gold:1000},7:{tomes:1},8:{gold:1000},9:{tomes:1},10:{gems:25},
+  11:{gold:1000},12:{tomes:1},13:{gold:1000},14:{tomes:1},15:{gems:25},16:{gold:1000},17:{tomes:1},18:{piece:1},19:{tomes:1},20:{gems:25},
+  21:{gold:1000},22:{tomes:1},23:{gold:1000},24:{gold:1000},25:{gems:25},26:{gold:1000},27:{tomes:1},28:{gold:1000},29:{epics:1}};
+const PASS_PAID={
+  2:{gold:1000},4:{tomes:1},5:{stones:1},7:{essence:['any',10]},9:{gold:1000},10:{stones:1},12:{tomes:1},14:{essence:['any',10]},15:{stones:1},
+  17:{gold:1000},19:{tomes:1},20:{stones:1},22:{essence:['any',10]},25:{epics:1},26:{gold:1000}};
+const passMade={},passId=(slot,T)=>`${slot}-pass-${T.key}`;
+// the pass of one month: {n, month, free, paid}, or null for a number that is no month
+function passSeason(id){if(passMade[id])return passMade[id];const T=PASS_THEMES[id]||PASS_THEMES[id%100];if(!T||id<PASS_FIRST)return null;
+  const wear=q=>({wear:passLook(T,q).id}),at=Object.keys(PASS_LOOKAT);
+  return passMade[id]={n:T.n,month:new Date(Date.UTC(id/100|0,id%100-1,1)).toLocaleDateString('en-US',{month:'long',timeZone:'UTC'}),free:{...PASS_FREE,30:wear(T.free)},
+    paid:{...PASS_PAID,...Object.fromEntries(T.looks.split(' ').map((q,i)=>[at[i],wear(q)])),1:{wear:passId('ban',T)},8:{wear:passId('ti',T)},21:{wear:passId('fr',T)},30:{mount:T.key,n:passWolf(T)}}}}
 const PASS_TOP=30;
 
 /* ---------- the season and the stars ---------- */
-// {i: its number, S: its line, week: 0 to 3, left: days until it ends}, or null between seasons
-function rlPassNow(){const w=rlWeek();for(let i=0;i<PASS_SEASONS.length;i++){const S=PASS_SEASONS[i],k=w-passWeekOf(...S.from);if(k>=0&&k<PASS_WEEKS)return{i,S,week:k,left:(passWeekOf(...S.from)+PASS_WEEKS)*7-3-rlDayN()}}return null}
+// {i: its number, S: the pass, week: 0 to 3, left: days until it ends, today included}, or null before the first
+function rlPassNow(){const D=new Date(rlDayN()*864e5),y=D.getUTCFullYear(),m=D.getUTCMonth()+1,d=D.getUTCDate(),i=y*100+m,S=passSeason(i);
+  return S&&{i,S,week:Math.min(PASS_WEEKS-1,(d-1)/7|0),left:new Date(Date.UTC(y,m,0)).getUTCDate()-d+1}}
 const rlPassPaid=p=>!!(p.pass&&p.pass.sup);
 const passTier=P=>Math.min(PASS_TOP,Math.floor(P.x/PASS_STEP));
 // a tier of the supporter row goes by its number below zero: -5 is the supporter reward of tier 5
@@ -52,10 +58,10 @@ const passR=(S,t)=>t>0?S.free[t]:S.paid[-t];
 const passWaits=(P,S)=>[...Object.keys(S.free).map(Number),...P.sup?Object.keys(S.paid).map(t=>-t):[]].filter(t=>Math.abs(t)<=passTier(P)&&!P.got.includes(t)).sort((a,b)=>Math.abs(a)-Math.abs(b)||b-a);
 // the student's pass for this season, or null. A season that is over pays what was left lying, by mail
 function rlPass(p){const N=rlPassNow(),P=p.pass;
-  if(P&&(!N||P.s!==N.i)&&(rlClockSure()||!N)){if(!rlClockSure())return null;passSettle(p,P);p.pass=null}
+  if(P&&(!N||P.s!==N.i)&&(rlClockSure()||!N)){if(!rlClockSure())return null;passSettle(p,P);p.pass=null;passAt=null}
   else if(P)return P;
   return N?p.pass={s:N.i,x:0,d:0,w:[],got:[]}:null}
-function passSettle(p,P){const S=PASS_SEASONS[P.s],L=S?passWaits(P,S):[];if(!L.length)return;const sum={},more=[];
+function passSettle(p,P){const S=passSeason(P.s),L=S?passWaits(P,S):[];if(!L.length)return;const sum={},more=[];
   for(const t of L){const R=passR(S,t);if(R.wear||R.piece||R.stones||R.epics||R.mount||R.essence)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
   rlMailSend(p,{k:'pass'+P.s,n:`${S.n}: rewards you left`,tx:more.length?`Already yours: ${more.join(', ')}.`:'The season is over.',rw:sum})}
 function passStars(p,n){const P=rlPass(p);if(P)P.x=Math.min(PASS_TOP*PASS_STEP,P.x+n)}
@@ -99,8 +105,8 @@ async function supCode(sid){if(supCodes[sid])return supCodes[sid];
   const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('orcutt-above supporter '+sid)));
   return supCodes[sid]=[...h.slice(0,8)].map(b=>SUP_ABC[b%32]).join('')}
 const passAsked={};
-// Cash: the teacher opens the row by hand for one season. settings.supCash = {code: season}, which only the teacher can write
-const supSeason=()=>{const N=rlPassNow();if(N)return N.i;const w=rlWeek(),i=PASS_SEASONS.findIndex(S=>passWeekOf(...S.from)>w);return i<0?null:i};
+// Cash: the teacher opens the row by hand for one month. settings.supCash = {code: season}, which only the teacher can write
+const supSeason=()=>Math.max(PASS_FIRST,(rlPassNow()||{i:0}).i);
 const supCash=c=>(state.settings.supCash||{})[c];
 // asks again after 10 minutes, or after 20 seconds when the student opens the pass
 async function passAsk(sid,open){const p=RLS.cache[sid];if(!PASS_SERVER||!p||!rlPass(p)||p.pass.sup)return;
@@ -114,17 +120,20 @@ setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(p&&p.st
 const supLink=c=>`${location.origin}/supporters.html#${c}`;
 function supRow(sid){if(!PASS_SERVER)return'';supCode(sid).then(c=>{const e=document.getElementById('sup-code');if(e&&e.dataset.s===sid){e.textContent=c;supCashShow(sid,c)}});
   return`<div class="row"><span>Supporter code <b class="num" id="sup-code" data-s="${esc(sid)}">${supCodes[sid]||''}</b></span><button class="btn sm" type="button" data-sup="${esc(sid)}">Copy link for parents</button><button class="btn sm" type="button" id="sup-cash" data-supcash="${esc(sid)}" hidden></button></div>`}
-function supCashShow(sid,c){const b=document.getElementById('sup-cash'),i=supSeason();if(!b||b.dataset.supcash!==sid)return;b.hidden=i==null;if(i==null)return;
-  const on=supCash(c)===i;b.setAttribute('aria-pressed',on);b.textContent=on?`✓ Cash: ${PASS_SEASONS[i].n} is open`:`Paid cash: open ${PASS_SEASONS[i].n}`}
-document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-supcash]');if(!b)return;const sid=b.dataset.supcash,c=await supCode(sid),i=supSeason();if(i==null)return;
+function supCashShow(sid,c){const b=document.getElementById('sup-cash'),i=supSeason(),S=passSeason(i);if(!b||b.dataset.supcash!==sid)return;b.hidden=false;
+  const on=supCash(c)===i;b.setAttribute('aria-pressed',on);b.textContent=on?`✓ Cash: ${S.month} is open`:`Paid cash: open ${S.month}`}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-supcash]');if(!b)return;const sid=b.dataset.supcash,c=await supCode(sid),i=supSeason();
   const L={...state.settings.supCash};if(L[c]===i)delete L[c];else L[c]=i;state.settings.supCash=L;save();supCashShow(sid,c)});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-sup]');if(!b)return;const u=supLink(await supCode(b.dataset.sup));try{await navigator.clipboard.writeText(u);toast('Link copied')}catch{prompt('Copy this link',u)}});
 
 /* ---------- rewards ---------- */
 const passLand=p=>Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)&&rlFindSet(r)).pop()||'g';
+// a look or a wolf the student has from the same month a year before pays this much gold instead
+const PASS_AGAIN=1000;
 function passGive(p,R){
-  if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]&&!s.owned.includes(R.wear)){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
-  if(R.mount){if(!rlMounts(p).includes(R.mount))p.mounts=[...rlMounts(p),R.mount];return[{k:'mount',n:R.n}]}
+  if(R.wear&&(S(ui.sId)||{owned:[]}).owned.includes(R.wear)||R.mount&&rlMounts(p).includes(R.mount))return rlReward(p,{gold:PASS_AGAIN});
+  if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
+  if(R.mount){p.mounts=[...rlMounts(p),R.mount];return[{k:'mount',n:R.n}]}
   if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
   for(const k in RL_STONES)if(R[k]){p[k]=(p[k]||0)+R[k];return[{k:RL_STONES[k].n+'s',v:R[k]}]}
   return rlReward(p,R)}
@@ -149,7 +158,7 @@ function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div c
   const row=h=>`<div class="ps-g rl-lns">${h}</div>`,week=i=>PASS_WEEKLY.map(G=>row(goal(G.n,(P.w[i]||{})[G.id]||0,G.goal,PASS_WEEK))).join('');
   const late=Array.from({length:N.week},(_,i)=>i).filter(i=>PASS_WEEKLY.some(G=>((P.w[i]||{})[G.id]||0)<G.goal));
   const lateGoals=i=>PASS_WEEKLY.filter(G=>((P.w[i]||{})[G.id]||0)<G.goal).map(G=>row(goal(G.n,(P.w[i]||{})[G.id]||0,G.goal,PASS_WEEK))).join('');
-  return`<div class="ps"><div class="ps-top"><div class="ps-tier"><small>Tier</small><b class="num">${T}</b></div><div class="ps-bar"><h3>${esc(S.n)}</h3><div class="bar"><i style="width:${full?100:into/PASS_STEP*100}%"></i></div><span>${full?'All tiers open':`<b class="num">${into}/${PASS_STEP}</b> ${passStar}`}<span class="muted">${rlPlural(N.left,'day')} left</span></span></div>${wait.length>1?'<button class="btn pri" data-a="rlPassAll">Collect all</button>':''}</div>
+  return`<div class="ps"><div class="ps-top"><div class="ps-tier"><small>Tier</small><b class="num">${T}</b></div><div class="ps-bar"><h3>${esc(S.month)}: ${esc(S.n)}</h3><div class="bar"><i style="width:${full?100:into/PASS_STEP*100}%"></i></div><span>${full?'All tiers open':`<b class="num">${into}/${PASS_STEP}</b> ${passStar}`}<span class="muted">${rlPlural(N.left,'day')} left</span></span></div>${wait.length>1?'<button class="btn pri" data-a="rlPassAll">Collect all</button>':''}</div>
   <div class="ps-road"><div class="ps-names" aria-hidden="true"><i></i><b>Free</b><b>Supporter</b></div><div class="ps-view"><div class="ps-track" id="ps-track" tabindex="0" role="group" aria-label="Rewards by tier">${Array.from({length:PASS_TOP},(_,i)=>i+1).filter(t=>S.free[t]||S.paid[t]).map(t=>`<div class="ps-col${t<=T?' on':''}" data-t="${t}"><i class="num">${t}</i>${cell(S.free[t],t,true)}${cell(S.paid[t],t,false)}</div>`).join('')}</div>${paid?'':`<div class="ps-shut"><span>${rlMenuIcon('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}Locked</span></div>`}</div></div>
   <div class="ps-goals"><div class="panel"><h3>Today</h3>${row(goal('Log in',1,1,PASS_LOGIN))}${rlDailies(p).list.map(q=>{const D=RL_DAILY.find(x=>x.id===q.id);return row(goal(D.n,q.p,D.goal.n,PASS_DAILY))}).join('')}</div>
    <div class="panel"><h3>Week ${N.week+1}</h3>${week(N.week)}${late.map(i=>`<h3>Week ${i+1}</h3>${lateGoals(i)}`).join('')}</div></div></div>`}

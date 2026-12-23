@@ -392,6 +392,7 @@ function rlQuestView(s,p){
 function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
   const R=rlUI();const B=rlBattle(allyDefs,waves,opt);
   R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b.asked0={...p.math};   // the questions so far, so the end knows how many this fight asked (rlFought)
   fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
 }
 function rlBattleShell(s,p){const R=rlUI(),b=R.b;
@@ -431,16 +432,16 @@ function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel')
   if(!b.math&&ov)ov.remove();
   if(b.res){el.classList.remove('skillbar');el.innerHTML=rlbResult(b);if(!STILL)el.scrollIntoView({behavior:'smooth',block:'nearest'});return}
   el.classList.add('skillbar');
-  if(b.math){const m=b.math,html=`<div class="rlb-math"><div class="rlb-mh"><p class="rl-kicker">Power up ${esc(m.sk.n)}</p><div class="rlb-clock" role="timer" aria-label="Seconds left"><b class="num" id="rlb-ms">${m.secs}</b><span>seconds left</span></div><div class="rlb-mt"><i id="rlb-mt" style="width:100%"></i></div></div><div class="rlb-mg"><div class="q"><small>${esc(m.q.topic)}</small>${mathHTML(m.q.q)}</div><div class="choices">${m.q.choices.map((c,i)=>`<button class="choice" data-a="rlbAns" data-v="${i}"><kbd>${i+1}</kbd><span>${mathHTML(esc(c))}</span></button>`).join('')}</div><p class="muted rlb-note"><b class="good">Right:</b> +${Math.round((RL_QA.right-1)*100)}% power, faster turn · <b class="bad">Wrong:</b> ${Math.round(RL_QA.weak*100)}% power, no effects, slower turn · <b>Late:</b> ${Math.round(RL_QA.weak*100)}% power</p><rl-pad k="b${m.t0}"></rl-pad></div></div>`;
+  if(b.math){const m=b.math,html=`<div class="rlb-math"><div class="rlb-mh"><p class="rl-kicker">${m.cb?'Fill your points to use':'Power up'} ${esc(m.sk.n)}</p><div class="rlb-clock" role="timer" aria-label="Seconds left"><b class="num" id="rlb-ms">${m.secs}</b><span>seconds left</span></div><div class="rlb-mt"><i id="rlb-mt" style="width:100%"></i></div></div><div class="rlb-mg"><div class="q"><small>${esc(m.q.topic)}</small>${mathHTML(m.q.q)}</div><div class="choices">${m.q.choices.map((c,i)=>`<button class="choice" data-a="rlbAns" data-v="${i}"><kbd>${i+1}</kbd><span>${mathHTML(esc(c))}</span></button>`).join('')}</div><p class="muted rlb-note">${m.cb?rlCbNote(m.i):`<b class="good">Right:</b> +${Math.round((RL_QA.right-1)*100)}% power, faster turn · <b class="bad">Wrong:</b> ${Math.round(RL_QA.weak*100)}% power, no effects, slower turn · <b>Late:</b> ${Math.round(RL_QA.weak*100)}% power`}</p><rl-pad k="b${m.t0}"></rl-pad></div></div>`;
     // the question floats over the battlefield, so nothing below has to be scrolled to
     if(stage){const sheet=innerWidth<=700;if(!ov){ov=document.createElement('div');ov.id='rlb-mathov';ov.className='rlb-mathov'+(sheet?' sheet':'');(sheet?document.body:stage).appendChild(ov)}if(ov.dataset.k!==String(m.t0)){ov.dataset.k=String(m.t0);ov.innerHTML=html}
-      el.innerHTML=`<div class="rlb-hint wide"><b>⚡ ${esc(m.sk.n)}</b><span>Answer the question on the battlefield to make it stronger.</span></div>`}
+      el.innerHTML=`<div class="rlb-hint wide"><b>⚡ ${esc(m.sk.n)}</b><span>${m.cb?'Answer the question on the battlefield to fill your points.':'Answer the question on the battlefield to make it stronger.'}</span></div>`}
     else el.innerHTML=html;return}
   const u=b.phase==='pick'&&B.find(b.actor);
   if(!u){const a=b.actor!=null&&B.find(b.actor);el.innerHTML=`<div class="rlb-hint wide"><span>${b.auto?(rlFullAuto()?'Auto battle: full power for testing. Students get half power.':'Auto battle: skills fire at half power without questions.'):a&&a.alive?`${esc(a.name)} is acting…`:'…'}</span></div>`;return}
-  const H=RL_H[u.id],tip=i=>esc(rlSkillText(H,u.sk[i],u.skl[i],u.stats)),pk=b.pick;
-  el.innerHTML=`<div class="rlb-who"><div class="rl-pframe r${H.r}">${rlHeroSVG(u.id,{motes:false})}</div><div class="rlb-hint"><b>${esc(u.name)}'s turn</b><span id="rlb-hint">${pk!=null?`Tap a target for ${esc(u.sk[pk].n)}.`:'Choose a skill.'}</span></div></div>
-   <div class="rlb-skills">${u.sk.map((k,i)=>{if(k.pas)return`<div class="rlb-sk pas"><b>${esc(k.n)}</b><span class="st">Passive</span></div>`;const ok=rlUsable(u,i),st=!ok?(u.fx.some(f=>f.k==='erased'&&f.i===i)?'Erased':rlHas(u,'seal')&&i>0?'Sealed':`Ready in ${u.cds[i]}`):i===0?'Basic':rlCfg().mathSkills?'⚡ Question':'Skill';
+  const H=RL_H[u.id],tip=i=>esc(rlSkillText(H,u.sk[i],u.skl[i],u.stats)),pk=b.pick,cb=rlbCombo();
+  el.innerHTML=`<div class="rlb-who"><div class="rl-pframe r${H.r}">${rlHeroSVG(u.id,{motes:false})}</div><div class="rlb-hint"><b>${esc(u.name)}'s turn</b><span id="rlb-hint">${pk!=null?`Tap a target for ${esc(u.sk[pk].n)}.`:'Choose a skill.'}</span>${cb?rlCbBar(B):''}</div></div>
+   <div class="rlb-skills">${u.sk.map((k,i)=>{if(k.pas)return`<div class="rlb-sk pas"><b>${esc(k.n)}</b><span class="st">Passive</span></div>`;const ok=rlUsable(u,i),st=!ok?(u.fx.some(f=>f.k==='erased'&&f.i===i)?'Erased':rlHas(u,'seal')&&i>0?'Sealed':`Ready in ${u.cds[i]}`):cb?rlCbSt(B,i):i===0?'Basic':rlCfg().mathSkills?'⚡ Question':'Skill';
      return`<button class="rlb-sk${pk===i?' on':''}${ok?'':' cd'}${rlSkIcon(u.id,u.lv,i)?' ic':''}" data-a="rlbSkill" data-v="${i}" ${ok?'':'disabled'} aria-label="${esc(k.n)}: ${tip(i)}">${rlSkIcon(u.id,u.lv,i)}<kbd>${'QWE'[i]}</kbd><b>${esc(k.n)}</b><span class="st">${st}</span>${rlSkFx(k)}<span class="tip" role="tooltip">${tip(i)}</span></button>`}).join('')}</div>`;
 }
 function rlbDelay(ms){const b=rlUI().b;return new Promise(r=>setTimeout(r,STILL?0:ms/(b?b.speed:1)))}
@@ -481,10 +482,10 @@ async function rlbStep(){
     const B=b.B;
     while(B.status==='go'&&rlUI().b===b){
       const u=rlNextActor(B);if(!u)break;
-      // the last blow is over before the next one starts; a student who picks a skill doesn't have to wait for that
+      // everyone is home and standing before the next turn starts; a student can already choose a skill meanwhile
       if(b.moved&&(u.side||b.auto||b.ctx.arenaAuto)){await rlbSettle();if(rlUI().b!==b)break}b.moved=true;
       b.actor=u.uid;rlbSync();
-      const st=rlTurnStart(B,u);if(st.ev.length)await rlbPlay(st.ev);if(!st.can)continue;
+      const st=rlTurnStart(B,u);if(st.ev.length){await rlbPlay(st.ev);if(st.can)await rlbSettle(0)}if(!st.can)continue; // burning or poison made him flinch: he stands again first
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);
       if(a.warn&&typeof rlbBanner==='function'){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(u.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
@@ -493,32 +494,35 @@ async function rlbStep(){
     if(rlUI().b===b&&B.status!=='go')rlbEnd();
   }finally{b.busy=false}
 }
-function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCfg();
-  const go=async(pw,ok)=>{b.phase='go';b.pick=null;b.math=null;rlbPanel();const ev=rlAct(b.B,u,i,tid,pw);ev.push(...rlAnswerFx(b.B,u,ok));await rlbPlay(ev);if(b.B.status!=='go')rlbEnd();else rlbStep()};
-  if(i>0&&c.mathSkills){const s0=S(ui.sId),q=genQuestion((C(s0.classId)||{level:2}).level);b.math={q,sk:s,i,tid,secs:rlQSecs(q),t0:Date.now(),go};b.phase='math';rlbPanel();
+function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCfg(),cb=rlbCombo();
+  const go=async(pw,ok)=>{b.phase='go';b.pick=null;b.math=null;rlbPanel();if(b.moved)await rlbSettle(0);if(rlUI().b!==b)return;const ev=rlAct(b.B,u,i,tid,pw);ev.push(...cb?rlCbFx(b.B,u,i,ok):rlAnswerFx(b.B,u,ok));await rlbPlay(ev);if(b.B.status!=='go')rlbEnd();else rlbStep()};
+  if(cb&&!rlCbAsks(b.B,i))go(rlCbPay(b.B,u,i));
+  else if((i>0||cb)&&c.mathSkills){const s0=S(ui.sId),q=genQuestion((C(s0.classId)||{level:2}).level);b.math={q,sk:s,i,tid,cb,secs:rlQSecs(q),t0:Date.now(),go};b.phase='math';rlbPanel();
     const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,f=left/m.secs,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,f*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0){rlbAnswer(null)}else requestAnimationFrame(tick)};requestAnimationFrame(tick)}
   else go(1);
 }
 function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.done=true;const p=RLS.cache[ui.sId];const ok=i!=null&&m.q.choices[i]===m.q.answer;
   p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}
   document.querySelectorAll('.rlb-math .choice').forEach((el,k)=>{el.disabled=true;if(m.q.choices[k]===m.q.answer)el.classList.add('right');else if(k===i)el.classList.add('wrong')});
-  const fb=document.querySelector('.rlb-mh .rl-kicker');fb.className='rlb-verdict '+(ok?'good':'bad');const pw=rlAnswer(b.B,b.B.find(b.actor),ok);fb.textContent=ok?`Right! +${Math.round((pw-1)*100)}% power`:`${i==null?'Out of time':'Wrong'}: ${Math.round(RL_QA.weak*100)}% power`;
+  const fb=document.querySelector('.rlb-mh .rl-kicker');fb.className='rlb-verdict '+(ok?'good':'bad');const pw=m.cb?rlCbPay(b.B,b.B.find(b.actor),m.i,ok):rlAnswer(b.B,b.B.find(b.actor),ok);fb.textContent=m.cb?rlCbSaid(b.B,m.i,ok,i==null):ok?`Right! +${Math.round((pw-1)*100)}% power`:`${i==null?'Out of time':'Wrong'}: ${Math.round(RL_QA.weak*100)}% power`;
   // a miss stays up long enough to see the right answer
   setTimeout(()=>m.go(pw,i==null?null:ok),ok?900:2400);}
+// the questions of this fight. Without questions (the teacher turned them off) a fight played by hand counts as all right
+function rlFought(p,b){const a=b.asked0||p.math;return rlCfg().mathSkills?{ok:p.math.ok-a.ok,tot:p.math.tot-a.tot}:{ok:b.auto?0:99,tot:0}}
 function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.friend)b.res={won,items:[],xp:{},ups:{}};   // a friendly battle (realm-mate.js) changes nothing
   else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
-  else{const res=rlFinish(p,{...b.ctx,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}}
+  else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
   try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';
 }
-function rlbResult(b){const r=b.res,help=!r.won&&r.arenaD==null&&typeof rlLossHTML==='function'?rlLossHTML(P_(),b):'';const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
+function rlbResult(b){const r=b.res,help=!r.won&&typeof rlLossHTML==='function'?rlLossHTML(P_(),b):'',craft=help&&b.piece&&!b.tips.length;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
   return`<div class="rlb-res"><h2 class="${r.won?'good':'bad'}">${r.won?'Victory':'Defeat'}</h2>${r.arenaD!=null?`<p class="big num ${r.arenaD>=0?'good':'bad'}">${r.arenaD>=0?'+':''}${r.arenaD}</p><p class="muted">Rating now ${r.rating}</p>`:''}
-   ${b.ctx.friend?`<p class="muted">A friendly battle with ${esc(b.ctx.friend)}. Nothing is won or lost.</p>`:r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}${help?'':'Upgrade gear, level up your champions, and try again.'}</p>${help}`}
+   ${b.ctx.friend?`<p class="muted">A friendly battle with ${esc(b.ctx.friend)}. Nothing is won or lost.</p>`:r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>${help}`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}${help?'':'Upgrade gear, level up your champions, and try again.'}</p>${help}`}
    ${Object.keys(r.xp).length?`<div class="row" style="justify-content:center">${Object.keys(r.xp).map(id=>`<span class="pill">${esc(crName(id,(P_()&&P_().heroes[id]||{}).lv))} +${r.xp[id]} XP${r.ups[id]?` <b class="good">Level up!</b>`:''}</span>`).join('')}</div>`:''}${crEvoBlock(r)}
-   <div class="row" style="justify-content:center">${help?`<button class="btn pri" data-a="rlLossMake">${rlCanCraft(P_(),b.piece.r,b.piece.s)?'Go to workbench':'Make it'}</button>`:''}<button class="btn${help?'':' pri'}" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
+   <div class="row" style="justify-content:center">${craft?`<button class="btn pri" data-a="rlLossMake">${rlCanCraft(P_(),b.piece.r,b.piece.s)?'Go to workbench':'Make it'}</button>`:''}<button class="btn${craft?'':' pri'}" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
 
 /* ---------- actions ---------- */
 const P_=()=>RLS.cache[ui.sId];

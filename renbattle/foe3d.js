@@ -31,8 +31,8 @@ export const FOES={
   // While his Verdict is coming he waits with raised hands (rest: 'wind'), and after one without a guilty champion he hangs low ('open')
   arbiter:{moves:{slash:{clip:'sentence',beat:.62,end:1.65,after:1},bolt:{clip:'order',beat:.6,end:1.5,after:1},ward:{clip:'verdict',beat:.5,end:2.6,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'L_Claw'},
   // the Eraser Wraith: Cold Quill is a stab with his beak, Wipe Out two rubs with his right wing. With Blank Page his wings drive the great eraser (bossErase in realm-bossfx.js).
-  // While his Blank Page is coming he waits with spread wings (rest: 'wind'); in the mist he hides behind them ('mist')
-  wraith:{moves:{slash:{clip:'quill',beat:.62,end:1.5,after:1},bolt:{clip:'wipe',beat:.62,end:1.6,after:1},ward:{clip:'page',beat:1.28,end:3.7,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'Crown',hand:'Beak',open:'R_Claw'},
+  // While his Blank Page is coming he waits with spread wings (rest: 'wind'); in the mist he hides behind them ('mist'). In the group fight he reads the students' pages ('read'), with one of them in his claws
+  wraith:{moves:{slash:{clip:'quill',beat:.62,end:1.5,after:1},bolt:{clip:'wipe',beat:.62,end:1.6,after:1},ward:{clip:'page',beat:1.28,end:3.7,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'Crown',hand:'Beak',open:'R_Claw',sheet:[.375,.36,.3,.24]},
   // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'}};
@@ -47,18 +47,21 @@ const skin=(name,F,reg)=>{const S=F.skins||(F.skins={});if(!S[reg])foeSkin(THREE
 export async function makeFoe(name,reg=''){
   const D=FOES[name],M=D.moves,F=await load(name),root=new THREE.Group(),o=skelClone(skin(name,F,reg));root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
   const bone=n=>o.getObjectByName(n),hand=bone(D.hand),mx=new THREE.AnimationMixer(o),A={};for(const c of F.clips)A[c.name]=mx.clipAction(c);
-  let cur=null,curName='idle',onDone=null,rest='pose',water=null;
+  let cur=null,curName='idle',onDone=null,rest='pose',water=null,sheet=null;
+  // the page he reads, bent like paper, its back to us: [forward, up, wide, high]
+  function hold(){const[x,y,w,h]=D.sheet,g=new THREE.PlaneGeometry(w,h,8,1),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.5*p.getX(i)**2);g.rotateY(Math.PI/2);g.rotateZ(-.62);g.computeVertexNormals();
+    sheet=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#f3dfae',emissive:'#c79a4e',emissiveIntensity:.55,roughness:.9,side:THREE.DoubleSide}));sheet.position.set(x,y,0);sheet.castShadow=true;sheet.renderOrder=5;(bone('pRoot')||o).add(sheet)}
   function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
   const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),whole:!!D.whole,open:D.open?bone(D.open):null,
     play(name,{fade=.18,then='idle',done}={}){onDone=M[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},
     // what he does while he waits: another clip than his idle. Gives the one he has
-    rest(n){if(n&&n!==rest){rest=n;if(curName==='idle')start('idle',.35)}return rest},
+    rest(n){if(n&&n!==rest){rest=n;if(curName==='idle')start('idle',.35);if(D.sheet&&n==='read'&&!sheet)hold()}return rest},
     get name(){return curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // his moves already face the team
     weaponPos(v=new THREE.Vector3()){return hand.getWorldPosition(v)},
-    update(dt){mx.update(dt);if(water)water.step(dt,cur.getClip().name,cur.time);const m=M[curName];
+    update(dt){mx.update(dt);if(sheet)sheet.visible=curName==='idle'&&rest==='read'||curName==='hit'&&rest==='read';if(water)water.step(dt,cur.getClip().name,cur.time);const m=M[curName];
       if(m&&onDone&&cur.time>=Math.min(m.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
   if(D.water)water=(await import('./levi-water.js')).makePool(root);
   start('idle',0);mx.update(0);root.updateMatrixWorld(true);

@@ -89,11 +89,12 @@ Object.assign(REALM_ACTIONS,{rlMazeIn(d){if(RL_MAZE[d.v]&&rlDoorShut(P_(),d.v))r
   rlDoorGo(){const p=P_(),st=rlSt(p);delete st.follow;rlUI().node=null;rlSave(ui.sId);rl3dPush();render()}});
 
 /* ---------- after a lost fight ----------
-   The Defeat window shows the one crafted piece that helps this team most, and leads to it. */
+   The one crafted piece that helps this team most, and the way to it. realm-tips.js shows it with the other tips. */
 // the piece of the fight's land that adds the most power, or null when crafting can't help or isn't possible yet
 function rlLossPiece(p,b){const r=(b.ctx.reg||b.ctx.node||'')[0];if(!r||!RL_DOOR[r]||!rl3dOn()||rlTut(p)||!rlHasTools(p)||!rlRegOpen(p,r)||b.ctx.friend||b.ctx.arenaVs||b.co)return null;
   let best=null;for(const id of rlSimTeam(p))for(const s of RL_BATTLE)for(const m of RL_SLOTS[s].main){const v=rlTryOn(p,id,r,s,m).power;if(v>0&&(!best||v>best.v))best={r,s,v}}return best}
-function rlLossHTML(p,b){if(b.piece===undefined)b.piece=rlLossPiece(p,b);const q=b.piece;if(!q)return'';
+// the piece in full, for when there is nothing the team can do right away (realm-tips.js)
+function rlLossCraft(p,b){const q=b.piece;if(!q)return'';
   const set=rlRegSet(q.r),need=[...rlRecipe(q.r,q.s).map(x=>[rlMatIcon(x.k),esc(RL_MAT[x.k].n),rlMatHave(p,x.k),x.n]),[`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,'Gold',p.gold,RL_CRAFT_GOLD[q.r]]];
   return`<div class="rl-lossp"><p>Craft this to get stronger:</p><div class="rl-lossh">${rlGearTile({set,s:q.s,r:'rare',lv:0})}<div class="rl-doorpiece"><h4>${esc(rlPieceName(set,q.s))}</h4>${rlDoorStats(p,q.r,q.s)}</div></div>
   <div class="rl-lns">${need.map(([ic,n,h,k])=>rlLine(ic,n,`${rlNum(h)}/${rlNum(k)}`,{ok:h>=k,pct:h/k})).join('')}</div></div>`}

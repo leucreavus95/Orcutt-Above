@@ -1,0 +1,560 @@
+/* ============================================================
+   LIVE: Firebase sign-in + Firestore sync for the hosted site.
+   The rest of the app keeps working on one in-memory `state` object.
+   This file maps that object onto Firestore documents, writes only
+   what changed, and merges changes from other devices in real time.
+   ============================================================ */
+const LIVE_CFG={
+  firebase:{apiKey:"AIzaSyBTPZNzzfPRexKHJ5P0F9v39CFcAfXqcRg",authDomain:"orcuttabove-88244.firebaseapp.com",projectId:"orcuttabove-88244",storageBucket:"orcuttabove-88244.firebasestorage.app",messagingSenderId:"222290249849",appId:"1:222290249849:web:3a168b65332bf3b37f2ca8",
+    // Realtime Database (used only for who-is-online, challenges and live matches)
+    databaseURL:"https://orcuttabove-88244-default-rtdb.firebaseio.com"},
+  // Google accounts allowed into the teacher panel (must match the list in firestore.rules)
+  teachers:['aarguijo2@orcutt-schools.net'],
+};
+const LIVE={
+  on:false,role:null,uid:null,email:'',name:'',sess:null,owner:null,err:'',
+  base:{},remote:{},hashes:{},unsub:[],ready:false,onChange:null,
+};
+(function(){
+  if(typeof window==='undefined')return;
+  // Never in the Claude preview (it has its own storage); only when the Firebase SDK loaded.
+  if(window.claude||!window.firebase||!firebase.initializeApp)return;
+  try{firebase.initializeApp(LIVE_CFG.firebase);LIVE.auth=firebase.auth();LIVE.db=firebase.firestore();LIVE.on=true;
+    try{if(firebase.database)LIVE.rt=firebase.database()}catch(e){console.warn('Realtime Database unavailable',e)}}
+  catch(e){console.error('Firebase init failed',e)}
+})();
+const L_COLL=['classes','students','pins','bosses','arena','log','codes','logins'];
+const L_INC={students:['coins','points','xp','gemBank'],arena:['r','w','l']};
+
+/* ---------- encoding: Firestore can't hold arrays inside arrays or undefined ---------- */
+function lEnc(v){
+  if(Array.isArray(v)){if(v.some(x=>Array.isArray(x)))return{__j:JSON.stringify(v)};return v.map(lEnc)}
+  if(v&&typeof v==='object'){const o={};for(const k in v){if(v[k]!==undefined)o[k]=lEnc(v[k])}return o}
+  if(typeof v==='number'&&!isFinite(v))return null;
+  return v;
+}
+function lDec(v){
+  if(Array.isArray(v))return v.map(lDec);
+  if(v&&typeof v==='object'){const ks=Object.keys(v);if(ks.length===1&&ks[0]==='__j')return JSON.parse(v.__j);const o={};for(const k of ks)o[k]=lDec(v[k]);return o}
+  return v;
+}
+const lClone=v=>v==null?v:JSON.parse(JSON.stringify(v));
+// Firestore returns map keys in its own order, so compare with sorted keys.
+const lStable=v=>Array.isArray(v)?'['+v.map(lStable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+lStable(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+const lSame=(a,b)=>a===b||(a!==undefined&&b!==undefined&&lStable(a)===lStable(b));
+const lStrip=(o,...ks)=>{const r={...o};ks.forEach(k=>delete r[k]);return r};
+async function lSha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+/* ---------- state -> documents ---------- */
+function lProject(st){
+  const out={},own=LIVE.owner,put=(p,d)=>{out[p]=lEnc(d)};
+  if(LIVE.role==='teacher'){
+    put('configs/'+own,{v:st.v||1,arcNoLimit:st.arcNoLimit||0,rallyFee10:st.rallyFee10||0,avMig2:st.avMig2||0,settings:st.settings,itemCfg:st.itemCfg,behaviors:st.behaviors,chessTop:lChessTop(st)});
+    st.classes.forEach((c,i)=>{put('classes/'+c.id,{...c,owner:own,ord:i});if(c.code)put('codes/'+String(c.code).toUpperCase(),{cid:c.id,owner:own})});
+    st.students.forEach((s,i)=>{
+      put('students/'+s.id,{...lStrip(s,'pin'),owner:own,ord:i});
+      const pin=String(s.pin||''),h=LIVE.hashes[s.id+':'+pin];
+      put('pins/'+s.id,{pin,h:h||'',cid:s.classId,owner:own});
+      if(s.user)put('logins/'+s.classId+'~'+String(s.user).toLowerCase(),{sid:s.id,cid:s.classId,owner:own});
+    });
+    st.bosses.forEach(b=>put('bosses/'+b.id,{...b,owner:own}));
+    for(const sid in (st.arena||{})){const s=st.students.find(x=>x.id===sid);if(s)put('arena/'+sid,{...st.arena[sid],classId:s.classId,owner:own})}
+    st.log.forEach(l=>{const s=st.students.find(x=>x.id===l.sid);put('log/'+l.id,{...l,classId:s?s.classId:'',owner:own})});
+  }else if(LIVE.role==='student'){
+    const me=st.students.find(x=>x.id===LIVE.sess.sid),cid=LIVE.sess.cid;
+    if(me){const b=LIVE.base['students/'+me.id];put('students/'+me.id,{...lStrip(me,'pin'),owner:own,ord:b?b.ord:0})}
+    st.bosses.filter(b=>b.classId===cid).forEach(b=>put('bosses/'+b.id,{...b,owner:own}));
+    for(const sid in (st.arena||{})){const s=st.students.find(x=>x.id===sid);if(s&&s.classId===cid)put('arena/'+sid,{...st.arena[sid],classId:cid,owner:own})}
+  }
+  return out;
+}
+// The school-wide chess ladder. Students can only read their own class, so the
+// teacher's page keeps a short public list of the best players in its config.
+function lChessTop(st){
+  const cls={};(st.classes||[]).forEach(c=>cls[c.id]=c.name);
+  return(st.students||[]).filter(s=>s.chess&&(s.chess.g||0)>0).map(s=>{const p=String(s.name||'').trim().split(/\s+/);
+    return{sid:s.id,n:p[0]+(p[1]?' '+p[1][0]+'.':''),c:cls[s.classId]||'',cid:s.classId,e:s.chess.elo|0,g:s.chess.g|0,w:s.chess.w|0}})
+    .sort((a,b)=>b.e-a.e||b.g-a.g).slice(0,30)}
+async function lPrepHashes(st){
+  if(LIVE.role!=='teacher')return;
+  for(const s of st.students){const k=s.id+':'+String(s.pin||'');if(!LIVE.hashes[k])LIVE.hashes[k]=await lSha(k)}
+}
+
+/* ---------- documents -> state ---------- */
+function lAssemble(docs){
+  const pick=pre=>Object.keys(docs).filter(p=>p.startsWith(pre+'/')).map(p=>({id:p.slice(pre.length+1),d:lDec(docs[p])}));
+  const byOrd=(a,b)=>(a.d.ord??0)-(b.d.ord??0);
+  const st={};
+  const cfg=docs['configs/'+LIVE.owner]?lDec(docs['configs/'+LIVE.owner]):null;
+  const def=defaultState();
+  st.v=cfg&&cfg.v||1;st.arcNoLimit=cfg?cfg.arcNoLimit:1;st.rallyFee10=cfg?cfg.rallyFee10:1;st.avMig2=cfg?cfg.avMig2:1;
+  st.chessTop=cfg&&cfg.chessTop||[];st.settings=cfg&&cfg.settings||def.settings;st.itemCfg=cfg&&cfg.itemCfg||{};st.behaviors=cfg&&cfg.behaviors||def.behaviors;
+  st.classes=pick('classes').sort(byOrd).map(x=>lStrip(x.d,'owner','ord'));
+  const pins={};pick('pins').forEach(x=>pins[x.id]=x.d.pin);
+  st.students=pick('students').sort(byOrd).map(x=>{const s=lStrip(x.d,'owner','ord');if(LIVE.role==='teacher')s.pin=pins[x.id]||'';return s});
+  st.bosses=pick('bosses').map(x=>{const b=lStrip(x.d,'owner');const dealt=Object.values(b.dmg||{}).reduce((a,v)=>a+(+v||0),0);if(b.max)b.hp=Math.max(0,b.max-dealt);return b});
+  st.arena={};pick('arena').forEach(x=>st.arena[x.id]=lStrip(x.d,'owner','classId'));
+  st.log=pick('log').map(x=>lStrip(x.d,'owner','classId')).sort((a,b)=>(b.t||0)-(a.t||0));
+  return st;
+}
+// Copy fresh values into the existing objects so code holding a reference keeps a live one.
+function lMergeInto(cur,fresh){
+  const objInto=(o,n)=>{for(const k of Object.keys(o))if(!(k in n))delete o[k];Object.assign(o,n);return o};
+  const arrInto=(oa,na)=>{const m=new Map((oa||[]).map(x=>[x&&x.id,x]));return na.map(n=>m.has(n.id)?objInto(m.get(n.id),n):n)};
+  if(!cur)return fresh;
+  cur.chessTop=fresh.chessTop;cur.v=fresh.v;cur.arcNoLimit=fresh.arcNoLimit;cur.rallyFee10=fresh.rallyFee10;cur.avMig2=fresh.avMig2;
+  cur.settings=cur.settings?objInto(cur.settings,fresh.settings):fresh.settings;
+  cur.itemCfg=cur.itemCfg?objInto(cur.itemCfg,fresh.itemCfg):fresh.itemCfg;
+  cur.behaviors=arrInto(cur.behaviors,fresh.behaviors);
+  cur.classes=arrInto(cur.classes,fresh.classes);cur.students=arrInto(cur.students,fresh.students);
+  cur.bosses=arrInto(cur.bosses,fresh.bosses);cur.log=arrInto(cur.log,fresh.log);
+  const ar=cur.arena||{};for(const k of Object.keys(ar))if(!(k in fresh.arena))delete ar[k];
+  for(const k in fresh.arena)ar[k]=ar[k]?objInto(ar[k],fresh.arena[k]):fresh.arena[k];cur.arena=ar;
+  return cur;
+}
+
+/* ---------- reconcile remote snapshots with unsaved local edits ---------- */
+function lReconcile(changed){
+  if(!LIVE.ready)return;
+  const cur=lProject(state),docs={},teacher=LIVE.role==='teacher';
+  const all=new Set([...Object.keys(LIVE.base),...Object.keys(LIVE.remote),...Object.keys(cur)]);
+  // Decide what has unsaved local edits before moving anything forward.
+  const dirty=new Set([...all].filter(p=>!(LIVE.forceClean&&LIVE.forceClean.has(p))&&(p in cur?!lSame(cur[p],LIVE.base[p]):(teacher&&p in LIVE.base))));
+  // Only paths the server actually reported can move the saved copy forward.
+  for(const p of (changed||[]))if(!dirty.has(p)){if(p in LIVE.remote)LIVE.base[p]=lClone(LIVE.remote[p]);else delete LIVE.base[p]}
+  for(const p of all){
+    if(dirty.has(p)){if(p in cur)docs[p]=cur[p]}
+    else if(p in LIVE.base)docs[p]=LIVE.base[p];
+  }
+  const fresh=migrate(lAssemble(docs))||lAssemble(docs);
+  state=lMergeInto(state,fresh);
+  if(LIVE.onChange)LIVE.onChange();
+}
+
+/* ---------- writing ---------- */
+async function lFlush(st){
+  if(!LIVE.ready||!LIVE.role)return;
+  await lPrepHashes(st);
+  const cur=lProject(st),FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
+  const jobs=[];
+  const paths=new Set([...Object.keys(cur),...Object.keys(LIVE.base)]);
+  for(const p of paths){
+    const n=cur[p],o=LIVE.base[p];
+    if(lSame(n,o))continue;
+    const ref=LIVE.db.doc(p),coll=p.split('/')[0];
+    if(n&&!o){jobs.push([p,n,()=>ref.set(n)]);continue}
+    if(!n){if(LIVE.role==='teacher')jobs.push([p,undefined,()=>ref.delete()]);continue}
+    const args=[],inc=L_INC[coll]||[];
+    for(const k of new Set([...Object.keys(o),...Object.keys(n)])){
+      const a=o[k],b=n[k];if(lSame(a,b))continue;
+      if(!(k in n)){args.push(new FP(k),FV.delete());continue}
+      if(inc.includes(k)&&typeof a==='number'&&typeof b==='number'){args.push(new FP(k),FV.increment(b-a));continue}
+      const isMap=x=>x&&typeof x==='object'&&!Array.isArray(x)&&!('__j' in x);
+      if(isMap(a)&&isMap(b)){for(const sk of new Set([...Object.keys(a),...Object.keys(b)])){if(lSame(a[sk],b[sk]))continue;args.push(new FP(k,sk),sk in b?b[sk]:FV.delete())}continue}
+      args.push(new FP(k),b);
+    }
+    if(args.length)jobs.push([p,n,()=>ref.update(...args)]);
+  }
+  if(!jobs.length)return;
+  const res=await Promise.allSettled(jobs.map(j=>j[2]()));
+  let failed=0;const refused=new Set();
+  res.forEach((r,i)=>{const[p,n]=jobs[i];if(r.status==='fulfilled'){if(n===undefined)delete LIVE.base[p];else LIVE.base[p]=lClone(n)}
+    else{failed++;const code=r.reason&&r.reason.code||'';console.warn('Save failed',p,code,r.reason&&r.reason.message);if(/permission-denied|not-found/.test(code))refused.add(p)}});
+  // A change the database refused will never succeed: put that record back the way the server has it.
+  if(refused.size){LIVE.forceClean=refused;try{lReconcile([])}finally{LIVE.forceClean=null}}
+  if(failed)throw new Error(failed+' change(s) were refused');
+}
+
+/* ---------- listening ---------- */
+function lListen(q,name,key){
+  return new Promise(res=>{let first=true;
+    const un=q.onSnapshot(snap=>{
+      const ch=[];snap.docChanges().forEach(c=>{const p=name+'/'+c.doc.id;ch.push(p);if(c.type==='removed')delete LIVE.remote[p];else LIVE.remote[p]=c.doc.data()});
+      if(first){first=false;res()}else if(ch.length)lReconcile(ch);
+    },err=>{console.warn('Listen failed',name,err&&err.message);if(first){first=false;res()}if(LIVE.onError)LIVE.onError(err)});
+    LIVE.unsub.push(un);
+  });
+}
+function lListenDoc(path){
+  return new Promise(res=>{let first=true;
+    const un=LIVE.db.doc(path).onSnapshot(d=>{if(d.exists)LIVE.remote[path]=d.data();else delete LIVE.remote[path];if(first){first=false;res()}else lReconcile([path])},
+      err=>{console.warn('Listen failed',path,err&&err.message);if(first){first=false;res()}});
+    LIVE.unsub.push(un);
+  });
+}
+function lStop(){LIVE.unsub.forEach(u=>{try{u()}catch(e){}});LIVE.unsub=[];LIVE.base={};LIVE.remote={};LIVE.ready=false}
+
+async function lStartTeacher(user){
+  lStop();LIVE.role='teacher';LIVE.uid=user.uid;LIVE.owner=user.uid;LIVE.email=user.email||'';LIVE.name=user.displayName||'';
+  const db=LIVE.db,w=c=>db.collection(c).where('owner','==',user.uid);
+  await Promise.all([lListenDoc('configs/'+user.uid),...L_COLL.map(c=>lListen(w(c),c))]);
+  LIVE.base=lClone(LIVE.remote);LIVE.ready=true;
+  const fresh=lAssemble(LIVE.remote);
+  const first=!LIVE.remote['configs/'+user.uid]&&!fresh.classes.length;
+  if(first){fresh.classes=[];fresh.students=[];fresh.bosses=[];fresh.log=[];fresh.arena={}}
+  return {st:migrate(fresh)||fresh,first};
+}
+async function lStartStudent(sess){
+  lStop();LIVE.role='student';LIVE.sess=sess;
+  const db=LIVE.db,cdoc=await db.doc('classes/'+sess.cid).get();
+  if(!cdoc.exists)throw new Error('class-missing');
+  LIVE.owner=cdoc.data().owner;
+  const w=c=>db.collection(c).where('classId','==',sess.cid);
+  await Promise.all([lListenDoc('configs/'+LIVE.owner),lListenDoc('classes/'+sess.cid),lListen(w('students'),'students'),lListen(w('bosses'),'bosses'),lListen(w('arena'),'arena'),lListen(db.collection('log').where('sid','==',sess.sid),'log')]);
+  LIVE.base=lClone(LIVE.remote);LIVE.ready=true;
+  const fresh=lAssemble(LIVE.remote);
+  return {st:migrate(fresh)||fresh};
+}
+
+/* ---------- sign in / out ---------- */
+// Browsers sometimes shut down the storage Firebase keeps the login in ("Database is closing"),
+// usually after a tab sat open for hours or the device slept. Retry once without that storage.
+const lIdbErr=e=>/database|indexeddb|idb|closing|storage/i.test(String((e&&(e.message||e.code))||''));
+async function lAuthRetry(fn){
+  try{return await fn()}
+  catch(e){if(!lIdbErr(e))throw e;console.warn('Browser storage error during sign-in; retrying without it',e);
+    try{await LIVE.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION)}catch(_){}
+    return await fn()}
+}
+function lAllowed(email){return LIVE_CFG.teachers.includes(String(email||'').toLowerCase())}
+async function lTeacherSignIn(){
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{if(LIVE.auth.currentUser)await LIVE.auth.signOut().catch(()=>{});await lAuthRetry(()=>LIVE.auth.signInWithPopup(p))}
+  catch(e){if(e&&/popup-blocked|operation-not-supported/.test(e.code||''))return LIVE.auth.signInWithRedirect(p);throw e}
+}
+// "Keep me signed in": the device keeps the student's session key (never the PIN itself) so that
+// if the browser drops its Firebase login (closed tab, cleared login storage), it can sign back in.
+const L_REM='oa-remember';
+function lRemGet(){try{return JSON.parse(localStorage.getItem(L_REM)||'null')}catch(e){return null}}
+function lRemSet(v){try{v?localStorage.setItem(L_REM,JSON.stringify(v)):localStorage.removeItem(L_REM)}catch(e){}}
+async function lPersist(keep){try{await LIVE.auth.setPersistence(keep?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION)}catch(e){}}
+async function lStudentSignIn(code,user,pin,remember){
+  code=String(code||'').trim().toUpperCase();user=String(user||'').trim().toLowerCase();pin=String(pin||'').trim();
+  if(!code||!user||!pin)throw new Error('missing');
+  let u=LIVE.auth.currentUser;
+  if(u&&!u.isAnonymous){await LIVE.auth.signOut();u=null}
+  if(remember===false&&u){await LIVE.auth.signOut();u=null}
+  if(!u){await lPersist(remember!==false);u=(await lAuthRetry(()=>LIVE.auth.signInAnonymously())).user}
+  const cd=await LIVE.db.doc('codes/'+code).get();if(!cd.exists)throw new Error('code');
+  const cid=cd.data().cid,lg=await LIVE.db.doc('logins/'+cid+'~'+user).get();if(!lg.exists)throw new Error('match');
+  const sid=lg.data().sid,h=await lSha(sid+':'+pin);
+  try{await LIVE.db.doc('sessions/'+u.uid).set({sid,cid,h,t:Date.now()})}catch(e){throw new Error('match')}
+  lRemSet(remember===false?null:{sid,cid,h,code,user});
+  return {sid,cid};
+}
+// A student makes their own password (their teacher can still see it, like the PIN).
+async function lSetPassword(pw){
+  const ss=LIVE.sess;if(!ss||LIVE.role!=='student')throw new Error('not a student');
+  const u=LIVE.auth.currentUser,h=await lSha(ss.sid+':'+pw);
+  await LIVE.db.doc('pins/'+ss.sid).update('pin',pw,'h',h);
+  // keep this sign-in (and "keep me signed in") working with the new password
+  try{await LIVE.db.doc('sessions/'+u.uid).set({sid:ss.sid,cid:ss.cid,h,t:Date.now()})}catch(e){console.warn(e)}
+  const r=lRemGet();if(r&&r.sid===ss.sid)lRemSet({...r,h});
+}
+// Sign back in from the saved key. Fails (and forgets the key) if the teacher changed the PIN.
+async function lStudentResume(){
+  const r=lRemGet();if(!r||!r.sid||!r.cid||!r.h)return null;
+  try{let u=LIVE.auth.currentUser;
+    if(u&&!u.isAnonymous)return null;
+    if(!u){await lPersist(true);u=(await lAuthRetry(()=>LIVE.auth.signInAnonymously())).user}
+    await LIVE.db.doc('sessions/'+u.uid).set({sid:r.sid,cid:r.cid,h:r.h,t:Date.now()});
+    return {sid:r.sid,cid:r.cid}}
+  catch(e){console.warn('Saved sign-in no longer works',e);if(!lIdbErr(e)&&!/network|unavailable|offline/i.test(String(e&&(e.code||e.message))))lRemSet(null);return null}
+}
+async function lSignOut(keepDevice){
+  lStop();try{duelStop()}catch(e){}try{tpStop()}catch(e){}const u=LIVE.auth.currentUser;
+  try{if(u&&u.isAnonymous)await LIVE.db.doc('sessions/'+u.uid).delete()}catch(e){}
+  if(!keepDevice)lRemSet(null);
+  LIVE.role=null;LIVE.sess=null;LIVE.owner=null;LIVE.email='';
+  await LIVE.auth.signOut();
+}
+// What the browser was signed in as last time.
+function lWhoAmI(){
+  return new Promise(res=>{const un=LIVE.auth.onAuthStateChanged(async u=>{un();
+    const resume=async()=>{const s=await lStudentResume();return s?{role:'student',sess:s}:null};
+    if(!u)return res(await resume());
+    if(!u.isAnonymous)return res(lAllowed(u.email)?{role:'teacher',user:u}:{role:'denied',user:u});
+    try{const d=await LIVE.db.doc('sessions/'+u.uid).get();res(d.exists?{role:'student',sess:{sid:d.data().sid,cid:d.data().cid}}:await resume())}catch(e){res(await resume())}
+  })});
+}
+
+// Fresh start: the teacher deletes every student's Realm save.
+async function lWipeRealm(ids){
+  const res=await Promise.allSettled(ids.map(id=>LIVE.db.doc('realm/'+id).delete()));
+  const bad=res.filter(r=>r.status==='rejected');if(bad.length)console.warn('Realm wipe: '+bad.length+' failed',bad[0].reason);
+}
+/* ---------- Realm saves: same API the Realm code already uses ---------- */
+const L_REALM_DB={doc(path){
+  const sid=String(path).replace(/^realm\//,''),ref=LIVE.db.doc('realm/'+sid);
+  return{
+    async get(){const d=await ref.get();if(!d.exists)return{exists:false,data:()=>undefined};const v=d.data();let body={};try{body=JSON.parse(v.json||'{}')}catch(e){}return{exists:true,data:()=>body}},
+    async set(body){
+      // a page opened before a fresh start must not save its old Realm progress back
+      if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||''))return;
+      const s=state.students.find(x=>x.id===sid);await ref.set({json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now()})}
+  };
+}};
+
+/* ============================================================
+   DUELS: live two-player Desk Rally over the Realtime Database.
+   presence/{classId}/{uid}        who is online, and whether they're busy
+   invites/{classId}/{toUid}/{fromUid}  a pending challenge
+   matches/{matchId}               players, status, ball events, paddle positions
+   ============================================================ */
+const DUEL={on:false,uid:null,cid:null,sid:null,busy:false,toff:0,online:{},incoming:{},out:null,offs:[],me:null,onChange:null};
+const dSV=()=>firebase.database.ServerValue.TIMESTAMP;
+function duelReady(){return!!(LIVE.on&&LIVE.rt&&(LIVE.role==='student'||LIVE.role==='teacher')&&DUEL.on)}
+// Matches with a teacher in them (testing from Student preview) are free for both players.
+function duelTest(uid){return LIVE.role==='teacher'||!!(uid&&DUEL.online[uid]&&DUEL.online[uid].teacher)}
+// The teacher joins duels as whichever student they're previewing, so they can
+// test a match against a student signed in on another device or window.
+function duelSync(){
+  if(!LIVE.rt||LIVE.role!=='teacher')return;
+  const s=ui.mode==='student'&&ui.sId?state.students.find(x=>x.id===ui.sId):null;
+  if(DUEL.on&&(!s||DUEL.sid!==s.id)){if(ui.duel&&ui.duel.phase==='play')return;duelStop()}
+  if(s&&!DUEL.on){DUEL.onChange=duelOnChange;duelStart({cid:s.classId,sid:s.id,teacher:true})}
+}
+function duelNow(){return Date.now()+(DUEL.toff||0)}
+function duelPing(kind){if(DUEL.onChange)try{DUEL.onChange(kind)}catch(e){console.warn(e)}}
+function duelStart(as){
+  if(DUEL.on||!LIVE.rt)return;
+  if(!as){if(LIVE.role!=='student'||!LIVE.sess)return;as={cid:LIVE.sess.cid,sid:LIVE.sess.sid}}
+  const u=LIVE.auth.currentUser;if(!u)return;
+  const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=as.cid;DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
+  const on=(ref,fn)=>{ref.on('value',fn,err=>console.warn('Realtime listen failed',err&&err.message));DUEL.offs.push(()=>ref.off('value',fn))};
+  on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0;DUEL.toffKnown=true});
+  DUEL.me=db.ref('presence/'+DUEL.cid+'/'+DUEL.uid);
+  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.onDisconnect().remove();DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
+  on(db.ref('presence/'+DUEL.cid),s=>{DUEL.online=s.val()||{};duelPing('online')});
+  on(db.ref('invites/'+DUEL.cid+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
+  // Say when this tab is out of sight (another tab, the lid shut), and keep
+  // saying "still here" every 25 seconds. A device that goes to sleep stops
+  // saying it, so it drops off everyone's list instead of looking available.
+  const vis=()=>{if(DUEL.me)DUEL.me.update({away:!!document.hidden,t:dSV()}).catch(()=>{})};
+  document.addEventListener('visibilitychange',vis);DUEL.offs.push(()=>document.removeEventListener('visibilitychange',vis));
+  const beat=setInterval(()=>{if(DUEL.me)DUEL.me.update({t:dSV()}).catch(()=>{})},25000);DUEL.offs.push(()=>clearInterval(beat));
+}
+function duelStop(){
+  DUEL.offs.forEach(f=>{try{f()}catch(e){}});DUEL.offs=[];
+  if(DUEL.out){try{DUEL.out.mode==='2v2'?duelCancel2():duelCancel()}catch(e){}}if(DUEL.pend){try{duelLeavePend()}catch(e){}}
+  if(DUEL.me){try{DUEL.me.onDisconnect().cancel();DUEL.me.remove()}catch(e){}}
+  Object.assign(DUEL,{on:false,me:null,online:{},incoming:{},out:null,pend:null,busy:false,teacher:false});
+}
+function duelSetBusy(b){b=!!b;if(!DUEL.on||DUEL.busy===b)return;DUEL.busy=b;if(DUEL.me)DUEL.me.update({busy:b}).catch(()=>{})}
+// Classmates online right now, one entry per student (a student may have two tabs open).
+function duelOnline(){
+  const out={};
+  const now=duelNow();
+  for(const uid in DUEL.online){const p=DUEL.online[uid];if(!p||uid===DUEL.uid||p.sid===DUEL.sid)continue;
+    if(typeof p.t==='number'&&now-p.t>75000)continue;            // no heartbeat for a while: asleep or gone
+    const e={uid,sid:p.sid,busy:!!p.busy,away:!p.busy&&!!p.away,teacher:!!p.teacher},prev=out[p.sid],rank=x=>x.busy?1:x.away?2:0;
+    if(!prev||rank(e)<rank(prev))out[p.sid]=e}
+  return Object.values(out);
+}
+async function duelChallenge(toUid,toSid,game){
+  if(!duelReady()||DUEL.out)return;
+  const db=LIVE.rt,mid=db.ref('matches').push().key;
+  game=game||'rally';
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,a:{uid:DUEL.uid,sid:DUEL.sid},b:{uid:toUid,sid:toSid},st:'wait',game,t:dSV()});
+  await db.ref('invites/'+DUEL.cid+'/'+toUid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,t:dSV()});
+  const o=DUEL.out={mid,toUid,toSid,game,st:'wait',at:Date.now()};
+  const r=db.ref('matches/'+mid+'/st'),fn=s=>{if(DUEL.out!==o)return;o.st=s.val()||'gone';duelPing('out')};
+  r.on('value',fn);o.off=()=>r.off('value',fn);
+}
+/* 2v2: the host (slot a, red) invites a teammate (b, red) and two opponents
+   (c and d, blue). Each answers in matches/{mid}/{slot}/st. The host starts
+   the match once everyone has answered or time is up; anyone who said no or
+   didn't answer is played by the computer. */
+async function duelChallenge2(mate,opps,game){
+  if(!duelReady()||DUEL.out)return;
+  const db=LIVE.rt,mid=db.ref('matches').push().key;
+  const slots={b:mate,c:opps[0],d:opps[1]},roster={a:DUEL.sid,b:mate.sid,c:opps[0].sid,d:opps[1].sid};
+  const free=!!(DUEL.teacher||Object.values(slots).some(x=>DUEL.online[x.uid]&&DUEL.online[x.uid].teacher));
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'2v2',game,free,a:{uid:DUEL.uid,sid:DUEL.sid},
+    b:{uid:mate.uid,sid:mate.sid,st:'wait'},c:{uid:opps[0].uid,sid:opps[0].sid,st:'wait'},d:{uid:opps[1].uid,sid:opps[1].sid,st:'wait'},st:'wait',t:dSV()});
+  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref('invites/'+DUEL.cid+'/'+x.uid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,mode:'2v2',slot:k,roster,free,t:dSV()})));
+  const o=DUEL.out={mid,mode:'2v2',game,free,slots:{b:{...mate,st:'wait'},c:{...opps[0],st:'wait'},d:{...opps[1],st:'wait'}},st:'wait',at:Date.now()};
+  const offs=Object.keys(o.slots).map(k=>{const r=db.ref('matches/'+mid+'/'+k+'/st'),fn=s=>{if(DUEL.out!==o)return;o.slots[k].st=s.val()||'gone';duelPing('out')};r.on('value',fn);return()=>r.off('value',fn)});
+  o.off=()=>offs.forEach(f=>f());
+}
+// The host starts the 2v2: everyone who hasn't said yes is played by the computer.
+async function duelStart2(){
+  const o=DUEL.out;if(!o||o.mode!=='2v2')return null;
+  if(o.off)o.off();DUEL.out=null;
+  const db=LIVE.rt,ai={};
+  for(const k in o.slots){if(o.slots[k].st!=='go'){ai[k]=true;db.ref('invites/'+DUEL.cid+'/'+o.slots[k].uid+'/'+DUEL.uid).remove().catch(()=>{})}}
+  await db.ref('matches/'+o.mid).update({ai,st:'go'}).catch(()=>{});
+  return{mid:o.mid,ai,slots:o.slots,free:o.free,game:o.game};
+}
+async function duelCancel2(){
+  const o=DUEL.out;if(!o||o.mode!=='2v2')return;
+  if(o.off)o.off();DUEL.out=null;const db=LIVE.rt;
+  await Promise.all(Object.values(o.slots).map(x=>db.ref('invites/'+DUEL.cid+'/'+x.uid+'/'+DUEL.uid).remove().catch(()=>{})));
+  await db.ref('matches/'+o.mid).remove().catch(()=>{});
+}
+// Answer a 2v2 invite. Saying yes waits for the host to start (or call it off).
+async function duelAnswer2(fromUid,inv,ans){
+  const db=LIVE.rt;let ok=false;
+  try{const r=await db.ref('matches/'+inv.mid+'/'+inv.slot+'/st').transaction(cur=>cur==='wait'||cur===null?ans:undefined);
+    ok=!!(r&&r.committed&&ans==='go'&&r.snapshot&&r.snapshot.val()==='go')}catch(e){console.warn('Answer failed',e&&e.message)}
+  await db.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
+  if(!ok)return false;
+  if(DUEL.pend&&DUEL.pend.off)DUEL.pend.off();
+  const p=DUEL.pend={mid:inv.mid,slot:inv.slot,fromUid,game:inv.game,st:'wait'};
+  const r=db.ref('matches/'+inv.mid+'/st'),fn=async s=>{if(DUEL.pend!==p)return;const v=s.val();
+    if(v==='go'){r.off('value',fn);try{const m=(await db.ref('matches/'+inv.mid).once('value')).val()||{};p.match=m}catch(e){}p.st='go';duelPing('pend')}
+    else if(v==null||v==='cancel'){r.off('value',fn);p.st='gone';duelPing('pend')}};
+  r.on('value',fn);p.off=()=>r.off('value',fn);
+  return true;
+}
+function duelLeavePend(){const p=DUEL.pend;if(!p)return;if(p.off)p.off();DUEL.pend=null;
+  LIVE.rt.ref('matches/'+p.mid+'/'+p.slot+'/st').set('no').catch(()=>{})}
+async function duelCancel(){
+  const o=DUEL.out;if(!o)return;DUEL.out=null;if(o.off)o.off();
+  const db=LIVE.rt;
+  await db.ref('invites/'+DUEL.cid+'/'+o.toUid+'/'+DUEL.uid).remove().catch(()=>{});
+  if(o.st!=='go')await db.ref('matches/'+o.mid).remove().catch(()=>{});
+}
+// Answer a challenge: 'go' (accept), 'no' (decline) or 'busy'. Accept only wins if it's still waiting.
+async function duelAnswer(fromUid,inv,ans){
+  const db=LIVE.rt;let ok=false;
+  // Firebase first runs a transaction against the local copy, which is empty (null) until the server answers.
+  // Returning a value for null lets the server re-run it with the real status; returning undefined would give up.
+  try{const r=await db.ref('matches/'+inv.mid+'/st').transaction(cur=>cur==='wait'||cur===null?ans:undefined);
+    ok=!!(r&&r.committed&&ans==='go'&&r.snapshot&&r.snapshot.val()==='go')}catch(e){console.warn('Answer failed',e&&e.message)}
+  await db.ref('invites/'+DUEL.cid+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
+  return ok;
+}
+// The live match connection used by the game.
+function duelChannel(mid,slot){
+  const db=LIVE.rt,m=db.ref('matches/'+mid),me=DUEL.uid,ch={ev:null,opp:.5,gone:false,goneUids:{},dead:false,ins:{},insAt:{},offs:[]};
+  const on=(ref,fn)=>{ref.on('value',fn,()=>{});ch.offs.push(()=>ref.off('value',fn))};
+  on(m.child('ev'),s=>{const v=s.val();if(v&&(!ch.ev||v.n>ch.ev.n))ch.ev=v});
+  on(m.child('p'),s=>{const v=s.val()||{};for(const k in v)if(k!==me)ch.opp=v[k]});
+  on(m.child('gone'),s=>{const v=s.val()||{};for(const k in v)if(k!==me&&v[k]){ch.gone=true;ch.goneUids[k]=true}});
+  // the match being deleted: watched through its small status field, not the
+  // whole match (which would download the streamed scene a second time)
+  let seen=false;
+  on(m.child('st'),s=>{if(s.exists()){seen=true;return}if(seen){ch.dead=true;if(!ch.ev||ch.ev.k!=='end')ch.gone=true}});
+  m.child('gone/'+me).onDisconnect().set(true);
+  let lastT=0,lastV=-1;
+  ch.pad=v=>{const t=performance.now();if(t-lastT<35||Math.abs(v-lastV)<.003)return;lastT=t;lastV=v;m.child('p/'+me).set(Math.round(v*1000)/1000).catch(()=>{})};
+  ch.emit=e=>{e.n=(ch.ev?ch.ev.n:0)+1;ch.ev=e;m.child('ev').set(e).catch(()=>{})};
+  ch.leave=()=>m.child('gone/'+me).set(true).catch(()=>{});
+  ch.close=(removeLater)=>{ch.offs.forEach(f=>f());ch.offs=[];try{m.child('gone/'+me).onDisconnect().cancel()}catch(e){}if(removeLater)setTimeout(()=>m.remove().catch(()=>{}),4000)};
+  // Games that stream the whole scene (Recess Rumble 3D): the host writes 's',
+  // the guest writes its keys to 'in'. Each side reads the other's.
+  // (the arrival moment is noted here, not at the next frame, so the game can time things exactly).
+  // It's noted on the GAME's clock: the game runs in its own frame, whose
+  // performance.now() started later than this page's, so the game hands us
+  // its clock as ch.clock. Using this page's clock put arrival times minutes
+  // off, which hid the ping and threw the guest's timing out.
+  ch.tnow=()=>{try{if(ch.clock)return ch.clock()}catch(e){}return performance.now()};
+  on(m.child('s'),s=>{const v=s.val();if(v!=null){ch.oppState=v;ch.oppStateAt=ch.tnow()}});
+  // 1v1: the guest's keys are 'in'. 2v2: each guest's keys are 'in/<slot>'.
+  on(m.child('in'),s=>{const v=s.val();if(v==null)return;const t=ch.tnow();
+    if(typeof v==='string'){ch.oppInput=v;ch.oppInputAt=t;return}
+    for(const k in v)if(v[k]!==ch.ins[k])ch.insAt[k]=t;ch.ins=v});
+  ch.now=duelNow;ch.me=me;
+  // Turn-based games (Chess 3D): each player keeps one record of their own at
+  // x/{uid} (moves, clock, offers), and reads everyone else's.
+  ch.x={};
+  on(m.child('x'),s=>{ch.x=s.val()||{}});
+  ch.put=v=>m.child('x/'+me).set(v).catch(()=>{});
+  // Fast lane: the Rumble server on Cloudflare passes the scene and keys
+  // straight between players. Firebase is still used for anyone not on it.
+  rumbleLane(ch,m,mid,slot);
+  ch.state=v=>{const fast=ch.fastSend({k:'s',v});if(!fast||ch.slowPeers())m.child('s').set(v).catch(()=>{})};
+  ch.input=v=>{if(ch.via){ch.fastSend({k:'i',slot:ch.via,v});return}   // a server-run match: keys go only to the server
+    const fast=ch.fastSend(slot?{k:'i',slot,v}:{k:'i',v});if(!fast||ch.slowPeers())m.child(slot?'in/'+slot:'in').set(v).catch(()=>{})};
+  // Who runs the match: the Rumble server on Cloudflare ('srv'), or the
+  // challenger's computer as before ('host'). The challenger decides: if every
+  // player reaches the server within a few seconds, the server runs it. Every
+  // screen then waits for that answer in Firebase before the game opens.
+  ch.pickLane=(o)=>new Promise(res=>{
+    const lref=m.child('lane'),done=v=>{if(fin)return;fin=true;clearInterval(iv);clearTimeout(to);lref.off('value',fn);if(v==='srv')ch.via=o.slot;res(v)};
+    let fin=false,iv=0,to=0,fn=()=>{};
+    // (each screen says it can play a server-run match: an older copy of the site can't)
+    m.child('srvok/'+me).set(true).catch(()=>{});
+    if(o.decide){
+      const humans=o.roster.filter(r=>!r.ai&&r.uid).map(r=>r.uid),t0=Date.now();let asked=false,ok={};
+      const oref=m.child('srvok'),ofn=s=>{ok=s.val()||{}};oref.on('value',ofn,()=>{});ch.offs.push(()=>oref.off('value',ofn));
+      iv=setInterval(()=>{
+        if(ch.srvStarted){lref.set('srv').catch(()=>{});done('srv');return}
+        if(ch.srvFailed||Date.now()-t0>6000){if(asked)ch.fastSend({k:'stop'});lref.set('host').catch(()=>{});done('host');return}
+        if(!asked&&humans.every(u=>ch.fastPeers.includes(u)&&ok[u])){asked=true;ch.fastSend({k:'start',mode:o.mode,roster:o.roster})}
+      },100);
+    }else{
+      fn=s=>{const v=s.val();if(v==='srv'||v==='host')done(v)};lref.on('value',fn,()=>{});
+      to=setTimeout(()=>done('host'),12000);
+    }
+  });
+  return ch;
+}
+
+/* ---------- Recess Rumble fast lane (rumble-server/ on Cloudflare) ---------- */
+const RUMBLE_WS=(()=>{try{const o=localStorage.getItem('rumble.ws');if(o)return o}catch(e){}return'wss://rumble.orcuttabove.com'})();
+function rumbleLane(ch,m,mid,slot){
+  const me=ch.me;let ws=null,tries=0,closed=false,ping=null;
+  ch.fastPeers=[];ch.fastMap={};ch.fastOn=false;
+  // everyone says in Firebase whether they're on the fast lane, so a sender
+  // knows if anyone still needs the Firebase copy
+  const lane=on=>{ch.fastOn=on;m.child('fast/'+me).set(on).catch(()=>{})};
+  lane(false);
+  const fref=m.child('fast'),ffn=s=>{ch.fastMap=s.val()||{}};fref.on('value',ffn,()=>{});ch.offs.push(()=>fref.off('value',ffn));
+  ch.slowPeers=()=>{for(const u in ch.fastMap)if(u!==me&&!ch.goneUids[u]&&!(ch.fastMap[u]&&ch.fastPeers.includes(u)))return true;
+    // until a peer has said anything, keep the Firebase copy going
+    return!Object.keys(ch.fastMap).some(u=>u!==me)};
+  ch.fastSend=o=>{if(ws&&ws.readyState===1){try{ws.send(JSON.stringify(o));return true}catch(e){}}return false};
+  const open=()=>{
+    if(closed)return;
+    try{ws=new WebSocket(RUMBLE_WS+'/m/'+encodeURIComponent(mid)+'?u='+encodeURIComponent(me))}catch(e){ws=null;return}
+    const sock=ws;
+    sock.onopen=()=>{tries=0;lane(true);clearInterval(ping);
+      // a ping to the server every 2 s: how long the trip to Cloudflare alone takes (shown in the game's ping label)
+      ping=setInterval(()=>{try{if(sock.readyState===1){ch.srvSent=performance.now();sock.send('ping')}}catch(e){}},2000)};
+    sock.onmessage=e=>{if(e.data==='pong'){if(ch.srvSent){const r=performance.now()-ch.srvSent;ch.srvRtt=ch.srvRtt?ch.srvRtt+(r-ch.srvRtt)*.3:r;ch.srvSent=0}return}let x;try{x=JSON.parse(e.data)}catch(_){return}const t=ch.tnow();
+      if(x.k==='peers'){ch.fastPeers=Array.isArray(x.u)?x.u:[];return}
+      if(x.k==='started'){ch.srvStarted=x.v||true;return}
+      if(x.k==='nostart'){ch.srvFailed=true;return}
+      if(x.k==='s'&&typeof x.v==='string'){ch.oppState=x.v;ch.oppStateAt=t}
+      else if(x.k==='i'&&typeof x.v==='string'){
+        if(x.slot){if(x.v!==ch.ins[x.slot]){ch.insAt[x.slot]=t;ch.ins=Object.assign({},ch.ins,{[x.slot]:x.v})}}
+        else{ch.oppInput=x.v;ch.oppInputAt=t}}};
+    sock.onclose=()=>{clearInterval(ping);if(ws===sock){ws=null;ch.fastPeers=[];if(!closed)lane(false)}if(!closed)setTimeout(open,Math.min(5000,800*(++tries)))};// keep trying: a wifi hiccup shouldn't leave the match on the slow lane for good
+    sock.onerror=()=>{};
+  };
+  open();
+  ch.offs.push(()=>{closed=true;clearInterval(ping);try{ws&&ws.close()}catch(e){}});
+}
+
+/* ============================================================
+   TEACHER: who is online right now, read from presence/{classId}
+   (students write their own presence when they sign in).
+   ============================================================ */
+const TP={subs:{},online:{},onChange:null,toff:0,tick:0};
+function tpSync(cids){
+  if(!LIVE.rt||LIVE.role!=='teacher')return;
+  const want=new Set(cids);
+  // server clock, so "last checked in" is judged the same way the students' lists judge it
+  if(!TP.subs['.toff']){const r=LIVE.rt.ref('.info/serverTimeOffset'),f=s=>{TP.toff=s.val()||0};r.on('value',f);TP.subs['.toff']=()=>r.off('value',f);want.add('.toff')}
+  else want.add('.toff');
+  // re-check every 20 s: a student whose device stopped checking in drops off even if nothing else changes
+  if(!TP.tick)TP.tick=setInterval(()=>{if(TP.onChange)try{TP.onChange()}catch(e){}},20000);
+  for(const cid in TP.subs)if(!want.has(cid)){TP.subs[cid]();delete TP.subs[cid];delete TP.online[cid]}
+  want.forEach(cid=>{if(TP.subs[cid]||cid==='.toff')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=snap.val()||{};if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
+    ref.on('value',fn,err=>console.warn('Presence listen failed',err&&err.message));TP.subs[cid]=()=>ref.off('value',fn)});
+}
+function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={};clearInterval(TP.tick);TP.tick=0}
+// One entry per student (a student may have two tabs open); busy = in a live match.
+// Every open copy of the site checks in every 25 seconds. An entry that hasn't
+// checked in for 75 seconds is a device that went to sleep or lost its
+// connection without saying goodbye, so it isn't counted (those entries used to
+// stay on the list for days, "online since" the last time they checked in).
+function tpList(cid){const out={},P=TP.online[cid]||{},now=Date.now()+(TP.toff||0);
+  for(const uid in P){const p=P[uid];if(!p||!p.sid)continue;
+    if(typeof p.t!=='number'||now-p.t>75000)continue;
+    const since=p.since||0,prev=out[p.sid];
+    if(!prev)out[p.sid]={sid:p.sid,busy:!!p.busy,away:!!p.away,since};
+    else{prev.busy=prev.busy||!!p.busy;prev.away=prev.away&&!!p.away;if(since&&(!prev.since||since<prev.since))prev.since=since}}
+  return Object.values(out)}
