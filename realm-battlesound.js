@@ -26,8 +26,8 @@ const RL_SFX_FILE={
   'swing:fox':{f:'fire-burst',at:.15,g:.8},
   'shot:bolt':{f:'lightning-bolt',g:.8},
   'shot:ice':{f:'ice-burst',at:.1,g:.8},
-  'shot:water':{f:'water-burst',at:.15,g:.8},
-  'charge:turtle.2':{f:'whirlpool',at:1.57,g:.8},   // while Kai spins
+  'shot:water':{f:'water-burst',g:.8},
+  'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',at:.18,g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
