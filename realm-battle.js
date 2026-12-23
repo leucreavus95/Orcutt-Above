@@ -140,7 +140,7 @@ function rlbChips(u,box){const m=new Map();for(const f of u.fx){const x=m.get(f.
   if(box.dataset.k===key)return;const had=(box.dataset.h||'').split(' ');box.dataset.k=key;box.dataset.h=L.map(x=>x[0]).join(' ');
   box.classList.toggle('many',L.length>4);
   box.innerHTML=L.map(([k,x])=>{const F=RL_FX[k],tt=`${F.n}: ${F.d} (${x.t} turn${x.t>1?'s':''})`;
-    return`<span class="rlb-fx ${F.buff?'up':'dn'}${had.includes(k)?'':' new'}" style="--fc:${F.c}" role="img" aria-label="${esc(tt)}">${rlbFxIcon(k)}${x.n>1?`<b>${x.n}</b>`:''}<i>${x.t}</i></span>`}).join('')}
+    return`<span class="rlb-fx ${F.buff?'up':'dn'}${had.includes(k)?'':' new'}" style="--fc:${F.c}" role="img" aria-label="${esc(tt)}">${rlbFxIcon(k)}${x.n>1?`<b>${x.n}</b>`:''}${x.t<50?`<i>${x.t}</i>`:''}</span>`}).join('')}
 
 /* ---------- name tags follow the fighters ---------- */
 // Every frame each health bar is put on top of its fighter's head, centred on the body, wherever he is: standing, dashing or knocked back.
