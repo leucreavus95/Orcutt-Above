@@ -18,6 +18,8 @@ const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],gaits:[['trot',
 export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
   ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
   midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]},
+  // battle pass, season 1: a season reward, so the merchant (RL_MOUNTS) doesn't sell it. As fast as the silver wolf
+  aurora:{...WOLF,n:'Northern lights wolf',fur:['#0a1230','#1f3f7a','#5ff0c0',.3]},
   // the forest stag: its own model, bones and clips (crafting-build/stag/rig.mjs)
   stag:{file:'stag',n:'Forest stag',size:2.1,back:'Spine',seat:[-.07,.12],gaits:[['trot',3.36,.5],['lope',7.56,4.6],['gallop',10.08,8.8]],coat:'#ffffff',pace:{trot:7.5,gallop:10}}};
 function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U={fLow:C(low),fHigh:C(high),fLight:C(light),fGlow:{value:glow}};

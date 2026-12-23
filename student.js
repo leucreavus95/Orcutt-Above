@@ -320,6 +320,15 @@ const WEAR=[
  {id:'extra-cape-tower',slot:'extra',name:'Tower cape',rarity:'epic',price:null,quest:1,d:{m:'cape',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a',gem:'#ff5a36'}}},   // floor 10 of the Tower of Trials
  {id:'extra-wings-tower',slot:'extra',name:'Tower wings',rarity:'epic',price:null,quest:1,d:{m:'wings',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a'}}},   // floor 25
  {id:'extra-dragonwings-tower',slot:'extra',name:'Tower dragon wings',rarity:'legendary',price:null,quest:1,d:{m:'dragonwings',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a',gem:'#ff5a36'}}},   // floor 50
+ // battle pass, season 1 "Northern lights" (realm-pass.js). quest: never sold, never in a drop
+ {id:'top-varsity-aurora',slot:'top',name:'Northern lights jacket',rarity:'epic',price:null,quest:1,d:{m:'varsity',c1:'#16243f',c:{main:'#16243f',trim:'#5ff0c0',sleeve:'#3f3a8c'}}},
+ {id:'top-hoodie-aurora',slot:'top',name:'Northern lights hoodie',rarity:'epic',price:null,quest:1,d:{m:'hoodie',c1:'#3f3a8c',c:{main:'#3f3a8c',trim:'#5ff0c0'}}},
+ {id:'bottom-joggers-aurora',slot:'bottom',name:'Northern lights joggers',rarity:'epic',price:null,quest:1,d:{m:'joggers',c1:'#16243f',c:{main:'#16243f',trim:'#5ff0c0'}}},
+ {id:'shoes-hightops-aurora',slot:'shoes',name:'Northern lights high-tops',rarity:'epic',price:null,quest:1,d:{m:'hightops',c1:'#16243f',c:{main:'#16243f',sole:'#5ff0c0',lace:'#5ff0c0',trim:'#8a6cf0'}}},
+ {id:'hat-pom-aurora',slot:'hat',name:'Northern lights beanie',rarity:'epic',price:null,quest:1,d:{m:'pom',c1:'#16243f',c:{main:'#16243f',trim:'#8a6cf0',pom:'#5ff0c0'}}},
+ {id:'eyewear-shades-aurora',slot:'eyewear',name:'Northern lights shades',rarity:'epic',price:null,quest:1,d:{m:'shades',c1:'#16243f',c:{main:'#16243f',lens:'#2fae9a'}}},
+ {id:'extra-backpack-aurora',slot:'extra',name:'Northern lights backpack',rarity:'epic',price:null,quest:1,d:{m:'backpack',c1:'#3f3a8c',c:{main:'#3f3a8c',trim:'#16243f',flap:'#5ff0c0',loop:'#16243f'}}},
+ {id:'extra-cape-aurora',slot:'extra',name:'Northern lights cape',rarity:'legendary',price:null,quest:1,d:{m:'cape',c1:'#16243f',c:{main:'#16243f',trim:'#5ff0c0',gem:'#8a6cf0'}}},
  {id:'extra-foxtail-fox',slot:'extra',name:'Fox tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#d9742e',c:{main:'#d9742e',trim:'#f4efe3'}}},
  {id:'extra-foxtail-wolf',slot:'extra',name:'Wolf tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#6f7480',c:{main:'#6f7480',trim:'#e6e8ee'}}},
  {id:'extra-foxtail-spirit',slot:'extra',name:'Spirit fox tail',rarity:'epic',price:null,d:{m:'foxtail',c1:'#f1eef8',c:{main:'#f1eef8',trim:'#7fd0ff'}}},

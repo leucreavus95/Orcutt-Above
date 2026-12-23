@@ -1,0 +1,133 @@
+"use strict";
+/* ================================================================
+   THE BATTLE PASS: a season of four weeks with 30 tiers. Playing gives
+   stars, and every 80 stars open a tier with a reward.
+
+   Stars: 10 for coming in on a day, 15 for each of the day's three quests
+   (RL_DAILY), 75 for each weekly goal (PASS_WEEKLY). A goal that isn't
+   finished stays open until the season ends. What a student does counts for
+   the oldest week that still needs it, so somebody who was away can catch up.
+
+   Two rows of rewards: free, and the supporter row, which only shows. Nothing
+   here sells or unlocks it: rlPassPaid says no to everybody.
+
+   p.pass = {s: season, x: stars, d: day of the last login star, w: [{goal: count} for each week], got: [tiers collected]}
+   A daily quest carries ps:1 once its stars are paid.
+   Seasons begin on a Monday at midnight, school time (rlWeek). A season needs
+   its line in PASS_SEASONS; without one there is no pass, no button, no window.
+   Loaded after realm-tower.js and realm-roamdoor.js, whose functions it listens to.
+   ================================================================ */
+const PASS_WEEKS=4,PASS_STEP=80,PASS_LOGIN=10,PASS_DAILY=15,PASS_WEEK=75;
+const passWeekOf=(y,m,d)=>Math.floor((Date.UTC(y,m-1,d)/864e5+3)/7);
+const PASS_WEEKLY=[
+ {id:'kill',n:'Defeat monsters',goal:40},
+ {id:'boss',n:'Defeat a boss',goal:1},
+ {id:'quest',n:'Complete quests or village orders',goal:3},
+ {id:'craft',n:'Craft gear',goal:3},
+ {id:'gather',n:'Gather materials',goal:30},
+ {id:'right',n:'Answer questions right',goal:25}];
+// from: the Monday it begins. free and paid: {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land) or mount
+const PASS_SEASONS=[
+ {n:'Northern Lights',from:[2027,1,4],
+  free:{2:{gold:2000},4:{tomes:2},6:{gems:50},8:{gold:2000},10:{piece:1},12:{tomes:2},14:{gold:2000},16:{gems:50},18:{gold:2000},20:{tomes:2},22:{gold:2000},24:{gems:50},26:{tomes:2},28:{gold:2000},30:{wear:'top-varsity-aurora'}},
+  paid:{3:{wear:'hat-pom-aurora'},6:{wear:'bottom-joggers-aurora'},9:{wear:'eyewear-shades-aurora'},12:{wear:'ti-aurora'},15:{wear:'shoes-hightops-aurora'},18:{wear:'top-hoodie-aurora'},21:{wear:'fr-aurora'},24:{wear:'extra-backpack-aurora'},27:{wear:'extra-cape-aurora'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
+const PASS_TOP=30;
+
+/* ---------- the season and the stars ---------- */
+// {i: its number, S: its line, week: 0 to 3, left: days until it ends}, or null between seasons
+function rlPassNow(){const w=rlWeek();for(let i=0;i<PASS_SEASONS.length;i++){const S=PASS_SEASONS[i],k=w-passWeekOf(...S.from);if(k>=0&&k<PASS_WEEKS)return{i,S,week:k,left:(passWeekOf(...S.from)+PASS_WEEKS)*7-3-rlDayN()}}return null}
+const rlPassPaid=()=>false;
+const passTier=P=>Math.min(PASS_TOP,Math.floor(P.x/PASS_STEP));
+const passWaits=(P,S)=>Object.keys(S.free).map(Number).filter(t=>t<=passTier(P)&&!P.got.includes(t));
+// the student's pass for this season, or null. A season that is over pays what was left lying, by mail
+function rlPass(p){const N=rlPassNow(),P=p.pass;
+  if(P&&(!N||P.s!==N.i)&&(rlClockSure()||!N)){if(!rlClockSure())return null;passSettle(p,P);p.pass=null}
+  else if(P)return P;
+  return N?p.pass={s:N.i,x:0,d:0,w:[],got:[]}:null}
+function passSettle(p,P){const S=PASS_SEASONS[P.s],L=S?passWaits(P,S):[];if(!L.length)return;const sum={},more=[];
+  for(const t of L){const R=S.free[t];if(R.wear||R.piece)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
+  rlMailSend(p,{k:'pass'+P.s,n:`${S.n}: rewards you left`,tx:more.length?`Already yours: ${more.join(', ')}.`:'The season is over.',rw:sum})}
+function passStars(p,n){const P=rlPass(p);if(P)P.x=Math.min(PASS_TOP*PASS_STEP,P.x+n)}
+// the day's first visit, and daily quests that are done
+function passDay(p){const P=rlPass(p);if(!P)return false;const d=rlDayN();let on=false;
+  if(P.d>d&&rlClockSure())P.d=d;   // this computer's clock was ahead
+  if(d>P.d){P.d=d;passStars(p,PASS_LOGIN);on=true}
+  for(const q of rlDailies(p).list)if(!q.ps&&q.p>=RL_DAILY.find(x=>x.id===q.id).goal.n){q.ps=1;passStars(p,PASS_DAILY);on=true}
+  return on}
+function passDo(p,id,n=1){const P=rlPass(p),N=rlPassNow(),G=PASS_WEEKLY.find(g=>g.id===id);if(!P||!N||n<1)return;
+  for(let i=0;i<=N.week&&n>0;i++){const W=P.w[i]||(P.w[i]={}),had=W[id]||0,add=Math.min(n,G.goal-had);if(add<=0)continue;W[id]=had+add;n-=add;if(W[id]>=G.goal)passStars(p,PASS_WEEK)}}
+
+/* ---------- what counts ---------- */
+const PASS_HEARS={killAny:'kill',craft:'craft',math:'right'};
+const _rlQPass=rlQ;
+rlQ=function(p,t,o){const open=RL_QUESTS.filter(Q=>p.q[Q.id]&&!p.q[Q.id].done);_rlQPass(p,t,o);
+  if(PASS_HEARS[t])passDo(p,PASS_HEARS[t],o&&o.n||1);passDo(p,'quest',open.filter(Q=>p.q[Q.id].done).length);passDay(p)};
+const _rlSidePayPass=rlSidePay;
+rlSidePay=function(p,k){_rlSidePayPass(p,k);passDo(p,'quest')};
+const _rlStoryTickPass=rlStoryTick;
+rlStoryTick=function(p){const st=rlSt(p),was=st.main;_rlStoryTickPass(p);if(st.main>was)passDo(p,'quest',st.main-was)};
+const _rlOrdFillPass=rlOrdFill;
+rlOrdFill=function(p,...a){const c=_rlOrdFillPass(p,...a);if(c)passDo(p,'quest');return c};
+// bosses: a land's own, the Tower's, a group boss and a roaming boss
+const _rlFinishPass=rlFinish;
+rlFinish=function(p,ctx,won,team){const r=_rlFinishPass(p,ctx,won,team);if(won&&(ctx.kind==='boss'||ctx.kind==='tower'&&TW_FLOOR[ctx.floor].b))passDo(p,'boss');return r};
+const _rlCoEndPass=rlCoEnd;
+rlCoEnd=function(c,m){const was=c.done;_rlCoEndPass(c,m);const b=rlUI().b,me=m.P&&m.P.find(q=>q[0]===c.me);if(!was&&c.done&&b&&b.res&&b.res.won&&!(me&&me[3])){passDo(P_(),'boss');rlSave(ui.sId)}};
+const _rlRbPayPass=rlRbPay;
+rlRbPay=function(F,m){_rlRbPayPass(F,m);const r=m.rows.find(r=>r.id===(F.live?RLLV.me:'me')),p=RLS.cache[ui.sId];if(m.won&&r&&r.gold&&p){passDo(p,'boss');rlSave(ui.sId)}};
+const _rlBridgePass=rl3dBridge;
+rl3dBridge=function(){_rlBridgePass();const g=window.__rlWorld.gather;window.__rlWorld.gather=(k,n)=>{const r=g(k,n);if(r.n)passDo(P_(),'gather',r.n);return r}};
+setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(!p||!p.started||rlUI().b||!passDay(p))return;rlSave(ui.sId);if(rlUI().v==='pass')render()},3000);
+
+/* ---------- rewards ---------- */
+const passLand=p=>Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)&&rlFindSet(r)).pop()||'g';
+function passGive(p,R){
+  if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]&&!s.owned.includes(R.wear)){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
+  if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
+  return rlReward(p,R)}
+const passName=g=>g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):`${rlNum(g.v)} ${g.k}`;
+function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,N.S.free[t])}
+
+/* ---------- the window ---------- */
+const passPic=(s,R)=>{
+  if(R.mount)return`<img src="models/realm/ride-${R.mount}.webp" alt="">`;
+  if(R.piece)return rlGearIcon(6,rlFindSet(passLand(P_())));
+  if(!R.wear)return R.gold?'<img src="art/items/coin.webp" alt="">':R.gems?'<img src="art/items/gem.webp" alt="">':'<img src="art/items/tome.webp" alt="">';
+  const I=ITEM[R.wear];if(I.slot==='title')return'<span class="ps-title">Title</span>';if(I.slot==='frame')return`<span class="frame f-${I.d.k}"><span></span></span>`;
+  return avatarSVG({...s.equip,[I.slot]:R.wear},true,itemView(I))};
+const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:`${R.tomes} tomes`;
+const passStar='<svg class="ps-star" viewBox="0 0 24 24" role="img" aria-label="stars"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8-6.1-3.3L5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg>';
+function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div class="panel"><p class="muted">The next season starts soon.</p></div>';
+  passDay(p);const S=N.S,T=passTier(P),wait=passWaits(P,S),into=P.x-T*PASS_STEP,full=T>=PASS_TOP,paid=rlPassPaid(p);
+  const cell=(R,t,free)=>{if(!R)return'<div class="ps-c none"></div>';const got=free&&P.got.includes(t),ready=free&&wait.includes(t);
+    return`<div class="ps-c${got?' got':ready?' ready':''}${free||paid?'':' locked'}"><div class="ps-p">${passPic(s,R)}</div><b>${esc(passSay(R))}</b>${got?'<span class="good">✓ Yours</span>':ready?`<button class="btn pri" data-a="rlPassGet" data-v="${t}" aria-label="Collect ${esc(passSay(R))}">Collect</button>`:free||paid?'':`<span class="ps-lock">${rlMenuIcon('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}Locked</span>`}</div>`};
+  const goal=(n,v,of,stars)=>rlLine('',esc(n),of>1?`${Math.min(v,of)}/${of}`:v>=of?'':'0/1',{ok:v>=of,pct:v/of})+`<span class="ps-gain">${stars}${passStar}</span>`;
+  const row=h=>`<div class="ps-g rl-lns">${h}</div>`,week=i=>PASS_WEEKLY.map(G=>row(goal(G.n,(P.w[i]||{})[G.id]||0,G.goal,PASS_WEEK))).join('');
+  const late=Array.from({length:N.week},(_,i)=>i).filter(i=>PASS_WEEKLY.some(G=>((P.w[i]||{})[G.id]||0)<G.goal));
+  const lateGoals=i=>PASS_WEEKLY.filter(G=>((P.w[i]||{})[G.id]||0)<G.goal).map(G=>row(goal(G.n,(P.w[i]||{})[G.id]||0,G.goal,PASS_WEEK))).join('');
+  return`<div class="ps"><div class="ps-top"><div class="ps-tier"><small>Tier</small><b class="num">${T}</b></div><div class="ps-bar"><h3>${esc(S.n)}</h3><div class="bar"><i style="width:${full?100:into/PASS_STEP*100}%"></i></div><span>${full?'All tiers open':`<b class="num">${into}/${PASS_STEP}</b> ${passStar}`}<span class="muted">${rlPlural(N.left,'day')} left</span></span></div>${wait.length>1?'<button class="btn pri" data-a="rlPassAll">Collect all</button>':''}</div>
+  <div class="ps-road"><div class="ps-names" aria-hidden="true"><i></i><b>Free</b><b>Supporter</b></div><div class="ps-track" id="ps-track" tabindex="0" role="group" aria-label="Rewards by tier">${Array.from({length:PASS_TOP},(_,i)=>i+1).filter(t=>S.free[t]||S.paid[t]).map(t=>`<div class="ps-col${t<=T?' on':''}" data-t="${t}"><i class="num">${t}</i>${cell(S.free[t],t,true)}${cell(S.paid[t],t,false)}</div>`).join('')}</div></div>
+  <div class="ps-goals"><div class="panel"><h3>Today</h3>${row(goal('Log in',1,1,PASS_LOGIN))}${rlDailies(p).list.map(q=>{const D=RL_DAILY.find(x=>x.id===q.id);return row(goal(D.n,q.p,D.goal.n,PASS_DAILY))}).join('')}</div>
+   <div class="panel"><h3>Week ${N.week+1}</h3>${week(N.week)}${late.map(i=>`<h3>Week ${i+1}</h3>${lateGoals(i)}`).join('')}</div></div></div>`}
+RL_MENUS.pass={n:'Battle pass',k:'KeyO',i:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/>',get tile(){return!!rlPassNow()},
+  view:rlPassView,sub:(s,p)=>{const P=rlPass(p),N=rlPassNow();if(!P||!N)return'';const n=passWaits(P,N.S).length;return n?`${rlPlural(n,'reward')} to collect`:`Tier ${passTier(P)}`},dot:(s,p)=>{const P=rlPass(p),N=rlPassNow();return!!P&&!!N&&passWaits(P,N.S).length>0}};
+function passCollect(L){const p=P_(),got=L.flatMap(t=>passTake(p,t));if(!got.length)return;rlSave(ui.sId);toast(got.map(passName).join(', '));render()}
+Object.assign(REALM_ACTIONS,{rlPassGet(d){passCollect([+d.v])},rlPassAll(){const N=rlPassNow(),P=rlPass(P_());if(N&&P)passCollect(passWaits(P,N.S))}});
+// the road opens at the first reward that waits, or at the tier that comes next, and stays put while the window is open
+const _rlMenuMountPass=rlMenuMount;
+let passAt=null;
+rlMenuMount=function(){_rlMenuMountPass();const e=document.getElementById('ps-track');if(!e){passAt=null;return}
+  if(passAt==null){const p=P_(),P=rlPass(p),N=rlPassNow(),t=passWaits(P,N.S)[0]||passTier(P)+1,c=[...e.children].find(c=>+c.dataset.t>=t);passAt=c?Math.max(0,c.offsetLeft-e.offsetLeft-12):e.scrollWidth}
+  e.scrollLeft=passAt;e.onscroll=()=>{passAt=e.scrollLeft}};
+
+(function(){const e=document.createElement('style');e.textContent=`
+.ps{display:grid;gap:14px}.ps-star{width:20px;height:20px;vertical-align:-4px;fill:#ffd23f}
+.ps-top{display:flex;gap:16px;align-items:center;padding:14px 16px;border-radius:14px;background:linear-gradient(100deg,#16243f,#3f3a8c 60%,#1f7a72)}.ps-tier{display:grid;place-items:center;width:74px;height:74px;flex:none;border-radius:50%;background:#0b1226;box-shadow:inset 0 0 0 3px #5ff0c0}.ps-tier small{font-size:13px;margin-bottom:-14px}.ps-tier b{font-size:30px;line-height:1}
+.ps-bar{flex:1;min-width:0;display:grid;gap:6px}.ps-bar h3{margin:0;font-size:22px}.ps-bar .bar{height:12px;background:#0b1226}.ps-bar .bar i{background:#5ff0c0}.ps-bar>span{display:flex;gap:6px;align-items:center}.ps-bar .muted{margin-left:auto;color:#dfe6ff}
+.ps-road{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.ps-names,.ps-col{display:grid;grid-template-rows:26px 158px 158px;gap:8px}.ps-names b{writing-mode:vertical-rl;rotate:180deg;display:grid;place-items:center;padding:0 5px;border-radius:10px;background:rgba(255,255,255,.07);font-size:15px}
+.ps-track{position:relative;display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-color:#8f88ad transparent}.ps-track:focus-visible{outline:2px solid #fff;outline-offset:3px}.ps-col{flex:0 0 118px}.ps-col>i{display:grid;place-items:center;font-style:normal;font-weight:700;border-radius:8px;background:rgba(255,255,255,.08)}.ps-col.on>i{background:#5ff0c0;color:#0b1226}
+.ps-c{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.07);text-align:center;min-width:0}.ps-c.none{background:rgba(255,255,255,.025)}.ps-c.ready{background:rgba(95,240,192,.2)}.ps-c.got{opacity:.6}
+.ps-c b{font-size:14px;line-height:1.2}.ps-c>.btn{margin-top:auto;width:100%;min-height:34px;padding:4px}.ps-c>span{margin-top:auto;font-size:14px}.ps-p{height:72px;width:100%;display:grid;place-items:center}.ps-p .rl-gi{width:68px;margin:0;transform:none}.ps-p img,.ps-p svg{max-width:100%;height:68px;width:auto;object-fit:contain}.ps-c.locked{background:rgba(138,108,240,.13)}
+.ps-lock{display:inline-flex;gap:4px;align-items:center;color:#cfc9de}.ps-lock .rlm-i{width:16px;height:16px}.ps-title{padding:6px 12px;border-radius:8px;background:#16243f;color:#5ff0c0;font-weight:700}.ps-p .frame{display:block;width:56px;height:62px}.ps-p .frame>span{display:block;width:100%;height:100%}
+.ps-goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.ps-goals h3{margin:0 0 8px}.ps-g+h3{margin-top:16px}.ps-g{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px;margin-bottom:6px}.ps-g>.ps-gain{gap:4px;justify-content:center;font-weight:700}.ps-g .ps-star{width:20px;height:20px}
+@media(max-width:760px){.ps-goals{grid-template-columns:minmax(0,1fr)}.ps-top{flex-wrap:wrap}.ps-top>.btn{width:100%}.ps-tier{width:60px;height:60px}.ps-tier small{margin-bottom:-10px}.ps-tier b{font-size:24px}.ps-col{flex-basis:104px}}`;document.head.appendChild(e)})();
