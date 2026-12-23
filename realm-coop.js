@@ -28,7 +28,7 @@ const CO_B={
     wide:{boss:[0,-15.5],root:[[0,-1.9],[-8.4,-7],[8.4,-7]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
     tall:{boss:[0,-18],root:[[0,-2.6],[-4.7,-9.4],[4.7,-9.4]],pal:[[-5.7,-1],[5.7,-1]]},
     rule:'When he dives, ring your bell to call him up.',
-    own:'Yours is the golden one in the middle',mine:'Your bell rings!',theirs:'’s bell rings!',done:'ringing',
+    own:'They rise when he dives. Yours is in the middle',mine:'Your bell rings!',theirs:'’s bell rings!',done:'ringing',
     open:'The bells call him up',lock:'Under water',quiet:'That bell stays silent'}};
 const CK=()=>CO_B[RLCO.b]||CO_B.g8;
 // whoever joins has beaten him alone first, so nobody is carried past a land. Thornback is open to all
