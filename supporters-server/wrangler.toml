@@ -1,0 +1,19 @@
+name = "orcutt-supporters"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = false
+
+# Stripe calls https://supporters.orcuttabove.com/stripe, the game asks https://supporters.orcuttabove.com/s/<code>
+routes = [ { pattern = "supporters.orcuttabove.com", custom_domain = true } ]
+
+# "no": only Stripe's practice payments count. "yes": only real ones
+[vars]
+LIVE = "no"
+
+[[durable_objects.bindings]]
+name = "BOOK"
+class_name = "Book"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Book"]

@@ -1,0 +1,7 @@
+/* Makes the arcade card picture, art/rider-card.webp, from the running game: node tools/rider/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.route('**/bot.mjs',r=>r.fulfill({contentType:'text/javascript',body:require('fs').readFileSync(__dirname+'/bot.mjs','utf8').split('const count=')[0]}));
+await p.goto('http://localhost:8123/rider3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await p.evaluate(async()=>{localStorage.riderTaught='1';const{think}=await import('/tools/rider/bot.mjs');RIDER.hold(true);RIDER.begin();RIDER.quality(0);let s=77;const G=RIDER.newGame(()=>(s=s*16807%2147483647)/2147483647,{only:'bus'}),Q={K:{late:0,flip:0},r:()=>.5};G.start();RIDER.G=G;RIDER.auto=()=>think(G,Q);const bus=()=>G.pieces.flatMap(p=>p.props).find(q=>q.k==='bus');for(let i=0;i<1500&&G.b.x<bus().x+bus().w*.42;i++)RIDER.advance(1/60);
+  const c=RIDER.camera,b=G.b;b.a=.35;RIDER.advance(1e-4);c.position.set(b.x+2.2,b.y+.4,8.6);c.lookAt(b.x+.5,b.y-.55,0);c.fov=32;c.updateProjectionMatrix();RIDER.R.render(RIDER.scene,c)});
+await p.screenshot({path:process.argv[2]||'/tmp/w/ridercard.png'});await b.close()})()

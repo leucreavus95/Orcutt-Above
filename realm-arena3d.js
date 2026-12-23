@@ -9,8 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612230831';
-import {fitPictures} from './realm-light.js?v=202612230831';
+import * as props from './realm-props3d.js?v=202612231011';
+import {fitPictures} from './realm-light.js?v=202612231011';
 
 const BASE=new URL('.',import.meta.url).href,VER='?2';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
@@ -75,7 +75,7 @@ function settle(kind,J,g,U,sh){
 
 /* ---------- pictures lying in the place, under the fighters ---------- */
 const BLEND={transparent:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,depthTest:false,depthWrite:false};
-// the effects on the floor (fxFloor in realm-arenafx.js), laid between the floor and the fighters
+// the effects on the floor (fxFloor in realm-arenafx.js), laid between the floor and the fighters. Both sides: the canvas counts downwards, which turns the sheet over
 // order 6: over the fighters, but under those who stand in front (front(), for fxHits)
 function floorSheet(order=2){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...BLEND,side:THREE.DoubleSide,uniforms:{t:{value:null},m:{value:new THREE.Vector4(1,1,0,0)},b:{value:new THREE.Vector4(0,0,1,1)}},vertexShader:'uniform vec4 m,b;varying vec2 v;void main(){v=mix(b.xy,b.zw,uv);gl_Position=vec4(m.zw+vec2(v.x,-v.y)*m.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}'}));m.frustumCulled=false;m.renderOrder=order;m.visible=false;return m}
 // an effects canvas onto its sheet: only the part that is drawn on (fxWatch in realm-arenafx.js) is sent to the graphics card, and shown. false: it is empty

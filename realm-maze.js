@@ -6,19 +6,25 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612230831';
-import {GALE} from './realm-mazegale.js?v=202612230831';
-import {FORGE} from './realm-mazeforge.js?v=202612230831';
-import {GROTTO} from './realm-mazetide.js?v=202612230831';
-import {VAULT} from './realm-mazevault.js?v=202612230831';
-import {NIGHT} from './realm-mazenight.js?v=202612230831';
-import {GLACIER} from './realm-mazefrost.js?v=202612230831';
-import {WING} from './realm-mazewing.js?v=202612230831';
+import {makeFire} from './realm-fire.js?v=202612231011';
+import {GALE} from './realm-mazegale.js?v=202612231011';
+import {FORGE} from './realm-mazeforge.js?v=202612231011';
+import {GROTTO} from './realm-mazetide.js?v=202612231011';
+import {VAULT} from './realm-mazevault.js?v=202612231011';
+import {NIGHT} from './realm-mazenight.js?v=202612231011';
+import {GLACIER} from './realm-mazefrost.js?v=202612231011';
+import {WING} from './realm-mazewing.js?v=202612231011';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
    special about it: setup(K) gets the tools below and gives back build, spots, step, sync and so on. */
-function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SECRET=DEF.secret;
+function oneMaze(world,makePack,DEF){
+  // whatever stands in the way in here is noted, so that it can go with the labyrinth (free)
+  const solids=new Set(),A=Object.create(world,Object.fromEntries(['solidB','solidC'].map(k=>[k,{value:(...a)=>{const s=world[k](...a);solids.add(s);return s}}])));A.dropSolid=s=>{solids.delete(s);world.dropSolid(s)};
+  Object.defineProperty(A,'dark',{get:()=>world.dark,set:v=>{world.dark=v}});   // the one darkness of the whole world (realm-dark.js)
+  // built again, its models are there at once. The labyrinths count on getting them only after everything is in place, as on the first visit
+  A.prop=(name,then)=>world.prop(name,m=>queueMicrotask(()=>then(m)));
+  const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SECRET=DEF.secret;
   const{THREE,scene,mat,me,say,B}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=q.receiveShadow=true;return q};
   const Z={on:null,g:null,tiles:new Map(),packs:{},doors:{},props:{},home:[],plates:[],stones:[],birds:[],chimes:{}};
   // tile (i,j): i to the right, j up the page (away from the entrance)
@@ -125,7 +131,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
       for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
-      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL-.2,.3,THICK-.05,.7,2.2);   // the second sheet closes gaps in sharp corners
+      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL+.34,.14,THICK-.14,1.03,2.2);   // the second sheet, just under the first, closes the gaps in sharp corners
       (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
     Z.raise(!!M.st.crack);
@@ -162,7 +168,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
       else if(DEF.real)for(const s of[-1,1]){const q=real(LOOKS.door,{col:[1.15,1.12,1.1],see:1,shape:b=>b.scale(LOOKS.wide||1.05,1.02,1)});q.position.set(s*1.07,0,s*.008);p.add(q)}   // two carved leaves side by side
       else{p.add(G(new THREE.BoxGeometry(4.6,3,.6),mat('#8a86a0',{flatShading:true}),0,1.5,0));for(const s of[-.7,.7])for(const f of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));e.position.set(s,1.9,f*.32);p.add(e)}}
       g.add(p);d.g=p}
-    const P=Z.props,put=(k,q,x,z,s)=>{q.position.x=x;q.position.z=z;g.add(q);P[k]=q;if(s)A.solidC(x,z,s);return q};
+    const P=Z.props,put=(k,q,x,z,s)=>{q.position.x=x;q.position.z=z;g.add(q);P[k]=q;if(s)q.userData.solid=A.solidC(x,z,s);return q};
     // campfire
     if(DEF.real){const[x,z]=mid(M.rooms.fire),f=new THREE.Group(),fl=flame(.42,1.15);let w=null;fl.position.y=.12;f.add(real('campfire',{col:[1,1,1],shape:b=>b.scale(1.3,1.3,1.3),then:o=>w=o.material}),fl);
       f.userData.lit=(on,now)=>{fl.visible=on;if(on)fl.userData.go(now);if(w)on?w.color.setRGB(1.7,1.5,1.35):w.color.setRGB(1,1.05,1.12)};put('fire',f,x,z,.7)}
@@ -219,6 +225,14 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   function leave(){if(!Z.on)return;const id=Z.on;Z.on=null;offer('',null);if(H.away)H.away();Z.g.visible=false;for(const k in Z.packs)Z.packs[k].show(false);box.classList.remove('on');A.outside(true);
     scene.background.copy(sky);scene.fog.color.copy(fog[0]);scene.fog.near=fog[1];scene.fog.far=fog[2];const n=A.NODE[id],[x,z]=A.W2(n.x,n.y);A.moveTo(x,z+4.2,Math.PI);B.mazeOut(id)}
 
+  /* The student has gone into another labyrinth: this one leaves the memory, about 17 MB, and is built again should he come back. What he did
+     in it is in the story; what he only moved about is set back on every visit anyway (H.enter). Models and pictures that others use too stay */
+  function free(){box.remove();solids.forEach(world.dropSolid);solids.clear();if(!Z.g)return;const mine=[Z.g],shared=new Set(),pics=q=>[].concat(q.material||[]).flatMap(m=>Object.values(m).filter(t=>t&&t.isTexture));
+    scene.remove(Z.g);for(const k in Z.props)if(k.startsWith('c_'))A.dropChest(Z.props[k]);for(const k in Z.packs){const p=Z.packs[k];p.free();mine.push(p.g);p.ms.forEach(q=>q.g.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()}))}
+    scene.traverse(q=>{if(q.geometry)shared.add(q.geometry);pics(q).forEach(t=>shared.add(t))});
+    for(const g of mine)g.traverse(q=>{if(q.geometry&&!shared.has(q.geometry))q.geometry.dispose();if(q.isInstancedMesh)q.dispose();
+      for(const t of pics(q))if(!shared.has(t)&&(t.isCanvasTexture||t.image instanceof HTMLImageElement))t.dispose()})}   // the models' own pictures rest by themselves (restPictures in realm-light.js)
+
   const touch=(k,x,z,r,f)=>{const on=Math.hypot(x-me.x,z-me.z)<r;Z.t=Z.t||{};if(on&&!Z.t[k]&&!A.busy()){Z.t[k]=1;const m=f();if(m&&m.msg)say(m.msg,3600)}else if(!on)Z.t[k]=0};
   const act=(a,b)=>B.mazeDo(Z.id,a,b);
   function step(dt,now,speed){if(!Z.on)return;const M=Z.M,s=M.st,quiet=A.busy();Z.wait=Math.max(0,Z.wait-dt);
@@ -244,11 +258,12 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     for(const[a,b,k]of Z.M.links){const A1=s.seen[a],B1=s.seen[b];if(!(A1||B1)||(k==='crack'&&!s.crack)||(b===SECRET.roof&&!s.seen[b]))continue;const[u,v]=mid(R[a]),L=Z.paths[a+b]||[[u,v],mid(R[b])],n=Math.ceil(L.length/2),P=A1&&B1?L:A1?L.slice(0,n+1):L.slice(n-1);x.beginPath();P.forEach(([c,d],i)=>i?x.lineTo(px(c),py(d)):x.moveTo(px(c),py(d)));x.stroke()}
     for(const k in R)if(s.seen[k]){const[a,b]=mid(R[k]),[,,kind,w,h]=LAY[k];x.fillStyle=Z.M.packs[k]&&!s.k[k]?'#c2553e':k==='fire'?'#ffb04a':'#9fb8ae';x.beginPath();if((DEF.box||{})[k]){const[l,r,t]=DEF.box[k];x.rect(px(a)-l*T*q,py(b)-t*T*q,(l+r)*T*q,2*t*T*q)}else if(kind==='soft')x.rect(px(a)-w*T*q,py(b)-h*T*q,2*w*T*q,2*h*T*q);else x.ellipse(px(a),py(b),(w||4)*T*q,(h||w||4)*T*q,0,0,7);x.fill()}
     x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=3;x.beginPath();x.arc(px(me.x),py(me.z),8,0,7);x.stroke();x.fill()}
-  return{Z,enter,leave,step,walk,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return Z.on&&H.far?H.far():0},   // far: how many metres the camera rises above that
+  return{Z,enter,leave,free,step,walk,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return Z.on&&H.far?H.far():0},   // far: how many metres the camera rises above that
     mid,roomAt}}
 
 /* all labyrinths behind one door: whatever is asked goes to the one the student is in */
 export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs={g6:GALE,e6:FORGE,t6:GROTTO,l6:VAULT,d6:NIGHT,s6:GLACIER,a9:WING};let cur=null;
   const get=id=>all[id]||(all[id]=oneMaze(A,makePack,defs[id]));
-  return{enter(id,at){if(cur&&cur.on&&cur!==get(id))cur.leave();cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
+  return{has:id=>!!all[id],   // is it built?
+    enter(id,at){if(cur&&cur!==all[id]){cur.leave();for(const k in all)if(k!==id){all[k].free();delete all[k]}}cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
     walk:(x,z)=>!!cur&&cur.walk(x,z),high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top},get far(){return cur?cur.far:0}}}
