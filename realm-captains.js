@@ -152,7 +152,7 @@ const nyxCutGold=(p,m)=>{fxGlow('gold',p,1.7*m,.25)};
 async function capHalo(u,e){const T=foeAims(e);if(!T.length)return false;const top=q=>({x:q.x,y:q.y-2.1*q.m});fxLater(.35,()=>T.forEach(q=>fxAdd(1.45,0,(c,k,dt,t)=>{const p=top(q),g=fxBack(Math.min(1,t/.25)),o=foeSs(1.15,1.45,t);fx3Draw(c,'halo-gold',t*1.2%1,p,.62*q.m*g,{a:1-o,tall:.42})})));
   const a=await capCast(u,1);if(!a)return false;foeShed({x:a.x,y:a.y-1.2*a.m},10,a.m,['#efe3c8','#fff6e0','#d9c79a']);
   T.forEach(q=>{const m=q.m;fx3('lightfall',q,1*m,{life:1.3});
-    fxLater(.1,()=>{fxRing(q,1.6,.55,'gold',m);fxSparks('gold',{x:q.x,y:q.y-.1*m},16,m,{speed:3,life:.7,g:1});RlFig3d.knock(q.uid)})});fxLater(.1,()=>rlbShake(true));await rlbDelay(160);return true}
+    fxLater(.1,()=>{fxSparks('gold',{x:q.x,y:q.y-.1*m},16,m,{speed:3,life:.7,g:1});RlFig3d.knock(q.uid)})});fxLater(.1,()=>rlbShake(true));await rlbDelay(160);return true}
 
 /* ---------- Hollowmere ---------- */
 const CAP_INK=FOE_INK.d;
