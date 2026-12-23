@@ -13,13 +13,14 @@ const RlComic=(()=>{
   // at: the point of the picture (3 wide, 2 high) that must stay in sight, in %. c: colour of its light. fly: what drifts through the air (FLY below)
   const SCENES=[
     {id:'ren',fly:'ember',at:[47,30],c:'#ff8a1f'},
-    {id:'kai',fly:'spray',at:[48,24],c:'#2fd6d0'},
-    {id:'crag',fly:'rock',at:[50,26],c:'#ffa02e'},
-    {id:'nyx',fly:'moon',at:[44,38],c:'#b79bff'},
-    {id:'voltan',fly:'bolt',at:[48,22],c:'#5cc8ff'},
-    {id:'arlo',fly:'snow',at:[48,20],c:'#8fe4ff'},
-    {id:'solenne',fly:'plume',at:[50,38],c:'#ffd23f'},
-    {id:'origa',fly:'paper',at:[50,34],c:'#ffd9a0'},
+    {id:'kai',fly:'spray',at:[57,28],c:'#2fd6d0'},
+    {id:'crag',fly:'rock',at:[52,28],c:'#ffa02e'},
+    {id:'nyx',fly:'moon',at:[52,38],c:'#b79bff'},
+    {id:'voltan',fly:'bolt',at:[53,28],c:'#5cc8ff'},
+    {id:'arlo',fly:'snow',at:[53,22],c:'#8fe4ff'},
+    {id:'solenne',fly:'plume',at:[51,35],c:'#ffd23f'},
+    {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0'},
+    {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f'},
     {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[50,22],c:'#9fdcff'}];
   const LIMIT=45e3;
@@ -44,7 +45,7 @@ const RlComic=(()=>{
 .cmx-lit{position:absolute;inset:0;mix-blend-mode:screen;animation:cmx-lit 2.6s ease-in-out infinite alternate}
 .cmx-lit img{filter:brightness(.62) contrast(2.4)}
 @keyframes cmx-lit{from{opacity:0}to{opacity:.6}}
-.cmx-gleam{position:absolute;inset:-10% -60%;mix-blend-mode:color-dodge;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.42) 50%,transparent 58%);animation:cmx-gleam 5.2s ease-in-out .5s infinite both}
+.cmx-gleam{position:absolute;inset:-10% -60%;mix-blend-mode:soft-light;background:linear-gradient(105deg,transparent 43%,rgba(255,255,255,.6) 50%,transparent 57%);animation:cmx-gleam 5.2s ease-in-out .5s infinite both}
 @keyframes cmx-gleam{0%{transform:translateX(-45%)}55%,100%{transform:translateX(45%)}}
 .cmx-fly{position:absolute;inset:0;overflow:hidden}
 .cmx-fly i{position:absolute;left:var(--l);top:var(--u);width:var(--w);height:var(--w);background:var(--k);clip-path:var(--shape);opacity:0;animation:cmx-fly var(--t) linear var(--a) infinite}
