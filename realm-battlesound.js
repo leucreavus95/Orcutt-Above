@@ -29,6 +29,7 @@ const RL_SFX_FILE={
   'charge:lynx.2':{f:'static-wind',at:.53,of:.576,g:.9},'shot:lynx.2':{f:'chain-zap',g:1.35,jumps:.15},   // Voltan: static until his fists clash, then a zap for each jump
   'swing:thun.1':{f:'hammer-shock',at:-.03,g:.9},   // the hammer lands, then the lightning
   'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.85,again:[.52,1.04]},'hit:ice.2':{f:'ice-hit',g:.8},   // Arlo's lances, a throw and a hit for each
+  'shot:bell.1':{f:'bell-pulse',g:1.25},'hit:bell.1':{f:'bell-toll',g:1.1},   // Chime's Soundwave: a low strike for each ring, and a long toll as they hit
   'shot:water':{f:'water-burst',g:.8},
   'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
