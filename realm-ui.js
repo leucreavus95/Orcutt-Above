@@ -173,7 +173,7 @@ function rl3dData(){
     const seen={};mons[r]=R.pool.filter(([id,el])=>{const k=id+el;if(seen[k])return false;return seen[k]=1}).map(([id,el])=>({id,el}))}
   const nodes=RL_NODES.map(n=>({id:n.id,n:n.n,x:n.x,y:n.y,t:n.t,reg:n.reg,lv:n.lv||0,boss:n.boss||null,
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
-  const eq={...s.equip,pet:'pet-none'},key=JSON.stringify(eq);
+  const eq=s.equip,key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
     npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
     me:{key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
