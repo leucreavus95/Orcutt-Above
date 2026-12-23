@@ -107,12 +107,9 @@ async function capAnchor(u,e){const R=await capRun(u,e,1.1,.8,.95);if(!R)return 
 // Batten Down: he drops shut, and a dome of sea water closes over his hull
 async function capBatten(u){const a=await capCast(u,.66);if(!a)return false;const m=a.m;rlbShake(true);capCrack(a,1.6);brkCrown(a,m,.85);foeDust(a,1*m);brkDrops({x:a.x,y:a.y-.1*m},16,m,1.2,a.y+.1*m);
   fxLater(.12,()=>brkStay('dome',a,m*1.3,{life:2.1,open:.42}));fxBits(['bead'],{x:a.x,y:a.y-.7*m},12,m,{out:[.2,.8],up:[2,3.6],size:[.05,.12],spin:0,g:8,floor:a.y});await rlbDelay(330);return true}
-// Net Cast: her net spins out over the target, falls around it and pulls tight
-async function capNetCast(u,e){const q=fxSpot(e.t[0]);if(!q)return false;const a=await capCast(u,.8,0);if(!a)return false;const m=q.m,p=fxHand(u.uid,fxDir(u))||fxBody(a),fly=.34;
-  fxAdd(fly,0,(c,k)=>{const x=fxMix(p,{x:q.x,y:q.y-1.35*m},k);fx3Draw(c,'net',k*1.6%1,{x:x.x,y:x.y-Math.sin(Math.PI*k)*.35*m},(.34+.4*k)*m)});await rlbDelay(fly*1000);
-  // it drops over him, pulls tight and slips off
-  fx3('net-wrap',q,.68*m,{life:1.5,d:fxDir(u)});
-  waterHit(q);RlFig3d.knock(q.uid);rlbShake(true);fxLater(.24,()=>{brkDrops(fxBody(q),12,m,1,q.y);RlFig3d.knock(q.uid);rlbShake(false)});await rlbDelay(260);return true}
+// Net Cast: her rope net spins out over the target, falls round it and pulls tight
+async function capNetCast(u,e){const q=fxSpot(e.t[0]);if(!q)return false;const a=await capCast(u,.8,0);if(!a)return false;const m=q.m;cap3(u,[q],'net');await rlbDelay(520);
+  RlFig3d.knock(q.uid);rlbShake(true);fxLater(.2,()=>{brkDrops(fxBody(q),9,m,1,q.y);RlFig3d.knock(q.uid);rlbShake(false)});await rlbDelay(240);return true}
 // Rising Kelp: kelp shoots up under everybody and grabs hold
 async function capRising(u,e){const T=foeAims(e);if(!T.length)return false;fxLater(.45,()=>T.forEach(q=>fx3('ring',q,.7*q.m,{life:.9,floor:true})));const a=await capCast(u,.95);if(!a)return false;rlbShake(true);
   T.forEach((q,i)=>{const m=q.m;fx3('splash',q,.55*m,{life:.8,floor:true});kaiDrops({x:q.x,y:q.y-.3*m},5,m,q.y+4);cap3(u,[q],'kelp');RlFig3d.knock(q.uid)});
@@ -136,20 +133,18 @@ async function capBedrock(u){const a0=fxSpot(u.uid),d=fxDir(u);if(!a0)return fal
 const capNotes=(p,n,m,o={})=>{for(let i=0;i<n;i++){let x=p.x+vR(-.2,.2)*m;const y0=p.y+vR(-.2,.2)*m,vx=vR(-.9,.9)*m,f=vR(0,6),s=vR(.27,.38)*m,im=i%2?'note-two':'note',n0=vR(0,1);fxAdd(vR(.8,1.2),i*.03,(c,k,dt,t)=>{x+=vx*dt*(1-k);fx3Draw(c,im,(n0+t*.9)%1,{x,y:y0-(1-Math.pow(1-k,2))*.85*m},s*Math.min(1,k*8),{r:.2*Math.sin(t*5+f),a:Math.min(1,(1-k)*3)})},null,!!o.floor)}};
 // Staccato: three short beats of his wings, and each one hits like a note
 async function capStaccato(u,e){const R=await capRun(u,e,1.2,.42,1.2);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.75),C=['#1f3f8f','#ffdf8f'],beat=(n,open)=>{foeTrail(u.uid,d,m,.14,'#ffe58a',{w:.3,keep:.2,open});craSnap({x:p.x+(n-1)*.12*m,y:p.y+(n-1)*.1*m},(.75+.25*n)*m);foeShed(p,5,m,C);vfxPuff(p,5,m);capNotes(p,2,m);RlFig3d.knock(q.uid);rlbShake(n===2)};
-  beat(0,false);fxLater(.24,()=>beat(1,true));fxLater(.52,()=>{beat(2,false);fx3('stave',fxBody(q,.6),.72*m,{life:.9});capNotes(p,4,m)});R.home();await rlbDelay(530);return true}
-// Crescendo: the big note rolls out over the whole team, louder with every ring
-async function capCrescendo(u,e){const T=foeAims(e),a0=fxSpot(u.uid);if(!T.length||!a0)return false;for(const t of[.4,.7])fxLater(t,()=>capNotes({x:a0.x,y:a0.y-1.3*a0.m},2,a0.m));const a=await capCast(u,1.15);if(!a)return false;const m=a.m,g=bossGroup(T),o={x:a.x,y:a.y-.95*m},b={x:g.x,y:g.y-.55*g.m};rlbShake(false);
-  for(let i=0;i<1;i++)fxAdd(.8,0,(c,k)=>{const x=fxMix(o,b,fxEase(Math.min(1,k*1.5))),s=.42*(m+(g.half+.5*g.m-m)*fxEase(Math.min(1,k*1.4)));fx3Draw(c,'stave',k,x,s,{d:i%2?-1:1})});capNotes(o,7,m);
-  await rlbDelay(400);T.forEach((q,i)=>{capNotes(fxBody(q,.8),4,q.m);foeLift(q,.26,.5);fxLater(.2,()=>RlFig3d.knock(q.uid))});rlbShake(true);await rlbDelay(110);return true}
+  beat(0,false);fxLater(.24,()=>beat(1,true));fxLater(.52,()=>{beat(2,false);capNotes(p,6,m)});R.home();await rlbDelay(530);return true}
+// Crescendo: a stream of notes sweeps from his beak over everyone, louder and louder
+async function capCrescendo(u,e){const T=foeAims(e),a0=fxSpot(u.uid);if(!T.length||!a0)return false;for(const t of[.4,.7])fxLater(t,()=>capNotes({x:a0.x,y:a0.y-1.3*a0.m},2,a0.m));const a=await capCast(u,1.15);if(!a)return false;const m=a.m,o={x:a.x,y:a.y-1.1*m};rlbShake(false);
+  T.forEach(q=>{const b=fxBody(q,.75);for(let i=0;i<7;i++){const w=i*.9,s=(.24+.03*i)*q.m,im=i%3===1?'note-two':'note';fxAdd(.42,i*.06,(c,k,dt,t)=>{const x=fxMix(o,b,k);fx3Draw(c,im,(i*.3+t)%1,{x:x.x+Math.sin(k*5+w)*.16*q.m,y:x.y-Math.sin(Math.PI*k)*.45*q.m+Math.cos(k*6+w)*.12*q.m},s*(.5+.5*k)*Math.min(1,k*8),{r:.25*Math.sin(t*6+w)})})}});
+  await rlbDelay(420);T.forEach(q=>{capNotes(fxBody(q,.8),4,q.m);foeLift(q,.26,.5);fxLater(.2,()=>RlFig3d.knock(q.uid))});rlbShake(true);await rlbDelay(110);return true}
 // Falling Blade: he drops spike first, and light bursts out of the floor
 async function capBlade(u,e){const R=await capRun(u,e,1.15,.8,.95);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.4);
-  fx3('lightfall',q,.9*m,{life:.9});capHit(q,p,{crack:1.8,stones:8,ring:'gold'});nyxCutGold(p,m,d);fxSparks('gold',{x:q.x,y:q.y-.1*m},22,m,{speed:3.2,life:.7});foeShed({x:q.x,y:q.y-1.1*m},8,m,['#efe3c8','#fff6e0','#d9c79a']);R.home();await rlbDelay(110);return true}
+  capHit(q,p,{crack:1.8,stones:8});nyxCutGold(p,m,d);fxSparks('gold',{x:q.x,y:q.y-.1*m},22,m,{speed:3.2,life:.7});foeShed({x:q.x,y:q.y-1.1*m},8,m,['#efe3c8','#fff6e0','#d9c79a']);R.home();await rlbDelay(110);return true}
 const nyxCutGold=(p,m)=>{fxGlow('gold',p,1.7*m,.25)};
-// Halo Fall: a halo opens over each of them, and its light comes down
-async function capHalo(u,e){const T=foeAims(e);if(!T.length)return false;const top=q=>({x:q.x,y:q.y-2.1*q.m});fxLater(.35,()=>T.forEach(q=>fxAdd(1.45,0,(c,k,dt,t)=>{const p=top(q),g=fxBack(Math.min(1,t/.25)),o=foeSs(1.15,1.45,t);fx3Draw(c,'halo-gold',t*1.2%1,p,.62*q.m*g,{a:1-o,tall:.42})})));
-  const a=await capCast(u,1);if(!a)return false;foeShed({x:a.x,y:a.y-1.2*a.m},10,a.m,['#efe3c8','#fff6e0','#d9c79a']);
-  T.forEach(q=>{const m=q.m;fx3('lightfall',q,1*m,{life:1.3});
-    fxLater(.1,()=>{fxSparks('gold',{x:q.x,y:q.y-.1*m},16,m,{speed:3,life:.7,g:1});RlFig3d.knock(q.uid)})});fxLater(.1,()=>rlbShake(true));await rlbDelay(160);return true}
+// Halo Fall: bands of his gold fly to each of them, drop over the head and clamp shut
+async function capHalo(u,e){const T=foeAims(e);if(!T.length)return false;const a=await capCast(u,1);if(!a)return false;foeShed({x:a.x,y:a.y-1.2*a.m},10,a.m,['#efe3c8','#fff6e0','#d9c79a']);cap3(u,T,'halo');await rlbDelay(560);
+  T.forEach(q=>{fxSparks('gold',fxBody(q,.5),9,q.m,{speed:2.4,life:.5,g:1});RlFig3d.knock(q.uid)});rlbShake(true);await rlbDelay(120);return true}
 
 /* ---------- Hollowmere ---------- */
 // Ink Glob: a heavy lump of ink, thrown overhand
@@ -170,9 +165,9 @@ async function capDead(u,e){const T=foeAims(e);if(!T.length)return false;const a
 // Empty Oath: the shield shoves, then the sword cuts across
 async function capOath(u,e){const R=await capRun(u,e,1.15,.44,1.2);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.68);foeDust(fxAt(q,d,-.1,0),.7*m);RlFig3d.knock(q.uid);rlbShake(false);
   fxLater(.24,()=>foeTrail(u.uid,d,m,.2,'#cda8ff',{w:.26,keep:.24}));fxLater(.34,()=>{nyxCut(p.x,p.y,1.75*m,{tilt:.12,flip:d>0});nyxPuff(p.x,p.y,.9*m,.55);capHit(q,p,{crack:0,stones:4,ring:'dusk'})});R.home();await rlbDelay(420);return true}
-// Grave Wall: his shield hits the ground, and cold hands reach up under everyone
+// Grave Wall: his shield hits the ground, and copies of it push up round everyone
 async function capGrave(u,e){const T=foeAims(e);if(!T.length)return false;const a=await capCast(u,.86);if(!a)return false;const m=a.m,p=fxAt(a,fxDir(u),.5,0);capCrack(p,1.9);capStones(p,10);for(let i=0;i<8;i++)bossSmoke({x:p.x+vR(-.6,.6)*m,y:p.y},vR(.4,.8)*m,{vx:vR(-1.4,1.4)*m,vy:-vR(.1,.6)*m});fxRing(p,1.3,.6,'dusk',m);rlbShake(true);
-  T.forEach((q,i)=>fxLater(i*.05,()=>{cap3(u,[q],'grip');fxLater(.42,()=>{RlFig3d.knock(q.uid);rlbShake(!i)})}));await rlbDelay(500);return true}
+  T.forEach((q,i)=>fxLater(i*.05,()=>{cap3(u,[q],'wall');fxLater(.42,()=>{RlFig3d.knock(q.uid);rlbShake(!i)})}));await rlbDelay(500);return true}
 
 /* ---------- Frostfall ---------- */
 // Tusk Drive: both tusks go in, and ice breaks out around them
@@ -182,7 +177,7 @@ async function capTusk(u,e){const R=await capRun(u,e,1.35,.82,1);if(!R)return fa
 // a stream of frost, with ice and splinters in it
 const capFrost=(T,dur,mouth,m)=>{const K=[.8,.35,.08].map(w=>fxTone('#7cc4f2',w));capStream(T,dur,90+T.length*30,mouth,(o,b,q,n)=>{const s=vR(.75,1.2)*q.m,tn=vR(-.6,.6);fxAdd(vR(.42,.58),0,(c,k)=>{const x=fxMix(o,b,1-Math.pow(1-k,1.4)),z=s*(.24+k),al=Math.min(1,k*8)*Math.pow(1-k,.55);if(n%3===0){fx3Draw(c,'blast-frost',.1+k*.62,x,z*.62,{a:al*1.1,r:tn});return}if(n%7===0){fxPic(c,ARLO_SHARD[n%4],x.x,x.y,.2*q.m,{r:tn*4+k*7,a:Math.min(1,k*8)*Math.min(1,(1-k)*5)});return}fxPic(c,FX_DOT[K[1]],x.x,x.y,z,{a:al*.8});if(k<.7){c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[K[0]],x.x,x.y,z*.7,{a:al*.55*(1-k/.7)})}})})};
 // White Breath: he blows the winter over all of them
-async function capWhite(u,e){const T=foeAims(e),mouth=capMouth(u,-.12,.35);if(!T.length)return false;const a=await capCast(u,.95);if(!a)return false;rlbShake(false);capFrost(T,.92,mouth,a.m);await rlbDelay(500);T.forEach(q=>{frostHit(q,true);RlFig3d.knock(q.uid)});rlbShake(true);await rlbDelay(80);return true}
+async function capWhite(u,e){const T=foeAims(e),mouth=capMouth(u,-.12,.35);if(!T.length)return false;const a=await capCast(u,.95);if(!a)return false;rlbShake(false);capFrost(T,.92,mouth,a.m);await rlbDelay(500);cap3(u,T,'rime');T.forEach(q=>{arloShards(fxBody(q,.4),8,q.m,.13);capSnow(q,q.m,5);RlFig3d.knock(q.uid)});rlbShake(true);await rlbDelay(80);return true}
 // Glacier Clap: a block of ice forms between his hands and bursts
 async function capClap(u,e){const R=await capRun(u,e,1.05,.7,.95);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.65);fx3('blast-frost',p,1.05*m,{life:.85});arloShards(p,20,m,.18);capHit(q,p,{crack:0,stones:0});capSnow(p,m,8);
   cap3(u,[q],'ice',4,.52);R.home();await rlbDelay(110);return true}
@@ -191,7 +186,7 @@ async function capShell(u){const a=await capCast(u,.88);if(!a)return false;const
 // Horn Ram: he hits like a sled, then tosses the target up
 async function capRam(u,e){const R=await capRun(u,e,1.3,.74,1);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.55);capHit(q,p,{crack:1.4,stones:5,ring:'frost'});arloShards(p,16,m,.16);capSnow(q,m,9);foeLift(q,.5,.62);R.home();await rlbDelay(110);return true}
 // Blizzard Howl: his call brings the snow, and the pack stands up straighter in it
-async function capBlizzard(u,e){const T=foeAims(e),a=await capCast(u,.9);if(!a)return false;const m=a.m;for(let i=0;i<3;i++)fxLater(i*.36,()=>{fxGlow('ice',{x:a.x,y:a.y-1.3*m},(1+.3*i)*m,.45);fxRing(a,1.4+.3*i,.7,'frost',m);rlbShake(false)});
+async function capBlizzard(u,e){const T=foeAims(e),a=await capCast(u,.9);if(!a)return false;const m=a.m;for(let i=0;i<3;i++)fxLater(i*.36,()=>{fxRing(a,1.4+.3*i,.7,'frost',m);rlbShake(false)});
   const g=bossGroup([a,...T]);for(let i=0;i<70;i++){const x=g.x+vR(-1,1)*(g.half+1.2*m),y=g.y-vR(.2,2)*m,s=vR(.05,.12)*m,v=vR(1.6,2.8)*m,k0=i%4?null:ARLO_SHARD[i%4];fxAdd(vR(.5,.9),vR(0,.9),(c,k,dt,t)=>{const X=x+v*t*.8,Y=y+v*t*.35+Math.sin(t*9+i)*.05*m;k0?fxPic(c,k0,X,Y,s*1.5,{r:t*7+i,a:Math.sin(Math.PI*k)}):fxPic(c,FX_DOT[fxTone('#dff2ff',.9)],X,Y,s*1.7,{a:.95*Math.sin(Math.PI*k)})})}capSnow(a,m*1.3,8);capCheer(T,'#8fd0ff');await rlbDelay(420);return true}
 
 /* ---------- the Grand Archive ---------- */
@@ -227,7 +222,7 @@ const CAP_CATA={
   ness:{fx:'whirl-storm',over:1,size:.66,a:.85,life:1.7,hit:.3,on(q){foeLift(q,.4,.75);voltStatic(q,1.1);kaiDrops(fxBody(q),8,q.m,q.y+4);fxLater(.5,()=>{RlFig3d.knock(q.uid);fxGlow('volt',fxBody(q),1.4*q.m,.2)})}},
   glint:{live:'geode',hit:.36,on(q,i,u){foeLift(q,.35,.6);cap3(u,[q],'gems',7)}},
   shrill:{live:'bell',hit:.36,on(q){capNotes(fxBody(q,1.2),4,q.m);fxLater(.35,()=>{RlFig3d.knock(q.uid);capNotes(fxBody(q,1),2,q.m)})}},
-  vane:{live:'spike',hit:.36,at0(q){fxLater(.1,()=>fx3('lightfall',q,.7*q.m,{life:.9,a:.7}))},on(q){capCrack(q,1.4);foeShed({x:q.x,y:q.y-1.1*q.m},6,q.m,['#efe3c8','#fff6e0','#d9c79a'])}},
+  vane:{live:'spike',hit:.36,on(q){capCrack(q,1.4);foeShed({x:q.x,y:q.y-1.1*q.m},6,q.m,['#efe3c8','#fff6e0','#d9c79a'])}},
   drip:{live:'inkhand',hit:.66,on(q,i,u){cap3(u,[q],'drops','ink',7)}},
   nil:{live:'letter',hit:.4,on(q){nyxPuff(q.x,q.y-.7*q.m,.8*q.m,.6);capPost(fxBody(q,.8),3,q.m,{floor:q.y})}},
   hollow:{live:'swords',hit:.36,on(q){foeLift(q,.35,.6)}},
@@ -249,5 +244,5 @@ const CAP_FX={puddle:[capFlop,capBucket],mossback:[capSwing,capSpores],briar:[ca
 for(const k in CAP_FX)RL_ARENA['m:cap_'+k]=[...CAP_FX[k],capCata];
 // the pictures they need besides those of their kind and element
 for(const k in CAP_CATA){const f=CAP_CATA[k];FX3_FOR['m:cap_'+k]=[...(f.fx?[f.fx]:[]),...({mossback:['spore'],cinderpaw:['heatwave','rip-fire','flame'],slagtooth:['flame'],
-  scorchwing:['meteor','blast-soot','blast-fire','flame'],pinchworth:['dome','bead','crown'],tangle:['net','net-wrap','bead'],ness:['wave','wave-volt'],shrill:['note','note-two','stave'],vane:['halo-gold','wave-gold','lightfall'],
+  scorchwing:['meteor','blast-soot','blast-fire','flame'],pinchworth:['dome','bead','crown'],tangle:['bead'],ness:['wave','wave-volt'],shrill:['note','note-two'],
   nil:['letter','puff','slash'],hollow:['puff','slash','wave-dusk'],longtooth:['slash-ice','rip-ice','blast-frost'],sleet:['blast-frost'],howler:['blast-frost','wave-frost'],overdue:['stamp','page'],bookworm:['page']}[k]||[])]}

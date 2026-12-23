@@ -22,6 +22,8 @@ const GCAP=(()=>{const P=[[0,1],[.18,.99],[.38,.94],[.6,.84],[.8,.7],[.95,.54],[
   return paint(g,(q,x,y,z)=>{const r=Math.hypot(x,z);y<.44||r<.9&&y<.52?mix(q,'#8a5a24','#d9a552',1-r):mix(q,'#d98a16','#ffc648',(y-.42)*1.7)})})();
 const GSTEM=(()=>{const g=new T.LatheGeometry([[.3,0],[.25,.12],[.19,.4],[.17,.75],[.2,1]].map(([r,y])=>new T.Vector2(r,y)),14);return paint(g,(q,x,y)=>mix(q,'#a88a5c','#f0dfb6',y*1.5))})();
 const shroom=(h,w)=>{const g=new T.Group(),c=new T.Mesh(GCAP,MSHROOM),s=new T.Mesh(GSTEM,MSHROOM);s.scale.set(w*.6,h*.72,w*.6);c.scale.set(w,w*.72,w);c.position.y=h*.72-w*.34;g.add(s,c);g.cap=c;return cast_(g)};
+// Mother Tangle: the twisted rope of her wrists, with weights in the brass of her shoulder plates
+const ROPE=canvasTex(64,(x,n)=>{x.fillStyle='#a88a5e';x.fillRect(0,0,n,n);x.lineCap='round';for(let i=-3;i<7;i++)for(const[o,c,w]of[[0,'#5f482c',7],[8,'#c9ac7c',5]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(-8,i*n/4+o);x.lineTo(n+8,i*n/4+o+n/2+4);x.stroke()}}),MROPE=mat(0xffffff,{map:ROPE,emissive:'#8a6d42',emissiveIntensity:.28}),MWEIGHT=mat('#c9982f',{roughness:.45,metalness:.25});
 // stones, in the color of the ground or of the captain
 const GROCK=[0,1,2,3].map(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.8+Math.random()*.3;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g});
 const ROCKS={},rockMat=c=>ROCKS[c]??=[1,.86,.74].map(k=>mat(new T.Color(c).multiplyScalar(k),{flatShading:true,roughness:.92}));
@@ -30,14 +32,26 @@ const rock=(i,c)=>{const m=new T.Mesh(GROCK[i%4],rockMat(c)[i%3]);m.castShadow=m
 const SOIL={g:'#86704c',e:'#54423c',t:'#a59a80',l:'#cdb98e',d:'#4e4468',s:'#a8c0d6',a:'#7c5c44'},LAND={puddle:'g',mossback:'g',briar:'g',cinderpaw:'e',slagtooth:'e',scorchwing:'e',pinchworth:'t',tangle:'t',ness:'t',glint:'l',shrill:'l',vane:'l',drip:'d',nil:'d',hollow:'d',longtooth:'s',sleet:'s',howler:'s',overdue:'a',bookworm:'a',sentinel:'a'};
 for(const k in SOIL)rockMat(SOIL[k]);rockMat('#d8c49c');
 // Puddle's slime, Old Drip's ink, Slagtooth's slag: drops with a soft point, round lumps, and puddles with a thick edge
-const MGOO={slime:mat('#3f9a2e',{roughness:.42}),ink:mat('#6b43ad',{roughness:.45}),slag:mat('#e8641a',{roughness:.6,emissive:'#c8380a',emissiveIntensity:.55})};
+const GOO={slime:['#1b5222','#3f9a2e','#7cc848','#c4ec94'],ink:['#24124a','#5a35a0','#8259c6','#b9a0ea'],slag:['#47160e','#d8420f','#ff8a1c','#ffd65a']};
+// slag shines by itself, the brighter its color the more
+const goo=k=>{const m=mat(0xffffff,{vertexColors:true,side:T.DoubleSide,roughness:{slime:.3,ink:.32,slag:.7}[k]});if(k==='slag'){m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*diffuseColor.rgb*.9;')};m.customProgramCacheKey=()=>'slag'}return m};
+const MGOO={slime:goo('slime'),ink:goo('ink'),slag:goo('slag')},WAVY=a=>1+.1*Math.sin(a*3+1)+.07*Math.sin(a*5)+.04*Math.sin(a*8+2);
+// a puddle from above: a dark rim, lighter toward the middle, with a few soft lights; on slag, plates of crust with the heat between them
+const puddleTex=k=>canvasTex(256,(x,n)=>{const[d,c,l,h]=GOO[k],P=(z,ox=0,oy=0)=>{x.beginPath();for(let i=0;i<=90;i++){const a=i/90*TAU,r=z*WAVY(a)*n/2.5;x.lineTo(n/2+Math.cos(a)*r+ox,n/2+Math.sin(a)*r+oy)}x.closePath()};x.fillStyle=d;x.fillRect(0,0,n,n);x.filter='blur(5px)';x.fillStyle=c;P(.88);x.fill();x.filter='blur(9px)';x.fillStyle=l;P(.6,-4,-5);x.fill();
+  if(k==='slag'){x.filter='blur(7px)';x.fillStyle=h;P(.36);x.fill();x.filter='blur(1px)';for(let i=0;i<26;i++){const a=i*2.4,r=n*(.17+.2*((i*.37)%1)),X=n/2+Math.cos(a)*r,Y=n/2+Math.sin(a)*r,z=n*(.028+.03*((i*.61)%1));x.fillStyle=i%3?'#33130f':'#54201a';x.beginPath();for(let j=0;j<6;j++){const b=j/6*TAU+i;x.lineTo(X+Math.cos(b)*z*(1+.3*Math.sin(j*2.3+i)),Y+Math.sin(b)*z)}x.closePath();x.fill()}}
+  else{x.filter='blur(2.5px)';x.strokeStyle=h;x.lineCap='round';for(const[r,a,w,L]of[[.3,3.7,9,.75],[.31,4.75,6,.16],[.17,.6,6,.5]]){x.lineWidth=w;x.beginPath();x.arc(n/2,n/2,n*r,a,a+L);x.stroke()}for(const[u,v,r]of[[.36,.56,7],[.62,.4,5],[.56,.68,4]]){x.fillStyle=c;x.beginPath();x.arc(n*u,n*v,r+2,0,TAU);x.fill();x.fillStyle=h;x.beginPath();x.arc(n*u-1,n*v-1.5,r*.6,0,TAU);x.fill()}}});
+const MPUD={};for(const k in GOO){const m=MPUD[k]=mat(0xffffff,{map:puddleTex(k),roughness:{slime:.38,ink:.4,slag:.8}[k]});if(k==='slag'){m.emissive.set('#ffffff');m.emissiveMap=m.map;m.emissiveIntensity=.6}}
+// each shape once for every kind, darker below and lighter above
+const kinds=(g,f)=>Object.fromEntries(Object.keys(GOO).map(k=>[k,paint(g.clone(),(q,x,y,z)=>{const u=clamp(f(x,y,z),0,1),C=GOO[k];u<.4?mix(q,C[0],C[1],u/.4):u<.8?mix(q,C[1],C[2],(u-.4)/.4):mix(q,C[2],C[3],(u-.8)/.2)})]));
 const GDROP=(()=>{const g=new T.SphereGeometry(1,14,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=y>0?1-.42*y:1;p.setXYZ(i,p.getX(i)*k,y>0?y*1.45:y,p.getZ(i)*k)}g.computeVertexNormals();return g})();
 const GLUMP=(()=>{const g=new T.SphereGeometry(1,22,16),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.07*Math.sin(x*4+1)*Math.sin(y*3.4)+.06*Math.sin(z*4.4+y*2);p.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();return g})();
-const GPUD=(()=>{const g=new T.LatheGeometry([[1,0],[.985,.45],[.93,.8],[.8,.97],[.4,1],[0,1]].map(([r,y])=>new T.Vector2(r,y)),40),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=1+.1*Math.sin(a*3+1)+.07*Math.sin(a*5)+.04*Math.sin(a*8+2);p.setX(i,x*k);p.setZ(i,z*k)}g.computeVertexNormals();return g})();
+const GPUD=(()=>{const g=new T.LatheGeometry([[1,0],[.985,.45],[.93,.8],[.8,.97],[.4,1],[0,1]].map(([r,y])=>new T.Vector2(r,y)),40),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=WAVY(a);p.setX(i,x*k);p.setZ(i,z*k)}g.computeVertexNormals();const u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,.5+p.getX(i)/2.5,.5-p.getZ(i)/2.5);return g})();
 // the thin wall of a splash with a wavy lip, open at the top
 const GCROWN=(()=>{const g=new T.LatheGeometry([[.6,0],[.61,.3],[.66,.62],[.76,.92],[.79,1],[.74,1],[.67,.86],[.6,.5],[.57,.2]].map(([r,y])=>new T.Vector2(r,y)),48),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),l=.74+.26*Math.sin(a*5+.6)*(.7+.3*Math.sin(a*2)),k=1+.06*Math.sin(a*4)*y;p.setXYZ(i,x*k,y*(1+(l-1)*y),z*k)}g.computeVertexNormals();return g})();
-for(const k in MGOO)MGOO[k].side=T.DoubleSide;
-const drop=(k,s)=>{const m=new T.Mesh(GDROP,MGOO[k]);m.scale.setScalar(s);m.castShadow=true;return m};
+// a low wave that stands round someone's feet and curls in over them
+const GWAVE=(()=>{const g=new T.LatheGeometry([[1.12,0],[1.08,.3],[1.03,.62],[.93,.9],[.79,1],[.68,.9],[.7,.8],[.8,.82],[.88,.68],[.9,.35],[.9,0]].map(([r,y])=>new T.Vector2(r,y)),56),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),l=.76+.16*Math.sin(a*4+.5)+.09*Math.sin(a*7+2),k=1+.05*Math.sin(a*3)-.07*Math.sin(a*7+2)*y;p.setXYZ(i,x*k,y*l,z*k)}g.computeVertexNormals();return g})();
+const KDROP=kinds(GDROP,(x,y)=>.36+.36*y),KLUMP=kinds(GLUMP,(x,y,z)=>.42+.36*y+.1*Math.sin(x*5)*Math.sin(z*5)),KCROWN=kinds(GCROWN,(x,y)=>.2+.75*y),KWAVE=kinds(GWAVE,(x,y,z)=>.12+.85*y-.25*(Math.hypot(x,z)<.86&&y<.7));
+const drop=(k,s)=>{const m=new T.Mesh(KDROP[k],MGOO[k]);m.scale.setScalar(s);m.castShadow=true;return m};
 // things of the captains, in their own colors: a shape from its outline (turned on a lathe) or from boxes, painted from foot to top
 const MPAINT=mat(0xffffff,{vertexColors:true,roughness:.62}),MFLAT=mat(0xffffff,{vertexColors:true,roughness:.7,flatShading:true});
 const turn=(P,n,f)=>paint(new T.LatheGeometry(P.map(([r,y])=>new T.Vector2(r,y)),n),f),one=c=>q=>q.set(c);
@@ -48,14 +62,17 @@ const GOLD=(q,x,y)=>mix(q,'#a8761e','#f2c64e',y*.9+.25);
 const G={
   // the Hollow Knight's sword, point up
   sword:()=>join(paint(new T.CylinderGeometry(.001,.085,.26,4).scale(1,1,.42).translate(0,.87,0),(q,x,y)=>mix(q,'#a98fd0','#e4d8f6',y)),paint(new T.CylinderGeometry(.085,.1,.74,4).scale(1,1,.42).translate(0,.37,0),(q,x,y)=>mix(q,'#6d5596','#b79fdc',y))),
-  // one armored finger and the plate of his gauntlet: they reach up out of the ground
-  finger:()=>join(curve([[0,0,0],[.02,.4,0],[.16,.72,0]],.13,10,(q,x,y)=>mix(q,'#4b3a6e','#7d68a6',y)),curve([[.13,.66,0],[.34,.86,0],[.6,.78,0]],.105,8,(q,x,y)=>mix(q,'#5c4884','#9582bd',y)),paint(new T.SphereGeometry(.16,10,8).translate(.12,.68,0),one('#8b77b4'))),
+  // the Hollow Knight's shield: a raised rim round a plate with a ridge down its middle, one high, its face to +z
+  shield:()=>{const O=[[-.2,.97],[0,.9],[.2,.97],[.3,.86],[.29,.36],[.17,.12],[0,-.02],[-.17,.12],[-.29,.36],[-.3,.86]],Sh=(k,d,z,b,f)=>{const h=new T.Shape(O.map(([x,y])=>new T.Vector2(x*k,.47+(y-.47)*k)));return paint(new T.ExtrudeGeometry(h,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1,steps:1}).translate(0,0,z),f)};
+    const rim=Sh(.97,.05,-.03,.02,(q,x,y)=>mix(q,'#6f5c9c','#c3b2e6',y)),face=Sh(.8,.03,.02,.018,(q,x,y)=>mix(q,'#43356a','#8a76b8',y*1.05)),ridge=paint(new T.CylinderGeometry(.035,.02,.74,4).scale(1,1,.8).translate(0,.45,.065),(q,x,y)=>mix(q,'#6f5c9c','#bcaae2',y));return join(rim,face,ridge,...[[-.235,.8],[.235,.8],[0,.09]].map(([x,y])=>paint(new T.SphereGeometry(.028,8,6).translate(x,y,.045),one('#d3c5f0'))))},
   // Long Tooth's tusk, bent toward +x
   tusk:()=>{const g=new T.CylinderGeometry(.012,.13,1,12,14).translate(0,.5,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)+.42*y*y-.1*y)}g.computeVertexNormals();return paint(g,(q,x,y)=>mix(q,'#8fc0ec','#f6fbff',y*1.3))},
   // Pinchworth's anchor: dark iron with a brass ring, its point down
   anchor:()=>join(cyl(.05,.065,.8,10,0,.5,0,'#4d4a52'),bx(.46,.08,.08,0,.8,0,'#6b4a34'),paint(new T.TorusGeometry(.09,.026,8,18).translate(0,.98,0),GOLD),curve([[-.36,.36,0],[-.27,.14,0],[0,.03,0],[.27,.14,0],[.36,.36,0]],.055,18,(q,x,y)=>mix(q,'#3d3a42','#66626e',y*2)),...[-1,1].map(s=>paint(new T.ConeGeometry(.1,.2,4).scale(1,1,.6).rotateZ(-s*.35).translate(s*.38,.42,0),one('#5a5660')))),
   // the point of Seraph Vane's body in ivory, with a gold collar: it falls point first
   spike:()=>join(turn([[0,0],[.05,.2],[.12,.5],[.17,.74]],10,(q,x,y)=>mix(q,'#cdb98c','#fbf3dc',y*1.4)),turn([[.17,.72],[.21,.74],[.21,.82],[.16,.85]],12,GOLD),turn([[.16,.84],[.08,.93],[0,1]],10,(q,x,y)=>mix(q,'#d2a030','#ffe08a',(y-.8)*5))),
+  // a gold band like those round Seraph Vane's arms: thick edges and round studs
+  halo:()=>{const f=(q,x,y)=>mix(q,'#9a6c17','#f0c24c',y*1.6+.55);return join(turn([[.9,-.17],[1.05,-.2],[1.09,-.16],[1.07,-.1],[1,-.08],[1,.08],[1.07,.1],[1.09,.16],[1.05,.2],[.9,.17],[.9,-.17]],44,f),...Array.from({length:8},(_,i)=>{const a=i/8*TAU;return paint(new T.SphereGeometry(.085,10,8).scale(1,1,.6).rotateY(Math.PI/2).translate(1.01,0,0).rotateY(a),one('#ffd86e'))}))},
   // a book in Overdue's red with cream pages, lying flat, its back to -x
   book:()=>join(bx(.86,.045,1.12,0,.19,0,'#8e2f2a'),bx(.86,.045,1.12,0,-.19,0,'#7c2724'),bx(.05,.42,1.12,-.42,0,0,'#7c2724'),bx(.8,.34,1.04,.01,0,0,(q,x,y)=>mix(q,'#cdb588','#efe0b8',y*2+.5)),...[-.32,.32].map(z=>bx(.058,.425,.07,-.42,0,z,'#c79a3e')),bx(.16,.05,.16,.02,.19,0,'#c79a3e')),
   // half of the Bookworm's book: cover and pages, hinged at x 0
@@ -67,7 +84,8 @@ const G={
   key:()=>join(cyl(.045,.05,.86,10,0,.43,0,GOLD),paint(new T.TorusGeometry(.12,.04,9,20).translate(0,.98,0),GOLD),cyl(.075,.075,.05,12,0,.82,0,GOLD),bx(.17,.07,.05,.1,.08,0,GOLD),bx(.13,.07,.05,.08,.2,0,GOLD)),
   // a strand of kelp as broad and calm as Mother Tangle's robe
   kelp:()=>{const g=new T.PlaneGeometry(.3,1,4,18).translate(0,.5,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i)*(1-.75*y**2.2);p.setXYZ(i,x+.07*Math.sin(y*7),y,.09*Math.sin(y*6+1)+x*x*2)}g.computeVertexNormals();return paint(g,(q,x,y)=>mix(q,'#0e5f58','#35c0a4',y+.25-Math.abs(x)))}};
-const MKELP=mat(0xffffff,{vertexColors:true,roughness:.65,side:T.DoubleSide}),SHAPE={},FLAT={book:1,half:1,door:1,letter:1,sword:1};for(const k in G)SHAPE[k]=G[k]();
+const MKELP=mat(0xffffff,{vertexColors:true,roughness:.65,side:T.DoubleSide}),SHAPE={},FLAT={shield:1,book:1,half:1,door:1,letter:1,sword:1};for(const k in G)SHAPE[k]=G[k]();
+const GWEIGHT=new T.SphereGeometry(.042,10,8);
 const thing=(k,s=1)=>{const m=new T.Mesh(SHAPE[k],k==='kelp'||k==='letter'?MKELP:FLAT[k]?MFLAT:MPAINT);m.scale.setScalar(s);m.castShadow=m.receiveShadow=true;return m};
 // Glint: the crystals that stand in the world, in the blue of his hammer
 const PART={},L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
@@ -98,10 +116,10 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
       g.attributes.position.needsUpdate=true;g.computeVertexNormals();for(const w of L)w.t.scale.setScalar(Math.max(.001,w.s*BACK(clamp((k-w.u)/.1,0,1))))};
     return{m,set,g}}
   // grow it, let it stand, pull it back into the ground. t0: when, up: how fast, life: until it is gone
-  const grow=(o,t0,up,life)=>add(o.m,f=>{const t=f.t-t0,out=clamp((f.t-life+.35)/.35,0,1);o.m.visible=t>0;o.set(Math.max(.001,1.16*EO(clamp(t/up,0,1))*(1-out*out)));if(out>=1){o.g.dispose();return false}return true});
+  const grow=(o,t0,up,life,on)=>add(o.m,f=>{if(on)o.m.position.copy(on());const t=f.t-t0,out=clamp((f.t-life+.35)/.35,0,1);o.m.visible=t>0;o.set(Math.max(.001,1.16*EO(clamp(t/up,0,1))*(1-out*out)));if(out>=1){o.g.dispose();return false}return true});
   // vines that wind up round someone. p: his place, r: how wide he is, h: how high they reach
-  function coil(p,r,h,n,o={},t0=0){for(let q=0;q<n;q++){const a0=q/n*TAU+.4,dir=q%2?-1:1,tw=(o.turns||.85)*rr(.9,1.1),H=h*[1,.74,.9,.62,.82][q%5],pts=[];
-      for(let i=0;i<=16;i++){const v=i/16,a=a0+dir*v*tw*TAU,w=v<.16?r*(1.4-2.4*v):r*(1.02-.10*v);pts.push(V(p.x+Math.cos(a)*w,-.05+H*v**.95,p.z+Math.sin(a)*w))}grow(vine(pts,o.R||.055,{mid:p,thorns:o.thorns,thorn:o.thorn,n:56}),t0+q*.04,.34,t0+(o.life||2))}}
+  function coil(p,r,h,n,o={},t0=0){for(let q=0;q<n;q++){const dir=q%2?-1:1,a0=o.even?dir*(.55+(q>>1)*Math.PI*.9):q/n*TAU+.4,tw=(o.turns||.85)*(o.even?1:rr(.9,1.1)),H=h*(o.even?1-.22*(q>>1):[1,.74,.9,.62,.82][q%5]),pts=[];
+      for(let i=0;i<=16;i++){const v=i/16,a=a0+dir*v*tw*TAU,w=v<.16?r*(o.even?1.12-.65*v:1.4-2.4*v):r*(1.02-.10*v);pts.push(V(p.x+Math.cos(a)*w,-.05+H*v**.95,p.z+Math.sin(a)*w))}grow(vine(pts,o.R||.055,{mid:p,thorns:o.thorns,thorn:o.thorn,n:56}),t0+q*.04,.34,t0+(o.life||2),o.on)}}
   function rocks(p,n,c,sp=1.7,size=.055){for(let i=0;i<n;i++){const m=rock(i,c),a=Math.random()*TAU,s=size*rr(.45,1.4),v=V(Math.cos(a)*.7,rr(.9,1.8),Math.sin(a)*.7).multiplyScalar(sp*rr(.5,1.15)),w=V(rnd(12),rnd(12),rnd(12)),life=rr(1,1.5);m.position.copy(p).add(V(rnd(.15),.03,rnd(.15)));
     add(m,(f,dt)=>{v.y-=9*dt;m.position.addScaledVector(v,dt);if(m.position.y<s*.6&&v.y<0){m.position.y=s*.6;v.y*=-.3;v.x*=.5;v.z*=.5;w.multiplyScalar(.4)}m.rotation.x+=w.x*dt;m.rotation.z+=w.z*dt;m.scale.setScalar(s*Math.min(1,(life-f.t)*4));return f.t<life})}}
   function bits(p,n,make,sp=1.7){for(let i=0;i<n;i++){const m=make(i),a=Math.random()*TAU,v=V(Math.cos(a)*.8,rr(.8,1.7),Math.sin(a)*.8).multiplyScalar(sp*rr(.6,1.15)),w=V(rnd(14),rnd(14),rnd(14)),k0=m.scale.clone(),life=rr(.75,1.1);m.position.copy(p).add(V(rnd(.2),rnd(.2),rnd(.2)));
@@ -116,9 +134,18 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
   // it falls to p in `drop` seconds, sticks there and later sinks (or is gone, if it breaks). m stands on its foot
   function fall(m,p,h,o={}){const g=new T.Group(),t0=o.t0||0,D=o.drop||.24,life=o.life||1.4;g.add(m);g.position.copy(p);let hit=0;add(g,f=>{const t=f.t-t0,u=clamp(t/D,0,1),q=clamp((f.t-t0-life+.3)/.3,0,1);g.visible=t>0;m.position.y=(o.y||0)+2.6*(1-u*u)-(u>=1?h*1.1*q*q:0)+(u>=1?.04*Math.exp(-9*(t-D))*Math.sin((t-D)*34):0);g.rotation.z=(o.tilt||0)+(u>=1?.05*Math.exp(-7*(t-D))*Math.sin((t-D)*30):0);if(o.spin)m.rotation.y=o.spin(t);if(!hit&&u>=1){hit=1;o.hit&&o.hit()}return q<1})}
   // a low splash: a puddle, a crown of drops that rises to h and falls back, and a few that fly off
-  function splash(p,k,r,h,n=8){const m=new T.Mesh(GPUD,MGOO[k]),life=rr(1.7,2);m.receiveShadow=true;m.position.copy(p).setY(.005);m.rotation.y=rnd(6);add(m,f=>{const u=EO(clamp(f.t/.25,0,1)),o=sstep(f.t/life,.7,1);m.scale.set(r*u*(1-.35*o),.045*(1-o),r*u*(1-.35*o));return f.t<life});
-    const c=new T.Mesh(GCROWN,MGOO[k]),D=rr(.46,.54);c.castShadow=true;c.position.copy(p);c.rotation.y=rnd(6);add(c,f=>{const u=f.t/D,y=Math.sin(Math.PI*Math.min(1,u)**.75),w=r*(.55+.4*EO(Math.min(1,u)));c.scale.set(w,Math.max(.001,h*.8*y),w);return u<1});
+  function splash(p,k,r,h,n=8){const m=new T.Mesh(GPUD,MPUD[k]),life=rr(1.7,2);m.receiveShadow=true;m.position.copy(p).setY(.005);m.rotation.y=rnd(6);add(m,f=>{const u=EO(clamp(f.t/.25,0,1)),o=sstep(f.t/life,.7,1);m.scale.set(r*u*(1-.35*o),.07*(1-o),r*u*(1-.35*o));return f.t<life});
+    const c=new T.Mesh(KCROWN[k],MGOO[k]),D=rr(.46,.54);c.castShadow=true;c.position.copy(p);c.rotation.y=rnd(6);add(c,f=>{const u=f.t/D,y=Math.sin(Math.PI*Math.min(1,u)**.75),w=r*(.55+.4*EO(Math.min(1,u)));c.scale.set(w,Math.max(.001,h*.8*y),w);return u<1});
     bits(p.clone().setY(h*.45),n,()=>drop(k,h*rr(.06,.15)),1.7)}
+  // a net of rope. shape(u, a): the place of its cord at u (0 the opening, 1 the hem) and the angle a. It is laid out anew for every picture
+  function net(shape,o={}){const N=o.n||13,S=16,M=5,TW=.95,L=[];for(let i=0;i<N;i++)for(const d of[1,-1])L.push([S,o.r||.015,(k,q)=>shape(k,i/N*TAU+d*k*TW,q)]);L.push([44,(o.r||.015)*1.5,(k,q)=>shape(0,k*TAU,q)],[44,(o.r||.015)*1.7,(k,q)=>shape(1,k*TAU,q)]);
+    const n=L.reduce((a,l)=>a+(l[0]+1)*(M+1),0),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),ix=[],g=new T.BufferGeometry(),A=V(),B=V(),C=V(),X=V(),Y=V(),UP=V(.13,1,.07);let v=0;
+    for(const[S]of L){for(let e=0;e<=S;e++)for(let j=0;j<=M;j++){const a=v+e*(M+1)+j;uv[a*2]=j/M;uv[a*2+1]=e*.55;if(e<S&&j<M)ix.push(a,a+M+1,a+1,a+1,a+M+1,a+M+2)}v+=(S+1)*(M+1)}
+    g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(ix);
+    const m=new T.Mesh(g,MROPE),W=[];m.castShadow=m.receiveShadow=true;m.frustumCulled=false;for(let i=0;i<N;i++){const w=new T.Mesh(GWEIGHT,MWEIGHT);w.castShadow=true;m.add(w);W.push(w)}
+    const set=()=>{let v=0;for(const[S,r,f]of L)for(let e=0;e<=S;e++){f(e/S,C);f(Math.max(0,e-.5)/S,A);f(Math.min(S,e+.5)/S,B);B.sub(A).normalize();X.crossVectors(B,UP).normalize();Y.crossVectors(B,X);for(let j=0;j<=M;j++,v++){const a=j/M*TAU,c=Math.cos(a),s=Math.sin(a);for(const[k,q]of['x','y','z'].entries()){const d=X[q]*c+Y[q]*s;nor[v*3+k]=d;pos[v*3+k]=C[q]+d*r}}}
+      g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;W.forEach((w,i)=>{shape(1,(i+.5)/N*TAU,w.position);w.position.y=Math.max(w.position.y,.03)})};
+    return{m,set,g}}
   const puddles=(Q,k,time)=>run(Q,6,time,(p,i)=>splash(p,k,rr(.2,.3),.2,2)),stomp=c=>{const p=me();rocks(p,5,c);dust(p,8,c,.4,.8)},SC=()=>rr(.88,1.1);
   return{
     /* Briar */
@@ -128,13 +155,21 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
       run(Q,5,.32,g=>{rocks(g,2,SOIL.g,1.2,.04);dust(g,2,'#a88f66',.28,.3)});
       later(.3,()=>{rocks(p,7,SOIL.g);dust(p,7,'#a88f66')});coil(p,.33+Q.w*.8,h,3,{R:.07,turns:1.05,thorns:5,thorn:.2,life:2},.3)}},
     // the vines he wears grow, wind round him and stand their thorns up
-    hide(){const p=me();rocks(p,6,SOIL.g);dust(p,10,'#a88f66',.42,.9);coil(p,.3+I.w,I.h*.6,3,{R:.085,turns:1,thorns:3.4,thorn:.3,life:2.15})},
+    hide(){const p=me(),L=V(),mid=()=>L.addVectors(E.bone('pL_Foot'),E.bone('pR_Foot')).multiplyScalar(.5).sub(p).setY(0);rocks(p,6,SOIL.g);dust(p,10,'#a88f66',.42,.9);coil(p,.3+I.w,I.h*.62,4,{on:mid,even:1,R:.075,turns:.75,thorns:3.4,thorn:.26,life:2.15})},
     thorns(n=8,y=.8){for(const Q of FOES)bits(Q.at(y),n,()=>thorn(rr(.07,.12)))},
     /* Mossback */
     // small ones pop up on the way, then a ring of his own mushrooms springs up under everyone and throws him into the air
     shrooms(){stomp(SOIL.g);for(const Q of FOES){const p=flat(Q),z=SC()*Q.h/1.4,up=(b,h,t0,life,a)=>{const m=shroom(h,h*(h>.45?.42:.5));m.userData.sy=1;spring(m,b,h,t0,life,.18,a,.22)};
       run(Q,6,.3,(b,i,v)=>{dust(b,2,'#a9b06a',.25,.3);up(b,rr(.14,.2)+.12*v,0,.95,rnd(6))});dust(p,8,'#a9b06a');
       for(let i=0;i<8;i++){const a=around(i,8),big=i%3===1,r=(big?.46:.5+rnd(.16))+Q.w,h=z*(big?rr(.55,.68):rr(.26,.4));up(p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),h,.28+i*.03,2+rnd(.2),a)}}},
+    /* Mother Tangle */
+    // her net spins out over the target, falls round him to the floor and pulls tight round his body; his head stays free
+    net(){const Q=FOES[0],from=I.at(1),R=.52+Q.w,W=.27+Q.w,FLY=.34,LIFE=1.95,spin=rr(4,6);let t=0,c=V();
+      const N=net((u,a,q)=>{const k=clamp(t/FLY,0,1),d=EO(clamp((t-FLY)/.2,0,1)),p=sstep(t,.56,.76),o=sstep(t,LIFE-.42,LIFE-.08),b=a+spin*Math.min(t,FLY)*(1-.25*u),wob=1+.05*Math.sin(t*26+a*2)*Math.exp(-3*Math.max(0,t-.6))*p;
+        // in the air: a wide shallow bell; on him: a skirt from his chest to the floor, drawn in at the top and the middle
+        const r0=R*(.42+.58*u)*(.22+.78*k),y0=c.y+Q.h*.16*(1-u*u)*k,yt=Q.h*(.7-.04*p)*(1-o)+.02,r1=(R+(W-R)*p)*(1+.2*p*u**4-.06*p*Math.sin(u*Math.PI))*wob*(1+.55*o*(.4+u)),r=r0+(r1-r0)*d,y=y0+(yt*(1-u)+.02-y0)*d;
+        return q.set(c.x+Math.cos(b)*r,y-.12*sstep(t,LIFE-.2,LIFE),c.z+Math.sin(b)*r)});
+      add(N.m,f=>{t=f.t;const k=clamp(t/FLY,0,1),e=flat(Q);c.lerpVectors(from,e,k);c.y=from.y*(1-k)+Q.h*1.12*k+.5*4*k*(1-k)*.45;N.set();if(t>LIFE){N.g.dispose();return false}return true})},
     /* Glint */
     // the floor breaks from his hammer to everyone, and crystal pushes up out of it
     geode(){stomp(SOIL.l);for(const Q of FOES){const p=flat(Q),z=SC()*Q.h/1.4,up=(b,h,t0,life,a)=>{const m=piece('blue',h,1.05);m.rotation.y=rnd(6);spring(m,b,h,t0,life,.3,a)};
@@ -149,18 +184,19 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
     splash(k,z=1){for(const Q of FOES)splash(flat(Q),k,(.5+Q.w)*z,Q.h*.42*z,8)},
     drops(k,n=6,y=.7){for(const Q of FOES)bits(Q.at(y),n,()=>drop(k,rr(.035,.075)),1.5)},
     // a lump flies from the hand to everyone and bursts
-    lump(k,time=.4,arc=.7,z=1){for(const Q of FOES){const a=E.at0?E.at0():I.at(1),m=new T.Mesh(GLUMP,MGOO[k]),s=.15*z*SC();m.scale.setScalar(s);m.castShadow=true;fly(m,a,Q.at(.62),arc,time,{face:(m,u)=>{const w=1+.16*Math.sin(u*22);m.scale.set(s/w,s*w,s/w);m.rotation.z=u*5}});for(let i=0;i<3;i++){const d=drop(k,s*rr(.22,.36));later(.03+i*.03,()=>fly(d,a.clone().add(V(rnd(.1),rnd(.1),rnd(.1))),Q.at(.6),arc*rr(.8,1),time,{spin:V(3,0,4)}))}}},
+    lump(k,time=.4,arc=.7,z=1){for(const Q of FOES){const a=E.at0?E.at0():I.at(1),m=new T.Mesh(KLUMP[k],MGOO[k]),s=.15*z*SC();m.scale.setScalar(s);m.castShadow=true;fly(m,a,Q.at(.62),arc,time,{face:(m,u)=>{const w=1+.16*Math.sin(u*22);m.scale.set(s/w,s*w,s/w);m.rotation.z=u*5}});for(let i=0;i<3;i++){const d=drop(k,s*rr(.22,.36));later(.03+i*.03,()=>fly(d,a.clone().add(V(rnd(.1),rnd(.1),rnd(.1))),Q.at(.6),arc*rr(.8,1),time,{spin:V(3,0,4)}))}}},
     // Puddle: three lumps of slime hop over the ground to everyone, and it splashes up under him
-    hops(){for(const Q of FOES){const p=flat(Q),d=p.clone().sub(me());splash(me(),'slime',.7,.35,6);for(let i=0;i<3;i++){const m=new T.Mesh(GLUMP,MGOO.slime),s=[.2,.14,.11][i]*SC(),w=V(-d.z,0,d.x).normalize().multiplyScalar([0,.2,-.22][i]);m.castShadow=true;add(m,f=>{const t=f.t-i*.05,u=clamp(t/.4,0,1),y=Math.abs(Math.sin(u*Math.PI*2.5));m.visible=t>0;m.position.copy(me()).addScaledVector(d,.1+.86*u).add(w).setY(s*.8+.36*y*(1-u*.4));m.scale.set(s*(1.2-.25*y),s*(.75+.4*y),s*(1.2-.25*y));return u<1})}
+    hops(){for(const Q of FOES){const p=flat(Q),d=p.clone().sub(me());splash(me(),'slime',.7,.35,6);for(let i=0;i<3;i++){const m=new T.Mesh(KLUMP.slime,MGOO.slime),s=[.2,.14,.11][i]*SC(),w=V(-d.z,0,d.x).normalize().multiplyScalar([0,.2,-.22][i]);m.castShadow=true;add(m,f=>{const t=f.t-i*.05,u=clamp(t/.4,0,1),y=Math.abs(Math.sin(u*Math.PI*2.5));m.visible=t>0;m.position.copy(me()).addScaledVector(d,.1+.86*u).add(w).setY(s*.8+.36*y*(1-u*.4));m.scale.set(s*(1.2-.25*y),s*(.75+.4*y),s*(1.2-.25*y));return u<1})}
       later(.42,()=>splash(p,'slime',.62+Q.w,Q.h*.55,11))}},
     spill(){for(const Q of FOES){puddles(Q,'ink',.36);later(.38,()=>splash(flat(Q),'ink',.66+Q.w,Q.h*.5,10))}},
-    // Old Drip: his ink runs to everyone, and the fingers of a hand of ink close round the feet
-    inkhand(){for(const Q of FOES){const p=flat(Q),r=.42+Q.w,h=Q.h*.46*SC();puddles(Q,'ink',.34);later(.34,()=>splash(p,'ink',.62+Q.w,.3,7));for(let i=0;i<5;i++){const a=around(i,5),c=Math.cos(a),s=Math.sin(a),at=(k,y)=>V(p.x+c*r*k,y,p.z+s*r*k);grow(vine([at(1.15,-.04),at(1.22,h*.5),at(1,h*.95),at(.62,h),at(.5,h*.72)],.095,{thorns:0,mat:MGOO.ink,n:30}),.36+i*.03,.26,1.9)}}},
+    // Old Drip: his ink runs to everyone, stands up in one low wave and closes round the feet
+    inkhand(){for(const Q of FOES){const p=flat(Q),r=.36+Q.w,h=Q.h*.3*SC(),m=new T.Mesh(KWAVE.ink,MGOO.ink),y0=rnd(6);puddles(Q,'ink',.34);later(.32,()=>{splash(p,'ink',.66+Q.w,.12,5);bits(p.clone().setY(h*.6),5,()=>drop('ink',rr(.03,.06)),1.4)});m.castShadow=m.receiveShadow=true;m.position.copy(p);
+      add(m,f=>{const t=f.t-.32,u=EO(clamp(t/.3,0,1)),c=sstep(t,.16,.42),o=sstep(t,1.25,1.6),w=r*(1.5-.42*c)*(1+.02*Math.sin(t*9));m.visible=t>0;m.rotation.y=y0+t*.35;m.scale.set(w,Math.max(.001,h*u*(1+.1*Math.sin(t*7)*Math.exp(-t*2))*(1-o)),w);return o<1})}},
     // Slagtooth: the floor cracks open from his furnace to everyone, and slag spurts out
     slag(){stomp(SOIL.e);for(const Q of FOES){const p=flat(Q);run(Q,7,.36,(b,i)=>{rocks(b,2,SOIL.e,1.3,.05);splash(b,'slag',rr(.14,.2),.2,2)});later(.38,()=>{rocks(p,9,SOIL.e,2);splash(p,'slag',.5+Q.w,Q.h*.55,10);later(.22,()=>splash(p,'slag',.4+Q.w,Q.h*.4,7))})}},
     /* the Hollow Knight */
-    // the fingers of his gauntlets reach up and hold everyone by the ankles
-    grip(){for(const Q of FOES){const p=flat(Q),r=.36+Q.w,h=Q.h*.34;run(Q,5,.3,b=>{rocks(b,2,SOIL.d,1.2,.045);dust(b,2,'#6d5f96',.28,.3)});for(const side of[-1,1])for(let i=0;i<4;i++){const a=side*1.57+(i-1.5)*.42+Math.PI*(side<0?0:0),m=thing('finger',h*rr(.92,1.08)),b=p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r));m.rotation.y=Math.PI-a;spring(m,b,h,.3+i*.03,1.7,-.12,a)}later(.3,()=>{rocks(p,7,SOIL.d);dust(p,7,'#6d5f96')})}},
+    // the Hollow Knight: copies of his own shield push up out of the ground and stand round everyone like a wall
+    wall(){for(const Q of FOES){const p=flat(Q),n=4;run(Q,5,.3,b=>{rocks(b,2,SOIL.d,1.2,.045);dust(b,2,'#6d5f96',.28,.3)});later(.3,()=>{rocks(p,8,SOIL.d);dust(p,8,'#6d5f96')});for(let i=0;i<n;i++){const a=around(i,n,.12),h=Q.h*[.5,.62,.58,.46][i]*SC(),r=.5+Q.w,b=p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),m=thing('shield',h),o=new T.Group();m.rotation.y=-Math.PI/2-a+rnd(.25);o.add(m);spring(o,b,h,.3+i*.045,1.75,.13,a)}}},
     // three of his swords break through the floor
     swords(){stomp(SOIL.d);for(const Q of FOES){const p=flat(Q),z=Q.h*SC();run(Q,5,.28,b=>{rocks(b,2,SOIL.d,1.3,.045);dust(b,2,'#6d5f96',.28,.3)});for(let i=0;i<3;i++){const a=around(i,3),h=z*[.55,.7,.5][i],m=thing('sword',h),r=.36+Q.w;m.rotation.y=-a;spring(m,p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),h,.28+i*.07,1.8,.3,a)}later(.3,()=>rocks(p,8,SOIL.d))}},
     /* Frostfall */
@@ -171,6 +207,8 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
     // three teeth of ice stand up round him
     fangs(){const p=me();dust(p,10,'#eaf4ff',.45,1);rocks(p,6,'#dbe9f6');for(let i=0;i<5;i++){const a=i/5*TAU+.6,h=I.h*[.5,.36,.46,.34,.42][i],r=.46+I.w,m=piece('fang',h,1.15);m.rotation.y=rnd(6);spring(m,p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),h,i*.03,2.1,.16,a)}},
     ice(n=3,z=.5){for(const Q of FOES){const p=flat(Q);for(let i=0;i<n;i++){const a=around(i,n),h=Q.h*z*rr(.75,1.05),r=.4+Q.w,m=piece('fang',h,1.1);m.rotation.y=rnd(6);spring(m,p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),h,i*.04,.95,.25,a)}}},
+    // Long Tooth's breath freezes the floor: low ice of all sizes, no two rings the same
+    rime(){for(const Q of FOES){const p=flat(Q),n=5+(Math.random()*3|0),a0=rnd(.5);for(let i=0;i<n;i++){const a=around(i,n,.5)+a0*.3,h=Q.h*rr(.14,.4),r=.36+Q.w+rr(0,.26),m=piece('fang',h,rr(1,1.5));m.rotation.y=rnd(6);spring(m,p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),h,i*.035,rr(1.3,1.7),rr(.1,.45),a)}}},
     /* Tidecrest */
     // Pinchworth throws his anchor: it comes down beside everyone and sticks
     anchor(){for(const Q of FOES){const m=thing('anchor',Q.h*.68*SC());fall(m,flat(Q).add(V(-.28-Q.w,0,rnd(.1))),Q.h*.7,{t0:.08,drop:.26,tilt:.22,life:1.5,y:-.05,spin:()=>.9})}},
@@ -180,6 +218,10 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
     /* Lumen Spires */
     // Cantor Shrill: a bell of his gold drops on everyone, rings, and tips off
     bell(){for(const Q of FOES){const h=Q.h*.52*SC(),m=piece('bell',h,1),g=new T.Group(),q=Q.at(1.3),s=rnd(1)>0?1:-1;g.add(m);let hit=0;add(g,f=>{const t=f.t-.12,u=clamp(t/.24,0,1),z=Math.max(0,t-.24);g.visible=t>0;if(u<1)g.position.set(q.x,q.y+2.2*(1-u*u),q.z);else{const v=z;g.position.set(q.x-.5*v,Math.max(.02,q.y+1.5*v-4.2*v*v),q.z+s*1*Math.min(v,.75))}g.rotation.x=u<1?0:s*Math.min(1.35,z*2.6);g.rotation.z=.16*Math.sin(t*20)*Math.exp(-3*z);if(!hit&&g.position.y<=.02&&u>=1){hit=1;dust(g.position,5,SOIL.l,.36,.5)}m.scale.setScalar(h*clamp((1.5-f.t)*6,.001,1));return f.t<1.5})}},
+    // Seraph Vane: gold bands like those on his arms fly from him to everyone, drop over the head and clamp round the body
+    halo(){for(const Q of FOES){const m=thing('halo',1),a=I.at(1.15),r=.36+Q.w,F=.42,y1=Q.h*.4,s=rnd(1)>0?1:-1,z=SC();let hit=0;m.rotation.order='YXZ';add(m,f=>{const t=f.t,u=clamp(t/F,0,1),d=clamp((t-F)/.15,0,1),v=Math.max(0,t-F-.15),l=clamp((v-.75)/.16,0,1),o=clamp((v-1.05)/.28,0,1),q=flat(Q),k=EO(u),top=Q.h*1.3,w=r*(.5+.62*u-.12*d);
+      m.position.set(a.x+(q.x-a.x)*k,u<1?a.y+(top-a.y)*k+.35*4*u*(1-u):top+(y1-top)*d*d+(.05-y1)*l*l-.35*o*o,a.z+(q.z-a.z)*k);m.scale.set(w,w*z,w);m.rotation.y=t<F?t*7:F*7+v*.5;const wb=Math.exp(-6*v)*Math.sin(v*30);m.rotation.x=(1-u)*1.1+(d<1?0:.16*s*wb);m.rotation.z=d<1?0:.1*wb+.07*s*(1-l);
+      if(!hit&&d>=1){hit=1;bits(Q.at(.7),4,()=>{const g=thing('halo',.05);return g},1.3)}return o<1})}},
     // Seraph Vane: the ivory point of his own body, thrown from above
     spike(){for(const Q of FOES){const h=Q.h*.7*SC();fall(thing('spike',h),flat(Q).add(V(-.24-Q.w,0,rnd(.2))),h,{t0:.12,drop:.24,tilt:.16,life:1.5,y:-.08})}},
     /* Hollowmere */
