@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230924';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230924';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230924';
-import {makeRooms} from './realm-rooms.js?v=202612230924';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230924';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230924';
-import {foeSkin} from './realm-foeskin.js?v=202612230924';
-import {makeMaze} from './realm-maze.js?v=202612230924';
-import {makeMap} from './realm-map.js?v=202612230924';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230924';
-import {makeAnimals} from './realm-animals.js?v=202612230924';
-import {makeMood} from './realm-mood.js?v=202612230924';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230924';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230924';
-import {makeRide} from './realm-ride.js?v=202612230924';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230924';
-import {makeRace} from './realm-racing.js?v=202612230924';
-import {makeFolk} from './realm-folk.js?v=202612230924';
-import {makeWalkers} from './realm-walkers.js?v=202612230924';
-import {makeFriends} from './realm-friends.js?v=202612230924';
-import {fires} from './realm-fire.js?v=202612230924';
-import {makeWorkers} from './realm-workers.js?v=202612230924';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230924';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230924';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230958';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230958';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230958';
+import {makeRooms} from './realm-rooms.js?v=202612230958';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230958';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230958';
+import {foeSkin} from './realm-foeskin.js?v=202612230958';
+import {makeMaze} from './realm-maze.js?v=202612230958';
+import {makeMap} from './realm-map.js?v=202612230958';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230958';
+import {makeAnimals} from './realm-animals.js?v=202612230958';
+import {makeMood} from './realm-mood.js?v=202612230958';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230958';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230958';
+import {makeRide} from './realm-ride.js?v=202612230958';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230958';
+import {makeRace} from './realm-racing.js?v=202612230958';
+import {makeFolk} from './realm-folk.js?v=202612230958';
+import {makeWalkers} from './realm-walkers.js?v=202612230958';
+import {makeFriends} from './realm-friends.js?v=202612230958';
+import {fires} from './realm-fire.js?v=202612230958';
+import {makeWorkers} from './realm-workers.js?v=202612230958';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230958';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230958';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -514,7 +514,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230924').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230958').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -718,13 +718,14 @@ function buildDecor(){
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
       else{if(k<.45)stand('column',s*1.1);else if(k<.7)stand('shelf',s);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
   for(const[n,v,at,mine]of late){spots.splice(spots.indexOf(at),1);if(spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))continue;add(n,v);if(mine)mine(v)}
-  // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
+  // the lands without bushes get a plant of their own, Greenhollow gets more bushes (a full Thornwood set needs 18), and the Archive gets old
+  // oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
-  for(const[r,kind,want]of[['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  for(const[r,kind,want]of[['g','plant',13],['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||inVillage(x,z)||bossWay(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
       const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
-      const oak=kind==='oldoak',k=oak?'oldoak':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
+      const oak=kind==='oldoak',k=oak?'oldoak':r==='g'?'bush':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
   pieces.build();untangle(P);
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
