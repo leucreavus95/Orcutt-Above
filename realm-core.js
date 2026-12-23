@@ -110,7 +110,8 @@ const RL_ADDON={
   beav:[{s:'DEF Break, 2 turns',fx:[['defBreak',2,100]]},{s:'Team heals next turn',fx:[['team','regen',1]]}],
   lynx:[{s:'30% Slow, 2 turns',fx:[['slow',2,30]]},{s:'DEF Break, 2 turns',fx:[['defBreak',2,100]]}],
   crane:[{s:'Next turn comes sooner',fx:[['self','atb',20]]},{s:'Removes 1 buff',fx:[['strip',1]]}],
-  tort:[{s:'Shields Garrow, 2 turns',fx:[['self','shield',12,2]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}]};
+  tort:[{s:'Shields Garrow, 2 turns',fx:[['self','shield',12,2]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}],
+  shroom:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'Team heals each turn, 2 turns',fx:[['team','regen',2]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 

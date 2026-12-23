@@ -22,8 +22,10 @@ function rlLvSync(){const s=ui.mode==='student'&&ui.sTab==='realm'?S(ui.sId):nul
 async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLLV.key!==key||RLLV.ws)return;w=RLLV.ws=new WebSocket(RUMBLE_WS+'/r/'+encodeURIComponent(room))}catch(e){if(RLLV.key===key)rlLvAgain(room,sid,key);return}
   w.onopen=()=>{const s=S(sid);if(!s)return;RLLV.look=JSON.stringify(rlLvLook(s));w.send(JSON.stringify({k:'hi',tok,look:JSON.parse(RLLV.look),...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RLLV.ping);let quiet=false;w.addEventListener('message',()=>{quiet=false});
     // a line can go dead without a word when the wifi is gone: no answer until the next ping means that it did
-    RLLV.ping=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return;if(quiet){const f=w.onclose;try{w.close()}catch(e){}return f({code:0})}quiet=true;try{w.send('ping')}catch(e){}},25000)};
-  w.onmessage=e=>{if(RLLV.ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
+    RLLV.ping=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return;if(quiet){const f=w.onclose;try{w.close()}catch(e){}return f({code:0})}quiet=true;beat()},25000);
+    // and more often to see how long the way to the server and back takes (RLLV.rtt, ms), for the line in the corner (game-fps.js). The server answers without waking up
+    const beat=()=>{try{w.send('ping');RLLV.sentAt.push(performance.now())}catch(e){}};RLLV.sentAt=[];RLLV.rtt=0;beat();clearInterval(RLLV.beat);RLLV.beat=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return clearInterval(RLLV.beat);if(!document.hidden&&!RLLV.sentAt.length)beat()},5000)};
+  w.onmessage=e=>{if(RLLV.ws!==w)return;if(e.data==='pong'){const t=RLLV.sentAt.shift();if(t)RLLV.rtt=performance.now()-t;return}let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
     if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos){const[p,x,z,u]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined)}rlLvTell('all')}
     else if(m.k==='mon')rlLvMonGot(m.l);
     else if(/^rb(:|$)/.test(m.k))rlRbGot(m);   // a roaming boss (realm-roamdoor.js)
