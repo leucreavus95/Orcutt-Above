@@ -9,10 +9,12 @@
    finished stays open until the season ends. What a student does counts for
    the oldest week that still needs it, so somebody who was away can catch up.
 
-   Two rows of rewards: free, and the supporter row, which only shows. Nothing
-   here sells or unlocks it: rlPassPaid says no to everybody.
+   Two rows of rewards: free, and the supporter row. A parent pays on Stripe's page
+   (supporters.html), Stripe tells the supporters server, and the game asks it with the
+   student's code (passAsk). One yes opens the row for the rest of that season.
+   While PASS_SERVER is empty nobody is asked about and the row stays locked.
 
-   p.pass = {s: season, x: stars, d: day of the last login star, w: [{goal: count} for each week], got: [tiers collected]}
+   p.pass = {s: season, x: stars, d: day of the last login star, w: [{goal: count} for each week], got: [tiers collected, a supporter tier as -tier], sup: 1 once the supporter row is open}
    A daily quest carries ps:1 once its stars are paid.
    Seasons begin on a Monday at midnight, school time (rlWeek). A season needs
    its line in PASS_SEASONS; without one there is no pass, no button, no window.
@@ -43,16 +45,18 @@ const PASS_TOP=30;
 /* ---------- the season and the stars ---------- */
 // {i: its number, S: its line, week: 0 to 3, left: days until it ends}, or null between seasons
 function rlPassNow(){const w=rlWeek();for(let i=0;i<PASS_SEASONS.length;i++){const S=PASS_SEASONS[i],k=w-passWeekOf(...S.from);if(k>=0&&k<PASS_WEEKS)return{i,S,week:k,left:(passWeekOf(...S.from)+PASS_WEEKS)*7-3-rlDayN()}}return null}
-const rlPassPaid=()=>false;
+const rlPassPaid=p=>!!(p.pass&&p.pass.sup);
 const passTier=P=>Math.min(PASS_TOP,Math.floor(P.x/PASS_STEP));
-const passWaits=(P,S)=>Object.keys(S.free).map(Number).filter(t=>t<=passTier(P)&&!P.got.includes(t));
+// a tier of the supporter row goes by its number below zero: -5 is the supporter reward of tier 5
+const passR=(S,t)=>t>0?S.free[t]:S.paid[-t];
+const passWaits=(P,S)=>[...Object.keys(S.free).map(Number),...P.sup?Object.keys(S.paid).map(t=>-t):[]].filter(t=>Math.abs(t)<=passTier(P)&&!P.got.includes(t)).sort((a,b)=>Math.abs(a)-Math.abs(b)||b-a);
 // the student's pass for this season, or null. A season that is over pays what was left lying, by mail
 function rlPass(p){const N=rlPassNow(),P=p.pass;
   if(P&&(!N||P.s!==N.i)&&(rlClockSure()||!N)){if(!rlClockSure())return null;passSettle(p,P);p.pass=null}
   else if(P)return P;
   return N?p.pass={s:N.i,x:0,d:0,w:[],got:[]}:null}
 function passSettle(p,P){const S=PASS_SEASONS[P.s],L=S?passWaits(P,S):[];if(!L.length)return;const sum={},more=[];
-  for(const t of L){const R=S.free[t];if(R.wear||R.piece||R.stones||R.epics)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
+  for(const t of L){const R=passR(S,t);if(R.wear||R.piece||R.stones||R.epics||R.mount||R.essence)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
   rlMailSend(p,{k:'pass'+P.s,n:`${S.n}: rewards you left`,tx:more.length?`Already yours: ${more.join(', ')}.`:'The season is over.',rw:sum})}
 function passStars(p,n){const P=rlPass(p);if(P)P.x=Math.min(PASS_TOP*PASS_STEP,P.x+n)}
 // the day's first visit, and daily quests that are done
@@ -86,15 +90,38 @@ const _rlBridgePass=rl3dBridge;
 rl3dBridge=function(){_rlBridgePass();const g=window.__rlWorld.gather;window.__rlWorld.gather=(k,n)=>{const r=g(k,n);if(r.n)passDo(P_(),'gather',r.n);return r}};
 setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(!p||!p.started||rlUI().b||!passDay(p))return;rlSave(ui.sId);if(rlUI().v==='pass')render()},3000);
 
+/* ---------- supporters ---------- */
+// The supporters server (supporters-server/). Empty until payments open: then https://supporters.orcuttabove.com
+let PASS_SERVER='';
+// a student's code comes from the student's id, so it never changes and nothing has to be stored. It can't be turned back into the id
+const SUP_ABC='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',supCodes={};
+async function supCode(sid){if(supCodes[sid])return supCodes[sid];
+  const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('orcutt-above supporter '+sid)));
+  return supCodes[sid]=[...h.slice(0,8)].map(b=>SUP_ABC[b%32]).join('')}
+const passAsked={};
+// asks again after 10 minutes, or after 20 seconds when the student opens the pass
+async function passAsk(sid,open){const p=RLS.cache[sid];if(!PASS_SERVER||!p||!rlPass(p)||p.pass.sup||Date.now()-(passAsked[sid]||0)<(open?2e4:6e5))return;
+  passAsked[sid]=Date.now();const i=p.pass.s;
+  try{const r=await fetch(`${PASS_SERVER}/s/${await supCode(sid)}`);if(!r.ok||(await r.json()).on!==true)return}catch{return}   // no answer: the row stays as it is
+  const q=RLS.cache[sid];if(!q||!q.pass||q.pass.s!==i||q.pass.sup)return;
+  q.pass.sup=1;rlSave(sid);if(ui.sId===sid&&rlUI().v==='pass'){toast('The supporter row is open!');render()}}
+setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(p&&p.started&&!rlUI().b)passAsk(ui.sId,rlUI().v==='pass')},5000);
+// teacher page, Edit student: the page for this student's parents
+const supLink=c=>`${location.origin}/supporters.html#${c}`;
+function supRow(sid){if(!PASS_SERVER)return'';supCode(sid).then(c=>{const e=document.getElementById('sup-code');if(e&&e.dataset.s===sid)e.textContent=c});
+  return`<div class="row"><span>Supporter code <b class="num" id="sup-code" data-s="${esc(sid)}">${supCodes[sid]||''}</b></span><button class="btn sm" type="button" data-sup="${esc(sid)}">Copy link for parents</button></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-sup]');if(!b)return;const u=supLink(await supCode(b.dataset.sup));try{await navigator.clipboard.writeText(u);toast('Link copied')}catch{prompt('Copy this link',u)}});
+
 /* ---------- rewards ---------- */
 const passLand=p=>Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)&&rlFindSet(r)).pop()||'g';
 function passGive(p,R){
   if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]&&!s.owned.includes(R.wear)){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
+  if(R.mount){if(!rlMounts(p).includes(R.mount))p.mounts=[...rlMounts(p),R.mount];return[{k:'mount',n:R.n}]}
   if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
   for(const k in RL_STONES)if(R[k]){p[k]=(p[k]||0)+R[k];return[{k:RL_STONES[k].n+'s',v:R[k]}]}
   return rlReward(p,R)}
-const passName=g=>g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):g.k==='ess'?`${g.v} essence`:g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
-function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,N.S.free[t])}
+const passName=g=>g.k==='mount'?g.n:g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):g.k==='ess'?`${g.v} essence`:g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
+function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,passR(N.S,t))}
 
 /* ---------- the window ---------- */
 const passPic=(s,R)=>{
@@ -108,8 +135,8 @@ const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold
 const passStar='<svg class="ps-star" viewBox="0 0 24 24" role="img" aria-label="stars"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8-6.1-3.3L5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg>';
 function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div class="panel"><p class="muted">The next season starts soon.</p></div>';
   passDay(p);const S=N.S,T=passTier(P),wait=passWaits(P,S),into=P.x-T*PASS_STEP,full=T>=PASS_TOP,paid=rlPassPaid(p);
-  const cell=(R,t,free)=>{if(!R)return'<div class="ps-c none"></div>';const got=free&&P.got.includes(t),ready=free&&wait.includes(t);
-    return`<div class="ps-c${got?' got':ready?' ready':''}${free||paid?'':' locked'}"><div class="ps-p">${passPic(s,R)}</div><b>${esc(passSay(R))}</b>${got?'<span class="good">✓ Yours</span>':ready?`<button class="btn pri" data-a="rlPassGet" data-v="${t}" aria-label="Collect ${esc(passSay(R))}">Collect</button>`:''}</div>`};
+  const cell=(R,t,free)=>{if(!R)return'<div class="ps-c none"></div>';const k=free?t:-t,got=P.got.includes(k),ready=wait.includes(k);
+    return`<div class="ps-c${got?' got':ready?' ready':''}${free||paid?'':' locked'}"><div class="ps-p">${passPic(s,R)}</div><b>${esc(passSay(R))}</b>${got?'<span class="good">✓ Yours</span>':ready?`<button class="btn pri" data-a="rlPassGet" data-v="${k}" aria-label="Collect ${esc(passSay(R))}">Collect</button>`:''}</div>`};
   const goal=(n,v,of,stars)=>rlLine('',esc(n),of>1?`${Math.min(v,of)}/${of}`:v>=of?'':'0/1',{ok:v>=of,pct:v/of})+`<span class="ps-gain">${stars}${passStar}</span>`;
   const row=h=>`<div class="ps-g rl-lns">${h}</div>`,week=i=>PASS_WEEKLY.map(G=>row(goal(G.n,(P.w[i]||{})[G.id]||0,G.goal,PASS_WEEK))).join('');
   const late=Array.from({length:N.week},(_,i)=>i).filter(i=>PASS_WEEKLY.some(G=>((P.w[i]||{})[G.id]||0)<G.goal));
@@ -136,7 +163,7 @@ REALM_ACTIONS.rlSummonStone=d=>{const p=P_(),T=RL_STONES[d.v];if(!T||!(p[d.v]>0)
 const _rlMenuMountPass=rlMenuMount;
 let passAt=null;
 rlMenuMount=function(){_rlMenuMountPass();const e=document.getElementById('ps-track');if(!e){passAt=null;return}
-  if(passAt==null){const p=P_(),P=rlPass(p),N=rlPassNow(),t=passWaits(P,N.S)[0]||passTier(P)+1,c=[...e.children].find(c=>+c.dataset.t>=t);passAt=c?Math.max(0,c.offsetLeft-e.offsetLeft-12):e.scrollWidth}
+  if(passAt==null){const p=P_(),P=rlPass(p),N=rlPassNow(),t=Math.abs(passWaits(P,N.S)[0]||passTier(P)+1),c=[...e.children].find(c=>+c.dataset.t>=t);passAt=c?Math.max(0,c.offsetLeft-e.offsetLeft-12):e.scrollWidth}
   e.scrollLeft=passAt;e.onscroll=()=>{passAt=e.scrollLeft}};
 
 (function(){const e=document.createElement('style');e.textContent=`

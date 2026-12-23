@@ -9,6 +9,8 @@
    ================================================================ */
 const RL_SHOPCORE={g:2500,e:6000,t:6000,l:12000,d:12000,s:17000,a:25000};
 const RL_SHOPDAILY=[['tome','Study tome','Up to 1500 XP',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Rare or better gear',7000]];
+// mounts from a battle pass: never sold, listed once a student has one
+const RL_SEASONMOUNTS={aurora:{n:'Northern lights wolf',d:'Fast'}};
 // c: price, b: the boss to beat first. p.mounts: the ones they own, p.mount: the one that comes when called
 const RL_MOUNTS={wolf:{n:'Silver wolf',c:25000,b:'g8',d:'Fast'},
   ember:{n:'Ember wolf',c:25000,b:'e8',d:'Fast'},
@@ -39,7 +41,7 @@ const RL_SHOPPIC={tome:rlItemPic('tome'),energy:'',crate:rlGearIcon(6,'thornwood
 function rlShopHTML(s,p){const b=rlShopDone(p),c=rlCfg();
   return`<div class="rl-shoph"><h4>Merchant</h4><span class="muted">New in ${rlShopLeft()}</span></div><div class="rlk-ts">${rlShopStock(p,s.classId).map((x,i)=>{const got=b.includes(i),n=esc(rlShopName(x));
     return rlMkTile({cls:'rlk-good '+(got?'got ':'')+(x.k==='gear'?x.g.r:x.k==='mat'&&RL_MAT[x.m].t==='core'?'epic':''),icon:rlShopIcon(x),name:n,sub:esc(rlShopSub(x)),tip:rlShopTip(x),btn:rlMkBtn('rlShopGet',i,got?'Bought':rlMkCost(x.c),!got&&p.gold>=x.c,true,got?'':`Buy ${rlShopName(x)} for ${rlNum(x.c)} gold`)})}).join('')}${RL_SHOPDAILY.filter(x=>x[0]!=='energy'||c.energy).map(x=>rlMkTile({icon:x[0]==='energy'?`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`:RL_SHOPPIC[x[0]],name:x[1],sub:x[2],btn:rlMkBtn('rlBuy',x[0],rlMkCost(x[3]),p.gold>=x[3],true,`Buy ${x[1]} for ${rlNum(x[3])} gold`)})).join('')}</div>
-  <h4>Mounts</h4><div class="rlk-ts">${Object.entries(RL_MOUNTS).map(([k,m])=>{const got=rlMounts(p).includes(k),on=p.mount===k,shut=!p.clr[m.b];return rlMkTile({cls:on?'on':'',icon:`<img src="models/realm/ride-${k}.webp" alt="">`,name:m.n,sub:on?RL_MOUNTHOW:m.d,btn:on?'<span class="good">✓ Riding</span>':got?rlMkBtn('rlMountUse',k,'Ride',true):rlMkBtn('rlMountGet',k,shut?`Beat ${esc(RL_N[m.b].boss[2])}`:rlMkCost(m.c),!shut&&p.gold>=m.c,true)})}).join('')}</div>`}
+  <h4>Mounts</h4><div class="rlk-ts">${[...Object.entries(RL_MOUNTS),...Object.entries(RL_SEASONMOUNTS).filter(([k])=>rlMounts(p).includes(k))].map(([k,m])=>{const got=rlMounts(p).includes(k),on=p.mount===k,shut=!p.clr[m.b];return rlMkTile({cls:on?'on':'',icon:`<img src="models/realm/ride-${k}.webp" alt="">`,name:m.n,sub:on?RL_MOUNTHOW:m.d,btn:on?'<span class="good">✓ Riding</span>':got?rlMkBtn('rlMountUse',k,'Ride',true):rlMkBtn('rlMountGet',k,shut?`Beat ${esc(RL_N[m.b].boss[2])}`:rlMkCost(m.c),!shut&&p.gold>=m.c,true)})}).join('')}</div>`}
 Object.assign(REALM_ACTIONS,{
   rlShop(){rlMarket('all')},
   rlMountGet(d){const M=rlUI().modal,m=Object.hasOwn(RL_MOUNTS,d.v)&&RL_MOUNTS[d.v];if(!m)return;
