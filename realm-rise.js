@@ -53,7 +53,7 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
     // both looks have to be there before it starts; after a few seconds pictures of them do
     if(t<0){const pic=i=>artImg(rlPic3d(id,crStage(st-1+i)));const up=on('riseA')&&on('riseB'),pics=pic(0)&&pic(1);if(!(up||pics&&now-born>4500))return;t=STILL?END:0;if(STILL){burst=cast=true;said()}else if(typeof rlSfx==='function')rlSfx('big')}
     t+=dt;const r=Math.min(1.5,devicePixelRatio||1),cw=el.clientWidth,ch=el.clientHeight;if(cv.width!==Math.round(cw*r)||cv.height!==Math.round(ch*r)){cv.width=Math.round(cw*r);cv.height=Math.round(ch*r)}
-    c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,cw,ch);const low=ch<=480,h=Math.min(ch*(low?.42:.5),cw*.72),x=cw/2,y0=ch*(low?.49:.64),lift=h*.09*(ease(1.2,2.3)-ease(3,3.45)),y=y0-lift;
+    c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,cw,ch);const f3=ch<=480?0:ch<=700?1:2,h=Math.min(ch*[.42,.46,.5][f3],cw*.72),x=cw/2,y0=ch*[.49,.57,.64][f3],lift=h*.09*(ease(1.2,2.3)-ease(3,3.45)),y=y0-lift;
     const beam=ease(.7,1.4)*(1-.72*ease(3.1,4)),wide=h*(.3+.14*ease(2.2,3)+.05*Math.sin(t*7))*beam,white=ease(1.4,2.3)*(1-ease(3,3.5));
     // the beam: soft at its edges, brightest in the middle, and its light on the floor
     c.globalCompositeOperation='lighter';if(beam>0){for(const[k,a,col]of[[1.7,.5,E.c],[1.05,.34,E.l],[.42,.5,'#fffdf4']]){const g=c.createLinearGradient(x-wide*k,0,x+wide*k,0);g.addColorStop(0,'transparent');g.addColorStop(.5,col);g.addColorStop(1,'transparent');c.globalAlpha=a*beam;c.fillStyle=g;c.beginPath();c.moveTo(x-wide*k,0);c.lineTo(x-wide*k,y0);c.ellipse(x,y0,wide*k,wide*k*.2,0,Math.PI,0,true);c.lineTo(x+wide*k,0);c.fill()}
@@ -80,5 +80,7 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
 .rl-skt button[aria-pressed=true]{border-color:#ffd76a}.rl-skt button:disabled{opacity:.4;cursor:default}
 .rl-sktl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:3px 0}.rl-sktl .rl-stars i{font-style:normal;opacity:.25}.rl-sktl .btn{padding:3px 10px}
 .rl-add{margin:4px 0 0;opacity:.5}.rl-add.on{opacity:1}.rl-add b{color:#ffd76a;margin-right:4px}
+.rl-ritem .rl-tome{width:34px;height:34px;margin:0}
 .rl-skill.ic>.rl-skic{grid-row:1 / span 5}
+@media(max-height:700px){.rs-say{top:65%}.rs-say h2{font-size:28px}.rs-say p{font-size:16px;margin:2px 0}.rs-say .row{margin-top:10px}}
 @media(max-height:480px){.rs-say{top:53%}.rs-say h2{margin:0;font-size:24px}.rs-say p{margin:1px 0;font-size:15px}.rs-say .row{margin-top:8px}}`;document.head.appendChild(e)})();
