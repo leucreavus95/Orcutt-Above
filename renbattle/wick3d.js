@@ -3,6 +3,7 @@
 // Files: models/wick-<stage>.glb (model and all moves). The flame on his wick is drawn by code: wick-flame.js.
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 import {addFlame} from './wick-flame.js';
@@ -13,7 +14,7 @@ export const WICK={slash:{beat:.62,end:1.5},bolt:{beat:.71,end:1.7,after:1},ward
 const CLIP={slash:'glob',bolt:'spit',ward:'flick'};
 // the middle of the snuffer's mouth on each stage, in the model's own rest pose
 const MOUTH=[[.177,.646,.297],[.113,.616,.268],[.132,.574,.326]];
-const files={};
+const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/wick-'+stage+'.glb');let mouth=null;g.scene.updateMatrixWorld(true);
   g.scene.traverse(m=>{if(!m.isSkinnedMesh||mouth)return;const sk=m.skeleton;mouth=new THREE.Vector3(...MOUTH[stage-1]).applyMatrix4(sk.boneInverses[sk.bones.findIndex(b=>b.name==='R_Hand')])});
