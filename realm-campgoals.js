@@ -63,7 +63,7 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp}){
       const caught=Math.hypot(x-me.x,z-me.z)<1.45&&r.w<=0;
       if(caught||r.end){scene.remove(r.g);q.run=null;const st=q.t.st;delete st.run;
         if(caught){A.hear('lay');B.campGoal(c.id,'caught');say('Caught! The '+q.t.alarm+' stays quiet.',2600)}
-        else{st.rang=1;q.ring=3;B.campGoal(c.id,'rang');A.hear('alarm');c.horn=true;c.packs.forEach(P=>{if(!P.gone)P.alert()});say('The '+q.t.alarm+' sounds! The whole camp is coming.',3200)}
+        else{st.rang=1;q.ring=3;B.campGoal(c.id,'rang');A.hear('alarm');c.call=true;say('The '+q.t.alarm+' sounds! The whole camp is coming.',3200)}
         return}}
     r.yaw+=wrap((r.want==null?r.yaw:r.want)-r.yaw)*Math.min(1,dt*9);r.g.position.set(x,A.heightAt(x,z),z);const M=r.g.userData.model;
     if(M){M.yaw=r.yaw;A.modelAnim(M,v?'run':'pose',v?M.pace[1]*v:1);A.modelTurn(M,dt);M.mx.update(dt)}else r.g.position.y+=Math.abs(Math.sin(now*.014))*.12}

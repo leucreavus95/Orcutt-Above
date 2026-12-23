@@ -1,10 +1,10 @@
 /* Every 3D arcade game on the page: it opens fully in view, and leaving while the end screen shows keeps the score.
    Serve the site on 8123, then: node tools/arcade/ends.js [game ids] */
-const {chromium}=require('playwright');(async()=>{const NAMES={horde3d:'HORDE',hall3d:'HALL',lunch3d:'LUNCH',supply3d:'SUPPLY',rider3d:'RIDER',heist3d:'HEIST',drift3d:'DRIFT',lights3d:'LIGHTS'},ids=process.argv.length>2?process.argv.slice(2):Object.keys(NAMES);
+const {chromium}=require('playwright');(async()=>{const NAMES={horde3d:'HORDE',hall3d:'HALL',lunch3d:'LUNCH',supply3d:'SUPPLY',rider3d:'RIDER',heist3d:'HEIST',drift3d:'DRIFT',lights3d:'LIGHTS',desk3d:'DESK'},ids=process.argv.length>2?process.argv.slice(2):Object.keys(NAMES);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:900,height:640}});p.setDefaultTimeout(60000);let bad=0;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,x);if(!v)bad++};
 p.on('pageerror',e=>ok('page error '+e.message,false));await p.route(/googleapis|gstatic|youtube|ytimg/,r=>r.abort());
 // the games open their test door only when the address asks for it
-await p.route(/(horde3d|hall3d|lunch3d|supply3d|rider3d|heist3d|drift3d|lights3d)\.html/,async r=>{const q=await r.fetch();r.fulfill({response:q,body:(await q.text()).replace('<head>','<head><script>history.replaceState(0,"",location.pathname+"?test=1")</script>')})});
+await p.route(/(horde3d|hall3d|lunch3d|supply3d|rider3d|heist3d|drift3d|lights3d|desk3d)\.html/,async r=>{const q=await r.fetch();r.fulfill({response:q,body:(await q.text()).replace('<head>','<head><script>history.replaceState(0,"",location.pathname+"?test=1")</script>')})});
 await p.addInitScript(()=>{window.claude={}});await p.goto('http://localhost:8123/');await p.waitForFunction(()=>typeof state!=='undefined'&&state);const E=(f,a)=>p.evaluate(f,a);
 await E(()=>{state=defaultState();ui.mode='student';ui.sId=state.students[0].id;S(ui.sId).coins=5000;ui.sTab='play';state.settings.arcade.daily=0;render()});
 for(const id of ids){const N=NAMES[id];
@@ -12,7 +12,7 @@ for(const id of ids){const N=NAMES[id];
   await p.setViewportSize({width:900,height:640});await E(id=>{S(ui.sId).coins=5000;A.arcPlay({v:id})},id);let f;for(let i=0;i<300;i++){f=p.frames().find(f=>f.url().includes(id));if(f&&await f.evaluate(()=>!document.getElementById('go').disabled).catch(()=>false))break;await p.waitForTimeout(150)}
   await f.click('#go');await p.waitForTimeout(400);
   // end the game with a score that is easy to recognise
-  await f.evaluate(N=>{const T=window[N],G=T.G;G.phase='over';if(N==='HORDE')G.erased=77;else if(N==='HALL')G.far=77;else if(N==='HEIST')G.earned=77;else G.score=77;G.events.length=0;G.events.push({k:'over',why:'time',b:{x:0,y:1,t:0}})},N);
+  await f.evaluate(N=>{const T=window[N],G=T.G;G.phase='over';if(N==='HORDE')G.erased=77;else if(N==='HALL')G.far=77;else if(N==='HEIST')G.earned=77;else if(N==='DESK')G.cleared=77;else G.score=77;G.events.length=0;G.events.push({k:'over',why:'time',b:{x:0,y:1,t:0}})},N);
   await f.waitForFunction(()=>!document.getElementById('end').hidden);const early=await E(()=>ui.arc&&ui.arc.phase==='play');await E(()=>A.arcQuit());await p.waitForTimeout(200);
   const best=await E(id=>arcBest(S(ui.sId),id),id);ok(`${id} keeps the score when left on the end screen`,early&&best===77,best);
   // and with patience the result page still comes, and knows it is a new best

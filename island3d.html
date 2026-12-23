@@ -42,17 +42,17 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612232222';
-import * as P from './realm-plots.js?v=202612232222';
-import {makeRide} from './realm-ride.js?v=202612232222';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232222';
-import {makeStudent} from './student3d.js?v=202612232222';
-import {campMats} from './realm-campart.js?v=202612232222';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232222';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612232222';
-import {makeFriends} from './realm-friends.js?v=202612232222';
-import {makeFurnish} from './realm-furnish.js?v=202612232222';
-import {makeSim,NAMES} from './island-sim.js?v=202612232222';
+import * as I from './realm-island.js?v=202612232258';
+import * as P from './realm-plots.js?v=202612232258';
+import {makeRide} from './realm-ride.js?v=202612232258';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232258';
+import {makeStudent} from './student3d.js?v=202612232258';
+import {campMats} from './realm-campart.js?v=202612232258';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232258';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612232258';
+import {makeFriends} from './realm-friends.js?v=202612232258';
+import {makeFurnish} from './realm-furnish.js?v=202612232258';
+import {makeSim,NAMES} from './island-sim.js?v=202612232258';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -124,8 +124,8 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await import('./realm-sound.js?v=202612232222');
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt}=await import('./realm-village.js?v=202612232222');
+const {worldSound}=await import('./realm-sound.js?v=202612232258');
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt}=await import('./realm-village.js?v=202612232258');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -212,7 +212,7 @@ let indoors=null;
 // only doors are heard here, as loud as the student has set it on the website
 const loud=()=>real&&real.sound?real.sound():.6,sound=worldSound({});sound.set(loud());
 // shut until someone opens them; the room and its furniture come with the door (makeDoors)
-const doors=makeDoors({get me(){return me},addSolid,dropSolid,ready:b=>b.t>.3,others:()=>crowd.all.values(),hear:(k,g)=>{sound.set(loud());sound.hit(k,true,g)},
+const doors=makeDoors({get me(){return me},addSolid,dropSolid,others:()=>crowd.all.values(),hear:(k,g)=>{sound.set(loud());sound.hit(k,true,g)},
   open(b){if(b.room)return;const r=buildRoom(KIT,b.q,'room');b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g)}});
 const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.h=new THREE.Group(),q=b.q={k:b.k,s:b.s,x,z,rot:p.rot,n:{reg:'g'},role:p===SH?'Storehouse':owner.get(p.id)==='You'?'home':owner.get(p.id)};b.y=I.heightAt(p.x,p.z);b.solids=[];
   const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o);return o};b.wall=wall;
@@ -221,7 +221,7 @@ for(const b of built)waits.push(stand(b));
 // the floors above the student are taken off, and the ones below show their outside
 const showFloor=(b,n)=>b.levels&&b.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n});
 // a door is made when the student comes near, its room when it opens; the house they are in opens up
-function stepHomes(dt=0){let now=null;me.back=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28&&!b.open){if(b.room)b.room.visible=false;continue}
+function stepHomes(dt=0){let now=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28&&!b.open){if(b.room)b.room.visible=false;continue}
     if(!b.leaves){const r=buildRoom(KIT,b.q,'door');b.leaves=r.leaves;b.shell.add(r.door)}
     const inside=inRoom(b.q,me.x,me.z,b===indoors?.5:-.1);if(inside)now=b;doors.step(b,dt,inside);if(b.room){b.room.visible=b.open>0;if(b.open)furnish.dress(b,b.items||'')}}
   if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
@@ -360,13 +360,13 @@ function step(dt,now){
   const deco=furnish.on;let ix=deco?0:(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=deco?0:(down('up')?1:0)-(down('down')?1:0)-stick.y;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=ride.on?ride.pace[run?'gallop':'trot']:run?7:4.55,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),k=1-Math.pow(.0005,dt);
-  const bk=me.back;me.vx=lerp(me.vx,bk?bk.x:(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,bk?bk.z:(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
+  me.vx=lerp(me.vx,(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
   if(I.walkable(nx,nz)){me.x=nx;me.z=nz}else if(I.walkable(nx,oz)){me.x=nx;me.vz=0}else if(I.walkable(ox,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0;
   const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&(q[0]!==me.x||q[1]!==me.z)&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes(dt);const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
-  if(Math.hypot(me.vx,me.vz)>.4&&!bk){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
+  if(Math.hypot(me.vx,me.vz)>.4){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
   me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
   emo.before();ride.before();const g=ride.up>.3?'idle':gaitOf(me.gait,spd,mine.clips);if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;cur=gaitTo(cur,gaitClip(g,mine.clips),.22)}
-  cur.timeScale=gaitRate(me.gait,spd)*(bk?-1:1);furnish.body(dt,()=>mine.mixer.update(dt));
+  cur.timeScale=gaitRate(me.gait,spd);furnish.body(dt,()=>mine.mixer.update(dt));
   ride.step(dt);if(furnish.on)emo.stop();if(emo.on&&emo.t<.7&&!moves()){const w=camYaw-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moves());me.tag.position.y=1.98+ride.up*.77;
   const tall=camera.aspect<1,cd=indoors?(tall?9.5:7):11,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
   if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;

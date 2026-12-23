@@ -18,9 +18,9 @@ export const LAND={
 // what the ground of each land sounds like away from roads, squares and beaches
 export const GROUND={g:'grass',e:'stone',t:'grass',l:'stone',d:'grass',s:'snow',a:'stone'};
 
-/* Real recordings (freesound.org, all CC0), 40 KB together: the file in audio/sfx and how loud. Until one has arrived, or if it can't be loaded,
+/* Real recordings (freesound.org, all CC0), 40 KB together: the file in audio/sfx, how loud, and how much deeper. Until one has arrived, or if it can't be loaded,
    there is no sound. The third number of hit() is how loud it is from where the student stands, 0 to 1 */
-export const REC={latch:['door-latch',.4],creak:['door-creak',.65],shut:['door-shut',.6],gate:['gate-creak',.7]};
+export const REC={latch:['door-latch',.4],creak:['door-creak',.65],shut:['door-shut',.6],gate:['gate-creak',.7],gateshut:['door-shut',.8,.75]};
 
 export function makeSound(ctx,rand=Math.random){
   const T=()=>ctx.currentTime,R=(a,b)=>a+rand()*(b-a);
@@ -94,7 +94,7 @@ export function makeSound(ctx,rand=Math.random){
   const rec={},ver=new URL(import.meta.url).search;
   for(const k in REC)fetch('audio/sfx/'+REC[k][0]+'.mp3'+ver).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(a=>ctx.decodeAudioData(a)).then(b=>{rec[k]=b}).catch(()=>{});
   // never twice the same: a little higher or lower each time
-  function play(k,g){if(!rec[k]||g<.02)return;const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=rec[k];s.playbackRate.value=R(.93,1.07);v.gain.value=REC[k][1]*g;s.connect(v);v.connect(out);s.start(T())}
+  function play(k,g){if(!rec[k]||g<.02)return;const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=rec[k];s.playbackRate.value=R(.93,1.07)*(REC[k][2]||1);v.gain.value=REC[k][1]*g;s.connect(v);v.connect(out);s.start(T())}
 
   /* ---------- the background: it stays well under the steps and calls ---------- */
   const BED=.42;  const beds={};let tail=0,land=null,sea=null,next=[],crack=0,level=0,open=false,seaK=0;
