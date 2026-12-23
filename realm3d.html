@@ -480,8 +480,8 @@ function prop(name,cb){let c=PROPS[name];
         if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);parts[o.name||name]=geo;parts.map=o.material.map});
       c.parts=parts;c.done=true;c.cbs.forEach(f=>f(parts));c.cbs=[];ok()},undefined,()=>{c.done=true;c.cbs.forEach(f=>f(null));c.cbs=[];ok()})))}
   if(c.done)cb(c.parts);else c.cbs.push(cb)}
-const propMats={},SOLID=new Set(['bench','campfire']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
-function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:NEAR_ALL))}
+const propMats={},SOLID=new Set(['bench','bench-forge','bench-water','campfire']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
+function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow},...name==='bench-forge'&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:.4}}),/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:NEAR_ALL))}
 // a model that is already in metres, front to +z: a group that fills as soon as the file is there
 function piece(name,tint){const g=new THREE.Group();prop(name,m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),propMat(name,m,tint));q.castShadow=q.receiveShadow=true;g.add(q)});return g}
 /* The houses: styles, places and rooms are in realm-village.js. */
