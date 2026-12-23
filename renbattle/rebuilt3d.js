@@ -1,0 +1,65 @@
+// Kai, Fern, Crag, Nyx, Arlo, Digby and Chime, rebuilt: one player for all seven. Same controls as makeRen in ren3d.js.
+// Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
+// Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
+import * as THREE from '../three.module.min.js';
+import {GLTFLoader} from '../three-gltf.js';
+import {clone as skelClone} from '../three-skel.js';
+import {decoder} from './brontos3d.js';
+
+const BASE=new URL('..',import.meta.url).href;
+export const VER='?2';   // raise it when a model file changes
+// clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages
+// grip, for each stage, seen from the right hand: tip and butt of the weapon and its direction (palm: the open hand, seen from the left hand; side: Kai's three prongs)
+const HERO={
+  kai:{K:1.42,clips:[['thrust',.58,1.5],['wave',2.12,3],['ward',.6,1.95]],down:2.4,grip:[
+    {tip:[.057,.56,-.006],butt:[.036,-.436,.009],dir:[.0211,.9997,-.0151],side:[[.0352,.4989,-.0678],[.057,.56,-.006],[.1001,.5036,.0876]]},
+    {tip:[.06,.56,.038],butt:[.06,-.436,.04],dir:[0,1,-.002],side:[[.0598,.501,-.0362],[.06,.56,.038],[.0576,.5015,.1189]]},
+    {tip:[.065,.54,.041],butt:[.065,-.456,.043],dir:[0,1,-.002],side:[[.0168,.4853,-.0295],[.065,.54,.041],[.0982,.485,.1132]]}]},
+  fern:{K:1.42,clips:[['snare',.62,1.95],['seeds',.6,1.6],['bloom',.6,2.15]],down:2.2,grip:[
+    {tip:[.085,.585,.064],butt:[.043,-.415,.04],dir:[.042,.9988,.024],palm:[.025,-.057,-.014]},
+    {tip:[.077,.59,.084],butt:[.061,-.407,.03],dir:[.016,.9984,.0541],palm:[.03,-.057,-.008]},
+    {tip:[.064,.527,.077],butt:[.046,-.425,.035],dir:[.0189,.9989,.0441],palm:[.019,-.07,-.007]}]},
+  crag:{K:1.5,clips:[['quake',.665,1.5],['crystal',.735,1.9],['wall',.7,2]],down:2.2,grip:[
+    {tip:[.0467,.179,.243],butt:[.057,-.23,-.377],dir:[-.0139,.5506,.8347],palm:[.0557,-.081,.066]},
+    {tip:[.038,.1391,.136],butt:[.108,-.2583,-.4277],dir:[-.101,.5732,.8131],palm:[.0161,-.0407,.0911]},
+    {tip:[.0515,.0944,.1122],butt:[.1025,-.2474,-.4616],dir:[-.0761,.5103,.8566],palm:[.0354,-.0595,.0537]}]},
+  nyx:{K:1.5,clips:[['dash',.655,1.7],['volley',.58,1.5],['night',1.17,2.2]],down:2.2,grip:[
+    {tip:[.323,-.152,.262],butt:[-.074,-.015,-.043],dir:[.7649,-.2639,.5876],palm:[.005,-.057,-.005]},
+    {tip:[.222,-.155,.284],butt:[-.053,-.015,-.036],dir:[.6186,-.3149,.7198],palm:[.012,-.05,0]},
+    {tip:[.202,-.217,.345],butt:[-.028,-.03,-.04],dir:[.4734,-.3849,.7924],palm:[.017,-.05,.006]}]},
+  arlo:{K:1.5,clips:[['cleave',.34,1.65],['lances',.41,1.5],['ward',.6,2.2]],down:2.2,grip:[
+    {tip:[.378,-.301,.252],butt:[-.102,.002,-.052],dir:[.7454,-.4706,.4721],palm:[.007,-.065,-.01]},
+    {tip:[.425,-.308,.252],butt:[-.095,-.003,-.058],dir:[.7671,-.4499,.4573],palm:[.015,-.05,0]},
+    {tip:[.412,-.365,.285],butt:[-.078,.005,-.0725],dir:[.6897,-.5208,.5032],palm:[.015,-.05,.01]}]},
+  digby:{K:1.35,clips:[['jab',.42,1.3],['toss',.68,1.65],['burrow',.52,1.9]],down:2.2,grip:[
+    {tip:[-.09,.38,.31],butt:[.088,-.194,-.366],dir:[-.1968,.6346,.7474],palm:[.038,-.048,.085]},
+    {tip:[-.1205,.3497,.3248],butt:[.1355,-.2069,-.3418],dir:[-.2828,.6148,.7363],palm:[.0676,-.0542,.0658]},
+    {tip:[-.1174,.3921,.359],butt:[.1326,-.2294,-.3511],dir:[-.2561,.6366,.7274],palm:[.0405,-.052,.0609]}]},
+  chime:{K:1.45,clips:[['wave',.42,1.5],['shards',.3,1.55],['burst',.53,2.05]],down:2.2,grip:[
+    {tip:[.039,.263,.132],butt:[.055,-.1,.01],dir:[-.0417,.9471,.3183],palm:[.018,-.067,.003]},
+    {tip:[.045,.242,.127],butt:[.078,-.075,0],dir:[-.0962,.924,.3702],palm:[.023,-.065,.002]},
+    {tip:[.015,.275,.125],butt:[.08,-.088,-.0025],dir:[-.1666,.9303,.3268],palm:[.022,-.065,.005]}]}};
+const MOVE=['slash','bolt','ward'],files={};
+function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
+  const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
+
+async function make(name,moves,stage){
+  const H=HERO[name],F=await load(name,stage),root=new THREE.Group(),o=skelClone(F.scene);root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
+  const G=H.grip[stage-1],hand=o.getObjectByName('R_Hand'),tip=new THREE.Vector3(...G.tip),mx=new THREE.AnimationMixer(o),A={};for(const c of F.clips)A[c.name]=mx.clipAction(c);
+  let cur=null,curName='idle',onDone=null;
+  function start(n,fade){const M=moves[n],a=A[M&&M.clip||n];if(!a)return;
+    a.reset();a.setLoop(M?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!M;a.play();
+    if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=n}
+  // tall: a metre of the arena pages is 1/1.3 of a fighter's square in the battle (BH.man), so everyone is exactly as large as on his page
+  const api={root,stage,mixer:mx,hand,grip:G,tall:224/240*1.3/H.K,open:o.getObjectByName('L_Hand'),
+    play(n,{fade=.18,then='idle',done}={}){onDone=moves[n]?()=>{done&&done();if(then)api.play(then,{fade:.25})}:null;start(n,fade)},
+    get name(){return curName},get clip(){return cur?cur.getClip().name:''},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
+    lookAt(){},   // the moves already face the enemy
+    weaponPos(v=new THREE.Vector3()){hand.updateWorldMatrix(true,false);return v.copy(tip).applyMatrix4(hand.matrixWorld)},
+    update(dt){mx.update(dt);const M=moves[curName];if(M&&onDone&&cur.time>=Math.min(M.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
+  start('idle',0);mx.update(0);root.updateMatrixWorld(true);
+  return api}
+
+// what realm-fig3d.js asks for: how to make him, and the moments of his moves. They play at the speed they were made for (after)
+export function champion(name){const H=HERO[name],moves={hit:{end:.85},down:{end:H.down}};H.clips.forEach(([clip,beat,end],i)=>{moves[MOVE[i]]={clip,beat,end,after:1}});
+  return[stage=>make(name,moves,stage),moves]}
