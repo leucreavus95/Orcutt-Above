@@ -56,7 +56,9 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
     // both looks have to be there before it starts; after a few seconds pictures of them do
     if(t<0){const pic=i=>artImg(rlPic3d(id,crStage(st-1+i)));const up=on('riseA')&&on('riseB'),pics=pic(0)&&pic(1);if(!(up||pics&&now-born>4500))return;t=STILL?END:0;far=reach();if(STILL){burst=cast=true;said()}else if(typeof rlSfx==='function')rlSfx('big')}
     t+=dt;const r=Math.min(1.5,devicePixelRatio||1),cw=el.clientWidth,ch=el.clientHeight;if(cv.width!==Math.round(cw*r)||cv.height!==Math.round(ch*r)){cv.width=Math.round(cw*r);cv.height=Math.round(ch*r)}
-    c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,cw,ch);const f3=ch<=480?0:ch<=700?1:2,y0=ch*[.49,.57,.64][f3],h=Math.min(ch*[.42,.46,.5][f3],cw*.72,y0*.96/(far[0]*1.06+.09),cw*.47/far[1]),x=cw/2,lift=h*.09*(ease(1.2,2.3)-ease(3,3.45)),y=y0-lift;
+    c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,cw,ch);const x=cw/2,[top,side]=far,near=ease(1,3.5),
+      // the camera: first all of him, then it moves in until he fills the screen from the head down, with the words over his legs
+      h0=Math.min(ch*.62,ch*.8*.94/(top*1.06+.09),cw*.46/side),h1=Math.max(h0,Math.min(ch*.95,ch*(ch<=480&&top>1.45?.8:1.1)/top,cw*.62/side)),h=h0+(h1-h0)*near,y1=Math.max(ch*.06+top*h1,ch*.7),y0=ch*.8+(y1-ch*.8)*near,lift=h*.09*(ease(1.2,2.3)-ease(3,3.45)),y=y0-lift*(1-near);
     const beam=ease(.7,1.4)*(1-.72*ease(3.1,4)),wide=h*(.3+.14*ease(2.2,3)+.05*Math.sin(t*7))*beam,white=ease(1.4,2.3)*(1-ease(3,3.5));
     // the beam: soft at its edges, brightest in the middle, and its light on the floor
     c.globalCompositeOperation='lighter';if(beam>0){for(const[k,a,col]of[[1.7,.5,E.c],[1.05,.34,E.l],[.42,.5,'#fffdf4']]){const g=c.createLinearGradient(x-wide*k,0,x+wide*k,0);g.addColorStop(0,'transparent');g.addColorStop(.5,col);g.addColorStop(1,'transparent');c.globalAlpha=a*beam;c.fillStyle=g;c.beginPath();c.moveTo(x-wide*k,0);c.lineTo(x-wide*k,y0);c.ellipse(x,y0,wide*k,wide*k*.1,0,Math.PI,0,true);c.lineTo(x+wide*k,0);c.fill()}
@@ -68,14 +70,16 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
     if(!cast&&t>=3.35){cast=true;if(on('riseB'))RlFig3d.cast(box[1],0,.6)}
     c.globalCompositeOperation='lighter';const f=t>=3?Math.max(0,1-(t-3)/.55):0;if(f>0){const g=c.createRadialGradient(x,y-h*.45,0,x,y-h*.45,h*1.5);g.addColorStop(0,'#ffffff');g.addColorStop(.35,E.l);g.addColorStop(1,'transparent');c.globalAlpha=f*f;c.fillStyle=g;c.fillRect(0,0,cw,ch)}
     for(let i=P.length;i--;){const p=P[i];p.l-=dt;if(p.l<=0){P.splice(i,1);continue}p.x+=p.u*dt;p.y+=p.v*dt;if(p.g){p.v+=p.g*dt;p.u*=1-dt}c.globalAlpha=Math.min(1,p.l/p.m*1.6);const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s*2.6);g.addColorStop(0,'#fffdf4');g.addColorStop(.35,E.l);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(p.x-p.s*3,p.y-p.s*3,p.s*6,p.s*6)}
-    c.globalCompositeOperation='source-over';c.globalAlpha=1;if(t>=END)said()};
+    c.globalCompositeOperation='source-over';c.globalAlpha=1;const veil=ease(3,3.8);if(veil>0){const a=ch*(ch<=480?.38:.5),g=c.createLinearGradient(0,a,0,ch*(ch<=480?.68:.8));g.addColorStop(0,'#07060c00');g.addColorStop(1,'#07060cf0');c.globalAlpha=veil;c.fillStyle=g;c.fillRect(0,a,cw,ch-a);c.globalAlpha=1}
+    // the old look is gone: only the new one still has to be drawn
+    if(t>3&&box[0].isConnected)box[0].closest('.rlb-u').remove();if(t>=END)said()};
   RLRISE.raf=requestAnimationFrame(step)}
 
 (function(){const e=document.createElement('style');e.textContent=`
 .rl-rise{position:fixed;inset:0;z-index:9500;background:radial-gradient(ellipse at 50% 60%,#1d1930f2,#07060cfa 70%);animation:rsIn .35s both;overflow:hidden}
 @keyframes rsIn{from{opacity:0}}
 .rl-rise>canvas{position:absolute;inset:0;width:100%;height:100%}
-.rl-rise .rs-hide{position:absolute;inset:0;visibility:hidden}.rl-rise .rs-hide .rlb-u{left:50%;top:64%;height:min(68vh,97vw)}.rl-rise .rs-hide .rlb-spr{animation:none!important}
+.rl-rise .rs-hide{position:absolute;inset:0;visibility:hidden}.rl-rise .rs-hide .rlb-u{left:50%;top:64%;height:min(130vh,150vw)}.rl-rise .rs-hide .rlb-spr{animation:none!important}
 .rs-say{position:absolute;left:0;right:0;top:73%;padding:0 20px;text-align:center;color:#fff;opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s;pointer-events:none}
 .rl-rise.done .rs-say{opacity:1;transform:none;pointer-events:auto}.rs-say h2{margin:2px 0 6px;font-size:clamp(24px,4vw,38px)}.rs-say p{margin:3px 0;font-size:17px}.rs-say .row{justify-content:center;margin-top:14px}
 .rs-skip{position:absolute;right:18px;top:18px}

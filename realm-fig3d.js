@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612231105';
+import * as A3 from './realm-arena3d.js?v=202612231115';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612231105';
+import {thinShadows,letGo} from './realm-light.js?v=202612231115';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -254,7 +254,7 @@ function frame(cvs,now,speed){
   if(now-tick<30)return;const dt=Math.min(.1,(now-tick)/1000);tick=now;frameNo++;
   const t0=performance.now(),dpr=Math.min(1.5,window.devicePixelRatio||1);
   let cw=0,ch=0;for(const[cv]of list){cw=Math.max(cw,Math.round(cv.clientWidth*dpr));ch=Math.max(ch,Math.round(cv.clientHeight*dpr))}
-  if(cw<8||ch<8)return;const fit=Math.min(1,(list[0][1].unit.dataset.room?1250:900)/cw);cw=Math.round(cw*fit);ch=Math.round(ch*fit);
+  if(cw<8||ch<8)return;const fit=Math.min(1,(list[0][1].unit.dataset.room?1600:900)/cw);cw=Math.round(cw*fit);ch=Math.round(ch*fit);
   const cols=Math.min(list.length,Math.max(1,Math.floor(4096/cw))),rows=Math.ceil(list.length/cols),sw=Math.ceil(cw/4),sh=Math.ceil(ch/4),SW=Math.max(cw*cols,sw*list.length),SH=ch*rows+sh,el=R.domElement;
   if(el.width<SW||el.height<SH||el.width>SW*1.6||el.height>SH*1.6)R.setSize(SW,SH,false);
   const EH=el.height;R.setScissor(0,0,el.width,EH);R.setViewport(0,0,el.width,EH);R.clear();
