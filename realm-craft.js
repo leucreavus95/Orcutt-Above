@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612232059').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612232104').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -174,10 +174,17 @@ function rlStoneHTML(p){const n=rlMatHave(p,'pstone'),max=rlStoneMax(p),go=k=>`<
    <div class="rl-lns">${RL_STONE.need.map(x=>rlNeedRow(p,x).replace(esc(RL_MAT[x.k].n),m=>`${m} ×${x.n}`)).join('')}${rlLine(`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,`${RL_STONE.gold} gold`,`${rlNum(p.gold)}/${rlNum(RL_STONE.gold)}`,{ok:p.gold>=RL_STONE.gold,pct:p.gold/RL_STONE.gold})}</div>
    <div class="rl-stonego">${go(1)}${max>1?go(max):''}</div></div>`}
 // ten Skill Tomes into one of the next color
-function rlBindHTML(p){const pic=(r,n,ok)=>`<span class="rl-bdp">${rlItemPic('skt'+r)}<b class="num${ok?' ok':''}">${n}</b></span>`;
-  return`<div class="panel stack rl-bdet rl-bind"><div class="rl-bdh"><b>Combine ${RL_BINDN} tomes into 1</b><span class="rl-pill" title="Your gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span></div>
-   ${[2,3,4,5].map(r=>{const h=rlSktHave(p,r-1),max=rlBindMax(p,r),go=k=>`<button class="btn${k===1&&max?' pri':''}" data-a="rlBindGo" data-v="${r}" data-n="${k}" ${max?'':'disabled'} aria-label="Craft ${rlTomes(r,k)} for ${rlNum(RL_BINDGOLD[r]*k)} gold"><b>Craft ${k}</b><span class="num${p.gold<RL_BINDGOLD[r]?' bad':''}">${RL_ICON.gold} ${rlNum(RL_BINDGOLD[r]*k)}</span></button>`;
-    return`<div class="rl-bdr">${pic(r-1,`${rlNum(h)}/${RL_BINDN}`,h>=RL_BINDN)}<i aria-hidden="true">→</i>${pic(r,'+1',1)}<div class="rl-bdn"><b>${RL_SKTN[r]} Skill Tome</b><span class="muted">For ${RL_SKTFOR[r]} champions</span><span class="muted">You have ${rlNum(rlSktHave(p,r))}</span></div><div class="rl-bdgo">${go(1)}${max>1?go(max):''}</div></div>`}).join('')}</div>`}
+// The slider runs from 0 to the most that can be made now, so its place shows the share: 1 of 2 is the middle. M.bind: the number chosen, by color
+const rlBindN=(p,r)=>{const max=rlBindMax(p,r),v=(rlUI().modal.bind||{})[r];return Math.min(max,v==null?1:v)};
+const rlBindBtn=(p,r,n)=>`<b>Craft${n?' '+n:''}</b><span class="num${p.gold<RL_BINDGOLD[r]?' bad':''}">${RL_ICON.gold} ${rlNum(RL_BINDGOLD[r]*Math.max(1,n))}</span>`;
+// while it is dragged only its own row changes; a full redraw would take the slider out of the student's hand
+function rlBindSet(el){const p=P_(),M=rlUI().modal,r=+el.dataset.v,n=+el.value,row=el.closest('.rl-bdr'),b=row.querySelector('.btn');(M.bind=M.bind||{})[r]=n;
+  el.style.setProperty('--f',n/(+el.max||1));el.setAttribute('aria-valuetext',`${n} of ${el.max}`);row.querySelector('.need').textContent=RL_BINDN*Math.max(1,n);row.querySelector('.plus').textContent='+'+Math.max(1,n);b.dataset.n=n;b.disabled=!n;b.classList.toggle('pri',n>0);b.innerHTML=rlBindBtn(p,r,n)}
+function rlBindHTML(p){const pic=(r,t,ok)=>`<span class="rl-bdp">${rlItemPic('skt'+r)}<b class="num${ok?' ok':''}">${t}</b></span>`;
+  return`<div class="panel stack rl-bdet rl-bind"><div class="rl-bdh"><b>Combine ${RL_BINDN} tomes into 1 higher tier tome</b><span class="rl-pill" title="Your gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span></div>
+   ${[2,3,4,5].map(r=>{const h=rlSktHave(p,r-1),max=rlBindMax(p,r),n=rlBindN(p,r);
+    return`<div class="rl-bdr">${pic(r-1,`${rlNum(h)}/<span class="need">${RL_BINDN*Math.max(1,n)}</span>`,h>=RL_BINDN)}<i aria-hidden="true">→</i>${pic(r,`<span class="plus">+${Math.max(1,n)}</span>`,1)}<div class="rl-bdn"><b>${RL_SKTN[r]} Skill Tome</b><span class="muted">For ${RL_SKTFOR[r]} champions</span><span class="muted">You have ${rlNum(rlSktHave(p,r))}</span></div>
+     <div class="rl-bdgo"><label class="rl-bds"><input type="range" min="0" max="${max||1}" step="1" value="${n}" data-v="${r}" style="--f:${max?n/max:0}" ${max?'':'disabled'} aria-label="How many ${RL_SKTN[r].toLowerCase()} Skill Tomes to craft" aria-valuetext="${n} of ${max}" oninput="rlBindSet(this)"><span class="num"><i>0</i><i>${max}</i></span></label><button class="btn${n?' pri':''}" data-a="rlBindGo" data-v="${r}" data-n="${n}" ${n?'':'disabled'}>${rlBindBtn(p,r,n)}</button></div></div>`}).join('')}</div>`}
 // raising a piece to the next quality
 function rlRaiseHTML(p,up){
   const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
@@ -298,10 +305,13 @@ rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
 .rl-mi{width:36px;height:36px;flex:none;display:block}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}
 .rl-mgold{display:grid;place-items:center}.rl-mgold .rl-gold{width:92%;height:92%;margin:0}
 .rl-stone{width:min(460px,100%);margin:0 auto;box-sizing:border-box}.rl-stoneh{display:flex;align-items:center;gap:16px}.rl-stoneh>span{position:relative}.rl-stoneh .rl-mi{width:92px;height:92px}.rl-stoneh>span b{position:absolute;right:-4px;bottom:-2px;padding:1px 9px;border-radius:99px;background:#17141d;font-size:16px}.rl-stoneh p{margin:4px 0 0}.rl-stonego{display:flex;gap:10px}.rl-stonego .btn{flex:1}
-.rl-bind{width:min(680px,100%);margin:0 auto;box-sizing:border-box}.rl-bdh{display:flex;justify-content:space-between;align-items:center;gap:12px}.rl-bdh>b{font-size:18px}
+.rl-bind{width:min(760px,100%);margin:0 auto;box-sizing:border-box}.rl-bdh{display:flex;justify-content:space-between;align-items:center;gap:12px}.rl-bdh>b{font-size:18px}
 .rl-bdr{display:grid;grid-template-columns:62px 18px 62px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.1)}.rl-bdr>i{font-style:normal;text-align:center;opacity:.6}
 .rl-bdp{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}.rl-bdp .rl-mi{width:52px;height:52px}.rl-bdp b{color:#ff9aa8}.rl-bdp b.ok{color:inherit}.rl-bdn{display:flex;flex-direction:column;line-height:1.3}
-.rl-bdgo{display:flex;flex-direction:row-reverse;gap:8px}.rl-bdgo .btn{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:96px;padding:6px 12px;line-height:1.25}.rl-bdgo .btn span{font-size:13px;white-space:nowrap}.rl-bdgo .bad{color:#ff9aa8}
+.rl-bdgo{display:flex;align-items:center;gap:14px}.rl-bds{width:170px;display:block}.rl-bds>span{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:0 4px}.rl-bds i{font-style:normal}
+.rl-bds input{display:block;width:100%;height:28px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}.rl-bds input:disabled{opacity:.4;cursor:default}
+.rl-bds input::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#ffd23f calc(11px + (100% - 22px)*var(--f)),rgba(255,255,255,.16) 0)}.rl-bds input::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#ffd23f calc(11px + (100% - 22px)*var(--f)),rgba(255,255,255,.16) 0)}
+.rl-bds input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-6px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}.rl-bds input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}.rl-bdgo .btn{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:96px;padding:6px 12px;line-height:1.25}.rl-bdgo .btn span{font-size:13px;white-space:nowrap}.rl-bdgo .bad{color:#ff9aa8}
 .modal.rl-bmodal{width:min(1000px,100%);display:flex;flex-direction:column;gap:12px}
 .rl-bregs{display:flex;flex-wrap:wrap;gap:6px}.rl-bregs .pill[aria-pressed=true]{background:var(--sc);color:#14101c;border-color:var(--sc)}
 .rl-sim{display:grid;grid-template-columns:176px minmax(0,1fr) 258px;gap:18px;align-items:start}
@@ -350,5 +360,5 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-sub{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media(max-width:900px){.rl-sim{grid-template-columns:minmax(0,1fr);gap:12px}.rl-bpieces{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.rl-sim .rl-bpiece{padding:5px 2px;font-size:11px}.rl-sim .rl-btile{width:min(44px,90%)}.rl-plate{height:280px}.rl-go{position:sticky;bottom:0}}
 @media(max-width:600px){.rl-bmodal{position:relative}.rl-bhead h3{width:100%}.rl-bhead>.btn{position:absolute;right:14px;top:14px}.rl-btabs{width:100%;flex-wrap:wrap}.rl-btabs .pill{flex:1 0 30%;padding-inline:4px;font-size:12px;justify-content:center;text-align:center;white-space:nowrap}}
-@media(max-width:600px){.rl-bdr{grid-template-columns:56px 14px 56px minmax(0,1fr);gap:8px}.rl-bdgo{grid-column:1/-1;flex-direction:row}.rl-bdgo .btn{flex:1}.rl-bregs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;flex:none}.rl-bregs .pill{flex:none}}
+@media(max-width:600px){.rl-bdr{grid-template-columns:56px 14px 56px minmax(0,1fr);gap:8px}.rl-bdgo{grid-column:1/-1}.rl-bds{flex:1;width:auto}.rl-bdgo .btn{min-width:112px}.rl-bregs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;flex:none}.rl-bregs .pill{flex:none}}
 `;document.head.appendChild(st)})();
