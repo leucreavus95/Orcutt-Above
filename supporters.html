@@ -14,11 +14,11 @@ body{margin:0;background:#141218}
 .sup *{box-sizing:border-box}.sup h1{margin:0 0 12px;font:400 38px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}.sup p{margin:0 0 16px}
 .sup ul{margin:0 0 24px;padding-left:22px}.sup li{margin-bottom:6px}
 .sup .lead{font-size:20px}.sup strong{font-weight:700;color:#fff}.sup .free{color:#5ff0c0}.sup .gold{color:#ffd60a}.sup .violet{color:#c9a6ff}
-.sup .cost{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0 0 20px;padding:14px 18px;border-radius:14px;background:linear-gradient(100deg,#16243f,#3f3a8c 60%,#1f7a72)}.sup .cost b{font:400 38px/1.15 Anton,Impact,sans-serif;color:#ffd60a}
+.sup .cost{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 20px;padding:14px 18px;border-radius:14px;background:linear-gradient(100deg,#16243f,#3f3a8c 60%,#1f7a72)}.sup .cost b{font:400 34px/1.15 Anton,Impact,sans-serif;color:#ffd60a}
 .sup h2{margin:0 0 10px;font:400 24px/1.15 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}.sup .box{margin:0 0 20px;padding:18px;border-radius:14px;background:#1d1a23;border:1px solid #3a3545}.sup .box p:last-child,.sup .box ul:last-child{margin-bottom:0}.sup .box ul{margin-bottom:12px}
 .sup li::marker{color:#ffd60a}.sup .calm{border-color:#5ff0c0}
 .sup fieldset{margin:0 0 20px;padding:0;border:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sup legend,.sup .lab{display:block;padding:0;margin-bottom:8px;font-weight:700}
-.sup .plan{display:grid;justify-items:center;padding:14px 8px;border-radius:12px;background:#27232f;border:2px solid #3a3545;cursor:pointer}.sup .plan b{font-size:28px;line-height:1.1}.sup .plan input{margin:0 0 8px;width:20px;height:20px;accent-color:#5ff0c0}.sup .plan:has(:checked){border-color:#5ff0c0}
+.sup .plan{display:grid;justify-items:center;padding:14px 8px;border-radius:12px;background:#27232f;border:2px solid #3a3545;cursor:pointer}.sup .plan b{font-size:clamp(19px,5.6vw,28px);line-height:1.1}.sup .plan input{margin:0 0 8px;width:20px;height:20px;accent-color:#5ff0c0}.sup .plan:has(:checked){border-color:#5ff0c0}
 .sup .code{width:100%;min-height:48px;margin-bottom:20px;padding:0 14px;border-radius:10px;border:2px solid #3a3545;background:#1d1a23;color:inherit;font-family:inherit;font-size:20px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .sup .ok{display:flex;gap:12px;align-items:flex-start;margin-bottom:20px;cursor:pointer}.sup .ok input{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:#5ff0c0}
 .sup .pay{width:100%;min-height:54px;border:0;border-radius:12px;background:#5ff0c0;color:#0b1226;font-family:inherit;font-size:20px;font-weight:700;cursor:pointer}.sup .pay:disabled{background:#3a3545;color:#c9c2d4;cursor:default}
@@ -29,7 +29,7 @@ body{margin:0;background:#141218}
 <main class="sup">
   <h1>Support <span class="gold">Orcutt Above</span></h1>
   <p class="lead">Orcutt Above is <strong class="free">free for every student</strong>. Mr. A created it as an academic game and a learning tool.</p>
-  <p class="cost"><b>$235.13</b><span>a month to build and run the game</span></p>
+  <p class="cost"><span>Mr. A covers</span> <b>$235.13</b> <span>a month to build and run the game</span></p>
   <p>If you would like to help cover that cost, you can support the project below. It is <strong class="gold">completely optional</strong>, and every amount gives the same rewards.</p>
   <section class="box">
     <h2 class="violet">What your student gets</h2>
@@ -46,6 +46,7 @@ body{margin:0;background:#141218}
   <h2>Pay by card</h2>
   <p>Card payments go through <strong>Stripe</strong>, a certified and secure payment company.</p>
   <fieldset id="plans"><legend>Choose a monthly amount</legend></fieldset>
+  <p id="own" hidden>You set your amount on Stripe’s page. The <strong class="gold">quantity</strong> there is the number of dollars a month, from 3 to 200.</p>
   <label class="lab" for="code">Student’s supporter code</label>
   <input class="code" id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <label class="ok"><input type="checkbox" id="agree"><span id="terms"></span></label>
