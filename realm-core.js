@@ -3,8 +3,7 @@
    REALM ENGINE: progression, gear, summoning, battles, quests, arena.
    Battle logic is pure (no DOM) so it can be tested headless.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:72,4:24,5:4},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
-const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
+// the settings (RL_SET_DEFAULT, rlCfg) are in realm-load.js, because the whole site reads them
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rlSeed(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}

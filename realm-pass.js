@@ -97,8 +97,7 @@ rl3dBridge=function(){_rlBridgePass();const g=window.__rlWorld.gather;window.__r
 setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(!p||!p.started||rlUI().b||!passDay(p))return;rlSave(ui.sId);if(rlUI().v==='pass')render()},3000);
 
 /* ---------- supporters ---------- */
-// The supporters server (supporters-server/). Empty until payments open: then https://supporters.orcuttabove.com
-let PASS_SERVER='';
+// PASS_SERVER, the supporters server, is in realm-passes.js
 // a student's code comes from the student's id, so it never changes and nothing has to be stored. It can't be turned back into the id
 const SUP_ABC='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',supCodes={};
 async function supCode(sid){if(supCodes[sid])return supCodes[sid];

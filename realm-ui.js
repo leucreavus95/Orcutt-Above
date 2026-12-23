@@ -66,14 +66,6 @@ function rlRebirthText(h){return h.rebirth?`Passive, Rebirth: the first time ${h
 function rlLeadText(h){if(!h.ld)return'';return`Leader: +${h.ld.v}% ${RL_STAT[h.ld.s].n} for the team`}
 
 /* ---------- entry ---------- */
-// is the Realm paused for whoever is looking? The teacher and the chosen test student still get in.
-function rlPaused(){const c=rlCfg();return!!c.maint&&!(typeof isTeach==='function'&&isTeach())&&!(c.tester&&c.tester===ui.sId)}
-function rlMaintNote(){const m=rlCfg().maintMsg;return(m&&String(m).trim())||RL_SET_DEFAULT.maintMsg}
-function rlMaintView(){
-  return`<div class="panel rl-maint"><div class="rl-maint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/></svg></div>
-  <h3>The Realm is closed for updates</h3><p>${esc(rlMaintNote())}</p>
-  <p class="muted">Your gems keep adding up from class points while it is down, and your champions and progress are safe.</p></div>`;
-}
 function sRealm(s){
   const R=rlUI(),p=RLS.cache[s.id];
   const teachPeek=rlCfg().maint&&typeof isTeach==='function'&&isTeach();
@@ -169,9 +161,7 @@ function rlArrive(s,p,to){const R=rlUI();R.v='world';R.node=null;p.wpos=null;RL3
    reports reaching a place, touching a wandering monster, opening a hidden
    chest, and where the student is standing. Everything that changes
    progress happens here, with the same rules as the flat map. */
-const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,can:null,panelKey:''};
-function rl3dCan(){if(RL3.can==null){try{const c=document.createElement('canvas');RL3.can=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){RL3.can=false}}return RL3.can}
-const rl3dOn=()=>rl3dCan();
+const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,panelKey:''};
 const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',s:'#b7c6d6',a:'#d8c8a0'};
 function rl3dData(){
   const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
@@ -581,11 +571,6 @@ const REALM_TCHANGE={
 /* ---------- styles ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 .rl{display:flex;flex-direction:column;gap:14px}
-.rl-maint{text-align:center;align-items:center;display:flex;flex-direction:column;gap:10px;padding:34px 20px}
-.rl-maint h3{margin:0;font-size:22px}
-.rl-maint p{margin:0;max-width:46ch}
-.rl-maint-ic{color:#b970ff;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:rgba(185,112,255,.14);border:1px solid rgba(185,112,255,.4)}
-.rl-maint-ic svg{width:28px;height:28px}
 .rl-dot{position:absolute;top:2px;right:2px;background:var(--bad);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:15px}
 .rl-res{display:flex;gap:6px;flex-wrap:wrap}
 .rl-pill{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#2a2634,#1f1c27);border:1px solid rgba(255,255,255,.09);border-radius:99px;padding:5px 12px;font-size:14px}
