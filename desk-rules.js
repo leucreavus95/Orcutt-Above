@@ -45,7 +45,7 @@ export const FOES={
   blot:{n:'The Big Blot',hp:480,sp:.5,pay:120,bite:5,r:.7,armor:1,boss:true,every:5.5,t:'Boss. Spills ink on your tools'},
   overdue:{n:'The Overdue Dragon',hp:620,sp:.46,pay:160,bite:5,r:.75,armor:2,boss:true,every:7,t:'Boss. Makes homework rush'},
   bookworm:{n:'The Bookworm',hp:700,sp:.46,pay:180,bite:5,r:.75,armor:2,boss:true,every:8,t:'Boss. Reads homework back to health'},
-  shrill:{n:'Cantor Shrill',hp:780,sp:.46,pay:200,bite:5,r:.7,armor:2,boss:true,every:6.5,t:'Boss. Sings your tools to sleep'},
+  shrill:{n:'Cantor Shrill',hp:780,sp:.4,pay:200,bite:5,r:.7,armor:2,boss:true,every:6.5,t:'Boss. Sings your tools to sleep'},
   nil:{n:'Postmaster Nil',hp:860,sp:.48,pay:240,bite:5,r:.7,armor:2,boss:true,every:6,t:'Boss. Sends out paper jets'}};
 export const NEW={2:'quiz',3:'note',4:'binder',5:'jet',6:'pad',9:'coffee',10:'book'},BOSS=['golem','blot','overdue','bookworm','shrill','nil'];
 export const FAN={full:100,time:1.3,push:3.2};

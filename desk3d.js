@@ -310,7 +310,11 @@ function hud(dt){set('wave',G.wave,v=>$('wave').textContent=v?'Wave '+v:'Get rea
   set('hint',pickd&&!step?`${TOOLS[pickd].n}: ${TOOLS[pickd].d}`:!step?'':LESSON[step](),v=>{$('hint').hidden=!v;$('hint').textContent=v;$('hint').classList.toggle('step',!!step)});
   // the button over the student: how good the airplanes are, and what the next step costs
   const cost=G.price(G.me),can=cost!==null&&G.coins>=cost,mb=$('meup');set('meup',[G.me.L,cost,can,sel===G.me].join(),()=>{mb.innerHTML=`<img src="${PICS['plane'+(G.me.sp||'')]}" alt=""><span>${cost===null?STARS(G.me.L):COIN+cost}</span>`;mb.classList.toggle('can',can);mb.classList.toggle('on',sel===G.me)});
-  let[mx,my]=onScreen(stand[0],stand[1]+(tall()?1.9:2),stand[2]);if(my-34<$('btns').getBoundingClientRect().bottom)my=onScreen(stand[0],-.1,stand[2]+(tall()?0:.45))[1]+34;const mw=mb.offsetWidth/2+4;set('mepos',Math.round(clamp(mx,mw,innerWidth-mw))+'px,'+Math.round(my)+'px',v=>mb.style.translate=v.replace(',',' '));
+  // on a tall screen it stands beside the student, below the desk: over the head it would cover squares for tools
+  const mw=mb.offsetWidth/2+4,up=tall();let[mx,my]=onScreen(stand[0],stand[1]+(up?0:2),stand[2]);mb.classList.toggle('low',up);
+  if(up){const side=onScreen(stand[0],0,stand[2]-.75)[0]+mw;mx=side+mw<innerWidth?side:onScreen(packAt[0],0,packAt[1]+.95)[0]-mw;my=onScreen(X(GW-1)+.95,0,0)[1]+36}
+  else if(my-34<$('btns').getBoundingClientRect().bottom)my=onScreen(stand[0],-.1,stand[2]+.45)[1]+34;
+  set('mepos',Math.round(clamp(mx,mw,innerWidth-mw))+'px,'+Math.round(my)+'px',v=>mb.style.translate=v.replace(',',' '));
   if(bannerT>0&&(bannerT-=dt)<=0)$('banner').classList.remove('on');red=Math.max(0,red-dt*1.8);$('red').style.opacity=Math.max(red*.9,G.hearts<=3&&G.phase==='wave'?.28:0);
   for(let i=pops.length;i--;){const p=pops[i];p.l-=dt;p.b-=dt*34;if(p.l<=0){p.e.remove();pops.splice(i,1);continue}p.e.style.transform=`translate(${p.a}px,${p.b}px) translate(-50%,-50%)`;p.e.style.opacity=Math.min(1,p.l*4)}}
 function finish(){pickd=sel=null;step=0;const n=G.cleared,info=`Reached wave ${G.wave}, ${G.erased} pieces of homework erased`,mine=G,better=n>best;if(!HOST&&better)try{localStorage.deskBest=n}catch(e){}
