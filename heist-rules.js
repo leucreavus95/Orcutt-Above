@@ -176,7 +176,7 @@ export const MPADS=ALL.map(r=>Object.keys(SHOP).map((k,i)=>{const[x,z]=at(r,(i-2
 export const ARENA=makeSchool([...WALLS.filter(w=>!(Math.abs(Math.abs((w.x0+w.x1)/2)-7)<.01&&w.x1-w.x0<.3)),...[[-7,-F,-7,-Z],[7,-F,7,-Z],[-7,Z,-7,F],[7,Z,7,F]].map(w=>wall(...w))],
   [...THINGS.filter(t=>t.r<0||['artshelf','skeleton','cello'].includes(t.k)),...[[0,'shelf',2.6,.7],[1,'easel',1.7,.9],[2,'labshelf',2.6,.8],[3,'amp',2.2,.9]].map(([r,k,w,d])=>{const t=put(r,k,0,4.7,w,d,true);return{...t,x0:t.x-w/2,x1:t.x+w/2,z0:t.z-d/2,z1:t.z+d/2}})]);
 // where loose eggs lie, and how good they are there. Chosen so that every classroom wins about as often (tools/heist/match.mjs)
-export const SPOTS=[[-19.2,0,1.2],[-9.5,.4,1.2],[-5.6,6,1.2],[-3,10.2,1.5],[2.5,.6,.5],[16.6,-9,.8],[-17,-1.5,.3],[12.4,-11.4,.9]].map(([x,z,g])=>({x,z,g}));
+export const SPOTS=[[-19.2,0,1.2],[-9.5,.4,1.2],[-5.6,6,1.2],[-3,10.2,1.5],[2.5,.6,1],[16.6,-9,.5],[-17,-1.5,.3],[12.4,-11.4,.7]].map(([x,z,g])=>({x,z,g}));
 const round=(v,n=1000)=>Math.round(v*n)/n;
 
 // who: four of {ai}. Room r belongs to kid r
@@ -240,14 +240,16 @@ export function newMatch(rnd=Math.random,who=ALL.map(()=>({ai:true}))){
     if(G.time<=0){G.time=0;G.phase='over';say('over')}}
 
   /* the computer's students: they press the same buttons as everyone else */
-  const brain=ALL.map(()=>({t:0,go:null}));
+  const brain=ALL.map(()=>({t:0,go:null,like:new Map(),had:-1,more:false,until:0}));
   function choose(k,Q,S){const m=[k.x,k.z],L=(x,z)=>V.wayLength(...m,x,z),home=roomAt(...m)===k.r;Q.hunt=null;
+    // they make up their mind once: a new taste only every few seconds, or when their hands have changed
+    if(Q.had!==k.bag.length||G.t>Q.until){Q.had=k.bag.length;Q.until=G.t+rr(5,8);Q.more=rnd()<.3;Q.like.clear()}
     const thief=G.kids.filter(b=>b!==k&&free(b)&&b.safe<=0&&mayStop(k,b)&&L(b.x,b.z)<16).sort((a,b)=>dist(a,k)-dist(b,k))[0];
     if(thief){if(Q.last!==thief){Q.last=thief;Q.will=rnd()<S.guard}if(Q.will){Q.hunt=thief;return[thief.x,thief.z]}}else Q.last=null;
-    if(k.bag.length>=G.cap(k)||k.bag.length&&rnd()<.7){const l=G.rooms[k.r].nest;let b=0,bd=1e9;for(let j=0;j<G.slots(k.r);j++){const d=L(...MNESTS[k.r][j])+(l[j]?20:0);if(d<bd){bd=d;b=j}}return MNESTS[k.r][b]}
+    if(k.bag.length>=G.cap(k)||k.bag.length&&!Q.more){const l=G.rooms[k.r].nest;let b=0,bd=1e9;for(let j=0;j<G.slots(k.r);j++){const d=L(...MNESTS[k.r][j])+(l[j]?20:0);if(d<bd){bd=d;b=j}}return MNESTS[k.r][b]}
     if(home&&G.time>15){const w=Object.keys(SHOP).filter(w=>{const c=G.cost(k,w);return c!==null&&c<=k.coins}).sort((a,b)=>G.cost(k,a)-G.cost(k,b))[0];if(w){const p=MPADS[k.r].find(p=>p.k===w),off=k.pad===w&&k.bought;return[p.x+(off?1.3:0),p.z-(off?ROOMS[k.r].s*1.3:0)]}
       if(k.lv.lock&&k.gate<=0&&k.gateWait<=0&&G.rooms[k.r].nest.some(Boolean)&&rnd()<S.guard)return MLOCK[k.r]}
-    let best=MHOME[k.r],bv=-1e9;const add=(x,z,v)=>{v+=rnd()*S.noise;if(v>bv){bv=v;best=[x,z]}},rate=(i,x,z)=>(i.k==='pet'?worth(i)*1.3:worth(i))**.7*8/(L(x,z)+V.wayLength(x,z,...MHOME[k.r])+6);
+    let best=MHOME[k.r],bv=-1e9;const add=(x,z,v)=>{const q=x+','+z;if(!Q.like.has(q))Q.like.set(q,rnd());v+=Q.like.get(q)*S.noise;if(Q.go&&Q.go[0]===x&&Q.go[1]===z)v*=1.3;if(v>bv){bv=v;best=[x,z]}},rate=(i,x,z)=>(i.k==='pet'?worth(i)*1.3:worth(i))**.7*8/(L(x,z)+V.wayLength(x,z,...MHOME[k.r])+6);
     if(G.gold)add(G.gold.x,G.gold.z,rate(G.gold.i,G.gold.x,G.gold.z)*1.3);G.spots.forEach((s,j)=>{if(s.egg)add(SPOTS[j].x,SPOTS[j].z,rate(s.egg,SPOTS[j].x,SPOTS[j].z))});
     for(const o of G.kids){if(o===k||o.gate>0)continue;const risk=roomAt(o.x,o.z)===o.r?S.fear:1;G.rooms[o.r].nest.forEach((i,j)=>{if(i)add(...MNESTS[o.r][j],rate(i,...MNESTS[o.r][j])*S.steal*risk)})}
     return best}
@@ -273,7 +275,7 @@ export function newMatch(rnd=Math.random,who=ALL.map(()=>({ai:true}))){
       for(const f of['x','z','face','on','v'])k.goose[f]=n();k.goose.on=!!k.goose.on;for(const f of['stolen','hatched','caught'])k[f]=n();return[n(),n()]})};
   return G}
 // how the computer's students play
-export const AI={slow:.7,guard:.5,noise:1.8,steal:1.3,fear:.6,dash:.5};
+export const AI={slow:.7,guard:.5,noise:1.8,steal:1.05,fear:.5,dash:.5};
 
 /* Runs a match for everyone: on the server, or on the challenger's computer. ch.ins holds what each player pressed last ("number,x,z,dashes"), ch.state sends the match to all.
    It waits until every student's game has loaded (15 seconds at most), counts down and plays. */
