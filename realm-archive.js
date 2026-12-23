@@ -164,7 +164,7 @@ const RL_PAGECLUE=['“Look where the Archive gives you something once, and neve
 // the clue so far, in the journal and in the corner
 const _rlTideCluesA=rlTideClues;
 rlTideClues=function(p){_rlTideCluesA(p);const G=rlSt(p).side.page;if(G&&G.s&&G.n<4)RL_SIDE.page.d[1]=`Find Jory’s four pages in the Archive. Page ${G.n+1}: ${RL_PAGECLUE[G.n]}`};
-const RL_SIDEXY_A={books:(p,st)=>{const B=st.side.books||{},i=B.s?B.b.findIndex(v=>!v):-1;return i<0?RL_SCRIPT.thea:rlOff(RL_BOOKS[i].at,RL_BOOKS[i].xy)},page:(p,st)=>{const G=st.side.page||{};return G.s&&G.n<4?null:RL_SCRIPT.jory}};
+const RL_SIDEXY_A={books:(p,st)=>{const B=st.side.books||{},i=B.s?B.b.findIndex(v=>!v):-1;return i<0?RL_SCRIPT.thea:rlOff(RL_BOOKS[i].at,RL_BOOKS[i].xy)},page:(p,st)=>{const G=st.side.page||{};return G.s&&G.n<4?false:RL_SCRIPT.jory}};
 RL_SPOTS.push((p,st,add)=>{const N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),B=st.side.books||{},G=st.side.page||{},M=rlMainNow(st);
   if(rlSideOpen(p,'books')&&B.s)RL_BOOKS.forEach((q,i)=>add('book'+i,rlOff(q.at,q.xy),'book',B.b[i]?{on:1}:{use:'Put a book on the stand'}));
   if(!rlRegOpen(p,'a'))return;

@@ -380,7 +380,8 @@ export function makeCamps(A,spots){
   function toGate(id){const c=camps.find(q=>q.id===id);if(!c)return;if(!c.built)build(c);A.moveTo(...at(c,0,c.k.poly[0][1]+4.6),c.rot+Math.PI);restLamps(c);c.packs.forEach(P=>P.home());c.barrels.forEach(b=>standUp(c,b));c.wait=1.2;GO.reset(c)}
 
   // the camp chest, once the camp is won: what the student can open here, or null
-  function use(){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
+  // work: how far off the student's own work is (gather.mine). Only somebody who is nearer than that gets the F button
+  function use(work=9){for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
     // the cage opens by hand; while a pack is left, it says who has the key
     for(const c of camps)if(c.built&&c.open&&!c.wait&&!c.D.done){const[x,z]=at(c,...c.cage);if(Math.hypot(x-me.x,z-me.z)<2.6)return['Open the cage',()=>{const m=B.campWon(c.id);return m?{msg:m}:null}]}
     const go=GO.here(camps);if(go)return go;
@@ -394,7 +395,7 @@ export function makeCamps(A,spots){
     for(const T of things.values()){if(T.s.use)continue;if(!T.bell&&!(T.glint&&T.glint.visible)||Math.hypot(T.x-me.x,T.z-me.z)>2.4)continue;
       if(T.glint)return['Dig it out',()=>B.touch(T.s.id)];if(!T.s.on)return['Ring the '+T.s.name+' bell',()=>{T.swing=2.5;return B.touch(T.s.id)}]}
     // people come last, so nobody who stands beside a thing takes its key. Where two stand together, the one with a sign goes first
-    let who=null,best=9;for(const T of things.values())if(T.who){const d=Math.hypot(T.who[0]-me.x,T.who[1]-me.z),v=d-({'!':6,'?':6,talk:3}[T.s.mark]||0);if(d<2.4&&v<best){best=v;who=T.who}}
+    let who=null,best=9;for(const T of things.values())if(T.who){const d=Math.hypot(T.who[0]-me.x,T.who[1]-me.z),v=d-({'!':6,'?':6,talk:3}[T.s.mark]||0);if(d<2.4&&d<work&&v<best){best=v;who=T.who}}
     return who&&['Talk to '+(who[3]==='Guest'?'the guest':who[3]),()=>B.touch(who[2])]}
 
   /* ---------- a flame carried by hand (The Cold Forge) ----------
@@ -413,7 +414,7 @@ export function makeCamps(A,spots){
 
   const SIGHT=165;   // a camp stands from this far on, where the haze still hides most of it, so it never appears in front of a student
   function step(dt,now,speed){const S=A.data().story,quiet=A.busy();
-    beam.visible=!!next&&!shown&&Math.hypot(next.x-me.x,next.z-me.z)>5;const task=GO.hud(camps);tell(task);if(next){if(next.n.go&&(next.t+=dt)>.5){next.t=0;aimNext()}beam.material.opacity=.16+Math.sin(now*.003)*.06;const[ax,az]=task?task.to||[next.x,next.z]:[next.x,next.z],a=Math.atan2(ax-me.x,az-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
+    beam.visible=!!next&&!next.n.look&&!shown&&Math.hypot(next.x-me.x,next.z-me.z)>5;const task=GO.hud(camps);tell(task);if(next){if(next.n.go&&(next.t+=dt)>.5){next.t=0;aimNext()}beam.material.opacity=.16+Math.sin(now*.003)*.06;box.firstChild.style.display=next.n.look&&!task?'none':'';const[ax,az]=task?task.to||[next.x,next.z]:[next.x,next.z],a=Math.atan2(ax-me.x,az-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
     {const q=quiet?null:kickable();aim.visible=!!q;if(q){aim.position.set(q.x,A.heightAt(q.x,q.z),q.z);aim.rotation.y=q.a}}
     for(let i=booms.length;i--;){const b=booms[i],t=b.t+=dt,k=Math.min(1,t/.6),m=t/1.6,e=1-(1-k)**3;if(m>=1){scene.remove(b.g);for(const q of b.g.children)q.material.dispose();booms.splice(i,1);continue}
       for(const q of b.g.children){const[x,y,z]=q.userData.d,w=q.material;

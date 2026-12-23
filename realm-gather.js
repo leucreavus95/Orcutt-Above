@@ -317,6 +317,8 @@ export function makeGather(A){
         const v=Math.min(4,d/dt),nx=me.x+dx/d*v*dt,nz=me.z+dz/d*v*dt,cx=nx-W.mid.x,cz=nz-W.mid.z,r=Math.hypot(cx,cz)||1,min=Math.min(Math.hypot(p.x-W.mid.x,p.z-W.mid.z),Math.hypot(me.x-W.mid.x,me.z-W.mid.z)+v*dt),k=r<min?min/r:1,ox=me.x,oz=me.z;
         me.x=W.mid.x+cx*k;me.z=W.mid.z+cz*k;return{x:(me.x-ox)/dt,z:(me.z-oz)/dt}}
       return{x:0,z:0}},
+    // how far off the student's work is, for whoever shares the F button: 0 with a tool in hand, else the way to the workbench, fire, stall or ferry they stand at
+    get mine(){return forge.on||work?0:near&&near.fx!=null?Math.hypot(near.fx-me.x,near.fz-me.z):9},
     // what the shared F button offers here, or null (realm3d.html shows it and runs it)
     use(){if(forge.on)return forge.use();if(work)return work.st==='work'?[work.t.job==='pick'?'Pick!':'Swing!',press]:null;return near?[VERB[near.job]&&!near.hp?VERB[near.job]:`${VERB[near.job]} ${nameOf(near)}`,press]:null},
     // the student's body: M is its model. mix moves the walking clips on

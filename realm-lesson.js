@@ -54,18 +54,25 @@ const _rlBenchL=rlBench;rlBench=function(){const p=P_(),q=rlCraftQ(p),R=rlUI();
 for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModalClose','rlMenuClose']){const f=REALM_ACTIONS[k];if(f)REALM_ACTIONS[k]=function(...a){const r=f.apply(this,a),p=P_();if(p&&rlCraftQ(p)){rlTeach(p);rlTeachShow()}return r}}
 
 /* ---------- following a side quest ---------- */
-// where a side quest is right now, for the marker
+// where a side quest is right now, for the marker. null: its place on the map (at) will do. false: the student has to find it, so nothing may point anywhere
 const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,
-  lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?null:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys,
+  lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?false:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys,
   words:(p,st)=>{const W=st.side.words||{},i=W.s?W.t.findIndex(v=>!v):-1;return i<0?RL_HEARTH.sanna:RL_FROZEN[i].at()},patrol:(p,st)=>(st.side.patrol||{}).s?RL_FLAG:RL_HEARTH.bruni,
   tune:(p,st)=>{const T=st.side.tune||{},i=T.s?T.t.findIndex(v=>!v):-1;return i<0?RL_SUNSPIRE.ilse:rlOff(RL_TUNE[i][0],RL_TUNE[i][2])},mirror:(p,st)=>{const Q=st.side.mirror||{};return Q.s&&!Q.won?rlOff(...RL_MIRROR):RL_SUNSPIRE.fenn},
   names:(p,st)=>{const Q=st.side.names||{},i=Q.s?Q.t.findIndex(v=>!v):-1;return i<0?RL_HAMLET.nessa:Q.s<2?rlOff(...RL_GUESTBOOK):RL_HAMLET[RL_WHO[i][0]]},lamps:(p,st)=>{const L=st.side.lamps||{};return L.s?RL_POSTS[L.t>Date.now()?L.n||0:0]:RL_HAMLET.tam},...RL_SIDEXY_A};   // while searching, the clue is all they get
 // which line of the quest's text (d) counts now, where that is more than asked and not asked yet
 const rlAllIn=L=>!!L&&L.every(Boolean),RL_SIDESTEP={tune:Q=>rlAllIn(Q.t)?2:1,mirror:Q=>Q.won?2:1,names:Q=>rlAllIn(Q.t)?3:Q.s,words:Q=>rlAllIn(Q.t)?2:1,books:Q=>rlAllIn(Q.b)?2:1,page:Q=>Q.n>3?2:1};
 function rlSideNow(p,k){rlTideClues(p);const Q=RL_SIDE[k],st=rlSt(p),D=st.side[k]||{},S1=k==='craft'&&rlCraftQ(p)?rlCraftStep(p):null;
-  return{n:Q.n,d:S1?S1.d:Q.d[Math.min(D.s?RL_SIDESTEP[k]?RL_SIDESTEP[k](D):1:0,Q.d.length-1)],at:Q.at,xy:RL_SIDEXY[k]&&RL_SIDEXY[k](p,st)||undefined,go:S1?S1.go:undefined,real:k==='patrol'&&!!(st.side.patrol||{}).s,side:k}}
+  const xy=RL_SIDEXY[k]&&RL_SIDEXY[k](p,st);
+  return{n:Q.n,d:S1?S1.d:Q.d[Math.min(D.s?RL_SIDESTEP[k]?RL_SIDESTEP[k](D):1:0,Q.d.length-1)],at:Q.at,xy:xy||undefined,look:xy===false||undefined,go:S1?S1.go:undefined,real:k==='patrol'&&!!(st.side.patrol||{}).s,side:k}}
 const _rlNextL=rlNext;rlNext=function(p){const k=rlSt(p).follow;return k&&!rlTut(p)&&RL_SIDE[k]&&rlSideOpen(p,k)?rlSideNow(p,k):_rlNextL(p)};
 Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE[d.v])st.follow=d.v;else delete st.follow;rlSave(ui.sId);rl3dPush();if(d.v)rlMenuClose();else render()}});
+// a side quest the student has just started is the one the marker leads to, and so is one somebody has only told them about (Marta's flame, Hazel's fold).
+// A material they are looking for, or a piece they set out to make, still comes first (realm-door.js)
+const RL_TELLS={marta:'flame','free-farmer':'fold',hazel:'fold'};
+const _rlTouchL=rlTouch;rlTouch=function(id){const p=P_(),st=rlSt(p),run=k=>!!(st.side[k]||{}).s&&!st.side[k].done,on=Object.keys(RL_SIDE).filter(run),M=rlMainNow(st),t=RL_TELLS[id],told=t&&rlSideOpen(p,t)&&!(M&&M.talk===id),
+    r=_rlTouchL(id),k=Object.keys(RL_SIDE).find(k=>run(k)&&!on.includes(k))||(r.ok&&told&&!run(t)&&rlSideOpen(p,t)?t:'');
+  if(k&&st.follow!==k){st.follow=k;rlSave(ui.sId);rl3dPush()}return r};
 const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
 
 /* ---------- Bram, and the bridge to the 3D world ---------- */
@@ -79,7 +86,7 @@ RL_TOUCH.bram=(p,st)=>{if(rlCraftQ(p))rlSays(p,'bram','miller');
   rlSceneShow();return{ok:true}};
 // the cellar gives the tools, and Bram goes straight on to what they are for
 const _rlSidePayL=rlSidePay;rlSidePay=function(p,k){_rlSidePayL(p,k);if(rlSt(p).follow===k)delete rlSt(p).follow;if(k==='miller'&&rlSideOpen(p,'craft')&&!rlCraftQ(p))rlShopAsk(p)};
-const _rlDataL=rl3dData;rl3dData=function(){const d=_rlDataL(),p=P_(),N=rlNext(p);d.story.npc=d.story.npc.filter(q=>q.k!=='miller'||!!rlTut(p));if(N.go)d.story.next.go=N.go;d.story.folk=[RL_TUTP.odette,RL_BRAM,...[RL_SMOLDER,RL_DOCKS,RL_SUNSPIRE,RL_HAMLET,RL_HEARTH,RL_SCRIPT].flatMap(o=>Object.values(o)),RL_POSTS[0]];return d};
+const _rlDataL=rl3dData;rl3dData=function(){const d=_rlDataL(),p=P_(),N=rlNext(p);d.story.npc=d.story.npc.filter(q=>q.k!=='miller'||!!rlTut(p));if(N.go)d.story.next.go=N.go;if(N.look)d.story.next.look=true;d.story.folk=[RL_TUTP.odette,RL_BRAM,...[RL_SMOLDER,RL_DOCKS,RL_SUNSPIRE,RL_HAMLET,RL_HEARTH,RL_SCRIPT].flatMap(o=>Object.values(o)),RL_POSTS[0]];return d};
 const _rlBridgeL=rl3dBridge;rl3dBridge=function(){_rlBridgeL();const W=window.__rlWorld,give=W.gather,done=W.gathered;let last=null;
   W.gather=(k,n)=>{if(RL_MAT[k]&&RL_JOBOF[RL_MAT[k].t])last=RL_JOBOF[RL_MAT[k].t];return give(k,n)};
   W.gathered=id=>{const p=P_(),q=p&&rlCraftQ(p);if(q&&id&&last)q.g[last]=1;done(id);if(q&&id)rlTeachShow()}};
