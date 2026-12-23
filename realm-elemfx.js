@@ -34,7 +34,7 @@ function fxCast(u,si,st=0){const q=fxSpot(u.uid);if(!q)return;const k=fxKind(u),
   // the aura of whose turn it is makes room for it
   if(el){el.classList.add('casting');setTimeout(()=>el.classList.remove('casting'),(hold+.15)*1000/vSp())}
   fxWave(k,q,big?1.35:1.05,m,{life:.36,back:true});
-  fxAdd(hold,.2,(c,x,dt,t)=>{const g=fxBack(Math.min(1,t/.2));fx3Draw(c,'aura-'+k,t*1.25%1,q,m*.92*(.55+.45*g),{a:Math.min(1,t*7)*Math.min(1,(hold-t)/.22),tall:.6+.6*g})},big?()=>fxWave(k,q,1.5,m,{life:.45,a:.9}):null,true);
+  fxAdd(hold,.2,(c,x,dt,t)=>{const g=fxBack(Math.min(1,t/.2));fx3Draw(c,'aura-'+k,t*1.25%1,q,m*.92*(.55+.45*g),{a:Math.min(1,t*7)*Math.min(1,(hold-t)/.22),tall:.6+.6*g})},big&&!(u.art||'').startsWith('cap_')?()=>fxWave(k,q,1.5,m,{life:.45,a:.9}):null,true);
   // motes of it are drawn up along the body
   const dot={fire:'ember',volt:'volt',sound:'teal',dust:'smoke',gold:'gold',dusk:'dusk',frost:'ice',gust:'green',water:'teal'}[k],n=(big?16:9)+st*2;
   for(let i=0;i<n;i++){const w=vR(0,6.283),r=vR(.35,.75)*m,h=vR(.6,1.25)*m,s=vR(.05,.1)*m;fxAdd(vR(.4,.6),.12+i*hold*.045,(c,x)=>{const f=1-x*x,a=w+x*2.6;if(k!=='dust')c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[dot],q.x+Math.cos(a)*r*f,q.y+Math.sin(a)*r*f*FX_FLAT-h*x,s*(k==='dust'?2.2:1)*(1.4-x),{a:Math.min(1,x*6)*(1-x)})},null,Math.sin(w)<0)}}

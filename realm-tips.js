@@ -19,10 +19,11 @@ function rlTipList(p,b){
   // the spare piece that helps most
   let wear=null;for(const g of p.gear)if(!rlOwner(p,g.i))for(const id of T){const v=rlGain(p,id,g);if(v>0&&(!wear||v>wear.v))wear={g,id,v}}
   if(wear)out.push({k:'wear',ic:rlTipIcon(rlGearIcon(wear.g.s,wear.g.set)),n:`Give ${rlTipName(p,wear.id)} the ${esc(rlGearName(wear.g))}`,v:up(wear.v),act:'gear',id:wear.id,at:rlPlaceFor(p,wear.id,wear.g),g:wear.g.i});
-  const low=T.filter(id=>p.heroes[id].lv<rlMaxLv(p.heroes[id].st)).sort((x,y)=>p.heroes[x].lv-p.heroes[y].lv)[0];
-  if(p.tomes>0&&low)out.push({k:'tome',ic:rlTipIcon(RL_ICON.tomes),n:`Use a study tome on ${rlTipName(p,low)}`,v:'XP',act:'hero',id:low});
-  const star=T.find(id=>{const h=p.heroes[id],c=rlPromoCost(h.st);return h.st<6&&h.lv>=rlMaxLv(h.st)&&p.ess.any>=c.ess&&p.gold>=c.gold});
-  if(star)out.push({k:'star',ic:rlTipFace(star),n:`Promote ${rlTipName(p,star)}`,v:`${p.heroes[star].st+1}★`,act:'hero',id:star});
+  const low=T.filter(id=>p.heroes[id].lv<rlMaxLv(id)).sort((x,y)=>p.heroes[x].lv-p.heroes[y].lv)[0];
+  if(p.tomes>0&&low)out.push({k:'tome',ic:rlTipIcon(RL_ICON.tomes),n:`Use an Experience Tome on ${rlTipName(p,low)}`,v:'XP',act:'hero',id:low});
+  // a Skill Tome of the champion's own color; one of a higher color is better kept
+  const read=T.find(id=>rlSktHave(p,Math.min(5,RL_H[id].r))&&p.heroes[id].sk.some((v,i)=>v<rlSkMax(id,i)));
+  if(read)out.push({k:'skt',ic:rlTipIcon(RL_ICON['sk'+Math.min(5,RL_H[read].r)]),n:`Use a Skill Tome on ${rlTipName(p,read)}`,v:'<span class="good">+10%</span>',act:'hero',id:read});
   const weak=T.length>=4&&T.map(id=>({id,v:pow(id)})).sort((x,y)=>x.v-y.v)[0];
   if(weak&&best&&best.v>weak.v*1.1)out.push({k:'swap',ic:rlTipFace(best.id),n:`Swap ${rlTipName(p,weak.id)} for ${rlTipName(p,best.id)}`,v:up(best.v-weak.v),act:'team'});
   // the upgrade that gives the most for its gold, while it still works more often than not
@@ -34,13 +35,16 @@ function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side
   if(q.tot>=3&&q.ok/q.tot<.7)out.push({k:'math',ic:rlTipIcon('✏️'),n:'Right answers hit harder',v:`${q.ok}/${q.tot}`,pct:q.ok/q.tot});
   if(!rlTipEarly(p)&&lv<foe)out.push({k:'level',ic:rlTipIcon('⭐'),n:'Win easier fights to level up',v:`${lv}/${foe}`,pct:lv/foe});
   return out}
+// a fight that started dark or cold: that decided it more than anything else, so it stands first
+const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.']};
 // worked out once, when the fight is over: b.tips are the tips with a way to go, b.piece the piece to craft
-function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);
-  if(b.tips.length){b.tips.length=Math.min(b.tips.length,RL_TIPS-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
-  b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(1,RL_TIPS-b.tips.length))}
+function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);const H=RL_TIPHOW[b.ctx.how],max=RL_TIPS-(H?1:0);
+  if(b.tips.length){b.tips.length=Math.min(b.tips.length,max-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
+  b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(H?0:1,max-b.tips.length));
+  if(H)b.facts.unshift({k:'how',ic:rlTipIcon(H[0]),n:H[1],v:''})}
 const RL_LOSSWHY={right:()=>`Answer ${rlPlural(RL_LOSS.right,"question")} right to get XP, even when you lose.`,most:()=>'No more XP for losing here today.'};
 function rlLossHTML(p,b){b.tips=b.tips||null;if(b.ctx.friend||b.co||b.pv){b.tips=[];b.piece=null;return''}
-  rlLossTips(p,b);const why=RL_LOSSWHY[b.res&&b.res.pays],line=t=>rlLine(t.ic,t.n,t.v,{act:t.act?'rlTip':'',v:t.k,pct:t.pct}),rows=[...b.tips,...b.facts].map(line).join('');
+  rlLossTips(p,b);const why=RL_LOSSWHY[b.res&&b.res.pays],line=t=>rlLine(t.ic,t.n,t.v,{act:t.act?'rlTip':'',v:t.k,pct:t.pct}),how=b.facts.filter(f=>f.k==='how'),rows=[...how,...b.tips,...b.facts.filter(f=>f.k!=='how')].map(line).join('');
   const box=rows?`<section class="rl-tips" aria-label="How to get stronger"><h3>Get stronger</h3><div class="rl-lns">${rows}</div></section>`:'';
   const help=box+(b.tips.length?'':rlLossCraft(p,b));
   return why?`<p class="muted">${why()}${help?'':' Upgrade gear, level up your champions, and try again.'}</p>${help}`:help}

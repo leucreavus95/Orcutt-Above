@@ -390,7 +390,7 @@ function duelStart(as){
     if(duelRoom(DUEL.cid)!==DUEL.room&&!DUEL.busy&&!DUEL.out&&!DUEL.pend){duelStop();duelStart(as);return duelPing('online')}
     duelCard();if(DUEL.me)DUEL.me.update({t:dSV()}).catch(()=>{})},25000);DUEL.offs.push(()=>clearInterval(beat));
 }
-const duelRoom=cid=>typeof rlHmIsle==='function'?rlHmIsle(cid):cid;
+const duelRoom=rlHmIsle;
 /* A student can't read another class's students, so each student keeps a small card for linked classes:
      cards/{sid}: {isle, classId, owner, sid, n: their name, eq: what they wear, elo: chess rating}
    The rules check the name and the island, and show it only to classes on that island. */

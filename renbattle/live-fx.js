@@ -32,13 +32,14 @@ export function ownPiece(root,bone,name,dir,size,keep){let sk=null;root.traverse
 
 const mods={},asked={},casts=new Set();
 // get a champion's effects on the way, long before they are needed
-export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
+export const fetchFx=(name,who)=>who?fetchFx(name).then(async M=>{await M.need(who);M.last=new THREE.BufferGeometry().id;M.lastM=new THREE.Material().id}):asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,need:m.need,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
 // S.run.fly: he is something else on the way there and back (Origa's paper crane), so the cast begins before the run and ends when he is home. realm-arenafx.js tells it of both ways: leg('in' or 'back', seconds it takes), and home()
 // S.own and S.run.own: the effects take him along themselves, from the first moment or from S.out on (Garrow in his shell): start(clip) or goHome(), then clip() and put() until home()
 // F: the caster's figure (anyone may be asked for: monsters and the other champions have no effects here), k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
-export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
-  const S=M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
+// free: [module, what, its measures]: single pieces, asked for at any moment and bound to no clip (the camp captains, realm-captains.js)
+export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];if(!M)return null;
+  const S=free?{clip:'',beats:[]}:M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
   // the measures of the page: his own spot is (HOME, 0, HOMEZ)
   const s=A.side?-1:1,g=new THREE.Group(),inv=new THREE.Matrix4(),items=[],X=(x,z)=>[-s*z/M_,s*x/M_];
   g.position.y=BH.floor;g.rotation.y=s*Math.PI/2;g.scale.setScalar(M_);g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert();
@@ -46,6 +47,9 @@ export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
   // someone the skill is for: got(f): this skill gives him the effect f, at(y) is a place on him, y as on a training dummy of the pages (1.4 high), w: how much wider than one he is, me: he is the caster
   const who=Q=>{const B=BH_AZ[Q.unit.id.slice(4)],b=Q.box,h=(Q.unitH||3.9)/M_,r=(b.max.x-b.min.x+b.max.z-b.min.z)/4*h/Q.h;
     return{h,w:clamp(r,.28,.8)-.28,me:Q===F,got:f=>!!given&&given(Q.unit.id.slice(4),f),
+      // where his body, his wings and what he holds are at this moment: about n points spread over all of him
+      points(n=900){const L=[],o=[];let all=0;Q.api.root.traverseVisible(m=>{if(m.isMesh){m.updateWorldMatrix(true,false);all+=m.geometry.attributes.position.count;L.push(m)}});
+        const step=Math.max(1,Math.round(all/n));for(const m of L)for(let i=0;i<m.geometry.attributes.position.count;i+=step)o.push(m.getVertexPosition(i,V()).applyMatrix4(m.matrixWorld).applyMatrix4(inv));return o},
       // lift him off his spot, in metres of the page (nothing: down again), a jolt, and for a champion: hung up by his hips, then hurled down to lie there and get up
       lift(x,y,z,roll=0){Q.lift=x==null?null:[s*z*M_,y*M_,-s*x*M_,roll]},flinch(){const c=Q.unit.querySelector('.rl-artcv');if(c)RlFig3d.hit(c)},
       grab(){if(!Q.foe)RlFig3d.held(Q.unit.id.slice(4));else this.flinch()},
@@ -92,7 +96,7 @@ export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
         if(S.out&&!F.dead&&this.started&&(!on||api.time()>=S.out)){this.own=true;ok();fx.goHome()}
         else if(this.started&&!on||F.dead&&S.clip!=='down'){if(!(S.run&&S.run.fly)||F.dead)this.closed=1;F.gone=false;ok();over()}}
       if(fx.tick)fx.tick(dt)}};
-  if(fx.onUse)fx.onUse(S.clip);casts.add(C);return C}
+  if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=1;fx[free[1]](...free[2])}return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
 function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces

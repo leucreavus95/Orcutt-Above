@@ -14,7 +14,7 @@
    Loaded after realm-merchant.js.
    ================================================================ */
 const RL_ORDPAY=2,RL_ORDBONUS=.25,RL_ORDTIME=18e5;   // times the stand's value; the bonus, as a share of the three together
-const RL_ORDWHO=['Rowan','Sage','Robin','Quinn','Ash','Marlow','Wren','Briar','Ellis','Linden','Juniper','Reed','Hollis','Clover','Tamsin','Alder'];
+const RL_ORDWHO=['Rowan','Sage','Robin','Quinn','Ash','Marlow','Lark','Briar','Ellis','Linden','Juniper','Reed','Hollis','Clover','Tamsin','Alder'];
 // the Monday this week began on (the house stamps count by it)
 const rlOrdWeek=(d=new Date())=>{const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7);return m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate()};
 const rlOrdSlot=(t=Date.now())=>'h'+Math.floor(t/RL_ORDTIME);

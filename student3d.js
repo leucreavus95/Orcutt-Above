@@ -3,10 +3,15 @@
 // A look is {skin, hair, hairc, eyes, eyec, brows, nose, mouth, marks, beard, top:{m,c}, bottom:{m,c}, shoes:{m,c}, hat, eyewear, extra}: m is a model in models/student/, c its colours by part. The last three may be null.
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {makeFace} from './student-face.js?v=202612231121';
+import {MeshoptDecoder} from './three-meshopt.js';
+import {makeFace} from './student-face.js?v=202612231652';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
-const parse=async u=>{const b=await file(u);return new Promise((a,n)=>new GLTFLoader().parse(b.slice(0),'',a,n))};
+// the models are packed (tools/student/pack.mjs), so they need the decoder
+const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];
+const BODY='models/student-body.glb',worn=m=>m==='academy'?'models/student-academy.glb':`models/student/${m}.glb`;
+// starts every download a look needs at once, instead of the body first and the rest after it
+const ahead=l=>{for(const u of[BODY,l.hair&&worn('hair-'+l.hair),l.beard&&l.beard!=='A'&&worn('beard-'+l.beard),...SLOT.map(s=>l[s]&&worn(l[s].m))])if(u)file(u).catch(()=>{})};
 const LONG=['academy','joggers','jeans','cargos','wideleg','flares'];   // trousers that hang over the shoe: fur trim is tucked away under them
 /* Presses hair in under a hat, so no style ever pokes through it. A hat model carries fit: hair whose distance t from the plane n.p=d
    lies between lo and hi stays within the skull grown by o; outside that it is let out again by g per unit, so it bulges out below the brim.
@@ -37,9 +42,9 @@ export async function dress(body){
   let turn=0;
   // changes the look; the figure keeps its old look until every new part has arrived. pause: where nobody is looking at the figure, waits between two pieces of work
   async function set(l,pause){
-    const my=++turn,want={hair:l.hair?load('hair-'+l.hair,`models/student/hair-${l.hair}.glb`):null,beard:l.beard&&l.beard!=='A'?load('beard-'+l.beard,`models/student/beard-${l.beard}.glb`):null};
-    for(const s of SLOT){const w=l[s];want[s]=w?load(s+'-'+w.m,w.m==='academy'?'models/student-academy.glb':`models/student/${w.m}.glb`,w.m==='academy'?s:null):null}
-    const got={};for(const k in want)got[k]=await want[k];const a=got.hair&&got.hair.fit,b=got.hat&&got.hat.fit,low=a&&b&&(b.hi>1||a.band&&b.n[1]>.5?a.under:b.n[2]===1?a.short:null);if(low)got.hair=await load('hair-'+low,`models/student/hair-${low}.glb`);if(my!==turn)return false;
+    const my=++turn,want={hair:l.hair?load('hair-'+l.hair,worn('hair-'+l.hair)):null,beard:l.beard&&l.beard!=='A'?load('beard-'+l.beard,worn('beard-'+l.beard)):null};
+    for(const s of SLOT){const w=l[s];want[s]=w?load(s+'-'+w.m,worn(w.m),w.m==='academy'?s:null):null}
+    const got={};for(const k in want)got[k]=await want[k];const a=got.hair&&got.hair.fit,b=got.hat&&got.hat.fit,low=a&&b&&(b.hi>1||a.band&&b.n[1]>.5?a.under:b.n[2]===1?a.short:null);if(low)got.hair=await load('hair-'+low,worn('hair-'+low));if(my!==turn)return false;
     await face.set({eyes:l.eyes,brows:l.brows,mouth:l.mouth,nose:l.nose,iris:l.eyec,hair:l.hairc,tone:l.skin,marks:l.marks,beard:l.beard},pause);if(my!==turn)return false;
     const off=new Set();for(const k in got){if(on[k]&&on[k]!==got[k])for(const o of on[k].parts)o.visible=false;on[k]=got[k];if(!got[k])continue;
       for(const o of got[k].parts){const n=o.material.name;o.visible=!(k==='shoes'&&/fur$/.test(n)&&l.bottom&&LONG.includes(l.bottom.m));if(k==='hair'||k==='beard'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
@@ -52,7 +57,7 @@ export async function dress(body){
   return{skin,bones,face,set,reach};
 }
 export async function makeStudent(){
-  const g=await parse('models/student-body.glb'),root=new THREE.Group();root.add(g.scene);root.updateMatrixWorld(true);
+  const g=await parse(BODY),root=new THREE.Group();root.add(g.scene);root.updateMatrixWorld(true);
   const d=await dress(g.scene),mixer=new THREE.AnimationMixer(g.scene),clips=Object.fromEntries(g.animations.map(c=>[c.name,mixer.clipAction(c)]));
   return{root,mixer,clips,...d};
 }
@@ -64,11 +69,12 @@ const WHOLE=['bust','body','hat','head'];   // these views stretch upward for ta
 let studio=null,queue=Promise.resolve();
 const open=()=>studio??=(async()=>{const st=await makeStudent(),R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(400,440,false);const S=new THREE.Scene();lights(S);S.add(st.root);st.clips.idle.play();st.mixer.update(.01);return{st,R,S,cam:new THREE.OrthographicCamera(-1,1,1,-1,.1,10)}})().catch(e=>{studio=null;throw e});
 export function picture(look,view='bust'){
+  ahead(look);
   const job=queue.then(async()=>{const{st,R,S,cam}=await open();let[y,h,yaw,z=0]=VIEW[view];await st.set(look);if(WHOLE.includes(view)){const low=y-h/2,far=st.reach(),top=Math.max(y+h/2,far.top+.015);y=(low+top)/2;h=top-low;if(view==='head')h=Math.max(h,far.side*2.2)}const w=h*400/440;Object.assign(cam,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});cam.updateProjectionMatrix();const x=0;cam.position.set(x+Math.sin(yaw)*3,y+(view==='shoes'||view==='boots'?.9:.12),z+Math.cos(yaw)*3);cam.lookAt(x,y,z);R.render(S,cam);const u=R.domElement.toDataURL('image/webp',.88);await new Promise(r=>setTimeout(r));return u});
   queue=job.catch(()=>{});return job}
 /* ---------- a figure that turns by dragging, for the Locker and the shop ---------- */
 export async function stage(box,look,opt={}){
-  const st=await makeStudent();await st.set(look);const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;const S=new THREE.Scene();lights(S);S.add(st.root);
+  ahead(look);const st=await makeStudent();await st.set(look);const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;const S=new THREE.Scene();lights(S);S.add(st.root);
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(.34,.37,.045,48),new THREE.MeshStandardMaterial({color:opt.pad||'#2b2836',roughness:.8}));pad.position.y=-.0225;pad.receiveShadow=true;S.add(pad);const lip=new THREE.Mesh(new THREE.TorusGeometry(.345,.006,8,64).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:opt.ring||'#ffd60a'}));S.add(lip);
   const cam=new THREE.PerspectiveCamera(24,1,.1,20),FR={body:[.5,3],bust:[.80,1.55],head:[.88,1.0],legs:[.26,1.7],hat:[.92,1.15],extra:[.68,1.55],shoes:[.10,1.0]};let yaw=.35,drag=null,to='body',back=false,turnTo=null,cur=[...FR.body],was=performance.now(),dead=false,raf=0;
   st.clips.idle.play();const C=R.domElement;C.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab';C.setAttribute('role','img');C.setAttribute('aria-label','Your avatar. Drag to turn it.');box.append(C);

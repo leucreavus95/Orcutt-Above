@@ -49,7 +49,7 @@ const _rlEatL=rlEat;rlEat=function(p,m){const r=_rlEatL(p,m),q=rlCraftQ(p);if(r&
 const _rlBenchL=rlBench;rlBench=function(){const p=P_(),q=rlCraftQ(p),R=rlUI();
   if(!q||q.gift||rlCraftStep(p).k!=='craft'||p.bench)return _rlBenchL();
   q.gift=1;for(const t in RL_GIFT){const k=rlRegMat('g',t);p.store[k]=(p.store[k]||0)+RL_GIFT[t]}for(const k of RL_REGPART.g)p.mat[k]=(p.mat[k]||0)+RL_GIFTPART;p.gold+=RL_GIFTGOLD;rlSave(ui.sId);_rlBenchL();
-  if(R.modal&&R.modal.t==='craft'){R.modal.reg='g';R.modal.note=`Bram left you ${RL_GIFTGOLD} gold and enough materials for any one piece. Choose one and press Craft.`;render()}rlTeachShow()};
+  if(R.modal&&R.modal.t==='craft'){R.modal.reg='g';R.modal.note=`Bram left you ${RL_GIFTGOLD} gold and enough materials for any one weapon or piece of armor. Choose one and press Craft.`;render()}rlTeachShow()};
 // every button in the Realm can finish a step: putting gear on, selling it, eating
 for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModalClose','rlMenuClose']){const f=REALM_ACTIONS[k];if(f)REALM_ACTIONS[k]=function(...a){const r=f.apply(this,a),p=P_();if(p&&rlCraftQ(p)){rlTeach(p);rlTeachShow()}return r}}
 
@@ -57,9 +57,13 @@ for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModal
 // where a side quest is right now, for the marker
 const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,
   lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?null:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys,
-  words:(p,st)=>{const W=st.side.words||{},i=W.s?W.t.findIndex(v=>!v):-1;return i<0?RL_HEARTH.sanna:RL_FROZEN[i].at()},patrol:(p,st)=>(st.side.patrol||{}).s?RL_FLAG:RL_HEARTH.bruni,...RL_SIDEXY_A};   // while searching, the clue is all they get
-function rlSideNow(p,k){rlTideClues(p);const Q=RL_SIDE[k],st=rlSt(p),S1=k==='craft'&&rlCraftQ(p)?rlCraftStep(p):null;
-  return{n:Q.n,d:S1?S1.d:Q.d[Math.min((st.side[k]||{}).s?1:0,Q.d.length-1)],at:Q.at,xy:RL_SIDEXY[k]&&RL_SIDEXY[k](p,st)||undefined,go:S1?S1.go:undefined,real:k==='patrol'&&!!(st.side.patrol||{}).s,side:k}}
+  words:(p,st)=>{const W=st.side.words||{},i=W.s?W.t.findIndex(v=>!v):-1;return i<0?RL_HEARTH.sanna:RL_FROZEN[i].at()},patrol:(p,st)=>(st.side.patrol||{}).s?RL_FLAG:RL_HEARTH.bruni,
+  tune:(p,st)=>{const T=st.side.tune||{},i=T.s?T.t.findIndex(v=>!v):-1;return i<0?RL_SUNSPIRE.ilse:rlOff(RL_TUNE[i][0],RL_TUNE[i][2])},mirror:(p,st)=>{const Q=st.side.mirror||{};return Q.s&&!Q.won?rlOff(...RL_MIRROR):RL_SUNSPIRE.fenn},
+  names:(p,st)=>{const Q=st.side.names||{},i=Q.s?Q.t.findIndex(v=>!v):-1;return i<0?RL_HAMLET.nessa:Q.s<2?rlOff(...RL_GUESTBOOK):RL_HAMLET[RL_WHO[i][0]]},lamps:(p,st)=>{const L=st.side.lamps||{};return L.s?RL_POSTS[L.t>Date.now()?L.n||0:0]:RL_HAMLET.tam},...RL_SIDEXY_A};   // while searching, the clue is all they get
+// which line of the quest's text (d) counts now, where that is more than asked and not asked yet
+const rlAllIn=L=>!!L&&L.every(Boolean),RL_SIDESTEP={tune:Q=>rlAllIn(Q.t)?2:1,mirror:Q=>Q.won?2:1,names:Q=>rlAllIn(Q.t)?3:Q.s,words:Q=>rlAllIn(Q.t)?2:1,books:Q=>rlAllIn(Q.b)?2:1,page:Q=>Q.n>3?2:1};
+function rlSideNow(p,k){rlTideClues(p);const Q=RL_SIDE[k],st=rlSt(p),D=st.side[k]||{},S1=k==='craft'&&rlCraftQ(p)?rlCraftStep(p):null;
+  return{n:Q.n,d:S1?S1.d:Q.d[Math.min(D.s?RL_SIDESTEP[k]?RL_SIDESTEP[k](D):1:0,Q.d.length-1)],at:Q.at,xy:RL_SIDEXY[k]&&RL_SIDEXY[k](p,st)||undefined,go:S1?S1.go:undefined,real:k==='patrol'&&!!(st.side.patrol||{}).s,side:k}}
 const _rlNextL=rlNext;rlNext=function(p){const k=rlSt(p).follow;return k&&!rlTut(p)&&RL_SIDE[k]&&rlSideOpen(p,k)?rlSideNow(p,k):_rlNextL(p)};
 Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE[d.v])st.follow=d.v;else delete st.follow;rlSave(ui.sId);rl3dPush();if(d.v)rlMenuClose();else render()}});
 const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
