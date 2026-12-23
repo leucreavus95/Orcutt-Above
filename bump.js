@@ -47,6 +47,11 @@ for (const [name, re] of [['supply3d.html', /(src="\.\/supply3d\.js)(\?v=\d+)?/g
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Recess Rider, the same way
+for (const [name, re] of [['rider3d.html', /(src="\.\/rider3d\.js)(\?v=\d+)?/g], ['rider3d.js', /(from '\.\/(?:student3d|rumble-pose|rider-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 for (const name of ['student3d.js', 'student-face.js']) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(from '\.\/student-[a-z]+\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));

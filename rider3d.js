@@ -3,9 +3,9 @@
    Every stretch of ground is one mesh, made when it comes near. Everything that is there more than once is drawn as copies of one shape. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=1';
-import * as K from './rumble-pose.js?v=1';
-import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=1';
+import {makeStudent} from './student3d.js?v=202612230847';
+import * as K from './rumble-pose.js?v=202612230847';
+import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=202612230847';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2,PI=Math.PI;
@@ -173,11 +173,11 @@ function buildPiece(p){const g=new THREE.Group(),key=keyOf(p.zone),st=STYLE[key]
   for(const q of p.props){if(q.k==='loop'){const s=p.lines.filter(s=>s.loop===q.L);g.add(ribbon(s,.62,loopM,{z:t=>1.05-2.1*t,thick:.16,u:.5}));const c=solid,R=q.L.R,o=[];for(const[a,z]of[[.12,.8],[-.12,-.8]].concat([[.5,.55],[-.5,-.55]])){const x=q.L.x+Math.sin(a*PI)*(R+.15),y=q.L.y-Math.cos(a*PI)*(R+.15);if(Math.abs(a)===.5)o.push(bar('#e8ecf4',[q.L.x+Math.sign(a)*(R+1.6),q.L.y-R,z*1.0],[x,y,z],.09))}o.push(bar('#e8ecf4',[q.L.x+R+1.6,q.L.y-R,-1.2],[q.L.x+.5,q.L.y+R+.12,-.1],.09),bar('#e8ecf4',[q.L.x-R-1.6,q.L.y-R,1.2],[q.L.x-.5,q.L.y+R+.12,.1],.09));const m=new THREE.Mesh(join(o),c);m.castShadow=true;g.add(m)}
     else if(q.k==='boost'){const m=new THREE.Mesh(new THREE.PlaneGeometry(q.w,2.1),boostM);m.rotation.x=-PI/2;m.position.set(q.x+q.w/2,q.y+.025,0);g.add(m)}
     else if(q.k==='arch'){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),checkM);m.position.set(q.c.x,q.c.y+.03,0);m.rotation.set(-PI/2,0,PI/2);m.scale.set(2.5,.55,1);g.add(m);const b=new THREE.Group(),f=new THREE.BoxGeometry(.24,1.05,4.1),mat=q.c.fresh?zoneM[q.c.zone%4]:nextM,mm=new THREE.Mesh(f,[mat,mat,solidW,solidW,solidW,solidW]);b.position.set(q.c.x,q.c.y+4.1,0);mm.castShadow=true;b.add(mm);const face=new THREE.Mesh(new THREE.PlaneGeometry(3.5,.9),mat);face.position.set(-.0,1.15,0);face.rotation.y=-.35;const back=new THREE.Mesh(new THREE.BoxGeometry(3.7,1.06,.12),solidW);back.position.copy(face.position).add(V(.03,0,-.08));back.rotation.y=-.35;b.add(face,back);g.add(b)}
-    else if(q.k==='startsign'){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.85),startM);m.position.set(q.x+1,q.y+2.6,-2.9);const n=new THREE.Mesh(join([box('#ffffff',0,0,-.07,3.6,1.02,.1),bar('#ff5d6c',[-1.4,-2.7,-.12],[-1.4,.4,-.12],.07),bar('#ff5d6c',[1.4,-2.7,-.12],[1.4,.4,-.12],.07)]),shiny);n.position.copy(m.position);n.castShadow=true;g.add(m,n)}}
+    else if(q.k==='startsign'){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.85),startM);m.position.set(q.x+1,q.y+2.6,-2.9);const n=new THREE.Mesh(join([box('#ffffff',0,0,-.07,3.6,1.02,.1),bar('#ff5d6c',[-1.4,-2.7,-.12],[-1.4,.4,-.12],.07),bar('#ff5d6c',[1.4,-2.7,-.12],[1.4,.4,-.12],.07)]),shiny);startSign=[m,n];n.position.copy(m.position);n.castShadow=true;g.add(m,n)}}
   const legsAt=[];for(const q of p.props)if(q.k==='ramp')for(let i=0;i<4;i++){const t=(i+.6)/4,x=q.x+q.w*t,s=p.lines.find(s=>s.k==='ramp'&&s.x1<=x&&s.x2>=x);if(!s)continue;const y=mix(s.y1,s.y2,(x-s.x1)/(s.x2-s.x1))-.12,base=q.down&&q.y!==undefined?Math.min(onLand(p,x),y):onLand(p,x);if(y-base>.18&&!inPit(p,x))legsAt.push([x,y,y-base])}
   const pins=[];for(const q of p.pits)if(q.k==='pencils')for(let x=q.x+.35;x<q.x+q.w-.2;x+=.46)for(const z of[1.1,.35,-.4,-1.15])if(noise(x*9+z)>.12)pins.push([x+(noise(x*5+z)-.5)*.2,Math.min(q.y,q.y2)-5+noise(x+z*3)*.8,z+(noise(x*7+z)-.5)*.2,noise(x*3+z*7),(noise(x*2+z)-.5)*.16]);
   scene.add(g);return{g,p,decor:furnish(p),legsAt,pins}}
-const solidW=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.6}),startM=sign(512,128,'#2f6fd6','#fff','START',92);
+let startSign=[];const solidW=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.6}),startM=sign(512,128,'#2f6fd6','#fff','START',92);
 function dropPiece(v){scene.remove(v.g);v.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});views.delete(v.p)}
 
 /* ---------- far away: sky, clouds and hills ---------- */
@@ -256,9 +256,10 @@ const flung=new THREE.Group();scene.add(flung);
 function fling(G){const b=G.b;me.out={x:b.x,y:b.y+.45,vx:b.vx*.55+1.2,vy:Math.max(3.6,b.vy*.3+4),a:b.a,w:-5.5-Math.random()*3,t:0,rest:0,z:me.bz};flung.add(me.st.root);me.st.root.position.set(0,-.55*SIZE,0)}
 function comeBack(){if(!me.out)return;me.out=null;seat.add(me.st.root);me.st.root.rotation.y=PI/2}
 const BODY=[['Head',.21,[0,.13,.01]],['Spine02',.13],['Hips',.13],['LeftHand',.06],['RightHand',.06],['LeftFoot',.07],['RightFoot',.07],['LeftToeBase',.05],['RightToeBase',.05],['LeftLeg',.07],['RightLeg',.07],['LeftForeArm',.05],['RightForeArm',.05]];
-const lowest=()=>{let m=1e9;flung.updateMatrixWorld(true);for(const[n,r,o]of BODY){const b=me.st.bones[n];o?b.localToWorld(sh.fromArray(o)):b.getWorldPosition(sh);m=Math.min(m,sh.y-r)}return m};
-function flyOff(G,dt,t){const o=me.out;o.t+=dt;o.vy-=16*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.w*dt;o.z+=(.35-o.z)*dt*2;const pit=G.pieces.find(p=>p.x0<=o.x&&o.x<(p.x1??1e9)),hole=pit&&inPit(pit,o.x),y=hole?-1e9:top(G,o.x,o.y+1);
-  const P=K.build(me.P,loose(o.t));if(o.rest>0)K.blend(P,K.build(me.A,FLAT),ease(o.rest*4));K.put(P,me.st.bones);flung.position.set(o.x,o.y,o.z);flung.rotation.z=o.a;const low=lowest();if(low<y){const up=y-low;o.y+=up;flung.position.y+=up;if(o.vy<-2.5&&o.rest===0&&o.t<.8){o.vy*=-.32;o.vx*=.6;o.w*=.6;for(let i=0;i<5;i++)puff(o.x+J(1),y+.1,J(1),'#fff',.7,.4,J(2),.6,.5)}else{o.vy=Math.max(0,o.vy);o.vx*=Math.exp(-dt*5);o.rest+=dt;const flat=Math.round((o.a-PI/2)/TAU)*TAU+PI/2;o.w=0;o.a+=(flat-o.a)*(1-Math.exp(-dt*9))}}}
+// how deep the deepest part of the body is in the ground below it, slopes and steps included
+const sunk=G=>{let m=-1e9;flung.updateMatrixWorld(true);for(const[n,r,o]of BODY){const b=me.st.bones[n];o?b.localToWorld(sh.fromArray(o)):b.getWorldPosition(sh);m=Math.max(m,top(G,sh.x,sh.y+.7)-sh.y+r)}return m};
+function flyOff(G,dt,t){const o=me.out;o.t+=dt;o.vy-=16*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.w*dt;o.z+=(.35-o.z)*dt*2;const pit=G.pieces.find(p=>p.x0<=o.x&&o.x<(p.x1??1e9)),hole=pit&&inPit(pit,o.x);
+  const P=K.build(me.P,loose(o.t));if(o.rest>0)K.blend(P,K.build(me.A,FLAT),ease(o.rest*4));K.put(P,me.st.bones);flung.position.set(o.x,o.y,o.z);flung.rotation.z=o.a;const up=hole?0:sunk(G);if(up>0){const y=top(G,o.x,o.y+1);o.y+=up;flung.position.y+=up;if(o.vy<-2.5&&o.rest===0&&o.t<.8){o.vy*=-.32;o.vx*=.6;o.w*=.6;for(let i=0;i<5;i++)puff(o.x+J(1),y+.1,J(1),'#fff',.7,.4,J(2),.6,.5)}else{o.vy=Math.max(0,o.vy);o.vx*=Math.exp(-dt*5);o.rest+=dt;const flat=Math.round((o.a-PI/2)/TAU)*TAU+PI/2;o.w=0;o.a+=(flat-o.a)*(1-Math.exp(-dt*9))}}}
 // the highest thing to lie on there
 function top(G,x,from=1e9){let y=-1e9;for(const p of G.pieces){if(p.x0>x+1||(p.x1??1e9)<x-1)continue;for(const s of p.lines){if(s.off||s.loop||s.k==='wall'||Math.min(s.x1,s.x2)>x||Math.max(s.x1,s.x2)<x)continue;const q=s.x2===s.x1?Math.max(s.y1,s.y2):mix(s.y1,s.y2,(x-s.x1)/(s.x2-s.x1));if(q<from)y=Math.max(y,q)}}return y}
 
@@ -303,20 +304,21 @@ function happened(e,G){const b=G.b;switch(e.k){
 /* ---------- the first round explains itself ---------- */
 const touchy=()=>document.body.classList.contains('touch'),STEPS=[,()=>touchy()?'Hold the arrow on the right to ride':'Hold W to ride',()=>touchy()?'In the air, the left buttons tip you back and forward. Land on both wheels':'In the air, A tips you back and D tips you forward. Land on both wheels',()=>touchy()?'Trampoline! In the air, hold the first button for a backflip. Let go to land':'Trampoline! In the air, hold A for a backflip. Let go to land',()=>touchy()?'Tricks fill your turbo. Hold the lightning button':'Tricks fill your turbo. Hold Space to use it',()=>touchy()?'The square brakes. Stop, then go when the ball swings up':'S brakes. Stop, then go when the ball swings up',()=>'Great! The clock starts at the arch'];
 function lesson(G){if(!G.teach){step=0;return}const b=G.b,at=k=>G.pieces.find(p=>p.k===k),x=k=>at(k)?.x0??-1e9,lastT3=G.pieces.filter(p=>p.k==='t3').pop();
-  if(b.x>x('t5')+9&&x('t5')>-1e8)step=6;else if(b.x>x('t5')-4&&x('t5')>-1e8)step=5;else if(lastT3&&(b.x>lastT3.x0+30||G.did&&b.on[0]))step=4;else if(lastT3&&b.x>G.pieces.find(p=>p.k==='t3').x0-12)step=3;else if(b.x>13)step=2;else step=1;if(step===4)G.turbo=Math.max(G.turbo,.5)}
+  // it only goes forward, so a hop does not bring an old step back
+  let n=1;if(b.x>x('t5')+9&&x('t5')>-1e8)n=6;else if(b.x>x('t5')-4&&x('t5')>-1e8)n=5;else if(lastT3&&(b.x>lastT3.x0+30||G.did&&b.on[0]))n=4;else if(lastT3&&b.x>G.pieces.find(p=>p.k==='t3').x0-12)n=3;else if(b.x>13)n=2;step=Math.max(step,n);if(step===4)G.turbo=Math.max(G.turbo,.5)}
 function endLesson(){step=0;try{localStorage.riderTaught='1'}catch(e){}}
 
 /* ---------- the screen on top ---------- */
-const HAT='<svg viewBox="0 0 54 48" aria-hidden="true"><path d="M27 3C13 3 4 13 4 27v11c0 4 3 7 7 7h9V29h30v-4C49 12 40 3 27 3z"/><path d="M24 33h28v5H24z"/></svg>';
+const HAT='<svg viewBox="0 0 54 48" aria-hidden="true"><path fill-rule="evenodd" d="M25 3C12 3 3 13 3 26v10c0 5 3 8 8 8h29c4 0 6-2 6-6v-3H30c-3 0-5-2-5-5v-3c0-3 2-5 5-5h22l-3-6C45 8 36 3 25 3z"/></svg>';
 function say(a,b){$('banner').innerHTML='<b></b><span></span>';$('banner').firstChild.textContent=a;$('banner').lastChild.textContent=b;$('banner').classList.add('on');banner=b?1.7:1.3}
 const shown={},set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}};
 function hud(G,dt){const most=Math.max(BIKE.helmets,G.hp);set('hp',G.hp+'/'+most,()=>{$('hats').innerHTML=Array.from({length:most},(_,i)=>`<i class="${i<G.hp?'':'off'}">${HAT}</i>`).join('');$('hats').setAttribute('aria-label',G.hp+' helmets left')});
   const s=Math.ceil(G.time);set('time',G.teach?'':s,v=>{$('clock').textContent=v===''?'':Math.floor(v/60)+':'+String(v%60).padStart(2,'0');$('clock').classList.toggle('low',v!==''&&v<=5)});if(!G.teach&&G.phase==='run'&&s<=5&&s!==lastTick&&s>0)sound('tick');lastTick=s;
   set('points',G.teach?'Practice':G.score,v=>$('points').textContent=v.toLocaleString('en-US'));set('far',G.teach?'':G.far,v=>$('far').textContent=v===''?'':v+' m');set('combo',G.combo>1&&G.comboT>0?G.combo:0,v=>{$('combo').hidden=!v;$('combo').textContent='x'+v+' tricks'});
-  set('fuel',Math.round(G.turbo*100),v=>$('fuelbar').style.width=v+'%');set('burn',!!G.b.turbo,v=>$('fuel').classList.toggle('on',v));lesson(G);set('hint',step?STEPS[step]():'',v=>{$('hint').hidden=!v;$('hint').textContent=v});
+  set('fuel',Math.round(G.turbo*100),v=>$('fuelbar').style.width=v+'%');set('burn',!!G.b.turbo,v=>$('fuel').classList.toggle('on',v));lesson(G);set('hint',step?STEPS[step]():'',v=>{document.body.classList.toggle('hinted',!!v);$('hint').hidden=!v;$('hint').textContent=v});
   if(best&&!beaten&&!G.teach&&G.score>best){beaten=true;say('New best','');sound('best')}
   if(banner>0&&(banner-=dt)<=0)$('banner').classList.remove('on')}
-function finish(G){const info=`${G.far} m, ${G.flips} flip${G.flips===1?'':'s'}, reached the ${ZONES[G.zone%ZONES.length].n}`,better=G.score>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;if(!HOST&&better)try{localStorage.riderBest=G.score}catch(e){}
+function finish(G){const info=`${G.far} m, ${G.flips} flip${G.flips===1?'':'s'}, reached the ${ZONES[G.zone%ZONES.length].n.toLowerCase()}`,better=G.score>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;if(!HOST&&better)try{localStorage.riderBest=G.score}catch(e){}
   setTimeout(()=>{if(G!==mine||title)return;$('end').hidden=false;$('endwhy').textContent=G.why==='time'?'Out of time':'Out of helmets';$('endscore').textContent=G.score.toLocaleString('en-US')+' points';$('endinfo').textContent=line;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},600);
   // the page saves the score, so it hears of it soon
   if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.score,info)}catch(e){}},1900)}
@@ -371,7 +373,7 @@ function drawCourse(G,t){const x0=cam.x-34,x1=cam.x+46;
       case'arch':{const c=q.c;arches.put(c.x,c.y,0);for(let i=0;i<16;i++)flags.put(c.x,c.y+3.55,-1.9+i*.25,Math.sin(t*5+i)*.05,0,Math.sin(t*4+i)*.2,1,1,1,CANDY[i%6]);break}
       case'helmet':if(!q.got)spare.put(q.x,q.y+Math.sin(t*3)*.1,0,0,t*1.8,0,2.6);break}}}
 const spare=many(helmet().translate(-HC[0],-HC[1],-HC[2]),paint({roughness:.28,emissive:'#ff9d00',emissiveIntensity:.35}),4);
-function draw(G,dt,t){const b=G.b;drawBike(G,dt,t);
+function draw(G,dt,t){const b=G.b;drawBike(G,dt,t);for(const m of startSign)m.visible=!title;
   // the camera looks ahead, further when fast and wider when high up
   const o=me.out,fx=o?o.x:b.x,fy=o?Math.max(o.y,G.cp.y-3):b.y,ground=top(G,b.x,b.y+1),high=ground>-1e8?clamp((b.y-ground-2)/7):0,tall=clamp(1.55/camera.aspect,1,2.1),want=(title?6.6:13.2+clamp(b.vx/20)*3.6+high*3)*(title?Math.max(1,.8*tall):tall),k=camSnap?1:1-Math.exp(-dt*3.2),k2=camSnap?1:1-Math.exp(-dt*6);
   const ahead=title?.2:o?.5:(3.4+clamp(b.vx,-6,20)*.17)/(tall>1.3?1.7:1);cam.d+=(want-cam.d)*k;cam.x+=(fx+ahead-cam.x)*(camSnap?1:1-Math.exp(-dt*7));cam.y+=(clamp(fy,G.cp.y-30,fy)-cam.y)*k2;camSnap=false;shake=Math.max(0,shake-dt*1.5);const sh=CALM?0:shake*shake*.55,D=cam.d;

@@ -11,11 +11,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#57b0ee;color:#fff;fon
 .sub{font:400 18px/1 Anton,Impact,sans-serif;text-shadow:0 1px 0 rgba(16,24,52,.7),0 0 8px rgba(16,24,52,.6)}
 #clock{left:14px;top:12px}#clock.low{color:#ff6b7a}#hats{left:14px;top:58px;display:flex;gap:5px}#hats i{width:27px;height:24px;filter:drop-shadow(0 2px 0 rgba(16,24,52,.5))}#hats svg{width:100%;height:100%;fill:#ffc400}#hats .off svg{fill:rgba(16,24,52,.5)}
 #mid{left:50%;top:12px;transform:translateX(-50%);text-align:center;white-space:nowrap}#far{margin-top:6px}
-#combo{left:50%;top:70px;transform:translateX(-50%);background:#ff4d7a;border-radius:9px;padding:5px 12px;font:400 20px/1 Anton,Impact,sans-serif}
+#combo{left:50%;top:80px;transform:translateX(-50%);background:#ff4d7a;border-radius:9px;padding:5px 12px;font:400 20px/1 Anton,Impact,sans-serif}
 #fuel{left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,44vw);text-align:center}#fuel div{height:14px;border-radius:7px;background:rgba(16,24,52,.55);padding:3px}#fuel i{display:block;height:100%;width:0;border-radius:4px;background:#36d8ff}#fuel.on i{background:#fff}#fuel span{display:block;margin-bottom:5px;font-size:15px}
 #tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:0;z-index:1}.live #tools{opacity:1}
 #tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(16,24,52,.5);color:#fff;padding:9px;cursor:pointer}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
-#banner{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;padding:0 16px;z-index:1}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(28px,5.4vw,50px)/1.1 Anton,Impact,sans-serif;text-shadow:0 3px 0 rgba(16,24,52,.6),0 0 22px rgba(16,24,52,.5)}#banner span{font-size:clamp(15px,2.2vw,20px);text-shadow:0 1px 4px rgba(16,24,52,.95),0 0 10px rgba(16,24,52,.6)}
+#banner{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;padding:0 16px;z-index:1}body.hinted #banner{top:34%}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(28px,5.4vw,50px)/1.1 Anton,Impact,sans-serif;text-shadow:0 3px 0 rgba(16,24,52,.6),0 0 22px rgba(16,24,52,.5)}#banner span{font-size:clamp(15px,2.2vw,20px);text-shadow:0 1px 4px rgba(16,24,52,.95),0 0 10px rgba(16,24,52,.6)}
 #hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:max-content;max-width:min(92vw,34em);background:#fff;color:#1b2440;border-radius:12px;padding:11px 18px;text-align:center;font-size:clamp(15px,2vw,19px);text-wrap:balance;pointer-events:none;z-index:1}
 .pad{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:rgba(16,24,52,.42);display:none;place-items:center;pointer-events:none;z-index:1}.pad svg{width:36px;height:36px;fill:#fff}.pad.on{background:rgba(255,196,0,.85)}.touch.live .pad{display:grid}#back{left:14px}#front{left:98px}#stop{right:110px}#gas{right:14px;width:86px;height:86px}#boost{right:20px;bottom:calc(114px + env(safe-area-inset-bottom));width:68px;height:68px}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 30px rgba(255,50,70,.75)}#hurt.on{animation:hurt .5s}@keyframes hurt{0%{opacity:1}to{opacity:0}}
@@ -25,9 +25,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#57b0ee;color:#fff;fon
 .btn{border:0;border-radius:12px;background:#ffc400;color:#1b2440;font:400 22px/1 Anton,Impact,sans-serif;padding:14px 34px;cursor:pointer}.btn:disabled{opacity:.6;cursor:default}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
 #start{justify-content:space-between;background:linear-gradient(rgba(16,24,52,.72),rgba(16,24,52,0) 30%,rgba(16,24,52,0) 50%,rgba(16,24,52,.88) 78%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
-@media (max-width:560px){.big{font-size:29px}#hats{top:48px}#hats i{width:23px;height:20px}#combo{top:60px}#fuel{bottom:calc(196px + env(safe-area-inset-bottom))}#hint{top:92px}}
+@media (max-width:560px){.big{font-size:29px}#hats{top:48px}#hats i{width:23px;height:20px}#combo{top:70px}#fuel{bottom:calc(196px + env(safe-area-inset-bottom))}#hint{top:92px}}
 .touch #fuel{width:min(220px,30vw)}
-@media (max-height:430px){#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#hint{top:56px;font-size:14px;padding:8px 14px}.pad{width:64px;height:64px}#front{left:86px}#gas{width:74px;height:74px}#stop{right:98px}#boost{bottom:calc(100px + env(safe-area-inset-bottom));width:58px;height:58px}}
+@media (max-height:430px){#banner,body.hinted #banner{top:31%}#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#hint{top:56px;font-size:14px;padding:8px 14px}.pad{width:64px;height:64px}#front{left:86px}#gas{width:74px;height:74px}#stop{right:98px}#boost{bottom:calc(100px + env(safe-area-inset-bottom));width:58px;height:58px}}
 </style></head>
 <body>
 <div id="view"></div><div id="hurt"></div>
@@ -44,5 +44,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#57b0ee;color:#fff;fon
 <div class="how k"><span><kbd>W</kbd>or<kbd style="margin-left:4px">↑</kbd>ride</span><span><kbd>S</kbd>or<kbd style="margin-left:4px">↓</kbd>brake</span><span><kbd>A</kbd><kbd>D</kbd>or<kbd style="margin-left:4px">←</kbd><kbd>→</kbd>lean and flip</span><span><kbd>Space</kbd>turbo</span></div>
 <div class="how t"><span>Left thumb: lean and flip</span><span>Right thumb: ride, brake, turbo</span></div>
 <button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
-<script type="module" src="./rider3d.js?v=1"></script>
+<script type="module" src="./rider3d.js?v=202612230847"></script>
 </body></html>
