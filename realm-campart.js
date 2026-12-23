@@ -270,7 +270,7 @@ const YARD={
     O.bed(6.6,.9,.05,3.2,1.6,'cabbage');s.w(6.6,.9,3.3,1.7,.05);K.model('pc-flowerbed',[-7.4,0,.1],[0,.1,0],1.3);s.w(-7.4,.1,2.6,1.3,0);O.bed(1.4,-2.6,.35,3,1.5,'carrot');s.w(1.4,-2.6,3.1,1.6,.35);K.model('pc-flowerbed',[7.4,0,-4.2],[0,-.6,0],1.25);s.w(7.4,-4.2,2.5,1.2,-.6);
     // the greenhouse they fell on
     K.skip(12);K.model('camp-greenhouse',[-8,0,-4.4],[0,.7,0],1.1);s.c(-8,-4.4,1.1);
-    at();O.scarecrow(2.6,-8.2,'#5a7fa8');s.c(2.6,-8.2,.3);O.pumpkin(-2.6,1.6,.55);O.pumpkin(-3.4,2.1,.36);O.pumpkin(3.4,2.4,.75);s.c(3.4,2.4,.8);s.c(-2.8,1.8,.7)},
+    at();O.scarecrow(2.6,-8.2,'#5a7fa8');s.c(2.6,-8.2,.3);O.pumpkin(-2.6,1.6,.55);O.pumpkin(-3.4,2.1,.36);O.pumpkin(-5,1.5,.75);s.c(-5,1.5,.8);s.c(-2.8,1.8,.7)},
   g7(K,O,s,z){const{put,at,rnd}=K;at();
     O.tent(-6,6.3,.5,'#f0a088',1.7,2.4,1.7);s.c(-6,6.3,1.7);at();for(const q of[.6,3])O.target(7.5,q,-Math.PI/2);s.w(7.6,1.8,.8,4,0);
     // a ballista aimed at the gate
