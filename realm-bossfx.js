@@ -15,25 +15,22 @@ const bossHas=n=>!!(window.RlProp3&&RlProp3.has(n));
 const bossFloor=T=>{const P=T.map(q=>BH_AZ[q.uid]).filter(Boolean),X=P.map(p=>p.x),x0=Math.min(...X),x1=Math.max(...X);return{x:(x0+x1)/2,z:P.reduce((s,p)=>s+p.z,0)/P.length,x0,x1,y:BH.floor,h:BH.man}};
 const bossBody=q=>{const el=document.getElementById('rlu-'+q.uid);return el&&el.querySelector('.rlb-spr')};
 
-/* ---------- Thornback the Elder: roots tunnel to the team and burst up under everyone ---------- */
-const BARK=['#6b4524','#9a6d3a','#2a1808'];
-// a root of k (0..1) of its length: from (x, y), leaning out by `lean` and curling back in toward `turn`
-function bossRoot(c,x,y,len,w,lean,turn,k){if(k<=.03)return;const N=16,P=[];let a=-1.571+lean,px=x,py=y;for(let i=0;i<=N;i++){P.push([px,py,a]);a-=turn*(i/N)*.3;px+=Math.cos(a)*len*k/N;py+=Math.sin(a)*len*k/N}
-  const W=i=>w*.5*Math.pow(1-i/N,.75)*Math.min(1,.45+k),side=(s,g)=>P.map(([X,Y,A],i)=>[X-Math.sin(A)*W(i)*s*g,Y+Math.cos(A)*W(i)*s*g]);
-  const body=(g,col)=>{c.fillStyle=col;c.beginPath();for(const p of side(1,g))c.lineTo(...p);for(const p of side(-1,g).reverse())c.lineTo(...p);c.fill()};
-  // thorns, on both sides in turn
-  c.fillStyle=BARK[2];for(let i=3;i<N-1;i+=2){const s=i%4===1?1:-1,[X,Y,A]=P[i],r=W(i),L=w*.55*(1-i/N*.5);c.beginPath();c.moveTo(X-Math.sin(A)*r*s*.7-Math.cos(A)*r*.6,Y+Math.cos(A)*r*s*.7-Math.sin(A)*r*.6);c.lineTo(X-Math.sin(A)*(r+L)*s+Math.cos(A)*L*.4,Y+Math.cos(A)*(r+L)*s+Math.sin(A)*L*.4);c.lineTo(X-Math.sin(A)*r*s*.7+Math.cos(A)*r*.6,Y+Math.cos(A)*r*s*.7+Math.sin(A)*r*.6);c.fill()}
-  body(1.25,BARK[2]);body(1,BARK[0]);c.strokeStyle=BARK[1];c.lineCap='round';c.lineWidth=w*.13;c.beginPath();side(-1,.35).slice(0,N-3).forEach(p=>c.lineTo(...p));c.stroke()}
-async function bossRoots(u,T,g){const a=fxSpot(u.uid),m=g.m,go=.62;rlbShake(false);treCrack(a,1.7*a.m,2);
-  T.forEach((q,i)=>{const s={x:a.x+(q.x-a.x)*.12,y:a.y+.2*a.m},bow=(i%2?1:-1)*.35*m,at=z=>({x:s.x+(q.x-s.x)*z+Math.sin(z*3.14)*bow+Math.sin(z*19+i)*.05*m,y:s.y+(q.y-s.y)*z});let last=0;
-    // the split floor behind the root's nose, and the earth it throws up
-    fxAdd(2.3,0,(c,_,dt,t)=>{const U=Math.min(1,t/go);c.globalAlpha=Math.min(1,(2.3-t)*2);c.lineCap=c.lineJoin='round';for(const[w,col]of[[.17,'#2a1c10'],[.085,BARK[0]]]){c.strokeStyle=col;let p=at(0);for(let z=.025;z<=U;z+=.025){const n=at(z);c.lineWidth=w*m*(.75+.45*Math.abs(Math.sin(z*23+i)));c.beginPath();c.moveTo(p.x,p.y);c.lineTo(n.x,n.y);c.stroke();p=n}}
-      if(U<1&&t-last>.05){last=t;const p=at(U);foeDust(p,.42*m,{life:.4});foeStones(p,2,m,{size:[.05,.11],up:[.8,1.8],out:[.3,.9]})}},null,true)});
+/* ---------- Thornback the Elder: vines tunnel to the team and burst up around everyone ---------- */
+// loops of vine that break out of the floor one after the other on the way from him to one of them
+function vineRun(A,B,y,go,wob){const n=Math.max(3,Math.round(Math.hypot(B.x-A.x,B.z-A.z)/2.1)),dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,turn=Math.atan2(-dz,dx);
+  for(let i=0;i<n;i++){const z=(i+.65)/n*.93,s=Math.sin(z*3.14)*wob,x=A.x+dx*z-dz/l*s,Z=A.z+dz*z+dx/l*s,t0=go*z-.06,k=vR(2.1,2.7),r=turn+vR(-.4,.4)-.5*Math.cos(z*3.14)*wob/l*3;if(!bossHas('vinearch'))return;const o=RlProp3.add('vinearch');
+    fxAdd(1.75,0,(c,_,dt,t)=>{const u=fxBack(Math.max(0,Math.min(1,(t-t0)/.16)))*(1-foeSs(1.25,1.7,t));RlProp3.set(o,[x,y-(1-u)*k*.55+.05*Math.sin(t*13+i),Z],[0,r,0],[k,k*(.5+.5*Math.max(.01,u)),k],u>.01?1:0)},()=>RlProp3.drop(o))}}
+// the vines round one of them: they shoot up leaning outward, then close over him like a fist, squeeze, and sink away
+function vineCage(p,y,n,h,wide){for(let i=0;i<n;i++){if(!bossHas('thornvine'))return;const o=RlProp3.add('thornvine'),a=i/n*6.283+vR(.1,.5),r=vR(1.35,1.6)*wide,k=h*vR(.88,1.12),w=h*vR(.95,1.15)*wide,t0=vR(0,.09),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,face=Math.atan2(-Math.cos(a),-Math.sin(a)),tw=vR(-.35,.35);
+  fxAdd(1.75,0,(c,_,dt,t)=>{const u=fxBack(Math.max(0,Math.min(1,(t-t0)/.2))),shut=foeSs(.17+t0,.36+t0,t),down=foeSs(1.2+t0,1.65,t),q=Math.max(0,Math.sin((t-.4)*16))*Math.max(0,1-Math.abs(t-.7)/.35)*.07;
+    RlProp3.set(o,[x,y-(1-u)*k-down*k*1.05,z],[-.42+.56*shut+q-.2*down,face+tw*(1-shut)+down*.5,.03*Math.sin(t*7+i)],[w,k,w],u>.01&&down<.99?1:0)},()=>RlProp3.drop(o))}}
+async function bossRoots(u,T,g){const a=fxSpot(u.uid),m=g.m,go=.62,G=bossFloor(T),A=BH_AZ[u.uid],close=Math.max(.6,Math.min(1,T.length>1?(G.x1-G.x0)/(T.length-1)/3.7:1));rlbShake(false);treCrack(a,1.7*a.m,2);
+  T.forEach((q,i)=>{const P=BH_AZ[q.uid],wob=(i%2?1:-1)*1.1;if(!A||!P)return;vineRun(A,P,G.y,go,wob);let last=0;
+    // the earth they throw up on the way
+    fxAdd(go,0,(c,z,dt,t)=>{if(t-last<.05)return;last=t;const s=Math.sin(z*3.14)*wob,dx=P.x-A.x,dz=P.z-A.z,l=Math.hypot(dx,dz)||1,o=bhSee(A.x+dx*z-dz/l*s,A.z+dz*z+dx/l*s),p={x:o.x,y:o.y};foeDust(p,.5*m,{life:.45});foeStones(p,2,m,{size:[.05,.11],up:[.8,1.8],out:[.3,.9]})},null,true)});
   await bossWait(go*1000);rlbShake(true);
-  T.forEach((q,i)=>{treCrack(q,1.6*m,2);foeDust(q,1.1*m);foeStones(q,8,m);const R=Array.from({length:6},(_,k)=>{const w=k/6*6.283+.5;return{x:Math.cos(w)*.5,z:Math.sin(w),h:vR(1.35,1.75),w:vR(.2,.28),t:vR(0,.07)}});
-    for(const back of[true,false])fxAdd(1.75,0,(c,_,dt,t)=>{for(const r of R)if(r.z<0===back){const up=fxBack(Math.min(1,Math.max(0,(t-r.t)/.2))),k=t>1.3?Math.max(0,1-(t-1.3)/.4):up,s=r.x>=0?1:-1;bossRoot(c,q.x+r.x*m,q.y+r.z*.5*m*FX_FLAT,r.h*m,r.w*m,.28*s,.95*s+.06*Math.sin(t*9+r.w*40),k)}},null,back);
-    treLeaves({x:q.x,y:q.y-.4*m},9,m,1.2);foeLift(q,.34,.72)});
-  await bossWait(140)}
+  T.forEach(q=>{const P=BH_AZ[q.uid];treCrack(q,1.6*m,2);foeDust(q,1.1*m);foeStones(q,8,m);if(P)vineCage(P,G.y,close<.9?5:7,4.3,close);treLeaves({x:q.x,y:q.y-.4*m},9,m,1.2);foeLift(q,.3,.72);fxLater(.34,()=>{rlbShake(false);treLeaves({x:q.x,y:q.y-.7*m},6,m,.8)})});
+  await bossWait(330)}
 
 /* ---------- The Pyre Colossus: burning boulders fall from the sky ---------- */
 async function bossMeteors(u,T,g){const m=g.m,fall=.55,step=.13,top=-1.2*m,Q=T.map((q,i)=>({x:q.x,y:q.y,t:i*step,s:1.15,q}));
@@ -66,27 +63,30 @@ async function bossMaelstrom(u,T,g){const m=g.m,R=g.half+1.15*m,F=Math.min(FX_FL
     for(const back of[true,false])fxAdd(.8,0,(c,z)=>{const h=2.3*k*(z<.35?fxEase(z/.35):1-Math.pow((z-.35)/.65,2)),w=.42*k*(1-.35*z);if(h<2)return;const s=c.createLinearGradient(q.x-w,0,q.x+w,0);s.addColorStop(0,'#1379aa');s.addColorStop(.35,'#7fdcf0');s.addColorStop(.6,'#2aa3cf');s.addColorStop(1,'#0b5f8f');c.globalAlpha=(back?.95:.38)*(1-z*z);c.fillStyle=s;c.beginPath();for(let i=0;i<=10;i++){const y=i/10;c.lineTo(q.x-w*(1+.25*(1-y)*(1-y)+.1*Math.sin(y*9+z*30)),q.y-y*h)}for(let i=10;i>=0;i--){const y=i/10;c.lineTo(q.x+w*(1+.25*(1-y)*(1-y)+.1*Math.sin(y*8-z*28)),q.y-y*h)}c.fill();if(!back)for(let i=0;i<6;i++)gooDrop(c,q.x+(i-2.5)*.17*k,q.y-h-Math.abs(Math.sin(i*2+z*12))*.13*k,.3*k,1,1,['#d8f7ff','#ffffff','#6fc7e2'])},null,back)}));
   await bossWait(150)}
 
-/* ---------- The Gilded Arbiter: the verdict. A giant golden gavel comes down ---------- */
-function bossGavel(c,x,y,r,m,al=1){c.save();c.globalAlpha=al;c.translate(x,y);c.rotate(r);
-  // it lies along x with its head at 0; the head strikes with its lower face
-  const bar=(x0,y0,w,h,R,cols)=>{const s=c.createLinearGradient(x0,0,x0+w,0);cols.forEach((k,i)=>s.addColorStop(i/(cols.length-1),k));c.fillStyle=s;c.beginPath();c.roundRect(x0,y0,w,h,R);c.fill();c.lineWidth=.035*m;c.strokeStyle='#6b3d06';c.stroke()},G=['#a8690f','#ffd75e','#fff6cf','#f2b62e','#9a5c0c'];
-  const s=c.createLinearGradient(0,-.12*m,0,.12*m);s.addColorStop(0,'#fff0b0');s.addColorStop(.5,'#e0a024');s.addColorStop(1,'#8a5208');c.fillStyle=s;c.strokeStyle='#6b3d06';c.lineWidth=.035*m;c.beginPath();c.roundRect(.3*m,-.1*m,2.5*m,.2*m,.09*m);c.fill();c.stroke();
-  bar(-.42*m,-.72*m,.84*m,1.44*m,.1*m,G);bar(-.5*m,-.82*m,1*m,.26*m,.08*m,G);bar(-.5*m,.56*m,1*m,.26*m,.08*m,G);bar(-.47*m,-.1*m,.94*m,.2*m,.05*m,['#7a4a0a','#e8b03a','#ffe9a0','#c98a1c','#6b3d06']);c.restore()}
-// the gavel itself: its handle lies to the right and a little away from the viewer, and it swings down around the end of it
-function bossGavel3(T,wait,hit){const G=bossFloor(T),o=RlProp3.add('gavel'),k=Math.min(1.95,(G.x1-G.x0)*.1+.35),L=4.2*k,yaw=.5,dir=[Math.cos(yaw),-Math.sin(yaw)],foot=G.y+1.5*k;
-  const ang=t=>t<wait?.72+.2*fxEase(t/wait):t<hit?.92*(1-Math.pow((t-wait)/(hit-wait),2.4)):.1*Math.abs(Math.sin(Math.min(1,(t-hit)/.3)*3.14));
-  fxAdd(1.9,0,(c,_,dt,t)=>{const a=ang(t),i=fxEase(Math.min(1,t/.4)),e=foeSs(1.4,1.9,t);
-    // the end of the handle stays where it is, the head goes round it
-    RlProp3.set(o,[G.x+dir[0]*L*(1-Math.cos(a)),foot+L*Math.sin(a)+(1-i)*5+e*1.5,G.z+dir[1]*L*(1-Math.cos(a))],[0,yaw,-a],k*(.75+.25*i),Math.min(1,t/.25)*(1-e))},()=>RlProp3.drop(o))}
-async function bossVerdict(u,T,g){const real=bossHas('gavel'),m=g.m*1.25,R=g.half+1.1*g.m,F=Math.min(FX_FLAT,1.5*g.m/R),wait=.62,hit=.86,P={x:g.x+2.9*m,y:g.y-.86*m},soft=fxTone('#ffd35a',.7);
-  // a seal of light lies down under everyone first
-  fxAdd(2.3,0,(c,_,dt,t)=>{const h=foeSs(0,.45,t),o=1-foeSs(1.7,2.3,t),k=t>hit?1:.55;c.globalCompositeOperation='lighter';c.globalAlpha=.8*o*k;fxPic(c,FX_DOT[soft],g.x,g.y,2.2*R*h,{flat:F,a:.45*o*k});if(real)return;c.translate(g.x,g.y);c.scale(1,F);c.strokeStyle='#ffd35a';for(const[r,w]of[[1,.05],[.9,.02],[.42,.035]]){c.lineWidth=w*R*.6;c.beginPath();c.arc(0,0,R*r*h,0,6.283);c.stroke()}c.lineWidth=.02*R;for(let i=0;i<24;i++){const a=i/24*6.283+t*.25;c.beginPath();c.moveTo(Math.cos(a)*R*h*(i%2?.72:.5),Math.sin(a)*R*h*(i%2?.72:.5));c.lineTo(Math.cos(a)*R*h*.86,Math.sin(a)*R*h*.86);c.stroke()}},null,true);
-  // it is raised, hangs for a moment, and falls; then it bounces once and fades
-  const ang=t=>t<wait?0.78+.16*fxEase(t/wait):t<hit?.94*(1-Math.pow((t-wait)/(hit-wait),2.4)):.16*Math.abs(Math.sin(Math.min(1,(t-hit)/.3)*3.14));
-  if(real)bossGavel3(T,wait,hit);else fxAdd(1.75,0,(c,_,dt,t)=>{const o=Math.min(1,t/.25)*(1-foeSs(1.35,1.75,t)),at=z=>{const r=ang(z);return[P.x-Math.cos(r)*2.9*m,P.y-Math.sin(r)*2.9*m,r]};if(t>wait&&t<hit+.05)for(let i=4;i>0;i--){const q=at(Math.max(wait,t-i*.022));bossGavel(c,...q,m,.13)}const q=at(t);c.save();c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[soft],q[0],q[1],3*m,{a:.4*o});c.restore();bossGavel(c,...q,m,o)});
-  await bossWait(hit*1000);rlbShake(true);fxGlow('gold',{x:g.x,y:g.y},4*m,.35);fxFlat('crack-cold',g,1.5*m,2.8*m,{life:1.6,grow:.08,fade:.6});fxSparks('gold',{x:g.x,y:g.y-.1*m},34,m,{speed:4,life:.8,g:2});for(let i=0;i<3;i++)fxRing(g,(R/g.m)*(1.25-.2*i),.6,i?'#ffe9a8':'#ffffff',g.m,i*.07);
-  // the light runs out from the blow and stands up under each of them
-  const W=T.map(q=>Math.abs(q.x-g.x)/(R*4));T.forEach((q,i)=>fxLater(W[i],()=>{FOE_CATA.light(q);RlFig3d.knock(q.uid)}));await bossWait(150)}
+/* ---------- The Gilded Arbiter: the verdict. The dark gathers, a giant scythe stands up in it, and one swing goes through everyone ---------- */
+// the light goes out for a while: over the arena behind the fighters, and a little over everything
+function bossGloom(dur,most=.85){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return;const n=document.createElement('div');n.className='rlb-night';fxFloor();bg.after(n);setTimeout(()=>n.remove(),(dur+1.2)*1000/vSp());
+  fxAdd(dur+.6,0,(c,_,dt,t)=>{const k=foeSs(0,.4,t)*(1-foeSs(dur,dur+.55,t));n.style.opacity=k*most;c.globalAlpha=k*.3;c.fillStyle='#05040a';c.fillRect(0,0,VFX.W,VFX.H)},()=>n.remove())}
+const COLD='#bcd8ff',bossSmoke=(p,s,o)=>foePuff(p,s,{col:'#120d1c',pale:.05,add:false,a:.85,life:vR(.6,1.1),...o});
+// where the scythe is at t: its grip, its angle (0 upright, 1.57 lying to the left, 3.14 head down) and its size
+function bossScythe(G,wait,end){const span=G.x1-G.x0,z0=G.z-4.2,side=span/2+1.2;return t=>{const s=t<wait?0:Math.min(1,(t-wait)/(end-wait)),up=fxEase(Math.min(1,t/.42)),cock=foeSs(.2,wait,t)*(1-foeSs(wait,wait+.09,t)),e=Math.pow(s,1.35),r=-.38*cock+5.4*e,k=1.2+.45*Math.min(1,e*2.6),
+    low=foeSs(1.2,2.1,r),cross=Math.max(-1,Math.min(1,(r-3.14)/1.05));return{r,k,at:[G.x+low*side*cross*.62-.6*cock,G.y+5.6+1.5*Math.min(1,e*2.6)-(1-up)*5.5,z0+(G.z+1.1-z0)*foeSs(.3,2,r)],turn:.3*(1-low)+.12,a:Math.min(1,t/.3)}}}
+async function bossVerdict(u,T,g){const m=g.m,G=bossFloor(T),wait=.8,end=1.38,A=fxSpot(u.uid),S=[...T].sort((a,b)=>a.x-b.x),way=bossScythe(G,wait,end);bossGloom(1.75);
+  // when its head is over a place on the floor
+  const when=x=>{let t=wait+.2;for(;t<end;t+=.01){const w=way(t);if(w.r>2&&w.at[0]-Math.sin(w.r)*3.4*w.k>=x)break}return t-wait};
+  // black smoke wells up where it rises, and creeps over the floor to the team
+  const o0=bhSee(G.x,G.z-4.2);for(let i=0;i<26;i++)fxLater(vR(0,.7),()=>bossSmoke({x:o0.x+vR(-1.5,1.5)*m,y:o0.y-vR(-.1,.5)*m},vR(.7,1.35)*m,{vx:vR(-.5,.5)*m,vy:-vR(.2,1)*m}));
+  for(let i=0;i<22;i++)fxLater(.15+vR(0,.7),()=>bossSmoke({x:g.x+vR(-1,1)*(g.half+.8*m),y:g.y+vR(-.1,.25)*m},vR(.6,1.1)*m,{vx:vR(-.7,.7)*m,vy:-vR(0,.25)*m,a:.6}));
+  if(A)fxLater(.1,()=>fxGlow(fxTone(COLD,.7),{x:A.x,y:A.y-.9*A.m},1.7*A.m,.7));
+  // the scythe, and what the eye still sees of it a moment later
+  if(bossHas('scythe'))for(const[late,al]of[[0,1],[.018,.34],[.036,.24],[.054,.16],[.072,.1]]){if(!bossHas('scythe'))break;const o=RlProp3.add('scythe');if(late)o.traverse(q=>{q.castShadow=false});
+    fxAdd(end+.3,0,(c,_,dt,t)=>{const w=way(Math.max(0,t-late)),off=late&&t<wait?0:1-foeSs(end-.06,end+.26,t);RlProp3.set(o,w.at,[0,w.turn,w.r],w.k,al*w.a*off)},()=>RlProp3.drop(o))}
+  // a cold gleam runs along the edge before it falls
+  await bossWait(wait*1000);rlbShake(false);
+  // it goes through them from left to right
+  S.forEach(q=>fxLater(BH_AZ[q.uid]?when(BH_AZ[q.uid].x):.45,()=>{const k=q.m,p={x:q.x,y:q.y-.65*k};RlFig3d.knock(q.uid);rlbShake(true);fxGlow(fxTone(COLD,.8),p,2.1*k,.28);foeClaws(p,2*k,{n:1,turn:-.12,col:COLD,life:.5});fxSparks(fxTone(COLD,.8),p,16,k,{speed:4.5,life:.6,size:.08,g:2});treCrack(q,1.5*k,1.6);
+    for(let j=0;j<8;j++)bossSmoke({x:q.x+vR(-.35,.35)*k,y:q.y-vR(0,1.1)*k},vR(.6,1.1)*k,{vx:vR(.1,1.6)*k,vy:-vR(.3,1.3)*k})}));
+  await bossWait((when(G.x1)+.08)*1000)}
 
 /* ---------- The Eraser Wraith: a huge eraser rubs the team out ---------- */
 function bossEraser(c,x,y,r,m){c.save();c.translate(x,y);c.rotate(r);const L=1.15*m,h=.62*m,k=.3*m,face=(P,col)=>{c.fillStyle=col;c.beginPath();P.forEach(p=>c.lineTo(...p));c.closePath();c.fill();c.lineWidth=.04*m;c.lineJoin='round';c.strokeStyle='#1d0f33';c.stroke()};
@@ -137,27 +137,13 @@ async function bossJaw(u,T,g){const real=bossHas('icefang'),m=g.m,R=g.half+.95*m
   await bossWait(shut*1000);rlbShake(true);const bits=(k,s)=>real?0:T.forEach(q=>{for(let i=0;i<k;i++){const a=vR(0,6.283),v=vR(.8,2.4)*m;let x=q.x+vR(-.4,.4)*m,y=q.y-vR(.3,1)*m,vx=Math.cos(a)*v,vy=-vR(.6,2.6)*m;const f=vR(.08,.2)*m*s,r=vR(0,6);fxAdd(vR(.6,.95),0,(c,z,dt)=>{vy+=8*m*dt;x+=vx*dt;y+=vy*dt;if(y>q.y+.2*m){y=q.y+.2*m;vx*=.8;vy=0}c.globalAlpha=1-z*z;c.translate(x,y);c.rotate(r+z*4);c.fillStyle='#a8e0f8';c.strokeStyle='#2f86c4';c.lineWidth=1;c.beginPath();c.moveTo(0,-f);c.lineTo(f*.5,0);c.lineTo(0,f*.8);c.lineTo(-f*.45,.1*f);c.closePath();c.fill();c.stroke()})}});
   bits(6,.8);T.forEach(q=>RlFig3d.knock(q.uid));fxRing(g,R/m,.5,'#cfeeff',m);fxLater(hold-shut,()=>{bits(9,1.15);rlbShake(false);for(let i=0;i<8;i++)foePuff({x:g.x+vR(-1,1)*R,y:g.y-vR(0,1.2)*m},vR(.7,1.2)*m,{life:.6,col:'#e6f8ff',pale:.7,add:false,a:.55})});await bossWait(120)}
 
-/* ---------- The Blank: an enormous empty page drops over everyone, and rips ---------- */
-async function bossPage(u,T,g){const m=g.m,x0=g.x0-.95*m,x1=g.x1+.95*m,W=x1-x0,land=.72,rip=1.45,end=2.25,N=48,foot=g.y+.32*m;
-  // it stands over them like a wall of paper: its top edge is nearly level (peaks over each head would look like hoods)
-  const lump=x=>(1.42+.05*Math.sin((x-g.x)/m*2.1)+.03*Math.sin((x-g.x)/m*5.3))*m,tear=Array.from({length:15},(_,i)=>(i%2?1:-1)*vR(.05,.13)*m),L=Array.from({length:7},(_,i)=>({y:i/7,w:vR(.55,.95),s:Array.from({length:40},()=>vR(.14,.42))}));
+/* ---------- The Blank: an enormous written page drops over everyone, its words fade, and it rips ---------- */
+async function bossPage(u,T,g){const m=g.m,G=bossFloor(T),land=.72,rip=1.45,end=2.35,W=g.x1-g.x0+1.9*m,foot=g.y+.32*m,A=T.map(q=>BH_AZ[q.uid]).filter(Boolean);
   papFlutter({x:g.x,y:g.y-2.4*m},14,m,{out:3,up:.6,floor:foot});
-  fxAdd(land,0,(c,z)=>{c.globalAlpha=.4*z;c.fillStyle='#1c1226';c.beginPath();c.ellipse(g.x,g.y,W*.5*(.6+.4*z),.5*m,0,0,6.283);c.fill()},null,true);
-  const sheet=(c,t,part)=>{const z=Math.min(1,t/land),fall=1-Math.pow(z,1.8),drape=foeSs(land-.12,land+.12,t),op=part?Math.min(1,(t-rip)/.6):0,hang=2.5*m,mid=g.x;c.save();c.globalAlpha=op?1-op*op:1;
-    if(part){c.translate(mid+part*op*(W*.32+.4*m),foot);c.rotate(part*op*.55);c.translate(-mid,-foot+op*.25*m)}
-    const lift=fall*(g.y+1.5*m),bot=x=>foot-lift+Math.sin(x/W*9+t*11)*.13*m*(1-drape)+Math.sin(x/m*5)*.035*m*drape,top=x=>bot(x)-((1-drape)*1.3*m+drape*(lump(x)+.32*m));
-    c.beginPath();const a=part<0||!part?x0:mid,b=part<0?mid:x1,cut=()=>{for(let i=0;i<tear.length;i++){const y=i/(tear.length-1),k=part<0?y:1-y;c.lineTo(mid+tear[part<0?i:tear.length-1-i],top(mid)+(bot(mid)-top(mid))*k)}};
-    for(let i=0;i<=N;i++){const x=a+(b-a)*i/N;c.lineTo(x,top(x))}if(part<0)cut();for(let i=N;i>=0;i--){const x=a+(b-a)*i/N;c.lineTo(x,bot(x))}if(part>0)cut();c.closePath();
-    const s=c.createLinearGradient(0,foot-1.8*m-lift,0,foot-lift);s.addColorStop(0,'#fffaf0');s.addColorStop(.55,'#f4ead2');s.addColorStop(1,'#cdbb98');c.fillStyle=s;c.fill();c.lineWidth=.04*m;c.lineJoin='round';c.strokeStyle='#6a5638';c.stroke();c.clip();
-    // ruled like a school notebook, with its red margin
-    const lh=1.55*m,yy=y=>foot-lift-lh*(1-y);c.globalAlpha=.5;c.strokeStyle='#8fb4d8';c.lineWidth=.022*m;for(let i=1;i<9;i++){c.beginPath();for(let x=x0;x<=x1;x+=.2*m)c.lineTo(x,yy(i/9)+.03*m*Math.sin((x-g.x)/m*2.1)*drape);c.stroke()}
-    c.strokeStyle='#d8707c';c.lineWidth=.03*m;c.beginPath();c.moveTo(x0+.42*m,yy(-.3));c.lineTo(x0+.42*m,yy(1.3));c.stroke();
-    // soft folds
-    if(drape>0)for(let i=0;i<6;i++){const x=x0+W*(i+.6)/6;c.globalAlpha=.16*drape;c.strokeStyle=i%2?'#8a744e':'#ffffff';c.lineWidth=.16*m;c.beginPath();c.moveTo(x-.1*m,yy(-.1));c.quadraticCurveTo(x+.12*m,yy(.5),x-.04*m,yy(1.1));c.stroke()}
-    // the writing on it fades until nothing is left
-    const ink=1-foeSs(land*.6,rip-.25,t);if(ink>0){c.fillStyle='#3a2470';for(const l of L){c.globalAlpha=.75*Math.max(0,Math.min(1,ink*2-l.y));const y=yy((Math.round(l.y*7)+1.7)/9)+.03*m;let x=x0+.55*m;for(const w of l.s){if(x+w*m>x0+W*l.w)break;c.fillRect(x,y,w*m,.055*m);x+=(w+.1)*m}}}c.restore()};
-  fxAdd(end,0,(c,_,dt,t)=>{if(t<rip)sheet(c,t,0);else{sheet(c,t,-1);sheet(c,t,1)}});
+  // the sheet is a real one, in the arena (realm-props3d.js)
+  const S=window.RlProp3&&RlProp3.sheet&&A.length?RlProp3.sheet({x0:G.x0-2.9,x1:G.x1+2.9,y:G.y,z:G.z,people:A.map(p=>({x:p.x,z:p.z,r:1.85,h:G.h*1.12})),high:9.5}):null;let torn=false;
+  if(S)fxAdd(end,0,(c,_,dt,t)=>{if(t>=rip&&!torn){torn=true;S.rip()}S.move(dt,1-foeSs(land+.05,rip-.12,t),1-foeSs(rip+.45,end-.03,t))},()=>RlProp3.drop(S.o));
   await bossWait(land*1000);rlbShake(false);for(const s of[-1,1])foeDust({x:g.x+s*W*.45,y:foot},.9*m);await bossWait((rip-land)*1000);rlbShake(true);papFlutter({x:g.x,y:g.y-.8*m},16,m,{out:2.6,up:2.2,floor:foot});
-  T.forEach((q,i)=>{const k=q.m;nyxCut(q.x,q.y-.65*k,1.5*k,{flip:i%2>0});fxRing(q,1.8,.55,'#b98aff',k);papFlutter({x:q.x,y:q.y-.8*k},4,k,{floor:foot});RlFig3d.knock(q.uid)});await bossWait(140)}
+  T.forEach((q,i)=>{const k=q.m;nyxCut(q.x,q.y-.65*k,1.5*k,{flip:i%2>0});papFlutter({x:q.x,y:q.y-.8*k},4,k,{floor:foot});RlFig3d.knock(q.uid)});await bossWait(140)}
 
 const BOSS_CATA={'Thornback the Elder':bossRoots,'The Pyre Colossus':bossMeteors,'The Leviathan':bossMaelstrom,'The Gilded Arbiter':bossVerdict,'The Eraser Wraith':bossErase,'Frostfang the Snowbound':bossJaw,'The Blank':bossPage};

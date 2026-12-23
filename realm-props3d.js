@@ -1,5 +1,5 @@
 /* Things in the 3D arena that are not fighters: the Leviathan's harbor bells, and what the bosses' Cataclysms bring down on the team
-   (RlProp3 at the end: gavel, fangs of ice, eraser; realm-bossfx.js moves them).
+   (RlProp3 at the end: scythe, vines, fangs of ice, eraser, and the Blank's page; realm-bossfx.js moves them).
    A box of the battle screen asks for one with data-prop="<name>". It stands on that box's place on the floor, in the same picture as the
    fighters, so they pass in front of it and behind it like behind any real thing, and it gets the light and the shadows of the arena.
    data-up="0": under the floor. data-ring="1": the bell swings and shines. Until a model is there, the painted picture of the box shows. */
@@ -34,14 +34,52 @@ export function place(scene,dt,floor){stage=scene;early();for(const o of[...loos
     it.glow+=((ring?1:0)-it.glow)*(1-Math.exp(-dt*5));for(const m of it.mats)m.emissiveIntensity=.62*it.glow*(.85+.15*Math.sin(it.t*6.2))}}
 
 /* ---------- things a boss's move brings with it ---------- */
-const MOVES={'The Gilded Arbiter':'gavel','The Eraser Wraith':'eraser','Frostfang the Snowbound':'icefang'},got={},loose=new Set();
+const MOVES={'Thornback the Elder':['thornvine','vinearch'],'The Gilded Arbiter':['scythe'],'The Eraser Wraith':['eraser'],'Frostfang the Snowbound':['icefang']},got={},loose=new Set();
 let stage=null,known=null;
 // a boss who needs one is in this battle: fetch it before his turn
-function early(){const b=typeof rlUI==='function'&&rlUI().b,B=b&&b.B;if(!B||B===known)return;known=B;for(const u of[...B.side[1],...(B.waves||[]).flat()]){const n=MOVES[u.name];if(n&&!got[n])load(n).then(f=>{if(f)got[n]=f.s})}}
+function early(){const b=typeof rlUI==='function'&&rlUI().b,B=b&&b.B;if(!B||B===known)return;known=B;for(const u of[...B.side[1],...(B.waves||[]).flat()])for(const n of MOVES[u.name]||[])if(!got[n])load(n).then(f=>{if(f)got[n]=f.s})}
 export const RlProp3=window.RlProp3={
   // can it be shown now? If not, the move draws a simple picture of it instead
   has:n=>!!(stage&&got[n]),
   add(n){const o=clone(got[n]);o.userData.mats=[];o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();o.userData.mats.push(m.material);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=6});o.rotation.order='YXZ';o.userData.seen=performance.now();o.visible=false;loose.add(o);stage.add(o);return o},
   // at: place, turn: [x, y, z] in radians, size: a number or [x, y, z], a: opacity
   set(o,at,turn,size,a=1){o.visible=a>.01;o.userData.seen=performance.now();o.position.set(...at);o.rotation.set(...turn);if(Array.isArray(size))o.scale.set(...size);else o.scale.setScalar(size);for(const m of o.userData.mats){if(m.transparent!==a<.99){m.transparent=a<.99;m.needsUpdate=true}m.opacity=a}},
-  drop(o){loose.delete(o);if(o.parent)o.parent.remove(o);for(const m of o.userData.mats)m.dispose()}};
+  drop(o){loose.delete(o);if(o.parent)o.parent.remove(o);for(const m of o.userData.mats)m.dispose();if(o.userData.geo)o.userData.geo.dispose()},
+  sheet:(...a)=>stage&&sheet(...a)};
+
+/* the Blank's page: a sheet of paper that really falls. Its points are held together by threads, it lies down over whoever stands
+   under it (people: x, z, r and h, how wide and how high they are), and when it is ripped its two halves fly apart along the middle. */
+let paper=null;
+function paperPics(){if(paper)return paper;const W=2048,H=1024,C=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},rnd=(a,b)=>a+Math.random()*(b-a),tex=(c,color)=>{const t=new THREE.CanvasTexture(c);if(color)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+  const a=C(),c=a.getContext('2d'),b=C(),d=b.getContext('2d'),i=C(),n=i.getContext('2d');c.fillStyle='#efe4c8';c.fillRect(0,0,W,H);
+  // old paper: stains, a darker rim, fibers
+  for(let k=0;k<90;k++){const x=rnd(0,W),y=rnd(0,H),r=rnd(60,330),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,k%2?'rgba(255,250,232,.2)':'rgba(176,140,84,.1)');g.addColorStop(1,'rgba(200,170,110,0)');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+  for(const[x0,y0,x1,y1]of[[0,0,110,0],[W,0,W-110,0],[0,0,0,90],[0,H,0,H-90]]){const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'rgba(120,80,34,.5)');g.addColorStop(.35,'rgba(150,108,56,.18)');g.addColorStop(1,'rgba(150,108,56,0)');c.fillStyle=g;c.fillRect(0,0,W,H)}
+  for(let k=0;k<2600;k++){const x=rnd(0,W),y=rnd(0,H),r=rnd(0,6.3),l=rnd(5,20);c.strokeStyle=k%3?'rgba(120,92,50,.13)':'rgba(255,255,255,.22)';c.lineWidth=rnd(.6,1.5);c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(r)*l,y+Math.sin(r)*l);c.stroke()}
+  c.lineWidth=3;for(let y=150;y<H-40;y+=82){c.strokeStyle='rgba(74,118,170,.42)';c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}c.strokeStyle='rgba(190,60,72,.5)';c.lineWidth=5;c.beginPath();c.moveTo(190,0);c.lineTo(190,H);c.stroke();
+  // creases, as heights
+  d.fillStyle='#808080';d.fillRect(0,0,W,H);for(let k=0;k<70;k++){let x=rnd(0,W),y=rnd(0,H),r=rnd(0,6.3);for(let j=0;j<9;j++){const X=x+Math.cos(r)*70,Y=y+Math.sin(r)*70,w=rnd(10,30),nx=-Math.sin(r)*w,ny=Math.cos(r)*w,g=d.createLinearGradient(x-nx,y-ny,x+nx,y+ny);g.addColorStop(0,'rgba(128,128,128,0)');g.addColorStop(.48,'rgba(215,215,215,.5)');g.addColorStop(.54,'rgba(40,40,40,.5)');g.addColorStop(1,'rgba(128,128,128,0)');d.fillStyle=g;d.beginPath();d.moveTo(x-nx,y-ny);d.lineTo(X-nx,Y-ny);d.lineTo(X+nx,Y+ny);d.lineTo(x+nx,y+ny);d.fill();x=X;y=Y;r+=rnd(-.5,.5)}}
+  // a page of handwriting, in no language: joined loops, one word after the other
+  n.lineCap=n.lineJoin='round';n.strokeStyle='#2b1d57';for(let y=150,q=0;y<H-60;y+=82,q++){let x=230+(q%4===0?90:0);const end=W-rnd(80,q%4===3?1100:240);while(x<end){const L=rnd(2,8)|0;n.beginPath();n.moveTo(x,y-6);for(let j=0;j<L*2;j++){const up=j%2===0,h=up?(Math.random()<.22?rnd(46,58):rnd(22,30)):rnd(-3,4)-(Math.random()<.1?20:0),w=rnd(11,17);n.lineWidth=rnd(4.2,6);n.bezierCurveTo(x+w*.9,y-(up?4:h+18),x+w*(up?1.5:-.1),y-(up?h:26),x+w,y-(up?h:h+2));x+=w}n.stroke();x+=rnd(26,40)}}
+  return paper={map:tex(a,1),bump:tex(b),ink:tex(i,1)}}
+// x0, x1: the edges of the team, z: its place, y: the floor, high: how far up it starts
+function sheet({x0,x1,y,z,people,high=9}){const P=paperPics(),half=30,N=half*2+2,M=27,w=x1-x0,dep=8.6,n=N*M,p=new Float32Array(n*3),old=new Float32Array(n*3),uv=new Float32Array(n*2),I=[],at=(i,j)=>j*N+i;
+  // the middle is there twice: one ragged edge for each half
+  const col=i=>(i>half?i-1:i)/(half*2),rag=Array.from({length:M},(_,j)=>(j%2?1:-1)*(.1+.24*Math.random()));
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const k=at(i,j),u=col(i),v=j/(M-1),X=u*w+(i===half||i===half+1?rag[j]:0);p[k*3]=x0+X;p[k*3+2]=z-dep*.53+dep*v;p[k*3+1]=y+high+.45*Math.sin(u*9+v*3)+1.6*(1-v);uv[k*2]=X/w;uv[k*2+1]=1-v;if(i<N-1&&i!==half&&j<M-1)I.push(k,k+N,k+1,k+1,k+N,k+N+1)}
+  old.set(p);const geo=new THREE.BufferGeometry(),pos=new THREE.BufferAttribute(p,3).setUsage(THREE.DynamicDrawUsage);geo.setAttribute('position',pos);geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(I);
+  // threads: to the neighbors, across, and to the one after next, which keeps paper stiff
+  const T=[],R=[],seam=[],thread=(a,b,s)=>{T.push(a,b,s);R.push(Math.hypot(p[a*3]-p[b*3],0,p[a*3+2]-p[b*3+2]))};
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=at(i,j),same=(q)=>q<N&&(i<=half)===(q<=half);if(same(i+1))thread(a,at(i+1,j),1);if(j<M-1)thread(a,at(i,j+1),1);if(j<M-1&&same(i+1)){thread(a,at(i+1,j+1),.6);thread(at(i+1,j),at(i,j+1),.6)}if(same(i+3))thread(a,at(i+3,j),.3);if(j<M-3)thread(a,at(i,j+3),.3);if(i===half)seam.push(a,at(i+1,j))}
+  const g=new THREE.Group(),lay=(m,o)=>{const x=new THREE.Mesh(geo,m);x.frustumCulled=false;x.renderOrder=o;g.add(x);return x},page=new THREE.MeshStandardMaterial({map:P.map,bumpMap:P.bump,bumpScale:5,roughness:.92,side:THREE.DoubleSide,transparent:true}),ink=new THREE.MeshStandardMaterial({map:P.ink,transparent:true,depthWrite:false,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+  const body=lay(page,7);body.castShadow=body.receiveShadow=true;lay(ink,8);g.userData={mats:[page,ink],geo,seen:performance.now()};loose.add(g);stage.add(g);
+  let ripped=false,left=0;const H=1/90,mid=(x0+x1)/2;
+  const step=()=>{for(let k=0;k<n;k++){const a=k*3,drag=ripped?.975:.988;for(let c=0;c<3;c++){const v=(p[a+c]-old[a+c])*drag;old[a+c]=p[a+c];p[a+c]+=v}p[a+1]-=(ripped?9:38)*H*H}
+    for(let r=0;r<7;r++){for(let q=0,e=0;q<T.length;q+=3,e++){const a=T[q]*3,b=T[q+1]*3,dx=p[b]-p[a],dy=p[b+1]-p[a+1],dz=p[b+2]-p[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,f=(l-R[e])/l*.5*T[q+2];if(T[q+2]<.5&&l>R[e])continue;p[a]+=dx*f;p[a+1]+=dy*f;p[a+2]+=dz*f;p[b]-=dx*f;p[b+1]-=dy*f;p[b+2]-=dz*f}
+      if(!ripped)for(let q=0;q<seam.length;q+=2){const a=seam[q]*3,b=seam[q+1]*3;for(let c=0;c<3;c++)p[a+c]=p[b+c]=(p[a+c]+p[b+c])/2}}
+    for(let k=0;k<n;k++){const a=k*3;if(!ripped)for(const o of people){const dx=p[a]-o.x,dz=p[a+2]-o.z,top=y+o.h-o.r,cy=Math.min(p[a+1],top),dy=p[a+1]-cy,l=Math.hypot(dx,dy,dz);if(l<o.r&&l>1e-5){const f=o.r/l;p[a]=o.x+dx*f;p[a+1]=cy+dy*f;p[a+2]=o.z+dz*f;old[a]+=(p[a]-old[a])*.5;old[a+2]+=(p[a+2]-old[a+2])*.5}}
+      if(p[a+1]<y+.06){p[a+1]=y+.06;old[a]+=(p[a]-old[a])*.6;old[a+2]+=(p[a+2]-old[a+2])*.6}}};
+  return{o:g,
+    // dt: seconds since the last picture; words: how much of the writing is left; a: opacity
+    move(dt,words,a){g.userData.seen=performance.now();left=Math.min(left+dt,.07);while(left>=H){step();left-=H}pos.needsUpdate=true;geo.computeVertexNormals();page.opacity=a;ink.opacity=words*a;g.visible=a>.01},
+    rip(){ripped=true;for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=at(i,j)*3,s=i<=half?-1:1,near=1-Math.abs(p[a]-mid)/(w/2),v=j/(M-1);old[a]=p[a]-s*(7+9*near)*H;old[a+1]=p[a+1]-(5+17*near+3*Math.sin(v*5+i*.3))*H;old[a+2]=p[a+2]-(2*(v-.4)+1.5*Math.sin(i*.4))*H}}}}
