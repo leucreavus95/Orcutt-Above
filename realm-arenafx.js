@@ -93,9 +93,9 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 // live: a skill with its own 3D effects (fxLive): he runs on into the blow without slowing down, and goes home when his move is over
 async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null,live=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
   const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
-  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);const R=bhRun(u,p,from,run,face,!!live);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
-  await rlbDelay((R.time-Math.min(.1,early))*1000);let L=null;if(live){A.want=face;L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
-  const home=async()=>{await(L?Promise.race([L.end,rlbDelay(4000)]):rlbDelay(after*1000));if(!F.down(uid)){const b=bhRun(u,to,p);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
+  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);let L=live&&live.run.fly?live.start(true):null;const fly=!!L,R=bhRun(u,p,from,run,face,!!live);if(fly)L.leg('in',R.time);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
+  const home=async()=>{await(L?Promise.race([L.end,rlbDelay(4000)]):rlbDelay(after*1000));if(!F.down(uid)){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
@@ -103,11 +103,11 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
 /* ---------- skills whose effects are real 3D things (renbattle/live-fx.js and renbattle/fx/) ----------
    old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
 const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
-  const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));
+  const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));const given=(t,f)=>after.some(x=>x.k==='fx'&&x.f===f&&x.u===t);
   if(S.at&&!foes.length)return old(u,e,st,after);
   if(S.team)team.push(...rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>x.uid));
-  if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,live:{run:S.run,start:()=>F.live(uid,k,foes,team)}});if(!R)return false;R.home();return true}
-  const L=F.live(uid,k,foes,team);if(!L)return old(u,e,st,after);rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
+  if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,live:{run:S.run,start:wait=>F.live(uid,k,foes,team,given,wait)}});if(!R)return false;R.home();return true}
+  const L=F.live(uid,k,foes,team,given);if(!L)return old(u,e,st,after);rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
 const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 
 /* ---------- Nyx: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */
@@ -794,6 +794,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
+  // Origa has only his 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too

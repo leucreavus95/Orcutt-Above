@@ -14,7 +14,7 @@ function rbStop(){clearTimeout(RBC.timer);clearInterval(RBC.ping);clearInterval(
 function rbSync(){const s=ui.mode==='student'&&ui.sTab==='play'&&document.getElementById('rb-card')?S(ui.sId):null;
   if(!s){if(RBC.key)rbStop();return}
   const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RBC.key!==key){rbStop();RBC.key=key;RBC.beat=setInterval(rbDraw,1000);rlLoad(s.id).then(rbDraw);
-    if(!RBC.R)import('./realm-roamrules.js?v=0').then(m=>{RBC.R=m;rbDraw()});
+    if(!RBC.R)import('./realm-roamrules.js?v=202612230316').then(m=>{RBC.R=m;rbDraw()});
     if(rlCfg().live!==false&&rlLvCan()){RBC.ask=true;rbListen(room,s.id,key)}}
   rbDraw()}
 async function rbListen(room,sid,key){let w;const again=ms=>{RBC.ask=false;RBC.s=null;clearTimeout(RBC.timer);RBC.timer=setTimeout(()=>{if(RBC.key===key)rbListen(room,sid,key)},Math.min(120000,ms*2**Math.min(6,RBC.tries++))*(.7+Math.random()*.6));rbDraw()};
@@ -28,7 +28,7 @@ async function rbListen(room,sid,key){let w;const again=ms=>{RBC.ask=false;RBC.s
   w.onclose=e=>{if(RBC.ws!==w)return;clearInterval(RBC.ping);RBC.ws=null;again(e.code===4003?15000:3000)}}
 // how it is now: {on, hp, top, back, end, who}, or null while that isn't known yet
 function rbNow(){if(!RBC.R||RBC.ask)return null;const now=Date.now(),full={on:'roam',hp:RBC.R.RB.hp,top:RBC.R.RB.hp,who:[]};let s=RBC.s;
-  if(!s){const f=RLRB.own,p=RLS.cache[ui.sId];if(!p)return null;s=f?{at:f.go&&f.go.b,on:f.on,hp:Math.round(f.hp),top:f.top,back:f.back,end:f.end,who:f.in().map(([,w])=>w.n)}:p.rb&&p.rb.back>now?{...full,on:'beaten',hp:0,back:p.rb.back}:full}
+  if(!s){const f=rlRbOf('g').own,p=RLS.cache[ui.sId];if(!p)return null;s=f?{at:f.go&&f.go.b,on:f.on,hp:Math.round(f.hp),top:f.top,back:f.back,end:f.end,who:f.in().map(([,w])=>w.n)}:p.rb&&p.rb.back>now?{...full,on:'beaten',hp:0,back:p.rb.back}:full}
   return s.back&&s.back<=now?full:s}   // it is back, with all its health
 
 /* ---------- the card ---------- */

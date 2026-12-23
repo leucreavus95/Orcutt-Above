@@ -1,0 +1,105 @@
+/* THE LOADING SCREEN: one full picture of a champion or boss, gently moving, used wherever the game waits
+   (the Realm's world, labyrinths, the housing island, battles). Every wait shows another picture, in random order.
+
+     const c=RlComic.open('world',{label:'The Realm'});   // the same id twice gives the same screen
+     c.set(.4);                                            // how far it really is, 0 to 1. Never goes back
+     c.done().then(...)                                    // fills the bar and leaves. The promise ends when it is gone
+
+   delay: ms to wait first, so a short wait shows nothing at all. min: ms it stays once it is up, so it never just flashes.
+   Everything moves by CSS transform and opacity only: while a world is being built the page's own code stands still for
+   seconds at a time, and those two keep moving through it. Pages inside a frame use parent.RlComic.
+   A new scene: art/comic/<id>.webp (the scenery), <id>-front.webp (the hero alone) and a line in SCENES. */
+const RlComic=(()=>{
+  // at: the point of the picture (3 wide, 2 high) that must stay in sight, in %. c: colour of its light. fly: what drifts through the air (FLY below)
+  const SCENES=[
+    {id:'ren',fly:'ember',at:[47,30],c:'#ff8a1f'},
+    {id:'kai',fly:'spray',at:[57,28],c:'#2fd6d0'},
+    {id:'crag',fly:'rock',at:[52,28],c:'#ffa02e'},
+    {id:'nyx',fly:'moon',at:[52,38],c:'#b79bff'},
+    {id:'voltan',fly:'bolt',at:[53,28],c:'#5cc8ff'},
+    {id:'arlo',fly:'snow',at:[53,22],c:'#8fe4ff'},
+    {id:'solenne',fly:'plume',at:[49,35],c:'#ffd23f'},
+    {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0'},
+    {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f'},
+    {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
+    {id:'frostfang',fly:'snow',at:[50,22],c:'#9fdcff'}];
+  const LIMIT=45e3;
+  const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
+  const CSS=`
+@font-face{font-family:Bangers;src:url(art/comic/bangers.woff2) format('woff2');font-display:block}
+.cmx{position:fixed;inset:0;z-index:99990;overflow:hidden;background:#14101c;color:#14101c;user-select:none;-webkit-user-select:none;animation:cmx-in .25s both}
+.cmx.off{opacity:0;transition:opacity .32s;pointer-events:none}
+@keyframes cmx-in{from{opacity:0}}
+/* the picture. On an upright phone it is wider than the screen and pans slowly, so the whole swing is seen */
+.cmx-box{position:absolute;inset:0;background:radial-gradient(circle at var(--fx) var(--fy),var(--c),#14101c 75%)}
+.cmx-box.tall{left:-30%;width:160%;animation:cmx-pan 11s ease-in-out infinite alternate}
+@keyframes cmx-pan{from{transform:translateX(8%)}to{transform:translateX(-8%)}}
+.cmx-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--ax) var(--ay);opacity:0;transition:opacity .35s}
+.cmx-box img.on{opacity:1}
+/* the hero moves a little more than the land behind, which gives the picture depth */
+.cmx-mv{position:absolute;inset:0;transform-origin:var(--fx) var(--fy);animation:cmx-far 9s ease-in-out infinite alternate}
+.cmx-mv.near{animation-name:cmx-near}
+@keyframes cmx-far{from{transform:scale(1.03)}to{transform:scale(1.06) translate(.5%,.3%)}}
+@keyframes cmx-near{from{transform:scale(1.03)}to{transform:scale(1.095) translate(-.5%,-.5%)}}
+/* the picture's own light: its bright parts (slash, fire, ice) swell and fade, and a gleam passes over them */
+.cmx-lit{position:absolute;inset:0;mix-blend-mode:screen;animation:cmx-lit 2.6s ease-in-out infinite alternate}
+.cmx-lit img{filter:brightness(.62) contrast(2.4)}
+@keyframes cmx-lit{from{opacity:0}to{opacity:.6}}
+.cmx-gleam{position:absolute;inset:-10% -60%;mix-blend-mode:soft-light;background:linear-gradient(105deg,transparent 43%,rgba(255,255,255,.6) 50%,transparent 57%);animation:cmx-gleam 5.2s ease-in-out .5s infinite both}
+@keyframes cmx-gleam{0%{transform:translateX(-45%)}55%,100%{transform:translateX(45%)}}
+.cmx-fly{position:absolute;inset:0;overflow:hidden}
+.cmx-fly i{position:absolute;left:var(--l);top:var(--u);width:var(--w);height:var(--w);background:var(--k);clip-path:var(--shape);opacity:0;animation:cmx-fly var(--t) linear var(--a) infinite}
+@keyframes cmx-fly{0%{opacity:0;transform:translate(0,0) rotate(0) scale(.6)}15%{opacity:.95}50%{transform:translate(calc(var(--x)*.5 + var(--s)),calc(var(--y)*.5)) rotate(calc(var(--r)*.5)) scale(1)}80%{opacity:.9}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.7)}}
+.cmx-dim{position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(transparent,rgba(12,9,18,.62))}
+.cmx-foot{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));width:min(760px,calc(100vw - 28px));transform:translateX(-50%) skewX(-8deg);padding:9px 20px 13px;box-sizing:border-box;background:#fff;border:4px solid #14101c;box-shadow:7px 7px 0 #14101c}
+.cmx-row{display:flex;align-items:baseline;gap:12px;transform:skewX(8deg);font:400 clamp(21px,3.2vw,31px)/1.1 Bangers,Impact,sans-serif;letter-spacing:.045em}
+.cmx-row b{flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmx-row i{font:600 14px system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
+.cmx-bar{position:relative;height:17px;margin-top:6px;border:3px solid #14101c;background:#d9d0bb;overflow:hidden}
+.cmx-fill{position:absolute;inset:0;background:#ffc51f;transform-origin:0 50%;transform:scaleX(0);transition:transform .45s cubic-bezier(.3,.7,.4,1)}
+.cmx-shine{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%);animation:cmx-shine 1.5s linear infinite}
+@keyframes cmx-shine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+@media(max-height:460px){.cmx-foot{padding:5px 16px 8px;bottom:9px}.cmx-bar{height:12px;margin-top:3px}.cmx-row{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.cmx-box.tall,.cmx-mv,.cmx-shine{animation:none}.cmx-lit,.cmx-gleam,.cmx-fly{display:none}}`;
+  const ON=new Map();let styled=false,bag=[],next=null;const fetched=new Map();
+  const style=()=>{if(styled)return;styled=true;const s=document.createElement('style');s.textContent=CSS;document.head.append(s)};
+  function get(src){if(!fetched.has(src)){const im=new Image();im.decoding='async';im.src=src;fetched.set(src,im)}}
+  // every picture once, in random order, before any comes again. The last one is remembered, so a fresh visit starts with another
+  function pick(){let was='';try{was=localStorage.getItem('cmx')}catch(e){}
+    if(!bag.length){bag=SCENES.map(s=>[Math.random(),s]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);if(bag.length>1&&bag.at(-1).id===was)bag.unshift(bag.pop())}return bag.pop()}
+  // the next picture comes early, so the screen is there at once
+  function ahead(){if(!next){next=pick();get(pic(next.id));get(pic(next.id+'-front'))}return next}
+  // what drifts through each scene: [colours, shape, size in vmin, drift across in vmax, drift down in vmax]
+  const SHAPE={spark:'polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)',drop:'circle(42%)',shard:'polygon(50% 0,88% 60%,58% 100%,18% 70%)',feather:'polygon(0 50%,30% 22%,100% 44%,34% 74%)'};
+  const FLY={ember:[['#ffd76a','#ff8a1f','#ff4d1a'],'shard',1,8,-34],spray:[['#fff','#bff6ff','#59dcd8'],'drop',1,6,-22],rock:[['#ffd08a','#ff8a2a','#ffb35c'],'shard',1.1,5,-26],moon:[['#fff','#d9c8ff','#a583ff'],'spark',2,4,-9],bolt:[['#fff','#9fe6ff','#ffe45c'],'spark',2.2,3,-7],
+    snow:[['#fff','#e6f8ff','#bfe9ff'],'drop',1.1,-12,36],plume:[['#fff1b0','#ffb52e','#ff7a2a'],'feather',2.2,10,-26],paper:[['#fffaf0','#f1e6cf','#e8604e'],'feather',2.4,34,10]};
+  const fly=k=>{const[C,sh,w,x,y]=FLY[k],R=Math.random;return'<div class="cmx-fly">'+Array.from({length:26},(_,i)=>{const t=5+R()*5;return`<i style="--k:${C[i%3]};--shape:${SHAPE[sh]};--w:${(w*(.5+R())).toFixed(2)}vmin;--l:${(R()*110-5-x/2).toFixed()}%;--u:${(R()*110-5-y/2).toFixed()}%;--x:${(x*(.6+R()*.8)).toFixed(1)}vmax;--y:${(y*(.6+R()*.8)).toFixed(1)}vmax;--s:${(R()*6-3).toFixed(1)}vmax;--r:${Math.round(R()*500-250)}deg;--t:${t.toFixed(1)}s;--a:${(-R()*t).toFixed(1)}s"></i>`}).join('')+'</div>'};
+  // cuts the picture to w by h pixels so that the scene's point comes near the middle: where that point ends up, and object-position, in %
+  function frame(s,w,h){const W=Math.max(w,h*1.5),H=W/1.5,one=(at,all,room,to)=>{const spare=room-all;if(spare>-1)return[at,50];const off=Math.min(0,Math.max(spare,room*to-all*at/100));return[(off+all*at/100)/room*100,off/spare*100]},a=one(s.at[0],W,w,.5),b=one(s.at[1],H,h,.38);
+    return[a[0],b[0],a[1],b[1]].map(v=>+v.toFixed(1))}
+  function scene(){const s=ahead(),tall=innerHeight>innerWidth,[fx,fy,ax,ay]=frame(s,innerWidth*(tall?1.6:1),innerHeight),el=document.createElement('div'),img=n=>`<img alt="" src="${pic(n)}">`;next=null;
+    try{localStorage.setItem('cmx',s.id)}catch(e){}
+    el.className='cmx-box'+(tall?' tall':'');el.style.cssText=`--c:${s.c};--fx:${fx}%;--fy:${fy}%;--ax:${ax}%;--ay:${ay}%`;
+    el.innerHTML=`<div class="cmx-mv">${img(s.id)}<div class="cmx-lit">${img(s.id)}</div></div><div class="cmx-mv near">${img(s.id+'-front')}<div class="cmx-lit">${img(s.id+'-front')}</div></div><div class="cmx-gleam"></div>${fly(s.fly)}`;
+    el.querySelectorAll('img').forEach(im=>{const on=()=>im.classList.add('on');im.complete&&im.naturalWidth?on():im.onload=on});
+    return el}
+  const past=id=>{try{return+localStorage.getItem('cmx-'+id)||0}catch(e){return 0}};
+  function open(id,o={}){
+    if(ON.has(id)){const h=ON.get(id);if(o.label)h.name(o.label);return h}
+    const t0=performance.now(),last=past(id);let el=null,p=0,label=o.label||'',up=0,said=0,ended=null,shown;
+    const show=()=>{if(ended)return;style();up=performance.now();el=document.createElement('div');el.className='cmx';el.setAttribute('role','status');el.setAttribute('aria-label','Loading '+label);
+      el.innerHTML=`<div class="cmx-dim"></div><div class="cmx-foot"><div class="cmx-row"><b></b><i></i><span></span></div><div class="cmx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="cmx-fill"></div><div class="cmx-shine"></div></div></div>`;
+      el.prepend(scene());document.body.append(el);draw();setTimeout(ahead,2500)};
+    // seconds left: from this wait's own speed, steadied by how long it took on this device the last time
+    const guess=()=>{const t=performance.now()-t0;if(p>.97||t<900||p<.12&&!last)return'';const own=t*(1-p)/Math.max(p,.05),old=last?Math.max(0,last*(1-p)):own,n=Math.ceil((own*p+old*(1-p))/1000),s=said&&n>said&&n<said+4?said:n;said=s;return s>90?'':s<2?p<.8?'':'almost there':`about ${s} s left`};
+    const draw=()=>{if(!el)return;const n=Math.round(p*100);el.querySelector('.cmx-fill').style.transform=`scaleX(${p})`;el.querySelector('.cmx-bar').setAttribute('aria-valuenow',n);el.querySelector('.cmx-row b').textContent=label;el.querySelector('.cmx-row span').textContent=n+'%';el.querySelector('.cmx-row i').textContent=guess()};
+    const H={set(v,name){if(name)label=name;if(v>p)p=Math.min(1,v);draw();return H},name(t){label=t;draw();return H},get up(){return!!el},get p(){return p},
+      done(){if(ended)return ended;clearTimeout(shown);clearTimeout(limit);clearInterval(tick);try{localStorage.setItem('cmx-'+id,Math.round(performance.now()-t0))}catch(e){}
+        return ended=new Promise(ok=>{if(!el){ON.delete(id);return ok()}p=1;draw();setTimeout(()=>{el.classList.add('off');setTimeout(()=>{el.remove();ON.delete(id);ok()},330)},Math.max(260,(o.min||0)-(performance.now()-up)))})},
+      // leave at once, without filling the bar: the student went somewhere else, or there is a message to read
+      drop(){clearTimeout(shown);clearTimeout(limit);clearInterval(tick);if(el)el.remove();ON.delete(id);ended=ended||Promise.resolve()}};
+    const tick=setInterval(draw,500),limit=setTimeout(()=>H.done(),LIMIT);ON.set(id,H);
+    if(o.delay)shown=setTimeout(show,o.delay);else show();return H}
+  // once a student is in, the first picture comes quietly, so the first wait has it
+  const idle=setInterval(()=>{try{if(ui.mode!=='student')return}catch(e){return}clearInterval(idle);setTimeout(ahead,1500)},2000);
+  return{open,ahead:()=>{style();ahead()},get:id=>ON.get(id)||null,SCENES}})();
+window.RlComic=RlComic;

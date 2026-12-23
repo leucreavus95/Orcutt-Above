@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby and Chime, rebuilt: one player for all seven. Same controls as makeRen in ren3d.js.
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime and Origa: one player for all eight. Same controls as makeRen in ren3d.js.
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -9,7 +9,7 @@ import {decoder} from './brontos3d.js';
 const BASE=new URL('..',import.meta.url).href;
 export const VER='?2';   // raise it when a model file changes
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages
-// grip, for each stage, seen from the right hand: tip and butt of the weapon and its direction (palm: the open hand, seen from the left hand; side: Kai's three prongs)
+// grip, for each stage, seen from the right hand: tip and butt of the weapon and its direction (palm: the open hand, seen from the left hand; side: Kai's three prongs, the middle of Origa's pinwheel)
 const HERO={
   kai:{K:1.42,clips:[['thrust',.58,1.5],['wave',2.12,3],['ward',.6,1.95]],down:2.4,grip:[
     {tip:[.057,.56,-.006],butt:[.036,-.436,.009],dir:[.0211,.9997,-.0151],side:[[.0352,.4989,-.0678],[.057,.56,-.006],[.1001,.5036,.0876]]},
@@ -38,7 +38,11 @@ const HERO={
   chime:{K:1.45,clips:[['wave',.42,1.5],['shards',.3,1.55],['burst',.53,2.05]],down:2.2,grip:[
     {tip:[.039,.263,.132],butt:[.055,-.1,.01],dir:[-.0417,.9471,.3183],palm:[.018,-.067,.003]},
     {tip:[.045,.242,.127],butt:[.078,-.075,0],dir:[-.0962,.924,.3702],palm:[.023,-.065,.002]},
-    {tip:[.015,.275,.125],butt:[.08,-.088,-.0025],dir:[-.1666,.9303,.3268],palm:[.022,-.065,.005]}]}};
+    {tip:[.015,.275,.125],butt:[.08,-.088,-.0025],dir:[-.1666,.9303,.3268],palm:[.022,-.065,.005]}]},
+  origa:{K:1.5,clips:[['dash',.36,1.28],['pierce',.5,1.86],['storm',1.32,2.35]],down:2.2,grip:[
+    {tip:[.032,.0593,.333],butt:[.03,-.1139,-.512],dir:[.0023,.2008,.9796],palm:[.0322,-.0328,-.001],side:[[.067,.0609,.3323]]},
+    {tip:[.0032,.0338,.311],butt:[.0585,-.1237,-.514],dir:[-.0657,.1871,.9801],palm:[.0179,-.0441,.001],side:[[.053,.0197,.311]]},
+    {tip:[.0048,.0297,.286],butt:[.0789,-.1166,-.464],dir:[-.0965,.1906,.9769],palm:[.0179,-.0391,.004],side:[[.052,.0245,.2845]]}]}};
 const MOVE=['slash','bolt','ward'],files={};
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
