@@ -10,6 +10,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7cc25a;color:#fff;fon
 .big{font:400 30px/1 Anton,Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #goal{left:12px;top:12px;width:232px;background:rgba(24,30,58,.82);border-radius:12px;padding:10px 14px 12px}#goal .row{display:flex;justify-content:space-between;align-items:baseline}#clock.low{color:#ff8b98}
 #goal .track{height:12px;border-radius:6px;background:rgba(255,255,255,.2);margin:8px 0 6px;overflow:hidden}#goalbar{height:100%;width:0;background:#ffc400;border-radius:6px}#goal.met #goalbar{background:#5fe08a}#goaltext{font-size:14px;white-space:nowrap}
+#rank div,.line{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.5}#rank i,.line i{width:11px;height:11px;border-radius:50%;flex:none;border:1.5px solid #fff}#rank b,.line b{flex:1;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rank span,.line span{font-variant-numeric:tabular-nums}#rank .me,.line.me{color:#ffd84a}.line{width:min(86vw,320px);font-size:19px;line-height:1.7;margin:0 auto}#rank{display:none}.match #rank{display:block;margin-top:6px}.match :is(#day,#goaltext,#goal .track,#pausebtn){display:none}.match #goal{width:190px}.match #purse div+div{display:none}
 #purse{right:12px;top:12px;text-align:right;background:rgba(24,30,58,.82);border-radius:12px;padding:10px 14px}#purse .big{color:#ffd84a;display:flex;gap:7px;justify-content:flex-end;align-items:center}#purse .big:before{content:'';width:21px;height:21px;border-radius:50%;background:#ffc400;border:3px solid #ffe88a}#purse div+div{font-size:14px;margin-top:4px}
 #tools{position:fixed;right:12px;top:88px;display:flex;gap:6px;opacity:0;z-index:1}.live #tools{opacity:1}
 #tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(24,30,58,.82);color:#fff;padding:9px;cursor:pointer}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
@@ -30,12 +31,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7cc25a;color:#fff;fon
 #load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
 #start{justify-content:space-between;background:linear-gradient(rgba(24,30,58,.78),rgba(24,30,58,0) 30%,rgba(24,30,58,0) 52%,rgba(24,30,58,.9) 78%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
 @media (max-width:900px){#note{top:auto;bottom:112px;max-width:min(92vw,30em)}#hint,#alarm{font-size:15px;padding:8px 13px}.touch #note{bottom:126px}}
+@media (min-width:561px) and (max-width:900px){body:not(.touch) #note{max-width:calc(100vw - 470px);bottom:16px}}
 @media (max-width:560px){#banner{top:27%}#goal{width:176px;padding:8px 11px 10px}.big{font-size:23px}#purse{padding:8px 11px}#tools{top:86px}#goal{width:186px}#goaltext{font-size:12.5px}.touch #map{top:112px;width:126px;height:84px}}
-@media (max-height:430px){#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#goal{padding:7px 11px 8px;width:190px}.big{font-size:23px}.touch #map{top:98px;width:126px;height:84px}#purse{padding:7px 11px}#tools{top:82px}#goaltext{font-size:13px}#note,.touch #note{bottom:14px;max-width:min(56vw,30em)}}
+@media (max-width:900px){.match.touch #map{top:152px}}@media (max-height:430px){.match.touch #map{top:140px}#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#goal{padding:7px 11px 8px;width:190px}.big{font-size:23px}.touch:not(.match) #map{top:98px}.touch #map{width:126px;height:84px}#purse{padding:7px 11px}#tools{top:82px}#goaltext{font-size:13px}#note,.touch #note{bottom:14px;max-width:min(56vw,30em)}}
 </style></head>
 <body>
 <div id="view"></div><div id="hurt"></div>
-<div class="hud" id="goal"><div class="row"><span class="big" id="day">Day 1</span><span class="big" id="clock"></span></div><div class="track"><div id="goalbar"></div></div><div id="goaltext"></div></div>
+<div class="hud" id="goal"><div class="row"><span class="big" id="day">Day 1</span><span class="big" id="clock"></span></div><div class="track"><div id="goalbar"></div></div><div id="goaltext"></div><div id="rank"></div></div>
 <div class="hud" id="purse"><div class="big"><span id="coins">0</span></div><div><span id="points">0</span> points</div></div>
 <div id="tools"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
 <canvas class="hud" id="map" width="420" height="280" role="img" aria-label="Map of the school"></canvas>
@@ -45,7 +47,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7cc25a;color:#fff;fon
 <div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 4l17 8-17 8 4-8z"/></svg></div><div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 4l17 8-17 8 4-8z"/></svg></div><div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 4l17 8-17 8 4-8z"/></svg></div><div class="arrow"><svg viewBox="0 0 24 24"><path d="M4 4l17 8-17 8 4-8z"/></svg></div>
 <div class="over" id="paused" hidden><h2>Paused</h2><button class="btn" id="resume">Keep playing</button></div>
 <div class="over" id="end" hidden><h2 id="endwhy"></h2><h1 id="endscore"></h1><p id="endinfo"></p><button class="btn" id="again" hidden>Play again</button></div>
-<div class="over" id="start"><h1>Class Pet Heist</h1><div class="foot"><p>Sneak eggs out of the other classrooms and hatch them in yours. Pets earn coins. Reach each day's goal before the bell, and don't let anyone steal your pets.</p>
+<div class="over" id="start"><h1>Class Pet Heist</h1><div class="foot"><p id="how">Sneak eggs out of the other classrooms and hatch them in yours. Pets earn coins. Reach each day's goal before the bell, and don't let anyone steal your pets.</p>
 <div class="how k"><span><kbd>W A S D</kbd>or arrows: move</span><span><kbd>Space</kbd>dash</span></div>
 <div class="how t"><span>Left thumb: move</span><span>Blue button: dash</span></div>
 <button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
