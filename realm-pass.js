@@ -99,17 +99,25 @@ async function supCode(sid){if(supCodes[sid])return supCodes[sid];
   const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('orcutt-above supporter '+sid)));
   return supCodes[sid]=[...h.slice(0,8)].map(b=>SUP_ABC[b%32]).join('')}
 const passAsked={};
+// Cash: the teacher opens the row by hand for one season. settings.supCash = {code: season}, which only the teacher can write
+const supSeason=()=>{const N=rlPassNow();if(N)return N.i;const w=rlWeek(),i=PASS_SEASONS.findIndex(S=>passWeekOf(...S.from)>w);return i<0?null:i};
+const supCash=c=>(state.settings.supCash||{})[c];
 // asks again after 10 minutes, or after 20 seconds when the student opens the pass
-async function passAsk(sid,open){const p=RLS.cache[sid];if(!PASS_SERVER||!p||!rlPass(p)||p.pass.sup||Date.now()-(passAsked[sid]||0)<(open?2e4:6e5))return;
-  passAsked[sid]=Date.now();const i=p.pass.s;
-  try{const r=await fetch(`${PASS_SERVER}/s/${await supCode(sid)}`);if(!r.ok||(await r.json()).on!==true)return}catch{return}   // no answer: the row stays as it is
+async function passAsk(sid,open){const p=RLS.cache[sid];if(!PASS_SERVER||!p||!rlPass(p)||p.pass.sup)return;
+  const i=p.pass.s,cash=supCash(await supCode(sid))===i;if(!cash&&Date.now()-(passAsked[sid]||0)<(open?2e4:6e5))return;
+  passAsked[sid]=Date.now();
+  if(!cash)try{const r=await fetch(`${PASS_SERVER}/s/${await supCode(sid)}`);if(!r.ok||(await r.json()).on!==true)return}catch{return}   // no answer: the row stays as it is
   const q=RLS.cache[sid];if(!q||!q.pass||q.pass.s!==i||q.pass.sup)return;
   q.pass.sup=1;rlSave(sid);if(ui.sId===sid&&rlUI().v==='pass'){toast('The supporter row is open!');render()}}
 setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(p&&p.started&&!rlUI().b)passAsk(ui.sId,rlUI().v==='pass')},5000);
 // teacher page, Edit student: the page for this student's parents
 const supLink=c=>`${location.origin}/supporters.html#${c}`;
-function supRow(sid){if(!PASS_SERVER)return'';supCode(sid).then(c=>{const e=document.getElementById('sup-code');if(e&&e.dataset.s===sid)e.textContent=c});
-  return`<div class="row"><span>Supporter code <b class="num" id="sup-code" data-s="${esc(sid)}">${supCodes[sid]||''}</b></span><button class="btn sm" type="button" data-sup="${esc(sid)}">Copy link for parents</button></div>`}
+function supRow(sid){if(!PASS_SERVER)return'';supCode(sid).then(c=>{const e=document.getElementById('sup-code');if(e&&e.dataset.s===sid){e.textContent=c;supCashShow(sid,c)}});
+  return`<div class="row"><span>Supporter code <b class="num" id="sup-code" data-s="${esc(sid)}">${supCodes[sid]||''}</b></span><button class="btn sm" type="button" data-sup="${esc(sid)}">Copy link for parents</button><button class="btn sm" type="button" id="sup-cash" data-supcash="${esc(sid)}" hidden></button></div>`}
+function supCashShow(sid,c){const b=document.getElementById('sup-cash'),i=supSeason();if(!b||b.dataset.supcash!==sid)return;b.hidden=i==null;if(i==null)return;
+  const on=supCash(c)===i;b.setAttribute('aria-pressed',on);b.textContent=on?`✓ Cash: ${PASS_SEASONS[i].n} is open`:`Paid cash: open ${PASS_SEASONS[i].n}`}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-supcash]');if(!b)return;const sid=b.dataset.supcash,c=await supCode(sid),i=supSeason();if(i==null)return;
+  const L={...state.settings.supCash};if(L[c]===i)delete L[c];else L[c]=i;state.settings.supCash=L;save();supCashShow(sid,c)});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-sup]');if(!b)return;const u=supLink(await supCode(b.dataset.sup));try{await navigator.clipboard.writeText(u);toast('Link copied')}catch{prompt('Copy this link',u)}});
 
 /* ---------- rewards ---------- */
