@@ -12,6 +12,7 @@ const heavy=r=>Math.pow(r,1.5);                               // big things are 
 export const worth=t=>(t+1)*(t+2)/2;                          // points for making this
 export const every=p=>p<2?0:Math.max(4,10-p);                 // a gum wad comes after so many drops
 export const wait=p=>Math.max(3.2,8.5-.8*(p-1));              // seconds before the hand lets go by itself
+export const LINK=1.15;                                       // seconds a merge has to set off the next one
 export const PERIOD=24;                                       // drops in one period
 
 export function newGame(rnd=Math.random){
@@ -24,7 +25,7 @@ export function newGame(rnd=Math.random){
   const weigh=b=>{const m=heavy(b.R);b.im=1/m;b.ii=2/(m*b.R*b.R)};
   const reach=()=>WIDE/2-ITEMS[g.hand].r-.005;
   g.move=x=>{g.x=clamp(x,-reach(),reach())};
-  g.drop=(auto=false)=>{if(g.phase!=='play'||g.cool>0)return false;g.move(g.x);const b=add(g.hand,g.x,DROP,{a:0,vy:-1.5});tell('drop',{b,auto});g.drops++;g.hand=g.next;g.next=pick();g.cool=.5;
+  g.drop=(auto=false)=>{if(g.phase!=='play'||g.cool>0)return false;g.move(g.x);const b=add(g.hand,g.x,DROP,{a:0,vy:-1.5,dropped:true});tell('drop',{b,auto});g.drops++;g.hand=g.next;g.next=pick();g.cool=.5;
     if(g.drops%PERIOD===0){g.period++;tell('period',{p:g.period});if(every(g.period)&&!g.gumIn)g.gumIn=every(g.period)}
     else if(g.gumIn&&--g.gumIn===0){g.gumIn=every(g.period);const r=WIDE/2-GUMR-.05;let x=(rnd()*2-1)*r;if(Math.abs(x-g.x)<.65)x=g.x>0?g.x-.65-rnd()*.3:g.x+.65+rnd()*.3;tell('gum',{b:add(GUM,x,DROP,{vy:-1})})}
     g.fuse=wait(g.period);g.move(g.x);return true};
@@ -36,10 +37,11 @@ export function newGame(rnd=Math.random){
   const remove=b=>{const i=g.items.indexOf(b);if(i>=0)g.items.splice(i,1);b.gone=true};
   // something new swells up from the middle, so it pushes its neighbours instead of blasting them away
   const grow=(t,x,y,vx,vy,a)=>{const R=ITEMS[t].r;return add(t,clamp(x,-WIDE/2+R,WIDE/2-R),Math.max(y,R*.6),{r:R*.62,vx,vy,a,met:true})};
-  function merge(a,b){remove(a);remove(b);g.chain=g.lastMerge!==undefined&&g.t-g.lastMerge<1.15?g.chain+1:1;g.lastMerge=g.t;g.most=Math.max(g.most,g.chain);g.merges++;const x=(a.x+b.x)/2,y=(a.y+b.y)/2,t=a.t+1,by=Math.min(g.chain,8);let pts,n=null;
-    if(a.t===TOP){pts=250*by;tell('medals',{x,y,pts,chain:g.chain})}else{pts=worth(t)*by;n=grow(t,x,y,(a.vx+b.vx)/2,(a.vy+b.vy)/2,(a.a+b.a)/2);if(t>g.best){g.best=t;tell('first',{t})}tell('merge',{b:n,x,y,t,pts,chain:g.chain})}
+  function merge(a,b){remove(a);remove(b);// a chain: this merge was set off by another one, which made or pushed one of the two. A merge the hand makes itself starts at 1, so dropping fast is no chain
+    const link=q=>q.link&&g.t-q.linked<LINK?q.link:0,byHand=q=>q.dropped&&q.age<LINK;g.chain=byHand(a)||byHand(b)?1:1+Math.max(link(a),link(b));g.lastMerge=g.t;const tie=q=>{q.link=g.chain;q.linked=g.t};g.most=Math.max(g.most,g.chain);g.merges++;const x=(a.x+b.x)/2,y=(a.y+b.y)/2,t=a.t+1,by=Math.min(g.chain,8);let pts,n=null;
+    if(a.t===TOP){pts=250*by;tell('medals',{x,y,pts,chain:g.chain})}else{pts=worth(t)*by;n=grow(t,x,y,(a.vx+b.vx)/2,(a.vy+b.vy)/2,(a.a+b.a)/2);tie(n);if(t>g.best){g.best=t;tell('first',{t})}tell('merge',{b:n,x,y,t,pts,chain:g.chain})}
     g.score+=pts;g.power+=2+t+Math.max(0,g.chain-1)*3;while(g.power>=g.need&&g.charges<HOLD){g.power-=g.need;g.need=Math.min(150,g.need+12);g.charges++;tell('charge')}g.power=Math.min(g.power,g.need);
-    const R=n?n.R:ITEMS[TOP].r;for(const q of g.items.slice()){if(q===n)continue;const dx=q.x-x,dy=q.y-y,d=Math.hypot(dx,dy)||1;if(d<R+q.r+.14){if(q.t===GUM){q.hp--;tell('tear',{b:q});if(q.hp<=0){remove(q);g.score+=15;tell('gumoff',{b:q})}}q.vx+=dx/d*.35;q.vy+=dy/d*.35}}}
+    const R=n?n.R:ITEMS[TOP].r;for(const q of g.items.slice()){if(q===n)continue;const dx=q.x-x,dy=q.y-y,d=Math.hypot(dx,dy)||1;if(d<R+q.r+.14){if(q.t===GUM){q.hp--;tell('tear',{b:q});if(q.hp<=0){remove(q);g.score+=15;tell('gumoff',{b:q})}}tie(q);q.vx+=dx/d*.35;q.vy+=dy/d*.35}}}
   /* what touches what: found once a step, solved in small steps (soft contacts, like a modern physics engine, so tall piles stay calm) */
   function touch(){const l=g.items,keep=new Map();pairs=[];const con=(a,b,k,q)=>{const o=hits.get(k),c={a,b,k,n:o?o.n:0,f:o?o.f:0,...q};keep.set(k,c);pairs.push(c)};
     for(let i=0;i<l.length;i++){const a=l[i];for(let j=i+1;j<l.length;j++){const b=l[j],R=a.r+b.r+.03,dx=b.x-a.x,dy=b.y-a.y;if(dx*dx+dy*dy<R*R)con(a,b,a.id*1e5+b.id)}
@@ -60,7 +62,7 @@ export function newGame(rnd=Math.random){
     for(const b of g.items){b.vx*=.998;b.vy*=.998;b.w*=.985;const s=Math.hypot(b.vx,b.vy);if(s>9){b.vx*=9/s;b.vy*=9/s}b.x=clamp(b.x,-WIDE/2+b.r*.9,WIDE/2-b.r*.9);b.y=Math.max(b.y,b.r*.9)}}
   g.step=()=>{const dt=1/HZ;if(g.phase!=='play')return;g.t+=dt;g.cool=Math.max(0,g.cool-dt);if(!g.cool){g.fuse-=dt;if(g.fuse<=0)g.drop(true)}physics();
     for(const c of pairs)if(c.b&&!c.a.gone&&!c.b.gone&&c.a.t===c.b.t&&c.a.t!==GUM&&c.s<.012&&(c.n>0||c.s<=0))merge(c.a,c.b);
-    if(g.chain&&g.t-g.lastMerge>=1.15)g.chain=0;
+    if(g.chain&&g.t-g.lastMerge>=LINK)g.chain=0;
     // over the zipper for too long
     let worst=0;for(const b of g.items){b.age+=dt;b.out=b.met&&b.age>.6&&b.y+b.r>LINE?b.out+dt:Math.max(0,b.out-dt*3);worst=Math.max(worst,b.out)}if(worst>.5&&g.danger<=.5)tell('warn');g.danger=worst;
     if(worst>=FULL){g.phase='over';tell('over',{b:g.items.find(b=>b.out>=FULL)})}};
