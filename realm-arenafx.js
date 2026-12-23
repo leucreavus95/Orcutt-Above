@@ -754,16 +754,18 @@ function solPlumes(p,n,m){for(let i=0;i<n;i++){const g=i%2?1:-1;let x=p.x+g*vR(.
 function solRibbon(p,w,life,delay=0,keep=.26){const H=[];solAdd(life,delay,(c,u,dt,t)=>{const o=t<life-keep?p():null;if(o)H.unshift([o,t]);while(H.length&&t-H[H.length-1][1]>keep)H.pop();c.lineCap='round';
   for(let i=1;i<H.length;i++){const k=1-(t-H[i][1])/keep,a=H[i-1][0],b=H[i][0];for(const[f,s,z]of[['#d8300a',1,.55],['#ff8a24',.55,.7],['#fff0c0',.2,.9]]){c.globalAlpha=k*z;c.strokeStyle=f;c.lineWidth=w*s*k;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}}})}
 // an arrow in flight from a to b with fire behind it. L: its length there and here as a share of its real length (seen from behind it is short), side: how far it swings out
-function solShoot(a,b,m0,m1,time,s,{side=[0,0],L=[.6,.8],hit}={}){const P=k=>{const w=Math.sin(Math.PI*k)*(1-k*.25);return{x:a.x+(b.x-a.x)*k+side[0]*w,y:a.y+(b.y-a.y)*k+side[1]*w}};let now=a;solRibbon(()=>now,.2*s*m1,time+.2,0,.2);
-  fxAdd(time,0,(c,k,dt)=>{const p=P(k),q=P(Math.min(1,k+.03)),o=P(Math.max(0,k-.03)),m=(m0+(m1-m0)*k)*s,l=L[0]+(L[1]-L[0])*k;now=p;c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(q.y-o.y,q.x-o.x));c.scale(l,1);fx3Draw(c,'sol-arrow',0,{x:-.7*m,y:0},m);c.restore();c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.fire,p.x,p.y,.5*m);
-    if(Math.random()<dt*60)solWisp(p,.34*m,m)},hit)}
+function solShoot(a,b,m0,m1,time,s,{side=[0,0],L=[.6,.8],hit,back}={}){const P=k=>{const w=Math.sin(Math.PI*k)*(1-k*.25);return{x:a.x+(b.x-a.x)*k+side[0]*w,y:a.y+(b.y-a.y)*k+side[1]*w}};let now=a;solRibbon(()=>now,.2*s*m1,time+.2,0,.2);
+  // back: she is seen from behind, so at first the arrow is on her other side
+  const draw=far=>(c,k,dt)=>{if(back&&(k<.4)!==far)return;const p=P(k),q=P(Math.min(1,k+.03)),o=P(Math.max(0,k-.03)),m=(m0+(m1-m0)*k)*s,l=L[0]+(L[1]-L[0])*k;now=p;c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(q.y-o.y,q.x-o.x));c.scale(l,1);fx3Draw(c,'sol-arrow',0,{x:-.7*m,y:0},m);c.restore();c.globalCompositeOperation='lighter';fxPic(c,FX_DOT.fire,p.x,p.y,.5*m);
+    if(Math.random()<dt*60)solWisp(p,.34*m,m,far)};
+  if(back)fxAdd(time,0,draw(true),null,true);fxAdd(time,0,draw(false),hit)}
 const solHit=(q,s,m,K)=>{solSun(q,s*K,m);renEmbers(q,Math.round(16*s*K),m,2.6)};
 
 // Sunflare Arrow: she draws a burning arrow to her cheek and lets go; a sun opens where it strikes
 async function solArrow(u,e,st,after){const uid=u.uid,q=fxSpot(e.t[0]),a=fxSpot(uid);if(!q||!a)return false;const d=fxDir(u),m=q.m,K=SOL_K[st],lead=.92,far=!u.side,tip=()=>solMark(uid,2);
   RlFig3d.move(uid,0,lead);fxLater(.16,()=>solGather(tip,20,a.m,.5,far));solSpark(tip,.42*K,a.m,lead-.36,.36,far);
-  await rlbDelay(lead*1000);const p=tip();if(!p)return true;const b=fxAt(q,d,-.2,.86);fxGlow('fire',p,1.3*a.m,.2);renEmbers(p,8,a.m,2);rlbShake(false);
-  await new Promise(r=>solShoot(p,b,a.m,m,.22,1.15*K,{hit:r}));
+  await rlbDelay(lead*1000);const p=tip();if(!p)return true;const b=fxAt(q,d,-.2,.86);fxGlow('fire',p,1.3*a.m,.2,0,far);renEmbers(p,8,a.m,2,far);rlbShake(false);
+  await new Promise(r=>solShoot(p,b,a.m,m,.22,1.15*K,{hit:r,back:far}));
   solHit(b,1.25,m,K);solRing(q,1.05*K,m);rlbShake(true);if(fxAfter(after,q.uid,'burn'))fxLater(.15,()=>renBurn(q,1.6));
   await rlbDelay(80);return true}
 
@@ -780,7 +782,7 @@ async function solVolley(u,e,st,after){const uid=u.uid,T=[...new Set(e.t)].map(f
   rlArenaBack[uid]=rlbDelay(2250).then(()=>{ring.style.visibility=''});
   await rlbDelay(lead*1000);const A=[3,4,5,6].map(i=>solMark(uid,i)).filter(Boolean).sort((p,q)=>p.x-q.x),Q=T.slice().sort((p,q)=>p.x-q.x),n=Math.max(A.length,Q.length);if(!A.length)return true;
   const c=fxMix(A[0],A[A.length-1],.5);fxGlow('fire',c,1.6*m,.22);renEmbers(c,10,m,2);rlbShake(false);
-  await new Promise(res=>{for(let j=0;j<n;j++){const q=Q[Math.floor(j*Q.length/n)],p=A[Math.floor(j*A.length/n)],s=(j-(n-1)/2);solShoot(p,fxAt(q,d,-.18,.9),m,q.m,.36,.9*K,{side:[s*.3*m,-.3*m],hit:j?null:res})}});
+  await new Promise(res=>{for(let j=0;j<n;j++){const q=Q[Math.floor(j*Q.length/n)],p=A[Math.floor(j*A.length/n)],s=(j-(n-1)/2);solShoot(p,fxAt(q,d,-.18,.9),m,q.m,.36,.9*K,{side:[s*.3*m,-.3*m],hit:j?null:res,back:!u.side})}});
   for(const q of T){const p=fxAt(q,d,-.18,.9);solHit(p,.8,q.m,K);solRing(q,.7*K,q.m);if(fxAfter(after,q.uid,'burn'))fxLater(.15,()=>renBurn(q,1.5))}rlbShake(true);
   await rlbDelay(80);return true}
 
