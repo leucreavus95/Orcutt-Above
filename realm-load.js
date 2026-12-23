@@ -16,8 +16,10 @@ const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
 // a class's island: its own id, or the one the teacher linked it to (realm-home.js)
 const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid};
-// is the Realm paused for whoever is looking? The teacher and the chosen test student still get in.
-function rlPaused(){const c=rlCfg();return!!c.maint&&!(typeof isTeach==='function'&&isTeach())&&!(c.tester&&c.tester===ui.sId)}
+// the test accounts, one in each class. Only a teacher can change a student's name (firestore.rules)
+const rlTestAccount=id=>{const s=id&&S(id);return!!s&&/^mr\.? a\.? test account$/i.test(String(s.name||'').trim().replace(/\s+/g,' '))};
+// is the Realm paused for whoever is looking? The teacher, the test accounts and the chosen test student still get in.
+function rlPaused(){const c=rlCfg();return!!c.maint&&!(typeof isTeach==='function'&&isTeach())&&!(c.tester&&c.tester===ui.sId)&&!rlTestAccount(ui.sId)}
 function rlMaintNote(){const m=rlCfg().maintMsg;return(m&&String(m).trim())||RL_SET_DEFAULT.maintMsg}
 function rlMaintView(){
   return`<div class="panel rl-maint"><div class="rl-maint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/></svg></div>

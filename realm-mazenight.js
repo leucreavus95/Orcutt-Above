@@ -7,7 +7,7 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612231830';
+import {darkOf,hushModel} from './realm-dark.js?v=202612231944';
 const T=2,N=8;
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
   blue:[43,19,'soft',4.5,4.3,4.4],green:[21,19,'flower'],cut:[21,39,'cloud'],store:[64,20,'round',4.6,3.8],gate:[43,39,'six',4.4],warden:[43,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[64,33,'round',3,2.7]};
