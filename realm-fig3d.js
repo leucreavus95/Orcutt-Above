@@ -8,9 +8,9 @@
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
-import * as A3 from './realm-arena3d.js?v=202612230406';
+import * as A3 from './realm-arena3d.js?v=202612230407';
 import * as LFX from './renbattle/live-fx.js';
-import {thinShadows} from './realm-light.js?v=202612230406';
+import {thinShadows} from './realm-light.js?v=202612230407';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -127,7 +127,7 @@ function moveInfo(F,name){if(F.tripo){const m=F.tripo[name]||{};return{a:0,b:m.e
 function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));if(window.rlSfxMove)rlSfxMove(F.unit.id.slice(4),k,lead);
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
-function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()!=='pose';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
+function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()==='under';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
