@@ -3,6 +3,7 @@
 // Files: models/voltan-<stage>.glb (model and all moves).
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
@@ -14,7 +15,7 @@ const CLIP={slash:'fist',bolt:'chain',ward:'storm'};
 const PLATE=[[[0.0445,0.1068,-0.0214],[0.0464,0.1049,0.0261]],[[0.0089,0.0836,-0.0633],[-0.0289,-0.0089,-0.1008]],[[0.0302,0.0701,-0.081],[0.0871,0.068,-0.0138]]];
 // how bright the bolts on his gauntlets are: they light up while he charges. [from, to, off again], in seconds of the move
 const CHARGE={slash:[.06,.4,.5],bolt:[.5,.6,1],ward:[.1,.45,1.4]};
-const files={};
+const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/voltan-'+stage+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[stage];throw e}))}
 function glowing(mat,power){const m=mat.clone();m.onBeforeCompile=s=>{s.uniforms.chg=power;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float chg;')

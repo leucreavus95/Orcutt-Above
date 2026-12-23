@@ -3,10 +3,12 @@
    the camps. Each is the student's own kind of body, dressed by
    realm-people.js, thinned to a light copy by realm-crowd.js.
    They stand and breathe, and turn to a student who comes close.
+   The ones of realm-walkers.js also walk: of(group).speed says how fast.
    makeFolk().person(look) gives a group to put anywhere.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {lightBody} from './realm-crowd.js?v=202612230550';
+import {lightBody} from './realm-crowd.js?v=202612230628';
+import {gaitTo,gaitRate} from './student-gait.js?v=202612230628';
 const TALL=1.65,CLOSE=16,SEEN=80,TURN=5.5,at=new THREE.Vector3(),turnQ=new THREE.Quaternion(),ahead=new THREE.Vector3();
 const cloth=new THREE.MeshLambertMaterial({vertexColors:true}),shade=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 const shadeG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
@@ -21,9 +23,10 @@ export function makeFolk({scene}){
     o.near=mesh(b.near);o.near.castShadow=true;o.far=mesh(b.far);
     const s=st.face.sheet,f=o.face=new THREE.Mesh(s.geometry,new THREE.MeshLambertMaterial({map:b.face,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));f.matrixAutoUpdate=false;f.matrix.copy(s.matrix);f.frustumCulled=false;bones.Head.add(f);
     rig.scale.multiplyScalar(TALL);rig.position.multiplyScalar(TALL);o.turn.add(rig);o.sk=sk;o.body=b;
-    o.mx=new THREE.AnimationMixer(rig);o.mx.clipAction(st.clips.idle.getClip()).play();o.mx.update(Math.random()*3);o.ready=true}
+    o.mx=new THREE.AnimationMixer(rig);o.acts={idle:o.mx.clipAction(st.clips.idle.getClip()),walk:o.mx.clipAction(st.clips.walk.getClip())};o.cur=o.acts.idle;o.cur.play();o.mx.update(Math.random()*3);o.ready=true}
   const drop=b=>{b.near.dispose();b.far.dispose();b.face.dispose()};
-  function person(look){const g=new THREE.Group(),turn=new THREE.Group(),sh=new THREE.Mesh(shadeG,shade);sh.position.y=.04;g.add(turn,sh);all.add({look,g,turn,yaw:0,ready:false,asked:false,late:0});return g}
+  function person(look){const g=new THREE.Group(),turn=new THREE.Group(),sh=new THREE.Mesh(shadeG,shade);sh.position.y=.04;g.add(turn,sh);all.add({look,g,turn,yaw:0,ready:false,asked:false,late:0,speed:0,close:CLOSE});return g}
+  const of=g=>{for(const o of all)if(o.g===g)return o};
   // someone whose group was taken out of the world is let go
   const inWorld=g=>{for(let n=g;n;n=n.parent)if(n===scene)return true;return false};
   function gone(o){all.delete(o);if(!o.ready)return;o.sk.dispose();o.face.material.dispose();if(o.body.own)drop(o.body)}
@@ -32,9 +35,10 @@ export function makeFolk({scene}){
     o.g.getWorldPosition(at);const dx=me.x-at.x,dz=me.z-at.z,d=Math.hypot(dx,dz);
     if(!o.ready){if(!o.asked&&d<SEEN){o.asked=true;line=line.then(()=>all.has(o)&&build(o)).catch(e=>console.warn('Villager',e))}continue}
     o.turn.visible=d<SEEN+15;if(!o.turn.visible)continue;
-    o.near.visible=d<CLOSE;o.far.visible=!o.near.visible;o.face.visible=d<34;
+    o.near.visible=d<o.close;o.far.visible=!o.near.visible;o.face.visible=d<34;
     // the way they stand, or toward the student when that one is close
-    let want=0;if(d<TURN&&d>.3){o.g.getWorldQuaternion(turnQ);ahead.set(0,0,1).applyQuaternion(turnQ);want=Math.atan2(dx,dz)-Math.atan2(ahead.x,ahead.z)}
+    /* 1.28 keeps a standing foot on its spot at a stroll */const gait=o.speed>.12?'walk':'idle';if(o.cur!==o.acts[gait])o.cur=gaitTo(o.cur,o.acts[gait],.25);o.cur.timeScale=gait==='walk'?gaitRate('walk',o.speed*1.28):1;
+    let want=0;if(gait==='idle'&&d<TURN&&d>.3){o.g.getWorldQuaternion(turnQ);ahead.set(0,0,1).applyQuaternion(turnQ);want=Math.atan2(dx,dz)-Math.atan2(ahead.x,ahead.z)}
     const w=Math.atan2(Math.sin(want-o.yaw),Math.cos(want-o.yaw));o.yaw+=w*Math.min(1,dt*4);o.turn.rotation.y=o.yaw;
     if(d<45)o.mx.update(dt)}}
-  return{person,step,all}}
+  return{person,step,all,of}}

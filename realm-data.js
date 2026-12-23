@@ -148,6 +148,8 @@ const RL_MON={
  frostfang:{n:'Frostfang',m:[1.2,1.15,1,100],sk:[rlSk('Ice Claw',{m:2.6}),rlSk('Frost Breath',{cd:4,tg:'eA',m:.9})]},
  // only the boss of Lumen Spires; his fight and his skills are in realm-lumen.js
  arbiter:{n:'Arbiter',m:[1,1.1,.9,106],sk:[rlSk('Sentence',{m:3.4}),rlSk('Order in Court',{cd:4,tg:'self',fx:[]})]},
+ // only the boss of Hollowmere; his fight and his skills are in realm-mere.js
+ wraith:{n:'Wraith',m:[1,1.1,.9,106],sk:[rlSk('Cold Quill',{m:3.4}),rlSk('Wipe Out',{cd:4,m:1.5})]},
  golem:{n:'Golem',m:[1.5,.9,1.4,85],sk:[rlSk('Slam',{m:3.4,sc:'def',fx:[['stun',1,15]]}),rlSk('Harden',{cd:4,tg:'self',fx:[['defUp',2],['shield',20,2]]})]},
  crab:{n:'Crab',m:[1.2,1,1.3,92],sk:[rlSk('Pinch',{m:3.3,fx:[['defBreak',1,25]]}),rlSk('Shell Up',{cd:4,tg:'self',fx:[['shield',20,2]]})]},
  wisp:{n:'Wisp',m:[.8,1.05,.8,116],sk:[rlSk('Flicker',{m:3.2}),rlSk('Glow',{cd:4,tg:'aA',fx:[['heal',12]]})]},
@@ -190,7 +192,7 @@ const RL_NODES=[
  rlNode('d0','Gloomwood Edge',480,330,'battle',{lv:19}),rlNode('d1','Lantern Hamlet',290,300,'town'),rlNode('d2','Whisper Bog',630,255,'battle',{lv:20}),
  rlNode('d3','Forgotten Crypt',170,180,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('d4','Moonless Path',420,170,'battle',{lv:21}),
  rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",770,215,'elite',{lv:23}),
- rlNode('d8','The Eraser Wraith',560,55,'boss',{lv:24,boss:['specter','dark','The Eraser Wraith']}),
+ rlNode('d8','The Eraser Wraith',560,55,'boss',{lv:24,boss:['wraith','dark','The Eraser Wraith']}),
  rlNode('s0','Frostgate Pass',900,70,'battle',{lv:28}),rlNode('s1','Icicle Hollow',1060,60,'battle',{lv:29}),rlNode('s2','Hearthfrost',980,-60,'town'),
  rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1130,-70,'battle',{lv:30}),
  rlNode('s5','Aurora Shrine',850,-110,'shrine',{buff:['defP',3]}),rlNode('s6','Glacier Vault',1000,-210,'dungeon'),rlNode('s7','Howling Ridge',1230,-160,'elite',{lv:32}),
@@ -265,7 +267,7 @@ const RL_FOUND={
  cinderhide:{n:'Cinderhide',find:'e',b:{atkP:4},d:'+4% ATK',b4:{cd:6},d4:'+6% Crit Dmg',c:'#b5654a',drop:{imp:[6,0],drake:[8,3],golem:[7,10],slime:[9,2],wolf:[11,1]},names:{6:'Cleaver',7:'Cap',8:'Jerkin',9:'Grips',10:'Leggings',11:'Treads',3:'Fang Necklace',1:'Belt',0:'Stud',2:'Band'}},
  saltworn:{n:'Saltworn',find:'t',b:{res:4},d:'+4% Resist',b4:{hpP:4},d4:'+4% HP',c:'#6d9fae',drop:{crab:[8,9],slime:[11,1],wisp:[0,3],specter:[7,10],drake:[6,2],leviathan:[6,2]},names:{6:'Cutlass',7:'Bandana',8:'Coat',9:'Gloves',10:'Breeches',11:'Waders',3:'Shell Necklace',1:'Sash',0:'Hoop',2:'Ring'}},
  pilgrim:{n:'Pilgrim',find:'l',b:{acc:4},d:'+4% Accuracy',b4:{cr:3},d4:'+3% Crit Rate',c:'#d8cfa6',drop:{wisp:[0,3],owl:[7,9],golem:[8,10],specter:[6,1],arbiter:[6,1],drake:[11,2]},names:{6:'Staff',7:'Circlet',8:'Robe',9:'Wraps',10:'Leggings',11:'Sandals',3:'Pendant',1:'Sash',0:'Bell Earring',2:'Band'}},
- mistwalker:{n:'Mistwalker',find:'d',b:{spdP:3},d:'+3% SPD',b4:{cr:3},d4:'+3% Crit Rate',c:'#8b83a8',drop:{specter:[8,0],inkling:[9,3],wolf:[11,10],imp:[6,2],owl:[7,1]},names:{6:'Knife',7:'Cowl',8:'Cloak',9:'Wraps',10:'Leggings',11:'Soft Boots',3:'Amulet',1:'Cord',0:'Drop Earring',2:'Ring'}},
+ mistwalker:{n:'Mistwalker',find:'d',b:{spdP:3},d:'+3% SPD',b4:{cr:3},d4:'+3% Crit Rate',c:'#8b83a8',drop:{specter:[8,0],wraith:[8,0],inkling:[9,3],wolf:[11,10],imp:[6,2],owl:[7,1]},names:{6:'Knife',7:'Cowl',8:'Cloak',9:'Wraps',10:'Leggings',11:'Soft Boots',3:'Amulet',1:'Cord',0:'Drop Earring',2:'Ring'}},
  trapper:{n:'Trapper',find:'s',b:{defP:4},d:'+4% DEF',b4:{hpP:4},d4:'+4% HP',c:'#a3b3bd',drop:{golem:[8],wolf:[11,9],owl:[7,0],drake:[6,1],frostfang:[6,1],specter:[10,2],wisp:[3]},names:{6:'Hatchet',7:'Fur Hat',8:'Parka',9:'Mittens',10:'Snow Trousers',11:'Snow Boots',3:'Tooth Necklace',1:'Belt',0:'Earring',2:'Ring'}},
  scribe:{n:'Scribe',find:'a',b:{acc:4},d:'+4% Accuracy',b4:{atkP:4},d4:'+4% ATK',c:'#b59c78',drop:{papergolem:[8,10],inkling:[6,3],drake:[11],wisp:[0,9],golem:[1],specter:[7,2]},names:{6:'Letter Opener',7:'Cap',8:'Gown',9:'Gloves',10:'Trousers',11:'Slippers',3:'Seal',1:'Satchel Belt',0:'Ink-drop Earring',2:'Signet'}}
 };

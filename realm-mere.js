@@ -168,10 +168,10 @@ rlUsable=function(u,i){return _rlUsableD(u,i)&&!(i>0&&u.fx&&u.fx.some(f=>f.k==='
 function rlWipeable(B){const strong=x=>x.sk.map((s,i)=>i).filter(i=>i>0&&!x.sk[i].pas&&!x.fx.some(f=>f.k==='erased'&&f.i===i)),T=B.side[0].filter(x=>x.alive),all=T.reduce((a,x)=>a+strong(x).length,0);
   return all<2?[]:T.filter(x=>!rlHas(x,'erased')&&!rlHas(x,'immune')&&!rlHas(x,'veil')&&strong(x).length).map(x=>({x,i:strong(x).sort((a,b)=>x.cds[a]-x.cds[b]||b-a)[0]}))}
 const _rlAID=rlAI;
-rlAI=function(B,u){const J=u.wipe;if(!J)return _rlAID(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+rlAI=function(B,u){const J=u.wipe;if(!J)return _rlAID(B,u);if(!rlHas(u,'windup'))J.due=0;const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
   if(J.k>1&&rlHas(u,'windup')){J.k=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:2}}
   J.n++;const W=J.n%2?rlWipeable(B):[];if(W.length){J.k++;const w=W[Math.floor(Math.random()*W.length)];J.i=w.i;return{i:1,tid:w.x.uid}}
-  if(J.k>1){u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,warn:'Blank Page'}}return{i:0,tid:low&&low.uid}};
+  if(J.k>1){J.due=1;u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,warn:'Blank Page'}}return{i:0,tid:low&&low.uid}};
 const _rlActD=rlAct;
 rlAct=function(B,u,i,tid,power){const J=u.wipe,gone=J&&i===2?rlErased(B).length:0,ev=_rlActD(B,u,i,tid,J&&i===2?1+RL_WR.each*gone:power);
   if(J&&i===1&&u.alive){const t=B.side[1-u.side].find(x=>x.uid===tid);if(t&&t.alive&&!rlHas(t,'immune')){t.fx.push({k:'erased',t:RL_WR.t,i:J.i,o:B.turn*10+J.n});ev.push({k:'fx',u:t.uid,f:'erased'})}
