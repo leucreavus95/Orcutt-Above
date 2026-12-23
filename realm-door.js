@@ -33,7 +33,7 @@ const rlPartMons=(r,k)=>[...new Set(RL_REG[r].pool.map(m=>m[0]))].filter(m=>RL_P
 const rlOneOf=L=>{const n=L.map(m=>RL_MON[m].n.toLowerCase()),s=n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0];return(/^[aeiou]/.test(s)?'an ':'a ')+s};
 // how to get a material in land r: what to do, how far it is, and what the marker looks for
 function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':''),of=`${M.n} ${rlMatHave(p,k)}/${n}`;
-  return job?{d:`${{chop:'Chop trees',mine:'Mine rocks',pick:'Pick bushes'}[job]}: ${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(r,k))}: ${of}`,go:`fight:${r}:${rlPartMons(r,k)}`}}
+  return job?{d:`${{chop:'Chop trees',mine:M.t==='shard'?'Mine crystals':'Mine rocks',pick:'Pick bushes'}[job]}: ${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(r,k))}: ${of}`,go:`fight:${r}:${rlPartMons(r,k)}`}}
 // d is one short line: what to do, and how far it is. k is the row it belongs to on the door;
 // steps without a row (Bram, the workbench) have b, the words on a button
 function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}`,at:r+'0',door:1};
@@ -55,7 +55,7 @@ const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N
 /* ---------- a material tapped in any window ----------
    The marker leads to it until the student has enough: p.st.want = {k: material or 'coins', n: how many} */
 // the land to look in: its own, or for enemy parts the land the student is in if its monsters drop them. '' while that land is sealed
-function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return here;if(M.reg)return rlRegOpen(p,M.reg)?M.reg:'';
+function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return here;if(M.reg)return rlRegOpen(p,M.reg)?M.reg:'';if(M.t==='shard'){const L=['l','s'].filter(r=>rlRegOpen(p,r));return L.includes(here)?here:L[0]||''}if(M.t==='made')return'';
   const L=Object.keys(RL_DOOR).filter(r=>rlRegOpen(p,r)&&rlPartMons(r,k).length);return L.includes(here)?here:L.find(r=>RL_REGPART[r].includes(k))||L[0]||''}
 const rlCanSeek=(p,k)=>rl3dOn()&&!rlTut(p)&&!!rlMatLand(p,k),rlWantHave=(p,k)=>k==='coins'?p.gold:rlMatHave(p,k);
 function rlWantStep(p){const w=rlSt(p).want;if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k);if(h>=w.n||!r)return null;

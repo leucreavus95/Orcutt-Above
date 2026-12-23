@@ -61,28 +61,28 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230741';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230741';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230741';
-import {makeRooms} from './realm-rooms.js?v=202612230741';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230741';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230741';
-import {foeSkin} from './realm-foeskin.js?v=202612230741';
-import {makeMaze} from './realm-maze.js?v=202612230741';
-import {makeMap} from './realm-map.js?v=202612230741';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230741';
-import {makeAnimals} from './realm-animals.js?v=202612230741';
-import {makeMood} from './realm-mood.js?v=202612230741';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230741';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230741';
-import {makeRide} from './realm-ride.js?v=202612230741';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230741';
-import {makeRace} from './realm-racing.js?v=202612230741';
-import {makeFolk} from './realm-folk.js?v=202612230741';
-import {makeWalkers} from './realm-walkers.js?v=202612230741';
-import {makeFriends} from './realm-friends.js?v=202612230741';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230741';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230741';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230748';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230748';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230748';
+import {makeRooms} from './realm-rooms.js?v=202612230748';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230748';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230748';
+import {foeSkin} from './realm-foeskin.js?v=202612230748';
+import {makeMaze} from './realm-maze.js?v=202612230748';
+import {makeMap} from './realm-map.js?v=202612230748';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230748';
+import {makeAnimals} from './realm-animals.js?v=202612230748';
+import {makeMood} from './realm-mood.js?v=202612230748';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230748';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230748';
+import {makeRide} from './realm-ride.js?v=202612230748';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230748';
+import {makeRace} from './realm-racing.js?v=202612230748';
+import {makeFolk} from './realm-folk.js?v=202612230748';
+import {makeWalkers} from './realm-walkers.js?v=202612230748';
+import {makeFriends} from './realm-friends.js?v=202612230748';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230748';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230748';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -507,7 +507,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230741').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230748').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -579,9 +579,9 @@ const TREES={
   mushroom:{s:3.4,w:.6,simple:[['stem',0],['cap',.9]]},
   snowpine:{s:4.4,w:.45,simple:[['trunk',0],['pineS',1.4]]},
   frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]},
-  /* What else stands around, drawn the same way but not gathered from. glow: how much it shines by itself.
+  /* What else stands around, drawn the same way. Only the crystals can be mined, for crystal shards. glow: how much it shines by itself.
      wall: solid as a turned box this wide and deep instead of a round trunk */
-  crystal: {s:2.3,w:.55,glow:.4,simple:[['crystal',.9]]},
+  crystal: {s:2.3,w:.55,glow:.4,plain:1,cut:'#8fdcf5',simple:[['crystal',.9]]},
   column:  {s:3.8,w:.62,simple:[['column',0]]},
   shelf:   {s:2.7,w:.85,wall:[1.55,.8],simple:[['shelf',1]]},
   /* Rocks, drawn the same way. file: the model, when kinds share one. tint: colours the whole rock.
@@ -678,17 +678,17 @@ function buildDecor(){
       // ore rocks are close to one size, so the metal sits where a pickaxe reaches
       const ore=n=>{if(spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.6))return;const T=TREES[n],q=.85+(s-.7)*.35;keep(ORES,n,add(n,[x,y-.12,z,q,rot]),T.s*q,{ore:T.ore,reg:r,cut:T.cut})};
       // an ordinary rock can be mined too, for a little of the region's metal
-      const rock=(n,q,metal)=>keep(ORES,n,add(n,[x,y-.1*q,z,q,rot]),TREES[n].s*q,{kind:n,ore:TREES[n].ore||metal,reg:r,cut:TREES[n].cut,plain:1});
+      const vein=(n,v,metal)=>keep(ORES,n,v,TREES[n].s*v[3],{kind:n,ore:TREES[n].ore||metal,reg:r,cut:TREES[n].cut,plain:1}),rock=(n,q,metal)=>vein(n,add(n,[x,y-.1*q,z,q,rot]),metal);
       // columns, crystals and shelves keep their place in line, but only go in at the end, where nothing else came to stand
-      const stand=(n,q)=>{const p=[x,z];spots.push(p);late.push([n,[x,y,z,q,rot],p])};
+      const stand=(n,q,metal)=>{const p=[x,z];spots.push(p);late.push([n,[x,y,z,q,rot],p,metal&&(v=>vein(n,v,metal))])};
       if(r==='g'){if(k<.85)wood(k<.27?'tree':k<.41?'birch':k<.55?'blossom':'pine');else if(k<.9)bush(s);else if(k<.935)rock('stone',s,'copper');else ore('copper')}
       else if(r==='e'){if(k<.26)rock('basalt',s*1.2);else if(k<.41)ore('obsidian');else if(k<.5)ore('iron');else if(k<.8)wood('burnt');else add('lava',[x,y,z,s,rot])}
       else if(r==='t'){if(k<.5)wood('palm');else if(k<.7)rock('stone',s,'silver');else if(k<.8)ore('silver');else bush(s*.8,'plant-t')}
-      else if(r==='l'){if(k<.4)stand('crystal',s*1.15);else if(k<.5)ore('gold');else if(k<.75)stand('column',s);else wood('golden')}
-      else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else stand('crystal',s*.8)}
+      else if(r==='l'){if(k<.4)stand('crystal',s*1.15,'shard');else if(k<.5)ore('gold');else if(k<.75)stand('column',s);else wood('golden')}
+      else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else stand('crystal',s*.8,'shard')}
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
       else{if(k<.45)stand('column',s*1.1);else if(k<.7)stand('shelf',s);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
-  for(const[n,v,at]of late){spots.splice(spots.indexOf(at),1);if(!spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))add(n,v)}
+  for(const[n,v,at,mine]of late){spots.splice(spots.indexOf(at),1);if(spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))continue;add(n,v);if(mine)mine(v)}
   // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
   for(const[r,kind,want]of[['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);

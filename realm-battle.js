@@ -22,7 +22,7 @@ function rlStageBG(kind){
   }
   return`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
 }
-function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.node||'')[0];if(ctx.kind==='tower'||r==='a')return'archive';if(r==='s')return'snow';return ctx.el||'wind'}
+function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.node||'')[0];if(r==='a')return'archive';if(r==='s')return'snow';return ctx.el||'wind'}
 
 /* ---------- effects engine (canvas) ---------- */
 const RL_VP={fire:['#fff3c4','#ffb03d','#ff5a1f','#c4251a'],water:['#ffffff','#bfe9ff','#5fb8ff','#1f6fd1'],wind:['#ffffff','#d9ffd6','#7be08a','#2fa35a'],light:['#ffffff','#fffbe0','#ffe27a','#ffc61a'],dark:['#f0e0ff','#c9a6ff','#8a4dff','#3a1a7a']};

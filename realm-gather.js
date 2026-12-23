@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612230741';
-import {makeForge} from './realm-forge.js?v=202612230741';
-import {signPost} from './realm-village.js?v=202612230741';
-import {makeCook} from './realm-cook.js?v=202612230741';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612230748';
+import {makeForge} from './realm-forge.js?v=202612230748';
+import {signPost} from './realm-village.js?v=202612230748';
+import {makeCook} from './realm-cook.js?v=202612230748';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -50,9 +50,9 @@ function cut(geo,n,dist){
   return out.map(L=>{const r=new THREE.BufferGeometry();for(const k of names)r.setAttribute(k,new THREE.Float32BufferAttribute(L.flatMap(v=>v[k]),size[k]));
     r.setAttribute('cap',new THREE.Float32BufferAttribute(L.map(v=>v.c),1));return r})}
 // the material of a cut thing: its own texture, and one plain colour on the closed cut faces
-function cutMat(map,tint,cap){const m=new THREE.MeshLambertMaterial({map,vertexColors:!map,color:tint||'#fff',side:THREE.DoubleSide}),c=new THREE.Color(cap);
+function cutMat(map,tint,cap,glow){const m=new THREE.MeshLambertMaterial({map,vertexColors:!map,color:tint||'#fff',side:THREE.DoubleSide,...glow&&map&&{emissive:'#fff',emissiveMap:map,emissiveIntensity:glow}}),c=new THREE.Color(cap);
   m.onBeforeCompile=s=>{s.uniforms.uCap={value:c};s.vertexShader='attribute float cap;varying float vCap;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCap=cap;');
-    s.fragmentShader='uniform vec3 uCap;varying float vCap;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vCap>.5)diffuseColor.rgb=uCap;')};
+    s.fragmentShader='uniform vec3 uCap;varying float vCap;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vCap>.5)diffuseColor.rgb=uCap;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vCap>.5)totalEmissiveRadiance=uCap*emissive;')};
   m.customProgramCacheKey=()=>'cut';return m}
 // the middle and the width of a trunk at a height, looking only near where the trunk stands
 function trunkAt(geo,y,near){const P=geo.attributes.position,I=geo.index,n=I?I.count:P.count,at=i=>I?I.getX(i):i;let x0=9,x1=-9,z0=9,z1=-9;
@@ -131,7 +131,7 @@ export function makeGather(A){
 
   /* ---------- stumps, falling trees and broken rocks ---------- */
   const stumps=new Map(),falling=[],cutMats={};
-  const matCut=(t,parts,base)=>{const c=t.job==='chop'?WOODC[t.kind]||'#e9bf7d':base?'#77726c':t.o.cut,k=t.kind+c;return cutMats[k]||(cutMats[k]=cutMat(parts.map,KIND[t.kind].tint,c))};
+  const matCut=(t,parts,base)=>{const c=t.job==='chop'?WOODC[t.kind]||'#e9bf7d':base&&t.kind!=='crystal'?'#77726c':t.o.cut,k=t.kind+c;return cutMats[k]||(cutMats[k]=cutMat(parts.map,KIND[t.kind].tint,c,KIND[t.kind].glow))};
   const fileOf=t=>KIND[t.kind].file||t.kind;
   const LOW=.38;   // a mined rock leaves this much of its foot, measured from where the model starts
   function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts,true)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
@@ -197,7 +197,7 @@ export function makeGather(A){
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
   const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench',cook:'Cook',trade:'Open the trading stand',sail:'Take the ferry to the housing island'};
-  const nameOf=t=>t.o&&t.o.plain?'rock':mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit
+  const nameOf=t=>t.o&&t.o.plain?(t.kind==='crystal'?'crystal':'rock'):mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit. A crystal breaks the same way and gives 3 to 5 shards (Albert, Dec 22, 2026): 3 or 4, and 4 or 5 for a clean hit
   // the side of the model that faces the student along bearing a, for finding where the tool lands
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9;
@@ -223,7 +223,7 @@ export function makeGather(A){
       if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
     if(plain){tryAt(t,W,plain.a,plain.d)}return plain}
   function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}if(t.job==='trade'){B.market&&B.market();return}if(t.job==='sail'){B.island&&B.island();return}
-    const G=mats();if(G.used>=G.bag&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. A workbench in town stores what you carry.',3600);return}
+    const G=mats();if(G.used>=G.bag&&t.o.ore!=='shard'&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. A workbench in town stores what you carry.',3600);return}
     if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. Bram the miller, in Orcutt Village, knows where some are.',3800);return}
     if(t.job==='pick'){const b=plants.get(t.id);if(!b)return;const W={s:b.s,mid:V(t.x,0,t.z)},sp=findSpot(t,W);if(!sp){A.say('There’s no room to pick here.');return}go(t,W,sp);return}
     prop(fileOf(t),parts=>{if(!parts||work||down.has(t.id))return;const geo=partOf(parts),W={parts,geo,trunk:null};
@@ -244,14 +244,14 @@ export function makeGather(A){
   function land(t,at,good){if(A.sound)A.sound(t.job,good);const n=good?2:1;t.hp-=n;const wood=t.job==='chop',b=plants.get(t.id);
     chips(at,wood?WOODC[t.kind]||'#e2b574':t.job==='mine'?t.o.cut:PLANT[t.reg].leaf[1],good?12:6,good?3:2);if(wood)chips(V(t.x,t.y+t.s*.65,t.z),'#8fae5a',good?8:4,1.6,.07);
     if(b){b.kick=1;b.ka=work.sp.yaw;const have=b.has.map((h,i)=>h?i:-1).filter(i=>i>=0),keep=Math.ceil(13*Math.max(0,t.hp)/t.max),f=b.p.fruit,from=f[pk.i||0].p;have.sort((x,y)=>f[x].p.distanceTo(from)-f[y].p.distanceTo(from)).slice(0,Math.max(0,have.length-keep)).forEach(i=>fruitSet(b,i,false))}else work.kick=1;
-    const done=t.hp<=0,want=t.o.plain?(done?n:0):n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
+    const done=t.hp<=0,want=t.o.plain?(done?(t.o.ore==='shard'?2+n+Math.round(Math.random()):n):0):n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
     if(got.n)float(at.clone().add(V(0,t.job==='pick'?.75:.35,0)),`${good?(t.job==='pick'?'Good pick! ':'Clean hit! '):''}+${got.n} ${mats().names[k]}`);
-    const full=got.n<want||got.used>=G.bag,eat=b&&G.reg[t.reg].food;   // a bush also gives food, which takes no room in the bag
+    const free=k==='shard',full=!free&&(got.n<want||got.used>=G.bag),eat=b&&G.reg[t.reg].food;   // a bush also gives food. Food and shards take no room in the bag
     if(done&&eat){const f=B.gather(eat,2);if(f.n)float(at.clone().add(V(0,1.05,0)),`+${f.n} ${G.names[eat]}`)}
     if(done){down.set(t.id,Date.now());B.gathered(t.id);if(wood||t.job==='mine'){finish();if(wood)fell(t,work.W);else shatter(t,work.W)}t.hp=0;tail=wood?.8:t.job==='mine'?.8:1;stop(true)}
     else if(full&&!eat){tail=.6;stop()}
     if(full)A.say(`Your bag is full (${got.used} of ${G.bag}). Store it at a workbench in town.`,3800);
-    else if(done)A.say(`${mats().names[k]}: ${got.have}. Bag ${got.used} of ${G.bag}.`,2600)}
+    else if(done)A.say(`${mats().names[k]}: ${got.have}.${free?'':` Bag ${got.used} of ${G.bag}.`}`,2600)}
   // where the swing is at time s: [how far through, how much the body sinks on after a hit]
   function swing(job,s,end){const top=TOP[job];if(s<WIND)return[top*ease(s/WIND),0];s=(s-WIND)%LOOP;if(s<DROP)return[Math.min(end,top+(s/DROP)**1.9*(end-top)),0];if(s<.52)return[end,Math.sin(Math.min(1,(s-DROP)/.13)*Math.PI/2)];const a=s-.52;return[lerp(end,top,ease(Math.min(1,a/.86))),Math.max(0,1-a*5)]}
   function pickAt(s){s%=2.3;return s<.45?1+ease(s/.45):s<.75?2+.4*(s-.45)/.3:s<1.15?2.4+.6*ease((s-.75)/.4):s<1.7?3+ease((s-1.15)/.55):4+ease((s-1.7)/.6)}

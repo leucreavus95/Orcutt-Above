@@ -214,7 +214,7 @@ function rlNext(p){const st=rlSt(p),t=rlTut(p);
   let M=null;for(let i=st.main;i<RL_MAIN.length&&!M;i++){const m=rlMainNow({...st,main:i});if(!rlMainDone(p,st,m))M=m}   // a quest that is won already only waits for its turn, so point past it
   if(M)return{n:M.n,d:M.d,at:rlMainAt(M),xy:M.xy};
   const N=RL_NODES.find(n=>n.t==='boss'&&!p.clr[n.id]&&rlNodeOpen(p,n.id));
-  return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Try the Tower of Trials.',at:'g0'}}
+  return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Climb the Tower of Trials.',at:'a6'}}
 
 /* ---------- things the student walks into ---------- */
 const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
