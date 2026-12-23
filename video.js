@@ -78,13 +78,19 @@ function vdErrText(e){
 }
 
 /* ---------- student view ---------- */
+// What a student can pick from: their search results, or the teacher's own list.
+// A video added while YouTube could not be reached has no picture or length saved.
+function vdItems(){
+  const c=vdCfg();
+  if(c.mode==='search')return VD.res;
+  return(c.list||[]).map(v=>({...v,title:v.title&&v.title!==v.id?v.title:'Video from your teacher',thumb:v.thumb||`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}));
+}
 function sVideos(s){
   const c=vdCfg();vdDay(s);
   const left=vdLeft(s),sleft=vdSearchLeft(s);
   const head=`<div class="vd-head"><div><h2 class="vd-h">Video break</h2>
-    <p class="muted">${c.cost} coins each, plays once.${c.daily>0?` ${left} of ${c.daily} left today.`:''}${c.maxMin>0?` Up to ${c.maxMin} minutes.`:''}</p></div>
+    <p class="muted">${c.cost} coins each, plays once.${c.daily>0?` ${left} of ${c.daily} left today.`:''}${c.mode==='search'&&c.maxMin>0?` Up to ${c.maxMin} minutes.`:''}</p></div>
     <button class="btn" data-a="vidsClose">Back to games</button></div>`;
-  const openList='';
   let tools='';
   if(c.mode==='search'){
     tools=`<form class="vd-search" data-a="vdGo"><input type="search" id="vd-q" placeholder="Search YouTube" value="${esc(VD.q)}" aria-label="Search YouTube" ${sleft<=0?'disabled':''}>
@@ -92,18 +98,18 @@ function sVideos(s){
       <p class="muted">${sleft===Infinity?'':sleft>0?`${sleft} searches left today.`:'No searches left today.'}</p>`;
   }
   const err=VD.err?`<p class="bad">${esc(VD.err)}</p>`:'';
-  const items=c.mode==='search'?VD.res:(VD.res.length?VD.res:[]);
+  const items=vdItems();
   const grid=items.length?`<div class="vd-grid">${items.map(v=>vdCard(s,v)).join('')}</div>`
     :c.mode==='search'?`<p class="muted vd-empty">${VD.q&&!VD.busy?'Nothing came back for that. Try other words.':'Search for something to watch.'}</p>`
     :`<p class="muted vd-empty">Your teacher has not added any videos yet.</p>`;
-  return`<div class="vd">${head}${tools}${err}${openList}${grid}</div>`;
+  return`<div class="vd">${head}${tools}${err}${grid}</div>`;
 }
 function vdCard(s,v){
   const c=vdCfg(),can=s.coins>=c.cost&&vdLeft(s)>0;
   return`<div class="vd-card">
     <button class="vd-thumb" data-a="vdPlay" data-v="${esc(v.id)}" ${can?'':'disabled'} aria-label="Watch ${esc(v.title)}">
       ${v.thumb?`<img src="${esc(v.thumb)}" alt="" loading="lazy">`:'<span class="vd-noimg"></span>'}
-      <span class="vd-time">${vdClock(v.sec)}</span></button>
+      ${v.sec?`<span class="vd-time">${vdClock(v.sec)}</span>`:''}</button>
     <div class="vd-meta"><b title="${esc(v.title)}">${esc(v.title)}</b><span class="muted">${esc(v.ch)}</span></div>
     <button class="btn sm pri" data-a="vdPlay" data-v="${esc(v.id)}" ${can?'':'disabled'}>Watch · ${c.cost} coins</button>
   </div>`;
@@ -158,7 +164,7 @@ function vdOpen(v){
     <div class="vdx-box"><div class="vdx-bar"><b>${esc(v.title)}</b>
       <span class="vdx-vol"><button class="vdx-mute" id="vd-mute" type="button" aria-label="Mute">${VD.muted?VD_ICON.off:VD_ICON.on}</button>
         <input type="range" id="vd-vol" min="0" max="100" step="5" value="${VD.muted?0:VD.vol}" aria-label="Volume"></span>
-      <span class="vdx-left" id="vd-left">${vdLeftText(v.sec)}</span>
+      <span class="vdx-left" id="vd-left">${v.sec?vdLeftText(v.sec):'plays once'}</span>
       <button class="btn sm" data-a="vdQuit">Stop watching</button></div>
      <div class="vdx-stage"><div id="vd-player"></div><div class="vdx-shield" aria-hidden="true"></div>
       <div class="vdx-start" id="vd-start"><button class="btn pri" data-a="vdStart">Play video</button></div>
@@ -208,12 +214,14 @@ function vdWatchTime(){
   const wait=document.getElementById('vd-wait');if(wait)wait.hidden=true;
   VD.tick=setInterval(()=>{
     const label=document.getElementById('vd-left');
-    let left=v.sec;
-    try{const d=VD.player.getDuration()||v.sec,t=VD.player.getCurrentTime()||0;left=d-t}catch(e){}
+    let left=v.sec||Infinity;
+    try{const d=VD.player.getDuration()||v.sec||Infinity,t=VD.player.getCurrentTime()||0;left=d-t}catch(e){}
+    if(left===Infinity)return;   // length not known yet
+    if(!VD.cap)VD.cap=setTimeout(vdFinish,(left+45)*1000);
     if(label)label.textContent=vdLeftText(left);
     if(left<=0.6)vdFinish();
   },500);
-  VD.cap=setTimeout(vdFinish,(v.sec+45)*1000);
+  if(v.sec)VD.cap=setTimeout(vdFinish,(v.sec+45)*1000);
 }
 
 /* ---------- teacher view ---------- */
@@ -280,7 +288,7 @@ const VIDEO_ACTIONS={
   },
   vdPlay(d){
     const s=S(ui.sId);if(!s||VD.play)return;
-    const v=VD.res.find(x=>x.id===d.v)||(vdCfg().list||[]).find(x=>x.id===d.v);
+    const v=vdItems().find(x=>x.id===d.v);
     if(!v)return;
     const c=vdCfg();
     if(vdLeft(s)<=0){toast('No videos left today');return}
