@@ -332,6 +332,7 @@ body.ab-open{overflow:hidden}
 .stage.arc.tall canvas{height:clamp(380px,72vw,540px)}
 .stage.arc canvas{height:clamp(320px,62vw,440px);touch-action:none;cursor:pointer}
 .stage.arc.tall canvas{cursor:crosshair}
+@media (max-height:620px){.stage.arc canvas,.stage.arc.tall canvas{height:max(260px,calc(100dvh - 24px))}}
 /* modal + toast */
 .scrim{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:50}
 .modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(680px,100%);max-height:calc(100% - 20px);overflow:auto;display:flex;flex-direction:column;gap:16px}
@@ -723,65 +724,65 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612230417"></script>
-<script src="student.js?v=202612230417"></script>
-<script src="realm-data.js?v=202612230417"></script>
-<script src="realm-art.js?v=202612230417"></script>
-<script src="realm-core.js?v=202612230417"></script>
-<script src="realm-people.js?v=202612230417"></script>
-<script src="realm-pad.js?v=202612230417"></script>
-<script src="realm-ui.js?v=202612230417"></script>
-<script src="realm-battle.js?v=202612230417"></script>
-<script src="realm-creature.js?v=202612230417"></script>
-<script src="realm-roster.js?v=202612230417"></script>
-<script src="realm-scenes.js?v=202612230417"></script>
-<script src="realm-images.js?v=202612230417"></script>
-<script src="realm-view.js?v=202612230417"></script>
-<script src="realm-fx3.js?v=202612230417"></script>
-<script src="realm-arenafx.js?v=202612230417"></script>
-<script src="realm-foefx.js?v=202612230417"></script>
-<script src="realm-bossfx.js?v=202612230417"></script>
-<script src="realm-elemfx.js?v=202612230417"></script>
-<script src="realm-worldart.js?v=202612230417"></script>
-<script src="realm-icons.js?v=202612230417"></script>
-<script src="realm-craft.js?v=202612230417"></script>
-<script src="realm-story.js?v=202612230417"></script>
-<script src="realm-goals.js?v=202612230417"></script>
-<script src="realm-ember.js?v=202612230417"></script>
-<script src="realm-tide.js?v=202612230417"></script>
-<script src="realm-lumen.js?v=202612230417"></script>
-<script src="realm-mere.js?v=202612230417"></script>
-<script src="realm-frost.js?v=202612230417"></script><script src="realm-archive.js?v=202612230417"></script>
-<script src="realm-menu.js?v=202612230417"></script>
-<script src="realm-music.js?v=202612230417"></script>
-<script src="realm-battlesound.js?v=202612230417"></script>
-<script src="realm-bag.js?v=202612230417"></script>
-<script src="realm-meals.js?v=202612230417"></script>
-<script src="realm-market.js?v=202612230417"></script>
-<script src="realm-merchant.js?v=202612230417"></script>
-<script src="realm-orders.js?v=202612230417"></script>
-<script src="realm-home.js?v=202612230417"></script>
-<script src="realm-races.js?v=202612230417"></script>
-<script src="realm-mate.js?v=202612230417"></script>
-<script src="realm-live.js?v=202612230417"></script>
-<script src="realm-coop.js?v=202612230417"></script>
-<script src="realm-pvp.js?v=202612230417"></script>
-<script src="realm-roamdoor.js?v=202612230417"></script>
-<script src="realm-roamcard.js?v=202612230417"></script>
-<script src="realm-lesson.js?v=202612230417"></script>
-<script src="realm-door.js?v=202612230417"></script>
-<script src="meter.js?v=202612230417"></script>
-<script src="voice.js?v=202612230417"></script>
-<script src="video.js?v=202612230417"></script>
-<script src="auction.js?v=202612230417"></script>
-<script src="backup.js?v=202612230417"></script>
-<script src="soccer.js?v=202612230417"></script>
+<script src="comic.js?v=202612230436"></script>
+<script src="student.js?v=202612230436"></script>
+<script src="realm-data.js?v=202612230436"></script>
+<script src="realm-art.js?v=202612230436"></script>
+<script src="realm-core.js?v=202612230436"></script>
+<script src="realm-people.js?v=202612230436"></script>
+<script src="realm-pad.js?v=202612230436"></script>
+<script src="realm-ui.js?v=202612230436"></script>
+<script src="realm-battle.js?v=202612230436"></script>
+<script src="realm-creature.js?v=202612230436"></script>
+<script src="realm-roster.js?v=202612230436"></script>
+<script src="realm-scenes.js?v=202612230436"></script>
+<script src="realm-images.js?v=202612230436"></script>
+<script src="realm-view.js?v=202612230436"></script>
+<script src="realm-fx3.js?v=202612230436"></script>
+<script src="realm-arenafx.js?v=202612230436"></script>
+<script src="realm-foefx.js?v=202612230436"></script>
+<script src="realm-bossfx.js?v=202612230436"></script>
+<script src="realm-elemfx.js?v=202612230436"></script>
+<script src="realm-worldart.js?v=202612230436"></script>
+<script src="realm-icons.js?v=202612230436"></script>
+<script src="realm-craft.js?v=202612230436"></script>
+<script src="realm-story.js?v=202612230436"></script>
+<script src="realm-goals.js?v=202612230436"></script>
+<script src="realm-ember.js?v=202612230436"></script>
+<script src="realm-tide.js?v=202612230436"></script>
+<script src="realm-lumen.js?v=202612230436"></script>
+<script src="realm-mere.js?v=202612230436"></script>
+<script src="realm-frost.js?v=202612230436"></script><script src="realm-archive.js?v=202612230436"></script>
+<script src="realm-menu.js?v=202612230436"></script>
+<script src="realm-music.js?v=202612230436"></script>
+<script src="realm-battlesound.js?v=202612230436"></script>
+<script src="realm-bag.js?v=202612230436"></script>
+<script src="realm-meals.js?v=202612230436"></script>
+<script src="realm-market.js?v=202612230436"></script>
+<script src="realm-merchant.js?v=202612230436"></script>
+<script src="realm-orders.js?v=202612230436"></script>
+<script src="realm-home.js?v=202612230436"></script>
+<script src="realm-races.js?v=202612230436"></script>
+<script src="realm-mate.js?v=202612230436"></script>
+<script src="realm-live.js?v=202612230436"></script>
+<script src="realm-coop.js?v=202612230436"></script>
+<script src="realm-pvp.js?v=202612230436"></script>
+<script src="realm-roamdoor.js?v=202612230436"></script>
+<script src="realm-roamcard.js?v=202612230436"></script>
+<script src="realm-lesson.js?v=202612230436"></script>
+<script src="realm-door.js?v=202612230436"></script>
+<script src="meter.js?v=202612230436"></script>
+<script src="voice.js?v=202612230436"></script>
+<script src="video.js?v=202612230436"></script>
+<script src="auction.js?v=202612230436"></script>
+<script src="backup.js?v=202612230436"></script>
+<script src="soccer.js?v=202612230436"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612230417"></script>
-<script src="live.js?v=202612230417"></script>
+<script src="abyss.js?v=202612230436"></script>
+<script src="live.js?v=202612230436"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1161,7 +1162,8 @@ function applyPoints(ids,name,pts,note){
     const xp=pts>0?pts*XP.point:0,gm=pts>0&&typeof rlCfg==='function'&&rlCfg().on?pts*rlCfg().gemsPerPoint:0;s.points+=pts;s.coins+=coins;s.xp=(s.xp||0)+xp;s.gemBank=(s.gemBank||0)+gm;
     state.log.unshift({id:uid(),g,t:Date.now(),sid:id,name,pts,coins,xp,gm,note:note||''});
   });
-  if(state.log.length>400)state.log.length=400;
+  // old awards leave the log whole, so Undo never takes back only part of a class
+  if(state.log.length>400){let n=400;while(n&&state.log[n].g===state.log[n-1].g)n--;state.log.length=n||state.log.length}
   save();return g;
 }
 function undoGroup(g){
@@ -1173,7 +1175,8 @@ function rollDrop(s){
   if(!pool.length)return null;
   s.pity=(s.pity||0)+1;
   let rar;
-  if(d.pity>0&&s.pity>=d.pity){const e=+d.rates.epic||0,l=+d.rates.legendary||0;rar=(e+l>0&&Math.random()*(e+l)<l)?'legendary':'epic'}
+  const e=Math.max(0,+d.rates.epic||0),l=Math.max(0,+d.rates.legendary||0);
+  if(d.pity>0&&s.pity>=d.pity&&e+l>0){rar=Math.random()*(e+l)<l?'legendary':'epic'}
   else{const tot=RARS.reduce((a,r)=>a+Math.max(0,+d.rates[r]||0),0)||1;let x=Math.random()*tot;rar='common';for(const r of RARS){x-=Math.max(0,+d.rates[r]||0);if(x<0){rar=r;break}}}
   const order=['legendary','epic','rare','common'];let cands=[],i0=order.indexOf(rar);
   for(let k=0;k<4;k++){const r=order[(i0+k)%4];cands=pool.filter(i=>i.rarity===r);if(cands.length){rar=r;break}}
@@ -1846,7 +1849,7 @@ function abyOpen(){const s=S(ui.sId);if(!s)return;abyLayer();document.body.class
   // a prompt that was showing when the page closed counts as no answer (no peeking and coming back)
   if(!isTeach()&&r.cur>=r.a.length&&r.cur>=0&&r.a.length<7){r.a.push({p:P[r.a.length].id,ans:'',raw:'',m:0});r.tot=r.a.reduce((t,x)=>t+x.m,0);r.cur=-1;save()}
   abyDepth(r.tot);
-  if(r.a.length>=7)return abyResults();
+  if(r.a.length>=7)return abyFinish();   // closed right after the last answer: the coins and the streak still count
   if(r.a.length)return abyPrompt();
   const st=abyStats(s);
   $abm(`<div class="ab-card ab-intro"><div class="ab-kick">Today's dive · ${esc(new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</div><h1>Orcutt Abyss</h1>
@@ -1922,7 +1925,7 @@ function arcMount(){
   if(ui.chess)return chessMountAI();
   const host=document.getElementById('arcstage'),s=S(ui.sId),a=ui.arc;if(!host||!s||!a||a.phase!=='play')return;
   if(AR.stop){host.appendChild(AR.cv);return}
-  const gm=ARCADE.find(x=>x.id===a.id);AR.cv=document.createElement('canvas');host.appendChild(AR.cv);
+  const gm=ARCADE.find(x=>x.id===a.id);AR.cv=document.createElement('canvas');host.appendChild(AR.cv);if(host.getBoundingClientRect().bottom>innerHeight)host.scrollIntoView({block:'center'});
   AR.stop=gm.run(AR.cv,s,(score,info)=>{AR.stop=null;AR.flap=null;const st=S(ui.sId);if(!st||!ui.arc)return;st.arc=st.arc||{};const r=st.arc[gm.id]=st.arc[gm.id]||{best:0,plays:1};const nb=score>(r.best||0);if(nb)r.best=score;ui.arc={id:gm.id,phase:'over',score,nb,info:info||''};save();render()},a.m==='resume');
 }
 function arcTop(id,classId,n){return state.students.filter(x=>(!classId||x.classId===classId)&&arcBest(x,id)>0).sort((a,b)=>arcBest(b,id)-arcBest(a,id)).slice(0,n)}
@@ -2404,15 +2407,16 @@ function hordeGame(cv,s,done,resume){
   const MV={w:'u',W:'u',s:'d',S:'d',a:'l',A:'l',d:'r',D:'r'},AR2={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
   const kd=e=>{if(MV[e.key]){keys[MV[e.key]]=1;e.preventDefault()}else if(AR2[e.key]){ak[AR2[e.key]]=1;e.preventDefault()}else if(e.key===' '){space=true;e.preventDefault()}if(choices&&'123'.includes(e.key))choose(+e.key-1)};
   const ku=e=>{if(MV[e.key])keys[MV[e.key]]=0;else if(AR2[e.key])ak[AR2[e.key]]=0;else if(e.key===' ')space=false};
+  const blur=()=>{for(const k in keys)keys[k]=0;for(const k in ak)ak[k]=0;space=mdown=false};
   const pos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
-  const pdn=e=>{e.preventDefault();const p=pos(e);if(choices){if(e.pointerType==='touch'&&performance.now()-choiceAt>700)rects.forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)choose(i)});return}
+  const pdn=e=>{e.preventDefault();const p=pos(e);if(choices){if(performance.now()-choiceAt>700)rects.forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)choose(i)});return}
     try{cv.setPointerCapture(e.pointerId)}catch(_){}
     if(e.pointerType==='touch'){if(p.x<W*.4&&moveId==null){moveId=e.pointerId;joy=p;jv=null}else{aimId=e.pointerId;tpos=p}}else{mdown=true;mpos=p}};
   const pmv=e=>{const p=pos(e);if(e.pointerType==='touch'){if(e.pointerId===moveId&&joy){const dx=p.x-joy.x,dy=p.y-joy.y,d=Math.hypot(dx,dy);jv=d>8?{x:dx/d,y:dy/d,m:Math.min(1,d/40)}:null}else if(e.pointerId===aimId)tpos=p}else mpos=p};
   const pup=e=>{if(e.pointerType==='touch'){if(e.pointerId===moveId){moveId=null;joy=null;jv=null}if(e.pointerId===aimId){aimId=null;tpos=null}}else mdown=false};
   const noctx=e=>e.preventDefault();
-  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);cv.addEventListener('pointerdown',pdn);cv.addEventListener('pointermove',pmv);cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);cv.addEventListener('contextmenu',noctx);
-  function cleanup(){cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);cv.removeEventListener('pointerdown',pdn);cv.removeEventListener('pointermove',pmv);cv.removeEventListener('pointerup',pup);cv.removeEventListener('pointercancel',pup);cv.removeEventListener('contextmenu',noctx)}
+  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',blur);cv.addEventListener('pointerdown',pdn);cv.addEventListener('pointermove',pmv);cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);cv.addEventListener('contextmenu',noctx);
+  function cleanup(){cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);cv.removeEventListener('pointerdown',pdn);cv.removeEventListener('pointermove',pmv);cv.removeEventListener('pointerup',pup);cv.removeEventListener('pointercancel',pup);cv.removeEventListener('contextmenu',noctx)}
   function update(dt){
     G.t+=dt;run+=dt;inv=Math.max(0,inv-dt);throwT=Math.max(0,throwT-dt);
     let mx=(keys.r?1:0)-(keys.l?1:0),my=(keys.d?1:0)-(keys.u?1:0);const ml=Math.hypot(mx,my);
@@ -2545,7 +2549,7 @@ function hordeGame(cv,s,done,resume){
     c.textAlign='center';c.textBaseline='middle';
     if(run<6&&!choices&&deadT<0){c.globalAlpha=Math.min(1,(6-run));c.font=`${W<480?14:18}px Anton,Impact,sans-serif`;c.lineWidth=4;c.strokeStyle='#141218';const tx=W<480?'DRAG LEFT TO MOVE · TOUCH TO TOSS':'WASD TO MOVE · CLICK OR ARROW KEYS TO TOSS';c.strokeText(tx,W/2,H*.78);c.fillStyle='#ffd60a';c.fillText(tx,W/2,H*.78);c.globalAlpha=1}
     if(joy&&!choices){c.strokeStyle='rgba(244,239,231,.35)';c.lineWidth=2;c.beginPath();c.arc(joy.x,joy.y,40,0,TAU);c.stroke();c.fillStyle='rgba(255,214,10,.6)';c.beginPath();c.arc(joy.x+(jv?jv.x*jv.m*40:0),joy.y+(jv?jv.y*jv.m*40:0),14,0,TAU);c.fill()}
-    if(choices){c.fillStyle='rgba(15,13,20,.82)';c.fillRect(0,0,W,H);c.font='30px Anton,Impact,sans-serif';c.fillStyle='#ffd60a';c.fillText('LEVEL '+G.lvl+' · PICK AN UPGRADE',W/2,H*.14,W-24);c.font='600 15px "Barlow Semi Condensed",sans-serif';c.fillStyle='#f4efe7';c.fillText(W<520?'TAP A CARD TO CHOOSE':'PRESS 1, 2 OR 3 TO CHOOSE',W/2,H*.14+30,W-24);
+    if(choices){c.fillStyle='rgba(15,13,20,.82)';c.fillRect(0,0,W,H);c.font='30px Anton,Impact,sans-serif';c.fillStyle='#ffd60a';c.fillText('LEVEL '+G.lvl+' · PICK AN UPGRADE',W/2,H*.14,W-24);c.font='600 15px "Barlow Semi Condensed",sans-serif';c.fillStyle='#f4efe7';c.fillText(W<520?'TAP A CARD TO CHOOSE':'CLICK A CARD, OR PRESS 1, 2 OR 3',W/2,H*.14+30,W-24);
       const col=W<520,n=choices.length,cw=col?W-32:Math.min(210,(W-32-(n-1)*12)/n),chh=col?(H*.72-(n-1)*10)/n:Math.min(190,H*.56),x0=col?16:(W-(cw*n+12*(n-1)))/2,y0=col?H*.24:H*.26;rects=[];
       choices.forEach((k,i)=>{const x=col?x0:x0+i*(cw+12),y=col?y0+i*(chh+10):y0;rects.push({x,y,w:cw,h:chh});rr(c,x,y,cw,chh,10);c.fillStyle='#27232f';c.fill();c.strokeStyle='#ffd60a';c.lineWidth=2;c.stroke();
         c.textAlign='left';c.textBaseline='top';c.font='19px Anton,Impact,sans-serif';c.fillStyle='#f4efe7';c.fillText(HT[k].n.toUpperCase(),x+12,y+12,cw-24);
@@ -2603,8 +2607,8 @@ function dashGame(cv,s,done){
   const down=e=>{if(e)e.preventDefault();held=true;started=true},up=()=>{held=false};
   const kd=e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='w'||e.key==='W'){e.preventDefault();if(!e.repeat)down()}},ku=e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='w'||e.key==='W')up()};
   const pd=e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}down(e)};
-  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);cv.addEventListener('pointerdown',pd);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  function cleanup(){cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up)}
+  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);cv.addEventListener('pointerdown',pd);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);window.addEventListener('blur',up);
+  function cleanup(){cancelAnimationFrame(raf);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up);window.removeEventListener('blur',up)}
   const mix=(a,b,k)=>{const f=(h,i)=>parseInt(h.slice(1+i*2,3+i*2),16);return'rgb('+[0,1,2].map(i=>Math.round(f(a,i)+(f(b,i)-f(a,i))*k)).join(',')+')'};
   function frame(now){
     if(stopped)return;const dt=Math.min(.05,(now-last)/1000);last=now;run+=dt;
@@ -3183,11 +3187,10 @@ function pongGame(cv,s,done,resume,P){
   function setFromPtr(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;meT=horiz?(y-oy)/scale:(x-ox)/scale}
   const pd=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}setFromPtr(e)},pm=e=>{setFromPtr(e)};
   const KM={arrowup:-1,w:-1,arrowleft:-1,a:-1,arrowdown:1,s:1,arrowright:1,d:1};
-  const kd=e=>{const k=e.key.toLowerCase();if(k in KM){e.preventDefault();keys[k]=1}},ku=e=>{delete keys[e.key.toLowerCase()]};
-  cv.addEventListener('pointerdown',pd);cv.addEventListener('pointermove',pm);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);
-  function cleanup(){cancelAnimationFrame(raf);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointermove',pm);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku)}
+  const kd=e=>{const k=e.key.toLowerCase();if(k in KM){e.preventDefault();keys[k]=1}},ku=e=>{delete keys[e.key.toLowerCase()]},blur=()=>{keys={}};
+  cv.addEventListener('pointerdown',pd);cv.addEventListener('pointermove',pm);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',blur);
+  function cleanup(){cancelAnimationFrame(raf);window.removeEventListener('blur',blur);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointermove',pm);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku)}
   function update(dt){
-    if(window.__autoPaddle&&P&&b.vu<0)meT=b.v+(window.__autoErr||0)*Math.sin(performance.now()/300);
     let kv=0;for(const k in keys)kv+=KM[k];
     // calmer paddle: keys ramp up from a slow start, the mouse/finger is followed with a little easing
     if(kv){keyHold+=dt;meT=me+Math.sign(kv)*.5}else keyHold=0;
@@ -3637,7 +3640,7 @@ function wire(){
   document.addEventListener('keydown',ev=>{
     if(typeof rlKey==='function'&&!/INPUT|SELECT/.test(ev.target.tagName)&&rlKey(ev))return;
     if(AR.flap&&(ev.key===' '||ev.key==='ArrowUp')){ev.preventDefault();AR.flap();return}
-    if(ev.key==='Escape'&&ui.modal){ui.modal=null;renderModal();return}
+    if(ev.key==='Escape'&&ui.modal){A.close();return}
     if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('li-')&&store.kind!=='live')A.login();
     if(ev.key==='Enter'&&ev.target.id&&ev.target.id.startsWith('ll-'))liveLogin();
   });
