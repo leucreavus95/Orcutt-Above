@@ -27,7 +27,7 @@ const TW_TOP=50,TW_HOME='a6';
 const twLv=f=>f<=10?41+Math.round(f*.4):45+Math.round((f-10)*.375);
 // strength on top of the level, tuned with sim.js: floors 1 to 10 for a team that has just finished the story, then for one that grows to level 60 with +10 gear on floor 50
 const TW_HARD=[0,1.99,1.73,2.15,2.2,2.11,1.91,1.96,1.96,1.77,.96,
-  2.02,2.08,2.55,3.26,2.27,2.66,2.62,2.3,3.76,1.19,2.11,3.16,2.99,2.82,2.74,1.94,3.21,2.94,2.7,1.39,3.4,2.82,2.27,2.94,3.76,3.21,3.45,3.71,3.07,1.35,2.9,2.74,3.93,3.45,3.05,2.48,2.24,2.41,2.74,1.39];
+  2.02,2.08,2.55,3.26,2.27,2.66,2.62,2.3,3.76,1.19,2.11,3.16,2.99,2.82,2.74,1.94,3.21,2.94,2.7,1.39,3.4,2.82,2.27,2.94,3.71,3.44,3.6,3.76,3.14,1.41,3.1,2.83,4.31,3.54,4.44,3.34,3.29,3.44,3.9,1.89];
 const TW_FLOOR=[null,
  {land:'g',r:'roots',w:[['slime','wolf'],['wolf','treant']]},
  {land:'d',r:'dark',w:[['inkling','wolf','inkling'],['specter','inkling','owl']]},
