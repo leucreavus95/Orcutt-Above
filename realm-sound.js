@@ -69,6 +69,9 @@ export function makeSound(ctx,rand=Math.random){
     quench(t,g){puff(steps,1,'lowpass',500,.8,t,.16,.35*g,.005);puff(steps,0,'highpass',3000,.6,t+.02,g>1?1.5:.9,.11*g,.03);puff(steps,0,'bandpass',1800,.8,t+.05,.7,.06*g,.05);if(g>1)bell(steps,RISE[3],t+.05,1,.05)},
     // shears through cloth, a rub of the polishing cloth, and a pull on the thread. The last two climb with every tap
     snip(t,g,n){puff(steps,0,'highpass',3600,.8,t,.05,.1*g,.004);puff(steps,0,'bandpass',2100,1.2,t+.07,.05,.09*g,.004);if(n)tone(steps,'triangle',900,620,t+.1,.08,.09*g,.002)},
+    pour(t,g,n){puff(steps,0,'lowpass',620,1.2,t,.42,.11*g,.12);puff(steps,0,'bandpass',1500,2,t+.05,.3,.03*g,.1);if(n)bell(steps,RISE[0],t+.05,.7,.04)},
+    carve(t,g,n){puff(steps,0,'bandpass',3600,4,t,.13,.07*g,.02);if(g>1)bell(steps,RISE[n]||RISE[3],t+.05,.5,.05)},
+    set(t,g,n){puff(steps,0,'bandpass',2600,3,t,.05,.05*g,.01);if(n){bell(steps,RISE[3],t+.02,.9,.05);bell(steps,RISE[1]*2,t+.07,.7,.03)}},
     fold(t,g,n){puff(steps,0,'bandpass',900,.7,t,.26,.07*g,.1);if(n)bell(steps,RISE[1],t+.03,.6,.035)},
     bend(t,g,n){tone(steps,'sawtooth',150,120,t,.3,.018*g,.06);tone(steps,'sine',420,380,t,.32,.05*g,.08);if(n)bell(steps,RISE[1],t+.03,.8,.045)},
     whet(t,g,n){puff(steps,0,'bandpass',3600+n*180,2.2,t,.2,.12*g,.03);bell(steps,900+n*60,t+.05,.4,.016*g)},
@@ -77,6 +80,8 @@ export function makeSound(ctx,rand=Math.random){
     lay(t,g,n){tone(steps,'triangle',150+n*22,95,t,.09,.15*g,.003);puff(steps,0,'bandpass',1300,.9,t,.05,.07*g,.002)},
     // a fire barrel: a deep thump, a burst of fire and splinters coming down
     blast(t,g){tone(steps,'sine',120,34,t,.7,.42*g,.003);puff(steps,1,'lowpass',420,.7,t,.9,.5*g,.004);puff(steps,0,'bandpass',1300,.6,t,.4,.2*g,.003);for(let i=0;i<6;i++)puff(steps,0,'bandpass',R(1800,3600),1,t+.25+i*R(.06,.1),.05,.05*g,.002)},
+    // the alarm of a camp: two long low notes
+    alarm(t,g){for(const[f,d]of[[147,0],[196,.42]])for(const[k,v]of[[1,.2],[2,.09],[3,.05]])tone(steps,'sawtooth',f*k*.98,f*k,t+d,d?1:.4,v*g*.5,.05)},
     chop(t,g){tone(steps,'triangle',R(205,235),120,t,.12,.24*g,.002);puff(steps,0,'bandpass',1500,1,t,.05,.16*g,.001);tone(steps,'sine',R(480,520),400,t,.05,.08*g,.002)},
     mine(t,g){const f=R(1750,2050);tone(steps,'sine',f,f,t,.32,.05*g,.001);tone(steps,'sine',f*1.47,f*1.47,t,.2,.03*g,.001);puff(steps,0,'bandpass',3000,1,t,.03,.16*g,.001);tone(steps,'triangle',180,90,t,.07,.16*g,.002)},
     pick(t,g){for(let i=0;i<3;i++)puff(steps,0,'bandpass',R(2600,4200),.8,t+i*.05,.06,.045*g,.015)},

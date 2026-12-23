@@ -8,8 +8,8 @@ const RL_ITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale Holl
 const RL_REGMATS=reg=>[['wood'],['ore'],['plant'],['core']].map(([t])=>Object.keys(RL_MAT).filter(k=>RL_MAT[k].reg===reg&&RL_MAT[k].t===t));
 // what a material is for
 function rlMatUse(k){const M=RL_MAT[k];if(M.t==='core')return`Raises ${RL_SETS[rlRegSet(M.reg)].n} gear to epic and legendary.`;
-  if(M.t==='part')return'Used in '+Object.keys(RL_REGPART).filter(r=>RL_REGPART[r].includes(k)).map(r=>RL_SETS[rlRegSet(r)].n).join(', ')+' gear.';
-  const L=RL_BATTLE.filter(s=>rlRecipe(M.reg,s).some(x=>x.k===k)).map(s=>RL_SLOTS[s].n.toLowerCase());return`Makes ${RL_SETS[rlRegSet(M.reg)].n} ${L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0]}.`}
+  if(M.t==='part')return'Used in '+Object.keys(RL_REGPART).filter(r=>RL_REGPART[r].includes(k)).map(r=>RL_SETS[rlRegSet(r)].n).join(', ')+' gear, jewelry and belts.';
+  const L=RL_BATTLE.filter(s=>rlRecipe(M.reg,s).some(x=>x.k===k)).map(s=>RL_SLOTS[s].n.toLowerCase());return`Makes ${RL_SETS[rlRegSet(M.reg)].n} ${L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0]}${M.t==='wood'?'':', and '+Object.keys(RL_JEWEL).filter(j=>RL_JEWEL[j]===M.reg).map(j=>RL_SETS[j].n).join(' and ')+' jewelry'}.`}
 function rlBagMats(p){
   const R=rlUI(),sel=R.msel&&RL_MAT[R.msel]?R.msel:null,cell=k=>{const n=rlMatHave(p,k);return`<button class="rlb-c${n?'':' z'}${RL_MAT[k].t==='core'?' bm':''}" style="--sc:${RL_MAT[k].c}" data-a="rlMatSel" data-v="${k}" aria-pressed="${sel===k}">${rlMatIcon(k)}<span><b class="num">${n}</b>${esc(RL_MAT[k].n)}</span></button>`};
   return`<div class="rlb-info">${sel?`${rlMatIcon(sel)}<div><b>${esc(RL_MAT[sel].n)}</b><span>${esc(rlMatUse(sel))}</span></div>${rlCanSeek(p,sel)?`<button class="btn sm rl-find" data-a="rlSeek" data-v="${sel}" data-w="${rlMatHave(p,sel)+(RL_MAT[sel].t==='core'?1:10)}">${RL_ARROW}${esc(rlMatFrom(sel))}</button>`:`<span class="muted">${esc(rlMatFrom(sel))}</span>`}`:`<div><b>Bag ${rlBagUsed(p)}/${RL_BAG}</b><span>Empty it at any workbench. Tap a material to find it.</span></div>`}</div>
@@ -34,8 +34,8 @@ function rlTrackGot(k,n){const t=Date.now();rlGot=rlGot&&rlGot.k===k&&t-rlGot.at
 function rlTrackHTML(p){
   const bag=`<div class="rlt-f"><span>Bag <b class="num">${rlBagUsed(p)}</b> of ${RL_BAG}</span></div>`;
   if(!p.pin){const g=rlGot;return g&&Date.now()-g.at<7000?`<div class="rlt got">${rlTrackLine(p,{k:g.k},'+'+g.n)}${bag}</div>`:''}
-  const{reg,s}=p.pin,need=rlRecipe(reg,s),gold=RL_CRAFT_GOLD[reg],mats=rlCanPay(p,need),S1=RL_SETS[rlRegSet(reg)];
-  return`<div class="rlt${mats?' ready':''}" style="--sc:${S1.c}"><div class="rlt-h"><span class="rl-gtile">${rlGearIcon(s,rlRegSet(reg))}</span><b>${esc(rlPieceName(rlRegSet(reg),s))}</b><button data-a="rlPin" data-v="${reg}${s}" title="Stop tracking" aria-label="Stop tracking">✕</button></div>
+  const{reg,s}=p.pin,need=rlRecipe(reg,s),gold=RL_CRAFT_GOLD[reg],mats=rlCanPay(p,need),set=rlMakeSet(p.pin),S1=RL_SETS[set];
+  return`<div class="rlt${mats?' ready':''}" style="--sc:${S1.c}"><div class="rlt-h"><span class="rl-gtile">${rlGearIcon(s,set)}</span><b>${esc(rlPieceName(set,s))}</b><button data-a="rlPin" data-v="${reg}${s}${p.pin.set||''}" title="Stop tracking" aria-label="Stop tracking">✕</button></div>
   ${need.map(x=>rlTrackLine(p,x)).join('')}${mats?`<p class="rlt-go">${p.gold<gold?`${rlNum(gold-p.gold)} more gold`:'Ready! Go to a workbench'}</p>`:bag}</div>`}
 function rlTrackLine(p,x,plus){const M=RL_ANY[x.k]||RL_MAT[x.k],h=rlMatHave(p,x.k),ok=x.n&&h>=x.n;return`<div class="rlt-l${ok?' ok':''}" style="--sc:${M.c}" title="${esc(M.n)}">${rlMatIcon(x.k)}<span class="rlt-n">${esc(M.n)}${x.n?`<i><u style="width:${Math.min(100,h/x.n*100)}%"></u></i>`:''}</span><b class="num">${plus?`<em>${plus}</em> ${h}`:ok?`✓ ${x.n}`:`${h} / ${x.n}`}</b></div>`}
 Object.assign(REALM_ACTIONS,{
