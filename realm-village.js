@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612230935';
+import {makeKit} from './realm-campart.js?v=202612230941';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -98,8 +98,10 @@ export const SQUARE=8.6,WALK=3.6,APART=1.8;   // how wide the square is, the sho
 // how far a spot is from a house's outline (0 when inside)
 export function boxGap(q,x,z){const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z;return Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-q.ox),Math.max(0,Math.abs(dx*s+dz*c)-q.oz))}
 /* LAYOUT: town: [style, role, size, tint, x, z, turn, [the walkway's corners after the door]] for each house, in metres from
-   the town's middle. Made by tools/village-layout.js, which takes seconds, so the answer is kept here. Run it again
-   after changing a house's size, a road, a camp or the coast. */
+   the town's middle. A walkway ends on the square, on another walkway or in the middle of a road that leads to the square,
+   and never crosses a road (only Orcutt Village's home stands beyond one). paintRoads in realm3d.html paves such a road from the
+   square to there. Made by tools/village-layout.js, which takes seconds, so the answer is kept here. Run it again after changing
+   a house's size, a road, a camp or the coast, and check the walkways: some are laid by hand. */
 export const LAYOUT={
   // Orcutt Village sits on a point of the coast, so it is laid out by hand: a street east from the square
   g0:[['bld-g-hall','library',1,'',14.2,11.9,3.14,[[14.2,4.6],[7,2]]],
@@ -108,7 +110,7 @@ export const LAYOUT={
     ['bld-g-smithy','smithy',1,'',37.2,-2.6,0,[[37.2,4.6],[27.4,4.6]]],
     ['bld-g-shop','shop',1,'',27.4,11.2,3.14,[[27.4,4.6],[14.2,4.6]]],
     ['bld-g-healer','healer',1,'',41.7,11.2,3.05,[[41.4,4.8],[27.4,4.6]]],
-    ['bld-g-home','home',1,'',48.5,-15.5,5.62,[[44.2,-10],[43.3,-8.9]]]],
+    ['bld-g-home','home',1,'',48.5,-15.5,5.62,[[44.2,-10],[44.8,4.7],[41.4,4.8]]]],
   e2:[['bld-e-library','library',1,'',-4.89,-16.12,6.58,[[-2.96,-9.76],[0,0]]],
     ['bld-e-smithy','smithy',1,'',15.96,-8.53,5.6,[[11.5,-3.01],[0,0]]],
     ['bld-e-inn','inn',1,'',-17.61,-5.34,7.96,[[-9.45,-6.2],[0,0]]],
@@ -122,33 +124,33 @@ export const LAYOUT={
     ['bld-t-shop','shop',1,'',-15.17,8.11,7.94,[[-7.97,10.02],[-2.65,10.2]]],
     ['bld-t-bakery','bakery',1,'',5.23,-17.22,6.39,[[5.96,-10.26],[0,0]]],
     ['bld-t-healer','healer',1,'',14.71,14.71,4.33,[[8.59,12.23],[0,0]]],
-    ['bld-t-home','home',1,'',28.16,2.77,4.21,[[21.88,-0.12],[-2.65,10.2]]]],
+    ['bld-t-home','home',1,'',28.16,2.77,4.21,[[21.88,-0.12],[12,5.3]]]],
   l2:[['bld-l-library','library',1,'',6.47,15.61,3.53,[[3.93,9.41],[0,0]]],
     ['bld-l-smithy','smithy',1,'',16.7,0,4.71,[[10.2,-0.42],[0,0]]],
     ['bld-l-inn','inn',1,'',-17.2,0,7.45,[[-10.97,3.23],[0,0]]],
-    ['bld-l-shop','shop',1,'',-1.73,-17.52,7.18,[[4.07,-12.91],[0,0]]],
-    ['bld-l-bakery','bakery',1,'',16.93,-13.89,4.6,[[9.28,-14.76],[4.07,-12.91]]],
+    ['bld-l-shop','shop',1,'',-1.73,-17.52,7.18,[[4.07,-12.91],[5.7,-12]]],
+    ['bld-l-bakery','bakery',1,'',16.93,-13.89,4.6,[[9.28,-14.76],[6.3,-13.3]]],
     ['bld-l-healer','healer',1,'',19.62,13.11,4.92,[[12.78,14.6],[11.6,8.2],[0,0]]],
-    ['bld-l-home','home',1,'',0,27.5,2.74,[[1.79,20.77],[-10.97,3.23]]]],
+    ['bld-l-home','home',1,'',0,27.5,2.74,[[1.79,20.77],[-5.2,11.4]]]],
   d1:[['bld-d-library','library',1,'',5.04,16.6,3.44,[[2.72,9.83],[0,0]]],
     ['bld-d-smithy','smithy',1,'',0,-17.05,6.28,[[1.1,-10.2],[0,0]]],
     ['bld-d-inn','inn',1,'',-17.8,0,7.85,[[-10.2,0],[0,0]]],
     ['bld-d-shop','shop',1,'',16.34,10.92,3.32,[[14.13,4.15],[13.8,2.1]]],
     ['bld-d-bakery','bakery',1,'',11.23,-27.12,5.89,[[8.26,-20.61],[14.44,-14.44]]],
-    ['bld-d-healer','healer',1,'',-13.06,-24.43,7.17,[[-7.46,-20.06],[-10.2,0]]],
-    ['bld-d-home','home',1,'',-26.02,-13.91,6.96,[[-21.43,-8.23],[1.1,-10.2]]]],
+    ['bld-d-healer','healer',1,'',-13.06,-24.43,7.17,[[-7.46,-20.06],[-9.2,-9.2]]],
+    ['bld-d-home','home',1,'',-26.02,-13.91,6.96,[[-21.43,-8.23],[-9.2,-9.2]]]],
   s2:[['bld-s-library','library',1,'',16.87,3.36,4.52,[[10,1.99],[0,0]]],
     ['bld-s-smithy','smithy',1,'',-16.41,4.98,8.15,[[-9.76,2.96],[0,0]]],
     ['bld-s-inn','inn',1,'',-8.65,-16.18,6.77,[[-4.81,-9],[0,0]]],
     ['bld-s-shop','shop',1,'',11.29,-13.76,6,[[9.04,-6.5],[0,0]]],
     ['bld-s-bakery','bakery',1,'',0,17.25,2.74,[[2.75,10.76],[0,0]]],
     ['bld-s-healer','healer',1,'',-6.47,-32.51,6.48,[[-5.11,-25.7],[3.28,-24.58]]],
-    ['bld-s-home','home',1,'',-23.23,-23.23,7.07,[[-18.51,-18.54],[-9.76,2.96]]]],
+    ['bld-s-home','home',1,'',-23.23,-23.23,7.07,[[-18.51,-18.54],[-12,-4.9]]]],
   a2:[['bld-a-library','library',1,'',6.45,-15.57,5.89,[[3.9,-9.42],[0,0]]],
     ['bld-a-smithy','smithy',1,'',-1.67,16.97,9.33,[[-1.12,10.14],[0,0]]],
     ['bld-a-inn','inn',1,'',-7.04,-17,5.88,[[-9.66,-10.94],[0,0]]],
     ['bld-a-shop','shop',1,'',20.79,-17.07,5,[[14.04,-14.86],[17.22,-6.74]]],
-    ['bld-a-bakery','bakery',1,'',0,-28.85,5.48,[[-4.77,-24.22],[-9.5,-24.4],[-14,-20.5],[-14.2,-14.5]]],
+    ['bld-a-bakery','bakery',1,'',0,-28.85,5.48,[[-4.77,-24.22],[-9.5,-24.4],[-14,-20.5],[-15,-13.6]]],
     ['bld-a-healer','healer',1,'',-11.77,28.41,9.03,[[-9.15,21.97],[-14.65,17.32]]],
     ['bld-a-home','home',1,'',15.82,-29.59,4.99,[[9.93,-26.34],[13.4,-21],[13.6,-17],[14.04,-14.86]]]]};
 export function placeVillages(PADS){const all=[];

@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230935';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230935';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230935';
-import {makeRooms} from './realm-rooms.js?v=202612230935';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230935';
-import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230935';
-import {foeSkin} from './realm-foeskin.js?v=202612230935';
-import {makeMaze} from './realm-maze.js?v=202612230935';
-import {makeMap} from './realm-map.js?v=202612230935';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230935';
-import {makeAnimals} from './realm-animals.js?v=202612230935';
-import {makeMood} from './realm-mood.js?v=202612230935';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230935';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230935';
-import {makeRide} from './realm-ride.js?v=202612230935';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230935';
-import {makeRace} from './realm-racing.js?v=202612230935';
-import {makeFolk} from './realm-folk.js?v=202612230935';
-import {makeWalkers} from './realm-walkers.js?v=202612230935';
-import {makeFriends} from './realm-friends.js?v=202612230935';
-import {fires} from './realm-fire.js?v=202612230935';
-import {makeWorkers} from './realm-workers.js?v=202612230935';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230935';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230935';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230941';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230941';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230941';
+import {makeRooms} from './realm-rooms.js?v=202612230941';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230941';
+import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230941';
+import {foeSkin} from './realm-foeskin.js?v=202612230941';
+import {makeMaze} from './realm-maze.js?v=202612230941';
+import {makeMap} from './realm-map.js?v=202612230941';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230941';
+import {makeAnimals} from './realm-animals.js?v=202612230941';
+import {makeMood} from './realm-mood.js?v=202612230941';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230941';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230941';
+import {makeRide} from './realm-ride.js?v=202612230941';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230941';
+import {makeRace} from './realm-racing.js?v=202612230941';
+import {makeFolk} from './realm-folk.js?v=202612230941';
+import {makeWalkers} from './realm-walkers.js?v=202612230941';
+import {makeFriends} from './realm-friends.js?v=202612230941';
+import {fires} from './realm-fire.js?v=202612230941';
+import {makeWorkers} from './realm-workers.js?v=202612230941';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230941';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230941';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -341,7 +341,12 @@ function paintRoads(){
     if(P.n.t==='town')spot(2,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>(R-Math.hypot(x-P.x,z-P.z))/2.4);
     else spot(0,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>{const a=Math.atan2(z-P.z,x-P.x);return(R*(.8+.13*Math.sin(a*2+P.x)+.07*Math.sin(a*5+P.z))-Math.hypot(x-P.x,z-P.z))/2});
     // every house has its walkway: paved from the square right up to the door
-    for(const q of VILLAGE)if(q.n.id===P.n.id)for(let i=0;i<q.walk.length-1;i++){const W=1.9,[ax,az]=q.walk[i],[bx,bz]=q.walk[i+1];spot(2,Math.min(ax,bx)-W,Math.min(az,bz)-W,Math.max(ax,bx)+W,Math.max(az,bz)+W,(x,z)=>1.15-segDist(x,z,ax,az,bx,bz)/W)}}
+    for(const q of VILLAGE)if(q.n.id===P.n.id)for(let i=0;i<q.walk.length-1;i++){const W=1.9,[ax,az]=q.walk[i],[bx,bz]=q.walk[i+1];spot(2,Math.min(ax,bx)-W,Math.min(az,bz)-W,Math.max(ax,bx)+W,Math.max(az,bz)+W,(x,z)=>1.15-segDist(x,z,ax,az,bx,bz)/W)}
+    // a road is paved from the square to the last walkway that ends on it, and wears out into bare earth after that
+    if(P.n.t==='town')for(const r of ROADS){if(r.a!==P.n.id&&r.b!==P.n.id)continue;const o=r.a===P.n.id,L=Math.hypot(r.bx-r.ax,r.bz-r.az),ux=(r.bx-r.ax)/L*(o?1:-1),uz=(r.bz-r.az)/L*(o?1:-1);let far=0;
+      for(const q of VILLAGE)if(q.n.id===P.n.id){const[x,z]=q.walk[q.walk.length-1];if(segDist(x,z,r.ax,r.az,r.bx,r.bz)<1)far=Math.max(far,(x-P.x)*ux+(z-P.z)*uz)}
+      if(far<SQUARE)continue;const W=2.3,ex=P.x+ux*(far+3),ez=P.z+uz*(far+3);
+      spot(2,Math.min(P.x,ex)-W,Math.min(P.z,ez)-W,Math.max(P.x,ex)+W,Math.max(P.z,ez)+W,(x,z)=>Math.min(1.15-segDist(x,z,P.x,P.z,ex,ez)/W,(far+3-(x-P.x)*ux-(z-P.z)*uz)/2.4))}}
   // the great turtle has slept so long that the earth round it is bare
   if(!painted.has('turtle')&&MARKS.g){painted.add('turtle');const[x0,z0]=MARKS.g;spot(0,x0-7,z0-7,x0+7,z0+7,(x,z)=>{const a=Math.atan2(z-z0,x-x0);return(5.6+.5*Math.sin(a*3+1)+.35*Math.sin(a*7)-Math.hypot(x-x0,z-z0))/1.8})}
   for(const c of CAMPS){if(painted.has('c'+c.id)||!there(NODE[c.id]))continue;painted.add('c'+c.id);const R=c.r+2,K=kindOf(c.id,c.r),gx=c.x+Math.sin(c.rot)*K.poly[0][1],gz=c.z+Math.cos(c.rot)*K.poly[0][1];
@@ -509,7 +514,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230935').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230941').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
