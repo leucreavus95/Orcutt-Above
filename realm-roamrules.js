@@ -34,7 +34,7 @@ export const ROAMERS={
   rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It is out of reach! Stand in the light: {n} more right answers to bring it down',off:'It is down! Double damage for {s} s',hit:'Light!',skin:['#ffe9a8',.4],lit:3,up:2.6},stops:[
   {at:[144,-112,12,14],stay:240e3,way:[[130,-104]]},{at:[118,-96,10,14],stay:240e3,way:[[106,-85]]},{at:[90,-76,10,14],stay:240e3,way:[[117,-93]]}]},
  d:{n:'Blotmaw, the Great Spill',id:'blotmaw',size:1,el:'dark',reg:'d',clips:{spill:['spill',.95],jet:['jet',.7],dark:['dark',2.55]},moves:['spill','jet','dark'],calm:['jet','spill'],
-  rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It melted! {n} more right answers to write it back into shape',off:'It is solid again! Double damage for {s} s',hit:'Ink!',skin:['#2a1c6e',.7],flat:.3},stops:[
+  rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It sank into its ink! {n} more right answers to pull it out',off:'It is out of the ink! Double damage for {s} s',hit:'Ink!',skin:['#2a1c6e',.1],sink:1.6},stops:[
   {at:[-52,-123,14],stay:240e3,way:[[-80,-145],[-94,-145],[-110,-129],[-108,-103]]},{at:[-104,-97,14],stay:240e3,way:[[-110,-117],[-108,-131]]},{at:[-86,-153,13],stay:240e3,way:[]}]},
  s:{n:'Stillwinter, the Pale Wolf',id:'stillwinter',size:1,el:'water',reg:'s',tall:5.2,clips:{pounce:['crouch',1.4,'leap'],slide:['crouch',1.4,'slide'],freeze:['howl',2]},moves:['pounce','slide','freeze'],calm:['freeze','pounce'],
   rb:{gold:{base:1500,share:2250,top:750,lost:.5},hp:2100,time:330e3},test:{on:'Ice armor! {n} more right answers to crack it',off:'The ice is off! Double damage for {s} s',hit:'Crack!',skin:['#a9d8f4',.45]},stops:[
@@ -112,13 +112,23 @@ export const MOVES={
 MOVES.step.can=(S,b,p)=>S.some(p=>hypot(p.x-b.x,p.z-b.z)<6)||hypot(p.x-b.x,p.z-b.z)>9;
 MOVES.claw.can=(S,b)=>S.some(p=>hypot(p.x-b.x,p.z-b.z)<10);
 MOVES.charge.can=MOVES.slide.can=(S,b,p)=>hypot(p.x-b.x,p.z-b.z)>3;
+/* the red circles a zone is made of, [x, z, r], u seconds after it began to hurt. A fan, a line and a turning ray are rows of circles,
+   and hurts() asks the same circles: what is red is exactly what hurts */
+export function circles(h,u=0){
+  if(h.s==='beam'){const L=[],a=h.a+h.spin*max(0,u),r=h.w*1.15;for(let i=0;i<h.n;i++)for(let d=1.6+r;d<=h.r-r+.01;d+=(h.r-2*r-1.6)/Math.ceil((h.r-2*r-1.6)/(r*1.7)))L.push([h.x+sin(a+i*2*Math.PI/h.n)*d,h.z+cos(a+i*2*Math.PI/h.n)*d,r]);return L}
+  let L=ROWS.get(h);if(L)return L;L=[];
+  if(h.s==='spot')L.push([h.x,h.z,h.r]);
+  else if(h.s==='line'){const[a,b,c,e]=h.p,n=max(1,Math.ceil(hypot(c-a,e-b)/(h.w*1.7)));for(let i=0;i<=n;i++)L.push([a+(c-a)*i/n,b+(e-b)*i/n,h.w])}
+  else if(h.s==='fan'){let q=h.r;while(q>1.6){const r=min(1.5+.09*q,q/2),d=q-r,w=max(0,h.w-Math.asin(min(1,r/d))),n=Math.ceil(2*w*d/(r*1.7));for(let i=0;i<=n;i++){const a=h.a+(n?(i/n*2-1)*w:0);L.push([h.x+sin(a)*d,h.z+cos(a)*d,r])}q-=r*1.6}}
+  else if(h.s==='wall'){const r=2.3,out=h.r-r;for(const[p,q]of[[-h.r,h.gap[0]-h.gap[1]],[h.gap[0]+h.gap[1],h.r]]){const W=q-p;if(W<.6)continue;const c=min(r,W/2),n=Math.ceil((W-2*c)/(c*1.75)),m=Math.ceil(2*out/(c*1.75));
+      for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const on=-out+2*out*j/m,off=n?p+c+(W-2*c)*i/n:p+W/2;L.push([h.x+sin(h.a)*on+cos(h.a)*off,h.z+cos(h.a)*on-sin(h.a)*off,c,on])}}}
+  ROWS.set(h,L);return L}
+const ROWS=new WeakMap(),within=(L,x,z)=>L.some(c=>hypot(x-c[0],z-c[1])<c[2]);
 // does a zone hurt somebody who stands at x, z, t seconds after the move was told? soon: is it about to (true from the moment it is shown)
 export function hurts(h,x,z,t,soon){const u=t-h.T;if(u>h.D||u<0&&(!soon||t<(h.S||0)))return false;const dx=x-h.x,dz=z-h.z,d=hypot(dx,dz);
   if(h.s==='spot')return d<h.r;
-  if(h.s==='fan')return d<h.r&&(d<1||Math.abs(turn(Math.atan2(dx,dz)-h.a))<h.w);
-  if(h.s==='line'){const[a,b,c,e]=h.p,L=(c-a)**2+(e-b)**2,k=L?cut(((x-a)*(c-a)+(z-b)*(e-b))/L,0,1):0;return hypot(x-a-(c-a)*k,z-b-(e-b)*k)<h.w}
+  if(h.s==='fan'||h.s==='line'||h.s==='beam')return within(circles(h,u),x,z);
   if(h.s==='wall'){const on=dx*sin(h.a)+dz*cos(h.a),off=dx*cos(h.a)-dz*sin(h.a),at=-h.r+max(0,u)*h.v;return Math.abs(off)<h.r&&Math.abs(off-h.gap[0])>h.gap[1]&&(soon?on>at-.8&&on<at+(u<0?0:9):Math.abs(on-at)<.8)}
-  if(h.s==='beam'){if(d>h.r||d<1.6)return false;const a=h.a+h.spin*max(0,u);for(let i=0;i<h.n;i++){const q=turn(Math.atan2(dx,dz)-a-i*2*Math.PI/h.n);if(Math.abs(q)<1.57&&d*Math.abs(sin(q))<h.w)return true}return false}
   if(h.s==='safe'){const g=h.go||[0,0],v=max(0,u);return d<h.r&&!h.at.some(c=>hypot(x-c[0]-g[0]*v,z-c[1]-g[1]*v)<c[2])}
   return false}
 const turn=a=>Math.atan2(sin(a),cos(a));

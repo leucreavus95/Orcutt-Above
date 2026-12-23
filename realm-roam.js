@@ -10,8 +10,9 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeZones} from './realm-roamzones.js?v=202612230140';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612230140';
+import {redCircles} from './realm-danger.js?v=202612230152';
+import {makeZones} from './realm-roamzones.js?v=202612230152';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612230152';
 const {min,max,hypot,atan2,sin,cos,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -74,13 +75,12 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const matOf=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   function sheet(x,z,r0,r1,mat,rs=5){const N=44,P=[],I=[];for(let j=0;j<=rs;j++)for(let i=0;i<=N;i++){const a=i/N*2*PI,r=r0+(r1-r0)*j/rs,px=x+cos(a)*r,pz=z+sin(a)*r;P.push(px,heightAt(px,pz)+.09,pz)}
     for(let j=0;j<rs;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=3;return m}
-  const redM=matOf('#ff3b22',.2),fillM=matOf('#ff5a2a',.38),edgeM=matOf('#ffe0c9',.95);
   const marks=[];   // circles where something is about to come down
-  function mark([x,z,r],T,after){const g=new THREE.Group(),fill=[];g.add(sheet(x,z,0,r,redM),sheet(x,z,r-.16,r,edgeM,1));for(let i=0;i<8;i++){const f=sheet(x,z,r*i/8,r*(i+1)/8,fillM,1);f.visible=false;g.add(f);fill.push(f)}const m={x,z,r};marks.push(m);
-    add(g,T,k=>{g.visible=!m.off;fill.forEach((f,i)=>{f.visible=k*8>i})},()=>{const at=marks.indexOf(m);if(at>=0)marks.splice(at,1);if(m.off)return;const y=heightAt(x,z);stones(x,y,z,8+r*2|0,.18+r*.05,4+r*.5);for(let i=0;i<4+r;i++){const a=random()*6.283,q=random()*r;puff(x+cos(a)*q,y+.3,z+sin(a)*q,1.6)}
+  function mark([x,z,r],T,after){const g=redCircles([[x,z,r]],heightAt);const m={x,z,r};marks.push(m);
+    add(g,T,k=>{g.visible=!m.off;g.show(k)},()=>{const at=marks.indexOf(m);if(at>=0)marks.splice(at,1);if(m.off)return;const y=heightAt(x,z);stones(x,y,z,8+r*2|0,.18+r*.05,4+r*.5);for(let i=0;i<4+r;i++){const a=random()*6.283,q=random()*r;puff(x+cos(a)*q,y+.3,z+sin(a)*q,1.6)}
       const d=hypot(me.x-x,me.z-z);shake=max(shake,max(0,.5-d*.02));if(d<r)hurt();if(after)after()})}
   const wave=()=>{// a ring over the ground. Whoever is in the air when it passes is fine
-    const x=bx,z=bz,g=new THREE.Group(),mat=matOf('#ffcf8a',.9),low=matOf('#ff7a3a',.4);let hit=false,was=hypot(me.x-x,me.z-z),r=BODY;scene.add(g);stones(x,heightAt(x,z),z,14,.3,6);shake=max(shake,.4);
+    const x=bx,z=bz,g=new THREE.Group(),mat=matOf('#ff1f14',.95),low=matOf('#ff1f14',.45);let hit=false,was=hypot(me.x-x,me.z-z),r=BODY;scene.add(g);stones(x,heightAt(x,z),z,14,.3,6);shake=max(shake,.4);
     add(g,RB.reach/RB.speed,(k,dt)=>{r+=RB.speed*dt;g.children.forEach(c=>c.geometry.dispose());g.clear();g.add(sheet(x,z,max(0,r-.35),r,mat,1),sheet(x,z,max(0,r-1.5),r-.35,low,1));mat.opacity=.9*(1-k*.6);
       const d=hypot(me.x-x,me.z-z);if(!hit&&d<r+.1&&d>r-1.1&&me.jy<.18){hit=true;hurt()}if(random()<.7){const a=random()*6.283,px=x+cos(a)*r,pz=z+sin(a)*r;puff(px,heightAt(px,pz)+.2,pz,1)}was=d;rings=max(rings,1);const near=r>d-5.5&&r<d+.4;if(near)jumpNow=.12})};let rings=0,jumpNow=0;
   const zones=makeZones({scene,heightAt,me,add,glow,puff,stones,shake:k=>{shake=max(shake,k)}});
@@ -103,14 +103,24 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const LIFT=.3,skin=(c,k)=>{if(M)M.piv.traverse(o=>{if(o.isMesh&&o.material.emissive){const m=o.material;if(own&&m.map&&!m.emissiveMap){m.emissiveMap=m.map;m.needsUpdate=true}m.emissive.set(own&&!k?'#ffffff':c);m.emissiveIntensity=own?k*3||LIFT:k}})};
   function place(dt){const now=performance.now(),R=S.go?null:roamAt(boss0,Date.now()+skew),g=S.go||{a:R.a,b:R.b,ms:R.walks?1e3:0,t0:now};on=R;const k=R?(R.walks?.5:1):g.ms?max(0,min(1,(performance.now()-g.t0)/g.ms)):1,nx=R?R.x:g.a[0]+(g.b[0]-g.a[0])*k,nz=R?R.z:g.a[1]+(g.b[1]-g.a[1])*k,v=hypot(nx-bx,nz-bz)/max(dt,.001),go=k<1&&k>0&&g.ms>50&&(mode===''||v>5);if(go&&mode&&!through)mode='';let to=yaw;
     if(go)to=atan2(g.b[0]-g.a[0],g.b[1]-g.a[1]);else if(face)to=atan2(face[0]-bx,face[1]-bz);else if(fight||hypot(me.x-bx,me.z-bz)<22)to=atan2(me.x-bx,me.z-bz);
-    bx=nx;bz=nz;yaw+=atan2(sin(to-yaw),cos(to-yaw))*min(1,dt*3);{const T=S.stone&&test,near=boss0.fly&&R&&R.meadow<0?min(...boss0.stops.map(s=>hypot(bx-s.at[0],bz-s.at[1]))):0,want=(near?boss0.fly*ease((near-1)/9):0)+(T&&T.up||0);air+=(want-air)*min(1,dt*3);flat+=((T&&T.flat||1)-flat)*min(1,dt*4);boss.scale.set(1/Math.sqrt(flat),flat,1/Math.sqrt(flat));
+    bx=nx;bz=nz;yaw+=atan2(sin(to-yaw),cos(to-yaw))*min(1,dt*3);{const T=S.stone&&test,near=boss0.fly&&R&&R.meadow<0?min(...boss0.stops.map(s=>hypot(bx-s.at[0],bz-s.at[1]))):0,want=(near?boss0.fly*ease((near-1)/9):0)+(T&&(T.up||-T.sink)||0);air+=(want-air)*min(1,dt*3);pool.step(T&&T.sink?1:0,dt);
       aloft=air>.6;boss.position.set(bx,heightAt(bx,bz)+air+(!R&&g.up&&k>0&&k<1?sin(k*PI)*g.up:0),bz)}M=boss.userData.model;if(!M)return;M.yaw=yaw;
     if(mode){modeT-=dt;if(modeT<=0&&mode!=='down'){mode='';face=null}}
     const fast=go&&v>5&&M.A.run,step=i=>min(2.2,M.pace[i]*v*1.92/tall);if(hold&&now>hold.till)hold=null;
     if(!mode)API.modelAnim(M,...aloft&&M.A.fly?['fly',1]:hold?[hold.n,1]:fast&&g.as?[g.as,1]:fast?['run',own?step(1):1.3]:go?['walk',min(2,step(0))]:S.stone&&M.A.guard?['guard',1]:['pose',own?1:.7]);
     API.modelTurn(M,dt);M.mx.update(dt);
     const w=weak>0?.13+.07*sin(performance.now()*.012):0;if(S.stone)skin(...test.skin);else skin('#ffb52e',w)}
-  let face=null,air=0,flat=1,tilt=0;const lit=[],lights=L=>{for(const o of lit.splice(0)){scene.remove(o);o.geometry.dispose();o.material.dispose()}for(const c of L||[]){const a=sheet(c[0],c[1],0,c[2],matOf('#fff0a8',.42)),b=sheet(c[0],c[1],c[2]-.16,c[2],matOf('#fffbe6',.95),1);lit.push(a,b);scene.add(a,b)}};const shards=new Map();
+  // Blotmaw goes down into a pool of its own ink: a dark sheet with a wavy edge, rings that run outwards and bubbles
+  const pool={k:0,o:null,step(to,dt){this.k+=(to-this.k)*min(1,dt*3);const k=this.k;if(k<.02&&!to){if(this.o){scene.remove(this.o);this.o.geometry.dispose();this.o.material.dispose();this.o=null}return}
+      if(!this.o){this.o=sheet(bx,bz,0,6.2,new THREE.ShaderMaterial({uniforms:{k:{value:0},t:{value:0},o:{value:new THREE.Vector2(bx,bz)}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide,
+        vertexShader:'varying vec2 p;uniform vec2 o;void main(){p=position.xz-o;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+        fragmentShader:`uniform float k,t;varying vec2 p;void main(){float a=atan(p.y,p.x),d=length(p),R=k*(5.1+.35*sin(a*5.+t*.8)+.25*sin(a*8.-t*1.1)+.2*sin(a*3.+2.)),w=fwidth(d)+.01,e=smoothstep(0.,w,R-d);if(e<=0.)discard;
+          float r=sin(d*4.2-t*3.2+.5*sin(a*4.+t)),line=smoothstep(.86,.93,r)*smoothstep(R,R-1.6,d)*smoothstep(1.5,2.6,d);vec3 c=mix(vec3(.018,.01,.06),vec3(.05,.03,.17),smoothstep(R-1.8,R,d));c=mix(c,vec3(.2,.13,.55),line*.75);c=mix(c,vec3(.32,.24,.8),smoothstep(.2,.12,R-d));gl_FragColor=vec4(c,e*.97);
+          #include <colorspace_fragment>
+        }`}),10);this.o.renderOrder=2;scene.add(this.o)}
+      const u=this.o.material.uniforms;u.k.value=k;u.t.value=performance.now()/1000;
+      if(to&&!hid&&random()<dt*7){const a=random()*6.283,r=2.6+random()*2,x=bx+cos(a)*r,z=bz+sin(a)*r,y=heightAt(x,z),b=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshLambertMaterial({color:'#2c1f78',emissive:'#1a1060'})),s=.12+random()*.22;b.position.set(x,y+.05,z);add(b,.9,q=>{b.scale.setScalar(s*min(1,q*1.6)*(q>.9?1.5:1));b.position.y=y+.08+q*.12},()=>b.material.dispose())}}};
+  let face=null,air=0,tilt=0;const lit=[],lights=L=>{for(const o of lit.splice(0)){scene.remove(o);o.geometry.dispose();o.material.dispose()}for(const c of L||[]){const a=sheet(c[0],c[1],0,c[2],matOf('#fff0a8',.42)),b=sheet(c[0],c[1],c[2]-.16,c[2],matOf('#fffbe6',.95),1);lit.push(a,b);scene.add(a,b)}};const shards=new Map();
   function shard(s){if(shards.has(s.i))return;const o=glow('#8fe6ff',1.6),y=heightAt(s.x,s.z);o.position.set(s.x,y+.9,s.z);const r=new THREE.Mesh(new THREE.OctahedronGeometry(.32),new THREE.MeshBasicMaterial({color:'#c9f4ff'}));r.scale.y=1.7;o.add(r);r.scale.multiplyScalar(1/1.6);o.userData={x:s.x,z:s.z,y};scene.add(o);shards.set(s.i,o)}
   /* ---------- the question ---------- */
   const qb=$('.rb-q');
