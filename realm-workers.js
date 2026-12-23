@@ -14,7 +14,7 @@
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {nameTag} from './realm-crowd.js?v=202612232045';
+import {nameTag} from './realm-crowd.js?v=202612232056';
 const CELL=1.5,SLOWER=5,LAND=170,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],SHY=9;     // how far from the village they work; they leave alone what is this close to the student when they choose
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-logs',s:.5},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};

@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612232045').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612232056').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -177,7 +177,7 @@ function rlStoneHTML(p){const n=rlMatHave(p,'pstone'),max=rlStoneMax(p),go=k=>`<
 function rlBindHTML(p){const pic=(r,n,ok)=>`<span class="rl-bdp">${rlItemPic('skt'+r)}<b class="num${ok?' ok':''}">${n}</b></span>`;
   return`<div class="panel stack rl-bdet rl-bind"><div class="rl-bdh"><p class="muted">${RL_BINDN} tomes and gold make 1 of the next color.</p><span class="rl-pill" title="Your gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span></div>
    ${[2,3,4,5].map(r=>{const h=rlSktHave(p,r-1),max=rlBindMax(p,r),go=k=>`<button class="btn${k===1&&max?' pri':''}" data-a="rlBindGo" data-v="${r}" data-n="${k}" ${max?'':'disabled'} aria-label="Craft ${rlTomes(r,k)} for ${rlNum(RL_BINDGOLD[r]*k)} gold"><b>Craft ${k}</b><span class="num${p.gold<RL_BINDGOLD[r]?' bad':''}">${RL_ICON.gold} ${rlNum(RL_BINDGOLD[r]*k)}</span></button>`;
-    return`<div class="rl-bdr">${pic(r-1,`${rlNum(h)}/${RL_BINDN}`,h>=RL_BINDN)}<i aria-hidden="true">→</i>${pic(r,rlNum(rlSktHave(p,r)),1)}<div class="rl-bdn"><b>${RL_SKTN[r]} Skill Tome</b><span class="muted">For ${RL_SKTFOR[r]} champions</span></div><div class="rl-bdgo">${go(1)}${max>1?go(max):''}</div></div>`}).join('')}</div>`}
+    return`<div class="rl-bdr">${pic(r-1,`${rlNum(h)}/${RL_BINDN}`,h>=RL_BINDN)}<i aria-hidden="true">→</i>${pic(r,'+1',1)}<div class="rl-bdn"><b>${RL_SKTN[r]} Skill Tome</b><span class="muted">For ${RL_SKTFOR[r]} champions</span><span class="muted">You have ${rlNum(rlSktHave(p,r))}</span></div><div class="rl-bdgo">${go(1)}${max>1?go(max):''}</div></div>`}).join('')}</div>`}
 // raising a piece to the next quality
 function rlRaiseHTML(p,up){
   const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
