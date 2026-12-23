@@ -17,7 +17,7 @@
 const RL_MKMAX=5,RL_MKDAYS=3,RL_MKFAIR=3;   // offers per student; days an offer stays up; one side may be worth at most this many times the other
 /* ---------- goods ---------- */
 const RL_MKBASE={g:10,e:20,t:20,l:35,d:35,s:50,a:70};
-const rlMkMatVal=k=>{const M=RL_MAT[k];return M.t==='part'?15:M.t==='core'?RL_MKBASE[M.reg]*50:RL_MKBASE[M.reg]};
+const rlMkMatVal=k=>{const M=RL_MAT[k];return M.t==='part'?15:M.t==='shard'?400:M.t==='core'?RL_MKBASE[M.reg]*50:RL_MKBASE[M.reg]};
 function rlMkGearVal(g){const r=RL_SETS[g.set].reg,q=RL_GRAR.indexOf(g.r);return Math.round(rlSellVal({...g,lv:0})*1.5+rlUpWorth(g)*.5+(r?rlRecipe(r,g.s).reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0)+RL_CRAFT_GOLD[r]*.5+Math.max(0,q-1)*rlMkMatVal('core_'+r):0))}
 const rlMkVal=x=>x.k==='gold'?x.n:x.k==='gear'?rlMkGearVal(x.g):rlMkMatVal(x.m)*x.n;
 // offers are written by classmates' browsers, so everything in them is checked before it is shown or taken
@@ -34,7 +34,7 @@ const rlMkHas=(p,x)=>x.k==='gold'?p.gold>=x.n:x.k==='mat'?rlMatHave(p,x.m)>=x.n:
 function rlMkTake(p,x){if(!rlMkHas(p,x))return false;if(x.k==='gold')p.gold-=x.n;else if(x.k==='mat')rlMatSpend(p,x.m,x.n);else p.gear=p.gear.filter(g=>g.i!==x.i);return true}
 function rlMkAdd(p,x){if(x.k==='gold')p.gold+=x.n;else if(x.k==='mat'){const b=rlRaw(x.m)?p.store:p.mat;b[x.m]=(b[x.m]||0)+x.n}else p.gear.push({...JSON.parse(JSON.stringify(x.g)),i:p.gid++})}
 const rlMkMatN=k=>k==='gold'?'Gold ore':RL_MAT[k].n;   // so it isn't mistaken for coins
-const rlMkName=x=>x.k==='gold'?`${rlNum(x.n)} gold`:x.k==='mat'?`${x.n} ${RL_MAT[x.m].t==='food'&&x.n!==1&&RL_MAT[x.m].pl||rlMkMatN(x.m).toLowerCase()}`:`${rlGearName(x.g)} +${x.g.lv}`;
+const rlMkName=x=>x.k==='gold'?`${rlNum(x.n)} gold`:x.k==='mat'?`${x.n} ${x.n!==1&&RL_MAT[x.m].pl||rlMkMatN(x.m).toLowerCase()}`:`${rlGearName(x.g)} +${x.g.lv}`;
 const rlMkWhat=x=>x.k==='gear'?rlGearName(x.g):rlMkName(x);
 const rlMkFair=(a,b)=>{const q=rlMkVal(a)/rlMkVal(b);return q<=RL_MKFAIR+1e-9&&q>=1/RL_MKFAIR-1e-9};
 
@@ -107,7 +107,7 @@ const rlMkFetch=(sid,id,st)=>rlMkStep(sid,id,{pick:o=>o&&o.sid===sid&&o.st===st,
 /* ---------- the stand's window ---------- */
 function rlMarket(tab){const p=P_(),n=rlStow(p);if(n)rlSave(ui.sId);if(RLMK.st==='off')RLMK.on='';rlMkStart(S(ui.sId));rlUI().modal={t:'market',tab:tab||(rlMkMine(ui.sId).some(o=>o.st==='sold')?'make':'all'),f:'all',give:null,want:null,note:''};render()}
 const rlMkIcon=x=>x.k==='gold'?`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`:x.k==='mat'?rlMatIcon(x.m):rlGearTile(x.g);
-const rlMkSub=x=>x.k==='gear'?[rlSt1(x.g.m,rlGearVal(x.g)),...x.g.sub.map(q=>rlSt1(q[0],q[1]))].join(', '):x.k==='mat'?({wood:'Wood',ore:'Metal',plant:'Plant',food:'Food',part:'Enemy part',core:'Boss material'})[RL_MAT[x.m].t]+(RL_MAT[x.m].reg?' from '+RL_REG[RL_MAT[x.m].reg].n:''):'';
+const rlMkSub=x=>x.k==='gear'?[rlSt1(x.g.m,rlGearVal(x.g)),...x.g.sub.map(q=>rlSt1(q[0],q[1]))].join(', '):x.k==='mat'?({wood:'Wood',ore:'Metal',plant:'Plant',food:'Food',part:'Enemy part',shard:'Rare material',core:'Boss material'})[RL_MAT[x.m].t]+(RL_MAT[x.m].reg?' from '+RL_REG[RL_MAT[x.m].reg].n:''):'';
 const rlMkCan=(p,o)=>rlMkOpen(p,o.give)&&rlMkHas(p,o.want);
 // the price of one, as the unit rate students know from class
 const rlMkEach=(x,g)=>{const v=g/x.n;return v<100?Math.round(v*10)/10:rlNum(Math.round(v))};

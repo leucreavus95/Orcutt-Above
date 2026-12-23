@@ -18,7 +18,8 @@ const RL_MAT={
  gloomwood:{t:'wood',reg:'d',n:'Gloomwood',c:'#7a6398'},cobalt:{t:'ore',reg:'d',n:'Cobalt',c:'#5a74ff'},sporesilk:{t:'plant',reg:'d',n:'Spore silk',c:'#c08cf0'},
  icewood:{t:'wood',reg:'s',n:'Icewood',c:'#a8cbe0'},platinum:{t:'ore',reg:'s',n:'Platinum',c:'#dff2f7'},snowwool:{t:'plant',reg:'s',n:'Snow wool',c:'#f4f8ff'},
  oldoak:{t:'wood',reg:'a',n:'Old oak',c:'#96643c'},star:{t:'ore',reg:'a',n:'Star metal',c:'#9fe8ff'},lostpage:{t:'plant',reg:'a',n:'Lost page',c:'#f0e2bd'},
- hide:{t:'part',n:'Hide',c:'#c08a5c',from:'wolves, owls, drakes and crabs'},stone:{t:'part',n:'Stone heart',c:'#a9b0ad',from:'golems, treants and paper golems'},goo:{t:'part',n:'Goo',c:'#6fd06a',from:'slimes and inklings'},dust:{t:'part',n:'Spirit dust',c:'#b9a6ff',from:'wisps, specters and imps'}
+ hide:{t:'part',n:'Hide',c:'#c08a5c',from:'wolves, owls, drakes and crabs'},stone:{t:'part',n:'Stone heart',c:'#a9b0ad',from:'golems, treants and paper golems'},goo:{t:'part',n:'Goo',c:'#6fd06a',from:'slimes and inklings'},dust:{t:'part',n:'Spirit dust',c:'#b9a6ff',from:'wisps, specters and imps'},
+ shard:{t:'shard',n:'Crystal shard',pl:'crystal shards',c:'#7fd4ff'}   // from the big crystals in Lumen Spires and Frostfall; it protects upgrades (RL_UPSHARD)
 };
 const RL_BOSSMAT={g:'Elder heartwood',e:'Colossus ember',t:'Leviathan scale',l:'Gilded feather',d:'Wraith ink',s:'Everfrost fang',a:'Unwritten page'};
 for(const r in RL_REG)RL_MAT['core_'+r]={t:'core',reg:r,n:RL_BOSSMAT[r],c:RL_SETS[rlRegSet(r)].c};
@@ -100,7 +101,7 @@ const RL_MATART={
  core_s:'<path class="g3" d="M10 7c9-4 20-3 27 2 2 14-4 28-16 36 3-10 0-18-5-25-3-4-5-8-6-13z"/><path class="g2" d="M14 9c7-2 14-2 19 2 1 10-2 19-8 26 1-7-1-13-5-19-3-3-5-6-6-9z"/><path class="g1" d="M14 9c4-1 8-1 11 0 3 9 3 18 0 27 1-7-1-13-5-18-3-3-5-6-6-9zM8 8l3-3h26l3 4-4 2H12z"/>',
  core_a:'<path class="g3" d="M9 5h23l8 8v30H9z"/><path class="g1" d="M12 8h18v7h7v25H12z"/><path class="g2" d="M30 8l7 7h-7zM16 34c4-6 9-11 17-15-3 7-8 12-14 14l-2 4zM15 14h9v2h-9zM15 19h7v2h-7z"/>'};
 function rlMatIcon(k){if(RL_ANY[k])k=RL_ANY[k].pic;const M=RL_MAT[k];if(RL_ITEMPIC.has(k))return rlItemPic(k);return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.art?M.art:M.t==='part'?'part_'+k:M.t==='core'?k:M.t]}</svg>`}
-const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
+const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='shard')return'Mine crystals in Lumen Spires and Frostfall';if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
   return(M.t==='wood'?'Chop trees':M.t==='ore'?(k==='obsidian'?'Mine volcanic rocks':`Mine ${M.n.toLowerCase()} rocks`):'Pick bushes and plants')+' in '+RL_REG[M.reg].n};
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
@@ -258,7 +259,7 @@ rl3dData=function(){const d=_rlDataG(),p=P_(),reg={},names={};for(const r in RL_
 const _rlBridgeG=rl3dBridge;
 rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
   // hands over raw materials and says how many fit. The world saves with gathered() when the student stops
-  gather(k,n){const p=P_(),got=p&&RL_MAT[k]&&(rlRaw(k)||RL_MAT[k].t==='food')?rlGather(p,k,Math.max(0,Math.min(5,n|0))):0;if(got)rlTrackGot(k,got);return{n:got,have:p&&RL_MAT[k]?rlMatHave(p,k):0,used:p?rlBagUsed(p):0}},
+  gather(k,n){const p=P_(),got=p&&RL_MAT[k]&&(rlRaw(k)||['food','shard'].includes(RL_MAT[k].t))?rlGather(p,k,Math.max(0,Math.min(5,n|0))):0;if(got)rlTrackGot(k,got);return{n:got,have:p&&RL_MAT[k]?rlMatHave(p,k):0,used:p?rlBagUsed(p):0}},
   gathered(id){const p=P_();if(!p)return;if(id)rlCutClean(p)[id]=Date.now();rlSave(ui.sId)},
   bench(){rlBench()},
   // the crafting scene (realm-forge.js): all three hits are done, and later the student has the finished piece in hand

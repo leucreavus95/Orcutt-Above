@@ -347,7 +347,7 @@ function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?
    <p>${RL_STAT[g.m].n} ${rlGearVal(g)}${u} to <b class="good">${rlGearVal({...g,lv:n})}${u}</b>${n%3===0?', and a bonus stat':''}</p>
    <p class="${ch<100&&rlUpFalls(g)?'bad':'muted'}">${ch===100?'Always works':rlUpFalls(g)?`If it fails: gold lost, drops to +${g.lv-1}${g.lv%3===0?' and loses a bonus stat':''}`:`If it fails: gold lost, stays +${g.lv}`}</p>
    <button class="btn pri" data-a="rlUp" data-v="${g.i}" ${p.gold<c?'disabled':''}>Upgrade · ${RL_ICON.gold}${rlNum(c)}</button>
-   ${rlUpFalls(g)?`<button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="1" ${p.gold<rlUpSafeCost(g)?'disabled':''}>Protected · ${RL_ICON.gold}${rlNum(rlUpSafeCost(g))}</button><p class="muted">Protected: never drops.</p>`:''}<span class="muted">${p.gold<c?'Not enough gold. ':''}You have ${RL_ICON.gold}${rlNum(p.gold)}</span></div>`}
+   ${rlUpFalls(g)?`<button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="1" ${p.gold<rlUpSafeCost(g)?'disabled':''}>Protected · ${RL_ICON.gold}${rlNum(rlUpSafeCost(g))}</button><button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="shard" ${p.gold<c||rlMatHave(p,'shard')<rlUpShards(g)?'disabled':''}>Protected · ${rlMatIcon('shard')}${rlUpShards(g)} ${RL_ICON.gold}${rlNum(c)}</button><p class="muted">Protected: never drops.</p>`:''}<span class="muted">${p.gold<c?'Not enough gold. ':''}You have ${RL_ICON.gold}${rlNum(p.gold)}${rlUpFalls(g)?` ${rlMatIcon('shard')}${rlMatHave(p,'shard')}`:''}</span></div>`}
 function rlGearDetail(p,g,forHero){
   const S=RL_SETS[g.set],own=rlOwner(p,g.i);
   return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
@@ -555,7 +555,7 @@ const REALM_ACTIONS={
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // saved at once, so closing the page can't undo a failure
-  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(r==='max'||r==='gold')return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
+  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,d.safe==='shard'?'shard':!!d.safe);if(['max','gold','shard'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
   rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
   rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render()},
   rlSumClear(){rlUI().sum=null;render()},
@@ -717,7 +717,7 @@ const REALM_TCHANGE={
 .rl-lv{color:var(--accent)}.rl-lv.h{color:#ff9d3c}.rl-lv.x{color:#ff5f6d;text-shadow:0 0 10px #ff5f6d}
 .rl-up{display:grid;gap:6px;padding:12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}.rl-up p{margin:0}.rl-uprow{display:flex;justify-content:space-between;gap:8px}
 .rl-upbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-upbar i{display:block;height:100%;background:var(--accent)}
-.rl-upsay{font-weight:700}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
+.rl-up .rl-mi{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:3px}.rl-upsay{font-weight:700}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
 .rl-up.ok{animation:rlUpOk .6s ease-out}.rl-up.fail,.rl-up.down{animation:rlUpNo .4s}
 @keyframes rlUpOk{0%{box-shadow:0 0 0 3px #5fe3a1,0 0 34px #5fe3a1}100%{box-shadow:0 0 0 0 transparent}}@keyframes rlUpNo{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
 @media(prefers-reduced-motion:reduce){.rl-up{animation:none!important}}

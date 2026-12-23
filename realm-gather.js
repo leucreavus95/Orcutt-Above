@@ -197,7 +197,7 @@ export function makeGather(A){
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
   const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench',cook:'Cook',trade:'Open the trading stand',sail:'Take the ferry to the housing island'};
-  const nameOf=t=>t.o&&t.o.plain?(t.kind==='crystal'?'crystal':'rock'):mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit
+  const nameOf=t=>t.o&&t.o.plain?(t.kind==='crystal'?'crystal':'rock'):mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit. A crystal breaks the same way and always gives 1 shard
   // the side of the model that faces the student along bearing a, for finding where the tool lands
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9;
@@ -244,7 +244,7 @@ export function makeGather(A){
   function land(t,at,good){if(A.sound)A.sound(t.job,good);const n=good?2:1;t.hp-=n;const wood=t.job==='chop',b=plants.get(t.id);
     chips(at,wood?WOODC[t.kind]||'#e2b574':t.job==='mine'?t.o.cut:PLANT[t.reg].leaf[1],good?12:6,good?3:2);if(wood)chips(V(t.x,t.y+t.s*.65,t.z),'#8fae5a',good?8:4,1.6,.07);
     if(b){b.kick=1;b.ka=work.sp.yaw;const have=b.has.map((h,i)=>h?i:-1).filter(i=>i>=0),keep=Math.ceil(13*Math.max(0,t.hp)/t.max),f=b.p.fruit,from=f[pk.i||0].p;have.sort((x,y)=>f[x].p.distanceTo(from)-f[y].p.distanceTo(from)).slice(0,Math.max(0,have.length-keep)).forEach(i=>fruitSet(b,i,false))}else work.kick=1;
-    const done=t.hp<=0,want=t.o.plain?(done?n:0):n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
+    const done=t.hp<=0,want=t.o.plain?(done?(t.o.ore==='shard'?1:n):0):n+(done?(t.job==='pick'?2:3):0),k=matOf(t),got=B.gather(k,want),G=mats();G.used=got.used;
     if(got.n)float(at.clone().add(V(0,t.job==='pick'?.75:.35,0)),`${good?(t.job==='pick'?'Good pick! ':'Clean hit! '):''}+${got.n} ${mats().names[k]}`);
     const full=got.n<want||got.used>=G.bag,eat=b&&G.reg[t.reg].food;   // a bush also gives food, which takes no room in the bag
     if(done&&eat){const f=B.gather(eat,2);if(f.n)float(at.clone().add(V(0,1.05,0)),`+${f.n} ${G.names[eat]}`)}

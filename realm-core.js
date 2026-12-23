@@ -113,6 +113,8 @@ const rlSellVal=g=>Math.round((120+g.lv*g.lv*30)*(1+RL_GRAR.indexOf(g.r)));
 const RL_UPODDS=[0,100,90,80,70,60,50,40,30,20,10],RL_UPFALL=4;
 // a protected try costs RL_UPSAFE times the gold, and a failure can't take a level (Albert, Dec 22, 2026)
 const RL_UPSAFE=5,rlUpSafeCost=g=>rlUpCost(g)*RL_UPSAFE;
+// or it costs the plain gold and this many crystal shards, by the level it goes to
+const RL_UPSHARD=[0,0,0,0,3,5,8,12,18,25,40],rlUpShards=g=>RL_UPSHARD[g.lv+1]||0;
 // what a level costs on average, failures and lost levels included, the cheaper of plain and protected tries, all added up: what a piece
 // at that level is worth in upgrades
 function rlUpWorth(g){let sum=0,last=0;for(let n=1;n<=Math.min(g.lv,RL_UPMAX);n++){const o=RL_UPODDS[n]/100;const c=rlUpCost({...g,lv:n-1});last=n>=RL_UPFALL?Math.min(c+(1-o)*last,c*RL_UPSAFE)/o:c/o;sum+=last}return Math.round(sum)}
@@ -126,8 +128,8 @@ function rlUpGain(g){const U=g.up=g.up||{},bg=RL_SLOTS[g.s].bg;let b=U[g.lv];if(
 function rlUpLose(g){const U=g.up=g.up||{},b=U[g.lv],q=b&&g.sub.find(q=>q[0]===b[0]);if(!q){U[g.lv]=0;return}
   q[1]-=b[1];if(q[1]<=0)g.sub.splice(g.sub.indexOf(q),1)}
 function rlUpWin(g){g.lv++;if(g.lv%3===0)rlUpGain(g)}
-// one try, protected when safe is set: 'ok', 'fail' (only the gold is gone), 'down' (it dropped a level), or 'max' / 'gold' when there is no try
-function rlUpgrade(p,g,safe){if(g.lv>=rlGearMax(g))return'max';safe=safe&&rlUpFalls(g);const c=safe?rlUpSafeCost(g):rlUpCost(g);if(p.gold<c)return'gold';p.gold-=c;
+// one try, protected when safe is set ('shard' pays for that with crystal shards): 'ok', 'fail' (only the gold is gone), 'down' (it dropped a level), or 'max' / 'gold' / 'shard' when there is no try
+function rlUpgrade(p,g,safe){if(g.lv>=rlGearMax(g))return'max';safe=rlUpFalls(g)&&safe;const sh=safe==='shard'?rlUpShards(g):0,c=safe&&!sh?rlUpSafeCost(g):rlUpCost(g);if(p.gold<c)return'gold';if(rlMatHave(p,'shard')<sh)return'shard';p.gold-=c;if(sh)rlMatSpend(p,'shard',sh);
   if(Math.random()*100<rlUpOdds(g)){rlUpWin(g);return'ok'}
   if(safe||!rlUpFalls(g))return'fail';if(g.lv%3===0)rlUpLose(g);g.lv--;return'down'}
 // brings a piece up to a level for free (a quest reward), and it can't fail; it says how many levels it gained
