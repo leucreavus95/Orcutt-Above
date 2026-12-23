@@ -228,6 +228,62 @@ service cloud.firestore {
       allow delete: if owns() || isMe(sid);
     }
 
+    // Silent auctions: what the classes see. It never says who the top bidder is; the winner's name is added when it closes.
+    // A student can only raise the top bid of an open one, together with their own record in bids.
+    match /auctions/{aid} {
+      function myBid() { return getAfter(/databases/$(database)/documents/bids/$(sess().sid)).data; }
+      function hadBid() {
+        return exists(/databases/$(database)/documents/bids/$(sess().sid))
+          && aid in get(/databases/$(database)/documents/bids/$(sess().sid)).data.amt;
+      }
+      allow read: if owns() || (hasSess() && sess().cid in resource.data.classes);
+      allow create: if ownsNew();
+      allow update: if (owns() && ownsNew())
+        || (hasSess() && sess().cid in resource.data.classes && resource.data.st == 'open'
+            && changed().hasOnly(['top', 'n'])
+            && request.resource.data.top is int
+            && request.resource.data.top > resource.data.top && request.resource.data.top >= resource.data.min
+            && request.resource.data.n == resource.data.n + (hadBid() ? 0 : 1)
+            && myBid().last == aid && myBid().held[aid] == request.resource.data.top);
+      allow delete: if owns();
+    }
+
+    // A student's own bids, which classmates can't read: amt is what they bid in each auction, held the points on hold for the
+    // ones they lead, sum the total on hold, last the auction this write is about. A write changes one auction, so sum stays right.
+    match /bids/{sid} {
+      function auc(aid) { return get(/databases/$(database)/documents/auctions/$(aid)).data; }
+      function aucAfter(aid) { return getAfter(/databases/$(database)/documents/auctions/$(aid)).data; }
+      function shape() {
+        let d = request.resource.data;
+        return isMe(sid) && d.keys().hasOnly(['owner', 'amt', 'held', 'sum', 'last']) && d.owner == classOwner(sess().cid)
+          && d.amt is map && d.held is map && d.sum is int && d.last is string;
+      }
+      // a new bid: more than the top one, and no more on hold than the student has
+      function bid(amt, held, sum) {
+        let d = request.resource.data;
+        let v = d.amt[d.last];
+        return v is int && v > 0 && d.held[d.last] == v
+          && d.amt.diff(amt).affectedKeys().hasOnly([d.last]) && d.held.diff(held).affectedKeys().hasOnly([d.last])
+          && d.sum == sum - held.get(d.last, 0) + v
+          && d.sum <= get(/databases/$(database)/documents/students/$(sid)).data.points
+          && auc(d.last).st == 'open' && v > auc(d.last).top && aucAfter(d.last).top == v;
+      }
+      // points come off hold only where the student was outbid, or the auction is over or gone
+      function letGo() {
+        let d = request.resource.data;
+        let h = resource.data.held;
+        return d.amt == resource.data.amt && d.last in h && !(d.last in d.held)
+          && d.held.diff(h).affectedKeys().hasOnly([d.last]) && d.sum == resource.data.sum - h[d.last]
+          && (!exists(/databases/$(database)/documents/auctions/$(d.last))
+              || auc(d.last).st != 'open' || auc(d.last).top > h[d.last]);
+      }
+      allow read: if isMe(sid) || (isTeacher() && (resource == null || owns()));
+      allow create: if ownsNew() || (shape() && bid({}, {}, 0));
+      allow update: if (owns() && ownsNew())
+        || (shape() && (letGo() || bid(resource.data.amt, resource.data.held, resource.data.sum)));
+      allow delete: if owns();
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);

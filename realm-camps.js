@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230023';
-import {fuse} from './realm-light.js?v=202612230023';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230023';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230023';
-import {shelvesOf} from './realm-shelves.js?v=202612230023';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230053';
+import {fuse} from './realm-light.js?v=202612230053';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230053';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230053';
+import {shelvesOf} from './realm-shelves.js?v=202612230053';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -121,9 +121,10 @@ export function makeCamps(A,spots){
      blinded, and the lamp hunts nobody any more. */
   const RAYS=240,SHINE=24,WIDE=.14,FAN=8;
   const beamM=(o,c)=>new THREE.MeshBasicMaterial({color:c||'#fff2a0',transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
-  function makeBeam(c,q,i){const g=new THREE.Group(),brass=mat('#d9a83c',{flatShading:true}),head=new THREE.Group(),b={x:q.at[0],z:q.at[1],a0:q.a*Math.PI/180,sw:q.sw*Math.PI/180,sp:q.sp,t:i*2.1,on:-1,head,far:null};g.position.set(b.x,0,b.z);
-    g.add(G(new THREE.CylinderGeometry(.5,.72,.5,8),mat('#e8ddc2',{flatShading:true}),0,.25,0),G(new THREE.CylinderGeometry(.13,.2,2.1,8),brass,0,1.5,0));head.position.y=2.75;head.add(G(new THREE.SphereGeometry(.55,12,8),brass,0,0,-.12),G(new THREE.CylinderGeometry(.62,.42,.5,14,1,true).rotateX(Math.PI/2),mat('#d9a83c',{side:THREE.DoubleSide}),0,0,.42));
-    b.eye=new THREE.Mesh(new THREE.CircleGeometry(.52,18),new THREE.MeshBasicMaterial({color:'#fff6c4'}));b.eye.position.z=.5;head.add(b.eye,G(new THREE.ConeGeometry(.4,.5,8),brass,0,.65,-.12));g.add(head);c.g.add(g);A.solidC(...at(c,b.x,b.z),.6);
+  // a lamp on a post, camp-watchlamp and the part that turns, camp-watchlamptop; the lens stands 2.75 m up
+  function makeBeam(c,q,i){const g=new THREE.Group(),head=new THREE.Group(),b={x:q.at[0],z:q.at[1],a0:q.a*Math.PI/180,sw:q.sw*Math.PI/180,sp:q.sp,t:i*2.1,on:-1,head,far:null};g.position.set(b.x,0,b.z);
+    const post=A.piece('camp-watchlamp'),top=A.piece('camp-watchlamptop');post.scale.set(1,.865,1);head.position.y=2.75;top.scale.setScalar(1.2);top.position.y=-.875;head.add(top);
+    b.eye=new THREE.Mesh(new THREE.CircleGeometry(.37,18),new THREE.MeshBasicMaterial({color:'#fff6c4'}));b.eye.position.z=.5;head.add(b.eye);g.add(post,head);c.g.add(g);A.solidC(...at(c,b.x,b.z),.6);
     // the light on the ground, and the shaft from the lamp down to its far edge
     const fan=o=>{const y=new THREE.BufferGeometry(),I=[];y.setAttribute('position',new THREE.BufferAttribute(new Float32Array((FAN+2)*3),3));for(let k=1;k<=FAN;k++)I.push(0,k,k+1);y.setIndex(I);const m=new THREE.Mesh(y,beamM(o));m.frustumCulled=false;m.renderOrder=2;c.g.add(m);return m};b.pool=fan(.42);b.shaft=fan(.13);return b}
   // how far the light gets in each direction; worked out once, when everything in the camp stands

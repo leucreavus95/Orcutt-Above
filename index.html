@@ -113,8 +113,8 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .stat span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .rar{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 .rar.common{color:var(--common)} .rar.rare{color:var(--rare)} .rar.epic{color:var(--epic)} .rar.legendary{color:var(--legendary)}
-.coin{display:inline-flex;align-items:center;gap:5px;font-weight:700}
-.coin::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 2px #b89600}
+.coin{display:inline-flex;align-items:baseline;gap:5px;font-weight:700}
+.coin::before{content:"";width:1.35em;height:1.35em;margin:-.2em 0;flex:none;align-self:center;background:url(art/items/coin.webp) center/contain no-repeat}
 
 /* roster */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -405,7 +405,6 @@ input[type=text],input[type=number],input[type=password],select{background:rgba(
 .bar>i{background:linear-gradient(90deg,#ffb800,#ffe45c);box-shadow:0 0 14px rgba(255,214,10,.5)}
 .big{text-shadow:0 4px 24px rgba(0,0,0,.6)}
 .lv{background:linear-gradient(180deg,#ffe45c,#ffc400);box-shadow:0 0 14px -2px rgba(255,214,10,.6)}
-.coin::before{background:radial-gradient(circle at 35% 30%,#fff7b0,#ffd60a 45%,#c99a00);box-shadow:0 0 8px rgba(255,214,10,.55)}
 /* player card */
 .pcard{position:relative;background:#141218}
 .pcard .meta{background:linear-gradient(180deg,#221e2b,#16131c);border-top:1px solid rgba(255,255,255,.08)}
@@ -446,7 +445,6 @@ table tr{transition:background .12s}tbody tr:hover{background:rgba(255,255,255,.
 .feed>div{border-bottom-color:rgba(255,255,255,.06)}
 td,th{border-bottom-color:rgba(255,255,255,.07)}
 
-.btn.pri .coin::before{box-shadow:inset 0 0 0 2px #9a7400;background:radial-gradient(circle at 35% 30%,#fffbe0,#ffe45c 50%,#e0a800)}
 .landing{display:grid;grid-template-columns:repeat(2,minmax(0,420px));gap:28px;justify-content:center;max-width:900px;margin:6vh auto 0}.landing .login{margin:0}.landing .login.teach{align-self:start}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0}.gbtn:hover{background:#f5f5f5}
 .who{font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -545,7 +543,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .hud-stats{display:flex;align-items:center;gap:10px}
 .hud-stat{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .hud-stat b{font-size:18px}.hud-stat small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-.hud-stat i.cn{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a0,#ffd60a 45%,#c99a00);box-shadow:0 0 10px rgba(255,214,10,.6)}
+.hud-stat i.cn{width:22px;height:22px;background:url(art/items/coin.webp) center/contain no-repeat}
 .hud-stat i.pt{font-style:normal;color:#9be15d;font-size:14px}
 .hud-out{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--muted);border-radius:12px;width:38px;height:38px;display:grid;place-items:center}
 .hud-out:hover{color:var(--text)}
@@ -691,15 +689,31 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .onoff input:checked+i{background:#38d39f}.onoff input:checked+i::after{transform:translateX(20px)}.onoff input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 .shead{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin:26px 0 12px}.shead:first-child{margin-top:0}.shead h3{font-size:26px}.shead .muted{font-size:14px}
 .vhelp summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
-.hcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
-.lead{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}.lead li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px}.lead li.me{background:var(--surface2)}
-.lead .pl{font-family:var(--display);font-weight:400;font-size:20px;width:24px;text-align:center;flex:none}.lead .frame{width:38px;flex:none;display:block}.lead .who{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.15}
 .crail .vbox{align-items:stretch;margin:0;padding:14px}.vtop{display:flex;align-items:center;gap:12px}.vtop>div{min-width:0;flex:1}.crail .vmic{width:64px;height:64px;flex:none}.crail .vmic svg{width:30px;height:30px}
 .crail .vstate{font-size:13px}.crail .vheard{font-size:15px;text-align:left;min-height:0;overflow-wrap:anywhere}.crail .vpick{text-align:left}.crail .vpick .row{justify-content:flex-start}.crail .vtype{margin-top:0}
 @media(max-width:1000px){.cgrid{display:flex;flex-direction:column;align-items:stretch;gap:14px}.crail{display:contents}.crail .vbox{order:-1}}   /* on a phone: the mic, then the students, then the rest */
 @media(max-width:700px){.locker .showcase:not(.figcase) .figbar{position:static;justify-content:center;margin-top:12px}}
-@media(max-width:560px){.fbtn{flex-wrap:wrap;gap:4px 10px;padding:13px 12px}.fbtn .muted{order:5;width:100%;padding-left:32px}.lead .rank{font-size:0;gap:0}.tnav button{font-size:14px}}
+@media(max-width:560px){.fbtn{flex-wrap:wrap;gap:4px 10px;padding:13px 12px}.fbtn .muted{order:5;width:100%;padding-left:32px}.tnav button{font-size:14px}}
 .troom.tiny .tseat:not(.open)>:first-child{display:none}.troom.tiny .tseat span{white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.1;font-size:12px}   /* small pods: the name matters more than the face */
+/* silent auctions */
+.auc .spread{align-items:baseline;margin-bottom:12px}.alist,.tauc{display:flex;flex-direction:column;gap:10px}
+.acard,.trow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px;border-radius:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.08)}
+.acard.lead{border-color:#38d39f}.acard.out{border-color:#ff4d6d}.acard.won{border-color:var(--accent)}
+.apic{width:72px;height:72px;border-radius:10px;background:#2b2635;overflow:hidden}.apic svg,.apic img,.apics svg,.apics img{display:block;width:100%;height:100%;object-fit:cover}
+.ainfo{min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.anm{font-size:19px;line-height:1.15}.ainfo .muted{font-size:14px}
+.atop{text-align:right}.atop b{display:block;font:400 34px/1 var(--display);color:#9be15d}.atop small{color:var(--muted);font-size:13px}
+.abid{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600}
+.arow{display:flex;gap:10px;margin-left:auto}.arow .btn{min-width:76px}.astep{display:flex;border:1px solid rgba(255,255,255,.14);border-radius:9px;overflow:hidden}
+.astep button{width:44px;min-height:44px;border:0;background:#2a2634;font-size:20px;font-weight:700}.astep button:disabled{opacity:.35;cursor:default}
+.astep input[type=number]{width:64px;border:0;border-radius:0;text-align:center;font-size:18px;font-weight:700;-moz-appearance:textfield;appearance:textfield}.astep input::-webkit-inner-spin-button{display:none}
+.trow{grid-template-columns:56px minmax(0,1fr) auto auto}.trow .apic{width:56px;height:56px}.trow .atop b{font-size:26px}.trow.done{grid-template-columns:56px minmax(0,1fr) auto}
+.abids{grid-column:1/-1;list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.abids li{display:flex;align-items:center;gap:14px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}.abids span{flex:1;min-width:0}
+.agive{display:flex;align-items:center;gap:8px;font-size:14px}
+.aform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:14px;border-radius:12px;background:rgba(0,0,0,.24)}.aform>:nth-child(n+3){grid-column:1/-1}
+.f2>span{display:block;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.apics{display:flex;gap:8px;flex-wrap:wrap}.apics button,.aup{width:60px;height:60px;padding:4px;border:2px solid transparent;border-radius:10px;background:#2b2635}.apics button[aria-pressed="true"],.aup.on{border-color:var(--accent)}
+.aup{position:relative;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.1;overflow:hidden;cursor:pointer;color:var(--muted)}.aup input{position:absolute;inset:0;opacity:0;cursor:pointer}.aup:focus-within{outline:3px solid var(--accent)}
+@media(max-width:560px){.acard{grid-template-columns:60px minmax(0,1fr) auto;padding:10px}.acard .apic{width:60px;height:60px}.arow{width:100%;justify-content:space-between}.arow .btn{flex:1}.trow{grid-template-columns:56px minmax(0,1fr) auto}.trow .abtns{grid-column:1/-1}.trow.done .abtns{justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -707,63 +721,64 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="student.js?v=202612230023"></script>
-<script src="realm-data.js?v=202612230023"></script>
-<script src="realm-art.js?v=202612230023"></script>
-<script src="realm-core.js?v=202612230023"></script>
-<script src="realm-people.js?v=202612230023"></script>
-<script src="realm-pad.js?v=202612230023"></script>
-<script src="realm-ui.js?v=202612230023"></script>
-<script src="realm-battle.js?v=202612230023"></script>
-<script src="realm-figure.js?v=202612230023"></script>
-<script src="realm-creature.js?v=202612230023"></script>
-<script src="realm-hero.js?v=202612230023"></script>
-<script src="realm-roster.js?v=202612230023"></script>
-<script src="realm-scenes.js?v=202612230023"></script>
-<script src="realm-cut.js?v=202612230023"></script>
-<script src="realm-images.js?v=202612230023"></script>
-<script src="realm-view.js?v=202612230023"></script>
-<script src="realm-fx3.js?v=202612230023"></script>
-<script src="realm-arenafx.js?v=202612230023"></script>
-<script src="realm-foefx.js?v=202612230023"></script>
-<script src="realm-bossfx.js?v=202612230023"></script>
-<script src="realm-elemfx.js?v=202612230023"></script>
-<script src="realm-worldart.js?v=202612230023"></script>
-<script src="realm-icons.js?v=202612230023"></script>
-<script src="realm-craft.js?v=202612230023"></script>
-<script src="realm-story.js?v=202612230023"></script>
-<script src="realm-ember.js?v=202612230023"></script>
-<script src="realm-tide.js?v=202612230023"></script>
-<script src="realm-lumen.js?v=202612230023"></script>
-<script src="realm-mere.js?v=202612230023"></script>
-<script src="realm-frost.js?v=202612230023"></script><script src="realm-archive.js?v=202612230023"></script>
-<script src="realm-menu.js?v=202612230023"></script>
-<script src="realm-music.js?v=202612230023"></script>
-<script src="realm-battlesound.js?v=202612230023"></script>
-<script src="realm-bag.js?v=202612230023"></script>
-<script src="realm-meals.js?v=202612230023"></script>
-<script src="realm-market.js?v=202612230023"></script>
-<script src="realm-merchant.js?v=202612230023"></script>
-<script src="realm-orders.js?v=202612230023"></script>
-<script src="realm-home.js?v=202612230023"></script>
-<script src="realm-races.js?v=202612230023"></script>
-<script src="realm-mate.js?v=202612230023"></script>
-<script src="realm-live.js?v=202612230023"></script>
-<script src="realm-coop.js?v=202612230023"></script>
-<script src="realm-roamdoor.js?v=202612230023"></script>
-<script src="realm-roamcard.js?v=202612230023"></script>
-<script src="realm-lesson.js?v=202612230023"></script>
-<script src="realm-door.js?v=202612230023"></script>
-<script src="meter.js?v=202612230023"></script>
-<script src="voice.js?v=202612230023"></script>
-<script src="video.js?v=202612230023"></script>
-<script src="soccer.js?v=202612230023"></script>
+<script src="student.js?v=202612230053"></script>
+<script src="realm-data.js?v=202612230053"></script>
+<script src="realm-art.js?v=202612230053"></script>
+<script src="realm-core.js?v=202612230053"></script>
+<script src="realm-people.js?v=202612230053"></script>
+<script src="realm-pad.js?v=202612230053"></script>
+<script src="realm-ui.js?v=202612230053"></script>
+<script src="realm-battle.js?v=202612230053"></script>
+<script src="realm-figure.js?v=202612230053"></script>
+<script src="realm-creature.js?v=202612230053"></script>
+<script src="realm-hero.js?v=202612230053"></script>
+<script src="realm-roster.js?v=202612230053"></script>
+<script src="realm-scenes.js?v=202612230053"></script>
+<script src="realm-cut.js?v=202612230053"></script>
+<script src="realm-images.js?v=202612230053"></script>
+<script src="realm-view.js?v=202612230053"></script>
+<script src="realm-fx3.js?v=202612230053"></script>
+<script src="realm-arenafx.js?v=202612230053"></script>
+<script src="realm-foefx.js?v=202612230053"></script>
+<script src="realm-bossfx.js?v=202612230053"></script>
+<script src="realm-elemfx.js?v=202612230053"></script>
+<script src="realm-worldart.js?v=202612230053"></script>
+<script src="realm-icons.js?v=202612230053"></script>
+<script src="realm-craft.js?v=202612230053"></script>
+<script src="realm-story.js?v=202612230053"></script>
+<script src="realm-ember.js?v=202612230053"></script>
+<script src="realm-tide.js?v=202612230053"></script>
+<script src="realm-lumen.js?v=202612230053"></script>
+<script src="realm-mere.js?v=202612230053"></script>
+<script src="realm-frost.js?v=202612230053"></script><script src="realm-archive.js?v=202612230053"></script>
+<script src="realm-menu.js?v=202612230053"></script>
+<script src="realm-music.js?v=202612230053"></script>
+<script src="realm-battlesound.js?v=202612230053"></script>
+<script src="realm-bag.js?v=202612230053"></script>
+<script src="realm-meals.js?v=202612230053"></script>
+<script src="realm-market.js?v=202612230053"></script>
+<script src="realm-merchant.js?v=202612230053"></script>
+<script src="realm-orders.js?v=202612230053"></script>
+<script src="realm-home.js?v=202612230053"></script>
+<script src="realm-races.js?v=202612230053"></script>
+<script src="realm-mate.js?v=202612230053"></script>
+<script src="realm-live.js?v=202612230053"></script>
+<script src="realm-coop.js?v=202612230053"></script>
+<script src="realm-roamdoor.js?v=202612230053"></script>
+<script src="realm-roamcard.js?v=202612230053"></script>
+<script src="realm-lesson.js?v=202612230053"></script>
+<script src="realm-door.js?v=202612230053"></script>
+<script src="meter.js?v=202612230053"></script>
+<script src="voice.js?v=202612230053"></script>
+<script src="video.js?v=202612230053"></script>
+<script src="auction.js?v=202612230053"></script>
+<script src="soccer.js?v=202612230053"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612230023"></script>
-<script src="live.js?v=202612230023"></script>
+<script src="abyss.js?v=202612230053"></script>
+<script src="live.js?v=202612230053"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -954,9 +969,14 @@ const GIRL_NAMES='mia lisbeth lizbeth valentina monica estrella khloe chloe rosa
 const BOY_NAMES='jacob isaiah marky gilberto chris christopher jimmy dominic manuel dean jonathan desmond miguel kevin nathan liam noah oliver elijah james william benjamin lucas henry alexander mason michael ethan daniel logan jackson levi sebastian mateo jack owen theodore aiden samuel joseph john david wyatt matthew luke asher carter julian grayson leo jayden gabriel isaac lincoln anthony hudson dylan ezra thomas charles jaxon maverick josiah caleb andrew joshua ryan nolan adrian christian aaron eli angel jose juan luis carlos jesus diego alejandro antonio francisco javier ricardo fernando eduardo jorge roberto sergio adrian andres cesar emiliano emmanuel erick eric hector ivan jaime jesse julio leonardo marco mario oscar pablo pedro rafael ramon raul ruben salvador santiago saul tomas victor xavier yahir alan alexis angelo armando axel bryan brian cristian damian edgar edwin efrain elias enrique ernesto gael gerardo giovanni gustavo hugo israel jared jonah josue kaleb lorenzo martin max maximiliano nicolas omar orlando rodrigo samuel sebastian steven uriel'.split(' ');
 function nameGender(n){const f=String(n||'').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,'');if(GIRL_NAMES.includes(f))return'f';if(BOY_NAMES.includes(f))return'm';return/(a|ah|ia|ie|ey|lyn|elle|ette|ine|een|ley)$/.test(f)?'f':'m'}
 function refreshDefaultLooks(){let n=0;state.students.forEach(s=>{if(lookIsDefault(s.equip)){s.equip=Object.assign(s.equip||{},randLook(nameGender(s.name)));n++}});if(n){save();render()}return n}
-const RANKS=[{n:'Bronze',min:0,c:'#b9774a'},{n:'Silver',min:50,c:'#c9ccd6'},{n:'Gold',min:120,c:'#ffd60a'},{n:'Platinum',min:220,c:'#6fe3d6'},{n:'Diamond',min:350,c:'#7ab8ff'},{n:'Champion',min:500,c:'#ff8a1f'}];
+// min: the level a rank starts at. Levels never go down, so spending points in an auction costs no rank.
+const RANKS=[{n:'Bronze',min:1,c:'#b9774a'},{n:'Silver',min:5,c:'#c9ccd6'},{n:'Gold',min:15,c:'#ffd60a'},{n:'Platinum',min:25,c:'#6fe3d6'},{n:'Diamond',min:35,c:'#7ab8ff'},{n:'Champion',min:50,c:'#ff8a1f'}];
 const XP={point:10,boss:50};
-function levelOf(xp){let L=1,need=100;xp=Math.max(0,xp||0);while(xp>=need){xp-=need;L++;need+=50}return{L,into:xp,need,pct:xp/need*100}}
+// 50 levels to last a school year: a student who earns LV_WEEK points a week reaches level 50 after 36 weeks.
+// Each level takes a little longer than the one before it.
+const LV_MAX=50,LV_WEEK=25,LV_ALL=LV_WEEK*36*XP.point;
+const lvNeed=L=>Math.round(LV_ALL*(.4/49+(L-1)*.6/1176)/5)*5;
+function levelOf(xp){let L=1,need=lvNeed(1);xp=Math.max(0,xp||0);while(L<LV_MAX&&xp>=need){xp-=need;L++;need=lvNeed(L)}const max=L===LV_MAX;return{L,into:xp,need,max,pct:max?100:xp/need*100}}
 const LEVELS={1:'Grade 6 · Core arithmetic',2:'Grades 7–8 · Pre-algebra',3:'Algebra 1',4:'Geometry & Algebra 2'};
 
 /* ============================================================ helpers */
@@ -969,7 +989,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
-function rankOf(p){let r=RANKS[0],i=0;RANKS.forEach((x,k)=>{if(p>=x.min){r=x;i=k}});const nx=RANKS[i+1];return{...r,next:nx,pct:nx?Math.max(0,Math.min(100,(p-r.min)/(nx.min-r.min)*100)):100}}
+function rankOf(xp){const L=levelOf(xp).L;let r=RANKS[0],i=0;RANKS.forEach((x,k)=>{if(L>=x.min){r=x;i=k}});return{...r,next:RANKS[i+1]}}
 
 /* ============================================================ MATH QUESTIONS */
 const neg=n=>n<0?'−'+(-n):String(n);
@@ -1121,9 +1141,9 @@ function shade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min
 function mixHex(a,b,k){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round(((A>>s)&255)+(((B>>s)&255)-((A>>s)&255))*k);return'#'+[16,8,0].map(s=>f(s).toString(16).padStart(2,'0')).join('')}
 const frameCls=eq=>'frame f-'+((ITEM[eq.frame]||ITEM['fr-basic']).d.k);
 function titleTag(eq){const t=ITEM[eq.title]||ITEM['ti-rookie'];return`${tiPlate(t)}`}
-function rankBadge(p){const r=rankOf(p);return`<span class="rank"><i style="background:${r.c}"></i>${r.n}</span>`}
+function rankBadge(xp){const r=rankOf(xp);return`<span class="rank"><i style="background:${r.c}"></i>${r.n}</span>`}
 function playerCard(s){
-  return`<div class="${frameCls(s.equip)}"><div class="pcard live">${avatarSVG(s.equip)}<div class="meta"><div class="row" style="justify-content:space-between">${titleTag(s.equip)}<span class="lv">LV ${levelOf(s.xp).L}</span></div><h3>${esc(s.name)}</h3><div class="row" style="justify-content:space-between">${rankBadge(s.points)}<span class="num muted">${s.points} pts</span></div></div></div></div>`;
+  return`<div class="${frameCls(s.equip)}"><div class="pcard live">${avatarSVG(s.equip)}<div class="meta"><div class="row" style="justify-content:space-between">${titleTag(s.equip)}<span class="lv">LV ${levelOf(s.xp).L}</span></div><h3>${esc(s.name)}</h3><div class="row" style="justify-content:space-between">${rankBadge(s.xp)}<span class="num muted">${s.points} pts</span></div></div></div></div>`;
 }
 
 /* ============================================================ STATE */
@@ -1149,7 +1169,7 @@ function defaultState(){
     behaviors:[B('On task',1),B('Participation',1),B('Helped a classmate',2),B('Work turned in on time',2),B('Showed leadership',3),B('Scored 90%+',3),
                B('Off task',-1),B('Tardy',-1),B('Unprepared',-1),B('Phone out',-2),B('Disruptive',-2),B('Missing work',-3)],
     log:[],itemCfg:{},bosses:[],
-    settings:{coinsPerPoint:5,penaltyCoins:false,leaderboard:'top5',shop:true,
+    settings:{coinsPerPoint:5,penaltyCoins:false,shop:true,
       drops:{on:true,cost:100,rates:{common:60,rare:28,epic:10,legendary:2},pity:10,dupe:30},
       games:{on:true,perCorrect:2,cap:60},arcade:{on:true,cost:25,daily:0,off:{},duelFee:10,rallySolo:5}}};
 }
@@ -1258,6 +1278,7 @@ function render(){
 
 /* ---------- navigation icons and section colours ---------- */
 const NAVI={
+ auction:'<path d="M13.500 4l6.500 6.500M10.500 7l6.500 6.500M12 5.500l-3.500 3.500 6.500 6.500 3.500-3.500M11.500 12.500L4 20"/><path d="M12 21h9"/>',
  videos:'<rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M10.4 9.6l4.8 2.4-4.8 2.4z"/>',
  meter:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.3"/>',
  voice:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>',
@@ -1280,7 +1301,7 @@ const NAVI={
  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 };
-const NAVC={card:'#ffd60a',play:'#ff4fd8',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
+const NAVC={auction:'#9be15d',card:'#ffd60a',play:'#ff4fd8',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
  videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',voice:'#ff5f7e',meter:'#5fd4ff',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
 const navIcon=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${NAVI[k]||NAVI.card}</svg>`;
 /* ---------- teacher ---------- */
@@ -1317,6 +1338,7 @@ function tJustNow(c){
 const plays=n=>n>0?` · ${n} a day`:'';
 // the short line on each row; also refreshed when a number inside is changed
 const FOLD_INFO={
+  auction:()=>aucInfo(),
   shop:()=>`${state.settings.coinsPerPoint} coins per point`,
   drops:()=>`${state.settings.drops.cost} coins each`,
   arena:()=>'On the Play page, fought in the Realm',
@@ -1332,15 +1354,15 @@ function tPlayPage(){
    ${F('arena','arena',NAVC.arena,'Boss fight',tGames,onOff('set-games',set('games.on'),st.games.on,'Boss fight is on the Play page'))}
    ${F('arcade','arcade',NAVC.arcade,'Arcade',tArcade,onOff('set-arc',set('arcade.on'),st.arcade.on,'Arcade is open to students'))}
    ${F('realm','realm',NAVC.realm,'Realm',tRealm,onOff('rls-on','data-c="rlSet" data-k="on"',rlCfg().on,'Realm is open to students'))}
-   ${F('videos','videos',NAVC.videos,'Video break',tVideos,onOff('vds-on','data-c="vdSet" data-k="on"',vdCfg().on,'Video break is open to students'))}</div>`;
+   ${F('videos','videos',NAVC.videos,'Video break',tVideos,onOff('vds-on','data-c="vdSet" data-k="on"',vdCfg().on,'Video break is open to students'))}
+   ${F('auction','auction',NAVC.auction,'Silent auctions',tAuctions,onOff('set-auc','data-c="set" data-k="auction.on"',aucCfg().on,'Silent auctions are open to students'))}</div>`;
 }
 /* ---------- Setup: classes, behaviors, and the rest ---------- */
 function tSetupPage(){
-  const lb={off:'Hidden',top5:'Top 5',full:'Whole class'}[state.settings.leaderboard];
   return`<div class="cbar"><div class="row"><button class="btn pri" data-a="addStudent">Add student</button><button class="btn" data-a="addClass">Add class</button></div></div><div class="folds">
    ${state.classes.map(c=>{const n=state.students.filter(s=>s.classId===c.id).length;return fold('c:'+c.id,'roster',NAVC.roster,esc(c.name),`${n} ${n===1?'student':'students'} · code ${esc(c.code)}`,()=>tStudents(c))}).join('')}
    ${fold('behaviors','behaviors',NAVC.behaviors,'Behaviors',`${state.behaviors.length} point buttons`,tBehaviors)}
-   ${fold('ranks','ranks',NAVC.ranks,'Leaderboard and ranks',lb,tRanks)}
+   ${fold('ranks','ranks',NAVC.ranks,'Ranks',`${LV_MAX} levels`,tRanks)}
    ${fold('reset','settings',NAVC.settings,'Start over','Resets',tReset)}</div>`;
 }
 function tRoster(){
@@ -1478,11 +1500,9 @@ async function freshStart(){
   save();
 }
 function tRanks(){
-  const st=state.settings;
-  return`<label class="f" style="max-width:340px">What students can see<select id="set-lb" data-c="set" data-k="leaderboard" data-t="str"><option value="off"${st.leaderboard==='off'?' selected':''}>Hidden</option><option value="top5"${st.leaderboard==='top5'?' selected':''}>Top 5 in their class</option><option value="full"${st.leaderboard==='full'?' selected':''}>Whole class</option></select></label><p class="muted">Top 5 keeps students with low or negative points off the board.</p>
-   <div class="row">${RANKS.map(r=>`<span class="pill"><span class="rank"><i style="background:${r.c}"></i>${r.n}</span><span class="muted num">${r.min}+</span></span>`).join('')}</div><p class="muted">Rank follows behavior points only.</p>`;
+  return`<div class="row">${RANKS.map(r=>`<span class="pill"><span class="rank"><i style="background:${r.c}"></i>${r.n}</span><span class="muted num">Level ${r.min}</span></span>`).join('')}</div><p class="muted">Spending or losing points never lowers a level.</p>`;
 }
-function tReset(){return`<div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button><button class="btn danger" data-a="freshOpen">Fresh start for every student</button></div><p class="muted">A points reset keeps coins, items and avatars. Restoring the demo replaces everything. A fresh start wipes all student progress but keeps their logins and avatar looks.</p>`;
+function tReset(){return`<div class="row"><button class="btn danger" data-a="askSeason">Reset everyone's points to 0</button><button class="btn danger" data-a="askDemo">Restore the demo classes</button><button class="btn danger" data-a="freshOpen">Fresh start for every student</button></div><p class="muted">A points reset keeps levels, coins, items and avatars. Restoring the demo replaces everything. A fresh start wipes all student progress but keeps their logins and avatar looks.</p>`;
 }
 /* ---------- student ---------- */
 function renderStudent(){
@@ -1494,8 +1514,8 @@ function renderStudent(){
   if(rlCfg().on)tabs.push(['realm','Realm',sRealm]);
   const tab=tabs.find(t=>t[0]===ui.sTab)||tabs[0];ui.sTab=tab[0];
   const body=tab[2](s);
-  const lv=levelOf(s.xp),r=rankOf(s.points),first=esc(s.name.split(' ')[0]);
-  const hud=`<div class="hud"><div class="hud-me"><span class="hud-av">${avatarSVG(s.equip,true)}</span><div class="hud-id"><b>${first}</b><span>${rankBadge(s.points)}</span></div><div class="hud-lv" style="--p:${lv.pct}"><span>${lv.L}</span></div></div>
+  const lv=levelOf(s.xp),first=esc(s.name.split(' ')[0]);
+  const hud=`<div class="hud"><div class="hud-me"><span class="hud-av">${avatarSVG(s.equip,true)}</span><div class="hud-id"><b>${first}</b><span>${rankBadge(s.xp)}</span></div><div class="hud-lv" style="--p:${lv.pct}"><span>${lv.L}</span></div></div>
     <div class="hud-stats"><span class="hud-stat" title="Behavior points"><i class="pt">★</i><b class="num">${s.points}</b><small>points</small></span><span class="hud-stat" title="Coins"><i class="cn"></i><b class="num">${s.coins}</b><small>coins</small></span><button class="hud-out" data-a="logout" title="Sign out" aria-label="Sign out">${navIcon('logout')}</button></div></div>`;
   return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}">${navIcon(k)}<span>${n}</span></button>`).join('')}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
 }
@@ -1508,13 +1528,9 @@ function sLogin(){
    <div class="panel stack"><p class="muted">Prototype shortcut: jump in as any student without the PIN.</p><div class="row"><select id="li-jump" style="flex:1">${state.classes.map(c=>`<optgroup label="${esc(c.name)}">${state.students.filter(s=>s.classId===c.id).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" data-a="jump">Go</button></div></div></div><div class="fan" aria-hidden="true">${[top3[1],top3[0],top3[2]].filter(Boolean).map(x=>`<div>${playerCard(x)}</div>`).join('')}</div></div></main>`;
 }
 function sCard(s){
-  const r=rankOf(s.points),l=levelOf(s.xp),st=state.settings,g=st.games,mine=state.log.filter(x=>x.sid===s.id).slice(0,8);
-  return`<div class="home"><div class="showcase"><div class="float">${playerCard(s)}</div></div><div class="stack">
-    <div class="panel stack">
-      <div><div class="row" style="justify-content:space-between;margin-bottom:6px">${rankBadge(s.points)}<span class="muted num">${r.next?`${Math.max(0,r.next.min-s.points)} pts to ${r.next.n}`:'Top rank'}</span></div><div class="bar"><i style="width:${r.pct}%;background:${r.c}"></i></div></div>
-      <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${l.L}</span><span class="muted num">${l.into} / ${l.need} XP</span></div><div class="bar"><i style="width:${l.pct}%"></i></div></div></div>
-    <div class="hcols">${st.leaderboard==='off'?'':sRanks(s)}
-    <div class="panel"><h3 style="margin-bottom:6px">Recent points</h3><div class="feed">${mine.map(x=>`<div><span>${esc(x.name)} <span class="muted">· ${ago(x.t)}</span></span><b class="num ${x.pts<0?'bad':'good'}">${signed(x.pts)}</b></div>`).join('')||'<p class="muted">No points yet.</p>'}</div></div></div></div></div>`;
+  const r=rankOf(s.xp),l=levelOf(s.xp);
+  return`<div class="home"><div class="showcase"><div class="float">${playerCard(s)}</div></div><div class="stack">${sAuctions(s)}
+    <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="row"><span class="lv">Level ${l.L}</span>${rankBadge(s.xp)}</span><span class="muted num">${l.max?'Top level':`${l.into} / ${l.need} XP · ${r.next.n} at level ${r.next.min}`}</span></div><div class="bar"><i style="width:${l.pct}%"></i></div></div></div></div>`;
 }
 /* ---------- title emblems: every title gets an icon and a rarity nameplate ---------- */
 const TI_ICON={
@@ -1633,10 +1649,6 @@ function sDrops(s){
   else left=`<div class="crate"></div><div class="row" style="justify-content:center"><button class="btn pri" data-a="drop" ${s.coins>=d.cost?'':'disabled'}>Open a drop · <span class="coin num">${d.cost}</span></button></div>${s.coins<d.cost?`<p class="muted" style="text-align:center">You need ${d.cost-s.coins} more coins.</p>`:''}`;
   return`<div class="drop"><div class="stack">${left}</div><div class="panel stack"><h3>Odds</h3><div class="rates">${RARS.map(r=>{const p=Math.max(0,+d.rates[r]||0)/tot*100;return`<span class="rar ${r}">${r}</span><div class="bar"><i class="${r}" style="width:${p}%"></i></div><span class="num">${Math.round(p*10)/10}%</span>`}).join('')}</div>
     <p class="muted">New items first. A duplicate pays back ${d.dupe} coins.</p>${d.pity>0?`<p>Epic or better guaranteed within <b class="num">${Math.max(1,d.pity-(s.pity||0))}</b> more ${d.pity-(s.pity||0)===1?'drop':'drops'}.</p>`:''}</div></div>`;
-}
-function sRanks(s){
-  const all=state.students.filter(x=>x.classId===s.classId).sort((a,b)=>b.points-a.points),top=state.settings.leaderboard==='top5';
-  return`<div class="panel"><h3 style="margin-bottom:6px">${top?'Class top 5':'Class leaderboard'}</h3><ol class="lead">${(top?all.slice(0,5):all).map((x,i)=>`<li class="${x.id===s.id?'me':''}"><b class="pl" style="color:${['#ffd60a','#d9dbe3','#e0965a'][i]||'var(--muted)'}">${i+1}</b><span class="${frameCls(x.equip)}">${avatarSVG(x.equip)}</span><span class="who"><b>${esc(x.name)}</b>${titleTag(x.equip)}</span>${rankBadge(x.points)}<b class="num">${x.points}</b></li>`).join('')}</ol></div>`;
 }
 /* ---------- shared by the canvas games ---------- */
 const STILL=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -3564,12 +3576,12 @@ const A={
     else state.students.push({id:uid(),classId:val('st-class'),name,user:mkUser(name,taken),pin,points:0,coins:0,xp:0,owned:[],equip:{pet:'pet-none',banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0});
     ui.modal=null;save();render();
   },
-  removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save();if(typeof rlHmForget==='function')rlHmForget(d.v)})},
+  removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save();if(typeof rlHmForget==='function')rlHmForget(d.v);aucForget(d.v)})},
   addClass(){ui.modal={type:'class'};renderModal()},
   saveClass(){const name=val('cl-name'),code=val('cl-code').toUpperCase(),err=t=>{document.getElementById('cl-err').textContent=t};
     if(!name||!code)return err('Enter a name and a class code.');if(state.classes.some(c=>c.code.toUpperCase()===code))return err('Another class already uses that code.');
     const c={id:uid(),name,code,level:+val('cl-level')};state.classes.push(c);ui.classId=c.id;ui.modal=null;if(ui.tTab==='setup')ui.tOpen='c:'+c.id;save();render()},
-  delClass(d){const c=C(d.v),n=state.students.filter(s=>s.classId===d.v).length;confirmBox('Delete '+c.name+'?',n?`This also removes its ${n} students and everything they have earned. This cannot be undone.`:'This class has no students.','Delete',()=>{state.classes=state.classes.filter(x=>x.id!==d.v);state.bosses=state.bosses.filter(b=>b.classId!==d.v);state.students=state.students.filter(s=>s.classId!==d.v);save()})},
+  delClass(d){const c=C(d.v),n=state.students.filter(s=>s.classId===d.v).length;confirmBox('Delete '+c.name+'?',n?`This also removes its ${n} students and everything they have earned. This cannot be undone.`:'This class has no students.','Delete',()=>{const gone=state.students.filter(s=>s.classId===d.v).map(s=>s.id);state.classes=state.classes.filter(x=>x.id!==d.v);state.bosses=state.bosses.filter(b=>b.classId!==d.v);state.students=state.students.filter(s=>s.classId!==d.v);save();(async()=>{for(const i of gone)await aucForget(i)})()})},
   viewAs(d){ui.sId=d.v;ui.mode='student';ui.sTab='card';render()},
   sample(d){ui.sample=genQuestion(+d.v);render()},
   freshOpen(){ui.modal={type:'fresh'};renderModal()},
@@ -3578,7 +3590,7 @@ const A={
     const b=document.querySelector('[data-a=freshGo]');if(b){b.disabled=true;b.textContent='Backing up…'}
     try{await freshStart()}catch(e){console.error(e);ui.modal={type:'fresh',err:'Something went wrong: '+(e&&e.message||e)+'. Nothing was reset.'};renderModal();return}
     ui.modal=null;render();toast('Fresh start done. Every student has 100 coins.')},
-  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points and Bronze. Coins, items and avatars stay.','Reset points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()})},
+  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points. Levels, ranks, coins, items and avatars stay.','Reset points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()})},
   askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()})},
   // student
   login(){const code=val('li-code').toUpperCase(),u=val('li-user').toLowerCase(),pin=val('li-pin');
@@ -3688,6 +3700,7 @@ const CH={
 if(typeof REALM_CHANGE!=='undefined')Object.assign(CH,REALM_CHANGE,REALM_TCHANGE);
 if(typeof VIDEO_ACTIONS!=='undefined')Object.assign(A,VIDEO_ACTIONS);
 if(typeof VOICE_ACTIONS!=='undefined')Object.assign(A,VOICE_ACTIONS);
+Object.assign(A,AUC_ACTIONS);Object.assign(CH,AUC_CHANGE);
 if(typeof METER_ACTIONS!=='undefined'){Object.assign(A,METER_ACTIONS);Object.assign(CH,METER_CHANGE)}
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
