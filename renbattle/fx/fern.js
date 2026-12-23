@@ -15,7 +15,7 @@ const T_SPARK=dot([[0,'rgba(255,255,230,1)'],[.3,'rgba(214,246,110,.8)'],[1,'rgb
 const GPET=(()=>{const g=GLEAF.clone();g.scale(1.15,1,1);return g})(),GCORE=new T.SphereGeometry(1,14,10),GSTEM=new T.CylinderGeometry(.5,1,1,7).translate(0,.5,0);
 // the seed: a ribbed gold pod with two green leaves and a soft light round it
 const GPOD=(()=>{const g=new T.SphereGeometry(1,28,18),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),k=1-.13*Math.abs(Math.cos(a*4))**6;p.setXYZ(i,x*k,y*.86,z*k)}g.computeVertexNormals();return g})();
-export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,add,later,tipAt,butt,lpalm,hitFoe,shake,halo,on,time}=E;
+export default E=>{const{HOME,HOMEZ,ROWX,ROWZ,FOES,MATES,TG,add,later,tipAt,butt,lpalm,hitFoe,shake,halo,on,time}=E;
   // a root that grows along a line: gnarled, thick at its foot and pointed at its growing tip
   function root(pts,R,o={}){const c=new T.CatmullRomCurve3(pts,false,'centripetal'),N=o.n||46,M=9,g=new T.BufferGeometry(),n=(N+1)*(M+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),ix=[],F=c.computeFrenetFrames(N),C=c.getSpacedPoints(N),ph=Math.random()*9,L=c.getLength();
     for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){uv[(i*(M+1)+j)*2]=j/M*2;uv[(i*(M+1)+j)*2+1]=i/N*L*2;if(i<N&&j<M){const a=i*(M+1)+j,b=a+M+1;ix.push(a,a+1,b,a+1,b+1,b)}}g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(ix);
@@ -45,8 +45,8 @@ export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,add,later,tipAt,butt,lpal
       S0.coil=coil;snare=S0;coil.forEach((o,q)=>add(o.m,(f,dt)=>{if(q===0)S0.t+=dt;const t=f.t-run_*.9-q*.025,g=Math.min(1,Math.max(0,t/.22)),out=S0.end?Math.min(1,Math.max(0,(S0.t-S0.end)/.5)):0;o.m.visible=t>0;S0.sq+=((S0.tight?1.0:1.22)-S0.sq)*Math.min(1,dt*(S0.tight?26:8))/5;o.set(Math.max(.001,g*1.16*(1-out)),S0.sq);if(out>=1){o.g.dispose();return false}return true}))}
     if(k==='snare'&&n===2){const S0=snare;S0.tight=1;S0.end=S0.t+1.5;hitFoe(F);halo(F.at(.8),1.9,.25);leaves(F.at(.9),16,1.9);motes(F.at(.7),16,1.4,{r:.6,h:.8});dust(p0,8,.42,.7);clods(p0,8,1.5);shake(.09);}
     if(k==='seeds'&&n===0)for(let i=0;i<3;i++)later(i*.09,()=>{motes(tipAt(-.17),6,.6,{gold:1});halo(()=>tipAt(-.17),.7+.25*i,.22,0xffd878)});
-    if(k==='seeds'&&n===1){const a=tipAt(-.10),top=V(ROWX-.25,2.35,0);halo(a,1.1,.22,0xffd878);leaves(a,6,1.2,{size:.08});const tr=p=>{if(Math.random()<.75)motes(p,1,.25,{gold:Math.random()<.5,life:.5,r:.14,up:0})};
-      fly(pod(.17),a,V((a.x+top.x)/2,3.3,a.z*.5),top,.62,()=>{halo(top,2.6,.3,0xffe08a);halo(top,1.6,.4);motes(top,26,2.4,{up:-.2,r:.3});leaves(top,14,2.2,{size:.12});shake(.05);
+    if(k==='seeds'&&n===1){const a=tipAt(-.10),top=V(ROWX-.25,2.35,ROWZ);halo(a,1.1,.22,0xffd878);leaves(a,6,1.2,{size:.08});const tr=p=>{if(Math.random()<.75)motes(p,1,.25,{gold:Math.random()<.5,life:.5,r:.14,up:0})};
+      fly(pod(.17),a,V((a.x+top.x)/2,3.3,(a.z+top.z)/2),top,.62,()=>{halo(top,2.6,.3,0xffe08a);halo(top,1.6,.4);motes(top,26,2.4,{up:-.2,r:.3});leaves(top,14,2.2,{size:.12});shake(.05);
         FOES.forEach((Q,j)=>{const b=Q.at(1.42);fly(pod(.085),top.clone(),V((top.x+b.x*2)/3,top.y+.35,(top.z+b.z*1.4)/2.4),b,.30,()=>{hitFoe(Q);halo(Q.at(1.2),1.5,.22);motes(Q.at(1.1),10,1.6);leaves(Q.at(1.2),6,1.5,{size:.09});flower(Q.at(1.42),.20,.27,2.0);
           // little sprouts all over it, and the life it loses drifts back to her
           for(let i=0;i<3;i++){const g=root([0,1,2,3,4].map(v=>{const a_=i*2.1+j+v*.55;return Q.at(.55+.2*v).add(V(Math.cos(a_)*(.30-.012*v+Q.w),0,Math.sin(a_)*(.30-.012*v+Q.w)))}),.026,{n:26,leaves:4,leaf:.13,mat:MSTEM});add(g.m,f=>{const u=f.t/1.8;g.set(Math.max(.001,Math.min(1.16,u*5)*(1-sstep(u,.84,1))));if(u>=1){g.g.dispose();return false}return true})}
