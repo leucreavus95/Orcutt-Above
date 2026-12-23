@@ -94,12 +94,12 @@ const RL_ROSTER=[
      sk:[rlSk('Spear Thrust',{m:3.5,ign:.4}),
          rlSk('Winding Sweep',{cd:3,tg:'eA',m:1.8,fx:[['atbDown',25,60]]}),
          rlSk('Skycharge',{cd:4,m:4.2,opener:.6,fx:[['self','spdUp',2]]})]}},
-  // Pip, the mushroom scout (chibi art). Uncommon. A pest: pebbles that sting, spores that make enemies
-  // Drowsy (sometimes nodding off and losing a turn), and a spore cloud that blankets the whole line.
+  // Pip, the mushroom scout. Uncommon. No weapon but his own giant cap: he takes it off and wallops with it, fans sleepy spores that
+  // make an enemy Drowsy (sometimes it nods off and loses a turn), and sows mushrooms that pop at the feet of the whole line.
   {id:'shroom',col:{c:'#c8442c',l:'#f6ead2',d:'#3a1a10'},vp:['#ffffff','#f6ead2','#d9b98a','#8a5a30'],
    hero:{n:'Pip',r:2,role:'sup',spd:108,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:10},
      ev:['Pip','Pip Capwise','Pip, the Sporeguard'],
-     sk:[rlSk('Pebble Flick',{m:3.2,fx:[['atkBreak',1,25]]}),
+     sk:[rlSk('Cap Wallop',{m:3.2,fx:[['atkBreak',1,25]]}),
          rlSk('Spore Puff',{cd:3,m:2.4,fx:[['drowsy',2,70]]}),
          rlSk('Spore Burst',{cd:4,tg:'eA',m:1.5,fx:[['drowsy',2,45],['team','healT',8]]})]}},
   // Digby, the mole digger (chibi art). Uncommon. A tunneler: his shovel cracks armor, a dirt clod to the
@@ -350,7 +350,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

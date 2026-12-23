@@ -259,7 +259,7 @@ function paintShot(x0,y0,x1,y1,S,K,big,arc){const p=S.paint,P=S.vp,img=fxShape(p
     if(k>=1){this.done=true;paintBurst(x1,y1,S,K,big);res()}}})})}
 function paintErupt(pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=fxShape(p.burst||p.shot,P);
   return Promise.all(pts.map((q,i)=>new Promise(res=>{let t=-i*.08/sp,hit=false;const life=.7/sp,foot=q.y+q.h*.45;
-    VFX.items.push({step(dt,c){t+=dt;if(t<0)return;const k=t/life;if(k>=1){this.done=true;return}const g=Math.min(1,k/.25),a=k<.6?1:1-(k-.6)/.4;
+    VFX.items.push({step(dt,c){t+=dt;if(t<0)return;const k=t/life;if(k>=1){this.done=true;res();return}const g=Math.min(1,k/.25),a=k<.6?1:1-(k-.6)/.4;
       if(!hit&&k>.15){hit=true;for(let j=0;j<16;j++)vfxP({x:q.x+vR(-q.w/3,q.w/3),y:foot,vx:vR(-120,120),vy:vR(-320,-120),ay:700,life:vR(.4,.7),s:vR(2,5),c:rlRand(P),shape:'sq',vr:8,glow:false});res()}
       if(img){const w=q.w*1.3*(p.sz||1),H=w*img.height/img.width*(1-Math.pow(1-g,3));c.save();c.globalAlpha=a;c.drawImage(img,q.x-w/2,foot-H,w,H);c.restore()}}})})))}
 function paintSweep(h,pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=fxShape(p.burst||p.shot,P),x0=Math.min(...pts.map(q=>q.x-q.w)),x1=Math.max(...pts.map(q=>q.x+q.w)),yb=Math.max(...pts.map(q=>q.y+q.h*.45)),Hh=Math.max(...pts.map(q=>q.h))*1.25,dur=.6/sp;
