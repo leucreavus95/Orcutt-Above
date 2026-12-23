@@ -36,7 +36,7 @@ export function makeLevel(n,rnd,opt={}){
   const easy={row:4,tower:3.4,steps:2.4,big:1.3},bad={up:2,flat:h>.12?1.3:0,gate:h>.12?1.3:0};
   const draw=o=>{let s=0,r;for(const k in o)s+=o[k];r=rnd()*s;for(const k in o)if((r-=o[k])<=0)return k;return Object.keys(o)[0]};
   for(let i=0;x<len;i++){const w=i?rr(7.5,12.5-h*2.5):n?11:17,t={id:i,x0:x,x1:x+w,y};L.tables.push(t);let q=x+(i?1.9:n?5.5:6.2);
-    if(!i&&!n){pile('clay',q+.5,0,3);PART.row(q+2.6,0);L.hints.push({x:-3,k:'flip'},{x:3,k:'fall'});q+=6.8}
+    if(!i&&!n){pile('clay',q+.5,0,3);PART.row(q+2.6,0);L.hints.push({x:-3,k:'flip'},{x:3,k:'fall'});q+=8.4}
     while(q<t.x1-1.1){let k=since>(n?1:4)&&x>(n?5:28)&&rnd()<.24+h*.36?draw(bad):draw(easy);if(opt.only)k=opt.only;if(bad[k]!==undefined){if(q+3.4>t.x1)break;since=0;if(!n&&!L.hints.some(o=>o.k==='ruler'))L.hints.push({x:q-6,k:'ruler'})}else since++;
       const a=L.items.length,used=PART[k](q,t.y);if(q+used>t.x1-.2&&bad[k]===undefined){L.items.length=a;break}q+=used+rr(1.3,2.5)}
     x=t.x1;if(x>=len)break;const g=i?rr(1.8,2.6+h*2.4):2,up=rr(-1.2,1.3);y=clamp(t.y+up,-1.2,1.8);const mid=x+g/2,over=Math.max(t.y,y);
@@ -49,7 +49,10 @@ export function makeLevel(n,rnd,opt={}){
   const last={id:99,x0:x+2,x1:x+15,y:0};L.tables.push(last);L.wall=last.x1-1;
   const B=[[1,1.5],[2,1.7],[3,1.4],[2,1.5],[5,1.05]];if(n>1)B[0]=[8,.8];if(n>4)B[1]=[12,.65];for(let i=B.length;--i;){const j=Math.floor(rnd()*(i+1));[B[i],B[j]]=[B[j],B[i]]}let b=.7;const f=8/B.reduce((s,q)=>s+q[1],0);L.bands.push({m:1,y0:-1,y1:b});for(const[m,H]of B){L.bands.push({m,y0:b,y1:b+H*f});b+=H*f}L.bands[L.bands.length-1].y1=20;L.best=Math.max(...B.map(q=>q[0]));L.edge=b;
   // nothing hangs inside a ruler's way
-  L.items=L.items.filter(i=>!L.rulers.some(r=>Math.abs(r.x-i.x)<(r.w+i.w)/2+.12&&Math.abs(r.y-i.y)<(r.h+i.h)/2+(r.move||0)+.1));L.total=L.items.length;
+  L.items=L.items.filter(i=>!L.rulers.some(r=>Math.abs(r.x-i.x)<(r.w+i.w)/2+.12&&Math.abs(r.y-i.y)<(r.h+i.h)/2+(r.move||0)+.1));
+  // and nothing hangs inside something else
+  {const kept=[];for(const i of L.items)if(i.col||!kept.some(k=>Math.abs(k.x-i.x)<(k.w+i.w)/2+.04&&Math.abs(k.y-i.y)<(k.h+i.h)/2+.04))kept.push(i);L.items=kept}
+  L.total=L.items.length;
   // what stands on nothing hangs from a string
   for(const i of L.items)i.air=!i.col&&!L.tables.some(b=>i.x>b.x0&&i.x<b.x1&&Math.abs(i.y-i.h/2-b.y)<.05);return L}
 
