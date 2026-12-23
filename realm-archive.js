@@ -104,7 +104,7 @@ RL_MAZE.a9={n:'The Unwritten Wing',cost:6,lv:42,key:'key7',locked:'Philippa, top
 
 /* ---------- the main quest ---------- */
 const RL_SCRIPT={thea:[1154,683],jory:[1154,728]};   // where they stand in the Scriptorium
-const RL_MITTEN=()=>rlOff('a9',[5,7]),RL_LASTLINE=()=>rlOff('a8',[0,5.6]);
+const RL_MITTEN=()=>rlOff('a9',[-1,6]),RL_LASTLINE=()=>rlOff('a8',[0,5.6]);
 RL_MAIN.push(
  {id:'archsteps',node:'a0',n:'Seven Books, One House',d:'The Grand Archive is open, and Jory went in alone. The doorkeeper is held on the Archive Steps. The shelves in there move, so wait for a gap.',rw:{xp:4500,gold:20000,gems:60},pick:'a1',scene:'archsteps'},
  {id:'thea',talk:'thea',at:'a2',xy:RL_SCRIPT.thea,n:'Everybody Who Comes In',d:'Thea in the Scriptorium writes down everybody who comes in. Ask her about Jory.',rw:{xp:2500,gems:50,tomes:3},scene:'thea'},
@@ -112,7 +112,7 @@ RL_MAIN.push(
  {id:'index',node:'a4',n:'Letter O, for Once',d:'Lorenz knows where the Blank’s first page went. He is held in the Index Corridors. Don’t step on anything white.',rw:{xp:6000,gold:24000,essence:['any',50]},pick:'a2',scene:'index'},
  {id:'sentinel',node:'a7',n:'The Key She Bound',d:'Philippa has the key to the Unwritten Wing. The Sentinel keeps her at the top of the Archive.',rw:{xp:6500,gems:120,tomes:4},flag:'key7',item:'Key to the Unwritten Wing',scene:'sentinel'},
  {id:'wing',node:'a9',n:'The Unwritten Wing',d:'The first page of the Blank lies deep in the Wing. Without it, no line you write will stay.',rw:{xp:8000,gems:120,essence:['any',60],core:['a',1],find:['a',7]},flag:'page1',item:'The first page: “Once there was a dot.”',scene:'wing'},
- {id:'mitten',talk:'mitten',at:'a9',xy:rlOff('a9',[5,7]),n:'Somebody Is Missing',d:'There is a mitten on the ground outside the Unwritten Wing. Whose is it? Try to remember.',rw:{xp:4000,gems:80,tomes:4},scene:'mended'},
+ {id:'mitten',talk:'mitten',at:'a9',xy:rlOff('a9',[-1,6]),n:'Somebody Is Missing',d:'There is a mitten on the ground outside the Unwritten Wing. Whose is it? Try to remember.',rw:{xp:4000,gems:80,tomes:4},scene:'mended'},
  {id:'blank',node:'a8',n:'The Story Nobody Finished',d:'The Blank uses every trick you have met on the way here. Every right answer writes one line of its story back.',rw:{xp:6000,gems:300,gold:50000,core:['a',2]},pick:'a3',flag:'ch7',item:'Lost chapter 7: The Story Nobody Finished',scene:'blank'},
  {id:'lastline',talk:'lastline',at:'a8',xy:RL_LASTLINE(),n:'The Last Line',d:'The Blank stands still and waits. Walk up to it and choose how its story ends.',rw:{xp:2000,gems:200},scene:'epilogue'});
 RL_TALK.epilogue=[['odette','Seven chapters. I never thought I would see them on one shelf.'],['odette','I told you that you were the last Keeper. I was wrong about that. Everybody who reads is one.']];
@@ -156,7 +156,7 @@ const RL_PAGESPOTS=[
   {at:()=>rlOff('a3',[4.5,4]),say:'“I took what was in the chest, and then I put it back. It was for somebody who needs it more.” Next clue: “Where hurt feet go, and tired hearts.”'},
   {at:()=>rlOff('a5',[-5,4.5]),say:'“I sat here for a whole day. I nearly turned round.” Next clue: “It goes up and up, and has no last step.”'},
   {at:()=>rlOff('a6',[5,4]),say:'“From up there you can see the road to Hearthfrost. I looked at it until it got dark.” Next clue: “The first thing you walk on, and the last thing you look back at.”'},
-  {at:()=>rlOff('a0',[-6,3]),say:'“If somebody finds this …” The rest is folded over, and there is a name on the outside: Jory.'}];
+  {at:()=>rlOff('a0',[6,10]),say:'“If somebody finds this …” The rest is folded over, and there is a name on the outside: Jory.'}];
 Object.assign(RL_SIDE,{
  books:{n:'Overdue Books',d:['Thea in the Scriptorium has six books that should have gone home a hundred years ago.','Six books, six villages. Find the book stand in each one and put the right book on it.','All six are home. Go back to Thea in the Scriptorium.'],at:'a2',rw:{xp:5000,gems:150,core:['a',1]},pick:'books',open:(p,st)=>!!p.clr.a1&&!!st.flags.met_thea},
  page:{n:'Jory’s Page',d:['Jory is in the Scriptorium. There is something he can’t remember.','Four pages, hidden somewhere in the Archive. The last clue says where the next one is.','You have all four pages. Bring them to Jory in the Scriptorium.'],at:'a2',rw:{xp:5000,gems:100},open:(p,st)=>!!st.flags.met_mitten}});
