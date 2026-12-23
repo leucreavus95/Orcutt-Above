@@ -27,7 +27,7 @@ function rlDoorShut(p,id){const r=Object.keys(RL_DOOR).find(k=>RL_DOOR[k]===id);
 /* ---------- the next step ---------- */
 // the piece to lead to, not made yet: the one the student tracks, else the one that needs the least now
 function rlDoorPiece(p,r){const left=s=>rlRecipe(r,s).reduce((a,x)=>a+Math.max(0,x.n-rlMatHave(p,x.k))*(RL_MAT[x.k].t==='part'?6:1),0);
-  const M=rlKeys(p,r);return p.pin&&p.pin.reg===r&&!M.includes(p.pin.s)?p.pin.s:RL_BATTLE.filter(s=>!M.includes(s)).reduce((a,s)=>left(s)<left(a)?s:a)}
+  const M=rlKeys(p,r);return p.pin&&p.pin.reg===r&&!p.pin.set&&!M.includes(p.pin.s)?p.pin.s:RL_BATTLE.filter(s=>!M.includes(s)).reduce((a,s)=>left(s)<left(a)?s:a)}
 // the monsters of a land that drop a part, and their names: 'a golem or treant'
 const rlPartMons=(r,k)=>[...new Set(RL_REG[r].pool.map(m=>m[0]))].filter(m=>RL_PART[m]===k);
 const rlOneOf=L=>{const n=L.map(m=>RL_MON[m].n.toLowerCase()),s=n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0];return(/^[aeiou]/.test(s)?'an ':'a ')+s};

@@ -101,6 +101,7 @@ input[type=text],input[type=number],input[type=password],select{background:var(-
 input[type=number]{width:84px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 label.f input,label.f select{color:var(--text);font-size:16px;text-transform:none;letter-spacing:0;font-weight:500}
+.bklist{display:grid;gap:6px;max-height:340px;overflow:auto}.bkrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px}.bkrow .muted{display:block;font-size:.9em}
 label.chk{display:flex;gap:10px;align-items:center;font-weight:600}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 table{width:100%;border-collapse:collapse}
@@ -720,63 +721,65 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612230316"></script>
-<script src="student.js?v=202612230316"></script>
-<script src="realm-data.js?v=202612230316"></script>
-<script src="realm-art.js?v=202612230316"></script>
-<script src="realm-core.js?v=202612230316"></script>
-<script src="realm-people.js?v=202612230316"></script>
-<script src="realm-pad.js?v=202612230316"></script>
-<script src="realm-ui.js?v=202612230316"></script>
-<script src="realm-battle.js?v=202612230316"></script>
-<script src="realm-creature.js?v=202612230316"></script>
-<script src="realm-roster.js?v=202612230316"></script>
-<script src="realm-scenes.js?v=202612230316"></script>
-<script src="realm-images.js?v=202612230316"></script>
-<script src="realm-view.js?v=202612230316"></script>
-<script src="realm-fx3.js?v=202612230316"></script>
-<script src="realm-arenafx.js?v=202612230316"></script>
-<script src="realm-foefx.js?v=202612230316"></script>
-<script src="realm-bossfx.js?v=202612230316"></script>
-<script src="realm-elemfx.js?v=202612230316"></script>
-<script src="realm-worldart.js?v=202612230316"></script>
-<script src="realm-icons.js?v=202612230316"></script>
-<script src="realm-craft.js?v=202612230316"></script>
-<script src="realm-story.js?v=202612230316"></script>
-<script src="realm-ember.js?v=202612230316"></script>
-<script src="realm-tide.js?v=202612230316"></script>
-<script src="realm-lumen.js?v=202612230316"></script>
-<script src="realm-mere.js?v=202612230316"></script>
-<script src="realm-frost.js?v=202612230316"></script><script src="realm-archive.js?v=202612230316"></script>
-<script src="realm-menu.js?v=202612230316"></script>
-<script src="realm-music.js?v=202612230316"></script>
-<script src="realm-battlesound.js?v=202612230316"></script>
-<script src="realm-bag.js?v=202612230316"></script>
-<script src="realm-meals.js?v=202612230316"></script>
-<script src="realm-market.js?v=202612230316"></script>
-<script src="realm-merchant.js?v=202612230316"></script>
-<script src="realm-orders.js?v=202612230316"></script>
-<script src="realm-home.js?v=202612230316"></script>
-<script src="realm-races.js?v=202612230316"></script>
-<script src="realm-mate.js?v=202612230316"></script>
-<script src="realm-live.js?v=202612230316"></script>
-<script src="realm-coop.js?v=202612230316"></script>
-<script src="realm-pvp.js?v=202612230316"></script>
-<script src="realm-roamdoor.js?v=202612230316"></script>
-<script src="realm-roamcard.js?v=202612230316"></script>
-<script src="realm-lesson.js?v=202612230316"></script>
-<script src="realm-door.js?v=202612230316"></script>
-<script src="meter.js?v=202612230316"></script>
-<script src="voice.js?v=202612230316"></script>
-<script src="video.js?v=202612230316"></script>
-<script src="auction.js?v=202612230316"></script>
-<script src="soccer.js?v=202612230316"></script>
+<script src="comic.js?v=202612230344"></script>
+<script src="student.js?v=202612230344"></script>
+<script src="realm-data.js?v=202612230344"></script>
+<script src="realm-art.js?v=202612230344"></script>
+<script src="realm-core.js?v=202612230344"></script>
+<script src="realm-people.js?v=202612230344"></script>
+<script src="realm-pad.js?v=202612230344"></script>
+<script src="realm-ui.js?v=202612230344"></script>
+<script src="realm-battle.js?v=202612230344"></script>
+<script src="realm-creature.js?v=202612230344"></script>
+<script src="realm-roster.js?v=202612230344"></script>
+<script src="realm-scenes.js?v=202612230344"></script>
+<script src="realm-images.js?v=202612230344"></script>
+<script src="realm-view.js?v=202612230344"></script>
+<script src="realm-fx3.js?v=202612230344"></script>
+<script src="realm-arenafx.js?v=202612230344"></script>
+<script src="realm-foefx.js?v=202612230344"></script>
+<script src="realm-bossfx.js?v=202612230344"></script>
+<script src="realm-elemfx.js?v=202612230344"></script>
+<script src="realm-worldart.js?v=202612230344"></script>
+<script src="realm-icons.js?v=202612230344"></script>
+<script src="realm-craft.js?v=202612230344"></script>
+<script src="realm-story.js?v=202612230344"></script>
+<script src="realm-goals.js?v=202612230344"></script>
+<script src="realm-ember.js?v=202612230344"></script>
+<script src="realm-tide.js?v=202612230344"></script>
+<script src="realm-lumen.js?v=202612230344"></script>
+<script src="realm-mere.js?v=202612230344"></script>
+<script src="realm-frost.js?v=202612230344"></script><script src="realm-archive.js?v=202612230344"></script>
+<script src="realm-menu.js?v=202612230344"></script>
+<script src="realm-music.js?v=202612230344"></script>
+<script src="realm-battlesound.js?v=202612230344"></script>
+<script src="realm-bag.js?v=202612230344"></script>
+<script src="realm-meals.js?v=202612230344"></script>
+<script src="realm-market.js?v=202612230344"></script>
+<script src="realm-merchant.js?v=202612230344"></script>
+<script src="realm-orders.js?v=202612230344"></script>
+<script src="realm-home.js?v=202612230344"></script>
+<script src="realm-races.js?v=202612230344"></script>
+<script src="realm-mate.js?v=202612230344"></script>
+<script src="realm-live.js?v=202612230344"></script>
+<script src="realm-coop.js?v=202612230344"></script>
+<script src="realm-pvp.js?v=202612230344"></script>
+<script src="realm-roamdoor.js?v=202612230344"></script>
+<script src="realm-roamcard.js?v=202612230344"></script>
+<script src="realm-lesson.js?v=202612230344"></script>
+<script src="realm-door.js?v=202612230344"></script>
+<script src="meter.js?v=202612230344"></script>
+<script src="voice.js?v=202612230344"></script>
+<script src="video.js?v=202612230344"></script>
+<script src="auction.js?v=202612230344"></script>
+<script src="backup.js?v=202612230344"></script>
+<script src="soccer.js?v=202612230344"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612230316"></script>
-<script src="live.js?v=202612230316"></script>
+<script src="abyss.js?v=202612230344"></script>
+<script src="live.js?v=202612230344"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1281,6 +1284,7 @@ function tSetupPage(){
    ${state.classes.map(c=>{const n=state.students.filter(s=>s.classId===c.id).length;return fold('c:'+c.id,'roster',NAVC.roster,esc(c.name),`${n} ${n===1?'student':'students'} · code ${esc(c.code)}`,()=>tStudents(c))}).join('')}
    ${fold('behaviors','behaviors',NAVC.behaviors,'Behaviors',`${state.behaviors.length} point buttons`,tBehaviors)}
    ${fold('ranks','ranks',NAVC.ranks,'Ranks',`${LV_MAX} levels`,tRanks)}
+   ${fold('backup','settings',NAVC.settings,'Backups',bkInfo(),tBackup)}
    ${fold('reset','settings',NAVC.settings,'Start over','Resets',tReset)}</div>`;
 }
 function tRoster(){
@@ -1402,12 +1406,12 @@ function freshStudent(s){
 }
 async function freshStart(){
   const ids=state.students.map(s=>s.id);
-  // backup: the whole site plus every student's Realm save
-  const realm={};
-  for(const id of ids){try{if(store.db){const d=await store.db.doc('realm/'+id).get();if(d.exists)realm[id]=d.data()}else{const r=localStorage.getItem('clutch-realm-'+id);if(r)realm[id]=JSON.parse(r)}}catch(e){}}
-  const blob=new Blob([JSON.stringify({savedAt:new Date().toISOString(),state,realm},null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='orcutt-above-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  // a backup of everything first; if it fails, nothing is wiped. A copy without sign-in keeps the simple file
+  if(store.kind==='live')await bkSave('fresh');
+  else{const realm={};
+  for(const id of ids){try{const r=localStorage.getItem('clutch-realm-'+id);if(r)realm[id]=JSON.parse(r)}catch(e){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({savedAt:new Date().toISOString(),state,realm},null,1)],{type:'application/json'}));a.download='orcutt-above-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
   // wipe
   state.students=state.students.map(freshStudent);
   state.log=[];state.bosses=[];state.arena={};
@@ -3410,11 +3414,13 @@ function renderSheet(){
       <p><b>Wiped:</b> points, ranks and levels, all coins, every shop item and drop they own, Realm progress, Realm arena records, arcade high scores and win–loss records, quiz and arena stats, boss battles, and your points history.</p>
       <p><b>Kept:</b> usernames, PINs and passwords, their avatar looks (skin, hair and face), the free starter clothes, and all your classes, behaviors and settings.</p>
       <p><b>Everyone starts with</b> <span class="coin num">100</span> coins.</p>
-      <p class="bad">This can't be undone. A backup file of everything downloads first, just in case.</p>
+      <p class="bad">This can't be undone. A backup of everything is saved first, just in case.</p>
       <label class="f">Type RESET to confirm<input type="text" id="fresh-txt" autocomplete="off" autocapitalize="characters"></label>
       <p id="fresh-err" class="bad" role="alert">${esc(m.err||'')}</p>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn danger" data-a="freshGo">Back up and reset</button></div></div></div>`;
     setTimeout(()=>{const t=document.getElementById('fresh-txt');if(t)t.focus()},50);return
+  }else if(m.type==='bkload'){
+    h=bkModal(m);
   }else if(m.type==='confirm'){
     h=`<h3>${esc(m.title)}</h3><p>${esc(m.text)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="confirmYes">${esc(m.yes)}</button></div>`;
   }
@@ -3502,8 +3508,8 @@ const A={
     const b=document.querySelector('[data-a=freshGo]');if(b){b.disabled=true;b.textContent='Backing up…'}
     try{await freshStart()}catch(e){console.error(e);ui.modal={type:'fresh',err:'Something went wrong: '+(e&&e.message||e)+'. Nothing was reset.'};renderModal();return}
     ui.modal=null;render();toast('Fresh start done. Every student has 100 coins.')},
-  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points. Levels, ranks, coins, items and avatars stay.','Reset points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()})},
-  askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()})},
+  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points. Levels, ranks, coins, items and avatars stay.','Reset points',()=>bkFirst('points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()}))},
+  askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>bkFirst('demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()}))},
   // student
   login(){const code=val('li-code').toUpperCase(),u=val('li-user').toLowerCase(),pin=val('li-pin');
     const c=state.classes.find(x=>x.code.toUpperCase()===code),s=c&&state.students.find(x=>x.classId===c.id&&x.user===u&&x.pin===pin);
@@ -3613,6 +3619,7 @@ if(typeof REALM_CHANGE!=='undefined')Object.assign(CH,REALM_CHANGE,REALM_TCHANGE
 if(typeof VIDEO_ACTIONS!=='undefined')Object.assign(A,VIDEO_ACTIONS);
 if(typeof VOICE_ACTIONS!=='undefined')Object.assign(A,VOICE_ACTIONS);
 Object.assign(A,AUC_ACTIONS);Object.assign(CH,AUC_CHANGE);
+if(typeof BK_A!=='undefined'){Object.assign(A,BK_A);Object.assign(CH,BK_C)}
 if(typeof METER_ACTIONS!=='undefined'){Object.assign(A,METER_ACTIONS);Object.assign(CH,METER_CHANGE)}
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
@@ -3661,7 +3668,7 @@ async function liveBoot(){
 }
 async function liveEnterTeacher(user){
   ui.live={phase:'loading',msg:'Loading your classes…'};render();
-  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);render();save()}
+  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);render();save();setTimeout(bkDaily,8000);clearInterval(BK.tick);BK.tick=setInterval(bkDaily,36e5)}
   catch(e){console.error(e);ui.live={phase:'landing',terr:'Could not load your classes ('+esc(e.code||e.message||'error')+'). Check that the database rules were published.'};render()}
 }
 async function liveEnterStudent(sess,login){
