@@ -1,8 +1,7 @@
 "use strict";
 /* ================================================================
-   REALM ROSTER: the Realm uses only heroes with painted art, and no
-   elements. Each hero has a signature colour of their own instead.
-   To add a hero: add their art in realm-images.js, then list them here.
+   REALM ROSTER: the champions, without elements. Each hero has a signature colour of their own instead.
+   To add a hero: list them here, then see RL_CARD3D below.
    ================================================================ */
 const RL_ROSTER=[
   // Ren, the fire fox (chibi art). Epic. A blade fighter who also throws foxfire:
@@ -347,7 +346,8 @@ const RL_ROSTER=[
          rlSk('Twin Crescent',{cd:3,m:1.9,h:2,fx:[['mark',2,60]]}),
          rlSk('Veilstep Attack',{cd:5,m:3.3,fx:[['self','veil',2]]})]}}
 ];
-/* THE CHAMPIONS IN THE GAME: only the ones with a 3D model. A painted champion never shows up anywhere. To bring one in,
+/* THE CHAMPIONS IN THE GAME: only the ones with a 3D model. The others have no pictures here; their
+   old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
 const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx']);
@@ -356,7 +356,6 @@ RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
   for(const R of RL_ROSTER){
     RL_EL[R.id]={n:'',c:R.col.c,l:R.col.l,d:R.col.d,beats:null};
     if(typeof RL_VP!=='undefined')RL_VP[R.id]=R.vp;
-    if(typeof CR_EN!=='undefined'&&!CR_EN[R.id])CR_EN[R.id]=CR_EN.light;
     if(R.hero&&!RL_H[R.id]){const h=Object.assign({id:R.id},R.hero);RL_HEROES.push(h);RL_H[R.id]=h}
     RL_H[R.id].el=R.id;
   }
@@ -386,6 +385,6 @@ function rlShelve(p){
 // a teacher's gift of a champion that isn't in the game yet waits on the shelf too
 (function(){const o=rlGiftHero;rlGiftHero=function(p,g){const id=String(g).split('@')[0];if(!RL_H[id]||RL_CARD3D.has(id))return o(p,g);
   const keep=p.heroes;p.heroes=p.shelf=p.shelf||{};try{o(p,g)}finally{p.heroes=keep}return null}})();
-// a saved defense team from before: a 3D champion with the same job takes each painted one's place, with the same strength
+// a saved defense team from before: a 3D champion with the same job takes the place of each one who isn't in the game, with the same strength
 function rlDefTeam(def){const used=new Set(def.u.map(u=>u.id));
   return Object.assign({},def,{u:def.u.map(u=>{if(RL_CARD3D.has(u.id))return u;const role=(RL_H[u.id]||{}).role,free=RL_HEROES.filter(h=>!used.has(h.id)),h=free.find(h=>h.role===role)||free[0]||RL_HEROES[0];used.add(h.id);return Object.assign({},u,{id:h.id})})})}

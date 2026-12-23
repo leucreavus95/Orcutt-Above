@@ -4,20 +4,20 @@
    is the picture of realm-dark.js in white, so it costs no light in the
    3D scene. Used by the camps and the lost patrol (realm-camps.js).
    ================================================================ */
-import {darkOf} from './realm-dark.js?v=202612230022';
+import {darkOf} from './realm-dark.js?v=202612230039';
 const WHITE='228,238,248';
 export function coldOf(A){if(A.cold)return A.cold;const{THREE,scene,me}=A,veil=A.camera?darkOf(A):null,says={};let box=null,snow=null,o=null;
   function make(){const st=document.createElement('style');st.textContent='.cold{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui;text-shadow:0 1px 3px #000}.cold u{display:block;height:11px;margin-top:4px;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.55);overflow:hidden}.cold i{display:block;height:100%}';document.head.appendChild(st);
     box=document.createElement('div');box.className='cold';box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(box);
-    snow=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.035,.035),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthWrite:false}),90);snow.frustumCulled=false;snow.renderOrder=3;scene.add(snow);o=new THREE.Object3D();
-    snow.userData=Array.from({length:90},(_,i)=>[(i*37%90)/90,(i*53%90)/90,(i*71%90)/90,.7+(i%5)*.13])}
+    snow=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.035,.035),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthWrite:false}),40);snow.frustumCulled=false;snow.renderOrder=3;scene.add(snow);o=new THREE.Object3D();
+    snow.userData=Array.from({length:40},(_,i)=>[(i*37%40)/40,(i*53%40)/40,(i*71%40)/40,.7+(i%5)*.13])}
   /* who asks: 'camp' or 'ridge'. w: warmth, 0 to 1. see: how far the student sees, in metres, 0 for everything. wind: 0 to 1. lights: [x,y,z,radius]
      that shine through the snow. The one that asks is served until it calls off(). */
   function draw(who,now,{w,see,wind,lights,text}){if(!box)make();says[who]=1;const y=A.heightAt(me.x,me.z)+me.jy;
     box.style.display='';box.querySelector('b').textContent=text||(w<.35?'You are freezing! Find a fire':'Warmth');const i=box.querySelector('i');i.style.width=Math.max(0,w*100)+'%';i.style.background=w<.35?'linear-gradient(90deg,#3f7fd0,#9fd8ff)':'linear-gradient(90deg,#ff8a2a,#ffd76a)';
     // the colder the student, the closer the white comes
     const k=Math.max(see?.9:0,Math.max(0,.6-w)*1.25),r=see?see*(.75+.25*w):5+w*9;if(veil)veil.draw('cold '+who,k,[[me.x,y,me.z,r,1],...(lights||[]).map(q=>[q[0],q[1],q[2],q[3],.85])],[],WHITE);
-    snow.visible=wind>.02;if(snow.visible){const t=now*.001;snow.count=Math.round(90*Math.min(1,.25+wind));snow.userData.forEach(([a,b,c,v],n)=>{const u=(a+t*(.35+wind*1.1)*v)%1;o.position.set(me.x+13-u*26,y+.2+b*4.6-u*1.1,me.z-9+c*18+Math.sin(t*2+n)*.3);o.rotation.set(0,.12,.05);o.scale.set(.25+wind*1.5,1,1);o.updateMatrix();snow.setMatrixAt(n,o.matrix)});snow.instanceMatrix.needsUpdate=true}}
+    snow.visible=wind>.02;if(snow.visible){const t=now*.001;snow.count=Math.round(40*Math.min(1,.25+wind));snow.userData.forEach(([a,b,c,v],n)=>{const u=(a+t*(.35+wind*1.1)*v)%1;o.position.set(me.x+13-u*26,y+.2+b*4.6-u*1.1,me.z-9+c*18+Math.sin(t*2+n)*.3);o.rotation.set(0,.12,.05);o.scale.set(.25+wind*1.5,1,1);o.updateMatrix();snow.setMatrixAt(n,o.matrix)});snow.instanceMatrix.needsUpdate=true}}
   function off(who){if(!says[who])return;delete says[who];if(veil)veil.off('cold '+who);if(!Object.keys(says).length&&box){box.style.display='none';snow.visible=false}}
   return A.cold={draw,off}}
 

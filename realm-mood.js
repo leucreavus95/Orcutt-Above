@@ -4,18 +4,18 @@
 
    sky: the sky and the haze far away, near and far: where the haze starts and where it hides everything
    up, down, fill: light from the sky, light back from the ground, and how strong. sun, beam: the sun's color and strength
-   air: layers of things in the air. n how many, size in metres, v how they drift (x, up, z), sway sideways,
+   air: layers of things in the air. Keep it to a hint: more is clutter, and it slows a Chromebook. n how many, size in metres, v how they drift (x, up, z), sway sideways,
      look 0 soft dot, 1 leaf or petal, 2 a page, 3 a cloud of mist; a and b the two colors they are mixed from,
      alpha how solid, glow 1 for things that shine, low: only up to this height above the ground */
 const PLAIN={sky:'#9fd0ee',near:70,far:190,up:'#dff1ff',down:'#4a5a3a',fill:1.05,sun:'#fff4dc',beam:1.6,air:[]};
 export const MOOD={
-  g:{...PLAIN,sky:'#a6d8f0',sun:'#fff0c8',beam:1.7,air:[{n:110,size:.26,v:[.7,-.5,.35],sway:.7,look:1,a:'#ffd3e2',b:'#fff6ea',alpha:.95},{n:90,size:.1,v:[.2,.08,.1],sway:.5,look:0,a:'#fff3b0',b:'#ffffff',alpha:.7,glow:1}]},
-  e:{...PLAIN,sky:'#b0705a',near:42,far:150,up:'#ffe0cc',down:'#6e4434',fill:1.25,sun:'#ffcfa2',beam:1.9,air:[{n:380,size:.2,v:[.6,-.75,.2],sway:.5,look:0,a:'#4a413e',b:'#a89a92',alpha:.85},{n:130,size:.16,v:[.4,1.1,.2],sway:.8,look:0,a:'#ff7a22',b:'#ffd06a',alpha:1,glow:1}]},
-  t:{...PLAIN,sky:'#86d6ee',near:80,far:210,up:'#e0fbff',down:'#4a7a6a',fill:1.1,sun:'#fff8dc',beam:1.85,air:[{n:240,size:.11,v:[2.4,.12,.8],sway:.5,look:0,a:'#ffffff',b:'#bff2ff',alpha:.9,glow:1}]},
-  l:{...PLAIN,sky:'#f2dca6',near:55,far:180,up:'#fff0cc',down:'#8a7444',fill:.95,sun:'#ffdc92',beam:1.6,air:[{n:260,size:.15,v:[.12,.3,.08],sway:.6,look:0,a:'#ffe08a',b:'#fffbe2',alpha:.95,glow:1}]},
-  d:{...PLAIN,sky:'#625c80',near:24,far:115,up:'#bdb6ec',down:'#4a4168',fill:1.7,sun:'#d2ccff',beam:1.6,air:[{n:26,size:7.5,v:[.35,0,.15],sway:.6,look:3,a:'#a9a2cc',b:'#c9c4e4',alpha:.2,low:1.6},{n:150,size:.16,v:[.1,.22,.1],sway:.8,look:0,a:'#8affd2',b:'#c79aff',alpha:.95,glow:1}]},
-  s:{...PLAIN,sky:'#cfdeea',near:38,far:140,up:'#e6f1ff',down:'#9cacc0',fill:1.1,sun:'#f4f6ff',beam:1.45,air:[{n:650,size:.19,v:[.9,-1.7,.4],sway:.6,look:0,a:'#ffffff',b:'#eef6ff',alpha:1}]},
-  a:{...PLAIN,sky:'#cba882',near:48,far:165,up:'#ffe6c4',down:'#6a5038',fill:.95,sun:'#ffd296',beam:1.55,air:[{n:44,size:.45,v:[.7,-.3,.3],sway:1,look:2,a:'#fff6dc',b:'#eadab2',alpha:1},{n:150,size:.1,v:[.1,.06,.12],sway:.5,look:0,a:'#ffe2a6',b:'#fff6e0',alpha:.75,glow:1}]},
+  g:{...PLAIN,sky:'#a6d8f0',sun:'#fff0c8',beam:1.7,air:[{n:20,size:.24,v:[.7,-.5,.35],sway:.7,look:1,a:'#ffd3e2',b:'#fff6ea',alpha:.95}]},
+  e:{...PLAIN,sky:'#b0705a',near:42,far:150,up:'#ffe0cc',down:'#6e4434',fill:1.25,sun:'#ffcfa2',beam:1.9,air:[{n:50,size:.17,v:[.6,-.75,.2],sway:.5,look:0,a:'#4a413e',b:'#a89a92',alpha:.85},{n:20,size:.15,v:[.4,1.1,.2],sway:.8,look:0,a:'#ff7a22',b:'#ffd06a',alpha:1,glow:1}]},
+  t:{...PLAIN,sky:'#86d6ee',near:80,far:210,up:'#e0fbff',down:'#4a7a6a',fill:1.1,sun:'#fff8dc',beam:1.85,air:[{n:26,size:.1,v:[2.4,.12,.8],sway:.5,look:0,a:'#ffffff',b:'#bff2ff',alpha:.9,glow:1}]},
+  l:{...PLAIN,sky:'#f2dca6',near:55,far:180,up:'#fff0cc',down:'#8a7444',fill:.95,sun:'#ffdc92',beam:1.6,air:[{n:30,size:.13,v:[.12,.3,.08],sway:.6,look:0,a:'#ffe08a',b:'#fffbe2',alpha:.95,glow:1}]},
+  d:{...PLAIN,sky:'#625c80',near:24,far:115,up:'#bdb6ec',down:'#4a4168',fill:1.7,sun:'#d2ccff',beam:1.6,air:[{n:7,size:7.5,v:[.35,0,.15],sway:.6,look:3,a:'#a9a2cc',b:'#c9c4e4',alpha:.2,low:1.6},{n:24,size:.15,v:[.1,.22,.1],sway:.8,look:0,a:'#8affd2',b:'#c79aff',alpha:.95,glow:1}]},
+  s:{...PLAIN,sky:'#cfdeea',near:38,far:140,up:'#e6f1ff',down:'#9cacc0',fill:1.1,sun:'#f4f6ff',beam:1.45,air:[{n:95,size:.17,v:[.9,-1.7,.4],sway:.6,look:0,a:'#ffffff',b:'#eef6ff',alpha:1}]},
+  a:{...PLAIN,sky:'#cba882',near:48,far:165,up:'#ffe6c4',down:'#6a5038',fill:.95,sun:'#ffd296',beam:1.55,air:[{n:12,size:.42,v:[.7,-.3,.3],sway:1,look:2,a:'#fff6dc',b:'#eadab2',alpha:1}]},
 };
 const W=34,H=15;   // the box of air around the student that is filled, in metres
 

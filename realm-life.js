@@ -32,13 +32,13 @@ export function lightWindows(k,sh){const v=(LIT[land(k)]||.4).toFixed(2),top=(EA
 
 /* birds: back, belly, beak, size in metres from beak to tail. fly: [colors a, b, how many, glow] for the butterflies */
 const LIFE={
-  g:{birds:['#4a86c8','#f0a060','#e8a030',.42],fly:['#ffb03a','#ff7ab0',16,0]},
-  e:{birds:['#33292c','#7a3a2c','#d88a3a',.46],fly:['#ff7a2a','#ffc85a',8,1]},
-  t:{birds:['#c4ccd4','#ffffff','#f0a020',.56],fly:['#5ad0e8','#ffffff',9,0]},
-  l:{birds:['#e0a828','#fff2c4','#a8642a',.4],fly:['#ffe06a','#ffffff',14,0]},
-  d:{birds:['#2c2840','#5a4c80','#8a86a0',.5],fly:['#7affd8','#c49aff',14,1]},
+  g:{birds:['#4a86c8','#f0a060','#e8a030',.42],fly:['#ffb03a','#ff7ab0',6,0]},
+  e:{birds:['#33292c','#7a3a2c','#d88a3a',.46],fly:['#ff7a2a','#ffc85a',3,1]},
+  t:{birds:['#c4ccd4','#ffffff','#f0a020',.56],fly:['#5ad0e8','#ffffff',4,0]},
+  l:{birds:['#e0a828','#fff2c4','#a8642a',.4],fly:['#ffe06a','#ffffff',5,0]},
+  d:{birds:['#2c2840','#5a4c80','#8a86a0',.5],fly:['#7affd8','#c49aff',5,1]},
   s:{birds:['#8c9cb4','#ffffff','#4a4a52',.4]},
-  a:{birds:['#8a5a34','#ecd8b4','#c88a3a',.4],fly:['#e0643a','#ffe0a0',9,0]},
+  a:{birds:['#8a5a34','#ecd8b4','#c88a3a',.4],fly:['#e0643a','#ffe0a0',4,0]},
 };
 const FLOCKS=3,EACH=6,PUFFS=10,BF=16;
 
