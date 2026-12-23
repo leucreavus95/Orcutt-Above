@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230902';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230902';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230902';
-import {makeRooms} from './realm-rooms.js?v=202612230902';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230902';
-import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230902';
-import {foeSkin} from './realm-foeskin.js?v=202612230902';
-import {makeMaze} from './realm-maze.js?v=202612230902';
-import {makeMap} from './realm-map.js?v=202612230902';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230902';
-import {makeAnimals} from './realm-animals.js?v=202612230902';
-import {makeMood} from './realm-mood.js?v=202612230902';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230902';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230902';
-import {makeRide} from './realm-ride.js?v=202612230902';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230902';
-import {makeRace} from './realm-racing.js?v=202612230902';
-import {makeFolk} from './realm-folk.js?v=202612230902';
-import {makeWalkers} from './realm-walkers.js?v=202612230902';
-import {makeFriends} from './realm-friends.js?v=202612230902';
-import {fires} from './realm-fire.js?v=202612230902';
-import {makeWorkers} from './realm-workers.js?v=202612230902';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230902';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230902';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230908';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230908';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230908';
+import {makeRooms} from './realm-rooms.js?v=202612230908';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230908';
+import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230908';
+import {foeSkin} from './realm-foeskin.js?v=202612230908';
+import {makeMaze} from './realm-maze.js?v=202612230908';
+import {makeMap} from './realm-map.js?v=202612230908';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230908';
+import {makeAnimals} from './realm-animals.js?v=202612230908';
+import {makeMood} from './realm-mood.js?v=202612230908';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230908';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230908';
+import {makeRide} from './realm-ride.js?v=202612230908';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230908';
+import {makeRace} from './realm-racing.js?v=202612230908';
+import {makeFolk} from './realm-folk.js?v=202612230908';
+import {makeWalkers} from './realm-walkers.js?v=202612230908';
+import {makeFriends} from './realm-friends.js?v=202612230908';
+import {fires} from './realm-fire.js?v=202612230908';
+import {makeWorkers} from './realm-workers.js?v=202612230908';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230908';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230908';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -509,7 +509,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230902').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230908').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1077,15 +1077,15 @@ sound.set(B.sound?B.sound():0);window.__rlSound=v=>sound.set(v);
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI;
   camera.position.set(me.x+Math.sin(camYaw)*11,heightAt(me.x,me.z)+6.2,me.z+Math.cos(camYaw)*11)}
 // wait for the scenery models (but never long), so trees and houses don't pop in
-propsIn(0,5000,v=>comicStep('world',.4+v*.58)).then(()=>setTimeout(()=>{document.getElementById('load').classList.add('off');const c=comicStep('world',.98);if(c)c.done()},200));
+propsIn(0,5000,v=>comicStep('world',.4+v*.4)).then(()=>setTimeout(()=>{document.getElementById('load').classList.add('off');const c=comicStep('world',.8);if(c)arrive(c,9000)},200));
 // until every model asked for since number n is there, ms at most; tell gets how far that is, 0 to 1
 function propsIn(n,ms,tell){const t0=performance.now(),got=propGot,all=propWait.length-n,step=setInterval(()=>tell(Math.min(1,Math.max(all?(propGot-(n?got:0))/all:1,(performance.now()-t0)/ms))),120);
   return Promise.race([Promise.all(propWait.slice(n)),new Promise(ok=>setTimeout(ok,ms))]).then(()=>clearInterval(step))}
 // a labyrinth is built the first time the student walks in, behind the same screen
 const mazesIn=new Set();
 function intoMaze(c){if(!COMIC||mazesIn.has(c.id)){maze.enter(c.id,c.at);return}mazesIn.add(c.id);
-  const s=COMIC.open('maze',{label:NODE[c.id]&&NODE[c.id].n||'The labyrinth',min:1500});s.set(.1);
-  setTimeout(()=>{const n=propWait.length;try{maze.enter(c.id,c.at)}catch(e){s.done();throw e}s.set(.4);propsIn(n,5000,v=>s.set(.4+v*.58)).then(()=>s.done())},420)}
+  const s=COMIC.open('maze',{label:NODE[c.id]&&NODE[c.id].n||'The labyrinth'});s.set(.1);
+  setTimeout(()=>{const n=propWait.length;try{maze.enter(c.id,c.at)}catch(e){s.done();throw e}s.set(.4);propsIn(n,5000,v=>s.set(.4+v*.4)).then(()=>arrive(s))},420)}
 command(D.cmd);   // a fresh page can already have somewhere to put the student
 B.ready&&B.ready();
 
@@ -1107,14 +1107,17 @@ window.__rlSettled=()=>propGot===propWait.length&&!unpacking()&&folk.dressed(14)
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 /* ---------- a jump to another place, or back from a battle ----------
    In the first moments the world sends its pictures to the graphics card and fetches what stands near, so it stutters. The loading picture
-   stays over it until it runs evenly: LEAST ms at least, MOST at most, and .6 s to fill the bar and fade. Until then nobody can walk or be attacked. */
-const LEAST=700,MOST=3400,EVEN=12;
+   stays over it until it runs evenly: as long as every picture stays (MIN in comic.js) and at most `most` ms, or 9 s for the very first arrival.
+   __rlSettled, where it exists, says that the people near the student are dressed. Until then nobody can walk or be attacked. */
+const MOST=4500,EVEN=12;
 const deaf=e=>{if(e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key))return;e.preventDefault();e.stopImmediatePropagation()},ears=on=>{for(const w of[window,parent])w[on?'addEventListener':'removeEventListener']('keydown',deaf,true)};
 function hop(name){if(!COMIC||COMIC.get('world')||COMIC.get('maze'))return;const now=performance.now();if(arriving){arriving.t=now;arriving.gaps=[];if(name)arriving.s.name(name);return}
-  arriving={s:COMIC.open('hop',{label:name||'The Realm'}),t:now,was:now,gaps:[]};me.vx=me.vz=0;for(const k in keys)keys[k]=false;ears(true)}
+  arrive(COMIC.open('hop',{label:name||'The Realm'}))}
+function arrive(s,most=MOST){if(arriving&&arriving.s!==s)arriving.s.done();if(!visible){arriving=null;s.done();return}   // a battle or a menu came while the world was loading: no frames run to count
+  const now=performance.now();arriving={s,most,t:now,was:now,gaps:[],p:s.p};me.vx=me.vz=0;for(const k in keys)keys[k]=false;ears(true)}
 function hopStep(now){const J=arriving,G=J.gaps,t=now-J.t;G.push(now-J.was);J.was=now;if(G.length>EVEN)G.shift();
-  const mid=[...G].sort((a,b)=>a-b)[G.length>>1],even=G.length===EVEN&&Math.max(...G)<mid*1.8+6&&propGot===propWait.length;J.s.set(Math.min(.95,Math.max(t/MOST,Math.min(1,t/LEAST)*G.length/EVEN*.7)));
-  if(t<LEAST||!even&&t<MOST)return;arriving=null;ears(false);J.s.done()}
+  const mid=[...G].sort((a,b)=>a-b)[G.length>>1],even=G.length===EVEN&&Math.max(...G)<mid*1.8+6&&propGot===propWait.length&&(!window.__rlSettled||__rlSettled());J.s.set(J.p+(.95-J.p)*Math.min(1,Math.max(t/J.most,even?1-J.s.left/COMIC.MIN:0)));
+  if(J.s.left>300||!even&&t<J.most)return;arriving=null;ears(false);J.s.done()}
 function hopOff(){if(arriving){arriving.s.drop();arriving=null;ears(false)}}addEventListener('pagehide',hopOff);   // a menu, a battle or another page took the world's place
 function command(c){if(!c)return;if(c.k!=='maze'&&c.k!=='mazeOut')hop(NODE[c.id]&&NODE[c.id].n);if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')intoMaze(c);else if(c.k==='mazeOut')maze.leave();
   else if(c.k==='boss'){if(maze.on)maze.leave();const b=c.at?{x:c.at[0],z:c.at[1]-2}:roamAt(ROAMERS[c.r]||ROAMERS.g,Date.now());moveTo(b.x+1,b.z+10,Math.PI)}   // beside a land's roaming boss (r, or Greenhollow's), wherever it is now. at: the middle of the meadow where it is being fought
