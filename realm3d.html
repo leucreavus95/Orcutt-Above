@@ -858,21 +858,34 @@ function buildLocks(){
     lab.scale.set(5.6,5.6/L.a,1);lab.position.y=6.4;lab.renderOrder=5;g.add(lab);locks.add(g);gates.push(solidB(gx,gz,5.4,2.2,ang))}
 }
 
-/* ---------- hidden treasure chests (a few per region, found by walking around) ---------- */
-const hidden=[],nearBoss=(x,z)=>[[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]].some(([a,b])=>bossWay(x+a,z+b));
-function buildHidden(){
+/* ---------- hidden treasure chests ----------
+   Eight per land, each tucked behind a rock, a tree or a pillar, on the side away from the road. Every chest has its own few hiding places.
+   A found one is gone for D.hunt ms and then stands in its next hiding place, so the hunt never ends. D.wch: how often each was found (n) and when (at). */
+const hidden=[],CHESTS=8,HIDES=4,nearBoss=(x,z)=>[[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]].some(([a,b])=>bossWay(x+a,z+b));
+const hideFree=(x,z,r)=>{const[mx,my]=M2(x,z);return regAt(mx,my)===r&&sampleLand(mx,my)>.8&&roadDist(x,z)>7&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)&&!inVillage(x,z)&&!nearBoss(x,z)&&!camps.clear(x,z)&&standsFree(x,z,1.7)};
+// how plainly a spot is seen from the roads: every 2.5 m of road within 32 m with nothing in the way counts, the near ones by far the most
+let roadDots=null;
+function inSight(x,z,own){if(!roadDots){roadDots=[];for(const q of ROADS){const l=Math.hypot(q.bx-q.ax,q.bz-q.az),n=Math.ceil(l/2.5);for(let i=0;i<=n;i++)roadDots.push([q.ax+(q.bx-q.ax)*i/n,q.az+(q.bz-q.az)*i/n])}}
+  const near=own.filter(c=>Math.abs(c[0]-x)<32&&Math.abs(c[1]-z)<32);let v=0;
+  for(const[a,b]of roadDots){const l=Math.hypot(a-x,b-z);if(l>32)continue;const u=(a-x)/l,w=(b-z)/l;
+    if(!near.some(c=>{const p=c[0]-x,q=c[1]-z,f=p*u+q*w;return f>0&&f<l-1&&Math.abs(p*w-q*u)<c[3]-.2}))v+=100/l/l}return v}
+function hidesOf(r){const rnd=seed('hides-'+r),L=[],own=COVER.filter(c=>c[4]===r&&c[3]>.55),mix=q=>{for(let i=q.length;i>1;){const k=rnd()*i--|0;[q[i],q[k]]=[q[k],q[i]]}return q};
+  for(const c of mix(own.slice()).slice(0,130)){const T=[];for(let i=0,o=rnd()*6.28;i<10;i++){const a=o+i*Math.PI/5,d=c[2]+1.8+rnd()*.4,x=c[0]+Math.sin(a)*d,z=c[1]+Math.cos(a)*d;T.push({x,z,far:roadDist(x,z)})}
+    const b=T.sort((a,b)=>b.far-a.far).slice(0,4).find(q=>hideFree(q.x,q.z,r));if(b){b.v=inSight(b.x,b.z,own);L.push(b)}}
+  // the ones hardest to see, well apart, dealt out over the chests in a mixed order
+  L.sort((a,b)=>a.v-b.v);const out=[];for(const q of L)if(out.length<CHESTS*HIDES&&!out.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<9))out.push(q);
+  return mix(out)}
+// what a chest can stand behind, read from the finished scenery: x, z, how wide it is on the ground, how wide it looks, its land
+const COVER=[],LOW=/pine|stone|copper|iron|obsidian|silver|gold$|cobalt|platinum|star|crystal|shelf/;   // these are wide right down to the ground. Of the others only the trunk hides something
+function readCover(){COVER.length=0;for(const g of groves){const T=TREES[g.k];if(!T||!T.w)continue;const wide=Math.max(T.w,LOW.test(T.file||g.k)?T.s*.3:0);for(const q of g.sq)for(const v of q.list)COVER.push([v[0],v[2],T.w*v[3],wide*v[3],regAt(...M2(v[0],v[2]))])}}
+function buildHidden(){readCover();
   hidden.forEach(h=>{scene.remove(h.g);dropSolid(h.solid)});hidden.length=0;
-  for(const r of REGK){const rnd=seed('hidden-'+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);let n=0,tries=0;
-    while(n<8&&tries++<700){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-      if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.8)continue;let[x,z]=W2(mx,my);if(roadDist(x,z)<6)continue;if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<10)||camps.clear(x,z)||inVillage(x,z))continue;
-      // a rock, a tree or a roaming boss's ground: the nearest free ground instead
-      if(!standsFree(x,z,1.7)||nearBoss(x,z)){let f=null;for(let d=.5;d<9&&!f;d+=.5)for(let i=0;i<16&&!f;i++){const u=x+Math.sin(i*Math.PI/8)*d,v=z+Math.cos(i*Math.PI/8)*d;
-          if(standsFree(u,v,1.7)&&!nearBoss(u,v)&&sampleLand(...M2(u,v))>.8&&roadDist(u,v)>5&&!PADS.some(P=>Math.hypot(P.x-u,P.z-v)<9)&&!camps.clear(u,v)&&!inVillage(u,v))f=[u,v]}
-        if(!f)continue;[x,z]=f}
-      const id='h'+r+n;n++;const g=chestModel(.9);g.position.set(x,heightAt(x,z),z);g.rotation.y=rnd()*6.3;
-      const glow=chestGlow();glow.position.y=.05;g.add(glow);
-      scene.add(g);hidden.push({id,r,x,z,g,glow,solid:g.userData.solid=solidC(x,z,.5)})}}
+  for(const r of REGK){const all=hidesOf(r);for(let i=0;i<CHESTS&&i<all.length;i++){const g=chestModel(.9);g.userData.secret=true;scene.add(g);
+    hidden.push({id:'h'+r+i,r,g,hides:all.filter((q,k)=>k%CHESTS===i),solid:g.userData.solid=solidC(0,0,.5)})}}
   syncHidden()}
+const foundN=h=>{const w=D.wch[h.id];return w?w.n||1:0},resting=h=>{const w=D.wch[h.id];return!!w&&Date.now()+D.clock-(w.at||0)<D.hunt};
+const hideAt=(h,n)=>h.hides[n%h.hides.length];
+function putHidden(h,n){const{x,z}=hideAt(h,n);h.n=n;h.x=x;h.z=z;h.g.position.set(x,heightAt(x,z),z);h.g.rotation.y=seed(h.id+n)()*6.3;if(!h.g.userData.gone)dropSolid(h.solid);h.solid.x=x;h.solid.z=z;if(!h.g.userData.gone)addSolid(h.solid)}
 /* ---------- grass and flowers around the student ----------
    One tuft at most in each square of 0.8 m, always the same one, drawn only near the student: two draw calls. */
 const TUFT={g:.8,t:.5,l:.16,d:.3,a:.22},BLOOM={g:['#fff4d8','#ffd23f','#ff9ec4','#b9a2ff'],t:['#fff4d8','#ff8f6b'],l:['#fff4d8','#9fd0ff']},GR=19,GQ=.8;
@@ -908,8 +921,10 @@ function stepTufts(now){if(!tufts)buildTufts();const on=!maze.on&&!noTufts;tufts
     tuftO.position.set(t.x,t.y,t.z);tuftO.rotation.y=t.a;tuftO.scale.setScalar(t.s);tuftO.updateMatrix();
     if(t.bl&&b<400){blooms.setMatrixAt(b,tuftO.matrix);blooms.setColorAt(b++,t.bl)}else if(n<tufts.instanceMatrix.count){tufts.setMatrixAt(n,tuftO.matrix);tufts.setColorAt(n++,t.c)}}
   tufts.count=n;blooms.count=b;for(const m of[tufts,blooms]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}
-function openHidden(h){D.wch[h.id]=1;syncHidden();return{msg:B.chest(h.id,h.r)||'You found a hidden chest!',ms:3200}}
-function syncHidden(){for(const h of hidden){const got=!!D.wch[h.id];h.g.userData.open=got;h.glow.visible=!got;h.g.visible=D.regs[h.r].open}}
+function openHidden(h){const msg=B.chest(h.id,h.r);D.wch[h.id]={n:foundN(h)+1,at:Date.now()+D.clock};syncHidden();return{msg:msg||'You found a hidden chest!',ms:3200}}
+function syncHidden(){for(const h of hidden){const n=foundN(h);if(h.out===undefined){h.out=!resting(h);putHidden(h,h.out?n:n-1)}else if(h.out&&h.n!==n)h.out=false;h.g.userData.open=!h.out;h.g.visible=D.regs[h.r].open}}
+// a chest comes back only where the student can't see it appear
+function returnHidden(){for(const h of hidden){if(h.out||!h.g.userData.gone||resting(h))continue;const n=foundN(h),q=hideAt(h,n);if(Math.hypot(q.x-me.x,q.z-me.z)<60)continue;putHidden(h,n);h.out=true;h.g.userData.open=false}}
 
 /* ---------- wandering monsters ----------
    The same ones for everyone in the class: what each is, where it starts and where it walks next come from its key, the class, the day
@@ -1191,14 +1206,14 @@ function step(dt,now){
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
-  if(now-spotT>500){spotT=now;farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);if(!(map&&map.on)&&!maze.on)restPictures(scene,camera.position,camera.far,now);loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
+  if(now-spotT>500){spotT=now;returnHidden();farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);if(!(map&&map.on)&&!maze.on)restPictures(scene,camera.position,camera.far,now);loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
     if(Math.hypot(nx-me.x,nz-me.z)<30||k&&Math.hypot(k.x-me.x,k.z-me.z)<k.r+26){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen||emptied(places[n.id]))continue;const[nx,nz]=doorAt(n);if(Math.hypot(nx-me.x,nz-me.z)<3.4&&!camps.inside(me.x,me.z,-.6)){here=n;break}}
   if(race.on||roam&&roam.on)here=null;   // no place cards over a race
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
   stepTufts(now);
-  let hc=null;for(const h of hidden){if(D.wch[h.id]||!h.g.visible)continue;if(Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;h.glow.material.opacity=.35+Math.sin(now*.004)*.25}
+  let hc=null;for(const h of hidden)if(h.out&&h.g.visible&&Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;
   // a roaming boss offers its fight from far away, so a chest or a quest thing right in front of the student goes first
   if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:!race.on&&camps.use()||roam&&roam.use()||(race.on?null:race.use()))||(busy||hold||race.on||roam&&roam.on?null:gather.use());if(u)offer(...u);else offer('',null)}
   for(const c of chests)stepChest(c,dt);
@@ -1260,7 +1275,7 @@ function frame(now){
   requestAnimationFrame(frame);
   if(!visible){last=now;return}
   const dt=Math.min(.05,(now-last)/1000);last=now;if(arriving)hopStep(now);
-  if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=!c.userData.gone})}mood.plain();if(fitting())fitPictures(scene,camera,renderer,now);map.frame(dt,now,down);pace.rest(now);return}mapped=false;
+  if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=!c.userData.gone&&!c.userData.secret})}mood.plain();if(fitting())fitPictures(scene,camera,renderer,now);map.frame(dt,now,down);pace.rest(now);return}mapped=false;
   fires(now);step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});animals.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
   if(fitting())fitPictures(scene,camera,renderer,now);
