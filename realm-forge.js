@@ -17,7 +17,7 @@
    ============================================================ */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {sample,place} from './realm-moves.js?v=202612231036';
+import {sample,place} from './realm-moves.js?v=202612231044';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering

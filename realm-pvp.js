@@ -1,29 +1,29 @@
 /* ================================================================
    THE LIVE ARENA: two students against each other at the same moment.
    The other arena, against saved teams that the computer plays, is the Challenger Arena (rlArenaView in realm-ui.js).
-   Everyone fights at the same strength (PV.lv, without gear or blessings), so the choice of champions, the skills and the right
-   answers decide. What a student has earned counts in the Challenger Arena.
+   Everyone has the same level and stats (PV.lv, without gear or blessings), so the choice of champions and the right answers decide.
+   Skills count as the student has upgraded them: Skill Tomes and the add-ons of stages 2 and 3. All the rest counts in the Challenger Arena.
    Both pages work the whole battle out for themselves with the normal engine: the same teams, the same dice (rlPvMatch) and one
    move at a time from the referee, rumble-server/src/pvp.js. Each page has its own student's team in front.
    Whatever changes the battle has to go through c.M, on both pages in the same order, or they drift apart and the match is called off.
    The rating is kept on the student's arena record (live:{r,w,l}), which every classmate can read.
    Messages go through realm-live.js. Loaded after realm-coop.js.
    ================================================================ */
-const PV={lv:20,skl:2,hp:.7,pick:20,ask:30,moves:40,   // the strength everyone has (less health, for shorter matches); seconds for a skill and for a question; after this many moves the team with more health left wins
+const PV={lv:20,hp:.7,pick:20,ask:30,moves:40,   // the level everyone has (less health, for shorter matches); seconds for a skill and for a question; after this many moves the team with more health left wins
   win:{gems:15,gold:1500},lose:{gems:3,gold:300},paid:5};   // rewards, for the first few matches of a day
 const RL_ARENAS={live:'Live Arena',saved:'Challenger Arena'};
 const RLPV={find:false,ask:null,no:{},inv:null,line:[]};
 const rlPvOn=()=>{const b=rlUI().b;return b&&b.pv?b.pv:null};
 const rlPvRec=sid=>rlArena(sid).live||{r:1000,w:0,l:0};
-// the team at the arena's strength. The second number is the champion's own level and the third its stage, for the look: in the Live Arena stages give no strength
-const rlPvTeam=p=>{const q={...p,shr:{},heroes:Object.fromEntries(rlCoIds(p).map(id=>[id,{...p.heroes[id],lv:PV.lv,st:1,g:[]}]))};return rlCoIds(p).map(id=>{const st=rlHeroStats(q,id);return[id,p.heroes[id].lv,p.heroes[id].st,Math.round(st.hp*PV.hp),st.atk,st.def,st.spd,0,[PV.skl,PV.skl,PV.skl],[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]})};
+// the team at the arena's strength. The second number is the champion's own level and the third its stage: in the Live Arena it brings its look and skill add-ons, but no stats
+const rlPvTeam=p=>{const q={...p,shr:{},heroes:Object.fromEntries(rlCoIds(p).map(id=>[id,{...p.heroes[id],lv:PV.lv,st:1,g:[]}]))};return rlCoIds(p).map(id=>{const st=rlHeroStats(q,id);return[id,p.heroes[id].lv,p.heroes[id].st,Math.round(st.hp*PV.hp),st.atk,st.def,st.spd,0,p.heroes[id].sk,[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]})};
 const rlPvCan=()=>!!RLLV.me&&!!P_()&&rlCoIds(P_()).length>0&&rlCfg().arena;
 const rlPvBusy=()=>!!rlUI().b||!!RLCO.lob||!!RLCO.inv||rlPaused()||(typeof RLSC!=='undefined'&&!!RLSC.on);
 
 /* ---------- the battle itself, the same on both pages ----------
    T: both teams as they came from the referee, me: 0 or 1, whose page this is */
 function rlPvMatch(T,seed,me){
-  const defs=T.map(t=>rlCoRead(t).map(u=>({...u,name:crName(u.id,u.st),sk:RL_H[u.id].sk})));if(defs.some(d=>!d.length))return null;
+  const defs=T.map(t=>rlCoRead(t));if(defs.some(d=>!d.length))return null;
   const rng=rlSeed(seed),dice=f=>{const o=Math.random;Math.random=rng;try{return f()}finally{Math.random=o}};
   const B=dice(()=>rlBattle(defs[0],[defs[1]],{enemyLeader:true})),all=[...B.side[0],...B.side[1]],own=[B.side[0],B.side[1]],streak=[0,0];
   all.forEach(u=>{u.own=u.side});if(me){B.side=[own[1],own[0]];all.forEach(u=>{u.side=1-u.own})}
@@ -134,7 +134,7 @@ function rlPvView(s,p){const me=rlPvRec(s.id),T=rlTier(me.r),here=RLLV.me?[...RL
   const row=o=>`<div class="rl-opp pv-row"><div class="pic">${rlMatePic(o.look)}</div><b>${esc(o.n)}</b>${L.ask===o.id?'<span class="muted">Asking…</span><button class="btn" data-a="rlPvStop">Cancel</button>':`<span class="muted">${L.line.includes(o.id)?'Looking for a match':L.no[o.id]?L.no[o.id]==='busy'?'In a match':'Not now':o.at&&o.at[6]?'In a battle':''}</span><button class="btn${L.line.includes(o.id)?' pri':''}" data-a="rlPvAsk" data-v="${esc(o.id)}"${able?'':' disabled'}>Challenge</button>`}</div>`;
   return`<div class="rl-arena"><div class="stack"><div class="panel rl-rank" style="--tc:${T.c}"><p class="rl-kicker">Live rating</p><p class="big num">${me.r}</p><p><b style="color:${T.c}">${T.n}</b> · ${me.w} won, ${me.l} lost</p></div>
    <div class="panel"><h3 style="margin-bottom:8px">Ladder</h3>${board.map((b,i)=>`<div class="rl-qrow${b.id===s.id?' me':''}"><span><b class="num">${i+1}</b> &nbsp;${esc(rlArenaName(b.id))}</span><span class="num" style="color:${rlTier(b.r).c}">${b.r}</span></div>`).join('')||'<p class="muted">No matches yet.</p>'}</div></div>
-  <div class="stack"><div class="panel stack pv-find"><button class="btn pri big" data-a="${L.find?'rlPvStop':'rlPvFind'}"${able?'':' disabled'}>${L.find?'Stop looking':'Find a match'}</button><p class="muted" role="status">${!RLLV.me?'You are not connected to your class right now.':!able?'Add champions to your team first.':L.find?'Looking for a classmate… You can close this window.':'You and a classmate, live. Everyone has the same strength, gear doesn’t count.'}</p></div>
+  <div class="stack"><div class="panel stack pv-find"><button class="btn pri big" data-a="${L.find?'rlPvStop':'rlPvFind'}"${able?'':' disabled'}>${L.find?'Stop looking':'Find a match'}</button><p class="muted" role="status">${!RLLV.me?'You are not connected to your class right now.':!able?'Add champions to your team first.':L.find?'Looking for a classmate… You can close this window.':'You and a classmate, live. Your skill upgrades count, levels and gear don’t.'}</p></div>
    <div class="panel"><h3 style="margin-bottom:8px">Here now</h3><div class="stack" style="gap:8px">${here.map(row).join('')||'<p class="muted">No classmates in the Realm right now.</p>'}</div></div></div></div>`}
 Object.assign(REALM_ACTIONS,{rlArTab(d){rlUI().atab=d.v;render()},rlPvFind:()=>rlPvFind(),rlPvStop:()=>rlPvStop(),rlPvAsk:d=>rlPvAsk(d.v)});
 RL_MENUS.arena.sub=(s,p)=>rlCfg().arena?`${rlTier(rlPvRec(s.id).r).n} · fight classmates live`:'Closed right now';

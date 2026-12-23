@@ -17,7 +17,7 @@ function rlMateMine(){const s=S(ui.sId),p=s&&RLS.cache[s.id];if(!p||!p.heroes)re
 // one champion of theirs as an opponent, or nothing when the card came without what a battle needs
 function rlMateUnit(q){const n=(v,a,b)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):a,x=q[9];if(!Array.isArray(q[8])||!Array.isArray(x))return null;const bs={};
   if(q[10]&&typeof q[10]==='object')for(const k of Object.keys(q[10]))if(Object.hasOwn(RL_SETS,k)&&RL_SETS[k].reg)bs[k]=q[10][k]>=6?6:4;
-  const st=Math.round(n(q[2],1,RL_STAGES));return{...rlHeroUnit(null,q[0],{hp:n(q[3],1,1e6),atk:n(q[4],1,1e5),def:n(q[5],1,1e5),spd:n(q[6],1,400),cr:n(x[0],0,100),cd:n(x[1],0,1000),acc:n(x[2],0,1000),res:n(x[3],0,100),steal:n(x[4],0,100),...Object.keys(bs).length?{bs}:{}}),lv:Math.round(n(q[1],1,99)),st,name:crName(q[0],st),sk:rlStageSk(q[0],st),skl:[0,1,2].map(i=>Math.round(n(q[8][i],1,10)))}}
+  const st=Math.round(n(q[2],1,RL_STAGES));return{...rlHeroUnit(null,q[0],{hp:n(q[3],1,1e6),atk:n(q[4],1,1e5),def:n(q[5],1,1e5),spd:n(q[6],1,400),cr:n(x[0],0,100),cd:n(x[1],0,1000),acc:n(x[2],0,1000),res:n(x[3],0,100),steal:n(x[4],0,100),...Object.keys(bs).length?{bs}:{}}),lv:Math.round(n(q[1],1,99)),st,name:crName(q[0],st),sk:rlStageSk(q[0],st),skl:[0,1,2].map(i=>Math.round(n(q[8][i],1,rlSkMax(q[0],i))))}}
 /* a friendly battle against the team on the card. It plays like an arena battle (the classmate's champions fight on their own, questions and all),
    but costs nothing and changes nothing: no rating, rewards, levels, meals or energy, so nobody can farm a friend */
 const rlMateFoes=c=>rlCfg().arena&&c&&c.t.length&&c.t.every(q=>q.u)?c.t.map(q=>q.u):null;
