@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612231807';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612231807';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612231807';
-import {makeRooms} from './realm-rooms.js?v=202612231807';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612231807';
-import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612231807';
-import {foeSkin} from './realm-foeskin.js?v=202612231807';
-import {makeMaze} from './realm-maze.js?v=202612231807';
-import {makeMap} from './realm-map.js?v=202612231807';
-import {makeLife,lightWindows} from './realm-life.js?v=202612231807';
-import {makeAnimals} from './realm-animals.js?v=202612231807';
-import {makeMood} from './realm-mood.js?v=202612231807';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612231807';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612231807';
-import {makeRide} from './realm-ride.js?v=202612231807';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612231807';
-import {makeRace} from './realm-racing.js?v=202612231807';
-import {makeFolk} from './realm-folk.js?v=202612231807';
-import {makeWalkers} from './realm-walkers.js?v=202612231807';
-import {makeFriends} from './realm-friends.js?v=202612231807';
-import {fires} from './realm-fire.js?v=202612231807';
-import {makeWorkers} from './realm-workers.js?v=202612231807';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612231807';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612231807';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612231808';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612231808';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612231808';
+import {makeRooms} from './realm-rooms.js?v=202612231808';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612231808';
+import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612231808';
+import {foeSkin} from './realm-foeskin.js?v=202612231808';
+import {makeMaze} from './realm-maze.js?v=202612231808';
+import {makeMap} from './realm-map.js?v=202612231808';
+import {makeLife,lightWindows} from './realm-life.js?v=202612231808';
+import {makeAnimals} from './realm-animals.js?v=202612231808';
+import {makeMood} from './realm-mood.js?v=202612231808';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612231808';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612231808';
+import {makeRide} from './realm-ride.js?v=202612231808';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612231808';
+import {makeRace} from './realm-racing.js?v=202612231808';
+import {makeFolk} from './realm-folk.js?v=202612231808';
+import {makeWalkers} from './realm-walkers.js?v=202612231808';
+import {makeFriends} from './realm-friends.js?v=202612231808';
+import {fires} from './realm-fire.js?v=202612231808';
+import {makeWorkers} from './realm-workers.js?v=202612231808';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612231808';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612231808';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -525,7 +525,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612231807').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612231808').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1218,7 +1218,7 @@ function step(dt,now){
   if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
     if(walkable(nx,nz)){me.x=nx;me.z=nz}else{
       const lr=nx<FAR&&lockedAt(nx+me.vx*.3,nz+me.vz*.3);if(lr&&now-(me.lockSay||0)>2500){me.lockSay=now;say(`${D.regs[lr].n} is sealed. Defeat ${D.regs[lr].req} to open it.`,3200)}
-      if(walkable(nx,me.z)){me.x=nx;me.vz*=.5}else if(walkable(me.x,nz)){me.z=nz;me.vx*=.5}}
+      if(walkable(nx,me.z)){me.x=nx;me.vz=0}else if(walkable(me.x,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0}   // nobody runs on the spot at the water or a sealed land
     // bump into solid things and slide along them
     const q=pushOut(me.x,me.z,BODY,me.fl);
     if(q&&(q[0]!==me.x||q[1]!==me.z)&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}
@@ -1236,7 +1236,7 @@ function step(dt,now){
       M.yaw=me.yaw||0;me.g.position.set(me.x,y+me.jy,me.z);
       const g=me.gait||'idle';let ng=g;if((me.gaitT||0)<now)ng=gaitOf(g,spd,M.A);
       if(ride.up>.3)ng='idle';if(ng!==g){me.gait=ng;me.gaitT=now+250}
-      const ga=M.A[ng];if(M.cur!==ga)M.cur=gaitTo(M.cur,ga,.25);ga.timeScale=gaitRate(ng,spd);modelTurn(M,dt);
+      const ga=gaitClip(ng,M.A);if(M.cur!==ga)M.cur=gaitTo(M.cur,ga,.25);ga.timeScale=gaitRate(ng,spd);modelTurn(M,dt);
       airOff(M);gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)airPose(M,dt);ride.step(dt);
       // a flame carried by hand: both hands stay cupped under it
       me.cup=(me.cup||0)+((camps.lit?1:0)-(me.cup||0))*Math.min(1,dt*8);if(me.cup>.02&&gather.rig)gather.rig.pose({arms:true,left:new THREE.Vector3(.06,.62,.265),right:new THREE.Vector3(-.06,.62,.265)},me.cup);emoStep(M,dt,spd>.5||me.jy>0||ride.up>.05);
