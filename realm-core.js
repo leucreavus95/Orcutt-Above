@@ -187,11 +187,12 @@ function rlMonUnit(type,el,lv,o){
 // boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 54% in the lands after it. Without upgrades and
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
-// The very first pack, 'g1/0', is a quarter weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026).
+// The very first pack, 'g1/0', is weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026). It was 2.3 before combo points;
+// with them a new team wins as often at 2.6 (about 95 times in 100).
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
- 'g1/0':2.3,'g1/1':1.42,
+ 'g1/0':2.6,'g1/1':1.42,
  'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
  'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
  'g7/0':2.98,'g7/1':2.52,'g7/2':3.02,'g7/3':2.51,
@@ -232,7 +233,7 @@ const RL_HARD={
  'a4/0':2.75,'a4/1':2.71,'a4/2':2.15,
  'a7/0':3.99,'a7/1':1.82,'a7/2':1.87,'a7/3':2.96,
  'a9/store':3.66,'a9/guard':3.74,'a9/blue':1.84,'a9/cut':2.54,'a9/gate':3.45,'a9/warden':2.14,
- 'a8':2.92};
+ 'a8':3.12};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
@@ -488,7 +489,8 @@ function rlAI(B,u){
 }
 /* run a whole battle with AI on both sides (balance testing, previews) */
 function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){const u=rlNextActor(B);if(!u)break;const st=rlTurnStart(B,u);if(!st.can)continue;const a=rlAI(B,u);
-  if(u.side===0&&a.i>0&&typeof power==='function'){const ok=power(),pw=rlAnswer(B,u,ok);rlAct(B,u,a.i,a.tid,pw);rlAnswerFx(B,u,ok)}
+  if(u.side===0&&typeof power==='function'&&typeof RL_CB!=='undefined'){rlCbMove(B,u,a.i,a.tid,power)}
+  else if(u.side===0&&a.i>0&&typeof power==='function'){const ok=power(),pw=rlAnswer(B,u,ok);rlAct(B,u,a.i,a.tid,pw);rlAnswerFx(B,u,ok)}
   else rlAct(B,u,a.i,a.tid,u.side===0&&a.i>0&&power!=null?power:1)}return B.status}
 
 /* ---------- world ---------- */
