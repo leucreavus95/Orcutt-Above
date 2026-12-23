@@ -1,14 +1,17 @@
 /* Desk Defense, the rules only: the desks, the tools, the homework and what happens in every step. desk3d.js draws it, tools/desk tests it.
    One cell of the desk is 1 long. A cell (x,y) has its middle at x,y; homework walks from the paper tray along the notebook paper to the backpack. */
-export const GW=14,GH=9,HEARTS=10,PER=5,DT=1/60;
+// SOFT, RICH: on a longer walk the tools reach less of it, so homework has less health there and pays more
+export const HEARTS=10,PER=5,DT=1/60,SOFT=.38,RICH=.7;
+// cells across and down on the desk that is being played: every desk is bigger than the one before (G.load sets them)
+export let GW=14,GH=9;
 // path: the corners. props: things that stand on a cell, so nothing can be built there
 export const DESKS=[
-  {n:'Classroom desk',path:[[-1.2,2],[3,2],[3,6],[7,6],[7,2],[11,2],[11,6],[14,6]],props:[['apple',5,0],['books',0,7],['tape',13,1],['calc',9,8],['cactus',0,4]]},
-  {n:'Art table',path:[[-1.2,1],[10,1],[10,4],[2,4],[2,7],[14,7]],props:[['paint',12,2],['paint',0,3],['tape',6,6],['brushes',13,4],['cube',0,8],['paint',8,8]]},
-  {n:'Science lab',path:[[-1.2,6],[4,6],[4,2],[9,2],[9,7],[12,7],[12,3],[14,3]],props:[['flask',1,1],['books',6,4],['flask',7,8],['calc',13,0],['magnet',2,8],['flask',10,0],['cube',6,0]]},
-  {n:'Library table',path:[[-1.2,7],[2,7],[2,1],[5,1],[5,7],[8,7],[8,1],[11,1],[11,5],[14,5]],props:[['books',0,2],['globe',13,1],['lamp',9,8],['books',12,7],['mug',0,5]]},
-  {n:'Music room',path:[[-1.2,1],[12,1],[12,3],[1,3],[1,5],[12,5],[12,7],[14,7]],props:[['drum',0,7],['metronome',13,2],['shaker',4,8],['drum',9,0],['metronome',6,7]]},
-  {n:'Midnight desk',path:[[-1.2,1],[4,1],[4,4],[1,4],[1,7],[7,7],[7,1],[12,1],[12,4],[10,4],[10,7],[14,7]],props:[['clock',0,3],['mug',0,8],['lamp',13,0],['books',3,8],['mug',12,8],['cube',9,2]]}];
+  {n:'Classroom desk',size:[14,9],path:[[-1.2,2],[3,2],[3,6],[7,6],[7,2],[11,2],[11,6],[14,6]],props:[['apple',5,0],['books',0,7],['tape',13,1],['calc',9,8],['cactus',0,4]]},
+  {n:'Art table',size:[16,10],path:[[-1.2,1],[13,1],[13,4],[2,4],[2,8],[16,8]],props:[['paint',15,2],['paint',0,3],['tape',7,6],['brushes',15,5],['cube',0,9],['paint',10,6]]},
+  {n:'Science lab',size:[17,11],path:[[-1.2,8],[3,8],[3,1],[13,1],[13,4],[6,4],[6,9],[10,9],[10,7],[15,7],[15,4],[17,4]],props:[['flask',1,2],['books',8,6],['flask',13,9],['calc',15,1],['magnet',1,10],['flask',9,2],['cube',4,5]]},
+  {n:'Library table',size:[18,11],path:[[-1.2,9],[2,9],[2,1],[5,1],[5,9],[8,9],[8,1],[11,1],[11,9],[14,9],[14,1],[16,1],[16,6],[18,6]],props:[['books',0,2],['globe',17,1],['lamp',12,3],['books',16,9],['mug',0,6],['books',6,10],['mug',9,6]]},
+  {n:'Music room',size:[20,12],path:[[-1.2,1],[18,1],[18,3],[1,3],[1,10],[4,10],[4,6],[8,6],[8,10],[12,10],[12,6],[16,6],[16,10],[20,10]],props:[['drum',0,5],['metronome',19,5],['shaker',6,11],['drum',11,0],['metronome',10,8],['shaker',18,7],['drum',2,8]]},
+  {n:'Midnight desk',size:[22,13],path:[[-1.2,1],[6,1],[6,4],[1,4],[1,11],[4,11],[4,7],[7,7],[7,11],[10,11],[10,1],[20,1],[20,4],[13,4],[13,7],[20,7],[20,9],[13,9],[13,11],[22,11]],props:[['clock',0,2],['mug',0,12],['lamp',21,0],['books',5,9],['mug',11,8],['cube',8,3],['clock',17,12],['books',16,5],['lamp',2,6]]}];
 // a tool has level 1, level 2, and then one of two specials (a or b)
 export const TOOLS={
   pencil:{n:'Pencil cup',cost:50,d:'Fires sharp pencils, quick and cheap',lv:[{dmg:3,rate:.5,range:2.4},{cost:50,dmg:4.2,rate:.38,range:2.7}],
@@ -20,7 +23,7 @@ export const TOOLS={
   stapler:{n:'Stapler',cost:90,d:'Rapid fire that goes through armor',lv:[{dmg:1.5,rate:.17,range:2.1},{cost:80,dmg:2.2,rate:.15,range:2.4}],
     a:{n:'Turbo stapler',cost:150,d:'Fires twice as fast',dmg:2.5,rate:.075,range:2.6},b:{n:'Pin stapler',cost:140,d:'Every tenth staple pins homework down',dmg:3.4,rate:.15,range:2.6,pin:10}},
   marker:{n:'Highlighter',cost:120,d:'A bright beam that hits a whole line',lv:[{dmg:12,rate:1.7,range:4.2,w:.34},{cost:100,dmg:21,rate:1.6,range:4.7,w:.36}],
-    a:{n:'Neon ink',cost:160,d:'Homework it hits keeps losing health',dmg:24,rate:1.5,range:5,w:.38,burn:9},b:{n:'Mega marker',cost:180,d:'A wide beam across the whole desk',dmg:38,rate:1.9,range:17,w:.62,see:5.5}},
+    a:{n:'Neon ink',cost:160,d:'Homework it hits keeps losing health',dmg:24,rate:1.5,range:5,w:.38,burn:9},b:{n:'Mega marker',cost:180,d:'A wide beam across the whole desk',dmg:38,rate:1.9,range:25,w:.62,see:5.5}},
   chalk:{n:'Chalk duster',cost:100,d:'A cloud that hits everything around it',lv:[{dmg:4,rate:1.15,range:1.65},{cost:80,dmg:7,rate:1.05,range:1.85}],
     a:{n:'Dust storm',cost:140,d:'A huge cloud that slows too',dmg:9,rate:1.05,range:2.7,drag:.3},b:{n:'Double duster',cost:140,d:'Claps twice as often',dmg:10,rate:.52,range:1.95}},
   bell:{n:'School bell',cost:130,d:'Rings and stops homework for a moment',lv:[{dmg:3,rate:4.2,range:1.9,stun:.7},{cost:100,dmg:6,rate:3.9,range:2.2,stun:1}],
@@ -41,7 +44,7 @@ export const FOES={
   golem:{n:'The Paper Golem',hp:330,sp:.5,pay:90,bite:5,r:.7,armor:1,boss:true,every:6,t:'Boss. Calls more crumpled paper'},
   blot:{n:'The Big Blot',hp:480,sp:.5,pay:120,bite:5,r:.7,armor:1,boss:true,every:5.5,t:'Boss. Spills ink on your tools'},
   overdue:{n:'The Overdue Dragon',hp:620,sp:.46,pay:160,bite:5,r:.75,armor:2,boss:true,every:7,t:'Boss. Makes homework rush'},
-  bookworm:{n:'The Bookworm',hp:700,sp:.46,pay:180,bite:5,r:.75,armor:2,boss:true,every:6,t:'Boss. Reads homework back to health'},
+  bookworm:{n:'The Bookworm',hp:700,sp:.46,pay:180,bite:5,r:.75,armor:2,boss:true,every:8,t:'Boss. Reads homework back to health'},
   shrill:{n:'Cantor Shrill',hp:780,sp:.46,pay:200,bite:5,r:.7,armor:2,boss:true,every:6.5,t:'Boss. Sings your tools to sleep'},
   nil:{n:'Postmaster Nil',hp:860,sp:.48,pay:240,bite:5,r:.7,armor:2,boss:true,every:6,t:'Boss. Sends out paper jets'}};
 export const NEW={2:'quiz',3:'note',4:'binder',5:'jet',6:'pad',9:'coffee',10:'book'},BOSS=['golem','blot','overdue','bookworm','shrill','nil'];
@@ -71,7 +74,7 @@ export function wave(w,rnd=Math.random){const r=(w-1)%PER+1,lap=Math.floor((w-1)
 export function newGame(rnd=Math.random){
   const G={wave:0,cleared:0,desk:0,coins:150,hearts:HEARTS,erased:0,phase:'build',rest:0,t:0,tools:[],foes:[],shots:[],events:[],fan:0,fanT:0,me:{id:0,k:'plane',L:1,sp:null,cd:1,wind:0,spent:0},queue:[],spawnT:0,next:null,boss:null,early:0};
   let id=1;const say=(k,o)=>G.events.push({k,...o}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  G.load=i=>{const D=G.map=DESKS[i%DESKS.length];G.road=walk(D.path);G.closed=new Set();for(let k=1;k<D.path.length;k++){const[a,b]=[D.path[k-1],D.path[k]],n=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])));for(let j=0;j<=n;j++)G.closed.add(Math.round(a[0]+(b[0]-a[0])*j/n)+','+Math.round(a[1]+(b[1]-a[1])*j/n))}G.prop=new Set(D.props.map(p=>p[1]+','+p[2]))};
+  G.load=i=>{const D=G.map=DESKS[i%DESKS.length];[GW,GH]=D.size;G.road=walk(D.path);G.closed=new Set();for(let k=1;k<D.path.length;k++){const[a,b]=[D.path[k-1],D.path[k]],n=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])));for(let j=0;j<=n;j++)G.closed.add(Math.round(a[0]+(b[0]-a[0])*j/n)+','+Math.round(a[1]+(b[1]-a[1])*j/n))}G.prop=new Set(D.props.map(p=>p[1]+','+p[2]))};
   G.book=book;G.stat=t=>t.sp?book(t)[t.sp]:book(t).lv[t.L-1];
   G.at=(x,y)=>G.tools.find(t=>t.x===x&&t.y===y);
   G.free=(x,y)=>x>=0&&y>=0&&x<GW&&y<GH&&!G.closed.has(x+','+y)&&!G.prop.has(x+','+y)&&!G.at(x,y);
@@ -84,8 +87,11 @@ export function newGame(rnd=Math.random){
   G.sell=t=>{if(G.phase==='over'||!G.tools.includes(t))return;G.coins+=G.worth(t);G.tools=G.tools.filter(q=>q!==t);say('sell',{t})};
   // starting before the break is over pays a coin for each second left
   G.start=()=>{if(G.phase!=='build')return false;const tip=G.rest>0?Math.floor(G.rest)*2:0;G.coins+=tip;G.wave++;const W=G.next;G.queue=W.q;G.next=null;G.phase='wave';G.spawnT=.5;G.rest=0;say('wave',{n:G.wave,fresh:W.fresh,boss:W.boss,tip});return true};
-  const spawn=(k,hm,d=0,o={})=>{const F=FOES[k],e={id:id++,k,F,hp:F.hp*hm,max:F.hp*hm,hm,d,x:0,y:0,a:0,slow:1,drag:0,dragT:0,stun:0,burn:0,burnT:0,weak:1,back:0,used:0,rush:0,hurt:0,age:0,cast:F.every||0,act:null,actT:0,ph:rnd()*6.28,...o};G.road.at(d,e);G.foes.push(e);if(F.boss)G.boss=e;return e};G.spawn=spawn;
-  const kill=e=>{e.dead=true;G.erased++;G.coins+=e.F.pay;G.fan=Math.min(FAN.full,G.fan+(e.F.boss?30:e.k==='note'?1:2.2));say('gone',{e,pay:e.F.pay});if(e.F.split)for(let i=0;i<3;i++)spawn(e.F.split,e.hm,Math.max(0,e.d-.32*(i-1)));if(e.F.boss)G.boss=null};
+  // long: how much longer the walk is than the first one. On a longer walk everything steps a bit quicker, bosses most, so a wave does not drag on
+  const long=()=>Math.max(1,G.road.len/26),speed=e=>e.F.sp*long()**(e.F.boss?.5:.3);
+  const spawn=(k,hm,d=0,o={})=>{const F=FOES[k],hp=F.hp*hm*long()**-SOFT,e={id:id++,k,F,hp,max:hp,hm,d,x:0,y:0,a:0,slow:1,drag:0,dragT:0,stun:0,burn:0,burnT:0,weak:1,back:0,used:0,rush:0,hurt:0,age:0,cast:F.every||0,act:null,actT:0,ph:rnd()*6.28,...o};G.road.at(d,e);G.foes.push(e);if(F.boss)G.boss=e;return e};G.spawn=spawn;
+  // a bigger desk needs more tools, so homework pays more there
+  const kill=e=>{const pay=Math.round(e.F.pay*long()**RICH);e.dead=true;G.erased++;G.coins+=pay;G.fan=Math.min(FAN.full,G.fan+(e.F.boss?30:e.k==='note'?1:2.2));say('gone',{e,pay});if(e.F.split)for(let i=0;i<3;i++)spawn(e.F.split,e.hm,Math.max(0,e.d-.32*(i-1)));if(e.F.boss)G.boss=null};
   const hurt=(e,n,through)=>{if(e.dead||e.gone)return;const a=e.F.armor||0,d=Math.max(n*.25,through?n:n-a)*e.weak;e.hp-=d;e.hurt=.12;if(a&&!through&&n-a<n*.6)say('clank',{e});if(e.hp<=0)kill(e)};
   // homework gets used to being stopped and pushed: every time works a quarter less, so nothing can be held forever
   const tired=(e,n)=>{const k=(e.F.boss?.3:1)*.75**e.used;e.used++;return n*k};
@@ -104,7 +110,7 @@ export function newGame(rnd=Math.random){
     if(t.k==='pencil'){if(S.pierce)G.shots.push({id:id++,k:'giant',x:t.x,y:t.y,h:.75,vx:Math.cos(t.a)*11,vy:Math.sin(t.a)*11,left:S.range+1.6,dmg:S.dmg,hit:new Set()});else for(let i=0;i<(S.multi||1);i++)G.shots.push({id:id++,k:'pencil',c:i,x:t.x,y:t.y,h:.75,e:l[i%l.length],dmg:S.dmg,v:11})}
     else if(t.k==='stapler'){t.n++;G.shots.push({id:id++,k:'staple',x:t.x+Math.cos(t.a)*.4,y:t.y+Math.sin(t.a)*.4,h:.5,e,dmg:S.dmg,v:15,through:true,pin:S.pin&&t.n%S.pin===0})}
     // the catapult aims at where the homework will be
-    else if(t.k==='eraser')for(let i=0;i<(S.lumps||1);i++){const q=l[Math.min(i,l.length-1)],T=.55+i*.09,p=G.road.at(q.d+(q.stun>0?0:q.F.sp*q.slow*T)-(i>=l.length?.5*i:0));G.shots.push({id:id++,k:'lump',x0:t.x,y0:t.y,x1:p.x,y1:p.y,x:t.x,y:t.y,t:0,T,dmg:S.dmg,splash:S.splash,push:S.push,big:!!S.push})}
+    else if(t.k==='eraser')for(let i=0;i<(S.lumps||1);i++){const q=l[Math.min(i,l.length-1)],T=.55+i*.09,p=G.road.at(q.d+(q.stun>0?0:speed(q)*q.slow*T)-(i>=l.length?.5*i:0));G.shots.push({id:id++,k:'lump',x0:t.x,y0:t.y,x1:p.x,y1:p.y,x:t.x,y:t.y,t:0,T,dmg:S.dmg,splash:S.splash,push:S.push,big:!!S.push})}
     else if(t.k==='marker'){const c=Math.cos(t.a),s=Math.sin(t.a);for(const q of G.foes){const rx=q.x-t.x,ry=q.y-t.y,al=rx*c+ry*s;if(al>0&&al<S.range&&Math.abs(rx*s-ry*c)<S.w+q.F.r*.6){hurt(q,S.dmg);if(S.burn){q.burn=S.burn;q.burnT=3}}}}
     else if(t.k==='chalk')for(const q of l){hurt(q,S.dmg);if(S.drag){q.drag=S.drag;q.dragT=1.1}}
     else if(t.k==='bell')for(const q of l){hurt(q,S.dmg,true);if(S.stun)stun(q,S.stun);if(S.push)shove(q,S.push)}
@@ -112,7 +118,7 @@ export function newGame(rnd=Math.random){
   function cast(e){const near2=G.tools.filter(t=>t.ink<=0).sort((a,b)=>dist(a,e)-dist(b,e));e.act='cast';e.actT=1.4;
     if(e.k==='golem')for(let i=0;i<3;i++)spawn('ball',e.hm*.8,Math.max(0,e.d-.5+i*.5));
     else if(e.k==='blot'){for(const t of near2.slice(0,2))if(dist(t,e)<4.5){t.ink=4;t.nap=false;say('ink',{e,t})}}
-    else if(e.k==='bookworm'){for(const q of G.foes)if(!q.dead)q.hp=Math.min(q.max,q.hp+q.max*(q===e?.05:.35));for(let i=0;i<2;i++)spawn('binder',e.hm*.6,Math.max(0,e.d-.6+i*.7))}
+    else if(e.k==='bookworm'){for(const q of G.foes)if(!q.dead)q.hp=Math.min(q.max,q.hp+q.max*(q===e?.02:.25));for(let i=0;i<2;i++)spawn('binder',e.hm*.6,Math.max(0,e.d-.6+i*.7))}
     else if(e.k==='shrill'){for(const t of near2.slice(0,4))if(dist(t,e)<5){t.ink=3;t.nap=true;say('song',{e,t})}for(let i=0;i<3;i++)spawn('note',e.hm*.8,Math.max(0,e.d-.5+i*.4))}
     else if(e.k==='nil')for(let i=0;i<3;i++)spawn('jet',e.hm*.6,Math.max(0,e.d-.7+i*.6));
     else for(const q of G.foes)if(q!==e&&!q.F.boss&&dist(q,e)<4)q.rush=3;if(e.k==='overdue')for(let i=0;i<4;i++)spawn('quiz',e.hm*.7,Math.max(0,e.d-.6+i*.4),{rush:3});say('cast',{e})}
@@ -125,7 +131,7 @@ export function newGame(rnd=Math.random){
       if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt*e.weak;if(e.hp<=0){kill(e);continue}}
       if(e.F.heal)for(const q of G.foes)if(!q.F.heal&&!q.F.boss&&!q.dead&&q.healT!==G.t&&q.hp<q.max&&dist(q,e)<1.5){q.healT=G.t;q.hp=Math.min(q.max,q.hp+q.max*.06*dt)};
       if(e.actT>0&&(e.actT-=dt)<=0)e.act=null;if(e.F.boss&&e.d>1.5&&(e.cast-=dt)<=0){e.cast=e.F.every;cast(e)}
-      let v=e.F.sp*e.slow;if(e.dragT>0){e.dragT-=dt;v*=1-e.drag*(e.F.boss?.5:1)}if(e.rush>0){e.rush-=dt;v*=1.5}if(e.act)v=0;
+      let v=speed(e)*e.slow;if(e.dragT>0){e.dragT-=dt;v*=1-e.drag*(e.F.boss?.5:1)}if(e.rush>0){e.rush-=dt;v*=1.5}if(e.act)v=0;
       if(e.back>0){const m=Math.min(e.back,dt*3.2);e.back-=m;e.d=Math.max(0,e.d-m);e.v=-3.2}else if(e.stun>0){e.stun-=dt;e.v=0}else{e.d+=v*dt;e.v=v}
       G.road.at(e.d,e);if(e.d>=G.road.len){e.gone=true;G.hearts=Math.max(0,G.hearts-e.F.bite);if(e.F.boss)G.boss=null;say('leak',{e,n:e.F.bite})}}
     for(const s of G.shots){if(s.k==='lump'){s.t+=dt;const k=Math.min(1,s.t/s.T);s.x=s.x0+(s.x1-s.x0)*k;s.y=s.y0+(s.y1-s.y0)*k;s.h=.6*(1-k)+Math.sin(k*Math.PI)*1.5;if(k>=1){s.done=true;for(const e of G.foes)if(!e.F.fly&&Math.hypot(e.x-s.x,e.y-s.y)<s.splash+e.F.r*.4){hurt(e,s.dmg);if(s.push)shove(e,s.push)}say('splat',{x:s.x,y:s.y,r:s.splash,big:s.big})}}
