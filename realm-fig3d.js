@@ -192,7 +192,7 @@ const loading=new Set();
 let cost=0,last=0,frameNo=0,tick=0;
 function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224);       // his height in the canvas, as on his picture
   // the camera is far away with a narrow view, a little above his waist, looking slightly down
-  const u=F.h*H/(S*F.size);cam.aspect=W/H;                 // world height of the whole view
+  const u=F.h*H/(S*F.size)*(+F.unit.dataset.room||1);cam.aspect=W/H;   // world height of the whole view. data-room: this much more around him (the upgrade scene)
   const d=u/2/Math.tan(cam.fov*Math.PI/360);
   const dir=V(...bhDir(F));   // where the viewer is, as this fighter sees it (realm-view.js)
   const right=V(-dir.z,0,dir.x).normalize().multiplyScalar(-1),upv=new THREE.Vector3().crossVectors(dir,right);
@@ -254,7 +254,7 @@ function frame(cvs,now,speed){
   if(now-tick<30)return;const dt=Math.min(.1,(now-tick)/1000);tick=now;frameNo++;
   const t0=performance.now(),dpr=Math.min(1.5,window.devicePixelRatio||1);
   let cw=0,ch=0;for(const[cv]of list){cw=Math.max(cw,Math.round(cv.clientWidth*dpr));ch=Math.max(ch,Math.round(cv.clientHeight*dpr))}
-  if(cw<8||ch<8)return;const fit=Math.min(1,900/cw);cw=Math.round(cw*fit);ch=Math.round(ch*fit);
+  if(cw<8||ch<8)return;const fit=Math.min(1,(list[0][1].unit.dataset.room?1600:900)/cw);cw=Math.round(cw*fit);ch=Math.round(ch*fit);
   const cols=Math.min(list.length,Math.max(1,Math.floor(4096/cw))),rows=Math.ceil(list.length/cols),sw=Math.ceil(cw/4),sh=Math.ceil(ch/4),SW=Math.max(cw*cols,sw*list.length),SH=ch*rows+sh,el=R.domElement;
   if(el.width<SW||el.height<SH||el.width>SW*1.6||el.height>SH*1.6)R.setSize(SW,SH,false);
   const EH=el.height;R.setScissor(0,0,el.width,EH);R.setViewport(0,0,el.width,EH);R.clear();

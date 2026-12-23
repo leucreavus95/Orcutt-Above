@@ -19,8 +19,10 @@ const rlDayN=()=>{const[y,m,d]=rlDayParts();return Date.UTC(y,m-1,d)/864e5};   /
 const rlWeek=()=>Math.floor((rlDayN()+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},mail:[]}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),tomes:2,skt:{},sv:1,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},mail:[]}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
+  // Dec 2026: stars only show rarity, st is the stage (1 to 3, one for each copy) and Skill Tomes took the place of essence. The stage starts from the look they had
+  if(!p.sv){for(const id in {...p.heroes,...p.shelf}){const h=(p.heroes||{})[id]||p.shelf[id];h.st=h.lv>=25?3:h.lv>=10?2:1;h.lv=Math.min(h.lv,50);h.xp=0}delete p.ess}
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
   if(p.ref){for(const k in p.ref)p.store[k]=(p.store[k]||0)+p.ref[k]*3;delete p.ref} // refined materials (Dec 2026) count as the raw ones they were made from
@@ -28,10 +30,11 @@ function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: el
   // upgrades went up to +12 until Dec 2026: those pieces are +10 now, and the gold for the levels above it comes back
   for(const g of p.gear)while(g.lv>RL_UPMAX){g.lv--;p.gold+=rlUpCost(g)}
   return p}
-function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return null;const fm=Math.max(0,Math.min(2,+f||0)),want=Math.min([1,CR_EVO[0],CR_EVO[1]][fm],rlMaxLv(RL_H[id].r));
-  if(!rlAddHero(p,id)){const h=p.heroes[id],k=[1,2,0].find(k=>h.sk[k]<rlSkMax(id,k));if(k!=null)h.sk[k]++}
-  const h=p.heroes[id];if(h.lv<want){h.lv=Math.min(want,rlMaxLv(h.st));h.xp=0}return crName(id,h.lv)}
-function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:RL_H[id].r,sk:[1,1,1],g:Array(12).fill(0)};return true}
+function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return null;const want=rlClamp((+f||0)+1,1,3);
+  // a champion they have already gets the stage the teacher picked, or counts as one more copy
+  if(!rlAddHero(p,id)&&p.heroes[id].st>=want)rlCopy(p,id);
+  const h=p.heroes[id];h.st=Math.max(h.st,want);return crName(id,h.st)}
+function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:1,sk:[1,1,1],g:Array(12).fill(0)};return true}
 
 /* ---------- storage: one document per student ---------- */
 const RLS={cache:{},timers:{},busy:{},again:{}};
@@ -59,21 +62,63 @@ function rlEnergyNext(p){const c=rlCfg();if(!c.energy||p.energy>=c.energyMax)ret
 const RL_COST={battle:4,elite:6,boss:8,dungeon:6,tower:0,arena:0};
 
 /* ---------- levels ---------- */
-const rlMaxLv=st=>[0,20,25,30,40,50,60][st]||60;
-const rlXpNeed=lv=>40+lv*lv*12;
-// a study tome is worth 1500 XP, but never more than one level: at the start 1500 XP would be five levels at once
-const RL_TOME=1500;
-function rlUseTome(p,id){const h=p.heroes[id],xp=Math.min(RL_TOME,rlXpNeed(h.lv));return{xp,ups:rlGiveXp(p,id,xp)}}
-function rlGiveXp(p,id,xp){const h=p.heroes[id];if(!h)return 0;let ups=0;const mx=rlMaxLv(h.st);if(h.lv>=mx)return 0;h.xp+=xp;while(h.lv<mx&&h.xp>=rlXpNeed(h.lv)){h.xp-=rlXpNeed(h.lv);h.lv++;ups++}if(h.lv>=mx)h.xp=0;return ups}
-const RL_PROMO=[0,0,0,0,30,60,120];
-const rlPromoCost=st=>({ess:RL_PROMO[st+1]||0,gold:6000*st});
-const rlSkMax=(h,i)=>RL_H[h]?(RL_H[h].sk[i].pas?1:3):3;
+// everyone stops at 50. Only mythical champions (6 stars, planned) go on to 60 (Albert, Dec 23, 2026)
+const rlMaxLv=id=>RL_H[id]&&RL_H[id].r>=6?60:50;
+// 50 Experience Tomes take a champion from level 1 to 50: the first one gives three levels, the last ones a bit more than half of one
+const rlXpNeed=lv=>270+lv*30,RL_TOME=1000;
+function rlUseTome(p,id){return{xp:RL_TOME,ups:rlGiveXp(p,id,RL_TOME)}}
+function rlGiveXp(p,id,xp){const h=p.heroes[id];if(!h)return 0;let ups=0;const mx=rlMaxLv(id);if(h.lv>=mx)return 0;h.xp+=xp;while(h.lv<mx&&h.xp>=rlXpNeed(h.lv)){h.xp-=rlXpNeed(h.lv);h.lv++;ups++}if(h.lv>=mx)h.xp=0;return ups}
+
+/* ---------- stages and Skill Tomes (Albert, Dec 23, 2026) ----------
+   st, the stage: 1 when a champion is first summoned, 2 with the first copy, 3 with the second. Each stage gives +10% health, attack and
+   defense, and an add-on: stage 2 to the second skill, stage 3 to the third.
+   A Skill Tome makes one skill 10% stronger, up to 5 tomes a skill. h.sk counts from 1, so 6 is full.
+   Tomes have the colors of the rarities. One of a higher color works on a lower champion, never the other way round. p.skt = {rarity: how many} */
+const RL_STAGES=3,RL_SKT=5,RL_SKTN=['','White','Green','Blue','Purple','Orange'],RL_SKTFOR=['','common','uncommon','rare','epic','legendary'];
+const rlSkMax=(h,i)=>RL_H[h]&&RL_H[h].sk[i].pas?1:RL_SKT+1;
+const rlSktHave=(p,r)=>(p.skt&&p.skt[r])||0,rlSktGive=(p,r,n)=>{(p.skt=p.skt||{})[r]=rlSktHave(p,r)+n};
+// the tomes that work on this champion, its own color first
+const rlSktFor=(p,id)=>[1,2,3,4,5].filter(r=>r>=Math.min(5,RL_H[id].r)&&rlSktHave(p,r)>0);
+function rlUseSkt(p,id,i,r){const h=p.heroes[id];if(!h||h.sk[i]>=rlSkMax(id,i)||!rlSktFor(p,id).includes(+r))return false;p.skt[r]--;h.sk[i]++;return true}
+// one more copy of a champion they own: the next stage, or a Skill Tome in its color once it is at the last one
+function rlCopy(p,id){const h=p.heroes[id];if(h.st<RL_STAGES){h.st++;return'stage'}rlSktGive(p,Math.min(5,RL_H[id].r),1);return'tome'}
+// what the first win at a place gives, white to orange. The whole story: 35 white, 30 green, 24 blue, 12 purple, 5 orange
+const RL_SKTAT={g1:[2],g2:[1,1],g4:[2,1],g7:[1,1],g6:[1,0,1],g8:[1,1],e0:[1,1],e1:[2],e3:[1,1],e7:[1,1],e6:[1,1,1],e8:[1,1,1],
+  t0:[1,1],t2:[1,1],t4:[1,1],t7:[1,1,1],t6:[1,1,1],t8:[1,0,1,1],l0:[1,1],l1:[1,1],l4:[1,1,1],l7:[1,1,1],l6:[1,1,1,1],l8:[0,0,1,1],
+  d0:[1,1],d2:[1,1],d4:[1,1,1],d7:[1,1,1],d6:[0,0,1,1],d8:[0,0,1,1,1],s0:[1,1],s1:[1,1,1],s4:[1,1,1],s7:[0,1,1,1],s6:[0,0,1,1],s8:[0,0,1,1,1],
+  a0:[1,1],a1:[1,1,1],a4:[0,1,1,1],a7:[0,0,1,1],a9:[0,0,1,1,1],a8:[0,0,1,1,2]};
+const rlSktRw=id=>Object.fromEntries((RL_SKTAT[id]||[]).map((n,i)=>['sk'+(i+1),n]).filter(x=>x[1]));
+// one tome for winning a labyrinth or a boss again: the colors get better land by land, orange stays rare
+const RL_SKTODDS={g:[65,32,3,0,0],e:[58,34,8,0,0],t:[52,34,12,2,0],l:[44,34,17,5,0],d:[44,34,17,5,0],s:[36,33,21,9,1],a:[30,30,24,13,3]};
+function rlSktRoll(land){let x=Math.random()*100,r=1;for(const v of RL_SKTODDS[land]||RL_SKTODDS.g){if((x-=v)<0)break;r++}return Math.min(5,r)}
+// the add-ons. s: the line students read, fx: effects like a skill's own. They come last, so Ren's new burn isn't set off by the same bolt
+const RL_ADDON={
+  fox:[{s:'Burns again, 2 turns',fx:[['burn',2,100]]},{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]}],
+  turtle:[{s:'Slows all enemies, 1 turn',fx:[['slow',1,100]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}],
+  ram:[{s:'Target takes 25% more damage, 2 turns',fx:[['mark',2,100]]},{s:'Shields the team, 2 turns',fx:[['team','shield',10,2]]}],
+  moth:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Can’t be targeted, 1 turn',fx:[['self','veil',1]]}],
+  tree:[{s:'Heals the team 8%',fx:[['team','healT',8]]},{s:'Blocks debuffs, 1 turn',fx:[['team','immune',1]]}],
+  bug:[{s:'40% Slow, 2 turns',fx:[['slow',2,40]]},{s:'50% DEF Break, 2 turns',fx:[['defBreak',2,50]]}],
+  bell:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'Heals the team 12%',fx:[['team','healT',12]]}],
+  ice:[{s:'40% DEF Break, 1 turn',fx:[['defBreak',1,40]]},{s:'Team heals each turn, 2 turns',fx:[['team','regen',2]]}],
+  mole:[{s:'Slow, 2 turns',fx:[['slow',2,100]]},{s:'Digby takes 25% less damage, 2 turns',fx:[['self','bulwark',2]]}],
+  wick:[{s:'ATK Break, 2 turns',fx:[['atkBreak',2,100]]},{s:'Slows all enemies, 1 turn',fx:[['slow',1,100]]}],
+  thun:[{s:'Next turn comes sooner',fx:[['self','atb',20]]},{s:'30% Stun, 1 turn',fx:[['stun',1,30]]}],
+  phx:[{s:'Heals Solenne 10%',fx:[['self','healT',10]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}],
+  glass:[{s:'ATK Break, 2 turns',fx:[['atkBreak',2,100]]},{s:'40% Blind, 2 turns',fx:[['blind',2,40]]}],
+  crab:[{s:'Shields Brakk, 2 turns',fx:[['self','shield',12,2]]},{s:'Taunt, 2 turns',fx:[['taunt',2,100]]}],
+  beav:[{s:'DEF Break, 2 turns',fx:[['defBreak',2,100]]},{s:'Team heals next turn',fx:[['team','regen',1]]}],
+  lynx:[{s:'30% Slow, 2 turns',fx:[['slow',2,30]]},{s:'DEF Break, 2 turns',fx:[['defBreak',2,100]]}],
+  crane:[{s:'Next turn comes sooner',fx:[['self','atb',20]]},{s:'Removes 1 buff',fx:[['strip',1]]}],
+  tort:[{s:'Shields Garrow, 2 turns',fx:[['self','shield',12,2]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}]};
+// a champion's skills at a stage, add-ons included
+function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 
 /* ---------- stats ---------- */
 const RL_SQ=10,rlR1=v=>Math.round(v*10)/10;
 const RL_ROLEB={atk:[520,72,40,18,70,0,15],def:[590,50,68,15,50,0,25],sup:[580,56,50,15,50,15,20],hp:[770,52,52,15,50,0,25]};
 function rlBaseStats(id,lv,st){
-  const h=RL_H[id],b=RL_ROLEB[h.role],rm=[1,1,1,1,1.1,1.22][h.r],g=(1+.09*(lv-1))*Math.pow(1.1,Math.max(0,st-h.r))*rm;
+  const h=RL_H[id],b=RL_ROLEB[h.role],rm=[1,1,1,1,1.1,1.22][h.r],g=(1+.09*(lv-1))*Math.pow(1.1,rlClamp(st||1,1,RL_STAGES)-1)*rm;
   return{hp:Math.round(b[0]*g/RL_SQ),atk:rlR1(b[1]*g/RL_SQ),def:rlR1(b[2]*g/RL_SQ),spd:h.spd,cr:b[3],cd:b[4],acc:b[5],res:b[6],steal:0};
 }
 const RL_FDK=.8;                                     // found gear is a fifth weaker
@@ -165,12 +210,14 @@ function rlSummon(p,n,rates){
     if(r===3&&RL_HEROES.some(h=>h.r<3)&&Math.random()<.4)r=Math.random()<.6||!RL_HEROES.some(h=>h.r===2)?(RL_HEROES.some(h=>h.r===1)?1:2):2;
     let pool=RL_HEROES.filter(h=>h.r===r);if(!pool.length){const rs=[...new Set(RL_HEROES.map(h=>h.r))].sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)||b-a);pool=RL_HEROES.filter(h=>h.r===rs[0])}let id=(r===5&&Math.random()<.5)?feat:rlRand(pool).id;
     if(r===5)p.pity=0;
-    const isNew=rlAddHero(p,id);let note='new';
-    if(!isNew){const h=p.heroes[id];const idx=[1,2,0].find(k=>h.sk[k]<rlSkMax(id,k));if(idx!=null){h.sk[idx]++;note='skill'}else{p.ess.any+=10*r;note='ess'}}
-    out.push({id,note});
+    const isNew=rlAddHero(p,id),note=isNew?'new':rlCopy(p,id);
+    out.push({id,note,st:p.heroes[id].st});
   }
   return out;
 }
+
+// the last four lands pay less gold than their levels would: what fights and camp chests give there, by place id
+const RL_GOLDX={l:.87,d:.74,s:.69,a:.585},rlGoldAt=(id,v)=>Math.round(v*(RL_GOLDX[(id||'g')[0]]||1)/10)*10;
 
 /* ---------- encounters ---------- */
 // with 12 gear places creatures are stronger, so past level 8 monsters gain HP (and 60% as much ATK): [per level, most]
@@ -186,6 +233,8 @@ function rlMonUnit(type,el,lv,o){
 // Set for a student who answers every question right, does the story, and puts all the gold into upgrades: the first try at a camp pack or
 // boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 54% in the lands after it. Without upgrades and
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
+// Tidecrest and the lands after it were set again for levels to 50 and stages from copies (Dec 23, 2026), for four teams played through the
+// whole story, with all Experience Tomes and copies used and no Skill Tomes: those make fights easier, and that is meant (Albert).
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
 // The very first pack, 'g1/0', is weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026). It was 2.3 before combo points;
 // with them a new team wins as often at 2.6 (about 95 times in 100).
@@ -197,43 +246,43 @@ const RL_HARD={
  'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
  'g7/0':2.98,'g7/1':2.52,'g7/2':3.02,'g7/3':2.51,
  'g6/nest':3.47,'g6/guard':2.84,'g6/bridge':2.52,'g6/gate':4.16,'g6/warden':1.61,
- 'g8':2.34,fold:2.2,
+ 'g8':2.62,fold:2.2,
  'e0/0':3.48,'e0/1':3.06,'e0/2':3.49,
- 'e1/0':4.16,'e1/1':3.22,'e1/2':2.93,
+ 'e1/0':3.16,'e1/1':3.22,'e1/2':2.93,
  'e3/0':4.59,'e3/1':2.78,'e3/2':2.61,
  'e7/0':2.71,'e7/1':4.29,'e7/2':3.72,'e7/3':2.51,
  'e6/store':3.47,'e6/guard':4.12,'e6/cast':3.98,'e6/gate':3.74,'e6/warden':2.19,
- 'e8':2.63,
- 't0/0':4.52,'t0/1':4.53,'t0/2':4.24,
- 't2/0':4.30,'t2/1':3.83,'t2/2':3.06,
- 't4/0':3.91,'t4/1':3.38,'t4/2':2.63,
- 't7/0':3.62,'t7/1':4.13,'t7/2':2.48,'t7/3':2.35,
- 't6/store':3.71,'t6/guard':3.40,'t6/rope':3.23,'t6/clap':2.90,'t6/gate':2.58,'t6/warden':2.34,
- 't8':2.54,
- 'l0/0':3.29,'l0/1':4.14,'l0/2':2.70,
- 'l1/0':4.04,'l1/1':2.33,'l1/2':3.02,
- 'l4/0':2.70,'l4/1':2.96,'l4/2':2.22,
- 'l7/0':3.70,'l7/1':2.26,'l7/2':2.53,'l7/3':2.01,
- 'l6/store':3.05,'l6/guard':3.49,'l6/blue':2.32,'l6/cut':3.33,'l6/gate':2.44,'l6/warden':3.01,
- 'l8':2.41,
- 'd0/0':3.27,'d0/1':3.01,'d0/2':2.59,
- 'd2/0':2.86,'d2/1':2.30,'d2/2':2.19,
- 'd4/0':2.98,'d4/1':2.37,'d4/2':2.26,
- 'd7/0':2.15,'d7/1':2.36,'d7/2':2.70,'d7/3':1.91,
- 'd6/store':3.02,'d6/guard':2.90,'d6/blue':2.79,'d6/cut':2.69,'d6/gate':2.56,'d6/warden':2.07,
- 'd8':2.28,
- 's0/0':3.59,'s0/1':4.16,'s0/2':3.62,
- 's1/0':4.14,'s1/1':2.47,'s1/2':2.30,
- 's4/0':3.21,'s4/1':3.18,'s4/2':3.38,
- 's7/0':2.31,'s7/1':2.75,'s7/2':3.26,'s7/3':1.84,
- 's6/store':3.63,'s6/guard':4.00,'s6/blue':2.17,'s6/cut':2.38,'s6/gate':2.98,'s6/warden':3.11,
- 's8':2.94,
- 'a0/0':4.08,'a0/1':3.52,'a0/2':2.88,
- 'a1/0':4.08,'a1/1':1.94,'a1/2':3.44,
- 'a4/0':2.75,'a4/1':2.71,'a4/2':2.15,
- 'a7/0':3.99,'a7/1':1.82,'a7/2':1.87,'a7/3':2.96,
- 'a9/store':3.66,'a9/guard':3.74,'a9/blue':1.84,'a9/cut':2.54,'a9/gate':3.45,'a9/warden':2.14,
- 'a8':3.12};
+ 'e8':3.75,
+ 't0/0':5.17,'t0/1':5.53,'t0/2':5.03,
+ 't2/0':5.55,'t2/1':5.26,'t2/2':3.81,
+ 't4/0':5.35,'t4/1':4.90,'t4/2':3.56,
+ 't7/0':4.86,'t7/1':5.85,'t7/2':3.46,'t7/3':3.18,
+ 't6/store':5.75,'t6/guard':4.94,'t6/rope':4.90,'t6/clap':4.29,'t6/gate':3.77,'t6/warden':3.28,
+ 't8':3.83,
+ 'l0/0':4.40,'l0/1':5.76,'l0/2':3.86,
+ 'l1/0':5.93,'l1/1':3.42,'l1/2':4.40,
+ 'l4/0':4.24,'l4/1':4.36,'l4/2':3.20,
+ 'l7/0':5.93,'l7/1':3.56,'l7/2':4.02,'l7/3':3.05,
+ 'l6/store':4.91,'l6/guard':5.92,'l6/blue':3.86,'l6/cut':6.14,'l6/gate':3.96,'l6/warden':4.89,
+ 'l8':3.93,
+ 'd0/0':5.06,'d0/1':4.55,'d0/2':4.11,
+ 'd2/0':4.31,'d2/1':3.56,'d2/2':3.37,
+ 'd4/0':4.54,'d4/1':3.82,'d4/2':3.42,
+ 'd7/0':3.37,'d7/1':3.77,'d7/2':4.05,'d7/3':2.99,
+ 'd6/store':4.66,'d6/guard':4.53,'d6/blue':4.31,'d6/cut':4.38,'d6/gate':3.96,'d6/warden':3.17,
+ 'd8':3.48,
+ 's0/0':5.48,'s0/1':6.19,'s0/2':5.53,
+ 's1/0':6.31,'s1/1':3.73,'s1/2':3.38,
+ 's4/0':4.85,'s4/1':4.85,'s4/2':5.48,
+ 's7/0':3.56,'s7/1':4.34,'s7/2':5.12,'s7/3':2.89,
+ 's6/store':5.90,'s6/guard':6.56,'s6/blue':3.74,'s6/cut':4.22,'s6/gate':4.78,'s6/warden':5.27,
+ 's8':5.08,
+ 'a0/0':6.95,'a0/1':5.53,'a0/2':4.64,
+ 'a1/0':6.28,'a1/1':3.07,'a1/2':5.16,
+ 'a4/0':4.17,'a4/1':4.65,'a4/2':3.36,
+ 'a7/0':6.09,'a7/1':2.81,'a7/2':2.88,'a7/3':4.67,
+ 'a9/store':5.18,'a9/guard':5.36,'a9/blue':2.76,'a9/cut':3.86,'a9/gate':4.57,'a9/warden':3.02,
+ 'a8':3.99};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
@@ -242,7 +291,7 @@ const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
 const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
 // wandering monsters, by level: [level, strength], a straight line between two points
-const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[27,2.75],[28,2.5],[33,2.45],[36,2.7],[45,2.4]];
+const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[13,2.8],[14,3.2],[24,3.3],[25,3.6],[28,3.3],[32,3.5],[36,3.85],[41,3.35],[45,2.95]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
 // a monster met on the road, and the ones that join it
 function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
@@ -274,7 +323,7 @@ function rlAnswerFx(B,u,ok){if(!u.alive||B.status!=='go'||ok==null)return[];cons
 // how strong a skill is after its question. Archivist: +10% when right (4), and three right in a row ready every skill (6)
 function rlAnswer(B,u,ok){B.streak=ok?(B.streak||0)+1:0;if(B.streak>=3){B.streak=0;B.ready=true}return ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak}
 
-function rlHeroUnit(p,id,stats){const h=p?p.heroes[id]:null,H=RL_H[id];return{kind:'hero',id,el:H.el,lv:h?h.lv:1,st:h?h.st:H.r,name:H.n,sk:H.sk,skl:h?h.sk.slice():[1,1,1],stats:stats||rlHeroStats(p,id)}}
+function rlHeroUnit(p,id,stats){const h=p?p.heroes[id]:null,H=RL_H[id],st=h?h.st:1;return{kind:'hero',id,el:H.el,lv:h?h.lv:1,st,name:H.n,sk:rlStageSk(id,st),skl:h?h.sk.slice():[1,1,1],stats:stats||rlHeroStats(p,id)}}
 // a surprise is a head start, not a free round: with a full bar (100) a pack caught from behind never won
 const RL_FIRST_BAR=30;
 function rlBattle(allies,waves,opt){
@@ -392,7 +441,7 @@ function rlAct(B,u,i,tid,power){
   const s=u.sk[i],ev=[],pw=power==null?1:power,lvl=u.skl[i]||1,bonus=1+.1*(lvl-1);
   const tg=rlTargets(B,u,s,tid);ev.push({k:'act',u:u.uid,s:i,t:tg.map(x=>x.uid),p:pw});
   if((s.tg==='e1'||s.tg==='eA')&&!tg.length&&B.side[1-u.side].some(x=>x.alive))ev.push({k:'lost',u:u.uid}); // every enemy is Veiled
-  if(s.cd)u.cds[i]=Math.max(1,s.cd-(lvl>=3?1:0));
+  if(s.cd)u.cds[i]=s.cd;
   const foe=s.tg==='e1'||s.tg==='eA';let critN=0;if(!B._counter)B._acting=u;
   if(foe&&s.m>0){
     for(const t of tg){if(!t.alive)continue;
@@ -456,6 +505,10 @@ function rlAct(B,u,i,tid,power){
   for(const f of s.fx){if(f[0]==='self')rlApplyFx(B,u,u,f.slice(1),pw*bonus,ev,false);if(f[0]==='team')for(const t of B.side[u.side])if(t.alive)rlApplyFx(B,u,t,f.slice(1),pw*bonus,ev,false)}
   // Discharge: Tempest Drive sets off the Static on every enemy
   if(s.discharge&&pw>=.5){for(const t of B.side[1-u.side].filter(x=>x.alive&&rlHas(x,'static'))){t.fx=t.fx.filter(x=>x.k!=='static');ev.push({k:'zap',u:t.uid});rlDamage(B,t,rlEff(u,'atk')*s.discharge*pw*(.95+Math.random()*.1),ev,{crit:true})}}
+  // the add-on of this champion's stage (RL_ADDON)
+  if(s.add)for(const f of s.add.fx){if(f[0]==='self'){if(u.alive)rlApplyFx(B,u,u,f.slice(1),pw*bonus,ev,false)}
+    else if(f[0]==='team'){for(const t of B.side[u.side])if(t.alive)rlApplyFx(B,u,t,f.slice(1),pw*bonus,ev,false)}
+    else for(const t of tg)if(t.alive)rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
   // Tempo: Rio's beats build up with each skill; Rhythm Burst spends them
   if(s.crescendo&&u.tempo){u.tempo=0;ev.push({k:'tempo',u:u.uid,v:0})}else if(s.tempo){const b=u.tempo||0;u.tempo=Math.min(3,b+s.tempo);if(u.tempo!==b)ev.push({k:'tempo',u:u.uid,v:u.tempo})}
   // Dusk Dash: landing the final blow lets her move again right away
@@ -499,7 +552,8 @@ const rlAdj=id=>RL_EDGES.filter(e=>e[0]===id||e[1]===id).map(e=>e[0]===id?e[1]:e
 const rlRegOpen=(p,r)=>RL_REG[r].req.every(b=>p.clr[b])||RL_NODES.some(n=>n.reg===r&&p.vis[n.id]);
 function rlNodeOpen(p,id){return rlRegOpen(p,id[0])}
 function rlVisit(p,id){p.pos=id;p.vis[id]=1;p.seen[id]=1;rlAdj(id).forEach(a=>{p.seen[a]=1});rlQ(p,'visit',{node:id})}
-const rlStageXp=lv=>Math.round(25+lv*lv*2.2+lv*10);
+// fights and quests bring a team to about level 41 by the end of the story, Experience Tomes do the rest
+const rlStageXp=lv=>Math.round(100+lv*lv*.17);
 
 /* ---------- quests ---------- */
 function rlDailies(p){const d=rlDay();if(!p.daily||p.daily.day!==d){const r=rlSeed(d+(p.pulls||0)),pool=RL_DAILY.slice().sort(()=>r()-.5);p.daily={day:d,list:pool.slice(0,3).map(q=>({id:q.id,p:0,c:0}))}}return p.daily}
@@ -515,7 +569,7 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
   if(rw.gems){p.gems+=rw.gems;got.push({k:'gems',v:rw.gems})}
   if(rw.gold){p.gold+=rw.gold;got.push({k:'gold',v:rw.gold})}
   if(rw.tomes){p.tomes+=rw.tomes;got.push({k:'tomes',v:rw.tomes})}
-  if(rw.essence){p.ess.any+=rw.essence[1];got.push({k:'ess',el:'any',v:rw.essence[1]})}
+  for(let r=1;r<=5;r++)if(rw['sk'+r]){rlSktGive(p,r,rw['sk'+r]);got.push({k:'sk'+r,v:rw['sk'+r]})}
   if(rw.energy){p.energy+=rw.energy;got.push({k:'energy',v:rw.energy})}
   if(rw.xp){p.team.forEach(id=>rlGiveXp(p,id,rw.xp));got.push({k:'XP',v:rw.xp})}
   if(rw.find)got.push({k:'gear',g:rlFindPiece(p,rw.find[0],{slot:rw.find[1],r:'rare'})});
@@ -536,17 +590,17 @@ function rlFinish(p,ctx,won,team){
   if(!won){res.pays=rlLossPays(p,ctx);if(res.pays===1){const xp=Math.max(1,Math.round(rlStageXp(ctx.lv)*(ctx.xpx||1)*RL_LOSS.part));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)})}return res}
   const n=ctx.node&&RL_N[ctx.node],lv=ctx.lv;
   const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
-  const gold=Math.round(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1);p.gold+=gold;res.items.push({k:'gold',v:gold});
+  const gold=rlGoldAt(ctx.node||ctx.reg||ctx.camp||ctx.maze,(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1));p.gold+=gold;res.items.push({k:'gold',v:gold});
   let first=false;
   if(ctx.node){first=!p.clr[ctx.node];p.clr[ctx.node]=(p.clr[ctx.node]||0)+1;
     if(first&&ctx.kind!=='dungeon'){const gm=ctx.kind==='boss'?100:ctx.kind==='elite'?50:Math.max(10,Math.round(lv*2.5));p.gems+=gm;res.items.push({k:'gems',v:gm})}}
-  if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];const e=6+ctx.tier*6;p.ess.any+=e;res.items.push({k:'ess',el:'any',v:e});const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
+  if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];{const r=rlSktRoll(ctx.node[0]);rlSktGive(p,r,1);res.items.push({k:'sk'+r,v:1})}const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
   else{const reg=n?n.reg:ctx.reg||(ctx.camp||ctx.maze||'g')[0],boss=ctx.kind==='boss',elite=ctx.kind==='elite';
     // the region's starter set: always from a boss and from the first win at a place
     if(first||boss||Math.random()<(elite?.75:.32)){const g=rlFindPiece(p,reg,{mons:boss?null:ctx.mons,r:boss||Math.random()<(elite?.6:.3)?'rare':'common'});if(g)res.items.push({k:'gear',g})}
     // a boss's own material, which raises crafted gear to epic and legendary: 3 on the first win, then 1, or 2 when nobody was knocked out
     if(n&&ctx.kind==='boss'){const v=first?3:ctx.clean?2:1;rlGather(p,'core_'+n.reg,v);res.items.push({k:'mat',m:'core_'+n.reg,v})}
-    if(Math.random()<.2){const e='any';p.ess[e]+=2+Math.floor(lv/5);res.items.push({k:'ess',el:e,v:2+Math.floor(lv/5)})}}
+    if(n&&boss)res.items.push(...rlReward(p,first?rlSktRw(n.id):{['sk'+rlSktRoll(n.reg)]:1}))}
   res.items.push(...rlParts(p,ctx.mons));
   if(ctx.node)rlQ(p,'win',{node:ctx.node});rlQ(p,'winAny',{});
   (ctx.kills||[]).forEach(k=>{p.kills[k]=(p.kills[k]||0)+1;rlQ(p,'kill',{el:k});rlQ(p,'killAny',{})});
@@ -565,7 +619,7 @@ function rlArenaMeets(s,id){const o=S(id);if(!o)return!!(state.arena[id].n&&stat
 const rlArenaFar=(s,id)=>S(id)?S(id).classId!==s.classId:true;
 function rlArenaSign(s){const a=rlArena(s.id),isle=rlHmIsle(s.classId);if((a.def||a.live)&&(a.isle!==isle||a.n!==s.name)){a.isle=isle;a.n=s.name;save()}}
 function rlSnapshot(p,ids){return{t:Date.now(),sq:1,u:ids.filter(id=>p.heroes[id]).map(id=>{const h=p.heroes[id],s=rlHeroStats(p,id);delete s.sets;delete s.cnt;return{id,lv:h.lv,st:h.st,sk:h.sk.slice(),s}})}}
-function rlBots(){const r=rlSeed('bots'+rlWeek()),ids=RL_HEROES.map(h=>h.id);return[[850,'Archive Cadet',3],[1000,'Page Warden',8],[1150,'Ink Knight',16],[1350,'Grand Scribe',26],[1600,'Keeper of Tomes',38]].map(([rt,n,lv],i)=>{const left=ids.slice(),team=[0,1,2,3].map(()=>left.splice(Math.floor(r()*left.length),1)[0]);return{bot:1,id:'bot'+i,name:n,r:rt,def:{u:team.map(id=>{const s=rlBaseStats(id,lv,RL_H[id].r);const k=1+lv/90;return{id,lv,st:RL_H[id].r,sk:[2,2,2],s:{...s,hp:Math.round(s.hp*k),atk:rlR1(s.atk*k),def:rlR1(s.def*k)}}})}}})}
+function rlBots(){const r=rlSeed('bots'+rlWeek()),ids=RL_HEROES.map(h=>h.id);return[[850,'Archive Cadet',3],[1000,'Page Warden',8],[1150,'Ink Knight',16],[1350,'Grand Scribe',26],[1600,'Keeper of Tomes',38]].map(([rt,n,lv],i)=>{const left=ids.slice(),team=[0,1,2,3].map(()=>left.splice(Math.floor(r()*left.length),1)[0]);return{bot:1,id:'bot'+i,name:n,r:rt,def:{u:team.map(id=>{const st=lv>=26?3:lv>=8?2:1,s=rlBaseStats(id,lv,st);const k=1+lv/90;return{id,lv,st,sk:[2,2,2],s:{...s,hp:Math.round(s.hp*k),atk:rlR1(s.atk*k),def:rlR1(s.def*k)}}})}}})}
 const rlExpect=(a,b)=>1/(1+Math.pow(10,(b-a)/400));
 function rlArenaResult(sid,opp,won){
   const me=rlArena(sid),K=32,ea=rlExpect(me.r,opp.r),dA=Math.round(K*((won?1:0)-ea));

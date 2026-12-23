@@ -6,7 +6,10 @@
 const RLU={map:null};
 function rlUI(){if(!ui.rl)ui.rl={v:'world',hero:null,hf:'all',gsel:null,gf:{s:-1,set:'',r:''},node:null,tier:0,pan:null,sum:null,b:null,modal:null,tsel:'team'};return ui.rl}
 const rlNum=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':String(Math.round(n));
-const RL_ICON={gems:'<i class="rl-gem"></i>',gold:'<i class="rl-gold"></i>',energy:'<i class="rl-en"></i>',tomes:'<i class="rl-tome"></i>'};
+const RL_ICON={gems:'<i class="rl-gem"></i>',gold:'<i class="rl-gold"></i>',energy:'<i class="rl-en"></i>',tomes:'<i class="rl-tome"></i>',...Object.fromEntries([1,2,3,4,5].map(r=>['sk'+r,`<i class="rl-tome k${r}"></i>`]))};
+// 'sk3' -> 3, anything else -> 0, and what a reward is called
+const rlSktK=k=>/^sk[1-5]$/.test(k)?+k[2]:0;
+const rlGotName=(k,n)=>rlSktK(k)?`${RL_SKTN[rlSktK(k)]} Skill Tome${n>1?'s':''}`:k==='tomes'?`Experience Tome${n>1?'s':''}`:k==='XP'?'XP for each champion':k;
 
 /* ---------- skill text ---------- */
 // Rarity by base stars: 1 common (white), 2 uncommon (green), 3 rare (blue), 4 epic (purple), 5 legendary (orange)
@@ -16,54 +19,57 @@ const RL_RARBG={1:['#a9adb8','#6b6f7b','#2b2d35'],2:['#8fe08a','#2f8a3c','#0f3a1
 // monsters keep their element's colours
 function rlBackdrop(h){const C=RL_HEROES.includes(h)&&RL_RARBG[h.r];return C?{l:C[0],c:C[1],d:C[2]}:RL_EL[h.el]}
 function rlRarTag(r){const R=RL_RAR[r]||RL_RAR[3];return`<span class="rl-rar" style="color:${R[1]};border-color:${R[1]}">${R[0]}</span>`}
+// short on purpose: the amount first, then each effect as "chance, name, turns". The effect's icon explains the rest
+const RL_FXV={soak:'Soak',blind:'Blind',daze:'Daze',seed:'Seed',snare:'Snare',freeze:'Freeze',taunt:'Taunt'};
 function rlSkillText(h,s,lvl,st){
-  if(!st){const p=typeof P_==='function'?P_():null;st=p&&p.heroes&&p.heroes[h.id]?rlHeroStats(p,h.id):rlBaseStats(h.id,1,h.r)}
-  if(s.pas)return({counter:`Passive: sometimes strikes back when hit (${s.v}% chance).`,lifesteal:`Passive: heals itself with ${s.v}% of the damage it deals.`,firstStrike:'Passive: gets a head start every battle.'}[s.pas]||'Passive.');
-  const who={e1:'one enemy',eA:'all enemies',a1:'one ally',aA:'all allies',self:'itself'}[s.tg]||'one enemy',who2=s.bounce?`random enemies (${s.bounce} ricochets)`:null,bonus=1+.1*((lvl||1)-1);
-  const parts=[];const turns=t=>`${t} turn${t>1?'s':''}`;
-  if(s.m>0){const base=s.sc==='def'?st.def:s.sc==='hp'?st.hp*2:st.atk,v=base*s.m*bonus,lo=Math.max(1,Math.round(v*.95)),hi=Math.max(lo,Math.round(v*1.05));
-    parts.push(`Deals ${lo}–${hi} damage to ${who2||who}${s.h>1?`, ${s.h} times`:''}`)}
-  if(s.ign)parts.push('Pierces armor');if(s.vsBurn)parts.push('Extra damage to burning enemies');if(s.vsSnare)parts.push(`Deals ${Math.round(s.vsSnare*100)}% more damage to Snared enemies`);if(s.opener)parts.push(`Deals ${Math.round(s.opener*100)}% more damage to an enemy at full HP`);if(s.vsBreak)parts.push(`Deals ${Math.round(s.vsBreak*100)}% more damage to enemies with DEF Break`);if(s.vsPoison)parts.push(`Deals ${Math.round(s.vsPoison*100)}% more damage per Poison stack on the target`);if(s.pburst)parts.push('Every Poison stack on each enemy bursts at once for instant damage');if(s.rift)parts.push(`Detonates every Sigil: +${Math.round(s.rift*100)}% damage per Sigil on the target`);if(s.vsStatic)parts.push(`Deals ${Math.round(s.vsStatic*100)}% more damage to enemies with Static`);if(s.discharge)parts.push('Then discharges Static on every enemy for heavy lightning damage');if(s.vsSoak)parts.push(`Deals ${Math.round(s.vsSoak*100)}% more damage to Soaked enemies`);if(s.undertow)parts.push(s.tg==='e1'?'Undertow: drags its turn back (much further if Soaked)':'Undertow: drags every enemy\'s turn back (much further for Soaked enemies)');if(s.waxBurn)parts.push('Slowed (waxed) enemies catch a second Burn');if(s.critMark)parts.push('Always a critical hit on Marked enemies');if(s.tempo)parts.push('Adds 1 Tempo (max 3). Each Tempo makes Rio\'s attacks deal 10% more');if(s.crescendo)parts.push(`Crescendo: spends all Tempo for +${Math.round(s.crescendo*100)}% damage per beat`);if(s.vsChill)parts.push(`Deals ${Math.round(s.vsChill*100)}% more damage for each Chill on the target`);if(s.vsDaze)parts.push(`Deals ${Math.round(s.vsDaze*100)}% more damage to Dazed enemies`);if(s.ring)parts.push('Stuns every enemy that was already Dazed');if(s.exec)parts.push(`Deals ${Math.round(s.exec*100)}% more damage to enemies under half HP`);if(s.again)parts.push('If it defeats the target, she acts again right away');if(s.splash)parts.push(`Aftershock: ${Math.round(s.splash*100)}% of the damage also hits every other enemy`);if(s.det)parts.push('Sets off all of the target\'s Burns at once');
-  s.fx.forEach(f=>{let tgt=who,k=f[0],a=f;if(k==='self'||k==='team'){tgt=k==='self'?'itself':'all allies';a=f.slice(1);k=a[0]}
-    const F=RL_FX[k];
-    if(k==='heal')parts.push(`Heals ${tgt} for ${Math.round(st.hp*a[1]/100*bonus)} HP`);
-    else if(k==='healT')parts.push(`Heals ${tgt} for about ${Math.round(st.hp*a[1]/100*bonus)} HP`);
-    else if(k==='cleanse')parts.push(`Removes debuffs from ${tgt}`);
-    else if(k==='strip')parts.push(a[1]===1?(s.tg==='e1'?'Yanks away 1 of its buffs':'Washes away 1 buff from each enemy'):'Removes enemy buffs');
-    else if(k==='atb')parts.push(`${tgt==='itself'?'Acts':'Allies act'} sooner`);
-    else if(k==='atbDown')parts.push(`Delays enemy turns (${a[2]}% chance)`);
+  if(!st){const p=typeof P_==='function'?P_():null;st=p&&p.heroes&&p.heroes[h.id]?rlHeroStats(p,h.id):rlBaseStats(h.id,1,1)}
+  if(s.pas)return({counter:`${s.v}% chance to strike back when hit.`,lifesteal:`Heals ${s.v}% of the damage dealt.`,firstStrike:'Starts every battle sooner.'}[s.pas]||'');
+  const bonus=1+.1*((lvl||1)-1),all=s.tg==='eA',it=all?'enemies':'the target',parts=[],pc=v=>Math.round(v*100),hp=v=>Math.round(st.hp*v/100*bonus),turns=t=>`${t} turn${t>1?'s':''}`;
+  if(s.m>0){const v=Math.max(1,Math.round((s.sc==='def'?st.def:s.sc==='hp'?st.hp*2:st.atk)*s.m*bonus)),n=s.bounce||s.h;
+    parts.push(`${n>1?n+' × ':''}${v} damage${s.bounce?' to random enemies':all?' to all enemies':''}`)}
+  if(s.ign)parts.push('Ignores armor');
+  for(const[k,t]of[['opener','at full HP'],['exec','below half HP'],['vsSnare','if Snared'],['vsBreak','with DEF Break'],['vsStatic','with Static'],['vsSoak','if Soaked'],['vsDaze','if Dazed'],['vsPoison','per Poison'],['vsChill','per Chill']])if(s[k])parts.push(`+${pc(s[k])}% ${t}`);
+  if(s.vsBurn)parts.push('More if burning');
+  if(s.critMark)parts.push('Always crits Marked enemies');
+  if(s.splash)parts.push(`${pc(s.splash)}% splash to the others`);
+  if(s.det)parts.push('Sets off all Burns');if(s.pburst)parts.push('Sets off all Poison');if(s.discharge)parts.push('Sets off all Static');if(s.rift)parts.push(`Sets off Sigils, +${pc(s.rift)}% each`);
+  if(s.undertow)parts.push(`Delays ${it}, more if Soaked`);
+  if(s.waxBurn)parts.push('Second Burn if Slowed');
+  if(s.tempo)parts.push('+1 Tempo (max 3, +10% each)');if(s.crescendo)parts.push(`Uses all Tempo, +${pc(s.crescendo)}% each`);
+  if(s.ring)parts.push('Stuns Dazed enemies');
+  if(s.again)parts.push('Acts again after a defeat');
+  const burns=s.fx.filter(f=>f[0]==='burn');
+  s.fx.forEach(f=>{const own=f[0]==='self',team=f[0]==='team'||!own&&s.tg==='aA',a=own||f[0]==='team'?f.slice(1):f,k=a[0],F=RL_FX[k],who=own||s.tg==='self'?h.n:team?'the team':s.tg==='a1'?'an ally':it,Who=who==='the team'?'Team':who==='an ally'?'Ally':who,ch=a[2]<100?a[2]+'% ':'';
+    if(k==='heal'||k==='healT')parts.push(`Heals ${who} for ${hp(a[1])} HP`);
+    else if(k==='cleanse')parts.push('Removes debuffs');
+    else if(k==='strip')parts.push(a[1]===1?'Removes 1 buff':'Removes buffs');
+    else if(k==='atb')parts.push(team?'Team acts sooner':'Next turn comes sooner');
+    else if(k==='atbDown')parts.push(a[2]<100?`${a[2]}% to delay ${it}`:`Delays ${it}`);
     else if(k==='revive')parts.push('Revives fallen allies');
-    else if(k==='rez')parts.push(`Raises the chosen fallen ally with ${a[1]}% HP (a living ally is healed instead)`);
-    else if(k==='shield')parts.push(`Shields ${tgt} for ${Math.round(st.hp*a[1]/100*bonus)} HP (${turns(a[2])})`);
-    else if(k==='poison')parts.push(`Poisons ${tgt}: ${a[3]||1} stack${(a[3]||1)>1?'s':''} (${a[2]}% chance, ${turns(a[1])}). Each stack deals 4% max HP per turn, up to 5`);
-    else if(k==='sigil')parts.push(`Brands ${tgt} with a Sigil (${a[2]}% chance, stacks up to 3)`);
-    else if(k==='cdDown')parts.push(`Your team's skill cooldowns tick down by ${a[1]}`);
-    else if(k==='static')parts.push(`Charges ${tgt} with Static (${a[2]}% chance, ${turns(a[1])})`);
-    else if(k==='soak')parts.push(`Soaks ${tgt} (${a[2]}% chance, ${turns(a[1])})`);
-    else if(k==='blind')parts.push(`Blinds ${tgt} (${a[2]}% chance, ${turns(a[1])}): their attacks may miss`);
-    else if(k==='drowsy')parts.push(`Makes ${tgt} Drowsy (${a[2]}% chance, ${turns(a[1])}): 35% chance each turn to doze off and lose it`);
-    else if(k==='chill')parts.push(`Adds 1 Chill (${a[2]}% chance). At 3 Chill the enemy freezes and skips a turn`);
-    else if(k==='burn'&&s.fx.filter(x=>x[0]==='burn').length>1){if(s.fx.find(x=>x[0]==='burn')===f)parts.push(`Ignites ${tgt}: up to ${s.fx.filter(x=>x[0]==='burn').length} Burn stacks (${s.fx.filter(x=>x[0]==='burn').map(x=>x[2]+'%').join(' and ')} chance, ${turns(a[1])}). Each stack burns for 6% max HP per turn`)}
-    else if(k==='snare')parts.push(`Noose ${tgt} (${a[2]}% chance, ${turns(a[1])}): they can't gain buffs, and take 7% max HP each time they act`);
-    else if(k==='immune')parts.push(`Wards ${tgt} (${turns(a[1])}): no debuffs can be applied to them`);
-    else if(k==='freeze')parts.push(`Freezes ${tgt} solid (${a[2]}% chance, ${turns(a[1])}): they skip their turns until they thaw`);
-    else if(k==='taunt')parts.push(`Taunts ${tgt} (${a[2]}% chance, ${turns(a[1])}): their single-target attacks must hit ${h.n}`);
-    else if(k==='veil')parts.push(`Then slips into the Veil (${turns(a[1])}): enemies can't target or hit ${tgt==='itself'?'him':tgt}`);
-    else if(k==='rime')parts.push(`Rune Ward on ${tgt} (${turns(a[1])}): enemies that strike them get Chilled`);
-    else if(k==='daze')parts.push(`Dazes ${tgt} (${a[2]}% chance, ${turns(a[1])})`);
-    else if(k==='seed')parts.push(`Plants a seed (${a[2]}% chance, ${turns(a[1])}): drains 5% HP each turn to heal your most hurt ally`);
-    else if(k==='regen')parts.push(`Regrowth for ${tgt}: heals 12% HP each turn (${turns(a[1])})`);
-    else if(k==='bulwark')parts.push(`Raises a stone wall: ${tgt} take 25% less damage from hits (${turns(a[1])})`);
-    else if(k==='guard')parts.push(`${h.n} takes 30% of the damage aimed at ${tgt} (${turns(a[1])})`);
-    else if(k==='ward')parts.push(`Wards ${tgt} for ${turns(a[1])}: enemies that strike a warded ally may catch fire`);
-    else if(F&&F.buff)parts.push(`${F.n} for ${tgt} (${turns(a[1])})`);
-    else if(F)parts.push(`${k==='stun'?'Stun':F.n} (${a[2]}% chance, ${turns(a[1])})`)});
+    else if(k==='rez')parts.push(`Revives an ally with ${a[1]}% HP, or heals one`);
+    else if(k==='cdDown')parts.push(`Team cooldowns -${a[1]}`);
+    else if(k==='shield')parts.push(`Shields ${who} for ${hp(a[1])} HP, ${turns(a[2])}`);
+    else if(k==='regen')parts.push(`${Who} heals 12% HP each turn, ${turns(a[1])}`);
+    else if(k==='bulwark')parts.push(`${Who} takes 25% less damage, ${turns(a[1])}`);
+    else if(k==='guard')parts.push(`${h.n} takes 30% of the team's damage, ${turns(a[1])}`);
+    else if(k==='ward')parts.push(`Attackers may catch fire, ${turns(a[1])}`);
+    else if(k==='rime')parts.push(`Attackers get Chill, ${turns(a[1])}`);
+    else if(k==='immune')parts.push(`Blocks debuffs, ${turns(a[1])}`);
+    else if(k==='veil')parts.push(`${Who} can't be targeted, ${turns(a[1])}`);
+    else if(k==='burn'&&burns.length>1){if(burns[0]===f)parts.push(`${burns.map(x=>x[2]+'%').join(' + ')} Burn, ${turns(a[1])}`)}
+    else if(k==='poison')parts.push(`${ch}Poison${a[3]>1?' ×'+a[3]:''}, ${turns(a[1])}`);
+    else if(k==='sigil')parts.push(`${ch}Sigil`);
+    else if(k==='chill')parts.push(`${ch}Chill, 3 freeze`);
+    else if(k==='seed')parts.push(`${ch}Seed, ${turns(a[1])}: drains HP for your team`);
+    else if(F&&F.buff)parts.push(`${Who==='Team'?'Team ':''}${F.n}, ${turns(a[1])}`);
+    else if(F)parts.push(`${ch}${RL_FXV[k]||F.n}, ${turns(a[1])}`)});
+  if(s.add)parts.push(s.add.s);
   return parts.join('. ')+'.';
 }
-function rlAmbushText(h){return h.ambush?`Passive, Shadowstrike: every hit ${h.n} lands while Veiled is a critical hit.`:''}
-function rlPlatingText(h){return h.plating?`Passive, Scale Plating: ${h.n} takes ${Math.round(h.plating*100)}% less damage from hits while above half HP.`:''}
-function rlRebirthText(h){return h.rebirth?`Passive, Rebirth: the first time ${h.n} falls in a battle, she rises again with ${Math.round(h.rebirth*100)}% HP.`:''}
-function rlLeadText(h){if(!h.ld)return'';return`Leader: +${h.ld.v}% ${RL_STAT[h.ld.s].n} for the team`}
+function rlAmbushText(h){return h.ambush?'Always crits while Veiled.':''}
+function rlPlatingText(h){return h.plating?`Takes ${Math.round(h.plating*100)}% less damage above half HP.`:''}
+function rlRebirthText(h){return h.rebirth?`Comes back once a battle with ${Math.round(h.rebirth*100)}% HP.`:''}
+function rlLeadText(h){if(!h.ld)return'';return`+${h.ld.v}% ${RL_STAT[h.ld.s].n} for the team`}
 
 /* ---------- entry ---------- */
 function sRealm(s){
@@ -140,7 +146,7 @@ function rlNodePanel(s,p,n){
   else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">Empty.</p>`:`<button class="btn pri" data-a="rlChest" data-v="${n.id}">Open${rlKeyF()}</button>`;
   else if(n.t==='shrine'){const b=n.buff,up=`+${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n}`;body=`<p><b>${up}</b> for all your champions, for good.</p>${p.shr[n.id]?'<p class="good">✓ Active</p>':`<button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
-    body=`<div class="rl-tiers">${RL_DUNGEON_TIERS.map((t,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${t.n} · Lv ${t.lv}</button>`}).join('')}</div><p class="muted">Drops essence and ${D.sets.map(k=>RL_SETS[k].n).join(', ')} gear.</p>
+    body=`<div class="rl-tiers">${RL_DUNGEON_TIERS.map((t,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${t.n} · Lv ${t.lv}</button>`}).join('')}</div><p class="muted">Drops a Skill Tome and ${D.sets.map(k=>RL_SETS[k].n).join(', ')} gear.</p>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter · ${RL_ICON.energy}${cost}</button>`}
   return`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${{town:'Village',battle:'Battle',elite:'Elite battle',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'}[n.t]}${n.lv?' · Level '+n.lv:''}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3>${body}</div>`;
 }
@@ -238,7 +244,7 @@ function rl3dSync(){
 
 /* ---------- heroes ---------- */
 function rlHeroCard(p,id,o){const h=RL_H[id],m=p.heroes[id];const inTeam=p.team.indexOf(id);
-  return`<button class="rl-hcard r${h.r}${m?'':' unowned'}${o&&o.sel?' sel':''}${inTeam>=0&&m?' onteam':''}" data-a="${o&&o.act||'rlHero'}" data-v="${id}" ${m?'':'disabled'}${m&&!o?` data-drag="hero" data-id="${id}"`:''}><div class="rl-pframe r${h.r}">${m?rlHeroSVG(id,{motes:false}):`<div class="rl-sil">${rlHeroSVG(id,{motes:false})}</div>`}</div>${inTeam>=0&&m?`<span class="rl-tslot">${inTeam===0?'Leader':'Team'}</span>`:''}<div class="rl-hc-name">${rlElChip(h.el)}<b>${m?esc(crName(id,m.lv)):'???'}</b></div><div class="rl-hc-sub">${m?`${rlStars(m.st)}<span class="num">Lv ${m.lv}</span>`:`${rlStars(h.r,'dim')}`}</div></button>`}
+  return`<button class="rl-hcard r${h.r}${m?'':' unowned'}${o&&o.sel?' sel':''}${inTeam>=0&&m?' onteam':''}" data-a="${o&&o.act||'rlHero'}" data-v="${id}" ${m?'':'disabled'}${m&&!o?` data-drag="hero" data-id="${id}"`:''}><div class="rl-pframe r${h.r}">${m?rlHeroSVG(id,{motes:false}):`<div class="rl-sil">${rlHeroSVG(id,{motes:false})}</div>`}</div>${inTeam>=0&&m?`<span class="rl-tslot">${inTeam===0?'Leader':'Team'}</span>`:''}<div class="rl-hc-name">${rlElChip(h.el)}<b>${m?esc(crName(id,m.st)):'???'}</b></div><div class="rl-hc-sub">${m?`${rlStars(h.r)}<span class="num">Lv ${m.lv}</span>`:`${rlStars(h.r,'dim')}`}</div></button>`}
 function rlHeroes(s,p){
   const R=rlUI(),owned=Object.keys(p.heroes);
   if(R.hero&&p.heroes[R.hero])return rlHeroDetail(s,p,R.hero);
@@ -299,7 +305,7 @@ function rlSetBonus(k,n){const S=RL_SETS[k];return`<div class="rl-setb" style="-
 // one square gear tile: the piece in its set's colour on its rarity, or a faded outline with a plus
 function rlGearTile(g,i){return g?`<span class="rl-gtile ${g.r}" style="--sc:${RL_SETS[g.set].c}"><i class="rl-gst">${'★'.repeat(RL_GRAR.indexOf(g.r)+1)}</i>${rlGearIcon(g.s,g.set)}<i class="rl-glv">+${g.lv}</i></span>`:`<span class="rl-gtile none">${rlGearIcon(i)}<i class="rl-gplus">+</i></span>`}
 function rlHeroDetail(s,p,id){
-  const h=RL_H[id],m=p.heroes[id],st=rlHeroStats(p,id),base=rlBaseStats(id,m.lv,m.st),need=rlXpNeed(m.lv),mx=rlMaxLv(m.st),pc=rlPromoCost(m.st),inTeam=p.team.includes(id);
+  const h=RL_H[id],m=p.heroes[id],st=rlHeroStats(p,id),base=rlBaseStats(id,m.lv,m.st),need=rlXpNeed(m.lv),mx=rlMaxLv(id),inTeam=p.team.includes(id);
   // a dot marks an empty place that a spare piece would fit
   const spare=i=>!m.g[i]&&p.gear.some(g=>RL_SLOTS[i].fit.includes(g.s)&&!rlOwner(p,g.i));
   const place=i=>{const g=p.gear.find(x=>x.i===m.g[i]),nm=RL_SLOTS[i].at||RL_SLOTS[i].n,tip=g?`${nm}: ${rlGearName(g)} +${g.lv}, ${RL_STAT[g.m].n} +${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}`:`${nm}: empty${spare(i)?', you have a piece that fits':''}`;return`<button class="rl-gplace" data-a="rlGearSlot" data-v="${i}" title="${esc(tip)}" aria-label="${esc(tip)}">${rlGearTile(g,i)}${spare(i)?'<i class="rl-gdot"></i>':''}</button>`};
@@ -308,18 +314,17 @@ function rlHeroDetail(s,p,id){
   <div class="rl-hd"><div class="rl-hd-art"><div class="showcase"><div class="float"><div class="rl-pframe big r${h.r} live">${rlHeroSVG(id)}</div></div></div></div>
   <div class="panel rl-gpanel"><div class="spread"><h3>Gear</h3>${rlBestFor(p,id)?`<button class="btn sm pri" data-a="rlBest" data-v="${id}">Equip best</button>`:''}</div><div class="rl-gplaces">${RL_BATTLE.map(place).join('')}</div><div class="rl-gline"><span>Trinkets</span></div><div class="rl-gplaces">${RL_TRINKET.map(place).join('')}</div>
    <h4 class="rl-gtot">Total stats</h4><div class="rl-stats">${rlStatRows(st,base)}</div></div>
-  <div class="stack rl-hd-main"><div class="panel stack"><div class="row" style="justify-content:space-between"><div><h2 class="rl-hname">${esc(crName(id,m.lv))}</h2><p class="muted">${rlRarTag(h.r)} ${RL_ROLE[h.role]} · ${rlStars(m.st)}</p></div><div style="text-align:right"><p class="muted">Power</p><p class="big num">${rlNum(rlPower(st))}</p></div></div>
-    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${m.lv} / ${mx}</span><span class="muted num">${m.lv>=mx?'Max level':`${m.xp} / ${need} XP`}</span></div><div class="bar"><i style="width:${m.lv>=mx?100:m.xp/need*100}%"></i></div></div>${crEvoPath(id,m.lv)}
-    <div class="row"><button class="btn" data-a="rlTome" ${p.tomes&&m.lv<mx?'':'disabled'}>Use study tome (${p.tomes})</button>${m.st<6?`<button class="btn ${m.lv>=mx?'pri':''}" data-a="rlPromote" ${m.lv>=mx&&p.ess.any>=pc.ess&&p.gold>=pc.gold?'':'disabled'}>Promote to ${m.st+1}★ · ${pc.ess} essence (have ${p.ess.any||0}) + ${rlNum(pc.gold)} gold</button>`:''}<button class="btn ${inTeam?'danger':'pri'}" data-a="rlTeamToggle" data-v="${id}">${inTeam?'Remove from team':'Add to team'}</button>${inTeam&&p.team[0]!==id?`<button class="btn" data-a="rlLead" data-v="${id}">Make leader</button>`:''}</div>
-    ${m.lv>=mx&&m.st<6?`<p class="muted">Max level. Promote for level ${rlMaxLv(m.st+1)} and +10% stats.</p>`:''}</div>
+  <div class="stack rl-hd-main"><div class="panel stack"><div class="row" style="justify-content:space-between"><div><h2 class="rl-hname">${esc(crName(id,m.st))}</h2><p class="muted">${rlRarTag(h.r)} ${RL_ROLE[h.role]} · ${rlStars(h.r)}</p></div><div style="text-align:right"><p class="muted">Power</p><p class="big num">${rlNum(rlPower(st))}</p></div></div>
+    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${m.lv} / ${mx}</span><span class="muted num">${m.lv>=mx?'Max level':`${m.xp} / ${need} XP`}</span></div><div class="bar"><i style="width:${m.lv>=mx?100:m.xp/need*100}%"></i></div></div>${crEvoPath(id,m.st)}
+    <div class="row"><button class="btn" data-a="rlTome" ${p.tomes&&m.lv<mx?'':'disabled'}>${RL_ICON.tomes} Use Experience Tome (${p.tomes})</button><button class="btn ${inTeam?'danger':'pri'}" data-a="rlTeamToggle" data-v="${id}">${inTeam?'Remove from team':'Add to team'}</button>${inTeam&&p.team[0]!==id?`<button class="btn" data-a="rlLead" data-v="${id}">Make leader</button>`:''}</div></div>
    <div class="panel stack"><h3>Set bonuses</h3>${worn.length?`<div class="rl-sets">${worn.map(k=>rlSetBonus(k,st.cnt[k])).join('')}</div>`:'<p class="muted">Wear 2, 4 or 6 pieces of one set.</p>'}${st.sets.some(k=>RL_TSETS.includes(k))?`<p class="muted">Trinket sets: ${st.sets.filter(k=>RL_TSETS.includes(k)).map(k=>`<b style="color:${RL_SETS[k].c}">${RL_SETS[k].n}</b> (${RL_SETS[k].d})`).join(', ')}</p>`:''}</div>
-   <div class="panel"><h3 style="margin-bottom:8px">Skills</h3><div class="stack" style="gap:10px">${h.sk.map((k,i)=>`<div class="rl-skill${!k.pas?' ic':''}">${k.pas?'':rlSkIcon(id,m.lv,i)}<div class="row" style="justify-content:space-between"><b>${esc(k.n)}</b><span class="muted">${k.pas?'Passive':k.cd?`Cooldown ${Math.max(1,k.cd-(m.sk[i]>=3?1:0))}`:'Basic'} · Lv ${m.sk[i]}/${rlSkMax(id,i)}</span></div>${rlSkFx(k,true)}<p class="muted">${esc(rlSkillText(h,k,m.sk[i],st))}${i>0&&!k.pas?' <span class="rl-mathtag">⚡ Question</span>':''}</p></div>`).join('')}${h.plating?`<div class="rl-skill lead"><b>Scale Plating</b><p class="muted">${esc(rlPlatingText(h))}</p></div>`:''}${h.ambush?`<div class="rl-skill lead"><b>Shadowstrike</b><p class="muted">${esc(rlAmbushText(h))}</p></div>`:''}${h.rebirth?`<div class="rl-skill lead"><b>Rebirth</b><p class="muted">${esc(rlRebirthText(h))}</p></div>`:''}${h.ld?`<div class="rl-skill lead"><b>Leader skill</b><p class="muted">${esc(rlLeadText(h))}</p></div>`:''}<p class="muted">Summon again to level up a skill.</p></div></div></div></div>`;
+   <div class="panel"><div class="spread" style="margin-bottom:8px"><h3>Skills</h3>${rlSktRow(p,id)}</div><div class="stack" style="gap:10px">${rlStageSk(id,m.st).map((k,i)=>`<div class="rl-skill${!k.pas?' ic':''}">${k.pas?'':rlSkIcon(id,m.lv,i)}<div class="row" style="justify-content:space-between"><b>${esc(k.n)}</b><span class="muted">${k.pas?'Passive':k.cd?`Cooldown ${k.cd}`:'Basic'}</span></div>${k.pas?'':rlSktStars(p,id,i,rlSkFx(k,true))}<p class="muted">${esc(rlSkillText(h,{...k,add:null},m.sk[i],st))}</p>${rlAddLine(id,m.st,i)}</div>`).join('')}${h.plating?`<div class="rl-skill lead"><b>Scale Plating</b><p class="muted">${esc(rlPlatingText(h))}</p></div>`:''}${h.ambush?`<div class="rl-skill lead"><b>Shadowstrike</b><p class="muted">${esc(rlAmbushText(h))}</p></div>`:''}${h.rebirth?`<div class="rl-skill lead"><b>Rebirth</b><p class="muted">${esc(rlRebirthText(h))}</p></div>`:''}${h.ld?`<div class="rl-skill lead"><b>Leader skill</b><p class="muted">${esc(rlLeadText(h))}</p></div>`:''}</div></div></div></div>`;
 }
 
 /* ---------- summon ---------- */
 function rlSummonView(s,p){
   const c=rlCfg(),R=rlUI(),feat=RL_H[rlFeatured()],tot=(+c.rates[3])+(+c.rates[4])+(+c.rates[5])||100,cost10=c.summonCost*9;
-  const res=R.sum?`<div class="rl-sumres">${R.sum.map((o,i)=>{const h=RL_H[o.id];return`<button class="rl-reveal r${h.r}" data-a="rlHero" data-v="${o.id}" style="animation-delay:${i*.12}s"><div class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</div><b>${esc(h.n)}</b>${rlStars(h.r)}<span class="${o.note==='new'?'good':'muted'}">${o.note==='new'?'New champion!':o.note==='skill'?'Skill level up':'+ essence'}</span></button>`}).join('')}</div><div class="row" style="justify-content:center"><button class="btn" data-a="rlSumClear">Done</button></div>`:'';
+  const res=R.sum?`<div class="rl-sumres">${R.sum.map((o,i)=>{const h=RL_H[o.id];return`<button class="rl-reveal r${h.r}" data-a="rlHero" data-v="${o.id}" style="animation-delay:${i*.12}s"><div class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</div><b>${esc(h.n)}</b>${rlStars(h.r)}<span class="${o.note==='tome'?'muted':'good'}">${o.note==='new'?'New champion!':o.note==='stage'?'Stage '+o.st+'!':RL_ICON['sk'+Math.min(5,h.r)]+' Skill Tome'}</span></button>`}).join('')}</div><div class="row" style="justify-content:center"><button class="btn" data-a="rlSumClear">Done</button></div>`:'';
   return`<div class="rl-sum"><div class="rl-portal"><div class="rl-ring a"></div><div class="rl-ring b"></div><div class="rl-ring c"></div><div class="rl-core"></div></div>
   <div class="stack"><div class="panel stack"><p class="rl-kicker">Featured this week</p><div class="row" style="gap:16px;flex-wrap:nowrap"><div class="rl-pframe r5 live" style="width:120px;flex:none">${rlHeroSVG(feat.id)}</div><div><h3>${esc(feat.n)}</h3><p class="muted">${RL_ROLE[feat.role]} ${rlStars(feat.r)}</p><p class="muted">${esc(rlLeadText(feat))}</p></div></div></div>
    <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Summon</h3><span class="rl-pill">${RL_ICON.gems}<b class="num">${p.gems}</b></span></div>
@@ -378,7 +383,7 @@ function rlArenaView(s,p){
 }
 
 /* ---------- quests ---------- */
-function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:k==='essence'?`${v[1]}${RL_EL[v[0]]?' '+RL_EL[v[0]].n:''} essence`:k==='gear'?`${v} gear`:k==='find'?esc(rlPieceName(rlFindSet(v[0]),v[1])):k==='core'?`${v[1]} ${esc(RL_MAT['core_'+v[0]].n)}`:'').join(sep||' ')}
+function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:rlSktK(k)?`<span title="${rlGotName(k,v)}">${RL_ICON[k]}${v}</span>`:k==='gear'?`${v} gear`:k==='find'?esc(rlPieceName(rlFindSet(v[0]),v[1])):k==='core'?`${v[1]} ${esc(RL_MAT['core_'+v[0]].n)}`:'').join(sep||' ')}
 function rlQuestView(s,p){
   const dl=rlDailies(p),act=RL_QUESTS.filter(q=>p.q[q.id]),locked=RL_QUESTS.filter(q=>!p.q[q.id]);
   const row=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwText(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:`<b class="num">${v}/${n}</b>`}</div>`};
@@ -469,10 +474,10 @@ function rlbEnd(){
   try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';
 }
-function rlbResult(b){const r=b.res,help=!r.won&&typeof rlLossHTML==='function'?rlLossHTML(P_(),b):'',craft=help&&b.piece&&!b.tips.length;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;
+function rlbResult(b){const r=b.res,help=!r.won&&typeof rlLossHTML==='function'?rlLossHTML(P_(),b):'',craft=help&&b.piece&&!b.tips.length;const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`;
   return`<div class="rlb-res"><h2 class="${r.won?'good':'bad'}">${r.won?'Victory':'Defeat'}</h2>${r.arenaD!=null?`<p class="big num ${r.arenaD>=0?'good':'bad'}">${r.arenaD>=0?'+':''}${r.arenaD}</p><p class="muted">Rating now ${r.rating}</p>`:''}
    ${b.ctx.friend?`<p class="muted">A friendly battle with ${esc(b.ctx.friend)}. Nothing is won or lost.</p>`:r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>${help}`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}${help?'':'Upgrade gear, level up your champions, and try again.'}</p>${help}`}
-   ${Object.keys(r.xp).length?`<div class="row" style="justify-content:center">${Object.keys(r.xp).map(id=>`<span class="pill">${esc(crName(id,(P_()&&P_().heroes[id]||{}).lv))} +${r.xp[id]} XP${r.ups[id]?` <b class="good">Level up!</b>`:''}</span>`).join('')}</div>`:''}${crEvoBlock(r)}
+   ${Object.keys(r.xp).length?`<div class="row" style="justify-content:center">${Object.keys(r.xp).map(id=>`<span class="pill">${esc(crName(id,(P_()&&P_().heroes[id]||{}).st))} +${r.xp[id]} XP${r.ups[id]?` <b class="good">Level up!</b>`:''}</span>`).join('')}</div>`:''}
    <div class="row" style="justify-content:center">${craft?`<button class="btn pri" data-a="rlLossMake">${rlCanCraft(P_(),b.piece.r,b.piece.s)?'Go to workbench':'Make it'}</button>`:''}<button class="btn${craft?'':' pri'}" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
 
 /* ---------- actions ---------- */
@@ -494,15 +499,14 @@ const REALM_ACTIONS={
   rlTier(d){rlUI().tier=+d.v;render()},
   rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},
   rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
-  rlBuy(d){const p=P_(),c={tome:1800,energy:1500,crate:7000}[d.v];if(p.gold<c)return;p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;msg='Bought a study tome'}else if(d.v==='energy'){p.energy+=20;msg='+20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});msg=`Crate: ${g.r} ${rlGearName(g)}`}rlSave(ui.sId);rlUI().flash=msg;render()},
+  rlBuy(d){const p=P_(),c={tome:2500,energy:1500,crate:7000}[d.v];if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return;p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1};msg='Bought an Experience Tome'}else if(d.v==='energy'){p.energy+=20;msg='+20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});msg=`Crate: ${g.r} ${rlGearName(g)}`}rlSave(ui.sId);rlUI().flash=msg;render()},
   rlHero(d){const R=rlUI();R.hero=d.v;R.v='heroes';render()},
   rlHeroBack(){rlUI().hero=null;render()},
   rlHf(d){rlUI().hf=d.v;render()},
   rlTeamToggle(d){const p=P_(),s=rlSlots(p).slice(),i=s.indexOf(d.v);if(i>=0)s[i]=null;else{const j=s.indexOf(null);if(j<0){toast('Your team is full. Remove someone first.');return}s[j]=d.v}rlSetSlots(p,s)},
   rlLead(d){const p=P_(),s=rlSlots(p).slice(),i=s.indexOf(d.v);if(i>0){s[i]=s[0];s[0]=d.v;rlSetSlots(p,s)}},
   rlSlotOut(d){const p=P_(),s=rlSlots(p).slice();s[+d.v]=null;rlSetSlots(p,s)},
-  rlTome(){const p=P_(),id=rlUI().hero;if(!p.tomes)return;p.tomes--;const{xp,ups}=rlUseTome(p,id);rlSave(ui.sId);const lv0=p.heroes[id].lv-ups;rlUI().flash=ups?(crStage(lv0)<crStage(p.heroes[id].lv)?`${crName(id,lv0)} evolved into ${crName(id,p.heroes[id].lv)}!`:`${crName(id,p.heroes[id].lv)} reached level ${p.heroes[id].lv}!`):`${crName(id,p.heroes[id].lv)} gained ${xp} XP`;render()},
-  rlPromote(){const p=P_(),id=rlUI().hero,h=p.heroes[id],c=rlPromoCost(h.st),el=RL_H[id].el;if(h.lv<rlMaxLv(h.st)||p.ess.any<c.ess||p.gold<c.gold)return;p.ess.any-=c.ess;p.gold-=c.gold;h.st++;rlSave(ui.sId);rlUI().flash=`${crName(id,h.lv)} is now ${h.st}★!`;render()},
+  rlTome(){const p=P_(),id=rlUI().hero;if(!p.tomes)return;p.tomes--;const{xp,ups}=rlUseTome(p,id);rlSave(ui.sId);const h=p.heroes[id];rlUI().flash=ups?`${crName(id,h.st)} reached level ${h.lv}!`:`${crName(id,h.st)} gained ${rlNum(xp)} XP`;render()},
   rlGearSlot(d){const R=rlUI();R.modal={t:'gear',slot:+d.v};const p=P_(),h=p.heroes[R.hero];R.gsel=h.g[+d.v]||null;render()},
   rlModalX(){rlUI().modal=null;render()},
   rlModalClose(d,el,ev){if(ev.target===el){rlUI().modal=null;render()}},
@@ -512,14 +516,14 @@ const REALM_ACTIONS={
   // saved at once, so closing the page can't undo a failure
   rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(['max','gold','stone'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
   rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
-  rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render()},
+  rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render();rlRise(out)},
   rlSumClear(){rlUI().sum=null;render()},
   rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
     const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;
-    const foes=opp.def.u.map(u=>{let st=u.s;if(!opp.def.sq&&!opp.bot)st={...st,hp:Math.round(st.hp/RL_SQ),atk:rlR1(st.atk/RL_SQ),def:rlR1(st.def/RL_SQ)};return{...rlHeroUnit(null,u.id,st),lv:u.lv,st:u.st,skl:u.sk}});
+    const foes=opp.def.u.map(u=>{let st=u.s;if(!opp.def.sq&&!opp.bot)st={...st,hp:Math.round(st.hp/RL_SQ),atk:rlR1(st.atk/RL_SQ),def:rlR1(st.def/RL_SQ)};return{...rlHeroUnit(null,u.id,st),lv:u.lv,st:rlClamp(u.st||1,1,RL_STAGES),sk:rlStageSk(u.id,rlClamp(u.st||1,1,RL_STAGES)),skl:u.sk,name:crName(u.id,u.st)}});
     rlStartBattle(s,p,{arenaVs:opp,title:`Arena vs ${opp.name}`,el:RL_H[opp.def.u[0].id].el,lv:0},p.team.map(id=>rlHeroUnit(p,id)),[foes],{enemyLeader:true})},
-  rlClaim(d){const p=P_(),Q=RL_QUESTS.find(q=>q.id===d.v),st=p.q[d.v];if(!st||!st.done||st.c)return;st.c=1;const got=rlReward(p,Q.rw);rlSave(ui.sId);rlUI().flash='Quest complete: '+got.map(g=>g.k==='gear'?rlGearName(g.g):g.k==='mat'?`${g.v} ${RL_MAT[g.m].n}`:g.k==='ess'?`${g.v} ${RL_EL[g.el].n} essence`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},
+  rlClaim(d){const p=P_(),Q=RL_QUESTS.find(q=>q.id===d.v),st=p.q[d.v];if(!st||!st.done||st.c)return;st.c=1;const got=rlReward(p,Q.rw);rlSave(ui.sId);rlUI().flash='Quest complete: '+got.map(g=>g.k==='gear'?rlGearName(g.g):g.k==='mat'?`${g.v} ${RL_MAT[g.m].n}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
   rlClaimD(d){const p=P_(),st=p.daily.list.find(x=>x.id===d.v),D=RL_DAILY.find(x=>x.id===d.v);if(!st||st.c||st.p<D.goal.n)return;st.c=1;rlReward(p,D.rw);rlSave(ui.sId);render()},
   rlbSpeed(d){const R=rlUI();R.b.speed=+d.v;R.lastSpeed=+d.v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===d.v))},
   rlbAuto(el){const b=rlUI().b;b.auto=!b.auto;const btn=document.querySelector('[data-a="rlbAuto"]');if(btn){btn.textContent='Auto '+(b.auto?'on':'off');btn.classList.toggle('pri',b.auto)}if(b.auto&&b.phase==='pick'){b.phase='go';rlbPanel();rlbStep()}else rlbPanel()},
@@ -560,7 +564,7 @@ function tRealm(){
    <div class="panel stack"><h3>Arena</h3>${set('arena','Arena is open','bool')}${set('arenaDaily','Arena battles per student per day (0 = no limit)')}<label class="f">Who students can challenge<select data-c="rlSet" data-k="arenaScope" data-t="str" id="rls-scope"><option value="class"${c.arenaScope==='class'?' selected':''}>Their own class</option><option value="all"${c.arenaScope==='all'?' selected':''}>All my classes</option></select></label>${set('market','Trading stand is open (classmates sell materials and gear for gold)','bool')}<button class="btn danger" data-a="rlTSeason">Start a new season (reset ratings)</button></div></div>
    ${typeof rlHomeTeach==='function'?rlHomeTeach(set):''}
    <div class="panel stack"><h3>Give gems</h3><div class="row"><label class="f">To<select id="rlt-who"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Gems<input type="number" id="rlt-gems" value="100" min="1"></label><button class="btn pri" data-a="rlTGive" style="align-self:flex-end">Send</button></div></div>
-   <div class="panel stack"><h3>Give a champion</h3><p class="muted">Lands in their collection next time they open the Realm. If they already have it, it levels up to the form you pick and gets a skill upgrade.</p><div class="row" style="flex-wrap:wrap"><label class="f">To<select id="rlt-hwho"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Champion<select id="rlt-hero">${[0].map(()=>`<optgroup label="Heroes">${RL_HEROES.map(h=>`<option value="${h.id}">${esc(h.n)} ${'★'.repeat(h.r)}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="f">Form<select id="rlt-form"><option value="0">Base (Lv 1)</option><option value="1">Evolved (Lv ${CR_EVO[0]})</option><option value="2">Fully evolved (Lv ${CR_EVO[1]})</option></select></label><button class="btn pri" data-a="rlTGiveHero" style="align-self:flex-end">Give</button></div></div>
+   <div class="panel stack"><h3>Give a champion</h3><p class="muted">Lands in their collection next time they open the Realm. If they already have it, it goes up to the stage you pick, or gets one more copy.</p><div class="row" style="flex-wrap:wrap"><label class="f">To<select id="rlt-hwho"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Champion<select id="rlt-hero">${[0].map(()=>`<optgroup label="Heroes">${RL_HEROES.map(h=>`<option value="${h.id}">${esc(h.n)} ${'★'.repeat(h.r)}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="f">Stage<select id="rlt-form"><option value="0">Stage 1</option><option value="1">Stage 2</option><option value="2">Stage 3</option></select></label><button class="btn pri" data-a="rlTGiveHero" style="align-self:flex-end">Give</button></div></div>
    <div class="panel scroll"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Student progress</h3><button class="btn sm" data-a="rlTLoad">${R.tload?'Refresh':'Load progress'}</button></div><table><thead><tr><th>Student</th><th>Champions</th><th>Top level</th><th>Bosses</th><th>Tower</th><th>Arena</th><th>Skill questions</th><th>Gems</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 const REALM_TCHANGE={
@@ -575,7 +579,7 @@ const REALM_TCHANGE={
 .rl-res{display:flex;gap:6px;flex-wrap:wrap}
 .rl-pill{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#2a2634,#1f1c27);border:1px solid rgba(255,255,255,.09);border-radius:99px;padding:5px 12px;font-size:14px}
 .rl-gem,.rl-gold,.rl-en,.rl-tome{display:inline-block;width:20px;height:20px;margin:-3px 0;flex:none;vertical-align:-5px;background:url(art/items/coin.webp) center/contain no-repeat}
-.rl-gem{background-image:url(art/items/gem.webp)}.rl-en{background-image:url(art/items/energy.webp)}.rl-tome{background-image:url(art/items/tome.webp)}
+.rl-gem{background-image:url(art/items/gem.webp)}.rl-en{background-image:url(art/items/energy.webp)}.rl-tome{background-image:url(art/items/tome.webp)}.rl-tome.k1{background-image:url(art/items/skt1.webp)}.rl-tome.k2{background-image:url(art/items/skt2.webp)}.rl-tome.k3{background-image:url(art/items/skt3.webp)}.rl-tome.k4{background-image:url(art/items/skt4.webp)}.rl-tome.k5{background-image:url(art/items/skt5.webp)}
 .rl-flash{background:linear-gradient(90deg,rgba(56,211,159,.2),rgba(56,211,159,.04));border:1px solid rgba(56,211,159,.4);border-radius:10px;padding:10px 14px;font-weight:600}
 .rl-kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c9b3ff}
 .rl-stars{color:#ffd60a;letter-spacing:-1px;text-shadow:0 0 8px rgba(255,214,10,.5);font-size:13px}.rl-stars.dim{opacity:.35}

@@ -37,8 +37,8 @@ const PASS_FREE={
   11:{gold:1000},12:{tomes:1},13:{gold:1000},14:{tomes:1},15:{gems:25},16:{gold:1000},17:{tomes:1},18:{piece:1},19:{tomes:1},20:{gems:25},
   21:{gold:1000},22:{tomes:1},23:{gold:1000},24:{gold:1000},25:{gems:25},26:{gold:1000},27:{tomes:1},28:{gold:1000},29:{epics:1}};
 const PASS_PAID={
-  2:{gold:1000},4:{tomes:1},5:{stones:1},7:{essence:['any',10]},9:{gold:1000},10:{stones:1},12:{tomes:1},14:{essence:['any',10]},15:{stones:1},
-  17:{gold:1000},19:{tomes:1},20:{stones:1},22:{essence:['any',10]},25:{epics:1},26:{gold:1000}};
+  2:{gold:1000},4:{tomes:1},5:{stones:1},7:{sk2:1},9:{gold:1000},10:{stones:1},12:{tomes:1},14:{sk3:1},15:{stones:1},
+  17:{gold:1000},19:{tomes:1},20:{stones:1},22:{sk4:1},25:{epics:1},26:{gold:1000}};
 const passMade={},passId=(slot,T)=>`${slot}-pass-${T.key}`;
 // the pass of one month: {n, month, free, paid}, or null for a number that is no month
 function passSeason(id){if(passMade[id])return passMade[id];const T=PASS_THEMES[id]||PASS_THEMES[id%100];if(!T||id<PASS_FIRST)return null;
@@ -62,7 +62,7 @@ function rlPass(p){const N=rlPassNow(),P=p.pass;
   else if(P)return P;
   return N?p.pass={s:N.i,x:0,d:0,w:[],got:[]}:null}
 function passSettle(p,P){const S=passSeason(P.s),L=S?passWaits(P,S):[];if(!L.length)return;const sum={},more=[];
-  for(const t of L){const R=passR(S,t);if(R.wear||R.piece||R.stones||R.epics||R.mount||R.essence)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
+  for(const t of L){const R=passR(S,t);if(R.wear||R.piece||R.stones||R.epics||R.mount)more.push(...passGive(p,R).map(passName));else for(const k in R)sum[k]=(sum[k]||0)+R[k]}
   rlMailSend(p,{k:'pass'+P.s,n:`${S.n}: rewards you left`,tx:more.length?`Already yours: ${more.join(', ')}.`:'The season is over.',rw:sum})}
 function passStars(p,n){const P=rlPass(p);if(P)P.x=Math.min(PASS_TOP*PASS_STEP,P.x+n)}
 // the day's first visit, and daily quests that are done
@@ -136,18 +136,18 @@ function passGive(p,R){
   if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
   for(const k in RL_STONES)if(R[k]){p[k]=(p[k]||0)+R[k];return[{k:RL_STONES[k].n+'s',v:R[k]}]}
   return rlReward(p,R)}
-const passName=g=>g.k==='mount'?g.n:g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):g.k==='ess'?`${g.v} essence`:g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
+const passName=g=>g.k==='mount'?g.n:g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):rlSktK(g.k)?`${g.v} ${rlGotName(g.k,g.v)}`:g.k==='tomes'?rlPlural(g.v,'Experience Tome'):g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
 function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,passR(N.S,t))}
 
 /* ---------- the window ---------- */
 const passPic=(s,R)=>{
   if(R.mount)return`<img src="models/realm/ride-${R.mount}.webp" alt="">`;
   if(R.piece)return rlGearIcon(6,rlFindSet(passLand(P_())));
-  const st=Object.keys(RL_STONES).find(k=>R[k]);if(st||R.essence)return`<img src="art/items/${st?RL_STONES[st].pic:'essence'}.webp" alt="">`;
+  const st=Object.keys(RL_STONES).find(k=>R[k]);const k=Object.keys(R).find(rlSktK);if(st||k)return`<img src="art/items/${st?RL_STONES[st].pic:'skt'+rlSktK(k)}.webp" alt="">`;
   if(!R.wear)return R.gold?'<img src="art/items/coin.webp" alt="">':R.gems?'<img src="art/items/gem.webp" alt="">':'<img src="art/items/tome.webp" alt="">';
   const I=ITEM[R.wear];if(I.slot==='title')return'<span class="ps-title">Title</span>';if(I.slot==='banner')return`<svg viewBox="0 0 200 220" aria-hidden="true">${bannerSVG(I.d,'psb')}</svg>`;if(I.slot==='frame')return`<span class="frame f-${I.d.k}"><span></span></span>`;
   return avatarSVG({...s.equip,[I.slot]:R.wear},true,itemView(I))};
-const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:R.stones?rlPlural(R.stones,'summon stone'):R.epics?rlPlural(R.epics,'epic summon stone'):R.essence?`${R.essence[1]} essence`:rlPlural(R.tomes,'tome');
+const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:R.stones?rlPlural(R.stones,'summon stone'):R.epics?rlPlural(R.epics,'epic summon stone'):R.tomes?rlPlural(R.tomes,'Experience Tome'):Object.keys(R).filter(rlSktK).map(k=>rlGotName(k,R[k])).join('');
 const passStar='<svg class="ps-star" viewBox="0 0 24 24" role="img" aria-label="stars"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8-6.1-3.3L5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg>';
 function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div class="panel"><p class="muted">The next season starts soon.</p></div>';
   passDay(p);const S=N.S,T=passTier(P),wait=passWaits(P,S),into=P.x-T*PASS_STEP,full=T>=PASS_TOP,paid=rlPassPaid(p);
@@ -174,7 +174,7 @@ const RL_STONES={
 const _rlSummonViewPass=rlSummonView;
 rlSummonView=function(s,p){const L=Object.keys(RL_STONES).filter(k=>p[k]>0),h=_rlSummonViewPass(s,p);if(!L.length)return h;
   return h.replace('<div class="rates">',`<div class="row">${L.map(k=>{const T=RL_STONES[k];return`<button class="btn pri" data-a="rlSummonStone" data-v="${k}"><img src="art/items/${T.pic}.webp" alt="" style="width:26px;height:26px"> Use ${/^[aeiou]/.test(T.n)?'an':'a'} ${T.n} (${p[k]})</button>`}).join('')}</div>${p.epics>0?`<p class="muted">Epic summon stone: ${RL_STONES.epics.rates[4]}% epic, ${RL_STONES.epics.rates[5]}% legendary.</p>`:''}<div class="rates">`)};
-REALM_ACTIONS.rlSummonStone=d=>{const p=P_(),T=RL_STONES[d.v];if(!T||!(p[d.v]>0))return;p[d.v]--;const out=rlSummon(p,1,T.rates);rlQ(p,'summon',{n:1});rlSave(ui.sId);rlUI().sum=out;render()};
+REALM_ACTIONS.rlSummonStone=d=>{const p=P_(),T=RL_STONES[d.v];if(!T||!(p[d.v]>0))return;p[d.v]--;const out=rlSummon(p,1,T.rates);rlQ(p,'summon',{n:1});rlSave(ui.sId);rlUI().sum=out;render();rlRise(out)};
 // the road opens at the first reward that waits, or at the tier that comes next, and stays put while the window is open
 const _rlMenuMountPass=rlMenuMount;
 let passAt=null;

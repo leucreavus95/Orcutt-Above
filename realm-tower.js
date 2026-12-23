@@ -29,10 +29,15 @@
    ================================================================ */
 const TW_TOP=50,TW_HOME='a6';
 const twLv=f=>f<=10?41+Math.round(f*.4):45+Math.round((f-10)*.375);
-// strength on top of the level, tuned with sim.js: floors 1 to 10 for a team that has just finished the story, then for one that grows to level 60 with +10 gear on floor 50
-// all 50 measured again with combo points: the same win chance as before with 80% of the answers right
-const TW_HARD=[0,2.12,1.96,2.38,2.51,2.32,2.07,2.2,2.2,1.94,1.05,
-  2.38,2.41,3.08,3.88,2.74,3.04,3.16,2.67,4.29,1.44,2.47,3.88,3.5,3.41,3.12,2.29,3.93,3.41,3.16,1.56,3.78,3.32,2.6,3.28,4.29,4.03,4.24,4.29,3.54,1.6,3.45,3.2,5.14,4.19,5.27,3.98,3.73,4.03,4.46,2.09];
+// strength on top of the level, set for levels to 50, stages and Skill Tomes with 80% of the answers right (realm-tower/tow.js in the project files):
+// floors 1 to 10 for a team that has just finished the story (won 90 to 65 times in 100), 11 to 35 for one whose gear grows from +6 to +10 and
+// whose skills gain up to 3 Skill Tomes each (78 to 54). From 36 to 41 it climbs to what four legendary champions with +10 legendary gear can do:
+// they win floor 41 about 47 times in 100, floor 49 about 35 and floor 50 about 30 with all 60 Skill Tomes used (Albert: hard for a full legendary team)
+const TW_HARD=[0,2.61,2.3,3.08,2.97,3.04,2.46,2.64,2.67,2.38,0.88,
+  2.87,2.7,3.34,3.93,3.11,3.54,3.3,3,4.47,0.86,
+  2.94,3.98,4.69,3.5,3.38,2.87,3.58,2.97,2.97,0.85,
+  3.42,3.15,2.49,2.77,4.74,3.88,4.72,6.36,5.46,2.67,
+  8.82,7.14,11.14,11.27,11.95,9.57,9.57,9.03,10.51,4.35];
 const TW_FLOOR=[null,
  {land:'g',r:'roots',w:[['slime','wolf','slime'],['wolf','treant','owl']]},
  {land:'d',r:'dark',w:[['inkling','wolf','inkling'],['specter','inkling','owl']]},
@@ -119,16 +124,31 @@ const TW_SETS=[null,
 const TW_BANDS=[[1,9,2],[11,25,3],[26,49,5]].map(([a,b,by])=>({by,f:Array.from({length:b-a+1},(_,i)=>a+i).filter(f=>f%10)}));
 const TW_GUEST={regrow:{land:'g',b:'g8'},hide:{land:'d',b:'d8'}};
 const TW_SETHARD=[TW_HARD,
- [0,2.53,2.5,2.4,2.16,2.4,1.84,2.07,2.28,1.79,1.49,
-  4.25,2.85,2.56,2.93,2.6,3.87,2.63,3.34,3.98,1.45,3.34,2.85,2.74,2.67,3.13,2.81,2.56,3.21,4.31,1.55,3.62,3.72,3.34,2.89,3.53,3.72,5.05,3.3,4.48,2.16,4.85,3.67,4.19,4.03,4.19,4.66,3.87,4.48,4.85,2.07],
- [0,2.5,2.19,2.19,1.84,1.99,2.34,2.13,2.34,2.43,1.05,
-  3.34,2.93,3.87,2.28,4.03,3.62,3.13,2.89,2.6,1.45,2.34,3.21,4.03,3.13,3.3,2.97,3.98,3.17,3.48,1.51,2.67,3.82,3.3,3.62,3.62,3.3,3.87,4.19,3.21,2.02,4.25,3.92,4.36,5.77,4.66,3.62,3.92,4.92,5.05,2.05],
- [0,2.34,2.22,1.94,2.31,1.84,2.5,2.5,2.4,2.07,1.47,
-  2.4,3.87,3.3,3.13,2.81,2.81,2.56,3.39,4.66,1.45,3.05,2.7,3.3,2.4,4.66,3.72,4.14,3.09,3.62,1.53,2.89,4.08,3.67,2.63,4.54,3.39,4.19,4.14,4.48,1.97,3.05,4.66,5.25,4.08,4.42,4.92,3.48,4.85,3.26,2.07],
- [0,2.02,2.43,1.91,2.22,2.46,2.6,1.89,1.91,2.07,1.47,
-  2.85,2.67,2.81,2.37,3.26,4.48,3.13,3.17,3.53,1.45,2.7,4.03,2.46,4.03,3.82,3.34,3.72,2.78,3.87,1.55,2.93,3.72,3.21,4.48,3.13,3.57,4.92,3.98,4.31,2.05,4.48,3.77,3.72,3.53,5.62,3.87,4.42,4.25,3.43,2.05],
- [0,1.94,2.63,2.19,2.43,2.16,2.13,2.34,1.97,2.19,1.07,
-  2.46,2.89,4.03,2.6,3.05,3.34,2.74,4.03,2.43,1.45,3.92,4.14,2.67,2.81,3.09,3.05,4.08,3.43,2.53,1.51,3.67,4.25,3.21,3.43,4.42,3.67,3.87,2.63,4.98,2.02,3.92,4.14,4.08,3.17,4.25,5.25,4.03,4.6,3.77,2.1]];
+ [0,3.11,2.83,3.22,2.55,2.97,2.3,2.46,2.87,2.09,1.45,
+  4.32,2.87,3.19,3.04,2.83,5.09,2.97,3.67,4.27,0.87,
+  3.67,3.08,3.3,3,3.26,3.15,2.58,3.11,3.67,0.86,
+  3.08,3.46,3.04,2.55,3.58,3.59,5.77,4.91,6.41,3.28,
+  10.27,8.03,8.82,8.61,9.13,9.8,8.82,9.35,11.95,4.2],
+ [0,3.08,2.49,2.94,2.19,2.49,2.97,2.43,2.8,2.77,0.86,
+  3.34,3.62,3.98,2.7,4.03,4.07,4.03,3.34,3.15,0.86,
+  2.67,3.46,4.32,3.34,3.5,3.22,3.71,3.62,3.15,0.94,
+  2.49,3.11,3,3.34,3.19,3.2,4.23,5.59,5.03,3.07,
+  8.82,8.42,10.15,10.51,9.91,10.03,10.15,12.38,11.68,4.35],
+ [0,2.8,2.49,2.46,2.9,2.24,3,2.83,2.97,2.49,1.46,
+  3.46,3.98,3.58,3.38,3.15,3.19,2.9,4.22,4.91,0.83,
+  3.04,3,3.62,2.74,4.69,3.98,3.84,3.04,3.62,0.88,
+  2.61,3.84,3.11,2.27,3.98,3.46,4.65,6.1,7.2,3.4,
+  7.57,9.8,13.28,7.94,9.8,11.68,8.61,12.09,6.9,4.2],
+ [0,2.49,2.97,2.41,2.67,3,3.3,2.3,2.38,2.49,1.43,
+  3.19,3.11,2.97,2.64,3.5,4.8,3.19,3.54,3.75,0.86,
+  2.94,4.03,2.94,4.8,3.93,3.5,3.54,3.54,3.67,0.82,
+  2.52,3.08,2.8,4.12,2.87,3.61,5.79,5.36,6.84,3.42,
+  10.76,7.66,7.49,7.66,13.92,10.63,10.27,10.51,8.61,4.1],
+ [0,2.35,2.94,2.83,3.11,2.58,2.61,2.7,2.35,2.67,0.85,
+  2.8,3.26,4.22,2.8,3.93,3.67,3.04,4.22,2.8,0.84,
+  3.98,4.17,3.19,3.15,3.3,3.22,4.03,3.34,2.41,0.88,
+  3.75,3.19,2.9,2.87,4.17,3.56,4.32,3.54,8.64,3.45,
+  10.51,8.03,9.13,6.51,9.68,10.51,10.03,9.8,9.35,4.1]];
 const TW_WEEK0=2973;   // the week of Monday, December 21, 2026 has the first set
 const twSet=(w=rlWeek())=>((w-TW_WEEK0)%TW_SETS.length+TW_SETS.length)%TW_SETS.length;
 // a floor as it is this week
@@ -257,8 +277,8 @@ const TW_KEYS={s:9,g:1},TW_KEYN={s:'silver',g:'gold'};
 const twKey=f=>f%10?'s':'g';
 const rlTw=p=>{const st=rlSt(p);return st.tw||(st.tw={at:1,best:0,w:rlWeek(),d:0,s:0,g:0})};
 // what the highest big boss of the week pays on Monday; floor 50 pays half once it has paid in full
-const TW_WEEK={10:{gems:100,tomes:5,gold:2000},20:{gems:200,tomes:8,gold:4000},30:{gems:300,tomes:12,gold:7000},40:{gems:400,tomes:14,gold:9000},50:{gems:1000,tomes:30,gold:20000}};
-const twWeekPay=(T,f)=>{const R=TW_WEEK[f];return f===TW_TOP&&T.top?{gems:R.gems/2,tomes:R.tomes/2,gold:R.gold/2}:R};
+const TW_WEEK={10:{gems:100,tomes:5,gold:2000},20:{gems:200,tomes:8,gold:4000,sk4:1},30:{gems:300,tomes:12,gold:7000,sk4:2},40:{gems:400,tomes:14,gold:9000,sk5:1},50:{gems:1000,tomes:30,gold:20000,sk5:2}};
+const twWeekPay=(T,f)=>{const R=TW_WEEK[f];return f===TW_TOP&&T.top?{gems:R.gems/2,tomes:R.tomes/2,gold:R.gold/2,sk5:R.sk5/2}:R};
 const twWeekTop=T=>Math.floor((T.at-1)/10)*10;
 // a new day or a new week. True when something changed. Never during a fight: a fight that began before midnight still counts for its own day
 function rlTwDay(p){const T=rlTw(p),d=rlDayN(),w=rlWeek();
@@ -272,7 +292,7 @@ function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=twFloor(f);T.at=
   return{waves:twWaves(p,f),ctx:{node:TW_HOME,kind:'tower',floor:f,lv:twLv(f),reg:F.land,el:RL_REG[F.land].el,tw:F.r,title:`Tower · Floor ${f}`}}}
 const TW_PRIZE={10:['ti-tower10','extra-cape-tower'],25:['ti-tower25','extra-wings-tower'],50:['ti-tower50','extra-dragonwings-tower']};
 // what a floor pays, once (Albert, Dec 22: a lot less gold; 10 gems and 2 tomes a floor, 20 and 5 at bosses, and no gear from bosses)
-const twGold=f=>f%10?1000:2000,twGems=f=>f%10?10:20,twTomes=f=>f%10?2:5;
+const twGold=f=>f%10?1000:2000,twGems=f=>f%10?10:20,twTomes=f=>f%10?2:5,twSkt=f=>f%10?f%5?0:4:5;   // twSkt: a purple Skill Tome at floor 5, 15 and so on, an orange one at the bosses
 const twMats=land=>['wood','ore','plant'].map(t=>rlRegMat(land,t));
 const _rlFinishTw=rlFinish;
 rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx,won,team);
@@ -287,7 +307,7 @@ rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx
     res=_rlFinishTw(p,{...ctx,node:undefined,kind:big?'elite':'battle'},won,team);
     const add=(k,m,v)=>res.items.push({k,m,v}),G=res.items.find(i=>i.k==='gold');p.gold+=twGold(f)-G.v;G.v=twGold(f);
     if(big){const drop=new Set(res.items.filter(i=>i.k==='gear').map(i=>i.g.i));if(drop.size){p.gear=p.gear.filter(g=>!drop.has(g.i));res.items=res.items.filter(i=>i.k!=='gear')}}
-    p.tomes+=twTomes(f);add('tomes',0,twTomes(f));p.gems+=twGems(f);add('gems',0,twGems(f));
+    p.tomes+=twTomes(f);add('tomes',0,twTomes(f));if(twSkt(f)){rlSktGive(p,twSkt(f),1);add('sk'+twSkt(f),0,1)}p.gems+=twGems(f);add('gems',0,twGems(f));
     for(const m of twMats(ctx.reg)){p.store[m]=(p.store[m]||0)+3;add('mat',m,3)}
     if(big){const m='core_'+ctx.reg;rlGather(p,m,2);add('mat',m,2)}
     const s=S(ui.sId);if(s&&TW_PRIZE[f]){res.prize=TW_PRIZE[f].filter(id=>ITEM[id]&&!s.owned.includes(id));if(res.prize.length){s.owned.push(...res.prize);save()}}}
@@ -327,7 +347,7 @@ rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))
   if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twTabs()}${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten this week</p>${mail}<p class="muted">On Monday the Tower starts over with new rules.</p>`);
   const F=twFloor(f),foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5);
   return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twTabs()}${twSteps(T)}${keys}${twRow(f)}<p class="muted tw-new">New rules every Monday</p><div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
-   ${f>T.best?`<h4>Rewards</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',twGems(f))}${rlLine(RL_ICON.tomes,'Tomes',twTomes(f))}${rlLine(RL_ICON.gold,'Gold',twGold(f))}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
+   ${f>T.best?`<h4>Rewards</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',twGems(f))}${rlLine(RL_ICON.tomes,'Experience Tomes',twTomes(f))}${twSkt(f)?rlLine(RL_ICON['sk'+twSkt(f)],rlGotName('sk'+twSkt(f),1),1):''}${rlLine(RL_ICON.gold,'Gold',twGold(f))}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
    ${mail}${week(top+10,`${top?"Or beat":"Beat"} floor ${top+10} by Sunday`)}
    ${T[twKey(f)]?`<button class="btn pri tw-go" data-a="rlFight" data-v="${n.id}"><img src="art/items/key-${TW_KEYN[twKey(f)]}.webp" alt="">Climb to floor ${f}</button>`:`<p class="muted">No ${TW_KEYN[twKey(f)]} key left today. New keys at midnight.</p>`}`)};
 

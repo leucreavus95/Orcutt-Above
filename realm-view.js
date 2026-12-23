@@ -37,7 +37,7 @@ function bhSpots(B,u){const side=B.side[u.side],n=Math.min(4,side.length),k=(bhT
 /* ---------- which way everybody faces ----------
    An angle on the floor: 0 is straight away from the viewer (how the champions stand), PI straight at him (the monsters).
    Whoever has nothing to do turns back to face the other team. */
-const BH_AZ={};   // uid -> {side, x, z: where he stands, turn: his angle now, want: the angle he turns to, hold: keep it until his move starts, way: a run}
+const BH_AZ={};   // uid -> {side, x, z: where he stands, turn: his angle now, want: the angle he turns to, hold: keep it until his move starts, way: a run, el: how high the viewer's eye is, in the upgrade scene only}
 const bhWrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),bhHome=side=>side?Math.PI:0,bhVec=a=>[Math.sin(a),-Math.cos(a)],bhAngle=(p,q)=>Math.atan2(q[0]-p[0],p[1]-q[1]);
 // place and size as CSS variables
 function rlUnitStyle(B,u){const[x,z]=bhSpots(B,u),q=bhSee(x,z),S=bhStage(),U=document.getElementById('rlb-units'),R=U?U.getBoundingClientRect():S,big=u.boss?1.5:u.elite?1.12:1;
@@ -56,7 +56,7 @@ window.bhDir=F=>{const uid=F.unit.id.slice(4),A=BH_AZ[uid]||{side:F.side<0,turn:
   if(A.way&&A.way.c)A.want=bhAlong(A.way,bhPart(A.way,now));
   if(!F.dead){const o=bhWrap(A.want-A.turn),s=BH_SPIN*dt*Math.min(1,.25+Math.abs(o)*2);A.turn+=Math.abs(o)<=s?o:Math.sign(o)*s}
   let x=A.x,z=A.z;const W=A.way;if(W){[x,z]=bhWay(W,now)}
-  const ez=C.pos[2]+BH_EYE.z,ex=BH_EYE.x-x,r=Math.hypot(ex,ez-z),cx=ex/r,cz=(ez-z)/r,el=Math.atan2(C.pos[1]+BH_EYE.y-BH.floor,r),[hx,hz]=bhVec(A.turn);
+  const ez=C.pos[2]+BH_EYE.z,ex=BH_EYE.x-x,r=Math.hypot(ex,ez-z),cx=ex/r,cz=(ez-z)/r,el=A.el??Math.atan2(C.pos[1]+BH_EYE.y-BH.floor,r),[hx,hz]=bhVec(A.turn);
   return[(cx*hx+cz*hz)*Math.cos(el),Math.sin(el),(-cx*hz+cz*hx)*Math.cos(el)]};
 // how far the shadow of a point one unit high falls, as a fighter who faces +x sees it. The sun is the one of the arenas
 const BH_SUN=[-.72,.09];
