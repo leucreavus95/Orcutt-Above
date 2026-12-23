@@ -574,7 +574,7 @@ export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D)
       for(let k=0;k<=M;k++){const v=(k/M*2-1)*h,x=q.x-uz*v,z=q.z+ux*v;pos.push(x,Math.max(up(x,z)+.07,i<4?.09:-9),z);if(i&&k){const e=i*(M+1)+k;ix.push(e,e-1,e-M-2,e,e-M-2,e-M-1)}}
       // stones on both banks, down to the beach
       if(i>9&&t<.9)for(const s of[-1,1]){if(rnd(1)<.25)continue;const v=s*(h+rnd(-.02,.22)),x=q.x-uz*v,z=q.z+ux*v,k=.2+rnd(.24);rock.push(['stone',[x,up(x,z)-.05,z],[0,rnd(6.28),0],k])}});
-    const G=new A.THREE.BufferGeometry();G.setAttribute('position',new A.THREE.Float32BufferAttribute(pos,3));G.setIndex(ix);G.computeVertexNormals();const q=new A.THREE.Mesh(G,w);q.receiveShadow=true;g.add(p,q);models(A,{asked:rock},g)}
+    const G=new A.THREE.BufferGeometry();G.setAttribute('position',new A.THREE.Float32BufferAttribute(pos,3));G.setIndex(ix);G.computeVertexNormals();const q=new A.THREE.Mesh(G,w);q.receiveShadow=true;g.add(p,q);g.userData.pond=p;models(A,{asked:rock},g)}
   return{D,hole,z,way:GATE[id]&&GATE[id].way}}
 // builds the lookout and says how wide its foot is
 export function buildTower(A,id,at,g){const K=makeKit(A,555);
