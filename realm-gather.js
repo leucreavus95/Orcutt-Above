@@ -275,7 +275,7 @@ export function makeGather(A){
   const smith=makeForge(A,{TALL,chips,ring,onScreen,float,benches,rigOf:()=>R&&R.r}),cook=makeCook(A,{TALL,chips,ring,onScreen,float,rigOf:()=>R&&R.r,busy:()=>!!work||forge.on});
   // the workbench scene and the campfire scene, as one: whichever is playing (or still fading out) answers
   const at_=()=>cook.on||!smith.on&&(cook.k>smith.k||cook.fading)?cook:smith;
-  const forge={get on(){return smith.on||cook.on},get st(){return at_().st},get state(){return at_().state},get k(){return at_().k},get focus(){return at_().focus},get sp(){return at_().sp},get side(){return at_().side},
+  const forge={get on(){return smith.on||cook.on},get st(){return at_().st},get state(){return at_().state},get k(){return at_().k},get zoom(){return at_().zoom||0},get focus(){return at_().focus},get sp(){return at_().sp},get side(){return at_().side},
     start:o=>!smith.on&&!cook.on&&(o.kind==='cook'?cook:smith).start(o),finish:r=>at_().finish(r),press:()=>at_().press(),end:()=>{smith.end();cook.end()},drive:(dt,il)=>at_().drive(dt,il),use:()=>at_().use(),body:(...a)=>at_().body(...a),after(dt,r){smith.after(dt,r);cook.after(dt,r)}};
   // the nearest thing for a quest step: a job, the workbench or the campfire, in the first land unless go names another ('mine:e:iron', 'bench:e'). It stays on one thing until that is gone or another is much closer
   let led=null;

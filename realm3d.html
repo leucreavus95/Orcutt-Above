@@ -1155,7 +1155,7 @@ function step(dt,now){
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   // closer in while the student works, so the swing is easy to see
   const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:indoors?(camera.aspect<1?9.5:7):11,5.4,gk),ch=lerp(maze.top?14+maze.far:maze.on?8.2:indoors?(camera.aspect<1?9:7):6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
-  const e=1-Math.pow(.002,dt),fk=gather.forge.k,fo=gather.forge.focus;tmpV.set(cx,cy,cz);if(fk)tmpV.lerp(tmpW.set(fo.x+Math.sin(camYaw)*2.7,fo.y+1.05,fo.z+Math.cos(camYaw)*2.7),fk);   // right up to the bench while crafting
+  const e=1-Math.pow(.002,dt),fk=gather.forge.k,fo=gather.forge.focus,near1=gather.forge.zoom;tmpV.set(cx,cy,cz);if(fk)tmpV.lerp(tmpW.set(fo.x+Math.sin(camYaw)*(2.7-near1),fo.y+1.05+near1*.18,fo.z+Math.cos(camYaw)*(2.7-near1)),fk);   // right up to the bench while crafting
   camera.position.lerp(tmpV,e);camera.lookAt(lerp(me.x,fo.x,fk),lerp(y+lerp(1.4,1,gk),fo.y,fk),lerp(me.z,fo.z,fk));
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,y,me.z);

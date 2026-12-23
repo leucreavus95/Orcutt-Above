@@ -67,6 +67,10 @@ export function makeSound(ctx,rand=Math.random){
     // the bellows, higher as the metal gets hotter, and hot metal going into water
     blow(t,g,h){puff(steps,1,'lowpass',420+h*260,.7,t,.42,.3,.14);puff(steps,0,'bandpass',700+h*500,.8,t+.03,.36,.05,.12)},
     quench(t,g){puff(steps,1,'lowpass',500,.8,t,.16,.35*g,.005);puff(steps,0,'highpass',3000,.6,t+.02,g>1?1.5:.9,.11*g,.03);puff(steps,0,'bandpass',1800,.8,t+.05,.7,.06*g,.05);if(g>1)bell(steps,RISE[3],t+.05,1,.05)},
+    // shears through cloth, a rub of the polishing cloth, and a pull on the thread. The last two climb with every tap
+    snip(t,g,n){puff(steps,0,'highpass',3600,.8,t,.05,.1*g,.004);puff(steps,0,'bandpass',2100,1.2,t+.07,.05,.09*g,.004);if(n)tone(steps,'triangle',900,620,t+.1,.08,.09*g,.002)},
+    rub(t,g,n){puff(steps,0,'bandpass',1500+n*160,.9,t,.16,.09*g,.05);bell(steps,520+n*70,t+.04,.35,.018*g)},
+    tug(t,g,n){puff(steps,0,'bandpass',1900,1.1,t,.1,.05*g,.02);tone(steps,'triangle',210+n*28,300+n*34,t,.13,.12*g,.006)},
     lay(t,g,n){tone(steps,'triangle',150+n*22,95,t,.09,.15*g,.003);puff(steps,0,'bandpass',1300,.9,t,.05,.07*g,.002)},
     chop(t,g){tone(steps,'triangle',R(205,235),120,t,.12,.24*g,.002);puff(steps,0,'bandpass',1500,1,t,.05,.16*g,.001);tone(steps,'sine',R(480,520),400,t,.05,.08*g,.002)},
     mine(t,g){const f=R(1750,2050);tone(steps,'sine',f,f,t,.32,.05*g,.001);tone(steps,'sine',f*1.47,f*1.47,t,.2,.03*g,.001);puff(steps,0,'bandpass',3000,1,t,.03,.16*g,.001);tone(steps,'triangle',180,90,t,.07,.16*g,.002)},
