@@ -9,6 +9,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
+import * as props from './realm-props3d.js';
 
 const BASE=new URL('.',import.meta.url).href,VER='?2';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
@@ -105,7 +106,7 @@ export const wanted=()=>{const b=document.querySelector('#rlb-stage .rl-bgart');
 export function ready(scene){const b=wanted(),k=b&&b.dataset.kind;if(!k){leave(scene);return null}
   if(arena.kind!==k){leave(scene);if(arena.busy!==k){arena.busy=k;build(k).then(p=>{if(arena.busy!==k)return p.drop();arena.busy='';arena.place=p;arena.kind=k}).catch(e=>{arena.bad.add(k);setTimeout(()=>arena.bad.delete(k),8000);arena.busy='';console.warn('3D arena unavailable',k,e)})}return null}
   return b}
-export function leave(scene){if(arena.on){arena.on=false;if(arena.place)scene.remove(arena.place.group);if(sheet)scene.remove(sheet,hits);for(const r of rings.values())scene.remove(r);rings.clear();const s=document.getElementById('rlb-stage');if(s)s.classList.remove('a3d')}
+export function leave(scene){if(arena.on){arena.on=false;if(arena.place)scene.remove(arena.place.group);if(sheet)scene.remove(sheet,hits);for(const r of rings.values())scene.remove(r);rings.clear();props.clear(scene);const s=document.getElementById('rlb-stage');if(s)s.classList.remove('a3d')}
   const b=wanted();if(arena.place&&!(b&&b.dataset.kind===arena.kind)){arena.place.drop();arena.place=null;arena.kind=''}}
 function enter(scene){if(arena.on)return;arena.on=true;scene.add(arena.place.group);if(!sheet){sheet=floorSheet();hits=floorSheet(6)}scene.add(sheet,hits);slow=0;then=0}
 // both cameras: where it rests, and where it is now (bhCamera). The canvas is a little larger than the stage
@@ -141,7 +142,7 @@ export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F
 /* one picture of the battle. figs: every figure that is ready, already posed */
 export function draw({R,scene,sun,rim,hemi,figs,box,now}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
   // too slow here: fewer pixels first, then a small shadow that is made anew only for every third picture
-  if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>42&&arena.level<3){arena.level++;slow=16}}then=now;
+  const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>42&&arena.level<3){arena.level++;slow=16}}then=now;
   const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
   if(el.width!==w||el.height!==h)R.setSize(w,h,false);if(el.parentNode!==box){el.className='rl-a3';box.appendChild(el)}
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
@@ -153,6 +154,7 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now}){enter(scene);aim(box);
   for(const[o,c,set]of[[sheet,fxFloorCv,fxFloorOn],[hits,fxHitCv,fxHitOn]]){const on=c&&c.isConnected&&c.width&&set.size;o.visible=!!on;if(on){const u=o.material.uniforms;let t=u.t.value;if(!t||t.image!==c||t.w!==c.width||t.h!==c.height){if(t)t.dispose();t=u.t.value=new THREE.CanvasTexture(c);t.premultiplyAlpha=true;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.w=c.width;t.h=c.height}t.needsUpdate=true;
     const[s,x,y]=BH_EYE.m||[1,0,0],{S,bw,bh,x0,y0}=view;u.m.value.set(2*S.width*s/bw,2*S.height*s/bh,(x-x0)/bw*2-1,1-(y-y0)/bh*2)}}
   for(const F of figs)if(F.see)front(F,hits.visible&&fxHitCv.fxAt?fxHitCv.fxAt[1]:null);
+  props.place(scene,dt,(x,z)=>BH.floor+P.rise(x,z));
   // light: the sun of the place, its sky, and a soft light from the viewer's side, so that backs are not dark
   sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();if(!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
   rim.position.set(-14,14,30);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -160,4 +162,4 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now}){enter(scene);aim(box);
   R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);R.setScissorTest(true);R.setClearColor(0,0)}
 export const rested=el=>{if(el.parentNode)el.remove()};
 (function(){const st=document.createElement('style');st.textContent=`.rl-a3{position:absolute;inset:0;width:100%;height:100%;display:block}
-.rlb-stage.a3d .rlb-shadow,.rlb-stage.a3d .rlb-ring,.rlb-stage.a3d .rlb-floorfx,.rlb-stage.a3d .rlb-hitfx,.rlb-stage.a3d .rlb-night,.rlb-stage.a3d .rl-artcv{visibility:hidden!important}`;document.head.appendChild(st)})();
+.rlb-stage.a3d .rlb-shadow,.rlb-stage.a3d .rlb-ring,.rlb-stage.a3d .rlb-floorfx,.rlb-stage.a3d .rlb-hitfx,.rlb-stage.a3d .rlb-night,.rlb-stage.a3d .rl-artcv,.rlb-stage.a3d .prop3 .rl-root{visibility:hidden!important}`;document.head.appendChild(st)})();

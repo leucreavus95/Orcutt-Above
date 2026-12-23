@@ -266,8 +266,8 @@ async function rlCoSwap(id,k){const c=rlCoOn(),g=c&&c.pals.find(q=>q.id===id),bo
   old.insertAdjacentHTML('afterend',rlbUnitEl(c.B,u,false));old.remove();const el=document.getElementById('rlu-'+u.uid),cv=el.querySelector('.rl-artcv');rlCoMark();rlbSync();
   if(cv&&typeof rlArtWaiting==='function'){el.classList.add('wait');for(let i=0;i<150&&el.isConnected&&rlArtWaiting(cv);i++)await new Promise(r=>setTimeout(r,40));el.classList.remove('wait')}}
 // names, colors and who has answered
-function rlCoMark(){const c=rlCoOn(),b=rlUI().b,box=document.getElementById('rlb');if(!c||!box)return;box.classList.add('co');box.classList.toggle('co-open',!!((c.K.shell||c.K.sea)&&c.last));const E=u=>document.getElementById('rlu-'+u.uid),name=(u,t)=>{const n=E(u)&&E(u).querySelector('.rlb-nm b');if(n&&n.textContent!==t)n.textContent=t};
-  for(const r of c.roots){const e=E(r);if(!e)continue;e.classList.add('co-root');e.classList.toggle('own',r===c.root);e.classList.toggle('co-quiet',!!(c.K.sea&&r.quiet));e.style.setProperty('--pc',r.pc);const g=c.pals.find(q=>q.root===r),n=g?g.n+'’s '+c.K.part:'Your '+c.K.part;name(r,r.alive?n:n+(r.quiet?': quiet':': '+(c.K.done||'broken')))}
+function rlCoMark(){const c=rlCoOn(),b=rlUI().b,box=document.getElementById('rlb');if(!c||!box)return;box.classList.add('co');box.classList.toggle('co-open',!!((c.K.shell||c.K.sea)&&c.last));box.classList.toggle('co-nobells',!!c.K.sea&&c.ph!=='under');const E=u=>document.getElementById('rlu-'+u.uid),name=(u,t)=>{const n=E(u)&&E(u).querySelector('.rlb-nm b');if(n&&n.textContent!==t)n.textContent=t};
+  for(const r of c.roots){const e=E(r);if(!e)continue;e.classList.add('co-root');e.classList.toggle('own',r===c.root);e.classList.toggle('co-quiet',!!(c.K.sea&&r.quiet));if(c.K.sea)Object.assign(e.dataset,{prop:c.K.art,up:c.ph==='under'?1:0,ring:!r.alive&&!r.quiet?1:0});e.style.setProperty('--pc',r.pc);const g=c.pals.find(q=>q.root===r),n=g?g.n+'’s '+c.K.part:'Your '+c.K.part;name(r,r.alive?n:n+(r.quiet?': quiet':': '+(c.K.done||'broken')))}
   for(const g of c.pals){const u=g.U[g.cur],e=E(u);if(!e)continue;e.classList.add('co-pal');e.classList.toggle('co-out',g.out);e.style.setProperty('--pc',g.root.pc);name(u,g.n+(g.out?' (out)':b.res||c.note==='Waiting for the others…'?'':c.did.has(g.id)?' ✓':''))}
   const e=E(c.boss);if(e){e.classList.toggle('co-lock',!c.last);e.classList.toggle('co-tell',!!c.K.sea&&!b.res);e.classList.toggle('co-belly',c.ph==='open'&&!c.done);e.classList.toggle('co-act',b.actor===c.boss.uid);e.classList.toggle('co-kneel',!!(c.K.shell&&c.last&&!c.done));const g=e.querySelector('.rlb-tag');if(g)g.dataset.lock=c.K.sea?rlCoSeaTell(c):c.K.shell&&c.r?c.sh===1?'Mountainfall this round':`Mountainfall in ${c.sh} rounds`:c.K.lock}
   const w=document.getElementById('rlb-wave');if(w)w.textContent=c.r?` · Round ${c.r}`:''}
@@ -303,7 +303,7 @@ const rlCoRing=()=>{if(typeof rlSfx==='function')rlSfx('toll')};
 async function rlCoSea(c,m){const on=()=>rlCoOn()===c,X=c.boss,D=X.deep,fresh=m.was&&m.was!==m.ph;
   if(m.ph==='open'&&fresh)return rlCoCalled(c,m.n);
   const silent=c.root.alive&&!c.out;
-  if(m.ph==='under'&&fresh){await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);
+  if(m.ph==='under'&&fresh){await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);for(const r of c.roots){const q=r.alive&&fxSpot(r.uid);if(q)kaiSplash(q,1.3,q.m*1.2,9)}
     return rlCoSay('He dives!','Ring your bell to call him up',2000)}
   if(m.fall){await rlCoSay('He comes up by himself!',silent?'Your bell was silent: the full tide hits your team':c.out?'':'Your bell warned your team: half the damage',2000);if(!on())return;
     D.under=0;D.up=1;await rlCoBoss(c,{i:2,power:silent?1:.5});if(!on())return;X.fx=[]}
@@ -338,6 +338,7 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 .co-pal .rlb-tag::after{content:'Current champion';font-size:13px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap;align-self:center}.co-pal.saying .rlb-tag::after,.co-pal.co-out .rlb-tag::after{visibility:hidden}
 .co-lock.co-act .rlb-tag::before,.co-tell.co-act .rlb-tag::before{visibility:hidden}
 .rlb.co-open .co-root .rlb-tag{opacity:0}
+.rlb.co .co-root{transition:opacity .35s}.rlb.co .co-root[data-prop]::before{display:none}.rlb.co-nobells .co-root{opacity:0!important;pointer-events:none}.rlb.co:not(.co-nobells) .co-root .rl-root{animation:coBellUp .7s cubic-bezier(.2,1.3,.4,1)}@keyframes coBellUp{from{transform:translateY(60%)}to{transform:none}}
 .co-belly .rlb-tag::before{color:#ffd23f!important;font-size:1.3em!important;animation:coBelly .7s ease-in-out infinite alternate}@keyframes coBelly{from{opacity:.75}to{opacity:1}}
 .rlb-u.co-quiet .rl-root .on{display:inline}.rlb-u.co-quiet .rl-root .off{display:none}.rlb-u.co-quiet.dead .rlb-spr:has(.rl-root){opacity:.45;filter:grayscale(.8)}
 .co-pal.co-out .rlb-spr{opacity:.35;filter:grayscale(1)}
