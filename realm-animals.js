@@ -15,7 +15,7 @@ const KIND={
   lizard:{gait:'legs',v:.45,run:2.4,step:.42,near:3.6,legs:[.225,.02,.13,.085,.07],sway:.09},
   fennec:{gait:'legs',v:.75,run:3.6,step:.62,near:4.8,legs:[.26,-.16,.3,.11]},
 };
-const LAND={g:'hare',e:'lizard',t:'turtle',l:'fennec',d:'toad',s:'penguin',a:'hare'};
+const LAND={};   // off until their legs move well; the full list: g and a hare, e lizard, t turtle, l fennec, d toad, s penguin
 const LEAN={crawl:1,legs:1,hop:.8,waddle:.35};   // how far a body tips with the slope it stands on
 const MANY=5,FEW=3,SIGHT=68;
 
