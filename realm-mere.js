@@ -124,7 +124,7 @@ RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'d'))return;const M=rlMainNow(st),N=k
 RL_TOUCH.nessa=(p,st)=>{const M=rlMainNow(st),Q=st.side.names||(st.side.names={});
   if(M&&M.talk==='nessa'){st.flags.met_nessa=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'names')&&!Q.s){Q.s=1;Q.t=[0,0,0];rlScene('names')}
-  else if(rlSideOpen(p,'names')&&Q.t.every(Boolean)){Q.done=1;rlScene('namesall',{end:()=>{rlSidePay(p,'names');rlSave(ui.sId);rl3dPush()}})}
+  else if(rlSideOpen(p,'names')&&Q.t.every(Boolean)){Q.done=1;rlScene('namesall');rlSidePay(p,'names')}
   else rlScene({talk:[['nessa',!p.clr.d0?'Did you come by Gloomwood Edge? There is a light missing there, and the lad who goes with it.':p.clr.d8?'Forty-one names since this morning. My hand hurts, and I have never been happier.':rlSideOpen(p,'names')?Q.s>1?'You have read the book, so listen to them. What are they still doing, without knowing why?':'The guest book is in the Forgotten Crypt, up in the northwest.':rlNext(p).d]]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_TOUCH.book=(p,st)=>{const Q=st.side.names;if(!Q||!Q.s)return{ok:false};if(Q.s<2)Q.s=2;rlScene({talk:RL_BOOK.map(t=>['nessa',t]).concat([['dot','That is Nessa’s handwriting. We can come back and read it again, if we forget.']])});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
@@ -146,7 +146,7 @@ RL_POSTS.forEach((_,i)=>RL_TOUCH['post'+i]=(p,st)=>{const L=st.side.lamps;if(!L|
   const left=Math.ceil(((L.t||0)-Date.now())/1000);if(L.n&&left<=0)L.n=0;   // the page was closed while they burned
   if(i!==L.n)return{ok:false,msg:L.n?'The match goes out. The next lamp in the row comes first.':'The mist puts it straight out. Start with the lamp closest to Lantern Hamlet.'};
   if(!i){L.t=Date.now()+LAMP_T*1000;clearTimeout(rlLampClock);rlLampClock=setTimeout(rlLampsOut,LAMP_T*1000)}
-  L.n=i+1;if(L.n===RL_POSTS.length){clearTimeout(rlLampClock);L.done=1;rlScene('lampsall',{end:()=>{rlSidePay(p,'lamps');rlSave(ui.sId);rl3dPush()}});rlSceneShow()}
+  L.n=i+1;if(L.n===RL_POSTS.length){clearTimeout(rlLampClock);L.done=1;rlScene('lampsall');rlSidePay(p,'lamps');rlSceneShow()}
   rlSave(ui.sId);rl3dPush();return{ok:true,msg:L.done?'':`Lamp ${L.n} of ${RL_POSTS.length} burns. ${i?left:LAMP_T} seconds left.`}});
 
 /* ---------- the Eraser Wraith ----------

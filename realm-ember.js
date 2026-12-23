@@ -120,7 +120,7 @@ RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st)
   if(rlSideOpen(p,'flame'))add('flame',[RL_N.e5.x+14,RL_N.e5.y+16],'flame',{on:(st.side.flame||{}).s?1:0,to:RL_SMOLDER[0]})});
 RL_TOUCH.marta=(p,st)=>{const M=rlMainNow(st),f=st.side.flame;
   if(M&&M.talk==='marta'){st.flags.met_marta=1;rlStoryTick(p)}
-  else if(f&&f.s&&!f.done){f.done=1;const say=rlForgeGift(p);rlScene('flameout',{end:()=>{rlSidePay(p,'flame');rlScene({talk:[['marta',say]]});rlSave(ui.sId);rl3dPush()}})}
+  else if(f&&f.s&&!f.done){f.done=1;const say=rlForgeGift(p);rlScene('flameout');rlSidePay(p,'flame');rlScene({talk:[['marta',say]]})}
   else rlScene({talk:[['marta',M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':rlNext(p).d]]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 // Marta raises the weapon of the first champion on the team who has one

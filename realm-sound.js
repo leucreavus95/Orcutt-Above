@@ -1,4 +1,4 @@
-/* The sound of the Realm's world. Nothing is downloaded: every sound is made here, from noise and a few tones.
+/* The sound of the Realm's world. Every sound is made here, from noise and a few tones, except doors and gates: those are recordings (REC).
    Each land has its own background (LAND), the sea and fires are heard when they are near, and steps fit the ground.
    There is no music. The sound fades out whenever the world is not in front of the student: a menu, a battle,
    another browser tab, or when the teacher has turned it off.
@@ -17,6 +17,10 @@ export const LAND={
 };
 // what the ground of each land sounds like away from roads, squares and beaches
 export const GROUND={g:'grass',e:'stone',t:'grass',l:'stone',d:'grass',s:'snow',a:'stone'};
+
+/* Real recordings (freesound.org, all CC0), 40 KB together: the file in audio/sfx and how loud. Until one has arrived, or if it can't be loaded,
+   there is no sound. The third number of hit() is how loud it is from where the student stands, 0 to 1 */
+export const REC={latch:['door-latch',.4],creak:['door-creak',.65],shut:['door-shut',.6],gate:['gate-creak',.7]};
 
 export function makeSound(ctx,rand=Math.random){
   const T=()=>ctx.currentTime,R=(a,b)=>a+rand()*(b-a);
@@ -87,6 +91,11 @@ export function makeSound(ctx,rand=Math.random){
     pick(t,g){for(let i=0;i<3;i++)puff(steps,0,'bandpass',R(2600,4200),.8,t+i*.05,.06,.045*g,.015)},
   };
 
+  const rec={},ver=new URL(import.meta.url).search;
+  for(const k in REC)fetch('audio/sfx/'+REC[k][0]+'.mp3'+ver).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(a=>ctx.decodeAudioData(a)).then(b=>{rec[k]=b}).catch(()=>{});
+  // never twice the same: a little higher or lower each time
+  function play(k,g){if(!rec[k]||g<.02)return;const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=rec[k];s.playbackRate.value=R(.93,1.07);v.gain.value=REC[k][1]*g;s.connect(v);v.connect(out);s.start(T())}
+
   /* ---------- the background: it stays well under the steps and calls ---------- */
   const BED=.42;  const beds={};let tail=0,land=null,sea=null,next=[],crack=0,level=0,open=false,seaK=0;
   function start(k){const d=LAND[k];if(!beds[k]){const v=ctx.createGain();v.gain.value=0;v.connect(air);beds[k]={v,L:null}}const b=beds[k];if(!b.L)b.L=d.bed.map(l=>bed(l,b.v));b.off=0;b.v.gain.setTargetAtTime(BED,T(),1);next=d.calls.map(c=>T()+R(.4,c[2]))}
@@ -113,7 +122,7 @@ export function makeSound(ctx,rand=Math.random){
     foot(on,run,g=1){(STEP[on]||STEP.dirt)(T()+.005,(run?1.25:.85)*R(.8,1.1)*g)},
     landed(on){const t=T()+.005;puff(steps,1,'lowpass',160,.8,t,.16,.35);(STEP[on]||STEP.dirt)(t,1.5)},
     hop(){puff(steps,0,'bandpass',900,.7,T()+.005,.16,.02,.06)},
-    hit(job,good,n=0){if(HIT[job])HIT[job](T()+.005,good?1.25:.9,n)},
+    hit(job,good,n=0){if(REC[job])play(job,n);else if(HIT[job])HIT[job](T()+.005,good?1.25:.9,n)},
     /* a finished piece: light gathers for .55 s, then it rings out. r: 0 common to 3 legendary, more notes and a longer end each time.
        The notes are D, F sharp and A, which fit the songs. It may ring on for a while after the world is covered by the card */
     made(r){const t=T()+.02,b=t+.55,D=293.66;tail=b+2.6;out.gain.cancelScheduledValues(T());out.gain.setTargetAtTime(level,T(),.03);

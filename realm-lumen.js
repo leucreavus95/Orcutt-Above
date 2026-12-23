@@ -113,7 +113,7 @@ RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'l'))return;const M=rlMainNow(st),N=k
 RL_TOUCH.ilse=(p,st)=>{const M=rlMainNow(st),T=st.side.tune||(st.side.tune={});
   if(M&&M.talk==='ilse'){st.flags.met_ilse=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'tune')&&!T.s){T.s=1;T.t=[0,0,0];rlScene('tune')}
-  else if(rlSideOpen(p,'tune')&&T.t.every(Boolean)){T.done=1;rlScene('tuneall',{end:()=>{rlSidePay(p,'tune');rlSave(ui.sId);rl3dPush()}})}
+  else if(rlSideOpen(p,'tune')&&T.t.every(Boolean)){T.done=1;rlScene('tuneall');rlSidePay(p,'tune')}
   else rlScene({talk:[['ilse',M&&M.id==='ilse'?'':!p.clr.l0?'Did you come up by Dawn Stair? No? There is still a camp down there, with one of ours in it.':p.clr.l8?'The towers sing the old song again. I leave the window open for it.':rlSideOpen(p,'tune')?'The towers are at Radiant Terrace, in the Prism Garden and by the Light Shrine. Two right answers in a row, each.':rlNext(p).d]]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_TUNE.forEach(([,name],i)=>RL_TOUCH['tune'+i]=(p,st)=>{const T=st.side.tune;if(!T||!T.s||T.done||T.t[i])return{ok:false};
