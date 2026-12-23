@@ -33,8 +33,10 @@ export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
   const FOES=foes.map(who),MATES=(team.length?team:[F]).map(who),bone=(n,x=0,y=0,z=0)=>V(x,y,z).applyMatrix4(api.root.getObjectByName(n).matrixWorld).applyMatrix4(inv),G=api.grip;
   const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=[].concat(m.material||[])[0];if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
   const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone('R_Hand',...v);
+  // the middle of those he strikes: x how far away their row is, z halfway between the outermost two. One enemy left is his own middle
+  const zs=FOES.map(q=>q.at(0).z);
   let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);
-  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,add,bone,hand,tipDir,stage:F.stage,
+  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,ROWZ:zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,add,bone,hand,tipDir,stage:F.stage,
     later:(t,f)=>add(new THREE.Object3D(),q=>q.t<t||(f(),false)),TG:()=>FOES[0]||MATES[0],
     // which way someone is from where he stands now
     way(Q){const p=F.see.p,[x,z]=X(p.x,p.z);return Q.at(0).setY(0).sub(V(x,0,z)).normalize()},

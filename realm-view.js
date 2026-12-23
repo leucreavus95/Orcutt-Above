@@ -5,7 +5,8 @@
    The 3D arenas (realm-arena3d.js) are seen with exactly the camera below.
    Rules for every fighter: he runs straight at his target and straight home, never sideways, no faster than his feet can follow;
    he looks where he goes and is already facing his
-   target when he arrives, so he never turns or slides on the spot before the blow; a skill is aimed at its target; a skill for the whole team faces the middle of the row and strikes everyone at once.
+   target when he arrives, so he never turns or slides on the spot before the blow; a skill is aimed at its target; a skill for the whole team faces the middle of those still
+   alive (halfway between the outermost two; one left alone is the middle himself) and strikes everyone at once.
    A new fighter gets a line in BH_RUN. Loaded before realm-arenafx.js.
    ================================================================ */
 const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5,44],at:[0,2,-4],fov:38,asp:9/16},
