@@ -5,13 +5,14 @@
    they run in from the direction of their village, keep to both sides of the
    student, throw a small light now and then, get out of the red, cheer, and
    run home when the fight is over or enough students are there.
-     makeHelpers(A)  A: {scene, me, folk, looks: the people of the boss's land, home: their village {x, z}, heightAt, pushOut, walkable, boss: () => {x, z}, red: (x, z) => is it dangerous there, safe: () => places that are safe while everything else is red}
+     makeHelpers(A)  A: {scene, camera, me, folk, looks: the people of the boss's land, home: their village {x, z}, heightAt, pushOut, walkable, boss: () => {x, z}, red: (x, z) => is it dangerous there, safe: () => places that are safe while everything else is red}
        step(dt, n)   n: how many should be there now        body(id)  the one with this id, for the light of a hit
        wave(x, z, r) a ring over the ground is r m from x, z     tell(what)  'right', 'fell', 'open', 'won', 'lost'
    They are no students: no score, no gold, and the boss never aims at them.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612230608';
-import {nameTag} from './realm-crowd.js?v=202612230608';
+import * as THREE from './three.module.min.js';
+import {makeEmoter} from './realm-emotes.js?v=202612230635';
+import {nameTag} from './realm-crowd.js?v=202612230635';
 const RUN=4.6,WALK=1.5,OUT=8,CLEAR=4.6,BODY=2.4,GAP=1.9;   // metres a second; how far from the boss they stand, how near it may come, how wide it is, and how far they keep from the student and each other
 const SIDE=[.62,-.62,1.2,-1.2,1.85];   // where each has its place: turned from the line between the boss and the student
 const SAY={come:['We are with you!','Here to help!','You are not alone!'],right:['Nice one!','Great answer!','Keep going!','You can do it!'],fell:['Get up, friend!','Are you all right?','Shake it off!'],open:['Now! Go, go!','It is open!'],won:['We did it!','Hooray!','What a fight!'],lost:['Next time!','We will be back!']};
@@ -26,6 +27,8 @@ export function makeHelpers(A){
     return best}
   function come(i){const p=gate();if(!p)return;const g=folk.person(A.looks[i].look),w={i,id:'npc'+i,g,o:folk.of(g),x:p[0],z:p[1],rot:0,speed:0,spd:0,to:null,wait:rnd(0,.5),react:0,down:0,hop:0,y:0,leave:false,stuck:0,emo:null,tag:null,emj:rnd(5,14)};
     w.o.close=8;w.o.fixed=true;w.rot=Math.atan2(A.boss().x-w.x,A.boss().z-w.z);g.position.set(w.x,A.heightAt(w.x,w.z),w.z);g.rotation.y=w.rot;A.scene.add(g);all.push(w)}
+  // whoever leaves runs on until the student can't see them: nobody vanishes in sight
+  const P=new THREE.Vector3(),seen=w=>{P.set(w.x,A.heightAt(w.x,w.z)+1,w.z).project(A.camera);return P.z<1&&Math.abs(P.x)<1.1&&Math.abs(P.y)<1.2};
   function away(w){A.scene.remove(w.g);if(w.tag)hush(w);all.splice(all.indexOf(w),1)}
   const hush=w=>{w.g.remove(w.tag);w.tag.material.map.dispose();w.tag.material.dispose();w.tag=null};
   // one of them says something, never two at once
@@ -39,7 +42,8 @@ export function makeHelpers(A){
   const good=(w,x,z)=>free(x,z)&&!A.red(x,z)&&far(me,{x,z})>GAP&&!all.some(q=>q!==w&&(far(q,{x,z})<1.3||q.to&&Math.hypot(q.to[0]-x,q.to[1]-z)<1.3));
   function think(w,dt){const b=A.boss(),db=far(w,b);let want=Math.atan2(b.x-w.x,b.z-w.z),s=0;
     if(w.down>0){w.down-=dt;w.to=null}
-    else if(w.leave){want=Math.atan2(w.x-b.x,w.z-b.z);s=RUN;if((w.gone=(w.gone||0)+dt)>9||db>30||far(w,me)>45)return away(w)}
+    else if(w.leave){w.gone+=dt;if(db>18&&!seen(w)||far(w,me)>70||w.gone>40)return away(w);
+      if(!w.to||Math.hypot(w.to[0]-w.x,w.to[1]-w.z)<1)w.to=gate();if(w.to)want=Math.atan2(w.to[0]-w.x,w.to[1]-w.z);s=RUN}
     else{
       const red=A.red(w.x,w.z);if(red){if(!w.red){w.red=true;w.react=rnd(.25,.8)}w.react-=dt;if(w.react<0&&(!w.to||A.red(...w.to))){w.to=out(w)||w.to;w.react=.4}}else w.red=false;
       if(!red&&(w.wait-=dt)<0){w.wait=rnd(.5,1.1);const crowd=far(w,me)<GAP-.5;if(!w.to&&!over&&(db>12.5||db<CLEAR||crowd||Math.random()<.05))for(let i=0;i<9;i++){const p=post(w);if(good(w,...p)){w.to=p;break}}
@@ -65,7 +69,7 @@ export function makeHelpers(A){
     step(dt,n){quiet=Math.max(0,quiet-dt);if(over>0&&(over-=dt)>0)n=all.length;else over=0;n=Math.min(n,A.looks.length);
       // one after another, so nobody appears in a block; and nobody new once it is over
       if(all.filter(w=>!w.leave).length<n&&!over&&(late-=dt)<0){late=.45;for(let i=0;i<n;i++)if(!all.some(w=>w.i===i)){come(i);break}}
-      for(const w of all.slice()){if(!w.leave&&w.i>=n){w.leave=true;w.gone=0;if(w.emo)w.emo.drop()}
+      for(const w of all.slice()){if(!w.leave&&w.i>=n){w.leave=true;w.gone=0;w.to=null;if(w.emo)w.emo.drop()}
         if(!w.o.ready){w.o.speed=0;continue}
         if(!w.emo){w.emo=w.o.emo=makeEmoter(w.o.turn);if(!all.greeted){all.greeted=1;setTimeout(()=>talk('come',true),2600)}}
         if(w.missed>0)w.missed-=dt;think(w,dt);if(!all.includes(w))continue;if(w.tag&&(w.said-=dt)<0)hush(w);w.o.speed=w.speed;w.g.position.set(w.x,A.heightAt(w.x,w.z)+w.y,w.z);w.g.rotation.y=w.rot}

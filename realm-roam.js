@@ -10,10 +10,10 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612230608';
-import {makeZones} from './realm-roamzones.js?v=202612230608';
-import {makeHelpers} from './realm-helpers.js?v=202612230608';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612230608';
+import {redCircles} from './realm-danger.js?v=202612230635';
+import {makeZones} from './realm-roamzones.js?v=202612230635';
+import {makeHelpers} from './realm-helpers.js?v=202612230635';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612230635';
 const {min,max,hypot,atan2,sin,cos,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -86,7 +86,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
       const d=hypot(me.x-x,me.z-z);if(!hit&&d<r+.1&&d>r-1.1&&me.jy<.18){hit=true;hurt()}if(random()<.7){const a=random()*6.283,px=x+cos(a)*r,pz=z+sin(a)*r;puff(px,heightAt(px,pz)+.2,pz,1)}was=d;rings=max(rings,1);const near=r>d-5.5&&r<d+.4;if(near)jumpNow=.12})};let rings=0,jumpNow=0;
   const red=(x,z)=>zones.red(x,z)||marks.some(m=>!m.off&&hypot(x-m.x,z-m.z)<m.r+.3);
   // the villagers who come along while few students are here
-  const crew=helpers&&helpers(boss0.reg),help=crew&&crew.looks.length?makeHelpers({scene,me,folk,...crew,heightAt,walkable,pushOut:API.pushOut,boss:()=>({x:bx,z:bz}),red,safe:()=>zones.safe()}):null;
+  const crew=helpers&&helpers(boss0.reg),help=crew&&crew.looks.length?makeHelpers({scene,camera,me,folk,...crew,heightAt,walkable,pushOut:API.pushOut,boss:()=>({x:bx,z:bz}),red,safe:()=>zones.safe()}):null;
   const zones=makeZones({scene,heightAt,me,add,glow,puff,stones,shake:k=>{shake=max(shake,k)}});
   function hurt(){const t=performance.now();if(!fight||t<down)return;down=t+RB.downFor;door.say({a:'hurt'});me.vx=me.vz=0;act('floor');shake=.6;flash=.5}
   const isNpc=id=>/^npc\d$/.test(id);
