@@ -1,8 +1,8 @@
 /* The Realm's 3D champions in battle.
    realm-images.js draws every hero of a battle into a small canvas each frame. For heroes with a 3D model,
    this module renders the model instead, and that canvas shows it. Everything around it (dashes, spells, hits,
-   name tags, health bars) stays as it was. While a model loads, or if 3D isn't available, the painted
-   hero is shown, so a battle never waits for a model.
+   name tags, health bars) stays as it was. If a model can't load, the picture
+   of the model is shown, so a battle never waits for long.
    Enemies with a 3D model (renbattle/foe3d.js) stand here too; their art id is 'm:' and the monster's name.
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
@@ -63,7 +63,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(foe){F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);A3.wear(F);return F}
+  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
 function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
@@ -122,7 +122,7 @@ function moveInfo(F,name){if(F.tripo){const m=F.tripo[name]||{};return{a:0,b:m.e
 function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));if(window.rlSfxMove)rlSfxMove(F.unit.id.slice(4),k,lead);
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
-function react(F,name){if(F.move&&name==='hit')return;F.api.play(name,{fade:.1,then:name==='down'?null:'idle'});F.rate=1.5;
+function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()!=='pose';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
@@ -165,7 +165,7 @@ const figs=new Map();                        // canvas -> figure
 const byUid=uid=>{const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return cv&&figs.get(cv)};
 const loading=new Set();
 let cost=0,last=0,frameNo=0,tick=0;
-function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224);       // his height in the canvas, as the painted hero
+function lensFor(F,side){const[W,H,fx,fy]=F.view,S=F.tall||(F.stage===3?238:224);       // his height in the canvas, as on his picture
   // the camera is far away with a narrow view, a little above his waist, looking slightly down
   const u=F.h*H/(S*F.size);cam.aspect=W/H;                 // world height of the whole view
   const d=u/2/Math.tan(cam.fov*Math.PI/360);
@@ -203,7 +203,7 @@ function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)re
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0).applyMatrix4(F.hold.matrixWorld);F.hand=at(h);if(F.api.firePos)F.fire=at(F.api.firePos(h));if(F.open)F.free=at(F.open.getWorldPosition(h));
     // his health bar: over the middle of his body and head, on top of what he wears there
     const[lx,ly,lk]=A3.onStage(F.see.p,1);let x=0,n=0,y=1e9;for(const b of F.mass){x+=A3.onStage(b.getWorldPosition(_p),1)[0];n++}x=n?x/n:lx;if(F.head)x=(x+A3.onStage(F.head.bone.getWorldPosition(_p),1)[0])/2;
-    for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;
+    for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;if(F.api.rest)y=Math.min(y,ly-lk*F.unitH*.22);   // never under the floor with him
     const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=1-Math.exp(-dt*24);T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}}
 // back to a picture of each fighter, when the arena could not be loaded
 function flat(list){full=false;A3.rested(R.domElement);sun.castShadow=false;R.shadowMap.enabled=false;for(const F of figs.values()){A3.unseat(F);F.hold.visible=true;F.at=null;F.see=F.top3=F.over3=null;F.api.root.visible=false;F.fx.gain.value.set(1,0,0,1);F.fx.glow.value.w=0;if(F.clear)for(const m of F.mats){m.transparent=false;m.needsUpdate=true}F.clear=false}}
@@ -244,7 +244,7 @@ function frame(cvs,now,speed){
 /* ---------- what realm-images.js and realm-battle.js use ---------- */
 export const fig={
   frame,
-  // the figure's picture for this canvas: [sheet, x, y, w, h], or null while the painted hero is shown
+  // the figure's picture for this canvas: [sheet, x, y, w, h], or null while there is none
   pic(cv){const F=figs.get(cv);return F&&F.at?F.at===BLANK?BLANK:[R.domElement,...F.at]:null},
   // his shadow for the same place: [sheet, x, y, w, h, how dark]
   shade(cv){const F=figs.get(cv);return F&&F.dark?[R.domElement,...F.dark,F.dead?SHADE*.6:SHADE]:null},
@@ -253,7 +253,7 @@ export const fig={
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
   // where the health bar goes: [x, y] in the 240-wide hero box
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
-  // no 3D figure is coming for this canvas: the painted hero stands in
+  // no 3D figure is coming for this canvas: the picture of his model stands in
   none(cv){return dead||cv.__f3==='none'},fetchTeam,
   get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
@@ -262,8 +262,15 @@ export const fig={
   // for the arena skills (realm-arenafx.js), by fighter: play a skill like cast, turn him around to face his own side, or let him stand
   move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
+  // how large he is: units of the place for one unit of his model
+  scale(uid){const F=byUid(uid);return F&&F.unitH?F.unitH/F.h:0},
+  // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now
+  stance(uid,name){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name):'pose'},
   // keep a move going until the next call: running, or a hop home (once)
   loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
+  // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)
+  kneel(uid){const F=byUid(uid);if(!F||F.dead||F.move==='kneel'||!(F.tripo&&F.tripo.kneel))return;F.api.play('kneel',{fade:.12,then:'kneeling'});F.move='kneel';F.rate=1;F.hitAt=Infinity},
+  rise(uid){const F=byUid(uid);if(!F||F.dead||F.move!=='kneel')return;F.api.play('rise',{fade:.2,done:()=>{F.move=''}});F.move='rise';F.rate=1;F.hitAt=Infinity},
   // knocked off his feet by something big: he plays his hit once and takes no other hits until the next loop or idle
   knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
   // hurled to the floor: he lands in his defeat pose, lies there for `lie` seconds and gets up. Gives the seconds until he stands
@@ -271,6 +278,8 @@ export const fig={
   // grabbed and lifted: like knock, but he hangs where he was
   held(uid){const F=byUid(uid);fig.knock(uid);if(F&&F.hip&&F.move==='knock'){F.move='held';F.pin=.01}},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
+  // is anyone on the field doing anything but standing? The defeated don't count, and neither does one on his knees: he stays there for rounds
+  busy(){for(const F of figs.values())if(F.unit.isConnected&&!F.dead&&F.move!=='kneel'&&(F.move||F.api.name!=='idle'))return true;return false},
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
   // 'fire' is the flame on a candle's head
   hand(uid,open){const F=byUid(uid),H=F&&(open==='fire'?F.fire:open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},

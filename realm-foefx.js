@@ -260,6 +260,32 @@ const FOE_CATA={
   dark(q){const m=q.m;for(let i=0;i<9;i++)nyxPuff(q.x+vR(-.3,.3)*m,q.y-(.1+i*.17)*m,vR(.7,1.05)*m,vR(.6,.95),i*.025);nyxCut(q.x,q.y-.65*m,1.5*m);nyxCut(q.x,q.y-.65*m,1.5*m,{flip:true,delay:.1});fxRing(q,2,.55,'#b98aff',m);treCrack(q,1.5*m,1.4)}};
 const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
   wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
+/* ---------- the Leviathan ----------
+   His pool is part of his figure (renbattle/levi-water.js); here is what splashes, drags and rolls. */
+const levFoam=(p,m,n=1)=>{for(let i=0;i<n;i++)foePuff({x:p.x+vR(-.3,.3)*m,y:p.y+vR(-.12,.05)*m},vR(.2,.4)*m,{vx:vR(-.5,.5)*m,vy:-vR(.1,.5)*m,life:vR(.35,.6),col:'#bfeaf5',pale:.8,add:false,a:.7})};
+// the spot on the floor r units of his model in front of him: where his head goes in is .86, his pool lies .22 in front
+function levAt(u,r){const a=fxSpot(u.uid),A=BH_AZ[u.uid],k=RlFig3d.scale(u.uid)||2,[x,z]=bhVec(A.turn),o=bhSee(A.x+x*r*k,A.z+z*r*k);return{...a,x:o.x,y:o.y}}
+// a splash with him in the middle: the high part stands behind him, a low one in front
+const levSplash=(p,h,m,n)=>{fx3('splash',{x:p.x,y:p.y-.12*m},h*m*.86,{life:.95,floor:true,d:Math.random()<.5?-1:1});fx3('splash',{x:p.x,y:p.y+.16*m},h*m*.42,{life:.8});kaiDrops({x:p.x,y:p.y-.4*h*m},n,m,p.y+4)};
+// Riptide Bite: he slithers in, strikes, and the current tears the target from side to side with his head before he lets go
+async function levBite(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.4,own:true,lead:.56,early:.05,after:1.36});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.65);
+  fx3('ring',q,.85*m,{life:.9,floor:true});kaiSplash(q,1.15,m,10);kaiHit(p,m,1.2);foeClaws(p,.7*m,{flip:d,n:2,turn:1.1,col:'#d8f7ff'});rlbShake(true);RlFig3d.knock(q.uid);
+  // the same swing as in his bite clip: three pulls in a second
+  const n=bossBody(q),K=[],T=.52;for(let i=0;i<=26;i++){const t=i/26*T,k=Math.min(1,t/.1)*Math.min(1,(T-t)/.14),w=Math.sin((t-.02)*18.85);K.push({translate:`${(w*k*.3*m*-d).toFixed(1)}px 0px`,rotate:`${(w*k*11*-d).toFixed(1)}deg`})}if(n)n.animate(K,{duration:T*1000/vSp(),delay:60/vSp()});
+  for(let i=0;i<3;i++)fxLater(.12+i*.165,()=>{const s={x:q.x+(i%2?-1:1)*.35*m,y:q.y+.05*m};kaiDrops({x:s.x,y:s.y-.5*m},8,m,s.y);levFoam(s,m,3);fx3('ring',s,.5*m,{life:.6,floor:true,d:i%2?-1:1});rlbShake(false)});
+  fxLater(.72,()=>kaiSplash(q,.85,m,6));R.home();await rlbDelay(640);return true}
+// Dive: he pours head first into the water in front of him and stays down
+async function levDive(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;if(RlFig3d.stance(u.uid)==='under'){fx3('ring',levAt(u,.22),1.2*m,{life:1,floor:true});levFoam(a,m,4);await rlbDelay(500);return true}
+  RlFig3d.move(u.uid,1,.72);const p=levAt(u,.86);fxLater(.35,()=>fx3('ring',p,.7*m,{life:.9,floor:true}));await rlbDelay(720);
+  levSplash(p,1.35,m,12);rlbShake(true);for(let i=0;i<5;i++)fxLater(.1+i*.16,()=>{kaiDrops({x:p.x+vR(-.3,.3)*m,y:p.y-.2*m},4,m,p.y+.1*m);levFoam(p,m,2)});RlFig3d.stance(u.uid,'under');
+  await rlbDelay(820);const o=levAt(u,.22);kaiSplash(o,.7,m,8);fx3('ring',o,1.3*m,{life:1.1,floor:true});await rlbDelay(260);return true}
+// Rising Tide: a whirlpool opens under the team while he bursts straight up out of the water; his head brings the tide down and it spouts
+async function levRise(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)return false;const m=a.m;if(RlFig3d.stance(u.uid)!=='under')await levDive(u);
+  RlFig3d.move(u.uid,2,1.3);RlFig3d.stance(u.uid,'pose');const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
+  // the water runs off him
+  for(let t=.7;t<1.5;t+=.07)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:a.x+vR(-.35,.35)*m,y:a.y-vR(.6,1.6)*m},vR(.06,.12)*m,{vx:vR(-.4,.4)*m,vy:0,m,g:7,life:.8,floor:a.y}));
+  await bossMaelstrom(u,T,bossGroup(T));return true}
+
 async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
@@ -267,5 +293,5 @@ async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slim
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
-  'm:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
+  'm:leviathan':[levBite,levDive,levRise],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
   'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,papShuffle,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
