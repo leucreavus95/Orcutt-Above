@@ -137,7 +137,7 @@ RL_ENDS.mirror=(p,st,won)=>{if(!won)return;(st.side.mirror||(st.side.mirror={}))
    use another one than the champion before them (Albert, Dec 22). B.said: the skill used last, and by whom. After two
    blows he raises his scythe, and on his next turn he gives the Verdict: hard on the guilty, light on the rest. If nobody is guilty and
    the student has the Judge's Lens, he lowers the scythe and stands open. */
-RL_FX.guilty={n:'Guilty',c:'#ffb52e',g:'⚖',d:'Used a skill that had just been used. The Verdict hits much harder. Use a different skill next time to clear it'};
+RL_FX.guilty={n:'Guilty',c:'#ffb52e',g:'⚖',d:'Broke the Arbiter’s law. The Verdict hits much harder. Follow the law next time to clear it'};
 if(typeof RL_FXG!=='undefined')RL_FXG.guilty=['star',1];
 const RL_ARB_SK=[rlSk('Sentence',{m:2.9}),rlSk('Order in Court',{cd:0,tg:'self',fx:[]}),rlSk('Verdict',{cd:0,tg:'eA',m:1.7})],RL_ARB={hp:1,atk:1,guilty:3.2,cold:4.4};
 const _rlEncL=rlEncounter;

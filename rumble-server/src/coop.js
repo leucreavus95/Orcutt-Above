@@ -23,9 +23,9 @@
        When every fire burns he chokes for OPEN rounds and can be hurt; a round in which all are right keeps the fires high, and he
        chokes one round longer (MORE times at most). Then he blows them all out. If a fire is still cold after COLD rounds, the
        avalanche comes, and all have to be lit again.
-       The Gilded Arbiter works like Frostfang, with a scale for each student instead of a fire, and he has his law: nobody uses
-       the skill (first, second or third) that a classmate has already picked in this round. Whoever does is guilty (g), and his
-       Verdict hits them harder. Two who pick at the same moment (GRACE), or who had no other skill left (o), are not.
+       The Gilded Arbiter works like Frostfang, with a scale for each student instead of a fire, and he has his law: the first
+       pick of a round sets the skill (first, second or third) for everyone. Whoever then picks another one is guilty (g), and his
+       Verdict hits them harder. Those who pick at the same moment (GRACE), or whose champion can't use that skill now (o), are not.
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
@@ -53,7 +53,7 @@ export class Coop {
     else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id, u: p.u }); }
     else if (x.s === 'q' && x.r === F.r && F.open && !p.a) {   // has a skill, reads the question now: the others see the clock
       const o = { s: 'q', id };
-      if (F.K.law && !p.q && [0, 1, 2].includes(x.i)) { const t = F.took[x.i], now = Date.now(); o.i = x.i; if (!t) F.took[x.i] = { id, now }; else if (now - t.now > GRACE && x.o !== 1) o.g = p.g = 1; }
+      if (F.K.law && !p.q && [0, 1, 2].includes(x.i)) { const t = F.call, now = Date.now(); o.i = x.i; if (!t) F.call = { i: x.i, now }; else if (t.i !== x.i && now - t.now > GRACE && x.o !== 1) o.g = p.g = 1; }
       p.q = true; this.all(F, o);
     }
     else if (x.s === 'a' && x.r === F.r && F.open && !p.a) {
@@ -91,7 +91,7 @@ export class Coop {
   rest(F) { F.open = false; for (const p of F.P) p.rdy = false; this.wait(F, REST, () => this.go(F, true)); }
   go(F, late) {
     if (F.open || F.end || !late && !F.P.every(p => p.out || p.rdy)) return;
-    F.r++; F.open = true; F.took = {}; for (const p of F.P) { p.a = null; p.q = false; p.g = 0; }
+    F.r++; F.open = true; F.call = null; for (const p of F.P) { p.a = null; p.q = false; p.g = 0; }
     this.all(F, { s: 'r', r: F.r }); this.wait(F, ROUND, () => this.close(F));
   }
   close(F) {
