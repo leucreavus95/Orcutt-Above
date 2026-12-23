@@ -12,11 +12,11 @@ import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
 import {thinShadows,letGo} from './realm-light.js?v=202612230558';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
-// (the first seven were rebuilt together and share one, Origa too)
+// (the first seven were rebuilt together and share one, Origa and Garrow too)
 const rebuilt=name=>()=>import('./renbattle/rebuilt3d.js').then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
-const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa'].map(n=>[n,rebuilt(n)])),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
+const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow'].map(n=>[n,rebuilt(n)])),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
   renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE]),
   wick:()=>import('./renbattle/wick3d.js').then(m=>[m.makeWick,m.WICK]),
   burl:()=>import('./renbattle/burl3d.js').then(m=>[m.makeBurl,m.BURL]),
@@ -76,7 +76,7 @@ function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p
    Before a blow from close by, the attacker's own shape is laid against the shapes on the other side, and he stops where they would touch.
    skin: a few hundred points of a figure's surface. body: what others must not enter (a champion's hands and weapon don't count).
    trunk: what he must not push into others himself: everything but his arms, wings and tail */
-const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing/i;
+const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan|shell/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing/i;
 function skin(F){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=0;F.api.root.updateMatrixWorld(true);
   F.api.root.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry.attributes,B=o.skeleton.bones.map(b=>b.name);
     for(let i=0;i<g.position.count;i++){let w=0,j=0;for(let k=0;k<4;k++){const v=g.skinWeight.getComponent(i,k);if(v>w){w=v;j=g.skinIndex.getComponent(i,k)}}
@@ -122,13 +122,13 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function gazeAt(F){return _p2.set(40,(F.h||1.3)*.75,0)}
 function pose(F,dt){const o=F.api.root;
   if(F.moved){o.position.sub(F.moved);F.moved=null}
-  if(F.was){F.was.forEach(([p,q],i)=>{F.nodes[i].position.copy(p);F.nodes[i].quaternion.copy(q)});F.was=null;o.updateMatrixWorld(true)}
+  if(F.was){F.was.forEach(([p,q,s],i)=>{F.nodes[i].position.copy(p);F.nodes[i].quaternion.copy(q);F.nodes[i].scale.copy(s)});F.was=null;o.updateMatrixWorld(true)}
   live(F,dt);
   if(F.runOff){F.runW+=((F.api.name==='run'?1:0)-F.runW)*Math.min(1,dt*9);if(F.runW>.01)o.position.add(F.moved=F.runOff.clone().multiplyScalar(F.runW))}
   // held in the air, falling and lying: his hips stay above his spot, wherever the move would take them
   if(F.pin){F.pin=Math.min(1,F.pin+dt*5);o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V());const v=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(F.pin);o.position.add(v);F.moved=F.moved?F.moved.add(v):v}
   if(!F.over)return;
-  const[P,w,to]=F.over;F.was=snap(F.nodes);o.position.add(to.multiplyScalar(w));F.moved=F.moved?F.moved.add(to):to;o.rotation.y=F.yaw0+F.off*(1-w);F.nodes.forEach((o,i)=>{o.position.lerp(P[i][0],w);o.quaternion.slerp(P[i][1],w)})}
+  const[P,w,to]=F.over;F.was=snap(F.nodes);o.position.add(to.multiplyScalar(w));F.moved=F.moved?F.moved.add(to):to;o.rotation.y=F.yaw0+F.off*(1-w);F.nodes.forEach((o,i)=>{o.position.lerp(P[i][0],w);o.quaternion.slerp(P[i][1],w);o.scale.lerp(P[i][2],w)})}
 function live(F,dt){const a=F.api,idle=a.name==='idle';
   F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
   if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
@@ -153,13 +153,13 @@ function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()=
 
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
-const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.54,1.3],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1]};
+const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.54,1.3],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
-// a pose: the place and turn of every joint
-const snap=N=>N.map(o=>[o.position.clone(),o.quaternion.clone()]);
-const mixPose=(a,b,k)=>a.map(([p,q],i)=>[p.clone().lerp(b[i][0],k),q.clone().slerp(b[i][1],k)]);
+// a pose: the place, turn and size of every joint (Garrow draws his limbs into his shell)
+const snap=N=>N.map(o=>[o.position.clone(),o.quaternion.clone(),o.scale.clone()]);
+const mixPose=(a,b,k)=>a.map(([p,q,s],i)=>[p.clone().lerp(b[i][0],k),q.clone().slerp(b[i][1],k),s.clone().lerp(b[i][2],k)]);
 // How he gets up, worked out once when he is built: the poses of his fall from the last to the first, spaced so that he moves evenly
 // (a fall is slow, then very fast, then bounces) and smoothed
 function learnRise(F){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.traverse(o=>{if(!o.isMesh&&o!==F.api.root)N.push(o)});
@@ -171,8 +171,8 @@ function learnRise(F){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.tr
   // put every pose on the floor, and keep his hips above his spot, so that he does not slide away from it
   const hip=N.find(o=>/^(p|w)?(hips?|pelvis)$/i.test(o.name))||N[0],h=N.indexOf(hip),end=W[n][h],under=(p,k)=>V(F.mid.x+(end.x-F.mid.x)*k-p.x,0,F.mid.z+(end.z-F.mid.z)*k-p.z);
   F.hip=hip;
-  const A=K.map((P,j)=>{N.forEach((o,i)=>{o.position.copy(P[i][0]);o.quaternion.copy(P[i][1])});const b=box(F.api.root),v=under(hip.getWorldPosition(V()),j/12);v.y=-b.min.y*Math.min(1,j/3);return v});
-  N.forEach((o,i)=>{o.position.copy(S[0][i][0]);o.quaternion.copy(S[0][i][1])});F.nodes=N;F.rise=K;F.shift=A;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
+  const A=K.map((P,j)=>{N.forEach((o,i)=>{o.position.copy(P[i][0]);o.quaternion.copy(P[i][1]);o.scale.copy(P[i][2])});const b=box(F.api.root),v=under(hip.getWorldPosition(V()),j/12);v.y=-b.min.y*Math.min(1,j/3);return v});
+  N.forEach((o,i)=>{o.position.copy(S[0][i][0]);o.quaternion.copy(S[0][i][1]);o.scale.copy(S[0][i][2])});F.nodes=N;F.rise=K;F.shift=A;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
 function fallTo(F,lie){const[on,off]=fallOf(F);F.api.play('down',{fade:.1,then:null});F.move='fall';F.rate=1;F.hitAt=1e9;F.fall={t:0,on,off,lie};F.pin=F.pin||.01}
 // each frame: where in the fall he is. The figure moves on by dt itself, so that is taken off first.
 // While he gets up he already stands underneath (idle), and the poses of the rise are laid over that and fade out at the end
@@ -182,7 +182,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),MOVES=['brontos'],NEW={kai:'?2',fern:'?2',crag:'?2',nyx:'?2',arlo:'?2',digby:'?2',chime:'?2',origa:'?2'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js
+const asked=new Set(),MOVES=['brontos'],NEW={kai:'?2',fern:'?2',crag:'?2',nyx:'?2',arlo:'?2',digby:'?2',chime:'?2',origa:'?2',garrow:'?2'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   for(const f of[k+'.glb'+(NEW[ch]||''),...(MOVES.includes(ch)?[k+'.moves.glb']:[])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}

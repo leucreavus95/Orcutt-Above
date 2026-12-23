@@ -122,7 +122,8 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,least=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,{face,gap}=fxStop(u,k,t,least,mid?bhHome(u.side):bhStrike(u,p,t),mid?null:q.uid),[hx,hz]=bhVec(face),far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
   ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);let L=live&&live.run.fly?live.start(true):null;const fly=!!L,R=bhRun(u,p,from,run,face,!!live,q.uid);if(fly)L.leg('in',R.time);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
   await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
-  const home=async()=>{await(L?Promise.race([L.end,rlbDelay(4000)]):rlbDelay(after*1000));if(!F.down(uid)){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
+  // run.own: he has his own way home, and it ends when he is there (Garrow spins back in his shell)
+  const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
@@ -821,8 +822,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
-  // Origa has only his 3D effects: without them the battle plays its usual version
-  crane:fxLives([0,0,0].map(()=>()=>false)),
+  // Origa and Garrow have only their 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
