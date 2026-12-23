@@ -6,13 +6,13 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612230438';
-import {FORGE} from './realm-mazeforge.js?v=202612230438';
-import {GROTTO} from './realm-mazetide.js?v=202612230438';
-import {VAULT} from './realm-mazevault.js?v=202612230438';
-import {NIGHT} from './realm-mazenight.js?v=202612230438';
-import {GLACIER} from './realm-mazefrost.js?v=202612230438';
-import {WING} from './realm-mazewing.js?v=202612230438';
+import {GALE} from './realm-mazegale.js?v=202612230440';
+import {FORGE} from './realm-mazeforge.js?v=202612230440';
+import {GROTTO} from './realm-mazetide.js?v=202612230440';
+import {VAULT} from './realm-mazevault.js?v=202612230440';
+import {NIGHT} from './realm-mazenight.js?v=202612230440';
+import {GLACIER} from './realm-mazefrost.js?v=202612230440';
+import {WING} from './realm-mazewing.js?v=202612230440';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -180,7 +180,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     // the way out
     {const[x]=mid(M.rooms.in),z=wz(-1),e=new THREE.Mesh(new THREE.PlaneGeometry(3.8,2.8),new THREE.MeshBasicMaterial({color:'#dff6ff',transparent:true,opacity:.75}));e.position.y=1.4;put('out',e,x,z);e.rotation.y=Math.PI}
     // packs
-    for(const k in M.packs){const q=M.packs[k],r=M.rooms[k],[x,z]=mid(r),o2={m:q.m,x,z,yaw:0,reg:id[0],boss:q.boss,sleep:q.sleep};
+    for(const k in M.packs){const q=M.packs[k],r=M.rooms[k],[x,z]=mid(r),o2={m:q.m,lead:q.lead,x,z,yaw:0,reg:id[0],boss:q.boss,sleep:q.sleep};
       if(DEF.pack)DEF.pack(k,o2);Z.packs[k]=makePack(o2)}
     if(H.build)H.build(M,g,{put,stand,bright,real,many,plume,flame,P,R,slab,iron,stone,leaf});
   }
