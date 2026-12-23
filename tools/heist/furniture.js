@@ -1,0 +1,9 @@
+/* Every piece of furniture close up, from the side the game shows, in one picture per page: to see parts that poke
+   through each other. node tools/heist/furniture.js <folder> [kinds] (site served on 8123) */
+const {chromium}=require('playwright');(async()=>{const[dir,...want]=process.argv.slice(2),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1366,height:768}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://localhost:8123/heist3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});await p.evaluate(()=>HEIST.hold(true));
+const kinds=await p.evaluate(async want=>{const{THINGS}=await import('./heist-rules.js'),seen={};window.SHOW=THINGS.filter(t=>want.length?want.includes(t.k):!seen[t.k]&&(seen[t.k]=1));return SHOW.map(t=>t.k)},want);
+for(let s=0;s<kinds.length;s+=3){const url=await p.evaluate(s=>{const{R,scene,THREE}=HEIST,W=620,H=560,c=document.createElement('canvas'),x=c.getContext('2d'),n=Math.min(3,SHOW.length-s);c.width=W*n;c.height=H*2;
+  for(let i=0;i<n;i++){const t=SHOW[s+i],r=Math.max(t.w,t.d,2)*.62;for(const[row,dir]of[[0,[0,14.6,9.6]],[1,[.9,3.2,6]]]){const cam=new THREE.PerspectiveCamera(20,W/H,.1,90),v=new THREE.Vector3(...dir).setLength(r/Math.tan(Math.PI/18));cam.position.set(t.x+v.x,.85+v.y,t.z+v.z);cam.lookAt(t.x,.85,t.z);R.setSize(W,H,false);R.render(scene,cam);x.drawImage(R.domElement,i*W,row*H,W,H);x.fillStyle='#000';x.font='24px sans-serif';x.fillText(t.k,i*W+10,row*H+28)}}
+  return c.toDataURL('image/jpeg',.9)},s);const f=`${dir}/furniture-${s/3+1}.jpg`;require('fs').writeFileSync(f,Buffer.from(url.split(',')[1],'base64'));console.log(f,kinds.slice(s,s+3).join(' '))}
+await b.close()})()
