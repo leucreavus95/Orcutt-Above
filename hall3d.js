@@ -3,9 +3,9 @@
    the side being run on is always at the bottom of the picture. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612231011';
-import * as K from './rumble-pose.js?v=202612231011';
-import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612231011';
+import {makeStudent} from './student3d.js?v=202612231103';
+import * as K from './rumble-pose.js?v=202612231103';
+import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612231103';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
@@ -274,19 +274,24 @@ function draw(G,dt,t){const m=G.me;tShift=t-G.t;drawStudent(G,dt,t);
   camera.updateProjectionMatrix();sky.position.copy(camera.position);
   hemi.position.set(s,c,0);sun.target.position.set(s*-HALF,c*-HALF,m.z+(title?-6:0));sun.position.copy(sun.target.position).add(P3.set(s*9+c*2.6,c*9-s*2.6,-3.4));R.render(scene,camera)}
 
-/* ---------- keeping up on slow computers: sharpness and shadows step down when pictures come too slowly ---------- */
-const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.25,DPR),1024],[1,512],[.8,0],[.65,0]];let tier=0,slow=0,count=0;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier];R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize()}
+/* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
+const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),512],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(30*Math.PI/180)}
 addEventListener('resize',resize);
-function pace(ms){if(ms>200)return;slow+=ms;if(++count<70)return;const a=slow/count;slow=count=0;if(a>23&&tier<TIER.length-1)quality(tier+1)}
+// the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
+function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;
+// the rules move in steps of 1/60 s and the screen may not, so the student is drawn between the last two places. On a new side of the hallway the old place means nothing
+const PLACE=['x','h','z'],from={s:-1},real={};
 function advance(dt){clock+=paused?0:dt;if(title){G.me.z+=6*dt;grow(G)}
-  else if(!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60){G.step(1/60,I);left-=1/60;I.tap=false}for(const e of G.events.splice(0))happened(e,G);music(G);
+  else if(!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60-1e-6){for(const q of PLACE)from[q]=G.me[q];from.s=G.me.s;from.g=G;G.step(1/60,I);left-=1/60;I.tap=false}for(const e of G.events.splice(0))happened(e,G);music(G);
     const f=Math.floor(me.ph*2);if(f!==stepPh){stepPh=f;if(G.me.ground&&G.me.board<=0&&G.phase==='run'&&G.me.float<=0)sound('step',90)}}
-  draw(G,paused?0:dt,clock);if(!title)hud(G,dt)}
+  const m=G.me,between=!title&&from.g===G&&from.s===m.s&&Math.abs(m.z-from.z)<1.5,k=clamp(left*60);
+  if(between)for(const q of PLACE){real[q]=m[q];m[q]=from[q]+(m[q]-from[q])*k}
+  draw(G,paused?0:dt,clock);if(between)for(const q of PLACE)m[q]=real[q];if(!title)hud(G,dt)}
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.05,ms/1000));pace(ms)}
 // the start screen: the student jogs toward you down a hallway with a few holes in it
 function grow(G){while(G.rows.length*ROW<G.me.z+16){const c=new Uint8Array(LANES*4).map((_,u)=>u>0&&u<4?TILE:noise(G.rows.length*31+u)<.3?HOLE:TILE);G.rows.push({c,path:2,zone:0})}}
