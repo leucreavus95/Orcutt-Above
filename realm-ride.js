@@ -18,6 +18,19 @@ const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],gaits:[['trot',
 export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
   ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
   midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]},
+  // one for each month's battle pass (realm-passes.js, same keys): a season reward, so the merchant (RL_MOUNTS) doesn't sell them. As fast as the silver wolf
+  aurora:{...WOLF,n:'Northern lights wolf',fur:['#0a1230','#1f3f7a','#5ff0c0',.3]},
+  heart:{...WOLF,n:'Heartlight wolf',fur:['#4a0f24','#a3234e','#ff6f91',.3]},
+  storm:{...WOLF,n:'Storm wolf',fur:['#1f2a38','#4b6580','#ffd84a',.3]},
+  blossom:{...WOLF,n:'Blossom wolf',fur:['#5b2f45','#d77fa1','#ff9fc4',.3]},
+  meadow:{...WOLF,n:'Wildflower wolf',fur:['#1f4a2c','#4f9a4f','#ffd24a',.3]},
+  reef:{...WOLF,n:'Reef wolf',fur:['#0c3b4a','#16808c','#ff7d6b',.3]},
+  firefly:{...WOLF,n:'Firefly wolf',fur:['#14202b','#2c4a3e','#d4f25a',.3]},
+  sands:{...WOLF,n:'Golden sands wolf',fur:['#5a3a1c','#c48a3e','#2cc4b8',.3]},
+  maple:{...WOLF,n:'Maple wolf',fur:['#3c1a16','#a63a24','#ff9a3d',.3]},
+  pumpkin:{...WOLF,n:'Pumpkin moon wolf',fur:['#1b1230','#55308c','#ff8a1f',.3]},
+  harvest:{...WOLF,n:'Amber wolf',fur:['#3a2a12','#8a6420','#ffc233',.3]},
+  snowglobe:{...WOLF,n:'Snow globe wolf',fur:['#17305c','#3f7fd0','#a9e4ff',.3]},
   // the forest stag: its own model, bones and clips (crafting-build/stag/rig.mjs)
   stag:{file:'stag',n:'Forest stag',size:2.1,back:'Spine',seat:[-.07,.12],gaits:[['trot',3.36,.5],['lope',7.56,4.6],['gallop',10.08,8.8]],coat:'#ffffff',pace:{trot:7.5,gallop:10}}};
 function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U={fLow:C(low),fHigh:C(high),fLight:C(light),fGlow:{value:glow}};
@@ -28,7 +41,7 @@ function dye(m,[low,high,light,glow]){const C=c=>({value:new THREE.Color(c)}),U=
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fc*fh*fGlow;')};m.customProgramCacheKey=()=>'fur'}
 const files={};
 // the wolf's file is packed, so it needs the same unpacker as the enemies in realm3d.html. Without it there is no mount, and the student walks
-export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{try{const d=(await import('./three-meshopt.js')).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb?gaits=2')}catch(e){}
+export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{try{const d=(await import('./three-meshopt.js')).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb?gaits=3')}catch(e){}
   delete files[f];return null})();
 export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(gltf.scene),turn=new THREE.Group();o.rotation.y=-Math.PI/2;o.scale.setScalar(M.size);turn.add(o);g.add(turn);
   const own=[];o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(!M.fur)m.material.color.set(M.coat);else if(m.material.map)dye(m.material,M.fur);own.push(m.material)});
