@@ -1,0 +1,8 @@
+/* Makes the arcade card picture, art/pond-card.webp, from the running game: node tools/pond/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/pond3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'body>*:not(#view){visibility:hidden}'});
+// a moment on the way up in the reef, with fish of every kind around the hooks
+await p.evaluate(()=>{POND.hold(true);POND.quality(0);let s=5;Math.random=()=>((s=(s*16807)%2147483647)/2147483647);POND.begin();const G=POND.G;G.up.line=4;G.up.hooks=3;G.pt=1;for(let i=0;i<300&&Math.abs(G.needle())>.1;i++)G.step();G.throw();G.bad.length=0;while(!(G.phase==='up'&&G.y<40)){G.step();G.fish=G.fish.filter(f=>G.phase!=='up'||Math.abs(f.y-G.y)>1.6)}G.events.length=0;G.x=G.to=0;
+  const near=[[8,-3.6,2.2,1],[5,3.3,2.4,-1],[6,-3.9,-1.2,1],[11,4.1,-.6,-1],[7,-1.5,3.6,1],[19,6.6,-3.6,-1],[10,1.7,4,-1],[1,-6,.8,1],[17,-6.6,3.6,1],[12,7.2,1.6,-1],[0,-6.4,-3,1]];const set=()=>{G.fish=near.map(([i,x,y,d],k)=>({id:k+1,i,x,y:G.y-y,y0:G.y-y,d,s:.6,t:k,v:.6}));G.hung=[2,4,1].map((i,k)=>({id:90+k,i,x:0,y:G.y,hx:0,hy:G.y,ht:1,t:0,d:1,s:1}));};const y=G.y;for(let i=0;i<16;i++){G.y=y;set();POND.advance(.07)}G.y=y;set();POND.advance(.016);
+  const c=POND.camera;c.position.set(0,-G.y+.3,21);c.lookAt(0,-G.y+.3,0);c.fov=26;c.updateProjectionMatrix();POND.R.render(POND.scene,c)});
+await p.screenshot({path:process.argv[2]||'/tmp/w/pondcard.png'});await b.close()})()
