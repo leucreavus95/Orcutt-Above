@@ -334,7 +334,7 @@ CR_CACHE.seabell={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><imag
 // Frostfang: the fires are cold, or he chokes on their smoke. The referee says what comes now (m.ph) and for how many rounds (m.n)
 const rlCoColdTell=c=>c.ph==='open'?'Choking: '+(c.sh===1?'last round':c.sh+' rounds'):'Avalanche '+rlCoRounds(c.sh);
 // a fire catches: it flares up out of the bowl
-function rlCoFlare(r){const q=typeof fxSpot==='function'&&fxSpot(r.uid);if(q&&typeof renBurst==='function')renBurst({x:q.x,y:q.y-.95*q.m},q.m*.8,false)}
+function rlCoFlare(r){const q=typeof fxSpot==='function'&&fxSpot(r.uid);if(q&&typeof renBurst==='function')renBurst({x:q.x,y:q.y-1.3*q.m},q.m*.42,false)}
 // one's own right answer warms one's own team
 async function rlCoThaw(c){const ev=[],f=c.mine.find(x=>x.alive&&rlHas(x,'freeze'));if(f){f.fx=f.fx.filter(x=>x.k!=='freeze');ev.push({k:'fxgone',u:f.uid})}for(const x of c.mine)if(x.alive&&x!==f)rlIceOff(x,ev);if(ev.length)await rlbPlay(ev)}
 async function rlCoCold(c,m){const on=()=>rlCoOn()===c,X=c.boss,fresh=m.was&&m.was!==m.ph;

@@ -17,7 +17,7 @@ const PROPS={seabell:{file:'models/realm/seabell.glb',tall:2.75,swing:'swing',sh
 // the flame of the battle effects (fx3-flame: 16 pictures), as a sprite that always looks at the camera
 let flameTex=null;
 function flames(it,P){if(!flameTex){flameTex=new THREE.TextureLoader().load(BASE+'art/fx3-flame.webp');flameTex.colorSpace=THREE.SRGBColorSpace}
-  it.fire=[[0,0,1],[-.5,.12,.72],[.48,.16,.78],[.06,.34,.6]].map(([x,z,s],i)=>{const t=flameTex.clone();t.repeat.set(1/16,1);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));m.center.set(.5,.05);m.renderOrder=7+i;m.position.set(x*P.fire[1]*P.tall*.8,P.fire[0]*P.tall,z*P.fire[1]*P.tall*.8);m.userData={s,t:i*.37};it.g.add(m);return m})}
+  it.fire=[[0,-.22,1],[-.31,-.1,.66],[.3,-.06,.7],[.03,.06,.54]].map(([x,z,s],i)=>{const t=flameTex.clone();t.repeat.set(1/16,1);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));m.center.set(.5,.05);m.renderOrder=7+i;m.position.set(x*P.fire[1]*P.tall*.8,P.fire[0]*P.tall,z*P.fire[1]*P.tall*.8);m.userData={s,t:i*.37};it.g.add(m);return m})}
 const files={},all=new Map();
 const load=n=>files[n]||(files[n]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());const s=(await L.loadAsync(BASE+(PROPS[n]?PROPS[n].file:`models/realm/${n}.glb`))).scene,b=new THREE.Box3().setFromObject(s);return{s,h:b.max.y,r:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2}})().catch(e=>{setTimeout(()=>delete files[n],4000);console.warn('no model',n,e);return null}));
 
