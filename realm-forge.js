@@ -12,11 +12,12 @@
    sewn, with a gem on its buckle. The site then asks the masterwork question
    (B.forged), and once it is answered (finish) the student lifts
    the piece, and the site shows who can wear it (B.lifted).
-   Raising a piece is the same scene with one hit and no question.
+   Raising a piece is the same scene with one hit and no question, and
+   a protection stone (o.stone) has three hits and no question.
    ============================================================ */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {sample,place} from './realm-moves.js?v=202612230707';
+import {sample,place} from './realm-moves.js?v=202612230721';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
@@ -105,9 +106,12 @@ export function forms(k,s,sew){const G=got[k];if(G.forms)return G.forms;const a=
 
 // the finished piece as a model. o: s gear slot, reg region, sew, c: set colour, wood, metal. L makes a material from a colour.
 // The workbench screen (realm-bench3d.js) shows the same one
+// a protection stone: a shield of rock with a gold edge and a crystal in it
+const SHIELD=[[0,1],[.38,.88],[.8,.8],[.82,.2],[.66,-.36],[.36,-.76],[0,-1.02],[-.36,-.76],[-.66,-.36],[-.82,.2],[-.8,.8],[-.38,.88]],slabOf=(k,h,b)=>new THREE.ExtrudeGeometry(new THREE.Shape(SHIELD.map(([x,y])=>new THREE.Vector2(x*k,y*k))),{depth:h,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2}).rotateX(-Math.PI/2);
+const STONE=()=>[[slabOf(.112,.018,.008),'trim',0,.008,0],[slabOf(.09,.03,.012),'metal',0,.012,0],[new THREE.OctahedronGeometry(.05).scale(.8,.6,1.25),'main',0,.056,0],...pair(s=>[[new THREE.OctahedronGeometry(.02).scale(.8,.7,1.3).rotateY(s*.6),'main',s*.058,.054,.012]])];
 export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c),parts=[],mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')};
-  const real=got[gearKey(o)];if(real){Object.values(mats).forEach(m=>m.dispose());const m=L('#ffffff',{map:real.map}),q=new THREE.Mesh(real.geo,m);g.add(q);return{g,mats:{main:m},parts:[{q,at:V()}]}}
-  for(const[geo,m,x,y,z]of o.s<6?JPIECE[o.s]():piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
+  if(o.stone){mats.metal.color.set('#5f6a86');mats.trim.color.set('#d9a441');mats.main.flatShading=true}const real=got[gearKey(o)];if(real){Object.values(mats).forEach(m=>m.dispose());const m=L('#ffffff',{map:real.map}),q=new THREE.Mesh(real.geo,m);g.add(q);return{g,mats:{main:m},parts:[{q,at:V()}]}}
+  for(const[geo,m,x,y,z]of o.stone?STONE():o.s<6?JPIECE[o.s]():piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
   return{g,mats,parts}}
 
 export function makeForge(A,K){
@@ -184,7 +188,7 @@ export function makeForge(A,K){
   function start(o){if(F||A.maze()||A.busy())return false;let b=null,bd=4.5;for(const q of benches){const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b||!rigOf())return false;
     tools();const S=b.g.scale.x,ax=Math.cos(b.yaw),az=-Math.sin(b.yaw),fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),lx=(o.sew?-.1:.62)*S,lz=(o.sew?.27:.08)*S,py=b.g.position.y+(o.sew?.795:1.065)*S,off=(o.sew?.73:.84);
     const spot={x:b.x+ax*lx+fx*off,z:b.z+az*lx+fz*off,yaw:b.yaw+Math.PI},at=V(b.x+ax*lx+fx*lz,py,b.z+az*lx+fz*lz),P=build(o);P.g.position.copy(at);P.g.rotation.y=b.yaw;P.g.visible=false;
-    F={o,b,spot,at,P,st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,need:o.kind==='raise'?1:3,lift:null,side:1};first=true;if(o.kind==='raise')P.show=P.want=1;
+    F={o,b,spot,at,P,st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,need:o.kind==='raise'&&!o.stone?1:3,lift:null,side:1};first=true;if(o.kind==='raise'&&!o.stone)P.show=P.want=1;
     // metal starts at the fire and goes to the anvil, and a weapon ends at the water, where the bench has them. Cloth stays on the bench top
     if(o.kind==='craft'&&!o.resume&&(o.sew||b.fire)){const stop=(q,h,z,off)=>({spot:{x:q.x+fx*off,z:q.z+fz*off,yaw:spot.yaw},at:V(q.x+fx*z,q.y+h,q.z+fz*z)});F.way={bench:{spot,at}};F.h=F.tap=F.extra=0;
       if(o.sew){F.way.cloth=1;scrap(P);go('bench','lay')}
@@ -204,7 +208,7 @@ export function makeForge(A,K){
       drops.push({q,c,t:-.1-i*.11,a:from.clone().add(V((Math.random()-.5)*.3,0,(Math.random()-.5)*.3)),b:F.at.clone().add(V((Math.random()-.5)*.2,.05,(Math.random()-.5)*.1))})}}
   const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-WIND-DROP)/LOOP));return{n,t:F.s-(WIND+DROP+n*LOOP)}};
   function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st==='cool'){const t=F.t-DIP;if(F.shut===9||t>GOOD[1])return;F.shut=9;F.good=t>=GOOD[0];ring.className='on '+(F.good?'yes':'no');return}if(F.st==='tap'){tap();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
-  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':F.P.cast?'carve':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.way?(o.sew?2/3+F.hit*.06:F.P.cast?lerp(1/3,.5,F.hit/F.need):F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
+  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':F.P.cast?'carve':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'&&!o.stone?1:F.way?(o.sew?2/3+F.hit*.06:F.P.cast?lerp(1/3,.5,F.hit/F.need):F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
     if(F.P.cast){F.P.bump=.25;spark(at,g?12:5,g?1.1:.7,glowOf(o.metal||'#ffe08a'))}else if(o.sew)spark(at,(g?14:7)+F.hit*4,g?1.3:.8,glowOf(o.c));else{spark(at,(g?30:14)+F.hit*6,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
     if(g)K.float(at.clone().add(V(0,.35,0)),o.sew?'Neat stitch!':F.P.cast?'Fine detail!':'Clean hit!');if(o.kind==='raise')F.P.flash=1}
   // out of the fire: ok when it was let go at the right heat
@@ -239,7 +243,7 @@ export function makeForge(A,K){
   // one moment of the finish: the sound starts with the light, the burst comes with the chord
   function lit(f,P,dt){const t=f.st==='show'?LIFT+f.t:f.t,at=P.g.position.clone().add(V(0,.08,0)),c=glowOf(RAR[f.r]);if(!f.rung){f.rung=1;if(A.sound)A.sound('made',1,f.r)}
     light(t,at,f.r,dt);if(f.st==='lift'&&(f.dust=(f.dust||0)+dt)>.03){f.dust=0;if(t<BURST-.1)speck(at,c[0],1);else if(t>BURST&&Math.random()<.35+f.r*.2)speck(at,c[Math.random()<.4?1:0])}
-    if(!f.lit&&t>=BURST){f.lit=1;spark(at,CALM?10:26+f.r*12,2+f.r*.25,c);K.float(at.clone().add(V(0,.42,0)),RNAME[f.r],f.r&&RAR[f.r])}
+    if(!f.lit&&t>=BURST){f.lit=1;spark(at,CALM?10:26+f.r*12,2+f.r*.25,c);K.float(at.clone().add(V(0,.42,0)),f.o.stone?'Protection stone!':RNAME[f.r],f.r&&RAR[f.r])}
     const w=t<BURST?.75*soft(0,BURST,t):.75*Math.exp(-(t-BURST)*2.6)+.05;for(const m of P.all)m.emissive.lerp(TINT.set(RAR[f.r]).lerp(WHITE,.35),CALM?w*.4:w)}
   const TINT=new THREE.Color(),WHITE=new THREE.Color('#fff');
 
@@ -272,7 +276,7 @@ export function makeForge(A,K){
     drive(dt,il){if(!F)return null;const f=F;f.t+=dt;if(A.maze()){end();return null}
       if((f.st==='ask'||f.st==='show')&&il>.25){end();return null}   // left it on the bench: it is still there next time
       if(f.st==='show'&&f.t>1.4){end();return null}
-      if(f.st==='go'){const dx=f.spot.x-me.x,dz=f.spot.z-me.z,d=Math.hypot(dx,dz);if(d<.05||f.t>1.6){me.x=f.spot.x;me.z=f.spot.z;me.vx=me.vz=0;f.t=0;if(f.next&&f.next!=='lay'){f.st=f.next;f.next=null;f.s=f.tap=f.h=f.fan=0;f.was=f.free=false;f.shut=-1;if(f.st==='work')f.aim=1;return{x:0,z:0}}f.P.g.visible=f.o.kind==='raise'||!!f.o.resume;if(f.o.resume){f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;f.st='ask'}else{f.st='lay';toss()}return{x:0,z:0}}
+      if(f.st==='go'){const dx=f.spot.x-me.x,dz=f.spot.z-me.z,d=Math.hypot(dx,dz);if(d<.05||f.t>1.6){me.x=f.spot.x;me.z=f.spot.z;me.vx=me.vz=0;f.t=0;if(f.next&&f.next!=='lay'){f.st=f.next;f.next=null;f.s=f.tap=f.h=f.fan=0;f.was=f.free=false;f.shut=-1;if(f.st==='work')f.aim=1;return{x:0,z:0}}f.P.g.visible=f.o.kind==='raise'&&!f.o.stone||!!f.o.resume;if(f.o.resume){f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;f.st='ask'}else{f.st='lay';toss()}return{x:0,z:0}}
         const v=Math.min(3.4,d/dt);me.x+=dx/d*v*dt;me.z+=dz/d*v*dt;return{x:dx/d*v,z:dz/d*v}}
       // holding the key skips to the question
       if(f.way&&!A.useHeld())f.free=true;if(f.way&&f.o.fast&&f.st==='work'&&!f.told){f.told=1;A.say('Hold '+(document.body.classList.contains('touch')?'the button':'F')+' to skip',1800)}
