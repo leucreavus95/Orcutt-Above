@@ -1,5 +1,5 @@
 // Chime: sound you can see, porcelain with gold edges and a bell of light. All real shapes, made for the arena page of this champion and used as they are (renbattle/live-fx.js).
-import {T,V,rnd,dot,sprite,EO,clamp,sstep,at} from '../live-fx.js';
+import {T,V,rnd,canvasTex,dot,sprite,EO,clamp,sstep,at} from '../live-fx.js';
 export const GLOW=0x9ff5dd;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
@@ -7,6 +7,8 @@ export const SKILLS=[{clip:'wave',beats:[.28,.42,.64,.86],at:1,land:3},{clip:'sh
 const T_CHIME=dot([[0,'rgba(255,255,255,1)'],[.3,'rgba(178,255,232,.85)'],[1,'rgba(60,190,160,0)']]),T_GOLD=dot([[0,'rgba(255,255,240,1)'],[.3,'rgba(255,218,140,.85)'],[1,'rgba(220,150,50,0)']]),T_DUST=dot([[0,'rgba(240,234,220,.42)'],[.55,'rgba(226,218,200,.18)'],[1,'rgba(210,200,180,0)']]);
 const MGOLD=new T.MeshStandardMaterial({color:0xc9983f,roughness:.35,metalness:.75,emissive:0x6a4310,emissiveIntensity:.45,side:T.DoubleSide}),MPORC=new T.MeshStandardMaterial({color:0xf3e8d3,roughness:.35,emissive:0x5a5040,emissiveIntensity:.25}),MTEAL=new T.MeshStandardMaterial({color:0x2f8c78,roughness:.35,emissive:0x0d4a3c,emissiveIntensity:.5});
 const toneMat=(c,e)=>new T.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:1.15,roughness:.3,transparent:true,opacity:0,depthWrite:false});
+// a soft wave of sound: a broad band that is clear in the middle and fades to both sides
+const T_SOFT=canvasTex(256,(x,n)=>{const g=x.createRadialGradient(n/2,n/2,n*.17,n/2,n/2,n*.5);g.addColorStop(0,'rgba(70,196,164,0)');g.addColorStop(.42,'rgba(96,214,184,.34)');g.addColorStop(.72,'rgba(196,250,234,.88)');g.addColorStop(.84,'rgba(255,248,226,.8)');g.addColorStop(1,'rgba(120,226,198,0)');x.fillStyle=g;x.fillRect(0,0,n,n)}),GSOFT=(()=>{const g=new T.PlaneGeometry(2,2,20,20),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,-.34*(p.getX(i)**2+p.getY(i)**2));return g})();
 const TEAL=[0xbff8e6,0x2fbf9d],CREAM=[0xfff3d6,0xb98a3a];
 // the outline of a bell, turned round: small ones fly round a dazed head, a great one is made of light
 const BELL=[[.0,1],[.16,.985],[.30,.93],[.40,.82],[.45,.66],[.49,.45],[.56,.25],[.68,.10],[.74,.0],[.70,.0],[.62,.09],[.50,.25],[.44,.45],[.40,.66],[.35,.79],[.26,.88],[.12,.93],[.0,.94]].map(([x,y])=>new T.Vector2(x,y)),GBELL=new T.LatheGeometry(BELL,40);
@@ -37,12 +39,12 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,way,add,later,bone,tipAt,hitFo
     if(k==='burst'&&n===0){const c=()=>helm(),p=tipAt(-.03).lerp(helm(),.25);chips(p,3,1,.02);motes(p,10,1.4,{gold:1});halo(p,.9,.25,0xffe2a6);shake(.05);for(let i=0;i<4;i++)later(i*.10,()=>ringOut(c,.24,.62+.10*i,.55,{w:.02,n:5+i,c:i%2?CREAM:TEAL,amp:.07}))}
     if(k==='burst'&&n===1)toll();
     if(k==='burst'&&n===2){const c=V(HOME,.05,HOMEZ);halo(()=>helm(),2.2,.45);ringOut(c,.3,1.5,.7,{w:.03,n:8});motes(V(HOME,.4,HOMEZ),16,1.6,{r:.35,h:.3});for(const Q of MATES)haste(Q.at(0).setY(0))}}
-  // one wave leaves the mouth of the bell and widens on its way: a strong ring, and two thinner ones close behind it
-  function sound(F,i){const a=tipAt(.02),b=F.at([1.02,.86,.95][i]),D0=b.clone().sub(a),u=D0.clone().normalize(),time=.44,g=new T.Group(),R=[[.030,0,TEAL,5],[.018,.055,CREAM,6],[.022,.12,TEAL,7],[.012,.18,CREAM,8]].map(([w,l,c,n])=>{const m=toneRing(w,n,...c);m.l=l;m.shape(.1,0,0,.01);g.add(m);return m});g.quaternion.setFromUnitVectors(V(0,0,1),u);g.position.copy(a);const L=D0.length()-.16;let hit=0,tk=0;halo(a,.75,.2);motes(a,7,1);shake(.025);const big=[1,1,1.25][i];
-    add(g,(f,dt)=>{let live=false;for(const m of R){const t=f.t-m.l;if(t<0){live=true;m.material.opacity=0;continue}const k=t/time,q=Math.min(1,k),after=Math.max(0,t-time)/.26;if(after<1)live=true;m.position.z=L*(q*.75+q*q*.25)+after*.22;m.shape((.11+.27*q**.8+.30*EO(Math.min(1,after)))*big,.045+.05*after,t*52+m.l*20,1+.5*q-after*.8);m.material.opacity=Math.max(0,.95*Math.min(1,t*16)*(1-after))}
-      tk+=dt;while(tk>.03&&f.t<time){tk-=.03;motes(g.position.clone().addScaledVector(u,R[0].position.z),1,.3,{r:.3,h:.3,up:0,life:.4})}
-      if(!hit&&f.t>=time){hit=1;hitFoe(F);motes(b,12,1.5,{r:.2,h:.25});shake(.045+.02*i);if(i===2){daze(F);}}
-      if(!live)for(const m of R)m.geometry.dispose();return live})}
+  // one soft wave leaves the mouth of the bell, widens on its way and breaks softly round the target
+  function sound(F,i){const a=tipAt(.02),b=F.at([1.02,.86,.95][i]),D0=b.clone().sub(a),u=D0.clone().normalize(),time=.44,m=new T.Mesh(GSOFT,new T.MeshBasicMaterial({map:T_SOFT,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide})),L=D0.length()-.16,big=[.9,1,1.2][i];let hit=0,tk=0;m.quaternion.setFromUnitVectors(V(0,0,1),u);m.position.copy(a);halo(a,.6,.2);motes(a,5,.9);shake(.025);
+    add(m,(f,dt)=>{const q=Math.min(1,f.t/time),after=Math.max(0,f.t-time)/.24,r=(.14+.30*q**.8+.16*EO(Math.min(1,after)))*big;m.position.copy(a).addScaledVector(u,L*(q*.75+q*q*.25)+.14*after);m.scale.set(r*(1+.05*Math.sin(f.t*50)),r*(1-.05*Math.sin(f.t*50)),r);m.material.opacity=Math.min(1,f.t*14)*Math.max(0,1-after);
+      tk+=dt;while(tk>.05&&f.t<time){tk-=.05;motes(m.position.clone(),1,.3,{r:.3,h:.3,up:0,life:.4})}
+      if(!hit&&f.t>=time){hit=1;hitFoe(F);motes(b,9,1.4,{r:.2,h:.25});shake(.045+.02*i);if(i===2)daze(F)}
+      return after<1})}
   // a swing of the bell throws a fan of shards that closes in on the target
   function fling(F,i){const a=tipAt(0),N=[4,4,6][i],b=F.at([1.05,.85,1.0][i]),sd=[1,-1,0][i],D0=b.clone().sub(a),u=D0.clone().normalize(),sv=V(-u.z,0,u.x);halo(a,.7,.2,0xffe9c0);motes(a,8,1.2);ringOut(a,.10,.34,.3,{w:.012,nrm:u});shake(.02);
     for(let j=0;j<N;j++){const f0=j/(N-1)-.5,m=shard(.115+.03*Math.random()+(i===2?.02:0),j+i),e=b.clone().addScaledVector(sv,f0*.34).add(V(0,rnd(.18),0)).addScaledVector(u,-.10),c=a.clone().lerp(b,.45).addScaledVector(sv,f0*1.0+sd*.35).add(V(0,.25+.3*Math.random()+(i===2?.15:0),0)),time=.30+.035*j,w=V(9+rnd(5),12+rnd(6),7);const sz=m.scale.x;m.scale.setScalar(.001);m.position.copy(a);let tk=0;

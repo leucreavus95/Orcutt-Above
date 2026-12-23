@@ -17,7 +17,8 @@ for(const[k,who]of Object.entries({
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, and 0 keeps
    the made sound. at: the second in the file that meets the blow,
-   for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. again: seconds after the first shot when the next ones leave. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
+   for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. again: seconds after the first shot when the next ones leave.
+   of: the blow comes at this part of the wind-up, not at its end. jumps: seconds from one blow of a chain to the next; it sounds once for each new target. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
   'swing:crane':{f:'wind-slash',at:.15,g:.8},
   'shot:light':{f:'holy-light',at:.35,g:.6},
@@ -25,9 +26,10 @@ const RL_SFX_FILE={
   'shot:fire':{f:'fire-burst',at:.2,g:.8},
   'swing:fox':{f:'flame-slash',at:.08,g:.8},'shot:fox.2':{f:'flame-bolt',g:.8},'hit:fox.2':{f:'flame-hit',g:.9},   // Ren's fireball bursts where it lands
   'shot:bolt':{f:'lightning-bolt',g:.8},
-  'shot:lynx.2':{f:'chain-arc',g:.8},   // Voltan's bolt
+  'charge:lynx.2':{f:'static-wind',at:.53,of:.576,g:.9},'shot:lynx.2':{f:'chain-zap',g:1.35,jumps:.15},   // Voltan: static until his fists clash, then a zap for each jump
   'swing:thun.1':{f:'hammer-shock',at:-.03,g:.9},   // the hammer lands, then the lightning
-  'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.8,again:[.18,.36]},   // Arlo's lances, a throw for each
+  'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.85,again:[.52,1.04]},'hit:ice.2':{f:'ice-hit',g:.8},   // Arlo's lances, a throw and a hit for each
+  'shot:bell.1':{f:'bell-pulse',g:1.25},'hit:bell.1':{f:'bell-toll',g:1.1},   // Chime's Soundwave: a low strike for each ring, and a long toll as they hit
   'shot:water':{f:'water-burst',g:.8},
   'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
@@ -124,7 +126,7 @@ function makeBattleSound(ctx,rand=Math.random){
   // evened out by measuring how loud each one is to the ear: blows on top, small signs under them
   const LOUD={big:1.4,buff:1.3,debuff:1.6,dot:1.9,miss:1.8,stun:1.9,warn:2.1,wave:1.3,win:.85,lose:1.9,ready:1.3,shield:1.2,block:1.2};
   const buf={};   // the recordings that have arrived
-  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)-q.at:t,skip=Math.max(0,t-late);s.start(Math.max(t,late),skip)}
+  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late);s.start(Math.max(t,late),skip)}
   return{ctx,out,buf,names:Object.keys(S),kinds:Object.keys(LAND),
     volume(v){out.gain.setTargetAtTime(v*v*RL_SFX_GAIN,ctx.currentTime,.02)},
     play(n,o={},t=ctx.currentTime+.005){const p=ctx.createStereoPanner();p.pan.value=o.pan||0;p.connect(mix);const q=rlSfxFile(n,o);if(q&&buf[q.f])return real(p,t,q,o);S[n](p,t,{...o,g:(o.g||1)*(LOUD[n]||1)})}};
@@ -158,12 +160,12 @@ const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
   // someone who ran up to the enemy swings; everyone else casts from where they stand
   if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=RLBS.only||rlSfxReal('swing',o);return rlSfx('swing',o)}
-  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe){const o={kind,who:u.id,sk:k+1,pan,g:.8};for(const a of[0,...(rlSfxReal('shot',o)&&rlSfxFile('shot',o).again||[])])rlSfx('shot',o,l+a/sp)}}
+  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe){const o={kind,who:u.id,sk:k+1,pan,g:.8};const q=rlSfxReal('shot',o)?rlSfxFile('shot',o):{},T=RLBS.t||[];for(const a of q.jumps&&T.length?T.map((t,i)=>t===T[i-1]?-1:i*q.jumps).filter(a=>a>=0):[0,...(q.again||[])])rlSfx('shot',o,l+a/sp)}}
 const SFX_FX={shield:'shield',bulwark:'shield',guard:'shield',ward:'shield',rime:'shield',stun:'stun',daze:'stun',drowsy:'stun',taunt:'debuff'};
 const SFX_EV={heal:'heal',revive:'revive',reborn:'revive',held:'shield',ready:'ready',counter:'buff',again:'buff',skip:'stun',doze:'stun',miss:'miss',lost:'miss',resist:'block',guarded:'block',cleanse:'buff',strip:'debuff',rope:'debuff',bound:'debuff',tempo:'buff',wave:'wave'};
 const SFX_BURST={toxic:'dark',rift:'light',zap:'bolt',frozen:'ice',det:'fire',iced:'ice'};
 function rlSfxEvent(e,B){const pan=e.u?rlSfxPan(e.u):0;
-  if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],foe=s.tg==='e1'||s.tg==='eA';RLBS.el=foe&&s.m>0?rlSfxKind(u):null;RLBS.who=u.id;RLBS.sk=e.s+1;RLBS.melee=foe&&s.tg==='e1'&&e.s===0&&rlbMelee(u,e.s);
+  if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],foe=s.tg==='e1'||s.tg==='eA';RLBS.el=foe&&s.m>0?rlSfxKind(u):null;RLBS.who=u.id;RLBS.t=e.t;RLBS.sk=e.s+1;RLBS.melee=foe&&s.tg==='e1'&&e.s===0&&rlbMelee(u,e.s);
     const o={kind:rlSfxKind(u),who:u.id,sk:e.s+1};rlSfxOn();RLBS.only=(RLBS.melee?['swing','hit']:foe?['charge','shot','hit']:['charge']).some(n=>rlSfxReal(n,o))||!foe&&s.fx.some(f=>{const n=/^heal/.test(f[0])?'heal':SFX_FX[f[0]];return n==='heal'||n==='shield'?rlSfxReal(n,o):false});
     if(e.s===(u.tale?3:2)&&!STILL)rlSfx('big',{g:u.side?.8:1});
     // a fighter without a 3D figure on the field, or a battle without movement: nothing will call rlSfxMove
