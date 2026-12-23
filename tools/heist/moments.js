@@ -1,0 +1,14 @@
+/* Pictures of what happens in the game: node tools/heist/moments.js <folder> <WxH> [touch 0|1] (site served on 8123) */
+const {chromium}=require('playwright');(async()=>{const[dir,size,t]=process.argv.slice(2),[width,height]=size.split('x').map(Number),T=t==='1',b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width,height},hasTouch:T,isMobile:T});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()==='error'&&console.log('LOG',m.text()));
+await p.goto('http://localhost:8123/heist3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:60000});await p.evaluate(()=>{HEIST.hold(true);localStorage.heistTaught='1';document.body.classList.add('still');window.run=n=>{const o=HEIST.R.render;HEIST.R.render=()=>{};for(let i=0;i<n;i++){if(i===n-1)HEIST.R.render=o;HEIST.advance(1/60)}};window.fresh=f=>{HEIST.begin();HEIST.auto=()=>({mx:0,mz:0});HEIST.G.raid=99;f(HEIST.G);}});await p.addStyleTag({content:'.hud,.act,#tools,#banner{transition:none!important}'});
+const shot=async(n,f)=>{await p.evaluate(f);await p.screenshot({path:`${dir}/${size}-${n}.jpg`,type:'jpeg',quality:88})};if(T)await shot('start',()=>{});
+const pet=`(j,q)=>({id:j+1,k:'pet',pet:q,r:HEIST.PETS[q].r,gold:false,t:0,age:2,from:0})`;await p.evaluate(`window.pet=${pet}`);
+await shot('carry',()=>{fresh(G=>{G.me.x=-10;G.me.z=0;G.lv.bag=2;G.lv.shoes=2;G.me.bag=[{id:91,k:'egg',r:3,pet:7,t:9,from:1},{id:92,k:'egg',r:2,pet:4,t:9,from:1},{id:93,k:'egg',r:1,pet:2,t:9,from:1}]});HEIST.auto=()=>({mx:-1,mz:.3});run(26)});
+await shot('chase',()=>{fresh(G=>{G.me.x=-14;G.me.z=-4.5;G.me.bag=[{id:91,k:'egg',r:4,pet:9,t:9,from:1,slot:0}];const k=G.rivals[0];k.x=-14.8;k.z=-7.6;k.mode='chase';k.prey=G.me;k.lost=0});HEIST.auto=()=>({mx:.25,mz:1});run(22)});
+await shot('caught',()=>{fresh(G=>{G.me.x=-14;G.me.z=-6;const k=G.rivals[0];k.x=-14.3;k.z=-6.9;k.mode='chase';k.prey=G.me;k.lost=0;G.me.bag=[{id:91,k:'egg',r:1,pet:2,t:9,from:1,slot:0}]});run(28)});
+await shot('dizzy',()=>run(36));
+await shot('thief',()=>{fresh(G=>{for(let j=0;j<4;j++)G.rooms[0].nest[j]=pet(j,[4,6,3,8][j]);G.me.x=-9;G.me.z=9.6;const k=G.rivals[1];k.x=-14;k.z=5;k.mode='raid';k.target=0;k.goal=null});run(68)});
+await shot('hatch',()=>{fresh(G=>{G.day=3;G.lv.nest=2;for(let j=0;j<5;j++)G.rooms[0].nest[j]=pet(j,[4,6,3,8,1][j]);G.rooms[0].nest[3]={id:77,k:'egg',pet:9,r:4,gold:true,t:.05,age:5,from:0};G.me.x=-13;G.me.z=8;G.coins=130;G.lv.goose=1});run(28)});
+await shot('gold',()=>{fresh(G=>{G.day=4;G.me.x=-1;G.me.z=9;G.gold={x:0,z:8,i:{id:9,k:'egg',r:3,pet:7,gold:true,shine:true,t:5,from:-1}};const k=G.rivals[2];k.x=5;k.z=6;k.mode='gold';G.me.down=1.2});run(14)});
+await shot('huh',()=>{fresh(G=>{G.me.x=0;G.me.z=-4.4;const k=G.rivals[1];k.x=0;k.z=-8.6;k.face=Math.PI/2;k.wait=3;G.me.down=0});run(9)});
+await b.close()})()
