@@ -3,7 +3,7 @@
    It is made by furnish-village.mjs, which keeps doors, stairs, windows and walking space free: change the lists there, not here.
    "piece,x,z,turn[,height];..." in centimetres and degrees, in the house's own axes; | goes one floor up.
    ================================================================ */
-import {STOREY,HOUSES} from './realm-village.js?v=202612232125';
+import {STOREY,HOUSES} from './realm-village.js?v=202612232136';
 // how much ground each piece takes, in metres, and which file it is in. on: it stands on another piece, hangs or is flat, so nobody bumps into it
 const inFile=(f,o)=>Object.fromEntries(Object.entries(o).map(([k,s])=>[k,{f,w:s[0],d:s[1],on:!s[0]}]));
 export const PIECES={
@@ -28,16 +28,16 @@ export function makeRooms(A){
   // the light on the floor under it, cut off where the room ends: x, z its middle, r how far it reaches
   const glow=(x,z,r,[w,d])=>{if(!light){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,206,130,.42)');g.addColorStop(.5,'rgba(255,190,110,.15)');g.addColorStop(1,'rgba(255,180,100,0)');x.fillStyle=g;x.fillRect(0,0,64,64);light=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})}
     const x0=Math.max(-w,x-r),x1=Math.min(w,x+r),z0=Math.max(-d,z-r),z1=Math.min(d,z+r),g=new THREE.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2).translate((x0+x1)/2,.03,(z0+z1)/2),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,(p.getX(i)-x)/r/2+.5,(p.getZ(i)-z)/r/2+.5);return new THREE.Mesh(g,light)};
-  // fills a house the first time the student comes near. o: {q, room, levels}, as in realm3d.html
-  function dress(o){if(o.fur)return;o.fur=[];o.want=[];const c=Math.cos(o.q.rot),s=Math.sin(o.q.rot);
-    readRooms(o.q.k).forEach((L,f)=>{const g=new THREE.Group();g.position.y=.05;o.fur.push(g);o.want.push(L.length+L.filter(p=>LIGHT[p.k]).length);(o.levels&&o.levels[f]?o.levels[f].g:o.room).add(g);
+  // fills a house the first time its door opens. o: {q, room, levels}, as in realm3d.html
+  function dress(o){if(o.fur)return;o.fur=[];o.due=[];const c=Math.cos(o.q.rot),s=Math.sin(o.q.rot);
+    readRooms(o.q.k).forEach((L,f)=>{const g=new THREE.Group();g.position.y=.05;o.fur.push(g);o.due.push(L.length+L.filter(p=>LIGHT[p.k]).length);(o.levels&&o.levels[f]?o.levels[f].g:o.room).add(g);
       for(const p of L){const P=PIECES[p.k];if(!P)continue;
         file(P.f).then(F=>{const m=F&&(F[p.k]||F.one);if(!m)return;A.want(m.material.map);const at=new THREE.Group(),n=new THREE.Mesh(m.geometry,skin(m,p.k));n.applyMatrix4(m.matrixWorld);n.castShadow=!P.on;n.receiveShadow=true;at.add(n);at.position.set(p.x,p.y,p.z);at.rotation.y=p.t;at.name=p.k;g.add(at);});
         if(LIGHT[p.k]){const[r,front]=LIGHT[p.k];g.add(glow(p.x+Math.sin(p.t)*front,p.z+Math.cos(p.t)*front,r,HOUSES[o.q.k].room))}
         if(!P.on)A.addSolid({x:o.q.x+p.x*c+p.z*s,z:o.q.z-p.x*s+p.z*c,...ROUND[p.k]?{r:ROUND[p.k]}:{hw:P.w/2,hd:P.d/2,c:Math.cos(o.q.rot+p.t),s:Math.sin(o.q.rot+p.t)},lo:f*STOREY-.7,hi:f*STOREY+1.5})}})}
-  // through an open door it is seen from close by only, so the furniture of the other houses is not drawn
-  const show=(o,on)=>{if(o.fur)for(const g of o.fur)g.visible=on};
-  return{dress,show}}
+  // is all of it there? A piece that could not be fetched is waited for in vain, so ask for a while only
+  const ready=o=>!!o.fur&&o.fur.every((g,f)=>g.children.length>=o.due[f]);
+  return{dress,ready}}
 export const ROOMS={
   'bld-g-bakery':'oven,-331,171,90;breads,364,-23,270;counter,184,-23,270;knead,-88,-54,0;g-lamp,365,-221,270;flour,131,210,180;crates,-369,-225,0;plant,-358,-1,269;painting,179,-255,0,150',
   'bld-g-hall':'bookcase,-308,68,90;bookcase,309,135,270;round,8,-44,75;chair,83,25,231;chair,30,-144,343;chair,-89,-13,100;books,17,-48,55,74;counter,-303,246,90;stand,312,-311,0;globe,301,298,270;lantern,-26,-78,21,69|bookcase,172,309,180;g-chair,295,41,270;side,314,132,270;g-chest,-30,292,180;stand,312,311,180;painting,340,170,270,150|desk,301,-37,270;chair,233,-37,102;g-rug,4,24,0;round,4,24,164;chair,-37,-70,18;chair,44,117,207;books,13,26,329,74;bookcase,253,-308,0;globe,-301,298,90;clock,312,-211,270;plant,-5,299,92;painting,340,-100,270,150',
