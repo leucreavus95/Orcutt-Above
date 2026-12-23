@@ -37,7 +37,7 @@ const RL_GOALS={
      {k:'sacks',n:'Burn their arrows',thing:'crate of arrows',model:'crate',at:[[7,-1],[-7.2,3.6],[2.4,-5.4]],to:'fire',where:'in the fire',put:'Burn the arrows',feed:[.92,.08],by:'atk',why:'They shoot harder with them.'}],
 
  /* Emberpeak: the fire barrels */
- e0:[{k:'blast',n:'Blow up their supplies',thing:'supply crate',model:'crate',size:1.35,at:[[-6,1.1],[6,-1.6]],feed:[.88,.07],why:'They eat well and hit hard.'},
+ e0:[{k:'blast',n:'Blow up their supplies',thing:'supply crate',model:'crate',size:1.35,at:[[-6,1.1],[6,-1.6]],feed:[.88,.07],why:'They eat well and last longer.'},
      {k:'runner',n:'Keep the drum quiet',alarm:'drum',at:[-5.4,6.4],pace:4.3,take:'Break the drum',off:'The drum is split. No one will hear a thing.'}],
  e1:[{k:'sacks',n:'Save the coal',thing:'coal sack',at:[[4.4,-4.2],[-5.4,-3.6],[2.6,1.6]],to:[-5,4.3],y:1.15,where:'on the wagon',put:'Load the coal',feed:[.88,.05],why:'It keeps their fire hot.'},
      {k:'runner',n:'Keep the horn quiet',alarm:'horn'}],
