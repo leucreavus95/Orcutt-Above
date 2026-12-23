@@ -12,16 +12,16 @@
   .reg{position:absolute;top:18%;left:50%;transform:translate(-50%,-10px);text-align:center;opacity:0;transition:opacity .6s,transform .6s;text-shadow:0 2px 12px #000}
   .reg.on{opacity:1;transform:translate(-50%,0)}
   .reg b{display:block;font:900 clamp(24px,4vw,44px) Georgia,serif;letter-spacing:.06em}
-  .reg span{font:600 15px system-ui;opacity:.85;letter-spacing:.1em;text-transform:uppercase}
+  .reg span{font:600 15px system-ui,sans-serif;opacity:.85;letter-spacing:.1em;text-transform:uppercase}
   .msg{position:absolute;bottom:calc(var(--use) + 90px);left:50%;transform:translateX(-50%);max-width:min(560px,90vw);padding:10px 16px;border-radius:12px;
-    background:rgba(10,16,30,.82);border:1px solid rgba(255,255,255,.18);font:600 15px system-ui;text-align:center;opacity:0;transition:opacity .3s}
+    background:rgba(10,16,30,.82);border:1px solid rgba(255,255,255,.18);font:600 15px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .3s}
   .msg.on{opacity:1}
   .mini{position:absolute;right:12px;bottom:12px;width:190px;height:169px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.35);
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
   .mini canvas{width:100%;height:100%}
-  .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
-  .keys{position:absolute;left:12px;bottom:84px;font:600 12px system-ui;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
-  .stam{position:absolute;bottom:calc(var(--use) + 50px);left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui;text-shadow:0 1px 4px #000}
+  .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui,sans-serif;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
+  .keys{position:absolute;left:12px;bottom:84px;font:600 12px system-ui,sans-serif;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
+  .stam{position:absolute;bottom:calc(var(--use) + 50px);left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui,sans-serif;text-shadow:0 1px 4px #000}
   .stam.on{opacity:1}
   .stam div{height:12px;margin-top:4px;border-radius:7px;overflow:hidden;background:rgba(10,16,30,.75);border:2px solid rgba(255,255,255,.55);box-sizing:border-box}
   .stam i{display:block;height:100%;background:#6fd36a;transform-origin:0 50%}
@@ -32,19 +32,19 @@
   #gring i,#gring b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;box-sizing:border-box}
   #gring i{border:7px solid #ffe27a;box-shadow:0 0 0 2px #5a3d12}#gring b{border:3px solid #fff;box-shadow:0 0 0 1px rgba(43,33,19,.6)}
   #gring.yes i{border-color:#6fd36a}#gring.no i{border-color:#b9b2a4}
-  .gfly{position:absolute;left:0;top:0;font:800 20px system-ui;white-space:nowrap;text-shadow:0 2px 0 #2b2113,0 0 6px #2b2113}
+  .gfly{position:absolute;left:0;top:0;font:800 20px system-ui,sans-serif;white-space:nowrap;text-shadow:0 2px 0 #2b2113,0 0 6px #2b2113}
   @media(max-width:600px){.mini{width:118px;height:105px}}
   .stick{position:fixed;left:0;bottom:0;width:48%;height:58%;display:none;touch-action:none;pointer-events:auto}
   body.touch .stick{display:block}
-  .jump{display:none;position:fixed;right:22px;bottom:200px;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,30,.6);color:#fff;font:800 15px system-ui;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+  .jump{display:none;position:fixed;right:22px;bottom:200px;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,30,.6);color:#fff;font:800 15px system-ui,sans-serif;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
   .jump.ride{bottom:284px}.jump:active{background:#ffd23f;color:#1c1604}body.touch .jump:not(.ride),body.touch.rider .jump.ride{display:block}
   .emo-b.inworld{position:fixed;right:12px;bottom:192px}body.touch .emo-b.inworld{right:auto;left:14px;bottom:252px}body.touch .emo-b.inworld b{display:none}
   @media(max-width:600px){body:not(.touch) .emo-b.inworld{bottom:128px}}@media(max-height:480px){body.touch .emo-b.inworld{left:178px;bottom:24px}}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
   .stick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
   body.forging #keys,body.forging .next{visibility:hidden}
-  .mzu{display:none;pointer-events:auto;position:fixed;left:50%;bottom:var(--use);transform:translateX(-50%);font:700 15px system-ui;color:#1c1604;background:#ffd23f;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}.mzu.on{display:block}
-  .load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1a2a;font:700 18px system-ui;transition:opacity .5s}
+  .mzu{display:none;pointer-events:auto;position:fixed;left:50%;bottom:var(--use);transform:translateX(-50%);font:700 15px system-ui,sans-serif;color:#1c1604;background:#ffd23f;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}.mzu.on{display:block}
+  .load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1a2a;font:700 18px system-ui,sans-serif;transition:opacity .5s}
   .load.off{opacity:0;pointer-events:none}
 </style></head><body>
 <div class="hud">
@@ -63,31 +63,31 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612232324';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612232324';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232324';
-import {makeRooms} from './realm-rooms.js?v=202612232324';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612232324';
-import {keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612232324';
-import {foeSkin} from './realm-foeskin.js?v=202612232324';
-import {makeMaze} from './realm-maze.js?v=202612232324';
-import {makeMap} from './realm-map.js?v=202612232324';
-import {makeLife,lightWindows} from './realm-life.js?v=202612232324';
-import {makeAnimals} from './realm-animals.js?v=202612232324';
-import {makeMood} from './realm-mood.js?v=202612232324';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612232324';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612232324';
-import {makeRide} from './realm-ride.js?v=202612232324';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232324';
-import {makeRace} from './realm-racing.js?v=202612232324';
-import {makeFolk} from './realm-folk.js?v=202612232324';
-import {makeWalkers} from './realm-walkers.js?v=202612232324';
-import {WAYS} from './realm-ways.js?v=202612232324';
-import {makeFriends} from './realm-friends.js?v=202612232324';
-import {fires} from './realm-fire.js?v=202612232324';
-import {makeWorkers} from './realm-workers.js?v=202612232324';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612232324';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232324';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612232328';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612232328';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232328';
+import {makeRooms} from './realm-rooms.js?v=202612232328';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612232328';
+import {keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612232328';
+import {foeSkin} from './realm-foeskin.js?v=202612232328';
+import {makeMaze} from './realm-maze.js?v=202612232328';
+import {makeMap} from './realm-map.js?v=202612232328';
+import {makeLife,lightWindows} from './realm-life.js?v=202612232328';
+import {makeAnimals} from './realm-animals.js?v=202612232328';
+import {makeMood} from './realm-mood.js?v=202612232328';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612232328';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612232328';
+import {makeRide} from './realm-ride.js?v=202612232328';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232328';
+import {makeRace} from './realm-racing.js?v=202612232328';
+import {makeFolk} from './realm-folk.js?v=202612232328';
+import {makeWalkers} from './realm-walkers.js?v=202612232328';
+import {WAYS} from './realm-ways.js?v=202612232328';
+import {makeFriends} from './realm-friends.js?v=202612232328';
+import {fires} from './realm-fire.js?v=202612232328';
+import {makeWorkers} from './realm-workers.js?v=202612232328';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612232328';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232328';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -390,10 +390,10 @@ sea.rotation.x=-Math.PI/2;sea.position.y=-.15;scene.add(sea);
 
 /* ---------- canvas textures: labels, shadows ---------- */
 function labelTex(text,sub,color){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=512;c.height=sub?150:100;
-  x.font='700 30px system-ui';const sw=sub?Math.max(240,Math.min(480,x.measureText(sub).width)+36):0;x.font='800 46px Georgia,serif';const w=Math.min(508,Math.max(x.measureText(text).width+48,sw));
+  x.font='700 30px system-ui,sans-serif';const sw=sub?Math.max(240,Math.min(480,x.measureText(sub).width)+36):0;x.font='800 46px Georgia,serif';const w=Math.min(508,Math.max(x.measureText(text).width+48,sw));
   x.fillStyle='rgba(12,16,28,.78)';const r=26,X=(512-w)/2,H=sub?132:84;x.beginPath();x.roundRect(X,8,w,H,r);x.fill();x.strokeStyle=color||'#ffd96a';x.lineWidth=4;x.stroke();
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,sub?52:50,480);
-  if(sub){x.font='700 30px system-ui';x.fillStyle=color||'#ffd96a';x.fillText(sub,256,104,480)}
+  if(sub){x.font='700 30px system-ui,sans-serif';x.fillStyle=color||'#ffd96a';x.fillText(sub,256,104,480)}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return{t,a:512/c.height}}
 const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 function blob(r){const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),new THREE.MeshBasicMaterial({map:BLOB,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;return m}
@@ -536,7 +536,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612232324').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612232328').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)loadModel(E.file,()=>inTurn(()=>attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}

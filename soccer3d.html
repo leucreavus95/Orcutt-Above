@@ -15,8 +15,8 @@
     border-radius:10px;padding:9px 12px;pointer-events:none}
   .hud b{color:#9be15d}
   .keys{position:fixed;bottom:16px;left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
-  .keys span{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:4px;background:var(--card);color:var(--ink);font:700 12px system-ui;box-shadow:0 1px 5px rgba(0,0,0,.25)}
-  .keys b{min-width:14px;padding:2px 5px;border-radius:3px;background:var(--ink);color:#fff;font:800 11px system-ui;text-align:center}
+  .keys span{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:4px;background:var(--card);color:var(--ink);font:700 12px system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.25)}
+  .keys b{min-width:14px;padding:2px 5px;border-radius:3px;background:var(--ink);color:#fff;font:800 11px system-ui,sans-serif;text-align:center}
   .snd{position:fixed;top:10px;right:10px;width:42px;height:42px;border-radius:12px;border:0;
     background:rgba(8,12,20,.6);color:#fff;font-size:20px;cursor:pointer;z-index:5}
   .score{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:minmax(92px,190px) auto auto minmax(92px,190px);gap:5px;white-space:nowrap;z-index:3;
@@ -29,11 +29,11 @@
   .score .c{grid-column:1/5;justify-self:center;height:auto;padding:.22em .8em;background:var(--card);color:var(--ink);font-size:.66em;border:0}
   .score .c.hot{background:var(--gold)}
   .hud{display:none}.showfps .hud{display:block}
-  .ping{position:fixed;z-index:4;top:64px;left:12px;font:700 11px system-ui;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
+  .ping{position:fixed;z-index:4;top:64px;left:12px;font:700 11px system-ui,sans-serif;padding:3px 7px;border-radius:7px;background:rgba(8,12,20,.6);pointer-events:none}
   .ping:empty{display:none}.ping.good{color:#9be15d}.ping.ok{color:#ffd60a}.ping.bad{color:#ff6b6b}
-  .boxnote{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:800 16px system-ui;padding:8px 14px;border-radius:10px;background:rgba(8,12,20,.72);color:#ffd60a;opacity:0;transition:opacity .25s;pointer-events:none}
+  .boxnote{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:800 16px system-ui,sans-serif;padding:8px 14px;border-radius:10px;background:rgba(8,12,20,.72);color:#ffd60a;opacity:0;transition:opacity .25s;pointer-events:none}
   .boxnote.on{opacity:1}
-  .note{position:fixed;bottom:16px;right:14px;font:600 12px system-ui;max-width:230px;text-align:right;text-shadow:0 1px 4px rgba(0,0,0,.8);transition:opacity 1s;pointer-events:none}
+  .note{position:fixed;bottom:16px;right:14px;font:600 12px system-ui,sans-serif;max-width:230px;text-align:right;text-shadow:0 1px 4px rgba(0,0,0,.8);transition:opacity 1s;pointer-events:none}
   .note.off{opacity:0}
   .shots{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:9px;z-index:4}
   .shots button{position:relative;min-width:112px;height:42px;border:3px solid var(--card);border-radius:5px;background:var(--card);color:var(--ink);font:400 18px/1 var(--big);letter-spacing:.04em;cursor:pointer;box-shadow:0 3px 9px rgba(0,0,0,.28);touch-action:none}
@@ -43,10 +43,10 @@
     background:linear-gradient(90deg,var(--card) calc(var(--c)*100%),#8f96a3 0)}
   .pads button[data-k=s]{--c:1;background:linear-gradient(0deg,rgba(255,255,255,.3) calc(var(--c)*100%),rgba(10,16,26,.45) 0)}
   body.touch .shots span{display:none}
-  .shots i{position:absolute;left:-7px;top:-10px;padding:3px 6px;border-radius:3px;background:var(--ink);color:#fff;font:800 11px/1 system-ui}
+  .shots i{position:absolute;left:-7px;top:-10px;padding:3px 6px;border-radius:3px;background:var(--ink);color:#fff;font:800 11px/1 system-ui,sans-serif}
   .pads{position:fixed;right:12px;bottom:14px;display:none;flex-direction:column;gap:10px}
   .pads button{width:92px;height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.28);
-    background:rgba(255,255,255,.14);color:#fff;font:700 15px system-ui;touch-action:none}
+    background:rgba(255,255,255,.14);color:#fff;font:700 15px system-ui,sans-serif;touch-action:none}
   .pads button:active{background:rgba(255,255,255,.3)}
   .stick{position:fixed;left:0;bottom:0;width:52%;height:62%;display:none;touch-action:none}
   .stick-base{position:absolute;width:132px;height:132px;border-radius:50%;
@@ -63,15 +63,15 @@
   .replay b{position:absolute;left:22px;bottom:20px;font:400 34px/1 var(--big);letter-spacing:.08em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
   .replay b::before{content:'';display:inline-block;width:.55em;height:.55em;margin-right:.35em;border-radius:50%;background:#ef3340;animation:rec 1s infinite steps(2)}
   @keyframes rec{50%{opacity:.25}}
-  .replay span{position:absolute;right:22px;bottom:24px;font:700 13px system-ui;text-shadow:0 1px 5px #000}
+  .replay span{position:absolute;right:22px;bottom:24px;font:700 13px system-ui,sans-serif;text-shadow:0 1px 5px #000}
   body.replaying .keys,body.replaying .shots,body.replaying .pads,body.replaying .stick,body.replaying .note{visibility:hidden}
   .final{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
     background:rgba(6,10,18,.55);pointer-events:none;text-shadow:0 4px 18px #000}
   .final.on{display:flex}
-  .final .again{pointer-events:auto;margin-top:14px;font:800 18px system-ui;padding:10px 22px;border:0;border-radius:12px;background:#ffd60a;color:#14213d;cursor:pointer}
+  .final .again{pointer-events:auto;margin-top:14px;font:800 18px system-ui,sans-serif;padding:10px 22px;border:0;border-radius:12px;background:#ffd60a;color:#14213d;cursor:pointer}
   .final b{font:400 min(12vw,104px)/1 var(--big);color:var(--gold);letter-spacing:.03em}
   .final span{font:400 58px/1.1 var(--big)}
-  .final em{font:700 24px system-ui;font-style:normal}
+  .final em{font:700 24px system-ui,sans-serif;font-style:normal}
   .goalflash{position:fixed;inset:0;display:none;place-content:center;justify-items:center;pointer-events:none;z-index:3;font:400 min(19vw,190px)/1 var(--big);color:#fff;letter-spacing:.02em}
   .goalflash.on{display:grid}
   .goalflash b{font-weight:400;-webkit-text-stroke:.035em var(--ink);paint-order:stroke fill;text-shadow:0 .05em 0 var(--ink);animation:pop .5s cubic-bezier(.2,1.7,.4,1)}
@@ -81,7 +81,7 @@
   @media (prefers-reduced-motion:reduce){.goalflash b,.goalflash span,.replay b::before{animation:none}}
   .load{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(#234a34,#0c1a14);transition:opacity .5s;text-align:center}
   .load b{font:400 min(11vw,76px)/1 var(--big);color:var(--gold);letter-spacing:.03em}
-  .load span{font:600 15px system-ui;opacity:.85}
+  .load span{font:600 15px system-ui,sans-serif;opacity:.85}
   .load i{display:block;width:min(300px,64vw);height:9px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
   .load i::before{content:'';display:block;height:100%;width:calc(var(--p,.06)*100%);background:var(--go);transition:width .3s}
   .load.off{opacity:0;pointer-events:none}
@@ -92,24 +92,24 @@
   .power .bar i{display:block;height:100%;width:0}
   .gear{position:fixed;top:10px;right:60px;width:42px;height:42px;border-radius:12px;border:0;
     background:rgba(8,12,20,.55);color:#fff;font-size:21px;cursor:pointer;z-index:5}
-  .set{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,10,18,.6);z-index:20;font-family:system-ui}
+  .set{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,10,18,.6);z-index:20;font-family:system-ui,sans-serif}
   .set.on{display:grid}
   .set .card{background:#14213d;color:#fff;border-radius:16px;padding:18px 20px;width:min(440px,92vw);max-height:88vh;overflow:auto;
     box-shadow:0 10px 40px rgba(0,0,0,.5)}
-  .set h2{margin:0 0 4px;font:900 22px system-ui;letter-spacing:.04em}
-  .set h3{margin:16px 0 6px;font:800 13px system-ui;letter-spacing:.12em;opacity:.75}
+  .set h2{margin:0 0 4px;font:900 22px system-ui,sans-serif;letter-spacing:.04em}
+  .set h3{margin:16px 0 6px;font:800 13px system-ui,sans-serif;letter-spacing:.12em;opacity:.75}
   .set .row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-  .set .row span{font:600 15px system-ui}
+  .set .row span{font:600 15px system-ui,sans-serif}
   .set .kb{min-width:96px;padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);
-    color:#fff;font:800 14px system-ui;cursor:pointer}
+    color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer}
   .set .kb.wait{background:#ffd60a;color:#14213d}
   .set .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .set .btns button{flex:1;padding:10px 12px;border-radius:11px;border:0;font:800 14px system-ui;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+  .set .btns button{flex:1;padding:10px 12px;border-radius:11px;border:0;font:800 14px system-ui,sans-serif;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
   .set .btns .main{background:#ffd60a;color:#14213d}
   .set p{margin:4px 0;font-size:13px;opacity:.75}
   .editbar{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;z-index:21;
-    background:rgba(20,33,61,.95);padding:8px 10px;border-radius:14px;font:700 13px system-ui;white-space:nowrap}
-  .editbar button{padding:8px 12px;border-radius:10px;border:0;font:800 14px system-ui;cursor:pointer;background:rgba(255,255,255,.16);color:#fff}
+    background:rgba(20,33,61,.95);padding:8px 10px;border-radius:14px;font:700 13px system-ui,sans-serif;white-space:nowrap}
+  .editbar button{padding:8px 12px;border-radius:10px;border:0;font:800 14px system-ui,sans-serif;cursor:pointer;background:rgba(255,255,255,.16);color:#fff}
   .editbar .main{background:#ffd60a;color:#14213d}
   body.editing .editbar{display:flex}
   body.editing .pads,body.editing .stick{display:flex!important}
@@ -158,7 +158,7 @@
 <div class="pads">
   <button data-k="p">PASS?</button><button data-k="u">JUMP</button><button data-k="k">KICK</button><button data-k="s">SLIDE</button>
 </div>
-<script type="module" src="./rumble-hd.js?v=202612232324"></script>
+<script type="module" src="./rumble-hd.js?v=202612232328"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
 

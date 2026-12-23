@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232324';
-import {GALE} from './realm-mazegale.js?v=202612232324';
-import {FORGE} from './realm-mazeforge.js?v=202612232324';
-import {GROTTO} from './realm-mazetide.js?v=202612232324';
-import {VAULT} from './realm-mazevault.js?v=202612232324';
-import {NIGHT} from './realm-mazenight.js?v=202612232324';
-import {GLACIER} from './realm-mazefrost.js?v=202612232324';
-import {WING} from './realm-mazewing.js?v=202612232324';
+import {makeFire} from './realm-fire.js?v=202612232328';
+import {GALE} from './realm-mazegale.js?v=202612232328';
+import {FORGE} from './realm-mazeforge.js?v=202612232328';
+import {GROTTO} from './realm-mazetide.js?v=202612232328';
+import {VAULT} from './realm-mazevault.js?v=202612232328';
+import {NIGHT} from './realm-mazenight.js?v=202612232328';
+import {GLACIER} from './realm-mazefrost.js?v=202612232328';
+import {WING} from './realm-mazewing.js?v=202612232328';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -212,7 +212,7 @@ function oneMaze(world,makePack,DEF){
 
   /* ---------- on the screen: the team's health and a way out ---------- */
   const box=document.createElement('div');box.className='mz';document.querySelector('.hud').appendChild(box);
-  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:absolute;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}';document.head.appendChild(css)}
+  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:absolute;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui,sans-serif;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}';document.head.appendChild(css)}
   function hud(){box.innerHTML='';for(const[n,v]of Z.M.hp){const d=document.createElement('div'),u=document.createElement('u'),i=document.createElement('i');d.textContent=n;i.style.width=Math.round(v*100)+'%';if(v<.35)i.className='low';u.appendChild(i);d.appendChild(u);box.appendChild(d)}
     const b=document.createElement('button');b.textContent='Leave';b.onclick=()=>leave();box.appendChild(b);
     const s=Z.M.st,t=document.createElement('p');t.textContent='Secret rooms '+((s.crack?1:0)+(s.seen[SECRET.roof]?1:0))+' of 2';box.appendChild(t);
