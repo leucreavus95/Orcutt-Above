@@ -35,7 +35,8 @@ export const FOES={
   wraith:{moves:{slash:{clip:'quill',beat:.62,end:1.5,after:1},bolt:{clip:'wipe',beat:.62,end:1.6,after:1},ward:{clip:'page',beat:1.28,end:3.7,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'Crown',hand:'Beak',open:'R_Claw',sheet:[.375,.36,.3,.24]},
   // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
-  papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'}};
+  // the Blank reads the students' story in the group fight ('read'), with a page between his fists
+  papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand',sheet:[.36,.33,.42,.3]}};
 const files=shelf();
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}
