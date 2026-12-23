@@ -123,22 +123,24 @@ export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=n
   let s=seed;const rnd=(a=1,b)=>{s=(s*16807)%2147483647;const v=(s&0xffff)/0x10000;return b===undefined?v*a:a+v*(b-a)};
   const geo={};const raw=(k,f)=>geo[k]||(geo[k]=(g=>g.index?g.toNonIndexed():g)(f()));
   const G={box:raw('box',()=>new THREE.BoxGeometry(1,1,1)),log:raw('log',()=>new THREE.CylinderGeometry(1,1,1,7)),peg:raw('peg',()=>new THREE.CylinderGeometry(.8,1,1,5)),cone:raw('cone',()=>new THREE.ConeGeometry(1,1,7)),pyr:raw('pyr',()=>new THREE.ConeGeometry(1,1,4).rotateY(Math.PI/4)),
-    ball:raw('ball',()=>new THREE.IcosahedronGeometry(1,1)),rock:raw('rock',()=>new THREE.DodecahedronGeometry(1,0)),drum:raw('drum',()=>new THREE.CylinderGeometry(1,1,1,12)),ring:raw('ring',()=>new THREE.TorusGeometry(1,.1,5,14)),bow:raw('bow',()=>new THREE.TorusGeometry(1,.09,5,10,Math.PI)),dome:raw('dome',()=>new THREE.SphereGeometry(1,10,5,0,Math.PI*2,0,Math.PI/2)),
+    ball:raw('ball',()=>new THREE.SphereGeometry(1,12,8)),mound:raw('mound',()=>new THREE.SphereGeometry(1,20,7,0,Math.PI*2,0,Math.PI/2)),clod:raw('clod',()=>new THREE.IcosahedronGeometry(1,1)),rock:raw('rock',()=>new THREE.DodecahedronGeometry(1,0)),drum:raw('drum',()=>new THREE.CylinderGeometry(1,1,1,12)),ring:raw('ring',()=>new THREE.TorusGeometry(1,.1,5,14)),bow:raw('bow',()=>new THREE.TorusGeometry(1,.09,5,10,Math.PI)),dome:raw('dome',()=>new THREE.SphereGeometry(1,10,5,0,Math.PI*2,0,Math.PI/2)),
     ridge:raw('ridge',()=>{const g=new THREE.BufferGeometry(),v=[[-1,0,1],[1,0,1],[0,1,1],[-1,0,-1],[1,0,-1],[0,1,-1]],t=[0,1,2,4,3,5,0,2,5,0,5,3,1,4,5,1,5,2],p=[];t.forEach(i=>p.push(...v[i]));g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));return g})};
+  const ROUND=new Set(['ball','drum','dome','mound']);   // these keep their own normals, so they are lit as one curve. Everything else shows its flat faces
   /* put(kind,'box','#color',[x,y,z],[w,h,d],[rx,ry,rz]). Everything sits in the camp's own axes;
      at(x,z,rot) starts a group of pieces, so a wagon can be written once and stood anywhere. */
-  const base=new THREE.Matrix4(),L=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Vector3(),v=new THREE.Vector3();
+  const base=new THREE.Matrix4(),L=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Vector3(),v=new THREE.Vector3(),NM=new THREE.Matrix3();
   function at(x,z,rot,y){base.makeRotationY(rot||0);base.setPosition(x||0,y||0,z||0)}
-  function put(kind,g,color,p,sz,r){const b=bins[kind]||(bins[kind]={p:[],c:[]}),src=G[g].attributes.position;r=r||[0,0,0];if(typeof sz==='number')sz=[sz,sz,sz];
-    L.compose(P.set(...p),Q.setFromEuler(E.set(...r)),Z.set(...sz));M.multiplyMatrices(base,L);C.set(color);const k=rnd(.88,1.1);if(kit.free&&inWay(src))return;
-    for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(M);b.p.push(v.x,v.y,v.z);b.c.push(C.r*k,C.g*k,C.b*k)}}
+  function put(kind,g,color,p,sz,r){const b=bins[kind]||(bins[kind]={p:[],c:[],n:[]}),src=G[g].attributes.position,nor=ROUND.has(g)&&G[g].attributes.normal;r=r||[0,0,0];if(typeof sz==='number')sz=[sz,sz,sz];
+    L.compose(P.set(...p),Q.setFromEuler(E.set(...r)),Z.set(...sz));M.multiplyMatrices(base,L);C.set(color);const k=rnd(.88,1.1);if(kit.free&&inWay(src))return;if(nor)NM.getNormalMatrix(M);
+    for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(M);b.p.push(v.x,v.y,v.z);b.c.push(C.r*k,C.g*k,C.b*k);
+      if(nor){v.fromBufferAttribute(nor,i).applyNormalMatrix(NM);b.n[b.p.length/3-1]=[v.x,v.y,v.z]}}}
   // while kit.free is set, a piece that would stand where the doors swing (|x| below free.x, in the gateway and in front of it) is left out
   function inWay(src){const f=kit.free,lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];for(let i=0;i<src.count;i++){v.fromBufferAttribute(src,i).applyMatrix4(M);[v.x,v.y,v.z].forEach((q,n)=>{lo[n]=Math.min(lo[n],q);hi[n]=Math.max(hi[n],q)})}
     return lo[0]<f.x&&hi[0]>-f.x&&hi[2]>f.z-.9&&lo[2]<f.z+2.2&&hi[1]>.25&&lo[1]<2.7}
-  // a leafy lump: a ball with every corner pushed about
-  function lump(kind,color,p,sz){const n=bins[kind]?bins[kind].p.length:0;put(kind,'ball',color,p,sz,[rnd(6),rnd(6),0]);const b=bins[kind].p;for(let i=n;i<b.length;i+=3){const h=Math.sin(b[i]*7.1+b[i+1]*5.3)*Math.cos(b[i+2]*6.7+b[i+1]*3.1)*.13;b[i]+=h;b[i+1]+=h;b[i+2]-=h}}
-  function done(g,indoors){for(const k in bins){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(bins[k].p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(bins[k].c,3));q.computeVertexNormals();const m=new THREE.Mesh(q,A.campMat(k));m.castShadow=m.receiveShadow=!indoors;g.add(m)}}
-  const asked=[],model=(...q)=>asked.push(q);   // model(file,[x,y,z],[rx,ry,rz],scale): a model from models/realm, in the camp's own axes
+  // a leafy lump: a ball with every corner pushed about. Snow lies in a smooth heap instead, level however flat it is
+  function lump(kind,color,p,sz){if(kind==='snow'){rnd();return put(kind,'ball',color,p,sz,[0,rnd(6),0])}const n=bins[kind]?bins[kind].p.length:0;put(kind,'clod',color,p,sz,[rnd(6),rnd(6),0]);const b=bins[kind].p;for(let i=n;i<b.length;i+=3){const h=Math.sin(b[i]*7.1+b[i+1]*5.3)*Math.cos(b[i+2]*6.7+b[i+1]*3.1)*.13;b[i]+=h;b[i+1]+=h;b[i+2]-=h}}
+  function done(g,indoors){for(const k in bins){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(bins[k].p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(bins[k].c,3));q.computeVertexNormals();bins[k].n.forEach((n,i)=>q.attributes.normal.setXYZ(i,...n));const m=new THREE.Mesh(q,A.campMat(k));m.castShadow=m.receiveShadow=!indoors;g.add(m)}}
+  const asked=[],model=(...q)=>asked.push(q);   // model(file,[x,y,z],[rx,ry,rz],scale): a model from models/realm, in the camp's own axes. 'file#part' takes one part of it
   // skip(n) uses up the chance numbers of n drawn pieces that are models now, so the rest of a camp stays as it was
   const skip=n=>{while(n-->0)rnd()};
   const kit={put,at,lump,rnd,skip,done,model,asked,free:null};return kit}
@@ -270,7 +272,7 @@ const YARD={
     O.bed(6.6,.9,.05,3.2,1.6,'cabbage');s.w(6.6,.9,3.3,1.7,.05);K.model('pc-flowerbed',[-7.4,0,.1],[0,.1,0],1.3);s.w(-7.4,.1,2.6,1.3,0);O.bed(1.4,-2.6,.35,3,1.5,'carrot');s.w(1.4,-2.6,3.1,1.6,.35);K.model('pc-flowerbed',[7.4,0,-4.2],[0,-.6,0],1.25);s.w(7.4,-4.2,2.5,1.2,-.6);
     // the greenhouse they fell on
     K.skip(12);K.model('camp-greenhouse',[-8,0,-4.4],[0,.7,0],1.1);s.c(-8,-4.4,1.1);
-    at();O.scarecrow(2.6,-8.2,'#5a7fa8');s.c(2.6,-8.2,.3);O.pumpkin(-2.6,1.6,.55);O.pumpkin(-3.4,2.1,.36);O.pumpkin(3.4,2.4,.75);s.c(3.4,2.4,.8);s.c(-2.8,1.8,.7)},
+    at();O.scarecrow(2.6,-8.2,'#5a7fa8');s.c(2.6,-8.2,.3);O.pumpkin(-2.6,1.6,.55);O.pumpkin(-3.4,2.1,.36);O.pumpkin(-5,1.5,.75);s.c(-5,1.5,.8);s.c(-2.8,1.8,.7)},
   g7(K,O,s,z){const{put,at,rnd}=K;at();
     O.tent(-6,6.3,.5,'#f0a088',1.7,2.4,1.7);s.c(-6,6.3,1.7);at();for(const q of[.6,3])O.target(7.5,q,-Math.PI/2);s.w(7.6,1.8,.8,4,0);
     // a ballista aimed at the gate
@@ -301,7 +303,7 @@ Object.assign(YARD,{
     K.model('camp-dragonskull',[0,0,-10.8],[0,0,0],1);s.c(0,-11,1.6);
     // eggs in the ash, one of them cracked and warm
     at();for(const[x,q,r,b]of[[7.6,-3.8,.62,1],[8.7,-3.2,.5],[8.2,-5,.55],[-9.2,5.2,.6],[-10,4.2,.48]]){K.skip(b?16:4);K.model('camp-dragonegg',[x,-.04,q],[0,x*3,0],r*2.7);s.c(x,q,r)}
-    for(const[x,q,h]of[[5,8.4,2.6],[-6.4,7,3.2],[9.4,6.4,2.4]]){put('wood','peg','#2c2224',[x,h/2,q],[.26,h,.26],[rnd(-.1,.1),0,rnd(-.12,.12)]);for(let k=0;k<3;k++)put('wood','peg','#3a2c28',[x+rnd(-.5,.5),h*.7+k*.3,q+rnd(-.4,.4)],[.08,1.2,.08],[rnd(-1,1),0,rnd(-1.2,1.2)]);s.c(x,q,.35)}
+    for(const[x,q,h]of[[5,8.4,2.6],[-6.4,7,3.2],[9.4,6.4,2.4]]){K.skip(18);K.model('burnt',[x,-.05,q],[0,x+q,0],h*1.15);s.c(x,q,.35)}
     for(let i=0;i<14;i++)put('wood','peg','#e6d9bd',[rnd(-7,7),.1,rnd(-6,6)],[.07,rnd(.5,1),.07],[Math.PI/2,rnd(3),0])}});
 Object.assign(YARD,{
   t0(K,O,s,z){const{put,at,rnd}=K;at();
@@ -332,8 +334,8 @@ Object.assign(YARD,{
     for(const[x,q,w,d]of[[0,-9.9,7.4,2.6],[8.8,.6,4,10.6],[-8.9,-3,3.4,10.8]])put('stone','box','#e2d6ba',[x,.03,q],[w,.08,d]);
     for(const[x,q,r]of[[-3.6,5.6,.1],[-3.9,2.6,-.12],[3.2,2.2,.15],[-3.1,-1.4,.05],[2.9,-1.7,-.1]]){K.model('camp-choirbench',[x,0,q],[0,r,0],1);s.w(x,q,2.6,.65,r,1)}
     // a tall block to hide behind, and a fallen column
-    at(1,4.4,.3);put('stone','box',CREAM,[0,.9,0],[1.5,1.8,1.1]);put('wood','box',GOLD,[0,1.86,0],[1.7,.14,1.3]);put('wood','ball',CREAM,[0,2.4,0],[.42,.5,.42]);s.c(1,4.4,.95);
-    at(-.4,-4.6,.5);put('wood','drum',CREAM,[0,.4,0],[.4,3.4,.4],[0,0,Math.PI/2]);put('wood','drum',GOLD,[1.8,.4,0],[.5,.24,.5],[0,0,Math.PI/2]);s.w(-.4,-4.6,3.8,.9,.5,1);at();O.crate(9.8,4.9);O.crate(9.9,3.9);s.c(9.8,4.4,.8)},
+    K.skip(3);K.model('maze-l-pillar',[1,0,4.4],[0,.3,0],[.66,.78,.66]);s.c(1,4.4,.95);
+    at(-.4,-4.6,.5);K.skip(2);K.model('column',[-.4+1.95*Math.cos(.5),.62,-4.6-1.95*Math.sin(.5)],[0,.5,Math.PI/2],3.9);s.w(-.4,-4.6,3.8,.9,.5,1);at();O.crate(9.8,4.9);O.crate(9.9,3.9);s.c(9.8,4.4,.8)},
   l1(K,O,s,z){const{put,at,rnd}=K;at();
     // the furnace with a mouth of white heat, sand in heaps, long pipes on a rack
     K.model('camp-furnace',[9.6,0,3],[0,-2.2,0],1);s.c(9.6,3,1.35);
@@ -433,7 +435,9 @@ Object.assign(YARD,{
     // the bar of the toll gate, thrown aside
     at(-3.8,6.4,.5);for(let i=0;i<6;i++)put('wood','log',i%2?'#d8dfe4':'#c2443a',[-1.6+i*.64,.16,0],[.11,.64,.11],[0,0,Math.PI/2]);
     // the clerk's counter with a pair of scales, a snowman in uniform, stacks of blocks not used yet
-    K.model('camp-table',[4.2,0,2.2],[0,-.35,0],[1.35,1.22,1.1]);at(4.2,2.2,-.35);put('wood','peg','#c9a24a',[.6,1.5,0],[.04,.8,.04]);put('wood','box','#c9a24a',[.6,1.88,0],[.9,.04,.04]);for(const q of[.2,1])put('wood','drum','#c9a24a',[q,1.62,0],[.16,.04,.16]);put('wood','box','#e9dfc8',[-.6,1.14,0],[.5,.05,.36],[0,.3,0]);s.w(4.2,2.2,2.8,1.1,-.35);
+    K.model('camp-table',[4.2,0,2.2],[0,-.35,0],[1.35,1.22,1.1]);K.skip(4);
+    for(const[f,x,y,k]of[['maze-t-scale#post',0,0,1],['maze-t-scale#beam',0,0,1],['maze-t-scalepan',-.98,.76,[1.2,1.1,1.2]],['maze-t-scalepan',.98,.76,[1.2,1.1,1.2]]]){const c=Math.cos(.35),n=Math.sin(.35),u=.55+x*.42,v=typeof k==='number'?.42:k.map(q=>q*.42);K.model(f,[4.2+u*c,1.1+y*.42,2.2+u*n],[0,-.35,0],v)}
+    at(4.2,2.2,-.35);put('wood','box','#e9dfc8',[-.6,1.14,0],[.5,.05,.36],[0,.3,0]);s.w(4.2,2.2,2.8,1.1,-.35);
     K.model('camp-snowman',[-3.6,0,-6.2],[0,.6,0],1);s.c(-3.6,-6.2,.7);
     for(const[x,q,n]of[[-8.4,5.8,3],[9.8,-5.2,2],[-9.4,-5.8,2],[3.2,-5.6,1]]){K.model('camp-iceblocks',[x,0,q],[0,rnd(1),0],.55+n*.15);s.c(x,q,.8)}},
   s1(K,O,s,z){const{put,at,lump,rnd}=K;at();
@@ -448,8 +452,8 @@ Object.assign(YARD,{
     O.tent(-7.6,5,.5,'#d9b8a4',1.5,1.6,1.5);at(-7.6,5,.5);lump('snow',SNOW,[0,1.3,-.2],[1.1,.5,1.3]);s.c(-7.6,5,1.4);
     O.tent(8.6,-1.8,-.7,'#a9c4d8',1.3,1.35,1.4);at(8.6,-1.8,-.7);lump('snow',SNOW,[.2,1.05,0],[1,.45,1.2]);s.c(8.6,-1.8,1.2);
     K.model('camp-sledgeload',[3.2,0,3],[0,.9+Math.PI,0],1);s.w(3.2,3,2.9,1.3,.9);at();O.crate(4.45,1.45);s.c(4.45,1.45,.55);
-    at(-3.4,-.6,.3);for(let i=0;i<5;i++)lump('snow',SNOW,[-1.8+i*.9,.35,rnd(-.2,.2)],[.9,.75-Math.abs(i-2)*.12,.8]);s.w(-3.4,-.6,4.6,1.2,.3);
-    at();for(const[x,q]of[[5.8,-5.2],[-8.6,-6],[1.2,-8.6]]){for(const[a,c]of[[-.4,'#a86a4a'],[.5,'#5f7f94']])put('wood','box',c,[x+a,.4,q+a*.4],[.75,.75,.75],[0,a,0]);lump('snow',SNOW,[x,.85,q],[.7,.2,.5]);s.c(x,q,.85)}},
+    at(-3.4,-.6,.3);for(let i=0;i<5;i++){K.skip(2);put('snow','mound',SNOW,[-1.8+i*.9,-.03,rnd(-.2,.2)],[1.25,1.02-Math.abs(i-2)*.2,.85])}s.w(-3.4,-.6,4.6,1.2,.3);
+    at();for(const[x,q]of[[5.8,-5.2],[-8.6,-6],[1.2,-8.6]]){K.skip(2);for(const a of[-.42,.52])K.model('camp-crate',[x+a,0,q+a*.4],[0,a,0],.95);lump('snow',SNOW,[x-.42,.76,q-.17],[.4,.12,.4]);lump('snow',SNOW,[x+.52,.76,q+.2],[.38,.1,.36]);s.c(x,q,.85)}},
   s7(K,O,s,z){const{put,at,lump,rnd}=K;at();
     // stones the wind plays: a row of pipes, a drum of hide, a cairn with ribbons
     K.model('camp-windpipes',[-3.6,0,1.6],[0,.25,0],1);s.w(-3.6,1.6,2.6,1.65,.25);
@@ -488,7 +492,8 @@ const BREACH={
   stacks:(K,h)=>{K.at(h.x,h.z,h.rot);for(let i=0;i<7;i++)K.put('rock','drum','#59656c',[(K.rnd()<.5?-1:1)*K.rnd(1.1,1.9),.2,K.rnd(-1.6,1.6)],[K.rnd(.4,.7),.4,K.rnd(.4,.7)],[K.rnd(-.3,.3),K.rnd(3),K.rnd(-.3,.3)])},
   basalt:(K,h)=>{K.at(h.x,h.z,h.rot);for(let i=0;i<7;i++)K.put('rock','peg','#4a4247',[(K.rnd()<.5?-1:1)*K.rnd(1,1.8),.24,K.rnd(-1.5,1.5)],[.3,K.rnd(.8,1.5),.3],[Math.PI/2+K.rnd(-.2,.2),K.rnd(3),0])},
   wagons:(K,h)=>{K.at(h.x,h.z,h.rot);const O=props(K);O.wheel(1.5,.12,.9,.6,0,1.5);for(let i=0;i<12;i++)K.put('rock','rock','#2b2427',[K.rnd(-1.6,1.6),.1,K.rnd(-1.4,1.4)],[K.rnd(.12,.3),.14,K.rnd(.12,.3)],[0,K.rnd(3),0])},
-  moat:(K,h)=>{K.at(h.x,h.z,h.rot);K.put('glow','box','#ff7a1c',[0,.05,0],[4,.08,1.4]);for(const[x,z]of[[-.5,-1.3],[.35,-.45],[-.35,.4],[.4,1.25]])K.put('rock','peg','#4c4146',[x,.13,z],[.62,.26,.5],[0,K.rnd(3),0])},
+  // the lava runs on through the gap, between lower rims. The slabs across it only lie there once the way is open (stepsOf)
+  moat:(K,h)=>{K.skip(8);K.model('camp-moat',[h.x,.03,h.z],[0,h.rot,0],[(HOLE*2+.8)/LONG,.45,.94])},
   nest:(K,h)=>{K.at(h.x,h.z,h.rot);for(let i=0;i<14;i++)K.put('wood','peg','#3a2c28',[(K.rnd()<.5?-1:1)*K.rnd(1,1.8),K.rnd(.1,.5),K.rnd(-1.2,1.2)],[.08,K.rnd(.8,1.6),.08],[K.rnd(3),0,K.rnd(3)])},
   hay:(K,h)=>{const O=props(K);K.at(h.x,h.z,h.rot);K.put('hay','box',HAY,[-1.4,.35,.9],[1.4,.7,1],[0,.7,.1]);K.put('hay','box',HAY,[1.5,.3,-1],[1.4,.7,1],[.2,-.5,0]);O.wheel(1.7,.15,1.1,.7,0,1.5)},
   logs:(K,h)=>{K.at(h.x,h.z,h.rot);for(const[x,z,r]of[[-1.5,.9,.6],[1.6,1.2,-.7],[1.5,-.9,.4]])K.put('wood','log','#745640',[x,.22,z],[.26,1.9,.26],[0,r,Math.PI/2+.1])},
@@ -555,10 +560,12 @@ export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','st
 export const LATERFILES=['basalt','wagons','moat','nest','hull','coral','kelp','stacks','colonnade','panes','pipes','wings','husks','peat','shelves','tombs','snowcut','icefall','sledges','howlers','tomes','tollgate','minegate','forgegate','bonegate','shipgate','shellgate','whalegate','stormgate',
   'sungate','glassgate','harpgate','winggate','huskgate','ferrygate','lettergate','knightgate','frostgate','icegate','sledgate','wolfgate','openbookgate','drawergate','indexgate','spinegate','minetower','forgetower','spinetower','coraltower','masttower','lighthouse',
   'tollhut','anvil','dragonskull','mast','diver','kettle','choirbench','furnace','organdesk','lens','oilcart','sorttable','grave','monument','snowman','icesaw','sledgeload','windpipes','lectern','globe','drawers','bookheap','upboat','hush','lamphouse','iceblocks','icespike','table','reedhut','readlamp','railstop','sleeper','bookcase','watchlamp','watchlamptop','turnwheel','turnwheeltop','ladder','bigstamp','letterbox','fallenlog','stump','stumpbare','wardrum','netrack','greenhouse','ballista','target','pumpkin','dragonegg','haystack','musicstand','ribboncairn'].map(k=>'camp-'+k);
+// a model borrowed from the wild or a labyrinth: in a camp it stays whole when the camera comes close, as the camp's own do
+const nearMats={},nearMat=(A,f,m)=>nearMats[f]||(nearMats[f]=A.seeThrough(new A.THREE.MeshLambertMaterial({map:m.map,vertexColors:!m.map}),A.NEAR_CAMP));
 // every model a camp asked for, one draw call for each kind
 function models(A,K,g){const by=new Map();for(const q of K.asked)by.has(q[0])?by.get(q[0]).push(q):by.set(q[0],[q]);
-  for(const[f,L]of by)A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(A.partOf(m),A.propMat(f,m),L.length),d=new A.THREE.Object3D();
-    L.forEach(([,p,r,k],i)=>{d.position.set(...p);d.rotation.set(...r);typeof k==='number'?d.scale.setScalar(k):d.scale.set(...k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;o.name=f;g.add(o);thinStill(o)})}
+  for(const[q,L]of by){const[f,part]=q.split('#');A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(part?m[part]:A.partOf(m),/^camp-|^pc-/.test(f)?A.propMat(f,m):nearMat(A,f,m),L.length),d=new A.THREE.Object3D();
+    L.forEach(([,p,r,k],i)=>{d.position.set(...p);d.rotation.set(...r);typeof k==='number'?d.scale.setScalar(k):d.scale.set(...k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;o.name=f;g.add(o);thinStill(o)})}}
 export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D),K=makeKit(A,1000+id.charCodeAt(1)*77),O=props(K),z=D.poly[0][1];
   const wall=s=>{const k=D.mix?D.mix[s.i]:D.wall,M=MODEL[k];if(!M)return WALLS[k](K,s);modelWall(K,D,s,M);A.prop(M.f,m=>{if(m)return;const Q=makeKit(A,s.len*99|0);WALLS[k](Q,s);Q.done(g)})};
   if(D.free)K.free={x:D.free,z};for(const s of S){wall(s);solid.w(s.x,s.z,s.len+.2,D.thick,s.rot)}K.free=null;
@@ -576,6 +583,9 @@ export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D)
       if(i>9&&t<.9)for(const s of[-1,1]){if(rnd(1)<.25)continue;const v=s*(h+rnd(-.02,.22)),x=q.x-uz*v,z=q.z+ux*v,k=.2+rnd(.24);rock.push(['stone',[x,up(x,z)-.05,z],[0,rnd(6.28),0],k])}});
     const G=new A.THREE.BufferGeometry();G.setAttribute('position',new A.THREE.Float32BufferAttribute(pos,3));G.setIndex(ix);G.computeVertexNormals();const q=new A.THREE.Mesh(G,w);q.receiveShadow=true;g.add(p,q);g.userData.pond=p;models(A,{asked:rock},g)}
   return{D,hole,z,way:GATE[id]&&GATE[id].way}}
+// what lies across the secret way once it is open, where the wall is a moat. Nothing in the other camps
+export function stepsOf(A,D,h){if(D.wall!=='moat')return null;const g=new A.THREE.Group(),K=makeKit(A,77);K.at(h.x,h.z,h.rot);
+  for(const[x,z]of[[-.5,-1.3],[.35,-.45],[-.35,.4],[.4,1.25]])K.put('rock','peg','#4c4146',[x,.16,z],[.62,.32,.5],[0,K.rnd(3),0]);K.done(g);return g}
 // builds the lookout and says how wide its foot is
 export function buildTower(A,id,at,g){const K=makeKit(A,555);
   const L=LOOKOUT[id]||LOOKOUT.any;K.model(L.f,[at[0],0,at[1]],[0,L.turn??Math.atan2(-at[0],-at[1]),0],L.s);models(A,K,g);return L.r}

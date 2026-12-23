@@ -111,13 +111,17 @@ function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.
    Feet stay planted at y 228 of the 240-wide sprite box. */
 const ART_IMG={};
 function artImg(src){let i=ART_IMG[src];if(!i){i=ART_IMG[src]=new Image();i.src=src}return i.complete&&i.naturalWidth?i:null}
+// the battle effect pictures (1 MB) wait until the Realm is open, so the rest of the site doesn't load them
+let artLater=[];
+function artSoon(src){artLater?artLater.push(src):artImg(src)}
+function artNow(){if(!artLater)return;const l=artLater;artLater=null;l.forEach(artImg)}
 const ART_ST=new WeakMap();let artRaf=0;
 const AX0=-140,AY0=-80,AW=560,AH=420,STRIPS=72;
 function rlArtLead(id){return art3d(id)?460:260}
 /* 3D champions (realm-fig3d.js): loaded when a battle starts. Until a model is ready, or if 3D isn't available, a
    picture of the model is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
 const FIG_WIND=250;let fig3dAsked=false;
-function fig3dLoad(){if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
+function fig3dLoad(){artNow();if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
   import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
 // true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees a flat
 // picture turn into the 3D one. After FIG_WAIT the picture of his model is shown anyway, so a bad connection can't stop a battle.
@@ -127,7 +131,7 @@ function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=perfor
   return !artImg(rlPic3d(id,+box.dataset.s))}
 // get the team's 3D models on their way as soon as the Realm is open
 let fig3dAhead='';
-function rlArtAhead(){const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].lv)+1]),k=T.join();
+function rlArtAhead(){artNow();const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].lv)+1]),k=T.join();
   if(!T.length||k===fig3dAhead)return;fig3dLoad();if(window.RlFig3d){fig3dAhead=k;RlFig3d.fetchTeam(T);fx3Fetch(T.map(t=>t[0]))}}
 setInterval(()=>{try{if(ui.mode==='student'&&ui.sTab==='realm'&&!document.hidden)rlArtAhead()}catch(e){}},4000);
 function art3d(id){return !!window.RlFig3d&&[...document.querySelectorAll('.rlb-u .rl-artbox[data-id="'+id+'"]')].some(b=>RlFig3d.pic(b.firstElementChild))}
@@ -426,7 +430,7 @@ function paintSupport(S,e){const p=S.paint,P=S.vp,sp=vSp(),img=artImg(p.aura||p.
     await Promise.all(pts.flatMap((q,j)=>Array.from({length:n},(_,i)=>new Promise(r=>setTimeout(()=>paintShot(h.x,h.y,q.x,q.y,S,K,sk.tg==='eA'||ult,arc*(j%2?-1:1)).then(r),(i*120+j*70)/sp)))))};
   vfxArtShot=function(h,tp,S,big){return S.paint?paintShot(h.x,h.y,tp.x,tp.y,S,paintScale(h),big,-18):oShot(h,tp,S,big)};
   rlArtSupport=function(S,e,sk){return S.paint&&(S.paint.aura||S.paint.sigil)?paintSupport(S,e):oSup(S,e,sk)};
-  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.paint&&['shot','burst','sigil','aura'].forEach(k=>S.paint[k]&&artImg(S.paint[k]))));
+  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.paint&&['shot','burst','sigil','aura'].forEach(k=>S.paint[k]&&artSoon(S.paint[k]))));
 })();
 
 /* per-skill painted effects, and two more area styles: 'erupt' (bursts up under each enemy)
@@ -450,7 +454,7 @@ function paintSweep(h,pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=artImg(p.burst|
       if(p.aoe==='spearsweep'){const pts=e.t.map(t=>rlbPt(t)).filter(Boolean);return vfxSpearSweep(pts,S)}
       if(sk.tg==='eA'&&(p.aoe==='erupt'||p.aoe==='sweep')){const h=rlArtHand(S);const pts=e.t.map(t=>rlbPt(t)).filter(Boolean);if(!pts.length)return;if(p.up&&h){await vfxShootUp(h,S,p.up);}return p.aoe==='erupt'?paintErupt(pts,S):paintSweep(h,pts,S)}}
     return prev(S,e,sk,ult)};
-  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.bySkill&&S.bySkill.forEach(p=>p&&['shot','burst','sigil','aura','img','up'].forEach(k=>p[k]&&artImg(p[k])))));
+  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.bySkill&&S.bySkill.forEach(p=>p&&['shot','burst','sigil','aura','img','up'].forEach(k=>p[k]&&artSoon(p[k])))));
 })();
 
 /* a broad spear sweep across the enemy line: silver slash arcs, dust and a shove */
