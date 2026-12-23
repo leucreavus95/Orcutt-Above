@@ -11,12 +11,12 @@
 // the start, then the rings, in metres. The last ring is the finish: the start line again, except where the way back is too long
 export const COURSES={
  g:[[-168,134],[-154,92],[-92,92],[-106,124],[-166,110],[-138,64],[-120,98],[-126,134],[-168,134]],
- e:[[66,86],[66,58],[114,74],[166,88],[184,122],[172,158],[116,168],[124,98],[66,86]],
- t:[[-164,12],[-106,20],[-100,56],[-60,36],[-106,-4],[-142,-36],[-176,-40],[-196,-16],[-164,12]],
- l:[[148,-14],[130,-56],[188,-78],[166,-118],[128,-104],[96,-108],[92,-38],[90,-14],[148,-14]],
- d:[[-150,-80],[-98,-82],[-114,-116],[-104,-138],[-82,-160],[-64,-124],[-40,-116],[-50,-84]],
- s:[[6,-206],[48,-210],[64,-244],[14,-254],[14,-226],[26,-186],[72,-220],[34,-258],[6,-206]],
- a:[[26,-26],[46,-42],[16,-50],[8,-16],[66,-52],[58,-82],[32,-90],[32,-66],[26,-26]]};
+ e:[[61,79],[66,58],[100,82],[166,88],[184,122],[166,152],[116,168],[120,102],[61,79]],
+ t:[[-155,7],[-106,20],[-100,56],[-60,36],[-106,-4],[-142,-36],[-176,-40],[-196,-16],[-155,7]],
+ l:[[153,-14],[130,-56],[188,-78],[166,-118],[128,-104],[96,-108],[92,-38],[92,-13],[153,-14]],
+ d:[[-146,-83],[-98,-82],[-114,-116],[-104,-138],[-82,-160],[-64,-124],[-40,-116],[-50,-84]],
+ s:[[6,-206],[48,-210],[64,-244],[14,-254],[14,-226],[26,-186],[69,-217],[34,-258],[6,-206]],
+ a:[[25,-35],[46,-42],[15,-47],[8,-16],[66,-52],[69,-74],[27,-83],[32,-66],[25,-35]]};
 const REACH=4.2,TALLEST=240;   // how near a ring counts, and the seconds after which a race is over
 export const raceTime=ms=>{const s=Math.max(0,ms)/1000;return`${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
 /* A: {THREE, scene, me, heightAt, pushOut, labelTex, ride, person, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
@@ -34,7 +34,9 @@ export function makeRace(A){
   const mark=c=>{const g=new THREE.Group(),r=new THREE.Mesh(ringG,lightM(c,.95)),b=new THREE.Mesh(beamG,lightM(c,.16));r.position.y=2.3;b.position.y=8;g.add(r,b);g.visible=false;scene.add(g);return g},next=mark('#ffc21f'),after=mark('#6fb4ff');after.scale.setScalar(.8);
   const put=(g,i)=>{const C=COURSES[R.reg],p=C[i];if(!p)return void(g.visible=false);const q=C[i-1]||p;g.position.set(p[0],A.heightAt(p[0],p[1]),p[1]);g.rotation.y=Math.atan2(p[0]-q[0],p[1]-q[1]);g.visible=true};
   /* ---------- the race keepers ---------- */
-  function keeper(reg){const C=COURSES[reg],[x,z]=C[0],a=Math.atan2(C[1][0]-x,C[1][1]-z);let at=[x+Math.cos(a)*3.6,z-Math.sin(a)*3.6];for(const s of[1,-1]){const p=[x+Math.cos(a)*3.6*s,z-Math.sin(a)*3.6*s],q=A.pushOut(...p,.5);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break}}
+  function keeper(reg){const C=COURSES[reg],[x,z]=C[0],a=Math.atan2(C[1][0]-x,C[1][1]-z);let at=[x+Math.cos(a)*3.6,z-Math.sin(a)*3.6];
+    // beside the start line, or a little behind it, with a clear step and a half all round
+    find:for(const room of[1.5,1,.5])for(const t of[0,.3,-.3,.6])for(const s of[1,-1]){const b=a-t*s,p=[x+Math.cos(b)*3.6*s,z-Math.sin(b)*3.6*s],q=A.pushOut(...p,room);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break find}}
     const g=A.person(A.data().race.who[reg]),L=A.labelTex('Race','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));lab.scale.set(2.2,2.2/L.a,1);lab.position.y=2.35;lab.renderOrder=5;g.add(lab);g.position.set(at[0],A.heightAt(...at),at[1]);g.rotation.y=Math.atan2(x-at[0],z-at[1]);scene.add(g);return{reg,g,x:at[0],z:at[1]}}
   function around(){const D=A.data();for(const reg in COURSES){const[x,z]=COURSES[reg][0],on=!!(D.race&&D.regs[reg]&&D.regs[reg].open)&&Math.hypot(x-me.x,z-me.z)<85,k=keepers.get(reg);if(on&&!k)keepers.set(reg,keeper(reg));else if(!on&&k&&!(R&&R.reg===reg)){k.g.removeFromParent();keepers.delete(reg)}}}
   /* ---------- one race ---------- */
