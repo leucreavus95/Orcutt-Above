@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232258';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232258';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612232258';
-import {fuse} from './realm-light.js?v=202612232258';
-import {darkOf,hushModel} from './realm-dark.js?v=202612232258';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612232258';
-import {goalsOf} from './realm-campgoals.js?v=202612232258';
-import {shelvesOf} from './realm-shelves.js?v=202612232258';
+import {makeFire} from './realm-fire.js?v=202612232319';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232319';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612232319';
+import {fuse} from './realm-light.js?v=202612232319';
+import {darkOf,hushModel} from './realm-dark.js?v=202612232319';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612232319';
+import {goalsOf} from './realm-campgoals.js?v=202612232319';
+import {shelvesOf} from './realm-shelves.js?v=202612232319';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -69,11 +69,16 @@ export function makeCamps(A,spots){
     P.home=()=>{P.set=false;P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
     P.alert=()=>{if(!A.peace()&&(P.st==='idle'||P.st==='back')){P.wary=false;P.st='alert';P.w=.55;P.ran=0}};
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
+    P.start=()=>{P.go=true;return null};
     P.free=()=>{scene.remove(P.g);P.ms.forEach(q=>scene.remove(q.g))};
     // returns 'sneak' or 'face' when the student reaches the pack
     P.step=(dt,now,speed,leash)=>{if(P.st==='idle')P.t+=dt;   // a patrol waits for the pack where it left off
       P.cd=Math.max(0,P.cd-dt);const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);let hit=null;
-      if(A.peace()){P.wary=d<4.5;if(P.st==='alert'||P.st==='chase')P.st='back'}else if(d>4.5)P.wary=false;if(A.peace()||P.wary)P.cd=Math.max(P.cd,.1);   // right after a battle (PEACE in realm3d.html)
+      const by=Math.min(...P.ms.map(q=>Math.hypot(q.x-me.x,q.z-me.z)-q.big*.2));
+      if(A.peace()){P.wary=d<4.5;if(P.st==='alert'||P.st==='chase')P.st='back'}else if(d>4.5||by<1.15&&A.toward(P.x,P.z))P.wary=false;   // once the time is up, walking into it is enough
+      const waits=dt>0&&P.st==='idle'&&(A.peace()||P.wary);P.waits=waits&&by<2.2;   // the student doesn't have to wait: F starts the fight (use, and realm-maze.js)
+      if(P.go){P.go=P.waits=P.wary=false;if(waits)return'sneak'}
+      if(A.peace()||P.wary)P.cd=Math.max(P.cd,.1);   // right after a battle (PEACE in realm3d.html)
       if(d>75&&P.set&&P.st==='idle')return null;P.set=true;
       P.sleep=!!P.blind||!!o.sleep||P.st==='idle'&&!!P.nap&&P.nap===P.tide;   // some packs sleep while the tide is in, or out
       if(P.st==='idle'){
@@ -405,6 +410,7 @@ export function makeCamps(A,spots){
     for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
     // the cage opens by hand; while a pack is left, it says who has the key
     for(const c of camps)if(c.built&&c.open&&!c.wait&&!c.D.done){const[x,z]=at(c,...c.cage);if(Math.hypot(x-me.x,z-me.z)<2.6)return['Open the cage',()=>{const m=B.campWon(c.id);return m?{msg:m}:null}]}
+    for(const c of camps)if(c.built&&c.open&&!c.D.done&&inside(me.x,me.z,.5)===c)for(const P of c.packs)if(!P.gone&&P.waits)return['Start the fight',P.start];
     const go=GO.here(camps);if(go)return go;
     const q=kickable();if(q)return['Kick the barrel',()=>kick(q)];
     const b=bowlHere();if(b)return['Light the fire bowl',()=>kindle(b)];
