@@ -15,12 +15,12 @@ export const PLANE=new THREE.PlaneGeometry(1,1),FLOOR=new THREE.PlaneGeometry(1,
 export const onFloor=m=>{m.transparent=false;m.depthTest=m.depthWrite=false;m.userData.floor=true;if(m.blending===THREE.NormalBlending){m.blending=THREE.CustomBlending;m.blendSrc=THREE.SrcAlphaFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor}return m};
 const GLOW=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]),STAR=dot([[0,'rgba(255,250,255,1)'],[.3,'rgba(196,170,255,.85)'],[1,'rgba(110,70,230,0)']]);
 
-const mods={},casts=new Set();
+const mods={},asked={},casts=new Set();
 // get a champion's effects on the way, long before they are needed
-export const fetchFx=name=>mods[name]||(mods[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id}).catch(e=>{delete mods[name];throw e}));
-export const skill=(name,k)=>mods[name]&&mods[name].skills?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
+export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id}).catch(e=>{delete asked[name];throw e}));
+export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
 // F: the caster's figure, k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
-export function cast(F,k,foes,team){const M=mods[F.ch];if(!M||!M.make){fetchFx(F.ch).catch(()=>{});return null}
+export function cast(F,k,foes,team){const M=mods[F.ch];if(!M){fetchFx(F.ch).catch(()=>{});return null}
   const S=M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
   // the measures of the page: his own spot is (HOME, 0, HOMEZ)
   const s=A.side?-1:1,g=new THREE.Group(),inv=new THREE.Matrix4(),items=[],X=(x,z)=>[-s*z/M_,s*x/M_];
