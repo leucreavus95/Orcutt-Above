@@ -3,7 +3,7 @@
    It is made by furnish-village.mjs, which keeps doors, stairs, windows and walking space free: change the lists there, not here.
    "piece,x,z,turn[,height];..." in centimetres and degrees, in the house's own axes; | goes one floor up.
    ================================================================ */
-import {STOREY,HOUSES} from './realm-village.js?v=202612230440';
+import {STOREY,HOUSES} from './realm-village.js?v=202612230502';
 // how much ground each piece takes, in metres, and which file it is in. on: it stands on another piece, hangs or is flat, so nobody bumps into it
 const inFile=(f,o)=>Object.fromEntries(Object.entries(o).map(([k,s])=>[k,{f,w:s[0],d:s[1],on:!s[0]}]));
 export const PIECES={
