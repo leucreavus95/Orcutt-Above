@@ -3,10 +3,11 @@
    The student steps up to the bench, the materials fly onto it,
    and three hits shape the piece: weapon, helm and chest are
    hammered on the anvil, gloves, legs and boots are stitched on
-   the bench top. Every piece has two steps more. A weapon is heated in
-   the fire first and cooled in the water last, a helm and a chest are
-   heated first and polished last, and cloth is cut first and its
-   thread pulled tight last. The site then asks the masterwork question
+   the bench top. Every piece has more steps around those hits. A weapon
+   is heated before, then cooled and sharpened. A helm and a chest are
+   heated before, then bent and polished. Cloth is cut and folded
+   before, and its thread is pulled tight at the end. The slab or the
+   cloth itself changes shape little by little on the way (forms). The site then asks the masterwork question
    (B.forged), and once it is answered (finish) the student lifts
    the piece, and the site shows who can wear it (B.lifted).
    Raising a piece is the same scene with one hit and no question.
@@ -73,6 +74,25 @@ const GEAR={g:'thornwood',e:'emberforged',t:'tidecaller',l:'sunspire',d:'duskwea
 export const gearReady=o=>{const set=GEAR[o.reg],k=set+'-'+o.s;if(!set||o.s<6||got[k])return null;
   return asked[k]||(asked[k]=new GLTFLoader().loadAsync('models/realm/gear/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh&&!got[k])got[k]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}})}).catch(()=>{delete asked[k]}))};
 
+/* ---------- the shapes a piece goes through ----------
+   The model's own points, moved: a slab (0), the slab cut or beaten to the outline (1), the rough piece without its details (2),
+   and the model itself (3). Returns the model's shape with the first three as morph targets. sizes: half length, half depth and height of the slab */
+const SLAB={sew:[.15,.12,.022],6:[.16,.045,.05],7:[.12,.1,.035],8:[.12,.1,.035]};
+export function forms(k,s,sew){const G=got[k];if(G.forms)return G.forms;const a=G.geo.attributes.position,n=a.count,ix=G.geo.index?Array.from(G.geo.index.array):Array.from({length:n},(_,i)=>i);
+  // points that share a place are one point, so the shape has no open seams
+  const id=new Map(),of=new Int32Array(n),P=[];for(let i=0;i<n;i++){const q=[a.getX(i),a.getY(i),a.getZ(i)],key=q.map(v=>Math.round(v*2000)).join();let j=id.get(key);if(j==null){id.set(key,j=P.length);P.push(q)}of[i]=j}
+  const near=P.map(()=>new Set());for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const u=of[ix[i+j]],v=of[ix[i+(j+1)%3]];if(u!==v){near[u].add(v);near[v].add(u)}}
+  const box3=L=>[0,1,2].map(c=>{let lo=1e9,hi=-1e9;for(const q of L){if(q[c]<lo)lo=q[c];if(q[c]>hi)hi=q[c]}return[lo,hi]});
+  let R=P;for(let t=0;t<14;t++)R=R.map((q,i)=>{const m=[0,0,0],N=near[i];if(!N.size)return q;for(const j of N)for(let c=0;c<3;c++)m[c]+=R[j][c];return q.map((v,c)=>v+(m[c]/N.size-v)*.6)});
+  const B=box3(P),S=box3(R);R=R.map(q=>q.map((v,c)=>B[c][0]+(v-S[c][0])/Math.max(1e-6,S[c][1]-S[c][0])*(B[c][1]-B[c][0])));   // smoothing shrinks it: back to its size
+  const[hx,hz,h]=SLAB[sew?'sew':s],[X,Y,Z]=B,c01=v=>clamp(v,0,1),fill=v=>c01(.5+(v-.5)*1.45),two=!P.some(q=>Math.abs(q[0])<.004),in0=two?Math.min(...P.map(q=>Math.abs(q[0]))):0,ex=Math.max(-X[0],X[1]);
+  const up=q=>c01(.5+((q[1]-Y[0])/(Y[1]-Y[0])-.5)*2.2);
+  const flat=R.map(q=>[q[0]*(sew?1.12:1.06),up(q)*h*.75,q[2]*(sew?1.12:1.06)]),slab=R.map(q=>{const w=Math.abs(q[0]),x=two?Math.sign(q[0])*fill((w-in0)/(ex-in0)):fill((q[0]+ex)/ex/2)*2-1;return[x*hx,up(q)*h,(fill((q[2]-Z[0])/(Z[1]-Z[0]))*2-1)*hz]});
+  const g=G.geo.clone(),spread=L=>{const o=new Float32Array(n*3);for(let i=0;i<n;i++)o.set(L[of[i]],i*3);return o};
+  const nor=L=>{const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.BufferAttribute(new Float32Array(L.flat()),3));w.setIndex(ix.map(i=>of[i]));w.computeVertexNormals();const m=w.attributes.normal,o=new Float32Array(n*3);for(let i=0;i<n;i++)o.set([m.getX(of[i]),m.getY(of[i]),m.getZ(of[i])],i*3);w.dispose();return o};
+  g.setAttribute('position',new THREE.BufferAttribute(spread(P),3));{const m=g.attributes.normal;if(m){const o=new Float32Array(n*3);for(let i=0;i<n;i++)o.set([m.getX(i),m.getY(i),m.getZ(i)],i*3);g.setAttribute('normal',new THREE.BufferAttribute(o,3))}}
+  const F=[slab,flat,R];g.morphAttributes.position=F.map(q=>new THREE.BufferAttribute(spread(q),3));g.morphAttributes.normal=F.map(q=>new THREE.BufferAttribute(nor(q),3));g.morphTargetsRelative=false;return G.forms=g}
+
 // the finished piece as a model. o: s gear slot, reg region, sew, c: set colour, wood, metal. L makes a material from a colour.
 // The workbench screen (realm-bench3d.js) shows the same one
 export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c),parts=[],mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')};
@@ -82,7 +102,7 @@ export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c)
 
 export function makeForge(A,K){
   const{scene,me,B,camera,heightAt}=A,{chips,ring,onScreen,rigOf,benches}=K,TALL=K.TALL,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});
-  let F=null,first=true,zoom=0,k=0,w=0,last=null,held=0,ham=null,needle=null,thread=null,halo=null,show=null,tongs=null,blaze=null,shears=null,cloth=null;const drops=[],puffs=[],AXIS=new THREE.Euler(),TURN=new THREE.Quaternion(),sparks=[],focus=V(),tmp=V();
+  let F=null,first=true,zoom=0,k=0,w=0,last=null,held=0,ham=null,needle=null,thread=null,halo=null,show=null,tongs=null,blaze=null,shears=null,cloth=null,stone=null;const drops=[],puffs=[],AXIS=new THREE.Euler(),TURN=new THREE.Quaternion(),sparks=[],focus=V(),tmp=V();
   const sparkG=new THREE.TetrahedronGeometry(1),sparkM=['#ffe08a','#ff9a3a','#fff4cf'].map(c=>new THREE.MeshBasicMaterial({color:c}));
   function tools(){if(ham)return;const g=new THREE.Group(),m=(geo,mat,x,y,z)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);q.castShadow=true;g.add(q)};
     // sizes in student heights, the handle along +z, the striking face toward -y
@@ -95,7 +115,7 @@ export function makeForge(A,K){
     tongs=new THREE.Group();const iron=L('#4a4f55');for(const i of[-1,1]){const q=new THREE.Mesh(box(.016,.018,1).translate(0,0,.5),iron);q.position.x=i*.02;q.rotation.y=-i*.045;q.castShadow=true;tongs.add(q)}tongs.visible=false;scene.add(tongs);
     // shears: two blades that open and close, handles at 0, tips at +z. And the polishing cloth
     shears=new THREE.Group();for(const i of[-1,1]){const h=new THREE.Group(),b=new THREE.Mesh(box(.012,.01,.17).translate(0,0,.13),L('#dfe6ea')),r=new THREE.Mesh(new THREE.TorusGeometry(.024,.007,6,12).rotateX(Math.PI/2).translate(i*.02,0,-.005),L('#a8382f'));h.add(b,r);shears.add(h)}
-    cloth=new THREE.Mesh(ball(.075,1.25,.4,1),L('#f1e4c3'));for(const q of[shears,cloth]){q.visible=false;scene.add(q)}
+    cloth=new THREE.Mesh(ball(.075,1.25,.4,1),L('#f1e4c3'));stone=new THREE.Mesh(box(.17,.035,.055),L('#8b9096',{flatShading:true}));for(const q of[shears,cloth,stone]){q.visible=false;scene.add(q)}
     show=makeShow()}
   /* the light of a finished piece, in the colour of its rarity: rays turning behind it, a beam up to the sky and rings running out over the ground */
   function makeShow(){const paint=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return new THREE.CanvasTexture(c)};
@@ -120,13 +140,18 @@ export function makeForge(A,K){
   function steam(at,n){for(let i=0;i<n&&puffs.length<40;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:halo.material.map,transparent:true,depthWrite:false,color:'#eef4f7'}));q.position.copy(at).add(V((Math.random()-.5)*.26,Math.random()*.08,(Math.random()-.5)*.26));scene.add(q);puffs.push({q,t:0,l:.8+Math.random()*.8,s:.22+Math.random()*.2,v:V((Math.random()-.5)*.25,.45+Math.random()*.5,(Math.random()-.5)*.25)})}}
   // builds the piece, and the plain bar or folded cloth it starts from
   function build(o){const{g,mats,parts}=pieceModel(o,L),c=new THREE.Color(o.c);for(const p of parts)p.q.castShadow=p.q.receiveShadow=true;
-    const bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
-    if(o.sew)[[.3,.02,.24,0],[.27,.018,.2,.02],[.29,.016,.12,.037]].forEach(([a,b,d,y])=>{const q=new THREE.Mesh(box(a,b,d),bm);q.position.set(0,y+.01,0);q.castShadow=true;blank.add(q)});else{const q=new THREE.Mesh(box(o.s===6?.32:.24,o.s===6?.055:.035,o.s===6?.09:.2),bm);q.position.y=.028;q.castShadow=true;blank.add(q)}
-    g.add(blank);scene.add(g);const all=[...Object.values(mats),bm];return{g,parts,blank,all,base:all.map(m=>m.color.clone()),show:0,want:0,heat:0,over:0,shine:0,bump:0}}
+    const real=got[GEAR[o.reg]+'-'+o.s],bm=L(o.sew?c.clone().lerp(new THREE.Color('#e8d9bb'),.35):'#aab2b8',{flatShading:true}),blank=new THREE.Group();
+    if(o.sew)(real?[[.3,.022,.24,0]]:[[.3,.02,.24,0],[.27,.018,.2,.02],[.29,.016,.12,.037]]).forEach(([a,b,d,y])=>{const q=new THREE.Mesh(box(a,b,d),bm);q.position.set(0,y+.01,0);q.castShadow=true;blank.add(q)});else{const q=new THREE.Mesh(box(o.s===6?.32:.24,o.s===6?.055:.035,o.s===6?.09:.2),bm);q.position.y=.028;q.castShadow=true;blank.add(q)}
+    // the model shows its own colours only as the details come: until then it is plain metal or cloth
+    let morph=null,plain=null;if(real){const q=parts[0].q;q.geometry=forms(GEAR[o.reg]+'-'+o.s,o.s,o.sew);q.updateMorphTargets();morph=q;plain={mix:{value:1},tint:{value:bm.color.clone()}};q.frustumCulled=false;
+      mats.main.side=THREE.DoubleSide;mats.main.onBeforeCompile=S=>{S.uniforms.uMix=plain.mix;S.uniforms.uTint=plain.tint;S.fragmentShader='uniform float uMix;uniform vec3 uTint;\n'+S.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=mix(texture2D(map,vMapUv).rgb,uTint,uMix);')};mats.main.customProgramCacheKey=()=>'forge'}
+    g.add(blank);scene.add(g);const all=[...Object.values(mats),bm];return{g,parts,blank,all,morph,plain,base:all.map(m=>m.color.clone()),show:0,want:0,heat:0,over:0,shine:0,bump:0}}
   const HOT=new THREE.Color('#ff8f2c'),EMB=new THREE.Color('#c44a04'),BLACK=new THREE.Color(0),PALE=new THREE.Color('#fff3c4');
-  function shape(P,dt){P.show=lerp(P.show,P.want,Math.min(1,dt*9));P.bump=Math.max(0,P.bump-dt*5);const s=clamp(P.show,0,1);
-    for(const p of P.parts){const a=soft(0,1,s);p.q.visible=s>.02;p.q.position.copy(p.at).multiplyScalar(.45+.55*a);p.q.scale.set(.5+.5*a,.35+.65*a,.5+.5*a)}
-    P.blank.visible=s<.97;P.blank.scale.set(1+.25*Math.sin(s*3.1),Math.max(.02,1-s),Math.max(.05,1-s*.8));
+  function shape(P,dt){P.show=lerp(P.show,P.want,Math.min(1,dt*(P.morph?6:9)));if(P.want-P.show<.002)P.show=P.want;P.bump=Math.max(0,P.bump-dt*5);const s=clamp(P.show,0,1);
+    if(P.morph){const m=s*3,I=P.morph.morphTargetInfluences;for(let i=0;i<3;i++)I[i]=Math.max(0,1-Math.abs(m-i));P.plain.mix.value=1-soft(1.9,2.9,m)}
+    else for(const p of P.parts){const a=soft(0,1,s);p.q.visible=s>.02;p.q.position.copy(p.at).multiplyScalar(.45+.55*a);p.q.scale.set(.5+.5*a,.35+.65*a,.5+.5*a)}
+    // the plain slab around it wears away as the outline comes out of it
+    P.blank.visible=s<(P.morph?.2:.97);if(P.morph)P.blank.scale.set(1-s*.9,Math.max(.02,1-s*4.6),1-s*.9);else P.blank.scale.set(1+.25*Math.sin(s*3.1),Math.max(.02,1-s),Math.max(.05,1-s*.8));
     P.g.scale.set(1+P.bump*.07,1-P.bump*.18,1+P.bump*.07);
     P.all.forEach((m,i)=>{m.color.copy(P.base[i]).lerp(HOT,Math.min(1,P.heat*2.1)).lerp(PALE,P.over);m.emissive.copy(BLACK).lerp(EMB,P.heat*.8).lerp(PALE,P.shine*.05)});P.shine=Math.max(0,P.shine-dt*3.5)}
   function drop(P){if(!P)return;scene.remove(P.g);P.g.traverse(q=>q.geometry&&q.geometry.dispose());P.all.forEach(m=>m.dispose())}
@@ -152,21 +177,25 @@ export function makeForge(A,K){
   function trim(P,dt){const c=P.scrap;if(!c)return;const left=clamp(1-c.cut,0,1);c.line.scale.z=Math.max(.001,left);c.line.position.z=-.12+.24*left;c.line.visible=left>.01&&!c.t;if(c.t){c.t+=dt;const u=ease(clamp(c.t/.6,0,1));c.strip.position.set(.09*u,0,.02*u);c.strip.rotation.y=-.3*u;c.strip.scale.setScalar(Math.max(.001,1-soft(.5,1,c.t)));c.g.visible=c.t<1}}
   // on to the next place, and what happens there
   function go(k,next){const p=F.way[k];F.spot=p.spot;F.at=p.at.clone();F.st='go';F.next=next;F.t=0;ring.className=''}
-  function end(){if(!F)return;puffs.splice(0).forEach(d=>{scene.remove(d.q);d.q.material.dispose()});blaze.visible=tongs.visible=shears.visible=cloth.visible=false;drop(F.P);F.b.g.userData.ham.forEach(q=>q.visible=true);drops.splice(0).forEach(d=>scene.remove(d.q));ring.className='';dark();halo.visible=needle.visible=thread.visible=ham.visible=false;F=null}
+  function end(){if(!F)return;puffs.splice(0).forEach(d=>{scene.remove(d.q);d.q.material.dispose()});blaze.visible=tongs.visible=shears.visible=cloth.visible=stone.visible=false;drop(F.P);F.b.g.userData.ham.forEach(q=>q.visible=true);drops.splice(0).forEach(d=>scene.remove(d.q));ring.className='';dark();halo.visible=needle.visible=thread.visible=ham.visible=false;F=null}
   function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),n=F.o.mats.length;for(let i=0;i<n*2;i++){const c=F.o.mats[i%n],raise=F.o.kind==='raise',q=new THREE.Mesh(raise?new THREE.OctahedronGeometry(.055):i%n===0?cyl(.03,.03,.13,7).rotateZ(1.57):new THREE.IcosahedronGeometry(.045,0),L(c,{flatShading:true,...(raise?{emissive:c,emissiveIntensity:.5}:{})}));q.castShadow=true;q.visible=false;scene.add(q);
       drops.push({q,c,t:-.1-i*.11,a:from.clone().add(V((Math.random()-.5)*.3,0,(Math.random()-.5)*.3)),b:F.at.clone().add(V((Math.random()-.5)*.2,.05,(Math.random()-.5)*.1))})}}
   const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-WIND-DROP)/LOOP));return{n,t:F.s-(WIND+DROP+n*LOOP)}};
   function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st==='cool'){const t=F.t-DIP;if(F.shut===9||t>GOOD[1])return;F.shut=9;F.good=t>=GOOD[0];ring.className='on '+(F.good?'yes':'no');return}if(F.st==='tap'){tap();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
-  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
+  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'?1:F.way?(o.sew?2/3+F.hit*.06:F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
     if(o.sew)spark(at,(g?14:7)+F.hit*4,g?1.3:.8,glowOf(o.c));else{spark(at,(g?30:14)+F.hit*6,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
     if(g)K.float(at.clone().add(V(0,.35,0)),o.sew?'Neat stitch!':'Clean hit!');if(o.kind==='raise')F.P.flash=1}
   // out of the fire: ok when it was let go at the right heat
   function hot(ok,say){if(ok){F.extra++;spark(F.at,22,2)}K.float(F.at.clone().add(V(0,.75,0)),ok?'Just right!':say);F.P.over=ok?0:F.P.over;F.free=false;if(A.sound&&ok)A.sound('forge',1,0);go('bench','work')}
+  // the next step in the same place
+  function next(k){const f=F;f.st=k;f.t=f.s=f.h=f.tap=0;f.shut=-1;f.was=f.free=false;f.fan=0;ring.className='';if(k==='work')f.aim=1}
+  // the three steps where the key is held: what to say, and how far the piece is shaped before and after
+  const HELD={cut:['Hold to cut','Clean cut!','Too far!',0,1/3,'snip','fold'],fold:['Hold to fold','Neat fold!','Too tight!',1/3,2/3,'fold','work'],bend:['Hold to bend','Good curve!','Too much!',1/3,2/3,'bend','tap']},FINISH=o=>o.sew?['Tap to pull tight','Nice and tight!']:o.s===6?['Tap to sharpen','Razor sharp!']:['Tap to polish','It shines!'];
   // quick taps: a rub of the cloth, or a pull on the thread
-  function tap(){const f=F;if(f.tap>=1)return;f.tap=Math.min(1,f.tap+1/TAPS+.001);f.yank=1;f.P.bump=f.o.sew?.35:0;f.P.shine=f.o.sew?0:.5+f.tap*.5;if(A.sound)A.sound(f.o.sew?'tug':'rub',1,Math.round(f.tap*TAPS));spark(f.at.clone().add(V(0,.1,0)),3,.9,glowOf(f.o.sew?f.o.c:'#fff6d0'));if(f.tap>=1)done(f.t<=QUICK)}
-  function done(ok){F.over=.001;if(ok){F.extra++;K.float(F.at.clone().add(V(0,.35,0)),F.o.sew?'Nice and tight!':'It shines!');spark(F.at.clone().add(V(0,.1,0)),18,1.8,glowOf(F.o.sew?F.o.c:'#fff6d0'))}F.P.shine=F.o.sew?.4:1;ring.className='on'+(ok?' yes':'')}
-  function snipped(ok,say){const f=F;f.P.scrap.t=.001;K.float(f.at.clone().add(V(0,.45,0)),ok?'Clean cut!':say);if(ok)f.extra++;if(A.sound)A.sound('snip',1,3);f.free=false;f.st='work';f.s=0;f.t=0;f.shut=-1;ring.className=''}
-  function asked(){F.st='ask';F.t=0;F.P.want=1;ring.className='';if(F.o.kind==='raise')finish(F.o.to);else B.forged(F.o.resume?null:F.way?(F.clean+F.extra>=4?3:Math.min(2,F.clean)):F.clean)}   // a piece has five steps, and four good ones count like three clean hits
+  function tap(){const f=F;if(f.tap>=1)return;const g=f.o.s===6;f.tap=Math.min(1,f.tap+1/TAPS+.001);f.yank=1;f.P.bump=f.o.sew?.35:0;f.P.want=lerp(f.from,1,f.tap);f.P.shine=f.o.sew?0:.5+f.tap*.5;if(A.sound)A.sound(f.o.sew?'tug':g?'whet':'rub',1,Math.round(f.tap*TAPS));spark(f.at.clone().add(V(0,.1,0)),g?9:3,g?1.7:.9,g?sparkM:glowOf(f.o.sew?f.o.c:'#fff6d0'));if(f.tap>=1)done(f.t<=QUICK)}
+  function done(ok){F.over=.001;if(ok){F.extra++;K.float(F.at.clone().add(V(0,.35,0)),FINISH(F.o)[1]);spark(F.at.clone().add(V(0,.1,0)),18,1.8,glowOf(F.o.sew?F.o.c:'#fff6d0'))}F.P.shine=F.o.sew?.4:1;ring.className='on'+(ok?' yes':'')}
+  function held3(ok){const f=F,k=f.st,H=HELD[k];if(k==='cut')f.P.scrap.t=.001;f.P.want=H[4];K.float(f.at.clone().add(V(0,.45,0)),ok?H[1]:f.h>HOTOK[1]?H[2]:'Good enough');if(ok)f.extra++;if(A.sound)A.sound(H[5],1,3);next(H[6])}
+  function asked(){F.st='ask';F.t=0;F.P.want=1;ring.className='';if(F.o.kind==='raise')finish(F.o.to);else B.forged(F.o.resume?null:F.way?(F.clean+F.extra>=5?3:Math.min(2,F.clean)):F.clean)}   // a piece has six steps, and five good ones count like three clean hits
   function finish(r){if(!F||F.st==='lift')return;if(F.st==='go'){me.x=F.spot.x;me.z=F.spot.z;F.P.g.visible=true}F.P.show=F.P.want=1;F.r=r;F.st='lift';F.t=0}
 
   /* ---------- the student's moves ---------- */
@@ -193,10 +222,11 @@ export function makeForge(A,K){
     if(on&&(f.blow=(f.blow||0)-dt)<=0){f.blow=.55;if(A.sound)A.sound('blow',1,f.h)}if(on&&Math.random()<dt*16)spark(f.at.clone().add(V((Math.random()-.5)*.2,.02,0)),1,1.1);
     f.P.heat=Math.min(.6,f.h*.58);f.P.over=clamp((f.h-HOTOK[1])*3,0,.8);
     if(f.h>1.35)hot(false,'Too hot!');else if(f.was&&!on&&f.h>=HOTOK[0])hot(ok,'Too hot!');else if(f.t>10)hot(false,'Hot enough');f.was=on}
-  // the shears follow the chalk line while the key is held. Letting go at its end is a clean cut
-  function cut(dt){const f=F,on=A.useHeld();f.h+=dt*(on?1/HOTTIME:.05);f.fan=lerp(f.fan||0,on?1:0,Math.min(1,dt*9));f.P.scrap.cut=clamp(f.h/.95,0,1);const ok=f.h>=HOTOK[0]&&f.h<=HOTOK[1];
-    if(on&&(f.blow=(f.blow||0)-dt)<=0){f.blow=.3;if(A.sound)A.sound('snip',1,0)}
-    if(f.h>1.3)snipped(false,'Too far!');else if(f.was&&!on&&f.h>=HOTOK[0])snipped(ok,'Too far!');else if(f.t>10)snipped(false,'Good enough');f.was=on}
+  // cutting, folding and bending: the piece takes shape while the key is held. Letting go at the end is done well
+  function press3(dt){const f=F,H=HELD[f.st],on=A.useHeld()&&(f.st==='cut'||f.free);f.h+=dt*(on?1/HOTTIME:.05);f.fan=lerp(f.fan||0,on?1:0,Math.min(1,dt*9));const u=clamp(f.h/.95,0,1),ok=f.h>=HOTOK[0]&&f.h<=HOTOK[1];
+    f.P.want=lerp(H[3],H[4],u);if(f.st==='cut')f.P.scrap.cut=u;
+    if(on&&(f.blow=(f.blow||0)-dt)<=0){f.blow=f.st==='cut'?.3:.5;if(A.sound)A.sound(H[5],1,0)}
+    if(f.h>1.3||f.was&&!on&&f.h>=HOTOK[0]||f.t>10)held3(ok&&f.t<=10);else f.was=on}
   // where the piece is held while the tongs have it, and which way it points
   function carried(r,dt){const f=F,P=f.P,yaw=f.b.yaw,h=r.fist('Left').add(r.fist('Right')).multiplyScalar(.5),fx=-Math.sin(yaw),fz=-Math.cos(yaw);let to,fast=12;
     if(f.st==='heat'){to=f.at.clone().add(V(0,Math.sin(f.t*9)*.006*(f.fan||0),0));AXIS.set(0,yaw+Math.PI/2,-.35,'YXZ')}
@@ -204,35 +234,36 @@ export function makeForge(A,K){
     else{const q=f.t-DIP,dn=soft(-.12,.06,q)*(1-soft(.95,1.4,q)),up=soft(1.1,1.6,q);to=f.at.clone().add(V(0,-.4*dn+.14*(1-dn)*(1-up),0));AXIS.set(0,yaw,-Math.PI/2*(1-up),'YXZ');fast=22;P.dn=dn}
     P.g.position.lerp(to,1-Math.exp(-dt*fast));P.g.quaternion.slerp(TURN.setFromEuler(AXIS),1-Math.exp(-dt*10));
     // the jaws hold the near end
-    const end=f.st==='cool'||f.st==='ask'?V(-.2,0,0):V(-.13,.03,0);end.applyQuaternion(P.g.quaternion).add(P.g.position);tongs.visible=w>.25||f.st==='go';tongs.position.copy(h);tongs.lookAt(end);tongs.scale.set(1,1,Math.max(.1,h.distanceTo(end)))}
+    const end=f.st==='cool'?V(-.2,0,0):V(-.13,.03,0);end.applyQuaternion(P.g.quaternion).add(P.g.position);tongs.visible=w>.25||f.st==='go';tongs.position.copy(h);tongs.lookAt(end);tongs.scale.set(1,1,Math.max(.1,h.distanceTo(end)))}
   function water(){const f=F,q=f.t-DIP,P=f.P;if(q>0&&!f.wet){f.wet=1;const g=f.good,top=V(f.at.x,f.b.tub.y+.62,f.at.z);if(g){f.extra++;K.float(top.clone().add(V(0,.75,0)),'Perfect!')}if(A.sound)A.sound('quench',g,0);steam(top,g?24:12);spark(top,g?16:8,1.5,glowOf('#8fdcff'))}
-    if(f.wet&&q<1&&Math.random()<.35)steam(V(f.at.x,f.b.tub.y+.62,f.at.z),1);if(q>1.75){f.at.copy(P.g.position);asked()}}
+    if(f.wet&&q<1&&Math.random()<.35)steam(V(f.at.x,f.b.tub.y+.62,f.at.z),1);if(q>1.75)go('bench','tap')}
 
   return{get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,get zoom(){return zoom},get k(){return k},focus,
     get sp(){return F&&F.spot},get side(){return 1},
     drive(dt,il){if(!F)return null;const f=F;f.t+=dt;if(A.maze()){end();return null}
       if((f.st==='ask'||f.st==='show')&&il>.25){end();return null}   // left it on the bench: it is still there next time
       if(f.st==='show'&&f.t>1.4){end();return null}
-      if(f.st==='go'){const dx=f.spot.x-me.x,dz=f.spot.z-me.z,d=Math.hypot(dx,dz);if(d<.05||f.t>1.6){me.x=f.spot.x;me.z=f.spot.z;me.vx=me.vz=0;f.t=0;if(f.next&&f.next!=='lay'){f.st=f.next;f.next=null;f.s=0;f.shut=-1;if(f.st==='work')f.aim=1;return{x:0,z:0}}f.P.g.visible=f.o.kind==='raise'||!!f.o.resume;if(f.o.resume){f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;f.st='ask'}else{f.st='lay';toss()}return{x:0,z:0}}
+      if(f.st==='go'){const dx=f.spot.x-me.x,dz=f.spot.z-me.z,d=Math.hypot(dx,dz);if(d<.05||f.t>1.6){me.x=f.spot.x;me.z=f.spot.z;me.vx=me.vz=0;f.t=0;if(f.next&&f.next!=='lay'){f.st=f.next;f.next=null;f.s=f.tap=0;f.shut=-1;if(f.st==='work')f.aim=1;return{x:0,z:0}}f.P.g.visible=f.o.kind==='raise'||!!f.o.resume;if(f.o.resume){f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;f.st='ask'}else{f.st='lay';toss()}return{x:0,z:0}}
         const v=Math.min(3.4,d/dt);me.x+=dx/d*v*dt;me.z+=dz/d*v*dt;return{x:dx/d*v,z:dz/d*v}}
       // holding the key skips to the question
       if(f.way&&!A.useHeld())f.free=true;if(f.way&&f.o.fast&&f.st==='work'&&!f.told){f.told=1;A.say('Hold '+(document.body.classList.contains('touch')?'the button':'F')+' to skip',1800)}
       if(f.o.fast&&!f.o.resume&&(f.way?f.st==='work'&&f.free:f.st==='lay'||f.st==='work')){held=A.useHeld()?held+dt:0;if(held>.55){held=0;f.P.g.visible=true;f.P.show=f.P.want=1;f.P.heat=f.o.sew?0:.5;drops.splice(0).forEach(d=>scene.remove(d.q));f.hit=f.need;asked()}}
-      if(f.st==='heat')heat(dt);else if(f.st==='cut')cut(dt);else if(f.st==='tap'){f.yank=Math.max(0,(f.yank||0)-dt*5);if(f.over){f.over+=dt;if(f.over>.75)asked()}else if((f.tap+=dt*.1)>=1)done(false)}
+      if(f.st==='heat')heat(dt);else if(HELD[f.st])press3(dt);else if(f.st==='tap'){if(f.from==null)f.from=f.P.want;f.yank=Math.max(0,(f.yank||0)-dt*5);if(f.over){f.over+=dt;if(f.over>.75)asked()}else{f.tap+=dt*.1;f.P.want=lerp(f.from,1,Math.min(1,f.tap));if(f.tap>=1)done(f.t<=QUICK)}}
       return{x:0,z:0}},
-    use(){return!F?null:F.st==='heat'?[F.h>=HOTOK[0]?'Let go!':'Hold to heat',press]:F.st==='cut'?[F.h>=HOTOK[0]?'Let go!':'Hold to cut',press]:F.st==='tap'?F.over?null:[F.o.sew?'Tap to pull tight':'Tap to polish',press]:F.st==='cool'&&F.t<DIP+GOOD[1]?['Cool it!',press]:F.st==='work'&&F.hit<F.need?[F.o.sew?'Stitch!':'Hammer!',press]:F.st==='ask'?['Finish the piece',press]:null},
+    use(){return!F?null:F.st==='heat'?[F.h>=HOTOK[0]?'Let go!':'Hold to heat',press]:HELD[F.st]?[F.h>=HOTOK[0]?'Let go!':HELD[F.st][0],press]:F.st==='tap'?F.over?null:[FINISH(F.o)[0],press]:F.st==='cool'&&F.t<DIP+GOOD[1]?['Cool it!',press]:F.st==='work'&&F.hit<F.need?[F.o.sew?'Stitch!':'Hammer!',press]:F.st==='ask'?['Finish the piece',press]:null},
     // the pose for this frame, or null. Returns [pose, how much of it, tool, sinking on]
-    body(piv,M,dt){if(!F||F.st==='go'&&!(F.next==='work'||F.next==='cool')){w=lerp(w,0,Math.min(1,dt*9));if(ham&&!F)ham.visible=false;return w>.02&&last?[last,w,null,0]:null}
+    body(piv,M,dt){if(!F||F.st==='go'&&!(F.next!=='lay')){w=lerp(w,0,Math.min(1,dt*9));if(ham&&!F)ham.visible=false;return w>.02&&last?[last,w,null,0]:null}
       const f=F,turn=wrap(f.spot.yaw-(me.yaw||0));me.yaw=(me.yaw||0)+turn*Math.min(1,dt*12);M.yaw=me.yaw;M.piv.rotation.y=M.yaw+M.off;w=lerp(w,1,Math.min(1,dt*11));let s,give=0,tool=null;const y=(f.at.y-me.g.position.y)/TALL;
       if(f.st==='lay'){s=reachOut(soft(0,.35,f.t)*(1-.5*soft(.7,LAY,f.t)),y+.14);if(f.t>=LAY&&f.way){f.st=f.way.fire?'heat':'cut';f.t=0;f.P.g.visible=true}else if(f.t>=LAY){f.st='work';f.s=0;f.P.g.visible=true;f.P.heat=f.o.sew?0:1;if(!f.o.sew){piv.updateWorldMatrix(true,true);aim(piv)}}}
       else if(f.st==='heat'){const u=Math.sin(f.t*9)*.5*(f.fan||0);s=hold(.4+u*.012,.235+u*.02,1)}
       else if(f.st==='cut'){const u=clamp(f.h/.95,0,1),j=Math.sin(f.t*20)*.006*(f.fan||0);s={left:V(.05,y+.045,.3),right:V(-.1,y+.095+j,lerp(.125,.255,u)),hips:0,chest:lerp(-.08,.06,u),lean:lerp(.24,.34,u),dip:.035,shift:.01,head:.28}}
+      else if(f.st==='fold'){const u=clamp(f.h/.95,0,1),a=Math.sin(u*Math.PI);s={left:V(lerp(.135,.075,u),y+.05+a*.07,lerp(.3,.27,u)),right:V(-lerp(.135,.075,u),y+.05+a*.07,lerp(.3,.27,u)),hips:0,chest:0,lean:lerp(.34,.27,u),dip:.035,shift:.01,head:.28}}
+      else if(f.st==='bend'){const u=clamp(f.h/.95,0,1),j=Math.sin(f.t*16)*.004*(f.fan||0);s=hold(y+lerp(.05,.17,u)+j,lerp(.25,.21,u),.45-.3*u)}
       else if(f.st==='tap'){const q=f.yank||0;if(f.o.sew)s=stitch(1.55-.55*q);else{const a=f.tap*TAPS*2.4+(1-q)*.9;s={left:V(.1,y+.06,.37),right:V(-.03+Math.cos(a)*.045,y+.12+Math.sin(a)*.03,.39),hips:0,chest:.03*Math.cos(a),lean:.46,dip:.05,shift:.02,head:.2}}}
       else if(f.st==='go')s=hold(.52,.2);
-      else if(f.st==='cool'){water();if(!F||f.st!=='cool')return last?[last,w,null,0]:null;s=hold(lerp(.66,.5,f.P.dn||0),.23,.35*(f.P.dn||0))}
-      else if(f.st==='ask'&&f.wet)s=hold(.66,.23);
+      else if(f.st==='cool'){water();s=hold(lerp(.66,.5,f.P.dn||0),.23,.35*(f.P.dn||0))}
       else if(f.st==='work'){if(f.aim){f.aim=0;piv.updateWorldMatrix(true,true);aim(piv)}f.s+=dt;let p;[p,give]=swing(f.s);const n=Math.floor((f.s-WIND-DROP)/LOOP)+1;if(n>f.hit&&f.hit<f.need)hit();
-        if(f.hit>=f.need){const q=f.s-(WIND+DROP+(f.need-1)*LOOP);if(q>.2)p=lerp(2,f.o.sew?1.6:0,soft(.2,.85,q));give=Math.max(0,1-q*4);if(q>.95){if(f.way&&f.way.tub)go('tub','cool');else if(f.way){f.st='tap';f.t=0;f.tap=0}else asked();if(!F)return null}}
+        if(f.hit>=f.need){const q=f.s-(WIND+DROP+(f.need-1)*LOOP);if(q>.2)p=lerp(2,f.o.sew?1.6:0,soft(.2,.85,q));give=Math.max(0,1-q*4);if(q>.95){if(f.way&&f.way.tub)go('tub','cool');else if(f.way)next(f.o.sew?'tap':'bend');else asked();if(!F)return null}}
         if(f.o.sew)s=stitch(p);else{s=fix(sample('hammer',p),p);tool=ham}f.p=p}
       else if(f.st==='ask'){const q=Math.sin(f.t*1.7)*.012;if(f.o.sew)s=stitch(1.75+q*4);else{s=sample('hammer',Math.max(0,q));tool=ham}f.p=1.75}
       else{const u=f.st==='show'?1:soft(.1,.75,f.t);s=reachOut(1,lerp(y+.06,.72,u));s.lean=lerp(.24,-.03,u);s.head=lerp(.25,-.02,u)}
@@ -241,13 +272,14 @@ export function makeForge(A,K){
     after(dt,r){k=lerp(k,F&&(F.st!=='go'||F.way&&F.next!=='lay')?1:0,1-Math.exp(-dt*2.8));if(k<.002)k=zoom=0;
       for(let i=sparks.length;i--;){const s=sparks[i];s.t-=dt;s.v.y-=(s.g==null?6:s.g)*dt;s.q.position.addScaledVector(s.v,dt);s.q.scale.setScalar(Math.max(.001,s.s*Math.min(1,s.t*4)));if(s.t<=0){scene.remove(s.q);sparks.splice(i,1)}}
       for(let i=puffs.length;i--;){const p=puffs[i];p.t+=dt;const u=p.t/p.l;p.q.position.addScaledVector(p.v,dt);p.q.scale.setScalar(p.s*(1+u*2.2));p.q.material.opacity=.6*Math.min(1,u*8)*(1-u);if(u>=1){scene.remove(p.q);p.q.material.dispose();puffs.splice(i,1)}}
-      if(!F)return;const f=F,P=f.P;const fine=f.way&&(f.o.sew&&f.st!=='lift'&&f.st!=='show'&&f.st!=='go'||f.st==='tap');zoom=lerp(zoom,fine?1:0,1-Math.exp(-dt*3));   // close up for the finer work
+      if(!F)return;const f=F,P=f.P;const fine=f.way&&(f.o.sew&&f.st!=='lift'&&f.st!=='show'&&f.st!=='go'||f.st==='tap'||f.st==='bend');zoom=lerp(zoom,fine?1:0,1-Math.exp(-dt*3));   // close up for the finer work
       tmp.set(lerp(me.x,f.at.x,.5),me.g.position.y+(f.way&&f.way.fire&&(f.st==='heat'||f.st==='lay')?.62:.98),lerp(me.z,f.at.z,.5));focus.lerp(tmp,first||!f.way?1:1-Math.exp(-dt*5));first=false;
-      const tong=f.way&&(f.st==='heat'||f.st==='cool'||f.st==='ask'&&f.wet||f.st==='go'&&f.next!=='lay');if(tong&&f.st!=='ask')carried(r,dt);else if(f.way&&(f.st==='work'||f.st==='tap')){P.g.position.lerp(f.at,1-Math.exp(-dt*14));P.g.quaternion.slerp(TURN.setFromEuler(AXIS.set(0,f.b.yaw+(f.o.s===7||f.o.s===8?f.hit*Math.PI*2/3:0),0,'YXZ')),1-Math.exp(-dt*(f.hit?7:14)))}else if(f.way&&f.way.fire&&!f.wet&&(f.st==='lay'||f.st==='go')){P.g.position.copy(f.at);P.g.rotation.set(0,f.b.yaw+Math.PI/2,-.35,'YXZ')}
-      if(!tong)tongs.visible=false;
+      const tong=f.way&&(f.st==='heat'||f.st==='cool'||f.st==='go'&&f.next!=='lay');if(tong)carried(r,dt);else if(f.way&&(f.st==='work'||f.st==='tap'||f.st==='bend')){P.g.position.lerp(f.at,1-Math.exp(-dt*14));P.g.quaternion.slerp(TURN.setFromEuler(AXIS.set(0,f.b.yaw+(f.o.s===7||f.o.s===8?f.hit*Math.PI*2/3:0),0,'YXZ')),1-Math.exp(-dt*(f.hit?7:14)))}else if(f.way&&f.way.fire&&!f.wet&&(f.st==='lay'||f.st==='go')){P.g.position.copy(f.at);P.g.rotation.set(0,f.b.yaw+Math.PI/2,-.35,'YXZ')}
+      if(f.st==='bend'){const h=r.fist('Left').add(r.fist('Right')).multiplyScalar(.5),e=V(Math.sin(f.b.yaw)*.1,.03+.07*clamp(f.h/.95,0,1),Math.cos(f.b.yaw)*.1).add(f.at);tongs.visible=w>.3;tongs.position.copy(h);tongs.lookAt(e);tongs.scale.set(1,1,Math.max(.1,h.distanceTo(e)))}
+      else if(!tong)tongs.visible=false;
       trim(P,dt);if(f.way&&f.way.fire){const e=f.way.fire.at,on=(f.st==='lay'||f.st==='heat')?1:0;f.gl=lerp(f.gl||0,on*(.35+.5*(f.fan||0)),Math.min(1,dt*5));blaze.visible=f.gl>.02;blaze.position.copy(e).add(V(0,.05,0));blaze.scale.setScalar(.9+(f.fan||0)*.6+Math.random()*.08);blaze.material.opacity=f.gl}
       for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.45;d.q.rotation.x+=dt*7;d.q.rotation.z+=dt*5;if(u>=1){if(A.sound)A.sound('lay',0,F.laid=(F.laid||0)+1);spark(d.b,5,.9,glowOf(d.c));scene.remove(d.q);drops.splice(i,1);if(f.st==='lay'&&!P.g.visible){P.g.visible=true;P.show=P.want=0}P.bump=.5;if(!f.o.sew)P.heat=f.way?0:Math.min(1,P.heat+.3)}}
-      if(f.way){P.over=f.st==='heat'?P.over:Math.max(0,P.over-dt);if(f.st==='heat'||f.st==='lay');else if(f.o.sew)P.heat=0;else if(f.wet||f.st==='tap'||f.st==='lift'||f.st==='show')P.heat=Math.max(0,P.heat-dt*2.4);else if(f.st==='work')P.heat=Math.max(.5,P.heat-dt*.15)}else if(f.st==='work')P.heat=f.o.sew?0:Math.max(.55,P.heat-dt*.22);else if(f.st==='ask')P.heat=f.o.sew?0:lerp(P.heat,.42+Math.sin(f.t*2.2)*.07,Math.min(1,dt*2));else if(f.st!=='lay')P.heat=Math.max(0,P.heat-dt*1.4);
+      if(f.way){P.over=f.st==='heat'?P.over:Math.max(0,P.over-dt);if(f.st==='heat'||f.st==='lay');else if(f.o.sew)P.heat=0;else if(f.wet||f.st==='tap'||f.st==='lift'||f.st==='show')P.heat=Math.max(0,P.heat-dt*2.4);else if(f.st==='work'||f.st==='bend')P.heat=Math.max(.5,P.heat-dt*.15)}else if(f.st==='work')P.heat=f.o.sew?0:Math.max(.55,P.heat-dt*.22);else if(f.st==='ask')P.heat=f.o.sew?0:lerp(P.heat,.42+Math.sin(f.t*2.2)*.07,Math.min(1,dt*2));else if(f.st!=='lay')P.heat=Math.max(0,P.heat-dt*1.4);
       shape(P,dt);let gc='#ff8a2e',gs=P.heat*.95,go=P.heat*.7;
       if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;if(f.o.s===8)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(.14*u));P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar((1+.3*u)*(1+(CALM?0:.16)*Math.max(0,1-Math.abs(f.t-BURST-.08)/.16)));
         lit(f,P,dt);
@@ -258,7 +290,7 @@ export function makeForge(A,K){
         const h=r.fist('Right'),to=f.at.clone().add(V(0,.05,0)),d=h.clone().sub(to),l=d.length();thread.visible=needle.visible=true;thread.position.copy(to);thread.scale.set(1,Math.max(.01,l-.03),1);thread.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());needle.position.copy(h).add(V(0,-.05,0))}
       // the shears in the right hand, their tips on the line, and the cloth rubbing over the metal
       shears.visible=f.st==='cut'&&w>.3;if(shears.visible){const u=clamp(f.h/.95,0,1),h=r.fist('Right'),to=P.g.localToWorld(V(.151,.035,.07-.24*u)),o=.2+Math.sin(f.t*20)*.17*(f.fan||0);shears.position.copy(h).add(V(0,-.02,0));shears.lookAt(to);const l=Math.max(.2,shears.position.distanceTo(to));shears.scale.set(1.6,1.6,l/.215);shears.children[0].rotation.y=o;shears.children[1].rotation.y=-o}
-      cloth.visible=f.st==='tap'&&!f.o.sew&&w>.3;if(cloth.visible){cloth.position.copy(r.fist('Right')).add(V(0,-.045,0));cloth.rotation.y=f.b.yaw}
+      const rub=f.st==='tap'&&!f.o.sew&&w>.3?f.o.s===6?stone:cloth:null;cloth.visible=stone.visible=false;if(rub){rub.visible=true;rub.position.copy(r.fist('Right')).add(V(0,-.045,0));rub.rotation.y=f.b.yaw}
       if(f.st!=='work'&&f.st!=='ask'&&f.st!=='tap')needle.visible=thread.visible=false;
       halo.visible=go>.02&&P.g.visible;halo.position.copy(P.g.position).add(V(0,.06,0));halo.material.color.set(gc);halo.material.opacity=go;halo.scale.setScalar(gs);
       if(!A.dragging()&&f.st!=='go'){const c=A.camYaw;A.camYaw=c+wrap(f.b.yaw+(f.st==='lift'||f.st==='show'?-.0+1.9:f.way&&f.way.fire&&(f.st==='heat'||f.st==='lay')?.5:1.12+.16*zoom)-c)*Math.min(1,dt*2.6)}
@@ -266,6 +298,6 @@ export function makeForge(A,K){
       else if(f.st==='heat'||f.st==='cool'){const cool=f.st==='cool',t=f.t-DIP,[x,y]=onScreen(cool?V(f.at.x,f.b.tub.y+.75,f.at.z):f.at.clone().add(V(0,.5,0))),q=cool?clamp(-t/LEAD,0,1):clamp(1-f.h/.95,-.2,1);
         if(cool){if(t<-LEAD||t>.25)ring.className='';else if(f.shut!==9)ring.className='on'}else ring.className='on'+(f.h>=HOTOK[0]&&f.h<=HOTOK[1]?' yes':f.h>HOTOK[1]?' no':'');
         ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+q*1.3).toFixed(3)})`}
-      else if(f.st==='cut'||f.st==='tap'){const c=f.st==='cut',fx=Math.cos(f.b.yaw),fz=-Math.sin(f.b.yaw),[x,y]=onScreen(f.at.clone().add(V(fx*.42,.55,fz*.42))),q=c?clamp(1-f.h/.95,-.2,1):1-Math.min(1,f.tap);if(c)ring.className='on'+(f.h>=HOTOK[0]&&f.h<=HOTOK[1]?' yes':f.h>HOTOK[1]?' no':'');else if(!f.over)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+q*1.3).toFixed(3)})`}
+      else if(HELD[f.st]||f.st==='tap'){const c=!!HELD[f.st],fx=Math.cos(f.b.yaw),fz=-Math.sin(f.b.yaw),[x,y]=onScreen(f.at.clone().add(V(fx*.42,.55,fz*.42))),q=c?clamp(1-f.h/.95,-.2,1):1-Math.min(1,f.tap);if(c)ring.className='on'+(f.h>=HOTOK[0]&&f.h<=HOTOK[1]?' yes':f.h>HOTOK[1]?' no':'');else if(!f.over)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+q*1.3).toFixed(3)})`}
       else ring.className=''}};
 }
