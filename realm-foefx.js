@@ -47,9 +47,9 @@ async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m;
   await rlbDelay(300);return true}
 
 /* ---------- the slime ---------- */
-// a lump of goo in an arc that lands as a flat splat
-function gooBlob(a,b,size,up,C,{time=.42,delay=0,onHit}={}){let hit=false;const life=time+.55;fxAdd(life,delay,(c,u,dt,t)=>{const k=Math.min(1,t/time);let x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k-up*4*k*(1-k),w=.95,h=1.05;if(k<1&&size>14&&k>.08)for(const n of[1,2]){const z=Math.max(0,k-n*.07);gooDrop(c,a.x+(b.x-a.x)*z,a.y+(b.y-a.y)*z-up*4*z*(1-z),size*(.5-.15*n),1,1,C)}
-  if(k>=1){if(!hit){hit=true;if(onHit)onHit()}const s=(t-time)/.55;w=1+.9*Math.min(1,s*5);h=.32;c.globalAlpha=s>.5?(1-s)*2:1}gooDrop(c,x,y,size,w,h,C)})}
+// a lump of goo in an arc that lands as a flat splat (splat: false when it hits a body)
+function gooBlob(a,b,size,up,C,{time=.42,delay=0,onHit,splat=true}={}){let hit=false;const life=time+(splat?.55:.03);fxAdd(life,delay,(c,u,dt,t)=>{const k=Math.min(1,t/time);let x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k-up*4*k*(1-k),w=.95,h=1.05;if(k<1&&size>14&&k>.08)for(const n of[1,2]){const z=Math.max(0,k-n*.07);gooDrop(c,a.x+(b.x-a.x)*z,a.y+(b.y-a.y)*z-up*4*z*(1-z),size*(.5-.15*n),1,1,C)}
+  if(k>=1){if(!hit){hit=true;if(onHit)onHit()}if(!splat)return;const s=(t-time)/.55;w=1+.9*Math.min(1,s*5);h=.32;c.globalAlpha=s>.5?(1-s)*2:1}gooDrop(c,x,y,size,w,h,C)})}
 function gooDrop(c,x,y,s,w,h,C){c.fillStyle=C[2];c.beginPath();c.ellipse(x,y,s*w*.56,s*h*.56,0,0,6.283);c.fill();c.fillStyle=C[0];c.beginPath();c.ellipse(x-s*.02,y-s*h*.04,s*w*.48,s*h*.47,0,0,6.283);c.fill();c.fillStyle=C[1];c.beginPath();c.ellipse(x-s*w*.16,y-s*h*.2,s*w*.16,s*h*.1,-.5,0,6.283);c.fill()}
 const gooDrops=(p,n,m,r,C)=>{for(let i=0;i<n;i++){const a=vR(0,6.283),l=r*vR(.5,1.1)*m;gooBlob(p,{x:p.x+Math.cos(a)*l,y:p.y+Math.sin(a)*l*FX_FLAT},vR(.07,.16)*m,vR(.3,.65)*m,C,{time:vR(.35,.5)})}};
 // sticky goo on the floor

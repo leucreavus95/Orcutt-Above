@@ -11,7 +11,7 @@ import {CAPTAINS} from './captains3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
 // moves: slash and bolt are skills 1 and 2, ward is Cataclysm (bosses and elites). clip: its name in the file. beat: when it lands (seconds). after: how fast the rest plays.
-// body and top: the bones his health bar follows. hand: where his blow lands from. open: a second place light or breath comes from
+// body and top: the bones his health bar follows (tops: several, when more than his head stands up there). hand: where his blow lands from. open: a second place light or breath comes from
 export const FOES={
   treant:{moves:{slash:{clip:'swat',beat:.62,end:1.92,after:1.15},bolt:{clip:'timber',beat:1.42,end:3.3,after:1.05},ward:{clip:'timber',beat:1.42,end:3.3,after:1.2},hit:{end:.93},down:{end:2.6}},body:'pHip',top:'pTop',hand:'pR_Hand'},
   golem:{moves:{slash:{clip:'slam',beat:.95,end:1.95,after:1.15},bolt:{clip:'harden',beat:1.05,end:1.9,after:1.1},ward:{clip:'slam',beat:.95,end:1.95,after:1},hit:{end:.9},down:{end:2.95},kneel:{end:1.25},jolt:{end:.6},rise:{end:1.2},slump:{end:1}},body:'gWaist',top:'gHead',hand:'gR_Hand',open:'gL_Hand'},
@@ -53,7 +53,7 @@ export async function makeFoe(name,reg=''){
   function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
-  const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),whole:!!D.whole,open:D.open?bone(D.open):null,
+  const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),tops:(D.tops||[D.top]).map(bone),whole:!!D.whole,open:D.open?bone(D.open):null,
     play(name,{fade=.18,then='idle',done}={}){onDone=M[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},
     // what he does while he waits: another clip than his idle. Gives the one he has
     rest(n){if(n&&n!==rest){rest=n;if(curName==='idle')start('idle',.35)}return rest},

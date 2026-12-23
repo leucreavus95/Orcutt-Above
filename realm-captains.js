@@ -52,18 +52,19 @@ const capNet=()=>capPic('net',256,256,x=>{x.translate(128,128);for(const[w,col]o
 const capRun=(u,e,reach,lead,after,k=0)=>fxRunIn(u,e.t[0],k,{reach,own:true,lead,early:.05,after});
 // a blow that lands on q: the floor breaks, dust and stones fly, he is knocked back
 function capHit(q,p,{crack=1.5,dust=.9,stones=6,ring='#fff0cf',big=true}={}){const m=q.m;if(crack)treCrack(q,crack*m,1.6);if(dust)for(const s of[-1,1])foeDust({x:p.x+s*.4*m,y:q.y},dust*.7*m,{delay:s>0?.04:0});if(stones)foeStones(q,stones,m,{size:[.06,.13]});if(ring)fxRing(q,1.5,.45,ring,m);RlFig3d.knock(q.uid);rlbShake(big)}
-// something streams out of him over the whole team for `dur` seconds. from: where it leaves him; each(o, b, q, n): one bit of it, from o to b, on its way to q
-function capStream(T,dur,rate,from,each){let owed=0,n=0;fxAdd(dur,0,(c,u,dt)=>{owed+=dt*rate;const p=from();if(!p)return;while(owed>1){owed--;const q=T[n%T.length];each(p,{x:q.x+vR(-.5,.5)*q.m,y:q.y-vR(.05,1)*q.m},q,n++)}})}
+// something streams out of him over the whole team for `dur` seconds. from: where it leaves him; each(o, b, q, n): one bit of it, from o to b, on its way to q; n: any number from 0 to 41, to vary them
+function capStream(T,dur,rate,from,each){let owed=0,i=0;fxAdd(dur,0,(c,u,dt)=>{owed+=dt*rate;const p=from();if(!p)return;while(owed>1){owed--;const q=T[i++%T.length];each(p,{x:q.x+vR(-.5,.5)*q.m,y:q.y-vR(.05,1)*q.m},q,Math.random()*42|0)}})}
 // a second skill that he does on his own spot. Gives his place when it lands
 async function capCast(u,lead,k=1){const a=fxSpot(u.uid);if(!a)return null;RlFig3d.move(u.uid,k,lead);await rlbDelay(lead*1000);return a}
 // things that circle around him: a ring of pictures at height y, the ones behind him drawn behind him
 function capOrbit(a,im,n,{r=.8,y=.6,h=.26,life=2.2,open=.3,spin=1.4,lift=0,turn=false}={}){const m=a.m;for(const back of[true,false])fxAdd(life,0,(c,k,dt,t)=>{const g=fxBack(Math.min(1,t/open)),o=foeSs(life-.35,life,t);for(let i=0;i<n;i++){const w=i/n*6.283+t*spin,z=Math.sin(w);if((z<0)!==back)continue;fxPic(c,im,a.x+Math.cos(w)*r*g*m,a.y-(y+lift*(i%3-1)+.03*Math.sin(t*3+i))*m+z*r*m*FX_FLAT,h*m*Math.min(1,g),{wide:turn?Math.max(.16,Math.abs(Math.sin(w))):1,a:(1-o)*(back?.85:1)})}},null,back)}
 const capSnow=(p,m,n,o)=>{for(let i=0;i<n;i++)foePuff({x:p.x+vR(-.5,.5)*m,y:p.y+vR(-.25,.1)*m},vR(.35,.7)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.6)*m,life:vR(.5,.85),col:'#dff2ff',pale:.8,add:false,a:.6,...o})};
-// a strand of kelp that grows out of the floor, sways, and lets go
-function capKelp(p,h,m,{delay=0,life=1.5,lean=0,floor=false}={}){const f=vR(0,6),H=h*m;fxAdd(life,delay,(c,u,dt,t)=>{const g=fxBack(Math.min(1,t/.28))*(1-foeSs(life-.3,life,t));if(g<=.02)return;const N=12,P=[];for(let i=0;i<=N;i++){const k=i/N;P.push([p.x+(lean*k*k*.6+Math.sin(t*5+f+k*4)*.09*k)*m,p.y-H*g*k])}
-  const body=(w,col,o)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<=N;i++)c.lineTo(P[i][0]-w*m*(1-i/N*.85)+o*m,P[i][1]);for(let i=N;i>=0;i--)c.lineTo(P[i][0]+w*m*(1-i/N*.85)+o*m,P[i][1]);c.fill()};
-  const leaf=(i,s,k,col)=>{const[x,y]=P[i],r=.2*m*(1-i/N*.5)*k*g;c.fillStyle=col;c.beginPath();c.ellipse(x+s*r*.85,y-r*.25,r,r*.36,-s*.6,0,6.283);c.fill()};
-  for(let i=2;i<N;i+=2)for(const s of[-1,1])leaf(i,s,1.16,'#04303a');body(.075,'#04303a',0);for(let i=2;i<N;i+=2)for(const s of[-1,1])leaf(i,s,.95,s>0?'#17888a':'#2fb5a8');body(.052,'#17888a',0);body(.018,'#7fe6d2',-.018)},null,floor)}
+// a ribbon of kelp that grows out of the floor, sways, and sinks back. Two small blades grow out of its side
+function capKelp(p,h,m,{delay=0,life=1.5,lean=0,floor=false}={}){const f=vR(0,6),H=h*m,N=18;fxAdd(life,delay,(c,u,dt,t)=>{const g=fxBack(Math.min(1,t/.28))*(1-foeSs(life-.3,life,t));if(g<=.02)return;
+  const blade=(x0,y0,len,bend,w,ph)=>{const P=[],E=[];for(let i=0;i<=N;i++){const k=i/N;P.push([x0+(bend*k*k*.6+Math.sin(t*4.5+ph+k*4.5)*.1*k)*m,y0-len*k]);E.push(w*m*(k<.25?.45+2.2*k:1-Math.pow((k-.25)/.75,2.2)*.96)*(1+.2*Math.sin(k*24+ph)))}
+    const L=c.createLinearGradient(0,y0,0,y0-len);L.addColorStop(0,'#0a4a55');L.addColorStop(.55,'#1f9a8e');L.addColorStop(1,'#7fe0c0');const fill=(o,col,side)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<=N;i++)c.lineTo(P[i][0]-(side?0:E[i]+o),P[i][1]);c.lineTo(P[N][0],P[N][1]-o*1.5);for(let i=N;i>=0;i--)c.lineTo(P[i][0]+(E[i]+o)*(side?.92:1),P[i][1]);c.fill()};
+    fill(.018*m,'#04303a');fill(0,L);fill(0,'rgba(4,48,58,.28)',1);return P};
+  const P=blade(p.x,p.y,H*g,lean,.085,f);for(const[i,s]of[[5,-1],[9,1]])blade(P[i][0],P[i][1],H*.42*g,s*.55,.05,f+i)},null,floor)}
 // what a skill for the whole pack does to the ones it helps
 const capCheer=(T,col)=>T.forEach((q,i)=>fxLater(.15+i*.08,()=>{fxGlow(fxTone(col,.6),{x:q.x,y:q.y-.55*q.m},1.5*q.m,.6);for(let k=0;k<9;k++)foePuff({x:q.x+vR(-.45,.45)*q.m,y:q.y-vR(0,.5)*q.m},vR(.08,.16)*q.m,{vy:-vR(.8,1.7)*q.m,life:vR(.5,.9),col,pale:.6,grow:.2})}));
 
@@ -74,7 +75,7 @@ async function capFlop(u,e){const R=await capRun(u,e,1.05,.8,1.15);if(!R)return 
   capHit(q,p,{crack:0,stones:0,ring:'toxic'});fx3('splash-toxic',{x:p.x,y:p.y+.1*m},1.15*m,{life:.85,d});gooPuddle(q,.95*m,PUD);gooDrops({x:p.x,y:p.y-.2*m},16,m,1.1,PUD);fxLater(.3,()=>gooDrops(p,6,m,.6,PUD));R.home();await rlbDelay(110);return true}
 // Bucket Splash: a lump of pond for each of them flies out of the bucket
 async function capBucket(u,e){const T=foeAims(e);if(!T.length)return false;const a=await capCast(u,.95);if(!a)return false;const p=fxHand(u.uid,fxDir(u))||fxBody(a);gooDrops(p,8,a.m,.8,PUD);rlbShake(false);
-  T.forEach((q,i)=>gooBlob(p,{x:q.x,y:q.y-.5*q.m},.52*q.m,.75*q.m,PUD,{time:.42,onHit(){fx3('splash-toxic',q,.85*q.m,{life:.85,d:i%2?-1:1});gooPuddle(q,.72*q.m,PUD,2);gooDrops(fxBody(q,.4),9,q.m,.8,PUD);inkStick(q,4,PUD);RlFig3d.knock(q.uid);if(!i)rlbShake(true)}}));await rlbDelay(460);return true}
+  T.forEach((q,i)=>gooBlob(p,{x:q.x,y:q.y-.5*q.m},.52*q.m,.75*q.m,PUD,{time:.42,splat:false,onHit(){fx3('splash-toxic',q,.85*q.m,{life:.85,d:i%2?-1:1});gooPuddle(q,.72*q.m,PUD,2);gooDrops(fxBody(q,.4),9,q.m,.8,PUD);inkStick(q,4,PUD);RlFig3d.knock(q.uid);if(!i)rlbShake(true)}}));await rlbDelay(460);return true}
 // Mossy Swing: both arms come round, and moss and leaves fly off them
 async function capSwing(u,e){const R=await capRun(u,e,1.25,.76,.95);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.65);
   foeTrail(u.uid,d,m,.28,'#a6dc5a',{w:.34,keep:.3});foeTrail(u.uid,d,m,.28,'#a6dc5a',{w:.34,keep:.3,open:true});capHit(q,p,{crack:0,stones:3});treLeaves(p,22,m,1.3);vfxPuff(p,8,m);fxLater(.13,()=>{treLeaves(p,10,m,1);rlbShake(false)});R.home();await rlbDelay(110);return true}
@@ -174,7 +175,7 @@ async function capHalo(u,e){const T=foeAims(e);if(!T.length)return false;const t
 const CAP_INK=FOE_INK.d;
 // Ink Glob: a heavy lump of ink, thrown overhand
 async function capGlob(u,e){const q=fxSpot(e.t[0]);if(!q)return false;const a=await capCast(u,.78,0);if(!a)return false;const m=q.m,p=fxHand(u.uid,fxDir(u))||fxBody(a);
-  gooBlob(p,{x:q.x,y:q.y-.62*m},.6*m,.4*m,CAP_INK,{time:.32,onHit(){gooDrops({x:q.x,y:q.y-.6*m},18,m,1.15,CAP_INK);inkStick(q,11,CAP_INK);gooPuddle(q,.75*m,CAP_INK,2);fxRing(q,1.4,.45,'dusk',m);RlFig3d.knock(q.uid);rlbShake(true)}});await rlbDelay(340);return true}
+  gooBlob(p,{x:q.x,y:q.y-.62*m},.6*m,.4*m,CAP_INK,{time:.32,splat:false,onHit(){gooDrops({x:q.x,y:q.y-.6*m},18,m,1.15,CAP_INK);inkStick(q,11,CAP_INK);gooPuddle(q,.75*m,CAP_INK,2);fxRing(q,1.4,.45,'dusk',m);RlFig3d.knock(q.uid);rlbShake(true)}});await rlbDelay(340);return true}
 // Spill: the ink runs from his pool to the target and closes over it
 const capSpill=(u,e)=>inkBlot(u,e,.85);
 const capPost=(p,n,m,o={})=>{for(let i=0;i<n;i++){let x=p.x+vR(-.15,.15)*m,y=p.y+vR(-.15,.15)*m,vx=vR(-1.2,1.2)*m,vy=-vR(.4,1.5)*m;const w=vR(5,8),f=vR(0,6),s=vR(.2,.28)*m;fxAdd(vR(.9,1.4),0,(c,u,dt,t)=>{vx*=Math.exp(-dt*2);vy=Math.min(.8*m,vy+2.6*m*dt);if(y<(o.floor||1e9)){x+=(vx+Math.sin(t*w+f)*.4*m)*dt;y+=vy*dt}fxPic(c,capLetter(),x,y,s,{r:.8*Math.sin(t*w*.7+f),wide:Math.max(.2,Math.abs(Math.cos(t*w*.5+f))),a:Math.min(1,(1-u)*4)})})}};
@@ -211,8 +212,8 @@ async function capShell(u){const a=await capCast(u,.88);if(!a)return false;const
 // Horn Ram: he hits like a sled, then tosses the target up
 async function capRam(u,e){const R=await capRun(u,e,1.3,.74,1);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.55);craSnap(p,1.3*m);capHit(q,p,{crack:1.4,stones:5,ring:'frost'});arloShards(p,16,m,.16);capSnow(q,m,9);foeLift(q,.5,.62);R.home();await rlbDelay(110);return true}
 // Blizzard Howl: his call brings the snow, and the pack stands up straighter in it
-async function capBlizzard(u,e){const T=foeAims(e),a=await capCast(u,.9);if(!a)return false;const m=a.m;for(let i=0;i<3;i++)fxLater(i*.36,()=>{fx3('halo',{x:a.x,y:a.y-1.35*m},(.5+.25*i)*m,{life:.6,a:.85});fxRing(a,1.4+.3*i,.7,'frost',m);rlbShake(false)});
-  const g=bossGroup([a,...T]);for(let i=0;i<46;i++){const x=g.x+vR(-1,1)*(g.half+1.2*m),y=g.y-vR(.2,2)*m,s=vR(.05,.12)*m,v=vR(1.6,2.8)*m,k0=i%4?null:ARLO_SHARD[i%4];fxAdd(vR(.5,.9),vR(0,.9),(c,k,dt,t)=>{const X=x+v*t*.8,Y=y+v*t*.35+Math.sin(t*9+i)*.05*m;k0?fxPic(c,k0,X,Y,s*1.5,{r:t*7+i,a:Math.sin(Math.PI*k)}):fxPic(c,FX_DOT[fxTone('#dff2ff',.9)],X,Y,s*1.7,{a:.95*Math.sin(Math.PI*k)})})}capSnow(a,m*1.3,8);capCheer(T,'#8fd0ff');await rlbDelay(420);return true}
+async function capBlizzard(u,e){const T=foeAims(e),a=await capCast(u,.9);if(!a)return false;const m=a.m;for(let i=0;i<3;i++)fxLater(i*.36,()=>{fxGlow('ice',{x:a.x,y:a.y-1.3*m},(1+.3*i)*m,.45);fxRing(a,1.4+.3*i,.7,'frost',m);rlbShake(false)});
+  const g=bossGroup([a,...T]);for(let i=0;i<70;i++){const x=g.x+vR(-1,1)*(g.half+1.2*m),y=g.y-vR(.2,2)*m,s=vR(.05,.12)*m,v=vR(1.6,2.8)*m,k0=i%4?null:ARLO_SHARD[i%4];fxAdd(vR(.5,.9),vR(0,.9),(c,k,dt,t)=>{const X=x+v*t*.8,Y=y+v*t*.35+Math.sin(t*9+i)*.05*m;k0?fxPic(c,k0,X,Y,s*1.5,{r:t*7+i,a:Math.sin(Math.PI*k)}):fxPic(c,FX_DOT[fxTone('#dff2ff',.9)],X,Y,s*1.7,{a:.95*Math.sin(Math.PI*k)})})}capSnow(a,m*1.3,8);capCheer(T,'#8fd0ff');await rlbDelay(420);return true}
 
 /* ---------- the Grand Archive ---------- */
 const capRed=()=>capPic('stamp',256,256,x=>{x.translate(128,128);x.strokeStyle=x.fillStyle='#a3182a';x.lineWidth=13;x.beginPath();x.arc(0,0,112,0,6.3);x.stroke();x.lineWidth=6;x.beginPath();x.arc(0,0,90,0,6.3);x.stroke();x.font='900 62px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('LATE',0,4);x.fillRect(-70,-44,140,7);x.fillRect(-70,42,140,7)});
@@ -241,4 +242,4 @@ for(const k in CAP_FX)RL_ARENA['m:cap_'+k]=[...CAP_FX[k],foeCata];
 // the pictures they need besides those of their kind and element
 Object.assign(FX3_FOR,{'m:cap_puddle':['splash-toxic','blast-toxic','drop-toxic','wave-toxic'],'m:cap_mossback':['drop-toxic','wave-gust'],'m:cap_briar':['wave-gust'],'m:cap_cinderpaw':['halo-gold','blast-fire','wave-fire','flame'],'m:cap_slagtooth':['blast-fire','wave-fire','flame'],
   'm:cap_scorchwing':['blast-fire','wave-fire','flame'],'m:cap_pinchworth':['dome','bead','crown'],'m:cap_tangle':['bead'],'m:cap_ness':['wave','wave-volt'],'m:cap_glint':['shard','crystal','crystal2','wave-gold'],'m:cap_shrill':['halo-gold','wave-gold'],'m:cap_vane':['halo-gold','wave-gold'],
-  'm:cap_longtooth':['slash-ice','blast-frost','wave-frost'],'m:cap_sleet':['shell','blast-frost','wave-frost'],'m:cap_howler':['halo','blast-frost','wave-frost'],'m:cap_overdue':['wave-gold'],'m:cap_sentinel':['wave-gold']});
+  'm:cap_longtooth':['slash-ice','blast-frost','wave-frost'],'m:cap_sleet':['shell','blast-frost','wave-frost'],'m:cap_howler':['blast-frost','wave-frost'],'m:cap_overdue':['wave-gold'],'m:cap_sentinel':['wave-gold']});
