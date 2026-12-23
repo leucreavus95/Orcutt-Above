@@ -20,6 +20,8 @@
    - easyShadows: where the light or the shadow is whole, a point of the
      picture asks the shadow map six times instead of sixteen.
    - nearFirst: near things are drawn first, so less is painted over.
+   - softStart: what needs a new drawing program is shown once it is
+     ready, so that the picture doesn't stop for it.
    - makePace: watches how fast pictures come and, on a slow
      computer, gives up what is missed least, one step at a time.
    ================================================================ */
@@ -289,10 +291,13 @@ export function fuse(g,keep=[]){const sets=new Map();
 /* ---------- less to paint ----------
    A soft shadow (PCFSoftShadowMap, three.js r169) looks at 16 points of the shadow map for every point of the picture. Six of them come first now:
    the four corners and two in the middle. When they agree the other ten would too, and are left out; at a shadow's edge the sum is the old one.
+   A computer that was slow on an earlier visit (makePace) looks at four points and no more: edges are a little less soft.
    Call it before the first material is drawn. */
-export function easyShadows(){const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',s=C[k];if(s.includes('eB0'))return;
+export function easyShadows(){let slow=false;try{slow=+localStorage.getItem('rl3-pace2')>2}catch(e){}
+  const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',s=C[k];if(s.includes('eB0'))return;
   const i=s.indexOf('shadow = (',s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )')),j=s.indexOf('( 1.0 / 9.0 );',i);if(i<0||j<0)return;
   const at=(x,y)=>`texture2DCompare( shadowMap, uv + vec2( ${x} * dx, ${y} * dy ), shadowCoord.z )`;
+  if(slow){C[k]=s.slice(0,i)+`shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), ${at('1.0','0.0')}, f.x ), mix( ${at('0.0','1.0')}, texture2DCompare( shadowMap, uv + texelSize, shadowCoord.z ), f.x ), f.y );`+s.slice(j+'( 1.0 / 9.0 );'.length);return}
   C[k]=s.slice(0,i)+`float eA0 = ${at('-1.0','-1.0')}, eB0 = ${at('2.0','-1.0')}, eA1 = ${at('-1.0','2.0')}, eB1 = ${at('2.0','2.0')}, eM0 = texture2DCompare( shadowMap, uv, shadowCoord.z ), eM1 = texture2DCompare( shadowMap, uv + texelSize, shadowCoord.z );
       float eSum = eA0 + eB0 + eA1 + eB1 + eM0 + eM1;
       if ( eSum < 0.5 ) shadow = 0.0; else if ( eSum < 5.5 ) shadow = ( eM0 + eM1 + ${at('1.0','0.0')} + ${at('0.0','1.0')} +
@@ -303,26 +308,46 @@ export function easyShadows(){const C=THREE.ShaderChunk,k='shadowmap_pars_fragme
 const ring=z=>z<12?0:z<25?1:z<50?2:3;
 export function nearFirst(renderer){renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||ring(a.z)-ring(b.z)||a.material.id-b.material.id||a.z-b.z||a.id-b.id)}
 
+/* ---------- no stop for something new ----------
+   The first time a kind of material is drawn, the graphics card needs a program for it, and three.js waits until it is made: the picture stood still
+   for a moment whenever a new kind of house or monster came into view. Now such a thing is left out of the picture until its program is ready,
+   which the graphics card sees to on the side (KHR_parallel_shader_compile). Without that, all is as before.
+   now(): true while a loading picture is up; then nothing is left out. Things one can see through are never left out. */
+export function softStart(renderer,scene,camera,lights,now){const draw=renderer.renderBufferDirect,mine=new WeakMap(),known=new Set(),wait=new Map(),
+  MAPS=['map','emissiveMap','normalMap','roughnessMap','metalnessMap','alphaMap','specularColorMap','specularIntensityMap'],
+  room=o=>({isScene:true,fog:null,environment:null,traverseVisible:f=>lights.forEach(f),...o}),day=room(),night=room();
+  // what decides which program it gets, as far as this world uses it
+  const kind=(m,o,g,b)=>[m.type,b,m.side,m.flatShading,m.vertexColors&&(g.attributes.color||0).itemSize,m.alphaTest>0,MAPS.map(k=>m[k]?1:0).join(''),m.customProgramCacheKey()].join();
+  renderer.renderBufferDirect=function(cam,sc,g,m,o,group){
+    if(!m.transparent&&!m.isShaderMaterial){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
+      if(!K[b]){const k=kind(m,o,g,b);if(now())known.add(k);
+        if(known.has(k))K[b]=1;else{if(!wait.has(k))wait.set(k,{m,o,sc,at:performance.now()});return}}}
+    draw.call(this,cam,sc,g,m,o,group)};
+  // after the picture: ask for the programs that were missing, and see which are ready
+  return{get waiting(){return wait.size},step(){for(const[k,w]of wait){
+      if(!w.p)try{const one=Object.create(w.o,{material:{value:w.m}}),to=w.sc?day:night;day.fog=scene.fog;renderer.compile({traverse:f=>f(one),traverseVisible(){}},camera,to);w.p=renderer.properties.get(w.m).currentProgram}catch(e){w.p={isReady:()=>true}}
+      if(w.p.isReady()||performance.now()-w.at>3000){known.add(k);wait.delete(k)}}}}}
+
 /* ---------- a slow computer ----------
    Step 1: shadows are drawn every other picture. 2: a little less sharp on a fine screen. 3: one point per screen point, never fewer: that blurs
-   the student. 4: no grass tufts, and the air holds less. A step is taken after two slow stretches in a row, and taken back when the pictures
+   the student. 4: no grass tufts, and the air holds less. 5: a fifth fewer points each way after all, when it is still slow. A step is taken after two slow stretches in a row, and taken back when the pictures
    come fast again for ten seconds, twice at most. The step is remembered in the browser, and the next visit starts one lower, so a slow day
    does not count forever. The time under a loading picture says nothing about the computer: rest() there. */
-const SLOW=[46,36,27,22],KEY='rl3-pace2';
+const SLOW=[46,36,28,27,26],KEY='rl3-pace2';
 /* Call this before a picture that leaves its shadows as they are. three.js (r169) works out the bones of a body once per picture number, and drawing
    the shadows uses up the number of the picture after it. So a picture without shadows, right after one with them, showed every body in its old pose
    and its old place, while the world moved on: walking looked broken on a Chromebook. One number further and the bones are worked out again. */
 export const freshBones=renderer=>{renderer.info.render.frame++};
 export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,odd=0,good=0,backs=0;
-  const cap=()=>step>1?Math.min(step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step)}catch(e){}};
+  const cap=()=>step>1?Math.min(step>4?.8:step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step)}catch(e){}};
   const set=v=>{const was=cap();step=v;if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>3)less()};
-  let kept=0;try{kept=Math.max(0,Math.min(4,(+localStorage.getItem(KEY)||0)-1))}catch(e){}
+  let kept=0;try{kept=Math.max(0,Math.min(5,(+localStorage.getItem(KEY)||0)-1))}catch(e){}
   if(kept)set(kept);
   return{get step(){return step},set,
     // before a picture is drawn
     shadows(){const s=renderer.shadowMap;s.autoUpdate=step<1;if(step>0){if(odd^=1)s.needsUpdate=true;else freshBones(renderer)}},
     // after it. A page in the background, or one still loading, tells nothing about the computer
     count(now){if(!t||now-t>5000){t=now;n=0;return}n++;if(now-t<2000)return;const fps=n/((now-t)/1000);n=0;t=now;
-      bad=step<4&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
+      bad=step<5&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
       good=step>0&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
     rest(now){n=0;t=now;bad=good=0}}}
