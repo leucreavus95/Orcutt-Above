@@ -9,8 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612232158';
-import {fitPictures,freshBones,easyShadows} from './realm-light.js?v=202612232158';
+import * as props from './realm-props3d.js?v=202612232218';
+import {fitPictures,freshBones,easyShadows} from './realm-light.js?v=202612232218';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -109,6 +109,8 @@ function filterOf(s){if(FILTER[s])return FILTER[s];const n=k=>{const m=s.match(n
 
 /* ---------- the battle in it ---------- */
 export const arena={on:false,kind:'',place:null,busy:'',bad:new Set(),level:0};
+// a computer that was slow in the world (makePace) starts its fights lighter, instead of finding out in the middle of one
+try{if(+localStorage.getItem('rl3-pace2')>3)arena.level=2}catch(e){};
 let sheet=null,hits=null,cam=null,rest=null,view=null,rings=new Map(),slow=0,then=0,nth=0;
 export const wanted=()=>{const b=document.querySelector('#rlb-stage .rl-bgart');return b&&KINDS.has(b.dataset.kind)&&!arena.bad.has(b.dataset.kind)?b:null};
 // is the place ready? Loads it when a battle there begins
@@ -156,8 +158,8 @@ export const reseat=F=>{if(F.see)seat(F)};
 export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F.hold.updateMatrixWorld(true)};
 /* one picture of the battle. figs: every figure that is ready, already posed. fx: moves the skills' own 3D things on, once everybody is in place */
 export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
-  // too slow here: fewer pixels first, then a small shadow that is made anew only for every third picture
-  const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>42&&arena.level<3){arena.level++;slow=16}}then=now;
+  // too slow here: fewer pixels first, then a small shadow that is made anew only for every second or third picture
+  const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>(arena.level<2?29:42)&&arena.level<3){arena.level++;slow=16}}then=now;
   const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
   if(el.width!==w||el.height!==h)R.setSize(w,h,false);if(el.parentNode!==box){el.className='rl-a3';box.appendChild(el)}
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
@@ -174,7 +176,7 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene)
   // light: the sun of the place, its sky, and a soft light from the viewer's side, so that backs are not dark
   sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();if(!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
   rim.position.set(-14,14,30);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  const small=arena.level>2;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small;if(small){if(nth++%3===0)R.shadowMap.needsUpdate=true;else freshBones(R)}
+  const small=arena.level>1;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small;if(small){if(nth++%(arena.level>2?3:2)===0)R.shadowMap.needsUpdate=true;else freshBones(R)}
   if(arena.level||navigator.deviceMemory<=4)fitPictures(scene,cam,R,now);   // smaller pictures for the fighters on a slow computer, where nobody can tell
   R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);prepare(R,scene,cam,figs,lights);R.setScissorTest(true);R.setClearColor(0,0)}
 /* ---------- drawing programs made ahead ----------

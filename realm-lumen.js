@@ -106,26 +106,28 @@ Object.assign(RL_SIDE,{
 const _rlTideCluesL=rlTideClues;
 rlTideClues=function(p){_rlTideCluesL(p);const T=rlSt(p).side.tune;if(T&&T.s)RL_SIDE.tune.d[1]=`Tune the three towers. Each one wants two right answers in a row. Still out of tune: ${RL_TUNE.filter((q,i)=>!T.t[i]).map(q=>q[1]).join(', ')}.`};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'l'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),T=st.side.tune||{},Q=st.side.mirror||{};
-  add('ilse',RL_SUNSPIRE.ilse,'npc',{...N('ilse'),hot:!!(M&&M.talk==='ilse')||rlSideOpen(p,'tune')&&(!T.s||T.t.every(Boolean))});
-  add('fenn',RL_SUNSPIRE.fenn,'npc',{...N('fenn'),hot:rlSideOpen(p,'mirror')&&(!Q.s||!!Q.won)});
+  add('ilse',RL_SUNSPIRE.ilse,'npc',{...N('ilse'),mark:rlMark(M&&M.talk==='ilse'||rlSideOpen(p,'tune')&&T.s&&T.t.every(Boolean),rlSideOpen(p,'tune')&&!T.s)});
+  add('fenn',RL_SUNSPIRE.fenn,'npc',{...N('fenn'),mark:rlMark(rlSideOpen(p,'mirror')&&Q.won,rlSideOpen(p,'mirror')&&!Q.s)});
   if(rlSideOpen(p,'tune')&&T.s)RL_TUNE.forEach(([id,n,at],i)=>add('tune'+i,rlOff(id,at),'spire',{on:T.t[i]?1:0,use:'Tune the tower'}));
   if(rlSideOpen(p,'mirror')&&Q.s&&!Q.won)add('mirror',rlOff(...RL_MIRROR),'mirror',{use:'Look into the mirror'})});
+RL_SAYS.ilse=(p,st)=>{const M=rlMainNow(st);return M&&M.id==='ilse'?'':!p.clr.l0?'Did you come up by Dawn Stair? No? There is still a camp down there, with one of ours in it.':p.clr.l8?'The towers sing the old song again. I leave the window open for it.':rlSideOpen(p,'tune')?'The towers are at Radiant Terrace, in the Prism Garden and by the Light Shrine. Two right answers in a row, each.':rlNext(p).d};
 RL_TOUCH.ilse=(p,st)=>{const M=rlMainNow(st),T=st.side.tune||(st.side.tune={});
   if(M&&M.talk==='ilse'){st.flags.met_ilse=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'tune')&&!T.s){T.s=1;T.t=[0,0,0];rlScene('tune')}
   else if(rlSideOpen(p,'tune')&&T.t.every(Boolean)){T.done=1;rlScene('tuneall');rlSidePay(p,'tune')}
-  else rlScene({talk:[['ilse',M&&M.id==='ilse'?'':!p.clr.l0?'Did you come up by Dawn Stair? No? There is still a camp down there, with one of ours in it.':p.clr.l8?'The towers sing the old song again. I leave the window open for it.':rlSideOpen(p,'tune')?'The towers are at Radiant Terrace, in the Prism Garden and by the Light Shrine. Two right answers in a row, each.':rlNext(p).d]]});
+  else rlSays(p,'ilse','ilse');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_TUNE.forEach(([,name],i)=>RL_TOUCH['tune'+i]=(p,st)=>{const T=st.side.tune;if(!T||!T.s||T.done||T.t[i])return{ok:false};
   const left=Math.ceil(((T.w||{})[i]-Date.now())/1000);if(left>0)return{ok:false,msg:`The tower is still ringing from the wrong note. Wait ${left} seconds, or try another one.`};
   const s=S(ui.sId),ask=n=>rlScene({q:genQuestion((C(s.classId)||{level:2}).level),who:n?'One more, to hold the note':'The tower hums a sum',end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});if(n){T.t[i]=1;rl3dSay('The note is right, and it holds. '+(T.t.every(Boolean)?'All three towers sing again. Tell Ilse.':'The tower sings.'))}else ask(1)}
     else{(T.w||(T.w={}))[i]=Date.now()+20000;rl3dSay('The note slips away. Give the tower a moment, then try again.')}rlSave(ui.sId);rl3dPush()}});
   ask(0);rlSceneShow();return{ok:true}});
+RL_SAYS.fenn=(p,st)=>{const Q=st.side.mirror||{};return Q.done?'I put a cloth over that mirror. Some days I lift a corner of it.':Q.s?'The mirror stands in the Prism Garden. Bring your best, because it will.':'Mind your elbows in here. Everything breaks twice, once in front and once behind.'};
 RL_TOUCH.fenn=(p,st)=>{const Q=st.side.mirror||(st.side.mirror={});
   if(rlSideOpen(p,'mirror')&&!Q.s){Q.s=1;rlScene('mirror')}
   else if(rlSideOpen(p,'mirror')&&Q.won){const who=p.team.filter(id=>rlSkNext(p,id)!=null),pay=()=>{Q.done=1;rlSidePay(p,'mirror');rlSave(ui.sId);rl3dPush()};
     rlScene({talk:RL_TALK.mirrorwin,...(who.length?{opts:who.map(id=>[crName(id,p.heroes[id].st),()=>{const k=rlSkNext(p,id);p.heroes[id].sk[k]++;rlScene({card:1,t:'A lesson learned',s:`${crName(id,p.heroes[id].st)}’s ${RL_H[id].sk[k].n} is level ${p.heroes[id].sk[k]} now.`});pay();rlSceneShow()}])}:{end:()=>{p.tomes+=6;rlScene({card:1,t:'A lesson learned',s:'Your team knows every skill already, so Fenn gives you 6 tomes.'});pay()}})})}
-  else rlScene({talk:[['fenn',Q.done?'I put a cloth over that mirror. Some days I lift a corner of it.':Q.s?'The mirror stands in the Prism Garden. Bring your best, because it will.':'Mind your elbows in here. Everything breaks twice, once in front and once behind.']]});
+  else rlSays(p,'fenn','fenn');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 const rlSkNext=(p,id)=>{const h=p.heroes[id],k=h&&[1,2,0].find(k=>h.sk[k]<rlSkMax(id,k));return k==null?null:k};
 RL_TOUCH.mirror=(p,st)=>{rlScene({talk:[['dot','That is you. And that is me. No, wait, I am not in there.'],['dot','They have the same skills as your team, and the same gear. But they can’t answer questions. Only you can.']],opts:[['Fight the reflection',()=>rlMirrorFight(p)],['Not now',()=>{}]]});rlSceneShow();return{ok:true}};
