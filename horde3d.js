@@ -69,10 +69,13 @@ const M4=new THREE.Matrix4(),QT=new THREE.Quaternion(),EU=new THREE.Euler(),P3=V
 function many(geo,mat,n,shadow=true,tinted){const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=false;m.count=0;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(tinted)for(let i=0;i<n;i++)m.setColorAt(i,col.set('#fff'));scene.add(m);
   return{m,n:0,put(x,y,z,rx,ry,rz,sx,sy=sx,sz=sx,c){if(this.n>=n)return;m.setMatrixAt(this.n,M4.compose(P3.set(x,y,z),QT.setFromEuler(EU.set(rx,ry,rz,'YXZ')),S3.set(sx,sy,sz)));if(c)m.setColorAt(this.n,c);this.n++},done(){m.count=this.n;m.visible=this.n>0;if(this.n){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}this.n=0}}}
 const swarm={};for(const k in SHAPE)swarm[k]=many(SHAPE[k](),inkM,k==='note'?60:CROWD+4,true,true);
-const WHITE=new THREE.Color('#fff'),FLASH=new THREE.Color(2.6,2.3,2.3),GLUED=new THREE.Color('#b8dcf4');
+const WHITE=new THREE.Color('#fff'),FLASH=new THREE.Color(2.6,2.3,2.3),GLUED=new THREE.Color('#b8dcf4'),ICED=new THREE.Color(.4,.95,2.4),FIZZ=new THREE.Color('#ff4a3a');
 // a folded paper airplane, nose toward +z
 const planeG=(()=>{const g=new THREE.BufferGeometry(),n=[0,0,.42],l=[-.3,.06,-.34],r=[.3,.06,-.34],a=[-.035,.02,-.34],b=[.035,.02,-.34],k=[0,-.15,-.3];g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([n,l,a,n,b,r,n,a,k,n,k,b].flat()),3));g.computeVertexNormals();const p=part(new THREE.BufferGeometry().copy(g).setAttribute('uv',new THREE.BufferAttribute(new Float32Array(24),2)),'#ffffff'),c=p.attributes.color;for(let i=6;i<12;i++)c.setXYZ(i,.55,.74,.95);return p})();
-const planes=many(planeG,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6,emissive:'#8aa4c0',emissiveIntensity:.35}),220);
+const planes=many(planeG,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6,emissive:'#8aa4c0',emissiveIntensity:.35}),220,true,true);
+// a folded crane, beak toward +z; its wings are the highest part, so squeezing it up and down makes it flap
+const craneG=(()=>{const T=[[[0,0,.3],[-.12,.05,0],[0,-.14,0]],[[0,0,.3],[0,-.14,0],[.12,.05,0]],[[0,0,-.3],[0,-.14,0],[-.12,.05,0]],[[0,0,-.3],[.12,.05,0],[0,-.14,0]],[[-.05,.02,.17],[-.05,.02,-.17],[-.74,.34,-.05]],[[.05,.02,.17],[.74,.34,-.05],[.05,.02,-.17]],[[-.05,-.02,.2],[.05,-.02,.2],[0,.36,.5]],[[0,.36,.5],[-.03,.3,.46],[0,.25,.68]],[[-.05,-.02,-.2],[0,.34,-.62],[.05,-.02,-.2]]],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(T.flat(2)),3));g.computeVertexNormals();g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(T.length*6),2));const p=part(g,'#ffffff'),c=p.attributes.color;for(let i=12;i<18;i++)c.setXYZ(i,1,.62,.72);return p})();
+const cranes=many(craneG,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6,emissive:'#a08a90',emissiveIntensity:.3}),3);
 const streaks=many(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,-.5),new THREE.MeshBasicMaterial({color:'#dff1ff',transparent:true,opacity:.28,depthWrite:false,alphaMap:texture(canvas(8,64,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#000');g.addColorStop(1,'#fff');x.fillStyle=g;x.fillRect(0,0,w,h)}))}),120,false);
 const blobs=many(new THREE.SphereGeometry(.24,14,10),new THREE.MeshStandardMaterial({color:'#7a35ff',emissive:'#5a1fe0',emissiveIntensity:.75,roughness:.15}),160);
 const starG=(()=>{const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*TAU+Math.PI/2,r=i%2?.12:.26;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}return new THREE.ExtrudeGeometry(s,{depth:.05,bevelThickness:.03,bevelSize:.03,bevelSegments:1}).translate(0,0,-.025)})();
@@ -98,6 +101,7 @@ const scraps=[],scrapM=many(new THREE.PlaneGeometry(1,1),new THREE.MeshLambertMa
 const scrap=(x,y,z,c,v=4,s=.17,l=.9)=>{if(scraps.length<320)scraps.push({x,y,z,vx:J(v*2),vy:2+Math.random()*v,vz:J(v*2),c:new THREE.Color(c),s:s*(.6+Math.random()*.8),l,r:Math.random()*6,w:J(14)})};
 const ink=[];const splat=(x,z,c,r)=>{ink.push({x,z,c:new THREE.Color(c),r,l:7,a:Math.random()*6});if(ink.length>50)ink.shift()};
 const beam=new THREE.Mesh(new THREE.BoxGeometry(1,.16,1).translate(0,0,.5),new THREE.MeshBasicMaterial({color:'#e9ff3a',transparent:true,opacity:0,depthWrite:false,toneMapped:false}));beam.visible=false;scene.add(beam);let beamT=0;
+const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.12,28,20),new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying float e;void main(){vec4 p=modelViewMatrix*vec4(position,1.);e=1.-abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}',fragmentShader:'varying float e;void main(){gl_FragColor=vec4(.6,.9,1.,.07+.75*pow(e,2.4));}'}));bubble.visible=false;bubble.renderOrder=4;scene.add(bubble);
 
 /* ---------- the desk ---------- */
 function desk(){
@@ -140,7 +144,7 @@ function actor(f){let a=actors.get(f.id);if(a)return a;const F=FIG[f.k],free=(sp
 function play(a,n,rate=1){const c=a.clips[n];if(a.now!==n){const was=a.clips[a.now];c.reset().play();if(was)c.crossFadeFrom(was,.16,false);else c.setEffectiveWeight(1);a.now=n}c.timeScale=rate}
 function drawActor(f,dt){const a=actor(f),F=FIG[f.k];a.f=f;a.root.position.set(f.x,f.lift||0,f.z);const want=Math.PI/2-f.face;a.yaw=a.yaw===null?want:a.yaw+wrap(want-a.yaw)*(1-Math.exp(-dt*9));a.root.rotation.y=a.yaw;if(!a.ready)return false;
   const act=F.acts[f.act];if(act)play(a,act);else{const v=Math.hypot(f.vx||0,f.vz||0)*1.6/F.tall;if(v<.12)play(a,'pose');else{const w=F.pace[0]*v;w<1.9?play(a,'walk',w):play(a,'run',F.pace[1]*v)}}
-  a.mats.forEach(m=>m.emissiveIntensity=f.hurt>0?.2:0);a.mx.update(dt);return true}
+  a.mats.forEach(m=>{const ice=f.ice>0&&f.hurt<=0;m.emissive.set(ice?'#3aa0ff':'#ff5a4a');m.emissiveIntensity=ice?.55:f.hurt>0?.2:0});a.mx.update(f.ice>0?dt*(f.boss?.5:0):dt);return true}
 function drawFallen(dt){for(const[id,a]of actors){if(!a.gone)continue;a.dead+=dt;if(a.ready){play(a,'down',1.35);a.mats.forEach(m=>m.emissiveIntensity=0);a.mx.update(dt)}a.root.position.y*=.8;const s=1-ease((a.dead-1.3)/.4);a.root.scale.setScalar(Math.max(.001,s));if(a.dead>1.75)away(id,a)}}
 // off the mat, and kept for the next one of its kind
 function away(id,a){a.root.visible=false;actors.delete(id);a.mx&&a.mx.stopAllAction();a.now=null;spare[a.k].push(a)}
@@ -156,7 +160,7 @@ function drawStudent(G,dt,t){const m=G.me,p=me;p.at.position.set(m.x,0,m.z);cons
   p.yaw+=wrap(want-p.yaw)*(1-Math.exp(-dt*(rolling?30:15)));p.at.rotation.y=p.yaw;
   p.ph=(p.ph+K.gait(Math.max(p.v,.05)).f*dt*(p.back?-1:1)*ease(p.v/.12)+100)%1;
   const P=K.run(p.P,{v:p.v,ph:p.ph,t,turn:0,push:0});
-  const fighting=G.phase==='wave'&&(m.target||INPUT.aim!=null)&&!rolling;p.aimW+=((fighting?1:0)-p.aimW)*(1-Math.exp(-dt*12));p.throwT+=dt;
+  const fighting=G.phase==='wave'&&(INPUT.fire||p.throwT<.8)&&!rolling;p.aimW+=((fighting?1:0)-p.aimW)*(1-Math.exp(-dt*12));p.throwT+=dt;
   if(p.aimW>.01){const q=p.throwT*4.2;K.blendPart(P,K.toss(p.A,q<.7?.3+q:mix(1,.18,ease((q-.7)/.5))),p.aimW,false);
     const turn=clamp(wrap(aim-p.yaw),-1.75,1.75)*p.aimW;for(const b in P.q)if(!LOW.test(b))P.q[b].premultiply(QT.setFromAxisAngle(UP,turn*(TWIST[b]||1)))}
   let y=0,spin=0;if(rolling){const k=1-m.roll/ME.rollTime,w=Math.sin(Math.PI*clamp(k*1.05)**.8);K.blend(P,K.build(p.A,{hip:[0,0,0],hips:[30,0,0],chest:[78,0,0],head:[112,0,0],armL:{u:[.5,-.4,.8],f:[-.1,-.9,.5]},armR:{u:[-.5,-.4,.8],f:[.1,-.9,.5]},legL:{u:[.15,.15,1],f:[0,-1,-.25]},legR:{u:[-.15,.15,1],f:[0,-1,-.25]}}),w);spin=ease(k)*TAU;y=-.2*SIZE*w}
@@ -171,7 +175,7 @@ const last={};
 function tone(f,to,len,vol=.2,type='sine',at=0){if(!AC)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)}
 function hiss(f,to,len,vol=.2,q=1,at=0){if(!AC)return;const t=AC.currentTime+at,s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();s.buffer=AC.noise;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(b).connect(g).connect(out);s.start(t,Math.random()*.6);s.stop(t+len+.02)}
 const SOUND={throw:()=>hiss(1800,700,.13,.1,1.2),hit:()=>hiss(900,400,.06,.12,2),erased:()=>{hiss(2600,500,.16,.24,.8);tone(rr(300,380),140,.1,.09,'triangle')},star:()=>tone(1180,1560,.09,.05),heal:()=>{tone(520,780,.14,.14);tone(780,1040,.2,.12,'sine',.1)},ouch:()=>{tone(260,90,.3,.3,'sawtooth');hiss(500,150,.25,.3)},roll:()=>hiss(500,1300,.26,.16,.9),
-  dash:()=>hiss(700,2600,.22,.2,1.5),spit:()=>tone(420,120,.18,.16,'triangle'),spill:()=>tone(240,70,.4,.24,'triangle'),slam:()=>{tone(110,34,.45,.55);hiss(300,90,.35,.4,.7)},bookfall:()=>{tone(150,50,.22,.35);hiss(700,200,.16,.25)},chalk:()=>hiss(1400,260,.3,.26,.6),beam:()=>tone(880,1760,.18,.09,'square'),storm:()=>{hiss(300,2200,1.5,.4,.8);tone(330,990,.9,.12,'triangle')},
+  dash:()=>hiss(700,2600,.22,.2,1.5),spit:()=>tone(420,120,.18,.16,'triangle'),spill:()=>tone(240,70,.4,.24,'triangle'),slam:()=>{tone(110,34,.45,.55);hiss(300,90,.35,.4,.7)},bookfall:()=>{tone(150,50,.22,.35);hiss(700,200,.16,.25)},chalk:()=>hiss(1400,260,.3,.26,.6),beam:()=>tone(880,1760,.18,.09,'square'),snow:()=>{hiss(5200,1800,.5,.2,.7);tone(1760,880,.4,.1,'sine')},soda:()=>{hiss(500,2400,.4,.36,.6);tone(120,60,.2,.3)},pop:()=>{tone(700,1500,.1,.24);hiss(2500,1200,.12,.16)},bash:()=>{tone(170,70,.12,.3,'triangle');hiss(600,250,.1,.2)},storm:()=>{hiss(300,2200,1.5,.4,.8);tone(330,990,.9,.12,'triangle')},
   wave:()=>{for(let i=0;i<7;i++)tone(i%2?1320:1480,i%2?1300:1460,.09,.07,'square',i*.06)},clear:()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.24,.14,'triangle',i*.1)),chose:()=>{tone(660,660,.1,.14,'triangle');tone(990,990,.2,.14,'triangle',.08)},over:()=>[392,330,262,196].forEach((f,i)=>tone(f,f*.97,.35,.18,'triangle',i*.2)),full:()=>[784,988,1319].forEach((f,i)=>tone(f,f,.18,.12,'sine',i*.07))};
 const sound=(k,gap=30)=>{const n=performance.now();if(n-(last[k]||0)<gap)return;last[k]=n;SOUND[k]&&SOUND[k]()};
 function mute(on){muted=on;if(out)out.gain.value=on?0:.5;try{localStorage.hordeMute=on?'1':'0'}catch(e){}$('mute').setAttribute('aria-pressed',on);$('mute').setAttribute('aria-label',on?'Turn sound on':'Turn sound off')}
@@ -192,6 +196,10 @@ function happened(e,G){switch(e.k){
   case'splat':splat(e.x,e.z,'#5a2ad0',.8);break;case'spit':sound('spit',60);break;case'spill':splat(e.x,e.z,'#5a2ad0',2.2);sound('spill');break;
   case'dash':for(let i=0;i<5;i++)puff(e.x,.2,e.z,'#cfe8dc',.9,.4,1.6,.4);sound('dash',80);break;
   case'chalk':for(let i=0;i<16;i++)puff(e.x+J(e.r*1.4),.3+Math.random()*.8,e.z+J(e.r*1.4),'#ffffff',1.3,.6,1.8,.55);sound('chalk',50);break;
+  case'snow':for(let i=0;i<34;i++){const a=i*2.4,d=Math.sqrt(i/34)*e.r;puff(e.x+Math.cos(a)*d,.2+Math.random()*1.2,e.z+Math.sin(a)*d,i%3?'#ffffff':'#a8e0ff',.8,.8,1.2,.75)}splat(e.x,e.z,'#d8f2ff',e.r);sound('snow');break;
+  case'soda':for(let i=0;i<20;i++)puff(e.x+J(e.r*1.5),.2+Math.random()*1.5,e.z+J(e.r*1.5),['#ff5a3a','#ffb03a','#fff4e0'][i%3],1.2,.55,2.6,.7);for(let i=0;i<8;i++)scrap(e.x,.6,e.z,i%2?'#ff5a3a':'#ffd23a',6,.16,.8);splat(e.x,e.z,'#ff9a6a',e.r*.8);sound('soda',50);break;
+  case'pop':for(let i=0;i<16;i++){const a=i/16*TAU;puff(e.x+Math.cos(a),.9+Math.sin(i*2)*.6,e.z+Math.sin(a),'#a8ecff',.5,.45,2.4,.9)}sound('pop');break;
+  case'bash':for(let i=0;i<5;i++)puff(e.x+J(.6),.6,e.z+J(.6),'#ffe9a8',.7,.3,2.4,.8);sound('bash',40);break;
   case'beam':beamT=.26;beam.position.set(e.x,.75,e.z);beam.rotation.y=Math.PI/2-e.a;beam.scale.set(e.w*2,1,e.L);sound('beam');break;
   case'storm':sound('storm');shake=.25;break;
   case'wave':say(e.boss?e.boss:'Wave '+e.wave,e.boss?'Boss wave':e.fresh?NEW[e.fresh]:'');sound('wave');figure(e.wave<5?'golem':e.wave<9?'blot':'overdue').catch(()=>{});break;
@@ -200,9 +208,12 @@ function happened(e,G){switch(e.k){
 const NEW={crumple:'Crumpled homework is on the loose',quiz:'New: pop quizzes swerve as they run',pencil:'New: pencils stop, aim, then charge',inkling:'New: ink creatures spit from far away',sticky:'New: sticky pads break into small notes',book:'New: textbooks are slow but tough'};
 
 /* ---------- the screen on top ---------- */
-const ICON={volley:'<path d="M4 20 30 10 20 32 16 23Z"/><path d="M26 30l16-6-6 14-3-6z" opacity=".6"/>',quick:'<path d="M26 4 10 27h11l-3 17 18-25H25z"/>',heavy:'<path d="M10 14 30 8l10 8v24l-22 2-8-6z"/><path d="M10 14l10 5 20-3M20 19l-2 23" fill="none" stroke="#141218" stroke-width="2.5"/>',pierce:'<path d="M3 24h30M27 14l16 10-16 10z" stroke="currentColor" stroke-width="5"/>',
+const ICON={volley:'<path d="M4 20 30 10 20 32 16 23Z"/><path d="M26 30l16-6-6 14-3-6z" opacity=".6"/>',pierce:'<path d="M3 24h30M27 14l16 10-16 10z" stroke="currentColor" stroke-width="5"/>',
   pencils:'<path d="M20 4h8v26l-4 9-4-9z"/><path d="M6 36a20 20 0 0 0 36 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',chalk:'<path d="M8 32 28 12l8 8-20 20z"/><circle cx="38" cy="10" r="3"/><circle cx="43" cy="17" r="2"/><circle cx="31" cy="5" r="2"/>',glue:'<path d="M20 4h8l2 10h-12zM15 16h18v26H15z"/><path d="M36 42c4 0 6 0 6-2" fill="none" stroke="currentColor" stroke-width="3"/>',beam:'<path d="M8 28 26 10l10 10-18 18z"/><path d="M6 32l8 8-9 3z"/><path d="M24 42h20" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
-  shoes:'<path d="M6 16h13l6 9 14 4c4 1 4 9 0 9H6z"/>',lunch:'<path d="M24 41C8 30 4 22 7 14c3-7 13-7 17 0 4-7 14-7 17 0 3 8-1 16-17 27z"/>',star:'<path d="m24 4 6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z"/>',pass:'<path d="M8 12h32v24H8z"/><path d="M14 20h14M14 28h20" stroke="#141218" stroke-width="3"/>'};
+  lunch:'<path d="M24 41C8 30 4 22 7 14c3-7 13-7 17 0 4-7 14-7 17 0 3 8-1 16-17 27z"/>',back:'<path d="M2 14 22 8l-7 14-3-6zM46 34l-20 6 7-14 3 6z"/><path d="M24 14v20" stroke="currentColor" stroke-width="3" stroke-dasharray="4 4"/>',boom:'<path d="M10 40a17 17 0 1 0-2-20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M4 8l3 15 14-6z"/>',
+  bounce:'<path d="M4 10l14 26L30 14l12 20" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M46 42 34 38l9-7z"/>',soda:'<path d="M17 20h14l11 24H6z"/><circle cx="24" cy="12" r="5"/><circle cx="14" cy="8" r="3.5"/><circle cx="35" cy="7" r="4"/>',snow:'<path d="M24 4v40M7 14l34 20M41 14 7 34M18 7l6 6 6-6M18 41l6-6 6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  crane:'<path d="M3 10 24 26 45 10 30 34H18z"/><path d="M30 32l8-12 7 3-6 2-5 11z"/><path d="M18 33 5 30l11 8z"/>',bash:'<path d="M12 16a12 12 0 0 1 24 0v26H12z"/><path d="M17 26h14v9H17z" fill="#141218"/><path d="M19 8a5 5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="3"/>',
+  bubble:'<path d="M8 12h32v24H8z"/><path d="M14 20h14M14 28h20" stroke="#141218" stroke-width="3"/>'};
 const icon=k=>`<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${ICON[k]}</svg>`,HEART='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42C7 30 3 21 6 13c4-8 14-7 18 1 4-8 14-9 18-1 3 8-1 17-18 29z"/></svg>';
 function say(a,b){$('banner').innerHTML='<b></b><span></span>';$('banner').firstChild.textContent=a;$('banner').lastChild.textContent=b;$('banner').classList.add('on');banner=b?3.2:1.7}
 const shown={};const set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}};
@@ -216,46 +227,58 @@ function hud(G,dt){set('hp',G.hp+'/'+G.most,()=>{$('hearts').innerHTML=Array.fro
   const far=[];if(G.phase==='wave')for(const f of G.foes){if(!(f.boss||G.left<=5)||far.length>=5)continue;P3.set(f.x,.8,f.z).project(camera);if(Math.abs(P3.x)>1||Math.abs(P3.y)>1){const s=Math.max(Math.abs(P3.x),Math.abs(P3.y));far.push([P3.x/s,P3.y/s])}}
   document.querySelectorAll('.arrow').forEach((a,i)=>{const p=far[i];a.style.display=p?'block':'none';if(p)a.style.transform=`translate(${(p[0]*.46+.5)*innerWidth}px,${(.5-p[1]*.42)*innerHeight}px) rotate(${Math.atan2(-p[1]*innerHeight,p[0]*innerWidth)}rad)`})}
 let pickAt=0;
-function choices(G){pickAt=performance.now();$('pick').hidden=false;$('pickhead').textContent=`Wave ${G.wave} done. Pick one`;$('cards').innerHTML=G.choices.map((k,i)=>{const U=UPGRADES[k],l=G.level(k);return`<button class="card" data-i="${i}"><span class="ic">${icon(k)}</span><b>${U.n}</b><span class="d">${U.d}</span><span class="lv">${l?`Level ${l} → ${l+1}`:'New'}</span><kbd>${i+1}</kbd></button>`}).join('')}
+function choices(G){pickAt=performance.now();$('pick').hidden=false;$('pickhead').textContent=`Wave ${G.wave} done. Pick one`;$('cards').innerHTML=G.choices.map((k,i)=>{const U=UPGRADES[k],l=G.level(k);return`<button class="card" data-i="${i}"><span class="ic">${icon(k)}</span><b>${U.n}</b><span class="d">${l&&U.m||U.d}</span><span class="lv">${l?`Level ${l} → ${l+1}`:'New'}</span><kbd>${i+1}</kbd></button>`}).join('')}
 // a short wait first, so a key or a tap from the fight doesn't pick by accident
-function pick(i){if(performance.now()-pickAt<450||!G||!G.choose(i))return;$('pick').hidden=true;keys.clear();INPUT.aim=null;focus()}
+function pick(i){if(performance.now()-pickAt<450||!G||!G.choose(i))return;$('pick').hidden=true;keys.clear();focus()}
 function finish(G){const info=`Reached wave ${G.wave}`;setTimeout(()=>{$('end').hidden=false;$('endscore').textContent=G.erased;$('endwave').textContent=info;$('again').hidden=!!HOST},900);if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.erased,info)}catch(e){}},3600)}
 
 /* ---------- controls ---------- */
-const keys=new Set(),INPUT={mx:0,mz:0,aim:null,roll:false,storm:false};let mouse=null,stick=null,paused=false,G=null;
-const MOVE={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;if(MOVE[c]||c==='Space')e.preventDefault();if(e.repeat)return;
+const keys=new Set(),INPUT={mx:0,mz:0,aim:null,fire:false,tap:false,roll:false,storm:false};let mouse=null,down=false,stick=null,aimer=null,paused=false,G=null;
+const MOVE={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
+// for a laptop without a mouse: the arrow keys throw in their direction
+const THROW={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;if(MOVE[c]||THROW[c]||c==='Space')e.preventDefault();if(e.repeat)return;
   if(!$('start').hidden){if((c==='Enter'||c==='Space')&&!$('go').disabled)begin();return}
   if(c==='KeyM')return mute(!muted);if(c==='KeyP'||c==='Escape')return pause(!paused);if(paused){if(c==='Space'||c==='Enter')pause(false);return}
   if(!$('pick').hidden){const i=['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].indexOf(c);if(i>=0)pick(i%3);return}
-  if(MOVE[c])keys.add(c);if(c==='Space'||c.startsWith('Shift'))INPUT.roll=true;if(c==='KeyE'||c==='KeyQ')INPUT.storm=true});
+  if(MOVE[c]||THROW[c])keys.add(c);if(c==='Space'||c.startsWith('Shift'))INPUT.roll=true;if(c==='KeyE'||c==='KeyQ')INPUT.storm=true});
 addEventListener('keyup',e=>keys.delete(e.code));
-addEventListener('blur',()=>{keys.clear();mouse=stick=null;INPUT.aim=null;knob();if(G&&G.phase==='wave')pause(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.phase==='wave')pause(true)});
-const knob=()=>{$('stick').hidden=!stick;if(stick){$('stick').style.transform=`translate(${stick.x0}px,${stick.y0}px)`;$('stick').firstElementChild.style.transform=`translate(${stick.dx*44}px,${stick.dy*44}px)`}};
+const letGo=()=>{keys.clear();down=INPUT.tap=false;stick=aimer=null;knob()};
+addEventListener('blur',()=>{letGo();if(G&&G.phase==='wave')pause(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.phase==='wave')pause(true)});
+const knob=()=>{for(const[id,s]of[['stick',stick],['aimer',aimer]]){$(id).hidden=!s;if(s){$(id).style.transform=`translate(${s.x0}px,${s.y0}px)`;$(id).firstElementChild.style.transform=`translate(${s.dx*44}px,${s.dy*44}px)`}}};
 const view=$('view');view.addEventListener('contextmenu',e=>e.preventDefault());
-view.addEventListener('pointerdown',e=>{e.preventDefault();focus();if(e.pointerType==='mouse'){if(e.button===2)INPUT.storm=true;else if(e.button===0){mouse={x:e.clientX,y:e.clientY};try{view.setPointerCapture(e.pointerId)}catch(_){}}}else{document.body.classList.add('touch');if(!stick)stick={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0,dy:0};knob()}});
-addEventListener('pointermove',e=>{if(mouse&&e.pointerType==='mouse')mouse={x:e.clientX,y:e.clientY};if(stick&&e.pointerId===stick.id){let dx=(e.clientX-stick.x0)/44,dy=(e.clientY-stick.y0)/44;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}stick.dx=dx;stick.dy=dy;knob()}});
-const up=e=>{if(e.pointerType==='mouse')mouse=null;if(stick&&e.pointerId===stick.id){stick=null;knob()}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+// a mouse points and clicks. On a touch screen the left thumb walks and the right thumb throws.
+view.addEventListener('pointerdown',e=>{e.preventDefault();focus();if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY};if(e.button===2)INPUT.storm=true;else if(e.button===0){down=INPUT.tap=true;try{view.setPointerCapture(e.pointerId)}catch(_){}}}
+  else{document.body.classList.add('touch');const s={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0,dy:0};if(e.clientX<innerWidth/2)stick??=s;else aimer??=s;knob()}});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY};return}for(const s of[stick,aimer])if(s&&e.pointerId===s.id){let dx=(e.clientX-s.x0)/44,dy=(e.clientY-s.y0)/44;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}s.dx=dx;s.dy=dy;knob()}});
+const up=e=>{if(e.pointerType==='mouse'){if(e.type!=='pointerup'||e.button===0)down=false;return}if(stick&&e.pointerId===stick.id)stick=null;if(aimer&&e.pointerId===aimer.id){if(Math.hypot(aimer.dx,aimer.dy)<=.3)INPUT.tap=true;aimer=null}knob()};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 $('roll').addEventListener('pointerdown',e=>{e.preventDefault();INPUT.roll=true});$('storm').addEventListener('pointerdown',e=>{e.preventDefault();INPUT.storm=true});
 $('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)pick(+b.dataset.i)});$('go').onclick=begin;$('again').onclick=()=>{$('end').hidden=true;begin()};$('mute').onclick=()=>{mute(!muted);$('mute').blur()};$('pausebtn').onclick=()=>{pause(!paused);$('pausebtn').blur()};$('resume').onclick=()=>pause(false);
-function pause(on){if(on&&(!G||G.phase==='over'||!$('pick').hidden))return;paused=on;$('paused').hidden=!on;if(!on){keys.clear();focus()}}
+function pause(on){if(on&&(!G||G.phase==='over'||!$('pick').hidden))return;paused=on;$('paused').hidden=!on;if(!on){letGo();focus()}}
 const ray=new THREE.Raycaster(),ground=new THREE.Plane(UP,-.7),hitAt=V();
 function input(){let x=0,z=0;for(const k of keys)if(MOVE[k]){x+=MOVE[k][0];z+=MOVE[k][1]}if(stick&&Math.hypot(stick.dx,stick.dy)>.18){x=stick.dx;z=stick.dy}INPUT.mx=x;INPUT.mz=z;
-  if(mouse){ray.setFromCamera({x:mouse.x/innerWidth*2-1,y:1-mouse.y/innerHeight*2},camera);if(ray.ray.intersectPlane(ground,hitAt))INPUT.aim=Math.atan2(hitAt.z-G.me.z,hitAt.x-G.me.x)}else INPUT.aim=null;return INPUT}
+  let ax=0,az=0;for(const k of keys)if(THROW[k]){ax+=THROW[k][0];az+=THROW[k][1]}if(aimer&&Math.hypot(aimer.dx,aimer.dy)>.3){ax=aimer.dx;az=aimer.dy}
+  INPUT.line=!!(ax||az);INPUT.fire=down||INPUT.line;INPUT.aim=null;
+  if(INPUT.line)INPUT.aim=Math.atan2(az,ax);
+  else if(mouse){ray.setFromCamera({x:mouse.x/innerWidth*2-1,y:1-mouse.y/innerHeight*2},camera);if(ray.ray.intersectPlane(ground,hitAt))INPUT.aim=Math.atan2(hitAt.z-G.me.z,hitAt.x-G.me.x)}return INPUT}
 
 /* ---------- drawing one moment ---------- */
 const stormAt=i=>[i*2.399,.5+(i*.618%1)*2.3];
 function draw(G,dt,t){
   drawStudent(G,dt,t);const m=G.me;
   for(const f of G.foes){if(FIG[f.k]){if(!drawActor(f,dt))swarm.book.put(f.x,f.lift||0,f.z,0,Math.PI/2-f.face,0,f.r);under.put(f.x,.02,f.z,0,0,0,f.r*1.5);continue}
-    const S=swarm[f.k],yaw=Math.PI/2-f.face,sp=Math.hypot(f.vx||0,f.vz||0),c=f.hurt>0?FLASH:f.slow?GLUED:WHITE,rate={crumple:9,quiz:10,pencil:15,sticky:7.5,note:13,book:5}[f.k]*(f.slow?.6:1);f.hop=(f.hop??f.ph)+rate*dt*(sp>.1?1:.25);
+    const S=swarm[f.k],yaw=Math.PI/2-f.face,sp=Math.hypot(f.vx||0,f.vz||0),c=f.hurt>0?FLASH:f.ice>0?ICED:f.slow?GLUED:WHITE,rate={crumple:9,quiz:10,pencil:15,sticky:7.5,note:13,book:5}[f.k]*(f.slow?.6:1);f.hop=(f.hop??f.ph)+(f.ice>0?0:rate*dt*(sp>.1?1:.25));
     const s=Math.abs(Math.sin(f.hop)),grow=ease(f.age*4+.2),land=1-s,h=(f.k==='book'?.28:f.k==='sticky'?.3:.26)*s*(sp>.1?1:.2),sq=1-.16*land**4;let rx=f.k==='pencil'?0:-.2,rz=Math.sin(f.hop)*(f.k==='book'?.11:.09),y=h;
     if(f.act==='wind'){rx=-.12;y=.05;rz=Math.sin(t*46)*.06}else if(f.act==='dash'){rx=.1;y=.04;if(Math.random()<.4)puff(f.x,.2,f.z,'#cfe8dc',.6,.3,.8,.35)}else if(f.k==='quiz')rx=-.12+Math.sin(t*7+f.ph)*.1;
     S.put(f.x,y,f.z,rx,yaw,rz,grow/Math.sqrt(sq),grow*sq,grow/Math.sqrt(sq),c)}
   for(const k in swarm)swarm[k].done();drawFallen(dt);
-  for(const s of G.shots){const a=Math.atan2(s.vx,s.vz);planes.put(s.x,.95,s.z,.02,a,Math.sin(t*18+s.id)*.22,1.15);streaks.put(s.x,.92,s.z,0,a,0,.2,1,1.25)}
-  if(m.storm>0){const k=1-m.storm/STORM.time,on=Math.min(1,k*6)*Math.min(1,m.storm*4);for(let i=0;i<54;i++){const[a0,y]=stormAt(i),r=(1.2+(i*.381%1)*(STORM.reach-1.5))*ease(k*2.6),a=a0+t*(9-r*.55);planes.put(m.x+Math.cos(a)*r,y,m.z+Math.sin(a)*r,0,-a,.75,1.25*on);if(i%3===0)streaks.put(m.x+Math.cos(a)*r,y,m.z+Math.sin(a)*r,0,-a,0,.3,1,2.2*on)}if(Math.random()<.7)puff(m.x+J(9),.3,m.z+J(9),'#dff3ff',1.4,.5,2.5,.25)}
+  for(const s of G.shots){const a=Math.atan2(s.vx,s.vz);planes.put(s.x,.95,s.z,.02,a,Math.sin(t*18+s.id)*.22,s.soda?1.45:1.15,undefined,undefined,s.soda?FIZZ:WHITE);streaks.put(s.x,.92,s.z,0,a,0,.2,1,1.25)}
+  if(m.storm>0){const k=1-m.storm/STORM.time,on=Math.min(1,k*6)*Math.min(1,m.storm*4);for(let i=0;i<54;i++){const[a0,y]=stormAt(i),r=(1.2+(i*.381%1)*(STORM.reach-1.5))*ease(k*2.6),a=a0+t*(9-r*.55);planes.put(m.x+Math.cos(a)*r,y,m.z+Math.sin(a)*r,0,-a,.75,1.25*on,undefined,undefined,WHITE);if(i%3===0)streaks.put(m.x+Math.cos(a)*r,y,m.z+Math.sin(a)*r,0,-a,0,.3,1,2.2*on)}if(Math.random()<.7)puff(m.x+J(9),.3,m.z+J(9),'#dff3ff',1.4,.5,2.5,.25)}
+  // where the airplanes will go, for players without a mouse pointer
+  if(INPUT.line&&G.phase==='wave')streaks.put(m.x+Math.cos(m.aim)*7,.06,m.z+Math.sin(m.aim)*7,0,Math.PI/2-m.aim,0,.4,1,6);
   planes.done();streaks.done();
+  for(const c of G.cranes)cranes.put(c.x,c.y,c.z,c.f?.35:0,Math.PI/2-c.a,0,1.1,1.1*(.45+Math.abs(Math.sin(t*(c.f?16:7)+c.y))),1.1);cranes.done();
+  bubble.visible=!!G.level('bubble')&&m.bubble<=0&&G.phase!=='over';if(bubble.visible){bubble.position.set(m.x,.85,m.z);bubble.scale.setScalar(1+Math.sin(t*2.4)*.025)}
   for(const b of G.blobs){const s=1+Math.sin(t*16+b.id)*.08;blobs.put(b.x,.65,b.z,0,0,0,s,2-s,s);under.put(b.x,.02,b.z,0,0,0,.34)}blobs.done();
   for(const p of G.drops){const y=.42+Math.sin(t*4+p.id)*.08,s=ease(p.age*5);if(p.k==='star')stars.put(p.x,y,p.z,-.75,Math.sin(t*2.6+p.id)*.7,0,s*1.05);else apples.put(p.x,y-.25,p.z,0,t*1.5,0,s*1.15);under.put(p.x,.015,p.z,0,0,0,.28)}stars.done();apples.done();under.done();
   const n=G.level('pencils');if(n)for(let i=0;i<=n;i++){const a=G.ring+i/(n+1)*TAU;ring.put(m.x+Math.cos(a)*2.1,.75,m.z+Math.sin(a)*2.1,0,-a,0,1.25)}ring.done();
@@ -282,7 +305,7 @@ function pace(ms){if(ms>200)return;slow+=ms;if(++count<70)return;const a=slow/co
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;
-function advance(dt){clock+=dt;if(!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60){G.step(1/60,I);left-=1/60;I.roll=I.storm=false}for(const e of G.events.splice(0))happened(e,G)}draw(G,paused?0:dt,clock);hud(G,dt)}
+function advance(dt){clock+=dt;if(!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60){G.step(1/60,I);left-=1/60;I.roll=I.storm=I.tap=false}for(const e of G.events.splice(0))happened(e,G)}draw(G,paused?0:dt,clock);hud(G,dt)}
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.05,ms/1000));pace(ms)}
 function reset(){for(const[id,a]of actors)away(id,a);ink.length=0;G=newGame();look.set(0,0,0);for(const k in shown)delete shown[k]}
 // the start screen: the student in front, the horde behind
