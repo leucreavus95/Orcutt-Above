@@ -1,52 +1,88 @@
 /* Wild animals in the Realm: a few of each land's own around the student. They stand about, look round, wander a little
    and run off when somebody comes close. They are only there to look at: nobody fights, feeds or catches them.
-   Each kind is one model (models/realm/animal-<name>.glb, in metres, nose to +z) and one draw call; the legs move in the shader.
-   To add one: a line in KIND, its model, and its land in LAND. */
+   Each kind is one model (models/realm/animal-<name>.glb, in metres, nose to +z) with a skeleton of its own (RIG), and one draw call:
+   the bones of all of them are in one small picture that the shader reads.
+   To add one: a line in KIND, its skeleton in RIG, its model, and its land in LAND. */
 
-/* gait: hop (the whole body jumps), waddle (rocks from foot to foot), crawl (flippers), legs (four legs in turn).
-   v, run: metres a second, calm and running away. step: metres for one round of the legs, or one jump. high: how high it jumps. near: how close somebody may come.
-   sink: how deep its feet stand in the ground. herd: they like to stay together. shore: looks for the beach.
-   legs: where the front and the back legs are (parts of the length, from the middle), how high the hip is in metres, and how far from the hip a leg reaches (part of the length), and how far from the middle the legs begin (metres). sway: the body bends as it walks. */
+/* gait: hop (the whole body jumps) or legs (a foot stays where it is put down while the body goes over it, then it is lifted and swung ahead).
+   v, run: metres a second, calm and running away. near: how close somebody may come. herd: they like to stay together. shore: looks for the beach.
+   Pairs are [calm, running]. step: metres for one round of the legs. hold: the part of a round a foot stands still. lift: how high it is picked up.
+   sway: how far the spine bends from side to side. roll: rocks from foot to foot. nod: how far the back bends up and down. toes: how far a lifted foot points down.
+   A hop: long [metres, metres], time [s, s], high [m, m], kick: how far the hind feet trail behind.
+   stretch: how much longer a leg may get when it unfolds (a toad's is folded up when it sits). splay: how far the hind feet go out to the sides. */
 const KIND={
-  toad:{gait:'hop',v:.8,run:2.6,step:.75,high:.34,near:3.4},
-  penguin:{gait:'waddle',v:.55,run:1.7,step:.42,near:3,herd:1,sink:.035},
-  turtle:{gait:'crawl',v:.26,run:.6,step:.5,near:2.2,shore:1},
-  hare:{gait:'hop',v:.9,run:4.2,step:.85,high:.26,near:5},
-  lizard:{gait:'legs',v:.45,run:2.4,step:.42,near:3.6,legs:[.225,.02,.13,.085,.07],sway:.09},
-  fennec:{gait:'legs',v:.75,run:3.6,step:.62,near:4.8,legs:[.26,-.16,.3,.11]},
+  toad:{gait:'hop',v:.8,run:2.6,long:[.5,.85],time:[.5,.44],high:[.24,.36],kick:.34,stretch:1.4,splay:.05,tip:.4,near:3.4},
+  hare:{gait:'hop',v:.9,run:4.2,long:[.42,1.15],time:[.36,.34],high:[.12,.26],kick:.26,tip:.3,near:5},
+  penguin:{gait:'legs',v:.42,run:1.2,step:[.3,.46],hold:[.6,.52],lift:[.05,.07],roll:.15,toes:.15,near:3,herd:1},
+  turtle:{gait:'legs',v:.24,run:.55,step:[.4,.5],hold:[.58,.55],lift:[.11,.13],stretch:1.3,sway:.09,nod:.03,toes:0,near:2.2,shore:1},
+  lizard:{gait:'legs',v:.34,run:1.5,step:[.23,.42],hold:[.62,.42],lift:[.055,.065],sway:.16,toes:.5,near:3.6},
+  fennec:{gait:'legs',v:.65,run:3,step:[.36,.7],hold:[.58,.36],lift:[.075,.12],sway:.03,nod:.04,toes:.8,near:4.8},
 };
-const LAND={};   // off until their legs move well; the full list: g and a hare, e lizard, t turtle, l fennec, d toad, s penguin
-const LEAN={crawl:1,legs:1,hop:.8,waddle:.35};   // how far a body tips with the slope it stands on
+const LAND={g:'hare',e:'lizard',t:'turtle',l:'fennec',d:'toad',s:'penguin',a:'hare'};
+const LEAN={legs:1,hop:.8};   // how far a body tips with the slope it stands on
 const MANY=5,FEW=3,SIGHT=68;
 
-// what each corner of the model belongs to: [how much it moves with a leg, when in the round (0 to 1), and the hip it turns about: height or depth, sideways]
-const LEG={
-  waddle:(x,y,z,B)=>{const foot=y<B.y*.085?1:0,wing=Math.max(0,(Math.abs(x)-B.x*.36)/(B.x*.14))*(y<B.y*.62?1:0);return[foot,x>0?.5:0,Math.min(1,wing),0]},
-  crawl:(x,y,z,B)=>{const front=z>B.z*.02,w=Math.max(0,Math.min(1,(Math.abs(x)-B.x*(front?.24:.17))/(B.x*.16)))*(front||z<-B.z*.2?1:0);return[w,front?0:.5,front?B.z*.14:-B.z*.27,Math.sign(x)*B.x*.24]},
-  legs:(x,y,z,B,[front,back,hip,reach,out=0])=>{const f=Math.abs(z-front*B.z)<Math.abs(z-back*B.z),at=(f?front:back)*B.z,off=Math.max(0,Math.abs(z-at)/(reach*B.z)-.75)*4,w=Math.max(0,Math.min(1,(hip-y)/(hip*.45)))*Math.max(0,1-off)*(Math.abs(x)<out?0:1);return[w,(x>0)===f?0:.5,hip,at]},
-  hop:()=>[0,0,0,0],
+/* THE SKELETONS. Every joint is a place in the resting model (metres, nose to +z, the left side is +x); the right side is the same turned over.
+   body: name, the bone it hangs on, its joint, where it ends, how thick the body is there.
+   legs: the bone it hangs on, hip, knee, ankle, (toe joint,) end of the foot, how thick each piece is, and when in the round it steps (the right side half a round later). */
+const RIG={
+  fennec:{body:[['trunk',-1,[0,.36,-.1],[0,.36,.08],.085],['chest',0,[0,.36,.08],[0,.35,.24],.085],['head',1,[0,.41,.29],[0,.46,.4],.075],['tail',0,[0,.4,-.18],[0,.32,-.29],.045],['tip',3,[0,.31,-.29],[0,.12,-.44],.05],['ear',2,[.06,.51,.35],[.13,.62,.36],.03,1]],
+    legs:[{on:1,j:[[.07,.33,.245],[.072,.215,.222],[.07,.05,.265]],end:[.07,.02,.31],r:[.05,.034,.024,.026],at:0},
+      {on:0,j:[[.07,.32,-.12],[.074,.215,-.085],[.076,.14,-.185],[.076,.035,-.155]],end:[.076,.02,-.11],r:[.055,.045,.022,.026],at:.5}]},
+  lizard:{body:[['trunk',-1,[0,.13,.02],[0,.13,.18],.085],['chest',0,[0,.13,.2],[0,.14,.37],.085],['head',1,[0,.17,.42],[0,.18,.58],.055],['tail',0,[0,.14,-.04],[0,.12,-.22],.055],['mid',3,[0,.12,-.22],[0,.115,-.4],.04],['tip',4,[0,.115,-.4],[0,.12,-.62],.03]],
+    legs:[{on:1,j:[[.07,.125,.37],[.128,.1,.365],[.12,.03,.395]],end:[.125,.012,.45],r:[.032,.03,.022,.022],at:0},
+      {on:0,j:[[.065,.13,.01],[.125,.11,.045],[.112,.035,-.035]],end:[.135,.015,.02],r:[.036,.036,.026,.022],at:.5}]},
+  hare:{body:[['trunk',-1,[0,.15,-.14],[0,.15,-.02],.1],['chest',0,[0,.15,0],[0,.15,.1],.09],['head',1,[0,.18,.16],[0,.18,.25],.07],['tail',0,[0,.08,-.23],[0,.075,-.29],.035],['ear',2,[.045,.24,.19],[.095,.36,.155],.03,1]],
+    legs:[{on:1,j:[[.07,.13,.09],[.08,.065,.105],[.095,.032,.185]],end:[.1,.02,.24],r:[.04,.03,.022,.022],at:0},
+      {on:0,j:[[.095,.14,-.12],[.108,.1,-.05],[.108,.03,-.175]],end:[.115,.015,0],r:[.065,.06,.022,.022],at:.5}]},
+  toad:{body:[['trunk',-1,[0,.25,-.12],[0,.25,.03],.265],['chest',0,[0,.3,.03],[0,.32,.1],.23],['head',1,[0,.42,.1],[0,.45,.24],.12]],
+    legs:[{on:1,j:[[.19,.27,.1],[.225,.15,.14],[.17,.04,.15]],end:[.165,.02,.2],r:[.03,.045,.045,.035],at:0},
+      {on:0,j:[[.21,.12,-.09],[.25,.11,.07],[.24,.035,-.09]],end:[.25,.02,.06],r:[.05,.07,.04,.035],at:.5}]},
+  penguin:{body:[['trunk',-1,[0,.1,0],[0,.35,0],.27],['head',0,[0,.48,.02],[0,.6,.04],.22],['wing',0,[.255,.45,-.01],[.31,.3,-.01],.03,1]],
+    legs:[{on:0,j:[[.13,.32,-.02],[.13,.2,.05],[.14,.075,.02]],end:[.15,.03,.14],r:[-.3,-.3,.045,.06],at:0}]},
+  turtle:{body:[['trunk',-1,[0,.18,-.25],[0,.18,.12],.2],['head',0,[0,.16,.24],[0,.29,.4],.11],['tail',0,[0,.2,-.36],[0,.29,-.5],.04]],
+    legs:[{on:0,j:[[.2,.1,.2],[.37,.06,.25],[.47,.05,.15]],end:[.5,.09,.02],r:[.05,.06,.05,.045],at:0},
+      {on:0,j:[[.16,.13,-.26],[.21,.1,-.34],[.25,.07,-.41]],end:[.28,.05,-.47],r:[.045,.045,.045,.045],at:.5}]},
 };
-const MOVE={
-  waddle:`float r=6.2832*(aGo.x+aLeg.y);transformed.y+=aLeg.x*aGo.y*max(0.,sin(r))*.05;transformed.z+=aLeg.x*aGo.y*cos(r)*.055;
-    transformed.x+=sign(position.x)*aLeg.z*(.02+.05*aGo.y*abs(sin(6.2832*aGo.x)))*smoothstep(.55,.1,position.y);`,
-  crawl:`float r=6.2832*(aGo.x+aLeg.y),a=aLeg.x*aGo.y*sin(r)*.55*sign(aLeg.w);vec2 h=vec2(aLeg.w,aLeg.z),q=transformed.xz-h;
-    transformed.xz=mix(transformed.xz,h+vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)),step(.001,aLeg.x));transformed.y+=aLeg.x*aGo.y*max(0.,cos(r))*.07;`,
-  legs:`float r=6.2832*(aGo.x+aLeg.y),a=aLeg.x*aGo.y*sin(r)*.6;vec2 q=transformed.yz-aLeg.zw;transformed.yz=mix(transformed.yz,aLeg.zw+vec2(q.x*cos(a)-q.y*sin(a),q.y*cos(a)+q.x*sin(a)),step(.001,aLeg.x));transformed.y+=aLeg.x*aGo.y*max(0.,cos(r))*.04;`,
-  hop:``,
-};
+
+const ease=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(p,k)=>p[0]+(p[1]-p[0])*k;
 
 export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,shore}){
   const still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),rnd=(a,b)=>a+Math.random()*(b-a),turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+  const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),X=V3(1,0,0);
   const herds={},all=[];for(let i=0;i<MANY;i++)all.push({k:null,wait:0,x:0,z:0,rot:0,size:0});
   let fresh=true;
 
+  // a skeleton with both sides written out. bones: every piece with its two ends; legs: which bones they use
+  function skeleton(k){const R=RIG[k],bones=[],legs=[],at={},flip=(p,s)=>V3(p[0]*s,p[1],p[2]);
+    R.body.forEach(([name,on,a,b,r,two],i)=>{at[i]=bones.length;for(const s of two?[1,-1]:[1])bones.push({name,side:s,on:on<0?-1:at[on],a:flip(a,s),b:flip(b,s),r,m:new THREE.Matrix4()})});
+    for(const L of R.legs)for(const s of[1,-1]){const j=L.j.map(p=>flip(p,s)),end=flip(L.end,s),first=bones.length,P=[...j,end];
+      j.forEach((a,i)=>bones.push({name:'leg',side:s,a,b:P[i+1],r:L.r[i],m:new THREE.Matrix4()}));
+      const[h,n,t]=j,line=t.clone().sub(h).normalize(),bend=n.clone().sub(h);bend.addScaledVector(line,-bend.dot(line)).normalize();
+      legs.push({on:at[L.on],j,end,first,side:s,front:L===R.legs[0],at:L.at+(s<0?.5:0),up:n.clone().sub(h),low:t.clone().sub(n),bend,l1:h.distanceTo(n),l2:n.distanceTo(t),sole:0})}
+    return{bones,legs}}
+
+  // which bones each corner of the model follows: the nearest ones, softly shared where two meet
+  function skin(g,S){const P=g.attributes.position,N=P.count,I=new Float32Array(N*4),W=new Float32Array(N*4),p=V3(),q=V3(),d=V3(),low=S.legs.map(()=>9),soft=.045,seen={};
+    for(let i=0;i<N;i++){p.set(P.getX(i),P.getY(i),P.getZ(i));const same=p.x.toFixed(4)+p.y.toFixed(4)+p.z.toFixed(4),old=seen[same];   // every corner is there several times
+      if(old!=null){for(let c=0;c<4;c++){I[i*4+c]=I[old*4+c];W[i*4+c]=W[old*4+c]}continue}seen[same]=i;
+      const L=S.bones.map((b,n)=>{d.copy(b.b).sub(b.a);const t=Math.max(0,Math.min(1,q.copy(p).sub(b.a).dot(d)/d.lengthSq()));return[q.copy(b.a).addScaledVector(d,t).distanceTo(p)-b.r,n]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
+      let sum=0;const w=L.map(([v])=>{const u=Math.max(0,1-(v-L[0][0])/soft);sum+=u*u;return u*u});
+      L.forEach(([,n],c)=>{I[i*4+c]=n;W[i*4+c]=w[c]/sum});
+      S.legs.forEach((l,n)=>{if(L[0][1]===l.first+l.j.length-1)low[n]=Math.min(low[n],p.y)})}
+    S.legs.forEach((l,n)=>l.sole=low[n]<9?low[n]:0);
+    g.setAttribute('aBone',new THREE.BufferAttribute(I,4));g.setAttribute('aShare',new THREE.BufferAttribute(W,4))}
+
   // the mesh of a kind, loaded the first time the student is in its land
-  function herd(k){if(herds[k])return herds[k];const H=herds[k]={o:null,go:new THREE.InstancedBufferAttribute(new Float32Array(MANY*2),2)};
-    prop('animal-'+k,parts=>{if(!parts)return;const g=partOf(parts),P=g.attributes.position,K=KIND[k],L=new Float32Array(P.count*4);g.computeBoundingBox();const s=g.boundingBox.getSize(new THREE.Vector3());
-      for(let i=0;i<P.count;i++)L.set(LEG[K.gait](P.getX(i),P.getY(i),P.getZ(i),s,K.legs),i*4);g.setAttribute('aLeg',new THREE.BufferAttribute(L,4));g.setAttribute('aGo',H.go);
-      const m=new THREE.MeshLambertMaterial({map:parts.map});m.customProgramCacheKey=()=>'animal-'+K.gait;
-      m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec4 aLeg;attribute vec2 aGo;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{'+MOVE[K.gait]+'}')};
-      const o=new THREE.InstancedMesh(g,m,MANY);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.count=0;scene.add(o);H.o=o});
+  function herd(k){if(herds[k])return herds[k];const S=skeleton(k),H=herds[k]={o:null,S};
+    prop('animal-'+k,parts=>{if(!parts)return;const g=partOf(parts);skin(g,S);
+      const w=S.bones.length*3,data=new Float32Array(w*MANY*4),tex=H.tex=new THREE.DataTexture(data,w,MANY,THREE.RGBAFormat,THREE.FloatType);tex.needsUpdate=true;
+      const pose=sh=>{sh.uniforms.uBones={value:tex};sh.vertexShader=`attribute vec4 aBone,aShare;uniform sampler2D uBones;
+        mat4 boneOf(float b){int i=int(b+.5)*3;return transpose(mat4(texelFetch(uBones,ivec2(i,gl_InstanceID),0),texelFetch(uBones,ivec2(i+1,gl_InstanceID),0),texelFetch(uBones,ivec2(i+2,gl_InstanceID),0),vec4(0.,0.,0.,1.)));}
+        `+sh.vertexShader.replace('void main() {','void main() {\n mat4 rig=boneOf(aBone.x)*aShare.x+boneOf(aBone.y)*aShare.y+boneOf(aBone.z)*aShare.z+boneOf(aBone.w)*aShare.w;')
+          .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n objectNormal=mat3(rig)*objectNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n transformed=(rig*vec4(transformed,1.)).xyz;')};
+      const m=new THREE.MeshLambertMaterial({map:parts.map}),dark=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.onBeforeCompile=dark.onBeforeCompile=pose;m.customProgramCacheKey=dark.customProgramCacheKey=()=>'animal';
+      const o=new THREE.InstancedMesh(g,m,MANY);o.customDepthMaterial=dark;o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.count=0;scene.add(o);H.o=o});
     return H}
 
   // free ground of the student's land for one more, out of sight or far off; right after arriving it may stand closer
@@ -57,44 +93,88 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
       const c=K.shore?shore(x,z):0;if(c<low){low=c;best=[x,z];if(!K.shore)break}}
     return best}
 
-  function think(a,K,dt){const d=Math.hypot(a.x-me.x,a.z-me.z),run=Math.hypot(me.vx||0,me.vz||0);
-    if(d<K.near+(run>5?1.6:0)&&!(a.flee>.4)){a.flee=rnd(1.6,2.6);a.want=Math.atan2(a.x-me.x,a.z-me.z)+rnd(-.5,.5);a.go=9}
-    a.flee=Math.max(0,(a.flee||0)-dt);
+  function think(a,K,dt){const d=Math.hypot(a.x-me.x,a.z-me.z),fast=Math.hypot(me.vx||0,me.vz||0);
+    if(d<K.near+(fast>5?1.6:0)&&!(a.flee>.4)){a.flee=rnd(1.6,2.6);a.want=Math.atan2(a.x-me.x,a.z-me.z)+rnd(-.5,.5);a.go=9}
+    a.flee=Math.max(0,a.flee-dt);
     if(a.go>0){a.go-=dt;if(!a.flee&&a.go>6)a.go=rnd(.3,.9)}
     else if((a.next-=dt)<0){const r=Math.random();a.next=rnd(1.5,5);
-      if(r<.6){a.go=rnd(1.2,3.6);a.want=Math.hypot(a.x-a.hx,a.z-a.hz)>5?Math.atan2(a.hx-a.x,a.hz-a.z):a.rot+rnd(-1.3,1.3)}else a.want=a.rot+rnd(-1.2,1.2)}
-    const on=a.go>0||a.jump>0,v=a.flee?K.run:K.v;a.rot+=turn(a.rot,a.want)*Math.min(1,dt*(a.flee?8:3));
-    let s=0;
-    if(K.gait==='hop'){   // a jump, a short rest, the next jump
-      if(a.jump>0){a.jump-=dt;s=K.step*(a.flee?1.5:1)/a.long}
-      else if(on&&(a.rest=(a.rest||0)-dt)<0){a.long=a.flee?.4:.48;a.jump=a.long;a.rest=a.flee?.06:rnd(.25,.8)}}
-    else if(on)s=v;
-    a.move+=((s>0?1:0)-a.move)*Math.min(1,dt*7);
-    if(s){const x=a.x+Math.sin(a.rot)*s*dt,z=a.z+Math.cos(a.rot)*s*dt;
-      if(free(x,z,.45)){a.x=x;a.z=z;a.round+=s*dt/K.step}
-      else{a.want=a.rot+(a.side=a.side||(Math.random()<.5?-1:1))*rnd(1,1.8);a.bump=(a.bump||0)+1;if(a.bump>60&&!a.flee){a.go=0;a.bump=0;a.side=0}}}}
+      if(r<.6){a.go=rnd(1.2,3.6);a.want=Math.hypot(a.x-a.hx,a.z-a.hz)>5?Math.atan2(a.hx-a.x,a.hz-a.z):a.rot+rnd(-1.3,1.3)}else if(r<.75)a.want=a.rot+rnd(-1.2,1.2)}
+    a.pace+=((a.flee?1:0)-a.pace)*Math.min(1,dt*6);
+    const left=turn(a.rot,a.want),swing=left*Math.min(1,dt*(a.flee?8:3));let s=0;
+    if(K.gait==='hop'){   // a jump, a short rest, the next jump; it turns only in the air
+      a.land=Math.max(0,a.land-dt*6);
+      if(a.jump>0){a.jump-=dt;a.rot+=left*Math.min(1,dt*9);if(a.far)s=a.far/a.long;if(a.jump<=0){a.jump=0;a.land=1}}
+      else if(a.go>0||Math.abs(left)>.3){if((a.rest-=dt)<0){const f=a.flee?1:0;a.long=K.time[f];a.far=a.go>0?K.long[f]:0;a.up=K.high[f]*(a.far?1:.6);a.jump=a.long;a.rest=f?.09:rnd(.3,.9)}}
+      else a.rest=Math.max(a.rest,.15)}
+    else{a.rot+=swing;if(a.go>0)s=K.v+(K.run-K.v)*a.pace;else a.round+=Math.abs(swing)*.3/mix(K.step,0);
+      a.lift+=((s>0||Math.abs(left)>.15?1:0)-a.lift)*Math.min(1,dt*9)}
+    a.speed+=(s-a.speed)*(K.gait==='hop'?1:Math.min(1,dt*9));s=a.speed;
+    if(s>.004){const x=a.x+Math.sin(a.rot)*s*dt,z=a.z+Math.cos(a.rot)*s*dt;
+      if(free(x,z,.45)){a.x=x;a.z=z;a.bump=0;if(K.step)a.round+=s*dt/mix(K.step,a.pace)}
+      else{a.speed=0;a.want=a.rot+(a.side=a.side||(Math.random()<.5?-1:1))*rnd(1,1.8);a.bump++;if(a.bump>60&&!a.flee){a.go=0;a.bump=0;a.side=0}}}
+    if(K.step)a.move+=(Math.min(1,s/K.v)-a.move)*Math.min(1,dt*14)}
 
-  const M=new THREE.Matrix4(),E=new THREE.Euler(0,0,0,'YXZ'),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(),n={};let T=0;
-  return{all,herds,KIND,LAND,
+  /* the pose: first the body's bones, each turned at its joint, then every leg is bent so that its foot is where the gait wants it */
+  const M=new THREE.Matrix4(),M2=new THREE.Matrix4(),E=new THREE.Euler(0,0,0,'YXZ'),Q=new THREE.Quaternion(),h=V3(),t=V3(),n=V3(),dir=V3(),side=V3(),foot=V3(),tmp=V3(),one=V3(1,1,1);
+  // turns a bone at its joint, moves the joint from one place to another and, for a leg that unfolds, makes it longer and slimmer
+  const about=(b,from,to,q,d,long=1)=>{b.m.compose(to,q,one);if(long>1.001){const w=1/Math.sqrt(long),k=long-w;b.m.multiply(M2.set(w+k*d.x*d.x,k*d.x*d.y,k*d.x*d.z,0,k*d.x*d.y,w+k*d.y*d.y,k*d.y*d.z,0,k*d.x*d.z,k*d.y*d.z,w+k*d.z*d.z,0,0,0,0,1))}return b.m.multiply(M2.makeTranslation(-from.x,-from.y,-from.z))};
+  function bend(b,parent,x,y,z,dy=0){E.set(x,y,z);tmp.copy(b.a);tmp.y+=dy;about(b,b.a,tmp,Q.setFromEuler(E));if(parent)b.m.premultiply(parent.m)}
+  // l: the leg. dx, dy, dz: how far the tip of its foot is from its place at rest; tip: how far the foot points down
+  function leg(S,l,dx,dy,dz,tip,stretch=1){const B=S.bones,j=l.j,last=j.length-1;Q.setFromAxisAngle(X,tip);h.copy(j[0]).applyMatrix4(B[l.on].m);
+    foot.copy(j[last]).sub(l.end).applyQuaternion(Q).add(l.end);foot.x+=dx;foot.y+=dy-l.sole;foot.z+=dz;const fq=Q.clone();let mq=null;
+    if(last===3){mq=new THREE.Quaternion().setFromAxisAngle(X,tip*.75);t.copy(j[2]).sub(j[3]).applyQuaternion(mq).add(foot)}else t.copy(foot);
+    dir.copy(t).sub(h);const far=dir.length()||1e-4,full=(l.l1+l.l2)*.992,long=Math.max(1,Math.min(stretch,far/full)),l1=l.l1*long,l2=l.l2*long,d=Math.max(Math.abs(l1-l2)*1.03,Math.min(full*long,far));dir.multiplyScalar(1/far);
+    if(d!==far){tmp.copy(dir).multiplyScalar(d-far);t.add(tmp);foot.add(tmp)}
+    side.copy(l.bend);side.addScaledVector(dir,-side.dot(dir)).normalize();const u=(l1*l1-l2*l2+d*d)/(2*d),v=Math.sqrt(Math.max(0,l1*l1-u*u));
+    n.copy(h).addScaledVector(dir,u).addScaledVector(side,v);
+    about(B[l.first],j[0],h,Q.setFromUnitVectors(tmp.copy(l.up).normalize(),side.copy(n).sub(h).normalize()),tmp,long);
+    about(B[l.first+1],j[1],n,Q.setFromUnitVectors(tmp.copy(l.low).normalize(),side.copy(t).sub(n).normalize()),tmp,long);
+    if(mq)about(B[l.first+2],j[2],t,mq);about(B[l.first+last],j[last],foot,fq)}
+  function pose(a,K,S,T,i){const B=S.bones,W=6.2832,r=a.round,by=(name,f)=>{for(const b of B)if(b.name===name)f(b,b.on<0?null:B[b.on])},calm=1-Math.min(1,a.lift+a.speed*2),breath=Math.sin(T*2.2+i*1.7);
+    const look=Math.sin(T*.5+i*2.1)*Math.sin(T*.23+i)*.5*calm;let pitch=0,rise=0;
+    if(K.gait==='legs'){const m=a.move,s=Math.sin(r*W),sw=(K.sway||0)*m,nod=(K.nod||0)*m*(1+a.pace),hold=mix(K.hold,a.pace),far=mix(K.step,a.pace)*hold*m,lift=mix(K.lift,a.pace)*Math.max(m,a.lift*.7);
+      by('trunk',(b,p)=>bend(b,p,nod*Math.sin(r*W*2),-sw*s*.6,-(K.roll||0)*Math.max(m,a.lift*.6)*s,breath*.002+m*(K.roll?.012:.006)*Math.cos(r*W*2)-(K.nod&&!K.shore?.036*a.pace:0)));
+      by('chest',(b,p)=>bend(b,p,-nod*1.6*Math.sin(r*W*2),sw*s*1.3,0));
+      by('head',(b,p)=>bend(b,p,nod*.6*Math.sin(r*W*2)+Math.max(0,look)*.2,look-sw*s*.7,(K.roll||0)*m*s*.6));
+      by('tail',(b,p)=>bend(b,p,-.12*a.pace,sw*1.2*Math.sin(r*W-.9)+Math.sin(T*1.1+i)*.08*calm,0));by('mid',(b,p)=>bend(b,p,0,sw*1.8*Math.sin(r*W-1.9),0));
+      by('tip',(b,p)=>bend(b,p,-.15*a.pace,sw*2*Math.sin(r*W-2.7)+Math.sin(T*1.1+i-.8)*.12*calm,0));
+      by('ear',(b,p)=>bend(b,p,-.35*a.pace,0,b.side*(-.2*a.pace+.06*Math.max(0,Math.sin(T*3+i*5+b.side)-.8)*5*calm)));
+      by('wing',(b,p)=>bend(b,p,0,0,b.side*(.12*m+.35*a.pace*m+.1*m*Math.sin(r*W*2))));
+      for(const l of S.legs){const p=(r+l.at)%1,u=(p-hold)/(1-hold);l.down=p<hold;
+        if(l.down)leg(S,l,0,0,far*(.5-p/hold),K.stretch?0:K.toes*.45*m*ease(.72,1,p/hold),K.stretch);
+        else leg(S,l,0,lift*Math.sin(Math.PI*u),far*(-.5+ease(0,1,u)),K.toes*m*(.45*(1-ease(0,.3,u))+Math.sin(Math.PI*Math.min(1,u*1.35))*.6)-.12*K.toes*m*Math.sin(Math.PI*ease(.6,1,u)),K.stretch)}}
+    else{const up=a.jump>0,q=up?1-a.jump/a.long:0,air=up?Math.sin(Math.PI*q):0,crouch=up?1-ease(0,.12,q):Math.max(Math.sin(a.land*Math.PI)*.8,a.go>0?1-ease(0,.14,a.rest):0),big=up?a.up/K.high[1]:0,D=a.far||0;
+      rise=air*(up?a.up:0);pitch=up?-K.tip*big*Math.sin(q*W)*(q<.5?1:.7):0;const c=Math.cos(pitch),e=Math.sin(pitch);
+      by('trunk',(b,p)=>bend(b,p,-.05*crouch,0,0,breath*.003-.035*crouch));by('chest',(b,p)=>bend(b,p,.1*crouch-.12*air*big,0,0));
+      by('head',(b,p)=>bend(b,p,-.08*crouch-pitch*.5,look*.7,0));by('ear',(b,p)=>bend(b,p,-.75*air*big-.1*crouch,0,b.side*.12*Math.max(0,Math.sin(T*3+i*5+b.side)-.8)*5*calm));by('tail',(b,p)=>bend(b,p,-.3*air,0,0));
+      for(const l of S.legs){const k=big*(D?1:.4);
+        // where the foot would be if it still stood on the ground it jumped from, or already on the ground it comes down to, seen from the tipped body
+        const held=(w)=>{const y=l.end.y-rise,z=l.end.z+w;return[y*c+z*e-l.end.y,z*c-y*e-l.end.z]},[oy,oz]=held(-D*q),[ly,lz]=held(D*(1-q));let y=0,z=0,tip=0,x=0;l.down=!up;
+        if(up&&l.front){const g=ease(.02,.16,q),f=ease(.45,.78,q),o=ease(.8,1,q);y=oy*(1-g)+g*((1-f)*.07+f*.03)*k;z=oz*(1-g)+g*(-.05*(1-f)+.09*f)*k;tip=g*(1-f)*.9*k;y+=(ly-y)*o;z+=(lz-z)*o}
+        else if(up){const g=ease(.16,.34,q),f=ease(.5,.82,q),o=ease(.84,1,q);y=oy*(1-g)+g*((1-f)*-.02+f*.05)*k;z=oz*(1-g)+g*(-K.kick*(1-f)+.05*f)*k;x=l.side*(K.splay||0)*g*(1-f)*k;tip=(ease(.02,.2,q)*.6+g*.6)*(1-f)*Math.max(k,.5);y+=(ly-y)*o;z+=(lz-z)*o}
+        leg(S,l,x,y,z,tip,l.front?1:K.stretch)}}
+    return[pitch,rise]}
+
+  const P=V3(),G=V3(),A=new THREE.Euler(0,0,0,'YXZ'),AQ=new THREE.Quaternion(),count={};let T=0;
+  return{all,herds,KIND,LAND,RIG,
     off(){for(const k in herds)if(herds[k].o)herds[k].o.count=0;for(const a of all)a.k=null;fresh=true},
     step(dt,{house,weak}){T+=dt;const reg=regionAt(me.x,me.z),k=LAND[reg],many=still?0:weak?FEW:MANY;
       if(k&&!still)herd(k);
-      let left=0;
       all.forEach((a,i)=>{
         if(a.k&&(i>=many||Math.hypot(a.x-me.x,a.z-me.z)>SIGHT))a.k=null;
-        if(!a.k){if(i>=many||!k||house||!herds[k].o||(a.wait-=dt)>0)return;a.wait=fresh?0:rnd(.5,2);const p=place(k);if(!p){left++;return}
-          Object.assign(a,{k,x:p[0],z:p[1],hx:p[0],hz:p[1],rot:rnd(0,6.283),go:0,flee:0,jump:0,rest:0,next:rnd(0,3),move:0,round:Math.random(),size:fresh?1:0,lie:null,tip:null,big:rnd(.88,1.12),bump:0,side:0});a.want=a.rot}
+        if(!a.k){if(i>=many||!k||house||!herds[k].o||(a.wait-=dt)>0)return;a.wait=fresh?0:rnd(.5,2);const p=place(k);if(!p)return;
+          Object.assign(a,{k,x:p[0],z:p[1],hx:p[0],hz:p[1],rot:rnd(0,6.283),go:0,flee:0,jump:0,rest:0,far:0,up:0,long:1,land:0,next:rnd(0,3),move:0,lift:0,speed:0,pace:0,round:Math.random(),size:fresh?1:0,lie:null,tip:null,big:rnd(.88,1.12),bump:0,side:0});a.want=a.rot}
         a.size=Math.min(1,a.size+dt*2);think(a,KIND[a.k],dt)});
       if(k&&herds[k]&&herds[k].o)fresh=false;
-      for(const q in herds)n[q]=0;
-      all.forEach((a,i)=>{if(!a.k)return;const K=KIND[a.k],H=herds[a.k],j=n[a.k]++;let y=-.02-(K.sink||0),roll=0,pitch=0,yaw=a.rot,tall=1+Math.sin(T*2.2+i*1.7)*.012,wide=1;   // breathing
-        if(K.gait==='hop'&&a.jump>0){const t=1-a.jump/a.long,u=Math.sin(Math.PI*t);y+=u*K.high*(a.flee?1.2:1);pitch=-.35*Math.cos(Math.PI*t);tall=1+.12*u-(t<.12||t>.9?.1:0);wide=1/Math.sqrt(tall)}
-        if(K.gait==='waddle')roll=Math.sin(a.round*6.2832)*.13*a.move;
-        if(K.gait==='crawl')y+=Math.max(0,Math.sin(a.round*6.2832))*.02*a.move;
-        if(K.sway)yaw+=Math.sin(a.round*6.2832)*K.sway*a.move;
+      for(const q in herds)count[q]=0;
+      all.forEach((a,i)=>{if(!a.k)return;const K=KIND[a.k],H=herds[a.k],j=count[a.k]++,s=a.big*a.size;
         // it stands on the ground as it is drawn and tips with it, so nobody hovers on a slope; measured again only after a few steps
-        if(!a.lie||Math.hypot(a.lie[0]-a.x,a.lie[1]-a.z)>.07){const r=.3,h=ground(a.x,a.z);a.lie=[a.x,a.z,h,(ground(a.x+r,a.z)-ground(a.x-r,a.z))/(2*r),(ground(a.x,a.z+r)-ground(a.x,a.z-r))/(2*r)];a.tip=a.tip||a.lie.slice(2)}
-        {const c=Math.cos(a.rot),s=Math.sin(a.rot),k=LEAN[K.gait];for(let q=0;q<3;q++)a.tip[q]+=(a.lie[q+2]-a.tip[q])*.35;const[h,sx,sz]=a.tip,f=sx*s+sz*c,u=sx*c-sz*s;y+=h;pitch-=Math.atan(f)*k;roll+=Math.atan(u)*k;y-=Math.min(.08,Math.hypot(f,u)*(1-k)*.2)}
-        E.set(pitch,yaw,roll);const s=a.big*a.size;M.compose(V.set(a.x,y,a.z),Q.setFromEuler(E),S.set(s*wide,s*tall,s*wide));a.y=y;H.o.setMatrixAt(j,M);H.go.setXY(j,a.round%1,a.move)});
-      for(const q in herds){const H=herds[q];if(!H.o)continue;H.o.count=n[q];H.o.visible=n[q]>0;if(n[q]){H.o.instanceMatrix.needsUpdate=true;H.go.needsUpdate=true}}
+        if(!a.lie||Math.hypot(a.lie[0]-a.x,a.lie[1]-a.z)>.07){const r=.3;a.lie=[a.x,a.z,ground(a.x,a.z),(ground(a.x+r,a.z)-ground(a.x-r,a.z))/(2*r),(ground(a.x,a.z+r)-ground(a.x,a.z-r))/(2*r)];a.tip=a.tip||a.lie.slice(2)}
+        for(let q=0;q<3;q++)a.tip[q]+=(a.lie[q+2]-a.tip[q])*(q?.35:.6);
+        const[pitch,rise]=pose(a,K,H.S,T,i),c=Math.cos(a.rot),e=Math.sin(a.rot),l=LEAN[K.gait],[g,sx,sz]=a.tip,f=sx*e+sz*c,u=sx*c-sz*e;
+        A.set(pitch-Math.atan(f)*l,a.rot,Math.atan(u)*l);a.y=g+rise*s-Math.min(.08,Math.hypot(f,u)*(1-l)*.2);
+        M.compose(P.set(a.x,a.y,a.z),AQ.setFromEuler(A),G.set(s,s,s));H.o.setMatrixAt(j,M);
+        const D=H.tex.image.data,w=H.S.bones.length*12;H.S.bones.forEach((b,n)=>{const v=b.m.elements,o=j*w+n*12;for(let r=0;r<3;r++)for(let q=0;q<4;q++)D[o+r*4+q]=v[q*4+r]});
+        if(window.__feet)__feet(a,H.S,M)});
+      for(const q in herds){const H=herds[q];if(!H.o)continue;H.o.count=count[q];H.o.visible=count[q]>0;if(count[q]){H.o.instanceMatrix.needsUpdate=true;H.tex.needsUpdate=true}}
     }}}
