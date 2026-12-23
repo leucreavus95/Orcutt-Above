@@ -131,7 +131,7 @@ function oneMaze(world,makePack,DEF){
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
       for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
-      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL-.2,.3,THICK-.05,.7,2.2);   // the second sheet closes gaps in sharp corners
+      F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL+.34,.14,THICK-.14,1.03,2.2);   // the second sheet, just under the first, closes the gaps in sharp corners
       (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
     Z.raise(!!M.st.crack);

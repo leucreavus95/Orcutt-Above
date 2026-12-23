@@ -25,7 +25,7 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
   size:{drift:[4.7,4],warden:[5,5]},shapes:{pool:(x,z)=>{const q=[Math.abs(x)-DW-.1+1.2,Math.abs(z)-DH-.1+1.2];return Math.hypot(Math.max(q[0],0),Math.max(q[1],0))+Math.min(Math.max(q[0],q[1]),0)-1.2}},
   bare:['fire','under','nook'],even:[],bars:'calm',above:['drift','scale'],box:{drift:[4.5,4.5,3.5]},crackAt:4.05,crackSay:'Squeeze in behind the bubbles',
   map:[29,1],tall:88,tablets:[['in',1.6,1.6],['guard',6.1,1.5],['flood',5.6,1.5]],noteName:'Notes',
-  gold:[['gold1','store',1.4,2.4],['gold2','rope',1.2,1.6],['gold3','gate',6,1.3]],
+  gold:[['gold1','store',2,2.6],['gold2','rope',1.2,1.6],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=-Math.PI/2;if(k==='store')o.z-=1;if(k==='rope')o.yaw=-Math.PI/2;if(k==='clap')o.yaw=-Math.PI/2},
   setup(K){const{A,Z,THREE,G,X0,tile,mid,seg,list,geo,bank,mat,say,me,floorAt,act,touch}=K,DRIFT=()=>A.data().story.mazes.t6.drift;
     const tide=()=>Z.M.st.tide,still=()=>Math.abs((Z.lv==null?tide():Z.lv)-tide())<.12;
