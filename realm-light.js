@@ -4,6 +4,7 @@
      of each kind are made once, beside the page, and used further
      away. The points are shared, so a copy is only a short list.
    - thinStill: the same for camp walls and gates, one copy.
+   - keepPlaces: what has not moved is not worked out again.
    - napFar: what stands behind the haze is not worked out.
    - restPictures: pictures of places left behind leave the graphics
      card, and come back on their own when they are seen again.
@@ -50,12 +51,36 @@ const at=new THREE.Vector3();
 export function stepFoes(eye){for(let i=foes.length;i--;){const{m,K,from}=foes[i];let top=m;while(top.parent)top=top.parent;if(!top.isScene){foes.splice(i,1);continue}
     const d=at.setFromMatrixPosition(m.matrixWorld).distanceTo(eye),want=K[from?+(d>from):d>AWAY?2:d>MID?1:0]||K[0];if(m.geometry!==want)m.geometry=want}}
 
+/* ---------- what has not moved keeps its place ----------
+   Three.js works out the place of every single thing for every picture: 4,000 to 9,000 of them around the student, of which one in fifteen has
+   moved. Now each thing remembers where it stood, how it was turned and how large it was, and only what differs is worked out again, with
+   all that hangs on it. The numbers are the same as before. Things with matrixAutoUpdate off are left as they were.
+   Two in three of them are hidden: rooms behind their doors, camp crews. When the whole world is gone through (its scene), those are looked at only
+   every eighth time, each in its own turn, and at once when they show. So the matrixWorld of a hidden thing can be a few pictures old:
+   ask with getWorldPosition or localToWorld, which work it out anew. */
+const T3=THREE.Object3D.prototype;let pass=0,turns=0;   // pass: not 0 while a whole scene is gone through
+function settle(force){const L=this.children;
+  if(this.matrixAutoUpdate){const p=this.position,q=this.quaternion,s=this.scale,e=this.matrix.elements,w=this.stood;
+    if(!w||p.x!==e[12]||p.y!==e[13]||p.z!==e[14]||q._x!==w[0]||q._y!==w[1]||q._z!==w[2]||q._w!==w[3]||s.x!==w[4]||s.y!==w[5]||s.z!==w[6]){
+      this.updateMatrix();   // asks for the place in the world, too
+      if(w){w[0]=q._x;w[1]=q._y;w[2]=q._z;w[3]=q._w;w[4]=s.x;w[5]=s.y;w[6]=s.z}else this.stood=[q._x,q._y,q._z,q._w,s.x,s.y,s.z]}}
+  if(this.matrixWorldNeedsUpdate||force){if(this.matrixWorldAutoUpdate===true){if(this.parent===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix)}this.matrixWorldNeedsUpdate=false;force=true}
+  const now=pass;
+  for(let i=0,n=L.length;i<n;i++){const c=L[i];if(!now||c.visible){c.updateMatrixWorld(force);continue}
+    if(c.stood&&(c.id+now)&7){if(force)c.matrixWorldNeedsUpdate=true;continue}   // later, with all that hangs on it
+    pass=0;c.updateMatrixWorld(force);pass=now}}
+function settleAll(force){pass=++turns;try{settle.call(this,force)}finally{pass=0}}
+// what is put somewhere is worked out at least once: its new place may have moved while it was away
+const put=T3.add;function added(...L){for(const o of L)if(o&&o.isObject3D)o.matrixWorldNeedsUpdate=true;return put.apply(this,L)}
+// once, for the page that shows the world
+export function keepPlaces(scene){T3.updateMatrixWorld=settle;T3.add=added;scene.updateMatrixWorld=settleAll}
+
 /* ---------- whoever is behind the haze holds still ----------
    Working out where every bone and board stands costs time, also for what nobody can see. Far things keep the places they have. */
-const place=THREE.Object3D.prototype.updateMatrixWorld;function calm(force){if(!this.userData.nap||force)place.call(this,force)}
+function calm(force){if(!this.userData.nap||force)T3.updateMatrixWorld.call(this,force)}
 export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGroup||!g.children.length||!g.position.x&&!g.position.z)continue;
-    const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===place)g.updateMatrixWorld=calm;
-    if(nap&&!g.userData.nap)place.call(g);g.userData.nap=nap}}
+    const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===T3.updateMatrixWorld)g.updateMatrixWorld=calm;
+    if(nap&&!g.userData.nap)T3.updateMatrixWorld.call(g);g.userData.nap=nap}}
 
 /* ---------- pictures unpacked only while they are needed ----------
    A picture of 1024 points takes 4 MB unpacked and about 100 KB as the file it came in. The page used to keep every picture unpacked for as
