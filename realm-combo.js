@@ -1,5 +1,6 @@
-/* Combo points (Albert, Dec 22, 2026): a right answer fills the team's 5 points, and the points pay for moves,
-   1 for the first skill, 2 for the second and 3 for the third. So one question is worth several moves.
+/* Combo points (Albert, Dec 22, 2026): a right answer fills the team's 5 points, and every move costs 1,
+   whichever skill it is (11:18 PM: "All skills cost 1 combo point. But the cooldowns apply for higher skills as normal"; it was 1, 2 and 3 before).
+   So one question is worth five moves.
    - The whole team shares the points (B.combo). There are never more than RL_CB.max, and a battle starts with none.
    - A question comes when the points can't pay for the chosen move. Right: the points are full and the move is paid from them.
      Wrong or too late: the move still happens, but weak, and the points are gone, so the next move asks again.
@@ -7,7 +8,7 @@
      loses to a right answer it loses to that skill too. So more moves for each question don't make a perfect student any weaker or stronger.
    Not used in group fights and live matches (every student answers a question in each round there), in the first practice fight,
    on auto, and when the teacher has turned questions off. */
-const RL_CB={max:5,cost:[1,2,3],weak:.5};   // weak: a move after a wrong answer (RL_QA.weak elsewhere). Lower, because fewer moves come after a wrong answer now
+const RL_CB={max:5,cost:[1,1,1],weak:.5};   // weak: a move after a wrong answer (RL_QA.weak elsewhere). Lower, because fewer moves come after a wrong answer now
 const rlCbCost=i=>RL_CB.cost[i]||1;
 const rlCbAsks=(B,i)=>(B.combo||0)<rlCbCost(i);
 // pays for move i. ok: true right, false wrong, null too late, undefined when no question was needed. Returns how strong the move is
@@ -24,7 +25,7 @@ const rlbCombo=()=>{const b=rlUI().b;return!!b&&rlCfg().mathSkills&&!b.co&&!b.pv
 const rlCbPips=(n,of)=>`<i class="rl-pips" aria-hidden="true">${Array.from({length:of},(_,k)=>`<i${k<n?' class="on"':''}></i>`).join('')}</i>`;
 const rlCbBar=B=>{const n=B.combo||0;return`<span class="rlb-combo" role="img" aria-label="${n} of ${RL_CB.max} combo points">${rlCbPips(n,RL_CB.max)}<em>${n} of ${RL_CB.max} points</em></span>`};
 // under a skill's name: what it costs, and whether it asks a question first
-const rlCbSt=(B,i)=>`<span class="cost" aria-label="${rlCbCost(i)} point${i?'s':''}">${rlCbPips(rlCbCost(i),rlCbCost(i))}</span>${rlCbAsks(B,i)?' ⚡ Question':''}`;
+const rlCbSt=(B,i)=>`<span class="cost" aria-label="${rlCbCost(i)} point${rlCbCost(i)>1?'s':''}">${rlCbPips(rlCbCost(i),rlCbCost(i))}</span>${rlCbAsks(B,i)?' ⚡ Question':''}`;
 const rlCbNote=i=>`<b class="good">Right:</b> ${RL_CB.max} points for your team, this move uses ${rlCbCost(i)} · <b class="bad">Wrong or late:</b> ${Math.round(RL_CB.weak*100)}% power${i?', no effects':''}, no points`;
 const rlCbSaid=(B,i,ok,late)=>ok?`Right! ${RL_CB.max} points. ${B.combo} left after this move`:`${late?'Out of time':'Wrong'}: ${Math.round(RL_CB.weak*100)}% power, no points`;
 if(typeof document!=='undefined'){const st=document.createElement('style');st.textContent=`
