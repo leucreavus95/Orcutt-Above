@@ -9,8 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612232028';
-import {fitPictures} from './realm-light.js?v=202612232028';
+import * as props from './realm-props3d.js?v=202612232031';
+import {fitPictures,freshBones} from './realm-light.js?v=202612232031';
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
@@ -173,7 +173,7 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx}){enter(scene);aim(bo
   // light: the sun of the place, its sky, and a soft light from the viewer's side, so that backs are not dark
   sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();if(!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
   rim.position.set(-14,14,30);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  const small=arena.level>2;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small;if(small&&nth++%3===0)R.shadowMap.needsUpdate=true;
+  const small=arena.level>2;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small;if(small){if(nth++%3===0)R.shadowMap.needsUpdate=true;else freshBones(R)}
   if(arena.level||navigator.deviceMemory<=4)fitPictures(scene,cam,R,now);   // smaller pictures for the fighters on a slow computer, where nobody can tell
   R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);R.setScissorTest(true);R.setClearColor(0,0)}
 export const rested=el=>{if(el.parentNode)el.remove()};
