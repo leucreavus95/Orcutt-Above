@@ -11,7 +11,7 @@
    Nice house stamps are stamps/{isle}_{sid}: {isle, classId, owner, sid, to, wk, t}: whose houses a student stamped this week.
    ================================================================ */
 const RLHM={open:false,list:[],on:'',st:'',un:null,busy:false,mod:null,load:null,wrap:null,f:null,news:'',told:'',st2:'',stamps:[],un2:null};
-const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612230121'),import('./realm-island.js?v=202612230121')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
+const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612230133'),import('./realm-island.js?v=202612230133')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
 // school breaks are kept as one flat list, from, to, from, to... The last "to" is 0 while the break is on
 const rlHmBreaks=()=>{const b=rlCfg().breaks||[],L=[];for(let i=0;i<b.length;i+=2)L.push([b[i],b[i+1]||null]);return L};
 const rlHmBreakOn=()=>{const b=rlHmBreaks();return!!b.length&&b.at(-1)[1]===null};
@@ -89,15 +89,15 @@ async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
   rlHmStart(s);try{await rlHmMods()}catch(e){toast('The ferry can’t sail right now. Check your connection and try again.');return}
   if(RLHM.st==='off'){RLHM.on='';toast('The ferry can’t sail right now. Try again later.');return}
   if(RLHM.open||ui.mode!=='student'||ui.sTab!=='realm')return;Object.assign(rlUI(),{v:'world',modal:null,node:null});RLHM.open=true;await rlHmCheck();render()}
-function rlHmLeave(){if(!RLHM.open)return;RLHM.open=false;if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;render()}
+function rlHmLeave(){if(!RLHM.open)return;RLHM.open=false;const c=RlComic.get('island');if(c)c.drop();if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;render()}
 function rlHmMount(){if(RLHM.wrap)return;const sid=ui.sId;
   window.__rlHome={data:rlHmData,step:(kind,arg)=>rlHmStep(sid,kind,arg),stamp:plot=>rlHmStamp(sid,plot),leave:rlHmLeave,
     ready:()=>new Promise(ok=>{const t0=Date.now(),t=setInterval(()=>{if(RLHM.st==='on'||RLHM.st==='off'||Date.now()-t0>12000){clearInterval(t);ok(RLHM.st==='on')}},60)})};
-  const w=RLHM.wrap=document.createElement('div');w.className='rl-home';const f=RLHM.f=document.createElement('iframe');f.src='island3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The housing island in 3D';f.onload=()=>{try{f.focus()}catch(e){}};w.append(f);document.body.appendChild(w)}
+  const w=RLHM.wrap=document.createElement('div');w.className='rl-home';const f=RLHM.f=document.createElement('iframe');const c=RlComic.open('island',{label:'The housing island',min:1500});c.set(.1);f.src='island3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The housing island in 3D';f.onload=()=>{try{f.focus()}catch(e){}};w.append(f);document.body.appendChild(w)}
 // on the island, the Realm's own world is put away, so a small computer never draws both
 const _sRealmH=sRealm;sRealm=function(s){return RLHM.open&&!rlPaused()&&RLS.cache[s.id]?'<div class="loading" id="rl-home">You are on the housing island.</div>':_sRealmH(s)};
 const _rl3dSyncH=rl3dSync;rl3dSync=function(){if(RLHM.open){if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused()&&rlHmMay()){if(RL3.stop)RL3.stop();rlHmStart(S(ui.sId));rlHmMount();return}
-    RLHM.open=false;if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused())return void setTimeout(render,0)}
+    RLHM.open=false;const c=RlComic.get('island');if(c)c.drop();if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused())return void setTimeout(render,0)}
   _rl3dSyncH()};
 /* the furniture whose materials a student is after, counted at the edge of the screen in the Realm world. It takes the place of a gear piece */
 const _rlTrackH=rlTrackHTML;rlTrackHTML=function(p){const k=p.home&&p.home.want;if(!k||p.pin||!rlHmMay())return _rlTrackH(p);if(!RLHM.mod){rlHmMods().then(()=>rlHudSync()).catch(()=>{});return''}const F=RLHM.mod.P.FURN[k];if(!F)return _rlTrackH(p);const ok=RLHM.mod.P.canBuild(p,p.home,k);

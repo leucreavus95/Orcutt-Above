@@ -99,15 +99,18 @@ function rlbBuild(es){const b=rlUI().b,B=b.B,box=document.getElementById('rlb-un
   // a new wave only brings new enemies: the team stays as it stands
   if(es!=null){[...box.children].forEach(el=>{if(el.classList.contains(es?'e':'a'))el.remove()});box.insertAdjacentHTML('beforeend',B.side[es].map(html).join(''))}
   else box.innerHTML=B.all().map(html).join('');
-  rlbHold(box);vfxInit(rlStageKind(b.ctx));rlbSync();if(!rlbTagRaf)rlbTags()}
+  rlbHold(box,enter&&es==null);vfxInit(rlStageKind(b.ctx));rlbSync();if(!rlbTagRaf)rlbTags()}
 // Fighters wait off the field until every picture and 3D model is there, then they all run in together.
 // rlbReady: a promise for that moment. The first turn waits for it (rlbStep in realm-ui.js), and so does every new wave.
-let rlbReady=Promise.resolve();
-function rlbHold(box){const late=()=>typeof rlArtWaiting==='function'&&[...box.querySelectorAll('.rl-artcv')].some(rlArtWaiting);if(!late())return;
+let rlbReady=Promise.resolve();const rlbMet=new Set();   // everybody who has been in a battle since the page was opened: their models are at hand
+function rlbHold(box,first){const late=()=>typeof rlArtWaiting==='function'&&[...box.querySelectorAll('.rl-artcv')].some(rlArtWaiting);if(!late())return;
   const E=[...box.children].filter(el=>el.classList.contains('enter')||[...el.querySelectorAll('.rl-artcv')].some(rlArtWaiting));E.forEach(el=>el.classList.add('wait'));
-  const t0=performance.now();rlbReady=new Promise(done=>{const look=()=>{if(box.isConnected&&late()){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';return setTimeout(look,40)}
+  // the comic loading screen (comic.js) covers the start of a battle with somebody whose model has to be fetched, or any other long wait
+  const t0=performance.now(),b=rlUI().b,who=[...box.querySelectorAll('.rl-artcv')].map(cv=>cv.parentNode.dataset.id+cv.parentNode.dataset.s),known=who.every(k=>rlbMet.has(k));who.forEach(k=>rlbMet.add(k));
+  const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0,min:1300}):null;rlbReady=new Promise(done=>{const look=()=>{if(box.isConnected&&late()){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
+      if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT))}return setTimeout(look,40)}
     const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&h.textContent==='Getting the fighters ready…')h.textContent='…';
-    E.forEach(el=>el.classList.remove('wait'));done()};look()})}
+    (comic?comic.done():Promise.resolve()).then(()=>{E.forEach(el=>el.classList.remove('wait'));done()})};look()})}
 function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
   for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;
     const pend=!!(b.rezPend&&b.rezPend.has(u.uid));el.classList.toggle('dead',!u.alive||pend);el.classList.toggle('turn',b.actor===u.uid&&u.alive);el.classList.toggle('stunned',rlHas(u,'stun'));el.classList.toggle('veiled',u.alive&&rlHas(u,'veil'));el.classList.toggle('iced',u.alive&&rlHas(u,'freeze'));
