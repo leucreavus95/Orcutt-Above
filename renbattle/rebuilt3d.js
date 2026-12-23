@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa and Garrow: one player for all nine. Same controls as makeRen in ren3d.js.
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa and Garrow: one player for all nine. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
