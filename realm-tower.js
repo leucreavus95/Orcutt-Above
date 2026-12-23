@@ -225,6 +225,8 @@ const _rlFinishTw=rlFinish;
 rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx,won,team);
   const f=ctx.floor,F=TW_FLOOR[f],T=rlTw(p),first=f>T.best;let res;
   // a floor pays once (Albert, Dec 22: "i dont want the floors farmable"). Beaten again it only counts for quests
+  // a lost try at a new floor pays what any lost fight does, and all floors count as one place for that, so losing on purpose doesn't pay (RL_LOSS)
+  if(!won&&first)return _rlFinishTw(p,{...ctx,node:undefined,side:'tower'},won,team);
   if(!won||!first){res={won,items:[],xp:{},ups:{}};if(!won)return res;
     rlQ(p,'winAny',{});for(const k of ctx.kills||[]){p.kills[k]=(p.kills[k]||0)+1;rlQ(p,'kill',{el:k});rlQ(p,'killAny',{})}}
   else{T.best=f;
