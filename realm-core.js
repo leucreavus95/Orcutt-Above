@@ -154,9 +154,8 @@ const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gi
 
 /* ---------- summoning ---------- */
 function rlFeatured(){const top=Math.max(...RL_HEROES.map(h=>h.r)),f=RL_HEROES.filter(h=>h.r===top);return f[rlWeek()%f.length].id}
-// rates: chances of its own, for a summon that isn't paid with gems
-function rlSummon(p,n,rates){
-  const c=rlCfg(),out=[],R=rates||c.rates,tot=(+R[3]||0)+(+R[4]||0)+(+R[5]||0)||100,feat=rlFeatured();
+function rlSummon(p,n){
+  const c=rlCfg(),out=[],R=c.rates,tot=(+R[3]||0)+(+R[4]||0)+(+R[5]||0)||100,feat=rlFeatured();
   for(let i=0;i<n;i++){
     p.pity++;p.pulls++;
     let x=Math.random()*tot,r=x<(+R[5]||0)?5:x<(+R[5]||0)+(+R[4]||0)?4:3;
