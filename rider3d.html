@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Recess Rider</title>
+<style>
+@font-face{font-family:Anton;src:url(art/rumble/anton.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#57b0ee;color:#fff;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;z-index:1}.live .hud{opacity:1}
+.big{font:400 38px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-shadow:0 2px 0 rgba(16,24,52,.6),0 0 12px rgba(16,24,52,.5);font-variant-numeric:tabular-nums}
+.sub{font:400 18px/1 Anton,Impact,sans-serif;text-shadow:0 1px 0 rgba(16,24,52,.7),0 0 8px rgba(16,24,52,.6)}
+#clock{left:14px;top:12px}#clock.low{color:#ff6b7a}#hats{left:14px;top:58px;display:flex;gap:5px}#hats i{width:27px;height:24px;filter:drop-shadow(0 2px 0 rgba(16,24,52,.5))}#hats svg{width:100%;height:100%;fill:#ffc400}#hats .off svg{fill:rgba(16,24,52,.5)}
+#mid{left:50%;top:12px;transform:translateX(-50%);text-align:center;white-space:nowrap}#far{margin-top:6px}
+#combo{left:50%;top:80px;transform:translateX(-50%);background:#ff4d7a;border-radius:9px;padding:5px 12px;font:400 20px/1 Anton,Impact,sans-serif}
+#fuel{left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,44vw);text-align:center}#fuel div{height:14px;border-radius:7px;background:rgba(16,24,52,.55);padding:3px}#fuel i{display:block;height:100%;width:0;border-radius:4px;background:#36d8ff}#fuel.on i{background:#fff}#fuel span{display:block;margin-bottom:5px;font-size:15px}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:0;z-index:1}.live #tools{opacity:1}
+#tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(16,24,52,.5);color:#fff;padding:9px;cursor:pointer}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
+#banner{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;padding:0 16px;z-index:1}body.hinted #banner{top:34%}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(28px,5.4vw,50px)/1.1 Anton,Impact,sans-serif;text-shadow:0 3px 0 rgba(16,24,52,.6),0 0 22px rgba(16,24,52,.5)}#banner span{font-size:clamp(15px,2.2vw,20px);text-shadow:0 1px 4px rgba(16,24,52,.95),0 0 10px rgba(16,24,52,.6)}
+#hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:max-content;max-width:min(92vw,34em);background:#fff;color:#1b2440;border-radius:12px;padding:11px 18px;text-align:center;font-size:clamp(15px,2vw,19px);text-wrap:balance;pointer-events:none;z-index:1}
+.pad{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:rgba(16,24,52,.42);display:none;place-items:center;pointer-events:none;z-index:1}.pad svg{width:36px;height:36px;fill:#fff}.pad.on{background:rgba(255,196,0,.85)}.touch.live .pad{display:grid}#back{left:14px}#front{left:98px}#stop{right:110px}#gas{right:14px;width:86px;height:86px}#boost{right:20px;bottom:calc(114px + env(safe-area-inset-bottom));width:68px;height:68px}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 30px rgba(255,50,70,.75)}#hurt.on{animation:hurt .5s}@keyframes hurt{0%{opacity:1}to{opacity:0}}
+.over{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(16,24,52,.7);text-align:center;overflow:auto;z-index:2}
+.over h1,.over h2{margin:0;font:400 clamp(34px,7.4vw,66px)/1.05 Anton,Impact,sans-serif}.over h2{font-size:clamp(24px,4.6vw,38px)}.over p{margin:0;max-width:38em;text-wrap:balance}
+.how{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:15px}.how kbd{background:#fff;color:#1b2440;border-radius:6px;padding:1px 8px;font:700 13px/1.6 system-ui,sans-serif;margin-right:4px}.how.t{display:none}.touch .how.k{display:none}.touch .how.t{display:flex}
+.btn{border:0;border-radius:12px;background:#ffc400;color:#1b2440;font:400 22px/1 Anton,Impact,sans-serif;padding:14px 34px;cursor:pointer}.btn:disabled{opacity:.6;cursor:default}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
+#start{justify-content:space-between;background:linear-gradient(rgba(16,24,52,.72),rgba(16,24,52,0) 30%,rgba(16,24,52,0) 50%,rgba(16,24,52,.88) 78%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+@media (max-width:560px){.big{font-size:29px}#hats{top:48px}#hats i{width:23px;height:20px}#combo{top:70px}#fuel{bottom:calc(196px + env(safe-area-inset-bottom))}#hint{top:92px}}
+.touch #fuel{width:min(220px,30vw)}
+@media (max-height:430px){#banner,body.hinted #banner{top:31%}#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#hint{top:56px;font-size:14px;padding:8px 14px}.pad{width:64px;height:64px}#front{left:86px}#gas{width:74px;height:74px}#stop{right:98px}#boost{bottom:calc(100px + env(safe-area-inset-bottom));width:58px;height:58px}}
+</style></head>
+<body>
+<div id="view"></div><div id="hurt"></div>
+<div class="hud big" id="clock"></div><div class="hud" id="hats" role="img"></div>
+<div class="hud" id="mid"><div class="big" id="points">0</div><div class="sub" id="far"></div></div><div class="hud" id="combo" hidden></div>
+<div class="hud" id="fuel"><span class="sub">Turbo</span><div><i id="fuelbar"></i></div></div>
+<div id="tools"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="banner" aria-live="polite"></div><div id="hint" hidden></div>
+<div class="pad" id="back"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.5 5.2l2.8 1A5 5 0 1 0 12 7v3L6.500 5.500 12 1z"/></svg></div><div class="pad" id="front"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.500 5.200l-2.800 1A5 5 0 1 1 12 7v3l5.500-4.500L12 1z"/></svg></div>
+<div class="pad" id="stop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></div><div class="pad" id="gas"><svg viewBox="0 0 24 24"><path d="m7 3 13 9-13 9z"/></svg></div><div class="pad" id="boost"><svg viewBox="0 0 24 24"><path d="M13 1 4 14h6l-1 9 9-13h-6z"/></svg></div>
+<div class="over" id="paused" hidden><h2>Paused</h2><button class="btn" id="resume">Keep riding</button></div>
+<div class="over" id="end" hidden><h2 id="endwhy"></h2><h1 id="endscore"></h1><p id="endinfo"></p><button class="btn" id="again" hidden>Ride again</button></div>
+<div class="over" id="start"><h1>Recess Rider</h1><div class="foot"><p>Ride, flip and land it. Reach the next arch before the clock runs out. You have three helmets.</p>
+<div class="how k"><span><kbd>W</kbd>or<kbd style="margin-left:4px">↑</kbd>ride</span><span><kbd>S</kbd>or<kbd style="margin-left:4px">↓</kbd>brake</span><span><kbd>A</kbd><kbd>D</kbd>or<kbd style="margin-left:4px">←</kbd><kbd>→</kbd>lean and flip</span><span><kbd>Space</kbd>turbo</span></div>
+<div class="how t"><span>Left thumb: lean and flip</span><span>Right thumb: ride, brake, turbo</span></div>
+<button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
+<script type="module" src="./rider3d.js?v=202612231011"></script>
+</body></html>

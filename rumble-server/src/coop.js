@@ -28,6 +28,10 @@
        Verdict hits them harder. Those who pick at the same moment (GRACE), or whose champion can't use that skill now (o), are not.
        The Eraser Wraith works like Frostfang too, with a page for each student. He wipes out what their champions know, and only a
        classmate's right answer writes that back. Every page counts that for its own student; w tells the others how many skills are missing.
+       The Blank has three story pages (tale) that belong to everybody, and each page stops one of his tricks. A student picks the page to write in (b)
+       and writes one line on each, with one right answer or two wrong ones; a page is full when it has a line from everyone. All three full: he
+       reads. If they are not after COLD rounds, the Last Page comes, but what is written stays. p.L: a student's lines, 0 to 1 for each page;
+       p.hp: how much of their own part is missing.
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
@@ -37,7 +41,8 @@ const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math
 
 const KINDS = { g8: { boss: BOSS, all: BOSS_ALL }, e8: { boss: .31, all: .1, shell: 4, open: 2 }, t8: { boss: .17, all: .04, up: 2, under: 3, open: 2, armor: .4 },
   s8: { boss: .13, all: .035, cold: 3, open: 2, more: 2 }, l8: { boss: .13, all: .035, cold: 3, open: 2, more: 2, law: 1 },
-  d8: { boss: .13, all: .035, cold: 3, open: 2, more: 2, names: 1 } };   // by the boss's place on the map
+  d8: { boss: .13, all: .035, cold: 3, open: 2, more: 2, names: 1 },
+  a8: { boss: .17, all: .045, cold: 4, open: 2, more: 2, tale: 3 } };   // by the boss's place on the map
 
 export class Coop {
   // say(id, message) to one student; name(id) of whoever is here, or undefined; where(id): {p: place, x, z, f: in another battle}
@@ -57,17 +62,20 @@ export class Coop {
     else if (x.s === 'q' && x.r === F.r && F.open && !p.a) {   // has a skill, reads the question now: the others see the clock
       const o = { s: 'q', id };
       if (F.K.law && !p.q && [0, 1, 2].includes(x.i)) { const t = F.call, now = Date.now(); o.i = x.i; if (!t) F.call = { i: x.i, now }; else if (t.i !== x.i && now - t.now > GRACE && x.o !== 1) o.g = p.g = 1; }
+      if (F.K.tale && !F.last && p.hp > 0) o.b = this.page(F, p, x.b);
       p.q = true; this.all(F, o);
     }
     else if (x.s === 'a' && x.r === F.r && F.open && !p.a) {
       const ok = x.ok === 1 ? 1 : x.ok === 0 ? 0 : null;
-      p.a = { ok, u: Math.floor(num(x.u, 0, 3)), i: Math.floor(num(x.i, -1, 2)), f: ok == null ? 0 : num(x.f, 0, HIT[ok]) };
+      p.a = { ok, u: Math.floor(num(x.u, 0, 3)), i: Math.floor(num(x.i, -1, 2)), b: x.b, f: ok == null ? 0 : num(x.f, 0, HIT[ok]) };
       this.all(F, ok != null ? { s: 'did', id } : { s: 'did', id, no: 1 });
       if (F.P.every(q => q.out || q.a)) this.close(F);
     } else if (x.s === 'down') { this.drop(F, p, 'down'); }
   }
   // they meet in the world first. The page knows where the den is; here it only counts that they stand together
   met(F) { if (!this.where) return true; const [a, ...L] = F.P.map(p => this.where(p.id)); return [a, ...L].every(q => q && q.p === 'w' && !q.f && Math.hypot(q.x - a.x, q.z - a.z) <= NEAR); }
+  // the page a student writes in: the one they picked, if their line is still missing there, or else the first one where it is
+  page(F, p, b) { return Number.isInteger(b) && p.L[b] < 1 ? b : Math.max(0, p.L.findIndex(v => v < 1)); }
   team(t) { try { return Array.isArray(t) && t.length && t.length <= 4 && JSON.stringify(t).length <= MAX_TEAM ? t : null; } catch (e) { return null; } }
   member(id, t) { return { id, n: this.name(id), t, hp: 1, st: 0, miss: 0, ok: 0, tot: 0, a: null, out: false, quiet: false, gone: false, rdy: false }; }
   // the first invitation opens the group; anyone in it can invite more until it is full
@@ -105,6 +113,7 @@ export class Coop {
       const { ok = null, u = 0, i = -1, f = 0 } = p.a || {}, h = { id: p.id, ok, u, i, d: 0, x: 0, ...p.g ? { g: 1 } : {} }, more = n === 1 && (F.K.shell || final && F.two) && ok === 1;
       p.tot++; if (ok) p.ok++; if (ok == null) p.miss++; else p.miss = 0;
       if (final) { h.to = 'boss'; h.d = Math.min(F.boss, f * F.K.boss * (1 + STORE * p.st) * TEAM / n * hard + (more ? F.K.all * hard : 0)); F.boss = r4(F.boss - h.d); }
+      else if (was.has(p) && F.K.tale) { const b = h.b = this.page(F, p, p.a && p.a.b); h.to = 'root'; h.l = p.L[b] = Math.min(1, p.L[b] + (ok == null ? 0 : ok ? 1 : .5)); p.hp = r4(1 - p.L.reduce((a, v) => a + v, 0) / p.L.length); }
       else if (was.has(p)) { h.to = 'root'; h.d = Math.min(p.hp, F.two ? ok == null ? 0 : HIT[ok] : f + (more ? ALL : 0)); p.hp = r4(p.hp - h.d); if (every) { h.x = Math.min(p.hp, ALL); p.hp = r4(p.hp - h.x); } }
       else if (ok) p.st = Math.min(3, p.st + 1);
       h.hp = p.hp; h.st = p.st; H.push(h);
@@ -141,11 +150,12 @@ export class Coop {
     if (F.ph === 'cold' && !left.length) { F.more = F.K.more; this.tide(F, o, 'open'); }
     else if (F.ph === 'open' && right && F.more > 0) { F.more--; o.keep = 1; o.ph = F.ph; o.n = F.n; }
     else if (--F.n > 0) { o.ph = F.ph; o.n = F.n; }
-    else { if (F.ph === 'cold') o.fall = 1; this.tide(F, o, 'cold'); }
+    else { const fall = F.ph === 'cold'; if (fall) o.fall = 1; this.tide(F, o, 'cold', fall && F.K.tale); }
   }
-  tide(F, o, ph) {
+  // keep: what the students have done so far stays
+  tide(F, o, ph, keep) {
     o.was = F.ph; o.ph = F.ph = ph; o.n = F.n = F.K[ph]; F.last = ph !== 'under' && ph !== 'cold';
-    if (ph !== 'open') for (const p of F.P) if (!p.out) { p.hp = 1; p.st = 0; }
+    if (ph !== 'open' && !keep) for (const p of F.P) if (!p.out) { p.hp = 1; p.st = 0; if (F.K.tale) p.L = Array(F.K.tale).fill(0); }
   }
   finish(F, o) { if (F.end) { o.end = F.end; o.P = F.P.map(p => [p.id, p.ok, p.tot, p.out ? 1 : 0, p.n]); } }
   over(F) { clearTimeout(F.timer); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); }

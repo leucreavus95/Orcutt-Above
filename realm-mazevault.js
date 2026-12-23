@@ -32,7 +32,7 @@ export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},
   shapes:{hall:(x,z)=>{const a=Math.abs(x)-10+1.4,b=Math.abs(z-.6)-6.3+1.4;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-1.4},glass:(x,z)=>{const a=Math.abs(x+4.9)-9.1+.8,b=Math.abs(z)-5.75+.8;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-.8}},
   bare:['fire','under','nook','shade','twin','green'],even:[],bars:'sun',above:['shade','twin'],box:{shade:[5,5,3.2],twin:[7,2.1,2.9]},crackSay:'Reach into the light',
   map:[8,-1],tall:92,tablets:[['in',1.6,1.6],['guard',6.1,1.5],['red',5.7,1.6]],noteName:'Notes',
-  gold:[['gold1','store',6.2,2.2],['gold2','blue',1.2,2],['gold3','gate',6,1.3]],
+  gold:[['gold1','store',5.25,2.8],['gold2','blue',1.2,2],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=Math.PI/2;if(k==='store')o.z+=1;if(k==='blue')o.yaw=0;if(k==='cut')o.yaw=-Math.PI/2},
   setup(K){const{A,Z,THREE,G,X0,tile,mid,seg,list,geo,bank,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D();
     const mix=()=>Z.M.st.open?7:Z.M.st.lamp,shines=c=>Z.M.st.open||Z.M.st.lamp===c;
@@ -126,7 +126,7 @@ export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},
         if(k!=='twin'){if(twin.on)twin.on=false;Z.twinG.visible=false;Z.last=null;return}
         const[x,z]=mine(),out=Math.abs(x)>CELL*2.5+.15||Math.abs(z)>CELL*3.5+.1;Z.begin.visible=!twin.on&&!s.sun;Z.begin.material.color.set(Math.sin(now*.005)>0?'#9fe0ff':'#e8f8ff');
         if(out&&twin.on){twin.on=false;Z.last=null;if(!s.sun)say('Your twin fades. Step on the ring of light to call it back.',3000)}
-        else if(!twin.on&&!out&&(near(x,z,BEGIN)||s.sun)){twin.on=true;const[a,b]=s.sun?[x,z]:spot(BEGIN);twin.x=a;twin.z=b;Z.last=[x,z];if(!s.sun&&!s.met){s.met=1;say('Somebody made of glass steps up to the pane, and moves when you move.',4000)}}
+        else if(!twin.on&&!out&&(near(x,z,BEGIN)&&z<=EDGE[1]||s.sun)){twin.on=true;twin.x=x;twin.z=z;Z.last=[x,z];if(!s.sun&&!s.met){s.met=1;say('Somebody made of glass steps up to the pane, and moves when you move.',4000)}}
         if(twin.on&&Z.last){const dx=x-Z.last[0],dz=z-Z.last[1];if(s.sun){twin.x=x;twin.z=z}else if(!quiet)follow(dx,dz);twin.bob+=Math.hypot(dx,dz)*4;const mv=Math.hypot(dx,dz)>.002;Z.limbs.forEach((l,i)=>l.rotation.x=mv?Math.sin(twin.bob)*(i%2?.6:-.6)*(i<2?1:-1):0)}Z.last=[x,z];
         Z.twinG.visible=twin.on;Z.twinG.position.set(FAR-twin.x,Math.abs(Math.sin(twin.bob))*.05,twin.z);Z.twinG.rotation.y=-me.yaw},
       doorSay(s,D){if(!s.sun)touch('dsun',D.sun.x,D.sun.z,2.6,()=>({msg:Z.room==='fire'?'The bars only open from the other side.':'Sunlight waits behind the bars. Two plates glow on the floor, one on each side of the glass.'}))}}}};
