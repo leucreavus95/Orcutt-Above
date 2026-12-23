@@ -6,6 +6,7 @@
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
+import {makeFire} from './realm-fire.js?v=202612230812';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
@@ -20,14 +21,14 @@ export function makeCook(A,K){
   function fireModel(){const g=new THREE.Group(),wd=L('#7a4e2c',{flatShading:true}),ir=L('#3b4048'),coal=new THREE.MeshBasicMaterial({color:'#ff7a26'});
     const ring=A.piece('campfire');ring.scale.setScalar(.92);g.add(ring);
     const bed=new THREE.Mesh(new THREE.CircleGeometry(.36,16).rotateX(-Math.PI/2),coal);bed.position.y=.025;g.add(bed);
-    const fl=[['#ff6a1a',.17,.5],['#ffa02e',.12,.4],['#ffe07a',.07,.27]].flatMap(([c,r,h],j)=>[0,1,2].map(i=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,1,true).translate(0,h/2,0),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide})),a=i*2.1+j;m.position.set(Math.sin(a)*.12*(j<2?1:.5),.07,Math.cos(a)*.12*(j<2?1:.5));m.userData.p=i*1.7+j;g.add(m);return m}));
+    const fl=makeFire(.24,.62);fl.position.y=.04;g.add(fl);
     const top=V(0,1.62,0);for(const a of[2.6,-.8,-2.3]){const b=V(Math.sin(a)*.66,0,Math.cos(a)*.66),d=top.clone().sub(b),q=put(g,cyl(.026,.032,d.length()+.16,7),wd);q.position.copy(b).lerp(top,.54);q.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())}
     put(g,new THREE.TorusGeometry(.05,.018,6,12).rotateX(Math.PI/2),L('#cdb07a'),0,1.6);put(g,cyl(.009,.009,.56,5),ir,0,1.3);
     const pr=[[.02,0],[.15,.015],[.215,.08],[.235,.17],[.215,.26],[.235,.285]].map(p=>new THREE.Vector2(...p)),pot=put(g,new THREE.LatheGeometry(pr,20),L('#3b4048',{side:THREE.DoubleSide}),0,.53);
     const bail=put(g,new THREE.TorusGeometry(.225,.011,6,20,Math.PI),ir,0,.8);bail.scale.y=1.05;
     const soup=new THREE.Mesh(new THREE.CircleGeometry(RIM+.01,20).rotateX(-Math.PI/2),L('#8fb6c4'));soup.position.y=POT;g.add(soup);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot(),color:'#ff8a34',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));glow.position.y=.35;glow.scale.setScalar(1.7);g.add(glow);
-    return Object.assign(g,{userData:{fl,soup,glow,pot,base:soup.material.color.clone()}})}
+    return Object.assign(g,{userData:{soup,glow,pot,base:soup.material.color.clone()}})}
   function add(n,at){const g=fireModel();g.position.copy(at.p);g.rotation.y=at.yaw;const T=A.labelTex('Campfire','','#ffb35a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.1,2.1/T.a,1);lab.position.y=2.25;lab.renderOrder=5;g.add(lab);scene.add(g);A.solidC(at.p.x,at.p.z,.55);
     fires.push({id:'fire-'+n.id,node:n.id,job:'cook',x:at.p.x,z:at.p.z,fx:at.p.x+Math.sin(at.yaw)*1.1,fz:at.p.z+Math.cos(at.yaw)*1.1,yaw:at.yaw,g,lab,r:.6})}
 
@@ -100,7 +101,7 @@ export function makeCook(A,K){
       last=s;return[s,w,null,0]},
     after(dt,r){k=lerp(k,F&&F.st!=='go'?1:0,1-Math.exp(-dt*2.8));if(k<.002)k=0;
       const now=performance.now()*.001;for(const b of fires){const d=Math.hypot(b.x-me.x,b.z-me.z),U=b.g.userData;b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!K.busy();if(d>45)continue;
-        for(const m of U.fl){const p=now*7+m.userData.p*3;m.scale.set(1+.14*Math.sin(p*1.3),.85+.28*Math.sin(p)+.1*Math.sin(p*2.3),1+.14*Math.cos(p*1.1));m.rotation.y=p*.3}U.glow.material.opacity=.42+.08*Math.sin(now*9);if(d<20&&Math.random()<dt*1.6)puff(V(b.x,b.g.position.y+POT+.05,b.z),1,'#ffffff',.26)}
+        U.glow.material.opacity=.42+.08*Math.sin(now*9);if(d<20&&Math.random()<dt*1.6)puff(V(b.x,b.g.position.y+POT+.05,b.z),1,'#ffffff',.26)}
       for(let i=puffs.length;i--;){const p=puffs[i];p.t+=dt;const u=p.t/p.l;p.q.position.y+=dt*.42;p.q.position.x+=dt*p.x;p.q.scale.setScalar(p.s*(.5+u));p.q.material.opacity=.42*Math.sin(Math.min(1,u)*Math.PI);if(u>=1){scene.remove(p.q);p.q.material.dispose();puffs.splice(i,1)}}
       if(!F)return;const f=F,U=f.b.g.userData;focus.set(lerp(me.x,f.at.x,.5),me.g.position.y+.95,lerp(me.z,f.at.z,.5));
       for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.5;d.q.rotation.x+=dt*7;if(u>=1){if(!d.stick){chips(d.b,d.c,3,.8,.025);f.mix=Math.min(.3,f.mix+.05)}else puff(d.b,1,'#ffb060',.3);scene.remove(d.q);drops.splice(i,1)}}

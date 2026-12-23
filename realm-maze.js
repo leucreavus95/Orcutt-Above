@@ -6,13 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612230803';
-import {FORGE} from './realm-mazeforge.js?v=202612230803';
-import {GROTTO} from './realm-mazetide.js?v=202612230803';
-import {VAULT} from './realm-mazevault.js?v=202612230803';
-import {NIGHT} from './realm-mazenight.js?v=202612230803';
-import {GLACIER} from './realm-mazefrost.js?v=202612230803';
-import {WING} from './realm-mazewing.js?v=202612230803';
+import {makeFire} from './realm-fire.js?v=202612230812';
+import {GALE} from './realm-mazegale.js?v=202612230812';
+import {FORGE} from './realm-mazeforge.js?v=202612230812';
+import {GROTTO} from './realm-mazetide.js?v=202612230812';
+import {VAULT} from './realm-mazevault.js?v=202612230812';
+import {NIGHT} from './realm-mazenight.js?v=202612230812';
+import {GLACIER} from './realm-mazefrost.js?v=202612230812';
+import {WING} from './realm-mazewing.js?v=202612230812';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -151,8 +152,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     // a feather, its middle in the origin and h tall
     const plume=(h,col,glow)=>real('maze-feather',{col,glow,shape:b=>b.translate(0,-.45,0).scale(h/.9,h/.9,h/.9)});
     // a fire on a stand or in a ring of stones: three layers of flame, only while it burns
-    const flame=(r,h)=>{const q=new THREE.Group();for(const[c,a,b]of[['#ff6a1a',1,1],['#ffa02e',.7,.8],['#ffe07a',.42,.55]])for(let i=0;i<3;i++){const t=i*2.1+a*9,m=new THREE.Mesh(new THREE.LatheGeometry([[.55,0],[.9,.12],[1,.26],[.82,.46],[.48,.68],[.18,.88],[0,1]].map(([x,y])=>new THREE.Vector2(x*r*a*.62,y*h*b*(1-i*.14))),9),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,depthWrite:false}));m.position.set(Math.sin(t)*r*.42*a,0,Math.cos(t)*r*.42*a);m.userData.p=t;q.add(m)}
-      q.userData.go=now=>{for(const m of q.children){m.scale.y=1+Math.sin(now*.012+m.userData.p*3)*.16;m.rotation.z=Math.sin(now*.007+m.userData.p)*.08}};return q};
+    const flame=(r,h)=>{const q=makeFire(r,h);q.userData.go=()=>{};return q};   // it moves by itself
     // doors
     for(const k in Z.doors){const d=Z.doors[k],p=new THREE.Group();p.position.set(d.x,0,d.z);p.rotation.y=d.a;
       if(k==='lock'||k===DEF.bars||k.startsWith('pk_')){d.up=1;const f=G(gate.frame,gate.stone,0,0,0),b=G(gate.bars,gate.iron,0,0,0);f.castShadow=f.receiveShadow=b.castShadow=true;f.position.copy(p.position);f.rotation.copy(p.rotation);g.add(f);p.add(b);

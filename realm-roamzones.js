@@ -5,9 +5,9 @@
      step()        once a frame: {hit: the student stands where it hurts, say: what to do, or ''}
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {hurts,circles} from './realm-roamrules.js?v=202612230803';
-import {redCircles,redSquare} from './realm-danger.js?v=202612230803';
-import {makeWave} from './realm-wave.js?v=202612230803';
+import {hurts,circles} from './realm-roamrules.js?v=202612230812';
+import {redCircles,redSquare} from './realm-danger.js?v=202612230812';
+import {makeWave} from './realm-wave.js?v=202612230812';
 const {min,max,abs,sin,cos,PI,random,hypot,round}=Math;
 // All that hurts is shown as red circles, and what crosses the whole clearing as one red square (realm-danger.js). The colors of what comes, and the words while the student stands in it
 const LOOK={fire:{c:'#ff7a1a',say:'Get behind it!'},run:{c:'#ff7a1a',say:'Step aside!'},burn:{c:'#ff5a12',say:'Get off the burning ground!'},claw:{c:'#7fd4ff',say:'Go around to its other side!'},wave:{c:'#58c4ee',say:'Go to the gap in the wave!'},splash:{c:'#7fd4ff',say:'Move out of the circle!'},
@@ -57,5 +57,9 @@ export function makeZones({scene,heightAt,me,add,glow,puff,stones,shake}){
       if(on&&u<h.D&&hypot(me.x-h.x,me.z-h.z)<R+8){const d=abs((me.x-h.x)*sin(h.a)+(me.z-h.z)*cos(h.a)-x);if(d<5)shake(.12*(1-d/5))}}
     else if(h.s==='beam'){z.rays.forEach((m,i)=>{const a=h.a+h.spin*max(0,u)+i*2*PI/h.n;lay(m,(p,v)=>{const r=1.6+(h.r-1.6)*v,w=(p*2-1)*h.w*(on?1:.25);return[h.x+sin(a)*r+cos(a)*w,h.z+cos(a)*r-sin(a)*w]});m.material.opacity=on?.5+.1*sin(t*9):.12+.2*k});z.red.move(circles(h,u))}
     else if(h.s==='safe'){const g=h.go||[0,0],v=max(0,u);if(h.go){z.red.holes(h.at.map(c=>[c[0]+g[0]*v,c[1]+g[1]*v,c[2]]));z.ok.forEach((m,i)=>{const c=h.at[i];lay(m,(p,q)=>[c[0]+g[0]*v+sin(p*2*PI)*c[2]*q,c[1]+g[1]*v+cos(p*2*PI)*c[2]*q])})}}}
-  return{get n(){return list.length},add(L){for(const h of L)make(h)},clear(){for(const z of list.splice(0))kill(z)},
+  // is it red at x, z, now or soon? For the villagers (realm-helpers.js), who get out of it. hot: does it hurt there right now
+  const red=(x,z)=>{const t=now();return list.some(q=>hurts(q.h,x,z,t-q.t0,true))},hot=(x,z)=>{const t=now();return list.some(q=>hurts(q.h,x,z,t-q.t0))};
+  // the places that stay safe while everything round them is red
+  const safe=()=>{const t=now();return list.flatMap(q=>q.h.s==='safe'?q.h.at.map(c=>{const v=max(0,t-q.t0-q.h.T),g=q.h.go||[0,0];return[c[0]+g[0]*v,c[1]+g[1]*v]}):[])};
+  return{red,hot,safe,get n(){return list.length},add(L){for(const h of L)make(h)},clear(){for(const z of list.splice(0))kill(z)},
     step(dt){const T=now();let hit=false,say='',first=1e9;for(let i=list.length;i--;){const z=list[i],t=T-z.t0;if(t>z.h.T+z.h.D+.35){list.splice(i,1);kill(z);continue}draw(z,t,dt);if(hurts(z.h,me.x,me.z,t))hit=true;const left=z.h.T-t;if(left<first&&hurts(z.h,me.x,me.z,t,true)){first=left;say=z.L.say}}return{hit,say}}}}

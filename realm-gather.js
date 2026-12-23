@@ -3,20 +3,21 @@
    The student walks up to a tree, an ore rock or a plant, and
    chops, mines or picks it. Trees fall and leave a stump, rocks
    break apart, plants are picked clean, and all of them grow
-   back after 30 minutes, but only while they are out of view.
+   back after 30 minutes (5 where a villager took them), but only while they are out of view.
    What was gathered and what is cut down is saved by the site
    (window.__rlWorld: gather and gathered). Every town also gets
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612230803';
-import {makeForge} from './realm-forge.js?v=202612230803';
-import {signPost} from './realm-village.js?v=202612230803';
-import {makeCook} from './realm-cook.js?v=202612230803';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612230812';
+import {makeForge} from './realm-forge.js?v=202612230812';
+import {signPost} from './realm-village.js?v=202612230812';
+import {makeCook} from './realm-cook.js?v=202612230812';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
+const THEIRS=5*60*1000;            // and how long when a villager took them (Albert, Dec 22, 2026)
 // a plant's look in each region: its leaves, how long they are, and what is picked from it (shape, colour, glow)
 export const PLANT={
   g:{leaf:['#4b9440','#5fae4b','#3f8439','#74bd55'],long:1,   fruit:'berry',c:'#d8405e',glow:'#4a0a18'},
@@ -139,8 +140,8 @@ export function makeGather(A){
   const footOf=t=>(t.job==='chop'?cutAt(t)+.08:LOW)/t.s;
   function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t))[1],parts)})}
   function regrow(t){down.delete(t.id);t.hp=t.max;stumpOff(t.id);if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,true)}else setProp(t.id,true)}
-  function fell(t,W){// the hinge is the far edge of the trunk; the tree stops where its crown meets the ground
-    const[top,foot]=W.pieces,dir=V(t.x-me.x,0,t.z-me.z).normalize(),c=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s),cy=footOf(t)*t.s,piv=new THREE.Group(),m=shadow(new THREE.Mesh(top,matCut(t,W.parts)));
+  function fell(t,W,by=me){// the hinge is the far edge of the trunk; the tree stops where its crown meets the ground
+    const[top,foot]=W.pieces,dir=V(t.x-by.x,0,t.z-by.z).normalize(),c=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s),cy=footOf(t)*t.s,piv=new THREE.Group(),m=shadow(new THREE.Mesh(top,matCut(t,W.parts)));
     piv.position.set(t.x+c.x+dir.x*W.trunk.r*t.s,t.y+cy,t.z+c.z+dir.z*W.trunk.r*t.s);m.position.set(t.x,t.y,t.z).sub(piv.position);m.rotation.y=t.rot;m.scale.setScalar(t.s);piv.add(m);scene.add(piv);stumpOn(t,foot,W.parts);
     const p=top.attributes.position,q=V(),pts=[];for(let i=0;i<p.count;i+=5){q.fromBufferAttribute(p,i).multiplyScalar(t.s).applyAxisAngle(UP,t.rot).add(m.position);pts.push([q.dot(dir),q.y])}
     const ground=heightAt(t.x+dir.x*t.s*.7,t.z+dir.z*t.s*.7)-piv.position.y;let end=1.62;for(let a=.6;a<1.62;a+=.02){let lo=9;for(const[u,y]of pts)lo=Math.min(lo,y*Math.cos(a)-u*Math.sin(a));if(lo<ground-.12){end=a;break}}
@@ -211,13 +212,15 @@ export function makeGather(A){
     const c=contact(q=>place(tools[t.job],dummy,TALL,pose(t,q)),tools[t.job],EDGE[t.job],BODY[t.job],[W.hit],.05,t.job==='chop'?q=>Math.hypot(q.x-W.mid.x,q.z-W.mid.z)<W.rad*1.35:undefined);return{...p,d,stop:c.stop,point:c.point}}
   const AIM={chop:1.8,mine:1.8};   // how far through the swing the tool should land
   // a spot with nothing else in the way, starting from the side the student is on, where the swing lands well
-  function findSpot(t,W){const a0=Math.atan2(me.x-W.mid.x,me.z-W.mid.z);let plain=null,tries=0;
+  function findSpot(t,W,by=me,quick){const a0=Math.atan2(by.x-W.mid.x,by.z-W.mid.z);let plain=null,tries=0;
     const clear=p=>{if(!A.walkable(p.x,p.z))return false;const q=A.pushOut(p.x,p.z,.38);return q&&Math.hypot(q[0]-p.x,q[1]-p.z)<.03};
     for(let i=0;i<16;i++){const a=a0+(i%2?1:-1)*Math.ceil(i/2)*.39;
       if(t.job==='pick'){const d=.5*W.s+.36,p={x:t.x+Math.sin(a)*d,z:t.z+Math.cos(a)*d,yaw:a+Math.PI,d};if(clear(p))return p;continue}
       const p0d=W.rad*(t.job==='chop'?.6:1)+(t.job==='chop'?1.02:.83);let d=p0d,best=null;const p0=stand(t,W,a,d);if(!clear(p0))continue;
       // where no good landing is found (a steep slope, thick branches), the swing simply ends at the near side
-      if(!plain){const s=Math.sin(a)*W.rad*.8,c=Math.cos(a)*W.rad*.8;plain={...p0,a,d,stop:AIM[t.job],e:0,plain:1,point:V(W.mid.x+s,t.y+(t.job==='chop'?cutAt(t):.9),W.mid.z+c)}}if(tries++>2)break;if(W.hit)W.hit.geometry.dispose();W.hit=W.post?post(t,W):target(t,W,a);
+      if(!plain){const s=Math.sin(a)*W.rad*.8,c=Math.cos(a)*W.rad*.8;plain={...p0,a,d,stop:AIM[t.job],e:0,plain:1,point:V(W.mid.x+s,t.y+(t.job==='chop'?cutAt(t):.9),W.mid.z+c)}}
+      if(quick){if(t.job==='chop')t.lift=clamp((t.y+.08+cutAt(t)-heightAt(p0.x,p0.z))/TALL-.39,-.16,.16);return plain}   // a villager's swing isn't measured: that takes 20 to 70 ms
+      if(tries++>2)break;if(W.hit)W.hit.geometry.dispose();W.hit=W.post?post(t,W):target(t,W,a);
       for(let k=0;k<9;k++){if(k===3&&!best.point&&t.job==='chop'&&!W.post){W.post=1;W.hit.geometry.dispose();W.hit=post(t,W);d=p0d;best=null;k=0}
         const r=tryAt(t,W,a,d),e=r.point?r.stop-AIM[t.job]:.5;r.e=Math.abs(e);if(!best||r.e<best.e)best=r;if(r.e<.06)break;d=clamp(d-clamp(e*(k<4?.8:.45),-.3,.3),.5,3)}
       if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
@@ -285,7 +288,18 @@ export function makeGather(A){
     if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node===reg+'0')||(go==='bench'&&benches.find(b=>b.node[0]===reg))||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
-  const api={guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+  // what a villager needs to do the same work (realm-workers.js). They get no goods, and nothing of it is saved with a student
+  const kit={tools,rig,reach,swing,pose,pickAt,chips,fruitSet,sprigOf,TALL,WIND,DROP,LOOP,plants,down,things,
+    get theirs(){return work&&work.t},wanted:t=>t===led||t===near||work&&work.t===t,
+    // the thing as something to work on, then where to stand for it when coming from `by`
+    ready(t,by,then){if(t.job==='pick'){const W={s:clamp(t.s/1.2,.85,1.2),mid:V(t.x,0,t.z)};return then(W,findSpot(t,W,by))}
+      prop(fileOf(t),parts=>{if(!parts)return then(null);const geo=partOf(parts),W={parts,geo,trunk:null};
+        if(t.job==='chop'){W.trunk=trunkAt(geo,footOf(t),KIND[t.kind].w*1.3/KIND[t.kind].s);W.rad=W.trunk.r*t.s;W.mid=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s).add(V(t.x,0,t.z))}else{W.rad=t.r*.8;W.mid=V(t.x,0,t.z)}
+        const sp=findSpot(t,W,by,true);then(W,sp,slices(t,W))})},
+    bit:t=>t.job==='chop'?WOODC[t.kind]||'#e2b574':t.job==='mine'?t.o.cut:PLANT[t.reg].leaf[1],
+    // it is done: the tree falls, the rock breaks, the bush is bare. seen: somebody is near enough to watch
+    take(t,W,by,seen){down.set(t.id,Date.now()-BACK+THEIRS);t.hp=0;if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,false);return}setProp(t.id,false);if(seen&&W&&W.pieces){if(t.job==='chop')fell(t,W,by);else shatter(t,W)}}};
+  const api={kit,guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);

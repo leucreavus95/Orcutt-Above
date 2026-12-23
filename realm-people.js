@@ -20,11 +20,12 @@ function rlFolkEq(who){
   return RL_FOLK[who]=eq}
 // what the 3D world needs to put someone there: their look, or for Dot the inkling that Dot is
 function rlFolk(who){return who==='dot'?{mon:{id:'inkling',el:rlDotEl()}}:{look:lookOf(rlFolkEq(who))}}
-// the four who stroll about a village: nobody in the same top, hair or trousers as a neighbour, and warm clothes in the snow
+// the four who stroll about a village, and a fifth who comes along to help against a roaming boss (realm-helpers.js), three who work out in the land and two who travel (realm-workers.js): nobody in the same top, hair or trousers as a neighbour, and warm clothes in the snow
 const RL_THIN=/^(tank|tee|jersey|polo|blouse|vest|shorts|aline|denimskirt|midi|plaid|pleated|ruffle|sandals|slides|flats|maryjanes)$/;
-function rlVillagers(town){const out=[],kind=id=>(WEAR.find(i=>i.id===id)||{d:{}}).d.m,used=new Set();
-  for(let i=1;i<200&&out.length<4;i++){const who='villager '+town+' '+i,q=rlFolkEq(who),own=['t'+kind(q.top),'b'+kind(q.bottom),'h'+q.a.hair];
-    if(own.some(k=>used.has(k))||town[0]==='s'&&[q.top,q.bottom,q.shoes].some(id=>RL_THIN.test(kind(id))))continue;own.forEach(k=>used.add(k));out.push(rlFolk(who))}
+function rlVillagers(town,many=10){const out=[],kind=id=>(WEAR.find(i=>i.id===id)||{d:{}}).d.m,used=new Set();
+  // where the closet runs out, only the top has to be their own
+  for(let i=1;i<900&&out.length<many;i++){const who='villager '+town+' '+i,q=rlFolkEq(who),own=['t'+kind(q.top),'b'+kind(q.bottom),'h'+q.a.hair];
+    if(own.some((k,n)=>used.has(k)&&!(i>300&&n))||town[0]==='s'&&[q.top,q.bottom,q.shoes].some(id=>RL_THIN.test(kind(id))))continue;own.forEach(k=>used.add(k));out.push(rlFolk(who))}
   return out}
 // Dot takes the colour of the ending the student picked
 function rlDotEl(){const p=typeof P_==='function'&&P_(),E=p&&typeof RL_ENDINGS!=='undefined'&&RL_ENDINGS[((p.st||{}).flags||{}).end];return E?E.el:'dark'}
