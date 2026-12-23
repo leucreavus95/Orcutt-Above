@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232258';
-import {GALE} from './realm-mazegale.js?v=202612232258';
-import {FORGE} from './realm-mazeforge.js?v=202612232258';
-import {GROTTO} from './realm-mazetide.js?v=202612232258';
-import {VAULT} from './realm-mazevault.js?v=202612232258';
-import {NIGHT} from './realm-mazenight.js?v=202612232258';
-import {GLACIER} from './realm-mazefrost.js?v=202612232258';
-import {WING} from './realm-mazewing.js?v=202612232258';
+import {makeFire} from './realm-fire.js?v=202612232319';
+import {GALE} from './realm-mazegale.js?v=202612232319';
+import {FORGE} from './realm-mazeforge.js?v=202612232319';
+import {GROTTO} from './realm-mazetide.js?v=202612232319';
+import {VAULT} from './realm-mazevault.js?v=202612232319';
+import {NIGHT} from './realm-mazenight.js?v=202612232319';
+import {GLACIER} from './realm-mazefrost.js?v=202612232319';
+import {WING} from './realm-mazewing.js?v=202612232319';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -241,7 +241,7 @@ function oneMaze(world,makePack,DEF){
     Z.doors.crack.g.visible=!!s.crack&&Z.doors.crack.y>-3.3;Z.roof.visible=!s.seen[SECRET.roof]&&!Z.loftWay(me.x,me.z);Z.props['c_'+SECRET.wall].visible=!!s.crack;Z.props['c_'+SECRET.roof].visible=!Z.roof.visible;
     const P=Z.props;if(P.fire.userData.lit)P.fire.userData.lit(!!s.fire,now);else{P.fire.userData.f.scale.y=1+Math.sin(now*.02)*.2;P.fire.userData.f.material.color.set(s.fire?'#ffb04a':'#8a6a5a')}
     if(H.step)H.step(dt,now,k,s,quiet,P);
-    if(quiet||Z.wait)offer('',null);else spots(k);
+    if(quiet||Z.wait)offer('',null);else{const q=Object.values(Z.packs).find(q=>!q.gone&&q.waits);if(q)offer('Start the fight',q.start);else spots(k)}   // right after a battle a pack waits for the student
     if(!quiet&&!Z.wait){
       for(const n in Z.packs){const q=Z.packs[n];if(q.gone)continue;const rm=M.rooms[n],[cx,cz]=mid(rm),hit=q.step(dt,now,speed,(x,z)=>Math.abs(x-cx)<N*T/2+4&&Math.abs(z-cz)<N*T/2+4);
         if(hit){const r=B.mazeFight(Z.id,n,hit==='sneak'?'sneak':'face');if(r&&r.ok){A.freeze();q.home();return}q.home();q.cd=4;if(r&&r.msg)say(r.msg)}}
