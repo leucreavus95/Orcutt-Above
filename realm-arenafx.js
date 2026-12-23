@@ -478,9 +478,13 @@ async function wickFlick(u,e,st,after){const T=e.t.map(fxSpot).filter(Boolean).s
   // fire trails behind the flame while it whips
   fxLater(lead-.14,()=>fxAdd(.42,0,()=>{const p=wickFire(u.uid,d);if(p)for(let i=0;i<2;i++)renFlame({x:p.x+vR(-.05,.05)*m,y:p.y+vR(0,.12)*m},vR(.26,.36)*m,.26,.3*m)}));
   await rlbDelay(lead*1000);const a=wickFire(u.uid,d);if(a){fxGlow('fire',a,1.4*m,.22);renEmbers(a,10,m,2.2)}rlbShake(false);
-  const o=fxAt(s,d,.45,0),n=T.length,dur=.55,line=v=>{if(n===1)return{x:T[0].x,y:T[0].y+(v-.5)*.5*m};const i=Math.min(n-2,Math.floor(v*(n-1)));return fxMix(T[i],T[i+1],v*(n-1)-i)};let k=0;
-  fxAdd(dur,0,(c,f,dt)=>{k+=dt;while(k>.012){k-=.012;const p=fxMix(o,line(vR(0,1)),f);renFlame({x:p.x+vR(-.12,.12)*m,y:p.y+.05*m},(.34+.3*f)*vR(.8,1.25)*m*K,.42,.25*m);if(Math.random()<.2)renEmbers({x:p.x,y:p.y-.3*m},1,m,1)}});
-  return new Promise(res=>fxLater(dur*.9,()=>{T.forEach((q,i)=>fxLater(i*.05,()=>{renBurst({x:q.x,y:q.y-.7*q.m},q.m,st===2);if(fxAfter(after,q.uid,'burn'))renBurn(q,1.5)}));rlbShake(true);res(true)}))}
+  // the fire runs from his wick to every enemy as one soft stream each, bright near him and dark red at its end, and all of them catch fire at the same moment
+  const C=[['#fff0a0',.7],['#ff8a1c',.3],['#c8320c',.05]].map(([c,w])=>fxTone(c,w)),dur=.6,go=.34;let owed=0,i=0;
+  fxAdd(dur,0,(c0,k0,dt)=>{owed+=dt*Math.min(170,60+T.length*32);const o=wickFire(u.uid,d);if(!o)return;while(owed>1){owed--;const q=T[i++%T.length],b={x:q.x+vR(-.3,.3)*q.m,y:q.y-vR(.05,.75)*q.m},via={x:(o.x+b.x)/2,y:Math.max(o.y,b.y)-vR(.1,.35)*m},z0=vR(.5,.8)*q.m*K,h=vR(.9,1.15)*go,tn=vR(-.6,.6),pic=i%4===0;
+    fxAdd(h,0,(c,k)=>{const e=1-Math.pow(1-k,1.3),p=fxMix(fxMix(o,via,e),fxMix(via,b,e),e),z=z0*(.3+.8*k),al=Math.min(1,k*8)*Math.pow(1-k,.5),f=Math.max(0,Math.min(1,(k-.3)/.45));
+      if(pic){fx3Draw(c,'blast-fire',.1+k*.6,p,z*.6,{a:al,r:tn});return}fxPic(c,FX_DOT[C[1]],p.x,p.y,z,{a:al*(1-f)});fxPic(c,FX_DOT[C[2]],p.x,p.y,z*1.05,{a:al*f*.8});if(k<.7){c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[C[0]],p.x,p.y,z*.75,{a:al*.55*(1-k/.7)})}})}
+    if(Math.random()<dt*14)renEmbers(o,1,m,1.4)});
+  return new Promise(res=>fxLater(go+.08,()=>{for(const q of T){renBurst({x:q.x,y:q.y-.45*q.m},q.m*.8*K,false);if(fxAfter(after,q.uid,'burn'))renBurn(q,1.5)}rlbShake(true);res(true)}))}
 
 /* ---------- Burl: his arena page (logs, stakes and chips are pictures of the arena's own wood) ---------- */
 fxLoad('burl',['log1','log2','log3','stake1a','stake1b','stake2a','stake2b','stake3a','stake3b','chip1','chip2','chip3']);
@@ -741,7 +745,10 @@ const solH=(k,t)=>{const T=SOL_H[k],n=T.length-1,x=Math.max(0,Math.min(n-.001,t*
 // wing tips (0 right, 1 left) and arrow points (2: the big arrow, 3 to 6: the fan) on the screen
 const solMark=(uid,i)=>{const H=RlFig3d.mark(uid,i),a=H&&fxSpot(uid);return a?{x:a.x+H[0]*a.w/240,y:a.y-(12+H[1])*a.w/240}:null};
 const solAdd=(life,delay,draw,end,floor)=>fxAdd(life,delay,(c,u,dt,t)=>{c.globalCompositeOperation='lighter';draw(c,u,dt,t)},end,floor);
-const solSun=(p,s,m,life=.55)=>{solAdd(life,0,(c,u)=>{fx3Draw(c,'sol-sun',Math.min(.999,u),p,s*m);if(u<.6)fx3Draw(c,'sol-sun',Math.min(.999,u),p,s*m,{a:.7})});fxGlow('fire',p,1.7*s*m,life*.5)};
+// where her fire strikes it opens soft and round, like the breast of her phoenix: glowing clouds that swell and drift up, gold inside and red at the rim, with a burst in their middle
+const solSun=(p,s,m,life=.6)=>{fx3('blast-fire',{x:p.x,y:p.y+.18*m},.52*s*m,{life:life*1.15,d:Math.random()<.5?-1:1});const R=[fxTone('#c8320c',.05),fxTone('#ff8a24',.25),fxTone('#ffd98a',.5)];
+  for(let i=0;i<9;i++){const a=i/9*6.283+vR(-.3,.3),r=vR(.22,.46)*s*m,z=vR(.6,.9)*s*m,l=life*vR(.75,1.1);fxAdd(l,i%3*.02,(c,u)=>{const e=1-(1-u)*(1-u),x=p.x+Math.cos(a)*r*e,y=p.y+.16*m+Math.sin(a)*r*.7*e-.26*s*m*u*u,al=Math.min(1,u*9)*Math.pow(1-u,1.2),w=z*(.4+.6*e);fxPic(c,FX_DOT[R[0]],x,y,w*1.1,{a:al*.55});c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[R[1]],x,y,w*.8,{a:al*.6});if(u<.6)fxPic(c,FX_DOT[R[2]],x,y,w*.45,{a:al*.6*(1-u/.6)})})}
+  solPlumes(p,Math.round(3*s),m);fxGlow('fire',p,1.3*s*m,life*.4)};
 const solRing=(q,r,m,life=.5)=>solAdd(life,0,(c,u)=>fx3Draw(c,'sol-ring',Math.min(.999,u),q,r*m),null,true);
 // light runs together into her arrow. back: behind the figures, for a champion we see from behind (her arrow is on her far side)
 function solGather(p,n,m,life,back,R=.6){for(let i=0;i<n;i++){const a=vR(0,6.283),r=R*vR(.55,1);solAdd(life*.3+.06,i/n*life*.7,(c,u)=>{const o=p();if(!o)return;const e=1-u,b=a+e*2.4;fxPic(c,FX_DOT.fire,o.x+Math.cos(b)*r*e*m,o.y+Math.sin(b)*r*e*m,(.08+.1*e)*m,{a:Math.min(1,u*3)})},null,back)}}
