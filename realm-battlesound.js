@@ -35,6 +35,7 @@ const RL_SFX_FILE={
   'shot:mole.2':{f:'shovel-dig',at:.1,g:.8},'swing:crab':{f:'claw-snap',at:-.19,g:.9},'shot:bell':{f:'bell-toll',g:.8},
   'hit:glass.1':{f:'glass-shatter',at:.15,g:.8},'shot:wick.1':0,'hit:wick.1':{f:'wax-splat',g:.9},'shot:tree.1':{f:'vine-lash',g:.8},
   'shield':{f:'shield-up',g:.7},'heal':{f:'heal',g:.7},
+  'swing':{f:'heavy-hit',at:-.19,g:.9},   // every other blow, monsters too
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
 const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who+'.'+o.sk,n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];

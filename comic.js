@@ -6,6 +6,7 @@
      c.done().then(...)                                    // fills the bar and leaves. The promise ends when it is gone
 
    delay: ms to wait first, so a short wait shows nothing at all. min: ms it stays once it is up, so it never just flashes.
+   pic: a scene's id, to show that picture and no other.
    Everything moves by CSS transform and opacity only: while a world is being built the page's own code stands still for
    seconds at a time, and those two keep moving through it. Pages inside a frame use parent.RlComic.
    A new scene: art/comic/<id>.webp (the scenery), <id>-front.webp (the hero alone) and a line in SCENES. */
@@ -14,22 +15,24 @@ const RlComic=(()=>{
   // more: the same champion's other pictures, art/comic/<id>-<name>.webp, 16 wide and 9 high, each with its own point.
   // A close-up (face) is one flat picture without a -front: its edges melt into the dark, and two layers would show them twice
   const SCENES=[
-    {id:'ren',fly:'ember',at:[47,30],c:'#ff8a1f'},
-    {id:'kai',fly:'spray',at:[57,28],c:'#2fd6d0'},
-    {id:'crag',fly:'rock',at:[52,28],c:'#ffa02e'},
-    {id:'nyx',fly:'moon',at:[52,38],c:'#b79bff'},
-    {id:'voltan',fly:'bolt',at:[53,28],c:'#5cc8ff'},
-    {id:'arlo',fly:'snow',at:[53,22],c:'#8fe4ff'},
-    {id:'solenne',fly:'plume',at:[49,35],c:'#ffd23f'},
-    {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0'},
-    {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f'},
-    {id:'fern',fly:'leaf',at:[50,30],c:'#b6f03c'},
-    {id:'digby',fly:'rock',at:[53,29],c:'#ffc05a'},
-    {id:'chime',fly:'chime',at:[50,28],c:'#5fe0c8'},
-    {id:'wick',fly:'ember',at:[50,28],c:'#ffb52e'},
-    {id:'burl',fly:'chip',at:[51,25],c:'#ffe2ae'},
-    {id:'brakk',fly:'spray',at:[55,25],c:'#3fa8f0'},
-    {id:'lysa',fly:'glass',at:[48,24],c:'#ffb02e'},
+    {id:'ren',fly:'ember',at:[47,30],c:'#ff8a1f',more:{spirit:[50,42],face:[56,45],giant:[50,45]}},
+    {id:'kai',fly:'spray',at:[57,28],c:'#2fd6d0',more:{spirit:[50,42],face:[52,45],giant:[50,45]}},
+    {id:'crag',fly:'rock',at:[52,28],c:'#ffa02e',more:{spirit:[50,42],face:[61,40],giant:[50,45]}},
+    {id:'nyx',fly:'moon',at:[52,38],c:'#b79bff',more:{spirit:[50,42],face:[54,45],giant:[50,45]}},
+    {id:'voltan',fly:'bolt',at:[53,28],c:'#5cc8ff',more:{spirit:[50,42],face:[50,38],giant:[50,45]}},
+    {id:'arlo',fly:'snow',at:[53,22],c:'#8fe4ff',more:{spirit:[50,42],face:[52,42],giant:[50,45]}},
+    {id:'solenne',fly:'plume',at:[49,35],c:'#ffd23f',more:{spirit:[50,42],face:[50,52],giant:[50,45]}},
+    {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0',more:{spirit:[50,42],face:[57,50],giant:[50,45]}},
+    {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f',more:{spirit:[50,42],face:[58,43],giant:[50,45]}},
+    {id:'fern',fly:'leaf',at:[50,30],c:'#b6f03c',more:{spirit:[50,42],face:[55,55],giant:[50,45]}},
+    {id:'digby',fly:'rock',at:[53,29],c:'#ffc05a',more:{spirit:[50,42],face:[58,43],giant:[50,45]}},
+    {id:'chime',fly:'chime',at:[50,28],c:'#5fe0c8',more:{spirit:[50,42],face:[59,50],giant:[50,45]}},
+    {id:'wick',fly:'ember',at:[50,28],c:'#ffb52e',more:{spirit:[50,42],face:[54,55],giant:[50,45]}},
+    {id:'burl',fly:'chip',at:[51,25],c:'#ffe2ae',more:{spirit:[50,42],face:[59,45],giant:[50,45]}},
+    {id:'brakk',fly:'spray',at:[55,25],c:'#3fa8f0',more:{spirit:[50,42],face:[60,42],giant:[50,45]}},
+    {id:'lysa',fly:'glass',at:[48,24],c:'#ffb02e',more:{spirit:[50,42],face:[55,42],giant:[50,45]}},
+    {id:'garrow',fly:'rock',at:[50,30],c:'#3ff0a0',more:{spirit:[50,42],face:[50,45],giant:[50,45]}},
+    {id:'tink',fly:'ember',at:[54,38],c:'#5cff8a',more:{spirit:[50,42],face:[58,52],giant:[50,45]}},
     {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[50,22],c:'#9fdcff'}].flatMap(({more,...s})=>[{...s,who:s.id},...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at,r:16/9,flat:n==='face'}))]);
   const LIMIT=45e3;
@@ -88,7 +91,7 @@ const RlComic=(()=>{
   // cuts the picture to w by h pixels so that the scene's point comes near the middle: where that point ends up, and object-position, in %
   function frame(s,w,h){const r=s.r||1.5,W=Math.max(w,h*r),H=W/r,one=(at,all,room,to)=>{const spare=room-all;if(spare>-1)return[at,50];const off=Math.min(0,Math.max(spare,room*to-all*at/100));return[(off+all*at/100)/room*100,off/spare*100]},a=one(s.at[0],W,w,.5),b=one(s.at[1],H,h,.38);
     return[a[0],b[0],a[1],b[1]].map(v=>+v.toFixed(1))}
-  function scene(){const s=ahead(),tall=innerHeight>innerWidth,[fx,fy,ax,ay]=frame(s,innerWidth*(tall?1.6:1),innerHeight),el=document.createElement('div'),img=n=>`<img alt="" src="${pic(n)}">`;next=null;
+  function scene(want){const s=want&&SCENES.find(q=>q.id===want)||ahead(),tall=innerHeight>innerWidth,[fx,fy,ax,ay]=frame(s,innerWidth*(tall?1.6:1),innerHeight),el=document.createElement('div'),img=n=>`<img alt="" src="${pic(n)}">`;if(s===next)next=null;
     try{localStorage.setItem('cmx',s.who)}catch(e){}
     el.className='cmx-box'+(tall?' tall':'');el.style.cssText=`--c:${s.c};--fx:${fx}%;--fy:${fy}%;--ax:${ax}%;--ay:${ay}%`;
     el.innerHTML=`<div class="cmx-mv">${img(s.id)}<div class="cmx-lit">${img(s.id)}</div></div>${s.flat?'':`<div class="cmx-mv near">${img(s.id+'-front')}<div class="cmx-lit">${img(s.id+'-front')}</div></div>`}<div class="cmx-gleam"></div>${fly(s.fly)}`;
@@ -100,7 +103,7 @@ const RlComic=(()=>{
     const t0=performance.now(),last=past(id);let el=null,p=0,label=o.label||'',up=0,said=0,ended=null,shown;
     const show=()=>{if(ended)return;style();up=performance.now();el=document.createElement('div');el.className='cmx';el.setAttribute('role','status');el.setAttribute('aria-label','Loading '+label);
       el.innerHTML=`<div class="cmx-dim"></div><div class="cmx-foot"><div class="cmx-row"><b></b><i></i><span></span></div><div class="cmx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="cmx-fill"></div><div class="cmx-shine"></div></div></div>`;
-      el.prepend(scene());document.body.append(el);draw();setTimeout(ahead,2500)};
+      el.prepend(scene(o.pic));document.body.append(el);draw();setTimeout(ahead,2500)};
     // seconds left: from this wait's own speed, steadied by how long it took on this device the last time
     const guess=()=>{const t=performance.now()-t0;if(p>.97||t<900||p<.12&&!last)return'';const own=t*(1-p)/Math.max(p,.05),old=last?Math.max(0,last*(1-p)):own,n=Math.ceil((own*p+old*(1-p))/1000),s=said&&n>said&&n<said+4?said:n;said=s;return s>90?'':s<2?p<.8?'':'almost there':`about ${s} s left`};
     const draw=()=>{if(!el)return;const n=Math.round(p*100);el.querySelector('.cmx-fill').style.transform=`scaleX(${p})`;el.querySelector('.cmx-bar').setAttribute('aria-valuenow',n);el.querySelector('.cmx-row b').textContent=label;el.querySelector('.cmx-row span').textContent=n+'%';el.querySelector('.cmx-row i').textContent=guess()};
