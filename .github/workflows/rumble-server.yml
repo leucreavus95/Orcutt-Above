@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     # (the server runs the game page's own code, so a change to the game redeploys it too)
-    paths: ['rumble-server/**', 'soccer3d.html', 'test/soccer3d.html', 'realm-roamrules.js', '.github/workflows/rumble-server.yml']
+    paths: ['rumble-server/**', 'soccer3d.html', 'test/soccer3d.html', 'realm-roamrules.js', 'heist-rules.js', '.github/workflows/rumble-server.yml']
   workflow_dispatch:
 jobs:
   deploy:
