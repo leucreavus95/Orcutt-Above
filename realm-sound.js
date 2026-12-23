@@ -69,6 +69,8 @@ export function makeSound(ctx,rand=Math.random){
     quench(t,g){puff(steps,1,'lowpass',500,.8,t,.16,.35*g,.005);puff(steps,0,'highpass',3000,.6,t+.02,g>1?1.5:.9,.11*g,.03);puff(steps,0,'bandpass',1800,.8,t+.05,.7,.06*g,.05);if(g>1)bell(steps,RISE[3],t+.05,1,.05)},
     // shears through cloth, a rub of the polishing cloth, and a pull on the thread. The last two climb with every tap
     snip(t,g,n){puff(steps,0,'highpass',3600,.8,t,.05,.1*g,.004);puff(steps,0,'bandpass',2100,1.2,t+.07,.05,.09*g,.004);if(n)tone(steps,'triangle',900,620,t+.1,.08,.09*g,.002)},
+    pour(t,g,n){puff(steps,0,'lowpass',620,1.2,t,.42,.11*g,.12);puff(steps,0,'bandpass',1500,2,t+.05,.3,.03*g,.1);if(n)bell(steps,RISE[0],t+.05,.7,.04)},
+    carve(t,g,n){puff(steps,0,'bandpass',3600,4,t,.13,.07*g,.02);if(g>1)bell(steps,RISE[n]||RISE[3],t+.05,.5,.05)},
     set(t,g,n){puff(steps,0,'bandpass',2600,3,t,.05,.05*g,.01);if(n){bell(steps,RISE[3],t+.02,.9,.05);bell(steps,RISE[1]*2,t+.07,.7,.03)}},
     fold(t,g,n){puff(steps,0,'bandpass',900,.7,t,.26,.07*g,.1);if(n)bell(steps,RISE[1],t+.03,.6,.035)},
     bend(t,g,n){tone(steps,'sawtooth',150,120,t,.3,.018*g,.06);tone(steps,'sine',420,380,t,.32,.05*g,.08);if(n)bell(steps,RISE[1],t+.03,.8,.045)},
