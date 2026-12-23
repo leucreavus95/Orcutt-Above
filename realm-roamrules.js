@@ -29,7 +29,7 @@ export const ROAMERS={
   {at:[93,146,13],stay:240e3,way:[[109,148],[127,148],[133,142]]},{at:[151,142,11],stay:240e3,way:[[167,138],[171,134]]},{at:[177,122,11],stay:240e3,way:[[171,134],[167,138],[131,144],[127,148],[107,148]]}]},
  t:{n:'Reefback, the Walking Shoal',id:'reefback',size:1,el:'water',reg:'t',clips:{claw:['claw',.95],tide:['tide',1.2],spout:['spout',1]},moves:['claw','tide','spout'],calm:['spout','claw'],
   rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'Shut in its shell! {n} more right answers to pry it open',off:'It is wide open! Double damage for {s} s',hit:'Crack!',skin:['#3f8fb0',.3]},stops:[
-  {at:[-178,-26,16],stay:240e3,way:[[-166,-36],[-154,-48]]},{at:[-154,-50,16],stay:240e3,way:[[-128,-52],[-124,-56],[-104,-62]]},{at:[-94,-62,14],stay:240e3,way:[[-118,-60],[-126,-54],[-130,-50],[-158,-40]]}]},
+  {at:[-178,-26,16],stay:240e3,way:[[-166,-36],[-154,-48]]},{at:[-154.4,-49.6,15.7],stay:240e3,way:[[-128,-52],[-124,-56],[-104,-62]]},{at:[-94,-62,14],stay:240e3,way:[[-118,-60],[-126,-54],[-130,-50],[-158,-40]]}]},
  l:{n:'Solstice, the Dawn Owl',id:'solstice',size:1,el:'light',reg:'l',tall:5.4,clips:{rays:['rays',1,'shine'],dive:['dive',1.3],plumes:['plumes',.9]},fly:7,moves:['rays','dive','plumes'],calm:['plumes','rays'],
   rb:{gold:{base:1200,share:1800,top:600,lost:.5},hp:1900,time:320e3},test:{on:'It is out of reach! Stand in the light: {n} more right answers to bring it down',off:'It is down! Double damage for {s} s',hit:'Light!',skin:['#ffe9a8',.4],lit:3,up:2.6},stops:[
   {at:[144,-112,12,14],stay:240e3,way:[[130,-104]]},{at:[118,-96,10,14],stay:240e3,way:[[106,-85]]},{at:[90,-76,10,14],stay:240e3,way:[[117,-93]]}]},
@@ -38,7 +38,7 @@ export const ROAMERS={
   {at:[-52,-123,14],stay:240e3,way:[[-80,-145],[-94,-145],[-110,-129],[-108,-103]]},{at:[-104,-97,14],stay:240e3,way:[[-110,-117],[-108,-131]]},{at:[-86,-153,13],stay:240e3,way:[]}]},
  s:{n:'Stillwinter, the Pale Wolf',id:'stillwinter',size:1,el:'water',reg:'s',tall:5.2,clips:{pounce:['crouch',1.4,'leap'],slide:['crouch',1.4,'slide'],freeze:['howl',2]},moves:['pounce','slide','freeze'],calm:['freeze','pounce'],
   rb:{gold:{base:1500,share:2250,top:750,lost:.5},hp:2100,time:330e3},test:{on:'Ice armor! {n} more right answers to crack it',off:'The ice is off! Double damage for {s} s',hit:'Crack!',skin:['#a9d8f4',.45]},stops:[
-  {at:[56,-232,14],stay:300e3,way:[[48,-244],[44,-248],[40,-252],[30,-250],[26,-246]]},{at:[18,-236,12],stay:300e3,way:[[26,-246],[32,-252],[42,-250],[46,-246],[50,-242]]}]},
+  {at:[56,-232,14],stay:300e3,way:[[48,-244],[44.7,-248.6],[40.3,-252.7],[30,-250],[26,-246]]},{at:[18,-236,12],stay:300e3,way:[[26,-246],[32,-252.4],[42.7,-250.7],[46.6,-246.5],[50,-242]]}]},
  a:{n:'The Overdue Dragon',id:'overdue',size:1,el:'light',reg:'a',tall:6,clips:{books:['books',.8],dive:['dive',1.3]},fly:9,moves:['books','dive','ring'],calm:['books','ring'],
   rb:{gold:{base:2000,share:3000,top:1000,lost:.5},hp:2300,time:340e3},test:{on:'Overdue books! {n} more right answers to return them',off:'All returned! Double damage for {s} s',hit:'Returned!',skin:['#ffe2a0',.35],each:2},stops:[
   {at:[3,41,9,15],stay:240e3,way:[]},{at:[-33,-39,9,15],stay:240e3,way:[]},{at:[-23,-83,9,15],stay:240e3,way:[]}]}};
