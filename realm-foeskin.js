@@ -27,12 +27,14 @@ function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(F?'float face=abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=hot*(.32+.75*face*face)+(uFire*.3+pow(uFire,vec3(.35))*.32)*pow(face,5.);':'totalEmissiveRadiance+=hot;'))}}
 const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4,.62,vUp+(lum-uPale)*.5)*(1.-eye));';
 
+// the paper golem's book has the right third of his picture: its leather takes the color, gold lines, pages and iron keep their own
+const BOOK='if(vMapUv.x>.6667){vec3 own=diffuseColor.rgb;eye=0.;hide=mix(uTint*min(pow(lum/.2,1.25),1.9),own*vec3(1.05,.95,.72),smoothstep(.15,.3,own.r-own.b));if(vMapUv.y>.648&&!(vMapUv.x>.88&&vMapUv.y>.782&&vMapUv.y<.883)&&!(vMapUv.x>.944&&vMapUv.y>.88))hide=own*vec3(.9,.84,.74);}';
 // give the model `o` the colors of region r. Color: three.js's own. dim: darkens the tint where the lights are strong
 export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return;
   const snow=E.snow&&E.snow[r],tint=new Color(c).multiplyScalar(dim);
-  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
-    if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'')+(E.horn?'-horn'+E.horn:'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};
+  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();const book=q.material.name==='bookgolem';if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
+    if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'')+(E.horn?'-horn'+E.horn:'')+(book?'-book':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};
     if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
       float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
-      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 hide=uTint*min(pow(lum/uPale,1.5),2.2);${E.plates?'hide=mix(diffuseColor.rgb*.8+uTint*.05,hide+uTint*.06,smoothstep(.05,.16,lum));':''}${E.horn?`hide=mix(hide,diffuseColor.rgb*${E.page||'vec3(.62,.64,.62)'}+uTint*.12,smoothstep(${E.horn},lum));`:''}diffuseColor.rgb=mix(hide,diffuseColor.rgb,eye);${snow?SNOW:''}`)}})}
+      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 hide=uTint*min(pow(lum/uPale,1.5),2.2);${E.plates?'hide=mix(diffuseColor.rgb*.8+uTint*.05,hide+uTint*.06,smoothstep(.05,.16,lum));':''}${E.horn?`hide=mix(hide,diffuseColor.rgb*${E.page||'vec3(.62,.64,.62)'}+uTint*.12,smoothstep(${E.horn},lum));`:''}${book?BOOK:''}diffuseColor.rgb=mix(hide,diffuseColor.rgb,eye);${snow?SNOW:''}`)}})}

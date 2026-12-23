@@ -7,6 +7,8 @@
    - napFar: what stands behind the haze is not worked out.
    - restPictures: pictures of places left behind leave the graphics
      card, and come back on their own when they are seen again.
+   - packPictures: once the graphics card has a picture, the page's own
+     unpacked copy goes, and only the small file it came from stays.
    - fitPictures: on a slow computer, a thing far away gets a smaller
      picture, as soon as nothing of the large one can be seen.
    - makeNap: during a battle the world's pictures leave the graphics
@@ -55,28 +57,67 @@ export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGro
     const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===place)g.updateMatrixWorld=calm;
     if(nap&&!g.userData.nap)place.call(g);g.userData.nap=nap}}
 
+/* ---------- pictures unpacked only while they are needed ----------
+   A picture of 1024 points takes 4 MB unpacked and about 100 KB as the file it came in. The page used to keep every picture unpacked for as
+   long as it was open: 250 MB at the start, over 700 after a walk through all lands. Now the unpacked one goes as soon as the graphics card
+   has it, or when nothing near the student uses it, and is made again from the file when it is needed, off the page's own thread.
+   In its place stays a stand-in, an eighth as wide. Whatever is drawn before its picture is ready shows the stand-in for a moment, and that
+   by itself asks for the picture (onUpdate). It happens behind the haze or under the loading picture: seen() asks for things in time.
+   Only for models loaded with keepFiles (three-gltf.js). Never read t.image of such a picture: it may be the stand-in. */
+const packs=new WeakMap(),kept=new Set(),line=[],NEARBY=110,HOLD=6000,PLAIN={premultiplyAlpha:'none',colorSpaceConversion:'none'};let making=0,clock=0;
+let opener,openN=0;const opens=new Map(),here=f=>createImageBitmap(f,PLAIN);
+function open(f){if(opener===undefined)try{opener=new Worker(new URL('./realm-half.js'+new URL(import.meta.url).search,import.meta.url));
+    opener.onmessage=e=>{const q=opens.get(e.data.id);opens.delete(e.data.id);if(q)e.data.out?q.ok(e.data.out):here(q.f).then(q.ok,q.no)};opener.onerror=()=>{opener=null;for(const q of opens.values())here(q.f).then(q.ok,q.no);opens.clear()}}catch(e){opener=null}
+  return opener?new Promise((ok,no)=>{const id=++openN;opens.set(id,{f,ok,no});opener.postMessage({id,file:f})}):here(f)}
+// t: a picture. make: how to unpack it again, if it has no file. Gives its pack, or null for a picture that is left alone
+function pack(t,make){const s=t.source;let S=packs.get(s);
+  if(S===undefined){const i=s.data,f=s.file;S=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&i.width>=256&&(make||f)?{s,w:i.width,h:i.height,make:make||(()=>open(f)),full:true,small:null,users:new Set(),card:new Set(),near:clock,since:clock,busy:false}:null;packs.set(s,S);if(S)kept.add(S)}
+  if(S&&!S.users.has(t)){S.users.add(t);t.onUpdate=()=>{if(S.full){S.card.add(t);S.since=clock}else queueMicrotask(()=>unpack(S,true))};t.addEventListener('dispose',()=>S.card.delete(t))}
+  return S}
+const wide=t=>{const S=pack(t);return S?S.w:t.image.width},tall=t=>{const S=pack(t);return S?S.h:t.image.height};
+const ready=t=>{const S=pack(t);return!S||S.full||S.card.has(t)};   // can it be drawn right now?
+// the picture itself again. now: something is waiting for it
+function unpack(S,now){if(S.full||S.busy)return;S.busy=true;now?line.unshift(S):line.push(S);work()}
+function work(){while(making<12&&line.length){const S=line.shift();making++;S.make().then(b=>{S.s.data=b;S.full=true;S.since=S.near=clock;S.s.needsUpdate=true;for(const t of S.users){t.dispose();t.needsUpdate=true}},()=>{}).then(()=>{S.busy=false;making--;work()})}}
+// something that uses this picture is being put up
+export function want(t){const S=t&&t.image&&pack(t);if(S&&!S.full&&!S.card.has(t)){S.near=clock;unpack(S,true)}}
+export const unpacking=()=>making+line.length;
+// lets go of unpacked pictures, a few at a time. walking: false on the map, where nobody checks what is near. Then only what the graphics card has goes
+export function packPictures(now,walking){clock=now;let n=0;for(const S of kept){if(!S.full||S.busy||now-S.since<HOLD/4||!S.card.size&&!(walking&&now-S.near>HOLD*2))continue;
+    S.busy=true;const done=()=>{S.busy=false;if(S.card.size||now-S.near>HOLD){const b=S.s.data;S.s.data=S.small;S.full=false;b.close()}};
+    if(S.small)done();else createImageBitmap(S.s.data,{...PLAIN,resizeWidth:Math.max(32,S.w>>3),resizeHeight:Math.max(32,S.h>>3),resizeQuality:'medium'}).then(b=>{S.small=b;done()},()=>{S.busy=false});
+    if(++n>=12)break}}
+
 /* ---------- pictures of places left behind ----------
    A walk through every land used to leave all their pictures on the graphics card, over 600 MB. Three.js sends a picture up again when it is next drawn. */
-const pics=new Map(),ball=new THREE.Sphere(),KEEP=30000;let turn=0,was=0;   // when each picture was last on something that could be seen
+const pics=new Map(),ball=new THREE.Sphere(),KEEP=30000;let turn=0,was=0,spot=new THREE.Vector3();   // when each picture was last on something that could be seen
 function seen(o,eye,far,now,shown){shown=shown&&o.visible;
-  if(o.material){let near=shown&&(!o.frustumCulled||o.isInstancedMesh||o.isSprite);
-    if(shown&&!near){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);near=ball.center.distanceTo(eye)<ball.radius+far}
-    for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k in m){const t=m[k];if(t&&t.isTexture&&!t.isRenderTargetTexture&&!t.isDataTexture&&t.image&&t.image.width>=256&&(near||!pics.has(t)))pics.set(t,now)}}
+  if(o.material){let near=!o.frustumCulled||o.isInstancedMesh||o.isSprite;
+    // what is hidden but not far, such as a room behind its door or the crew of a camp, can show at any moment: its pictures stay unpacked. So can a herd of animals, which is placed anew all the time
+    if(!near&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);near=ball.center.distanceTo(eye)<ball.radius+(shown?far:NEARBY)}
+    else if(near&&!shown)near=o.isInstancedMesh&&o.parent.isScene||at.setFromMatrixPosition(o.matrixWorld).distanceTo(eye)<NEARBY;
+    for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k in m){const t=m[k];if(!t||!t.isTexture||t.isRenderTargetTexture||t.isDataTexture||!t.image||wide(t)<256)continue;
+      if(near){const S=pack(t);if(S){S.near=now;if(!S.full&&!S.card.has(t))unpack(S)}}
+      if(near&&shown||!pics.has(t))pics.set(t,now)}}
   for(const c of o.children)seen(c,eye,far,now,shown)}
-// looks at a part of the world each time; far: how far the student can see
-export function restPictures(scene,eye,far,now){const L=scene.children;if(now-was>5000)turn=0;was=now;   // back from a battle: look at everything once before letting go of anything
-  for(let i=0;i<80;i++){if(turn>=L.length){turn=0;for(const[t,at]of pics)if(now-at>KEEP){t.dispose();pics.delete(t)}break}seen(L[turn++],eye,far+40,now,true)}}
+// looks at a part of the world each time, at what stands close by every time, and at everything after a jump; far: how far the student can see. keep: true in a labyrinth, where the land outside stays on the graphics card
+export function restPictures(scene,eye,far,now,keep){const L=scene.children;if(now-was>5000)turn=0;was=now;   // back from a battle: look at everything once before letting go of anything
+  const all=spot.distanceToSquared(eye)>400;spot.copy(eye);for(const c of L)if(all||(c.position.x||c.position.z)&&Math.hypot(c.position.x-eye.x,c.position.z-eye.z)<55)seen(c,eye,far+40,now,true);
+  for(let i=0;i<80;i++){if(turn>=L.length){turn=0;for(const[t,at]of pics)if(!keep&&now-at>KEEP){t.dispose();pics.delete(t)}break}seen(L[turn++],eye,far+40,now,true)}}
 
 /* While a battle is on, the world can't be seen, so its pictures leave the graphics card and make room for the fighters.
    rest(): lets go of them. wake(): sends the same ones up again, a few at a time, while the result of the battle is read.
    Should the student be back sooner, the rest goes up with the first picture, as ever. */
-export function makeNap(scene,renderer){let away=[],timer=0;
+export function makeNap(scene,renderer){let away=[],soon=[],timer=0;
   const own=(o,S)=>{if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k in m){const t=m[k];
-      if(t&&t.isTexture&&!t.isRenderTargetTexture&&!t.isDataTexture&&t.image&&t.image.width>=256&&renderer.properties.get(t).__webglTexture)S.add(t)}
+      if(t&&t.isTexture&&!t.isRenderTargetTexture&&!t.isDataTexture&&t.image&&wide(t)>=256&&renderer.properties.get(t).__webglTexture)S.add(t)}
     for(const c of o.children)own(c,S)};
-  const send=()=>{timer=0;const end=performance.now()+5;while(away.length&&performance.now()<end){const t=away.pop();if(!renderer.properties.get(t).__webglTexture)renderer.initTexture(t)}
-    if(away.length)timer=setTimeout(send,16)};
-  return{rest(){clearTimeout(timer);timer=0;const S=new Set(away);own(scene,S);away=[...S];for(const t of away)t.dispose();
+  const send=()=>{timer=0;const end=performance.now()+5;while(away.length&&performance.now()<end){const t=away.pop();
+      if(!ready(t)){if(unpacking()>11){away.push(t);break}const S=pack(t);unpack(S);soon.push(t);continue}if(!renderer.properties.get(t).__webglTexture)renderer.initTexture(t)}
+    // those just unpacked go up next time around
+    for(let i=soon.length;i--;)if(ready(soon[i]))away.push(...soon.splice(i,1));else if(!pack(soon[i]).busy)soon.splice(i,1);
+    if(away.length||soon.length)timer=setTimeout(send,16)};
+  return{rest(){clearTimeout(timer);timer=0;const S=new Set(away.concat(soon));soon=[];own(scene,S);away=[...S];for(const t of away)t.dispose();
       for(const t of pics.keys())if(!S.has(t)){t.dispose();pics.delete(t)}},   // large ones that a smaller one already stands in for
     wake(){if(away.length&&!timer)send()}}}
 
@@ -84,17 +125,23 @@ export function makeNap(scene,renderer){let away=[],timer=0;
    Far away, the graphics card draws from a smaller copy of a picture that it keeps next to the large one. From there on the large one only
    takes up room: 5.6 MB for 1024 points, 1.4 for 512, .4 for 256. So it is swapped for a smaller one where every point of the screen
    covers at least two (four) of its points, and swapped back before the student is close enough to tell. */
-const entries=new WeakMap(),grain=new WeakMap(),EASE=5000,SLACK=2.5;   // how long a picture must be too large before it is swapped, and how many metres early the larger one is back
+const entries=new WeakMap(),grain=new WeakMap(),EASE=5000,SLACK=2.5,AHEAD=12;   // how long a picture must be too large before it is swapped, how many metres early the larger one is back, and how many more metres early it is unpacked
 let halver,askN=0;const asks=new Map();
-function smaller(E){if(halver===undefined)try{halver=new Worker(new URL('./realm-half.js'+new URL(import.meta.url).search,import.meta.url));
-    halver.onmessage=e=>{const E=asks.get(e.data.id),out=e.data.out;asks.delete(e.data.id);if(E&&out)for(const b of out){const t=E.t[0].clone();t.source=new THREE.Source(b);t.needsUpdate=true;E.t.push(t);entries.set(t,E)}};halver.onerror=()=>{halver=null;asks.clear()}}catch(e){halver=null}
-  E.asked=true;if(halver)createImageBitmap(E.t[0].image).then(image=>{const id=++askN;asks.set(id,E);halver.postMessage({id,image,dots:fits.filter(f=>f.E===E).flatMap(f=>dabs.get(f.o.geometry.attributes.position)||[])},[image])}).catch(()=>{})}
+// sizes(E): the picture at a half and at a quarter, made beside the page
+function sizes(E){if(halver===undefined)try{halver=new Worker(new URL('./realm-half.js'+new URL(import.meta.url).search,import.meta.url));
+    halver.onmessage=e=>{const ok=asks.get(e.data.id);asks.delete(e.data.id);if(ok)ok(e.data.out||[])};halver.onerror=()=>{halver=null;for(const ok of asks.values())ok([]);asks.clear()}}catch(e){halver=null}
+  if(!halver)return Promise.resolve([]);const S=pack(E.t[0]);
+  return(S&&!S.full?S.make():createImageBitmap(E.t[0].image)).then(image=>new Promise(ok=>{const id=++askN;asks.set(id,ok);halver.postMessage({id,image,dots:E.dots},[image])}))}
+function smaller(E){E.asked=true;E.dots=fits.filter(f=>f.E===E).flatMap(f=>dabs.get(f.o.geometry.attributes.position)||[]);
+  // unpacked again later, a smaller one is made anew from the large one
+  const again=n=>()=>sizes(E).then(out=>{out.forEach((b,i)=>{if(i!==n)b.close()});if(!out[n])throw 0;return out[n]});
+  sizes(E).then(out=>out.forEach((b,i)=>{const t=E.t[0].clone();t.source=new THREE.Source(b);t.needsUpdate=true;pack(t,again(i));E.t.push(t);entries.set(t,E)})).catch(()=>{})}
 // a picture this can be done for: one from a model file, drawn the usual way
-function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&i.width>=512&&i.height>=512&&!t.flipY&&t.anisotropy===1&&t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter&&t.colorSpace===THREE.SRGBColorSpace;
-    E=ok?{t:[t],at:0,since:0,large:Math.min(i.width,i.height)}:null;if(i)entries.set(t,E)}
+function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&wide(t)>=512&&tall(t)>=512&&!t.flipY&&t.anisotropy===1&&t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter&&t.colorSpace===THREE.SRGBColorSpace;
+    E=ok?{t:[t],at:0,since:0,large:Math.min(wide(t),tall(t))}:null;if(i)entries.set(t,E)}
   return E}
 // a picture nobody needs any more, and its smaller ones: off the graphics card and out of memory
-export function letGo(t){const E=entries.get(t);for(const q of E?E.t:[t]){q.dispose();pics.delete(q);if(q.image&&q.image.close)q.image.close()}}
+export function letGo(t){const E=entries.get(t);for(const q of E?E.t:[t]){q.dispose();pics.delete(q);kept.delete(packs.get(q.source));if(q.image&&q.image.close)q.image.close()}}
 /* How finely a shape is painted, in pictures per metre of its own space, where it is painted most coarsely: all but a 50th of its skin is finer. */
 const dabs=new WeakMap();   // parts painted with one single point of the picture: those points. realm-half.js looks whether they keep their color
 const A=new THREE.Vector3(),B2=new THREE.Vector3(),C=new THREE.Vector3();
@@ -119,15 +166,18 @@ export function fitPictures(scene,camera,renderer,now,on=true){const L=scene.chi
   const all=on&&(L.length>many||stood.distanceToSquared(camera.position)>16);many=L.length;stood.copy(camera.position);if(all){walk=0;next=[]}
   if(on)for(let i=all?-L.length:0;i<40;i++){if(walk>=L.length){walk=0;fits=next;next=[];walked++;break}find(L[walk++])}
   if(!fits.length||on&&!all&&rest++%3)return;const P=camera.projectionMatrix.elements,f=renderer.domElement.height*P[5]/2*Math.sqrt(1+1/P[0]**2+1/P[5]**2);   // points of the screen for a metre at one metre, in the corners, where it is most
-  for(const{E}of fits)E.want=on?2:0;
+  for(const{E}of fits)E.want=E.soon=on?2:0;
   for(const{o,E}of fits){if(!E.want)continue;const k=size(o);if(!k)continue;   // a group with nothing in it
     const g=o.geometry;if(o.isSkinnedMesh&&!o.boundingSphere){o.computeBoundingSphere();o.boundingSphere.radius*=1.5}   // room to move
     if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);
-    const d=ball.center.distanceTo(camera.position)-ball.radius-SLACK,dots=d>0?fine(o)*E.large*d/(k*f):0;E.want=Math.min(E.want,dots>=4?2:dots>=2?1:0)}
+    const d=ball.center.distanceTo(camera.position)-ball.radius-SLACK,one=d>0?fine(o)*E.large/(k*f):0,fit=d=>one*d>=4?2:one*d>=2?1:0;E.want=Math.min(E.want,fit(d));E.soon=Math.min(E.soon,fit(d-AHEAD))}
+  // t: is it there to be drawn? If not, it is asked for, and the one in use stays until then
+  const got=(E,i,now)=>{const t=E.t[i];if(!t||ready(t))return true;unpack(pack(t),now);return false};
   for(const{q,k,E}of fits){
-    if(E.want<E.at)E.at=E.want;
+    if(E.soon<E.at&&E.soon<E.want)got(E,E.soon);
+    if(E.want<E.at){if(got(E,E.want,true)||!ready(E.t[E.at]))E.at=E.want}
     else if(E.want===E.at)E.since=now;
-    else if(now-E.since>EASE){if(!E.asked)smaller(E);const to=Math.min(E.want,E.t.length-1);if(to>E.at){E.at=to;E.since=now;E.gone=walked+2}}
+    else if(now-E.since>EASE){if(!E.asked)smaller(E);const to=Math.min(E.want,E.t.length-1);if(to>E.at&&got(E,to)){E.at=to;E.since=now;E.gone=walked+2}}
     const t=E.t[E.at];if(q[k]!==t)q[k]=t}
   for(const{E}of fits)if(E.gone&&walked>=E.gone){E.gone=0;for(let i=0;i<E.at;i++){E.t[i].dispose();pics.delete(E.t[i])}}}   // by now nothing uses the larger one
 
