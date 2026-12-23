@@ -19,8 +19,8 @@ const mods={},asked={},casts=new Set();
 // get a champion's effects on the way, long before they are needed
 export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
-// F: the caster's figure, k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
-export function cast(F,k,foes,team){const M=mods[F.ch];if(!M){fetchFx(F.ch).catch(()=>{});return null}
+// F: the caster's figure (anyone may be asked for: monsters and the other champions have no effects here), k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
+export function cast(F,k,foes,team){const M=mods[F.ch];if(!M)return null;
   const S=M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
   // the measures of the page: his own spot is (HOME, 0, HOMEZ)
   const s=A.side?-1:1,g=new THREE.Group(),inv=new THREE.Matrix4(),items=[],X=(x,z)=>[-s*z/M_,s*x/M_];
