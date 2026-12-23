@@ -318,7 +318,7 @@ const RL_ROSTER=[
      sk:[rlSk('Cinder Bolt',{m:3.8,fx:[['burn',2,50]]}),
          rlSk('Scorching Arc',{cd:3,tg:'eA',m:1.7,vsBurn:.4,fx:[['defBreak',1,35]]}),
          rlSk('Ignition Burst',{cd:4,tg:'eA',m:1.5,fx:[['burn',3,90],['burn',3,65]]})]}},
-  // Origa, the origami crane lancer (chibi art). Epic. A quick paper spearman: Fold Dash strikes and
+  // Origa, the origami crane. Epic. He fights with a paper pinwheel on a long handle: Fold Dash strikes and
   // refolds him to act sooner, Feather Piercer fires paper shards that pierce armor and crack DEF,
   // and Paper Storm whirls razor paper through the enemy line, Blinding and slowing their turns.
   {id:'crane',col:{c:'#d8453a',l:'#fbefe6',d:'#4a1512'},vp:['#ffffff','#fbefe6','#d8453a','#7a1f1a'],
@@ -350,7 +350,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

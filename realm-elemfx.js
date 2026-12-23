@@ -8,7 +8,7 @@
 
 /* ---------- which element ---------- */
 // champions whose power is not simply their element's: a hammer of lightning, a bell, a shovel
-const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire'};
+const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust'};
 const FXK_EL={fire:'fire',water:'water',wind:'gust',light:'gold',dark:'dusk'};
 const fxKind=u=>u.kind==='hero'?FXK_HERO[u.id]||FXK_EL[u.el]||'gold':u.id==='golem'||u.id==='papergolem'?'dust':u.el==='water'&&typeof rlFoeReg==='function'&&rlFoeReg('water')==='s'?'frost':FXK_EL[u.el]||'gold';
 // skills ask for a ring by color; this finds the element that color belongs to

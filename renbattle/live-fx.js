@@ -19,16 +19,17 @@ const mods={},asked={},casts=new Set();
 // get a champion's effects on the way, long before they are needed
 export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
+// S.run.fly: he is something else on the way there and back (Origa's paper crane), so the cast begins before the run and ends when he is home. realm-arenafx.js tells it of both ways: leg('in' or 'back', seconds it takes), and home()
 // F: the caster's figure (anyone may be asked for: monsters and the other champions have no effects here), k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
-export function cast(F,k,foes,team){const M=mods[F.ch];if(!M)return null;
+export function cast(F,k,foes,team,given){const M=mods[F.ch];if(!M)return null;
   const S=M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
   // the measures of the page: his own spot is (HOME, 0, HOMEZ)
   const s=A.side?-1:1,g=new THREE.Group(),inv=new THREE.Matrix4(),items=[],X=(x,z)=>[-s*z/M_,s*x/M_];
   g.position.y=BH.floor;g.rotation.y=s*Math.PI/2;g.scale.setScalar(M_);g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert();
   const[HOME,HOMEZ]=X(A.x,A.z),live=()=>api.clip===S.clip&&(!F.dead||S.clip==='down');
-  // someone the skill is for: at(y) is a place on him, y as on a training dummy of the pages (1.4 high), w: how much wider than one he is, me: he is the caster
+  // someone the skill is for: got(f): this skill gives him the effect f, at(y) is a place on him, y as on a training dummy of the pages (1.4 high), w: how much wider than one he is, me: he is the caster
   const who=Q=>{const B=BH_AZ[Q.unit.id.slice(4)],b=Q.box,h=(Q.unitH||3.9)/M_,r=(b.max.x-b.min.x+b.max.z-b.min.z)/4*h/Q.h;
-    return{h,w:clamp(r,.28,.8)-.28,me:Q===F,at(y=.85){const p=Q.see?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
+    return{h,w:clamp(r,.28,.8)-.28,me:Q===F,got:f=>!!given&&given(Q.unit.id.slice(4),f),at(y=.85){const p=Q.see?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
   const FOES=foes.map(who),MATES=(team.length?team:[F]).map(who),bone=(n,x=0,y=0,z=0)=>V(x,y,z).applyMatrix4(api.root.getObjectByName(n).matrixWorld).applyMatrix4(inv),G=api.grip;
   const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=[].concat(m.material||[])[0];if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
   const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone('R_Hand',...v);
@@ -46,18 +47,25 @@ export function cast(F,k,foes,team){const M=mods[F.ch];if(!M)return null;
     halo(p,size=1,life=.3,col=M.glow){const o=sprite(GLOW);o.material.color.set(col);add(o,f=>{const u=f.t/life;o.position.copy(at(p));o.scale.setScalar(size*(.5+.7*u));o.material.opacity=(1-u)**1.4;return u<1})},
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
     show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
+    // on his way there or back (S.run.fly): which way, seconds since he set out, and seconds until he is there
+    leg:()=>C.way,
+    // where he is now and which way he looks, as on a page
+    here(){const p=F.see.p,[x,z]=X(p.x,p.z);return{p:V(x,(p.y-BH.floor)/M_,z),a:F.see.turn-s*Math.PI/2}},
+    // fold him up: how much of his length, height and width is left, and how far off the floor that is. Nothing: himself again
+    squash(x,y,z,up){F.squash=x==null?null:[x,y,z,up*M_]},
     // night falls over the place for a while, and stars come out
     night(dur){const bg=document.querySelector('#rlb-cam .rlb-bg');if(!bg)return;const d=document.createElement('div');d.className='rlb-night';bg.after(d);
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
       const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const o=new THREE.Points(q,new THREE.PointsMaterial({map:STAR,size:.34*M_,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
       C.night=d;add(o,f=>{const k=sstep(f.t,0,.45)*(1-sstep(f.t,dur-.55,dur));d.style.opacity=.8*k;o.material.opacity=k;if(f.t<dur)return true;d.remove();return false})}};
-  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,started:0,fired:0,night:null,
-    tick(dt){if(!this.closed){const on=live();if(on)this.started=1;if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
-        if(this.started&&!on||F.dead&&S.clip!=='down'){this.closed=1;F.gone=false;ok();over()}}
+  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,way:null,started:0,fired:0,night:null,
+    leg(n,time){this.way={n,t:0,left:time}},home(){this.way=null;this.closed=1},
+    tick(dt){if(this.way){this.way.t+=dt;this.way.left-=dt}if(!this.closed){const on=live();if(on)this.started=1;if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
+        if(this.started&&!on||F.dead&&S.clip!=='down'){if(!(S.run&&S.run.fly)||F.dead)this.closed=1;F.gone=false;ok();over()}}
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
-function close(C,scene){casts.delete(C);C.F.gone=false;C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
    that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
    taken out of every layer, so only the packs are seen. */
@@ -76,7 +84,7 @@ const room=n=>Math.max(16,2**Math.ceil(Math.log2(n)));
 function pack(scene){const L=new Map(),put=(k,o)=>{const l=L.get(k);l?l.push(o):L.set(k,[o])};
   for(const C of casts){C.g.updateMatrixWorld(true);C.g.traverseVisible(o=>{const m=o.material;if(!m)return;
     if(o.isSprite){if(m.map){put('s'+m.map.id+'_'+m.blending+'_'+m.depthTest+'_'+o.renderOrder,o);o.layers.mask=0}return}
-    const a=[].concat(m);if(o.isMesh&&!o.isSkinnedMesh&&o.geometry.id<=C.last&&a.every(q=>q.id<=C.lastM)&&!a[0].isShaderMaterial&&!a[0].userData.floor){put('m'+o.geometry.id+'_'+a.map(q=>q.id).join('_')+'_'+o.renderOrder+o.castShadow+o.receiveShadow,o);o.layers.mask=0}})}
+    const a=[].concat(m);if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&o.geometry.id<=C.last&&a.every(q=>q.id<=C.lastM)&&!a[0].isShaderMaterial&&!a[0].userData.floor){put('m'+o.geometry.id+'_'+a.map(q=>q.id).join('_')+'_'+o.renderOrder+o.castShadow+o.receiveShadow,o);o.layers.mask=0}})}
   if(PACK.parent!==scene)scene.add(PACK);
   for(const[k,P]of packs)if(!L.has(k))P.o.visible=false;
   for(const[k,l]of L){let P=packs.get(k);const f=l[0],sp=f.isSprite;

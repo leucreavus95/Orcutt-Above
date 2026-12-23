@@ -135,8 +135,8 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   const air=Math.max(0,1-Math.max(0,p.y-BH.floor)/.5);p.y=Math.max(BH.floor-.05,p.y)+arena.place.rise(p.x,p.z)*air;
   F.see={p,turn:Math.atan2(-hz,hx),roll,alpha:F.shown*+cs.opacity*(el.classList.contains('veiled')?.6:1)*(el.classList.contains('wait')?0:1),filter:cs.filter,ring:el.classList.contains('targetable')?'target':el.classList.contains('turn')&&!el.classList.contains('casting')?el.dataset.fx||'gold':''};return F.see}
 const _s=V(),_r=new THREE.Matrix4(),_t=new THREE.Matrix4();
-// put the model there: figures are posed at the origin facing +x, so only the group around them moves
-function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x,s.p.y,s.p.z);if(s.roll)F.hold.matrix.multiply(_r.makeRotationZ(-s.roll));F.hold.matrix.multiply(_r.makeRotationY(s.turn)).multiply(_t.makeScale(k,k,k)).multiply(_t.makeTranslation(-F.mid.x,0,-F.mid.z));F.hold.updateMatrixWorld(true);
+// put the model there: figures are posed at the origin facing +x, so only the group around them moves. squash: a skill folds him up: how long, high and wide he still is, and how far off the floor (live-fx.js)
+function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x,s.p.y+(F.squash?F.squash[3]:0),s.p.z);if(s.roll)F.hold.matrix.multiply(_r.makeRotationZ(-s.roll));F.hold.matrix.multiply(_r.makeRotationY(s.turn)).multiply(F.squash?_t.makeScale(k*F.squash[0],k*F.squash[1],k*F.squash[2]):_t.makeScale(k,k,k)).multiply(_t.makeTranslation(-F.mid.x,0,-F.mid.z));F.hold.updateMatrixWorld(true);
   const f=s.filter==='none'?null:filterOf(s.filter),G=F.fx.gain.value,W=F.fx.glow.value,a=s.alpha<.99;G.set(f?f.gain:1,f?f.grey:0,f?f.add:0,s.alpha);if(f&&f.glow)W.set(f.glow[0],f.glow[1],f.glow[2],.85);else W.w=0;
   if(F.clear!==a){F.clear=a;for(const m of F.mats){m.transparent=a||!!m.userData.clear;m.needsUpdate=true}}F.hold.visible=s.alpha>.02}
 export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F.hold.updateMatrixWorld(true)};
