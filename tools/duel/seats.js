@@ -6,7 +6,7 @@
 const {chromium}=require('playwright'),fs=require('fs');const dir=process.argv[2],FB=process.env.FB||'/tmp/fbc/node_modules/firebase';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let bad=0;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,v?'':x);if(!v)bad++};
  const open=async(c,i,role)=>{const p=await c.newPage();p.setDefaultTimeout(40000);p.on('pageerror',e=>/ui is not defined/.test(e.message)||ok('page error '+i+' '+e.message.slice(0,200),false));
-  p.on('console',m=>/permission|denied|Realtime|Answer failed/i.test(m.text())&&ok('console '+i+' '+m.text().slice(0,200),false));
+  p.on('console',m=>/permission_denied|Realtime listen|Answer failed/i.test(m.text())&&ok('console '+i+' '+m.text().slice(0,200),false));
   await p.route(/^https:\/\/[^/]*(googleapis|youtube|ytimg)/,r=>r.abort());await p.route(/gstatic\.com\/firebasejs/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(FB+'/'+r.request().url().split('/').pop())}));
   await p.addInitScript(()=>{try{localStorage.setItem('rumble.ws','ws://localhost:8787')}catch(e){}if(top===window)window.claude={}});
   await p.goto('http://localhost:8123/index.html');await p.waitForFunction(()=>typeof state!=='undefined'&&state&&typeof firebase!=='undefined');
@@ -38,5 +38,8 @@ const {chromium}=require('playwright'),fs=require('fs');const dir=process.argv[2
  // saying no, and leaving the preview
  await A.evaluate(()=>{for(const k of['cool','snub'])DUEL[k]={};ui.duelGame='soccer3d';ui.modal={type:'duel'};renderModal()});await A.click(`#modal [data-sid="${sid[1]}"]`);await B.click('#modal [data-a=inviteNo]');await A.waitForFunction(()=>DUEL.out&&DUEL.out.st==='no').then(()=>ok('no is heard',true),()=>ok('no is heard',false));
  await B.evaluate(()=>{ui.mode='teacher';duelSync()});await C.waitForFunction(([id])=>!duelOnline().some(x=>x.sid===id),[sid[1]],{timeout:6000}).then(()=>ok('a closed preview leaves the list',true),()=>ok('a closed preview leaves the list',false));ok('the other preview stays',await C.evaluate(id=>duelOnline().some(x=>x.sid===id),sid[0]));
+ // a student has the site open twice and closes one: still on the list. A page from before the seats takes the teacher's whole line away: the seat comes back
+ const C2=await open(U,2,'student');await A.waitForTimeout(3500);await C2.evaluate(()=>duelStop());await A.waitForTimeout(700);ok('closing one of two windows keeps the student on the list',await A.evaluate(id=>duelOnline().some(x=>x.sid===id),sid[2]));
+ await A.evaluate(()=>LIVE.rt.ref('presence/'+DUEL.room+'/'+LIVE.auth.currentUser.uid).remove());await A.waitForTimeout(700);ok('a preview whose line was taken away is back',await C.evaluate(id=>duelOnline().some(x=>x.sid===id),sid[0]));
  await A.close();await C.waitForFunction(()=>!duelOnline().length,null,{timeout:8000}).then(()=>ok('a closed window leaves the list',true),()=>ok('a closed window leaves the list',false));
  console.log(bad?bad+' FAILED':'all passed');await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1)});

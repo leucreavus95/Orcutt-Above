@@ -388,8 +388,10 @@ function duelStart(as){
   // the rules want a student on the line above the seats; t:0 keeps that line itself off every list
   const top=()=>DUEL.teacher?Promise.all([...new Set([DUEL.cid,DUEL.room])].map(k=>db.ref('presence/'+k+'/'+u.uid).update({sid:DUEL.sid,teacher:true,t:0}))):Promise.resolve();
   DUEL.me={set:v=>top().then(()=>all(m=>m.set(v))),update:v=>all(m=>m.update(v)),remove:()=>all(m=>m.remove()),drop:()=>all(m=>m.onDisconnect().remove()),keep:()=>all(m=>m.onDisconnect().cancel())};
-  on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.drop().catch(()=>{});DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,at:DUEL.at||'',...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
-  on(db.ref('presence/'+DUEL.room),s=>{DUEL.online=duelSeats(s.val());for(const uid in DUEL.online)duelPeer((DUEL.online[uid]||{}).sid);duelPing('online')});
+  // our own line, with who we are and where. Another window of the same sign-in that closes takes the line with it: it is put back when we see it gone
+  let up=false,hi=0;const hello=()=>{hi=Date.now();return DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,at:DUEL.at||'',...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})};
+  on(db.ref('.info/connected'),s=>{up=s.val()===true;if(up){DUEL.me.drop().catch(()=>{});hello()}});
+  on(db.ref('presence/'+DUEL.room),s=>{DUEL.online=duelSeats(s.val());if(up&&!DUEL.online[DUEL.uid]&&Date.now()-hi>3000)hello();for(const uid in DUEL.online)duelPeer((DUEL.online[uid]||{}).sid);duelPing('online')});
   on(db.ref(duelBox(DUEL.uid)),s=>{const v=s.val()||{};DUEL.incoming=Object.fromEntries(Object.keys(v).map(k=>[v[k].pid||k,v[k]]));duelPing('invite')});
   // Say when this tab is out of sight (another tab, the lid shut), and keep
   // saying "still here" every 25 seconds. A device that goes to sleep stops
@@ -400,7 +402,7 @@ function duelStart(as){
   const beat=setInterval(()=>{
     // the teacher linked or separated this class: move to the other room, once no match is on
     if(duelRoom(DUEL.cid)!==DUEL.room&&!DUEL.busy&&!DUEL.out&&!DUEL.pend){duelStop();duelStart(as);return duelPing('online')}
-    duelCard();if(DUEL.me)DUEL.me.update({t:dSV()}).catch(()=>{})},25000);DUEL.offs.push(()=>clearInterval(beat));
+    duelCard();if(DUEL.me){if(DUEL.online[DUEL.uid])DUEL.me.update({t:dSV()}).catch(()=>{});else if(up)hello()}},25000);DUEL.offs.push(()=>clearInterval(beat));
 }
 const duelRoom=rlHmIsle;
 /* A student can't read another class's students, so each student keeps a small card for linked classes:
