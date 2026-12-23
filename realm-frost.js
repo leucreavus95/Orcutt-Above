@@ -133,7 +133,7 @@ RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k
 RL_TOUCH.sanna=(p,st)=>{const M=rlMainNow(st),W=st.side.words||(st.side.words={});
   if(M&&M.talk==='sanna'){st.flags.met_sanna=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'words')&&!W.s){W.s=1;W.t=[0,0,0];rlScene('words')}
-  else if(rlSideOpen(p,'words')&&W.t.every(Boolean)){W.done=1;rlScene('wordsall',{end:()=>{rlSidePay(p,'words');rlSave(ui.sId);rl3dPush()}})}
+  else if(rlSideOpen(p,'words')&&W.t.every(Boolean)){W.done=1;rlScene('wordsall');rlSidePay(p,'words')}
   else rlScene({talk:[['sanna',!p.clr.s0?'Did you see Halla on your way in? No? Then something is wrong at the pass.':p.clr.s8?'It is so loud here now! Isn’t it lovely?':rlSideOpen(p,'words')?'When the pieces fall out, look for the one that could start a sentence. The rest will follow.':rlNext(p).d]]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_TOUCH.halla=(p,st)=>{rlScene({talk:[['halla',p.clr.s8?'I stand at the pass and say good morning to everyone. Twice, if they let me.':'I only came down for the fire. As soon as my ears are warm, I am going back up to the pass.']]});rlSceneShow();return{ok:true}};
@@ -153,7 +153,7 @@ RL_TOUCH.bruni=(p,st)=>{const C=st.side.patrol||(st.side.patrol={});
 RL_PATROL.forEach(([k],i)=>RL_TOUCH[k]=(p,st)=>{const C=st.side.patrol;if(!C||!C.s)return{ok:false};
   if(C.done||i<(C.n||0)){rlScene({talk:[[k,i<3?RL_PATROLSAY[i+1][1][1]:'I am right behind you.']]});rlSceneShow();return{ok:true}}
   if(i>(C.n||0))return{ok:false};
-  C.n=i+1;if(C.n===4){C.done=1;rlScene('patrolall',{end:()=>{rlSidePay(p,'patrol');rlSave(ui.sId);rl3dPush()}})}else rlScene({talk:RL_PATROLSAY[C.n]});
+  C.n=i+1;if(C.n===4){C.done=1;rlScene('patrolall');rlSidePay(p,'patrol')}else rlScene({talk:RL_PATROLSAY[C.n]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}});
 // too cold on the ridge: Bruni's rope pulls the student back to the last fire
 RL_TOUCH.froze=(p,st)=>{const C=st.side.patrol;if(!C||!C.s||C.done)return{ok:false};return{ok:true,to:C.n?RL_CLIMB[C.n-1].at:RL_FLAG,msg:'You can’t feel your legs any more. You turn round while you still can, back to the last fire. Look for: '+RL_WALKS[RL_PATROL[C.n||0][1]]+'.'}};
