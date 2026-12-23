@@ -6,30 +6,31 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612230908';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230908';
-import {fuse} from './realm-light.js?v=202612230908';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230908';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230908';
-import {goalsOf} from './realm-campgoals.js?v=202612230908';
-import {shelvesOf} from './realm-shelves.js?v=202612230908';
+import {makeFire} from './realm-fire.js?v=202612230916';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230916';
+import {fuse} from './realm-light.js?v=202612230916';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230916';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230916';
+import {goalsOf} from './realm-campgoals.js?v=202612230916';
+import {shelvesOf} from './realm-shelves.js?v=202612230916';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- where the camps stand ----------
-   A camp sits beside its place on the map, with the gate toward it, so the roads stay free. It keeps to its own land: the mist over a locked one would cover it.
-   near(x,z): how far the next house or its path is. Only the last region looks at that: the other camps have been checked where they are. */
-const segD=(x,z,r)=>{const dx=r.bx-r.ax,dz=r.bz-r.az,t=Math.max(0,Math.min(1,((x-r.ax)*dx+(z-r.az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-r.ax-dx*t,z-r.az-dz*t)};
-export function placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:house}){
-  const out=[],C=D.story?D.story.camps:{};
-  for(const n of D.nodes){const c=C[n.id];if(!c)continue;const[nx,nz]=W2(n.x,n.y);let best=null,bs=-1e9;
-    for(let d=c.r+5.2;d<c.r+20;d+=1.6)for(let i=0;i<72;i++){const a=i/72*Math.PI*2,x=nx+Math.sin(a)*d,z=nz+Math.cos(a)*d;let land=1,away=0;
-      for(let k=0;k<12;k++){const b=k/12*Math.PI*2;if(regAt(...M2(x+Math.sin(b)*(c.r+3),z+Math.cos(b)*(c.r+3)))!==n.id[0])away++;land=Math.min(land,sampleLand(...M2(x+Math.sin(b)*(c.r+1),z+Math.cos(b)*(c.r+1))))}
-      const road=Math.min(...ROADS.map(r=>segD(x,z,r)-c.r-1.8)),pad=Math.min(...PADS.filter(P=>P.n.id!==n.id).map(P=>Math.hypot(P.x-x,P.z-z)-c.r-(P.n.t==='town'?14:6)));
-      const near=Math.min(9,...out.map(q=>Math.hypot(q.x-x,q.z-z)-q.r-c.r-3)),s=Math.min(road,1.4)*(road<0?1.2:.3)+Math.min(0,pad)*.5+Math.min(0,near)+(n.id[0]==='a'?Math.min(0,house(x,z)-c.r-1.2)*2+Math.min(0,near-1)*3:0)+(land<.62?-40+land*20:0)-(d-c.r-5.2)*.12-away*3;if(s>bs){bs=s;best={id:n.id,x,z,r:c.r,rot:a+Math.PI,nx,nz,way:d-c.r}}}
-    out.push(best)}
-  return out}
+   A camp stands beside its place on the map with the gate toward it, off the roads, in its own land, clear of the roaming bosses' ground.
+   RULE (Albert, Dec 23): enemies don't live close to civilization, so a camp's wall keeps about 15 m or more from any village house.
+   Lands are full, so every spot is chosen, not searched for: x and z in metres. Tools: plan.js draws the map, campfit.js finds room. */
+const SPOT={g1:[-180,99], g2:[-121,163], g4:[-99.8,143.6], g7:[-72.2,133.0],
+  e0:[-11,140.5], e1:[31.6,167.6], e3:[76,167], e7:[151.3,117.3],
+  t0:[-116,46], t2:[-140.3,-7.6], t4:[-83.1,-12.8], t7:[-112.0,-36.7],
+  l0:[148.2,36.5], l1:[121.1,25.2], l4:[125.2,-32.4], l7:[142.2,-83.4],
+  d0:[-130.5,-103.8], d2:[-90.3,-120.6], d4:[-138,-150], d7:[-70.1,-98.8],
+  s0:[-10,-131.5], s1:[29.6,-136.4], s4:[55.6,-172.3], s7:[78,-195.1],
+  a0:[-24,44], a1:[-17.3,-15.5], a4:[-10.5,-47.3], a7:[1.8,-89.6]};
+export function placeCamps({D,W2}){
+  const C=D.story?D.story.camps:{};
+  return D.nodes.filter(n=>C[n.id]).map(n=>{const[nx,nz]=W2(n.x,n.y),[x,z]=SPOT[n.id]||[nx,nz-C[n.id].r-5.2],r=C[n.id].r;return{id:n.id,x,z,r,rot:Math.atan2(nx-x,nz-z),nx,nz,way:Math.hypot(nx-x,nz-z)-r}})}
 
 export function makeCamps(A,spots){
   const{THREE,scene,mat,me,say,B}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=true;q.receiveShadow=true;return q};
@@ -443,4 +444,4 @@ export function makeCamps(A,spots){
   return{camps,SH,use,step,shake,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
     get heavy(){return GO.heavy},get lit(){return!!(C.g&&C.g.visible)},   // wild monsters keep away from a flame in the hand
     // nothing grows in a camp, on the way to a gate past Greenhollow, or where a story thing stands
-    clear:(x,z)=>!!inside(x,z,2.6)||camps.some(c=>{if(c.id[0]==='g')return false;const[u,v]=local(c,x,z);return Math.abs(u)<3.4&&v>0&&v<c.r+c.way})||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=whereIs(s);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}
+    clear:(x,z)=>!!inside(x,z,2.6)||camps.some(c=>{const[u,v]=local(c,x,z);return Math.abs(u)<3.4&&v>0&&v<c.r+c.way})||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=whereIs(s);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}
