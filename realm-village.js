@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612230453';
+import {makeKit} from './realm-campart.js?v=202612230509';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -182,6 +182,12 @@ function walls(H,s){const[w,d]=H.room,rw=w*s,rd=d*s,out=[];
   return out}
 export function inRoom(q,x,z,pad){const H=HOUSES[q.k],c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z,lx=dx*c-dz*s,lz=dx*s+dz*c-H.room[2]*q.s;
   return walls(H,q.s).every(([wx,wz,,a])=>(lx-wx)*Math.sin(a)+(lz-wz)*Math.cos(a)<(pad||0))}
+
+/* the floor of a house seen from afar, when its room is not drawn: without it the grass shows through the open door */
+export function farFloor(A,q){const{THREE}=A,H=HOUSES[q.k],s=q.s,z0=H.room[2]*s,rd=H.room[1]*s,X=H.door[0]*s,W=H.door[1]*s,pts=[];
+  walls(H,s).forEach(([x,z,hw,a])=>{for(const u of[-hw,hw])pts.push([x+u*Math.cos(a),z0+z-u*Math.sin(a)])});pts.sort((a,b)=>Math.atan2(a[0],a[1]-z0)-Math.atan2(b[0],b[1]-z0));
+  const flat=l=>new THREE.Shape(l.map(p=>new THREE.Vector2(p[0],-p[1]))),f=z0+rd-(H.deep||0)-.1,e=Math.max(f+.1,q.hd-.15);
+  const m=new THREE.Mesh(new THREE.ShapeGeometry([flat(pts),flat([[X-W,f],[X+W,f],[X+W,e],[X-W,e]])]).rotateX(-Math.PI/2),boardMat(A,'#c08a58'));m.position.y=.07;m.receiveShadow=true;return m}
 
 /* the solid parts: a thick wall on every side, with the doorway left open. wall(x,z,w,d,rot) in the house's own axes */
 export function houseSolids(q,wall){const H=HOUSES[q.k],s=q.s,z0=H.room[2]*s,[dx,dw]=H.door;
