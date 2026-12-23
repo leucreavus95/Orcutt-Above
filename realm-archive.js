@@ -176,7 +176,7 @@ RL_SPOTS.push((p,st,add)=>{const N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),B=st.
 RL_TOUCH.thea=(p,st)=>{const M=rlMainNow(st),B=st.side.books||(st.side.books={});
   if(M&&M.talk==='thea'){st.flags.met_thea=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'books')&&!B.s){B.s=1;B.b=[0,0,0,0,0,0];rlScene('bookstart')}
-  else if(rlSideOpen(p,'books')&&B.b.every(Boolean)){B.done=1;rlScene('booksall',{end:()=>{rlSidePay(p,'books');rlSave(ui.sId);rl3dPush();rlSceneShow()}})}
+  else if(rlSideOpen(p,'books')&&B.b.every(Boolean)){B.done=1;rlScene('booksall');rlSidePay(p,'books')}
   else rlScene({talk:[['thea',!p.clr.a0?'You walked past Ansel? I hope he is all right. He is held on the steps.':st.flags.end?'I had to start a new book this morning. The old one was full of people who came back.':rlSideOpen(p,'books')?B.b.filter(Boolean).length+' of 6 books are home. The stands are in the villages.':rlNext(p).d]]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_BOOKS.forEach((q,i)=>RL_TOUCH['book'+i]=(p,st)=>{const B=st.side.books;if(!B||!B.s||B.b[i])return{ok:false};const w=B.w||(B.w={}),left=Math.ceil(((w[i]||0)-Date.now())/1000);
@@ -187,13 +187,14 @@ RL_BOOKS.forEach((q,i)=>RL_TOUCH['book'+i]=(p,st)=>{const B=st.side.books;if(!B|
       else{B.m=(B.m||0)+1;w[i]=Date.now()+20000;rlScene({talk:[['dot','Ow! It threw it at me. That book is about somewhere else.']]})}rlSave(ui.sId);rl3dPush();rlSceneShow()}]),['Not now',()=>{}]]});rlSceneShow();return{ok:true}});
 RL_TOUCH.jory7=(p,st)=>{const G=st.side.page||(st.side.page={});
   if(rlSideOpen(p,'page')&&!G.s){G.s=1;G.n=0;rlScene('pagestart')}
-  else if(rlSideOpen(p,'page')&&G.n>3){G.done=1;rlScene('pageall',{end:()=>rlJoryGift(p)})}
+  else if(rlSideOpen(p,'page')&&G.n>3){rlScene('pageall',{end:()=>rlJoryGift(p)})}
   else rlScene({talk:[['jory',rlSideOpen(p,'page')?'The last clue I have is: '+RL_PAGECLUE[G.n]:st.flags.end?'I went home on Sunday. I knocked three times, and then once more. … It was a good Sunday.':'I’m all right. Really. Go and read it a story.']]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_PAGESPOTS.forEach((q,i)=>RL_TOUCH['jpage'+i]=(p,st)=>{const G=st.side.page;if(!G||!G.s||G.n!==i)return{ok:false};G.n=i+1;rlScene({talk:[['dot','Found one! It says: '+q.say],...(i===3?[['dot','That is all four. He should open the last one himself.']]:[])]});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}});
 // one of Jory's champions, of those the student doesn't have yet. They come trained nearly as far as the team is.
-function rlJoryGift(p){const pay=()=>{rlSidePay(p,'page');rlSave(ui.sId);rl3dPush();rlSceneShow()},L=['bell','thun','ice','moth','ram','mole','wick','beav','crab'].filter(h=>RL_H[h]&&RL_CARD3D.has(h)&&!p.heroes[h]).sort((a,b)=>RL_H[b].r-RL_H[a].r).slice(0,3);
-  if(!L.length){p.gems+=300;rlScene({talk:[['jory','You have already read every one of mine into the world. Then take these. I was saving them for a rainy day.']],end:()=>{rlScene({card:1,t:'From Jory',s:'',got:[{k:'gems',v:300}]});pay()}});rlSceneShow();return}
+// The quest is done once the choice is made: a student who closes the page before that finds Jory waiting to be talked to again.
+function rlJoryGift(p){const pay=()=>{rlSt(p).side.page.done=1;rlSidePay(p,'page');rlSave(ui.sId);rl3dPush();rlSceneShow()},L=['bell','thun','ice','moth','ram','mole','wick','beav','crab'].filter(h=>RL_H[h]&&RL_CARD3D.has(h)&&!p.heroes[h]).sort((a,b)=>RL_H[b].r-RL_H[a].r).slice(0,3);
+  if(!L.length){rlScene({talk:[['jory','You have already read every one of mine into the world. Then take these. I was saving them for a rainy day.']],end:()=>{p.gems+=300;rlScene({card:1,t:'From Jory',s:'',got:[{k:'gems',v:300}]});pay()}});rlSceneShow();return}
   rlScene({talk:[['jory','Who do you want to take with you?']],opts:L.map(h=>[crName(h,1)+', '+RL_ROLE[RL_H[h].role].toLowerCase(),()=>{rlAddHero(p,h);const q=p.heroes[h];q.lv=Math.min(rlMaxLv(h),Math.max(30,rlTeamLv(p)-4));q.xp=0;rlScene({card:1,t:'A champion joins you',s:'Jory’s old partner',heroes:[h]});pay()}])});rlSceneShow()}
 
 /* ---------- the Blank ----------

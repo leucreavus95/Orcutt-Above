@@ -208,6 +208,7 @@ function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
   st.main++;if(M.flag)st.flags[M.flag]=1;if(M.pick)st.pick={k:M.pick,n:M.n};
   rlScene(M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
   if(st.pick)rlScene({pick:1});const N=rlMainNow(st);if(N&&rlMainDone(p,st,N))RLSC.rest=60}
+// Called the moment a side quest is marked done, before its last talk is read: the cards wait behind the talk, and a page closed during it loses nothing
 function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]=1;const got=rlReward(p,Q.rw);
   if(Q.pick){const w={k:Q.pick,n:Q.n};if(st.pick)(st.picks||(st.picks=[])).push(w);else st.pick=w}   // a choice that is still open comes first
   rlScene({card:1,t:'Side quest complete',s:Q.n,item:Q.item,got});if(st.pick)rlScene({pick:1})}
@@ -240,9 +241,9 @@ function rlTouch(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b|
     const T=rlTeamUnits(p);rlStartBattle(s,p,{lv:1,xpx:.35,kind:'battle',tut:t,reg:'g',title:big?'A bigger slime':'Your first fight',el:'wind',loseNote:'Catch your breath and try again.'},T,[[u]],{first:'a',noSkills:!big});return{ok:true}}
   if(id==='void'){if(t!==4){return{ok:false,msg:'The road ahead is blank. Something wiped it away.'}}
     rlScene('void',{end:()=>{const got=RL_FIRST.map(x=>x[0]).filter(h=>rlAddHero(p,h));got.forEach(h=>{if(!p.team.includes(h)&&p.team.length<4)p.team.push(h)});p.slots=null;st.tut=5;rlScene({card:1,t:'Two champions return',heroes:got});rlScene('back');rlSave(s.id);rl3dPush()}});rlSceneShow();return{ok:true}}
-  if(/^print/.test(id)){const n=+id.slice(5),q=st.side.miller||(st.side.miller={s:0});if(n!==(q.s||0))return{ok:false};
+  if(/^print/.test(id)){const n=+id.slice(5),q=st.side.miller||(st.side.miller={s:0});if(q.done||n!==(q.s||0))return{ok:false};
     if(n<RL_PRINTS.length-1){q.s=n+1;rlSave(s.id);rl3dPush();return{ok:false,msg:n?'More footprints. Keep going.':'Fresh footprints, dusty with flour.'}}
-    q.done=1;rlScene('cellar',{end:()=>{rlSidePay(p,'miller');rlSave(s.id);rl3dPush()}});rlSceneShow();return{ok:true}}
+    q.done=1;rlScene('cellar');rlSidePay(p,'miller');rlSave(s.id);rl3dPush();rlSceneShow();return{ok:true}}
   if(RL_TOUCH[id])return RL_TOUCH[id](p,st,s);
   if(/^sheep/.test(id)){const n=+id.slice(5);rlScene({talk:[['farmer','Is that the one? Watch how it eats, and look at its tail.']],opts:[['Yes, that is the wolf',()=>rlFoldFight(n===rlFoldWolf())],['No, let me look again',()=>{}]]});rlSceneShow();return{ok:true}}
   return{ok:false}}
