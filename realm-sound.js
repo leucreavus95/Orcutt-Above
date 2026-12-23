@@ -67,6 +67,13 @@ export function makeSound(ctx,rand=Math.random){
     // the bellows, higher as the metal gets hotter, and hot metal going into water
     blow(t,g,h){puff(steps,1,'lowpass',420+h*260,.7,t,.42,.3,.14);puff(steps,0,'bandpass',700+h*500,.8,t+.03,.36,.05,.12)},
     quench(t,g){puff(steps,1,'lowpass',500,.8,t,.16,.35*g,.005);puff(steps,0,'highpass',3000,.6,t+.02,g>1?1.5:.9,.11*g,.03);puff(steps,0,'bandpass',1800,.8,t+.05,.7,.06*g,.05);if(g>1)bell(steps,RISE[3],t+.05,1,.05)},
+    // shears through cloth, a rub of the polishing cloth, and a pull on the thread. The last two climb with every tap
+    snip(t,g,n){puff(steps,0,'highpass',3600,.8,t,.05,.1*g,.004);puff(steps,0,'bandpass',2100,1.2,t+.07,.05,.09*g,.004);if(n)tone(steps,'triangle',900,620,t+.1,.08,.09*g,.002)},
+    fold(t,g,n){puff(steps,0,'bandpass',900,.7,t,.26,.07*g,.1);if(n)bell(steps,RISE[1],t+.03,.6,.035)},
+    bend(t,g,n){tone(steps,'sawtooth',150,120,t,.3,.018*g,.06);tone(steps,'sine',420,380,t,.32,.05*g,.08);if(n)bell(steps,RISE[1],t+.03,.8,.045)},
+    whet(t,g,n){puff(steps,0,'bandpass',3600+n*180,2.2,t,.2,.12*g,.03);bell(steps,900+n*60,t+.05,.4,.016*g)},
+    rub(t,g,n){puff(steps,0,'bandpass',1500+n*160,.9,t,.16,.09*g,.05);bell(steps,520+n*70,t+.04,.35,.018*g)},
+    tug(t,g,n){puff(steps,0,'bandpass',1900,1.1,t,.1,.05*g,.02);tone(steps,'triangle',210+n*28,300+n*34,t,.13,.12*g,.006)},
     lay(t,g,n){tone(steps,'triangle',150+n*22,95,t,.09,.15*g,.003);puff(steps,0,'bandpass',1300,.9,t,.05,.07*g,.002)},
     // a fire barrel: a deep thump, a burst of fire and splinters coming down
     blast(t,g){tone(steps,'sine',120,34,t,.7,.42*g,.003);puff(steps,1,'lowpass',420,.7,t,.9,.5*g,.004);puff(steps,0,'bandpass',1300,.6,t,.4,.2*g,.003);for(let i=0;i<6;i++)puff(steps,0,'bandpass',R(1800,3600),1,t+.25+i*R(.06,.1),.05,.05*g,.002)},
