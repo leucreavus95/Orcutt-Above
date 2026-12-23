@@ -154,6 +154,6 @@ const rlGoalLost=(p,id)=>{if(RL_GOALS[id])delete rlGoalSt(p,id).run};
 // why the camp isn't won yet, or ''. Without the 3D world there are no cages to open, so there it never stops anyone
 const rlGoalStop=(p,id)=>{const G=rlGoal(p,id);return G&&G.k==='cages'&&rlGoalPart(p,id)<1&&rl3dOn()?'Open the other cages first. Nobody is left behind.':''};
 // what the goal adds to the camp chest, and the line about it
-function rlGoalPay(p,id,lv){const G=rlGoal(p,id),k=G?rlGoalPart(p,id):0;if(!k)return null;return{s:k===1?G.n+': done!':G.n+': '+Math.round(k*G.at.length)+' of '+G.at.length,rw:{gold:Math.round((200+lv*50)*k/10)*10,...(k===1?{tomes:1}:{})}}}
+function rlGoalPay(p,id,lv){const G=rlGoal(p,id),k=G?rlGoalPart(p,id):0;if(!k)return null;return{s:k===1?G.n+': done!':G.n+': '+Math.round(k*G.at.length)+' of '+G.at.length,rw:{gold:rlGoldAt(id,(200+lv*50)*k),...(k===1&&id[0]!=='g'?{tomes:1}:{})}}}
 // a camp that fills up again grows with the team, a level behind it
 const rlWildUp=(p,id,lv)=>RL_GOALS[id]&&rlCampSt(p,id).wild?Math.max(0,rlTeamLv(p)-1-lv):0;

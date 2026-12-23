@@ -110,7 +110,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612230907').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612231014').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -159,7 +159,7 @@ function rlSimHTML(p,M,set,S1){
     <p class="rl-from">${!open?`Sealed. First beat ${RL_REG[M.reg].req.map(x=>esc(RL_N[x].boss[2])).join(' and ')}.`:at?at.h>=at.n?`${esc(at.nm)} ✓`:rlCanSeek(p,at.k)?`<button class="btn sm rl-find" data-a="rlSeek" data-v="${at.k}" data-w="${at.n}">${RL_ARROW}${esc(at.from)}</button>`:esc(at.from):'Ready to craft'}</p>
     ${mains.length>1?`<div class="row rl-main"><span class="muted">Main stat</span>${mains.map(k=>`<button class="pill" data-a="rlBenchMain" data-v="${k}" aria-pressed="${M.m===k}">${rlSt1(k,RL_GSTAT[k].main[0])}</button>`).join('')}</div>`:''}
     <div class="rl-go"><button class="btn" data-a="rlPin" data-v="${M.reg}${M.s}${M.set||''}" aria-pressed="${!!pin}">${pin?'Stop tracking':'Track'}</button><button class="btn pri" data-a="rlBenchGo" ${can?'':'disabled'}>Craft</button></div></div>
-   <div class="rl-try">${W?`<div class="rl-tw" role="group" aria-label="Try it on">${team.map(id=>`<button class="rl-tb" data-a="rlBenchWho" data-v="${id}" aria-pressed="${id===who}" title="${esc(crName(id,p.heroes[id].lv))}"><span class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</span><b class="num ${up(T[id].power)}">${T[id].power>0?'+':''}${rlNum(T[id].power)}</b></button>`).join('')}</div>
+   <div class="rl-try">${W?`<div class="rl-tw" role="group" aria-label="Try it on">${team.map(id=>`<button class="rl-tb" data-a="rlBenchWho" data-v="${id}" aria-pressed="${id===who}" title="${esc(crName(id,p.heroes[id].st))}"><span class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</span><b class="num ${up(T[id].power)}">${T[id].power>0?'+':''}${rlNum(T[id].power)}</b></button>`).join('')}</div>
      <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.b))}</span>${plus(W.power)}</div>
      ${rows.map(k=>`<div class="rl-tr"><span>${RL_STAT[k].n}</span><span class="num">${num(k,W.b[k])}</span>${plus(W.b[k]-W.a[k],k)}</div>`).join('')}`:''}${rlSetBonus(set,W?W.n:0)}</div></div>`}
 // the stone that protects an upgrade
@@ -171,7 +171,7 @@ function rlStoneHTML(p){const n=rlMatHave(p,'pstone'),max=rlStoneMax(p),go=k=>`<
 function rlRaiseHTML(p,up){
   const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
   const list=[...up].sort((a,b)=>rlCanRaise(p,b)-rlCanRaise(p,a)||!!rlOwner(p,b.i)-!!rlOwner(p,a.i)||RL_GRAR.indexOf(b.r)-RL_GRAR.indexOf(a.r)||b.lv-a.lv),g=up.find(x=>x.i===M.g)||list[0],nx=RL_GRAR[RL_GRAR.indexOf(g.r)+1],own=rlOwner(p,g.i);M.g=g.i;
-  return`<div class="rl-raise"><div class="rl-rlist">${list.map(x=>{const o=rlOwner(p,x.i);return`<button class="rl-bpiece${x.i===g.i?' sel':''}" data-a="rlRaiseSel" data-v="${x.i}" aria-pressed="${x.i===g.i}"><span class="rl-rtile">${rlGearTile(x)}${rlCanRaise(p,x)?'<i class="rl-gdot"></i>':''}</span><b>${RL_PIECES[x.set][x.s]}</b><span class="muted">${o?esc(crName(o,p.heroes[o].lv)):'Spare'}</span></button>`}).join('')}</div>
+  return`<div class="rl-raise"><div class="rl-rlist">${list.map(x=>{const o=rlOwner(p,x.i);return`<button class="rl-bpiece${x.i===g.i?' sel':''}" data-a="rlRaiseSel" data-v="${x.i}" aria-pressed="${x.i===g.i}"><span class="rl-rtile">${rlGearTile(x)}${rlCanRaise(p,x)?'<i class="rl-gdot"></i>':''}</span><b>${RL_PIECES[x.set][x.s]}</b><span class="muted">${o?esc(crName(o,p.heroes[o].st)):'Spare'}</span></button>`}).join('')}</div>
    <div class="panel stack rl-bdet"><h3>${esc(rlGearName(g))} +${g.lv}</h3><div class="rl-rto"><span class="rar ${g.r}">${g.r}</span><i>→</i><span class="rar ${nx}">${nx}</span></div><div class="rl-lns">${rlRaiseCost(g).map(x=>rlNeedRow(p,x)).join('')}</div>
     <p class="muted">${g.sub.length<4?'+1 new bonus stat':'A better bonus stat'}</p>
     <button class="btn pri" data-a="rlRaiseGo" data-v="${g.i}" ${rlCanRaise(p,g)?'':'disabled'}>Raise to ${nx}</button></div></div>`}
@@ -211,13 +211,13 @@ function rlWhoHTML(p){
   const ids=[...p.team.filter(id=>p.heroes[id]&&RL_H[id]),...Object.keys(p.heroes).filter(id=>RL_H[id]&&!p.team.includes(id)).sort((a,b)=>p.heroes[b].lv-p.heroes[a].lv)],gain=Object.fromEntries(ids.map(id=>[id,rlGain(p,id,g)])),top=own?null:p.team.reduce((a,id)=>gain[id]>(a?gain[a]:0)?id:a,null);
   const mini=(id,i)=>{const w=p.gear.find(x=>x.i===p.heroes[id].g[i]);return`<span class="rl-wt${i===rlPlaceFor(p,id,g)?' here':''}" title="${RL_SLOTS[i].at||RL_SLOTS[i].n}: ${w?`${w.r} ${rlGearName(w)} +${w.lv}`:'empty'}">${rlGearTile(w,i)}</span>`};
   const row=id=>{const h=p.heroes[id],at=rlPlaceFor(p,id,g),w=p.gear.find(x=>x.i===h.g[at]),has=own===id,n=rlWearN(p,id,g.set)-(w&&w.set===g.set?1:0)+1,v=gain[id];
-    return`<div class="rl-wrow${has?' has':''}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><div class="rl-wname"><b>${esc(crName(id,h.lv))}</b><span class="muted">Lv ${h.lv}${p.team.includes(id)?' · Team':''}</span></div>
+    return`<div class="rl-wrow${has?' has':''}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><div class="rl-wname"><b>${esc(crName(id,h.st))}</b><span class="muted">Lv ${h.lv}${p.team.includes(id)?' · Team':''}</span></div>
      <div class="rl-wgear"><div>${RL_BATTLE.map(i=>mini(id,i)).join('')}</div><div>${[3,1,0,5,4,2].map(i=>mini(id,i)).join('')}</div></div>
      <div class="rl-wact">${has?`<span class="good">✓ Wearing</span>`:`<span class="${v>0?'good':'muted'} num">${v>0?'▲ +'+rlNum(v):v<0?'▼ '+rlNum(-v):'Same'} power</span><button class="btn sm${id===top?' pri':''}" data-a="rlWho" data-v="${id}">${w?'Swap':'Equip'}</button>`}<span class="muted">${S1.reg||S1.find?`${S1.n} ${n}/${S1.find?4:6}`:''}</span></div></div>`};
   // the finished piece shines once, when the window opens; a later redraw must not play it again
   const now=F&&Date.now()-(F.at=F.at||Date.now())<1500;
   return`<div class="rl-whead${F?` rl-won r-${g.r}`:''}${now?' now':''}"><span class="rl-wtile">${rlGearTile(g)}</span><div><p class="${F&&F.ok===false?'muted':'good'}">${!F?'':F.up?`Raised! ${F.up==='new'?'New bonus':'Better bonus'}: ${rlSt1(F.k,F.v)}`:F.ok==null?'Finished!':F.ok?'Correct: rare!':'Common'}${F&&F.hits?' Clean hits: +1':''}</p><h3>${esc(rlGearName(g))} +${g.lv}</h3><p><span class="rar ${g.r}">${g.r}</span> <b>${rlSt1(g.m,rlGearVal(g))}</b>${g.sub.map(q=>' · '+rlSt1(q[0],q[1])).join('')}</p></div><button class="btn sm" data-a="rlModalX">${own||!F?'Close':'Keep'}</button></div>${F?rlSetPips(p,g,now):''}
-  <p class="rl-wq"><b>${own?`${esc(crName(own,p.heroes[own].lv))} wears it`:`Who gets the ${RL_SLOTS[g.s].n.toLowerCase()}?`}</b></p>
+  <p class="rl-wq"><b>${own?`${esc(crName(own,p.heroes[own].st))} wears it`:`Who gets the ${RL_SLOTS[g.s].n.toLowerCase()}?`}</b></p>
   <div class="rl-wlist">${ids.map(row).join('')}</div>${F?`<div class="row" style="justify-content:flex-end"><button class="btn${own?' pri':''}" data-a="rlBenchMore">Workbench</button></div>`:''}`}
 
 /* ---------- the extra buttons on a battle gear piece ---------- */

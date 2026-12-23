@@ -87,20 +87,20 @@ RL_MAZE.d6={n:'Night Archive',cost:6,lv:22,key:'key5',locked:'Vesper, Hollow Kni
     if(act==='lock'){if(z.open)return{ok:false};if((z.lit&9)!==9)return{ok:false,msg:'Two hollows in the gate, one with a red stone and one with a white one. '+(z.lit&1?'The red one glows.':z.lit&8?'The white one glows.':'Both are dark.')};z.open=1;z.c=0;return done('Both stones glow. The gate opens, and every bowl in the Archive catches fire.')}
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The whole shelf swings round. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
-      const rw=arg==='chest'?{gold:4000*(t+1),find:['d',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['d',1],gems:first?50:10};
+      const rw=arg==='chest'?{gold:3000*(t+1),find:['d',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['d',1],gems:first?50:10};
       rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the shelf':'Past the last light',s:arg==='nook'?'A list of every book that was ever returned late. The last line says: “One story. Not finished. The writer said they would come back.”':arg==='under'?'Words scratched low on the wall, where a child could reach: “Once there was a”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
 const RL_HAMLET={nessa:[284,322],tam:[270,316],guest1:[262,296],guest2:[318,300],guest3:[288,330]};   // where they stand in Lantern Hamlet
 RL_MAIN.push(
- {id:'tam',node:'d0',n:'The Scarf With a Name',d:'In Hollowmere people are losing their names. A lamplighter is held at Gloomwood Edge. It is dark in there, so light the lamps.',rw:{xp:900,gold:9000,gems:50},pick:'d1',scene:'tam'},
- {id:'nessa',talk:'nessa',at:'d1',xy:RL_HAMLET.nessa,n:'Sign Here, Please',d:'Find Nessa, who keeps the inn, in Lantern Hamlet. She writes everything down.',rw:{xp:500,gems:40,tomes:2},scene:'nessa'},
- {id:'orrin',node:'d2',n:'The Ferryman Who Listened',d:'Orrin knows where the Eraser Wraith goes at night. He is held at Whisper Bog.',rw:{xp:1100,gold:10000,tomes:3,find:['d',8]},scene:'orrin'},
- {id:'pell',node:'d4',n:'Letters for Nobody',d:'Pell carries the letters to the Night Archive and knows who has the key. They are held on the Moonless Path.',rw:{xp:1200,gold:11000,tomes:3},pick:'d2',scene:'pell'},
- {id:'vesper',node:'d7',n:'Empty Armor',d:'The Hollow Knight locked up the archivist at the old graves. Two pale things drift there. Free Vesper and get the key.',rw:{xp:1300,gems:90,tomes:3},flag:'key5',item:'Key to the Night Archive',scene:'vesper'},
- {id:'night',node:'d6',n:'Into the Night Archive',d:'The First Lantern lies at the bottom of the Night Archive. In its light, the Eraser Wraith can’t hide.',rw:{xp:1500,gems:100,essence:['any',35],core:['d',1],find:['d',7]},flag:'lantern',item:'The First Lantern',scene:'night'},
- {id:'wraith',node:'d8',n:'The Fifth Chapter',d:'The Eraser Wraith wipes out what your champions know. A right answer writes it back.',rw:{xp:1500,gems:250,gold:20000,core:['d',2]},pick:'d3',flag:'ch5',item:'Lost chapter 5: The Night That Remembered Names',scene:'wraith'});
+ {id:'tam',node:'d0',n:'The Scarf With a Name',d:'In Hollowmere people are losing their names. A lamplighter is held at Gloomwood Edge. It is dark in there, so light the lamps.',rw:{xp:120,gold:6500,gems:50},pick:'d1',scene:'tam'},
+ {id:'nessa',talk:'nessa',at:'d1',xy:RL_HAMLET.nessa,n:'Sign Here, Please',d:'Find Nessa, who keeps the inn, in Lantern Hamlet. She writes everything down.',rw:{xp:70,gems:40,tomes:3},scene:'nessa'},
+ {id:'orrin',node:'d2',n:'The Ferryman Who Listened',d:'Orrin knows where the Eraser Wraith goes at night. He is held at Whisper Bog.',rw:{xp:150,gold:7500,tomes:4,find:['d',8]},scene:'orrin'},
+ {id:'pell',node:'d4',n:'Letters for Nobody',d:'Pell carries the letters to the Night Archive and knows who has the key. They are held on the Moonless Path.',rw:{xp:160,gold:8000,tomes:4},pick:'d2',scene:'pell'},
+ {id:'vesper',node:'d7',n:'Empty Armor',d:'The Hollow Knight locked up the archivist at the old graves. Two pale things drift there. Free Vesper and get the key.',rw:{xp:170,gems:90,tomes:4},flag:'key5',item:'Key to the Night Archive',scene:'vesper'},
+ {id:'night',node:'d6',n:'Into the Night Archive',d:'The First Lantern lies at the bottom of the Night Archive. In its light, the Eraser Wraith can’t hide.',rw:{xp:200,gems:100,core:['d',1],find:['d',7]},flag:'lantern',item:'The First Lantern',scene:'night'},
+ {id:'wraith',node:'d8',n:'The Fifth Chapter',d:'The Eraser Wraith wipes out what your champions know. A right answer writes it back.',rw:{xp:200,gems:250,gold:15000,core:['d',2]},pick:'d3',flag:'ch5',item:'Lost chapter 5: The Night That Remembered Names',scene:'wraith'});
 RL_STORYITEMS.push(['key5','Key to the Night Archive'],['lantern','The First Lantern'],['ch5','Lost chapter 5 of 7']);
 Object.assign(RL_PICKS,{d1:{r:'rare',o:[[11,'spd','mistwalker'],[9,'cr','mistwalker'],[7,'hp','mistwalker']]},d2:{r:'rare',o:[[3,'cr','mistwalker'],[8,'def','mistwalker'],[1,'spd','mistwalker']]},d3:{r:'rare',o:[[6,'atk','mistwalker'],[10,'hpP','mistwalker'],[0,'res','mistwalker']]},
   names:{r:'rare',o:[[2,'cr','mistwalker'],[4,'hpP','mistwalker'],[2,'atkP','mistwalker']]}});
@@ -113,8 +113,8 @@ const RL_BOOK=['Room 1. Ada. Snores. Paid in buttons, and counted them twice.','
 const RL_WHO=[['guest1',2,'My neck hurts from looking up. And somebody has written numbers all over the wall of my room, with chalk. Hundreds of them. I think it was me.'],['guest2',1,'I walk in circles. Always to the left. Look at my feet! Both of these are left ones, so what does that make me?'],['guest3',4,'I woke up at four, I was wide awake. My hands wanted to press something soft, over and over. And there is white dust in all my pockets.']];
 const RL_POSTS=[[325,318],[365,312],[415,318],[470,300],[535,314],[629,269]],LAMP_T=18;
 Object.assign(RL_SIDE,{
- names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.','All three have their names back. Tell Nessa in Lantern Hamlet.'],at:'d1',rw:{xp:900,gold:9000,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
- lamps:{n:'Lamplighters',d:['The road across Hollowmere is dark. Ask Tam in Lantern Hamlet.','Light the six lamps between Lantern Hamlet and Whisper Bog, one after another, before the first one goes out.'],at:'d1',rw:{xp:900,gems:120},open:(p,st)=>!!p.clr.d0&&!!st.flags.met_nessa}});
+ names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.','All three have their names back. Tell Nessa in Lantern Hamlet.'],at:'d1',rw:{xp:120,gold:6500,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
+ lamps:{n:'Lamplighters',d:['The road across Hollowmere is dark. Ask Tam in Lantern Hamlet.','Light the six lamps between Lantern Hamlet and Whisper Bog, one after another, before the first one goes out.'],at:'d1',rw:{xp:120,gems:120},open:(p,st)=>!!p.clr.d0&&!!st.flags.met_nessa}});
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'d'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),Q=st.side.names||{},L=st.side.lamps||{};
   add('nessa',RL_HAMLET.nessa,'npc',{...N('nessa'),hot:!!(M&&M.talk==='nessa')||rlSideOpen(p,'names')&&(!Q.s||Q.t.every(Boolean))});
   if(p.clr.d0)add('tam',RL_HAMLET.tam,'npc',{...N('tam'),hot:rlSideOpen(p,'lamps')&&!L.s});

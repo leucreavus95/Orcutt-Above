@@ -8,7 +8,7 @@
    Also sells mounts, each once its land's boss is beaten (realm-ride.js)
    ================================================================ */
 const RL_SHOPCORE={g:2500,e:6000,t:6000,l:12000,d:12000,s:17000,a:25000};
-const RL_SHOPDAILY=[['tome','Study tome','Up to 1500 XP',1800],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Rare or better gear',7000]];
+const RL_SHOPDAILY=[['tome','Experience Tome','1,000 XP',2500],['energy','Trail rations','+20 energy',1500],['crate','Gear crate','Rare or better gear',7000]];
 // c: price, b: the boss to beat first. p.mounts: the ones they own, p.mount: the one that comes when called
 const RL_MOUNTS={wolf:{n:'Silver wolf',c:25000,b:'g8',d:'Fast'},
   ember:{n:'Ember wolf',c:25000,b:'e8',d:'Fast'},
@@ -22,16 +22,17 @@ function rlShopStock(p,cls,day=rlDay()){
   const gear=()=>{const was=Math.random;Math.random=R;try{const r=a[1]<.15?'legendary':'epic',q={gid:0,gear:[]};return{k:'gear',g:rlGearNew(q,{r}),c:r==='legendary'?36000:15000}}finally{Math.random=was}},g=gear();
   const pack=()=>{const m=rlRegMat(at(top,a[2]),pick(['wood','ore','plant'])),n=30;return{k:'mat',m,n,c:rlMkMatVal(m)*n*3}};
   if(beat.length){const r=at(beat,a[0]);out.push({k:'mat',m:'core_'+r,n:1,c:RL_SHOPCORE[r]})}
-  out.push(g,pack(),{k:'ess',n:10,c:6000});
+  const t=[1,1,1,1,2,2,2,3,3,4][Math.floor(R()*10)];
+  out.push(g,pack(),{k:'sk'+t,n:1,c:[0,2000,4000,9000,25000][t]});   // orange Skill Tomes are never for sale
   if(out.length<4){const r=at(regs,a[3]);out.push({k:'meal',m:r,n:3,c:RL_MKBASE[r]*60})}
   return out}
-const rlShopName=x=>x.k==='ess'?`${x.n} essence`:x.k==='meal'?`${x.n} ${RL_MEAL[x.m].pl.toLowerCase()}`:x.k==='gear'?rlGearName(x.g):rlMkName(x);
+const rlShopName=x=>rlSktK(x.k)?RL_SKTN[rlSktK(x.k)]+' Skill Tome':x.k==='meal'?`${x.n} ${RL_MEAL[x.m].pl.toLowerCase()}`:x.k==='gear'?rlGearName(x.g):rlMkName(x);
 // one short line, only where the name does not say enough
-const rlShopSub=x=>x.k==='ess'?'Promotes champions':x.k==='meal'?RL_MEAL[x.m].d:x.k==='gear'?rlSt1(x.g.m,rlGearVal(x.g)):'';
-const rlShopTip=x=>x.k==='gear'?rlMkSub(x):x.k==='mat'?rlMatUse(x.m):x.k==='meal'?`${RL_MEAL[x.m].d}, ${rlFights(RL_MEALF)}`:'Promotes champions';
-const rlShopIcon=x=>x.k==='ess'?rlItemPic('essence'):x.k==='meal'?rlMealIcon(x.m):rlMkIcon(x);
+const rlShopSub=x=>rlSktK(x.k)?`For ${RL_SKTFOR[rlSktK(x.k)]} champions`:x.k==='meal'?RL_MEAL[x.m].d:x.k==='gear'?rlSt1(x.g.m,rlGearVal(x.g)):'';
+const rlShopTip=x=>x.k==='gear'?rlMkSub(x):x.k==='mat'?rlMatUse(x.m):x.k==='meal'?`${RL_MEAL[x.m].d}, ${rlFights(RL_MEALF)}`:`Makes one skill 10% stronger. For ${RL_SKTFOR[rlSktK(x.k)]} champions`;
+const rlShopIcon=x=>rlSktK(x.k)?rlItemPic('skt'+rlSktK(x.k)):x.k==='meal'?rlMealIcon(x.m):rlMkIcon(x);
 function rlShopBuy(p,cls,i){const x=rlShopStock(p,cls)[i],b=rlShopDone(p);if(!x||b.includes(i)||p.gold<x.c)return null;p.gold-=x.c;p.shop={d:rlDay(),b:[...b,i]};
-  if(x.k==='ess')p.ess.any=(p.ess.any||0)+x.n;else if(x.k==='meal')rlMeals(p)[x.m]=(rlMeals(p)[x.m]||0)+x.n;else rlMkAdd(p,x);return x}
+  if(rlSktK(x.k))rlSktGive(p,rlSktK(x.k),x.n);else if(x.k==='meal')rlMeals(p)[x.m]=(rlMeals(p)[x.m]||0)+x.n;else rlMkAdd(p,x);return x}
 // hours until the stock changes
 const rlShopLeft=()=>{const d=new Date(),h=Math.ceil((new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d)/36e5);return h>1?`${h} hours`:'under an hour'};
 // pictures of the three things that are always there

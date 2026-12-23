@@ -15,15 +15,15 @@ const RL_ARENAS={live:'Live Arena',saved:'Challenger Arena'};
 const RLPV={find:false,ask:null,no:{},inv:null,line:[]};
 const rlPvOn=()=>{const b=rlUI().b;return b&&b.pv?b.pv:null};
 const rlPvRec=sid=>rlArena(sid).live||{r:1000,w:0,l:0};
-// the team at the arena's strength. The second number is the champion's own level, for the look
-const rlPvTeam=p=>{const q={...p,shr:{},heroes:Object.fromEntries(rlCoIds(p).map(id=>[id,{...p.heroes[id],lv:PV.lv,st:RL_H[id].r,g:[]}]))};return rlCoIds(p).map(id=>{const st=rlHeroStats(q,id);return[id,p.heroes[id].lv,RL_H[id].r,Math.round(st.hp*PV.hp),st.atk,st.def,st.spd,0,[PV.skl,PV.skl,PV.skl],[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]})};
+// the team at the arena's strength. The second number is the champion's own level and the third its stage, for the look: in the Live Arena stages give no strength
+const rlPvTeam=p=>{const q={...p,shr:{},heroes:Object.fromEntries(rlCoIds(p).map(id=>[id,{...p.heroes[id],lv:PV.lv,st:1,g:[]}]))};return rlCoIds(p).map(id=>{const st=rlHeroStats(q,id);return[id,p.heroes[id].lv,p.heroes[id].st,Math.round(st.hp*PV.hp),st.atk,st.def,st.spd,0,[PV.skl,PV.skl,PV.skl],[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]})};
 const rlPvCan=()=>!!RLLV.me&&!!P_()&&rlCoIds(P_()).length>0&&rlCfg().arena;
 const rlPvBusy=()=>!!rlUI().b||!!RLCO.lob||!!RLCO.inv||rlPaused()||(typeof RLSC!=='undefined'&&!!RLSC.on);
 
 /* ---------- the battle itself, the same on both pages ----------
    T: both teams as they came from the referee, me: 0 or 1, whose page this is */
 function rlPvMatch(T,seed,me){
-  const defs=T.map(t=>rlCoRead(t).map(u=>({...u,name:crName(u.id,u.lv)})));if(defs.some(d=>!d.length))return null;
+  const defs=T.map(t=>rlCoRead(t).map(u=>({...u,name:crName(u.id,u.st),sk:RL_H[u.id].sk})));if(defs.some(d=>!d.length))return null;
   const rng=rlSeed(seed),dice=f=>{const o=Math.random;Math.random=rng;try{return f()}finally{Math.random=o}};
   const B=dice(()=>rlBattle(defs[0],[defs[1]],{enemyLeader:true})),all=[...B.side[0],...B.side[1]],own=[B.side[0],B.side[1]],streak=[0,0];
   all.forEach(u=>{u.own=u.side});if(me){B.side=[own[1],own[0]];all.forEach(u=>{u.side=1-u.own})}

@@ -378,7 +378,7 @@ function rlShelve(p){
   for(const id in S)if(RL_CARD3D.has(id)){if(!H[id])H[id]=S[id];delete S[id]}
   if(!out)return p;
   // nobody is left without a champion: the three from the first quest step in, as strong as the best one put away
-  if(!Object.keys(H).length)for(const id of['fox','turtle','tree']){rlAddHero(p,id);H[id].lv=Math.min(top,rlMaxLv(H[id].st))}
+  if(!Object.keys(H).length)for(const id of['fox','turtle','tree']){rlAddHero(p,id);H[id].lv=Math.min(top,rlMaxLv(id))}
   p.team=p.team.filter(id=>H[id]);
   for(const id of Object.keys(H).sort((a,b)=>H[b].lv-H[a].lv))if(p.team.length<4&&!p.team.includes(id))p.team.push(id);
   p.slots=null;return p}

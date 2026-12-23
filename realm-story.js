@@ -62,14 +62,14 @@ const RL_MAZE={g6:{n:'Gale Hollow',cost:6,
 /* ---------- the main quest ---------- */
 const RL_MAIN=[
  {id:'brook',node:'g2',n:'Voices at the Brook',d:'Monsters hold the brook-keepers at Whispering Brook. Clear the camp and open the cage.',rw:{xp:70,gold:800,gems:30},pick:'a',scene:'brook'},
- {id:'grove',node:'g4',n:'The Trampled Grove',d:'The gardeners of Sprout Grove are missing. Find them in the camp there.',rw:{xp:120,gold:1200,tomes:1},pick:'b',scene:'grove'},
+ {id:'grove',node:'g4',n:'The Trampled Grove',d:'The gardeners of Sprout Grove are missing. Find them in the camp there.',rw:{xp:120,gold:1200},pick:'b',scene:'grove'},
  {id:'thicket',node:'g7',n:'The Thicket Stronghold',d:'Captain Briar carries the key to Gale Hollow. Break into the stronghold at Bramble Thicket.',rw:{xp:160,gems:50,tomes:1},flag:'key',item:'Key to Gale Hollow',scene:'thicket'},
- {id:'hollow',node:'g6',n:'Into Gale Hollow',d:'Thornback heals through his roots. The axe that can cut them lies deep in the labyrinth.',rw:{xp:200,gems:60,essence:['any',12],find:['g',10]},flag:'axe',item:'Root-cutter axe',scene:'hollow'},
+ {id:'hollow',node:'g6',n:'Into Gale Hollow',d:'Thornback heals through his roots. The axe that can cut them lies deep in the labyrinth.',rw:{xp:200,gems:60,find:['g',10]},flag:'axe',item:'Root-cutter axe',scene:'hollow'},
  {id:'thorn',node:'g8',n:'The First Chapter',d:'Thornback the Elder sleeps on the first lost chapter. Cut his roots, then bring him down.',rw:{xp:200,gems:150,gold:3000,core:['g',2]},pick:'c',flag:'ch1',item:'Lost chapter 1: The Meadow That Remembered',scene:'thorn'}];
 // the first region's battle set (Thornwood) comes from the story; trinkets come from the side of it
 const RL_PICKS={gift:{r:'rare',o:[[6,'atk','wayfarer']]},a:{r:'rare',o:[[9,'cr','wayfarer'],[8,'def','wayfarer'],[7,'hp','wayfarer']]},b:{r:'rare',o:[[1,'spd','wayfarer'],[3,'cr','wayfarer'],[5,'hpP','wayfarer']]},c:{r:'rare',o:[[11,'spd','wayfarer'],[8,'def','wayfarer'],[10,'hpP','wayfarer']]},belt:{r:'rare',o:[[2,'def','wayfarer'],[4,'hp','wayfarer'],[1,'defP','wayfarer']]}};
 const RL_SIDE={
- miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900,tomes:1,gems:20},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
+ miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900,gems:20},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
  fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700,gems:20},pick:'belt'}};
 const RL_PRINTS=[[318,1034],[299,1026],[281,1036],[279,1058],[296,1074]];   // footprints on the map, the last one is the cellar
 
@@ -186,15 +186,15 @@ function rlCampWon(id,flat){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id
   const stop=flat?'':rlGoalStop(p,id);if(stop)return stop;
   const st=rlSt(p),re=C.re,first=!p.clr[id],lv=re?rlTeamLv(p):RL_N[id].lv+rlWildUp(p,id,RL_N[id].lv),goal=rlGoalPay(p,id,lv);
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{},at:Date.now()};rlQ(p,'win',{node:id});
-  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:500+RL_N[id].lv*150};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop. The camp chest is yours to open.'});
+  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop. The camp chest is yours to open.'});
     if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';rlScene('open',{end:()=>{rlUI().v='quests';render()}})}})}}
-  else if(re){st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1})}
-  else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while. There is something in the camp chest.'});rlCampBox(st,id,{gold:200+lv*60,...(RL_N[id].t==='elite'?{tomes:1}:{})})}
+  else if(re){st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
+  else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while. There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
   if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.s=goal.s+' '+q.s}
   rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return''}
 function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
-  if(tier==null){p.clr[id]=(p.clr[id]||0)+1}
-  else{p.clr[id]=(p.clr[id]||0)+1;p.clr[id+':'+tier]=1;const e=6+tier*6,g=rlGearNew(p,{r:rlDropRarity(RL_DUNGEON_TIERS[tier].lv,14+tier*4),set:rlRand(RL_DUNGEON[id].sets)});p.ess.any+=e;p.tomes++;if(res)res.items.push({k:'ess',el:'any',v:e},{k:'gear',g},{k:'tomes',v:1})}
+  if(tier==null){p.clr[id]=(p.clr[id]||0)+1;const got=rlReward(p,rlSktRw(id));if(res)res.items.push(...got)}
+  else{p.clr[id]=(p.clr[id]||0)+1;p.clr[id+':'+tier]=1;const t=rlSktRoll(tier>=4?'a':id[0]),g=rlGearNew(p,{r:rlDropRarity(RL_DUNGEON_TIERS[tier].lv,14+tier*4),set:rlRand(RL_DUNGEON[id].sets)});rlSktGive(p,t,1);p.tomes++;if(res)res.items.push({k:'sk'+t,v:1},{k:'gear',g},{k:'tomes',v:1})}
   rlQ(p,'dungeon',{node:id});rlQ(p,'win',{node:id});st.mz[id]=(RL_MAZE[id].make||rlMazeNew)();RL3.cmd={k:'mazeOut',id}}
 
 /* ---------- main steps and side quests ---------- */
@@ -287,7 +287,7 @@ function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';
   if(!RLSC.on){do RLSC.on=RLSC.q.shift()||null;while(RLSC.on&&RLSC.on.pick&&!(p&&rlSt(p).pick));if(RLSC.on)RLSC.on.i=0;rlSceneDraw()}else if(RLSC.el)RLSC.el.style.display='';
   try{RL3.f&&RL3.f.contentWindow.__rlHold&&RL3.f.contentWindow.__rlHold(!!RLSC.on)}catch(e){}}
 function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p=P_();if(p)rlStoryTick(p);rlSave(ui.sId);rlSceneShow();if(!RLSC.on)render()}
-function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}"><span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${{ess:'essence',XP:'XP for each champion'}[i.k]||i.k}</span></div>`).join('')}</div>`}
+function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}"><span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
 function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();RLSC.el=null}return}
   if(!el){el=RLSC.el=document.createElement('div');el.className='rl-scene';document.body.appendChild(el)}
   el.style.display='';const p=P_();let h='',cls='';
@@ -298,9 +298,9 @@ function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();
   else if(c.pick)h=rlPickHTML(p,c);
   else if(c.q)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.who||'The stone door asks')}</p><div class="q"><small>${esc(c.q.topic)}</small>${mathHTML(c.q.q)}</div><rl-pad fold k="${esc(c.q.q)}"></rl-pad><div class="choices">${c.q.choices.map((x,i)=>`<button class="choice" data-a="rlScAns" data-v="${i}"><span>${mathHTML(esc(x))}</span></button>`).join('')}</div></div>`;
   el.className='rl-scene modal '+cls;el.innerHTML=h;const b=el.querySelector('.btn.pri');if(b)setTimeout(()=>{try{b.focus({preventScroll:true})}catch(e){}},30)}
-const rlTrioCard=(id,act)=>{const F=RL_FIRST.find(x=>x[0]===id)||[id,RL_ROLE[RL_H[id].role],''],n=esc(crName(id,1)),I=`<div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false,lv:1})}</div><b>${n}</b><span class="rl-kicker">${F[1]}</span><span class="muted">${F[2]}</span>`;return act?`<button class="rl-tri" data-a="${act}" data-v="${id}">${I}<span class="btn pri">Call ${n}</span></button>`:`<div class="rl-tri">${I}</div>`};
+const rlTrioCard=(id,act)=>{const F=RL_FIRST.find(x=>x[0]===id)||[id,RL_ROLE[RL_H[id].role],''],n=esc(crName(id,1)),I=`<div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false,st:1})}</div><b>${n}</b><span class="rl-kicker">${F[1]}</span><span class="muted">${F[2]}</span>`;return act?`<button class="rl-tri" data-a="${act}" data-v="${id}">${I}<span class="btn pri">Call ${n}</span></button>`:`<div class="rl-tri">${I}</div>`};
 const rlFirstHTML=()=>`<div class="rl-trio">${RL_FIRST.map(x=>rlTrioCard(x[0],'rlFirst')).join('')}</div><p class="muted">The other two come back soon.</p>`;
-const rlWho=p=>p.team.map(id=>`<button class="rl-tri small" data-a="rlGive" data-v="${id}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><b>${esc(crName(id,p.heroes[id].lv))}</b><span class="muted">${RL_ROLE[RL_H[id].role]}</span></button>`).join('');
+const rlWho=p=>p.team.map(id=>`<button class="rl-tri small" data-a="rlGive" data-v="${id}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><b>${esc(crName(id,p.heroes[id].st))}</b><span class="muted">${RL_ROLE[RL_H[id].role]}</span></button>`).join('');
 const rlCharmHTML=p=>`<p class="muted">A weapon raises attack. Who gets it?</p><div class="rl-trio">${rlWho(p)}</div>`;
 function rlPickGear(p,k,i){const P=RL_PICKS[k],[slot,m,set]=P.o[i],g=rlGearNew(p,{slot,r:P.r,set});if(g.m!==m){g.m=m;const have=new Set(g.sub.map(q=>q[0]));g.sub.forEach(q=>{if(q[0]===m){q[0]=RL_SUBKEYS.find(x=>x!==m&&!have.has(x));q[1]=rlRollSub(q[0],RL_SLOTS[slot].bg)}})}return g}
 function rlPickHTML(p,c){const k=rlSt(p).pick;
@@ -374,7 +374,7 @@ rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.a
   const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=m=>({id:m[0],el:m[1]});
   rlCampRefill(p);const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
     camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,task:open?rlGoalView(p,id):null,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,wild:!!c.wild,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,lead:rlLead(q),at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],walk:(RL_CAMPWALK[id]||{})[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
-  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,lead:rlLead(q),m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
+  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].st),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,lead:rlLead(q),m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
   d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k)})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;

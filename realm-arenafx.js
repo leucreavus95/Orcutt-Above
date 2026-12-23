@@ -834,9 +834,9 @@ async function rlArenaSkill(u,e,after){fxClose(null);const S=RL_ARENA[u.kind==='
   if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
   if(rlArenaBack[u.uid]){await rlArenaBack[u.uid];delete rlArenaBack[u.uid]}
   if(!rlUI().b||!RlFig3d.has(u.uid))return false;
-  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);fxCast(u,e.s,u.kind==='hero'?crStage(u.lv||crLv(u.id)):0);
+  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);fxCast(u,e.s,u.kind==='hero'?crStage(u.st||crSt(u.id)):0);
   // an effect that fails must never hold up a battle
-  const r=await Promise.race([S[e.s](u,e,crStage(u.lv||crLv(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
+  const r=await Promise.race([S[e.s](u,e,crStage(u.st||crSt(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
   if(r===false)return false;
   if(e.t.every(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('e')===!!u.side}))e.t.forEach(t=>{const x=document.getElementById('rlu-'+t);x.classList.add('blessed');setTimeout(()=>x.classList.remove('blessed'),650)});
   return true}

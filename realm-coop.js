@@ -66,7 +66,7 @@ const rlCoList=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.len
 const rlCoP=(p,bare)=>({...p,...bare?{shr:{}}:{},heroes:Object.fromEntries(rlCoIds(p).map(id=>[id,{...p.heroes[id],lv:Math.min(p.heroes[id].lv,CK().lv),...bare?{g:[]}:{}}]))});
 const rlCoIds=p=>p.team.filter(id=>p.heroes[id]&&RL_H[id]).slice(0,4);
 // the numbers stop at the boss's level; the look stays the student's own
-const rlCoUnits=(p,bare)=>{const q=rlCoP(p,bare);return rlCoIds(p).map(id=>{const lv=p.heroes[id].lv;return{...rlHeroUnit(q,id),lv,name:crName(id,lv)}})};
+const rlCoUnits=(p,bare)=>{const q=rlCoP(p,bare);return rlCoIds(p).map(id=>{const lv=p.heroes[id].lv;return{...rlHeroUnit(q,id),lv}})};
 const rlCoTeam=()=>{const p=P_(),q=p&&rlCoP(p);return p?rlCoIds(p).map(id=>{const st=rlHeroStats(q,id),h=p.heroes[id];return[id,h.lv,h.st,st.hp,st.atk,st.def,st.spd,0,h.sk,[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]}):[]};
 const rlCoRead=t=>(Array.isArray(t)?t:[]).slice(0,4).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Object.hasOwn(RL_H,q[0])).map(rlMateUnit).filter(Boolean);
 const rlCoHits=s=>!s.pas&&s.m>0&&(s.tg==='e1'||s.tg==='eA');
@@ -141,7 +141,7 @@ function rlCoDraw(){const L=RLCO.lob,v=RLCO.inv,p=P_();let b=document.getElement
 // the boss at his own level. Alone, he is stronger for a student who has beaten the land beside his; here he is the same for all
 function rlCoFoe(p){const was=p.clr;p.clr={};try{return rlEncounter(RLCO.b)}finally{p.clr=was}}
 // the friends' champions take turns in the fight: all of their models are on their way before it starts, not when a turn comes
-function rlCoAhead(U){fig3dLoad();const T=U.map(u=>[u.id,(u.stage??crStage(u.lv))+1]),go=n=>{if(window.RlFig3d)RlFig3d.fetchTeam(T);else if(n)setTimeout(()=>go(n-1),250)};go(40)}
+function rlCoAhead(U){fig3dLoad();const T=U.map(u=>[u.id,(u.stage??crStage(u.st))+1]),go=n=>{if(window.RlFig3d)RlFig3d.fetchTeam(T);else if(n)setTimeout(()=>go(n-1),250)};go(40)}
 function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P.some(q=>q.id===me))return;
   const defs=rlCoUnits(p),K=CK(),enc=rlCoFoe(p),bd=enc.waves[1].find(u=>u.boss),max=rlCoRootHp(p);
   const boss={...bd,rootHeal:0,shell:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*K.atk)},...K.sea?{deep:{bell:true,n:0,under:0},sk:RL_LEVI_SK}:{},...K.law?{judge:{co:1,lens:true,n:0}}:{},...K.pages?{wipe:{co:1,lens:true,n:0,k:0}}:{}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});

@@ -19,10 +19,11 @@ function rlTipList(p,b){
   // the spare piece that helps most
   let wear=null;for(const g of p.gear)if(!rlOwner(p,g.i))for(const id of T){const v=rlGain(p,id,g);if(v>0&&(!wear||v>wear.v))wear={g,id,v}}
   if(wear)out.push({k:'wear',ic:rlTipIcon(rlGearIcon(wear.g.s,wear.g.set)),n:`Give ${rlTipName(p,wear.id)} the ${esc(rlGearName(wear.g))}`,v:up(wear.v),act:'gear',id:wear.id,at:rlPlaceFor(p,wear.id,wear.g),g:wear.g.i});
-  const low=T.filter(id=>p.heroes[id].lv<rlMaxLv(p.heroes[id].st)).sort((x,y)=>p.heroes[x].lv-p.heroes[y].lv)[0];
-  if(p.tomes>0&&low)out.push({k:'tome',ic:rlTipIcon(RL_ICON.tomes),n:`Use a study tome on ${rlTipName(p,low)}`,v:'XP',act:'hero',id:low});
-  const star=T.find(id=>{const h=p.heroes[id],c=rlPromoCost(h.st);return h.st<6&&h.lv>=rlMaxLv(h.st)&&p.ess.any>=c.ess&&p.gold>=c.gold});
-  if(star)out.push({k:'star',ic:rlTipFace(star),n:`Promote ${rlTipName(p,star)}`,v:`${p.heroes[star].st+1}★`,act:'hero',id:star});
+  const low=T.filter(id=>p.heroes[id].lv<rlMaxLv(id)).sort((x,y)=>p.heroes[x].lv-p.heroes[y].lv)[0];
+  if(p.tomes>0&&low)out.push({k:'tome',ic:rlTipIcon(RL_ICON.tomes),n:`Use an Experience Tome on ${rlTipName(p,low)}`,v:'XP',act:'hero',id:low});
+  // a Skill Tome of the champion's own color; one of a higher color is better kept
+  const read=T.find(id=>rlSktHave(p,Math.min(5,RL_H[id].r))&&p.heroes[id].sk.some((v,i)=>v<rlSkMax(id,i)));
+  if(read)out.push({k:'skt',ic:rlTipIcon(RL_ICON['sk'+Math.min(5,RL_H[read].r)]),n:`Use a Skill Tome on ${rlTipName(p,read)}`,v:'<span class="good">+10%</span>',act:'hero',id:read});
   const weak=T.length>=4&&T.map(id=>({id,v:pow(id)})).sort((x,y)=>x.v-y.v)[0];
   if(weak&&best&&best.v>weak.v*1.1)out.push({k:'swap',ic:rlTipFace(best.id),n:`Swap ${rlTipName(p,weak.id)} for ${rlTipName(p,best.id)}`,v:up(best.v-weak.v),act:'team'});
   // the upgrade that gives the most for its gold, while it still works more often than not
