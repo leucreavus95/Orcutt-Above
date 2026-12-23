@@ -38,7 +38,7 @@ function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side
 function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);
   if(b.tips.length){b.tips.length=Math.min(b.tips.length,RL_TIPS-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
   b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(1,RL_TIPS-b.tips.length))}
-const RL_LOSSWHY={right:()=>`Answer ${RL_LOSS.right} questions right to get XP, even when you lose.`,most:()=>'No more XP for losing here today.'};
+const RL_LOSSWHY={right:()=>`Answer ${rlPlural(RL_LOSS.right,"question")} right to get XP, even when you lose.`,most:()=>'No more XP for losing here today.'};
 function rlLossHTML(p,b){b.tips=b.tips||null;if(b.ctx.friend||b.co||b.pv){b.tips=[];b.piece=null;return''}
   rlLossTips(p,b);const why=RL_LOSSWHY[b.res&&b.res.pays],line=t=>rlLine(t.ic,t.n,t.v,{act:t.act?'rlTip':'',v:t.k,pct:t.pct}),rows=[...b.tips,...b.facts].map(line).join('');
   const box=rows?`<section class="rl-tips" aria-label="How to get stronger"><h3>Get stronger</h3><div class="rl-lns">${rows}</div></section>`:'';
