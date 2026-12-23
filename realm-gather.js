@@ -10,10 +10,10 @@
    that plays there is in realm-forge.js.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612232116';
-import {makeForge} from './realm-forge.js?v=202612232116';
-import {signPost} from './realm-village.js?v=202612232116';
-import {makeCook} from './realm-cook.js?v=202612232116';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612232117';
+import {makeForge} from './realm-forge.js?v=202612232117';
+import {signPost} from './realm-village.js?v=202612232117';
+import {makeCook} from './realm-cook.js?v=202612232117';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -169,7 +169,7 @@ export function makeGather(A){
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
       if(gap&&paths.some(w=>A.segDist(x,z,...w)<gap+hw-.9))continue;
       if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||hw>1&&Math.hypot(x-cx-2.2,z-cz-2.6)<5.5||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires,...stands,...ferries].some(b=>Math.hypot(b.x-x,b.z-z)<2.7+hw)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
-      for(const[u,v]of[[0,0],[-hw,0],[hw,0],[-hw,.5],[hw,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3],...more]){const px=x+Math.sin(a)*v+Math.cos(a)*u,pz=z+Math.cos(a)*v-Math.sin(a)*u,q=A.pushOut(px,pz,.5);if(!q||Math.hypot(q[0]-px,q[1]-pz)>.02){room=0;break}}
+      for(const[u,v]of[[0,0],[-hw,0],[hw,0],[-hw,.5],[hw,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3],...more]){if(!A.room(x+Math.sin(a)*v+Math.cos(a)*u,z+Math.cos(a)*v-Math.sin(a)*u,.48)){room=0;break}}
       if(!room)continue;const road=Math.min(3,A.roadDist(x,z));if(road<1.9)continue;const s=road-(d-4.9)*.9+Math.abs(heightAt(x,z)-heightAt(cx,cz))*-2;if(s>bs){bs=s;best={x,z,a}}}
     return best}
   // beside the bench, where there is room: the fire (left) and the water (right) a weapon needs. u: metres along the bench, + is left
@@ -268,8 +268,10 @@ export function makeGather(A){
     const now=Date.now();for(const[id,at]of down)if(now-at>BACK&&!propSeen(id)&&Math.hypot(byId.get(id).x-me.x,byId.get(id).z-me.z)>3)regrow(byId.get(id));
     for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
       else if(down.has(t.id)){if(d<75&&!stumps.has(t.id))stumpLoad(t);else if(d>95)stumpOff(t.id)}}
-    for(const n of A.data().nodes)if(n.t==='town'&&n.seen&&A.places[n.id]&&!benches.some(b=>b.node===n.id)&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90){benchIn(n);if(mats()&&mats().reg[n.id[0]].food)fireIn(n);if(mats()&&mats().market)standIn(n)}
+    for(const n of A.data().nodes)if(n.t==='town'&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90)settle(n)
     if(mats()&&mats().island&&!ferries.length&&benches.some(b=>b.node==='g0'))ferryIn(A.data().nodes.find(n=>n.id==='g0'))}
+  // the workbench, the fire and the trading stand of a town, once
+  function settle(n){if(!n.seen||!A.places[n.id]||benches.some(b=>b.node===n.id))return;benchIn(n);if(mats()&&mats().reg[n.id[0]].food)fireIn(n);if(mats()&&mats().market)standIn(n)}
   function look(){near=null;if(forge.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
     {let bd=1.7;for(const b of[...benches,...cook.fires,...stands,...ferries]){const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
@@ -290,16 +292,19 @@ export function makeGather(A){
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
   // what a villager needs to do the same work (realm-workers.js). They get no goods, and nothing of it is saved with a student
   const kit={tools,rig,reach,swing,pose,pickAt,chips,fruitSet,sprigOf,TALL,WIND,DROP,LOOP,plants,down,things,
-    get theirs(){return work&&work.t},wanted:t=>t===led||t===near||work&&work.t===t,
+    get theirs(){return work&&work.t},
     // the thing as something to work on, then where to stand for it when coming from `by`
     ready(t,by,then){if(t.job==='pick'){const W={s:clamp(t.s/1.2,.85,1.2),mid:V(t.x,0,t.z)};return then(W,findSpot(t,W,by))}
       prop(fileOf(t),parts=>{if(!parts)return then(null);const geo=partOf(parts),W={parts,geo,trunk:null};
         if(t.job==='chop'){W.trunk=trunkAt(geo,footOf(t),KIND[t.kind].w*1.3/KIND[t.kind].s);W.rad=W.trunk.r*t.s;W.mid=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s).add(V(t.x,0,t.z))}else{W.rad=t.r*.8;W.mid=V(t.x,0,t.z)}
         const sp=findSpot(t,W,by,true);then(W,sp,slices(t,W))})},
     bit:t=>t.job==='chop'?WOODC[t.kind]||'#e2b574':t.job==='mine'?t.o.cut:PLANT[t.reg].leaf[1],
-    // it is done: the tree falls, the rock breaks, the bush is bare. seen: somebody is near enough to watch
-    take(t,W,by,seen){down.set(t.id,Date.now()-BACK+THEIRS);t.hp=0;if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,false);return}setProp(t.id,false);if(seen&&W&&W.pieces){if(t.job==='chop')fell(t,W,by);else shatter(t,W)}}};
-  const api={kit,guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+    THEIRS,
+    // a villager is on the way to it: what another one took some time ago has grown again, also when a student kept looking at it
+    again(t){const at=down.get(t.id);if(at&&Date.now()-at>BACK&&Math.hypot(t.x-me.x,t.z-me.z)>3)regrow(t)},
+    // it is done: the tree falls, the rock breaks, the bush is bare. seen: somebody is near enough to watch; left: for how long (ms), when it was done a while ago
+    take(t,W,by,seen,left=THEIRS){down.set(t.id,Date.now()-BACK+left);t.hp=0;if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,false);return}setProp(t.id,false);if(seen&&W&&W.pieces){if(t.job==='chop')fell(t,W,by);else shatter(t,W)}}};
+  const api={kit,settle,guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);

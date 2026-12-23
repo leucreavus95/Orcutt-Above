@@ -74,7 +74,7 @@ export class Crew extends DurableObject {
   watching(id) { return this.ctx.getWebSockets().filter(w => { const v = this.at(w).watch; return v && w.readyState === 1 && (id == null || v === id); }); }
   say(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   card(a) { return { id: a.id, n: a.n, look: a.look, at: this.spot(a) }; }
-  spot(a) { const m = [a.id, a.p, a.x, a.z, a.t, a.up, a.f]; if (a.e) m.push(a.e[0]); return m; }
+  spot(a) { return [a.id, a.p, a.x, a.z, a.t, a.up, a.f, a.e ? a.e[0] : 0, a.w || 0]; }
   async fetch(req) {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     if (this.ctx.getWebSockets().length >= MAX_HERE) return new Response('Full', { status: 429 });
@@ -99,17 +99,17 @@ export class Crew extends DurableObject {
       const me = { r: a.r, id: crypto.randomUUID().slice(0, 8), sid: who.sid, n: who.name, look: this.look(x.look), p: '', x: 0, z: 0, t: 0, up: 0, f: 0 };
       ws.serializeAttachment(me);
       const all = this.here(ws);
-      this.say(ws, { k: 'all', me: me.id, who: all.map(w => this.card(this.at(w))), mon: Object.keys(this.mon).map(k => this.monSpot(k)) });
+      this.say(ws, { k: 'all', me: me.id, now: Date.now(), who: all.map(w => this.card(this.at(w))), mon: Object.keys(this.mon).map(k => this.monSpot(k)) });
       const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of all) this.say(w, s);
       for (const f of Object.values(this.roams)) f.state(me.id);
       return;
     }
     // a browser sends 2 or 3 a second; anything far above that is dropped
     const now = Date.now(), b = this.rate.get(a.id) || { n: 20, t: now }; b.n = Math.min(20, b.n + (now - b.t) * .008); b.t = now; this.rate.set(a.id, b); if (b.n < 1) return; b.n--;
-    if (Array.isArray(x)) {   // [place, x, z, their clock in ms, height above the ground, in battle, emote]
-      const [p, X, z, t, up, f, e] = x;
-      if (typeof p !== 'string' || p.length > 24 || !num(X, 5000) || !num(z, 5000) || !num(t, 1e14) || !num(up || 0, 100)) return;
-      const moved = p !== a.p, me = { ...a, p, x: X, z, t, up: up || 0, f: f ? 1 : 0 };
+    if (Array.isArray(x)) {   // [place, x, z, their clock in ms, height above the ground, in battle, emote, which way they face]
+      const [p, X, z, t, up, f, e, w] = x;
+      if (typeof p !== 'string' || p.length > 24 || !num(X, 5000) || !num(z, 5000) || !num(t, 1e14) || !num(up || 0, 100) || !num(w || 0, 7)) return;
+      const moved = p !== a.p, me = { ...a, p, x: X, z, t, up: up || 0, f: f ? 1 : 0, w: w || 0 };
       if (HOLD.includes(e)) me.e = [e, X, z]; else if (me.e && (e || moved || Math.hypot(X - me.e[1], z - me.e[2]) > .3)) delete me.e;
       ws.serializeAttachment(me);
       const m = this.spot(me); if (EMOTES.includes(e)) m[7] = e;

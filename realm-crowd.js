@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612232116';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612232116';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612232116';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232116';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612232116';
+import {makeStudent} from './student3d.js?v=202612232117';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612232117';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612232117';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232117';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612232117';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -89,12 +89,12 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     if(k&&!o.mount&&!o.asked){o.asked=true;loadMount(k).then(f=>{o.asked=!f;if(!f||!all.has(o.id)||o.ride!==k||o.mount)return;o.mount=makeMount(k,f);o.g.add(o.mount.g);o.tag.position.y=2.75})}
     const m=o.mount;if(!m)return;m.g.rotation.y=o.yaw;m.step(dt,o.spd);o.rider??=makeRider(o.turn);o.rider.after();o.sat=true;o.rider.sit(m.g.localToWorld(m.seat.clone()),TALL,1,o.spd>8?1:o.spd>4?.45:0)}
   function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.mount)o.mount.dispose();if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
-  /* news of someone: where they were at time t (seconds, on the clock of this page), and u, how high above the ground.
+  /* news of someone: where they were at time t (seconds, on the clock of this page), u, how high above the ground, and w, which way they face.
      Everyone is shown a little in the past, so there is nearly always a next message to walk toward. How little depends on their connection and ours:
      need is the longest wait for a message lately. When the next one is late all the same, they slow down and wait, and never jump. */
   function news(id,m){const o=all.get(id);if(!o)return;if(m.e)o.due={e:m.e,t:m.t};const b=o.buf,l=b[b.length-1];if(l&&m.t<=l.t)return;
     if(l){const gap=m.t-l.t,far=Math.hypot(m.x-l.x,m.z-l.z);
-      if(gap>usual*2+.05){const from=Math.max(l.t,m.t-Math.max(usual,far/8));if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
+      if(gap>usual*2+.05){const from=Math.max(l.t,m.t-Math.max(usual,far/8));if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u,w:l.w});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
       else{const wait=performance.now()/1000-l.t;if(wait<9)o.need=Math.max(o.need,Math.min(LONGEST,wait));if(o.play!==null&&o.play>l.t){o.play=l.t;o.rate=0}}}   // the walk goes on where it had to stop
     b.push(m);if(b.length>24)b.shift()}
   // each one's own clock: it runs evenly, a little faster or slower to get back to where it should be, and slows down before it runs out of messages
@@ -113,9 +113,10 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     camera.updateMatrixWorld();frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));stats.near=stats.far=stats.hidden=0;
     let edge=NEAR;if(all.size>close){const D=[];for(const o of all.values())if(o.ready)D.push(Math.hypot(o.x-camera.position.x,o.z-camera.position.z));if(D.length>close)edge=Math.min(NEAR,D.sort((p,q)=>p-q)[close-1]+.01)}
     for(const o of all.values()){if(!o.buf.length)continue;const t=clock(o,now,dt),[x,z,up]=spot(o,t);o.up=up;
-      if(!o.placed){o.placed=true;o.x=x;o.z=z}
+      const face=o.buf[0].w;if(!o.placed){o.placed=true;o.x=x;o.z=z;o.yaw=face||0}
       const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),sp=d>5?0:d/Math.max(dt,.001);o.x=x;o.z=z;if(dt)o.spd+=(sp-o.spd)*Math.min(1,dt*12);
       if(o.spd>.5&&d>.001){const w=Math.atan2(dx,dz)-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}
+      else if(face!=null&&o.spd<.5){const w=face-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}   // standing: they look where they look on their own screen
       if(!o.ready)continue;if(o.off){o.g.visible=false;stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(o.x,o.z)+(o.up||0);
       if(o.due&&(t>=o.due.t+.6||t>=o.due.t&&(o.spd<.8||o.mount))){(o.emo??=makeEmoter(o.turn)).play(o.due.e,o.spd>.8||!!o.mount);o.due=null}   // when they are seen to be where they made it
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
