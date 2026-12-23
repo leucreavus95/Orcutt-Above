@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612232001';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612232001';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232001';
-import {makeRooms} from './realm-rooms.js?v=202612232001';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612232001';
-import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612232001';
-import {foeSkin} from './realm-foeskin.js?v=202612232001';
-import {makeMaze} from './realm-maze.js?v=202612232001';
-import {makeMap} from './realm-map.js?v=202612232001';
-import {makeLife,lightWindows} from './realm-life.js?v=202612232001';
-import {makeAnimals} from './realm-animals.js?v=202612232001';
-import {makeMood} from './realm-mood.js?v=202612232001';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612232001';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612232001';
-import {makeRide} from './realm-ride.js?v=202612232001';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612232001';
-import {makeRace} from './realm-racing.js?v=202612232001';
-import {makeFolk} from './realm-folk.js?v=202612232001';
-import {makeWalkers} from './realm-walkers.js?v=202612232001';
-import {makeFriends} from './realm-friends.js?v=202612232001';
-import {fires} from './realm-fire.js?v=202612232001';
-import {makeWorkers} from './realm-workers.js?v=202612232001';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612232001';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232001';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612232007';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612232007';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232007';
+import {makeRooms} from './realm-rooms.js?v=202612232007';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612232007';
+import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612232007';
+import {foeSkin} from './realm-foeskin.js?v=202612232007';
+import {makeMaze} from './realm-maze.js?v=202612232007';
+import {makeMap} from './realm-map.js?v=202612232007';
+import {makeLife,lightWindows} from './realm-life.js?v=202612232007';
+import {makeAnimals} from './realm-animals.js?v=202612232007';
+import {makeMood} from './realm-mood.js?v=202612232007';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612232007';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612232007';
+import {makeRide} from './realm-ride.js?v=202612232007';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612232007';
+import {makeRace} from './realm-racing.js?v=202612232007';
+import {makeFolk} from './realm-folk.js?v=202612232007';
+import {makeWalkers} from './realm-walkers.js?v=202612232007';
+import {makeFriends} from './realm-friends.js?v=202612232007';
+import {fires} from './realm-fire.js?v=202612232007';
+import {makeWorkers} from './realm-workers.js?v=202612232007';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612232007';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232007';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -525,7 +525,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612232001').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612232007').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1039,8 +1039,8 @@ document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.ope
 /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
 const useB=document.getElementById('use');let useF=null,useT='',useDown=false;
 function offer(t,f){if(!t&&friends&&!still()&&!shutGate()&&!map.on&&!(roam&&roam.on)){const o=friends.near(me);if(o){t=friends.shown===o.id?'Close the card':'See '+o.name.split(' ')[0]+'’s card';f=()=>{friends.card(o)}}}useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
-// the camp whose shut gate the student stands at. F opens it, before anything else nearby
-function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.open&&D.story&&!D.story.calm&&(D.story.camps||{})[near.id];return c&&c.open&&!c.paid?near.id:null}
+// the camp whose shut gate, or the labyrinth whose unlocked door, the student stands at. F opens it, before anything else nearby
+function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.open&&D.story&&!D.story.calm&&((D.story.camps||{})[near.id]||(D.story.mazes||{})[near.id]);return c&&(c.enter||c.open&&!c.paid)?near.id:null}
 function doUse(){if(!visible||map.on)return;if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
   if(still())return;const gate=shutGate();if(gate&&B.openHere&&B.openHere(gate))return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
 document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});

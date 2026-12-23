@@ -126,11 +126,11 @@ function rlNodeIcon(t){return{
 function rlWorld(s,p){return rl3dOn()?'<div id="rl3d"></div>':`<div class="rl-no3d"><h2>This device can't show the 3D world</h2><p>The Realm needs WebGL. Try an up-to-date Chrome, or another computer. Your champions, gear and quests are still in the menu.</p></div>`}
 // chests open with F everywhere; on a touch screen the button is enough
 const rlKeyF=()=>matchMedia('(pointer:coarse)').matches?'':' (F)';
-// F at a place with a closed chest or at a camp's shut gate (gate: its id): the same as the button on its card
+// F at a place with a closed chest or at a camp's shut gate or a labyrinth's door (gate: its id): the same as the button on its card
 function rlOpenHere(gate){if(typeof RLSC!=='undefined'&&RLSC.on||document.querySelector('.modal'))return false;
-  const b=document.querySelector('.rl-npanel [data-a="rlChest"],.rl-npanel [data-a="rlCampChest"],.rl-npanel [data-a="rlCampIn"]');
-  if(!b||gate&&b.dataset.v!==gate){const p=P_();if(!gate||p.pos!==gate||!rlNodeOpen(p,gate))return false;REALM_ACTIONS.rlCampIn({v:gate});return true}   // the card was closed
-  if(b.disabled){REALM_ACTIONS.rlCampIn({v:b.dataset.v});return true}   // it says that there is too little energy
+  const b=document.querySelector('.rl-npanel [data-a="rlChest"],.rl-npanel [data-a="rlCampChest"],.rl-npanel [data-a="rlCampIn"],.rl-npanel [data-a="rlMazeIn"]');
+  if(!b||gate&&b.dataset.v!==gate){const p=P_();if(!gate||p.pos!==gate||!rlNodeOpen(p,gate))return false;REALM_ACTIONS[RL_MAZE[gate]?'rlMazeIn':'rlCampIn']({v:gate});return true}   // the card was closed
+  // too little energy turns the button off; the action itself says so
   REALM_ACTIONS[b.dataset.a](b.dataset);return true}
 addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||ui.mode!=='student'||ui.sTab!=='realm'||(RL3.wrap&&RL3.wrap.style.display!=='none')||(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;rlOpenHere()});
 // a monster's card, with its name in the middle of the bottom edge. One word only: two lines would hide the face
