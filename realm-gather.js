@@ -50,9 +50,9 @@ function cut(geo,n,dist){
   return out.map(L=>{const r=new THREE.BufferGeometry();for(const k of names)r.setAttribute(k,new THREE.Float32BufferAttribute(L.flatMap(v=>v[k]),size[k]));
     r.setAttribute('cap',new THREE.Float32BufferAttribute(L.map(v=>v.c),1));return r})}
 // the material of a cut thing: its own texture, and one plain colour on the closed cut faces
-function cutMat(map,tint,cap){const m=new THREE.MeshLambertMaterial({map,vertexColors:!map,color:tint||'#fff',side:THREE.DoubleSide}),c=new THREE.Color(cap);
+function cutMat(map,tint,cap,glow){const m=new THREE.MeshLambertMaterial({map,vertexColors:!map,color:tint||'#fff',side:THREE.DoubleSide,...glow&&map&&{emissive:'#fff',emissiveMap:map,emissiveIntensity:glow}}),c=new THREE.Color(cap);
   m.onBeforeCompile=s=>{s.uniforms.uCap={value:c};s.vertexShader='attribute float cap;varying float vCap;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCap=cap;');
-    s.fragmentShader='uniform vec3 uCap;varying float vCap;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vCap>.5)diffuseColor.rgb=uCap;')};
+    s.fragmentShader='uniform vec3 uCap;varying float vCap;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vCap>.5)diffuseColor.rgb=uCap;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vCap>.5)totalEmissiveRadiance=uCap*emissive;')};
   m.customProgramCacheKey=()=>'cut';return m}
 // the middle and the width of a trunk at a height, looking only near where the trunk stands
 function trunkAt(geo,y,near){const P=geo.attributes.position,I=geo.index,n=I?I.count:P.count,at=i=>I?I.getX(i):i;let x0=9,x1=-9,z0=9,z1=-9;
@@ -131,7 +131,7 @@ export function makeGather(A){
 
   /* ---------- stumps, falling trees and broken rocks ---------- */
   const stumps=new Map(),falling=[],cutMats={};
-  const matCut=(t,parts,base)=>{const c=t.job==='chop'?WOODC[t.kind]||'#e9bf7d':base?'#77726c':t.o.cut,k=t.kind+c;return cutMats[k]||(cutMats[k]=cutMat(parts.map,KIND[t.kind].tint,c))};
+  const matCut=(t,parts,base)=>{const c=t.job==='chop'?WOODC[t.kind]||'#e9bf7d':base&&t.kind!=='crystal'?'#77726c':t.o.cut,k=t.kind+c;return cutMats[k]||(cutMats[k]=cutMat(parts.map,KIND[t.kind].tint,c,KIND[t.kind].glow))};
   const fileOf=t=>KIND[t.kind].file||t.kind;
   const LOW=.38;   // a mined rock leaves this much of its foot, measured from where the model starts
   function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts,true)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
@@ -197,7 +197,7 @@ export function makeGather(A){
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
   const VERB={chop:'Chop',mine:'Mine',pick:'Pick',craft:'Use the workbench',cook:'Cook',trade:'Open the trading stand',sail:'Take the ferry to the housing island'};
-  const nameOf=t=>t.o&&t.o.plain?'rock':mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit
+  const nameOf=t=>t.o&&t.o.plain?(t.kind==='crystal'?'crystal':'rock'):mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit
   // the side of the model that faces the student along bearing a, for finding where the tool lands
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9;
