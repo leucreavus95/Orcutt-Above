@@ -105,8 +105,8 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
 const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
   const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));
   if(S.at&&!foes.length)return old(u,e,st,after);
+  if(S.team)team.push(...rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>x.uid));
   if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,live:{run:S.run,start:()=>F.live(uid,k,foes,team)}});if(!R)return false;R.home();return true}
-  // a skill for the whole team, her own included, goes to those who stand
   const L=F.live(uid,k,foes,team);if(!L)return old(u,e,st,after);rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
 const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 

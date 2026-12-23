@@ -1,11 +1,12 @@
 // Digby: soil, stones, clods and running mounds. All real shapes, made for the arena page of this champion and used as they are (renbattle/live-fx.js).
 import {T,V,rnd,dot,sprite,EO,clamp,sstep,onFloor} from '../live-fx.js';
 export const GLOW=0xffd9a0;
-// one line per skill: its clip and the moments when something happens, in seconds of the clip
+// one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
+// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
 export const SKILLS=[{clip:'jab',beats:[.42,.64],at:1,run:{reach:1.16,go:.22,path:t=>sstep(t,.26,.44)}},{clip:'toss',beats:[.36,.47,.68],at:1},{clip:'burrow',beats:[.52],at:1},{clip:'down',beats:[.88]}];
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.92,flatShading:true,...o}),MROCK=[mat(0x5a5650),mat(0x6e675d),mat(0x4a4640)],MSOIL=mat(0x6b5038),MDIRT=[mat(0x6b4a2e),mat(0x7d5938),mat(0x57391f)],MGRASS=mat(0x5f7d3a);
 // a stone: a lump whose corners are knocked about, so no two are the same
-const GROCK=[0,1,2,3].map(()=>{const g=new T.IcosahedronGeometry(1,1).toNonIndexed(),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.78+Math.random()*.34;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g}),rock=i=>{const m=new T.Mesh(GROCK[i%4],MROCK[i%3]);m.castShadow=m.receiveShadow=true;return m};
+const GROCK=[0,1,2,3].map(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.78+Math.random()*.34;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g}),rock=i=>{const m=new T.Mesh(GROCK[i%4],MROCK[i%3]);m.castShadow=m.receiveShadow=true;return m};
 const T_DUST=dot([[0,'rgba(196,172,138,.6)'],[.6,'rgba(170,146,112,.22)'],[1,'rgba(150,126,96,0)']]);
 // cracks in the floor: jagged lines that run outward, dark with a last glow deep inside
 const MCRACK=onFloor(new T.MeshBasicMaterial({color:0x140c07})),MHOT=onFloor(new T.MeshBasicMaterial({color:0x3a2413}));

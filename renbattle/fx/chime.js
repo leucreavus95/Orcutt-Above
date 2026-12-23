@@ -1,8 +1,9 @@
 // Chime: sound you can see, porcelain with gold edges and a bell of light. All real shapes, made for the arena page of this champion and used as they are (renbattle/live-fx.js).
 import {T,V,rnd,dot,sprite,EO,clamp,sstep,at} from '../live-fx.js';
 export const GLOW=0x9ff5dd;
-// one line per skill: its clip and the moments when something happens, in seconds of the clip
-export const SKILLS=[{clip:'wave',beats:[.28,.42,.64,.86],at:1,land:3},{clip:'shards',beats:[.30,.60,.94],at:1},{clip:'burst',beats:[.53,.86,1.04],at:1},{clip:'down',beats:[.92]}];
+// one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
+// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
+export const SKILLS=[{clip:'wave',beats:[.28,.42,.64,.86],at:1,land:3},{clip:'shards',beats:[.30,.60,.94],at:1},{clip:'burst',beats:[.53,.86,1.04],at:1,team:1},{clip:'down',beats:[.92]}];
 const T_CHIME=dot([[0,'rgba(255,255,255,1)'],[.3,'rgba(178,255,232,.85)'],[1,'rgba(60,190,160,0)']]),T_GOLD=dot([[0,'rgba(255,255,240,1)'],[.3,'rgba(255,218,140,.85)'],[1,'rgba(220,150,50,0)']]),T_DUST=dot([[0,'rgba(240,234,220,.42)'],[.55,'rgba(226,218,200,.18)'],[1,'rgba(210,200,180,0)']]);
 const MGOLD=new T.MeshStandardMaterial({color:0xc9983f,roughness:.35,metalness:.75,emissive:0x6a4310,emissiveIntensity:.45,side:T.DoubleSide}),MPORC=new T.MeshStandardMaterial({color:0xf3e8d3,roughness:.35,emissive:0x5a5040,emissiveIntensity:.25}),MTEAL=new T.MeshStandardMaterial({color:0x2f8c78,roughness:.35,emissive:0x0d4a3c,emissiveIntensity:.5});
 const toneMat=(c,e)=>new T.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:1.15,roughness:.3,transparent:true,opacity:0,depthWrite:false});

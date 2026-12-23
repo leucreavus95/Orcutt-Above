@@ -126,8 +126,8 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   // his slide onto the field is not a move in the place. The class stays on him for the whole battle, so ask for the slide itself
   if(el.classList.contains('enter')&&spr.getAnimations().some(a=>/^rlEnter/.test(a.animationName)&&a.playState==='running')){dx=dy=0;s=1}
   if(A.way){const[x,z]=bhWay(A.way,now),o=bhSee(x,z);p.set(x,BH.floor,z);
-    // off his way: in the air, or not where the clock says yet. A box that is not moved at all was drawn again on his way: then the clock is right
-    const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if((m||tr)&&(Math.abs(oy)>4||Math.abs(ox)>4))p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
+    // off his way: in the air, or not where the clock says yet. A box that is not moved at all was drawn again on his way: then the clock is right. put: a skill has set him down there, his box stays home (live-fx.js)
+    const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if((m||tr)&&!A.way.put&&(Math.abs(oy)>4||Math.abs(ox)>4))p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
   else if(el.classList.contains('hit')&&!tr){p.x-=hx*Math.abs(dx)/h.k*.8;p.z-=hz*Math.abs(dx)/h.k*.8}
   else if(Math.abs(dx)+Math.abs(dy)>.3||Math.abs(s-1)>.004)p.copy(spotOf(h.x+dx,h.y+dy,h.k*s));
   // gone: a skill hides him for a moment (live-fx.js)

@@ -30,7 +30,7 @@ export function cast(F,k,foes,team){const M=mods[F.ch];if(!M||!M.make){fetchFx(F
   const who=Q=>{const B=BH_AZ[Q.unit.id.slice(4)],b=Q.box,h=(Q.unitH||3.9)/M_,r=(b.max.x-b.min.x+b.max.z-b.min.z)/4*h/Q.h;
     return{h,w:clamp(r,.28,.8)-.28,me:Q===F,at(y=.85){const p=Q.see?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
   const FOES=foes.map(who),MATES=(team.length?team:[F]).map(who),bone=(n,x=0,y=0,z=0)=>V(x,y,z).applyMatrix4(api.root.getObjectByName(n).matrixWorld).applyMatrix4(inv),G=api.grip;
-  const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=m.material;if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
+  const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=[].concat(m.material||[])[0];if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
   const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone('R_Hand',...v);
   let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);
   const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,add,bone,hand,tipDir,stage:F.stage,
@@ -45,7 +45,7 @@ export function cast(F,k,foes,team){const M=mods[F.ch];if(!M||!M.make){fetchFx(F
     shake(p){if(p>=.1)rlbShake(true);else if(p>=.045)rlbShake(false)},
     halo(p,size=1,life=.3,col=M.glow){const o=sprite(GLOW);o.material.color.set(col);add(o,f=>{const u=f.t/life;o.position.copy(at(p));o.scale.setScalar(size*(.5+.7*u));o.material.opacity=(1-u)**1.4;return u<1})},
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
-    show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
+    show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
     // night falls over the place for a while, and stars come out
     night(dur){const bg=document.querySelector('#rlb-cam .rlb-bg');if(!bg)return;const d=document.createElement('div');d.className='rlb-night';bg.after(d);
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}

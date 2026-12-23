@@ -1,7 +1,8 @@
 // Fern: roots, seeds, leaves and flowers. All real shapes, made for the arena page of this champion and used as they are (renbattle/live-fx.js).
 import {T,V,rnd,canvasTex,dot,sprite,EO,sstep} from '../live-fx.js';
 export const GLOW=0xc6f06a;
-// one line per skill: its clip and the moments when something happens, in seconds of the clip
+// one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
+// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
 export const SKILLS=[{clip:'snare',beats:[.62,.70,1.26],at:1},{clip:'seeds',beats:[.30,.60],at:1},{clip:'bloom',beats:[.60]},{clip:'down',beats:[.88]}];
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...o}),BARK=canvasTex(128,(x,n)=>{x.fillStyle='#6b4426';x.fillRect(0,0,n,n);for(let i=0;i<70;i++){const u=Math.random()*n,w=1+Math.random()*3;x.strokeStyle=i%3?'rgba(44,24,12,.55)':'rgba(150,102,60,.5)';x.lineWidth=w;x.beginPath();x.moveTo(u,0);x.bezierCurveTo(u+rnd(22),n*.3,u+rnd(22),n*.6,u,n);x.stroke()}});BARK.wrapS=BARK.wrapT=T.RepeatWrapping;
 const MROOT=mat(0xffffff,{map:BARK}),MSTEM=mat(0x5f8a2c),MLEAF=mat(0x7fae34,{side:T.DoubleSide,roughness:.7}),MLEAF2=mat(0x4f7f28,{side:T.DoubleSide,roughness:.7}),MPET=mat(0xf6e2a4,{side:T.DoubleSide,roughness:.6,emissive:0x5a4410,emissiveIntensity:.5}),MCORE=mat(0xf0a830,{emissive:0xc87410,emissiveIntensity:.7}),MSEED=mat(0xe2a860,{emissive:0x8a5a14,emissiveIntensity:.55});

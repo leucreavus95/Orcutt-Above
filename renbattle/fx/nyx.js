@@ -1,7 +1,8 @@
 // Nyx: moth dust, wing blades, the full moon and its seals. All real shapes, made for the arena page of this champion and used as they are (renbattle/live-fx.js).
 import {T,V,rnd,canvasTex,dot,sprite,EO,clamp,PLANE,FLOOR,onFloor} from '../live-fx.js';
 export const GLOW=0xa98bff;
-// one line per skill: its clip and the moments when something happens, in seconds of the clip
+// one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
+// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
 export const SKILLS=[{clip:'dash',beats:[.26,.40,.655,1.12,1.30],at:1},{clip:'volley',beats:[.30,.58],at:1},{clip:'night',beats:[.34,.70,1.17],at:1},{clip:'down',beats:[.92]}];
 const MBLADE=new T.MeshStandardMaterial({color:0xd9ccff,emissive:0x6a48e0,emissiveIntensity:.75,roughness:.3,metalness:.1,side:T.DoubleSide});
 // a crescent: two arcs with a sharp point at each end, a real solid piece
@@ -12,7 +13,7 @@ const moonTex=canvasTex(1024,(x,n)=>{x.fillStyle='#d9cfe6';x.fillRect(0,0,n,n);c
   for(let i=0;i<26;i++)blob(Math.random()*n,n*(.18+.64*Math.random()),n*(.05+.09*Math.random()),'rgba(134,116,176,.34)');for(let i=0;i<90;i++){const X=Math.random()*n,Y=n*(.10+.80*Math.random()),r=n*(.008+.034*Math.random()**2);blob(X+r*.14,Y+r*.14,r*1.25,'rgba(255,250,240,.75)');blob(X,Y,r,'rgba(128,110,166,.85)');blob(X+r*.2,Y+r*.2,r*.72,'rgba(176,162,206,.9)')}}),
   MMOON=new T.MeshStandardMaterial({map:moonTex,bumpMap:moonTex,bumpScale:2.2,emissive:0xffffff,emissiveMap:moonTex,emissiveIntensity:.42,roughness:.85}),GMOON=new T.SphereGeometry(1,48,32);
 // a piece of the moon
-const MPIECE=new T.MeshStandardMaterial({color:0xcfc3e2,emissive:0x8a74c8,emissiveIntensity:.45,roughness:.8,flatShading:true}),GPIECE=[0,1,2].map(()=>{const g=new T.IcosahedronGeometry(1,1).toNonIndexed(),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.7+Math.random()*.45;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g});
+const MPIECE=new T.MeshStandardMaterial({color:0xcfc3e2,emissive:0x8a74c8,emissiveIntensity:.45,roughness:.8,flatShading:true}),GPIECE=[0,1,2].map(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.7+Math.random()*.45;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g});
 // a wave of light that runs out over the floor, and a shaft of moonlight on someone
 const T_WAVE=canvasTex(512,(x,n)=>{x.translate(n/2,n/2);const g=x.createRadialGradient(0,0,n*.30,0,0,n*.5);g.addColorStop(0,'rgba(150,120,255,0)');g.addColorStop(.72,'rgba(184,158,255,.55)');g.addColorStop(.88,'rgba(255,246,230,1)');g.addColorStop(1,'rgba(200,170,255,0)');x.fillStyle=g;x.fillRect(-n/2,-n/2,n,n)}),T_SHAFT=canvasTex(128,(x,n)=>{const g=x.createLinearGradient(0,0,0,n);g.addColorStop(0,'rgba(190,165,255,0)');g.addColorStop(.6,'rgba(200,180,255,.45)');g.addColorStop(1,'rgba(255,244,224,.85)');x.fillStyle=g;x.fillRect(0,0,n,n)});
 // a moth: two wings that beat, painted like hers
@@ -46,7 +47,7 @@ export default E=>{const{HOME,HOMEZ,FOES,TG,way,add,later,bone,tipAt,hitFoe,shak
   function tick(){if(on('dash')&&!TR?.on&&time()>.52&&time()<.7)trail(0xc3a8ff,.30);if(TR?.on&&time()>(on('night')?1.36:on('dash')?.86:0))TR.on=false}
   function beat(k,n){const F=TG(),p0=F.at(0).setY(0),face=Math.atan2(-(p0.z-HOMEZ),p0.x-HOME)-Math.PI/2;
     if(k==='down'){haze(V(rx-.45,.1,HOMEZ),8,.6,.6);moths(V(rx-.5,.2,HOMEZ),7,{up:.9});shake(.04)}
-    if(k==='dash'){const d=p0.clone().sub(V(HOME,0,HOMEZ)).normalize(),w=V(-d.z,0,d.x),far=p0.clone().addScaledVector(d,.92+F.w).addScaledVector(w,p0.z>HOMEZ?-.42:.42),home=V(HOME,0,HOMEZ);
+    if(k==='dash'){const d=p0.clone().sub(V(HOME,0,HOMEZ)).normalize(),w=V(-d.z,0,d.x),far=p0.clone().addScaledVector(d,.92+F.w).addScaledVector(w,(p0.z>HOMEZ?-1:1)*(.45+F.w*1.7)),home=V(HOME,0,HOMEZ);
       if(n===0){gone(home);stream(home,far,.16)}
       if(n===1){rx=far.x;rz=far.z;put(rx,rz,Math.atan2(-(p0.z-far.z),p0.x-far.x));back()}
       if(n===2){const p=F.at(.95);cut(p,.95,.55,.30,face);later(.07,()=>cut(F.at(.88),.8,-.6,.28,face));hitFoe(F);dustOf(p,22,2.1);moths(p,8,{out:1.3});shake(.11);later(.12,()=>{hitFoe(F);dustOf(F.at(.8),12,1.6)})}
