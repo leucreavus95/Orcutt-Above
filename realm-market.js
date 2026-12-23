@@ -40,8 +40,6 @@ const rlMkWhat=x=>x.k==='gear'?rlGearName(x.g):rlMkName(x);
 const rlMkFair=(a,b)=>{const q=rlMkVal(a)/rlMkVal(b);return q<=RL_MKFAIR+1e-9&&q>=1/RL_MKFAIR-1e-9};
 
 /* ---------- offers: Firestore on the site, this browser's storage in a local copy ---------- */
-// a class's island: its own id, or the one the teacher linked it to (realm-home.js)
-const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid};
 const RLMK={list:[],on:'',st:'',un:null,seen:{},busy:false};
 const rlMkLive=()=>store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.db;
 function rlMkParse(id,d){try{const give=rlMkClean(JSON.parse(d.give)),want=rlMkClean(JSON.parse(d.want));return give&&want&&give.k!=='gold'&&want.k==='gold'&&(d.st==='open'||d.st==='sold')?{id,sid:d.sid,cid:d.classId,isle:d.isle||d.classId,name:String(d.name||'').slice(0,60),who:String(d.who||'').slice(0,60),give,want,st:d.st,by:d.by||null,t:+d.t||0}:null}catch(e){return null}}

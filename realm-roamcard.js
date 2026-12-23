@@ -6,15 +6,13 @@
    or, without a connection, the fight this page keeps for itself.
    ================================================================ */
 const RBC={ws:null,key:'',s:null,ask:false,tries:0,timer:0,ping:0,beat:0,R:null};
-// can this student (or, on the teacher's page, a student) get into the Realm now?
-const rbOpen=()=>rlCfg().on&&rl3dOn()&&(ui.mode==='student'?!rlPaused():!rlCfg().maint);
 
 /* ---------- listening to the class's fight ---------- */
 function rbStop(){clearTimeout(RBC.timer);clearInterval(RBC.ping);clearInterval(RBC.beat);const w=RBC.ws;Object.assign(RBC,{ws:null,key:'',s:null,ask:false,tries:0,beat:0});if(w)try{w.close(1000)}catch(e){}}
 function rbSync(){const s=ui.mode==='student'&&ui.sTab==='play'&&document.getElementById('rb-card')?S(ui.sId):null;
   if(!s){if(RBC.key)rbStop();return}
   const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RBC.key!==key){rbStop();RBC.key=key;RBC.beat=setInterval(rbDraw,1000);rlLoad(s.id).then(rbDraw);
-    if(!RBC.R)import('./realm-roamrules.js?v=202612231015').then(m=>{RBC.R=m;rbDraw()});
+    if(!RBC.R)import('./realm-roamrules.js?v=202612231038').then(m=>{RBC.R=m;rbDraw()});
     if(rlCfg().live!==false&&rlLvCan()){RBC.ask=true;rbListen(room,s.id,key)}}
   rbDraw()}
 async function rbListen(room,sid,key){let w;const again=ms=>{RBC.ask=false;RBC.s=null;clearTimeout(RBC.timer);RBC.timer=setTimeout(()=>{if(RBC.key===key)rbListen(room,sid,key)},Math.min(120000,ms*2**Math.min(6,RBC.tries++))*(.7+Math.random()*.6));rbDraw()};
@@ -32,10 +30,8 @@ function rbNow(){if(!RBC.R||RBC.ask)return null;const now=Date.now(),full={on:'r
   return s.back&&s.back<=now?full:s}   // it is back, with all its health
 
 /* ---------- the card ---------- */
-function rbCard(){if(!rbOpen())return'';const b='Boulderback';
-  return`<div class="boss rb-card" id="rb-card"><img src="art/3d/m-golem-g.webp" alt="" draggable="false"><div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between"><h3>${b}</h3><span class="num"><b data-r="hp">…</b><span data-r="top"></span> HP</span></div><div class="hp" role="progressbar" aria-label="${b}'s health" aria-valuemin="0" aria-valuemax="100"><i style="width:0"></i></div>
-   <p class="muted" data-r="say">&nbsp;</p><div class="row rb-loot"><span>${RL_ICON.gold} Gold</span><span>${rlMatIcon('core_g')} ${esc(RL_MAT.core_g.n)}</span><span>${rlGearIcon(6,rlFindSet('g'))} Rare gear</span></div>
-   <div><button class="btn pri" data-a="rbGo">Fight in the Realm</button></div></div></div>`}
+// the card itself is in realm-load.js, so that the Play page can show it before the rest of the Realm is there. This is what he drops
+const rbLoot=()=>[`${RL_ICON.gold} Gold`,`${rlMatIcon('core_g')} ${esc(RL_MAT.core_g.n)}`,`${rlGearIcon(6,rlFindSet('g'))} Rare gear`];
 const rbTime=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=90?Math.round(s/60)+' min':s+' s'};
 function rbSay(s){const now=Date.now(),n=s.who.map(x=>x.split(' ')[0]);
   if(s.on==='beaten'||s.on==='gone')return`${s.on==='beaten'?'Beaten':'He got away'}. Back in ${rbTime(s.back-now)}`;
@@ -64,8 +60,7 @@ REALM_ACTIONS.rbGo=async()=>{const s=S(ui.sId),R=rlUI();if(!s||!rbOpen())return;
   if(early)toast('Finish the first quest to meet Boulderback');if(!document.getElementById('rl3d'))open()};
 
 (function(){const st=document.createElement('style');st.textContent=`
-.rb-card img{display:block;width:100%;aspect-ratio:10/11;object-fit:contain}.rb-card.down img{filter:grayscale(1);opacity:.5}.rb-card.down{border-color:var(--line)}
-.rb-loot{gap:6px 16px}.rb-loot>span{display:inline-flex;align-items:center;gap:6px;font-weight:600}.rb-loot .rl-mi,.rb-loot .rl-gi{width:26px;height:26px;--g1:#e9dcc4;--g2:#c9a877;--g3:#8d6a43;--g4:#5a422a}
+.rb-loot .rl-mi,.rb-loot .rl-gi{width:26px;height:26px;--g1:#e9dcc4;--g2:#c9a877;--g3:#8d6a43;--g4:#5a422a}
 #rl-gate{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;padding:20px;color:#fff;background:#120d1e;clip-path:circle(150% at 50% 50%);animation:rlGateIn .45s ease-out}
 #rl-gate i{width:min(46vw,230px);aspect-ratio:1;border-radius:50%;margin-bottom:14px;background:conic-gradient(from 0deg,#b970ff,#4fd0ee,#ffc845,#b970ff);-webkit-mask:radial-gradient(closest-side,transparent 72%,#000 74%);mask:radial-gradient(closest-side,transparent 72%,#000 74%);animation:rlGateTurn 1.6s linear infinite}
 #rl-gate p{margin:0;font-size:17px;color:#d9d0ea}#rl-gate b{font-size:clamp(28px,6vw,52px);line-height:1.1}
