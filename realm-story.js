@@ -128,6 +128,10 @@ const rlPackLeft=(p,id)=>RL_CAMPS[id].packs.map((q,i)=>i).filter(i=>!rlCampSt(p,
 /* ---------- building the fights ---------- */
 // two regions open at once in Acts 2 and 3; whichever the student does second is this many levels stronger
 const RL_SECOND={e:['t8',5],t:['e8',5],l:['d8',5],d:['l8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
+// A pack shows only its leader in the world; the others stand beside it in the fight. Without a captain or boss the biggest one leads.
+const RL_LEAD=['papergolem','golem','drake','treant','crab','specter','inkling','wolf','owl','imp','wisp','slime'];
+const rlLead=q=>q.cap||q.boss?0:q.m.reduce((b,m,i)=>RL_LEAD.indexOf(m[0])<RL_LEAD.indexOf(q.m[b][0])?i:b,0);
+const rlLeadMid=(q,U)=>{const o=[...U],[u]=o.splice(rlLead(q),1);o.splice(o.length>>1,0,u);return o};   // the leader in the middle, its pack on both sides
 // key: where its strength stands in RL_HARD
 function rlPackUnits(q,lvUp,key){const L=q.lv+(lvUp||0);
   return rlHarden(q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u}),RL_HARD[key])}
@@ -141,12 +145,12 @@ function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||
   rlUI().node=null;
   const team=rlTeamUnits(p).map(u=>blind||stiff?{...u,fx0:[[blind?'blind':'chill',2]]}:u),foes=packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re||wild?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});if(dazed)U.forEach(u=>{u.fx0=[['blind',2]]});return U});
   rlGoalFight(p,id,foes,team);
-  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},team,rlHorn(foes),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind||stiff?'e':null,bar:how==='horn'?0:blind?RL_DARK_BAR:stiff?RL_COLD_BAR:0});
+  rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},team,rlHorn(foes.map((U,i)=>rlLeadMid(packs[i],U))),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind||stiff?'e':null,bar:how==='horn'?0:blind?RL_DARK_BAR:stiff?RL_COLD_BAR:0});
   return{ok:true}}
 const rlTeamLv=p=>p.team.length?Math.round(p.team.reduce((a,id)=>a+(p.heroes[id]?p.heroes[id].lv:1),0)/p.team.length):1;
 function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add champions to your team first.'};
   const up=z.tier!=null?Math.max(0,RL_DUNGEON_TIERS[z.tier].lv-(M.lv||6)):rlUp(p,id[0]),team=rlTeamUnits(p);team.forEach(u=>{u.hp0=z.hp[u.id]==null?1:z.hp[u.id]});
-  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlPackUnits(q,up,z.tier==null?id+'/'+room:'')],{first:how==='sneak'?'a':null});
+  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlLeadMid(q,rlPackUnits(q,up,z.tier==null?id+'/'+room:''))],{first:how==='sneak'?'a':null});
   return{ok:true}}
 // Thornback: two roots feed him until they are cut
 const _rlEncounter=rlEncounter;
@@ -368,8 +372,8 @@ const _rl3dData=rl3dData;
 rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
   const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=m=>({id:m[0],el:m[1]});
   rlCampRefill(p);const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
-    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,task:open?rlGoalView(p,id):null,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,wild:!!c.wild,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],walk:(RL_CAMPWALK[id]||{})[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
-  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
+    camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,task:open?rlGoalView(p,id):null,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,wild:!!c.wild,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,lead:rlLead(q),at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],walk:(RL_CAMPWALK[id]||{})[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
+  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,lead:rlLead(q),m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
   d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k)})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;
