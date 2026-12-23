@@ -348,10 +348,20 @@ async function seenStop(){
    teacher's page reads, and in presence/{room}, which the players read.
    presence/{classId}/{uid}        who is online, whether they're busy, and which page they're on (at)
    invites/{room}/{toUid}/{fromUid}  a pending challenge
+   A teacher's previews are seats: presence/{room}/{uid}/seats/{sid} and invites/{room}~{sid}/... (see duelSeats below).
    matches/{matchId}               players, status, ball events, paddle positions
    ============================================================ */
 const DUEL={on:false,uid:null,cid:null,room:null,sid:null,busy:false,toff:0,cards:{},online:{},incoming:{},out:null,offs:[],me:null,onChange:null};
 const dSV=()=>firebase.database.ServerValue.TIMESTAMP;
+/* Who is who in a live match. A student is their sign-in. A teacher can preview different students in
+   several windows or on several computers, all under one sign-in, so each preview is a seat of its own:
+   '<sign-in>~<student>'. The database only knows sign-ins: duelAuth gives the one behind a seat.
+   A seat keeps its line in presence/{room}/{sign-in}/seats/{student}, and hears invites in a box of its own. */
+const duelAuth=id=>String(id||'').split('~')[0],duelSeat=id=>String(id||'').split('~')[1]||'';
+const duelBox=(to,from)=>{const s=duelSeat(to);return'invites/'+DUEL.room+(s?'~'+s:'')+'/'+duelAuth(to)+(from?'/'+duelAuth(from):'')};
+const duelWho=x=>({uid:duelAuth(x.uid),pid:x.uid,sid:x.sid});
+// everyone in a room by player id: the seats of a teacher next to the students
+function duelSeats(v){const out={};for(const uid in v||{}){const p=v[uid];if(!p)continue;if(p.seats)for(const k in p.seats){const q=p.seats[k];if(q&&q.sid)out[uid+'~'+k]={...q,teacher:true}}else out[uid]=p}return out}
 function duelReady(){return!!(LIVE.on&&LIVE.rt&&(LIVE.role==='student'||LIVE.role==='teacher')&&DUEL.on)}
 // Matches with a teacher in them (testing from Student preview) are free for both players.
 function duelTest(uid){return LIVE.role==='teacher'||!!(uid&&DUEL.online[uid]&&DUEL.online[uid].teacher)}
@@ -371,14 +381,16 @@ function duelStart(as){
   if(DUEL.on||!LIVE.rt)return;
   if(!as){if(LIVE.role!=='student'||!LIVE.sess)return;as={cid:LIVE.sess.cid,sid:LIVE.sess.sid}}
   const u=LIVE.auth.currentUser;if(!u)return;
-  const db=LIVE.rt;DUEL.on=true;DUEL.uid=u.uid;DUEL.cid=as.cid;DUEL.room=duelRoom(as.cid);DUEL.cards={};DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
+  const db=LIVE.rt;DUEL.on=true;DUEL.uid=as.teacher?u.uid+'~'+as.sid:u.uid;DUEL.cid=as.cid;DUEL.room=duelRoom(as.cid);DUEL.cards={};DUEL.sid=as.sid;DUEL.teacher=!!as.teacher;DUEL.busy=false;
   const on=(ref,fn)=>{ref.on('value',fn,err=>console.warn('Realtime listen failed',err&&err.message));DUEL.offs.push(()=>ref.off('value',fn))};
   on(db.ref('.info/serverTimeOffset'),s=>{DUEL.toff=s.val()||0;DUEL.toffKnown=true});
-  const mine=[...new Set([DUEL.cid,DUEL.room])].map(k=>db.ref('presence/'+k+'/'+DUEL.uid)),all=f=>Promise.all(mine.map(f));
-  DUEL.me={set:v=>all(m=>m.set(v)),update:v=>all(m=>m.update(v)),remove:()=>all(m=>m.remove()),drop:()=>all(m=>m.onDisconnect().remove()),keep:()=>all(m=>m.onDisconnect().cancel())};
+  const mine=[...new Set([DUEL.cid,DUEL.room])].map(k=>db.ref('presence/'+k+'/'+u.uid+(DUEL.teacher?'/seats/'+DUEL.sid:''))),all=f=>Promise.all(mine.map(f));
+  // the rules want a student on the line above the seats; t:0 keeps that line itself off every list
+  const top=()=>DUEL.teacher?Promise.all([...new Set([DUEL.cid,DUEL.room])].map(k=>db.ref('presence/'+k+'/'+u.uid).update({sid:DUEL.sid,teacher:true,t:0}))):Promise.resolve();
+  DUEL.me={set:v=>top().then(()=>all(m=>m.set(v))),update:v=>all(m=>m.update(v)),remove:()=>all(m=>m.remove()),drop:()=>all(m=>m.onDisconnect().remove()),keep:()=>all(m=>m.onDisconnect().cancel())};
   on(db.ref('.info/connected'),s=>{if(s.val()===true){DUEL.me.drop().catch(()=>{});DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,at:DUEL.at||'',...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})}});
-  on(db.ref('presence/'+DUEL.room),s=>{DUEL.online=s.val()||{};for(const uid in DUEL.online)duelPeer((DUEL.online[uid]||{}).sid);duelPing('online')});
-  on(db.ref('invites/'+DUEL.room+'/'+DUEL.uid),s=>{DUEL.incoming=s.val()||{};duelPing('invite')});
+  on(db.ref('presence/'+DUEL.room),s=>{DUEL.online=duelSeats(s.val());for(const uid in DUEL.online)duelPeer((DUEL.online[uid]||{}).sid);duelPing('online')});
+  on(db.ref(duelBox(DUEL.uid)),s=>{const v=s.val()||{};DUEL.incoming=Object.fromEntries(Object.keys(v).map(k=>[v[k].pid||k,v[k]]));duelPing('invite')});
   // Say when this tab is out of sight (another tab, the lid shut), and keep
   // saying "still here" every 25 seconds. A device that goes to sleep stops
   // saying it, so it drops off everyone's list instead of looking available.
@@ -430,8 +442,8 @@ async function duelChallenge(toUid,toSid,game){
   if(!duelReady()||DUEL.out)return;
   const db=LIVE.rt,mid=db.ref('matches').push().key;
   game=game||'rally';
-  await db.ref('matches/'+mid).set({cid:DUEL.cid,a:{uid:DUEL.uid,sid:DUEL.sid},b:{uid:toUid,sid:toSid},st:'wait',game,t:dSV()});
-  await db.ref('invites/'+DUEL.room+'/'+toUid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,t:dSV()});
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,a:duelWho(DUEL),b:duelWho({uid:toUid,sid:toSid}),st:'wait',game,t:dSV()});
+  await db.ref(duelBox(toUid,DUEL.uid)).set({sid:DUEL.sid,pid:DUEL.uid,mid,game,t:dSV()});
   const o=DUEL.out={mid,toUid,toSid,game,st:'wait',at:Date.now()};
   const r=db.ref('matches/'+mid+'/st'),fn=s=>{if(DUEL.out!==o)return;o.st=s.val()||'gone';duelPing('out')};
   r.on('value',fn);o.off=()=>r.off('value',fn);
@@ -445,9 +457,9 @@ async function duelChallenge2(mate,opps,game){
   const db=LIVE.rt,mid=db.ref('matches').push().key;
   const slots={b:mate,c:opps[0],d:opps[1]},roster={a:DUEL.sid,b:mate.sid,c:opps[0].sid,d:opps[1].sid};
   const free=!!(DUEL.teacher||Object.values(slots).some(x=>DUEL.online[x.uid]&&DUEL.online[x.uid].teacher));
-  await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'2v2',game,free,a:{uid:DUEL.uid,sid:DUEL.sid},
-    b:{uid:mate.uid,sid:mate.sid,st:'wait'},c:{uid:opps[0].uid,sid:opps[0].sid,st:'wait'},d:{uid:opps[1].uid,sid:opps[1].sid,st:'wait'},st:'wait',t:dSV()});
-  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref('invites/'+DUEL.room+'/'+x.uid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,mode:'2v2',slot:k,roster,free,t:dSV()})));
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'2v2',game,free,a:duelWho(DUEL),
+    b:{...duelWho(mate),st:'wait'},c:{...duelWho(opps[0]),st:'wait'},d:{...duelWho(opps[1]),st:'wait'},st:'wait',t:dSV()});
+  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref(duelBox(x.uid,DUEL.uid)).set({sid:DUEL.sid,pid:DUEL.uid,mid,game,mode:'2v2',slot:k,roster,free,t:dSV()})));
   const o=DUEL.out={mid,mode:'2v2',game,free,slots:{b:{...mate,st:'wait'},c:{...opps[0],st:'wait'},d:{...opps[1],st:'wait'}},st:'wait',at:Date.now()};
   const offs=Object.keys(o.slots).map(k=>{const r=db.ref('matches/'+mid+'/'+k+'/st'),fn=s=>{if(DUEL.out!==o)return;o.slots[k].st=s.val()||'gone';duelPing('out')};r.on('value',fn);return()=>r.off('value',fn)});
   o.off=()=>offs.forEach(f=>f());
@@ -457,10 +469,10 @@ async function duelChallenge2(mate,opps,game){
 async function duelInviteAll(list,game){
   if(!duelReady()||DUEL.out)return;
   const db=LIVE.rt,mid=db.ref('matches').push().key,slots={},roster={a:DUEL.sid},doc={};
-  list.slice(0,3).forEach((x,i)=>{const k='bcd'[i];slots[k]={uid:x.uid,sid:x.sid,st:'wait'};roster[k]=x.sid;doc[k]={uid:x.uid,sid:x.sid,st:'wait'}});
+  list.slice(0,3).forEach((x,i)=>{const k='bcd'[i];slots[k]={uid:x.uid,sid:x.sid,st:'wait'};roster[k]=x.sid;doc[k]={...duelWho(x),st:'wait'}});
   const free=!!(DUEL.teacher||list.some(x=>DUEL.online[x.uid]&&DUEL.online[x.uid].teacher));
-  await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'heist',game,free,a:{uid:DUEL.uid,sid:DUEL.sid},...doc,st:'wait',t:dSV()});
-  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref('invites/'+DUEL.room+'/'+x.uid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,mode:'heist',slot:k,roster,free,t:dSV()})));
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'heist',game,free,a:duelWho(DUEL),...doc,st:'wait',t:dSV()});
+  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref(duelBox(x.uid,DUEL.uid)).set({sid:DUEL.sid,pid:DUEL.uid,mid,game,mode:'heist',slot:k,roster,free,t:dSV()})));
   const o=DUEL.out={mid,mode:'heist',game,free,slots,st:'wait',at:Date.now()};
   const offs=Object.keys(slots).map(k=>{const r=db.ref('matches/'+mid+'/'+k+'/st'),fn=s=>{if(DUEL.out!==o)return;o.slots[k].st=s.val()||'gone';duelPing('out')};r.on('value',fn);return()=>r.off('value',fn)});
   o.off=()=>offs.forEach(f=>f());
@@ -470,14 +482,14 @@ async function duelStart2(){
   const o=DUEL.out;if(!o||!o.mode)return null;
   if(o.off)o.off();DUEL.out=null;
   const db=LIVE.rt,ai={};for(const k of'bcd')if(!o.slots[k])ai[k]=true;
-  for(const k in o.slots){if(o.slots[k].st!=='go'){ai[k]=true;db.ref('invites/'+DUEL.room+'/'+o.slots[k].uid+'/'+DUEL.uid).remove().catch(()=>{})}}
+  for(const k in o.slots){if(o.slots[k].st!=='go'){ai[k]=true;db.ref(duelBox(o.slots[k].uid,DUEL.uid)).remove().catch(()=>{})}}
   await db.ref('matches/'+o.mid).update({ai,st:'go'}).catch(()=>{});
   return{mid:o.mid,ai,slots:o.slots,free:o.free,game:o.game};
 }
 async function duelCancel2(){
   const o=DUEL.out;if(!o||!o.mode)return;
   if(o.off)o.off();DUEL.out=null;const db=LIVE.rt;
-  await Promise.all(Object.values(o.slots).map(x=>db.ref('invites/'+DUEL.room+'/'+x.uid+'/'+DUEL.uid).remove().catch(()=>{})));
+  await Promise.all(Object.values(o.slots).map(x=>db.ref(duelBox(x.uid,DUEL.uid)).remove().catch(()=>{})));
   await db.ref('matches/'+o.mid).remove().catch(()=>{});
 }
 // Answer a 2v2 invite. Saying yes waits for the host to start (or call it off).
@@ -485,7 +497,7 @@ async function duelAnswer2(fromUid,inv,ans){
   const db=LIVE.rt;let ok=false;
   try{const r=await db.ref('matches/'+inv.mid+'/'+inv.slot+'/st').transaction(cur=>cur==='wait'||cur===null?ans:undefined);
     ok=!!(r&&r.committed&&ans==='go'&&r.snapshot&&r.snapshot.val()==='go')}catch(e){console.warn('Answer failed',e&&e.message)}
-  await db.ref('invites/'+DUEL.room+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
+  await db.ref(duelBox(DUEL.uid,fromUid)).remove().catch(()=>{});
   if(!ok)return false;
   if(DUEL.pend&&DUEL.pend.off)DUEL.pend.off();
   const p=DUEL.pend={mid:inv.mid,slot:inv.slot,fromUid,game:inv.game,st:'wait'};
@@ -500,7 +512,7 @@ function duelLeavePend(){const p=DUEL.pend;if(!p)return;if(p.off)p.off();DUEL.pe
 async function duelCancel(){
   const o=DUEL.out;if(!o)return;DUEL.out=null;if(o.off)o.off();
   const db=LIVE.rt;
-  await db.ref('invites/'+DUEL.room+'/'+o.toUid+'/'+DUEL.uid).remove().catch(()=>{});
+  await db.ref(duelBox(o.toUid,DUEL.uid)).remove().catch(()=>{});
   if(o.st!=='go')await db.ref('matches/'+o.mid).remove().catch(()=>{});
 }
 // Answer a challenge: 'go' (accept), 'no' (decline) or 'busy'. Accept only wins if it's still waiting.
@@ -510,7 +522,7 @@ async function duelAnswer(fromUid,inv,ans){
   // Returning a value for null lets the server re-run it with the real status; returning undefined would give up.
   try{const r=await db.ref('matches/'+inv.mid+'/st').transaction(cur=>cur==='wait'||cur===null?ans:undefined);
     ok=!!(r&&r.committed&&ans==='go'&&r.snapshot&&r.snapshot.val()==='go')}catch(e){console.warn('Answer failed',e&&e.message)}
-  await db.ref('invites/'+DUEL.room+'/'+DUEL.uid+'/'+fromUid).remove().catch(()=>{});
+  await db.ref(duelBox(DUEL.uid,fromUid)).remove().catch(()=>{});
   return ok;
 }
 // The live match connection used by the game.
@@ -630,7 +642,7 @@ function tpSync(cids){
   // re-check every 20 s: a student whose device stopped checking in drops off even if nothing else changes
   if(!TP.tick)TP.tick=setInterval(()=>{if(TP.onChange)try{TP.onChange()}catch(e){}},20000);
   for(const cid in TP.subs)if(!want.has(cid)){TP.subs[cid]();delete TP.subs[cid];delete TP.online[cid]}
-  want.forEach(cid=>{if(TP.subs[cid]||cid==='.toff')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=snap.val()||{};if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
+  want.forEach(cid=>{if(TP.subs[cid]||cid==='.toff')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=duelSeats(snap.val());if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
     ref.on('value',fn,err=>console.warn('Presence listen failed',err&&err.message));TP.subs[cid]=()=>ref.off('value',fn)});
 }
 function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={};clearInterval(TP.tick);TP.tick=0}
