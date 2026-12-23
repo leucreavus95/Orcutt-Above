@@ -24,7 +24,7 @@ const RL_SFX_FILE={
   'shot:dark':{f:'dark-bolt',g:.8},
   'shot:fire':{f:'fire-burst',at:.2,g:.8},
   'swing:fox':{f:'fire-burst',at:.15,g:.8},
-  'shot:bolt':{f:'lightning-bolt',at:.2,g:.8},
+  'shot:bolt':{f:'lightning-bolt',g:.8},
   'shot:ice':{f:'ice-burst',at:.1,g:.8},
   'shot:water':{f:'water-burst',at:.15,g:.8},
   'shot:glass':0,   // Lysa counts as ice, but throws glass
@@ -49,7 +49,8 @@ function makeBattleSound(ctx,rand=Math.random){
   const CHARGE={
     fire(p,t,l,g){puff(p,0,'bandpass',500,1900,.8,t,l+.05,.10*g,l*.9);puff(p,1,'lowpass',160,520,.7,t,l+.05,.5*g,l*.9)},
     water(p,t,l,g){puff(p,0,'lowpass',300,1300,1,t,l+.05,.09*g,l*.9);for(let i=0;i<5;i++)tone(p,'sine',R(260,420),R(560,900),t+l*i/5,.09,.05*g,.02)},
-    ice(p,t,l,g){for(let i=0;i<6;i++)tone(p,'sine',R(1700,3500),R(1700,3500),t+l*i/6,.16,.018*g,.01);puff(p,0,'highpass',3800,5200,.6,t,l+.05,.035*g,l*.9)},
+    // frost creaking and crackling, all noise: short gliding tones up here sound like birds (Albert)
+    ice(p,t,l,g){bits(p,9,t,l,1800,5200,.05*g,.035);puff(p,0,'highpass',3800,5200,.6,t,l+.05,.035*g,l*.9)},
     wind(p,t,l,g){puff(p,0,'bandpass',380,1500,1.6,t,l+.05,.17*g,l*.9)},
     light(p,t,l,g){[587,880,1319].forEach((f,i)=>tone(p,'sine',f*.94,f,t+i*l*.2,l*(1-i*.2)+.12,.035*g,l*.5));puff(p,0,'highpass',5000,7000,.6,t,l+.05,.02*g,l*.9)},
     dark(p,t,l,g){tone(p,'triangle',58,92,t,l+.08,.26*g,l*.85);tone(p,'triangle',61,98,t,l+.08,.2*g,l*.85);puff(p,1,'bandpass',240,700,2,t,l+.05,.4*g,l*.9)},
@@ -75,7 +76,7 @@ function makeBattleSound(ctx,rand=Math.random){
   const LAND={
     fire(p,t,g){puff(p,1,'lowpass',1100,180,.7,t,.45,1*g);puff(p,0,'bandpass',1500,600,.6,t,.35,.12*g);bits(p,6,t+.05,.35,1300,3800,.09*g)},
     water(p,t,g){puff(p,0,'lowpass',2600,500,.8,t,.35,.2*g);for(let i=0;i<4;i++)tone(p,'sine',R(420,700),R(800,1300),t+.05+i*R(.04,.07),.06,.05*g,.008)},
-    ice(p,t,g){for(let i=0;i<7;i++)tone(p,'sine',R(2100,5200),R(1900,4600),t+i*R(.012,.035),R(.08,.3),.032*g,.001);puff(p,0,'highpass',4500,3000,.7,t,.12,.12*g,.001)},
+    ice(p,t,g){bits(p,10,t,.16,2400,6500,.1*g,.045);puff(p,0,'highpass',4500,3000,.7,t,.12,.12*g,.001)},
     wind(p,t,g){puff(p,0,'bandpass',900,2600,1.1,t,.22,.17*g,.02);puff(p,0,'bandpass',2200,500,1.2,t+.09,.3,.12*g,.03)},
     light(p,t,g){for(const f of[1175,1760,2349])tone(p,'sine',f,f,t,.6,.035*g,.002);puff(p,0,'highpass',5000,3500,.6,t,.16,.07*g,.001)},
     dark(p,t,g){tone(p,'triangle',120,41,t,.5,.32*g,.003);puff(p,1,'bandpass',520,160,1.6,t,.5,.6*g,.01)},
