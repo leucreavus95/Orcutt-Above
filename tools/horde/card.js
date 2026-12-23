@@ -1,0 +1,3 @@
+/* Makes the arcade card picture, art/horde-card.webp, from the start screen: node tools/horde/card.js (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/horde3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'#start{visibility:hidden}'});await p.waitForTimeout(900);await p.screenshot({path:process.argv[2]||'/tmp/w/card.png'});await b.close()})()
