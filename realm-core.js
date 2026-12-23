@@ -174,11 +174,12 @@ function rlMonUnit(type,el,lv,o){
 // boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 54% in the lands after it. Without upgrades and
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
-// The very first pack, 'g1/0', is a quarter weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026).
+// The very first pack, 'g1/0', is weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026). It was 2.3 before combo points;
+// with them a new team wins as often at 2.6 (about 95 times in 100).
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
- 'g1/0':2.3,'g1/1':1.42,
+ 'g1/0':2.6,'g1/1':1.42,
  'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
  'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
  'g7/0':2.98,'g7/1':2.52,'g7/2':3.02,'g7/3':2.51,
