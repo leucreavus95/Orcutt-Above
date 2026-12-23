@@ -5,7 +5,8 @@
      c.set(.4);                                            // how far it really is, 0 to 1. Never goes back
      c.done().then(...)                                    // fills the bar and leaves. The promise ends when it is gone
 
-   delay: ms to wait first, so a short wait shows nothing at all. min: ms it stays once it is up, so it never just flashes.
+   delay: ms to wait first, so a short wait shows nothing at all.
+   Once a picture is there it stays for MIN ms, so that students get to see it. c.left: how many of those are still to come.
    pic: a scene's id, to show that picture and no other.
    Everything moves by CSS transform and opacity only: while a world is being built the page's own code stands still for
    seconds at a time, and those two keep moving through it. Pages inside a frame use parent.RlComic.
@@ -35,7 +36,7 @@ const RlComic=(()=>{
     {id:'tink',fly:'ember',at:[54,38],c:'#5cff8a',more:{spirit:[50,42],face:[58,52],giant:[50,45]}},
     {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[50,22],c:'#9fdcff'}].flatMap(({more,...s})=>[{...s,who:s.id},...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at,r:16/9,flat:n==='face'}))]);
-  const LIMIT=45e3;
+  const LIMIT=45e3,MIN=3500;
   const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
   const CSS=`
 @font-face{font-family:Bangers;src:url(art/comic/bangers.woff2) format('woff2');font-display:block}
@@ -100,21 +101,26 @@ const RlComic=(()=>{
   const past=id=>{try{return+localStorage.getItem('cmx-'+id)||0}catch(e){return 0}};
   function open(id,o={}){
     if(ON.has(id)){const h=ON.get(id);if(o.label)h.name(o.label);return h}
-    const t0=performance.now(),last=past(id);let el=null,p=0,label=o.label||'',up=0,said=0,ended=null,shown;
+    const t0=performance.now(),last=past(id);let el=null,p=0,label=o.label||'',up=0,seen=0,said=0,ended=null,shown;
     const show=()=>{if(ended)return;style();up=performance.now();el=document.createElement('div');el.className='cmx';el.setAttribute('role','status');el.setAttribute('aria-label','Loading '+label);
       el.innerHTML=`<div class="cmx-dim"></div><div class="cmx-foot"><div class="cmx-row"><b></b><i></i><span></span></div><div class="cmx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="cmx-fill"></div><div class="cmx-shine"></div></div></div>`;
-      el.prepend(scene(o.pic));document.body.append(el);draw();setTimeout(ahead,2500)};
+      el.prepend(scene(o.pic));document.body.append(el);draw();setTimeout(ahead,2500);
+      // the time counts from the moment the picture itself is there, 1.5 s later at the latest
+      const im=el.querySelector('.cmx-mv img');if(im.complete)seen=up;else{const on=()=>seen=seen||performance.now();im.addEventListener('load',on);im.addEventListener('error',on);setTimeout(on,1500)}};
     // seconds left: from this wait's own speed, steadied by how long it took on this device the last time
-    const guess=()=>{const t=performance.now()-t0;if(p>.97||t<900||p<.12&&!last)return'';const own=t*(1-p)/Math.max(p,.05),old=last?Math.max(0,last*(1-p)):own,n=Math.ceil((own*p+old*(1-p))/1000),s=said&&n>said&&n<said+4?said:n;said=s;return s>90?'':s<2?p<.8?'':'almost there':`about ${s} s left`};
+    const guess=()=>{if(ended)return'';const t=performance.now()-t0;if(p>.97||t<900||p<.12&&!last)return'';const own=t*(1-p)/Math.max(p,.05),old=last?Math.max(0,last*(1-p)):own,n=Math.ceil((own*p+old*(1-p))/1000),s=said&&n>said&&n<said+4?said:n;said=s;return s>90?'':s<2?p<.8?'':'almost there':`about ${s} s left`};
     const draw=()=>{if(!el)return;const n=Math.round(p*100);el.querySelector('.cmx-fill').style.transform=`scaleX(${p})`;el.querySelector('.cmx-bar').setAttribute('aria-valuenow',n);el.querySelector('.cmx-row b').textContent=label;el.querySelector('.cmx-row span').textContent=n+'%';el.querySelector('.cmx-row i').textContent=guess()};
-    const H={set(v,name){if(name)label=name;if(v>p)p=Math.min(1,v);draw();return H},name(t){label=t;draw();return H},get up(){return!!el},get p(){return p},
+    const H={set(v,name){if(name)label=name;if(v>p)p=Math.min(1,v);draw();return H},name(t){label=t;draw();return H},get up(){return!!el},get left(){return el?Math.max(0,MIN-(seen?performance.now()-seen:0)):0},get p(){return p},
       done(){if(ended)return ended;clearTimeout(shown);clearTimeout(limit);clearInterval(tick);try{localStorage.setItem('cmx-'+id,Math.round(performance.now()-t0))}catch(e){}
-        return ended=new Promise(ok=>{if(!el){ON.delete(id);return ok()}p=1;draw();setTimeout(()=>{el.classList.add('off');setTimeout(()=>{el.remove();ON.delete(id);ok()},330)},Math.max(260,(o.min||0)-(performance.now()-up)))})},
+        return ended=new Promise(ok=>{if(!el){ON.delete(id);return ok()}
+          // the bar fills over the time that is left, so it never stands at 100% and waits
+          const p0=p,t1=performance.now(),all=Math.max(260,H.left+100),leave=()=>{el.classList.add('off');setTimeout(()=>{el.remove();ON.delete(id);ok()},330)};
+          const fill=()=>{if(!el.isConnected)return ok();const t=performance.now()-t1;p=all<600?1:Math.min(1,p0+(1-p0)*t/(all-250));draw();if(t>=all&&!H.left)leave();else setTimeout(fill,Math.max(60,Math.min(200,all-t)))};fill()})},
       // leave at once, without filling the bar: the student went somewhere else, or there is a message to read
       drop(){clearTimeout(shown);clearTimeout(limit);clearInterval(tick);if(el)el.remove();ON.delete(id);ended=ended||Promise.resolve()}};
     const tick=setInterval(draw,500),limit=setTimeout(()=>H.done(),LIMIT);ON.set(id,H);
     if(o.delay)shown=setTimeout(show,o.delay);else show();return H}
   // once a student is in, the first picture comes quietly, so the first wait has it
   const idle=setInterval(()=>{try{if(ui.mode!=='student')return}catch(e){return}clearInterval(idle);setTimeout(ahead,1500)},2000);
-  return{open,ahead:()=>{style();ahead()},get:id=>ON.get(id)||null,SCENES}})();
+  return{MIN,open,ahead:()=>{style();ahead()},get:id=>ON.get(id)||null,SCENES}})();
 window.RlComic=RlComic;
