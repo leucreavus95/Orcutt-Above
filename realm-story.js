@@ -73,7 +73,7 @@ const RL_PICKS={gift:{r:'rare',o:[[6,'atk','wayfarer']]},a:{r:'rare',o:[[9,'cr',
 const RL_SIDE={
  miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900,gems:20},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
  fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700,gems:20},pick:'belt'}};
-const RL_PRINTS=[[318,1034],[299,1026],[281,1036],[279,1058],[296,1074]];   // footprints on the map, the last one is the cellar
+const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // footprints on the map, the last one is the cellar. They keep outside the wall of Meadow Path (check: storyspots.js)
 
 /* ---------- scenes ---------- */
 const RL_TALK={
