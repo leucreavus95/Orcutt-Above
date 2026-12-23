@@ -3,9 +3,9 @@
    the side being run on is always at the bottom of the picture. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612231011';
-import * as K from './rumble-pose.js?v=202612231011';
-import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612231011';
+import {makeStudent} from './student3d.js?v=202612231104';
+import * as K from './rumble-pose.js?v=202612231104';
+import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612231104';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
@@ -285,10 +285,14 @@ function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(tim
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;
+// the rules move in steps of 1/60 s and the screen may not, so the student is drawn between the last two places. On a new side of the hallway the old place means nothing
+const PLACE=['x','h','z'],from={s:-1},real={};
 function advance(dt){clock+=paused?0:dt;if(title){G.me.z+=6*dt;grow(G)}
-  else if(!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60){G.step(1/60,I);left-=1/60;I.tap=false}for(const e of G.events.splice(0))happened(e,G);music(G);
+  else if(!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60-1e-6){for(const q of PLACE)from[q]=G.me[q];from.s=G.me.s;from.g=G;G.step(1/60,I);left-=1/60;I.tap=false}for(const e of G.events.splice(0))happened(e,G);music(G);
     const f=Math.floor(me.ph*2);if(f!==stepPh){stepPh=f;if(G.me.ground&&G.me.board<=0&&G.phase==='run'&&G.me.float<=0)sound('step',90)}}
-  draw(G,paused?0:dt,clock);if(!title)hud(G,dt)}
+  const m=G.me,between=!title&&from.g===G&&from.s===m.s&&Math.abs(m.z-from.z)<1.5,k=clamp(left*60);
+  if(between)for(const q of PLACE){real[q]=m[q];m[q]=from[q]+(m[q]-from[q])*k}
+  draw(G,paused?0:dt,clock);if(between)for(const q of PLACE)m[q]=real[q];if(!title)hud(G,dt)}
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.05,ms/1000));pace(ms)}
 // the start screen: the student jogs toward you down a hallway with a few holes in it
 function grow(G){while(G.rows.length*ROW<G.me.z+16){const c=new Uint8Array(LANES*4).map((_,u)=>u>0&&u<4?TILE:noise(G.rows.length*31+u)<.3?HOLE:TILE);G.rows.push({c,path:2,zone:0})}}
