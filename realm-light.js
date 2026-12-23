@@ -64,7 +64,7 @@ export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGro
    In its place stays a stand-in, an eighth as wide. Whatever is drawn before its picture is ready shows the stand-in for a moment, and that
    by itself asks for the picture (onUpdate). It happens behind the haze or under the loading picture: seen() asks for things in time.
    Only for models loaded with keepFiles (three-gltf.js). Never read t.image of such a picture: it may be the stand-in. */
-const packs=new WeakMap(),kept=new Set(),line=[],NEARBY=30,HOLD=6000,PLAIN={premultiplyAlpha:'none',colorSpaceConversion:'none'};let making=0,clock=0;
+const packs=new WeakMap(),kept=new Set(),line=[],NEARBY=110,HOLD=6000,PLAIN={premultiplyAlpha:'none',colorSpaceConversion:'none'};let making=0,clock=0;
 let opener,openN=0;const opens=new Map(),here=f=>createImageBitmap(f,PLAIN);
 function open(f){if(opener===undefined)try{opener=new Worker(new URL('./realm-half.js'+new URL(import.meta.url).search,import.meta.url));
     opener.onmessage=e=>{const q=opens.get(e.data.id);opens.delete(e.data.id);if(q)e.data.out?q.ok(e.data.out):here(q.f).then(q.ok,q.no)};opener.onerror=()=>{opener=null;for(const q of opens.values())here(q.f).then(q.ok,q.no);opens.clear()}}catch(e){opener=null}
@@ -93,7 +93,7 @@ export function packPictures(now,walking){clock=now;let n=0;for(const S of kept)
 const pics=new Map(),ball=new THREE.Sphere(),KEEP=30000;let turn=0,was=0,spot=new THREE.Vector3();   // when each picture was last on something that could be seen
 function seen(o,eye,far,now,shown){shown=shown&&o.visible;
   if(o.material){let near=!o.frustumCulled||o.isInstancedMesh||o.isSprite;
-    // what is hidden but close by, such as a room behind its door, can show at any moment: its pictures stay unpacked. So can a herd of animals, which is placed anew all the time
+    // what is hidden but not far, such as a room behind its door or the crew of a camp, can show at any moment: its pictures stay unpacked. So can a herd of animals, which is placed anew all the time
     if(!near&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);near=ball.center.distanceTo(eye)<ball.radius+(shown?far:NEARBY)}
     else if(near&&!shown)near=o.isInstancedMesh&&o.parent.isScene||at.setFromMatrixPosition(o.matrixWorld).distanceTo(eye)<NEARBY;
     for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k in m){const t=m[k];if(!t||!t.isTexture||t.isRenderTargetTexture||t.isDataTexture||!t.image||wide(t)<256)continue;
