@@ -3,9 +3,9 @@
    Every stretch of ground is one mesh, made when it comes near. Everything that is there more than once is drawn as copies of one shape. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612232056';
-import * as K from './rumble-pose.js?v=202612232056';
-import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=202612232056';
+import {makeStudent} from './student3d.js?v=202612232059';
+import * as K from './rumble-pose.js?v=202612232059';
+import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=202612232059';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2,PI=Math.PI;

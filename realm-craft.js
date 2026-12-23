@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612232056').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612232059').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -175,7 +175,7 @@ function rlStoneHTML(p){const n=rlMatHave(p,'pstone'),max=rlStoneMax(p),go=k=>`<
    <div class="rl-stonego">${go(1)}${max>1?go(max):''}</div></div>`}
 // ten Skill Tomes into one of the next color
 function rlBindHTML(p){const pic=(r,n,ok)=>`<span class="rl-bdp">${rlItemPic('skt'+r)}<b class="num${ok?' ok':''}">${n}</b></span>`;
-  return`<div class="panel stack rl-bdet rl-bind"><div class="rl-bdh"><p class="muted">${RL_BINDN} tomes and gold make 1 of the next color.</p><span class="rl-pill" title="Your gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span></div>
+  return`<div class="panel stack rl-bdet rl-bind"><div class="rl-bdh"><b>Combine ${RL_BINDN} tomes into 1</b><span class="rl-pill" title="Your gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span></div>
    ${[2,3,4,5].map(r=>{const h=rlSktHave(p,r-1),max=rlBindMax(p,r),go=k=>`<button class="btn${k===1&&max?' pri':''}" data-a="rlBindGo" data-v="${r}" data-n="${k}" ${max?'':'disabled'} aria-label="Craft ${rlTomes(r,k)} for ${rlNum(RL_BINDGOLD[r]*k)} gold"><b>Craft ${k}</b><span class="num${p.gold<RL_BINDGOLD[r]?' bad':''}">${RL_ICON.gold} ${rlNum(RL_BINDGOLD[r]*k)}</span></button>`;
     return`<div class="rl-bdr">${pic(r-1,`${rlNum(h)}/${RL_BINDN}`,h>=RL_BINDN)}<i aria-hidden="true">→</i>${pic(r,'+1',1)}<div class="rl-bdn"><b>${RL_SKTN[r]} Skill Tome</b><span class="muted">For ${RL_SKTFOR[r]} champions</span><span class="muted">You have ${rlNum(rlSktHave(p,r))}</span></div><div class="rl-bdgo">${go(1)}${max>1?go(max):''}</div></div>`}).join('')}</div>`}
 // raising a piece to the next quality
@@ -298,7 +298,7 @@ rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
 .rl-mi{width:36px;height:36px;flex:none;display:block}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}
 .rl-mgold{display:grid;place-items:center}.rl-mgold .rl-gold{width:92%;height:92%;margin:0}
 .rl-stone{width:min(460px,100%);margin:0 auto;box-sizing:border-box}.rl-stoneh{display:flex;align-items:center;gap:16px}.rl-stoneh>span{position:relative}.rl-stoneh .rl-mi{width:92px;height:92px}.rl-stoneh>span b{position:absolute;right:-4px;bottom:-2px;padding:1px 9px;border-radius:99px;background:#17141d;font-size:16px}.rl-stoneh p{margin:4px 0 0}.rl-stonego{display:flex;gap:10px}.rl-stonego .btn{flex:1}
-.rl-bind{width:min(680px,100%);margin:0 auto;box-sizing:border-box}.rl-bdh{display:flex;justify-content:space-between;align-items:center;gap:12px}.rl-bdh p{margin:0}
+.rl-bind{width:min(680px,100%);margin:0 auto;box-sizing:border-box}.rl-bdh{display:flex;justify-content:space-between;align-items:center;gap:12px}.rl-bdh>b{font-size:18px}
 .rl-bdr{display:grid;grid-template-columns:62px 18px 62px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.1)}.rl-bdr>i{font-style:normal;text-align:center;opacity:.6}
 .rl-bdp{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}.rl-bdp .rl-mi{width:52px;height:52px}.rl-bdp b{color:#ff9aa8}.rl-bdp b.ok{color:inherit}.rl-bdn{display:flex;flex-direction:column;line-height:1.3}
 .rl-bdgo{display:flex;flex-direction:row-reverse;gap:8px}.rl-bdgo .btn{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:96px;padding:6px 12px;line-height:1.25}.rl-bdgo .btn span{font-size:13px;white-space:nowrap}.rl-bdgo .bad{color:#ff9aa8}
