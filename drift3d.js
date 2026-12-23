@@ -3,9 +3,9 @@
    Everything that is there more than once is drawn as copies of one shape. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612231802';
-import * as K from './rumble-pose.js?v=202612231802';
-import {newGame,heightAt,speed,CART,POWERS,ZONES,ZONE,S} from './drift-rules.js?v=202612231802';
+import {makeStudent} from './student3d.js?v=202612231807';
+import * as K from './rumble-pose.js?v=202612231807';
+import {newGame,heightAt,speed,CART,POWERS,ZONES,ZONE,S} from './drift-rules.js?v=202612231807';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2;
@@ -81,7 +81,8 @@ function buildPiece(p,G){const g=new THREE.Group(),key=keyOf(p.zone),st=STYLE[ke
   if(!p.ruler){const m=new Mesher(),e=.16,t=.13,y=.012;for(const s of[-1,1])q(m,s*(hw-e)-t/2,s*(hw-e)+t/2,-e,-len+(p.up?0:e),y,y,white);if(!p.up)q(m,-hw+e,hw-e,-L+e+t,-L+e,y,y,white);const o=m.mesh(lineM[key],false);g.add(o)}
   if(key==='gym'&&!p.ruler&&!p.up){const m=new THREE.Mesh(new THREE.RingGeometry(hw*.42,hw*.42+.12,40),lineM.gym);m.rotation.x=-PI/2;m.position.set(0,.014,-L+hw);m.receiveShadow=true;g.add(m)}
   if(p.up){const m=new Mesher();for(let i=0;i<6;i++){const a=i/6,b=(i+1)/6;q(m,-hw,hw,-len-p.ramp*a,-len-p.ramp*b,p.up*a+.01,p.up*b+.01,new THREE.Color(i%2?'#ffffff':'#ff5a4d'))}for(const s of[-1,1]){const n=[s,0,0],x=s*hw,A=[x,0,-len],B=[x,0,-L],T=[x,p.up,-L];const i=(s>0?[A,B,T]:[B,A,T]).map(k=>m.v(k,n,0,0,new THREE.Color('#d8402f')));m.i.push(...i)}m.quad([hw,0,-L],[-hw,0,-L],[-hw,p.up,-L],[hw,p.up,-L],[0,0,-1],[[0,0],[0,0],[0,0],[0,0]],new THREE.Color('#d8402f'));g.add(m.mesh(plainM))}
-  if(p.wet){const s=new THREE.Shape(),n=44,l=L*.82,W=w*.86;for(let i=0;i<=n;i++){const a=i/n*TAU,k=.86+.14*Math.sin(a*5+p.s)*Math.sin(a*3+1),c=Math.cos(a),d=Math.sin(a),f=1/Math.max(Math.abs(c),Math.abs(d))**.62;s[i?'lineTo':'moveTo'](c*f*W/2*k,d*f*l/2*k)}const m=new THREE.Mesh(new THREE.ShapeGeometry(s,4),wetM[p.id%4]);m.rotation.x=-PI/2;m.position.set(0,.02,-L*.47);m.receiveShadow=true;g.add(m)}
+  if(p.wet){const l=L*.8,W=w*.8,n=12,pts=[];for(let i=0;i<n;i++){const a=i/n*TAU,c=Math.cos(a),d=Math.sin(a),f=1/Math.max(Math.abs(c),Math.abs(d))**.55,k=i%2?.98:.84-noise(p.s+i)*.1;pts.push(V(c*f*W/2*k,d*f*l/2*k,0))}
+    const s=new THREE.Shape(new THREE.CatmullRomCurve3(pts,true).getPoints(96).map(q=>new THREE.Vector2(q.x,q.y))),drops=[0,1,2,3,4].map(i=>{const e=noise(p.s*2+i)<.5?-1:1;return new THREE.CircleGeometry(.12+noise(p.s+i*3)*.16,20).translate(e*(w*.45-.1),(noise(p.s*5+i)-.5)*l*.9,0)}),m=new THREE.Mesh(mergeGeometries([new THREE.ShapeGeometry(s),...drops]),wetM[p.id%4]);m.rotation.x=-PI/2;m.position.set(0,.02,-L*.47);m.receiveShadow=true;g.add(m)}
   g.rotation.y=TURN[p.d];const at=p.d==='u'?[p.a+GAP/2,p.c]:[p.c,p.a+GAP/2],home=V(X(...at),p.y,Z(...at));g.position.copy(home);scene.add(g);
   // the sign where a new part of the school begins
   let gate=null;if(p.gate!==undefined){const W=w+1.6,q=new THREE.Mesh(join([-1,1].map(s=>[part(rod(.17,.2,5.2,12),'#ffffff',[s*W/2,1.9,0]),part(rod(.21,.21,.4,12),'#ffc62e',[s*W/2,2.4,0]),part(ball,'#ffc62e',[s*W/2,4.6,0],[0,0,0],[.3,.3,.3]),box('#ffffff',s*(W/2-.4),-.6,0,1.1,.16,.3)]).concat([part(slab(W-.2,1.15,.18,.1,.04),'#ffffff',[0,3.75,0])])),solid),f=new THREE.Mesh(new THREE.PlaneGeometry(W-.5,.95),gateM[p.zone%4]);f.position.set(0,3.75,.1);q.add(f);q.castShadow=true;q.position.z=-Math.min(L*.35,4);g.add(q);gate=q}
@@ -121,6 +122,9 @@ function furnish(p){const o=[],k=keyOf(p.zone),r=i=>noise(p.s*3.1+i*17.7+p.id),e
 // decor may not touch road that comes later
 const clear=(e,G)=>!G.pieces.some(p=>{const u=(e.x*S-e.z*S),v=(-e.x*S-e.z*S),a=p.d==='u'?u:v,c=p.d==='u'?v:u;return a>p.a-3.2&&a<p.b+3.2&&Math.abs(c-p.c)<p.w/2+3.2});
 
+// nor each other: the one that came first stays, and book towers count too
+const apart=(e,v)=>{for(const o of views.values()){for(const f of o.decor){if(f===e)return true;if(f.k==='giant'?Math.hypot(f.x-e.x,f.z-e.z)<3.4+2*e.s:f.ok&&Math.hypot(f.x-e.x,(f.y-e.y)*.7,f.z-e.z)<2.5*(f.s+e.s))return false}if(o===v)break}return true};
+
 /* ---------- far away: sky above and below, clouds ---------- */
 const skyM=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,uniforms:{a:{value:new THREE.Color()},b:{value:new THREE.Color()},c:{value:new THREE.Color()},n:{value:0}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);}',
   fragmentShader:'uniform vec3 a,b,c;uniform float n;varying vec3 d;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}void main(){vec3 q=normalize(d);vec3 k=q.y<-.25?mix(b,c,smoothstep(-1.,-.25,q.y)):mix(c,a,smoothstep(-.25,.1,q.y));vec3 g=floor(q*70.),f=fract(q*70.)-.5;k+=n*step(.982,h(g))*smoothstep(.3,.05,length(f))*.8;gl_FragColor=vec4(k,1.);\n#include <colorspace_fragment>\n}'});
@@ -159,7 +163,7 @@ const plane=(()=>{const tri=(...p)=>{const g=new THREE.BufferGeometry();g.setAtt
 
 /* ---------- the student, on the step at the back ---------- */
 const SIZE=1.5,LU=.1125,LF=.0999,HEEL=.068,sh=V(),to=V(),el=V(),pole=V();let me=null;const flung=new THREE.Group();scene.add(flung);
-async function student(l){const st=await makeStudent();await st.set(l||LOOK);st.root.scale.setScalar(SIZE);st.root.rotation.y=PI;tilt.add(st.root);me={st,P:K.newPose(),A:K.newPose(),lean:0,cheer:0,air:0,out:0,kick:0,panic:0}}
+async function student(l){const st=await makeStudent();await st.set(l||LOOK);st.root.scale.setScalar(SIZE);st.root.rotation.y=PI;tilt.add(st.root);me={st,P:K.newPose(),A:K.newPose(),lean:0,cheer:0,wave:0,air:0,out:0,kick:0,panic:0}}
 function reach(name,at){me.st.bones[name].getWorldPosition(sh);me.st.root.worldToLocal(sh);to.fromArray(at).sub(sh);const want=to.length(),n=Math.min(want,(LU+LF)*.985);to.normalize();const x=(LU*LU-LF*LF+n*n)/(2*n),h=Math.sqrt(Math.max(0,LU*LU-x*x));pole.set(name[0]==='L'?1:-1,-.55,-.5);pole.addScaledVector(to,-pole.dot(to)).normalize();el.copy(to).multiplyScalar(x).addScaledVector(pole,h);return{u:el.toArray(),f:to.clone().multiplyScalar(n).sub(el).toArray(),far:Math.max(0,want-n),d:to.clone()}}
 const toFig=(x,y,z,o)=>[-(x-o.x)/SIZE,(y-o.y)/SIZE,-(z-o.z)/SIZE];
 const loose=t=>({hip:[0,0,0],hips:[-6,0,Math.sin(t*7)*6],chest:[-12,Math.sin(t*8)*10,0],head:[8,0,0],armL:{u:[.8,.5+Math.sin(t*13)*.3,Math.cos(t*13)*.4],f:[.5,.8,Math.cos(t*13)*.4]},armR:{u:[-.8,.5-Math.sin(t*13)*.3,-Math.cos(t*13)*.4],f:[-.5,.8,-Math.cos(t*13)*.4]},legL:{at:[.12,.13+Math.sin(t*11)*.05,.12*Math.sin(t*11)],pitch:30},legR:{at:[-.12,.13-Math.sin(t*11)*.05,-.12*Math.sin(t*11)],pitch:30}});
@@ -169,7 +173,7 @@ function ridePose(t){const p=me,l=p.lean,rt=p.st.root,air=p.air;rt.position.set(
   const once=()=>{K.put(K.build(p.P,q),p.st.bones);rt.updateMatrixWorld(true)};once();const gl=toFig(-HANDLE[0],HANDLE[1]+.02,HANDLE[2]+.015,o),gr=toFig(HANDLE[0],HANDLE[1]+.02,HANDLE[2]+.015,o);
   // out of reach: the whole body comes along a little
   for(let i=0;i<3;i++){const a=reach('LeftArm',gl),b=reach('RightArm',gr),w=a.far>b.far?a:b;if(w.far<.001)break;q.hip=q.hip.map((v,k)=>v+w.d.getComponent(k)*w.far*1.15);once()}
-  q.armL=reach('LeftArm',gl);const c=ease(p.cheer*3);q.armR=reach('RightArm',gr);if(c>0){const n=t*9,A=[-.45,.85,.1],B=[-.15+Math.sin(n)*.2,1,.1],s=(v,w)=>{const L=Math.hypot(...v);return v.map((x,i)=>mix(x/L,w[i],c))};q.armR={u:s(q.armR.u,A),f:s(q.armR.f,B)}}
+  q.armL=reach('LeftArm',gl);const c=ease(p.wave);q.armR=reach('RightArm',gr);if(c>0){const n=t*9,A=[-.45,.85,.1],B=[-.15+Math.sin(n)*.2,1,.1],s=(v,w)=>{const L=Math.hypot(...v);return v.map((x,i)=>mix(x/L,w[i],c))};q.armR={u:s(q.armR.u,A),f:s(q.armR.f,B)}}
   p.far=Math.max(q.armL.far,q.armR.far||0);K.put(K.build(p.P,q),p.st.bones)}
 
 /* ---------- sound: everything is made here, no files ---------- */
@@ -250,7 +254,7 @@ function drawCart(G,dt,t){const c=G.c,p=me,go=(k,v,r)=>p[k]+=(v-p[k])*(1-Math.ex
   // the books already collected lie on top in two piles and wobble
   for(let i=0;i<load.length;i++){const l=load[i],on=i<G.books;l.pop=Math.max(0,l.pop-dt*4);if(l.fly>0&&!on){l.fly-=dt*1.6;l.m.visible=l.fly>0;const k=1-l.fly;l.m.position.y=1.1+Math.floor(i/2)*.235*.62+k*2.6;l.m.scale.setScalar(.62*(1-k));l.m.rotation.y+=dt*9;continue}l.fly=0;l.m.visible=on;if(!on)continue;const h=Math.floor(i/2),k=h/10,s=.62*(1+l.pop*.5);l.m.position.set((i%2?.23:-.23)+sway*.09*k*k,1.075+h*.235*.62+l.pop*.35,.04+(noise(i)-.5)*.06-k*.03);l.m.rotation.set(0,(noise(i+3)-.5)*.35+(i%2?PI:0),0);l.m.scale.setScalar(s)}
   mag.visible=G.power.magnet>0;mag.scale.setScalar(1+Math.sin(t*12)*.06);goldStar.visible=G.power.gold>0;goldStar.position.set(x,y+3.5+Math.sin(t*4)*.1,z);goldStar.rotation.y=t*3;
-  go('lean',clamp(L*.75+slip*.75,-1,1),10);go('air',c.air?1:0,9);go('kick',G.wait?0:clamp((Math.abs(slip)-.2)*4)*Math.sign(slip)*(c.air?0:1),9);p.cheer=Math.max(0,p.cheer-dt);
+  go('lean',clamp(L*.75+slip*.75,-1,1),10);go('air',c.air?1:0,9);go('kick',G.wait?0:clamp((Math.abs(slip)-.2)*4)*Math.sign(slip)*(c.air?0:1),9);p.cheer=Math.max(0,p.cheer-dt);p.wave=clamp(p.wave+(p.cheer>.3?dt/.17:-dt/.3));   // the arm goes up and comes down, never in one jump
   if(fallAt){const f=fallAt.t;if(st.parent!==flung){flung.add(st);st.position.set(0,-.62*SIZE,0);p.fx=x;p.fy=y+1.6;p.fz=z;p.fvy=6.5}p.fvy-=17*dt;p.fy+=p.fvy*dt;p.fx+=Math.sin(c.m)*(c.v0||0)*.55*dt;p.fz-=Math.cos(c.m)*(c.v0||0)*.55*dt;flung.scale.setScalar(BIG);flung.position.set(p.fx,p.fy,p.fz);flung.rotation.set(-f*3.1,-fallAt.h,f*1.2,'YXZ');K.put(K.build(p.P,loose(f)),p.st.bones)}
   else{if(st.parent!==tilt){tilt.add(st)}st.rotation.y=PI;cart.updateMatrixWorld(true);ridePose(t)}
   if(!title&&!paused&&G.mode==='ride'&&!c.air&&!G.wait&&dt>0){const s=Math.abs(slip);if(s>.13){for(const q of[2,3]){const w=casters[q].getWorldPosition(sh);if(marks.length>=MARKS)marks.shift();marks.push({x:w.x,y:c.y+.03,z:w.z,a:-c.m,l:Math.max(.25,(c.v0||9)*dt*1.25),t:2.4,c:G.at&&G.at.wet?wetM[G.at.id%4].color:null,p:G.at})}if(Math.random()<s*1.3)puff(sh.x+J(.5),c.y+.12,sh.z+J(.5),G.at&&G.at.wet?wetM[G.at.id%4].color:'#ffffff',.5,.45,J(1.5),.6,J(1.5)+2,.45)}}}
@@ -258,7 +262,7 @@ function rise(v,G){const p=v.p,pass=G.far-(p.s+(p.b-p.a)),k=1-ease((p.s-G.far-44
 const inPiece=(p,u,v,m)=>{const a=p.d==='u'?u:v,c=p.d==='u'?v:u;return a>p.a-m&&a<p.b+m&&Math.abs(c-p.c)<p.w/2+m};
 function drawRoad(G,t,dt){for(const p of G.pieces){if(p.s>G.far+72)continue;if(p.gate===undefined&&p.zone>0&&!p.ruler&&!p.up){const i=G.pieces.indexOf(p),b=G.pieces[i-1];if(b&&b.zone!==p.zone)p.gate=p.zone}if(!views.has(p))views.set(p,buildPiece(p,G))}
   for(const v of[...views.values()]){const p=v.p,[a,b]=rise(v,G);if(!G.pieces.includes(p)||b<-26){if(!G.pieces.includes(p))dropPiece(v);else v.g.visible=false;continue}v.y=a+b;v.g.visible=true;v.g.position.y=v.home.y+v.y;v.g.rotation.z=b<0?b*.012*(p.id%2?1:-1):0;
-    for(const e of v.decor){if(e.k==='giant'){giants.put(e.x,e.y+v.y,e.z,0,e.ry,0,e.w,e.h,e.d,e.c);continue}if(e.ok===undefined||t>e.look){e.ok=clear(e,G);e.look=t+.4}if(!e.ok)continue;const y=e.y+v.y*.6+Math.sin(t*.7+e.t)*.3,s=e.s,ry=e.ry+(e.k==='bball'?t*.5:0);decor[e.k].put(e.x,y,e.z,0,ry,e.rz,s);if(e.k==='pot')decor.potc.put(e.x,y,e.z,0,ry,e.rz,s,s,s,e.c);if(e.k==='lamp'||e.k==='moon')if(night>.3)decor.glow.put(e.x,y+(e.k==='lamp'?.5:0)*s,e.z+1,-.8,0,0,6*s*night)}
+    for(const e of v.decor){if(e.k==='giant'){giants.put(e.x,e.y+v.y,e.z,0,e.ry,0,e.w,e.h,e.d,e.c);continue}if(e.ok===undefined||t>e.look){e.ok=clear(e,G)&&apart(e,v);e.look=t+.4}if(!e.ok)continue;const y=e.y+v.y*.6+Math.sin(t*.7+e.t)*.3,s=e.s,ry=e.ry+(e.k==='bball'?t*.5:0);decor[e.k].put(e.x,y,e.z,0,ry,e.rz,s);if(e.k==='pot')decor.potc.put(e.x,y,e.z,0,ry,e.rz,s,s,s,e.c);if(e.k==='lamp'||e.k==='moon')if(night>.3)decor.glow.put(e.x,y+(e.k==='lamp'?.5:0)*s,e.z+1,-.8,0,0,6*s*night)}
     if(p.wet)for(const s of[1]){const c=s*(p.w/2-.45),[u,w]=p.d==='u'?[p.a+1.1,p.c+c]:[p.c+c,p.a+1.1];wetSigns.put(X(u,w),p.y+v.y,Z(u,w),0,TURN[p.d]+.25,0,1.15)}
     // pencil rails stand up along every free edge near the cart
     const on=G.power.rails>0;if(on||railT>0){if(Math.abs(p.s-G.far)<46&&b===0){v.fence??=[];if(!v.fence.length||v.seen!==G.pieces.length){v.seen=G.pieces.length;v.fence=[];const put=(a,c)=>{const[u,w]=p.d==='u'?[a,c]:[c,a];if(!G.pieces.some(q=>q!==p&&inPiece(q,u,w,.12)))v.fence.push([X(u,w),Z(u,w),p.d==='u'?u:w])};for(let a=p.a+.3;a<p.b;a+=.62)for(const s of[-1,1])put(a,p.c+s*(p.w/2-.16));for(let c=-p.w/2+.4;c<p.w/2;c+=.62){if(!p.up)put(p.b-.16,p.c+c)}}
@@ -298,7 +302,7 @@ function advance(dt){clock+=paused?0:dt;runT-=dt;if(!title&&!paused){const I=inp
   if(between)for(const q of Q){real[q]=c[q];c[q]=mix(from[q],c[q],k)}
   draw(G,paused?0:dt,clock);if(between)Object.assign(c,real);rattle(G,!title&&!paused);if(!title)hud(G,dt)}
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.05,ms/1000));pace(ms)}
-function wipe(){for(const v of[...views.values()])dropPiece(v);scraps.length=puffs.length=marks.length=0;fallAt=null;saver=0;railT=0;sway=swayV=0;for(const l of load)l.fly=l.pop=0;camSnap=true;camGlide=0;left=0;for(const q of Q)delete from[q];if(me)Object.assign(me,{lean:0,cheer:0,air:0,kick:0,pitch:0})}
+function wipe(){for(const v of[...views.values()])dropPiece(v);scraps.length=puffs.length=marks.length=0;fallAt=null;saver=0;railT=0;sway=swayV=0;for(const l of load)l.fly=l.pop=0;camSnap=true;camGlide=0;left=0;for(const q of Q)delete from[q];if(me)Object.assign(me,{lean:0,cheer:0,wave:0,air:0,kick:0,pitch:0})}
 function begin(){let known=false;try{best=HOST?HOST.best||0:+localStorage.driftBest||0;known=best>0||localStorage.driftTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');wipe();G=newGame(Math.random,{teach:!known});beaten=false;beat=0;night=0;$('banner').classList.remove('on');banner=0;
   for(const k in shown)delete shown[k];G.start();letGo();paused=false;$('paused').hidden=true;focus();was=performance.now()}
 (async()=>{try{mute(muted);$('card').innerHTML=CARD;if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.25);await student(HOST&&HOST.look);bar(.8);G=newGame(Math.random,{teach:true});G.start();G.c.v=6;G.books=9;G.events.length=0;
