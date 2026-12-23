@@ -7,6 +7,7 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone} from './three-skel.js';
 import {decoder} from './renbattle/brontos3d.js';
+import * as water from './realm-water3d.js';
 
 const BASE=new URL('.',import.meta.url).href;
 // file, and its height in the units of the arena (a fighter's square is BH.man high). swing: the part that hangs and moves
@@ -45,7 +46,9 @@ export const RlProp3=window.RlProp3={
   // at: place, turn: [x, y, z] in radians, size: a number or [x, y, z], a: opacity
   set(o,at,turn,size,a=1){o.visible=a>.01;o.userData.seen=performance.now();o.position.set(...at);o.rotation.set(...turn);if(Array.isArray(size))o.scale.set(...size);else o.scale.setScalar(size);for(const m of o.userData.mats){if(m.transparent!==a<.99){m.transparent=a<.99;m.needsUpdate=true}m.opacity=a}},
   drop(o){loose.delete(o);if(o.parent)o.parent.remove(o);for(const m of o.userData.mats)m.dispose();if(o.userData.geo)o.userData.geo.dispose()},
-  sheet:(...a)=>stage&&sheet(...a)};
+  sheet:(...a)=>stage&&sheet(...a),
+  // what: 'whirl', 'spout' or 'drops' of realm-water3d.js
+  water(what,o){if(!stage)return null;const w=water[what](o);w.o.visible=false;loose.add(w.o);stage.add(w.o);return w}};
 
 /* the Blank's page: a sheet of paper that really falls. Its points are held together by threads, it lies down over whoever stands
    under it (people: x, z, r and h, how wide and how high they are), and when it is ripped its two halves fly apart along the middle. */

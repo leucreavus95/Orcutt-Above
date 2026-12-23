@@ -47,20 +47,26 @@ async function bossMeteors(u,T,g){const m=g.m,fall=.55,step=.13,top=-1.2*m,Q=T.m
       for(let t=0;t<.7;t+=.08)fxLater(t,()=>renFlame({x:b.x+vR(-.35,.35)*m,y:b.y+vR(-.1,.14)*m},vR(.5,.95)*m*(1-t*.6),vR(.35,.55),.7*m,0,false))})}
   await bossWait((fall+step*(T.length-1)*.5+.05)*1000)}
 
-/* ---------- The Leviathan: a whirlpool opens under everyone, pulls them round, and spouts ---------- */
-async function bossMaelstrom(u,T,g){const m=g.m,R=g.half+1.15*m,F=Math.min(FX_FLAT,1.5*m/R),spin=1.25,life=2.1,H=t=>foeSs(0,.4,t)*(1-foeSs(life-.4,life,t));let rot=0;
-  const A=Array.from({length:7},(_,i)=>({a:i/7*6.283,w:vR(.035,.07),l:vR(1.7,2.6),c:i%3?'#bff3ff':'#ffffff'}));
-  fxAdd(life,0,(c,_,dt,t)=>{const h=H(t),r=R*h;if(r<2)return;rot+=dt*(3+5*Math.min(1,t/spin));c.translate(g.x,g.y);c.scale(1,F);
-    const s=c.createRadialGradient(0,0,r*.04,0,0,r);s.addColorStop(0,'#021a30');s.addColorStop(.3,'#06436f');s.addColorStop(.7,'#0f7cae');s.addColorStop(.93,'#39b9dc');s.addColorStop(1,'rgba(150,235,250,0)');c.fillStyle=s;c.beginPath();c.arc(0,0,r,0,6.283);c.fill();
-    c.lineCap='round';for(const b of A)for(const[dw,col,al]of[[2.2,'#2aa3cf',.5],[1,b.c,.85]]){c.globalAlpha=al;c.strokeStyle=col;for(let i=0;i<34;i++){const z=i/34,q=r*(.95-.83*z),q2=r*(.95-.83*(z+.03));c.lineWidth=Math.max(1,b.w*dw*R*(1-z*.75));c.beginPath();c.moveTo(Math.cos(b.a+rot+z*b.l*1.6)*q,Math.sin(b.a+rot+z*b.l*1.6)*q);c.lineTo(Math.cos(b.a+rot+(z+.03)*b.l*1.6)*q2,Math.sin(b.a+rot+(z+.03)*b.l*1.6)*q2);c.stroke()}}},null,true);
-  // foam and drops that run round the rim, the near ones in front of everyone's feet
-  const D=Array.from({length:34},()=>({a:vR(0,6.283),r:vR(.82,1.02),s:vR(.05,.13),v:vR(3.4,4.6)}));for(const back of[true,false])fxAdd(life,0,(c,_,dt,t)=>{const h=H(t);for(const d of D){const a=d.a+d.v*t,z=Math.sin(a);if(z<0!==back)continue;const x=g.x+Math.cos(a)*R*h*d.r,y=g.y+z*R*h*d.r*F-Math.abs(Math.sin(a*3+d.v))*.12*m;gooDrop(c,x,y,d.s*m*h,1.25,.85,['#8fe0f4','#ffffff','#2a93bd'])}},null,back);
+/* ---------- The Leviathan: a whirlpool rises round everyone, drags them about, and spouts throw them into the air ---------- */
+// one of realm-water3d.js, moved by f(thing, seconds since the last picture, seconds since it began) for `life` seconds
+function bossWater(what,o,life,f,delay=0){fxLater(delay,()=>{const w=window.RlProp3&&RlProp3.water&&RlProp3.water(what,o);if(w)fxAdd(life,0,(c,_,dt,t)=>f(w,dt,t),()=>RlProp3.drop(w.o))})}
+async function bossMaelstrom(u,T,g){const m=g.m,G=bossFloor(T),spin=1.25,life=2.45,rx=(G.x1-G.x0)/2+3.6,rz=5.4;
+  bossWater('whirl',{x:G.x,y:G.y,z:G.z,rx,rz},life,(w,dt,t)=>w.move(dt,foeSs(0,.5,t)*(1-foeSs(life-.55,life,t)),2.2+4.2*Math.min(1,t/spin)));
+  // spray off the rim while it turns
+  for(let t=.3;t<spin+.2;t+=.12){const a=vR(0,6.283);bossWater('drops',{x:G.x+Math.cos(a)*rx*.8,y:G.y+.9,z:G.z+Math.sin(a)*rz*.8,n:9,up:[3,7],out:[1,3],size:[.06,.15]},.7,(w,dt)=>w.move(dt),t)}
   // the team is dragged round a small circle and pulled inward
   T.forEach(q=>{const n=bossBody(q);if(!n)return;const pull=(g.x-q.x)*.14,K=[];for(let i=0;i<=16;i++){const z=i/16,w=z*7.2,e=Math.sin(z*3.14);K.push({translate:`${(pull*e+Math.sin(w)*.16*m*e).toFixed(1)}px ${((1-Math.cos(w))*.05*m*e+.09*m*e).toFixed(1)}px`,rotate:`${(Math.sin(w)*7*e).toFixed(1)}deg`})}n.animate(K,{duration:(spin-.1)*1000/vSp()})});
   for(let t=.25;t<spin;t+=.25)fxLater(t,()=>rlbShake(false));
-  await bossWait(spin*1000);rlbShake(true);T.forEach((q,i)=>fxLater(i*.03,()=>{const k=q.m;kaiSplash(q,1.9,k,12);foeLift(q,.6,.75);
-    // the spout: a column of water with foam on top
-    for(const back of[true,false])fxAdd(.8,0,(c,z)=>{const h=2.3*k*(z<.35?fxEase(z/.35):1-Math.pow((z-.35)/.65,2)),w=.42*k*(1-.35*z);if(h<2)return;const s=c.createLinearGradient(q.x-w,0,q.x+w,0);s.addColorStop(0,'#1379aa');s.addColorStop(.35,'#7fdcf0');s.addColorStop(.6,'#2aa3cf');s.addColorStop(1,'#0b5f8f');c.globalAlpha=(back?.95:.38)*(1-z*z);c.fillStyle=s;c.beginPath();for(let i=0;i<=10;i++){const y=i/10;c.lineTo(q.x-w*(1+.25*(1-y)*(1-y)+.1*Math.sin(y*9+z*30)),q.y-y*h)}for(let i=10;i>=0;i--){const y=i/10;c.lineTo(q.x+w*(1+.25*(1-y)*(1-y)+.1*Math.sin(y*8-z*28)),q.y-y*h)}c.fill();if(!back)for(let i=0;i<6;i++)gooDrop(c,q.x+(i-2.5)*.17*k,q.y-h-Math.abs(Math.sin(i*2+z*12))*.13*k,.3*k,1,1,['#d8f7ff','#ffffff','#6fc7e2'])},null,back)}));
+  await bossWait(spin*1000);rlbShake(true);
+  T.forEach((q,i)=>fxLater(i*.04,()=>{const P=BH_AZ[q.uid],n=bossBody(q),k=q.m,h=1.15,time=.95;RlFig3d.knock(q.uid);
+    // a spout under his feet carries him up, holds him there and drops him
+const lift=z=>z<.36?fxEase(z/.36):z<.66?1-.07*(z-.36)/.3:.93*(1-Math.pow((z-.66)/.34,2));
+    // by the clock of the water, so that he stays on top of it on a slow computer too
+    if(n)fxAdd(time,0,(c,_,dt,t)=>{n.style.translate=`0px ${(-h*k*lift(Math.min(1,t/time))).toFixed(1)}px`},()=>{n.style.translate=''});
+    if(P){const H=h*k/bhSee(P.x,P.z).k;
+      bossWater('spout',{x:P.x,y:G.y,z:P.z,r:1.25},time,(w,dt,t)=>{const z=Math.min(1,t/time);w.move(dt,H*lift(z)+.35,1+.55*foeSs(.66,1,z),1)});
+      bossWater('drops',{x:P.x,y:G.y+.4,z:P.z,n:46,up:[9,17],out:[1.5,5]},1.3,(w,dt)=>w.move(dt));bossWater('drops',{x:P.x,y:G.y+.2,z:P.z,n:30,up:[4,8],out:[3,6]},.8,(w,dt)=>w.move(dt),time-.03)}
+    fxLater(time,()=>{rlbShake(false);if(!RlFig3d.down(q.uid))RlFig3d.idle(q.uid,.25)})}));
   await bossWait(150)}
 
 /* ---------- The Gilded Arbiter: the verdict. The dark gathers, a giant scythe stands up in it, and one swing goes through everyone ---------- */
