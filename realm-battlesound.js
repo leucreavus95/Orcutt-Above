@@ -16,9 +16,10 @@ for(const[k,who]of Object.entries({
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
    by id), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins. at: the second in the file that meets the blow,
-   for swings; the others start at once. g: how loud. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
+   for swings, or the spell's release, for charges; the others start at once. g: how loud. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
   'swing:crane':{f:'wind-slash',at:.15,g:.8},
+  'charge:light':{f:'holy-light',at:.58,g:.6},   // swells up and bursts as the light leaves
 };
 const rlSfxFile=(n,o)=>RL_SFX_FILE[n+':'+o.who]||RL_SFX_FILE[n+':'+o.kind]||RL_SFX_FILE[n];
 const RL_SFX_GAIN=1.6;   // everything together, with the slider all the way up
