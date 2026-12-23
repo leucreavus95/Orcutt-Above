@@ -141,8 +141,10 @@ async function bossJaw(u,T,g){const real=bossHas('icefang'),m=g.m,R=g.half+.95*m
 async function bossPage(u,T,g){const m=g.m,G=bossFloor(T),land=.72,rip=1.45,end=2.35,W=g.x1-g.x0+1.9*m,foot=g.y+.32*m,A=T.map(q=>BH_AZ[q.uid]).filter(Boolean);
   papFlutter({x:g.x,y:g.y-2.4*m},14,m,{out:3,up:.6,floor:foot});
   // the sheet is a real one, in the arena (realm-props3d.js)
-  const S=window.RlProp3&&RlProp3.sheet&&A.length?RlProp3.sheet({x0:G.x0-2.9,x1:G.x1+2.9,y:G.y,z:G.z,people:A.map(p=>({x:p.x,z:p.z,r:1.85,h:G.h*1.12})),high:9.5}):null;let torn=false;
-  if(S)fxAdd(end,0,(c,_,dt,t)=>{if(t>=rip&&!torn){torn=true;S.rip()}S.move(dt,1-foeSs(land+.05,rip-.12,t),1-foeSs(rip+.45,end-.03,t))},()=>RlProp3.drop(S.o));
+  const S=window.RlProp3&&RlProp3.sheet&&A.length?RlProp3.sheet({x0:G.x0-2.9,x1:G.x1+2.9,y:G.y,z:G.z,people:A.map(p=>({x:p.x,z:p.z,r:2.15,h:G.h*1.3})),high:9.5}):null,N=T.map(bossBody).filter(Boolean);let torn=false;
+  if(S)fxAdd(end,0,(c,_,dt,t)=>{if(t>=rip&&!torn){torn=true;S.rip()}S.move(dt,1-foeSs(land+.05,rip-.12,t),1-foeSs(rip+.45,end-.03,t),3.2*foeSs(.36,.46,t)*(1-foeSs(rip+.05,rip+.3,t)));
+    // once it lies on the floor all round them, nobody is to be seen until it rips
+    const see=t<rip?1-foeSs(land-.04,land+.06,t):foeSs(rip+.02,rip+.12,t);for(const n of N)n.style.opacity=see>.99?'':see},()=>{RlProp3.drop(S.o);for(const n of N)n.style.opacity=''});
   await bossWait(land*1000);rlbShake(false);for(const s of[-1,1])foeDust({x:g.x+s*W*.45,y:foot},.9*m);await bossWait((rip-land)*1000);rlbShake(true);papFlutter({x:g.x,y:g.y-.8*m},16,m,{out:2.6,up:2.2,floor:foot});
   T.forEach((q,i)=>{const k=q.m;nyxCut(q.x,q.y-.65*k,1.5*k,{flip:i%2>0});papFlutter({x:q.x,y:q.y-.8*k},4,k,{floor:foot});RlFig3d.knock(q.uid)});await bossWait(140)}
 

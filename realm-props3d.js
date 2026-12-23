@@ -63,23 +63,25 @@ function paperPics(){if(paper)return paper;const W=2048,H=1024,C=()=>{const c=do
   n.lineCap=n.lineJoin='round';n.strokeStyle='#2b1d57';for(let y=150,q=0;y<H-60;y+=82,q++){let x=230+(q%4===0?90:0);const end=W-rnd(80,q%4===3?1100:240);while(x<end){const L=rnd(2,8)|0;n.beginPath();n.moveTo(x,y-6);for(let j=0;j<L*2;j++){const up=j%2===0,h=up?(Math.random()<.22?rnd(46,58):rnd(22,30)):rnd(-3,4)-(Math.random()<.1?20:0),w=rnd(11,17);n.lineWidth=rnd(4.2,6);n.bezierCurveTo(x+w*.9,y-(up?4:h+18),x+w*(up?1.5:-.1),y-(up?h:26),x+w,y-(up?h:h+2));x+=w}n.stroke();x+=rnd(26,40)}}
   return paper={map:tex(a,1),bump:tex(b),ink:tex(i,1)}}
 // x0, x1: the edges of the team, z: its place, y: the floor, high: how far up it starts
-function sheet({x0,x1,y,z,people,high=9}){const P=paperPics(),half=30,N=half*2+2,M=27,w=x1-x0,dep=8.6,n=N*M,p=new Float32Array(n*3),old=new Float32Array(n*3),uv=new Float32Array(n*2),I=[],at=(i,j)=>j*N+i;
+function sheet({x0,x1,y,z,people,high=9}){const P=paperPics(),half=30,N=half*2+2,M=34,w=x1-x0,dep=11.4,n=N*M,p=new Float32Array(n*3),old=new Float32Array(n*3),uv=new Float32Array(n*2),I=[],at=(i,j)=>j*N+i;
   // the middle is there twice: one ragged edge for each half
   const col=i=>(i>half?i-1:i)/(half*2),rag=Array.from({length:M},(_,j)=>(j%2?1:-1)*(.1+.24*Math.random()));
-  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const k=at(i,j),u=col(i),v=j/(M-1),X=u*w+(i===half||i===half+1?rag[j]:0);p[k*3]=x0+X;p[k*3+2]=z-dep*.53+dep*v;p[k*3+1]=y+high+.45*Math.sin(u*9+v*3)+1.6*(1-v);uv[k*2]=X/w;uv[k*2+1]=1-v;if(i<N-1&&i!==half&&j<M-1)I.push(k,k+N,k+1,k+1,k+N,k+N+1)}
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const k=at(i,j),u=col(i),v=j/(M-1),X=u*w+(i===half||i===half+1?rag[j]:0);p[k*3]=x0+X;p[k*3+2]=z-dep*.43+dep*v;p[k*3+1]=y+high+.45*Math.sin(u*9+v*3)+1.6*(1-v);uv[k*2]=X/w;uv[k*2+1]=1-v;if(i<N-1&&i!==half&&j<M-1)I.push(k,k+N,k+1,k+1,k+N,k+N+1)}
   old.set(p);const geo=new THREE.BufferGeometry(),pos=new THREE.BufferAttribute(p,3).setUsage(THREE.DynamicDrawUsage);geo.setAttribute('position',pos);geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(I);
   // threads: to the neighbors, across, and to the one after next, which keeps paper stiff
   const T=[],R=[],seam=[],thread=(a,b,s)=>{T.push(a,b,s);R.push(Math.hypot(p[a*3]-p[b*3],0,p[a*3+2]-p[b*3+2]))};
   for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=at(i,j),same=(q)=>q<N&&(i<=half)===(q<=half);if(same(i+1))thread(a,at(i+1,j),1);if(j<M-1)thread(a,at(i,j+1),1);if(j<M-1&&same(i+1)){thread(a,at(i+1,j+1),.6);thread(at(i+1,j),at(i,j+1),.6)}if(same(i+3))thread(a,at(i+3,j),.3);if(j<M-3)thread(a,at(i,j+3),.3);if(i===half)seam.push(a,at(i+1,j))}
   const g=new THREE.Group(),lay=(m,o)=>{const x=new THREE.Mesh(geo,m);x.frustumCulled=false;x.renderOrder=o;g.add(x);return x},page=new THREE.MeshStandardMaterial({map:P.map,bumpMap:P.bump,bumpScale:5,roughness:.92,side:THREE.DoubleSide,transparent:true}),ink=new THREE.MeshStandardMaterial({map:P.ink,transparent:true,depthWrite:false,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+  // near: how much closer to the eye the paper counts as when it meets a fighter, so an ear or a wing tip that sticks into it stays hidden
+  const near={value:0};for(const m of[page,ink])m.onBeforeCompile=q=>{q.uniforms.near=near;q.vertexShader='uniform float near;\n'+q.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 closer=projectionMatrix*vec4(mvPosition.xyz*(1.-near/length(mvPosition.xyz)),1.);gl_Position.z=closer.z/closer.w*gl_Position.w;')};
   const body=lay(page,7);body.castShadow=body.receiveShadow=true;lay(ink,8);g.userData={mats:[page,ink],geo,seen:performance.now()};loose.add(g);stage.add(g);
-  let ripped=false,left=0;const H=1/90,mid=(x0+x1)/2;
-  const step=()=>{for(let k=0;k<n;k++){const a=k*3,drag=ripped?.975:.988;for(let c=0;c<3;c++){const v=(p[a+c]-old[a+c])*drag;old[a+c]=p[a+c];p[a+c]+=v}p[a+1]-=(ripped?9:38)*H*H}
+  let ripped=false,left=0,free=0;const H=1/90,mid=(x0+x1)/2;
+  const step=()=>{if(ripped)free+=H;for(let k=0;k<n;k++){const a=k*3,drag=ripped?.975:.988;for(let c=0;c<3;c++){const v=(p[a+c]-old[a+c])*drag;old[a+c]=p[a+c];p[a+c]+=v}p[a+1]-=(ripped?9:38)*H*H}
     for(let r=0;r<7;r++){for(let q=0,e=0;q<T.length;q+=3,e++){const a=T[q]*3,b=T[q+1]*3,dx=p[b]-p[a],dy=p[b+1]-p[a+1],dz=p[b+2]-p[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,f=(l-R[e])/l*.5*T[q+2];if(T[q+2]<.5&&l>R[e])continue;p[a]+=dx*f;p[a+1]+=dy*f;p[a+2]+=dz*f;p[b]-=dx*f;p[b+1]-=dy*f;p[b+2]-=dz*f}
       if(!ripped)for(let q=0;q<seam.length;q+=2){const a=seam[q]*3,b=seam[q+1]*3;for(let c=0;c<3;c++)p[a+c]=p[b+c]=(p[a+c]+p[b+c])/2}}
-    for(let k=0;k<n;k++){const a=k*3;if(!ripped)for(const o of people){const dx=p[a]-o.x,dz=p[a+2]-o.z,top=y+o.h-o.r,cy=Math.min(p[a+1],top),dy=p[a+1]-cy,l=Math.hypot(dx,dy,dz);if(l<o.r&&l>1e-5){const f=o.r/l;p[a]=o.x+dx*f;p[a+1]=cy+dy*f;p[a+2]=o.z+dz*f;old[a]+=(p[a]-old[a])*.5;old[a+2]+=(p[a+2]-old[a+2])*.5}}
+    for(let k=0;k<n;k++){const a=k*3;if(free<.2)for(const o of people){const dx=p[a]-o.x,dz=p[a+2]-o.z,top=y+o.h-o.r,cy=Math.min(p[a+1],top),dy=p[a+1]-cy,l=Math.hypot(dx,dy,dz);if(l<o.r&&l>1e-5){const f=o.r/l;p[a]=o.x+dx*f;p[a+1]=cy+dy*f;p[a+2]=o.z+dz*f;old[a]+=(p[a]-old[a])*.5;old[a+2]+=(p[a+2]-old[a+2])*.5}}
       if(p[a+1]<y+.06){p[a+1]=y+.06;old[a]+=(p[a]-old[a])*.6;old[a+2]+=(p[a+2]-old[a+2])*.6}}};
   return{o:g,
-    // dt: seconds since the last picture; words: how much of the writing is left; a: opacity
-    move(dt,words,a){g.userData.seen=performance.now();left=Math.min(left+dt,.07);while(left>=H){step();left-=H}pos.needsUpdate=true;geo.computeVertexNormals();page.opacity=a;ink.opacity=words*a;g.visible=a>.01},
+    // dt: seconds since the last picture; words: how much of the writing is left; a: opacity; close: see near
+    move(dt,words,a,close=0){near.value=close;g.userData.seen=performance.now();left=Math.min(left+dt,.07);while(left>=H){step();left-=H}pos.needsUpdate=true;geo.computeVertexNormals();page.opacity=a;ink.opacity=words*a;g.visible=a>.01},
     rip(){ripped=true;for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=at(i,j)*3,s=i<=half?-1:1,near=1-Math.abs(p[a]-mid)/(w/2),v=j/(M-1);old[a]=p[a]-s*(7+9*near)*H;old[a+1]=p[a+1]-(5+17*near+3*Math.sin(v*5+i*.3))*H;old[a+2]=p[a+2]-(2*(v-.4)+1.5*Math.sin(i*.4))*H}}}}
