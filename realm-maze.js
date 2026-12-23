@@ -6,13 +6,13 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612222352';
-import {FORGE} from './realm-mazeforge.js?v=202612222352';
-import {GROTTO} from './realm-mazetide.js?v=202612222352';
-import {VAULT} from './realm-mazevault.js?v=202612222352';
-import {NIGHT} from './realm-mazenight.js?v=202612222352';
-import {GLACIER} from './realm-mazefrost.js?v=202612222352';
-import {WING} from './realm-mazewing.js?v=202612222352';
+import {GALE} from './realm-mazegale.js?v=202612230021';
+import {FORGE} from './realm-mazeforge.js?v=202612230021';
+import {GROTTO} from './realm-mazetide.js?v=202612230021';
+import {VAULT} from './realm-mazevault.js?v=202612230021';
+import {NIGHT} from './realm-mazenight.js?v=202612230021';
+import {GLACIER} from './realm-mazefrost.js?v=202612230021';
+import {WING} from './realm-mazewing.js?v=202612230021';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -46,7 +46,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
   const stone=A.tiled(LOOK.stone,'paving',2.6,{flatShading:true}),wallM=A.tiled(LOOK.stone,'paving',2.6,{arc:1}),floor=A.tiled(LOOK.floor,LOOK.ground||'paving',4.6),slab=mat(LOOK.slab,{flatShading:true}),iron=mat('#3a3f48');
   const leafTex=new THREE.TextureLoader().load(LOOK.top||'models/realm/slate.webp');leafTex.colorSpace=THREE.SRGBColorSpace;leafTex.wrapS=leafTex.wrapT=THREE.RepeatWrapping;leafTex.anisotropy=4;
   const leaf=LOOK.snow?new THREE.MeshLambertMaterial({color:LOOK.snow,emissive:'#33444f',vertexColors:true}):new THREE.MeshLambertMaterial({map:leafTex,color:new THREE.Color(...(LOOK.tint||[1,1,1])),vertexColors:true});
-  [stone,wallM,leaf,iron].forEach(A.seeThrough);
+  [stone,wallM,leaf,iron].forEach(m=>A.seeThrough(m));   // forEach would hand over its counter as the second value
   const geo=L=>{const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(L.n,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(L.u,2));if(L.c.length)q.setAttribute('color',new THREE.Float32BufferAttribute(L.c,3));q.setIndex(L.i);return q},list=()=>({p:[],n:[],u:[],c:[],i:[]});
   // cut a big mesh into squares, so only the ones in view are drawn
   const chunks=L=>{const M=new Map(),v=L.p;for(let i=0;i<L.i.length;i+=3){const a=L.i[i],k=Math.floor(v[a*3]/26)+','+Math.floor(v[a*3+2]/26);if(!M.has(k))M.set(k,{...list(),at:new Map()});const C=M.get(k);
