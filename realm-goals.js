@@ -20,7 +20,7 @@
 Object.assign(RL_CAST,{rose:{n:'Rose',r:'Gardener',g:'f'},basil:{n:'Basil',r:'Gardener',g:'m',old:1},
   edda:{n:'Edda',r:'Smith of Smolder',g:'f'},hale:{n:'Hale',r:'Smith of Smolder',g:'m'},
   tilly:{n:'Tilly',r:'Deckhand of the Marigold',g:'f'},rolf:{n:'Rolf',r:'Net mender',g:'m',old:1},mara:{n:'Mara',r:'Helmswoman of the Marigold',g:'f'},finn:{n:'Finn',r:'Sailmaker',g:'m'},odil:{n:'Odil',r:'Ship’s doctor',g:'f',old:1},
-  lioba:{n:'Lioba',r:'Choir singer',g:'f'},emil:{n:'Emil',r:'Choir singer',g:'m'},jonna:{n:'Jonna',r:'Lamp keeper',g:'f'},aldo:{n:'Aldo',r:'Lamp keeper',g:'m',old:1},brice:{n:'Brice',r:'Lamp keeper',g:'m'},
+  lioba:{n:'Lioba',r:'Choir singer',g:'f'},anton:{n:'Anton',r:'Choir singer',g:'m'},jonna:{n:'Jonna',r:'Lamp keeper',g:'f'},aldo:{n:'Aldo',r:'Lamp keeper',g:'m',old:1},brice:{n:'Brice',r:'Lamp keeper',g:'m'},
   marlo:{n:'Marlo',r:'Ferry passenger',g:'m'},greta:{n:'Greta',r:'Ferry passenger',g:'f',old:1},ode:{n:'Ode',r:'Night reader',g:'f'},silvan:{n:'Silvan',r:'Night reader',g:'m'},petra:{n:'Petra',r:'Stone carver',g:'f',old:1},
   sven:{n:'Sven',r:'Climber',g:'m'},runa:{n:'Runa',r:'Climber',g:'f'},eskil:{n:'Eskil',r:'Ridge scout',g:'m'},liv:{n:'Liv',r:'Ridge scout',g:'f'},torv:{n:'Torv',r:'Woodcutter',g:'m',old:1},
   nils:{n:'Nils',r:'Bookbinder',g:'m'},cleo:{n:'Cleo',r:'Map reader',g:'f'},hugo:{n:'Hugo',r:'Copyist',g:'m'},selma:{n:'Selma',r:'Copyist',g:'f'},abel:{n:'Abel',r:'Night porter',g:'m',old:1}});
@@ -68,8 +68,8 @@ const RL_GOALS={
      {k:'runner',n:'Keep the bell quiet',alarm:'bell',at:[-1.4,-7],pace:4.6,take:'Take the clapper out',off:'The bell can’t ring any more. No one will hear a thing.'}],
  l1:[{k:'sluice',n:'Turn the great lenses away',at:[[3.6,6.2],[-7.6,-5.2]],off:[],feed:[.92,.18],by:'atk',use:'Turn the lens',slip:'The lens swung back. Both have to point away at the same time.',first:'It swings back soon. Run to the other one!',dry:'Both lenses point at the sky. Their glow is gone.',todo:'Turn both lenses at the same time.',next:'The other lens!',end:'Their glow is gone.',why:'The bright light makes them stronger.'},
      {k:'sacks',n:'Bury their prisms',thing:'prism',model:'maze-l-prism',size:1.05,at:[[-4,8],[9.4,-1],[-6.6,-7.4]],to:[-8.6,-2.9],y:.1,where:'in the sand',put:'Bury the prism',feed:[.9,.07],why:'Their light heals and hardens them.'}],
- l4:[{k:'cages',n:'Free the whole choir',at:[[-2,-7],[5.6,5]],who:['lioba','emil'],
-       gift:[{t:'Lioba sings the old song. Your team will hit more often where it hurts.',ally:['critUp',3]},{t:'Emil: “They hate a wrong note.” The next pack will hit weaker.',foe:['atkBreak',1]}]},
+ l4:[{k:'cages',n:'Free the whole choir',at:[[-2,-7],[5.6,5]],who:['lioba','anton'],
+       gift:[{t:'Lioba sings the old song. Your team will hit more often where it hurts.',ally:['critUp',3]},{t:'Anton: “They hate a wrong note.” The next pack will hit weaker.',foe:['atkBreak',1]}]},
      {k:'sluice',n:'Stop the great organ',at:[[-9,-1],[5.6,1.4]],off:[],feed:[.94,.1],by:'spd',use:'Close the air valve',slip:'The valve sprang open. Both have to be shut at the same time.',first:'It won’t stay shut for long. Run to the other one!',dry:'The organ runs out of air. They lose the beat.',todo:'Close both air valves at the same time.',next:'The other valve!',end:'The organ is silent.',why:'The music makes them faster.'}],
  l7:[{k:'cages',n:'Free all the lamp keepers',at:[[-9,2],[-3,5],[7,-5]],who:['jonna','aldo','brice'],
        gift:[{t:'Jonna: “Look away now!” The next pack will be blinded.',foe:['blind',1]},{t:'Aldo: “Stand behind my shield.” Your team will take less damage in the next fight.',ally:['defUp',2]},{t:'Brice: “I oiled your blades.” Your team will hit harder in the next fight.',ally:['atkUp',1]}]},
@@ -154,6 +154,6 @@ const rlGoalLost=(p,id)=>{if(RL_GOALS[id])delete rlGoalSt(p,id).run};
 // why the camp isn't won yet, or ''. Without the 3D world there are no cages to open, so there it never stops anyone
 const rlGoalStop=(p,id)=>{const G=rlGoal(p,id);return G&&G.k==='cages'&&rlGoalPart(p,id)<1&&rl3dOn()?'Open the other cages first. Nobody is left behind.':''};
 // what the goal adds to the camp chest, and the line about it
-function rlGoalPay(p,id,lv){const G=rlGoal(p,id),k=G?rlGoalPart(p,id):0;if(!k)return null;return{s:k===1?G.n+': done!':G.n+': '+Math.round(k*G.at.length)+' of '+G.at.length,rw:{gold:Math.round((200+lv*50)*k/10)*10,...(k===1?{tomes:1}:{})}}}
+function rlGoalPay(p,id,lv){const G=rlGoal(p,id),k=G?rlGoalPart(p,id):0;if(!k)return null;return{s:k===1?G.n+': done!':G.n+': '+Math.round(k*G.at.length)+' of '+G.at.length,rw:{gold:rlGoldAt(id,(200+lv*50)*k),...(k===1&&id[0]!=='g'?{tomes:1}:{})}}}
 // a camp that fills up again grows with the team, a level behind it
 const rlWildUp=(p,id,lv)=>RL_GOALS[id]&&rlCampSt(p,id).wild?Math.max(0,rlTeamLv(p)-1-lv):0;

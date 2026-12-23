@@ -89,13 +89,13 @@ RL_MAZE.t6={n:'Abyss Grotto',cost:6,lv:12,key:'key3',locked:'The captain, Stormc
 /* ---------- the main quest ---------- */
 const RL_DOCKS={nerys:[119.4,826.1],silas:[182,893]};   // where they stand in Saltwind Docks
 RL_MAIN.push(
- {id:'wreck',node:'t0',n:'A Ship Without a Name',d:'A ship lies wrecked on Shoreline Trail, and monsters camp inside it. Free whoever is left. Cross the low ground when the tide is out.',rw:{xp:200,gold:2500,gems:40},pick:'t1',scene:'wreck'},
- {id:'nerys',talk:'nerys',at:'t1',xy:RL_DOCKS.nerys,n:'Eleven White Lines',d:'Find Nerys, the harbour master, in Saltwind Docks.',rw:{xp:120,gems:30,tomes:1},scene:'nerys'},
- {id:'reef',node:'t2',n:'The Bell Diver',d:'Oona went diving for the deep bell and was caught in the Coral Shallows. Free her.',rw:{xp:260,gold:3000,tomes:2,find:['t',8]},scene:'reef'},
- {id:'kelp',node:'t4',n:'Seaweed Soup',d:'The cook of the lost ship is held in the Kelp Maze. He knows who has the key to the Abyss Grotto.',rw:{xp:300,gold:3500,tomes:2},pick:'t2',scene:'kelp'},
- {id:'storm',node:'t7',n:'What Was in His Boot',d:'Captain Ivo is held on Stormcaller Reef, on a rock the sea closes in. Free him and get the key.',rw:{xp:360,gems:70,tomes:2},flag:'key3',item:'Key to the Abyss Grotto',scene:'storm'},
- {id:'grotto',node:'t6',n:'Into the Abyss Grotto',d:'The deep bell hangs in the Abyss Grotto without its clapper and its rope. Make it ring, and the Leviathan has to listen.',rw:{xp:420,gems:80,essence:['any',20],core:['t',1],find:['t',7]},flag:'bell',item:'The Deep Hand Bell',scene:'grotto'},
- {id:'levi',node:'t8',n:'The Third Chapter',d:'The Leviathan has forgotten that he used to bring ships home. Save your strongest skills for when he comes up.',rw:{xp:450,gems:200,gold:8000,core:['t',2]},pick:'t3',flag:'ch3',item:'Lost chapter 3: The Leviathan Who Brought Them Home',scene:'levi'});
+ {id:'wreck',node:'t0',n:'A Ship Without a Name',d:'A ship lies wrecked on Shoreline Trail, and monsters camp inside it. Free whoever is left. Cross the low ground when the tide is out.',rw:{xp:70,gold:2500,gems:40},pick:'t1',scene:'wreck'},
+ {id:'nerys',talk:'nerys',at:'t1',xy:RL_DOCKS.nerys,n:'Eleven White Lines',d:'Find Nerys, the harbour master, in Saltwind Docks.',rw:{xp:60,gems:30,tomes:1},scene:'nerys'},
+ {id:'reef',node:'t2',n:'The Bell Diver',d:'Oona went diving for the deep bell and was caught in the Coral Shallows. Free her.',rw:{xp:90,gold:3000,tomes:1,find:['t',8]},scene:'reef'},
+ {id:'kelp',node:'t4',n:'Seaweed Soup',d:'The cook of the lost ship is held in the Kelp Maze. He knows who has the key to the Abyss Grotto.',rw:{xp:110,gold:3500,tomes:1},pick:'t2',scene:'kelp'},
+ {id:'storm',node:'t7',n:'What Was in His Boot',d:'Captain Ivo is held on Stormcaller Reef, on a rock the sea closes in. Free him and get the key.',rw:{xp:130,gems:70,tomes:2},flag:'key3',item:'Key to the Abyss Grotto',scene:'storm'},
+ {id:'grotto',node:'t6',n:'Into the Abyss Grotto',d:'The deep bell hangs in the Abyss Grotto without its clapper and its rope. Make it ring, and the Leviathan has to listen.',rw:{xp:150,gems:80,core:['t',1],find:['t',7]},flag:'bell',item:'The Deep Hand Bell',scene:'grotto'},
+ {id:'levi',node:'t8',n:'The Third Chapter',d:'The Leviathan has forgotten that he used to bring ships home. Save your strongest skills for when he comes up.',rw:{xp:160,gems:200,gold:8000,core:['t',2]},pick:'t3',flag:'ch3',item:'Lost chapter 3: The Leviathan Who Brought Them Home',scene:'levi'});
 RL_STORYITEMS.push(['key3','Key to the Abyss Grotto'],['bell','The Deep Hand Bell'],['ch3','Lost chapter 3 of 7']);
 Object.assign(RL_PICKS,{t1:{r:'rare',o:[[9,'cr','saltworn'],[7,'hp','saltworn'],[11,'spd','saltworn']]},t2:{r:'rare',o:[[1,'spd','saltworn'],[0,'cr','saltworn'],[5,'hpP','saltworn']]},t3:{r:'rare',o:[[10,'hpP','saltworn'],[6,'atk','saltworn'],[8,'def','saltworn']]},
   shell:{r:'rare',o:[[3,'cr','saltworn'],[3,'atkP','saltworn'],[3,'hpP','saltworn']]},bells:{r:'rare',o:[[11,'spd','saltworn'],[2,'res','saltworn'],[4,'acc','saltworn']]}});
@@ -111,8 +111,8 @@ const rlOff=(id,[x,z])=>[RL_N[id].x+x/.18,RL_N[id].y+z/.18];
 const rlBellNew=()=>RL_BELLS.map(b=>[Math.random(),b[0]]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
 const rlBellRhyme=([a,b,c,d])=>`The ${d} bell comes last, when the boats are in. The ${b} bell answers the ${a} one, never the other way round. The ${c} bell keeps quiet until the ${b} one has rung.`;
 Object.assign(RL_SIDE,{
- lost:{n:'The Last Passenger',d:['Silas, the old ferryman, is looking at the water in Saltwind Docks. Ask him what he lost.','Find what the tide took. Things shine in the sand only when the tide is out.'],at:'t1',rw:{xp:200,gems:50},pick:'shell',open:(p,st)=>!!st.flags.met_nerys},
- bells:{n:'Bell Weather',d:['The four harbour bells near the Sunken Bell ring in the wrong order, and boats get lost in the fog. Ask Nerys.','Ring the four bells near the Sunken Bell in the right order.'],at:'t3',rw:{xp:200,gold:3000,tomes:1},pick:'bells',open:(p,st)=>!!p.clr.t2&&!!st.flags.met_nerys}});
+ lost:{n:'The Last Passenger',d:['Silas, the old ferryman, is looking at the water in Saltwind Docks. Ask him what he lost.','Find what the tide took. Things shine in the sand only when the tide is out.'],at:'t1',rw:{xp:70,gems:50},pick:'shell',open:(p,st)=>!!st.flags.met_nerys},
+ bells:{n:'Bell Weather',d:['The four harbour bells near the Sunken Bell ring in the wrong order, and boats get lost in the fog. Ask Nerys.','Ring the four bells near the Sunken Bell in the right order.'],at:'t3',rw:{xp:70,gold:3000,tomes:1},pick:'bells',open:(p,st)=>!!p.clr.t2&&!!st.flags.met_nerys}});
 // the clue so far, so nobody has to remember it: in the journal, and in the corner while the quest is followed (realm-lesson.js)
 function rlTideClues(p){const st=rlSt(p),L=st.side.lost,B=st.side.bells;
   RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order. '+(B&&B.o?rlBellRhyme(B.o):'')}

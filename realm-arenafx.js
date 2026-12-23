@@ -836,15 +836,15 @@ const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
 // play a skill the way the champion's arena does. Returns false when the battle should play its usual version.
-async function rlArenaSkill(u,e,after){fxClose(null);const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+u.id];
+async function rlArenaSkill(u,e,after){fxClose(null);const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+rlMonArt(u)];
   // someone who was knocked away, or lies among the team, is back on his feet before the next blow
   for(const id of new Set([u.uid,...e.t]))if(rlArenaAway[id])await Promise.race([rlArenaAway[id],rlbDelay(5000)]);
   if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
   if(rlArenaBack[u.uid]){await Promise.race([rlArenaBack[u.uid],rlbDelay(9000)]);delete rlArenaBack[u.uid]}
   if(!rlUI().b||!RlFig3d.has(u.uid))return false;
-  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);fxCast(u,e.s,u.kind==='hero'?crStage(u.lv||crLv(u.id)):0);
+  const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);fxCast(u,e.s,u.kind==='hero'?crStage(u.st||crSt(u.id)):0);
   // an effect that fails must never hold up a battle
-  const r=await Promise.race([S[e.s](u,e,crStage(u.lv||crLv(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
+  const r=await Promise.race([S[e.s](u,e,crStage(u.st||crSt(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
   if(r===false)return false;
   if(e.t.every(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('e')===!!u.side}))e.t.forEach(t=>{const x=document.getElementById('rlu-'+t);x.classList.add('blessed');setTimeout(()=>x.classList.remove('blessed'),650)});
   return true}
