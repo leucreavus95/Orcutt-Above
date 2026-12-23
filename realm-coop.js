@@ -30,10 +30,10 @@ const CO_B={
     rule:'When he dives, ring your bell to call him up.',
     own:'They rise when he dives. Yours is in the middle',mine:'Your bell rings!',theirs:'’s bell rings!',done:'ringing',
     open:'The bells call him up',lock:'Under water',quiet:'That bell stays silent'},
-  // own fire to the right of the middle, so that nobody runs through a fire on the way to him
+  // own fire in the middle, right in front of the student's champions. mine: their places for a team of 1 or 3, whose middle one would stand in front of it
   s8:{n:'Frostfang',place:'Frostfang the Snowbound',N:'Frostfang',title:'Frostfang the Snowbound',el:'water',lv:34,hits:2.7,atk:.3,part:'fire',parts:'fires',art:'firebowl',big:.88,fire:1,
-    wide:{boss:[0,-15.5],root:[[6.4,-5.2],[-10.4,-10],[10.4,-10]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
-    tall:{boss:[0,-17.5],root:[[2.6,-6.6],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]]},
+    wide:{boss:[0,-15.5],root:[[0,-1.3],[-8.6,-8.6],[8.6,-8.6]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
+    tall:{boss:[0,-17.5],root:[[0,-2.4],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
     rule:'Light your fire, then hit him while he chokes on the smoke.',
     own:'Light yours, the golden one, before the avalanche',mine:'Your fire burns!',theirs:'’s fire burns!',done:'burning',
     open:'Every fire burns',quiet:'That fire goes out'}};
@@ -270,7 +270,7 @@ REALM_ACTIONS.rlCoOpen=d=>rlCoOpen(null,d&&d.v);
 
 /* ---------- how it looks ---------- */
 const _bhSpotsCo=bhSpots;bhSpots=function(B,u){if(!u.co)return _bhSpotsCo(B,u);const K=(rlCoOn()||{K:CK()}).K,L=bhTall()?K.tall:K.wide,[k,i]=u.co,S=bhStage(),near=bhTall()?1:Math.min(1,S.width/S.height/1.55);
-  if(k==='mine'){const T=rlCoOn();return _bhSpotsCo({side:[T?T.mine:B.side[0],[]]},u)}const q=k==='boss'?L.boss:L[k][i];return[q[0]*near,q[1]]};
+  if(k==='mine'){const T=rlCoOn(),M=T?T.mine:B.side[0],s=_bhSpotsCo({side:[M,[]]},u),X=L.mine&&L.mine[M.length];return X?[X[M.indexOf(u)]*near,s[1]]:s}const q=k==='boss'?L.boss:L[k][i];return[q[0]*near,q[1]]};
 const _rlUnitStyleCo=rlUnitStyle;rlUnitStyle=function(B,u){const h=_rlUnitStyleCo(B,u);return u.co&&u.co[0]==='root'?h.replace(/--s:([\d.]+)/,(m,v)=>'--s:'+(v*CK().big).toFixed(2)):h};
 // another champion of the friend's team has their turn: they take the place beside the friend's root
 async function rlCoSwap(id,k){const c=rlCoOn(),g=c&&c.pals.find(q=>q.id===id),box=document.getElementById('rlb-units');if(!g||!box||!g.U[k]||g.cur===k)return;const old=document.getElementById('rlu-'+g.U[g.cur].uid);g.cur=k;const u=g.U[k];if(!old)return;
