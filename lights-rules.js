@@ -130,7 +130,7 @@ export const ROOMS=[
 #.G...o.....##..e4.....B.#
 ##########################`,fans:[fan(4,3,1,5,'4'),fan(4,3,5.5,5,'2'),fan(19,3,1,5,'1'),fan(19,3,5.5,5,'3')]},
 
-{id:'cafeteria',n:'The Cafeteria',tip:'Some crates only one of you can move',tier:2,look:'gym',time:150,map:`
+{id:'cafeteria',n:'The Cafeteria',tip:'Some crates only one of you can move',tier:2,look:'food',time:150,map:`
 ##########################
 #........................#
 #........................#
