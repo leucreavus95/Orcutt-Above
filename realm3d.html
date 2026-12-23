@@ -61,28 +61,28 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230706';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230706';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230706';
-import {makeRooms} from './realm-rooms.js?v=202612230706';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230706';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230706';
-import {foeSkin} from './realm-foeskin.js?v=202612230706';
-import {makeMaze} from './realm-maze.js?v=202612230706';
-import {makeMap} from './realm-map.js?v=202612230706';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230706';
-import {makeAnimals} from './realm-animals.js?v=202612230706';
-import {makeMood} from './realm-mood.js?v=202612230706';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230706';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230706';
-import {makeRide} from './realm-ride.js?v=202612230706';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230706';
-import {makeRace} from './realm-racing.js?v=202612230706';
-import {makeFolk} from './realm-folk.js?v=202612230706';
-import {makeWalkers} from './realm-walkers.js?v=202612230706';
-import {makeFriends} from './realm-friends.js?v=202612230706';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230706';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230706';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230712';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230712';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230712';
+import {makeRooms} from './realm-rooms.js?v=202612230712';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230712';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230712';
+import {foeSkin} from './realm-foeskin.js?v=202612230712';
+import {makeMaze} from './realm-maze.js?v=202612230712';
+import {makeMap} from './realm-map.js?v=202612230712';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230712';
+import {makeAnimals} from './realm-animals.js?v=202612230712';
+import {makeMood} from './realm-mood.js?v=202612230712';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230712';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230712';
+import {makeRide} from './realm-ride.js?v=202612230712';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230712';
+import {makeRace} from './realm-racing.js?v=202612230712';
+import {makeFolk} from './realm-folk.js?v=202612230712';
+import {makeWalkers} from './realm-walkers.js?v=202612230712';
+import {makeFriends} from './realm-friends.js?v=202612230712';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230712';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230712';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -389,7 +389,7 @@ function lost(g,h){const m=new THREE.Mesh(new THREE.SphereGeometry(h*.2,16,12),L
    models/<id>-<stage>.glb. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a champion's art id to the arena model of each of the three stages. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow'}))
+for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // the arena models are built to one scale (a stage 1 champion is about 1.2 tall), so later stages stand taller
 const MODEL_H=1.2;
@@ -428,6 +428,8 @@ const TRIPO={
   origa:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','dash','pierce','storm','hit','down'],ready:1},
   // Garrow: ready clips too
   garrow:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','ram','tuck','glide','pop','drop','hit','down'],ready:1},
+  // Tink: stage 3's raised wings count as height, so his box is scaled up
+  tink:{yaw:-Math.PI/2,grow:[1,1.023,1.439],names:['pose','run','walk','gear','volley','blast','hit','down'],ready:1},
   // the roaming bosses (realm-roamrules.js): each made for one land, their clips named in the file. pace as for the golem
   cinderwing:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.29,0.375]},reefback:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.92,0.566]},solstice:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.46,0.573]},blotmaw:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.66,1.01]},stillwinter:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[1.49,0.215]},overdue:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.84,0.422]},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
@@ -505,7 +507,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230706').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230712').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
