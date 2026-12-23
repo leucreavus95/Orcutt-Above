@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230822';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230822';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230822';
-import {makeRooms} from './realm-rooms.js?v=202612230822';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230822';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230822';
-import {foeSkin} from './realm-foeskin.js?v=202612230822';
-import {makeMaze} from './realm-maze.js?v=202612230822';
-import {makeMap} from './realm-map.js?v=202612230822';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230822';
-import {makeAnimals} from './realm-animals.js?v=202612230822';
-import {makeMood} from './realm-mood.js?v=202612230822';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230822';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230822';
-import {makeRide} from './realm-ride.js?v=202612230822';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230822';
-import {makeRace} from './realm-racing.js?v=202612230822';
-import {makeFolk} from './realm-folk.js?v=202612230822';
-import {makeWalkers} from './realm-walkers.js?v=202612230822';
-import {makeFriends} from './realm-friends.js?v=202612230822';
-import {fires} from './realm-fire.js?v=202612230822';
-import {makeWorkers} from './realm-workers.js?v=202612230822';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230822';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230822';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230825';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230825';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230825';
+import {makeRooms} from './realm-rooms.js?v=202612230825';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230825';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230825';
+import {foeSkin} from './realm-foeskin.js?v=202612230825';
+import {makeMaze} from './realm-maze.js?v=202612230825';
+import {makeMap} from './realm-map.js?v=202612230825';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230825';
+import {makeAnimals} from './realm-animals.js?v=202612230825';
+import {makeMood} from './realm-mood.js?v=202612230825';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230825';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230825';
+import {makeRide} from './realm-ride.js?v=202612230825';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230825';
+import {makeRace} from './realm-racing.js?v=202612230825';
+import {makeFolk} from './realm-folk.js?v=202612230825';
+import {makeWalkers} from './realm-walkers.js?v=202612230825';
+import {makeFriends} from './realm-friends.js?v=202612230825';
+import {fires} from './realm-fire.js?v=202612230825';
+import {makeWorkers} from './realm-workers.js?v=202612230825';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230825';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230825';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -509,7 +509,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230822').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230825').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -659,11 +659,14 @@ function untangle(P){
   all.sort((a,b)=>first(a)-first(b));
   for(const L of[ORES,WOODS,BUSHES])for(const o of L)recs.set(GATHER.get(o.id).t,[o,GATHER.get(o.id)]);
   const mine=new Set(all.map(q=>q.v.foot)),stood=FOOT.filter(f=>!mine.has(f));   // the pieces of realm-pieces.js never move
-  const hits=(L,f,x,z,gap)=>L.some(o=>o!==f&&Math.hypot(o[0]-x,o[1]-z)<o[2]+f[2]+gap);
+  const near=(o,x,z,d)=>{const a=o[0]-x;if(a>=d||a<=-d)return false;const b=o[1]-z;return a*a+b*b<d*d};   // called millions of times: no square roots
+  const hits=(L,f,x,z,gap)=>{for(const o of L)if(o!==f&&near(o,x,z,o[2]+f[2]+gap))return true;return false};
   const metal=f=>{const T=TREES[f[3]];return!!T&&!!T.ore&&!T.plain};
+  // a lava pool is flat, so on a slope one side sinks into the ground and the other hangs over it: it needs level ground
+  const level=(f,x,z)=>{if(f[3]!=='lava')return true;let a=1e9,b=-1e9;for(let i=0;i<8;i++){const h=heightAt(x+Math.sin(i*Math.PI/4)*f[2],z+Math.cos(i*Math.PI/4)*f[2]);a=Math.min(a,h);b=Math.max(b,h)}return b-a<.22};
   const open=(f,x,z,r,gap)=>{const[mx,my]=M2(x,z);return regAt(mx,my)===r&&sampleLand(mx,my)>=.7&&roadDist(x,z)>=3.2&&!PADS.some(p=>Math.hypot(p.x-x,p.z-z)<(p.n.t==='town'?13:8))
-    &&!hits(FOOT,f,x,z,gap)&&!FOOT.some(o=>o!==f&&(metal(o)||metal(f))&&Math.hypot(o[0]-x,o[1]-z)<3)&&!bossWay(x,z)&&brookDist(x,z)>=2.6&&!camps.clear(x,z)&&!inVillage(x,z)};
-  for(const{v,T}of all){const f=v.foot,[x,z]=f;if(T.wall||!hits(stood,f,x,z,0)){stood.push(f);continue}
+    &&!hits(FOOT,f,x,z,gap)&&!FOOT.some(o=>o!==f&&near(o,x,z,3)&&(metal(o)||metal(f)))&&!bossWay(x,z)&&brookDist(x,z)>=2.6&&!camps.clear(x,z)&&!inVillage(x,z)&&level(f,x,z)};
+  for(const{v,T}of all){const f=v.foot,[x,z]=f;if(T.wall||!hits(stood,f,x,z,0)&&level(f,x,z)){stood.push(f);continue}
     const r=regAt(...M2(x,z));let at=null;
     // with room for the crowns too; in a thick wood at least the trunks
     for(const gap of[1.3,.4])for(let d=1.5;d<18&&!at;d+=.5)for(let i=0;i<16&&!at;i++){const a=v[4]+i*Math.PI/8,u=x+Math.sin(a)*d,w=z+Math.cos(a)*d;if(open(f,u,w,r,gap))at=[u,w]}
