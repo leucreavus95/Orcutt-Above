@@ -5,7 +5,7 @@
    arcade game needs nothing. In a frame it sits inside the game's page,
    so it also shows in full screen.
    Ping is the trip to the match server and back (live.js measures it),
-   so only games against classmates have one. Recess Rumble online shows
+   so only games against classmates have one, and the Realm, which is always connected (realm-live.js). Recess Rumble online shows
    its own line with both numbers.
    ============================================================ */
 (()=>{
@@ -35,8 +35,8 @@
     if(!on||on.host!==p.host||!on.el.isConnected){stop();start(p);return}
     const now=performance.now(),fps=Math.round(on.n*1000/(now-on.t));on.n=0;on.t=now;
     if(document.hidden)return;
-    const own=p.host.querySelector('.ping:not(:empty)'),ch=typeof ui!=='undefined'&&ui.duel&&typeof DUEL!=='undefined'&&DUEL.ch;
+    const own=p.host.querySelector('.ping:not(:empty)'),ch=typeof ui!=='undefined'&&ui.duel&&typeof DUEL!=='undefined'&&DUEL.ch,live=on.host===document.body&&typeof RLLV!=='undefined'&&RLLV.ws&&RLLV.ws.readyState===1?RLLV.rtt:0,ms=ch&&ch.fastOn&&ch.srvRtt||live;
     on.el.hidden=!!own;
-    on.el.textContent=fps+' fps'+(ch&&ch.fastOn&&ch.srvRtt?' · '+Math.round(ch.srvRtt)+' ms ping':'');
+    on.el.textContent=fps+' fps'+(ms?' · '+Math.round(ms)+' ms ping':'');
   },1000);
 })();
