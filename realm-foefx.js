@@ -260,14 +260,6 @@ const FOE_CATA={
   dark(q){const m=q.m;for(let i=0;i<9;i++)nyxPuff(q.x+vR(-.3,.3)*m,q.y-(.1+i*.17)*m,vR(.7,1.05)*m,vR(.6,.95),i*.025);nyxCut(q.x,q.y-.65*m,1.5*m);nyxCut(q.x,q.y-.65*m,1.5*m,{flip:true,delay:.1});fxRing(q,2,.55,'#b98aff',m);treCrack(q,1.5*m,1.4)}};
 const FOE_WARN={fire:q=>{fxFlat('crag-crack',q,.3*q.m,1.5*q.m,{life:1.9,grow:.3,fade:.65,r:vR(0,6)});renEmbers(q,8,q.m,1.6)},water:(q,reg)=>reg==='s'?fxRing(q,1,.6,'#cfeeff',q.m):fxFlat('kai-ring',q,1.6*q.m,.5*q.m,{life:.6}),
   wind:q=>{fxRing(q,1,.6,'#cfe8a0',q.m);treLeaves(q,6,q.m,.6)},light:q=>fxAdd(.6,0,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[fxTone('#ffe27a',.6)],q.x,q.y,1.7*q.m*u,{flat:.4,a:.9*u})},null,true),dark:q=>nyxSeal(q.x,q.y,1.5*q.m,1.5,true)};
-// A boss's big move marks everyone it will hit with a red circle, the same as the roaming bosses in the world (mark() in realm-roam.js):
-// a red floor with a pale rim, which fills from the middle and is full when the blow lands. `over()` takes it away; `top()` lays it over a floor drawn later
-function fxDanger(T,secs){let end=0,near=1e9;T.forEach((q,i)=>T.forEach((z,k)=>{if(k>i&&Math.abs(q.y-z.y)<q.m*.6)near=Math.min(near,Math.abs(q.x-z.x))}));
-  const disc=(c,q,r,col,a,hole)=>{c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.ellipse(q.x,q.y,r,r*FX_FLAT,0,0,6.283);if(hole)c.ellipse(q.x,q.y,hole,hole*FX_FLAT,0,0,6.283);c.fill('evenodd')};
-  fxAdd(6,0,(c,_,dt,t)=>{if(end)end+=dt;const a=Math.min(1,t/.12)*Math.max(0,1-end/.18),k=Math.min(1,t/secs);if(a<=0)return;for(const q of T){const r=Math.min(.78*q.m,near*.47)*(1.25-.25*Math.min(1,t/.16));disc(c,q,r,'#ff2a18',.55*a);disc(c,q,r*k,'#ff3b22',.5*a);disc(c,q,r,'#ffe0c9',.95*a,r*.92)}},null,true);
-  const it=VFX.items.at(-1);return{over(){end=end||.001},top(){const i=VFX.items.indexOf(it);if(i>=0)VFX.items.push(...VFX.items.splice(i,1))}}}
-// how long after a boss's own move lands the blow falls, in seconds
-const BOSS_BLOW={'Thornback the Elder':.62,'The Pyre Colossus':.8,'The Gilded Arbiter':.86,'The Eraser Wraith':1.2,'Frostfang the Snowbound':.84,'The Blank':1.4};
 /* ---------- the Leviathan ----------
    His pool is part of his figure (renbattle/levi-water.js); here is what splashes, drags and rolls. */
 const levFoam=(p,m,n=1)=>{for(let i=0;i<n;i++)foePuff({x:p.x+vR(-.3,.3)*m,y:p.y+vR(-.12,.05)*m},vR(.2,.4)*m,{vx:vR(-.5,.5)*m,vy:-vR(.1,.5)*m,life:vR(.35,.6),col:'#bfeaf5',pale:.8,add:false,a:.7})};
@@ -289,16 +281,16 @@ async function levDive(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;i
   await rlbDelay(820);const o=levAt(u,.22);kaiSplash(o,.7,m,8);fx3('ring',o,1.3*m,{life:1.1,floor:true});await rlbDelay(260);return true}
 // Rising Tide: a whirlpool opens under the team while he bursts straight up out of the water; his head brings the tide down and it spouts
 async function levRise(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)return false;const m=a.m;if(RlFig3d.stance(u.uid)!=='under')await levDive(u);
-  const red=fxDanger(T,1.95);await rlbDelay(650);RlFig3d.move(u.uid,2,1.3);RlFig3d.stance(u.uid,'pose');const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
+  RlFig3d.move(u.uid,2,1.3);RlFig3d.stance(u.uid,'pose');const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
   // the water runs off him
   for(let t=.7;t<1.5;t+=.07)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:a.x+vR(-.35,.35)*m,y:a.y-vR(.6,1.6)*m},vR(.06,.12)*m,{vx:vR(-.4,.4)*m,vy:0,m,g:7,life:.8,floor:a.y}));
-  const blow=bossMaelstrom(u,T,bossGroup(T));red.top();await blow;red.over();return true}
+  await bossMaelstrom(u,T,bossGroup(T));return true}
 
-async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;const red=u.boss?fxDanger(T,own?lead+(BOSS_BLOW[u.name]||.8):lead+.33):null;RlFig3d.move(u.uid,2,lead);
-  if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);const blow=own(u,T,bossGroup(T));red.top();await blow;red.over();return true}
-  await rlbDelay((lead-.25)*1000);if(!red)T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
+async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+  if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
+  await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
   fxRing(a,3.2,.6,fxKind(u),a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
-  if(red)red.over();T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
+  T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
   'm:leviathan':[levBite,levDive,levRise],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
