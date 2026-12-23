@@ -6,15 +6,20 @@
    They keep to the paths, clear of doors, merchants and each other,
    stay out of the houses, and wait for a student who comes close.
    Only the village the student is near is awake.
+   Every student sees them in the same place: each has spots of their own in the village,
+   and a timetable (at) says where they are at any time. Someone who was held up walks a
+   little faster until they are back on it.
    ================================================================ */
+import {dice} from './realm-same.js?v=202612232136';
 const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
-const rnd=(a,b)=>a+Math.random()*(b-a),turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const SLOT=80,SPOTS=6;   // seconds from one place to stay to the next; how many spots each has
+const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const seg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(ax+dx*t-x,az+dz*t-z)};
-/* away(town): how many of its people are off helping against a roaming boss. A: scene, me, folk, looks (town id: list of looks), towns ([{id,x,z}]), VILLAGE, ROADS, ground, free(x,z,room), people() (everyone
-   who stands still: [x,z]), solidC and dropSolid */
+/* away(town): how many of its people are off helping against a roaming boss. A: scene, me, folk, looks (town id: list of looks), towns ([{id,x,z}]), VILLAGE, ROADS, ground, room(x,z,r) (is there space: only what stands there for every student counts), build(T) (puts up what is still missing in a village, and says how much stands there), people(all, town) (everyone
+   who stands still: [x,z]; without all only those every student has, and where the workers of the town rest), now() (the time everybody shares, seconds), students() ([x,z] of everybody who plays here, this student first), solidC and dropSolid */
 export function makeWalkers(A){
-  const{me,folk}=A,still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const{me,folk}=A;
   const towns=A.towns.map(t=>({...t,all:null,cells:null}));let on=null;
 
   // where a village's people may walk: its square, the walkways of its houses and the start of its roads
@@ -25,69 +30,89 @@ export function makeWalkers(A){
     for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const x=T.x+i*CELL,z=T.z+j*CELL;if(within(T,x,z))T.cells.set(id(i+n,j+n),[x,z])}
     T.key=(x,z)=>id(Math.round((x-T.x)/CELL)+n,Math.round((z-T.z)/CELL)+n)}
   const within=(T,x,z)=>(Math.hypot(x-T.x,z-T.z)<YARD||T.lines.some(l=>seg(x,z,l)<l[4]))&&!T.doors.some(d=>Math.hypot(d[0]-x,d[1]-z)<DOOR);
-  const clear=(T,x,z,room=ROOM)=>within(T,x,z)&&A.free(x,z,room)&&!T.fixed.some(p=>Math.hypot(p[0]-x,p[1]-z)<APART);
+  const clear=(T,x,z,room=ROOM)=>within(T,x,z)&&A.room(x,z,room)&&!T.base.some(p=>Math.hypot(p[0]-x,p[1]-z)<APART);
   const straight=(T,a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.3);for(let i=1;i<=n;i++)if(!clear(T,a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true};
 
   // the way from one spot to another, cell by cell, then pulled straight
   function way(T,from,to){const goal=T.key(...to),first=T.key(...from);if(!T.cells.has(goal))return null;
-    const cost=new Map([[first,0]]),back=new Map(),open=[[0,first]],shut=new Set(),ok=new Map(),at=k=>T.cells.get(k)||from;
-    while(open.length){let b=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[b][0])b=i;const k=open[b][1];open[b]=open[open.length-1];open.pop();if(shut.has(k))continue;shut.add(k);if(k===goal)break;
-      for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=k+i*1000+j;if(!(i||j)||shut.has(q)||!T.cells.has(q))continue;const p=T.cells.get(q);if(!ok.has(q))ok.set(q,clear(T,p[0],p[1]));if(!ok.get(q))continue;
-        const c=cost.get(k)+Math.hypot(i,j);if(c<(cost.get(q)??1e9)){cost.set(q,c);back.set(q,k);open.push([c+Math.hypot(p[0]-to[0],p[1]-to[1])/CELL,q])}}}
+    const cost=new Map([[first,0]]),back=new Map(),list=[[0,first]],shut=new Set(),at=k=>T.cells.get(k)||from;
+    while(list.length){let b=0;for(let i=1;i<list.length;i++)if(list[i][0]<list[b][0])b=i;const k=list[b][1];list[b]=list[list.length-1];list.pop();if(shut.has(k))continue;shut.add(k);if(k===goal)break;
+      for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=k+i*1000+j;if(!(i||j)||shut.has(q)||!T.cells.has(q))continue;if(!open(T,q))continue;const p=T.cells.get(q);
+        const c=cost.get(k)+Math.hypot(i,j);if(c<(cost.get(q)??1e9)){cost.set(q,c);back.set(q,k);list.push([c+Math.hypot(p[0]-to[0],p[1]-to[1])/CELL,q])}}}
     if(!shut.has(goal))return null;const raw=[to];for(let k=back.get(goal);k!=null&&k!==first;k=back.get(k))raw.unshift(at(k));raw.unshift(from);
     const out=[];for(let i=0;i<raw.length-1;){let j=Math.min(raw.length-1,i+24);while(j>i+1&&!straight(T,raw[i],raw[j]))j--;out.push(raw[j]);i=j}
     return out}
 
-  // whether a spot can be reached from the square
-  const hub=(T,p)=>{for(let i=0;i<24;i++){const a=i*2.4,d=2+i*.2,q=[T.x+Math.sin(a)*d,T.z+Math.cos(a)*d];if(clear(T,...q))return way(T,[p.x,p.z],q)}return null};
+  // the cells that can be reached from the square and everybody's spots, found once, a little in every picture
+  function*reach(T){T.ok=new Map();T.home=[T.x,T.z+3];for(let i=0;i<24;i++){const a=i*2.4,d=2+i*.2,q=[T.x+Math.sin(a)*d,T.z+Math.cos(a)*d];if(clear(T,...q)&&open(T,T.key(...q))){T.home=q;break}}
+    T.hub=new Set([T.key(...T.home)]);let n=0;for(const k of T.hub)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=k+i*1000+j;if(!T.hub.has(q)&&open(T,q))T.hub.add(q);if(!(++n&511))yield}
+    for(let j=0;j<MANY*SPOTS;j++){spot(T,j);yield}}
+  const open=(T,k)=>{let o=T.ok.get(k);if(o===undefined){const p=T.cells.get(k);T.ok.set(k,o=!!p&&clear(T,p[0],p[1]))}return o};
+  const hub=(T,p)=>T.hub.has(T.key(...p));
 
-  // somewhere to go: near a house, on the square, along a path, or up to somebody for a chat
-  function spot(T,w,far){const taken=(x,z,o)=>T.all.some(q=>q!==w&&q!==o&&(Math.hypot(q.x-x,q.z-z)<APART+.3||q.to&&Math.hypot(q.to[0]-x,q.to[1]-z)<APART+.3));
-    for(let n=0;n<30;n++){let x,z,face=null,pal=null;const r=Math.random();
-      if(r<.25&&n<8){pal=T.all[Math.random()*T.all.length|0];if(pal===w||pal.go||pal.pal||!pal.placed)continue;const a=pal.rot+rnd(-.5,.5);x=pal.x+Math.sin(a)*1.35;z=pal.z+Math.cos(a)*1.35;face=Math.atan2(pal.x-x,pal.z-z)}
-      else if(r<.5){const a=rnd(0,6.283),d=rnd(3.4,6.6);x=T.x+Math.sin(a)*d;z=T.z+Math.cos(a)*d}
-      else{const l=T.lines[Math.random()*T.lines.length|0],t=Math.random(),s=(Math.random()<.5?-1:1)*rnd(.5,1),dx=l[2]-l[0],dz=l[3]-l[1],L=Math.hypot(dx,dz)||1;x=l[0]+dx*t+dz/L*s;z=l[1]+dz*t-dx/L*s}
-      if(Math.hypot(x-w.x,z-w.z)<(far||0)||Math.hypot(x-me.x,z-me.z)<2.2||!clear(T,x,z,.6)||taken(x,z,pal))continue;
-      return{x,z,face,pal}}
-    return null}
+  // the j-th spot of the village: on the square or along a path. Everybody has their own ones, so no two ever want the same. beside: right next to it, for a chat
+  function spot(T,j){if(T.spots.has(j))return T.spots.get(j);let r=null;
+    for(let n=0;n<40&&!r;n++){const d=k=>dice(T.id,j,n,k);let x,z;
+      if(d(0)<.4){const a=d(1)*6.283,l=3.4+d(2)*3.2;x=T.x+Math.sin(a)*l;z=T.z+Math.cos(a)*l}
+      else{const l=T.lines[d(1)*T.lines.length|0],t=d(2),s=(d(3)<.5?-1:1)*(.5+d(4)*.5),dx=l[2]-l[0],dz=l[3]-l[1],L=Math.hypot(dx,dz)||1;x=l[0]+dx*t+dz/L*s;z=l[1]+dz*t-dx/L*s}
+      if(!clear(T,x,z,.6))continue;let shut=false;for(let q=0;q<j&&!shut;q++){const o=spot(T,q);shut=!!o&&Math.hypot(o[0]-x,o[1]-z)<APART+.5}
+      if(!shut&&hub(T,[x,z]))r=[x,z]}
+    T.spots.set(j,r);return r}
+  function beside(T,j){const k='b'+j;if(T.spots.has(k))return T.spots.get(k);const o=spot(T,j);let r=null;if(o)for(let n=0;n<12&&!r;n++){const a=dice(T.id,j,'b')*6.283+n*.524,x=o[0]+Math.sin(a)*1.35,z=o[1]+Math.cos(a)*1.35;if(clear(T,x,z,.5)&&hub(T,[x,z]))r=[x,z]}T.spots.set(k,r);return r}
+  const mine=(T,i,k,m=0)=>i+MANY*(dice(T.id,i,k,m)*SPOTS|0);
+  // where someone stays in the k-th part of the day. The second of two sometimes goes to the first, and they talk
+  function stay(T,i,k){const j=mine(T,i,k);if(i%2&&dice(T.id,i,k,'chat')<.35){const f=mine(T,i-1,k),b=beside(T,f);if(b)return{p:b,face:spot(T,f)}}
+    if(!(i%2)&&dice(T.id,i+1,k,'chat')<.35){const b=beside(T,j);if(b)return{p:spot(T,j),face:b}}return{p:spot(T,j)||T.home,face:null}}
 
-  function wake(T){T.fixed=A.people();if(!T.cells)plan(T);
-    if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,go:null,to:null,wait:0,stuck:0,pal:null,solid:null,tall:.95+(i*37%9)*.011}))}
+  // the way in pieces, how long it is, and how long it takes with a slow first and last step
+  const EASE=.7;
+  function leg(T,a,b){const key=a.join()+b.join();let L=T.legs.get(key);if(L)return L;const w=Math.hypot(a[0]-b[0],a[1]-b[1])<.05?null:way(T,a,b),P=w?[a,...w]:[a],at=[0];for(let i=1;i<P.length;i++)at.push(at[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+    if(T.legs.size>400)T.legs.clear();const len=at[at.length-1];T.legs.set(key,L={P,at,len,end:P[P.length-1],T:len?len/SPEED+EASE:0});return L}
+  function along(L,t,f){const len=L.len,E=EASE/f,v=SPEED*f,full=len/v+E;t=Math.max(0,Math.min(full,t));let d,s;
+    if(len<v*E){d=len*t/full;s=len/full}else if(t<E){d=v*t*t/E/2;s=v*t/E}else if(t>full-E){const r=full-t;d=len-v*r*r/E/2;s=v*r/E}else{d=v*(t-E/2);s=v}
+    let i=1;while(i<L.P.length-1&&L.at[i]<d)i++;const a=L.P[i-1],b=L.P[i],k=(d-L.at[i-1])/(L.at[i]-L.at[i-1]||1);return{x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k,rot:Math.atan2(b[0]-a[0],b[1]-a[1]),speed:s}}
+  /* the timetable: where w is at time t. In every part of the day they go to one of their spots, look round there,
+     and go on to the place where they stay. until: standing still until then */
+  function at(T,w,t){const off=(w.i>>1)*SLOT/2,u=t+off,k=Math.floor(u/SLOT),s=u-k*SLOT;let D=w.day;
+    if(!D||D.k!==k){const from=stay(T,w.i,k-1),to=stay(T,w.i,k),mid=spot(T,mine(T,w.i,k,'mid'));let a=mid&&leg(T,from.p,mid),b=a&&leg(T,mid,to.p),f=1;
+      if(!a||a.T+b.T>SLOT-14){a=null;b=leg(T,from.p,to.p);f=Math.max(1,b.T/(SLOT-8))}
+      const rest=SLOT-(a?a.T:0)-b.T/f,wait=a&&a.len?Math.min(rest*.45,12):0;D=w.day={k,a,b,f,from,to,t1:a?a.T:0,t2:(a?a.T:0)+wait,rot:(dice(T.id,w.i,k,'r')-.5)*2.4}}
+    const end=D.t2+D.b.T/D.f,t0=k*SLOT-off,last=(L,p)=>{const n=L.P.length;return n>1?Math.atan2(L.P[n-1][0]-L.P[n-2][0],L.P[n-1][1]-L.P[n-2][1]):null};
+    if(D.a&&s<D.t1&&D.a.len)return{...along(D.a,s,1),go:true};
+    if(s<D.t2){const p=D.a.end;return{x:p[0],z:p[1],speed:0,rot:(last(D.a)??0)+D.rot,until:t0+D.t2}}
+    if(s<end&&D.b.len)return{...along(D.b,s-D.t2,D.f),go:true};
+    const p=D.b.end,f=D.to.face;return{x:p[0],z:p[1],speed:0,rot:f&&Math.hypot(f[0]-p[0],f[1]-p[1])<2?Math.atan2(f[0]-p[0],f[1]-p[1]):(last(D.b)??last(D.a||D.b)??0)-D.rot,until:t0+SLOT}}
+
+  // sig: what has been built in the village. When a workbench or a stand comes up, everybody plans anew
+  function wake(T){const sig=A.build(T);if(T.sig!==sig){T.sig=sig;T.cells=null;for(const w of T.all||[])w.day=null}T.base=A.people(false,T.id);T.fixed=A.people(true);if(!T.cells){plan(T);T.spots=new Map();T.legs=new Map();T.prep=reach(T)}
+    if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,solid:null,at:0,sx:0,sz:0,tired:0,tall:.95+(i*37%9)*.011}))}
   function sleep(T){for(const w of T.all||[])lift(w)}
-  // out of the world, to be put somewhere else later
-  const lift=w=>{if(w.g)A.scene.remove(w.g);if(w.solid)A.dropSolid(w.solid);Object.assign(w,{g:null,o:null,solid:null,placed:false,go:null,to:null,pal:null,speed:0,lost:0})};
-  const stay=(w,s)=>{w.go=null;w.to=null;w.wait=s;w.stuck=0};
+  // out of the world, to be put back later
+  const lift=w=>{if(w.g)A.scene.remove(w.g);if(w.solid)A.dropSolid(w.solid);Object.assign(w,{g:null,o:null,solid:null,placed:false,speed:0,sx:0,sz:0,tired:0,halt:false})};
 
-  function think(T,w,dt){const d=Math.hypot(w.x-me.x,w.z-me.z);let want=w.rot,s=0;
-    // a student close by: they stand still, look over (realm-folk.js), and can't be walked through
-    const halt=d<(w.halt?3.1:2.4);w.halt=halt;
+  function think(T,w,dt,now){const S=A.students(),d=Math.hypot(w.x-me.x,w.z-me.z),n=Math.min(...S.map(q=>Math.hypot(w.x-q[0],w.z-q[1]))),late=now-w.at;let p=at(T,w,w.at);
+    // a student close by, whoever it is: they stand still, look over (realm-folk.js), and can't be walked through. But not for long: they have places to be, and a student who comes later finds them there
+    if(n>4)w.tired=0;const halt=w.halt=n<(w.halt?3.1:2.4)&&w.tired<8;if(halt&&late>.3)w.tired+=dt;
     if(halt&&!w.solid&&d>.8&&w.speed<.05)w.solid=A.solidC(w.x,w.z,.3);else if(!halt&&w.solid){A.dropSolid(w.solid);w.solid=null}
-    if(w.go&&!halt){let p=w.go[0],dx=p[0]-w.x,dz=p[1]-w.z,l=Math.hypot(dx,dz);
-      if(l<(w.go.length>1?.45:.12)){w.go.shift();if(!w.go.length){stay(w,rnd(4,11));if(w.face!=null)w.rot2=w.face;else w.rot2=w.rot+rnd(-1.2,1.2);if(w.pal){if(w.pal.go||Math.hypot(w.pal.x-w.x,w.pal.z-w.z)>1.9)w.pal=null;else{w.wait=w.pal.wait=rnd(7,13);w.pal.pal=w;w.pal.rot2=Math.atan2(w.x-w.pal.x,w.z-w.pal.z)}}}else{p=w.go[0];dx=p[0]-w.x;dz=p[1]-w.z;l=Math.hypot(dx,dz)}}
-      if(w.go){want=Math.atan2(dx,dz);
-        // somebody in the way: a step to the right, or a short wait
-        for(const q of T.all){if(q===w||!q.placed)continue;const ex=q.x-w.x,ez=q.z-w.z,e=Math.hypot(ex,ez);if(e>1.9)continue;const a=turn(want,Math.atan2(ex,ez));if(Math.abs(a)>1.1)continue;
-          const side=want+(a>0&&!q.go?-1:q.go?-1:1)*(e<1.1?1.2:.7);if(clear(T,w.x+Math.sin(side)*.7,w.z+Math.cos(side)*.7)){want=side;break}s=-1}
-        const off=Math.abs(turn(w.rot,want));s=s<0?0:SPEED*(off>1.3?.12:Math.max(.35,Math.cos(off)))*(w.go.length<2?Math.min(1,.35+l):1)}}
-    else if(!w.go){want=w.rot2??w.rot;
-      if(!halt&&!still&&(w.wait-=dt)<0){if(w.pal){if(w.pal.pal===w)w.pal.pal=null;w.pal=null}const g=spot(T,w,5),p=g&&way(T,[w.x,w.z],[g.x,g.z]);if(p){w.go=p;w.to=[g.x,g.z];w.face=g.face;w.pal=g.pal;w.rot2=null;w.lost=0}else{w.wait=rnd(1,2);w.lost=(w.lost||0)+1}}}
-    w.speed+=(s-w.speed)*Math.min(1,dt*6);if(w.speed<.03)w.speed=s?w.speed:0;
-    w.rot+=turn(w.rot,want)*Math.min(1,dt*(w.go?5:2.6));
-    if(w.speed>0){const x=w.x+Math.sin(w.rot)*w.speed*dt,z=w.z+Math.cos(w.rot)*w.speed*dt;
-      if(A.free(x,z,.32)){w.x=x;w.z=z}else if(A.free(x,w.z,.32))w.x=x;else if(A.free(w.x,z,.32))w.z=z;else w.speed=0}
-    if(w.go&&!halt)w.stuck=w.speed<.2?w.stuck+dt:Math.max(0,w.stuck-dt);
-    // nobody walks through anybody: whoever is on their way gives room
-    if(w.go)for(const q of T.all){const ex=w.x-q.x,ez=w.z-q.z,e=Math.hypot(ex,ez);if(q===w||!q.placed||e>.95||e<.01)continue;const k=(.95-e)*Math.min(1,dt*5)/e;if(A.free(w.x+ex*k,w.z+ez*k,.34)&&!T.fixed.some(p=>Math.hypot(p[0]-w.x-ex*k,p[1]-w.z-ez*k)<1.35)){w.x+=ex*k;w.z+=ez*k}}
-    if(w.stuck>2.5)stay(w,rnd(.5,2))}
+    if(late>30||late<-5)w.at=now;else if(!p.go)w.at=halt?Math.min(now,p.until-.01):Math.min(now,Math.max(w.at,p.until+.01));else if(!halt)w.at=Math.min(now,w.at+dt*(late>dt*1.5?1.35:1));
+    p=at(T,w,w.at);
+    // nobody walks through anybody: both step aside a little
+    let ox=0,oz=0;for(const q of T.all.concat(T.fixed,p.go&&!halt?S:[])){const f=Array.isArray(q),r=f?1.3:.95,ex=p.x-(f?q[0]:q.px??q.x),ez=p.z-(f?q[1]:q.pz??q.z),e=Math.hypot(ex,ez);if(q===w||!f&&!q.placed||e>r)continue;const k=(r-e)*(f?1:.55),a=e<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*k;oz+=Math.cos(a)*k}
+    if(ox||oz){if(!A.room(p.x+ox,p.z+oz,.32))ox=oz=0}w.px=p.x;w.pz=p.z;
+    if(w.halt&&!p.go){ox=w.sx;oz=w.sz}const e=Math.min(1,dt*3);w.sx+=(ox-w.sx)*e;w.sz+=(oz-w.sz)*e;
+    const x=p.x+w.sx,z=p.z+w.sz,v=Math.hypot(x-w.x,z-w.z)/Math.max(dt,.001);w.x=x;w.z=z;
+    w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.03)w.speed=0;
+    w.rot+=turn(w.rot,p.rot)*Math.min(1,dt*(p.go?6:2.6))*(halt&&p.go?0:1)}
 
-  return{towns,
-    step(dt,{away,hide,weak}){let T=null,b=NEAR+(on?14:0);if(!away)for(const t of towns){const d=Math.hypot(t.x-me.x,t.z-me.z);if(d<b){b=d;T=t}}
+  let last=0;
+  return{towns,at,
+    step(dt,{away,hide,weak}){const now=A.now();dt=Math.max(dt,Math.min(.25,now-last));last=now;   // a slow computer cuts its steps short, but the timetable goes on
+      let T=null,b=NEAR+(on?14:0);if(!away)for(const t of towns){const d=Math.hypot(t.x-me.x,t.z-me.z);if(d<b){b=d;T=t}}
       if(T!==on){if(on)sleep(on);on=T;if(T)wake(T)}if(!T)return;
-      if((T.look=(T.look||0)-dt)<0){T.look=3;T.fixed=A.people()}
-      T.all.forEach((w,i)=>{if(weak&&i>=FEW){if(w.g)w.g.visible=false;return}
+      if((T.look=(T.look||0)-dt)<0){T.look=3;T.fixed=A.people(true);if(A.build(T)!==T.sig){wake(T);for(const w of T.all)w.placed=false}}
+      if(T.prep){const end=performance.now()+2;while(!T.prep.next().done)if(performance.now()>end)return;T.prep=null}
+      T.all.forEach((w,i)=>{if(weak&&i>=FEW){if(w.g)w.g.visible=false;w.placed=false;return}
         if(i<A.away(T.id)){if(w.g&&Math.hypot(w.x-me.x,w.z-me.z)>30)lift(w);if(!w.g)return}
-        if(!w.placed){if((w.wait-=dt)>0)return;w.wait=1;const p=spot(T,w,0);if(!p||p.pal||!hub(T,p))return;w.x=p.x;w.z=p.z;w.rot=rnd(-3,3);w.rot2=null;w.placed=true;stay(w,rnd(.5,6));
-          w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=10;w.g.scale.setScalar(w.tall);A.scene.add(w.g)}
-        // a house or a rock that came in later stands where they are, or shuts them in
-        if(!w.solid&&(!A.free(w.x,w.z,.31)||w.lost>4&&Math.hypot(w.x-me.x,w.z-me.z)>18)){lift(w);return}
-        think(T,w,dt);w.g.visible=!hide;w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed/w.tall})}}}
+        if(!w.placed){w.at=now;const p=at(T,w,now);w.x=w.px=p.x;w.z=w.pz=p.z;w.rot=p.rot;w.placed=true;
+          if(!w.g){w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=10;w.g.scale.setScalar(w.tall);A.scene.add(w.g)}}
+        think(T,w,dt,now);w.g.visible=!hide;w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed/w.tall})}}}

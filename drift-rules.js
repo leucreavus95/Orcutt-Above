@@ -52,7 +52,9 @@ export function newGame(rnd=Math.random,opt={}){
   const add=n=>{G.score+=n*(G.power.gold>0?2:1)};
   function fell(){const c=G.c;say('fell',{u:c.u,v:c.v});G.mode='fall';G.free=!!G.teach||G.far<EARLY&&G.spare-->0;G.back=G.free||G.cards>0?1:0;G.fallT=0;G.streak=0;if(!G.back)G.ending=1.0}
   // put back on the start of the next straight that goes left, because there the cart runs by itself
-  function rescue(){const s=G.at?G.at.s:0,p=G.pieces.find(p=>p.d==='v'&&p.s>=s-1&&p.part!=='jump'&&p.part!=='bridge'&&p.part!=='wet'&&!p.after)||G.pieces.find(p=>p.d==='v'&&p.s>=s-1);const c=G.c;Object.assign(c,{u:p.c,v:p.a+2.4,y:p.y,vy:0,h:-45*D,m:-45*D,w:0,air:false,slip:0,near:0});G.at=p;G.mode='ready';G.readyT=.9;if(!G.free)G.cards--;say('back',{free:G.free})}
+  function rescue(){const s=G.at?G.at.s:0,calm=p=>p.d==='v'&&!/jump|bridge|wet|zig/.test(p.part)&&!p.after,then=(p,i)=>{const q=G.pieces.find(q=>q.n===p.n+i);return q&&q.part!=='zig'},good=p=>calm(p)&&p.b-p.a>speed(G.far)*1.05+4&&then(p,1)&&then(p,2);
+    // the next straight that is long enough to find the line again and has no zigzag behind it. The metres skipped give no points
+    const find=q=>G.pieces.find(p=>p.s>=s-1&&q(p));let p=find(good)||find(p=>calm(p)&&then(p,1));for(let i=0;i<40&&!p;i++){build();p=find(good)}p||=find(p=>p.d==='v');G.far=Math.max(G.far,p.s);ahead();const c=G.c;Object.assign(c,{u:p.c,v:p.a+2.4,y:p.y,vy:0,h:-45*D,m:-45*D,w:0,air:false,slip:0,near:0});G.at=p;G.mode='ready';G.readyT=.9;if(!G.free)G.cards--;say('back',{free:G.free})}
   G.start=()=>{G.phase='run';ahead();const p=G.pieces[0];G.at=p;say('zone',{zone:0})};
   /* the first round: at the first corners the world waits until the button is held, and then until it is let go */
   const LEAD=.36;
@@ -64,19 +66,23 @@ export function newGame(rnd=Math.random,opt={}){
     if(G.mode==='fall'){G.fallT+=dt;c.vy-=CART.fall*dt;c.y+=c.vy*dt;const v=c.v0;c.u+=(Math.sin(c.m)+Math.cos(c.m))*S*v*dt*.8;c.v+=(Math.cos(c.m)-Math.sin(c.m))*S*v*dt*.8;if(G.back&&G.fallT>.9)rescue();else if(!G.back&&G.fallT>G.ending){G.phase='over';G.why='fell';say('over')}return}
     if(G.mode==='ready'){if((G.readyT-=dt)<=0)G.mode='ride';else return}
     if(lesson(I))return;
-    G.t+=dt;G.hold=!!I.hold;for(const k in G.power)if(G.power[k]>0&&(G.power[k]-=dt)<=0){G.power[k]=0;say('end',{p:k})}
+    G.t+=dt;G.hold=!!I.hold;for(const k in G.power)if(G.power[k]>0&&(G.power[k]-=dt)<=0){if(k==='rails'&&(c.air||G.at&&G.at.ruler)){G.power[k]=.05;continue}G.power[k]=0;say('end',{p:k})}
     if(G.streakT>0&&(G.streakT-=dt)<=0)G.streak=0;
     const v=c.v0=speed(G.far),max=45*D+G.over,wet=!c.air&&G.at&&G.at.wet,go=(I.hold?1:-1)*CART.turn*(.8+v/52)*(c.air?.55:1);
     c.w+=(go-c.w)*(1-Math.exp(-dt*CART.quick));const h=c.h+c.w*dt;c.h=clamp(h,-max,max);if(c.h!==h)c.w=0;
     c.m+=(c.h-c.m)*(1-Math.exp(-dt*(c.air?1.2:wet?CART.wet:CART.grip)));c.slip=c.h-c.m;
     const du=(Math.sin(c.m)+Math.cos(c.m))*S*v*dt,dv=(Math.cos(c.m)-Math.sin(c.m))*S*v*dt,pu=c.u,pv=c.v;c.u+=du;c.v+=dv;
-    // pencil rails hold the cart on the road, over gaps too
-    if(G.power.rails>0){const L=G.pieces.filter(p=>p.s>G.at.s-45&&p.s<G.at.s+45).map(p=>{const w=Math.max(p.w,p.ruler?p.w:0)/2-.42;return p.d==='u'?[p.lane.a+.42,p.lane.b-.42,p.c-w,p.c+w]:[p.c-w,p.c+w,p.lane.a+.42,p.lane.b-.42]});
-      if(!L.some(r=>c.u>=r[0]&&c.u<=r[1]&&c.v>=r[2]&&c.v<=r[3])){let b=null,m=1e9;for(const r of L){const U=clamp(c.u,r[0],r[1]),V=clamp(c.v,r[2],r[3]),q=Math.hypot(U-c.u,V-c.v);if(q<m){m=q;b=[U,V]}}if(b){c.u=b[0];c.v=b[1];say('rub')}}}
+    // pencil rails hold the cart on the road, over gaps too. In front of a ruler they lead to its middle, and over a gap they carry the cart
+    let rail=null;if(G.power.rails>0){const L=G.pieces.filter(p=>p.s>G.at.s-45&&p.s<G.at.s+45),ruler=p=>p.part==='bridge'&&!p.ruler&&L.find(q=>q.ruler&&q.n===p.n);let b=null,m=1e9;
+      for(const p of L){const u=p.d==='u',x=u?c.u:c.v,y=u?c.v:c.u,r=ruler(p),first=p.a<=p.lane.a+.01,last=p.b>=p.lane.b-.01,A=clamp(x,first?p.a+.42:p.a,last?p.b-.42:p.part==='jump'?p.lane.b-.42:p.b);
+        let w=p.w;if(r)w=Math.min(w,r.w+1.1*(p.after?A-p.a:p.b-A));const C=clamp(y,p.c-w/2+.42,p.c+w/2-.42),q=Math.hypot(A-x,C-y);if(q<m){m=q;b=[u?A:C,u?C:A,p]}}
+      if(b){if(m>1e-6){c.u=b[0];c.v=b[1];say('rub')}rail=b[2]}}
     // up and down
     const f=G.under(c.u,c.v,c.y,.45);
     if(!c.air){if(f&&f.y>=c.y-.12){const p=f.p,a=p.d==='u'?c.u:c.v,on=p.up&&a>p.b-p.ramp;c.vy=on?p.up/p.ramp*v*Math.max(.3,p.d==='u'?du/v/dt:dv/v/dt)*1.25:0;c.y=f.y;G.at=p}else{c.air=true;c.t0=G.t;if(c.vy>1)say('jump')}}
-    if(c.air){c.vy-=CART.fall*dt;c.y+=c.vy*dt;const g=G.under(c.u,c.v,c.y,.5);if(g&&c.vy<=0&&c.y<=g.y+.02&&c.y>g.y-.5){c.y=g.y;c.air=false;say('land',{v:-c.vy,long:G.t-c.t0});if(g.p.after&&g.p.part==='jump'&&!g.p.done){g.p.done=true;add(10);say('cleared',{p:10})}c.vy=0;G.at=g.p}
+    if(c.air){c.vy-=CART.fall*dt;c.y+=c.vy*dt;
+      if(rail&&c.vy<0){const low=Math.min(...G.pieces.filter(p=>p.n===rail.n).map(p=>p.y));if(c.y<low){c.y=low;c.vy=0}}
+      const g=G.under(c.u,c.v,c.y,.5);if(g&&c.vy<=0&&c.y<=g.y+.02&&c.y>g.y-.5){c.y=g.y;c.air=false;say('land',{v:-c.vy,long:G.t-c.t0});if(g.p.after&&g.p.part==='jump'&&!g.p.done){g.p.done=true;add(10);say('cleared',{p:10})}c.vy=0;G.at=g.p}
       else if(c.y<(G.at?G.at.y:0)-2.4)return fell()}
     // how far along: measured on the road, never backwards
     const p=G.at,q=p.s+Math.max(0,(p.d==='u'?c.u:c.v)-(p.part==='bridge'||p.after?p.a:p.lane.from)),far=Math.max(G.far,Math.min(q,G.far+v*dt*1.5));add(far-G.far);G.far=far;
