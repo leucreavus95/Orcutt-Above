@@ -106,7 +106,7 @@ Object.assign(RL_PICKS,{t1:{r:'rare',o:[[9,'cr','saltworn'],[7,'hp','saltworn'],
 const RL_LOST=[['t3','a small boot','The first one went down by the Sunken Bell.',[11.5,2.5]],['t2','a red ribbon','The boot is wet inside. A bit of coral is stuck to the sole. The next one must be near the Coral Shallows.',[-13,6]],
   ['t5','a tin whistle','The ribbon smells of incense. Somebody stopped to pray. Look near the Tide Shrine.',[9,-8]],['t7','a lunch box','The whistle is scorched, as if lightning had struck it. Look near Stormcaller Reef.',[-9,9]],
   ['t0','a library card','In the lunch box lies a map with one line on it: the trail along the shore. Look near Shoreline Trail.',[-7,-5.5]]];
-const RL_BELLS=[['red','#c8423a',[-8,6]],['green','#3f9a5a',[8,7]],['white','#e8e4d6',[14.5,-5.5]],['black','#3a3d46',[-5.5,-5.5]]];
+const RL_BELLS=[['red','#c8423a',[-8,6]],['green','#3f9a5a',[8,7]],['white','#e8e4d6',[11.5,2.5]],['black','#3a3d46',[-5.5,-5.5]]];
 const rlOff=(id,[x,z])=>[RL_N[id].x+x/.18,RL_N[id].y+z/.18];
 const rlBellNew=()=>RL_BELLS.map(b=>[Math.random(),b[0]]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
 const rlBellRhyme=([a,b,c,d])=>`The ${d} bell comes last, when the boats are in. The ${b} bell answers the ${a} one, never the other way round. The ${c} bell keeps quiet until the ${b} one has rung.`;

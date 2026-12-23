@@ -1,4 +1,4 @@
-// Solenne, the phoenix archer, for the Realm's battles. Same controls as makeRen in ren3d.js.
+// Solenne, the phoenix archer, for the Realm's battles. Same controls as every other fighter (used by realm-fig3d.js).
 // Her model comes from Tripo, and every move was written for her in code and saved as a clip, as in her approved 3D arena page. The bowstring and the arrows are parts of it.
 // Files: models/solenne-<stage>.glb (model and all moves).
 import * as THREE from '../three.module.min.js';

@@ -3,7 +3,7 @@
    It is made by furnish-village.mjs, which keeps doors, stairs, windows and walking space free: change the lists there, not here.
    "piece,x,z,turn[,height];..." in centimetres and degrees, in the house's own axes; | goes one floor up.
    ================================================================ */
-import {STOREY,HOUSES} from './realm-village.js?v=202612230436';
+import {STOREY,HOUSES} from './realm-village.js?v=202612230555';
 // how much ground each piece takes, in metres, and which file it is in. on: it stands on another piece, hangs or is flat, so nobody bumps into it
 const inFile=(f,o)=>Object.fromEntries(Object.entries(o).map(([k,s])=>[k,{f,w:s[0],d:s[1],on:!s[0]}]));
 export const PIECES={
@@ -41,6 +41,7 @@ export function makeRooms(A){
 export const ROOMS={
   'bld-g-bakery':'oven,-331,171,90;breads,364,-23,270;counter,184,-23,270;knead,-88,-54,0;g-lamp,365,-221,270;flour,131,210,180;crates,-369,-225,0;plant,-358,-1,269;painting,179,-255,0,150',
   'bld-g-hall':'bookcase,-308,68,90;bookcase,309,135,270;round,8,-44,75;chair,83,25,231;chair,30,-144,343;chair,-89,-13,100;books,17,-48,55,74;counter,-303,246,90;stand,312,-311,0;globe,301,298,270;lantern,-26,-78,21,69|bookcase,172,309,180;g-chair,295,41,270;side,314,132,270;g-chest,-30,292,180;stand,312,311,180;painting,340,170,270,150|desk,301,-37,270;chair,233,-37,102;g-rug,4,24,0;round,4,24,164;chair,-37,-70,18;chair,44,117,207;books,13,26,329,74;bookcase,253,-308,0;globe,-301,298,90;clock,312,-211,270;plant,-5,299,92;painting,340,-100,270,150',
+  'bld-g-home':'g-bed,-284,-185,90;side,-365,-82,90;painting,-415,-185,90,160;g-hearth,-45,-235,0;g-rug,-45,-75,90;g-chair,-140,-70,130;bunk,160,-229,0;g-table,120,75,90;bench,208,75,270;chair,34,35,90;chair,34,115,90;food,120,60,346,80;kitchen,362,75,270;wardrobe,-354,55,90;coat,-383,165,90;plant,372,-245,1',
   'bld-g-healer':'patient,-391,-73,90;side,-464,12,90;patient,-391,133,90;side,-464,219,90;potions,-64,-236,0;herbtable,185,184,0;herbs,452,-19,270;plant,449,227,182;desk,451,-201,270;chair,383,-201,104;painting,-490,-146,90,150',
   'bld-g-inn':'g-hearth,430,95,270;keg,459,-259,270;dishes,466,-122,270;bar,269,-202,270;food,269,-199,191,106;round,-181,42,35;chair,-226,-49,23;chair,-272,88,114;chair,-135,134,212;chair,-89,-3,296;food,-185,48,117,74;round,61,57,17;chair,146,114,243;chair,68,-45,358;chair,-30,102,116;coat,-468,-307,90;painting,-140,-340,0,150;lantern,269,-287,8,101|cot,396,-75,270;side,469,23,270;cot,396,200,270;side,469,102,270;dresser,-77,-307,0;wardrobe,211,-304,0;round,-102,94,160;chair,-88,195,186;chair,-115,-7,1;plant,-453,301,91;painting,495,137,270,150',
   'bld-g-shop':'goods,-110,-271,0;goods,35,-271,0;counter,-38,-98,0;display,170,131,90;crates,-475,269,90;pc-barrels,-404,66,90;bookcase,473,150,270;armor,-466,-180,90;plant,464,-161,180;clock,476,-264,270;g-lamp,469,-22,270',
