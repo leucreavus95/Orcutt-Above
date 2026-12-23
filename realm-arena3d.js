@@ -123,7 +123,8 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   const cs=getComputedStyle(spr),m=cs.transform==='none'?null:cs.transform.match(/-?[\d.e-]+/g).map(Number),tr=cs.translate==='none'||!cs.translate?null:cs.translate.split(' ').map(parseFloat),h=bhSee(A.x,A.z);
   F.boxH=parseFloat(el.style.getPropertyValue('--s'))/h.k||BH.man;F.unitH=F.tallH*F.boxH;   // bosses and elites are larger
   let dx=m?m[4]:0,dy=m?m[5]:0,s=m?Math.hypot(m[0],m[1]):1;if(tr){dx+=tr[0]||0;dy+=tr[1]||0}const roll=m?Math.atan2(m[1],m[0]):0,[hx,hz]=bhVec(A.turn),p=V(A.x,BH.floor,A.z);
-  if(el.classList.contains('enter')){dx=dy=0;s=1}
+  // he comes onto the field: that slide is only for the painted fighters. Once it is over the mark goes, or it would hold him on his spot for the whole battle
+  if(el.classList.contains('enter')){if(spr.getAnimations().some(n=>/^rlEnter/.test(n.animationName)&&n.effect.getComputedTiming().progress!==1)){dx=dy=0;s=1}else if(!el.classList.contains('wait'))el.classList.remove('enter')}
   if(A.way){const[x,z]=bhWay(A.way,now),o=bhSee(x,z);p.set(x,BH.floor,z);
     // off his way: in the air, or not where the clock says yet
     const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if(Math.abs(oy)>4||Math.abs(ox)>4)p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
