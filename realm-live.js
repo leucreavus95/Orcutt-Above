@@ -26,7 +26,7 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
     // and more often to see how long the way to the server and back takes (RLLV.rtt, ms), for the line in the corner (game-fps.js). The server answers without waking up
     const beat=()=>{try{w.send('ping');RLLV.sentAt.push(performance.now())}catch(e){}};RLLV.sentAt=[];RLLV.rtt=0;beat();clearInterval(RLLV.beat);RLLV.beat=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return clearInterval(RLLV.beat);if(!document.hidden&&!RLLV.sentAt.length)beat()},5000)};
   w.onmessage=e=>{if(RLLV.ws!==w)return;if(e.data==='pong'){const t=RLLV.sentAt.shift();if(t)RLLV.rtt=performance.now()-t;return}let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
-    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos){const[p,x,z,u]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined)}rlLvTell('all')}
+    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.now)RLLV.skew=m.now-Date.now();if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos){const[p,x,z,u,,w]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined,w)}rlLvTell('all')}
     else if(m.k==='mon')rlLvMonGot(m.l);
     else if(/^rb(:|$)/.test(m.k))rlRbGot(m);   // a roaming boss (realm-roamdoor.js)
     else if(m.k==='pv')rlPvGot(m);   // the Live Arena (realm-pvp.js)
@@ -48,12 +48,12 @@ async function rlLvWake(){if(!RLLV.key||document.visibilityState!=='visible')ret
   if(RLLV.taken&&RLLV_TABS){RLLV.other=false;RLLV_TABS.postMessage('who');await new Promise(r=>setTimeout(r,400));if(RLLV.other||!RLLV.key||RLLV.ws)return}
   clearTimeout(RLLV.timer);RLLV.taken=false;RLLV.tries=0;RLLV.open()}
 addEventListener('online',rlLvWake);addEventListener('focus',rlLvWake);document.addEventListener('visibilitychange',rlLvWake);
-/* where the student is, called on every frame. p: the place ('w' the world, 'i' the island, 'm:' and a labyrinth), up: height above the ground, e: an emote (realm-emotes.js) */
-function rlLvMe(p,x,z,up,e){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV.pos=[p,x,z,up||0];if(e)RLLV.emo=[e,p,x,z];   // after a dropped line, whoever danced or sat still does
+/* where the student is, called on every frame. p: the place ('w' the world, 'i' the island, 'm:' and a labyrinth), up: height above the ground, e: an emote (realm-emotes.js), w: which way they face */
+function rlLvMe(p,x,z,up,e,w=0){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV.pos=[p,x,z,up||0,undefined,w];if(e)RLLV.emo=[e,p,x,z];   // after a dropped line, whoever danced or sat still does
   if(!RLLV.me)return;
-  if(L&&!e&&L.p===p&&L.f===f){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.3)return;
+  if(L&&!e&&L.p===p&&L.f===f){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.3&&Math.abs(Math.atan2(Math.sin(L.w-w),Math.cos(L.w-w)))<.05)return;
     const gap=now-RLLV.sent;if(gap<RLLV_FAST)return;if(gap<RLLV_SLOW&&!RLRB.on){let near=false;for(const o of RLLV.all.values()){const a=o.at;if(a&&a[1]===p&&Math.hypot(a[2]-x,a[3]-z)<RLLV_NEAR){near=true;break}}if(!near)return}}
-  const r=v=>Math.round(v*100)/100,m=[p,r(x),r(z),now,r(up||0),f];if(e)m.push(e);if(rlLvSay(m)){RLLV.sent=now;RLLV.last={p,x,z,up:up||0,f}}}
+  const r=v=>Math.round(v*100)/100,m=[p,r(x),r(z),now,r(up||0),f,e||0,r(Math.atan2(Math.sin(w),Math.cos(w)))];if(rlLvSay(m)){RLLV.sent=now;RLLV.last={p,x,z,up:up||0,f,w}}}
 /* ---------- roaming monsters ----------
    The same ones for everybody in the room: where each starts and walks comes from its key, the day and how often it has come back (n),
    so no page has to be told. The server only passes on who is fighting one and which are beaten. Without a connection, or with a
@@ -65,7 +65,8 @@ function rlLvMon(k){const o=RLLV.mon.get(k);if(!o)return{n:0,by:'',rest:false};c
 function rlLvMonOn(k,x,z){const o=rlLvMon(k);if(o.by||o.rest)return;RLLV.fight=k;RLLV.fights=RLLV.me||'me';RLLV.mon.set(k,{n:o.n,by:RLLV.fights,x,z,end:Date.now()+RLLV_FIGHT});rlLvSay({k:'mon',m:k,s:'on',x:Math.round(x*100)/100,z:Math.round(z*100)/100})}
 function rlLvMonEnd(won){const k=RLLV.fight,o=k&&rlLvMon(k);if(!k)return;RLLV.fight='';if(!o.by||o.mine)RLLV.mon.set(k,{n:o.n+(won?1:0),by:'',x:0,z:0,end:won?Date.now()+RLLV_REST:0});rlLvSay({k:'mon',m:k,s:won?'won':'lost'})}
 // what the 3D pages get
-const rlLvDoor={mon:rlLvMon,day:()=>{const s=S(ui.sId);return(s?rlHmIsle(s.classId):'')+rlDay()},all:()=>[...RLLV.all.values()],me:rlLvMe,card:(id,shut)=>rlMateShow(id,shut),hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
+// clock: the server's time in ms, so what goes by the time (villagers) is the same on every screen, also where a computer's clock is wrong
+const rlLvDoor={mon:rlLvMon,clock:()=>Date.now()+(RLLV.skew||0),day:()=>{const s=S(ui.sId);return(s?rlHmIsle(s.classId):'')+rlDay()},all:()=>[...RLLV.all.values()],me:rlLvMe,card:(id,shut)=>rlMateShow(id,shut),hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
 const _rlBridgeV=rl3dBridge;rl3dBridge=function(){RLLV.ears.clear();_rlBridgeV();rlLvRide(null);window.__rlWorld.live=rlLvDoor;window.__rlWorld.ride=rlLvRide};
 const _rlHmMountV=rlHmMount;rlHmMount=function(){if(!RLHM.wrap)RLLV.ears.clear();_rlHmMountV();if(window.__rlHome&&!window.__rlHome.ride){rlLvRide(null);window.__rlHome.live=rlLvDoor;window.__rlHome.ride=rlLvRide}};
 const _rl3dSyncV=rl3dSync;rl3dSync=function(){_rl3dSyncV();rlLvSync();if(RLLV.fight&&!rlUI().b)rlLvMonEnd(false);if(RLLV.me&&RLLV.pos)rlLvMe(...RLLV.pos)};   // also tells the class that a battle began or ended

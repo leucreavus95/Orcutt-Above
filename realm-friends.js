@@ -9,14 +9,14 @@
    near(me) who stands next to the student    card(o) opens or closes their card    emote(e,me) tells the others
    step(dt,now,me,up) once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612232114';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612232114';
+import {makeEmoter} from './realm-emotes.js?v=202612232136';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612232136';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map();let slow=0,here='';
   // each browser has its own clock: the quickest message so far says how far apart theirs and ours are
   const time=a=>{const t=a[4]/1000,d=performance.now()/1000-t,o=off.get(a[0]);const v=o==null||Math.abs(d-o)>5?d:Math.min(o+.002,d);off.set(a[0],v);return t+v};
-  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7]})};
+  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7],w:a[8]})};
   // a look carries what they ride. Getting on or off doesn't need a new body
   const split=l=>{const{ride=null,...rest}=l||look||{};return[rest,ride]};
   const drop=id=>{crowd.leave(id);off.delete(id)};
@@ -29,8 +29,8 @@ export function makeFriends({scene,camera,heightAt,live,place,look}){
   const REACH=2.6;let shown=null,high=0;
   const near=me=>{let b=null,m=REACH;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const d=Math.hypot(o.x-me.x,o.z-me.z)-(shown===o.id?.4:0);if(d<m){m=d;b=o}}return b};
   const card=o=>{if(shown===o.id){shown=null;live.card(null)}else{shown=o.id;live.card(o.id,()=>{shown=null})}};
-  return{crowd,stop,near,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e),step(dt,now,me,up=0){const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
-      live.me(p,me.x,me.z,up);if((slow-=dt)<=0){slow=.5;choose(me)}
+  return{crowd,stop,near,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw),step(dt,now,me,up=0){const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
+      live.me(p,me.x,me.z,up,undefined,me.yaw);if((slow-=dt)<=0){slow=.5;choose(me)}
       crowd.step(dt,now,me);
       // sw: the crossed swords already float over them and their monster (swords() in realm3d.html), so the name stays short
       for(const o of crowd.all.values())if(o.ready&&(!o.said||o.sw!==o.swSaid)){o.said=true;o.swSaid=o.sw;const t=nameTag(o.f&&!o.sw?o.name+' (in battle)':o.name);t.position.copy(o.tag.position);o.g.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.g.add(o.tag=t)}}}}
