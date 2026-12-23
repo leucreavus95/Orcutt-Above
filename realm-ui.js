@@ -98,14 +98,22 @@ function rlClaimable(p){let n=0;for(const Q of RL_QUESTS){const s=p.q[Q.id];if(s
 
 /* ---------- world map ---------- */
 function rlHull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const q of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(const q of pts.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}return lo.slice(0,-1).concat(up.slice(0,-1))}
-function rlBlob(ids,pad){const pts=ids.map(id=>[RL_N[id].x,RL_N[id].y]),cx=pts.reduce((a,q)=>a+q[0],0)/pts.length,cy=pts.reduce((a,q)=>a+q[1],0)/pts.length;
+function rlBlob(pts,pad){const cx=pts.reduce((a,q)=>a+q[0],0)/pts.length,cy=pts.reduce((a,q)=>a+q[1],0)/pts.length;
   let h=rlHull(pts).map(q=>{const dx=q[0]-cx,dy=q[1]-cy,l=Math.hypot(dx,dy)||1;return[q[0]+dx/l*pad,q[1]+dy/l*pad]});
   const ext=[];for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];ext.push(a,[(a[0]+b[0])/2+(b[1]-a[1])*.08,(a[1]+b[1])/2-(b[0]-a[0])*.08])}h=ext;
   const n=h.length;let d=`M${((h[n-1][0]+h[0][0])/2).toFixed(0)} ${((h[n-1][1]+h[0][1])/2).toFixed(0)}`;for(let i=0;i<n;i++){const a=h[i],b=h[(i+1)%n];d+=` Q${a[0].toFixed(0)} ${a[1].toFixed(0)} ${((a[0]+b[0])/2).toFixed(0)} ${((a[1]+b[1])/2).toFixed(0)}`}return{d:d+'Z',poly:h,cx,cy}}
-// the shape of each region's land, in map units
+// The shape of each region's land, in map units: the coast is drawn round these points. They are not the places themselves,
+// so a place can move without the coast moving. Emberpeak, Frostfall and the Archive have a few more, to give their camps room away from the villages.
+const RL_COAST={g:[[190,1250],[310,1175],[440,1265],[330,1050],[570,1170],[470,1010],[640,1030],[710,1275],[800,1120]],
+ e:[[960,1160],[1110,1260],[1180,1100],[1310,1250],[1250,975],[1430,1100],[1530,1265],[1610,1060],[1760,1180],[1040,1300],[1130,1330],[1330,1330]],
+ t:[[430,870],[250,790],[430,705],[220,620],[580,620],[380,540],[660,770],[620,470],[450,420]],
+ l:[[1650,820],[1500,700],[1720,620],[1340,610],[1560,500],[1800,450],[1380,420],[1640,300],[1460,200]],
+ d:[[480,330],[290,300],[630,255],[170,180],[420,170],[650,110],[290,75],[770,215],[560,55]],
+ s:[[900,70],[1060,60],[980,-60],[1200,60],[1130,-70],[850,-110],[1000,-210],[1230,-160],[1130,-290],[935,106],[1080,92],[1290,-20]],
+ a:[[1000,830],[890,700],[1110,700],[1000,600],[880,520],[1120,520],[1000,420],[900,340],[1090,320],[1230,440],[880,842]]};
 function rlMapBase(){
   if(RLU.map)return RLU.map;const regs={};
-  for(const r in RL_REG)regs[r]=rlBlob(RL_NODES.filter(n=>n.reg===r).map(n=>n.id),r==='a'?80:105);
+  for(const r in RL_REG)regs[r]=rlBlob(RL_COAST[r],r==='a'?80:105);
   return RLU.map={regs}}
 function rlNodeIcon(t){return{
   town:'<path d="M-9 2 L0 -8 L9 2 V9 H-9Z" fill="#f4efe7"/><rect x="-3" y="3" width="6" height="6" fill="#5a3a1e"/>',
@@ -175,7 +183,7 @@ function rl3dData(){
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
   const eq=s.equip,key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
-    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
+    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
     me:{key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
@@ -204,9 +212,11 @@ function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.t
   if(c.energy)p.energy-=cost;rlSave(s.id);RL3.lastWild={key:o.key,won:false};R.node=null;
   rlStartBattle(s,p,{lv,kind:'battle',wild:o.key,reg:o.reg,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);rlLvMonOn(o.key,o.x,o.z);
   return{ok:true}}
-// hidden chests: better loot in later regions
-function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};if(p.wch[id])return'';p.wch[id]=1;
-  const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw={gold:600*tier*tier,gems:8*tier};if(Math.random()<.3)rw.find=[r];
+// hidden chests: better loot in later regions. A found one comes back in another hiding place after RL_HUNT, for less: a quarter of the gold and no gems.
+// p.wch[id]: how often it was found and when. A 1 is from before they came back
+const RL_HUNT=30*60e3;
+function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.wch[id],n=w?w.n||1:0;if(w&&rlNow()-(w.at||0)<RL_HUNT)return'';p.wch[id]={n:n+1,at:rlNow()};
+  const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw=n?{gold:150*tier*tier}:{gold:600*tier*tier,gems:8*tier};if(Math.random()<(n?.1:.3))rw.find=[r];
   const got=rlReward(p,rw);rlSave(ui.sId);
   return'Hidden chest: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', ')}
 function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpdate&&RL3.f.contentWindow.__rlUpdate(rl3dData())}catch(e){console.warn(e)}}
@@ -224,7 +234,7 @@ function rl3dSync(){
   if(!slot){if(RL3.wrap){rl3dPlace();try{const W=RL3.f.contentWindow,b=rlUI().b;W.__rlVisible(false);if(b&&!b.res&&RL3.nap!==b){RL3.nap=b;W.__rlRest(true)}}catch(e){}rlMusicStep()}return}
   if(!RL3.wrap){
     rl3dBridge();const w=document.createElement('div');w.className='rl3d-wrap';
-    const comic=RlComic.open('world',{label:'The Realm',min:1500}),files=setInterval(()=>{let n=0;try{n=f.contentWindow.performance.getEntriesByType('resource').length}catch(e){}comic.set(Math.min(.3,.03+n*.007));if(comic.p>=.3)clearInterval(files)},150);   // the page's own files, about 40 of them; from there realm3d.html tells the rest
+    const comic=RlComic.open('world',{label:'The Realm'}),files=setInterval(()=>{let n=0;try{n=f.contentWindow.performance.getEntriesByType('resource').length}catch(e){}comic.set(Math.min(.3,.03+n*.007));if(comic.p>=.3)clearInterval(files)},150);   // the page's own files, about 40 of them; from there realm3d.html tells the rest
     const f=document.createElement('iframe');f.className='rl3d-frame';f.src='realm3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The Realm in 3D';f.allow='fullscreen';
     const pn=document.createElement('div');pn.className='rl3d-panel';w.append(f,pn);document.body.appendChild(w);RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
     const tick=setInterval(()=>{rl3dPlace();rlHudSync();rlMusicStep()},400);

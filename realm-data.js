@@ -174,7 +174,7 @@ const RL_REG={
 const rlNode=(id,n,x,y,t,o)=>Object.assign({id,n,x,y,t,reg:id[0]},o||{});
 const RL_NODES=[
  rlNode('g0','Orcutt Village',190,1250,'town'),rlNode('g1','Meadow Path',310,1175,'battle',{lv:1}),rlNode('g2','Whispering Brook',440,1265,'battle',{lv:2}),
- rlNode('g3','Old Windmill',330,1050,'chest',{loot:{gems:60,gold:1500,gear:'rare'}}),rlNode('g4','Sprout Grove',570,1170,'battle',{lv:4}),
+ rlNode('g3','Old Windmill',330,1050,'chest',{loot:{gems:60,gold:1500,gear:'rare'}}),rlNode('g4','Sprout Grove',580,1168,'battle',{lv:4}),
  rlNode('g5','Hilltop Shrine',470,1010,'shrine',{buff:['hpP',4]}),rlNode('g6','Gale Hollow',640,1030,'dungeon'),rlNode('g7','Bramble Thicket',710,1275,'elite',{lv:7}),
  rlNode('g8','Thornback Den',800,1120,'boss',{lv:8,boss:['treant','wind','Thornback the Elder']}),
  rlNode('e0','Cinder Gate',960,1160,'battle',{lv:9}),rlNode('e1','Ashfall Road',1110,1260,'battle',{lv:10}),rlNode('e2','Smolder Camp',1180,1100,'town'),
@@ -185,7 +185,7 @@ const RL_NODES=[
  rlNode('t3','Sunken Bell',220,620,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),rlNode('t4','Kelp Maze',580,620,'battle',{lv:11}),
  rlNode('t5','Tide Shrine',380,540,'shrine',{buff:['defP',4]}),rlNode('t6','Abyss Grotto',660,770,'dungeon'),rlNode('t7','Stormcaller Reef',620,470,'elite',{lv:12}),
  rlNode('t8',"Leviathan's Maw",450,420,'boss',{lv:13,boss:['leviathan','water','The Leviathan']}),
- rlNode('l0','Dawn Stair',1650,820,'battle',{lv:19}),rlNode('l1','Radiant Terrace',1500,700,'battle',{lv:20}),rlNode('l2','Sunspire',1720,620,'town'),
+ rlNode('l0','Dawn Stair',1647,782,'battle',{lv:19}),rlNode('l1','Radiant Terrace',1500,700,'battle',{lv:20}),rlNode('l2','Sunspire',1720,620,'town'),
  rlNode('l3','Prism Garden',1340,610,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('l4','Choir of Glass',1560,500,'battle',{lv:21}),
  rlNode('l5','Light Shrine',1800,450,'shrine',{buff:['spd',3]}),rlNode('l6','Gleaming Vault',1380,420,'dungeon'),rlNode('l7',"Seraph's Watch",1640,300,'elite',{lv:23}),
  rlNode('l8','The Gilded Arbiter',1460,200,'boss',{lv:24,boss:['arbiter','light','The Gilded Arbiter']}),
@@ -194,7 +194,7 @@ const RL_NODES=[
  rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",770,215,'elite',{lv:23}),
  rlNode('d8','The Eraser Wraith',560,55,'boss',{lv:24,boss:['wraith','dark','The Eraser Wraith']}),
  rlNode('s0','Frostgate Pass',900,70,'battle',{lv:28}),rlNode('s1','Icicle Hollow',1060,60,'battle',{lv:29}),rlNode('s2','Hearthfrost',980,-60,'town'),
- rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1130,-70,'battle',{lv:30}),
+ rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1138,-61,'battle',{lv:30}),
  rlNode('s5','Aurora Shrine',850,-110,'shrine',{buff:['defP',3]}),rlNode('s6','Glacier Vault',1000,-210,'dungeon'),rlNode('s7','Howling Ridge',1230,-160,'elite',{lv:32}),
  rlNode('s8','Frostfang the Snowbound',1130,-290,'boss',{lv:34,boss:['frostfang','water','Frostfang the Snowbound']}),
  rlNode('a0','Archive Steps',1000,830,'battle',{lv:34}),rlNode('a1','Hall of Records',890,700,'battle',{lv:36}),rlNode('a2','Scriptorium',1110,700,'town'),

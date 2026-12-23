@@ -32,7 +32,7 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
   size:{lake:[9.6,6.8],hall:[4,4],hall2:[6.6,4],warden:[5,5]},shapes:{hall:(x,z)=>{const u=x-10*T+N/2*T,w=5.9+.45*Math.sin(x*.42)*(z>0?1:-1),q=[Math.abs(u)-10*T+1.6,Math.abs(z)-w+1.6];return Math.hypot(Math.max(q[0],0),Math.max(q[1],0))+Math.min(Math.max(q[0],q[1]),0)-1.6}},
   span:{lake:[21,21,15,15],hall:[14,42,14,14]},bare:['fire','under','flue'],even:[],joined:'hall2',bars:'flow',above:['pipes'],box:{hall:[4,4,3],hall2:[6.5,6,3],lake:[9.5,9.5,6.5]},crackAt:3.95,crackSay:'Crawl into the broken pipe',
   map:[31,0],tall:76,tablets:[['in',1.6,1.6],['lake',11.5,1.7],['cast',6.2,5.6]],noteName:'Notes',
-  gold:[['gold1','store',1.4,2.4],['gold2','hall2',6,1.4],['gold3','gate',6,1.3]],
+  gold:[['gold1','store',2,2.6],['gold2','hall2',6,1.4],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=-Math.PI/2;if(k==='cast'){o.yaw=Math.PI/2;o.x+=1}if(k==='store')o.z-=1},
   setup(K){const{A,Z,THREE,G,X0,tile,mid,smin,list,geo,bank,mat,say,me,floorAt,act,touch}=K;
     const lk=()=>mid(Z.M.rooms.lake),lt=(i,j)=>{const[x,z]=lk();return[x+(i-LW/2+.5)*T,z+(j-LH/2+.5)*T]};   // a tile of the lake
@@ -78,7 +78,7 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
         Z.ways=WAYS.map(([m,L])=>{const q=new THREE.Group();L.forEach(([i,j],n)=>{const[x,z]=lt(i,j);if(m===0){const b=block(1.04,1.9);b.position.set(x,TOP[0],z);b.rotation.y=((i*7+j*3)%6)*Math.PI/3;q.add(b)}
             else{const b=plateOf(1.96,1.96,.24,m===1?[1.35,1.6,1.95]:undefined);b.position.set(x,0,z);q.add(b)}});g.add(q);
           // a post at each end shows the mark this way needs: one, two or three rings
-          for(const[i,j]of[L[0],L[L.length-1]]){const[x,z]=lt(i,j);let best=null,bd=9;for(let a=0;a<6.28;a+=.2)for(let d=1.2;d<2.6;d+=.2){const u=x+Math.sin(a)*d,v=z+Math.cos(a)*d,c=carve(u,v);if(c<-.12&&c>-.55&&d<bd&&!WAYS.some(w=>w[1].some(([p,o])=>{const[s,t]=lt(p,o);return Math.max(Math.abs(u-s),Math.abs(v-t))<1.25}))){bd=d;best=[u,v]}}
+          for(const[i,j]of[L[0],L[L.length-1]]){const[x,z]=lt(i,j);let best=null,bd=9;for(let a=0;a<6.28;a+=.2)for(let d=1.2;d<3.2;d+=.2){const u=x+Math.sin(a)*d,v=z+Math.cos(a)*d,c=carve(u,v);if(c<-.12&&c>-.55&&d<bd&&!WAYS.some(w=>w[1].some(([p,o])=>{const[s,t]=lt(p,o);return Math.max(Math.abs(u-s),Math.abs(v-t))<1.6}))){bd=d;best=[u,v]}}
             if(best){const o=new THREE.Group();o.position.set(best[0],0,best[1]);const b=block(.2,1.75);b.position.y=1.7;o.add(b);for(let k=0;k<3;k++)o.add(G(new THREE.TorusGeometry(.2,.045,8,18).rotateX(Math.PI/2),k<=m?hot:iron,0,.7+k*.36,0));g.add(o);A.solidC(best[0],best[1],.2)}}
           return{g:q,m}});
         // wheels

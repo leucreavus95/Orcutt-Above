@@ -91,7 +91,7 @@ const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[4
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
 // how he waits: under water; with his verdict ready, or lowered and open; with the Blank Page ready, reading (the group fight), or hidden in the mist (the clips are named the same)
-const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.judge?u.judge.due?'wind':u.judge.open?'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':'pose';
+const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.judge?u.judge.due?'wind':u.judge.open?'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':u.tale&&u.tale.read?'read':'pose';
 // the same, but a dark paper golem wears the dark color in every land
 const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');

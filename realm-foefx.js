@@ -213,6 +213,15 @@ const papFlutter=(p,n,m,{out=1.2,up=1.4,floor=1e9}={})=>{for(let i=0;i<n;i++){le
 async function papSlam(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:PAP_REACH,own:true,lead:.62,early:.02,after:.8});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,.6);
   vfxPuff(p,16,m);papFlutter(p,6,m,{floor:q.y});fxRing(q,1.4,.4,'#fff0cf',m);foeDust(fxAt(q,d,-.1,0),.8*m);const a=fxSpot(u.uid);if(a)papFlutter({x:a.x,y:a.y-1.1*a.m},4,a.m,{out:.6,floor:a.y});rlbShake(true);R.home();await rlbDelay(110);return true}
 const PAP_REACH=1.9;
+// the Blank's Forget: a gust of blank pages from his fist wraps one champion, who fades under them like pencil
+async function blaForget(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid);if(!q||!a)return false;const m=q.m,n=bossBody(q),lead=.62,fly=.42;RlFig3d.move(u.uid,0,lead);await rlbDelay(lead*1000);
+  const s={x:a.x,y:a.y-1.2*a.m};papFlutter(s,5,a.m,{floor:a.y});for(let i=0;i<16;i++){const d=i*.018,o=[vR(-.45,.45)*m,-vR(.1,1.25)*m],w=vR(6,11),f=vR(0,6),z=vR(.24,.34)*m;
+    fxAdd(fly+.75,0,(c,_,dt,t)=>{const k=foeSs(d,d+fly,t),x=s.x+(q.x+o[0]-s.x)*k,y=s.y+(q.y+o[1]-s.y)*k-Math.sin(k*3.14)*.5*m;if(t<d)return;fxPic(c,papPage(),x,y,z,{r:(1-k)*Math.sin(t*w+f)*1.4,wide:.3+.7*Math.abs(Math.cos(t*w*(1-.8*k)+f)),a:Math.min(1,(fly+.75-t)*4)})})}
+  await rlbDelay(fly*1000);RlFig3d.knock(q.uid);rlbShake(false);if(n)fxAdd(.85,0,(c,k,dt,t)=>{n.style.opacity=t<.4?1-.85*foeSs(0,.25,t):.15+.85*foeSs(.4,.85,t)},()=>{n.style.opacity=''});
+  await rlbDelay(420);papFlutter({x:q.x,y:q.y-.7*m},9,m,{out:1.8,floor:q.y+.1*m});return true}
+// his Cold Silence: pages sail over the team, and where they come down it freezes
+async function blaCold(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)return false;RlFig3d.move(u.uid,0,.62);T.forEach(q=>FOE_WARN.water(q,'s'));await rlbDelay(620);papFlutter({x:a.x,y:a.y-1.3*a.m},8,a.m,{out:2.4,up:1.8,floor:a.y});rlbShake(false);await rlbDelay(260);
+  T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA.water(q,i,'s');papFlutter({x:q.x,y:q.y-1.2*q.m},3,q.m,{out:.8,up:.4,floor:q.y+.1*q.m});RlFig3d.knock(q.uid)}));rlbShake(true);await rlbDelay(300);return true}
 // Reshuffle: he folds himself up into his own book in a storm of pages, and is dealt out again whole; the pages stay around him as a shield
 async function papShuffle(u){const a=fxSpot(u.uid),lead=1.66;if(!a)return false;const m=a.m,N=44;RlFig3d.move(u.uid,1,lead);fxLater(.36,()=>papFlutter({x:a.x,y:a.y-1.1*m},5,m,{floor:a.y}));
   const G=Array.from({length:N},(_,i)=>{const r=i<17?0:i<32?1:2,n=[17,15,12][r],j=i-[0,17,32][r];return{s:[vR(0,1),vR(0,1),vR(0,1),vR(0,1)],a:j/n*6.283+r*.3,r:[.82,.8,.56][r],y:[.24,.62,1.02][r]}});
@@ -321,4 +330,4 @@ async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slim
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
   'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:arbiter':[arbSentence,arbOrder,arbVerdict],'m:wraith':[wraQuill,wraWipe,wraPage],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
-  'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,papShuffle,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
+  'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,(u,...a)=>(u.tale?blaForget:papShuffle)(u,...a),(u,...a)=>(u.tale?blaCold:foeCata)(u,...a),foeCata]});RL_ARENA['m:treant'][2]=foeCata;
