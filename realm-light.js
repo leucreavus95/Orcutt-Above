@@ -29,7 +29,7 @@ function thin(g,cb,sizes=SIZES){
   const id=++jobN;jobs.set(id,cb);worker.postMessage({id,index:new Uint32Array(g.index.array),at,ex,sizes})}
 const kinds=new Map(),foes=[];
 // the shape itself and, once they are ready, its lighter copies
-function copies(g,sizes){const K=[g];thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q}),sizes);return K}
+function copies(g,sizes){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q}),sizes);return K}
 // a still thing, such as the walls of a camp: one lighter copy, used when its group is further than `from` away
 export function thinStill(m,from=48){const g=m.geometry;if(!g.index||g.index.count<3600)return;let K=kinds.get(g);if(!K)kinds.set(g,K=copies(g,[[Math.round(g.index.count/3*.3),.05]]));foes.push({m,K,from})}
 // root: an enemy's model, just made. Its meshes share their geometry with every other enemy of the kind
@@ -93,6 +93,8 @@ function smaller(E){if(halver===undefined)try{halver=new Worker(new URL('./realm
 function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&i.width>=512&&i.height>=512&&!t.flipY&&t.anisotropy===1&&t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter&&t.colorSpace===THREE.SRGBColorSpace;
     E=ok?{t:[t],at:0,since:0,large:Math.min(i.width,i.height)}:null;if(i)entries.set(t,E)}
   return E}
+// a picture nobody needs any more, and its smaller ones: off the graphics card and out of memory
+export function letGo(t){const E=entries.get(t);for(const q of E?E.t:[t]){q.dispose();pics.delete(q);if(q.image&&q.image.close)q.image.close()}}
 /* How finely a shape is painted, in pictures per metre of its own space, where it is painted most coarsely: all but a 50th of its skin is finer. */
 const dabs=new WeakMap();   // parts painted with one single point of the picture: those points. realm-half.js looks whether they keep their color
 const A=new THREE.Vector3(),B2=new THREE.Vector3(),C=new THREE.Vector3();

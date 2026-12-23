@@ -3,6 +3,7 @@
 // To add one: an entry here, one in RL_MON3D (realm-images.js), its colors in realm-foeskin.js and its skills in realm-foefx.js.
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 import {foeSkin} from '../realm-foeskin.js';
@@ -32,13 +33,13 @@ export const FOES={
   // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'}};
-const files={};
+const files=shelf();
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}
 
 // the model in the colors of a region, made once; everyone of that kind shares it. The battle's lights are stronger than the world's, so the tint is darker
-const skins={},DIM={golem:.85,papergolem:1.25,inkling:1.15,imp:1.3,owl:1.15,specter:1.35};
-const skin=(name,F,reg)=>{const k=name+reg;if(!skins[k])foeSkin(THREE.Color,skins[k]=skelClone(F.scene),name,reg,DIM[name]||.9);return skins[k]};
+const DIM={golem:.85,papergolem:1.25,inkling:1.15,imp:1.3,owl:1.15,specter:1.35};
+const skin=(name,F,reg)=>{const S=F.skins||(F.skins={});if(!S[reg])foeSkin(THREE.Color,S[reg]=skelClone(F.scene),name,reg,DIM[name]||.9);return S[reg]};
 
 export async function makeFoe(name,reg=''){
   const D=FOES[name],M=D.moves,F=await load(name),root=new THREE.Group(),o=skelClone(skin(name,F,reg));root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});

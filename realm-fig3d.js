@@ -7,9 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612230550';
+import * as A3 from './realm-arena3d.js?v=202612230558';
 import * as LFX from './renbattle/live-fx.js';
-import {thinShadows} from './realm-light.js?v=202612230550';
+import {clear} from './renbattle/shelf.js';
+import {thinShadows,letGo} from './realm-light.js?v=202612230558';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -208,6 +209,10 @@ function shadow(F,x,y,w,h){if(!F.lights){F.lights=[];F.api.root.traverse(o=>{con
   scene.matrixWorldAutoUpdate=false;scene.overrideMaterial=DARK;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(scene,cam);
   scene.overrideMaterial=null;scene.matrixWorldAutoUpdate=true;cam.projectionMatrix.copy(_m2);F.lights.forEach((o,i)=>{o.visible=was[i]})}
 function drop(F){scene.remove(F.hold);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
+// who was in this fight, by the shapes of their models. Once it is over, the models of everyone else are cleared away
+let here=new Set(),over=false;
+function enter(F){if(over){over=false;here=new Set()}F.api.root.traverse(o=>{if(o.geometry)here.add(o.geometry)})}
+function leave(){if(over||!here.size||loading.size)return;over=true;clear(here,()=>over&&!figs.size&&!loading.size,letGo).catch(()=>{})}
 // one step of a fighter's own movement
 function act(F,dt,i,slow,speed){const died=F.unit.classList.contains('dead');
     if(F.move!=='fall'){F.fall=F.over=null;if(!F.dead&&F.move!=='held')F.pin=0}
@@ -237,9 +242,10 @@ function frame(cvs,now,speed){
   for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id,who=kind(box);if(!who)continue;
     // the battle screen was drawn again (a points update, say): the same fighter keeps the figure he had
     if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===who&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
-    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__miss=(cv.__miss||0)+1;if(cv.__miss<4&&!dead)setTimeout(()=>{cv.__f3=0},700*cv.__miss);else cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}   // a download that failed is tried again
+    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);enter(F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__miss=(cv.__miss||0)+1;if(cv.__miss<4&&!dead)setTimeout(()=>{cv.__f3=0},700*cv.__miss);else cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}   // a download that failed is tried again
     const F=figs.get(cv);if(F)list.push([cv,F])}
   for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
+  if(!cvs.length)leave();
   const box=A3.ready(scene);if(!box&&full)flat(list);
   if(!list.length||!box&&A3.arena.busy)return;
   if(box)return whole(list,now,speed);

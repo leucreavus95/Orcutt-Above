@@ -3,6 +3,7 @@
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
@@ -43,7 +44,7 @@ const HERO={
     {tip:[.032,.0593,.333],butt:[.03,-.1139,-.512],dir:[.0023,.2008,.9796],palm:[.0322,-.0328,-.001],side:[[.067,.0609,.3323]]},
     {tip:[.0032,.0338,.311],butt:[.0585,-.1237,-.514],dir:[-.0657,.1871,.9801],palm:[.0179,-.0441,.001],side:[[.053,.0197,.311]]},
     {tip:[.0048,.0297,.286],butt:[.0789,-.1166,-.464],dir:[-.0965,.1906,.9769],palm:[.0179,-.0391,.004],side:[[.052,.0245,.2845]]}]}};
-const MOVE=['slash','bolt','ward'],files={};
+const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
 

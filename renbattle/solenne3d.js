@@ -3,6 +3,7 @@
 // Files: models/solenne-<stage>.glb (model and all moves).
 import * as THREE from '../three.module.min.js';
 import {GLTFLoader} from '../three-gltf.js';
+import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
@@ -16,7 +17,7 @@ const CLIP={slash:'arrow',bolt:'volley',ward:'rain'};
 const TIP=[[[0.244,-0.04,-0.411],[0.186,-0.101,-0.303],[0.188,-0.054,-0.314],[0.187,-0.007,-0.319],[0.183,0.041,-0.319]],[[0.23,-0.02,-0.421],[0.18,-0.087,-0.312],[0.179,-0.04,-0.322],[0.175,0.008,-0.326],[0.168,0.056,-0.325]],[[0.174,-0.056,-0.444],[0.132,-0.114,-0.326],[0.134,-0.067,-0.338],[0.134,-0.02,-0.344],[0.132,0.028,-0.345]]];
 // her gems and feather tips light up while she casts: [from, full, off again], in seconds of the move, and how strongly
 const CHARGE={slash:[.1,.5,.95,1],bolt:[.2,.5,1.15,1],ward:[.2,.5,2.2,1]};
-const files={};
+const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/solenne-'+stage+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[stage];throw e}))}
 function glowing(mat,power){const m=mat.clone();m.side=THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.chg=power;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float chg;')
