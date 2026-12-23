@@ -361,7 +361,8 @@ class GLTFLoader extends Loader {
 			requestHeader: this.requestHeader,
 			manager: this.manager,
 			ktx2Loader: this.ktx2Loader,
-			meshoptDecoder: this.meshoptDecoder
+			meshoptDecoder: this.meshoptDecoder,
+			keepFiles: this.keepFiles // Orcutt Above: see packPictures in realm-light.js
 
 		} );
 
@@ -3264,7 +3265,7 @@ class GLTFParser {
 		const URL = self.URL || self.webkitURL;
 
 		let sourceURI = sourceDef.uri || '';
-		let isObjectURL = false;
+		let isObjectURL = false, file = null;
 
 		if ( sourceDef.bufferView !== undefined ) {
 
@@ -3274,6 +3275,7 @@ class GLTFParser {
 
 				isObjectURL = true;
 				const blob = new Blob( [ bufferView ], { type: sourceDef.mimeType } );
+				if ( options.keepFiles ) file = blob;
 				sourceURI = URL.createObjectURL( blob );
 				return sourceURI;
 
@@ -3317,6 +3319,8 @@ class GLTFParser {
 				URL.revokeObjectURL( sourceURI );
 
 			}
+
+			if ( file ) texture.source.file = file;
 
 			assignExtrasToUserData( texture, sourceDef );
 
