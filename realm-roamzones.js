@@ -5,11 +5,11 @@
      step()        once a frame: {hit: the student stands where it hurts, say: what to do, or ''}
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {hurts,circles} from './realm-roamrules.js?v=202612230206';
-import {redCircles} from './realm-danger.js?v=202612230206';
-import {makeWave} from './realm-wave.js?v=202612230206';
+import {hurts,circles} from './realm-roamrules.js?v=202612230214';
+import {redCircles,redSquare} from './realm-danger.js?v=202612230214';
+import {makeWave} from './realm-wave.js?v=202612230214';
 const {min,max,abs,sin,cos,PI,random,hypot,round}=Math;
-// All that hurts is shown as red circles (realm-danger.js). The colors of what comes, and the words while the student stands in it
+// All that hurts is shown as red circles, and what crosses the whole clearing as one red square (realm-danger.js). The colors of what comes, and the words while the student stands in it
 const LOOK={fire:{c:'#ff7a1a',say:'Get behind it!'},run:{c:'#ff7a1a',say:'Step aside!'},burn:{c:'#ff5a12',say:'Get off the burning ground!'},claw:{c:'#7fd4ff',say:'Go around to its other side!'},wave:{c:'#58c4ee',say:'Go to the gap in the wave!'},splash:{c:'#7fd4ff',say:'Move out of the circle!'},
   beam:{c:'#ffe27a',say:'Walk ahead of the light!'},ink:{c:'#5a3fd0',say:'Get out of the ink!'},jet:{c:'#5a3fd0',say:'Step aside!'},dark:{c:'#2a1c6e',say:'Stay in the light!'},ice:{c:'#a9e4ff',say:'Go to a warm spot!'},slide:{c:'#a9e4ff',say:'Step aside!'},page:{c:'#ffe9b8',say:'Go to the gap between the books!'},land:{c:'#ffb02e',say:'Move away from the mark!'},feather:{c:'#ffd23f',say:'Step between the feathers!'},frost:{c:'#a9e4ff',say:'Get off the ice!'}};
 export function makeZones({scene,heightAt,me,add,glow,puff,stones,shake}){
@@ -29,8 +29,8 @@ export function makeZones({scene,heightAt,me,add,glow,puff,stones,shake}){
   const at=(h,on,off)=>[h.x+sin(h.a)*on+cos(h.a)*off,h.z+cos(h.a)*on-sin(h.a)*off];
   function make(h){const g=new THREE.Group(),z={h,g,t0:now(),L:LOOK[h.look]||LOOK.splash},s=shape(h);scene.add(g);
     if(s)z.f=s[2];
-    if(h.s!=='safe'){z.red=redCircles(circles(h),heightAt);g.add(z.red)}
-    if(h.s==='wall'){// the way the gap will take is lit, everything else is full of red circles
+    if(h.s!=='safe'){z.red=h.s==='wall'?redSquare((on,off)=>at(h,on,off),h.r,h.gap,heightAt):redCircles(circles(h),heightAt);g.add(z.red)}
+    if(h.s==='wall'){// the way the gap will take is lit, everything else is one red square
       const G=h.gap,R=h.r;z.lane=sheet(3,20,(u,v)=>at(h,(v*2-1)*R,G[0]+(u*2-1)*G[1]),flat('#8dff9a',.3));g.add(z.lane);
       if(h.look==='page'){// books instead of water
         const L=[];for(const[p,q]of[[-R,G[0]-G[1]],[G[0]+G[1],R]])for(let o=p+.5;o<q;o+=1.15)for(let y=0;y<2;y++)L.push({o:o+y*.3,y:.55+y*1.1,t:random()*6.3,r:random()-.5});z.L2=L;z.books=new THREE.InstancedMesh(new THREE.BoxGeometry(.95,1.15,.36),new THREE.MeshLambertMaterial({color:'#fff'}),L.length);z.books.frustumCulled=false;const c=new THREE.Color();L.forEach((b,i)=>z.books.setColorAt(i,c.set(['#6b2a1c','#1f4a5c','#4a3a7a','#2f5a34','#7a5a1e'][random()*5|0])));z.books.visible=false;z.pages=new THREE.InstancedMesh(new THREE.BoxGeometry(.88,1.05,.3),new THREE.MeshLambertMaterial({color:'#efe3c4'}),L.length);z.pages.frustumCulled=false;z.pages.visible=false;g.add(z.books,z.pages);list.push(z);return}
@@ -48,9 +48,10 @@ export function makeZones({scene,heightAt,me,add,glow,puff,stones,shake}){
     else if((h.look==='feather'||h.look==='jet')&&u<.4){const n=h.look==='jet';for(let i=0;i<3;i++){const q=min(1,u*3+random()*.15),[x,Z]=z.f(random(),q),o=glow(n?'#6a4fe0':'#ffe27a',n?1.6:1.1);o.position.set(x,heightAt(x,Z)+.5+random()*.8+(1-q)**2*(n?1.4:2.4),Z);add(o,.4,k=>{o.material.opacity=.9*(1-k)})}}
     else if((h.look==='run'||h.look==='slide')&&random()<dt*30){const[x,Z]=z.f(random(),min(1,u/h.D));puff(x,heightAt(x,Z)+.3,Z,1.8,'#8a6a5a')}}
   function draw(z,t,dt){const h=z.h,u=t-h.T,S=h.S||0,k=min(1,max(0,(t-S)/(h.T-S))),on=u>=0;z.g.visible=t>=S;if(t<S)return;
-    const end=h.s==='wall'?1:max(0,1-max(0,u-h.D)/.35);z.red.show(k,on?1:0,z.L.c);if(end<1)z.red.cut(()=>end);
+    const end=h.s==='wall'?1:max(0,1-max(0,u-h.D)/.35);if(h.s!=='wall')z.red.show(k,on?1:0,z.L.c);else if(!on)z.red.show(k);if(end<1)z.red.cut(()=>end);
     if(z.f){if(on&&u<h.D)fly(z,t,u,dt)}
-    else if(h.s==='wall'){const R=h.r,x=-R+max(0,u)*h.v;if(on){const C=circles(h);z.red.show(1,0);z.red.cut(i=>min(1,max(0,(C[i][3]-x)/C[i][2]+.6)))}z.lane.material.opacity=.3+.12*sin(t*6);
+    else if(h.s==='wall'){const R=h.r,x=-R+max(0,u)*h.v;if(on)z.red.show(1,x);z.lane.material.opacity=(on?.42:.3)+.12*sin(t*6);z.lane.renderOrder=on?7:4;   // the way through the wave that is rolling lies over the red of the next one
+     
       if(z.books){const vis=z.books.visible=z.pages.visible=on&&u<h.D;if(vis){const k2=min(1,u*3)*min(1,(h.D-u)*3);z.L2.forEach((b,i)=>{const[a,c]=at(h,x+sin(b.t+t*3)*.15,b.o);O.position.set(a,heightAt(a,c)+b.y*k2+.1+sin(b.t+t*6)*.12,c);O.rotation.set(sin(b.t+t*7)*.25,h.a+b.r*.5,sin(b.t+t*4)*.2);O.scale.setScalar(max(.01,k2));O.updateMatrix();z.books.setMatrixAt(i,O.matrix);O.translateX(.07);O.updateMatrix();z.pages.setMatrixAt(i,O.matrix)});z.books.instanceMatrix.needsUpdate=z.pages.instanceMatrix.needsUpdate=true}return}
       const rise=min(1,max(0,u)*1.8)*min(1,max(0,h.D-u)*2);for(const w of z.water){w.g.visible=on&&u<h.D;if(w.g.visible)w.step(x,rise,t)}
       if(on&&u<h.D&&hypot(me.x-h.x,me.z-h.z)<R+8){const d=abs((me.x-h.x)*sin(h.a)+(me.z-h.z)*cos(h.a)-x);if(d<5)shake(.12*(1-d/5))}}

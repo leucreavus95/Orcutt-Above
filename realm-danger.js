@@ -5,6 +5,8 @@
        mesh.show(k, hot, tint)      k: 0 to 1, the red fills up from the middle until it hurts. hot: 0 to 1, it hurts now. tint: a color to mix in then
        mesh.move(list)              the same number of circles somewhere else        mesh.cut(i => 0 to 1)  how much of each one is still there
        mesh.holes(list)             the safe places have moved
+     redSquare(at, R, gap, heightAt)  one red square for a wave that crosses the whole clearing. at(on, off): a place on the ground, on: along its way, off: to the side,
+       both -R to R. gap: [middle, half its width], left out of the red.  mesh.show(k, front): k as above, front: where the wave is now, the red behind it is gone
    Throw it away like any mesh: geometry.dispose(), material.dispose().
    ================================================================ */
 import * as THREE from './three.module.min.js';
@@ -31,3 +33,19 @@ export function redCircles(list,heightAt,{fine=0,holes=[]}={}){
   m.holes=L=>L.forEach((h,i)=>hole[i].set(...h));
   m.show=(k,hot=0,tint)=>{u.k.value=k;u.hot.value=hot;u.t.value=performance.now()/1000;if(tint)u.tint.value.set(tint)};
   m.move(list);m.holes(holes);return m}
+
+export function redSquare(at,R,gap,heightAt){
+  const N=36,pos=[],p=[],I=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const off=(i/N*2-1)*R,on=(j/N*2-1)*R,[x,z]=at(on,off);pos.push(x,heightAt(x,z)+UP,z);p.push(off,on);if(i<N&&j<N){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('p',new THREE.Float32BufferAttribute(p,2));g.setIndex(I);
+  const u={k:{value:0},t:{value:0},front:{value:-R},R:{value:R},gap:{value:new THREE.Vector2(...gap)},red:RED,deep:DEEP,edge:EDGE};
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,
+    vertexShader:`attribute vec2 p;varying vec2 vP;void main(){vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float k,t,front,R;uniform vec2 gap;uniform vec3 red,deep,edge;varying vec2 vP;
+      void main(){float in_=min(min(R-abs(vP.x),R-abs(vP.y)),abs(vP.x-gap.x)-gap.y),w=fwidth(in_)+.001;if(in_<0.||vP.y<front-.6)discard;
+        // the same light line and red band as round a circle; the red fills up from the side the wave comes from
+        float line=1.-smoothstep(.07,.07+w,in_),band=1.-smoothstep(.32,.34+w,in_),to=(k*2.-1.)*R,full=step(vP.y,to),head=(1.-smoothstep(0.,.25,abs(vP.y-to)))*step(k,.99);
+        vec3 c=mix(mix(deep,red,full),red,max(band,head));float a=max(max(mix(.4,.6,full)+.06*sin(t*9.)*k,head*.85),band*.95);c=mix(c,edge,line);a=max(a,line);
+        gl_FragColor=vec4(c,a*smoothstep(front-.6,front+.8,vP.y));
+        #include <colorspace_fragment>
+      }`}));m.frustumCulled=false;m.renderOrder=5;
+  m.show=(k,front=-R-2)=>{u.k.value=k;u.front.value=front;u.t.value=performance.now()/1000};return m}

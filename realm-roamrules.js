@@ -120,8 +120,6 @@ export function circles(h,u=0){
   if(h.s==='spot')L.push([h.x,h.z,h.r]);
   else if(h.s==='line'){const[a,b,c,e]=h.p,n=max(1,Math.ceil(hypot(c-a,e-b)/(h.w*1.7)));for(let i=0;i<=n;i++)L.push([a+(c-a)*i/n,b+(e-b)*i/n,h.w])}
   else if(h.s==='fan'){let q=h.r;while(q>1.6){const r=min(1.5+.09*q,q/2),d=q-r,w=max(0,h.w-Math.asin(min(1,r/d))),n=Math.ceil(2*w*d/(r*1.7));for(let i=0;i<=n;i++){const a=h.a+(n?(i/n*2-1)*w:0);L.push([h.x+sin(a)*d,h.z+cos(a)*d,r])}q-=r*1.6}}
-  else if(h.s==='wall'){const r=2.3,out=h.r-r;for(const[p,q]of[[-h.r,h.gap[0]-h.gap[1]],[h.gap[0]+h.gap[1],h.r]]){const W=q-p;if(W<.6)continue;const c=min(r,W/2),n=Math.ceil((W-2*c)/(c*1.75)),m=Math.ceil(2*out/(c*1.75));
-      for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const on=-out+2*out*j/m,off=n?p+c+(W-2*c)*i/n:p+W/2;L.push([h.x+sin(h.a)*on+cos(h.a)*off,h.z+cos(h.a)*on-sin(h.a)*off,c,on])}}}
   ROWS.set(h,L);return L}
 const ROWS=new WeakMap(),within=(L,x,z)=>L.some(c=>hypot(x-c[0],z-c[1])<c[2]);
 // does a zone hurt somebody who stands at x, z, t seconds after the move was told? soon: is it about to (true from the moment it is shown)
