@@ -141,7 +141,7 @@ function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=type
     E=ok?{t:[t],at:0,since:0,large:Math.min(wide(t),tall(t))}:null;if(i)entries.set(t,E)}
   return E}
 // a picture nobody needs any more, and its smaller ones: off the graphics card and out of memory
-export function letGo(t){const E=entries.get(t);for(const q of E?E.t:[t]){q.dispose();pics.delete(q);if(q.image&&q.image.close)q.image.close()}}
+export function letGo(t){const E=entries.get(t);for(const q of E?E.t:[t]){q.dispose();pics.delete(q);kept.delete(packs.get(q.source));if(q.image&&q.image.close)q.image.close()}}
 /* How finely a shape is painted, in pictures per metre of its own space, where it is painted most coarsely: all but a 50th of its skin is finer. */
 const dabs=new WeakMap();   // parts painted with one single point of the picture: those points. realm-half.js looks whether they keep their color
 const A=new THREE.Vector3(),B2=new THREE.Vector3(),C=new THREE.Vector3();

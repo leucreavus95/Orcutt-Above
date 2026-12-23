@@ -58,6 +58,8 @@ export async function makeFace(THREE,skin,head){
   // The nose carries the freckles too, so they run across it.
   const detail=(im,[x,y,,how],c)=>{if(how==='skin')tinted(im,[x,y],c,255);else if(how==='light')tinted(im,[x,y],new THREE.Color(c).lerp(new THREE.Color('#fbe6d8'),.6),255);else cx.drawImage(im,x,y);if(how==='skin')nx.drawImage(im,x,y)};
   let turn=0;
-  return{sheet,noses,skin:skinMat,async set({eyes,brows,mouth,nose:n,iris,hair,tone:c,marks,beard}){const my=++turn,has=(id,part)=>id&&pics[id]&&pics[id][part]?pic(id,part):null,[e,i,b,m,k,st]=await Promise.all([pic(eyes,'eyes'),has(eyes,'iris'),pic(brows,'brows'),pic(mouth,'mouth'),has(marks,'marks'),has(beard,'beard')]);if(my!==turn)return;
-    nose(n);tone(c);cx.clearRect(0,0,W,H);nx.fillStyle='#fff';nx.fillRect(0,0,W,H);if(k)detail(k,pics[marks].marks,c);dots.needsUpdate=true;if(st)tinted(st,pics[beard].beard,browInk(hair),255);
+  return{sheet,noses,skin:skinMat,async set({eyes,brows,mouth,nose:n,iris,hair,tone:c,marks,beard},pause){const my=++turn,has=(id,part)=>id&&pics[id]&&pics[id][part]?pic(id,part):null,[e,i,b,m,k,st]=await Promise.all([pic(eyes,'eyes'),has(eyes,'iris'),pic(brows,'brows'),pic(mouth,'mouth'),has(marks,'marks'),has(beard,'beard')]);if(my!==turn)return;
+    // pause: see student3d.js. A newer look that arrives meanwhile starts over by itself
+    const wait=async()=>{await pause();return my!==turn};
+    nose(n);if(pause&&await wait())return;tone(c);if(pause&&await wait())return;cx.clearRect(0,0,W,H);nx.fillStyle='#fff';nx.fillRect(0,0,W,H);if(k)detail(k,pics[marks].marks,c);dots.needsUpdate=true;if(st)tinted(st,pics[beard].beard,browInk(hair),255);if(pause&&await wait())return;
     cx.drawImage(e,...pics[eyes].eyes.slice(0,2));if(i)tinted(i,pics[eyes].iris,iris,150);if(LINE.includes(mouth)){const v=Math.round(255*dim),h=`#${v.toString(16).padStart(2,'0').repeat(3)}`;tinted(m,pics[mouth].mouth,h,255)}else cx.drawImage(m,...pics[mouth].mouth.slice(0,2));const[ox,oy]=pics[brows].brows;tinted(b,[ox,oy-lift(e,b,eyes,brows)],browInk(hair),205);tex.needsUpdate=true}}}

@@ -1051,7 +1051,8 @@ const sound=worldSound({me,model:()=>me.g&&me.g.userData.model,place:()=>maze.on
   fires:()=>maze.on?[]:[...camps.camps.filter(c=>c.fireAt).map(c=>camps.at(c,...c.fireAt)),...gather.fires.map(f=>[f.x,f.z])]});
 sound.set(B.sound?B.sound():0);window.__rlSound=v=>sound.set(v);
 // start the camera behind the student, facing into the land
-{let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI}
+{let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI;
+  camera.position.set(me.x+Math.sin(camYaw)*11,heightAt(me.x,me.z)+6.2,me.z+Math.cos(camYaw)*11)}
 // wait for the scenery models (but never long), so trees and houses don't pop in
 propsIn(0,5000,v=>comicStep('world',.4+v*.58)).then(()=>setTimeout(()=>{document.getElementById('load').classList.add('off');const c=comicStep('world',.98);if(c)c.done()},200));
 // until every model asked for since number n is there, ms at most; tell gets how far that is, 0 to 1
@@ -1078,6 +1079,8 @@ window.__rlUpdate=nd=>{
 };
 // classmates, live (realm-friends.js)
 const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.look,place:()=>maze.on?'m:'+maze.Z.on:'w'}):null;
+// for a loading picture: everyone close to the student is dressed, and every picture is there
+window.__rlSettled=()=>propGot===propWait.length&&!unpacking()&&folk.dressed(30);
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 /* ---------- a jump to another place, or back from a battle ----------
    In the first moments the world sends its pictures to the graphics card and fetches what stands near, so it stutters. The loading picture
@@ -1253,7 +1256,8 @@ let mapped=false;   // the map shows what is too far away to see on foot
 function frame(now){
   requestAnimationFrame(frame);
   if(!visible){last=now;return}
-  const dt=Math.min(.05,(now-last)/1000);last=now;if(arriving)hopStep(now);
+  // the time of a picture can lie before `last`, which was noted when the land had been built. Counting backward threw the camera millions of metres away, and it flew in for seconds
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(arriving)hopStep(now);
   if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=true})}mood.plain();if(fitting())fitPictures(scene,camera,renderer,now);map.frame(dt,now,down);pace.rest(now);return}mapped=false;
   fires(now);step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:noTufts});life.step(dt,{house:indoors,weak:noTufts});animals.step(dt,{house:indoors,weak:noTufts});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
