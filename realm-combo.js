@@ -3,16 +3,16 @@
    So one question is worth five moves.
    - The whole team shares the points (B.combo). There are never more than RL_CB.max, and a battle starts with none.
    - A question comes when the points can't pay for the chosen move. Right: the points are full and the move is paid from them.
-     Wrong or too late: the move still happens at its normal strength, but there are no points, so the next move asks again.
+     Wrong or too late: 1 point (Albert, 11:38 PM), which pays for this move at its normal strength, so the next move asks again.
    - A strong skill paid from the points is as strong as one with its own right answer (rlAnswer, rlAnswerFx), and what a boss
      loses to a right answer it loses to that skill too. So more moves for each question don't make a perfect student any weaker or stronger.
    Not used in group fights and live matches (every student answers a question in each round there), in the first practice fight,
    on auto, and when the teacher has turned questions off. */
-const RL_CB={max:5,cost:[1,1,1],miss:1};   // miss: how strong a move is after a wrong or late answer. 1 = its normal strength, without the bonus of a right one (Albert, 11:31 PM: "lets get rid of the half power for wrong questions")
+const RL_CB={max:5,wrong:1,cost:[1,1,1],miss:1};   // miss: how strong a move is after a wrong or late answer. 1 = its normal strength, without the bonus of a right one (Albert, 11:31 PM: "lets get rid of the half power for wrong questions")
 const rlCbCost=i=>RL_CB.cost[i]||1;
 const rlCbAsks=(B,i)=>(B.combo||0)<rlCbCost(i);
 // pays for move i. ok: true right, false wrong, null too late, undefined when no question was needed. Returns how strong the move is
-function rlCbPay(B,u,i,ok){const good=ok===undefined||ok===true;if(ok!==undefined)B.combo=ok?RL_CB.max:0;if(good)B.combo-=rlCbCost(i);
+function rlCbPay(B,u,i,ok){const good=ok===undefined||ok===true;if(ok!==undefined)B.combo=ok?RL_CB.max:RL_CB.wrong;B.combo=Math.max(0,B.combo-rlCbCost(i));
   if(good)return i>0?rlAnswer(B,u,true):1;B.streak=0;return RL_CB.miss}
 // after the move: a strong skill, and any right answer, moves the turn bar and works against the boss's tricks
 function rlCbFx(B,u,i,ok){return ok===undefined&&i<1||ok===false&&i<1?[]:rlAnswerFx(B,u,ok===undefined?true:ok)}
@@ -26,8 +26,8 @@ const rlCbPips=(n,of)=>`<i class="rl-pips" aria-hidden="true">${Array.from({leng
 const rlCbBar=B=>{const n=B.combo||0;return`<span class="rlb-combo" role="img" aria-label="${n} of ${RL_CB.max} combo points">${rlCbPips(n,RL_CB.max)}<em>${n} of ${RL_CB.max} points</em></span>`};
 // under a skill's name: what it costs, and whether it asks a question first
 const rlCbSt=(B,i)=>`<span class="cost" aria-label="${rlCbCost(i)} point${rlCbCost(i)>1?'s':''}">${rlCbPips(rlCbCost(i),rlCbCost(i))}</span>${rlCbAsks(B,i)?' ⚡ Question':''}`;
-const rlCbNote=i=>`<b class="good">Right:</b> ${RL_CB.max} points for your team, this move uses ${rlCbCost(i)} · <b class="bad">Wrong or late:</b> the move still works, but no points`;
-const rlCbSaid=(B,i,ok,late)=>ok?`Right! ${RL_CB.max} points. ${B.combo} left after this move`:`${late?'Out of time':'Not quite'}. Your move still works, but no points`;
+const rlCbNote=i=>`<b class="good">Right:</b> ${RL_CB.max} points for your team, this move uses ${rlCbCost(i)} · <b class="bad">Wrong or late:</b> ${RL_CB.wrong} point, enough for this move`;
+const rlCbSaid=(B,i,ok,late)=>ok?`Right! ${RL_CB.max} points. ${B.combo} left after this move`:`${late?'Out of time':'Not quite'}. ${RL_CB.wrong} point, enough for this move`;
 if(typeof document!=='undefined'){const st=document.createElement('style');st.textContent=`
 .rl-pips{display:inline-flex;gap:4px;vertical-align:-1px;font-style:normal}.rl-pips>i{width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff59}
 .rl-pips>i.on{background:#ffd60a;box-shadow:0 0 7px #ffd60a99}
