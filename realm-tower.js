@@ -1,12 +1,12 @@
 "use strict";
 /* ================================================================
    THE TOWER OF TRIALS: a climb for whoever has finished the story.
-   Every floor has a rule from a land the student knows, every fifth
-   floor is that land's boss, stronger and with one new move.
+   Every floor has a rule from a land the student knows, every tenth
+   floor is a land's boss, stronger and with one new move.
 
    One climb: p.st.tw = {at, base, best}. at: the floor that comes next.
    base: where a lost fight puts the student, the floor after the last
-   boss they beat in this climb. best: the highest floor ever beaten here
+   fifth floor they beat in this climb. best: the highest floor ever beaten here
    (p.tower, which the class list and quest q16 read, never goes down).
    Leaving after a won floor keeps the place.
 
@@ -26,14 +26,14 @@
 const TW_TOP=50,TW_HOME='a6';
 const twLv=f=>f<=10?41+Math.round(f*.4):45+Math.round((f-10)*.375);
 // strength on top of the level, tuned with sim.js: floors 1 to 10 for a team that has just finished the story, then for one that grows to level 60 with +10 gear on floor 50
-const TW_HARD=[0,1.99,1.73,2.15,2.2,.9,1.91,1.96,1.96,1.77,.96,
-  2.02,2.08,2.55,3.26,1.12,2.66,2.62,2.3,3.76,1.19,2.11,3.16,2.99,2.82,1.17,1.94,3.21,2.94,2.7,1.39,3.4,2.82,2.27,2.94,2,3.21,3.45,3.71,3.07,1.91,2.9,2.74,3.93,3.45,1.09,2.48,2.24,2.41,2.74,1.39];
+const TW_HARD=[0,1.99,1.73,2.15,2.2,2.11,1.91,1.96,1.96,1.77,.96,
+  2.02,2.08,2.55,3.26,2.27,2.66,2.62,2.3,3.76,1.19,2.11,3.16,2.99,2.82,2.74,1.94,3.21,2.94,2.7,1.39,3.4,2.82,2.27,2.94,3.76,3.21,3.45,3.71,3.07,1.35,2.9,2.74,3.93,3.45,3.05,2.48,2.24,2.41,2.74,1.39];
 const TW_FLOOR=[null,
  {land:'g',r:'roots',w:[['slime','wolf'],['wolf','treant']]},
  {land:'d',r:'dark',w:[['inkling','wolf','inkling'],['specter','inkling','owl']]},
  {land:'t',r:'tide',w:[['crab','slime','crab'],['wisp','crab','specter']]},
  {land:'s',r:'cold',w:[['wolf','wisp','wolf'],['owl','golem','wolf']]},
- {land:'g',b:'g8',r:'regrow'},
+ {land:'g',r:'armor',w:[['slime','treant','slime'],['wolf','golem','owl']]},
  {land:'e',r:'heat',w:[['imp','slime','imp'],['imp','drake','imp']]},
  {land:'l',r:'law',w:[['owl','wisp','owl'],['specter','golem','wisp']]},
  {land:'a',r:'erase',w:[['papergolem','wisp','specter'],['inkling','papergolem','drake']]},
@@ -43,7 +43,7 @@ const TW_FLOOR=[null,
  {land:'d',r:'spores',w:[['inkling','specter','inkling'],['imp','specter','wolf']]},
  {land:'l',r:'song',w:[['wisp','golem','wisp'],['owl','drake','specter']]},
  {land:'s',r:'armor',w:[['golem','wolf','golem'],['drake','golem','wisp']]},
- {land:'t',b:'t8',r:'undertow'},
+ {land:'t',r:'rage',w:[['crab','drake','crab'],['wisp','specter','slime']]},
  {land:'s',r:'cold',w:[['wisp','drake','wisp'],['wolf','golem','owl']]},
  {land:'a',r:'law',w:[['papergolem','inkling','papergolem'],['wisp','papergolem','specter']]},
  {land:'t',r:'tide',w:[['drake','crab','drake'],['crab','specter','wisp']]},
@@ -53,7 +53,7 @@ const TW_FLOOR=[null,
  {land:'a',r:'erase',w:[['inkling','golem','inkling'],['specter','papergolem','wisp']]},
  {land:'g',r:'roots',w:[['golem','owl'],['treant','wolf']]},
  {land:'t',r:'wheel',w:[['crab','wisp','crab'],['drake','specter','crab']]},
- {land:'d',b:'d8',r:'hide'},
+ {land:'l',r:'song',w:[['owl','specter','owl'],['golem','wisp','drake']]},
  {land:'d',r:'dark+rage',w:[['wolf','inkling','wolf'],['imp','owl','specter']]},
  {land:'t',r:'tide+armor',w:[['crab','slime','crab'],['wisp','drake','crab']]},
  {land:'s',r:'cold+song',w:[['wolf','drake','wolf'],['golem','owl','wisp']]},
@@ -63,17 +63,17 @@ const TW_FLOOR=[null,
  {land:'a',r:'erase+rage',w:[['wisp','inkling','drake'],['papergolem','golem','specter']]},
  {land:'d',r:'dark+tide',w:[['specter','wolf','specter'],['inkling','imp','owl']]},
  {land:'s',r:'cold+heat',w:[['drake','golem','drake'],['wisp','wolf','owl']]},
- {land:'g',b:'g8',r:'regrow+cold'},
+ {land:'g',r:'roots+spores',w:[['wolf','treant'],['owl','golem']]},
  {land:'l',r:'law+armor',w:[['golem','owl','golem'],['specter','drake','wisp']]},
  {land:'a',r:'erase+song',w:[['specter','papergolem','specter'],['drake','inkling','wisp']]},
  {land:'t',r:'tide+wheel',w:[['wisp','drake','wisp'],['crab','slime','specter']]},
  {land:'d',r:'spores+cold',w:[['imp','inkling','imp'],['owl','specter','wolf']]},
- {land:'e',b:'e8',r:'ash+heat'},
+ {land:'t',b:'t8',r:'undertow+rage'},
  {land:'e',r:'heat+roots',w:[['drake','golem'],['imp','wolf']]},
  {land:'d',r:'dark+law',w:[['inkling','owl','inkling'],['wolf','specter','imp']]},
  {land:'g',r:'rage+wheel',w:[['wolf','golem','wolf'],['owl','treant','slime']]},
  {land:'s',r:'cold+tide',w:[['wisp','owl','wisp'],['drake','golem','wolf']]},
- {land:'t',b:'t8',r:'undertow+rage'},
+ {land:'t',r:'tide+song',w:[['specter','crab','specter'],['drake','slime','wisp']]},
  {land:'a',r:'erase+heat',w:[['drake','papergolem','drake'],['golem','inkling','specter']]},
  {land:'d',r:'dark+spores',w:[['specter','imp','specter'],['owl','inkling','wolf']]},
  {land:'l',r:'armor+rage',w:[['owl','golem','owl'],['drake','wisp','specter']]},
@@ -147,6 +147,7 @@ const twHas=(B,k)=>B.tw&&B.tw.find(R=>R.k===k);
 
 /* The bosses' new moves. sk: the move, i: its place after the ones he has in his own land, hp: he starts at this share of his health,
    once: only one time, else on every fourth chance. if: more to wait for. do: what it does besides its damage */
+// Thornback's and the Wraith's moves wait for the weekly changes: no floor uses them now
 const TW_BOSS={
  regrow:{i:3,hp:.5,once:1,sk:rlSk('Regrowth',{tg:'self',fx:[]}),if:(B,u)=>B.side[u.side].some(x=>x.inert&&!x.alive),
   do(B,u,ev){for(const x of B.side[u.side])if(x.inert&&!x.alive){x.alive=true;x.hp=Math.round(x.maxHp*.6);x.fx=[];ev.push({k:'tw',r:'root',u:x.uid})}}},
@@ -195,13 +196,14 @@ function twWaves(p,f){const F=TW_FLOOR[f],lv=twLv(f),el=RL_REG[F.land].pool;let 
 
 /* ---------- the climb ---------- */
 const rlTwOpen=p=>!!p.clr.a8||p.tower>0;   // whoever climbed the old tower may stay
+const twSaves=f=>f%5===0;   // beating every fifth floor saves the place
 const rlTw=p=>{const st=rlSt(p);return st.tw||(st.tw={at:1,base:1,best:0})};
 // rlLaunch asks for the next floor
 function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=TW_FLOOR[f];T.at=f;
   return{waves:twWaves(p,f),ctx:{node:TW_HOME,kind:'tower',floor:f,lv:twLv(f),reg:F.land,el:RL_REG[F.land].el,tw:F.r,title:`Tower · Floor ${f}`}}}
 const TW_PRIZE={10:['ti-tower10','extra-cape-tower'],25:['ti-tower25','extra-wings-tower'],50:['ti-tower50','extra-dragonwings-tower']};
 // what a floor pays, once (Albert, Dec 22: a lot less gold; 10 gems and 2 tomes a floor, 20 and 5 at bosses, and no gear from bosses)
-const twGold=f=>f%5?1000:2000,twGems=f=>f%5?10:20,twTomes=f=>f%5?2:5;
+const twGold=f=>f%10?1000:2000,twGems=f=>f%10?10:20,twTomes=f=>f%10?2:5;
 const twMats=f=>['wood','ore','plant'].map(t=>rlRegMat(TW_FLOOR[f].land,t));
 const _rlFinishTw=rlFinish;
 rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx,won,team);
@@ -218,7 +220,7 @@ rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx
     for(const m of twMats(f)){p.store[m]=(p.store[m]||0)+3;add('mat',m,3)}
     if(F.b){const m='core_'+F.land;rlGather(p,m,2);add('mat',m,2)}
     const s=S(ui.sId);if(s&&TW_PRIZE[f]){res.prize=TW_PRIZE[f].filter(id=>ITEM[id]&&!s.owned.includes(id));if(res.prize.length){s.owned.push(...res.prize);save()}}}
-  T.at=f+1;if(F.b)T.base=f+1;p.tower=Math.max(p.tower,f);rlQ(p,'tower',{n:T.best});res.first=first;return res};
+  T.at=f+1;if(twSaves(f))T.base=f+1;p.tower=Math.max(p.tower,f);rlQ(p,'tower',{n:T.best});res.first=first;return res};
 const _rlStoryEndTw=rlStoryEnd;
 rlStoryEnd=function(s,p,b,won,left){if(b.ctx.kind==='tower'&&!won&&!b.ctx.fell){b.ctx.fell=1;const T=rlTw(p);b.ctx.loseNote=T.at===T.base?`You are still on floor ${T.base}.`:`You are back on floor ${T.base}.`;T.at=T.base}
   _rlStoryEndTw(s,p,b,won,left);if(left)rlSave(s.id)};
@@ -237,7 +239,7 @@ rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))
   const F=TW_FLOOR[f],foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5);
   return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twSteps(T)}${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
    ${f>T.best?`<h4>Rewards</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',twGems(f))}${rlLine(RL_ICON.tomes,'Tomes',twTomes(f))}${rlLine(RL_ICON.gold,'Gold',twGold(f))}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
-   <p class="muted">${F.b?'Beat a boss to save your place.':T.base===f?'':`If you lose, you go back to floor ${T.base}.`}</p><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`)};
+   <p class="muted">${twSaves(f)?'Beat this floor to save your place.':T.base===f?'':`If you lose, you go back to floor ${T.base}.`}</p><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`)};
 
 /* ---------- in the battle ---------- */
 const _rlBattleShellTw=rlBattleShell;
