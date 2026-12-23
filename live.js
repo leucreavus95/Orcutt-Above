@@ -411,7 +411,7 @@ function duelPeer(sid){
 const duelMeets=(s,sid)=>{const o=duelPeer(sid);return!!(o&&s&&(o.classId===s.classId||duelRoom(s.classId)===(o.linked?DUEL.room:duelRoom(o.classId))))};
 function duelStop(){
   DUEL.offs.forEach(f=>{try{f()}catch(e){}});DUEL.offs=[];
-  if(DUEL.out){try{DUEL.out.mode==='2v2'?duelCancel2():duelCancel()}catch(e){}}if(DUEL.pend){try{duelLeavePend()}catch(e){}}
+  if(DUEL.out){try{DUEL.out.mode?duelCancel2():duelCancel()}catch(e){}}if(DUEL.pend){try{duelLeavePend()}catch(e){}}
   if(DUEL.me){try{DUEL.me.keep().catch(()=>{});DUEL.me.remove().catch(()=>{})}catch(e){}}
   Object.assign(DUEL,{on:false,me:null,online:{},incoming:{},out:null,pend:null,busy:false,teacher:false});
 }
@@ -452,17 +452,30 @@ async function duelChallenge2(mate,opps,game){
   const offs=Object.keys(o.slots).map(k=>{const r=db.ref('matches/'+mid+'/'+k+'/st'),fn=s=>{if(DUEL.out!==o)return;o.slots[k].st=s.val()||'gone';duelPing('out')};r.on('value',fn);return()=>r.off('value',fn)});
   o.off=()=>offs.forEach(f=>f());
 }
+/* Class Pet Heist: the host (slot a) invites one to three classmates (b, c, d), the
+   same way as a 2v2. The computer plays the classrooms nobody was invited to. */
+async function duelInviteAll(list,game){
+  if(!duelReady()||DUEL.out)return;
+  const db=LIVE.rt,mid=db.ref('matches').push().key,slots={},roster={a:DUEL.sid},doc={};
+  list.slice(0,3).forEach((x,i)=>{const k='bcd'[i];slots[k]={uid:x.uid,sid:x.sid,st:'wait'};roster[k]=x.sid;doc[k]={uid:x.uid,sid:x.sid,st:'wait'}});
+  const free=!!(DUEL.teacher||list.some(x=>DUEL.online[x.uid]&&DUEL.online[x.uid].teacher));
+  await db.ref('matches/'+mid).set({cid:DUEL.cid,mode:'heist',game,free,a:{uid:DUEL.uid,sid:DUEL.sid},...doc,st:'wait',t:dSV()});
+  await Promise.all(Object.entries(slots).map(([k,x])=>db.ref('invites/'+DUEL.room+'/'+x.uid+'/'+DUEL.uid).set({sid:DUEL.sid,mid,game,mode:'heist',slot:k,roster,free,t:dSV()})));
+  const o=DUEL.out={mid,mode:'heist',game,free,slots,st:'wait',at:Date.now()};
+  const offs=Object.keys(slots).map(k=>{const r=db.ref('matches/'+mid+'/'+k+'/st'),fn=s=>{if(DUEL.out!==o)return;o.slots[k].st=s.val()||'gone';duelPing('out')};r.on('value',fn);return()=>r.off('value',fn)});
+  o.off=()=>offs.forEach(f=>f());
+}
 // The host starts the 2v2: everyone who hasn't said yes is played by the computer.
 async function duelStart2(){
-  const o=DUEL.out;if(!o||o.mode!=='2v2')return null;
+  const o=DUEL.out;if(!o||!o.mode)return null;
   if(o.off)o.off();DUEL.out=null;
-  const db=LIVE.rt,ai={};
+  const db=LIVE.rt,ai={};for(const k of'bcd')if(!o.slots[k])ai[k]=true;
   for(const k in o.slots){if(o.slots[k].st!=='go'){ai[k]=true;db.ref('invites/'+DUEL.room+'/'+o.slots[k].uid+'/'+DUEL.uid).remove().catch(()=>{})}}
   await db.ref('matches/'+o.mid).update({ai,st:'go'}).catch(()=>{});
   return{mid:o.mid,ai,slots:o.slots,free:o.free,game:o.game};
 }
 async function duelCancel2(){
-  const o=DUEL.out;if(!o||o.mode!=='2v2')return;
+  const o=DUEL.out;if(!o||!o.mode)return;
   if(o.off)o.off();DUEL.out=null;const db=LIVE.rt;
   await Promise.all(Object.values(o.slots).map(x=>db.ref('invites/'+DUEL.room+'/'+x.uid+'/'+DUEL.uid).remove().catch(()=>{})));
   await db.ref('matches/'+o.mid).remove().catch(()=>{});
@@ -555,9 +568,9 @@ function duelChannel(mid,slot){
       const humans=o.roster.filter(r=>!r.ai&&r.uid).map(r=>r.uid),t0=Date.now();let asked=false,ok={};
       const oref=m.child('srvok'),ofn=s=>{ok=s.val()||{}};oref.on('value',ofn,()=>{});ch.offs.push(()=>oref.off('value',ofn));
       iv=setInterval(()=>{
-        if(ch.srvStarted){lref.set('srv').catch(()=>{});done('srv');return}
+        if(ch.srvStarted&&(!o.game||ch.srvGame===o.game)){lref.set('srv').catch(()=>{});done('srv');return}
         if(ch.srvFailed||Date.now()-t0>6000){if(asked)ch.fastSend({k:'stop'});lref.set('host').catch(()=>{});done('host');return}
-        if(!asked&&humans.every(u=>ch.fastPeers.includes(u)&&ok[u])){asked=true;ch.fastSend({k:'start',mode:o.mode,roster:o.roster})}
+        if(!asked&&humans.every(u=>ch.fastPeers.includes(u)&&ok[u])){asked=true;ch.fastSend({k:'start',mode:o.mode,roster:o.roster,...(o.game?{game:o.game}:{})})}
       },100);
     }else{
       fn=s=>{const v=s.val();if(v==='srv'||v==='host')done(v)};lref.on('value',fn,()=>{});
@@ -590,7 +603,7 @@ function rumbleLane(ch,m,mid,slot){
       ping=setInterval(()=>{try{if(sock.readyState===1){ch.srvSent=performance.now();sock.send('ping')}}catch(e){}},2000)};
     sock.onmessage=e=>{if(e.data==='pong'){if(ch.srvSent){const r=performance.now()-ch.srvSent;ch.srvRtt=ch.srvRtt?ch.srvRtt+(r-ch.srvRtt)*.3:r;ch.srvSent=0}return}let x;try{x=JSON.parse(e.data)}catch(_){return}const t=ch.tnow();
       if(x.k==='peers'){ch.fastPeers=Array.isArray(x.u)?x.u:[];return}
-      if(x.k==='started'){ch.srvStarted=x.v||true;return}
+      if(x.k==='started'){ch.srvStarted=x.v||true;ch.srvGame=x.game;return}
       if(x.k==='nostart'){ch.srvFailed=true;return}
       if(x.k==='s'&&typeof x.v==='string'){ch.oppState=x.v;ch.oppStateAt=t}
       else if(x.k==='i'&&typeof x.v==='string'){

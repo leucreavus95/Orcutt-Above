@@ -1,4 +1,5 @@
-/* One Recess Rumble match running on the server.
+/* One Recess Rumble match running on the server (or one of Class Pet Heist,
+   which plays by heist-rules.js and answers to the same calls).
 
    The players' screens connect to the match's Durable Object. When the player
    who sent the challenge says "start", the game (the same code as the game
@@ -7,6 +8,7 @@
    second. Nobody's own computer has to run the match, so nobody is a round
    trip behind anybody else. */
 import { createGame, GAME_VERSION } from './game.gen.js';
+import { runMatch } from '../../heist-rules.js';   // Class Pet Heist: the same rules as on the page
 
 const STEP_MS = 1000 / 60;
 const GONE_MS = 6000;        // a player away this long has left: the computer plays for them
@@ -26,7 +28,7 @@ export class Room {
     if (this.game) { this.out.send(uid, this.startedMsg()); if (this.slotOf[uid]) this.game.back(this.slotOf[uid]); }
   }
   leave(uid) { this.connected.delete(uid); if (this.game) this.away[uid] = Date.now(); }
-  startedMsg() { return JSON.stringify({ k: 'started', v: GAME_VERSION, mode: this.mode }); }
+  startedMsg() { return JSON.stringify({ k: 'started', v: GAME_VERSION, mode: this.mode, game: this.kind }); }
   // a message from a player: true if it was for the game (so it is not passed on)
   message(uid, x) {
     if (x.k === 'start') { this.start(x); return true; }
@@ -44,7 +46,7 @@ export class Room {
     if (this.game) { this.out.all(this.startedMsg()); return; }
     const roster = Array.isArray(x.roster) ? x.roster.slice(0, 4) : null;
     if (!roster || !roster.length) return;
-    const two = x.mode === '2v2';
+    const two = x.mode === '2v2', heist = x.game === 'heist3d';
     const clean = roster.map(r => ({ slot: String(r.slot || '').slice(0, 2), team: r.team === 'blue' ? 'blue' : 'red', uid: r.ai ? null : String(r.uid || '').slice(0, 64), ai: !!r.ai }));
     this.slotOf = {};
     clean.forEach(r => { if (r.uid) this.slotOf[r.uid] = r.slot; });
@@ -54,8 +56,9 @@ export class Room {
     const red = clean.find(r => r.slot === 'a') || {}, blue = clean.find(r => r.slot === 'b') || {};
     const bridge = two ? { server: true, slot: 'srv', mode: '2v2', players: clean, ch: this.ch }
       : { server: true, slot: 'srv', role: 'a', red: { uid: red.uid }, blue: { uid: blue.uid }, ch: this.ch };
-    try { this.game = createGame(bridge, this.clock); } catch (e) { this.game = null; this.out.all(JSON.stringify({ k: 'nostart', why: String(e && e.message || e).slice(0, 200) })); return; }
-    this.mode = two ? '2v2' : '1v1';
+    try { this.game = heist ? runMatch(this.ch, clean) : createGame(bridge, this.clock); } catch (e) { this.game = null; this.out.all(JSON.stringify({ k: 'nostart', why: String(e && e.message || e).slice(0, 200) })); return; }
+    this.kind = heist ? 'heist3d' : 'soccer3d';
+    this.mode = heist ? 'heist' : two ? '2v2' : '1v1';
     this.overAt = 0; this.idleAt = 0;
     this.stopTimer = this.out.timer(() => this.tick(), STEP_MS);
     this.out.all(this.startedMsg());
