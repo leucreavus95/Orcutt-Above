@@ -1,7 +1,7 @@
 /* The rules of Lights Out: the rooms, how the two students move, and what plates, switches, lifts, gates, crates and fans do. Nothing here draws.
    One tile is 1. x goes right, y goes up, and y 0 is the bottom of the room. A student's place is the middle of the feet.
    Student 0 carries the lantern and can wade through living shadows. Student 1 wears rain boots and can wade through water. Slime stops both. */
-export const W=26,H=15,ME={w:.62,h:1.2,run:5.4,push:2.5,jump:10.75,g:26,fall:14},CRATE=.96,HEARTS=3,PTS={room:100,bulb:10,clean:50,out:500};
+export const W=26,H=15,ME={w:.62,h:1.4,run:5.4,push:2.5,jump:10.75,g:26,fall:14},CRATE=.96,HEARTS=3,PTS={room:100,bulb:10,clean:50,out:500};
 
 /* ---------- the rooms ----------
    #  floor and wall      d shadows  w water  s slime (in the place of a floor tile)
@@ -9,7 +9,7 @@ export const W=26,H=15,ME={w:.62,h:1.2,run:5.4,push:2.5,jump:10.75,g:26,fall:14}
    o  a bulb for the lantern   e one for the boots   C a crate   1-4 plates (work while something stands on them)   p q switches (stay on)
    things: gate {x,y,h}: slides up when on. bridge {x,w,y}: comes up out of a pool. lift {x,w,a,b}: its top goes from a to b. fan {x,w,y,h}: blows upward.
    on: which plates or switches work it (any one of them). A thing without "on" always runs. y is counted from the bottom. */
-const gate=(x,y,h,on)=>({k:'gate',x:x+.3,w:.4,y,h,dx:0,dy:h-.15,on}),bridge=(x,w,y,on)=>({k:'bridge',x:x+.02,w:w-.04,y:y-.42,h:.3,dx:0,dy:.34,on}),lift=(x,w,a,b,on)=>({k:'lift',x:x+.04,w:w-.08,y:a-.3,h:.3,dx:0,dy:b-a,on}),fan=(x,w,y,h,on)=>({x,w,y,h,on});
+const gate=(x,y,h,on)=>({k:'gate',x:x+.3,w:.4,y,h,dx:0,dy:h-.15,on}),bridge=(x,w,y,on)=>({k:'bridge',x:x+.02,w:w-.04,y:y-.5,h:.3,dx:0,dy:.42,on}),lift=(x,w,a,b,on)=>({k:'lift',x:x+.04,w:w-.08,y:a-.3,h:.3,dx:0,dy:b-a,on}),fan=(x,w,y,h,on)=>({x,w,y,h,on});
 export const ROOMS=[
 {id:'lobby',n:'The Lobby',tier:0,look:'hall',time:0,map:`
 ##########################
@@ -26,7 +26,7 @@ export const ROOMS=[
 #........................#
 #.........oo.............#
 #.G...................2X.#
-########dddddd############`,move:[gate(18,1,4,'1'),gate(20,7,4,'2')]},
+########dddddd############`,move:[gate(18,1,5,'1'),gate(20,7,4,'2')]},
 
 {id:'lockers',n:'Locker Hall',tip:'Shadows, water and one switch',tier:1,look:'hall',time:100,map:`
 ##########################
@@ -118,16 +118,16 @@ export const ROOMS=[
 #...........##...........#
 #...........##...........#
 #...........##...........#
-#.........o....e.........#
-#.......3..X..Y..........#
-####...##dd##ww####...####
+#........o......e........#
+#......3..X....Y.........#
+####...#dd######ww#...####
 #...........##...........#
 #...........##...........#
 #.......1...##...2.......#
 ####...############...####
 #...........##...........#
 #...........##...........#
-#.G...o.....##.....e4..B.#
+#.G...o.....##..e4.....B.#
 ##########################`,fans:[fan(4,3,1,5,'4'),fan(4,3,5.5,5,'2'),fan(19,3,1,5,'1'),fan(19,3,5.5,5,'3')]},
 
 {id:'cafeteria',n:'The Cafeteria',tip:'Some crates only one of you can move',tier:2,look:'gym',time:150,map:`
@@ -159,10 +159,10 @@ export const ROOMS=[
 #####wwwww######ss########
 #........................#
 #........................#
-#......................o.#
-#......o.........o.......#
+#........................#
+#......o.........oo......#
 #.G..1........3........X.#
-#######dd########ss#######`,move:[gate(10,7,4,'1'),gate(11,1,4,'2'),gate(17,7,4,'3'),gate(21,1,4,'4')]},
+#######dd########ss#######`,move:[gate(10,7,4,'1'),gate(11,1,5,'2'),gate(17,7,4,'3'),gate(21,1,5,'4')]},
 
 {id:'theater',n:'The Theater',tip:'This lift comes down for a plate. Step off to send it up',tier:3,look:'theater',time:170,map:`
 ##########################
@@ -181,7 +181,7 @@ export const ROOMS=[
 #.G.B......o...1....e....#
 ########ss################`,move:[lift(21,3,5,1,'12'),bridge(13,6,5,'p'),bridge(6,4,5,'q'),gate(14,9,5,'34')]},
 
-{id:'storage',n:'Storage Room',tip:'Crates can ride the lift',tier:3,look:'boiler',time:190,map:`
+{id:'storage',n:'Storage Room',tip:'Crates can ride the lift',tier:3,look:'boiler',time:210,map:`
 ##########################
 #........................#
 #........................#
@@ -215,26 +215,27 @@ const HW=ME.w/2,CW=CRATE/2;
 export function newRoom(def,flip){const R=readRoom(def,flip);
   const s={me:[0,1].map(i=>({x:R.start[i].x,y:R.start[i].y,vx:0,vy:0,gr:1,co:0,buf:0,held:0,out:0,sx:R.start[i].x,sy:R.start[i].y,safe:0,at:0,push:0,face:R.start[i].x<W/2?1:-1,wet:0,air:0})),cr:R.crates.map(c=>({x:c.x,y:c.y,vy:0})),mv:R.movers.map(()=>0),pl:R.plates.map(()=>0),sw:R.switches.map(()=>0),got:R.bulbs.map(()=>0)};
   const ev=[],solidAt=(x,y)=>x<0||x>=W||y<0?1:y>=H?1:R.solid[y*W+x];
-  const mx=i=>R.movers[i].x+R.movers[i].dx*s.mv[i],my=i=>R.movers[i].y+R.movers[i].dy*s.mv[i];
+  // a gate rolls up into its top edge, so it never sticks out into the floor above
+  const mx=i=>R.movers[i].x+R.movers[i].dx*s.mv[i],my=i=>R.movers[i].y+R.movers[i].dy*s.mv[i],mh=i=>R.movers[i].h-(R.movers[i].k==='gate'?R.movers[i].dy*s.mv[i]:0);
   // is the box from x0 to x1 and y0 to y1 free? Returns the top of what is in the way, or -1. skip: a crate that doesn't count
   function hit(x0,x1,y0,y1,skip){let top=-1;const e=1e-4,a=Math.floor(x0+e),b=Math.floor(x1-e),c=Math.floor(y0+e),d=Math.floor(y1-e);
     for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)if(solidAt(x,y))top=Math.max(top,y+1);
-    for(let i=0;i<R.movers.length;i++){const m=R.movers[i],X=mx(i),Y=my(i);if(x0<X+m.w-e&&x1>X+e&&y0<Y+m.h-e&&y1>Y+e)top=Math.max(top,Y+m.h)}
+    for(let i=0;i<R.movers.length;i++){const m=R.movers[i],X=mx(i),Y=my(i),T=Y+mh(i);if(x0<X+m.w-e&&x1>X+e&&y0<T-e&&y1>Y+e)top=Math.max(top,T)}
     for(let i=0;i<s.cr.length;i++){if(i===skip)continue;const k=s.cr[i];if(x0<k.x+CW-e&&x1>k.x-CW+e&&y0<k.y+CRATE-e&&y1>k.y+e)top=Math.max(top,k.y+CRATE)}
     return top}
   const onIds=()=>{let o='';for(let i=0;i<s.pl.length;i++)if(s.pl[i])o+=R.plates[i].id;for(let i=0;i<s.sw.length;i++)if(s.sw[i])o+=R.switches[i].id;return o},works=(t,o)=>{if(!t.on)return true;for(const c of t.on)if(o.includes(c))return true;return false};
   const crateFree=(i,x,y)=>hit(x-CW,x+CW,y,y+CRATE,i)<0&&!s.me.some(p=>!p.out&&p.x-HW<x+CW-1e-3&&p.x+HW>x-CW+1e-3&&p.y<y+CRATE-1e-3&&p.y+ME.h>y+1e-3);
   function crateMove(i,dx){const k=s.cr[i];if(!crateFree(i,k.x+dx,k.y))return false;k.x+=dx;return true}
   const rides=(p,w,X,Y,m)=>p.x-w<X+m.w-.02&&p.x+w>X+.02&&Math.abs(p.y-(Y+m.h))<.03;
-  function movers(dt,o){for(let i=0;i<R.movers.length;i++){const m=R.movers[i],to=works(m,o)?1:0,was=s.mv[i];if(was===to)continue;const len=Math.abs(m.dx)+Math.abs(m.dy),v=(m.k==='lift'?2.6:m.k==='gate'?6:1.1)*dt/len,X=mx(i),Y=my(i),up=s.me.filter(p=>!p.out&&p.vy<=.01&&rides(p,HW,X,Y,m)),cr=s.cr.filter(k=>rides(k,CW,X,Y,m));
+  function movers(dt,o){for(let i=0;i<R.movers.length;i++){const m=R.movers[i],to=works(m,o)?1:0,was=s.mv[i];if(was===to)continue;const len=Math.abs(m.dx)+Math.abs(m.dy),v=(m.k==='lift'?2.6:m.k==='gate'?6:1.1)*dt/len,X=mx(i),Y=my(i),g=m.k==='gate',up=g?[]:s.me.filter(p=>!p.out&&p.vy<=.01&&rides(p,HW,X,Y,m)),cr=g?[]:s.cr.filter(k=>rides(k,CW,X,Y,m));
       s.mv[i]=to>was?Math.min(to,was+v):Math.max(to,was-v);const ddx=mx(i)-X,ddy=my(i)-Y,undo=[];
       for(const k of cr){undo.push([k,k.x,k.y]);k.x+=ddx;k.y+=ddy;for(const p of s.me)if(!p.out&&!up.includes(p)&&Math.abs(p.x-k.x)<HW+CW-.02&&Math.abs(p.y-(k.y-ddy)-CRATE)<.03)up.push(p)}for(const p of up){undo.push([p,p.x,p.y]);p.x+=ddx;p.y+=ddy}
       // nobody is ever squeezed: if there is something in the way, it waits
-      const X2=mx(i),Y2=my(i),bad=s.me.some(p=>!p.out&&(p.x-HW<X2+m.w-.02&&p.x+HW>X2+.02&&p.y<Y2+m.h-.02&&p.y+ME.h>Y2+.02||up.includes(p)&&hit(p.x-HW+.02,p.x+HW-.02,p.y+.05,p.y+ME.h)>=0))||s.cr.some((k,j)=>k.x-CW<X2+m.w-.02&&k.x+CW>X2+.02&&k.y<Y2+m.h-.02&&k.y+CRATE>Y2+.02||cr.includes(k)&&hit(k.x-CW+.02,k.x+CW-.02,k.y+.05,k.y+CRATE,j)>=0);
+      const X2=mx(i),Y2=my(i),T2=Y2+mh(i),bad=s.me.some(p=>!p.out&&(p.x-HW<X2+m.w-.02&&p.x+HW>X2+.02&&p.y<T2-.02&&p.y+ME.h>Y2+.02||up.includes(p)&&hit(p.x-HW+.02,p.x+HW-.02,p.y+.05,p.y+ME.h)>=0))||s.cr.some((k,j)=>k.x-CW<X2+m.w-.02&&k.x+CW>X2+.02&&k.y<T2-.02&&k.y+CRATE>Y2+.02||cr.includes(k)&&hit(k.x-CW+.02,k.x+CW-.02,k.y+.05,k.y+CRATE,j)>=0);
       if(bad){s.mv[i]=was;for(const[q,x,y]of undo){q.x=x;q.y=y}}
       else if(was===0||was===1)ev.push({k:'move',i,to})}}
   function student(i,inp,dt){const p=s.me[i];
-    if(p.out>0){p.out-=dt;if(p.out<=0){p.out=0;p.x=p.sx;p.y=p.sy;p.vx=p.vy=0;p.gr=1;ev.push({k:'back',i})}return}
+    if(p.out>0){p.out-=dt;if(p.out<=0){p.out=0;p.x=p.sx;for(let q=0;q<3&&hit(p.x-HW,p.x+HW,p.sy+.02,p.sy+ME.h)>=0;q+=.25)for(const e of[-1,1]){const x=p.sx+e*q;if(hit(x-HW,x+HW,p.sy+.02,p.sy+ME.h)<0&&[-.3,.3].every(o=>solidAt(Math.floor(x+o),p.sy-1)&&!R.pool[(p.sy-1)*W+Math.floor(x+o)])){p.x=x;break}}p.y=p.sy;p.vx=p.vy=0;p.gr=1;ev.push({k:'back',i})}return}
     const dir=inp.x||0,a=(p.gr?46:30)*dt;p.vx+=Math.max(-a,Math.min(a,dir*ME.run-p.vx));if(dir)p.face=dir>0?1:-1;
     p.buf=inp.jump&&!p.held?.11:Math.max(0,p.buf-dt);p.held=inp.jump?1:0;p.co=p.gr?.08:Math.max(0,p.co-dt);
     if(p.buf>0&&p.co>0){p.vy=ME.jump;p.buf=p.co=0;p.gr=0;p.hop=1;ev.push({k:'jump',i})}
@@ -254,6 +255,7 @@ export function newRoom(def,flip){const R=readRoom(def,flip);
     p.air=p.gr?0:p.air+dt;
     // what is under the feet
     p.wet=0;const f=Math.round(p.y);let near=0;if(Math.abs(p.y-f)<.05&&p.gr){const y=f-1;for(const q of[-.16,.16]){const c=Math.floor(p.x+q),k=y>=0?R.pool[y*W+c]:0;if(k){if(k===i+1)p.wet=k;else return out(p,i,k)}}for(const q of[-.9,.9]){const c=Math.floor(p.x+q);if(c>0&&c<W&&y>=0&&R.pool[y*W+c]&&R.pool[y*W+c]!==i+1)near=1}
+      for(let m=0;m<R.movers.length;m++)if(R.movers[m].k==='gate'&&Math.abs(p.x-mx(m)-.2)<.8&&p.y<R.movers[m].y+R.movers[m].h&&p.y+2>R.movers[m].y)near=1;   // not under a gate: it may be closed when they come back
       if(!near&&!p.wet&&solidAt(Math.floor(p.x-.3),y)&&solidAt(Math.floor(p.x+.3),y)){p.safe+=dt;if(p.safe>.15){p.sx=p.x;p.sy=f}}else p.safe=0}else p.safe=0;
     for(let b=0;b<R.bulbs.length;b++){const q=R.bulbs[b];if(!s.got[b]&&q.who===i&&Math.abs(q.x-p.x)<.62&&Math.abs(q.y-(p.y+.6))<.95){s.got[b]=1;ev.push({k:'bulb',i,b})}}
     for(let b=0;b<R.switches.length;b++){const q=R.switches[b];if(!s.sw[b]&&Math.abs(q.x-p.x)<.5&&Math.abs(q.y-p.y)<.8){s.sw[b]=1;ev.push({k:'switch',i,b,id:q.id})}}
