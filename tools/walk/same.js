@@ -1,8 +1,8 @@
-// same.js <towns> [seconds]: two students near one village, who came at different times to different places on computers of different speed: are the villagers, workers and travelers in the same spot, facing the same way?
+// same.js <towns> [seconds]: two students near one village, one who has opened everything and one who has just begun, who came at different times to different places on computers of different speed: are the villagers, workers and travelers in the same spot, facing the same way?
 const {start}=require(process.env.H||'/mnt/project-files/walk-check/tools/h.js');(async()=>{const[towns='g0',secs='300']=process.argv.slice(2),D0=1.7665e12+61e3;
-const open=async()=>{const s=await start({width:320,height:220},false,{team:['fox'],pos:'g0'}),{pg}=s;await pg.evaluate(()=>{window.rlLvCan=()=>false;const p=P_(),st=rlSt(p);st.tut='done';st.main=40;for(const q of RL_NODES){p.seen[q.id]=1;p.vis[q.id]=1;p.clr[q.id]=1}for(const k in RL_CAST)st.flags['met_'+k]=1;RLSC.q=[];RLSC.on=null;rlSceneDraw();render();rl3dPush()});await pg.waitForTimeout(2000);
+const open=async all=>{const s=await start({width:320,height:220},false,{team:['fox'],pos:'g0'}),{pg}=s;await pg.evaluate(all=>{window.rlLvCan=()=>false;const p=P_(),st=rlSt(p);st.tut='done';if(all){st.main=40;for(const q of RL_NODES){p.seen[q.id]=1;p.vis[q.id]=1;p.clr[q.id]=1}for(const k in RL_CAST)st.flags['met_'+k]=1}RLSC.q=[];RLSC.on=null;rlSceneDraw();render();rl3dPush()},all);await pg.waitForTimeout(2000);
  s.f=pg.frames().find(f=>/realm3d/.test(f.url()));await s.f.evaluate(()=>{__noDraw=true;__rlHold(false);window.__D=0;Date.now=()=>__D;parent.Date.now=()=>__D});return s};
-const [A,B]=await Promise.all([open(),open()]);
+const [A,B]=await Promise.all([open(true),open(false)]);
 const run=async(s,from,to,ms,town,off)=>{const out={};const f=s.f;await f.evaluate(([D,t,o])=>{__D=D;window.__town=t;const P=__env.PADS.find(p=>p.n.id===t);__rl3.moveTo(P.x+o[0],P.z+o[1],0);__rlHold(false);__tick(3,50)},[from,town,off]);
  // the bodies are made in real time
  for(let i=0;i<60;i++){await s.pg.waitForTimeout(200);if(await f.evaluate(()=>{__tick(2,50);const W=__rl3.workers.all;return W.length>0&&__rl3.walkers.towns.some(T=>T.all&&T.all.every(w=>w.o&&w.o.ready))}))break}
