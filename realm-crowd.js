@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612231735';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612231735';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612231735';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612231735';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612231735';
+import {makeStudent} from './student3d.js?v=202612231758';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612231758';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612231758';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612231758';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612231758';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -65,11 +65,12 @@ const blobG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
 export function nameTag(text,mine){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=256;c.height=64;x.font='700 30px system-ui,sans-serif';const w=Math.min(250,x.measureText(text).width+34);
   x.fillStyle=mine?'rgba(255,210,63,.94)':'rgba(16,24,38,.78)';x.beginPath();x.roundRect((256-w)/2,8,w,48,24);x.fill();x.fillStyle=mine?'#1c1604':'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,226);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.7,.425,1);s.center.set(.5,0);return s}
-// close: how many at most get the full body, the nearest ones. late: how far in the past the others are shown, step: the usual time between two messages (seconds)
+// close: how many at most get the full body, the nearest ones. late: how far in the past the others are shown when the connection is good, step: the usual time between two messages (seconds)
+const LONGEST=2.6,SPARE=.15,TELE=16;   // never further in the past than this; what stays in hand when the slowest message comes; faster than this (metres a second) nobody moves, so it was a jump to another place
 export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99}){
   const all=new Map(),frustum=new THREE.Frustum(),M=new THREE.Matrix4(),ball=new THREE.Sphere();let queue=Promise.resolve();
   // someone comes ashore: {id, name, look}. They appear once their body is made
-  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emo:null,due:null,g:null,skip:0};all.set(p.id,o);
+  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emo:null,due:null,g:null,skip:0,play:null,rate:1,need:0,vx:0,vz:0};all.set(p.id,o);
     const g=new THREE.Group();g.visible=false;scene.add(g);o.g=g;
     queue=queue.then(async()=>{if(all.get(p.id)!==o)return;const b=await lightBody(p.look),st=b.st;o.own=b.own;if(all.get(p.id)!==o)return;
       // a skeleton of their own, copied from the tailor's figure
@@ -81,27 +82,39 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const s=st.face.sheet,f=o.face=new THREE.Mesh(s.geometry,new THREE.MeshLambertMaterial({map:b.face,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));f.matrixAutoUpdate=false;f.matrix.copy(s.matrix);f.frustumCulled=false;o.bones.Head.add(f);
       const turn=o.turn=new THREE.Group();turn.scale.setScalar(TALL);turn.add(rig);g.add(turn);
       o.blob=new THREE.Mesh(blobG,BLOB);o.blob.position.y=.04;g.add(o.blob);o.tag=nameTag(p.name);o.tag.position.y=1.98;g.add(o.tag);
-      o.mx=new THREE.AnimationMixer(rig);o.clips={};for(const k of['idle','walk','run','sprint'])if(st.clips[k])o.clips[k]=o.mx.clipAction(st.clips[k].getClip());o.cur=o.clips.idle;o.cur.play();o.mx.update(Math.random()*2);o.ready=true;
+      o.mx=new THREE.AnimationMixer(rig);o.clips={};for(const k of['idle','walk','run','sprint']){const c=gaitClip(k,st.clips);if(c)o.clips[k]=o.mx.clipAction(c.getClip())}o.cur=o.clips.idle;o.cur.play();o.mx.update(Math.random()*2);o.ready=true;
       await new Promise(r=>setTimeout(r,12))}).catch(e=>console.warn('Classmate',p.name,e));return o}
   // someone on a mount: it stands under them, and they sit on it. o.ride: its name, or nothing
   function mounted(o,dt,y){const k=Object.hasOwn(MOUNTS,o.ride||'')?o.ride:null;if(o.mount&&o.mount.k!==k){o.g.remove(o.mount.g);o.mount.dispose();o.mount=null;o.tag.position.y=1.98}
     if(k&&!o.mount&&!o.asked){o.asked=true;loadMount(k).then(f=>{o.asked=!f;if(!f||!all.has(o.id)||o.ride!==k||o.mount)return;o.mount=makeMount(k,f);o.g.add(o.mount.g);o.tag.position.y=2.75})}
     const m=o.mount;if(!m)return;m.g.rotation.y=o.yaw;m.step(dt,o.spd);o.rider??=makeRider(o.turn);o.rider.after();o.sat=true;o.rider.sit(m.g.localToWorld(m.seat.clone()),TALL,1,o.spd>8?1:o.spd>4?.45:0)}
   function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.mount)o.mount.dispose();if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
-  // news of someone: where they were at time t (seconds, on the sender's clock)
-  function news(id,m){const o=all.get(id);if(!o)return;if(m.e)o.due={e:m.e,t:m.t};const b=o.buf;const l=b[b.length-1];if(l&&m.t<=l.t)return;
-    if(l&&m.t-l.t>usual*2+.05)b.push({t:m.t-usual,x:l.x,z:l.z});   // they stood still in between, and only now set off
-    b.push(m);if(b.length>12)b.shift()}
-  /* Everyone is shown a little in the past, so there is nearly always a next message to walk toward. */
-  const LATE=late;const stats={near:0,far:0,hidden:0};
-  function step(dt,now,me){const t=now-LATE;camera.updateMatrixWorld();frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));stats.near=stats.far=stats.hidden=0;
+  /* news of someone: where they were at time t (seconds, on the clock of this page), and u, how high above the ground.
+     Everyone is shown a little in the past, so there is nearly always a next message to walk toward. How little depends on their connection and ours:
+     need is the longest wait for a message lately. When the next one is late all the same, they slow down and wait, and never jump. */
+  function news(id,m){const o=all.get(id);if(!o)return;if(m.e)o.due={e:m.e,t:m.t};const b=o.buf,l=b[b.length-1];if(l&&m.t<=l.t)return;
+    if(l){const gap=m.t-l.t,far=Math.hypot(m.x-l.x,m.z-l.z);
+      if(gap>usual*2+.05){const from=Math.max(l.t,m.t-Math.max(usual,far/8));if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
+      else{const wait=performance.now()/1000-l.t;if(wait<9)o.need=Math.max(o.need,Math.min(LONGEST,wait));if(o.play!==null&&o.play>l.t){o.play=l.t;o.rate=0}}}   // the walk goes on where it had to stop
+    b.push(m);if(b.length>24)b.shift()}
+  // each one's own clock: it runs evenly, a little faster or slower to get back to where it should be, and slows down before it runs out of messages
+  function clock(o,now,dt){const b=o.buf,end=b[b.length-1].t;o.need=Math.max(0,o.need-dt*.04);const want=now-Math.min(LONGEST,Math.max(late,o.need+SPARE));
+    if(o.play===null||want-o.play>9)o.play=want;else if(o.play>=end)o.play=Math.max(o.play,want);
+    else{const off=want-o.play-dt,go=Math.min(1+Math.max(-.2,Math.min(off>1.2?.35:.15,off*.6)),Math.max(.1,(end-o.play)/SPARE));o.rate+=(go-o.rate)*Math.min(1,dt*10);o.play=Math.min(end,o.play+dt*o.rate)}
+    return o.play}
+  // where they are at time t: along a curve through the places they told, so their speed and direction change little by little
+  const bend=(p,q,m,n,k,h)=>{const a=k*k,c=a*k;return p*(2*c-3*a+1)+m*h*(c-2*a+k)+q*(3*a-2*c)+n*h*(c-a)},most=(v,s)=>{const m=Math.abs(s)*3+2;return Math.max(-m,Math.min(m,v))};
+  function spot(o,t){const b=o.buf;while(b.length>1&&b[1].t<=t){const[p,q]=b,h=q.t-p.t;o.vx=(q.x-p.x)/h;o.vz=(q.z-p.z)/h;if(Math.hypot(o.vx,o.vz)>TELE)o.vx=o.vz=0;b.shift()}
+    const p=b[0],q=b[1];if(!q||t<=p.t){if(!q)o.vx=o.vz=0;return[p.x,p.z,p.u||0]}
+    const h=q.t-p.t,k=(t-p.t)/h,sx=(q.x-p.x)/h,sz=(q.z-p.z)/h;if(Math.hypot(sx,sz)>TELE&&Math.hypot(q.x-p.x,q.z-p.z)>5)return[p.x,p.z,p.u||0];
+    return[bend(p.x,q.x,most(o.vx,sx),sx,k,h),bend(p.z,q.z,most(o.vz,sz),sz,k,h),(p.u||0)+((q.u||0)-(p.u||0))*k]}
+  let seenAt=null;const stats={near:0,far:0,hidden:0};
+  function step(dt,now,me){dt=seenAt===null?dt:Math.max(0,Math.min(.25,now-seenAt));seenAt=now;   // the page's own step is cut short on a slow computer, but the others don't wait for it
+    camera.updateMatrixWorld();frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));stats.near=stats.far=stats.hidden=0;
     let edge=NEAR;if(all.size>close){const D=[];for(const o of all.values())if(o.ready)D.push(Math.hypot(o.x-camera.position.x,o.z-camera.position.z));if(D.length>close)edge=Math.min(NEAR,D.sort((p,q)=>p-q)[close-1]+.01)}
-    for(const o of all.values()){const b=o.buf;if(!b.length)continue;
-      while(b.length>2&&b[1].t<=t)b.shift();let x=b[0].x,z=b[0].z;
-      if(b.length>1&&t>b[0].t){const k=Math.min(1,(t-b[0].t)/(b[1].t-b[0].t));x+=(b[1].x-x)*k;z+=(b[1].z-z)*k}
+    for(const o of all.values()){if(!o.buf.length)continue;const t=clock(o,now,dt),[x,z,up]=spot(o,t);o.up=up;
       if(!o.placed){o.placed=true;o.x=x;o.z=z}
-      const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz);if(d>12){o.x=x;o.z=z}else{o.x=x;o.z=z}
-      const sp=d>12?0:d/Math.max(dt,.001);o.spd+=(sp-o.spd)*Math.min(1,dt*9);
+      const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),sp=d>5?0:d/Math.max(dt,.001);o.x=x;o.z=z;if(dt)o.spd+=(sp-o.spd)*Math.min(1,dt*12);
       if(o.spd>.5&&d>.001){const w=Math.atan2(dx,dz)-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}
       if(!o.ready)continue;if(o.off){o.g.visible=false;stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(o.x,o.z)+(o.up||0);
       if(o.due&&(t>=o.due.t+.6||t>=o.due.t&&(o.spd<.8||o.mount))){(o.emo??=makeEmoter(o.turn)).play(o.due.e,o.spd>.8||!!o.mount);o.due=null}   // when they are seen to be where they made it
