@@ -8,7 +8,7 @@
 
 /* ---------- which element ---------- */
 // champions whose power is not simply their element's: a hammer of lightning, a bell, a shovel
-const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust'};
+const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust',bas:'dusk'};
 const FXK_EL={fire:'fire',water:'water',wind:'gust',light:'gold',dark:'dusk'};
 // the Gilded Arbiter is of the light, but his power is a wraith's
 const fxKind=u=>u.name==='The Gilded Arbiter'?'dusk':u.kind==='hero'?FXK_HERO[u.id]||FXK_EL[u.el]||'gold':u.id==='golem'||u.id==='papergolem'?'dust':u.el==='water'&&typeof rlFoeReg==='function'&&rlFoeReg('water')==='s'?'frost':FXK_EL[u.el]||'gold';
@@ -48,7 +48,6 @@ function toxHit(q,big){const m=q.m;fx3('splash-toxic',q,(big?.95:.6)*m,{life:.85
 function frostHit(q,big){const m=q.m;fx3('blast-frost',fxBody(q),(big?.9:.5)*m,{life:.85,a:.92});arloShards(fxBody(q),big?12:5,m,big?.16:.11);if(!big)return;fxWave('frost',q,1.5,m,{life:.55});
   // he is locked in ice: crystals grow up around him, behind and in front, and break
   for(let i=0;i<7;i++){const w=i/7*6.283+.35,s=Math.sin(w);arloIce({x:q.x+Math.cos(w)*.46*m,y:q.y+s*.46*m*FX_FLAT},(s<0?1.05:.62)*vR(.85,1.1)*m,m,{delay:i*.03,hold:.8,tilt:Math.cos(w)*.3,floor:s<0,flip:i%2>0})}}
-const waterHit=q=>{const m=q.m;kaiSplash(q,.8,m,7);fx3('ring',q,.7*m,{life:.8,floor:true})};
 // champions whose skill already draws the shield it gives
 const FX_WARDS=['fox','turtle','ram','ice','crab','beav'];
 const fxGuard=(q,life=1.05)=>{fx3('guard',q,q.m*(q.h/q.m/1.3),{life});fxLater(life*.24,()=>fxGlow('ice',{x:q.x,y:q.y-1.35*q.m},.9*q.m,.25))};
