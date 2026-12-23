@@ -68,6 +68,8 @@ export function makeSound(ctx,rand=Math.random){
     blow(t,g,h){puff(steps,1,'lowpass',420+h*260,.7,t,.42,.3,.14);puff(steps,0,'bandpass',700+h*500,.8,t+.03,.36,.05,.12)},
     quench(t,g){puff(steps,1,'lowpass',500,.8,t,.16,.35*g,.005);puff(steps,0,'highpass',3000,.6,t+.02,g>1?1.5:.9,.11*g,.03);puff(steps,0,'bandpass',1800,.8,t+.05,.7,.06*g,.05);if(g>1)bell(steps,RISE[3],t+.05,1,.05)},
     lay(t,g,n){tone(steps,'triangle',150+n*22,95,t,.09,.15*g,.003);puff(steps,0,'bandpass',1300,.9,t,.05,.07*g,.002)},
+    // a fire barrel: a deep thump, a burst of fire and splinters coming down
+    blast(t,g){tone(steps,'sine',120,34,t,.7,.42*g,.003);puff(steps,1,'lowpass',420,.7,t,.9,.5*g,.004);puff(steps,0,'bandpass',1300,.6,t,.4,.2*g,.003);for(let i=0;i<6;i++)puff(steps,0,'bandpass',R(1800,3600),1,t+.25+i*R(.06,.1),.05,.05*g,.002)},
     chop(t,g){tone(steps,'triangle',R(205,235),120,t,.12,.24*g,.002);puff(steps,0,'bandpass',1500,1,t,.05,.16*g,.001);tone(steps,'sine',R(480,520),400,t,.05,.08*g,.002)},
     mine(t,g){const f=R(1750,2050);tone(steps,'sine',f,f,t,.32,.05*g,.001);tone(steps,'sine',f*1.47,f*1.47,t,.2,.03*g,.001);puff(steps,0,'bandpass',3000,1,t,.03,.16*g,.001);tone(steps,'triangle',180,90,t,.07,.16*g,.002)},
     pick(t,g){for(let i=0;i<3;i++)puff(steps,0,'bandpass',R(2600,4200),.8,t+i*.05,.06,.045*g,.015)},
