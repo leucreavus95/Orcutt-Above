@@ -22,7 +22,7 @@ const RL_MAT={
 };
 const RL_BOSSMAT={g:'Elder heartwood',e:'Colossus ember',t:'Leviathan scale',l:'Gilded feather',d:'Wraith ink',s:'Everfrost fang',a:'Unwritten page'};
 for(const r in RL_REG)RL_MAT['core_'+r]={t:'core',reg:r,n:RL_BOSSMAT[r],c:RL_SETS[rlRegSet(r)].c};
-const RL_PART={wolf:'hide',owl:'hide',drake:'hide',leviathan:'hide',frostfang:'hide',crab:'hide',golem:'stone',treant:'stone',slime:'goo',inkling:'goo',wisp:'dust',specter:'dust',arbiter:'dust',imp:'dust',papergolem:'stone'};
+const RL_PART={wolf:'hide',owl:'hide',drake:'hide',leviathan:'hide',frostfang:'hide',crab:'hide',golem:'stone',treant:'stone',slime:'goo',inkling:'goo',wisp:'dust',specter:'dust',arbiter:'dust',wraith:'dust',imp:'dust',papergolem:'stone'};
 // the part a region's hard pieces (weapon, helm, chest) and soft pieces take, from monsters that live there
 const RL_REGPART={g:['stone','goo'],e:['hide','dust'],t:['hide','dust'],l:['hide','dust'],d:['dust','goo'],s:['hide','dust'],a:['stone','dust']};
 const RL_BAG=100;

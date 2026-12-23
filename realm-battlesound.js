@@ -12,7 +12,7 @@
    Tuned notes are all D, E and A, because both of the Realm's songs are in D. */
 const SFX_KIND={};
 for(const[k,who]of Object.entries({
-  fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab m:arbiter',
+  fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab m:arbiter m:wraith',
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
    by id), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins. at: the second in the file that meets the blow,
