@@ -282,4 +282,8 @@ const RL_PIECES={
 const rlPieceName=(set,s)=>{const S=RL_SETS[set],N=S.find?S.names:RL_PIECES[set];return`${S.n} ${N&&N[rlType(s)]||RL_SLOTS[s].n}`},rlGearName=g=>rlPieceName(g.set,g.s);
 const RL_TSETS=Object.keys(RL_SETS).filter(k=>!RL_SETS[k].reg&&!RL_SETS[k].find),RL_BSETS=Object.keys(RL_SETS).filter(k=>RL_SETS[k].reg);
 const rlRegSet=reg=>RL_BSETS.find(k=>RL_SETS[k].reg===reg);
+// the land whose materials make each labyrinth set's jewelry and belt. A piece to craft is {reg, s, set}: set only for these, and s is its kind (rlType)
+const RL_JEWEL={vigor:'g',blade:'e',guard:'t',swift:'l',vampire:'d',endure:'s',fury:'a',focus:'a'},RL_JKINDS=[3,1,0,2],rlMakeSet=x=>x.set||rlRegSet(x.reg);
+// what its main stat can be, and the place that goes with it: the two kinds of earring and of ring are one piece at the bench
+const rlMains=s=>s===0?[...RL_SLOTS[0].main,...RL_SLOTS[5].main]:s===2?[...RL_SLOTS[2].main,...RL_SLOTS[4].main]:RL_SLOTS[s].main,rlSlotFor=(s,m)=>s===0&&!RL_SLOTS[0].main.includes(m)?5:s===2&&!RL_SLOTS[2].main.includes(m)?4:s;
 const RL_GRAR=['common','rare','epic','legendary'];
