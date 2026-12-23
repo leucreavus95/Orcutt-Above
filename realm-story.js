@@ -22,6 +22,8 @@ const RL_CAST={
   miller:{n:'Bram',r:'The miller',g:'m'},
   jory:{n:'Jory',r:'Another Keeper',g:'m'},
   farmer:{n:'Hazel',r:'Shepherd',g:'f'},
+  flora:{n:'Flora',r:'Head gardener of Sprout Grove',g:'f'},
+  otto:{n:'Otto',r:'Potter of Bramble Thicket',g:'m'},
   dot:{n:'Dot',r:'A very small inkling'}};
 // the three first partners: an attacker, a defender and a healer
 const RL_FIRST=[['fox','Attacker','Hits hard and burns enemies.'],['turtle','Defender','Shields the team and takes the hits.'],['tree','Healer','Keeps everyone standing.']];
@@ -37,11 +39,11 @@ const RL_CAMPS={
    {n:'Gate guards',at:[0,6],face:0,lv:2,m:[['slime','water'],['slime','water'],['owl','wind']]},
    {n:'Campfire crew',at:[-3.2,-1.4],face:75,lv:2,m:[['slime','water'],['wolf','wind'],['slime','wind']]},
    {n:'The captain',at:[3.2,-4.9],face:10,lv:3,cap:'Captain Puddle',m:[['slime','wind'],['slime','water'],['wolf','wind']]}]},
- g4:{r:11.5,cost:4,goal:'Free the gardeners',who:'farmer',tower:1,packs:[
+ g4:{r:11.5,cost:4,goal:'Free the gardeners',who:'flora',tower:1,packs:[
    {n:'Gate guards',at:[0,6.4],face:0,lv:4,m:[['wolf','wind'],['treant','wind'],['wolf','wind']]},
    {n:'Campfire crew',at:[-4.4,-1.6],face:75,lv:4,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
    {n:'The captain',at:[4.4,-6.6],face:10,lv:5,cap:'Captain Mossback',m:[['treant','wind'],['golem','wind'],['owl','wind']]}]},
- g7:{r:13,cost:6,goal:'Take the labyrinth key and free the villagers',who:'farmer',tower:1,packs:[
+ g7:{r:13,cost:6,goal:'Take the labyrinth key and free the villagers',who:'otto',tower:1,packs:[
    {n:'Gate guards',at:[0,5.8],face:0,lv:6,m:[['wolf','fire'],['golem','wind'],['wolf','fire']]},
    {n:'Campfire crew',at:[-4.8,1.6],face:75,lv:6,m:[['wolf','wind'],['owl','wind'],['treant','wind'],['owl','wind']]},
    {n:'Archers’ row',at:[4.6,1.2],face:-60,lv:6,m:[['owl','wind'],['slime','water'],['owl','wind']]},
@@ -83,7 +85,7 @@ const RL_TALK={
  miller:[['miller','You broke in for me? Thank you, Keeper. They wanted my windmill.'],['miller','Take this weapon. I carved it from thornwood myself. Give it to whoever needs it most.']],
  open:[['odette','Bram is home safe. Here is your journal. It always shows your next step.'],['odette','More people are trapped in camps like that one. Start at Whispering Brook.'],['dot','And I’m coming too. Somebody has to draw the roads.']],
  brook:[['farmer','You found us! They kept asking where the old stories are buried.'],['dot','Buried? Stories are buried?'],['farmer','Seven chapters. One under each land. Something big sleeps on ours.']],
- grove:[['farmer','The one you want is Thornback. He was a kind old tree once. Then his story got wiped.'],['farmer','He heals through his roots. You will need the root-cutter axe from Gale Hollow, and the key is in the stronghold at Bramble Thicket.']],
+ grove:[['flora','The one you want is Thornback. He was a kind old tree once. Then his story got wiped.'],['flora','He heals through his roots. You will need the root-cutter axe from Gale Hollow, and the key is in the stronghold at Bramble Thicket.']],
  thicket:[['jory','Hey! That key was mine. I’m Jory. I’m a Keeper too, a faster one.'],['dot','Odette said there was only one Keeper left.'],['jory','Odette says a lot of things. Fine, take the key. See you at the end of the maze.']],
  hollow:[['dot','You got it! The axe that cuts Thornback’s roots.'],['odette','Then it is time. Go to Thornback Den. Cut both roots first, or he will keep healing.']],
  thorn:[['odette','The first chapter, The Meadow That Remembered! Look, the words are staying on the page.'],['jory','You beat him? Huh. I went to the coast already. Try to keep up.'],['dot','Keeper? The chapter has a line missing. It looks like the same size as me.'],['odette','The roads to Emberpeak and Tidecrest are open. Six chapters to go.']],
