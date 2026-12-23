@@ -67,7 +67,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);skin(F);A3.wear(F);return F}
+  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=api.tops.flatMap(b=>crown(api.root,b,!api.whole));F.open=api.open}else learnRise(F);learnRun(F);skin(F);A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
 function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
