@@ -1,0 +1,6 @@
+/* Makes the arcade card picture, art/drift-card.webp, from the running game: node tools/drift/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/drift3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await p.evaluate(async()=>{const{think,rand}=await import('/tools/drift/bot.mjs');DRIFT.hold(true);localStorage.driftTaught='1';DRIFT.begin();const G=DRIFT.newGame(rand(7),{}),Q={K:{late:0}};G.start();while(G.far<52)G.step(1/60,think(G,Q));G.books=9;DRIFT.G=G;DRIFT.auto=()=>think(G,Q);const o=DRIFT.R.render;DRIFT.R.render=()=>{};for(let i=0;i<300&&!(i>30&&Math.abs(G.c.slip)>.3);i++)DRIFT.advance(1/60);DRIFT.R.render=o;DRIFT.advance(1e-4);
+  const c=DRIFT.camera,a=DRIFT.cart.position;c.position.set(a.x-3.4,a.y+6.2,a.z+8.6);c.lookAt(a.x+1.2,a.y+.3,a.z-2.2);c.fov=36;c.updateProjectionMatrix();DRIFT.R.render(DRIFT.scene,c)});
+await p.screenshot({path:process.argv[2]||'/tmp/w/driftcard.png'});await b.close()})()
