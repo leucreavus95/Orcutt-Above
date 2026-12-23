@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612230429';
+import {makeKit} from './realm-campart.js?v=202612230438';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -41,6 +41,7 @@ export const HOUSES={
   'bld-g-bakery':{s:1,turn:0,clear:[.2,.31,.27],lip:.15,out:[6.2,5.15],w:4.4,d:2.97,door:[2.93,.87,2.72],room:[4.05,2.6,0],floors:1,wall:'#ead9b4',roof:'#cf9a3c'},   // thatched bakery
   'bld-g-smithy':{s:1,turn:0,clear:[.35,.3,.6],lip:.3,out:[6.05,4.6],w:5.4,d:3.2,door:[0,.8,2.44],room:[4.95,2.75,0],floors:1,wall:'#8d8a84',roof:'#a8402e'},   // stone smithy
   'bld-g-healer':{s:1,turn:0,clear:[0,0,0],lip:.2,out:[6.05,4.6],w:5.4,d:3.1,door:[.03,.86,2.72],room:[4.95,2.75,0],floors:1,wall:'#ece8e0',roof:'#5a86ae'},   // blue-slate healer's cottage
+  'bld-g-home':{s:1,turn:0,clear:[0,0,0],lip:.35,out:[5.5,5.4],w:4.7,d:3.6,door:[0,.95,2.65],room:[4.2,3.1,0],floors:1,wall:'#e8d6b0',roof:'#d8a83c'},   // thatched family home
   'bld-g-inn':{s:1,turn:0,clear:[0,0,0],lip:.25,out:[7.8,6.5],w:6.5,d:4.35,door:[.66,.82,2.3],back:[-.75,.7,2.2,.4],room:[5,3.45,0],floors:2,stairs:[[[-4.2,2.3],[-4.2,-2.3],1.5]],wall:'#a8763c',roof:'#7a4a34'},   // timber inn
   'bld-g-hall':{s:1,turn:0,clear:[1.2,.056,.17],lip:.2,curb:'#a8926a',out:[5.4,5.4],w:4.15,d:4.15,door:[0,1.02,2.77],room:[3.45,3.45,0],floors:3,stairs:[[[-2.1,-2.75],[2.1,-2.75],1.4],[[-2.75,2.1],[-2.75,-2.1],1.4]],wall:'#e8dcc0',roof:'#a03a34'},   // clock hall
   'bld-e-inn':{s:1,turn:0,clear:[.4,.42,.55],lip:.5,out:[6.5,6.2],w:4.3,d:4,door:[0,.95,2.55],room:[3.8,3.5,0],floors:2,stairs:[[[-2.2,-2.75],[2.2,-2.75],1.4]],wall:'#a8432e',roof:'#3c3c44'},   // clay and basalt inn
@@ -106,7 +107,8 @@ export const LAYOUT={
     ['bld-g-bakery','bakery',1,'',23.2,-3.2,0,[[26.1,4.6],[14.2,4.6]]],
     ['bld-g-smithy','smithy',1,'',37.2,-2.6,0,[[37.2,4.6],[27.4,4.6]]],
     ['bld-g-shop','shop',1,'',27.4,11.2,3.14,[[27.4,4.6],[14.2,4.6]]],
-    ['bld-g-healer','healer',1,'',41.7,11.2,3.05,[[41.4,4.8],[27.4,4.6]]]],
+    ['bld-g-healer','healer',1,'',41.7,11.2,3.05,[[41.4,4.8],[27.4,4.6]]],
+    ['bld-g-home','home',1,'',48.5,-15.5,5.62,[[44.2,-10],[43.3,-8.9]]]],
   e2:[['bld-e-library','library',1,'',-4.89,-16.12,6.58,[[-2.96,-9.76],[0,0]]],
     ['bld-e-smithy','smithy',1,'',15.96,-8.53,5.6,[[11.5,-3.01],[0,0]]],
     ['bld-e-inn','inn',1,'',-17.61,-5.34,7.96,[[-9.45,-6.2],[0,0]]],
@@ -159,7 +161,7 @@ export function placeVillages(PADS){const all=[];
    free. In the house's own axes, in metres: [x, z]; measured from the models by tools/signs.mjs, which keeps it within an arm's
    length of the doorway. On the housing island the plot has a sign of its own */
 const SIGN={
-  'bld-g-hall':[2,5.45],'bld-g-inn':[2.5,5.39],'bld-g-bakery':[4.8,3.45],'bld-g-smithy':[1.75,4.13],'bld-g-shop':[1.75,4.27],'bld-g-healer':[1.85,3.78],'bld-e-library':[2.05,4.59],
+  'bld-g-hall':[2,5.45],'bld-g-inn':[2.5,5.39],'bld-g-bakery':[4.8,3.45],'bld-g-smithy':[1.75,4.13],'bld-g-shop':[1.75,4.27],'bld-g-healer':[1.85,3.78],'bld-g-home':[1.9,4.46],'bld-e-library':[2.05,4.59],
   'bld-e-smithy':[1.9,4.93],'bld-e-inn':[2,4.88],'bld-e-shop':[0.7,4.55],'bld-e-bakery':[2.1,5.07],'bld-e-healer':[1.15,4.58],'bld-e-home':[4,4.56],'bld-t-library':[4.6,5.3],
   'bld-t-smithy':[2.4,4.78],'bld-t-inn':[2.4,4.92],'bld-t-shop':[-0.6,5.08],'bld-t-bakery':[1.9,5.11],'bld-t-healer':[1.9,4.08],'bld-t-home':[2.5,4.32],'bld-l-library':[1.95,4.83],
   'bld-l-smithy':[1.75,4.53],'bld-l-inn':[1.45,4.76],'bld-l-shop':[1.95,4.68],'bld-l-bakery':[2.25,4.48],'bld-l-healer':[2.35,4.03],'bld-l-home':[2.9,4.58],'bld-d-library':[2.25,4.96],
@@ -302,6 +304,7 @@ const WIN={'bld-g-shop':'-3.6,1.7,1.4,1.4 3.65,1.7,1.4,1.4||-3.7,1.75,1.4,1.4 3.
   'bld-g-bakery':'-1,2.1,2,1.4a|0,2.05,1.9,1.3|.9,2.05,2,1.4a|0,2.05,1.9,1.3',
   'bld-g-smithy':'-3.25,1.85,1.2,1.2 3.2,1.85,1.2,1.2|0,1.85,1.4,1.2|-3.25,1.85,1.2,1.2 -.05,1.85,1.2,1.2 3.15,1.85,1.2,1.2|0,1.85,1.4,1.2',
   'bld-g-healer':'-3.65,1.95,1.2,1.5a 3.3,1.95,1.2,1.5a||-3.6,1.95,1.2,1.5a 3.3,1.95,1.2,1.5a|',
+  'bld-g-home':'-2.74,1.8,1.1,1 2.98,1.8,1.1,1||-2.86,1.8,1.1,1 2.74,1.8,1.1,1|',
   'bld-g-inn':'-3.5,3.4,1.2,1.3,0 3.8,3.4,1.2,1.3,0 -3.5,6.3,1.2,1.3 3.8,6.3,1.2,1.3 .6,3.6,1,1||-3.95,3.4,1.2,1.3,0 -.75,3.6,.9,1 3.45,3.4,1.2,1.3,0 -3.95,6.3,1.2,1.3 3.45,6.3,1.2,1.3|-.1,6,1.3,1.4',
   'bld-g-hall':'0,4.85,1.4,1.2 0,7.25,1.4,1.2|.75,1.8,1.4,1.2 .25,4.95,1.2,1.2 -.7,7.2,1.2,1.2|0,1.8,1.4,1.2 0,4.85,1.4,1.2 0,7.3,1.4,1.2|-.95,1.8,1.4,1.2 .1,4.9,1.4,1.2 .3,7.3,1.4,1.2',
   'bld-e-inn':'-2.1,5.65,1.2,1|0,2,1.7,1 0,5.4,1.6,1.2|2.05,5.65,1.2,1|-.1,2,1.7,1 -.1,5.4,1.6,1.2',
