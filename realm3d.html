@@ -61,24 +61,24 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth} from './realm-campart.js?v=202612230022';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230022';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230022';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230022';
-import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612230022';
-import {foeSkin} from './realm-foeskin.js?v=202612230022';
-import {makeMaze} from './realm-maze.js?v=202612230022';
-import {makeMap} from './realm-map.js?v=202612230022';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230022';
-import {makeMood} from './realm-mood.js?v=202612230022';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230022';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230022';
-import {makeRide} from './realm-ride.js?v=202612230022';
-import {makeRace} from './realm-racing.js?v=202612230022';
-import {makeFolk} from './realm-folk.js?v=202612230022';
-import {makeFriends} from './realm-friends.js?v=202612230022';
-import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230022';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230022';
+import {kindOf,depth} from './realm-campart.js?v=202612230038';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230038';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230038';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230038';
+import {thinFoes,stepFoes,napFar,makePace} from './realm-light.js?v=202612230038';
+import {foeSkin} from './realm-foeskin.js?v=202612230038';
+import {makeMaze} from './realm-maze.js?v=202612230038';
+import {makeMap} from './realm-map.js?v=202612230038';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230038';
+import {makeMood} from './realm-mood.js?v=202612230038';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230038';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230038';
+import {makeRide} from './realm-ride.js?v=202612230038';
+import {makeRace} from './realm-racing.js?v=202612230038';
+import {makeFolk} from './realm-folk.js?v=202612230038';
+import {makeFriends} from './realm-friends.js?v=202612230038';
+import {makeRoam,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230038';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230038';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -308,7 +308,10 @@ const painted=new Set(),there=n=>!!(n.seen||n.open);   // there: found, or in a 
 function paintRoads(){
   for(const r of ROADS){const k=r.a+r.b;if(painted.has(k)||!there(NODE[r.a])||!there(NODE[r.b]))continue;painted.add(k);const W=2.6;
     spot(0,Math.min(r.ax,r.bx)-W,Math.min(r.az,r.bz)-W,Math.max(r.ax,r.bx)+W,Math.max(r.az,r.bz)+W,(x,z)=>1-segDist(x,z,r.ax,r.az,r.bx,r.bz)/W)}
-  for(const P of PADS){if(painted.has(P.n.id)||!there(NODE[P.n.id]))continue;painted.add(P.n.id);const R=P.n.t==='town'?SQUARE+.8:5.2;spot(2,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>(R-Math.hypot(x-P.x,z-P.z))/2.4);
+  for(const P of PADS){if(painted.has(P.n.id)||!there(NODE[P.n.id]))continue;painted.add(P.n.id);const R=P.n.t==='town'?SQUARE+.8:P.n.t==='boss'?6:4;
+    // only villages are paved. Anywhere else the ground is worn bare where the roads meet, with an uneven edge
+    if(P.n.t==='town')spot(2,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>(R-Math.hypot(x-P.x,z-P.z))/2.4);
+    else spot(0,P.x-R,P.z-R,P.x+R,P.z+R,(x,z)=>{const a=Math.atan2(z-P.z,x-P.x);return(R*(.8+.13*Math.sin(a*2+P.x)+.07*Math.sin(a*5+P.z))-Math.hypot(x-P.x,z-P.z))/2});
     // every house has its walkway: paved from the square right up to the door
     for(const q of VILLAGE)if(q.n.id===P.n.id)for(let i=0;i<q.walk.length-1;i++){const W=1.9,[ax,az]=q.walk[i],[bx,bz]=q.walk[i+1];spot(2,Math.min(ax,bx)-W,Math.min(az,bz)-W,Math.max(ax,bx)+W,Math.max(az,bz)+W,(x,z)=>1.15-segDist(x,z,ax,az,bx,bz)/W)}}
   for(const c of CAMPS){if(painted.has('c'+c.id)||!there(NODE[c.id]))continue;painted.add('c'+c.id);const R=c.r+2,K=kindOf(c.id,c.r),gx=c.x+Math.sin(c.rot)*K.poly[0][1],gz=c.z+Math.cos(c.rot)*K.poly[0][1];
@@ -483,7 +486,7 @@ function attachModel(g,k,height,dress){g.userData.model3d=1;g.userData.sp.visibl
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230022').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230038').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model in place of its cut-out, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -736,7 +739,7 @@ const pieces=makePieces({THREE,scene,prop,partOf,propMat,heightAt,solidB,solidC,
 signModel({THREE,prop,partOf,propMat});
 function buildPlace(n){
   const g=new THREE.Group(),[x,z]=W2(n.x,n.y),y=heightAt(x,z);g.position.set(x,y,z);
-  const c=TYPE_C[n.t];   // the stone around it is painted into the ground (paintRoads)
+  const c=TYPE_C[n.t];   // the bare ground around it is painted (paintRoads)
   // the place's colored ring, drawn on the map only
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,.09,6,48),new THREE.MeshBasicMaterial({color:c}));ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);
   const reg=D.regs[n.reg],ec=D.el[reg.el]||'#fff';
@@ -748,7 +751,7 @@ function buildPlace(n){
     const fire=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,6),new THREE.MeshBasicMaterial({color:'#ff9a3a'}));fire.position.set(0,.5,-3.2);g.add(fire);g.userData.fire=fire;
     const mons=D.mons[n.reg]||[];const m=mons[seed(n.id)()*mons.length|0];
     if(m){const big=n.t==='elite'?2.6:1.7;const cm=cutout('m-'+m.id+m.el+(n.t==='elite'?'e':''),m.svg,big);cm.position.set(0,0,-1.4);g.add(cm);g.userData.mon=cm;enemyModel(cm,m,big,n.reg)}}
-  else if(n.t==='boss'){pieces.stones(g,x,z);
+  else if(n.t==='boss'){
     if(n.boss){const bm=cutout('boss-'+n.id,n.bossSvg,6.5);bm.position.set(0,0,-2.2);g.add(bm);g.userData.mon=bm;if(Array.isArray(n.boss))enemyModel(bm,{id:n.boss[0],el:n.boss[1]},4.6,n.reg);g.userData.boss=1}}
   else if(n.t==='chest'){const ch=chestModel(1.4);ch.position.set(0,.2,-.6);g.add(ch);g.userData.chest=ch}
   else if(n.t==='shrine'){const orb=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));orb.position.y=3.6;g.add(orb);g.userData.orb=orb;

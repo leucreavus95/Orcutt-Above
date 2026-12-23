@@ -68,10 +68,6 @@ export function makePieces(A){
       later(x,z,()=>{const m=bit(k,{glow:reg==='e'?.35:reg==='d'?.12:0});m.position.z=-S[0];q.add(m)});
       if(reg==='d'){const dark=new THREE.Mesh(new THREE.PlaneGeometry(3.4,4.2),new THREE.MeshBasicMaterial({color:'#0b0612',side:THREE.DoubleSide}));dark.position.set(0,2.1,-S[0]-.4);q.add(dark)}},   // the hollow tree is open at the back
     tower(g,x,z){const rot=turned(x,z,4.2,6.6,6.6),q=new THREE.Group();q.rotation.y=rot;g.add(q);later(x,z,()=>{const m=bit('pc-tower',{glow:.18});m.position.set(0,-.05,-4.2);q.add(m)});A.solidC(x-4.2*Math.sin(rot),z-4.2*Math.cos(rot),3.2)},
-    // the ring of carved stones round a boss. The roads that lead in stay open
-    stones(g,x,z){const L=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,u=Math.cos(a)*5.6,v=Math.sin(a)*5.6-1;if(roadDist(x+u,z+v)<1.7)continue;L.push([u,v,3+(i%3)*.7,Math.PI/2-a]);solidB(x+u,z+v,.95,.95,-a)}
-      later(x,z,()=>prop('pc-bossstone',m=>{if(!m)return;const q=new THREE.InstancedMesh(A.partOf(m),propMat('pc-bossstone',m),L.length),o=new THREE.Object3D();q.castShadow=q.receiveShadow=true;
-        L.forEach(([u,v,h,r],i)=>{o.position.set(u,heightAt(x+u,z+v)-g.position.y-.12,v);o.rotation.set((i%3-1)*.05,r+Math.PI,(i%2-.5)*.08);o.scale.set(h*.95,h,h*.95);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.computeBoundingSphere();g.add(q)}))},
     // two banners in the color of the land's element, one on each side of a stronghold's gate
     banners(c,color){const ux=Math.sin(c.rot),uz=Math.cos(c.rot),gx=c.x+ux*c.r,gz=c.z+uz*c.r;
       for(const e of[-1,1]){const x=gx+ux*1.5+uz*e*3.1,z=gz+uz*1.5-ux*e*3.1;if(roadDist(x,z)<1)continue;put('pc-banner',x,z,Math.atan2(ux,uz),{cloth:color});A.solidC(x,z,.45)}},
