@@ -63,6 +63,7 @@ export const DASH={time:.2,wait:3,boost:2.15},DAY=60;
 export const goalOf=d=>[50,300,800,1600,2600,4000,6000,8500][d-1]||Math.round(8500*1.4**(d-8)/100)*100;
 const REACH=.86,LOCK=[0,9,13,18],GOOSE=[0,12,5];
 
+const FIRST=Math.min(...Object.values(SHOP).map(s=>s.cost[0]));   // the cheapest thing in the shop
 export function newGame(rnd=Math.random,opt={}){
   let id=0;const pick=l=>l[Math.floor(rnd()*l.length)],rr=(a,b)=>a+(b-a)*rnd(),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const kid=(r,x,z)=>({r,x,z,vx:0,vz:0,face:r?0:-Math.PI/2,bag:[],down:0,fly:null,mode:'home',sus:0,wait:rr(0,1),wp:0,prey:null,goal:null,grab:0,calm:0,slip:0});
@@ -78,7 +79,8 @@ export function newGame(rnd=Math.random,opt={}){
   G.speed=()=>(5.3+.72*G.lv.shoes)*(1-Math.min(.4,me.bag.reduce((s,i)=>s+HEAVY[i.r],0)));
   G.sight=()=>Math.min(8.4,6+.3*(G.day-1));G.angle=.56;
   const rivalSpeed=k=>Math.min(8.9,4.9+.36*(G.day-1)+(k.r-1)*.22);
-  const earn=(n,what,x,z)=>{G.coins+=n;G.earned+=n;G.today+=n;if(what)say('coins',{n,what,x,z})};
+  // the lesson has no clock, so coins from it never reach the score or the goal, and the purse stops at what the first purchase needs
+  const earn=(n,what,x,z)=>{if(G.teach){n=Math.max(0,Math.min(n,FIRST-G.coins));G.coins+=n}else{G.coins+=n;G.earned+=n;G.today+=n}if(what&&n)say('coins',{n,what,x,z});return n};
   for(let r=1;r<4;r++)G.rooms[r].nest=G.rooms[r].nest.map((_,j)=>lay(r,j));
 
   G.start=(teach=false)=>{G.phase='run';if(teach){G.teach=1;G.rooms[1].nest[0]=egg(0,{from:1,gold:false});G.rooms[1].nest[1]=egg(0,{from:1,gold:false})}say('day',{day:1})};
@@ -89,7 +91,8 @@ export function newGame(rnd=Math.random,opt={}){
   const walk=(k,x,z,v,dt)=>{const[a,b]=way(k.x,k.z,x,z),dx=a-k.x,dz=b-k.z,l=Math.hypot(dx,dz);if(l<.05){drive(k,0,0,0,dt);return}drive(k,dx/l,dz/l,Math.min(v,l/dt*.5),dt);const f=Math.atan2(dz,dx);k.face+=Math.atan2(Math.sin(f-k.face),Math.cos(f-k.face))*(1-Math.exp(-dt*9))};
   // thrown out: a short flight to the hallway in front of the door
   const toss=(k,r,t)=>{const o=ROOMS[r];k.fly={x0:k.x,z0:k.z,x1:o.x+rr(-1,1),z1:o.s*(Z-1.5),t:0,T:.75};k.down=t;k.vx=k.vz=0;k.pad=null};
-  const giveBack=k=>{for(const i of k.bag){const R=i.from>=0?G.rooms[i.from]:null;if(!R)continue;const n=i.from?R.nest.length:G.slots();let j=R.nest.findIndex((q,j)=>!q&&j<n&&j===i.slot);if(j<0)j=R.nest.findIndex((q,j)=>!q&&j<n);if(j>=0){R.nest[j]=i;i.age=0;say('back',{i,x:NESTS[i.from][j][0],z:NESTS[i.from][j][1],mine:!i.from})}}k.bag=[]};
+  // things go back to the nest they came from; your own is paid out if you have no free nest left
+  const giveBack=k=>{let paid=0;for(const i of k.bag){const R=i.from>=0?G.rooms[i.from]:null;if(!R)continue;const n=i.from?R.nest.length:G.slots();let j=R.nest.findIndex((q,j)=>!q&&j<n&&j===i.slot);if(j<0)j=R.nest.findIndex((q,j)=>!q&&j<n);if(j>=0){R.nest[j]=i;i.age=0;say('back',{i,x:NESTS[i.from][j][0],z:NESTS[i.from][j][1],mine:!i.from})}else if(!i.from)paid+=earn((i.k==='pet'?pay(i):PETS.find(p=>p.r===i.r).pay)*8,'paid',k.x,k.z-.9)}k.bag=[];return paid};
   const settle=k=>{k.mode=roomAt(k.x,k.z)===k.r?'home':'return';k.prey=null;k.goal=null;k.sus=0;k.wait=.4};
   const store=(k)=>{const R=G.rooms[k.r];for(const i of k.bag){const j=R.nest.findIndex(q=>!q);if(j>=0){i.lost=i.from===0;i.from=k.r;R.nest[j]=i;i.age=0}}k.bag=[]};
 
@@ -117,7 +120,7 @@ export function newGame(rnd=Math.random,opt={}){
   function done(){G.teach=0;say('teach',{n:0})}
   function fly(k,dt){const f=k.fly;f.t+=dt/f.T;const q=Math.min(1,f.t);k.x=f.x0+(f.x1-f.x0)*q;k.z=f.z0+(f.z1-f.z0)*q;k.y=Math.sin(Math.PI*q)*2.3;if(f.t>=1){k.fly=null;k.y=0;k.side=k.z;say('thud',{x:k.x,z:k.z,me:!k.r})}}
   function caught(k,by){// a rival is caught by you or by the goose
-    const loot=k.bag.some(i=>i.from===0),gold=k.bag.find(i=>i.from<0);if(gold&&by===me&&me.bag.length<G.cap()){me.bag.push(gold);k.bag=k.bag.filter(i=>i!==gold);say('goldgot',{me:true})}giveBack(k);G.caught++;say('caught',{x:k.x,z:k.z,r:k.r,loot,goose:by!==me});earn(5+G.day*5,'caught',k.x,k.z);if(roomAt(k.x,k.z)===0)toss(k,0,1.5);else k.down=1.9;settle(k)}
+    const loot=k.bag.some(i=>i.from===0),gold=k.bag.find(i=>i.from<0);if(gold&&by===me&&me.bag.length<G.cap()){me.bag.push(gold);k.bag=k.bag.filter(i=>i!==gold);say('goldgot',{me:true})}const paid=giveBack(k);G.caught++;say('caught',{x:k.x,z:k.z,r:k.r,loot,paid,goose:by!==me});earn(5+G.day*5,'caught',k.x,k.z);if(roomAt(k.x,k.z)===0)toss(k,0,1.5);else k.down=1.9;settle(k)}
   function meCaught(k){G.tagged++;const had=me.bag.length,here=roomAt(me.x,me.z),gold=me.bag.find(i=>i.from<0);if(gold){me.bag=me.bag.filter(i=>i!==gold);k.bag.push(gold)}giveBack(me);say('ouch',{x:me.x,z:me.z,r:k.r,had});if(here>0)toss(me,here,1);else{me.down=1.4;me.vx=me.vz=0}me.dash=0;settle(k);if(gold)k.mode='flee';k.calm=2.6;if(G.teach===2){G.teach=1;say('teach',{n:1})}}
 
   function rival(k,dt){
@@ -132,7 +135,7 @@ export function newGame(rnd=Math.random,opt={}){
       if(k.wait>0){k.wait-=dt;drive(k,0,0,0,dt);k.face+=Math.sin(k.wait*2.1+k.r)*dt*(1.5+.08*G.day);if(k.wait<=0){let n;do n=Math.floor(rnd()*WALK.length);while(n===k.wp);k.wp=n}return}
       const[x,z]=at(k.r,...WALK[k.wp]);if(Math.hypot(x-k.x,z-k.z)<.35){k.wait=Math.max(.5,rr(1.1,2.4)-.1*G.day);return}walk(k,x,z,2.1+.12*G.day,dt);return}
     if(k.mode==='chase'){const o=k.prey,there=roomAt(o.x,o.z),near=dist(o,k),gold=o.bag.some(i=>i.from<0);if(o.fly||o.down>0||o===me&&there===0||near>11||!o.bag.length&&there!==k.r){k.lost+=dt;if(o.fly||o.down>0||o===me&&there===0||k.lost>.5){if(o===me)say('safe',{gold});return settle(k)}}else k.lost=0;
-      walk(k,o.x+o.vx*.12,o.z+o.vz*.12,v,dt);if(near<REACH){if(o===me)meCaught(k);else{giveBack(o);toss(o,k.r,1.6);say('bump',{x:o.x,z:o.z});settle(o);settle(k)}}return}
+      walk(k,o.x+o.vx*.12,o.z+o.vz*.12,v,dt);if(near<REACH){if(o===me)meCaught(k);else{const paid=giveBack(o);if(paid)say('paid',{n:paid});toss(o,k.r,1.6);say('bump',{x:o.x,z:o.z});settle(o);settle(k)}}return}
     if(k.mode==='return'){const[x,z]=at(k.r,0,5.6);if(own&&Math.hypot(x-k.x,z-k.z)<.8){k.mode='home';k.wait=.8;return}walk(k,x,z,v*.8,dt);return}
     if(k.mode==='flee'){if(!k.bag.length)return settle(k);if(own){const j=G.rooms[k.r].nest.findIndex(q=>!q),[x,z]=NESTS[k.r][j<0?4:j];if(Math.hypot(x-k.x,z-k.z)<1.1||j<0){const mine=k.bag.some(i=>i.from===0);store(k);if(mine){G.lostPets++;say('gone',{r:k.r})}return settle(k)}walk(k,x,z,v,dt);return}
       const[x,z]=at(k.r,0,5.6);walk(k,x,z,v*(1-.1*k.bag.length)*.94,dt);return}
@@ -147,8 +150,8 @@ export function newGame(rnd=Math.random,opt={}){
 
   function world(dt){
     G.rooms.forEach((R,r)=>R.nest.forEach((i,j)=>{if(!i){if(r&&(R.fill[j]-=dt)<=0){R.nest[j]=lay(r,j)}return}i.age+=dt;
-      if(!r){if(i.k==='egg'){i.t-=dt;if(i.t<=0){i.k='pet';i.age=0;G.hatched++;if(pay(i)>G.best.pay)G.best={pay:pay(i),n:(i.gold?'Golden ':'')+PETS[i.pet].n};say('hatch',{i,x:NESTS[0][j][0],z:NESTS[0][j][1]});if(G.teach===3){G.teach=4;G.coins+=Math.max(0,30-G.coins);say('teach',{n:4})}}}
-        else{i.acc=(i.acc||0)+dt;if(i.acc>=1){i.acc-=1;const n=pay(i);earn(n);say('earn',{n,x:NESTS[0][j][0],z:NESTS[0][j][1]})}}}}));
+      if(!r){if(i.k==='egg'){i.t-=dt;if(i.t<=0){i.k='pet';i.age=0;G.hatched++;if(pay(i)>G.best.pay)G.best={pay:pay(i),n:(i.gold?'Golden ':'')+PETS[i.pet].n};say('hatch',{i,x:NESTS[0][j][0],z:NESTS[0][j][1]});if(G.teach===3){G.teach=4;G.coins=Math.max(FIRST,G.coins);say('teach',{n:4})}}}
+        else{i.acc=(i.acc||0)+dt;if(i.acc>=1){i.acc-=1;const n=earn(pay(i));if(n)say('earn',{n,x:NESTS[0][j][0],z:NESTS[0][j][1]})}}}}));
     if(G.gate>0){G.gate-=dt;if(G.gate<=0){G.gateWait=14;say('gate',{on:false})}}else G.gateWait=Math.max(0,G.gateWait-dt);
     if(G.teach)return;
     const was=G.time;G.time-=dt;if(G.time<10&&Math.ceil(was)!==Math.ceil(G.time)&&G.time>0)say('tick');
