@@ -17,6 +17,9 @@
    - makeNap: during a battle the world's pictures leave the graphics
      card of a slow computer.
    - fuse: many small parts of one color become one mesh.
+   - easyShadows: where the light or the shadow is whole, a point of the
+     picture asks the shadow map six times instead of sixteen.
+   - nearFirst: near things are drawn first, so less is painted over.
    - makePace: watches how fast pictures come and, on a slow
      computer, gives up what is missed least, one step at a time.
    ================================================================ */
@@ -282,6 +285,23 @@ export function fuse(g,keep=[]){const sets=new Map();
     const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(p,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
     const one=new THREE.Mesh(o,L[0].material);one.castShadow=L[0].castShadow;one.receiveShadow=L[0].receiveShadow;for(const m of L)g.remove(m);g.add(one)}
   return g}
+
+/* ---------- less to paint ----------
+   A soft shadow (PCFSoftShadowMap, three.js r169) looks at 16 points of the shadow map for every point of the picture. Six of them come first now:
+   the four corners and two in the middle. When they agree the other ten would too, and are left out; at a shadow's edge the sum is the old one.
+   Call it before the first material is drawn. */
+export function easyShadows(){const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',s=C[k];if(s.includes('eB0'))return;
+  const i=s.indexOf('shadow = (',s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )')),j=s.indexOf('( 1.0 / 9.0 );',i);if(i<0||j<0)return;
+  const at=(x,y)=>`texture2DCompare( shadowMap, uv + vec2( ${x} * dx, ${y} * dy ), shadowCoord.z )`;
+  C[k]=s.slice(0,i)+`float eA0 = ${at('-1.0','-1.0')}, eB0 = ${at('2.0','-1.0')}, eA1 = ${at('-1.0','2.0')}, eB1 = ${at('2.0','2.0')}, eM0 = texture2DCompare( shadowMap, uv, shadowCoord.z ), eM1 = texture2DCompare( shadowMap, uv + texelSize, shadowCoord.z );
+      float eSum = eA0 + eB0 + eA1 + eB1 + eM0 + eM1;
+      if ( eSum < 0.5 ) shadow = 0.0; else if ( eSum < 5.5 ) shadow = ( eM0 + eM1 + ${at('1.0','0.0')} + ${at('0.0','1.0')} +
+        mix( ${at('-1.0','0.0')}, ${at('2.0','0.0')}, f.x ) + mix( ${at('-1.0','1.0')}, ${at('2.0','1.0')}, f.x ) +
+        mix( ${at('0.0','-1.0')}, ${at('0.0','2.0')}, f.y ) + mix( ${at('1.0','-1.0')}, ${at('1.0','2.0')}, f.y ) +
+        mix( mix( eA0, eB0, f.x ), mix( eA1, eB1, f.x ), f.y ) ) * ( 1.0 / 9.0 );`+s.slice(j+'( 1.0 / 9.0 );'.length)}
+// three.js sorts by material and then by distance. Rings of distance come first now, so walls and trees nearby hide what lies behind them before it is painted
+const ring=z=>z<12?0:z<25?1:z<50?2:3;
+export function nearFirst(renderer){renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||ring(a.z)-ring(b.z)||a.material.id-b.material.id||a.z-b.z||a.id-b.id)}
 
 /* ---------- a slow computer ----------
    Step 1: shadows are drawn every other picture. 2: a little less sharp on a fine screen. 3: one point per screen point, never fewer: that blurs
