@@ -282,13 +282,9 @@ async function rlCoShell(c,first){const b=rlUI().b,X=c.boss;c.last=false;c.sh=c.
   for(const r of on){r.alive=true;r.quiet=false;r.hp=r.maxHp;r.fx=[]}rlbSync();rlCoMark();
   for(const r of on){const e=document.getElementById('rlu-'+r.uid),s=e&&e.querySelector('.rlb-spr');if(s&&!STILL)s.animate([{translate:'0 34%',opacity:0,filter:'brightness(3)'},{translate:'0 -6%',opacity:1,filter:'brightness(1.7)',offset:.7},{translate:'0 0',opacity:1,filter:'none'}],{duration:620,easing:'cubic-bezier(.2,.8,.3,1)'});const p=rlbPt(r.uid);if(p)vfxAura(p.x,p.y,'#ff8a2a',true);await rlbDelay(180)}
   await rlbDelay(500);b.actor=null;rlbSync()}
-// Thornback's roots are real models now, whole and broken, here and in the fight alone
-crMonGet('root','wind',1);Object.assign(CR_CACHE.root,{box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/root-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/root-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'});
-for(const k in RL_PC)if(k.startsWith('mroot'))delete RL_PC[k];
 // the Colossus's plates: drawn from a model made in code
 RL_MON.plate={n:'Molten plate',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
-const _crMonGetCo=crMonGet;crMonGet=function(type,el,s){if(type!=='plate')return _crMonGetCo(type,el,s);
-  return CR_CACHE.plate||(CR_CACHE.plate={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/plate-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/plate-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'})};
+CR_CACHE.plate={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/plate-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/plate-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 // the ways in: Thornback's den, and a classmate's card (realm-mate.js)
 const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;return h+`<div class="co-den"><button class="btn" data-a="rlCoOpen" data-v="${n.id}">Fight with classmates</button></div>`};
 const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){if(RLCO.inv)rlCoAnswer(false);else if(RLCO.lob.min)return _rlMenuKeyCo(k);else if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}return true}return _rlMenuKeyCo(k)};

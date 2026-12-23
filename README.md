@@ -16,18 +16,12 @@ Classroom points, avatars, shop, math arena, arcade and the Realm, for grades 6�
 
 Hosted on GitHub Pages at orcuttabove.com (see `CNAME`), which redeploys automatically when `main` changes.
 
-## Adding a Realm hero (painted art)
+## Adding a Realm hero
 
-Each hero needs two sheets from the AI image tool, on a plain grey background:
-1. **Standing sheet**: stages 1, 2 and 3 side by side.
-2. **Casting sheet**: 3 × 3 grid. Either one row per stage showing reach → charge → release,
-   or one row per stage with one pose per skill (attack, shield/support, special).
-   Ask for the magic to be **separate from the body** (a projectile in mid-air, roots on the ground,
-   a magic circle off to the side) so it can be cut out cleanly.
+The Realm shows only 3D champions, villagers and monsters. There are no painted or drawn characters in the repository, and none should be added.
 
-In code:
-- `art/<id>-1..3.webp` standing art and `art/<id>-<stage>c<frame>.webp` casting frames, listed in `RL_ART` in `realm-images.js`
-  (`pose:'skill'` when each casting picture belongs to one skill).
-- Spell effects are cut from the casting sheet into `art/fx-<id>-*.webp` and listed on each stage's spell
-  as `paint:{shot, burst, sigil, aura, aoe:'fan'|'rain'}` (see the PAINTED SPELLS block in `realm-images.js`).
-- Name, rarity, role, skills and signature colour go in `RL_ROSTER` in `realm-roster.js`.
+- Name, rarity, role, skills and signature color go in `RL_ROSTER` in `realm-roster.js`.
+- A champion comes into the game when his id is in `RL_CARD3D` there. He needs three models (`models/<name>-1..3.glb`),
+  listed in `CHAMP` in `realm-fig3d.js` and `MODELS` in `realm3d.html`, and pictures of those models in `art/3d` for his cards.
+- `RL_ART` in `realm-images.js` holds the simple skill effects used when the 3D figure can't play its own.
+- A monster needs a line in `RL_MON3D` (`realm-images.js`) and `ENEMY` (`realm3d.html`), and its pictures in `art/3d`.

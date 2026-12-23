@@ -56,7 +56,7 @@ const cam=new THREE.PerspectiveCamera(36,1,.1,60);
 const tl=new THREE.TextureLoader();
 function card(src,h,flip){const t=tl.load(src);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.SpriteMaterial({map:t,alphaTest:.1});const s=new THREE.Sprite(m);s.center.set(.5,0);
   const g=new THREE.Group();g.add(s);const fit=()=>{const im=t.image;if(!im||!im.width)return requestAnimationFrame(fit);s.scale.set(h*im.width/im.height*(flip?-1:1),h,1)};fit();return g}
-const allyC=card('../art/crane-1.webp',1.15,false);allyC.position.set(-2.6,0,-.9);sc.add(allyC);
+const allyC=card('../art/3d/tree-1.webp',1.15,false);allyC.position.set(-2.6,0,-.9);sc.add(allyC);
 // the enemy line: Ren's three 3D forms, facing Arlo. Stage 3 is the main target.
 const FOES=[{st:3,h:1.35,p:[1.9,0,0]},{st:1,h:1.2,p:[3.0,0,-1.15]},{st:2,h:1.25,p:[3.1,0,1.05]}].map(f=>({...f,x:f.p[0],hit:0,m:null}));
 await Promise.all(FOES.map(async F=>{F.m=await makeRen(F.st,'ren');F.m.root.position.set(...F.p);F.m.root.rotation.y=-Math.PI/2;sc.add(F.m.root);
