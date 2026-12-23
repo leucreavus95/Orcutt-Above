@@ -11,8 +11,8 @@
    They are no students: no score, no gold, and the boss never aims at them.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeEmoter} from './realm-emotes.js?v=202612230645';
-import {nameTag} from './realm-crowd.js?v=202612230645';
+import {makeEmoter} from './realm-emotes.js?v=202612230703';
+import {nameTag} from './realm-crowd.js?v=202612230703';
 const RUN=4.6,WALK=1.5,OUT=8,CLEAR=4.6,BODY=2.4,GAP=1.9;   // metres a second; how far from the boss they stand, how near it may come, how wide it is, and how far they keep from the student and each other
 const SIDE=[.62,-.62,1.2,-1.2,1.85];   // where each has its place: turned from the line between the boss and the student
 const SAY={come:['We are with you!','Here to help!','You are not alone!'],right:['Nice one!','Great answer!','Keep going!','You can do it!'],fell:['Get up, friend!','Are you all right?','Shake it off!'],open:['Now! Go, go!','It is open!'],won:['We did it!','Hooray!','What a fight!'],lost:['Next time!','We will be back!']};
@@ -66,7 +66,7 @@ export function makeHelpers(A){
     fall(x,z,r){for(const w of all)if(Math.hypot(w.x-x,w.z-z)<r)this.hit(w)},
     tell(k){if(k==='won'||k==='lost'){over=k==='won'?6.5:2.5;for(const w of all){w.to=null;if(k==='won')setTimeout(()=>{if(all.includes(w))play(w,any(['cheer','leap','clap','dance']))},rnd(500,1500))}talk(k,true)}
       else{talk(k,k!=='right');if(k==='open'||k==='right'&&Math.random()<.3)for(const w of all)if(Math.random()<.6&&!w.to&&!w.red)play(w,any(['cheer','clap']))}},
-    step(dt,n){if(n>0)at=A.boss();quiet=Math.max(0,quiet-dt);if(over>0&&(over-=dt)>0)n=all.length;else over=0;n=Math.min(n,A.looks.length);
+    step(dt,n){if(n>0)at=A.boss();quiet=Math.max(0,quiet-dt);if(over>0&&(over-=dt)>0)n=all.length;else over=0;n=Math.min(n,A.looks.length,5);
       // one after another, so nobody appears in a block; and nobody new once it is over
       if(all.filter(w=>!w.leave).length<n&&!over&&(late-=dt)<0){late=.45;for(let i=0;i<n;i++)if(!all.some(w=>w.i===i)){come(i);break}}
       for(const w of all.slice()){if(!w.leave&&w.i>=n){w.leave=true;w.gone=0;w.to=null;if(w.emo)w.emo.drop()}
