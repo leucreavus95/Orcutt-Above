@@ -169,7 +169,8 @@ rlEncounter=function(id,o){if(id!=='s8')return _rlEncS(id,o);const p=typeof P_==
   const small=(id,el,d)=>rlMonUnit(id,el,enc.lv-d);enc.waves=[[small('wisp','water',2),small('golem','water',3),small('wolf','water',2)],[small('wolf','water',4),boss,small('owl','light',4)]];return rlHardBoss(id,enc)};
 const rlIcy=B=>B.side[0].filter(x=>x.alive&&rlHas(x,'freeze'));
 // one more layer of ice; the second one is one too many
-function rlIceOn(B,x,ev){if(rlHas(x,'immune')||rlHas(x,'freeze')){return}
+function rlIceOn(B,x,ev){const c=typeof rlCoOn==='function'&&rlCoOn();if(c&&c.K.fire&&!c.root.alive&&!c.root.quiet)return;   // in the group fight a student's own fire keeps the ice off
+  if(rlHas(x,'immune')||rlHas(x,'freeze')){return}
   const n=x.fx.filter(f=>f.k==='chill').length;if(n>0&&B.side[0].filter(y=>y.alive&&y!==x&&!rlHas(y,'freeze')).length){x.fx=x.fx.filter(f=>f.k!=='chill');x.fx.push({k:'freeze',t:RL_FF.t});ev.push({k:'frozen',u:x.uid},{k:'fx',u:x.uid,f:'freeze'})}
   else if(!n){x.fx.push({k:'chill',t:9});ev.push({k:'fx',u:x.uid,f:'chill'})}}
 function rlIceOff(x,ev){const i=x.fx.findIndex(f=>f.k==='chill');if(i>=0){x.fx=x.fx.filter((f,j)=>j!==i);ev.push({k:'fxgone',u:x.uid})}}
@@ -178,7 +179,7 @@ rlAI=function(B,u){const J=u.frost;if(!J)return _rlAIS(B,u);const foes=B.side[1-
   if(rlHas(u,'windup')){J.k=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:2}}
   if(J.k<2){J.k++;return{i:1}}u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,warn:'Avalanche'}};
 const _rlActS=rlAct;
-rlAct=function(B,u,i,tid,power){const J=u.frost,hot=J&&rlHas(u,'burn'),ev=_rlActS(B,u,i,tid,J&&i===2?1+RL_FF.each*rlIcy(B).length:J&&i===1&&hot?.6:power);
+rlAct=function(B,u,i,tid,power){const J=u.frost,hot=J&&rlHas(u,'burn'),ev=_rlActS(B,u,i,tid,J&&i===2?(power||1)*(1+RL_FF.each*rlIcy(B).length):J&&i===1&&hot?.6*(power||1):power);
   if(J&&i===1&&hot)ev.filter(e=>e.k==='act'&&e.u===u.uid).forEach(e=>e.cough=1);
   if(J&&i===1&&u.alive&&!hot)for(const x of B.side[1-u.side])if(x.alive)rlIceOn(B,x,ev);return ev};
 const _rlAnswerFxS=rlAnswerFx;
