@@ -1,7 +1,7 @@
 // Swappable faces for the shared student body. Eyes, eyebrows and mouths are painted layers on one thin sheet that follows the head;
 // noses are small raised shapes grown out of the head surface, so they join the skin without an edge. Everything sits on the Head bone.
 // Positions use the pixels of the front picture: 1024 px = .36 body heights, centred on x 0, y .875.
-import pics from './student-facepics.js?v=202612232001';
+import pics from './student-facepics.js?v=202612232017';
 const PX=.36/1024,X0=274,Y0=380,X1=750,Y1=830,W=952,H=900,px=x=>(x-512)*PX,py=y=>.875-(y-512)*PX;
 // bumps: [x, y, half width, reach up, reach down, height]; holes: [x, y, half width, half height]
 const NOSE={
@@ -17,6 +17,9 @@ const NOSE={
   J:{b:[[512,612,25,64,62,19],[512,650,27,84,46,15],[512,684,30,46,24,25],[493,690,17,18,14,11],[531,690,17,18,14,11]]},
   K:{b:[[512,664,21,74,26,35],[512,640,25,96,44,9]],h:[[504,679,4.2,2.6],[520,679,4.2,2.6]]},
   L:{b:[[512,632,38,104,74,15],[512,675,43,54,31,27],[483,683,25,25,19,15],[541,683,25,25,19,15]],h:[[495,692,7,3.6],[529,692,7,3.6]]}};
+// the painted layers, shared by every face on the page; facePics(look) fetches the ones a look needs, before its turn to be drawn
+const load={},pic=(id,part)=>load[id+part]??=new Promise((a,b)=>{const i=new Image();i.onload=()=>a(i);i.onerror=e=>{delete load[id+part];b(e)};i.src=pics[id][part][2]}),has=(id,part)=>id&&pics[id]&&pics[id][part]?pic(id,part):null;
+export const facePics=l=>Promise.all([['eyes','eyes'],['eyes','iris'],['brows','brows'],['mouth','mouth'],['marks','marks'],['beard','beard']].map(([k,part])=>has(l[k],part)));
 const LINE='ABCEIM';  // mouths that are a single closed line
 export async function makeFace(THREE,skin,head){
   // the front of the head, read from the body in its rest pose
@@ -40,25 +43,24 @@ export async function makeFace(THREE,skin,head){
     dark=(u,v)=>h.reduce((m,[x,y,w,t])=>Math.max(m,Math.min(1,Math.max(0,(1.35-Math.hypot((u-x)/w,(v-y)/t))/.6))),0);
     const m=noses[id]=hang(new THREE.Mesh(net(440,584,532,716,2,(u,v,B)=>{const t=hi(u,v),d=dark(u,v),e=.75,sx=(hi(u+e,v)-hi(u-e,v))/(2*e),sy=-(hi(u,v+e)-hi(u,v-e))/(2*e),nz=Math.max(.3,B[3]),n=new THREE.Vector3(B[1]/nz-sx,B[2]/nz-sy,1).normalize();return{keep:t>0,z:B[0]+t*PX-d*3*PX,n:n.toArray(),c:1-.6*d}}),skinMat));m.castShadow=m.receiveShadow=true}
     for(const k in noses)noses[k].visible=k===id};
-  const load={},pic=(id,part)=>load[id+part]??=new Promise((a,b)=>{const i=new Image();i.onload=()=>a(i);i.onerror=b;i.src=pics[id][part][2]});
   const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const tx=tmp.getContext('2d');
   // grey layer x colour, scaled so the layer's usual grey gives exactly that colour
-  const tinted=(im,[x,y],c,mid)=>{const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),s=255/mid;tx.globalCompositeOperation='source-over';tx.clearRect(0,0,W,H);tx.drawImage(im,x,y);tx.globalCompositeOperation='multiply';tx.fillStyle=`rgb(${[k.r,k.g,k.b].map(v=>Math.min(255,Math.round(v*255*s)))})`;tx.fillRect(0,0,W,H);tx.globalCompositeOperation='destination-in';tx.drawImage(im,x,y);cx.drawImage(tmp,0,0)};
+  const tinted=(im,[x,y],c,mid)=>{const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),s=255/mid;tx.globalCompositeOperation='source-over';const w=im.width,h=im.height;tx.clearRect(x,y,w,h);tx.drawImage(im,x,y);tx.globalCompositeOperation='multiply';tx.fillStyle=`rgb(${[k.r,k.g,k.b].map(v=>Math.min(255,Math.round(v*255*s)))})`;tx.fillRect(x,y,w,h);tx.globalCompositeOperation='destination-in';tx.drawImage(im,x,y);cx.drawImage(tmp,x,y,w,h,x,y,w,h)};
   // Eyebrows always stay clear of the eyes. The gap is measured from the pictures, so any new eyes or eyebrows are covered too.
-  const GAP=32,edges={},edge=(im,[x,y],id,low)=>edges[id]??=(()=>{tx.globalCompositeOperation='source-over';tx.clearRect(0,0,W,H);tx.drawImage(im,x,y);const d=tx.getImageData(0,0,W,H).data,o=new Array(W).fill(null);for(let i=0;i<W;i++)for(let k=0;k<H;k++){const j=low?H-1-k:k;if(d[(j*W+i)*4+3]>60){o[i]=j;break}}return o})();
+  const GAP=32,edges={},edge=(im,[x,y],id,low)=>edges[id]??=(()=>{const w=Math.min(im.width,W-x),h=Math.min(im.height,H-y);tx.globalCompositeOperation='source-over';tx.clearRect(x,y,w,h);tx.drawImage(im,x,y);const d=tx.getImageData(x,y,w,h).data,o=new Array(W).fill(null);for(let i=0;i<w;i++)for(let k=0;k<h;k++){const j=low?h-1-k:k;if(d[(j*w+i)*4+3]>60){o[x+i]=y+j;break}}return o})();
   const lift=(e,b,eyes,brows)=>{const t=edge(e,pics[eyes].eyes,'e'+eyes),u=edge(b,pics[brows].brows,'b'+brows,true);let g=Infinity;for(let i=0;i<W;i++)if(t[i]!==null&&u[i]!==null)g=Math.min(g,t[i]-u[i]);return Math.max(0,GAP-g)};
   // skin tone: only the skin part of the body's paint is changed; the grey undershirt and its soft edge stay as they are
   const src=skin.material.map,im=src.image,bc=document.createElement('canvas');bc.width=im.width;bc.height=im.height;const bx=bc.getContext('2d',{willReadFrequently:true});bx.drawImage(im,0,0);
   const SKIN=[233,184,146],CLOTH=[180,185,192],base=bx.getImageData(0,0,bc.width,bc.height),body=new THREE.CanvasTexture(bc);body.flipY=src.flipY;body.colorSpace=src.colorSpace;body.channel=src.channel;body.wrapS=src.wrapS;body.wrapT=src.wrapT;body.anisotropy=8;skin.material.map=body;skin.material.needsUpdate=true;
   const D=CLOTH.map((v,i)=>v-SKIN[i]),DD=D.reduce((a,v)=>a+v*v,0),share=new Float32Array(base.data.length/4);for(let i=0;i<share.length;i++){let q=0;for(let k=0;k<3;k++)q+=(base.data[i*4+k]-SKIN[k])*D[k];share[i]=1-Math.min(1,Math.max(0,q/DD))}
-  let toned='',dim=1,lumS=190;const lum=c=>{const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace);return(.3*k.r+.59*k.g+.11*k.b)*255};const tone=c=>{if(c===toned)return;toned=c;const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),t=[k.r*255,k.g*255,k.b*255],o=new ImageData(new Uint8ClampedArray(base.data),bc.width,bc.height);for(let i=0;i<share.length;i++)if(share[i]>0)for(let q=0;q<3;q++)o.data[i*4+q]+=(t[q]-SKIN[q])*share[i];bx.putImageData(o,0,0);body.needsUpdate=true;skinMat.color.set(c);lumS=lum(c);dim=Math.min(1,lumS/150)**1.7};
+  let toned='',dim=1,lumS=190;const lum=c=>{const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace);return(.3*k.r+.59*k.g+.11*k.b)*255};const tone=c=>{if(c===toned)return;toned=c;const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),t=[k.r*255,k.g*255,k.b*255],p=new Uint8ClampedArray(base.data),r=t[0]-SKIN[0],g=t[1]-SKIN[1],b=t[2]-SKIN[2];for(let i=0,j=0;i<share.length;i++,j+=4){const s=share[i];if(s>0){p[j]+=r*s;p[j+1]+=g*s;p[j+2]+=b*s}}bx.putImageData(new ImageData(p,bc.width,bc.height),0,0);body.needsUpdate=true;skinMat.color.set(c);lumS=lum(c);dim=Math.min(1,lumS/150)**1.7};
   // eyebrows too close to the skin's own brightness are darkened, so they never fade into it
   const browInk=c=>{const l=lum(c);if(Math.abs(l-lumS)>=34)return c;const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),f=Math.min(1,lumS*.4/l);return new THREE.Color().setRGB(k.r*f,k.g*f,k.b*f,THREE.SRGBColorSpace)};
   // Details go on under the eyes: 'skin' ones deepen the skin colour, 'light' ones lighten it, 'paint' ones keep their own colours.
   // The nose carries the freckles too, so they run across it.
   const detail=(im,[x,y,,how],c)=>{if(how==='skin')tinted(im,[x,y],c,255);else if(how==='light')tinted(im,[x,y],new THREE.Color(c).lerp(new THREE.Color('#fbe6d8'),.6),255);else cx.drawImage(im,x,y);if(how==='skin')nx.drawImage(im,x,y)};
   let turn=0;
-  return{sheet,noses,skin:skinMat,async set({eyes,brows,mouth,nose:n,iris,hair,tone:c,marks,beard},pause){const my=++turn,has=(id,part)=>id&&pics[id]&&pics[id][part]?pic(id,part):null,[e,i,b,m,k,st]=await Promise.all([pic(eyes,'eyes'),has(eyes,'iris'),pic(brows,'brows'),pic(mouth,'mouth'),has(marks,'marks'),has(beard,'beard')]);if(my!==turn)return;
+  return{sheet,noses,skin:skinMat,async set({eyes,brows,mouth,nose:n,iris,hair,tone:c,marks,beard},pause){const my=++turn,[e,i,b,m,k,st]=await Promise.all([pic(eyes,'eyes'),has(eyes,'iris'),pic(brows,'brows'),pic(mouth,'mouth'),has(marks,'marks'),has(beard,'beard')]);if(my!==turn)return;
     // pause: see student3d.js. A newer look that arrives meanwhile starts over by itself
     const wait=async()=>{await pause();return my!==turn};
     nose(n);if(pause&&await wait())return;tone(c);if(pause&&await wait())return;cx.clearRect(0,0,W,H);nx.fillStyle='#fff';nx.fillRect(0,0,W,H);if(k)detail(k,pics[marks].marks,c);dots.needsUpdate=true;if(st)tinted(st,pics[beard].beard,browInk(hair),255);if(pause&&await wait())return;
