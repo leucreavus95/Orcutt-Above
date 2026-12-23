@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612232126';
+import {makeKit} from './realm-campart.js?v=202612232128';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -196,9 +196,7 @@ export function houseSolids(q,wall){const H=HOUSES[q.k],s=q.s,z0=H.room[2]*s,[dx
   const B=H.back;walls(H,s).forEach(([x,z,hw,a],i)=>{const out=i?Math.abs(Math.sin(a))*(H.w*s-H.room[0]*s)+Math.abs(Math.cos(a))*(H.d*s-H.room[1]*s):H.d*s-H.room[1]*s,t=Math.max(.5,out),ox=Math.sin(a)*t/2,oz=Math.cos(a)*t/2;
     if(i===2&&B){const L=hw+.15,l=B[0]*s-B[1]*s,r=l+B[1]*2*s;wall((L-l)/2,z0+z+oz,l+L,t,0);wall(-(r+L)/2,z0+z+oz,L-r,t,0);return}   // the back door
     if(i){wall(x+ox,z0+z+oz,hw*2+.3,t,a);return}
-    const L=hw+Math.max(.3,H.w*s-hw)*.8,l=dx*s-dw*s,r=dx*s+dw*s;wall((-L+l)/2,z0+z+t/2,l+L,t,0);wall((r+L)/2,z0+z+t/2,L-r,t,0)});stairSolids(H,wall);
-  {const{x,z,W}=hinge(q);wall(x+Math.cos(SWING)*W*.95,z-Math.sin(SWING)*W*.95,W*1.9,.12,SWING)}   // the open door
-  if(B){const{x,z,W}=hinge(q,B);wall(-x-Math.cos(SWING)*W*.95,Math.sin(SWING)*W*.95-z,W*1.9,.12,SWING)}
+    const L=hw+Math.max(.3,H.w*s-hw)*.8,l=dx*s-dw*s,r=dx*s+dw*s;wall((-L+l)/2,z0+z+t/2,l+L,t,0);wall((r+L)/2,z0+z+t/2,L-r,t,0)});stairSolids(H,wall);   // the doors themselves: makeDoors
   if(q.post)wall(q.post[0],q.post[1],.3,.3,0)}   // and the post of its sign
 
 /* ---------- more than one floor ----------
@@ -250,16 +248,57 @@ function entrance(A,g,door,X,W,T,z,len,tint){const{THREE}=A,ring=archway(new THR
   const jamb=new THREE.Mesh(new THREE.ExtrudeGeometry(ring,{depth:len,bevelEnabled:false,curveSegments:8}),A.mat(DARK));jamb.position.z=z-.02;jamb.castShadow=true;door.add(jamb);
   const floor=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[X-W,-z-len],[X+W,-z-len],[X+W,.7-z],[X-W,.7-z]].map(p=>new THREE.Vector2(...p)))).rotateX(-Math.PI/2),boardMat(A,tint));floor.position.y=.04;floor.receiveShadow=true;g.add(floor);
   const sill=new THREE.Mesh(new THREE.BoxGeometry(W*2,.08,.2),A.mat(WOOD));sill.position.set(X,.03,z+len-.1);sill.receiveShadow=true;g.add(sill)}
-/* the door itself, standing open outside: it hangs on the front of the frame, clear of the paving. hinge gives its place in the
-   house's own axes, so that the solid part (houseSolids) stands exactly where the door is drawn */
+/* the door itself: it hangs on the front of the frame, clear of the paving, covers the opening while it is shut and swings
+   outward. hinge gives its place in the house's own axes, so that the solid part (makeDoors) stands exactly where the door is
+   drawn. leaf returns what turns: rotation.y 0 is shut, SWING is open */
 const SWING=-1.95;
 function hinge(q,D=HOUSES[q.k].door){const H=HOUSES[q.k],s=q.s,W=D[1]*s;return{x:D[0]*s-W-.1,z:H.d*s+(H.floors?.13:.11)+(D[3]??H.lip??0),W,T:D[2]*s}}
-function leaf(A,door,q,D){const{x,z,W,T}=hinge(q,D),O=makeKit(A,5);O.at(x,z,SWING);const d=new A.THREE.Mesh(new A.THREE.ExtrudeGeometry(archway(new A.THREE.Shape(),W-.02,W-.02,T-.06),{depth:.09,bevelEnabled:false,curveSegments:8}).translate(0,.07,-.045),A.mat(WOOD));
-  d.position.set(x,0,z);d.rotation.y=SWING;d.castShadow=true;door.add(d);
-  for(const y of[.22,.55])O.put('wood','box',DARK,[W-.02,T*y+.07,0],[W*2-.06,.12,.13]);O.done(door);
+function leaf(A,door,q,D){const{x,z,W,T}=hinge(q,D),O=makeKit(A,5),w=W+.08,turns=new A.THREE.Group();const d=new A.THREE.Mesh(new A.THREE.ExtrudeGeometry(archway(new A.THREE.Shape(),w,w,T),{depth:.09,bevelEnabled:false,curveSegments:8}).translate(0,.07,-.045),A.mat(WOOD));
+  turns.position.set(x,0,z);d.castShadow=true;turns.add(d);door.add(turns);
+  for(const y of[.22,.55])O.put('wood','box',DARK,[w,T*y+.07,0],[w*2-.04,.12,.13]);
+  // the joints between its planks, up to the curve of the arch
+  {const n=Math.max(4,Math.round(w*2/.34)),r=Math.min(w,T*.45);for(let i=1;i<n;i++){const u=i/n*2-1,h=T-r+r*Math.sqrt(1-u*u)-.03;O.put('wood','box','#5f4029',[w+u*w,.08+h/2,0],[.022,h,.1])}}
+  for(const e of[-1,1])O.put('wood','ball','#c9a24a',[w*2-.17,T*.4,e*.085],[.06,.06,.05]);O.done(turns);   // a knob on each side
   // the post it turns on, as tall as the straight part of the door, so nothing shows between door and frame
-  const h=T-.06-Math.min(W-.02,(T-.06)*.45)+.1,p=new A.THREE.Mesh(new A.THREE.CylinderGeometry(.085,.085,h,10),A.mat(DARK));p.position.set(x,h/2,z);p.castShadow=true;door.add(p)}
-export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);const{THREE}=A,H=HOUSES[q.k],s=q.s,g=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,z0=H.room[2]*s,[dx,dw,dh]=H.door,X=dx*s,W=dw*s,T=dh*s,top=Math.max(2.9,T+.35),rd=H.room[1]*s,rw=H.room[0]*s,front=H.d*s;
+  const h=T-.06-Math.min(W-.02,(T-.06)*.45)+.1,p=new A.THREE.Mesh(new A.THREE.CylinderGeometry(.085,.085,h,10),A.mat(DARK));p.position.set(x,h/2,z);p.castShadow=true;door.add(p);return turns}
+// what closes a doorway while the house is too far off for its real door: the same shape and color, one piece
+export function farDoor(A,q){const g=new A.THREE.Group();for(const D of[HOUSES[q.k].door,HOUSES[q.k].back])if(D){const{x,z,W,T}=hinge(q,D),m=new A.THREE.Mesh(new A.THREE.ShapeGeometry(archway(new A.THREE.Shape(),W+.08,W+.08,T),8).translate(x,.07,z),A.mat(WOOD)),t=new A.THREE.Group();if(D===HOUSES[q.k].back)t.rotation.y=Math.PI;t.add(m);g.add(t)}return g}
+
+/* ---------- doors that open ----------
+   Every house stands shut until the student opens it, with F or the button. Only then is its room built and its furniture
+   fetched: the door stands ajar until that is there, but never longer than WAIT seconds. Someone too close steps back first, so the door never swings through them.
+   All doors of a house open together. They shut again once the student is AWAY metres off, and then the room is no longer drawn.
+   o: {q, wall, leaves}. wall(x,z,w,d,rot) makes one solid piece in the house's own axes and returns it.
+   A: {me: the student (asked for anew each time), addSolid, dropSolid, open(o): make the room, ready(o): is it furnished, others(): classmates, {x,z}} */
+const SWINGS=.6,WAIT=1.2,AWAY=7.5,AJAR=.1;
+export function makeDoors(A){
+  // where someone stands, seen from a doorway: across it, and in front of it (below 0: in the wall or the room)
+  const seen=(o,d,x,z)=>{const q=o.q,c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z;return[(dx*c-dz*s)*d.e-d.X,(dx*s+dz*c)*d.e-d.z]};
+  function hang(o){const{q}=o,H=HOUSES[q.k];o.want=false;o.open=0;o.t=0;o.doors=[];
+    for(const D of[H.door,H.back])if(D){const e=D===H.back?-1:1,{x,z,W}=hinge(q,D),X=D[0]*q.s,rd=(H.room[1]+H.room[2]*e)*q.s,L=W*2+.16;
+      const shut=o.wall(X*e,(rd+z+.06)/2*e,W*2+.3,z+.06-rd,0),open=o.wall((x+Math.cos(SWING)*L/2)*e,(z-Math.sin(SWING)*L/2)*e,L,.12,SWING);A.dropSolid(open);o.doors.push({e,X,z,W,L,shut,open,free:false})}}
+  const swap=(d,free)=>{if(d.free===free)return;d.free=free;A.dropSolid(free?d.shut:d.open);A.addSolid(free?d.open:d.shut)};
+  // at once: the student is suddenly inside, or far away
+  const set=(o,k)=>{o.open=k;o.want=!!k;o.t=k?9:0;if(k)A.open(o);for(const d of o.doors)swap(d,!!k);pose(o)};
+  const pose=o=>{const k=o.open,e=k*k*(3-2*k);if(o.leaves)for(const l of o.leaves)l.rotation.y=SWING*e};
+  function step(o,dt,inside){if(!o.doors)return;if(inside&&(!o.want||o.open<.5))set(o,1);
+    const near=Math.min(...o.doors.map(d=>Math.hypot(...seen(o,d,A.me.x,A.me.z))));if(!inside&&o.open&&near>30)return set(o,0);
+    // a classmate walks through: their door is open on their side already
+    const pass=o.doors.some(d=>[...A.others()].some(p=>{const[u,v]=seen(o,d,p.x,p.z);return Math.abs(u)<d.W&&v>-1.2&&v<1.4}));
+    if(pass&&!o.want)ask(o);else if(o.want&&!inside&&!pass&&near>AWAY){o.want=false;o.t=0}
+    if(o.want){o.t+=dt;let clear=true;
+      if(!inside&&o.open<.5)for(const d of o.doors){const[u,v]=seen(o,d,A.me.x,A.me.z);if(Math.abs(u)<d.W+.7&&v>-.2&&v<d.L+.35){clear=false;if(o.t<WAIT){const k=2.8*d.e;A.me.back={x:Math.sin(o.q.rot)*k,z:Math.cos(o.q.rot)*k}}}}
+      const to=o.t>=WAIT||clear&&A.ready(o)?1:AJAR;if(o.open<to)o.open=Math.min(to,o.open+dt/SWINGS)}
+    else if(o.open)o.open=Math.max(0,o.open-dt/SWINGS);
+    for(const d of o.doors)swap(d,o.open>.5);pose(o)}
+  function ask(o){o.want=true;o.t=0;A.open(o)}
+  // the shut house in front of whose door the student stands. close: right at the door, where nothing else is meant
+  function at(list,close){let b=null,m=close?1.5:2.9;for(const o of list){if(!o.doors||o.want||Math.hypot(o.q.x-A.me.x,o.q.z-A.me.z)>22)continue;
+      for(const d of o.doors){const[u,v]=seen(o,d,A.me.x,A.me.z);if(Math.abs(u)<d.W+(close?.15:.7)&&v>-.3&&v<m){m=v;b=o}}}return b}
+  return{hang,step,ask,at}}
+
+/* only: 'door' builds what is seen from outside, 'room' what is behind it */
+export function buildRoom(A,q,only){if(HOUSES[q.k].floors)return buildFloors(A,q,only);const{THREE}=A,H=HOUSES[q.k],s=q.s,g=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,z0=H.room[2]*s,[dx,dw,dh]=H.door,X=dx*s,W=dw*s,T=dh*s,top=Math.max(2.9,T+.35),rd=H.room[1]*s,rw=H.room[0]*s,front=H.d*s;
   const arch=(p,w,t)=>archway(p,X,w,t);
   const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);g.add(o);return o},P=[],N=[],U=[];
   const floorPts=[];
@@ -279,8 +318,8 @@ export function buildRoom(A,q){if(HOUSES[q.k].floors)return buildFloors(A,q);con
   // a low footing outside the walls, where a model does not reach the ground and the floor would show under it
   walls(H,s).forEach(([x,z,hw,a],i)=>{const strip=(l,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(r-l,.2).translate((l+r)/2,.06,.02).rotateY(a),A.mat(DARK));m.position.set(x,0,z0+z);door.add(m)};if(i){const c=Math.cos(a),n=Math.sin(a),inWay=u=>z-u*n>0&&Math.abs(x+u*c-X)<W+.02;let l=-hw,r=hw;while(l<r&&inWay(l))l+=.05;while(r>l&&inWay(r))r-=.05;if(r>l)strip(l,r)}else{strip(-hw,X-W-.1);strip(X+W+.1,hw)}});
   if(H.gap){const S=new THREE.Shape([[X-W-.65,0],[X+W+.65,0],[X+W+.65,T+.8],[X-W-.65,T+.8]].map(p=>new THREE.Vector2(...p)));S.holes.push(arch(new THREE.Path(),W+.05,T+.05));const m=new THREE.Mesh(new THREE.ShapeGeometry(S,8),A.mat(H.wall));m.position.z=z0+rd+.02;door.add(m)}
-  leaf(A,door,q);
-  signPost(A,door,q);return{g,door}}
+  const leaves=[leaf(A,door,q)];
+  signPost(A,door,q);return{g,door,leaves}}
 // the sign: the same words on both sides of a board, on a post in front of the house
 export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[q.role]||q.role,128,38,228);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
@@ -375,10 +414,10 @@ function paneOf(A,w,h,shape=''){const{THREE}=A,id=[w,h,shape].join(),V2=(x,y)=>n
   return new THREE.Mesh(paneGeos[id],pane||(pane=new THREE.MeshBasicMaterial({vertexColors:true})))}
 // the oldest houses, which stand nowhere now: windows evenly along a wall that reaches hw to each side, except where skip says so
 function windowsOn(A,hw,skip,put){if(hw<.75)return;const n=Math.max(1,Math.floor(hw*2/2.6));for(let j=0;j<n;j++){const u=(j+.5)*2*hw/n-hw;if(!skip(u))put(paneOf(A,1.15,1.3),u)}}
-function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,[X,W,T]=H.door,[rw,rd]=H.room,one=H.floors<2,top=one?Math.max(2.9,T+.35):STOREY,levels=[];
+function buildFloors(A,q,only){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=new THREE.Group(),[pw,c]=PAINT[q.n.reg]||PAINT.g,[X,W,T]=H.door,[rw,rd]=H.room,one=H.floors<2,top=one?Math.max(2.9,T+.35):STOREY,levels=[];
   const flights=(H.stairs||[]).map(flight),hole=f=>{const u=f.a[f.along],v=f.b[f.along],o=f.a[1-f.along],x0=f.along?o-f.w/2:Math.min(u,v),x1=f.along?o+f.w/2:Math.max(u,v),z0=f.along?Math.min(u,v):o-f.w/2,z1=f.along?Math.max(u,v):o+f.w/2;return[Math.max(-rw,x0),Math.min(rw,x1),Math.max(-rd,z0),Math.min(rd,z1)]};
   const slab=(f,e=0)=>{const S=new THREE.Shape([[-rw-e,-rd-e],[rw+e,-rd-e],[rw+e,rd+e],[-rw-e,rd+e]].map(p=>new THREE.Vector2(p[0],-p[1])));if(f){const[a,b,m,n]=hole(f);S.holes.push(new THREE.Path([[a,m],[b,m],[b,n],[a,n]].map(p=>new THREE.Vector2(p[0],-p[1]))))}return new THREE.ShapeGeometry(S).rotateX(-Math.PI/2)};
-  for(let k=0;k<H.floors;k++){const L=new THREE.Group(),skirt=new THREE.Group(),P=[],N=[],U=[],SP=[];L.position.y=k*STOREY;L.add(skirt);skirt.visible=false;
+  if(only!=='door')for(let k=0;k<H.floors;k++){const L=new THREE.Group(),skirt=new THREE.Group(),P=[],N=[],U=[],SP=[];L.position.y=k*STOREY;L.add(skirt);skirt.visible=false;
     const add=(geo,m,y,to)=>{const o=new THREE.Mesh(geo,m);o.position.y=y||0;o.receiveShadow=true;(to||L).add(o);return o};
     walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W+.05,T+.05));if(i===2&&!k&&H.back)S.holes.push(archway(new THREE.Path(),H.back[0],H.back[1]+.05,H.back[2]+.05));
       const geo=new THREE.ShapeGeometry(S,8);turn(geo);const f=geo.toNonIndexed().rotateY(a).translate(x,0,z),fp=f.attributes.position,fu=f.attributes.uv;P.push(...fp.array);N.push(...f.attributes.normal.array);for(let n=0;n<fp.count;n++)U.push(fu.getX(n)/4,fp.getY(n)/top);
@@ -397,10 +436,10 @@ function buildFloors(A,q){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),door=
       const n=Math.round(f.len/.55);for(let i=0;i<=n;i++)p(u0+(u1-u0)*i/n,.5,inn,.08,.95,.08,i%n?WOOD:DARK);p(mid,1,inn,f.len+.12,.1,.13,PALE);
       for(let i=1;i<3;i++)p(u0,.5,o+(i/3-.5)*f.w,.08,.95,.08,WOOD);p(u0,1,o,.13,.1,f.w+.1,PALE)}
     K.done(L,true);g.add(L);levels.push({g:L,skirt})}
-  // the way in: a wooden arch through the wall, a stone threshold and the door standing open
+  // the way in: a wooden arch through the wall, a stone threshold and the door
   if(H.curb)for(const e of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,.5),A.mat(H.curb));m.position.set(X+e*(W+.76),.01,H.d+.02);m.receiveShadow=true;door.add(m)}
   entrance(A,g,door,X,W,T,rd,H.d-rd+.14+(H.lip||0),'#c08a58');
-  leaf(A,door,q);
+  const leaves=[];if(only!=='room')leaves.push(leaf(A,door,q));
   // the back door is made the same way, in groups turned half round
-  if(H.back){const[u,w,t,lip]=H.back,gb=new THREE.Group(),db=new THREE.Group();gb.rotation.y=db.rotation.y=Math.PI;g.add(gb);door.add(db);entrance(A,gb,db,u,w,t,rd,H.d-rd+.14+lip,'#c08a58');leaf(A,db,q,H.back)}
-  signPost(A,door,q);return{g,door,levels}}
+  if(H.back){const[u,w,t,lip]=H.back,gb=new THREE.Group(),db=new THREE.Group();gb.rotation.y=db.rotation.y=Math.PI;g.add(gb);door.add(db);entrance(A,gb,db,u,w,t,rd,H.d-rd+.14+lip,'#c08a58');if(only!=='room')leaves.push(leaf(A,db,q,H.back))}
+  if(only!=='room')signPost(A,door,q);return{g,door,levels,leaves}}
