@@ -17,7 +17,7 @@ for(const[k,who]of Object.entries({
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, and 0 keeps
    the made sound. at: the second in the file that meets the blow,
-   for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
+   for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. again: seconds after the first shot when the next ones leave. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
   'swing:crane':{f:'wind-slash',at:.15,g:.8},
   'shot:light':{f:'holy-light',at:.35,g:.6},
@@ -27,10 +27,10 @@ const RL_SFX_FILE={
   'shot:bolt':{f:'lightning-bolt',g:.8},
   'charge:lynx.2':{f:'fist-spark',at:.35,g:.8},'shot:lynx.2':{f:'chain-arc',g:.8},   // Voltan's fists meet, then the bolt
   'swing:thun.1':{f:'hammer-shock',at:-.03,g:.9},   // the hammer lands, then the lightning
-  'shot:ice':{f:'ice-burst',at:.1,g:.8},'hit:ice.2':{f:'ice-stab',g:.8},   // Arlo's lances, one sound each
+  'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.8,again:[.18,.36]},'hit:ice.2':{f:'ice-stab',g:.8},   // Arlo's lances, a throw and a stab for each
   'shot:water':{f:'water-burst',g:.8},
   'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
-  'shot:phx.1':{f:'arrow-shot',at:.18,g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
+  'shot:phx.1':{f:'arrow-shot',g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
 const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who+'.'+o.sk,n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];
@@ -158,7 +158,7 @@ const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
   // someone who ran up to the enemy swings; everyone else casts from where they stand
   if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=RLBS.only||rlSfxReal('swing',o);return rlSfx('swing',o)}
-  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe)rlSfx('shot',{kind,who:u.id,sk:k+1,pan,g:.8},l)}
+  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe){const o={kind,who:u.id,sk:k+1,pan,g:.8};for(const a of[0,...(rlSfxReal('shot',o)&&rlSfxFile('shot',o).again||[])])rlSfx('shot',o,l+a/sp)}}
 const SFX_FX={shield:'shield',bulwark:'shield',guard:'shield',ward:'shield',rime:'shield',stun:'stun',daze:'stun',drowsy:'stun',taunt:'debuff'};
 const SFX_EV={heal:'heal',revive:'revive',reborn:'revive',held:'shield',ready:'ready',counter:'buff',again:'buff',skip:'stun',doze:'stun',miss:'miss',lost:'miss',resist:'block',guarded:'block',cleanse:'buff',strip:'debuff',rope:'debuff',bound:'debuff',tempo:'buff',wave:'wave'};
 const SFX_BURST={toxic:'dark',rift:'light',zap:'bolt',frozen:'ice',det:'fire',iced:'ice'};
