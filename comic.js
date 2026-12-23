@@ -10,20 +10,19 @@
    seconds at a time, and those two keep moving through it. Pages inside a frame use parent.RlComic.
    A new scene: its picture in art/comic, and a line in SCENES. */
 const RlComic=(()=>{
-  // at: the point of the picture that must stay in sight, in %. c: colour of the speed lines and lettering
-  // fly: what flies out of the picture (FLY below). cut: true when <id>-front.webp holds the hero alone, cut out, to move in front of the speed lines. sfx: the lettering, with its place in % and tilt
+  // at: the point of the picture (3 wide, 2 high) that must stay in sight, in %. boss: no weapon slash. c: colour of the speed lines and lettering
+  // fly: what flies out of the picture (FLY below). cut: <id>-front.webp holds the hero alone, to move in front of the speed lines. sfx: the lettering, with its place in % and tilt
   const SCENES=[
-    {id:'ren',fly:'ember',at:[50,45],c:'#ff8a1f',sfx:'FWOOOSH!',tx:24,ty:22,tr:-12},
-    {id:'kai',fly:'spray',at:[50,45],c:'#2fd6d0',sfx:'SPLASH!',tx:24,ty:22,tr:-9},
-    {id:'brontos',fly:'bolt',at:[50,45],c:'#ffd23f',sfx:'BRAKOOM!',tx:24,ty:22,tr:-8},
-    {id:'crag',fly:'rock',at:[50,45],c:'#ffa02e',sfx:'KRAKOOM!',tx:26,ty:78,tr:-8},
-    {id:'nyx',fly:'moon',at:[50,45],c:'#b79bff',sfx:'SHHHK!',tx:24,ty:20,tr:-12},
-    {id:'voltan',fly:'bolt',at:[50,45],c:'#5cc8ff',sfx:'KZZAK!',tx:24,ty:22,tr:-9},
-    {id:'arlo',fly:'snow',at:[50,45],c:'#8fe4ff',sfx:'KRISHH!',tx:24,ty:22,tr:-10},
-    {id:'solenne',fly:'plume',at:[50,45],c:'#ffd23f',sfx:'TWANG!',tx:24,ty:22,tr:-8},
-    {id:'origa',fly:'paper',at:[50,45],c:'#ff5a4a',sfx:'WHIRRR!',tx:24,ty:22,tr:-10},
-    {id:'leviathan',fly:'spray',at:[50,40],c:'#36c9a8',sfx:'KRA-DOOM!',tx:26,ty:78,tr:-7},
-    {id:'frostfang',fly:'snow',at:[50,40],c:'#9fdcff',sfx:'THOOM!',tx:24,ty:78,tr:-8}];
+    {id:'ren',fly:'ember',at:[47,30],c:'#ff8a1f',cut:true,sfx:'FWOOOSH!',tx:28,ty:80,tr:-10},
+    {id:'kai',fly:'spray',at:[48,24],c:'#2fd6d0',cut:true,sfx:'SPLASH!',tx:74,ty:78,tr:-8},
+    {id:'crag',fly:'rock',at:[50,26],c:'#ffa02e',cut:true,sfx:'KRAKOOM!',tx:27,ty:74,tr:-8},
+    {id:'nyx',fly:'moon',at:[44,38],c:'#b79bff',cut:true,sfx:'SHHHK!',tx:72,ty:80,tr:-8},
+    {id:'voltan',fly:'bolt',at:[48,22],c:'#5cc8ff',cut:true,sfx:'KZZAK!',tx:74,ty:80,tr:-8},
+    {id:'arlo',fly:'snow',at:[48,20],c:'#8fe4ff',cut:true,sfx:'KRISHH!',tx:74,ty:80,tr:-8},
+    {id:'solenne',fly:'plume',at:[50,38],c:'#ffd23f',cut:true,sfx:'TWANG!',tx:28,ty:80,tr:-8},
+    {id:'origa',fly:'paper',at:[50,34],c:'#ff5a4a',cut:true,sfx:'WHIRRR!',tx:72,ty:78,tr:-8},
+    {id:'leviathan',boss:true,fly:'spray',at:[50,30],c:'#36c9a8',cut:true,sfx:'KRA-DOOM!',tx:50,ty:66,tr:-7},
+    {id:'frostfang',boss:true,fly:'snow',at:[50,22],c:'#9fdcff',cut:true,sfx:'THOOM!',tx:72,ty:64,tr:-8}];
   // each page has three panels, as corner points in % of the screen: [wide screen, tall screen]
   const PAGES=[
     [['0,0 63,0 51,100 0,100','64.4,0 100,0 100,44 58.8,55','58.3,58 100,47 100,100 52.6,100'],
@@ -49,17 +48,17 @@ const RlComic=(()=>{
 .cmx-clip,.cmx-ink{position:absolute;inset:0;width:100%;height:100%}
 .cmx-ink{overflow:visible}.cmx-ink polygon{fill:none;stroke:#14101c;stroke-width:7;stroke-linejoin:miter;vector-effect:non-scaling-stroke}
 .cmx-box{position:absolute;overflow:hidden;background:radial-gradient(circle at var(--fx) var(--fy),#fff 0,var(--c) 22%,#14101c 100%)}
-.cmx-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--fx) var(--fy);opacity:0;transition:opacity .2s}
+.cmx-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--ax) var(--ay);opacity:0;transition:opacity .2s}
 .cmx-box img.on{opacity:1}
 .cmx-mv{position:absolute;inset:0;transform-origin:var(--fx) var(--fy);animation:var(--mv) 7.5s cubic-bezier(.12,.75,.3,1) var(--d) both}
 .cmx-mv.near{animation-name:var(--mn)}
-@keyframes cmx-push{from{transform:scale(1.02)}to{transform:scale(1.16)}}        @keyframes cmx-pushn{from{transform:scale(1)}to{transform:scale(1.3)}}
+@keyframes cmx-push{from{transform:scale(1.02)}to{transform:scale(1.09)}}        @keyframes cmx-pushn{from{transform:scale(1)}to{transform:scale(1.2)}}
 @keyframes cmx-left{from{transform:scale(1.16) translateX(4%)}to{transform:scale(1.16) translateX(-3%)}} @keyframes cmx-leftn{from{transform:scale(1.16) translateX(7%)}to{transform:scale(1.22) translateX(-6%)}}
-@keyframes cmx-tilt{from{transform:scale(1.1) rotate(-2.5deg)}to{transform:scale(1.2) rotate(2deg)}} @keyframes cmx-tiltn{from{transform:scale(1.1) rotate(-3deg)}to{transform:scale(1.32) rotate(3deg)}}
+@keyframes cmx-tilt{from{transform:scale(1.1) rotate(-2.5deg)}to{transform:scale(1.2) rotate(2deg)}} @keyframes cmx-tiltn{from{transform:scale(1.1) rotate(-3deg)}to{transform:scale(1.22) rotate(3deg)}}
 @keyframes cmx-rise{from{transform:scale(1.16) translateY(5%)}to{transform:scale(1.16) translateY(-3%)}} @keyframes cmx-risen{from{transform:scale(1.16) translateY(9%)}to{transform:scale(1.24) translateY(-4%)}}
 /* speed lines: three drawings of them, shown in turn like a hand-drawn film */
 .cmx-ray{position:absolute;left:var(--fx);top:var(--fy);width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;
-  background:repeating-conic-gradient(from 0deg,transparent 0 2.1deg,rgba(255,255,255,.75) 2.3deg 2.6deg,transparent 2.9deg 5.3deg,rgba(20,16,28,.8) 5.5deg 6.2deg,transparent 6.4deg 9deg);
+  background:repeating-conic-gradient(from 0deg,transparent 0 2.1deg,rgba(255,255,255,.5) 2.3deg 2.6deg,transparent 2.9deg 5.3deg,rgba(20,16,28,.5) 5.5deg 6.2deg,transparent 6.4deg 9deg);
   -webkit-mask:radial-gradient(circle,transparent 0 var(--rr),#000 calc(var(--rr)*1.9));mask:radial-gradient(circle,transparent 0 var(--rr),#000 calc(var(--rr)*1.9));animation:cmx-ray .36s steps(1) infinite}
 @keyframes cmx-ray{0%{transform:rotate(0)}33%{transform:rotate(3.7deg)}66%{transform:rotate(7.9deg)}}
 .cmx-fly{position:absolute;inset:0;overflow:hidden}
@@ -73,7 +72,7 @@ const RlComic=(()=>{
 .cmx-dot{position:absolute;inset:0;background:radial-gradient(circle,#14101c 32%,transparent 36%) 0 0/7px 7px;opacity:.34;-webkit-mask:linear-gradient(var(--da),#000,transparent 42%);mask:linear-gradient(var(--da),#000,transparent 42%)}
 .cmx-hit{position:absolute;inset:0;background:#fff;opacity:0;animation:cmx-hit .4s ease-out calc(var(--d) + .16s) both}
 @keyframes cmx-hit{from{opacity:.85}to{opacity:0}}
-.cmx-sfx{position:absolute;left:var(--tx);top:var(--ty);font:400 clamp(34px,var(--ts),150px)/.85 Bangers,Impact,sans-serif;letter-spacing:.03em;color:var(--c);white-space:nowrap;
+.cmx-sfx{position:absolute;left:var(--tx);top:var(--ty);font:400 clamp(30px,var(--ts),124px)/.85 Bangers,Impact,sans-serif;letter-spacing:.03em;color:var(--c);white-space:nowrap;
   -webkit-text-stroke:.13em #14101c;paint-order:stroke fill;filter:drop-shadow(.05em .06em 0 #14101c);animation:cmx-sfx .5s cubic-bezier(.2,1.6,.4,1) calc(var(--d) + .3s) both}
 @keyframes cmx-sfx{from{opacity:0;transform:translate(-50%,-50%) rotate(var(--tr)) scale(3)}40%{opacity:1}to{transform:translate(-50%,-50%) rotate(var(--tr)) scale(1)}}
 .cmx-foot{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));width:min(760px,calc(100vw - 28px));transform:translateX(-50%) skewX(-8deg);padding:9px 20px 13px;box-sizing:border-box;background:#fff;border:4px solid #14101c;box-shadow:7px 7px 0 #14101c}
@@ -99,15 +98,18 @@ const RlComic=(()=>{
   const FLY={ember:[['#ffd76a','#ff8a1f','#ff4d1a'],'shard',1.5],spray:[['#fff','#bff6ff','#59dcd8'],'drop',1.5],rock:[['#2a2230','#ff8a2a','#57444a'],'shard',3],moon:[['#fff','#d9c8ff','#a583ff'],'spark',2],bolt:[['#fff','#9fe6ff','#ffe45c'],'spark',2.4],snow:[['#fff','#cdf2ff','#8fd8ff'],'shard',1.9],plume:[['#fff1b0','#ffb52e','#ff7a2a'],'feather',3],paper:[['#fffaf0','#f1e6cf','#d8402f'],'feather',3]};
   const fly=(k,n)=>{const[C,sh,w]=FLY[k];return'<div class="cmx-fly">'+Array.from({length:n},(_,i)=>{const a=i*2.4+Math.random(),d=60+Math.random()*40;return`<i style="--k:${C[i%3]};--shape:${SHAPE[sh]};--w:${(w*(.6+Math.random()*.9)).toFixed(1)}vmin;--x:${(Math.cos(a)*d).toFixed()}vmax;--y:${(Math.sin(a)*d).toFixed()}vmax;--r:${Math.round(Math.random()*900-450)}deg;--t:${(1.3+Math.random()*1.5).toFixed(2)}s;--a:${(-Math.random()*2.6).toFixed(2)}s"></i>`}).join('')+'</div>'};
   const CUT='<svg class="cmx-cut" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 86Q46 -22 100 26Q52 6 0 86" style="fill:var(--c)"/><path d="M4 78Q48 -14 99 25.4Q53 1 4 78" fill="#fff"/><path d="M10 82Q56 14 92 38Q58 22 10 82" style="fill:var(--c)" opacity=".7"/></svg>';
+  // cuts the picture to a panel of w by h pixels so that the scene's point comes near its middle: where that point ends up, and object-position, in %
+  function frame(s,w,h){const W=Math.max(w,h*1.5),H=W/1.5,one=(at,all,room,to)=>{const spare=room-all;if(spare>-1)return[at,50];const off=Math.min(0,Math.max(spare,room*to-all*at/100));return[(off+all*at/100)/room*100,off/spare*100]},a=one(s.at[0],W,w,.5),b=one(s.at[1],H,h,.42);
+    return[a[0],b[0],a[1],b[1]].map(v=>+v.toFixed(1))}
   const MOVES=['push','left','tilt','rise'];
   function page(){const S=ahead(),k=turn++%PAGES.length,tall=innerHeight>innerWidth,P=PAGES[k][tall?1:0],order=[0,1,2];next=null;
     const el=document.createElement('div');el.className='cmx-page';
     el.innerHTML=order.map(i=>{const s=S[(i-BIG[k]+3)%3],pts=P[i].split(' ').map(q=>q.split(',').map(Number)),X=pts.map(q=>q[0]),Y=pts.map(q=>q[1]),x=Math.min(...X),y=Math.min(...Y),w=Math.max(...X)-x,h=Math.max(...Y)-y,
-        ox=X.reduce((a,b)=>a+b)/4,oy=Y.reduce((a,b)=>a+b)/4,big=i===BIG[k],mv=s.mv||MOVES[(i+k)%4],img=(n,c)=>`<div class="cmx-mv ${c}"><img alt="" src="${pic(n)}"></div>`;
-      return`<div class="cmx-p" style="--c:${s.c};--ox:${ox}%;--oy:${oy}%;--d:${(.05+i*.26).toFixed(2)}s;--o:${i*.05}s;--sx:${(ox-50)*.8}vw;--sy:${(oy-50)*.8}vh;--sr:${i%2?7:-7}deg;--fx:${s.at[0]}%;--fy:${s.at[1]}%;--mv:cmx-${mv};--mn:cmx-${mv}n;--rr:${big?17:11}vmax;--da:${i%2?'to top left':'to top right'}">
-        <div class="cmx-clip" style="clip-path:polygon(${pts.map(q=>q[0]+'% '+q[1]+'%').join()})"><div class="cmx-box" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${img(s.id,'')}<div class="cmx-ray"></div>${s.cut?img(s.id+'-front','near'):''}<div class="cmx-glow"></div>${s.fly?fly(s.fly,big?18:8):''}${big?CUT:''}<div class="cmx-dot"></div><div class="cmx-hit"></div></div></div>
+        [fx,fy,ax,ay]=frame(s,w*innerWidth/100,h*innerHeight/100),ox=X.reduce((a,b)=>a+b)/4,oy=Y.reduce((a,b)=>a+b)/4,big=i===BIG[k],mv=s.mv||MOVES[(i+k)%4],img=(n,c)=>`<div class="cmx-mv ${c}"><img alt="" src="${pic(n)}"></div>`;
+      return`<div class="cmx-p" style="z-index:${big?2:1};--c:${s.c};--ox:${ox}%;--oy:${oy}%;--d:${(.05+i*.26).toFixed(2)}s;--o:${i*.05}s;--sx:${(ox-50)*.8}vw;--sy:${(oy-50)*.8}vh;--sr:${i%2?7:-7}deg;--fx:${fx}%;--fy:${fy}%;--ax:${ax}%;--ay:${ay}%;--mv:cmx-${mv};--mn:cmx-${mv}n;--rr:${big?17:11}vmax;--da:${i%2?'to top left':'to top right'}">
+        <div class="cmx-clip" style="clip-path:polygon(${pts.map(q=>q[0]+'% '+q[1]+'%').join()})"><div class="cmx-box" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%">${img(s.id,'')}<div class="cmx-ray"></div>${s.cut?img(s.id+'-front','near'):''}<div class="cmx-glow"></div>${s.fly?fly(s.fly,big?18:8):''}${big&&!s.boss?CUT:''}<div class="cmx-dot"></div><div class="cmx-hit"></div></div></div>
         <svg class="cmx-ink" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${P[i]}"/></svg>
-        ${s.sfx&&big?`<span class="cmx-sfx" style="--tx:${x+w*s.tx/100}%;--ty:${y+h*s.ty/100}%;--ts:${tall?15:9.5}vw;--tr:${s.tr||-9}deg">${esc(s.sfx)}</span>`:''}</div>`}).join('');
+        ${s.sfx&&big?`<span class="cmx-sfx" style="--tx:${Math.min(tall?64:82,Math.max(tall?36:18,x+w*s.tx/100))}%;--ty:${Math.min(tall?78:72,y+h*s.ty/100)}%;--ts:${tall?14:8}vw;--tr:${s.tr||-9}deg">${esc(s.sfx)}</span>`:''}</div>`}).join('');
     el.querySelectorAll('img').forEach(im=>{const on=()=>im.classList.add('on');im.complete&&im.naturalWidth?on():im.onload=on});
     return el}
   const past=id=>{try{return+localStorage.getItem('cmx-'+id)||0}catch(e){return 0}};
