@@ -1,6 +1,6 @@
 /* ================================================================
    ORCUTT ABOVE · THE REALM · the land bosses' own Cataclysms
-   Each land's boss has a Cataclysm nobody else has (BOSS_CATA, by his name). Camp captains, elites and Trial Wardens
+   Each land's boss has a Cataclysm nobody else has (BOSS_CATA, by his name). Camp captains and elites
    keep the one of their element (foeCata in realm-foefx.js, which also starts these).
    A move gets (u, T, g): the boss, where everyone he hits stands (fxSpot) and the whole team as one group (bossGroup).
    It starts when his own body move lands, and resolves when the blow does: the damage numbers follow at once.

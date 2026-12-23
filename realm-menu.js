@@ -60,7 +60,7 @@ function rlHudHTML(s,p){
   const any=Object.values(RL_MENUS).some(M=>M.dot&&M.dot(s,p)),quick=id=>{const M=RL_MENUS[id];return`<button class="rlm-b" data-a="rlMenu" data-v="${id}" title="${M.n} (${rlKeyName(M.k)})" aria-label="${M.n}">${rlMenuIcon(M.i)}<kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`};
   const track=typeof rlTrackHTML==='function'&&!rlUI().node?rlTrackHTML(p):'';
   return`<div class="rlm-tl"><button class="rlm-b rlm-main" data-a="rlMenu" data-v="menu">${rlMenuIcon('<path d="M4 6h16M4 12h16M4 18h16"/>')}<b>Menu</b><kbd>Esc</kbd>${any?'<i class="rlm-dot"></i>':''}</button>${rlPills(p)}</div>
-  <div class="rlm-tr${rlUI().node?' place':''}">${rlSoundBtn()}${quick('quests')}${quick('bag')}</div>${track?`<div class="rlm-track">${track}</div>`:''}
+  <div class="rlm-tr${rlUI().node?' place':''}">${rlSoundBtn()}${quick('mail')}${quick('quests')}${quick('bag')}</div>${track?`<div class="rlm-track">${track}</div>`:''}
   <div class="rlm-team" role="group" aria-label="Your team">${p.team.filter(id=>p.heroes[id]).map(id=>rlFace(p,id)).join('')}</div>`}
 // gold, gems and dots change while the student walks around, without a full redraw
 function rlHudSync(){const el=document.getElementById('rl-hud'),s=S(ui.sId),p=s&&P_();if(!el||!p)return;const h=rlHudHTML(s,p);if(h!==RLU.hud){RLU.hud=h;el.innerHTML=h}}

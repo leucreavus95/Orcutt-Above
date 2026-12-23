@@ -22,7 +22,7 @@ RL_SIDE.craft={n:'The Keeper’s Workshop',d:['Bram wants to show you how to cra
 
 /* ---------- the steps ---------- */
 const RL_BRAM=[RL_N.g0.x-20,RL_N.g0.y+14],RL_GIFT={wood:30,ore:30,plant:33},RL_GIFTPART=3,RL_GIFTGOLD=400;   // enough for any one Thornwood piece
-const RL_JOBOF={wood:'chop',ore:'mine',plant:'pick'};
+const RL_JOBOF={wood:'chop',ore:'mine',shard:'mine',plant:'pick'};
 const rlCraftQ=p=>{const q=rlSt(p).side.craft;return q&&q.s&&!q.done?q:null};
 // what to do now: d is the text, go is what the marker looks for in the world (realm-gather.js, guide)
 function rlCraftStep(p){const q=rlCraftQ(p),g=q.g,left=['chop','mine','pick'].filter(k=>!g[k]),of=`${4-left.length} of 3. `;

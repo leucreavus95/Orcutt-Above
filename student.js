@@ -317,6 +317,9 @@ const WEAR=[
  {id:'extra-cape-blue',slot:'extra',name:'Royal blue cape',rarity:'rare',price:180,d:{m:'cape',c1:'#27478f',c:{main:'#27478f',trim:'#d9dde6',gem:'#e8b84a'}}},
  {id:'extra-cape-green',slot:'extra',name:'Forest cape',rarity:'rare',price:180,d:{m:'cape',c1:'#2f5a44',c:{main:'#2f5a44',trim:'#c9a15a',gem:'#f2c14e'}}},
  {id:'extra-cape-night',slot:'extra',name:'Starlit cape',rarity:'epic',price:null,d:{m:'cape',c1:'#2d2358',c:{main:'#2d2358',trim:'#8ff0e0',gem:'#ff7ee0'}}},
+ {id:'extra-cape-tower',slot:'extra',name:'Tower cape',rarity:'epic',price:null,quest:1,d:{m:'cape',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a',gem:'#ff5a36'}}},   // floor 10 of the Tower of Trials
+ {id:'extra-wings-tower',slot:'extra',name:'Tower wings',rarity:'epic',price:null,quest:1,d:{m:'wings',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a'}}},   // floor 25
+ {id:'extra-dragonwings-tower',slot:'extra',name:'Tower dragon wings',rarity:'legendary',price:null,quest:1,d:{m:'dragonwings',c1:'#23262e',c:{main:'#23262e',trim:'#e0a63a',gem:'#ff5a36'}}},   // floor 50
  {id:'extra-foxtail-fox',slot:'extra',name:'Fox tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#d9742e',c:{main:'#d9742e',trim:'#f4efe3'}}},
  {id:'extra-foxtail-wolf',slot:'extra',name:'Wolf tail',rarity:'epic',price:300,lvl:4,d:{m:'foxtail',c1:'#6f7480',c:{main:'#6f7480',trim:'#e6e8ee'}}},
  {id:'extra-foxtail-spirit',slot:'extra',name:'Spirit fox tail',rarity:'epic',price:null,d:{m:'foxtail',c1:'#f1eef8',c:{main:'#f1eef8',trim:'#7fd0ff'}}},
@@ -373,7 +376,7 @@ function refundOld(s,first){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&(
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
 const AVP={v:9,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
-const av3d=()=>AVP.mod??=import('./student3d.js?v=202612230716').catch(e=>{AVP.mod=null;throw e});
+const av3d=()=>AVP.mod??=import('./student3d.js?v=202612230748').catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};
