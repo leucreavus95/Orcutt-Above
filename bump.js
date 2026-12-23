@@ -49,6 +49,11 @@ for (const [name, re] of [['supply3d.html', /(src="\.\/supply3d\.js)(\?v=\d+)?/g
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Lights Out, the same way
+for (const [name, re] of [['lights3d.html', /(src="\.\/lights3d\.js)(\?v=\d+)?/g], ['lights3d.js', /(from '\.\/(?:student3d|rumble-pose|lights-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Recess Rider, the same way
 for (const [name, re] of [['rider3d.html', /(src="\.\/rider3d\.js)(\?v=\d+)?/g], ['rider3d.js', /(from '\.\/(?:student3d|rumble-pose|rider-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);

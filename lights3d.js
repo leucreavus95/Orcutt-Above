@@ -185,7 +185,7 @@ function drawStudent(G,p,k,dt,t){const i=p.i,go=(q,v,r)=>p[q]+=(v-p[q])*(1-Math.
   const gone=S.out>0;p.pop=gone?Math.max(0,p.pop-dt*5):Math.min(1,p.pop+dt*4);const pop=gone?p.pop:1+Math.sin(p.pop*PI)*.18*(p.pop<1?1:0)-(1-p.pop);p.at.visible=pop>.02;p.at.scale.setScalar(Math.max(.01,pop));
   // the speed over the ground, from where it was drawn last, so the feet always fit
   const moved=p.x===null||gone?0:(x-p.x)/Math.max(dt,1e-3);p.x=x;const vx=clamp(Math.abs(S.vx)<.05&&!S.push?0:moved,-7,7)/SIZE;p.v+=(Math.abs(vx)-p.v)*(1-Math.exp(-dt*22));p.idle=p.v<.1&&S.gr?p.idle+dt:0;
-  const want=won&&!G.lesson||won?0:p.idle>1.2?S.face*.55:S.face*1.32;p.yaw+=wrap(want-p.yaw)*(1-Math.exp(-dt*(p.idle>1.2?5:16)));p.at.position.set(x,y-(S.wet?.07:0),0);p.at.rotation.y=p.yaw;
+  const want=won&&!G.lesson||won?0:p.idle>1.2?S.face*.55:S.face*1.32;p.yaw+=wrap(want-p.yaw)*(1-Math.exp(-dt*(p.idle>1.2?5:16)));p.at.position.set(x,y-(S.wet?.07:0),i?-.3:.28);p.at.rotation.y=p.yaw;
   if(S.gr)p.ph=(p.ph+K.gait(Math.max(p.v,.05)).f*dt*ease(p.v/.12))%1;const P=K.run(p.P,{v:p.v,ph:p.ph,t:t+i*2,turn:0,push:0});
   go('push',S.push?1:0,14);if(p.push>.01)K.blendPart(P,K.build(p.A,PUSH),p.push,false);
   const fly=!S.gr&&!gone;go('float',S.fan&&fly?1:0,9);go('air',fly?1:0,fly?20:14);if(p.air>.01){K.jump(p.A,clamp(.5-S.vy/(2*ME.jump)),clamp(p.v/3)*.75);if(p.float>.01)K.blend(p.A,K.build(p.B,floaty(t+i)),p.float);K.blend(P,p.A,p.air)}
@@ -196,7 +196,7 @@ function drawStudent(G,p,k,dt,t){const i=p.i,go=(q,v,r)=>p[q]+=(v-p[q])*(1-Math.
   K.put(P,p.st.bones);p.at.updateMatrixWorld(true);
   if(!i){p.st.bones.RightHand.getWorldPosition(hand);const sw=clamp(-(S.vx||0)*.05,-.3,.3);p.sw+=(sw-p.sw)*(1-Math.exp(-dt*7));lantern.visible=p.at.visible;lantern.position.copy(hand).add(P3.set(0,-.015,0));lantern.rotation.z=p.sw+Math.sin(t*2.2)*.03;lantern.scale.setScalar(1.6*Math.max(.01,pop))}
   const lp=lamps[i],e=(gone?p.pop:1)*(1-.65*view.lit);lp.position.set(x+S.face*(i?.2:.5),y+(i?1.7:1.5),2.1);lp.intensity=(i?17:30)*e*(1+Math.sin(t*9+i)*.02);
-  const tag=tags[i],act=!solo||who===i;tag.visible=!gone&&!won&&!title&&(solo?act:true);tag.position.set(x,y+1.95+Math.sin(t*4)*.05,0);tag.rotation.y=t*2;tag.scale.setScalar(solo?1.35:1)
+  const tag=tags[i],act=!solo||who===i;tag.visible=!gone&&!won&&!title&&(solo?act:true);tag.position.set(x,y+1.95+Math.sin(t*4)*.05,i?-.3:.28);tag.rotation.y=t*2;tag.scale.setScalar(solo?1.35:1)
   // splashes while wading
   if(S.wet&&p.v>.6&&S.gr&&Math.random()<dt*22)drop(x+J(.4),y+.02,.25+J(.3),i?'#9fe6ff':'#b98bff',1.6,.07,.45)}
 
@@ -309,13 +309,13 @@ function draw(G,dt,t,L){const Q=view.Q,s=G.room.s;for(const p of me)drawStudent(
 /* the whole room is on the screen, under the bar at the top and clear of the touch buttons. A tall screen shows a part of it and follows */
 const box4={t:50,b:0,s:0,w:W-.3};
 function fit(L,dt){const w=innerWidth,h=innerHeight,T=Math.tan(camera.fov*PI/360),iw=w-box4.s*2,ih=h-box4.t-box4.b,tile=Math.min(iw/box4.w,ih/(H-.25)),D=h/tile/2/T;let x=W/2;
-  if(box4.w<W-2){const a=L.me[0].x,b=L.me[1].x,half=box4.w/2;x=clamp(solo?L.me[who].x:(a+b)/2,half-.25,W-half+.25);camX+=(x-camX)*(1-Math.exp(-dt*6));x=camX}
+  if(box4.w<W-2){const half=box4.w/2;x=clamp(L.me[who].x,half-.25,W-half+.25);camX+=(x-camX)*(1-Math.exp(-dt*6));x=camX}
   const up=.3;camera.position.set(x,H/2+Math.sin(up)*D,Math.cos(up)*D);camera.lookAt(x,H/2-.05,0);camera.near=D-12;camera.far=D+14;camera.setViewOffset(w,h,0,-(box4.t-box4.b)/2,w,h)}
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
 function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
-function resize(){const w=innerWidth,h=Math.max(1,innerHeight),t=touchy();R.setSize(w,h,false);camera.aspect=w/h;box4.t=h<430?42:50;box4.s=t&&w/h>=1.7?130:0;box4.b=t&&w/h<1.7?(solo?96:150):0;box4.w=(w-box4.s*2)/(h-box4.t-box4.b)<1.05?15:W-.3}
+function resize(){const w=innerWidth,h=Math.max(1,innerHeight),t=touchy();R.setSize(w,h,false);camera.aspect=w/h;box4.t=h<430?42:50;box4.s=t&&w/h>=1.7?130:0;box4.b=t&&w/h<1.7?(solo?96:150):0;box4.w=solo&&(w-box4.s*2)/(h-box4.t-box4.b)<1.05?15:W-.3}   // one player on a tall screen: closer, and it follows
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
 function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
