@@ -5,6 +5,8 @@
      away. The points are shared, so a copy is only a short list.
    - thinStill: the same for camp walls and gates, one copy.
    - napFar: what stands behind the haze is not worked out.
+   - restPictures: pictures of places left behind leave the graphics
+     card, and come back on their own when they are seen again.
    - fuse: many small parts of one color become one mesh.
    - makePace: watches how fast pictures come and, on a slow
      computer, gives up what is missed least, one step at a time.
@@ -43,6 +45,18 @@ const place=THREE.Object3D.prototype.updateMatrixWorld;function calm(force){if(!
 export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGroup||!g.children.length||!g.position.x&&!g.position.z)continue;
     const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===place)g.updateMatrixWorld=calm;
     if(nap&&!g.userData.nap)place.call(g);g.userData.nap=nap}}
+
+/* ---------- pictures of places left behind ----------
+   A walk through every land used to leave all their pictures on the graphics card, over 600 MB. Three.js sends a picture up again when it is next drawn. */
+const pics=new Map(),ball=new THREE.Sphere(),KEEP=30000;let turn=0,was=0;   // when each picture was last on something that could be seen
+function seen(o,eye,far,now,shown){shown=shown&&o.visible;
+  if(o.material){let near=shown&&(!o.frustumCulled||o.isInstancedMesh||o.isSprite);
+    if(shown&&!near){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);near=ball.center.distanceTo(eye)<ball.radius+far}
+    for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k in m){const t=m[k];if(t&&t.isTexture&&!t.isRenderTargetTexture&&!t.isDataTexture&&t.image&&t.image.width>=256&&(near||!pics.has(t)))pics.set(t,now)}}
+  for(const c of o.children)seen(c,eye,far,now,shown)}
+// looks at a part of the world each time; far: how far the student can see
+export function restPictures(scene,eye,far,now){const L=scene.children;if(now-was>5000)turn=0;was=now;   // back from a battle: look at everything once before letting go of anything
+  for(let i=0;i<80;i++){if(turn>=L.length){turn=0;for(const[t,at]of pics)if(now-at>KEEP){t.dispose();pics.delete(t)}break}seen(L[turn++],eye,far+40,now,true)}}
 
 /* ---------- small parts into one ---------- */
 // joins the meshes that sit right in g and share a material. keep: the ones that move, blink or change on their own

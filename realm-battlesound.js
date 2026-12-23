@@ -92,6 +92,8 @@ function makeBattleSound(ctx,rand=Math.random){
     big(p,t,{g=1}){tone(p,'sine',55,110,t,.5,.4*g,.35);puff(p,0,'bandpass',300,2600,1,t,.5,.12*g,.42);tone(p,'triangle',293.7,293.7,t+.05,.5,.05*g,.3);tone(p,'triangle',440,440,t+.05,.5,.04*g,.3)},
     // the enemy warns that its big move is next
     warn(p,t,{g=1}){for(const a of[0,.24]){tone(p,'triangle',147,139,t+a,.2,.2*g,.01);tone(p,'sine',73,70,t+a,.22,.3*g,.01)}},
+    // a harbor bell: struck twice, slow to fade
+    toll(p,t,{g=1}){for(const[a,v]of[[0,1],[.62,.75]])for(const[k,w,l]of[[.5,.05,2.4],[1,.085,2],[1.19,.03,1.4],[2.01,.04,1.1],[2.74,.02,.7],[5.4,.008,.25]])tone(p,'sine',311*k,311*k,t+a,l,w*v*g,.003)},
     wave(p,t,{g=1}){for(const[a,v]of[[0,.7],[.2,.7],[.4,1]]){tone(p,'sine',118,50,t+a,.32,.5*g*v,.003);puff(p,1,'lowpass',420,110,.8,t+a,.16,.9*g*v,.002)}for(const f of[147,220])tone(p,'triangle',f,f,t+.4,.8,.12*g,.04)},
     win(p,t,{g=1}){[[0,[440]],[.14,[440]],[.28,[587]],[.5,[659]],[.72,[587,880,1175]]].forEach(([a,fs],i)=>fs.forEach(f=>{const l=i===4?1.7:.3;tone(p,'triangle',f,f,t+a,l,.13*g/Math.sqrt(fs.length),.012);tone(p,'triangle',f*1.004,f*1.004,t+a,l,.07*g/Math.sqrt(fs.length),.012);tone(p,'sine',f*2,f*2,t+a,l*.5,.03*g,.008)}));
       tone(p,'sine',147,147,t+.72,1.5,.16*g,.02);puff(p,0,'highpass',4500,7000,.6,t+.72,1.1,.035*g,.02);for(let i=0;i<7;i++)tone(p,'sine',[1175,1319,1760,2349][rand()*4|0],1175,t+1+i*.1,.25,.014*g,.006)},
