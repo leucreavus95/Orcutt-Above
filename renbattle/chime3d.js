@@ -13,10 +13,7 @@ const GROW=[0,1,1.06,1.12];
 export const CHIME={slash:{clip:'sound',beat:1.35,end:2.75},bolt:{clip:'shards',beat:1.25,end:2.9},ward:{clip:'burst',beat:2,end:3.4},
   hit:{clip:'hit',end:1.25},down:{clip:'down',end:4}};
 let DEC=null;
-async function decoder(){if(DEC)return DEC;let err;
-  for(const u of['https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js','https://unpkg.com/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js'])
-    try{const d=(await import(u)).MeshoptDecoder;await d.ready;return DEC=d}catch(e){err=e}
-  throw err}
+async function decoder(){if(DEC)return DEC;const d=(await import('../three-meshopt.js')).MeshoptDecoder;await d.ready;return DEC=d}
 const files={};
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const[g,m]=await Promise.all([L.loadAsync(BASE+'models/chime-'+stage+'.glb'),L.loadAsync(BASE+'models/chime-'+stage+'.moves.glb')]);

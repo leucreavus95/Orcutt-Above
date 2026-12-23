@@ -42,16 +42,16 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612230110';
-import * as P from './realm-plots.js?v=202612230110';
-import {makeRide} from './realm-ride.js?v=202612230110';
-import {makeStudent} from './student3d.js?v=202612230110';
-import {campMats} from './realm-campart.js?v=202612230110';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230110';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612230110';
-import {makeFriends} from './realm-friends.js?v=202612230110';
-import {makeFurnish} from './realm-furnish.js?v=202612230110';
-import {makeSim,NAMES} from './island-sim.js?v=202612230110';
+import * as I from './realm-island.js?v=202612230116';
+import * as P from './realm-plots.js?v=202612230116';
+import {makeRide} from './realm-ride.js?v=202612230116';
+import {makeStudent} from './student3d.js?v=202612230116';
+import {campMats} from './realm-campart.js?v=202612230116';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230116';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612230116';
+import {makeFriends} from './realm-friends.js?v=202612230116';
+import {makeFurnish} from './realm-furnish.js?v=202612230116';
+import {makeSim,NAMES} from './island-sim.js?v=202612230116';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -122,7 +122,7 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES,STOREY,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612230110');
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612230116');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -153,7 +153,8 @@ const gMat=new THREE.MeshLambertMaterial({color:'#fff'});gMat.onBeforeCompile=sh
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:'#2f86bd',transparent:true,opacity:.84,shininess:80,specular:'#bfe6ff'}));sea.position.y=-.12;scene.add(sea);
 
 /* ---------- models ---------- */
-const files={},model=k=>files[k]??=new Promise((ok,no)=>new GLTFLoader().load('models/realm/'+k+'.glb',g=>{let out=null;g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh||out)return;const geo=new THREE.BufferGeometry();for(const k of['position','normal','uv','color']){const a=o.geometry.attributes[k];if(!a)continue;const w=a.itemSize,f=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let j=0;j<w;j++)f[i*w+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(f,w))}if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);out={geo,mat:seeThrough(new THREE.MeshLambertMaterial({map:o.material.map,vertexColors:!o.material.map}))}});ok(out)},undefined,no));
+// a model's shape and look: the file's first part, or the part with that name
+const files={},opened={},open3d=k=>opened[k]??=new GLTFLoader().loadAsync('models/realm/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);return g.scene}),model=(k,name)=>files[k+'/'+(name||'')]??=open3d(k).then(g=>{let out=null;g.traverse(o=>{if(!o.isMesh||out||name&&o.name!==name)return;const geo=new THREE.BufferGeometry();for(const k of['position','normal','uv','color']){const a=o.geometry.attributes[k];if(!a)continue;const w=a.itemSize,f=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let j=0;j<w;j++)f[i*w+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(f,w))}if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);out={geo,mat:seeThrough(new THREE.MeshLambertMaterial({map:o.material.map,vertexColors:!o.material.map}))}});return out});
 const O=new THREE.Object3D(),TREE={tree:[4.6,.6],pine:[5.6,.5],birch:[5.2,.5],blossom:[4.6,.55],palm:[5.4,.5]};
 const boxG=new THREE.BoxGeometry(1,1,1);
 function boxes(color,list,cast){const m=new THREE.InstancedMesh(boxG,mat(color),list.length);list.forEach(([x,y,z,w,h,d,r],i)=>{O.position.set(x,y,z);O.rotation.set(0,r||0,0);O.scale.set(w,h,d);O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.castShadow=!!cast;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);return m}
@@ -286,7 +287,7 @@ function draw(){const p=myPlot(),now=today();let h='';
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
   saving=true;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
 /* ---------- furniture (realm-furnish.js) ---------- */
-const furnish=makeFurnish({THREE,P,HOUSES,STOREY,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:pushOut,wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:k[0].toUpperCase()+k.slice(1),from:'',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
+const furnish=makeFurnish({THREE,P,HOUSES,STOREY,windowsOf,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:pushOut,wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:(P.ANY[k]?'Any ':'')+(P.ANY[k]?k:k[0].toUpperCase()+k.slice(1)),from:'From the Realm',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
   async step(kind,k){if(!real)return kind==='plan'?P.buyPlan(purse,home,k):kind==='make'?P.build(purse,home,k):(home.want=home.want===k?undefined:k,'');saving=true;const bad=await real.step(kind,k);saving=false;pull(real.data());info();return bad},
   async save(t){const b=indoors;let bad='';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
 const DO={shut,less(){weeks--},more(){weeks++},

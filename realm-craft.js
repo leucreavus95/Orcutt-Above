@@ -22,7 +22,7 @@ const RL_MAT={
 };
 const RL_BOSSMAT={g:'Elder heartwood',e:'Colossus ember',t:'Leviathan scale',l:'Gilded feather',d:'Wraith ink',s:'Everfrost fang',a:'Unwritten page'};
 for(const r in RL_REG)RL_MAT['core_'+r]={t:'core',reg:r,n:RL_BOSSMAT[r],c:RL_SETS[rlRegSet(r)].c};
-const RL_PART={wolf:'hide',owl:'hide',drake:'hide',crab:'hide',golem:'stone',treant:'stone',slime:'goo',inkling:'goo',wisp:'dust',specter:'dust',imp:'dust',papergolem:'stone'};
+const RL_PART={wolf:'hide',owl:'hide',drake:'hide',leviathan:'hide',crab:'hide',golem:'stone',treant:'stone',slime:'goo',inkling:'goo',wisp:'dust',specter:'dust',imp:'dust',papergolem:'stone'};
 // the part a region's hard pieces (weapon, helm, chest) and soft pieces take, from monsters that live there
 const RL_REGPART={g:['stone','goo'],e:['hide','dust'],t:['hide','dust'],l:['hide','dust'],d:['dust','goo'],s:['hide','dust'],a:['stone','dust']};
 const RL_BAG=100;
@@ -33,7 +33,9 @@ const rlBagUsed=p=>Object.keys(p.mat).reduce((a,k)=>a+(RL_MAT[k]&&rlRaw(k)?p.mat
 function rlGather(p,k,n){if(!RL_MAT[k])return 0;const fit=rlRaw(k)?Math.max(0,Math.min(n,RL_BAG-rlBagUsed(p))):n;if(fit)p.mat[k]=(p.mat[k]||0)+fit;return fit}
 // the bench takes the wood, ore and plants the student carries, so the bag is empty again
 function rlStow(p){let n=0;for(const k in p.mat)if(RL_MAT[k]&&rlRaw(k)&&p.mat[k]){n+=p.mat[k];p.store[k]=(p.store[k]||0)+p.mat[k];delete p.mat[k]}return n}
-const rlMatHave=(p,k)=>(p.mat[k]||0)+(p.store[k]||0);
+// any land's wood, ore or plant, for furniture (which kind goes first: ANY in realm-plots.js)
+const RL_ANY={wood:{n:'Any wood',c:'#b98a4e',pic:'greenwood',from:'Chop trees in any land'},ore:{n:'Any ore',c:'#e08a52',pic:'copper',from:'Mine rocks in any land'},plant:{n:'Any plant',c:'#8ccf5a',pic:'fiber',from:'Pick bushes in any land'}};
+const rlMatHave=(p,k)=>RL_ANY[k]?Object.keys(RL_MAT).reduce((a,m)=>a+(RL_MAT[m].t===k?rlMatHave(p,m):0),0):(p.mat[k]||0)+(p.store[k]||0);
 function rlMatSpend(p,k,n){const a=Math.min(n,p.store[k]||0);if(a)p.store[k]-=a;if(n-a)p.mat[k]-=n-a}
 // three in four defeated enemies leave their part
 function rlParts(p,ids){const got={};for(const id of ids||[]){const k=RL_PART[id];if(k&&Math.random()<.75)got[k]=(got[k]||0)+1}
@@ -94,13 +96,13 @@ const RL_MATART={
  core_d:'<path class="g3" d="M24 3c6 11 14 18 14 28 0 8-6 14-14 14s-14-6-14-14C10 21 18 14 24 3z"/><path class="g2" d="M24 11c4 8 10 13 10 20 0 6-4 10-10 10s-10-4-10-10c0-7 6-12 10-20z"/><path class="g1" d="M18 28c-1 4 0 8 4 10-5 0-7-6-4-10zM30 26a2.500 2.500 0 1 1-.1 0zM23 25a2.500 2.500 0 1 1-.1 0z"/>',
  core_s:'<path class="g3" d="M10 7c9-4 20-3 27 2 2 14-4 28-16 36 3-10 0-18-5-25-3-4-5-8-6-13z"/><path class="g2" d="M14 9c7-2 14-2 19 2 1 10-2 19-8 26 1-7-1-13-5-19-3-3-5-6-6-9z"/><path class="g1" d="M14 9c4-1 8-1 11 0 3 9 3 18 0 27 1-7-1-13-5-18-3-3-5-6-6-9zM8 8l3-3h26l3 4-4 2H12z"/>',
  core_a:'<path class="g3" d="M9 5h23l8 8v30H9z"/><path class="g1" d="M12 8h18v7h7v25H12z"/><path class="g2" d="M30 8l7 7h-7zM16 34c4-6 9-11 17-15-3 7-8 12-14 14l-2 4zM15 14h9v2h-9zM15 19h7v2h-7z"/>'};
-function rlMatIcon(k){const M=RL_MAT[k];if(RL_ITEMPIC.has(k))return rlItemPic(k);return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.art?M.art:M.t==='part'?'part_'+k:M.t==='core'?k:M.t]}</svg>`}
-const rlMatFrom=k=>{const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
+function rlMatIcon(k){if(RL_ANY[k])k=RL_ANY[k].pic;const M=RL_MAT[k];if(RL_ITEMPIC.has(k))return rlItemPic(k);return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.art?M.art:M.t==='part'?'part_'+k:M.t==='core'?k:M.t]}</svg>`}
+const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
   return(M.t==='wood'?'Chop trees':M.t==='ore'?(k==='obsidian'?'Mine volcanic rocks':`Mine ${M.n.toLowerCase()} rocks`):'Pick bushes and plants')+' in '+RL_REG[M.reg].n};
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612230110').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612230116').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;

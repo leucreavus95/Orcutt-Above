@@ -9,7 +9,7 @@
 const RLLV={ws:null,key:'',me:'',all:new Map(),ears:new Set(),tries:0,timer:0,ping:0,last:null,sent:0,n:0,look:'',pos:null,ride:null};
 function rlLvCan(){return store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.auth&&!!LIVE.auth.currentUser}
 function rlLvToken(){return LIVE.auth.currentUser.getIdToken()}
-const rlLvLook=s=>{const l=lookOf({...s.equip,pet:'pet-none'});return RLLV.ride?{...l,ride:RLLV.ride}:l};   // ride: the mount they are on (realm-ride.js)
+const rlLvLook=s=>{const l=lookOf(s.equip);return RLLV.ride?{...l,ride:RLLV.ride}:l};   // ride: the mount they are on (realm-ride.js)
 const rlLvRide=k=>{if(k===RLLV.ride)return;RLLV.ride=k;rlLvSync()};
 const rlLvTell=(k,o)=>{if(RLLV.also&&k!=='at')RLLV.also();for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
 const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false;w.send(JSON.stringify(o));RLLV.n++;return true};
@@ -25,6 +25,7 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
     if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos)rlLvMe(...RLLV.pos);rlLvTell('all')}
     else if(m.k==='mon')rlLvMonGot(m.l);
     else if(/^rb(:|$)/.test(m.k))rlRbGot(m);   // a roaming boss (realm-roamdoor.js)
+    else if(m.k==='pv')rlPvGot(m);   // the Live Arena (realm-pvp.js)
     else if(m.k==='in'){A.set(m.who.id,m.who);rlLvTell('in',m.who)}
     else if(m.k==='out'){A.delete(m.id);rlLvTell('out',m.id)}
     else if(m.k==='co')rlCoGot(m);   // a boss fight together (realm-coop.js)
