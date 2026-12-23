@@ -12,7 +12,7 @@
    Tuned notes are all D, E and A, because both of the Realm's songs are in D. */
 const SFX_KIND={};
 for(const[k,who]of Object.entries({
-  fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab m:arbiter',
+  fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab m:arbiter m:wraith',
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, and 0 keeps
@@ -29,6 +29,12 @@ const RL_SFX_FILE={
   'shot:water':{f:'water-burst',at:.15,g:.8},
   'charge:turtle.2':{f:'whirlpool',at:1.57,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',at:.18,g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
+  // made with Stable Audio 3 (sounds/tools/runsfx.py)
+  'swing:thun.1':{f:'hammer-slam',g:.9},'swing:ram.1':{f:'hammer-slam',g:.9},'hit:ram.2':{f:'rock-crash',g:.6},
+  'swing:beav.1':{f:'log-thud',g:.9},'swing:lynx.1':{f:'electric-punch',g:.9},'shot:moth.1':{f:'blade-slash',g:.8},
+  'charge:mole.2':{f:'shovel-dig',at:.35,g:.8},'swing:crab':{f:'claw-snap',g:.9},'shot:bell':{f:'bell-toll',g:.8},
+  'hit:glass.1':{f:'glass-shatter',at:.15,g:.8},'shot:wick.1':0,'hit:wick.1':{f:'wax-splat',g:.9},'shot:tree.1':{f:'vine-lash',g:.8},
+  'shield':{f:'shield-up',g:.7},'heal':{f:'heal',g:.7},
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
 const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who+'.'+o.sk,n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];

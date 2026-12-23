@@ -157,8 +157,8 @@ rlAct=function(B,u,i,tid,power){const J=u.judge,bad=J&&i===2?B.side[1-u.side].fi
     if(!bad.length&&J.lens&&!rlHas(u,'immune')){J.open=1;u.fx=u.fx.filter(f=>f.k!=='defBreak'&&f.k!=='stun');u.fx.push({k:'defBreak',t:2},{k:'stun',t:1});ev.push({k:'fx',u:u.uid,f:'defBreak'},{k:'fx',u:u.uid,f:'stun'})}
     rlCheck(B,ev)}
   return ev};
-// he shows it: hands raised from the warning (due) until the scythe answers them (arbVerdict), hanging low while he is open
-if(typeof rlbSync==='function'){const _rlbSyncL=rlbSync;rlbSync=function(){_rlbSyncL();const b=rlUI().b;if(b&&window.RlFig3d&&!STILL)for(const u of b.B.side[1])if(u.judge&&u.alive)RlFig3d.stance(u.uid,rlMonRest(u))}}
+// a boss shows what comes next (rlMonRest in realm-images.js; the Eraser Wraith does too). The Arbiter: hands raised from the warning (due) until the scythe answers them (arbVerdict), hanging low while he is open
+if(typeof rlbSync==='function'){const _rlbSyncL=rlbSync;rlbSync=function(){_rlbSyncL();const b=rlUI().b;if(b&&window.RlFig3d&&!STILL)for(const u of b.B.side[1])if((u.judge||u.wipe)&&u.alive)RlFig3d.stance(u.uid,rlMonRest(u))}}
 RL_HINTS.l8=st=>'Never use the same skill as the champion who went before.'+(st.flags.lens?'':' The lens from Gleaming Vault helps.');
 RL_HINTS.fight_l8=B=>{const u=B.side[1].find(x=>x.judge&&x.alive);if(!u)return'';const n=B.side[0].filter(x=>x.alive&&rlHas(x,'guilty')).length,
   said=B.said?B.said.n.split(',')[0]+' just used '+(B.said.i?'skill '+(B.said.i+1):'the basic attack')+', so pick another one.':'';
