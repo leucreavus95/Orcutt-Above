@@ -29,13 +29,6 @@ const RL_SFX_FILE={
   'shot:water':{f:'water-burst',at:.15,g:.8},
   'charge:turtle.2':{f:'whirlpool',at:1.57,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',at:.18,g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
-  // made with Stable Audio 3 (sounds/tools/runsfx.py)
-  'swing:thun.1':{f:'hammer-slam',at:-.19,g:.9},'swing:ram.1':{f:'hammer-slam',at:-.19,g:.9},'hit:ram.2':{f:'rock-crash',g:.6},
-  'swing:beav.1':{f:'log-thud',at:-.19,g:.9},'swing:lynx.1':{f:'electric-punch',at:-.19,g:.9},'shot:moth.1':{f:'blade-slash',g:.8},
-  'shot:mole.2':{f:'shovel-dig',at:.1,g:.8},'swing:crab':{f:'claw-snap',at:-.19,g:.9},'shot:bell':{f:'bell-toll',g:.8},
-  'hit:glass.1':{f:'glass-shatter',at:.15,g:.8},'shot:wick.1':0,'hit:wick.1':{f:'wax-splat',g:.9},'shot:tree.1':{f:'vine-lash',g:.8},
-  'shield':{f:'shield-up',g:.7},'heal':{f:'heal',g:.7},
-  'swing':{f:'heavy-hit',at:-.19,g:.9},   // every other blow, monsters too
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
 const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who+'.'+o.sk,n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];
