@@ -5,7 +5,7 @@
      step()        once a frame: {hit: the student stands where it hurts, say: what to do, or ''}
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {hurts} from './realm-roamrules.js?v=202612230116';
+import {hurts} from './realm-roamrules.js?v=202612230140';
 const {min,max,sin,cos,PI,random,hypot,round}=Math;
 // red: about to hurt. The colors of what comes, and the words while the student stands in it
 const LOOK={fire:{c:'#ff7a1a',say:'Get behind it!'},run:{c:'#ff7a1a',say:'Step aside!'},burn:{c:'#ff5a12',say:'Get off the burning ground!'},claw:{c:'#7fd4ff',say:'Go around to its other side!'},wave:{c:'#58c4ee',say:'Go to the gap in the wave!'},splash:{c:'#7fd4ff',say:'Move out of the circle!'},
