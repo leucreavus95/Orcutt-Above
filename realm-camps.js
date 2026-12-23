@@ -6,13 +6,13 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232117';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232117';
-import {fuse} from './realm-light.js?v=202612232117';
-import {darkOf,hushModel} from './realm-dark.js?v=202612232117';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612232117';
-import {goalsOf} from './realm-campgoals.js?v=202612232117';
-import {shelvesOf} from './realm-shelves.js?v=202612232117';
+import {makeFire} from './realm-fire.js?v=202612232126';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232126';
+import {fuse} from './realm-light.js?v=202612232126';
+import {darkOf,hushModel} from './realm-dark.js?v=202612232126';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612232126';
+import {goalsOf} from './realm-campgoals.js?v=202612232126';
+import {shelvesOf} from './realm-shelves.js?v=202612232126';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -310,7 +310,7 @@ export function makeCamps(A,spots){
   // most places in the story are a short walk from a node; real: out in the open, at its true place on the map
   const whereIs=s=>(s.real?A.W2:A.spotAt)(s.x,s.y);
   function makeThing(s){const[x,z]=whereIs(s),y=A.heightAt(x,z),g=new THREE.Group(),T={s,x,z,g,solids:[],r:1.7};g.position.set(x,y,z);scene.add(g);
-    if(s.kind==='npc'){g.add(A.person(s.who));const L=overHead(sign(s.label,'','#ffd96a',2.6),2.6);g.add(L);T.r=2.3;T.solids.push(A.solidC(x,z,.4))}
+    if(s.kind==='npc'){g.add(A.person(s.who));const L=overHead(sign(s.label,'','#ffd96a',2.6),2.6);g.add(L);T.r=2.3;const o=A.solidC(x,z,.4);o.soft=true;T.solids.push(o)}   // soft: not everybody has them there, so villagers don't plan around them, they step aside (realm-walkers.js)
     else if(s.kind==='mon'){const c=A.figure(s.big?2:1.4);A.enemyModel(c,s.mon,s.big?2:1.4,'g');g.add(c);T.mon=c}
     else if(s.kind==='void'){const d=new THREE.Mesh(new THREE.CircleGeometry(3.6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));d.position.y=.12;g.add(d);T.puffs=[];for(let i=0;i<14;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:VOID,transparent:true,depthWrite:false,opacity:.9})),a=i/14*6.28;q.position.set(Math.sin(a)*2.9,1+Math.random(),Math.cos(a)*2.9);q.scale.setScalar(2.6+Math.random()*1.6);g.add(q);T.puffs.push(q)}T.r=4.7;T.solids.push(A.solidC(x,z,3.6))}
     else if(s.kind==='print'){const dir=s.to?Math.atan2(s.to[0]-s.x,s.to[1]-s.y):0;for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.2,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f4ecd8',transparent:true,opacity:.85,depthWrite:false}));p.scale.set(.7,1,1.3);p.rotation.y=dir;const f=i*.75-.6,sd=i%2?.24:-.24;p.position.set(Math.sin(dir)*f+Math.cos(dir)*sd,.1,Math.cos(dir)*f-Math.sin(dir)*sd);p.position.y=A.heightAt(x+p.position.x,z+p.position.z)-y+.1;g.add(p)}}
