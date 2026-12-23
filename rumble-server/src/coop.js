@@ -23,15 +23,18 @@
        When every fire burns he chokes for OPEN rounds and can be hurt; a round in which all are right keeps the fires high, and he
        chokes one round longer (MORE times at most). Then he blows them all out. If a fire is still cold after COLD rounds, the
        avalanche comes, and all have to be lit again.
+       The Gilded Arbiter works like Frostfang, with a scale for each student instead of a fire, and he has his law: the first
+       pick of a round sets the skill (first, second or third) for everyone. Whoever then picks another one is guilty (g), and his
+       Verdict hits them harder. Those who pick at the same moment (GRACE), or whose champion can't use that skill now (o), are not.
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
-const TEAM = 3, ROUND = 52e3, REST = 45e3, LOBBY = 15 * 60e3, NEAR = 30, MISS = 3, LATE = 3, LONGEST = 30, MAX_TEAM = 1200;
+const GRACE = 1500, TEAM = 3, ROUND = 52e3, REST = 45e3, LOBBY = 15 * 60e3, NEAR = 30, MISS = 3, LATE = 3, LONGEST = 30, MAX_TEAM = 1200;
 const HIT = [.35, .5], ALL = .12, BOSS = .75, BOSS_ALL = .25, STORE = .3;   // the most one hit takes (wrong, right); a combined attack; what a hit does to the boss; stored power
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : a, r4 = v => v < .03 ? 0 : Math.round(v * 1e4) / 1e4;   // a last splinter counts as gone
 
 const KINDS = { g8: { boss: BOSS, all: BOSS_ALL }, e8: { boss: .31, all: .1, shell: 4, open: 2 }, t8: { boss: .17, all: .04, up: 2, under: 3, open: 2, armor: .4 },
-  s8: { boss: .13, all: .035, cold: 3, open: 2, more: 2 } };   // by the boss's place on the map
+  s8: { boss: .13, all: .035, cold: 3, open: 2, more: 2 }, l8: { boss: .13, all: .035, cold: 3, open: 2, more: 2, law: 1 } };   // by the boss's place on the map
 
 export class Coop {
   // say(id, message) to one student; name(id) of whoever is here, or undefined; where(id): {p: place, x, z, f: in another battle}
@@ -48,7 +51,11 @@ export class Coop {
     if (!F.on || p.out) return;
     if (x.s === 'rdy' && x.r === F.r && !F.open) { p.rdy = true; this.go(F); }
     else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id, u: p.u }); }
-    else if (x.s === 'q' && x.r === F.r && F.open && !p.a) this.all(F, { s: 'q', id });   // has a skill, reads the question now: the others see the clock
+    else if (x.s === 'q' && x.r === F.r && F.open && !p.a) {   // has a skill, reads the question now: the others see the clock
+      const o = { s: 'q', id };
+      if (F.K.law && !p.q && [0, 1, 2].includes(x.i)) { const t = F.call, now = Date.now(); o.i = x.i; if (!t) F.call = { i: x.i, now }; else if (t.i !== x.i && now - t.now > GRACE && x.o !== 1) o.g = p.g = 1; }
+      p.q = true; this.all(F, o);
+    }
     else if (x.s === 'a' && x.r === F.r && F.open && !p.a) {
       const ok = x.ok === 1 ? 1 : x.ok === 0 ? 0 : null;
       p.a = { ok, u: Math.floor(num(x.u, 0, 3)), i: Math.floor(num(x.i, -1, 2)), f: ok == null ? 0 : num(x.f, 0, HIT[ok]) };
@@ -84,7 +91,7 @@ export class Coop {
   rest(F) { F.open = false; for (const p of F.P) p.rdy = false; this.wait(F, REST, () => this.go(F, true)); }
   go(F, late) {
     if (F.open || F.end || !late && !F.P.every(p => p.out || p.rdy)) return;
-    F.r++; F.open = true; for (const p of F.P) p.a = null;
+    F.r++; F.open = true; F.call = null; for (const p of F.P) { p.a = null; p.q = false; p.g = 0; }
     this.all(F, { s: 'r', r: F.r }); this.wait(F, ROUND, () => this.close(F));
   }
   close(F) {
@@ -92,7 +99,7 @@ export class Coop {
     F.open = false; const act = F.P.filter(p => !p.out), living = () => F.P.filter(p => p.hp > 0 && !p.quiet), n = act.length, was = new Set(living()), final = F.last;
     const every = n > 1 && act.every(p => p.a && p.a.ok === 1) && (final || !F.two && was.size > 0), hard = F.ph === 'up' ? F.K.armor : 1, H = [];
     for (const p of act) {
-      const { ok = null, u = 0, i = -1, f = 0 } = p.a || {}, h = { id: p.id, ok, u, i, d: 0, x: 0 }, more = n === 1 && (F.K.shell || final && F.two) && ok === 1;
+      const { ok = null, u = 0, i = -1, f = 0 } = p.a || {}, h = { id: p.id, ok, u, i, d: 0, x: 0, ...p.g ? { g: 1 } : {} }, more = n === 1 && (F.K.shell || final && F.two) && ok === 1;
       p.tot++; if (ok) p.ok++; if (ok == null) p.miss++; else p.miss = 0;
       if (final) { h.to = 'boss'; h.d = Math.min(F.boss, f * F.K.boss * (1 + STORE * p.st) * TEAM / n * hard + (more ? F.K.all * hard : 0)); F.boss = r4(F.boss - h.d); }
       else if (was.has(p)) { h.to = 'root'; h.d = Math.min(p.hp, F.two ? ok == null ? 0 : HIT[ok] : f + (more ? ALL : 0)); p.hp = r4(p.hp - h.d); if (every) { h.x = Math.min(p.hp, ALL); p.hp = r4(p.hp - h.x); } }
@@ -105,7 +112,7 @@ export class Coop {
     const left = living(), on = F.P.filter(p => !p.out);
     if (F.K.shell) { if (F.boss > 0 && on.length) this.shell(F, o, final, on, left); }
     else if (F.K.up) { if (F.boss > 0 && on.length) this.sea(F, o, left); }
-    else if (F.K.cold) { if (F.boss > 0 && on.length) this.fires(F, o, left, act.every(p => p.a && p.a.ok === 1)); }
+    else if (F.K.cold) { if (F.boss > 0 && on.length) this.fires(F, o, left, act.every(p => p.a && p.a.ok === 1 && !p.g)); }
     else if (!final && left.length === 1 && on.length > 1) {
       if (F.late == null) o.late = F.late = LATE; else if (--F.late <= 0) { left[0].quiet = true; o.wither = left[0].id; } else o.late = F.late;
     }
