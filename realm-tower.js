@@ -29,8 +29,9 @@
 const TW_TOP=50,TW_HOME='a6';
 const twLv=f=>f<=10?41+Math.round(f*.4):45+Math.round((f-10)*.375);
 // strength on top of the level, tuned with sim.js: floors 1 to 10 for a team that has just finished the story, then for one that grows to level 60 with +10 gear on floor 50
-const TW_HARD=[0,1.99,1.73,2.15,2.2,2.11,1.91,1.96,1.96,1.77,.96,
-  2.02,2.08,2.55,3.26,2.27,2.66,2.62,2.3,3.76,1.19,2.11,3.16,2.99,2.82,2.74,1.94,3.21,2.94,2.7,1.39,3.4,2.82,2.27,2.94,3.71,3.44,3.6,3.76,3.14,1.41,3.1,2.83,4.31,3.54,4.44,3.34,3.29,3.44,3.9,1.89];
+// all 50 measured again with combo points: the same win chance as before with 80% of the answers right
+const TW_HARD=[0,2.12,1.96,2.38,2.51,2.32,2.07,2.2,2.2,1.94,1.05,
+  2.38,2.41,3.08,3.88,2.74,3.04,3.16,2.67,4.29,1.44,2.47,3.88,3.5,3.41,3.12,2.29,3.93,3.41,3.16,1.56,3.78,3.32,2.6,3.28,4.29,4.03,4.24,4.29,3.54,1.6,3.45,3.2,5.14,4.19,5.27,3.98,3.73,4.03,4.46,2.09];
 const TW_FLOOR=[null,
  {land:'g',r:'roots',w:[['slime','wolf'],['wolf','treant']]},
  {land:'d',r:'dark',w:[['inkling','wolf','inkling'],['specter','inkling','owl']]},
