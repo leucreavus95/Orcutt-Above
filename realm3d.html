@@ -1049,6 +1049,13 @@ document.getElementById('mini').addEventListener('click',()=>{if(!maze.on&&B.ope
 
 /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
 const useB=document.getElementById('use');let useF=null,useT='',useDown=false;
+/* nobody walks through the villagers, workers and travelers who are on their way (Albert). They are no solid things: the student only can't come closer than side by side, and slides
+   along them. Whoever is too close already may always walk away, so nobody is ever shut in, and nobody is pushed by them: they go round (around in realm-same.js) */
+const ELBOW=.28,goers=[];
+function past(ox,oz,dt){goers.length=0;for(const T of walkers.towns)if(T.all)for(const w of T.all)if(w.g&&w.placed)goers.push(w);for(const w of workers.all)if(w.g&&w.placed&&!w.solid)goers.push(w);
+  for(const w of goers){const dx=me.x-w.x,dz=me.z-w.z,d=Math.hypot(dx,dz),d0=Math.hypot(ox-w.x,oz-w.z);if(d>=BODY+ELBOW||d>=d0-1e-4)continue;
+    const k=Math.min(BODY+ELBOW,d0)/(d||1e-3),x=w.x+dx*k,z=w.z+dz*k,q=pushOut(x,z,BODY,me.fl);if(q&&Math.hypot(q[0]-x,q[1]-z)<.01&&walkable(x,z)){me.x=x;me.z=z}else{me.x=ox;me.z=oz}
+    if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}}
 function offer(t,f){if(!t&&friends&&!still()&&!shutGate()&&!map.on&&!(roam&&roam.on)){const o=friends.near(me);if(o){t=friends.shown===o.id?'Close the card':'See '+o.name.split(' ')[0]+'’s card';f=()=>{friends.card(o)}}}useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
 // the camp whose shut gate, or the labyrinth whose unlocked door, the student stands at. F opens it, before anything else nearby
 function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.open&&D.story&&!D.story.calm&&((D.story.camps||{})[near.id]||(D.story.mazes||{})[near.id]);return c&&(c.enter||c.open&&!c.paid)?near.id:null}
@@ -1057,7 +1064,7 @@ function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.ope
 function heldOpen(){let s='';for(const o of homes)if(o.mine)s+=(s&&',')+o.id;for(const c of camps.camps)if(c.mine)s+=(s&&',')+'g'+c.id;return s}
 function doorUse(close){const o=!indoors&&!(map&&map.on)&&doors.at(homes,close);return o?['Open the door',()=>doors.ask(o)]:null}
 function doUse(){if(!visible||map.on)return;if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
-  if(still())return;const gate=shutGate();if(gate&&B.openHere&&B.openHere(gate))return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
+  if(still())return;const gate=shutGate();if(gate&&B.openHere&&B.openHere(gate))return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}if(/^Talk/.test(useT))folk.talk(me);const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
 document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 const rideKey=()=>{if(visible&&!map.on&&!(roam&&roam.on))ride.toggle()};document.getElementById('ride').addEventListener('pointerdown',e=>{e.preventDefault();rideKey()});
 addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)rideKey()});
@@ -1260,7 +1267,8 @@ function step(dt,now){
     // bump into solid things and slide along them
     const q=pushOut(me.x,me.z,BODY,me.fl);
     if(q&&(q[0]!==me.x||q[1]!==me.z)&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}
-    else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}}   // someone who starts out wedged may still walk free
+    else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}   // someone who starts out wedged may still walk free
+    if(!maze.on&&!indoors)past(ox,oz,dt)}
   // a jump: up and down on the spot or on the move. It doesn't carry the student over walls, fences or gaps
   if(me.jy>0||me.jv>0){me.jv-=GRAV*dt;me.jy=Math.max(0,me.jy+me.jv*dt);if(!me.jy)me.jv=0}
   else if(now<jumpT&&!still()&&!(roam&&roam.down)){me.jv=LEAP;me.jy=.001}
@@ -1288,7 +1296,7 @@ function step(dt,now){
     U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01)}
   // region banner
   if(peace&&!still())peace=Math.max(0,peace-dt);
-  stepHomes(dt);gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});workers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});folk.step(dt,me,students());if(!maze.on)race.step(dt);maze.step(dt,now,spd);
+  stepHomes(dt);gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});workers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});folk.step(dt,me);if(!maze.on)race.step(dt);maze.step(dt,now,spd);
   // villagers beside the workbench step out of the picture while the student crafts
   {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
     if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}

@@ -4,20 +4,20 @@
    or have a chat with somebody. They are the 3D people of
    realm-folk.js; who they are comes from realm-ui.js (D.folk).
    They keep to the paths, clear of doors, merchants and each other,
-   stay out of the houses, and wait for a student who comes close.
+   stay out of the houses, and mind their own business: they go round a student who is in the way.
    Only the village the student is near is awake.
    Every student sees them in the same place: each has spots of their own in the village,
    and a timetable (at) says where they are at any time. Someone who was held up walks a
    little faster until they are back on it.
    ================================================================ */
-import {dice} from './realm-same.js?v=202612232258';
+import {dice,around,beside as next} from './realm-same.js?v=202612232258';
 const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
 const SLOT=80,SPOTS=6;   // seconds from one place to stay to the next; how many spots each has
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const seg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(ax+dx*t-x,az+dz*t-z)};
 /* away(town): how many of its people are off helping against a roaming boss. A: scene, me, folk, looks (town id: list of looks), towns ([{id,x,z}]), VILLAGE, ROADS, ground, room(x,z,r) (is there space: only what stands there for every student counts), build(T) (puts up what is still missing in a village, and says how much stands there), people(all, town) (everyone
-   who stands still: [x,z]; without all only those every student has, and where the workers of the town rest), now() (the time everybody shares, seconds), students() ([x,z] of everybody who plays here, this student first), solidC and dropSolid */
+   who stands still: [x,z]; without all only those every student has, and where the workers of the town rest), now() (the time everybody shares, seconds), students() ([x,z] of everybody who plays here, this student first) */
 /* ways(town): its ways as they stand in realm-ways.js, or nothing when the village was changed since (then they are worked out here) */
 export function makeWalkers(A){
   const{me,folk}=A;
@@ -98,24 +98,22 @@ export function makeWalkers(A){
   // sig: what has been built in the village. When a workbench or a stand comes up, everybody plans anew
   function wake(T){const W=A.ways&&A.ways(T);if(W){if(T.sig!=='kept'){T.sig='kept';known(T,W)}T.fixed=A.people(true)}
     const sig=W?T.sig:A.build(T);if(T.sig!==sig){T.sig=sig;T.cells=null;for(const w of T.all||[])w.day=null}if(!W){T.base=A.people(false,T.id);T.fixed=A.people(true)}if(!W&&!T.cells){plan(T);T.spots=new Map();T.legs=new Map();T.prep=reach(T)}
-    if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,solid:null,at:0,sx:0,sz:0,tired:0,tall:.95+(i*37%9)*.011}))}
+    if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,at:0,sx:0,sz:0,ax:0,az:0,side:0,tall:.95+(i*37%9)*.011}))}
   function sleep(T){for(const w of T.all||[])lift(w)}
   // out of the world, to be put back later
-  const lift=w=>{if(w.g)A.scene.remove(w.g);if(w.solid)A.dropSolid(w.solid);Object.assign(w,{g:null,o:null,solid:null,placed:false,speed:0,sx:0,sz:0,tired:0,halt:false})};
+  const lift=w=>{if(w.g)A.scene.remove(w.g);Object.assign(w,{g:null,o:null,placed:false,speed:0,sx:0,sz:0,ax:0,az:0,side:0})};
 
-  function think(T,w,dt,now){const S=A.students(),d=Math.hypot(w.x-me.x,w.z-me.z),n=Math.min(...S.map(q=>Math.hypot(w.x-q[0],w.z-q[1]))),late=now-w.at;let p=at(T,w,w.at);
-    // a student close by, whoever it is: they stand still, look over (realm-folk.js), and can't be walked through. But not for long: they have places to be, and a student who comes later finds them there
-    if(n>4)w.tired=0;const halt=w.halt=n<(w.halt?3.1:2.4)&&w.tired<8;if(halt&&late>.3)w.tired+=dt;
-    if(halt&&!w.solid&&d>.8&&w.speed<.05)w.solid=A.solidC(w.x,w.z,.3);else if(!halt&&w.solid){A.dropSolid(w.solid);w.solid=null}
-    if(late>30||late<-5)w.at=now;else if(!p.go)w.at=halt?Math.min(now,p.until-.01):Math.min(now,Math.max(w.at,p.until+.01));else if(!halt)w.at=Math.min(now,w.at+dt*(late>dt*1.5?1.35:1));
+  function think(T,w,dt,now){const S=A.students(),late=now-w.at;let p=at(T,w,w.at);
+    if(late>30||late<-5)w.at=now;else if(!p.go)w.at=Math.min(now,Math.max(w.at,p.until+.01));else w.at=Math.min(now,w.at+dt*(late>dt*1.5?1.35:1));
     p=at(T,w,w.at);
     // nobody walks through anybody: both step aside a little
-    let ox=0,oz=0;for(const q of T.all.concat(T.fixed,p.go&&!halt?S:[])){const f=Array.isArray(q),r=f?1.3:.95,ex=p.x-(f?q[0]:q.px??q.x),ez=p.z-(f?q[1]:q.pz??q.z),e=Math.hypot(ex,ez);if(q===w||!f&&!q.placed||e>r)continue;const k=(r-e)*(f?1:.55),a=e<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*k;oz+=Math.cos(a)*k}
+    let ox=0,oz=0;for(const q of T.all.concat(T.fixed)){const f=Array.isArray(q),r=f?1.3:.95,ex=p.x-(f?q[0]:q.px??q.x),ez=p.z-(f?q[1]:q.pz??q.z),e=Math.hypot(ex,ez);if(q===w||!f&&!q.placed||e>r)continue;const k=(r-e)*(f?1:.55),a=e<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*k;oz+=Math.cos(a)*k}
     if(ox||oz){if(!A.room(p.x+ox,p.z+oz,.32))ox=oz=0}w.px=p.x;w.pz=p.z;
-    if(w.halt&&!p.go){ox=w.sx;oz=w.sz}const e=Math.min(1,dt*3);w.sx+=(ox-w.sx)*e;w.sz+=(oz-w.sz)*e;
+    // a student: round them, or beside them where they stay. Whoever stands there already doesn't give way
+    if(p.go||w.speed>.05){const[a,b]=p.go?around(w,p.x,p.z,p.rot,S,A.room):next(p.x,p.z,S);w.ax=a;w.az=b}ox+=w.ax;oz+=w.az;const e=Math.min(1,dt*3);w.sx+=(ox-w.sx)*e;w.sz+=(oz-w.sz)*e;
     const x=p.x+w.sx,z=p.z+w.sz,v=Math.hypot(x-w.x,z-w.z)/Math.max(dt,.001);w.x=x;w.z=z;
     w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.03)w.speed=0;
-    w.rot+=turn(w.rot,p.rot)*Math.min(1,dt*(p.go?6:2.6))*(halt&&p.go?0:1)}
+    w.rot+=turn(w.rot,p.rot)*Math.min(1,dt*(p.go?6:2.6))}
 
   let last=0;
   return{towns,at,write,
@@ -127,5 +125,5 @@ export function makeWalkers(A){
       T.all.forEach((w,i)=>{if(weak&&i>=FEW){if(w.g)w.g.visible=false;w.placed=false;return}
         if(i<A.away(T.id)){if(w.g&&Math.hypot(w.x-me.x,w.z-me.z)>30)lift(w);if(!w.g)return}
         if(!w.placed){w.at=now;const p=at(T,w,now);w.x=w.px=p.x;w.z=w.pz=p.z;w.rot=p.rot;w.placed=true;
-          if(!w.g){w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=10;w.g.scale.setScalar(w.tall);A.scene.add(w.g)}}
+          if(!w.g){w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=10;w.o.fixed=true;w.g.scale.setScalar(w.tall);A.scene.add(w.g)}}
         think(T,w,dt,now);w.g.visible=!hide;w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed/w.tall})}}}
