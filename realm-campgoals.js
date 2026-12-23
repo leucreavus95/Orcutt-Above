@@ -55,7 +55,7 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp}){
       for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const m=i+a,n=j+b,k=key(m,n);if(Math.abs(m)>N||Math.abs(n)>N||from.has(k)||depth(c.k.poly,m*STEP,n*STEP)<.3)continue;const[p,q]=at(c,m*STEP,n*STEP),w=A.pushOut(p,q,.35);if(!w||Math.hypot(w[0]-p,w[1]-q)>.06)continue;from.set(k,[i,j]);Q.push([m,n])}}
     const P=[];for(let e=end;e;e=from.get(key(...e)))P.unshift([e[0]*STEP,e[1]*STEP]);return P}
   function flee(c,i){const q=c.goal,pk=c.packs[i],[u,v]=alarmAt(c);let[x,z]=local(c,pk.hx,pk.hz);
-    const g=A.figure(1.5),m=c.D.packs[i].m.slice(-1)[0];A.enemyModel(g,m,1.5,c.id[0]);const b=G.bang();b.position.y=2.7;g.add(b);scene.add(g);
+    const g=A.figure(1.5),D=c.D.packs[i],m=D.m.filter((q,j)=>j!==D.lead).pop();A.enemyModel(g,m,1.5,c.id[0]);const b=G.bang();b.position.y=2.7;g.add(b);scene.add(g);
     const P=way(c,x,z,u,v);q.run={g,x,z,P,n:0,w:1.6+Math.max(0,1.6-P.length*STEP/(q.t.pace||FLEE)),yaw:c.rot,i};say('One got away! Catch it before it reaches the '+q.t.alarm+'!',3400)}
   function run(c,dt,now,quiet){const q=c.goal,r=q.run,[x,z]=at(c,r.x,r.z);let v=0;
     if(!quiet){if(r.w>0)r.w-=dt;else{const p=r.P[r.n];if(!r.P.length){r.w=.8;r.P=way(c,r.x,r.z,...alarmAt(c))}   // the tide or a shelf is in the way: it waits

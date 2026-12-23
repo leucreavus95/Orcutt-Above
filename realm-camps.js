@@ -6,12 +6,12 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230420';
-import {fuse} from './realm-light.js?v=202612230420';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230420';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230420';
-import {goalsOf} from './realm-campgoals.js?v=202612230420';
-import {shelvesOf} from './realm-shelves.js?v=202612230420';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230429';
+import {fuse} from './realm-light.js?v=202612230429';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230429';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230429';
+import {goalsOf} from './realm-campgoals.js?v=202612230429';
+import {shelvesOf} from './realm-shelves.js?v=202612230429';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -52,10 +52,11 @@ export function makeCamps(A,spots){
      A pack that chases gives up when it is FAR metres from its spot, after LONG seconds, or when the student has left the place.
      Then it walks back, and notices nobody until it is there. */
   const FAR=14,LONG=9,BACK=2.2,VIEW=7,HALF=.95,RUN=(A.PACE.walk+A.PACE.run)/2;   // RUN: faster than this counts as running
-  function makePack(o){// o: m (monsters), x, z, yaw, reg, cap, boss, sleep, path
+  function makePack(o){// o: m (monsters), lead (which of them stands here), x, z, yaw, reg, cap, boss, sleep, path
     const P={...o,hx:o.x,hz:o.z,yaw0:o.yaw,st:'idle',t:Math.random()*6,cd:0,g:new THREE.Group(),ms:[]};scene.add(P.g);
-    const n=o.m.length;o.m.forEach((m,i)=>{const big=(o.boss&&!i)?4:(o.cap&&!i)?2.6:1.6,first=(o.cap||o.boss)&&!i,a=first?0:(i/n)*Math.PI*2+.6,rr=first?0:(o.cap||o.boss)?2.3:n>3?1.6:1.25;
-      const g=A.figure(big);A.enemyModel(g,m,big,o.reg);scene.add(g);P.ms.push({g,ox:Math.sin(a)*rr,oz:Math.cos(a)*rr,x:o.x+Math.sin(a)*rr,z:o.z+Math.cos(a)*rr,ph:Math.random()*6,big})});
+    // Only the leader stands in the world. The others of the pack join in the fight, so places don't get crowded.
+    const m=o.m[o.lead||0],big=o.boss?4:o.cap?2.6:1.9,g=A.figure(big);
+    A.enemyModel(g,m,big,o.reg);scene.add(g);P.ms.push({g,ox:0,oz:0,x:o.x,z:o.z,ph:Math.random()*6,big});
     if(!o.sleep){const s=new THREE.CircleGeometry(VIEW,20,Math.PI/2-HALF,HALF*2);s.rotateX(-Math.PI/2);s.rotateY(Math.PI);P.cone=new THREE.Mesh(s,new THREE.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:.2,depthWrite:false}));P.cone.position.y=.09;P.g.add(P.cone)}
     P.bang=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));P.bang.scale.set(1.3,1.3,1);P.bang.position.y=o.boss?5:3;P.bang.visible=false;P.g.add(P.bang);
     const draw=()=>{const v=P.up&&!P.away;P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};P.up=true;
@@ -116,7 +117,7 @@ export function makeCamps(A,spots){
   const aim=(()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.75,depthWrite:false});for(let i=0;i<5;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.24-i*.02,3).rotateX(-Math.PI/2),m);q.rotation.y=-Math.PI/2;q.position.set(0,.14,1+i*.85);g.add(q)}g.visible=false;scene.add(g);return g})();
   const kickable=()=>{for(const c of camps)if(c.built&&c.barrels.length&&c.open&&!c.D.done&&!c.wait)for(const b of c.barrels)if(!b.gone&&!b.v){const[x,z]=at(c,b.x,b.z),d=Math.hypot(x-me.x,z-me.z);if(d<1.75)return{c,b,x,z,a:Math.atan2(x-me.x,z-me.z)}}return null};
   function kick(q){A.dropSolid(q.b.solid);q.b.solid=null;const[lx,lz]=local(q.c,q.x+Math.sin(q.a),q.z+Math.cos(q.a));q.b.v=[lx-q.b.x,lz-q.b.z];q.b.far=0;q.b.m.rotation.y=Math.atan2(...q.b.v);return null}
-  function roll(c,b,dt){const s=9.5*dt;b.x+=b.v[0]*s;b.z+=b.v[1]*s;b.far+=s;b.m.position.set(b.x,0,b.z);b.m.userData.b.rotation.set(b.far/.45,0,Math.PI/2);const[x,z]=at(c,b.x,b.z);let i=c.packs.findIndex(P=>!P.gone&&P.ms.some(q=>Math.hypot(q.x-x,q.z-z)<1.15));
+  function roll(c,b,dt){const s=9.5*dt;b.x+=b.v[0]*s;b.z+=b.v[1]*s;b.far+=s;b.m.position.set(b.x,0,b.z);b.m.userData.b.rotation.set(b.far/.45,0,Math.PI/2);const[x,z]=at(c,b.x,b.z);let i=c.packs.findIndex(P=>!P.gone&&P.ms.some(q=>Math.hypot(q.x-x,q.z-z)<1.1+q.big*.3));
     const p=i<0&&A.pushOut(x,z,.3);if(i<0&&b.far<17&&depth(c.k.poly,b.x,b.z)>1&&!(p&&Math.hypot(p[0]-x,p[1]-z)>.12))return;
     b.gone=true;b.v=null;b.m.visible=false;boom(x,c.h,z,i>=0);if(i<0)return;
     c.blast={P:c.packs[i],i,x,z,t:0,fire:[]};A.hold(true)}
@@ -276,7 +277,7 @@ export function makeCamps(A,spots){
     // the banner on its pole changes when the camp is won. The pole stands on the ground, just inside the right gatepost
     const top=c.k.top||4,px=W.in[1]+.36,pz=gz-1.05;g.add(G(new THREE.CylinderGeometry(.07,.1,top+2.5,6),dark,px,(top+2.5)/2,pz),G(new THREE.SphereGeometry(.13,8,6),dark,px,top+2.5,pz));A.solidC(...at(c,px,pz),.12);
     c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide}),px,top+1.8,pz);g.add(c.flag);
-    D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i});P.still=q.n==='Campfire crew';P.nap=q.nap;if(q.walk)P.path=q.walk.map(w=>at(c,...w));c.packs.push(P)});
+    D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,lead:q.lead,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i});P.still=q.n==='Campfire crew';P.nap=q.nap;if(q.walk)P.path=q.walk.map(w=>at(c,...w));c.packs.push(P)});
     if(D.pools)makePools(c,D.pools);
     c.barrels=(D.barrels||[]).map(([x,z])=>{const m=barrel();g.add(m);const b={m,x0:x,z0:z};standUp(c,b);return b});
     c.beams=(D.beams||[]).map((q,i)=>makeBeam(c,q,i));
