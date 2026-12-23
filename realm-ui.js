@@ -495,9 +495,10 @@ async function rlbStep(){
     if(rlUI().b===b&&B.status!=='go')rlbEnd();
   }finally{b.busy=false}
 }
-function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCfg();
+function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCfg(),cb=rlbCombo();
   const go=async(pw,ok)=>{b.phase='go';b.pick=null;b.math=null;rlbPanel();if(b.moved)await rlbSettle(0);if(rlUI().b!==b)return;const ev=rlAct(b.B,u,i,tid,pw);ev.push(...cb?rlCbFx(b.B,u,i,ok):rlAnswerFx(b.B,u,ok));await rlbPlay(ev);if(b.B.status!=='go')rlbEnd();else rlbStep()};
-  if(i>0&&c.mathSkills){const s0=S(ui.sId),q=genQuestion((C(s0.classId)||{level:2}).level);b.math={q,sk:s,i,tid,secs:rlQSecs(q),t0:Date.now(),go};b.phase='math';rlbPanel();
+  if(cb&&!rlCbAsks(b.B,i))go(rlCbPay(b.B,u,i));
+  else if((i>0||cb)&&c.mathSkills){const s0=S(ui.sId),q=genQuestion((C(s0.classId)||{level:2}).level);b.math={q,sk:s,i,tid,cb,secs:rlQSecs(q),t0:Date.now(),go};b.phase='math';rlbPanel();
     const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,f=left/m.secs,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,f*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0){rlbAnswer(null)}else requestAnimationFrame(tick)};requestAnimationFrame(tick)}
   else go(1);
 }
