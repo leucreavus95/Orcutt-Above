@@ -10,9 +10,11 @@ function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.nod
 
 /* ---------- effects engine (canvas) ---------- */
 const RL_VP={fire:['#fff3c4','#ffb03d','#ff5a1f','#c4251a'],water:['#ffffff','#bfe9ff','#5fb8ff','#1f6fd1'],wind:['#ffffff','#d9ffd6','#7be08a','#2fa35a'],light:['#ffffff','#fffbe0','#ffe27a','#ffc61a'],dark:['#f0e0ff','#c9a6ff','#8a4dff','#3a1a7a']};
-const VFX={cv:null,c:null,parts:[],items:[],raf:0,W:0,H:0,kind:'',amb:0,last:0};
+const VFX={cv:null,c:null,parts:[],items:[],raf:0,W:0,H:0,kind:'',amb:0,last:0,fine:1,drawn:1};
 function vfxInit(kind){const cv=document.getElementById('rlb-vfx');if(!cv)return;VFX.cv=cv;VFX.c=cv.getContext('2d');VFX.kind=kind;vfxSize();if(!VFX.raf){VFX.last=performance.now();VFX.raf=requestAnimationFrame(vfxLoop)}}
-function vfxSize(){const cv=VFX.cv;if(!cv)return;const r={width:cv.offsetWidth,height:cv.offsetHeight},d=Math.min(2,window.devicePixelRatio||1);VFX.W=r.width;VFX.H=r.height;if(cv.width!==Math.round(r.width*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}VFX.c.setTransform(d,0,0,d,0,0)}
+// how many points the effects get for each point of the page. fine: less on a slow computer (realm-arena3d.js); effects are soft, so it hardly shows
+const vfxDpr=most=>Math.min(most,window.devicePixelRatio||1)*VFX.fine;
+function vfxSize(){const cv=VFX.cv;if(!cv)return;const r={width:cv.offsetWidth,height:cv.offsetHeight},d=vfxDpr(2);VFX.drawn=VFX.fine;VFX.W=r.width;VFX.H=r.height;if(cv.width!==Math.round(r.width*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}VFX.c.setTransform(d,0,0,d,0,0)}
 const vR=(a,b)=>a+Math.random()*(b-a);
 function vfxP(o){VFX.parts.push(Object.assign({vx:0,vy:0,ax:0,ay:0,drag:1,life:.6,s:4,c:'#fff',shape:'c',rot:0,vr:0,glow:true,grow:0},o,{max:o.life||.6}));}
 // If the battle screen re-renders mid-cast (e.g. a points update), finish any pending effects so the turn never stalls.
@@ -21,9 +23,9 @@ setInterval(()=>{if(VFX.items.length&&!VFX.raf){VFX.last=performance.now();VFX.r
 function vfxLoop(now){
   if(!VFX.cv||!VFX.cv.isConnected){const n=document.getElementById('rlb-vfx');
     if(n){VFX.cv=n;VFX.c=n.getContext('2d');vfxSize()}
-    else{vfxFlush();VFX.raf=0;VFX.parts=[];return}}
+    else{vfxFlush();VFX.raf=0;VFX.parts=[];if(!rlUI().b)fx3Drop();return}}
   const dt=Math.min(.05,(now-VFX.last)/1000);VFX.last=now;const c=VFX.c,W=VFX.W,H=VFX.H;
-  if(W<2){vfxSize()}
+  if(W<2||VFX.drawn!==VFX.fine){vfxSize()}
   c.clearRect(0,0,W,H);
   // ambient
   VFX.amb+=dt;const k=VFX.kind,amb={wind:[.12,()=>vfxP({x:-10,y:vR(0,H*.7),vx:vR(40,90),vy:vR(-5,15),life:vR(5,9),s:vR(4,7),c:rlRand(['#7be08a','#b5f5c4','#d9c46a']),shape:'leaf',vr:vR(-3,3),glow:false})],fire:[.06,()=>vfxP({x:vR(0,W),y:H+5,vx:vR(-10,10),vy:vR(-60,-30),life:vR(2.5,5),s:vR(1.5,3.5),c:rlRand(['#ffb03d','#ff6a3d','#ffd27a'])})],water:[.15,()=>vfxP({x:vR(0,W),y:H+5,vx:vR(-6,6),vy:vR(-40,-20),life:vR(3,6),s:vR(2,5),c:'#bfe9ff',shape:'ring',glow:false})],light:[.1,()=>vfxP({x:vR(0,W),y:vR(0,H*.8),vy:vR(-8,-2),life:vR(2,4),s:vR(1.5,3),c:'#fff6c9',shape:'star'})],dark:[.12,()=>vfxP({x:vR(0,W),y:vR(H*.3,H),vx:vR(-6,6),vy:vR(-14,-4),life:vR(3,6),s:vR(2,4),c:'#c9a6ff'})],arena:[.2,()=>vfxP({x:vR(0,W),y:-5,vx:vR(-15,15),vy:vR(40,80),life:vR(3,5),s:vR(3,5),c:rlRand(['#ffd60a','#4aa8ff','#ff4d6d','#38d39f']),shape:'sq',vr:vR(-6,6),glow:false})],snow:[.07,()=>vfxP({x:vR(-60,W),y:-5,vx:vR(6,30),vy:vR(28,62),life:vR(6,11),s:vR(1.5,4),c:'#ffffff'})],archive:[.18,()=>vfxP({x:vR(0,W),y:vR(0,H*.6),vx:vR(-4,4),vy:vR(2,8),life:vR(4,7),s:vR(1,2.4),c:'#f1e2b0'})]}[k];
@@ -91,7 +93,7 @@ function rlbHold(box,first){const late=()=>typeof rlArtWaiting==='function'&&[..
   const E=[...box.children].filter(el=>el.classList.contains('enter')||[...el.querySelectorAll('.rl-artcv')].some(rlArtWaiting));E.forEach(el=>el.classList.add('wait'));
   // the comic loading screen (comic.js) covers the start of a battle with somebody whose model has to be fetched, or any other long wait
   const t0=performance.now(),b=rlUI().b,who=[...box.querySelectorAll('.rl-artcv')].map(cv=>cv.parentNode.dataset.id+cv.parentNode.dataset.s),known=who.every(k=>rlbMet.has(k));who.forEach(k=>rlbMet.add(k));
-  const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0}):null;rlbReady=new Promise(done=>{const look=()=>{if(box.isConnected&&late()){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
+  const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0}):null;rlbReady=new Promise(done=>{const look=()=>{if(box.isConnected&&(late()||comic&&fx3Busy())){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
       if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT))}return setTimeout(look,40)}
     const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&h.textContent==='Getting the fighters ready…')h.textContent='…';
     (comic?comic.done():Promise.resolve()).then(()=>{E.forEach(el=>el.classList.remove('wait'));done()})};look()})}

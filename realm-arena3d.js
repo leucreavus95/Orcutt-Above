@@ -160,7 +160,7 @@ export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F
 export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
   // too slow here: fewer pixels first, then a small shadow that is made anew only for every second or third picture
   const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>(arena.level<2?29:42)&&arena.level<3){arena.level++;slow=16}}then=now;
-  const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
+  VFX.fine=arena.level>1?.75:1;const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
   if(el.width!==w||el.height!==h)R.setSize(w,h,false);if(el.parentNode!==box){el.className='rl-a3';box.appendChild(el)}
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
   for(const F of figs){if(stand(F,now))seat(F);else F.hold.visible=false}
@@ -184,7 +184,7 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene)
    at the moment a skill or a fading fighter first needed it. Now they are made while the loading picture is up, a few with each picture, and kept:
    both looks of every fighter (solid and fading), what lies on the floor, and the kinds the skills use (PROGS). A material missing there still works,
    it is only made late. To see which are late: /mnt/project-files/optimization/fight-programs. */
-const PROGS=[],ahead=new WeakSet();let kept=null;
+const PROGS=[],ahead=new WeakSet(),warm=new WeakSet();let kept=null;
 {const B='MeshBasicMaterial',S='MeshStandardMaterial',D=THREE.DoubleSide,F=THREE.FrontSide,flat={blending:THREE.CustomBlending};   // flat: lying on the floor (onFloor in live-fx.js)
   for(const side of[F,D]){for(const o of[{side,transparent:true},{side,...flat}])PROGS.push([B,{...o,map:1}],[B,o]);
     for(const transparent of[true,false])for(const flatShading of[false,true])PROGS.push([S,{side,transparent,flatShading},'many'],[S,{side,transparent,flatShading}]);PROGS.push([S,{side,map:1}])}
@@ -194,6 +194,10 @@ const PROGS=[],ahead=new WeakSet();let kept=null;
 function prepare(R,scene,cam,figs,lights){
   const F=figs.find(F=>F.mats&&!ahead.has(F));
   if(F){ahead.add(F);const was=F.mats.map(m=>m.transparent);for(const on of[true,false]){F.mats.forEach(m=>{m.transparent=on||!!m.userData.clear;m.needsUpdate=true});R.compile(F.hold,cam,scene)}F.mats.forEach((m,i)=>{m.transparent=was[i];m.needsUpdate=true});return}
+  // the ring under whoever's turn it is, and the canvases of the effects, are on the graphics card before they are needed
+  const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target'].find(n=>!AURA[n]||!warm.has(AURA[n]));
+  if(A){const t=aura(A);if(t.image){warm.add(t);R.initTexture(t);return}}
+  if(!fxFloorOn.size&&!fxHitOn.size)for(const[o,x]of[[sheet,fxFloor()],[hits,fxHits()]])if(x&&x.canvas.width&&!warm.has(x.canvas)){const c=x.canvas;warm.add(c);c.fxBox.splice(0,4,0,0,c.width,c.height);if(send(R,o.material.uniforms,c))R.initTexture(o.material.uniforms.t.value);c.fxNew();return}
   if(!kept){kept={n:0,all:new THREE.Group(),geo:new THREE.PlaneGeometry(1,1),colors:new THREE.PlaneGeometry(1,1),map:new THREE.DataTexture(new Uint8Array(4).fill(255),1,1)};kept.map.colorSpace=THREE.SRGBColorSpace;
     kept.points=new THREE.BufferGeometry().setAttribute('position',kept.geo.attributes.position);kept.colors.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));const l=lights({map:kept.map,blending:THREE.AdditiveBlending,depthTest:true,toneMapped:true},1);kept.all.add(l);for(const o of[sheet,hits,ring(),l])R.compile(o,cam,scene);return}
   for(let i=0;i<2&&kept.n<PROGS.length;i++){const[type,o,how='']=PROGS[kept.n++],m=new THREE[type](o.map?{...o,map:kept.map}:o),q=how==='many'?new THREE.InstancedMesh(kept.geo,m,1):new THREE[how==='points'?'Points':how==='line'?'Line':'Mesh'](kept[how]||kept.geo,m);kept.all.add(q);R.compile(q,cam,scene)}}
