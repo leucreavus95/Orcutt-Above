@@ -25,9 +25,9 @@ const RL_SFX_FILE={
   'shot:fire':{f:'fire-burst',at:.2,g:.8},
   'swing:fox':{f:'flame-slash',at:.08,g:.8},'shot:fox.2':{f:'flame-bolt',g:.8},'hit:fox.2':{f:'flame-hit',g:.9},   // Ren's fireball bursts where it lands
   'shot:bolt':{f:'lightning-bolt',g:.8},
-  'charge:lynx.2':{f:'fist-spark',at:.35,g:.8},'shot:lynx.2':{f:'chain-arc',g:.8},   // Voltan's fists meet, then the bolt
+  'shot:lynx.2':{f:'chain-arc',g:.8},   // Voltan's bolt
   'swing:thun.1':{f:'hammer-shock',at:-.03,g:.9},   // the hammer lands, then the lightning
-  'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.8,again:[.18,.36]},'hit:ice.2':{f:'ice-stab',g:.8},   // Arlo's lances, a throw and a stab for each
+  'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.8,again:[.18,.36]},   // Arlo's lances, a throw for each
   'shot:water':{f:'water-burst',g:.8},
   'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
