@@ -6,13 +6,13 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232210';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232210';
-import {fuse} from './realm-light.js?v=202612232210';
-import {darkOf,hushModel} from './realm-dark.js?v=202612232210';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612232210';
-import {goalsOf} from './realm-campgoals.js?v=202612232210';
-import {shelvesOf} from './realm-shelves.js?v=202612232210';
+import {makeFire} from './realm-fire.js?v=202612232218';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232218';
+import {fuse} from './realm-light.js?v=202612232218';
+import {darkOf,hushModel} from './realm-dark.js?v=202612232218';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612232218';
+import {goalsOf} from './realm-campgoals.js?v=202612232218';
+import {shelvesOf} from './realm-shelves.js?v=202612232218';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -43,6 +43,13 @@ export function makeCamps(A,spots){
     // a person's name and quest mark hang from the head and rise straight up the screen, so they stay in line above it from every side
     overHead=(q,y)=>{q.position.y=HEAD;q.center.y=.5-(y-HEAD)/q.scale.y;return q},HEAD=1.6;
 
+  // the sign over somebody's head: ! has a quest, ? takes one back, talk (a speech bubble) has something to say
+  const MARKS={},markTex=k=>MARKS[k]||(MARKS[k]=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.lineJoin='round';x.strokeStyle='#2a1a08';
+    if(k==='talk'){x.beginPath();x.roundRect(14,20,100,66,26);x.moveTo(40,80);x.lineTo(36,112);x.lineTo(68,84);x.lineWidth=16;x.stroke();x.fillStyle='#fff';x.fill();x.fillStyle='#2a1a08';for(const u of[40,64,88]){x.beginPath();x.arc(u,53,7.5,0,7);x.fill()}}
+    else{x.font='900 116px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.strokeText(k,64,68);x.fillStyle='#ffd23a';x.fillText(k,64,68)}
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})()),
+    markOver=k=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:markTex(k),transparent:true,depthTest:false})),w=k==='talk'?.62:.78;q.scale.set(w,w,1);q.renderOrder=5;return overHead(q,3.2)};
+
   /* ---------- one pack of monsters ----------
      It looks one way, shown by the light patch on the ground. Step into it, or run close by, and it comes for you.
      Touch the pack from anywhere else and your team moves first.
@@ -59,12 +66,13 @@ export function makeCamps(A,spots){
     const draw=()=>{const v=P.up&&!P.away;P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};P.up=true;
     P.show=v=>{P.up=v;draw()};P.far=v=>{P.away=v;draw()};   // far: the student is too far off to see them, so they are not drawn
     P.home=()=>{P.set=false;P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
-    P.alert=()=>{if(P.st==='idle'||P.st==='back'){P.st='alert';P.w=.55;P.ran=0}};
+    P.alert=()=>{if(!A.peace()&&(P.st==='idle'||P.st==='back')){P.wary=false;P.st='alert';P.w=.55;P.ran=0}};
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
     P.free=()=>{scene.remove(P.g);P.ms.forEach(q=>scene.remove(q.g))};
     // returns 'sneak' or 'face' when the student reaches the pack
     P.step=(dt,now,speed,leash)=>{if(P.st==='idle')P.t+=dt;   // a patrol waits for the pack where it left off
       P.cd=Math.max(0,P.cd-dt);const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);let hit=null;
+      if(A.peace()){P.wary=d<4.5;if(P.st==='alert'||P.st==='chase')P.st='back'}else if(d>4.5)P.wary=false;if(A.peace()||P.wary)P.cd=Math.max(P.cd,.1);   // right after a battle (PEACE in realm3d.html)
       if(d>75&&P.set&&P.st==='idle')return null;P.set=true;
       P.sleep=!!P.blind||!!o.sleep||P.st==='idle'&&!!P.nap&&P.nap===P.tide;   // some packs sleep while the tide is in, or out
       if(P.st==='idle'){
@@ -188,7 +196,7 @@ export function makeCamps(A,spots){
     for(const h of c.hush){h.g.visible=!D.done;if(D.done)continue;const near=Math.hypot(...at(c,h.x,h.z).map((v,i)=>v-(i?me.z:me.x)));
       if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){h.x+=dx/d*v;h.z+=dz/d*v;h.yaw=Math.atan2(dx,dz)}
         if(l&&d<.75){l.lit=false;if(dp>0)say('The pale thing puts the lamp out.',2200)}
-        if(raid&&dp>-.5&&near<1.15&&!c.horn){c.horn=true;say('It has touched you! The whole camp is awake.',3200);c.packs.forEach(P=>{if(!P.gone)P.alert()})}}
+        if(raid&&!A.peace()&&dp>-.5&&near<1.15&&!c.horn){c.horn=true;say('It has touched you! The whole camp is awake.',3200);c.packs.forEach(P=>{if(!P.gone)P.alert()})}}
       const[x,z]=at(c,h.x,h.z);h.g.userData.y=c.h;h.g.position.x=x;h.g.position.z=z;h.g.rotation.y=c.rot+(h.yaw||0);h.g.userData.float(now,h.i*2)}
     const eyes=[],lights=[[me.x,A.heightAt(me.x,me.z)+me.jy,me.z,MINE,.97]];
     for(const P of c.packs){if(P.gone)continue;const[px,pz]=local(c,P.x,P.z);let b=null,bd=HEED;for(const l of c.lamps)if(l.lit&&l.t>TURN){const d=Math.hypot(l.x-px,l.z-pz);if(d<bd){bd=d;b=l}}
@@ -316,11 +324,12 @@ export function makeCamps(A,spots){
     else if(s.kind==='print'){const dir=s.to?Math.atan2(s.to[0]-s.x,s.to[1]-s.y):0;for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.2,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f4ecd8',transparent:true,opacity:.85,depthWrite:false}));p.scale.set(.7,1,1.3);p.rotation.y=dir;const f=i*.75-.6,sd=i%2?.24:-.24;p.position.set(Math.sin(dir)*f+Math.cos(dir)*sd,.1,Math.cos(dir)*f-Math.sin(dir)*sd);p.position.y=A.heightAt(x+p.position.x,z+p.position.z)-y+.1;g.add(p)}}
     else if(s.kind==='cellar'){real(g,'side-cellar',{s:.9,at:[0,-.05,0]});T.r=2.15;T.solids.push(A.solidB(x,z,2.3,2.1,0))}
     else if(s.kind==='flame'){T.r=0;real(g,'camp-firestand',{s:1.15});const f=flame();f.position.y=1;f.scale.setScalar(1.15);g.add(f);T.solids.push(A.solidC(x,z,.6));const L=sign('A flame that never dies','','#ffd96a',3);L.position.y=3;g.add(L)}
-    else if(s.kind==='fold'){T.r=0;const F=A.person(A.data().story.camps.g2.who);F.position.set(5,A.heightAt(x+5,z+1)-y,1);g.add(F);const L=sign('Hazel’s fold','','#ffd96a',3);L.position.set(0,3.4,0);g.add(L);
+    else if(s.kind==='fold'){T.r=0;const F=A.person(A.data().story.camps.g2.who);F.position.set(5,A.heightAt(x+5,z+1)-y,1);g.add(F);T.who=[x+5,z+1,'hazel','Hazel'];const m=markOver('!');m.position.x=5;m.position.z=1;m.position.y+=F.position.y;g.add(m);const L=sign('Hazel’s fold','','#ffd96a',3);L.position.set(0,3.4,0);g.add(L);
       const rails=[];for(let i=0;i<14;i++){const a=i/14*6.28+.2;if(Math.abs(wrap(a-1.6))<.35)continue;const X=Math.sin(a)*4.4,Z=Math.cos(a)*4.4;rails.push([X,A.heightAt(x+X,z+Z)-y-.08,Z,a]);T.solids.push(A.solidB(x+X,z+Z,2,.25,a))}
       real(g,'pc-fence',{then:e=>{const q=new THREE.InstancedMesh(e.geometry,e.material,rails.length),o=new THREE.Object3D();rails.forEach(([a,b,c,r],i)=>{o.position.set(a,b,c);o.rotation.y=r;o.scale.set(.93,.8,.8);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.castShadow=q.receiveShadow=true;e.parent.add(q);e.removeFromParent()}});
       // down: how far the head is lowered to the grass, 0 to 1. The neck bends in a second shape of the same model
-      T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),a=i/5*6.28,S={q,x:Math.sin(a)*2.1,z:Math.cos(a)*2.1,yaw:a*2,w,t:Math.random()*6,down:0,in:false};g.add(q);
+      T.mark=sign('This one?','','#ffd96a',1.7);T.mark.visible=false;g.add(T.mark);
+      T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),a=i/5*6.28,S={q,x:Math.sin(a)*2.1,z:Math.cos(a)*2.1,yaw:a*2,w,t:Math.random()*6,down:0};g.add(q);
         real(q,w?'side-wolfsheep':'side-sheep',{col:[1.35,1.33,1.3],then:e=>{if(w)return;const b=e.geometry;if(!b.morphAttributes.position){const P=b.attributes.position,M=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const X=P.getX(i),Y=P.getY(i),Z=P.getZ(i),k=Math.max(0,Math.min(1,(Z-.12)/.34))*Math.max(0,Math.min(1,(Y-.5)/.2)),r=1.25*k*k*(3-2*k),u=Y-.66,v=Z-.2;M[i*3]=X;M[i*3+1]=.66+u*Math.cos(r)-v*Math.sin(r);M[i*3+2]=.2+v*Math.cos(r)+u*Math.sin(r)}b.morphAttributes.position=[new THREE.BufferAttribute(M,3)]}e.updateMorphTargets();S.m=e}});return S})}
     else if(s.kind==='bell'){T.r=0;real(g,'maze-t-bellframe');const b=new THREE.Group();b.position.set(0,2.5,.06);real(b,'maze-t-bell',{col:DYE[s.name],s:1.3,at:[0,-1.11,0]});real(b,'maze-t-clapper',{s:.62,at:[0,-1.24,0]});g.add(b);T.bell=b;if(s.on)T.swing=2.5;T.solids.push(A.solidC(x,z,.55),A.solidC(x-1,z,.25),A.solidC(x+1,z,.25))}
     else if(s.kind==='glint'){T.r=0;const m=new THREE.MeshBasicMaterial({color:'#fff3b0',transparent:true,depthWrite:false,side:THREE.DoubleSide});T.glint=new THREE.Group();T.glint.visible=false;for(let i=0;i<2;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.5,4),m);q.scale.set(.28,1,1);q.rotation.z=i*Math.PI/2;T.glint.add(q)}T.glint.position.set(-.17,.95,.1);g.add(T.glint);real(g,'side-sandmound',{col:[1.35,1.3,1.25],at:[0,-.05,0]})}
@@ -342,14 +351,15 @@ export function makeCamps(A,spots){
       for(let f=0,i=0;f<L-.1;f+=step,i++){const sd=i%2?1:-1,sm=s.w==='small',q=new THREE.Mesh(new THREE.CircleGeometry(sm?.12:.19,10).scale(.62,1.15,1).rotateX(-Math.PI/2),s.w==='one'&&i%2?pale:m);lay(q,f,sd*(sm?.13:.21));
         if(s.w==='stick'&&i%2)lay(new THREE.Mesh(new THREE.CircleGeometry(.075,8).rotateX(-Math.PI/2),m),f+.1,.52)}
       if(s.w==='drag')for(let f=0;f<L;f+=.5)lay(new THREE.Mesh(new THREE.PlaneGeometry(.09,.55).rotateX(-Math.PI/2),m),f+.25,-.36)}
-    if(s.hot){T.dot=sign('!','','#ffd23a',1);T.dot.position.y=2.4;T.dot.scale.set(2.2,.45,1);if(s.kind==='npc')overHead(T.dot,3.2);if(s.kind!=='npc'&&s.kind!=='void')T.dot.visible=false;g.add(T.dot)}
+    if(s.mark)g.add(T.dot=markOver(s.mark));if(s.kind==='npc')T.who=[x,z,s.id,s.label];else if(s.hot&&s.kind==='void'){T.dot=sign('!','','#ffd23a',1);T.dot.position.y=2.4;T.dot.scale.set(2.2,.45,1);g.add(T.dot)}
     return T}
-  function syncThings(){const S=A.data().story,want=new Map(S.spots.map(s=>[s.id+(s.hot?'*':'')+(s.on?'+':''),s]));
-    const met=new Set();   // someone the student is already standing with doesn't start talking again when only their mark changes
-    for(const[k,T]of things)if(!want.has(k)){if(T.on)met.add(T.s.id);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
-    for(const[k,s]of want)if(!things.has(k)){const T=makeThing(s);T.on=s.kind==='npc'&&met.has(s.id);things.set(k,T)}
+  // only the sign changes; the person stays
+  function remark(T,k){k=k||'';if((T.s.mark||'')===k)return;if(T.dot){T.g.remove(T.dot);T.dot.material.dispose();T.dot=null}T.s.mark=k;if(k)T.g.add(T.dot=markOver(k))}
+  function syncThings(){const S=A.data().story,want=new Map(S.spots.map(s=>[s.id+(s.kind==='npc'?s.label:s.hot?'*':'')+(s.on?'+':''),s]));
+    for(const[k,T]of things)if(!want.has(k)&&!k.startsWith('free-')){scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
+    for(const[k,s]of want)if(!things.has(k))things.set(k,makeThing(s));else if(s.kind==='npc')remark(things.get(k),s.mark)
     // people the student freed come to live in the village
-    S.npc.forEach(q=>{const k='free-'+q.k;if(things.has(k))return;const n=A.NODE.g0;things.set(k,makeThing({id:k,kind:'npc',who:q.who,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:22),y:n.y+(q.k==='miller'?14:-14)}))});
+    S.npc.forEach(q=>{const id='free-'+q.k,k=id;if(things.has(k))return remark(things.get(k),q.mark);const n=A.NODE.g0;things.set(k,makeThing({id,kind:'npc',mark:q.mark,who:q.who,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:22),y:n.y+(q.k==='miller'?14:-14)}))});
     for(const k of[...things.keys()])if(k.startsWith('free-')&&!S.npc.some(q=>'free-'+q.k===k)){const T=things.get(k);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}}
 
   /* ---------- the marker for the next step ---------- */
@@ -383,7 +393,9 @@ export function makeCamps(A,spots){
     for(const T of things.values())if(T.s.use&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<T.reach)return[T.s.use,()=>B.touch(T.s.id)];
     for(const T of things.values()){if(T.s.use)continue;if(!T.bell&&!(T.glint&&T.glint.visible)||Math.hypot(T.x-me.x,T.z-me.z)>2.4)continue;
       if(T.glint)return['Dig it out',()=>B.touch(T.s.id)];if(!T.s.on)return['Ring the '+T.s.name+' bell',()=>{T.swing=2.5;return B.touch(T.s.id)}]}
-    return null}
+    // people come last, so nobody who stands beside a thing takes its key. Where two stand together, the one with a sign goes first
+    let who=null,best=9;for(const T of things.values())if(T.who){const d=Math.hypot(T.who[0]-me.x,T.who[1]-me.z),v=d-({'!':6,'?':6,talk:3}[T.s.mark]||0);if(d<2.4&&v<best){best=v;who=T.who}}
+    return who&&['Talk to '+(who[3]==='Guest'?'the guest':who[3]),()=>B.touch(who[2])]}
 
   /* ---------- a flame carried by hand (The Cold Forge) ----------
      The wind comes every 7 seconds, with a second of warning. Walking in it or running at any time shrinks the flame. */
@@ -417,6 +429,7 @@ export function makeCamps(A,spots){
       if(!!c.dim!==(d>95)){c.dim=d>95;c.g.traverse(o=>{if(!o.isMesh)return;if(c.dim){if(o.castShadow){o.userData.cast=true;o.castShadow=false}}else if(o.userData.cast)o.castShadow=true})}   // far away only the walls count: no shadows
       if(c.away!==d>90&&c.D){c.away=d>90;crew(c)}
       GO.near(c,d<=90);if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);GO.step(c,dt,now,quiet);
+      if(c.open&&c.wasOpen===false&&d<c.r+20)A.hear('gate',Math.max(0,1-Math.max(0,Math.hypot(...at(c,0,c.gz).map((v,i)=>v-(i?me.z:me.x)))-4)/26));c.wasOpen=c.open;   // the gate has just opened
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,...(c.rest=c.rest||byFire(c))):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:c.floor),w[1]);
@@ -426,11 +439,11 @@ export function makeCamps(A,spots){
       if(c.look){c.look.position.set(...(q=>[q[0],c.h+4.6,q[1]])(at(c,...c.tower)));if(!c.off&&left.length){const [mx,mz,ax,az]=c.k.lamp||[0,0,c.r*.52,c.r*.55],px=mx+Math.sin(now*.00052)*ax,pz=mz+Math.cos(now*.00037+1)*az;c.lamp.position.x=px;c.lamp.position.z=pz;
         const M=c.look.userData.model;if(M){const[wx,wz]=at(c,px,pz);M.yaw+=wrap(Math.atan2(wx-c.look.position.x,wz-c.look.position.z)-M.yaw)*Math.min(1,dt*3);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}   // the lookout follows its own light
         
-          const lit=raid&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');
+          const lit=raid&&!A.peace()&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');
           if(c.hot>.6&&!c.horn){c.horn=true;say('The horn sounds! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}
           if(raid&&!c.horn&&Math.hypot(lx-c.tower[0],lz-c.tower[1])<2){c.off=true;c.hornG.visible=false;c.look.visible=c.lamp.visible=false;if(c.goal&&c.goal.t.k==='runner')B.campGoal(c.id,'off');say('You climb up and take the horn. No one will hear a thing.',3200)}}}
       // the watch lamps
-      if(c.beams.length&&left.length){const lit=raid&&inC&&c.beams.some(b=>b.on<0&&litBy(b,lx,lz));c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);if(c.hot>.42&&!c.horn){c.horn=true;c.packs.forEach(P=>P.blind=false);say('The light has found you! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}}
+      if(c.beams.length&&left.length){const lit=raid&&!A.peace()&&inC&&c.beams.some(b=>b.on<0&&litBy(b,lx,lz));c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);if(c.hot>.42&&!c.horn){c.horn=true;c.packs.forEach(P=>P.blind=false);say('The light has found you! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}}
       for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.busy())break;
       const leash=(x,z)=>Math.hypot(c.x-x,c.z-z)<c.r+5;
       for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st==='alert'||P.st==='chase')P.home();continue}
@@ -444,9 +457,12 @@ export function makeCamps(A,spots){
       if(T.sheep)for(const q of T.sheep){q.t+=dt;const k=q.t%7;if(k<2){q.x+=Math.sin(q.yaw)*dt*.5;q.z+=Math.cos(q.yaw)*dt*.5;if(Math.hypot(q.x,q.z)>3)q.yaw=Math.atan2(-q.x,-q.z)+Math.random()-.5}else if(k-dt<2)q.yaw+=Math.random()*2-1;
         // real sheep put their heads down to graze; the wolf never does
         const want=!q.w&&k>2.4?1:0;q.down+=(want-q.down)*Math.min(1,dt*3);if(q.m)q.m.morphTargetInfluences[0]=q.down;for(const o of T.sheep){const u=q.x-o.x,v=q.z-o.z,m=Math.hypot(u,v);if(o!==q&&m<1.5&&m>.01){q.x+=u/m*dt*.8;q.z+=v/m*dt*.8}}
-        q.q.position.set(q.x,A.heightAt(T.x+q.x,T.z+q.z)-T.g.position.y+(k<2?Math.abs(Math.sin(q.t*8))*.03:0),q.z);q.q.rotation.y=q.yaw;
-        const near=Math.hypot(T.x+q.x-me.x,T.z+q.z-me.z)<1.35;if(near&&!q.in&&!quiet){q.in=true;B.touch('sheep'+T.sheep.indexOf(q))}else if(!near)q.in=false}
-      if(!T.r)continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const id=T.s.id;const r=id.startsWith('free-')?(say(id==='free-miller'?'Bram: “My windmill is turning again, thanks to you.”':'Hazel: “It is good to be home.”',3400),null):B.touch(id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
+        q.q.position.set(q.x,A.heightAt(T.x+q.x,T.z+q.z)-T.g.position.y+(k<2?Math.abs(Math.sin(q.t*8))*.03:0),q.z);q.q.rotation.y=q.yaw}
+      // the sheep the student stands closest to wears a sign, and stopping there asks about it. Walking past one asks nothing, and after an answer it takes a step before the next question
+      if(T.sheep){const far=q=>Math.hypot(T.x+q.x-me.x,T.z+q.z-me.z);if(!quiet){const q=T.sheep.reduce((a,b)=>far(b)<far(a)?b:a);T.near=far(q)<1.35?q:null;if(T.asked&&Math.hypot(me.x-T.asked[0],me.z-T.asked[1])>.6)T.asked=null;
+          if(T.near&&!T.asked&&speed<.3){T.asked=[me.x,me.z];B.touch('sheep'+T.sheep.indexOf(q))}}
+        T.mark.visible=!!T.near;if(T.near)T.mark.position.set(T.near.x,T.near.q.position.y+1.5,T.near.z)}
+      if(!T.r||T.s.kind==='npc')continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const r=B.touch(T.s.id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
   return{camps,SH,use,step,shake,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
     get heavy(){return GO.heavy},get lit(){return!!(C.g&&C.g.visible)},   // wild monsters keep away from a flame in the hand

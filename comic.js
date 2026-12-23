@@ -14,30 +14,26 @@
    A new scene: art/comic/<id>.webp, 1600 by 900, and a line in SCENES. */
 const RlComic=(()=>{
   // at: the point of the picture (16 wide, 9 high) that must stay in sight, in %. c: colour of its light. fly: what drifts through the air (FLY below)
-  // more: the same champion's other pictures, art/comic/<id>-<name>.webp, each with its own point: spirit = with its nature in the distance, face = close up
+  // more: the same champion's other pictures, art/comic/<id>-<name>.webp, each with its own point: spirit = with its nature in the distance, face = close up.
+  // Without an at there is no picture <id>.webp, only those in more
   const SCENES=[
-    {id:'ren',fly:'ember',at:[51,36],c:'#ff8a1f',more:{spirit:[44,33],face:[55,53]}},
-    {id:'kai',fly:'spray',at:[61,46],c:'#2fd6d0',more:{spirit:[39,34],face:[56,63]}},
-    {id:'crag',fly:'rock',at:[55,46],c:'#ffa02e',more:{spirit:[41,41],face:[62,40]}},
-    {id:'nyx',fly:'moon',at:[53,38],c:'#b79bff',more:{spirit:[42,35],face:[62,40]}},
-    {id:'voltan',fly:'bolt',at:[52,36],c:'#5cc8ff',more:{spirit:[40,31],face:[49,50]}},
-    {id:'arlo',fly:'snow',at:[57,38],c:'#8fe4ff',more:{spirit:[44,38],face:[59,53]}},
-    {id:'solenne',fly:'plume',at:[54,42],c:'#ffd23f',more:{spirit:[39,40],face:[57,56]}},
-    {id:'origa',fly:'paper',at:[53,37],c:'#ffd9a0',more:{spirit:[44,32],face:[63,49]}},
-    {id:'brontos',fly:'bolt',at:[55,26],c:'#ffd23f',more:{spirit:[45,31],face:[52,31]}},
-    {id:'fern',fly:'leaf',at:[56,50],c:'#b6f03c',more:{spirit:[44,38],face:[56,61]}},
-    {id:'digby',fly:'rock',at:[58,38],c:'#ffc05a',more:{spirit:[45,35],face:[59,48]}},
-    {id:'chime',fly:'chime',at:[53,46],c:'#5fe0c8',more:{spirit:[44,44],face:[60,58]}},
-    {id:'wick',fly:'ember',at:[53,43],c:'#ffb52e',more:{spirit:[38,37],face:[54,61]}},
-    {id:'burl',fly:'chip',at:[54,42],c:'#ffe2ae',more:{spirit:[43,30],face:[55,42]}},
-    {id:'brakk',fly:'spray',at:[59,33],c:'#3fa8f0',more:{spirit:[46,32],face:[48,47]}},
-    {id:'lysa',fly:'glass',at:[52,29],c:'#ffb02e',more:{spirit:[43,29],face:[58,41]}},
-    {id:'garrow',fly:'rock',at:[62,41],c:'#4fd8b8',more:{spirit:[39,37],face:[50,51]}},
-    {id:'vexis',fly:'leaf',at:[49,36],c:'#a8f03c',more:{spirit:[40,36],face:[49,49]}},
-    {id:'tink',fly:'ember',at:[49,45],c:'#3fe08a',more:{spirit:[43,47],face:[53,42]}},
-    {id:'pip',fly:'leaf',at:[50,49],c:'#a4f03c',more:{spirit:[45,45],face:[53,64]}},
-    {id:'leviathan',fly:'spray',at:[49,29],c:'#36c9a8'},
-    {id:'frostfang',fly:'snow',at:[54,30],c:'#9fdcff'}].flatMap(({more,...s})=>[{...s,who:s.id},...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at}))]);
+    {id:'ren',fly:'ember',c:'#ff8a1f',more:{spirit:[40,36],face:[55,53]}},
+    {id:'crag',fly:'rock',c:'#ffa02e',more:{spirit:[41,41],face:[62,40]}},
+    {id:'nyx',fly:'moon',c:'#b79bff',more:{spirit:[42,35],face:[62,40]}},
+    {id:'voltan',fly:'bolt',at:[52,36],c:'#5cc8ff',more:{spirit:[40,31]}},
+    {id:'solenne',fly:'plume',c:'#ffd23f',more:{spirit:[39,40],face:[57,56]}},
+    {id:'origa',fly:'paper',c:'#ffd9a0',more:{spirit:[44,32],face:[63,49]}},
+    {id:'fern',fly:'leaf',at:[56,50],c:'#b6f03c',more:{face:[61,56]}},
+    {id:'digby',fly:'rock',c:'#ffc05a',more:{spirit:[45,35]}},
+    {id:'chime',fly:'chime',c:'#5fe0c8',more:{spirit:[44,44],face:[60,58]}},
+    {id:'wick',fly:'ember',c:'#ffb52e',more:{face:[54,61]}},
+    {id:'burl',fly:'chip',c:'#ffe2ae',more:{spirit:[42,40]}},
+    {id:'brakk',fly:'spray',c:'#3fa8f0',more:{spirit:[45,30]}},
+    {id:'lysa',fly:'glass',c:'#ffb02e',more:{spirit:[43,29],face:[58,41]}},
+    {id:'garrow',fly:'rock',c:'#4fd8b8',more:{face:[50,51]}},
+    {id:'vexis',fly:'leaf',c:'#a8f03c',more:{spirit:[41,32]}},
+    {id:'tink',fly:'ember',c:'#3fe08a',more:{spirit:[43,47],face:[53,42]}},
+    {id:'pip',fly:'leaf',c:'#a4f03c',more:{face:[53,64]}}].flatMap(({more,...s})=>[...(s.at?[{...s,who:s.id}]:[]),...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at}))]);
   const LIMIT=45e3,MIN=3500;
   const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
   const CSS=`

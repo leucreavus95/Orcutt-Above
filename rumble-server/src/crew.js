@@ -121,6 +121,7 @@ export class Crew extends DurableObject {
       const old = this.news.get(me.id); if (old && old[7] && !m[7]) m[7] = old[7];
       this.news.set(me.id, m); this.timer ||= setTimeout(() => this.flush(), FLUSH);
     } else if (x && x.k === 'look') { const me = { ...a, look: this.look(x.look) }; ws.serializeAttachment(me); const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of this.here(ws)) this.say(w, s); }
+    else if (x && x.k === 'now') this.say(ws, { k: 'now', now });   // what time it is here: the villagers go by it (rlLvTime in realm-live.js)
     else if (x && x.k === 'mon' && typeof x.m === 'string' && MON.test(x.m)) this.monster(a, x, now);
     else if (x && x.k === 'co' && typeof x.s === 'string') this.coop.on(a.id, x);
     else if (x && ofTag(x.k)) { this.roams[ofTag(x.k)].say(a.id, { ...x, n: a.n, key: a.sid }); const fights = () => Object.values(this.roams).filter(f => f.on === 'fight');

@@ -122,21 +122,23 @@ Object.assign(RL_SIDE,{
 // a trail from a to b: a set of tracks every few steps, bending a little so that it can't be seen all at once
 function rlTrail(a,b,bend){const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(3,Math.round(Math.hypot(dx,dy)/6)),L=[];for(let i=0;i<=n;i++){const t=i/n,s=Math.sin(t*Math.PI)*bend;L.push([a[0]+dx*t-dy*s,a[1]+dy*t+dx*s])}return L}
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),W=st.side.words||{},C=st.side.patrol||{};
-  add('sanna',RL_HEARTH.sanna,'npc',{...N('sanna'),hot:!!(M&&M.talk==='sanna')||rlSideOpen(p,'words')&&(!W.s||W.t.every(Boolean))});
+  add('sanna',RL_HEARTH.sanna,'npc',{...N('sanna'),mark:rlMark(M&&M.talk==='sanna'||rlSideOpen(p,'words')&&W.s&&W.t.every(Boolean),rlSideOpen(p,'words')&&!W.s)});
   if(p.clr.s0)add('halla',RL_HEARTH.halla,'npc',N('halla'));
-  if(p.clr.s4)add('bruni',RL_HEARTH.bruni,'npc',{...N('bruni'),hot:rlSideOpen(p,'patrol')&&!C.s});
+  if(p.clr.s4)add('bruni',RL_HEARTH.bruni,'npc',{...N('bruni'),mark:rlMark(0,rlSideOpen(p,'patrol')&&!C.s)});
   if(rlSideOpen(p,'words')&&W.s)RL_FROZEN.forEach((q,i)=>{if(!W.t[i])add('ice'+i,q.at(),'words',{use:'Thaw the words'})});
   if(rlSideOpen(p,'patrol')&&C.s){const n=C.n||0;add('flag',RL_FLAG,'flag',{real:1});
-    RL_PATROL.forEach(([k],i)=>{if(i<n)add('camp-'+k,RL_CLIMB[i].at,'hearth',{real:1});if(i<=n)add(k,RL_CLIMB[i].at.map((v,j)=>v+(j?8:0)),'npc',{...N(k),hot:i===n,real:1})});
+    RL_PATROL.forEach(([k],i)=>{if(i<n)add('camp-'+k,RL_CLIMB[i].at,'hearth',{real:1});if(i<=n)add(k,RL_CLIMB[i].at.map((v,j)=>v+(j?8:0)),'npc',{...N(k),mark:i<n?'':i===3?'?':'talk',real:1})});
     if(n<4){const a=n?RL_CLIMB[n-1].at:RL_FLAG,q=RL_CLIMB[n],side=n%2?1:-1,tr=(id,L,w)=>L.slice(1,-1).forEach((xy,i)=>add(id+n+'_'+i,xy,'track',{to:L[i+2],w,real:1}));
       tr('tr',rlTrail(a,q.at,.12*side),RL_PATROL[n][1]);tr('lie',rlTrail(a,q.lie,-.12*side),['plain','small','drag','stick'][n])}}});
+RL_SAYS.sanna=(p,st)=>{return !p.clr.s0?'Did you see Halla on your way in? No? Then something is wrong at the pass.':p.clr.s8?'It is so loud here now! Isn’t it lovely?':rlSideOpen(p,'words')?'When the pieces fall out, look for the one that could start a sentence. The rest will follow.':rlNext(p).d};
 RL_TOUCH.sanna=(p,st)=>{const M=rlMainNow(st),W=st.side.words||(st.side.words={});
   if(M&&M.talk==='sanna'){st.flags.met_sanna=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'words')&&!W.s){W.s=1;W.t=[0,0,0];rlScene('words')}
-  else if(rlSideOpen(p,'words')&&W.t.every(Boolean)){W.done=1;rlScene('wordsall',{end:()=>{rlSidePay(p,'words');rlSave(ui.sId);rl3dPush()}})}
-  else rlScene({talk:[['sanna',!p.clr.s0?'Did you see Halla on your way in? No? Then something is wrong at the pass.':p.clr.s8?'It is so loud here now! Isn’t it lovely?':rlSideOpen(p,'words')?'When the pieces fall out, look for the one that could start a sentence. The rest will follow.':rlNext(p).d]]});
+  else if(rlSideOpen(p,'words')&&W.t.every(Boolean)){W.done=1;rlScene('wordsall');rlSidePay(p,'words')}
+  else rlSays(p,'sanna','sanna');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
-RL_TOUCH.halla=(p,st)=>{rlScene({talk:[['halla',p.clr.s8?'I stand at the pass and say good morning to everyone. Twice, if they let me.':'I only came down for the fire. As soon as my ears are warm, I am going back up to the pass.']]});rlSceneShow();return{ok:true}};
+RL_SAYS.halla=(p,st)=>{return p.clr.s8?'I stand at the pass and say good morning to everyone. Twice, if they let me.':'I only came down for the fire. As soon as my ears are warm, I am going back up to the pass.'};
+RL_TOUCH.halla=(p,st)=>{rlSays(p,'halla','halla');rlSceneShow();return{ok:true}};
 // the pieces of a sentence, picked one after another; only at the end does it turn out whether it makes sense
 function rlThaw(p,i,got){const st=rlSt(p),W=st.side.words,Q=RL_FROZEN[i],n=Q.t.length,said=got.map(k=>Q.t[k]).join(' ');
   if(got.length<n){const r=rlSeed('ice'+i+(ui.sId||'')+(W.m||0)),left=Q.t.map((t,k)=>k).filter(k=>!got.includes(k)).map(k=>[r(),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
@@ -146,14 +148,15 @@ function rlThaw(p,i,got){const st=rlSt(p),W=st.side.words,Q=RL_FROZEN[i],n=Q.t.l
   rlSave(ui.sId);rl3dPush()}
 RL_FROZEN.forEach((q,i)=>RL_TOUCH['ice'+i]=(p,st)=>{const W=st.side.words;if(!W||!W.s||W.t[i])return{ok:false};
   const left=Math.ceil((((W.w||{})[i]||0)-Date.now())/1000);if(left>0)return{ok:false,msg:'The coals are still too cold. Try again in '+left+' seconds.'};rlThaw(p,i,[]);rlSceneShow();return{ok:true}});
+RL_SAYS.bruni=(p,st)=>{const C=st.side.patrol||{};return C.done?'We go up again next week. With a longer rope.':rlSideOpen(p,'patrol')?'Start at the red flag, north of the village, where the road goes up to the Glacier Vault. '+(C.n?'You have found '+C.n+' of 4 already!':'Oda walks with a stick. There will be a little hole next to each step.'):'I am thawing. Slowly. From the feet up.'};
 RL_TOUCH.bruni=(p,st)=>{const C=st.side.patrol||(st.side.patrol={});
   if(rlSideOpen(p,'patrol')&&!C.s){C.s=1;C.n=0;rlScene('patrol')}
-  else rlScene({talk:[['bruni',C.done?'We go up again next week. With a longer rope.':rlSideOpen(p,'patrol')?'Start at the red flag, north of the village, where the road goes up to the Glacier Vault. '+(C.n?'You have found '+C.n+' of 4 already!':'Oda walks with a stick. There will be a little hole next to each step.'):'I am thawing. Slowly. From the feet up.']]});
+  else rlSays(p,'bruni','bruni');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_PATROL.forEach(([k],i)=>RL_TOUCH[k]=(p,st)=>{const C=st.side.patrol;if(!C||!C.s)return{ok:false};
   if(C.done||i<(C.n||0)){rlScene({talk:[[k,i<3?RL_PATROLSAY[i+1][1][1]:'I am right behind you.']]});rlSceneShow();return{ok:true}}
   if(i>(C.n||0))return{ok:false};
-  C.n=i+1;if(C.n===4){C.done=1;rlScene('patrolall',{end:()=>{rlSidePay(p,'patrol');rlSave(ui.sId);rl3dPush()}})}else rlScene({talk:RL_PATROLSAY[C.n]});
+  C.n=i+1;if(C.n===4){C.done=1;rlScene('patrolall');rlSidePay(p,'patrol')}else rlScene({talk:RL_PATROLSAY[C.n]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}});
 // too cold on the ridge: Bruni's rope pulls the student back to the last fire
 RL_TOUCH.froze=(p,st)=>{const C=st.side.patrol;if(!C||!C.s||C.done)return{ok:false};return{ok:true,to:C.n?RL_CLIMB[C.n-1].at:RL_FLAG,msg:'You can’t feel your legs any more. You turn round while you still can, back to the last fire. Look for: '+RL_WALKS[RL_PATROL[C.n||0][1]]+'.'}};
