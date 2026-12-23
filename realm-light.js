@@ -289,6 +289,10 @@ export function fuse(g,keep=[]){const sets=new Map();
    come fast again for ten seconds, twice at most. The step is remembered in the browser, and the next visit starts one lower, so a slow day
    does not count forever. The time under a loading picture says nothing about the computer: rest() there. */
 const SLOW=[46,36,27,22],KEY='rl3-pace2';
+/* Call this before a picture that leaves its shadows as they are. three.js (r169) works out the bones of a body once per picture number, and drawing
+   the shadows uses up the number of the picture after it. So a picture without shadows, right after one with them, showed every body in its old pose
+   and its old place, while the world moved on: walking looked broken on a Chromebook. One number further and the bones are worked out again. */
+export const freshBones=renderer=>{renderer.info.render.frame++};
 export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,odd=0,good=0,backs=0;
   const cap=()=>step>1?Math.min(step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step)}catch(e){}};
   const set=v=>{const was=cap();step=v;if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>3)less()};
@@ -296,7 +300,7 @@ export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,o
   if(kept)set(kept);
   return{get step(){return step},set,
     // before a picture is drawn
-    shadows(){const s=renderer.shadowMap;s.autoUpdate=step<1;if(step>0&&(odd^=1))s.needsUpdate=true},
+    shadows(){const s=renderer.shadowMap;s.autoUpdate=step<1;if(step>0){if(odd^=1)s.needsUpdate=true;else freshBones(renderer)}},
     // after it. A page in the background, or one still loading, tells nothing about the computer
     count(now){if(!t||now-t>5000){t=now;n=0;return}n++;if(now-t<2000)return;const fps=n/((now-t)/1000);n=0;t=now;
       bad=step<4&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}

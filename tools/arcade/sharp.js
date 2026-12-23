@@ -2,6 +2,7 @@
    Serve the site on 8123, then: node tools/arcade/sharp.js [screen density] [game ids] */
 const {chromium}=require('playwright');(async()=>{const NAMES={horde3d:'HORDE',hall3d:'HALL',lunch3d:'LUNCH',supply3d:'SUPPLY',rider3d:'RIDER',heist3d:'HEIST',drift3d:'DRIFT'},d=+process.argv[2]||1,ids=process.argv.length>3?process.argv.slice(3):Object.keys(NAMES);let bad=0;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,x);if(!v)bad++};
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+NAMES.lights3d='LIGHTS';if(process.argv.length<4)ids.push('lights3d');
 for(const id of ids){const p=await b.newPage({viewport:{width:480,height:300},deviceScaleFactor:d});p.on('pageerror',e=>ok('page error '+e.message,false));
   // a clock of our own: pictures are only made when tick() is called
   await p.addInitScript(()=>{let q=[];window.tick=t=>{const l=q;q=[];for(const f of l)f(t)};window.free=true;const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.free?raf(f):q.push(f)});

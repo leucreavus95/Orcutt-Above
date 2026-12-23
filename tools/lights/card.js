@@ -1,0 +1,6 @@
+/* Makes the arcade card picture, art/lights-card.webp, from the running game: node tools/lights/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/lights3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await p.evaluate(()=>{const L=LIGHTS;L.hold(true);localStorage.lightsTaught='1';L.begin(true);const G=L.newGame(Math.random,{only:'lockers',flip:false});G.start();L.G=G;const s=G.room.s;let n=0;s.me[0].x=11.2;s.me[0].y=5;s.me[1].x=16.9;s.me[1].y=5;s.me[1].face=-1;const o=L.R.render;L.R.render=()=>{};L.auto=()=>[{x:n<34?1:0,jump:false},{x:0,jump:false}];for(;n<27;n++)L.advance(1/60);L.R.render=o;L.advance(1e-4);
+  const c=L.camera;c.clearViewOffset();c.fov=26;c.aspect=640/280;c.position.set(14.6,8.6,11.6);c.lookAt(14.7,6.05,0);c.near=1;c.far=60;c.updateProjectionMatrix();L.R.render(L.scene,c)});
+await p.screenshot({path:process.argv[2]||'/tmp/lightscard.png'});await b.close()})()

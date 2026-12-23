@@ -106,7 +106,7 @@ const packs=new Map(),PACK=new THREE.Group(),QUAD=new THREE.PlaneGeometry(1,1);
 PACK.name='packs';
 const LIGHT_V=`#include <project_vertex>
   {vec2 q=position.xy*iS.xy;float c=cos(iS.z),s=sin(iS.z);mvPosition=viewMatrix*vec4(iP,1.);mvPosition.xy+=vec2(c*q.x-s*q.y,s*q.x+c*q.y);gl_Position=projectionMatrix*mvPosition;vC=iC;}`;
-function lights(m,n){const g=new THREE.InstancedBufferGeometry().copy(QUAD);   // its own copy: throwing a pack away frees what it holds
+export function lights(m,n){const g=new THREE.InstancedBufferGeometry().copy(QUAD);   // its own copy: throwing a pack away frees what it holds
   
   for(const[k,q]of[['iP',3],['iS',3],['iC',4]])g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(n*q),q).setUsage(THREE.DynamicDrawUsage));
   const M=new THREE.MeshBasicMaterial({map:m.map,transparent:true,depthWrite:false,depthTest:m.depthTest,blending:m.blending,toneMapped:m.toneMapped});
