@@ -6,13 +6,13 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612230726';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230726';
-import {fuse} from './realm-light.js?v=202612230726';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230726';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230726';
-import {goalsOf} from './realm-campgoals.js?v=202612230726';
-import {shelvesOf} from './realm-shelves.js?v=202612230726';
+import {makeFire} from './realm-fire.js?v=202612230751';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230751';
+import {fuse} from './realm-light.js?v=202612230751';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230751';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230751';
+import {goalsOf} from './realm-campgoals.js?v=202612230751';
+import {shelvesOf} from './realm-shelves.js?v=202612230751';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -386,7 +386,7 @@ export function makeCamps(A,spots){
     C.g.visible=on;C.box.style.display=on?'':'none';if(!on){C.dust.forEach(q=>q.visible=false);C.t=0;C.p=1;return}
     if(!quiet)C.t=(C.t||0)+dt;const u=C.t%7,blow=u>4.6,warn=u>3.6&&!blow;
     if(!quiet){if(speed>RUN)C.p-=dt*.3;if(blow&&speed>.6)C.p-=dt*.55;else if(speed<=RUN)C.p=Math.min(1,C.p+dt*.06)}
-    const y=A.heightAt(me.x,me.z)+me.jy;C.g.position.set(me.x+Math.sin(me.yaw)*.5,y+1.05,me.z+Math.cos(me.yaw)*.5);C.g.scale.setScalar(.22+C.p*.3);C.g.rotation.z=blow?-.5:0;
+    const y=A.heightAt(me.x,me.z)+me.jy;C.g.position.set(me.x+Math.sin(me.yaw)*.46,y+1.06,me.z+Math.cos(me.yaw)*.46);C.g.scale.setScalar(.22+C.p*.3);C.g.rotation.z=blow?-.5:0;
     C.box.querySelector('i').style.width=Math.max(0,C.p*100)+'%';C.box.querySelector('span').textContent=blow?'Stand still!':warn?'The wind is coming':'Walk, don’t run';
     for(const q of C.dust){const w=q.userData;w.o=(w.o+dt*(blow?.9:.3))%1;q.visible=true;q.position.set(me.x+9-w.o*18,y+w.y,me.z-6+w.a*12);q.material.opacity=blow?.7:warn?.25:0}
     if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}

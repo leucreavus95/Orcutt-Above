@@ -14,7 +14,7 @@
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {nameTag} from './realm-crowd.js?v=202612230726';
+import {nameTag} from './realm-crowd.js?v=202612230751';
 const CELL=1.5,SLOWER=5,LAND=170,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],SHY=9;     // how far from the village they work; they leave alone what is this close to the student when they choose
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-woodpile',s:.3},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
@@ -22,6 +22,7 @@ const HELLO={chop:['Good wood this year!','Mind your head!'],mine:['Hard as ever
 const rnd=(a,b)=>a+Math.random()*(b-a),any=a=>a[Math.random()*a.length|0],turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),ease=x=>x*x*(3-2*x);
 /* A: scene, me, camera, folk, kit, prop, partOf, looks (town: list of looks), towns ([{id,x,z}]), ROADS, stands(), free(x,z,room), away(x,z): is it a camp or a boss's walk,
    roadDist, regAt(x,z): the land there, others(): everybody else about [{x,z}], ground, solidC, dropSolid */
+const STOOP={lean:1.42,dip:.245,ahead:.13,head:-.12};   // how far down they go, in body heights and radians
 export function makeWorkers(A){
   const{me,folk,kit}=A,all=[];let on=null,plan=null;const queue=[];
   const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),P=new THREE.Vector3();
@@ -62,9 +63,9 @@ export function makeWorkers(A){
     w.pack.position.set(mid.x-Math.sin(a)*d,mid.y+.02,mid.z-Math.cos(a)*d);w.o.turn.getWorldQuaternion(q0);w.pack.quaternion.copy(q0)}
   // in front of the chest, or on its way between there and the ground (w.low: the place on the ground, w.up: 0 on the ground, 1 carried). The hands go where it is
   const spot=new THREE.Vector3(),flat=(g,x,z)=>A.ground(x,z)+(g.userData.tall||.4)/2-.02;
-  function inFront(w,dt){const g=w.pack,b=w.R&&w.R.bones.Spine02;w.grip+=((g&&w.up>-1?1:0)-w.grip)*Math.min(1,dt*10);if(g&&b){if(g.parent!==A.scene)A.scene.add(g);g.visible=w.g.visible&&w.o.turn.visible;const a=w.rot+w.o.yaw,U=g.userData,d=.2+(U.deep||.3)/2,k=ease(Math.max(0,Math.min(1,w.up)));
+  function inFront(w,dt){const g=w.pack,b=w.R&&w.R.bones.Spine02;w.grip+=((g&&w.up>-1?1:0)-w.grip)*Math.min(1,dt*(w.st==='load'?4.5:w.st==='drop'&&!g?3:8));if(g&&b){if(g.parent!==A.scene)A.scene.add(g);g.visible=w.g.visible&&w.o.turn.visible;const a=w.rot+w.o.yaw,U=g.userData,d=.2+(U.deep||.3)/2,k=ease(Math.max(0,Math.min(1,w.up)));
       b.getWorldPosition(mid);g.position.set(mid.x+Math.sin(a)*d,mid.y-.1,mid.z+Math.cos(a)*d);if(k<1&&w.low){spot.set(w.low[0],flat(g,w.low[0],w.low[1])+(w.air||0),w.low[1]);g.position.lerpVectors(spot,g.position.clone(),k)}g.rotation.set(0,a,0);
-      const h=Math.min(.34,(U.wide||.5)/2+.015),y=g.position.y-(U.tall||.4)*.12,c=Math.cos(a),s=Math.sin(a),at=x=>w.o.turn.worldToLocal(new THREE.Vector3(g.position.x+c*x,y,g.position.z-s*x)).divideScalar(kit.TALL);w.hands={arms:true,left:at(h),right:at(-h)}}
+      const h=Math.min(.34,(U.wide||.5)/2+.015),y=g.position.y+(U.tall||.4)*(.2-.32*k),c=Math.cos(a),s=Math.sin(a),n=(U.deep||.3)*.3,at=x=>w.o.turn.worldToLocal(new THREE.Vector3(g.position.x+c*x-s*n,y,g.position.z-s*x-c*n)).divideScalar(kit.TALL);w.hands={arms:true,left:at(h),right:at(-h)}}
     if(w.grip>.02&&w.hands)w.R.pose(w.hands,w.grip)}
   function put(w){const T=w.town,s=w.pile;if(!w.pack||!s)return;const g=w.pack;w.pack=null;g.rotation.set(0,w.rot+(w.o?w.o.yaw:0),0);g.visible=true;g.position.set(s.x,flat(g,s.x,s.z),s.z);A.scene.add(g);
     const old=T.piles.find(q=>q.slot===s.slot);if(old){old.g.removeFromParent();T.piles.splice(T.piles.indexOf(old),1)}T.piles.push({g,slot:s.slot,t:0})}
@@ -98,14 +99,16 @@ export function makeWorkers(A){
   function quit(w){const b=w.thing&&kit.plants.get(w.thing.id);if(b)b.tug=0;w.move=null;w.thing=w.W=w.todo=null;w.st='home';w.wait=rnd(1,2);if(w.solid){A.dropSolid(w.solid);w.solid=null}}
   function done(w){const t=w.thing,near=far(w,me)<70;if(w.todo){for(const _ of w.todo);w.todo=null}kit.take(t,w.W,w,near);const b=kit.plants.get(t.id);if(b)b.tug=0;w.move=null;w.thing=w.W=null;if(w.solid){A.dropSolid(w.solid);w.solid=null}w.st='load';w.t=t.job==='chop'?-3.2:-1.4;w.up=1;w.low=null;w.air=0;w.half=false;
     // the goods drop on the ground at the stump, right in front of whoever cut it down; next to a bush, since that stays, and next to the rubble of a rock
-    if(w.g&&w.o.ready){const a=w.rot+({pick:1.25,mine:.95}[t.job]||0),d=.68;w.low=[w.x+Math.sin(a)*d,w.z+Math.cos(a)*d];w.up=-2;w.air=.75;w.fall=0;w.pack=goods(w.job)}}
-  // bending down for the load, and to put it down again
+    if(w.g&&w.o.ready){const a=w.rot+({pick:1.25,mine:.95}[t.job]||0),d=.56;w.low=[w.x+Math.sin(a)*d,w.z+Math.cos(a)*d];w.up=-2;w.air=.75;w.fall=0;w.pack=goods(w.job)}}
+  // bending down for the load, and to put it down again (Albert, 11:48 PM: "npc should bend down all the way to pick it up"): the goods lie
+  // still until both hands are on them, then they come up together with the body. k: 0 upright, 1 all the way down
+  const stoop=k=>({legs:true,hips:0,chest:0,lean:STOOP.lean*k,dip:STOOP.dip*k,shift:0,ahead:STOOP.ahead*k,head:STOOP.head*k});
   function bend(w,dt,up){if(w.air>0){w.fall+=9*dt;w.air=Math.max(0,w.air-w.fall*dt);if(!w.air&&w.fall>1.6){w.air=.001;w.fall*=-.28}}else if(w.fall<0)w.fall=0;
-    w.t+=dt;if(w.t<0)return false;w.air=0;const T=w.t;w.move=T<1.15?{s:kit.reach(2,{berry:[-.09,.24,.26],left:false})}:null;
-    if(up){if(T>.45&&w.up<-1)w.up=0;if(T>.8)w.up=Math.min(1,w.up+dt/.7)}else{w.up=Math.max(0,1-Math.max(0,T-.15)/.7)}
-    if(!up&&T>1.05&&w.pack)put(w);if(T>1.9){w.move=null;return true}return false}
+    w.t+=dt;if(w.t<0)return false;w.air=0;const T=w.t,at=Math.max(0,Math.min(1,T<1.4?T/1:1-(T-1.4)/1.05));w.move={s:stoop(ease(at))};
+    if(up){if(T>.3)w.up=T>1.4?1-at:0}else w.up=1-at;
+    if(!up&&T>1.15&&w.pack)put(w);if(T>2.45){w.move=null;return true}return false}
   function home(w){const T=w.town,s=A.stands().find(s=>s.node===T.id);let to=[T.x,T.z],near=5;w.pile=null;
-    if(s){const i=JOBS.indexOf(w.job),c=Math.cos(s.yaw),n=Math.sin(s.yaw);let best=null;for(const u of[[-1.85,1.85,2.5],[1.85,-1.85,-2.5],[2.5,-2.5,1.85]][i])for(const v of[.2,.75,-.4]){const x=s.x+c*u+n*v,z=s.z-n*u+c*v,e=.72,X=x+n*e,Z=z+c*e;if(!best&&A.free(x,z,.3)&&A.free(X,Z,.45)&&!T.piles.some(p=>p.slot!==w.job&&Math.hypot(p.g.position.x-x,p.g.position.z-z)<.75))best={x,z,X,Z,yaw:s.yaw,slot:w.job}}
+    if(s){const i=JOBS.indexOf(w.job),c=Math.cos(s.yaw),n=Math.sin(s.yaw);let best=null;for(const u of[[-1.85,1.85,2.5],[1.85,-1.85,-2.5],[2.5,-2.5,1.85]][i])for(const v of[.2,.75,-.4]){const x=s.x+c*u+n*v,z=s.z-n*u+c*v,e=.6,X=x+n*e,Z=z+c*e;if(!best&&A.free(x,z,.3)&&A.free(X,Z,.45)&&!T.piles.some(p=>p.slot!==w.job&&Math.hypot(p.g.position.x-x,p.g.position.z-z)<.75))best={x,z,X,Z,yaw:s.yaw,slot:w.job}}
       if(best){w.pile=best;to=[best.X,best.Z];near=1.1;w.low=[best.x,best.z]}}
     go(w,to,near,p=>{if(!p){w.fail=(w.fail||0)+1;w.st='home';w.wait=2;if(w.fail>3&&!seen(w.x,w.z)){w.fail=0;drop(w);w.x=T.x+3;w.z=T.z+3}return}w.fail=0;walk(w,p);w.st='back'})}
 
