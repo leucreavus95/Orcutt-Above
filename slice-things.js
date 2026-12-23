@@ -2,7 +2,6 @@
    A color that starts with T is the color the thing is dyed with (T.8 is the same a little darker); the material in dye() mixes it in. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {KINDS} from './slice-rules.js?v=202612232258';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),tmp=new THREE.Color();
 export const paintOf=c=>{if(c[0]==='T'){const s=c.length>1?+c.slice(1):1;return[2+s,2+s,2+s]}tmp.set(c);return[tmp.r,tmp.g,tmp.b]};
 // vertex colors above 2 take the dye of their copy
@@ -20,8 +19,8 @@ export const THINGS={
   marker:()=>[P(rod(.22,.23,1),'#f7f8fb',{at:[0,-.3,0],in:[[1,1,'#dfe4ee'],[.94,.72,'T1.1']]}),P(rod(.232,.232,.3),'T',{at:[0,-.3,0]}),P(rod(.2,.235,.6),'T',{at:[0,.5,0],in:[[1,1,'T.8'],[.86,.7,'#f7f8fb'],[.6,.3,'T']]})],
   roll:()=>[P(rod(.31,.31,1.7,26),v=>Math.floor((v.y+.85)/.34)%2?'#ffffff':'T',{fine:10,in:[[1,1,'#ffffff'],[1,.84,'T.95'],[1,.68,'#ffffff'],[1,.52,'T.95'],[1,.36,'#ffffff'],[1,.2,'#9c7a58']]})],
   glue:()=>[P(rod(.29,.3,.86),'#ffffff',{at:[0,-.22,0],in:[[1,1,'#e8ecf4'],[.94,.8,'#fbf6e0']]}),P(rod(.303,.303,.42),'T',{at:[0,-.24,0]}),P(rod(.26,.3,.42),'T1.1',{at:[0,.42,0],in:[[1,1,'T.85'],[.8,.8,'#fbf6e0']]})],
-  carrot:()=>[P(rod(.05,.25,1.42),'#ff8a24',{at:[0,.06,0],in:[[1,1,'#ff9b3a'],[.97,.42,'#ffc163']]}),P(orb(12),'#ff8a24',{at:[0,.77,0],size:[.052,.05,.052]}),P(orb(14),'#ff8a24',{at:[0,-.65,0],size:[.25,.12,.25]}),...[-1,1].map(s=>P(orb(8),'#4fae4a',{at:[s*.17,-.73,.12],size:[.12,.06,.07]}))],
-  milk:()=>[P(slab(.78,.92,.66,.03,.025),'#ffffff',{at:[0,-.19,0],in:[[1,1,'#e3e9f4'],[.93,.92,'#fffdf4']]}),P(slab(.785,.4,.665,.03,.025),'T',{at:[0,-.36,0]}),P(new THREE.CylinderGeometry(.39,.39,.76,3,1).rotateZ(PI/2).rotateX(PI/2).scale(1,.62,.86).rotateY(PI/2).translate(0,.12,0),'T.95',{at:[0,.24,0]}),P(slab(.76,.14,.06,.02,.015),'#ffffff',{at:[0,.57,0]})],
+  carrot:()=>[P(rod(.24,.1,1.16),'#ff8a24',{at:[0,-.22,0],in:[[1,1,'#ff9b3a'],[.97,.42,'#ffc163']]}),P(orb(18),'#ff8a24',{at:[0,.36,0],size:[.24,.1,.24]}),...[[0,.63,0,.2],[-.12,.58,.05,.16],[.12,.58,.05,.16],[-.05,.57,-.11,.15],[.06,.56,.12,.13]].map(([x,y,z,h],i)=>P(orb(10),i%2?'#5fc054':'#4fae4a',{at:[x,y,z],size:[.075,h,.07]}))],
+  milk:()=>[P(slab(.78,.92,.66,.03,.025),'#ffffff',{at:[0,-.19,0],in:[[1,1,'#e3e9f4'],[.93,.92,'#fffdf4']]}),P(slab(.785,.4,.665,.03,.025),'T',{at:[0,-.36,0]}),P(new THREE.ExtrudeGeometry(new THREE.Shape([[-.33,0],[.33,0],[0,.29]].map(q=>new THREE.Vector2(...q))),{depth:.76,bevelEnabled:false}).translate(0,0,-.38).rotateY(PI/2),'T.95',{at:[0,.26,0]}),P(slab(.76,.14,.06,.02,.015),'#ffffff',{at:[0,.57,0]})],
   eraser:()=>[P(slab(1.15,.58,.72,.12,.05),'#ffffff',{in:[[1,1,'#f3eef0'],[.9,.92,'#ffffff']]}),P(slab(.7,.6,.74,.08,.03),'T',{at:[.22,0,0]})],
   clay:()=>[P(slab(.95,.8,.8,.16,.08),'T',{in:[[1,1,'T.85'],[.9,.9,'T1.12']]})],
   sticky:()=>[-1,0,1].map(i=>P(slab(.95-(i===0?.02:0),.2,.92,.02,.012),i===0?'T1.12':i>0?'T':'T.88',{at:[i*.015,i*.206,0]})),
@@ -32,7 +31,7 @@ export const THINGS={
   cheese:()=>[P(slab(1.15,.62,.8,.04,.03),'#ffcf3f',{in:[[1,1,'#f5b92a'],[.95,.95,'#ffe07a']],seeds:[5,.075,'#eab42c']}),...[[-.3,.1,.4],[.25,-.1,.4],[.02,.16,.41],[-.1,-.16,.4]].map(([x,y,z],i)=>P(orb(12),'#e9ae24',{at:[x,y,z-.01],size:[.09+i%2*.03,.09+i%2*.03,.02]}))],
   bread:()=>[P(slab(1.2,.62,.8,.24,.09),'#c98645',{at:[0,-.03,0],in:[[1,1,'#c98645'],[.88,.9,'#fff0cf']],seeds:[9,.026,'#ecd3a0']}),...[-.33,0,.33].map(x=>P(orb(12),'#f0c98a',{at:[x,.27,0],size:[.07,.06,.3]}))],
   melon:()=>[fruit([.875,.75,.8],stripes,[[1,1,'#2f8f45'],[.94,.94,'#eef6cf'],[.87,.87,'#ff5562'],[.5,.5,'#ff6f78']],{seeds:[15,.04,'#2a1c1c',.62]})],
-  ream:()=>[P(slab(1.7,1.2,1.1,.02,.015),v=>Math.floor((v.y+.6)*26)%3===0?'#dfe5f1':'#ffffff',{fine:46,in:[[1,1,'#f4f7fd']],lines:'#d3dbea'}),P(slab(.5,1.22,1.12,.02,.015),'T',{at:[-.32,0,0]})],
+  ream:()=>[P(slab(1.7,1.2,1.1,.02,.015),v=>Math.floor((v.y+.6)/.05)%2?'#d9e0ee':'#ffffff',{fine:24,in:[[1,1,'#f4f7fd']],lines:'#d3dbea'}),P(slab(.5,1.22,1.12,.02,.015),'T',{at:[-.32,0,0]})],
   lantern:()=>[P(orb(16),v=>Math.floor((Math.atan2(v.z,v.x)+PI)/PI*8)%2?'T1.12':'T',{size:[.5,.42,.5],in:[[1,1,'T.8'],[.93,.93,'#fff3c4']]}),P(rod(.17,.17,.1),'#ffd23a',{at:[0,.45,0]}),P(rod(.17,.17,.1),'#ffd23a',{at:[0,-.43,0]})],
   star:()=>[P(new THREE.ExtrudeGeometry(starShape(.47,.22),{depth:.14,bevelThickness:.08,bevelSize:.04,bevelSegments:2}).translate(0,0,-.07),'T',{in:[[1,1,'T.85'],[.84,.7,'#fff8e2']]})],
   gift:()=>[P(slab(1.05,.86,1,.05,.04),'T',{at:[0,-.14,0],in:[[1,1,'T.8'],[.92,.92,'#fff3c4']]}),P(slab(1.15,.22,1.1,.05,.03),'T1.1',{at:[0,.26,0]}),P(slab(.2,1.02,1.12,.01,.01),'#ffd23a',{at:[0,-.08,0]}),...[-1,1].map(s=>P(orb(14),'#ffd23a',{at:[s*.17,.46,0],size:[.18,.11,.1]}))]};
@@ -48,13 +47,14 @@ function clip(g,n,d,side){const at=g.attributes,names=Object.keys(at).filter(k=>
   const r=new THREE.BufferGeometry();for(const k of names)r.setAttribute(k,new THREE.Float32BufferAttribute(out[k],3));return{g:r,pts}}
 let sd=5;const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647);
 /* the inside: layers of color, each a little further out than the one before, then seeds, spokes or lines */
-function inside(p,pts,side){if(pts.length<3)return[];const cy=pts.reduce((a,q)=>a+q[1],0)/pts.length,cz=pts.reduce((a,q)=>a+q[2],0)/pts.length,ang=q=>Math.atan2(q[2]-cz,q[1]-cy),l=[...pts].sort((a,b)=>ang(a)-ang(b)).filter((q,i,a)=>!i||Math.hypot(q[1]-a[i-1][1],q[2]-a[i-1][2])>1e-4),pos=[],col=[];let x=0;
+function inside(p,pts,side,x){if(pts.length<3)return[];const cy=pts.reduce((a,q)=>a+q[1],0)/pts.length,cz=pts.reduce((a,q)=>a+q[2],0)/pts.length,ang=q=>Math.atan2(q[2]-cz,q[1]-cy),l=[...pts].sort((a,b)=>ang(a)-ang(b)).filter((q,i,a)=>!i||Math.hypot(q[1]-a[i-1][1],q[2]-a[i-1][2])>1e-4),pos=[],col=[];
   const tri=(a,b,c,color)=>{pos.push(...(side>0?[a,c,b]:[a,b,c]).flatMap(q=>[x*side,q[0],q[1]]));for(let i=0;i<3;i++)col.push(...paintOf(color))},H=Math.max(...l.map(q=>Math.abs(q[1]-cy))),W=Math.max(...l.map(q=>Math.abs(q[2]-cz)));
-  for(const[sy,sz,c]of p.in||[[1,1,typeof p.c==='string'?p.c:'#ffffff']]){for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length],m=q=>[cy+(q[1]-cy)*sy,cz+(q[2]-cz)*sz];tri([cy,cz],m(a),m(b),c)}x-=.004}
-  if(p.spokes)for(let i=0;i<9;i++){const a=i/9*PI*2,s=Math.sin(a),c=Math.cos(a),w=.016;tri([cy,cz],[cy+c*H*.84-s*w,cz+s*W*.84+c*w],[cy+c*H*.84+s*w,cz+s*W*.84-c*w],p.spokes)}
-  if(p.lines)for(let i=0;i<14;i++){const y=cy-H+(i+.7)/14.4*H*2;tri([y,cz-W],[y,cz+W],[y+.02,cz+W],p.lines);tri([y,cz-W],[y+.02,cz+W],[y+.02,cz-W],p.lines)}
+  for(const[sy,sz,c]of p.in||[[1,1,typeof p.c==='string'?p.c:'#ffffff']]){for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length],m=q=>[cy+(q[1]-cy)*sy,cz+(q[2]-cz)*sz];tri([cy,cz],m(a),m(b),c)}x-=.003}
+  if(p.spokes)for(let i=0;i<9;i++){const a=i/9*PI*2,s=Math.sin(a),c=Math.cos(a),w=.016;tri([cy,cz],[cy+c*H*.84+s*w,cz+s*W*.84-c*w],[cy+c*H*.84-s*w,cz+s*W*.84+c*w],p.spokes)}
+  if(p.lines)for(let i=0;i<14;i++){const y=cy-H+(i+.7)/14.4*H*2;tri([y,cz-W],[y+.02,cz+W],[y,cz+W],p.lines);tri([y,cz-W],[y+.02,cz-W],[y+.02,cz+W],p.lines)}
   if(p.seeds){const[n,r,c,at]=p.seeds;for(let i=0;i<n;i++){const a=i/n*PI*2+(at?0:rnd()*2),q=at?at*(i%2&&n>8?.78:1):.15+rnd()*.65,y=cy+Math.cos(a)*H*q,z=cz+Math.sin(a)*W*q;for(let k=0;k<8;k++){const u=k/8*PI*2,v=(k+1)/8*PI*2;tri([y,z],[y+Math.cos(u)*r*1.4,z+Math.sin(u)*r],[y+Math.cos(v)*r*1.4,z+Math.sin(v)*r],c)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(pos.map((_,i)=>i%3?0:-side),3));return[add(g,col)]}
-/* the whole thing, and its left and right half */
-export function shapes(k){const ps=THINGS[k]().map(p=>({p,g:placed(p)})),half=side=>mergeGeometries(ps.flatMap(({p,g})=>{const{g:h,pts}=clip(g,[1,0,0],0,side);return h.attributes.position.count?[h,...inside(p,pts,side)]:[]}));return{all:mergeGeometries(ps.map(o=>o.g)),left:half(-1),right:half(1)}}
-export const SIZES=KINDS;
+/* the whole thing, and its left and right half. A corner that lies exactly on the cut is noticed from one side only, so the outline is made of what both sides saw.
+   The first shape is the body: its inside lies outermost, and the insides of labels, lids and ribbons lie under it, each a little deeper, so no two colors share a place */
+export function shapes(k){const ps=THINGS[k]().map(p=>{const g=placed(p),l=clip(g,[1,0,0],0,-1),r=clip(g,[1,0,0],0,1);return{p,g,l:l.g,r:r.g,pts:[...l.pts,...r.pts]}});let x=0;for(const o of[...ps].reverse()){o.x=x;if(o.pts.length>2)x-=.003*((o.p.in||[0]).length+1)}
+  const half=side=>mergeGeometries(ps.flatMap(o=>{const h=side<0?o.l:o.r;return h.attributes.position.count?[h,...inside(o.p,o.pts,side,o.x)]:[]}));return{all:mergeGeometries(ps.map(o=>o.g)),left:half(-1),right:half(1)}}
