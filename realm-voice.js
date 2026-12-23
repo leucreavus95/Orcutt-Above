@@ -1,0 +1,44 @@
+"use strict";
+/* ================================================================
+   REALM VOICES: the people of the story say their lines out loud.
+   A line starts when its words appear and stops when the student
+   goes on. The button beside the name plays it again.
+
+   One small mp3 per line, in audio/voice. Its name comes from who
+   speaks and what is said (rlVoiceKey), so a line whose words change
+   needs a new recording, and a line without one simply stays silent.
+   RL_VOICED lists what exists, so nothing is asked for in vain.
+   Loudness is kept with the other sound settings of this device
+   (RLSO in realm-menu.js); s is the slider for voices. The speaker
+   button and the teacher's switch silence them too.
+   Loaded after every file that adds words to the story.
+   ================================================================ */
+const RL_VOICED=new Set(('farmer-17787gg farmer-19uuet1 farmer-1ay0xzg farmer-1h3ukw7 farmer-val6iu farmer-xvhaza jory-c5pigz jory-swhcsp jory-u5g3np miller-11aohqq miller-1l2e5iu miller-1lirg93 miller-1otlcfc miller-1rlit49 miller-1s81ki3 miller-a09y1a miller-d5cgo7 miller-ns2inh miller-xq7b3f miller-xqx56m odette-14l267c odette-1ckb2xy odette-1hv4b5e odette-1kaxoc3 odette-1pg9e5m odette-1rd8bmz odette-1udcfn8 odette-1ve4ugj odette-6h33o0 odette-ggwrwi odette-hs37rd odette-nb95cn odette-o8z08a odette-qgwdhr odette-r8coiq odette-sqera3 odette-vqv8p1 odette-wz1bqt').split(' ').filter(Boolean));
+function rlVoiceKey(who,t){let h=5381;for(let i=0;i<t.length;i++)h=(Math.imul(h,33)^t.charCodeAt(i))>>>0;return who+'-'+h.toString(36)}
+const RLVO={a:null,next:null,c:null,i:-1,key:''};
+const rlVoiceLevel=()=>rlSoundNow()?Math.min(1,rlSoundNow()*1.5)*((RLSO.s)/100):0;   // a little louder than the world, so words come through
+const rlVoiceUrl=k=>'audio/voice/'+k+'.mp3?v='+(typeof siteV==='function'?siteV():'');
+// the song steps back while somebody speaks
+function rlVoiceDuck(on){const M=RLMU;if(M.ctx&&M.out)M.out.gain.setTargetAtTime(Math.max(0,M.level)*(on?.4:1),M.ctx.currentTime,on?.1:.4)}
+function rlVoiceStop(){const a=RLVO.a;if(!a)return;a.onended=a.onerror=null;a.pause();RLVO.a=null;rlVoiceDuck(false);rlVoiceMark()}
+function rlVoiceMark(){const b=RLSC.el&&RLSC.el.querySelector('.rl-again');if(b)b.classList.toggle('on',!!RLVO.a)}
+function rlVoicePlay(k){rlVoiceStop();const v=rlVoiceLevel();if(!k||!v)return;
+  const a=RLVO.next&&RLVO.next.k===k?RLVO.next.a:new Audio(rlVoiceUrl(k));RLVO.next=null;a.volume=v;RLVO.a=a;
+  a.onended=a.onerror=()=>{if(RLVO.a===a)rlVoiceStop()};rlVoiceDuck(true);rlVoiceMark();
+  const p=a.play();if(p)p.catch(()=>{if(RLVO.a===a)rlVoiceStop()})}   // before the first tap a browser keeps quiet
+const rlVoiceLine=(c,i)=>{const q=c&&c.talk&&c.talk[i],k=q&&rlVoiceKey(q[0],q[1]);return k&&RL_VOICED.has(k)?k:''};
+// called after each time the scene is drawn: a new line starts to speak, the same line drawn again doesn't
+function rlVoiceStep(){const c=RLSC.on,i=c?c.i:-1,k=rlVoiceLine(c,i);
+  if(k&&rlVoiceLevel()&&RLSC.el){const h=RLSC.el.querySelector('.rl-words>.rl-kicker');if(h&&!h.querySelector('.rl-again'))h.insertAdjacentHTML('beforeend',`<button class="rl-again" data-a="rlVoiceAgain" title="Hear it again" aria-label="Hear it again">${rlMenuIcon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>')}</button>`)}
+  if(RLVO.c===c&&RLVO.i===i){rlVoiceMark();return}
+  RLVO.c=c;RLVO.i=i;RLVO.key=k;rlVoicePlay(k);
+  const n=rlVoiceLine(c,i+1);if(n&&rlVoiceLevel()){const a=new Audio();a.preload='auto';a.src=rlVoiceUrl(n);RLVO.next={k:n,a}}}   // the next one is ready when it is needed
+const _rlSceneDrawV=rlSceneDraw;rlSceneDraw=function(){_rlSceneDrawV();rlVoiceStep()};
+const _rlSceneShowV=rlSceneShow;rlSceneShow=function(){_rlSceneShowV();if(!rlSceneOk())rlVoiceStop()};
+const _rlSoundSetV=rlSoundSet;rlSoundSet=function(o){_rlSoundSetV(o);const v=rlVoiceLevel();if(!v)rlVoiceStop();else if(RLVO.a)RLVO.a.volume=v};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rlVoiceStop()});
+REALM_ACTIONS.rlVoiceAgain=()=>{if(RLVO.a)rlVoiceStop();else rlVoicePlay(RLVO.key)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rl-again{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:34px;height:34px;margin:-10px 0 -10px 6px;border-radius:9px;cursor:pointer;color:#cfc6ea;vertical-align:middle}
+.rl-again svg{width:20px;height:20px}.rl-again:hover,.rl-again.on{color:#ffd23f}.rl-again:focus-visible{outline:2px solid #ffd23f}
+</style>`);

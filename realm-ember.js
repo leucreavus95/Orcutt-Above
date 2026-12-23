@@ -97,13 +97,13 @@ RL_MAZE.e6={n:'Magma Forge',cost:6,lv:12,key:'key2',locked:'Scorchwing Roost',ma
 /* ---------- the main quest ---------- */
 const RL_SMOLDER=[[1235,1092.8],[1105.6,1106.7]];   // where Marta and Jory stand in Smolder Camp
 RL_MAIN.push(
- {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:200,gold:2500,gems:40},pick:'e1',scene:'cold'},
- {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:120,gems:30,tomes:1},scene:'marta'},
- {id:'coal',node:'e1',n:'Forty-Two Embers',d:'Marta’s coal wagons were taken on Ashfall Road. Win them back.',rw:{xp:260,gold:3000,tomes:2,find:['e',8]},scene:'coal'},
- {id:'steps',node:'e3',n:'The Smiths of Smolder',d:'The smiths are held at Lava Steps. Break in and free them.',rw:{xp:300,gold:3500,tomes:2},pick:'e2',scene:'steps'},
- {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:360,gems:70,tomes:2},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
- {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:420,gems:80,essence:['any',20],core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
- {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:450,gems:200,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
+ {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:80,gold:2500,gems:40},pick:'e1',scene:'cold'},
+ {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:60,gems:30},scene:'marta'},
+ {id:'coal',node:'e1',n:'Forty-Two Embers',d:'Marta’s coal wagons were taken on Ashfall Road. Win them back.',rw:{xp:100,gold:3000,find:['e',8]},scene:'coal'},
+ {id:'steps',node:'e3',n:'The Smiths of Smolder',d:'The smiths are held at Lava Steps. Break in and free them.',rw:{xp:120,gold:3500,tomes:1},pick:'e2',scene:'steps'},
+ {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,gems:70,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
+ {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:170,gems:80,core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
+ {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,gems:200,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
 RL_STORYITEMS.push(['key2','Key to the Magma Forge'],['hammer','The Shellbreaker'],['ch2','Lost chapter 2 of 7']);
 Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhide'],[11,'spd','cinderhide']]},e2:{r:'rare',o:[[1,'spd','cinderhide'],[3,'cr','cinderhide'],[5,'hpP','cinderhide']]},e3:{r:'rare',o:[[10,'hpP','cinderhide'],[11,'spd','cinderhide'],[8,'def','cinderhide']]},
   sword:{r:'rare',o:[[6,'atk','cinderhide'],[6,'spd','cinderhide'],[6,'cr','cinderhide']]}});
@@ -112,8 +112,8 @@ Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhid
    The Cold Forge: carry a flame from the Flame Shrine to Marta. It shrinks when you run and in the wind; stand still and it is safe.
    A Debt in Iron: Jory's three champions, made as strong as the student's own. */
 Object.assign(RL_SIDE,{
- flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:180,gems:40},open:(p,st)=>!!st.flags.met_marta},
- duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:200,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
+ flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:70,gems:40},open:(p,st)=>!!st.flags.met_marta},
+ duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
 RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n});
   add('marta',RL_SMOLDER[0],'npc',{...N('marta'),hot:!!(M&&M.talk==='marta')||!!(st.side.flame||{}).s&&!(st.side.flame||{}).done});
   if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),hot:rlSideOpen(p,'duel')});
@@ -124,7 +124,7 @@ RL_TOUCH.marta=(p,st)=>{const M=rlMainNow(st),f=st.side.flame;
   else rlScene({talk:[['marta',M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':rlNext(p).d]]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 // Marta raises the weapon of the first champion on the team who has one
-function rlForgeGift(p){for(const id of p.team){const h=p.heroes[id],g=h&&p.gear.find(x=>h.g.includes(x.i)&&x.s===6);if(!g)continue;const n=rlUpFree(p,g,6);if(n)return `There. ${crName(id,h.lv)}’s ${rlGearName(g)} is +${g.lv} now.`}
+function rlForgeGift(p){for(const id of p.team){const h=p.heroes[id],g=h&&p.gear.find(x=>h.g.includes(x.i)&&x.s===6);if(!g)continue;const n=rlUpFree(p,g,6);if(n)return `There. ${crName(id,h.st)}’s ${rlGearName(g)} is +${g.lv} now.`}
   p.gold+=6000;return'Your weapons are as good as I could make them, so take 6,000 gold instead.'}
 RL_TOUCH.flame=(p,st)=>{const f=st.side.flame||(st.side.flame={});if(f.s)return{ok:false};f.s=1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:'You lift a flame from the shrine. Walk to Marta in Smolder Camp, and stand still when the wind comes.',carry:1}};
 RL_TOUCH.flamelost=(p,st)=>{const f=st.side.flame;if(!f||!f.s||f.done)return{ok:false};f.s=0;f.lost=(f.lost||0)+1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:f.lost>1?'The flame went out. Stop as soon as you see the wind coming, and wait until it has passed.':'The flame went out. There is always another one at the shrine.'}};
@@ -132,7 +132,7 @@ RL_TOUCH.jory=(p,st)=>{if(rlSideOpen(p,'duel'))rlScene('duel',{opts:[['Fight Jor
 function rlDuel(p){const s=S(ui.sId),T=rlTeamUnits(p),lv=rlTeamLv(p),pick=['atk','def','sup'].map(r=>RL_HEROES.filter(h=>h.role===r&&h.r<=4&&!p.team.includes(h.id))[0]||RL_HEROES.find(h=>h.role===r)).filter(Boolean);
   // the same strength as the student's own team, whatever they wear: their gain over bare stats is given to Jory's champions too
   const gain=k=>T.reduce((a,u)=>a+u.stats[k]/rlBaseStats(u.id,p.heroes[u.id].lv,p.heroes[u.id].st)[k],0)/T.length,G={hp:gain('hp'),atk:gain('atk'),def:gain('def')};
-  const foes=pick.slice(0,Math.max(1,T.length)).map(h=>{const b=rlBaseStats(h.id,lv,h.r);return{...rlHeroUnit(null,h.id,{...b,hp:Math.round(b.hp*G.hp*.95),atk:rlR1(b.atk*G.atk*.9),def:rlR1(b.def*G.def)}),lv}});
+  const foes=pick.slice(0,Math.max(1,T.length)).map(h=>{const b=rlBaseStats(h.id,lv,1);return{...rlHeroUnit(null,h.id,{...b,hp:Math.round(b.hp*G.hp*.95),atk:rlR1(b.atk*G.atk*.9),def:rlR1(b.def*G.def)}),lv}});
   rlStartBattle(s,p,{lv,kind:'battle',side:'duel',reg:'e',xpx:.8,title:'Jory’s champions',el:'fire',loseNote:'Jory shrugs. “Come back when you like.”'},T,[foes])}
 RL_ENDS.duel=(p,st,won)=>{if(!won)return;(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
 
