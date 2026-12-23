@@ -59,9 +59,9 @@ function rlCraftStart(p,reg,slot,main,set){if(!rlCanCraft(p,reg,slot)||!rlMains(
   rlRecipe(reg,slot).forEach(x=>rlMatSpend(p,x.k,x.n));p.gold-=RL_CRAFT_GOLD[reg];p.bench={reg,s:slot,m:main,...set&&{set}};return true}
 const rlPinned=(p,x)=>!!p.pin&&p.pin.reg===x.reg&&p.pin.s===x.s&&(p.pin.set||'')===(x.set||'');
 // a right answer makes the piece rare, a wrong one common. Three clean hits at the bench (p.bench.hits) start it at +1
-// protection stones are made one at a time and are the student's at once, so closing the page during the scene can't lose one
-const rlCanStone=p=>p.gold>=RL_STONE.gold&&rlCanPay(p,RL_STONE.need);
-function rlStone(p){if(!rlCanStone(p))return false;RL_STONE.need.forEach(x=>rlMatSpend(p,x.k,x.n));p.gold-=RL_STONE.gold;rlGather(p,'pstone',1);return true}
+// protection stones are the student's as soon as the crafting starts, so closing the page during the scene can't lose one
+const rlStoneMax=p=>Math.min(Math.floor(p.gold/RL_STONE.gold),...RL_STONE.need.map(x=>Math.floor(rlMatHave(p,x.k)/x.n)));   // how many the student can make now
+function rlStone(p,n){if(!(n>=1)||n>rlStoneMax(p))return false;RL_STONE.need.forEach(x=>rlMatSpend(p,x.k,x.n*n));p.gold-=RL_STONE.gold*n;rlGather(p,'pstone',n);return true}
 function rlCraftDone(p,ok){const b=p.bench;if(!b)return null;p.bench=null;p.made=(p.made||0)+1;
   const g=rlGearNew(p,{set:rlMakeSet(b),slot:rlSlotFor(b.s,b.m),main:b.m,r:ok?'rare':'common'});if(b.hits>=3)g.lv=1;
   if(rlPinned(p,b))p.pin=null;rlQ(p,'craft',{});return g}
@@ -110,7 +110,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612230721').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612230733').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -132,7 +132,7 @@ function rlMade(ok){const p=P_(),R=rlUI(),h=p.bench&&p.bench.hits,g=rlCraftDone(
 function rlLift(){const R=rlUI(),p=P_(),g=R.fresh&&p.gear.find(x=>x.i===R.fresh.g),F=rlForge();if(!g)return;R.modal=null;
   if(F&&F.on)F.finish(RL_GRAR.indexOf(g.r));else R.modal={t:'who',g:g.i,fresh:true};render()}
 // back to the workbench with the new stone
-function rlStoned(){const R=rlUI();R.stoned=false;R.modal=null;rlBench();if(R.modal&&R.modal.t==='craft'){R.modal.tab='stone';R.modal.note='You made a protection stone!';render()}}
+function rlStoned(){const R=rlUI(),n=R.stoned;R.stoned=0;R.modal=null;rlBench();if(R.modal&&R.modal.t==='craft'){R.modal.tab='stone';R.modal.note=`You made ${n===1?'a protection stone':n+' protection stones'}!`;render()}}
 function rlNeedRow(p,x){const h=rlMatHave(p,x.k),ok=h>=x.n;return rlLine(rlMatIcon(x.k),esc(RL_MAT[x.k].n),`${h}/${x.n}`,{ok,pct:h/x.n,w:x.n,v:x.k,act:rlCanSeek(p,x.k)?'rlSeek':''})}
 function rlBenchHTML(s,p){
   const M=rlUI().modal,set=rlMakeSet(M),S1=RL_SETS[set],up=p.gear.filter(g=>rlRaiseCost(g)),can1=up.filter(g=>rlCanRaise(p,g)).length;
@@ -163,10 +163,10 @@ function rlSimHTML(p,M,set,S1){
      <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.b))}</span>${plus(W.power)}</div>
      ${rows.map(k=>`<div class="rl-tr"><span>${RL_STAT[k].n}</span><span class="num">${num(k,W.b[k])}</span>${plus(W.b[k]-W.a[k],k)}</div>`).join('')}`:''}${rlSetBonus(set,W?W.n:0)}</div></div>`}
 // the stone that protects an upgrade
-function rlStoneHTML(p){const n=rlMatHave(p,'pstone');
+function rlStoneHTML(p){const n=rlMatHave(p,'pstone'),max=rlStoneMax(p),go=k=>`<button class="btn${k===1?' pri':''}" data-a="rlStoneGo" data-v="${k}" ${max?'':'disabled'}>Craft ${k}</button>`;
   return`<div class="panel stack rl-bdet rl-stone"><div class="rl-stoneh"><span>${rlMatIcon('pstone')}<b class="num">${n}</b></span><div><h3>Protection stone</h3><p class="muted">A failed upgrade never drops a level.</p></div></div>
-   <div class="rl-lns">${RL_STONE.need.map(x=>rlNeedRow(p,x).replace(esc(RL_MAT[x.k].n),m=>`${m} ×${x.n}`)).join('')}${rlLine(`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,`${rlNum(RL_STONE.gold)} gold`,`${rlNum(p.gold)}/${rlNum(RL_STONE.gold)}`,{ok:p.gold>=RL_STONE.gold,pct:p.gold/RL_STONE.gold})}</div>
-   <button class="btn pri" data-a="rlStoneGo" ${rlCanStone(p)?'':'disabled'}>Craft</button></div>`}
+   <div class="rl-lns">${RL_STONE.need.map(x=>rlNeedRow(p,x).replace(esc(RL_MAT[x.k].n),m=>`${m} ×${x.n}`)).join('')}${rlLine(`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,`${RL_STONE.gold} gold`,`${rlNum(p.gold)}/${rlNum(RL_STONE.gold)}`,{ok:p.gold>=RL_STONE.gold,pct:p.gold/RL_STONE.gold})}</div>
+   <div class="rl-stonego">${go(1)}${max>1?go(max):''}</div></div>`}
 // raising a piece to the next quality
 function rlRaiseHTML(p,up){
   const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
@@ -244,7 +244,7 @@ Object.assign(REALM_ACTIONS,{
   rlRaiseGo(d){const p=P_(),R=rlUI(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const o=rlForgeOpt({kind:'raise',reg:RL_SETS[g.set].reg,s:g.s,cost:rlRaiseCost(g)||[]}),was=g.sub.map(q=>q[1]);if(!rlRaise(p,g))return;
     const i=g.sub.findIndex((q,j)=>q[1]!==was[j]);R.fresh={g:g.i,up:i>=was.length?'new':'more',k:g.sub[i][0],v:g.sub[i][1]};rlSave(ui.sId);
     const F=rlForge();if(F&&F.start({...o,to:RL_GRAR.indexOf(g.r)}))R.modal=null;else R.modal={t:'who',g:g.i,fresh:true};render()},
-  rlStoneGo(){const p=P_(),R=rlUI();if(!rlStone(p))return;rlSave(ui.sId);const F=rlForge();R.stoned=true;
+  rlStoneGo(d){const p=P_(),R=rlUI(),n=+d.v;if(!rlStone(p,n))return;rlSave(ui.sId);const F=rlForge();R.stoned=n;
     if(F&&F.start({kind:'raise',stone:1,s:12,c:RL_MAT.pstone.c,mats:RL_STONE.need.map(x=>RL_MAT[x.k].c),fast:(p.made||0)>0,to:1})){R.modal=null;render()}else rlStoned()},
   rlBenchMore(){rlUI().modal=null;rlBench()},
   rlWhoOpen(d){rlUI().modal={t:'who',g:+d.v};render()},
@@ -283,7 +283,7 @@ rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
 (function(){const st=document.createElement('style');st.textContent=`
 .rl-mi{width:36px;height:36px;flex:none;display:block}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}
 .rl-mgold{display:grid;place-items:center}.rl-mgold .rl-gold{width:92%;height:92%;margin:0}
-.rl-stone{width:min(460px,100%);margin:0 auto;box-sizing:border-box}.rl-stoneh{display:flex;align-items:center;gap:16px}.rl-stoneh>span{position:relative}.rl-stoneh .rl-mi{width:92px;height:92px}.rl-stoneh>span b{position:absolute;right:-4px;bottom:-2px;padding:1px 9px;border-radius:99px;background:#17141d;font-size:16px}.rl-stoneh p{margin:4px 0 0}
+.rl-stone{width:min(460px,100%);margin:0 auto;box-sizing:border-box}.rl-stoneh{display:flex;align-items:center;gap:16px}.rl-stoneh>span{position:relative}.rl-stoneh .rl-mi{width:92px;height:92px}.rl-stoneh>span b{position:absolute;right:-4px;bottom:-2px;padding:1px 9px;border-radius:99px;background:#17141d;font-size:16px}.rl-stoneh p{margin:4px 0 0}.rl-stonego{display:flex;gap:10px}.rl-stonego .btn{flex:1}
 .modal.rl-bmodal{width:min(1000px,100%);display:flex;flex-direction:column;gap:12px}
 .rl-bregs{display:flex;flex-wrap:wrap;gap:6px}.rl-bregs .pill[aria-pressed=true]{background:var(--sc);color:#14101c;border-color:var(--sc)}
 .rl-sim{display:grid;grid-template-columns:176px minmax(0,1fr) 258px;gap:18px;align-items:start}

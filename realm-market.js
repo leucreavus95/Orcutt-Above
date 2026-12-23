@@ -17,7 +17,7 @@
 const RL_MKMAX=5,RL_MKDAYS=3,RL_MKFAIR=3;   // offers per student; days an offer stays up; one side may be worth at most this many times the other
 /* ---------- goods ---------- */
 const RL_MKBASE={g:10,e:20,t:20,l:35,d:35,s:50,a:70};
-const rlMkMatVal=k=>{const M=RL_MAT[k];return M.t==='part'?15:M.t==='shard'?400:M.t==='made'?14000:M.t==='core'?RL_MKBASE[M.reg]*50:RL_MKBASE[M.reg]};
+const rlMkMatVal=k=>{const M=RL_MAT[k];return M.t==='part'?15:M.t==='shard'?150:M.t==='made'?4000:M.t==='core'?RL_MKBASE[M.reg]*50:RL_MKBASE[M.reg]};
 function rlMkGearVal(g){const r=RL_SETS[g.set].reg,q=RL_GRAR.indexOf(g.r);return Math.round(rlSellVal({...g,lv:0})*1.5+rlUpWorth(g)*.5+(r?rlRecipe(r,g.s).reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0)+RL_CRAFT_GOLD[r]*.5+Math.max(0,q-1)*rlMkMatVal('core_'+r):0))}
 const rlMkVal=x=>x.k==='gold'?x.n:x.k==='gear'?rlMkGearVal(x.g):rlMkMatVal(x.m)*x.n;
 // offers are written by classmates' browsers, so everything in them is checked before it is shown or taken
