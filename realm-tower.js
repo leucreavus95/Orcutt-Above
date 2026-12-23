@@ -119,6 +119,8 @@ function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=TW_FLOOR[f];T.at
   return{waves:twWaves(p,f),ctx:{node:TW_HOME,kind:'tower',floor:f,lv:twLv(f),reg:F.land,el:RL_REG[F.land].el,tw:F.r,title:`Tower · Floor ${f}`}}}
 const TW_PRIZE={10:['ti-tower10','extra-cape-tower']};
 const twFirst=f=>({gems:10+5*Math.ceil(f/5)+(f%5?0:25),gold:f*2000});
+// a boss leaves study tomes, not gear (Albert, Dec 22). 15 are about one level for a champion of level 43
+const twTomes=first=>first?15:5;
 const twMats=f=>['wood','ore','plant'].map(t=>rlRegMat(TW_FLOOR[f].land,t));
 const _rlFinishTw=rlFinish;
 rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx,won,team);
@@ -126,7 +128,8 @@ rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx
   const f=ctx.floor,F=TW_FLOOR[f],T=rlTw(p),res=_rlFinishTw(p,{...ctx,node:undefined,kind:F.b?'elite':'battle'},won,team);if(!won)return res;
   const add=(k,m,v)=>res.items.push({k,m,v});
   for(const m of twMats(f)){p.store[m]=(p.store[m]||0)+3;add('mat',m,3)}
-  const first=f>T.best;if(F.b){const m='core_'+F.land,v=first?2:1;rlGather(p,m,v);add('mat',m,v)}
+  const first=f>T.best;if(F.b){const drop=new Set(res.items.filter(i=>i.k==='gear').map(i=>i.g.i));if(drop.size){p.gear=p.gear.filter(g=>!drop.has(g.i));res.items=res.items.filter(i=>i.k!=='gear')}
+    const n=twTomes(first);p.tomes+=n;add('tomes',0,n);const m='core_'+F.land,v=first?2:1;rlGather(p,m,v);add('mat',m,v)}
   if(first){T.best=f;const w=twFirst(f);p.gems+=w.gems;p.gold+=w.gold;add('gems',0,w.gems);const g=res.items.find(i=>i.k==='gold');g.v+=w.gold;
     const s=S(ui.sId);if(s&&TW_PRIZE[f]){res.prize=TW_PRIZE[f].filter(id=>ITEM[id]&&!s.owned.includes(id));if(res.prize.length){s.owned.push(...res.prize);save()}}}
   T.at=f+1;if(F.b)T.base=f+1;p.tower=Math.max(p.tower,f);rlQ(p,'tower',{n:T.best});res.first=first;return res};
@@ -146,7 +149,7 @@ rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))
   if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten</p><button class="btn pri" data-a="rlTwAgain">Climb again from floor 1</button>`);
   const F=TW_FLOOR[f],foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5),w=twFirst(f);
   return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twSteps(T)}${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
-   ${f>T.best?`<h4>First win</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',w.gems)}${rlLine(RL_ICON.gold,'Gold',rlNum(w.gold))}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
+   ${f>T.best?`<h4>First win</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',w.gems)}${rlLine(RL_ICON.gold,'Gold',rlNum(w.gold))}${F.b?rlLine(RL_ICON.tomes,'Tomes',twTomes(true)):''}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
    <p class="muted">${F.b?'Beat a boss to save your place.':T.base===f?'':`If you lose, you go back to floor ${T.base}.`}</p><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`)};
 
 /* ---------- in the battle ---------- */
