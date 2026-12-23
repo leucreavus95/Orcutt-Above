@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612232043';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612232043';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232043';
-import {makeRooms} from './realm-rooms.js?v=202612232043';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612232043';
-import {keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612232043';
-import {foeSkin} from './realm-foeskin.js?v=202612232043';
-import {makeMaze} from './realm-maze.js?v=202612232043';
-import {makeMap} from './realm-map.js?v=202612232043';
-import {makeLife,lightWindows} from './realm-life.js?v=202612232043';
-import {makeAnimals} from './realm-animals.js?v=202612232043';
-import {makeMood} from './realm-mood.js?v=202612232043';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612232043';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612232043';
-import {makeRide} from './realm-ride.js?v=202612232043';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232043';
-import {makeRace} from './realm-racing.js?v=202612232043';
-import {makeFolk} from './realm-folk.js?v=202612232043';
-import {makeWalkers} from './realm-walkers.js?v=202612232043';
-import {makeFriends} from './realm-friends.js?v=202612232043';
-import {fires} from './realm-fire.js?v=202612232043';
-import {makeWorkers} from './realm-workers.js?v=202612232043';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612232043';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232043';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612232114';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612232114';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232114';
+import {makeRooms} from './realm-rooms.js?v=202612232114';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612232114';
+import {keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst} from './realm-light.js?v=202612232114';
+import {foeSkin} from './realm-foeskin.js?v=202612232114';
+import {makeMaze} from './realm-maze.js?v=202612232114';
+import {makeMap} from './realm-map.js?v=202612232114';
+import {makeLife,lightWindows} from './realm-life.js?v=202612232114';
+import {makeAnimals} from './realm-animals.js?v=202612232114';
+import {makeMood} from './realm-mood.js?v=202612232114';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612232114';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612232114';
+import {makeRide} from './realm-ride.js?v=202612232114';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232114';
+import {makeRace} from './realm-racing.js?v=202612232114';
+import {makeFolk} from './realm-folk.js?v=202612232114';
+import {makeWalkers} from './realm-walkers.js?v=202612232114';
+import {makeFriends} from './realm-friends.js?v=202612232114';
+import {fires} from './realm-fire.js?v=202612232114';
+import {makeWorkers} from './realm-workers.js?v=202612232114';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612232114';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232114';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -192,7 +192,7 @@ function heightAt(x,z){if(x>FAR)return maze?maze.high(x,z):0;
 /* ---------- renderer, scene, light ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 const PR=Math.min(1.5,window.devicePixelRatio||1);renderer.setPixelRatio(PR);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+easyShadows();nearFirst(renderer);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
 renderer.domElement.tabIndex=0;
 const scene=new THREE.Scene();keepPlaces(scene);lightShadows(renderer,scene);scene.background=new THREE.Color('#9fd0ee');scene.fog=new THREE.Fog('#9fd0ee',70,190);
@@ -291,26 +291,27 @@ vec3 groundAt(vec3 tint){
   // region borders are ragged, not ruler straight
   vec2 m=(p+(n2.yx-.5)*2.4+(n.xy-.5)*3.)/${S}+vec2(${CX}.,${CY}.);ivec2 ij=clamp(ivec2(floor((m-vec2(${GX0}.,${GY0}.))/${GC}.+.5)),ivec2(0),ivec2(${GW-1},${GH-1}));
   vec4 rg=texelFetch(uReg,ij,0);int ri=int(rg.r*255.+.5);float shut=rg.g;vec3 kind=uKind[ri];
+  vec3 rc=uRoad[ri];rc=mix(rc,vec3(dot(rc,vec3(.333)))*vec3(.45,.42,.55),shut);
+  // town squares and the ground around each place are laid with stone. A layer that can't be seen here is not looked up: the ground fills
+  // half the picture, and this was the largest single cost on a slow computer
+  float sq=smoothstep(.4,.56,pt.b+(n2.z-.5)*.24);vec3 stone=vec3(0.);
+  if(sq>0.)stone=mix(rc,vec3(.42,.39,.34)*(1.-.6*shut),.6)*tileAt(p*.23,5.);
+  if(sq>=1.)return stone;
   // the main tile, taken a second time turned and larger where the noise says, so the repeat never shows
-  float sz=kind.x==5.||kind.x==2.?1.4:1.;vec3 a=tileAt(p*.19*sz,kind.x),a2=tileAt(mat2(.8,.6,-.6,.8)*p*.137*sz+.31,kind.x);a=mix(a,a2,smoothstep(.42,.58,n.z));
-  vec3 b=tileAt(p.yx*.17,kind.y);
-  float bare=smoothstep(-.07,.07,n.x*.7+n2.x*.3-(1.-kind.z)*.82-.06+(lum(b)-lum(a))*.09);
-  vec3 bc=uBare[ri];bc=mix(bc,vec3(dot(bc,vec3(.333)))*vec3(.45,.42,.55),shut);
-  vec3 c=mix(tint*a,mix(tint,bc,.8)*b,bare);
+  float sz=kind.x==5.||kind.x==2.?1.4:1.;vec3 a=vec3(0.);float turn=smoothstep(.42,.58,n.z);if(turn<1.)a=tileAt(p*.19*sz,kind.x)*(1.-turn);if(turn>0.)a+=tileAt(mat2(.8,.6,-.6,.8)*p*.137*sz+.31,kind.x)*turn;
+  vec3 c=tint*a;float worn=n.x*.7+n2.x*.3-(1.-kind.z)*.82-.06;
+  if(worn>-.2){vec3 b=tileAt(p.yx*.17,kind.y);float bare=smoothstep(-.07,.07,worn+(lum(b)-lum(a))*.09);
+    vec3 bc=uBare[ri];bc=mix(bc,vec3(dot(bc,vec3(.333)))*vec3(.45,.42,.55),shut);c=mix(c,mix(tint,bc,.8)*b,bare);}
   // sand where the land runs into the sea, wet at the water's edge
   float sand=1.-smoothstep(.5,.62,pt.g+(n2.z-.5)*.1);
   if(sand>0.)c=mix(c,tint*tileAt(p*.16,7.),sand);
   c*=mix(.62,1.,smoothstep(-.12,.3,vGP.y+(n2.x-.5)*.16));
   // roads: packed dirt that the ground grows over at the sides
-  vec3 dirt=tileAt(p*.2+.13,6.);
-  float road=smoothstep(.36,.56,pt.r+(n2.y-.5)*.3+(lum(dirt)-lum(a))*.1);
-  vec3 rc=uRoad[ri];rc=mix(rc,vec3(dot(rc,vec3(.333)))*vec3(.45,.42,.55),shut);
+  float way=pt.r+(n2.y-.5)*.3,road=0.;vec3 dirt=vec3(0.);
+  if(way>.2){dirt=tileAt(p*.2+.13,6.);road=smoothstep(.36,.56,way+(lum(dirt)-lum(a))*.1);}
   c*=1.-.3*smoothstep(.12,.5,pt.r)*(1.-road);
   c=mix(c,rc*mix(1.,.86,smoothstep(.6,1.,pt.r)*n2.z)*dirt,road*.94);
-  // town squares and the ground around each place are laid with stone
-  float sq=smoothstep(.4,.56,pt.b+(n2.z-.5)*.24);
-  if(sq>0.){vec3 s=mix(rc,vec3(.42,.39,.34)*(1.-.6*shut),.6)*tileAt(p*.23,5.);c=mix(c,s,sq);}
-  return c;}
+  return mix(c,stone,sq);}
 `;
 // a plain material with one of the tiles on it, laid by where it is in the world (floors and walls of a labyrinth)
 // arc: the tile follows the mesh's own uv (in world units), for walls that curve
@@ -373,7 +374,8 @@ function buildTerrain(){
   for(let b=0;b<TZ;b++)for(let a=0;a<TX;a++){const t=new THREE.BufferGeometry(),part=new Uint32Array(nx*nz*6);for(const k of['position','normal','color'])t.setAttribute(k,g.attributes[k]);
     for(let j=0;j<nz;j++)part.set(ix.subarray(((b*nz+j)*sx+a*nx)*6,((b*nz+j)*sx+a*nx+nx)*6),j*nx*6);t.setIndex(new THREE.BufferAttribute(part,1));
     const box=new THREE.Box3();for(const i of part)box.expandByPoint(v.fromBufferAttribute(pos,i));t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
-    const m=new THREE.Mesh(t,groundMat);m.receiveShadow=true;terrain.add(m)}
+    const m=new THREE.Mesh(t,groundMat);m.receiveShadow=true;m.renderOrder=1;   // after everything that stands on it, so what is covered is never painted
+    terrain.add(m)}
   scene.add(terrain);lockMap();paintRoads();
 }
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,1000),new THREE.MeshPhongMaterial({color:'#2f7fb4',transparent:true,opacity:.86,shininess:80,specular:'#bfe6ff'}));
@@ -527,7 +529,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612232043').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612232114').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -1086,7 +1088,7 @@ camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)
 buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='elite')pieces.banners(c,D.el[D.regs[n.reg].el]||'#c2382e')}syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
-const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z))});
+const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z)),range:()=>fitting()?.5:.75});   // a shorter view for everyone, half on a slow computer (Albert, Dec 23)
 // smoke, birds and butterflies (realm-life.js). free: nothing solid within r, dry ground, and no monsters' camp
 const life=makeLife({THREE,scene,camera,me,homes,heightAt,roadDist,regionAt:(x,z)=>regAt(...M2(x,z)),
   free:(x,z,r)=>walkable(x,z)&&sampleLand(...M2(x,z))>.55&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r))&&!homes.some(o=>Math.hypot(o.q.x-x,o.q.z-z)<5.5)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<13),
