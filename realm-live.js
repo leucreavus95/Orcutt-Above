@@ -14,15 +14,17 @@ const rlLvRide=k=>{if(k===RLLV.ride)return;RLLV.ride=k;rlLvSync()};
 const rlLvTell=(k,o)=>{if(RLLV.also&&k!=='at')RLLV.also();for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
 const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false;w.send(JSON.stringify(o));RLLV.n++;return true};
 const RLLV_NEAR=110,RLLV_FAST=400,RLLV_SLOW=3000;   // messages that come in are what the server counts, so a student nobody can see says little
-function rlLvStop(){clearTimeout(RLLV.timer);clearInterval(RLLV.ping);const w=RLLV.ws;Object.assign(RLLV,{ws:null,key:'',me:'',tries:0,last:null});if(w)try{w.close(1000)}catch(e){}if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}rlRbLost()}
+function rlLvStop(){clearTimeout(RLLV.timer);clearInterval(RLLV.ping);const w=RLLV.ws;Object.assign(RLLV,{ws:null,key:'',taken:false,me:'',tries:0,last:null});if(w)try{w.close(1000)}catch(e){}if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}rlRbLost()}
 function rlLvSync(){const s=ui.mode==='student'&&ui.sTab==='realm'?S(ui.sId):null,p=s&&RLS.cache[s.id];
   if(!s||!p||!p.started||rlCfg().live===false||rlPaused()||!rlLvCan()){if(RLLV.key)rlLvStop();return}
-  const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RLLV.key!==key){rlLvStop();RLLV.key=key;rlLvOpen(room,s.id,key)}
+  const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RLLV.key!==key){rlLvStop();RLLV.key=key;RLLV.open=()=>rlLvOpen(room,s.id,key);RLLV.open()}
   const l=JSON.stringify(rlLvLook(s));if(l!==RLLV.look&&RLLV.me){RLLV.look=l;rlLvSay({k:'look',look:JSON.parse(l)})}}
-async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLLV.key!==key)return;w=RLLV.ws=new WebSocket(RUMBLE_WS+'/r/'+encodeURIComponent(room))}catch(e){if(RLLV.key===key)rlLvAgain(room,sid,key);return}
-  w.onopen=()=>{const s=S(sid);if(!s)return;RLLV.look=JSON.stringify(rlLvLook(s));w.send(JSON.stringify({k:'hi',tok,look:JSON.parse(RLLV.look),...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RLLV.ping);RLLV.ping=setInterval(()=>{try{if(w.readyState===1)w.send('ping')}catch(e){}},25000)};
+async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLLV.key!==key||RLLV.ws)return;w=RLLV.ws=new WebSocket(RUMBLE_WS+'/r/'+encodeURIComponent(room))}catch(e){if(RLLV.key===key)rlLvAgain(room,sid,key);return}
+  w.onopen=()=>{const s=S(sid);if(!s)return;RLLV.look=JSON.stringify(rlLvLook(s));w.send(JSON.stringify({k:'hi',tok,look:JSON.parse(RLLV.look),...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RLLV.ping);let quiet=false;w.addEventListener('message',()=>{quiet=false});
+    // a line can go dead without a word when the wifi is gone: no answer until the next ping means that it did
+    RLLV.ping=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return;if(quiet){const f=w.onclose;try{w.close()}catch(e){}return f({code:0})}quiet=true;try{w.send('ping')}catch(e){}},25000)};
   w.onmessage=e=>{if(RLLV.ws!==w||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
-    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos)rlLvMe(...RLLV.pos);rlLvTell('all')}
+    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos){const[p,x,z,u]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined)}rlLvTell('all')}
     else if(m.k==='mon')rlLvMonGot(m.l);
     else if(/^rb(:|$)/.test(m.k))rlRbGot(m);   // a roaming boss (realm-roamdoor.js)
     else if(m.k==='pv')rlPvGot(m);   // the Live Arena (realm-pvp.js)
@@ -32,13 +34,21 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
     else if(m.k==='ask')rlLvSay({k:'card',to:m.id,c:rlMateMine()});else if(m.k==='card')rlMateGot(m.id,m.c);   // a classmate looks at this student's card, and the answer to our own question (realm-mate.js)
     else if(m.k==='at')for(const a of m.m){const o=A.get(a[0]);if(o){o.at=a;rlLvTell('at',a)}}};
   w.onclose=e=>{if(RLLV.ws!==w)return;clearInterval(RLLV.ping);RLLV.ws=null;RLLV.me='';A_clear();rlRbLost();
-    if(e.code===4001)return;   // the Realm was opened in another tab: that one goes on
+    if(e.code===4001){RLLV.taken=true;return}   // the Realm was opened in another tab: that one goes on, until the student comes back to this one (rlLvWake)
     rlLvAgain(room,sid,key,e.code===4003)};
   const A_clear=()=>{if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}}}
 // a hiccup in the wifi: again after a moment, then less and less often, never all at the same time
 function rlLvAgain(room,sid,key,no){clearTimeout(RLLV.timer);RLLV.tries++;RLLV.timer=setTimeout(()=>{if(RLLV.key===key)rlLvOpen(room,sid,key)},Math.min(120000,(no?15000:1500)*2**Math.min(6,RLLV.tries-1))*(.7+Math.random()*.6))}
+// the wifi is back, or the student is: no need to wait for the next try. After another tab took over, this one only takes the place back when that one is gone
+const RLLV_TABS=typeof BroadcastChannel==='function'?new BroadcastChannel('rl-live'):null;
+if(RLLV_TABS)RLLV_TABS.onmessage=e=>{if(e.data==='who'){if(RLLV.me)RLLV_TABS.postMessage('me')}else if(e.data==='me')RLLV.other=true};
+async function rlLvWake(){if(!RLLV.key||document.visibilityState!=='visible')return;const w=RLLV.ws;if(w){if(w.readyState!==0)return;RLLV.ws=null;try{w.close()}catch(e){}}   // a try that began without wifi would hang
+  if(RLLV.taken&&RLLV_TABS){RLLV.other=false;RLLV_TABS.postMessage('who');await new Promise(r=>setTimeout(r,400));if(RLLV.other||!RLLV.key||RLLV.ws)return}
+  clearTimeout(RLLV.timer);RLLV.taken=false;RLLV.tries=0;RLLV.open()}
+addEventListener('online',rlLvWake);addEventListener('focus',rlLvWake);document.addEventListener('visibilitychange',rlLvWake);
 /* where the student is, called on every frame. p: the place ('w' the world, 'i' the island, 'm:' and a labyrinth), up: height above the ground, e: an emote (realm-emotes.js) */
-function rlLvMe(p,x,z,up,e){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV.pos=[p,x,z,up||0];if(!RLLV.me)return;
+function rlLvMe(p,x,z,up,e){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV.pos=[p,x,z,up||0];if(e)RLLV.emo=[e,p,x,z];   // after a dropped line, whoever danced or sat still does
+  if(!RLLV.me)return;
   if(L&&!e&&L.p===p&&L.f===f){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.3)return;
     const gap=now-RLLV.sent;if(gap<RLLV_FAST)return;if(gap<RLLV_SLOW&&!RLRB.on){let near=false;for(const o of RLLV.all.values()){const a=o.at;if(a&&a[1]===p&&Math.hypot(a[2]-x,a[3]-z)<RLLV_NEAR){near=true;break}}if(!near)return}}
   const r=v=>Math.round(v*100)/100,m=[p,r(x),r(z),now,r(up||0),f];if(e)m.push(e);if(rlLvSay(m)){RLLV.sent=now;RLLV.last={p,x,z,up:up||0,f}}}

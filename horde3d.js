@@ -5,10 +5,10 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {mergeGeometries} from './three-bgu.js';
 import {clone} from './three-skel.js';
-import {makeStudent} from './student3d.js?v=202612231125';
-import * as K from './rumble-pose.js?v=202612231125';
-import {foeSkin} from './realm-foeskin.js?v=202612231125';
-import {newGame,MAT,ME,STORM,FOES,UPGRADES,CROWD} from './horde-rules.js?v=202612231125';
+import {makeStudent} from './student3d.js?v=202612231126';
+import * as K from './rumble-pose.js?v=202612231126';
+import {foeSkin} from './realm-foeskin.js?v=202612231126';
+import {newGame,MAT,ME,STORM,FOES,UPGRADES,CROWD} from './horde-rules.js?v=202612231126';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TAU=Math.PI*2;
@@ -230,7 +230,8 @@ let pickAt=0;
 function choices(G){pickAt=performance.now();$('pick').hidden=false;$('pickhead').textContent=`Wave ${G.wave} done. Pick one`;$('cards').innerHTML=G.choices.map((k,i)=>{const U=UPGRADES[k],l=G.level(k);return`<button class="card" data-i="${i}"><span class="ic">${icon(k)}</span><b>${U.n}</b><span class="d">${l&&U.m||U.d}</span><span class="lv">${l?`Level ${l} → ${l+1}`:'New'}</span><kbd>${i+1}</kbd></button>`}).join('')}
 // a short wait first, so a key or a tap from the fight doesn't pick by accident
 function pick(i){if(performance.now()-pickAt<450||!G||!G.choose(i))return;$('pick').hidden=true;keys.clear();focus()}
-function finish(G){const info=`Reached wave ${G.wave}`;setTimeout(()=>{$('end').hidden=false;$('endscore').textContent=G.erased;$('endwave').textContent=info;$('again').hidden=!!HOST},900);if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.erased,info)}catch(e){}},3600)}
+function finish(G){const info=`Reached wave ${G.wave}`;setTimeout(()=>{$('end').hidden=false;$('endscore').textContent=G.erased;$('endwave').textContent=info;$('again').hidden=!!HOST},900);if(HOST&&HOST.end)try{HOST.end(G.erased)}catch(e){}   // saved now, so leaving early loses nothing
+  if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.erased,info)}catch(e){}},3600)}
 
 /* ---------- controls ---------- */
 const keys=new Set(),INPUT={mx:0,mz:0,aim:null,fire:false,tap:false,roll:false,storm:false};let mouse=null,down=false,stick=null,aimer=null,paused=false,G=null;
@@ -296,12 +297,13 @@ function draw(G,dt,t){
   R.render(scene,camera)}
 let zoom=1.15,title=true;
 
-/* ---------- keeping up on slow computers: sharpness and shadows step down when pictures come too slowly ---------- */
-const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.25,DPR),2048],[1,1024],[.8,1024],[.65,0]];let tier=0,slow=0,count=0;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier];R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize()}
+/* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
+const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*Math.PI/360)}
 addEventListener('resize',resize);
-function pace(ms){if(ms>200)return;slow+=ms;if(++count<70)return;const a=slow/count;slow=count=0;if(a>23&&tier<TIER.length-1)quality(tier+1)}
+// the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
+function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;

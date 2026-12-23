@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612231125';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612231125';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612231125';
-import {makeRooms} from './realm-rooms.js?v=202612231125';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612231125';
-import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612231125';
-import {foeSkin} from './realm-foeskin.js?v=202612231125';
-import {makeMaze} from './realm-maze.js?v=202612231125';
-import {makeMap} from './realm-map.js?v=202612231125';
-import {makeLife,lightWindows} from './realm-life.js?v=202612231125';
-import {makeAnimals} from './realm-animals.js?v=202612231125';
-import {makeMood} from './realm-mood.js?v=202612231125';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612231125';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612231125';
-import {makeRide} from './realm-ride.js?v=202612231125';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612231125';
-import {makeRace} from './realm-racing.js?v=202612231125';
-import {makeFolk} from './realm-folk.js?v=202612231125';
-import {makeWalkers} from './realm-walkers.js?v=202612231125';
-import {makeFriends} from './realm-friends.js?v=202612231125';
-import {fires} from './realm-fire.js?v=202612231125';
-import {makeWorkers} from './realm-workers.js?v=202612231125';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612231125';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612231125';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612231126';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612231126';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612231126';
+import {makeRooms} from './realm-rooms.js?v=202612231126';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612231126';
+import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612231126';
+import {foeSkin} from './realm-foeskin.js?v=202612231126';
+import {makeMaze} from './realm-maze.js?v=202612231126';
+import {makeMap} from './realm-map.js?v=202612231126';
+import {makeLife,lightWindows} from './realm-life.js?v=202612231126';
+import {makeAnimals} from './realm-animals.js?v=202612231126';
+import {makeMood} from './realm-mood.js?v=202612231126';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612231126';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612231126';
+import {makeRide} from './realm-ride.js?v=202612231126';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612231126';
+import {makeRace} from './realm-racing.js?v=202612231126';
+import {makeFolk} from './realm-folk.js?v=202612231126';
+import {makeWalkers} from './realm-walkers.js?v=202612231126';
+import {makeFriends} from './realm-friends.js?v=202612231126';
+import {fires} from './realm-fire.js?v=202612231126';
+import {makeWorkers} from './realm-workers.js?v=202612231126';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612231126';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612231126';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -145,7 +145,8 @@ function sampleLand(mx,my){const fx=(mx-GX0)/GC,fy=(my-GY0)/GC,i=Math.floor(fx),
   const u=fx-i,v=fy-j,a=land[j*GW+i],b=land[j*GW+i+1],c=land[(j+1)*GW+i],d=land[(j+1)*GW+i+1];return lerp(lerp(a,b,u),lerp(c,d,u),v)}
 function regAt(mx,my){const i=clamp(Math.round((mx-GX0)/GC),0,GW-1),j=clamp(Math.round((my-GY0)/GC),0,GH-1);const r=regIdx[j*GW+i];return r>=0?REGK[r]:null}
 // roads, as segments in metres, for flattening the ground and keeping decor off them
-const ROADS=D.edges.map(([a,b])=>{const A=NODE[a],Bn=NODE[b],p=W2(A.x,A.y),q=W2(Bn.x,Bn.y);return{a,b,ax:p[0],az:p[1],bx:q[0],bz:q[1]}});
+// A road that bends is one segment per stretch (leg: which one)
+const ROADS=D.edges.flatMap(([a,b,...way])=>{const P=[[NODE[a].x,NODE[a].y],...way,[NODE[b].x,NODE[b].y]].map(p=>W2(...p));return P.slice(1).map((q,i)=>({a,b,leg:way.length?i+1:0,ax:P[i][0],az:P[i][1],bx:q[0],bz:q[1]}))});
 const LANES=Object.values(ROAMERS).flatMap(lanes);
 const MEADOWS=Object.values(ROAMERS).flatMap(b=>b.stops.map(s=>s.at));   // where the roaming bosses stop (realm-roamrules.js): x, z, how wide
 const bossWay=(x,z)=>MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<(m[3]||m[2]))||LANES.some(l=>segDist(x,z,...l)<LANE);
@@ -334,7 +335,7 @@ function spot(ch,x0,z0,x1,z1,val){const i0=Math.max(0,Math.floor((x0-WORLD.x0)*2
 // roads, squares and camp yards show once they have been spotted. Only new ones are painted.
 const painted=new Set(),there=n=>!!(n.seen||n.open);   // there: found, or in a land that is open
 function paintRoads(){
-  for(const r of ROADS){const k=r.a+r.b;if(painted.has(k)||!there(NODE[r.a])||!there(NODE[r.b]))continue;painted.add(k);const W=2.6;
+  for(const r of ROADS){const k=r.a+r.b+(r.leg||'');if(painted.has(k)||!there(NODE[r.a])||!there(NODE[r.b]))continue;painted.add(k);const W=2.6;
     spot(0,Math.min(r.ax,r.bx)-W,Math.min(r.az,r.bz)-W,Math.max(r.ax,r.bx)+W,Math.max(r.az,r.bz)+W,(x,z)=>1-segDist(x,z,r.ax,r.az,r.bx,r.bz)/W)}
   for(const P of PADS){if(painted.has(P.n.id)||!there(NODE[P.n.id]))continue;painted.add(P.n.id);const R=P.n.t==='town'?SQUARE+.8:P.n.t==='boss'?6:4;
     // only villages are paved. Anywhere else the ground is worn bare where the roads meet, with an uneven edge
@@ -396,7 +397,7 @@ function lost(g,h){const m=new THREE.Mesh(new THREE.SphereGeometry(h*.2,16,12),L
    models/<id>-<stage>.glb. Each model carries the clips walk, run and pose (or idle, for the arena champions).
    MODELS maps a champion's art id to the arena model of each of the three stages. */
 const MODELS={};
-for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink'}))
+for(const[art,champ]of Object.entries({fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis'}))
   for(let st=1;st<=3;st++)MODELS[art+'-'+st]=champ+'-'+st;
 // the arena models are built to one scale (a stage 1 champion is about 1.2 tall), so later stages stand taller
 const MODEL_H=1.2;
@@ -437,6 +438,8 @@ const TRIPO={
   garrow:{yaw:-Math.PI/2,grow:[1,1.046,1.092],names:['pose','run','walk','ram','tuck','glide','pop','drop','hit','down'],ready:1},
   // Tink: stage 3's raised wings count as height, so his box is scaled up
   tink:{yaw:-Math.PI/2,grow:[1,1.023,1.439],names:['pose','run','walk','gear','volley','blast','hit','down'],ready:1},
+  // Vexis: ready clips too
+  vexis:{yaw:-Math.PI/2,grow:[1,1.02,1.053],names:['pose','run','walk','fang','cres','mire','hit','down','dive','rise'],ready:1},
   // the roaming bosses (realm-roamrules.js): each made for one land, their clips named in the file. pace as for the golem
   cinderwing:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.29,0.375]},reefback:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.92,0.566]},solstice:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.46,0.573]},blotmaw:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.66,1.01]},stillwinter:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[1.49,0.215]},overdue:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.84,0.422]},
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
@@ -514,7 +517,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612231125').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612231126').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -718,13 +721,14 @@ function buildDecor(){
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
       else{if(k<.45)stand('column',s*1.1);else if(k<.7)stand('shelf',s);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
   for(const[n,v,at,mine]of late){spots.splice(spots.indexOf(at),1);if(spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))continue;add(n,v);if(mine)mine(v)}
-  // the lands without bushes get a plant of their own, and the Archive gets old oaks, so every region gives wood, ore and a plant.
+  // the lands without bushes get a plant of their own, Greenhollow gets more bushes (a full Thornwood set needs 18), and the Archive gets old
+  // oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
-  for(const[r,kind,want]of[['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  for(const[r,kind,want]of[['g','plant',13],['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<(P.n.t==='town'?14:9))||camps.clear(x,z)||inVillage(x,z)||bossWay(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
       const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
-      const oak=kind==='oldoak',k=oak?'oldoak':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
+      const oak=kind==='oldoak',k=oak?'oldoak':r==='g'?'bush':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
   pieces.build();untangle(P);
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
@@ -876,7 +880,8 @@ function buildLocks(){
     if(!edge)continue;const[x,z]=W2(GX0+i*GC,GY0+j*GC);const sp=new THREE.Sprite(mm);const s=7+rnd()*5;sp.scale.set(s,s*.8,1);sp.position.set(x,heightAt(x,z)+s*.32,z);locks.add(sp)}
   for(const r of ROADS){const A=NODE[r.a],Bn=NODE[r.b],oa=D.regs[A.reg].open,ob=D.regs[Bn.reg].open;if(oa===ob)continue;
     // walk along the road from the open end until it turns locked, and put a gate there
-    const[sx,sz,ex,ez]=oa?[r.ax,r.az,r.bx,r.bz]:[r.bx,r.bz,r.ax,r.az];let gx=ex,gz=ez;
+    const[sx,sz,ex,ez]=oa?[r.ax,r.az,r.bx,r.bz]:[r.bx,r.bz,r.ax,r.az];if(r.leg&&(lockedAt(sx,sz)||!lockedAt(ex,ez)))continue;   // of a road that bends, only the stretch that crosses into the locked land
+    let gx=ex,gz=ez;
     for(let t=0;t<=1;t+=.01){const x=lerp(sx,ex,t),z=lerp(sz,ez,t);if(lockedAt(x,z)){const t2=Math.max(0,t-.02);gx=lerp(sx,ex,t2);gz=lerp(sz,ez,t2);break}}
     const g=new THREE.Group(),y=heightAt(gx,gz),ang=Math.atan2(ex-sx,ez-sz);g.position.set(gx,y,gz);g.rotation.y=ang;
     prop('camp-sealgate',m=>{if(m){g.add(piece('camp-sealgate'));return}

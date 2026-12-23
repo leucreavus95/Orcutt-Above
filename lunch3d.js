@@ -3,9 +3,9 @@
    The camera stands at one of the four stations. Only what that station shows is drawn, so classmates cost nothing while you cook. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612231125';
-import * as K from './rumble-pose.js?v=202612231125';
-import {newGame,STATIONS,SAUCES,TOPS,SIDES,BAKES,BURNT,SPOTS,HEARTS,PERKS,EDGE,covered,letter} from './lunch-rules.js?v=202612231125';
+import {makeStudent} from './student3d.js?v=202612231126';
+import * as K from './rumble-pose.js?v=202612231126';
+import {newGame,STATIONS,SAUCES,TOPS,SIDES,BAKES,BURNT,RAW,SPOTS,HEARTS,PERKS,EDGE,covered,letter} from './lunch-rules.js?v=202612231126';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
@@ -59,7 +59,7 @@ const doughC=canvas(PX,PX,(x,w)=>{x.fillStyle='#f6e2b8';x.fillRect(0,0,w,w);for(
 // how the dough looks after so many seconds. Tickets, meters and pizzas all use these colors
 const DONE=[[0,'#fbeecb'],[6,'#f8e4b4'],[BAKES.light.t,'#f1cd86'],[BAKES.golden.t,'#db8a2c'],[BAKES.crispy.t,'#8a4416'],[25,'#4a2814'],[BURNT,'#1f1715']].map(([t,c])=>[t,new THREE.Color(c)]);
 function doneness(b,c=new THREE.Color()){let i=0;while(i<DONE.length-2&&b>DONE[i+1][0])i++;return c.copy(DONE[i][1]).lerp(DONE[i+1][1],clamp((b-DONE[i][0])/(DONE[i+1][0]-DONE[i][0])))}
-const LEVEL=b=>b<BAKES.light.t-2.5?'Raw':b<12.5?'Light':b<17.5?'Golden':b<22.5?'Crispy':'Burnt',views=new Map();
+const LEVEL=b=>b<RAW?'Raw':b<12.5?'Light':b<17.5?'Golden':b<22.5?'Crispy':'Burnt',views=new Map();
 function pizzaView(p){let v=views.get(p);if(v)return v;const g=new THREE.Group(),S=canvas(PX,PX),C=canvas(PX,PX),M=canvas(PX,PX),T=canvas(PX,PX),tex=texture(T);tex.anisotropy=8;
   const crust=new THREE.Mesh(crustG,new THREE.MeshStandardMaterial({roughness:.8})),base=new THREE.Mesh(baseG,crust.material),top=new THREE.Mesh(topG,new THREE.MeshStandardMaterial({map:tex,roughness:.6}));top.position.y=.022;crust.castShadow=true;top.receiveShadow=crust.receiveShadow=true;g.add(crust,base,top);scene.add(g);
   v={p,g,S:S.getContext('2d'),C:C.getContext('2d'),M:M.getContext('2d'),T:T.getContext('2d'),tex,crust,top,pieces:[],dirty:true,done:-1,cuts:0,spots:Array.from({length:26},()=>[J(1.5),J(1.5),.03+Math.random()*.07])};views.set(p,v);return v}
@@ -263,7 +263,7 @@ function happened(e){const c=(s,x,y)=>[AT[s]+x*PR,TOP+.06,KZ-y*PR];switch(e.k){
   case'out':{const[x,y]=OVEN[e.i];for(let i=0;i<8;i++)puff(x+J(.6),y+.5,KZ-.2,'#ffffff',.4,.7,.25,.5,.45);sound('out');break}
   case'ding':sound('ding');break;case'smoke':sound('smoke');break;case'burnt':sound('burnt');say('Burnt!','');break;
   case'cut':sound('cut');for(let i=0;i<10;i++)crumb(AT.finish+J(.8),TOP+.08,KZ+J(.8),any(['#dd9a45','#ffd95c']),.6,.022);break;case'side':sound(e.on?'side':'pick');break;
-  case'served':gradeCard(e);sound(e.g.letter[0]);go('line');say(e.g.letter==='F'?'Sent back!':e.f.boss&&e.g.all>.78?'The principal loved it':e.g.letter==='A+'?'Perfect lunch':'','');if(!$('banner').firstChild.textContent)$('banner').classList.remove('on');if(e.f.glad)for(let i=0;i<14;i++)crumb(spotX(e.f.spot)+J(.7),1.7+J(.5),.7,any(PAINT),1.4,.045,.95);break;
+  case'served':gradeCard(e);sound(e.g.letter[0]);go('line');say(e.g.letter==='F'?'Sent back!':e.f.boss&&e.g.all>.78?'The principal loved it':e.g.letter==='A+'?'Perfect lunch':'',{raw:'It was still raw',burnt:'It was burnt',bare:'Too little on it'}[e.g.why]||'');if(!$('banner').firstChild.textContent)$('banner').classList.remove('on');if(e.f.glad)for(let i=0;i<14;i++)crumb(spotX(e.f.spot)+J(.7),1.7+J(.5),.7,any(PAINT),1.4,.045,.95);break;
   case'grumble':sound('grumble',400);break;case'lost':flash();shake=.35;sound('lost');if(e.why==='left')say(e.f.boss?'The principal left':'A classmate left hungry','');break;
   case'fight':say('Food fight!','Tap the flying food away');sound('fight');break;case'throw':sound('throw',80);break;case'splat':sound('splat');shake=.3;break;case'bat':{const f=fly.find(q=>q.id===e.f.id);if(f){for(let i=0;i<16;i++)crumb(f.m.position.x,f.m.position.y,f.m.position.z,FOOD[e.f.k],1.2,.05,0);}sound('bat');break}case'wipe':case'rub':sound('wipe');break;
   case'perk':sound('perk');break;case'pick':offer();break;case'over':sound('over');finish();break}}
@@ -271,7 +271,8 @@ function offer(){sound('perk');say('','');$('banner').classList.remove('on');set
 $('cards').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.k)};
 function choose(k){if(!G.choose(k))return;$('pick').hidden=true;sound('perk');if(k==='oven')ovens[G.ovens.length-1].visible=true;cannon.visible=!!G.perks.cannon;radio.visible=!!G.perks.radio;keepers.forEach((m,i)=>m.visible=!!G.perks.bell&&i<G.ovens.length);if(k==='bell'||k==='oven')keepers.forEach((m,i)=>m.visible=!!G.perks.bell&&i<G.ovens.length);if(k==='buddy'&&!buddy){buddy={loading:true};person({...somebody(),hat:null}).then(p=>{buddy=p;const l=somebody();return p.st.set({...l,top:{m:'tee',c:{main:'#2aa39c',trim:'#ffffff'}},hat:{m:'beanie',c:{main:'#ffffff',trim:'#ffffff'}}}).then(()=>chef(p))}).catch(()=>{buddy=null})}go('line');focus()}
 function finish(){const info=`Lunch ${G.period}, ${G.fed} ${G.fed===1?'tray':'trays'} served`,better=G.score>best;if(!HOST&&better)try{localStorage.lunchBest=G.score}catch(e){}
-  setTimeout(()=>{$('end').hidden=false;$('endscore').textContent=G.score+' points';$('endinfo').textContent=better&&best?'New best! '+info:best?`${info}. Your best: ${best}`:info;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},900);if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.score,info)}catch(e){}},3600)}
+  setTimeout(()=>{$('end').hidden=false;$('endscore').textContent=G.score+' points';$('endinfo').textContent=better&&best?'New best! '+info:best?`${info}. Your best: ${best}`:info;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},900);if(HOST&&HOST.end)try{HOST.end(G.score)}catch(e){}   // saved now, so leaving early loses nothing
+  if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(G.score,info)}catch(e){}},3600)}
 
 /* ---------- controls: pick something up by tapping it, then tap or drag on the pizza ---------- */
 let paused=false,G=null,title=true;
@@ -284,6 +285,8 @@ const ray=new THREE.Raycaster(),flat=new THREE.Plane(V(0,1,0),-(TOP+.05)),hit=V(
 function spotAt(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera);return ray.ray.intersectPlane(flat,hit)?{x:(hit.x-AT[station])/PR,y:-(hit.z-KZ)/PR,wx:hit.x-AT[station],wz:hit.z-KZ}:null}
 const binAt=q=>{let b=null;for(const k in bins){const o=bins[k];if(o.station!==station||!o.g.visible)continue;const d=Math.max(Math.abs(o.x-q.wx)/.19/o.size,Math.abs(o.z+.02-q.wz)/.21);if(d<1&&(!b||d<b[1]))b=[o,d]}return b&&b[0]};
 const view=$('view');view.addEventListener('contextmenu',e=>e.preventDefault());
+// a stroke or a cut belongs to the pizza it began on. If that one goes away, the next one must not get it
+const pizza=()=>(station==='build'?G.build:G.rack[0])||null,letGo=()=>{if(press&&press.p!==pizza())press=null;return!press};
 function stroke(q){if(!tool||TOPS[tool]||!G.build)return;const a=press.last||q,n=Math.max(1,Math.ceil(Math.hypot(q.x-a.x,q.y-a.y)/.12));if(tool==='cheese'&&G.perks.cannon){G.spread('cheese',0,0);return}
   for(let i=1;i<=n;i++){const x=mix(a.x,q.x,i/n),y=mix(a.y,q.y,i/n);if(Math.hypot(x,y)>1.05)continue;const r=G.brush(tool);G.spread(tool,x,y);smear(G.build,tool,x,y,r);if(tool==='cheese'&&Math.random()<.7)crumb(AT.build+x*PR+J(.1),TOP+.2,KZ-y*PR+J(.1),'#ffd95c',.25,.035)}press.last=q}
 view.addEventListener('pointerdown',e=>{e.preventDefault();focus();if(title||paused||G.phase!=='serve'||press)return;ptr={x:e.clientX,y:e.clientY,on:true};
@@ -291,10 +294,10 @@ view.addEventListener('pointerdown',e=>{e.preventDefault();focus();if(title||pau
   if(station==='line'){const f=G.folk.filter(f=>f.state!=='in'&&f.state!=='out').map(f=>[f,Math.abs(onScreen(spotX(f.spot),1.2,BACK)[0]-e.clientX)]).sort((a,b)=>a[1]-b[1])[0];if(f&&f[1]<innerWidth*.09+12)tapPerson(f[0]);return}
   if(station==='bake'){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera);const p=ray.ray.intersectPlane(new THREE.Plane(V(0,0,1),-(KZ-.42)),hit);if(p)OVEN.forEach(([x,y],i)=>{if(i<G.ovens.length&&Math.abs(p.x-x)<.5&&p.y>y&&p.y<y+.92)G.takeOut(i)});return}
   const q=spotAt(e);if(!q)return;const b=binAt(q);if(b){if(station==='build'){tool=tool===b.k&&TOPS[b.k]?tool:b.k;sound('pick');b.lift=1}else{G.side(b.k);b.lift=1}return}
-  if(station==='build'){if(!tool||!G.build)return;if(TOPS[tool])G.drop(tool,q.x,q.y);else{press={id:e.pointerId,last:null};stroke(q)}}
-  else if(G.rack[0]&&Math.hypot(q.x,q.y)<1.7)press={id:e.pointerId,from:q,to:q}});
-addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY,on:e.pointerType==='mouse'||!!press};if(!press||e.pointerId!==press.id||title)return;const l=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const m of l.length?l:[e]){const q=spotAt(m);if(!q)continue;if(station==='build')stroke(q);else press.to=q}});
-const up=e=>{if(press&&e.pointerId===press.id){if(station==='finish'&&press.from&&e.type==='pointerup'){const a=press.from,b=press.to;G.cut(a.x,a.y,b.x,b.y)}press=null}if(e.pointerType!=='mouse')ptr.on=false};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  if(station==='build'){if(!tool||!G.build)return;if(TOPS[tool])G.drop(tool,q.x,q.y);else{press={id:e.pointerId,p:pizza(),last:null};stroke(q)}}
+  else if(G.rack[0]&&Math.hypot(q.x,q.y)<1.7)press={id:e.pointerId,p:pizza(),from:q,to:q}});
+addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY,on:e.pointerType==='mouse'||!!press};if(!press||e.pointerId!==press.id||title||letGo())return;const l=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const m of l.length?l:[e]){const q=spotAt(m);if(!q)continue;if(station==='build')stroke(q);else press.to=q}});
+const up=e=>{if(press&&e.pointerId===press.id&&!letGo()){if(station==='finish'&&press.from&&e.type==='pointerup'){const a=press.from,b=press.to;G.cut(a.x,a.y,b.x,b.y)}press=null}if(e.pointerType!=='mouse')ptr.on=false};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const c=e.code;if(!$('start').hidden){if((c==='Enter'||c==='Space')&&!$('go').disabled){e.preventDefault();$('go').click()}return}
   if(c==='KeyM')return mute(!muted);if(c==='KeyP'||c==='Escape')return pause(!paused);if(paused){if(c==='Space'||c==='Enter'){e.preventDefault();pause(false)}return}if(!G)return;
   const n=+c.replace('Digit','').replace('Numpad','');if(G.phase==='pick'){if(!$('pick').hidden&&G.offer[n-1])choose(G.offer[n-1]);return}if(G.phase!=='serve')return;
@@ -352,16 +355,17 @@ function food(dt,t){const live=new Set();const put=(p,x,y,z,s=1,rx=0)=>{live.add
   for(const f of G.flying){let o=fly.find(o=>o.id===f.id);if(!o){o={id:f.id,m:mesh(foodG[f.k],solid,scene,false)};fly.push(o)}const d=mix(4.2,.75,f.t),k=ease(f.t),sx=mix(.5,f.x,k),sy=mix(.16,f.y,k)-Math.sin(f.t*Math.PI)*.12;pv.set(sx*2-1,1-sy*2,.5).unproject(camera).sub(camera.position).normalize();o.m.position.copy(camera.position).addScaledVector(pv,d);o.m.rotation.set(t*5,t*7,0);o.m.scale.setScalar(.55+.35*f.t)}}
 function draw(dt,t){shake=Math.max(0,shake-dt);slide=Math.max(0,slide-dt);aim();people(dt,t);food(dt,t);bits(dt);if(radio.visible)radio.scale.y=1+Math.abs(Math.sin(t*7))*.05;R.render(scene,camera)}
 
-/* ---------- keeping up on slow computers: sharpness and shadows step down when pictures come too slowly ---------- */
-const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.25,DPR),1024],[1,512],[.8,0],[.65,0]];let tier=0,slow=0,count=0;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier];R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize()}
+/* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
+const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),512],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);wide=camera.aspect>.8;puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(20*Math.PI/180);if(G)layBins(G.period?G.menu():{sauces:['red','green'],tops:['pep','mush','pepper'],sides:['milk','apple','cookie']})}
 addEventListener('resize',resize);
-function pace(ms){if(ms>200)return;slow+=ms;if(++count<70)return;const a=slow/count;slow=count=0;if(a>23&&tier<TIER.length-1)quality(tier+1)}
+// the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
+function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false,auto=null;
-function advance(dt){clock+=paused?0:dt;if(!title&&!paused){left=Math.min(left+dt,.2);while(left>=1/60){G.step(1/60);left-=1/60}if(auto)auto(dt);for(const e of G.events.splice(0))happened(e);music(G)}
+function advance(dt){clock+=paused?0:dt;if(!title&&!paused){left=Math.min(left+dt,.2);while(left>=1/60){G.step(1/60);left-=1/60}if(auto)auto(dt);letGo();for(const e of G.events.splice(0))happened(e);music(G)}
   draw(paused?0:dt,clock);if(!title)hud(dt)}
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!cook)return;const ms=n-was;was=n;advance(Math.min(.08,ms/1000));pace(ms)}
 // the start screen: the chef at work on a pizza that is nearly done

@@ -115,6 +115,7 @@ function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='ask'){if(rlUI().b||L||RLCO.inv||!rlCoCan()||rlPaused()||(typeof RLSC!=='undefined'&&RLSC.on))return rlLvSay({k:'co',s:'no',id:m.id});
     if(!CO_B[m.b||'g8']||!rlCoKnows(P_(),m.b||'g8'))return rlLvSay({k:'co',s:'no',id:m.id,w:1});RLCO.b=m.b||'g8';
     RLCO.inv={id:m.id,by:m.by,t:setTimeout(()=>rlCoAnswer(false),45e3)};if(typeof rlSfx==='function')rlSfx('warn');return rlCoDraw()}
+  if(m.s==='un'){if(RLCO.inv&&RLCO.inv.id===m.id){clearTimeout(RLCO.inv.t);RLCO.inv=null;rlCoDraw()}return}   // the group is gone, or has begun without them
   if(m.s==='lobby'){clearTimeout(RLCO.late);RLCO.b=m.b||'g8';RLCO.lob={...L||{no:{},min:!rlCoSpot(RLLV.me).here},wait:0,P:m.P,asked:m.asked};if(!L)rl3dPush();return rlCoDraw()}
   if(m.s==='far')return toast(`Everyone has to stand at ${rlCoPlace()} first`);
   if(m.s==='shut'||m.s==='late'){RLCO.lob=null;toast(m.s==='late'?'That fight has already started or is full':'The group waited too long and broke up');rl3dPush();return rlCoDraw()}

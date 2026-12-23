@@ -5,77 +5,68 @@
    ================================================================ */
 /* The simple skills, for when a champion's 3D figure can't play its own (realm-arenafx.js). Only champions with a 3D model.
    melee, meleeSk: he runs to the target (for these skills). slash, impact, impactSk: what his blow looks like.
-   spell: for each form its colors (vp), where the shot starts (hand) and what each skill sends (bySkill). */
+   spell: his colors (vp), where the shot starts (hand) and what each skill sends (bySkill, shapes from FX_SHAPE). */
 const RL_ART={
   fox:{melee:true,meleeSk:[true,false,false],slash:'fire',
-    spell:[{vp:['#ffffff','#fff0b8','#ffb347','#e0461c'],hand:[118,92],support:'flameward',bySkill:[null,{shot:'art/fx-fox-ball1.webp',burst:'art/fx-fox-ball1.webp'},null]},
-           {vp:['#ffffff','#fff0b8','#ffb347','#e0461c'],hand:[118,92],support:'flameward',bySkill:[null,{shot:'art/fx-fox-ball2.webp',burst:'art/fx-fox-ball2.webp'},null]},
-           {vp:['#ffffff','#fff0b8','#ffb347','#e0461c'],hand:[118,92],support:'flameward',bySkill:[null,{shot:'art/fx-fox-ball3.webp',burst:'art/fx-fox-ball3.webp'},null]}]},
+    spell:{vp:['#ffffff','#fff0b8','#ffb347','#e0461c'],hand:[118,92],support:'flameward',bySkill:[null,{shot:'flame'},null]}},
   turtle:{
-    spell:[{vp:['#ffffff','#dffaff','#6fe0f5','#1a7fa8'],hand:[160,152],support:'ring',bySkill:[{shot:'art/fx-tt-spear1.webp',burst:'art/fx-tt-wave1.webp'},{burst:'art/fx-tt-wave1.webp',aoe:'sweep'},null]},
-           {vp:['#ffffff','#dffaff','#6fe0f5','#1a7fa8'],hand:[160,152],support:'ring',bySkill:[{shot:'art/fx-tt-spear2.webp',burst:'art/fx-tt-wave2.webp'},{burst:'art/fx-tt-wave2.webp',aoe:'sweep'},null]},
-           {vp:['#ffffff','#dffaff','#6fe0f5','#1a7fa8'],hand:[160,152],support:'ring',bySkill:[{shot:'art/fx-tt-spear3.webp',burst:'art/fx-tt-wave3.webp'},{burst:'art/fx-tt-wave3.webp',aoe:'sweep'},null]}]},
-  ram:{melee:true,meleeSk:[true,false,false],impact:['art/fx-ram-rock1.webp','art/fx-ram-rock2.webp','art/fx-ram-rock3.webp'],
-    spell:[{vp:['#fff6e0','#f3d9a8','#d98a4a','#5a3a22'],hand:[150,120],support:'ring',bySkill:[null,{shot:'art/fx-ram-shard1.webp'},null]},
-           {vp:['#fff6e0','#f3d9a8','#d98a4a','#5a3a22'],hand:[150,120],support:'ring',bySkill:[null,{shot:'art/fx-ram-shard2.webp'},null]},
-           {vp:['#fff6e0','#f3d9a8','#d98a4a','#5a3a22'],hand:[150,120],support:'ring',bySkill:[null,{shot:'art/fx-ram-shard3.webp'},null]}]},
+    spell:{vp:['#ffffff','#dffaff','#6fe0f5','#1a7fa8'],hand:[160,152],support:'ring',bySkill:[{shot:'crystal',burst:'rings'},{burst:'crescent',aoe:'sweep'},null]}},
+  ram:{melee:true,meleeSk:[true,false,false],impact:'spikes',
+    spell:{vp:['#fff6e0','#f3d9a8','#d98a4a','#5a3a22'],hand:[150,120],support:'ring',bySkill:[null,{shot:'crystal'},null]}},
   moth:{melee:true,meleeSk:[true,false,false],slash:'night',
-    spell:[{vp:['#ffffff','#e6dcff','#a98bff','#3b2385'],hand:[150,125],bySkill:[null,{shot:'art/fx-moth-blade1.webp'},{burst:'art/fx-moth-moon1.webp',aoe:'sweep'}]},
-           {vp:['#ffffff','#e6dcff','#a98bff','#3b2385'],hand:[150,125],bySkill:[null,{shot:'art/fx-moth-blade2.webp'},{burst:'art/fx-moth-moon2.webp',aoe:'sweep'}]},
-           {vp:['#ffffff','#e6dcff','#a98bff','#3b2385'],hand:[150,125],bySkill:[null,{shot:'art/fx-moth-blade3.webp'},{burst:'art/fx-moth-moon3.webp',aoe:'sweep'}]}]},
+    spell:{vp:['#ffffff','#e6dcff','#a98bff','#3b2385'],hand:[150,125],bySkill:[null,{shot:'crescent',sz:.4},{burst:'crescent',aoe:'sweep'}]}},
   tree:{
-    spell:[{vp:['#ffffff','#f4ffd0','#a8dc5a','#3d6e1e'],hand:[150,140],support:'ring',bySkill:[{shot:'art/fx-tree-root1.webp'},{shot:'art/fx-tree-seed1.webp',aoe:'fan'},null]},
-           {vp:['#ffffff','#f4ffd0','#a8dc5a','#3d6e1e'],hand:[150,140],support:'ring',bySkill:[{shot:'art/fx-tree-root2.webp'},{shot:'art/fx-tree-seed2.webp',aoe:'fan'},null]},
-           {vp:['#ffffff','#f4ffd0','#a8dc5a','#3d6e1e'],hand:[150,140],support:'ring',bySkill:[{shot:'art/fx-tree-root3.webp'},{shot:'art/fx-tree-seed3.webp',aoe:'fan'},null]}]},
+    spell:{vp:['#ffffff','#f4ffd0','#a8dc5a','#3d6e1e'],hand:[150,140],support:'ring',bySkill:[{shot:'leaf'},{shot:'leaf',aoe:'fan',sz:.7},null]}},
   ice:{melee:true,meleeSk:[true,false,false],slash:'ice',
-    spell:[{vp:['#ffffff','#e2f2ff','#7cc4ff','#1f4f9a'],hand:[150,140],support:'ring',bySkill:[null,{shot:'art/fx-ice-lance1.webp'},null]},
-           {vp:['#ffffff','#e2f2ff','#7cc4ff','#1f4f9a'],hand:[150,140],support:'ring',bySkill:[null,{shot:'art/fx-ice-lance2.webp'},null]},
-           {vp:['#ffffff','#e2f2ff','#7cc4ff','#1f4f9a'],hand:[150,140],support:'ring',bySkill:[null,{shot:'art/fx-ice-lance2.webp'},null]}]},
+    spell:{vp:['#ffffff','#e2f2ff','#7cc4ff','#1f4f9a'],hand:[150,140],support:'ring',bySkill:[null,{shot:'crystal'},null]}},
   mole:{melee:true,meleeSk:[true,false,true],slash:'dirt',impactSk:[null,null,true],
-    spell:[{vp:['#fff1d6','#e0b07a','#9a6a3a','#4a2e18'],hand:[170,150],bySkill:[null,{shot:'art/fx-mole-clod1.webp',sz:.7,hand:[-60,150],arc:-110},null]},
-           {vp:['#fff1d6','#e0b07a','#9a6a3a','#4a2e18'],hand:[170,150],bySkill:[null,{shot:'art/fx-mole-clod2.webp',sz:.7,hand:[-60,150],arc:-110},null]},
-           {vp:['#fff1d6','#e0b07a','#9a6a3a','#4a2e18'],hand:[170,150],bySkill:[null,{shot:'art/fx-mole-clod3.webp',sz:.7,hand:[-60,150],arc:-110},null]}]},
+    spell:{vp:['#fff1d6','#e0b07a','#9a6a3a','#4a2e18'],hand:[170,150],bySkill:[null,{shot:'clod',sz:.35,hand:[-60,150],arc:-110},null]}},
   bell:{
-    spell:[{vp:['#ffffff','#e0fcff','#7fe3ef','#1f6f78'],hand:[150,175],support:'ring',bySkill:[{shot:'art/fx-bell-wave1.webp'},{shot:'art/fx-bell-shard1.webp'},{burst:'art/fx-bell-wave1.webp',aoe:'sweep'}]},
-           {vp:['#ffffff','#e0fcff','#7fe3ef','#1f6f78'],hand:[150,175],support:'ring',bySkill:[{shot:'art/fx-bell-wave2.webp'},{shot:'art/fx-bell-shard2.webp'},{burst:'art/fx-bell-wave2.webp',aoe:'sweep'}]},
-           {vp:['#ffffff','#e0fcff','#7fe3ef','#1f6f78'],hand:[150,175],support:'ring',bySkill:[{shot:'art/fx-bell-wave3.webp'},{shot:'art/fx-bell-shard3.webp'},{burst:'art/fx-bell-wave3.webp',aoe:'sweep'}]}]},
+    spell:{vp:['#ffffff','#e0fcff','#7fe3ef','#1f6f78'],hand:[150,175],support:'ring',bySkill:[{shot:'rings',sz:.6},{shot:'crystal',sz:.8},{burst:'rings',aoe:'sweep'}]}},
   thun:{melee:true,meleeSk:[true,false,true],
-    spell:[{vp:['#ffffff','#fff3b0','#ffd23a','#2a4fbf'],hand:[180,130],bySkill:[null,{shot:'art/fx-thun-bolt1.webp',sz:.6},null]},
-           {vp:['#ffffff','#fff3b0','#ffd23a','#2a4fbf'],hand:[180,130],bySkill:[null,{shot:'art/fx-thun-bolt2.webp',sz:.6},null]},
-           {vp:['#ffffff','#fff3b0','#ffd23a','#2a4fbf'],hand:[180,130],bySkill:[null,{shot:'art/fx-thun-bolt3.webp',sz:.6},null]}]},
+    spell:{vp:['#ffffff','#fff3b0','#ffd23a','#2a4fbf'],hand:[180,130],bySkill:[null,{shot:'bolt'},null]}},
   wick:{
-    spell:[{vp:['#ffffff','#fff0c8','#ffa040','#c84a18'],hand:[115,153],bySkill:[{shot:'art/fx-wick-wax1.webp',sz:.55},{shot:'art/fx-wick-ember1.webp',sz:.45,hand:[100,125]},{shot:'art/fx-wick-flick1.webp',aoe:'fan',sz:.8}]},
-           {vp:['#ffffff','#fff0c8','#ffa040','#c84a18'],hand:[115,153],bySkill:[{shot:'art/fx-wick-wax2.webp',sz:.55},{shot:'art/fx-wick-ember2.webp',sz:.45,hand:[100,125]},{shot:'art/fx-wick-flick2.webp',aoe:'fan',sz:.8}]},
-           {vp:['#ffffff','#fff0c8','#ffa040','#c84a18'],hand:[115,153],bySkill:[{shot:'art/fx-wick-wax3.webp',sz:.55},{shot:'art/fx-wick-ember3.webp',sz:.45,hand:[100,125]},{shot:'art/fx-wick-flick3.webp',aoe:'fan',sz:.8}]}]},
+    spell:{vp:['#ffffff','#fff0c8','#ffa040','#c84a18'],hand:[115,153],bySkill:[{shot:'clod',sz:.3},{shot:'flame',sz:.55,hand:[100,125]},{shot:'flame',aoe:'fan',sz:.8}]}},
   beav:{melee:true,meleeSk:[true,false,false],
-    spell:[{vp:['#ffffff','#f3e2c4','#c08a52','#4a2e18'],hand:[120,150],bySkill:[null,{shot:'art/fx-beav-log1.webp',sz:.5},null]},
-           {vp:['#ffffff','#f3e2c4','#c08a52','#4a2e18'],hand:[120,150],bySkill:[null,{shot:'art/fx-beav-log2.webp',sz:.5},null]},
-           {vp:['#ffffff','#f3e2c4','#c08a52','#4a2e18'],hand:[120,150],bySkill:[null,{shot:'art/fx-beav-log3.webp',sz:.5},null]}]},
-  crab:{melee:true,meleeSk:[true,true,true],slash:'ice',
-    spell:[{vp:['#ffffff','#d6fbff','#5fd0d8','#1e5a5a']},
-           {vp:['#ffffff','#d6fbff','#5fd0d8','#1e5a5a']},
-           {vp:['#ffffff','#d6fbff','#5fd0d8','#1e5a5a']}]},
+    spell:{vp:['#ffffff','#f3e2c4','#c08a52','#4a2e18'],hand:[120,150],bySkill:[null,{shot:'log',sz:.7},null]}},
+  crab:{melee:true,meleeSk:[true,true,true],slash:'ice',spell:{vp:['#ffffff','#d6fbff','#5fd0d8','#1e5a5a']}},
   lynx:{melee:true,meleeSk:[true,false,true],
-    spell:[{vp:['#ffffff','#d6f6ff','#4fd0ff','#1a4a8a'],hand:[120,150],bySkill:[null,{shot:'art/fx-lynx-arc1.webp',sz:.6},null]},
-           {vp:['#ffffff','#d6f6ff','#4fd0ff','#1a4a8a'],hand:[120,150],bySkill:[null,{shot:'art/fx-lynx-arc2.webp',sz:.6},null]},
-           {vp:['#ffffff','#d6f6ff','#4fd0ff','#1a4a8a'],hand:[120,150],bySkill:[null,{shot:'art/fx-lynx-arc3.webp',sz:.6},null]}]},
+    spell:{vp:['#ffffff','#d6f6ff','#4fd0ff','#1a4a8a'],hand:[120,150],bySkill:[null,{shot:'bolt'},null]}},
   glass:{
-    spell:[{vp:['#fff6dc','#ffd98a','#f0a830','#5a2a3a'],hand:[130,150],bySkill:[{shot:'art/fx-glass-shard1.webp',sz:.6},{burst:'art/fx-glass-prism1.webp',aoe:'erupt',sz:.5},{aoe:'meteor',img:'art/fx-glass-cry1.webp'}]},
-           {vp:['#fff6dc','#ffd98a','#f0a830','#5a2a3a'],hand:[130,150],bySkill:[{shot:'art/fx-glass-shard2.webp',sz:.6},{burst:'art/fx-glass-prism2.webp',aoe:'erupt',sz:.5},{aoe:'meteor',img:'art/fx-glass-cry2.webp'}]},
-           {vp:['#fff6dc','#ffd98a','#f0a830','#5a2a3a'],hand:[130,150],bySkill:[{shot:'art/fx-glass-shard3.webp',sz:.6},{burst:'art/fx-glass-prism3.webp',aoe:'erupt',sz:.5},{aoe:'meteor',img:'art/fx-glass-cry3.webp'}]}]},
+    spell:{vp:['#fff6dc','#ffd98a','#f0a830','#5a2a3a'],hand:[130,150],bySkill:[{shot:'crystal',sz:.8},{burst:'spikes',aoe:'erupt',sz:.8},{aoe:'meteor',img:'crystal'}]}},
   phx:{
-    spell:[{vp:['#ffffff','#fff1c0','#ff9a2a','#c42a10'],hand:[185,150],bySkill:[{shot:'art/fx-phx-arrow1.webp'},{shot:'art/fx-phx-feather1.webp',aoe:'fan'},{burst:'art/fx-phx-rain1.webp',aoe:'erupt',sz:.62,up:'art/fx-phx-feather1.webp',hand:[60,215]}]},
-           {vp:['#ffffff','#fff1c0','#ff9a2a','#c42a10'],hand:[185,150],bySkill:[{shot:'art/fx-phx-arrow2.webp'},{shot:'art/fx-phx-feather2.webp',aoe:'fan'},{burst:'art/fx-phx-rain2.webp',aoe:'erupt',sz:.62,up:'art/fx-phx-feather2.webp',hand:[60,215]}]},
-           {vp:['#ffffff','#fff1c0','#ff9a2a','#c42a10'],hand:[185,150],bySkill:[{shot:'art/fx-phx-arrow3.webp'},{shot:'art/fx-phx-feather3.webp',aoe:'fan'},{burst:'art/fx-phx-rain3.webp',aoe:'erupt',sz:.62,up:'art/fx-phx-feather3.webp',hand:[60,215]}]}]},
+    spell:{vp:['#ffffff','#fff1c0','#ff9a2a','#c42a10'],hand:[185,150],bySkill:[{shot:'flame'},{shot:'leaf',aoe:'fan',sz:.8},{burst:'blaze',aoe:'erupt',sz:.8,up:'leaf',hand:[60,215]}]}},
 };
+/* The shapes those skills send, drawn once in the champion's own colors (vp, light to dark). Whatever flies points right.
+   Each: [width, height, draw]. */
+const fxPoly=(c,col,...p)=>{c.fillStyle=col;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+const fxTongue=(c,col,x,y,l,w)=>{c.fillStyle=col;c.beginPath();c.moveTo(x-l,y);c.bezierCurveTo(x-l*.6,y-w*.3,x-l*.45,y-w,x-w,y-w);c.arc(x-w,y,w,-Math.PI/2,Math.PI/2);c.bezierCurveTo(x-l*.45,y+w,x-l*.7,y+w*.5,x-l,y);c.fill()};
+// a crescent r high to each side and up to w thick: each lighter color is a thinner one along its middle
+const fxMoon=(c,P,x,y,r,w)=>{const C=r*1.1-w;[[0,1],[.07,.68],[.16,.4],[.28,.18]].forEach(([k,s],i)=>{const t=k/2,tip=x+2*t*(1-t)*C,h=r*(1-k),m=2*x+C-tip,d=w*s;
+  c.fillStyle=P[3-i];c.beginPath();c.moveTo(tip,y-h);c.quadraticCurveTo(m+d,y,tip,y+h);c.quadraticCurveTo(m-d,y,tip,y-h);c.fill()})};
+const FX_SHAPE={
+  flame:[200,90,(c,P)=>{fxTongue(c,P[3],150,22,105,13);fxTongue(c,P[3],150,68,120,13);fxTongue(c,P[3],196,45,190,40);fxTongue(c,P[2],192,45,150,31);fxTongue(c,P[1],186,45,105,21);fxTongue(c,P[0],178,45,62,11)}],
+  crystal:[200,70,(c,P)=>{fxPoly(c,P[2],[196,35],[128,6],[4,35]);fxPoly(c,P[3],[196,35],[128,64],[4,35]);fxPoly(c,P[1],[196,35],[128,6],[112,30]);fxPoly(c,P[2],[196,35],[128,64],[112,30]);fxPoly(c,P[0],[128,6],[112,30],[60,24])}],
+  crescent:[110,260,(c,P)=>fxMoon(c,P,6,130,126,28)],
+  rings:[130,260,(c,P)=>[[4,60,9],[26,92,11],[48,124,14]].forEach(([x,r,w])=>fxMoon(c,P,x,130,r,w))],
+  spikes:[220,190,(c,P)=>{for(const[x,w,h,l]of[[40,24,84,-22],[180,24,92,22],[76,28,132,-14],[146,28,124,14],[111,34,182,0]]){const t=[x+l,190-h];fxPoly(c,P[2],[x-w,190],t,[x+w*.2,190]);fxPoly(c,P[3],[x+w*.2,190],t,[x+w,190]);fxPoly(c,P[1],[x-w,190],t,[x-w*.55,190])}}],
+  blaze:[220,200,(c,P)=>{for(const[k,col]of[[1,P[3]],[.8,P[2]],[.55,P[1]]])for(const[x,h]of[[45,110],[175,120],[80,165],[142,155],[111,198]]){const w=30*k,t=200-h*k,b=200;c.fillStyle=col;c.beginPath();c.moveTo(x-w,b);c.bezierCurveTo(x-w*1.2,b-h*k*.5,x+w*.3,b-h*k*.55,x,t);c.bezierCurveTo(x+w*1.3,b-h*k*.6,x+w*1.3,b-h*k*.3,x+w,b);c.fill()}}],
+  bolt:[200,80,(c,P)=>{const Z=[[4,44],[52,20],[70,46],[116,16],[134,48],[196,34]];c.lineJoin='miter';for(const[w,col]of[[15,P[3]],[9,P[2]],[4,P[0]]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();Z.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.moveTo(70,46);c.lineTo(100,66);c.moveTo(134,48);c.lineTo(158,64);c.stroke()}}],
+  clod:[100,90,(c,P)=>{const O=[[8,50],[22,16],[56,6],[88,24],[94,58],[68,84],[28,80]];fxPoly(c,P[3],...O);fxPoly(c,P[2],[8,50],[22,16],[56,6],[88,24],[66,48],[32,56]);fxPoly(c,P[1],[22,16],[56,6],[50,28],[28,36])}],
+  log:[200,80,(c,P)=>{c.fillStyle=P[3];c.beginPath();c.roundRect(4,12,172,56,10);c.fill();c.strokeStyle=P[2];c.lineWidth=3;for(const[y,a,b]of[[24,20,120],[36,44,150],[48,14,100],[58,60,146]]){c.beginPath();c.moveTo(a,y);c.lineTo(b,y);c.stroke()}
+    for(const[r,col]of[[1,P[2]],[.84,P[1]],[.55,P[2]],[.42,P[1]],[.16,P[2]]]){c.fillStyle=col;c.beginPath();c.ellipse(176,40,18*r,28*r,0,0,6.283);c.fill()}}],
+  leaf:[200,70,(c,P)=>{const L=(col,k)=>{c.fillStyle=col;c.beginPath();c.moveTo(196,35);c.quadraticCurveTo(110,35-62*k,30,35);c.quadraticCurveTo(110,35+62*k,196,35);c.fill()};L(P[3],1);L(P[2],.78);c.strokeStyle=P[1];c.lineCap='round';c.lineWidth=4;c.beginPath();c.moveTo(4,35);c.lineTo(178,35);for(const x of[70,102,134]){c.moveTo(x-14,35);c.lineTo(x+10,20);c.moveTo(x-14,35);c.lineTo(x+10,50)}c.stroke()}],
+};
+const FX_DRAWN={};
+function fxShape(n,P){const D=FX_SHAPE[n];if(!D)return null;const k=n+P;if(!FX_DRAWN[k]){const c=FX_DRAWN[k]=document.createElement('canvas');c.width=D[0];c.height=D[1];D[2](c.getContext('2d'),P)}return FX_DRAWN[k]}
 // the picture of a champion's 3D model, standing (art/3d); stage counts from 0
-const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?4`;
+const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?5`;
 // a champion's card: a picture of his 3D model before the colors of his rarity. His face on small cards (straight on, eyes on one
 // line, heads one size) and the whole figure with full:true
 function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';
   const o=opt||{},E=rlBackdrop(h),st=o.st||crSt(id),s=crStage(st),u='ra'+id+s,
     // a champion who isn't in the game has no picture: his card stays empty
-    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?4" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
+    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?5" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
   const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${m[0]*200}" cy="${m[1]*220}" r="${m[2]*1.3}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
   return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,st))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`}
 // his battle body: a canvas the motion loop below draws into
@@ -123,12 +114,12 @@ function rlArtLead(id){return art3d(id)?460:260}
 /* 3D champions (realm-fig3d.js): loaded when a battle starts. Until a model is ready, or if 3D isn't available, a
    picture of the model is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
 const FIG_WIND=250;let fig3dAsked=false;
-function fig3dLoad(){artNow();if(fig3dAsked)return;fig3dAsked=true;if(STILL)paintAhead();const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
-  import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;paintAhead();console.warn('3D champions unavailable',e)})}
+function fig3dLoad(){artNow();if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
+  import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
 // true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees a flat
 // picture turn into the 3D one. After FIG_WAIT the picture of his model is shown anyway, so a bad connection can't stop a battle.
 const FIG_WAIT=10000;let fig3dOff=false;
-function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(now-cv.__t0>FIG_WAIT){paintAhead();return false}
+function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(now-cv.__t0>FIG_WAIT)return false
   const box=cv.parentNode,id=box.dataset.id,F=window.RlFig3d;if((RL_CARD3D.has(id)||isFoe(id))&&!fig3dOff&&!(F&&F.none(cv)))return !(F&&F.pic(cv));if(isFoe(id))return false;
   return !artImg(rlPic3d(id,+box.dataset.s))}
 // get the team's 3D models on their way as soon as the Realm is open
@@ -208,20 +199,17 @@ function artLoop(){if(artRaf)return;const step=now=>{const cvs=document.querySel
 .rlb-u.dead.targetable .rlb-spr.fig3d{filter:grayscale(.8) brightness(.8)}`;document.head.appendChild(st)})();
 
 /* ---------- spells that match the art ---------- */
-function rlArtSpell(u){const A=RL_ART[u.id];if(!A||!A.spell)return null;const st=crStage(u.st||crSt(u.id)),S=A.spell[st];if(!S)return null;
+function rlArtSpell(u){const A=RL_ART[u.id];if(!A||!A.spell)return null;const st=crStage(u.st||crSt(u.id)),S=A.spell;
   const key='art_'+u.id+st;if(!RL_VP[key])RL_VP[key]=S.vp;return Object.assign({key,uid:u.uid,side:u.side,big:st===2},S)}
 function rlArtHand(S){const f=rlbPt(S.uid,'foot');if(!f)return null;const d=S.side?-1:1,k=f.w/240,H=window.RlFig3d&&RlFig3d.hand(S.uid)||S.hand;return{x:f.x+d*H[0]*k,y:f.y-(12+H[1])*k,d,k}}
-// the pictures these skills are painted with (1 MB). Hardly anyone needs them, so they are only loaded where the 3D skills can't be shown
-const artPics=p=>['shot','burst','img','up'].map(k=>p&&p[k]).filter(Boolean);let paintAsked=false;
-function paintAhead(){if(paintAsked)return;paintAsked=true;Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>(S.bySkill||[]).forEach(p=>artPics(p).forEach(artImg))))}
-async function rlArtFire(S,e,sk,ult){paintAhead();const all=sk.tg==='eA',p=S.bySkill&&(S.bySkill[e.s]||S.bySkill[0]||{}),sp=vSp();
-  if(p){S=Object.assign({},S,{paint:p},p.hand?{hand:p.hand}:{});for(let i=0;i<20&&!artPics(p).every(artImg);i++)await new Promise(r=>setTimeout(r,50))}
+async function rlArtFire(S,e,sk,ult){const all=sk.tg==='eA',p=S.bySkill&&(S.bySkill[e.s]||S.bySkill[0]||{}),sp=vSp();
+  if(p)S=Object.assign({},S,{paint:p},p.hand?{hand:p.hand}:{});
   const h=rlArtHand(S),pts=e.t.map(t=>rlbPt(t)).filter(Boolean);if(!pts.length)return;
   if(p&&p.aoe==='meteor'){if(h)await vfxShootUp(h,S,p.img);return vfxMeteor(pts,S,p.img)}
   if(p&&all&&(p.aoe==='erupt'||p.aoe==='sweep')){if(p.up&&h)await vfxShootUp(h,S,p.up);return p.aoe==='erupt'?paintErupt(pts,S):paintSweep(h,pts,S)}
   if(!h)return;const n=all?1:Math.min(3,sk.h||1),arc=p&&p.arc!=null?p.arc:-18;
   await Promise.all(pts.flatMap((q,j)=>Array.from({length:n},(_,i)=>new Promise(r=>setTimeout(()=>(p?paintShot(h.x,h.y,q.x,q.y,S,paintScale(h),all||ult,arc*(j%2?-1:1)):vfxArtShot(h,q,S,ult)).then(r),(p?i*120+j*70:i*110+j*60)/sp)))))}
-// a crystal shard, for a champion without painted skills
+// a crystal shard, for a champion without drawn skills
 function vfxArtShot(h,tp,S,big){const P=S.vp,sp=vSp(),x0=h.x,y0=h.y,x1=tp.x,y1=tp.y,ang=Math.atan2(y1-y0,x1-x0),ca=Math.cos(ang),sa=Math.sin(ang),dist=Math.hypot(x1-x0,y1-y0),K=h.k*(big?1.25:1),L=96*K,dur=.34/sp;let t=0;
   // a short muzzle flash at the hand
   vfxP({x:x0,y:y0,life:.25,s:6*K,grow:160*K,c:P[2],shape:'shock'});for(let i=0;i<10;i++){const a=ang+vR(-.6,.6),v=vR(80,240)*K;vfxP({x:x0,y:y0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:.88,life:vR(.15,.35),s:vR(2,4)*K,c:rlRand(P)})}
@@ -241,42 +229,42 @@ function artImpact(x,y,S,K){const P=S.vp;vfxP({x,y,life:.35,s:6*K,grow:170*K,c:P
 // each: [sky, far ground, floor], the colors shown until then
 const RL_BGART={wind:['#9fcbe2','#86ab6a','#a8925f'],fire:['#5a2028','#8a3f28','#4a4038'],water:['#8fd0f0','#e0c88e','#a9bcbc'],light:['#d4e4f4','#cdc98c','#d8cfb8'],dark:['#33245a','#33364a','#4a3f74'],
   snow:['#b4d0e8','#e6eef6','#56677c'],arena:['#a8d2ea','#c0a672','#b8955c'],archive:['#4a2a1c','#6a3f26','#24365f']};
-(function(){const old=rlStageBG;rlStageBG=function(kind){const f=RL_BGART[kind];if(!f)return old(kind);
-  return`<div class="rl-bgart" style="--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`};
-  const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background:var(--g)}
+function rlStageBG(kind){const f=RL_BGART[kind];
+  return`<div class="rl-bgart" style="--g:linear-gradient(${f[0]} 12%,${f[1]} 24%,${f[2]} 34%)" data-kind="${kind}" aria-hidden="true"></div>`}
+(function(){const st=document.createElement('style');st.textContent=`.rl-bgart{position:absolute;inset:0;background:var(--g)}
 .rlb-bg:has(.rl-bgart){inset:-2%;height:auto}
 .rlb-stage:has(.rl-bgart) .rlb-shadow{opacity:.95;left:14%;right:14%;bottom:-4%;height:12%;background:radial-gradient(closest-side,rgba(24,16,4,.9),rgba(24,16,4,.55) 55%,transparent)}
 .rlb-stage:has(.rl-bgart) .sunlit .rlb-shadow{opacity:.6;left:24%;right:24%;bottom:-3%;height:9%}`;document.head.appendChild(st)})();
 
-/* ---------- painted skills ----------
-   What a form's bySkill lists for each skill:
-     shot:'art/..'   a projectile pointing right; flies from the hand to the target
-     burst:'art/..'  (optional) impact picture; otherwise the shot flares into a star
+/* ---------- drawn skills ----------
+   What bySkill lists for each skill (names from FX_SHAPE):
+     shot   a projectile pointing right; flies from the hand to the target
+     burst  (optional) impact shape; otherwise the shot flares into a star
      aoe             'fan': a shot to every enemy. 'erupt': bursts up under each enemy. 'sweep': one wave rolls across the whole enemy line.
                      'meteor': img falls onto each enemy
-     up:'art/..'     (optional) flies up off the stage first */
+     up     (optional) flies up off the stage first */
 function paintScale(h){return Math.max(1,h.k*1.7)}
-function paintBurst(x,y,S,K,big){const P=S.vp,p=S.paint,img=p.burst&&artImg(p.burst),shot=artImg(p.shot);let t=0;const life=.42/vSp();
+function paintBurst(x,y,S,K,big){const P=S.vp,p=S.paint,img=fxShape(p.burst,P),shot=fxShape(p.shot,P);let t=0;const life=.42/vSp();
   VFX.items.push({step(dt,c){t+=dt;const k=Math.min(1,t/life),a=k<.25?k/.25:1-(k-.25)/.75,s=.55+.65*(1-Math.pow(1-k,3));c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.max(0,a);c.translate(x,y);
-    if(img){const w=110*K*s*(big?1.2:1),h=w*img.naturalHeight/img.naturalWidth;c.drawImage(img,-w/2,-h/2,w,h)}
-    else if(shot){c.rotate(t*.8);const L=70*K*s*(p.sz||1),H=L*shot.naturalHeight/shot.naturalWidth;for(let i=0;i<3;i++){c.rotate(2.094);c.drawImage(shot,0,-H/2,L,H)}}
+    if(img){const w=110*K*s*(big?1.2:1),h=w*img.height/img.width;c.drawImage(img,-w/2,-h/2,w,h)}
+    else if(shot){c.rotate(t*.8);const L=70*K*s*(p.sz||1)*Math.min(1,shot.width/shot.height),H=L*shot.height/shot.width;for(let i=0;i<3;i++){c.rotate(2.094);c.drawImage(shot,0,-H/2,L,H)}}
     c.restore();if(k>=1)this.done=true}});
   for(let i=0;i<14;i++){const a=Math.random()*6.283,v=vR(90,260)*K;vfxP({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:.88,life:vR(.25,.5),s:vR(2,4)*K,c:rlRand(P)})}}
-function paintShot(x0,y0,x1,y1,S,K,big,arc){const p=S.paint,img=artImg(p.shot),P=S.vp,sp=vSp(),dur=(big?.34:.28)/sp;let t=0;
+function paintShot(x0,y0,x1,y1,S,K,big,arc){const p=S.paint,P=S.vp,img=fxShape(p.shot,P),sp=vSp(),dur=(big?.34:.28)/sp;let t=0;
   return new Promise(res=>{VFX.items.push({step(dt,c){t+=dt;const k=Math.min(1,t/dur),e=k*k*(3-2*k),bend=arc||0,x=x0+(x1-x0)*e,y=y0+(y1-y0)*e+bend*Math.sin(Math.PI*e),
       ang=Math.atan2((y1-y0)+bend*Math.PI*Math.cos(Math.PI*e),x1-x0);
     c.save();c.globalCompositeOperation='lighter';c.globalAlpha=1;
-    if(img){const L=(big?130:105)*K*(p.sz||1),H=L*img.naturalHeight/img.naturalWidth;c.translate(x,y);c.rotate(ang);c.drawImage(img,-L*.85,-H/2,L,H)}
+    if(img){const L=(big?130:105)*K*(p.sz||1),H=L*img.height/img.width;c.translate(x,y);c.rotate(ang);c.drawImage(img,-L*.85,-H/2,L,H)}
     c.restore();if(Math.random()<.8)vfxP({x,y,vx:-Math.cos(ang)*80+vR(-30,30),vy:-Math.sin(ang)*80+vR(-30,30),life:vR(.2,.4),s:vR(2,4)*K,c:rlRand(P)});
     if(k>=1){this.done=true;paintBurst(x1,y1,S,K,big);res()}}})})}
-function paintErupt(pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=artImg(p.burst||p.shot);
+function paintErupt(pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=fxShape(p.burst||p.shot,P);
   return Promise.all(pts.map((q,i)=>new Promise(res=>{let t=-i*.08/sp,hit=false;const life=.7/sp,foot=q.y+q.h*.45;
     VFX.items.push({step(dt,c){t+=dt;if(t<0)return;const k=t/life;if(k>=1){this.done=true;return}const g=Math.min(1,k/.25),a=k<.6?1:1-(k-.6)/.4;
       if(!hit&&k>.15){hit=true;for(let j=0;j<16;j++)vfxP({x:q.x+vR(-q.w/3,q.w/3),y:foot,vx:vR(-120,120),vy:vR(-320,-120),ay:700,life:vR(.4,.7),s:vR(2,5),c:rlRand(P),shape:'sq',vr:8,glow:false});res()}
-      if(img){const w=q.w*1.3*(p.sz||1),H=w*img.naturalHeight/img.naturalWidth*(1-Math.pow(1-g,3));c.save();c.globalAlpha=a;c.drawImage(img,q.x-w/2,foot-H,w,H);c.restore()}}})})))}
-function paintSweep(h,pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=artImg(p.burst||p.shot),x0=Math.min(...pts.map(q=>q.x-q.w)),x1=Math.max(...pts.map(q=>q.x+q.w)),yb=Math.max(...pts.map(q=>q.y+q.h*.45)),Hh=Math.max(...pts.map(q=>q.h))*1.25,dur=.6/sp;
+      if(img){const w=q.w*1.3*(p.sz||1),H=w*img.height/img.width*(1-Math.pow(1-g,3));c.save();c.globalAlpha=a;c.drawImage(img,q.x-w/2,foot-H,w,H);c.restore()}}})})))}
+function paintSweep(h,pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=fxShape(p.burst||p.shot,P),x0=Math.min(...pts.map(q=>q.x-q.w)),x1=Math.max(...pts.map(q=>q.x+q.w)),yb=Math.max(...pts.map(q=>q.y+q.h*.45)),Hh=Math.max(...pts.map(q=>q.h))*1.25,dur=.6/sp;
   return new Promise(res=>{let t=0;const hit=new Set();VFX.items.push({step(dt,c){t+=dt;const k=Math.min(1,t/dur),x=x0+(x1-x0)*k,a=k<.8?1:1-(k-.8)/.2;
-    if(img){const w=Hh*img.naturalWidth/img.naturalHeight;c.save();c.globalAlpha=a;c.drawImage(img,x-w/2,yb-Hh,w,Hh);c.restore()}
+    if(img){const w=Hh*img.width/img.height;c.save();c.globalAlpha=a;c.drawImage(img,x-w/2,yb-Hh,w,Hh);c.restore()}
     if(Math.random()<.9)vfxP({x:x+vR(-20,20),y:yb-vR(0,Hh*.6),vx:vR(40,160),vy:vR(-120,20),ay:300,life:vR(.3,.6),s:vR(2,5),c:rlRand(P),shape:'sq',vr:6,glow:false});
     pts.forEach((q,i)=>{if(!hit.has(i)&&x>=q.x){hit.add(i);paintBurst(q.x,q.y,Object.assign({},S,{paint:{shot:p.burst||p.shot}}),1.2,false)}});
     if(hit.size>=pts.length&&!this.r){this.r=1;res()}if(k>=1){this.done=true;if(!this.r)res()}}})})}
@@ -285,7 +273,7 @@ function rlArtMelee(u,tp,big,si){const A=RL_ART[u.id];
   if(A&&A.impactSk&&A.impactSk[si]){const P=RL_VP[u.id],foot=tp.y+tp.h*.42;let t=0;const life=.7/vSp();
     VFX.items.push({step(dt,c){t+=dt;const k=t/life;if(k>=1){this.done=true;return}const g=Math.min(1,k/.2),a=k<.6?1:1-(k-.6)/.4;c.save();c.globalAlpha=a;
       for(let i=0;i<7;i++){const ox=(i-3)*tp.w*.13,r=tp.w*(.12+.05*Math.sin(i*1.7))*g;c.fillStyle=i%2?P[2]:P[3];c.beginPath();c.ellipse(tp.x+ox,foot-r*.35,r,r*.7,0,Math.PI,0);c.fill()}
-      c.restore()}});for(let i=0;i<26;i++)vfxP({x:tp.x+vR(-tp.w/3,tp.w/3),y:tp.y+tp.h*.4,vx:vR(-160,160),vy:vR(-380,-140),ay:800,life:vR(.4,.8),s:vR(3,7),c:rlRand(P),shape:'sq',vr:8,glow:false});rlbShake(true);return true}if(A&&A.impact){const st=crStage(u.st||crSt(u.id));paintErupt([tp],{vp:RL_VP[u.id],paint:{burst:A.impact[st]}});rlbShake(true);return true}
+      c.restore()}});for(let i=0;i<26;i++)vfxP({x:tp.x+vR(-tp.w/3,tp.w/3),y:tp.y+tp.h*.4,vx:vR(-160,160),vy:vR(-380,-140),ay:800,life:vR(.4,.8),s:vR(3,7),c:rlRand(P),shape:'sq',vr:8,glow:false});rlbShake(true);return true}if(A&&A.impact){paintErupt([tp],{vp:A.spell.vp,paint:{burst:A.impact}});rlbShake(true);return true}
   if(!A||!A.slash)return false;const st=crStage(u.st||crSt(u.id)),sp=vSp(),d=u.side?-1:1,R=tp.h*.55*(1+.12*st),P=RL_VP[u.id]||RL_VP.fox;let t=0;const life=.42/sp;
   VFX.items.push({step(dt,c){t+=dt;const k=Math.min(1,t/life),sw=-1.9+3.2*Math.min(1,k/.45),a=k<.45?1:1-(k-.45)/.55;c.save();c.translate(tp.x,tp.y);c.scale(d,1);c.globalCompositeOperation='lighter';
     for(let i=0;i<3;i++){const w=[26,15,6][i]*(1+.3*st),col=[P[3],P[2],P[0]][i];c.globalAlpha=a*[.55,.8,1][i];c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.arc(-R*.25,0,R,-1.9,Math.max(-1.89,sw));c.stroke()}
@@ -302,21 +290,21 @@ function vfxFlameWard(S,e){const P=S.vp,sp=vSp(),big=S.big;e.t.forEach((uid,n)=>
 function rlArtSupport(S,e){return vfxFlameWard(S,e)}
 
 /* A volley of crystals flies up off the staff, then drops straight onto each enemy and shatters */
-function vfxMeteor(pts,S,src){const img=artImg(src),P=S.vp,sp=vSp();
+function vfxMeteor(pts,S,src){const P=S.vp,img=fxShape(src,P),sp=vSp();
   return Promise.all(pts.map((q,j)=>new Promise(res=>{let t=-j*.08/sp,hit=false;const life=.36/sp,x1=q.x,y1=q.y+q.h*.18,x0=x1-q.h*.35,y0=y1-q.h*2.2,ang=Math.atan2(y1-y0,x1-x0),L=q.h*1.05;
     VFX.items.push({step(dt,c){t+=dt;if(t<0)return;const k=Math.min(1,t/life),e=k*k,x=x0+(x1-x0)*e,y=y0+(y1-y0)*e;
-      if(img){const H=L*img.naturalHeight/img.naturalWidth;c.save();c.globalCompositeOperation='lighter';c.translate(x,y);c.rotate(ang);c.drawImage(img,-L*.88,-H/2,L,H);c.restore()}
+      if(img){const H=L*img.height/img.width;c.save();c.globalCompositeOperation='lighter';c.translate(x,y);c.rotate(ang);c.drawImage(img,-L*.88,-H/2,L,H);c.restore()}
       if(Math.random()<.9)vfxP({x:x+vR(-6,6),y:y-vR(0,20),vx:vR(-30,30),vy:vR(-90,-30),life:vR(.2,.45),s:vR(2,5),c:rlRand(P)});
       if(k>=1&&!hit){hit=true;this.done=true;vfxShatter(q,P);res()}}})})))}
 // glass hitting home: a bright flash and a spray of glittering shards, no flame
 function vfxShatter(q,P){const sp=vSp(),cy=q.y+q.h*.15;rlbShake(false);vfxP({x:q.x,y:cy,life:.3,s:8,grow:160,c:P[1],shape:'shock'});
   for(let i=0;i<26;i++){const an=Math.random()*6.283,v=vR(140,360);vfxP({x:q.x,y:cy,vx:Math.cos(an)*v,vy:Math.sin(an)*v-90,ay:520,life:vR(.35,.7)/sp,s:vR(3,7),c:rlRand(P),shape:'dia',vr:vR(-8,8)})}}
 
-function vfxShootUp(h,S,src){const img=artImg(src),P=S.vp,sp=vSp(),n=5;
+function vfxShootUp(h,S,src){const P=S.vp,img=fxShape(src,P),sp=vSp(),n=5;
   return new Promise(res=>{let done=0;for(let i=0;i<n;i++){let t=-i*.06/sp;const life=.42/sp,ang=-Math.PI/2+h.d*(.22+i*.06),L=60*Math.max(1,h.k*1.7);
     VFX.items.push({step(dt,c){t+=dt;if(t<0)return;const k=Math.min(1,t/life),e=k*k,x=h.x+Math.cos(ang)*900*e,y=h.y+Math.sin(ang)*900*e;
       c.save();c.globalCompositeOperation='lighter';c.globalAlpha=k<.8?1:1-(k-.8)/.2;c.translate(x,y);c.rotate(ang);
-      if(img){const H=L*img.naturalHeight/img.naturalWidth;c.drawImage(img,-L/2,-H/2,L,H)}c.restore();
+      if(img){const H=L*img.height/img.width;c.drawImage(img,-L/2,-H/2,L,H)}c.restore();
       if(Math.random()<.8)vfxP({x,y,vx:vR(-30,30),vy:vR(40,120),life:vR(.2,.45),s:vR(2,5),c:rlRand(P)});
       if(k>=1){this.done=true;if(++done===n)res()}}})}
     vfxP({x:h.x,y:h.y,life:.3,s:8,grow:180,c:P[2],shape:'shock'})}).then(()=>new Promise(r=>setTimeout(r,60/sp)))}

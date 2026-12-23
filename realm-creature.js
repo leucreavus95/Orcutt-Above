@@ -11,6 +11,8 @@ const crStage=st=>Math.max(0,Math.min(2,(st||1)-1));
 const cf=v=>Math.round(v*10)/10;
 // what stands on the field without being a fighter (Thornback's roots, realm-story.js): its space in the 240-wide box and its picture
 const CR_CACHE={};
+// cards already made (rlPort)
+const RL_PC={};
 function crMonGet(type){return CR_CACHE[type]}
 
 /* ---------- names and stages ---------- */
@@ -31,9 +33,10 @@ function rlbUnitEl(B,u,enter){const hero=u.kind==='hero';
   const spr=hero?rlHeroBody(u.id,u.st):RL_MON3D[u.id]?rlMonBody(u):`<svg class="rl-body" viewBox="0 0 240 240" role="img" aria-label="${esc(u.name)}">${crMonGet(u.id).art}</svg>`;
   const c=crBoxOf(u),top=c?Math.max(0,c.box[1])/240:.2;
   return`<div class="rlb-u ${u.side?'e':'a'}${hero?' hero':' mon'}${u.boss?' rlboss':''}${enter?' enter':''}" id="rlu-${u.uid}" data-a="rlbTarget" data-v="${u.uid}" data-top="${cf(top)}" data-fx="${typeof fxKind==='function'?fxKind(u):''}" style="${rlUnitStyle(B,u)};--tt:${cf((1-top)*100)}%"><div class="rlb-ring"></div><div class="rlb-shadow"></div><div class="rlb-spr live">${spr}</div><div class="rlb-tag"><div class="rlb-nm">${rlElChip(u.el)}<b>${esc(u.name)}</b><span class="num">${u.lv}</span></div><div class="rlb-chips"></div><div class="rlb-hp"><i class="hp"></i><i class="sh"></i><span class="num"></span></div></div></div>`}
+// where a fighter is on the stage. Effects are drawn for the resting camera, and their canvas moves along with the camera (bhCamera in realm-view.js)
 function rlbPt(uid,where){const st=document.getElementById('rlb-stage'),el=document.getElementById('rlu-'+uid);if(!st||!el)return null;const S=st.getBoundingClientRect(),sp=el.querySelector('.rlb-spr').getBoundingClientRect(),t=+el.dataset.top||0;
-  const top=sp.top+sp.height*t,hh=sp.bottom-top;
-  return{x:sp.left+sp.width/2-S.left,y:where==='head'?top-S.top+hh*.1:where==='foot'?sp.bottom-S.top:top+hh*.5-S.top,w:sp.width,h:hh}}
+  const r=bhHere(uid,{x:sp.left-S.left,y:sp.top-S.top,w:sp.width,h:sp.height}),top=r.y+r.h*t,hh=r.h*(1-t);
+  return{x:r.x+r.w/2,y:where==='head'?top+hh*.1:where==='foot'?r.y+r.h:top+hh*.5,w:r.w,h:hh}}
 /* a champion's name follows its stage */
 const _rlHeroUnit=rlHeroUnit;
 rlHeroUnit=function(p,id,stats){const u=_rlHeroUnit(p,id,stats);u.name=crName(id,u.st);return u};
