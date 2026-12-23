@@ -137,7 +137,7 @@ RL_ENDS.mirror=(p,st,won)=>{if(!won)return;(st.side.mirror||(st.side.mirror={}))
    use another one than the champion before them (Albert, Dec 22). B.said: the skill used last, and by whom. After two
    blows he raises his scythe, and on his next turn he gives the Verdict: hard on the guilty, light on the rest. If nobody is guilty and
    the student has the Judge's Lens, he lowers the scythe and stands open. */
-RL_FX.guilty={n:'Guilty',c:'#ffb52e',g:'⚖',d:'Used the same skill as the champion before. The Verdict hits much harder. Next turn, use a different skill than the champion before to clear it'};
+RL_FX.guilty={n:'Guilty',c:'#ffb52e',g:'⚖',d:'Broke the Arbiter’s law. The Verdict hits much harder. Follow the law next time to clear it'};
 if(typeof RL_FXG!=='undefined')RL_FXG.guilty=['star',1];
 const RL_ARB_SK=[rlSk('Sentence',{m:2.9}),rlSk('Order in Court',{cd:0,tg:'self',fx:[]}),rlSk('Verdict',{cd:0,tg:'eA',m:1.7})],RL_ARB={hp:1,atk:1,guilty:3.2,cold:4.4};
 const _rlEncL=rlEncounter;
@@ -152,9 +152,9 @@ rlAI=function(B,u){const J=u.judge;if(!J){const a=_rlAIL(B,u);if(u.side===0&&B.s
   if(J.n===2)J.due=1,u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,...(J.n===2?{warn:'Verdict'}:{})}};
 const _rlActL=rlAct;
 rlAct=function(B,u,i,tid,power){const J=u.judge,bad=J&&i===2?B.side[1-u.side].filter(x=>x.alive&&rlHas(x,'guilty')):[],ev=_rlActL(B,u,i,tid,power);
-  if(u.side===0&&!B._counter){const j=B.side[1].find(x=>x.judge&&x.alive);if(j&&u.alive){const g=B.said&&B.said.i===i,had=rlHas(u,'guilty');u.fx=u.fx.filter(f=>f.k!=='guilty');if(g&&!rlHas(u,'immune')){u.fx.push({k:'guilty',t:99});if(!had)ev.push({k:'fx',u:u.uid,f:'guilty'})}else if(had)ev.push({k:'fxgone',u:u.uid})}if(j)B.said={i,n:u.name}}
+  if(u.side===0&&!B._counter){const j=B.side[1].find(x=>x.judge&&!x.judge.co&&x.alive);if(j&&u.alive){const g=B.said&&B.said.i===i,had=rlHas(u,'guilty');u.fx=u.fx.filter(f=>f.k!=='guilty');if(g&&!rlHas(u,'immune')){u.fx.push({k:'guilty',t:99});if(!had)ev.push({k:'fx',u:u.uid,f:'guilty'})}else if(had)ev.push({k:'fxgone',u:u.uid})}if(j)B.said={i,n:u.name}}
   if(J&&i===2&&u.alive){for(const t of bad)if(t.alive){rlDamage(B,t,rlEff(u,'atk')*(J.lens?RL_ARB.guilty:RL_ARB.cold)*1000/(1140+3.5*RL_SQ*rlEff(t,'def')),ev,{by:u});if(t.alive)t.fx=t.fx.filter(f=>f.k!=='guilty')}
-    if(!bad.length&&J.lens&&!rlHas(u,'immune')){J.open=1;u.fx=u.fx.filter(f=>f.k!=='defBreak'&&f.k!=='stun');u.fx.push({k:'defBreak',t:2},{k:'stun',t:1});ev.push({k:'fx',u:u.uid,f:'defBreak'},{k:'fx',u:u.uid,f:'stun'})}
+    if(!bad.length&&J.lens&&!J.co&&!rlHas(u,'immune')){J.open=1;u.fx=u.fx.filter(f=>f.k!=='defBreak'&&f.k!=='stun');u.fx.push({k:'defBreak',t:2},{k:'stun',t:1});ev.push({k:'fx',u:u.uid,f:'defBreak'},{k:'fx',u:u.uid,f:'stun'})}
     rlCheck(B,ev)}
   return ev};
 // a boss shows what comes next (rlMonRest in realm-images.js; the Eraser Wraith does too). The Arbiter: hands raised from the warning (due) until the scythe answers them (arbVerdict), hanging low while he is open
@@ -164,7 +164,7 @@ RL_HINTS.fight_l8=B=>{const u=B.side[1].find(x=>x.judge&&x.alive);if(!u)return''
   said=B.said?B.said.n.split(',')[0]+' just used '+(B.said.i?'skill '+(B.said.i+1):'the basic attack')+', so pick another one.':'';
   return(u.judge.open?'He is wide open, hit him hard! ':rlHas(u,'windup')?`Verdict next, ${n||'nobody'} guilty! `:'')+said};
 // the skill that would make the champion guilty carries the Guilty sign
-if(typeof rlbPanel==='function'){const _rlbPanelL=rlbPanel;rlbPanel=function(){_rlbPanelL();const b=rlUI().b,B=b&&b.B,u=B&&b.phase==='pick'&&B.find(b.actor),h=document.getElementById('rlb-hint');if(!u||b.res||b.math||!B.side[1].some(x=>x.judge&&x.alive))return;
+if(typeof rlbPanel==='function'){const _rlbPanelL=rlbPanel;rlbPanel=function(){_rlbPanelL();const b=rlUI().b,B=b&&b.B,u=B&&b.phase==='pick'&&B.find(b.actor),h=document.getElementById('rlb-hint');if(!u||b.res||b.math||!B.side[1].some(x=>x.judge&&!x.judge.co&&x.alive))return;
   // what to look out for comes before the choice, not after it
   if(h)h.textContent=b.pick==null?RL_HINTS.fight_l8(B)||'Choose a skill.':B.said&&b.pick===B.said.i&&!rlHas(u,'immune')?'This makes '+u.name.split(',')[0]+' guilty. Pick another skill, or tap a target anyway.':'Tap a target for '+u.sk[b.pick].n+'.';
   if(!B.said)return;
