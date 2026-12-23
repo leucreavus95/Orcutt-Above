@@ -124,7 +124,7 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,inRoom,floorAt}=await import('./realm-village.js?v=202612232043');
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt}=await import('./realm-village.js?v=202612232043');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -208,15 +208,19 @@ function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return ho
   return houseMats[id]=seeThrough(m)}
 const campMat=campMats({THREE,seeThrough,tiled:c=>new THREE.MeshLambertMaterial({color:c,vertexColors:true})}),KIT={THREE,mat,campMat,roomMat:mat};
 let indoors=null;
+// shut until someone opens them; the room and its furniture come with the door (makeDoors)
+const doors=makeDoors({get me(){return me},addSolid,dropSolid,ready:b=>b.t>.3,others:()=>crowd.all.values(),
+  open(b){if(b.room)return;const r=buildRoom(KIT,b.q,'room');b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g)}});
 const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.h=new THREE.Group(),q=b.q={k:b.k,s:b.s,x,z,rot:p.rot,n:{reg:'g'},role:p===SH?'Storehouse':owner.get(p.id)==='You'?'home':owner.get(p.id)};b.y=I.heightAt(p.x,p.z);b.solids=[];
-  const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o)};
-  h.position.set(x,b.y,z);h.rotation.y=p.rot;b.shell=new THREE.Group();h.add(b.shell);const c=b.mesh=new THREE.Mesh(geo,houseMat(b.k,{map:m.map}));c.scale.setScalar(b.s);c.rotation.y=HOUSES[b.k].turn??-Math.PI/2;c.castShadow=c.receiveShadow=true;b.shell.add(c);scene.add(h);houseSolids(q,wall);shapeSolids(q,geo,wall)});
+  const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o);return o};b.wall=wall;
+  h.position.set(x,b.y,z);h.rotation.y=p.rot;b.shell=new THREE.Group();h.add(b.shell);const c=b.mesh=new THREE.Mesh(geo,houseMat(b.k,{map:m.map}));c.scale.setScalar(b.s);c.rotation.y=HOUSES[b.k].turn??-Math.PI/2;c.castShadow=c.receiveShadow=true;b.shell.add(c);scene.add(h);houseSolids(q,wall);shapeSolids(q,geo,wall);doors.hang(b)});
 for(const b of built)waits.push(stand(b));
 // the floors above the student are taken off, and the ones below show their outside
 const showFloor=(b,n)=>b.levels&&b.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n});
-// a room is made when the student comes near and drawn only close by; the house they are in opens up
-function stepHomes(){let now=null;for(const b of built){if(!b.h)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28){if(b.room)b.room.visible=false;continue}
-    if(!b.room){const r=buildRoom(KIT,b.q);b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g);b.shell.add(r.door)}b.room.visible=true;furnish.dress(b,b.items||'');if(inRoom(b.q,me.x,me.z,b===indoors?.5:-.1))now=b}
+// a door is made when the student comes near, its room when it opens; the house they are in opens up
+function stepHomes(dt=0){let now=null;me.back=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28&&!b.open){if(b.room)b.room.visible=false;continue}
+    if(!b.leaves){const r=buildRoom(KIT,b.q,'door');b.leaves=r.leaves;b.shell.add(r.door)}
+    const inside=inRoom(b.q,me.x,me.z,b===indoors?.5:-.1);if(inside)now=b;doors.step(b,dt,inside);if(b.room){b.room.visible=b.open>0;if(b.open)furnish.dress(b,b.items||'')}}
   if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
   me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
 // shows a plot as it is now: its owner's sign, lawn or bare earth, and the house (null for none)
@@ -303,7 +307,7 @@ function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store,clr:d.clr};home=d.ho
   stamping=!!d.stamps;stampsFrom(d.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));if(d.news)say(d.news)}
 if(real)window.__islUpdate=d=>{if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
 $('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;if(saving&&b.dataset.do!=='shut')return;const w=DO[b.dataset.do](b.dataset.k);if(page)draw();info();w?.then?.(()=>{if(page)draw();info()})};
-function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===FERRY)real.leave();else if(near===STAMP)stampIt(STAMP.p);else if(near&&near.mate)mate.card(near.mate);else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
+function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===DOOR)doors.ask(DOOR.b);else if(near===FERRY)real.leave();else if(near===STAMP)stampIt(STAMP.p);else if(near&&near.mate)mate.card(near.mate);else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
 // gives this house a stamp for the week, or takes it back
 let stampBusy=false;async function stampIt(p){if(stampBusy)return;const was=(nice.get(p.id)||{}).given,who=owner.get(p.id);
   if(real){stampBusy=true;const bad=await real.stamp(p.id);stampBusy=false;if(bad)return say(bad)}
@@ -322,11 +326,11 @@ let fpsNow='';const fav=()=>{const L=I.PLOTS.filter(p=>(nice.get(p.id)||{}).best
 function info(){const p=myPlot(),u=p&&P.upkeep(home,today(),breaks);$('who').textContent=`${gold(purse.gold)} gold`;
   $('info').innerHTML=`${day(today())}${onBreak()?', school break':''}<br>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}${fav()}${real?'':'<br>'+fpsNow}`}
 const FERRY={n:'Ferry',gate:[I.DOCK.x,I.DOCK.z1-2]};   // at the end of the landing, the way back to the Realm
-const ROOMY={n:'Room'},STAMP={n:'Stamp',p:null};   // the student's own house, while they are inside and not on the stairs
+const ROOMY={n:'Room'},STAMP={n:'Stamp',p:null},DOOR={n:'Door',b:null};   // the student's own house, while they are inside and not on the stairs
 // whose house can be stamped from here: at its sign, or inside it
 const stampAt=()=>{if(real&&!stamping)return null;const ok=p=>p&&p.id!==home.plot&&owner.has(p.id)&&built.some(b=>b.p===p)?p:null;if(indoors)return ok(indoors.p);let m=2.6,b=null;for(const p of I.PLOTS){const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m&&ok(p)){m=d;b=p}}return b};
-function offer(){let b=null,m=2.6;if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!indoors)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b&&!(b===STAMP&&indoors)?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
-  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
+function offer(){let b=null,m=2.6;const shut=c=>{if(!b&&!indoors&&(DOOR.b=doors.at(built,c)))b=DOOR};shut(true);if(!b)if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!indoors&&!b)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;shut(false);if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b&&!(b===STAMP&&indoors)?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
+  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===DOOR?'Open the door':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
   if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
 /* ---------- the class ---------- */
@@ -353,13 +357,13 @@ function step(dt,now){
   const deco=furnish.on;let ix=deco?0:(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=deco?0:(down('up')?1:0)-(down('down')?1:0)-stick.y;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=ride.on?ride.pace[run?'gallop':'trot']:run?7:4.55,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),k=1-Math.pow(.0005,dt);
-  me.vx=lerp(me.vx,(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
+  const bk=me.back;me.vx=lerp(me.vx,bk?bk.x:(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,bk?bk.z:(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
   if(I.walkable(nx,nz)){me.x=nx;me.z=nz}else if(I.walkable(nx,oz)){me.x=nx;me.vz=0}else if(I.walkable(ox,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0;
-  const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&(q[0]!==me.x||q[1]!==me.z)&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes();const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
-  if(Math.hypot(me.vx,me.vz)>.4){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
+  const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&(q[0]!==me.x||q[1]!==me.z)&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes(dt);const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
+  if(Math.hypot(me.vx,me.vz)>.4&&!bk){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
   me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
   emo.before();ride.before();const g=ride.up>.3?'idle':gaitOf(me.gait,spd,mine.clips);if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;cur=gaitTo(cur,gaitClip(g,mine.clips),.22)}
-  cur.timeScale=gaitRate(me.gait,spd);furnish.body(dt,()=>mine.mixer.update(dt));
+  cur.timeScale=gaitRate(me.gait,spd)*(bk?-1:1);furnish.body(dt,()=>mine.mixer.update(dt));
   ride.step(dt);if(furnish.on)emo.stop();if(emo.on&&emo.t<.7&&!moves()){const w=camYaw-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moves());me.tag.position.y=1.98+ride.up*.77;
   const tall=camera.aspect<1,cd=indoors?(tall?9.5:7):11,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
   if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;

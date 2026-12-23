@@ -63,7 +63,7 @@ import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
 import {kindOf,depth,BROOK} from './realm-campart.js?v=202612232043';
 import {placeCamps,makeCamps} from './realm-camps.js?v=202612232043';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232043';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612232043';
 import {makeRooms} from './realm-rooms.js?v=202612232043';
 import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612232043';
 import {keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612232043';
@@ -777,21 +777,21 @@ const places={};
 const farTowns=[];
 function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go()}}}
 const homes=[];let indoors=null;
-const rooms=makeRooms({THREE,loader:filed(),want,skin:seeThrough,addSolid});
+const rooms=makeRooms({THREE,loader:filed(),want,skin:seeThrough,addSolid}),roomKit=()=>({THREE,mat,campMat:API.campMat,roomMat});
+const doors=makeDoors({get me(){return me},addSolid,dropSolid,ready:rooms.ready,others:()=>friends&&!maze.on?friends.crowd.all.values():[],
+  open(o){if(o.room)return;const r=buildRoom(roomKit(),o.q,'room');o.room=r.g;o.levels=r.levels;showFloor(o,0);o.h.add(r.g);o.shell.add(o.far=farFloor(roomKit(),o.q));rooms.dress(o)}});
 function house(q){const H=HOUSES[q.k],y=heightAt(q.x,q.z),h=new THREE.Group();h.position.set(q.x,y,q.z);h.rotation.y=q.rot;scene.add(h);
-  const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot,lo,hi)=>{const b=solidB(...at(x,z),w,d,q.rot+rot);if(hi!=null){b.lo=lo;b.hi=hi}};
-  houseSolids(q,wall);const o={q,h,shell:new THREE.Group(),room:null,wall};h.add(o.shell);homes.push(o);
+  const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot,lo,hi)=>{const b=solidB(...at(x,z),w,d,q.rot+rot);if(hi!=null){b.lo=lo;b.hi=hi}return b};
+  houseSolids(q,wall);const o={q,h,shell:new THREE.Group(),room:null,wall};h.add(o.shell);doors.hang(o);homes.push(o);
   return()=>prop(q.k,m=>{if(!m)return houseSimple(o.shell,H.w*q.s/1.2,H.wall,H.roof);
-    const c=new THREE.Mesh(houseGeo(q.k,m),houseMat(q.k,m,q.tint));c.scale.setScalar(q.s);c.castShadow=c.receiveShadow=true;o.shell.add(c,o.far=farFloor({THREE,mat,campMat:API.campMat,roomMat},q));shapeSolids(q,c.geometry,wall)})}
+    const c=new THREE.Mesh(houseGeo(q.k,m),houseMat(q.k,m,q.tint));c.scale.setScalar(q.s);c.castShadow=c.receiveShadow=true;o.shell.add(c);if(!o.leaves)o.shell.add(o.lid=farDoor({THREE,mat},q));shapeSolids(q,c.geometry,wall)})}
 const roomMats={},roomMat=(c,t,z)=>roomMats[c+t+z]||(roomMats[c+t+z]=tiled(c,t,z));
-// rooms are built when the student comes near, drawn only close by, and the house they are in opens up
-function stepHomes(){let now=null;
-  for(const o of homes){const d=Math.hypot(o.q.x-me.x,o.q.z-me.z);o.h.visible=!maze.on&&(d<150||map&&map.on);if(d>28||!o.shell.children.length&&!inRoom(o.q,me.x,me.z,-.1)){if(o.room)o.room.visible=false;continue}
-    if(!o.room){const r=buildRoom({THREE,mat,campMat:API.campMat,roomMat},o.q);o.room=r.g;o.levels=r.levels;showFloor(o,0);o.h.add(r.g);o.shell.add(r.door)}
-    if(d<20)rooms.dress(o);rooms.show(o,o===indoors||Math.hypot(o.q.dx-me.x,o.q.dz-me.z)<9);
-    o.room.visible=true;if(inRoom(o.q,me.x,me.z,o===indoors?.5:-.1))now=o;
-    else if(inRoom(o.q,camera.position.x,camera.position.z,.6))o.room.visible=false}   // the camera backed into a house: its walls would fill the picture
-  for(const o of homes)if(o.far)o.far.visible=!(o.room&&o.room.visible);   // the grass never shows through a door
+// a door is made when the student comes near; its room when it opens (makeDoors), drawn while it is open. The house they are in opens up
+function stepHomes(dt=0){let now=null;me.back=null;
+  for(const o of homes){const d=Math.hypot(o.q.x-me.x,o.q.z-me.z);o.h.visible=!maze.on&&(d<150||map&&map.on);if(d>28&&!o.open||!o.shell.children.length&&!inRoom(o.q,me.x,me.z,-.1)){if(o.room)o.room.visible=false;continue}
+    if(!o.leaves){const r=buildRoom(roomKit(),o.q,'door');o.leaves=r.leaves;o.shell.add(r.door);if(o.lid){o.shell.remove(o.lid);o.lid=null}}
+    const inside=inRoom(o.q,me.x,me.z,o===indoors?.5:-.1);if(inside)now=o;doors.step(o,dt,inside);if(o.room)o.room.visible=o.open>0&&(inside||!inRoom(o.q,camera.position.x,camera.position.z,.6))}   // the camera backed into a house: its walls would fill the picture
+  for(const o of homes)if(o.far)o.far.visible=o.open>0&&!o.room.visible;   // the grass never shows through a door
   if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
   me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):pieces.lift(me.x,me.z);if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
 // the floors above the student are taken off, and the ones below show their outside
@@ -1043,6 +1043,8 @@ const useB=document.getElementById('use');let useF=null,useT='',useDown=false;
 function offer(t,f){if(!t&&friends&&!still()&&!shutGate()&&!map.on&&!(roam&&roam.on)){const o=friends.near(me);if(o){t=friends.shown===o.id?'Close the card':'See '+o.name.split(' ')[0]+'’s card';f=()=>{friends.card(o)}}}useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
 // the camp whose shut gate, or the labyrinth whose unlocked door, the student stands at. F opens it, before anything else nearby
 function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.open&&D.story&&!D.story.calm&&((D.story.camps||{})[near.id]||(D.story.mazes||{})[near.id]);return c&&(c.enter||c.open&&!c.paid)?near.id:null}
+// the shut door of a house: right at it that comes first, a little farther off anything else does
+function doorUse(close){const o=!indoors&&!(map&&map.on)&&doors.at(homes,close);return o?['Open the door',()=>doors.ask(o)]:null}
 function doUse(){if(!visible||map.on)return;if(gather.on&&!busy&&!hold){gather.press();return}   // a timed swing
   if(still())return;const gate=shutGate();if(gate&&B.openHere&&B.openHere(gate))return;if(!useF){if(!maze.on&&B.openHere)B.openHere();return}const m=useF();if(m&&m.msg)say(m.msg,m.ms||3800)}
 document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
@@ -1222,7 +1224,7 @@ function step(dt,now){
   const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!still()&&!camps.heavy),sp=ride.on?ride.pace[run?'gallop':'trot']:run?PACE.run:PACE.walk;if(emo)emo.before();ride.before();
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const au=gather.drive(dt,il);   // while gathering, the student is walked to the right spot and stands there
-  const tx=au?au.x:(fx*iz+rx*ix)*sp,tz=au?au.z:(fz*iz+rz*ix)*sp,k=au?1:1-Math.pow(.0005,dt);
+  const bk=!au&&!still()&&me.back,tx=au?au.x:bk?bk.x:(fx*iz+rx*ix)*sp,tz=au?au.z:bk?bk.z:(fz*iz+rz*ix)*sp,k=au?1:1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);API.want.x=tx;API.want.z=tz;
   right.x=rx;right.z=rz;
   if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
@@ -1239,14 +1241,14 @@ function step(dt,now){
   if(!me.jy&&now>=jumpT&&jumpT)jumpT=0;
   const spd=Math.hypot(me.vx,me.vz);
   me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z)+me.fl,U=me.g.userData,sw=Math.min(1,spd/5);
-  if(spd>.4){const want=Math.atan2(me.vx,me.vz);let d=want-(me.yaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));me.yaw=(me.yaw||0)+d*Math.min(1,dt*10)}
+  if(spd>.4&&!bk){const want=Math.atan2(me.vx,me.vz);let d=want-(me.yaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));me.yaw=(me.yaw||0)+d*Math.min(1,dt*10)}
   if(me.lead){
     const M=U.model;
     if(M){// 3D leader: face the way it moves; stand / walk / run by speed, with a gap so it never flickers
       M.yaw=me.yaw||0;me.g.position.set(me.x,y+me.jy,me.z);
       const g=me.gait||'idle';let ng=g;if((me.gaitT||0)<now)ng=gaitOf(g,spd,M.A);
       if(ride.up>.3)ng='idle';if(ng!==g){me.gait=ng;me.gaitT=now+250}
-      const ga=gaitClip(ng,M.A);if(M.cur!==ga)M.cur=gaitTo(M.cur,ga,.25);ga.timeScale=gaitRate(ng,spd);modelTurn(M,dt);
+      const ga=gaitClip(ng,M.A);if(M.cur!==ga)M.cur=gaitTo(M.cur,ga,.25);ga.timeScale=gaitRate(ng,spd)*(bk?-1:1);modelTurn(M,dt);
       airOff(M);gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)airPose(M,dt);ride.step(dt);
       // a flame carried by hand: both hands stay cupped under it
       me.cup=(me.cup||0)+((camps.lit?1:0)-(me.cup||0))*Math.min(1,dt*8);if(me.cup>.02&&gather.rig)gather.rig.pose({arms:true,left:new THREE.Vector3(.06,.62,.265),right:new THREE.Vector3(-.06,.62,.265)},me.cup);emoStep(M,dt,spd>.5||me.jy>0||ride.up>.05);
@@ -1259,7 +1261,7 @@ function step(dt,now){
     for(const l of U.legs){l.position.x=Math.cos(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.position.z=-Math.sin(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.rotation.order='YXZ';l.rotation.y=me.yaw||0}
     U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01)}
   // region banner
-  stepHomes();gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});workers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});folk.step(dt,me);if(!maze.on)race.step(dt);maze.step(dt,now,spd);
+  stepHomes(dt);gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});workers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:noTufts});folk.step(dt,me);if(!maze.on)race.step(dt);maze.step(dt,now,spd);
   // villagers beside the workbench step out of the picture while the student crafts
   {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
     if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}
@@ -1275,7 +1277,7 @@ function step(dt,now){
   stepTufts(now);
   let hc=null;for(const h of hidden)if(h.out&&h.g.visible&&Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;
   // a roaming boss offers its fight from far away, so a chest or a quest thing right in front of the student goes first
-  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:!race.on&&camps.use()||roam&&roam.use()||(race.on?null:race.use()))||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
+  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use()||roam&&roam.use()||(race.on?null:race.use())||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
   for(const c of chests)stepChest(c,dt);
   // wandering monsters
   let ending=false;for(const T of camps.things.values())if(T.s.kind==='lastline'&&Math.hypot(T.x-me.x,T.z-me.z)<6)ending=true;   // at the last line of the story
@@ -1344,6 +1346,6 @@ function frame(now){
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 requestAnimationFrame(frame);
-window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,walkers,workers,push:pushOut,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,doors,walkers,workers,push:pushOut,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
