@@ -1,4 +1,4 @@
-// Brontos, the storm hammer knight, for the Realm's battles. Same controls as makeRen in ren3d.js.
+// Brontos, the storm hammer knight, for the Realm's battles. Same controls as every other fighter (used by realm-fig3d.js).
 // His model comes from Tripo. Every move was recorded from his approved 3D arena page, with its fixes already in it
 // (both fists on the hammer, wide swings, planted feet, the fall), so here the clips only have to be played.
 // Files: models/brontos-<stage>.glb (model, pose, walk, run) and models/brontos-<stage>.moves.glb (skills, hit, defeat).

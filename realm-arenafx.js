@@ -110,10 +110,17 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 // He runs to the target, arrives looking at it, strikes, turns around and runs straight home. Ends when the blow lands (`lead` seconds after the
 // swing starts; the swing starts `early` seconds before he is there, a tenth at most: his feet must not slide). reach: how far from the target he stops, in metres; own: in his
 // own metres only, for a move that leaps an exact way; mid: a list of targets, for a blow that hits them all: he goes to their middle.
+// Whatever reach says, he stops where his body would touch somebody's (RlFig3d.room): a big boss takes more room than a wolf.
 // live: a skill with its own 3D effects (fxLive): he runs on into the blow without slowing down, and goes home when his move is over
+// from which side he strikes the one at t, and how far away he stops: at `least`, further away when his body would touch somebody's,
+// and from another side when a fire or a bell stands where he would
+function fxStop(u,k,t,least,face,to){const T=bhThings(u,to),F=RlFig3d,at=(f,g)=>{const[x,z]=bhVec(f);return[t[0]-x*g,t[1]-z*g]},own=T.length&&to!=null&&RlProp3.things().find(o=>o.uid==to);let best=null,low=1e9;
+  for(const o of T.length?[0,.15,-.15,.3,-.3,.45,-.45,.6,-.6,...bhTall()?[]:[.8,-.8,1,-1]]:[0]){const f=face+o,room=F.room(u.uid,k,t,bhVec(f),to,own);
+    // where it is tight he comes as close as his body allows
+    for(const gap of T.length&&room&&room<least?[least,room]:[Math.max(least,room)]){const d=bhInto(T,at(f,gap))+Math.abs(o)*(bhTall()?.5:.1)+(gap<least?.1:0);if(d<low){low=d;best={face:f,gap}}}if(low<=Math.abs(o)*.1+.01)break}return best}
 async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null,live=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
-  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
-  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);let L=live&&live.run.fly?live.start(true):null;const fly=!!L,R=bhRun(u,p,from,run,face,!!live);if(fly)L.leg('in',R.time);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,least=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,{face,gap}=fxStop(u,k,t,least,mid?bhHome(u.side):bhStrike(u,p,t),mid?null:q.uid),[hx,hz]=bhVec(face),far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
+  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);let L=live&&live.run.fly?live.start(true):null;const fly=!!L,R=bhRun(u,p,from,run,face,!!live,q.uid);if(fly)L.leg('in',R.time);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
   await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
   const home=async()=>{await(L?Promise.race([L.end,rlbDelay(4000)]):rlbDelay(after*1000));if(!F.down(uid)){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
@@ -148,7 +155,7 @@ function nyxBlinkOut(p,size){nyxMoths({x:p.x,y:p.y-p.h*.5},9,p.h/1.3);nyxPuff(p.
 
 // Dusk Dash: she bursts into moth dust, reappears on the far side of the target, a little to the side so that she can be seen, and cuts back across it (twice at stage 3), then blinks home
 async function nyxDash(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
-  const d=fxDir(u),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),sp=vSp(),p=[A.x,A.z],t=bhFloor(q.x,q.y),o0=bhSee(...p),way=bhStrike(u,p,t,1),[hx,hz]=bhVec(way),gap=.62*q.h/bhSee(...t).k,to=[t[0]+hx*gap,t[1]+hz*gap],o=bhSee(...to),bx=a.x+o.x-o0.x,by=a.y+o.y-o0.y,sc=o.k/o0.k;
+  const d=fxDir(u),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),ring=unit.querySelector('.rlb-ring'),sp=vSp(),p=[A.x,A.z],t=bhFloor(q.x,q.y),o0=bhSee(...p),way=bhStrike(u,p,t,1),[hx,hz]=bhVec(way),gap=Math.max(.62*q.h/bhSee(...t).k,F.room(uid,0,t,[-hx,-hz],q.uid)),to=[t[0]+hx*gap,t[1]+hz*gap],o=bhSee(...to),bx=a.x+o.x-o0.x,by=a.y+o.y-o0.y,sc=o.k/o0.k;
   const seen=on=>{for(const x of[spr,shadow]){x.style.transition=`opacity ${.13/sp}s`;x.style.opacity=on?'':'0'}},place=v=>{for(const x of[spr,shadow]){x.style.transform=v;x.style.transformOrigin=v&&(x===spr?'50% 100%':'50% 50%')}ring.style.visibility=v?'hidden':''};
   nyxBlinkOut(a,[.95,1.1,1.25][st]);for(let i=1;i<6;i++)nyxPuff(a.x+(bx-a.x)*i/6,a.y+(by-a.y)*i/6-a.h*vR(.45,.7),a.h*vR(.28,.42),.55,i*.03);
   seen(false);await rlbDelay(280);const lead=.85,back=bhWrap(way+Math.PI);A.way={p:to,q:to,t0:0,ms:1};bhFace(uid,back,'now');bhAim(d,back,t);
@@ -563,7 +570,7 @@ async function brkSnap(u,e,st,after){const R=await fxRunIn(u,e.t[0],1,{reach:1.1
 // Riptide Lunge: water gathers round his feet, a breaker lifts him and carries him straight to the target, and crashes over it.
 // The team gets a dome of water; the target is pulled back a little
 async function brkLunge(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
-  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],N=['.rlb-spr','.rlb-shadow'].map(s=>unit.querySelector(s)),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.18*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],W={p,q:to,c:bhBend(p,to,face)},go=bhAlong(W,0);
+  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],N=['.rlb-spr','.rlb-shadow'].map(s=>unit.querySelector(s)),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,{face,gap}=fxStop(u,2,t,1.18*(a.m*sc*.7+q.m*.3)/kt,bhStrike(u,p,t),q.uid),[hx,hz]=bhVec(face),to=[t[0]-hx*gap,t[1]-hz*gap],W=bhRound({p,q:to,c:bhBend(p,to,face)},bhThings(u,q.uid),face),go=bhAlong(W,0);
   const lead=1.36,t0=.5,T=.84,ease=k=>k*k*(3-2*k),at=k=>bhSee(...bhOn(W,k));ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;bhAim(d,go,p);const way=brkSide(d);
   F.move(uid,2,lead);for(let i=0;i<2+(st>1);i++)fx3('swell',a,(1.15-.2*i)*a.m*K,{life:.42,delay:.05+i*.13,floor:true,back:true,d:i%2?-1:1});
   await rlbDelay(t0*1000);if(!unit.isConnected)return true;
@@ -630,7 +637,7 @@ async function voltChain(u,e,st,after){const uid=u.uid,T=e.t.map(fxSpot).filter(
   await rlbDelay(100);return true}
 // Stormstep: he streaks to the target on a rail of lightning, strikes left, right and upward, and a bolt from the sky ends it. Back on his spot, arcs run up his legs
 async function voltStorm(u,e,st){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
-  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,face=bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=1.03*(a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],W={p,q:to,c:bhBend(p,to,face)},go=bhAlong(W,0),
+  const d=fxDir(u),sp=vSp(),K=[1,1.09,1.19][st],ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,o0=bhSee(...p),sc=kt/o0.k,{face,gap}=fxStop(u,2,t,1.03*(a.m*sc*.7+q.m*.3)/kt,bhStrike(u,p,t),q.uid),[hx,hz]=bhVec(face),to=[t[0]-hx*gap,t[1]-hz*gap],W=bhRound({p,q:to,c:bhBend(p,to,face)},bhThings(u,q.uid),face),go=bhAlong(W,0),
     lead=1.36,t0=.46,D=.42,ease=k=>k*k*(3-2*k),at=k=>{const o=bhSee(...bhOn(W,k));return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,k:o.k/o0.k}},m=q.m;
   ring.style.visibility='hidden';A.want=go;A.hold=performance.now()+3000;F.move(uid,2,lead);
   // arcs gather round his feet

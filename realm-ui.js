@@ -221,7 +221,7 @@ function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())r
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
   if(!onRealm){if(RL3.stop)RL3.stop();return}
-  if(!slot){if(RL3.wrap){rl3dPlace();try{RL3.f.contentWindow.__rlVisible(false)}catch(e){}rlMusicStep()}return}
+  if(!slot){if(RL3.wrap){rl3dPlace();try{const W=RL3.f.contentWindow,b=rlUI().b;W.__rlVisible(false);if(b&&!b.res&&RL3.nap!==b){RL3.nap=b;W.__rlRest(true)}}catch(e){}rlMusicStep()}return}
   if(!RL3.wrap){
     rl3dBridge();const w=document.createElement('div');w.className='rl3d-wrap';
     const comic=RlComic.open('world',{label:'The Realm',min:1500}),files=setInterval(()=>{let n=0;try{n=f.contentWindow.performance.getEntriesByType('resource').length}catch(e){}comic.set(Math.min(.3,.03+n*.007));if(comic.p>=.3)clearInterval(files)},150);   // the page's own files, about 40 of them; from there realm3d.html tells the rest
@@ -512,6 +512,7 @@ function rlbEnd(){
   else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
   else{const res=rlFinish(p,{...b.ctx,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
+  try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';
 }
 function rlbResult(b){const r=b.res,help=!r.won&&r.arenaD==null&&typeof rlLossHTML==='function'?rlLossHTML(P_(),b):'';const item=i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${i.k==='ess'?`${rlElChip(i.el)}<b>${i.v}</b><span class="muted">${RL_EL[i.el].n} essence</span>`:`${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${i.k}</span>`}</div>`;

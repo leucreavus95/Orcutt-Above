@@ -9,8 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612230436';
-import {fitPictures} from './realm-light.js?v=202612230436';
+import * as props from './realm-props3d.js?v=202612230550';
+import {fitPictures} from './realm-light.js?v=202612230550';
 
 const BASE=new URL('.',import.meta.url).href,VER='?2';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
@@ -134,7 +134,7 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   let dx=m?m[4]:0,dy=m?m[5]:0,s=m?Math.hypot(m[0],m[1]):1;if(tr){dx+=tr[0]||0;dy+=tr[1]||0}const roll=m?Math.atan2(m[1],m[0]):0,[hx,hz]=bhVec(A.turn),p=V(A.x,BH.floor,A.z);
   // his slide onto the field is not a move in the place. The class stays on him for the whole battle, so ask for the slide itself
   if(el.classList.contains('enter')&&spr.getAnimations().some(a=>/^rlEnter/.test(a.animationName)&&a.playState==='running')){dx=dy=0;s=1}
-  if(A.way){const[x,z]=bhWay(A.way,now),o=bhSee(x,z);p.set(x,BH.floor,z);
+  if(A.way){const[x,z]=bhWay(A.way,now),o=bhSee(x,z);p.set(x,BH.floor+(A.way.up?A.way.up(bhPart(A.way,now)):0),z);
     // off his way: in the air, or not where the clock says yet. A box that is not moved at all was drawn again on his way: then the clock is right. put: a skill has set him down there, his box stays home (live-fx.js)
     const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if((m||tr)&&!A.way.put&&(Math.abs(oy)>4||Math.abs(ox)>4))p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
   else if(el.classList.contains('hit')&&!tr){p.x-=hx*Math.abs(dx)/h.k*.8;p.z-=hz*Math.abs(dx)/h.k*.8}
@@ -148,6 +148,8 @@ const _s=V(),_r=new THREE.Matrix4(),_t=new THREE.Matrix4();
 function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x,s.p.y+(F.squash?F.squash[3]:0),s.p.z);if(s.roll)F.hold.matrix.multiply(_r.makeRotationZ(-s.roll));F.hold.matrix.multiply(_r.makeRotationY(s.turn)).multiply(F.squash?_t.makeScale(k*F.squash[0],k*F.squash[1],k*F.squash[2]):_t.makeScale(k,k,k)).multiply(_t.makeTranslation(-F.mid.x,0,-F.mid.z));F.hold.updateMatrixWorld(true);
   const f=s.filter==='none'?null:filterOf(s.filter),G=F.fx.gain.value,W=F.fx.glow.value,a=s.alpha<.99;G.set(f?f.gain:1,f?f.grey:0,f?f.add:0,s.alpha);if(f&&f.glow)W.set(f.glow[0],f.glow[1],f.glow[2],.85);else W.w=0;
   if(F.clear!==a){F.clear=a;for(const m of F.mats){m.transparent=a||!!m.userData.clear;m.needsUpdate=true}}F.hold.visible=s.alpha>.02}
+// back to where he was seen last, to measure him there
+export const reseat=F=>{if(F.see)seat(F)};
 export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F.hold.updateMatrixWorld(true)};
 /* one picture of the battle. figs: every figure that is ready, already posed. fx: moves the skills' own 3D things on, once everybody is in place */
 export function draw({R,scene,sun,rim,hemi,figs,box,now,fx}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
