@@ -45,7 +45,7 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 @media(max-width:760px) and (min-height:481px){.touch .rb.stone .rb-q{top:100px}}   /* the class test's line can take two rows */
 @media(max-height:480px){.touch .rb-q{left:auto;right:12px;top:60px;transform:none;width:min(330px,46vw)}.touch .rb-list{display:none}}
 body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px}
-body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
+body.roam .tide,body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
 export {ROAMERS,roamAt,LANE,lanes};
 /* All of them: one boss in each land, each made once the student comes within sight of it. Everything the world asks is asked of the
    one the student is fighting, or else of the nearest. A.door: a land's letter in, that boss's door out */
