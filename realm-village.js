@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612230900';
+import {makeKit} from './realm-campart.js?v=202612230913';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -133,8 +133,8 @@ export const LAYOUT={
   d1:[['bld-d-library','library',1,'',5.04,16.6,3.44,[[2.72,9.83],[0,0]]],
     ['bld-d-smithy','smithy',1,'',0,-17.05,6.28,[[1.1,-10.2],[0,0]]],
     ['bld-d-inn','inn',1,'',-17.8,0,7.85,[[-10.2,0],[0,0]]],
-    ['bld-d-shop','shop',1,'',16.68,-6.91,5.51,[[12.4,-1.22],[0,0]]],
-    ['bld-d-bakery','bakery',1,'',13.08,-24.47,5.39,[[7.36,-20.17],[13.77,-13.77]]],
+    ['bld-d-shop','shop',1,'',16.34,10.92,3.32,[[14.13,4.15],[13.8,2.1]]],
+    ['bld-d-bakery','bakery',1,'',11.23,-27.12,5.89,[[8.26,-20.61],[14.44,-14.44]]],
     ['bld-d-healer','healer',1,'',-13.06,-24.43,7.17,[[-7.46,-20.06],[-10.2,0]]],
     ['bld-d-home','home',1,'',-26.02,-13.91,6.96,[[-21.43,-8.23],[1.1,-10.2]]]],
   s2:[['bld-s-library','library',1,'',16.87,3.36,4.52,[[10,1.99],[0,0]]],
