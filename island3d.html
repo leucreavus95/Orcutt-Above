@@ -124,6 +124,7 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
+const {worldSound}=await import('./realm-sound.js?v=202612232136');
 const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt}=await import('./realm-village.js?v=202612232136');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
@@ -208,8 +209,10 @@ function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return ho
   return houseMats[id]=seeThrough(m)}
 const campMat=campMats({THREE,seeThrough,tiled:c=>new THREE.MeshLambertMaterial({color:c,vertexColors:true})}),KIT={THREE,mat,campMat,roomMat:mat};
 let indoors=null;
+// only doors are heard here, as loud as the student has set it on the website
+const loud=()=>real&&real.sound?real.sound():.6,sound=worldSound({});sound.set(loud());
 // shut until someone opens them; the room and its furniture come with the door (makeDoors)
-const doors=makeDoors({get me(){return me},addSolid,dropSolid,ready:b=>b.t>.3,others:()=>crowd.all.values(),
+const doors=makeDoors({get me(){return me},addSolid,dropSolid,ready:b=>b.t>.3,others:()=>crowd.all.values(),hear:(k,g)=>{sound.set(loud());sound.hit(k,true,g)},
   open(b){if(b.room)return;const r=buildRoom(KIT,b.q,'room');b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g)}});
 const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.h=new THREE.Group(),q=b.q={k:b.k,s:b.s,x,z,rot:p.rot,n:{reg:'g'},role:p===SH?'Storehouse':owner.get(p.id)==='You'?'home':owner.get(p.id)};b.y=I.heightAt(p.x,p.z);b.solids=[];
   const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o);return o};b.wall=wall;

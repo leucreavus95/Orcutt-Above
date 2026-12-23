@@ -270,7 +270,7 @@ export function farDoor(A,q){const g=new A.THREE.Group();for(const D of[HOUSES[q
    All doors of a house open together. They shut again once the student is AWAY metres off, and then the room is no longer drawn.
    o: {q, wall, leaves}. wall(x,z,w,d,rot) makes one solid piece in the house's own axes and returns it.
    A: {me: the student (asked for anew each time), addSolid, dropSolid, open(o): make the room, ready(o): is it furnished, others(): classmates, {x,z}} */
-const SWINGS=.6,WAIT=1.2,AWAY=7.5,AJAR=.1;
+const SWINGS=.6,WAIT=1.2,AWAY=7.5,AJAR=.1,THUD=.2;
 export function makeDoors(A){
   // where someone stands, seen from a doorway: across it, and in front of it (below 0: in the wall or the room)
   const seen=(o,d,x,z)=>{const q=o.q,c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z;return[(dx*c-dz*s)*d.e-d.X,(dx*s+dz*c)*d.e-d.z]};
@@ -280,6 +280,8 @@ export function makeDoors(A){
   const swap=(d,free)=>{if(d.free===free)return;d.free=free;A.dropSolid(free?d.shut:d.open);A.addSolid(free?d.open:d.shut)};
   // at once: the student is suddenly inside, or far away
   const set=(o,k)=>{o.open=k;o.want=!!k;o.t=k?9:0;if(k)A.open(o);for(const d of o.doors)swap(d,!!k);pose(o)};
+  // heard more softly from further away. An instant change (set) makes no sound
+  const hear=(k,near)=>{if(A.hear)A.hear(k,Math.max(0,1-Math.max(0,near-2)/18))};
   const pose=o=>{const k=o.open,e=k*k*(3-2*k);if(o.leaves)for(const l of o.leaves)l.rotation.y=SWING*e};
   function step(o,dt,inside){if(!o.doors)return;if(inside&&(!o.want||o.open<.5))set(o,1);
     const near=Math.min(...o.doors.map(d=>Math.hypot(...seen(o,d,A.me.x,A.me.z))));if(!inside&&o.open&&near>30)return set(o,0);
@@ -288,10 +290,11 @@ export function makeDoors(A){
     if(pass&&!o.want)ask(o);else if(o.want&&!inside&&!pass&&near>AWAY){o.want=false;o.t=0}
     if(o.want){o.t+=dt;let clear=true;
       if(!inside&&o.open<.5)for(const d of o.doors){const[u,v]=seen(o,d,A.me.x,A.me.z);if(Math.abs(u)<d.W+.7&&v>-.2&&v<d.L+.35){clear=false;if(o.t<WAIT){const k=2.8*d.e;A.me.back={x:Math.sin(o.q.rot)*k,z:Math.cos(o.q.rot)*k}}}}
-      const to=o.t>=WAIT||clear&&A.ready(o)?1:AJAR;if(o.open<to)o.open=Math.min(to,o.open+dt/SWINGS)}
-    else if(o.open)o.open=Math.max(0,o.open-dt/SWINGS);
+      const to=o.t>=WAIT||clear&&A.ready(o)?1:AJAR;if(!o.latch){o.latch=true;if(o.open<=AJAR)hear('latch',near)}
+      if(o.open<to){if(to===1&&o.open<=AJAR)hear('creak',near);o.open=Math.min(to,o.open+dt/SWINGS)}}
+    else if(o.open){const k=o.open;o.open=Math.max(0,k-dt/SWINGS);if(k>THUD&&o.open<=THUD)hear('shut',near)}   // the thud of the recording comes a moment after its start
     for(const d of o.doors)swap(d,o.open>.5);pose(o)}
-  function ask(o){o.want=true;o.t=0;A.open(o)}
+  function ask(o){o.want=true;o.t=0;o.latch=false;A.open(o)}
   // the shut house in front of whose door the student stands. close: right at the door, where nothing else is meant
   function at(list,close){let b=null,m=close?1.5:2.9;for(const o of list){if(!o.doors||o.want||Math.hypot(o.q.x-A.me.x,o.q.z-A.me.z)>22)continue;
       for(const d of o.doors){const[u,v]=seen(o,d,A.me.x,A.me.z);if(Math.abs(u)<d.W+(close?.15:.7)&&v>-.3&&v<m){m=v;b=o}}}return b}
