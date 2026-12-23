@@ -323,6 +323,21 @@ async function arbOrder(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;
 // Verdict: he lifts his hands, the scythe rises behind his team's enemies and cuts through all of them
 async function arbVerdict(u,e){const T=foeAims(e);if(!T.length)return false;RlFig3d.move(u.uid,2,.5);if(u.judge)u.judge.due=0;await rlbDelay(500);await bossVerdict(u,T,bossGroup(T));return true}
 
+/* ---------- the Eraser Wraith ---------- */
+// Cold Quill: he glides in and stabs down with his beak, like a pen into an inkwell. Ink bursts out and runs down the target
+async function wraQuill(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.15,own:true,lead:.62,early:.05,after:.86});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),C=FOE_INK.d;
+  foeTrail(u.uid,d,m,.16,FOE_GHOST.d,{w:.16,lines:3,keep:.22});nyxCut(p.x,p.y-.1*m,1.35*m,{tilt:1.15,flip:d<0});fxGlow(fxTone(FOE_GHOST.d,.7),p,1.3*m,.22);gooDrops(p,11,m,.7,C);inkStick(q,8,C);RlFig3d.knock(q.uid);rlbShake(true);
+  for(let i=0;i<6;i++)bossSmoke({x:p.x+vR(-.2,.2)*m,y:p.y+vR(-.1,.3)*m},vR(.4,.65)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.7)*m,life:vR(.45,.75)});fxLater(.14,()=>gooPuddle(q,.5*m,C,1.7));R.home();await rlbDelay(110);return true}
+// Wipe Out: his wing rubs over one champion, to and fro. He fades like pencil under it, and is there again when the wing lets go
+async function wraWipe(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.1,own:true,lead:.62,early:.05,after:.96});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),n=bossBody(q),back=.72,end=1.15;
+  foeTrail(u.uid,d,m,.2,FOE_GHOST.d,{w:.26,lines:4,keep:.2,open:true});
+  const rub=f=>{for(let i=0;i<5;i++)nyxPuff(q.x+(i-2)*.17*f*m,q.y-(.2+i*.2)*m,vR(.5,.8)*m,vR(.45,.7),i*.025);foeShed(p,9,m,['#6d2fd0','#3b1d73','#241046']);rlbShake(false)};
+  rub(1);RlFig3d.knock(q.uid);fxLater(.33,()=>rub(-1));
+  if(n)fxAdd(end,0,(c,k,dt,t)=>{n.style.opacity=t<back?1-.5*Math.min(1,t/.14)-.4*foeSs(.33,.47,t):.1+.9*foeSs(back,end,t)},()=>{n.style.opacity=''});
+  R.home();await rlbDelay(480);return true}
+// Blank Page: his wings lift the great eraser and drive it over the whole team
+async function wraPage(u,e){const T=foeAims(e);if(!T.length)return false;RlFig3d.move(u.uid,2,1.28);if(u.wipe)u.wipe.due=0;await rlbDelay(1280);await bossErase(u,T,bossGroup(T));return true}
+
 async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
@@ -330,5 +345,5 @@ async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slim
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
-  'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:arbiter':[arbSentence,arbOrder,arbVerdict],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
+  'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:arbiter':[arbSentence,arbOrder,arbVerdict],'m:wraith':[wraQuill,wraWipe,wraPage],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
   'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,papShuffle,foeCata]});RL_ARENA['m:treant'][2]=foeCata;

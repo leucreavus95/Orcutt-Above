@@ -94,7 +94,7 @@ const RL_SKICON={
   'Spearstorm':'rain','Quickstep Cut':'dash','Twin Crescent':'crescents','Veilstep Attack':'veil',
   'Spirit Bolt':'feather','Totem Ward':'shieldrune','Ancestral Tempest':'swirl',
   'Glacial Talon':'crescents','Shardstorm':'shards','Permafrost Ring':'snow',
-  'Shield Bash':'bash','Jade Ward':'shield','Taunt-Roar':'roar'
+  'Shield Bash':'bash','Horn Ram':'bash','Shell Spin':'swirl','Bastion Drop':'quake'
 };
 function rlGlyphFor(s){if(RL_SKICON[s.n])return RL_SKICON[s.n];const f=s.fx.map(x=>x[0]==='self'||x[0]==='team'?x[1]:x[0]);
   if(f.includes('revive')||s.res)return'sunrise';if(f.some(k=>k==='heal'||k==='healT'))return'heal';if(f.includes('shield'))return'shield';

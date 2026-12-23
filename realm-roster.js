@@ -327,14 +327,14 @@ const RL_ROSTER=[
      sk:[rlSk('Fold Dash',{m:3.5,fx:[['self','atb',20]]}),
          rlSk('Feather Piercer',{cd:3,m:1.25,h:3,ign:.3,fx:[['defBreak',1,40]]}),
          rlSk('Paper Storm',{cd:4,tg:'eA',m:1.7,fx:[['blind',2,45],['atbDown',20,50]]})]}},
-  // Garrow, the jade-shelled tortoise drake (chibi art). LEGENDARY tank. His shield bash can stun, Jade Ward
-  // wraps the whole team in a jade dome, and Taunt-Roar forces enemies to aim their attacks at him for 2 turns.
+  // Garrow, the jade-shelled tortoise drake . LEGENDARY tank without a weapon: Horn Ram can stun, Shell Spin zigzags through
+  // every enemy, makes them aim at him for 2 turns and hardens him, and Bastion Drop lifts one enemy, slams it down and shields the whole team.
   {id:'tort',col:{c:'#3fae8a',l:'#dcfbee',d:'#123b30'},vp:['#ffffff','#d9fff0','#5fd9b0','#c99a3d'],
    hero:{n:'Garrow',r:5,role:'def',spd:94,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:20},
      ev:['Garrow','Garrow Jadeshell','Garrow, the Living Bastion'],
-     sk:[rlSk('Shield Bash',{m:3.4,sc:'def',fx:[['stun',1,25]]}),
-         rlSk('Jade Ward',{cd:4,tg:'aA',fx:[['shield',18,2],['defUp',2]]}),
-         rlSk('Taunt-Roar',{cd:4,tg:'eA',m:1.1,sc:'def',fx:[['taunt',2,100],['self','bulwark',2]]})]}},
+     sk:[rlSk('Horn Ram',{m:3.4,sc:'def',fx:[['stun',1,25]]}),
+         rlSk('Shell Spin',{cd:4,tg:'eA',m:1.2,sc:'def',fx:[['taunt',2,100],['self','bulwark',2]]}),
+         rlSk('Bastion Drop',{cd:5,m:3.6,sc:'def',fx:[['team','shield',16,2],['team','defUp',2]]})]}},
   // Sable, the hooded wraith (chibi art). LEGENDARY. An assassin with twin sickles who slips out of reach:
   // Quickstep Cut finishes off weakened enemies, Twin Crescent hurls two blade waves that Mark the target,
   // and Veilstep Attack strikes, then phases him into the Veil for 2 turns, where nothing can target him.
@@ -350,7 +350,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
