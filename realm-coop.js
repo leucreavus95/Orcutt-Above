@@ -175,8 +175,8 @@ const rlCoReady=c=>{c.note='Waiting for the others…';rlbPanel();if(!c.out)rlLv
 // what the student's team can reach right now: their own root, then Thornback
 const rlCoTgt=c=>c.last?c.boss:!c.root.alive?null:c.K.tale?c.roots[c.bk??rlCoLeafTip(c)]:c.root;
 function rlCoAim(c){const t=rlCoTgt(c);c.B.side[0]=c.mine;c.B.side[1]=!t?[]:c.K.tale&&!c.last&&c.bk==null?c.roots.filter((_,i)=>c.L[i]<1):[t]}
-// a line across the arena
-async function rlCoSay(t,note,ms=1600){const f=document.getElementById('rlb-floats');if(f){const w=document.createElement('div');w.className='rlb-banner co-say';w.setAttribute('role','status');w.style.animationDuration=ms/Math.min(1.5,(rlUI().b||{}).speed||1)+'ms';w.innerHTML=`<div>${esc(t)}${note?`<small>${esc(note)}</small>`:''}</div>`;f.appendChild(w);setTimeout(()=>w.remove(),ms)}
+// a line across the arena. Without movement a line doesn't fade out, so the next one takes its place
+async function rlCoSay(t,note,ms=1600){const f=document.getElementById('rlb-floats');if(f){if(STILL)f.querySelectorAll('.co-say').forEach(e=>e.remove());const w=document.createElement('div');w.className='rlb-banner co-say';w.setAttribute('role','status');w.style.animationDuration=ms/Math.min(1.5,(rlUI().b||{}).speed||1)+'ms';w.innerHTML=`<div>${esc(t)}${note?`<small>${esc(note)}</small>`:''}</div>`;f.appendChild(w);setTimeout(()=>w.remove(),ms)}
   await new Promise(r=>setTimeout(r,(STILL?ms*.6:ms*.85)/Math.min(1.5,(rlUI().b||{}).speed||1)))}
 // everything that a skill can change, to play it later than it was worked out
 const rlCoSnap=B=>B.all().map(u=>[u,{...u,cds:u.cds.slice(),fx:u.fx.map(f=>({...f}))}]);
