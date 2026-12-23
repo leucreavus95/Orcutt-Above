@@ -17,7 +17,7 @@ import * as THREE from './three.module.min.js';
 import {nameTag} from './realm-crowd.js?v=202612230831';
 const CELL=1.5,SLOWER=5,LAND=170,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],SHY=9;     // how far from the village they work; they leave alone what is this close to the student when they choose
-const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-woodpile',s:.3},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
+const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-logs',s:.5},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
 const HELLO={chop:['Good wood this year!','Mind your head!'],mine:['Hard as ever, this rock.','Watch the splinters!'],pick:['Smell that? Fresh!','Supper won’t pick itself.'],load:['Off to the trading stand!','Heavy, but worth it.'],road:['Well met, friend!','A long road today.','Safe travels!','I came all the way on foot.']};
 const rnd=(a,b)=>a+Math.random()*(b-a),any=a=>a[Math.random()*a.length|0],turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),ease=x=>x*x*(3-2*x);
 /* A: scene, me, camera, folk, kit, prop, partOf, looks (town: list of looks), towns ([{id,x,z}]), ROADS, stands(), free(x,z,room), away(x,z): is it a camp or a boss's walk,
