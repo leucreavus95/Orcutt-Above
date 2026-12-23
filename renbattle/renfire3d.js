@@ -1,4 +1,4 @@
-// Ren, the fire fox, for the Realm's battles. Same controls as makeRen in ren3d.js.
+// Ren, the fire fox, for the Realm's battles. Same controls as every other fighter (used by realm-fig3d.js).
 // Her rebuilt model comes from Tripo, and every move was written for her in code and saved as a clip, as in her approved 3D arena page.
 // Files: models/renfire-<stage>.glb (model and all moves). The older models/ren-<stage>.glb are only used by the renbattle demo pages.
 import * as THREE from '../three.module.min.js';
