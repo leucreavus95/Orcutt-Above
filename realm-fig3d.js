@@ -122,7 +122,7 @@ function moveInfo(F,name){if(F.tripo){const m=F.tripo[name]||{};return{a:0,b:m.e
 function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));if(window.rlSfxMove)rlSfxMove(F.unit.id.slice(4),k,lead);
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
-function react(F,name){const low=F.api.rest&&F.api.rest()!=='pose';if(name==='hit'&&(F.move||low))return;F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
+function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()!=='pose';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
@@ -268,6 +268,9 @@ export const fig={
   stance(uid,name){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name):'pose'},
   // keep a move going until the next call: running, or a hop home (once)
   loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
+  // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)
+  kneel(uid){const F=byUid(uid);if(!F||F.dead||F.move==='kneel'||!(F.tripo&&F.tripo.kneel))return;F.api.play('kneel',{fade:.12,then:'kneeling'});F.move='kneel';F.rate=1;F.hitAt=Infinity},
+  rise(uid){const F=byUid(uid);if(!F||F.dead||F.move!=='kneel')return;F.api.play('rise',{fade:.2,done:()=>{F.move=''}});F.move='rise';F.rate=1;F.hitAt=Infinity},
   // knocked off his feet by something big: he plays his hit once and takes no other hits until the next loop or idle
   knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
   // hurled to the floor: he lands in his defeat pose, lies there for `lie` seconds and gets up. Gives the seconds until he stands
@@ -275,6 +278,8 @@ export const fig={
   // grabbed and lifted: like knock, but he hangs where he was
   held(uid){const F=byUid(uid);fig.knock(uid);if(F&&F.hip&&F.move==='knock'){F.move='held';F.pin=.01}},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
+  // is anyone on the field doing anything but standing? The defeated don't count, and neither does one on his knees: he stays there for rounds
+  busy(){for(const F of figs.values())if(F.unit.isConnected&&!F.dead&&F.move!=='kneel'&&(F.move||F.api.name!=='idle'))return true;return false},
   // the weapon hand (or the open one), in units of the 240-wide hero box: how far in front of his feet, and how high
   // 'fire' is the flame on a candle's head
   hand(uid,open){const F=byUid(uid),H=F&&(open==='fire'?F.fire:open&&F.free||F.hand);return H?[Math.abs(H[0])*Math.sign(H[0]*F.side||1),H[1]]:null},

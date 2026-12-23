@@ -12,7 +12,7 @@ const BASE=new URL('..',import.meta.url).href;
 // body and top: the bones his health bar follows. hand: where his blow lands from. open: a second place light or breath comes from
 export const FOES={
   treant:{moves:{slash:{clip:'swat',beat:.62,end:1.92,after:1.15},bolt:{clip:'timber',beat:1.42,end:3.3,after:1.05},ward:{clip:'timber',beat:1.42,end:3.3,after:1.2},hit:{end:.93},down:{end:2.6}},body:'pHip',top:'pTop',hand:'pR_Hand'},
-  golem:{moves:{slash:{clip:'slam',beat:.95,end:1.95,after:1.15},bolt:{clip:'harden',beat:1.05,end:1.9,after:1.1},ward:{clip:'slam',beat:.95,end:1.95,after:1},hit:{end:.9},down:{end:2.95}},body:'gWaist',top:'gHead',hand:'gR_Hand',open:'gL_Hand'},
+  golem:{moves:{slash:{clip:'slam',beat:.95,end:1.95,after:1.15},bolt:{clip:'harden',beat:1.05,end:1.9,after:1.1},ward:{clip:'slam',beat:.95,end:1.95,after:1},hit:{end:.9},down:{end:2.95},kneel:{end:1.25},jolt:{end:.6},rise:{end:1.2},slump:{end:1}},body:'gWaist',top:'gHead',hand:'gR_Hand',open:'gL_Hand'},
   slime:{moves:{slash:{clip:'gloop',beat:.8,end:1.9,after:1.15},bolt:{clip:'splash',beat:.86,end:2.45,after:1.15},ward:{clip:'splash',beat:.86,end:2.45,after:1.15},hit:{end:.95},down:{end:2.4}},body:'sBody',top:'sHead',hand:'sR_Hand'},
   wolf:{moves:{slash:{clip:'pounce',beat:.72,end:2.4,after:1.1},bolt:{clip:'howl',beat:.9,end:2.65,after:1.1},ward:{clip:'howl',beat:.9,end:2.65,after:1.1},hit:{end:.85},down:{end:2.2}},body:'wChest',top:'wHead',hand:'wR_FPaw',open:'wHead'},
   drake:{moves:{slash:{clip:'whip',beat:.65,end:2.3,after:1.1},bolt:{clip:'breath',beat:.84,end:2.55,after:1},ward:{clip:'breath',beat:.84,end:2.55,after:1},hit:{end:.85},down:{end:2.2}},body:'wChest',top:'wHead',hand:'wTail4',open:'wJaw'},
