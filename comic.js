@@ -32,7 +32,7 @@ const RlComic=(()=>{
     {id:'burl',fly:'chip',at:[55,45],c:'#ffe2ae',more:{spirit:[48,45],face:[53,52]}},
     {id:'brakk',fly:'spray',at:[63,39],c:'#3fa8f0',more:{spirit:[48,45],face:[55,52]}},
     {id:'lysa',fly:'glass',at:[46,43],c:'#ffb02e',more:{spirit:[48,45],face:[53,52]}},
-    {id:'garrow',fly:'rock',at:[43,46],c:'#3ff0a0',more:{spirit:[48,45],face:[42,52]}},
+    {id:'garrow',fly:'rock',at:[47,46],c:'#3ff0a0',more:{spirit:[48,45],face:[42,52]}},
     {id:'tink',fly:'ember',at:[49,52],c:'#5cff8a',more:{spirit:[48,45],face:[55,52]}},
     {id:'vexis',fly:'leaf',at:[45,48],c:'#b4e63c',more:{spirit:[48,45],face:[50,52]}},
     {id:'leviathan',fly:'spray',at:[50,45],c:'#36c9a8'},

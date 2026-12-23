@@ -4,7 +4,7 @@
    is the picture of realm-dark.js in white, so it costs no light in the
    3D scene. Used by the camps and the lost patrol (realm-camps.js).
    ================================================================ */
-import {darkOf} from './realm-dark.js?v=202612231851';
+import {darkOf} from './realm-dark.js?v=202612231914';
 const WHITE='228,238,248';
 export function coldOf(A){if(A.cold)return A.cold;const{THREE,scene,me}=A,veil=A.camera?darkOf(A):null,says={};let box=null,snow=null,o=null;
   function make(){const st=document.createElement('style');st.textContent='.cold{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui;text-shadow:0 1px 3px #000}.cold u{display:block;height:11px;margin-top:4px;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.55);overflow:hidden}.cold i{display:block;height:100%}';document.head.appendChild(st);
