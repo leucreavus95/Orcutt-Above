@@ -4,6 +4,9 @@
      of each kind are made once, beside the page, and used further
      away. The points are shared, so a copy is only a short list.
    - thinStill: the same for camp walls and gates, one copy.
+   - keepPlaces: what has not moved is not worked out again.
+   - lightShadows: shadows are drawn only of what can throw one into the
+     picture.
    - napFar: what stands behind the haze is not worked out.
    - restPictures: pictures of places left behind leave the graphics
      card, and come back on their own when they are seen again.
@@ -50,12 +53,98 @@ const at=new THREE.Vector3();
 export function stepFoes(eye){for(let i=foes.length;i--;){const{m,K,from}=foes[i];let top=m;while(top.parent)top=top.parent;if(!top.isScene){foes.splice(i,1);continue}
     const d=at.setFromMatrixPosition(m.matrixWorld).distanceTo(eye),want=K[from?+(d>from):d>AWAY?2:d>MID?1:0]||K[0];if(m.geometry!==want)m.geometry=want}}
 
+/* ---------- what has not moved keeps its place ----------
+   Three.js works out the place of every single thing for every picture: 4,000 to 9,000 of them around the student, of which one in fifteen has
+   moved. Now each thing remembers where it stood, how it was turned and how large it was, and only what differs is worked out again, with
+   all that hangs on it. The numbers are the same as before. Things with matrixAutoUpdate off are left as they were.
+   Two in three of them are hidden: rooms behind their doors, camp crews. When the whole world is gone through (its scene), those are looked at only
+   every eighth time, each in its own turn, and at once when they show. So the matrixWorld of a hidden thing can be a few pictures old:
+   ask with getWorldPosition or localToWorld, which work it out anew. */
+const T3=THREE.Object3D.prototype,casters=[],resting=[];let pass=0,turns=0;   // pass: not 0 while a whole scene is gone through
+function settle(force){const L=this.children;
+  if(this.matrixAutoUpdate){const p=this.position,q=this.quaternion,s=this.scale,e=this.matrix.elements,w=this.stood;
+    if(!w||p.x!==e[12]||p.y!==e[13]||p.z!==e[14]||q._x!==w[0]||q._y!==w[1]||q._z!==w[2]||q._w!==w[3]||s.x!==w[4]||s.y!==w[5]||s.z!==w[6]){
+      this.updateMatrix();   // asks for the place in the world, too
+      if(w){w[0]=q._x;w[1]=q._y;w[2]=q._z;w[3]=q._w;w[4]=s.x;w[5]=s.y;w[6]=s.z}else this.stood=[q._x,q._y,q._z,q._w,s.x,s.y,s.z]}}
+  if(this.matrixWorldNeedsUpdate||force){if(this.matrixWorldAutoUpdate===true){if(this.parent===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix)}this.matrixWorldNeedsUpdate=false;force=true}
+  const now=pass;if(now&&this.castShadow&&(this.isMesh||this.isLine||this.isPoints))casters.push(this);   // for lightShadows
+  for(let i=0,n=L.length;i<n;i++){const c=L[i];if(!now||c.visible){c.updateMatrixWorld(force);continue}
+    if(c.stood&&(c.id+now)&7){if(force)c.matrixWorldNeedsUpdate=true;continue}   // later, with all that hangs on it
+    pass=0;c.updateMatrixWorld(force);pass=now}}
+function settleAll(force){casters.length=resting.length=0;pass=++turns;try{settle.call(this,force)}finally{pass=0}}
+// what is put somewhere is worked out at least once: its new place may have moved while it was away
+const put=T3.add;function added(...L){for(const o of L)if(o&&o.isObject3D)o.matrixWorldNeedsUpdate=true;return put.apply(this,L)}
+// once, for the page that shows the world
+export function keepPlaces(scene){T3.updateMatrixWorld=settle;T3.add=added;scene.updateMatrixWorld=settleAll}
+
+/* ---------- shadows ----------
+   Three.js goes through the whole world once more for the shadows, and draws everything within 32 m of the student into them, also what stands
+   behind the camera and throws its shadow away from the picture. Here the things that cast one are noted while their places are worked out
+   (settle), and only those whose shadow can fall into the picture are drawn. A thing's shadow lies within the ball around it, pulled along the
+   sun's rays: if that is all on the wrong side of one edge of the picture, nobody can see it. Of a group drawn together, such as the walls of a
+   camp, only the pieces that count are drawn. The shadows in the picture are the same as before, point for point. */
+const NONE=[],EDGE=.3,ROOM=1.25,HEAVY=6000,rays=new THREE.Vector3(),from=new THREE.Vector3(),end=new THREE.Vector3(),corner=new THREE.Vector3(),mid=new THREE.Sphere(),one=new THREE.Matrix4();
+const reaches=new WeakMap(),groups=new WeakMap();let measured=false;
+// how far the skin reaches from each bone, whatever the bones do. Every third point is looked at, with a little to spare. One shape for each picture, so it never stops for this
+function reach(o){const P=o.geometry.attributes.position,S=o.skeleton.boneInverses;let K=reaches.get(P);if(!K)reaches.set(P,K=new WeakMap());let R=K.get(S);if(R)return R;if(measured)return null;measured=true;
+  const I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,M=S.map(m=>new THREE.Matrix4().multiplyMatrices(m,o.bindMatrix)),far=new Float32Array(M.length);
+  for(let i=0;i<P.count;i+=3)for(let k=0;k<4;k++){if(!(W.getComponent(i,k)>0))continue;const b=I.getComponent(i,k);corner.fromBufferAttribute(P,i).applyMatrix4(M[b]);far[b]=Math.max(far[b],corner.lengthSq())}
+  R={L:[]};far.forEach((d,b)=>{if(d)R.L.push([b,Math.sqrt(d)*1.15])});K.set(S,R);return R}
+// the pieces of a group: a ball around each, and one around all
+function pieces(o){const a=o.instanceMatrix,g=o.geometry;let G=groups.get(o);if(!G)groups.set(o,G={v:-1,n:-1,all:new THREE.Sphere(),each:[],twin:null,key:''});
+  if(G.v!==a.version||G.n!==o.count||G.g!==g){G.v=a.version;G.n=o.count;G.g=g;G.key='';G.all.makeEmpty();G.each.length=0;if(!g.boundingSphere)g.computeBoundingSphere();
+    for(let i=0;i<o.count;i++){o.getMatrixAt(i,one);if(!one.getMaxScaleOnAxis())continue;const s=g.boundingSphere.clone().applyMatrix4(one);G.each.push([i,s]);G.all.union(s)}}
+  return G}
+// can the shape be trusted to be where its points say?
+const plain=o=>{const P=o.geometry.attributes.position;return P&&!P.version&&!o.customDepthMaterial&&!o.morphTargetInfluences};
+// a ball around o as it stands now, in mid. false: nobody knows how far it reaches. null: there is nothing of it
+function around(o){const g=o.geometry;
+  if(o.frustumCulled){if(o.boundingSphere===undefined){if(!g.boundingSphere)g.computeBoundingSphere();mid.copy(g.boundingSphere)}else{if(!o.boundingSphere)o.computeBoundingSphere();mid.copy(o.boundingSphere)}mid.applyMatrix4(o.matrixWorld);return true}
+  // three.js never leaves these out, mostly because their skin moves with bones
+  if(!plain(o))return false;
+  if(o.isSkinnedMesh){if(o.bindMode!=='attached')return false;const R=reach(o);if(!R||!R.L.length)return false;const B=o.skeleton.bones,c=B[R.L[0][0]].matrixWorld.elements,x=c[12],y=c[13],z=c[14];let r=0;
+    for(const[b,d]of R.L){const m=B[b].matrixWorld,e=m.elements;r=Math.max(r,Math.hypot(e[12]-x,e[13]-y,e[14]-z)+d*m.getMaxScaleOnAxis())}
+    mid.center.set(x,y,z);mid.radius=r+.05;return true}
+  if(o.isInstancedMesh){const G=pieces(o);if(!G.each.length)return null;mid.copy(G.all)}
+  else{if(!g.boundingSphere)g.computeBoundingSphere();mid.copy(g.boundingSphere)}
+  mid.applyMatrix4(o.matrixWorld);return true}
+// what casts in a group that was not gone through
+function note(o){if(!o.visible)return;if(o.castShadow&&(o.isMesh||o.isLine||o.isPoints))casters.push(o);for(const c of o.children)note(c)}
+// a group with only the pieces for which cast() says yes, or null for none
+function some(o,cast){const G=pieces(o),L=[];for(const[i,s]of G.each){mid.copy(s).applyMatrix4(o.matrixWorld);if(cast())L.push(i)}
+  if(!L.length)return null;if(L.length===o.count)return o;
+  let t=G.twin;if(!t||t.instanceMatrix.count<L.length){if(t)t.dispose();else o.addEventListener('dispose',()=>{if(G.twin)G.twin.dispose();groups.delete(o)});t=G.twin=new THREE.InstancedMesh(o.geometry,o.material,G.each.length);t.frustumCulled=false;t.castShadow=true;G.key=''}
+  const key=L.join();if(key!==G.key){G.key=key;L.forEach((i,n)=>{o.getMatrixAt(i,one);t.setMatrixAt(n,one)});t.instanceMatrix.needsUpdate=true}
+  t.count=L.length;t.geometry=o.geometry;t.material=o.material;t.matrixWorld.copy(o.matrixWorld);return t}
+// once, for the page that shows the world, after keepPlaces
+export function lightShadows(renderer,scene){const S=renderer.shadowMap,draw=S.render,view=new THREE.Frustum(),room=new THREE.Frustum(),m=new THREE.Matrix4(),root={visible:true,layers:{test:()=>false},children:[]};
+  let whole=true,every=false,box,depth;   // whole: the shadows there now have everything. every: so will the next ones
+  // can the picture show anything the shadows were not drawn for? On a slow computer they are drawn every other picture, and on the map not at all
+  const left=camera=>{m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).invert();for(let i=0;i<8;i++)if(!room.containsPoint(corner.set(i&1?1:-1,i&2?1:-1,i&4?1:-1).applyMatrix4(m)))return true;return false};
+  // can the shadow of what is in mid be seen?
+  const cast=()=>{const c=mid.center,r=mid.radius;for(const p of box)if(p.distanceToPoint(c)<-r)return false;if(every)return true;
+    end.copy(c).addScaledVector(rays,Math.max(0,depth+r-(c.x-from.x)*rays.x-(c.y-from.y)*rays.y-(c.z-from.z)*rays.z));
+    for(const p of view.planes)if(p.distanceToPoint(c)<-r-EDGE&&p.distanceToPoint(end)<-r-EDGE)return false;return true};
+  // S.plain: the way three.js does it, for tests
+  S.render=function(lights,all,camera){if(!S.enabled||all!==scene||S.plain||lights.length!==1||!lights[0].isDirectionalLight){whole=true;return draw.call(this,lights,all,camera)}
+    every=false;if(!S.autoUpdate&&!S.needsUpdate){if(whole||!left(camera))return;every=S.needsUpdate=true}
+    const sun=lights[0],shadow=sun.shadow,L=root.children,kids=[];measured=false;if(!shadow.map)shadow.camera.updateProjectionMatrix();shadow.updateMatrices(sun);box=shadow.getFrustum().planes;depth=shadow.camera.far;
+    from.setFromMatrixPosition(sun.matrixWorld);rays.setFromMatrixPosition(sun.target.matrixWorld).sub(from).normalize();
+    // right after a jump, what was behind the haze still rests (napFar) but may stand right here
+    end.setFromMatrixPosition(sun.target.matrixWorld);for(const g of resting)if(Math.hypot(g.position.x-end.x,g.position.z-end.z)<100)note(g);resting.length=0;
+    // with room to turn, if the next picture will use these shadows too
+    m.copy(camera.projectionMatrix);if(!S.autoUpdate)for(const i of[0,4,8,12,1,5,9,13])m.elements[i]/=ROOM;view.setFromProjectionMatrix(m.multiply(camera.matrixWorldInverse));if(!S.autoUpdate){for(const p of view.planes)p.constant+=1.5;view.planes[4].constant+=60}room.copy(view);
+    for(let o of casters){const a=around(o);if(a===null||a&&!cast())continue;
+      if(a&&o.isInstancedMesh&&o.count>3&&plain(o)&&(o.geometry.index||o.geometry.attributes.position).count*o.count>HEAVY*3&&!(o=some(o,cast)))continue;
+      L.push(o);if(o.children.length){kids.push([o,o.children]);o.children=NONE}}   // what hangs on it is in the list itself
+    whole=every;try{draw.call(this,lights,root,camera)}finally{for(const[o,c]of kids)o.children=c;L.length=0}}}
+
 /* ---------- whoever is behind the haze holds still ----------
    Working out where every bone and board stands costs time, also for what nobody can see. Far things keep the places they have. */
-const place=THREE.Object3D.prototype.updateMatrixWorld;function calm(force){if(!this.userData.nap||force)place.call(this,force)}
+function calm(force){if(!this.userData.nap||force)T3.updateMatrixWorld.call(this,force);else if(pass)resting.push(this)}
 export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGroup||!g.children.length||!g.position.x&&!g.position.z)continue;
-    const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===place)g.updateMatrixWorld=calm;
-    if(nap&&!g.userData.nap)place.call(g);g.userData.nap=nap}}
+    const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===T3.updateMatrixWorld)g.updateMatrixWorld=calm;
+    if(nap&&!g.userData.nap)T3.updateMatrixWorld.call(g);g.userData.nap=nap}}
 
 /* ---------- pictures unpacked only while they are needed ----------
    A picture of 1024 points takes 4 MB unpacked and about 100 KB as the file it came in. The page used to keep every picture unpacked for as

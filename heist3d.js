@@ -3,10 +3,10 @@
    Eggs, nests and pets are one instanced mesh per kind. Only the four students are real figures. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612232017';
-import * as K from './rumble-pose.js?v=202612232017';
-import * as RULES from './heist-rules.js?v=202612232017';
-import {liveMatch} from './heist-live.js?v=202612232017';
+import {makeStudent} from './student3d.js?v=202612232020';
+import * as K from './rumble-pose.js?v=202612232020';
+import * as RULES from './heist-rules.js?v=202612232020';
+import {liveMatch} from './heist-live.js?v=202612232020';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),PI=Math.PI,TAU=PI*2;
@@ -264,7 +264,8 @@ function happened(e){switch(e.k){
   case'ouch':shake=.4;$('hurt').classList.remove('on');void $('hurt').offsetWidth;$('hurt').classList.add('on');sound('ouch');say('Caught!',e.had?`${Cap(THE[e.r])} took the egg back`:'Out you go');break;
   case'thud':for(let i=0;i<8;i++)puff(e.x+J(.7),.15,e.z+J(.7),'#efe6d6',.8,.4,1.8,.6);if(e.me)shake=.3;sound('thud');break;
   case'bump':sound('thud',200);break;
-  case'caught':sound('caught');burst(e.x,1,e.z,['#ffd84a','#ffffff',CLASS[e.r]],14);$('alarm').hidden=true;alarmT=0;say(e.goose?'Good goose!':'Got you!',e.loot?'Your pet is back in its nest':'');break;
+  case'paid':sound('buy');tip('paid','Your nests were full, so you got coins for the pet a rival dropped.');break;
+  case'caught':sound('caught');burst(e.x,1,e.z,['#ffd84a','#ffffff',CLASS[e.r]],14);$('alarm').hidden=true;alarmT=0;say(e.goose?'Good goose!':'Got you!',e.paid?`Your nests are full, so you get ${num(e.paid)} coins`:e.loot?'Your pet is back in its nest':'');break;
   case'back':if(e.mine)for(let i=0;i<8;i++)puff(e.x+J(.6),.5,e.z+J(.6),'#a8ffd0',.6,.5,1.4,.8);break;
   case'thief':alarm(`${Cap(THE[e.r])} is in your room!`,5);sound('thief',500);break;
   case'stolen':alarm(`${Cap(THE[e.r])} has your ${nameOfLoot(e.i)}! Catch them!`,8);sound('stolen');break;

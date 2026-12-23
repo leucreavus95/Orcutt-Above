@@ -9,14 +9,14 @@
    near(me) who stands next to the student    card(o) opens or closes their card    emote(e,me) tells the others
    step(dt,now,me,up) once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612232017';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612232017';
+import {makeEmoter} from './realm-emotes.js?v=202612232020';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612232020';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map();let slow=0,here='';
   // each browser has its own clock: the quickest message so far says how far apart theirs and ours are
   const time=a=>{const t=a[4]/1000,d=performance.now()/1000-t,o=off.get(a[0]);const v=o==null||Math.abs(d-o)>5?d:Math.min(o+.002,d);off.set(a[0],v);return t+v};
-  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;o.up=a[5];if(o.f!==a[6]){o.f=a[6];o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],e:a[7]})};
+  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7]})};
   // a look carries what they ride. Getting on or off doesn't need a new body
   const split=l=>{const{ride=null,...rest}=l||look||{};return[rest,ride]};
   const drop=id=>{crowd.leave(id);off.delete(id)};
