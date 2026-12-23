@@ -83,7 +83,7 @@ const fxCloud=(n,p,size,{life=.9,delay=0,ay=.85,a=.95,rise=0}={})=>FX3_AS[n]?fx3
 function fxShot(n,a,b,h,{time=.3,delay=0,via=null,ax=.7,past=false,onHit,trail}={}){const P=u=>via?fxMix(fxMix(a,via,u),fxMix(via,b,u),u):fxMix(a,b,u);
   // past: it leaves away from the viewer, so at first the fighter who shot it is in front of it
   const draw=back0=>(c,u,dt)=>{const e=fxEase(u*.85+.15*u*u);if(past&&(e<.56)!==back0)return;const p=P(e),q=P(Math.min(1,e+.02)),o=P(Math.max(0,e-.02)),an=Math.atan2(q.y-o.y,q.x-o.x),back=Math.abs(an)>Math.PI/2;
-    fxPic(c,n,p.x,p.y,h,{a:Math.min(1,u*6),r:back?Math.PI-an:an,d:back?-1:1,ax});if(trail)trail(p,dt)};
+    fxPic(c,n,p.x,p.y,h,{a:Math.min(1,u*6),r:back?Math.PI-an:an,d:back?-1:1,ax});if(trail)trail(p,dt,back0&&past)};
   if(past)fxAdd(time,delay,draw(true),null,true);fxAdd(time,delay,draw(false),onHit)}
 // a soft light: glow('teal')
 const FX_DOT={},fxDot=(k,stops)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);stops.forEach(([o,s])=>g.addColorStop(o,s));x.fillStyle=g;x.fillRect(0,0,64,64);FX_DOT[k]=c};
@@ -91,9 +91,9 @@ fxDot('teal',[[0,'rgba(220,255,250,1)'],[.35,'rgba(80,200,190,.85)'],[1,'rgba(40
 fxDot('fire',[[0,'rgba(255,250,225,1)'],[.25,'rgba(255,205,110,.95)'],[.6,'rgba(240,100,35,.4)'],[1,'rgba(160,30,10,0)']]);fxDot('ember',[[0,'rgba(255,240,190,1)'],[.4,'rgba(255,150,50,.85)'],[1,'rgba(200,50,15,0)']]);
 fxDot('ice',[[0,'rgba(240,252,255,1)'],[.35,'rgba(140,215,255,.8)'],[1,'rgba(60,140,220,0)']]);fxDot('gold',[[0,'rgba(255,253,225,1)'],[.4,'rgba(255,225,110,.8)'],[1,'rgba(200,160,30,0)']]);
 fxDot('dusk',[[0,'rgba(255,245,255,1)'],[.3,'rgba(190,130,255,.9)'],[1,'rgba(90,30,200,0)']]);fxDot('green',[[0,'rgba(240,255,220,1)'],[.4,'rgba(150,235,100,.8)'],[1,'rgba(60,140,40,0)']]);fxDot('smoke',[[0,'rgba(200,196,190,.8)'],[.6,'rgba(160,156,150,.35)'],[1,'rgba(140,136,130,0)']]);
-const fxGlow=(k,p,size,life,delay)=>fxAdd(life,delay,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],p.x,p.y,size*(.5+u),{a:1-u})});
-function fxSparks(k,p,n,m,{speed=2.2,life=.5,size=.07,up=1,g=4}={}){for(let i=0;i<n;i++){const vx=vR(-.5,.5),vy=vR(0,up)+.1,l=Math.hypot(vx,vy,.3),v=speed*vR(.4,1.2)*m/l;let x=p.x,y=p.y,sx=vx*v,sy=-vy*v;
-  fxAdd(life*vR(.6,1.2),0,(c,u,dt)=>{sy+=g*m*dt;x+=sx*dt;y+=sy*dt;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*m*(1-u*.6)*1.6,{a:1-u})})}}
+const fxGlow=(k,p,size,life,delay,floor)=>fxAdd(life,delay,(c,u)=>{c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],p.x,p.y,size*(.5+u),{a:1-u})},null,floor);
+function fxSparks(k,p,n,m,{speed=2.2,life=.5,size=.07,up=1,g=4,floor}={}){for(let i=0;i<n;i++){const vx=vR(-.5,.5),vy=vR(0,up)+.1,l=Math.hypot(vx,vy,.3),v=speed*vR(.4,1.2)*m/l;let x=p.x,y=p.y,sx=vx*v,sy=-vy*v;
+  fxAdd(life*vR(.6,1.2),0,(c,u,dt)=>{sy+=g*m*dt;x+=sx*dt;y+=sy*dt;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*m*(1-u*.6)*1.6,{a:1-u})},null,floor)}}
 // a ring of the skill's element running outward over the floor (realm-elemfx.js). col: a color, or the element's name
 const fxRing=(p,r,life,col,m,delay)=>fxWave(fxKindOf(col),p,r,m,{life,delay});
 // a painting in another tint, made once
@@ -361,7 +361,7 @@ fxLoad('ren',['slash']);
 // a tongue of fire (a moving 3D picture)
 function renFlame(p,size,life=.5,rise=0,delay=0,floor){const ph=vR(0,9),flip=Math.random()<.5;fxAdd(life,delay,(c,u,dt,t)=>{const e=Math.sin(Math.PI*Math.min(1,u*.92+.08)),f=1+.13*Math.sin(t*31+ph);
   fxPic(c,'flame',p.x,p.y-rise*t,size*1.3*e*f,{ay:.95,wide:.92*(2-f)/f,k:(t*1.7+ph)%1,flip,r:.1*Math.sin(t*13+ph),a:Math.min(1,(1-u)*2.2)*.95})},null,floor)}
-const renEmbers=(p,n,m,speed=2.3)=>fxSparks('ember',p,n,m,{speed,life:.75,size:.06,g:-.4,up:1});
+const renEmbers=(p,n,m,speed=2.3,floor)=>fxSparks('ember',p,n,m,{speed,life:.75,size:.06,g:-.4,up:1,floor});
 function renBurst(p,m,big){fx3('blast-fire',{x:p.x,y:p.y+.06*m},(big?.92:.6)*m,{life:big?.95:.7,d:Math.random()<.5?-1:1});fxGlow('fire',p,(big?2:1.2)*m,.22);renEmbers(p,big?26:14,m,big?3:2.2);const n=big?7:4;for(let i=0;i<n;i++){const a=i/n*6.283+vR(-.25,.25),r=(big?.3:.17)*m;renFlame({x:p.x+Math.cos(a)*r,y:p.y-Math.sin(a)*r*.6+.1*m},(big?.5:.34)*m,vR(.4,.65),.8*m)}}
 // the target keeps burning for a moment
 const renBurn=(q,dur)=>{for(let t=0;t<dur;t+=.07)fxLater(t,()=>{const a=vR(0,6.283);renFlame({x:q.x+Math.cos(a)*.26*q.m,y:q.y-vR(.15,.95)*q.m},.28*q.m,.5,.35*q.m)})};
@@ -372,10 +372,10 @@ async function renSlash(u,e,st,after){const s=fxSpot(u.uid);if(s)renTrail(u.uid,
   renBurst(p,m,false);const h=[1.1,1.2,1.35][st]*m*.94;fxAdd(.32,0,(c,u)=>fxPic(c,'ren-slash',p.x+d*.02*m,p.y-.08*m,h*(.75+u*.4),{d,r:1.35,a:1-u*u}));rlbShake(false);
   if(fxAfter(after,q.uid,'burn'))fxLater(.12,()=>renBurn(q,1.5));R.home();await rlbDelay(90);return true}
 // Foxfire Bolt: fire gathers on the blade and flies at the target; it blows up a burning one
-async function renBolt(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.75;if(!q||!s)return false;RlFig3d.move(u.uid,1,lead);
-  for(let t=0;t<lead-.05;t+=.045)fxLater(t,()=>{const p=fxHand(u.uid,d);if(!p)return;const a=vR(0,6.283),r=.5*(1-t/.85)*s.m;fxGlow('ember',{x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r},.16*s.m,.25);renFlame({x:p.x+vR(-.1,.1)*s.m,y:p.y+.1*s.m},(.12+.24*t/.72)*s.m,.26,.25*s.m)});
-  await rlbDelay(lead*1000);const a=fxHand(u.uid,d);if(!a)return true;const m=q.m,b=fxAt(q,d,-.2,.8),hot=after.some(x=>x.k==='det'),H=[.8,.9,1.05][st]*.62*m;fxGlow('fire',a,1.1*m,.18);renEmbers(a,10,m,2);
-  return new Promise(res=>{let k=0;fxShot('fireball',a,b,H*1.35,{time:.38,ax:.72,trail:(p,dt)=>{k+=dt;while(k>.03){k-=.03;renFlame({x:p.x-d*vR(.1,.4)*m,y:p.y+vR(-.05,.2)*m},vR(.16,.32)*m,.32,.35*m);fxSparks('ember',{x:p.x-d*.2*m,y:p.y},1,m,{speed:.6,life:.55,size:.05,g:-.4})}},
+async function renBolt(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.75,far=!u.side;if(!q||!s)return false;RlFig3d.move(u.uid,1,lead);   // far: seen from behind, her blade and its fire are on her other side
+  for(let t=0;t<lead-.05;t+=.045)fxLater(t,()=>{const p=fxHand(u.uid,d);if(!p)return;const a=vR(0,6.283),r=.5*(1-t/.85)*s.m;fxGlow('ember',{x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r},.16*s.m,.25,0,far);renFlame({x:p.x+vR(-.1,.1)*s.m,y:p.y+.1*s.m},(.12+.24*t/.72)*s.m,.26,.25*s.m,0,far)});
+  await rlbDelay(lead*1000);const a=fxHand(u.uid,d);if(!a)return true;const m=q.m,b=fxAt(q,d,-.2,.8),hot=after.some(x=>x.k==='det'),H=[.8,.9,1.05][st]*.62*m;fxGlow('fire',a,1.1*m,.18,0,far);renEmbers(a,10,m,2,far);
+  return new Promise(res=>{let k=0;fxShot('fireball',a,b,H*1.35,{time:.38,ax:.72,past:far,trail:(p,dt,bk)=>{k+=dt;while(k>.03){k-=.03;renFlame({x:p.x-d*vR(.1,.4)*m,y:p.y+vR(-.05,.2)*m},vR(.16,.32)*m,.32,.35*m,0,bk);fxSparks('ember',{x:p.x-d*.2*m,y:p.y},1,m,{speed:.6,life:.55,size:.05,g:-.4,floor:bk})}},
     onHit:()=>{renBurst(b,m,hot);if(hot)fxRing(q,1.7,.45,'#ff8a3a',m);rlbShake(hot);res(true)}})})}
 // Flame Ward: she spins a ring of fire, and a dome of heat closes over each ally with flames around their feet
 async function renWard(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDir(u),lead=.8,dur=2.1;if(!T.length)return false;const s=fxSpot(u.uid);RlFig3d.move(u.uid,2,lead);
