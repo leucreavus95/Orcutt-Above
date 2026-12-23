@@ -111,14 +111,17 @@ const rlSellVal=g=>Math.round((120+g.lv*g.lv*30)*(1+RL_GRAR.indexOf(g.r)));
 // the chance that an upgrade works, by the level it goes to (Albert, Dec 22, 2026). A failure always costs the gold; from RL_UPFALL on
 // the piece also drops a level
 const RL_UPODDS=[0,100,90,80,70,60,50,40,30,20,10],RL_UPFALL=4;
-// a protected try costs RL_UPSAFE times the gold, and a failure can't take a level (Albert, Dec 22, 2026)
-const RL_UPSAFE=5,rlUpSafeCost=g=>rlUpCost(g)*RL_UPSAFE;
-// or it costs the plain gold and this many crystal shards, by the level it goes to
-const RL_UPSHARD=[0,0,0,0,3,5,8,12,18,25,40],rlUpShards=g=>RL_UPSHARD[g.lv+1]||0;
-// what a level costs on average, failures and lost levels included, the cheaper of plain and protected tries, all added up: what a piece
+// after this many failures on the way to a level the next try always works, with or without stones: twice as many as its chance needs on average,
+// so 20 for +10 and 10 for +9 (Albert, Dec 22, 2026). g.no = level -> failures so far. A dropped level keeps the counts; reaching a level clears its own
+const rlUpPity=n=>Math.ceil(200/RL_UPODDS[n]),rlUpFails=g=>(g.no&&g.no[g.lv+1])||0,rlUpSure=g=>rlUpFails(g)>=rlUpPity(g.lv+1);
+// a protected try costs protection stones on top of the gold, as many as the level the piece is at now, and a failure can't take a level. A stone is made at a workbench, from this and flat
+// gold, which is a gold sink (Albert, Dec 22, 2026). It took the place of paying 5 times the gold,
+// and at this price a piece to +10 costs about the same gold on average
+const RL_STONE={gold:2500,need:[{k:'shard',n:10},{k:'stone',n:1}]},rlUpStones=g=>g.lv;
+// what a level costs on average (e: tries), failures and lost levels included, the cheaper of plain and protected tries, all added up: what a piece
 // at that level is worth in upgrades
-function rlUpWorth(g){let sum=0,last=0;for(let n=1;n<=Math.min(g.lv,RL_UPMAX);n++){const o=RL_UPODDS[n]/100;const c=rlUpCost({...g,lv:n-1});last=n>=RL_UPFALL?Math.min(c+(1-o)*last,c*RL_UPSAFE)/o:c/o;sum+=last}return Math.round(sum)}
-const rlUpOdds=g=>RL_UPODDS[g.lv+1]||0,rlUpFalls=g=>g.lv+1>=RL_UPFALL;
+function rlUpWorth(g){let sum=0,last=0;for(let n=1;n<=Math.min(g.lv,RL_UPMAX);n++){const o=RL_UPODDS[n]/100,c=rlUpCost({...g,lv:n-1}),e=(1-(1-o)**(rlUpPity(n)+1))/o;last=n>=RL_UPFALL?Math.min(e*c+(e-1)*last,e*(c+RL_STONE.gold*(n-1))):e*c;sum+=last}return Math.round(sum)}
+const rlUpOdds=g=>rlUpSure(g)?100:RL_UPODDS[g.lv+1]||0,rlUpFalls=g=>g.lv+1>=RL_UPFALL&&!rlUpSure(g);
 // +3, +6 and +9 each add a bonus stat, or make one better. g.up remembers what each gave, so a drop takes exactly that away and winning the
 // level back returns the same: nobody can fish for a better one. 0 = nothing to take or give (pieces from before Dec 2026)
 function rlUpGain(g){const U=g.up=g.up||{},bg=RL_SLOTS[g.s].bg;let b=U[g.lv];if(b===0)return;
@@ -127,11 +130,11 @@ function rlUpGain(g){const U=g.up=g.up||{},bg=RL_SLOTS[g.s].bg;let b=U[g.lv];if(
   if(q)q[1]+=b[1];else g.sub.push([b[0],b[1]]);U[g.lv]=b}
 function rlUpLose(g){const U=g.up=g.up||{},b=U[g.lv],q=b&&g.sub.find(q=>q[0]===b[0]);if(!q){U[g.lv]=0;return}
   q[1]-=b[1];if(q[1]<=0)g.sub.splice(g.sub.indexOf(q),1)}
-function rlUpWin(g){g.lv++;if(g.lv%3===0)rlUpGain(g)}
-// one try, protected when safe is set ('shard' pays for that with crystal shards): 'ok', 'fail' (only the gold is gone), 'down' (it dropped a level), or 'max' / 'gold' / 'shard' when there is no try
-function rlUpgrade(p,g,safe){if(g.lv>=rlGearMax(g))return'max';safe=rlUpFalls(g)&&safe;const sh=safe==='shard'?rlUpShards(g):0,c=safe&&!sh?rlUpSafeCost(g):rlUpCost(g);if(p.gold<c)return'gold';if(rlMatHave(p,'shard')<sh)return'shard';p.gold-=c;if(sh)rlMatSpend(p,'shard',sh);
+function rlUpWin(g){g.lv++;if(g.no)delete g.no[g.lv];if(g.lv%3===0)rlUpGain(g)}
+// one try, protected with stones when safe is set: 'ok', 'fail' (only the gold is gone), 'down' (it dropped a level), or 'max' / 'gold' / 'stone' when there is no try
+function rlUpgrade(p,g,safe){if(g.lv>=rlGearMax(g))return'max';safe=rlUpFalls(g)&&safe;const c=rlUpCost(g);if(p.gold<c)return'gold';const st=safe?rlUpStones(g):0;if(rlMatHave(p,'pstone')<st)return'stone';p.gold-=c;if(st)rlMatSpend(p,'pstone',st);
   if(Math.random()*100<rlUpOdds(g)){rlUpWin(g);return'ok'}
-  if(safe||!rlUpFalls(g))return'fail';if(g.lv%3===0)rlUpLose(g);g.lv--;return'down'}
+  g.no={...g.no,[g.lv+1]:rlUpFails(g)+1};if(safe||!rlUpFalls(g))return'fail';if(g.lv%3===0)rlUpLose(g);g.lv--;return'down'}
 // brings a piece up to a level for free (a quest reward), and it can't fail; it says how many levels it gained
 function rlUpFree(p,g,to){const was=g.lv;while(g.lv<Math.min(to,rlGearMax(g)))rlUpWin(g);return g.lv-was}
 // puts a piece on a creature: in the place asked for, else the first free place it fits, else the first one it fits

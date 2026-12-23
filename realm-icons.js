@@ -64,7 +64,7 @@ const RL_GLYPH={
 // Pictures of materials (art/items/<key>.webp) and battle effects (art/items/fx-<key in small letters>.webp).
 // Anything not listed here keeps its drawing.
 const RL_ITEMPIC=new Set(('greenwood charwood driftwood sunwood gloomwood icewood oldoak copper iron obsidian silver gold cobalt platinum star '+
-  'fiber ashpetal seagrass lightthread sporesilk snowwool lostpage hide stone goo dust shard core_g core_e core_t core_l core_d core_s core_a '+
+  'fiber ashpetal seagrass lightthread sporesilk snowwool lostpage hide stone goo dust shard pstone core_g core_e core_t core_l core_d core_s core_a '+
   'berry pepper kelp honey glowcap snowberry sweetleaf').split(' '));
 const RL_FXPIC=new Set(('windup atkUp defUp spdUp critUp shield immune regen defBreak atkBreak slow stun burn poison sigil static soak blind chill freeze '+
   'rime daze seed bulwark guard ward veil seal mark drowsy snare taunt lines guilty erased mist dive').split(' '));

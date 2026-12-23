@@ -340,18 +340,18 @@ function rlGearView(s,p){
 const rlLvTag=g=>`<span class="rl-lv${g.lv>9?' x':g.lv>6?' h':''}">+${g.lv}</span>`;
 // the upgrade box: the chance, what a success gives, what a failure does and the price, all before the student presses
 function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?'%':'';
-  const say=o?`<p class="rl-upsay ${o.r}" role="status">${o.r==='ok'?`Success! It is +${g.lv} now.${g.lv%3===0?' It got its bonus stat.':''}`:o.r==='fail'?`It failed. ${L.safe?'Protected: it':'It'} stays at +${g.lv}.`:`It failed and dropped to +${g.lv}.`}</p>`:'';
+  const say=o?`<p class="rl-upsay ${o.r}" role="status">${o.r==='ok'?`Success! Now +${g.lv}`:o.r==='fail'?`Failed. Still +${g.lv}`:`Failed. Down to +${g.lv}`}</p>`:'';
   if(g.lv>=rlGearMax(g))return`<div class="rl-up${o?' '+o.r:''}">${say}<b>Fully upgraded</b></div>`;
-  const c=rlUpCost(g),n=g.lv+1,ch=rlUpOdds(g);
-  return`<div class="rl-up${o?' '+o.r:''}">${say}<div class="rl-uprow"><b>+${g.lv} to +${n}</b><b class="rl-upodds">${ch}% chance</b></div><div class="rl-upbar"><i style="width:${ch}%"></i></div>
-   <p>${RL_STAT[g.m].n} ${rlGearVal(g)}${u} to <b class="good">${rlGearVal({...g,lv:n})}${u}</b>${n%3===0?', and a bonus stat':''}</p>
-   <p class="${ch<100&&rlUpFalls(g)?'bad':'muted'}">${ch===100?'Always works':rlUpFalls(g)?`If it fails: gold lost, drops to +${g.lv-1}${g.lv%3===0?' and loses a bonus stat':''}`:`If it fails: gold lost, stays +${g.lv}`}</p>
-   <button class="btn pri" data-a="rlUp" data-v="${g.i}" ${p.gold<c?'disabled':''}>Upgrade · ${RL_ICON.gold}${rlNum(c)}</button>
-   ${rlUpFalls(g)?`<button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="1" ${p.gold<rlUpSafeCost(g)?'disabled':''}>Protected · ${RL_ICON.gold}${rlNum(rlUpSafeCost(g))}</button><button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="shard" ${p.gold<c||rlMatHave(p,'shard')<rlUpShards(g)?'disabled':''}>Protected · ${rlMatIcon('shard')}${rlUpShards(g)} ${RL_ICON.gold}${rlNum(c)}</button><p class="muted">Protected: never drops.</p>`:''}<span class="muted">${p.gold<c?'Not enough gold. ':''}You have ${RL_ICON.gold}${rlNum(p.gold)}${rlUpFalls(g)?` ${rlMatIcon('shard')}${rlMatHave(p,'shard')}`:''}</span></div>`}
+  const c=rlUpCost(g),n=g.lv+1,ch=rlUpOdds(g),falls=rlUpFalls(g),st=rlUpStones(g),has=rlMatHave(p,'pstone'),poor=p.gold<c,gold=`<span class="${poor?'bad':''}">${RL_ICON.gold}${rlNum(c)}</span>`;
+  const pick=(safe,off,nm,cost,then,good)=>`<button class="btn${safe?'':' pri'} rl-upgo" data-a="rlUp" data-v="${g.i}" ${safe?'data-safe="1"':''} ${off?'disabled':''}><b>${nm}</b><span class="rl-upcost">${cost}</span>${then?`<small class="${good?'good':'bad'}">Fail: ${then}</small>`:''}</button>`;
+  return`<div class="rl-up${o?' '+o.r:''}">${say}<div class="rl-uprow rl-uphead"><b>+${g.lv} <i>→</i> +${n}</b><b class="rl-upodds${ch===100?' good':''}">${ch}%</b></div><div class="rl-upbar"><i style="width:${ch}%"></i></div>
+   <div class="rl-uprow"><span>${RL_STAT[g.m].n} ${rlGearVal(g)}${u} <i>→</i> <b class="good">${rlGearVal({...g,lv:n})}${u}</b></span>${n%3===0?'<b class="good">+1 bonus stat</b>':''}</div>
+   ${ch<100?`<div class="rl-uprow rl-uppity" title="After ${rlUpPity(n)} fails the next try always works"><span>Guaranteed</span><span class="rl-uppb"><i style="width:${rlUpFails(g)/rlUpPity(n)*100}%"></i></span><b class="num">${rlUpFails(g)}/${rlUpPity(n)}</b></div>`:''}
+   <div class="rl-upgos">${pick(0,poor,'Upgrade',gold,ch<100&&(falls?`drops to +${g.lv-1}`:`stays +${g.lv}`),!falls)}${falls?pick(1,poor||has<st,'Protect',`<span class="${has<st?'bad':''}">${rlMatIcon('pstone')}${has}/${st}</span>${gold}`,`stays +${g.lv}`,1):''}</div></div>`}
 function rlGearDetail(p,g,forHero){
   const S=RL_SETS[g.set],own=rlOwner(p,g.i);
   return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
-   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map((q,i)=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}${forHero?'':rlSubRoll(p,g,i)}</p>`).join('')}${g.sub.length<4&&g.lv<9?`<p class="muted">New bonus stat at +3, +6 and +9</p>`:''}${rlUpBox(p,g)}
+   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map((q,i)=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}${forHero?'':rlSubRoll(p,g,i)}</p>`).join('')}${rlUpBox(p,g)}
    ${S.find?rlSetBonus(g.set)+``:S.reg?rlSetBonus(g.set)+`<p class="muted">Good for: ${S.for}</p>`:`<p class="muted"><b style="color:${S.c}">${S.n} set (${S.pcs}):</b> ${S.d}</p>`}
    <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn pri" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give'}</button><button class="btn danger" data-a="rlSell" data-v="${g.i}" ${own?'disabled':''}>Sell · ${RL_ICON.gold}${rlNum(rlSellVal(g))}</button>${rlGearWork(p,g,own)}`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
 }
@@ -555,7 +555,7 @@ const REALM_ACTIONS={
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // saved at once, so closing the page can't undo a failure
-  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,d.safe==='shard'?'shard':!!d.safe);if(['max','gold','shard'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
+  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(['max','gold','stone'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
   rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
   rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render()},
   rlSumClear(){rlUI().sum=null;render()},
@@ -717,7 +717,9 @@ const REALM_TCHANGE={
 .rl-lv{color:var(--accent)}.rl-lv.h{color:#ff9d3c}.rl-lv.x{color:#ff5f6d;text-shadow:0 0 10px #ff5f6d}
 .rl-up{display:grid;gap:6px;padding:12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}.rl-up p{margin:0}.rl-uprow{display:flex;justify-content:space-between;gap:8px}
 .rl-upbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-upbar i{display:block;height:100%;background:var(--accent)}
-.rl-up .rl-mi{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:3px}.rl-upsay{font-weight:700}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
+.rl-up .rl-mi{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:3px}.rl-up i{font-style:normal}.rl-uphead{font-size:20px}.rl-uppity{align-items:center;font-size:13px;color:var(--muted)}.rl-uppb{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-uppb i{display:block;height:100%;background:#7fd4ff}
+.rl-upgos{display:flex;gap:8px;margin-top:4px}.rl-upgo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 6px}.rl-upcost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px}.rl-upcost>span{display:inline-flex;align-items:center;gap:3px}.rl-upcost .rl-mi,.rl-upcost svg,.rl-upcost img{margin:0;vertical-align:0;position:static}.rl-upgo{justify-content:flex-start}.rl-upgo small{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.rl-upgo.pri small{color:#3a2c00}.rl-upgo .good{color:#5fe3a1}
+.rl-upsay{font-weight:700}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
 .rl-up.ok{animation:rlUpOk .6s ease-out}.rl-up.fail,.rl-up.down{animation:rlUpNo .4s}
 @keyframes rlUpOk{0%{box-shadow:0 0 0 3px #5fe3a1,0 0 34px #5fe3a1}100%{box-shadow:0 0 0 0 transparent}}@keyframes rlUpNo{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
 @media(prefers-reduced-motion:reduce){.rl-up{animation:none!important}}
