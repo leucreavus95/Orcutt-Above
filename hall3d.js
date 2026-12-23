@@ -5,7 +5,7 @@ import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js?v=202612230604';
 import * as K from './rumble-pose.js?v=202612230604';
-import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf} from './hall-rules.js?v=202612230604';
+import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612230604';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
@@ -157,7 +157,7 @@ const flail=t=>({hip:[0,0,0],hips:[-14,0,Math.sin(t*9)*8],chest:[-20,Math.sin(t*
 const angle=(a,b,k)=>a+(b-a)*k;
 function drawStudent(G,dt,t){const m=G.me,p=me,go=(k,want,r)=>p[k]+=(want-p[k])*(1-Math.exp(-dt*r)),falling=m.h<-.25&&m.float<=0;
   p.a=angle(p.a,m.turn*Math.PI/2,1-Math.exp(-dt*15));spot(m.s*Math.PI/2,m.x,m.h+(m.board>0?.21:m.springs>0?.2:0),m.z,p.at.position);p.at.rotation.z=-p.a;
-  go('v',(m.float>0?0:title?6:m.v)/SIZE,12);go('air',!m.ground&&!falling&&m.float<=0&&m.h>.05&&!title?1:0,20);go('fall',falling?1:0,14);go('ride',m.board>0?1:0,14);go('glide',m.glide?1:0,16);go('turn',clamp(m.vx/ME.side,-1,1),10);p.hit+=dt;
+  go('v',(m.float>0?0:title?6:m.v)/SIZE,12);go('air',!m.ground&&!falling&&m.float<=0&&m.h>.05&&!title?1:0,20);go('fall',falling?1:0,14);go('ride',m.board>0?1:0,14);go('glide',m.glide?1:0,16);go('turn',clamp(m.vx/sideAt(m.v),-1,1),10);p.hit+=dt;
   p.ph=(p.ph+K.gait(Math.max(p.v,.05)).f*dt)%1;const P=K.run(p.P,{v:p.v,ph:p.ph,t,turn:-p.turn*.8,push:0});
   if(p.air>.01)K.blend(P,K.jump(p.A,clamp((ME.jump-m.vh)/(2*ME.jump)),.85),p.air);
   if(p.glide>.01)K.blend(P,K.build(p.A,HANG),p.glide);if(p.ride>.01)K.blend(P,K.build(p.A,RIDE),p.ride*(1-.5*p.air));if(p.fall>.01)K.blend(P,K.build(p.A,flail(t)),p.fall);
@@ -211,7 +211,7 @@ const ICON={board:'<path d="M4 20c4 6 8 6 12 6h16c4 0 8 0 12-6" fill="none" stro
 function say(a,b){$('banner').innerHTML='<b></b><span></span>';$('banner').firstChild.textContent=a;$('banner').lastChild.textContent=b;$('banner').classList.add('on');banner=b?2.4:1.5}
 const shown={},set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}};
 function hud(G,dt){const most=Math.max(ME.hearts,G.hp);set('hp',G.hp+'/'+most,()=>{$('hearts').innerHTML=Array.from({length:most},(_,i)=>`<i class="${i<G.hp?'':'off'}">${HEART}</i>`).join('');$('hearts').setAttribute('aria-label',G.hp+' hearts left')});
-  set('far',G.far,v=>$('far').textContent=v+' m');set('stars',G.stars%STARS_FOR_HEART,v=>{$('stars').textContent=v+' / '+STARS_FOR_HEART});
+  set('far',G.far,v=>$('far').textContent=v+' m');set('fast',G.me.top.toFixed(1),v=>$('fast').textContent=v+' m/s');set('stars',G.stars%STARS_FOR_HEART,v=>{$('stars').textContent=v+' / '+STARS_FOR_HEART});
   if(best&&!beaten&&G.far>best){beaten=true;say('New best','');sound('best')}
   for(const k in ICON){const v=G.me[k]>0?Math.ceil(G.me[k]/POWERS[k].t*40)/40:0;set(k,v,()=>{const el=$('p-'+k);el.hidden=!v;el.style.setProperty('--p',v)})}
   if(banner>0&&(banner-=dt)<=0)$('banner').classList.remove('on')}
@@ -260,7 +260,7 @@ function draw(G,dt,t){const m=G.me;tShift=t-G.t;drawStudent(G,dt,t);
   // a soft shadow right under the student, so it is clear where a jump will land
   if(!title&&m.h>-.1&&(G.at(m.z,m.s*LANES+clamp(Math.floor(m.x/CELL+LANES/2),0,LANES-1))||m.board>0)){const s=.42+Math.min(.3,m.h*.08);under.put(m.s,m.x,.014,m.z,0,0,0,s,1,s)}
   for(let i=scraps.length;i--;){const s=scraps[i];s.l-=dt;if(s.l<=0){scraps.splice(i,1);continue}s.vh-=14*dt;s.x+=s.vx*dt;s.h+=s.vh*dt;s.z+=s.vz*dt;s.r+=s.w*dt;const f=Math.min(1,s.l*4)*s.k;scrapM.put(s.s,s.x,s.h,s.z,s.r,s.r*1.3,s.r*.7,f,f*1.3,f,s.c)}
-  const rush=clamp((m.v-10.5)/7);if(rush>0&&!title&&!CALM)for(let i=0;i<22;i++){const a=i*2.4,r=2.5+i%5*.18,z=m.z+18-((t*(20+i%7*3)+i*7.3)%24);lines.free(Math.cos(a)*r,Math.sin(a)*r,z,0,0,0,rush,rush,1.2+rush*2)}
+  const rush=clamp((m.v-11)/9);if(rush>0&&!title&&!CALM)for(let i=0;i<22;i++){const a=i*2.4,r=2.5+i%5*.18,z=m.z+18-((t*(20+i%7*3)+i*7.3)%24);lines.free(Math.cos(a)*r,Math.sin(a)*r,z,0,0,0,rush,rush,1.2+rush*2)}
   outside(title?m.z-120:m.z,t);for(const a of all)a.done();
   let q=0;for(let i=puffs.length;i--;){const p=puffs[i];p.l-=dt;if(p.l<=0){puffs.splice(i,1);continue}const k=1-p.l/p.t;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;pA.set([p.x,p.y,p.z],q*3);pC.set([p.c.r,p.c.g,p.c.b,p.a*(1-k)],q*4);pS[q++]=p.s*(.6+k*.8)}puffG.setDrawRange(0,q);for(const k in puffG.attributes)puffG.attributes[k].needsUpdate=true;
   // colors of the sky and the light change slowly from one part of the school to the next

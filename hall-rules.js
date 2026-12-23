@@ -4,7 +4,7 @@
    is "down". Each side has 5 lanes, and the 20 lanes are numbered around the tube, so running right always counts up.
    Lengths are in metres for a student 1.65 tall. x: to the right on the side you run on, h: height above it, z: how far down the hallway. */
 export const LANES=5,CELL=1.4,ROW=3,WIDE=LANES*CELL,AROUND=LANES*4;
-export const ME={r:.3,tall:1.5,side:6.6,jump:9.2,pull:26,bounce:13.6,hearts:1,slow:9.2,fast:16};
+export const ME={r:.3,tall:1.5,side:6.6,jump:9.2,pull:26,bounce:13.6,hearts:1,slow:9.6,fast:15.5};
 export const HOLE=0,TILE=1,LOOSE=2,SLICK=3,MAT=4;       // what a piece of a side is. LOOSE falls out just before you get there
 export const STARS_FOR_HEART=100,ZONE=70;                // ZONE: rows in one part of the school
 export const ZONES=[{k:'main',n:'Main Hall'},{k:'lab',n:'Science Wing',tip:'Green goo is slippery'},{k:'gym',n:'Gym',tip:'Blue mats bounce you'},{k:'books',n:'Library',tip:'Taped tiles drop out'},{k:'night',n:'After Dark',tip:'Everything at once'}];
@@ -15,7 +15,11 @@ export const POWERS={board:{n:'Skateboard',d:'Rolls over holes and smashes throu
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),LIM=WIDE/2-ME.r;
 export const laneOf=x=>clamp(Math.floor(x/CELL+LANES/2),0,LANES-1),xOf=lane=>(lane-(LANES-1)/2)*CELL,sideOf=u=>Math.floor(u/LANES),wrap=u=>(u%AROUND+AROUND)%AROUND;
-export const speedAt=z=>ME.slow+(ME.fast-ME.slow)*(1-Math.exp(-z/650));
+// the hallway makes you faster, and so does every star
+export const STAR_SPEED=.08,STAR_MOST=8;
+export const speedAt=(z,stars=0)=>ME.slow+(ME.fast-ME.slow)*(1-Math.exp(-z/650))+Math.min(STAR_MOST,stars*STAR_SPEED);
+// steering keeps up with the speed, so a lane is never too far away
+export const sideAt=v=>ME.side*Math.max(1,v/ME.slow)**.8;
 // the same point seen from another side of the tube
 export function seenFrom(s,x,h,to){for(let n=((to-s)%4+4)%4;n--;){const nx=h-WIDE/2;h=WIDE/2-x;x=nx}return[x,h]}
 
@@ -25,7 +29,7 @@ export function run(m,I,dt,at,tops,say=()=>{}){
   const falling=m.h<-.25;
   m.v+=((falling?1.5:m.top*(m.board>0?1.25:1))-m.v)*(1-Math.exp(-dt*(falling?9:2.5)));m.z+=m.v*dt;
   const slick=m.ground&&at(m.z,m.s*LANES+laneOf(m.x))===SLICK,grip=falling?1:slick?1.7:m.ground?17:11;
-  m.vx+=(I.x*ME.side-m.vx)*(1-Math.exp(-dt*grip));m.x+=m.vx*dt;m.buffer=I.tap?.13:m.buffer-dt;m.coyote-=dt;
+  m.vx+=(I.x*sideAt(m.v)-m.vx)*(1-Math.exp(-dt*grip));m.x+=m.vx*dt;m.buffer=I.tap?.13:m.buffer-dt;m.coyote-=dt;
   // into a wall: it becomes the new floor. Where the wall has a hole you just keep running beside it
   if(Math.abs(m.x)>LIM&&!falling){const d=Math.sign(m.x);if(m.vx*d>.5&&I.x*d>0){const s=(m.s+d+4)%4,x=clamp(d*(m.h-WIDE/2),-LIM,LIM);
       if(near(at,s,x,m.z)||m.board>0){m.turn+=d;m.h=WIDE/2-Math.abs(m.x);m.s=s;m.x=x;m.vx=d*Math.abs(m.vx)*.75;m.vh=-3;m.ground=false;m.coyote=.16;say('wall',{d})}}
@@ -54,37 +58,40 @@ export function newGame(rnd=Math.random){
      A path is walked first (one lane per row) and always stays open; the rest is taken away around it. */
   let path=2,dir=1,sincePower=0,lastKind='';
   const chance=p=>rnd()<p,int=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[Math.floor(rnd()*a.length)];
-  const vAt=()=>speedAt(G.rows.length*ROW),hard=()=>{const z=G.rows.length*ROW;return z<120?0:Math.min(1,.15+z/900)},zoneNow=()=>Math.floor(G.rows.length/ZONE);
+  const vAt=()=>speedAt(G.rows.length*ROW,G.stars),hard=()=>{const z=G.rows.length*ROW;return z<60?0:Math.min(1,.3+z/650)},zoneNow=()=>Math.floor(G.rows.length/ZONE);
   function add(f,o={}){const i=G.rows.length,c=new Uint8Array(AROUND);for(let u=0;u<AROUND;u++)c[u]=f(u,sideOf(u),u%LANES);if(!o.gap&&!c[path])c[path]=TILE;G.rows.push({c,path,gap:!!o.gap,zone:zoneNow()});sincePower++;return i}
   const step=d=>{path=wrap(path+d)},apart=(a,b)=>{const d=Math.abs(wrap(a)-wrap(b));return Math.min(d,AROUND-d)};
   const drop=(k,i,u,h=.9)=>G.drops.push({id:++G.id,k,z:(i+.5)*ROW,s:sideOf(u),x:xOf(u%LANES),h});
   const thing=(k,i,u)=>{const T=THINGS[k];G.things.push({id:++G.id,k,T,z:(i+.5)*ROW,s:sideOf(u),x:xOf(u%LANES),h:0,v:0})};
   const rest=n=>{while(n--)add(()=>TILE)};
   // how often the path may move over by one lane at this speed
-  const every=()=>vAt()>11.5?2:1;
+  const every=()=>1;
   const spare=()=>{const k=ZONES[Math.min(ZONES.length-1,zoneNow()%ZONES.length)].k;return(k==='books'||k==='night')&&chance(.35)?LOOSE:HOLE};
   const PARTS={
-    holes(){const p=.2+.45*hard(),n=int(6,10);let hold=0;for(let i=0;i<n;i++){if(hold--<=0&&chance(.8)){step(pick([-1,1]));hold=hard()?every()-1:2}const a=add(u=>apart(u,path)>0&&chance(p)?spare():TILE);if(chance(.6))drop('star',a,path)}},
-    // the side you are on ends; the wall beside it goes on
-    walls(){dir=chance(.7)?dir:-dir;const s=sideOf(path),to=(s+dir+4)%4;let k=0;while(sideOf(path)!==to||k<2){const a=add(()=>TILE);drop('star',a,path);if(sideOf(path)===to)k++;if(G.rows.length%every()===0||sideOf(path)===to)step(dir);}
-      const edge=path,n=int(5,9);path=edge;for(let i=0;i<n;i++){const a=add((u,q)=>q===to&&!(apart(u,path)>1&&chance(.6*hard()))?TILE:q===(to+2)%4&&chance(.4)?TILE:HOLE);if(i%2)drop('star',a,path)}},
+    holes(){const p=.2+.45*hard(),n=int(4,7);let hold=0;for(let i=0;i<n;i++){if(hold--<=0&&chance(.8)){step(pick([-1,1]));hold=hard()?every()-1:2}const a=add(u=>apart(u,path)>0&&chance(p)?spare():TILE);if(chance(.6))drop('star',a,path)}},
+    // the side you are on ends; the wall beside it goes on. This comes after nearly every other part, so nobody can stay on one side
+    walls(){dir=chance(.65)?dir:-dir;const s=sideOf(path),to=(s+dir+4)%4;let k=0;while(k<2){const a=add(u=>apart(u,path)>1&&chance(.5*hard())?HOLE:TILE);drop('star',a,path);if(sideOf(path)===to)k++;if(sideOf(path)!==to||k<2)step(dir);if(!hard())add(()=>TILE)}
+      const n=int(3,5);for(let i=0;i<n;i++){const a=add((u,q)=>q===to&&!(apart(u,path)>1&&chance(.6*hard()))?TILE:q===(to+2)%4&&chance(.25)?TILE:HOLE);if(i%2)drop('star',a,path)}},
+    // along a corner: a few tiles on one side, then on the other, and back
+    corner(){const edge=dir>0?LANES-1:0;while(path%LANES!==edge){step(dir);add(()=>TILE)}const s=sideOf(path),here=path,there=wrap(path+dir),n=int(3,5);
+      for(let k=0;k<n;k++){path=k%2?here:there;const q=sideOf(path),old=k%2?there:here;add(u=>apart(u,path)<=1||apart(u,old)<=1?TILE:HOLE);for(let i=0;i<3;i++){const a=add((u,q2)=>q2===q&&apart(u,path)<=1?TILE:HOLE);if(i===1)drop('star',a,path)}}},
     // a gap all the way around: jump
-    gap(){const g=(2*ROW+1.4)<=vAt()*.7&&chance(.5)?2:1;rest(1);for(let i=0;i<g;i++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,2)}for(let i=0;i<3;i++)add(u=>apart(u,path)>1&&chance(.55*hard())?HOLE:TILE)},
+    gap(){const g=(2*ROW+1.4)<=vAt()*.7&&chance(.5)?2:1;rest(1);for(let i=0;i<g;i++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,2)}const land=Math.max(3,Math.ceil(vAt()*.75/ROW)-g+1);for(let i=0;i<land;i++)add(u=>apart(u,path)>1&&chance(.55*hard())?HOLE:TILE)},
     // a strip that winds around the tube
-    ribbon(){const n=int(10,16),e=every()+1;dir=chance(.6)?dir:-dir;for(let i=0;i<n;i++){if(i%e===e-1)step(dir);const wide=hard()<.4?2:1,a=add(u=>apart(u,path)<=wide||apart(u,path+10)<1&&chance(.4)?TILE:HOLE);if(i%2===0)drop('star',a,path)}},
-    stones(){const n=int(3,5);rest(1);for(let k=0;k<n;k++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,1.9);if(k&&vAt()<12)step(pick([-1,1]));for(let i=0;i<3;i++)add(u=>apart(u,path)<=1?TILE:chance(.12)?TILE:HOLE)}},
-    clutter(){const n=int(7,11),low=['books','sign','can','bags'];let quiet=1;for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.4*hard())?HOLE:TILE);
+    ribbon(){const n=int(9,14),e=2;dir=chance(.6)?dir:-dir;for(let i=0;i<n;i++){if(i%e===e-1)step(dir);const wide=hard()<.4?2:1,a=add(u=>apart(u,path)<=wide||apart(u,path+10)<1&&chance(.4)?TILE:HOLE);if(i%2===0)drop('star',a,path)}},
+    stones(){const n=int(3,5);rest(1);for(let k=0;k<n;k++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,1.9);if(k&&vAt()<13)step(dir);const long=vAt()>14?4:3;for(let i=0;i<long;i++)add(u=>apart(u,path)<=1?TILE:chance(.12)?TILE:HOLE)}},
+    clutter(){const n=int(5,8),low=['books','sign','can','bags'];let quiet=1;for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.4*hard())?HOLE:TILE);
         for(let s=0;s<4;s++)if(chance(.65+.3*hard())){const u=s*LANES+int(1,3);if(!G.rows[a].c[u])continue;if(apart(u,path)>1)thing(chance(.35)?'vending':pick(low),a,u);else if(i>1&&i<n-2&&--quiet<0){thing(pick(low),a,u);quiet=2}}
         if(chance(.4))drop('star',a,path,1.1)}rest(1)},
-    goo(){const n=int(7,10);let hold=2;for(let i=0;i<n;i++){if(hold--<=0&&chance(.45)){step(pick([-1,1]));hold=3}const a=add(u=>apart(u,path)<=1?SLICK:chance(.3)?SLICK:apart(u,path)>2&&chance(.15+.3*hard())?HOLE:TILE);if(i%2)drop('star',a,path)}},
-    mats(){rest(2);const s=sideOf(path);add((u,q)=>q===s?MAT:chance(.7)?TILE:HOLE);const air=2*ME.bounce/ME.pull*vAt(),g=clamp(Math.floor((air-2.5)/ROW),1,4);for(let i=0;i<g;i++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,3)}rest(4)},
-    balls(){const n=int(8,11);for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.12)?HOLE:TILE);if(i>3&&(i%2===0||chance(.5*hard())))thing('ball',a,sideOf(path)*LANES+int(0,4));if(i%3===0)drop('star',a,path,1.1)}},
-    loose(){const n=int(7,10);let hold=1;for(let i=0;i<n;i++){if(hold--<=0){step(pick([-1,1]));hold=every()}const a=add(u=>apart(u,path)>0&&chance(.4+.25*hard())?LOOSE:TILE);if(i%2)drop('star',a,path)}}};
-  const MENU={main:{holes:3,walls:3,gap:3,clutter:2,ribbon:1},lab:{goo:4,holes:2,gap:2,walls:2,ribbon:2},gym:{mats:4,balls:3,clutter:2,gap:1,walls:2,stones:1},books:{loose:4,clutter:2,walls:2,stones:2,ribbon:2},night:{stones:2,mats:2,goo:1,loose:2,walls:2,ribbon:3,balls:1,gap:2,clutter:2}};
+    goo(){const n=int(5,8);let hold=1;for(let i=0;i<n;i++){if(hold--<=0&&chance(.6)){step(dir);hold=2}const a=add(u=>apart(u,path)<=1?SLICK:chance(.3)?SLICK:apart(u,path)>2&&chance(.15+.3*hard())?HOLE:TILE);if(i%2)drop('star',a,path)}},
+    mats(){rest(1);const s=sideOf(path);add((u,q)=>q===s?MAT:chance(.7)?TILE:HOLE);const air=2*ME.bounce/ME.pull*vAt(),g=clamp(Math.floor((air-2.5)/ROW),1,6);for(let i=0;i<g;i++){const a=add(()=>HOLE,{gap:true});drop('star',a,path,3)}rest(4)},
+    balls(){const n=int(6,9);for(let i=0;i<n;i++){const a=add(u=>apart(u,path)>1&&chance(.12)?HOLE:TILE);if(i>3&&(i%2===0||chance(.5*hard())))thing('ball',a,sideOf(path)*LANES+int(0,4));if(i%3===0)drop('star',a,path,1.1)}},
+    loose(){const n=int(5,8);let hold=1;for(let i=0;i<n;i++){if(hold--<=0){step(pick([-1,1]));hold=every()}const a=add(u=>apart(u,path)>0&&chance(.4+.25*hard())?LOOSE:TILE);if(i%2)drop('star',a,path)}}};
+  const MENU={main:{holes:3,corner:3,gap:3,clutter:2,ribbon:2},lab:{goo:4,holes:2,gap:2,corner:2,ribbon:3},gym:{mats:4,balls:3,clutter:2,gap:1,corner:2,stones:1},books:{loose:4,clutter:2,corner:3,stones:2,ribbon:2},night:{stones:2,mats:2,goo:1,loose:2,corner:3,ribbon:3,balls:1,gap:2,clutter:2}};
   function build(){while(G.rows.length*ROW<me.z+110){const i=G.rows.length;
-      if(!i){rest(7);PARTS.holes.call();rest(1);PARTS.gap();rest(1);PARTS.walls();continue}
+      if(!i){rest(6);PARTS.walls();PARTS.gap();PARTS.walls();continue}
       const z=ZONES[zoneNow()%ZONES.length].k,M=Object.entries(MENU[z]).filter(([k])=>k!==lastKind);let q=rnd()*M.reduce((s,[,w])=>s+w,0),k=M[0][0];for(const[n,w]of M){q-=w;if(q<=0){k=n;break}}
-      rest(1);PARTS[k]();lastKind=k;
+      PARTS[k]();lastKind=k;if(k!=='corner'&&k!=='ribbon'||chance(.5)){rest(1);PARTS.walls()}rest(1);
       if(sincePower>55){sincePower=0;rest(2);G.drops=G.drops.filter(d=>d.z<G.rows.length*ROW);// a bubble is as good as a life, so it is rare
         drop(!me.bubble&&G.rows.length>130&&chance(.12)?'bubble':pick(['board','wings','springs']),G.rows.length-1,path,1)}}}
 
@@ -101,7 +108,7 @@ export function newGame(rnd=Math.random){
 
   G.start=()=>{G.phase='run';build();G.zone=-1};
   G.step=(dt,I)=>{G.t+=dt;if(G.phase!=='run')return;build();
-    const at=G.at;me.top=speedAt(me.z);
+    const at=G.at;me.top=speedAt(me.z,G.stars);
     if(me.float>0){me.float-=dt;const k=1-Math.exp(-dt*7);me.x+=(me.to.x-me.x)*k;me.z+=(me.to.z-me.z)*k;me.h+=(1.1-me.h)*k;me.vh=0;me.vx=0;me.v=0;if(me.float<=0){me.v=me.top*.6;me.x=me.to.x;me.safe=1.2;me.coyote=.3;say('go')}}
     else{const s0=say;run(me,I,dt,at,tops,s0);if(me.board<=0&&me.h<-2.6){if(lose('fall')&&G.phase==='over')return;me.to=rescue();me.float=.9;me.h=Math.max(me.h,-2.6);me.wings=me.springs=0;return}}
     me.safe-=dt;

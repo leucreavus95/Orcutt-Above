@@ -19,6 +19,7 @@ ok('wings do nothing when jump is let go',set({},{wings:9}).go(.35,{tap:true,hol
 {const G=set({},{board:5});thing(G,'vending',10.5);G.go(1.2);ok('the skateboard smashes it',G.hp===3&&G.n('smash')===1)}
 {const G=set({4:HOLE,5:HOLE,6:HOLE},{board:1.2});G.go(3);ok('the skateboard never runs out over a hole',G.hp===3&&G.n('done')===1&&G.me.z>21)}
 {const G=set();G.hp=1;G.stars=99;G.drops.push({id:1,k:'star',z:8,s:0,x:0,h:.9});G.go(1);ok('the 100th star gives a life',G.stars===100&&G.hp===2)}
+{const a=set().go(1),b=set();b.stars=50;b.go(1);ok('stars make you faster',b.me.top>a.me.top+2.5)}
 {const a=set({},{}).go(.2,{x:1}).go(.15,{x:-1}),b=set({1:SLICK,2:SLICK,3:SLICK,4:SLICK},{}).go(.2,{x:1}).go(.15,{x:-1});ok('goo is slippery',Math.abs(b.me.vx-a.me.vx)>3)}
 {const G=set();let t=0;while(G.me.turn<4&&t++<900)G.go(1/60,{x:1});ok('holding right runs all the way around',G.me.turn===4&&G.me.s===0,(t/60).toFixed(1)+' s')}
 ok('no powerup talks about percent',Object.values(POWERS).every(u=>!/%/.test(u.d)));
