@@ -1,4 +1,4 @@
-// The Realm's monsters for its battles. Same controls as makeRen in ren3d.js.
+// The Realm's monsters for its battles. Same controls as every other fighter (used by realm-fig3d.js).
 // Every monster is one model without stages (models/<name>.glb, the file the 3D world uses too), with all of its moves in it.
 // To add one: an entry here, one in RL_MON3D (realm-images.js), its colors in realm-foeskin.js and its skills in realm-foefx.js.
 import * as THREE from '../three.module.min.js';

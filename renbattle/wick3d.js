@@ -1,4 +1,4 @@
-// Wick, the candle, for the Realm's battles. Same controls as makeRen in ren3d.js.
+// Wick, the candle, for the Realm's battles. Same controls as every other fighter (used by realm-fig3d.js).
 // His model comes from Tripo, and every move was written for him in code and saved as a clip, as in his approved 3D arena page.
 // Files: models/wick-<stage>.glb (model and all moves). The flame on his wick is drawn by code: wick-flame.js.
 import * as THREE from '../three.module.min.js';

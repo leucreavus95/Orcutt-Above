@@ -1,5 +1,8 @@
 # Champion 3D recipe (learned on Ren, the fire fox)
 
+Note: `ren3d.js`, `tools/lcbuild.py` and the `.lc.json` files named below drove the first, Meshy-made champions. Every champion now has a Tripo
+model with its own file (`rebuilt3d.js`, `renfire3d.js` and so on), so they were removed. They are in git at commit 0a748c1.
+
 Use this for every new champion. Ask Albert before spending credits; show the redrawn
 paintings before the 3D step, and close-ups of the weapon in the fist before publishing.
 
