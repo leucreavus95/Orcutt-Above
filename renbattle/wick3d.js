@@ -14,9 +14,10 @@ export const WICK={slash:{beat:.62,end:1.5},bolt:{beat:.71,end:1.7,after:1},ward
 const CLIP={slash:'glob',bolt:'spit',ward:'flick'};
 // the middle of the snuffer's mouth on each stage, in the model's own rest pose
 const MOUTH=[[.177,.646,.297],[.113,.616,.268],[.132,.574,.326]];
+const VER='?6';   // raise it (and NEW in realm-fig3d.js) when a model file changes
 const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const g=await L.loadAsync(BASE+'models/wick-'+stage+'.glb');let mouth=null;g.scene.updateMatrixWorld(true);
+  const g=await L.loadAsync(BASE+'models/wick-'+stage+'.glb'+VER);let mouth=null;g.scene.updateMatrixWorld(true);
   g.scene.traverse(m=>{if(!m.isSkinnedMesh||mouth)return;const sk=m.skeleton;mouth=new THREE.Vector3(...MOUTH[stage-1]).applyMatrix4(sk.boneInverses[sk.bones.findIndex(b=>b.name==='R_Hand')])});
   return{scene:g.scene,clips:g.animations,mouth}})().catch(e=>{delete files[stage];throw e}))}
 
