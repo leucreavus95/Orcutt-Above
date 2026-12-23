@@ -115,20 +115,22 @@ Object.assign(RL_SIDE,{
  flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:70,gems:40},open:(p,st)=>!!st.flags.met_marta},
  duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
 RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n});
-  add('marta',RL_SMOLDER[0],'npc',{...N('marta'),hot:!!(M&&M.talk==='marta')||!!(st.side.flame||{}).s&&!(st.side.flame||{}).done});
-  if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),hot:rlSideOpen(p,'duel')});
+  add('marta',RL_SMOLDER[0],'npc',{...N('marta'),mark:rlMark(M&&M.talk==='marta'||(st.side.flame||{}).s&&!(st.side.flame||{}).done,rlSideOpen(p,'flame')&&st.flags.met_marta)});
+  if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),mark:rlMark(0,rlSideOpen(p,'duel'))});
   if(rlSideOpen(p,'flame'))add('flame',[RL_N.e5.x+14,RL_N.e5.y+16],'flame',{on:(st.side.flame||{}).s?1:0,to:RL_SMOLDER[0]})});
+RL_SAYS.marta=(p,st)=>{const M=rlMainNow(st);return M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlNext(p).d};
 RL_TOUCH.marta=(p,st)=>{const M=rlMainNow(st),f=st.side.flame;
   if(M&&M.talk==='marta'){st.flags.met_marta=1;rlStoryTick(p)}
   else if(f&&f.s&&!f.done){f.done=1;const say=rlForgeGift(p);rlScene('flameout');rlSidePay(p,'flame');rlScene({talk:[['marta',say]]})}
-  else rlScene({talk:[['marta',M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':rlNext(p).d]]});
+  else rlSays(p,'marta','marta');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 // Marta raises the weapon of the first champion on the team who has one
 function rlForgeGift(p){for(const id of p.team){const h=p.heroes[id],g=h&&p.gear.find(x=>h.g.includes(x.i)&&x.s===6);if(!g)continue;const n=rlUpFree(p,g,6);if(n)return `There. ${crName(id,h.st)}’s ${rlGearName(g)} is +${g.lv} now.`}
   p.gold+=6000;return'Your weapons are as good as I could make them, so take 6,000 gold instead.'}
 RL_TOUCH.flame=(p,st)=>{const f=st.side.flame||(st.side.flame={});if(f.s)return{ok:false};f.s=1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:'You lift a flame from the shrine. Walk to Marta in Smolder Camp, and stand still when the wind comes.',carry:1}};
 RL_TOUCH.flamelost=(p,st)=>{const f=st.side.flame;if(!f||!f.s||f.done)return{ok:false};f.s=0;f.lost=(f.lost||0)+1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:f.lost>1?'The flame went out. Stop as soon as you see the wind coming, and wait until it has passed.':'The flame went out. There is always another one at the shrine.'}};
-RL_TOUCH.jory=(p,st)=>{if(rlSideOpen(p,'duel'))rlScene('duel',{opts:[['Fight Jory',()=>rlDuel(p)],['Not now',()=>{}]]});else rlScene({talk:[['jory',p.clr.e8?'Two chapters. I have two as well. Do not get comfortable.':'We are even. Do not make it a habit to rescue me.']]});rlSceneShow();return{ok:true}};
+RL_SAYS.jory=(p,st)=>{return p.clr.e8?'Two chapters. I have two as well. Do not get comfortable.':'We are even. Do not make it a habit to rescue me.'};
+RL_TOUCH.jory=(p,st)=>{if(rlSideOpen(p,'duel'))rlScene('duel',{opts:[['Fight Jory',()=>rlDuel(p)],['Not now',()=>{}]]});else rlSays(p,'jory','jory');rlSceneShow();return{ok:true}};
 function rlDuel(p){const s=S(ui.sId),T=rlTeamUnits(p),lv=rlTeamLv(p),pick=['atk','def','sup'].map(r=>RL_HEROES.filter(h=>h.role===r&&h.r<=4&&!p.team.includes(h.id))[0]||RL_HEROES.find(h=>h.role===r)).filter(Boolean);
   // the same strength as the student's own team, whatever they wear: their gain over bare stats is given to Jory's champions too
   const gain=k=>T.reduce((a,u)=>a+u.stats[k]/rlBaseStats(u.id,p.heroes[u.id].lv,p.heroes[u.id].st)[k],0)/T.length,G={hp:gain('hp'),atk:gain('atk'),def:gain('def')};

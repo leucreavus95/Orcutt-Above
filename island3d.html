@@ -19,11 +19,11 @@
   .homes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.homes button{text-align:left;padding:6px 10px;line-height:1.35;display:flex;gap:10px;align-items:center}.homes img{width:64px;height:64px;object-fit:contain;flex:none}h4{margin:12px 0 6px;font-size:14px;opacity:.85}.homes small{display:block;font-weight:500}
   .test{border-top:1px solid rgba(255,255,255,.2);margin-top:8px;padding-top:6px}.test summary{cursor:pointer;min-height:28px}.test button{min-height:36px;font-size:13px;padding:0 9px}
   .mini{position:fixed;right:12px;top:30px;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.7);box-sizing:border-box;background:#2f7fb4}
-  .msg{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+  .msg{position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
   .msg.on,.hood.on{opacity:1}
   .hood{position:fixed;top:21%;left:50%;transform:translateX(-50%);font:800 clamp(26px,4vw,42px) Georgia,serif;white-space:nowrap;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transition:opacity .6s;pointer-events:none}
-  #use{display:none;position:fixed;left:50%;bottom:28%;transform:translateX(-50%);background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}
-  #use.on{display:block}
+  #use{display:none;position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}
+  #use.on{display:block}body.touch #use{bottom:28%}
   .foot{position:fixed;left:12px;bottom:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}.foot>*{pointer-events:auto}
   .keys{font-weight:600;font-size:13px;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none}
   .touch .keys{display:none}
