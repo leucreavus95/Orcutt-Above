@@ -18,7 +18,7 @@ const RlComic=(()=>{
     {id:'nyx',fly:'moon',at:[52,38],c:'#b79bff'},
     {id:'voltan',fly:'bolt',at:[53,28],c:'#5cc8ff'},
     {id:'arlo',fly:'snow',at:[53,22],c:'#8fe4ff'},
-    {id:'solenne',fly:'plume',at:[51,35],c:'#ffd23f'},
+    {id:'solenne',fly:'plume',at:[49,35],c:'#ffd23f'},
     {id:'origa',fly:'paper',at:[56,33],c:'#ffd9a0'},
     {id:'brontos',fly:'bolt',at:[47,28],c:'#ffd23f'},
     {id:'leviathan',fly:'spray',at:[50,30],c:'#36c9a8'},
