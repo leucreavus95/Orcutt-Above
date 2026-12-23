@@ -86,8 +86,8 @@ const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.judge?u.judge.due
 // the same, but a dark paper golem wears the dark color in every land
 const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');
-function rlMonBody(u){const D=RL_MON3D[u.id],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
-  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${(r=>r==='pose'?'':` data-rest="${r}"`)(rlMonRest(u))} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
+function rlMonBody(u){const D=RL_MON3D[rlMonArt(u)],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
+  return`<div class="rl-body rl-artbox" data-id="m:${rlMonArt(u)}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${(r=>r==='pose'?'':` data-rest="${r}"`)(rlMonRest(u))} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // if his model can't load, a round badge with the picture of the model stands in
 function foeBadge(D){return`<svg class="rl-body" viewBox="0 0 240 240" aria-hidden="true"><defs><clipPath id="foebadge"><circle cx="120" cy="140" r="78"/></clipPath></defs><g class="cr-body"><circle cx="120" cy="140" r="84" fill="${RL_EL[D.el].c}"/><circle cx="120" cy="140" r="78" fill="${RL_EL[D.el].d}"/><image href="art/3d/m-${D.id.slice(2)}-${D.c}.webp?2" x="42" y="58" width="156" height="172" clip-path="url(#foebadge)"/></g></svg>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js

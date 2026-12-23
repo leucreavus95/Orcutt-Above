@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612231135';
+import * as A3 from './realm-arena3d.js?v=202612231136';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612231135';
+import {thinShadows,letGo} from './realm-light.js?v=202612231136';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -52,7 +52,7 @@ function facing(root,tripo,names){let out=null;root.traverse(o=>{if(!o.isSkinned
   const q=new THREE.Quaternion();sk.boneInverses[i].decompose(V(),q,V());out={bone:sk.bones[i],fwd:V(tripo?1:0,0,tripo?0:1).applyQuaternion(q)}});return out}
 const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
 async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
-  let api,moves=null,view=VIEW,tall=0;if(foe){const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
+  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else{const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
   F.hold=new THREE.Group();F.hold.matrixAutoUpdate=false;F.hold.add(api.root);scene.add(F.hold);api.root.visible=false;api.play('idle',{fade:0});
@@ -67,7 +67,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=crown(api.root,api.top,!api.whole);F.open=api.open}else learnRise(F);learnRun(F);skin(F);A3.wear(F);return F}
+  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=api.tops.flatMap(b=>crown(api.root,b,!api.whole));F.open=api.open}else learnRise(F);learnRun(F);skin(F);A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
 function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
@@ -295,6 +295,8 @@ export const fig={
   // the same with his real 3D effects (renbattle/live-fx.js). foes, team: the fighters it is for. liveSkill: what it needs (null: he has none, or it can't be shown now)
   liveSkill(uid,k){const F=full&&byUid(uid),M=F&&!F.dead&&LFX.skill(F.ch,k);return M?{...M,beat:F.tripo[MOVE[k]].beat}:null},
   // given(uid, effect): does this skill give it to him. wait: he only sets out now, and strikes with strike() on what this gives
+  // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
+  thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
   live(uid,k,foes,team,given,wait){const F=byUid(uid),of=l=>l.map(byUid).filter(q=>q&&q.see),L=F&&!F.dead?LFX.cast(F,k,of(foes),of(team),given):null;if(L){L.strike=()=>{L.struck=1;strike(F,k,F.tripo[MOVE[k]].beat)};if(!wait)L.strike()}return L},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
   // the blow begun with move(): waits until the figure itself is there. On a slow computer the picture runs behind the clock, and the hit would come before his teeth do

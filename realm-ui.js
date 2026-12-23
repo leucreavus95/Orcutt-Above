@@ -131,7 +131,8 @@ function rlOpenHere(){if(typeof RLSC!=='undefined'&&RLSC.on||document.querySelec
   const b=document.querySelector('.rl-npanel [data-a="rlChest"],.rl-npanel [data-a="rlCampChest"]');if(!b)return false;REALM_ACTIONS[b.dataset.a](b.dataset);return true}
 addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||ui.mode!=='student'||ui.sTab!=='realm'||(RL3.wrap&&RL3.wrap.style.display!=='none')||(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;rlOpenHere()});
 // a monster's card, with its name in the middle of the bottom edge. One word only: two lines would hide the face
-const rlFoe=(id,el,reg,boss)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg})}<b>${esc(id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
+// cap: the captain's name in RL_CAMPS
+const rlFoe=(id,el,reg,boss,cap)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg,art:cap&&RL_CAP[cap]?.art})}<b>${esc(cap?cap.split(' ').pop():id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
 function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
@@ -734,7 +735,8 @@ const REALM_TCHANGE={
 @keyframes rlbOvIn{from{opacity:0}to{opacity:1}}
 .rlb-mathov.sheet{position:fixed;inset:0;z-index:1000;place-items:end center;padding:0;background:rgba(10,8,16,.45)}.rlb-mathov.sheet .rlb-math{border-radius:18px 18px 0 0;max-height:82vh;padding:14px 14px calc(14px + env(safe-area-inset-bottom));animation:rlbUp .2s ease-out}
 @keyframes rlbUp{from{transform:translateY(30px)}to{transform:none}}
-@media(max-width:1000px){.rlb-order{top:58px;left:14px;transform:none;min-height:0}.rlb-oc{width:28px}.rlb-oc:first-of-type{width:34px}.rlb-top{padding:10px 12px 24px;flex-wrap:nowrap;gap:8px}.rlb-top b{font-size:18px}}
+@media(max-width:1000px){.rlb-order{top:58px;left:14px;transform:none;min-height:0}.rlb:has(.rlb-mathov) .rlb-order{visibility:hidden}.rlb-oc{width:28px}.rlb-oc:first-of-type{width:34px}.rlb-top{padding:10px 12px 24px;flex-wrap:nowrap;gap:8px}.rlb-top b{font-size:18px}}
+@media(max-width:1000px) and (max-height:600px){.rlb:has(.rlb-mathov) .rlb-top{visibility:hidden}}
 @media(max-width:700px) and (min-height:501px){.rlb-top{flex-wrap:wrap;row-gap:6px}.rlb-top>*{flex:1 0 100%}.rlb-top .row{justify-content:space-between}.rlb-order{top:88px;left:12px}}
 @media(max-height:500px){.rlb-top{padding:6px 12px 14px}.rlb-order{top:34px;left:12px;gap:4px}.rlb-oc,.rlb-oc:first-of-type{width:22px}.rlb:has(.rlb-mathov) :is(.rlb-top,.rlb-order){visibility:hidden}.rlb-mathov{padding:6px}.rlb-mathov .q{padding:8px}.rlb-panel{bottom:6px}.rlb-panel.skillbar{min-height:0;padding:5px 8px}.rlb-sk{min-height:46px}.rlb-top b{font-size:16px}}
 @media(max-width:700px){.rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px;padding:8px}.rlb-who{max-width:none}.rlb-who .rl-pframe{width:38px}.rlb-sk{padding:7px 6px 7px 8px;min-height:52px}.rlb-sk kbd{display:none}.rlb-sk b{font-size:12.5px}.rlb-sk .st{font-size:11px}.rlb-sk .tip{width:min(86vw,300px)}.rlb-mathov .choices{grid-template-columns:1fr}}

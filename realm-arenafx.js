@@ -836,7 +836,7 @@ const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
 // play a skill the way the champion's arena does. Returns false when the battle should play its usual version.
-async function rlArenaSkill(u,e,after){fxClose(null);const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+u.id];
+async function rlArenaSkill(u,e,after){fxClose(null);const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+rlMonArt(u)];
   // someone who was knocked away, or lies among the team, is back on his feet before the next blow
   for(const id of new Set([u.uid,...e.t]))if(rlArenaAway[id])await Promise.race([rlArenaAway[id],rlbDelay(5000)]);
   if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
