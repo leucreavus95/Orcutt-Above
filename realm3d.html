@@ -61,28 +61,28 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230733';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230733';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230733';
-import {makeRooms} from './realm-rooms.js?v=202612230733';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230733';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230733';
-import {foeSkin} from './realm-foeskin.js?v=202612230733';
-import {makeMaze} from './realm-maze.js?v=202612230733';
-import {makeMap} from './realm-map.js?v=202612230733';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230733';
-import {makeAnimals} from './realm-animals.js?v=202612230733';
-import {makeMood} from './realm-mood.js?v=202612230733';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230733';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230733';
-import {makeRide} from './realm-ride.js?v=202612230733';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230733';
-import {makeRace} from './realm-racing.js?v=202612230733';
-import {makeFolk} from './realm-folk.js?v=202612230733';
-import {makeWalkers} from './realm-walkers.js?v=202612230733';
-import {makeFriends} from './realm-friends.js?v=202612230733';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230733';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230733';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230736';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230736';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230736';
+import {makeRooms} from './realm-rooms.js?v=202612230736';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230736';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230736';
+import {foeSkin} from './realm-foeskin.js?v=202612230736';
+import {makeMaze} from './realm-maze.js?v=202612230736';
+import {makeMap} from './realm-map.js?v=202612230736';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230736';
+import {makeAnimals} from './realm-animals.js?v=202612230736';
+import {makeMood} from './realm-mood.js?v=202612230736';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230736';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230736';
+import {makeRide} from './realm-ride.js?v=202612230736';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230736';
+import {makeRace} from './realm-racing.js?v=202612230736';
+import {makeFolk} from './realm-folk.js?v=202612230736';
+import {makeWalkers} from './realm-walkers.js?v=202612230736';
+import {makeFriends} from './realm-friends.js?v=202612230736';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230736';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230736';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -507,7 +507,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230733').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230736').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
@@ -579,7 +579,7 @@ const TREES={
   mushroom:{s:3.4,w:.6,simple:[['stem',0],['cap',.9]]},
   snowpine:{s:4.4,w:.45,simple:[['trunk',0],['pineS',1.4]]},
   frost:   {s:3.9,w:.55,simple:[['trunk',0],['canopyS',2.1]]},
-  /* What else stands around, drawn the same way. Only the crystals can be mined, for a crystal shard each. glow: how much it shines by itself.
+  /* What else stands around, drawn the same way. Only the crystals can be mined, for crystal shards. glow: how much it shines by itself.
      wall: solid as a turned box this wide and deep instead of a round trunk */
   crystal: {s:2.3,w:.55,glow:.4,plain:1,cut:'#8fdcf5',simple:[['crystal',.9]]},
   column:  {s:3.8,w:.62,simple:[['column',0]]},

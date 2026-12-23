@@ -27,7 +27,8 @@ function rlMkClean(x){const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;if(!x||
   const g=x.k==='gear'&&x.g;if(!g||!Object.hasOwn(RL_SETS,g.set)||!int(g.s,0,11)||!RL_GRAR.includes(g.r)||!RL_SLOTS[g.s].main.includes(g.m)||!int(g.lv,0,rlGearMax(g))||!Array.isArray(g.sub)||g.sub.length>4)return null;
   const sub=g.sub.map(q=>Array.isArray(q)&&RL_SUBKEYS.includes(q[0])&&typeof q[1]==='number'&&q[1]>0&&q[1]<=RL_GSTAT[q[0]].sub[1]*6?[q[0],q[1]]:null);
   const up={};for(const l of[3,6,9]){const b=g.up&&g.up[l];if(b===0)up[l]=0;else if(Array.isArray(b)&&RL_SUBKEYS.includes(b[0])&&typeof b[1]==='number'&&b[1]>0&&b[1]<=RL_GSTAT[b[0]].sub[1])up[l]=[b[0],b[1]]} // what its upgrades gave (rlUpGain)
-  return sub.includes(null)?null:{k:'gear',g:{s:g.s,set:g.set,r:g.r,lv:g.lv,m:g.m,sub,up}}}
+  const no={};for(let l=2;l<=RL_UPMAX;l++)if(g.no&&int(g.no[l],1,rlUpPity(l)))no[l]=g.no[l]; // its failed tries go along to the buyer (rlUpSure)
+  return sub.includes(null)?null:{k:'gear',g:{s:g.s,set:g.set,r:g.r,lv:g.lv,m:g.m,sub,up,...Object.keys(no).length&&{no}}}}
 const rlMkReg=x=>x.k==='mat'?RL_MAT[x.m].reg:x.k==='gear'?RL_SETS[x.g.set].reg||RL_SETS[x.g.set].find:null;
 const rlMkOpen=(p,x)=>{const r=rlMkReg(x);return!r||rlRegOpen(p,r)};   // only goods from lands the student has reached
 const rlMkHas=(p,x)=>x.k==='gold'?p.gold>=x.n:x.k==='mat'?rlMatHave(p,x.m)>=x.n:!!p.gear.find(g=>g.i===x.i&&!rlOwner(p,g.i));

@@ -345,7 +345,8 @@ function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?
   const c=rlUpCost(g),n=g.lv+1,ch=rlUpOdds(g);
   return`<div class="rl-up${o?' '+o.r:''}">${say}<div class="rl-uprow"><b>+${g.lv} to +${n}</b><b class="rl-upodds">${ch}% chance</b></div><div class="rl-upbar"><i style="width:${ch}%"></i></div>
    <p>${RL_STAT[g.m].n} ${rlGearVal(g)}${u} to <b class="good">${rlGearVal({...g,lv:n})}${u}</b>${n%3===0?', and a bonus stat':''}</p>
-   <p class="${ch<100&&rlUpFalls(g)?'bad':'muted'}">${ch===100?'Always works':rlUpFalls(g)?`If it fails: gold lost, drops to +${g.lv-1}${g.lv%3===0?' and loses a bonus stat':''}`:`If it fails: gold lost, stays +${g.lv}`}</p>
+   <p class="${ch<100&&rlUpFalls(g)?'bad':'muted'}">${ch===100?(n>1?'Guaranteed this time':'Always works'):rlUpFalls(g)?`If it fails: gold lost, drops to +${g.lv-1}${g.lv%3===0?' and loses a bonus stat':''}`:`If it fails: gold lost, stays +${g.lv}`}</p>
+   ${ch<100?`<div class="rl-uprow muted"><span>Guaranteed after ${rlUpPity(n)} fails</span><b class="num">${rlUpFails(g)}/${rlUpPity(n)}</b></div>`:''}
    <button class="btn pri" data-a="rlUp" data-v="${g.i}" ${p.gold<c?'disabled':''}>Upgrade · ${RL_ICON.gold}${rlNum(c)}</button>
    ${rlUpFalls(g)?`<button class="btn" data-a="rlUp" data-v="${g.i}" data-safe="1" ${p.gold<c||rlMatHave(p,'pstone')<rlUpStones(g)?'disabled':''}>Protected · ${rlMatIcon('pstone')}${rlUpStones(g)} ${RL_ICON.gold}${rlNum(c)}</button><p class="muted">Protected: never drops.</p>`:''}<span class="muted">${p.gold<c?'Not enough gold. ':''}You have ${RL_ICON.gold}${rlNum(p.gold)}${rlUpFalls(g)?` ${rlMatIcon('pstone')}${rlMatHave(p,'pstone')}`:''}</span></div>`}
 function rlGearDetail(p,g,forHero){
