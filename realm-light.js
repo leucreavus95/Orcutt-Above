@@ -9,6 +9,8 @@
      card, and come back on their own when they are seen again.
    - fitPictures: on a slow computer, a thing far away gets a smaller
      picture, as soon as nothing of the large one can be seen.
+   - makeNap: during a battle the world's pictures leave the graphics
+     card of a slow computer.
    - fuse: many small parts of one color become one mesh.
    - makePace: watches how fast pictures come and, on a slow
      computer, gives up what is missed least, one step at a time.
@@ -64,6 +66,19 @@ function seen(o,eye,far,now,shown){shown=shown&&o.visible;
 // looks at a part of the world each time; far: how far the student can see
 export function restPictures(scene,eye,far,now){const L=scene.children;if(now-was>5000)turn=0;was=now;   // back from a battle: look at everything once before letting go of anything
   for(let i=0;i<80;i++){if(turn>=L.length){turn=0;for(const[t,at]of pics)if(now-at>KEEP){t.dispose();pics.delete(t)}break}seen(L[turn++],eye,far+40,now,true)}}
+
+/* While a battle is on, the world can't be seen, so its pictures leave the graphics card and make room for the fighters.
+   rest(): lets go of them. wake(): sends the same ones up again, a few at a time, while the result of the battle is read.
+   Should the student be back sooner, the rest goes up with the first picture, as ever. */
+export function makeNap(scene,renderer){let away=[],timer=0;
+  const own=(o,S)=>{if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k in m){const t=m[k];
+      if(t&&t.isTexture&&!t.isRenderTargetTexture&&!t.isDataTexture&&t.image&&t.image.width>=256&&renderer.properties.get(t).__webglTexture)S.add(t)}
+    for(const c of o.children)own(c,S)};
+  const send=()=>{timer=0;const end=performance.now()+5;while(away.length&&performance.now()<end){const t=away.pop();if(!renderer.properties.get(t).__webglTexture)renderer.initTexture(t)}
+    if(away.length)timer=setTimeout(send,16)};
+  return{rest(){clearTimeout(timer);timer=0;const S=new Set(away);own(scene,S);away=[...S];for(const t of away)t.dispose();
+      for(const t of pics.keys())if(!S.has(t)){t.dispose();pics.delete(t)}},   // large ones that a smaller one already stands in for
+    wake(){if(away.length&&!timer)send()}}}
 
 /* ---------- pictures no larger than the screen can show ----------
    Far away, the graphics card draws from a smaller copy of a picture that it keeps next to the large one. From there on the large one only

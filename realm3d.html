@@ -66,7 +66,7 @@ import {placeCamps,makeCamps} from './realm-camps.js?v=202612230417';
 import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230417';
 import {makeRooms} from './realm-rooms.js?v=202612230417';
 import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230417';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace} from './realm-light.js?v=202612230417';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230417';
 import {foeSkin} from './realm-foeskin.js?v=202612230417';
 import {makeMaze} from './realm-maze.js?v=202612230417';
 import {makeMap} from './realm-map.js?v=202612230417';
@@ -190,6 +190,7 @@ addEventListener('resize',resize);resize();
 const pace=makePace({renderer,resize,base:PR,less:()=>{noTufts=true}});
 const weak=navigator.deviceMemory<=4;   // a computer with little memory, as most Chromebooks are, gets the smaller pictures from the start
 let fit=false;const fitting=()=>fit||(fit=weak||pace.step>0);
+const nap=makeNap(scene,renderer);window.__rlRest=v=>{if(!v)nap.wake();else if(fitting()&&!visible)nap.rest()};   // a battle begins (true) or has been decided (false)
 const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.stringify(o):'')]=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{})));
 
 /* ---------- scenery between the camera and the student turns see-through ----------
