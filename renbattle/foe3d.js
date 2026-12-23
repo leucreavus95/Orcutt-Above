@@ -36,7 +36,7 @@ export const FOES={
   // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   // the Blank reads the students' story in the group fight ('read'), with a page between his fists
-  papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand',sheet:[.36,.33,.42,.3]}};
+  papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand',sheet:[.36,.33,.42,.3],scroll:1}};
 const files=shelf();
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}
@@ -45,13 +45,25 @@ function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTF
 const DIM={golem:.85,papergolem:1.25,inkling:1.15,imp:1.3,owl:1.15,specter:1.35};
 const skin=(name,F,reg)=>{const S=F.skins||(F.skins={});if(!S[reg])foeSkin(THREE.Color,S[reg]=skelClone(F.scene),name,reg,DIM[name]||.9);return S[reg]};
 
+// old paper with torn edges and the story on it, in the colors of the students who wrote it
+function scrollPic(wide){const c=document.createElement('canvas'),H=c.height=384,W=c.width=Math.round(H*wide),n=c.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a),d=document.querySelector('[data-inks]'),ink=d&&d.dataset.inks?d.dataset.inks.split(','):['#6b4a1c'];
+  n.beginPath();n.moveTo(0,8);for(let x=0;x<=W;x+=14)n.lineTo(x,rnd(3,13));for(let x=W;x>=0;x-=14)n.lineTo(x,H-rnd(3,13));n.closePath();n.fillStyle='#f0d9a4';n.fill();n.globalCompositeOperation='source-atop';
+  for(let i=0;i<26;i++){const x=rnd(0,W),y=rnd(0,H),r=rnd(20,90),g=n.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,i%3?'rgba(178,128,62,.16)':'rgba(255,244,212,.4)');g.addColorStop(1,'rgba(178,128,62,0)');n.fillStyle=g;n.fillRect(0,0,W,H)}
+  n.strokeStyle='rgba(140,88,34,.55)';n.lineWidth=16;n.filter='blur(6px)';n.strokeRect(0,4,W,H-8);n.filter='none';n.lineCap=n.lineJoin='round';n.lineWidth=10;
+  for(let i=0;i<6;i++){n.strokeStyle=ink[(i/6*ink.length)|0];let x=rnd(44,60);const y=68+i*54,end=W-rnd(48,i%2?150:80);while(x<end-30){n.beginPath();n.moveTo(x,y);for(let j=0,l=rnd(4,9)|0;j<l&&x<end;j++){const u=j%2?rnd(-2,3):Math.random()<.25?34:rnd(17,23);n.quadraticCurveTo(x+3,y-u-5,x+11,y-u);x+=13}n.stroke();x+=20}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+
 export async function makeFoe(name,reg=''){
   const D=FOES[name],M=D.moves,F=await load(name),root=new THREE.Group(),o=skelClone(skin(name,F,reg));root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
   const bone=n=>o.getObjectByName(n),hand=bone(D.hand),mx=new THREE.AnimationMixer(o),A={};for(const c of F.clips)A[c.name]=mx.clipAction(c);
   let cur=null,curName='idle',onDone=null,rest='pose',water=null,sheet=null;
   // the page he reads, bent like paper, its back to us: [forward, up, wide, high]
-  function hold(){const[x,y,w,h]=D.sheet,g=new THREE.PlaneGeometry(w,h,8,1),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.5*p.getX(i)**2);g.rotateY(Math.PI/2);g.rotateZ(-.62);g.computeVertexNormals();
-    sheet=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#f3dfae',emissive:'#c79a4e',emissiveIntensity:.55,roughness:.9,side:THREE.DoubleSide}));sheet.position.set(x,y,0);sheet.castShadow=true;sheet.renderOrder=5;(bone('pRoot')||o).add(sheet)}
+  function hold(){const[x,y,w,h]=D.sheet,m=D.scroll?scrollPic(w/h):null,g=new THREE.PlaneGeometry(w,h,16,1),p=g.attributes.position,bend=v=>.5*v*v;for(let i=0;i<p.count;i++)p.setZ(i,bend(p.getX(i)));g.computeVertexNormals();
+    const mat=new THREE.MeshStandardMaterial(m?{map:m,emissive:'#fff',emissiveMap:m,emissiveIntensity:.42,alphaTest:.5,roughness:.9,side:THREE.DoubleSide}:{color:'#f3dfae',emissive:'#c79a4e',emissiveIntensity:.55,roughness:.9,side:THREE.DoubleSide});
+    sheet=new THREE.Group();sheet.rotation.set(0,Math.PI/2,-.62,'ZYX');sheet.position.set(x,y,0);sheet.add(new THREE.Mesh(g,mat));
+    // a scroll: both ends are rolled up around a wooden rod
+    if(m)for(const s of[-1,1]){const at=(r,l,c,e)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,12),new THREE.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:.4,roughness:.8}));o.position.set(s*w/2,0,bend(w/2)+.008);sheet.add(o)};at(.026,h*1.02,'#e8cd92','#a87c3a');at(.014,h*1.26,'#7a4a22','#4a2a10');at(.021,h*1.3,'#7a4a22','#4a2a10');sheet.children.at(-1).scale.y=.04;sheet.children.at(-1).position.y=h*.63;const k=sheet.children.at(-1).clone();k.position.y=-h*.63;sheet.add(k)}
+    sheet.traverse(q=>{if(q.isMesh){q.castShadow=true;q.renderOrder=5}});(bone('pRoot')||o).add(sheet)}
   function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
