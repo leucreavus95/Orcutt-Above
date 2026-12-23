@@ -93,8 +93,10 @@ function rlbHold(box,first){const late=()=>typeof rlArtWaiting==='function'&&[..
   const E=[...box.children].filter(el=>el.classList.contains('enter')||[...el.querySelectorAll('.rl-artcv')].some(rlArtWaiting));E.forEach(el=>el.classList.add('wait'));
   // the comic loading screen (comic.js) covers the start of a battle with somebody whose model has to be fetched, or any other long wait
   const t0=performance.now(),b=rlUI().b,who=[...box.querySelectorAll('.rl-artcv')].map(cv=>cv.parentNode.dataset.id+cv.parentNode.dataset.s),known=who.every(k=>rlbMet.has(k));who.forEach(k=>rlbMet.add(k));
-  const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0}):null;rlbReady=new Promise(done=>{const look=()=>{if(box.isConnected&&(late()||comic&&fx3Busy())){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
-      if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT))}return setTimeout(look,40)}
+  const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0}):null;rlbReady=new Promise(done=>{// once the fighters are in, what their skills need is made too (realm-arena3d.js, once per visit), for 2.5 seconds at most
+  let all=0;const making=()=>{const F=window.RlFig3d;if(!comic||!F)return false;all=all||performance.now();return performance.now()-all<2500&&(fx3Busy()||!F.warmed)};
+  const look=()=>{if(box.isConnected&&(late()||making())){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
+      if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.min(late()?1:.96,Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT)))}return setTimeout(look,40)}
     const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&h.textContent==='Getting the fighters ready…')h.textContent='…';
     (comic?comic.done():Promise.resolve()).then(()=>{E.forEach(el=>el.classList.remove('wait'));done()})};look()})}
 function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;

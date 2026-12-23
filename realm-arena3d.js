@@ -9,8 +9,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612232222';
-import {fitPictures,freshBones,easyShadows} from './realm-light.js?v=202612232222';
+import * as props from './realm-props3d.js?v=202612232243';
+import {fitPictures,freshBones,easyShadows} from './realm-light.js?v=202612232243';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -190,7 +190,11 @@ const PROGS=[],ahead=new WeakSet(),warm=new WeakSet();let kept=null;
     for(const transparent of[true,false])for(const flatShading of[false,true])PROGS.push([S,{side,transparent,flatShading},'many'],[S,{side,transparent,flatShading}]);PROGS.push([S,{side,map:1}])}
   for(const o of[{transparent:true},flat])PROGS.push([B,{side:D,vertexColors:true,...o},'colors']);
   PROGS.push([S,{side:D,vertexColors:true,...flat},'colors']);
-  PROGS.push([B,{side:D,transparent:true,alphaTest:.3,map:1},'many'],['PointsMaterial',{transparent:true,map:1},'points'],['LineBasicMaterial',{transparent:true},'line'])}
+  PROGS.push([B,{side:D,transparent:true,alphaTest:.3,map:1},'many'],['PointsMaterial',{transparent:true,map:1},'points'],['LineBasicMaterial',{transparent:true},'line']);
+  // many at once: painted by their points (with a color each, or not), with a picture that glows and has bumps, and plain ones that nobody sees through
+  for(const how of['many rgb','many rgb tint'])for(const flatShading of[false,true])PROGS.push([S,{side:D,vertexColors:true,flatShading},how]);PROGS.push([S,{map:1,emissiveMap:1,bumpMap:1},'many']);for(const side of[F,D])PROGS.push([B,{side},'many']);
+  // and those that the shadows of all these need
+  for(const side of[F,D])for(const how of['','many','many tint'])PROGS.push([S,{side},how],[S,{side,map:1},how]);PROGS.push([S,{side:D,alphaTest:.3,map:1}],[S,{side:D,alphaTest:.3,map:1},'many'])}
 function prepare(R,scene,cam,figs,lights){
   const F=figs.find(F=>F.mats&&!ahead.has(F));
   if(F){ahead.add(F);const was=F.mats.map(m=>m.transparent);for(const on of[true,false]){F.mats.forEach(m=>{m.transparent=on||!!m.userData.clear;m.needsUpdate=true});R.compile(F.hold,cam,scene)}F.mats.forEach((m,i)=>{m.transparent=was[i];m.needsUpdate=true});return}
@@ -198,9 +202,20 @@ function prepare(R,scene,cam,figs,lights){
   const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target'].find(n=>!AURA[n]||!warm.has(AURA[n]));
   if(A){const t=aura(A);if(t.image){warm.add(t);R.initTexture(t);return}}
   if(!fxFloorOn.size&&!fxHitOn.size)for(const[o,x]of[[sheet,fxFloor()],[hits,fxHits()]])if(x&&x.canvas.width&&!warm.has(x.canvas)){const c=x.canvas;warm.add(c);c.fxBox.splice(0,4,0,0,c.width,c.height);if(send(R,o.material.uniforms,c))R.initTexture(o.material.uniforms.t.value);c.fxNew();return}
-  if(!kept){kept={n:0,all:new THREE.Group(),geo:new THREE.PlaneGeometry(1,1),colors:new THREE.PlaneGeometry(1,1),map:new THREE.DataTexture(new Uint8Array(4).fill(255),1,1)};kept.map.colorSpace=THREE.SRGBColorSpace;
-    kept.points=new THREE.BufferGeometry().setAttribute('position',kept.geo.attributes.position);kept.colors.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));const l=lights({map:kept.map,blending:THREE.AdditiveBlending,depthTest:true,toneMapped:true},1);kept.all.add(l);for(const o of[sheet,hits,ring(),l])R.compile(o,cam,scene);return}
-  for(let i=0;i<2&&kept.n<PROGS.length;i++){const[type,o,how='']=PROGS[kept.n++],m=new THREE[type](o.map?{...o,map:kept.map}:o),q=how==='many'?new THREE.InstancedMesh(kept.geo,m,1):new THREE[how==='points'?'Points':how==='line'?'Line':'Mesh'](kept[how]||kept.geo,m);kept.all.add(q);R.compile(q,cam,scene)}}
+  if(kept&&kept.done)return;
+  if(!kept){kept={n:0,shown:0,used:[],all:new THREE.Group(),geo:new THREE.PlaneGeometry(1,1),colors:new THREE.PlaneGeometry(1,1),map:new THREE.DataTexture(new Uint8Array(4).fill(255),1,1)};kept.map.colorSpace=THREE.SRGBColorSpace;
+    kept.points=new THREE.BufferGeometry().setAttribute('position',kept.geo.attributes.position);kept.colors.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));kept.rgb=kept.geo.clone();kept.rgb.setAttribute('color',new THREE.BufferAttribute(new Float32Array(12).fill(1),3));const l=lights({map:kept.map,blending:THREE.AdditiveBlending,depthTest:true,toneMapped:true},1);kept.all.add(l);for(const o of[sheet,hits,ring(),l])R.compile(o,cam,scene);return}
+  // the rest: first all are asked for, and the graphics card makes them on the side. Then each stands in the place for one picture, a few at a time
+  // and too small to be seen: only a real drawing, shadow and all, makes everything ready
+  if(!kept.show){kept.show=new THREE.Group();kept.show.scale.setScalar(1e-6);kept.show.position.set(0,BH.floor,0)}
+  if(kept.n<PROGS.length){for(let i=0;i<6&&kept.n<PROGS.length;i++){const[type,o,how='']=PROGS[kept.n++],q=sample(new THREE[type](withMaps(o)),how);q.frustumCulled=false;q.castShadow=!!q.isMesh;kept.used.push(q);R.compile(q,cam,scene)}return}
+  kept.show.clear();const some=kept.used.slice(kept.shown,kept.shown+=4);if(!some.length){scene.remove(kept.show);kept.done=true;return}
+  kept.show.add(...some);if(!kept.show.parent)scene.add(kept.show);R.shadowMap.needsUpdate=true}
+export const warmed=()=>!!(kept&&kept.done);
+const withMaps=o=>{const m={...o};for(const k in m)if(/map$/i.test(k))m[k]=kept.map;return m};
+// a small thing of one of the kinds in PROGS. many: many at once, tint: with a color each, rgb: painted by its points
+function sample(m,how){const has=k=>how.includes(k),geo=kept[how]||(has('rgb')?kept.rgb:kept.geo);if(!has('many'))return new THREE[how==='points'?'Points':how==='line'?'Line':'Mesh'](geo,m);
+  const o=new THREE.InstancedMesh(geo,m,1);o.setMatrixAt(0,new THREE.Matrix4());if(has('tint'))o.setColorAt(0,new THREE.Color(1,1,1));return o}
 export const rested=el=>{if(el.parentNode)el.remove()};
 (function(){const st=document.createElement('style');st.textContent=`.rl-a3{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rlb-stage.a3d .rlb-shadow,.rlb-stage.a3d .rlb-ring,.rlb-stage.a3d .rlb-floorfx,.rlb-stage.a3d .rlb-hitfx,.rlb-stage.a3d .rlb-night,.rlb-stage.a3d .rl-artcv,.rlb-stage.a3d .prop3 .rl-root{visibility:hidden!important}`;document.head.appendChild(st)})();
