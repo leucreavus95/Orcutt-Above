@@ -12,7 +12,7 @@ function rbStop(){clearTimeout(RBC.timer);clearInterval(RBC.ping);clearInterval(
 function rbSync(){const s=ui.mode==='student'&&ui.sTab==='play'&&document.getElementById('rb-card')?S(ui.sId):null;
   if(!s){if(RBC.key)rbStop();return}
   const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RBC.key!==key){rbStop();RBC.key=key;RBC.beat=setInterval(rbDraw,1000);rlLoad(s.id).then(rbDraw);
-    if(!RBC.R)import('./realm-roamrules.js?v=202612231814').then(m=>{RBC.R=m;rbDraw()});
+    if(!RBC.R)import('./realm-roamrules.js?v=202612231815').then(m=>{RBC.R=m;rbDraw()});
     if(rlCfg().live!==false&&rlLvCan()){RBC.ask=true;rbListen(room,s.id,key)}}
   rbDraw()}
 async function rbListen(room,sid,key){let w;const again=ms=>{RBC.ask=false;RBC.s=null;clearTimeout(RBC.timer);RBC.timer=setTimeout(()=>{if(RBC.key===key)rbListen(room,sid,key)},Math.min(120000,ms*2**Math.min(6,RBC.tries++))*(.7+Math.random()*.6));rbDraw()};
