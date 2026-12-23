@@ -42,7 +42,10 @@ function capHit(q,p,{crack=1.5,dust=.9,stones=6,ring=null,big=true}={}){const m=
 // something streams out of him over the whole team for `dur` seconds. from: where it leaves him; each(o, b, q, n): one bit of it, from o to b, on its way to q; n: any number from 0 to 41, to vary them
 function capStream(T,dur,rate,from,each){let owed=0,i=0;fxAdd(dur,0,(c,u,dt)=>{owed+=dt*rate;const p=from();if(!p)return;while(owed>1){owed--;const q=T[i++%T.length];each(p,{x:q.x+vR(-.5,.5)*q.m,y:q.y-vR(.05,1)*q.m},q,Math.random()*42|0)}})}
 // a second skill that he does on his own spot. Gives his place when it lands
-async function capCast(u,lead,k=1){capU=u;const a=fxSpot(u.uid);if(!a)return null;RlFig3d.move(u.uid,k,lead);await rlbDelay(lead*1000);return a}
+async function capCast(u,lead,k=1){capU=u;const a=fxSpot(u.uid),A=BH_AZ[u.uid];if(!a)return null;
+  // straight after a run home he still looks the way he ran: first he turns round to the other team
+  if(A&&Math.cos(A.turn-bhHome(u.side))<.5){bhFace(u.uid,bhHome(u.side));await rlbDelay(420)}
+  RlFig3d.move(u.uid,k,lead);await rlbDelay(lead*1000);return a}
 
 const capSnow=(p,m,n,o)=>{for(let i=0;i<n;i++)foePuff({x:p.x+vR(-.5,.5)*m,y:p.y+vR(-.25,.1)*m},vR(.35,.7)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.6)*m,life:vR(.5,.85),col:'#dff2ff',pale:.8,add:false,a:.6,...o})};
 // what a skill for the whole pack does to the ones it helps
