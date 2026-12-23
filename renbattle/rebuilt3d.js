@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime and Origa: one player for all eight. Same controls as makeRen in ren3d.js.
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa and Garrow: one player for all nine. Same controls as makeRen in ren3d.js.
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -8,7 +8,8 @@ import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
 export const VER='?2';   // raise it when a model file changes
-// clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages
+// clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
+// more: clips that a skill plays one after another, and how long they are
 // grip, for each stage, seen from the right hand: tip and butt of the weapon and its direction (palm: the open hand, seen from the left hand; side: Kai's three prongs, the middle of Origa's pinwheel)
 const HERO={
   kai:{K:1.42,clips:[['thrust',.58,1.5],['wave',2.12,3],['ward',.6,1.95]],down:2.4,grip:[
@@ -42,7 +43,9 @@ const HERO={
   origa:{K:1.5,clips:[['dash',.36,1.28],['pierce',.5,1.86],['storm',1.32,2.35]],down:2.2,grip:[
     {tip:[.032,.0593,.333],butt:[.03,-.1139,-.512],dir:[.0023,.2008,.9796],palm:[.0322,-.0328,-.001],side:[[.067,.0609,.3323]]},
     {tip:[.0032,.0338,.311],butt:[.0585,-.1237,-.514],dir:[-.0657,.1871,.9801],palm:[.0179,-.0441,.001],side:[[.053,.0197,.311]]},
-    {tip:[.0048,.0297,.286],butt:[.0789,-.1166,-.464],dir:[-.0965,.1906,.9769],palm:[.0179,-.0391,.004],side:[[.052,.0245,.2845]]}]}};
+    {tip:[.0048,.0297,.286],butt:[.0789,-.1166,-.464],dir:[-.0965,.1906,.9769],palm:[.0179,-.0391,.004],side:[[.052,.0245,.2845]]}]},
+  // no weapon: his fists stand in for it
+  garrow:{K:[1.5,1.53,1.58],clips:[['ram',.34,.8],['tuck',.46,.46],['drop',1.4,1.68]],more:{tuck:.46,pop:.55},down:2.2,grip:[0,0,0].map(()=>({tip:[.03,-.07,0],butt:[.03,-.05,0],dir:[1,0,0],palm:[.03,-.07,0]}))}};
 const MOVE=['slash','bolt','ward'],files={};
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
@@ -55,7 +58,7 @@ async function make(name,moves,stage){
     a.reset();a.setLoop(M?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!M;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=n}
   // tall: a metre of the arena pages is 1/1.3 of a fighter's square in the battle (BH.man), so everyone is exactly as large as on his page
-  const api={root,stage,mixer:mx,hand,grip:G,tall:224/240*1.3/H.K,open:o.getObjectByName('L_Hand'),
+  const api={root,stage,mixer:mx,hand,grip:G,tall:224/240*1.3/(H.K[stage-1]||H.K),open:o.getObjectByName('L_Hand'),
     play(n,{fade=.18,then='idle',done}={}){onDone=moves[n]?()=>{done&&done();if(then)api.play(then,{fade:.25})}:null;start(n,fade)},
     get name(){return curName},get clip(){return cur?cur.getClip().name:''},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // the moves already face the enemy
@@ -66,4 +69,5 @@ async function make(name,moves,stage){
 
 // what realm-fig3d.js asks for: how to make him, and the moments of his moves. They play at the speed they were made for (after)
 export function champion(name){const H=HERO[name],moves={hit:{end:.85},down:{end:H.down}};H.clips.forEach(([clip,beat,end],i)=>{moves[MOVE[i]]={clip,beat,end,after:1}});
+  for(const n in H.more||{})moves[n]={clip:n,end:H.more[n]};
   return[stage=>make(name,moves,stage),moves]}
