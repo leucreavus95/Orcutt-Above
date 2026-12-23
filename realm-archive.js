@@ -57,7 +57,7 @@ Object.assign(RL_CAMPS,{
    {n:'Gate guards',at:[4.2,7],face:-40,lv:40,m:[['golem','dark'],['owl','dark'],['wolf','light']]},
    {n:'Campfire crew',at:[9.4,1],face:-90,lv:40,m:[['drake','fire'],['wolf','fire'],['wisp','fire'],['specter','dark']]},
    {n:'The night shift',at:[-9.2,-.6],face:90,lv:41,m:[['wolf','water'],['specter','light'],['drake','water']]},
-   {n:'The captain',at:[0,-5.6],face:0,lv:42,cap:'The Sentinel',m:[['golem','light'],['owl','light'],['specter','dark']]}]}});
+   {n:'The captain',at:[0,-4.5],face:0,lv:42,cap:'The Sentinel',m:[['golem','light'],['owl','light'],['specter','dark']]}]}});
 
 /* ---------- the Unwritten Wing ----------
    The fading sentence: a path of tiles over white paper. It is there while the student stands at the lectern, and then it fades. RL_WINGPATH makes a new

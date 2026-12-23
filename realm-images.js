@@ -60,13 +60,13 @@ const FX_SHAPE={
 const FX_DRAWN={};
 function fxShape(n,P){const D=FX_SHAPE[n];if(!D)return null;const k=n+P;if(!FX_DRAWN[k]){const c=FX_DRAWN[k]=document.createElement('canvas');c.width=D[0];c.height=D[1];D[2](c.getContext('2d'),P)}return FX_DRAWN[k]}
 // the picture of a champion's 3D model, standing (art/3d); stage counts from 0
-const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?6`;
+const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?7`;
 // a champion's card: a picture of his 3D model before the colors of his rarity. His face on small cards (straight on, eyes on one
 // line, heads one size) and the whole figure with full:true
 function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';
   const o=opt||{},E=rlBackdrop(h),st=o.st||crSt(id),s=crStage(st),u='ra'+id+s,
     // a champion who isn't in the game has no picture: his card stays empty
-    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?6" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
+    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?7" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
   const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${m[0]*200}" cy="${m[1]*220}" r="${m[2]*1.3}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
   return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,st))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`}
 // his battle body: a canvas the motion loop below draws into
@@ -259,7 +259,7 @@ function paintShot(x0,y0,x1,y1,S,K,big,arc){const p=S.paint,P=S.vp,img=fxShape(p
     if(k>=1){this.done=true;paintBurst(x1,y1,S,K,big);res()}}})})}
 function paintErupt(pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=fxShape(p.burst||p.shot,P);
   return Promise.all(pts.map((q,i)=>new Promise(res=>{let t=-i*.08/sp,hit=false;const life=.7/sp,foot=q.y+q.h*.45;
-    VFX.items.push({step(dt,c){t+=dt;if(t<0)return;const k=t/life;if(k>=1){this.done=true;return}const g=Math.min(1,k/.25),a=k<.6?1:1-(k-.6)/.4;
+    VFX.items.push({step(dt,c){t+=dt;if(t<0)return;const k=t/life;if(k>=1){this.done=true;res();return}const g=Math.min(1,k/.25),a=k<.6?1:1-(k-.6)/.4;
       if(!hit&&k>.15){hit=true;for(let j=0;j<16;j++)vfxP({x:q.x+vR(-q.w/3,q.w/3),y:foot,vx:vR(-120,120),vy:vR(-320,-120),ay:700,life:vR(.4,.7),s:vR(2,5),c:rlRand(P),shape:'sq',vr:8,glow:false});res()}
       if(img){const w=q.w*1.3*(p.sz||1),H=w*img.height/img.width*(1-Math.pow(1-g,3));c.save();c.globalAlpha=a;c.drawImage(img,q.x-w/2,foot-H,w,H);c.restore()}}})})))}
 function paintSweep(h,pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=fxShape(p.burst||p.shot,P),x0=Math.min(...pts.map(q=>q.x-q.w)),x1=Math.max(...pts.map(q=>q.x+q.w)),yb=Math.max(...pts.map(q=>q.y+q.h*.45)),Hh=Math.max(...pts.map(q=>q.h))*1.25,dur=.6/sp;

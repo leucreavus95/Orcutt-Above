@@ -375,10 +375,11 @@ function refundOld(s,first){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&(
   s.owned=s.owned.filter(id=>!gone.includes(id));s.old2d=[...new Set([...(s.old2d||[]),...gone])];s.coins+=n;save();return[gone.length,n,gone.every(id=>id.startsWith('pet-'))]}
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
-const AVP={v:9,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false};
+const AVP={v:9,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false,
+  unsaved:new Set(),fetched:new Set(),doing:new Set(),fetching:0};   // looks not kept on this device, looks whose files were asked for, pictures being made
 // the 3D code and the bare body are asked for together, so the body doesn't wait until the code has arrived
 const avAhead=()=>{for(const u of['three.module.min.js','three-gltf.js','three-meshopt.js','models/student-body.glb']){const l=document.createElement('link');l.href=u;if(/glb$/.test(u)){l.rel='preload';l.as='fetch';l.crossOrigin='anonymous'}else l.rel='modulepreload';document.head.append(l)}};
-const av3d=()=>AVP.mod??=(avAhead(),import('./student3d.js?v=202612232003')).catch(e=>{AVP.mod=null;throw e});
+const av3d=()=>AVP.mod??=(avAhead(),import('./student3d.js?v=202612232017')).catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};
@@ -394,14 +395,22 @@ function avTrim(l,view){const ware=(m,c)=>({m,c}),bare={hat:null,eyewear:null,ex
   if(view==='hat'||view==='eyewear')return{...l,extra:null,bottom:null,shoes:null};
   if(view==='bust')return{...l,bottom:null,shoes:null};return l}
 // Newest first, and only what is still on the page, so tapping quickly through choices never leaves a queue behind.
-function avAsk(look,view){const l=avTrim(look,view),k=view+avHash(AVP.v+JSON.stringify(l));if(!AVP.have.has(k)&&!AVP.dead){AVP.jobs.delete(k);AVP.jobs.set(k,[l,view]);if(!AVP.busy){AVP.busy=true;setTimeout(avRun)}}return k}
+function avAsk(look,view){const l=avTrim(look,view),k=view+avHash(AVP.v+JSON.stringify(l));if(!AVP.have.has(k)&&!AVP.dead&&!AVP.doing.has(k)){AVP.jobs.delete(k);AVP.jobs.set(k,[l,view]);if(!AVP.busy){AVP.busy=true;setTimeout(avRun)}}return k}
+const avWanted=()=>{const all=[...AVP.jobs].filter(([k])=>AVP.after.has(k)||document.querySelector(`[data-av="${k}"]`));AVP.jobs=new Map(all);return all.reverse()};
+function avShow(k,u){if(AVP.have.size>900)AVP.have.clear();AVP.have.set(k,u);AVP.fails=0;
+  document.querySelectorAll(`[data-av="${k}"]`).forEach(e=>{e.setAttribute('href',u);e.previousElementSibling?.remove()});(AVP.after.get(k)||[]).forEach(f=>f());AVP.after.delete(k)}
+const avFail=e=>{console.warn('Avatar picture',e);AVP.fails++;if(/WebGL/i.test(String(e))||AVP.fails>5)AVP.dead=true};
+// while one avatar is being drawn, the files of the next ones are fetched, three looks at a time in the order they will be drawn
+async function avFetch(m){if(AVP.fetching>2)return;AVP.fetching++;for(let n;n=avWanted().find(([k])=>AVP.unsaved.has(k)&&!AVP.fetched.has(k));){AVP.fetched.add(n[0]);await m.ahead(n[1][0])}AVP.fetching--}
 async function avRun(){
-  for(;;){const all=[...AVP.jobs].reverse();AVP.jobs=new Map(all.filter(([k])=>AVP.after.has(k)||document.querySelector(`[data-av="${k}"]`)).reverse());
-    const one=[...AVP.jobs].pop();if(!one||AVP.dead)break;const[k,[l,view]]=one;AVP.jobs.delete(k);
-    try{let u=await avGet(k);if(!u){u=await(await av3d()).picture(l,view);avPut(k,u)}
-      if(AVP.have.size>900)AVP.have.clear();AVP.have.set(k,u);AVP.fails=0;
-      document.querySelectorAll(`[data-av="${k}"]`).forEach(e=>{e.setAttribute('href',u);e.previousElementSibling?.remove()});(AVP.after.get(k)||[]).forEach(f=>f());AVP.after.delete(k)
-    }catch(e){console.warn('Avatar picture',e);AVP.fails++;if(/WebGL/i.test(String(e))||AVP.fails>5)AVP.dead=true}}
+  let last;for(;;){const all=avWanted();if(!all.length||AVP.dead)break;
+    // the ones kept on this device come first, all together
+    const ask=all.filter(([k])=>!AVP.unsaved.has(k));
+    if(ask.length){await Promise.all(ask.map(async([k])=>{const u=await avGet(k).catch(()=>null);if(u){AVP.jobs.delete(k);avShow(k,u)}else AVP.unsaved.add(k)}));continue}
+    const[k,[l,view]]=all[0];AVP.jobs.delete(k);AVP.doing.add(k);
+    try{const m=await av3d();m.ahead(l).then(()=>{for(let i=0;i<3;i++)avFetch(m)});
+      const first=!AVP.have.size,done=m.picture(l,view).then(u=>{avPut(k,u);avShow(k,u)}).catch(avFail).finally(()=>{AVP.doing.delete(k);AVP.unsaved.delete(k);AVP.fetched.delete(k)});await(first?done:m.drawn());await last;last=done   // the first one is shown before the next is begun, and at most one waits to be packed, so they appear one by one
+    }catch(e){AVP.doing.delete(k);avFail(e)}}
   AVP.busy=false}
 // The avatar as an inline picture. sprite leaves out the banner; view is one of VIEW in student3d.js.
 function avatarSVG(eq,sprite,view){eq=eq||{};const u='a'+(++_n),d=(id,fb)=>(ITEM[id]||ITEM[fb]).d,k=avAsk(lookOf(eq),view||'bust'),src=AVP.have.get(k);

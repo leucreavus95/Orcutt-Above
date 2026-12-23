@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Cart Drift</title>
+<style>
+@font-face{font-family:Anton;src:url(art/rumble/anton.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#57b0ee;color:#fff;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;z-index:1}.live .hud{opacity:1}
+.big{font:400 38px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-shadow:0 2px 0 rgba(16,24,52,.6),0 0 12px rgba(16,24,52,.5);font-variant-numeric:tabular-nums}
+.sub{font:400 18px/1 Anton,Impact,sans-serif;text-shadow:0 1px 0 rgba(16,24,52,.7),0 0 8px rgba(16,24,52,.6)}
+#shelf{left:14px;top:14px;display:flex;align-items:center;gap:9px}#track{width:min(150px,24vw);height:16px;border-radius:8px;background:rgba(16,24,52,.55);padding:3px}#fill{display:block;height:100%;width:0;border-radius:5px;background:#ffc62e}#card{width:40px;height:28px;opacity:.35;filter:grayscale(1)}#card.have{opacity:1;filter:drop-shadow(0 0 8px #ffe27a)}#card svg{width:100%;height:100%;display:block}#count{font-size:16px}
+#mid{left:50%;top:12px;transform:translateX(-50%);text-align:center;white-space:nowrap}#far{margin-top:6px}#points.gold{color:#ffd23a}
+#powers{left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px}#powers div{position:relative;width:min(150px,28vw);height:28px;border-radius:9px;overflow:hidden;background:rgba(16,24,52,.6);text-align:center;font:400 15px/28px Anton,Impact,sans-serif}#powers i{position:absolute;left:0;top:0;bottom:0;background:#e0463a}#p-magnet i{background:#2f78d8}#p-gold i{background:#c98a00}#powers span{position:relative}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:0;z-index:1}.live #tools{opacity:1}
+#tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(16,24,52,.5);color:#fff;padding:9px;cursor:pointer}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
+#banner{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;padding:0 16px;z-index:1}body.hinted #banner{top:34%}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(28px,5.4vw,50px)/1.1 Anton,Impact,sans-serif;text-shadow:0 3px 0 rgba(16,24,52,.6),0 0 22px rgba(16,24,52,.5)}#banner span{font-size:clamp(15px,2.2vw,20px);text-shadow:0 1px 4px rgba(16,24,52,.95),0 0 10px rgba(16,24,52,.6)}
+#hint{position:fixed;left:50%;top:84px;transform:translateX(-50%);width:max-content;max-width:min(92vw,34em);background:#fff;color:#1b2440;border-radius:12px;padding:11px 18px;text-align:center;font-size:clamp(15px,2vw,19px);text-wrap:balance;pointer-events:none;z-index:1}
+.over{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(16,24,52,.7);text-align:center;overflow:auto;z-index:2}
+.over h1,.over h2{margin:0;font:400 clamp(34px,7.4vw,66px)/1.05 Anton,Impact,sans-serif}.over h2{font-size:clamp(24px,4.6vw,38px)}.over p{margin:0;max-width:38em;text-wrap:balance}
+.how{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:15px}.how kbd{background:#fff;color:#1b2440;border-radius:6px;padding:1px 8px;font:700 13px/1.6 system-ui,sans-serif;margin-right:4px}.how.t{display:none}.touch .how.k{display:none}.touch .how.t{display:flex}
+.btn{border:0;border-radius:12px;background:#ffc400;color:#1b2440;font:400 22px/1 Anton,Impact,sans-serif;padding:14px 34px;cursor:pointer}.btn:disabled{opacity:.6;cursor:default}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
+#start{justify-content:space-between;background:linear-gradient(rgba(16,24,52,.72),rgba(16,24,52,0) 30%,rgba(16,24,52,0) 50%,rgba(16,24,52,.88) 78%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+@media (max-width:560px){.big{font-size:29px}#shelf{flex-wrap:wrap;width:104px;gap:5px}#track{width:100px}#card{width:32px;height:23px}#hint{top:112px}}
+@media (max-height:430px){#banner,body.hinted #banner{top:31%}#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#hint{top:62px;font-size:15px;padding:8px 14px}}
+</style></head>
+<body>
+<div id="view"></div>
+<div class="hud" id="shelf" role="img"><div id="card"></div><div id="track"><i id="fill"></i></div><span class="sub" id="count">0 / 20</span></div>
+<div class="hud" id="mid"><div class="big" id="points">0</div><div class="sub" id="far"></div></div>
+<div class="hud" id="powers"><div id="p-rails" hidden><i></i><span>Pencil rails</span></div><div id="p-magnet" hidden><i></i><span>Book magnet</span></div><div id="p-gold" hidden><i></i><span>Double points</span></div></div>
+<div id="tools"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="banner" aria-live="polite"></div><div id="hint" hidden></div>
+<div class="over" id="paused" hidden><h2>Paused</h2><button class="btn" id="resume">Keep rolling</button></div>
+<div class="over" id="end" hidden><h2>Off the shelf!</h2><h1 id="endscore"></h1><p id="endinfo"></p><button class="btn" id="again" hidden>Roll again</button></div>
+<div class="over" id="start"><h1>Cart Drift</h1><div class="foot"><p>The library cart has run away with you. Drift around the corners and stay on the road. Pick up 20 books for a library card, which saves you from one fall.</p>
+<div class="how k"><span>Hold<kbd style="margin-left:6px">Space</kbd>or the mouse button to turn right</span><span>Let go to turn left</span></div>
+<div class="how t"><span>Hold anywhere to turn right</span><span>Let go to turn left</span></div>
+<button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
+<script type="module" src="./drift3d.js?v=202612232017"></script>
+</body></html>

@@ -4,14 +4,14 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace} from './student-face.js?v=202612232003';
+import {makeFace,facePics} from './student-face.js?v=202612232017';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];
 const BODY='models/student-body.glb',worn=m=>m==='academy'?'models/student-academy.glb':`models/student/${m}.glb`;
-// starts every download a look needs at once, instead of the body first and the rest after it
-const ahead=l=>{for(const u of[BODY,l.hair&&worn('hair-'+l.hair),l.beard&&l.beard!=='A'&&worn('beard-'+l.beard),...SLOT.map(s=>l[s]&&worn(l[s].m))])if(u)file(u).catch(()=>{})};
+// starts every download a look needs at once, instead of the body first and the rest after it; done when all have arrived
+export const ahead=l=>Promise.allSettled([facePics(l),...[BODY,l.hair&&worn('hair-'+l.hair),l.beard&&l.beard!=='A'&&worn('beard-'+l.beard),...SLOT.map(s=>l[s]&&worn(l[s].m))].map(u=>u&&file(u))]);
 const LONG=['academy','joggers','jeans','cargos','wideleg','flares'];   // trousers that hang over the shoe: fur trim is tucked away under them
 /* Presses hair in under a hat, so no style ever pokes through it. A hat model carries fit: hair whose distance t from the plane n.p=d
    lies between lo and hi stays within the skull grown by o; outside that it is let out again by g per unit, so it bulges out below the brim.
@@ -68,10 +68,13 @@ export const VIEW={bust:[.865,.55,0],head:[.885,.33,.3],face:[.872,.215,0],eyes:
 const WHOLE=['bust','body','hat','head'];   // these views stretch upward for tall hair or a tall hat
 let studio=null,queue=Promise.resolve();
 const open=()=>studio??=(async()=>{const st=await makeStudent(),R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(400,440,false);const S=new THREE.Scene();lights(S);S.add(st.root);st.clips.idle.play();st.mixer.update(.01);return{st,R,S,cam:new THREE.OrthographicCamera(-1,1,1,-1,.1,10)}})().catch(e=>{studio=null;throw e});
+// the browser packs a picture in the background, so the next one can be drawn meanwhile; drawn() says when the canvas is free again
+const pack=c=>new Promise((a,n)=>c.toBlob(b=>{if(!b)return n(Error('no picture'));const f=new FileReader();f.onload=()=>a(f.result);f.onerror=()=>n(f.error);f.readAsDataURL(b)},'image/webp',.88));
+export const drawn=()=>queue;
 export function picture(look,view='bust'){
   ahead(look);
-  const job=queue.then(async()=>{const{st,R,S,cam}=await open();let[y,h,yaw,z=0]=VIEW[view];await st.set(look);if(WHOLE.includes(view)){const low=y-h/2,far=st.reach(),top=Math.max(y+h/2,far.top+.015);y=(low+top)/2;h=top-low;if(view==='head')h=Math.max(h,far.side*2.2)}const w=h*400/440;Object.assign(cam,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});cam.updateProjectionMatrix();const x=0;cam.position.set(x+Math.sin(yaw)*3,y+(view==='shoes'||view==='boots'?.9:.12),z+Math.cos(yaw)*3);cam.lookAt(x,y,z);R.render(S,cam);const u=R.domElement.toDataURL('image/webp',.88);await new Promise(r=>setTimeout(r));return u});
-  queue=job.catch(()=>{});return job}
+  const job=queue.then(async()=>{const{st,R,S,cam}=await open();let[y,h,yaw,z=0]=VIEW[view];await st.set(look);if(WHOLE.includes(view)){const low=y-h/2,far=st.reach(),top=Math.max(y+h/2,far.top+.015);y=(low+top)/2;h=top-low;if(view==='head')h=Math.max(h,far.side*2.2)}const w=h*400/440;Object.assign(cam,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});cam.updateProjectionMatrix();const x=0;cam.position.set(x+Math.sin(yaw)*3,y+(view==='shoes'||view==='boots'?.9:.12),z+Math.cos(yaw)*3);cam.lookAt(x,y,z);R.render(S,cam);const u=pack(R.domElement);u.catch(()=>{});await new Promise(r=>setTimeout(r));return[u]});
+  queue=job.catch(()=>{});return job.then(([u])=>u)}
 /* ---------- a figure that turns by dragging, for the Locker and the shop ---------- */
 export async function stage(box,look,opt={}){
   ahead(look);const st=await makeStudent();await st.set(look);const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;const S=new THREE.Scene();lights(S);S.add(st.root);
