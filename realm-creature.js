@@ -19,13 +19,13 @@ function crName(id,lv){const h=RL_H[id];if(!h)return'';const ev=h.ev||[h.n];retu
 
 /* ---------- cards and battle bodies ---------- */
 const rlMonReg=(type,el,reg)=>type==='papergolem'&&el==='dark'?'d':reg||rlFoeReg(el);
-// a monster's card is a picture of its 3D model, in the color of its land (opt.reg, or where the battle is). Pictures: art/3d/m-<monster>-<land>.webp,
+// a monster's card is a picture of its 3D model, in the color of its land (opt.reg, or where the battle is). opt.art: a camp captain's own body. Pictures: art/3d/m-<monster>-<land>.webp,
 // made with tools/mface.js
-function rlMonSVG(type,el,boss,opt){const E=RL_EL[el],r=rlMonReg(type,el,opt&&opt.reg),u='mb'+type+el;
-  return`<svg class="rl-port rl-mon cr-port${boss?' rl-mboss':''}" viewBox="0 0 200 220" role="img" aria-label="${RL_MON[type]?RL_MON[type].n:'Monster'}"><defs><radialGradient id="${u}bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${E.l}" stop-opacity=".9"/><stop offset=".55" stop-color="${E.c}" stop-opacity=".5"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect width="200" height="220" fill="#0f0d14"/><rect width="200" height="220" fill="url(#${u}bg)"/><image href="${type==='root'?'models/realm/root-living':`art/3d/m-${type}-${r}`}.webp?2" width="200" height="220"/></svg>`}
-function rlPort(u){const hero=u.kind==='hero',k=hero?'h'+u.id+crStage(u.lv):'m'+u.id+u.el+rlMonReg(u.id,u.el)+(u.boss?1:0);return RL_PC[k]||(RL_PC[k]=hero?rlHeroSVG(u.id,{motes:false,lv:u.lv}):rlMonSVG(u.id,u.el,u.boss))}
+function rlMonSVG(type,el,boss,opt){const E=RL_EL[el],r=rlMonReg(type,el,opt&&opt.reg),u='mb'+type+el+(opt&&opt.art||'');
+  return`<svg class="rl-port rl-mon cr-port${boss?' rl-mboss':''}" viewBox="0 0 200 220" role="img" aria-label="${RL_MON[type]?RL_MON[type].n:'Monster'}"><defs><radialGradient id="${u}bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${E.l}" stop-opacity=".9"/><stop offset=".55" stop-color="${E.c}" stop-opacity=".5"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect width="200" height="220" fill="#0f0d14"/><rect width="200" height="220" fill="url(#${u}bg)"/><image href="${type==='root'?'models/realm/root-living':`art/3d/m-${opt&&opt.art||type}-${r}`}.webp?2" width="200" height="220"/></svg>`}
+function rlPort(u){const hero=u.kind==='hero',k=hero?'h'+u.id+crStage(u.lv):'m'+u.id+u.el+rlMonReg(u.id,u.el)+(u.boss?1:0)+(u.art||'');return RL_PC[k]||(RL_PC[k]=hero?rlHeroSVG(u.id,{motes:false,lv:u.lv}):rlMonSVG(u.id,u.el,u.boss,{art:u.art}))}
 // the space a fighter takes in the 240-wide box: champions stand about 224 tall
-function crBoxOf(u){if(u.kind==='hero')return{box:[0,crStage(u.lv)===2?0:6,240,228]};const D=RL_MON3D[u.id];return D?{box:[0,Math.max(0,228-D.tall),240,228]}:crMonGet(u.id)}
+function crBoxOf(u){if(u.kind==='hero')return{box:[0,crStage(u.lv)===2?0:6,240,228]};const D=RL_MON3D[rlMonArt(u)];return D?{box:[0,Math.max(0,228-D.tall),240,228]}:crMonGet(u.id)}
 function rlbUnitEl(B,u,enter){const hero=u.kind==='hero';
   const spr=hero?rlHeroBody(u.id,u.lv):RL_MON3D[u.id]?rlMonBody(u):`<svg class="rl-body" viewBox="0 0 240 240" role="img" aria-label="${esc(u.name)}">${crMonGet(u.id).art}</svg>`;
   const c=crBoxOf(u),top=c?Math.max(0,c.box[1])/240:.2;

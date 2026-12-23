@@ -7,6 +7,7 @@ import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 import {foeSkin} from '../realm-foeskin.js';
+import {CAPTAINS} from './captains3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
 // moves: slash and bolt are skills 1 and 2, ward is Cataclysm (bosses and elites). clip: its name in the file. beat: when it lands (seconds). after: how fast the rest plays.
@@ -35,7 +36,8 @@ export const FOES={
   wraith:{moves:{slash:{clip:'quill',beat:.62,end:1.5,after:1},bolt:{clip:'wipe',beat:.62,end:1.6,after:1},ward:{clip:'page',beat:1.28,end:3.7,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'Crown',hand:'Beak',open:'R_Claw'},
   // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
-  papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'}};
+  papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'},
+  ...CAPTAINS};
 const files=shelf();
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+name+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[name];throw e}))}

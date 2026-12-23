@@ -215,7 +215,7 @@ async function inkSpit(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=
     gooDrop(c,P[0].x,P[0].y,.2*m,1.2,.9,C)});
   await rlbDelay(fly*1000);const splat=n=>gooDrops({x:b.x,y:b.y},n,m,.7,C);splat(9);inkStick(q,8,C);rlbShake(true);fxLater(.1,()=>{splat(6);inkStick(q,4,C)});fxLater(.18,()=>gooPuddle(q,.5*m,C,1.9));await rlbDelay(70);return true}
 // Blot Out: both nibs stab the floor and write; the ink runs to the target, climbs up around it and closes over it
-async function inkBlot(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=foeCol(FOE_INK,u,'d'),lead=.5;if(!q||!a)return false;const m=q.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
+async function inkBlot(u,e,lead=.5){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=foeCol(FOE_INK,u,'d');if(!q||!a)return false;const m=q.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
   const s=fxAt(a,d,.45,0),dx=q.x-s.x,dy=(q.y-s.y)/FX_FLAT,far=Math.hypot(dx,dy)||1,ex=dx/far,ey=dy/far,go=.5;rlbShake(false);gooDrops(s,6,a.m,.5,C);gooPuddle(s,.24*a.m,C,1.5);
   // two lines of handwriting over the floor
   for(const g of[1,-1])fxAdd(1.7,0,(c,k,dt,t)=>{const N=90,U=Math.min(1,t/go);c.globalAlpha=Math.min(1,(1.7-t)*3);c.lineCap='round';c.strokeStyle=C[0];const at=z=>{const w=Math.sin(Math.PI*z),l=.15*m*w,h=z*far/m*8,o=g*(.12+.26*w)*m+l*Math.cos(h),b=l*Math.sin(h)*1.2;return{x:s.x+(q.x-s.x)*z-ex*b-ey*o,y:s.y+(q.y-s.y)*z+(ex*o-ey*b)*FX_FLAT}};
@@ -338,7 +338,7 @@ async function wraWipe(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.1,own:true
 // Blank Page: his wings lift the great eraser and drive it over the whole team
 async function wraPage(u,e){const T=foeAims(e);if(!T.length)return false;RlFig3d.move(u.uid,2,1.28);if(u.wipe)u.wipe.due=0;await rlbDelay(1280);await bossErase(u,T,bossGroup(T));return true}
 
-async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=u.capBeat||M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
   fxRing(a,3.2,.6,fxKind(u),a.m);if(u.id==='golem'||u.id==='treant'){treCrack(fxAt(a,fxDir(u),.7,0),1.8*a.m,2);foeStones(fxAt(a,fxDir(u),.7,0),10,a.m)}rlbShake(true);await rlbDelay(330);
