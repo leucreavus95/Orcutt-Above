@@ -23,7 +23,7 @@ const RL_SFX_FILE={
   'shot:light':{f:'holy-light',at:.35,g:.6},
   'shot:dark':{f:'dark-bolt',g:.8},
   'shot:fire':{f:'fire-burst',at:.2,g:.8},
-  'swing:fox':{f:'fire-burst',at:.15,g:.8},
+  'swing:fox':{f:'flame-slash',at:.08,g:.8},'shot:fox.2':{f:'flame-bolt',g:.8},'hit:fox.2':{f:'flame-hit',g:.9},   // Ren's fireball bursts where it lands
   'shot:bolt':{f:'lightning-bolt',g:.8},
   'shot:ice':{f:'ice-burst',at:.1,g:.8},
   'shot:water':{f:'water-burst',g:.8},
