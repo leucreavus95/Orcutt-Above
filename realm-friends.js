@@ -9,8 +9,8 @@
    near(me) who stands next to the student    card(o) opens or closes their card    emote(e,me) tells the others
    step(dt,now,me,up) once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612231012';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612231012';
+import {makeEmoter} from './realm-emotes.js?v=202612231015';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612231015';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map();let slow=0,here='';
