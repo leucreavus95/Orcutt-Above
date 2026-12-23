@@ -2,7 +2,7 @@
    without a screen (tools/horde/bot.mjs). horde3d.js draws what this says and turns `events` into effects and sounds.
    Lengths are in metres for a student 1.65 tall, x to the right and z toward the camera. The student stands on a giant desk mat. */
 export const MAT={x:14.5,z:10};
-export const ME={r:.38,speed:5.2,rollTime:.42,rollSpeed:11.5,rollWait:1.8,range:13,every:.44,plane:15,hearts:5};
+export const ME={r:.38,speed:5.2,rollTime:.42,rollSpeed:11.5,rollWait:3,range:13,every:.44,plane:15,hearts:5};
 export const STORM={stars:26,time:1.7,reach:9.5,dps:9};
 export const BOSS_EVERY=4,CROWD=60;      // a boss every fourth wave; never more than CROWD enemies on the mat, so slow computers keep up
 
