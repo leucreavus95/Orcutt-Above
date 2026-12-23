@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Hallway Run</title>
+<style>
+@font-face{font-family:Anton;src:url(art/rumble/anton.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#3f93ec;color:#fff;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;z-index:1}.live .hud{opacity:1}
+.big{font:400 34px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-shadow:0 2px 0 rgba(16,24,52,.6),0 0 12px rgba(16,24,52,.5)}
+.sub{font:400 17px/1 Anton,Impact,sans-serif;text-shadow:0 1px 0 rgba(16,24,52,.7),0 0 8px rgba(16,24,52,.6)}
+#hearts{left:14px;top:12px;display:flex;gap:4px}#hearts i{width:28px;height:28px;filter:drop-shadow(0 2px 0 rgba(16,24,52,.5))}#hearts svg{width:100%;height:100%;fill:#ff4d61}#hearts .off svg{fill:rgba(16,24,52,.5)}
+#mid{left:50%;top:12px;transform:translateX(-50%);text-align:center}#fast{margin-top:5px}
+#starbox{left:14px;top:50px;display:flex;gap:6px;align-items:center}#starbox svg{width:22px;height:22px;fill:#ffc400;filter:drop-shadow(0 1px 0 rgba(16,24,52,.6))}
+#powers{left:50%;top:74px;transform:translateX(-50%);display:flex;gap:8px}#powers i{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffc400 calc(var(--p)*1turn),rgba(16,24,52,.5) 0)}#powers i:before{content:'';position:absolute;inset:5px;border-radius:50%;background:#1b2440}#powers svg{position:relative;width:24px;height:24px;color:#fff}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:0;z-index:1}.live #tools{opacity:1}
+#tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(16,24,52,.5);color:#fff;padding:9px;cursor:pointer}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
+#banner{position:fixed;left:0;right:0;top:21%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;padding:0 16px;z-index:1}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(30px,6vw,54px)/1.1 Anton,Impact,sans-serif;text-shadow:0 3px 0 rgba(16,24,52,.6),0 0 22px rgba(16,24,52,.5)}#banner span{font-size:clamp(15px,2.2vw,19px);text-shadow:0 1px 4px rgba(16,24,52,.95),0 0 10px rgba(16,24,52,.6)}
+.pad{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));width:78px;height:78px;border-radius:50%;background:rgba(16,24,52,.42);display:none;place-items:center;pointer-events:none;z-index:1}.pad svg{width:38px;height:38px;fill:#fff}.pad.on{background:rgba(255,196,0,.85)}.touch.live .pad{display:grid}#left{left:16px}#right{left:108px}#jump{right:20px;width:92px;height:92px}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 30px rgba(255,50,70,.75)}#hurt.on{animation:hurt .5s}@keyframes hurt{0%{opacity:1}to{opacity:0}}
+.over{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(16,24,52,.7);text-align:center;overflow:auto;z-index:2}
+.over h1,.over h2{margin:0;font:400 clamp(34px,7.4vw,66px)/1.05 Anton,Impact,sans-serif}.over h2{font-size:clamp(24px,4.6vw,38px)}.over p{margin:0;max-width:38em;text-wrap:balance}
+.how{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:15px}.how kbd{background:#fff;color:#1b2440;border-radius:6px;padding:1px 8px;font:700 13px/1.6 system-ui,sans-serif;margin-right:4px}.how.t{display:none}.touch .how.k{display:none}.touch .how.t{display:flex}
+.btn{border:0;border-radius:12px;background:#ffc400;color:#1b2440;font:400 22px/1 Anton,Impact,sans-serif;padding:14px 34px;cursor:pointer}.btn:disabled{opacity:.6;cursor:default}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
+#start{justify-content:space-between;background:linear-gradient(rgba(16,24,52,.72),rgba(16,24,52,0) 30%,rgba(16,24,52,0) 50%,rgba(16,24,52,.88) 78%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+@media (max-width:560px){#hearts i{width:24px;height:24px}.big{font-size:27px}#powers{top:66px}}
+@media (max-height:430px){#start p{display:none}#start h1{font-size:34px}.over{gap:9px}.pad{width:68px;height:68px}#right{left:96px}#jump{width:80px;height:80px}}
+</style></head>
+<body>
+<div id="view"></div><div id="hurt"></div>
+<div class="hud" id="hearts" role="img"></div>
+<div class="hud" id="starbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.6l-6.4 3.7 1.6-7.1L1.8 9.4 9 8.6z"/></svg><span class="sub" id="stars">0</span></div>
+<div class="hud" id="mid"><div class="big" id="far">0 m</div><div class="sub" id="fast"></div></div><div class="hud" id="powers"></div>
+<div id="tools"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="banner" aria-live="polite"></div>
+<div class="pad" id="left"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9z"/></svg></div><div class="pad" id="right"><svg viewBox="0 0 24 24"><path d="m8 3 11 9-11 9z"/></svg></div><div class="pad" id="jump"><svg viewBox="0 0 24 24"><path d="m3 15 9-11 9 11h-5v5H8v-5z"/></svg></div>
+<div class="over" id="paused" hidden><h2>Paused</h2><button class="btn" id="resume">Keep running</button></div>
+<div class="over" id="end" hidden><h2>You ran</h2><h1 id="endscore"></h1><p id="endinfo"></p><button class="btn" id="again" hidden>Run again</button></div>
+<div class="over" id="start"><h1>Hallway Run</h1><div class="foot"><p>The school floated away. Jump the gaps, and run into a wall to run on it. Every star makes you faster.</p>
+<div class="how k"><span><kbd>A</kbd><kbd>D</kbd>or<kbd style="margin-left:4px">←</kbd><kbd>→</kbd>steer</span><span><kbd>Space</kbd>jump, hold for higher</span><span><kbd>P</kbd>pause</span></div>
+<div class="how t"><span>Left thumb: steer with the arrows</span><span>Right thumb: jump, hold for higher</span></div>
+<button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
+<script type="module" src="./hall3d.js?v=202612230707"></script>
+</body></html>
