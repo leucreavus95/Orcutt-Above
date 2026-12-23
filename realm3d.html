@@ -66,7 +66,7 @@ import {placeCamps,makeCamps} from './realm-camps.js?v=202612230831';
 import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230831';
 import {makeRooms} from './realm-rooms.js?v=202612230831';
 import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230831';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230831';
+import {thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230831';
 import {foeSkin} from './realm-foeskin.js?v=202612230831';
 import {makeMaze} from './realm-maze.js?v=202612230831';
 import {makeMap} from './realm-map.js?v=202612230831';
@@ -484,17 +484,17 @@ function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.t
   for(let i=0;i<n;i++){const b=(v[i*3+1]-m)*.3;v[i*3]=rest?rest.x:v[0];v[i*3+1]=(rest?rest.y:m)+b;v[i*3+2]=rest?rest.z:v[2]}}}
 // after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
 function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
-const glbCache={};
+const glbCache={},filed=()=>Object.assign(new GLTFLoader(),{keepFiles:true});   // their pictures can be unpacked again later: packPictures
 
 // the clips start one frame late, which held the first pose for a moment each time a walk looped
 function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
 function loadModel(k,cb){let c=glbCache[k];
   if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};const T=TRIPO[k.split('-')[0]],fail=()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))};
-    const go=dec=>{const L=new GLTFLoader();if(dec)L.setMeshoptDecoder(dec);L.load('models/'+k+'.glb',g=>{
+    const go=dec=>{const L=filed();if(dec)L.setMeshoptDecoder(dec);L.load('models/'+k+'.glb',g=>{
       if(T){if(T.solid)tripoSolid(g.scene,T.solid);g.animations.forEach((a,i)=>{a.name=T.names[i]||a.name;if(T.ready)return;if(a.name==='pose')tripoCalm(a,T.idleCalm,T.idleSlow);else if(a.name==='walk'||a.name==='run')tripoInPlace(a,(g.scene.getObjectByName('Hip')||{}).position)})}
       g.animations.forEach(tightClip);c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,fail)};
     if(T)meshoptDecoder().then(d=>d?go(d):fail());else go(null)}
-  if(c.g)cb(c.g);else if(c.fail)cb(null);else c.cbs.push(cb)}
+  if(c.g){c.g.scene.traverse(o=>{if(o.material)want(o.material.map)});cb(c.g)}else if(c.fail)cb(null);else c.cbs.push(cb)}
 function attachModel(g,k,height,dress){
   loadModel(k,gl=>{if(!gl)return lost(g,height);
     const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),T=TRIPO[k.split('-')[0]],st=+k.split('-')[1]||1;
@@ -522,13 +522,13 @@ function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(
 const PROPS={},propWait=[];let propGot=0;
 function prop(name,cb){let c=PROPS[name];
   if(!c){c=PROPS[name]={cbs:[],done:false,parts:null};
-    propWait.push(new Promise(ok=>new GLTFLoader().load('models/realm/'+name+'.glb',g=>{const parts={};g.scene.updateMatrixWorld(true);
+    propWait.push(new Promise(ok=>filed().load('models/realm/'+name+'.glb',g=>{const parts={};g.scene.updateMatrixWorld(true);
       g.scene.traverse(o=>{if(!o.isMesh)return;const geo=new THREE.BufferGeometry();
         // plain numbers, so the shape can be moved and scaled freely
         for(const k of['position','normal','uv','color']){const a=o.geometry.attributes[k];if(!a)continue;const w=a.itemSize,f=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let j=0;j<w;j++)f[i*w+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(f,w))}
         if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);parts[o.name||name]=geo;parts.map=o.material.map});
       c.parts=parts;c.done=true;c.cbs.forEach(f=>f(parts));c.cbs=[];propGot++;ok()},undefined,()=>{c.done=true;c.cbs.forEach(f=>f(null));c.cbs=[];propGot++;ok()})))}
-  if(c.done)cb(c.parts);else c.cbs.push(cb)}
+  if(c.done){if(c.parts)want(c.parts.map);cb(c.parts)}else c.cbs.push(cb)}
 const propMats={},SOLID=new Set(['bench','bench-forge','bench-water','campfire']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
 function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow},...name==='bench-forge'&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:.4}}),/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:NEAR_ALL))}
 // a model that is already in metres, front to +z: a group that fills as soon as the file is there
@@ -735,7 +735,7 @@ const places={};
 const farTowns=[];
 function loadTowns(){for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<150||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go()}}}
 const homes=[];let indoors=null;
-const rooms=makeRooms({THREE,loader:new GLTFLoader(),skin:seeThrough,addSolid});
+const rooms=makeRooms({THREE,loader:filed(),want,skin:seeThrough,addSolid});
 function house(q){const H=HOUSES[q.k],y=heightAt(q.x,q.z),h=new THREE.Group();h.position.set(q.x,y,q.z);h.rotation.y=q.rot;scene.add(h);
   const at=(x,z)=>[q.x+x*Math.cos(q.rot)+z*Math.sin(q.rot),q.z-x*Math.sin(q.rot)+z*Math.cos(q.rot)],wall=(x,z,w,d,rot,lo,hi)=>{const b=solidB(...at(x,z),w,d,q.rot+rot);if(hi!=null){b.lo=lo;b.hi=hi}};
   houseSolids(q,wall);const o={q,h,shell:new THREE.Group(),room:null,wall};h.add(o.shell);homes.push(o);
@@ -1087,7 +1087,7 @@ const deaf=e=>{if(e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key))return;e.pr
 function hop(name){if(!COMIC||COMIC.get('world')||COMIC.get('maze'))return;const now=performance.now();if(arriving){arriving.t=now;arriving.gaps=[];if(name)arriving.s.name(name);return}
   arriving={s:COMIC.open('hop',{label:name||'The Realm'}),t:now,was:now,gaps:[]};me.vx=me.vz=0;for(const k in keys)keys[k]=false;ears(true)}
 function hopStep(now){const J=arriving,G=J.gaps,t=now-J.t;G.push(now-J.was);J.was=now;if(G.length>EVEN)G.shift();
-  const mid=[...G].sort((a,b)=>a-b)[G.length>>1],even=G.length===EVEN&&Math.max(...G)<mid*1.8+6&&propGot===propWait.length;J.s.set(Math.min(.95,Math.max(t/MOST,Math.min(1,t/LEAST)*G.length/EVEN*.7)));
+  const mid=[...G].sort((a,b)=>a-b)[G.length>>1],even=G.length===EVEN&&Math.max(...G)<mid*1.8+6&&propGot===propWait.length&&!unpacking();J.s.set(Math.min(.95,Math.max(t/MOST,Math.min(1,t/LEAST)*G.length/EVEN*.7)));
   if(t<LEAST||!even&&t<MOST)return;arriving=null;ears(false);J.s.done()}
 function hopOff(){if(arriving){arriving.s.drop();arriving=null;ears(false)}}addEventListener('pagehide',hopOff);   // a menu, a battle or another page took the world's place
 function command(c){if(!c)return;if(c.k!=='maze'&&c.k!=='mazeOut')hop(NODE[c.id]&&NODE[c.id].n);if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')intoMaze(c);else if(c.k==='mazeOut')maze.leave();
@@ -1183,7 +1183,7 @@ function step(dt,now){
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
-  if(now-spotT>500){spotT=now;farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);if(!(map&&map.on)&&!maze.on)restPictures(scene,camera.position,camera.far,now);loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
+  if(now-spotT>500){spotT=now;farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);if(!(map&&map.on))restPictures(scene,camera.position,camera.far,now,maze.on);packPictures(now,!(map&&map.on));loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
     if(Math.hypot(nx-me.x,nz-me.z)<30||k&&Math.hypot(k.x-me.x,k.z-me.z)<k.r+26){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
   let here=null;for(const n of D.nodes){if(!n.seen)continue;const[nx,nz]=doorAt(n);if(Math.hypot(nx-me.x,nz-me.z)<3.4&&!camps.inside(me.x,me.z,-.6)){here=n;break}}
   if(race.on||roam&&roam.on)here=null;   // no place cards over a race
