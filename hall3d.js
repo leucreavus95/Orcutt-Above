@@ -79,7 +79,7 @@ function many(geo,mat,n,shadow=false,catches=true){const m=new THREE.InstancedMe
     free(x,y,z,rx,ry,rz,sx,sy=sx,sz=sx,c){if(this.n>=n)return;m.setMatrixAt(this.n,M4.compose(P3.set(x,y,z),QT.setFromEuler(EU.set(rx,ry,rz,'YXZ')),S3.set(sx,sy,sz)));if(c)m.setColorAt(this.n,c);this.n++},
     done(){m.count=this.n;m.visible=this.n>0;if(this.n){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}this.n=0}}}
 const AHEAD=27,BEHIND=4,LOTS=(AHEAD+BEHIND+1)*LANES,all=[];
-const handle=side=>[0,1,2,3].map(i=>part(cube,'#e8ebf2',[-side*.14,.03,side*(TL*(i+.5)/4-TL/2+.11)],[0,0,0],[.2,.06,.045]));
+const handle=side=>[0,1,2,3].map(i=>part(cube,'#e8ebf2',[-side*.14,.03,side*(TL*(i+.5)/4-TL/2+.27)],[0,0,0],[.2,.06,.045]));
 const flat=()=>tileG(false),sidePair=(pic,extra)=>{const mat=metal({map:pic});return[many(tileG(true,extra?handle(1):[]),mat,LOTS),many(tileG(false,extra?handle(-1):[]),mat,LOTS)]};
 let TILES=null;
 function tiles(){const fl=k=>many(flat(),metal({map:PIC[k]()}),LOTS*2),lamp=PIC.lamp(),vinyl=fl('vinyl'),lock=sidePair(PIC.lockers(),true),F={main:vinyl,lab:fl('lab'),gym:fl('wood'),books:fl('carpet'),night:vinyl},W={main:lock,lab:sidePair(PIC.cabinets()),gym:sidePair(PIC.pads()),books:sidePair(PIC.shelves()),night:lock};
