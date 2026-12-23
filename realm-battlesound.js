@@ -15,13 +15,21 @@ for(const[k,who]of Object.entries({
   fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab m:arbiter',
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
-   by id), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins. at: the second in the file that meets the blow,
-   for swings, or the spell's release, for charges; the others start at once. g: how loud. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
+   by id), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, and 0 keeps
+   the made sound. at: the second in the file that meets the blow,
+   for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
   'swing:crane':{f:'wind-slash',at:.15,g:.8},
-  'charge:light':{f:'holy-light',at:.58,g:.6},   // swells up and bursts as the light leaves
+  'shot:light':{f:'holy-light',at:.35,g:.6},
+  'shot:dark':{f:'dark-bolt',g:.8},
+  'shot:fire':{f:'fire-burst',at:.2,g:.8},
+  'swing:fox':{f:'fire-burst',at:.15,g:.8},
+  'shot:bolt':{f:'lightning-bolt',at:.2,g:.8},
+  'shot:ice':{f:'ice-burst',at:.1,g:.8},
+  'shot:water':{f:'water-burst',at:.15,g:.8},
+  'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
-const rlSfxFile=(n,o)=>RL_SFX_FILE[n+':'+o.who]||RL_SFX_FILE[n+':'+o.kind]||RL_SFX_FILE[n];
+const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];
 const RL_SFX_GAIN=1.6;   // everything together, with the slider all the way up
 
 function makeBattleSound(ctx,rand=Math.random){
@@ -121,7 +129,7 @@ function makeBattleSound(ctx,rand=Math.random){
 const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null};
 // fetches the recordings this battle can need: the ones for everybody, and those of the champions and magic on the field
 function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B||RLBS.of===b)return;RLBS.of=b;const all=b.B.all(),has=new Set(all.flatMap(u=>[u.id,rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
-  for(const[k,q]of Object.entries(RL_SFX_FILE)){const w=k.split(':')[1];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
+  for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q)continue;const w=k.split(':')[1];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
     fetch('audio/sfx/'+q.f+'.mp3?'+ver).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>s.ctx.decodeAudioData(a)).then(d=>{s.buf[q.f]=d}).catch(()=>{RLBS.got[q.f]=0})}}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
 function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return null;
@@ -135,7 +143,8 @@ function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||
 const SFX_TEAM={shield:900,buff:700,debuff:700,heal:500,block:350,stun:500};
 function rlSfx(n,o={},wait=0){const now=performance.now()+wait*1000,key=n+(o.kind||''),was=now-(RLBS.last[key]||-1e9);if(was<45)return;if(SFX_TEAM[n]&&was<SFX_TEAM[n]/vSp()){RLBS.last[key]=now;return}if(now-RLBS.since>70){RLBS.since=now;RLBS.n=0}if(RLBS.n>=4)return;
   const s=rlSfxOn();if(!s)return;RLBS.last[key]=now;RLBS.n++;try{s.play(n,o,s.ctx.currentTime+.005+wait)}catch(e){}}
-const rlSfxKind=u=>SFX_KIND[u.kind==='hero'?u.id:'m:'+u.id]||(u.kind==='hero'?'light':u.el==='water'&&u.side&&typeof rlFoeReg==='function'&&rlFoeReg(u.el)==='s'?'ice':u.el);
+// a light Drake still breathes fire (Albert), and a light Specter's claws are no holy light
+const rlSfxKind=u=>u.kind!=='hero'&&u.id==='drake'&&u.el==='light'?'fire':u.kind!=='hero'&&u.id==='specter'?'dark':SFX_KIND[u.kind==='hero'?u.id:'m:'+u.id]||(u.kind==='hero'?'light':u.el==='water'&&u.side&&typeof rlFoeReg==='function'&&rlFoeReg(u.el)==='s'?'ice':u.el);
 function rlSfxPan(uid){const p=typeof rlbPt==='function'&&rlbPt(uid);return p&&VFX.W?Math.max(-.6,Math.min(.6,(p.x/VFX.W-.5)*1.3)):0}
 const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
