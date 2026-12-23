@@ -6,13 +6,13 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612230210';
-import {FORGE} from './realm-mazeforge.js?v=202612230210';
-import {GROTTO} from './realm-mazetide.js?v=202612230210';
-import {VAULT} from './realm-mazevault.js?v=202612230210';
-import {NIGHT} from './realm-mazenight.js?v=202612230210';
-import {GLACIER} from './realm-mazefrost.js?v=202612230210';
-import {WING} from './realm-mazewing.js?v=202612230210';
+import {GALE} from './realm-mazegale.js?v=202612230226';
+import {FORGE} from './realm-mazeforge.js?v=202612230226';
+import {GROTTO} from './realm-mazetide.js?v=202612230226';
+import {VAULT} from './realm-mazevault.js?v=202612230226';
+import {NIGHT} from './realm-mazenight.js?v=202612230226';
+import {GLACIER} from './realm-mazefrost.js?v=202612230226';
+import {WING} from './realm-mazewing.js?v=202612230226';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -138,9 +138,13 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     const bright=(k,m)=>{const w=A.propMat(k,m);w.color.setRGB(1.6,1.52,1.6);return w};
     // a real model, or what else() draws when its file does not load. col: a color of its own, laid over the texture; shape: turns and sizes it;
     // see: big enough to hide the student, so it may turn see-through; then: gets the mesh, with a material nobody shares
-    const skins={},real=(k,{col,glow,shape,part,then,see}={},or)=>{const q=new THREE.Group();A.prop(k,m=>{if(!m){if(or)q.add(...[].concat(or()));return}
-      const c=k+[col,glow,see],w=!then&&skins[c]||(skins[c]=new THREE.MeshLambertMaterial({map:m.map,color:new THREE.Color(...[].concat(col||[1.6,1.52,1.6])),emissive:glow||'#000000'}));if(see)A.seeThrough(w);
-      const b=(part?m[part]:A.partOf(m)).clone();if(shape)shape(b);const o=G(b,w,0,0,0);q.add(o);if(then)then(o)});return q};
+    const skins={},skin=(k,m,{col,glow,see}={})=>{const c=k+[col,glow,see];if(!skins[c]){skins[c]=new THREE.MeshLambertMaterial({map:m.map,color:new THREE.Color(...[].concat(col||[1.6,1.52,1.6])),emissive:glow||'#000000'});if(see)A.seeThrough(skins[c])}return skins[c]},
+      real=(k,o={},or)=>{const{shape,part,then}=o,q=new THREE.Group();A.prop(k,m=>{if(!m){if(or)q.add(...[].concat(or()));return}
+      let w=skin(k,m,o);if(then){w=w.clone();if(o.see)A.seeThrough(w)}
+      const b=(part?m[part]:A.partOf(m)).clone();if(shape)shape(b);const e=G(b,w,0,0,0);q.add(e);if(then)then(e)});return q},
+      // many of one model, drawn together. L: [x,y,z,turn,size] each
+      many=(k,L,o={})=>{const q=new THREE.Group();A.prop(k,m=>{if(!m||!L.length)return;const b=(o.part?m[o.part]:A.partOf(m)).clone();if(o.shape)o.shape(b);const e=new THREE.InstancedMesh(b,skin(k,m,o),L.length),d=new THREE.Object3D();L.forEach(([x,y,z,r=0,z1=1],i)=>{d.position.set(x,y,z);d.rotation.set(0,r,0);d.scale.setScalar(z1);d.updateMatrix();e.setMatrixAt(i,d.matrix)});e.castShadow=e.receiveShadow=true;e.frustumCulled=false;q.add(e)});return q};
+    const LOOKS={door:'maze-askdoor',tablet:'maze-tablet',...DEF.real};   // a labyrinth can bring its own question door and tablets
     // a feather, its middle in the origin and h tall
     const plume=(h,col,glow)=>real('maze-feather',{col,glow,shape:b=>b.translate(0,-.45,0).scale(h/.9,h/.9,h/.9)});
     // a fire on a stand or in a ring of stones: three layers of flame, only while it burns
@@ -149,10 +153,10 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     // doors
     for(const k in Z.doors){const d=Z.doors[k],p=new THREE.Group();p.position.set(d.x,0,d.z);p.rotation.y=d.a;
       if(k==='lock'||k===DEF.bars||k.startsWith('pk_')){d.up=1;const f=G(gate.frame,gate.stone,0,0,0),b=G(gate.bars,gate.iron,0,0,0);f.castShadow=f.receiveShadow=b.castShadow=true;f.position.copy(p.position);f.rotation.copy(p.rotation);g.add(f);p.add(b);
-        for(const s of[-1,1])A.solidB(d.x+Math.cos(d.a)*s*1.98,d.z-Math.sin(d.a)*s*1.98,.76,.9,d.a);if(k==='lock'&&H.lock)H.lock(p);if(k==='lock'&&DEF.real)for(const s of[-1,1]){const q=real('maze-disc',{shape:b=>b.translate(0,-.745,0).scale(.6,.6,.7)});q.position.set(s*.69,1.55,0);for(const f of[-1,1]){const e=plume(.66,s<0?[1.5,1.5,1.4]:'#38324e');e.position.z=f*.16;if(f<0)e.rotation.y=Math.PI;q.add(e)}(d.tags=d.tags||[]).push(q);p.add(q)}
+        for(const s of[-1,1])A.solidB(d.x+Math.cos(d.a)*s*1.98,d.z-Math.sin(d.a)*s*1.98,.76,.9,d.a);if(k==='lock'&&H.lock)H.lock(p,{real,d});if(k==='lock'&&DEF.real&&!H.lock)for(const s of[-1,1]){const q=real('maze-disc',{shape:b=>b.translate(0,-.745,0).scale(.6,.6,.7)});q.position.set(s*.69,1.55,0);for(const f of[-1,1]){const e=plume(.66,s<0?[1.5,1.5,1.4]:'#38324e');e.position.z=f*.16;if(f<0)e.rotation.y=Math.PI;q.add(e)}(d.tags=d.tags||[]).push(q);p.add(q)}
         else if(k==='lock'&&!H.lock)for(const s of[-1,1]){const q=G(new THREE.CylinderGeometry(.42,.42,.24,20).rotateX(Math.PI/2),mat('#b08a4a'),s*.69,1.55,0),e=G(new THREE.ConeGeometry(.15,.62,6).scale(1,1,.3),mat(s<0?'#fbf7ea':'#1d1a30'),0,0,.14),e2=e.clone();e2.position.z=-.14;q.add(e,e2);p.add(q)}}
       else if(k==='crack')p.add(G(new THREE.BoxGeometry(4,WALL,1.6),stone,0,WALL/2,0));   // only seen while it sinks
-      else if(DEF.real)for(const s of[-1,1]){const q=real('maze-askdoor',{col:[1.15,1.12,1.1],see:1,shape:b=>b.scale(1.02,1.02,1)});q.position.set(s*1.07,0,s*.008);p.add(q)}   // two carved leaves side by side
+      else if(DEF.real)for(const s of[-1,1]){const q=real(LOOKS.door,{col:[1.15,1.12,1.1],see:1,shape:b=>b.scale(LOOKS.wide||1.05,1.02,1)});q.position.set(s*1.07,0,s*.008);p.add(q)}   // two carved leaves side by side
       else{p.add(G(new THREE.BoxGeometry(4.6,3,.6),mat('#8a86a0',{flatShading:true}),0,1.5,0));for(const s of[-.7,.7])for(const f of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:'#7ad8ff'}));e.position.set(s,1.9,f*.32);p.add(e)}}
       g.add(p);d.g=p}
     const P=Z.props,put=(k,q,x,z,s)=>{q.position.x=x;q.position.z=z;g.add(q);P[k]=q;if(s)A.solidC(x,z,s);return q};
@@ -166,7 +170,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
         const c=real('maze-cage',{shape:b=>b.scale(.82,.82,.82)});c.position.y=.8;f.add(c);f.userData={k:q,c};put(k,f,a,b,.8);return}
       const c=new THREE.Group();for(let i=0;i<8;i++){const a=i/8*6.28;c.add(G(new THREE.CylinderGeometry(.045,.045,1.9,5),iron,Math.sin(a)*.72,1.35,Math.cos(a)*.72))}f.add(c);f.userData={k:q,c};put(k,f,a,b,.8)};
     // stone tablets with a verse each
-    DEF.tablets.forEach(([k,x,y],i)=>{const[a,b]=tile(M.rooms[k],x,y),q=new THREE.Group();if(DEF.real){const t=real('maze-tablet',{shape:b=>b.scale(1.1,1.05,.8)});t.position.z=-.4;q.add(t);put('verse'+i,q,a,b);A.solidB(a,b-.4,1.2,.8,0);return}q.add(G(new THREE.BoxGeometry(1.2,1.7,.3),mat('#9aa3b0',{flatShading:true}),0,.85,-.4));for(let n=0;n<4;n++)q.add(G(new THREE.BoxGeometry(.8-(n===3?.3:0),.06,.04),mat('#3d4654'),0,1.35-n*.25,-.24));put('verse'+i,q,a,b);A.solidB(a,b-.4,1.2,.4,0)});
+    DEF.tablets.forEach(([k,x,y],i)=>{const[a,b]=tile(M.rooms[k],x,y),q=new THREE.Group();if(DEF.real){const t=real(LOOKS.tablet,{shape:b=>b.scale(1.1,1.05,.8)});t.position.z=-.4;q.add(t);put('verse'+i,q,a,b);A.solidB(a,b-.4,1.2,.8,0);return}q.add(G(new THREE.BoxGeometry(1.2,1.7,.3),mat('#9aa3b0',{flatShading:true}),0,.85,-.4));for(let n=0;n<4;n++)q.add(G(new THREE.BoxGeometry(.8-(n===3?.3:0),.06,.04),mat('#3d4654'),0,1.35-n*.25,-.24));put('verse'+i,q,a,b);A.solidB(a,b-.4,1.2,.4,0)});
     // chests and loose gold
     for(const k of['chest',SECRET.wall,SECRET.roof]){const[x,z]=DEF.chestAt&&DEF.chestAt[k]?tile(M.rooms[k],...DEF.chestAt[k]):mid(M.rooms[k]),c=A.chestModel(1.3);c.position.y=0;put('c_'+k,c,x,z,.7)}
     DEF.gold.map(([k,r,i,j])=>[k,M.rooms[r],i,j]).forEach(([k,r,i,j])=>{const f=new THREE.Group();if(DEF.real)f.add(real('maze-goldpile',{shape:b=>b.rotateY(i*2+j)}));else for(let n=0;n<7;n++)f.add(G(new THREE.CylinderGeometry(.16,.16,.06,10),new THREE.MeshLambertMaterial({color:'#ffc83a',emissive:'#6a4a00'}),(n%3-1)*.24,.05+(n/3|0)*.07,((n*7)%3-1)*.22));put(k,f,wx(r.x+i),wz(r.y+j))});
@@ -175,7 +179,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     // packs
     for(const k in M.packs){const q=M.packs[k],r=M.rooms[k],[x,z]=mid(r),o2={m:q.m,x,z,yaw:0,reg:id[0],boss:q.boss,sleep:q.sleep};
       if(DEF.pack)DEF.pack(k,o2);Z.packs[k]=makePack(o2)}
-    if(H.build)H.build(M,g,{put,stand,bright,real,plume,flame,P,R,slab,iron,stone,leaf});
+    if(H.build)H.build(M,g,{put,stand,bright,real,many,plume,flame,P,R,slab,iron,stone,leaf});
   }
   /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
   const offer=A.offer;
