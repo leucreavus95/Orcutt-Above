@@ -7,7 +7,7 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612230831';
+import * as A3 from './realm-arena3d.js?v=202612230950';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
 import {thinShadows,letGo} from './realm-light.js?v=202612230831';

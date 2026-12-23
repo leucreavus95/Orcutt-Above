@@ -12,7 +12,7 @@ import {decoder} from './renbattle/brontos3d.js';
 import * as props from './realm-props3d.js?v=202612230831';
 import {fitPictures} from './realm-light.js?v=202612230831';
 
-const BASE=new URL('.',import.meta.url).href,VER='?2';
+const BASE=new URL('.',import.meta.url).href,VER='?3';
 const KINDS=new Set(['wind','fire','water','dark','snow','light','arena','archive']);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),TREES=/^(tree|birch|pine|blossom|burnt|palm|golden|twisted|mushroom|frost|snowpine)$/;
 const pic=(f,o={})=>new Promise((ok,no)=>new THREE.TextureLoader().load(BASE+'art/'+f+VER,t=>{t.flipY=!!o.flip;t.anisotropy=o.sharp||1;if(o.tile)t.wrapS=t.wrapT=THREE.RepeatWrapping;ok(t)},undefined,no));
