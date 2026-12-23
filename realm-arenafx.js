@@ -52,7 +52,7 @@ let fxHitCv=null,fxNear=null;const fxHitOn=new Set();
 function fxClose(unit,tgt,at){fxNear=unit&&!unit.classList.contains('e')?{z:(+getComputedStyle(document.getElementById('rlu-'+tgt)||unit).zIndex||60)+1,at}:null;if(fxNear)fxHitCv&&(fxHitCv.fxAt=at,fxHitCv.style.zIndex=fxNear.z)}
 function fxHits(){const box=document.getElementById('rlb-units');if(!box)return null;let c=fxHitCv;
   if(!c||c.parentNode!==box){c=fxHitCv=document.createElement('canvas');c.className='rlb-hitfx';if(fxNear){c.fxAt=fxNear.at;c.style.zIndex=fxNear.z}box.append(c)}
-  const d=Math.min(1.5,window.devicePixelRatio||1),W=Math.round(VFX.W*d),H=Math.round(VFX.H*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H;c.style.width=VFX.W+'px';c.style.height=VFX.H+'px';if(c.fxNew)c.fxNew()}
+  const d=vfxDpr(1.5),W=Math.round(VFX.W*d),H=Math.round(VFX.H*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H;c.style.width=VFX.W+'px';c.style.height=VFX.H+'px';if(c.fxNew)c.fxNew()}
   const x=fxWatch(c);x.setTransform(d,0,0,d,0,0);return x}
 // an effect that lives `life` seconds at 1x speed; draw(c, u, dt, t) gets its age from 0 to 1. floor: drawn behind the fighters
 function fxAdd(life,delay,draw,end,floor){const sp=vSp(),own=floor?fxFloor:fxNear?fxHits:null,on=floor?fxFloorOn:fxHitOn;let t=-(delay||0);

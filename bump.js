@@ -64,6 +64,11 @@ for (const [name, re] of [['drift3d.html', /(src="\.\/drift3d\.js)(\?v=\d+)?/g],
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Desk Defense, the same way
+for (const [name, re] of [['desk3d.html', /(src="\.\/desk3d\.js)(\?v=\d+)?/g], ['desk3d.js', /(from '\.\/(?:student3d|rumble-pose|realm-foeskin|desk-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Pond Day, the same way
 for (const [name, re] of [['pond3d.html', /(src="\.\/pond3d\.js)(\?v=\d+)?/g], ['pond3d.js', /(from '\.\/(?:student3d|rumble-pose|pond-rules|pond-fish)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
