@@ -6,13 +6,13 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {GALE} from './realm-mazegale.js?v=202612230055';
-import {FORGE} from './realm-mazeforge.js?v=202612230055';
-import {GROTTO} from './realm-mazetide.js?v=202612230055';
-import {VAULT} from './realm-mazevault.js?v=202612230055';
-import {NIGHT} from './realm-mazenight.js?v=202612230055';
-import {GLACIER} from './realm-mazefrost.js?v=202612230055';
-import {WING} from './realm-mazewing.js?v=202612230055';
+import {GALE} from './realm-mazegale.js?v=202612230122';
+import {FORGE} from './realm-mazeforge.js?v=202612230122';
+import {GROTTO} from './realm-mazetide.js?v=202612230122';
+import {VAULT} from './realm-mazevault.js?v=202612230122';
+import {NIGHT} from './realm-mazenight.js?v=202612230122';
+import {GLACIER} from './realm-mazefrost.js?v=202612230122';
+import {WING} from './realm-mazewing.js?v=202612230122';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -138,9 +138,12 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     const bright=(k,m)=>{const w=A.propMat(k,m);w.color.setRGB(1.6,1.52,1.6);return w};
     // a real model, or what else() draws when its file does not load. col: a color of its own, laid over the texture; shape: turns and sizes it;
     // see: big enough to hide the student, so it may turn see-through; then: gets the mesh, with a material nobody shares
-    const skins={},real=(k,{col,glow,shape,part,then,see}={},or)=>{const q=new THREE.Group();A.prop(k,m=>{if(!m){if(or)q.add(...[].concat(or()));return}
-      const c=k+[col,glow,see],w=!then&&skins[c]||(skins[c]=new THREE.MeshLambertMaterial({map:m.map,color:new THREE.Color(...[].concat(col||[1.6,1.52,1.6])),emissive:glow||'#000000'}));if(see)A.seeThrough(w);
-      const b=(part?m[part]:A.partOf(m)).clone();if(shape)shape(b);const o=G(b,w,0,0,0);q.add(o);if(then)then(o)});return q};
+    const skins={},skin=(k,m,{col,glow,see}={})=>{const c=k+[col,glow,see];if(!skins[c]){skins[c]=new THREE.MeshLambertMaterial({map:m.map,color:new THREE.Color(...[].concat(col||[1.6,1.52,1.6])),emissive:glow||'#000000'});if(see)A.seeThrough(skins[c])}return skins[c]},
+      real=(k,o={},or)=>{const{shape,part,then}=o,q=new THREE.Group();A.prop(k,m=>{if(!m){if(or)q.add(...[].concat(or()));return}
+      let w=skin(k,m,o);if(then){w=w.clone();if(o.see)A.seeThrough(w)}
+      const b=(part?m[part]:A.partOf(m)).clone();if(shape)shape(b);const e=G(b,w,0,0,0);q.add(e);if(then)then(e)});return q},
+      // many of one model, drawn together. L: [x,y,z,turn,size] each
+      many=(k,L,o={})=>{const q=new THREE.Group();A.prop(k,m=>{if(!m||!L.length)return;const b=(o.part?m[o.part]:A.partOf(m)).clone();if(o.shape)o.shape(b);const e=new THREE.InstancedMesh(b,skin(k,m,o),L.length),d=new THREE.Object3D();L.forEach(([x,y,z,r=0,z1=1],i)=>{d.position.set(x,y,z);d.rotation.set(0,r,0);d.scale.setScalar(z1);d.updateMatrix();e.setMatrixAt(i,d.matrix)});e.castShadow=e.receiveShadow=true;e.frustumCulled=false;q.add(e)});return q};
     const LOOKS={door:'maze-askdoor',tablet:'maze-tablet',...DEF.real};   // a labyrinth can bring its own question door and tablets
     // a feather, its middle in the origin and h tall
     const plume=(h,col,glow)=>real('maze-feather',{col,glow,shape:b=>b.translate(0,-.45,0).scale(h/.9,h/.9,h/.9)});
@@ -176,7 +179,7 @@ function oneMaze(A,makePack,DEF){const{X0,LAY,NICHES,MAPS}=DEF,LOOK=DEF.look,SEC
     // packs
     for(const k in M.packs){const q=M.packs[k],r=M.rooms[k],[x,z]=mid(r),o2={m:q.m,x,z,yaw:0,reg:id[0],boss:q.boss,sleep:q.sleep};
       if(DEF.pack)DEF.pack(k,o2);Z.packs[k]=makePack(o2)}
-    if(H.build)H.build(M,g,{put,stand,bright,real,plume,flame,P,R,slab,iron,stone,leaf});
+    if(H.build)H.build(M,g,{put,stand,bright,real,many,plume,flame,P,R,slab,iron,stone,leaf});
   }
   /* ---------- things to use: a button shows when the student stands at one (F on a keyboard) ---------- */
   const offer=A.offer;
