@@ -7,16 +7,16 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612232001';
+import * as A3 from './realm-arena3d.js?v=202612232017';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612232001';
+import {thinShadows,letGo} from './realm-light.js?v=202612232017';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
-// (the first seven were rebuilt together and share one, Origa, Garrow, Tink and Vexis too)
+// (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis and Pip too)
 const rebuilt=name=>()=>import('./renbattle/rebuilt3d.js').then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
-const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis'].map(n=>[n,rebuilt(n)])),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
+const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip'].map(n=>[n,rebuilt(n)])),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
   renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE]),
   wick:()=>import('./renbattle/wick3d.js').then(m=>[m.makeWick,m.WICK]),
   burl:()=>import('./renbattle/burl3d.js').then(m=>[m.makeBurl,m.BURL]),
@@ -67,6 +67,7 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   // size: from the floor to the top of his head and gear while he stands
   F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
+  if(api.root.getObjectByName('Cap'))F.crown.push(...crown(api.root,F.head.bone,true));   // Pip takes his cap off: then his bare head is the top
   if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=api.tops.flatMap(b=>crown(api.root,b,!api.whole));F.open=api.open}else learnRise(F);learnRun(F);skin(F);A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
@@ -152,8 +153,9 @@ function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()=
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
+// A third number: he gets up straight from the one pose to the other (Pip: his cap flies high in between and would do so again).
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
-const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.54,1.3],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5]};
+const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.54,1.3],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
@@ -165,6 +167,7 @@ const mixPose=(a,b,k)=>a.map(([p,q,s],i)=>[p.clone().lerp(b[i][0],k),q.clone().s
 function learnRise(F){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.traverse(o=>{if(!o.isMesh&&o!==F.api.root)N.push(o)});
   F.off=0;F.api.play('down',{fade:0,then:null});F.api.seek(on);pose(F,0);
   for(let i=0;i<=n;i++){if(i)pose(F,(off-on)/n);F.api.root.updateMatrixWorld(true);S.unshift(snap(N));W.unshift(N.map(o=>o.getWorldPosition(V())))}
+  if((FALL[F.ch]||[])[2])for(let i=1;i<n;i++)S[i]=mixPose(S[0],S[n],i/n);
   const D=[0];for(let i=1;i<=n;i++)D.push(D[i-1]+W[i].reduce((a,p,k)=>a+p.distanceTo(W[i-1][k]),0));
   let K=[];for(let j=0,i=1;j<=12;j++){const d=D[n]*j/12;while(i<n&&D[i]<d)i++;K.push(mixPose(S[i-1],S[i],Math.min(1,(d-D[i-1])/(D[i]-D[i-1]||1))))}
   for(let r=0;r<3;r++)K=K.map((k,j)=>j&&j<12?mixPose(mixPose(K[j-1],K[j+1],.5),k,.5):k);
@@ -182,7 +185,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),MOVES=['brontos'],NEW={kai:'?4',fern:'?4',crag:'?4',nyx:'?4',arlo:'?4',digby:'?4',chime:'?4',origa:'?4',garrow:'?4',tink:'?4',vexis:'?4'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js
+const asked=new Set(),MOVES=['brontos'],NEW={kai:'?5',fern:'?5',crag:'?5',nyx:'?5',arlo:'?5',digby:'?5',chime:'?5',origa:'?5',garrow:'?5',tink:'?5',vexis:'?5',pip:'?5'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   for(const f of[k+'.glb'+(NEW[ch]||''),...(MOVES.includes(ch)?[k+'.moves.glb']:[])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}

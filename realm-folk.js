@@ -9,8 +9,8 @@
    makeFolk().person(look) gives a group to put anywhere.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {lightBody} from './realm-crowd.js?v=202612232001';
-import {gaitTo,gaitRate} from './student-gait.js?v=202612232001';
+import {lightBody} from './realm-crowd.js?v=202612232017';
+import {gaitTo,gaitRate,gaitClip} from './student-gait.js?v=202612232017';
 const TALL=1.65,CLOSE=16,SEEN=80,TURN=5.5,at=new THREE.Vector3(),turnQ=new THREE.Quaternion(),ahead=new THREE.Vector3();
 const cloth=new THREE.MeshLambertMaterial({vertexColors:true}),shade=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 const shadeG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
@@ -26,7 +26,7 @@ export function makeFolk({scene}){
     o.near=mesh(b.near);o.near.castShadow=true;o.far=mesh(b.far);
     const s=st.face.sheet,f=o.face=new THREE.Mesh(s.geometry,new THREE.MeshLambertMaterial({map:b.face,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));f.matrixAutoUpdate=false;f.matrix.copy(s.matrix);f.frustumCulled=false;bones.Head.add(f);
     rig.scale.multiplyScalar(TALL);rig.position.multiplyScalar(TALL);o.turn.add(rig);o.sk=sk;o.body=b;
-    o.mx=new THREE.AnimationMixer(rig);o.acts={idle:o.mx.clipAction(st.clips.idle.getClip()),walk:o.mx.clipAction(st.clips.walk.getClip()),run:o.mx.clipAction(st.clips.run.getClip())};o.cur=o.acts.idle;o.cur.play();o.mx.update(Math.random()*3);o.ready=true}
+    o.mx=new THREE.AnimationMixer(rig);o.acts=Object.fromEntries(['idle','walk','run'].map(k=>[k,o.mx.clipAction(gaitClip(k,st.clips).getClip())]));o.cur=o.acts.idle;o.cur.play();o.mx.update(Math.random()*3);o.ready=true}
   const drop=b=>{b.near.dispose();b.far.dispose();b.face.dispose()};
   function person(look){const g=new THREE.Group(),turn=new THREE.Group(),sh=new THREE.Mesh(shadeG,shade);sh.position.y=.04;g.add(turn,sh);all.add({look,g,turn,yaw:0,ready:false,asked:false,late:0,speed:0,close:CLOSE});return g}
   const of=g=>{for(const o of all)if(o.g===g)return o};
@@ -40,7 +40,7 @@ export function makeFolk({scene}){
     o.turn.visible=d<SEEN+15;if(!o.turn.visible)continue;
     o.near.visible=d<o.close;o.far.visible=!o.near.visible;o.face.visible=d<34;
     // the way they stand, or toward the student when that one is close
-    /* 1.28 keeps a standing foot on its spot at a stroll */const gait=o.speed>2.4?'run':o.speed>.12?'walk':'idle';if(o.cur!==o.acts[gait])o.cur=gaitTo(o.cur,o.acts[gait],.25);o.cur.timeScale=gait==='walk'?gaitRate('walk',o.speed*1.28):gaitRate(gait,o.speed);
+    const gait=o.speed>2.4?'run':o.speed>.12?'walk':'idle';if(o.cur!==o.acts[gait])o.cur=gaitTo(o.cur,o.acts[gait],.25);o.cur.timeScale=gaitRate(gait,o.speed);
     let want=0;if(gait==='idle'&&!o.fixed&&d<TURN&&d>.3){o.g.getWorldQuaternion(turnQ);ahead.set(0,0,1).applyQuaternion(turnQ);want=Math.atan2(dx,dz)-Math.atan2(ahead.x,ahead.z)}
     const w=Math.atan2(Math.sin(want-o.yaw),Math.cos(want-o.yaw));o.yaw+=w*Math.min(1,dt*4);o.turn.rotation.y=o.yaw;
     if(d<(o.live||45)||o.speed>.05){if(o.emo)o.emo.before();o.mx.update(dt);if(o.emo)o.emo.step(dt,o.speed>.8)}}}

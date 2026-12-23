@@ -7,6 +7,7 @@
 
    delay: ms to wait first, so a short wait shows nothing at all.
    Once a picture is there it stays for MIN ms, so that students get to see it. c.left: how many of those are still to come.
+   cut: there at once, without fading in, where the world behind it must not be seen first (it comes back from a battle, or jumps).
    pic: a scene's id, to show that picture and no other.
    Everything moves by CSS transform and opacity only: while a world is being built the page's own code stands still for
    seconds at a time, and those two keep moving through it. Pages inside a frame use parent.RlComic.
@@ -39,6 +40,7 @@ const RlComic=(()=>{
   const CSS=`
 @font-face{font-family:Bangers;src:url(art/comic/bangers.woff2) format('woff2');font-display:block}
 .cmx{position:fixed;inset:0;z-index:99990;overflow:hidden;background:#14101c;color:#14101c;user-select:none;-webkit-user-select:none;animation:cmx-in .25s both}
+.cmx.cut{animation:none}
 .cmx.off{opacity:0;transition:opacity .32s;pointer-events:none}
 @keyframes cmx-in{from{opacity:0}}
 /* the picture. On an upright phone it is wider than the screen and pans slowly, so the whole swing is seen */
@@ -64,9 +66,9 @@ const RlComic=(()=>{
 .cmx-dim{position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(transparent,rgba(12,9,18,.62))}
 .cmx-foot{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));width:min(760px,calc(100vw - 28px));transform:translateX(-50%) skewX(-8deg);padding:9px 20px 13px;box-sizing:border-box;background:#fff;border:4px solid #14101c;box-shadow:7px 7px 0 #14101c}
 .cmx-row{display:flex;align-items:baseline;gap:12px;transform:skewX(8deg);font:400 clamp(21px,3.2vw,31px)/1.1 Bangers,Impact,sans-serif;letter-spacing:.045em}
-.cmx-row b{flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmx-row i{font:600 14px system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
+.cmx-row b{flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmx-n{height:1.1em;overflow:hidden;text-align:right}.cmx-n span{display:block;white-space:pre;will-change:transform}.cmx-row i{font:600 14px system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
 .cmx-bar{position:relative;height:17px;margin-top:6px;border:3px solid #14101c;background:#d9d0bb;overflow:hidden}
-.cmx-fill{position:absolute;inset:0;background:#ffc51f;transform-origin:0 50%;transform:scaleX(0);transition:transform .45s cubic-bezier(.3,.7,.4,1)}
+.cmx-fill{position:absolute;inset:0;background:#ffc51f;transform-origin:0 50%;transform:scaleX(0);will-change:transform}
 .cmx-shine{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%);animation:cmx-shine 1.5s linear infinite}
 @keyframes cmx-shine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
 @media(max-height:460px){.cmx-foot{padding:5px 16px 8px;bottom:9px}.cmx-bar{height:12px;margin-top:3px}.cmx-row{font-size:20px}}
@@ -96,24 +98,45 @@ const RlComic=(()=>{
     el.innerHTML=`<div class="cmx-mv">${img(s.id)}<div class="cmx-lit">${img(s.id)}</div></div>${s.flat?'':`<div class="cmx-mv near">${img(s.id+'-front')}<div class="cmx-lit">${img(s.id+'-front')}</div></div>`}<div class="cmx-gleam"></div>${fly(s.fly)}`;
     el.querySelectorAll('img').forEach(im=>{const on=()=>im.classList.add('on');im.complete&&im.naturalWidth?on():im.onload=on});
     return el}
-  const past=id=>{try{return+localStorage.getItem('cmx-'+id)||0}catch(e){return 0}};
+  /* THE BAR AND THE SECONDS both come from one number: how much longer it will take. What a caller sets says how far the work is, but equal
+     steps of work don't take equal time, so each wait remembers when it reached which step (`cmx-t-<id>`), and the next one reads its time off that.
+     A device that is new here starts from USUAL, measured on a slowed-down computer, and says no seconds until a fifth of the way. */
+  const USUAL={world:[[.32,.01],[.54,.21],[.8,.44],[.86,.64],[.95,.93]]};
+  function past(id){let all=0,at=USUAL[id]||[];try{const o=JSON.parse(localStorage.getItem('cmx-t-'+id));if(o&&o.all>0&&Array.isArray(o.at)){all=o.all;at=o.at}}catch(e){}
+    return{all,at:[[0,0],...at,[1,1]]}}
+  // the part of the time that has gone by when the work is at p, and when the next remembered step is due
+  function partOf(at,p){let i=1;while(i<at.length-1&&at[i][0]<=p)i++;const[a,ta]=at[i-1],[b,tb]=at[i];return[ta+(tb-ta)*Math.min(1,Math.max(0,(p-a)/Math.max(.001,b-a))),tb]}
+  // from q on, evenly to the end in `ms`, and slower and slower if it takes longer after all. Never stands still, never arrives by itself
+  const glide=(q,ms,t)=>{const u=t/ms;return q+(.99-q)*(u<.8?u:1-.2*Math.exp(-(u-.8)/.2))},AHEAD=12e3;
   function open(id,o={}){
     if(ON.has(id)){const h=ON.get(id);if(o.label)h.name(o.label);return h}
-    const t0=performance.now(),last=past(id);let el=null,p=0,label=o.label||'',up=0,seen=0,said=0,ended=null,shown;
-    const show=()=>{if(ended)return;style();up=performance.now();el=document.createElement('div');el.className='cmx';el.setAttribute('role','status');el.setAttribute('aria-label','Loading '+label);
-      el.innerHTML=`<div class="cmx-dim"></div><div class="cmx-foot"><div class="cmx-row"><b></b><i></i><span></span></div><div class="cmx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="cmx-fill"></div><div class="cmx-shine"></div></div></div>`;
-      el.prepend(scene(o.pic));document.body.append(el);draw();setTimeout(ahead,2500);
+    const t0=performance.now(),last=past(id),steps=[];let el=null,p=0,pAt=0,from=0,span=9e3,since=t0,moving=[],label=o.label||'',up=0,seen=0,said=0,ended=null,shown;
+    const show=()=>{if(ended)return;style();up=performance.now();el=document.createElement('div');el.className='cmx'+(o.cut?' cut':'');el.setAttribute('role','status');el.setAttribute('aria-label','Loading '+label);
+      el.innerHTML=`<div class="cmx-dim"></div><div class="cmx-foot"><div class="cmx-row"><b></b><i></i><div class="cmx-n" aria-hidden="true"><span>${Array.from({length:101},(_,n)=>n+'%').join('\n')}</span></div></div><div class="cmx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="cmx-fill"></div><div class="cmx-shine"></div></div></div>`;
+      el.prepend(scene(o.pic));document.body.append(el);names();draw();setTimeout(ahead,2500);
       // the time counts from the moment the picture itself is there, 1.5 s later at the latest
       const im=el.querySelector('.cmx-mv img');if(im.complete)seen=up;else{const on=()=>seen=seen||performance.now();im.addEventListener('load',on);im.addEventListener('error',on);setTimeout(on,1500)}};
-    // seconds left: from this wait's own speed, steadied by how long it took on this device the last time
-    const guess=()=>{if(ended)return'';const t=performance.now()-t0;if(p>.97||t<900||p<.12&&!last)return'';const own=t*(1-p)/Math.max(p,.05),old=last?Math.max(0,last*(1-p)):own,n=Math.ceil((own*p+old*(1-p))/1000),s=said&&n>said&&n<said+4?said:n;said=s;return s>90?'':s<2?p<.8?'':'almost there':`about ${s} s left`};
-    const draw=()=>{if(!el)return;const n=Math.round(p*100);el.querySelector('.cmx-fill').style.transform=`scaleX(${p})`;el.querySelector('.cmx-bar').setAttribute('aria-valuenow',n);el.querySelector('.cmx-row b').textContent=label;el.querySelector('.cmx-row span').textContent=n+'%';el.querySelector('.cmx-row i').textContent=guess()};
-    const H={set(v,name){if(name)label=name;if(v>p)p=Math.min(1,v);draw();return H},name(t){label=t;draw();return H},get up(){return!!el},get left(){return el?Math.max(0,MIN-(seen?performance.now()-seen:0)):0},get p(){return p},
-      done(){if(ended)return ended;clearTimeout(shown);clearTimeout(limit);clearInterval(tick);try{localStorage.setItem('cmx-'+id,Math.round(performance.now()-t0))}catch(e){}
+    const at=()=>glide(from,span,performance.now()-since);   // how full the bar is right now
+    // how much longer: the last time on this device, more and more corrected by how fast this one goes
+    const left=()=>{const t=performance.now()-t0,[f,due]=partOf(last.at,p),own=f>=.2?pAt/f:0,w=last.all?Math.min(1,f*1.6):1,all=own?own*w+last.all*(1-w):last.all||(USUAL[id]?14e3:5e3);
+      return Math.max(400,Math.max(all-t,all*(1-due)))};   // a step that is late moves everything after it
+    const words=()=>{if(ended||!last.all&&partOf(last.at,p)[0]<.2)return'';const n=Math.ceil(span/1000);said=said&&n>said&&n<said+3?said:n;return said>90?'':said<2?'almost there':`about ${said} s left`};
+    // The next seconds are handed to the browser in one go, so the bar and the percent keep moving while the page itself stands still
+    const move=(path,ms)=>{const[fill,num]=[el.querySelector('.cmx-fill'),el.querySelector('.cmx-n span')],N=48,A=[],B=[];let was=-1;
+      for(let i=0;i<=N;i++)A.push({transform:`scaleX(${path(i/N*ms).toFixed(4)})`});
+      for(let i=0;i<=240;i++){const n=Math.floor(path(i/240*ms)*100+1e-6);if(n!==was)B.push({offset:i/240,transform:`translateY(${-n/1.01}%)`,easing:'step-end'});was=n}
+      if(B.at(-1).offset<1)B.push({offset:1,transform:B.at(-1).transform});
+      const old=moving;moving=[fill.animate(A,{duration:ms,fill:'forwards'}),num.animate(B,{duration:ms,fill:'forwards'})];old.forEach(a=>a.cancel());
+      el.querySelector('.cmx-bar').setAttribute('aria-valuenow',Math.floor(path(0)*100))};
+    const draw=()=>{if(!el||ended)return;from=at();since=performance.now();span=left();move(t=>glide(from,span,t),AHEAD);el.querySelector('.cmx-row i').textContent=words()};
+    const names=()=>{if(el)el.querySelector('.cmx-row b').textContent=label};
+    const H={set(v,name){if(name)label=name;if(v>p){p=Math.min(1,v);pAt=performance.now()-t0;const w=steps.at(-1);if(!w||p-w[0]>=.02)steps.push([p,pAt])}names();return H},name(t){label=t;names();return H},get up(){return!!el},get left(){return el?Math.max(0,MIN-(seen?performance.now()-seen:0)):0},get p(){return p},
+      done(){if(ended)return ended;clearTimeout(shown);clearTimeout(limit);clearInterval(tick);const q=at();
         return ended=new Promise(ok=>{if(!el){ON.delete(id);return ok()}
           // the bar fills over the time that is left, so it never stands at 100% and waits
-          const p0=p,t1=performance.now(),all=Math.max(260,H.left+100),leave=()=>{el.classList.add('off');setTimeout(()=>{el.remove();ON.delete(id);ok()},330)};
-          const fill=()=>{if(!el.isConnected)return ok();const t=performance.now()-t1;p=all<600?1:Math.min(1,p0+(1-p0)*t/(all-250));draw();if(t>=all&&!H.left)leave();else setTimeout(fill,Math.max(60,Math.min(200,all-t)))};fill()})},
+          const t1=performance.now(),all=Math.max(260,Math.min(700,(1-q)*1400),H.left+100),leave=()=>{el.classList.add('off');const T=performance.now()-t0;try{localStorage.setItem('cmx-t-'+id,JSON.stringify({all:Math.round(T),at:steps.map(([a,t])=>[+a.toFixed(3),+(t/T).toFixed(3)])}));localStorage.removeItem('cmx-'+id)}catch(e){}setTimeout(()=>{el.remove();ON.delete(id);ok()},330)};
+          p=1;move(t=>q+(1-q)*Math.min(1,t/(all*.9)),all);el.querySelector('.cmx-row i').textContent=all>1500?'almost there':'';
+          const wait=()=>{if(!el.isConnected)return ok();const t=performance.now()-t1;if(t>=all&&!H.left)leave();else setTimeout(wait,Math.max(60,Math.min(200,all-t)))};wait()})},
       // leave at once, without filling the bar: the student went somewhere else, or there is a message to read
       drop(){clearTimeout(shown);clearTimeout(limit);clearInterval(tick);if(el)el.remove();ON.delete(id);ended=ended||Promise.resolve()}};
     const tick=setInterval(draw,500),limit=setTimeout(()=>H.done(),LIMIT);ON.set(id,H);
