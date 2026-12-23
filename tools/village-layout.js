@@ -1,7 +1,8 @@
 /* Finds places for every village's houses and prints the LAYOUT table for realm-village.js.
    It needs the world's land and roads, so it runs inside realm3d.html: in the console,
      const m=await import('./tools/village-layout.js');console.log(m.table(m.plan(__env)))
-   A house comes as close to the square as it can, with room between the roofs and a clear walkway. */
+   A house comes as close to the square as it can, with room between the roofs and a clear walkway, and 15 m or more from a camp's wall.
+   plan({...__env,only:'d1',keep:VILLAGE,move:['shop','bakery']}) leaves every other house of that town where it is. */
 import {HOUSES,SQUARE,WALK,APART,boxGap} from '../realm-village.js';
 
 // [style, what it is, size, tint] of each building, the most important first: where room is short, the last ones are left out
@@ -19,14 +20,14 @@ export const houseGap=(a,b)=>Math.min(boxGap(a,b.x,b.z),boxGap(b,a.x,a.z),...edg
 const walkGap=(w,q,from=0)=>{let g=99;for(let k=from;k<w.length-1;k++)for(let i=0;i<=10;i++)g=Math.min(g,boxGap(q,w[k][0]+(w[k+1][0]-w[k][0])*i/10,w[k][1]+(w[k+1][1]-w[k][1])*i/10));return g};
 // the spot on the nearest road
 function onRoad(ROADS,x,z){let b=null,bd=1e9;for(const r of ROADS){const dx=r.bx-r.ax,dz=r.bz-r.az,t=Math.max(0,Math.min(1,((x-r.ax)*dx+(z-r.az)*dz)/(dx*dx+dz*dz||1))),u=r.ax+dx*t,v=r.az+dz*t,d=Math.hypot(u-x,v-z);if(d<bd){bd=d;b=[u,v]}}return b}
-export function plan({only,ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt}){const all=[],land=(x,z)=>sampleLand(...M2(x,z));
-  for(const P of PADS){if(P.n.t!=='town'||only&&P.n.id!==only)continue;const mine=[];
-    for(const[k,role,q=1,tint]of TOWNS[P.n.reg]||TOWNS.g){const H=HOUSES[k],s=H.s*q,hw=H.w*s,hd=H.d*s,ox=H.out[0]*s,oz=H.out[1]*s,R=Math.hypot(ox,oz)*.9;let best=null,bs=-1e9;
-      // the ground slopes up to a camp from 7 m away, and it may not come up through the floor of a large room
+export function plan({only,keep,move=[],ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt}){const all=[],land=(x,z)=>sampleLand(...M2(x,z));
+  for(const P of PADS){if(P.n.t!=='town'||only&&P.n.id!==only)continue;const mine=(keep||[]).filter(q=>q.n.id===P.n.id&&!move.includes(q.role)).map(q=>({...q,fx:q.walk[1][0],fz:q.walk[1][1]}));
+    for(const[k,role,q=1,tint]of TOWNS[P.n.reg]||TOWNS.g){if(mine.some(m=>m.role===role))continue;
+      const H=HOUSES[k],s=H.s*q,hw=H.w*s,hd=H.d*s,ox=H.out[0]*s,oz=H.out[1]*s,R=Math.hypot(ox,oz)*.9;let best=null,bs=-1e9;
       for(let d=SQUARE+WALK+oz;d<36&&3.2-d>bs;d+=.8)for(let i=0;i<64;i++){const a=i/64*Math.PI*2,x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;if(land(x,z)<.7||regAt(...M2(x,z))!==P.n.reg||roadDist(x,z)<oz+1.5)continue;
         for(const t of[0,.4,-.4,.8,-.8,1.2,-1.2,1.57,-1.57]){if(3.2-d-Math.abs(t)*1.2<=bs)continue;
           const rot=a+Math.PI+t,cs=Math.cos(rot),sn=Math.sin(rot),o={q,n:P.n,cx:P.x,cz:P.z,k,role,tint,s,x,z,rot,hw,hd,ox,oz,R};o.dx=x+H.door[0]*s*cs+hd*sn;o.dz=z-H.door[0]*s*sn+hd*cs;const f=oz-hd+2;o.fx=o.dx+sn*f;o.fz=o.dz+cs*f;
-          if(CAMPS.some(c=>boxGap(o,c.x,c.z)<c.r+(H.floors?5:1.2))||PADS.some(c=>boxGap(o,c.x,c.z)<(c===P?SQUARE+1:6.5)))continue;
+          if(CAMPS.some(c=>boxGap(o,c.x,c.z)<c.r+15)||PADS.some(c=>boxGap(o,c.x,c.z)<(c===P?SQUARE+1:6.5)))continue;
           let near=9;for(const m of mine){near=Math.min(near,houseGap(o,m));if(near<APART)break}if(near<APART)continue;
           let road=9;for(const[px,pz]of edge(o)){if(land(px,pz)<.62||regAt(...M2(px,pz))!==P.n.reg){road=0;break}road=Math.min(road,roadDist(px,pz))}if(road<1.8)continue;
           // the way to the square: straight on, or to the nearest road or a neighbour's walkway

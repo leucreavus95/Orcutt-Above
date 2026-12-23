@@ -87,7 +87,7 @@ RL_MAZE.t6={n:'Abyss Grotto',cost:6,lv:12,key:'key3',locked:'The captain, Stormc
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_DOCKS={nerys:[119.4,826.1],silas:[233.3,845.6]};   // where they stand in Saltwind Docks
+const RL_DOCKS={nerys:[119.4,826.1],silas:[182,893]};   // where they stand in Saltwind Docks
 RL_MAIN.push(
  {id:'wreck',node:'t0',n:'A Ship Without a Name',d:'A ship lies wrecked on Shoreline Trail, and monsters camp inside it. Free whoever is left. Cross the low ground when the tide is out.',rw:{xp:70,gold:2500,gems:40},pick:'t1',scene:'wreck'},
  {id:'nerys',talk:'nerys',at:'t1',xy:RL_DOCKS.nerys,n:'Eleven White Lines',d:'Find Nerys, the harbour master, in Saltwind Docks.',rw:{xp:60,gems:30,tomes:1},scene:'nerys'},

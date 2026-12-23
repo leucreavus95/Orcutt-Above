@@ -200,7 +200,7 @@ function rlJoryGift(p){const pay=()=>{rlSidePay(p,'page');rlSave(ui.sId);rl3dPus
    Three pages, each with a trick the student has met before. Page one: he wipes out strong skills, like the Eraser Wraith. Page two: his cold leaves ice on
    the team, like Frostfang's. Page three: he turns over the Last Page, a blow against everybody that he shows a turn ahead, like the Colossus.
    Every right answer undoes one of his marks and writes a line. Lines stay only with the first page in hand. Every fourth line makes him stop and
-   read for a turn, and every line takes some force out of the Last Page. */
+   read for a turn, and every line takes some force out of the Last Page. tale.co: the group fight (realm-coop.js), which has its own lines. */
 RL_FX.lines={n:'Lines',c:'#e8c88a',g:'✎',d:'His story is coming back. Every line makes the Last Page weaker, and every fourth one makes him stop and read'};
 if(typeof RL_FXG!=='undefined')RL_FXG.lines='<path d="M4 6h16M4 11h16M4 16h10"/>';
 const RL_BL_SK=[rlSk('White Out',{m:2.6}),rlSk('Forget',{cd:0,m:1.3}),rlSk('Cold Silence',{cd:0,tg:'eA',m:.85}),rlSk('The Last Page',{cd:0,tg:'eA',m:1.9})],RL_BL={hp:.6,atk:1.1,line:.06,least:.4,stop:4};
@@ -218,7 +218,7 @@ rlAI=function(B,u){const J=u.tale;if(!J)return _rlAIA(B,u);const foes=B.side[1-u
   if(ph===2)return J.n%2?{i:2}:hit;
   J.k++;if(J.k>1){u.fx.push({k:'windup',t:9});return{...hit,warn:'The Last Page'}}return wipe()||hit};
 const _rlActA=rlAct;
-rlAct=function(B,u,i,tid,power){const J=u.tale,ev=_rlActA(B,u,i,tid,J&&i===3?Math.max(RL_BL.least,1-RL_BL.line*J.lines):power);if(!J||!u.alive)return ev;
+rlAct=function(B,u,i,tid,power){const J=u.tale,ev=_rlActA(B,u,i,tid,J&&i===3&&!J.co?Math.max(RL_BL.least,1-RL_BL.line*J.lines):power);if(!J||!u.alive)return ev;
   if(i===1){const t=B.side[1-u.side].find(x=>x.uid===tid);if(t&&t.alive&&!rlHas(t,'immune')){t.fx.push({k:'erased',t:RL_WR.t,i:J.i,o:B.turn*10+J.n});ev.push({k:'fx',u:t.uid,f:'erased'})}}
   if(i===2)for(const x of B.side[1-u.side])if(x.alive)rlIceOn(B,x,ev);
   return ev};

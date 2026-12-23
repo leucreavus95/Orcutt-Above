@@ -38,8 +38,8 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
    <div class="rs-say"><p class="rl-kicker">Stage ${st}</p><h2>${esc(crName(id,st))}</h2><p>+10% health, attack and defense</p>${A?`<p><b>${esc(H.sk[st-1].n)}</b> ${esc(A.s)}</p>`:''}<div class="row"><button class="btn pri" data-rs="next">Continue</button></div></div>
    <button class="btn sm rs-skip" data-rs="skip">Skip</button>`;
   document.body.appendChild(el);const cv=el.querySelector(':scope>canvas'),c=cv.getContext('2d'),box=el.querySelectorAll('.rl-artcv'),END=3.6,P=[];
-  let t=-1,last=performance.now(),born=last,burst=false,cast=false;const said=()=>{if(!el.classList.contains('done')){el.classList.add('done');el.querySelector('[data-rs=next]').focus({preventScroll:true})}};
-  el.onclick=e=>{const b=e.target.closest('[data-rs]'),k=b&&b.dataset.rs;if(k==='next')return rlRiseNext();if(k==='skip'){if(t>=END){RLRISE.q=[];return rlRiseEnd()}RLRISE.q=[];t=END;burst=cast=true;P.length=0;said()}};
+  let t=-1,last=performance.now(),born=last,burst=false,cast=false;const said=()=>{if(!el.classList.contains('done')){el.classList.add('done');if(!RLRISE.q.length)el.querySelector('.rs-skip').remove();el.querySelector('[data-rs=next]').focus({preventScroll:true})}};
+  el.onclick=e=>{const b=e.target.closest('[data-rs]'),k=b&&b.dataset.rs;if(k==='next')return rlRiseNext();if(k==='skip'){RLRISE.q=[];if(t>=END)return rlRiseEnd();t=END;burst=cast=true;P.length=0;said()}};
   el.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){RLRISE.q=[];rlRiseEnd()}};
   const ease=(a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)},on=k=>window.RlFig3d&&RlFig3d.has(k),W=document.createElement('canvas'),w=W.getContext('2d');
   // a figure with its feet at x, y, h high; white: how far it has turned into light

@@ -11,7 +11,8 @@
    Every day brings 9 silver keys and 1 gold key for the big boss, whether or not
    yesterday's were used, so nobody climbs more than ten floors a day. Only a won
    floor uses its key up. On Monday at midnight (rlWeek) the climb begins again on
-   floor 1, and the highest big boss of the week pays by mail (realm-mail.js).
+   floor 1 with another set of rules (TW_SETS), and the highest big boss of the
+   week pays by mail (realm-mail.js).
 
    A floor: {land, r, w}. land gives the arena, the colors and the
    materials. r: one rule of TW_RULE, or two with a + between them.
@@ -33,7 +34,7 @@ const twLv=f=>f<=10?41+Math.round(f*.4):45+Math.round((f-10)*.375);
 const TW_HARD=[0,2.12,1.96,2.38,2.51,2.32,2.07,2.2,2.2,1.94,1.05,
   2.38,2.41,3.08,3.88,2.74,3.04,3.16,2.67,4.29,1.44,2.47,3.88,3.5,3.41,3.12,2.29,3.93,3.41,3.16,1.56,3.78,3.32,2.6,3.28,4.29,4.03,4.24,4.29,3.54,1.6,3.45,3.2,5.14,4.19,5.27,3.98,3.73,4.03,4.46,2.09];
 const TW_FLOOR=[null,
- {land:'g',r:'roots',w:[['slime','wolf'],['wolf','treant']]},
+ {land:'g',r:'roots',w:[['slime','wolf','slime'],['wolf','treant','owl']]},
  {land:'d',r:'dark',w:[['inkling','wolf','inkling'],['specter','inkling','owl']]},
  {land:'t',r:'tide',w:[['crab','slime','crab'],['wisp','crab','specter']]},
  {land:'s',r:'cold',w:[['wolf','wisp','wolf'],['owl','golem','wolf']]},
@@ -55,7 +56,7 @@ const TW_FLOOR=[null,
  {land:'l',b:'l8',r:'seize'},
  {land:'d',r:'dark',w:[['owl','specter','owl'],['wolf','inkling','imp']]},
  {land:'a',r:'erase',w:[['inkling','golem','inkling'],['specter','papergolem','wisp']]},
- {land:'g',r:'roots',w:[['golem','owl'],['treant','wolf']]},
+ {land:'g',r:'roots',w:[['golem','owl','slime'],['treant','wolf','owl']]},
  {land:'t',r:'wheel',w:[['crab','wisp','crab'],['drake','specter','crab']]},
  {land:'l',r:'song',w:[['owl','specter','owl'],['golem','wisp','drake']]},
  {land:'d',r:'dark+rage',w:[['wolf','inkling','wolf'],['imp','owl','specter']]},
@@ -67,13 +68,13 @@ const TW_FLOOR=[null,
  {land:'a',r:'erase+rage',w:[['wisp','inkling','drake'],['papergolem','golem','specter']]},
  {land:'d',r:'dark+tide',w:[['specter','wolf','specter'],['inkling','imp','owl']]},
  {land:'s',r:'cold+heat',w:[['drake','golem','drake'],['wisp','wolf','owl']]},
- {land:'g',r:'roots+spores',w:[['wolf','treant'],['owl','golem']]},
+ {land:'g',r:'roots+spores',w:[['wolf','treant','wolf'],['owl','golem','slime']]},
  {land:'l',r:'law+armor',w:[['golem','owl','golem'],['specter','drake','wisp']]},
  {land:'a',r:'erase+song',w:[['specter','papergolem','specter'],['drake','inkling','wisp']]},
  {land:'t',r:'tide+wheel',w:[['wisp','drake','wisp'],['crab','slime','specter']]},
  {land:'d',r:'spores+cold',w:[['imp','inkling','imp'],['owl','specter','wolf']]},
  {land:'t',b:'t8',r:'undertow+rage'},
- {land:'e',r:'heat+roots',w:[['drake','golem'],['imp','wolf']]},
+ {land:'e',r:'heat+roots',w:[['drake','golem','imp'],['imp','wolf','drake']]},
  {land:'d',r:'dark+law',w:[['inkling','owl','inkling'],['wolf','specter','imp']]},
  {land:'g',r:'rage+wheel',w:[['wolf','golem','wolf'],['owl','treant','slime']]},
  {land:'s',r:'cold+tide',w:[['wisp','owl','wisp'],['drake','golem','wolf']]},
@@ -83,7 +84,59 @@ const TW_FLOOR=[null,
  {land:'l',r:'armor+rage',w:[['owl','golem','owl'],['drake','wisp','specter']]},
  {land:'t',r:'tide+law',w:[['crab','drake','crab'],['specter','crab','wisp']]},
  {land:'a',b:'a8',r:'again'}];
-const twRs=f=>TW_FLOOR[f].r.split('+');
+/* ---------- a new set of rules every Monday ----------
+   Six sets take turns, one a week. The first is TW_FLOOR as it stands. In each of the others every floor has the rules
+   written here, row by row, ten floors a row, and the floors of one stretch trade their lands and monsters (TW_BANDS).
+   Every tenth is the big boss's own move: regrow brings Thornback to floor 10 and hide the Eraser Wraith to floor 30.
+   Two rules that never share a floor: law with erase (no skill left to pick), tide with spores (two blows at once).
+   TW_SETHARD: how strong each floor is in each set, tuned with sets.py to the win chance the floor has in the first one. */
+const TW_SETS=[null,
+ `spores roots dark wheel song rage tide cold law regrow
+  erase armor heat law dark roots wheel rage spores seize
+  cold heat erase song armor tide+law wheel+rage tide+heat erase+song plate
+  cold+armor roots+spores dark+law erase+wheel roots+cold tide+song spores+armor dark+rage heat+wheel undertow+song
+  roots+erase heat+song law+spores tide+rage cold+spores dark+armor law+wheel roots+armor cold+erase again`,
+ `law heat cold rage erase spores song dark tide ash
+  wheel roots armor cold song dark roots wheel rage seize
+  law spores heat tide cold erase+armor wheel+song roots+heat dark+tide hide
+  law+spores rage+armor erase+spores roots+cold heat+erase dark+armor tide+rage law+song wheel+rage undertow+spores
+  heat+armor dark+cold tide+erase roots+song law+wheel roots+spores cold+law erase+rage dark+song again`,
+ `tide armor heat erase dark wheel spores law cold regrow
+  roots song rage wheel cold heat erase roots song seize
+  armor rage spores law tide dark+wheel spores+song heat+rage roots+law hide
+  dark+cold roots+erase tide+wheel law+armor tide+erase cold+rage song+armor dark+spores cold+heat undertow+heat
+  spores+armor roots+heat dark+tide wheel+rage law+song cold+erase heat+law wheel+song erase+rage again`,
+ `heat cold spores armor wheel tide roots rage dark regrow
+  law erase tide dark spores song armor cold erase seize
+  song law wheel roots rage tide+heat dark+erase roots+rage heat+wheel plate
+  cold+law spores+song law+armor roots+song tide+cold dark+rage erase+spores heat+armor roots+wheel undertow+cold
+  dark+spores tide+song law+rage cold+erase wheel+armor heat+law cold+rage wheel+spores erase+armor again`,
+ `dark spores roots law tide armor erase wheel heat ash
+  tide cold wheel rage roots erase song law armor seize
+  spores song rage heat wheel dark+cold heat+erase dark+tide law+spores hide
+  roots+cold song+armor tide+rage cold+spores roots+heat erase+song wheel+armor law+rage dark+heat undertow+wheel
+  dark+wheel roots+law tide+cold rage+spores erase+armor roots+song erase+spores rage+song dark+armor again`].map(t=>t&&[null,...t.split(/\s+/)]);
+const TW_BANDS=[[1,9,2],[11,25,3],[26,49,5]].map(([a,b,by])=>({by,f:Array.from({length:b-a+1},(_,i)=>a+i).filter(f=>f%10)}));
+const TW_GUEST={regrow:{land:'g',b:'g8'},hide:{land:'d',b:'d8'}};
+const TW_SETHARD=[TW_HARD,
+ [0,2.53,2.5,2.4,2.16,2.4,1.84,2.07,2.28,1.79,1.49,
+  4.25,2.85,2.56,2.93,2.6,3.87,2.63,3.34,3.98,1.45,3.34,2.85,2.74,2.67,3.13,2.81,2.56,3.21,4.31,1.55,3.62,3.72,3.34,2.89,3.53,3.72,5.05,3.3,4.48,2.16,4.85,3.67,4.19,4.03,4.19,4.66,3.87,4.48,4.85,2.07],
+ [0,2.5,2.19,2.19,1.84,1.99,2.34,2.13,2.34,2.43,1.05,
+  3.34,2.93,3.87,2.28,4.03,3.62,3.13,2.89,2.6,1.45,2.34,3.21,4.03,3.13,3.3,2.97,3.98,3.17,3.48,1.51,2.67,3.82,3.3,3.62,3.62,3.3,3.87,4.19,3.21,2.02,4.25,3.92,4.36,5.77,4.66,3.62,3.92,4.92,5.05,2.05],
+ [0,2.34,2.22,1.94,2.31,1.84,2.5,2.5,2.4,2.07,1.47,
+  2.4,3.87,3.3,3.13,2.81,2.81,2.56,3.39,4.66,1.45,3.05,2.7,3.3,2.4,4.66,3.72,4.14,3.09,3.62,1.53,2.89,4.08,3.67,2.63,4.54,3.39,4.19,4.14,4.48,1.97,3.05,4.66,5.25,4.08,4.42,4.92,3.48,4.85,3.26,2.07],
+ [0,2.02,2.43,1.91,2.22,2.46,2.6,1.89,1.91,2.07,1.47,
+  2.85,2.67,2.81,2.37,3.26,4.48,3.13,3.17,3.53,1.45,2.7,4.03,2.46,4.03,3.82,3.34,3.72,2.78,3.87,1.55,2.93,3.72,3.21,4.48,3.13,3.57,4.92,3.98,4.31,2.05,4.48,3.77,3.72,3.53,5.62,3.87,4.42,4.25,3.43,2.05],
+ [0,1.94,2.63,2.19,2.43,2.16,2.13,2.34,1.97,2.19,1.07,
+  2.46,2.89,4.03,2.6,3.05,3.34,2.74,4.03,2.43,1.45,3.92,4.14,2.67,2.81,3.09,3.05,4.08,3.43,2.53,1.51,3.67,4.25,3.21,3.43,4.42,3.67,3.87,2.63,4.98,2.02,3.92,4.14,4.08,3.17,4.25,5.25,4.03,4.6,3.77,2.1]];
+const TW_WEEK0=2973;   // the week of Monday, December 21, 2026 has the first set
+const twSet=(w=rlWeek())=>((w-TW_WEEK0)%TW_SETS.length+TW_SETS.length)%TW_SETS.length;
+// a floor as it is this week
+function twFloor(f,k=twSet()){const F=TW_FLOOR[f];if(!k)return F;const r=TW_SETS[k][f];
+  if(F.b)return{...F,...TW_GUEST[r],r};
+  const B=TW_BANDS.find(b=>b.f.includes(f)),from=TW_FLOOR[B.f[(B.f.indexOf(f)+k*B.by)%B.f.length]];return{...from,r}}
+const twHard=(f,k=twSet())=>TW_SETHARD[k][f];
+const twRs=f=>twFloor(f).r.split('+');
 
 /* ---------- the rules ---------- */
 const twTeam=B=>B.side[0].filter(u=>u.alive);
@@ -151,7 +204,7 @@ const twHas=(B,k)=>B.tw&&B.tw.find(R=>R.k===k);
 
 /* The bosses' new moves. sk: the move, i: its place after the ones he has in his own land, hp: he starts at this share of his health,
    once: only one time, else on every fourth chance. if: more to wait for. do: what it does besides its damage */
-// Thornback's and the Wraith's moves wait for the weekly changes: no floor uses them now
+// regrow and hide belong to the guests of some weeks (TW_GUEST)
 const TW_BOSS={
  regrow:{i:3,hp:.5,once:1,sk:rlSk('Regrowth',{tg:'self',fx:[]}),if:(B,u)=>B.side[u.side].some(x=>x.inert&&!x.alive),
   do(B,u,ev){for(const x of B.side[u.side])if(x.inert&&!x.alive){x.alive=true;x.hp=Math.round(x.maxHp*.6);x.fx=[];ev.push({k:'tw',r:'root',u:x.uid})}}},
@@ -189,23 +242,23 @@ const _rlAnswerFxTw=rlAnswerFx;
 rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxTw(B,u,ok);if(B.tw&&u&&!u.side){if(ok===true)twAll(B,'right',(T,R)=>T.right(B,R,ev));else if(ok===false)twAll(B,'wrong',(T,R)=>T.wrong(B,R,ev))}return ev};
 
 /* ---------- building a floor ---------- */
-function twWaves(p,f){const F=TW_FLOOR[f],lv=twLv(f),el=RL_REG[F.land].pool;let W;
+function twWaves(p,f){const F=twFloor(f),lv=twLv(f),el=RL_REG[F.land].pool,roots=twRs(f).includes('roots');let W;
   if(F.b){const n=RL_N[F.b],was=n.lv;n.lv=lv-rlUp(p,F.b[0]);try{W=rlEncounter(F.b,{seed:f}).waves}finally{n.lv=was}
     for(const u of W.flat())if(u.boss){const k=twRs(f)[0],Q=TW_BOSS[k];u.tw={k};u.sk=[...u.sk.slice(0,Q.i),Q.sk]}}
-  // from floor 31 the middle one of the second wave is a big one
-  else W=F.w.map((w,i)=>{const U=w.map((id,j)=>rlMonUnit(id,(el.find(q=>q[0]===id)||[0,RL_REG[F.land].el])[1],lv,{elite:f>30&&i===1&&j===Math.floor((w.length-1)/2)}));
-    if(twRs(f).includes('roots')){for(const u of U)u.rootHeal=.06;const r=rlMonUnit('root','wind',lv);r.inert=1;U.splice(1,0,r)}return U});
-  // higher up they hit hard rather than hold out long, so a fight stays under about 100 turns
-  W.forEach(w=>{rlHarden(w,TW_HARD[f]);if(f>10)for(const u of w)u.stats={...u.stats,hp:Math.round(u.stats.hp*.65)}});return W}
+  // from floor 31 the middle one of the second wave is a big one. A root takes the third monster's place
+  else W=F.w.map((w,i)=>{if(roots)w=w.slice(0,2);const U=w.map((id,j)=>rlMonUnit(id,(el.find(q=>q[0]===id)||[0,RL_REG[F.land].el])[1],lv,{elite:f>30&&i===1&&j===Math.floor((w.length-1)/2)}));
+    if(roots){for(const u of U)u.rootHeal=.06;const r=rlMonUnit('root','wind',lv);r.inert=1;U.splice(1,0,r)}return U});
+  // higher up they hit hard rather than hold out long, so a fight stays under about 100 turns. Thornback, who heals, does so on floor 10 too
+  W.forEach(w=>{rlHarden(w,twHard(f));if(f>10||F.b==='g8')for(const u of w)u.stats={...u.stats,hp:Math.round(u.stats.hp*.65)}});return W}
 
 /* ---------- the climb ---------- */
 const rlTwOpen=p=>!!p.clr.a8||p.tower>0;   // whoever climbed the old tower may stay
 const TW_KEYS={s:9,g:1},TW_KEYN={s:'silver',g:'gold'};
-const twKey=f=>TW_FLOOR[f].b?'g':'s';
+const twKey=f=>f%10?'s':'g';
 const rlTw=p=>{const st=rlSt(p);return st.tw||(st.tw={at:1,best:0,w:rlWeek(),d:0,s:0,g:0})};
 // what the highest big boss of the week pays on Monday; floor 50 pays half once it has paid in full
-const TW_WEEK={10:{gems:100,tomes:5,gold:2000},20:{gems:200,tomes:8,gold:4000},30:{gems:300,tomes:12,gold:7000},40:{gems:400,tomes:14,gold:9000},50:{gems:1000,tomes:30,gold:20000}};
-const twWeekPay=(T,f)=>{const R=TW_WEEK[f];return f===TW_TOP&&T.top?{gems:R.gems/2,tomes:R.tomes/2,gold:R.gold/2}:R};
+const TW_WEEK={10:{gems:100,tomes:5,gold:2000},20:{gems:200,tomes:8,gold:4000,sk4:1},30:{gems:300,tomes:12,gold:7000,sk4:2},40:{gems:400,tomes:14,gold:9000,sk5:1},50:{gems:1000,tomes:30,gold:20000,sk5:2}};
+const twWeekPay=(T,f)=>{const R=TW_WEEK[f];return f===TW_TOP&&T.top?{gems:R.gems/2,tomes:R.tomes/2,gold:R.gold/2,sk5:R.sk5/2}:R};
 const twWeekTop=T=>Math.floor((T.at-1)/10)*10;
 // a new day or a new week. True when something changed. Never during a fight: a fight that began before midnight still counts for its own day
 function rlTwDay(p){const T=rlTw(p),d=rlDayN(),w=rlWeek();
@@ -215,15 +268,15 @@ function rlTwDay(p){const T=rlTw(p),d=rlDayN(),w=rlWeek();
   T.d=d;Object.assign(T,TW_KEYS);return true}
 setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(!p||!p.started||rlUI().b||!rlTwOpen(p))return;const n=rlMailNew(p);if(!rlTwDay(p))return;rlSave(ui.sId);if(rlMailNew(p)>n)toast('You have mail');if(rlUI().node===TW_HOME)render()},3000);
 // rlLaunch asks for the next floor
-function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=TW_FLOOR[f];T.at=f;
+function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=twFloor(f);T.at=f;
   return{waves:twWaves(p,f),ctx:{node:TW_HOME,kind:'tower',floor:f,lv:twLv(f),reg:F.land,el:RL_REG[F.land].el,tw:F.r,title:`Tower · Floor ${f}`}}}
 const TW_PRIZE={10:['ti-tower10','extra-cape-tower'],25:['ti-tower25','extra-wings-tower'],50:['ti-tower50','extra-dragonwings-tower']};
 // what a floor pays, once (Albert, Dec 22: a lot less gold; 10 gems and 2 tomes a floor, 20 and 5 at bosses, and no gear from bosses)
-const twGold=f=>f%10?1000:2000,twGems=f=>f%10?10:20,twTomes=f=>f%10?2:5;
-const twMats=f=>['wood','ore','plant'].map(t=>rlRegMat(TW_FLOOR[f].land,t));
+const twGold=f=>f%10?1000:2000,twGems=f=>f%10?10:20,twTomes=f=>f%10?2:5,twSkt=f=>f%10?f%5?0:4:5;   // twSkt: a purple Skill Tome at floor 5, 15 and so on, an orange one at the bosses
+const twMats=land=>['wood','ore','plant'].map(t=>rlRegMat(land,t));
 const _rlFinishTw=rlFinish;
 rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx,won,team);
-  const f=ctx.floor,F=TW_FLOOR[f],T=rlTw(p),first=f>T.best;let res;
+  const f=ctx.floor,big=f%10===0,T=rlTw(p),first=f>T.best;let res;
   // a floor pays once (Albert, Dec 22: "i dont want the floors farmable"). Beaten again it only counts for quests
   // a lost try at a new floor pays what any lost fight does, and all floors count as one place for that, so losing on purpose doesn't pay (RL_LOSS)
   if(!won&&first)return _rlFinishTw(p,{...ctx,node:undefined,side:'tower'},won,team);
@@ -231,34 +284,50 @@ rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx
     rlQ(p,'winAny',{});for(const k of ctx.kills||[]){p.kills[k]=(p.kills[k]||0)+1;rlQ(p,'kill',{el:k});rlQ(p,'killAny',{})}}
   else{T.best=f;
     // the usual spoils of a fight in that land, with the Tower's own gold, and what only the Tower gives
-    res=_rlFinishTw(p,{...ctx,node:undefined,kind:F.b?'elite':'battle'},won,team);
+    res=_rlFinishTw(p,{...ctx,node:undefined,kind:big?'elite':'battle'},won,team);
     const add=(k,m,v)=>res.items.push({k,m,v}),G=res.items.find(i=>i.k==='gold');p.gold+=twGold(f)-G.v;G.v=twGold(f);
-    if(F.b){const drop=new Set(res.items.filter(i=>i.k==='gear').map(i=>i.g.i));if(drop.size){p.gear=p.gear.filter(g=>!drop.has(g.i));res.items=res.items.filter(i=>i.k!=='gear')}}
-    p.tomes+=twTomes(f);add('tomes',0,twTomes(f));p.gems+=twGems(f);add('gems',0,twGems(f));
-    for(const m of twMats(f)){p.store[m]=(p.store[m]||0)+3;add('mat',m,3)}
-    if(F.b){const m='core_'+F.land;rlGather(p,m,2);add('mat',m,2)}
+    if(big){const drop=new Set(res.items.filter(i=>i.k==='gear').map(i=>i.g.i));if(drop.size){p.gear=p.gear.filter(g=>!drop.has(g.i));res.items=res.items.filter(i=>i.k!=='gear')}}
+    p.tomes+=twTomes(f);add('tomes',0,twTomes(f));if(twSkt(f)){rlSktGive(p,twSkt(f),1);add('sk'+twSkt(f),0,1)}p.gems+=twGems(f);add('gems',0,twGems(f));
+    for(const m of twMats(ctx.reg)){p.store[m]=(p.store[m]||0)+3;add('mat',m,3)}
+    if(big){const m='core_'+ctx.reg;rlGather(p,m,2);add('mat',m,2)}
     const s=S(ui.sId);if(s&&TW_PRIZE[f]){res.prize=TW_PRIZE[f].filter(id=>ITEM[id]&&!s.owned.includes(id));if(res.prize.length){s.owned.push(...res.prize);save()}}}
-  T[twKey(f)]=Math.max(0,T[twKey(f)]-1);T.at=f+1;p.tower=Math.max(p.tower,f);rlQ(p,'tower',{n:T.best});res.first=first;return res};
+  T[twKey(f)]=Math.max(0,T[twKey(f)]-1);T.at=f+1;p.tower=Math.max(p.tower,f);{const s=S(ui.sId);if(s)twPost(s,T)}rlQ(p,'tower',{n:T.best});res.first=first;return res};
 const _rlStoryEndTw=rlStoryEnd;
 rlStoryEnd=function(s,p,b,won,left){if(b.ctx.kind==='tower'&&!won)b.ctx.loseNote='You keep your key. Try again as often as you like.';
   _rlStoryEndTw(s,p,b,won,left);if(left)rlSave(s.id)};
 const _rlLaunchTw=rlLaunch;
 rlLaunch=function(id){if(id===TW_HOME){const p=P_(),T=rlTw(p);rlTwDay(p);if(T.at>TW_TOP||!T[twKey(T.at)]){if(T.at<=TW_TOP)toast(`No ${TW_KEYN[twKey(T.at)]} key left today`);rlUI().node=TW_HOME;render();return}}return _rlLaunchTw(id)};
 
+/* ---------- the class board ----------
+   s.tw = {w, f, t} on the student's own record, which their class can already read: the week, the highest floor beaten
+   in it, and when. Only the top five are shown, so nobody is listed last. The first to reach a floor stands higher. */
+function twPost(s,T){const f=T.at-1,o=s.tw;if(f<1||o&&o.w===T.w&&o.f===f)return;s.tw={w:T.w,f,t:rlNow()};save()}
+// classmates' browsers write these, so everything is checked before it counts
+const twClass=s=>{const w=rlWeek(),n=x=>Math.min(TW_TOP,Math.floor(+x.tw.f)||0);
+  return state.students.filter(x=>x.classId===s.classId&&x.tw&&x.tw.w===w&&n(x)>0).map(x=>({id:x.id,n:x.name,f:n(x),t:+x.tw.t||0})).sort((a,b)=>b.f-a.f||a.t-b.t)};
+function twBoard(s){const L=twClass(s),top=L.slice(0,5),me=L.find(x=>x.id===s.id),mine=me?me.f:0,need=top.length<5?1:top[4].f+1-mine;
+  if(!top.length)return'<p class="muted">Nobody has beaten a floor yet this week.</p>';
+  return`<ol class="tw-top">${top.map((x,i)=>`<li${x.id===s.id?' class="me"':''}><b class="num">${i+1}</b>${miniAv(x.id)}<span>${esc(x.n)}</span><b class="num">Floor ${x.f}</b></li>`).join('')}</ol>
+   ${top.includes(me)||mine+need>TW_TOP?'':`<p class="muted">${rlPlural(need,'more floor')} to join the top five.</p>`}`}
+const twTabs=()=>`<div class="rl-btabs tw-tabs" role="group" aria-label="What to show">${[['','My climb'],['class','Class top five']].map(([k,n])=>`<button class="pill" data-a="rlTwTab" data-v="${k}" aria-pressed="${(rlUI().twTab||'')===k}">${n}</button>`).join('')}</div>`;
+Object.assign(REALM_ACTIONS,{rlTwTab(d){rlUI().twTab=d.v||'';render()}});
+
 /* ---------- the window at its door ---------- */
 const twIcon=k=>`<span class="tw-ic" aria-hidden="true">${rlbFxIcon(TW_RULE[k].ic)}</span>`;
 const twRow=f=>twRs(f).map(k=>`<div class="tw-rule">${twIcon(k)}<span><b>${TW_RULE[k].n}</b><small>${TW_RULE[k].d}</small></span></div>`).join('');
 // the ten floors around the one that comes next
-const twSteps=T=>{const from=Math.floor((Math.min(T.at,TW_TOP)-1)/10)*10;return`<div class="tw-steps" role="img" aria-label="Floor ${Math.min(T.at,TW_TOP)} of ${TW_TOP}">${Array.from({length:10},(_,i)=>{const n=from+i+1;return`<i class="${n<T.at?'ok':n===T.at?'on':''}${TW_FLOOR[n].b?' bs':''}">${n}</i>`}).join('')}</div>`};
+const twSteps=T=>{const from=Math.floor((Math.min(T.at,TW_TOP)-1)/10)*10;return`<div class="tw-steps" role="img" aria-label="Floor ${Math.min(T.at,TW_TOP)} of ${TW_TOP}">${Array.from({length:10},(_,i)=>{const n=from+i+1;return`<i class="${n<T.at?'ok':n===T.at?'on':''}${n%10?'':' bs'}">${n}</i>`}).join('')}</div>`};
 const _rlNodePanelTw=rlNodePanel;
 rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))return _rlNodePanelTw(s,p,n);
   if(!rlTwOpen(p))return rlPanelWrap(n,'Locked',`<div class="rl-lns">${rlLine('',`Beat ${esc(RL_N.a8.boss[2])}`,'',{act:'rlMapShow',v:'a8'})}</div>`);
-  if(rlTwDay(p))rlSave(s.id);const T=rlTw(p),f=T.at,top=twWeekTop(T),keys=`<div class="tw-keys">${['s','g'].map(k=>`<span title="${T[k]} ${TW_KEYN[k]} ${T[k]===1?'key':'keys'} left today"><img src="art/items/key-${TW_KEYN[k]}.webp" alt="${TW_KEYN[k]} keys"><b class="num">${T[k]}</b></span>`).join('')}<small>New keys at midnight</small></div>`,
+  if(rlTwDay(p))rlSave(s.id);const T=rlTw(p);twPost(s,T);
+  if(rlUI().twTab==='class')return rlPanelWrap(n,'Tower',twTabs()+twBoard(s));
+  const f=T.at,top=twWeekTop(T),keys=`<div class="tw-keys">${['s','g'].map(k=>`<span title="${T[k]} ${TW_KEYN[k]} ${T[k]===1?'key':'keys'} left today"><img src="art/items/key-${TW_KEYN[k]}.webp" alt="${TW_KEYN[k]} keys"><b class="num">${T[k]}</b></span>`).join('')}<small>New keys at midnight</small></div>`,
     week=(f,t)=>`<h4>${t}</h4><div class="tw-week">${rlMailRow(twWeekPay(T,f))}</div>`,mail=top?week(top,'By mail on Monday'):'';
-  if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten this week</p>${mail}<p class="muted">The Tower starts over on Monday.</p>`);
-  const F=TW_FLOOR[f],foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5);
-  return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twSteps(T)}${keys}${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
-   ${f>T.best?`<h4>Rewards</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',twGems(f))}${rlLine(RL_ICON.tomes,'Tomes',twTomes(f))}${rlLine(RL_ICON.gold,'Gold',twGold(f))}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
+  if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twTabs()}${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten this week</p>${mail}<p class="muted">On Monday the Tower starts over with new rules.</p>`);
+  const F=twFloor(f),foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5);
+  return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twTabs()}${twSteps(T)}${keys}${twRow(f)}<p class="muted tw-new">New rules every Monday</p><div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
+   ${f>T.best?`<h4>Rewards</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',twGems(f))}${rlLine(RL_ICON.tomes,'Experience Tomes',twTomes(f))}${twSkt(f)?rlLine(RL_ICON['sk'+twSkt(f)],rlGotName('sk'+twSkt(f),1),1):''}${rlLine(RL_ICON.gold,'Gold',twGold(f))}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
    ${mail}${week(top+10,`${top?"Or beat":"Beat"} floor ${top+10} by Sunday`)}
    ${T[twKey(f)]?`<button class="btn pri tw-go" data-a="rlFight" data-v="${n.id}"><img src="art/items/key-${TW_KEYN[twKey(f)]}.webp" alt="">Climb to floor ${f}</button>`:`<p class="muted">No ${TW_KEYN[twKey(f)]} key left today. New keys at midnight.</p>`}`)};
 
@@ -300,7 +369,7 @@ twMove('leviathan',3,async(u,e)=>{const T=foeAims(e);if(!T.length)return false;R
 twMove('arbiter',3,async(u,e)=>{const a=fxSpot(u.uid),T=foeAims(e);if(!a||!T.length)return false;RlFig3d.move(u.uid,1,.7);await rlbDelay(450);
   for(const q of T)for(let i=0;i<9;i++)fxLater(i*.05,()=>{const t=vR(.5,.7),x=q.x+vR(-.3,.3)*q.m,y=q.y-vR(.3,1.1)*q.m;foePuff({x,y},vR(.16,.3)*q.m,{col:'#ffcf5a',pale:.6,vx:(a.x-x)/t,vy:(a.y-1.1*a.m-y)/t,slow:0,grow:.6,life:t})});
   await rlbDelay(800);fxGlow(fxTone('#ffcf5a',.7),{x:a.x,y:a.y-a.m},2.2*a.m,.6);await rlbDelay(260);return true});
-twMove('specter',3,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,.8);twPuffs(a,1.2*a.m,34,'#3a3158');await rlbDelay(950);return true});
+for(const id of['specter','wraith'])twMove(id,3,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,.8);twPuffs(a,1.2*a.m,34,'#3a3158');await rlbDelay(950);return true});
 twMove('frostfang',3,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,1);twPuffs(a,1.3*a.m,26,'#bfe6ff',{pale:.5});await rlbDelay(700);fxGlow(fxTone('#bfe6ff',.8),{x:a.x,y:a.y-a.m},2.4*a.m,.5);await rlbDelay(300);return true});
 // pages fly back to the Blank from all sides
 twMove('papergolem',4,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d.move(u.uid,1,1.66);for(let i=0;i<30;i++)fxLater(i*.035,()=>{const w=vR(0,6.28),d=vR(1.6,2.6)*a.m,t=vR(.4,.6),x=a.x+Math.cos(w)*d,y=a.y-a.m+Math.sin(w)*d*.7;foePuff({x,y},vR(.25,.45)*a.m,{col:'#f4ead2',pale:.7,add:false,vx:(a.x-x)/t,vy:(a.y-a.m-y)/t,slow:0,grow:.5,life:t})});
@@ -314,6 +383,7 @@ rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower'||!b.res.won)
 .tw-ic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px}.tw-ic img,.tw-ic svg{width:100%;height:100%;object-fit:contain;fill:none;stroke:#fff;stroke-width:2}.tw-ic .pa{display:none}
 .tw-rule{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.08);text-align:left}.tw-rule .tw-ic{width:40px;height:40px}.tw-rule b,.tw-rule small{display:block}.tw-rule small{color:#d9d3e4;font-size:14px;line-height:1.35}
 .tw-keys{display:flex;gap:14px;align-items:center}.tw-keys span{display:inline-flex;gap:6px;align-items:center}.tw-keys img,.tw-go img{width:28px;height:28px;object-fit:contain}.tw-keys b{font-size:18px}.tw-keys small{margin-left:auto;color:#d9d3e4;font-size:14px}.tw-go{display:inline-flex;gap:8px;align-items:center;justify-content:center}.tw-week{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08)}.tw-week span{display:inline-flex;gap:6px;align-items:center}
+.tw-tabs{margin:0}.tw-tabs .pill{flex:1;justify-content:center}.tw-new{margin:0;font-size:14px}.tw-top{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.tw-top li{display:flex;gap:10px;align-items:center;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.08)}.tw-top li.me{background:rgba(255,210,63,.2)}.tw-top li>b:first-child{width:16px}.tw-top li>b{flex:none}.tw-top li>span:not(.miniav){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tw-top .miniav{width:40px;height:40px}
 .tw-steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.tw-steps i{display:grid;place-items:center;height:26px;border-radius:6px;background:rgba(255,255,255,.08);color:#b9b5cc;font:700 13px/1 system-ui,sans-serif}.tw-steps .bs{box-shadow:inset 0 0 0 2px #ff7a6a}.tw-steps .ok{background:#1f6b50;color:#d6ffee}.tw-steps .on{background:#ffd23f;color:#1c1408}
 .tw-chips{position:absolute;z-index:4;top:56px;left:14px;display:grid;gap:6px;justify-items:start;pointer-events:none}.tw-chip{display:flex;gap:8px;align-items:center;padding:3px 12px 3px 6px;border-radius:99px;background:rgba(10,8,16,.72);color:#fff;font-size:15px}.tw-chip .tw-ic{width:26px;height:26px}
 .tw-pips{display:inline-flex;gap:4px}.tw-pips i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff80}.tw-pips .on{background:#ffd23f;box-shadow:none}
