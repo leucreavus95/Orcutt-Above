@@ -95,9 +95,11 @@ export class Coop {
     G.asked.delete(id); G.P.push(this.member(id, t)); this.of.set(id, G); this.lobby(G);
   }
   lobby(F) { if (!F.on) this.all(F, { s: 'lobby', b: F.b, P: F.P.map(p => p.id), asked: [...F.asked] }); }
-  shut(F) { this.all(F, { s: 'shut' }); clearTimeout(F.timer); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); F.P = []; }
+  // invitations that nobody has answered yet, to a group that is gone or has begun
+  unask(F) { for (const id of F.asked) this.say(id, { k: 'co', s: 'un', id: F.id }); F.asked.clear(); }
+  shut(F) { this.unask(F); this.all(F, { s: 'shut' }); clearTimeout(F.timer); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); F.P = []; }
   wait(F, ms, f) { clearTimeout(F.timer); F.timer = setTimeout(() => { try { f(); } catch (e) { this.shut(F); } }, ms); }
-  start(F) { F.on = true; F.K = KINDS[F.b]; F.sh = F.K.shell || 0; F.two = !!(F.K.up || F.K.cold); if (F.two) this.tide(F, {}, F.K.up ? 'up' : 'cold'); F.asked.clear(); this.all(F, { s: 'go', b: F.b, P: F.P.map(p => ({ id: p.id, n: p.n, t: p.t })) }); this.rest(F); }
+  start(F) { F.on = true; F.K = KINDS[F.b]; F.sh = F.K.shell || 0; F.two = !!(F.K.up || F.K.cold); if (F.two) this.tide(F, {}, F.K.up ? 'up' : 'cold'); this.unask(F); this.all(F, { s: 'go', b: F.b, P: F.P.map(p => ({ id: p.id, n: p.n, t: p.t })) }); this.rest(F); }
   // everybody watches the round; the next one starts when all have seen it
   rest(F) { F.open = false; for (const p of F.P) p.rdy = false; this.wait(F, REST, () => this.go(F, true)); }
   go(F, late) {
@@ -171,7 +173,7 @@ export class Coop {
   leave(id) {
     const F = this.of.get(id); for (const G of new Set(this.of.values())) if (G.asked.delete(id)) this.lobby(G);
     if (!F) return; this.of.delete(id); const p = F.P.find(q => q.id === id);
-    if (!F.on) { F.P = F.P.filter(q => q !== p); if (F.P.length) this.lobby(F); else clearTimeout(F.timer); return; }
+    if (!F.on) { F.P = F.P.filter(q => q !== p); if (F.P.length) this.lobby(F); else { this.unask(F); clearTimeout(F.timer); } return; }
     const was = p.out; p.gone = true; if (was) return; this.drop(F, p, 'gone');
   }
 }

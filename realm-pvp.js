@@ -59,7 +59,7 @@ function rlPvGot(m){const c=rlPvOn();
   if(m.s==='late'){toast('That match is no longer open');return rlPvDraw()}
   if(m.s==='go'){Object.assign(RLPV,{find:false,ask:null,inv:null,no:{},go:m});rlPvDraw();if(rlPvBusy()||!rlPvCan())return rlLvSay({k:'pv',s:'out'});return rlLvSay({k:'pv',s:'team',t:rlPvTeam(P_())})}
   if(m.s==='start'){const g=RLPV.go;RLPV.go=null;if(!g||rlPvBusy()||!rlPvStart(g,m))rlLvSay({k:'pv',s:'out'});return}
-  if(!c)return;
+  if(!c){if(m.s==='over'&&RLPV.go){RLPV.go=null;toast('The match could not start. Try again.')}return}   // the other one was gone before it began
   if(m.s==='see')return rlPvSee(c,m);
   if(m.s==='over')c.over=m;else c.got[m.s]=m;
   c.wake()}
@@ -149,10 +149,11 @@ let rlPvKey='';function rlPvDraw(){const v=RLPV.inv,R=rlUI();let q=document.getE
 const _rl3dSyncPv=rl3dSync;rl3dSync=function(){_rl3dSyncPv();const away=ui.mode!=='student'||ui.sTab!=='realm',b=rlUI().b;if((away||b)&&(RLPV.find||RLPV.ask))rlPvStop();if((away||b)&&RLPV.inv)rlPvAnswer(false);if(document.getElementById('rl-pvfind')||RLPV.find||RLPV.ask)rlPvDraw()};
 const _rlMenuKeyPv=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&RLPV.inv){rlPvAnswer(false);return true}return _rlMenuKeyPv(k)};
 // the way in from a classmate's card (realm-mate.js)
-const _rlMatePaintPv=rlMatePaint;rlMatePaint=function(o,c,late){_rlMatePaintPv(o,c,late);const f=document.querySelector('#rl-mate footer');if(!f||!rlCfg().arena)return;const b=document.createElement('button');b.type='button';b.className='btn pri m-fight';b.disabled=!rlPvCan();b.textContent='Live Arena match';b.style.marginBottom='9px';b.onclick=()=>{rlMateClose();rlPvAsk(o.id)};f.prepend(b)};
+const _rlMatePaintPv=rlMatePaint;rlMatePaint=function(o,c,late){_rlMatePaintPv(o,c,late);const f=document.querySelector('#rl-mate footer');if(!f||!rlCfg().arena)return;const b=document.createElement('button');b.type='button';b.className='btn pri m-fight';b.disabled=!rlPvCan();b.textContent='Live Arena match';b.onclick=()=>{rlMateClose();rlPvAsk(o.id)};const w=f.querySelector('[data-mate=fight]');if(w){const r=document.createElement('div');r.className='m-two';w.replaceWith(r);r.append(b,w)}else{b.style.marginBottom='9px';f.prepend(b)}};   // side by side with the friendly battle, so that the team above has room
 (function(){const st=document.createElement('style');st.textContent=`.pv-tabs{margin-bottom:14px}.pv-find{text-align:center;align-items:center}.pv-find .btn.big{min-height:56px;min-width:min(320px,100%);font-size:20px}
 @media(max-width:900px){.rl-arena>.stack:has(>.pv-find){order:-1}}
 .rl-opp.pv-row{grid-template-columns:auto 1fr auto auto}.pv-row .pic{width:44px;height:48px;border-radius:9px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4370,#241f38)}.pv-row .pic svg{display:block;width:100%;height:100%}.pv-row b{min-width:0;overflow-wrap:anywhere}@media(max-width:600px){.pv-tabs{display:flex}.pv-tabs button{flex:1;padding:8px 6px;font-size:12px}.rl-opp.pv-row{gap:9px}.pv-row .muted{font-size:12px}}
 .pv-box{position:fixed;z-index:60;left:50%;top:22%;transform:translateX(-50%);width:min(360px,calc(100vw - 28px));box-sizing:border-box;padding:18px;border-radius:18px;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center}.pv-box .pic{width:84px;height:92px;margin:0 auto 10px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4370,#241f38)}.pv-box .pic svg{display:block;width:100%;height:100%}.pv-box p{margin:0 0 14px;font-size:17px;line-height:1.35}.pv-box .row{justify-content:center}.pv-box .btn{min-height:44px;min-width:110px}
 #rl-pvfind{position:fixed;z-index:45;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:999px;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,255,255,.18);font-weight:700;white-space:nowrap}
+#rl-mate .m-two{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rl-mate .m-two .btn{padding-left:6px;padding-right:6px;font-size:14px;line-height:1.15}
 .rlb.pv .rlb-nm .num{display:none!important}`;document.head.append(st)})();

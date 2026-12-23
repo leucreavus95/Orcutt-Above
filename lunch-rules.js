@@ -5,7 +5,7 @@ export const STATIONS=['line','build','bake','finish'];
 export const SAUCES={red:{n:'Tomato',c:'#d63a1e'},green:{n:'Pesto',c:'#6f9c2c'},white:{n:'Garlic',c:'#f3e3bd'}};
 export const TOPS={pep:{n:'Pepperoni',c:'#c62f28'},mush:{n:'Mushroom',c:'#d9c3a0'},pepper:{n:'Green pepper',c:'#4faa3a'},olive:{n:'Olive',c:'#2d2a3a'},pine:{n:'Pineapple',c:'#ffc928'},tots:{n:'Tater tot',c:'#d98a35'}};
 export const SIDES={milk:{n:'Milk'},apple:{n:'Apple'},cookie:{n:'Cookie'},choco:{n:'Chocolate milk'},juice:{n:'Juice'},fries:{n:'Fries'}};
-export const BAKES={light:{n:'Light',t:10},golden:{n:'Golden',t:15},crispy:{n:'Crispy',t:20}},BURNT=30;   // seconds in the oven
+export const BAKES={light:{n:'Light',t:10},golden:{n:'Golden',t:15},crispy:{n:'Crispy',t:20}},BURNT=30,RAW=7.5;   // seconds in the oven
 export const SPOTS=5,HEARTS=3,WRITE=1.1;
 // every upgrade is something you can see working
 export const PERKS={oven:{n:'Extra oven',d:'One more pizza bakes at the same time',most:2},ladle:{n:'Giant ladle',d:'Sauce spreads in two or three strokes'},cannon:{n:'Cheese cannon',d:'One click covers the whole pizza'},twin:{n:'Double drop',d:'Toppings land two at a time, one above the other'},
@@ -29,7 +29,10 @@ export function gradeCut(p,o){const m=o.cut/2;if(!p.cuts.length)return 0;const a
   bad/=a.length*Math.PI/m;const off=p.cuts.reduce((s,c)=>s+Math.abs(c.off),0)/a.length;return clamp(1-Math.max(0,bad-.06)*1.6-Math.max(0,off-.04)*2.2)*clamp(1-Math.abs(a.length-m)/m)}
 export function gradeTray(p,o){return clamp((o.sides.filter(s=>p.sides.includes(s)).length-p.sides.filter(s=>!o.sides.includes(s)).length)/o.sides.length)}
 export function grade(p,o,mood){const g={build:gradeBuild(p,o),bake:gradeBake(p,o),cut:gradeCut(p,o),tray:gradeTray(p,o),wait:clamp(mood*1.6)};g.all=.36*g.build+.25*g.bake+.17*g.cut+.12*g.tray+.1*g.wait;
-  if(p.bake>=BURNT)g.all=Math.min(g.all,.5);g.letter=letter(g.all);return g}
+  // what nobody would eat is sent back, however nice the rest is. Without the right sauce or without cheese it is a D at best
+  if(p.bake>=BURNT)g.why='burnt';else if(p.bake<RAW)g.why='raw';else if(g.build<.5)g.why='bare';
+  if(g.why)g.all=Math.min(g.all,.5);else if(p.sauce.filter(k=>k===o.sauce).length/CELLS.length<.3||covered(p.cheese)<.3)g.all=Math.min(g.all,.67);
+  g.letter=letter(g.all);return g}
 // a straight cut from one point to another: which way it goes (0 to half a turn) and how far it misses the middle
 export function cutLine(x0,y0,x1,y1){let a=Math.atan2(y1-y0,x1-x0);if(a<0)a+=Math.PI;if(a>=Math.PI)a-=Math.PI;const d=Math.hypot(x1-x0,y1-y0)||1;return{a,off:(x0*(y1-y0)-y0*(x1-x0))/d}}
 

@@ -91,6 +91,7 @@ export class Crew extends DurableObject {
       if (!x || x.k !== 'hi' || a.busy) return;
       ws.serializeAttachment({ ...a, busy: 1 });
       const who = await whoIs(this.env, x.tok, x.as).catch(() => null);
+      if (ws.readyState !== 1) return;   // they closed the page in the meantime: nobody would ever take them away again
       if (!who || who.room !== a.r) { try { ws.close(4003, 'not yours'); } catch (e) {} return; }
       if (x.watch) { const id = 'watch ' + crypto.randomUUID().slice(0, 8); ws.serializeAttachment({ r: a.r, busy: 1, watch: id }); this.roams.g.state(id); return; }
       // one place per student: a second tab takes over

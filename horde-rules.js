@@ -4,6 +4,7 @@
 export const MAT={x:14.5,z:10};
 export const ME={r:.38,speed:5.2,rollTime:.42,rollSpeed:11.5,rollWait:3,range:13,every:.44,plane:15,hearts:5};
 export const STORM={stars:26,time:1.7,reach:9.5,dps:9};
+export const CALLS=6;                      // how often the Paper Golem calls for help before he runs out of paper, so waiting beside him earns nothing
 export const BOSS_EVERY=4,CROWD=60;      // a boss every fourth wave; never more than CROWD enemies on the mat, so slow computers keep up
 
 /* hp, speed, r: how wide, stars: what it leaves behind, from: first wave it shows up in, w: how often, weight: how hard it is to push */
@@ -105,14 +106,14 @@ export function newGame(rnd=Math.random){
   const angry=f=>f.hp<f.max*.5;
   function bossMove(f,dt,d,ux,uz,v){f.at+=dt;const a=Math.atan2(uz,ux);
     if(!f.act){f.wait-=dt;if(f.wait<=0&&f.inside){f.turn++;const odd=f.turn%2;
-        begin(f,f.k==='golem'?(odd?'slam':'call'):f.k==='blot'?(odd?'jet':'spill'):(odd?'dive':'books'));
+        begin(f,f.k==='golem'?(odd||f.calls>=CALLS?'slam':'call'):f.k==='blot'?(odd?'jet':'spill'):(odd?'dive':'books'));
         if(f.act==='slam'){f.tx=me.x;f.tz=me.z;f.sx=f.x;f.sz=f.z;mark(f.tx,f.tz,2.9,.95,{slam:1})}
         if(f.act==='dive'){f.dx=ux;f.dz=uz;const L=13;for(let i=1;i<=6;i++)mark(f.x+ux*L*i/6,f.z+uz*L*i/6,1.45,.95+i*.07,{quiet:1})}
         f.face=a}return angry(f)?v*1.25:v}
     const done=w=>{f.act=null;f.wait=w*(angry(f)?.65:1)};
     if(f.act==='slam'){const p=clamp((f.at-.4)/.55,0,1);f.x=f.sx+(f.tx-f.sx)*p*.8;f.z=f.sz+(f.tz-f.sz)*p*.8;f.lift=Math.sin(Math.PI*p)*1.7;
       if(!f.did&&f.at>.96){f.did=1;f.lift=0;const n=angry(f)?12:8;for(let i=0;i<n;i++)blob(f.x,f.z,i/n*TAU+f.turn,5.2,2.4)}if(f.at>1.7)done(2.2)}
-    else if(f.act==='call'){if(!f.did&&f.at>.8){f.did=1;for(let i=0;i<3+f.lap+(angry(f)?2:0);i++){const q=f.face+(i-1)*.8,c=put('crumple',f.x+Math.cos(q)*1.8,f.z+Math.sin(q)*1.8);c.kx=Math.cos(q)*7;c.kz=Math.sin(q)*7;c.inside=true;G.total++}}if(f.at>1.9)done(1.8)}
+    else if(f.act==='call'){if(!f.did&&f.at>.8){f.did=1;f.calls=(f.calls||0)+1;for(let i=0;i<3+f.lap+(angry(f)?2:0);i++){const q=f.face+(i-1)*.8,c=put('crumple',f.x+Math.cos(q)*1.8,f.z+Math.sin(q)*1.8);c.kx=Math.cos(q)*7;c.kz=Math.sin(q)*7;c.inside=true;G.total++}}if(f.at>1.9)done(1.8)}
     else if(f.act==='jet'){f.face=a;const n=angry(f)?8:5;if(f.did<n&&f.at>.7+f.did*.13){blob(f.x+ux*1.5,f.z+uz*1.5,a+(f.did%2?.1:-.1)*(f.did>1),7.4);f.did++;say('spit',{x:f.x,z:f.z})}if(f.at>1.9)done(1.9)}
     else if(f.act==='spill'){const waves=angry(f)?3:2;if(f.did<waves&&f.at>.75+f.did*.42){for(let i=0;i<13;i++)blob(f.x,f.z,(i+f.did*.5)/13*TAU,4.3,3.6);f.did++;say('spill',{x:f.x,z:f.z})}if(f.at>2.3)done(2)}
     else if(f.act==='dive'){const p=clamp((f.at-.9)/.55,0,1);f.lift=Math.sin(Math.PI*clamp(f.at/1.5,0,1))*1;if(p>0&&p<1){f.x+=f.dx*13/.55*dt;f.z+=f.dz*13/.55*dt;if(!f.did){f.did=1;say('dash',{x:f.x,z:f.z})}}if(f.at>2)done(1.9)}

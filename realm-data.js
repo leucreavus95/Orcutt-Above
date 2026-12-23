@@ -175,7 +175,7 @@ const rlNode=(id,n,x,y,t,o)=>Object.assign({id,n,x,y,t,reg:id[0]},o||{});
 const RL_NODES=[
  rlNode('g0','Orcutt Village',190,1250,'town'),rlNode('g1','Meadow Path',310,1175,'battle',{lv:1}),rlNode('g2','Whispering Brook',440,1265,'battle',{lv:2}),
  rlNode('g3','Old Windmill',330,1050,'chest',{loot:{gems:60,gold:1500,gear:'rare'}}),rlNode('g4','Sprout Grove',580,1168,'battle',{lv:4}),
- rlNode('g5','Hilltop Shrine',470,1010,'shrine',{buff:['hpP',4]}),rlNode('g6','Gale Hollow',640,1030,'dungeon'),rlNode('g7','Bramble Thicket',710,1275,'elite',{lv:7}),
+ rlNode('g5','Hilltop Shrine',470,1010,'shrine',{buff:['hpP',4]}),rlNode('g6','Gale Hollow',640,1030,'dungeon'),rlNode('g7','Bramble Thicket',699,1216,'elite',{lv:7}),
  rlNode('g8','Thornback Den',800,1120,'boss',{lv:8,boss:['treant','wind','Thornback the Elder']}),
  rlNode('e0','Cinder Gate',960,1160,'battle',{lv:9}),rlNode('e1','Ashfall Road',1110,1260,'battle',{lv:10}),rlNode('e2','Smolder Camp',1180,1100,'town'),
  rlNode('e3','Lava Steps',1310,1250,'battle',{lv:11}),rlNode('e4','Obsidian Cache',1250,975,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),
@@ -191,18 +191,19 @@ const RL_NODES=[
  rlNode('l8','The Gilded Arbiter',1460,200,'boss',{lv:24,boss:['arbiter','light','The Gilded Arbiter']}),
  rlNode('d0','Gloomwood Edge',480,330,'battle',{lv:19}),rlNode('d1','Lantern Hamlet',290,300,'town'),rlNode('d2','Whisper Bog',630,255,'battle',{lv:20}),
  rlNode('d3','Forgotten Crypt',170,180,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('d4','Moonless Path',420,170,'battle',{lv:21}),
- rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",770,215,'elite',{lv:23}),
+ rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",774,208,'elite',{lv:23}),
  rlNode('d8','The Eraser Wraith',560,55,'boss',{lv:24,boss:['wraith','dark','The Eraser Wraith']}),
  rlNode('s0','Frostgate Pass',900,70,'battle',{lv:28}),rlNode('s1','Icicle Hollow',1060,60,'battle',{lv:29}),rlNode('s2','Hearthfrost',980,-60,'town'),
- rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1138,-61,'battle',{lv:30}),
- rlNode('s5','Aurora Shrine',850,-110,'shrine',{buff:['defP',3]}),rlNode('s6','Glacier Vault',1000,-210,'dungeon'),rlNode('s7','Howling Ridge',1230,-160,'elite',{lv:32}),
+ rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1132,-67,'battle',{lv:30}),
+ rlNode('s5','Aurora Shrine',850,-110,'shrine',{buff:['defP',3]}),rlNode('s6','Glacier Vault',1000,-210,'dungeon'),rlNode('s7','Howling Ridge',1217,-167,'elite',{lv:32}),
  rlNode('s8','Frostfang the Snowbound',1130,-290,'boss',{lv:34,boss:['frostfang','water','Frostfang the Snowbound']}),
- rlNode('a0','Archive Steps',1000,830,'battle',{lv:34}),rlNode('a1','Hall of Records',890,700,'battle',{lv:36}),rlNode('a2','Scriptorium',1110,700,'town'),
+ rlNode('a0','Archive Steps',1000,830,'battle',{lv:34}),rlNode('a1','Hall of Records',875,710,'battle',{lv:36}),rlNode('a2','Scriptorium',1110,700,'town'),
  rlNode('a3','Vault of Lost Pages',1000,600,'chest',{loot:{gems:200,gold:20000,gear:'legendary'}}),rlNode('a4','Index Corridors',880,520,'battle',{lv:38}),
- rlNode('a5','Great Shrine',1120,520,'shrine',{buff:['hpP',3]}),rlNode('a6','Tower of Trials',1000,420,'tower'),rlNode('a7',"Librarian's Sentinel",900,340,'elite',{lv:41}),
+ rlNode('a5','Great Shrine',1120,520,'shrine',{buff:['hpP',3]}),rlNode('a6','Tower of Trials',1012,420,'tower'),rlNode('a7',"Librarian's Sentinel",900,340,'elite',{lv:41}),
  rlNode('a8','The Blank',1090,320,'boss',{lv:45,boss:['papergolem','dark','The Blank']}),rlNode('a9','The Unwritten Wing',1230,440,'dungeon'),
 ];
 const RL_N=Object.fromEntries(RL_NODES.map(n=>[n.id,n]));
+// the roads: from, to, and the points a road bends at on the way (map units), where it has to go around a camp
 const RL_EDGES=[
  ['g0','g1'],['g1','g2'],['g1','g3'],['g3','g5'],['g2','g4'],['g4','g5'],['g5','g6'],['g4','g7'],['g4','g8'],['g7','g8'],['g6','g8'],
  ['g8','e0'],['g5','t0'],
@@ -210,11 +211,11 @@ const RL_EDGES=[
  ['t0','t1'],['t0','t2'],['t1','t3'],['t2','t3'],['t2','t4'],['t3','t5'],['t4','t5'],['t4','t6'],['t4','t7'],['t5','t8'],['t7','t8'],
  ['e7','l0'],['t8','d0'],
  ['l0','l1'],['l0','l2'],['l1','l3'],['l1','l4'],['l2','l4'],['l2','l5'],['l3','l6'],['l4','l6'],['l4','l7'],['l5','l7'],['l7','l8'],['l6','l8'],
- ['d0','d1'],['d0','d2'],['d1','d3'],['d1','d4'],['d2','d4'],['d2','d7'],['d4','d5'],['d3','d6'],['d4','d6'],['d5','d8'],['d5','d7'],['d7','d8'],
+ ['d0','d1'],['d0','d2'],['d1','d3'],['d1','d4'],['d2','d4'],['d2','d7',[685,215]],['d4','d5'],['d3','d6'],['d4','d6'],['d5','d8'],['d5','d7'],['d7','d8'],
  ['s0','s1'],['s0','s2'],['s0','s5'],['s1','s2'],['s1','s3'],['s1','s4'],['s2','s5'],['s2','s6'],['s4','s6'],['s4','s7'],['s6','s8'],['s7','s8'],
  ['d7','s0'],['l8','s3'],
- ['l3','a2'],['d7','a1'],
- ['a0','a1'],['a0','a2'],['a1','a3'],['a2','a3'],['a3','a4'],['a3','a5'],['a4','a7'],['a3','a6'],['a6','a8'],['a7','a8'],['a5','a8'],['a5','a9'],['a9','a8'],
+ ['l3','a2'],['d7','a1',[803,277]],
+ ['a0','a1'],['a0','a2'],['a1','a3'],['a2','a3'],['a3','a4'],['a3','a5'],['a4','a7'],['a3','a6'],['a6','a8'],['a7','a8',[961,375],[1025,375]],['a5','a8'],['a5','a9'],['a9','a8'],
 ];
 const RL_DUNGEON={g6:{el:'wind',sets:['swift','focus','vigor']},e6:{el:'fire',sets:['fury','blade','vampire']},t6:{el:'water',sets:['guard','endure','vigor']},l6:{el:'light',sets:['swift','blade','guard']},d6:{el:'dark',sets:['vampire','fury','focus']},s6:{el:'water',sets:['endure','focus','blade']}};
 const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',lv:22},{n:'Floor IV',lv:32},{n:'Floor V',lv:42}];
