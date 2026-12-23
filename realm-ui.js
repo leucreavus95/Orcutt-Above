@@ -174,7 +174,7 @@ function rl3dData(){
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
   const eq=s.equip,key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
-    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),seenKey:Object.keys(p.seen).length,
+    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
     me:{key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
@@ -203,9 +203,11 @@ function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.t
   if(c.energy)p.energy-=cost;rlSave(s.id);RL3.lastWild={key:o.key,won:false};R.node=null;
   rlStartBattle(s,p,{lv,kind:'battle',wild:o.key,reg:o.reg,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);rlLvMonOn(o.key,o.x,o.z);
   return{ok:true}}
-// hidden chests: better loot in later regions
-function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};if(p.wch[id])return'';p.wch[id]=1;
-  const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw={gold:600*tier*tier,gems:8*tier};if(Math.random()<.3)rw.find=[r];
+// hidden chests: better loot in later regions. A found one comes back in another hiding place after RL_HUNT, for less: a quarter of the gold and no gems.
+// p.wch[id]: how often it was found and when. A 1 is from before they came back
+const RL_HUNT=30*60e3;
+function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.wch[id],n=w?w.n||1:0;if(w&&rlNow()-(w.at||0)<RL_HUNT)return'';p.wch[id]={n:n+1,at:rlNow()};
+  const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw=n?{gold:150*tier*tier}:{gold:600*tier*tier,gems:8*tier};if(Math.random()<(n?.1:.3))rw.find=[r];
   const got=rlReward(p,rw);rlSave(ui.sId);
   return'Hidden chest: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', ')}
 function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpdate&&RL3.f.contentWindow.__rlUpdate(rl3dData())}catch(e){console.warn(e)}}
