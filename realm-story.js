@@ -165,7 +165,7 @@ RL_MON.root={n:'Thornback’s root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
 CR_CACHE.root={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/root-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/root-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 
 /* ---------- after a fight ---------- */
-const RL_ENDS={},RL_TOUCH={},RL_SPOTS=[],RL_HINTS={};   // later regions add their own endings, meetings, places and boss hints here
+const RL_ENDS={},RL_TOUCH={},RL_SAYS={},RL_SPOTS=[],RL_HINTS={};   // later regions add their own endings, meetings, places and boss hints here
 function rlStoryEnd(s,p,b,won,left){const c=b.ctx,st=rlSt(p);
   if(!won&&!left&&c.cost){p.energy+=c.cost;b.ctx.loseNote='Your energy is back.'+(c.node==='g8'?' Thornback heals while his roots live, so cut both roots first.':'')}
   if(c.tut){if(won){st.tut=c.tut+1;if(c.tut===2)rlScene('slime2')}else RL3.cmd={k:'back'}}
@@ -214,29 +214,43 @@ function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]
   rlScene({card:1,t:'Side quest complete',s:Q.n,item:Q.item,got});if(st.pick)rlScene({pick:1})}
 const rlSideOpen=(p,k)=>{const st=rlSt(p);if(st.tut!=='done'||(st.side[k]||{}).done)return false;const Q=RL_SIDE[k];return Q.open?Q.open(p,st):k==='miller'?true:st.main>=2};
 function rlNext(p){const st=rlSt(p),t=rlTut(p);
-  if(t)return[null,{n:'A Page Goes Blank',d:'Walk to Odette. She is waiting outside the library.',at:'odette'},{n:'A Page Goes Blank',d:'Walk to the slime to fight it.',at:'slime1'},{n:'A Page Goes Blank',d:'A bigger slime is coming. Use your strong skill.',at:'slime2'},{n:'A Page Goes Blank',d:'Follow the road out of the village.',at:'void'},{n:'The Miller’s Cage',d:'Clear the camp on the Meadow Path and free Bram.',at:'g1'}][t];
+  if(t)return[null,{n:'A Page Goes Blank',d:'Walk to Odette outside the library and press F to talk.',at:'odette'},{n:'A Page Goes Blank',d:'Walk to the slime to fight it.',at:'slime1'},{n:'A Page Goes Blank',d:'A bigger slime is coming. Use your strong skill.',at:'slime2'},{n:'A Page Goes Blank',d:'Follow the road out of the village.',at:'void'},{n:'The Miller’s Cage',d:'Clear the camp on the Meadow Path and free Bram.',at:'g1'}][t];
   let M=null;for(let i=st.main;i<RL_MAIN.length&&!M;i++){const m=rlMainNow({...st,main:i});if(!rlMainDone(p,st,m))M=m}   // a quest that is won already only waits for its turn, so point past it
   if(M)return{n:M.n,d:M.d,at:rlMainAt(M),xy:M.xy};
   const N=RL_NODES.find(n=>n.t==='boss'&&!p.clr[n.id]&&rlNodeOpen(p,n.id));
   return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Climb the Tower of Trials.',at:'a6'}}
 
+/* ---------- people ----------
+   Nobody stops the student: F starts every talk (Albert, Dec 23, 2026). The sign over a head says why to go there: ! a quest to start, ? one to turn in,
+   and a speech bubble for anything else that is new. RL_SAYS[id]: what somebody says when no quest of theirs starts or ends. The bubble goes once that was heard. */
+const rlSays=(p,id,who)=>rlScene({talk:[[who||id,RL_SAYS[id](p,rlSt(p))]]});
+const rlMark=(ends,starts)=>ends?'?':starts?'!':'';
+const rlSaysKey=(p,id)=>{let h=7;for(const c of RL_SAYS[id](p,rlSt(p)).replace(/\d+/g,''))h=(h*31+c.charCodeAt(0))|0;return h};   // a count that changed is nothing new
+const rlHeard=(p,id)=>{const st=rlSt(p),h=st.heard||(st.heard={});if(!RL_SAYS[id])return;const k=rlSaysKey(p,id);if(h[id]!==k){h[id]=k;rlSave(ui.sId);rl3dPush()}};
+const rlSignOf=(p,q)=>q.mark||(RL_SAYS[q.id]&&(rlSt(p).heard||{})[q.id]!==rlSaysKey(p,q.id)?'talk':'');
+
 /* ---------- things the student walks into ---------- */
 const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
 function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.push(Object.assign({id,x:xy[0],y:xy[1],kind},o));
   const mon=(id,el)=>({mon:{id,el}});
-  add('odette',RL_TUTP.odette,'npc',{who:rlFolk('odette'),label:'Odette',hot:t===1});
+  add('odette',RL_TUTP.odette,'npc',{who:rlFolk('odette'),label:'Odette',mark:rlMark(0,t===1)});
   if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
   if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
   if(t>=1&&t<=4)add('void',RL_TUTP.void,'void',{hot:t===4});
   if(rlSideOpen(p,'miller')){const n=(st.side.miller||{}).s||0;RL_PRINTS.slice(0,n+1).forEach((q,i)=>add('print'+i,q,i===RL_PRINTS.length-1?'cellar':'print',{hot:i===n,to:RL_PRINTS[i+1]||null}))}
   if(rlSideOpen(p,'fold'))add('fold',RL_FOLD,'fold',{wolf:rlFoldWolf(),label:'Hazel’s fold'});
   RL_SPOTS.forEach(f=>f(p,st,add,mon));
+  for(const q of out)if(q.kind==='npc'){q.mark=rlSignOf(p,q);q.hot=q.mark==='!'||q.mark==='?'}
   return out}
 const RL_FOLD=[520,1080],rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
-// Odette stops the student once for each step of the story. After that she says it in passing, also when only a count in it has changed
-let rlOdetteSaid='';
-function rlTouch(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b||RLSC.on)return{ok:false};
-  if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else if(t)rlScene({talk:[['odette',rlNext(p).d]]});else{const d=rlOdette(p),k=d.replace(/\d+/g,'');if(k===rlOdetteSaid)return{ok:false,msg:`Odette: “${d}”`};rlOdetteSaid=k;rlScene({talk:[['odette',d]]})}rlSceneShow();return{ok:true}}
+RL_SAYS.odette=p=>rlTut(p)?rlNext(p).d:rlOdette(p);
+// Hazel in the village, and at her fold while the wolf is in it
+RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold by Sprout Grove, stop next to the one you mean, and tell me.':'It is good to be home.';
+RL_SAYS['free-miller']=()=>'My windmill is turning again, thanks to you.';
+for(const[id,who]of[['free-farmer','farmer'],['hazel','farmer'],['free-miller','miller']])RL_TOUCH[id]=p=>{rlSays(p,id,who);rlSceneShow();return{ok:true}};
+function rlTouch(id){const r=rlTouchDo(id);if(r.ok&&RL_SAYS[id])rlHeard(P_(),id);return r}
+function rlTouchDo(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b||RLSC.on)return{ok:false};
+  if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else rlSays(p,'odette');rlSceneShow();return{ok:true}}
   if((id==='slime1'&&t===2)||(id==='slime2'&&t===3)){const big=t===3,u=rlMonUnit('slime',big?'water':'wind',1,{name:big?'Bigger slime':'Lost slime'});u.stats={...u.stats,hp:Math.round(u.stats.hp*(big?1.7:.8)),atk:rlR1(u.stats.atk*(big?.8:.5))};
     const T=rlTeamUnits(p);rlStartBattle(s,p,{lv:1,xpx:.35,kind:'battle',tut:t,reg:'g',title:big?'A bigger slime':'Your first fight',el:'wind',loseNote:'Catch your breath and try again.'},T,[[u]],{first:'a',noSkills:!big});return{ok:true}}
   if(id==='void'){if(t!==4){return{ok:false,msg:'The road ahead is blank. Something wiped it away.'}}
@@ -380,7 +394,7 @@ rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.a
   rlCampRefill(p);const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
     camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,task:open?rlGoalView(p,id):null,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,wild:!!c.wild,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,lead:rlLead(q),at:q.at,face:q.face,cap:q.cap,nap:q.nap,gone:!open||!!c.k[i],walk:(RL_CAMPWALK[id]||{})[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
   const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,enter:!!(rlSt(p).flags[M.key||'key']||p.clr[id])&&!rlDoorShut(p,id),drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].st),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,lead:rlLead(q),m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
-  d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k)})):[]};
+  d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k),mark:k==='farmer'&&rlSideOpen(p,'fold')?'!':rlSignOf(p,{id:'free-'+k})})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;
 rl3dBridge=function(){_rl3dBridge();const W=window.__rlWorld,near=W.near,wild=W.wild;
