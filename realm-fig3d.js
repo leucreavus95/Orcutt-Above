@@ -8,8 +8,9 @@
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
 import {makeRen,CLIPS} from './renbattle/ren3d.js';
-import * as A3 from './realm-arena3d.js';
+import * as A3 from './realm-arena3d.js?v=202612230406';
 import * as LFX from './renbattle/live-fx.js';
+import {thinShadows} from './realm-light.js?v=202612230406';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -36,6 +37,7 @@ function gl(){if(R||dead)return R;
   try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'})}catch(e){dead=true;return null}
   R.outputColorSpace=THREE.SRGBColorSpace;R.setPixelRatio(1);R.setClearColor(0,0);R.setScissorTest(true);R.autoClear=false;
   R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;figs.clear()});
+  thinShadows(R,()=>[...figs.values()].flatMap(F=>F.meshes||[]));
   scene=new THREE.Scene();scene.add(hemi=new THREE.HemisphereLight(0xfff6ea,0x6a5a70,1.9));
   sun=new THREE.DirectionalLight(0xfff2e0,2);rim=new THREE.DirectionalLight(0xbfd4ff,.9);scene.add(sun,sun.target,rim,rim.target);
   cam=new THREE.PerspectiveCamera(16,VW/VH,.5,60);return R}
