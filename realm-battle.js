@@ -44,7 +44,7 @@ function vfxLoop(now){
   // ambient
   VFX.amb+=dt;const k=VFX.kind,amb={wind:[.12,()=>vfxP({x:-10,y:vR(0,H*.7),vx:vR(40,90),vy:vR(-5,15),life:vR(5,9),s:vR(4,7),c:rlRand(['#7be08a','#b5f5c4','#d9c46a']),shape:'leaf',vr:vR(-3,3),glow:false})],fire:[.06,()=>vfxP({x:vR(0,W),y:H+5,vx:vR(-10,10),vy:vR(-60,-30),life:vR(2.5,5),s:vR(1.5,3.5),c:rlRand(['#ffb03d','#ff6a3d','#ffd27a'])})],water:[.15,()=>vfxP({x:vR(0,W),y:H+5,vx:vR(-6,6),vy:vR(-40,-20),life:vR(3,6),s:vR(2,5),c:'#bfe9ff',shape:'ring',glow:false})],light:[.1,()=>vfxP({x:vR(0,W),y:vR(0,H*.8),vy:vR(-8,-2),life:vR(2,4),s:vR(1.5,3),c:'#fff6c9',shape:'star'})],dark:[.12,()=>vfxP({x:vR(0,W),y:vR(H*.3,H),vx:vR(-6,6),vy:vR(-14,-4),life:vR(3,6),s:vR(2,4),c:'#c9a6ff'})],arena:[.2,()=>vfxP({x:vR(0,W),y:-5,vx:vR(-15,15),vy:vR(40,80),life:vR(3,5),s:vR(3,5),c:rlRand(['#ffd60a','#4aa8ff','#ff4d6d','#38d39f']),shape:'sq',vr:vR(-6,6),glow:false})],snow:[.07,()=>vfxP({x:vR(-60,W),y:-5,vx:vR(6,30),vy:vR(28,62),life:vR(6,11),s:vR(1.5,4),c:'#ffffff'})],archive:[.18,()=>vfxP({x:vR(0,W),y:vR(0,H*.6),vx:vR(-4,4),vy:vR(2,8),life:vR(4,7),s:vR(1,2.4),c:'#f1e2b0'})]}[k];
   if(amb&&!STILL&&VFX.amb>amb[0]){VFX.amb=0;amb[1]()}
-  for(const it of VFX.items){try{c.save();it.step(dt,c)}catch(e){it.done=true;if(it.res)it.res()}finally{c.restore()}}VFX.items=VFX.items.filter(i=>!i.done);
+  bhOnce(()=>{for(const it of VFX.items){try{c.save();it.step(dt,c)}catch(e){it.done=true;if(it.res)it.res()}finally{c.restore()}}});VFX.items=VFX.items.filter(i=>!i.done);
   c.globalCompositeOperation='lighter';
   for(const p of VFX.parts){p.life-=dt;p.vx=(p.vx+p.ax*dt)*p.drag;p.vy=(p.vy+p.ay*dt)*p.drag;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;p.s+=p.grow*dt;
     const a=Math.max(0,Math.min(1,p.life/p.max*1.4));if(a<=0)continue;c.globalAlpha=a;c.globalCompositeOperation=p.glow?'lighter':'source-over';c.fillStyle=p.c;c.strokeStyle=p.c;
@@ -155,16 +155,17 @@ function rlbDash(uid,on,dx,dy){const el=document.getElementById('rlu-'+uid),spr=
   const to=on?`${dx.toFixed(1)}px ${(dy-el.offsetHeight*.035).toFixed(1)}px`:'';spr.classList.toggle('dash',on);tag.style.translate=to;const f=document.querySelector(`.rlb-say:not(.bye)[data-u="${uid}"]`);if(f)f.style.translate=to}
 let rlbTagRaf=0;
 function rlbTags(){const box=document.getElementById('rlb-units'),st=document.getElementById('rlb-stage');rlbTagRaf=0;if(!box||!st)return;
-  if(typeof bhCamera==='function')bhCamera();
-  if(window.RlFig3d&&RlFig3d.full)try{RlFig3d.draw(performance.now())}catch(e){console.warn('3D arena',e)}
+  bhOnce(()=>{bhCamera();if(window.RlFig3d&&RlFig3d.full)try{RlFig3d.draw(performance.now())}catch(e){console.warn('3D arena',e)}});
   const S=st.getBoundingClientRect(),todo=[];
   for(const el of box.children){const spr=el.querySelector('.rlb-spr'),tag=el.querySelector('.rlb-tag');if(!spr||!tag)continue;const o=window.RlFig3d&&RlFig3d.over(el),at=o||rlbTagSpot(el,spr);if(!at)continue;
     const E=el.getBoundingClientRect(),P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x=o?S.left+o[0]:P.left+P.width*at[0],y=o?S.top+o[1]:P.top+P.height*at[1];
     const k=el.offsetWidth&&E.width/el.offsetWidth||1;todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,tag.offsetHeight]}
+  // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
+  const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth])});
   for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
-  document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)rlbSayAt(f,u.__pt,S.width)});
+  for(const q of say)rlbSayAt(...q);
   rlbTagRaf=requestAnimationFrame(rlbTags)}
-function rlbSayAt(f,p,W){const w=f.offsetWidth/2+6;f.style.left=Math.max(w,Math.min(W-w,p[0])).toFixed(1)+'px';f.style.top=(p[1]-p[2]-2).toFixed(1)+'px'}
+function rlbSayAt(f,p,W,wide=f.offsetWidth){const w=wide/2+6;f.style.left=Math.max(w,Math.min(W-w,p[0])).toFixed(1)+'px';f.style.top=(p[1]-p[2]-2).toFixed(1)+'px'}
 // the name of the skill, over the fighter who uses it, from the wind-up until the skill is over (and never too short to read)
 function rlbSay(uid,text,note,col){const box=document.getElementById('rlb-floats'),el=document.getElementById('rlu-'+uid);if(!box||!el)return;
   rlbHush(uid,true);const f=document.createElement('div');f.className='rlb-say';f.dataset.u=uid;f.__t=performance.now();f.style.setProperty('--uc',col);f.innerHTML=`<b>${esc(text)}</b>${note?`<small>${esc(note)}</small>`:''}`;

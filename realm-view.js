@@ -17,8 +17,12 @@ const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5
   a:[[0],[-4.6,4.6],[-7.6,0,7.6],[-9.6,-3.2,3.2,9.6]],e:[[0],[-4.6,4.6],[-7.8,0,7.8],[-9.6,-3.2,3.2,9.6]],
   // on an upright phone the rows are shorter
   pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5.4,-1.8,1.8,5.4]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
-const bhTall=()=>matchMedia('(max-aspect-ratio:1/1)').matches;
-const bhStage=()=>{const s=document.getElementById('rlb-stage');return s?s.getBoundingClientRect():{left:0,top:0,width:innerWidth,height:innerHeight}};
+const BH_UPRIGHT=matchMedia('(max-aspect-ratio:1/1)'),bhTall=()=>BH_UPRIGHT.matches;
+// Asked right after something on the page was moved, the browser has to lay out the page again. So while one picture is made (bhOnce), it is measured only once
+let bhSize=null;
+const bhStage=()=>{const s=document.getElementById('rlb-stage');if(!s)return{left:0,top:0,width:innerWidth,height:innerHeight};if(!bhSize)return s.getBoundingClientRect();
+  if(bhSize.of!==s){bhSize.of=s;bhSize.box=s.getBoundingClientRect()}return bhSize.box};
+function bhOnce(f){if(bhSize)return f();bhSize={};try{return f()}finally{bhSize=null}}
 // a place on the floor -> the spot on the stage, how many pixels one unit of height is there, and how steeply the camera looks down on it
 // Moves are always worked out with the camera in its resting place; live: where the place is seen right now (the camera, below)
 function bhSee(x,z,live){const C=bhTall()?BH.tall:BH.wide,S=bhStage(),E=live?BH_EYE:BH_REST;x-=E.x;const cy=C.pos[1]+E.y,cz=C.pos[2]+E.z,p=Math.atan2(cy-C.at[1],cz-C.at[2]-E.a),dy=BH.floor-cy,dz=cz-z,
