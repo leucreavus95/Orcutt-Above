@@ -8,11 +8,19 @@ const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&stat
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rlSeed(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-const rlDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const rlWeek=()=>Math.floor((Date.now()/864e5+3)/7);
+// The Realm's calendar: school time (Pacific). A day begins at midnight, a week on Monday at midnight. The time is the server's once
+// the class connection knows it (live.js), so a computer with a wrong clock still changes days with everybody else.
+const rlClockSure=()=>typeof DUEL!=='undefined'&&!!DUEL.toffKnown;
+const rlNow=()=>Date.now()+(rlClockSure()?DUEL.toff:0);
+const RL_CAL=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+let rlDayMemo=[0,null];
+const rlDayParts=()=>{const t=rlNow(),m=Math.floor(t/60000);if(rlDayMemo[0]!==m)rlDayMemo=[m,RL_CAL.format(t).split('-').map(Number)];return rlDayMemo[1]};
+const rlDay=()=>rlDayParts().join('-');
+const rlDayN=()=>{const[y,m,d]=rlDayParts();return Date.UTC(y,m-1,d)/864e5};   // days since 1970
+const rlWeek=()=>Math.floor((rlDayN()+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{}}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},mail:[]}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
@@ -103,12 +111,17 @@ const rlSellVal=g=>Math.round((120+g.lv*g.lv*30)*(1+RL_GRAR.indexOf(g.r)));
 // the chance that an upgrade works, by the level it goes to (Albert, Dec 22, 2026). A failure always costs the gold; from RL_UPFALL on
 // the piece also drops a level
 const RL_UPODDS=[0,100,90,80,70,60,50,40,30,20,10],RL_UPFALL=4;
-// a protected try costs RL_UPSAFE times the gold, and a failure can't take a level (Albert, Dec 22, 2026)
-const RL_UPSAFE=5,rlUpSafeCost=g=>rlUpCost(g)*RL_UPSAFE;
-// what a level costs on average, failures and lost levels included, the cheaper of plain and protected tries, all added up: what a piece
+// after this many failures on the way to a level the next try always works, with or without stones: twice as many as its chance needs on average,
+// so 20 for +10 and 10 for +9 (Albert, Dec 22, 2026). g.no = level -> failures so far. A dropped level keeps the counts; reaching a level clears its own
+const rlUpPity=n=>Math.ceil(200/RL_UPODDS[n]),rlUpFails=g=>(g.no&&g.no[g.lv+1])||0,rlUpSure=g=>rlUpFails(g)>=rlUpPity(g.lv+1);
+// a protected try costs protection stones on top of the gold, as many as the level the piece is at now, and a failure can't take a level. A stone is made at a workbench, from this and flat
+// gold, which is a gold sink (Albert, Dec 22, 2026). It took the place of paying 5 times the gold,
+// and at this price a piece to +10 costs about the same gold on average
+const RL_STONE={gold:2500,need:[{k:'shard',n:10},{k:'stone',n:1}]},rlUpStones=g=>g.lv;
+// what a level costs on average (e: tries), failures and lost levels included, the cheaper of plain and protected tries, all added up: what a piece
 // at that level is worth in upgrades
-function rlUpWorth(g){let sum=0,last=0;for(let n=1;n<=Math.min(g.lv,RL_UPMAX);n++){const o=RL_UPODDS[n]/100;const c=rlUpCost({...g,lv:n-1});last=n>=RL_UPFALL?Math.min(c+(1-o)*last,c*RL_UPSAFE)/o:c/o;sum+=last}return Math.round(sum)}
-const rlUpOdds=g=>RL_UPODDS[g.lv+1]||0,rlUpFalls=g=>g.lv+1>=RL_UPFALL;
+function rlUpWorth(g){let sum=0,last=0;for(let n=1;n<=Math.min(g.lv,RL_UPMAX);n++){const o=RL_UPODDS[n]/100,c=rlUpCost({...g,lv:n-1}),e=(1-(1-o)**(rlUpPity(n)+1))/o;last=n>=RL_UPFALL?Math.min(e*c+(e-1)*last,e*(c+RL_STONE.gold*(n-1))):e*c;sum+=last}return Math.round(sum)}
+const rlUpOdds=g=>rlUpSure(g)?100:RL_UPODDS[g.lv+1]||0,rlUpFalls=g=>g.lv+1>=RL_UPFALL&&!rlUpSure(g);
 // +3, +6 and +9 each add a bonus stat, or make one better. g.up remembers what each gave, so a drop takes exactly that away and winning the
 // level back returns the same: nobody can fish for a better one. 0 = nothing to take or give (pieces from before Dec 2026)
 function rlUpGain(g){const U=g.up=g.up||{},bg=RL_SLOTS[g.s].bg;let b=U[g.lv];if(b===0)return;
@@ -117,11 +130,11 @@ function rlUpGain(g){const U=g.up=g.up||{},bg=RL_SLOTS[g.s].bg;let b=U[g.lv];if(
   if(q)q[1]+=b[1];else g.sub.push([b[0],b[1]]);U[g.lv]=b}
 function rlUpLose(g){const U=g.up=g.up||{},b=U[g.lv],q=b&&g.sub.find(q=>q[0]===b[0]);if(!q){U[g.lv]=0;return}
   q[1]-=b[1];if(q[1]<=0)g.sub.splice(g.sub.indexOf(q),1)}
-function rlUpWin(g){g.lv++;if(g.lv%3===0)rlUpGain(g)}
-// one try, protected when safe is set: 'ok', 'fail' (only the gold is gone), 'down' (it dropped a level), or 'max' / 'gold' when there is no try
-function rlUpgrade(p,g,safe){if(g.lv>=rlGearMax(g))return'max';safe=safe&&rlUpFalls(g);const c=safe?rlUpSafeCost(g):rlUpCost(g);if(p.gold<c)return'gold';p.gold-=c;
+function rlUpWin(g){g.lv++;if(g.no)delete g.no[g.lv];if(g.lv%3===0)rlUpGain(g)}
+// one try, protected with stones when safe is set: 'ok', 'fail' (only the gold is gone), 'down' (it dropped a level), or 'max' / 'gold' / 'stone' when there is no try
+function rlUpgrade(p,g,safe){if(g.lv>=rlGearMax(g))return'max';safe=rlUpFalls(g)&&safe;const c=rlUpCost(g);if(p.gold<c)return'gold';const st=safe?rlUpStones(g):0;if(rlMatHave(p,'pstone')<st)return'stone';p.gold-=c;if(st)rlMatSpend(p,'pstone',st);
   if(Math.random()*100<rlUpOdds(g)){rlUpWin(g);return'ok'}
-  if(safe||!rlUpFalls(g))return'fail';if(g.lv%3===0)rlUpLose(g);g.lv--;return'down'}
+  g.no={...g.no,[g.lv+1]:rlUpFails(g)+1};if(safe||!rlUpFalls(g))return'fail';if(g.lv%3===0)rlUpLose(g);g.lv--;return'down'}
 // brings a piece up to a level for free (a quest reward), and it can't fail; it says how many levels it gained
 function rlUpFree(p,g,to){const was=g.lv;while(g.lv<Math.min(to,rlGearMax(g)))rlUpWin(g);return g.lv-was}
 // puts a piece on a creature: in the place asked for, else the first free place it fits, else the first one it fits
@@ -174,10 +187,12 @@ function rlMonUnit(type,el,lv,o){
 // boss is won about 80% of the time in Greenhollow and Emberpeak, then 73, 64, 59, 54 and 54% in the lands after it. Without upgrades and
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
+// The very first pack, 'g1/0', is weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026). It was 2.3 before combo points;
+// with them a new team wins as often at 2.6 (about 95 times in 100).
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
- 'g1/0':3.06,'g1/1':1.42,
+ 'g1/0':2.6,'g1/1':1.42,
  'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
  'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
  'g7/0':2.98,'g7/1':2.52,'g7/2':3.02,'g7/3':2.51,
@@ -218,7 +233,7 @@ const RL_HARD={
  'a4/0':2.75,'a4/1':2.71,'a4/2':2.15,
  'a7/0':3.99,'a7/1':1.82,'a7/2':1.87,'a7/3':2.96,
  'a9/store':3.66,'a9/guard':3.74,'a9/blue':1.84,'a9/cut':2.54,'a9/gate':3.45,'a9/warden':2.14,
- 'a8':2.92};
+ 'a8':3.12};
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
@@ -237,8 +252,6 @@ function rlEncounter(nodeId,o){
   const mob=(L)=>{const q=pick(pool);return rlMonUnit(q[0],q[1],L)};
   if(o&&o.tier!=null){const D=RL_DUNGEON[nodeId];lv=RL_DUNGEON_TIERS[o.tier].lv;pool=[['golem',D.el],['wisp',D.el],['slime',D.el],['specter',D.el]];
     waves=[[mob(lv),mob(lv),mob(lv)],[mob(lv),mob(lv),mob(lv)],[mob(lv),rlMonUnit('golem',D.el,lv+1,{elite:true,name:'Vault Guardian'}),mob(lv)]];kind='dungeon'}
-  else if(o&&o.floor){lv=Math.round(30+o.floor*1.5);pool=RL_REG.a.pool;const bossF=o.floor%5===0;
-    waves=[[mob(lv),mob(lv),mob(lv)],bossF?[mob(lv),rlMonUnit(pick(['drake','papergolem','golem']),pick(RL_ELS),lv+1,{boss:true,name:'Trial Warden '+o.floor}),mob(lv)]:[mob(lv),mob(lv),mob(lv),mob(lv)]];kind='tower'}
   else if(kind==='boss'){const b=n.boss;waves=[[mob(lv-1),mob(lv-1),mob(lv-1)],[mob(lv-1),rlMonUnit(b[0],b[1],lv,{boss:true,name:b[2]}),mob(lv-1)]]}
   else if(kind==='elite'){const q=pick(pool);waves=[[mob(lv),mob(lv),mob(lv)],[mob(lv),rlMonUnit(q[0],q[1],lv+1,{elite:true,name:'Elite '+RL_MON[q[0]].n}),mob(lv)]]}
   else{const nw=lv<6?2:3;for(let w=0;w<nw;w++)waves.push(Array.from({length:lv<3?2+w:3},()=>mob(Math.max(1,lv-(w<nw-1?1:0)))))}
@@ -476,7 +489,8 @@ function rlAI(B,u){
 }
 /* run a whole battle with AI on both sides (balance testing, previews) */
 function rlSimulate(B,power){let guard=0;while(B.status==='go'&&guard++<3000){const u=rlNextActor(B);if(!u)break;const st=rlTurnStart(B,u);if(!st.can)continue;const a=rlAI(B,u);
-  if(u.side===0&&a.i>0&&typeof power==='function'){const ok=power(),pw=rlAnswer(B,u,ok);rlAct(B,u,a.i,a.tid,pw);rlAnswerFx(B,u,ok)}
+  if(u.side===0&&typeof power==='function'&&typeof RL_CB!=='undefined'){rlCbMove(B,u,a.i,a.tid,power)}
+  else if(u.side===0&&a.i>0&&typeof power==='function'){const ok=power(),pw=rlAnswer(B,u,ok);rlAct(B,u,a.i,a.tid,pw);rlAnswerFx(B,u,ok)}
   else rlAct(B,u,a.i,a.tid,u.side===0&&a.i>0&&power!=null?power:1)}return B.status}
 
 /* ---------- world ---------- */
@@ -510,20 +524,26 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
   return got}
 
 /* ---------- battle rewards ---------- */
+// A lost fight pays a quarter of its experience (Albert, Dec 22, 2026), so every try moves the team forward. Losing on purpose doesn't pay:
+// it takes RL_LOSS.right right answer in that fight (a short fight asks only a few questions), and each place pays for RL_LOSS.most lost fights a day (all wandering monsters count as one).
+const RL_LOSS={part:.25,right:1,most:3};
+const rlLossKey=c=>c.camp?c.camp+'-'+(c.packs||[]).join(''):c.maze?c.maze+'-'+c.room:c.node||c.side||(c.wild?'wild':c.fold?'fold':c.tut?'tut':'other');
+// ctx.right: right answers in this fight. Returns 1 when it pays, else why not: 'right' or 'most'
+function rlLossPays(p,ctx){const L=p.lose&&p.lose.d===rlDay()?p.lose:p.lose={d:rlDay(),n:{}},k=rlLossKey(ctx);
+  if((L.n[k]||0)>=RL_LOSS.most)return'most';if(!(ctx.right>=RL_LOSS.right))return'right';L.n[k]=(L.n[k]||0)+1;return 1}
 function rlFinish(p,ctx,won,team){
-  const res={won,items:[],xp:{},ups:{}};if(!won)return res;
+  const res={won,items:[],xp:{},ups:{}};
+  if(!won){res.pays=rlLossPays(p,ctx);if(res.pays===1){const xp=Math.max(1,Math.round(rlStageXp(ctx.lv)*(ctx.xpx||1)*RL_LOSS.part));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)})}return res}
   const n=ctx.node&&RL_N[ctx.node],lv=ctx.lv;
   const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
   const gold=Math.round(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1);p.gold+=gold;res.items.push({k:'gold',v:gold});
   let first=false;
-  if(ctx.kind==='tower'){if(ctx.floor>p.tower){p.tower=ctx.floor;first=true;const gm=10+Math.floor(ctx.floor/5)*5;p.gems+=gm;res.items.push({k:'gems',v:gm})}rlQ(p,'tower',{n:p.tower})}
-  else if(ctx.node){first=!p.clr[ctx.node];p.clr[ctx.node]=(p.clr[ctx.node]||0)+1;
+  if(ctx.node){first=!p.clr[ctx.node];p.clr[ctx.node]=(p.clr[ctx.node]||0)+1;
     if(first&&ctx.kind!=='dungeon'){const gm=ctx.kind==='boss'?100:ctx.kind==='elite'?50:Math.max(10,Math.round(lv*2.5));p.gems+=gm;res.items.push({k:'gems',v:gm})}}
   if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];const e=6+ctx.tier*6;p.ess.any+=e;res.items.push({k:'ess',el:'any',v:e});const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
   else{const reg=n?n.reg:ctx.reg||(ctx.camp||ctx.maze||'g')[0],boss=ctx.kind==='boss',elite=ctx.kind==='elite';
-    if(ctx.kind==='tower'){if(Math.random()<.6)res.items.push({k:'gear',g:rlGearNew(p,{r:rlDropRarity(lv,0)})})}
     // the region's starter set: always from a boss and from the first win at a place
-    else if(first||boss||Math.random()<(elite?.75:.32)){const g=rlFindPiece(p,reg,{mons:boss?null:ctx.mons,r:boss||Math.random()<(elite?.6:.3)?'rare':'common'});if(g)res.items.push({k:'gear',g})}
+    if(first||boss||Math.random()<(elite?.75:.32)){const g=rlFindPiece(p,reg,{mons:boss?null:ctx.mons,r:boss||Math.random()<(elite?.6:.3)?'rare':'common'});if(g)res.items.push({k:'gear',g})}
     // a boss's own material, which raises crafted gear to epic and legendary: 3 on the first win, then 1, or 2 when nobody was knocked out
     if(n&&ctx.kind==='boss'){const v=first?3:ctx.clean?2:1;rlGather(p,'core_'+n.reg,v);res.items.push({k:'mat',m:'core_'+n.reg,v})}
     if(Math.random()<.2){const e='any';p.ess[e]+=2+Math.floor(lv/5);res.items.push({k:'ess',el:e,v:2+Math.floor(lv/5)})}}

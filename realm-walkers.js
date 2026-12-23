@@ -7,11 +7,11 @@
    stay out of the houses, and wait for a student who comes close.
    Only the village the student is near is awake.
    ================================================================ */
-const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2;   // metres; FEW: how many on a slow device
+const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
 const rnd=(a,b)=>a+Math.random()*(b-a),turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const seg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(ax+dx*t-x,az+dz*t-z)};
-/* A: scene, me, folk, looks (town id: list of looks), towns ([{id,x,z}]), VILLAGE, ROADS, ground, free(x,z,room), people() (everyone
+/* away(town): how many of its people are off helping against a roaming boss. A: scene, me, folk, looks (town id: list of looks), towns ([{id,x,z}]), VILLAGE, ROADS, ground, free(x,z,room), people() (everyone
    who stands still: [x,z]), solidC and dropSolid */
 export function makeWalkers(A){
   const{me,folk}=A,still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -52,7 +52,7 @@ export function makeWalkers(A){
     return null}
 
   function wake(T){T.fixed=A.people();if(!T.cells)plan(T);
-    if(!T.all)T.all=(A.looks[T.id]||[]).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,go:null,to:null,wait:0,stuck:0,pal:null,solid:null,tall:.95+(i*37%9)*.011}))}
+    if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,go:null,to:null,wait:0,stuck:0,pal:null,solid:null,tall:.95+(i*37%9)*.011}))}
   function sleep(T){for(const w of T.all||[])lift(w)}
   // out of the world, to be put somewhere else later
   const lift=w=>{if(w.g)A.scene.remove(w.g);if(w.solid)A.dropSolid(w.solid);Object.assign(w,{g:null,o:null,solid:null,placed:false,go:null,to:null,pal:null,speed:0,lost:0})};
@@ -85,6 +85,7 @@ export function makeWalkers(A){
       if(T!==on){if(on)sleep(on);on=T;if(T)wake(T)}if(!T)return;
       if((T.look=(T.look||0)-dt)<0){T.look=3;T.fixed=A.people()}
       T.all.forEach((w,i)=>{if(weak&&i>=FEW){if(w.g)w.g.visible=false;return}
+        if(i<A.away(T.id)){if(w.g&&Math.hypot(w.x-me.x,w.z-me.z)>30)lift(w);if(!w.g)return}
         if(!w.placed){if((w.wait-=dt)>0)return;w.wait=1;const p=spot(T,w,0);if(!p||p.pal||!hub(T,p))return;w.x=p.x;w.z=p.z;w.rot=rnd(-3,3);w.rot2=null;w.placed=true;stay(w,rnd(.5,6));
           w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=10;w.g.scale.setScalar(w.tall);A.scene.add(w.g)}
         // a house or a rock that came in later stands where they are, or shuts them in

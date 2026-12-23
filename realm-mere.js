@@ -152,11 +152,11 @@ RL_POSTS.forEach((_,i)=>RL_TOUCH['post'+i]=(p,st)=>{const L=st.side.lamps;if(!L|
 /* ---------- the Eraser Wraith ----------
    Every third turn he wipes one strong skill off a champion. A right answer writes the skill that went first back. After two of those he
    turns over a Blank Page: it hits everyone, and harder for every skill that is missing. Without the First Lantern he slips into the mist after each wipe,
-   and hardly anything hurts him until somebody answers right. */
-RL_FX.erased={n:'Erased',c:'#d9d3ea',g:'▭',d:'One strong skill has been wiped out. A right answer from anyone on the team writes it back'};
+   and hardly anything hurts him until somebody answers right. wipe.co: the group fight (realm-coop.js), where the skill stays away until a classmate brings it back. */
+RL_FX.erased={n:'Erased',c:'#d9d3ea',g:'▭',d:'One strong skill has been wiped out. A right answer writes it back: one of your own when you fight alone, a classmate’s when you fight together'};
 RL_FX.mist={n:'In the mist',c:'#b9b2d6',g:'☁',d:'Hardly anything hurts him. A right answer finds him again'};
 if(typeof RL_FXG!=='undefined'){RL_FXG.erased='<path d="M4 15l8-9 7 6-6 7H7z"/><path d="M4 21h16"/>';RL_FXG.mist='veil'}
-const RL_WR_SK=[rlSk('Cold Quill',{m:2.7}),rlSk('Wipe Out',{cd:0,m:1.3}),rlSk('Blank Page',{cd:0,tg:'eA',m:1})],RL_WR={hp:1,atk:1,each:.5,mist:3,t:5};
+const RL_WR_SK=[rlSk('Cold Quill',{m:2.7}),rlSk('Wipe Out',{cd:0,m:1.3}),rlSk('Blank Page',{cd:0,tg:'eA',m:1})],RL_WR={hp:1,atk:1,each:.5,co:.25,mist:3,t:5};
 const _rlEncD=rlEncounter;
 rlEncounter=function(id,o){if(id!=='d8')return _rlEncD(id,o);const p=typeof P_==='function'?P_():null,up=rlUp(p,'d'),n=RL_N.d8,was=n.lv;n.lv=was+up;let enc;try{enc=_rlEncD(id,o)}finally{n.lv=was}
   const boss=enc.waves[1].find(u=>u.boss);boss.wipe={lens:!p||!!rlSt(p).flags.lantern,n:0,k:0};boss.sk=RL_WR_SK;boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*RL_WR.hp),atk:rlR1(boss.stats.atk*RL_WR.atk)};
@@ -173,8 +173,8 @@ rlAI=function(B,u){const J=u.wipe;if(!J)return _rlAID(B,u);if(!rlHas(u,'windup')
   J.n++;const W=J.n%2?rlWipeable(B):[];if(W.length){J.k++;const w=W[Math.floor(Math.random()*W.length)];J.i=w.i;return{i:1,tid:w.x.uid}}
   if(J.k>1){J.due=1;u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,warn:'Blank Page'}}return{i:0,tid:low&&low.uid}};
 const _rlActD=rlAct;
-rlAct=function(B,u,i,tid,power){const J=u.wipe,gone=J&&i===2?rlErased(B).length:0,ev=_rlActD(B,u,i,tid,J&&i===2?1+RL_WR.each*gone:power);
-  if(J&&i===1&&u.alive){const t=B.side[1-u.side].find(x=>x.uid===tid);if(t&&t.alive&&!rlHas(t,'immune')){t.fx.push({k:'erased',t:RL_WR.t,i:J.i,o:B.turn*10+J.n});ev.push({k:'fx',u:t.uid,f:'erased'})}
+rlAct=function(B,u,i,tid,power){const J=u.wipe,gone=J&&i===2?rlErased(B).length:0,ev=_rlActD(B,u,i,tid,J&&i===2?J.co?power*(1+RL_WR.co*gone):1+RL_WR.each*gone:power);
+  if(J&&i===1&&u.alive){const t=B.side[1-u.side].find(x=>x.uid===tid);if(t&&t.alive&&!rlHas(t,'immune')){t.fx.push({k:'erased',t:J.co?99:RL_WR.t,i:J.i,o:B.turn*10+J.n});ev.push({k:'fx',u:t.uid,f:'erased'})}
     if(!J.lens&&!rlHas(u,'mist')){J.def=u.stats.def;u.stats={...u.stats,def:u.stats.def*RL_WR.mist};u.fx.push({k:'mist',t:99});ev.push({k:'fx',u:u.uid,f:'mist'})}}
   return ev};
 const _rlAnswerFxD=rlAnswerFx;
