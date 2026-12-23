@@ -213,7 +213,7 @@ function frame(cvs,now,speed){
   for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id,who=kind(box);if(!who)continue;
     // the battle screen was drawn again (a points update, say): the same fighter keeps the figure he had
     if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===who&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
-    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}
+    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__miss=(cv.__miss||0)+1;if(cv.__miss<4&&!dead)setTimeout(()=>{cv.__f3=0},700*cv.__miss);else cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}   // a download that failed is tried again
     const F=figs.get(cv);if(F)list.push([cv,F])}
   for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
   const box=A3.ready(scene);if(!box&&full)flat(list);
@@ -262,6 +262,8 @@ export const fig={
   // for the arena skills (realm-arenafx.js), by fighter: play a skill like cast, turn him around to face his own side, or let him stand
   move(uid,k,lead){const F=byUid(uid);if(F&&!F.dead)strike(F,k,lead)},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
+  // the blow begun with move(): waits until the figure itself is there. On a slow computer the picture runs behind the clock, and the hit would come before his teeth do
+  async lands(uid,most=1200){for(const end=performance.now()+most;performance.now()<end;){const F=byUid(uid);if(!F||F.dead||!F.move||!MOVE.includes(F.move)||F.api.time()>=F.hitAt-.03)return;await new Promise(r=>setTimeout(r,16))}},
   // how large he is: units of the place for one unit of his model
   scale(uid){const F=byUid(uid);return F&&F.unitH?F.unitH/F.h:0},
   // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now

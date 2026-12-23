@@ -93,7 +93,7 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null}){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
   const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,face=mid?bhHome(u.side):bhStrike(u,p,t),[hx,hz]=bhVec(face),gap=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,to=[t[0]-hx*gap,t[1]-hz*gap],ring=unit.querySelector('.rlb-ring');
   ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);const R=bhRun(u,p,to,run,face);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
-  await rlbDelay((R.time-Math.min(.1,early))*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);A.way={p:to,q:to,t0:0,ms:1};A.want=face;
+  await rlbDelay((R.time-Math.min(.1,early))*1000);F.move(uid,k,lead);await rlbDelay(lead*1000);await F.lands(uid);A.way={p:to,q:to,t0:0,ms:1};A.want=face;
   const home=async()=>{await rlbDelay(after*1000);if(!F.down(uid)){const b=bhRun(u,to,p);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it

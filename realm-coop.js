@@ -24,7 +24,7 @@ const CO_B={
     tall:{boss:[0,-16.5],root:[[0,-4.4],[-4.7,-8.6],[4.7,-8.6]],pal:[[-5.7,-1],[5.7,-1]]},
     rule:'Break your plate, then hit him while he kneels.',
     open:'His shell is broken',lock:'Protected until every plate is broken',quiet:'That plate goes dark'},
-  t8:{n:'the Leviathan',place:'Leviathan’s Maw',N:'The Leviathan',title:'The Leviathan',el:'water',lv:13,hits:2.7,atk:.34,part:'bell',parts:'bells',art:'seabell',big:1,sea:1,
+  t8:{n:'the Leviathan',place:'Leviathan’s Maw',N:'The Leviathan',title:'The Leviathan',el:'water',lv:13,hits:2.7,atk:.34,part:'bell',parts:'bells',art:'seabell',big:.88,sea:1,
     wide:{boss:[0,-15.5],root:[[0,-1.9],[-8.4,-7],[8.4,-7]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
     tall:{boss:[0,-18],root:[[0,-2.6],[-4.7,-9.4],[4.7,-9.4]],pal:[[-5.7,-1],[5.7,-1]]},
     rule:'When he dives, ring your bell to call him up.',
@@ -118,6 +118,8 @@ function rlCoDraw(){const L=RLCO.lob,v=RLCO.inv,p=P_();let b=document.getElement
 /* ---------- the battle ---------- */
 // the boss at his own level. Alone, he is stronger for a student who has beaten the land beside his; here he is the same for all
 function rlCoFoe(p){const was=p.clr;p.clr={};try{return rlEncounter(RLCO.b)}finally{p.clr=was}}
+// the friends' champions take turns in the fight: all of their models are on their way before it starts, not when a turn comes
+function rlCoAhead(U){fig3dLoad();const T=U.map(u=>[u.id,(u.stage??crStage(u.lv))+1]),go=n=>{if(window.RlFig3d)RlFig3d.fetchTeam(T);else if(n)setTimeout(()=>go(n-1),250)};go(40)}
 function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P.some(q=>q.id===me))return;
   const defs=rlCoUnits(p),K=CK(),enc=rlCoFoe(p),bd=enc.waves[1].find(u=>u.boss),max=rlCoRootHp(p);
   const boss={...bd,rootHeal:0,shell:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*K.atk)},...K.sea?{deep:{bell:true,n:0,under:0},sk:RL_LEVI_SK}:{}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
@@ -129,7 +131,7 @@ function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P
   const ctx={co:1,title:K.title,el:K.el,reg:RLCO.b[0],kind:'boss',lv:K.lv};
   const c={K,sh:K.shell||(K.sea?2:0),me,B,mine,pals,boss:BS,root:roots[0],roots,r:0,turn:0,did:new Set(),who:{},st:0,last:!!K.sea,ph:K.sea?'up':'',out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
   R.b={B,ctx,co:c,team:defs.map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
-  rlCoAim(c);fx3Battle({B:{all:()=>[...mine,...pals.flatMap(g=>g.U),...foes]}});render();
+  rlCoAhead(pals.flatMap(g=>g.U));rlCoAim(c);fx3Battle({B:{all:()=>[...mine,...pals.flatMap(g=>g.U),...foes]}});render();
   // the connection is this fight: without it there is no referee
   const watch=setInterval(()=>{if(rlCoOn()!==c)return clearInterval(watch);if(c.done||RLLV.me===me)return;clearInterval(watch);rlCoEnd(c,{end:'lost'})},1000);
   c.q=c.q.then(async()=>{await rlbDelay(60);for(let r;r!==rlbReady;){r=rlbReady;await Promise.race([r,new Promise(f=>setTimeout(f,15e3))])}if(rlCoOn()!==c)return;
@@ -317,7 +319,7 @@ async function rlCoCalled(c,n){const X=c.boss;c.last=true;c.ph='open';c.sh=n;rlC
 function rlCoBells(c){c.roots.forEach((r,i)=>{if(i?c.pals[i-1].out:c.out)return;r.alive=true;r.quiet=false;r.hp=r.maxHp;r.fx=[]});rlbSync();rlCoMark()}
 // the bells: drawn from a model made in code
 RL_MON.seabell={n:'Harbor bell',m:[1.5,.1,.9,50],sk:[rlSk('Hum',{m:0})]};
-CR_CACHE.seabell={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/seabell-still.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/seabell-ringing.webp" x="13.500" y="21" width="213" height="230"/></g>'};
+CR_CACHE.seabell={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/seabell-still.webp?2" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/seabell-ringing.webp?2" x="13.500" y="21" width="213" height="230"/></g>'};
 // the ways in: Thornback's den, and a classmate's card (realm-mate.js)
 const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;return h+`<div class="co-den"><button class="btn" data-a="rlCoOpen" data-v="${n.id}">Fight with classmates</button></div>`};
 const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){if(RLCO.inv)rlCoAnswer(false);else if(RLCO.lob.min)return _rlMenuKeyCo(k);else if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}return true}return _rlMenuKeyCo(k)};
