@@ -51,9 +51,10 @@ async function rlLvWake(){if(!RLLV.key||document.visibilityState!=='visible')ret
 addEventListener('online',rlLvWake);addEventListener('focus',rlLvWake);document.addEventListener('visibilitychange',rlLvWake);
 /* where the student is, called on every frame. p: the place ('w' the world, 'i' the island, 'm:' and a labyrinth), up: height above the ground, e: an emote (realm-emotes.js), w: which way they face */
 /* The server's clock (RLLV.skew), by which the villagers go. The first message comes while the world is being built, and the page can take seconds to read it, so the time in it is
-   old by then. So the server is asked again until an answer was quick, and the quickest one counts. */
-function rlLvTime(w){RLLV.best=1e9;clearInterval(RLLV.asking);let n=0;const ask=()=>{if(RLLV.ws!==w||w.readyState!==1||RLLV.best<120||++n>20)return clearInterval(RLLV.asking);RLLV.askedAt=performance.now();w.send('{"k":"now"}')};ask();RLLV.asking=setInterval(ask,1500)}
-function rlLvTimeGot(now){const way=performance.now()-RLLV.askedAt;if(!(way<RLLV.best))return;RLLV.best=way;RLLV.skew=now+way/2-Date.now()}
+   old by then. So the server is asked again until an answer was quick, and the quickest one counts. One question at a time:
+   while the page is stuck, the answer to an older one would pass for a quick answer to the newest. */
+function rlLvTime(w){RLLV.best=1e9;RLLV.askedAt=0;clearInterval(RLLV.asking);let n=0;const ask=()=>{if(RLLV.ws!==w||w.readyState!==1||RLLV.best<120||++n>20)return clearInterval(RLLV.asking);if(RLLV.askedAt)return;RLLV.askedAt=performance.now();w.send('{"k":"now"}')};ask();RLLV.asking=setInterval(ask,1500)}
+function rlLvTimeGot(now){if(!RLLV.askedAt)return;const way=performance.now()-RLLV.askedAt;RLLV.askedAt=0;if(!(way<RLLV.best))return;RLLV.best=way;RLLV.skew=now+way/2-Date.now()}
 function rlLvMe(p,x,z,up,e,w=0){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV.pos=[p,x,z,up||0,undefined,w];if(e)RLLV.emo=[e,p,x,z];   // after a dropped line, whoever danced or sat still does
   if(!RLLV.me)return;
   if(L&&!e&&L.p===p&&L.f===f){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.3&&Math.abs(Math.atan2(Math.sin(L.w-w),Math.cos(L.w-w)))<.05)return;
