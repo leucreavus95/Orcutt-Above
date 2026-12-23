@@ -11,7 +11,7 @@
    Tuned notes are all D, E and A, because both of the Realm's songs are in D. */
 const SFX_KIND={};
 for(const[k,who]of Object.entries({
-  fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab',
+  fire:'fox wick phx med chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag',dark:'moth raven bas sab m:arbiter',
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 const RL_SFX_GAIN=1.6;   // everything together, with the slider all the way up
 

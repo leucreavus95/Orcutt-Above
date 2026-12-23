@@ -147,15 +147,17 @@ const _rlAIL=rlAI;
 rlAI=function(B,u){const J=u.judge;if(!J){const a=_rlAIL(B,u);if(u.side===0&&a.i===u.last&&!a.warn&&B.side[1].some(x=>x.judge&&x.alive)){   // on auto, a champion changes skills when there is another one ready
       const k=[1,2,0].find(i=>i!==u.last&&rlUsable(u,i)&&u.sk[i].tg!=='a1');if(k!=null)return{i:k,tid:a.tid}}return a}
   const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>(rlHas(b,'guilty')?1:0)-(rlHas(a,'guilty')?1:0)||a.hp/a.maxHp-b.hp/b.maxHp)[0];
-  if(++J.n>2){J.n=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:2}}
+  J.open=0;if(++J.n>2){J.n=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:2}}
   if(J.n===2)u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,...(J.n===2?{warn:'Verdict'}:{})}};
 const _rlActL=rlAct;
 rlAct=function(B,u,i,tid,power){const J=u.judge,bad=J&&i===2?B.side[1-u.side].filter(x=>x.alive&&rlHas(x,'guilty')):[],ev=_rlActL(B,u,i,tid,power);
   if(u.side===0&&!B._counter){const j=B.side[1].find(x=>x.judge&&x.alive);if(j&&u.alive){const g=u.last===i,had=rlHas(u,'guilty');u.fx=u.fx.filter(f=>f.k!=='guilty');if(g&&!rlHas(u,'immune')){u.fx.push({k:'guilty',t:99});if(!had)ev.push({k:'fx',u:u.uid,f:'guilty'})}else if(had)ev.push({k:'fxgone',u:u.uid})}u.last=i}
   if(J&&i===2&&u.alive){for(const t of bad)if(t.alive){rlDamage(B,t,rlEff(u,'atk')*(J.lens?RL_ARB.guilty:RL_ARB.cold)*1000/(1140+3.5*RL_SQ*rlEff(t,'def')),ev,{by:u});if(t.alive)t.fx=t.fx.filter(f=>f.k!=='guilty')}
-    if(!bad.length&&J.lens&&!rlHas(u,'immune')){u.fx=u.fx.filter(f=>f.k!=='defBreak'&&f.k!=='stun');u.fx.push({k:'defBreak',t:2},{k:'stun',t:1});ev.push({k:'fx',u:u.uid,f:'defBreak'},{k:'fx',u:u.uid,f:'stun'})}
+    if(!bad.length&&J.lens&&!rlHas(u,'immune')){J.open=1;u.fx=u.fx.filter(f=>f.k!=='defBreak'&&f.k!=='stun');u.fx.push({k:'defBreak',t:2},{k:'stun',t:1});ev.push({k:'fx',u:u.uid,f:'defBreak'},{k:'fx',u:u.uid,f:'stun'})}
     rlCheck(B,ev)}
   return ev};
+// he shows it: hands raised while the Verdict is coming, hanging low while he is open
+if(typeof rlbSync==='function'){const _rlbSyncL=rlbSync;rlbSync=function(){_rlbSyncL();const b=rlUI().b;if(b&&window.RlFig3d&&!STILL)for(const u of b.B.side[1])if(u.judge&&u.alive)RlFig3d.stance(u.uid,rlMonRest(u))}}
 RL_HINTS.l8=st=>st.flags.lens?'Never use the same skill twice in a row.':'Never use the same skill twice in a row. The lens from Gleaming Vault helps.';
 RL_HINTS.fight_l8=B=>{const u=B.side[1].find(x=>x.judge&&x.alive);if(!u)return'';const G=B.side[0].filter(x=>x.alive&&rlHas(x,'guilty')).map(x=>x.name);
   return rlHas(u,'defBreak')?'He has lowered his scythe. Hit him with everything!':rlHas(u,'windup')?(G.length?'The Verdict comes next! '+G.join(' and ')+(G.length>1?' are':' is')+' guilty. Use a different skill than last time.':'The Verdict comes next, and nobody is guilty. Keep changing skills.'):G.length?G.join(' and ')+(G.length>1?' are':' is')+' guilty. A different skill clears it.':''};

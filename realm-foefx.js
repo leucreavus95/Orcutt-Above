@@ -311,6 +311,18 @@ async function fngAvalanche(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length
   for(let i=1;i<=7;i++)fxLater(i*.045,()=>{const k=i/8,x=fxMix(p,g,k);for(const s of[-1,1])arloIce({x:x.x+s*vR(.1,.35+.5*k)*g.m,y:x.y+vR(-.08,.08)*g.m},vR(.45,.75)*(m+(g.m-m)*k),g.m,{hold:.5,tilt:s*vR(.1,.35),floor:true,flip:s>0});fngSnow(x,g.m*.8,1)});
   await rlbDelay(300);await bossJaw(u,T,g);return true}
 
+/* ---------- the Gilded Arbiter ---------- */
+// Sentence: he glides in and brings his open hand down on one champion. The floor breaks under the blow and black smoke rolls away from it
+async function arbSentence(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.2,own:true,lead:.62,early:.05,after:.98});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.45);
+  foeTrail(u.uid,d,m,.2,FOE_GHOST.d,{w:.24,lines:3,keep:.24});treCrack(q,1.7*m,1.8);fxGlow(fxTone(COLD,.8),p,1.7*m,.26);fxWave('dusk',q,1.5,m,{life:.55});foeStones(fxAt(q,d,.1,0),8,m);RlFig3d.knock(q.uid);rlbShake(true);
+  for(let i=0;i<14;i++){const w=i/14*6.283,c=Math.cos(w),s=Math.sin(w)*.45;bossSmoke({x:q.x+c*.3*m,y:q.y+s*.3*m-.08*m},vR(.45,.8)*m,{vx:c*vR(1.2,2.4)*m,vy:s*vR(1,2)*m-vR(.1,.5)*m,life:vR(.5,.85)})}
+  R.home();await rlbDelay(110);return true}
+// Order in Court: both palms push down, and a wave of darkness makes the place silent
+async function arbOrder(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;RlFig3d.move(u.uid,1,.6);await rlbDelay(600);rlbShake(false);fxWave('dusk',a,2,m,{life:.7});treCrack(a,1.6*m,1.4);
+  for(let i=0;i<16;i++){const w=i/16*6.283,c=Math.cos(w),s=Math.sin(w)*.45;bossSmoke({x:a.x+c*.5*m,y:a.y+s*.5*m},vR(.5,.9)*m,{vx:c*vR(1,2)*m,vy:s*vR(.8,1.6)*m-vR(.1,.4)*m})}await rlbDelay(350);return true}
+// Verdict: he lifts his hands, the scythe rises behind his team's enemies and cuts through all of them
+async function arbVerdict(u,e){const T=foeAims(e);if(!T.length)return false;RlFig3d.move(u.uid,2,.5);await rlbDelay(500);await bossVerdict(u,T,bossGroup(T));return true}
+
 async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slime:.86,wolf:.95,drake:.84,specter:.69,wisp:.8,owl:1.2,treant:1.15,imp:.92,crab:.62,inkling:.5,papergolem:.62},lead=M[u.id]||.9,reg=rlFoeReg(u.el),own=u.boss&&BOSS_CATA[u.name];if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
   if(own){await rlbDelay(lead*1000);fxRing(a,2,.5,fxKind(u),a.m);await own(u,T,bossGroup(T));return true}
   await rlbDelay((lead-.25)*1000);T.forEach((q,i)=>fxLater(i*.05,()=>FOE_WARN[u.el](q,reg)));await rlbDelay(250);
@@ -318,5 +330,5 @@ async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slim
   T.forEach((q,i)=>fxLater(i*.07,()=>{FOE_CATA[u.el](q,i,reg);rlbShake(true)}));await rlbDelay(260);return true}
 
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
-  'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
+  'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:arbiter':[arbSentence,arbOrder,arbVerdict],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
   'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,papShuffle,foeCata]});RL_ARENA['m:treant'][2]=foeCata;
