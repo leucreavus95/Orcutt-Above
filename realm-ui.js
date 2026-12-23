@@ -482,10 +482,10 @@ async function rlbStep(){
     const B=b.B;
     while(B.status==='go'&&rlUI().b===b){
       const u=rlNextActor(B);if(!u)break;
-      // the last blow is over before the next one starts; a student who picks a skill doesn't have to wait for that
+      // everyone is home and standing before the next turn starts; a student can already choose a skill meanwhile
       if(b.moved&&(u.side||b.auto||b.ctx.arenaAuto)){await rlbSettle();if(rlUI().b!==b)break}b.moved=true;
       b.actor=u.uid;rlbSync();
-      const st=rlTurnStart(B,u);if(st.ev.length)await rlbPlay(st.ev);if(!st.can)continue;
+      const st=rlTurnStart(B,u);if(st.ev.length){await rlbPlay(st.ev);if(st.can)await rlbSettle(0)}if(!st.can)continue; // burning or poison made him flinch: he stands again first
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);
       if(a.warn&&typeof rlbBanner==='function'){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(u.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
@@ -495,7 +495,7 @@ async function rlbStep(){
   }finally{b.busy=false}
 }
 function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCfg();
-  const go=async(pw,ok)=>{b.phase='go';b.pick=null;b.math=null;rlbPanel();const ev=rlAct(b.B,u,i,tid,pw);ev.push(...rlAnswerFx(b.B,u,ok));await rlbPlay(ev);if(b.B.status!=='go')rlbEnd();else rlbStep()};
+  const go=async(pw,ok)=>{b.phase='go';b.pick=null;b.math=null;rlbPanel();if(b.moved)await rlbSettle(0);if(rlUI().b!==b)return;const ev=rlAct(b.B,u,i,tid,pw);ev.push(...rlAnswerFx(b.B,u,ok));await rlbPlay(ev);if(b.B.status!=='go')rlbEnd();else rlbStep()};
   if(i>0&&c.mathSkills){const s0=S(ui.sId),q=genQuestion((C(s0.classId)||{level:2}).level);b.math={q,sk:s,i,tid,secs:rlQSecs(q),t0:Date.now(),go};b.phase='math';rlbPanel();
     const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,f=left/m.secs,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,f*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0){rlbAnswer(null)}else requestAnimationFrame(tick)};requestAnimationFrame(tick)}
   else go(1);
