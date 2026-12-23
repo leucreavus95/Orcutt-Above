@@ -6,12 +6,12 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230344';
-import {fuse} from './realm-light.js?v=202612230344';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230344';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230344';
-import {goalsOf} from './realm-campgoals.js?v=202612230344';
-import {shelvesOf} from './realm-shelves.js?v=202612230344';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612230403';
+import {fuse} from './realm-light.js?v=202612230403';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230403';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230403';
+import {goalsOf} from './realm-campgoals.js?v=202612230403';
+import {shelvesOf} from './realm-shelves.js?v=202612230403';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -255,7 +255,7 @@ export function makeCamps(A,spots){
         p.add(G(new THREE.BoxGeometry(w,H,.16),wood,-s*w/2,Y,-.08));for(const y of[W.low+.5,W.top-.5])for(const z of[.022,-.182])p.add(G(new THREE.BoxGeometry(w,.2,.05),dark,-s*w/2,y,z));
         if(s>0)p.add(G(new THREE.BoxGeometry(.1,H,.04),dark,-w,Y,.02));});
       g.add(p);p.userData={s,w,open:W.turn[k]};return p});
-    c.boards=new THREE.Group();c.boards.position.set(hole.x,0,hole.z);c.boards.rotation.y=hole.rot;for(const[y,t]of[[.7,.1],[1.35,-.14]]){const b=G(new THREE.BoxGeometry(3.7,.3,.14),dark,0,y,0);b.rotation.z=t;c.boards.add(b)}g.add(c.boards);
+    c.boards=new THREE.Group();c.boards.position.set(hole.x,0,hole.z);c.boards.rotation.y=hole.rot;c.steps=stepsOf(A,c.k,hole);if(c.steps)g.add(c.steps);else for(const[y,t]of[[.7,.1],[1.35,-.14]]){const b=G(new THREE.BoxGeometry(3.7,.3,.14),dark,0,y,0);b.rotation.z=t;c.boards.add(b)}g.add(c.boards);
     const fp=D.packs.find(q=>q.n==='Campfire crew');c.fireAt=c.k.fire||(fp?[fp.at[0]+Math.sin(fp.face*Math.PI/180)*2.6,fp.at[1]+Math.cos(fp.face*Math.PI/180)*2.6]:[0,0]);
     c.fire=flame();c.fire.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(c.fire);A.solidC(...at(c,...c.fireAt),.5);
     {const f=A.piece('campfire');f.scale.setScalar(1.25);f.position.set(c.fireAt[0],0,c.fireAt[1]);g.add(f)}
@@ -282,7 +282,7 @@ export function makeCamps(A,spots){
     c.beams=(D.beams||[]).map((q,i)=>makeBeam(c,q,i));
     if(D.lamps)makeLamps(c,D.lamps,D.hush||[]);if(D.heat)makeHeat(c,D.heat);
     SH.build(c,D);if(c.sh.length)c.packs.forEach(P=>P.hides=()=>SH.hides(c,P.x,P.z,me.x,me.z));
-    [g,cg,c.cdoor,c.boards,...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp,g.userData.pond]));   // what never moves on its own is drawn in one go
+    [g,cg,c.cdoor,c.boards,...c.steps?[c.steps]:[],...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp,g.userData.pond]));   // what never moves on its own is drawn in one go
     sync(c)}
   // everyone who lives in a camp is drawn only while the student is near enough to see them. Until then nobody has been put in their place yet
   function crew(c){const D=c.D,on=!c.away;c.packs.forEach(P=>P.far(!on));c.who.visible=on&&!D.wild;if(c.look)c.look.visible=on&&!D.done&&!c.off}
@@ -290,7 +290,7 @@ export function makeCamps(A,spots){
     // monsters that move back in wait until the student has left, so nobody is shut in with them
     c.late=!!(D.wild&&!D.paid&&c.D&&c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+25);if(c.late)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
-    const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?c.leaf.map(p=>{const{s,w,open:t}=p.userData,q=p.position;return A.solidB(...at(c,q.x-s*Math.cos(t)*w/2-s*Math.sin(t)*.08,q.z+Math.sin(t)*w/2),w,.16,c.rot+s*t)}):[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;
+    const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?c.leaf.map(p=>{const{s,w,open:t}=p.userData,q=p.position;return A.solidB(...at(c,q.x-s*Math.cos(t)*w/2-s*Math.sin(t)*.08,q.z+Math.sin(t)*w/2),w,.16,c.rot+s*t)}):[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;if(c.steps)c.steps.visible=open;
     c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.open=D.done&&!D.chest;c.glow.visible=D.done&&D.chest;
     if(c.look)c.lamp.visible=!D.done&&!c.off;crew(c);if(D.done)c.off=false;if(c.hornG)c.hornG.visible=!c.off;GO.sync(c)}
   const inside=(x,z,pad)=>camps.find(c=>Math.hypot(c.x-x,c.z-z)<c.r+2+(pad||0)&&depth(c.k.poly,...local(c,x,z))>-(pad||0));
