@@ -185,7 +185,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),MOVES=['brontos'],NEW={kai:'?5',fern:'?5',crag:'?5',nyx:'?5',arlo:'?5',digby:'?5',chime:'?5',origa:'?5',garrow:'?5',tink:'?5',vexis:'?5',pip:'?5'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js
+const asked=new Set(),MOVES=['brontos'],NEW={kai:'?6',fern:'?6',crag:'?6',nyx:'?6',arlo:'?6',digby:'?6',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?6',pip:'?6',wick:'?6'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   for(const f of[k+'.glb'+(NEW[ch]||''),...(MOVES.includes(ch)?[k+'.moves.glb']:[])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}

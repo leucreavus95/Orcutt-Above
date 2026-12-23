@@ -60,13 +60,13 @@ const FX_SHAPE={
 const FX_DRAWN={};
 function fxShape(n,P){const D=FX_SHAPE[n];if(!D)return null;const k=n+P;if(!FX_DRAWN[k]){const c=FX_DRAWN[k]=document.createElement('canvas');c.width=D[0];c.height=D[1];D[2](c.getContext('2d'),P)}return FX_DRAWN[k]}
 // the picture of a champion's 3D model, standing (art/3d); stage counts from 0
-const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?7`;
+const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?8`;
 // a champion's card: a picture of his 3D model before the colors of his rarity. His face on small cards (straight on, eyes on one
 // line, heads one size) and the whole figure with full:true
 function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';
   const o=opt||{},E=rlBackdrop(h),st=o.st||crSt(id),s=crStage(st),u='ra'+id+s,
     // a champion who isn't in the game has no picture: his card stays empty
-    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?7" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
+    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?8" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
   const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${m[0]*200}" cy="${m[1]*220}" r="${m[2]*1.3}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
   return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,st))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`}
 // his battle body: a canvas the motion loop below draws into
