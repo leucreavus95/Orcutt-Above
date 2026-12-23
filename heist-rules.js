@@ -150,8 +150,10 @@ export function newGame(rnd=Math.random,opt={}){
 
   function world(dt){
     G.rooms.forEach((R,r)=>R.nest.forEach((i,j)=>{if(!i){if(r&&(R.fill[j]-=dt)<=0){R.nest[j]=lay(r,j)}return}i.age+=dt;
-      if(!r){if(i.k==='egg'){i.t-=dt;if(i.t<=0){i.k='pet';i.age=0;G.hatched++;if(pay(i)>G.best.pay)G.best={pay:pay(i),n:(i.gold?'Golden ':'')+PETS[i.pet].n};say('hatch',{i,x:NESTS[0][j][0],z:NESTS[0][j][1]});if(G.teach===3){G.teach=4;G.coins=Math.max(FIRST,G.coins);say('teach',{n:4})}}}
+      if(!r){if(i.k==='egg'){i.t-=dt;if(i.t<=0){i.k='pet';i.age=0;G.hatched++;if(pay(i)>G.best.pay)G.best={pay:pay(i),n:(i.gold?'Golden ':'')+PETS[i.pet].n};say('hatch',{i,x:NESTS[0][j][0],z:NESTS[0][j][1]});}}
         else{i.acc=(i.acc||0)+dt;if(i.acc>=1){i.acc-=1;const n=earn(pay(i));if(n)say('earn',{n,x:NESTS[0][j][0],z:NESTS[0][j][1]})}}}}));
+    // nothing left to hatch (a stolen pet needs no hatching): on to the shop, or the end if something was bought already
+    if(G.teach===3&&!G.rooms[0].nest.some(i=>i&&i.k==='egg')){if(Object.values(G.lv).some(Boolean))done();else{G.teach=4;G.coins=Math.max(FIRST,G.coins);say('teach',{n:4})}}
     if(G.gate>0){G.gate-=dt;if(G.gate<=0){G.gateWait=14;say('gate',{on:false})}}else G.gateWait=Math.max(0,G.gateWait-dt);
     if(G.teach)return;
     const was=G.time;G.time-=dt;if(G.time<10&&Math.ceil(was)!==Math.ceil(G.time)&&G.time>0)say('tick');
