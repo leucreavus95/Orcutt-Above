@@ -32,6 +32,9 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
   // someone the skill is for: got(f): this skill gives him the effect f, at(y) is a place on him, y as on a training dummy of the pages (1.4 high), w: how much wider than one he is, me: he is the caster
   const who=Q=>{const B=BH_AZ[Q.unit.id.slice(4)],b=Q.box,h=(Q.unitH||3.9)/M_,r=(b.max.x-b.min.x+b.max.z-b.min.z)/4*h/Q.h;
     return{h,w:clamp(r,.28,.8)-.28,me:Q===F,got:f=>!!given&&given(Q.unit.id.slice(4),f),
+      // where his body, his wings and what he holds are at this moment: about n points spread over all of him
+      points(n=900){const L=[],o=[];let all=0;Q.api.root.traverseVisible(m=>{if(m.isMesh){m.updateWorldMatrix(true,false);all+=m.geometry.attributes.position.count;L.push(m)}});
+        const step=Math.max(1,Math.round(all/n));for(const m of L)for(let i=0;i<m.geometry.attributes.position.count;i+=step)o.push(m.getVertexPosition(i,V()).applyMatrix4(m.matrixWorld).applyMatrix4(inv));return o},
       // lift him off his spot, in metres of the page (nothing: down again), a jolt, and for a champion: hung up by his hips, then hurled down to lie there and get up
       lift(x,y,z,roll=0){Q.lift=x==null?null:[s*z*M_,y*M_,-s*x*M_,roll]},flinch(){const c=Q.unit.querySelector('.rl-artcv');if(c)RlFig3d.hit(c)},
       grab(){if(!Q.foe)RlFig3d.held(Q.unit.id.slice(4));else this.flinch()},

@@ -138,7 +138,7 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
     const c=new T.Mesh(KCROWN[k],MGOO[k]),D=rr(.46,.54);c.castShadow=true;c.position.copy(p);c.rotation.y=rnd(6);add(c,f=>{const u=f.t/D,y=Math.sin(Math.PI*Math.min(1,u)**.75),w=r*(.55+.4*EO(Math.min(1,u)));c.scale.set(w,Math.max(.001,h*.8*y),w);return u<1});
     bits(p.clone().setY(h*.45),n,()=>drop(k,h*rr(.06,.15)),1.7)}
   // a net of rope. shape(u, a): the place of its cord at u (0 the opening, 1 the hem) and the angle a. It is laid out anew for every picture
-  function net(shape,o={}){const N=o.n||13,S=16,M=5,TW=.95,L=[];for(let i=0;i<N;i++)for(const d of[1,-1])L.push([S,o.r||.015,(k,q)=>shape(k,i/N*TAU+d*k*TW,q)]);L.push([44,(o.r||.015)*1.5,(k,q)=>shape(0,k*TAU,q)],[44,(o.r||.015)*1.7,(k,q)=>shape(1,k*TAU,q)]);
+  function net(shape,o={}){const N=o.n||13,S=16,M=5,TW=1.25,L=[];for(let i=0;i<N;i++)for(const d of[1,-1])L.push([S,o.r||.015,(k,q)=>shape(k,i/N*TAU+d*k*TW,q)]);L.push([44,(o.r||.015)*1.5,(k,q)=>shape(0,k*TAU,q)],[44,(o.r||.015)*1.7,(k,q)=>shape(1,k*TAU,q)]);
     const n=L.reduce((a,l)=>a+(l[0]+1)*(M+1),0),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),ix=[],g=new T.BufferGeometry(),A=V(),B=V(),C=V(),X=V(),Y=V(),UP=V(.13,1,.07);let v=0;
     for(const[S]of L){for(let e=0;e<=S;e++)for(let j=0;j<=M;j++){const a=v+e*(M+1)+j;uv[a*2]=j/M;uv[a*2+1]=e*.55;if(e<S&&j<M)ix.push(a,a+M+1,a+1,a+1,a+M+1,a+M+2)}v+=(S+1)*(M+1)}
     g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(ix);
@@ -146,6 +146,25 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
     const set=()=>{let v=0;for(const[S,r,f]of L)for(let e=0;e<=S;e++){f(e/S,C);f(Math.max(0,e-.5)/S,A);f(Math.min(S,e+.5)/S,B);B.sub(A).normalize();X.crossVectors(B,UP).normalize();Y.crossVectors(B,X);for(let j=0;j<=M;j++,v++){const a=j/M*TAU,c=Math.cos(a),s=Math.sin(a);for(const[k,q]of['x','y','z'].entries()){const d=X[q]*c+Y[q]*s;nor[v*3+k]=d;pos[v*3+k]=C[q]+d*r}}}
       g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;W.forEach((w,i)=>{shape(1,(i+.5)/N*TAU,w.position);w.position.y=Math.max(w.position.y,.03)})};
     return{m,set,g}}
+  // how a net lies over someone. look(points, middle): makes room for all of him, weapon and wings too; it only ever gets wider, so a limb that moves pushes it out
+  // at(u, a, out): how far from his middle and how high the net is, u from the top (0) to the hem (1), in direction a
+  function drape(){const A=36,H=9,U=16,GAP=.07,big=[],to=new Float32Array(A*(U+1)*2),now=new Float32Array(A*(U+1)*2);let first=true;
+    const I={top:1.2,wide:.9,
+      look(P,m){const top=Math.max(I.top=first?0:I.top,...P.map(p=>p.y+GAP));I.top=top;
+        for(let h=0;h<H;h++){const S=big[h]||(big[h]=new Float32Array(A));   // his outline from above at this height: how far he reaches in each direction
+          for(const p of P){const l=p.y/top*H;if(l<h-.35||l>h+1.35)continue;const x=p.x-m.x,z=p.z-m.z;for(let a=0;a<A;a++){const w=a/A*TAU;S[a]=Math.max(S[a],x*Math.cos(w)+z*Math.sin(w))}}}
+        const C=new Float32Array(A*H);I.wide=0;for(let h=H-1;h>=0;h--)for(let a=0;a<A;a++){let r=9;   // a rope pulled tight round that outline; below, never narrower than above
+          for(let b=0;b<A;b++){const k=Math.cos((a-b)/A*TAU);if(k>.05)r=Math.min(r,(Math.max(0,big[h][b])+GAP)/k)}C[h*A+a]=Math.min(1.5,Math.max(r,h<H-1?C[(h+1)*A+a]+.012:0));I.wide=Math.max(I.wide,C[h*A+a])}
+        for(let a=0;a<A;a++){const L=[[.05,top+.03]];for(let h=H-1;h>=0;h--)L.push([C[h*A+a],h===H-1?top:top*(h+1)/H]);L.push([C[a]+.05,0]);const s=[0];for(let i=1;i<L.length;i++)s.push(s[i-1]+Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]));
+          for(let u=0,i=1;u<=U;u++){const d=u/U*s[s.length-1];while(i<L.length-1&&s[i]<d)i++;const k=clamp((d-s[i-1])/(s[i]-s[i-1]||1),0,1),n=(a*(U+1)+u)*2;for(const e of[0,1])to[n+e]=L[i-1][e]+(L[i][e]-L[i-1][e])*k}}
+        if(first){now.set(to);first=false}},
+      step(dt){const k=1-Math.exp(-dt*22);for(let i=0;i<to.length;i++)now[i]+=(to[i]-now[i])*k},
+      at(u,a,out){const x=((a/TAU%1)+1)%1*A,i=Math.floor(x)%A,j=(i+1)%A,f=x-Math.floor(x),v=u*U,w=Math.min(U-1,Math.floor(v)),g=v-w,G=(p,q,e)=>now[(p*(U+1)+q)*2+e];for(const e of[0,1])out[e]=(G(i,w,e)*(1-f)+G(j,w,e)*f)*(1-g)+(G(i,w+1,e)*(1-f)+G(j,w+1,e)*f)*g;return out}};return I}
+  // the smallest circle round someone from above, weapon and wings too: its middle (x, z, from his own) and r. It only gets wider while he moves
+  function wide(){const to=[0,0,.5],all=[];let first=true,last=0;const I={x:0,z:0,r:.5,top:0,
+      look(P,m){for(const p of P){all.push([p.x-m.x,p.z-m.z]);I.top=Math.max(I.top,p.y)}let x=0,z=0,r=0;for(let i=1;i<60;i++){let far=0,q=all[0];for(const p of all){const d=(p[0]-x)**2+(p[1]-z)**2;if(d>far){far=d;q=p}}x+=(q[0]-x)/(i+1);z+=(q[1]-z)/(i+1)}
+        for(const p of all)r=Math.max(r,Math.hypot(p[0]-x,p[1]-z));to[0]=x;to[1]=z;to[2]=r;all.sort((a,b)=>(b[0]-x)**2+(b[1]-z)**2-(a[0]-x)**2-(a[1]-z)**2);all.length=Math.min(all.length,150);if(first){first=false;[I.x,I.z,I.r]=to}},
+      step(t){const k=1-Math.exp(-(t-last)*25);last=t;I.x+=(to[0]-I.x)*k;I.z+=(to[1]-I.z)*k;I.r+=(to[2]-I.r)*k}};return I}
   const puddles=(Q,k,time)=>run(Q,6,time,(p,i)=>splash(p,k,rr(.2,.3),.2,2)),stomp=c=>{const p=me();rocks(p,5,c);dust(p,8,c,.4,.8)},SC=()=>rr(.88,1.1);
   return{
     /* Briar */
@@ -163,13 +182,14 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
       run(Q,6,.3,(b,i,v)=>{dust(b,2,'#a9b06a',.25,.3);up(b,rr(.14,.2)+.12*v,0,.95,rnd(6))});dust(p,8,'#a9b06a');
       for(let i=0;i<8;i++){const a=around(i,8),big=i%3===1,r=(big?.46:.5+rnd(.16))+Q.w,h=z*(big?rr(.55,.68):rr(.26,.4));up(p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),h,.28+i*.03,2+rnd(.2),a)}}},
     /* Mother Tangle */
-    // her net spins out over the target, falls round him to the floor and pulls tight round his body; his head stays free
-    net(){const Q=FOES[0],from=I.at(1),R=.52+Q.w,W=.27+Q.w,FLY=.34,LIFE=1.95,spin=rr(4,6);let t=0,c=V();
-      const N=net((u,a,q)=>{const k=clamp(t/FLY,0,1),d=EO(clamp((t-FLY)/.2,0,1)),p=sstep(t,.56,.76),o=sstep(t,LIFE-.42,LIFE-.08),b=a+spin*Math.min(t,FLY)*(1-.25*u),wob=1+.05*Math.sin(t*26+a*2)*Math.exp(-3*Math.max(0,t-.6))*p;
-        // in the air: a wide shallow bell; on him: a skirt from his chest to the floor, drawn in at the top and the middle
-        const r0=R*(.42+.58*u)*(.22+.78*k),y0=c.y+Q.h*.16*(1-u*u)*k,yt=Q.h*(.7-.04*p)*(1-o)+.02,r1=(R+(W-R)*p)*(1+.2*p*u**4-.06*p*Math.sin(u*Math.PI))*wob*(1+.55*o*(.4+u)),r=r0+(r1-r0)*d,y=y0+(yt*(1-u)+.02-y0)*d;
+    // her net spins out over the target, falls over all of him, weapon and wings too, down to the floor
+    net(){const Q=FOES[0],from=I.at(1),R=.75+Q.w,FLY=.34,LIFE=2.05,spin=rr(4,6),D=drape();let t=0,c=V(),next=FLY-.06;const at=[0,0];
+      const N=net((u,a,q)=>{const k=clamp(t/FLY,0,1),d=EO(clamp((t-FLY)/.24,0,1)),o=sstep(t,LIFE-.5,LIFE-.28),f=sstep(t,LIFE-.36,LIFE-.06),b=a+spin*Math.min(t,FLY)*(1-.25*u),wob=1+.04*Math.sin(t*26+a*2)*Math.exp(-3*Math.max(0,t-.6))*d*u;D.at(u,b,at);
+        // in the air: a wide shallow bell. Over him: it lies on whatever sticks out farthest. In the end it slips off to all sides and drops
+        const r0=R*(.3+.7*u)*(.22+.78*k),y0=c.y+Q.h*.16*(1-u*u)*k,r1=Math.max(at[0]*wob,o*D.wide*(1.02+.16*u)),y1=at[1]*(1-f)+.05,r=r0+(r1-r0)*d,y=y0+(y1-y0)*d;
         return q.set(c.x+Math.cos(b)*r,y-.12*sstep(t,LIFE-.2,LIFE),c.z+Math.sin(b)*r)});
-      add(N.m,f=>{t=f.t;const k=clamp(t/FLY,0,1),e=flat(Q);c.lerpVectors(from,e,k);c.y=from.y*(1-k)+Q.h*1.12*k+.5*4*k*(1-k)*.45;N.set();if(t>LIFE){N.g.dispose();return false}return true})},
+      add(N.m,f=>{const dt=f.t-t;t=f.t;const k=clamp(t/FLY,0,1),e=flat(Q);if(t>next&&t<LIFE-.5){D.look(Q.points(),e);next=t+.1}D.step(dt);
+        c.lerpVectors(from,e,k);c.y=from.y*(1-k)+(D.top+.1)*k+.5*4*k*(1-k)*.45;N.set();if(t>LIFE){N.g.dispose();return false}return true})},
     /* Glint */
     // the floor breaks from his hammer to everyone, and crystal pushes up out of it
     geode(){stomp(SOIL.l);for(const Q of FOES){const p=flat(Q),z=SC()*Q.h/1.4,up=(b,h,t0,life,a)=>{const m=piece('blue',h,1.05);m.rotation.y=rnd(6);spring(m,b,h,t0,life,.3,a)};
@@ -218,10 +238,13 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
     /* Lumen Spires */
     // Cantor Shrill: a bell of his gold drops on everyone, rings, and tips off
     bell(){for(const Q of FOES){const h=Q.h*.52*SC(),m=piece('bell',h,1),g=new T.Group(),q=Q.at(1.3),s=rnd(1)>0?1:-1;g.add(m);let hit=0;add(g,f=>{const t=f.t-.12,u=clamp(t/.24,0,1),z=Math.max(0,t-.24);g.visible=t>0;if(u<1)g.position.set(q.x,q.y+2.2*(1-u*u),q.z);else{const v=z;g.position.set(q.x-.5*v,Math.max(.02,q.y+1.5*v-4.2*v*v),q.z+s*1*Math.min(v,.75))}g.rotation.x=u<1?0:s*Math.min(1.35,z*2.6);g.rotation.z=.16*Math.sin(t*20)*Math.exp(-3*z);if(!hit&&g.position.y<=.02&&u>=1){hit=1;dust(g.position,5,SOIL.l,.36,.5)}m.scale.setScalar(h*clamp((1.5-f.t)*6,.001,1));return f.t<1.5})}},
-    // Seraph Vane: gold bands like those on his arms fly from him to everyone, drop over the head and clamp round the body
-    halo(){for(const Q of FOES){const m=thing('halo',1),a=I.at(1.15),r=.36+Q.w,F=.42,y1=Q.h*.4,s=rnd(1)>0?1:-1,z=SC();let hit=0;m.rotation.order='YXZ';add(m,f=>{const t=f.t,u=clamp(t/F,0,1),d=clamp((t-F)/.15,0,1),v=Math.max(0,t-F-.15),l=clamp((v-.75)/.16,0,1),o=clamp((v-1.05)/.28,0,1),q=flat(Q),k=EO(u),top=Q.h*1.3,w=r*(.5+.62*u-.12*d);
-      m.position.set(a.x+(q.x-a.x)*k,u<1?a.y+(top-a.y)*k+.35*4*u*(1-u):top+(y1-top)*d*d+(.05-y1)*l*l-.35*o*o,a.z+(q.z-a.z)*k);m.scale.set(w,w*z,w);m.rotation.y=t<F?t*7:F*7+v*.5;const wb=Math.exp(-6*v)*Math.sin(v*30);m.rotation.x=(1-u)*1.1+(d<1?0:.16*s*wb);m.rotation.z=d<1?0:.1*wb+.07*s*(1-l);
-      if(!hit&&d>=1){hit=1;bits(Q.at(.7),4,()=>{const g=thing('halo',.05);return g},1.3)}return o<1})}},
+    // Seraph Vane: gold bands like those on his arms fly from him to everyone, one after another drop over all of him and shut round the feet
+    halo(){FOES.forEach((Q,n)=>{const m=thing('halo',1),a=I.at(1.15),F=.4+n*.05,D=.2,s=rnd(1)>0?1:-1,z=SC()*.95,W=wide(),L=wide(),P=V();let hit=0,next=F-.2;m.rotation.order='YXZ';add(m,f=>{const t=f.t,u=clamp(t/F,0,1),d=clamp((t-F)/D,0,1),v=Math.max(0,t-F-D),g=EO(clamp((t-F-D*.8)/.14,0,1)),o=clamp((v-1.05)/.28,0,1),q=flat(Q),k=EO(u);
+      if(t>next&&o<=0){const B=Q.points();W.look(B,q);L.look(B.filter(p=>p.y<.24),q);next=t+.1}W.step(t);L.step(t);
+      // on its way small, over his head as wide as he is with all he carries, and shut round his feet
+      const top=Math.max(Q.h*1.3,W.top+.2),R=W.r+(L.r-W.r)*g,w=(R+.05)/.9*(1-.5*(1-sstep(d,0,.3))),y1=.19*w*z+.01;q.add(P.set(W.x+(L.x-W.x)*g,0,W.z+(L.z-W.z)*g));
+      m.position.set(a.x+(q.x-a.x)*k,u<1?a.y+(top-a.y)*k+.35*4*u*(1-u):top+(y1-top)*d*d+.1*Math.max(0,Math.sin(v*22))*Math.exp(-14*v)-.35*o*o,a.z+(q.z-a.z)*k);m.scale.set(w,w*z,w);m.rotation.y=t<F?t*7:F*7+v*.3*Math.exp(-3*v);const wb=Math.exp(-9*v)*Math.sin(v*30);m.rotation.x=(1-u)*1.1+(d<1?0:.06*s*wb);m.rotation.z=d<1?0:.05*wb;
+      if(!hit&&d>=1){hit=1;bits(Q.at(.2),4,()=>thing('halo',.05),1.3);dust(q,4,'#d9c79a',.3,.4)}return o<1})})},
     // Seraph Vane: the ivory point of his own body, thrown from above
     spike(){for(const Q of FOES){const h=Q.h*.7*SC();fall(thing('spike',h),flat(Q).add(V(-.24-Q.w,0,rnd(.2))),h,{t0:.12,drop:.24,tilt:.16,life:1.5,y:-.08})}},
     /* Hollowmere */

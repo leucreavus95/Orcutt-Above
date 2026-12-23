@@ -145,8 +145,8 @@ async function capCrescendo(u,e){const T=foeAims(e),a0=fxSpot(u.uid);if(!T.lengt
 async function capBlade(u,e){const R=await capRun(u,e,1.15,.8,.95);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.4);
   capHit(q,p,{crack:1.8,stones:8});nyxCutGold(p,m,d);fxSparks('gold',{x:q.x,y:q.y-.1*m},22,m,{speed:3.2,life:.7});foeShed({x:q.x,y:q.y-1.1*m},8,m,['#efe3c8','#fff6e0','#d9c79a']);R.home();await rlbDelay(110);return true}
 const nyxCutGold=(p,m)=>{fxGlow('gold',p,1.7*m,.25)};
-// Halo Fall: bands of his gold fly to each of them, drop over the head and clamp shut
-async function capHalo(u,e){const T=foeAims(e);if(!T.length)return false;const a=await capCast(u,1);if(!a)return false;foeShed({x:a.x,y:a.y-1.2*a.m},10,a.m,['#efe3c8','#fff6e0','#d9c79a']);cap3(u,T,'halo');await rlbDelay(560);
+// Halo Fall: bands of his gold fly to each of them, drop over them and shut round their feet
+async function capHalo(u,e){const T=foeAims(e);if(!T.length)return false;const a=await capCast(u,1);if(!a)return false;foeShed({x:a.x,y:a.y-1.2*a.m},10,a.m,['#efe3c8','#fff6e0','#d9c79a']);cap3(u,T,'halo');await rlbDelay(660);
   T.forEach(q=>{fxSparks('gold',fxBody(q,.5),9,q.m,{speed:2.4,life:.5,g:1});RlFig3d.knock(q.uid)});rlbShake(true);await rlbDelay(120);return true}
 
 /* ---------- Hollowmere ---------- */

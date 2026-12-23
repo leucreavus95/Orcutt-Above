@@ -296,7 +296,7 @@ export const fig={
   liveSkill(uid,k){const F=full&&byUid(uid),M=F&&!F.dead&&LFX.skill(F.ch,k);return M?{...M,beat:F.tripo[MOVE[k]].beat}:null},
   // given(uid, effect): does this skill give it to him. wait: he only sets out now, and strikes with strike() on what this gives
   // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
-  thing(uid,foes,what,...a){const F=full&&byUid(uid);return!!(F&&!F.dead&&LFX.cast(F,0,foes.map(byUid).filter(q=>q&&q.see),[],null,['captains',what,a]))},
+  thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
   live(uid,k,foes,team,given,wait){const F=byUid(uid),of=l=>l.map(byUid).filter(q=>q&&q.see),L=F&&!F.dead?LFX.cast(F,k,of(foes),of(team),given):null;if(L){L.strike=()=>strike(F,k,F.tripo[MOVE[k]].beat);if(!wait)L.strike()}return L},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
   // the blow begun with move(): waits until the figure itself is there. On a slow computer the picture runs behind the clock, and the hit would come before his teeth do
