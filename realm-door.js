@@ -57,7 +57,7 @@ function rlWantStep(p){const w=rlSt(p).want;if(!w||rlTut(p)||w.k!=='coins'&&!RL_
   if(!M)return{...N,d:`Fight monsters: Gold ${rlNum(h)}/${rlNum(w.n)}`,go:'fight:'+r};
   if(M.t==='core'){const b=RL_NODES.find(n=>n.reg===r&&n.t==='boss');return{...N,d:`Beat ${b.boss[2]}: ${M.n} ${h}/${w.n}`,at:b.id}}
   return{...N,...rlMatStep(p,w.k,w.n,r)}}
-const _rlNextW=rlNext;rlNext=function(p){return rlWantStep(p)||_rlNextW(p)};
+const _rlNextW=rlNext;rlNext=function(p){return rlCoStep(p)||rlWantStep(p)||_rlNextW(p)};   // first of all the way to a group that is meeting (realm-coop.js)
 const _rlFollowW=REALM_ACTIONS.rlFollow;
 Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_();if(!rlCanSeek(p,d.v))return;rlSt(p).want={k:d.v,n:+d.w};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
   rlFollow(d){delete rlSt(P_()).want;return _rlFollowW.call(this,d)}});

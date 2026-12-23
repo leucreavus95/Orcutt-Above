@@ -11,7 +11,7 @@
    Nice house stamps are stamps/{isle}_{sid}: {isle, classId, owner, sid, to, wk, t}: whose houses a student stamped this week.
    ================================================================ */
 const RLHM={open:false,list:[],on:'',st:'',un:null,busy:false,mod:null,load:null,wrap:null,f:null,news:'',told:'',st2:'',stamps:[],un2:null};
-const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612230021'),import('./realm-island.js?v=202612230021')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
+const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612230106'),import('./realm-island.js?v=202612230106')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
 // school breaks are kept as one flat list, from, to, from, to... The last "to" is 0 while the break is on
 const rlHmBreaks=()=>{const b=rlCfg().breaks||[],L=[];for(let i=0;i<b.length;i+=2)L.push([b[i],b[i+1]||null]);return L};
 const rlHmBreakOn=()=>{const b=rlHmBreaks();return!!b.length&&b.at(-1)[1]===null};
@@ -78,9 +78,9 @@ function rlHmTell(t){if(RLHM.open){RLHM.news=t;rlHmPush()}else toast(t)}
 
 /* ---------- the island's page ---------- */
 function rlHmData(){const s=S(ui.sId),p=P_(),news=RLHM.news;RLHM.news='';
-  const T=rlHmTally(s.id),res={};for(const F of Object.values(RLHM.mod.P.FURN))for(const[k]of F.need)res[k]??={n:RL_MAT[k].n,from:rlMatFrom(k),icon:rlMatIcon(k)};
+  const T=rlHmTally(s.id),res={};for(const F of Object.values(RLHM.mod.P.FURN))for(const[k]of F.need)res[k]??={n:(RL_ANY[k]||RL_MAT[k]).n,from:rlMatFrom(k),icon:rlMatIcon(k)};
   const boss={};for(const F of Object.values(RLHM.mod.P.FURN))if(F.boss)boss[F.boss]=RL_N[F.boss].boss[2];
-  return{name:s.name,mat:{...p.mat},store:{...p.store},clr:{...p.clr},boss,res,look:lookOf({...s.equip,pet:'pet-none'}),gold:p.gold,mount:p.mount||null,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,stamps:RLHM.st2==='on',news,
+  return{name:s.name,mat:{...p.mat},store:{...p.store},clr:{...p.clr},boss,res,look:lookOf(s.equip),gold:p.gold,mount:p.mount||null,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,stamps:RLHM.st2==='on',news,
     plots:RLHM.list.filter(d=>d.isle===rlHmIsle(s.classId)&&(d.sid===s.id||!rlHmLapsed(d))).map(d=>({id:d.plot,house:d.house,items:d.items,mine:d.sid===s.id,name:d.name||'A student',nice:T.n.get(d.sid)||0,given:T.mine.includes(d.sid),best:T.best.includes(d.sid)}))}}
 function rlHmPush(){try{const w=RLHM.f&&RLHM.f.contentWindow;if(w&&w.__islUpdate&&P_())w.__islUpdate(rlHmData())}catch(e){console.warn(e)}}
 async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
@@ -101,7 +101,7 @@ const _rl3dSyncH=rl3dSync;rl3dSync=function(){if(RLHM.open){if(ui.mode==='studen
   _rl3dSyncH()};
 /* the furniture whose materials a student is after, counted at the edge of the screen in the Realm world. It takes the place of a gear piece */
 const _rlTrackH=rlTrackHTML;rlTrackHTML=function(p){const k=p.home&&p.home.want;if(!k||p.pin||!rlHmMay())return _rlTrackH(p);if(!RLHM.mod){rlHmMods().then(()=>rlHudSync()).catch(()=>{});return''}const F=RLHM.mod.P.FURN[k];if(!F)return _rlTrackH(p);const ok=RLHM.mod.P.canBuild(p,p.home,k);
-  return`<div class="rlt${ok?' ready':''}" style="--sc:#b98a4e"><div class="rlt-h"><img src="models/realm/fur-${k}.webp" alt="" width="34" height="34"><b>${F.n}</b><button data-a="rlHmUnwant" title="Stop tracking" aria-label="Stop tracking">✕</button></div>${F.need.map(([m,n])=>rlTrackLine(p,{k:m,n})).join('')}${ok?'<p class="rlt-go">Ready! Build it in your house on the island</p>':`<div class="rlt-f"><span>Bag <b class="num">${rlBagUsed(p)}</b> of ${RL_BAG}</span></div>`}</div>`};
+  return`<div class="rlt${ok?' ready':''}" style="--sc:#b98a4e"><div class="rlt-h"><span class="rlt-fur">${RLHM.mod.P.picture(k)}</span><b>${F.n}</b><button data-a="rlHmUnwant" title="Stop tracking" aria-label="Stop tracking">✕</button></div>${F.need.map(([m,n])=>rlTrackLine(p,{k:m,n})).join('')}${ok?'<p class="rlt-go">Ready! Build it in your house on the island</p>':`<div class="rlt-f"><span>Bag <b class="num">${rlBagUsed(p)}</b> of ${RL_BAG}</span></div>`}</div>`};
 REALM_ACTIONS.rlHmUnwant=()=>{const p=P_();delete p.home.want;rlSave(ui.sId);render()};
 /* the way there: a ferry sign in Orcutt Village (realm-gather.js) */
 const _rlBridgeH=rl3dBridge;rl3dBridge=function(){_rlBridgeH();window.__rlWorld.island=()=>rlHmGo()};

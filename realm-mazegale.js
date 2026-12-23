@@ -30,7 +30,7 @@ const MAPS={
  warden:['########','#......#','#......#','#......#','#......#','#......#','#......#','###..###']};
 const STATUES=[[2,2],[5,2],[5,5],[2,5]],CHIMES={sun:[1,1],leaf:[6,1],moon:[6,6],star:[1,6]};   // tiles, counted from the top left
 
-export const GALE={X0:1000,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c',slab:'#8d8672',top:'models/realm/hedge.webp',under:'#2c3a33',sky:'#9cc4bd'},
+export const GALE={X0:1000,real:true,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c',slab:'#8d8672',top:'models/realm/hedge.webp',under:'#2c3a33',sky:'#9cc4bd'},
   secret:{wall:'hidden',wallFrom:'chest',roof:'loft',from:'bridge',reach:4.4},   // a room behind a false wall, and one behind a grown-over way
   size:{wind:[4,4],wind2:[4,4]},notIn:(k,x,z)=>k==='loft'&&z>3*T,
   shapes:{hall:(x,z)=>{const u=x-10*T+N/2*T,w=5.9+.55*Math.sin(x*.42)*(z>0?1:-1),q=[Math.abs(u)-10*T+1.6,Math.abs(z)-w+1.6];return Math.hypot(Math.max(q[0],0),Math.max(q[1],0))+Math.min(Math.max(q[0],q[1]),0)-1.6}},
@@ -56,20 +56,20 @@ export const GALE={X0:1000,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c'
     Z.stuck=0;place(b,x,y);if(Z.plates.every(q=>stoneAt(...q))){const m=act('free','white');if(m.msg)say(m.msg,3600)}}
 
   return{hole:(x,z)=>pitAt(x,z)==='o',plan(k,c,x,y){if(c==='B')Z.home.push([x,y]);if(c==='P')Z.plates.push([x,y])},open:s=>({mill:s.mill}),
-   build(M,g,{put,stand,bright,P,stone}){
+   build(M,g,{put,stand,bright,real,plume,flame,P,stone}){
     // the drop: rounded, and drawn just over the floor
     const airy=[];{const r=M.rooms.bridge,[cx,cz]=mid(r),B=[];for(let y=0;y<7;y++)for(let x=-1;x<=N;x++){const[a,b]=tile(r,x,y),c=pitAt(a,b);if(c)B.push([a,b]);if(MAPS.bridge[y][x]==='f')airy.push([a,b])}
       const hole=(x,z)=>{let d=9;for(const[a,b]of B)if(Math.abs(x-a)<4&&Math.abs(z-b)<4)d=smin(d,Math.hypot(Math.max(Math.abs(x-a)-.6,0),Math.max(Math.abs(z-b)-.6,0))-.42,.5);return Math.max(d,floorAt(x,z)-.3)},L=list();
       grid(hole,cx-11,cz-11,cx+11,cz+11,.4).fill(L,.02,-1e3,0,0,1);const q=new THREE.Mesh(geo(L),new THREE.MeshBasicMaterial({color:'#070a0e'}));g.add(q)}
     // feathers that rest on nothing: the drop holds there
-    Z.feathers=airy.map(([x,z],n)=>{const f=G(new THREE.ConeGeometry(.13,.62,5),new THREE.MeshLambertMaterial({color:'#dfeef0',emissive:'#31474c'}),x+(n%2?.3:-.25),.08,z+(n%3-1)*.25);f.rotation.set(1.5,0,n*1.7);f.scale.z=.3;g.add(f);return f});
-    {const[bx,bz]=tile(M.rooms.bridge,3.5,6);for(const s of[-1,1])for(const y of[.6,1])g.add(G(new THREE.BoxGeometry(.06,.06,2.2),mat('#a8895a'),bx+s*1.9,y,bz))}
+    Z.feathers=airy.map(([x,z],n)=>{const f=plume(.7,[1.3,1.36,1.38],'#31474c');f.position.set(x+(n%2?.3:-.25),.08,z+(n%3-1)*.25);f.rotation.set(-Math.PI/2,0,n*1.7);g.add(f);return f});
+    {const[bx,bz]=tile(M.rooms.bridge,3.5,6);for(const s of[-1,1]){const q=real('pc-fence',{shape:b=>b.rotateY(Math.PI/2).scale(.8,.8,1)});q.position.set(bx+s*1.9,0,bz);g.add(q)}}
     stand('white','blocks',3,2,'#fff2c0');stand('black','statues',3.5,3.5,'#5a4fa8');
     // stones to push and the plates they belong on
-    const B0=M.rooms.blocks,plateM=()=>new THREE.MeshLambertMaterial({color:'#c9a24a',emissive:'#000000'});
-    Z.plateG=Z.plates.map(([x,y])=>{const[a,b]=tile(B0,x,y),q=G(new THREE.BoxGeometry(1.5,.12,1.5),plateM(),a,.06,b);g.add(q);return q});
-    Z.stones=Z.home.map(([x,y])=>{const[a,b]=tile(B0,x,y),q=new THREE.Group();q.add(G(new THREE.BoxGeometry(1.8,1.5,1.8),mat('#a99f86',{flatShading:true}),0,.75,0),G(new THREE.TorusGeometry(.45,.07,6,18),mat('#6f654e'),0,.8,.91));q.position.set(a,0,b);g.add(q);return{x,y,g:q,solid:null}});
-    {const[a,b]=tile(B0,6,3.5),q=G(new THREE.CylinderGeometry(.55,.55,.08,20),new THREE.MeshLambertMaterial({color:'#5a86b8'}),a,.04,b);g.add(q);P.reset=q}
+    const B0=M.rooms.blocks,lid=(k,col,then,glow)=>real('maze-disc',{col,then,glow,shape:b=>b.translate(0,-.745,0).rotateX(-Math.PI/2).scale(k,.4,k)});   // a round plate in the floor
+    Z.plateG=Z.plates.map(([x,y])=>{const[a,b]=tile(B0,x,y),q=lid(1.05,[1.7,1.35,.8],o=>{q.userData.m=o.material});q.position.set(a,.05,b);g.add(q);return q});
+    Z.stones=Z.home.map(([x,y])=>{const[a,b]=tile(B0,x,y),q=new THREE.Group();q.add(real('maze-pushstone',{see:1,col:[1.3,1.28,1.5],shape:b=>b.scale(1.07,1,1.07)},()=>G(new THREE.BoxGeometry(1.8,1.5,1.8),mat('#a99f86',{flatShading:true}),0,.75,0)));q.position.set(a,0,b);g.add(q);return{x,y,g:q,solid:null}});
+    {const[a,b]=tile(B0,6,3.5),q=lid(.75,[.35,1.1,3],0,'#17395c');q.position.set(a,.04,b);g.add(q);P.reset=q}
     let owlGeo;const statue=m=>owlGeo||(owlGeo=A.partOf(m).clone().rotateY(-Math.PI/2).scale(2.6,2.6,2.6)); // beak to +z
     // four stone owls, joined by a line cut in the floor: turning one also turns the next along the line
     const SR=M.rooms.statues;Z.birds=STATUES.map(([x,y],i)=>{const[a,b]=tile(SR,x,y),q=new THREE.Group(),h=new THREE.Group();
@@ -83,9 +83,9 @@ export const GALE={X0:1000,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c'
       else if(k==='star'){for(let i=0;i<10;i++){const a=i*.628-1.57,q=i%2?12:30;x.lineTo(48+Math.cos(a)*q,48+Math.sin(a)*q)}x.fill()}
       else{x.moveTo(26,70);x.quadraticCurveTo(24,26,72,24);x.quadraticCurveTo(72,70,26,70);x.fill();x.strokeStyle='#2c5a24';x.lineWidth=4;x.beginPath();x.moveTo(24,74);x.lineTo(60,38);x.stroke()}
       const q=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));q.scale.set(1.3,1.3,1);q.position.y=3.3;return q};
-    for(const k in CHIMES){const[a,b]=tile(M.rooms.mill,...CHIMES[k]),q=new THREE.Group(),w=mat('#6a4a2c');q.add(G(new THREE.CylinderGeometry(.09,.12,2.6,6),w,0,1.3,0),G(new THREE.BoxGeometry(1.3,.1,.1),w,0,2.5,0));const h=new THREE.Group();h.position.y=2.45;for(let i=0;i<4;i++)h.add(G(new THREE.CylinderGeometry(.06,.06,.7+i*.16,6),new THREE.MeshLambertMaterial({color:'#d8c89a',emissive:'#000000'}),-.48+i*.32,-.45-i*.08,.12));q.add(h,sign(k));put('chime_'+k,q,a,b,.4);Z.chimes[k]=h}
+    for(const k in CHIMES){const[a,b]=tile(M.rooms.mill,...CHIMES[k]),q=new THREE.Group(),wide=b=>b.scale(1.25,1,1.1);q.add(real('maze-chime',{part:'post',shape:wide}));const h=real('maze-chime',{part:'tubes',col:[1.6,1.52,1.6],shape:b=>wide(b).translate(0,-2.45,0),then:o=>{h.userData.m=o.material}});h.position.y=2.45;q.add(h,sign(k));put('chime_'+k,q,a,b,.4);Z.chimes[k]=h}
     // a torch in the treasure room: its smoke leans toward the draft
-    {const[a,b]=tile(M.rooms.chest,2,2),q=new THREE.Group();q.add(G(new THREE.CylinderGeometry(.08,.1,1.6,6),mat('#5a3a22'),0,.8,0));const f=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,6),new THREE.MeshBasicMaterial({color:'#ffb04a'}));f.position.y=1.85;q.add(f);Z.smoke=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.16,7,5),new THREE.MeshBasicMaterial({color:'#e8efee',transparent:true,opacity:.4,depthWrite:false}));m.userData.o=i/9;q.add(m);Z.smoke.push(m)}put('torch',q,a,b,.3)}
+    {const[a,b]=tile(M.rooms.chest,2,2),q=new THREE.Group();q.add(real('camp-firestand',{shape:b=>b.scale(.9,1.3,.9)}));const f=Z.torch=flame(.3,.7);f.position.y=1.15;q.add(f);Z.smoke=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.16,7,5),new THREE.MeshBasicMaterial({color:'#e8efee',transparent:true,opacity:.4,depthWrite:false}));m.userData.o=i/9;q.add(m);Z.smoke.push(m)}put('torch',q,a,b,.3)}
     // the windmill: the sails turn on an axle .634 of the way up
     {const[x,z]=tile(M.rooms.mill,2,3.5),f=new THREE.Group(),s=new THREE.Group(),H=5;s.position.y=H*.634;f.rotation.y=-.9;f.add(s);f.userData.s=s;
       A.prop('maze-windmill',m=>{if(!m){f.add(G(new THREE.CylinderGeometry(.9,1.4,H,8),stone,0,H/2,0));return}
@@ -110,9 +110,9 @@ export const GALE={X0:1000,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c'
     if(k&&k!=='blocks'&&Z.inBlocks&&!s.free_white)resetStones();if(k)Z.inBlocks=k==='blocks';
     for(const n of['white','black']){const q=P[n].userData.k;q.rotation.y=now*.002;q.position.y=1.3+Math.sin(now*.003)*.12}
     Z.birds.forEach((b,i)=>{const w=b.a0+s.owl[i]*Math.PI/2,d=w-b.h.rotation.y;b.h.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*7)});
-    Z.ringT=Math.max(0,(Z.ringT||0)-dt*.7);for(const n in Z.chimes){const h=Z.chimes[n],lit=s.mill||s.seq.includes(n);h.rotation.z=(Z.ring===n?Math.sin(now*.02)*.35*Z.ringT:0)+Math.sin(now*.0016+h.parent.position.x)*.03;h.children.forEach(q=>q.material.emissive.set(lit?'#a8780a':'#000000'))}
-    Z.plateG.forEach((q,i)=>q.material.emissive.set(stoneAt(...Z.plates[i])?'#6a4a00':'#000000'));
-    for(const q of Z.smoke){const u=q.userData;u.o=(u.o+dt*.22)%1;q.position.set(1.1*u.o*u.o+Math.sin(u.o*9)*.08,2.1+Math.min(.9,u.o*1.6),-2.6*u.o*u.o);q.scale.setScalar(.5+u.o*1.3);q.material.opacity=.42*(1-u.o)}
+    Z.ringT=Math.max(0,(Z.ringT||0)-dt*.7);for(const n in Z.chimes){const h=Z.chimes[n],lit=s.mill||s.seq.includes(n);h.rotation.z=(Z.ring===n?Math.sin(now*.02)*.35*Z.ringT:0)+Math.sin(now*.0016+h.parent.position.x)*.03;if(h.userData.m)h.userData.m.emissive.set(lit?'#a8780a':'#000000')}
+    Z.plateG.forEach((q,i)=>{if(q.userData.m)q.userData.m.emissive.set(stoneAt(...Z.plates[i])?'#6a4a00':'#000000')});Z.torch.userData.go(now);
+    for(const q of Z.smoke){const u=q.userData;u.o=(u.o+dt*.22)%1;q.position.set(1.1*u.o*u.o+Math.sin(u.o*9)*.08,1.75+Math.min(.9,u.o*1.6),-2.6*u.o*u.o);q.scale.setScalar(.5+u.o*1.3);q.material.opacity=.42*(1-u.o)}
     if(s.mill)P.mill.userData.s.rotation.x+=dt*1.6;
     // a long hall: every 6.2 s it blows for 2.8 s, harder than anyone can sprint, back toward the entrance.
     // A pillar within two tiles upwind gives shelter. It stops for good when the windmill turns.

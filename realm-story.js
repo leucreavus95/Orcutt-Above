@@ -153,9 +153,8 @@ rlEncounter=function(id,o){const enc=_rlEncounter(id,o);if(id!=='g8')return enc;
   const root=()=>{const u=rlMonUnit('root','wind',enc.lv);u.inert=1;if(!axe)u.stats.hp*=3;return u};
   enc.waves[1]=[boss,root(),root()];return rlHardBoss(id,enc)};
 RL_MON.root={n:'Thornback’s root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
-const _crMonGet=crMonGet;
-crMonGet=function(type,el,s){if(type!=='root')return _crMonGet(type,el,s);
-  return CR_CACHE.root||(CR_CACHE.root={box:[52,70,188,228],top:[120,72],art:`<g stroke="#2c1a0c" stroke-width="4" stroke-linejoin="round"><path d="M66 228 C60 190 88 176 84 140 C80 110 100 84 122 72 C116 100 132 116 130 142 C128 178 158 186 172 228Z" fill="#6b4a2e"/><path d="M52 228 C58 206 76 206 88 214 L96 228Z M146 228 C150 204 176 202 188 228Z" fill="#5a3a22"/><path d="M122 72 C136 76 146 90 144 106 C132 104 122 92 122 72Z" fill="#7fae3f"/><path d="M84 140 C66 136 58 122 60 108 C74 110 86 122 84 140Z" fill="#7fae3f"/></g><path d="M98 216 C94 186 108 172 106 146 M124 218 C122 192 114 172 118 130" stroke="#3f2814" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#d8ff5a"><circle cx="110" cy="160" r="4"/><circle cx="102" cy="190" r="3"/><circle cx="122" cy="186" r="3"/></g>`})};
+// pictures of the root's 3D model, whole and broken
+CR_CACHE.root={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/root-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/root-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 
 /* ---------- after a fight ---------- */
 const RL_ENDS={},RL_TOUCH={},RL_SPOTS=[],RL_HINTS={};   // later regions add their own endings, meetings, places and boss hints here
@@ -212,7 +211,7 @@ function rlNext(p){const st=rlSt(p),t=rlTut(p);
 /* ---------- things the student walks into ---------- */
 const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
 function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.push(Object.assign({id,x:xy[0],y:xy[1],kind},o));
-  const mon=(id,el)=>({svg:rl3dSvg('m'+id+el,()=>rlMonSVG(id,el,false,{stage:true})),mon:{id,el}});
+  const mon=(id,el)=>({mon:{id,el}});
   add('odette',RL_TUTP.odette,'npc',{who:rlFolk('odette'),label:'Odette',hot:t===1});
   if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
   if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
@@ -363,7 +362,7 @@ rlQuestView=function(s,p){const st=rlSt(p),N=rlNext(p),side=Object.keys(RL_SIDE)
 /* ---------- the bridge to the 3D world ---------- */
 const _rl3dData=rl3dData;
 rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
-  const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=(m,o)=>({id:m[0],el:m[1],svg:rl3dSvg('m'+m[0]+m[1]+(o||''),()=>rlMonSVG(m[0],m[1],o==='b',{stage:true,elite:o==='e'}))});
+  const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=m=>({id:m[0],el:m[1]});
   rlCampRefill(p);const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
     camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,wild:!!c.wild,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,at:q.at,face:q.face,cap:!!q.cap,nap:q.nap,gone:!open||!!c.k[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
   const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].lv),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}

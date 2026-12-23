@@ -19,7 +19,7 @@ function rlFolkEq(who){
   if(r()<.4)eq.hat=wear('hat');if(r()<.25)eq.eyewear=wear('eyewear');if(r()<.4)eq.extra=wear('extra');
   return RL_FOLK[who]=eq}
 // what the 3D world needs to put someone there: their look, or for Dot the inkling that Dot is
-function rlFolk(who){return who==='dot'?{svg:rlMonSVG('inkling',rlDotEl(),false,{stage:true}),mon:{id:'inkling',el:rlDotEl()}}:{look:lookOf(rlFolkEq(who))}}
+function rlFolk(who){return who==='dot'?{mon:{id:'inkling',el:rlDotEl()}}:{look:lookOf(rlFolkEq(who))}}
 // Dot takes the colour of the ending the student picked
 function rlDotEl(){const p=typeof P_==='function'&&P_(),E=p&&typeof RL_ENDINGS!=='undefined'&&RL_ENDINGS[((p.st||{}).flags||{}).end];return E?E.el:'dark'}
 const rlCastSVG=who=>who==='dot'?rlMonSVG('inkling',rlDotEl(),false,{reg:'a'}):avatarSVG(rlFolkEq(who),true);

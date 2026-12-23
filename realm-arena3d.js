@@ -123,10 +123,11 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   const cs=getComputedStyle(spr),m=cs.transform==='none'?null:cs.transform.match(/-?[\d.e-]+/g).map(Number),tr=cs.translate==='none'||!cs.translate?null:cs.translate.split(' ').map(parseFloat),h=bhSee(A.x,A.z);
   F.boxH=parseFloat(el.style.getPropertyValue('--s'))/h.k||BH.man;F.unitH=F.tallH*F.boxH;   // bosses and elites are larger
   let dx=m?m[4]:0,dy=m?m[5]:0,s=m?Math.hypot(m[0],m[1]):1;if(tr){dx+=tr[0]||0;dy+=tr[1]||0}const roll=m?Math.atan2(m[1],m[0]):0,[hx,hz]=bhVec(A.turn),p=V(A.x,BH.floor,A.z);
-  if(el.classList.contains('enter')){dx=dy=0;s=1}
+  // his slide onto the field is not a move in the place. The class stays on him for the whole battle, so ask for the slide itself
+  if(el.classList.contains('enter')&&spr.getAnimations().some(a=>/^rlEnter/.test(a.animationName)&&a.playState==='running')){dx=dy=0;s=1}
   if(A.way){const[x,z]=bhWay(A.way,now),o=bhSee(x,z);p.set(x,BH.floor,z);
-    // off his way: in the air, or not where the clock says yet
-    const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if(Math.abs(oy)>4||Math.abs(ox)>4)p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
+    // off his way: in the air, or not where the clock says yet. A box that is not moved at all was drawn again on his way: then the clock is right
+    const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if((m||tr)&&(Math.abs(oy)>4||Math.abs(ox)>4))p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
   else if(el.classList.contains('hit')&&!tr){p.x-=hx*Math.abs(dx)/h.k*.8;p.z-=hz*Math.abs(dx)/h.k*.8}
   else if(Math.abs(dx)+Math.abs(dy)>.3||Math.abs(s-1)>.004)p.copy(spotOf(h.x+dx,h.y+dy,h.k*s));
   const air=Math.max(0,1-Math.max(0,p.y-BH.floor)/.5);p.y=Math.max(BH.floor-.05,p.y)+arena.place.rise(p.x,p.z)*air;
