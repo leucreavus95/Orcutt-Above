@@ -23,7 +23,7 @@
   .msg.on,.hood.on{opacity:1}
   .hood{position:fixed;top:21%;left:50%;transform:translateX(-50%);font:800 clamp(26px,4vw,42px) Georgia,serif;white-space:nowrap;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transition:opacity .6s;pointer-events:none}
   #use{display:none;position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}
-  #use.on{display:block}body.touch #use{bottom:28%}
+  #use.on{display:block}@media(max-width:1100px){#use{bottom:110px}.msg{bottom:168px}}body.touch #use{bottom:28%}
   .foot{position:fixed;left:12px;bottom:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}.foot>*{pointer-events:auto}
   .keys{font-weight:600;font-size:13px;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none}
   .touch .keys{display:none}
