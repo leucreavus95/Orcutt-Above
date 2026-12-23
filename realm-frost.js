@@ -179,6 +179,7 @@ rlAI=function(B,u){const J=u.frost;if(!J)return _rlAIS(B,u);const foes=B.side[1-
   if(J.k<2){J.k++;return{i:1}}u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,warn:'Avalanche'}};
 const _rlActS=rlAct;
 rlAct=function(B,u,i,tid,power){const J=u.frost,hot=J&&rlHas(u,'burn'),ev=_rlActS(B,u,i,tid,J&&i===2?1+RL_FF.each*rlIcy(B).length:J&&i===1&&hot?.6:power);
+  if(J&&i===1&&hot)ev.filter(e=>e.k==='act'&&e.u===u.uid).forEach(e=>e.cough=1);
   if(J&&i===1&&u.alive&&!hot)for(const x of B.side[1-u.side])if(x.alive)rlIceOn(B,x,ev);return ev};
 const _rlAnswerFxS=rlAnswerFx;
 rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxS(B,u,ok);if(ok!==true||!u||u.side!==0||B.status!=='go')return ev;const w=B.side[1].find(x=>x.frost&&x.alive);if(!w)return ev;

@@ -127,26 +127,29 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   // his slide onto the field is not a move in the place. The class stays on him for the whole battle, so ask for the slide itself
   if(el.classList.contains('enter')&&spr.getAnimations().some(a=>/^rlEnter/.test(a.animationName)&&a.playState==='running')){dx=dy=0;s=1}
   if(A.way){const[x,z]=bhWay(A.way,now),o=bhSee(x,z);p.set(x,BH.floor,z);
-    // off his way: in the air, or not where the clock says yet. A box that is not moved at all was drawn again on his way: then the clock is right
-    const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if((m||tr)&&(Math.abs(oy)>4||Math.abs(ox)>4))p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
+    // off his way: in the air, or not where the clock says yet. A box that is not moved at all was drawn again on his way: then the clock is right. put: a skill has set him down there, his box stays home (live-fx.js)
+    const ox=dx-(o.x-h.x),oy=dy-(o.y-h.y);if((m||tr)&&!A.way.put&&(Math.abs(oy)>4||Math.abs(ox)>4))p.copy(spotOf(h.x+dx,h.y+dy,h.k*s))}
   else if(el.classList.contains('hit')&&!tr){p.x-=hx*Math.abs(dx)/h.k*.8;p.z-=hz*Math.abs(dx)/h.k*.8}
   else if(Math.abs(dx)+Math.abs(dy)>.3||Math.abs(s-1)>.004)p.copy(spotOf(h.x+dx,h.y+dy,h.k*s));
+  // gone: a skill hides him for a moment (live-fx.js)
+  const o=F.gone?0:1,v=F.shown==null?1:F.shown,e=Math.min(.1,(now-(F.shownAt||now))/1000)*vSp()/.09;F.shownAt=now;F.shown=v<o?Math.min(o,v+e):Math.max(o,v-e);
   const air=Math.max(0,1-Math.max(0,p.y-BH.floor)/.5);p.y=Math.max(BH.floor-.05,p.y)+arena.place.rise(p.x,p.z)*air;
-  F.see={p,turn:Math.atan2(-hz,hx),roll,alpha:+cs.opacity*(el.classList.contains('veiled')?.6:1)*(el.classList.contains('wait')?0:1),filter:cs.filter,ring:el.classList.contains('targetable')?'target':el.classList.contains('turn')&&!el.classList.contains('casting')?el.dataset.fx||'gold':''};return F.see}
+  F.see={p,turn:Math.atan2(-hz,hx),roll,alpha:F.shown*+cs.opacity*(el.classList.contains('veiled')?.6:1)*(el.classList.contains('wait')?0:1),filter:cs.filter,ring:el.classList.contains('targetable')?'target':el.classList.contains('turn')&&!el.classList.contains('casting')?el.dataset.fx||'gold':''};return F.see}
 const _s=V(),_r=new THREE.Matrix4(),_t=new THREE.Matrix4();
 // put the model there: figures are posed at the origin facing +x, so only the group around them moves
 function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x,s.p.y,s.p.z);if(s.roll)F.hold.matrix.multiply(_r.makeRotationZ(-s.roll));F.hold.matrix.multiply(_r.makeRotationY(s.turn)).multiply(_t.makeScale(k,k,k)).multiply(_t.makeTranslation(-F.mid.x,0,-F.mid.z));F.hold.updateMatrixWorld(true);
   const f=s.filter==='none'?null:filterOf(s.filter),G=F.fx.gain.value,W=F.fx.glow.value,a=s.alpha<.99;G.set(f?f.gain:1,f?f.grey:0,f?f.add:0,s.alpha);if(f&&f.glow)W.set(f.glow[0],f.glow[1],f.glow[2],.85);else W.w=0;
   if(F.clear!==a){F.clear=a;for(const m of F.mats){m.transparent=a||!!m.userData.clear;m.needsUpdate=true}}F.hold.visible=s.alpha>.02}
 export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F.hold.updateMatrixWorld(true)};
-/* one picture of the battle. figs: every figure that is ready, already posed */
-export function draw({R,scene,sun,rim,hemi,figs,box,now}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
+/* one picture of the battle. figs: every figure that is ready, already posed. fx: moves the skills' own 3D things on, once everybody is in place */
+export function draw({R,scene,sun,rim,hemi,figs,box,now,fx}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
   // too slow here: fewer pixels first, then a small shadow that is made anew only for every third picture
   const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>42&&arena.level<3){arena.level++;slow=16}}then=now;
   const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
   if(el.width!==w||el.height!==h)R.setSize(w,h,false);if(el.parentNode!==box){el.className='rl-a3';box.appendChild(el)}
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
   for(const F of figs){if(stand(F,now))seat(F);else F.hold.visible=false}
+  if(fx)fx();
   // rings
   for(const[F,r]of rings)if(!figs.includes(F)){scene.remove(r);rings.delete(F)}
   for(const F of figs){if(!F.see)continue;let r=rings.get(F);const n=F.see.ring;if(!r){if(!n)continue;rings.set(F,r=ring());scene.add(r)}const u=r.material.uniforms;if(n)u.t.value=aura(n);u.a.value+=((n?1:0)-u.a.value)*.2;r.visible=u.a.value>.02&&!!u.t.value.image;u.f.value=Math.floor(now/1000*16)%16;u.w.value=1.38*F.boxH;r.position.copy(F.see.p).setY(BH.floor);r.updateMatrixWorld()}

@@ -45,6 +45,7 @@ import {GLTFLoader} from './three-gltf.js';
 import * as I from './realm-island.js?v=202612230236';
 import * as P from './realm-plots.js?v=202612230236';
 import {makeRide} from './realm-ride.js?v=202612230236';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230236';
 import {makeStudent} from './student3d.js?v=202612230236';
 import {campMats} from './realm-campart.js?v=202612230236';
 import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230236';
@@ -356,8 +357,8 @@ function step(dt,now){
   const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes();const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
   if(Math.hypot(me.vx,me.vz)>.4){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
   me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
-  emo.before();ride.before();const g=spd<.45||ride.up>.3?'idle':spd<5.6?'walk':'run';if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;const a=mine.clips[g];a.reset().play();cur.crossFadeTo(a,.22,false);cur=a}
-  cur.timeScale=me.gait==='run'?clamp(spd/4.2,.8,1.9):me.gait==='walk'?clamp(spd/.96,.8,2.6):1;furnish.body(dt,()=>mine.mixer.update(dt));
+  emo.before();ride.before();const g=ride.up>.3?'idle':gaitOf(me.gait,spd,mine.clips);if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;cur=gaitTo(cur,mine.clips[g],.22)}
+  cur.timeScale=gaitRate(me.gait,spd);furnish.body(dt,()=>mine.mixer.update(dt));
   ride.step(dt);if(furnish.on)emo.stop();if(emo.on&&emo.t<.7&&!moves()){const w=camYaw-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moves());me.tag.position.y=1.98+ride.up*.77;
   const tall=camera.aspect<1,cd=indoors?(tall?9.5:7):11,cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
   if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;

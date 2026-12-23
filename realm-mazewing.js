@@ -6,7 +6,6 @@
    realm-maze.js builds everything a labyrinth shares and calls in here;
    the rules, the puzzles and the saves are in realm-archive.js.
    ================================================================ */
-import {shelfModel} from './realm-shelves.js?v=202612230236';
 const LAY={in:[21,0,'soft',4.4,3.6,5],hush:[21,19,'hall'],guard:[21,39,'six',4.4],ink:[0,39,'square'],chest:[0,19,'round',3.7,3.5],red:[42,0,'soft',4.5,3.8,4],fire:[63,-1,'round',4.6,4.2],
   blue:[63,19,'clover'],green:[42,19,'store'],cut:[42,39,'cloud'],store:[84,20,'soft',4.5,4,3.6],gate:[63,39,'six',4.4],warden:[63,59,'flower'],nook:[42,50,'round',3.1,2.5],under:[84,33,'round',3,2.7]};
 const NICHES=[['guard',-Math.PI/2-.3,3.6],['red',-Math.PI/2+.4,3.4],['store',.3,4.1],['in',Math.PI-.4,3.8],['fire',.3,4],['gate',0,3.9],['blue',.7,4.2]];
@@ -23,12 +22,13 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
   secret:{wall:'nook',wallFrom:'cut',roof:'under',from:'store',reach:4.6},
   size:{hush:[4.6,5.2],ink:[4.4,4.6],green:[4.4,4.8],warden:[5,5],fire:[5,5]},
   shapes:Object.fromEntries([['hall',7,9.2],['square',7.4,7.4],['store',7,8.6]].map(([k,w,h])=>[k,(x,z)=>{const a=Math.abs(x)-w+1.2,b=Math.abs(z)-h+1.2;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-1.2}])),
+  real:{door:'maze-a-askdoor',wide:1.12,tablet:'maze-a-tablet'},
   bare:['fire','under','nook','hush','ink','green'],even:[],bars:'page',above:['hush','ink','green'],box:{hush:[3.5,3.5,4.6],ink:[3.7,3.7,3.7],green:[3.5,3.5,4.3]},crackSay:'Pull the odd book',crackAt:3.9,
   map:[42,0],tall:92,tablets:[['in',1.6,1.9],['red',5.8,1.8],['cut',6.2,1.9]],noteName:'Notes',
   gold:[['gold1','store',1.6,2.2],['gold2','red',1.4,5.6],['gold3','gate',6,1.4]],
   pack(k,o){if(k==='guard')o.yaw=0;if(k==='store')o.z+=1;if(k==='blue')o.yaw=Math.PI/2;if(k==='cut')o.yaw=.4},
   setup(K){const{A,Z,THREE,G,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),flat=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false}:{color:c});
-    const wood=mat('#6f4c30',{flatShading:true}),dark=mat('#4a3324',{flatShading:true}),brass=mat('#c9973a',{flatShading:true}),leafs=mat('#efe4c4'),ink=mat('#2c2838'),white=flat('#fffdf6');
+    const dark=mat('#4a3324',{flatShading:true}),brass=mat('#c9973a',{flatShading:true}),CASE=[[1.7,1.6,1.55],[1.45,1.5,1.75]],white=flat('#fffdf6');
     const st=()=>Z.M.st,here=k=>{const[a,b]=mid(Z.M.rooms[k]);return[me.x-a,me.z-b]},put0=(k,x,z,yaw)=>{const[a,b]=mid(Z.M.rooms[k]);A.moveTo(a+x,b+z,yaw)},told=r=>{if(r&&r.msg)say(r.msg,4200)};
     // words written on the floor
     const word=(t,w,h,px)=>{const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const x=c.getContext('2d');x.fillStyle='#2c2838';x.textAlign='center';x.textBaseline='middle';const L=[];for(const q of t.split(' ')){const l=L[L.length-1];x.font='italic 700 '+px+'px Georgia,serif';if(l&&x.measureText(l+' '+q).width<236)L[L.length-1]=l+' '+q;else L.push(q)}
@@ -54,44 +54,45 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
     const move=(q,pull)=>{S.mv={i:q.i,o:S.o[q.i],d:pull?-q.d:q.d,t:0,pull,x:me.x,z:me.z,dir:q.dir};S.lean=0;return null};
     return{open:s=>({page:!!s.page}),
       far:()=>P.far,   // from the lectern the whole sentence can be seen
-      lock(p){for(const q of[-1,1]){const b=G(new THREE.BoxGeometry(1.05,1.3,.12),leafs,q*.69,1.65,0);p.add(b);for(const f of[-1,1])for(let i=0;i<4;i++)p.add(G(new THREE.BoxGeometry(i===2?.3:.75,.07,.03),ink,q*.69+(i===2?-.22:0),2.05-i*.26,f*.08))}},
-      build(M,g,{put}){const R=A.seed('wing');
+      lock(p,{real,d}){for(const q of[-1,1]){const b=real('maze-a-askdoor',{col:CASE[0],shape:b=>b.scale(.49,.45,.4)});b.position.set(q*.69,.95,0);(d.tags=d.tags||[]).push(b);p.add(b)}},
+      build(M,g,{put,real,many}){const R=A.seed('wing');
         // bookcases along the walls, white patches where the floor was never written, and pages lying about
         {const T=[],busy=(x,z,m)=>Object.values(Z.paths).some(L=>L.some((q,n)=>n&&seg(x,z,L[n-1],q)<m))||Object.values(Z.props).some(p=>Math.hypot(p.position.x-x,p.position.z-z)<2.4)||T.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.1),
           spots=[];for(const k in M.rooms){if(['hush','ink','green','nook','under'].includes(k))continue;const[cx,cz]=mid(M.rooms[k]);for(let i=0;i<64;i++){const a=i/64*6.283;let r=0;for(let d=3;d<11;d+=.12)if(floorAt(cx+Math.sin(a)*d,cz+Math.cos(a)*d)>-.62){r=d;break}if(!r)continue;const x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(busy(x,z,3.6)||Z.pillars.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.2)||k==='cut'&&Math.abs(x-cx)<2.6&&z<cz)continue;const e=.4,yaw=Math.atan2(floorAt(x-e,z)-floorAt(x+e,z),floorAt(x,z-e)-floorAt(x,z+e));
               if(floorAt(x+Math.cos(yaw)*1.1,z-Math.sin(yaw)*1.1)>-.2||floorAt(x-Math.cos(yaw)*1.1,z+Math.sin(yaw)*1.1)>-.2)continue;T.push([x,z,yaw])}}
-          const kind=[0,1,2].map(i=>shelfModel(A,2.3,i*17+3,['#7b5436','#6a4a52','#5f5a44'][i])),n=kind.map((m,i)=>T.filter((_,k)=>k%3===i).length),I=kind.map((m,i)=>new THREE.InstancedMesh(m.geometry,m.material,Math.max(1,n[i]))),c=[0,0,0];
-          T.forEach(([x,z,y],i)=>{O.position.set(x,0,z);O.rotation.set(0,y,0);O.scale.set(1,.96,.8);O.updateMatrix();I[i%3].setMatrixAt(c[i%3]++,O.matrix);A.solidB(x,z,2.3,.7,y)});I.forEach((q,i)=>{q.count=n[i];q.frustumCulled=false;q.castShadow=q.receiveShadow=true;g.add(q)});
+          T.forEach(([x,z,y])=>A.solidB(x,z,2.3,.7,y));CASE.forEach((col,n)=>g.add(many('camp-bookcase',T.filter((_,i)=>(i*2+(i>>2))%3?!n:n).map(([x,z,a])=>[x,0,z,a]),{col,shape:b=>b.scale(.98,.95,.84)})));
           O.scale.setScalar(1);const blot=new THREE.InstancedMesh(new THREE.CircleGeometry(1,11).rotateX(-Math.PI/2),white,150),page=new THREE.InstancedMesh(new THREE.PlaneGeometry(.34,.46).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#fff8e6',side:THREE.DoubleSide}),150);let b=0,p=0;
           for(const k in M.rooms){const[cx,cz]=mid(M.rooms[k]);for(let i=0;i<30;i++){const a=R()*6.283,r=3+R()*6,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,f=floorAt(x,z);if(f>-.1)continue;if(f>-1&&b<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.02+b*.0001,z);O.rotation.set(0,a*3,0);O.scale.set(.3+R()*.75,1,.25+R()*.6);O.updateMatrix();blot.setMatrixAt(b++,O.matrix)}else if(p<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.03,z);O.rotation.set(0,a*5,0);O.scale.setScalar(1);O.updateMatrix();page.setMatrixAt(p++,O.matrix)}}}
           blot.count=b;page.count=p;blot.frustumCulled=page.frustumCulled=false;g.add(blot,page);O.rotation.set(0,0,0);O.scale.setScalar(1)}
         // the sentence
         {const[cx,cz]=mid(M.rooms.hush),h=new THREE.Group();h.position.set(cx,0,cz);g.add(h);Z.sheet=new THREE.Mesh(new THREE.PlaneGeometry(13.6,PAPER*2).rotateX(-Math.PI/2),white);Z.sheet.position.y=.03;h.add(Z.sheet);
           Z.steps=M.st.path.map((q,i)=>{const[a,b]=tileAt(q),t=new THREE.Group(),m=new THREE.Mesh(new THREE.PlaneGeometry(STEP-.1,STEP-.1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#c9a878',transparent:true}));m.position.y=.045;t.add(m);const w=new THREE.Mesh(new THREE.PlaneGeometry(STEP*.72,.16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#2c2838',transparent:true}));w.position.set(0,.06,i%2?.24:-.2);const w2=w.clone();w2.scale.x=.6;w2.position.z+=i%2?-.42:.42;t.add(w,w2);t.position.set(a,0,b);h.add(t);t.userData=[m.material,w.material];return t});
-          const l=new THREE.Group();l.add(G(new THREE.BoxGeometry(.9,.16,.9),dark,0,.08,0),G(new THREE.CylinderGeometry(.11,.14,1.1,8),wood,0,.65,0));const top=G(new THREE.BoxGeometry(1.1,.08,.8),wood,0,1.25,0),bk=G(new THREE.BoxGeometry(.96,.08,.66),leafs,0,1.33,0);top.rotation.x=bk.rotation.x=.45;l.add(top,bk);l.rotation.y=.4;put('lectern',l,cx+LECTERN[0],cz+LECTERN[1],.55);
+          const l=real('camp-lectern',{col:CASE[0]});l.rotation.y=.4;put('lectern',l,cx+LECTERN[0],cz+LECTERN[1],.55);
           Z.stand=new THREE.Mesh(new THREE.RingGeometry(LOOK-.14,LOOK,36).rotateX(-Math.PI/2),flat('#7a3fe0',.8));Z.stand.position.set(LECTERN[0],.05,LECTERN[1]);h.add(Z.stand)}
         // nine rooms with low walls of books between them, and a gap where there is a way
-        {const[cx,cz]=mid(M.rooms.ink),h=new THREE.Group(),low=Z.low=new THREE.Group(),D=M.nine,bar=(x,z,w,d)=>{const a=w>d,L=a?w:d,m=shelfModel(A,L,(x*31+z*17+99)|0,'#6a4a32');m.scale.set(1,.42,.42);if(!a)m.rotation.y=Math.PI/2;m.position.set(x,0,z);low.add(m);Z.lowSolid.push(A.solidB(cx+x,cz+z,w,d,0))};h.position.set(cx,0,cz);g.add(h);h.add(low);Z.lowSolid=[];Z.lowOff=false;
+        {const[cx,cz]=mid(M.rooms.ink),h=new THREE.Group(),low=Z.low=new THREE.Group(),D=M.nine,cases={},bar=(x,z,w,d)=>{const a=w>d,L=a?w:d,k=L.toFixed(2);(cases[k]=cases[k]||[]).push([x,0,z,a?0:Math.PI/2]);Z.lowSolid.push(A.solidB(cx+x,cz+z,w,d,0))};h.position.set(cx,0,cz);g.add(h);h.add(low);Z.lowSolid=[];Z.lowOff=false;
           const H=ROOM/2,GAP=1.5,edge=(x,z,a,open)=>{if(!open){a?bar(x,z,ROOM+.3,.36):bar(x,z,.36,ROOM+.3);return}const s=(ROOM+.3-GAP)/2,o=GAP/2+s/2;for(const q of[-1,1])a?bar(x+q*o,z,s,.36):bar(x,z+q*o,.36,s)};
           for(let i=0;i<9;i++){const[x,z]=roomMid(i),c=i%3,r=i/3|0,w=(a,b)=>ways(a,b);edge(x+H,z,0,c<2?w(i,i+1):i===D.start);if(!c)edge(x-H,z,0,false);edge(x,z+H,1,r<2&&w(i,i+3));if(!r)edge(x,z-H,1,false)}
+          // one bookcase, or two in a row where the wall is long
+          for(const k in cases){const L=+k,n=L>2.4?2:1;low.add(many('camp-bookcase',cases[k].flatMap(([x,,z,a])=>Array.from({length:n},(_,i)=>{const o=(i-(n-1)/2)*L/n;return[x+Math.cos(a)*o,a?-.015:0,z-Math.sin(a)*o,a]})),{col:CASE[0],shape:b=>b.scale(L/n/(n>1?2.14:2.3),.46,.46)}))}
           Z.nine=Array.from({length:9},(_,i)=>{const[x,z]=roomMid(i),k=D.parts.indexOf(i),r={},f=new THREE.Mesh(new THREE.PlaneGeometry(ROOM-.36,ROOM-.36).rotateX(-Math.PI/2),flat(['#d8b98a','#cfae7e'][(i%3+(i/3|0))%2]));f.position.set(x,.03,z);h.add(f);r.w=new THREE.Mesh(new THREE.BoxGeometry(ROOM-.38,.5,ROOM-.38),white);r.w.position.set(x,.28,z);h.add(r.w);
             if(k>=0){r.t=word(M.nineSay[k],2.9,2.3,44);r.t.position.set(x,.05,z);h.add(r.t);r.ok=new THREE.Mesh(new THREE.RingGeometry(1.42,1.58,40).rotateX(-Math.PI/2),flat('#c9973a'));r.ok.position.set(x,.045,z);h.add(r.ok)}return r});
           const[ex,ez]=roomMid(D.end);Z.exit=new THREE.Mesh(new THREE.RingGeometry(.9,1.25,32).rotateX(-Math.PI/2),flat('#7a3fe0'));Z.exit.position.set(ex,.06,ez);h.add(Z.exit)}
         // the store: two rails under every row, a fence with one way in and one way out, a cord by the entrance
         {const[cx,cz]=mid(M.rooms.green),h=new THREE.Group();h.position.set(cx,0,cz);g.add(h);const fl=G(new THREE.BoxGeometry(SQ*7,.04,SQ*7),mat('#a57a4c'),0,.02,0);fl.castShadow=false;h.add(fl);
           for(let i=0;i<=7;i++){h.add(G(new THREE.BoxGeometry(.05,.02,SQ*7),dark,(i-3.5)*SQ,.045,0),G(new THREE.BoxGeometry(SQ*7,.02,.05),dark,0,.045,(i-3.5)*SQ))}
-          const fence=(x,z,w,d)=>{h.add(G(new THREE.BoxGeometry(w,1.1,d),dark,x,.55,z),G(new THREE.BoxGeometry(w+.1,.12,d+.1),brass,x,1.12,z));A.solidB(cx+x,cz+z,w,d,0)},wayIn=sqAt(0,M.store.start)[0],wayOut=sqAt(6,M.store.end)[0];
+          const fence=(x,z,w,d)=>{const a=w>d,L=a?w:d,n=Math.max(1,Math.round(L/2.3));h.add(many('maze-a-fence',Array.from({length:n},(_,i)=>{const o=(i-(n-1)/2)*L/n;return a?[x+o,0,z]:[x,0,z+o,Math.PI/2]}),{col:[2,1.8,1.7],shape:b=>b.scale(L/n/2.13,1.45,1)}));A.solidB(cx+x,cz+z,w,d,0)},wayIn=sqAt(0,M.store.start)[0],wayOut=sqAt(6,M.store.end)[0];
           for(const[z,at]of[[RIM,wayIn],[-RIM,wayOut]]){const a=at-SQ/2,b=at+SQ/2;fence((-7.2+a)/2,z,a+7.2,.4);fence((7.2+b)/2,z,7.2-b,.4)}for(const s of[-1,1])fence(s*(RIM+.15),0,.4,RIM*2);
           const ring=new THREE.Mesh(new THREE.RingGeometry(.5,.72,28).rotateX(-Math.PI/2),flat('#7a3fe0'));ring.position.set(wayOut,.07,-RIM-.9);h.add(ring);
-          Z.shelves=M.store.shelves.map(([hh,,l],i)=>{const q=new THREE.Group(),m=shelfModel(A,l*SQ-.14,i*13+7,['#8a5a36','#6a4a52','#5f5a44','#7b4a3a'][i%4]);m.scale.set(1,.62,THICK/.8);if(hh)m.rotation.y=Math.PI/2;q.add(m);g.add(q);
+          Z.shelves=M.store.shelves.map(([hh,,l],i)=>{const q=new THREE.Group(),L=l*SQ-.14,m=many('camp-bookcase',[-1,1].map(s=>[s*L/4,.04,0]),{col:CASE[i%2],shape:b=>b.scale(L/4.3,.66,THICK/.8)});if(hh)m.rotation.y=Math.PI/2;q.add(m);g.add(q);
             // a brass handle at each end shows which way it goes
             for(const s of[-1,1]){const b=G(new THREE.TorusGeometry(.2,.05,6,14),brass,hh?0:s*(l*SQ/2-.04),.95,hh?s*(l*SQ/2-.04):0);if(!hh)b.rotation.y=Math.PI/2;q.add(b)}return q});
-          const c=new THREE.Group();c.add(G(new THREE.CylinderGeometry(.09,.12,3,7),dark,0,1.5,0),G(new THREE.BoxGeometry(.8,.1,.1),dark,.35,2.95,0),G(new THREE.CylinderGeometry(.03,.03,1.6,5),leafs,.7,2.15,0),G(new THREE.SphereGeometry(.13,8,6),brass,.7,1.3,0));put('cord',c,cx-4.6,cz+7.4,.35)}
-        // the corner with the fire: heaps of books to sit on. The last room: the first page on its stand, under a lamp
-        {const[x,z]=mid(M.rooms.fire);for(const a of[.9,2.6,4.2]){const q=new THREE.Group();[[1.3,.3,.9,'#8a3a3a'],[1.2,.24,.85,'#2f5a7a'],[1.1,.22,.8,'#a87a2c']].reduce((y,[w,h,d,c],i)=>{const b=G(new THREE.BoxGeometry(w,h,d),mat(c),0,y+h/2,0);b.rotation.y=(i-1)*.25;q.add(b);return y+h},0);q.position.set(x+Math.sin(a)*3.4,0,z+Math.cos(a)*3.4);q.rotation.y=a;g.add(q);A.solidC(q.position.x,q.position.z,.75)}}
-        {const[x,z]=mid(M.rooms.warden),q=new THREE.Group();q.add(G(new THREE.CylinderGeometry(1.1,1.4,.4,8),wood,0,.2,0),G(new THREE.CylinderGeometry(.18,.26,1.2,8),brass,0,1,0));Z.first=G(new THREE.BoxGeometry(1.1,1.5,.05),leafs,0,2.5,0);for(const f of[-1,1])Z.first.add(G(new THREE.BoxGeometry(.7,.07,.02),ink,-.08,.45,f*.035));Z.first.rotation.x=-.15;q.add(Z.first);const r=new THREE.Mesh(new THREE.RingGeometry(1.6,1.85,36).rotateX(-Math.PI/2),flat('#ffe9a0',.8));r.position.y=.04;q.add(r);q.position.set(x,0,z-5);g.add(q);A.solidC(x,z-5,1.3)}
+          const c=real('maze-l-cord',{col:CASE[0]});put('cord',c,cx-4.6,cz+7.4,.35)}
+        // the corner with the fire: heaps of books to sit on. The last room: the first page on its stand, in a golden frame
+        {const[x,z]=mid(M.rooms.fire);for(const a of[.9,2.6,4.2]){const s=1.05-(a%1)*.25,q=real('camp-bookheap',{col:CASE[0],shape:b=>b.scale(s,s,s)});q.position.set(x+Math.sin(a)*3.4,0,z+Math.cos(a)*3.4);q.rotation.y=a;g.add(q);A.solidC(q.position.x,q.position.z,.75)}}
+        {const[x,z]=mid(M.rooms.warden),q=real('maze-a-firstpage',{see:1,col:CASE[0]});q.position.set(x,0,z-5);g.add(q);A.solidC(x,z-5,1.45)}
         // one book in front of the secret room sticks out of the wall
-        {const d=Z.doors.crack,q=new THREE.Group();q.position.set(d.x,0,d.z+.9);for(let i=0;i<7;i++){const h=.95+((i*5)%3)*.12,b=G(new THREE.BoxGeometry(.24,h,.3),mat(['#8a3a3a','#2f5a7a','#4c7246','#a87a2c','#64406e'][i%5]),(i-3)*.27,.95+h/2,i===4?.16:0);q.add(b)}q.add(G(new THREE.BoxGeometry(2.1,.1,.4),wood,0,.9,0),G(new THREE.BoxGeometry(2.1,.1,.4),wood,0,2.25,0));g.add(q);Z.odd=q}
+        {const d=Z.doors.crack,q=new THREE.Group(),b=G(new THREE.BoxGeometry(.12,.42,.26),mat('#e9dfc8'),.4,1.4,.2);b.rotation.z=.22;q.add(b,real('camp-bookcase',{col:CASE[0],shape:b=>b.scale(1.13,.95,.55)}));q.position.set(d.x,0,d.z+.82);g.add(q);Z.odd=q}
         P.i=-1;fresh();rack()},
       spots(k,s,add,p){if(k==='green'&&!s.shelf&&!S.mv){add(p.cord.position,1.9,'Pull the cord: every shelf rolls back',()=>{rack();return null});const q=grip();if(q&&q.back)add({x:me.x,z:me.z},1,'Pull the shelf',()=>move(q,true))}},
       sync(s){Z.sheet.visible=Z.stand.visible=!s.cross;paint();if(s.shelf)Z.shelves.forEach(q=>{if(q.solid){A.dropSolid(q.solid);q.solid=null}});if(Z.odd)Z.odd.visible=!s.crack},
@@ -117,5 +118,5 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
           else{const w=A.want,q=grips().find(q=>q.free&&q.g<.62&&w.x*q.dir[0]+w.z*q.dir[1]>Math.hypot(w.x,w.z)*.8+.01);if(q){S.lean+=dt;if(S.lean>LEAN)move(q,false)}else S.lean=0}
           if(z<-RIM-.55)told(act('store'))}
         if(s.shelf&&S.sink<1){S.sink=Math.min(1,S.sink+dt/1.6);Z.shelves.forEach(q=>{q.position.y=-1.8*S.sink;q.visible=S.sink<1})}
-        Z.first.position.y=2.5+Math.sin(now*.002)*.08;Z.exit.rotation.y=now*.001},
+        Z.exit.rotation.y=now*.001},
       doorSay(s,D){if(!s.page)touch('dpage',D.page.x,D.page.z,2.6,()=>({msg:'Bars across an empty frame. Behind them you can see desks, and nobody at them. Something further in opens them.'}))}}}};

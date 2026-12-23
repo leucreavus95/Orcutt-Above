@@ -10,6 +10,7 @@ import * as THREE from './three.module.min.js';
 import {makeStudent} from './student3d.js?v=202612230236';
 import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612230236';
 import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612230236';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230236';
 import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612230236';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
@@ -71,7 +72,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const s=st.face.sheet,f=o.face=new THREE.Mesh(s.geometry,new THREE.MeshLambertMaterial({map:b.face,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));f.matrixAutoUpdate=false;f.matrix.copy(s.matrix);f.frustumCulled=false;o.bones.Head.add(f);
       const turn=o.turn=new THREE.Group();turn.scale.setScalar(TALL);turn.add(rig);g.add(turn);
       o.blob=new THREE.Mesh(blobG,BLOB);o.blob.position.y=.04;g.add(o.blob);o.tag=nameTag(p.name);o.tag.position.y=1.98;g.add(o.tag);
-      o.mx=new THREE.AnimationMixer(rig);o.clips={};for(const k of['idle','walk','run'])o.clips[k]=o.mx.clipAction(st.clips[k].getClip());o.cur=o.clips.idle;o.cur.play();o.mx.update(Math.random()*2);o.ready=true;
+      o.mx=new THREE.AnimationMixer(rig);o.clips={};for(const k of['idle','walk','run','sprint'])if(st.clips[k])o.clips[k]=o.mx.clipAction(st.clips[k].getClip());o.cur=o.clips.idle;o.cur.play();o.mx.update(Math.random()*2);o.ready=true;
       await new Promise(r=>setTimeout(r,12))}).catch(e=>console.warn('Classmate',p.name,e));return o}
   // someone on a mount: it stands under them, and they sit on it. o.ride: its name, or nothing
   function mounted(o,dt,y){const k=Object.hasOwn(MOUNTS,o.ride||'')?o.ride:null;if(o.mount&&o.mount.k!==k){o.g.remove(o.mount.g);o.mount.dispose();o.mount=null;o.tag.position.y=1.98}
@@ -101,8 +102,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       o.turn.rotation.y=o.yaw;o.tag.visible=dm<32;if(o.tag.visible)o.tag.material.opacity=Math.min(1,(32-dm)/6);
       // far away, the body moves in fewer steps
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.sat){o.rider.before();o.sat=false}
-      let g=o.gait;if(g==='idle'?o.spd>.8:g==='walk'&&o.spd<.35||g==='run'&&o.spd<4.9)g=g==='idle'?'walk':g==='walk'?'idle':'walk';else if(g==='walk'&&o.spd>5.6)g='run';
-      if(o.mount)g='idle';if(g!==o.gait){o.gait=g;const a=o.clips[g];a.reset().play();o.cur.crossFadeTo(a,.22,false);o.cur=a}
-      o.cur.timeScale=g==='run'?Math.min(1.9,Math.max(.8,o.spd/4.2)):g==='walk'?Math.min(2.6,Math.max(.8,o.spd/.96)):1;o.mx.update(Math.min(run,.2));mounted(o,Math.min(run,.2),y);
+      const g=o.mount?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait){o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
+      o.cur.timeScale=gaitRate(g,o.spd);o.mx.update(Math.min(run,.2));mounted(o,Math.min(run,.2),y);
       if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}}
   return{all,join,leave,news,step,stats,ready:()=>queue}}
