@@ -6,11 +6,11 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230239';
-import {fuse} from './realm-light.js?v=202612230239';
-import {darkOf,hushModel} from './realm-dark.js?v=202612230239';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612230239';
-import {shelvesOf} from './realm-shelves.js?v=202612230239';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,campMats} from './realm-campart.js?v=202612230257';
+import {fuse} from './realm-light.js?v=202612230257';
+import {darkOf,hushModel} from './realm-dark.js?v=202612230257';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612230257';
+import {shelvesOf} from './realm-shelves.js?v=202612230257';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -57,15 +57,16 @@ export function makeCamps(A,spots){
       const g=A.figure(big);A.enemyModel(g,m,big,o.reg);scene.add(g);P.ms.push({g,ox:Math.sin(a)*rr,oz:Math.cos(a)*rr,x:o.x+Math.sin(a)*rr,z:o.z+Math.cos(a)*rr,ph:Math.random()*6,big})});
     if(!o.sleep){const s=new THREE.CircleGeometry(VIEW,20,Math.PI/2-HALF,HALF*2);s.rotateX(-Math.PI/2);s.rotateY(Math.PI);P.cone=new THREE.Mesh(s,new THREE.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:.2,depthWrite:false}));P.cone.position.y=.09;P.g.add(P.cone)}
     P.bang=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));P.bang.scale.set(1.3,1.3,1);P.bang.position.y=o.boss?5:3;P.bang.visible=false;P.g.add(P.bang);
-    P.show=v=>{P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};
-    P.home=()=>{P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
+    const draw=()=>{const v=P.up&&!P.away;P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};P.up=true;
+    P.show=v=>{P.up=v;draw()};P.far=v=>{P.away=v;draw()};   // far: the student is too far off to see them, so they are not drawn
+    P.home=()=>{P.set=false;P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
     P.alert=()=>{if(P.st==='idle'||P.st==='back'){P.st='alert';P.w=.55;P.ran=0}};
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
     P.free=()=>{scene.remove(P.g);P.ms.forEach(q=>scene.remove(q.g))};
     // returns 'sneak' or 'face' when the student reaches the pack
     P.step=(dt,now,speed,leash)=>{if(P.st==='idle')P.t+=dt;   // a patrol waits for the pack where it left off
       P.cd=Math.max(0,P.cd-dt);const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);let hit=null;
-      if(d>75&&P.st==='idle')return null;
+      if(d>75&&P.set&&P.st==='idle')return null;P.set=true;
       P.sleep=!!P.blind||!!o.sleep||P.st==='idle'&&!!P.nap&&P.nap===P.tide;   // some packs sleep while the tide is in, or out
       if(P.st==='idle'){
         if(P.path){const ox=P.x,oz=P.z;[P.x,P.z]=spot();if(Math.hypot(P.x-ox,P.z-oz)>1e-4)P.yaw+=wrap(Math.atan2(P.x-ox,P.z-oz)-P.yaw)*Math.min(1,dt*4)}
@@ -235,7 +236,7 @@ export function makeCamps(A,spots){
   const local=(c,x,z)=>{const dx=x-c.x,dz=z-c.z;return[dx*Math.cos(c.rot)-dz*Math.sin(c.rot),dx*Math.sin(c.rot)+dz*Math.cos(c.rot)]};
   // shelves on rails and white patches (the Grand Archive, realm-shelves.js)
   const SH=shelvesOf({A,at,local,depth,toGate:id=>toGate(id),say});
-  function build(c){c.built=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);
+  function build(c){c.built=c.away=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);
     c.low=[];const stand=(f,low)=>{const o=f();if(low)c.low.push({o,f})};
     // walls, gate posts and everything that only stands there (realm-campart.js)
     const {hole,z:gz,way}=buildCamp(A,c.id,c.r,g,{c:(x,z,r,low)=>stand(()=>A.solidC(...at(c,x,z),r),low),w:(x,z,w,d,rot,low)=>stand(()=>A.solidB(...at(c,x,z),w,d,c.rot+rot),low)});c.hole=hole;c.gz=gz;
@@ -280,13 +281,15 @@ export function makeCamps(A,spots){
     SH.build(c,D);if(c.sh.length)c.packs.forEach(P=>P.hides=()=>SH.hides(c,P.x,P.z,me.x,me.z));
     [g,cg,c.cdoor,c.boards,...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp]));   // what never moves on its own is drawn in one go
     sync(c)}
+  // everyone who lives in a camp is drawn only while the student is near enough to see them. Until then nobody has been put in their place yet
+  function crew(c){const D=c.D,on=!c.away;c.packs.forEach(P=>P.far(!on));c.who.visible=on&&!D.wild;if(c.look)c.look.visible=on&&!D.done&&!c.off}
   function sync(c){const D=A.data().story.camps[c.id];if(!c.built||!D)return;
     // monsters that move back in wait until the student has left, so nobody is shut in with them
-    c.late=!!(D.wild&&!D.paid&&c.D&&c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+25);if(c.late)return;c.D=D;c.who.visible=!D.wild;
+    c.late=!!(D.wild&&!D.paid&&c.D&&c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+25);if(c.late)return;c.D=D;
     c.packs.forEach((P,i)=>{const v=!D.packs[i].gone;if(P.gone===v||P.gone===undefined){P.home()}P.gone=!v;P.show(v)});
     const open=D.paid||D.done;c.door.forEach(A.dropSolid);c.door=open?c.leaf.map(p=>{const{s,w,open:t}=p.userData,q=p.position;return A.solidB(...at(c,q.x-s*Math.cos(t)*w/2-s*Math.sin(t)*.08,q.z+Math.sin(t)*w/2),w,.16,c.rot+s*t)}):[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot),A.solidB(...at(c,c.hole.x,c.hole.z),3.6,.5,c.rot+c.hole.rot)];c.open=open;c.boards.visible=!open;
     c.horn=false;if(c.hot)c.hot=0;c.flag.material.color.set(D.done?'#3f9a4a':'#c2382e');c.chest.userData.open=D.done&&!D.chest;c.glow.visible=D.done&&D.chest;
-    if(c.look){c.look.visible=!D.done&&!c.off;c.lamp.visible=!D.done&&!c.off}if(D.done)c.off=false;if(c.hornG)c.hornG.visible=!c.off}
+    if(c.look)c.lamp.visible=!D.done&&!c.off;crew(c);if(D.done)c.off=false;if(c.hornG)c.hornG.visible=!c.off}
   const inside=(x,z,pad)=>camps.find(c=>Math.hypot(c.x-x,c.z-z)<c.r+2+(pad||0)&&depth(c.k.poly,...local(c,x,z))>-(pad||0));
 
   /* ---------- story characters and things to touch ---------- */
@@ -402,6 +405,7 @@ export function makeCamps(A,spots){
     for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<SIGHT&&(A.NODE[c.id].seen||A.NODE[c.id].open)){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
       if(c.g.visible!==(d<SIGHT)){c.g.visible=d<SIGHT}
       if(!!c.dim!==(d>95)){c.dim=d>95;c.g.traverse(o=>{if(!o.isMesh)return;if(c.dim){if(o.castShadow){o.userData.cast=true;o.castShadow=false}}else if(o.userData.cast)o.castShadow=true})}   // far away only the walls count: no shadows
+      if(c.away!==d>90&&c.D){c.away=d>90;crew(c)}
       if(d>90){c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);
       c.leaf.forEach(p=>{const w=c.open?p.userData.s*p.userData.open:0;p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3)});c.fire.scale.y=1+Math.sin(now*.02+c.x)*.18;c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
