@@ -87,14 +87,16 @@ function rlHeroBody(id,lv){const L=lv==null?crLv(id):lv,s=crStage(L);setTimeout(
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
 const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[410,505,180,355]},slime:{tall:170,view:[390,460,200,288]},wolf:{tall:194,view:[460,460,310,302]},
-  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
+  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},arbiter:{tall:290,view:[470,490,235,385]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
+// how he waits: under water, with his verdict ready, or lowered and open (the clips are named the same)
+const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.judge?u.judge.due?'wind':u.judge.open?'open':'pose':'pose';
 // the same, but a dark paper golem wears the dark color in every land
 const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');
 function rlMonBody(u){const D=RL_MON3D[u.id],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
-  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${u.deep&&u.deep.under&&!STILL?' data-rest="under"':''} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
+  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${(r=>r==='pose'?'':` data-rest="${r}"`)(rlMonRest(u))} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // if his model can't load, a round badge with the picture of the model stands in
 function foeBadge(D){return`<svg class="rl-body" viewBox="0 0 240 240" aria-hidden="true"><defs><clipPath id="foebadge"><circle cx="120" cy="140" r="78"/></clipPath></defs><g class="cr-body"><circle cx="120" cy="140" r="84" fill="${RL_EL[D.el].c}"/><circle cx="120" cy="140" r="78" fill="${RL_EL[D.el].d}"/><image href="art/3d/m-${D.id.slice(2)}-${D.c}.webp?2" x="42" y="58" width="156" height="172" clip-path="url(#foebadge)"/></g></svg>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js
