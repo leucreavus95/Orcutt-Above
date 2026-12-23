@@ -30,10 +30,10 @@ function rlTipList(p,b){
   let gear=null;for(const id of T)p.heroes[id].g.forEach((i,at)=>{const g=i&&p.gear.find(x=>x.i===i);if(!g||g.lv>=rlGearMax(g)||rlUpOdds(g)<60||rlUpCost(g)>p.gold)return;const a=pow(id);g.lv++;const v=pow(id)-a;g.lv--;const worth=v*rlUpOdds(g)/rlUpCost(g);if(v>0&&(!gear||worth>gear.worth))gear={g,id,at,v,worth}});
   if(gear)out.push({k:'up',ic:rlTipIcon(rlGearIcon(gear.g.s,gear.g.set)),n:`Upgrade the ${esc(rlGearName(gear.g))}`,v:up(gear.v),act:'gear',id:gear.id,at:gear.at,g:gear.g.i});
   return out}
-// lines without a way to go: what else decided this fight
+// lines without a way to go: what else decided this fight. High in the Tower monsters stand above the highest level, so a team of level 50 isn't told to level up
 function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side[1].map(u=>u.lv||0)),T=rlSimTeam(p),lv=T.length?Math.floor(T.reduce((a,id)=>a+p.heroes[id].lv,0)/T.length):0;
   if(q.tot>=3&&q.ok/q.tot<.7)out.push({k:'math',ic:rlTipIcon('✏️'),n:'Right answers hit harder',v:`${q.ok}/${q.tot}`,pct:q.ok/q.tot});
-  if(!rlTipEarly(p)&&lv<foe)out.push({k:'level',ic:rlTipIcon('⭐'),n:'Win easier fights to level up',v:`${lv}/${foe}`,pct:lv/foe});
+  if(!rlTipEarly(p)&&lv<foe&&T.some(id=>p.heroes[id].lv<rlMaxLv(id)))out.push({k:'level',ic:rlTipIcon('⭐'),n:'Win easier fights to level up',v:`${lv}/${foe}`,pct:lv/foe});
   return out}
 // a fight that started dark or cold: that decided it more than anything else, so it stands first
 const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.']};
