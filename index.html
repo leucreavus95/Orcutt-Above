@@ -101,6 +101,7 @@ input[type=text],input[type=number],input[type=password],select{background:var(-
 input[type=number]{width:84px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 label.f input,label.f select{color:var(--text);font-size:16px;text-transform:none;letter-spacing:0;font-weight:500}
+.bklist{display:grid;gap:6px;max-height:340px;overflow:auto}.bkrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px}.bkrow .muted{display:block;font-size:.9em}
 label.chk{display:flex;gap:10px;align-items:center;font-weight:600}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 table{width:100%;border-collapse:collapse}
@@ -1405,7 +1406,7 @@ function freshStudent(s){
 async function freshStart(){
   const ids=state.students.map(s=>s.id);
   // a backup of everything first; if it fails, nothing is wiped. A copy without sign-in keeps the simple file
-  if(store.kind==='live'){if(!await bkSave('-before-fresh-start'))throw new Error('a backup is already running')}
+  if(store.kind==='live')await bkSave('fresh');
   else{const realm={};
   for(const id of ids){try{const r=localStorage.getItem('clutch-realm-'+id);if(r)realm[id]=JSON.parse(r)}catch(e){}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({savedAt:new Date().toISOString(),state,realm},null,1)],{type:'application/json'}));a.download='orcutt-above-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
@@ -3412,7 +3413,7 @@ function renderSheet(){
       <p><b>Wiped:</b> points, ranks and levels, all coins, every shop item and drop they own, Realm progress, Realm arena records, arcade high scores and win–loss records, quiz and arena stats, boss battles, and your points history.</p>
       <p><b>Kept:</b> usernames, PINs and passwords, their avatar looks (skin, hair and face), the free starter clothes, and all your classes, behaviors and settings.</p>
       <p><b>Everyone starts with</b> <span class="coin num">100</span> coins.</p>
-      <p class="bad">This can't be undone. A backup file of everything downloads first, just in case.</p>
+      <p class="bad">This can't be undone. A backup of everything is saved first, just in case.</p>
       <label class="f">Type RESET to confirm<input type="text" id="fresh-txt" autocomplete="off" autocapitalize="characters"></label>
       <p id="fresh-err" class="bad" role="alert">${esc(m.err||'')}</p>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Cancel</button><button class="btn danger" data-a="freshGo">Back up and reset</button></div></div></div>`;
@@ -3506,8 +3507,8 @@ const A={
     const b=document.querySelector('[data-a=freshGo]');if(b){b.disabled=true;b.textContent='Backing up…'}
     try{await freshStart()}catch(e){console.error(e);ui.modal={type:'fresh',err:'Something went wrong: '+(e&&e.message||e)+'. Nothing was reset.'};renderModal();return}
     ui.modal=null;render();toast('Fresh start done. Every student has 100 coins.')},
-  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points. Levels, ranks, coins, items and avatars stay.','Reset points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()})},
-  askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()})},
+  askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points. Levels, ranks, coins, items and avatars stay.','Reset points',()=>bkFirst('points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()}))},
+  askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>bkFirst('demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()}))},
   // student
   login(){const code=val('li-code').toUpperCase(),u=val('li-user').toLowerCase(),pin=val('li-pin');
     const c=state.classes.find(x=>x.code.toUpperCase()===code),s=c&&state.students.find(x=>x.classId===c.id&&x.user===u&&x.pin===pin);
@@ -3666,7 +3667,7 @@ async function liveBoot(){
 }
 async function liveEnterTeacher(user){
   ui.live={phase:'loading',msg:'Loading your classes…'};render();
-  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);render();save();setTimeout(bkDaily,8000)}
+  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);render();save();setTimeout(bkDaily,8000);clearInterval(BK.tick);BK.tick=setInterval(bkDaily,36e5)}
   catch(e){console.error(e);ui.live={phase:'landing',terr:'Could not load your classes ('+esc(e.code||e.message||'error')+'). Check that the database rules were published.'};render()}
 }
 async function liveEnterStudent(sess,login){
