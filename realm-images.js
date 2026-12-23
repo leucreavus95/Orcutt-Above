@@ -87,14 +87,16 @@ function rlHeroBody(id,lv){const L=lv==null?crLv(id):lv,s=crStage(L);setTimeout(
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
 const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[410,505,180,355]},slime:{tall:170,view:[390,460,200,288]},wolf:{tall:194,view:[460,460,310,302]},
-  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
+  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},arbiter:{tall:290,view:[470,490,235,385]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
+// how he waits: under water, with his verdict ready, or lowered and open (the clips are named the same)
+const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.judge?u.judge.due?'wind':u.judge.open?'open':'pose':'pose';
 // the same, but a dark paper golem wears the dark color in every land
 const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');
 function rlMonBody(u){const D=RL_MON3D[u.id],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
-  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${u.deep&&u.deep.under&&!STILL?' data-rest="under"':''} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
+  return`<div class="rl-body rl-artbox" data-id="m:${u.id}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${(r=>r==='pose'?'':` data-rest="${r}"`)(rlMonRest(u))} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // if his model can't load, a round badge with the picture of the model stands in
 function foeBadge(D){return`<svg class="rl-body" viewBox="0 0 240 240" aria-hidden="true"><defs><clipPath id="foebadge"><circle cx="120" cy="140" r="78"/></clipPath></defs><g class="cr-body"><circle cx="120" cy="140" r="84" fill="${RL_EL[D.el].c}"/><circle cx="120" cy="140" r="78" fill="${RL_EL[D.el].d}"/><image href="art/3d/m-${D.id.slice(2)}-${D.c}.webp?2" x="42" y="58" width="156" height="172" clip-path="url(#foebadge)"/></g></svg>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js
@@ -111,13 +113,17 @@ function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.
    Feet stay planted at y 228 of the 240-wide sprite box. */
 const ART_IMG={};
 function artImg(src){let i=ART_IMG[src];if(!i){i=ART_IMG[src]=new Image();i.src=src}return i.complete&&i.naturalWidth?i:null}
+// the battle effect pictures (1 MB) wait until the Realm is open, so the rest of the site doesn't load them
+let artLater=[];
+function artSoon(src){artLater?artLater.push(src):artImg(src)}
+function artNow(){if(!artLater)return;const l=artLater;artLater=null;l.forEach(artImg)}
 const ART_ST=new WeakMap();let artRaf=0;
 const AX0=-140,AY0=-80,AW=560,AH=420,STRIPS=72;
 function rlArtLead(id){return art3d(id)?460:260}
 /* 3D champions (realm-fig3d.js): loaded when a battle starts. Until a model is ready, or if 3D isn't available, a
    picture of the model is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
 const FIG_WIND=250;let fig3dAsked=false;
-function fig3dLoad(){if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
+function fig3dLoad(){artNow();if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
   import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
 // true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees a flat
 // picture turn into the 3D one. After FIG_WAIT the picture of his model is shown anyway, so a bad connection can't stop a battle.
@@ -127,7 +133,7 @@ function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=perfor
   return !artImg(rlPic3d(id,+box.dataset.s))}
 // get the team's 3D models on their way as soon as the Realm is open
 let fig3dAhead='';
-function rlArtAhead(){const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].lv)+1]),k=T.join();
+function rlArtAhead(){artNow();const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].lv)+1]),k=T.join();
   if(!T.length||k===fig3dAhead)return;fig3dLoad();if(window.RlFig3d){fig3dAhead=k;RlFig3d.fetchTeam(T);fx3Fetch(T.map(t=>t[0]))}}
 setInterval(()=>{try{if(ui.mode==='student'&&ui.sTab==='realm'&&!document.hidden)rlArtAhead()}catch(e){}},4000);
 function art3d(id){return !!window.RlFig3d&&[...document.querySelectorAll('.rlb-u .rl-artbox[data-id="'+id+'"]')].some(b=>RlFig3d.pic(b.firstElementChild))}
@@ -426,7 +432,7 @@ function paintSupport(S,e){const p=S.paint,P=S.vp,sp=vSp(),img=artImg(p.aura||p.
     await Promise.all(pts.flatMap((q,j)=>Array.from({length:n},(_,i)=>new Promise(r=>setTimeout(()=>paintShot(h.x,h.y,q.x,q.y,S,K,sk.tg==='eA'||ult,arc*(j%2?-1:1)).then(r),(i*120+j*70)/sp)))))};
   vfxArtShot=function(h,tp,S,big){return S.paint?paintShot(h.x,h.y,tp.x,tp.y,S,paintScale(h),big,-18):oShot(h,tp,S,big)};
   rlArtSupport=function(S,e,sk){return S.paint&&(S.paint.aura||S.paint.sigil)?paintSupport(S,e):oSup(S,e,sk)};
-  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.paint&&['shot','burst','sigil','aura'].forEach(k=>S.paint[k]&&artImg(S.paint[k]))));
+  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.paint&&['shot','burst','sigil','aura'].forEach(k=>S.paint[k]&&artSoon(S.paint[k]))));
 })();
 
 /* per-skill painted effects, and two more area styles: 'erupt' (bursts up under each enemy)
@@ -450,7 +456,7 @@ function paintSweep(h,pts,S){const p=S.paint,P=S.vp,sp=vSp(),img=artImg(p.burst|
       if(p.aoe==='spearsweep'){const pts=e.t.map(t=>rlbPt(t)).filter(Boolean);return vfxSpearSweep(pts,S)}
       if(sk.tg==='eA'&&(p.aoe==='erupt'||p.aoe==='sweep')){const h=rlArtHand(S);const pts=e.t.map(t=>rlbPt(t)).filter(Boolean);if(!pts.length)return;if(p.up&&h){await vfxShootUp(h,S,p.up);}return p.aoe==='erupt'?paintErupt(pts,S):paintSweep(h,pts,S)}}
     return prev(S,e,sk,ult)};
-  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.bySkill&&S.bySkill.forEach(p=>p&&['shot','burst','sigil','aura','img','up'].forEach(k=>p[k]&&artImg(p[k])))));
+  Object.values(RL_ART).forEach(A=>(A.spell||[]).forEach(S=>S&&S.bySkill&&S.bySkill.forEach(p=>p&&['shot','burst','sigil','aura','img','up'].forEach(k=>p[k]&&artSoon(p[k])))));
 })();
 
 /* a broad spear sweep across the enemy line: silver slash arcs, dust and a shove */

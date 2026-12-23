@@ -185,7 +185,7 @@ function rlbTurn(uid){const b=rlUI().b;for(const u of b.B.all()){const el=docume
 // champions whose own buffs and healing wait until they are back on their spot
 const RL_HOMEBUFF=new Set(['lynx','phx']);
 function rlHomeBuff(uid){const u=rlUI().b.B.find(uid);return !!u&&RL_HOMEBUFF.has(u.id)}
-function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','leviathan','frostfang','papergolem','slime','owl'].includes(u.id)}
+function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','leviathan','frostfang','arbiter','papergolem','slime','owl'].includes(u.id)}
 // between two blows: everyone who ran out is back on his own spot, then a short breath, so that you can see who hit whom.
 // The breath shrinks less than the rest of the battle at 2x and 3x, or it would be gone
 const RL_BREATH=600;

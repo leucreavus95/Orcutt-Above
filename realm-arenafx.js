@@ -12,7 +12,7 @@
    Arena pages measure in metres (a champion is about 1.3 m tall) with x toward the enemy, y up and z to the side (his right).
    fxAt turns such a place, seen from a fighter's feet, into a spot on the screen, along the way the current attack runs (bhAim in
    realm-view.js); q.m is how many pixels a metre is there. */
-const FX_IMG={},fxLoad=(who,list)=>list.forEach(n=>{FX_IMG[who+'-'+n]='art/fx-'+who+'-'+n+'.webp';artImg(FX_IMG[who+'-'+n])});
+const FX_IMG={},fxLoad=(who,list)=>list.forEach(n=>{FX_IMG[who+'-'+n]='art/fx-'+who+'-'+n+'.webp';artSoon(FX_IMG[who+'-'+n])});
 const fxEase=u=>u*u*(3-2*u),fxBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),FX_FLAT=.46;
 const fxSpot=uid=>{const f=rlbPt(uid,'foot');return f&&{x:f.x,y:f.y,h:f.h,w:f.w,mid:f.y-f.h*.55,m:f.h/1.3,uid}};
 const fxAt=(q,d,x,y,z)=>({x:q.x+d*x*q.m*BH_F[0]+(z||0)*q.m*BH_R[0],y:q.y+d*x*q.m*BH_F[1]-y*q.m+(z||0)*q.m*BH_R[1]});
