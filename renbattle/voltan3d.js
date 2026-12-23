@@ -1,4 +1,4 @@
-// Voltan, the lynx striker, for the Realm's battles. Same controls as makeRen in ren3d.js.
+// Voltan, the lynx striker, for the Realm's battles. Same controls as every other fighter (used by realm-fig3d.js).
 // His model comes from Tripo, and every move was written for him in code and saved as a clip, as in his approved 3D arena page.
 // Files: models/voltan-<stage>.glb (model and all moves).
 import * as THREE from '../three.module.min.js';

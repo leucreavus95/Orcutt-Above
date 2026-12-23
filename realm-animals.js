@@ -16,7 +16,7 @@ const KIND={
   penguin:{gait:'legs',v:.42,run:1.2,step:[.3,.46],hold:[.6,.52],lift:[.05,.07],roll:.15,toes:.15,near:3,herd:1},
   turtle:{gait:'legs',v:.24,run:.55,step:[.4,.5],hold:[.58,.55],lift:[.11,.13],stretch:1.3,sway:.09,nod:.03,toes:0,near:2.2,shore:1},
   lizard:{gait:'legs',v:.34,run:1.5,step:[.23,.42],hold:[.62,.42],lift:[.055,.065],sway:.16,toes:.5,near:3.6},
-  fennec:{gait:'legs',v:.65,run:3,step:[.36,.7],hold:[.58,.36],lift:[.075,.12],sway:.03,nod:.04,toes:.8,near:4.8},
+  fennec:{gait:'legs',v:.65,run:2.6,step:[.36,.62],hold:[.58,.32],lift:[.075,.12],sway:.03,nod:.04,toes:.8,near:4.8},
 };
 const LAND={g:'hare',e:'lizard',t:'turtle',l:'fennec',d:'toad',s:'penguin',a:'hare'};
 const LEAN={legs:1,hop:.8};   // how far a body tips with the slope it stands on
