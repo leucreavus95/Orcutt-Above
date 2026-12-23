@@ -1,7 +1,7 @@
 // Swappable faces for the shared student body. Eyes, eyebrows and mouths are painted layers on one thin sheet that follows the head;
 // noses are small raised shapes grown out of the head surface, so they join the skin without an edge. Everything sits on the Head bone.
 // Positions use the pixels of the front picture: 1024 px = .36 body heights, centred on x 0, y .875.
-import pics from './student-facepics.js?v=202612232258';
+import pics from './student-facepics.js?v=202612232314';
 const PX=.36/1024,X0=274,Y0=380,X1=750,Y1=830,W=952,H=900,px=x=>(x-512)*PX,py=y=>.875-(y-512)*PX;
 // bumps: [x, y, half width, reach up, reach down, height]; holes: [x, y, half width, half height]
 const NOSE={
@@ -53,7 +53,7 @@ export async function makeFace(THREE,skin,head){
   const src=skin.material.map,im=src.image,bc=document.createElement('canvas');bc.width=im.width;bc.height=im.height;const bx=bc.getContext('2d',{willReadFrequently:true});bx.drawImage(im,0,0);
   const SKIN=[233,184,146],CLOTH=[180,185,192],base=bx.getImageData(0,0,bc.width,bc.height),body=new THREE.CanvasTexture(bc);body.flipY=src.flipY;body.colorSpace=src.colorSpace;body.channel=src.channel;body.wrapS=src.wrapS;body.wrapT=src.wrapT;body.anisotropy=8;skin.material.map=body;skin.material.needsUpdate=true;
   const D=CLOTH.map((v,i)=>v-SKIN[i]),DD=D.reduce((a,v)=>a+v*v,0),share=new Float32Array(base.data.length/4);for(let i=0;i<share.length;i++){let q=0;for(let k=0;k<3;k++)q+=(base.data[i*4+k]-SKIN[k])*D[k];share[i]=1-Math.min(1,Math.max(0,q/DD))}
-  let toned='',dim=1,lumS=190;const lum=c=>{const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace);return(.3*k.r+.59*k.g+.11*k.b)*255};const tone=c=>{if(c===toned)return;toned=c;const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),t=[k.r*255,k.g*255,k.b*255],p=new Uint8ClampedArray(base.data),r=t[0]-SKIN[0],g=t[1]-SKIN[1],b=t[2]-SKIN[2];for(let i=0,j=0;i<share.length;i++,j+=4){const s=share[i];if(s>0){p[j]+=r*s;p[j+1]+=g*s;p[j+2]+=b*s}}bx.putImageData(new ImageData(p,bc.width,bc.height),0,0);body.needsUpdate=true;skinMat.color.set(c);lumS=lum(c);dim=Math.min(1,lumS/150)**1.7};
+  let toned='',dim=1,lumS=190;const lum=c=>{const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace);return(.3*k.r+.59*k.g+.11*k.b)*255};const tone=async(c,wait)=>{if(c===toned)return;const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),t=[k.r*255,k.g*255,k.b*255],p=new Uint8ClampedArray(base.data),r=t[0]-SKIN[0],g=t[1]-SKIN[1],b=t[2]-SKIN[2];for(let i=0,j=0;i<share.length;i++,j+=4){if(wait&&i&&!(i&262143)&&await wait())return;const s=share[i];if(s>0){p[j]+=r*s;p[j+1]+=g*s;p[j+2]+=b*s}}toned=c;bx.putImageData(new ImageData(p,bc.width,bc.height),0,0);body.needsUpdate=true;skinMat.color.set(c);lumS=lum(c);dim=Math.min(1,lumS/150)**1.7};
   // eyebrows too close to the skin's own brightness are darkened, so they never fade into it
   const browInk=c=>{const l=lum(c);if(Math.abs(l-lumS)>=34)return c;const k=new THREE.Color(c).getRGB({},THREE.SRGBColorSpace),f=Math.min(1,lumS*.4/l);return new THREE.Color().setRGB(k.r*f,k.g*f,k.b*f,THREE.SRGBColorSpace)};
   // Details go on under the eyes: 'skin' ones deepen the skin colour, 'light' ones lighten it, 'paint' ones keep their own colours.
@@ -63,5 +63,5 @@ export async function makeFace(THREE,skin,head){
   return{sheet,noses,skin:skinMat,async set({eyes,brows,mouth,nose:n,iris,hair,tone:c,marks,beard},pause){const my=++turn,[e,i,b,m,k,st]=await Promise.all([pic(eyes,'eyes'),has(eyes,'iris'),pic(brows,'brows'),pic(mouth,'mouth'),has(marks,'marks'),has(beard,'beard')]);if(my!==turn)return;
     // pause: see student3d.js. A newer look that arrives meanwhile starts over by itself
     const wait=async()=>{await pause();return my!==turn};
-    nose(n);if(pause&&await wait())return;tone(c);if(pause&&await wait())return;cx.clearRect(0,0,W,H);nx.fillStyle='#fff';nx.fillRect(0,0,W,H);if(k)detail(k,pics[marks].marks,c);dots.needsUpdate=true;if(st)tinted(st,pics[beard].beard,browInk(hair),255);if(pause&&await wait())return;
+    nose(n);if(pause&&await wait())return;if(pause){await tone(c,wait);if(await wait())return}else tone(c);cx.clearRect(0,0,W,H);nx.fillStyle='#fff';nx.fillRect(0,0,W,H);if(k)detail(k,pics[marks].marks,c);dots.needsUpdate=true;if(st)tinted(st,pics[beard].beard,browInk(hair),255);if(pause&&await wait())return;
     cx.drawImage(e,...pics[eyes].eyes.slice(0,2));if(i)tinted(i,pics[eyes].iris,iris,150);if(LINE.includes(mouth)){const v=Math.round(255*dim),h=`#${v.toString(16).padStart(2,'0').repeat(3)}`;tinted(m,pics[mouth].mouth,h,255)}else cx.drawImage(m,...pics[mouth].mouth.slice(0,2));const[ox,oy]=pics[brows].brows;tinted(b,[ox,oy-lift(e,b,eyes,brows)],browInk(hair),205);tex.needsUpdate=true}}}

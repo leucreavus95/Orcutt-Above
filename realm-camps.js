@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232258';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232258';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612232258';
-import {fuse} from './realm-light.js?v=202612232258';
-import {darkOf,hushModel} from './realm-dark.js?v=202612232258';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612232258';
-import {goalsOf} from './realm-campgoals.js?v=202612232258';
-import {shelvesOf} from './realm-shelves.js?v=202612232258';
+import {makeFire} from './realm-fire.js?v=202612232314';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232314';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612232314';
+import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612232314';
+import {darkOf,hushModel} from './realm-dark.js?v=202612232314';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612232314';
+import {goalsOf} from './realm-campgoals.js?v=202612232314';
+import {shelvesOf} from './realm-shelves.js?v=202612232314';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -289,7 +289,8 @@ export function makeCamps(A,spots){
     c.beams=(D.beams||[]).map((q,i)=>makeBeam(c,q,i));
     if(D.lamps)makeLamps(c,D.lamps,D.hush||[]);if(D.heat)makeHeat(c,D.heat);
     SH.build(c,D);if(c.sh.length)c.packs.forEach(P=>P.hides=()=>SH.hides(c,P.x,P.z,me.x,me.z));
-    [g,cg,c.cdoor,c.boards,...c.steps?[c.steps]:[],...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp,g.userData.pond]));   // what never moves on its own is drawn in one go
+    // what never moves on its own is drawn in one go. That may be a few pictures later: what was added to it meanwhile stays as it is
+    [g,cg,c.cdoor,c.boards,...c.steps?[c.steps]:[],...c.leaf].forEach(q=>{const now=new Set(q.children);inTurn(()=>fuse(q,[c.flag,c.glow,c.lamp,g.userData.pond,...q.children.filter(m=>!now.has(m))]))});
     sync(c)}
   // everyone who lives in a camp is drawn only while the student is near enough to see them. Until then nobody has been put in their place yet
   // where the freed one waits: beside the fire, on the side with the most open ground
@@ -445,7 +446,8 @@ export function makeCamps(A,spots){
     carry(dt,now,speed,quiet);
     if(!quiet)tide.t=(tide.t+dt)%TIDE_T;const wet=camps.find(c=>c.built&&c.pools&&!c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+9);if(wet||tide.box)tideBox(wet);
     ridge(dt,now,quiet);
-    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<SIGHT&&(A.NODE[c.id].seen||A.NODE[c.id].open)){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
+    let one=waitingTurns()>0;   // one new camp at a time, unless the student is about to walk in
+    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<SIGHT&&(A.NODE[c.id].seen||A.NODE[c.id].open)&&(!one||d<c.r+20)){one=true;build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
       if(c.g.visible!==(d<SIGHT)){c.g.visible=d<SIGHT}
       if(!!c.dim!==(d>95)){c.dim=d>95;c.g.traverse(o=>{if(!o.isMesh)return;if(c.dim){if(o.castShadow){o.userData.cast=true;o.castShadow=false}}else if(o.userData.cast)o.castShadow=true})}   // far away only the walls count: no shadows
       if(c.away!==d>90&&c.D){c.away=d>90;crew(c)}
