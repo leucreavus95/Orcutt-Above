@@ -148,7 +148,7 @@ function music(){if(!AC||muted||paused||G.phase!=='play')return;if(beatAt<AC.cur
 
 /* ---------- pictures of the supplies for the screen, taken from the models ---------- */
 const PICS={};function photos(){R.setPixelRatio(1);R.setSize(128,128,false);R.setClearColor(0,0);const s=new THREE.Scene(),o=new THREE.Mesh(),c=new THREE.OrthographicCamera(-1.03,1.03,1.03,-1.03,.1,10),l=new THREE.DirectionalLight('#fff',2.2);l.position.set(-1.5,3,4);c.position.z=5;s.add(o,new THREE.HemisphereLight('#ffffff','#c9b9b0',2.2),l);const shot=(k,g,m)=>{o.geometry=g;o.material=m;R.render(s,c);PICS[k]=R.domElement.toDataURL()};LOOKS.forEach((q,i)=>shot(i,q.geo,q.m));shot('gum',gumG,gumM[0]);
-  $('chain').innerHTML=ITEMS.map((q,i)=>`<div data-i="${i}"><img src="${PICS[i]}" alt=""><span>${q.n}</span></div>`).join('');$('gumpic').src=PICS.gum}
+  $('chain').innerHTML=ITEMS.map((q,i)=>`<div data-i="${i}"><img src="${PICS[i]}" alt=""><span>${q.n}</span></div>`).join('');$('gumpic').src=PICS.gum;$('rule').innerHTML=`<img src="${PICS[2]}" alt="Eraser"><b>+</b><img src="${PICS[2]}" alt="eraser"><b>=</b><img src="${PICS[3]}" alt="tape roll">`}
 
 /* ---------- the screen on top ---------- */
 const shown={},set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}};let best=0,bannerT=0,aimPow=null,pops=[],seen=0;
@@ -160,18 +160,22 @@ function hud(dt){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('on');
   set('next',G.next,v=>{$('nextpic').src=PICS[v];$('nextpic').alt=ITEMS[v].n});set('gum',G.gumIn,v=>{$('gum').hidden=!v;$('gum').classList.toggle('soon',v===1);$('gumtext').textContent=v===1?'Gum after this drop':`Gum in ${v} drops`});
   set('now',G.hand+'/'+(seen=Math.max(seen,G.best,G.hand)),()=>[...$('chain').children].forEach((d,i)=>{d.className=i===G.hand?'now':i>seen?'new':''}));
   set('pips',G.charges,v=>{$('pips').innerHTML=Array.from({length:HOLD},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('');document.querySelectorAll('#pow button').forEach(b=>b.disabled=!v)});set('fill',G.charges>=HOLD?1:Math.round(G.power/G.need*50)/50,v=>$('fill').style.transform=`scaleX(${v})`);
-  set('aim',aimPow,v=>{document.querySelectorAll('#pow button').forEach(b=>b.classList.toggle('on',b.dataset.p===v));$('hint').hidden=!v&&!teach;if(v)$('hint').textContent=v==='erase'?'Pick the thing to rub out':'Pick the thing to level up'});
+  set('aim',aimPow,v=>{document.querySelectorAll('#pow button').forEach(b=>b.classList.toggle('on',b.dataset.p===v));});
+  set('hint',aimPow==='erase'?'Pick the thing to rub out':aimPow?'Pick the thing to level up':step?STEPS[step]():teach?howto():'',v=>{$('hint').hidden=!v;$('hint').textContent=v});set('step',!!step&&!aimPow,v=>$('hint').classList.toggle('step',v));
   const bad=G.danger>.35&&G.phase==='play';set('red',bad?Math.round(G.danger/FULL*10)/10:0,v=>$('red').style.opacity=v*.9);$('warn').hidden=!bad;if(bad){const[x,y]=onScreen(0,LINE);$('warn').textContent=`Too full! ${Math.max(.1,FULL-G.danger).toFixed(1)}`;$('warn').style.transform=`translate(${x}px,${y+16}px) translateX(-50%)`}
   for(let i=pops.length;i--;){const p=pops[i];p.l-=dt;if(p.l<=0){p.e.remove();pops.splice(i,1);continue}const[x,y]=onScreen(p.x,p.y,.4);p.e.style.transform=`translate(${x}px,${y-(.95-p.l)*46}px) translate(-50%,-50%)`;p.e.style.opacity=clamp(p.l*4)}}
-let teach=true;
-function lesson(on){teach=on;if(on){$('hint').textContent=touchy?'Slide to aim, let go to drop':'Move the mouse to aim, click to drop. Or use the arrow keys and Space';$('hint').hidden=false}else if(!aimPow)$('hint').hidden=true}
+let teach=false,step=0,stepT=0;const howto=()=>touchy?'Slide to aim, let go to drop':'Move the mouse to aim, click to drop. Or use the arrow keys and Space';
+/* The first game teaches itself: two erasers, one on top of the other, and then what to watch out for. The ring waits until the first merge. */
+const STEPS=[,()=>touchy?'Slide your finger to aim. Let go to drop the eraser':'Move the mouse to aim. Click to drop the eraser',()=>'Now drop this eraser onto the other one',()=>'Two of the same make the next, bigger thing!',()=>'Keep everything under the yellow zipper, or the backpack bursts',()=>'Drop before the ring runs out. Good luck!'];
+const goStep=n=>{step=n<STEPS.length?n:0;stepT=4;if(!step)try{localStorage.supplyTaught='1'}catch(e){}};
+function lesson(dt){if(!step)return;if(step<3){G.fuse=wait(1);G.hand=G.next=2}else if((stepT-=dt)<=0)goStep(step+1)}
 
 /* ---------- what happened ---------- */
 let shake=0,glad=0,dropped=0;const views=new Map();
 function happened(e){switch(e.k){
-  case'drop':dropped=.32;sound(e.auto?'auto':'drop');if(e.auto)say('Too slow!','',.7);if(teach&&G.drops>2)lesson(false);break;
+  case'drop':dropped=.32;sound(e.auto?'auto':'drop');if(e.auto)say('Too slow!','',.7);if(step===1)goStep(2);if(G.drops>2)teach=false;break;
   case'knock':knock(e);{const v=views.get(e.b);if(v)v.sq=1}break;
-  case'merge':{const c=LOOKS[e.t].c,r=ITEMS[e.t].r;flash(e.x,e.y,c,r*3.1);for(let i=0;i<5+e.t*2+e.chain*2;i++)bit(e.x+J(r),e.y+J(r),Math.random()<.5?c:any(PAPER),1+e.t*.12,.035+e.t*.004);const n=note(SCALE[Math.min(10,e.chain-1)]+(e.t<4?12:0));tone(n,n,.22,.2,'triangle');tone(n*2,n*2,.12,.07);tone(420-e.t*28,130-e.t*7,.12,.14+e.t*.012);pop(e.x,e.y,e.pts,e.chain);if(e.t>=7||e.chain>=4){glad=1;shake=Math.max(shake,.05+e.t*.02)}if(e.chain===4)say('Chain!','',.8);if(e.chain===6)say('Super chain!','',.9);if(e.chain===8)say('Unbelievable!','',1);break}
+  case'merge':{if(step&&step<3)goStep(3);const c=LOOKS[e.t].c,r=ITEMS[e.t].r;flash(e.x,e.y,c,r*3.1);for(let i=0;i<5+e.t*2+e.chain*2;i++)bit(e.x+J(r),e.y+J(r),Math.random()<.5?c:any(PAPER),1+e.t*.12,.035+e.t*.004);const n=note(SCALE[Math.min(10,e.chain-1)]+(e.t<4?12:0));tone(n,n,.22,.2,'triangle');tone(n*2,n*2,.12,.07);tone(420-e.t*28,130-e.t*7,.12,.14+e.t*.012);pop(e.x,e.y,e.pts,e.chain);if(e.t>=7||e.chain>=4){glad=1;shake=Math.max(shake,.05+e.t*.02)}if(e.chain===4)say('Chain!','',.8);if(e.chain===6)say('Super chain!','',.9);if(e.chain===8)say('Unbelievable!','',1);break}
   case'first':if(e.t>=6){sound('first');say(ITEMS[e.t].n+'!',e.t===TOP?'You made the biggest one':'',1.3);glad=1.6;for(let i=0;i<30;i++)bit(J(2),LINE-.6+J(1),any(PAPER),2,.07)}break;
   case'medals':sound('medals');say('Two gold medals!','+'+e.pts,2);pop(e.x,e.y,e.pts,e.chain);for(let i=0;i<90;i++)bit(e.x+J(1.6),e.y+J(1.4),any(['#ffc62e','#fff2a8','#ff5a4d']),2.6,.08);flash(e.x,e.y,'#ffd94f',4.4,.7);shake=.4;glad=2;break;
   case'gum':sound('gum');say('Gum!','Merge things next to it to get rid of it',1.4);break;case'tear':sound('tear');for(let i=0;i<5;i++)bit(e.b.x,e.b.y,'#e85fc0',.8,.04);break;case'gumoff':sound('gumoff');flash(e.b.x,e.b.y,'#ff9be0',.8);for(let i=0;i<12;i++)bit(e.b.x+J(.2),e.b.y+J(.2),'#e85fc0',1.2,.05);pop(e.b.x,e.b.y,15,1);break;
@@ -227,7 +231,7 @@ function draw(dt,t){shake=Math.max(0,shake-dt);glad=Math.max(0,glad-dt);dropped=
   // the ring around the hand empties; it turns red for the last two seconds
   const f=clamp(G.fuse/wait(G.period)),R2=r+.1;ring.visible=ringBack.visible=show;if(show){for(const o of[ring,ringBack]){o.position.set(G.x,DROP,.32);o.scale.setScalar(R2)}ring.position.z=.33;ring.geometry.setDrawRange(0,Math.ceil(f*RN)*6);ringM.color.copy(G.fuse<2?RED:G.fuse<3.5?AMBER:WHITE);const s=Math.ceil(G.fuse);if(s!==ticked){ticked=s;if(s<=2&&s>0&&!paused)sound('tick')}}
   const hot=G.danger>.35;zipM.emissiveIntensity=hot?1.1+Math.sin(t*16)*.7:0;zipM.color.set(hot?'#ff4a3a':'#ffc62e');
-  let pick=null;if(aimPow&&live())pick=ptr.on?under(ptr.x,ptr.y):G.items.find(b=>b.id===keyPick);halo.visible=!!pick;if(pick){halo.position.set(pick.x,pick.y,.4);halo.scale.setScalar(pick.r*(1.02+Math.sin(t*9)*.03))}
+  let pick=null;if(aimPow&&live())pick=ptr.on?under(ptr.x,ptr.y):G.items.find(b=>b.id===keyPick);if(step===2&&live())pick=G.items.find(b=>b.met&&b.t===2);halo.visible=!!pick;if(pick){halo.position.set(pick.x,pick.y,0);halo.scale.setScalar(pick.r*(1.02+Math.sin(t*9)*.03))}
   fly(dt);R.render(scene,camera)}
 let ticked=9;
 
@@ -240,13 +244,13 @@ function pace(ms){if(ms>200)return;slow+=ms;if(++count<70)return;const a=slow/co
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false,auto=null;
-function advance(dt){if(!paused)clock+=dt;if(!title&&!paused){const k=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(k&&live()&&!aimPow)G.move(G.x+k*2.3*dt);if(auto)auto(dt);left=Math.min(left+dt,.1);while(left>=1/60){G.step();left-=1/60}knocks=0;for(const e of G.events.splice(0))happened(e);music()}
+function advance(dt){if(!paused)clock+=dt;if(!title&&!paused){const k=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(k&&live()&&!aimPow)G.move(G.x+k*2.3*dt);if(auto)auto(dt);lesson(dt);left=Math.min(left+dt,.1);while(left>=1/60){G.step();left-=1/60}knocks=0;for(const e of G.events.splice(0))happened(e);music()}
   draw(paused?0:dt,clock);if(!title)hud(dt)}
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.08,ms/1000));pace(ms)}
 // the start screen: a backpack that is already half full
 function pose(){let s=21;const g=newGame(()=>((s=(s*16807)%2147483647)/2147483647));for(const[t,x]of[[9,-.6],[8,.65],[10,-.1],[5,1],[4,-1],[6,.75],[3,-.9],[2,.2],[1,-.4],[0,0]]){g.hand=t;g.cool=0;g.move(x);g.drop();for(let i=0;i<70&&g.phase==='play';i++){g.fuse=9;g.step()}if(t>8)g.danger=0;for(const b of g.items)b.out=0}g.events=[];g.hand=4;g.x=.35;g.danger=0;return g}
 function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');for(const v of views.values())scene.remove(v.m);views.clear();bits.length=0;for(const p of pops)p.e.remove();pops=[];G=newGame();burst=null;aimPow=null;glad=dropped=shake=0;seen=0;beat=0;try{best=HOST?HOST.best||0:+localStorage.supplyBest||0}catch(e){best=0}
-  for(const k in shown)delete shown[k];paused=false;$('paused').hidden=true;lesson(true);if(ptr.on)aimTo({clientX:ptr.x,clientY:ptr.y});focus();was=performance.now()}
+  for(const k in shown)delete shown[k];paused=false;$('paused').hidden=true;step=0;let known=best>0;try{known=known&&!!localStorage.supplyTaught}catch(e){}teach=known;if(!known)goStep(1);lesson(0);if(ptr.on)aimTo({clientX:ptr.x,clientY:ptr.y});focus();was=performance.now()}
 (async()=>{try{mute(muted);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});
     // the letters on the eraser and the clock need the font
     LOOKS.forEach((l,i)=>{if(i===2||i===7){l.m.map=texture(paint(l.px,l.c,l.d));l.m.needsUpdate=true}});photos();quality(0);bar(.3);
@@ -255,4 +259,4 @@ function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$
     const warm=[...LOOKS.map(l=>mesh(l.geo,l.m)),...gumM.map(m=>mesh(gumG,m))];for(const m of warm)m.scale.setScalar(.01);for(const f of flashes)f.s.visible=true;bitM.count=1;halo.visible=ring.visible=ringBack.visible=aimDots.visible=true;R.compile(scene,camera);R.render(scene,camera);for(const m of warm)scene.remove(m);bar(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start packing';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/supply: stop the clock and step it by hand
-if(QS.has('test'))window.SUPPLY={THREE,get G(){return G},begin,advance,quality,R,scene,camera,onScreen,rider,get me(){return me},hold:v=>{hold=v},set auto(f){auto=f},get tier(){return tier},get aim(){return aimPow},WING,SIZE};
+if(QS.has('test'))window.SUPPLY={THREE,get G(){return G},begin,advance,quality,R,scene,camera,onScreen,rider,get me(){return me},hold:v=>{hold=v},set auto(f){auto=f},get tier(){return tier},get aim(){return aimPow},get step(){return step},WING,SIZE};
