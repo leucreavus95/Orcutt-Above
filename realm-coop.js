@@ -7,24 +7,38 @@
    the round on the normal battle screen with the normal battle engine, and gives the reward, which comes from one's own answers.
    Messages go through realm-live.js. Loaded after it.
    ================================================================ */
-const CO={lv:8,skill:15,ask:30,hits:4.6,   // the boss's level, which every champion gets; seconds for a skill and for a question; good hits a root takes
-  atk:.3,                                   // Thornback's strength against his strength alone
+const CO={skill:15,ask:30,   // seconds for a skill and for a question
   c:['#ffc845','#4fd0ee','#cf97ff'],        // the student's own color, and the two friends'
-  // places on the floor (realm-view.js): the student's root in the middle, the friends' roots with their champions beside them
-  wide:{boss:[0,-14.5],root:[[0,-2.4],[-8.2,-6.6],[8.2,-6.6]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
-  tall:{boss:[0,-16.5],root:[[0,-3.6],[-4.7,-8],[4.7,-8]],pal:[[-5.7,-1],[5.7,-1]]},
-  big:1.35}   // a root next to a fighter;
-const RLCO={me:'',lob:null,inv:null,late:0,q:Promise.resolve(),note:''};
+};
+/* the bosses, by their place on the map. lv: his level, and the highest a champion fights at; hits: good hits a part takes; atk: his strength
+   against his strength alone; part: what each student has to break; wide, tall: places on the floor (realm-view.js), the student's
+   part in the middle, the friends' parts with their champions beside them; big: a part next to a fighter */
+const CO_B={
+  g8:{n:'Thornback',place:'Thornback Den',N:'Thornback',title:'Thornback the Elder',el:'wind',lv:8,hits:4.6,atk:.3,part:'root',parts:'roots',art:'root',big:1.35,
+    wide:{boss:[0,-14.5],root:[[0,-2.4],[-8.2,-6.6],[8.2,-6.6]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
+    tall:{boss:[0,-16.5],root:[[0,-3.6],[-4.7,-8],[4.7,-8]],pal:[[-5.7,-1],[5.7,-1]]},
+    rule:'Break your root, then hit him together.',
+    open:'Every root is broken',lock:'Protected until every root is broken',quiet:'That root goes quiet'},
+  e8:{n:'the Pyre Colossus',place:'the Pyre Colossus',N:'The Colossus',title:'The Pyre Colossus',el:'fire',lv:13,hits:2.7,atk:.18,part:'plate',parts:'plates',art:'plate',big:1.4,shell:4,
+    wide:{boss:[0,-15],root:[[0,-4.2],[-7.8,-7.6],[7.8,-7.6]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
+    tall:{boss:[0,-16.5],root:[[0,-4.4],[-4.7,-8.6],[4.7,-8.6]],pal:[[-5.7,-1],[5.7,-1]]},
+    rule:'Break your plate, then hit him while he kneels.',
+    open:'His shell is broken',lock:'Protected until every plate is broken',quiet:'That plate goes dark'}};
+const CK=()=>CO_B[RLCO.b]||CO_B.g8;
+// whoever joins has beaten him alone first, so nobody is carried past a land. Thornback is open to all
+const rlCoKnows=(p,b)=>b==='g8'||!!(p&&p.clr&&p.clr[b]);
+const rlCoMine=p=>Object.keys(CO_B).filter(b=>rlCoKnows(p,b));
+const RLCO={b:'g8',with:null,me:'',lob:null,inv:null,late:0,q:Promise.resolve(),note:''};
 const rlCoOn=()=>{const b=rlUI().b;return b&&b.co?b.co:null};
 const rlCoName=id=>{const o=RLLV.all.get(id),c=rlCoOn(),q=c&&c.pals.find(g=>g.id===id);return q?q.n:o?o.n:'A classmate'};
 const rlCoFirst=n=>String(n||'A classmate').trim().split(/\s+/)[0].slice(0,14);   // names on the battlefield are short
 const rlCoList=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];
 
 /* ---------- teams ---------- */
-// the same student with every champion at the boss's level. bare: without gear, to see what the gear is worth
-const rlCoP=(p,bare)=>({...p,...bare?{shr:{}}:{},heroes:Object.fromEntries(rlCoIds(p).map(id=>[id,{...p.heroes[id],lv:CO.lv,...bare?{g:[]}:{}}]))});
+// the same student with stronger champions brought down to the boss's level, so that nobody carries the others; weaker ones stay as they are. bare: without gear, to see what the gear is worth
+const rlCoP=(p,bare)=>({...p,...bare?{shr:{}}:{},heroes:Object.fromEntries(rlCoIds(p).map(id=>[id,{...p.heroes[id],lv:Math.min(p.heroes[id].lv,CK().lv),...bare?{g:[]}:{}}]))});
 const rlCoIds=p=>p.team.filter(id=>p.heroes[id]&&RL_H[id]).slice(0,4);
-// the numbers are those of the boss's level; the look stays the student's own
+// the numbers stop at the boss's level; the look stays the student's own
 const rlCoUnits=(p,bare)=>{const q=rlCoP(p,bare);return rlCoIds(p).map(id=>{const lv=p.heroes[id].lv;return{...rlHeroUnit(q,id),lv,name:crName(id,lv)}})};
 const rlCoTeam=()=>{const p=P_(),q=p&&rlCoP(p);return p?rlCoIds(p).map(id=>{const st=rlHeroStats(q,id),h=p.heroes[id];return[id,h.lv,h.st,st.hp,st.atk,st.def,st.spd,0,h.sk,[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]}):[]};
 const rlCoRead=t=>(Array.isArray(t)?t:[]).slice(0,4).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Object.hasOwn(RL_H,q[0])).map(rlMateUnit).filter(Boolean);
@@ -32,61 +46,86 @@ const rlCoHits=s=>!s.pas&&s.m>0&&(s.tg==='e1'||s.tg==='eA');
 // what a right answer does to the root on average, over the team's attacks
 function rlCoHit(defs,root){const B=rlBattle(defs,[[root]]),t=B.side[1][0];B.status='co';let sum=0,n=0;
   for(const u of B.side[0])u.sk.forEach((s,i)=>{if(rlCoHits(s))for(let k=0;k<8;k++){t.maxHp=1e7;t.hp=9e6;t.fx=[];u.fx=[];u.cds=[0,0,0];rlAct(B,u,i,t.uid,RL_QA.right);sum+=9e6-t.hp;n++}});return n?sum/n:1}
-const rlCoRootDef=()=>{const u=rlMonUnit('root','wind',CO.lv);u.inert=1;return u};
+const rlCoRootDef=()=>{const K=CK(),u=rlMonUnit(K.art,K.el,K.lv);u.inert=1;return u};
 // good gear breaks a root sooner, but only partly, so that nobody is done in two rounds or stands there forever
-function rlCoRootHp(p){const r=rlCoRootDef(),own=rlCoHit(rlCoUnits(p),r),base=rlCoHit(rlCoUnits(p,true),r);return Math.round(CO.hits*Math.sqrt(own*Math.max(own*.5,Math.min(own*1.8,base))))}
+function rlCoRootHp(p){const r=rlCoRootDef(),own=rlCoHit(rlCoUnits(p),r),base=rlCoHit(rlCoUnits(p,true),r);return Math.round(CK().hits*Math.sqrt(own*Math.max(own*.5,Math.min(own*1.8,base))))}
 
 /* ---------- getting together ---------- */
 const rlCoCan=()=>!!RLLV.me&&!!P_()&&rlCoIds(P_()).length>0;
+const rlCoBig=()=>RLCO.b==='g8'?'full':'full_'+RLCO.b;   // every boss has a big chest of his own each week
 function rlCoWeek(p){const w=rlWeek();if(!p.co||p.co.w!==w)p.co={w,full:0,small:0};return p.co}
-function rlCoOpen(id){if(rlUI().b)return;if(!rlCoCan()){toast(RLLV.me?'Add champions to your team first (press C)':'You are not connected to your class right now');return}
-  RLCO.me=RLLV.me;if(!RLCO.lob)RLCO.lob={P:[RLLV.me],asked:[],no:{},wait:1};
-  rlLvSay({k:'co',s:'ask',t:rlCoTeam(),...id?{to:id}:{}});clearTimeout(RLCO.late);RLCO.late=setTimeout(()=>{if(RLCO.lob&&RLCO.lob.wait){RLCO.lob=null;rlCoDraw();toast('The class server did not answer. Try again in a moment.')}},5000);rlCoDraw()}
-function rlCoLeave(){if(!RLCO.lob)return;RLCO.lob=null;clearTimeout(RLCO.late);rlLvSay({k:'co',s:'out'});rlCoDraw()}
+// from a classmate's card (id) or from a boss's den (k). With more than one boss to pick from, the invitation waits until one is chosen
+function rlCoOpen(id,k){if(rlUI().b)return;RLCO.with=id||RLCO.with;if(!RLCO.lob){const M=rlCoMine(P_());RLCO.b=CO_B[k]?k:M[M.length-1]||'g8';if(!k&&M.length>1)id=null}if(!rlCoCan()){toast(RLLV.me?'Add champions to your team first (press C)':'You are not connected to your class right now');return}
+  RLCO.me=RLLV.me;if(!RLCO.lob)RLCO.lob={P:[RLLV.me],asked:[],no:{},wait:1};RLCO.lob.min=false;
+  rlLvSay({k:'co',s:'ask',b:RLCO.b,t:rlCoTeam(),...id?{to:id}:{}});clearTimeout(RLCO.late);RLCO.late=setTimeout(()=>{if(RLCO.lob&&RLCO.lob.wait){RLCO.lob=null;rlCoDraw();toast('The class server did not answer. Try again in a moment.')}},5000);rlCoDraw()}
+const rlCoAlone=()=>RLCO.lob.P.length<2&&!RLCO.lob.asked.length;
+/* They meet at the boss: a group starts only when everyone stands at his den. Until then each has the marker in the world (rlNext),
+   and the window makes room for a small bar, so that they can walk. */
+const CO_NEAR=14,rlCoPlace=()=>CK().place;
+function rlCoDen(){const n=RL_N[RLCO.b],w=RL3.f&&RL3.f.contentWindow;return w&&w.__w2?w.__w2(n.x,n.y):null}
+// where a member is: at the den, how far away in the world (null in a labyrinth or on the island), in a battle
+function rlCoSpot(id){const a=id===RLLV.me?RLLV.pos&&['',...RLLV.pos]:(RLLV.all.get(id)||{}).at,D=rlCoDen();if(!a||!D||a[1]!=='w')return{here:false,far:null};
+  const d=Math.hypot(a[2]-D[0],a[3]-D[1]),f=id!==RLLV.me&&!!a[6];return{here:d<=CO_NEAR&&!f,far:Math.max(10,Math.round(d/10)*10),f}}
+const rlCoWay=q=>q.here?'Arrived ✓':q.f?'In a battle':q.far==null?'On the way':`${q.far} m away`;
+function rlCoStep(p){const L=RLCO.lob;if(!L||rlTut(p)||rlCoSpot(RLLV.me).here)return null;return{n:`Meet at ${rlCoPlace()}`,d:'Fight him together',at:RLCO.b,side:'co'}}
+setInterval(()=>{const L=RLCO.lob;if(!L)return;const me=rlCoSpot(RLLV.me).here,on=!rlUI().b&&!rlMenuOn();
+  if(me!==L.me){if(L.me!=null)L.min=!me;L.me=me;rl3dPush()}
+  const k=JSON.stringify([L.P.map(rlCoSpot),on]);if(k!==L.key){L.key=k;rlCoDraw()}},500);
+function rlCoLeave(){if(!RLCO.lob)return;RLCO.lob=null;clearTimeout(RLCO.late);rlLvSay({k:'co',s:'out'});rlCoDraw();rl3dPush()}
 function rlCoAnswer(yes){const v=RLCO.inv;if(!v)return;RLCO.inv=null;clearTimeout(v.t);if(yes&&!rlCoCan()){toast('Add champions to your team first (press C)');yes=false}rlLvSay({k:'co',s:yes?'in':'no',id:v.id,...yes?{t:rlCoTeam()}:{}});rlCoDraw()}
 function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='ask'){if(rlUI().b||L||RLCO.inv||!rlCoCan()||rlPaused()||(typeof RLSC!=='undefined'&&RLSC.on))return rlLvSay({k:'co',s:'no',id:m.id});
+    if(!CO_B[m.b||'g8']||!rlCoKnows(P_(),m.b||'g8'))return rlLvSay({k:'co',s:'no',id:m.id,w:1});RLCO.b=m.b||'g8';
     RLCO.inv={id:m.id,by:m.by,t:setTimeout(()=>rlCoAnswer(false),45e3)};if(typeof rlSfx==='function')rlSfx('warn');return rlCoDraw()}
-  if(m.s==='lobby'){clearTimeout(RLCO.late);RLCO.lob={P:m.P,asked:m.asked,no:L?L.no:{}};return rlCoDraw()}
-  if(m.s==='shut'||m.s==='late'){RLCO.lob=null;toast(m.s==='late'?'That fight has already started or is full':'The fight did not start in time');return rlCoDraw()}
-  if(m.s==='no'||m.s==='busy'){if(L){L.no[m.id]=m.s;rlCoDraw()}return}
-  if(m.s==='go'){RLCO.lob=null;rlCoDraw();if(rlUI().b)return rlLvSay({k:'co',s:'out'});return rlCoStart(m.P)}
+  if(m.s==='lobby'){clearTimeout(RLCO.late);RLCO.b=m.b||'g8';RLCO.lob={...L||{no:{},min:!rlCoSpot(RLLV.me).here},wait:0,P:m.P,asked:m.asked};if(!L)rl3dPush();return rlCoDraw()}
+  if(m.s==='far')return toast(`Everyone has to stand at ${rlCoPlace()} first`);
+  if(m.s==='shut'||m.s==='late'){RLCO.lob=null;toast(m.s==='late'?'That fight has already started or is full':'The group waited too long and broke up');rl3dPush();return rlCoDraw()}
+  if(m.s==='no'||m.s==='busy'){if(L){L.no[m.id]=m.w?'new':m.s;rlCoDraw()}return}
+  if(m.s==='go'){RLCO.lob=null;rlCoDraw();if(rlUI().b)return rlLvSay({k:'co',s:'out'});RLCO.b=m.b||'g8';return rlCoStart(m.P)}
   const c=rlCoOn();if(!c)return;
-  if(m.s==='did'){c.did.add(m.id);rlCoMark();return rlCoNote()}
-  if(m.s==='who'){c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
+  const g=c.pals.find(q=>q.id===m.id);
+  if(m.s==='did'){c.did.add(m.id);if(g)g.no=m.no;rlCoMark();return rlCoNote()}
+  if(m.s==='who'){if(g)rlCoClock(g);c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
+  if(m.s==='q'){if(g)rlCoClock(g,true);return}
+  if(m.s==='r'){c.did.clear();c.pals.forEach(q=>rlCoClock(q))}
   // the rest is shown one thing after the other
   c.q=c.q.then(()=>rlCoOn()===c&&(m.s==='r'?rlCoRound(c,m):m.s==='hit'?rlCoPlay(c,m):m.s==='left'?rlCoLeft(c,m):0)).catch(e=>console.error('together',e))}
 function rlCoDraw(){const L=RLCO.lob,v=RLCO.inv,p=P_();let b=document.getElementById('rl-co'),q=document.getElementById('rl-coask');
   if(!v)q?.remove();else{if(!q){q=document.createElement('section');q.id='rl-coask';q.setAttribute('role','alertdialog');document.body.append(q);q.onclick=e=>{const a=e.target.closest('[data-co]');if(a)rlCoAnswer(a.dataset.co==='yes')}}
-    q.innerHTML=`<div class="pic">${rlMatePic((RLLV.all.get(v.by)||{}).look)}</div><p><b>${esc(rlCoName(v.by))}</b> wants to fight Thornback with you.</p><div class="row"><button type="button" class="btn pri" data-co="yes">Join</button><button type="button" class="btn" data-co="no">Not now</button></div>`}
-  if(!L||!p){b?.remove();return}
-  if(!b){b=document.createElement('section');b.id='rl-co';b.setAttribute('role','dialog');b.setAttribute('aria-label','Fight Thornback together');document.body.append(b);
-    b.onclick=e=>{const a=e.target.closest('[data-co]');if(!a)return;const k=a.dataset.co;if(k==='x')rlCoLeave();else if(k==='go')rlLvSay({k:'co',s:'go'});else if(k==='ask'){delete RLCO.lob.no[a.dataset.v];rlLvSay({k:'co',s:'ask',to:a.dataset.v})}}}
-  const me=RLLV.me,s=S(ui.sId),host=L.P[0]===me,W=rlCoWeek(p),free=[...RLLV.all.values()].filter(o=>!L.P.includes(o.id)),full=L.P.length>2;
+    q.innerHTML=`<div class="pic">${rlMatePic((RLLV.all.get(v.by)||{}).look)}</div><p><b>${esc(rlCoName(v.by))}</b> wants to fight ${esc(CK().n)} with you. Meet at his den.</p><div class="row"><button type="button" class="btn pri" data-co="yes">Join</button><button type="button" class="btn" data-co="no">Not now</button></div>`}
+  let w=document.getElementById('rl-comeet');const quiet=!L||!p||rlUI().b||rlMenuOn();
+  if(quiet||!L.min)w?.remove();else{if(!w){w=document.createElement('section');w.id='rl-comeet';w.setAttribute('aria-label','Your group');document.body.append(w);w.onclick=e=>{const a=e.target.closest('[data-co]');if(!a)return;if(a.dataset.co==='x')rlCoLeave();else{RLCO.lob.min=false;rlCoDraw()}}}
+    const h=`<div>${L.P.map(id=>`<p><b>${id===RLLV.me?'You':esc(rlCoFirst(rlCoName(id)))}</b> ${rlCoWay(rlCoSpot(id))}</p>`).join('')}</div><button type="button" class="btn sm" data-co="open">Group</button><button type="button" class="btn sm" data-co="x">Leave</button>`;if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}}
+  if(quiet||L.min){b?.remove();return}
+  if(!b){b=document.createElement('section');b.id='rl-co';b.setAttribute('role','dialog');b.setAttribute('aria-label',`Fight ${CK().n} together`);document.body.append(b);
+    b.onclick=e=>{const a=e.target.closest('[data-co]');if(!a)return;const k=a.dataset.co;if(k==='x'){if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}}else if(k==='out')rlCoLeave();else if(k==='walk'){RLCO.lob.min=true;rlCoDraw();if(RL3.f)RL3.f.focus()}else if(k==='go')rlLvSay({k:'co',s:'go'});else if(k==='boss'){if(a.dataset.v!==RLCO.b){rlCoLeave();rlCoOpen(null,a.dataset.v)}}else if(k==='ask'){delete RLCO.lob.no[a.dataset.v];rlLvSay({k:'co',s:'ask',to:a.dataset.v})}}}
+  b.setAttribute('aria-label',`Fight ${CK().n} together`);
+  const me=RLLV.me,at=Object.fromEntries(L.P.map(id=>[id,rlCoSpot(id)])),late=L.P.filter(id=>!at[id].here),s=S(ui.sId),host=L.P[0]===me,free=[...RLLV.all.values()].filter(o=>!L.P.includes(o.id)).sort((x,y)=>(y.id===RLCO.with)-(x.id===RLCO.with)),M=rlCoMine(p),pick=host&&L.P.length<2&&!L.asked.length&&M.length>1,full=L.P.length>2;
   const who=id=>id===me?{n:'You',look:rlLvLook(s)}:RLLV.all.get(id)||{n:'A classmate'};
-  b.innerHTML=`<header><h2>Fight Thornback together</h2><button type="button" class="x" data-co="x" aria-label="Close">✕</button></header>
-  <p>Each of you gets your own root, and only your team can break it. Thornback can’t be hurt until every root is broken. Everyone picks a skill and answers their own question at the same time. All champions fight at level ${CO.lv}.</p>
-  <div class="co-team">${[0,1,2].map(i=>{const o=L.P[i]&&who(L.P[i]);return`<div class="${o?'':'none'}" style="--pc:${CO.c[L.P[i]===me?0:L.P.indexOf(me)<i?i:i+1]||''}"><div class="pic">${o?rlMatePic(o.look):'<span>+</span>'}</div><b>${o?esc(o.n):i<2?'Invite someone':'Room for one more'}</b></div>`}).join('')}</div>
-  ${full?'':`<h3>Classmates here now</h3>${free.length?`<ul>${free.map(o=>`<li><b>${esc(o.n)}</b>${L.asked.includes(o.id)?'<span>Invited</span>':`${L.no[o.id]?`<span>${L.no[o.id]==='busy'?'In another fight':'Not right now'}</span>`:''}<button type="button" class="btn sm" data-co="ask" data-v="${esc(o.id)}">Invite</button>`}</li>`).join('')}</ul>`:'<p class="co-m">Nobody else is in the Realm right now.</p>'}`}
-  <footer>${host?`<button type="button" class="btn pri" data-co="go"${L.P.length>1?'':' disabled'}>Start the fight</button>`:`<p><b>${esc(who(L.P[0]).n)} starts the fight.</b></p>`}<p class="co-m">${W.full?'You already opened this week’s big chest. You can still help, and win a small one.':'Answer at least half of your own questions right to win this week’s big chest.'}</p></footer>`}
+  b.innerHTML=`<header><h2>${esc(CK().title)}</h2><button type="button" class="x" data-co="x" aria-label="Close">✕</button></header>
+  ${pick?`<div class="co-pick" role="group" aria-label="Which boss">${M.map(k=>`<button type="button" data-co="boss" data-v="${k}" aria-pressed="${k===RLCO.b}">${esc(CO_B[k].title)}</button>`).join('')}</div>`:''}
+  <p>${CK().rule}</p>
+  <div class="co-team">${[0,1,2].map(i=>{const o=L.P[i]&&who(L.P[i]);return`<div class="${o?'':'none'}" style="--pc:${CO.c[L.P[i]===me?0:L.P.indexOf(me)<i?i:i+1]||''}"><div class="pic">${o?rlMatePic(o.look):'<span>+</span>'}</div>${o?`<b>${esc(o.n)}</b><span class="co-at${at[L.P[i]].here?' ok':''}">${rlCoWay(at[L.P[i]])}</span>`:''}</div>`}).join('')}</div>
+  ${full?'':free.length?`<ul>${free.map(o=>`<li><b>${esc(o.n)}</b>${L.asked.includes(o.id)?'<span>Invited</span>':`${L.no[o.id]?`<span>${{busy:'In another fight',new:'Has to beat him alone first'}[L.no[o.id]]||'Not right now'}</span>`:''}<button type="button" class="btn sm" data-co="ask" data-v="${esc(o.id)}">Invite</button>`}</li>`).join('')}</ul>`:L.P.length<2?'<p class="co-m">No classmates online</p>':''}
+  <footer>${!at[me].here?`<button type="button" class="btn pri" data-co="walk">Walk to ${esc(rlCoPlace())}</button>`:host?`<button type="button" class="btn pri" data-co="go"${L.P.length>1&&!late.length?'':' disabled'}>${late.length?`Waiting for ${esc(rlCoList(late.map(id=>rlCoFirst(rlCoName(id)))))}`:'Start the fight'}</button>`:`<p><b>${esc(who(L.P[0]).n)} starts the fight.</b></p>`}${L.P.length>1?'<button type="button" class="btn" data-co="out">Leave the group</button>':''}</footer>`}
 
 /* ---------- the battle ---------- */
 function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P.some(q=>q.id===me))return;
-  const defs=rlCoUnits(p),enc=rlEncounter('g8'),bd=enc.waves[1].find(u=>u.boss),max=rlCoRootHp(p);
-  const boss={...bd,rootHeal:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*CO.atk)}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
-  const others=P.filter(q=>q.id!==me),B=rlBattle(defs,[[root('Your root'),...others.map(q=>root(rlCoFirst(q.n)+'’s root')),boss]]);B.status='co';   // 'co': the engine never ends this one by itself
+  const defs=rlCoUnits(p),K=CK(),enc=rlEncounter(RLCO.b),bd=enc.waves[1].find(u=>u.boss),max=rlCoRootHp(p);
+  const boss={...bd,rootHeal:0,shell:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*K.atk)}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
+  const others=P.filter(q=>q.id!==me),B=rlBattle(defs,[[root('Your '+K.part),...others.map(q=>root(rlCoFirst(q.n)+'’s '+K.part)),boss]]);B.status='co';   // 'co': the engine never ends this one by itself
   const mine=B.side[0],foes=B.side[1],BS=foes[foes.length-1],roots=foes.slice(0,-1);BS.maxHp=BS.hp=max*3;
   mine.forEach((u,i)=>{u.co=['mine',i,mine.length]});BS.co=['boss'];roots.forEach((u,i)=>{u.co=['root',i];u.pc=CO.c[i]});
   let uid=20;const pals=others.map((q,i)=>{const L=rlCoRead(q.t),U=(L.length?L:[defs[0]]).map(d=>{const u=rlBattle([d],[[rlCoRootDef()]]).side[0][0];u.uid=uid++;u.co=['pal',i];u.pc=CO.c[i+1];u.pal=1;return u});return{id:q.id,n:rlCoFirst(q.n),U,cur:0,root:roots[i+1],hp:1,st:0,out:false}});
   B.all=()=>[...mine,...pals.map(g=>g.U[g.cur]),...foes];
-  const ctx={co:1,title:'Thornback the Elder',el:'wind',reg:'g',kind:'boss',lv:CO.lv};
-  const c={me,B,mine,pals,boss:BS,root:roots[0],roots,r:0,turn:0,did:new Set(),who:{},st:0,last:false,out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
+  const ctx={co:1,title:K.title,el:K.el,reg:RLCO.b[0],kind:'boss',lv:K.lv};
+  const c={K,sh:K.shell||0,me,B,mine,pals,boss:BS,root:roots[0],roots,r:0,turn:0,did:new Set(),who:{},st:0,last:false,out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
   R.b={B,ctx,co:c,team:defs.map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   rlCoAim(c);fx3Battle({B:{all:()=>[...mine,...pals.flatMap(g=>g.U),...foes]}});render();
   // the connection is this fight: without it there is no referee
   const watch=setInterval(()=>{if(rlCoOn()!==c)return clearInterval(watch);if(c.done||RLLV.me===me)return;clearInterval(watch);rlCoEnd(c,{end:'lost'})},1000);
   c.q=c.q.then(async()=>{await rlbDelay(60);for(let r;r!==rlbReady;){r=rlbReady;await Promise.race([r,new Promise(f=>setTimeout(f,15e3))])}if(rlCoOn()!==c)return;
-    await rlCoSay(`${others.length===2?'Three':'Two'} students, ${others.length===2?'three':'two'} roots`,'Break yours, the golden one in the middle',2400);rlCoReady(c)})}
+    await rlCoSay(`${others.length===2?'Three':'Two'} students, ${others.length===2?'three':'two'} ${K.parts}`,'Break yours, the golden one in the middle',2400);if(K.shell)await rlCoShell(c,true);rlCoReady(c)})}
 const rlCoReady=c=>{c.note='Waiting for the others…';rlbPanel();if(!c.out)rlLvSay({k:'co',s:'rdy',r:c.r})};
 // what the student's team can reach right now: their own root, then Thornback
 const rlCoTgt=c=>c.last?c.boss:c.root.alive?c.root:null;
@@ -98,7 +137,7 @@ async function rlCoSay(t,note,ms=1600){const f=document.getElementById('rlb-floa
 const rlCoSnap=B=>B.all().map(u=>[u,{...u,cds:u.cds.slice(),fx:u.fx.map(f=>({...f}))}]);
 const rlCoBack=S=>{for(const[u,o]of S){for(const k in u)if(!(k in o))delete u[k];Object.assign(u,o,{cds:o.cds.slice(),fx:o.fx.map(f=>({...f}))})}};
 
-async function rlCoRound(c,m){const b=rlUI().b;if(c.out||c.done)return;c.r=m.r;c.did.clear();c.sent=null;c.mine_=null;c.note='';rlCoAim(c);const t=rlCoTgt(c);
+async function rlCoRound(c,m){const b=rlUI().b;if(c.done)return;c.r=m.r;if(c.out)return rlCoNote();c.sent=null;c.mine_=null;c.note='';rlCoAim(c);const t=rlCoTgt(c);
   // the champion whose turn it is: the next one who stands and can act
   let u=null;for(let k=0;k<c.mine.length&&!u;k++){const x=c.mine[(c.turn+k)%c.mine.length];if(!x.alive)continue;const st=rlTurnStart(c.B,x);x.atb=0;if(st.ev.length){b.actor=x.uid;await rlbPlay(st.ev)}if(rlCoOn()!==c)return;if(st.can){u=x;c.turn=(c.mine.indexOf(x)+1)%c.mine.length}}
   if(!u)u=c.mine.find(x=>x.alive);if(!u)return rlCoFell(c);
@@ -108,7 +147,7 @@ async function rlCoRound(c,m){const b=rlUI().b;if(c.out||c.done)return;c.r=m.r;c
   setTimeout(()=>{if(rlCoOn()!==c||c.r!==r||b.phase!=='pick')return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=[0,1,2].find(i=>rlCoHits(u.sk[i])&&rlUsable(u,i))||0;b.phase='busy';rlbUse(i,t.uid)},CO.skill*1000)}
 const _rlbUseCo=rlbUse;rlbUse=function(i,tid){const c=rlCoOn();if(!c)return _rlbUseCo(i,tid);rlCoAsk(rlUI().b.B.find(rlUI().b.actor).sk[i],i,tid)};
 function rlCoAsk(sk,i,tid){const c=rlCoOn(),b=rlUI().b,lv=(C(S(ui.sId).classId)||{level:2}).level;let q=genQuestion(lv);for(let k=0;q.slow&&k<40;k++)q=genQuestion(lv);   // everybody has the same time, so no long ones
-  let done;c.shown=new Promise(f=>done=f);b.math={q,sk,i,tid,secs:CO.ask,t0:Date.now(),done:false,go:()=>{b.math=null;b.phase='go';b.pick=null;rlCoNote();done()}};b.phase='math';rlbPanel();
+  let done;c.shown=new Promise(f=>done=f);b.math={q,sk,i,tid,secs:CO.ask,t0:Date.now(),done:false,go:()=>{b.math=null;b.phase='go';b.pick=null;rlCoNote();done()}};b.phase='math';rlbPanel();rlLvSay({k:'co',s:'q',r:c.r});
   const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,left/m.secs*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0)rlbAnswer(null);else setTimeout(tick,100)};tick()}
 const _rlbAnswerCo=rlbAnswer;rlbAnswer=function(i){const c=rlCoOn(),b=rlUI().b,m=b&&b.math;if(!c||!m||m.done)return _rlbAnswerCo(i);
   _rlbAnswerCo(i);const ok=i==null?null:m.q.choices[i]===m.q.answer?1:0,v=document.querySelector('.rlb-mh .rlb-verdict');
@@ -123,14 +162,23 @@ function rlCoSend(c,m,ok){const b=rlUI().b,u=c.B.find(b.actor),t=rlCoTgt(c);let 
     c.mine_.ev=ev.filter(e=>!(e.k==='die'&&e.u===t.uid));c.mine_.post=rlCoSnap(c.B).filter(q=>q[0]===t||c.mine.includes(q[0]));rlCoBack(before)}
   rlLvSay({k:'co',s:'a',r:c.r,u:c.mine.indexOf(u),i:m.i,ok,f:Math.round(f*1e4)/1e4});c.did.add(c.me)}
 function rlCoNote(){const c=rlCoOn();if(!c||c.done)return;const W=c.pals.filter(g=>!g.out&&!c.did.has(g.id)).map(g=>g.n);
-  if(c.did.has(c.me)||c.out)c.note=c.out?'You are out of this fight. You can stay and watch, or leave.':W.length?`Waiting for ${rlCoList(W)}…`:'Everyone has answered!';if(!rlUI().b.math)rlbPanel()}
+  if(c.did.has(c.me)||c.out)c.note=c.out?'You are out of this fight. You can stay and watch, or leave.':W.length?`Waiting for ${rlCoList(W)}…`:'Everyone has answered!';c.hold=!!c.note&&!!W.length;if(!rlUI().b.math)rlbPanel()}
+// how long a friend can still take: the time to choose a skill and the question, or only the question once it is open
+const rlCoClock=(g,ask)=>{g.ask=!!ask;g.no=0;g.end=performance.now()+(CO.ask+(ask?0:CO.skill))*1000};
+const rlCoLeftOf=g=>Math.max(0,Math.ceil((g.end-performance.now())/1000));
+const rlCoWaits=c=>`<div class="co-waits">${c.out?`<p>${esc(c.note)}</p>`:''}${c.pals.filter(g=>!g.out).map(g=>`<div class="co-wait" data-g="${esc(g.id)}" style="--pc:${g.root.pc}"><b>${esc(g.n)}</b><span></span><i><u></u></i><em class="num"></em></div>`).join('')}</div>`;
+function rlCoWaitTick(){const c=rlCoOn(),L=document.querySelectorAll('.co-wait');if(!c||!L.length)return;
+  for(const e of L){const g=c.pals.find(q=>q.id===e.dataset.g);if(!g)continue;const did=c.did.has(g.id),n=rlCoLeftOf(g),put=(s,t)=>{const x=e.querySelector(s);if(x.textContent!==t)x.textContent=t};
+    e.classList.toggle('did',did);e.dataset.t=did?'':n<=5?'low':'';put('span',did?g.no?'no answer':'answered':!n?'moving on…':g.ask?'on the question':n<CO.ask-1?'not responding':'choosing a skill');put('em',did?g.no?'–':'✓':n?n+' s':'');
+    e.querySelector('u').style.width=did?'0':Math.min(100,(g.end-performance.now())/10/(CO.ask+CO.skill))+'%'}
+  clearTimeout(c.waitT);c.waitT=setTimeout(rlCoWaitTick,200)}
 
 /* ---------- a round, as the referee tells it ---------- */
 const rlCoScale=(ev,t,v)=>{const H=ev.filter(e=>e.k==='hit'&&e.u===t.uid),sum=H.reduce((a,e)=>a+e.v,0);if(v<1)return ev.filter(e=>!H.includes(e));for(const e of H)e.v=Math.max(1,Math.round(e.v/sum*v));if(!H.length)ev.push({k:'hit',u:t.uid,v:Math.round(v),hp:0});return ev};
 async function rlCoPlay(c,m){const b=rlUI().b,B=c.B,alive=()=>rlCoOn()===c;
   if(b.math&&!b.math.done){const M=b.math;M.done=true;M.go()}   // the round ended without this student
   if(b.phase==='pick'){b.phase='go';b.pick=null}
-  if(c.shown)await c.shown;if(!alive())return;c.note='';rlbPanel();rlCoMark();
+  if(c.shown)await c.shown;if(!alive())return;c.note='';c.hold=false;rlbPanel();rlCoMark();
   const mineH=m.H.find(h=>h.id===c.me),order=[mineH,...m.H.filter(h=>h.id!==c.me)].filter(Boolean);
   if(mineH){c.tot++;if(mineH.ok)c.ok++}
   let bossHp=c.bossHp==null?1:c.bossHp;
@@ -154,15 +202,14 @@ async function rlCoPlay(c,m){const b=rlUI().b,B=c.B,alive=()=>rlCoOn()===c;
   if(m.wither!=null)await rlCoQuiet(c,m.wither,m.wither===c.me?'Your root withers':`${rlCoName(m.wither)}’s root withers`,'Everyone moves on',true);
   else if(m.late)await rlCoSay(`One root left`,(id=>`${id?rlCoName(id)+' has':'You have'} ${m.late} more round${m.late>1?'s':''} to break it`)((c.pals.find(g=>g.root.alive)||{}).id));
   if(!alive())return;
-  if(m.end==='win'){b.actor=null;c.boss.hp=0;c.boss.alive=false;await rlbPlay([{k:'die',u:c.boss.uid}]);await rlCoSay('Thornback falls!','',2200);return alive()&&rlCoEnd(c,m)}
+  if(m.end==='win'){b.actor=null;c.boss.hp=0;c.boss.alive=false;await rlbPlay([{k:'die',u:c.boss.uid}]);await rlCoSay(c.K.N+' falls!','',2200);return alive()&&rlCoEnd(c,m)}
   if(m.end)return rlCoEnd(c,m);
-  if(m.last)await rlCoExposed(c);
-  await rlCoBoss(c);if(!alive())return;
+  if(c.K.shell)await rlCoPyre(c,m);else{if(m.last)await rlCoExposed(c);await rlCoBoss(c)}if(!alive())return;
   if(!c.out&&!c.mine.some(u=>u.alive))await rlCoFell(c);
   b.actor=null;rlbSync();rlCoMark();rlCoAim(c);rlCoReady(c);if(c.out)rlCoNote()}
-async function rlCoBroke(c,t,mine,g){t.hp=0;t.alive=false;t.fx=[];await rlbPlay([{k:'die',u:t.uid}]);rlCoMark();await rlCoSay(mine?'You broke your root!':`${g.n} broke their root!`,mine&&c.roots.some(r=>r.alive)?'Right answers now store power for the last attack':'')}
-async function rlCoQuiet(c,id,t,note,only){const mine=id===c.me,g=c.pals.find(q=>q.id===id),r=mine?c.root:g&&g.root;if(!only){if(mine)c.out=true;else if(g)g.out=true}if(r&&r.alive){r.quiet=true;r.hp=0;r.alive=false;r.fx=[];rlbSync()}rlCoMark();await rlCoSay(t,note||'That root goes quiet',2200)}
-async function rlCoExposed(c){c.last=true;rlCoMark();await rlCoSay('Every root is broken','Thornback is exposed!',2000)}
+async function rlCoBroke(c,t,mine,g){t.hp=0;t.alive=false;t.fx=[];await rlbPlay([{k:'die',u:t.uid}]);rlCoMark();await rlCoSay(mine?`You broke your ${c.K.part}!`:`${g.n} broke their ${c.K.part}!`,mine&&c.roots.some(r=>r.alive)?'Right answers now store power for the last attack':'')}
+async function rlCoQuiet(c,id,t,note,only){const mine=id===c.me,g=c.pals.find(q=>q.id===id),r=mine?c.root:g&&g.root;if(!only){if(mine)c.out=true;else if(g)g.out=true}if(r&&r.alive){r.quiet=true;r.hp=0;r.alive=false;r.fx=[];rlbSync()}rlCoMark();await rlCoSay(t,note||c.K.quiet,2200)}
+async function rlCoExposed(c){c.last=true;if(c.K.shell)rlCoKneel(c);rlCoMark();await rlCoSay(c.K.open,c.K.shell?'He kneels. Hit him with everything you have!':c.K.N+' is exposed!',2000)}
 async function rlCoLeft(c,m){const g=c.pals.find(q=>q.id===m.id);if(c.done)return;if(g)await rlCoQuiet(c,m.id,m.why==='down'?`${g.n}’s team has fallen`:`${g.n} left the fight`,g.root.alive?'':'The others go on');if(m.end)return rlCoEnd(c,m);if(m.last&&!c.last)await rlCoExposed(c);rlCoNote()}
 async function rlCoFell(c){c.out=true;rlLvSay({k:'co',s:'down'});c.root.quiet=c.root.alive;c.root.alive=false;rlbSync();rlCoMark();await rlCoSay('Your team has fallen','You can stay and watch',2200);rlCoNote()}
 // everyone was right: one champion of each student strikes at the same moment, each with their own attack
@@ -173,11 +220,11 @@ async function rlCoAll(c,m,order){const b=rlUI().b,B=c.B,n=order.length,J=order.
   if(c.last){c.boss.hp=Math.max(1,Math.round(m.boss*c.boss.maxHp));await rlbPlay([hit(c.boss,m.x)])}else{for(const j of J)j.t.hp=Math.max(1,Math.round(j.hp*j.t.maxHp));await rlbPlay(J.map(j=>hit(j.t,j.v)))}
   await rlbDelay(300);await rlbSettle()}
 // Thornback's turn. Every page plays his blow against its own student's team; the blow for everybody also strikes the friends' champions, for the eye
-async function rlCoBoss(c){const b=rlUI().b,B=c.B,X=c.boss,pals=c.pals.filter(g=>!g.out).map(g=>g.U[g.cur]);if(!c.mine.some(u=>u.alive)&&!pals.length)return;
+async function rlCoBoss(c,will){const b=rlUI().b,B=c.B,X=c.boss,pals=c.pals.filter(g=>!g.out).map(g=>g.U[g.cur]);if(!c.mine.some(u=>u.alive)&&!pals.length)return;
   const hp=X.hp;b.actor=X.uid;rlbPanel();B.side[1]=[X];B.side[0]=c.out||!c.mine.some(u=>u.alive)?pals:c.mine;if(!B.side[0].length)return rlCoAim(c);b.actor=X.uid;rlbSync();
   const st=rlTurnStart(B,X);X.hp=hp;X.alive=true;if(st.ev.length)await rlbPlay(st.ev.filter(e=>e.k!=='hit'&&e.k!=='die'&&e.k!=='heal'));
-  if(st.can&&rlCoOn()===c){const a=rlAI(B,X);if(a.warn){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
-    if(X.sk[a.i].tg==='eA'&&B.side[0]===c.mine)B.side[0]=[...c.mine,...pals];const ev=rlAct(B,X,a.i,a.tid,1);X.hp=hp;X.alive=true;for(const u of pals){u.hp=u.maxHp;u.alive=true;u.fx=[];u.shield=0}
+  if(st.can&&rlCoOn()===c){const a=will?{i:will.i,tid:(l=>l.length?rlRand(l).uid:null)(B.side[0].filter(x=>x.alive))}:rlAI(B,X);if(will)X.cds=[0,0,0];if(a.warn){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
+    if(X.sk[a.i].tg==='eA'&&B.side[0]===c.mine)B.side[0]=[...c.mine,...pals];const ev=rlAct(B,X,a.i,a.tid,will&&will.power||1);X.hp=hp;X.alive=true;for(const u of pals){u.hp=u.maxHp;u.alive=true;u.fx=[];u.shield=0}
     await rlbPlay(ev.filter(e=>!(e.u===X.uid&&(e.k==='hit'||e.k==='die'||e.k==='heal'))&&!(e.k==='die'&&pals.some(u=>u.uid===e.u))));if(rlCoOn()!==c)return;await rlbSettle()}
   if(rlCoOn()===c)rlCoAim(c)}
 
@@ -185,47 +232,64 @@ async function rlCoBoss(c){const b=rlUI().b,B=c.B,X=c.boss,pals=c.pals.filter(g=
 function rlCoEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId);if(c.done||!b)return;c.done=true;const won=m.end==='win',mine=m.P&&m.P.find(q=>q[0]===c.me),[ok,tot,out]=mine?[mine[1],mine[2],mine[3]]:[c.ok,c.tot,1],W=rlCoWeek(p);
   // the chest: from one's own answers. The big one once a week, and three small ones at most
   let items=[],why='';if(m.end==='lost')why='The connection to the class was lost, so the fight ended. It cost you nothing.';
-  else if(!won)why='Thornback was too strong this time. It cost you nothing, so you can try again right away.';
+  else if(!won)why=c.K.N+' was too strong this time. It cost you nothing, so you can try again right away.';
   else if(out)why='You were out before the end, so there is no chest this time.';else if(!ok)why='A chest needs at least one right answer of your own.';
-  else if(ok*2>=tot&&!W.full){W.full=1;why='This week’s big chest, for your own right answers.';items=rlReward(p,{gems:60,gold:4000,tomes:2,core:['g',2],find:['g',12*Math.random()|0]})}
-  else if(W.small<3){W.small++;why=W.full?'You already opened this week’s big chest, so this is a small one.':'A small chest. Answer at least half of your questions right to win the big one this week.';items=rlReward(p,{gems:10,gold:800})}
+  else if(ok*2>=tot&&!W[rlCoBig()]){W[rlCoBig()]=1;why='This week’s big chest, for your own right answers.';items=rlReward(p,{gems:60,gold:4000,tomes:2,core:[RLCO.b[0],2],find:[RLCO.b[0],12*Math.random()|0]})}
+  else if(W.small<3){W.small++;why=W[rlCoBig()]?'You already opened this week’s big chest, so this is a small one.':'A small chest. Answer at least half of your questions right to win the big one this week.';items=rlReward(p,{gems:10,gold:800})}
   else why='You have opened all of this week’s chests. Thank you for helping.';
   if(typeof rlSfxEnd==='function')rlSfxEnd(won);if(won&&!out){rlQ(p,'winAny',{})}
   b.math=null;b.phase='go';b.actor=null;b.res={won,items,xp:{},ups:{},co:{P:m.P||[],why,ok,tot}};rlSave(s.id);rlbSync();rlCoMark();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
 const _rlbResultCo=rlbResult;rlbResult=function(b){if(!b.co)return _rlbResultCo(b);const r=b.res,T=r.co.P.slice().sort((a,z)=>(z[0]===b.co.me)-(a[0]===b.co.me));
   let h=_rlbResultCo({...b,ctx:{...b.ctx,node:null,friend:null},res:r.won?r:{...r,arenaD:null}});
   const box=document.createElement('div');box.innerHTML=h;const o=box.querySelector('.rlb-res'),head=o.querySelector('h2');if(!r.won)o.querySelector('h2+p')?.remove();if(r.won&&!r.items.length)o.querySelector('.rl-ritems')?.remove();
-  head.textContent=r.won?'Thornback is defeated':'Not this time';head.insertAdjacentHTML('afterend',`${T.length?`<ul class="co-score">${T.map(q=>`<li><b>${q[0]===b.co.me?'You':esc(q[4]||rlCoName(q[0]))}</b><span>${q[1]} of ${q[2]} right${q[3]?', out':''}</span></li>`).join('')}</ul>`:''}<p>${esc(r.co.why)}</p>`);return box.innerHTML};
-const _rlbQuitCo=REALM_ACTIONS.rlbQuit;REALM_ACTIONS.rlbQuit=function(...a){const c=rlCoOn();if(!c||rlUI().b.res)return _rlbQuitCo(...a);confirmBox('Leave the fight?','Your root goes quiet and the others go on without you. You get no chest from this fight.','Leave',()=>{if(rlCoOn()!==c)return;rlLvSay({k:'co',s:'out'});rlUI().b=null;render()})};
-REALM_ACTIONS.rlCoOpen=()=>rlCoOpen();
+  head.textContent=r.won?b.co.K.N+' is defeated':'Not this time';head.insertAdjacentHTML('afterend',`${T.length?`<ul class="co-score">${T.map(q=>`<li><b>${q[0]===b.co.me?'You':esc(q[4]||rlCoName(q[0]))}</b><span>${q[1]} of ${q[2]} right${q[3]?', out':''}</span></li>`).join('')}</ul>`:''}<p>${esc(r.co.why)}</p>`);return box.innerHTML};
+const _rlbQuitCo=REALM_ACTIONS.rlbQuit;REALM_ACTIONS.rlbQuit=function(...a){const c=rlCoOn();if(!c||rlUI().b.res)return _rlbQuitCo(...a);confirmBox('Leave the fight?','Your '+c.K.part+' goes quiet and the others go on without you. You get no chest from this fight.','Leave',()=>{if(rlCoOn()!==c)return;rlLvSay({k:'co',s:'out'});rlUI().b=null;render()})};
+REALM_ACTIONS.rlCoOpen=d=>rlCoOpen(null,d&&d.v);
 
 /* ---------- how it looks ---------- */
-const _bhSpotsCo=bhSpots;bhSpots=function(B,u){if(!u.co)return _bhSpotsCo(B,u);const L=bhTall()?CO.tall:CO.wide,[k,i]=u.co,S=bhStage(),near=bhTall()?1:Math.min(1,S.width/S.height/1.55);
+const _bhSpotsCo=bhSpots;bhSpots=function(B,u){if(!u.co)return _bhSpotsCo(B,u);const K=(rlCoOn()||{K:CK()}).K,L=bhTall()?K.tall:K.wide,[k,i]=u.co,S=bhStage(),near=bhTall()?1:Math.min(1,S.width/S.height/1.55);
   if(k==='mine'){const T=rlCoOn();return _bhSpotsCo({side:[T?T.mine:B.side[0],[]]},u)}const q=k==='boss'?L.boss:L[k][i];return[q[0]*near,q[1]]};
-const _rlUnitStyleCo=rlUnitStyle;rlUnitStyle=function(B,u){const h=_rlUnitStyleCo(B,u);return u.co&&u.co[0]==='root'?h.replace(/--s:([\d.]+)/,(m,v)=>'--s:'+(v*CO.big).toFixed(2)):h};
+const _rlUnitStyleCo=rlUnitStyle;rlUnitStyle=function(B,u){const h=_rlUnitStyleCo(B,u);return u.co&&u.co[0]==='root'?h.replace(/--s:([\d.]+)/,(m,v)=>'--s:'+(v*CK().big).toFixed(2)):h};
 // another champion of the friend's team has their turn: they take the place beside the friend's root
 async function rlCoSwap(id,k){const c=rlCoOn(),g=c&&c.pals.find(q=>q.id===id),box=document.getElementById('rlb-units');if(!g||!box||!g.U[k]||g.cur===k)return;const old=document.getElementById('rlu-'+g.U[g.cur].uid);g.cur=k;const u=g.U[k];if(!old)return;
   old.insertAdjacentHTML('afterend',rlbUnitEl(c.B,u,false));old.remove();const el=document.getElementById('rlu-'+u.uid),cv=el.querySelector('.rl-artcv');rlCoMark();rlbSync();
   if(cv&&typeof rlArtWaiting==='function'){el.classList.add('wait');for(let i=0;i<150&&el.isConnected&&rlArtWaiting(cv);i++)await new Promise(r=>setTimeout(r,40));el.classList.remove('wait')}}
 // names, colors and who has answered
-function rlCoMark(){const c=rlCoOn(),b=rlUI().b,box=document.getElementById('rlb');if(!c||!box)return;box.classList.add('co');const E=u=>document.getElementById('rlu-'+u.uid),name=(u,t)=>{const n=E(u)&&E(u).querySelector('.rlb-nm b');if(n&&n.textContent!==t)n.textContent=t};
-  for(const r of c.roots){const e=E(r);if(!e)continue;e.classList.add('co-root');e.classList.toggle('own',r===c.root);e.style.setProperty('--pc',r.pc);const g=c.pals.find(q=>q.root===r),n=g?g.n+'’s root':'Your root';name(r,r.alive?n:n+(r.quiet?': quiet':': broken'))}
+function rlCoMark(){const c=rlCoOn(),b=rlUI().b,box=document.getElementById('rlb');if(!c||!box)return;box.classList.add('co');box.classList.toggle('co-open',!!(c.K.shell&&c.last));const E=u=>document.getElementById('rlu-'+u.uid),name=(u,t)=>{const n=E(u)&&E(u).querySelector('.rlb-nm b');if(n&&n.textContent!==t)n.textContent=t};
+  for(const r of c.roots){const e=E(r);if(!e)continue;e.classList.add('co-root');e.classList.toggle('own',r===c.root);e.style.setProperty('--pc',r.pc);const g=c.pals.find(q=>q.root===r),n=g?g.n+'’s '+c.K.part:'Your '+c.K.part;name(r,r.alive?n:n+(r.quiet?': quiet':': broken'))}
   for(const g of c.pals){const u=g.U[g.cur],e=E(u);if(!e)continue;e.classList.add('co-pal');e.classList.toggle('co-out',g.out);e.style.setProperty('--pc',g.root.pc);name(u,g.n+(g.out?' (out)':b.res||c.note==='Waiting for the others…'?'':c.did.has(g.id)?' ✓':''))}
-  const e=E(c.boss);if(e)e.classList.toggle('co-lock',!c.last);
+  const e=E(c.boss);if(e){e.classList.toggle('co-lock',!c.last);e.classList.toggle('co-act',b.actor===c.boss.uid);e.classList.toggle('co-kneel',!!(c.K.shell&&c.last&&!c.done));const g=e.querySelector('.rlb-tag');if(g)g.dataset.lock=c.K.shell&&c.r?c.sh===1?'Mountainfall this round':`Mountainfall in ${c.sh} rounds`:c.K.lock}
   const w=document.getElementById('rlb-wave');if(w)w.textContent=c.r?` · Round ${c.r}`:''}
 const _rlbSyncCo=rlbSync;rlbSync=function(){_rlbSyncCo();if(rlCoOn())rlCoMark()};
 const _rlbPanelCo=rlbPanel;rlbPanel=function(){_rlbPanelCo();const c=rlCoOn(),b=rlUI().b;if(!c||b.res)return;const el=document.getElementById('rlb-panel');if(!el)return;
   if(b.math){const n=document.querySelector('.rlb-note');if(n&&!n.dataset.co){n.dataset.co=1;n.innerHTML=b.math.i<0?'<b class="good">Right:</b> your last attack gets stronger. Take your time: everyone answers their own question.':`<b class="good">Right:</b> ${Math.round((RL_QA.right-1)*100)}% stronger. <b class="bad">Wrong:</b> only your own hit gets weaker. <b>No answer:</b> no hit.`}}
-  else if(b.phase==='pick'){const left=Math.max(0,c.end-performance.now());el.insertAdjacentHTML('afterbegin',`<div class="co-time" role="timer" aria-label="15 seconds to choose a skill"><i style="animation-delay:${(left/1000-CO.skill).toFixed(2)}s;animation-duration:${CO.skill}s"></i></div>`);const h=document.getElementById('rlb-hint');el.querySelectorAll('.rlb-sk:not([disabled]):not(.pas) .st').forEach(x=>x.textContent='⚡ Question');if(h&&b.pick==null)h.textContent=c.last?'Thornback is exposed! Choose a skill.':'Choose a skill for your root.'}
-  else{const a=b.actor!=null&&c.B.find(b.actor),h=el.querySelector('.rlb-hint span');if(h)h.textContent=c.note||(a&&a.pal?`${rlCoName((c.pals.find(g=>g.U.includes(a))||{}).id)}’s ${a.name} is acting…`:a?`${a.name} is acting…`:'…')}};
-// Thornback's roots are real models now, whole and broken, here and in the fight alone
-crMonGet('root','wind',1);Object.assign(CR_CACHE.root,{box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/root-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/root-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'});
-for(const k in RL_PC)if(k.startsWith('mroot'))delete RL_PC[k];
+  else if(b.phase==='pick'){const left=Math.max(0,c.end-performance.now());el.insertAdjacentHTML('afterbegin',`<div class="co-time" role="timer" aria-label="15 seconds to choose a skill"><i style="animation-delay:${(left/1000-CO.skill).toFixed(2)}s;animation-duration:${CO.skill}s"></i></div>`);const h=document.getElementById('rlb-hint');el.querySelectorAll('.rlb-sk:not([disabled]):not(.pas) .st').forEach(x=>x.textContent='⚡ Question');if(h&&b.pick==null)h.textContent=c.last?c.K.N+' is exposed! Choose a skill.':`Choose a skill for your ${c.K.part}.`}
+  else{const a=b.actor!=null&&c.B.find(b.actor),h=el.querySelector('.rlb-hint span');if(c.hold&&b.phase!=='pick'){el.innerHTML=rlCoWaits(c);rlCoWaitTick()}else if(h)h.textContent=c.note||(a&&a.pal?`${rlCoName((c.pals.find(g=>g.U.includes(a))||{}).id)}’s ${a.name} is acting…`:a?`${a.name} is acting…`:'…')}};
+// the Colossus: what happens after everyone has struck. The referee says when the shell breaks, when the mountain comes down and when the shell is back
+async function rlCoPyre(c,m){const on=()=>rlCoOn()===c;c.sh=m.sh||0;
+  if(m.fall){rlCoMark();await rlCoSay('Mountainfall!',c.root.alive&&!c.out?'Your plate still stood: the full weight hits your team':'You broke your plate, so your team finds shelter',2000);if(!on())return;
+    await rlCoBoss(c,{i:2,power:c.root.alive?1:.5});if(!on())return;
+    for(const r of c.roots)if(r.alive){r.hp=0;r.alive=false;r.fx=[];await rlbPlay([{k:'die',u:r.uid}])}if(!on())return;
+    c.last=true;rlCoKneel(c,1);await rlCoSay('His own shell burst','Hit him now, before it is back!',2000);return}
+  if(m.last){c.last=true;rlCoKneel(c);await rlCoSay(c.K.open,'He falls to his knees. Hit him!',2000);return}
+  if(m.raise){await rlCoShell(c);return}
+  if(c.last){const z=c.boss.fx.find(f=>f.k==='stun');if(z)z.t=m.op||1;return rlbSync()}
+  await rlCoBoss(c,{i:0});if(on()&&m.sh===1){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(c.boss.uid,'Mountainfall next!','','#ffb347');await rlbDelay(1200)}}
+const rlCoKneel=(c,n=2)=>{if(window.RlFig3d)RlFig3d.kneel(c.boss.uid);c.boss.fx=[{k:'stun',t:n}];rlbSync();rlCoMark();setTimeout(()=>rlbShake(true),520)};   // the ground shakes as his knees land
+// he pulls the plates up again, one for everybody who is still in
+async function rlCoShell(c,first){const b=rlUI().b,X=c.boss;c.last=false;c.sh=c.K.shell;X.fx=[];if(!first&&window.RlFig3d)RlFig3d.rise(X.uid);b.actor=X.uid;const on=c.roots.filter((r,i)=>i?!c.pals[i-1].out:!c.out);
+  if(!first){rlCoMark();rlbSync();await rlCoSay('The shell is back','A new plate for each of you',1700);if(rlCoOn()!==c)return}
+  for(const r of on){r.alive=true;r.quiet=false;r.hp=r.maxHp;r.fx=[]}rlbSync();rlCoMark();
+  for(const r of on){const e=document.getElementById('rlu-'+r.uid),s=e&&e.querySelector('.rlb-spr');if(s&&!STILL)s.animate([{translate:'0 34%',opacity:0,filter:'brightness(3)'},{translate:'0 -6%',opacity:1,filter:'brightness(1.7)',offset:.7},{translate:'0 0',opacity:1,filter:'none'}],{duration:620,easing:'cubic-bezier(.2,.8,.3,1)'});const p=rlbPt(r.uid);if(p)vfxAura(p.x,p.y,'#ff8a2a',true);await rlbDelay(180)}
+  await rlbDelay(500);b.actor=null;rlbSync()}
+// the Colossus's plates: drawn from a model made in code
+RL_MON.plate={n:'Molten plate',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
+CR_CACHE.plate={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/plate-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/plate-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 // the ways in: Thornback's den, and a classmate's card (realm-mate.js)
-const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(n.id!=='g8'||!RLLV.me)return h;return h+`<div class="co-den"><p>Two or three of you can fight him together. Everyone breaks their own root.</p><button class="btn" data-a="rlCoOpen">Fight with classmates</button></div>`};
-const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){RLCO.inv?rlCoAnswer(false):rlCoLeave();return true}return _rlMenuKeyCo(k)};
+const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;return h+`<div class="co-den"><button class="btn" data-a="rlCoOpen" data-v="${n.id}">Fight with classmates</button></div>`};
+const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){if(RLCO.inv)rlCoAnswer(false);else if(RLCO.lob.min)return _rlMenuKeyCo(k);else if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}return true}return _rlMenuKeyCo(k)};
 // without the connection, or outside the Realm, there is no group
-const _rl3dSyncCo=rl3dSync;rl3dSync=function(){_rl3dSyncCo();if(RLCO.lob&&(!RLLV.me||ui.mode!=='student'||ui.sTab!=='realm'||rlUI().b)){if(RLLV.me)rlCoLeave();else{RLCO.lob=null;rlCoDraw()}}if(RLCO.inv&&(!RLLV.me||rlUI().b||ui.sTab!=='realm'))rlCoAnswer(false)};
+const _rl3dSyncCo=rl3dSync;rl3dSync=function(){_rl3dSyncCo();if(RLCO.lob&&(!RLLV.me||ui.mode!=='student'||ui.sTab!=='realm')){if(RLLV.me)rlCoLeave();else{RLCO.lob=null;rlCoDraw()}}if(RLCO.inv&&(!RLLV.me||rlUI().b||ui.sTab!=='realm'))rlCoAnswer(false)};
 RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 
 (function(){const st=document.createElement('style');st.textContent=`
@@ -235,20 +299,27 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 .rlb-u.co-root::before,.rlb-u.co-pal::before{content:'';position:absolute;left:-4%;right:-4%;bottom:-7%;height:17%;border-radius:50%;border:3px solid var(--pc);background:radial-gradient(closest-side,transparent 45%,color-mix(in srgb,var(--pc) 45%,transparent));box-sizing:border-box;pointer-events:none}.rlb-u.co-root::before{left:14%;right:14%;bottom:-1%;height:20%}.rlb-u.co-root.dead::before,.rlb-u.co-out::before{opacity:.25}
 .co-root .rlb-nm,.co-pal .rlb-nm{opacity:1!important}.co-root .rlb-nm b,.co-pal .rlb-nm b,.rlb.co .rlboss .rlb-nm b{max-width:none;overflow:visible;color:var(--pc,#fff);font-size:15px}.co .rlb-nm{width:max-content;align-self:center}.rlb.co .rlb-nm .num,.co-root .rl-elc,.co-pal .rl-elc{display:none!important}
 .co-root .rlb-hp .hp{background:var(--pc)!important}.co-pal .rlb-hp,.co-pal .rlb-chips{display:none}.co-root.dead .rlb-tag{opacity:1}.co-root.dead .rlb-hp,.co-root.dead .rlb-chips{display:none}
-.co-lock .rlb-hp .hp{background:#8d9a8d!important}.co-lock .rlb-tag::before{content:'Protected until every root is broken';font-size:13px;font-weight:700;color:#e4eee2;text-shadow:0 1px 3px #000;white-space:nowrap;align-self:center}
+.co-lock .rlb-hp .hp{background:#8d9a8d!important}.co-lock .rlb-tag::before{content:attr(data-lock);font-size:13px;font-weight:700;color:#e4eee2;text-shadow:0 1px 3px #000;white-space:nowrap;align-self:center}
 .co-pal .rlb-tag::after{content:'Current champion';font-size:13px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap;align-self:center}.co-pal.saying .rlb-tag::after,.co-pal.co-out .rlb-tag::after{visibility:hidden}
+.co-lock.co-act .rlb-tag::before{visibility:hidden}
+.rlb.co-open .co-root .rlb-tag{opacity:0}
 .co-pal.co-out .rlb-spr{opacity:.35;filter:grayscale(1)}
 .rlb-banner.co-say{font-size:clamp(30px,5.4vw,60px);text-align:center;padding:0 16px;align-items:start;padding-top:24vh}.co-say small{display:block;font:700 clamp(16px,2vw,23px)/1.3 var(--body);color:#ffe9b0;margin-top:4px;text-shadow:0 1px 6px #000}
+.co-waits{flex:1;width:100%;display:grid;gap:8px;max-width:520px;margin:0 auto;align-content:center}.co-waits p{margin:0;font-size:14px;text-align:center}
+.co-wait{display:grid;grid-template-columns:minmax(48px,auto) 116px 1fr 42px;gap:10px;align-items:center;font-size:15px;line-height:1.2}.co-wait b{color:var(--pc);white-space:nowrap}.co-wait span{color:var(--muted);font-size:14px}.co-wait em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}
+.co-wait i{height:7px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}.co-wait u{display:block;height:100%;border-radius:4px;background:var(--pc);transition:width .2s linear}.co-wait[data-t=low] em{color:#ff8d7d}.co-wait.did em{color:#7be08a}
 .co-time{position:absolute;left:0;right:0;top:0;height:5px;background:rgba(255,255,255,.14);overflow:hidden}.co-time i{display:block;height:100%;background:#ffc845;transform-origin:0 50%;animation:coTime linear both}@keyframes coTime{to{transform:scaleX(0)}}
 .rlb.co .rlb-res h2{font-size:clamp(26px,5vw,44px);line-height:1.1}.co-score{list-style:none;margin:6px auto 10px;padding:0;display:grid;gap:5px;max-width:380px}.co-score li{display:flex;justify-content:space-between;gap:14px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08)}
-.co-den{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}.co-den p{margin:0 0 8px}
+.co-den{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.co-pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.co-pick button{flex:1;min-width:150px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:700 15px var(--body);cursor:pointer}.co-pick button[aria-pressed=true]{border-color:#ffc845;background:rgba(255,200,69,.14)}
 #rl-co,#rl-coask{position:fixed;z-index:47;box-sizing:border-box;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-size:15px;line-height:1.45}#rl-co *,#rl-coask *{box-sizing:border-box}#rl-co p,#rl-co h2,#rl-co h3,#rl-coask p{margin:0}
 #rl-co{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;padding:18px}
-#rl-co header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}#rl-co h2{font-size:23px;line-height:1.15}#rl-co h3{font-size:15px;margin:0 0 6px}#rl-co .x{flex:none;width:40px;height:40px;border:0;border-radius:11px;background:rgba(255,255,255,.1);color:inherit;font:700 16px system-ui;cursor:pointer}
+#rl-co header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}#rl-co h2{font-size:23px;line-height:1.15}#rl-co .x{flex:none;width:40px;height:40px;border:0;border-radius:11px;background:rgba(255,255,255,.1);color:inherit;font:700 16px system-ui;cursor:pointer}
 .co-team{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.co-team>div{text-align:center;padding:10px 6px;border-radius:14px;background:rgba(255,255,255,.07);border:2px solid var(--pc)}.co-team>.none{border:2px dashed rgba(255,255,255,.22);color:#b9b2c9}.co-team b{display:block;margin-top:6px;font-size:14px;overflow-wrap:anywhere}
-#rl-co .pic,#rl-coask .pic{width:72px;height:79px;margin:auto;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4370,#241f38)}#rl-co .none .pic{display:grid;place-items:center;background:rgba(255,255,255,.05);font-size:30px}.pic svg{display:block;width:100%;height:100%}
+#rl-co .pic,#rl-coask .pic{width:72px;height:79px;margin:auto;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4370,#241f38)}#rl-co .none{display:grid;align-items:center}#rl-co .none .pic{display:grid;place-items:center;background:rgba(255,255,255,.05);font-size:30px}.pic svg{display:block;width:100%;height:100%}
 #rl-co ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:190px;overflow:auto}#rl-co li{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;min-height:46px;border-radius:12px;background:rgba(255,255,255,.07)}#rl-co li b{flex:1;overflow-wrap:anywhere}#rl-co li span,.co-m{color:#cfc8de;font-size:13.5px}
-#rl-co footer{margin-top:14px;text-align:center}#rl-co footer .btn{width:100%;min-height:46px}#rl-co footer .co-m{margin-top:7px}
+#rl-co footer{margin-top:14px;text-align:center}#rl-co footer .btn{width:100%;min-height:46px}#rl-co footer .btn+.btn{margin-top:8px}#rl-co footer .co-m{margin-top:7px}
+#rl-comeet{position:fixed;z-index:44;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);box-sizing:border-box;padding:10px 12px 10px 16px;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,200,69,.55);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:14px;line-height:1.4}@media(max-width:700px){#rl-comeet{bottom:auto;top:150px;left:12px;transform:none;padding:8px 10px;gap:7px}}#rl-comeet p{margin:0;white-space:nowrap}#rl-co .co-at{display:block;font-size:13px;color:#cfc8de}#rl-co .co-at.ok{color:#7be08a}
 #rl-coask{left:50%;bottom:22px;transform:translateX(-50%);width:min(460px,calc(100vw - 20px));padding:14px;display:flex;align-items:center;flex-wrap:wrap;gap:12px}#rl-coask .pic{margin:0;width:54px;height:59px}#rl-coask p{flex:1;min-width:150px}#rl-coask .row{flex-wrap:nowrap}
 @media(max-width:700px){#rl-co{padding:14px}.co-root .rlb-nm b,.co-pal .rlb-nm b,.rlb.co .rlboss .rlb-nm b{font-size:12.5px}.co-lock .rlb-tag::before{font-size:12px}.co-pal .rlb-tag::after{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.co-time i{animation-timing-function:steps(15)}}`;document.head.append(st)})();

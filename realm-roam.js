@@ -81,7 +81,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   function land(m,c){if(!boss)return;const p=V(bx+sin(yaw)*1.2,heightAt(bx,bz)+TALL*.55,bz+cos(yaw)*1.2),f=glow(c,3.4);f.position.copy(p);add(f,.32,k=>{f.scale.setScalar(2+k*3.4);f.material.opacity=1-k});for(let i=0;i<7;i++){const s=glow(c,.5),v=V((random()-.5)*7,random()*5,(random()-.5)*7);s.position.copy(p);add(s,.6,(k,dt)=>{v.y-=9*dt;s.position.addScaledVector(v,dt);s.material.opacity=1-k})}
     const mine=m.id===door.me();if(m.stone){number(p,mine?'Crack!':'crack','#d9dee8',mine);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost));if(mode===''&&M)play('hit',1.1)}}
   /* ---------- the boss ---------- */
-  function make(){boss=new THREE.Group();boss.userData.sp={visible:false,material:{map:null}};scene.add(boss);API.enemyModel(boss,boss0,TALL/boss0.size,boss0.reg);M=null}
+  function make(){boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,TALL/boss0.size,boss0.reg);M=null}
   function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
   function play(n,ts,hold){const a=M&&M.A[n];if(!a)return;mode=n;modeT=a.getClip().duration/ts;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=!!hold;if(M.cur===a)a.reset();API.modelAnim(M,n,ts)}
   const skin=(c,k)=>{if(M)M.piv.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.set(c);o.material.emissiveIntensity=k}})};
