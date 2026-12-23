@@ -6,13 +6,13 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232136';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232136';
-import {fuse} from './realm-light.js?v=202612232136';
-import {darkOf,hushModel} from './realm-dark.js?v=202612232136';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612232136';
-import {goalsOf} from './realm-campgoals.js?v=202612232136';
-import {shelvesOf} from './realm-shelves.js?v=202612232136';
+import {makeFire} from './realm-fire.js?v=202612232200';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232200';
+import {fuse} from './realm-light.js?v=202612232200';
+import {darkOf,hushModel} from './realm-dark.js?v=202612232200';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612232200';
+import {goalsOf} from './realm-campgoals.js?v=202612232200';
+import {shelvesOf} from './realm-shelves.js?v=202612232200';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -59,12 +59,13 @@ export function makeCamps(A,spots){
     const draw=()=>{const v=P.up&&!P.away;P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};P.up=true;
     P.show=v=>{P.up=v;draw()};P.far=v=>{P.away=v;draw()};   // far: the student is too far off to see them, so they are not drawn
     P.home=()=>{P.set=false;P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
-    P.alert=()=>{if(P.st==='idle'||P.st==='back'){P.st='alert';P.w=.55;P.ran=0}};
+    P.alert=()=>{if(!A.peace()&&(P.st==='idle'||P.st==='back')){P.wary=false;P.st='alert';P.w=.55;P.ran=0}};
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
     P.free=()=>{scene.remove(P.g);P.ms.forEach(q=>scene.remove(q.g))};
     // returns 'sneak' or 'face' when the student reaches the pack
     P.step=(dt,now,speed,leash)=>{if(P.st==='idle')P.t+=dt;   // a patrol waits for the pack where it left off
       P.cd=Math.max(0,P.cd-dt);const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);let hit=null;
+      if(A.peace()){P.wary=d<4.5;if(P.st==='alert'||P.st==='chase')P.st='back'}else if(d>4.5)P.wary=false;if(A.peace()||P.wary)P.cd=Math.max(P.cd,.1);   // right after a battle (PEACE in realm3d.html)
       if(d>75&&P.set&&P.st==='idle')return null;P.set=true;
       P.sleep=!!P.blind||!!o.sleep||P.st==='idle'&&!!P.nap&&P.nap===P.tide;   // some packs sleep while the tide is in, or out
       if(P.st==='idle'){
@@ -188,7 +189,7 @@ export function makeCamps(A,spots){
     for(const h of c.hush){h.g.visible=!D.done;if(D.done)continue;const near=Math.hypot(...at(c,h.x,h.z).map((v,i)=>v-(i?me.z:me.x)));
       if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){h.x+=dx/d*v;h.z+=dz/d*v;h.yaw=Math.atan2(dx,dz)}
         if(l&&d<.75){l.lit=false;if(dp>0)say('The pale thing puts the lamp out.',2200)}
-        if(raid&&dp>-.5&&near<1.15&&!c.horn){c.horn=true;say('It has touched you! The whole camp is awake.',3200);c.packs.forEach(P=>{if(!P.gone)P.alert()})}}
+        if(raid&&!A.peace()&&dp>-.5&&near<1.15&&!c.horn){c.horn=true;say('It has touched you! The whole camp is awake.',3200);c.packs.forEach(P=>{if(!P.gone)P.alert()})}}
       const[x,z]=at(c,h.x,h.z);h.g.userData.y=c.h;h.g.position.x=x;h.g.position.z=z;h.g.rotation.y=c.rot+(h.yaw||0);h.g.userData.float(now,h.i*2)}
     const eyes=[],lights=[[me.x,A.heightAt(me.x,me.z)+me.jy,me.z,MINE,.97]];
     for(const P of c.packs){if(P.gone)continue;const[px,pz]=local(c,P.x,P.z);let b=null,bd=HEED;for(const l of c.lamps)if(l.lit&&l.t>TURN){const d=Math.hypot(l.x-px,l.z-pz);if(d<bd){bd=d;b=l}}
@@ -426,11 +427,11 @@ export function makeCamps(A,spots){
       if(c.look){c.look.position.set(...(q=>[q[0],c.h+4.6,q[1]])(at(c,...c.tower)));if(!c.off&&left.length){const [mx,mz,ax,az]=c.k.lamp||[0,0,c.r*.52,c.r*.55],px=mx+Math.sin(now*.00052)*ax,pz=mz+Math.cos(now*.00037+1)*az;c.lamp.position.x=px;c.lamp.position.z=pz;
         const M=c.look.userData.model;if(M){const[wx,wz]=at(c,px,pz);M.yaw+=wrap(Math.atan2(wx-c.look.position.x,wz-c.look.position.z)-M.yaw)*Math.min(1,dt*3);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}   // the lookout follows its own light
         
-          const lit=raid&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');
+          const lit=raid&&!A.peace()&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');
           if(c.hot>.6&&!c.horn){c.horn=true;say('The horn sounds! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}
           if(raid&&!c.horn&&Math.hypot(lx-c.tower[0],lz-c.tower[1])<2){c.off=true;c.hornG.visible=false;c.look.visible=c.lamp.visible=false;if(c.goal&&c.goal.t.k==='runner')B.campGoal(c.id,'off');say('You climb up and take the horn. No one will hear a thing.',3200)}}}
       // the watch lamps
-      if(c.beams.length&&left.length){const lit=raid&&inC&&c.beams.some(b=>b.on<0&&litBy(b,lx,lz));c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);if(c.hot>.42&&!c.horn){c.horn=true;c.packs.forEach(P=>P.blind=false);say('The light has found you! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}}
+      if(c.beams.length&&left.length){const lit=raid&&!A.peace()&&inC&&c.beams.some(b=>b.on<0&&litBy(b,lx,lz));c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);if(c.hot>.42&&!c.horn){c.horn=true;c.packs.forEach(P=>P.blind=false);say('The light has found you! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}}
       for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.busy())break;
       const leash=(x,z)=>Math.hypot(c.x-x,c.z-z)<c.r+5;
       for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st==='alert'||P.st==='chase')P.home();continue}
