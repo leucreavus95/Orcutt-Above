@@ -17,7 +17,7 @@ const GLOW=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba
 
 const mods={},asked={},casts=new Set();
 // get a champion's effects on the way, long before they are needed
-export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id}).catch(e=>{delete asked[name];throw e}));
+export const fetchFx=name=>asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
 // F: the caster's figure, k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
 export function cast(F,k,foes,team){const M=mods[F.ch];if(!M){fetchFx(F.ch).catch(()=>{});return null}
@@ -51,17 +51,47 @@ export function cast(F,k,foes,team){const M=mods[F.ch];if(!M){fetchFx(F.ch).catc
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
       const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const o=new THREE.Points(q,new THREE.PointsMaterial({map:STAR,size:.34*M_,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
       C.night=d;add(o,f=>{const k=sstep(f.t,0,.45)*(1-sstep(f.t,dur-.55,dur));d.style.opacity=.8*k;o.material.opacity=k;if(f.t<dur)return true;d.remove();return false})}};
-  const fx=M.make(E),C={F,g,items,over,last:M.last,skill:S,hit,end,run:S.run,started:0,fired:0,night:null,
+  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,started:0,fired:0,night:null,
     tick(dt){if(!this.closed){const on=live();if(on)this.started=1;if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
         if(this.started&&!on||F.dead&&S.clip!=='down'){this.closed=1;F.gone=false;ok();over()}}
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
 function close(C,scene){casts.delete(C);C.F.gone=false;C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+/* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
+   that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
+   taken out of every layer, so only the packs are seen. */
+const packs=new Map(),PACK=new THREE.Group(),QUAD=new THREE.PlaneGeometry(1,1);
+PACK.name='packs';
+const LIGHT_V=`#include <project_vertex>
+  {vec2 q=position.xy*iS.xy;float c=cos(iS.z),s=sin(iS.z);mvPosition=viewMatrix*vec4(iP,1.);mvPosition.xy+=vec2(c*q.x-s*q.y,s*q.x+c*q.y);gl_Position=projectionMatrix*mvPosition;vC=iC;}`;
+function lights(m,n){const g=new THREE.InstancedBufferGeometry().copy(QUAD);   // its own copy: throwing a pack away frees what it holds
+  
+  for(const[k,q]of[['iP',3],['iS',3],['iC',4]])g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(n*q),q).setUsage(THREE.DynamicDrawUsage));
+  const M=new THREE.MeshBasicMaterial({map:m.map,transparent:true,depthWrite:false,depthTest:m.depthTest,blending:m.blending,toneMapped:m.toneMapped});
+  M.onBeforeCompile=c=>{c.vertexShader='attribute vec3 iP,iS;attribute vec4 iC;varying vec4 vC;\n'+c.vertexShader.replace('#include <project_vertex>',LIGHT_V);
+    c.fragmentShader='varying vec4 vC;\n'+c.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor*=vC;')};
+  M.customProgramCacheKey=()=>'lights';return new THREE.Mesh(g,M)}
+const room=n=>Math.max(16,2**Math.ceil(Math.log2(n)));
+function pack(scene){const L=new Map(),put=(k,o)=>{const l=L.get(k);l?l.push(o):L.set(k,[o])};
+  for(const C of casts){C.g.updateMatrixWorld(true);C.g.traverseVisible(o=>{const m=o.material;if(!m)return;
+    if(o.isSprite){if(m.map){put('s'+m.map.id+'_'+m.blending+'_'+m.depthTest+'_'+o.renderOrder,o);o.layers.mask=0}return}
+    const a=[].concat(m);if(o.isMesh&&!o.isSkinnedMesh&&o.geometry.id<=C.last&&a.every(q=>q.id<=C.lastM)&&!a[0].isShaderMaterial&&!a[0].userData.floor){put('m'+o.geometry.id+'_'+a.map(q=>q.id).join('_')+'_'+o.renderOrder+o.castShadow+o.receiveShadow,o);o.layers.mask=0}})}
+  if(PACK.parent!==scene)scene.add(PACK);
+  for(const[k,P]of packs)if(!L.has(k))P.o.visible=false;
+  for(const[k,l]of L){let P=packs.get(k);const f=l[0],sp=f.isSprite;
+    if(!P||P.n<l.length){if(P)toss(P);const n=room(l.length);P={n,o:sp?lights(f.material,n):new THREE.InstancedMesh(f.geometry,f.material,n),sp};P.o.frustumCulled=false;P.o.renderOrder=f.renderOrder+(sp&&f.material.blending===THREE.AdditiveBlending?.001:0);
+      if(!sp){P.o.castShadow=f.castShadow;P.o.receiveShadow=f.receiveShadow}packs.set(k,P);PACK.add(P.o)}
+    P.o.visible=true;
+    if(sp){const g=P.o.geometry,{iP,iS,iC}=g.attributes;l.forEach((o,i)=>{const e=o.matrixWorld.elements,m=o.material;iP.setXYZ(i,e[12],e[13],e[14]);iS.setXYZ(i,Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),m.rotation);iC.setXYZW(i,m.color.r,m.color.g,m.color.b,m.opacity)});
+      g.instanceCount=l.length;iP.needsUpdate=iS.needsUpdate=iC.needsUpdate=true}
+    else{l.forEach((o,i)=>P.o.setMatrixAt(i,o.matrixWorld));P.o.count=l.length;P.o.instanceMatrix.needsUpdate=true}}}
+function toss(P){PACK.remove(P.o);if(P.sp){P.o.geometry.dispose();P.o.material.dispose()}else P.o.dispose()}
 // one step of everything that flies. dt: seconds, already at the speed of the battle
 export function step(scene,dt){for(const C of casts){if(!C.F.unit.isConnected){close(C,scene);continue}if(C.g.parent!==scene)scene.add(C.g);
     try{C.tick(dt);for(let i=C.items.length-1;i>=0;i--){const f=C.items[i];f.t+=dt;if(!f.on)f.on=f.o.visible=true;if(f.upd(f,dt)===false){free(C,f.o);C.items.splice(i,1)}}}
     catch(e){console.warn('skill effect',C.F.ch,C.skill.clip,e);close(C,scene);continue}
-    if(C.closed&&!C.items.length)close(C,scene)}}
+    if(C.closed&&!C.items.length)close(C,scene)}
+  if(casts.size||PACK.children.some(o=>o.visible))pack(scene)}
 export const clear=scene=>{for(const C of casts)close(C,scene)};
 export const count=()=>casts.size;
