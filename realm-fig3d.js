@@ -7,16 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-<<<<<<< HEAD
-import * as A3 from './realm-arena3d.js?v=202612230636';
-import * as LFX from './renbattle/live-fx.js';
-import {thinShadows} from './realm-light.js?v=202612230636';
-=======
-import * as A3 from './realm-arena3d.js?v=202612230636';
+import * as A3 from './realm-arena3d.js?v=202612230637';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612230636';
->>>>>>> origin/main
+import {thinShadows,letGo} from './realm-light.js?v=202612230637';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -235,12 +229,8 @@ function whole(list,now,speed){if(!full){full=true;for(const[,F]of list){F.api.r
 function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)return;const list=[...figs.values()].filter(F=>F.tallH&&F.unit.isConnected),dt=Math.min(.1,(now-last)/1000);last=now;if(!list.length)return;
   A3.draw({R,scene,sun,rim,hemi,figs:list,box,now,fx(){LFX.step(scene,dt*vSp())}});
   for(const F of list){if(!F.see)continue;const[fx,fy,k]=A3.onStage(F.see.p),u=k*F.boxH/240,at=v=>{const[x,y]=A3.onStage(v);return[(x-fx)/u,(fy-y)/u-12]};
-<<<<<<< HEAD
-    const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0).applyMatrix4(F.hold.matrixWorld);F.hand=at(h);if(F.api.firePos)F.fire=at(F.api.firePos(h));if(F.api.marks)F.marks=F.api.marks.map(([b,o])=>at(h.copy(o).applyMatrix4(b.matrixWorld)));if(F.open)F.free=at(F.open.getWorldPosition(h));
-=======
     const h=F.api.weaponPos?F.api.weaponPos(_p):F.api.fxTip?F.api.fxTip(FOE,_p):_p.set(.3,.8,0).applyMatrix4(F.hold.matrixWorld);F.hand=at(h);if(F.api.firePos)F.fire=at(F.api.firePos(h));if(F.open)F.free=at(F.open.getWorldPosition(h));
     if(F.api.marks)F.marks=F.api.marks.map(([b,o])=>at(h.copy(o).applyMatrix4(b.matrixWorld)));
->>>>>>> origin/main
     // his health bar: over the middle of his body and head, on top of what he wears there. While he is folded up (F.squash) it stays where it was
     const[lx,ly,lk]=A3.onStage(F.see.p,1);let x=0,n=0,y=1e9;for(const b of F.mass){x+=A3.onStage(b.getWorldPosition(_p),1)[0];n++}x=n?x/n:lx;if(F.head)x=(x+A3.onStage(F.head.bone.getWorldPosition(_p),1)[0])/2;
     for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;if(F.api.rest)y=Math.min(y,ly-lk*F.unitH*.22);   // never under the floor with him
