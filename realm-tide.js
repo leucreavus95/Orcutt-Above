@@ -131,12 +131,12 @@ RL_TOUCH.nerys=(p,st)=>{const M=rlMainNow(st),B=st.side.bells||(st.side.bells={}
 RL_TOUCH.silas=(p,st)=>{const L=st.side.lost||(st.side.lost={});
   if(!rlSideOpen(p,'lost'))rlScene({talk:[['silas',L.done?'The seat in my boat is still empty. But it does not feel empty any more.':'The sea is keeping something back today.']]});
   else if(!L.s){L.s=1;L.n=0;rlScene('lost')}
-  else if(L.n>=RL_LOST.length){L.done=1;rlScene('lostall',{end:()=>{rlSidePay(p,'lost');rlSave(ui.sId);rl3dPush()}})}
+  else if(L.n>=RL_LOST.length){L.done=1;rlScene('lostall');rlSidePay(p,'lost')}
   else rlScene({talk:[['silas',RL_LOST[L.n][2]+' Wait for the tide to go out.']]});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_LOST.forEach(([,what],i)=>RL_TOUCH['lost'+i]=(p,st)=>{const L=st.side.lost;if(!L||!L.s||L.n!==i)return{ok:false};L.n++;rlSave(ui.sId);rl3dPush();const q=RL_LOST[L.n];return{ok:false,ms:7000,msg:`You found ${what}. ${q?q[2]:'That is all five. Bring them to Silas.'}`}});
 RL_BELLS.forEach(([k])=>RL_TOUCH['bell-'+k]=(p,st)=>{const B=st.side.bells;if(!B||!B.s||B.done||B.r.includes(k))return{ok:false};B.r.push(k);let msg='The '+k+' bell rings out over the water.';
-  if(B.r.length===4){if(B.r.every((x,i)=>x===B.o[i])){B.done=1;rlScene('bells',{end:()=>{rlSidePay(p,'bells');rlSave(ui.sId);rl3dPush()}});rlSceneShow()}
+  if(B.r.length===4){if(B.r.every((x,i)=>x===B.o[i])){B.done=1;rlScene('bells');rlSidePay(p,'bells');rlSceneShow()}
     else{B.r=[];B.o=rlBellNew();msg='Wrong order. Fog rolls in, and the bells mix up their voices. The rhyme has changed: '+rlBellRhyme(B.o)}}
   rlSave(ui.sId);rl3dPush();return{ok:false,msg,ms:B.r.length?2600:9000}});
 

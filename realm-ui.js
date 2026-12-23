@@ -162,9 +162,10 @@ const RL_ARROW='<svg class="rl-arr" viewBox="0 0 24 24" aria-hidden="true"><path
 // Albert's rule: travel goes to villages only, and only ones the student has walked to
 const rlCanTravel=(p,id)=>!!RL_N[id]&&RL_N[id].t==='town'&&!!p.vis[id]&&rlNodeOpen(p,id);
 function rlNearVillage(p,id){const n=RL_N[id];return RL_NODES.filter(t=>rlCanTravel(p,t.id)).sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y))[0]}
-function rlTravel(s,p,to){if(!rlCanTravel(p,to)){toast('You can only travel to villages you have visited');return}rlVisit(p,to);rlArrive(s,p,to)}
-// the end of a trip on the map: the student is set down there in the 3D world
-function rlArrive(s,p,to){const R=rlUI();R.v='world';R.node=null;p.wpos=null;RL3.cmd={k:'go',id:to};rlSave(s.id);render()}
+function rlTravel(s,p,to){if(!rlCanTravel(p,to)){toast('You can only travel to villages you have visited');return}rlVisit(p,to);const f=rlSt(p).side.flame,out=f&&f.s&&!f.done;if(out)f.s=0;   // the flame of The Cold Forge has to be walked to Marta
+  rlArrive(s,p,to,out&&'The flame went out on the way. It has to be carried on foot. There is always another one at the shrine.')}
+// the end of a trip on the map: the student is set down there in the 3D world. say: a line to read on arrival
+function rlArrive(s,p,to,say){const R=rlUI();R.v='world';R.node=null;p.wpos=null;RL3.cmd={k:'go',id:to,...(say?{say}:{})};rlSave(s.id);render()}
 /* ---------- the 3D world (realm3d.html) ----------
    The world page sits in a frame that fills the screen, and talks to the
    Realm through window.__rlWorld: it asks for the map and progress, and
