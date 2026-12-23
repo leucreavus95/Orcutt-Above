@@ -61,30 +61,30 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230832';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612230832';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230832';
-import {makeRooms} from './realm-rooms.js?v=202612230832';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230832';
-import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230832';
-import {foeSkin} from './realm-foeskin.js?v=202612230832';
-import {makeMaze} from './realm-maze.js?v=202612230832';
-import {makeMap} from './realm-map.js?v=202612230832';
-import {makeLife,lightWindows} from './realm-life.js?v=202612230832';
-import {makeAnimals} from './realm-animals.js?v=202612230832';
-import {makeMood} from './realm-mood.js?v=202612230832';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230832';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230832';
-import {makeRide} from './realm-ride.js?v=202612230832';
-import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230832';
-import {makeRace} from './realm-racing.js?v=202612230832';
-import {makeFolk} from './realm-folk.js?v=202612230832';
-import {makeWalkers} from './realm-walkers.js?v=202612230832';
-import {makeFriends} from './realm-friends.js?v=202612230832';
-import {fires} from './realm-fire.js?v=202612230832';
-import {makeWorkers} from './realm-workers.js?v=202612230832';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230832';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230832';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612230845';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612230845';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612230845';
+import {makeRooms} from './realm-rooms.js?v=202612230845';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612230845';
+import {thinFoes,stepFoes,napFar,restPictures,fitPictures,makePace,makeNap} from './realm-light.js?v=202612230845';
+import {foeSkin} from './realm-foeskin.js?v=202612230845';
+import {makeMaze} from './realm-maze.js?v=202612230845';
+import {makeMap} from './realm-map.js?v=202612230845';
+import {makeLife,lightWindows} from './realm-life.js?v=202612230845';
+import {makeAnimals} from './realm-animals.js?v=202612230845';
+import {makeMood} from './realm-mood.js?v=202612230845';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612230845';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612230845';
+import {makeRide} from './realm-ride.js?v=202612230845';
+import {gaitOf,gaitRate,gaitTo} from './student-gait.js?v=202612230845';
+import {makeRace} from './realm-racing.js?v=202612230845';
+import {makeFolk} from './realm-folk.js?v=202612230845';
+import {makeWalkers} from './realm-walkers.js?v=202612230845';
+import {makeFriends} from './realm-friends.js?v=202612230845';
+import {fires} from './realm-fire.js?v=202612230845';
+import {makeWorkers} from './realm-workers.js?v=202612230845';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612230845';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612230845';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -151,7 +151,7 @@ const MEADOWS=Object.values(ROAMERS).flatMap(b=>b.stops.map(s=>s.at));   // wher
 const bossWay=(x,z)=>MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<(m[3]||m[2]))||LANES.some(l=>segDist(x,z,...l)<LANE);
 const PADS=D.nodes.map(n=>{const[x,z]=W2(n.x,n.y);return{n,x,z}});
 // monster camps stand beside their places, on level ground (drawn by realm-camps.js)
-const VILLAGE=placeVillages(PADS),CAMPS=placeCamps({D,W2,M2,sampleLand,regAt,ROADS,PADS,near:(x,z)=>Math.min(...VILLAGE.map(q=>Math.min(boxGap(q,x,z),...q.walk.slice(1).map((w,i)=>segDist(x,z,...q.walk[i],...w)-1))))});   // near: how far it is to the next house or its path
+const VILLAGE=placeVillages(PADS),CAMPS=placeCamps({D,W2});
 // how far inside a camp's own outline a spot is (below 0: outside)
 const campDepth=(c,x,z)=>{const dx=x-c.x,dz=z-c.z,q=Math.cos(c.rot),s=Math.sin(c.rot);return depth(kindOf(c.id,c.r).poly,dx*q-dz*s,dx*s+dz*q)};
 let camps=null,maze=null;
@@ -509,7 +509,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612230832').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612230845').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
