@@ -790,12 +790,15 @@ const rlArenaAway={};   // the same for fighters that others have to wait for, t
 async function rlArenaSkill(u,e,after){fxClose(null);const S=RL_ARENA[u.kind==='hero'?u.id:'m:'+u.id];
   // someone who was knocked away, or lies among the team, is back on his feet before the next blow
   for(const id of new Set([u.uid,...e.t]))if(rlArenaAway[id])await Promise.race([rlArenaAway[id],rlbDelay(5000)]);
+  // a boss's blow for everyone: red circles on the floor, whichever move it is (his Cataclysm brings its own, with its own time)
+  const wide=u.boss&&u.side&&e.t.length&&(u.sk[e.s]||{}).tg==='eA'&&!STILL,red=k=>wide&&!(S&&(S[e.s]===foeCata||S[e.s]===levRise))?fxDanger(foeAims(e),k):null;
+  if(wide&&!(S&&S[e.s])){const r=red(.8);if(r){await rlbDelay(800);r.over()}}
   if(!S||!S[e.s]||STILL||!window.RlFig3d||!e.t.length)return false;
   if(rlArenaBack[u.uid]){await rlArenaBack[u.uid];delete rlArenaBack[u.uid]}
   if(!rlUI().b||!RlFig3d.has(u.uid))return false;
   const next=after.findIndex(x=>x.k==='act');bhTurn(u,e);fxCast(u,e.s,u.kind==='hero'?crStage(u.lv||crLv(u.id)):0);
   // an effect that fails must never hold up a battle
-  const r=await Promise.race([S[e.s](u,e,crStage(u.lv||crLv(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);
+  const mark=red(1.1),r=await Promise.race([S[e.s](u,e,crStage(u.lv||crLv(u.id)),next<0?after:after.slice(0,next)),rlbDelay(9000)]);if(mark)mark.over();
   if(r===false)return false;
   if(e.t.every(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('e')===!!u.side}))e.t.forEach(t=>{const x=document.getElementById('rlu-'+t);x.classList.add('blessed');setTimeout(()=>x.classList.remove('blessed'),650)});
   return true}
