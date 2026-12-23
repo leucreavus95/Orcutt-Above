@@ -238,6 +238,12 @@ function tVideos(){
       <td>${q.length?q.map(x=>`<div class="muted">${esc(x)}</div>`).join(''):'<span class="muted">—</span>'}</td></tr>`;
   }).filter(Boolean).join('');
   const list=(c.list||[]).map((v,i)=>`<tr><td>${esc(v.title||v.id)}</td><td class="muted">${esc(v.ch||'')}</td><td><button class="btn sm danger" data-a="vdDel" data-v="${i}">Remove</button></td></tr>`).join('');
+  const search=c.mode!=='list';   // the rest only matters when students search
+  const mine=`<div class="panel stack"><h3>My video list</h3>
+    <p class="muted">${search?'Used when you pick "only the videos I add".':'Students see these on the Play page.'} Paste a YouTube link.</p>
+    <div class="row"><input type="text" id="vd-add" placeholder="https://www.youtube.com/watch?v=…" style="flex:1"><button class="btn pri" data-a="vdAdd">Add</button></div>
+    ${list?`<table><thead><tr><th>Video</th><th>Channel</th><th></th></tr></thead><tbody>${list}</tbody></table>`:'<p class="muted">No videos yet.</p>'}
+   </div>`;
   return`<div class="stack">
    <div class="bgrid">
     <div class="panel stack"><h3>Access</h3>
@@ -246,21 +252,16 @@ function tVideos(){
        <option value="list"${c.mode==='list'?' selected':''}>Only the videos I add below</option></select></label>
      ${set('cost','Coins per video')}
      ${set('daily','Videos per student per day (0 = no limit)')}
-     ${set('searches','Searches per student per day (0 = no limit)')}
-     ${set('maxMin','Longest video in minutes (0 = no limit)')}
+     ${search?set('searches','Searches per student per day (0 = no limit)')+set('maxMin','Longest video in minutes (0 = no limit)'):''}
     </div>
     <div class="panel stack"><h3>YouTube key</h3>
-     <p class="muted">From Google Cloud: enable YouTube Data API v3, make an API key, and restrict it to this site's address. Searching does not work without it.</p>
+     <p class="muted">From Google Cloud: enable YouTube Data API v3, make an API key, and restrict it to this site's address. ${search?'Searching does not work without it.':'With it, the videos you add get their name and length by themselves.'}</p>
      <label class="f">API key<input type="text" id="vds-key" data-c="vdSet" data-k="key" data-t="str" value="${esc(c.key)}" placeholder="AIza…" autocomplete="off" spellcheck="false"></label>
-     <label class="f">Blocked words (comma separated)<textarea id="vds-block" data-c="vdSet" data-k="block" data-t="str" rows="3" placeholder="word, phrase">${esc(c.block)}</textarea></label>
-     <p class="muted">A search or result containing one of these is refused.</p>
+     ${search?`<label class="f">Blocked words (comma separated)<textarea id="vds-block" data-c="vdSet" data-k="block" data-t="str" rows="3" placeholder="word, phrase">${esc(c.block)}</textarea></label>
+     <p class="muted">A search or result containing one of these is refused.</p>`:''}
     </div>
    </div>
-   <div class="panel stack"><h3>My video list</h3>
-    <p class="muted">Used when you pick "only the videos I add". Paste a YouTube link.</p>
-    <div class="row"><input type="text" id="vd-add" placeholder="https://www.youtube.com/watch?v=…" style="flex:1"><button class="btn pri" data-a="vdAdd">Add</button></div>
-    ${list?`<table><thead><tr><th>Video</th><th>Channel</th><th></th></tr></thead><tbody>${list}</tbody></table>`:'<p class="muted">No videos yet.</p>'}
-   </div>
+   ${mine}
    <div class="panel scroll"><h3>What students watched</h3>
     ${watched?`<table><thead><tr><th>Student</th><th>Videos watched</th><th>Searched for</th></tr></thead><tbody>${watched}</tbody></table>`:'<p class="muted">Nothing watched yet.</p>'}
    </div>
@@ -306,7 +307,7 @@ const VIDEO_ACTIONS={
     const c=vdCfg();
     if((c.list||[]).some(v=>v.id===id)){toast('Already on the list');return}
     let item={id,title:id,ch:''};
-    try{const got=await vdLookup([id]);if(got[0])item=got[0]}catch(e){toast(vdErrText(e))}
+    try{const got=await vdLookup([id]);if(got[0])item=got[0]}catch(e){toast(c.key?vdErrText(e):'Added. With a YouTube key it would also show its name and length.')}
     state.settings.video={...vdCfg(),list:[...(c.list||[]),item]};
     save();render();
   },

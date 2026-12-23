@@ -97,15 +97,17 @@ button.tseat:hover{border-color:#ff8a3d}.tseat.on{outline:2px solid #ff8a3d;outl
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px}
 button.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-input[type=text],input[type=number],input[type=password],select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input[type=text],input[type=number],input[type=password],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
 input[type=number]{width:84px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
-label.f input,label.f select{color:var(--text);font-size:16px;text-transform:none;letter-spacing:0;font-weight:500}
+label.f input,label.f select,label.f textarea{color:var(--text);font-size:16px;text-transform:none;letter-spacing:0;font-weight:500}
 .bklist{display:grid;gap:6px;max-height:340px;overflow:auto}.bkrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px}.bkrow .muted{display:block;font-size:.9em}
 label.chk{display:flex;gap:10px;align-items:center;font-weight:600}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 table{width:100%;border-collapse:collapse}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gtab td:first-child{min-width:190px}.gtab th,.gtab td{padding:6px 8px}
+@media(max-width:560px){.behrow{flex-wrap:wrap!important}.behrow input[type=text]{flex:1 1 100%!important}}
 td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .scroll{overflow-x:auto}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
@@ -401,7 +403,7 @@ button.item:hover{border-color:transparent}
 .btn.danger{color:#ff7a8f}
 .pill{background:linear-gradient(180deg,#2a2634,#1f1c27);border-color:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 button.pill[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#ddd6e6);box-shadow:0 6px 16px -8px rgba(255,255,255,.5)}
-input[type=text],input[type=number],input[type=password],select{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.1);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+input[type=text],input[type=number],input[type=password],select,textarea{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.1);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
 .bar{background:rgba(0,0,0,.4);border-color:rgba(255,255,255,.08);box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
 .bar>i{background:linear-gradient(90deg,#ffb800,#ffe45c);box-shadow:0 0 14px rgba(255,214,10,.5)}
 .big{text-shadow:0 4px 24px rgba(0,0,0,.6)}
@@ -1299,7 +1301,7 @@ function tRoster(){
      <label class="row muted" style="margin-left:auto;gap:6px">Sort <select id="sort" data-c="sort"><option value="name"${ui.sort==='name'?' selected':''}>Name</option><option value="points"${ui.sort==='points'?' selected':''}>Points</option></select></label></div>
    <div class="grid">${list.map(s=>`<button class="tile" data-a="tile" data-v="${s.id}" ${ui.multi?`aria-pressed="${ui.sel.includes(s.id)}"`:''}>
       <span class="${frameCls(s.equip)} live">${avatarSVG(s.equip)}</span><span class="nm">${esc(s.name)}</span>
-      <span class="row" style="justify-content:space-between"><span class="pts num ${s.points<0?'bad':''}">${s.points}</span><span class="coin num">${s.coins}</span></span></button>`).join('')||(c.hr?'':'<p class="muted">No students yet. Add them in Setup.</p>')}</div>
+      <span class="row" style="justify-content:space-between"><span class="pts num ${s.points<0?'bad':''}">${neg(s.points)}</span><span class="coin num">${s.coins}</span></span></button>`).join('')||(c.hr?'':'<p class="muted">No students yet. Add them in Setup.</p>')}</div>
    ${ui.multi&&ui.sel.length?`<div class="selbar"><span>${ui.sel.length} selected</span><button class="btn pri" data-a="awardSel">Give points</button><button class="btn" data-a="clearSel">Clear</button></div>`:''}`;
 }
 /* ---------- tables: the room's 7 pods of 4, with table points kept apart from student points ---------- */
@@ -1358,26 +1360,28 @@ function tTables(){
      :loose.length?`<p class="muted" style="margin-top:12px">${loose.length} student${loose.length>1?'s don\'t':' doesn\'t'} have a seat yet: ${loose.map(s=>esc(s.name)).join(', ').replace(/\.$/,'')}.</p>`:''}`;
 }
 function tBehaviors(){
-  const col=(sign,title)=>`<div class="panel stack"><h3 class="${sign>0?'good':'bad'}">${title}</h3>${state.behaviors.filter(b=>Math.sign(b.pts)===sign).map(b=>`<div class="row" style="flex-wrap:nowrap"><input type="text" id="bn-${b.id}" data-c="bname" data-v="${b.id}" value="${esc(b.name)}" aria-label="Behavior name" style="flex:1"><input type="number" id="bp-${b.id}" data-c="bpts" data-v="${b.id}" value="${Math.abs(b.pts)}" min="1" max="50" aria-label="Points"><button class="btn sm danger" data-a="delBehavior" data-v="${b.id}" aria-label="Remove ${esc(b.name)}">Remove</button></div>`).join('')}<button class="btn" data-a="addBehavior" data-v="${sign}">Add ${sign>0?'a positive':'a negative'}</button></div>`;
+  const col=(sign,title)=>`<div class="panel stack"><h3 class="${sign>0?'good':'bad'}">${title}</h3>${state.behaviors.filter(b=>Math.sign(b.pts)===sign).map(b=>`<div class="row behrow" style="flex-wrap:nowrap"><input type="text" id="bn-${b.id}" data-c="bname" data-v="${b.id}" value="${esc(b.name)}" aria-label="Behavior name" style="flex:1"><input type="number" id="bp-${b.id}" data-c="bpts" data-v="${b.id}" value="${Math.abs(b.pts)}" min="1" max="50" aria-label="Points"><button class="btn sm danger" data-a="delBehavior" data-v="${b.id}" aria-label="Remove ${esc(b.name)}">Remove</button></div>`).join('')}<button class="btn" data-a="addBehavior" data-v="${sign}">Add ${sign>0?'a positive':'a negative'}</button></div>`;
   return`<div class="bgrid">${col(1,'Earn points')}${col(-1,'Lose points')}</div>`;
 }
+// one row for each time points were given, since Undo takes them back from everyone in that group
 function tLog(){
-  const ids=ui.logClass==='all'?null:state.students.filter(s=>s.classId===ui.logClass).map(s=>s.id);
-  const rows=state.log.filter(l=>!ids||ids.includes(l.sid)).slice(0,120);
-  return`<div class="spread"><select id="logclass" data-c="logclass" aria-label="Class"><option value="all">All classes</option>${state.classes.map(c=>`<option value="${c.id}"${ui.logClass===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-   <div class="scroll">${rows.length?`<table><thead><tr><th>When</th><th>Student</th><th>Reason</th><th>Points</th><th></th></tr></thead><tbody>${rows.map(l=>{const s=S(l.sid);return`<tr><td class="muted">${ago(l.t)}</td><td>${esc(s?s.name:'Removed student')}</td><td>${esc(l.name)}${l.note?` <span class="muted">· ${esc(l.note)}</span>`:''}</td><td class="num ${l.pts<0?'bad':'good'}"><b>${signed(l.pts)}</b></td><td><button class="btn sm" data-a="undo" data-v="${l.g}">Undo</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No points yet.</p>'}</div>`;
+  const cls=C(ui.logClass)?ui.logClass:'all',by=new Map();
+  for(const l of state.log){if(cls!=='all'&&(S(l.sid)||{}).classId!==cls)continue;const x=by.get(l.g);if(x)x.who.push(l.sid);else if(by.size<120)by.set(l.g,{...l,who:[l.sid]})}
+  const rows=[...by.values()],names=x=>x.who.map(i=>{const s=S(i);return s?s.name:'Removed student'}).join(', ');
+  return`<div class="spread"><select id="logclass" data-c="logclass" aria-label="Class"><option value="all">All classes</option>${state.classes.map(c=>`<option value="${c.id}"${cls===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+   <div class="scroll">${rows.length?`<table><thead><tr><th>When</th><th>Student</th><th>Reason</th><th>Points</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td class="muted">${ago(x.t)}</td><td>${x.who.length>2?`<details><summary>${x.who.length} students</summary><span class="muted">${esc(names(x))}</span></details>`:esc(names(x))}</td><td>${esc(x.name)}${x.note?` <span class="muted">· ${esc(x.note)}</span>`:''}</td><td class="num ${x.pts<0?'bad':'good'}"><b>${signed(x.pts)}</b></td><td><button class="btn sm" data-a="undo" data-v="${x.g}">Undo</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">No points yet.</p>'}</div>`;
 }
 function tStudents(c){
   const list=state.students.filter(s=>s.classId===c.id).sort((a,b)=>a.name.localeCompare(b.name));
-  return`<div class="row"><label class="f" style="flex:2;min-width:160px">Class name<input type="text" id="cn-${c.id}" data-c="cname" data-v="${c.id}" value="${esc(c.name)}"></label><label class="f">Class code<input type="text" id="cc-${c.id}" data-c="ccode" data-v="${c.id}" value="${esc(c.code)}" style="width:120px"></label><button class="btn sm danger" data-a="delClass" data-v="${c.id}" style="align-self:flex-end">Delete class</button></div>
+  return`<div class="row"><label class="f" style="flex:2;min-width:160px">Class name<input type="text" id="cn-${c.id}" data-c="cname" data-v="${c.id}" value="${esc(c.name)}"></label><label class="f">Class code<input type="text" id="cc-${c.id}" data-c="ccode" data-v="${c.id}" value="${esc(c.code)}" style="width:120px"></label><label class="f" title="Used for every math question: boss fights, the Realm and its arena">Question level<select id="lv-${c.id}" data-c="clevel" data-v="${c.id}">${Object.entries(LEVELS).map(([k,n])=>`<option value="${k}"${+c.level===+k?' selected':''}>${n}</option>`).join('')}</select></label><button class="btn sm danger" data-a="delClass" data-v="${c.id}" style="align-self:flex-end">Delete class</button></div>
     <div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>PIN / password</th><th>Points</th><th>Coins</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.user)}</td><td class="num">${esc(s.pin)}${s.pwSet?' <span class="muted small">(their password)</span>':''}</td><td class="num">${s.points}</td><td class="num">${s.coins}</td><td><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-a="viewAs" data-v="${s.id}">View as</button><button class="btn sm" data-a="editStudent" data-v="${s.id}">Edit</button><button class="btn sm danger" data-a="removeStudent" data-v="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</tbody></table></div>`;
 }
 function tShop(){
-  const st=state.settings;
+  const st=state.settings,all=ITEMS.filter(i=>!i.free),kind=ui.shopKind||SLOTS[0][0],list=kind==='all'?all:all.filter(i=>i.slot===kind);
   return`<div class="row"><label class="f">Coins earned per point you give<input type="number" id="set-cpp" data-c="set" data-k="coinsPerPoint" data-t="int" value="${st.coinsPerPoint}" min="0" max="100"></label>
      <label class="chk" style="align-self:flex-end;padding-bottom:10px"><input type="checkbox" id="set-pen" data-c="set" data-k="penaltyCoins" data-t="bool"${st.penaltyCoins?' checked':''}>Losing points also takes coins</label></div>
-   <div class="scroll"><h3 style="margin-bottom:8px">Items (${ITEMS.filter(i=>!i.free).length})</h3><table><thead><tr><th>Item</th><th>Type</th><th>Rarity</th><th>Shop price (blank = drop only)</th><th>Available</th></tr></thead><tbody>
-    ${ITEMS.filter(i=>!i.free).map(i=>{const p=itemPrice(i.id);return`<tr><td><b>${esc(i.name)}</b>${i.lvl?` <span class="muted">· level ${i.lvl}+</span>`:''}</td><td class="muted">${SLOTS.find(s=>s[0]===i.slot)[1]}</td><td><span class="rar ${i.rarity}">${i.rarity}</span></td><td><input type="number" id="ip-${i.id}" data-c="iprice" data-v="${i.id}" value="${p==null?'':p}" min="0" placeholder="Drop only" aria-label="Price for ${esc(i.name)}" style="width:120px"></td><td><input type="checkbox" id="io-${i.id}" data-c="ion" data-v="${i.id}"${itemOn(i.id)?' checked':''} aria-label="${esc(i.name)} available"></td></tr>`}).join('')}</tbody></table></div>`;
+   <div class="spread" style="margin-bottom:8px"><h3>Items</h3><select id="shop-kind" data-c="shopKind" aria-label="Kind of item">${SLOTS.map(([k,n])=>`<option value="${k}"${kind===k?' selected':''}>${n} (${all.filter(i=>i.slot===k).length})</option>`).join('')}<option value="all"${kind==='all'?' selected':''}>All items (${all.length})</option></select></div><div class="scroll"><table><thead><tr><th>Item</th><th>Type</th><th>Rarity</th><th>Shop price (blank = drop only)</th><th>Available</th></tr></thead><tbody>
+    ${list.map(i=>{const p=itemPrice(i.id);return`<tr><td><b>${esc(i.name)}</b>${i.lvl?` <span class="muted">· level ${i.lvl}+</span>`:''}</td><td class="muted">${SLOTS.find(s=>s[0]===i.slot)[1]}</td><td><span class="rar ${i.rarity}">${i.rarity}</span></td><td><input type="number" id="ip-${i.id}" data-c="iprice" data-v="${i.id}" value="${p==null?'':p}" min="0" placeholder="Drop only" aria-label="Price for ${esc(i.name)}" style="width:120px"></td><td><input type="checkbox" id="io-${i.id}" data-c="ion" data-v="${i.id}"${itemOn(i.id)?' checked':''} aria-label="${esc(i.name)} available"></td></tr>`}).join('')}</tbody></table></div>`;
 }
 function tDrops(){
   const d=state.settings.drops,sum=RARS.reduce((a,r)=>a+(+d.rates[r]||0),0);
@@ -1388,9 +1392,8 @@ function tDrops(){
 }
 function tGames(){
   return`<div class="stack">
-   <div class="panel stack"><h3>Question level by class</h3>${state.classes.map(c=>`<label class="f">${esc(c.name)}<select id="lv-${c.id}" data-c="clevel" data-v="${c.id}">${Object.entries(LEVELS).map(([k,n])=>`<option value="${k}"${+c.level===+k?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<p class="muted">Each level mixes in about one review question in five from the level below.</p></div>
    <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Preview a question</h3><div class="row">${Object.entries(LEVELS).map(([k,n])=>`<button class="btn sm" data-a="sample" data-v="${k}">${n.split(' · ')[0]}</button>`).join('')}</div></div>
-    ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${mathHTML(ui.sample.q)}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}"><span>${mathHTML(esc(c))}</span></div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}</div></div>`;
+    ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${mathHTML(ui.sample.q)}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}"><span>${mathHTML(esc(c))}</span></div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}<p class="muted">Each class has its own question level: open the class in Setup. About one question in five is review from the level below.</p></div></div>`;
 }
 /* ---------- fresh start: wipe all student progress, keep logins and looks ---------- */
 const ITEM_SLOTS=[...WORN,'banner','frame','title'];
@@ -2282,13 +2285,17 @@ function arcadeCards(s){
 }
 function tArcade(){
   const a=state.settings.arcade;
-  return`<div class="stack"><div class="bgrid"><div class="panel stack"><h3>Prices</h3>
-    <div class="row"><label class="f">Coins per play (other arcade games)<input type="number" id="set-acost" data-c="set" data-k="arcade.cost" data-t="int" value="${a.cost}" min="0"></label><label class="f">Plays per student per day (0 = no limit, the current setting)<input type="number" id="set-aday" data-c="set" data-k="arcade.daily" data-t="int" value="${a.daily}" min="0"></label></div>
-    <div class="row"><label class="f">Desk Rally solo cost<input type="number" id="set-rsolo" data-c="set" data-k="arcade.rallySolo" data-t="int" value="${a.rallySolo??5}" min="0" max="50"></label><label class="f">Desk Rally 1v1 entry (coins)<input type="number" id="set-dfee" data-c="set" data-k="arcade.duelFee" data-t="int" value="${a.duelFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D cost per match<input type="number" id="set-rfee" data-c="set" data-k="arcade.rumbleFee" data-t="int" value="${a.rumbleFee??10}" min="0" max="50"></label><label class="f">Recess Rumble 3D vs computer cost<input type="number" id="set-raifee" data-c="set" data-k="arcade.rumbleAIFee" data-t="int" value="${a.rumbleAIFee??5}" min="0" max="50"></label><label class="f">Recess Rumble 3D winner gets back<input type="number" id="set-rprize" data-c="set" data-k="arcade.rumblePrize" data-t="int" value="${a.rumblePrize??5}" min="0" max="50"></label></div>
-    <div class="row"><label class="f">Chess 3D 1v1 entry (coins)<input type="number" id="set-cfee" data-c="set" data-k="arcade.chessFee" data-t="int" value="${a.chessFee??5}" min="0" max="50"></label><label class="f">Chess 3D winner gets back<input type="number" id="set-cprize" data-c="set" data-k="arcade.chessPrize" data-t="int" value="${a.chessPrize??5}" min="0" max="50"></label><label class="f">Chess 3D vs computer cost<input type="number" id="set-caifee" data-c="set" data-k="arcade.chessAIFee" data-t="int" value="${a.chessAIFee??0}" min="0" max="50"></label></div>
-    <div class="row"><label class="f">Orcutt Abyss coins per 1,000 m<input type="number" id="set-abyc" data-c="set" data-k="arcade.abyssCoins" data-t="int" value="${a.abyssCoins??1}" min="0" max="20"></label></div>
-    <p class="muted">Both players pay the entry when a duel starts and get 1 coin back for every point they score, up to the entry. The winner breaks even and nobody can come out ahead, so losing on purpose never pays. Set it to 0 to make duels free.</p></div>
-   <div class="panel stack"><h3>Games</h3>${ARCADE.map(g=>`<label class="chk"><input type="checkbox" id="ag-${g.id}" data-c="arcOn" data-v="${g.id}"${a.off[g.id]?'':' checked'}>${esc(g.name)}</label>`).join('')}<label class="chk"><input type="checkbox" id="ag-soccer3d" data-c="arcOn" data-v="soccer3d"${a.off.soccer3d?'':' checked'}>Recess Rumble 3D (live 1v1)</label><label class="chk"><input type="checkbox" id="ag-chess" data-c="arcOn" data-v="chess"${a.off.chess?'':' checked'}>Chess 3D (vs computer and live 1v1)</label><label class="chk"><input type="checkbox" id="ag-abyss" data-c="arcOn" data-v="abyss"${a.off.abyss?'':' checked'}>Orcutt Abyss (daily dive)</label></div></div>
+  const num=(id,k,v,label,max)=>`<input type="number" id="${id}" data-c="set" data-k="arcade.${k}" data-t="int" value="${v}" min="0"${max?` max="${max}"`:''} aria-label="${label}">`,no='<span class="muted">—</span>';
+  // solo (or against the computer), a match with a classmate, and what its winner gets back
+  const PRICE={pong:[num('set-rsolo','rallySolo',a.rallySolo??5,'Desk Rally: coins to play alone',50),num('set-dfee','duelFee',a.duelFee??10,'Desk Rally: coins to enter a match with a classmate',50),'<span class="muted small">1 a point, up to the entry</span>'],
+    soccer3d:[num('set-raifee','rumbleAIFee',a.rumbleAIFee??5,'Recess Rumble 3D: coins against the computer',50),num('set-rfee','rumbleFee',a.rumbleFee??10,'Recess Rumble 3D: coins to enter a match with classmates',50),num('set-rprize','rumblePrize',a.rumblePrize??5,'Recess Rumble 3D: coins the winner gets back',50)],
+    chess:[num('set-caifee','chessAIFee',a.chessAIFee??0,'Chess 3D: coins against the computer',50),num('set-cfee','chessFee',a.chessFee??5,'Chess 3D: coins to enter a match with a classmate',50),num('set-cprize','chessPrize',a.chessPrize??5,'Chess 3D: coins the winner gets back',50)],
+    abyss:['Free',no,no]};
+  const line=(id,name)=>`<tr><td><label class="chk"><input type="checkbox" id="ag-${id}" data-c="arcOn" data-v="${id}"${a.off[id]?'':' checked'}>${esc(name)}</label></td>${(PRICE[id]||[`<span class="coin num" title="Coins per play, set above">${a.cost}</span>`,no,no]).map(x=>`<td>${x}</td>`).join('')}</tr>`;
+  return`<div class="stack"><div class="panel stack"><h3>Games and prices</h3>
+    <div class="row"><label class="f">Coins per play${num('set-acost','cost',a.cost,'Coins per play')}</label><label class="f">Plays a day (0 = no limit)${num('set-aday','daily',a.daily,'Plays per student per day')}</label><label class="f">Orcutt Abyss coins per 1,000 m${num('set-abyc','abyssCoins',a.abyssCoins??1,'Orcutt Abyss: coins earned per 1,000 m',20)}</label></div>
+    <div class="scroll"><table class="gtab"><thead><tr><th>Open to students</th><th>Solo / computer</th><th>Vs classmate</th><th>Winner gets back</th></tr></thead><tbody>${ARCADE.map(g=>line(g.id,g.name)).join('')}${line('soccer3d','Recess Rumble 3D')}${line('chess','Chess 3D')}${line('abyss','Orcutt Abyss (daily dive)')}</tbody></table></div>
+    <p class="muted">Both players pay to enter a match, and nobody can come out ahead, so losing on purpose never pays. Set a price to 0 to make it free.</p></div>
    <div class="panel scroll"><h3 style="margin-bottom:8px">Orcutt Abyss today</h3>${(()=>{const d=Abyss.today(),P=Abyss.daily(),R=state.students.filter(x=>x.abyss&&x.abyss.d===d&&(x.abyss.a||[]).length).sort((a,b)=>(b.abyss.tot|0)-(a.abyss.tot|0));
      return`<p class="muted small">${P.map((q,i)=>`${i+1}. ${esc(q.text)}`).join(' · ')}</p>`+(R.length?`<table><thead><tr><th>Student</th><th>Class</th><th>Depth</th><th>Answers</th></tr></thead><tbody>${R.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td class="muted">${esc((C(x.classId)||{}).name||'')}</td><td class="num"><b>${(x.abyss.tot|0).toLocaleString()}</b> m</td><td class="small">${(x.abyss.a||[]).map(e=>e.ans?esc(e.ans):'<span class="muted">—</span>').join(', ')}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No dives yet today.</p>')})()}</div>
    <div class="panel scroll"><h3 style="margin-bottom:8px">Chess 3D ladder</h3>${(()=>{const L=chessClassList(null);return L.length?`<table><thead><tr><th>#</th><th>Student</th><th>Class</th><th>Rating</th><th>W–L–D</th></tr></thead><tbody>${L.slice(0,40).map((x,i)=>{const st=S(x.sid),c=chGet(st);return`<tr><td class="num">${i+1}</td><td><b>${esc(x.n)}</b> <span class="muted small">${chRank(x.e)[1]}</span></td><td class="muted">${esc((C(st.classId)||{}).name||'')}</td><td class="num"><b>${x.e}</b></td><td class="num">${c.w}–${c.l}–${c.d}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No one has played yet.</p>'})()}<p class="muted small">Everyone starts at 800. Games against the computer count too: each level plays at a fixed rating (Pip 400 up to Titan 1900). Students' "All classes" board shows the top 30 and updates while you have the site open.</p></div>
@@ -3604,13 +3611,14 @@ const CH={
   tpCls(el){ui.tpCls=el.value;tpDraw(true)},
   pwShow(el){['pw-1','pw-2'].forEach(id=>{const i=document.getElementById(id);if(i)i.type=el.checked?'text':'password'})},
   sort(el){ui.sort=el.value;render()},
+  shopKind(el){ui.shopKind=el.value;render()},
   logclass(el){ui.logClass=el.value;render()},
   bname(el){const b=state.behaviors.find(x=>x.id===el.dataset.v);if(b){b.name=el.value.trim()||b.name;save()}},
   bpts(el){const b=state.behaviors.find(x=>x.id===el.dataset.v);if(b){const n=Math.max(1,Math.abs(parseInt(el.value,10))||1);b.pts=n*Math.sign(b.pts);save()}},
   cname(el){const c=C(el.dataset.v);if(c&&el.value.trim()){c.name=el.value.trim();save()}},
   ccode(el){const c=C(el.dataset.v),v=el.value.trim().toUpperCase();if(c&&v&&!state.classes.some(x=>x!==c&&x.code.toUpperCase()===v)){c.code=v;save()}else{el.value=c.code;toast('Class codes have to be different from each other')}},
   clevel(el){const c=C(el.dataset.v);if(c){c.level=+el.value;save()}},
-  set(el){const t=el.dataset.t;setPath(el.dataset.k,t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value);save();if(t!=='int'||el.dataset.k.startsWith('drops.rates'))render()},
+  set(el){const t=el.dataset.t;setPath(el.dataset.k,t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value);save();if(t!=='int'||el.dataset.k.startsWith('drops.rates')||el.dataset.k==='arcade.cost')render()},
   iprice(el){const id=el.dataset.v;state.itemCfg[id]={...state.itemCfg[id],price:el.value===''?null:Math.max(0,parseInt(el.value,10)||0)};save()},
   arcOn(el){state.settings.arcade.off[el.dataset.v]=!el.checked;save()},
   ion(el){const id=el.dataset.v;state.itemCfg[id]={...state.itemCfg[id],off:!el.checked};save()},
