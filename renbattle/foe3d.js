@@ -25,8 +25,8 @@ export const FOES={
   crab:{moves:{slash:{clip:'pinch',beat:.56,end:2,after:1},bolt:{clip:'shell',beat:.62,end:2.1,after:1},ward:{clip:'shell',beat:.62,end:2.1,after:1},hit:{end:.84},down:{end:2.6}},body:'pBody',top:'pBody',hand:'pR_FU',open:'pL_FU'},
   // the Leviathan: Dive takes him under water, and there he stays (rest: 'under') until Rising Tide. His water is in levi-water.js
   leviathan:{moves:{slash:{clip:'bite',beat:.56,end:1.95,after:1},bolt:{clip:'dive',beat:.72,end:1.75,after:1},ward:{clip:'rise',beat:1.3,end:2.4,after:1},hit:{end:.84},down:{end:2.4}},body:'pT20',top:'pHead',hand:'pJaw',open:'pHead',water:1},
-  // Frostfang: Ice Claw, Frost Breath (his breath starts at its beat and lasts a second) and Avalanche, where both fists hit the ground
-  frostfang:{moves:{slash:{clip:'claw',beat:.62,end:1.6,after:1},bolt:{clip:'breath',beat:1,end:2.6,after:1},ward:{clip:'avalanche',beat:1,end:2.4,after:1},hit:{end:.94},down:{end:2.5}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'Mouth'},
+  // Frostfang: Ice Claw, Frost Breath (his breath starts at its beat and lasts a second) and Avalanche, where both fists hit the ground. kneel to slump: he chokes on the smoke, doubled over (the group fight)
+  frostfang:{moves:{slash:{clip:'claw',beat:.62,end:1.6,after:1},bolt:{clip:'breath',beat:1,end:2.6,after:1},ward:{clip:'avalanche',beat:1,end:2.4,after:1},hit:{end:.94},down:{end:2.5},kneel:{end:1.25},jolt:{end:.6},rise:{end:1.2},slump:{end:1}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'Mouth'},
   // the Gilded Arbiter: Sentence is a slam of his palm. With Verdict he only lifts his hands, the scythe swings by itself (bossVerdict in realm-bossfx.js).
   // While his Verdict is coming he waits with raised hands (rest: 'wind'), and after one without a guilty champion he hangs low ('open')
   arbiter:{moves:{slash:{clip:'sentence',beat:.62,end:1.65,after:1},bolt:{clip:'order',beat:.6,end:1.5,after:1},ward:{clip:'verdict',beat:.5,end:2.6,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'L_Claw'},
