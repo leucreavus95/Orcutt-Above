@@ -3,7 +3,7 @@
    It is made by furnish-village.mjs, which keeps doors, stairs, windows and walking space free: change the lists there, not here.
    "piece,x,z,turn[,height];..." in centimetres and degrees, in the house's own axes; | goes one floor up.
    ================================================================ */
-import {STOREY,HOUSES} from './realm-village.js?v=202612230857';
+import {STOREY,HOUSES} from './realm-village.js?v=202612230902';
 // how much ground each piece takes, in metres, and which file it is in. on: it stands on another piece, hangs or is flat, so nobody bumps into it
 const inFile=(f,o)=>Object.fromEntries(Object.entries(o).map(([k,s])=>[k,{f,w:s[0],d:s[1],on:!s[0]}]));
 export const PIECES={
@@ -20,7 +20,7 @@ export const PIECES={
 const ROUND={round:.72,plant:.32,coat:.26,water:.38,globe:.36,stand:.3};   // these are round to walk against
 const SHINE={lantern:.8,'g-lamp':.7,'g-hearth':.35},LIGHT={lantern:[1.3,0],'g-lamp':[2,0],'g-hearth':[1.7,1],forge:[1.8,1.1],oven:[1.4,1.1]};   // LIGHT: how far it reaches, and how far in front
 export const readRooms=k=>(ROOMS[k]||'').split('|').map(f=>f.split(';').filter(Boolean).map(p=>{const[k,x,z,t,y]=p.split(',');return{k,x:x/100,z:z/100,t:t*Math.PI/180,y:(y||0)/100}}));
-/* A: {THREE, loader, skin(material): the look of things the camera sees through, addSolid} */
+/* A: {THREE, loader, want(picture): it is about to be used, skin(material): the look of things the camera sees through, addSolid} */
 export function makeRooms(A){
   const{THREE}=A,files={},mats=new Map();let light=null;
   const file=f=>files[f]||(files[f]=A.loader.loadAsync('models/realm/'+f+'.glb').then(g=>{g.scene.updateMatrixWorld(true);const o={};g.scene.traverse(m=>{if(m.isMesh){o[m.name]=m;o.one=m}});return o}).catch(e=>{console.warn('Furniture',f,e);delete files[f];return null}));
@@ -32,7 +32,7 @@ export function makeRooms(A){
   function dress(o){if(o.fur)return;o.fur=[];o.want=[];const c=Math.cos(o.q.rot),s=Math.sin(o.q.rot);
     readRooms(o.q.k).forEach((L,f)=>{const g=new THREE.Group();g.position.y=.05;o.fur.push(g);o.want.push(L.length+L.filter(p=>LIGHT[p.k]).length);(o.levels&&o.levels[f]?o.levels[f].g:o.room).add(g);
       for(const p of L){const P=PIECES[p.k];if(!P)continue;
-        file(P.f).then(F=>{const m=F&&(F[p.k]||F.one);if(!m)return;const at=new THREE.Group(),n=new THREE.Mesh(m.geometry,skin(m,p.k));n.applyMatrix4(m.matrixWorld);n.castShadow=!P.on;n.receiveShadow=true;at.add(n);at.position.set(p.x,p.y,p.z);at.rotation.y=p.t;at.name=p.k;g.add(at);});
+        file(P.f).then(F=>{const m=F&&(F[p.k]||F.one);if(!m)return;A.want(m.material.map);const at=new THREE.Group(),n=new THREE.Mesh(m.geometry,skin(m,p.k));n.applyMatrix4(m.matrixWorld);n.castShadow=!P.on;n.receiveShadow=true;at.add(n);at.position.set(p.x,p.y,p.z);at.rotation.y=p.t;at.name=p.k;g.add(at);});
         if(LIGHT[p.k]){const[r,front]=LIGHT[p.k];g.add(glow(p.x+Math.sin(p.t)*front,p.z+Math.cos(p.t)*front,r,HOUSES[o.q.k].room))}
         if(!P.on)A.addSolid({x:o.q.x+p.x*c+p.z*s,z:o.q.z-p.x*s+p.z*c,...ROUND[p.k]?{r:ROUND[p.k]}:{hw:P.w/2,hd:P.d/2,c:Math.cos(o.q.rot+p.t),s:Math.sin(o.q.rot+p.t)},lo:f*STOREY-.7,hi:f*STOREY+1.5})}})}
   // through an open door it is seen from close by only, so the furniture of the other houses is not drawn

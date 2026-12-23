@@ -3,7 +3,7 @@
 // A look is {skin, hair, hairc, eyes, eyec, brows, nose, mouth, marks, beard, top:{m,c}, bottom:{m,c}, shoes:{m,c}, hat, eyewear, extra}: m is a model in models/student/, c its colours by part. The last three may be null.
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {makeFace} from './student-face.js?v=202612230857';
+import {makeFace} from './student-face.js?v=202612230902';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 const parse=async u=>{const b=await file(u);return new Promise((a,n)=>new GLTFLoader().parse(b.slice(0),'',a,n))};
 const SLOT=['top','bottom','shoes','hat','eyewear','extra'];
@@ -35,12 +35,12 @@ export async function dress(body){
   const bind=o=>{o.removeFromParent();o.bind(new THREE.Skeleton(o.skeleton.bones.map(b=>bones[b.name]),o.skeleton.boneInverses),skin.bindMatrix);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.visible=false;skin.parent.add(o)};
   const load=(id,url,node)=>pieces[id]??=parse(url).then(q=>{const at=node?q.scene.getObjectByName(node):q.scene,parts=[];let hide=[],fit=null;at.traverse(o=>{if(o.userData.hide)hide=o.userData.hide;if(o.userData.fit)fit=o.userData.fit;if(o.isSkinnedMesh)parts.push(o)});parts.forEach(bind);return{parts,hide,fit}}).catch(e=>{delete pieces[id];throw e});
   let turn=0;
-  // changes the look; the figure keeps its old look until every new part has arrived
-  async function set(l){
+  // changes the look; the figure keeps its old look until every new part has arrived. pause: where nobody is looking at the figure, waits between two pieces of work
+  async function set(l,pause){
     const my=++turn,want={hair:l.hair?load('hair-'+l.hair,`models/student/hair-${l.hair}.glb`):null,beard:l.beard&&l.beard!=='A'?load('beard-'+l.beard,`models/student/beard-${l.beard}.glb`):null};
     for(const s of SLOT){const w=l[s];want[s]=w?load(s+'-'+w.m,w.m==='academy'?'models/student-academy.glb':`models/student/${w.m}.glb`,w.m==='academy'?s:null):null}
     const got={};for(const k in want)got[k]=await want[k];const a=got.hair&&got.hair.fit,b=got.hat&&got.hat.fit,low=a&&b&&(b.hi>1||a.band&&b.n[1]>.5?a.under:b.n[2]===1?a.short:null);if(low)got.hair=await load('hair-'+low,`models/student/hair-${low}.glb`);if(my!==turn)return false;
-    await face.set({eyes:l.eyes,brows:l.brows,mouth:l.mouth,nose:l.nose,iris:l.eyec,hair:l.hairc,tone:l.skin,marks:l.marks,beard:l.beard});if(my!==turn)return false;
+    await face.set({eyes:l.eyes,brows:l.brows,mouth:l.mouth,nose:l.nose,iris:l.eyec,hair:l.hairc,tone:l.skin,marks:l.marks,beard:l.beard},pause);if(my!==turn)return false;
     const off=new Set();for(const k in got){if(on[k]&&on[k]!==got[k])for(const o of on[k].parts)o.visible=false;on[k]=got[k];if(!got[k])continue;
       for(const o of got[k].parts){const n=o.material.name;o.visible=!(k==='shoes'&&/fur$/.test(n)&&l.bottom&&LONG.includes(l.bottom.m));if(k==='hair'||k==='beard'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
       for(const t of got[k].hide)off.add(t)}

@@ -1,6 +1,7 @@
 /* Halves a picture away from the page's own thread (used by fitPictures in realm-light.js).
    In: {id, image, dots}: dots are places [u, v] whose color alone paints a whole part of the model. Out: {id, out}: the picture at a half and at a quarter of its size, or nothing if it is partly see-through.
    A size at which one of the dots changes its color is left out, and so is everything smaller.
+   Or in: {id, file}: a picture as it came, only to be unpacked (packPictures). Reading a file takes many small steps, and on the page itself each of them waits for a frame.
    Averages the light of four points, not their stored numbers, exactly as the graphics card does for things far away. */
 const LIGHT=new Float32Array(256),BACK=new Uint8Array(4096);
 for(let i=0;i<256;i++){const v=i/255;LIGHT[i]=v<=.04045?v/12.92:((v+.055)/1.055)**2.4}
@@ -16,6 +17,7 @@ function half(p,w,h){const W=w>>1,H=h>>1,o=new ImageData(W,H),q=o.data,X=steps(w
 function color({data,width:w,height:h},u,v){const x=u*w-.5,y=v*h-.5,X=Math.floor(x),Y=Math.floor(y),a=x-X,b=y-Y,at=(i,j,c)=>data[(Math.min(h-1,Math.max(0,Y+j))*w+Math.min(w-1,Math.max(0,X+i)))*4+c];
   return[0,1,2].map(c=>(at(0,0,c)*(1-a)+at(1,0,c)*a)*(1-b)+(at(0,1,c)*(1-a)+at(1,1,c)*a)*b)}
 const keeps=(I,o,dots)=>dots.every(([u,v])=>{const a=color(I,u,v),b=color(o,u,v);return a.every((k,i)=>Math.abs(k-b[i])<5)});
-onmessage=async e=>{const{id,image,dots=[]}=e.data;try{const w=image.width,h=image.height,x=new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:true});x.drawImage(image,0,0);image.close();
+onmessage=async e=>{const{id,image,file,dots=[]}=e.data;try{if(file){const b=await createImageBitmap(file,{premultiplyAlpha:'none',colorSpaceConversion:'none'});return postMessage({id,out:b},[b])}
+  const w=image.width,h=image.height,x=new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:true});x.drawImage(image,0,0);image.close();
   const I=x.getImageData(0,0,w,h),p=I.data;for(let i=3;i<p.length;i+=4)if(p[i]<255)return postMessage({id});
   const a=half(p,w,h),b=half(a.data,a.width,a.height),good=keeps(I,a,dots)?keeps(I,b,dots)?[a,b]:[a]:[],out=await Promise.all(good.map(q=>createImageBitmap(q)));postMessage({id,out},out)}catch(x){postMessage({id})}};
