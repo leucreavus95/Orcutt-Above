@@ -385,17 +385,22 @@ function draw(G,dt,t){const b=G.b;drawBike(G,dt,t);for(const m of startSign)m.vi
   let q=0;for(let i=puffs.length;i--;){const p=puffs[i];p.l-=dt;if(p.l<=0){puffs.splice(i,1);continue}const k=1-p.l/p.t;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;pA.set([p.x,p.y,p.z],q*3);pC.set([p.c.r,p.c.g,p.c.b,p.a*(1-k)],q*4);pS[q++]=p.s*(.6+k*p.grow)}puffG.setDrawRange(0,q);for(const k in puffG.attributes)puffG.attributes[k].needsUpdate=true;
   sun.target.position.set(Math.round(cam.x*2)/2+1,Math.round(cam.y*2)/2,0);sun.position.copy(sun.target.position).add(P3.set(-9,20,11));R.render(scene,camera)}
 
-/* ---------- keeping up on slow computers: sharpness and shadows step down when pictures come too slowly ---------- */
-const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.25,DPR),1024],[1,1024],[.8,0],[.65,0]];let tier=0,slow=0,count=0;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier];R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize()}
+/* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
+const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(20*PI/180)}
 addEventListener('resize',resize);
-function pace(ms){if(ms>200)return;slow+=ms;if(++count<70)return;const a=slow/count;slow=count=0;if(a>23&&tier<TIER.length-1)quality(tier+1)}
+// the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
+function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- riding ---------- */
 let was=0,left=0,clock=0,hold=false;
-function advance(dt){clock+=paused?0:dt;if(!title&&!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60-1e-6){G.step(1/60,I);left-=1/60}for(const e of G.events.splice(0))happened(e,G);music(G)}
-  draw(G,paused?0:dt,clock);hum(G,dt);if(!title)hud(G,dt)}
+// the rules move in steps of 1/60 s and the screen may not, so the bike is drawn between its last two places
+const from={x:0,y:0,a:0},real={x:0,y:0,a:0};
+function advance(dt){clock+=paused?0:dt;if(!title&&!paused){const I=input();left=Math.min(left+dt,.1);while(left>=1/60-1e-6){const b=G.b;from.x=b.x;from.y=b.y;from.a=b.a;G.step(1/60,I);left-=1/60}for(const e of G.events.splice(0))happened(e,G);music(G)}
+  const b=G.b,between=!title&&!hold&&Math.hypot(b.x-from.x,b.y-from.y)<1.5&&Math.abs(b.a-from.a)<1,k=clamp(left*60);
+  if(between){for(const q in real){real[q]=b[q];b[q]=mix(from[q],b[q],k)}}
+  draw(G,paused?0:dt,clock);if(between)Object.assign(b,real);hum(G,dt);if(!title)hud(G,dt)}
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.05,ms/1000));pace(ms)}
 function clear(){for(const v of[...views.values()])dropPiece(v);scraps.length=puffs.length=0;comeBack();camSnap=true}
 function begin(){let taught=false;try{best=HOST?HOST.best||0:+localStorage.riderBest||0;taught=best>0||localStorage.riderTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');clear();G=newGame(Math.random,{teach:!taught});beaten=false;beat=0;step=0;Object.assign(me,{lean:0,crouch:0,stand:0,bz:0});night=0;
@@ -405,4 +410,4 @@ function begin(){let taught=false;try{best=HOST?HOST.best||0:+localStorage.rider
     for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}flame.visible=true;R.compile(scene,camera);bar(1);flame.visible=false;draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/rider: stop the clock and step it by hand
-if(QS.has('test'))window.RIDER={get G(){return G},set G(g){clear();G=g},THREE,begin,advance,INPUT,keys,quality,R,scene,camera,bike,seat,views,SIZE,GRIP,PEG,newGame,me:()=>me,hold:v=>{hold=v},set auto(f){input=f},get step(){return step},get tier(){return tier}};
+if(QS.has('test'))window.RIDER={get G(){return G},set G(g){clear();G=g},THREE,begin,advance,INPUT,keys,quality:l=>{settled=true;quality(l)},R,scene,camera,bike,seat,views,SIZE,GRIP,PEG,newGame,me:()=>me,hold:v=>{hold=v},set auto(f){input=f},get step(){return step},get tier(){return tier},pace};
