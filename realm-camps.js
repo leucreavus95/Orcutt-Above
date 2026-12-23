@@ -301,17 +301,19 @@ export function makeCamps(A,spots){
   function crew(c){const D=c.D,on=!c.away;c.packs.forEach(P=>P.far(!on));c.who.visible=on&&!D.wild;if(c.look)c.look.visible=on&&!D.done&&!c.off}
   /* The gate. open: the camp is paid for or won, so the student may go in. Then the gate itself still shuts a few seconds after they have left
      the gateway, like a house door (GATEWAY in realm-village.js), and F opens it again for nothing, from both sides. The way out at the back stays open.
+     Whoever keeps a gate open (c.mine) tells the classmates, and it stands open for everybody who may go in.
      bar: what is solid now. The two open leaves only are once the student is out of their place */
   const bar=c=>{c.door.forEach(A.dropSolid);c.door=c.open&&!c.shut?[]:[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot)];c.leaf.forEach(p=>{p.userData.hard=false})};
   const unbar=c=>{c.shut=false;c.left=0;bar(c)};
-  function gate(c,dt,quiet){const[lx,lz]=local(c,me.x,me.z),near=Math.hypot(lx,lz-c.gz),loud=Math.max(0,1-Math.max(0,near-4)/26);
+  function gate(c,dt,quiet){const[lx,lz]=local(c,me.x,me.z),near=Math.hypot(lx,lz-c.gz),loud=Math.max(0,1-Math.max(0,near-4)/26),theirs=!!(A.held&&A.held('g'+c.id));
     if(c.open&&!c.shut){
       for(const p of c.leaf){const{s,w,open:t,hard}=p.userData,q=p.position,a=-s*Math.cos(t),b=Math.sin(t);
         if(!hard&&offLeaf(lx,lz,q.x,q.z,a,b,w)>.65){p.userData.hard=true;c.door.push(A.solidB(...at(c,q.x+a*w/2-s*Math.sin(t)*.08,q.z+b*w/2),w,.16,c.rot+s*t))}}
-      // it stays open for a pack that is out after the student, and for a classmate in the gateway
-      if(near<GATEWAY.r||c.packs.some(P=>!P.gone&&P.st!=='idle')||[...A.others()].some(o=>{const[x,z]=local(c,o.x,o.z);return Math.hypot(x,z-c.gz)<2.5}))c.left=0;
-      else if(!quiet&&(c.left+=dt)>GATEWAY.wait){c.shut=true;bar(c)}}
-    else if(c.open&&[...A.others()].some(o=>{const[x,z]=local(c,o.x,o.z);return Math.hypot(x,z-c.gz)<2}))unbar(c);
+      // it stays open for a pack that is out after the student, and as long as a classmate keeps it open
+      if(near<GATEWAY.r||c.packs.some(P=>!P.gone&&P.st!=='idle')){c.left=0;c.mine=true}
+      else{if(!quiet&&(c.left+=dt)>GATEWAY.wait)c.mine=false;if(!c.mine&&!theirs){c.shut=true;bar(c)}}}
+    else if(c.open&&theirs)unbar(c);
+    else c.mine=false;
     const wide=c.open&&!c.shut;if(wide&&c.wide===false)A.hear('gate',loud);c.wide=wide;
     c.leaf.forEach((p,i)=>{const w=wide?p.userData.s*p.userData.open:0,was=Math.abs(p.rotation.y);p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3);if(!i&&!wide&&was>.2&&Math.abs(p.rotation.y)<=.2)A.hear('gateshut',loud)})}
   // the shut gate the student may open: close, right at it, or a little further off
@@ -449,7 +451,7 @@ export function makeCamps(A,spots){
       if(c.g.visible!==(d<SIGHT)){c.g.visible=d<SIGHT}
       if(!!c.dim!==(d>95)){c.dim=d>95;c.g.traverse(o=>{if(!o.isMesh)return;if(c.dim){if(o.castShadow){o.userData.cast=true;o.castShadow=false}}else if(o.userData.cast)o.castShadow=true})}   // far away only the walls count: no shadows
       if(c.away!==d>90&&c.D){c.away=d>90;crew(c)}
-      GO.near(c,d<=90);if(d>90){if(c.open&&!c.shut){c.shut=true;c.wide=false;bar(c);c.leaf.forEach(p=>{p.rotation.y=0})}c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);GO.step(c,dt,now,quiet);
+      GO.near(c,d<=90);if(d>90){c.mine=false;if(c.open&&!c.shut){c.shut=true;c.wide=false;bar(c);c.leaf.forEach(p=>{p.rotation.y=0})}c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);GO.step(c,dt,now,quiet);
       gate(c,dt,quiet);c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,...(c.rest=c.rest||byFire(c))):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:c.floor),w[1]);

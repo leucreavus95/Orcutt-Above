@@ -212,7 +212,7 @@ let indoors=null;
 // only doors are heard here, as loud as the student has set it on the website
 const loud=()=>real&&real.sound?real.sound():.6,sound=worldSound({});sound.set(loud());
 // shut until someone opens them; the room and its furniture come with the door (makeDoors)
-const doors=makeDoors({get me(){return me},addSolid,dropSolid,others:()=>crowd.all.values(),hear:(k,g)=>{sound.set(loud());sound.hit(k,true,g)},
+const doors=makeDoors({get me(){return me},addSolid,dropSolid,id:b=>'d'+b.p.id,held:k=>!!friends&&friends.held.has(k),others:()=>friends?[]:crowd.all.values(),hear:(k,g)=>{sound.set(loud());sound.hit(k,true,g)},
   open(b){if(b.room)return;const r=buildRoom(KIT,b.q,'room');b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g)}});
 const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.h=new THREE.Group(),q=b.q={k:b.k,s:b.s,x,z,rot:p.rot,n:{reg:'g'},role:p===SH?'Storehouse':owner.get(p.id)==='You'?'home':owner.get(p.id)};b.y=I.heightAt(p.x,p.z);b.solids=[];
   const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o);return o};b.wall=wall;
@@ -221,7 +221,7 @@ for(const b of built)waits.push(stand(b));
 // the floors above the student are taken off, and the ones below show their outside
 const showFloor=(b,n)=>b.levels&&b.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n});
 // a door is made when the student comes near, its room when it opens; the house they are in opens up
-function stepHomes(dt=0){let now=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28&&!b.open){if(b.room)b.room.visible=false;continue}
+function stepHomes(dt=0){let now=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>(friends&&friends.held.has('d'+b.p.id)?40:28)&&!b.open){if(b.room)b.room.visible=false;continue}
     if(!b.leaves){const r=buildRoom(KIT,b.q,'door');b.leaves=r.leaves;b.shell.add(r.door)}
     const inside=inRoom(b.q,me.x,me.z,b===indoors?.5:-.1);if(inside)now=b;doors.step(b,dt,inside);if(b.room){b.room.visible=b.open>0;if(b.open)furnish.dress(b,b.items||'')}}
   if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
@@ -373,7 +373,7 @@ function step(dt,now){
   camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
-  if(friends)friends.step(dt,now,me,me.fl);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
+  if(friends)friends.step(dt,now,me,me.fl,built.filter(b=>b.mine).map(b=>b.id).join());else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
