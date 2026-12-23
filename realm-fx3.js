@@ -135,8 +135,21 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
 const fx3Src=n=>'art/fx3-'+n+'.webp';
 // older names that other effects still ask for
 const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
+/* A browser unpacks a picture the first time it is drawn, and may forget it again. The big ones (up to 9 MB) took the whole fight with them for a moment, right
+   when a skill struck. So a battle's pictures are unpacked before the first blow, one at a time, and kept as canvases until it is over (fx3Drop).
+   The rest beyond FX3_ROOM points, and any that isn't ready yet, are drawn from the picture itself as before. */
+const FX3_SHEET=new Map(),FX3_ROOM=navigator.deviceMemory<=4?2e7:3e7;   // 80 or 120 MB
+let fx3Todo=[],fx3Run=0,fx3Since=0;
+function fx3Unpack(names){fx3Drop();const run=fx3Run,probe=document.createElement('canvas').getContext('2d');let room=FX3_ROOM;fx3Since=performance.now();
+  fx3Todo=[...new Set(names)].filter(n=>{const[w,h,N,cols]=FX3[n]||[0,0,0,1],size=w*Math.min(N,cols)*h*Math.ceil(N/cols);if(size<2e5||size>room)return false;room-=size;return true});
+  const next=()=>{if(run!==fx3Run||!fx3Todo.length)return;if(VFX.items.length)return setTimeout(next,150);
+    const n=fx3Todo[0],im=ART_IMG[fx3Src(n)],go=()=>{if(run===fx3Run){fx3Todo.shift();setTimeout(next,30)}};
+    im.decode().then(()=>{if(run!==fx3Run)return;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);probe.drawImage(c,0,0,1,1,0,0,1,1);FX3_SHEET.set(n,c)}).catch(()=>{}).then(go)};next()}
+function fx3Drop(){fx3Run++;fx3Todo=[];for(const c of FX3_SHEET.values())c.width=c.height=0;FX3_SHEET.clear()}
+// still unpacking? The loading picture waits for it, but never long
+const fx3Busy=()=>fx3Todo.length>0&&performance.now()-fx3Since<4000;
 // a picture of one frame: {im, x, y, w, h}. k: 0..1 through the frames, or none for one that loops by itself. 'rock#2' is one frame on its own
-function fx3Frame(n,k,fps=18){const[b,i]=n.split('#'),B=FX3[b],im=B&&artImg(fx3Src(b));if(!im)return null;const[w,h,N,cols]=B;
+function fx3Frame(n,k,fps=18){const[b,i]=n.split('#'),B=FX3[b],im=B&&(FX3_SHEET.get(b)||artImg(fx3Src(b)));if(!im)return null;const[w,h,N,cols]=B;
   const f=i!==undefined?i%N:k===undefined?Math.floor(performance.now()/1000*fps*vSp())%N:Math.max(0,Math.min(N-1,Math.floor(k*N)));return{im,x:f%cols*w,y:Math.floor(f/cols)*h,w,h}}
 // one frame cut out, for tints
 const FX3_CUT={};function fx3Cut(n){if(FX3_CUT[n])return FX3_CUT[n];const F=fx3Frame(n,0);if(!F)return null;const c=document.createElement('canvas');c.width=F.w;c.height=F.h;c.getContext('2d').drawImage(F.im,F.x,F.y,F.w,F.h,0,0,F.w,F.h);return FX3_CUT[n]=c}
@@ -167,4 +180,6 @@ const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','curren
   'k:poison':['wave-toxic','blast-toxic','splash-toxic','drop-toxic']};
 function fx3Fetch(ids){for(const id of ids)for(const n of FX3_FOR[id]||[]){const s=fx3Src(n);if(ART_IMG[s])continue;artImg(s);if(ART_IMG[s].decode)ART_IMG[s].decode().catch(()=>{})}}
 // a battle has begun: get what its fighters need on the way before the first blow
-function fx3Battle(b){const L=new Set(['k:*']);for(const u of b.B.all?b.B.all():[...b.B.side[0],...b.B.side[1]]){if(typeof fxKind==='function')L.add('k:'+fxKind(u));for(const s of u.sk||[])for(const f of s.fx||[])if(f[0]==='poison')L.add('k:poison');else if(f[0]==='burn')L.add('k:fire');else if(f[0]==='chill'||f[0]==='freeze')L.add('k:frost');if(u.kind==='hero')L.add(u.id);else{L.add('m:');L.add('m:'+u.el);L.add('m:'+u.id);if(typeof rlFoeReg==='function')L.add('m:'+u.id+':'+rlFoeReg(u.el));if(u.art)L.add('m:'+u.art)}}fx3Fetch(L)}
+function fx3Battle(b){const L=new Set(['k:*']);for(const u of b.B.all?b.B.all():[...b.B.side[0],...b.B.side[1]]){if(typeof fxKind==='function')L.add('k:'+fxKind(u));for(const s of u.sk||[])for(const f of s.fx||[])if(f[0]==='poison')L.add('k:poison');else if(f[0]==='burn')L.add('k:fire');else if(f[0]==='chill'||f[0]==='freeze')L.add('k:frost');if(u.kind==='hero')L.add(u.id);else{L.add('m:');L.add('m:'+u.el);L.add('m:'+u.id);if(typeof rlFoeReg==='function')L.add('m:'+u.id+':'+rlFoeReg(u.el));if(u.art)L.add('m:'+u.art)}}fx3Fetch(L);
+  // the champions' own pictures first, then the elements, then the monsters
+  const at=k=>k[0]==='k'?1:k[0]==='m'&&k[1]===':'?2:0;fx3Unpack([...L].sort((x,y)=>at(x)-at(y)).flatMap(k=>FX3_FOR[k]||[]))}

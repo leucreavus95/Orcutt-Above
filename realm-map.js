@@ -34,7 +34,7 @@ export function makeMap(A){
 
   // the pins for what the student knows now
   function refresh(){if(!M.on)return;const D=A.data(),nx=D.story&&D.story.next;let next=null,bd=12;
-    if(nx)for(const n of D.nodes){const d=Math.hypot(n.x-nx.x,n.y-nx.y);if(d<bd){bd=d;next=n.id}}
+    if(nx&&!nx.look)for(const n of D.nodes){const d=Math.hypot(n.x-nx.x,n.y-nx.y);if(d<bd){bd=d;next=n.id}}
     layer.textContent='';M.pins.clear();
     for(const r in D.regs){const R=D.regs[r],c=R.poly.reduce((a,q)=>[a[0]+q[0]/R.poly.length,a[1]+q[1]/R.poly.length],[0,0]),[x,z]=W2(...c),q=document.createElement('div');
       q.className='rname'+(R.open?'':' shut');q.append(R.n);const s=document.createElement('span');s.textContent=R.open?'Level '+R.lv:'Sealed';q.append(s);layer.append(q);M.pins.set('r'+r,{q,x,z,y:heightAt(x,z)})}
