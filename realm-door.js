@@ -33,7 +33,7 @@ const rlPartMons=(r,k)=>[...new Set(RL_REG[r].pool.map(m=>m[0]))].filter(m=>RL_P
 const rlOneOf=L=>{const n=L.map(m=>RL_MON[m].n.toLowerCase()),s=n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0];return(/^[aeiou]/.test(s)?'an ':'a ')+s};
 // how to get a material in land r: what to do, how far it is, and what the marker looks for
 function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':''),of=`${M.n} ${rlMatHave(p,k)}/${n}`;
-  return job?{d:`${{chop:'Chop trees',mine:'Mine rocks',pick:'Pick bushes'}[job]}: ${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(r,k))}: ${of}`,go:`fight:${r}:${rlPartMons(r,k)}`}}
+  return job?{d:`${{chop:'Chop trees',mine:M.t==='shard'?'Mine crystals':'Mine rocks',pick:'Pick bushes'}[job]}: ${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(r,k))}: ${of}`,go:`fight:${r}:${rlPartMons(r,k)}`}}
 // d is one short line: what to do, and how far it is. k is the row it belongs to on the door;
 // steps without a row (Bram, the workbench) have b, the words on a button
 function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}`,at:r+'0',door:1};
@@ -55,7 +55,7 @@ const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N
 /* ---------- a material tapped in any window ----------
    The marker leads to it until the student has enough: p.st.want = {k: material or 'coins', n: how many} */
 // the land to look in: its own, or for enemy parts the land the student is in if its monsters drop them. '' while that land is sealed
-function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return here;if(M.reg)return rlRegOpen(p,M.reg)?M.reg:'';
+function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return here;if(M.reg)return rlRegOpen(p,M.reg)?M.reg:'';if(M.t==='shard'){const L=['l','s'].filter(r=>rlRegOpen(p,r));return L.includes(here)?here:L[0]||''}if(M.t==='made')return'';
   const L=Object.keys(RL_DOOR).filter(r=>rlRegOpen(p,r)&&rlPartMons(r,k).length);return L.includes(here)?here:L.find(r=>RL_REGPART[r].includes(k))||L[0]||''}
 const rlCanSeek=(p,k)=>rl3dOn()&&!rlTut(p)&&!!rlMatLand(p,k),rlWantHave=(p,k)=>k==='coins'?p.gold:rlMatHave(p,k);
 function rlWantStep(p){const w=rlSt(p).want;if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k);if(h>=w.n||!r)return null;
@@ -89,11 +89,12 @@ Object.assign(REALM_ACTIONS,{rlMazeIn(d){if(RL_MAZE[d.v]&&rlDoorShut(P_(),d.v))r
   rlDoorGo(){const p=P_(),st=rlSt(p);delete st.follow;rlUI().node=null;rlSave(ui.sId);rl3dPush();render()}});
 
 /* ---------- after a lost fight ----------
-   The Defeat window shows the one crafted piece that helps this team most, and leads to it. */
+   The one crafted piece that helps this team most, and the way to it. realm-tips.js shows it with the other tips. */
 // the piece of the fight's land that adds the most power, or null when crafting can't help or isn't possible yet
 function rlLossPiece(p,b){const r=(b.ctx.reg||b.ctx.node||'')[0];if(!r||!RL_DOOR[r]||!rl3dOn()||rlTut(p)||!rlHasTools(p)||!rlRegOpen(p,r)||b.ctx.friend||b.ctx.arenaVs||b.co)return null;
   let best=null;for(const id of rlSimTeam(p))for(const s of RL_BATTLE)for(const m of RL_SLOTS[s].main){const v=rlTryOn(p,id,r,s,m).power;if(v>0&&(!best||v>best.v))best={r,s,v}}return best}
-function rlLossHTML(p,b){if(b.piece===undefined)b.piece=rlLossPiece(p,b);const q=b.piece;if(!q)return'';
+// the piece in full, for when there is nothing the team can do right away (realm-tips.js)
+function rlLossCraft(p,b){const q=b.piece;if(!q)return'';
   const set=rlRegSet(q.r),need=[...rlRecipe(q.r,q.s).map(x=>[rlMatIcon(x.k),esc(RL_MAT[x.k].n),rlMatHave(p,x.k),x.n]),[`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,'Gold',p.gold,RL_CRAFT_GOLD[q.r]]];
   return`<div class="rl-lossp"><p>Craft this to get stronger:</p><div class="rl-lossh">${rlGearTile({set,s:q.s,r:'rare',lv:0})}<div class="rl-doorpiece"><h4>${esc(rlPieceName(set,q.s))}</h4>${rlDoorStats(p,q.r,q.s)}</div></div>
   <div class="rl-lns">${need.map(([ic,n,h,k])=>rlLine(ic,n,`${rlNum(h)}/${rlNum(k)}`,{ok:h>=k,pct:h/k})).join('')}</div></div>`}

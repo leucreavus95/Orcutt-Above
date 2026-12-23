@@ -26,6 +26,8 @@
        The Gilded Arbiter works like Frostfang, with a scale for each student instead of a fire, and he has his law: the first
        pick of a round sets the skill (first, second or third) for everyone. Whoever then picks another one is guilty (g), and his
        Verdict hits them harder. Those who pick at the same moment (GRACE), or whose champion can't use that skill now (o), are not.
+       The Eraser Wraith works like Frostfang too, with a page for each student. He wipes out what their champions know, and only a
+       classmate's right answer writes that back. Every page counts that for its own student; w tells the others how many skills are missing.
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
@@ -34,7 +36,8 @@ const HIT = [.35, .5], ALL = .12, BOSS = .75, BOSS_ALL = .25, STORE = .3;   // t
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : a, r4 = v => v < .03 ? 0 : Math.round(v * 1e4) / 1e4;   // a last splinter counts as gone
 
 const KINDS = { g8: { boss: BOSS, all: BOSS_ALL }, e8: { boss: .31, all: .1, shell: 4, open: 2 }, t8: { boss: .17, all: .04, up: 2, under: 3, open: 2, armor: .4 },
-  s8: { boss: .13, all: .035, cold: 3, open: 2, more: 2 }, l8: { boss: .13, all: .035, cold: 3, open: 2, more: 2, law: 1 } };   // by the boss's place on the map
+  s8: { boss: .13, all: .035, cold: 3, open: 2, more: 2 }, l8: { boss: .13, all: .035, cold: 3, open: 2, more: 2, law: 1 },
+  d8: { boss: .13, all: .035, cold: 3, open: 2, more: 2, names: 1 } };   // by the boss's place on the map
 
 export class Coop {
   // say(id, message) to one student; name(id) of whoever is here, or undefined; where(id): {p: place, x, z, f: in another battle}
@@ -50,7 +53,7 @@ export class Coop {
     if (x.s === 'go') { if (!F.on && F.P[0].id === id && F.P.length > 1) { if (this.met(F)) this.start(F); else this.say(id, { k: 'co', s: 'far' }); } return; }
     if (!F.on || p.out) return;
     if (x.s === 'rdy' && x.r === F.r && !F.open) { p.rdy = true; this.go(F); }
-    else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id, u: p.u }); }
+    else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id, u: p.u, ...F.K.names ? { w: Math.floor(num(x.w, 0, 4)) } : {} }); }
     else if (x.s === 'q' && x.r === F.r && F.open && !p.a) {   // has a skill, reads the question now: the others see the clock
       const o = { s: 'q', id };
       if (F.K.law && !p.q && [0, 1, 2].includes(x.i)) { const t = F.call, now = Date.now(); o.i = x.i; if (!t) F.call = { i: x.i, now }; else if (t.i !== x.i && now - t.now > GRACE && x.o !== 1) o.g = p.g = 1; }
