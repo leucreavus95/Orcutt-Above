@@ -315,17 +315,21 @@ export function nearFirst(renderer){renderer.setOpaqueSort((a,b)=>a.groupOrder-b
    now(): true while a loading picture is up; then nothing is left out. Things one can see through are never left out. */
 export function softStart(renderer,scene,camera,lights,now){const draw=renderer.renderBufferDirect,mine=new WeakMap(),known=new Set(),wait=new Map(),
   MAPS=['map','emissiveMap','normalMap','roughnessMap','metalnessMap','alphaMap','specularColorMap','specularIntensityMap'],
-  room=o=>({isScene:true,fog:null,environment:null,traverseVisible:f=>lights.forEach(f),...o}),day=room(),night=room();
+  room=o=>({isScene:true,fog:null,environment:null,traverseVisible:f=>lights.forEach(f),...o}),day=room(),night=room(),sheet=()=>lights.find(l=>l.shadow).shadow.map;
   // what decides which program it gets, as far as this world uses it
   const kind=(m,o,g,b)=>[m.type,b,m.side,m.flatShading,m.vertexColors&&(g.attributes.color||0).itemSize,m.alphaTest>0,MAPS.map(k=>m[k]?1:0).join(''),m.customProgramCacheKey()].join();
   renderer.renderBufferDirect=function(cam,sc,g,m,o,group){
-    if(!m.transparent&&!m.isShaderMaterial){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
+    if(!m.transparent&&!m.isShaderMaterial){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0)|m.side<<4|(m.map?64:0)|(m.alphaMap?128:0)|(m.alphaTest>0?256:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
       if(!K[b]){const k=kind(m,o,g,b);if(now())known.add(k);
-        if(known.has(k))K[b]=1;else{if(!wait.has(k))wait.set(k,{m,o,sc,at:performance.now()});return}}}
+        if(known.has(k))K[b]=1;else{if(!wait.has(k))wait.set(k,{m,o,sc,at:performance.now(),as:{side:m.side,map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest}});return}}}
     draw.call(this,cam,sc,g,m,o,group)};
   // after the picture: ask for the programs that were missing, and see which are ready
   return{get waiting(){return wait.size},step(){for(const[k,w]of wait){
-      if(!w.p)try{const one=Object.create(w.o,{material:{value:w.m}}),to=w.sc?day:night;day.fog=scene.fog;renderer.compile({traverse:f=>f(one),traverseVisible(){}},camera,to);w.p=renderer.properties.get(w.m).currentProgram}catch(e){w.p={isReady:()=>true}}
+      if(!w.p)try{
+        // the material of the shadows is one for all things and changes with each: put it back as it was for this one
+        const back={};for(const q in w.as){back[q]=w.m[q];w.m[q]=w.as[q]}const one=Object.create(w.o,{material:{value:w.m}}),to=w.sc?day:night;day.fog=scene.fog;
+        // a shadow's program is made for the shadow map, not for the screen
+        if(to===night)renderer.setRenderTarget(sheet());renderer.compile({traverse:f=>f(one),traverseVisible(){}},camera,to);w.p=renderer.properties.get(w.m).currentProgram;if(to===night)renderer.setRenderTarget(null);Object.assign(w.m,back)}catch(e){w.p={isReady:()=>true}}
       if(w.p.isReady()||performance.now()-w.at>3000){known.add(k);wait.delete(k)}}}}}
 
 /* ---------- a slow computer ----------
