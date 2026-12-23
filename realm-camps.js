@@ -449,7 +449,7 @@ export function makeCamps(A,spots){
       // the sheep the student stands closest to wears a sign, and stopping there asks about it. Walking past one asks nothing, and after an answer it takes a step before the next question
       if(T.sheep){const far=q=>Math.hypot(T.x+q.x-me.x,T.z+q.z-me.z);if(!quiet){const q=T.sheep.reduce((a,b)=>far(b)<far(a)?b:a);T.near=far(q)<1.35?q:null;if(T.asked&&Math.hypot(me.x-T.asked[0],me.z-T.asked[1])>.6)T.asked=null;
           if(T.near&&!T.asked&&speed<.3){T.asked=[me.x,me.z];B.touch('sheep'+T.sheep.indexOf(q))}}
-        T.mark.visible=!!T.near;if(T.near)T.mark.position.set(T.near.x,T.near.q.position.y+1.75,T.near.z)}
+        T.mark.visible=!!T.near;if(T.near)T.mark.position.set(T.near.x,T.near.q.position.y+1.5,T.near.z)}
       if(!T.r)continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const id=T.s.id;const r=id.startsWith('free-')?(say(id==='free-miller'?'Bram: “My windmill is turning again, thanks to you.”':'Hazel: “It is good to be home.”',3400),null):B.touch(id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
   return{camps,SH,use,step,shake,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
