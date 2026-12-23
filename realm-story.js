@@ -73,7 +73,7 @@ const RL_PICKS={gift:{r:'rare',o:[[6,'atk','wayfarer']]},a:{r:'rare',o:[[9,'cr',
 const RL_SIDE={
  miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900,gems:20},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
  fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700,gems:20},pick:'belt'}};
-const RL_PRINTS=[[318,1034],[299,1040],[303,1064],[318,1082],[338,1086]];   // footprints on the map, the last one is the cellar; they stay east of the hay wall of the camp on the Meadow Path
+const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // footprints on the map, the last one is the cellar. They keep outside the wall of Meadow Path (check: storyspots.js)
 
 /* ---------- scenes ---------- */
 const RL_TALK={
@@ -232,8 +232,10 @@ function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.p
   RL_SPOTS.forEach(f=>f(p,st,add,mon));
   return out}
 const RL_FOLD=[520,1080],rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
+// Odette stops the student once for each step of the story. After that she says it in passing, also when only a count in it has changed
+let rlOdetteSaid='';
 function rlTouch(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b||RLSC.on)return{ok:false};
-  if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else if(t)rlScene({talk:[['odette',rlNext(p).d]]});else rlScene({talk:[['odette',rlOdette(p)]]});rlSceneShow();return{ok:true}}
+  if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else if(t)rlScene({talk:[['odette',rlNext(p).d]]});else{const d=rlOdette(p),k=d.replace(/\d+/g,'');if(k===rlOdetteSaid)return{ok:false,msg:`Odette: “${d}”`};rlOdetteSaid=k;rlScene({talk:[['odette',d]]})}rlSceneShow();return{ok:true}}
   if((id==='slime1'&&t===2)||(id==='slime2'&&t===3)){const big=t===3,u=rlMonUnit('slime',big?'water':'wind',1,{name:big?'Bigger slime':'Lost slime'});u.stats={...u.stats,hp:Math.round(u.stats.hp*(big?1.7:.8)),atk:rlR1(u.stats.atk*(big?.8:.5))};
     const T=rlTeamUnits(p);rlStartBattle(s,p,{lv:1,xpx:.35,kind:'battle',tut:t,reg:'g',title:big?'A bigger slime':'Your first fight',el:'wind',loseNote:'Catch your breath and try again.'},T,[[u]],{first:'a',noSkills:!big});return{ok:true}}
   if(id==='void'){if(t!==4){return{ok:false,msg:'The road ahead is blank. Something wiped it away.'}}
