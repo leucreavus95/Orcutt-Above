@@ -12,46 +12,47 @@ const CO={skill:15,ask:30,   // seconds for a skill and for a question
   ink:['#b06a00','#0b7494','#7431c4'],      // the same as ink on paper
 };
 /* the bosses, by their place on the map. lv: his level, and the highest a champion fights at; hits: good hits a part takes; atk: his strength
-   against his strength alone; part: what each student has to break; wide, tall: places on the floor (realm-view.js), the student's
-   part in the middle, the friends' parts with their champions beside them; big: a part next to a fighter */
+   against the solo boss before RL_HARD, so a harder solo fight doesn't make this one harder; part: what each student has to break;
+   wide, tall: places on the floor (realm-view.js), the student's part in the middle, the friends' parts with their champions beside
+   them; big: a part next to a fighter */
 const CO_B={
-  g8:{n:'Thornback',place:'Thornback Den',N:'Thornback',title:'Thornback the Elder',el:'wind',lv:8,hits:4.6,atk:.3,part:'root',parts:'roots',art:'root',big:1.35,
+  g8:{n:'Thornback',place:'Thornback Den',N:'Thornback',title:'Thornback the Elder',el:'wind',lv:8,hits:4.6,atk:.702,part:'root',parts:'roots',art:'root',big:1.35,
     wide:{boss:[0,-14.5],root:[[0,-2.4],[-8.2,-6.6],[8.2,-6.6]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
     tall:{boss:[0,-16.5],root:[[0,-3.6],[-4.7,-8],[4.7,-8]],pal:[[-5.7,-1],[5.7,-1]]},
     rule:'Break your root, then hit him together.',
     open:'Every root is broken',lock:'Protected until every root is broken',quiet:'That root goes quiet'},
-  e8:{n:'the Pyre Colossus',place:'the Pyre Colossus',N:'The Colossus',title:'The Pyre Colossus',el:'fire',lv:13,hits:2.7,atk:.18,part:'plate',parts:'plates',art:'plate',big:1.4,shell:4,
+  e8:{n:'the Pyre Colossus',place:'the Pyre Colossus',N:'The Colossus',title:'The Pyre Colossus',el:'fire',lv:13,hits:2.7,atk:.473,part:'plate',parts:'plates',art:'plate',big:1.4,shell:4,
     wide:{boss:[0,-15],root:[[0,-4.2],[-7.8,-7.6],[7.8,-7.6]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
     tall:{boss:[0,-16.5],root:[[0,-4.4],[-4.7,-8.6],[4.7,-8.6]],pal:[[-5.7,-1],[5.7,-1]]},
     rule:'Break your plate, then hit him while he kneels.',
     open:'His shell is broken',lock:'Protected until every plate is broken',quiet:'That plate goes dark'},
-  t8:{n:'the Leviathan',place:'Leviathan’s Maw',N:'The Leviathan',title:'The Leviathan',el:'water',lv:13,hits:2.7,atk:.34,part:'bell',parts:'bells',art:'seabell',big:.88,sea:1,
+  t8:{n:'the Leviathan',place:'Leviathan’s Maw',N:'The Leviathan',title:'The Leviathan',el:'water',lv:13,hits:2.7,atk:.864,part:'bell',parts:'bells',art:'seabell',big:.88,sea:1,
     wide:{boss:[0,-15.5],root:[[0,-1.9],[-8.4,-7],[8.4,-7]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
     tall:{boss:[0,-18],root:[[0,-2.6],[-4.7,-9.4],[4.7,-9.4]],pal:[[-5.7,-1],[5.7,-1]]},
     rule:'When he dives, ring your bell to call him up.',
     own:'They rise when he dives. Yours is in the middle',mine:'Your bell rings!',theirs:'’s bell rings!',done:'ringing',
     open:'The bells call him up',lock:'Under water',quiet:'That bell stays silent'},
   // own fire in the middle, right in front of the student's champions. mine: their places for a team of 1 or 3, whose middle one would stand in front of it
-  s8:{n:'Frostfang',place:'Frostfang the Snowbound',N:'Frostfang',title:'Frostfang the Snowbound',el:'water',lv:34,hits:2.7,atk:.3,part:'fire',parts:'fires',art:'firebowl',big:.88,fire:1,
+  s8:{n:'Frostfang',place:'Frostfang the Snowbound',N:'Frostfang',title:'Frostfang the Snowbound',el:'water',lv:34,hits:2.7,atk:.882,part:'fire',parts:'fires',art:'firebowl',big:.88,fire:1,
     wide:{boss:[0,-15.5],root:[[0,-1.3],[-8.6,-8.6],[8.6,-8.6]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
     tall:{boss:[0,-17.5],root:[[0,-2.4],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
     rule:'Light your fire, then hit him while he chokes on the smoke.',
     own:'Light yours, the golden one, before the avalanche',mine:'Your fire burns!',theirs:'’s fire burns!',done:'burning',
     open:'Every fire burns',quiet:'That fire goes out'},
-  l8:{n:'the Gilded Arbiter',place:'the Gilded Arbiter',N:'The Arbiter',title:'The Gilded Arbiter',el:'light',lv:24,hits:2.7,atk:.18,part:'scale',parts:'scales',art:'judgescale',big:.88,law:1,
+  l8:{n:'the Gilded Arbiter',place:'the Gilded Arbiter',N:'The Arbiter',title:'The Gilded Arbiter',el:'light',lv:24,hits:2.7,atk:.434,part:'scale',parts:'scales',art:'judgescale',big:.88,law:1,
     wide:{boss:[0,-15.5],root:[[0,-1.6],[-8.6,-8.2],[8.6,-8.2]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.4],3:[-8.6,-3.4,5.4]}},
     tall:{boss:[0,-17.5],root:[[0,-2.6],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-2],3:[-5.2,-2,3.2]}},
     rule:'Tip your scale, and all pick the same skill as the first of you.',
     own:'Tip yours, the one in the middle. The first pick of a round sets the skill for everyone',mine:'Your scale tips!',theirs:'’s scale tips!',done:'tipped',
     open:'Every scale has tipped',quiet:'That scale stays still'},
-  d8:{n:'the Eraser Wraith',place:'the Eraser Wraith',N:'The Eraser Wraith',title:'The Eraser Wraith',el:'dark',lv:24,hits:2.7,atk:.25,part:'page',parts:'pages',art:'namepage',big:.88,pages:1,
+  d8:{n:'the Eraser Wraith',place:'the Eraser Wraith',N:'The Eraser Wraith',title:'The Eraser Wraith',el:'dark',lv:24,hits:2.7,atk:.57,part:'page',parts:'pages',art:'namepage',big:.88,pages:1,
     wide:{boss:[0,-15.5],root:[[0,-1.6],[-8.6,-8.2],[8.6,-8.2]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
     tall:{boss:[0,-17.5],root:[[0,-2.6],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
     rule:'Write your page, and give each other back the skills he wipes out.',
     own:'Right answers write yours, the one in the middle',mine:'Your page is full!',theirs:'’s page is full!',done:'full',
     open:'Every page is full',quiet:'That page stays blank'},
   // three pages that belong to everybody (leaf): n, the trick each one stops, and what that means for the students
-  a8:{n:'the Blank',place:'the Blank',N:'The Blank',title:'The Blank',el:'dark',lv:45,hits:2.7,atk:.17,part:'story',parts:'pages',art:'storypage',big:.88,tale:1,
+  a8:{n:'the Blank',place:'the Blank',N:'The Blank',title:'The Blank',el:'dark',lv:45,hits:2.7,atk:.53,part:'story',parts:'pages',art:'storypage',big:.88,tale:1,
     leaf:[{n:'Memory',t:'Forget',d:'He can’t make you forget any more'},{n:'Warmth',t:'Cold Silence',d:'His cold can’t reach you any more'},{n:'Ending',t:'The Last Page',d:'The Last Page is only half as strong now'}],
     wide:{boss:[0,-15.5],root:[[-8.6,-8.2],[0,-1.6],[8.6,-8.2]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
     tall:{boss:[0,-17.5],root:[[-4.1,-10.2],[0,-2.6],[4.1,-10.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
@@ -153,7 +154,7 @@ function rlCoFoe(p){const was=p.clr;p.clr={};try{return rlEncounter(RLCO.b)}fina
 function rlCoAhead(U){fig3dLoad();const T=U.map(u=>[u.id,(u.stage??crStage(u.st))+1]),go=n=>{if(window.RlFig3d)RlFig3d.fetchTeam(T);else if(n)setTimeout(()=>go(n-1),250)};go(40)}
 function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P.some(q=>q.id===me))return;
   const defs=rlCoUnits(p),K=CK(),enc=rlCoFoe(p),bd=enc.waves[1].find(u=>u.boss),max=rlCoRootHp(p);
-  const boss={...bd,rootHeal:0,shell:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*K.atk)},...K.sea?{deep:{bell:true,n:0,under:0},sk:RL_LEVI_SK}:{},...K.law?{judge:{co:1,lens:true,n:0}}:{},...K.pages?{wipe:{co:1,lens:true,n:0,k:0}}:{},...K.tale?{tale:{co:1,page:true,ph:1,n:0,k:0,lines:0}}:{}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
+  const boss={...bd,rootHeal:0,shell:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk/RL_HARD[RLCO.b]*K.atk)},...K.sea?{deep:{bell:true,n:0,under:0},sk:RL_LEVI_SK}:{},...K.law?{judge:{co:1,lens:true,n:0}}:{},...K.pages?{wipe:{co:1,lens:true,n:0,k:0}}:{},...K.tale?{tale:{co:1,page:true,ph:1,n:0,k:0,lines:0}}:{}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
   const others=P.filter(q=>q.id!==me),B=rlBattle(defs,[[...K.tale?K.leaf.map(l=>root(l.n)):[root('Your '+K.part),...others.map(q=>root(rlCoFirst(q.n)+'’s '+K.part))],boss]]);B.status='co';   // 'co': the engine never ends this one by itself
   const mine=B.side[0],foes=B.side[1],BS=foes[foes.length-1],roots=foes.slice(0,-1);BS.maxHp=BS.hp=max*3;
   mine.forEach((u,i)=>{u.co=['mine',i,mine.length]});BS.co=['boss'];roots.forEach((u,i)=>{u.co=['root',i];u.pc=K.tale?'#ffe9b8':CO.c[i]});
