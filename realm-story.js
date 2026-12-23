@@ -178,8 +178,8 @@ const rlCampHas=(p,id)=>!!(rlSt(p).box||{})[id]&&!rlCampOpen(p,id);
 function rlCampChest(id){const p=P_();if(!p||!rlCampHas(p,id))return{ok:false};const b=rlSt(p).box,rw=b[id];delete b[id];
   rlScene({card:1,t:'Camp chest',s:'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
 // the cage is open: the camp is won
-function rlCampWon(id){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id).length)return'Beat every pack first. The captain has the key to the cage.';
-  const stop=rlGoalStop(p,id);if(stop)return stop;
+function rlCampWon(id,flat){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id).length)return'Beat every pack first. The captain has the key to the cage.';
+  const stop=flat?'':rlGoalStop(p,id);if(stop)return stop;
   const st=rlSt(p),re=C.re,first=!p.clr[id],lv=re?rlTeamLv(p):RL_N[id].lv+rlWildUp(p,id,RL_N[id].lv),goal=rlGoalPay(p,id,lv);
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{},at:Date.now()};rlQ(p,'win',{node:id});
   if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:500+RL_N[id].lv*150};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop. The camp chest is yours to open.'});
@@ -318,7 +318,7 @@ Object.assign(REALM_ACTIONS,{
   rlCampIn(d){const p=P_(),C=RL_CAMPS[d.v],st=rlCampSt(p,d.v),c=rlCfg();if(!C)return;
     if(!st.paid){const cost=rlTut(p)?0:C.cost;const raid=p.clr[d.v]&&rlRetaken(p)===d.v;if(p.clr[d.v]&&!raid&&!st.wild)return;if(c.energy&&rlEnergy(p)<cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=cost;st.paid=1;if(raid){st.re=1;delete st.wild}rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){rlUI().node=null;rl3dPush();rl3dPanel();rl3dSay('The gate is open. Look before you walk in.');try{RL3.f.focus()}catch(e){}}
-    else{const left=rlPackLeft(p,d.v);if(left.length)rlCampFight(d.v,[left[0]],'face');else rlCampWon(d.v)}},
+    else{const left=rlPackLeft(p,d.v);if(left.length)rlCampFight(d.v,[left[0]],'face');else rlCampWon(d.v,1)}},
   rlCampChest(d){rlCampChest(d.v);render()},
   rlMazeIn(d){const p=P_(),M=RL_MAZE[d.v],z=rlMazeSt(p,d.v),c=rlCfg(),R=rlUI();if(!M||!(rlSt(p).flags[M.key||'key']||p.clr[d.v]))return;
     if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=R.tier;rlSave(ui.sId)}

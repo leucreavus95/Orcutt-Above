@@ -26,7 +26,7 @@ const RL_GOALS={
  g7:[{k:'runner',n:'Keep the horn quiet',alarm:'horn'},
      {k:'sacks',n:'Burn their arrows',thing:'crate of arrows',model:'crate',at:[[7,-1],[-7.2,3.6],[2.4,-5.4]],to:'fire',where:'in the fire',put:'Burn the arrows',feed:[.92,.08],by:'atk',why:'They shoot harder with them.'}]};
 // the packs that walk up and down instead of standing still: from, to
-const RL_CAMPWALK={g2:{0:[[-2.4,5.4],[2.6,4.6]]},g7:{2:[[4.6,3.4],[4.6,-1]]}};
+const RL_CAMPWALK={g2:{0:[[-1.1,4.7],[2.2,4.2]]},g7:{2:[[4.6,3.4],[4.6,-1]]}};
 
 const rlGoal=(p,id)=>{const L=RL_GOALS[id];return L?L[(p.clr[id]||0)%L.length]:null};
 const rlGoalSt=(p,id)=>{const c=rlCampSt(p,id);return c.g||(c.g={})};
@@ -61,8 +61,8 @@ function rlGoalFight(p,id,packs,team){const G=rlGoal(p,id);if(!G)return;const g=
 // a pack is beaten: with the runner's goal one of them gets away, unless it was the last pack
 function rlGoalWon(p,id,packs){const G=rlGoal(p,id),g=G&&rlGoalSt(p,id);if(G&&G.k==='runner'&&!g.off&&rlPackLeft(p,id).length&&packs.length===1)g.run=packs[0]+1}
 const rlGoalLost=(p,id)=>{if(RL_GOALS[id])delete rlGoalSt(p,id).run};
-// why the camp isn't won yet, or ''
-const rlGoalStop=(p,id)=>{const G=rlGoal(p,id);return G&&G.k==='cages'&&rlGoalPart(p,id)<1&&rl3dOn()&&document.getElementById('rl3d')?'Open the other cages first. Nobody is left behind.':''};
+// why the camp isn't won yet, or ''. Without the 3D world there are no cages to open, so there it never stops anyone
+const rlGoalStop=(p,id)=>{const G=rlGoal(p,id);return G&&G.k==='cages'&&rlGoalPart(p,id)<1&&rl3dOn()?'Open the other cages first. Nobody is left behind.':''};
 // what the goal adds to the camp chest, and the line about it
 function rlGoalPay(p,id,lv){const G=rlGoal(p,id),k=G?rlGoalPart(p,id):0;if(!k)return null;return{s:k===1?G.n+': done!':G.n+': '+Math.round(k*G.at.length)+' of '+G.at.length,rw:{gold:Math.round((200+lv*50)*k/10)*10,...(k===1?{tomes:1}:{})}}}
 // a camp that fills up again grows with the team, a level behind it

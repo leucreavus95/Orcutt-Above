@@ -77,7 +77,7 @@ export function goalsOf({A,at,local,depth,B,say,G}){
     for(const s of q.items)if(s.ring)s.ring.scale.setScalar((T.k==='sluice'?1.5:1)*pulse);
     if(T.k==='sluice'){const dry=!!T.st.dry;for(const s of q.items){const was=s.left;if(!dry&&!quiet)s.left=Math.max(0,s.left-dt);if(was>0&&!s.left&&!dry)say('It slipped shut. Both have to be open at the same time.',3000);
         s.ring.visible=!dry&&s.left<=0&&!over(c);const want=dry||s.left>0?4.7*(dry?1:Math.min(1,s.left/HOLD+.15)):0;s.turn=(s.turn||0)+(want-(s.turn||0))*Math.min(1,dt*4);s.w.rotation.y=s.turn}
-      q.lv+=((dry?0:q.items.some(s=>s.left>0)?.93:1)-q.lv)*Math.min(1,dt*.9);const[a,b]=q.size,k=.6+(SWELL-.6)*q.lv+Math.sin(now*.0016)*.012;q.pond.scale.set(a*k,1,b*k);q.mud.scale.set(a*SWELL+.2,1,b*SWELL+.2)}
+      q.lv+=((dry?0:q.items.some(s=>s.left>0)?.93:1)-q.lv)*Math.min(1,dt*.9);const[a,b]=q.size,k=.82+(SWELL-.82)*q.lv+Math.sin(now*.0016)*.012;q.pond.scale.set(a*k,1,b*k);q.mud.scale.set(a*SWELL+.2,1,b*SWELL+.2)}
     if(T.k==='cages')for(const s of q.items){s.out+=((s.free?1:0)-s.out)*Math.min(1,dt*2.2);s.d.rotation.y=-1.9*Math.min(1,s.out*1.6);const w=Math.max(0,s.out-.35)/.65,[x,z]=at(c,s.x+w*.5,s.z+w*2.1);s.p.position.set(x,c.h+.3*(1-Math.min(1,w*2)),z);s.p.rotation.y=c.rot}
     if(q.run)run(c,dt,now,quiet);
     if(load&&load.c===c){const m=load.m,y=A.heightAt(me.x,me.z)+me.jy;m.position.set(me.x-Math.sin(me.yaw)*.42,y+.62,me.z-Math.cos(me.yaw)*.42);m.rotation.y=me.yaw;m.scale.setScalar(.8);if(Math.hypot(c.x-me.x,c.z-me.z)>c.r+7)drop()}}
@@ -92,4 +92,6 @@ export function goalsOf({A,at,local,depth,B,say,G}){
     const r=q.run;return r?o('Catch it!',r):o(st.rang?'They have heard it. Beat them all.':st.off?`The ${T.alarm} is gone. Beat them all.`:`After a fight, one runs to the ${T.alarm}. Catch it.`,pack())}
   // people and the runner are only drawn when the student is close enough to see them
   const near=(c,v)=>{const q=c.goal;if(!q||q.seen===v)return;q.seen=v;q.people.forEach(p=>p.visible=v);if(q.run)q.run.g.visible=v};
-  return{sync,here,step,near,hud,drop,get heavy(){return!!load}}}
+  // after a lost fight: hands empty, nobody on the run, both sluices shut
+  const reset=c=>{drop();const q=c.goal;if(!q)return;if(q.run){scene.remove(q.run.g);q.run=null}for(const s of q.items)if(s.left)s.left=0};
+  return{sync,here,reset,step,near,hud,drop,get heavy(){return!!load}}}

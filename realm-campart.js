@@ -567,7 +567,7 @@ export function buildCamp(A,id,r,g,solid){const D=kindOf(id,r),{S,hole}=sides(D)
   BREACH[D.wall](K,hole);K.at();if(YARD[id])YARD[id](K,O,solid,z);K.at();if(GATE[id])GATE[id].put(K,solid,z);K.done(g);models(A,K,g);
   for(const[x,z,rot,c,...k]of K.tents||[]){const t=A.piece('tent',c);t.position.set(x,0,z);t.rotation.y=rot;t.scale.set(...k);g.add(t)}
   if(id==='g2'){   // the water behind the dam. The brook runs out through the gap and down to the sea
-    const w=new A.THREE.MeshPhongMaterial({color:'#3f93b8',transparent:true,opacity:.88,shininess:70,specular:'#9fd0e0'}),p=new A.THREE.Mesh(new A.THREE.CircleGeometry(1,26).rotateX(-Math.PI/2),w);
+    const w=new A.THREE.MeshPhongMaterial({color:'#3f93b8',transparent:true,opacity:.88,shininess:70,specular:'#2f4c58'}),p=new A.THREE.Mesh(new A.THREE.CircleGeometry(1,26).rotateX(-Math.PI/2),w);
     p.scale.set(3.1,1,2.7);p.position.set(5.6,.1,1.2);p.receiveShadow=true;const c=Math.cos(g.rotation.y),n=Math.sin(g.rotation.y),up=(x,z)=>A.ground(g.position.x+x*c+z*n,g.position.z+z*c-x*n)-g.position.y;
     const L=new A.THREE.CatmullRomCurve3(BROOK.path.map(([x,z])=>new A.THREE.Vector3(x,0,z))).getSpacedPoints(44),pos=[],ix=[],M=6,rnd=K.rnd,rock=[];
     L.forEach((q,i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(44,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/l,uz=(b.z-a.z)/l,t=i/44,h=.85+t*t*.9+.1*Math.sin(i*1.1);
