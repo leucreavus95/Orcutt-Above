@@ -1,7 +1,8 @@
 "use strict";
 /* ================================================================
    THE BATTLE PASS: a season of four weeks with 30 tiers. Playing gives
-   stars, and every 80 stars open a tier with a reward.
+   stars, and every 80 stars open a tier. Every tier has a reward in both rows, even
+   if it is a small one (Albert, Dec 22, 2026).
 
    Stars: 10 for coming in on a day, 15 for each of the day's three quests
    (RL_DAILY), 75 for each weekly goal (PASS_WEEKLY). A goal that isn't
@@ -29,8 +30,14 @@ const PASS_WEEKLY=[
 // from: the Monday it begins. free and paid: {tier: reward}. A reward is what rlReward understands, or wear (an item of the Locker), piece (a rare gear piece of the newest land) or mount
 const PASS_SEASONS=[
  {n:'Northern Lights',from:[2027,1,4],
-  free:{2:{gold:2000},4:{tomes:2},6:{gems:50},8:{gold:2000},10:{piece:1},12:{tomes:2},14:{gold:2000},16:{gems:50},18:{gold:2000},20:{tomes:2},22:{gold:2000},24:{gems:50},26:{tomes:2},28:{gold:2000},30:{wear:'top-varsity-aurora'}},
-  paid:{3:{wear:'hat-pom-aurora'},6:{wear:'bottom-joggers-aurora'},9:{wear:'eyewear-shades-aurora'},12:{wear:'ti-aurora'},15:{wear:'shoes-hightops-aurora'},18:{wear:'top-hoodie-aurora'},21:{wear:'fr-aurora'},24:{wear:'extra-backpack-aurora'},27:{wear:'extra-cape-aurora'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
+  free:{
+   1:{gold:1000},2:{tomes:1},3:{gold:1000},4:{tomes:1},5:{gems:25},6:{gold:1000},7:{tomes:1},8:{gold:1000},9:{tomes:1},10:{gems:25},
+   11:{gold:1000},12:{tomes:1},13:{gold:1000},14:{tomes:1},15:{gems:25},16:{gold:1000},17:{tomes:1},18:{piece:1},19:{tomes:1},20:{gems:25},
+   21:{gold:1000},22:{tomes:1},23:{gold:1000},24:{gold:1000},25:{gems:25},26:{gold:1000},27:{tomes:1},28:{gold:1000},29:{gems:25},30:{wear:'top-varsity-aurora'}},
+  paid:{
+   1:{wear:'ban-polar'},2:{wear:'top-tee-polar'},3:{wear:'hat-pom-aurora'},4:{wear:'extra-scarf-polar'},5:{wear:'bottom-shorts-polar'},6:{wear:'bottom-joggers-aurora'},7:{wear:'hat-capback-polar'},8:{wear:'eyewear-round-polar'},9:{wear:'eyewear-shades-aurora'},10:{wear:'shoes-sneakers-polar'},
+   11:{wear:'extra-necklace-polar'},12:{wear:'ti-aurora'},13:{wear:'bottom-leggings-polar'},14:{wear:'ti-nightwatch'},15:{wear:'shoes-hightops-aurora'},16:{wear:'top-turtleneck-polar'},17:{wear:'hat-headphones-polar'},18:{wear:'top-hoodie-aurora'},19:{wear:'extra-skateboard-polar'},20:{wear:'bottom-cargos-polar'},
+   21:{wear:'fr-aurora'},22:{wear:'shoes-furboots-polar'},23:{wear:'eyewear-goggles-polar'},24:{wear:'extra-backpack-aurora'},25:{wear:'top-sweater-polar'},26:{wear:'bottom-pleated-polar'},27:{wear:'extra-cape-aurora'},28:{wear:'extra-butterfly-polar'},29:{wear:'hat-crown-polar'},30:{mount:'aurora',n:'Northern lights wolf'}}}];
 const PASS_TOP=30;
 
 /* ---------- the season and the stars ---------- */
@@ -85,7 +92,7 @@ function passGive(p,R){
   if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]&&!s.owned.includes(R.wear)){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
   if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
   return rlReward(p,R)}
-const passName=g=>g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):`${rlNum(g.v)} ${g.k}`;
+const passName=g=>g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
 function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,N.S.free[t])}
 
 /* ---------- the window ---------- */
@@ -93,9 +100,9 @@ const passPic=(s,R)=>{
   if(R.mount)return`<img src="models/realm/ride-${R.mount}.webp" alt="">`;
   if(R.piece)return rlGearIcon(6,rlFindSet(passLand(P_())));
   if(!R.wear)return R.gold?'<img src="art/items/coin.webp" alt="">':R.gems?'<img src="art/items/gem.webp" alt="">':'<img src="art/items/tome.webp" alt="">';
-  const I=ITEM[R.wear];if(I.slot==='title')return'<span class="ps-title">Title</span>';if(I.slot==='frame')return`<span class="frame f-${I.d.k}"><span></span></span>`;
+  const I=ITEM[R.wear];if(I.slot==='title')return'<span class="ps-title">Title</span>';if(I.slot==='banner')return`<svg viewBox="0 0 200 220" aria-hidden="true">${bannerSVG(I.d,'psb')}</svg>`;if(I.slot==='frame')return`<span class="frame f-${I.d.k}"><span></span></span>`;
   return avatarSVG({...s.equip,[I.slot]:R.wear},true,itemView(I))};
-const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:`${R.tomes} tomes`;
+const passSay=R=>R.mount?R.n:R.piece?'Rare gear':R.wear?ITEM[R.wear].name:R.gold?`${R.gold.toLocaleString('en-US')} gold`:R.gems?`${R.gems} gems`:rlPlural(R.tomes,'tome');
 const passStar='<svg class="ps-star" viewBox="0 0 24 24" role="img" aria-label="stars"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8-6.1-3.3L5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg>';
 function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div class="panel"><p class="muted">The next season starts soon.</p></div>';
   passDay(p);const S=N.S,T=passTier(P),wait=passWaits(P,S),into=P.x-T*PASS_STEP,full=T>=PASS_TOP,paid=rlPassPaid(p);
@@ -111,7 +118,8 @@ function rlPassView(s,p){const N=rlPassNow(),P=rlPass(p);if(!N||!P)return'<div c
    <div class="panel"><h3>Week ${N.week+1}</h3>${week(N.week)}${late.map(i=>`<h3>Week ${i+1}</h3>${lateGoals(i)}`).join('')}</div></div></div>`}
 RL_MENUS.pass={n:'Battle pass',k:'KeyO',i:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/>',get tile(){return!!rlPassNow()},
   view:rlPassView,sub:(s,p)=>{const P=rlPass(p),N=rlPassNow();if(!P||!N)return'';const n=passWaits(P,N.S).length;return n?`${rlPlural(n,'reward')} to collect`:`Tier ${passTier(P)}`},dot:(s,p)=>{const P=rlPass(p),N=rlPassNow();return!!P&&!!N&&passWaits(P,N.S).length>0}};
-function passCollect(L){const p=P_(),got=L.flatMap(t=>passTake(p,t));if(!got.length)return;rlSave(ui.sId);toast(got.map(passName).join(', '));render()}
+function passCollect(L){const p=P_(),got=L.flatMap(t=>passTake(p,t)),sum={};if(!got.length)return;rlSave(ui.sId);for(const g of got)if(g.v)sum[g.k]=(sum[g.k]||0)+g.v;
+  toast([...Object.entries(sum).map(([k,v])=>passName({k,v})),...got.filter(g=>!g.v).map(passName)].join(', '));render()}
 Object.assign(REALM_ACTIONS,{rlPassGet(d){passCollect([+d.v])},rlPassAll(){const N=rlPassNow(),P=rlPass(P_());if(N&&P)passCollect(passWaits(P,N.S))}});
 // the road opens at the first reward that waits, or at the tier that comes next, and stays put while the window is open
 const _rlMenuMountPass=rlMenuMount;
