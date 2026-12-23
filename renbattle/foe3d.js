@@ -26,6 +26,9 @@ export const FOES={
   leviathan:{moves:{slash:{clip:'bite',beat:.56,end:1.95,after:1},bolt:{clip:'dive',beat:.72,end:1.75,after:1},ward:{clip:'rise',beat:1.3,end:2.4,after:1},hit:{end:.84},down:{end:2.4}},body:'pT20',top:'pHead',hand:'pJaw',open:'pHead',water:1},
   // Frostfang: Ice Claw, Frost Breath (his breath starts at its beat and lasts a second) and Avalanche, where both fists hit the ground
   frostfang:{moves:{slash:{clip:'claw',beat:.62,end:1.6,after:1},bolt:{clip:'breath',beat:1,end:2.6,after:1},ward:{clip:'avalanche',beat:1,end:2.4,after:1},hit:{end:.94},down:{end:2.5}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'Mouth'},
+  // the Gilded Arbiter: Sentence is a slam of his palm. With Verdict he only lifts his hands, the scythe swings by itself (bossVerdict in realm-bossfx.js).
+  // While his Verdict is coming he waits with raised hands (rest: 'wind'), and after one without a guilty champion he hangs low ('open')
+  arbiter:{moves:{slash:{clip:'sentence',beat:.62,end:1.65,after:1},bolt:{clip:'order',beat:.6,end:1.5,after:1},ward:{clip:'verdict',beat:.5,end:2.6,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'L_Claw'},
   // the inkling's Ink Spit leaves the point of his beak at its beat; Blot Out's beat is the stab into the floor, the ink closes .84 s later (realm-foefx.js)
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand'}};
