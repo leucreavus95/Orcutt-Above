@@ -13,7 +13,8 @@
    (B.forged), and once it is answered (finish) the student lifts
    the piece, and the site shows who can wear it (B.lifted).
    Raising a piece is the same scene with one hit and no question, and
-   a protection stone (o.stone) has three hits and no question.
+   a protection stone (o.stone) has three hits and no question. A Skill Tome
+   made of ten lower ones (o.stone with o.tome, its color) is bound on the bench top with three stitches.
    ============================================================ */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
@@ -109,9 +110,12 @@ export function forms(k,s,sew){const G=got[k];if(G.forms)return G.forms;const a=
 // a protection stone: a shield of rock with a gold edge and a crystal in it
 const SHIELD=[[0,1],[.38,.88],[.8,.8],[.82,.2],[.66,-.36],[.36,-.76],[0,-1.02],[-.36,-.76],[-.66,-.36],[-.82,.2],[-.8,.8],[-.38,.88]],slabOf=(k,h,b)=>new THREE.ExtrudeGeometry(new THREE.Shape(SHIELD.map(([x,y])=>new THREE.Vector2(x*k,y*k))),{depth:h,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2}).rotateX(-Math.PI/2);
 const STONE=()=>[[slabOf(.112,.018,.008),'trim',0,.008,0],[slabOf(.09,.03,.012),'metal',0,.012,0],[new THREE.OctahedronGeometry(.05).scale(.8,.6,1.25),'main',0,.056,0],...pair(s=>[[new THREE.OctahedronGeometry(.02).scale(.8,.7,1.3).rotateY(s*.6),'main',s*.058,.054,.012]])];
+// a Skill Tome lying on the bench, as in its picture (art/items/skt*.webp): two covers and the spine in its color, pages, silver corners and a star
+const BOOK=()=>{const w=.105,d=.14,cap=[[0,0],[-.05,0],[0,-.05]];return[[box(w*2,.012,d*2),'main',0,.008,0],[box(w*2,.012,d*2),'main',0,.062,0],[box(.014,.054,d*2),'main',-w+.003,.035,0],[box(w*2-.02,.044,d*2-.02),'trim',.002,.035,0],
+  ...[[1,1,0],[-1,1,Math.PI/2],[-1,-1,Math.PI],[1,-1,-Math.PI/2]].flatMap(([x,y,a])=>[[flat(cap,1,.022).rotateY(a),'metal',x*(w+.004),.053,-y*(d+.004)],[flat(cap,1,.02).rotateY(a),'metal',x*(w+.004),.001,-y*(d+.004)]]),[flat(star(5,.052,.022),1,.01),'metal',0,.067,0]]};
 export function pieceModel(o,L){const g=new THREE.Group(),c=new THREE.Color(o.c),parts=[],mats={main:L(o.sew?c.clone().multiplyScalar(.82):c),metal:L(o.sew?c.clone().lerp(new THREE.Color('#fff'),.45):o.metal||'#c3ccd3',{flatShading:false}),trim:L(o.wood||'#5d4230'),dark:L('#1d1a22')};
-  if(o.stone){mats.metal.color.set('#5f6a86');mats.trim.color.set('#d9a441');mats.main.flatShading=true}const real=got[gearKey(o)];if(real){Object.values(mats).forEach(m=>m.dispose());const m=L('#ffffff',{map:real.map}),q=new THREE.Mesh(real.geo,m);g.add(q);return{g,mats:{main:m},parts:[{q,at:V()}]}}
-  for(const[geo,m,x,y,z]of o.stone?STONE():o.s<6?JPIECE[o.s]():piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
+  if(o.tome){mats.main.color.set(o.c);mats.metal.color.set('#b9c0c8');mats.trim.color.set('#f3ead2');mats.metal.flatShading=true}else if(o.stone){mats.metal.color.set('#5f6a86');mats.trim.color.set('#d9a441');mats.main.flatShading=true}const real=got[gearKey(o)];if(real){Object.values(mats).forEach(m=>m.dispose());const m=L('#ffffff',{map:real.map}),q=new THREE.Mesh(real.geo,m);g.add(q);return{g,mats:{main:m},parts:[{q,at:V()}]}}
+  for(const[geo,m,x,y,z]of o.tome?BOOK():o.stone?STONE():o.s<6?JPIECE[o.s]():piece(o.s,o.reg)){const q=new THREE.Mesh(geo,mats[m]);q.position.set(x,y,z);g.add(q);parts.push({q,at:V(x,y,z)})}
   return{g,mats,parts}}
 
 export function makeForge(A,K){
@@ -143,7 +147,7 @@ export function makeForge(A,K){
       rings=[0,1].map(()=>new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),add(THREE.MeshBasicMaterial,{map:edge})));
     beam.center.set(.5,0);const all=[...rays,beam,...rings];all.forEach(q=>{q.visible=false;scene.add(q)});return{rays,beam,rings,all}}
   // t: seconds since the light began to gather. at: where the piece is
-  function light(t,at,r,dt){const c=RAR[r],big=1+r*.16,b=t-BURST,on=soft(0,.25,b),out=b<0?0:Math.exp(-b*1.5);show.all.forEach(q=>{q.visible=true;q.material.color.set(c)});
+  function light(t,at,r,dt){const c=F.o.tome?F.o.c:RAR[r],big=1+r*.16,b=t-BURST,on=soft(0,.25,b),out=b<0?0:Math.exp(-b*1.5);show.all.forEach(q=>{q.visible=true;q.material.color.set(c)});
     show.rays.forEach((q,i)=>{q.position.copy(at);if(!CALM)q.material.rotation+=dt*(i?-.35:.5);q.scale.setScalar((i?1.5:2.1)*big*(b<0?.15+.25*soft(0,BURST,t):.55+.45*on));q.material.opacity=b<0?.3*soft(0,BURST,t):(.34+.45*out)*(i?.8:1)});
     show.beam.position.set(at.x,me.g.position.y,at.z);show.beam.scale.set(1.1*big*(.4+.6*on),4.8,1);show.beam.material.opacity=CALM||b<0?0:on*(.06+.75*out);
     show.rings.forEach((q,i)=>{const u=clamp((b-i*.22)/.9,0,1);q.position.set(at.x,me.g.position.y+.06,at.z);q.scale.setScalar(.2+ease(u)*2.6*big);q.material.opacity=u<=0||u>=1?0:(1-u)*.8});}
@@ -204,11 +208,11 @@ export function makeForge(A,K){
   // on to the next place, and what happens there
   function go(k,next){const p=F.way[k];F.spot=p.spot;F.at=p.at.clone();F.st='go';F.next=next;F.t=0;ring.className=''}
   function end(){if(!F)return;puffs.splice(0).forEach(d=>{scene.remove(d.q);d.q.material.dispose()});blaze.visible=tongs.visible=shears.visible=cloth.visible=stone.visible=graver.visible=false;drop(F.P);F.b.g.userData.ham.forEach(q=>q.visible=true);drops.splice(0).forEach(d=>scene.remove(d.q));ring.className='';dark();halo.visible=needle.visible=thread.visible=ham.visible=false;F=null}
-  function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),n=F.o.mats.length;for(let i=0;i<n*2;i++){const c=F.o.mats[i%n],raise=F.o.kind==='raise',q=new THREE.Mesh(raise?new THREE.OctahedronGeometry(.055):i%n===0?cyl(.03,.03,.13,7).rotateZ(1.57):new THREE.IcosahedronGeometry(.045,0),L(c,{flatShading:true,...(raise?{emissive:c,emissiveIntensity:.5}:{})}));q.castShadow=true;q.visible=false;scene.add(q);
+  function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),n=F.o.mats.length;for(let i=0;i<n*2;i++){const c=F.o.mats[i%n],raise=F.o.kind==='raise',q=new THREE.Mesh(F.o.tome?box(.1,.032,.13):raise?new THREE.OctahedronGeometry(.055):i%n===0?cyl(.03,.03,.13,7).rotateZ(1.57):new THREE.IcosahedronGeometry(.045,0),L(c,{flatShading:true,...(raise&&!F.o.tome?{emissive:c,emissiveIntensity:.5}:{})}));q.castShadow=true;q.visible=false;scene.add(q);
       drops.push({q,c,t:-.1-i*.11,a:from.clone().add(V((Math.random()-.5)*.3,0,(Math.random()-.5)*.3)),b:F.at.clone().add(V((Math.random()-.5)*.2,.05,(Math.random()-.5)*.1))})}}
   const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-WIND-DROP)/LOOP));return{n,t:F.s-(WIND+DROP+n*LOOP)}};
   function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st==='cool'){const t=F.t-DIP;if(F.shut===9||t>GOOD[1])return;F.shut=9;F.good=t>=GOOD[0];ring.className='on '+(F.good?'yes':'no');return}if(F.st==='tap'){tap();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
-  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&o.kind!=='raise'?'sew':F.P.cast?'carve':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'&&!o.stone?1:F.way?(o.sew?2/3+F.hit*.06:F.P.cast?lerp(1/3,.5,F.hit/F.need):F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
+  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&(o.tome||o.kind!=='raise')?'sew':F.P.cast?'carve':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'&&!o.stone?1:F.way?(o.sew?2/3+F.hit*.06:F.P.cast?lerp(1/3,.5,F.hit/F.need):F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
     if(F.P.cast){F.P.bump=.25;spark(at,g?12:5,g?1.1:.7,glowOf(o.metal||'#ffe08a'))}else if(o.sew)spark(at,(g?14:7)+F.hit*4,g?1.3:.8,glowOf(o.c));else{spark(at,(g?30:14)+F.hit*6,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
     if(g)K.float(at.clone().add(V(0,.35,0)),o.sew?'Neat stitch!':F.P.cast?'Fine detail!':'Clean hit!');if(o.kind==='raise')F.P.flash=1}
   // out of the fire: ok when it was let go at the right heat
@@ -241,10 +245,10 @@ export function makeForge(A,K){
   const hold=(y,far,dn=0)=>({left:V(.035,y+.035,far-.07),right:V(-.035,y,far+.03),hips:0,chest:0,lean:.06+dn*.34,dip:.02+dn*.07,shift:.01,head:.12+dn*.2});
 
   // one moment of the finish: the sound starts with the light, the burst comes with the chord
-  function lit(f,P,dt){const t=f.st==='show'?LIFT+f.t:f.t,at=P.g.position.clone().add(V(0,.08,0)),c=glowOf(RAR[f.r]);if(!f.rung){f.rung=1;if(A.sound)A.sound('made',1,f.r)}
+  function lit(f,P,dt){const t=f.st==='show'?LIFT+f.t:f.t,at=P.g.position.clone().add(V(0,.08,0)),hue=f.o.tome?f.o.c:RAR[f.r],c=glowOf(hue);if(!f.rung){f.rung=1;if(A.sound)A.sound('made',1,f.r)}
     light(t,at,f.r,dt);if(f.st==='lift'&&(f.dust=(f.dust||0)+dt)>.03){f.dust=0;if(t<BURST-.1)speck(at,c[0],1);else if(t>BURST&&Math.random()<.35+f.r*.2)speck(at,c[Math.random()<.4?1:0])}
-    if(!f.lit&&t>=BURST){f.lit=1;spark(at,CALM?10:26+f.r*12,2+f.r*.25,c);K.float(at.clone().add(V(0,.42,0)),f.o.stone?'Protection stone!':RNAME[f.r],f.r&&RAR[f.r])}
-    const w=t<BURST?.75*soft(0,BURST,t):.75*Math.exp(-(t-BURST)*2.6)+.05;for(const m of P.all)m.emissive.lerp(TINT.set(RAR[f.r]).lerp(WHITE,.35),CALM?w*.4:w)}
+    if(!f.lit&&t>=BURST){f.lit=1;spark(at,CALM?10:26+f.r*12,2+f.r*.25,c);K.float(at.clone().add(V(0,.42,0)),f.o.say||(f.o.stone?'Protection stone!':RNAME[f.r]),(f.r||f.o.tome)&&hue)}
+    const w=t<BURST?.75*soft(0,BURST,t):.75*Math.exp(-(t-BURST)*2.6)+.05;for(const m of P.all)m.emissive.lerp(TINT.set(hue).lerp(WHITE,.35),CALM?w*.4:w)}
   const TINT=new THREE.Color(),WHITE=new THREE.Color('#fff');
 
   // where a jewel's gem goes: over the thickest part of a ring's top, an earring or a pendant, and on a belt's buckle
