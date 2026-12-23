@@ -135,7 +135,10 @@ const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSk
   if(S.at&&!foes.length)return old(u,e,st,after);
   if(S.team)team.push(...rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>x.uid));
   if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,live:{run:S.run,start:wait=>F.live(uid,k,foes,team,given,wait)}});if(!R)return false;R.home();return true}
-  const L=F.live(uid,k,foes,team,given);if(!L)return old(u,e,st,after);rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
+  const L=F.live(uid,k,foes,team,given);if(!L)return old(u,e,st,after);
+  // S.gap: seconds from one blow to the next, so the numbers come up as each one lands
+  if(S.gap)after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot).slice(0,-1).forEach(x=>x.gap=S.gap*1000);
+  rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
 const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 
 /* ---------- Nyx: the picture effects, used only where his 3D ones (renbattle/fx) did not load ---------- */

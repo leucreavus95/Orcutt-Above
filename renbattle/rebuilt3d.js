@@ -10,6 +10,7 @@ import {decoder} from './brontos3d.js';
 const BASE=new URL('..',import.meta.url).href;
 export const VER='?2';   // raise it when a model file changes
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
+// a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
 // grip, for each stage, seen from the right hand: tip and butt of the weapon and its direction (palm: the open hand, seen from the left hand; side: Kai's three prongs, the middle of Origa's pinwheel)
 const HERO={
@@ -29,7 +30,7 @@ const HERO={
     {tip:[.323,-.152,.262],butt:[-.074,-.015,-.043],dir:[.7649,-.2639,.5876],palm:[.005,-.057,-.005]},
     {tip:[.222,-.155,.284],butt:[-.053,-.015,-.036],dir:[.6186,-.3149,.7198],palm:[.012,-.05,0]},
     {tip:[.202,-.217,.345],butt:[-.028,-.03,-.04],dir:[.4734,-.3849,.7924],palm:[.017,-.05,.006]}]},
-  arlo:{K:1.5,clips:[['cleave',.34,1.65],['lances',.41,1.5],['ward',.6,2.2]],down:2.2,grip:[
+  arlo:{K:1.5,clips:[['cleave',.34,1.65],['lances',.41,1.5,[[.42,.64,.15],[.66,.9,.17]]],['ward',.6,2.2]],down:2.2,grip:[
     {tip:[.378,-.301,.252],butt:[-.102,.002,-.052],dir:[.7454,-.4706,.4721],palm:[.007,-.065,-.01]},
     {tip:[.425,-.308,.252],butt:[-.095,-.003,-.058],dir:[.7671,-.4499,.4573],palm:[.015,-.05,0]},
     {tip:[.412,-.365,.285],butt:[-.078,.005,-.0725],dir:[.6897,-.5208,.5032],palm:[.015,-.05,.01]}]},
@@ -69,11 +70,11 @@ async function make(name,moves,stage){
     get name(){return curName},get clip(){return cur?cur.getClip().name:''},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // the moves already face the enemy
     weaponPos(v=new THREE.Vector3()){hand.updateWorldMatrix(true,false);return v.copy(tip).applyMatrix4(hand.matrixWorld)},
-    update(dt){mx.update(dt);const M=moves[curName];if(M&&onDone&&cur.time>=Math.min(M.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
+    update(dt){const M=moves[curName],w=M&&M.slow&&M.slow.find(([a,b])=>cur.time>=a&&cur.time<b);mx.update(w?dt*(1-(1-w[2])*Math.sin((cur.time-w[0])/(w[1]-w[0])*Math.PI)):dt);if(M&&onDone&&cur.time>=Math.min(M.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
   start('idle',0);mx.update(0);root.updateMatrixWorld(true);
   return api}
 
 // what realm-fig3d.js asks for: how to make him, and the moments of his moves. They play at the speed they were made for (after)
-export function champion(name){const H=HERO[name],moves={hit:{end:.85},down:{end:H.down}};H.clips.forEach(([clip,beat,end],i)=>{moves[MOVE[i]]={clip,beat,end,after:1}});
+export function champion(name){const H=HERO[name],moves={hit:{end:.85},down:{end:H.down}};H.clips.forEach(([clip,beat,end,slow],i)=>{moves[MOVE[i]]={clip,beat,end,slow,after:1}});
   for(const n in H.more||{})moves[n]={clip:n,end:H.more[n]};
   return[stage=>make(name,moves,stage),moves]}
