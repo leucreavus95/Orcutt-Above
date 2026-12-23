@@ -216,7 +216,7 @@ function rlNext(p){const st=rlSt(p),t=rlTut(p);
   let M=null;for(let i=st.main;i<RL_MAIN.length&&!M;i++){const m=rlMainNow({...st,main:i});if(!rlMainDone(p,st,m))M=m}   // a quest that is won already only waits for its turn, so point past it
   if(M)return{n:M.n,d:M.d,at:rlMainAt(M),xy:M.xy};
   const N=RL_NODES.find(n=>n.t==='boss'&&!p.clr[n.id]&&rlNodeOpen(p,n.id));
-  return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Try the Tower of Trials.',at:'g0'}}
+  return N?{n:'The Next Chapter',d:`Travel on and defeat ${N.boss[2]}${N.boss[2].includes(N.n)?'':' at '+N.n}.`,at:N.id}:{n:'Keeper of the Realm',d:'Every boss is beaten. Climb the Tower of Trials.',at:'a6'}}
 
 /* ---------- things the student walks into ---------- */
 const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
@@ -390,7 +390,7 @@ const _rlBattle=rlBattle;
 rlBattle=function(a,w,o){const B=_rlBattle(a,w,o);if(o&&o.noSkills)B.side[0].forEach(u=>{u.cds=[0,99,99]});return B};
 const _rlbPanel=rlbPanel;
 rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;const h=document.getElementById('rlb-hint'),t=b.ctx.tut;
-  if(t&&h){h.innerHTML=b.pick!=null?'<b>Now tap the slime.</b>':t===2?'<b>Tap your attack below.</b>':'<b>Try the skill marked ⚡ Question.</b>';document.querySelectorAll('.rlb-sk').forEach((el,i)=>{if(t===2&&i)el.querySelector('.st').textContent='Later'})}
+  if(t&&h){h.innerHTML=b.pick!=null?'<b>Now tap the slime.</b>':t===2?'<b>Tap your attack below.</b>':rlbCombo()?'<b>Pick a skill. A right answer fills your 5 points.</b>':'<b>Try the skill marked ⚡ Question.</b>';document.querySelectorAll('.rlb-sk').forEach((el,i)=>{if(t===2&&i)el.querySelector('.st').textContent='Later'})}
   else if(h&&RL_HINTS['fight_'+b.ctx.node]&&b.pick!=null&&RL_HINTS['fight_'+b.ctx.node](b.B))h.textContent=RL_HINTS['fight_'+b.ctx.node](b.B);
   else if(h&&b.ctx.node==='g8'&&b.pick!=null&&b.B.side[1].some(u=>u.inert&&u.alive))h.textContent='Cut the roots first. They heal Thornback every turn.'};
 

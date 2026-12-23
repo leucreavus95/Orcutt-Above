@@ -36,10 +36,22 @@ const CO_B={
     tall:{boss:[0,-17.5],root:[[0,-2.4],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
     rule:'Light your fire, then hit him while he chokes on the smoke.',
     own:'Light yours, the golden one, before the avalanche',mine:'Your fire burns!',theirs:'’s fire burns!',done:'burning',
-    open:'Every fire burns',quiet:'That fire goes out'}};
+    open:'Every fire burns',quiet:'That fire goes out'},
+  l8:{n:'the Gilded Arbiter',place:'the Gilded Arbiter',N:'The Arbiter',title:'The Gilded Arbiter',el:'light',lv:24,hits:2.7,atk:.18,part:'scale',parts:'scales',art:'judgescale',big:.88,law:1,
+    wide:{boss:[0,-15.5],root:[[0,-1.6],[-8.6,-8.2],[8.6,-8.2]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.4],3:[-8.6,-3.4,5.4]}},
+    tall:{boss:[0,-17.5],root:[[0,-2.6],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-2],3:[-5.2,-2,3.2]}},
+    rule:'Tip your scale, and all pick the same skill as the first of you.',
+    own:'Tip yours, the one in the middle. The first pick of a round sets the skill for everyone',mine:'Your scale tips!',theirs:'’s scale tips!',done:'tipped',
+    open:'Every scale has tipped',quiet:'That scale stays still'},
+  d8:{n:'the Eraser Wraith',place:'the Eraser Wraith',N:'The Eraser Wraith',title:'The Eraser Wraith',el:'dark',lv:24,hits:2.7,atk:.25,part:'page',parts:'pages',art:'namepage',big:.88,pages:1,
+    wide:{boss:[0,-15.5],root:[[0,-1.6],[-8.6,-8.2],[8.6,-8.2]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
+    tall:{boss:[0,-17.5],root:[[0,-2.6],[-4.9,-9.2],[4.9,-9.2]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
+    rule:'Write your page, and give each other back the skills he wipes out.',
+    own:'Right answers write yours, the one in the middle',mine:'Your page is full!',theirs:'’s page is full!',done:'full',
+    open:'Every page is full',quiet:'That page stays blank'}};
 const CK=()=>CO_B[RLCO.b]||CO_B.g8;
-// the parts of the Leviathan and of Frostfang take two right answers, whoever strikes, and come back; the referee says what comes next (c.ph)
-const rlCoTwo=K=>!!(K.sea||K.fire);
+// the parts of the Leviathan, of Frostfang, of the Arbiter and of the Eraser Wraith take two right answers, whoever strikes, and come back; the referee says what comes next (c.ph)
+const rlCoTwo=K=>!!(K.sea||K.fire||K.law||K.pages);
 // whoever joins has beaten him alone first, so nobody is carried past a land
 const rlCoKnows=(p,b)=>!!(p&&p.clr&&p.clr[b]);
 const rlCoMine=p=>Object.keys(CO_B).filter(b=>rlCoKnows(p,b));
@@ -101,9 +113,9 @@ function rlCoGot(m){const L=RLCO.lob;
   const c=rlCoOn();if(!c)return;
   const g=c.pals.find(q=>q.id===m.id);
   if(m.s==='did'){c.did.add(m.id);if(g)g.no=m.no;rlCoMark();return rlCoNote()}
-  if(m.s==='who'){if(g)rlCoClock(g);c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
-  if(m.s==='q'){if(g)rlCoClock(g,true);return}
-  if(m.s==='r'){c.did.clear();c.pals.forEach(q=>rlCoClock(q))}
+  if(m.s==='who'){if(g){rlCoClock(g);g.lost=m.w||0;rlCoMark()}c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
+  if(m.s==='q'){if(g)rlCoClock(g,true);if(m.i!=null){c.call=c.call||{id:m.id,i:m.i};if(m.id===c.me)c.bad=!!m.g;const b=rlUI().b;if(b.phase==='pick'||b.math&&m.g&&m.id===c.me)rlbPanel()}return}
+  if(m.s==='r'){c.did.clear();c.call=null;c.bad=false;c.pals.forEach(q=>rlCoClock(q))}
   // the rest is shown one thing after the other
   c.q=c.q.then(()=>rlCoOn()===c&&(m.s==='r'?rlCoRound(c,m):m.s==='hit'?rlCoPlay(c,m):m.s==='left'?rlCoLeft(c,m):0)).catch(e=>console.error('together',e))}
 function rlCoDraw(){const L=RLCO.lob,v=RLCO.inv,p=P_();let b=document.getElementById('rl-co'),q=document.getElementById('rl-coask');
@@ -132,20 +144,20 @@ function rlCoFoe(p){const was=p.clr;p.clr={};try{return rlEncounter(RLCO.b)}fina
 function rlCoAhead(U){fig3dLoad();const T=U.map(u=>[u.id,(u.stage??crStage(u.lv))+1]),go=n=>{if(window.RlFig3d)RlFig3d.fetchTeam(T);else if(n)setTimeout(()=>go(n-1),250)};go(40)}
 function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P.some(q=>q.id===me))return;
   const defs=rlCoUnits(p),K=CK(),enc=rlCoFoe(p),bd=enc.waves[1].find(u=>u.boss),max=rlCoRootHp(p);
-  const boss={...bd,rootHeal:0,shell:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*K.atk)},...K.sea?{deep:{bell:true,n:0,under:0},sk:RL_LEVI_SK}:{}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
+  const boss={...bd,rootHeal:0,shell:0,stats:{...bd.stats,atk:rlR1(bd.stats.atk*K.atk)},...K.sea?{deep:{bell:true,n:0,under:0},sk:RL_LEVI_SK}:{},...K.law?{judge:{co:1,lens:true,n:0}}:{},...K.pages?{wipe:{co:1,lens:true,n:0,k:0}}:{}},root=n=>({...rlCoRootDef(),name:n,stats:{...rlCoRootDef().stats,hp:max}});
   const others=P.filter(q=>q.id!==me),B=rlBattle(defs,[[root('Your '+K.part),...others.map(q=>root(rlCoFirst(q.n)+'’s '+K.part)),boss]]);B.status='co';   // 'co': the engine never ends this one by itself
   const mine=B.side[0],foes=B.side[1],BS=foes[foes.length-1],roots=foes.slice(0,-1);BS.maxHp=BS.hp=max*3;
   mine.forEach((u,i)=>{u.co=['mine',i,mine.length]});BS.co=['boss'];roots.forEach((u,i)=>{u.co=['root',i];u.pc=CO.c[i]});
   let uid=20;const pals=others.map((q,i)=>{const L=rlCoRead(q.t),U=(L.length?L:[defs[0]]).map(d=>{const u=rlBattle([d],[[rlCoRootDef()]]).side[0][0];u.uid=uid++;u.co=['pal',i];u.pc=CO.c[i+1];u.pal=1;return u});return{id:q.id,n:rlCoFirst(q.n),U,cur:0,root:roots[i+1],hp:1,st:0,out:false}});
   B.all=()=>[...mine,...pals.map(g=>g.U[g.cur]),...foes];
   const ctx={co:1,title:K.title,el:K.el,reg:RLCO.b[0],kind:'boss',lv:K.lv};
-  const c={K,sh:K.shell||(K.sea?2:K.fire?3:0),me,B,mine,pals,boss:BS,root:roots[0],roots,r:0,turn:0,did:new Set(),who:{},st:0,last:!!K.sea,ph:K.sea?'up':K.fire?'cold':'',out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
+  const c={K,sh:K.shell||(K.sea?2:K.fire||K.law||K.pages?3:0),me,B,mine,pals,boss:BS,root:roots[0],roots,r:0,turn:0,did:new Set(),who:{},st:0,last:!!K.sea,call:null,ph:K.sea?'up':K.fire||K.law||K.pages?'cold':'',out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
   R.b={B,ctx,co:c,team:defs.map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   rlCoAhead(pals.flatMap(g=>g.U));rlCoAim(c);fx3Battle({B:{all:()=>[...mine,...pals.flatMap(g=>g.U),...foes]}});render();
   // the connection is this fight: without it there is no referee
   const watch=setInterval(()=>{if(rlCoOn()!==c)return clearInterval(watch);if(c.done||RLLV.me===me)return;clearInterval(watch);rlCoEnd(c,{end:'lost'})},1000);
   c.q=c.q.then(async()=>{await rlbDelay(60);for(let r;r!==rlbReady;){r=rlbReady;await Promise.race([r,new Promise(f=>setTimeout(f,15e3))])}if(rlCoOn()!==c)return;
-    await rlCoSay(`${others.length===2?'Three':'Two'} students, ${others.length===2?'three':'two'} ${K.parts}`,K.own||'Break yours, the golden one in the middle',2400);if(K.shell)await rlCoShell(c,true);rlCoReady(c)})}
+    await rlCoSay(`${others.length===2?'Three':'Two'} students, ${others.length===2?'three':'two'} ${K.parts}`,K.own||'Break yours, the golden one in the middle',2400);if(K.shell)await rlCoShell(c,true);if(K.pages)await rlCoWipe(c);rlCoReady(c)})}
 const rlCoReady=c=>{c.note='Waiting for the others…';rlbPanel();if(!c.out)rlLvSay({k:'co',s:'rdy',r:c.r})};
 // what the student's team can reach right now: their own root, then Thornback
 const rlCoTgt=c=>c.last?c.boss:c.root.alive?c.root:null;
@@ -161,13 +173,15 @@ async function rlCoRound(c,m){const b=rlUI().b;if(c.done)return;c.r=m.r;if(c.out
   // the champion whose turn it is: the next one who stands and can act
   let u=null;for(let k=0;k<c.mine.length&&!u;k++){const x=c.mine[(c.turn+k)%c.mine.length];if(!x.alive)continue;const st=rlTurnStart(c.B,x);x.atb=0;if(st.ev.length){b.actor=x.uid;await rlbPlay(st.ev)}if(rlCoOn()!==c)return;if(st.can){u=x;c.turn=(c.mine.indexOf(x)+1)%c.mine.length}}
   if(!u)u=c.mine.find(x=>x.alive);if(!u)return rlCoFell(c);
-  b.actor=u.uid;rlLvSay({k:'co',s:'who',r:c.r,u:c.mine.indexOf(u)});rlbSync();rlCoMark();
+  b.actor=u.uid;rlLvSay({k:'co',s:'who',r:c.r,u:c.mine.indexOf(u),...c.K.pages?{w:rlCoLost(c).length}:{}});rlbSync();rlCoMark();
   if(!t){b.pick=null;return rlCoAsk({n:rlCoTwo(c.K)?'your next attack':'your last attack'},-1,null)}   // nothing to hit: a right answer is kept for the end
   b.phase='pick';b.pick=null;c.end=performance.now()+CO.skill*1000;rlbPanel();const r=c.r;
-  setTimeout(()=>{if(rlCoOn()!==c||c.r!==r||b.phase!=='pick')return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=[0,1,2].find(i=>rlCoHits(u.sk[i])&&rlUsable(u,i))||0;b.phase='busy';rlbUse(i,t.uid)},CO.skill*1000)}
+  setTimeout(()=>{if(rlCoOn()!==c||c.r!==r||b.phase!=='pick')return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const I=[0,1,2].filter(i=>rlCoHits(u.sk[i])&&rlUsable(u,i)),i=I.find(i=>!rlCoOff(c,u,i))??I[0]??0;b.phase='busy';rlbUse(i,t.uid)},CO.skill*1000)}
+// before the Arbiter: the classmate whose pick set this round's skill, and whether the skill i would make the champion u guilty (not if he can't use the one that was set)
+const rlCoCaller=c=>c.K.law&&c.call&&c.call.id!==c.me?rlCoFirst(rlCoName(c.call.id)):'',rlCoOff=(c,u,i)=>!!rlCoCaller(c)&&i!==c.call.i&&rlUsable(u,c.call.i);
 const _rlbUseCo=rlbUse;rlbUse=function(i,tid){const c=rlCoOn();if(!c)return _rlbUseCo(i,tid);rlCoAsk(rlUI().b.B.find(rlUI().b.actor).sk[i],i,tid)};
 function rlCoAsk(sk,i,tid){const c=rlCoOn(),b=rlUI().b,lv=(C(S(ui.sId).classId)||{level:2}).level;let q=genQuestion(lv);for(let k=0;q.slow&&k<40;k++)q=genQuestion(lv);   // everybody has the same time, so no long ones
-  let done;c.shown=new Promise(f=>done=f);b.math={q,sk,i,tid,secs:CO.ask,t0:Date.now(),done:false,go:()=>{b.math=null;b.phase='go';b.pick=null;rlCoNote();done()}};b.phase='math';rlbPanel();rlLvSay({k:'co',s:'q',r:c.r});
+  let done;c.shown=new Promise(f=>done=f);b.math={q,sk,i,tid,secs:CO.ask,t0:Date.now(),done:false,go:()=>{b.math=null;b.phase='go';b.pick=null;rlCoNote();done()}};b.phase='math';rlbPanel();const u=c.B.find(b.actor);rlLvSay({k:'co',s:'q',r:c.r,...c.K.law&&i>=0?{i,o:rlCoCaller(c)&&!rlUsable(u,c.call.i)?1:0}:{}});
   const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,left/m.secs*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0)rlbAnswer(null);else setTimeout(tick,100)};tick()}
 const _rlbAnswerCo=rlbAnswer;rlbAnswer=function(i){const c=rlCoOn(),b=rlUI().b,m=b&&b.math;if(!c||!m||m.done)return _rlbAnswerCo(i);
   _rlbAnswerCo(i);const ok=i==null?null:m.q.choices[i]===m.q.answer?1:0,v=document.querySelector('.rlb-mh .rlb-verdict');
@@ -214,7 +228,7 @@ async function rlCoPlay(c,m){const b=rlUI().b,B=c.B,alive=()=>rlCoOn()===c;
     if(t===c.boss){bossHp=Math.max(0,bossHp-h.d);t.hp=Math.round(bossHp*t.maxHp)}else t.hp=Math.round((h.hp+h.x)*t.maxHp);
     t.alive=true;if(h.d>0)t.hp=Math.max(1,t.hp);
     await rlbPlay(ev);if(!alive())return;await rlbSettle();if(!alive())return;
-    if(t!==c.boss&&h.hp+h.x<=0)await rlCoBroke(c,t,mine,g);if(mine&&h.ok&&c.K.fire)await rlCoThaw(c);if(!alive())return}
+    if(t!==c.boss&&h.hp+h.x<=0)await rlCoBroke(c,t,mine,g);if(mine&&h.ok&&c.K.fire)await rlCoThaw(c);if(c.K.law)await rlCoJudge(u,h.g,mine);if(c.K.pages&&h.ok)await rlCoWrite(c,g);if(!alive())return}
   if(m.all&&(!c.last||m.x>0))await rlCoAll(c,m,order);if(!alive())return;
   for(const h of m.H){const mine=h.id===c.me,g=mine?null:c.pals.find(q=>q.id===h.id),t=mine?c.root:g&&g.root;if(mine)c.st=h.st;else if(g)g.st=h.st;if(t&&t.alive&&h.hp<=0)await rlCoBroke(c,t,mine,g)}
   c.bossHp=m.boss;c.boss.hp=Math.max(m.boss>0?1:0,Math.round(m.boss*c.boss.maxHp));rlbSync();rlCoMark();
@@ -224,14 +238,16 @@ async function rlCoPlay(c,m){const b=rlUI().b,B=c.B,alive=()=>rlCoOn()===c;
   if(!alive())return;
   if(m.end==='win'){b.actor=null;c.boss.hp=0;c.boss.alive=false;await rlbPlay([{k:'die',u:c.boss.uid}]);await rlCoSay(c.K.N+' falls!','',2200);return alive()&&rlCoEnd(c,m)}
   if(m.end)return rlCoEnd(c,m);
-  if(c.K.shell)await rlCoPyre(c,m);else if(c.K.sea)await rlCoSea(c,m);else if(c.K.fire)await rlCoCold(c,m);else{if(m.last)await rlCoExposed(c);await rlCoBoss(c)}if(!alive())return;
+  if(c.K.shell)await rlCoPyre(c,m);else if(c.K.sea)await rlCoSea(c,m);else if(c.K.fire)await rlCoCold(c,m);else if(c.K.law)await rlCoTrial(c,m);else if(c.K.pages)await rlCoInk(c,m);else{if(m.last)await rlCoExposed(c);await rlCoBoss(c)}if(!alive())return;
   if(!c.out&&!c.mine.some(u=>u.alive))await rlCoFell(c);
   b.actor=null;rlbSync();rlCoMark();rlCoAim(c);rlCoReady(c);if(c.out)rlCoNote()}
 async function rlCoBroke(c,t,mine,g){t.hp=0;t.alive=false;t.fx=[];if(rlCoTwo(c.K))rlbSync();else await rlbPlay([{k:'die',u:t.uid}]);rlCoMark();if(c.K.sea){rlCoRing();const q=rlbPt(t.uid);if(q)vfxAura(q.x,q.y,t.pc,true)}
   if(c.K.fire){rlCoFlare(t);if(typeof rlSfx==='function')rlSfx('hit',{kind:'fire',crit:1})}
+  if(c.K.law){const q=rlbPt(t.uid);if(q)vfxAura(q.x,q.y,'#ffd76a',true);if(typeof rlSfx==='function')rlSfx('toll')}
+  if(c.K.pages){const q=rlbPt(t.uid);if(q)vfxAura(q.x,q.y,'#b9a2ff',true);if(typeof rlSfx==='function')rlSfx('toll')}
   await rlCoSay(mine?c.K.mine||`You broke your ${c.K.part}!`:c.K.theirs?g.n+c.K.theirs:`${g.n} broke their ${c.K.part}!`,mine&&c.roots.some(r=>r.alive)?rlCoTwo(c.K)?'Right answers now store power for your next attack':'Right answers now store power for the last attack':'')}
 async function rlCoQuiet(c,id,t,note,only){const mine=id===c.me,g=c.pals.find(q=>q.id===id),r=mine?c.root:g&&g.root;if(!only){if(mine)c.out=true;else if(g)g.out=true}if(r&&r.alive){r.quiet=true;r.hp=0;r.alive=false;r.fx=[];rlbSync()}rlCoMark();await rlCoSay(t,note||c.K.quiet,2200)}
-async function rlCoExposed(c){if(c.K.sea)return rlCoCalled(c,2);if(c.K.fire)return rlCoChoke(c,2);c.last=true;if(c.K.shell)rlCoKneel(c);rlCoMark();await rlCoSay(c.K.open,c.K.shell?'He kneels. Hit him with everything you have!':c.K.N+' is exposed!',2000)}
+async function rlCoExposed(c){if(c.K.sea)return rlCoCalled(c,2);if(c.K.fire)return rlCoChoke(c,2);if(c.K.law)return rlCoHeard(c,2);if(c.K.pages)return rlCoReads(c,2);c.last=true;if(c.K.shell)rlCoKneel(c);rlCoMark();await rlCoSay(c.K.open,c.K.shell?'He kneels. Hit him with everything you have!':c.K.N+' is exposed!',2000)}
 async function rlCoLeft(c,m){const g=c.pals.find(q=>q.id===m.id);if(c.done)return;if(g)await rlCoQuiet(c,m.id,m.why==='down'?`${g.n}’s team has fallen`:`${g.n} left the fight`,g.root.alive?'':'The others go on');if(m.end)return rlCoEnd(c,m);if(m.last&&!c.last)await rlCoExposed(c);rlCoNote()}
 async function rlCoFell(c){c.out=true;rlLvSay({k:'co',s:'down'});c.root.quiet=c.root.alive;c.root.alive=false;rlbSync();rlCoMark();await rlCoSay('Your team has fallen','You can stay and watch',2200);rlCoNote()}
 // everyone was right: one champion of each student strikes at the same moment, each with their own attack
@@ -245,7 +261,7 @@ async function rlCoAll(c,m,order){const b=rlUI().b,B=c.B,n=order.length,J=order.
 async function rlCoBoss(c,will){const b=rlUI().b,B=c.B,X=c.boss,pals=c.pals.filter(g=>!g.out).map(g=>g.U[g.cur]);if(!c.mine.some(u=>u.alive)&&!pals.length)return;
   const hp=X.hp;b.actor=X.uid;rlbPanel();B.side[1]=[X];B.side[0]=c.out||!c.mine.some(u=>u.alive)?pals:c.mine;if(!B.side[0].length)return rlCoAim(c);b.actor=X.uid;rlbSync();
   const st=rlTurnStart(B,X);X.hp=hp;X.alive=true;if(st.ev.length)await rlbPlay(st.ev.filter(e=>e.k!=='hit'&&e.k!=='die'&&e.k!=='heal'));
-  if(st.can&&rlCoOn()===c){const a=will?{i:will.i,tid:(l=>l.length?rlRand(l).uid:null)(B.side[0].filter(x=>x.alive))}:rlAI(B,X);if(will)X.cds=[0,0,0];if(a.warn){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
+  if(st.can&&rlCoOn()===c){const a=will?{i:will.i,tid:will.tid??(l=>{const g=l.filter(x=>rlHas(x,'guilty')),q=g.length?g:l;return q.length?rlRand(q).uid:null})(B.side[0].filter(x=>x.alive))}:rlAI(B,X);if(will)X.cds=[0,0,0];if(a.warn){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Big move next!','','#ffb347');rlbSync();await rlbDelay(1100)}
     if(X.sk[a.i].tg==='eA'&&B.side[0]===c.mine)B.side[0]=[...c.mine,...pals];const ev=rlAct(B,X,a.i,a.tid,will&&will.power||1);X.hp=hp;X.alive=true;for(const u of pals){u.hp=u.maxHp;u.alive=true;u.fx=[];u.shield=0}
     await rlbPlay(ev.filter(e=>!(e.u===X.uid&&(e.k==='hit'||e.k==='die'||e.k==='heal'))&&!(e.k==='die'&&pals.some(u=>u.uid===e.u))));if(rlCoOn()!==c)return;await rlbSettle()}
   if(rlCoOn()===c)rlCoAim(c)}
@@ -278,14 +294,20 @@ async function rlCoSwap(id,k){const c=rlCoOn(),g=c&&c.pals.find(q=>q.id===id),bo
   if(cv&&typeof rlArtWaiting==='function'){el.classList.add('wait');for(let i=0;i<150&&el.isConnected&&rlArtWaiting(cv);i++)await new Promise(r=>setTimeout(r,40));el.classList.remove('wait')}}
 // names, colors and who has answered
 function rlCoMark(){const c=rlCoOn(),b=rlUI().b,box=document.getElementById('rlb');if(!c||!box)return;box.classList.add('co');box.classList.toggle('co-open',!!((c.K.shell||rlCoTwo(c.K))&&c.last));box.classList.toggle('co-nobells',!!c.K.sea&&c.ph!=='under');const E=u=>document.getElementById('rlu-'+u.uid),name=(u,t)=>{const n=E(u)&&E(u).querySelector('.rlb-nm b');if(n&&n.textContent!==t)n.textContent=t};
-  for(const r of c.roots){const e=E(r);if(!e)continue;e.classList.add('co-root');e.classList.toggle('own',r===c.root);e.classList.toggle('co-quiet',!!(rlCoTwo(c.K)&&r.quiet));if(c.K.sea)Object.assign(e.dataset,{prop:c.K.art,up:c.ph==='under'?1:0,ring:!r.alive&&!r.quiet?1:0});if(c.K.fire)Object.assign(e.dataset,{prop:c.K.art,heat:r.quiet?0:r.alive?((1-r.hp/r.maxHp)*.6).toFixed(2):c.ph==='open'&&c.sh<2?.7:1});e.style.setProperty('--pc',r.pc);const g=c.pals.find(q=>q.root===r),n=g?g.n+'’s '+c.K.part:'Your '+c.K.part;name(r,r.alive?n:n+(r.quiet?': quiet':': '+(c.K.done||'broken')))}
-  for(const g of c.pals){const u=g.U[g.cur],e=E(u);if(!e)continue;e.classList.add('co-pal');e.classList.toggle('co-out',g.out);e.style.setProperty('--pc',g.root.pc);name(u,g.n+(g.out?' (out)':b.res||c.note==='Waiting for the others…'?'':c.did.has(g.id)?' ✓':''))}
-  const e=E(c.boss);if(e){e.classList.toggle('co-lock',!c.last);e.classList.toggle('co-tell',rlCoTwo(c.K)&&!b.res);e.classList.toggle('co-belly',c.ph==='open'&&!c.done);e.classList.toggle('co-act',b.actor===c.boss.uid);e.classList.toggle('co-kneel',!!(c.K.shell&&c.last&&!c.done));const g=e.querySelector('.rlb-tag');if(g)g.dataset.lock=c.K.sea?rlCoSeaTell(c):c.K.fire?rlCoColdTell(c):c.K.shell&&c.r?c.sh===1?'Mountainfall this round':`Mountainfall in ${c.sh} rounds`:c.K.lock}
+  for(const r of c.roots){const e=E(r);if(!e)continue;e.classList.add('co-root');e.classList.toggle('own',r===c.root);e.classList.toggle('co-quiet',!!(rlCoTwo(c.K)&&r.quiet));if(c.K.sea)Object.assign(e.dataset,{prop:c.K.art,up:c.ph==='under'?1:0,ring:!r.alive&&!r.quiet?1:0});if(c.K.fire)Object.assign(e.dataset,{prop:c.K.art,heat:r.quiet?0:r.alive?((1-r.hp/r.maxHp)*.6).toFixed(2):c.ph==='open'&&c.sh<2?.7:1});if(c.K.law)Object.assign(e.dataset,{prop:c.K.art,weight:r.quiet?0:r.alive?(1-r.hp/r.maxHp).toFixed(2):1});if(c.K.pages)Object.assign(e.dataset,{prop:c.K.art,ink:r.quiet?0:r.alive?(1-r.hp/r.maxHp).toFixed(2):1});e.style.setProperty('--pc',r.pc);const g=c.pals.find(q=>q.root===r),n=g?g.n+'’s '+c.K.part:'Your '+c.K.part;name(r,r.alive?n:n+(r.quiet?': quiet':': '+(c.K.done||'broken')))}
+  for(const g of c.pals){const u=g.U[g.cur],e=E(u);if(!e)continue;e.classList.add('co-pal');e.classList.toggle('co-out',g.out);if(c.K.pages){const t=e.querySelector('.rlb-tag'),n=!g.out&&!b.res&&g.lost||0;e.classList.toggle('co-lost',n>0);if(t)t.dataset.lost=n>1?n+' skills wiped out':'1 skill wiped out'}e.style.setProperty('--pc',g.root.pc);name(u,g.n+(g.out?' (out)':b.res||c.note==='Waiting for the others…'?'':c.did.has(g.id)?' ✓':''))}
+  const e=E(c.boss);if(e){e.classList.toggle('co-lock',!c.last);e.classList.toggle('co-tell',rlCoTwo(c.K)&&!b.res);e.classList.toggle('co-belly',c.ph==='open'&&!c.done);e.classList.toggle('co-act',b.actor===c.boss.uid);e.classList.toggle('co-kneel',!!(c.K.shell&&c.last&&!c.done));const g=e.querySelector('.rlb-tag');if(g)g.dataset.lock=c.K.sea?rlCoSeaTell(c):c.K.fire?rlCoColdTell(c):c.K.law?rlCoLawTell(c):c.K.pages?rlCoPageTell(c):c.K.shell&&c.r?c.sh===1?'Mountainfall this round':`Mountainfall in ${c.sh} rounds`:c.K.lock}
   const w=document.getElementById('rlb-wave');if(w)w.textContent=c.r?` · Round ${c.r}`:''}
 const _rlbSyncCo=rlbSync;rlbSync=function(){_rlbSyncCo();if(rlCoOn())rlCoMark()};
 const _rlbPanelCo=rlbPanel;rlbPanel=function(){_rlbPanelCo();const c=rlCoOn(),b=rlUI().b;if(!c||b.res)return;const el=document.getElementById('rlb-panel');if(!el)return;
-  if(b.math){const n=document.querySelector('.rlb-note');if(n&&!n.dataset.co){n.dataset.co=1;n.innerHTML=b.math.i<0?'<b class="good">Right:</b> your last attack gets stronger. Take your time: everyone answers their own question.':`<b class="good">Right:</b> ${Math.round((RL_QA.right-1)*100)}% stronger. <b class="bad">Wrong:</b> only your own hit gets weaker. <b>No answer:</b> no hit.`}}
-  else if(b.phase==='pick'){const left=Math.max(0,c.end-performance.now());el.insertAdjacentHTML('afterbegin',`<div class="co-time" role="timer" aria-label="15 seconds to choose a skill"><i style="animation-delay:${(left/1000-CO.skill).toFixed(2)}s;animation-duration:${CO.skill}s"></i></div>`);const h=document.getElementById('rlb-hint');el.querySelectorAll('.rlb-sk:not([disabled]):not(.pas) .st').forEach(x=>x.textContent='⚡ Question');if(h&&b.pick==null)h.textContent=c.ph==='up'?'Choose a skill. His scales stop most of it.':c.last?c.K.sea?'His belly is open! Choose a skill.':c.K.fire?'He is choking! Choose a skill.':c.K.N+' is exposed! Choose a skill.':c.K.sea?'Choose a skill to ring your bell.':c.K.fire?'Choose a skill to light your fire.':`Choose a skill for your ${c.K.part}.`}
+  if(b.math){const n=document.querySelector('.rlb-note');if(n&&!n.dataset.co){n.dataset.co=1;n.innerHTML=b.math.i<0?'<b class="good">Right:</b> your last attack gets stronger. Take your time: everyone answers their own question.':`<b class="good">Right:</b> ${Math.round((RL_QA.right-1)*100)}% stronger. <b class="bad">Wrong:</b> only your own hit gets weaker. <b>No answer:</b> no hit.`;const L=rlCoShort(c);if(L.length)n.insertAdjacentHTML('afterbegin',`<b class="good">Right:</b> ${esc(rlCoList(L))} ${L.length>1?'get skills':'gets a skill'} back. `)}
+    if(c.bad&&n&&!n.dataset.bad){n.dataset.bad=1;n.insertAdjacentHTML('afterbegin',`<b class="bad">Guilty:</b> ${esc(rlCoCaller(c)||'a classmate')} picked another skill first. `)}}
+  else if(b.phase==='pick'){const left=Math.max(0,c.end-performance.now());el.insertAdjacentHTML('afterbegin',`<div class="co-time" role="timer" aria-label="15 seconds to choose a skill"><i style="animation-delay:${(left/1000-CO.skill).toFixed(2)}s;animation-duration:${CO.skill}s"></i></div>`);const h=document.getElementById('rlb-hint');el.querySelectorAll('.rlb-sk:not([disabled]):not(.pas) .st').forEach(x=>x.textContent='⚡ Question');if(h&&b.pick==null)h.textContent=c.ph==='up'?'Choose a skill. His scales stop most of it.':c.last?c.K.sea?'His belly is open! Choose a skill.':c.K.fire?'He is choking! Choose a skill.':c.K.law?rlCoCaller(c)?`He is listening! Pick the same skill as ${rlCoCaller(c)}.`:'He is listening! The first pick sets the skill.':c.K.N+' is exposed! Choose a skill.':c.K.sea?'Choose a skill to ring your bell.':c.K.fire?'Choose a skill to light your fire.':c.K.law?rlCoCaller(c)?`Pick the same skill as ${rlCoCaller(c)}.`:'The first pick sets the skill for everyone.':`Choose a skill for your ${c.K.part}.`;
+    if(c.K.pages&&h&&b.pick==null)h.textContent=rlCoPageHint(c);
+    // the Arbiter's law: the skill that a classmate has set shines and carries their name, the others carry the Guilty sign
+    if(c.K.law){const who=rlCoCaller(c),u=c.B.find(b.actor);if(who&&u)for(const i of[0,1,2]){const x=el.querySelector(`.rlb-sk[data-v="${i}"]:not([disabled]):not(.pas)`),t=x&&x.querySelector('.st'),off=rlCoOff(c,u,i);if(!x||!off&&i!==c.call.i)continue;x.classList.add(off?'co-off':'co-set');
+        if(t)t.innerHTML=off?`<span class="rlb-fx dn" style="--fc:${RL_FX.guilty.c}">${rlbFxIcon('guilty')}</span>Guilty`:`⚡ ${esc(who)}’s pick`;x.setAttribute('aria-label',x.getAttribute('aria-label')+(off?'. Would make this champion guilty':`. ${who} picked this one, so it is safe`))}
+      if(h&&u&&b.pick!=null&&rlCoOff(c,u,b.pick))h.textContent=`${who} picked another skill first. You would be guilty. Match it, or tap the target anyway.`}}
   else{const a=b.actor!=null&&c.B.find(b.actor),h=el.querySelector('.rlb-hint span');if(c.hold&&b.phase!=='pick'){el.innerHTML=rlCoWaits(c);rlCoWaitTick()}else if(h)h.textContent=c.note||(a&&a.pal?`${rlCoName((c.pals.find(g=>g.U.includes(a))||{}).id)}’s ${a.name} is acting…`:a?`${a.name} is acting…`:'…')}};
 // the Colossus: what happens after everyone has struck. The referee says when the shell breaks, when the mountain comes down and when the shell is back
 async function rlCoPyre(c,m){const on=()=>rlCoOn()===c;c.sh=m.sh||0;
@@ -354,6 +376,61 @@ async function rlCoChoke(c,n){const X=c.boss;c.sh=n;rlCoMark();await rlCoSay(c.K
 // the fires: iron bowls from the Glacier Vault
 RL_MON.firebowl={n:'Fire bowl',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
 CR_CACHE.firebowl={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/firebowl-cold.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/firebowl-lit.webp" x="13.500" y="21" width="213" height="230"/></g>'};
+// the Gilded Arbiter: the court sits, or he listens. The referee says what comes now (m.ph) and for how many rounds (m.n)
+const rlCoLawTell=c=>c.ph==='open'?'Listening: '+(c.sh===1?'last round':c.sh+' rounds'):'Verdict '+rlCoRounds(c.sh);
+// another skill than the one that was set makes the champion guilty; the same one clears them
+async function rlCoJudge(u,g,mine){const had=rlHas(u,'guilty');if(g)rlbFloat(u.uid,'Guilty','debuff');if(!mine){if(g)await rlbDelay(500);return}
+  if(g&&!had&&!rlHas(u,'immune')){u.fx.push({k:'guilty',t:99});await rlbPlay([{k:'fx',u:u.uid,f:'guilty'}])}else if(!g&&had){u.fx=u.fx.filter(f=>f.k!=='guilty');await rlbPlay([{k:'fxgone',u:u.uid}])}}
+async function rlCoTrial(c,m){const on=()=>rlCoOn()===c,X=c.boss,J=X.judge,fresh=m.was&&m.was!==m.ph;
+  if(m.ph==='open'){if(fresh)return rlCoHeard(c,m.n);c.sh=m.n;const z=X.fx.find(f=>f.k==='defBreak');if(z)z.t=m.n;rlbSync();rlCoMark();
+    if(m.keep)await rlCoSay('He wants to hear more','All right, and nobody guilty: he listens one round longer',1900);return}
+  if(m.fall||fresh){const still=c.root.alive&&!c.out,n=c.mine.filter(x=>x.alive&&rlHas(x,'guilty')).length;
+    J.open=0;J.due=1;X.fx=[];c.last=false;c.ph='cold';c.sh=1;rlbSync();rlCoMark();
+    await rlCoSay('The Verdict!',c.out?'':m.fall?still?'Your scale never tipped: all of it hits your team':'Your scale speaks for your team: half the damage':n?`${n} of yours ${n>1?'are':'is'} guilty, and will feel it`:'Nobody in your team is guilty, so it is light',2000);if(!on())return;
+    await rlCoBoss(c,{i:2,power:m.fall?still?1:.5:.35});if(!on())return;J.due=0;X.fx=[];
+    c.sh=m.n;rlCoBells(c);return rlCoSay('The scales swing back','Tip yours again',1700)}
+  c.sh=m.n;J.due=m.n===1?1:0;rlCoMark();await rlCoBoss(c,{i:0});
+  if(on()&&m.n===1){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Verdict next!','','#ffd76a');await rlbDelay(1200)}}
+// every scale has tipped: he lowers his scythe and listens
+async function rlCoHeard(c,n){const X=c.boss;c.sh=n;rlCoMark();await rlCoSay(c.K.open,'He lowers his guard and listens. Hit him!',2000);if(rlCoOn()!==c)return;
+  X.judge.due=0;X.judge.open=1;X.fx=[{k:'defBreak',t:n}];c.last=true;c.ph='open';rlbSync();rlCoMark();await rlbDelay(700)}
+// the scales: from the Pearl Vault, gilded
+RL_MON.judgescale={n:'Golden scale',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
+CR_CACHE.judgescale={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/judgescale-still.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/judgescale-tipped.webp" x="13.500" y="21" width="213" height="230"/></g>'};
+// the Eraser Wraith: the pages are blank, or he reads them. The referee says what comes now (m.ph) and for how many rounds (m.n).
+// In every round with blank pages he wipes one strong skill off each student's team, and only a classmate's right answer writes it back
+const rlCoPageTell=c=>c.ph==='open'?'Reading: '+(c.sh===1?'last round':c.sh+' rounds'):'Blank Page '+rlCoRounds(c.sh);
+// one's own champions without a skill, the one whose turn comes first in front; and the friends who miss one
+const rlCoNext=c=>c.mine.map((_,k)=>c.mine[(c.turn+k)%c.mine.length]);
+const rlCoLost=c=>rlCoNext(c).filter(u=>u.alive&&rlHas(u,'erased'));
+const rlCoShort=c=>c.K.pages?c.pals.filter(g=>!g.out&&g.lost>0).map(g=>g.n):[];
+function rlCoPageHint(c){const u=c.B.find(rlUI().b.actor),f=u&&u.fx.find(x=>x.k==='erased'),W=c.pals.filter(g=>!g.out).map(g=>g.n),S=rlCoShort(c);
+  return f&&W.length?`${u.sk[f.i].n} is wiped out. Only ${W.join(' or ')} can write it back.`:S.length?`${rlCoList(S)} lost a skill. Your right answer writes it back.`:c.last?'He is reading! Choose a skill.':'Choose a skill to write your page.'}
+// he takes the skill of a champion who isn't next, so there is one round to bring it back in time
+async function rlCoWipe(c){const X=c.boss,N=rlCoNext(c),strong=u=>u.sk.map((_,i)=>i).filter(i=>i&&!u.sk[i].pas).sort((a,b)=>u.cds[a]-u.cds[b]||b-a),
+    t=[...N.slice(1),N[0]].find(u=>u.alive&&!rlHas(u,'erased')&&!rlHas(u,'immune')&&!rlHas(u,'veil')&&strong(u).length);
+  if(c.out||!t)return rlCoBoss(c,{i:0});X.wipe.i=strong(t)[0];await rlCoBoss(c,{i:1,tid:t.uid});if(rlCoOn()!==c||!rlHas(t,'erased'))return;
+  if(!c.told){c.told=1;await rlCoSay(`${t.sk[X.wipe.i].n} is wiped out`,'Only a classmate’s right answer writes it back',2400)}}
+// somebody was right: everyone else gets a skill back. g: the friend who was, or nobody if it was the student
+async function rlCoWrite(c,g){for(const q of c.pals)if(q!==g&&!q.out&&q.lost>0){q.lost--;rlbFloat(q.U[q.cur].uid,'Skill written back','buff');rlCoMark()}
+  const u=g&&!c.out&&rlCoLost(c)[0];if(!u)return;const f=u.fx.find(x=>x.k==='erased'),p=rlbPt(u.uid);u.fx=u.fx.filter(x=>x!==f);if(p)vfxAura(p.x,p.y,g.root.pc,true);
+  rlbFloat(u.uid,`${g.n} wrote ${u.sk[f.i].n} back`,'buff');await rlbPlay([{k:'fxgone',u:u.uid}]);await rlbDelay(500)}
+async function rlCoInk(c,m){const on=()=>rlCoOn()===c,X=c.boss,J=X.wipe,fresh=m.was&&m.was!==m.ph;
+  if(m.ph==='open'){if(fresh)return rlCoReads(c,m.n);c.sh=m.n;const z=X.fx.find(f=>f.k==='defBreak');if(z)z.t=m.n;rlbSync();rlCoMark();
+    if(m.keep)await rlCoSay('He turns the page','All right, so he reads one round longer',1900);return}
+  if(m.fall||fresh){const blank=c.root.alive&&!c.out,n=c.out?0:rlCoLost(c).length;
+    J.read=0;J.due=1;X.fx=[];c.last=false;c.ph='cold';c.sh=1;rlbSync();rlCoMark();
+    await rlCoSay('Blank Page!',c.out?'':(m.fall?blank?'Your page was not full: all of it hits your team':'Your page protects your team: half the damage':'He has read enough')+(n?`. ${n} missing skill${n>1?'s make':' makes'} it worse`:''),2200);if(!on())return;
+    await rlCoBoss(c,{i:2,power:m.fall?blank?1:.5:.35});if(!on())return;J.due=0;X.fx=[];
+    c.sh=m.n;rlCoBells(c);if(window.RlFig3d&&!STILL)RlFig3d.stance(X.uid,rlMonRest(X));return rlCoSay('The pages are blank again','Write yours again',1700)}
+  c.sh=m.n;J.due=m.n===1?1:0;rlCoMark();await rlCoWipe(c);
+  if(on()&&m.n===1){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Blank Page next!','','#cbb8ff');await rlbDelay(1200)}}
+// every page is full: he can't help it, he has to read them
+async function rlCoReads(c,n){const X=c.boss;c.ph='open';c.sh=n;rlCoMark();await rlCoSay(c.K.open,'He stops to read them. Hit him!',2000);if(rlCoOn()!==c)return;
+  X.wipe.due=0;X.wipe.read=1;X.fx=[{k:'defBreak',t:n}];c.last=true;if(window.RlFig3d&&!STILL)RlFig3d.stance(X.uid,rlMonRest(X));rlbSync();rlCoMark();await rlbDelay(700)}
+// the pages: from the Night Archive
+RL_MON.namepage={n:'Page',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
+CR_CACHE.namepage={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/namepage-blank.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/namepage-full.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 // the ways in: Thornback's den, and a classmate's card (realm-mate.js)
 const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;return h+`<div class="co-den"><button class="btn" data-a="rlCoOpen" data-v="${n.id}">Fight with classmates</button></div>`};
 const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){if(RLCO.inv)rlCoAnswer(false);else if(RLCO.lob.min)return _rlMenuKeyCo(k);else if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}return true}return _rlMenuKeyCo(k)};
@@ -369,8 +446,9 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 .co-root .rlb-nm,.co-pal .rlb-nm{opacity:1!important}.co-root .rlb-nm b,.co-pal .rlb-nm b,.rlb.co .rlboss .rlb-nm b{max-width:none;overflow:visible;color:var(--pc,#fff);font-size:15px}.co .rlb-nm{width:max-content;align-self:center}.rlb.co .rlb-nm .num,.co-root .rl-elc,.co-pal .rl-elc{display:none!important}
 .co-root .rlb-hp .hp{background:var(--pc)!important}.co-pal .rlb-hp,.co-pal .rlb-chips{display:none}.co-root.dead .rlb-tag{opacity:1}.co-root.dead .rlb-hp,.co-root.dead .rlb-chips{display:none}
 .co-lock .rlb-hp .hp{background:#8d9a8d!important}.co-lock .rlb-tag::before,.co-tell .rlb-tag::before{content:attr(data-lock);font-size:13px;font-weight:700;color:#e4eee2;text-shadow:0 1px 3px #000;white-space:nowrap;align-self:center}
-.co-pal .rlb-tag::after{content:'Current champion';font-size:13px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap;align-self:center}.co-pal.saying .rlb-tag::after,.co-pal.co-out .rlb-tag::after{visibility:hidden}
+.co-pal .rlb-tag::after{content:'Current champion';font-size:13px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap;align-self:center}.co-pal.co-lost .rlb-tag::after{content:attr(data-lost);color:#d6c6ff}.co-pal.saying .rlb-tag::after,.co-pal.co-out .rlb-tag::after{visibility:hidden}
 .co-lock.co-act .rlb-tag::before,.co-tell.co-act .rlb-tag::before{visibility:hidden}
+.rlb-sk.co-off{opacity:.62;border-color:#ffffff24!important}.rlb-sk.co-set{border-color:#ffd76a!important;box-shadow:0 0 14px #ffcf5a80}.rlb-sk.co-set .st{color:#ffe08a!important}.rlb-sk.co-off .st{color:#ffcf6b!important;display:flex;align-items:center;gap:5px;white-space:nowrap}.rlb-sk.co-off .st .rlb-fx{--c:18px;flex:none;position:relative;inset:auto}
 .rlb.co-open .co-root .rlb-tag{opacity:0}
 .rlb.co .co-root{transition:opacity .35s}.rlb.co .co-root[data-prop]::before{display:none}.rlb.co-nobells .co-root{opacity:0!important;pointer-events:none}.rlb.co:not(.co-nobells) .co-root .rl-root{animation:coBellUp .7s cubic-bezier(.2,1.3,.4,1)}@keyframes coBellUp{from{transform:translateY(60%)}to{transform:none}}
 .co-belly .rlb-tag::before{color:#ffd23f!important;font-size:1.3em!important;animation:coBelly .7s ease-in-out infinite alternate}@keyframes coBelly{from{opacity:.75}to{opacity:1}}

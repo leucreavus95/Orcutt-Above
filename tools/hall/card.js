@@ -1,0 +1,5 @@
+/* Makes the arcade card picture, art/hall-card.webp, from the running game: node tools/hall/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/hall3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'#start,.hud,#tools,#banner{visibility:hidden}'});
+await p.evaluate(()=>{HALL.hold(true);HALL.begin();const G=HALL.G,m=G.me;m.x=0;m.vh=5;m.h=1;m.ground=false;m.board=0;HALL.auto=()=>({x:0,tap:false,hold:true});for(const d of G.drops)d.gone=d.z<9;HALL.advance(.02);for(let i=0;i<9;i++)HALL.advance(1/60);HALL.camera.position.x+=1.5;HALL.camera.position.y-=.9;HALL.camera.position.z+=1.3;HALL.camera.lookAt(0,-1.9,m.z+4);HALL.R.render(HALL.scene,HALL.camera);});
+await p.screenshot({path:process.argv[2]||'/tmp/w/hallcard.png'});await b.close()})()

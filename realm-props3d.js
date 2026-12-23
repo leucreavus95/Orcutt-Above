@@ -1,8 +1,8 @@
-/* Things in the 3D arena that are not fighters: the Leviathan's harbor bells, Frostfang's fires, and what the bosses' Cataclysms bring down on the team
+/* Things in the 3D arena that are not fighters: the Leviathan's harbor bells, Frostfang's fires, the Arbiter's scales, the Eraser Wraith's pages, and what the bosses' Cataclysms bring down on the team
    (RlProp3 at the end: scythe, vines, fangs of ice, eraser, and the Blank's page; realm-bossfx.js moves them).
    A box of the battle screen asks for one with data-prop="<name>". It stands on that box's place on the floor, in the same picture as the
    fighters, so they pass in front of it and behind it like behind any real thing, and it gets the light and the shadows of the arena.
-   data-up="0": under the floor. data-ring="1": the bell swings and shines. data-heat: how high its fire burns, 0 to 1. Until a model is there, the painted picture of the box shows. */
+   data-up="0": under the floor. data-ring="1": the bell swings and shines. data-heat: how high its fire burns, 0 to 1. data-weight: how far its scale has tipped, 0 to 1. data-ink: how much of its page is written, 0 to 1. Until a model is there, the painted picture of the box shows. */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone} from './three-skel.js';
@@ -13,11 +13,31 @@ const BASE=new URL('.',import.meta.url).href;
 // file, and its height in the units of the arena (a fighter's square is BH.man high). swing: the part that hangs and moves
 const PROPS={seabell:{file:'models/realm/seabell.glb',tall:2.75,swing:'swing',shine:'#ffae2e'},
   // fire: where its flames stand and how wide the bowl is there, as parts of its height
-  firebowl:{file:'models/realm/maze-s-firebowl.glb',tall:1.85,fire:[.66,.62],shine:'#ff7a22'}};
+  firebowl:{file:'models/realm/maze-s-firebowl.glb',tall:1.85,fire:[.66,.62],shine:'#ff7a22'},
+  // scale: the height of its pivot, the length of an arm, how large a pan is, in the units of its model (post and beam); r: how much room it takes
+  judgescale:{file:'models/realm/maze-t-scale.glb',tall:3.15,scale:[2.17,.99,1],r:1.4,shine:'#ffcf5a'},
+  // page: the middle of its sheet, how wide and high the writing is, and how the sheet is turned and leans, in the units of its model
+  namepage:{file:'models/realm/maze-d-tablet.glb',tall:3.1,page:[-.01,.9,.12,.6,.86,-.197,.05],r:.95,shine:'#ffd98a'}};
 // the flame of the battle effects (fx3-flame: 16 pictures), as a sprite that always looks at the camera
 let flameTex=null;
 function flames(it,P){if(!flameTex){flameTex=new THREE.TextureLoader().load(BASE+'art/fx3-flame.webp');flameTex.colorSpace=THREE.SRGBColorSpace}
   it.fire=[[0,-.22,1],[-.31,-.1,.66],[.3,-.06,.7],[.03,.06,.54]].map(([x,z,s],i)=>{const t=flameTex.clone();t.repeat.set(1/16,1);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));m.center.set(.5,.05);m.renderOrder=7+i;m.position.set(x*P.fire[1]*P.tall*.8,P.fire[0]*P.tall,z*P.fire[1]*P.tall*.8);m.userData={s,t:i*.37};it.g.add(m);return m})}
+// a scale in balance with what lies in its pans: a stone on the left, and light on the right, one crystal for each right answer
+const gild=(o,c,x,g)=>o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();m.material.color.setRGB(...c);if(g){m.material.emissive.set(g);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=x}m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=5});
+async function pans(it,P){const[pan,stone,crystal]=await Promise.all(['maze-t-scalepan','stone','crystal'].map(load));if(!pan||!stone||!crystal)return false;const[y,arm,k]=P.scale,b=new THREE.Group(),beam=it.o.getObjectByName('beam');
+  b.position.y=y;beam.position.y-=y;it.o.add(b);b.add(beam);beam.scale.y*=1.35;beam.scale.z*=1.5;beam.position.y*=1.35;const post=it.o.getObjectByName('post');post.scale.x*=1.3;post.scale.z*=1.3;gild(it.o,[2.5,1.45,.4]);it.o.traverse(m=>{if(m.isMesh){m.material.emissive.set(P.shine);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=0;it.mats.push(m.material)}});
+  const put=(f,w,x,z,turn)=>{const o=clone(f.s),s=w/(2*f.r);o.scale.setScalar(s);o.position.set(x,.1,z);o.rotation.y=turn;return o};
+  it.pans=[-1,1].map(s=>{const g=new THREE.Group(),p=clone(pan.s);gild(p,[3,1.7,.45]);g.add(p);g.scale.setScalar(k);g.userData={s,h:pan.h*k,arm,y};it.o.add(g);return g});
+  const rock=put(stone,.72,0,0,.6);gild(rock,[.34,.3,.42]);it.pans[0].add(rock);it.light=[[-.16,.06,.4],[.2,-.05,2.2]].map(([x,z,t])=>{const o=put(crystal,.58,x,z,t);gild(o,[1.6,1.35,.8],1.1,'#ffdc8c');o.userData.k=o.scale.x;o.visible=false;it.pans[1].add(o);return o});it.tip=0;it.v=0;return true}
+// a sheet that gets written, line after line. The ink lies just in front of it
+let inkPic=null;
+function writing(){if(inkPic)return inkPic;const c=document.createElement('canvas'),W=c.width=384,H=c.height=560,n=c.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a);n.lineCap=n.lineJoin='round';n.strokeStyle='#fff';
+  for(let y=84;y<H-8;y+=92){let x=rnd(8,30);const end=W-rnd(14,70);while(x<end-40){n.beginPath();n.moveTo(x,y);n.lineWidth=rnd(11,14);for(let j=0,L=rnd(4,10)|0;j<L&&x<end;j++){const h=j%2?rnd(-2,4):Math.random()<.25?58:rnd(28,36);n.quadraticCurveTo(x+4,y-h-8,x+17,y-h);x+=20}n.stroke();x+=32}}
+  inkPic=new THREE.CanvasTexture(c);inkPic.anisotropy=4;return inkPic}
+function sheetOf(it,P){const[x,y,z,w,h,turn,lean]=P.page,s=new THREE.Group(),m=new THREE.MeshBasicMaterial({map:writing().clone(),color:'#2b1458',transparent:true,depthWrite:false,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),g=new THREE.PlaneGeometry(w,h).translate(0,-h/2,0),o=new THREE.Mesh(g,m);
+  s.position.set(x,y,z);s.rotation.set(-lean,turn,0,'YXZ');s.translateZ(.075);o.position.y=h/2;o.renderOrder=6;s.add(o);it.o.add(s);it.ink=o;it.w=0;
+  // the model's sheet looks a little to the side: turned back to the students
+  const g0=new THREE.Group();it.o.rotation.y=-turn;g0.add(it.o);it.o=g0}
 const files={},all=new Map();
 const load=n=>files[n]||(files[n]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());const s=(await L.loadAsync(BASE+(PROPS[n]?PROPS[n].file:`models/realm/${n}.glb`))).scene,b=new THREE.Box3().setFromObject(s);return{s,h:b.max.y,r:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2}})().catch(e=>{setTimeout(()=>delete files[n],4000);console.warn('no model',n,e);return null}));
 
@@ -26,8 +46,10 @@ async function make(scene,el,name){const it={el,name,up:0,t:Math.random()*9,push
   it.o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=5});
   if(it.swing)it.swing.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(PROPS[name].shine);m.material.emissiveIntensity=0;it.mats.push(m.material)}});
   if(P.fire){const g=it.g=new THREE.Group();it.o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(P.shine);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=0;it.mats.push(m.material)}});g.add(it.o);it.o=g;it.heat=0;flames(it,P)}
+  if(P.scale){if(!await pans(it,P)||all.get(el)!==it){if(all.get(el)===it)all.delete(el);return}it.r=P.r}
+  if(P.page){it.o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(P.shine);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=.12;it.mats.push(m.material)}});sheetOf(it,P);it.r=P.r}
   scene.add(it.o);el.classList.add('prop3')}
-function drop(scene,it){all.delete(it.el);it.el.classList.remove('prop3');if(it.o)scene.remove(it.o);if(it.mats)it.mats.forEach(m=>m.dispose());if(it.fire)it.fire.forEach(m=>{m.material.map.dispose();m.material.dispose()})}
+function drop(scene,it){all.delete(it.el);it.el.classList.remove('prop3');if(it.o)scene.remove(it.o);if(it.mats)it.mats.forEach(m=>m.dispose());if(it.ink){it.ink.material.map.dispose();it.ink.material.dispose();it.ink.geometry.dispose()}if(it.fire)it.fire.forEach(m=>{m.material.map.dispose();m.material.dispose()})}
 export const clear=scene=>{for(const it of[...all.values()])drop(scene,it);for(const o of[...loose])RlProp3.drop(o);stage=null};
 // once for every picture. floor: how high the ground is at a place
 export function place(scene,dt,floor){stage=scene;early();for(const o of[...loose])if(performance.now()-o.userData.seen>1500)RlProp3.drop(o);   // its move was broken off
@@ -40,6 +62,14 @@ export function place(scene,dt,floor){stage=scene;early();for(const o of[...loos
     const hit=it.el.classList.contains('hit');if(hit&&!it.hit)it.push=1;it.hit=hit;it.push+=((ring?.8:0)-it.push)*(1-Math.exp(-dt*(ring?6:1.3)));it.t+=dt;
     if(it.swing)it.swing.rotation.z=Math.sin(it.t*(ring?6.2:5))*.36*it.push;
     it.glow+=((ring?1:0)-it.glow)*(1-Math.exp(-dt*5));for(const m of it.mats)m.emissiveIntensity=it.fire?.9*it.heat*(.88+.12*Math.sin(it.t*11)):.62*it.glow*(.85+.15*Math.sin(it.t*6.2));
+    // the beam follows the weight like a real one: it swings a little past, and settles
+    if(it.pans){const w=+d.weight||0,n=Math.min(dt,.05);it.v+=((w-it.tip)*26-it.v*4.2+(hit?(it.tip<.5?1.1:-1.1):0))*n;it.tip+=it.v*n;const a=.27-.54*it.tip;it.pans[0].parent.children.find(o=>o.type==='Group'&&!it.pans.includes(o)).rotation.z=a;
+      for(const p of it.pans){const q=p.userData;p.position.set(q.s*q.arm*Math.cos(a),q.y+q.s*q.arm*Math.sin(a)-q.h,0)}
+      it.light.forEach((o,i)=>{const on=w>=(i?.9:.25)?1:0,s=o.userData.s=(o.userData.s||0)+(on-(o.userData.s||0))*(1-Math.exp(-dt*7));o.visible=s>.03;o.scale.setScalar(o.userData.k*s)});
+      it.gold=(it.gold||0)+((w>.9?1:0)-(it.gold||0))*(1-Math.exp(-dt*4));for(const m of it.mats)m.emissiveIntensity=.55*it.gold*(.88+.12*Math.sin(it.t*3))}
+    // the writing grows from the top; a page that is wiped loses it from the bottom, faster. A full page shines
+    if(it.ink){const w=Math.min(1,+d.ink||0),o=it.ink;it.w+=Math.sign(w-it.w)*Math.min(Math.abs(w-it.w),dt*(w>it.w?.55:1.6));o.visible=it.w>.01;o.scale.y=Math.max(.01,it.w);o.material.map.repeat.y=it.w;o.material.map.offset.y=1-it.w;
+      it.gold=(it.gold||0)+((it.w>.98?1:0)-(it.gold||0))*(1-Math.exp(-dt*4));for(const m of it.mats)m.emissiveIntensity=.12+(.62+.12*Math.sin(it.t*3))*it.gold}
     if(it.fire){it.heat+=((+d.heat||0)-it.heat)*(1-Math.exp(-dt*3.5));for(const m of it.fire){const q=m.userData,h=Math.max(0,Math.min(1,it.heat*1.5-(1-q.s)*.9)),z=PROPS[it.name].tall*1.55*q.s*(.35+.65*it.heat);q.t+=dt*1.7;m.visible=it.heat>.03&&h>.02;m.material.map.offset.x=Math.floor(q.t%1*16)/16;m.material.opacity=Math.min(1,h*1.6);const f=1+.09*Math.sin(it.t*13+q.s*40);m.scale.set(z*.667*(2-f),z*f,1)}}}}
 
 /* ---------- things a boss's move brings with it ---------- */

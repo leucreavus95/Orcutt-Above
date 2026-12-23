@@ -22,7 +22,7 @@ function rlStageBG(kind){
   }
   return`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
 }
-function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.node||'')[0];if(ctx.kind==='tower'||r==='a')return'archive';if(r==='s')return'snow';return ctx.el||'wind'}
+function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.node||'')[0];if(r==='a')return'archive';if(r==='s')return'snow';return ctx.el||'wind'}
 
 /* ---------- effects engine (canvas) ---------- */
 const RL_VP={fire:['#fff3c4','#ffb03d','#ff5a1f','#c4251a'],water:['#ffffff','#bfe9ff','#5fb8ff','#1f6fd1'],wind:['#ffffff','#d9ffd6','#7be08a','#2fa35a'],light:['#ffffff','#fffbe0','#ffe27a','#ffc61a'],dark:['#f0e0ff','#c9a6ff','#8a4dff','#3a1a7a']};
@@ -139,8 +139,8 @@ function rlbChips(u,box){const m=new Map();for(const f of u.fx){const x=m.get(f.
   const L=[...m].filter(([k])=>RL_FX[k]).sort((a,b)=>(RL_FX[b[0]].buff||0)-(RL_FX[a[0]].buff||0)),key=L.map(([k,x])=>k+x.n+'.'+x.t).join();
   if(box.dataset.k===key)return;const had=(box.dataset.h||'').split(' ');box.dataset.k=key;box.dataset.h=L.map(x=>x[0]).join(' ');
   box.classList.toggle('many',L.length>4);
-  box.innerHTML=L.map(([k,x])=>{const F=RL_FX[k],tt=`${F.n}: ${F.d} (${x.t} turn${x.t>1?'s':''})`;
-    return`<span class="rlb-fx ${F.buff?'up':'dn'}${had.includes(k)?'':' new'}" style="--fc:${F.c}" role="img" aria-label="${esc(tt)}">${rlbFxIcon(k)}${x.n>1?`<b>${x.n}</b>`:''}<i>${x.t}</i></span>`}).join('')}
+  box.innerHTML=L.map(([k,x])=>{const F=RL_FX[k],tt=`${F.n}: ${F.d}${x.t<50?` (${x.t} turn${x.t>1?'s':''})`:''}`;
+    return`<span class="rlb-fx ${F.buff?'up':'dn'}${had.includes(k)?'':' new'}" style="--fc:${F.c}" role="img" aria-label="${esc(tt)}">${rlbFxIcon(k)}${x.n>1?`<b>${x.n}</b>`:''}${x.t<50?`<i>${x.t}</i>`:''}</span>`}).join('')}
 
 /* ---------- name tags follow the fighters ---------- */
 // Every frame each health bar is put on top of its fighter's head, centred on the body, wherever he is: standing, dashing or knocked back.
@@ -188,10 +188,14 @@ function rlHomeBuff(uid){const u=rlUI().b.B.find(uid);return !!u&&RL_HOMEBUFF.ha
 function rlbMelee(u,si){if(u.kind==='hero'){const A=typeof RL_ART!=='undefined'&&RL_ART[u.id];if(A&&A.meleeSk)return !!A.meleeSk[si||0];if(A&&A.melee)return true;return u.sk&&RL_H[u.id].role==='def'&&!(A&&A.spell)}return['wolf','treant','golem','crab','drake','leviathan','frostfang','arbiter','wraith','papergolem','slime','owl'].includes(u.id)}
 // between two blows: everyone who ran out is back on his own spot, then a short breath, so that you can see who hit whom.
 // The breath shrinks less than the rest of the battle at 2x and 3x, or it would be gone
-const RL_BREATH=600;
-async function rlbSettle(){if(STILL)return;const b=rlUI().b;
-  if(typeof rlArenaBack!=='undefined')await Promise.race([Promise.all([...Object.values(rlArenaBack),...Object.values(rlArenaAway)]),rlbDelay(4000)]);
-  await new Promise(r=>setTimeout(r,RL_BREATH/Math.sqrt(b&&b.speed||1)))}
+const RL_BREATH=800;
+// Is anyone still busy: striking, flinching, running home, or getting up from the floor? This looks at the fighters themselves, so it holds for
+// every skill, near or far, and a new one doesn't have to report anything. A tab in the background draws nothing, so nobody waits for it there.
+const rlbBusy=()=>!document.hidden&&!!window.RlFig3d&&RlFig3d.busy();
+async function rlbSettle(pause=RL_BREATH){if(STILL)return;const b=rlUI().b,sp=b&&b.speed||1;
+  let home=typeof rlArenaBack==='undefined';if(!home)Promise.allSettled([...Object.values(rlArenaBack),...Object.values(rlArenaAway)]).then(()=>home=true);
+  await null;for(const t0=performance.now();(!home||rlbBusy())&&rlUI().b===b&&performance.now()-t0<9000;)await new Promise(r=>setTimeout(r,40)); // a figure that hangs must not hold up the battle
+  if(pause)await new Promise(r=>setTimeout(r,pause/Math.sqrt(sp)))}
 async function rlbPlay(ev){
   const b=rlUI().b;if(!b)return; // the player left in the middle of a turn
   const B=b.B;let lastEl='light';ev=bhAtOnce(ev,B);
