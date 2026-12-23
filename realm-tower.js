@@ -4,11 +4,14 @@
    Every floor has a rule from a land the student knows, every tenth
    floor is a land's boss, stronger and with one new move.
 
-   One climb: p.st.tw = {at, base, best}. at: the floor that comes next.
-   base: where a lost fight puts the student, the floor after the last
-   fifth floor they beat in this climb. best: the highest floor ever beaten here
-   (p.tower, which the class list and quest q16 read, never goes down).
-   Leaving after a won floor keeps the place.
+   One climb a week: p.st.tw = {at, best, w, d, s, g, top}. at: the floor that
+   comes next. best: the highest floor ever beaten here (p.tower, which the class
+   list and quest q16 read, never goes down). w, d: the week and the day the climb
+   is in. s, g: the silver and gold keys left today. top: floor 50 paid in full.
+   Every day brings 9 silver keys and 1 gold key for the big boss, whether or not
+   yesterday's were used, so nobody climbs more than ten floors a day. Only a won
+   floor uses its key up. On Monday at midnight (rlWeek) the climb begins again on
+   floor 1, and the highest big boss of the week pays by mail (realm-mail.js).
 
    A floor: {land, r, w}. land gives the arena, the colors and the
    materials. r: one rule of TW_RULE, or two with a + between them.
@@ -196,8 +199,20 @@ function twWaves(p,f){const F=TW_FLOOR[f],lv=twLv(f),el=RL_REG[F.land].pool;let 
 
 /* ---------- the climb ---------- */
 const rlTwOpen=p=>!!p.clr.a8||p.tower>0;   // whoever climbed the old tower may stay
-const twSaves=f=>f%5===0;   // beating every fifth floor saves the place
-const rlTw=p=>{const st=rlSt(p);return st.tw||(st.tw={at:1,base:1,best:0})};
+const TW_KEYS={s:9,g:1},TW_KEYN={s:'silver',g:'gold'};
+const twKey=f=>TW_FLOOR[f].b?'g':'s';
+const rlTw=p=>{const st=rlSt(p);return st.tw||(st.tw={at:1,best:0,w:rlWeek(),d:0,s:0,g:0})};
+// what the highest big boss of the week pays on Monday; floor 50 pays half once it has paid in full
+const TW_WEEK={10:{gems:100,tomes:5,gold:2000},20:{gems:200,tomes:8,gold:4000},30:{gems:300,tomes:12,gold:7000},40:{gems:400,tomes:14,gold:9000},50:{gems:1000,tomes:30,gold:20000}};
+const twWeekPay=(T,f)=>{const R=TW_WEEK[f];return f===TW_TOP&&T.top?{gems:R.gems/2,tomes:R.tomes/2,gold:R.gold/2}:R};
+const twWeekTop=T=>Math.floor((T.at-1)/10)*10;
+// a new day or a new week. True when something changed. Never during a fight: a fight that began before midnight still counts for its own day
+function rlTwDay(p){const T=rlTw(p),d=rlDayN(),w=rlWeek();
+  if((T.d>d||T.w>w)&&rlClockSure()){T.d=Math.min(T.d,d);T.w=Math.min(T.w,w);return true}   // this computer's clock was ahead
+  if(d<=T.d)return false;
+  if(w>T.w){const f=twWeekTop(T);if(f){rlMailSend(p,{k:'tower'+T.w,n:`Tower of Trials: floor ${f}`,tx:'Your reward for last week.',rw:twWeekPay(T,f)});if(f===TW_TOP)T.top=1}T.at=1;T.w=w}
+  T.d=d;Object.assign(T,TW_KEYS);return true}
+setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(!p||!p.started||rlUI().b||!rlTwOpen(p))return;const n=rlMailNew(p);if(!rlTwDay(p))return;rlSave(ui.sId);if(rlMailNew(p)>n)toast('You have mail');if(rlUI().node===TW_HOME)render()},3000);
 // rlLaunch asks for the next floor
 function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=TW_FLOOR[f];T.at=f;
   return{waves:twWaves(p,f),ctx:{node:TW_HOME,kind:'tower',floor:f,lv:twLv(f),reg:F.land,el:RL_REG[F.land].el,tw:F.r,title:`Tower · Floor ${f}`}}}
@@ -220,11 +235,12 @@ rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx
     for(const m of twMats(f)){p.store[m]=(p.store[m]||0)+3;add('mat',m,3)}
     if(F.b){const m='core_'+F.land;rlGather(p,m,2);add('mat',m,2)}
     const s=S(ui.sId);if(s&&TW_PRIZE[f]){res.prize=TW_PRIZE[f].filter(id=>ITEM[id]&&!s.owned.includes(id));if(res.prize.length){s.owned.push(...res.prize);save()}}}
-  T.at=f+1;if(twSaves(f))T.base=f+1;p.tower=Math.max(p.tower,f);rlQ(p,'tower',{n:T.best});res.first=first;return res};
+  T[twKey(f)]=Math.max(0,T[twKey(f)]-1);T.at=f+1;p.tower=Math.max(p.tower,f);rlQ(p,'tower',{n:T.best});res.first=first;return res};
 const _rlStoryEndTw=rlStoryEnd;
-rlStoryEnd=function(s,p,b,won,left){if(b.ctx.kind==='tower'&&!won&&!b.ctx.fell){b.ctx.fell=1;const T=rlTw(p);b.ctx.loseNote=T.at===T.base?`You are still on floor ${T.base}.`:`You are back on floor ${T.base}.`;T.at=T.base}
+rlStoryEnd=function(s,p,b,won,left){if(b.ctx.kind==='tower'&&!won)b.ctx.loseNote='You keep your key. Try again as often as you like.';
   _rlStoryEndTw(s,p,b,won,left);if(left)rlSave(s.id)};
-REALM_ACTIONS.rlTwAgain=()=>{const T=rlTw(P_());T.at=T.base=1;rlSave(ui.sId);render();rl3dPanel()};
+const _rlLaunchTw=rlLaunch;
+rlLaunch=function(id){if(id===TW_HOME){const p=P_(),T=rlTw(p);rlTwDay(p);if(T.at>TW_TOP||!T[twKey(T.at)]){if(T.at<=TW_TOP)toast(`No ${TW_KEYN[twKey(T.at)]} key left today`);rlUI().node=TW_HOME;render();return}}return _rlLaunchTw(id)};
 
 /* ---------- the window at its door ---------- */
 const twIcon=k=>`<span class="tw-ic" aria-hidden="true">${rlbFxIcon(TW_RULE[k].ic)}</span>`;
@@ -234,12 +250,14 @@ const twSteps=T=>{const from=Math.floor((Math.min(T.at,TW_TOP)-1)/10)*10;return`
 const _rlNodePanelTw=rlNodePanel;
 rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))return _rlNodePanelTw(s,p,n);
   if(!rlTwOpen(p))return rlPanelWrap(n,'Locked',`<div class="rl-lns">${rlLine('',`Beat ${esc(RL_N.a8.boss[2])}`,'',{act:'rlMapShow',v:'a8'})}</div>`);
-  const T=rlTw(p),f=T.at;
-  if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten</p><button class="btn pri" data-a="rlTwAgain">Climb again from floor 1</button>`);
+  if(rlTwDay(p))rlSave(s.id);const T=rlTw(p),f=T.at,top=twWeekTop(T),keys=`<div class="tw-keys">${['s','g'].map(k=>`<span title="${T[k]} ${TW_KEYN[k]} ${T[k]===1?'key':'keys'} left today"><img src="art/items/key-${TW_KEYN[k]}.webp" alt="${TW_KEYN[k]} keys"><b class="num">${T[k]}</b></span>`).join('')}<small>New keys at midnight</small></div>`,
+    week=(f,t)=>`<h4>${t}</h4><div class="tw-week">${rlMailRow(twWeekPay(T,f))}</div>`,mail=top?week(top,'By mail on Monday'):'';
+  if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten this week</p>${mail}<p class="muted">The Tower starts over on Monday.</p>`);
   const F=TW_FLOOR[f],foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5);
-  return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twSteps(T)}${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
+  return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twSteps(T)}${keys}${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
    ${f>T.best?`<h4>Rewards</h4><div class="rl-lns rl-two">${rlLine(RL_ICON.gems,'Gems',twGems(f))}${rlLine(RL_ICON.tomes,'Tomes',twTomes(f))}${rlLine(RL_ICON.gold,'Gold',twGold(f))}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
-   <p class="muted">${twSaves(f)?'Beat this floor to save your place.':T.base===f?'':`If you lose, you go back to floor ${T.base}.`}</p><button class="btn pri" data-a="rlFight" data-v="${n.id}">Climb to floor ${f}</button>`)};
+   ${mail}${week(top+10,`${top?"Or beat":"Beat"} floor ${top+10} by Sunday`)}
+   ${T[twKey(f)]?`<button class="btn pri tw-go" data-a="rlFight" data-v="${n.id}"><img src="art/items/key-${TW_KEYN[twKey(f)]}.webp" alt="">Climb to floor ${f}</button>`:`<p class="muted">No ${TW_KEYN[twKey(f)]} key left today. New keys at midnight.</p>`}`)};
 
 /* ---------- in the battle ---------- */
 const _rlBattleShellTw=rlBattleShell;
@@ -287,11 +305,12 @@ twMove('papergolem',4,async u=>{const a=fxSpot(u.uid);if(!a)return false;RlFig3d
 // after a won floor: what waits on the next one, and what went into the Locker
 const _rlbResultTw=rlbResult;
 rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower'||!b.res.won)return h;if(!b.res.first)h=h.replace('<div class="rl-ritems"></div>','<p class="muted">You already have the rewards of this floor.</p>');const f=b.ctx.floor+1,i=h.lastIndexOf('<div class="row"'),P=b.res.prize||[];
-  if(f>TW_TOP)h=h.replace(/<button class="btn" data-a="rlbAgain">Next floor<\/button>/,'');
-  return h.slice(0,i)+(P.length?`<p class="good"><b>In your Locker:</b> ${P.map(id=>esc(ITEM[id].name)+(ITEM[id].slot==='title'?' (title)':'')).join(' and ')}</p>`:'')+(f<=TW_TOP?`<div class="tw-next"><h4>Floor ${f}</h4>${twRow(f)}</div>`:'')+h.slice(i)};
+  if(f>TW_TOP||!rlTw(P_())[twKey(f)])h=h.replace(/<button class="btn" data-a="rlbAgain">Next floor<\/button>/,'');
+  return h.slice(0,i)+(P.length?`<p class="good"><b>In your Locker:</b> ${P.map(id=>esc(ITEM[id].name)+(ITEM[id].slot==='title'?' (title)':'')).join(' and ')}</p>`:'')+(f<=TW_TOP&&!rlTw(P_())[twKey(f)]?`<p class="muted">No ${TW_KEYN[twKey(f)]} key left today. New keys at midnight.</p>`:f<=TW_TOP?`<div class="tw-next"><h4>Floor ${f}</h4>${twRow(f)}</div>`:'')+h.slice(i)};
 (function(){const e=document.createElement('style');e.textContent=`
 .tw-ic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px}.tw-ic img,.tw-ic svg{width:100%;height:100%;object-fit:contain;fill:none;stroke:#fff;stroke-width:2}.tw-ic .pa{display:none}
 .tw-rule{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.08);text-align:left}.tw-rule .tw-ic{width:40px;height:40px}.tw-rule b,.tw-rule small{display:block}.tw-rule small{color:#d9d3e4;font-size:14px;line-height:1.35}
+.tw-keys{display:flex;gap:14px;align-items:center}.tw-keys span{display:inline-flex;gap:6px;align-items:center}.tw-keys img,.tw-go img{width:28px;height:28px;object-fit:contain}.tw-keys b{font-size:18px}.tw-keys small{margin-left:auto;color:#d9d3e4;font-size:14px}.tw-go{display:inline-flex;gap:8px;align-items:center;justify-content:center}.tw-week{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08)}.tw-week span{display:inline-flex;gap:6px;align-items:center}
 .tw-steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.tw-steps i{display:grid;place-items:center;height:26px;border-radius:6px;background:rgba(255,255,255,.08);color:#b9b5cc;font:700 13px/1 system-ui,sans-serif}.tw-steps .bs{box-shadow:inset 0 0 0 2px #ff7a6a}.tw-steps .ok{background:#1f6b50;color:#d6ffee}.tw-steps .on{background:#ffd23f;color:#1c1408}
 .tw-chips{position:absolute;z-index:4;top:56px;left:14px;display:grid;gap:6px;justify-items:start;pointer-events:none}.tw-chip{display:flex;gap:8px;align-items:center;padding:3px 12px 3px 6px;border-radius:99px;background:rgba(10,8,16,.72);color:#fff;font-size:15px}.tw-chip .tw-ic{width:26px;height:26px}
 .tw-pips{display:inline-flex;gap:4px}.tw-pips i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff80}.tw-pips .on{background:#ffd23f;box-shadow:none}

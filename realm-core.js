@@ -8,11 +8,19 @@ const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&stat
 const rlRand=a=>a[Math.floor(Math.random()*a.length)];
 const rlClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rlSeed(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-const rlDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const rlWeek=()=>Math.floor((Date.now()/864e5+3)/7);
+// The Realm's calendar: school time (Pacific). A day begins at midnight, a week on Monday at midnight. The time is the server's once
+// the class connection knows it (live.js), so a computer with a wrong clock still changes days with everybody else.
+const rlClockSure=()=>typeof DUEL!=='undefined'&&!!DUEL.toffKnown;
+const rlNow=()=>Date.now()+(rlClockSure()?DUEL.toff:0);
+const RL_CAL=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
+let rlDayMemo=[0,null];
+const rlDayParts=()=>{const t=rlNow(),m=Math.floor(t/60000);if(rlDayMemo[0]!==m)rlDayMemo=[m,RL_CAL.format(t).split('-').map(Number)];return rlDayMemo[1]};
+const rlDay=()=>rlDayParts().join('-');
+const rlDayN=()=>{const[y,m,d]=rlDayParts();return Date.UTC(y,m-1,d)/864e5};   // days since 1970
+const rlWeek=()=>Math.floor((rlDayN()+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{}}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),ess:{any:0},tomes:2,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},mail:[]}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
