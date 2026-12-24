@@ -28,6 +28,7 @@ const RlComic=(()=>{
     {id:'digby',fly:'rock',at:[61,33],c:'#ffc05a'},
     {id:'chime',fly:'chime',at:[61,53],c:'#5fe0c8'},
     {id:'wick',fly:'ember',at:[60,45],c:'#ffb52e'},
+    {id:'burl',fly:'chip',at:[51,32],c:'#ffe2ae'},
     {id:'brakk',fly:'spray',at:[58,34],c:'#3fa8f0'},
     {id:'lysa',fly:'glass',at:[58,29],c:'#ffb02e'},
     {id:'garrow',fly:'rock',at:[52,38],c:'#4fd8b8'},
