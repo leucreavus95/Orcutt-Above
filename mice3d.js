@@ -186,7 +186,7 @@ function drawCat(o,c,G,dt,t){o.g.visible=!!c;if(!c)return;const S=o.o.s,yaw=PI/2
     if(o.fresh){L.p.copy(out(hx,hz));L.s=undefined;L.y=0}
     const lead=T*duty*.5,ta=clamp(o.tn*Math.min(lead,.16),-.4,.4),h=out(hx*Math.cos(ta)+hz*Math.sin(ta),hz*Math.cos(ta)-hx*Math.sin(ta)).clone();h.x+=Math.cos(c.face)*c.v*lead;h.z+=Math.sin(c.face)*c.v*lead;const d=hyp(h.x-L.p.x,h.z-L.p.z)/S;
     if(air){L.y=lift;const a=clamp(c.t/c.air),f=i<2?mix(.75,.55,a):mix(-.85,.35,a);P3.copy(out(L.x*.9,L.z+f));L.p.lerp(P3,1-Math.exp(-dt*22));L.air=near(L.air||0,mix(.35,.05,a)*(i<2?1:.8)+lift*.85/S,18,dt);L.s=undefined}
-    else{if(L.air>0){L.s=0;L.a=L.p.clone();L.a0=L.air;L.len=.09;L.air=0;L.n=.0}
+    else{if(L.air>0){L.s=0;L.a=L.p.clone();L.a0=L.air;L.len=.115;L.air=0;L.n=.0}
       const u=(o.ph+mix(off[i],off2[i],run))%1,want=v>.25?u>duty&&d>.12:d>.16&&moving<2;if(L.s===undefined&&(want||d>.62)){L.s=0;L.a=L.p.clone();L.a0=0;L.len=clamp(v>.25?(1-duty)*T:.2-Math.abs(turn)*.03,.11,.24);L.n=.1+.12*run;moving++}
       if(L.s!==undefined){L.s=Math.min(1,L.s+dt/L.len);const e=ease(L.s);L.p.lerpVectors(L.a,h,e);L.y=Math.sin(PI*L.s)*L.n+(L.a0||0)*(1-e);if(L.s>=1)L.s=undefined}else L.y=0}
     // he pats the yarn with one paw
@@ -266,7 +266,7 @@ function drawMan(q,s,G,dt,t){const mine=!q.i,at=q.at,P=q.P,jar=s.state==='jar',d
   at.position.set(s.x,0,s.z);q.v=q.fresh?speed:near(q.v,speed,16,dt);let want=title?s.look:jar?0:PI/2-s.face;if(q.fresh)q.yaw=want;const dy=wrap(want-q.yaw);q.yaw=wrap(q.yaw+clamp(dy*(1-Math.exp(-dt*14)),-dt*13,dt*13));at.rotation.y=q.yaw;
   q.ph=(q.ph+K.gait(Math.max(q.v,.05)).f*dt*ease(q.v/.12)+100)%1;K.run(P,{v:q.v,ph:q.ph,t:t+q.i*2,turn:0,push:0});
   q.hold=near(q.hold,s.load.length||q.fly.length?1:0,11,dt);if(q.hold>.01)K.blendPart(P,CARRY(q.A),q.hold,false);
-  q.throwT+=dt;q.aimW=near(q.aimW,q.throwT<.55?1:0,14,dt);if(q.aimW>.01){const c=q.throwT*3.4;K.blendPart(P,TOSS(q.A,clamp(.3+c)),q.aimW,false);const turn=clamp(wrap(q.aim-q.yaw),-1.6,1.6)*q.aimW;for(const b in P.q)if(!LOW.test(b))P.q[b].premultiply(QT.setFromAxisAngle(UP,turn*(TWIST[b]||1)))}
+  q.throwT+=dt;q.aimW=near(q.aimW,q.throwT<.55?1:0,14,dt);if(q.aimW>.01){const c=q.throwT*3.4;K.blendPart(P,TOSS(q.A,clamp(.3+c)),q.aimW,false);const raw=wrap(q.aim-q.yaw);q.tw=q.throwT<=dt*1.5||q.tw===undefined?raw:q.tw+wrap(raw-q.tw);const turn=clamp(q.tw,-1.6,1.6)*q.aimW;for(const b in P.q)if(!LOW.test(b))P.q[b].premultiply(QT.setFromAxisAngle(UP,turn*(TWIST[b]||1)))}
   q.wave=near(q.wave,jar?1:0,9,dt);if(q.wave>.01)K.blendPart(P,WAVE(q.A,t+q.i),q.wave,false);q.dz=near(q.dz||0,dizzy?1:0,12,dt);if(q.dz>.01)K.blendPart(P,WOBBLE(q.A,t),q.dz,false);
   q.sad=near(q.sad,G.phase==='over'&&!jar&&!title?1:0,7,dt);if(q.sad>.01)K.blend(P,K.sad(q.A,t+q.i),q.sad);if(s.joy>0)s.joy-=dt;q.glad=near(q.glad,(G.phase==='pick'||s.joy>0||title&&s.glad)&&!jar&&q.v<.3&&!s.load.length?1:0,8,dt);if(q.glad>.01)K.blendPart(P,GLAD(q.A,t+q.i*.4),q.glad,false);
   q.sf=near(q.sf,(s.vx*Math.sin(q.yaw)+s.vz*Math.cos(q.yaw))/SIZE,18,dt);q.sl=near(q.sl,(s.vx*Math.cos(q.yaw)-s.vz*Math.sin(q.yaw))/SIZE,18,dt);const p={x:s.x,z:s.z,vx:jar?0:s.vx,vz:jar?0:s.vz};if(!title){plant(q,P,p,SIZE,dt,false);grip(q,P,p,SIZE,dt,false)}
