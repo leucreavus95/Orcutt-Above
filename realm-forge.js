@@ -18,7 +18,8 @@
    ============================================================ */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {sample,place} from './realm-moves.js?v=202612240426';
+import {MeshoptDecoder} from './three-meshopt.js';
+import {sample,place} from './realm-moves.js?v=202612240502';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
@@ -81,8 +82,8 @@ const GEAR={g:'thornwood',e:'emberforged',t:'tidecaller',l:'sunspire',d:'duskwea
 // loads a piece once. Resolves when pieceModel can use it, also when it could not be loaded
 export const gearReady=o=>{const k=gearKey(o),pack=o.s<6&&(JEWEL.indexOf(o.set)>3?2:1);if(got[k]||!pack&&!GEAR[o.reg])return null;
   // jewelry and belts come 16 to a file, each under its own name
-  if(pack)return asked[pack]||(asked[pack]=new GLTFLoader().loadAsync('models/realm/gear/jewel-'+pack+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh){let n=q;while(n&&!/^[a-z]+-\d$/.test(n.name))n=n.parent;if(n&&!got[n.name])got[n.name]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}}})}).catch(()=>{delete asked[pack]}));
-  return asked[k]||(asked[k]=new GLTFLoader().loadAsync('models/realm/gear/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh&&!got[k])got[k]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}})}).catch(()=>{delete asked[k]}))};
+  if(pack)return asked[pack]||(asked[pack]=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/realm/gear/jewel-'+pack+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh){let n=q;while(n&&!/^[a-z]+-\d$/.test(n.name))n=n.parent;if(n&&!got[n.name])got[n.name]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}}})}).catch(()=>{delete asked[pack]}));
+  return asked[k]||(asked[k]=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/realm/gear/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(q=>{if(q.isMesh&&!got[k])got[k]={geo:q.geometry.applyMatrix4(q.matrixWorld),map:q.material.map}})}).catch(()=>{delete asked[k]}))};
 
 /* ---------- the shapes a piece goes through ----------
    The model's own points, moved: a slab (0), the slab cut or beaten to the outline (1), the rough piece without its details (2),
