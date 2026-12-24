@@ -5,23 +5,31 @@
    ============================================================ */
 const LessonDesk=(()=>{
   const R=LessonRules,link=id=>new URL('lesson.html#'+id,location.href).href;
-  let classes=[];
+  let classes=[],fold={};   // fold: which units the teacher opened or closed
   const when=n=>!n.open?'hide':n.open>Date.now()?'day':'now',dayOf=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const says=(d,o={weekday:'short',month:'short',day:'numeric'})=>new Date(d).toLocaleDateString('en-US',o),state=n=>({hide:'Hidden',now:'Open',day:`Opens ${says(n.open)}`})[when(n)];
   async function home(){
     leave();document.title='Lessons · Orcutt Above';let list;
     try{[list,classes]=await Promise.all([store.list(),store.classes()])}
     catch(e){console.warn(e);app.innerHTML=`<div class="wide"><div class="sheet"><h2>Lessons aren't switched on yet</h2><p>The database needs the new rules first: copy <b>firestore.rules</b> into the Firebase console, under Firestore Database and Rules, and press Publish. Then open this page again.</p></div></div>`;return}
+    // the box for new lessons is on top only while there are none
+    const adder='<label class="drop"><input type="file" id="add" accept=".json" multiple><b>Add a lesson</b><br>Drop lesson packs here, or press to choose them.</label>';
+    const units=[...list.reduce((m,n)=>m.set(unitOf(n),[...(m.get(unitOf(n))||[]),n]),new Map)],
+      // the newest open lesson of each grade
+      now=[...new Set(list.map(n=>n.grade))].map(g=>list.filter(n=>n.grade===g&&when(n)==='now').sort((a,b)=>b.open-a.open||R.inOrder(a,b))[0]).filter(Boolean),
+      sums=l=>{const open=l.filter(n=>when(n)==='now').length,next=l.filter(n=>when(n)==='day').sort((a,b)=>a.open-b.open)[0];return open===l.length?'All open':[open&&`${open} of ${l.length} open`,next&&`next opens ${says(next.open)}`].filter(Boolean).join(' · ')||`${l.length} hidden`};
     app.innerHTML=`<div class="wide"><header><h1>Lessons</h1>${list.length?'<a class="btn" href="#scores">Scores</a>':''}<a class="btn" href="./">Orcutt Above</a></header>
-      <label class="drop"><input type="file" id="add" accept=".json" multiple><b>Add a lesson</b><br>Drop lesson packs here, or press to choose them.</label>
-      ${list.map((n,i)=>`${i&&unitOf(n)===unitOf(list[i-1])?'':`<div class="unit row"><h2>${esc(unitOf(n))}</h2><button class="btn small" data-plan="${i}">Set opening days</button></div>`}
+      ${list.length?'':adder}
+      ${now.length?`<h2 class="unit">In class now</h2>${now.map(n=>`<div class="sheet les1"><div class="row"><div class="t"><h3>${esc(n.title)}</h3><p class="soft">${esc(unitOf(n))}${n.lesson?`, Lesson ${esc(n.lesson)}`:''} · ${dayOf(n.open)===dayOf(Date.now())?'Opened today':`Opened ${says(n.open)}`}</p></div><a class="btn small" href="#${esc(n.id)}">Open</a><a class="btn small go" href="#results-${esc(n.id)}">Results</a></div></div>`).join('')}`:''}
+      ${units.map(([name,l])=>`<details class="shelf" data-unit="${esc(name)}"${fold[name]??now.some(n=>unitOf(n)===name)?' open':''}><summary class="unit">${esc(name)}<span>${esc(sums(l))}</span></summary><button class="btn small" data-plan="${list.indexOf(l[0])}">Set opening days</button>${l.map(n=>`
       <section class="sheet les1" data-les="${esc(n.id)}"><div class="row"><div class="t"><h3>${n.lesson?`<span class="soft">${esc(n.lesson)}.</span> `:''}${esc(n.title)}</h3><p class="soft"><span class="st ${when(n)}">${esc(state(n))}</span>${/^kokoro/.test(n.voice)?' · stand-in voice':n.voice||n.kind==='test'?'':' · no voice yet'}</p></div>
         <a class="btn small" href="#${esc(n.id)}">Open</a><a class="btn small" href="#results-${esc(n.id)}">Results</a><button class="btn small" data-more aria-expanded="false">Change</button></div>
         <div class="more" hidden><b>When it opens</b><div class="chips when" role="radiogroup" aria-label="When students can open it">${[['hide','Hidden'],['now','Open now'],['day','On a day']].map(([k,t])=>`<label><input type="radio" name="w-${esc(n.id)}" value="${k}"${k===when(n)?' checked':''}>${t}</label>`).join('')}<input type="date" aria-label="Opens on" value="${when(n)==='day'?dayOf(n.open):''}"${when(n)==='day'?'':' hidden'}></div>
         <b>Who gets it</b><div class="chips who2">${classes.filter(c=>!c.hr||(n.classes||[]).includes(c.id)).map(c=>`<label><input type="checkbox" value="${esc(c.id)}"${(n.classes||[]).includes(c.id)?' checked':''}>${esc(c.name)}</label>`).join('')}</div>
-        <div class="row"><a class="btn small" target="_blank" rel="noopener" href="https://classroom.google.com/share?url=${encodeURIComponent(link(n.id))}">Share to Google Classroom</a><button class="btn small" data-copy="${esc(n.id)}">Copy link</button><button class="btn small" data-del="${esc(n.id)}">Delete</button></div></div></section>`).join('')||'<div class="sheet"><h2>No lessons yet</h2><p class="soft">Add your first one above.</p></div>'}</div>`;
+        <div class="row"><a class="btn small" target="_blank" rel="noopener" href="https://classroom.google.com/share?url=${encodeURIComponent(link(n.id))}">Share to Google Classroom</a><button class="btn small" data-copy="${esc(n.id)}">Copy link</button><button class="btn small" data-del="${esc(n.id)}">Delete</button></div></div></section>`).join('')}</details>`).join('')||'<div class="sheet"><h2>No lessons yet</h2><p class="soft">Add your first one above.</p></div>'}${list.length?adder:''}</div>`;
     const drop=$('.drop');$('#add').onchange=e=>add([...e.target.files]);
     drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');add([...e.dataTransfer.files])};
+    app.querySelectorAll('[data-unit]').forEach(d=>d.ontoggle=()=>{fold[d.dataset.unit]=d.open});
     app.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>plan(list.filter(n=>unitOf(n)===unitOf(list[b.dataset.plan]))));
     app.querySelectorAll('[data-les]').forEach(s=>{const id=s.dataset.les,n=list.find(n=>n.id===id),more=s.querySelector('[data-more]');
       more.onclick=()=>{const m=s.querySelector('.more');m.hidden=!m.hidden;more.setAttribute('aria-expanded',!m.hidden);more.textContent=m.hidden?'Change':'Close'};
