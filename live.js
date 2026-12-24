@@ -143,7 +143,7 @@ function lOnlySeen(changed){
 async function lFlush(st){
   if(!LIVE.ready||!LIVE.role)return;
   await lPrepHashes(st);
-  const cur=lProject(st),FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
+  const base=LIVE.base,cur=lProject(st),FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
   const jobs=[];
   const paths=new Set([...Object.keys(cur),...Object.keys(LIVE.base)]);
   for(const p of paths){
@@ -170,11 +170,15 @@ async function lFlush(st){
     if(e&&e.code==='permission-denied'&&!LIVE.base[j[0]]){LIVE.taken.add(j[0]);j.taken=true;if(typeof toast==='function')toast(`Another class already uses the code ${j[0].slice(6)}. Give your class a different one in Setup.`);return}throw e})));
   jobs.sort((a,b)=>!!isCode(b)-!!isCode(a));
   const res=[...early,...await Promise.allSettled(jobs.slice(early.length).map(j=>j[2]()))];
+  if(base!==LIVE.base)return;   // signed out meanwhile
   let failed=0;const refused=new Set();
   res.forEach((r,i)=>{const[p,n]=jobs[i];if(jobs[i].taken)return;if(r.status==='fulfilled'){if(n===undefined)delete LIVE.base[p];else LIVE.base[p]=lClone(n)}
     else{failed++;const code=r.reason&&r.reason.code||'';console.warn('Save failed',p,code,r.reason&&r.reason.message);if(/permission-denied|not-found/.test(code))refused.add(p)}});
   // A change the database refused will never succeed: put that record back the way the server has it.
   if(refused.size){LIVE.forceClean=refused;try{lReconcile([])}finally{LIVE.forceClean=null}}
+  // What others changed in these records while this was on its way (points from the teacher) was left alone until now: show it.
+  const late=jobs.map(j=>j[0]).filter(p=>p in LIVE.remote&&p in LIVE.base&&!refused.has(p)&&!lSame(LIVE.remote[p],LIVE.base[p]));
+  if(late.length)lReconcile(late);
   if(failed)throw new Error(failed+' change(s) were refused');
 }
 
@@ -262,9 +266,10 @@ async function lStudentSignIn(code,user,pin,remember){
 async function lSetPassword(pw){
   const ss=LIVE.sess;if(!ss||LIVE.role!=='student')throw new Error('not a student');
   const u=LIVE.auth.currentUser,h=await lSha(ss.sid+':'+pw);
-  await LIVE.db.doc('pins/'+ss.sid).update('pin',pw,'h',h);
+  // a transaction, because it fails without a connection. A plain update would wait, and change the password later after all
+  await LIVE.db.runTransaction(async tx=>{const p=LIVE.db.doc('pins/'+ss.sid);tx.update(p,'pin',pw,'h',h)});
   // keep this sign-in (and "keep me signed in") working with the new password
-  try{await LIVE.db.doc('sessions/'+u.uid).set({sid:ss.sid,cid:ss.cid,h,t:Date.now()})}catch(e){console.warn(e)}
+  try{await lSoon(LIVE.db.doc('sessions/'+u.uid).set({sid:ss.sid,cid:ss.cid,h,t:Date.now()}),8000)}catch(e){console.warn(e)}
   const r=lRemGet();if(r&&r.sid===ss.sid)lRemSet({...r,h});
 }
 // Sign back in from the saved key. Fails (and forgets the key) if the teacher changed the PIN.
@@ -277,10 +282,12 @@ async function lStudentResume(){
     return {sid:r.sid,cid:r.cid}}
   catch(e){console.warn('Saved sign-in no longer works',e);if(!lIdbErr(e)&&!/network|unavailable|offline/i.test(String(e&&(e.code||e.message))))lRemSet(null);return null}
 }
+// Without a connection the database never answers: go on after a moment.
+const lSoon=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
 async function lSignOut(keepDevice){
   await seenStop();
   lStop();try{duelStop()}catch(e){}try{tpStop()}catch(e){}const u=LIVE.auth.currentUser;
-  try{if(u&&u.isAnonymous)await LIVE.db.doc('sessions/'+u.uid).delete()}catch(e){}
+  try{if(u&&u.isAnonymous)await lSoon(LIVE.db.doc('sessions/'+u.uid).delete(),2000)}catch(e){}
   if(!keepDevice)lRemSet(null);
   LIVE.role=null;LIVE.sess=null;LIVE.owner=null;LIVE.email='';
   await LIVE.auth.signOut();
@@ -396,7 +403,7 @@ function duelStart(as){
   DUEL.me={set:v=>top().then(()=>all(m=>m.set(v))),update:v=>all(m=>m.update(v)),remove:()=>all(m=>m.remove()),drop:()=>all(m=>m.onDisconnect().remove()),keep:()=>all(m=>m.onDisconnect().cancel())};
   // our own line, with who we are and where. Another window of the same sign-in that closes takes the line with it: it is put back when we see it gone
   let up=false,hi=0;const hello=()=>{hi=Date.now();return DUEL.me.set({sid:DUEL.sid,busy:!!DUEL.busy,away:!!document.hidden,at:DUEL.at||'',...(DUEL.teacher?{teacher:true}:{}),t:dSV(),since:dSV()}).catch(()=>{})};
-  on(db.ref('.info/connected'),s=>{up=s.val()===true;if(up){DUEL.me.drop().catch(()=>{});hello()}});
+  on(db.ref('.info/connected'),s=>{const was=up;up=s.val()===true;if(up)DUEL.down=0;else if(was)DUEL.down=Date.now();if(up){DUEL.me.drop().catch(()=>{});hello()}});
   on(db.ref('presence/'+DUEL.room),s=>{DUEL.online=duelSeats(s.val());if(up&&!DUEL.online[DUEL.uid]&&Date.now()-hi>3000)hello();for(const uid in DUEL.online)duelPeer((DUEL.online[uid]||{}).sid);duelPing('online')});
   on(db.ref(duelBox(DUEL.uid)),s=>{const v=s.val()||{};DUEL.incoming=Object.fromEntries(Object.keys(v).map(k=>[v[k].pid||k,v[k]]));duelPing('invite')});
   // Say when this tab is out of sight (another tab, the lid shut), and keep
