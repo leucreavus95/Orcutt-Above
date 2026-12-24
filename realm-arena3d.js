@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612240729';
-import {softCircle} from './realm-rounds.js?v=202612240729';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240729';
+import * as props from './realm-props3d.js?v=202612240817';
+import {softCircle} from './realm-rounds.js?v=202612240817';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240817';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -197,7 +197,9 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene)
    at the moment a skill or a fading fighter first needed it. Now they are made while the loading picture is up, a few with each picture, and kept:
    both looks of every fighter (solid and fading), what lies on the floor, and the kinds the skills use (PROGS). A material missing there still works,
    it is only made late. To see which are late: /mnt/project-files/optimization/fight-programs. */
-const PROGS=[],ahead=new WeakSet(),warm=new WeakSet();let kept=null;
+const PROGS=[],ahead=new WeakSet(),warm=new WeakSet(),queue=[];let kept=null,brought=null;
+// pictures and pieces that a champion's skills need, to be made ready one after another
+export const bring=l=>queue.push(...l);
 {const B='MeshBasicMaterial',S='MeshStandardMaterial',D=THREE.DoubleSide,F=THREE.FrontSide,flat={blending:THREE.CustomBlending};   // flat: lying on the floor (onFloor in live-fx.js)
   for(const side of[F,D]){for(const o of[{side,transparent:true},{side,...flat}])PROGS.push([B,{...o,map:1}],[B,o]);
     for(const transparent of[true,false])for(const flatShading of[false,true])PROGS.push([S,{side,transparent,flatShading},'many'],[S,{side,transparent,flatShading}]);PROGS.push([S,{side,map:1}])}
@@ -215,6 +217,12 @@ function prepare(R,scene,cam,figs,lights){
   const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target'].find(n=>!AURA[n]||!warm.has(AURA[n]));
   if(A){const t=aura(A);if(t.image){warm.add(t);R.initTexture(t);return}}
   if(!fxFloorOn.size&&!fxHitOn.size)for(const[o,x]of[[sheet,fxFloor()],[hits,fxHits()]])if(x&&x.canvas.width&&!warm.has(x.canvas)){const c=x.canvas;warm.add(c);c.fxBox.splice(0,4,0,0,c.width,c.height);if(send(R,o.material.uniforms,c))R.initTexture(o.material.uniforms.t.value);c.fxNew();return}
+  // what a champion brings along for his skills (LFX.ready): one thing with each picture. The last piece has stood in the place for a picture, so it goes
+  if(brought){scene.remove(brought);brought=null}
+  if(queue.length){const q=queue.shift();if(q.isTexture){R.initTexture(q);return}
+    q.traverse(o=>{o.frustumCulled=false;o.castShadow=true});brought=new THREE.Group();brought.scale.setScalar(1e-6);brought.position.set(0,BH.floor,0);brought.add(q);
+    // solid and see-through, because a fighter's own material is see-through while he waits
+    const m=q.material,was=m.transparent;for(const on of was?[true]:[true,false]){m.transparent=on;m.needsUpdate=true;R.compile(q,cam,scene)}m.transparent=was;m.needsUpdate=true;scene.add(brought);R.shadowMap.needsUpdate=true;return}
   if(kept&&kept.done)return;
   if(!kept){kept={n:0,shown:0,used:[],all:new THREE.Group(),geo:new THREE.PlaneGeometry(1,1),colors:new THREE.PlaneGeometry(1,1),map:new THREE.DataTexture(new Uint8Array(4).fill(255),1,1)};kept.map.colorSpace=THREE.SRGBColorSpace;
     kept.points=new THREE.BufferGeometry().setAttribute('position',kept.geo.attributes.position);kept.colors.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));kept.rgb=kept.geo.clone();kept.rgb.setAttribute('color',new THREE.BufferAttribute(new Float32Array(12).fill(1),3));const l=lights({map:kept.map,blending:THREE.AdditiveBlending,depthTest:true,toneMapped:true},1);kept.all.add(l);for(const o of[sheet,hits,ring(),l])R.compile(o,cam,scene);return}
@@ -224,7 +232,7 @@ function prepare(R,scene,cam,figs,lights){
   if(kept.n<PROGS.length){for(let i=0;i<6&&kept.n<PROGS.length;i++){const[type,o,how='']=PROGS[kept.n++],q=sample(new THREE[type](withMaps(o)),how);q.frustumCulled=false;q.castShadow=!!q.isMesh;kept.used.push(q);R.compile(q,cam,scene)}return}
   kept.show.clear();const some=kept.used.slice(kept.shown,kept.shown+=4);if(!some.length){scene.remove(kept.show);kept.done=true;return}
   kept.show.add(...some);if(!kept.show.parent)scene.add(kept.show);R.shadowMap.needsUpdate=true}
-export const warmed=()=>!!(kept&&kept.done);
+export const warmed=()=>!!(kept&&kept.done&&!queue.length&&!brought);
 const withMaps=o=>{const m={...o};for(const k in m)if(/map$/i.test(k))m[k]=kept.map;return m};
 // a small thing of one of the kinds in PROGS. many: many at once, tint: with a color each, rgb: painted by its points
 function sample(m,how){const has=k=>how.includes(k),geo=kept[how]||(has('rgb')?kept.rgb:kept.geo);if(!has('many'))return new THREE[how==='points'?'Points':how==='line'?'Line':'Mesh'](geo,m);

@@ -32,7 +32,16 @@ export function ownPiece(root,bone,name,dir,size,keep){let sk=null;root.traverse
 
 const mods={},asked={},casts=new Set();
 // get a champion's effects on the way, long before they are needed
-export const fetchFx=(name,who)=>who?fetchFx(name).then(async M=>{await M.need(who);M.last=new THREE.BufferGeometry().id;M.lastM=new THREE.Material().id}):asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,need:m.need,skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
+export const fetchFx=(name,who)=>who?fetchFx(name).then(async M=>{await M.need(who);M.last=new THREE.BufferGeometry().id;M.lastM=new THREE.Material().id}):asked[name]||(asked[name]=import('./fx/'+name+'.js').then(m=>mods[name]={make:m.default,need:m.need,ready:m.ready,maps:m.maps||[],skills:m.SKILLS,glow:m.GLOW,last:new THREE.BufferGeometry().id,lastM:new THREE.Material().id}).catch(e=>{delete asked[name];throw e}));
+const skinOf=F=>{let k=null;F.api.root.traverse(o=>{if(o.isSkinnedMesh&&!k)k=o});k.userData.stage=F.stage;return k};
+/* What a champion's skills need that would hold the picture up in the middle of one: large pictures, and pieces cut out of his model. His file lists
+   them in `maps` and `ready(skin)`, and realm-fig3d.js asks for them while the loading picture is up. Null: his file is still on the way */
+export const ready=F=>{const M=mods[F.ch];return M?[...M.maps,...(M.ready?M.ready(skinOf(F)):[])]:asked[F.ch]?null:[]};
+// the skills in which he runs up to an enemy. Those without a file of their own (the first champions, the monsters) do in skill 1, and some in another one too
+const CLOSE={brontos:[0,2],brakk:[0,1,2],voltan:[0,2]};
+export const runs=F=>mods[F.ch]?mods[F.ch].skills.slice(0,3).flatMap((s,k)=>s.run?[k]:[]):CLOSE[F.ch]||[0];
+// after a fight: the large pictures of everyone who wasn't in it leave the graphics card. They are sent again when they are needed
+export const rest=names=>{for(const n in mods)if(!names.has(n))for(const t of mods[n].maps)t.dispose()};
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
 // S.run.fly: he is something else on the way there and back (Origa's paper crane), so the cast begins before the run and ends when he is home. realm-arenafx.js tells it of both ways: leg('in' or 'back', seconds it takes), and home()
 // S.own and S.run.own: the effects take him along themselves, from the first moment or from S.out on (Garrow in his shell): start(clip) or goHome(), then clip() and put() until home()
@@ -78,7 +87,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     // home on his own feet, at his own pace (Thorne, between his two hops): over is true once he is there
     runHome(){const u=rlUI().b.B.all().find(x=>x.uid==F.unit.id.slice(4)),r={over:false};bhRun(u,A.way.q,[A.x,A.z]).done.then(()=>r.over=true);return r},
     // his skinned model, for pieces that are cut out of it
-    skin(){let k=null;api.root.traverse(o=>{if(o.isSkinnedMesh&&!k)k=o});k.userData.stage=F.stage;return k},
+    skin:()=>skinOf(F),
     // on his way there or back (S.run.fly): which way, seconds since he set out, and seconds until he is there
     leg:()=>C.way,
     // where he is now and which way he looks, as on a page

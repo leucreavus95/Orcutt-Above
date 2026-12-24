@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612240729';
+import * as A3 from './realm-arena3d.js?v=202612240817';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612240729';
+import {thinShadows,letGo} from './realm-light.js?v=202612240817';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -227,13 +227,13 @@ function stepIn(cv,unit,ch,stage){const k=place(unit,ch,stage),F=aside.get(k);if
   F.api.play('idle',{fade:0});pose(F,1/30);scene.add(F.hold);figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');return true}
 function drop(F){scene.remove(F.hold);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
 // who was in this fight, by the shapes of their models. Once it is over, the models of everyone else are cleared away
-let here=new Set(),over=false,shown=false,later=0;
+let here=new Set(),names=new Set(),over=false,shown=false,later=0;
 // a window (data-room) only shows a champion for a moment: whoever was in the last fight stays, and he goes a while after it was closed, in case it is opened again
 const LINGER=20000;
-function enter(F){if(F.show){shown=true;return}if(over){over=false;here=new Set()}F.api.root.traverse(o=>{if(o.geometry)here.add(o.geometry)})}
+function enter(F){if(F.show){shown=true;return}if(over){over=false;here=new Set();names=new Set()}names.add(F.ch);F.api.root.traverse(o=>{if(o.geometry)here.add(o.geometry)})}
 function leave(late){if(figs.size||loading.size||!shown&&(over||!here.size))return;if(R)R.setSize(1,1,false);   // the large sheet is not kept while nobody is on it
   if(shown&&late!==true){clearTimeout(later);later=setTimeout(leave,LINGER,true);return}
-  over=true;shown=false;clear(here,()=>over&&!shown&&!figs.size&&!loading.size,letGo).catch(()=>{})}
+  over=true;shown=false;const sure=()=>over&&!shown&&!figs.size&&!loading.size;clear(here,sure,letGo).then(()=>{if(sure()&&LFX.rest)LFX.rest(names)}).catch(()=>{})}
 // one step of a fighter's own movement
 function act(F,dt,i,slow,speed){const died=F.unit.classList.contains('dead');
     if(F.move!=='fall'){F.fall=F.over=null;if(!F.dead&&F.move!=='held')F.pin=0}
@@ -255,7 +255,16 @@ function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)re
     // his health bar: over the middle of his body and head, on top of what he wears there. While he is folded up (F.squash) it stays where it was
     const[lx,ly,lk]=A3.onStage(F.see.p,1);let x=0,n=0,y=1e9;for(const b of F.mass){x+=A3.onStage(b.getWorldPosition(_p),1)[0];n++}x=n?x/n:lx;if(F.head)x=(x+A3.onStage(F.head.bone.getWorldPosition(_p),1)[0])/2;
     for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;if(F.api.rest)y=Math.min(y,ly-lk*F.unitH*.22);   // never under the floor with him
-    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash?0:1-Math.exp(-dt*24);T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}}
+    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash?0:1-Math.exp(-dt*24);T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}
+  ripen(list)}
+/* While the loading picture is up, one fighter after another gets ready what would hold the picture up in the middle of his first skills: what his effects
+   need (LFX.ready; missing for some minutes after an update, while a browser still holds the older file), and how far forward he comes in his close attacks (lungeOf). Who joins a fight that is already going on learns the second when he needs it */
+function ripen(list){const free=!playing(),t=performance.now();
+  do{const F=list.find(F=>!F.ripe&&F.see);if(!F)return;
+    if(!F.todo){const l=F.foe||!LFX.ready?[]:LFX.ready(F);if(!l)return;A3.bring(l);F.todo=LFX.runs?LFX.runs(F):[]}
+    else if(free&&F.todo.length)lungeOf(F,F.todo.shift());
+    else F.ripe=true}
+  while(free&&performance.now()-t<12)}
 // back to a picture of each fighter, when the arena could not be loaded
 function flat(list){full=false;LFX.clear(scene);A3.rested(R.domElement);sun.castShadow=false;R.shadowMap.enabled=false;for(const F of figs.values()){A3.unseat(F);F.hold.visible=true;F.at=null;F.see=F.top3=F.over3=null;F.api.root.visible=false;F.fx.gain.value.set(1,0,0,1);F.fx.glow.value.w=0;if(F.clear)for(const m of F.mats){m.transparent=false;m.needsUpdate=true}F.clear=false}}
 /* called once per frame with the battle's hero canvases; poses and renders every figure that is ready */
@@ -309,7 +318,7 @@ export const fig={
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
   // no 3D figure is coming for this canvas: the picture of his model stands in
   none(cv){return dead||cv.__f3==='none'},fetchTeam,
-  get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},arenaFiles:A3.arenaFiles,get warmed(){return !full||A3.warmed()},
+  get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},arenaFiles:A3.arenaFiles,get warmed(){return !full||A3.warmed()&&[...figs.values()].every(F=>F.ripe||!F.see)},
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
   hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},
