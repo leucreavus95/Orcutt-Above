@@ -1,0 +1,6 @@
+/* Makes the arcade card picture, art/golf-card.webp, from the running game: node tools/golf/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/golf3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:25000});await p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await p.evaluate(()=>{const T=GOLF,R=T.R,o=R.render;T.hold(true);T.known(true);const G=T.newGame(()=>.4,{n:0,hole:T.makeHole({n:'',par:3,map:['......','.@....','....o.'],things:[{k:'door',x:3.7,z:0,len:.95,a:15,b:120,w:1.1}],stars:[[2.75,1.0]]})});G.start();T.G=G;R.render=()=>{};for(let i=0;i<150;i++)T.advance(1/60);T.aim.a=.16;for(let i=0;i<40;i++){T.aim.a=.16;T.aim.p=.55;T.advance(1/60)}
+  const c=new T.THREE.PerspectiveCamera(24,640/280,.1,190);R.render=o;c.position.set(6.3,4.8,14.6);c.lookAt(6.2,1.0,2.8);R.render(T.scene,c)});
+await p.screenshot({path:process.argv[2]||'/tmp/golfcard.png'});await b.close()})()

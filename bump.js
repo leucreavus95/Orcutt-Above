@@ -89,7 +89,11 @@ for (const [name, re] of [['camp3d.html', /(src="\.\/camp3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
-for (const [name, re] of [['swing3d.html', /(src="\.\/swing3d\.js)(\?v=\d+)?/g], ['swing3d.js', /(from '\.\/(?:student3d|rumble-pose|swing-rules)\.js)(\?v=\d+)?/g]]) {
+for (const [name, re] of [['golf3d.html', /(src="\.\/golf3d\.js)(\?v=\d+)?/g], ['golf3d.js', /(from '\.\/(?:student3d|rumble-pose|golf-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
+for (const [name, re] of [['swing3d.html', /(src="\.\/swing3d\.js)(\?v=\d+)?/g], ['swing3d.js', /(from '\.\/(?:student3d|student-light|rumble-pose|swing-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
@@ -132,4 +136,6 @@ for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-
   const page = fs.readFileSync(world, 'utf8');
   fs.writeFileSync(world, page.replace(/((?:from |import\()'\.\/(?:realm-[a-z0-9]+|island-sim|student3d|student-gait|three-simplify)\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
+// what the live site's version is: an old page in a browser compares itself with this (verCheck in index.html)
+fs.writeFileSync(path.join(__dirname, 'version.txt'), `?v=${stamp}\n`);
 console.log(`stamped ${count} script tags with ?v=${stamp}`);
