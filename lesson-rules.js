@@ -1,0 +1,187 @@
+/* ============================================================
+   LESSON RULES: everything about a digital lesson that needs no page.
+   Reads the text markup, finds the pen marks inside the narration, scores
+   answers, keeps quiz answers away from students, and checks a lesson for
+   mistakes. lesson.js uses it in the browser, tools/lesson in Node.
+   ============================================================ */
+const LessonRules=(()=>{
+  const KINDS=['text','big','table','list','cards','work','bar','graph','line','ask'];
+  const ASKS=['number','choice','sort','pair','text'];
+  const WHO=['I DO','WE DO','TURN & TALK','YOU DO'];
+  const MARK=/\{([^{}]+)\}/g;
+
+  /* ---------- text on the page ---------- */
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // [[word]] is a blank, **word** is bold, {3/4} is a stacked fraction
+  const blanksIn=t=>[...String(t??'').matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1]);
+  const inline=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>');
+  const plain=t=>String(t??'').replace(/\*\*/g,'').replace(/\[\[(.+?)\]\]/g,'$1').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'$1/$2');
+
+  // Every place the pen can write or mark in a block: address -> what is written there ('' when it is only marked).
+  function spots(b){
+    const out={};let n=0;const blanks=t=>blanksIn(t).forEach(w=>out[`${b.id}.${++n}`]=w);
+    if(b.type==='text'||b.type==='big')blanks(b.text);
+    if(b.type==='table')(b.rows||[]).forEach((r,i)=>{r.forEach(blanks);out[`${b.id}.r${i+1}`]=''});
+    if(b.type==='list')(b.items||[]).forEach((t,i)=>{blanks(t);out[`${b.id}.i${i+1}`]=''});
+    if(b.type==='cards')(b.cards||[]).forEach((c,i)=>{blanks(c.body);out[`${b.id}.c${i+1}`]=''});
+    if(b.type==='work')(b.lines||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t);
+    if(b.type==='bar'){(b.ticks||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t.label);out[`${b.id}.fill`]=b.fillLabel||'fill'}
+    if(b.type==='graph'){(b.lines||[]).forEach((l,i)=>out[`${b.id}.l${i+1}`]=l.label||'line');(b.paths||[]).forEach((p,i)=>out[`${b.id}.k${i+1}`]=p.label||'path');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
+    if(b.type==='line'){(b.arrows||[]).forEach((a,i)=>out[`${b.id}.a${i+1}`]=a.label||'arrow');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
+    out[b.id]='';
+    return out;
+  }
+  const pageSpots=step=>Object.assign({},...(step.page||[]).map(spots));
+
+  /* ---------- narration ---------- */
+  // "the {v.1} correct value" -> what is said, and each mark with the place in the words where it starts
+  function readCue(c){
+    if(c&&typeof c==='object')return{ask:c.ask,say:'',marks:[]};
+    const marks=[];let say='',last=0;
+    for(const m of String(c).matchAll(MARK)){
+      say+=c.slice(last,m.index);last=m.index+m[0].length;
+      const p=m[1].trim().split(/\s+/),act=p.length>1?p[0]:'write',to=p[p.length-1];
+      say=say.replace(/\s+$/,' ');marks.push({act,to,at:say.length});
+    }
+    say+=c.slice(last);
+    // taking a mark out can leave two spaces; keep the places in step with the text
+    let out='';const map=[];
+    for(const ch of say){map.push(out.length);if(!(ch===' '&&(!out||out.endsWith(' '))))out+=ch}
+    map.push(out.length);marks.forEach(m=>m.at=map[m.at]);
+    return{say:out.trimEnd(),marks};
+  }
+
+  /* ---------- answers ---------- */
+  // "3/4", "1 1/2", "-2.5", "20%", "$1,200" -> a number, or null
+  function toNum(v){
+    if(typeof v==='number')return isFinite(v)?v:null;
+    let s=String(v??'').trim().replace(/[−–]/g,'-').replace(/[$,%]/g,'').replace(/\s*[a-z°]+\.?$/i,'').trim();
+    let m=s.match(/^(-?)(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+    if(m)return +m[4]?(m[1]?-1:1)*((+m[2]||0)+m[3]/m[4]):null;
+    return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)?+s:null;
+  }
+  const near=(a,b,tol)=>a!=null&&Math.abs(a-b)<=(+tol||0)+1e-9;
+  const isBlank=(q,v)=>v==null||v===''||(q.type==='pair'&&(!Array.isArray(v)||v.length<2||v.some(x=>x==null||x==='')))||(q.type==='sort'&&(!Array.isArray(v)||q.items.some((_,i)=>v[i]==null)));
+  // true, false, or null when a person has to read it
+  function isRight(q,v){
+    if(isBlank(q,v))return false;
+    if(q.type==='number')return near(toNum(v),q.answer,q.tol);
+    if(q.type==='choice')return +v===q.answer;
+    if(q.type==='pair')return q.answer.every((a,i)=>near(toNum(v[i]),a,q.tol));
+    if(q.type==='sort')return q.answer.every((a,i)=>+v[i]===a);
+    return null;
+  }
+  // An ask block on a page is a question whose kind is the question's type
+  const asQ=b=>({...b,type:b.kind});
+  // The kind sentence for a mistake the lesson expected, or ''
+  function whyWrong(q,v){
+    const w=q.wrong||{};
+    if(q.type==='number'){const n=toNum(v);for(const k in w)if(near(n,toNum(k),Math.max(+q.tol||0,.051)))return w[k];return''}
+    if(q.type==='pair'){for(const k in w){const p=k.replace(/[()]/g,'').split(',').map(toNum);if(p.every((x,i)=>x!=null&&near(toNum(v[i]),x,q.tol)))return w[k]}return''}
+    return w[String(v)]||'';
+  }
+  const showAnswer=(q,v)=>q.type==='choice'?q.choices[v]??'':q.type==='pair'?(Array.isArray(v)?`(${v.join(', ')})`:''):q.type==='sort'?q.items.map((t,i)=>`${plain(t)}: ${q.bins[(v||[])[i]]??'?'}`).join(', '):v==null||v===''?'':`${v}${typeof v==='number'&&q.unit?(q.unit==='%'?'':' ')+q.unit:''}`;
+  // Marks for a finished quiz: {id:{ok:true|false|null}}. Marks a teacher set by hand stay.
+  function markQuiz(quiz,given,old){
+    const m={};for(const q of quiz){const o=(old||{})[q.id],ok=q.type==='text'?(o&&o.ok!=null?o.ok:isBlank(q,(given||{})[q.id])?false:null):isRight(q,(given||{})[q.id]);
+      m[q.id]={ok,why:ok===false?whyWrong(q,(given||{})[q.id]):''}}
+    const all=Object.values(m);return{marks:m,right:all.filter(x=>x.ok===true).length,waiting:all.filter(x=>x.ok===null).length,of:quiz.length};
+  }
+
+  /* ---------- what a student may have ---------- */
+  const SECRET=['answer','check','wrong','explain','tol'];
+  // Quiz questions go out without their answers. The full questions are the key.
+  function split(lesson){
+    const quiz=(lesson.quiz||[]).map(q=>Object.fromEntries(Object.entries(q).filter(([k])=>!SECRET.includes(k))));
+    return{open:{...lesson,quiz},key:lesson.quiz||[]};
+  }
+
+  // The database records of a lesson pack: what everyone in the class may list, the key, and the parts that open with the lesson.
+  // The teacher's page (lesson-store.js) and tools/lesson/publish.mjs both write these.
+  function records(pack){
+    const{open,key}=split(pack.lesson),audio=pack.audio||{},pages=(open.steps||[]).map(s=>s.id).filter(p=>audio[p]);
+    const parts={body:{json:JSON.stringify(open),voiced:pages}};
+    for(const p of pages)parts['a-'+p]={mp3:audio[p].mp3,timing:JSON.stringify(audio[p].timing)};
+    return{doc:{title:open.title,grade:open.grade||0,unit:open.unit||0,lesson:open.lesson||0,kind:open.kind||'lesson',voice:pages.length?pack.voice||'':''},key:JSON.stringify(key),parts};
+  }
+  // "7th grade math" is a grade 7 class
+  const ofGrade=(name,g)=>new RegExp(`(^|\\D)${+g}(\\D|$)`).test(String(name||''));
+
+  /* ---------- checking a lesson ---------- */
+  // plain arithmetic only: numbers, + - * / ( )
+  function sum(expr){
+    const s=String(expr).replace(/\s/g,'');if(!/^[\d.+\-*/()]+$/.test(s))throw new Error('not plain arithmetic');
+    let i=0;
+    const add=()=>{let v=mul();while(s[i]==='+'||s[i]==='-'){const o=s[i++],r=mul();v=o==='+'?v+r:v-r}return v};
+    const mul=()=>{let v=one();while(s[i]==='*'||s[i]==='/'){const o=s[i++],r=one();v=o==='*'?v*r:v/r}return v};
+    const one=()=>{if(s[i]==='-'){i++;return-one()}if(s[i]==='('){i++;const v=add();if(s[i++]!==')')throw new Error('missing )');return v}
+      const m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);if(!m)throw new Error('broken arithmetic');i+=m[0].length;return +m[0]};
+    const v=add();if(i<s.length)throw new Error('broken arithmetic');return v;
+  }
+  function checkQ(q,where,bad){
+    const at=`${where} question ${q.id||'(no id)'}`;
+    if(!q.id)bad.push(`${at}: needs an id`);
+    if(!ASKS.includes(q.type))return bad.push(`${at}: unknown type "${q.type}"`);
+    if(!q.q)bad.push(`${at}: no question text`);
+    if(q.answer==null)bad.push(`${at}: no answer`);
+    if(q.type==='number'&&typeof q.answer!=='number')bad.push(`${at}: the answer must be a number`);
+    if(q.type==='choice'&&!(q.choices&&q.choices[q.answer]!=null))bad.push(`${at}: the answer is not one of the choices`);
+    if(q.type==='choice'&&new Set(q.choices||[]).size<(q.choices||[]).length)bad.push(`${at}: two choices are the same`);
+    if(q.type==='pair'&&!(Array.isArray(q.answer)&&q.answer.length===2))bad.push(`${at}: the answer must be [x, y]`);
+    if(q.type==='sort'&&!(q.items&&q.bins&&Array.isArray(q.answer)&&q.answer.length===q.items.length&&q.answer.every(a=>q.bins[a]!=null)))bad.push(`${at}: needs items, bins and one answer for each item`);
+    if(q.check!=null&&['number','pair'].includes(q.type))[].concat(q.check).forEach((c,i)=>{const want=[].concat(q.answer)[i];
+      try{const v=sum(c);if(!(Math.abs(v-want)<=(+q.tol||0)+1e-6))bad.push(`${at}: ${c} is ${+v.toFixed(4)}, but the answer says ${want}`)}catch(e){bad.push(`${at}: check "${c}" is ${e.message}`)}});
+    else if(['number','pair'].includes(q.type))bad.push(`${at}: no check`);
+    for(const k in q.wrong||{})if(q.answer!=null&&isRight(q,q.type==='pair'?k.replace(/[()]/g,'').split(','):k))bad.push(`${at}: "${k}" is listed as wrong but it is right`);
+    if(!q.explain)bad.push(`${at}: no explain`);
+  }
+  function check(L){
+    const bad=[],note=[];
+    if(L.format!==1)bad.push('format must be 1');
+    if(!/^[a-z0-9-]+$/.test(L.id||''))bad.push('id may only have small letters, numbers and dashes');
+    if(!L.title)bad.push('no title');
+    if(!(L.steps||[]).length&&!(L.quiz||[]).length)bad.push('no pages and no quiz');
+    let words=0;const steps=new Set();
+    for(const s of L.steps||[]){
+      const at=`page "${s.id}"`;
+      if(!/^[a-z0-9-]+$/.test(s.id||''))bad.push(`${at}: id may only have small letters, numbers and dashes`);
+      if(steps.has(s.id))bad.push(`${at}: two pages have this id`);steps.add(s.id);
+      if(!WHO.includes(s.who))bad.push(`${at}: who must be ${WHO.join(', ')}`);
+      if(!s.title)bad.push(`${at}: no title`);
+      const ids=new Set();
+      for(const b of s.page||[]){
+        if(!b.id||ids.has(b.id))bad.push(`${at}: block id "${b.id}" is missing or used twice`);ids.add(b.id);
+        if(!KINDS.includes(b.type))bad.push(`${at}: unknown block type "${b.type}"`);
+        if(b.type==='ask')checkQ(asQ(b),at,bad);
+        if(b.type==='line'){const inside=v=>v>=b.min&&v<=b.max;if(!(b.max>b.min)||!(b.step>0))bad.push(`${at}: number line "${b.id}" needs min, max and step`);
+          else if((b.max-b.min)/b.step>24)bad.push(`${at}: number line "${b.id}" has too many ticks`);
+          (b.arrows||[]).forEach((a,i)=>{if(!inside(a.from)||!inside(a.to))bad.push(`${at}: arrow ${i+1} of "${b.id}" leaves the number line`);
+            const n=String(a.label||'').replace(/[−–]/g,'-').match(/^[+-]\d+(\.\d+)?$/);if(n&&Math.abs(a.to-a.from-+n[0])>1e-9)bad.push(`${at}: arrow ${i+1} of "${b.id}" says ${a.label} but goes from ${a.from} to ${a.to}`)});
+          (b.points||[]).forEach((p,i)=>{if(!inside(p.at))bad.push(`${at}: point ${i+1} of "${b.id}" is off the number line`)})}
+        if(b.type==='graph')(b.paths||[]).forEach((k,i)=>{if(!(k.points||[]).length||k.points.some(([x,y])=>x<b.x[0]||x>b.x[1]||y<b.y[0]||y>b.y[1]))bad.push(`${at}: path ${i+1} of "${b.id}" leaves the graph`)});
+        if(b.type==='table'&&(b.rows||[]).some(r=>r.length!==(b.head||r).length))bad.push(`${at}: table "${b.id}" has a row with the wrong number of cells`);
+      }
+      const sp=pageSpots(s),done=new Set(),asked=new Set();
+      (s.cues||[]).forEach((c,i)=>{
+        const r=readCue(c);
+        if(r.ask){asked.add(r.ask);if(!(s.page||[]).some(b=>b.id===r.ask&&b.type==='ask'))bad.push(`${at} line ${i+1}: there is no question "${r.ask}"`);return}
+        const n=r.say.split(/\s+/).filter(Boolean).length;words+=n;
+        if(!n)bad.push(`${at} line ${i+1}: nothing is said`);
+        if(n>45)note.push(`${at} line ${i+1}: ${n} words is long for one line`);
+        if(/[=+×÷%$<>≤≥≈·−*/\\]|\d\.\d|\d/.test(r.say))note.push(`${at} line ${i+1}: write numbers and symbols the way they are said: "${r.say.match(/\S*[\d=+×÷%$<>≤≥≈·−*/\\]\S*/)?.[0]}"`);
+        for(const m of r.marks){
+          if(!['write','circle','underline','box','point'].includes(m.act))bad.push(`${at} line ${i+1}: unknown mark "${m.act}"`);
+          if(!(m.to in sp))bad.push(`${at} line ${i+1}: "${m.to}" is not on the page`);
+          else if(m.act==='write'){if(done.has(m.to))bad.push(`${at} line ${i+1}: "${m.to}" is written twice`);done.add(m.to)}
+          else if(m.act!=='point'&&sp[m.to]&&!done.has(m.to))bad.push(`${at} line ${i+1}: "${m.to}" is marked before it is written`);
+        }
+      });
+      for(const k in sp)if(sp[k]&&!done.has(k))bad.push(`${at}: nothing writes "${k}" (${sp[k]})`);
+      for(const b of s.page||[])if(b.type==='ask'&&!asked.has(b.id))bad.push(`${at}: the voice never stops for question "${b.id}"`);
+    }
+    for(const part of['practice','quiz']){const ids=new Set();for(const q of L[part]||[]){checkQ(q,part,bad);if(ids.has(q.id))bad.push(`${part}: question id "${q.id}" is used twice`);ids.add(q.id)}}
+    return{bad,note,words};
+  }
+  return{KINDS,WHO,esc,asQ,inline,plain,blanksIn,spots,pageSpots,readCue,toNum,isBlank,isRight,whyWrong,showAnswer,markQuiz,split,records,ofGrade,sum,check};
+})();
+if(typeof module!=='undefined')module.exports=LessonRules;

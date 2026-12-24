@@ -310,6 +310,46 @@ service cloud.firestore {
       allow create: if ownsNew();
     }
 
+    // Digital lessons. A class sees the titles of its lessons. The parts (the lesson itself and the voice) open at the
+    // time in open; 0 is hidden. The quiz answers are in lessonkeys, which only the teacher can read.
+    match /lessons/{lid} {
+      function lesson() { return get(/databases/$(database)/documents/lessons/$(lid)).data; }
+      allow read: if owns() || (hasSess() && sess().cid in resource.data.classes);
+      allow create: if ownsNew();
+      allow update: if owns() && ownsNew();
+      allow delete: if owns();
+      match /parts/{part} {
+        allow read: if owns()
+          || (hasSess() && sess().cid in lesson().classes && lesson().open > 0 && lesson().open <= request.time.toMillis());
+        allow create: if ownsNew() && lesson().owner == request.auth.uid;
+        allow update: if owns() && ownsNew();
+        allow delete: if owns();
+      }
+    }
+    match /lessonkeys/{lid} {
+      allow read, delete: if owns();
+      allow create: if ownsNew();
+      allow update: if owns() && ownsNew();
+    }
+
+    // A student's work in a lesson, named "{lesson}~{student}". Only that student and the teacher can read it.
+    // The student can't write marks, and can't change the quiz once it is sent.
+    match /lessonwork/{id} {
+      function mineNew() {
+        let d = request.resource.data;
+        return isMe(d.sid) && inClass(d.classId) && d.owner == classOwner(d.classId) && id == d.lid + '~' + d.sid
+          && d.keys().hasOnly(['owner', 'classId', 'sid', 'lid', 'json', 'quiz', 'sent', 't', 'marks'])
+          && d.json is string && d.json.size() < 60000
+          && (!('quiz' in d) || (d.quiz is string && d.quiz.size() < 20000));
+      }
+      allow read: if owns() || isMe(resource == null ? id.split('~')[1] : resource.data.sid);
+      allow create: if mineNew() && !('marks' in request.resource.data);
+      allow update: if (owns() && ownsNew())
+        || (mineNew() && !changed().hasAny(['marks'])
+            && (!('sent' in resource.data) || !changed().hasAny(['quiz', 'sent'])));
+      allow delete: if owns();
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);

@@ -1,0 +1,126 @@
+/* ============================================================
+   LESSON PAGE: draws one notebook page, writes on it with the pen,
+   and draws questions. lesson.js decides when; this file knows how.
+   ============================================================ */
+const LessonPage=(()=>{
+  const R=LessonRules,calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const whoClass={'I DO':'','WE DO':'we','TURN & TALK':'turn','YOU DO':'you'};
+
+  /* ---------- drawing ---------- */
+  // Text with its blanks. n counts the blanks of the whole block.
+  function text(t,id,n){
+    return R.inline(t).replace(/\[\[(.+?)\]\]/g,(m,w)=>`<span class="blank"><span class="ink" data-at="${id}.${++n.n}">${w}</span></span>`);
+  }
+  function block(b){
+    const n={n:0},E=R.esc;let h='';
+    if(b.type==='text')h=`<p class="txt">${text(b.text,b.id,n)}</p>`;
+    if(b.type==='big')h=`<p class="big">${text(b.text,b.id,n)}</p>`;
+    if(b.type==='table')h=`<table class="tb">${b.head?`<thead><tr>${b.head.map(c=>`<th>${R.inline(c)}</th>`).join('')}</tr></thead>`:''}<tbody>${b.rows.map((r,i)=>`<tr data-spot="${b.id}.r${i+1}">${r.map(c=>`<td>${text(c,b.id,n)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    if(b.type==='list')h=`<ol class="lst">${b.items.map((t,i)=>`<li data-spot="${b.id}.i${i+1}">${text(t,b.id,n)}</li>`).join('')}</ol>`;
+    if(b.type==='cards')h=`<div class="cards">${b.cards.map((c,i)=>`<div class="card" data-spot="${b.id}.c${i+1}"><b>${E(c.title)}</b><span>${text(c.body,b.id,n)}</span><small>${E(c.small||'')}</small></div>`).join('')}</div>`;
+    if(b.type==='work')h=`<div class="work">${b.title?`<h3>${R.inline(b.title)}</h3>`:''}${b.lines.map((t,i)=>`<p><span class="ink" data-at="${b.id}.${i+1}">${R.inline(t)}</span></p>`).join('')}</div>`;
+    if(b.type==='bar')h=`<div class="pbar"><span class="fl" style="left:${b.fill/b.max*100}%">${E(b.fillLabel||'')}</span><div class="rail"><i data-at="${b.id}.fill" data-w="${b.fill/b.max*100}"></i></div>${b.ticks.map((t,i)=>`<span class="tick${i<b.ticks.length-1?' left':t.pct/b.max>.85?' end':''}" style="left:${t.pct/b.max*100}%"><span class="ink" data-at="${b.id}.${i+1}">${E(t.label)}</span></span>`).join('')}</div>`;
+    if(b.type==='graph')h=graph(b);
+    if(b.type==='line')h=numline(b);
+    if(b.type==='ask')h=`<div class="ask later" data-ask="${E(b.id)}"></div>`;
+    return`<div class="blk" data-spot="${E(b.id)}">${h}</div>`;
+  }
+  const f1=n=>+n.toFixed(1);
+  // a step of 1, 2 or 5 (times ten) that gives at most `most` steps
+  function nice(span,most){let p=10**Math.floor(Math.log10(span/most));for(;;p*=10)for(const k of[1,2,5])if(span/(k*p)<=most+1e-9)return k*p}
+  const every=(a,z,st)=>{const o=[];for(let i=Math.ceil(a/st-1e-9);i*st<=z+1e-9;i++)o.push(+(i*st).toFixed(6));return o};
+  const num=v=>String(v).replace('-','−');
+  function graph(b){
+    const W=320,H=300,l=b.yl?48:30,r=14,t=16,m=b.xl?44:28,[x0,x1]=b.x,[y0,y1]=b.y,f=f1,E=R.esc,X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>H-m-(y-y0)/(y1-y0)*(H-t-m);
+    const gx=nice(x1-x0,12),gy=nice(y1-y0,12),ax=Math.min(Math.max(0,x0),x1),ay=Math.min(Math.max(0,y0),y1);   // the axes sit at 0, or at the edge when 0 is off the grid
+    const g=every(x0,x1,gx).map(x=>`<path d="M${f(X(x))} ${t}V${H-m}"/>`).join('')+every(y0,y1,gy).map(y=>`<path d="M${l} ${f(Y(y))}H${W-r}"/>`).join('');
+    const nx=nice(x1-x0,7),ny=nice(y1-y0,7),nums=every(x0,x1,nx).filter(v=>v||x0===0).map(v=>`<text x="${f(X(v))}" y="${f(Y(ay)+15)}" text-anchor="middle">${num(v)}</text>`).join('')+every(y0,y1,ny).filter(v=>v||y0===0&&x0!==0).map(v=>`<text x="${f(X(ax)-6)}" y="${f(Y(v)+4)}" text-anchor="end">${num(v)}</text>`).join('');
+    const names=(b.xl?`<text x="${f((l+W-r)/2)}" y="${H-6}" text-anchor="middle">${E(b.xl)}</text>`:'')+(b.yl?`<text transform="translate(13 ${f((t+H-m)/2)}) rotate(-90)" text-anchor="middle">${E(b.yl)}</text>`:'');
+    // a name beside a spot, on the side with more room
+    const name=(x,y,s,dy=-9)=>{const right=X(x)<(l+W-r)/2;return s?`<text class="lab" x="${f(X(x)+(right?8:-8))}" y="${f(Math.max(t+12,Math.min(H-m-6,Y(y)+dy)))}" text-anchor="${right?'start':'end'}">${E(s)}</text>`:''};
+    const lines=(b.lines||[]).map((q,i)=>{
+      // the part of the line inside the grid, from left to right
+      const pts=[[x0,q.m*x0+q.b],[x1,q.m*x1+q.b]];if(q.m)pts.push([(y0-q.b)/q.m,y0],[(y1-q.b)/q.m,y1]);
+      const e=pts.filter(p=>p[0]>=x0-1e-9&&p[0]<=x1+1e-9&&p[1]>=y0-1e-9&&p[1]<=y1+1e-9).sort((a,c)=>a[0]-c[0]),a=e[0],z=e[e.length-1];if(!a)return'';
+      const at=q.labelAt??(a[0]+(z[0]-a[0])*(i%2?.72:.28)),low=i%2,start=(q.m<0)===!low;
+      return`<g class="hid c${i%3+1}" data-at="${b.id}.l${i+1}"><path class="gl" pathLength="1" d="M${f(X(a[0]))} ${f(Y(a[1]))}L${f(X(z[0]))} ${f(Y(z[1]))}"/>${q.label?`<text class="lab" x="${f(X(at)+(start?8:-8))}" y="${f(Y(q.m*at+q.b)+(low?20:-8))}" text-anchor="${start?'start':'end'}">${E(q.label)}</text>`:''}</g>`}).join('');
+    const n=(b.lines||[]).length,paths=(b.paths||[]).map((k,i)=>{const p=k.points,z=p[p.length-1],down=p.length>1&&z[1]<p[p.length-2][1];   // its name goes by its end, on the side the path doesn't come from
+      return`<g class="hid c${(i+n)%3+1}" data-at="${b.id}.k${i+1}"><path class="gl" pathLength="1" d="M${p.map(q=>`${f(X(q[0]))} ${f(Y(q[1]))}`).join('L')}"/>${name(z[0],z[1],k.label,down?22:-9)}</g>`}).join('');
+    const pts=(b.points||[]).map((p,i)=>`<g class="hid" data-at="${b.id}.p${i+1}"><circle cx="${f(X(p.x))}" cy="${f(Y(p.y))}" r="6" fill="#e2571e"/>${name(p.x,p.y,p.label)}</g>`).join('');
+    const all=[...(b.lines||[]),...(b.paths||[]),...(b.points||[])].map(q=>q.label).filter(Boolean).join(', ');
+    return`<svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph${all?': '+E(all):''}"><g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}${lines}${paths}${pts}</svg>`;
+  }
+  // A number line. Arrows stack away from it in order: up from a flat line, to the right of a standing one.
+  function numline(b){
+    const f=f1,E=R.esc,v=!!b.vertical,n=(b.arrows||[]).length,far=(b.points||[]).some(p=>p.label),gap=v?58:34,small=innerWidth<760,len=v?320:small?372:720,pad=v?22:small?24:34;
+    const base=v?64:34+n*gap,W=v?Math.max(230,base+30+n*gap+(far?130:0)):len,H=v?len:base+(far?62:36),P=x=>v?H-pad-(x-b.min)/(b.max-b.min)*(H-2*pad):pad+(x-b.min)/(b.max-b.min)*(W-2*pad);
+    const xy=(along,off)=>v?`${f(base+off)} ${f(along)}`:`${f(along)} ${f(base-off)}`;
+    const room=(len-2*pad)/((b.max-b.min)/b.step),skip=v?Math.ceil(17/room):Math.ceil((14+8*Math.max(String(b.min).length,String(b.max).length))/room);   // too many numbers for the space: name every second or third tick
+    const ticks=every(b.min,b.max,b.step).map(t=>`<path d="M${xy(P(t),-6)}L${xy(P(t),6)}"/>`).join(''),nums=every(b.min,b.max,b.step).filter(t=>Math.round(t/b.step)%skip===0).map(t=>v?`<text x="${base-13}" y="${f(P(t)+5)}" text-anchor="end">${num(t)}</text>`:`<text x="${f(P(t))}" y="${base+25}" text-anchor="middle">${num(t)}</text>`).join('');
+    const ends=v?`M${base} 4V${H-4}`:`M6 ${base}H${W-6}`;
+    const arrows=(b.arrows||[]).map((a,i)=>{const off=20+i*gap,p=P(a.from),q=P(a.to),d=Math.sign(q-p)||1,mid=(p+q)/2;
+      return`<g class="hid ${a.to<a.from?'c2':'c1'}" data-at="${b.id}.a${i+1}"><path d="M${xy(p,4)}L${xy(p,off)}" class="dash"/><path class="gl" pathLength="1" d="M${xy(p,off)}L${xy(q,off)}"/><path class="gl" d="M${xy(q-d*9,off+6)}L${xy(q,off)}L${xy(q-d*9,off-6)}"/>${a.label?v?`<text class="lab" x="${base+off+8}" y="${f(mid+5)}">${E(a.label)}</text>`:`<text class="lab" x="${f(mid)}" y="${base-off-7}" text-anchor="middle">${E(a.label)}</text>`:''}</g>`}).join('');
+    const pts=(b.points||[]).map((p,i)=>`<g class="hid" data-at="${b.id}.p${i+1}"><circle cx="${v?base:f(P(p.at))}" cy="${v?f(P(p.at)):base}" r="7" fill="#e2571e"/>${p.label?v?`${n?`<path class="dash" d="M${base+9} ${f(P(p.at))}H${base+14+n*gap}"/>`:''}<text class="lab" x="${base+18+n*gap}" y="${f(P(p.at)+5)}">${E(p.label)}</text>`:`<text class="lab" x="${f(Math.max(40,Math.min(W-40,P(p.at))))}" y="${base+50}" text-anchor="middle">${E(p.label)}</text>`:''}</g>`).join('');
+    return`<svg class="nl${v?' up':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Number line from ${num(b.min)} to ${num(b.max)}${b.unit?' '+E(b.unit):''}"><g stroke="#5a6878" stroke-width="2" fill="none"><path d="${ends}"/>${ticks}</g>${nums}${b.unit?`<text x="${v?base-13:W-4}" y="${v?12:base-10}" text-anchor="end">${E(b.unit)}</text>`:''}${arrows}${pts}</svg>`;
+  }
+  const page=s=>`<div class="ptop"><h2>${R.esc(s.title)}</h2><span class="who ${whoClass[s.who]||''}">${R.esc(s.who)}</span></div><div class="bl">${s.page.map(block).join('')}</div>`;
+
+  /* ---------- the pen ---------- */
+  const PEN='<svg id="pen" viewBox="0 0 34 34" aria-hidden="true"><path d="M2 32l3-10L24 3a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4L12 29z" fill="#1b3fc4"/><path d="M2 32l3-10 7 7z" fill="#f3d3b0"/><path d="M2 32l1.2-4 2.8 2.8z" fill="#17233a"/></svg>';
+  let going=[];
+  const at=(root,to)=>root.querySelector(`[data-at="${CSS.escape(to)}"]`)||root.querySelector(`[data-spot="${CSS.escape(to)}"]`);
+  function stop(){going.forEach(g=>g.end());going=[]}
+  // Runs step(0..1) for ms, then end. fast skips to the end, for rewinding and finished notes.
+  function run(ms,fast,step,end){
+    if(fast||calm()||ms<=0){step(1);end&&end();return}
+    const t0=performance.now(),me={end(){cancelAnimationFrame(id);step(1);end&&end();going=going.filter(g=>g!==me)}};let id;
+    const f=t=>{const k=Math.min(1,(t-t0)/ms);step(k);k<1?id=requestAnimationFrame(f):me.end()};id=requestAnimationFrame(f);going.push(me);
+  }
+  function penTo(root,el,k,down){
+    const pen=root.querySelector('#pen');if(!pen)return;const a=root.getBoundingClientRect(),b=el.getBoundingClientRect(),z=a.width/root.offsetWidth||1;
+    pen.style.transform=`translate(${(b.left-a.left+b.width*k)/z-2}px,${(b.top-a.top+b.height*(down??(.62+.12*Math.sin(k*40))))/z-32}px)`;pen.classList.add('on');
+    clearTimeout(penTo.t);penTo.t=setTimeout(()=>pen.classList.remove('on'),900);
+  }
+  function show(root,el){const d=root.closest('.desk');if(!d)return;const a=d.getBoundingClientRect(),b=el.getBoundingClientRect();
+    if(b.bottom>a.bottom-30||b.top<a.top+10)d.scrollTo({top:d.scrollTop+(b.top-a.top-a.height*.4)/(a.width/d.offsetWidth||1),behavior:calm()?'auto':'smooth'})}
+  function mark(root,m,fast,mine){
+    const el=at(root,m.to);if(!el)return;if(!fast)show(root,el);
+    if(m.act==='write'){
+      if(el.tagName==='I'){el.style.width=el.dataset.w+'%';el.closest('.pbar').querySelector('.fl').classList.add('on');return}
+      if(el.tagName==='g'){el.classList.remove('hid');const p=el.querySelector('.gl');if(p&&!fast){p.style.strokeDasharray=1;run(1100,fast,k=>p.style.strokeDashoffset=1-k,()=>p.style.strokeDasharray='')}return}
+      if(el.classList.contains('on'))return;
+      el.classList.add('on');if(mine)el.classList.add('mine');const tick=el.closest('.tick');if(tick)tick.classList.add('on');
+      run(Math.min(2600,220+el.textContent.length*75),fast,k=>{el.style.clipPath=k<1?`inset(-10% ${100-k*100}% -10% 0)`:'';if(k<1)penTo(root,el,k)});
+    }else if(m.act==='point'){
+      if(fast)return;el.classList.add('point');setTimeout(()=>el.classList.remove('point'),2600);
+    }else{
+      if(el.querySelector(`.scrib.${m.act}`))return;
+      if(getComputedStyle(el).display==='inline')el.classList.add('rel');
+      const d={circle:'M12 55C2 20 40 2 60 4c28 2 42 24 37 48C92 86 60 98 38 95 12 92 0 70 6 42 10 22 30 8 52 6',underline:'M2 98C30 92 66 102 98 95',box:'M2 4L98 2 99 97 1 98 2 3'}[m.act];
+      el.insertAdjacentHTML('beforeend',`<svg class="scrib ${m.act}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${d}"/></svg>`);
+      const p=el.lastElementChild.firstChild;if(!fast){p.style.strokeDasharray='1';run(700,fast,k=>{p.style.strokeDashoffset=1-k;if(k<1)penTo(root,el,k,.9)},()=>p.style.strokeDasharray='')}
+    }
+  }
+
+  /* ---------- questions ---------- */
+  // The place to answer. Every control carries data-v, so readQ can find it again.
+  function drawQ(q,v,lock){
+    const d=lock?' disabled':'',E=R.esc;
+    if(q.type==='choice')return`<div class="opts" role="group">${q.choices.map((c,i)=>`<button type="button" data-pick="${i}" aria-pressed="${v!=null&&v!==''&&+v===i}"${d}>${R.inline(c)}</button>`).join('')}</div>`;
+    if(q.type==='number')return`<span class="num">${q.unit==='$'?'$':''}<input type="text" autocomplete="off" aria-label="Your answer" data-num="0" value="${E(v??'')}"${d}>${q.unit&&q.unit!=='$'?E(q.unit):''}</span>`;
+    if(q.type==='pair')return`<span class="num pair">( <input type="text" autocomplete="off" aria-label="x" data-num="0" value="${E((v||[])[0]??'')}"${d}> , <input type="text" autocomplete="off" aria-label="y" data-num="1" value="${E((v||[])[1]??'')}"${d}> )</span>`;
+    if(q.type==='sort')return`<div class="sort">${q.items.map((t,i)=>`<div><b>${R.inline(t)}</b>${q.bins.map((b,k)=>`<button type="button" data-bin="${i}:${k}" aria-pressed="${(v||[])[i]===k}"${d}>${E(b)}</button>`).join('')}</div>`).join('')}</div>`;
+    return`<textarea class="open" aria-label="Your answer" maxlength="600"${d}>${E(v??'')}</textarea>`;
+  }
+  // Keeps the answer current while the student works: calls changed(value).
+  function wireQ(box,q,v,changed){
+    let val=q.type==='pair'||q.type==='sort'?[...(v||[])]:v;
+    box.addEventListener('click',e=>{const p=e.target.closest('[data-pick]'),b=e.target.closest('[data-bin]');
+      if(p){val=+p.dataset.pick;box.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',x===p));changed(val)}
+      if(b){const[i,k]=b.dataset.bin.split(':').map(Number);val[i]=k;box.querySelectorAll(`[data-bin^="${i}:"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));
+        for(let j=0;j<q.items.length;j++)val[j]??=null;changed([...val])}});
+    box.addEventListener('input',e=>{const t=e.target;if(t.dataset.num!=null){if(q.type==='pair'){val[+t.dataset.num]=t.value.trim();val[0]??='';val[1]??='';changed([...val])}else changed(t.value.trim())}
+      else if(t.matches('.open'))changed(t.value)});
+  }
+  return{page,PEN,mark,stop,drawQ,wireQ,at,show};
+})();

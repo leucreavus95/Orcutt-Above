@@ -417,7 +417,7 @@ function duelStart(as){
     if(duelRoom(DUEL.cid)!==DUEL.room&&!DUEL.busy&&!DUEL.out&&!DUEL.pend){duelStop();duelStart(as);return duelPing('online')}
     duelCard();if(DUEL.me){if(DUEL.online[DUEL.uid])DUEL.me.update({t:dSV()}).catch(()=>{});else if(up)hello()}},25000);DUEL.offs.push(()=>clearInterval(beat));
 }
-const duelRoom=rlHmIsle;
+const duelRoom=cid=>rlHmIsle(cid);   // looked up when it is used: the lessons page loads this file without the Realm
 /* A student can't read another class's students, so each student keeps a small card for linked classes:
      cards/{sid}: {isle, classId, owner, sid, n: their name, eq: what they wear, elo: chess rating}
    The rules check the name and the island, and show it only to classes on that island. */

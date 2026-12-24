@@ -1,0 +1,75 @@
+/* ============================================================
+   LESSON DESK: the teacher's side of lessons. Add a lesson pack, choose its
+   classes, share it to Google Classroom, and see who did what. Quizzes are
+   scored as soon as the results open.
+   ============================================================ */
+const LessonDesk=(()=>{
+  const R=LessonRules,link=id=>new URL('lesson.html#'+id,location.href).href;
+  let classes=[];
+  const when=n=>!n.open?'hide':n.open>Date.now()?'day':'now',dayOf=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  async function home(){
+    leave();document.title='Lessons · Orcutt Above';let list;
+    try{[list,classes]=await Promise.all([store.list(),store.classes()])}
+    catch(e){console.warn(e);app.innerHTML=`<div class="wide"><div class="sheet"><h2>Lessons aren't switched on yet</h2><p>The database needs the new rules first: copy <b>firestore.rules</b> into the Firebase console, under Firestore Database and Rules, and press Publish. Then open this page again.</p></div></div>`;return}
+    app.innerHTML=`<div class="wide"><header><h1>Lessons</h1><a class="btn" href="./">Orcutt Above</a></header>
+      <label class="drop"><input type="file" id="add" accept=".json" multiple><b>Add a lesson</b><br>Drop lesson packs here, or press to choose them.</label>
+      ${list.map(n=>`<section class="sheet" data-les="${esc(n.id)}"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2>${esc(n.title)}</h2><p class="soft">${esc(by(n))}${/^kokoro/.test(n.voice)?' · stand-in voice':n.voice||n.kind==='test'?'':' · no voice yet'}</p></div>
+        <div class="row"><a class="btn small" href="#${esc(n.id)}">Open</a><a class="btn small" href="#results-${esc(n.id)}">Results</a></div></div>
+        <div class="chips when" role="radiogroup" aria-label="When students can open it">${[['hide','Hidden'],['now','Open now'],['day','On a day']].map(([k,t])=>`<label><input type="radio" name="w-${esc(n.id)}" value="${k}"${k===when(n)?' checked':''}>${t}</label>`).join('')}<input type="date" aria-label="Opens on" value="${when(n)==='day'?dayOf(n.open):''}"${when(n)==='day'?'':' hidden'}></div>
+        <div class="chips who2" style="margin-top:10px">${classes.map(c=>`<label><input type="checkbox" value="${esc(c.id)}"${(n.classes||[]).includes(c.id)?' checked':''}>${esc(c.name)}</label>`).join('')}</div>
+        <div class="row" style="margin-top:14px"><a class="btn small" target="_blank" rel="noopener" href="https://classroom.google.com/share?url=${encodeURIComponent(link(n.id))}">Share to Google Classroom</a><button class="btn small" data-copy="${esc(n.id)}">Copy link</button><button class="btn small" data-del="${esc(n.id)}">Delete</button></div></section>`).join('')||'<div class="sheet"><h2>No lessons yet</h2><p class="soft">Add your first one above.</p></div>'}</div>`;
+    const drop=$('.drop');$('#add').onchange=e=>add([...e.target.files]);
+    drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');add([...e.dataTransfer.files])};
+    app.querySelectorAll('[data-les]').forEach(s=>{const id=s.dataset.les;
+      s.querySelector('.who2').onchange=async e=>{const t=e.target;try{await store.change(id,{classes:[...s.querySelectorAll('.who2 :checked')].map(x=>x.value)});tell(t.checked?'That class gets this lesson.':'That class doesn\'t get this lesson.')}catch(x){t.checked=!t.checked;tell('That didn\'t save. Try again.')}};
+      s.querySelector('.when').onchange=async()=>{const k=s.querySelector('.when :checked').value,d=s.querySelector('[type=date]');d.hidden=k!=='day';if(k==='day'&&!d.value){d.focus();tell('Pick the day it opens.');return}
+        const open=k==='hide'?0:k==='now'?Date.now():new Date(d.value+'T00:00').getTime();
+        try{await store.change(id,{open});tell(k==='hide'?'Students can\'t open it.':open>Date.now()?`It opens ${new Date(open).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}.`:'Students can open it now.')}catch(x){tell('That didn\'t save. Try again.');home()}};
+      s.querySelector('[data-copy]').onclick=()=>navigator.clipboard.writeText(link(id)).then(()=>tell('Link copied.'),()=>tell(link(id)));
+      s.querySelector('[data-del]').onclick=async e=>{const b=e.currentTarget;if(!b.sure){b.sure=1;b.textContent='Delete for every class?';return}b.disabled=true;try{await store.remove(id);home()}catch(x){b.disabled=false;tell('It wasn\'t deleted. Try again.')}}});
+  }
+  // One file can hold one lesson or a whole set of them ({packs:[...]}).
+  async function add(files){
+    const packs=[];
+    for(const f of files){
+      let p;try{p=JSON.parse(await f.text())}catch(e){tell(`${f.name} isn't a lesson pack.`);return}
+      for(const k of p.packs||[p.lesson&&p.lesson.format?p:{lesson:p}]){   // a lesson file without its voice works too
+        const{bad}=k.lesson&&k.lesson.format?R.check(k.lesson):{bad:['it is not a lesson']};if(bad.length){tell(`${f.name} has a mistake in it: ${bad[0]}`);return}
+        packs.push(k)}
+    }
+    for(const[i,p]of packs.entries()){
+      $('.drop').innerHTML=`<b>Adding ${esc(p.lesson.title)}${packs.length>1?` (${i+1} of ${packs.length})`:''}…</b><br>Keep this page open.`;
+      try{await store.publish(p,classes.filter(c=>!c.hr&&R.ofGrade(c.name,p.lesson.grade)).map(c=>c.id))}catch(e){console.warn(e);tell('It didn\'t save. Check your internet and add it again.');return home()}
+    }
+    await home();tell(packs.length>1?`${packs.length} lessons added. Choose when each one opens.`:'Added. Choose when it opens.');
+  }
+
+  /* ---------- results ---------- */
+  async function results(id,open){
+    leave();app.innerHTML='<p class="wait">Getting their work…</p>';
+    let m,r;try{[{lesson:m},r,classes]=await Promise.all([store.open(id),store.results(id),store.classes()])}catch(e){console.warn(e);app.innerHTML='<div class="wide"><div class="sheet"><h2>The results didn\'t load</h2><p>Check your internet and try again.</p></div></div>';return}
+    const list=(await store.list()).find(n=>n.id===id),mine=classes.filter(c=>(list&&list.classes||[]).includes(c.id)),S=m.steps||[],P=m.practice||[];
+    // score what came in since last time
+    for(const sid in r.work){const w=r.work[sid];if(!w.sent)continue;const got=R.markQuiz(r.key,w.quiz,w.marks&&w.marks.q),now=LessonBack(r.key,got);
+      if(JSON.stringify(now)!==JSON.stringify(w.marks)){w.marks=now;store.saveMarks(id,sid,now).catch(e=>{console.warn(e);tell('Some scores didn\'t save.')})}}
+    const row=s=>{const w=r.work[s.id],M=w&&w.marks,p=w&&w.practice||{},seen=w?S.filter(x=>(w.seen||{})[x.id]).length:0,ok=P.filter(q=>(p[q.id]||{}).ok===true).length,done=P.filter(q=>(p[q.id]||{}).done).length;
+      return`<tr><td><b>${esc(s.name)}</b></td>${S.length?`<td class="c hide">${seen||'–'}${seen?` of ${S.length}`:''}</td>`:''}${P.length?`<td class="c hide">${done?`${ok} of ${P.length}`:'–'}</td>`:''}<td class="c">${M?`<span class="${M.right/M.of>=.7?'ok':'no'}">${M.right} of ${M.of}</span>${M.waiting?`<br><small class="soft">${M.waiting} to read</small>`:''}`:'–'}</td><td class="c">${w&&w.sent?`<button class="btn small" data-kid="${esc(s.id)}">Look</button>`:''}</td></tr>`};
+    // the questions most students missed come first
+    const sent=r.students.filter(s=>mine.some(c=>c.id===s.classId)&&r.work[s.id]&&r.work[s.id].marks),miss=r.key.map((q,i)=>({q,i,n:sent.filter(s=>(r.work[s.id].marks.q[q.id]||{}).ok===false).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n)[0];
+    app.innerHTML=`<div class="wide"><header><h1>${esc(m.title)}</h1><a class="btn" href="#">All lessons</a></header>
+      ${sent.length?`<div class="sheet"><h2>${sent.length} sent the quiz</h2>${miss?`<p style="margin-top:4px">Most missed: number ${miss.i+1}, by ${miss.n} of ${sent.length}. ${R.inline(miss.q.q)}</p>`:'<p>Nobody missed a question.</p>'}</div>`:''}
+      ${mine.map(c=>`<section class="sheet"><h2 style="margin-bottom:8px">${esc(c.name)}</h2><table class="res"><thead><tr><th>Student</th>${S.length?'<th class="c hide">Pages</th>':''}${P.length?'<th class="c hide">Practice, first try</th>':''}<th class="c">Quiz</th><th></th></tr></thead><tbody>${r.students.filter(s=>s.classId===c.id).map(row).join('')||'<tr><td>No students yet</td></tr>'}</tbody></table></section>`).join('')||'<div class="sheet"><p>No class can see this lesson yet. Choose one on the lessons page.</p></div>'}</div>`;
+    app.querySelectorAll('[data-kid]').forEach(b=>b.onclick=()=>kid(id,m,r,r.students.find(s=>s.id===b.dataset.kid)));
+  }
+  function kid(id,m,r,s){
+    const w=r.work[s.id],M=w.marks;
+    app.innerHTML=`<div class="wide"><header><h1>${esc(s.name)}</h1><button class="btn" id="bk">Back to results</button></header><div class="sheet"><h2>${M.right} of ${M.of}</h2><div class="ans">${r.key.map((q,i)=>{const k=M.q[q.id],v=w.quiz[q.id];
+      return`<div><p><b>${i+1}.</b> ${R.inline(q.q)}</p><p style="margin:6px 0"><span class="soft">Answer:</span> <b>${esc(R.isBlank(q,v)?'left blank':R.showAnswer(q,v))}</b>${q.type==='text'?'':` <span class="${k.ok?'ok':'no'}">${k.ok?'Right':'Not right'}</span>`}</p>${k.ok===true&&q.type!=='text'?'':`<p class="soft">${q.type==='text'?'Look for: ':'Correct: '}${esc(R.showAnswer(q,q.answer))}</p>`}${q.type==='text'?`<div class="row" style="margin-top:8px"><button class="btn small" data-m="${esc(q.id)}:1" aria-pressed="${k.ok===true}">${k.ok===true?'✓ ':''}Right</button><button class="btn small" data-m="${esc(q.id)}:0" aria-pressed="${k.ok===false}">${k.ok===false?'✓ ':''}Not right</button></div>`:''}</div>`}).join('')}</div>
+      <button class="btn small" id="redo">Let ${esc(s.name.split(' ')[0])} take it again</button></div></div>`;
+    $('#bk').onclick=()=>results(id);
+    app.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const[q,v]=b.dataset.m.split(':'),old=JSON.parse(JSON.stringify(M));M.q[q].ok=v==='1';const got=R.markQuiz(r.key,w.quiz,M.q);w.marks=LessonBack(r.key,got);
+      try{await store.saveMarks(id,s.id,w.marks)}catch(e){w.marks=old;tell('That didn\'t save. Try again.')}kid(id,m,r,s)});
+    $('#redo').onclick=async e=>{const b=e.currentTarget;if(!b.sure){b.sure=1;b.textContent='This erases these answers. Press again.';return}try{await store.reopen(id,s.id);results(id)}catch(x){tell('That didn\'t work. Try again.')}};
+  }
+  return{home,results};
+})();
