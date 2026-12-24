@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 
 const BASE=new URL('..',import.meta.url).href;
 // the moment each skill lands (seconds into the move) and where the move is over
-export const RENFIRE={slash:{beat:.27,end:1.2},bolt:{beat:.735,end:1.55},ward:{beat:.885,end:2},hit:{end:.78},down:{end:2.2}};
+export const RENFIRE={slash:{beat:.27,end:1.2},bolt:{beat:.735,end:1.55},ward:{beat:.885,end:2},hit:{end:.78},down:{end:2.2},ride:{end:1.86}};   // ride: her way home as a fox of fire (renHome, realm-arenafx.js)
 let DEC=null;
 async function decoder(){if(DEC)return DEC;const d=(await import('../three-meshopt.js')).MeshoptDecoder;await d.ready;return DEC=d}
 // the tip of her blade, measured from the right hand's bone: the point furthest to her right in the pose of the art
@@ -16,9 +16,9 @@ function bladeTip(scene){let tip=null;scene.updateMatrixWorld(true);scene.traver
   const P=m.geometry.attributes.position,v=new THREE.Vector3(),sk=m.skeleton;let far=-Infinity;
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix);if(v.z>far){far=v.z;tip=v.clone()}}
   tip.applyMatrix4(sk.boneInverses[sk.bones.findIndex(b=>b.name==='R_Hand')])});return tip}
-const files=shelf();
+const files=shelf(),VER='?2';   // raise it when a model file changes, and the same number in NEW in realm-fig3d.js
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const g=await L.loadAsync(BASE+'models/renfire-'+stage+'.glb');return{scene:g.scene,clips:g.animations,tip:bladeTip(g.scene)}})().catch(e=>{delete files[stage];throw e}))}
+  const g=await L.loadAsync(BASE+'models/renfire-'+stage+'.glb'+VER);return{scene:g.scene,clips:g.animations,tip:bladeTip(g.scene)}})().catch(e=>{delete files[stage];throw e}))}
 
 export async function makeRenfire(stage){
   const F=await load(stage),root=new THREE.Group(),o=skelClone(F.scene);root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
