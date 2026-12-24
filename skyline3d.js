@@ -1,7 +1,7 @@
-/* The look, the sound and the controls of Skyline Roll. What lies where and what counts is decided in roll-rules.js; this draws it.
+/* The look, the sound and the controls of Skyline Roll. What lies where and what counts is decided in skyline-rules.js; this draws it.
    What is s meters along the road lies at z = -s, and the whole road goes down by FALL for each meter. Everything is made in code. */
 import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612240955';
-import {newGame,PLACES,PLACE,POWERS,RAD,topAt,crateX} from './roll-rules.js?v=202612240955';
+import {newGame,PLACES,PLACE,POWERS,RAD,topAt,crateX} from './skyline-rules.js?v=202612240955';
 const col=c=>new THREE.Color(c),FALL=.27,LEAN=-Math.atan(FALL),SEE=125,LONG=Math.hypot(1,FALL),SIZE=1.24,Y=(s,y)=>y-s*FALL;
 
 /* ---------- pictures for the bar on top ---------- */
@@ -9,7 +9,7 @@ const HEART='<path d="M40 70C14 50 6 38 6 25a17 17 0 0 1 34-5 17 17 0 0 1 34 5c0
   ICON={slow:'<circle cx="40" cy="40" r="30" fill="#fff" stroke="#36a0e8" stroke-width="7"/><path d="M40 21v20l13 8" stroke="#1b2440" stroke-width="7" fill="none" stroke-linecap="round"/>',magnet:'<path d="M12 10v28a28 28 0 0 0 56 0V10H50v28a10 10 0 0 1-20 0V10z" fill="#ff4f5e"/><path d="M12 10h18v13H12zM50 10h18v13H50z" fill="#fff"/>',shell:'<g fill="none" stroke-width="7"><circle cx="40" cy="38" r="30" stroke="#ff5d6c"/><circle cx="40" cy="38" r="22" stroke="#ffd23a"/><circle cx="40" cy="38" r="14" stroke="#36c0ff"/></g>'},svg=(s,l='')=>`<svg viewBox="0 0 80 76" ${l?`role="img" aria-label="${l}"`:'aria-hidden="true"'}>${s}</svg>`;
 
 let T,me,view={y:0,x:0,roll:0,side:0};
-const T_=await kit({id:'roll',name:'Skyline Roll',tag:'Run inside a giant ball and roll down a road in the sky. It gets faster and faster, so watch the edges!',over:'What a roll!',fov:62,after:1100,
+const T_=await kit({id:'skyline',name:'Skyline Roll',tag:'Run inside a giant ball and roll down a road in the sky. It gets faster and faster, so watch the edges!',over:'What a roll!',fov:62,after:1100,
   how:['<kbd>A</kbd><kbd>D</kbd>or arrows steer','Stay on the road and dodge the crates'],touch:['Hold the left or right side to steer','Stay on the road and dodge the crates'],
   newGame,snap:G=>({s:G.s,x:G.me.x,y:G.me.y,jump:G.hearts+(G.me.out>0?'o':'')}),
   input:(keys,fingers)=>{let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);for(const f of fingers.values())x=f.x<innerWidth/2?-1:1;if(x)view.steered=true;return{x}},
