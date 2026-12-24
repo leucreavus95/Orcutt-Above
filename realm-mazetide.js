@@ -56,7 +56,7 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
         // a block of sea rock and an iron plate, their tops at y=0
         const block=(r,h,col=[1.05,1.45,1.5])=>real('maze-e-step',{col,shape:b=>b.translate(0,-1,0).scale(r,h,r)}),green=[1.3,1.75,1.5];
         // one sea under everything, seen wherever the floor is cut
-        Z.sea=G(new THREE.PlaneGeometry(260,260).rotateX(-Math.PI/2),water([52,52]),X0+48,MARK[1],-60);Z.sea.castShadow=Z.sea.receiveShadow=false;g.add(Z.sea);
+        Z.sea=G(new THREE.PlaneGeometry(780,780).rotateX(-Math.PI/2),water([156,156]),X0+48,MARK[1],-60);Z.sea.castShadow=Z.sea.receiveShadow=false;g.add(Z.sea);
         const[sx,sz]=drift();Z.stream=G(new THREE.PlaneGeometry(DW*T-T+.4,DH*T+.6).rotateX(-Math.PI/2),water([4,3.5]),sx+T/2,-.3,sz);Z.stream.castShadow=false;g.add(Z.stream);
         {const L=list();for(const w of cross())bank(L,carve,w.x-7,w.z-7,w.x+7,w.z+7);bank(L,carve,sx-DW-2,sz-DH-2,sx+DW+2,sz+DH+2);const[a,b]=tile(M.rooms.store,3.5,1);bank(L,carve,a-9,b-7,a+9,b+7);
           const q=G(geo(L),A.tiled('#5d7176','basalt',2.2,{flatShading:true,side:THREE.DoubleSide}),0,0,0);g.add(q)}
