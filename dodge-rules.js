@@ -1,6 +1,7 @@
 /* The rules of Dodgeball Duel: the ring, the balls that hunt, the rivals, points and powers. No drawing here, so tools/dodge can play it without a screen.
    Metres and seconds. The ring is a circle around 0,0. A ball always hunts one student. Swat it with the lunch tray and it hunts somebody else, faster than before; miss it and you are out.
    Everything moves in steps of 1/60 s. What the player does comes in as {mx,mz,swat,dash,aim}: swat and dash are true for one step, aim is a place on the floor or null. */
+export const DOWN=1.35,HITS=.56;   // how long somebody lies there, and how far from the middle of a chest a ball stops
 export const RING=6.2,BR=.2,CHEST=.98,REACH=1.3,BODY=.42,SWING=.2,TIRED=.5,FAST=46,LIVES=3,HANG=2.7;   // reach: how near the ball must be for the tray. swing: how long a swat lasts. tired: the pause after one that hit nothing
 export const PERFECT=.13,DASH={v:11.5,T:.2,cool:3.2};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot,PI=Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -40,11 +41,15 @@ export function newGame(rnd=Math.random,{round=0,powers=[],lives=LIVES}={}){
   function steer(b,x,y,z,v,dt){x-=b.x;y-=b.y;z-=b.z;const d=hyp(x,y,z)||1,a=Math.acos(clamp((x*b.dx+y*b.dy+z*b.dz)/d,-1,1)),r=Math.max(.35,(b.trick||G.R.twist==='curve'?2.9:2.3)-b.age*2.2),w=v/r*dt;if(a<=w||a<1e-4){b.dx=x/d;b.dy=y/d;b.dz=z/d;return}
     const k=w/a,s=Math.sin(a);if(s<1e-3)b.dx+=.05;else{const A=Math.sin((1-k)*a)/s,B=Math.sin(k*a)/s;b.dx=b.dx*A+x/d*B;b.dy=b.dy*A+y/d*B;b.dz=b.dz*A+z/d*B}const n=hyp(b.dx,b.dy,b.dz);b.dx/=n;b.dy/=n;b.dz/=n}
   // how long until it hits somebody who stays there: its way is flown ahead
-  const ghost={};function when(b,p){if(b.wait>0)return 9;Object.assign(ghost,b);const g=ghost,y=CHEST*p.tall,h=1/60;for(let i=0;i<150;i++){g.age+=h;const v=pace(g,h);if(g.straight>0)g.straight-=h;else steer(g,p.x,y,p.z,v,h);const s=v*h,x=p.x-g.x,q=y-g.y,z=p.z-g.z,a=clamp(x*g.dx+q*g.dy+z*g.dz,0,s);if(g.straight<=0&&hyp(x-g.dx*a,q-g.dy*a,z-g.dz*a)<BODY)return i*h+a/v;g.x+=g.dx*s;g.y+=g.dy*s;g.z+=g.dz*s}return 2.5}G.when=when;
+  // how far along its way, at most s, a ball meets a body that is x,y,z away: at the front of it, not in the middle. -1: it doesn't
+  function meet(b,x,y,z,p,s){const t=Math.max(0,x*b.dx+y*b.dy+z*b.dz),m=hyp(x-b.dx*t,y-b.dy*t,z-b.dz*t),h=HITS*p.tall;if(m>=BODY)return -1;const e=Math.max(0,t-Math.sqrt(h*h-m*m));return e<=s?e:-1}
+  const ghost={};function when(b,p){if(b.wait>0)return 9;Object.assign(ghost,b);const g=ghost,y=CHEST*p.tall,h=1/60;for(let i=0;i<150;i++){g.age+=h;const v=pace(g,h);if(g.straight>0)g.straight-=h;else steer(g,p.x,y,p.z,v,h);const s=v*h,x=p.x-g.x,q=y-g.y,z=p.z-g.z;if(g.straight<=0){const e=meet(g,x,q,z,p,s);if(e>=0)return i*h+e/v}g.x+=g.dx*s;g.y+=g.dy*s;g.z+=g.dz*s}return 2.5}G.when=when;
   // sends a ball after somebody. bend: how far it starts off to the side, in radians
-  function send(b,p,o={}){const a=Math.atan2(p.x-b.x,p.z-b.z),R=G.R,c=(o.bend??.35)*(rnd()<.5?-1:1)*(.55+rnd()*.45)+(R.twist==='curve'?(rnd()<.5?-1:1)*.75:0),up=.08+rnd()*.3;b.dx=Math.sin(a+c)*Math.cos(up);b.dz=Math.cos(a+c)*Math.cos(up);b.dy=Math.sin(up);b.target=p;b.age=0;b.sure=null;b.id=++ids;b.straight=0;b.sneak=R.twist==='sneaky'&&rnd()<.6?.12+rnd()*.25:0;b.held=0;
+  // a ball that was just swatted leaves away from the one who swatted it, also when it has to go to somebody behind them
+  function away(b){const p=b.by;if(!p)return;const x=b.x-p.x,z=b.z-p.z,d=hyp(x,z);if(d>.8*p.tall||d<.01)return;const k=(b.dx*x+b.dz*z)/d;if(k>=.3)return;b.dx+=(.3-k)*x/d;b.dz+=(.3-k)*z/d;const n=hyp(b.dx,b.dy,b.dz);b.dx/=n;b.dy/=n;b.dz/=n}
+  function send(b,p,o={}){const a=Math.atan2(p.x-b.x,p.z-b.z),R=G.R,c=(o.bend??.35)*(rnd()<.5?-1:1)*(.55+rnd()*.45)+(R.twist==='curve'?(rnd()<.5?-1:1)*.75:0),up=.08+rnd()*.3;b.dx=Math.sin(a+c)*Math.cos(up);b.dz=Math.cos(a+c)*Math.cos(up);b.dy=Math.sin(up);away(b);b.target=p;b.age=0;b.sure=null;b.id=++ids;b.straight=0;b.sneak=R.twist==='sneaky'&&rnd()<.6?.12+rnd()*.25:0;b.held=0;
     // from close by it first swings away, so there is always a moment to see it coming
-    const least=clamp(.8-speed(b)*.0145-G.round*.012,Math.max(.19,.3-G.round*.014),.62),sd=wrap(Math.atan2(b.dx,b.dz)-a)<0?-1:1,other=G.balls.find(c=>c!==b&&c.target===p&&!c.wait),busy=other?when(other,p):0;for(let i=1;i<9&&((b.flight=when(b,p))<least||busy&&Math.abs(b.flight-busy)<.42);i++){const e=a+sd*Math.min(2.3,c*sd+i*.3);b.dx=Math.sin(e)*Math.cos(up);b.dz=Math.cos(e)*Math.cos(up);b.dy=Math.sin(up);if(i>2)b.straight=(i-2)*.05}plan(p,b);if(p===G.me)ev('hunt',{b})}
+    const least=clamp(.8-speed(b)*.0145-G.round*.012,Math.max(.19,.3-G.round*.014),.62),sd=wrap(Math.atan2(b.dx,b.dz)-a)<0?-1:1,other=G.balls.find(c=>c!==b&&c.target===p&&!c.wait),busy=other?when(other,p):0;for(let i=1;i<9&&((b.flight=when(b,p))<least||busy&&Math.abs(b.flight-busy)<.42);i++){const e=a+sd*Math.min(2.3,c*sd+i*.3);b.dx=Math.sin(e)*Math.cos(up);b.dz=Math.cos(e)*Math.cos(up);b.dy=Math.sin(up);away(b);if(i>2)b.straight=(i-2)*.05}plan(p,b);if(p===G.me)ev('hunt',{b})}
   function choose(p,b){let l=alive().filter(q=>q!==p);if(!l.length)return null;if(G.balls.length>1){const f=l.filter(q=>!G.balls.some(c=>c!==b&&c.target===q&&!c.wait));if(f.length)l=f}      // two balls hunt two different students while they can
     const w=l.map(q=>(q===G.me?G.R.focus:1)*(p&&p.last===q?.55:1));let r=rnd()*w.reduce((a,b)=>a+b,0);for(let i=0;i<l.length;i++)if((r-=w[i])<=0)return l[i];return l[l.length-1]}
   // a rival decides when the ball is sent whether this one is too much
@@ -56,24 +61,24 @@ export function newGame(rnd=Math.random,{round=0,powers=[],lives=LIVES}={}){
     if(fire&&has('copies')){const l=alive().filter(r=>r!==p&&r!==q),r=l.length?l[Math.floor(rnd()*l.length)]:q,c=newBall(0,{x:b.x,y:b.y,z:b.z,v:b.v,by:p,hot:true,rush:1.15,trick:1,once:true});G.balls.push(c);send(c,r,{bend:1.3})}}
   function hit(b,p){const by=b.by,mine=by===G.me&&p!==G.me;
     if(p.bubble){p.bubble=false;p.safe=.5;const q=choose(p);b.by=p;ev('bubble',{p,b});if(q){b.x=p.x+(b.x-p.x)*1.6;b.z=p.z+(b.z-p.z)*1.6;send(b,q)}return}
-    p.hp--;p.swing=0;p.dash=0;p.act='fall';p.actT=0;p.fx=b.dx;p.fz=b.dz;p.down=1.15;p.vx=b.dx*3.2;p.vz=b.dz*3.2;p.safe=1.5;const out=p.hp<=0;if(out)p.out=true;ev('out',{p,by,b:{x:b.x,y:b.y,z:b.z,hot:b.hot},mine,out,left:alive().length});
+    p.hp--;p.swing=0;p.dash=0;p.act='fall';p.actT=0;p.fx=b.dx;p.fz=b.dz;p.down=DOWN;p.vx=b.dx*3.2;p.vz=b.dz*3.2;p.safe=DOWN+.35;const out=p.hp<=0;if(out)p.out=true;ev('out',{p,by,b:{x:b.x,y:b.y,z:b.z,hot:b.hot},mine,out,left:alive().length});
     if(p!==G.me){if(mine){G.score+=15;if(out)G.stats.outs++}else if(!G.me.out)G.score+=5}
     // it goes back to the middle and starts again, a bit faster than the first time
     if(b.once)b.gone=true;else Object.assign(b,{fromX:b.x,fromY:b.y,fromZ:b.z,wait:1.5,back:1.5,target:null,by:null,v:G.R.v0+(b.v-G.R.v0)*.35,rush:1,hot:false,trick:0,age:0});
     for(const c of G.balls)if(c!==b&&c.target===p){if(c.once||alive().length<2){c.once?c.gone=true:c.target=null;continue}const q=c.by&&!c.by.out&&c.by!==G.me?choose(p):choose(c.by&&!c.by.out?c.by:p);if(q)send(c,q)}
     if(p===G.me){G.lives--;G.phase='lost';G.wait=2.3;ev('lost',{left:alive().length+1})}
     else if(alive().length<2){G.phase='won';G.wait=2.6;G.stats.wins++;const n=40+G.round*15+(G.R.duel?40:0);G.score+=n;ev('won',{n})}}
-  function fly(b,dt){if(b.wait>0){b.wait-=dt;if(b.back){const k=clamp(1-(b.wait-.45)/(b.back-.45)),e=k*k*(3-2*k);b.x=b.fromX*(1-e);b.z=b.fromZ*(1-e);b.y=b.fromY*(1-e)+HANG*e+Math.sin(k*PI)*.5}if(b.wait<=0){b.wait=0;b.back=0;const l=alive();let q=choose(null,b);if(G.round===0&&!b.n&&q===G.me)q=l[1];b.n++;send(b,q);ev('launch',{b})}return}
+  function fly(b,dt){if(b.wait>0){b.wait-=dt;if(b.back){const k=clamp(1-(b.wait-.45)/(b.back-.45)),j=clamp((k-.12)/.88),e=j*j*(3-2*j),u=1-(1-k)**2.4;b.x=b.fromX*(1-e);b.z=b.fromZ*(1-e);b.y=b.fromY*(1-u)+HANG*u+Math.sin(k*PI)*.4}/* up first, then over whoever fell */if(b.wait<=0){b.wait=0;b.back=0;const l=alive();let q=choose(null,b);if(G.round===0&&!b.n&&q===G.me)q=l[1];b.n++;send(b,q);ev('launch',{b})}return}
     let p=b.target;if(!p)return;b.age+=dt;const D=G.decoy&&p===G.me&&G.decoy.t>0?G.decoy:null,tx=D?D.x:p.x,tz=D?D.z:p.z,ty=CHEST*p.tall;
     const v=pace(b,dt);b.now=v;if(b.straight>0)b.straight-=dt;else steer(b,tx,ty,tz,v,dt);
     const s=v*dt,qx=tx-b.x,qy=ty-b.y,qz=tz-b.z,along=clamp(qx*b.dx+qy*b.dy+qz*b.dz,0,s),near=hyp(qx-b.dx*along,qy-b.dy*along,qz-b.dz*along);
     if(D){if(near<BODY+.1){G.decoy=null;b.x+=b.dx*along;b.z+=b.dz*along;b.by=p;b.n++;ev('fooled',{x:D.x,z:D.z,b});G.score+=3;const q=choose(p);if(q)send(b,q);return}}
     else if((b.sure===p||p.swing>0&&near<reach(p))&&p.dash<=0&&!p.out){b.sure=p;b.straight=0;p.swing=Math.max(p.swing,.05);const h=.62*p.tall,q=hyp(qx,qy,qz);if(near<h||q<h){const e=clamp(q-h,0,s);b.x+=b.dx*e;b.y+=b.dy*e;b.z+=b.dz*e;b.sure=null;return swatted(b,p)}}
     else if(p.dash>0){if(near<1.5&&!p.missed){p.missed=true;b.straight=.16+2.4/v;b.age=0;if(p===G.me){G.stats.dodges++;G.score+=3}ev('dodge',{p,b})}}
-    else if(near<BODY&&p.safe<=0&&b.straight<=0){b.x+=b.dx*along;b.y+=b.dy*along;b.z+=b.dz*along;return hit(b,p)}
+    else if(p.safe<=0&&b.straight<=0){const e=meet(b,qx,qy,qz,p,s);if(e>=0){b.x+=b.dx*e;b.y+=b.dy*e;b.z+=b.dz*e;return hit(b,p)}}
     b.x+=b.dx*s;b.y+=b.dy*s;b.z+=b.dz*s;
     // it goes around everybody else, never through them
-    for(const q of G.men)if(q!==p&&!(q===b.by&&b.age<.12)&&q.down<=0&&b.y<2.15*q.tall){const x=b.x-q.x,z=b.z-q.z,d=hyp(x,z)||.01,m=.68*q.tall;if(d<m){const k=(m-d)/d*Math.min(1,dt*28);b.x+=x*k;b.z+=z*k}}
+    for(const q of G.men)if(q!==p&&q.down<=0&&b.y<2.15*q.tall){const x=b.x-q.x,z=b.z-q.z,d=hyp(x,z)||.01,m=(q===b.by?.6:.68)*q.tall;if(d<m){const k=(m-d)/d*(q===b.by?1:Math.min(1,dt*28));b.x+=x*k;b.z+=z*k}}
     if(b.y<BR){b.y=BR;b.dy=Math.abs(b.dy)*.7}if(b.y>4)b.dy=Math.min(b.dy,0);
     if(Math.abs(b.x)>9.9){b.x=Math.sign(b.x)*9.9;b.dx*=-1;b.straight=0;ev('wall',{b})}if(b.z<-11||b.z>12){b.z=clamp(b.z,-11,12);b.dz*=-1;b.straight=0;ev('wall',{b})}}
   /* ---------- the students ---------- */

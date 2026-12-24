@@ -2,9 +2,9 @@
    Metres. The ring lies around 0,0; the camera looks from +z and the crowd sits at the far end. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612240520';
-import * as K from './rumble-pose.js?v=202612240520';
-import {newGame,RING,BR,CHEST,TWISTS,POWERS,LIVES,DASH,PERFECT} from './dodge-rules.js?v=202612240520';
+import {makeStudent} from './student3d.js?v=202612240533';
+import * as K from './rumble-pose.js?v=202612240533';
+import {newGame,RING,BR,CHEST,TWISTS,POWERS,LIVES,DASH,PERFECT,DOWN} from './dodge-rules.js?v=202612240533';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -129,7 +129,7 @@ const TW_=.142,TH_=.108,trayG=(()=>{const g=[part(slab(TW_*2,TH_*2,.016,.028,.00
   for(const[x,y,w,h]of[[-.055,-.034,.118,.1],[.07,-.034,.09,.1],[-.07,.052,.088,.05],[.04,.052,.115,.05]])g.push(part(new THREE.TubeGeometry(rim(w/2,h/2,.014,0),56,.0032,6,true),'#e4e4e4',[x,y,.0085]));return join(g)})();
 async function man(look,i){const st=await makeStudent();await st.set(look);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
   const tray=mesh(trayG,paint({roughness:.42,color:COLORS[i]}),true,st.root);
-  const q={i,st,at,tip,tray,P:K.newPose(),A:K.newPose(),fresh:true,yaw:0,ph:i*.23,run:0,sf:0,sl:0,feet:null,grip:null,fw:0,back:0,up:0,twist:0,mood:0,T:{y:.545,z:.16,p:-.3,r:0,a:0,lean:0},turning:false};men[i]=q;return q}
+  const q={i,st,at,tip,tray,P:K.newPose(),A:K.newPose(),fresh:true,yaw:0,ph:i*.23,run:0,sf:0,sl:0,feet:null,grip:null,fw:0,first:null,up:0,twist:0,mood:0,T:{y:.545,z:.16,p:-.3,r:0,a:0,lean:0},turning:false};men[i]=q;return q}
 const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.08,32,24),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:1}},vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'uniform float k;varying vec3 n,v;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));vec3 c=mix(vec3(.55,.86,1.),vec3(1.,.8,1.),f*f);float s=smoothstep(.93,.98,dot(normalize(n),normalize(vec3(-.45,.7,.55))));gl_FragColor=vec4(c+s*.4,(.07+.6*pow(f,2.4)+s*.6)*k);}'}));bubble.visible=false;bubble.renderOrder=6;scene.add(bubble);
 /* Standing still, a foot stays exactly where it is on the floor while the body settles or turns above it. When it ends up too far from
    where it belongs, it is lifted and set down there, one foot at a time (the same idea as in rumble-hd.js). f: that foot's place in the gym; f.s: how far through its step */
@@ -150,28 +150,40 @@ function arm(q,name,at,side){q.st.bones[name].getWorldPosition(sh);q.st.root.wor
 const EDGE=V();function hold(q,P){const T=q.T,big=q.big?1:0;q.tray.scale.set(1+big*.1,1+big*.42,1+big*.2);const c=Math.cos(q.up),s=Math.sin(q.up),x=P.hip.x,z=P.hip.z+.012;TC.set(x+T.z*s,T.y+(P.hip.y-.43),z+T.z*c);TQ.setFromEuler(TE.set(T.p,q.up+T.a,T.r,'YXZ'));K.put(P,q.st.bones);q.at.updateMatrixWorld(true);const o={chestQ:P.q.Spine02.clone(),hipsQ:P.q.Hips.clone(),legL:{u:[0,-1,0],f:[0,-1,0]},legR:{u:[0,-1,0],f:[0,-1,0]}};// where the arms are too short, the tray comes closer
   for(let i=0;i<4;i++){q.far=0;for(const[n,k]of[[1,'L'],[-1,'R']])o['arm'+k]=arm(q,(n>0?'Left':'Right')+'Arm',EDGE.set(n*(TW_*(1+big*.1)+.012),-.006,-.034).applyQuaternion(TQ).add(TC),n);if(q.far<.004)break;TC.x-=s*q.far*1.2;TC.z-=c*q.far*1.2}
   const hip=P.hip.clone();K.build(q.A,o);for(const n of SIDES)for(const b of['Shoulder','Arm','ForeArm','Hand'])P.q[n+b].copy(q.A.q[n+b]);P.hip.copy(hip);K.put(P,q.st.bones);q.tray.position.copy(TC);q.tray.quaternion.copy(TQ)}
+/* Falling and getting up. s: seconds since the hit; the rest in heights of the student, with the feet around 0: how far the body leans back (radians), how high the hips are and how far behind the feet.
+   The feet leave the floor, land where they will stand, and stay there while the student sits up, leans over them and rises. */
+const FALL=[[0,0,.43,0],[.1,.3,.375,-.05],[.22,.92,.215,-.17],[.34,1.36,.09,-.27],[.43,1.27,.1,-.275],[.54,1.35,.089,-.27],[.68,1.33,.089,-.27],[.9,.42,.1,-.235],[1.06,-.3,.2,-.14],[1.2,-.27,.345,-.045],[DOWN,0,.43,0]],
+  KICK=[[0,0,0],[.06,.03,.02],[.2,.2,.13],[.32,.18,.12],[.46,0,0],[DOWN,0,0]];
+function along(L,t){let i=0;while(i<L.length-2&&t>L[i+1][0])i++;const a=L[i],b=L[i+1],h=b[0]-a[0],u=clamp((t-a[0])/h),p=L[i-1],n=L[i+2],sl=(x,y,j)=>(y[j]-x[j])/(y[0]-x[0]);return a.slice(1).map((v,m)=>{const j=m+1,s=sl(a,b,j),l=p?sl(p,a,j):0,r=n?sl(b,n,j):0,g=(x,y)=>x*y<=0?0:2*x*y/(x+y),d0=g(l,s)*h,d1=g(s,r)*h,k=u*u,c=k*u;return v*(2*c-3*k+1)+d0*(c-2*k+u)+b[j]*(3*k-2*c)+d1*(c-k)})}
+const lies=(q,s)=>{const[a,y,z]=along(FALL,s);q.tip.rotation.x=-a;q.tip.position.set(0,y*SIZE,z*SIZE);const c=Math.cos(a),n=Math.sin(a);q.land={};
+  for(const k of SIDES){const[up,out]=along(KICK,k==='Left'?s:Math.max(0,s-.05)),g=K.STAND[k],f=q.first[k],e=ease(s/.3),X=mix(f.x,g.x*1.18,e),Y=mix(f.y,.068,e)+up,Z=mix(f.z,g.z,e)+out,yaw=f.yaw+wrap(g.yaw-f.yaw)*e;q.land[k]={x:X,y:Y,z:Z,yaw};
+    K.setFoot(q.P,k,{x:X,y:(Y-y)*c-(Z-z)*n+.43,z:(Y-y)*n+(Z-z)*c,yaw,pitch:mix(f.pitch,0,e)-up*2.4+a,toe:mix(f.toe,0,e)})}};
 const smooth=(o,k,v,r,dt)=>o[k]+=(v-o[k])*(1-Math.exp(-dt*r));
-function drawMan(q,p,G,dt,t){const tall=p.tall*SIZE,k=(n,v,r)=>smooth(q,n,v,r,dt);q.at.visible=true;q.at.scale.setScalar(p.tall);q.at.position.set(p.x,0,p.z);
+function drawMan(q,p,G,dt,t){const tall=p.tall*SIZE,k=(n,v,r)=>smooth(q,n,v,r,dt);if(p.down>0){const s=DOWN-p.down;if(!q.first){q.first={};for(const k of SIDES)q.first[k]=K.footOf(q.P,k);q.at_=0}q.at_=clamp(q.at_+dt*(slow>0?.25:1),s-1/60,s+1/60)}q.at.visible=true;q.at.scale.setScalar(p.tall);q.at.position.set(p.x,0,p.z);
   const sp=Math.hypot(p.vx,p.vz),down=p.down>0,over_=G.phase==='won'&&!p.out||p.out&&!down&&p.id&&p.seated||G.phase==='over'||G.phase==='pick';
   // whom the body watches: the ball that hunts this student, else the nearest one
   let b=null,bt=9;for(const c of G.balls){if(c.wait>0&&!c.back)continue;const d=c.target===p?(c.wait?8:G.when(c,p)):9+Math.hypot(c.x-p.x,c.z-p.z)*.1;if(d<bt){bt=d;b=c}}const mine=b&&b.target===p&&!b.wait,hot=mine&&bt<.4,swing=p.swing>0,struck=p.act==='hit'&&p.actT<.34;
-  let look=title?0:b?Math.atan2(b.x-p.x,b.z-p.z):Math.atan2(-p.x,-p.z);if(b&&Math.hypot(b.x-p.x,b.z-p.z)<.35)look=q.look??look;if(struck)look=p.actT<.05?p.from:p.face;if(over_&&!title)look=0;q.look=look;
-  const fast=!down&&sp>(q.run>.5?1.5:2.4)&&!(hot||swing||struck)||p.dash>0||p.out&&!down&&sp>.6;let want=down?Math.atan2(-p.fx,-p.fz):q.back>.08?q.yaw:fast?Math.atan2(p.vx,p.vz):look;if(title)want=[.28,-.3,.4,-.45,0,0][q.i];
+  let look=title?0:b?Math.atan2(b.x-p.x,b.z-p.z):Math.atan2(-p.x,-p.z);if(b&&Math.hypot(b.x-p.x,b.z-p.z)<.35)look=q.look??look;if(struck)look=p.actT<.12?p.from:p.face;if(over_&&!title)look=0;q.look=look;
+  const fast=!down&&sp>(q.run>.5?1.5:2.4)&&!(hot||swing||struck)||p.dash>0||p.out&&!down&&sp>.6;let want=down?Math.atan2(-p.fx,-p.fz):fast?Math.atan2(p.vx,p.vz):look;if(title)want=[.28,-.3,.4,-.45,0,0][q.i];
   const off=wrap(want-q.yaw);if(!title&&sp<.4&&!down&&!q.fresh&&!swing&&!struck){if(Math.abs(off)>.6)q.turning=true;else if(Math.abs(off)<.06)q.turning=false;if(!q.turning)want=q.yaw}else q.turning=false;
   const rate=down?22:hot||swing||struck?17:13;q.yaw=q.fresh?want:wrap(q.yaw+clamp(wrap(want-q.yaw)*(1-Math.exp(-dt*(down?30:16))),-dt*rate,dt*rate));q.at.rotation.y=q.yaw;
   // legs: v in body heights a second, to its own left and forward
   const sc=1/tall,c=Math.cos(q.yaw),n=Math.sin(q.yaw),vf=(p.vx*n+p.vz*c)*sc,vl=(p.vx*c-p.vz*n)*sc,v=Math.hypot(vf,vl),P=q.P;k('run',vf>.85&&Math.abs(vl)<vf*1.1?1:0,13);
   if(!down)q.ph+=dt*mix(Math.min(4.2,v/K.stepLen(v)),K.gait(Math.max(v,.05)).f,q.run);
   K.step(P,q.ph,vl,vf);if(q.run>.01)K.blend(P,K.run(q.A,{v,ph:q.ph,t,turn:0,push:p.dash>0?.6:0}),q.run);
-  k('sf',vf,18);k('sl',vl,18);const loose=down||q.back>.03;plant(q,P,p,tall,dt,loose);grip(q,P,p,tall,dt,loose);
+  k('sf',vf,18);k('sl',vl,18);const loose=down;
+  if(!down&&q.first){q.first=null;q.tip.rotation.x=0;q.tip.position.set(0,.43*SIZE,0);if(q.land&&!q.fresh){q.feet={};q.fw=1;for(const k of SIDES){const o=q.land[k];q.feet[k]={x:p.x+(o.x*c+o.z*n)*tall,y:.068,z:p.z+(o.z*c-o.x*n)*tall,yaw:o.yaw+q.yaw,pitch:0,toe:0}}}}
+  plant(q,P,p,tall,dt,loose);grip(q,P,p,tall,dt,loose);
   // the upper body turns after the ball, at most as far as a back can
   const T=q.T,rel=title||down?0:clamp(wrap(look-q.yaw),-1.25,1.25);q.up+=clamp((rel-q.up)*(1-Math.exp(-dt*(struck||hot||swing?30:11))),-dt*17,dt*17);if(q.fresh)q.up=rel;
   const tired=p.cool>.06&&p.act==='swing',br=Math.sin(t*2.3+q.i),glad=over_&&!p.out&&(G.phase==='won'||q.i>0),bored=over_&&p.out,mood=over_&&!title;q.big=!q.i&&!title&&G.powers.has('big');const W=Math.sin(t*8+q.i);
   // y up, z out, p tilt, r roll, a turn, lean of the chest
   let g={y:.545+br*.004,z:.165,p:-.32,r:0,a:0,lean:7},r=13;
-  if(down)g={y:.55,z:.15,p:-.1,r:0,a:0,lean:-4};else if(struck){const h=p.actT<.07;g={y:.578,z:h?.215:.222,p:h?0:-.18,r:h?0:-.12,a:h?0:clamp(wrap(p.face-q.yaw)-q.up,-.2,.2),lean:h?18:15};r=h?60:22}
-  else if(swing){g={y:.578,z:.215,p:-.03,r:0,a:0,lean:17};r=48}else if(tired){g={y:.475,z:.165,p:.42,r:.1,a:0,lean:25};r=14}else if(p.dash>0)g={y:.56,z:.155,p:-.2,r:0,a:0,lean:12};
-  else if(mood&&glad){g={y:.64+Math.abs(W)*.045,z:.175,p:-.55,r:W*.16,a:0,lean:-3};r=16}else if(mood)g={y:.5,z:.165,p:-.5,r:0,a:0,lean:bored?3:14};else if(hot)g={y:.55,z:.15,p:-.2,r:0,a:0,lean:5};
+  if(down)g={y:.605,z:.17,p:-.12,r:0,a:0,lean:-4};else if(struck){const h=p.actT<.1;g=h?{y:.585,z:.25,p:-.06,r:0,a:0,lean:22}:{y:.575,z:.2,p:-.18,r:-.06,a:clamp(wrap(p.face-q.yaw)-q.up,-.2,.2),lean:14};r=h?45:16}
+  // a swat: the tray is drawn back, and goes out so that it meets the ball, or just before the swat runs out
+  else if(swing){let e=p.swing;for(const b of G.balls)if(b.target===p&&!b.wait)e=Math.min(e,(Math.hypot(b.x-p.x,b.y-CHEST*p.tall,b.z-p.z)-.62*p.tall)/Math.max(6,b.now||b.v));const u=1-clamp(e/.07),w=u*u*.4+u*.6;g={y:mix(.55,.58,w),z:mix(.118,.228,w),p:mix(-.2,-.03,w),r:0,a:0,lean:mix(3,18,w)};r=u>0?95:45}
+  else if(tired){g={y:.475,z:.165,p:.42,r:.1,a:0,lean:25};r=14}else if(p.dash>0)g={y:.56,z:.155,p:-.2,r:0,a:0,lean:12};
+  else if(mood&&glad){g={y:.64+Math.abs(W)*.045,z:.175,p:-.55,r:W*.16,a:0,lean:-3};r=16}else if(mood)g=bored?{y:.535,z:.168,p:-.04,r:0,a:0,lean:3}:{y:.5,z:.165,p:-.5,r:0,a:0,lean:14};else if(hot)g={y:.55,z:.125,p:-.22,r:0,a:0,lean:4};
   if(title)g={y:.55+br*.004,z:.18,p:-.15,r:[-.1,.12,.1,-.08,0,0][q.i],a:0,lean:3};
   for(const n in g)q.fresh?T[n]=g[n]:smooth(T,n,g[n],r,dt);
   k('mood',mood&&glad&&!down?1:0,8);if(q.mood>.01){const A=K.cheer(q.A,t+q.i*.4,1);K.blendPart(P,A,ease(q.mood),true)}
@@ -180,10 +192,10 @@ function drawMan(q,p,G,dt,t){const tall=p.tall*SIZE,k=(n,v,r)=>smooth(q,n,v,r,dt
   if(Math.abs(q.up)>.001)for(const n in P.q)if(!LOW.test(n))P.q[n].premultiply(TW.setFromAxisAngle(UP,q.up*(TWIST[n]||1)));
   hold(q,P);
   // knocked over by a ball: onto the back, and up again
-  k('back',down&&p.down>.34?1:0,down&&p.down>.34?13:9);if(q.back>.01){const L=q.A;K.build(L,{chest:[-6,0,0],head:[14,0,0],armL:{u:[.85,.1,.2],f:[.7,.5,.3]},armR:{u:[-.85,.1,.2],f:[-.7,.5,.3]},legL:{u:[.25,-.8,.45],f:[.15,-.9,-.3],loose:1},legR:{u:[-.2,-.7,.7],f:[-.1,-.95,-.1],loose:1}});K.blendPart(P,L,ease(q.back),true);hold(q,P)}
-  const Bk=ease(q.back);q.tip.rotation.x=-Bk*1.35;q.tip.position.y=.43*SIZE-Bk*(.43*SIZE-.155);q.fresh=false;
+  if(down){const s=q.at_,l=ease(s/.3)*(1-ease((s-.66)/.3)),L=q.A;if(l>0){K.build(L,{chest:[-6,0,0],head:[14,0,0],armL:{u:[.85,.1,.2],f:[.7,.5,.3]},armR:{u:[-.85,.1,.2],f:[-.7,.5,.3]},legL:{u:[0,-1,0],f:[0,-1,0]},legR:{u:[0,-1,0],f:[0,-1,0]}});K.blendPart(P,L,l,false)}lies(q,s);hold(q,P)}
+  q.fresh=false;
   const d=feet[q.i];d.visible=!title;d.position.set(p.x,.012,p.z);d.scale.setScalar(q.i?1:1.3);d.material.color.set(COLORS[q.i]);d.material.opacity=p.out?.25:q.i?.55:.9}
-const soften=q=>{q.fresh=true;q.feet=q.grip=null;q.back=0;q.mood=0};
+const soften=q=>{q.fresh=true;q.feet=q.grip=q.first=null;q.tip.rotation.x=0;q.tip.position.set(0,.43*SIZE,0);q.mood=0};
 
 /* ---------- sound: everything is made here, no files ---------- */
 let AC=null,out=null,tune=null,muted=false;try{muted=localStorage.dodgeMute==='1'}catch(e){}
