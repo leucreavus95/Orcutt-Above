@@ -167,9 +167,9 @@ function draw(G,dt,t){const asp=camera.aspect,wide=asp>1,H=Math.max(8.9,9.2/asp)
   else if(mode==='net'){   // one bounce, and the net throws the student back into the cannon
     const h=Math.sin(clamp(G.T/.5)*PI)*.8,B=.72;X=G.x;Y=.72+h+(G.y-.72)*(1-ease(G.T*6));rz=-1.45;act(p,'flop',.16,dt,q=>flop(q,t));
     if(G.T>.5&&!over){const u=clamp((G.T-.5)/.9),o=spot(c,G.t);X=mix(G.x,o.x,ease(u));Y=mix(B,o.y+MIDH-.3,u)+Math.sin(u*PI)*2.1*(1-u*.35);rz=mix(-1.45,0,ease(u*1.3))}}
-  else{const o=spot(c,G.t),T=title?9:mode==='won'?endT:G.T,a=title||mode==='won'?PI/2:G.a,up=mode==='won'?ease(endT*2-.7)*.62:0,l=MIDH-.3+up;C1.set(o.x+Math.cos(a)*l,o.y+Math.sin(a)*l,0);rz=a-PI/2;
+  else{const o=spot(c,G.t),T=title?9:mode==='won'?endT:G.T,a=title||mode==='won'?PI/2:G.a,up=mode==='won'?ease(endT*2-.7)*.62:title?.62:0,l=MIDH-.3+up;C1.set(o.x+Math.cos(a)*l,o.y+Math.sin(a)*l,0);rz=a-PI/2;
     if(G.from&&T<.38&&!G.popped){const u=T/.38;X=mix(G.from.x,C1.x,ease(u*1.35));Y=mix(G.from.y,C1.y,ease(u))+Math.sin(u*PI)*.45}else{X=C1.x;Y=C1.y}
-    if(mode==='won'&&endT>.4)act(p,'joy',.25,dt,q=>hooray(q,t));else act(p,'sit',.2,dt,q=>sitting(q,t))}
+    if(title||mode==='won'&&endT>.4)act(p,'joy',.25,dt,q=>hooray(q,t));else act(p,'sit',.2,dt,q=>sitting(q,t))}
   const far=((rz-p.rz+PI)%TAU+TAU)%TAU-PI;if(mode==='in'&&G.T>.5||title)p.rz=rz;else p.rz+=clamp(far,-dt*10,dt*10);p.yaw+=(yaw-p.yaw)*(1-Math.exp(-dt*9));at.rotation.set(0,p.yaw,p.rz);P3.set(0,-MIDH,0).applyEuler(at.rotation);at.position.set(X,Y,0).add(P3);at.visible=true;
   // light
   spotAtV.set(X,Y,0);patch.position.set(X-.4,Y-.3,-3.86);patch.scale.setScalar(1);cone.position.set(X+3.2,Y+9.5,5);P3.set(X,Y,0).sub(cone.position);const L=P3.length()+.6;cone.scale.set(1,L,1);cone.quaternion.setFromUnitVectors(S3.set(0,-1,0),P3.normalize());
