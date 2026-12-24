@@ -122,7 +122,8 @@ const RL_ADDON={
   shroom:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'Team heals each turn, 2 turns',fx:[['team','regen',2]]}],
   herb:[{s:'Heals the team 8%',fx:[['team','healT',8]]},{s:'DEF Up for the team, 2 turns',fx:[['team','defUp',2]]}],
   stag:[{s:'Heals the team 6%',fx:[['team','healT',6]]},{s:'50% chance to slow all enemies, 1 turn',fx:[['slow',1,50]]}],
-  lance:[{s:'40% ATK Break, 2 turns',fx:[['atkBreak',2,40]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}]};
+  lance:[{s:'40% ATK Break, 2 turns',fx:[['atkBreak',2,40]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}],
+  med:[{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 
@@ -543,11 +544,12 @@ function rlAI(B,u){
   for(let i=2;i>=0;i--){if(!rlUsable(u,i))continue;const s=u.sk[i];
     const heals=s.fx.some(f=>f[0]==='heal'||f[0]==='healT');
     if(s.fx.some(f=>f[0]==='revive')&&!dead&&!mine.some(x=>x.hp/x.maxHp<.5))continue;
+    if(s.res&&mine.length===B.side[u.side].length&&!mine.some(x=>x.hp/x.maxHp<.6))continue;   // Second Dawn waits for a fallen or badly hurt friend
     if((s.tg==='a1'||s.tg==='aA')&&heals&&!s.fx.some(f=>RL_FX[f[0]]&&RL_FX[f[0]].buff)&&!mine.some(x=>x.hp/x.maxHp<.7))continue;
     if(i===2&&u.warns&&!u.wound){u.wound=1;u.fx.push({k:'windup',t:2});return{i:0,tid:foes[0]&&foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0].uid,warn:s.n}} // shows the big move one turn ahead
     if(i===2)u.wound=0;
     let tid;
-    if(s.tg==='a1'){tid=mine.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0].uid}
+    if(s.tg==='a1'){tid=(s.res&&B.side[u.side].find(x=>!x.alive)||mine.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]).uid}
     else if(s.tg==='e1'){if(!foes.length)continue;tid=foes.slice().sort((a,b)=>(rlAdv(u.el,b.el)-rlAdv(u.el,a.el))*.4+(a.hp/a.maxHp-b.hp/b.maxHp))[0].uid}
     return{i,tid};
   }
