@@ -104,9 +104,9 @@ export function wear(F){const fx=F.fx={gain:{value:new THREE.Vector4(1,0,0,1)},g
     c.onBeforeCompile=(s,r)=>{old.call(c,s,r);s.uniforms.fxGain=fx.gain;s.uniforms.fxGlow=fx.glow;s.uniforms.fxCut=fx.cut;s.uniforms.fxEdge=fx.edge;
       // cut: he is only there up to this height (how ragged the rim is, how broad its color, how fine; less than 0: hatched like a drawing)
       s.vertexShader='varying vec3 vFx;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFx=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader='uniform vec4 fxGain,fxGlow,fxCut;uniform vec3 fxEdge;varying vec3 vFx;\nfloat fxH(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+      s.fragmentShader='uniform vec4 fxGain,fxGlow,fxCut;uniform vec3 fxEdge;varying vec3 vFx;\nfloat fxH(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}\n// torn flakes: the number of the nearest of many scattered points\nfloat fxN(vec3 q){vec3 c=floor(q);float m=9.,id=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)for(int k=-1;k<2;k++){vec3 g=c+vec3(i,j,k);float h=fxH(g);vec3 o=g+vec3(h,fxH(g+3.7),fxH(g+9.1))-q;float d=dot(o,o);if(d<m){m=d;id=fract(h*7.31);}}return id;}\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
 {vec3 c=gl_FragColor.rgb;c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),fxGain.y)*fxGain.x+fxGain.z;float e=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.6);gl_FragColor=vec4(mix(c,fxGlow.rgb,min(1.,e*fxGlow.a)),gl_FragColor.a*fxGain.w);
-if(fxCut.w!=0.){float n;if(fxCut.w>0.){vec3 q=vFx*fxCut.w;n=fxH(floor(q))*.6+fxH(floor(q*2.3+7.))*.4;}else n=abs(fract((vFx.x+vFx.z*.7-vFx.y*.55)*-fxCut.w)-.5)*2.;
+if(fxCut.w!=0.&&vFx.y>fxCut.x-fxCut.y*.5-fxCut.z){float n;if(fxCut.w>0.)n=fxN(vFx*fxCut.w*vec3(1.3,.75,1.3));else n=abs(fract((vFx.x+vFx.z*.7-vFx.y*.55)*-fxCut.w)-.5)*2.;
  float d=vFx.y-fxCut.x+(n-.5)*fxCut.y;if(d>0.)discard;gl_FragColor.rgb=mix(gl_FragColor.rgb,fxEdge,smoothstep(-fxCut.z,-fxCut.z*.25,d));}}`)};
     c.customProgramCacheKey=()=>key+'|fx';o.material=c;F.mats.push(c);F.meshes.push(o);o.renderOrder=5;o.castShadow=true;o.receiveShadow=true})}
 // the CSS filter of his box: brightness, grey, and the color of a glow
