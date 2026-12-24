@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612241854';
+import * as A3 from './realm-arena3d.js?v=202612241950';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612241854';
+import {thinShadows,letGo} from './realm-light.js?v=202612241950';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -280,6 +280,8 @@ function frame(cvs,now,speed){
   if(aside.size&&!group()){for(const F of aside.values())drop(F);aside.clear()}
   if(!cvs.length)leave();
   const box=A3.ready(scene);if(!box&&full)flat(list);
+  // while the place and the fighters are on their way, the drawing programs of the skills are made already
+  if(cvs.length&&(box?!list.length:A3.arena.busy)&&gl())A3.early(R,scene,sun,LFX.lights);
   if(!list.length||!box&&A3.arena.busy)return;
   if(box)return whole(list,now,speed);
   // 30 frames a second is plenty for figures this size, and leaves room for the effects

@@ -421,15 +421,17 @@ export function nearFirst(renderer){renderer.setOpaqueSort((a,b)=>a.groupOrder-b
    The first time a kind of material is drawn, the graphics card needs a program for it, and three.js waits until it is made: the picture stood still
    for a moment whenever a new kind of house or monster came into view. Now such a thing is left out of the picture until its program is ready,
    which the graphics card sees to on the side (KHR_parallel_shader_compile). Without that, all is as before.
-   now(): true while a loading picture is up; then nothing is left out. Things one can see through are never left out. */
-export function softStart(renderer,scene,camera,lights,now){const draw=renderer.renderBufferDirect,mine=new WeakMap(),known=new Set(),wait=new Map(),
+   now(): true where nothing may be left out. On a slow computer that is only while the land is built: under a loading picture the page goes on with its
+   work meanwhile, and the picture waits until nothing is missing (waiting). Things one can see through, and those with a shader of their own, are left out only there: under().
+   A thing with userData.sure has its program already (realm-warm.js). */
+export function softStart(renderer,scene,camera,lights,now,under=()=>false){const draw=renderer.renderBufferDirect,mine=new WeakMap(),known=new Set(),wait=new Map(),
   MAPS=['map','emissiveMap','normalMap','roughnessMap','metalnessMap','alphaMap','specularColorMap','specularIntensityMap'],
   room=o=>({isScene:true,fog:null,environment:null,traverseVisible:f=>lights.forEach(f),...o}),day=room(),night=room(),sheet=()=>lights.find(l=>l.shadow).shadow.map;
   // what decides which program it gets, as far as this world uses it
-  const kind=(m,o,g,b)=>[m.type,b,m.side,m.flatShading,m.vertexColors&&(g.attributes.color||0).itemSize,m.alphaTest>0,MAPS.map(k=>m[k]?1:0).join(''),m.customProgramCacheKey()].join();
+  const kind=(m,o,g,b)=>[m.type,m.isShaderMaterial?m.id:0,b,m.transparent,m.side,m.flatShading,m.vertexColors&&(g.attributes.color||0).itemSize,m.alphaTest>0,MAPS.map(k=>m[k]?1:0).join(''),m.customProgramCacheKey()].join();
   renderer.renderBufferDirect=function(cam,sc,g,m,o,group){
-    if(!m.transparent&&!m.isShaderMaterial){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0)|m.side<<4|(m.map?64:0)|(m.alphaMap?128:0)|(m.alphaTest>0?256:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
-      if(!K[b]){const k=kind(m,o,g,b);if(now())known.add(k);
+    if(!m.transparent&&!m.isShaderMaterial||under()){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0)|m.side<<4|(m.map?64:0)|(m.alphaMap?128:0)|(m.alphaTest>0?256:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
+      if(!K[b]){const k=kind(m,o,g,b);if(now()){if(sc&&!sc.fog)return draw.call(this,cam,sc,g,m,o,group);known.add(k)}else if(o.userData.sure)known.add(k);   // without haze, for the small map, it is another program
         if(known.has(k))K[b]=1;else{if(!wait.has(k))wait.set(k,{m,o,sc,at:performance.now(),as:{side:m.side,map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest}});return}}}
     sent.add(g);draw.call(this,cam,sc,g,m,o,group)};
   // after the picture: ask for the programs that were missing, and see which are ready
@@ -439,7 +441,7 @@ export function softStart(renderer,scene,camera,lights,now){const draw=renderer.
         const back={};for(const q in w.as){back[q]=w.m[q];w.m[q]=w.as[q]}const one=Object.create(w.o,{material:{value:w.m}}),to=w.sc?day:night;day.fog=scene.fog;
         // a shadow's program is made for the shadow map, not for the screen
         if(to===night)renderer.setRenderTarget(sheet());renderer.compile({traverse:f=>f(one),traverseVisible(){}},camera,to);w.p=renderer.properties.get(w.m).currentProgram;if(to===night)renderer.setRenderTarget(null);Object.assign(w.m,back)}catch(e){w.p={isReady:()=>true}}
-      if(w.p.isReady()||performance.now()-w.at>3000){known.add(k);wait.delete(k)}}}}}
+      if(w.p.isReady()||performance.now()-w.at>(under()?9000:3000)){known.add(k);wait.delete(k)}}}}}
 
 /* ---------- a slow computer ----------
    Step 1, for every computer that doesn't reach 60 pictures a second (Albert, Dec 23): circles for shadows, no grass tufts, less in the air, fewer
