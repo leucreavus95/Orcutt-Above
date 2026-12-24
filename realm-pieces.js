@@ -7,7 +7,6 @@
    Their places come from tools/place-pieces.js, which keeps them off
    roads and walkways and away from doors, chests, trees and rocks.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240955';
 // R: how much room a piece needs round it. solid: boxes nobody walks through, [x, z, width, depth] in metres
 export const SIZE={
   'ent-g':{solid:[[0.25,-2,3.9,2.4],[-2,0,0.4,5.4],[2.5,-0.25,0.4,4.9],[-2.5,-0.25,0.4,3.9],[3,-0.5,0.4,3.4],[-3,-0.25,0.4,2.9],[3.5,-0.5,0.4,2.4],[-3.5,-0.25,0.4,0.9],[-1,0.75,1.4,2.9],[1.25,0.5,1.9,2.4],[1.5,2,1.4,0.4]]},
@@ -93,7 +92,7 @@ export function makePieces(A){
       for(const[k,px,pz,r,size,o={}]of L.parts){const lz=pz-2.2,wx=px*c+lz*s,wz=lz*c-px*s,a=rot+r,B=LAIR_BOX[k],box=(u,w,d)=>solidB(x+wx+u*Math.cos(a),z+wz-u*Math.sin(a),w,d,a),q=new THREE.Group();
         if(o.arch)for(const e of[-1,1])box(e*o.arch*size,1.1*size,(o.deep||1.4)*size);else box(0,B[0]*size,B[1]*size);
         let y=1e9;const R=(B?Math.max(...B)/2:3)*size;for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+wx+Math.sin(i*1.05)*R*.8,z+wz+Math.cos(i*1.05)*R*.8));
-        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-.5)-g.position.y-.05,wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}));if(o.fire){const f=makeFire(.42,1.2);f.position.y=1;q.add(f)}})}
+        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-.5)-g.position.y-.05,wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}));if(o.fire){const f=A.makeFire(.42,1.2);f.position.y=1;q.add(f)}})}
       return rot},
     // two banners in the color of the land's element, one on each side of a stronghold's gate
     banners(c,color){const ux=Math.sin(c.rot),uz=Math.cos(c.rot),gx=c.x+ux*c.r,gz=c.z+uz*c.r;
