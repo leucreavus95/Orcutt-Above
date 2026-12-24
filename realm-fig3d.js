@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612240502';
+import * as A3 from './realm-arena3d.js?v=202612240600';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612240502';
+import {thinShadows,letGo} from './realm-light.js?v=202612240600';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -54,7 +54,7 @@ const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
 async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
   let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else{const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
-  const F={api,ch,stage,side,tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
+  const F={api,ch,stage,side,show:!!(spot&&spot.closest('[data-room]')),tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
   F.hold=new THREE.Group();F.hold.matrixAutoUpdate=false;F.hold.add(api.root);scene.add(F.hold);api.root.visible=false;api.play('idle',{fade:0});
   F.yaw0=api.root.rotation.y;F.off=F.idleYaw=0;F.look=0;
   F.head=facing(api.root,moves,['Head']);F.open=api.root.getObjectByName('LeftHand')||api.open||null;
@@ -68,7 +68,9 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
   F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
   if(api.root.getObjectByName('Cap'))F.crown.push(...crown(api.root,F.head.bone,true));   // Pip takes his cap off: then his bare head is the top
-  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=api.tops.flatMap(b=>crown(api.root,b,!api.whole));F.open=api.open}else learnRise(F);learnRun(F);skin(F);A3.wear(F);return F}
+  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=api.tops.flatMap(b=>crown(api.root,b,!api.whole));F.open=api.open}else if(!F.show)learnRise(F);
+  // in a window nobody falls, runs or stands in anybody's way, so he is there sooner
+  if(F.show){F.body=[];F.trunk=[];F.lunge={};F.wide=0}else{learnRun(F);skin(F)}A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
 function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
@@ -213,9 +215,13 @@ function shadow(F,x,y,w,h){if(!F.lights){F.lights=[];F.api.root.traverse(o=>{con
   scene.overrideMaterial=null;scene.matrixWorldAutoUpdate=true;cam.projectionMatrix.copy(_m2);F.lights.forEach((o,i)=>{o.visible=was[i]})}
 function drop(F){scene.remove(F.hold);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
 // who was in this fight, by the shapes of their models. Once it is over, the models of everyone else are cleared away
-let here=new Set(),over=false;
-function enter(F){if(over){over=false;here=new Set()}F.api.root.traverse(o=>{if(o.geometry)here.add(o.geometry)})}
-function leave(){if(over||!here.size||loading.size)return;over=true;clear(here,()=>over&&!figs.size&&!loading.size,letGo).catch(()=>{})}
+let here=new Set(),over=false,shown=false,later=0;
+// a window (data-room) only shows a champion for a moment: whoever was in the last fight stays, and he goes a while after it was closed, in case it is opened again
+const LINGER=20000;
+function enter(F){if(F.show){shown=true;return}if(over){over=false;here=new Set()}F.api.root.traverse(o=>{if(o.geometry)here.add(o.geometry)})}
+function leave(late){if(figs.size||loading.size||!shown&&(over||!here.size))return;if(R)R.setSize(1,1,false);   // the large sheet is not kept while nobody is on it
+  if(shown&&late!==true){clearTimeout(later);later=setTimeout(leave,LINGER,true);return}
+  over=true;shown=false;clear(here,()=>over&&!shown&&!figs.size&&!loading.size,letGo).catch(()=>{})}
 // one step of a fighter's own movement
 function act(F,dt,i,slow,speed){const died=F.unit.classList.contains('dead');
     if(F.move!=='fall'){F.fall=F.over=null;if(!F.dead&&F.move!=='held')F.pin=0}
@@ -246,7 +252,7 @@ function frame(cvs,now,speed){
   for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id,who=kind(box);if(!who)continue;
     // the battle screen was drawn again (a points update, say): the same fighter keeps the figure he had
     if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===who&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
-    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);enter(F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead)drop(F)}).catch(e=>{loading.delete(cv);cv.__miss=(cv.__miss||0)+1;if(cv.__miss<4&&!dead)setTimeout(()=>{cv.__f3=0},700*cv.__miss);else cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}   // a download that failed is tried again
+    if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);enter(F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead){drop(F);if(F.show){shown=true;leave()}}}).catch(e=>{loading.delete(cv);cv.__miss=(cv.__miss||0)+1;if(cv.__miss<4&&!dead)setTimeout(()=>{cv.__f3=0},700*cv.__miss);else cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}   // a download that failed is tried again
     const F=figs.get(cv);if(F)list.push([cv,F])}
   for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
   if(!cvs.length)leave();

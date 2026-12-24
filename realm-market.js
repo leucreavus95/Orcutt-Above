@@ -37,10 +37,12 @@ function rlMkAdd(p,x){if(x.k==='gold')p.gold+=x.n;else if(x.k==='mat'){const b=r
 const rlMkMatN=k=>RL_MAT[k].n;
 const rlMkName=x=>x.k==='gold'?`${rlNum(x.n)} gold`:x.k==='mat'?`${x.n} ${x.n!==1&&RL_MAT[x.m].pl||rlMkMatN(x.m).toLowerCase()}`:`${rlGearName(x.g)} +${x.g.lv}`;
 const rlMkWhat=x=>x.k==='gear'?rlGearName(x.g):rlMkName(x);
-const rlMkFair=(a,b)=>{const q=rlMkVal(a)/rlMkVal(b);return q<=RL_MKFAIR+1e-9&&q>=1/RL_MKFAIR-1e-9};
+// what it is worth today: everything follows supply and demand (realm-stock.js)
+const rlMkWorth=x=>rlMkVal(x)*rlVilRate(x)/100;
+const rlMkFair=(a,b)=>{const q=rlMkWorth(a)/rlMkWorth(b);return q<=RL_MKFAIR+1e-9&&q>=1/RL_MKFAIR-1e-9};
 
 /* ---------- offers: Firestore on the site, this browser's storage in a local copy ---------- */
-const RLMK={list:[],on:'',st:'',un:null,seen:{},busy:false};
+const RLMK={list:[],on:'',st:'',un:null,seen:{},busy:false,unv:null};
 const rlMkLive=()=>store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.db;
 function rlMkParse(id,d){try{const give=rlMkClean(JSON.parse(d.give)),want=rlMkClean(JSON.parse(d.want));return give&&want&&give.k!=='gold'&&want.k==='gold'&&(d.st==='open'||d.st==='sold')?{id,sid:d.sid,cid:d.classId,isle:d.isle||d.classId,name:String(d.name||'').slice(0,60),who:String(d.who||'').slice(0,60),give,want,st:d.st,by:d.by||null,t:+d.t||0}:null}catch(e){return null}}
 const rlMkOld=o=>o.st==='open'&&Date.now()-o.t>RL_MKDAYS*864e5;
@@ -51,7 +53,7 @@ function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)
   if(news.length&&!RLMK.busy)toast(news.length>1?`${news.length} of your sales went through. Collect your gold at the trading stand in a shop.`:`${rlMkBuyer(news[0])} bought your ${rlMkWhat(news[0].give)}. Collect ${rlMkName(news[0].want)} at the trading stand in a shop.`)
   const M=typeof rlUI==='function'&&rlUI().modal;if(M&&M.t==='market')render()}
 // listens to the offers of the class, and of the classes linked with it, while the student is in the Realm
-function rlMkStart(s){const key=store.kind+s.id+s.classId+rlHmIsle(s.classId);if(RLMK.on===key)return;if(RLMK.un)RLMK.un();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{}});
+function rlMkStart(s){const key=store.kind+s.id+s.classId+rlHmIsle(s.classId);if(RLMK.on===key)return;if(RLMK.un)RLMK.un();if(RLMK.unv)RLMK.unv();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{},unv:rlVilStart(rlHmIsle(s.classId))});
   if(!rlMkLive()){if(store.kind==='local')setTimeout(()=>rlMkGot(Object.entries(rlLocal.all('market'))),0);else RLMK.st='off';return}
   const c=LIVE.db.collection('market'),off=e=>{console.warn('Trading stand',e);RLMK.st='off';const M=rlUI().modal;if(M&&M.t==='market')render()};
   // a student's own sales are asked for by name too, so they are found again after a move to another class or island
@@ -90,8 +92,8 @@ async function rlSafe(sid,paths,run){
     return hit}
   finally{RLS.busy[sid]=false;if(hit||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
 // a step with one offer. pick(offer): is it still possible? edit(p,offer): changes the save, false if it can't. put(offer): the offer's new fields, null to remove it
-async function rlMkStep(sid,id,{pick,edit,put}){const k='market/'+id;RLMK.busy=true;let o=null;
-  try{await rlSafe(sid,[k],(p,docs)=>{o=docs[k]&&rlMkParse(id,docs[k]);if(!pick(o))throw rlMkErr('gone');if(!edit(p,o))throw rlMkErr('short');return{[k]:put(o)}});if(!rlMkLive())rlMkGot(Object.entries(rlLocal.all('market')));return o||{}}
+async function rlMkStep(sid,id,{pick,edit,put,also}){const k='market/'+id,q=also?rlVilPath(sid):'';RLMK.busy=true;let o=null;
+  try{await rlSafe(sid,q?[k,q]:[k],(p,docs)=>{o=docs[k]&&rlMkParse(id,docs[k]);if(!pick(o))throw rlMkErr('gone');if(!edit(p,o))throw rlMkErr('short');return{[k]:put(o),...q&&{[q]:also(docs[q],o)}}});if(!rlMkLive()&&q)rlVilGot(rlLocal.all('stock')[q.slice(6)]);if(!rlMkLive())rlMkGot(Object.entries(rlLocal.all('market')));return o||{}}
   finally{RLMK.busy=false}}
 // a save was refused: if another tab has traded since, its save is the true one
 async function rlMkStale(sid){if(!rlMkLive())return false;const d=await LIVE.db.doc('realm/'+sid).get({source:'server'}).catch(()=>null),p=RLS.cache[sid];
@@ -100,12 +102,12 @@ async function rlMkStale(sid){if(!rlMkLive())return false;const d=await LIVE.db.
 const rlMkPost=(sid,give,want)=>{const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()).replace(/[^\w-]/g,''),s=S(sid),held=rlMkClean(give);
   if(!held||held.k==='gold'||!rlMkClean(want)||want.k!=='gold'||!rlMkFair(held,want)||rlMkMine(sid).length>=RL_MKMAX)return Promise.reject(rlMkErr('short'));
   return rlMkStep(sid,id,{pick:o=>!o,edit:p=>rlMkTake(p,give),put:()=>({sid,classId:s.classId,isle:rlHmIsle(s.classId),name:s.name,owner:rlMkLive()?LIVE.owner:'',give:JSON.stringify(held),want:JSON.stringify(want),st:'open',by:null,t:Date.now()})})};
-const rlMkBuy=(sid,id)=>rlMkStep(sid,id,{pick:o=>o&&o.st==='open'&&o.sid!==sid&&!rlMkOld(o),edit:(p,o)=>rlMkOpen(p,o.give)&&rlMkTake(p,o.want)&&(rlMkAdd(p,o.give),true),put:()=>({st:'sold',by:sid,who:S(sid).name})});
+const rlMkBuy=(sid,id)=>rlMkStep(sid,id,{pick:o=>o&&o.st==='open'&&o.sid!==sid&&!rlMkOld(o),edit:(p,o)=>rlMkOpen(p,o.give)&&rlMkTake(p,o.want)&&(rlMkAdd(p,o.give),true),put:()=>({st:'sold',by:sid,who:S(sid).name}),also:(d,o)=>rlVilSale(sid,d,o)});
 // the owner takes the goods: what was paid for a finished trade, or their own things back
 const rlMkFetch=(sid,id,st)=>rlMkStep(sid,id,{pick:o=>o&&o.sid===sid&&o.st===st,edit:(p,o)=>(rlMkAdd(p,st==='sold'?o.want:o.give),true),put:()=>null});
 
 /* ---------- the stand's window ---------- */
-function rlMarket(tab){const p=P_(),n=rlStow(p);if(n)rlSave(ui.sId);if(RLMK.st==='off')RLMK.on='';rlMkStart(S(ui.sId));rlUI().modal={t:'market',tab:tab||(rlMkMine(ui.sId).some(o=>o.st==='sold')?'make':'all'),f:'all',give:null,want:null,note:''};render()}
+function rlMarket(tab,town){const p=P_(),n=rlStow(p);if(n)rlSave(ui.sId);if(RLMK.st==='off')RLMK.on='';rlMkStart(S(ui.sId));rlUI().modal={t:'market',tab:tab||(rlMkMine(ui.sId).some(o=>o.st==='sold')?'make':'all'),f:'all',give:null,want:null,note:'',reg:town?town[0]:''};render()}
 const rlMkIcon=x=>x.k==='gold'?`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`:x.k==='mat'?rlMatIcon(x.m):rlGearTile(x.g);
 const rlMkSub=x=>x.k==='gear'?[rlSt1(x.g.m,rlGearVal(x.g)),...x.g.sub.map(q=>rlSt1(q[0],q[1]))].join(', '):x.k==='mat'?({wood:'Wood',ore:'Metal',plant:'Plant',food:'Food',part:'Enemy part',shard:'Rare material',made:'For upgrades',core:'Boss material'})[RL_MAT[x.m].t]+(RL_MAT[x.m].reg?' from '+RL_REG[RL_MAT[x.m].reg].n:''):'';
 const rlMkCan=(p,o)=>rlMkOpen(p,o.give)&&rlMkHas(p,o.want);
@@ -125,25 +127,25 @@ const rlMkMax=(p,x)=>x.k==='gold'?999999:Math.min(999,rlMatHave(p,x.m));
 const rlMkStepper=(p,x,w,l)=>`<label class="rlk-l" for="rlk-${w}">${l}</label><div class="rlk-n"><button class="btn sm" data-a="rlMkN" data-w="${w}" data-v="-1" aria-label="Less">−</button><input type="number" class="num" inputmode="numeric" data-c="rlMkNum" data-w="${w}" id="rlk-${w}" value="${x.n}" min="1" max="${rlMkMax(p,x)}"><button class="btn sm" data-a="rlMkN" data-w="${w}" data-v="1" aria-label="More">+</button>${x.k==='gold'?`<b>${RL_ICON.gold} gold</b>`:`<b class="muted">of ${rlMatHave(p,x.m)}</b>`}</div>`;
 function rlMkMake(s,p,M){if(rlMkMine(s.id).length>=RL_MKMAX)return'';
   const a=M.give,b=M.want,mats=Object.keys(RL_MAT).filter(k=>rlMatHave(p,k)>0),gear=p.gear.filter(g=>!rlOwner(p,g.i)).sort((x,y)=>rlMkGearVal(y)-rlMkGearVal(x));
-  const q=a?b.n/rlMkVal(a):1,ok=a&&rlMkFair(a,b)&&rlMkHas(p,a),pos=Math.max(2,Math.min(98,50+Math.log(q)/Math.log(RL_MKFAIR)*38));
+  const q=a?b.n/rlMkWorth(a):1,ok=a&&rlMkFair(a,b)&&rlMkHas(p,a),pos=Math.max(2,Math.min(98,50+Math.log(q)/Math.log(RL_MKFAIR)*38));
   const word=q>RL_MKFAIR+1e-9?'Too expensive':q<1/RL_MKFAIR-1e-9?'Too cheap':q>1.35?'A bit expensive':q<.74?'A bargain':'Fair price';
   if(!mats.length&&!gear.length)return'<div class="rlk-none"><p>Nothing to sell yet.</p></div>';
   return`<div class="rlk-make"><div class="rlk-grid">${mats.map(k=>`<button class="rlk-c" data-a="rlMkSet" data-v="${k}" aria-pressed="${!!a&&a.m===k}" title="${esc(rlMkMatN(k))}" aria-label="${esc(rlMkMatN(k))}">${rlMatIcon(k)}<span>${esc(rlMkMatN(k))}</span><b class="num">${rlMatHave(p,k)}</b></button>`).join('')}${gear.map(g=>`<button class="rlk-c" data-a="rlMkGear" data-v="${g.i}" aria-pressed="${!!a&&a.i===g.i}" title="${esc(rlGearName(g))}">${rlGearTile(g)}<span>${esc(rlGearName(g))}</span></button>`).join('')}</div>
-  <div class="panel rlk-set">${a?`<div class="rlk-side">${rlMkIcon(a)}<div><b>${esc(rlMkWhat(a))}</b>${a.k==='gear'?`<span class="muted">${esc(rlMkSub(a))}</span>`:''}</div></div>${a.k==='mat'?rlMkStepper(p,a,'give','How many'):''}${rlMkStepper(p,b,'want','Price')}${a.k==='mat'&&a.n>1?`<p class="muted rlk-each">${rlMkEach(a,b.n)} gold each</p>`:''}
+  <div class="panel rlk-set">${a?`<div class="rlk-side">${rlMkIcon(a)}<div><b>${esc(rlMkWhat(a))} ${rlVilTrend(Math.round(rlVilRate(a)))}</b>${a.k==='gear'?`<span class="muted">${esc(rlMkSub(a))}</span>`:''}</div></div>${a.k==='mat'?rlMkStepper(p,a,'give','How many'):''}${rlMkStepper(p,b,'want','Price')}${a.k==='mat'&&a.n>1?`<p class="muted rlk-each">${rlMkEach(a,b.n)} gold each</p>`:''}
    <div class="rlk-fair"><div class="rlk-bar"><i style="left:${pos}%"></i></div><span class="${ok?q<=1.35&&q>=.74?'good':'muted':'bad'}">${word}</span></div><button class="btn pri" data-a="rlMkPost" ${ok&&!RLMK.busy?'':'disabled'}>Sell</button>`:'<div class="rlk-none"><p class="muted">Pick something to sell</p></div>'}</div></div>`}
 // their own sales, on top of the Sell page: what was sold comes first
 function rlMkMy(s){const L=rlMkMine(s.id).sort((a,b)=>(b.st==='sold')-(a.st==='sold')||b.t-a.t);if(!L.length)return'';
   return`<div class="rl-shoph"><h4>My sales</h4><span class="muted">${L.length}/${RL_MKMAX}</span></div><div class="rlk-ts">${L.map(o=>{const sold=o.st==='sold';return rlMkTile({cls:'mine'+(sold?' sold':''),icon:rlMkIcon(o.give),name:esc(rlMkName(o.give)),sub:sold?`<span class="good">Sold to ${esc(rlMkBuyer(o))}</span>`:`${rlMkOld(o)?'Time ran out':rlMkCost(o.want.n)}`,btn:rlMkBtn('rlMkFetch',o.id,sold?`Collect ${rlMkCost(o.want.n)}`:'Take back',!RLMK.busy,sold)})}).join('')}</div>`}
 function rlMarketHTML(s,p){const M=rlUI().modal,sold=rlMkMine(s.id).filter(o=>o.st==='sold').length,ord=rlOrders(p,s.classId).l.filter(o=>rlOrdCan(p,o)).length,off=rlCfg().market===false,on=RLMK.st==='on',shut=off?'Your teacher closed selling.':RLMK.st==='off'?'Can’t reach classmates. Try again later.':on?'':'Opening the stand…',T=[['all','Buy',0],['make','Sell',sold],['orders','Orders',ord]];
   return`<div class="rl-bhead"><h3>Trading stand</h3><div class="rl-btabs" role="group" aria-label="What to do">${T.map(([k,n,c])=>`<button class="pill" data-a="rlMkTab" data-v="${k}" aria-pressed="${M.tab===k}">${n}${c?` <span class="rlk-new num">${c}</span>`:''}</button>`).join('')}</div><span class="rl-pill">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="${M.bad?'bad':'good'} rlk-note" role="status">${esc(M.note)}</p>`:''}
-  ${M.tab==='orders'?rlOrdersHTML(s,p):M.tab==='make'?`${on?rlMkMy(s):''}${shut?`<div class="rlk-none"><p>${shut}</p></div>`:rlMkMake(s,p,M)}`:`${shut?'':rlMkAll(s,p,M)}${rlShopHTML(s,p)}`}`}
+  ${M.tab==='orders'?rlOrdersHTML(s,p):M.tab==='make'?`${on?rlMkMy(s):''}${shut?`<div class="rlk-none"><p>${shut}</p></div>`:rlMkMake(s,p,M)}`:`${shut?'':rlMkAll(s,p,M)}${rlVilHTML(p,M)}${rlShopHTML(s,p)}`}`}
 const _rlModalK=rlModal;
 rlModal=function(s,p){const M=rlUI().modal;return M&&M.t==='market'?`<div class="scrim rl-bmodal-s" data-a="rlModalClose"><div class="modal rl-bmodal rlk" role="dialog" aria-modal="true" aria-label="Trading stand">${rlMarketHTML(s,p)}</div></div>`:_rlModalK(s,p)};
 // the stand's price for what was picked, in round numbers
-function rlMkAsk(M){const v=rlMkVal(M.give);M.want={k:'gold',n:Math.max(1,v<100?Math.round(v):v<1000?Math.round(v/5)*5:Math.round(v/50)*50)}}
+function rlMkAsk(M){const v=rlMkWorth(M.give);M.want={k:'gold',n:Math.max(1,v<100?Math.round(v):v<1000?Math.round(v/5)*5:Math.round(v/50)*50)}}
 async function rlMkDo(job,good){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId;if(M)M.note='';const pr=job(),slow=setTimeout(()=>{if(M&&rlUI().modal===M){Object.assign(M,{note:'Still trying. The connection is slow…',bad:false});render()}},1500);render();
   try{const o=await pr;if(M)Object.assign(M,{note:good(o),bad:false})}
-  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?'That one is gone. It was just sold or taken back.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
+  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?'That one is gone. It was just sold or taken back.':e.mk==='price'?'The price has just changed. Take another look.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
   finally{clearTimeout(slow)}
   if(M&&M.note&&rlUI().modal!==M)toast(M.note);   // the window was closed meanwhile: the student hears how it went out in the world
   render()}
@@ -154,14 +156,14 @@ Object.assign(REALM_ACTIONS,{
   rlMkSet(d){const p=P_(),M=rlUI().modal,x=M.give={k:'mat',m:d.v,n:1};if(RL_MAT[d.v].t!=='core')x.n=Math.max(1,Math.min(10,rlMkMax(p,x)));rlMkAsk(M);M.note='';render()},
   rlMkGear(d){const M=rlUI().modal,g=P_().gear.find(x=>x.i===+d.v);if(!g)return;M.give={k:'gear',i:g.i,g};rlMkAsk(M);M.note='';render()},
   // the price moves in steps of about a twentieth
-  rlMkN(d){const M=rlUI().modal,x=M[d.w];if(!x)return;const by=x.k==='gold'?Math.max(1,[1,5,10,50,100,500,1000].filter(v=>v<=rlMkVal(M.give)/15).pop()||1):1;rlMkSetN(P_(),M,d.w,x.n+(+d.v)*by);render()},
+  rlMkN(d){const M=rlUI().modal,x=M[d.w];if(!x)return;const by=x.k==='gold'?Math.max(1,[1,5,10,50,100,500,1000].filter(v=>v<=rlMkWorth(M.give)/15).pop()||1):1;rlMkSetN(P_(),M,d.w,x.n+(+d.v)*by);render()},
   rlMkPost(){const M=rlUI().modal,{give,want}=M;if(!give||!want)return;rlMkDo(()=>rlMkPost(ui.sId,give,want),()=>{Object.assign(M,{give:null,want:null});return`Up for sale: ${rlMkWhat(give)} for ${rlMkName(want)}.`})},
   rlMkBuy(d){const o=RLMK.list.find(x=>x.id===d.v),M=rlUI().modal;if(!o)return;confirmBox(`Buy ${rlMkWhat(o.give)}?`,`You pay ${rlMkName(o.want)}. You have ${rlNum(P_().gold)}. This can’t be undone.`,'Buy',()=>{rlUI().modal=M;rlMkDo(()=>rlMkBuy(ui.sId,o.id),()=>`You bought ${rlMkWhat(o.give)}!`)})},
   rlMkFetch(d){const o=RLMK.list.find(x=>x.id===d.v);if(!o)return;rlMkDo(()=>rlMkFetch(ui.sId,o.id,o.st),()=>o.st==='sold'?`You collected ${rlMkName(o.want)}.`:`You took back ${rlMkName(o.give)}.`)}
 });
 Object.assign(REALM_TCHANGE,{rlMkNum(el){const M=rlUI().modal;if(!M||M.t!=='market')return;rlMkSetN(P_(),M,el.dataset.w,+el.value);render()}});
 /* ---------- the 3D world ---------- */
-const _rlBridgeK=rl3dBridge;rl3dBridge=function(){_rlBridgeK();window.__rlWorld.market=()=>rlMarket()};
+const _rlBridgeK=rl3dBridge;rl3dBridge=function(){_rlBridgeK();window.__rlWorld.market=town=>rlMarket('',town)};
 const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s){rlMkStart(s);d.gather.market=rlCfg().market!==false}return d};
 (function(){const st=document.createElement('style');st.textContent=`
 .modal.rlk{overflow:auto}.rlk>*{flex:none}.rlk-note{margin:0;font-weight:700}.rlk-new{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#5fe0b0;color:#10231c;font-size:13px}
