@@ -1,9 +1,10 @@
 /* The rules of Midnight Snack Bar, without any picture: who comes to the window, what they want, what gives a copycat away, and what it pays.
    A copycat is made of ink and pretends to be a student. Every copycat has exactly one sign that gives it away; real students never have one, though some look odd.
    snack3d.js draws this. The test players in tools/snack play it without a picture. */
-export const HEARTS=3,WALK=4.6,LEAVE={served:2.7,sent:2.9,wrong:3.4,caught:2.4,attack:2.4},GRILL=3,FILL=1.5,LINE=[.72,.94],DARK=9;
+export const HEARTS=3,WALK=4.6,LEAVE={served:2.7,sent:2.9,wrong:3.4,caught:2.4,attack:2.4},GRILL=3,SHIFT=300,FILL=1.5,LINE=[.72,.94],DARK=9;
 export const ITEMS={popcorn:{n:'Popcorn',from:1},cookie:{n:'Cookie',from:1},juice:{n:'Juice',from:1},hotdog:{n:'Hot dog',from:1},cocoa:{n:'Cocoa',from:2},pretzel:{n:'Pretzel',from:3}};
-/* from: the first night it can happen. where: how you can find out. h: how hard it is to notice, 0 easy to 1 hard (for the test players).
+/* SHIFT: seconds until the sun comes up and the game is over, so it fits in a five minute break. Pausing and picking a power don't count */
+/* from: the first round (G.night) it can happen. where: how you can find out. h: how hard it is to notice, 0 easy to 1 hard (for the test players).
    t: what the game says afterwards */
 export const SIGNS={
   nomouth:{from:1,where:'look',h:.12,t:'It had no mouth'},
@@ -24,11 +25,11 @@ export const SIGNS={
   noshadow:{from:3,where:'walk',h:.5,t:'It had no shadow'},
   old:{from:4,where:'pass',h:.55,t:'Its pass had run out long ago'},
   school:{from:4,where:'pass',h:.7,t:'That pass was from another school'}};
-export const TIPS={1:'Look at every customer. Something odd? Shut the window.',2:'From tonight on, check the hall pass.',3:'From tonight on, look in the mirror too.',4:'The copycats are learning. Read every line of the pass.'};
+export const TIPS={1:'Look at every customer. Something odd? Shut the window.',2:'From now on, check the hall pass.',3:'From now on, look in the mirror too.',4:'The copycats are learning. Read every line of the pass.'};
 export const POWERS={
   heart:{n:'Band-Aid',d:'One heart back'},
-  charm:{n:'Lucky eraser',d:'The first mistake every night costs no heart'},
-  bell:{n:'Truth bell',d:'Once a night, ring it to find out who is real'},
+  charm:{n:'Lucky eraser',d:'The first mistake every round costs no heart'},
+  bell:{n:'Truth bell',d:'Once a round, ring it to find out who is real'},
   grill:{n:'Hot grill',d:'Hot dogs are ready twice as fast'},
   cocoa:{n:'Smart cup',d:'Cocoa stops at the line by itself'},
   bench:{n:'Comfy bench',d:'Everybody waits longer'},
@@ -52,8 +53,8 @@ export function newGame(rnd=Math.random,opt={}){
   const G={phase:'start',night:opt.night||1,hp:opt.hp||HEARTS,score:0,streak:0,best:0,t:0,events:[],perks:{},offer:[],served:0,caught:0,found:{},line:[],now:null,tray:[],grill:Array(GRILL).fill(null),cup:null,dark:null,charm:false,bell:false,wait:0,left:0,mistakes:[]};
   const say=(k,o={})=>G.events.push({k,...o});let lastName='',lastSigns=[],id=0,you=false;
   G.menu=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].from<=G.night);
-  G.size=n=>Math.min(9,4+n);
-  G.patience=n=>Math.max(3,34-n*2.9)*(G.perks.bench?1.3:1);
+  G.size=n=>Math.min(6,3+n);
+  G.patience=n=>Math.max(4,33-n*4)*(G.perks.bench?1.3:1);
   G.grillTime=()=>G.perks.grill?2.5:5;
   G.known=()=>Object.keys(SIGNS).filter(k=>SIGNS[k].from<=G.night);
   const person=()=>{const c=pick(PAINT);return{skin:pick(SKIN),hair:pick(HAIR),hairc:pick(HAIRC),eyes:pick(EYES),eyec:pick(['#5a3a22','#3f7a4a','#3a6ea8']),brows:pick(BROWS),nose:pick('ABCDEFGH'),mouth:pick(MOUTH),hat:null,eyewear:rnd()<.2?{m:'round',c:{}}:null,extra:null,top:{m:pick(['tee','hoodie','polo','varsity','jersey','sweater']),c:{main:c,trim:c==='#f4f1ea'?'#ff5a4d':'#ffffff'}},bottom:{m:pick(['jeans','joggers','shorts','cargos']),c:{main:pick(['#2f4f80','#2a2d38','#5c6b70','#7a5a3a'])}},shoes:{m:'sneakers',c:{main:pick(PAINT),sole:'#ffffff',lace:'#22242c'}}}};
@@ -110,7 +111,7 @@ export function newGame(rnd=Math.random,opt={}){
   G.ring=()=>{if(!G.bell||!here()||G.dark||G.phase!=='open')return false;G.bell=false;G.now.told=true;say('bell',{real:G.now.real});return true};
   // the fuse: three pulls bring the light back
   G.pull=()=>{if(!G.dark)return false;G.dark.n++;say('pull',{n:G.dark.n});if(G.dark.n>=3){G.dark=null;say('light');G.score+=20;say('points',{n:20,what:'light'})}return true};
-  G.step=dt=>{if(G.phase!=='open')return;G.t+=dt;for(const g of G.grill)if(g){const a=g.t;g.t+=dt/G.grillTime();if(a<1&&g.t>=1)say('done');if(a<2.6&&g.t>=2.6)say('burning')}
+  G.step=dt=>{if(G.phase!=='open')return;G.t+=dt;if(G.t>=SHIFT){G.phase='over';G.sun=true;G.dark=null;if(G.hp){const n=G.hp*50;G.score+=n;say('points',{n,what:'night'})}clear();say('over',{sun:true});return}for(const g of G.grill)if(g){const a=g.t;g.t+=dt/G.grillTime();if(a<1&&g.t>=1)say('done');if(a<2.6&&g.t>=2.6)say('burning')}
     if(G.cup&&G.cup.on){G.cup.f+=dt/FILL;if(G.perks.cocoa&&G.cup.f>=.82){G.cup.f=.83;G.pour(false)}else if(G.cup.f>=1.12)G.pour(false)}
     if(G.dark){G.dark.t+=dt;if(G.dark.t>=DARK){G.dark=null;say('boo');hurt('The light stayed off too long');say('light')}return}
     const c=G.now;if(!c){if(G.wait>0){G.wait-=dt;return}if(!G.line.length){if(G.phase==='open')dawn();return}G.now=G.line.shift();G.now.t=0;say('come',{c:G.now});return}

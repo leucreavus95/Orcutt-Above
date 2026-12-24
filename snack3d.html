@@ -10,7 +10,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .hud{visibility:hidden}.live .hud{visibility:visible}
 #top{position:fixed;left:0;right:0;top:0;height:50px;padding:0 100px 0 12px;display:flex;align-items:center;gap:16px;pointer-events:none;z-index:2;font:400 19px/1 Anton,Impact,sans-serif;white-space:nowrap}#top>*{text-shadow:0 2px 0 rgba(8,11,28,.8),0 0 8px rgba(8,11,28,.6)}
 #hearts{display:flex;gap:4px}#hearts svg{width:27px;height:27px;fill:#ff5a5f;display:block;filter:drop-shadow(0 2px 0 rgba(8,11,28,.6))}#hearts .off{fill:rgba(255,255,255,.28)}
-#points{font-size:26px;font-variant-numeric:tabular-nums}#where{flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis}#pows{display:flex;gap:4px}#pows svg{width:28px;height:28px;background:#fff;border-radius:7px;padding:3px}
+#points{font-size:26px;font-variant-numeric:tabular-nums}#where{flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis}#time{font-variant-numeric:tabular-nums;min-width:2.6em;text-align:center;background:rgba(8,11,28,.72);border-radius:9px;padding:3px 8px}#time.low{background:#d92f3a}#pows{display:flex;gap:4px}#pows svg{width:28px;height:28px;background:#fff;border-radius:7px;padding:3px}
 .tools{position:fixed;right:9px;top:7px;display:flex;gap:6px;z-index:2}.tools button{width:37px;height:37px;border-radius:10px;background:rgba(8,11,28,.6);padding:9px}.tools svg{width:19px;height:19px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
 #talk{position:fixed;left:14px;top:60px;width:min(290px,28vw);background:#fff;color:#1b2240;border-radius:16px;padding:12px 14px;z-index:2;pointer-events:none;font-size:17px;line-height:1.3}
 #talk::after{content:'';position:absolute;right:-15px;top:34px;border:8px solid transparent;border-left-color:#fff}
@@ -44,14 +44,14 @@ body:has(#banner.on) #hint,body:has(#fuse:not([hidden])) #hint,body:has(.over:no
 </style></head>
 <body>
 <div id="view"></div><div id="ink"></div>
-<div id="top" class="hud"><div id="hearts" role="img"></div><div id="points">0</div><div id="pows"></div><div id="where"></div></div>
+<div id="top" class="hud"><div id="hearts" role="img"></div><div id="points">0</div><div id="pows"></div><div id="where"></div><div id="time" role="timer"></div></div>
 <div class="tools hud"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
 <div id="talk" class="hud" hidden></div><div id="pass" class="hud" hidden></div><div id="tags" class="hud"></div><div id="cup" class="hud" hidden><u></u><i></i></div>
 <div id="hint" class="hud" hidden></div><div id="banner" aria-live="polite"></div><div id="pops"></div><button id="fuse" hidden>Pull the fuse!<i><u></u><u></u><u></u></i></button>
 <div id="acts" class="hud"><button class="act" id="shut">Shut<small>X</small></button><button id="bell" hidden>Truth bell</button><button class="act" id="serve">Serve<small>Space</small></button></div>
 <div class="over" id="pick" hidden><h2>Pick a power</h2><p id="next"></p><div id="cards"></div></div>
 <div class="over" id="paused" hidden><h2>Paused</h2><p id="foundn"></p><ul id="found"></ul><button class="btn" id="resume">Keep going</button></div>
-<div class="over" id="end" hidden><h2>The snack bar is closed</h2><h1 id="endscore"></h1><p id="endinfo"></p><p id="endwhy"></p><button class="btn" id="again" hidden>Play again</button></div>
+<div class="over" id="end" hidden><h2 id="endtitle"></h2><h1 id="endscore"></h1><p id="endinfo"></p><p id="endwhy"></p><button class="btn" id="again" hidden>Play again</button></div>
 <div class="over" id="start"><h1>Midnight Snack Bar</h1><div class="foot"><p>Hungry students come to your window at night. But some of them are copycats, made of ink. Serve the students, and shut the window on everyone who looks odd.</p>
 <button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
 <script type="module" src="./snack3d.js"></script>
