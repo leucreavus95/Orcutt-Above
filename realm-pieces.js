@@ -41,6 +41,8 @@ export const DRESS={
   a2:[['pc-well',0,0,0.91],['pc-flowerbed',-14.24,20.83,9.03],['pc-flowerbed',-0.83,-21.43,5.48],['pc-flowerbed',8.97,-31.93,4.99],['pc-barrels',4.64,11.34,9.33],['pc-barrels',8.4,-20.7,5.89],['pc-cart',5.31,16.42,7.76],['pc-woodpile',2.04,23.55,12.47],['pc-woodpile',10.58,-35.53,3.42]]};
 // one landmark in each land: [x, z, turn]
 export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[147.5,7,-.53],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
+// how deep a landmark stands in the ground, where its foot isn't flat: the ship's keel, the lantern tree's roots, the corners of the leaning books
+const SUNK={t:1.1,d:.34,a:.55};
 /* The lair of each land's boss: a half ring behind it, open where the roads come in. Only camp and maze models are used.
    way: the direction of its back, in degrees (0 is +z), chosen so that no piece stands on a road.
    parts: [piece, x, z, turn, size, more], seen from the boss, which looks along +z. solid: a box, or the two posts of an arch */
@@ -61,7 +63,7 @@ export const DOCKS=[[-198.15,51.07,5.89],[-203.23,162.13,5.89],[214.04,-7.66,1.3
 const RISE={e:{w:1.1,at:[[.4,0],[.8,.09],[1.7,.1],[2,.13],[2.4,.2],[3.3,.3]]},g:{w:1.6,at:[[.6,0],[1,.06],[1.4,.11],[2,.14]]}};
 function rise({x,z,s,c,reg},X,Z){const R=RISE[reg],u=(X-x)*c-(Z-z)*s,v=-(X-x)*s-(Z-z)*c,A=R.at,n=A.length-1;if(Math.abs(u)>R.w||v<A[0][0]||v>A[n][0]+.4)return 0;
   let i=1;while(i<n&&v>A[i][0])i++;const[a,b]=A[i-1],[d,e]=A[i];return b+(e-b)*Math.min(1,(v-a)/(d-a))}
-const DECK={w:1.05,from:-1.2,to:6.9,top:2.05};
+const DECK={w:1.05,from:-1.2,to:6.1,top:2.05};   // the model is 7.3 m long and stands from -1.1, where the shore is as high as the deck, to 6.3
 export function deckAt(x,z){for(const d of DOCKS){const dx=x-d[0],dz=z-d[1];if(dx*dx+dz*dz>70)continue;const s=Math.sin(d[2]),c=Math.cos(d[2]),u=dx*s+dz*c,v=dx*c-dz*s;if(u>DECK.from&&u<DECK.to&&Math.abs(v)<DECK.w)return d}return null}
 // wood and stone take on a little of the land's own color
 const TINT={e:'#c9a59a',d:'#b9a9d2',s:'#d9e4ee',l:'#fff0d8'};
@@ -90,16 +92,16 @@ export function makePieces(A){
       for(const[k,px,pz,r,size,o={}]of L.parts){const lz=pz-2.2,wx=px*c+lz*s,wz=lz*c-px*s,a=rot+r,B=LAIR_BOX[k],box=(u,w,d)=>solidB(x+wx+u*Math.cos(a),z+wz-u*Math.sin(a),w,d,a),q=new THREE.Group();
         if(o.arch)for(const e of[-1,1])box(e*o.arch*size,1.1*size,(o.deep||1.4)*size);else box(0,B[0]*size,B[1]*size);
         let y=1e9;const R=(B?Math.max(...B)/2:3)*size;for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+wx+Math.sin(i*1.05)*R*.8,z+wz+Math.cos(i*1.05)*R*.8));
-        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-.5)-g.position.y-.05,wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}))})}
+        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-.5)-g.position.y-.05,wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}));if(o.fire){const f=A.makeFire(.42,1.2);f.position.y=1;q.add(f)}})}
       return rot},
     // two banners in the color of the land's element, one on each side of a stronghold's gate
     banners(c,color){const ux=Math.sin(c.rot),uz=Math.cos(c.rot),gx=c.x+ux*c.r,gz=c.z+uz*c.r;
       for(const e of[-1,1]){const x=gx+ux*1.5+uz*e*3.1,z=gz+uz*1.5-ux*e*3.1;if(roadDist(x,z)<1)continue;put('pc-banner',x,z,Math.atan2(ux,uz),{cloth:color});A.solidC(x,z,.45)}},
     // everything with a place of its own
     build(){for(const P of A.PADS){for(const[k,x,z,r]of DRESS[P.n.id]||[])put(k,P.x+x,P.z+z,r,{tint:k==='pc-flowerbed'?null:TINT[P.n.reg]})}
-      for(const r in MARKS){if(!MARKS[r])continue;const[x,z,a]=MARKS[r];put('lm-'+r,x,z,a,{far:160,sink:r==='t'?.9:.12,tilt:r==='t'?.07:0,glow:r==='e'?.3:r==='d'?.2:0})}
+      for(const r in MARKS){if(!MARKS[r])continue;const[x,z,a]=MARKS[r];put('lm-'+r,x,z,a,{far:160,sink:SUNK[r]||.12,tilt:r==='t'?.07:0,glow:r==='e'?.3:r==='d'?.2:0})}
       DOCKS.forEach(([x,z,a],i)=>{const y=dockY(DOCKS[i]),g=new THREE.Group(),s=Math.sin(a),c=Math.cos(a);g.position.set(x,y-DECK.top,z);g.rotation.y=a;scene.add(g);all.push({g,x,z,far:120});
-        later(x,z,()=>{for(const d of[2.6,0]){const m=bit('pc-dock');m.position.z=d;g.add(m)}const b=bit('pc-rowboat');b.position.set(2.5,DECK.top-y-.5,4.2);b.rotation.y=.12;g.add(b);g.userData.boat=b})})},
+        later(x,z,()=>{const m=bit('pc-dock');m.position.z=2.6;g.add(m);const b=bit('pc-rowboat');b.position.set(2.5,DECK.top-y-.5,4.2);b.rotation.y=.12;g.add(b);g.userData.boat=b})})},
     // how far above the ground (or the sea bed) a dock's deck is
     lift(x,z){const d=deckAt(x,z);if(d)return Math.max(0,dockY(d)-heightAt(x,z));for(const e of rises)if(Math.abs(x-e.x)<5&&Math.abs(z-e.z)<5)return rise(e,x,z);return 0},
     // far away they are not drawn, and the boats rock on the water
