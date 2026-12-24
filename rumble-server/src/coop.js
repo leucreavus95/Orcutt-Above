@@ -33,9 +33,12 @@
        reads. If they are not after COLD rounds, the Last Page comes, but what is written stays. p.L: a student's lines, 0 to 1 for each page;
        p.hp: how much of their own part is missing.
      - MISS rounds in a row without an answer: out. That root goes quiet. The same for a student who leaves.
+     - A line that breaks is not leaving. The student's place is kept for HOLD, and the others see that they are being waited for. Everything
+       that is said in a fight is numbered (nr) and kept until it is over, so the page that comes back says how much it has heard ('back')
+       and gets the rest, the end of the fight too, up to LAST after it. In a fight a student keeps the id they began with; p.at is their line now.
    Roots and the boss go from 1 to 0. Fights live in memory only: the timers keep the room awake, and a fight that is
    lost to a restart costs nobody anything. */
-const GRACE = 1500, TEAM = 3, ROUND = 52e3, REST = 45e3, LOBBY = 15 * 60e3, NEAR = 30, MISS = 3, LATE = 3, LONGEST = 30, MAX_TEAM = 1200;
+const GRACE = 1500, TEAM = 3, ROUND = 52e3, REST = 45e3, LOBBY = 15 * 60e3, NEAR = 30, MISS = 3, LATE = 3, LONGEST = 30, MAX_TEAM = 1200, HOLD = 30e3, LAST = 2 * 60e3;
 const HIT = [.35, .5], ALL = .12, BOSS = .75, BOSS_ALL = .25, STORE = .3;   // the most one hit takes (wrong, right); a combined attack; what a hit does to the boss; stored power
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : a, r4 = v => v < .03 ? 0 : Math.round(v * 1e4) / 1e4;   // a last splinter counts as gone
 
@@ -45,11 +48,12 @@ const KINDS = { g8: { boss: BOSS, all: BOSS_ALL }, e8: { boss: .31, all: .1, she
   a8: { boss: .17, all: .045, cold: 4, open: 2, more: 2, tale: 3 } };   // by the boss's place on the map
 
 export class Coop {
-  // say(id, message) to one student; name(id) of whoever is here, or undefined; where(id): {p: place, x, z, f: in another battle}
-  constructor(say, name, where) { this.say = say; this.name = name; this.where = where; this.of = new Map(); this.n = 0; }
-  all(F, o) { for (const p of F.P) if (!p.gone) this.say(p.id, { k: 'co', ...o }); }
+  // say(id, message) to one student; name(id) of whoever is here, or undefined; where(id): {p: place, x, z, f: in another battle}; key(id): the student, whatever line they are on
+  constructor(say, name, where, key) { this.say = say; this.name = name; this.where = where; this.key = key || (() => undefined); this.of = new Map(); this.lost = new Map(); this.n = 0; }
+  all(F, o) { o = { k: 'co', ...o }; if (F.on) o.nr = F.log.push(o); for (const p of F.P) if (!p.gone && p.at) this.say(p.at, o); }
   on(id, x) {
-    const F = this.of.get(id), p = F && F.P.find(q => q.id === id);
+    if (x.s === 'back') return this.back(id, x);
+    const F = this.of.get(id), p = F && F.P.find(q => q.at === id);
     if (x.s === 'ask') return this.ask(id, x, F);
     if (x.s === 'in') return this.join(id, x, F);
     if (x.s === 'no') { for (const G of new Set(this.of.values())) if (G.id === x.id && G.asked.delete(id)) { this.all(G, { s: 'no', id, w: x.w ? 1 : 0 }); this.lobby(G); } return; }
@@ -58,9 +62,9 @@ export class Coop {
     if (x.s === 'go') { if (!F.on && F.P[0].id === id && F.P.length > 1) { if (this.met(F)) this.start(F); else this.say(id, { k: 'co', s: 'far' }); } return; }
     if (!F.on || p.out) return;
     if (x.s === 'rdy' && x.r === F.r && !F.open) { p.rdy = true; this.go(F); }
-    else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id, u: p.u, ...F.K.names ? { w: Math.floor(num(x.w, 0, 4)) } : {} }); }
+    else if (x.s === 'who' && x.r === F.r) { p.u = Math.floor(num(x.u, 0, 3)); this.all(F, { s: 'who', id: p.id, u: p.u, ...F.K.names ? { w: Math.floor(num(x.w, 0, 4)) } : {} }); }
     else if (x.s === 'q' && x.r === F.r && F.open && !p.a) {   // has a skill, reads the question now: the others see the clock
-      const o = { s: 'q', id };
+      const o = { s: 'q', id: p.id };
       if (F.K.law && !p.q && [0, 1, 2].includes(x.i)) { const t = F.call, now = Date.now(); o.i = x.i; if (!t) F.call = { i: x.i, now }; else if (t.i !== x.i && now - t.now > GRACE && x.o !== 1) o.g = p.g = 1; }
       if (F.K.tale && !F.last && p.hp > 0) o.b = this.page(F, p, x.b);
       p.q = true; this.all(F, o);
@@ -68,7 +72,7 @@ export class Coop {
     else if (x.s === 'a' && x.r === F.r && F.open && !p.a) {
       const ok = x.ok === 1 ? 1 : x.ok === 0 ? 0 : null;
       p.a = { ok, u: Math.floor(num(x.u, 0, 3)), i: Math.floor(num(x.i, -1, 2)), b: x.b, f: ok == null ? 0 : num(x.f, 0, HIT[ok]) };
-      this.all(F, ok != null ? { s: 'did', id } : { s: 'did', id, no: 1 });
+      this.all(F, ok != null ? { s: 'did', id: p.id } : { s: 'did', id: p.id, no: 1 });
       if (F.P.every(q => q.out || q.a)) this.close(F);
     } else if (x.s === 'down') { this.drop(F, p, 'down'); }
   }
@@ -77,11 +81,11 @@ export class Coop {
   // the page a student writes in: the one they picked, if their line is still missing there, or else the first one where it is
   page(F, p, b) { return Number.isInteger(b) && p.L[b] < 1 ? b : Math.max(0, p.L.findIndex(v => v < 1)); }
   team(t) { try { return Array.isArray(t) && t.length && t.length <= 4 && JSON.stringify(t).length <= MAX_TEAM ? t : null; } catch (e) { return null; } }
-  member(id, t) { return { id, n: this.name(id), t, hp: 1, st: 0, miss: 0, ok: 0, tot: 0, a: null, out: false, quiet: false, gone: false, rdy: false }; }
+  member(id, t) { return { id, at: id, key: this.key(id), n: this.name(id), t, hp: 1, st: 0, miss: 0, ok: 0, tot: 0, a: null, out: false, quiet: false, gone: false, rdy: false }; }
   // the first invitation opens the group; anyone in it can invite more until it is full
   ask(id, x, F) {
     if (F && F.on) return;
-    if (!F) { const t = this.team(x.t); if (!t) return; F = { b: Object.hasOwn(KINDS, x.b) ? x.b : 'g8', id: ++this.n + '-' + id, P: [this.member(id, t)], asked: new Set(), on: false, r: 0, boss: 1, late: null, last: false, timer: 0 }; this.of.set(id, F); this.wait(F, LOBBY, () => this.shut(F)); }
+    if (!F) { const t = this.team(x.t); if (!t) return; F = { b: Object.hasOwn(KINDS, x.b) ? x.b : 'g8', id: ++this.n + '-' + id, P: [this.member(id, t)], asked: new Set(), log: [], on: false, r: 0, boss: 1, late: null, last: false, timer: 0 }; this.of.set(id, F); this.wait(F, LOBBY, () => this.shut(F)); }
     if (x.to != null && this.name(x.to) !== undefined && x.to !== id) {
       if (this.of.has(x.to)) this.say(id, { k: 'co', s: 'busy', id: x.to });
       else if (F.P.length < TEAM) { F.asked.add(x.to); this.say(x.to, { k: 'co', s: 'ask', id: F.id, by: id, b: F.b }); }
@@ -97,7 +101,7 @@ export class Coop {
   lobby(F) { if (!F.on) this.all(F, { s: 'lobby', b: F.b, P: F.P.map(p => p.id), asked: [...F.asked] }); }
   // invitations that nobody has answered yet, to a group that is gone or has begun
   unask(F) { for (const id of F.asked) this.say(id, { k: 'co', s: 'un', id: F.id }); F.asked.clear(); }
-  shut(F) { this.unask(F); this.all(F, { s: 'shut' }); clearTimeout(F.timer); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); F.P = []; }
+  shut(F) { this.unask(F); this.all(F, { s: 'shut' }); clearTimeout(F.timer); this.free(F); F.P = []; }
   wait(F, ms, f) { clearTimeout(F.timer); F.timer = setTimeout(() => { try { f(); } catch (e) { this.shut(F); } }, ms); }
   start(F) { F.on = true; F.K = KINDS[F.b]; F.sh = F.K.shell || 0; F.two = !!(F.K.up || F.K.cold); if (F.two) this.tide(F, {}, F.K.up ? 'up' : 'cold'); this.unask(F); this.all(F, { s: 'go', b: F.b, P: F.P.map(p => ({ id: p.id, n: p.n, t: p.t })) }); this.rest(F); }
   // everybody watches the round; the next one starts when all have seen it
@@ -160,20 +164,39 @@ export class Coop {
     if (ph !== 'open' && !keep) for (const p of F.P) if (!p.out) { p.hp = 1; p.st = 0; if (F.K.tale) p.L = Array(F.K.tale).fill(0); }
   }
   finish(F, o) { if (F.end) { o.end = F.end; o.P = F.P.map(p => [p.id, p.ok, p.tot, p.out ? 1 : 0, p.n]); } }
-  over(F) { clearTimeout(F.timer); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); }
+  free(F) { for (const p of F.P) if (this.of.get(p.at) === F) this.of.delete(p.at); }
+  // whoever has no line at the end can still come back for it
+  over(F) { clearTimeout(F.timer); this.free(F); for (const [k, L] of this.lost) if (L.F === F) { clearTimeout(L.timer); L.timer = setTimeout(() => this.forget(k, L), LAST); } }
+  forget(k, L) { if (this.lost.get(k) === L) this.lost.delete(k); }
   // someone can't go on: their whole team has fallen, or they left
   drop(F, p, why) {
     if (p.out && !p.gone) return;
     p.out = p.quiet = true; const o = { s: 'left', id: p.id, why };
     if (!F.P.some(q => !q.out)) { F.end = 'lose'; this.finish(F, o); this.all(F, o); return this.over(F); }
-    if (!F.last && !F.P.some(q => q.hp > 0 && !q.quiet)) { F.last = o.last = true; if (F.K.shell) o.op = F.open_ = F.K.open; if (F.two) { F.more = F.K.more; this.tide(F, o, 'open'); } }
+    // in the middle of a round the others are still answering: what this changes comes with the end of the round (close)
+    if (!F.open && !F.last && !F.P.some(q => q.hp > 0 && !q.quiet)) { F.last = o.last = true; if (F.K.shell) o.op = F.open_ = F.K.open; if (F.two) { F.more = F.K.more; this.tide(F, o, 'open'); } }
     this.all(F, o);
     if (F.open) { if (F.P.every(q => q.out || q.a)) this.close(F); } else this.go(F);
   }
   leave(id) {
     const F = this.of.get(id); for (const G of new Set(this.of.values())) if (G.asked.delete(id)) this.lobby(G);
-    if (!F) return; this.of.delete(id); const p = F.P.find(q => q.id === id);
+    if (!F) return; this.of.delete(id); const p = F.P.find(q => q.at === id);
     if (!F.on) { F.P = F.P.filter(q => q !== p); if (F.P.length) this.lobby(F); else { this.unask(F); clearTimeout(F.timer); } return; }
-    const was = p.out; p.gone = true; if (was) return; this.drop(F, p, 'gone');
+    this.part(F, p);
+  }
+  part(F, p) { const was = p.out; p.gone = true; if (!was) this.drop(F, p, 'gone'); }
+  // a line broke. In a fight the place is kept for a while; a group that hasn't begun goes on without them
+  away(id) {
+    const F = this.of.get(id), p = F && F.P.find(q => q.at === id); if (!F || !F.on || p.key === undefined) return this.leave(id);
+    this.of.delete(id); p.at = null; const old = this.lost.get(p.key), L = { F, p }; if (old) clearTimeout(old.timer); this.lost.set(p.key, L);
+    L.timer = setTimeout(() => { this.forget(p.key, L); if (!F.end) this.part(F, p); }, HOLD); if (!p.out) this.all(F, { s: 'gap', id: p.id, on: 1 });
+  }
+  // the same student on a new line. x.id: who they are in the fight, x.nr: how much of it their page has heard
+  back(id, x) {
+    const k = this.key(id), L = k === undefined ? null : this.lost.get(k); if (!L || L.p.id !== x.id || this.of.has(id)) return this.say(id, { k: 'co', s: 'none' });
+    const { F, p } = L; clearTimeout(L.timer); this.lost.delete(k); p.at = id; if (!F.end) this.of.set(id, F);
+    for (const o of F.log.slice(Math.floor(num(x.nr, 0, F.log.length)))) this.say(id, o);
+    if (F.end) return; if (!p.out) this.all(F, { s: 'gap', id: p.id, on: 0 });
+    if (F.open && !p.out && !p.a && p.ext !== F.r) { p.ext = F.r; this.wait(F, ROUND, () => this.close(F)); }   // they get the time for the question, once a round
   }
 }
