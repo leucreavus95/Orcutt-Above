@@ -287,9 +287,10 @@ export function makeGather(A){
     start:o=>!smith.on&&!cook.on&&(o.kind==='cook'?cook:smith).start(o),finish:r=>at_().finish(r),press:()=>at_().press(),end:()=>{smith.end();cook.end()},drive:(dt,il)=>at_().drive(dt,il),use:()=>at_().use(),body:(...a)=>at_().body(...a),after(dt,r){smith.after(dt,r);cook.after(dt,r)}};
   // the nearest thing for a quest step: a job, the workbench or the campfire, in the first land unless go names another ('mine:e:iron', 'bench:e'). It stays on one thing until that is gone or another is much closer
   let led=null;
-  // 'fight:e:golem,wolf' is the nearest of those monsters that is about, 'fight:e' any of them. One beside a roaming boss comes last: nobody attacks a student there
+  // 'fight:e:golem,wolf' is the nearest of those monsters that is about, 'fight:e' any of them. One beside a roaming boss comes last: nobody attacks a student there.
+  // When all were just beaten: the place where the first of them comes back, and how long that takes in ms
   function guide(want){const[go,reg='g',ore]=want.split(':');
-    if(go==='fight'){let w=null,d=1e9;for(const q of A.wild){if(q.r!==reg||q.off||A.monAt(q.key).rest||ore&&!ore.split(',').includes(q.m.id))continue;const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0);if(l<d){d=l;w=q}}return w?[w.x,w.z]:null}
+    if(go==='fight'){let w=null,d=1e9,soon=null,left=1e9;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0);if(l<d){d=l;w=q}}return w?[w.x,w.z]:soon?[soon.hx,soon.hz,left]:null}
     if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node===reg+'0')||(go==='bench'&&benches.find(b=>b.node[0]===reg))||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
