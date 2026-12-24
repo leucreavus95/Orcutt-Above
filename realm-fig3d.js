@@ -289,7 +289,7 @@ export const fig={
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
   // no 3D figure is coming for this canvas: the picture of his model stands in
   none(cv){return dead||cv.__f3==='none'},fetchTeam,
-  get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},get warmed(){return !full||A3.warmed()},
+  get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},arenaFiles:A3.arenaFiles,get warmed(){return !full||A3.warmed()},
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
   hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},

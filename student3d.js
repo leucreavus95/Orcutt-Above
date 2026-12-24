@@ -64,6 +64,9 @@ export async function makeStudent(){
   const d=await dress(g.scene),mixer=new THREE.AnimationMixer(g.scene),clips=Object.fromEntries(g.animations.map(c=>[c.name,mixer.clipAction(c)]));
   return{root,mixer,clips,...d};
 }
+// the body as it is, with its bones and moves but without hair, face or clothes: all that ready-made bodies need (realm-bodies.js)
+export async function bareBody(){const g=await parse(BODY),root=new THREE.Group();root.add(g.scene);root.updateMatrixWorld(true);let skin;g.scene.traverse(o=>{if(o.isSkinnedMesh)skin=o});
+  const mixer=new THREE.AnimationMixer(g.scene);return{root,skin,clips:Object.fromEntries(g.animations.map(c=>[c.name,mixer.clipAction(c)]))}}
 const lights=S=>{S.add(new THREE.HemisphereLight('#ffffff','#b9a48f',2.1));const k=new THREE.DirectionalLight('#fff3df',2);k.position.set(1.2,2.2,3);const r=new THREE.DirectionalLight('#bcd4ff',1.1);r.position.set(-2,1.6,-1.8);S.add(k,r)};
 /* ---------- still pictures, drawn one at a time on one hidden canvas ---------- */
 // what each picture frames: [middle height, height shown, turn, how far in front of the middle it looks]
