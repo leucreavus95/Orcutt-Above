@@ -100,7 +100,7 @@ export function newGame(rnd=Math.random,{round=0,teach=false,powers=[]}={}){
   function after(){if(!over())return begin();const won=G.pts[0]>G.pts[1];if(won){const n=40+G.round*15+(G.pts[0]-G.pts[1])*5;G.score+=n;G.stats.wins++;G.phase='won';G.wait=2.4;ev('won',{n})}else if(G.lives>0){G.lives--;G.phase='lost';G.wait=2.6;ev('lost')}else{G.phase='over';ev('over')}}
   function match(){G.pts=[0,0];people();G.mat=has('mat')?1:0;G.serve.team=0;G.serve.who=[0,0];for(const p of G.players){const b=base(p,true);p.x=b.x;p.z=b.z;p.goal=b}begin();G.phase='intro';G.wait=2;ev('match',{team:G.team})}
   G.start=match;
-  G.choose=k=>{if(G.phase!=='pick'||!G.offer.includes(k))return;G.powers.add(k);G.round++;ev('power',{k:k});match()};
+  G.choose=k=>{if(G.phase!=='pick'||!G.offer.includes(k))return;G.powers.add(k);G.round++;ev('power',{power:k});match()};
   /* ---------- the computer players ---------- */
   function takers(){// who goes for the ball: settled once for every flight
     if(!B.live||G.phase!=='rally')return;if(G.flight===B.id)return;G.flight=B.id;G.taker=null;const L=spot(1);if(!L)return;const t=L.z>0?0:1,l=G.players.filter(p=>p.team===t),n=G.side===t?G.touches:0;if(n>=3)return;

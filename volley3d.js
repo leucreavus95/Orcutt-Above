@@ -134,7 +134,7 @@ const men=[];
 const HANDS=join([part(slab(.36,.4,.16,.1,.05),'#ffd21f',[0,.12,0]),...[-1.5,-.5,.5,1.5].map(i=>part(new THREE.CapsuleGeometry(.047,.16+(Math.abs(i)<1?.05:0),4,10),'#ffd21f',[i*.093,.4,0],[0,0,-i*.06])),part(new THREE.CapsuleGeometry(.05,.13,4,10),'#ffd21f',[-.23,.16,0],[0,0,.8]),box('#1f2a4d',0,-.06,0,.3,.09,.17)]);
 const SPRING=(()=>{const pts=[];for(let i=0;i<=60;i++){const a=i/60*TAU*3.2;pts.push(V(Math.cos(a)*.035,i/60*.075,Math.sin(a)*.035))}return join([part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),70,.008,6),'#c9d2e0'),part(rod(.045,.045,.012,16),'#e2502e',[0,0,0])])})();
 async function man(look,i){const st=await makeStudent();await st.set(look);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
-  const q={i,st,at,tip,look,P:K.newPose(),A:K.newPose(),U:K.newPose(),C:K.newPose(),fresh:true,yaw:i<2?PI:0,ph:i*.23,v:0,air:0,land:0,lie:0,back:0,go:0,mood:0,moodK:i%3,run:0,sf:0,sl:0,feet:null,fw:0,extra:[]};
+  const q={i,st,at,tip,look,P:K.newPose(),A:K.newPose(),U:K.newPose(),C:K.newPose(),fresh:true,yaw:i<2?PI:0,ph:i*.23,v:0,air:0,land:0,lie:0,back:0,go:0,mood:0,moodK:i%3,run:0,sf:0,sl:0,feet:null,fw:0,turning:false,twist:0,extra:[]};
   if(i===0){for(const s of['Left','Right']){const h=mesh(HANDS,paint({roughness:.8}),true,st.bones[s+'Hand']);h.scale.setScalar(1/SIZE*.95);h.visible=false;h.userData.k='foam';q.extra.push(h);const f=mesh(SPRING,shiny,true,st.root);f.visible=false;f.userData={k:'spring',s};q.extra.push(f)}}
   men[i]=q;return q}
 const B3=(q,o)=>K.build(q,{hip:[0,0,0],hips:[0,0,0],chest:[0,0,0],head:[0,0,0],armL:{u:[.35,-.9,.1],f:[.15,-.8,.5]},armR:{u:[-.35,-.9,.1],f:[-.15,-.8,.5]},legL:{at:[.13,.068,.02],knee:[.25,0,1],out:12},legR:{at:[-.13,.068,-.02],knee:[-.25,0,1],out:12},...o});
@@ -152,14 +152,14 @@ const UP={ // what the upper body does; k runs from 0 to 1
    where it belongs, it is lifted and set down there, one foot at a time (the same idea as in rumble-hd.js). f: that foot's place in the gym; f.s: how far through its step */
 const SIDES=['Left','Right'];
 function plant(q,P,p,tall,dt,off){const sp=Math.hypot(q.sf,q.sl),c=Math.cos(q.yaw),s=Math.sin(q.yaw),out=o=>({...o,x:p.x+(o.x*c+o.z*s)*tall,z:p.z+(o.z*c-o.x*s)*tall,yaw:o.yaw+q.yaw}),into=o=>{const x=(o.x-p.x)/tall,z=(o.z-p.z)/tall;return{...o,x:x*c-z*s,z:x*s+z*c,yaw:o.yaw-q.yaw}},near=(o,k,to)=>o[k]+=(to-o[k])*(1-Math.exp(-22*dt));
-  const on=!off&&sp<(q.feet?.65:.45);if(!on){if(q.feet&&(q.fw=(off?0:q.fw-dt/.1))<=0)q.feet=null;if(!q.feet)return}else{if(!q.feet){q.feet={};for(const k of SIDES)q.feet[k]=out(K.footOf(P,k))}q.fw=1}
+  const on=!off&&sp<(q.feet?.65:.45);if(!on){if(q.feet&&(q.fw=(off?0:q.fw-dt/.1))<=0)q.feet=null;if(!q.feet)return}else{if(!q.feet){q.feet={};for(const k of SIDES)q.feet[k]={...out(K.footOf(P,k)),...(q.grip?{x:q.grip[k].x,z:q.grip[k].z}:{})}}q.fw=1}
   const F=q.feet,goal={},gap={};for(const k of SIDES){const g=K.STAND[k];goal[k]=out({y:.068,pitch:0,toe:0,...g,x:g.x*1.18});goal[k].x+=p.vx*.05;goal[k].z+=p.vz*.05;gap[k]=Math.hypot(goal[k].x-F[k].x,goal[k].z-F[k].z)/tall}
   if(on)for(const k of[...SIDES].sort((a,b)=>F[b].y-F[a].y||gap[b]-gap[a])){const f=F[k],o=F[k==='Left'?'Right':'Left'],far=gap[k];if(far>.6){Object.assign(f,goal[k]);f.s=undefined;continue}
     if(f.s===undefined&&(far>.05||f.y>.1||Math.abs(wrap(goal[k].yaw-f.yaw))>.5)&&(o.s===undefined||far>.34)){f.s=0;f.a={...f};f.up=.025+.16*Math.min(far,.25)}
     if(f.s!==undefined){f.s=Math.min(1,f.s+dt/.17);const e=ease(f.s),a=f.a,g=goal[k];f.x=mix(a.x,g.x,e);f.z=mix(a.z,g.z,e);f.y=mix(a.y,.068,e)+f.up*Math.sin(PI*f.s);f.yaw=a.yaw+wrap(g.yaw-a.yaw)*e;f.pitch=mix(a.pitch,0,e)+.3*Math.sin(PI*f.s)*(1-f.s);f.toe=mix(a.toe,0,e);if(f.s>=1)f.s=undefined}else{near(f,'y',.068);near(f,'pitch',0);near(f,'toe',0)}}
   for(const k of SIDES){const w=q.fw,a=K.footOf(P,k),b=into(F[k]),m=n=>mix(a[n],b[n],w);K.setFoot(P,k,{x:m('x'),y:m('y'),z:m('z'),yaw:a.yaw+wrap(b.yaw-a.yaw)*w,pitch:m('pitch'),toe:m('toe')})}}
 /* On the move, a foot that is down keeps its place too, while the body turns, speeds up or changes from side steps to running. What it is off by fades while that foot is in the air. */
-function grip(q,P,p,tall,dt,off){const c=Math.cos(q.yaw),s=Math.sin(q.yaw);if(off||q.fw>.98){q.grip=null;return}const G=q.grip||{};for(const k of SIDES){const a=K.footOf(P,k),x=p.x+(a.x*c+a.z*s)*tall,z=p.z+(a.z*c-a.x*s)*tall,g=G[k]||(G[k]={x,z,ox:0,oz:0});
+function grip(q,P,p,tall,dt,off){const c=Math.cos(q.yaw),s=Math.sin(q.yaw);if(off){q.grip=null;return}const G=q.grip||{};if(q.feet&&q.fw>.98){for(const k of SIDES)G[k]={x:q.feet[k].x,z:q.feet[k].z,ox:0,oz:0};q.grip=G;return}for(const k of SIDES){const a=K.footOf(P,k),x=p.x+(a.x*c+a.z*s)*tall,z=p.z+(a.z*c-a.x*s)*tall,g=G[k]||(G[k]={x,z,ox:0,oz:0});
     if(a.y<.09){g.ox=g.x-x;g.oz=g.z-z;const d=Math.hypot(g.ox,g.oz),m=.17*tall;if(d>m){g.ox*=m/d;g.oz*=m/d}}else{const e=Math.exp(-dt*16);g.ox*=e;g.oz*=e}
     g.x=x+g.ox;g.z=z+g.oz;if(Math.abs(g.ox)+Math.abs(g.oz)>.002){const X=(g.x-p.x)/tall,Z=(g.z-p.z)/tall;K.setFoot(P,k,{...a,x:X*c-Z*s,z:X*s+Z*c})}}q.grip=G}
 const HOPT=p=>p.vy>0?clamp(.5-p.vy/11.2,.05,.5):clamp(.5-p.vy/11.2,.5,.97);
@@ -169,6 +169,8 @@ function drawMan(q,p,G,dt,t){const s=p.team?-1:1,B=G.ball,k=(n,v,r)=>q[n]+=(v-q[
   // turn: along the way when running, else toward the ball
   const sp=Math.hypot(p.vx,p.vz),fast=!p.air&&!p.dive&&sp>2.6,serving=G.phase==='serve'||G.phase==='intro',look=serving||!B.live?(s>0?PI:0):Math.atan2(B.x-p.x,B.z-p.z),over_=G.phase==='point'||G.phase==='won'||G.phase==='lost'||G.phase==='over'||G.phase==='pick';
   const net=s>0?PI:0;let want=fast||serving&&sp>1.4?Math.atan2(p.vx,p.vz):p.dive?Math.atan2(p.dive.vx,p.dive.vz):p.air||p.act==='set'&&p.actT<.4?net+clamp(wrap(look-net),-.5,.5):net+clamp(wrap(look-net),-1.7,1.7);if(over_&&!fast)want=net+wrap(PI-net)*0;if(title)want=q.i===0?.25:q.i===1?-.35:0;
+  // on the spot the feet follow only when the ball is well off to the side; until then just the head and shoulders turn
+  const off=wrap(want-q.yaw);if(!title&&sp<.4&&!p.air&&!p.dive&&!q.fresh){if(Math.abs(off)>.6)q.turning=true;else if(Math.abs(off)<.06)q.turning=false;if(!q.turning)want=q.yaw}else q.turning=false;q.twist+=(clamp(wrap(look-q.yaw),-.9,.9)*(serving||over_||p.air||p.dive?0:1)-q.twist)*(1-Math.exp(-dt*9));
   const dy=wrap(want-q.yaw);q.yaw=wrap(q.yaw+clamp(dy*(1-Math.exp(-dt*(p.dive?26:11))),-dt*14,dt*14));q.at.rotation.y=q.yaw;
   // legs: v in body heights a second, to its own left and forward
   const sc=1/tall,c=Math.cos(q.yaw),n=Math.sin(q.yaw),vf=(p.vx*n+p.vz*c)*sc,vl=(p.vx*c-p.vz*n)*sc,v=Math.hypot(vf,vl);k('run',vf>1.05&&Math.abs(vl)<vf*.9?1:0,12);const P=q.P;
@@ -185,16 +187,18 @@ function drawMan(q,p,G,dt,t){const s=p.team?-1:1,B=G.ball,k=(n,v,r)=>q[n]+=(v-q[
   else if(G.phase==='rally'&&v<1.3)U=UP.ready(q.U,t+q.i);
   if(title&&q.i<2)U=null;
   if(U)K.blendPart(P,U,1,false);
+  if(Math.abs(q.twist)>.02)turnHead(P,q.twist*(q.run>.5?.3:.6));
   // after a point
   k('mood',over_&&!p.air&&!p.dive&&!p.down&&v<.3?1:0,7);if(title)q.mood=0;if(q.mood>.01){const glad=G.phase==='won'||(G.phase==='lost'||G.phase==='over'?false:p.glad),good=p.team?(G.phase==='won'?false:G.phase==='lost'||G.phase==='over'?true:p.glad):glad;K.blend(P,good?K.cheer(q.A,t+q.i*.4,q.moodK):K.sad(q.A,t+q.i),ease(q.mood))}
   // arms and chest follow a moment later, so nothing jumps from one pose to the next
-  const f=q.fresh?1:1-Math.exp(-dt*(a==='spike'||a==='swing'||a==='serve'||a==='pass'||a==='set'?34:18));K.blendPart(q.C,P,f,false);K.blendPart(P,q.C,1,false);
+  const f=q.fresh?1:1-Math.exp(-dt*(a==='spike'||a==='swing'||a==='serve'||a==='pass'?34:a==='set'?25:18));K.blendPart(q.C,P,f,false);K.blendPart(P,q.C,1,false);
   // lying down: forward in a dive, on the back when a Star Spike knocks somebody over
   const down=p.down>0,rise=p.dive&&p.dive.t>p.dive.T+.22;k('lie',p.dive&&!rise?1:0,rise||!p.dive?9:20);k('back',down&&p.down>.32?1:0,down?14:8);
   if(q.lie>.01)K.blend(P,K.dive(q.A,1),ease(q.lie));if(q.back>.01)K.blend(P,B3(q.A,{chest:[-6,0,0],head:[14,0,0],...both([.85,.1,.2],[.7,.5,.3]),legL:{u:[.25,-.8,.45],f:[.15,-.9,-.3],loose:1},legR:{u:[-.2,-.7,.7],f:[-.1,-.95,-.1],loose:1}}),ease(q.back));
   q.fresh=false;K.put(P,q.st.bones);const L=ease(q.lie),Bk=ease(q.back);q.tip.rotation.x=L*1.42-Bk*1.35;q.tip.position.y=.43*SIZE+p.y/p.tall-L*(.43*SIZE-.19)-Bk*(.43*SIZE-.2)+(p.dive&&p.dive.t<p.dive.T?Math.sin(clamp(p.dive.t/p.dive.T)*PI)*.22:0);
   for(const e of q.extra){e.visible=G.powers.has(e.userData.k)&&!title;if(e.userData.s&&e.visible){const b=q.st.bones[e.userData.s+'Foot'];b.updateWorldMatrix(true,false);const w=q.st.root.worldToLocal(b.getWorldPosition(P3));e.position.set(w.x,w.y-.068-.075,w.z+.03);q.tip.position.y+=.045*SIZE*(1-L)*(1-Bk)*(e.userData.s==='Left'?1:1)}}
   const d=feet[q.i];d.visible=!title;d.position.set(p.x,.012,p.z);d.scale.setScalar((q.i?1.05:1.3)*(1-clamp(p.y*.14,0,.3)));d.material.color.copy(q.i===0?YOURS:q.i===1?col.set('#ffe9a8'):col.set(G.team.color));d.material.opacity=q.i===0?.85:.6}
+const TW=new THREE.Quaternion();function turnHead(P,a){TW.setFromAxisAngle(P3.set(0,1,0),a);P.q.Head.premultiply(TW);TW.setFromAxisAngle(P3.set(0,1,0),a*.5);P.q.neck.premultiply(TW)}
 const soften=q=>{q.fresh=true;q.feet=q.grip=null};
 
 /* ---------- sound: everything is made here, no files ---------- */

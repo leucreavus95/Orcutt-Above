@@ -74,6 +74,11 @@ for (const [name, re] of [['pond3d.html', /(src="\.\/pond3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Gym Volleyball, the same way
+for (const [name, re] of [['volley3d.html', /(src="\.\/volley3d\.js)(\?v=\d+)?/g], ['volley3d.js', /(from '\.\/(?:student3d|rumble-pose|volley-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Class Pet Heist, the same way
 for (const [name, re] of [['heist3d.html', /(src="\.\/heist3d\.js)(\?v=\d+)?/g], ['heist3d.js', /(from '\.\/(?:student3d|rumble-pose|heist-rules|heist-live)\.js)(\?v=\d+)?/g], ['heist-live.js', /(from '\.\/heist-rules\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
