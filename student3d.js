@@ -54,9 +54,11 @@ function laid(o,g,tops){const c=g.clone(),P=c.attributes.position=new THREE.Buff
     const size=Math.max(...hi.map((h,k)=>h-lo[k])),m=lo.map((l,k)=>(l+hi[k])/2);
     if(size<.02){const u=lift(...m,Math.min(...hi.map((h,k)=>h-lo[k]))*.42);beads.push({L,m,at:new THREE.Vector3(m[0]+u[0],m[1]+u[1],m[2]+u[2]),by:u[4]})}   // a bead
     else if(size<.07){let u=[0,0,0,0];for(const i of L){const q=lift(P.getX(i),P.getY(i),P.getZ(i),.0004);if(q[3]>u[3])u=q}for(const i of L)P.setXYZ(i,P.getX(i)+u[0],P.getY(i)+u[1],P.getZ(i)+u[2])}   // a stone or its frame
-    else{const at=L.map(i=>new THREE.Vector3().fromBufferAttribute(P,i)),U=at.map(p=>lift(p.x,p.y,p.z,.0012)),by=(f)=>at.map((p,a)=>f(a,at.map((q,e)=>e).filter(e=>at[e].distanceToSquared(p)<.0002)));
+    else{const at=L.map(i=>new THREE.Vector3().fromBufferAttribute(P,i)),U=at.map(p=>lift(p.x,p.y,p.z,.0012)),round=at.map(p=>{const E=[];for(let e=0;e<at.length;e++)if(at[e].distanceToSquared(p)<.0004)E.push(e);return E}),by=f=>round.map((E,a)=>f(a,E));
       const most=by((a,E)=>Math.max(...E.map(e=>U[e][3]))),even=by((a,E)=>Math.max(U[a][3],E.reduce((m,e)=>m+most[e],0)/E.length)),way=by((a,E)=>{const w=new THREE.Vector3();for(const e of E)w.x+=U[e][0],w.y+=U[e][1],w.z+=U[e][2];return w.normalize()});
-      L.forEach((i,a)=>{const p=at[a].addScaledVector(way[a],even[a]);P.setXYZ(i,p.x,p.y,p.z);hang(i,U[a][4])})}}   // a ribbon, lifted evenly
+      // every point moves like the ones round it, right across the ribbon, or its edges would fray in a run
+      L.forEach((i,a)=>hang(i,U[a][4]));const own=L.map(i=>[0,1,2,3].map(k=>[I.getComponent(i,k),W.getComponent(i,k)])),soft=at.map(p=>{const w=new Map();at.forEach((q,e)=>{const f=.035-q.distanceTo(p);if(f>0)for(const[j,x]of own[e])w.set(j,(w.get(j)||0)+x*f)});return[...w].sort((x,y)=>y[1]-x[1]).slice(0,4)});
+      L.forEach((i,a)=>{const p=at[a].clone().addScaledVector(way[a],even[a]),all=soft[a].reduce((x,y)=>x+y[1],0);P.setXYZ(i,p.x,p.y,p.z);for(let k=0;k<4;k++){I.setComponent(i,k,soft[a][k]?soft[a][k][0]:0);W.setComponent(i,k,soft[a][k]?soft[a][k][1]/all:0)}})}}   // a ribbon, lifted evenly
   // over folds and collars the beads would bunch up here and leave gaps there: they are set at even distances along the string they make round the neck
   if(beads.length>2){beads.sort((a,b)=>Math.atan2(a.m[0],a.m[2]+.01)-Math.atan2(b.m[0],b.m[2]+.01));const n=beads.length,far=beads.map((b,i)=>b.at.distanceTo(beads[(i+1)%n].at)),step=far.reduce((x,y)=>x+y)/n;
     const to=[];for(let i=0,j=0,past=0;i<n;i++){while(j<n-1&&past+far[j]<step*i)past+=far[j++];to.push(beads[j].at.clone().lerp(beads[(j+1)%n].at,(step*i-past)/far[j]))}

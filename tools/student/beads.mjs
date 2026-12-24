@@ -1,4 +1,5 @@
-/* Strings the necklace and the pearls anew, complete: node beads.mjs <repo>. The old ones had no beads on top of the shoulders, so the chain stopped there.
+/* Strings the necklace and the pearls anew, complete, and weaves the medal's ribbon: node beads.mjs <repo>. The old chains had no beads on top of the shoulders, so they stopped there,
+   and the old ribbon ended on both shoulders with nothing behind the neck.
    Every bead is a whole ball of its own; student3d.js (laid) puts each one on top of the cloth that is worn. The stone and its frame stay as they are.
    Needs, beside it or above: npm i meshoptimizer @gltf-transform/core @gltf-transform/extensions */
 import fs from 'fs';import path from 'path';
@@ -26,3 +27,24 @@ for(const[k,c]of Object.entries(CHAINS)){const f=path.join(process.argv[2],'mode
   p.getAttribute('POSITION').setNormalized(false).setArray(new Float32Array(P));p.getAttribute('NORMAL').setNormalized(false).setArray(new Float32Array(N));p.getAttribute('JOINTS_0').setArray(new Uint8Array(JJ));
   p.getAttribute('WEIGHTS_0').setNormalized(true).setArray(new Uint8Array(WW.map(w=>Math.round(w*255))));p.getIndices().setArray(new Uint16Array(I));
   const was=fs.statSync(f).size,b=pack(Buffer.from(await io.writeBinary(doc)),true);fs.writeFileSync(f,b);console.log(k,B.length,'beads,',was,'->',b.length)}
+
+/* The medal's ribbon: one band from the medal over a shoulder, behind the neck and back down. It lies flat on the tee; student3d.js (laid) lifts it onto whatever else is worn. */
+const BAND={half:.0108,thick:.0018,step:.0085,way:[[0,.743,-.066],[.02,.744,-.063],[.043,.747,-.052],[.058,.75,-.032],[.062,.75,-.01],[.0599,.742,.005],[.0541,.73,.0237],[.0441,.71,.0393],[.0339,.69,.0488],[.0236,.67,.0563],[.0136,.65,.0623],[.006,.634,.0665]]};
+{const f=path.join(process.argv[2],'models/student/medal.glb'),doc=await io.read(f);for(const e of doc.getRoot().listExtensionsUsed())e.dispose();
+  const p=doc.getRoot().listMeshes().flatMap(m=>m.listPrimitives()).find(p=>/trim$/.test(p.getMaterial().getName())),get=n=>{const a=p.getAttribute(n);return Array.from({length:a.getCount()},(_,i)=>a.getElement(i,[]))},V=get('POSITION'),J=get('JOINTS_0'),W=get('WEIGHTS_0');
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+  let L=even(BAND.way,.002);for(let n=0;n<20;n++)L=L.map((q,i)=>i&&i<L.length-1?mix(q,mix(L[i-1],L[i+1],.5),.5):q);
+  const S=even([...L.slice(1).reverse().map(q=>[-q[0],q[1],q[2]]),...L],BAND.step);
+  // the way the band faces: out from the chest, up on the shoulder, up and back behind the neck. FACE: where (z), and how far it is tipped up and over
+  const FACE=[[-.066,122],[-.05,112],[-.03,97],[-.01,86],[.01,72],[.03,50],[.05,30],[.067,16]];
+  const O=S.map(q=>{let i=1;while(i<FACE.length-1&&FACE[i][0]<q[2])i++;const[a,b]=[FACE[i-1],FACE[i]],t=Math.min(1,Math.max(0,(q[2]-a[0])/(b[0]-a[0]))),d=(a[1]+(b[1]-a[1])*t)*Math.PI/180;return unit([q[0]*2,Math.sin(d),Math.cos(d)])});
+  const P=[],N=[],I=[],JJ=[],WW=[],ring=[[-.82,1,0,1],[0,1,0,1],[.82,1,0,1],[1,.3,1,.3],[1,-.3,1,-.3],[.82,-1,0,-1],[0,-1,0,-1],[-.82,-1,0,-1],[-1,-.3,-1,-.3],[-1,.3,-1,.3]],R=ring.length;
+  S.forEach((q,i)=>{const t=unit(S[Math.min(S.length-1,i+1)].map((v,k)=>v-S[Math.max(0,i-1)][k])),a=unit(cross(t,O[i])),o=cross(a,t);let b=0;V.forEach((v,j)=>{if(far(v,q)<far(V[b],q))b=j});
+    for(const[x,y,nx,ny]of ring){for(let k=0;k<3;k++)P.push(q[k]+a[k]*x*BAND.half+o[k]*y*BAND.thick);N.push(...unit(a.map((v,k)=>v*nx+o[k]*ny)));JJ.push(...J[b]);WW.push(...W[b])}
+    if(i)for(let j=0;j<R;j++){const u=(i-1)*R,k=(j+1)%R;I.push(u+j,u+k,u+R+j,u+k,u+R+k,u+R+j)}});
+  const end=(S.length-1)*R;for(let j=1;j<R-1;j++)I.push(0,j+1,j,end,end+j,end+j+1);
+  // which way round the corners go: the outside has to face away from the band
+  {const g=k=>P.slice(I[k]*3,I[k]*3+3),c=cross(g(1).map((v,k)=>v-g(0)[k]),g(2).map((v,k)=>v-g(0)[k])),n=N.slice(I[0]*3,I[0]*3+3);if(c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0)for(let i=0;i<I.length;i+=3)[I[i+1],I[i+2]]=[I[i+2],I[i+1]]}
+  p.getAttribute('POSITION').setNormalized(false).setArray(new Float32Array(P));p.getAttribute('NORMAL').setNormalized(false).setArray(new Float32Array(N));p.getAttribute('JOINTS_0').setArray(new Uint8Array(JJ));
+  p.getAttribute('WEIGHTS_0').setNormalized(true).setArray(new Uint8Array(WW.map(w=>Math.round(w*255))));p.getIndices().setArray(new Uint16Array(I));
+  const was=fs.statSync(f).size,b=pack(Buffer.from(await io.writeBinary(doc)),true);fs.writeFileSync(f,b);console.log('medal',S.length,'steps,',was,'->',b.length)}
