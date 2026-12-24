@@ -238,7 +238,7 @@ function drawMan(q,s,G,dt,t){const mine=!q.i,at=q.at,P=q.P,lost=s.state==='lost'
     // a new tree: the axe goes on from where it is and still lands on the beat
     else{const T=mine?ME.swing:.95,h=mine?ME.hit:.95;if(q.tree!==job){q.from=q.w>.05?q.cut:T-h;q.tree=job}else if(job.t<q.jt)q.from=T-h;q.jt=job.t;q.cut=mine&&job.t<h?mix(q.from,T,job.t/h):((job.t-h)%T+T)%T;q.s=sample('chop',swing(q.cut,T));q.s.hand.y+=.03}}
   q.w=near(q.w,job&&!swap?1:0,swap?22:job?12:8,dt);if(q.w<.01)q.w=0;at.updateMatrixWorld(true);if(q.w&&q.s)q.rg.pose(q.s,q.w,null);axe.visible=q.w>.35&&q.job==='chop';if(axe.visible)putTool(axe,at,SIZE,q.s);
-  at.position.y=lost?mix(-.62,-.2,s.dig):title?0:q.up=near(q.up||0,0,9,dt);if(lost)q.up=-.2;
+  at.position.y=lost?mix(-.62,-.2,s.dig):title?0:q.up=near(q.up||0,.35*(G.trees.find(T=>!T.up&&T.t>.95&&hyp(T.x-s.x,T.z-s.z)<.42*T.s)?.s||0),16,dt);if(lost)q.up=-.2;
   q.fresh=false;at.visible=!(mine&&s.safe>0&&G.phase!=='over'&&G.phase!=='pick'&&t*11%1<.36);under.put(s.x,.02,s.z,0,0,0,.95);
   if(q.name){q.name.visible=!lost&&!title&&(s.state==='walk'||s.joy>0);q.yell.visible=lost&&!title&&Math.sin(t*3+q.i)>-.3}
   // footprints
@@ -247,23 +247,25 @@ function drawMan(q,s,G,dt,t){const mine=!q.i,at=q.at,P=q.P,lost=s.state==='lost'
 // a belt around whatever the student wears: its outline is measured on the clothes, and it turns with the waist
 const BELT=.5,belt=new THREE.Group(),beltM=paint({roughness:.6,side:THREE.DoubleSide});let waist=null;
 const ringG=mesh([part(new THREE.TorusGeometry(.017,.0045,6,14),'#d9dee8')],paint({roughness:.35}));
-function wearBelt(q){const N=36,w=Array(N).fill(0),v=V();q.st.root.traverse(o=>{const g=o.isSkinnedMesh&&o.visible&&o.geometry.attributes.position;if(!g)return;const B=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,arm=o.skeleton.bones.map(b=>/Arm|Hand/.test(b.name)),bare=i=>{let n=0;for(let k=0;k<4;k++)if(arm[B.getComponent(i,k)])n+=W.getComponent(i,k);return n<.3};for(let i=0;i<g.count;i++){if(!bare(i))continue;v.fromBufferAttribute(g,i);if(Math.abs(v.y-BELT)<.03&&Math.abs(v.x)<.125){const k=Math.round((Math.atan2(v.x,v.z)/TAU+1)*N)%N;w[k]=Math.max(w[k],hyp(v.x,v.z))}}});
+let behind=0;   // with something on the back the ring stays at a hip, so the rope never comes out through a cape or a tail
+function wearBelt(q){const N=36,w=Array(N).fill(0),v=V();q.st.root.traverse(o=>{const g=o.isSkinnedMesh&&o.visible&&!/^(extra|hat|hair|beard|eyewear|shoes)/.test(o.material.name)&&o.geometry.attributes.position;if(o.isSkinnedMesh&&o.visible&&/^extra/.test(o.material.name)){const e=o.geometry.attributes.position;for(let i=0;i<e.count&&!behind;i++)if(Math.abs(e.getY(i)-BELT)<.1&&e.getZ(i)<-.09)behind=1.15}if(!g)return;const B=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,arm=o.skeleton.bones.map(b=>/Arm|Hand/.test(b.name)),bare=i=>{let n=0;for(let k=0;k<4;k++)if(arm[B.getComponent(i,k)])n+=W.getComponent(i,k);return n<.3};for(let i=0;i<g.count;i++){if(!bare(i))continue;v.fromBufferAttribute(g,i);if(Math.abs(v.y-BELT)<.03&&Math.abs(v.x)<.125){const k=Math.round((Math.atan2(v.x,v.z)/TAU+1)*N)%N;w[k]=Math.max(w[k],hyp(v.x,v.z))}}});
   const all=w.filter(x=>x),m=all.length?all.reduce((a,b)=>a+b)/all.length:.1,f=w.map((x,i)=>{for(let k=0;k<N/2&&!x;k++)x=w[(i+k)%N]||w[(i-k+N)%N];return x||m});waist=f.map((x,i)=>Math.max(x,(f[(i+1)%N]+f[(i+N-1)%N])/2)+.005);
   const P=[],C=[],I=[],c=new THREE.Color('#7a4a2a'),H=.0125;for(let i=0;i<=N;i++){const a=i/N*TAU,r=waist[i%N];for(const[y,o]of[[-H,-.004],[-H,.003],[H,.003],[H,-.004]]){P.push(Math.sin(a)*(r+o),y,Math.cos(a)*(r+o));C.push(c.r,c.g,c.b)}if(i<N)for(let k=0;k<3;k++){const j=i*4+k;I.push(j,j+4,j+1,j+1,j+4,j+5)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();const o=new THREE.Mesh(g,beltM);o.castShadow=true;
   const f0=waist[0],bk=mesh([part(slab(.034,.034,.006,.004,.002),'#ffd23a',[0,0,f0+.005]),part(slab(.018,.018,.007,.002,.001),'#7a4a2a',[0,0,f0+.006])],paint({roughness:.4}));belt.clear();belt.add(o,bk,ringG);belt.position.set(0,BELT-.485,.01);q.st.bones.Spine.add(belt)}
 function beltAt(q,off){const n=waist.length,k=((off+PI)/TAU*n+n)%n,i=Math.floor(k),r=mix(waist[i%n],waist[(i+1)%n],k-i)+.014,a=off+PI;ringG.position.set(Math.sin(a)*r,-.004,Math.cos(a)*r);ringG.rotation.set(0,a+PI/2,0);belt.updateWorldMatrix(true,true);return ringG.getWorldPosition(new THREE.Vector3())}
 /* the sled follows on its rope, keeps out of trunks and never runs into the student */
-const sl={off:0,x:0,z:4,yaw:0,tr:0,n:0};
+const sl={off:0,up:0,x:0,z:4,yaw:0,tr:0,n:0};
 function drawSled(G,dt){const me=G.me,D=1.85;let dx=me.x-sl.x,dz=me.z-sl.z,d=hyp(dx,dz)||1;if(d>5){sl.x=me.x-dx/d*D;sl.z=me.z-dz/d*D}const x0=sl.x,z0=sl.z;
   if(d>D){sl.x+=dx/d*(d-D);sl.z+=dz/d*(d-D)}else if(d<1.25){sl.x-=dx/d*(1.25-d);sl.z-=dz/d*(1.25-d)}
   for(const s of G.solids(sl.x,sl.z,.42)){const a=sl.x-s.x,b=sl.z-s.z,q=hyp(a,b)||1,k=s.r+.42-q;if(k>0){sl.x+=a/q*k;sl.z+=b/q*k}}
-  dx=me.x-sl.x;dz=me.z-sl.z;d=hyp(dx,dz)||1;const mv=hyp(sl.x-x0,sl.z-z0);sl.yaw+=wrap(Math.atan2(dx,dz)-sl.yaw)*(1-Math.exp(-dt*(4+mv/Math.max(dt,.001)*3)));const long=1+.12*G.lv('sled');sled.position.set(sl.x,0,sl.z);sled.rotation.y=sl.yaw;sled.scale.set(1+.1*G.lv('sled'),1,long);
+  dx=me.x-sl.x;dz=me.z-sl.z;d=hyp(dx,dz)||1;const mv=hyp(sl.x-x0,sl.z-z0);sl.yaw+=wrap(Math.atan2(dx,dz)-sl.yaw)*(1-Math.exp(-dt*(4+mv/Math.max(dt,.001)*3)));const long=1+.12*G.lv('sled');sl.up=near(sl.up,.35*(G.trees.find(T=>!T.up&&T.t>.95&&hyp(T.x-sl.x,T.z-sl.z)<.62+.3*T.s)?.s||0),18,dt);sled.position.set(sl.x,sl.up,sl.z);   // it slides up over a stump
+  sled.rotation.y=sl.yaw;sled.scale.set(1+.1*G.lv('sled'),1,long);
   sl.tr+=mv;if(sl.tr>.34){sl.tr=0;if(hyp(sl.x,sl.z)>3)for(const s of[-1,1])step(sl.x+Math.cos(sl.yaw)*.27*s,sl.z-Math.sin(sl.yaw)*.27*s,sl.yaw,.022,.19)}
   // logs lie on it in rows
-  const c=Math.cos(sl.yaw),s=Math.sin(sl.yaw);sl.n=me.logs;for(let i=0;i<me.logs;i++){const r=Math.floor(i/5)*2+(i%5>2?1:0),k=i%5,x=k<3?(k-1)*.2:(k-3.5)*.2,y=.35+r*.165;logs.put(sl.x+c*x-s*.05,y,sl.z-s*x-c*.05,0,sl.yaw,0,1)}
+  const c=Math.cos(sl.yaw),s=Math.sin(sl.yaw);sl.n=me.logs;for(let i=0;i<me.logs;i++){const r=Math.floor(i/5)*2+(i%5>2?1:0),k=i%5,x=k<3?(k-1)*.2:(k-3.5)*.2,y=.35+sl.up+r*.165;logs.put(sl.x+c*x-s*.05,y,sl.z-s*x-c*.05,0,sl.yaw,0,1)}
   // the rope is tied to a belt: its ring slides around the back and stops at the hips, so the rope never comes out in front
-  const q=men[0],off=clamp(wrap(Math.atan2(-dx,-dz)-q.yaw-PI),-1.4,1.4);sl.off=near(sl.off,off,12,dt);const a=beltAt(q,sl.off),b=V(sl.x+s*.66*long,.32,sl.z+c*.66*long),mid=a.clone().add(b).multiplyScalar(.5);mid.y-=clamp(D-d,0,.5)*.6;for(const[e,f]of[[a,mid],[mid,b]]){const v=f.clone().sub(e),L=v.length();ropes.mat4(M4.compose(e,QT.setFromUnitVectors(UP,v.divideScalar(L)),S3.set(1,L,1)))}
+  const q=men[0],off=clamp(wrap(Math.atan2(-dx,-dz)-q.yaw-PI),-1.4,1.4);if(Math.abs(off)>.4||!sl.hip)sl.hip=off<0?-1:1;sl.off=near(sl.off,behind?sl.hip*Math.max(off*sl.hip,behind):off,12,dt);const a=beltAt(q,sl.off),b=V(sl.x+s*.66*long,.32+sl.up,sl.z+c*.66*long),mid=a.clone().add(b).multiplyScalar(.5);mid.y-=clamp(D-d,0,.5)*.6;for(const[e,f]of[[a,mid],[mid,b]]){const v=f.clone().sub(e),L=v.length();ropes.mat4(M4.compose(e,QT.setFromUnitVectors(UP,v.divideScalar(L)),S3.set(1,L,1)))}
   sled.visible=!title;if(!sled.visible)ropes.n=0;ropes.done()}
 
 /* ---------- creatures ---------- */
