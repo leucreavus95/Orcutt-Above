@@ -22,6 +22,7 @@ const LessonPage=(()=>{
     if(b.type==='bar')h=`<div class="pbar"><span class="fl${b.fill/b.max<.4?' start':''}" style="left:${b.fill/b.max<.4?0:b.fill/b.max*100}%">${E(b.fillLabel||'')}</span><div class="rail"><i data-at="${b.id}.fill" data-w="${b.fill/b.max*100}"></i></div>${b.ticks.map((t,i)=>`<span class="tick${i<b.ticks.length-1?' left':t.pct/b.max>.85?' end':''}" style="left:${t.pct/b.max*100}%"><span class="ink" data-at="${b.id}.${i+1}">${E(t.label)}</span></span>`).join('')}</div>`;
     if(b.type==='graph')h=graph(b,marked(b.id+'.d'));
     if(b.type==='bars')h=bars(b,marked);
+    if(b.type==='picture')h=picture(b);
     if(b.type==='line')h=numline(b);
     if(b.type==='solid')h=solid(b);
     if(b.type==='ask')h=`<div class="ask later" data-ask="${E(b.id)}"></div>`;
@@ -33,14 +34,15 @@ const LessonPage=(()=>{
   const every=(a,z,st)=>{const o=[];for(let i=Math.ceil(a/st-1e-9);i*st<=z+1e-9;i++)o.push(+(i*st).toFixed(6));return o};
   const num=v=>String(v).replace('-','−');
   function graph(b,late){
-    const W=320,H=300,wide=Math.max(...every(...b.y,nice(b.y[1]-b.y[0],7)).map(v=>num(v).length))*7.2+8,l=Math.max(b.yl?48:30,wide+(b.yl?20:0)),r=14,t=16,m=b.xl?44:28,[x0,x1]=b.x,[y0,y1]=b.y,f=f1,E=R.esc,X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>H-m-(y-y0)/(y1-y0)*(H-t-m);
+    // bare: only the shapes, true to scale, for angles and triangles
+    const bare=!!b.bare,W=320,wide=Math.max(...every(...b.y,nice(b.y[1]-b.y[0],7)).map(v=>num(v).length))*7.2+8,l=bare?16:Math.max(b.yl?48:30,wide+(b.yl?20:0)),r=bare?16:14,t=16,m=bare?16:b.xl?44:28,[x0,x1]=b.x,[y0,y1]=b.y,H=bare?t+m+(W-l-r)*(y1-y0)/(x1-x0):300,f=f1,E=R.esc,X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>H-m-(y-y0)/(y1-y0)*(H-t-m);
     const side=!!b.dots;   // among dots, the numbers go on the outer edges
     const gx=nice(x1-x0,12),gy=nice(y1-y0,12),ax=Math.min(Math.max(0,x0),x1),ay=Math.min(Math.max(0,y0),y1);   // the axes sit at 0, or at the edge when 0 is off the grid
     const g=every(x0,x1,gx).map(x=>`<path d="M${f(X(x))} ${t}V${H-m}"/>`).join('')+every(y0,y1,gy).map(y=>`<path d="M${l} ${f(Y(y))}H${W-r}"/>`).join('');
     const nx=nice(x1-x0,7),ny=nice(y1-y0,7),nums=every(x0,x1,nx).filter(v=>v||x0===0||side).map(v=>`<text x="${f(X(v))}" y="${f((side?H-m:Y(ay))+15)}" text-anchor="middle">${num(v)}</text>`).join('')+every(y0,y1,ny).filter(v=>v||y0===0&&x0!==0||side&&x0!==0).map(v=>`<text x="${f((side?l:X(ax))-6)}" y="${f(Y(v)+4)}" text-anchor="end">${num(v)}</text>`).join('');
     const names=(b.xl?`<text x="${f((l+W-r)/2)}" y="${H-6}" text-anchor="middle">${E(b.xl)}</text>`:'')+(b.yl?`<text transform="translate(13 ${f((t+H-m)/2)}) rotate(-90)" text-anchor="middle">${E(b.yl)}</text>`:'');
     // a name beside a spot, on the side with more room
-    const ink=[],taken=side?[]:[[X(ax)-26,t,X(ax)+2,H-m],[l,Y(ay)-2,W-r,Y(ay)+18]];   // ink: spots a label should stay off. taken: boxes that hold words already
+    const ink=[],taken=side||bare?[]:[[X(ax)-26,t,X(ax)+2,H-m],[l,Y(ay)-2,W-r,Y(ay)+18]];   // ink: spots a label should stay off. taken: boxes that hold words already
     const draw=(a,z)=>{for(let k=0;k<=1;k+=.02)ink.push([X(a[0]+(z[0]-a[0])*k),Y(a[1]+(z[1]-a[1])*k)])};
     (b.lines||[]).forEach(q=>{for(let k=0;k<=1;k+=.01){const x=x0+(x1-x0)*k,y=q.m*x+q.b;if(y>=y0&&y<=y1)ink.push([X(x),Y(y)])}});
     (b.paths||[]).forEach(k=>k.points.forEach((p,i)=>i&&draw(k.points[i-1],p)));
@@ -60,12 +62,19 @@ const LessonPage=(()=>{
       const at=q.labelAt??(a[0]+(z[0]-a[0])*.96);   // by its right end, where lines from one point are far apart
       return`<g class="hid c${i%3+1}" data-at="${b.id}.l${i+1}"><path class="gl" pathLength="1" d="M${f(X(a[0]))} ${f(Y(a[1]))}L${f(X(z[0]))} ${f(Y(z[1]))}"/>${name(at,q.m*at+q.b,q.label,q.labelAt==null?[.75,.5,.25,.06].map(k=>{const x=a[0]+(z[0]-a[0])*k;return[x,q.m*x+q.b]}):[])}</g>`}).join('');
     const n=(b.lines||[]).length,paths=(b.paths||[]).map((k,i)=>{const p=k.points,z=p[p.length-1];
-      return`<g class="hid c${(i+n)%3+1}" data-at="${b.id}.k${i+1}"><path class="gl" pathLength="1" d="M${p.map(q=>`${f(X(q[0]))} ${f(Y(q[1]))}`).join('L')}"/>${name(z[0],z[1],k.label)}</g>`}).join('');
+      return`<g class="hid c${[1,2,3].includes(k.color)?k.color:(i+n)%3+1}" data-at="${b.id}.k${i+1}"><path class="gl" pathLength="1" d="M${p.map(q=>`${f(X(q[0]))} ${f(Y(q[1]))}`).join('L')}"/>${k.center&&k.label?`<text class="lab" x="${f(X(z[0]))}" y="${f(Y(z[1])+6)}" text-anchor="middle">${E(k.label)}</text>`:name(z[0],z[1],k.label)}</g>`}).join('');
     const pts=(b.points||[]).map((p,i)=>`<g class="hid" data-at="${b.id}.p${i+1}"><circle cx="${f(X(p.x))}" cy="${f(Y(p.y))}" r="${p.open?5:6}" ${p.open?'fill="#fff" stroke="#e2571e" stroke-width="3"':'fill="#e2571e"'}/>${name(p.x,p.y,p.label)}</g>`).join('');
     // a cloud of dots comes in all at once, or is there from the start when the voice never brings it in
     const cloud=b.dots?`<g${late?` class="hid" data-at="${b.id}.d"`:''}>${b.dots.map(([x,y])=>`<circle cx="${f(X(x))}" cy="${f(Y(y))}" r="4" fill="#2460ad"/>`).join('')}</g>`:'';
     const all=[...(b.lines||[]),...(b.paths||[]),...(b.points||[])].map(q=>q.label).filter(Boolean).join(', ');
-    return`<svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph${b.dots?` with ${b.dots.length} dots`:''}${all?': '+E(all):''}"><g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}${cloud}${lines}${paths}${pts}</svg>`;
+    return`<svg class="gr" viewBox="0 0 ${W} ${f(H)}" role="img" aria-label="${bare?'Drawing':'Graph'}${b.dots?` with ${b.dots.length} dots`:''}${all?': '+E(all):''}">${bare?'':`<g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}`}${cloud}${lines}${paths}${pts}</svg>`;
+  }
+  // A plain drawing in its own units, y down: filled shapes, then lines on top, then labels. It is there from the start.
+  const TONE={face:'#eaf1fa',side:'#d3e2f4',top:'#f6fafe',cut:'#fbd9a6',base:'#c3d7ee',none:'none'};
+  function picture(b){
+    const E=R.esc,d=ps=>ps.map(p=>`${+p[0]} ${+p[1]}`).join('L');
+    const one=q=>`<figure style="flex:1 1 ${Math.round(q.w*.85)}px;max-width:${Math.round(q.w*1.4)}px"><svg class="pic" viewBox="0 0 ${+q.w} ${+q.h}" role="img" aria-label="${E(q.alt)}">${(q.shapes||[]).map(s=>`<path d="M${d(s.points)}Z" fill="${TONE[s.tone]||TONE.face}"/>`).join('')}${(q.strokes||[]).map(s=>`<path d="M${d(s.points)}" fill="none"${s.dash?' stroke-dasharray="5 4"':''}/>`).join('')}${(q.labels||[]).map(t=>`<text x="${+t.x}" y="${+t.y}"${t.blue?' class="blue"':''}>${E(t.text)}</text>`).join('')}</svg>${q.cap?`<figcaption>${R.inline(q.cap)}</figcaption>`:''}</figure>`;
+    return`<div class="pics">${(b.items||[b]).map(one).join('')}</div>`;
   }
   // Segmented bars: every bar is a whole (100%), cut into parts that stack from the bottom.
   const PART=[['#2460ad','#fff'],['#ffc638','#1b2733'],['#0b6b67','#fff'],['#f3cdb8','#1b2733']];
@@ -121,7 +130,7 @@ const LessonPage=(()=>{
     return`<svg class="nl${v?' up':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Number line from ${num(b.min)} to ${num(b.max)}${b.unit?' '+E(b.unit):''}"><g stroke="#5a6878" stroke-width="2" fill="none"><path d="${ends}"/>${ticks}</g>${nums}${b.unit?`<text x="${v?base-13:W-4}" y="${v?12:base-10}" text-anchor="end">${E(b.unit)}</text>`:''}${arrows}${pts}</svg>`;
   }
   // One tall drawing stands beside the words; two stand next to each other.
-  const tall=b=>b.type==='graph'||b.type==='bars'||b.type==='solid'&&!b.items||b.type==='line'&&b.vertical;
+  const tall=b=>b.type==='graph'||b.type==='picture'&&!b.items||b.type==='bars'||b.type==='solid'&&!b.items||b.type==='line'&&b.vertical;
   const page=s=>`<div class="ptop"><h2>${R.esc(s.title)}</h2><span class="who ${whoClass[s.who]||''}">${R.esc(s.who)}</span></div><div class="bl${[,' side',' two'][Math.min(2,s.page.filter(tall).length)]||''}">${s.page.map(b=>block(b,to=>(s.cues||[]).some(c=>typeof c==='string'&&c.includes(`{${to}}`))).replace('class="blk"',tall(b)?'class="blk tall"':'class="blk"')).join('')}</div>`;
 
   /* ---------- the pen ---------- */
