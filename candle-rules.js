@@ -11,9 +11,9 @@ export function speed(c,t){const s=c.dir*c.w,u=t*c.beat;switch(c.k){
   case'wild':return s*(.25+.9*Math.sin(u)+.6*Math.sin(u*2.3+1));
   default:return s}}
 export function newGame(rnd=Math.random,{teach=false}={}){
-  const g={phase:'run',mode:'in',score:0,hearts:3,n:0,party:0,T:0,t:0,turn:0,w:0,left:0,streak:0,longest:0,stuck:0,berries:0,events:[],teach,fly:[],candles:[],want:0,wait:0,note:0},say=(k,o={})=>g.events.push({k,...o}),r=(a,b)=>a+(b-a)*rnd();
+  const g={phase:'run',mode:'in',score:0,hearts:4,n:0,party:0,T:0,t:0,turn:0,w:0,left:0,streak:0,longest:0,stuck:0,berries:0,events:[],teach,fly:[],candles:[],want:0,wait:0,note:0},say=(k,o={})=>g.events.push({k,...o}),r=(a,b)=>a+(b-a)*rnd();
   function cake(){const i=g.n,k=clamp(i/(LAST-1)),boss=i%PER===PER-1,kinds=i<2?['even']:i<5?['even','wave']:i<9?['wave','swap','stop']:['wave','swap','stop','wild'];
-    const c=g.cake={i,boss,k:boss?['swap','stop','swap','wild','wild'][i/PER|0]:kinds[Math.floor(rnd()*kinds.length)],w:mix(1.15,2.45,k)*r(.92,1.08),dir:rnd()<.5?1:-1,beat:mix(1.1,1.7,k)*r(.9,1.1)};
+    const c=g.cake={i,boss,k:boss?['swap','stop','swap','wild','wild'][i/PER|0]:kinds[Math.floor(rnd()*kinds.length)],w:(i<2?.8:1)*mix(1.15,2.45,k)*r(.92,1.08),dir:rnd()<.5?1:-1,beat:mix(1.1,1.7,k)*r(.9,1.1)};
     g.candles=[];const pre=i===0?0:Math.min(6,Math.round(mix(1,5,k)+(boss?1:0))),off=r(0,TAU);for(let j=0;j<pre;j++)g.candles.push({a:off+j/pre*TAU+r(-.18,.18),old:true});
     g.need=g.left=Math.min(11,(boss?7:5)+Math.round(k*4));g.fruit=[];const fr=boss?3:rnd()<.7?1+(rnd()<.4?1:0):0;for(let j=0;j<fr;j++)for(let q=0;q<30;q++){const a=r(0,TAU);if(g.candles.every(c=>apart(c.a,a)>.42)&&g.fruit.every(f=>apart(f.a,a)>.5)){g.fruit.push({a});break}}
     g.mode='in';g.T=0;g.idle=0;g.C=0;g.fly=[];say('cake',{i,boss})}
@@ -22,7 +22,7 @@ export function newGame(rnd=Math.random,{teach=false}={}){
     if(g.mode!=='clear'){g.C+=dt;g.w=speed(g.cake,g.C);g.turn+=g.w*dt}
     if(g.mode==='in'){if(g.T>.55)g.mode='play';else return}
     if(g.mode==='clear'){if(g.T>1.5){g.n++;if(g.n>=LAST){g.phase='over';g.won=true;g.score+=500+100*g.hearts;say('won');say('over');return}
-        const p=Math.floor(g.n/PER);if(p>g.party){g.party=p;g.score+=100;const heart=g.hearts<3;if(heart)g.hearts++;say('party',{m:p,heart})}cake()}return}
+        const p=Math.floor(g.n/PER);if(p>g.party){g.party=p;g.score+=100;const heart=g.hearts<4;if(heart)g.hearts++;say('party',{m:p,heart})}cake()}return}
     if(g.want>0&&g.wait<=0&&g.left>g.fly.length){g.want=0;g.wait=AGAIN;g.fly.push({t:0});say('throw')}
     g.idle=g.fly.length?0:g.idle+dt;if(g.idle>5&&g.idle-dt<=5)say('hurry');if(g.idle>8){g.idle=0;g.hearts--;g.streak=0;g.wait=.55;say('burnt');if(g.hearts<=0){g.phase='over';say('over')}return}
     for(const f of[...g.fly]){f.t+=dt;if(f.t<FLY)continue;g.fly.splice(g.fly.indexOf(f),1);const a=((-Math.PI/2-g.turn)%TAU+TAU)%TAU,near=g.candles.reduce((m,c)=>Math.min(m,apart(c.a,a)),9);
