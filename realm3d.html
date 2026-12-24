@@ -25,6 +25,7 @@
   .mini{position:absolute;right:12px;bottom:12px;width:190px;height:169px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.35);
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
   .mini canvas{width:100%;height:100%}
+  .mini svg{position:absolute;left:0;top:0;width:6.316%;height:7.101%;will-change:transform}   /* 24 of the canvas's 380 and 338 points */
   .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui,sans-serif;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
   .keys{position:absolute;left:12px;bottom:84px;font:600 12px system-ui,sans-serif;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
   .stam{position:absolute;bottom:calc(var(--use) + 50px);left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui,sans-serif;text-shadow:0 1px 4px #000}
@@ -64,7 +65,7 @@
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
   <div class="keys" id="keys">WASD walk · Shift run · Space jump<span id="kride" hidden> · R ride</span> · Q E turn · F use · B emotes · Esc menu</div>
-  <div class="mini" id="mini" title="Open the map (M)"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
+  <div class="mini" id="mini" title="Open the map (M)"><canvas id="minic" width="380" height="338"></canvas><svg id="miniat" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-9 6 6-6 6Z" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke"/></svg><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <button class="mzu" id="use"></button>
@@ -77,33 +78,33 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240815';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612240815';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240815';
-import {makeRooms} from './realm-rooms.js?v=202612240815';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240815';
-import {makeRounds} from './realm-rounds.js?v=202612240815';
-import {drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240815';
-import {foeSkin} from './realm-foeskin.js?v=202612240815';
-import {makeMaze} from './realm-maze.js?v=202612240815';
-import {makeMap} from './realm-map.js?v=202612240815';
-import {makeLife,lightWindows} from './realm-life.js?v=202612240815';
-import {makeAnimals} from './realm-animals.js?v=202612240815';
-import {makeMood} from './realm-mood.js?v=202612240815';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240815';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240815';
-import {makeRide} from './realm-ride.js?v=202612240815';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240815';
-import {makeRace} from './realm-racing.js?v=202612240815';
-import {fetchPeople} from './realm-bodies.js?v=202612240815';
-import {makeFolk} from './realm-folk.js?v=202612240815';
-import {makeWalkers} from './realm-walkers.js?v=202612240815';
-import {WAYS} from './realm-ways.js?v=202612240815';
-import {makeFriends} from './realm-friends.js?v=202612240815';
-import {fires} from './realm-fire.js?v=202612240815';
-import {makeWorkers} from './realm-workers.js?v=202612240815';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240815';
-import {makeEmoter,makePicker,makeAir,LEAP,GRAV} from './realm-emotes.js?v=202612240815';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240853';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612240853';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240853';
+import {makeRooms} from './realm-rooms.js?v=202612240853';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240853';
+import {makeRounds} from './realm-rounds.js?v=202612240853';
+import {numbered,fours,coarse,roundHaze,drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240853';
+import {foeSkin} from './realm-foeskin.js?v=202612240853';
+import {makeMaze} from './realm-maze.js?v=202612240853';
+import {makeMap} from './realm-map.js?v=202612240853';
+import {makeLife,lightWindows} from './realm-life.js?v=202612240853';
+import {makeAnimals} from './realm-animals.js?v=202612240853';
+import {makeMood} from './realm-mood.js?v=202612240853';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240853';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240853';
+import {makeRide} from './realm-ride.js?v=202612240853';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240853';
+import {makeRace} from './realm-racing.js?v=202612240853';
+import {fetchPeople} from './realm-bodies.js?v=202612240853';
+import {makeFolk} from './realm-folk.js?v=202612240853';
+import {makeWalkers} from './realm-walkers.js?v=202612240853';
+import {WAYS} from './realm-ways.js?v=202612240853';
+import {makeFriends} from './realm-friends.js?v=202612240853';
+import {fires} from './realm-fire.js?v=202612240853';
+import {makeWorkers} from './realm-workers.js?v=202612240853';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240853';
+import {makeEmoter,makePicker,makeAir,LEAP,GRAV} from './realm-emotes.js?v=202612240853';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -214,7 +215,7 @@ function heightAt(x,z){if(x>FAR)return maze?maze.high(x,z):0;
 /* ---------- renderer, scene, light ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 const PR=Math.min(1.5,window.devicePixelRatio||1);renderer.setPixelRatio(PR);
-easyShadows();nearFirst(renderer);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+easyShadows();roundHaze();nearFirst(renderer);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
 renderer.domElement.tabIndex=0;
 const scene=new THREE.Scene();keepPlaces(scene);lightShadows(renderer,scene);scene.background=new THREE.Color('#9fd0ee');scene.fog=new THREE.Fog('#9fd0ee',70,190);
@@ -225,7 +226,7 @@ Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';camera.aspect=w/h;if(camera.view)camera.setViewOffset(w,h,0,camera.view.offsetY,w,h);camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 // light: a Chromebook, or a computer that doesn't reach 60 pictures a second. Circles for shadows, no grass tufts, thinner air, fewer wild animals. Nothing the game needs
-let light=false;const pace=makePace({renderer,resize,base:PR,less:()=>{light=true}});
+let light=false;const pace=makePace({renderer,resize,base:PR,less:()=>{light=true;coarse(true)}});
 // known from the start: the materials are made without shadows, which is cheaper still
 if(light)sun.castShadow=false;
 // lighter shadows on a slow computer (Albert, Dec 23): a smaller piece of ground, most of it ahead of the camera, on a smaller sheet, so they stay as sharp
@@ -244,11 +245,11 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    Camp gates and walls stay whole until they almost touch the camera, because dots on a door look like a fault. */
 const SEE={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space
 const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_HOUSE=[.4,1.2];   // a house's walls stay whole next to the camera, or its hollow inside shows
-function seeThrough(m,near=NEAR_ALL){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=(m.userData.key||'')+(near===NEAR_ALL?'':near);m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=SEE;
-    sh.fragmentShader='uniform vec3 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+function seeThrough(m,near=NEAR_ALL){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=SEE;sh.uniforms.uNear={value:new THREE.Vector2(...near)};
+    sh.fragmentShader='uniform vec3 uSee;uniform vec2 uNear;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
      float keep=st<.88?max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.)))):1.;
-     keep=min(keep,smoothstep(${near[0].toFixed(2)},${near[1].toFixed(2)},-sp.z));   // and anything right in front of the camera clears away
+     keep=min(keep,smoothstep(uNear.x,uNear.y,-sp.z));   // and anything right in front of the camera clears away
      if(keep<1.){
       vec2 q=mod(floor(gl_FragCoord.xy),4.);vec2 h=mod(q,2.),k=floor(q/2.);
       float d=(4.*mod(2.*h.x+3.*h.y,4.)+mod(2.*k.x+3.*k.y,4.)+.5)/16.;
@@ -344,16 +345,16 @@ vec3 groundAt(vec3 tint){
 `;
 // a plain material with one of the tiles on it, laid by where it is in the world (floors and walls of a labyrinth)
 // arc: the tile follows the mesh's own uv (in world units), for walls that curve
-const tiled=(color,tile,size,{arc,...o}={})=>{const m=new THREE.MeshLambertMaterial(Object.assign({color},o));m.onBeforeCompile=sh=>{sh.uniforms.uTiles=GU.uTiles;
+const tiled=(color,tile,size,{arc,...o}={})=>{const m=new THREE.MeshLambertMaterial(Object.assign({color},o));m.onBeforeCompile=sh=>{sh.uniforms.uTiles=GU.uTiles;sh.uniforms.uTile={value:new THREE.Vector2(1/size,TILE[tile])};
   sh.vertexShader='varying vec3 vGP;varying vec2 vArc;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vec4 gp=vec4(position,1.);
     #ifdef USE_INSTANCING
     gp=instanceMatrix*gp;
     #endif
     vGP=(modelMatrix*gp).xyz;vArc=uv;`);
-  sh.fragmentShader='uniform mediump sampler2DArray uTiles;varying vec3 vGP;varying vec2 vArc;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    {vec3 w=abs(normalize(cross(dFdx(vGP),dFdy(vGP))));vec2 q=${arc?'vArc':'w.y>.6?vGP.xz:w.x>w.z?vGP.zy:vGP.xy'};vec3 t=texture(uTiles,vec3(q*${(1/size).toFixed(4)},${TILE[tile]}.)).rgb;diffuseColor.rgb*=t*t*3.;}`)};
-  m.userData.key='tiled'+tile+size+(arc?'arc':'');m.customProgramCacheKey=()=>m.userData.key;return m};
+  sh.fragmentShader='uniform mediump sampler2DArray uTiles;uniform vec2 uTile;varying vec3 vGP;varying vec2 vArc;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 w=abs(normalize(cross(dFdx(vGP),dFdy(vGP))));vec2 q=${arc?'vArc':'w.y>.6?vGP.xz:w.x>w.z?vGP.zy:vGP.xy'};vec3 t=texture(uTiles,vec3(q*uTile.x,uTile.y)).rgb;diffuseColor.rgb*=t*t*3.;}`)};
+  m.userData.key='tiled'+(arc?'arc':'');m.customProgramCacheKey=()=>m.userData.key;return m};
 const groundMat=new THREE.MeshLambertMaterial({vertexColors:true});
 groundMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);
   sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=(modelMatrix*vec4(position,1.)).xyz;');
@@ -585,7 +586,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o,done){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612240815').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done()})}
+  import('./student3d.js?v=202612240853').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done()})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 // see: he turns see-through while he stands between the camera and the student
 const foesDue=new Map();   // monsters whose model is still on its way
@@ -643,11 +644,14 @@ function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,
 function backCut(k){const B=HOUSES[k].back;if(!B)return'';const n=v=>v.toFixed(4),w=n(B[1]+.05),h=n(B[2]+.05),r=n(Math.min(B[1]+.05,(B[2]+.05)*.45));
   return`{float bx=abs(vHP.x+(${n(B[0])})),bu=max(0.,vHP.y-(${h}-${r}));if(vHP.z<-.02&&bx<${w}&&vHP.y<${h}&&bx/${w}*bx/${w}+bu*bu/(${r}*${r})<1.)discard;}`}
 function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return houseMats[id];const[x,w,h]=HOUSES[k].door.map((v,i)=>(i?v+.05:v).toFixed(4)),r=Math.min(+w,h*.45).toFixed(4);   // .05 wider than the wooden frame's own opening: at the same place the two flicker through each other
-  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;m.userData.gone={value:0};
-  m.onBeforeCompile=sh=>{sh.uniforms.uGone=m.userData.gone;sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
-    sh.fragmentShader='uniform float uGone;varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}
-     if(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;}`);lightWindows(k,sh)};
+  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.gone={value:0};
+  // all numbers of this house go beside the program, so houses share one (numbered in realm-light.js)
+  const N=[],cut=numbered(`{float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}
+     if(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;}`,'uHN',N),glow=numbered(lightWindows(k),'uHN',N),nums=fours(N);
+  m.userData.key='house'+cut+glow;
+  m.onBeforeCompile=sh=>{sh.uniforms.uGone=m.userData.gone;sh.uniforms.uHN={value:nums};sh.uniforms.uDeep={value:HOUSES[k].room[2]};
+    sh.vertexShader='uniform float uDeep;varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,uDeep,1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
+    sh.fragmentShader=`uniform float uGone;uniform vec4 uHN[${nums.length}];varying vec3 vHP;varying float vHF;\n`+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n    '+cut).replace('#include <emissivemap_fragment>',glow)};
   return houseMats[id]=seeThrough(m,NEAR_HOUSE)}
 const partOf=parts=>Object.entries(parts).find(([k])=>k!=='map')[1];
 
@@ -1212,15 +1216,18 @@ let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById
 /* ---------- minimap ---------- */
 const mini=document.getElementById('minic'),mx2=mini.getContext('2d'),MINI=document.createElement('canvas');
 function buildMini(){MINI.width=380;MINI.height=338;mood.plain();map.photo(MINI)}
-function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*338;
+// the map itself is painted only when something on it changes. The student's arrow lies over it on a sheet of its own and only moves: painting all of it four times a second cost a slow computer more than it looks
+const arrow=document.getElementById('miniat');let miniKey='',arrowOn=true;
+function drawMini(){if(arrowOn!==!maze.on){arrowOn=!maze.on;arrow.style.display=arrowOn?'':'none'}if(maze.on){miniKey='';return maze.mini(mx2,mini.width,mini.height)}
+  const sx=v=>(v-WORLD.x0)/(WORLD.x1-WORLD.x0)*380,sz=v=>(v-WORLD.z0)/(WORLD.z1-WORLD.z0)*338,rbs=roam?roam.places:[];
+  // the tracked piece can be made: a ring round the nearest town
+  let b=null;if(D.gather&&D.gather.ready){let bd=1e9;for(const n of D.nodes){if(n.t!=='town'||!n.seen)continue;const[x,z]=W2(n.x,n.y),d=Math.hypot(x-me.x,z-me.z);if(d<bd){bd=d;b=[x,z]}}}
+  arrow.style.transform=`translate(${((sx(me.x)-12)/24*100).toFixed(1)}%,${((sz(me.z)-12)/24*100).toFixed(1)}%) rotate(${(Math.PI-camYaw).toFixed(2)}rad)`;
+  const key=D.nodes.map(n=>!n.seen?0:n.done||n.clr?2:1).join('')+'|'+b+'|'+rbs.map(q=>Math.round(sx(q.x))+','+Math.round(sz(q.z)));if(key===miniKey)return;miniKey=key;
   mx2.drawImage(MINI,0,0);
   for(const n of D.nodes){if(!n.seen)continue;const[x,z]=W2(n.x,n.y);mx2.fillStyle=n.done||n.clr?'#7adf9a':TYPE_C[n.t];mx2.beginPath();mx2.arc(sx(x),sz(z),n.t==='boss'?6:4,0,7);mx2.fill()}
-  // the tracked piece can be made: a ring round the nearest town
-  if(D.gather&&D.gather.ready){let b=null,bd=1e9;for(const n of D.nodes){if(n.t!=='town'||!n.seen)continue;const[x,z]=W2(n.x,n.y),d=Math.hypot(x-me.x,z-me.z);if(d<bd){bd=d;b=[x,z]}}
-    if(b){mx2.strokeStyle='#ffd23f';mx2.lineWidth=4;mx2.beginPath();mx2.arc(sx(b[0]),sz(b[1]),13,0,7);mx2.stroke()}}
-  for(const rb of roam?roam.places:[]){mx2.fillStyle='#e2543f';mx2.strokeStyle='#fff';mx2.lineWidth=2.5;mx2.beginPath();for(let i=0;i<4;i++)mx2.lineTo(sx(rb.x)+[0,9,0,-9][i],sz(rb.z)+[-9,0,9,0][i]);mx2.closePath();mx2.fill();mx2.stroke()}   // the roaming boss
-  const px=sx(me.x),pz=sz(me.z),f=camYaw;mx2.save();mx2.translate(px,pz);mx2.rotate(-f+Math.PI);mx2.fillStyle='#fff';mx2.strokeStyle='#000';mx2.lineWidth=2;
-  mx2.beginPath();mx2.moveTo(0,-9);mx2.lineTo(6,6);mx2.lineTo(-6,6);mx2.closePath();mx2.stroke();mx2.fill();mx2.restore()}
+  if(b){mx2.strokeStyle='#ffd23f';mx2.lineWidth=4;mx2.beginPath();mx2.arc(sx(b[0]),sz(b[1]),13,0,7);mx2.stroke()}
+  for(const rb of rbs){mx2.fillStyle='#e2543f';mx2.strokeStyle='#fff';mx2.lineWidth=2.5;mx2.beginPath();for(let i=0;i<4;i++)mx2.lineTo(sx(rb.x)+[0,9,0,-9][i],sz(rb.z)+[-9,0,9,0][i]);mx2.closePath();mx2.fill();mx2.stroke()}}   // the roaming boss
 
 /* ---------- build everything ---------- */
 // what the camps and the labyrinth need from this page
@@ -1562,7 +1569,7 @@ function frame(now){const began=performance.now();
   if(window.__took)window.__took(performance.now()-began);   // only while the speed test runs
 }
 // the test accounts start it with a click on the FPS line (game-fps.js)
-window.__speedTest=()=>import('./realm-speed.js?v=202612240815').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
+window.__speedTest=()=>import('./realm-speed.js?v=202612240853').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
 command(D.cmd);built=true;calmLine=()=>shown&&visible&&!arriving&&!parent.rlAheadBusy;requestAnimationFrame(frame);
 window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,room:roomFor,waysMark,townUp,doors,walkers,workers,push:pushOut,solids:solidGrid,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>

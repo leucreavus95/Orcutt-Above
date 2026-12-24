@@ -13,16 +13,17 @@
    What is asked for waits for its turn, and all of it runs together.
    ============================================================ */
 const steady=(()=>{
-  const KEY='rl3-steady',WEEK=6048e5,GAP=1000/30-6;   // 6 ms early at most: the screen's own rhythm decides the exact moment
+  const KEY='rl3-steady',WEEK=6048e5,EVERY=1000/30,EARLY=6,OWED=50;   // 6 ms early at most: the screen's own rhythm decides the exact moment
   let free=false;   // the speed test (realm-speed.js) wants to see how fast it could be
   const book=/\bCrOS\b/.test(navigator.userAgent);let slow=book;
   try{slow=slow||Date.now()-localStorage.getItem(KEY)<WEEK}catch(e){}
   // the Realm's files come one after another (realm-load.js), so RL3 can be there before RLHM is
   const inRealm=()=>!!(typeof RL3!=='undefined'&&RL3.wrap||typeof RLHM!=='undefined'&&RLHM.wrap)&&!(typeof AR!=='undefined'&&AR.stop&&AR.cv&&AR.cv.isConnected);
   const capped=()=>slow&&!free&&inRealm()&&!document.querySelector('.cmx');
-  function on(win){if(win.__steady)return;win.__steady=true;const ask=win.requestAnimationFrame.bind(win),drop=win.cancelAnimationFrame.bind(win);let L=new Map(),id=1e9,last=-1e9,asked=false;
-    const turn=t=>{asked=false;if(!L.size)return;if(t-last<GAP&&t>=last&&capped()){asked=true;ask(turn);return}
-      last=t;const now=L;L=new Map();for(const[k,f]of now)if(!gone.delete(k))try{f(t)}catch(e){win.reportError?win.reportError(e):console.error(e)}gone.clear()};
+  function on(win){if(win.__steady)return;win.__steady=true;const ask=win.requestAnimationFrame.bind(win),drop=win.cancelAnimationFrame.bind(win);let L=new Map(),id=1e9,due=-1e9,asked=false;   // due: when the next picture's turn comes
+    const turn=t=>{asked=false;if(!L.size)return;if(t<due-EARLY&&due-t<EVERY*2&&capped()){asked=true;ask(turn);return}
+      due=Math.max(due+EVERY,t-OWED);   // after a picture that took too long the next ones come sooner, until 30 a second are made up again
+      const now=L;L=new Map();for(const[k,f]of now)if(!gone.delete(k))try{f(t)}catch(e){win.reportError?win.reportError(e):console.error(e)}gone.clear()};
     const gone=new Set();   // cancelled by another one of the same picture
     win.requestAnimationFrame=f=>{if(!capped()&&!L.size)return ask(f);L.set(++id,f);if(!asked){asked=true;ask(turn)}return id};
     win.cancelAnimationFrame=k=>{if(k<=1e9)return drop(k);if(!L.delete(k))gone.add(k)}}
