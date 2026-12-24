@@ -74,6 +74,20 @@ for (const [name, re] of [['pond3d.html', /(src="\.\/pond3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Gym Volleyball, the same way
+for (const [name, re] of [['volley3d.html', /(src="\.\/volley3d\.js)(\?v=\d+)?/g], ['volley3d.js', /(from '\.\/(?:student3d|rumble-pose|volley-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
+// Locker Tower, the same way
+for (const [name, re] of [['camp3d.html', /(src="\.\/camp3d\.js)(\?v=\d+)?/g], ['camp3d.js', /(from '\.\/(?:student3d|rumble-pose|realm-moves|camp-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
+for (const [name, re] of [['climb3d.html', /(src="\.\/climb3d\.js)(\?v=\d+)?/g], ['climb3d.js', /(from '\.\/(?:student3d|rumble-pose|climb-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Slice Day, the same way
 for (const [name, re] of [['slice3d.html', /(src="\.\/slice3d\.js)(\?v=\d+)?/g], ['slice3d.js', /(from '\.\/(?:student3d|rumble-pose|slice-rules|slice-things)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);

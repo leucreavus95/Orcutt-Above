@@ -77,22 +77,33 @@ export function stepFoes(eye){for(let i=foes.length;i--;){const{m,K,from}=foes[i
    Two in three of them are hidden: rooms behind their doors, camp crews. When the whole world is gone through (its scene), those are looked at only
    every eighth time, each in its own turn, and at once when they show. So the matrixWorld of a hidden thing can be a few pictures old:
    ask with getWorldPosition or localToWorld, which work it out anew. */
-const T3=THREE.Object3D.prototype,casters=[],resting=[];let pass=0,turns=0;   // pass: not 0 while a whole scene is gone through
-function settle(force){const L=this.children;
-  if(this.matrixAutoUpdate){const p=this.position,q=this.quaternion,s=this.scale,e=this.matrix.elements,w=this.stood;
-    if(!w||p.x!==e[12]||p.y!==e[13]||p.z!==e[14]||q._x!==w[0]||q._y!==w[1]||q._z!==w[2]||q._w!==w[3]||s.x!==w[4]||s.y!==w[5]||s.z!==w[6]){
-      this.updateMatrix();   // asks for the place in the world, too
-      if(w){w[0]=q._x;w[1]=q._y;w[2]=q._z;w[3]=q._w;w[4]=s.x;w[5]=s.y;w[6]=s.z}else this.stood=[q._x,q._y,q._z,q._w,s.x,s.y,s.z]}}
-  if(this.matrixWorldNeedsUpdate||force){if(this.matrixWorldAutoUpdate===true){if(this.parent===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix)}this.matrixWorldNeedsUpdate=false;force=true}
+const T3=THREE.Object3D.prototype,casters=[],resting=[];let pass=0,turns=0,moved=0,calmly=false;   // pass: not 0 while a whole scene is gone through
+// works out its own place, if it stands otherwise than last time
+function own(o){const p=o.position,q=o.quaternion,s=o.scale,e=o.matrix.elements,w=o.stood;
+  if(w&&p.x===e[12]&&p.y===e[13]&&p.z===e[14]&&q._x===w[0]&&q._y===w[1]&&q._z===w[2]&&q._w===w[3]&&s.x===w[4]&&s.y===w[5]&&s.z===w[6])return;
+  moved++;o.updateMatrix();   // asks for the place in the world, too
+  if(w){w[0]=q._x;w[1]=q._y;w[2]=q._z;w[3]=q._w;w[4]=s.x;w[5]=s.y;w[6]=s.z}else o.stood=[q._x,q._y,q._z,q._w,s.x,s.y,s.z]}
+// getWorldPosition and its like. Three.js marks everything above the thing that is asked, up to the scene, as moved: one question, and the whole world was worked out anew in every picture
+function ask(up,down){const P=this.parent;if(up&&P!==null)P.updateWorldMatrix(true,false);if(this.matrixAutoUpdate)own(this);
+  if(this.matrixWorldAutoUpdate===true){if(P===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(P.matrixWorld,this.matrix)}
+  if(down)for(const c of this.children)c.updateWorldMatrix(false,true)}
+function settle(force){const L=this.children;if(this.matrixAutoUpdate)own(this);
+  if(this.matrixWorldNeedsUpdate||force){moved++;if(this.matrixWorldAutoUpdate===true){if(this.parent===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix)}this.matrixWorldNeedsUpdate=false;force=true}
   const now=pass;if(now&&this.castShadow&&(this.isMesh||this.isLine||this.isPoints))casters.push(this);   // for lightShadows
-  for(let i=0,n=L.length;i<n;i++){const c=L[i];if(!now||c.visible){c.updateMatrixWorld(force);continue}
+  for(let i=0,n=L.length;i<n;i++){const c=L[i];if(!now||c.visible){
+      // a slow computer (drawNear): a house or a camp in which nothing has moved for a while is gone through every fourth picture. When it moves itself, at once
+      if(calmly&&now&&!force&&c.isGroup&&this.isScene){const u=c.userData,p=c.position,e=c.matrix.elements,q=c.quaternion,w=c.stood;
+        if(u.rests&&w&&!u.fresh)continue;
+        if(u.still>30&&(c.id+now)&3&&w&&p.x===e[12]&&p.y===e[13]&&p.z===e[14]&&q._y===w[1]&&q._w===w[3])continue;
+        const m=moved;c.updateMatrixWorld(force);u.fresh=false;u.still=moved===m?(u.still||0)+1:0;continue}
+      c.updateMatrixWorld(force);continue}
     if(c.stood&&(c.id+now)&7){if(force)c.matrixWorldNeedsUpdate=true;continue}   // later, with all that hangs on it
     pass=0;c.updateMatrixWorld(force);pass=now}}
 function settleAll(force){casters.length=resting.length=0;pass=++turns;try{settle.call(this,force)}finally{pass=0}}
 // what is put somewhere is worked out at least once: its new place may have moved while it was away
-const put=T3.add;function added(...L){for(const o of L)if(o&&o.isObject3D)o.matrixWorldNeedsUpdate=true;return put.apply(this,L)}
+const put=T3.add;function added(...L){for(const o of L)if(o&&o.isObject3D)o.matrixWorldNeedsUpdate=true;for(let p=this;p;p=p.parent){p.userData.still=0;p.userData.fresh=true}return put.apply(this,L)}
 // once, for the page that shows the world
-export function keepPlaces(scene){T3.updateMatrixWorld=settle;T3.add=added;scene.updateMatrixWorld=settleAll}
+export function keepPlaces(scene){T3.updateMatrixWorld=settle;T3.updateWorldMatrix=ask;T3.add=added;scene.updateMatrixWorld=settleAll}
 
 /* ---------- shadows ----------
    Three.js goes through the whole world once more for the shadows, and draws everything within 32 m of the student into them, also what stands
@@ -143,7 +154,9 @@ export function lightShadows(renderer,scene){const S=renderer.shadowMap,draw=S.r
     end.copy(c).addScaledVector(rays,Math.max(0,depth+r-(c.x-from.x)*rays.x-(c.y-from.y)*rays.y-(c.z-from.z)*rays.z));
     for(const p of view.planes)if(p.distanceToPoint(c)<-r-EDGE&&p.distanceToPoint(end)<-r-EDGE)return false;return true};
   // S.plain: the way three.js does it, for tests
-  S.render=function(lights,all,camera){if(!S.enabled||all!==scene||S.plain||lights.length!==1||!lights[0].isDirectionalLight){whole=true;return draw.call(this,lights,all,camera)}
+  // S.none: circles stand in for the shadows (realm-rounds.js). The sheet is emptied once and then left alone, so no material needs a new program
+  S.render=function(lights,all,camera){if(S.none){if(S.none>1||!lights.length)return;S.none=2;S.needsUpdate=true;root.children.length=0;whole=true;return draw.call(this,lights,root,camera)}
+    if(!S.enabled||all!==scene||S.plain||lights.length!==1||!lights[0].isDirectionalLight){whole=true;return draw.call(this,lights,all,camera)}
     every=false;if(!S.autoUpdate&&!S.needsUpdate){if(whole||!left(camera))return;every=S.needsUpdate=true}
     const sun=lights[0],shadow=sun.shadow,L=root.children,kids=[];measured=false;if(!shadow.map)shadow.camera.updateProjectionMatrix();shadow.updateMatrices(sun);box=shadow.getFrustum().planes;depth=shadow.camera.far;
     from.setFromMatrixPosition(sun.matrixWorld);rays.setFromMatrixPosition(sun.target.matrixWorld).sub(from).normalize();
@@ -157,11 +170,61 @@ export function lightShadows(renderer,scene){const S=renderer.shadowMap,draw=S.r
     whole=every;try{draw.call(this,lights,root,camera)}finally{for(const[o,c]of kids)o.children=c;L.length=0}}}
 
 /* ---------- whoever is behind the haze holds still ----------
-   Working out where every bone and board stands costs time, also for what nobody can see. Far things keep the places they have. */
-function calm(force){if(!this.userData.nap||force)T3.updateMatrixWorld.call(this,force);else if(pass)resting.push(this)}
+   Working out where every bone and board stands costs time, also for what nobody can see. Far things keep the places they have.
+   What is put into a group while it rests (a house or a camp whose model has just come) needs its place once. Without that it was drawn at the
+   middle of the map: whole houses flashed up in the Grand Archive. */
+function calm(force){const u=this.userData;if(!u.nap||force){T3.updateMatrixWorld.call(this,force);return}
+  if(u.fresh){u.fresh=false;const p=pass;pass=0;T3.updateMatrixWorld.call(this);pass=p}if(pass)resting.push(this)}
 export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGroup||!g.children.length||!g.position.x&&!g.position.z)continue;
     const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===T3.updateMatrixWorld)g.updateMatrixWorld=calm;
     if(nap&&!g.userData.nap)T3.updateMatrixWorld.call(g);g.userData.nap=nap}}
+
+/* ---------- what is behind the camera takes no time ----------
+   For every picture three.js asks each single board and leaf whether it is in view. On a slow computer whole groups are asked first: a house, a camp or
+   a monster that is out of view is left out with all that hangs on it, and its places are worked out only every fourth picture. userData.out says so to others.
+   How far a group reaches is measured every few seconds, one group for each picture. */
+const SPARE=8,AGAIN=4000,looks=new THREE.Frustum(),lens=new THREE.Matrix4(),bulk=new THREE.Sphere(),part=new THREE.Vector3();
+function width(g){const c=part.setFromMatrixPosition(g.matrixWorld),x=c.x,y=c.y,z=c.z;let r=0;
+  const go=o=>{if(o.isLight)r=Infinity;   // a light always counts: the drawing programs depend on how many there are
+    if(o.geometry&&o.material){if(o.isSkinnedMesh)r=Math.max(r,6);else{if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;if(o.isInstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();s=o.boundingSphere}
+      mid.copy(s).applyMatrix4(o.matrixWorld);r=Math.max(r,Math.hypot(mid.center.x-x,mid.center.y-y,mid.center.z-z)+mid.radius)}}
+    else if(o.isSprite)r=Math.max(r,6);for(const k of o.children)go(k)};go(g);return Number.isFinite(r)?r:1e6}
+export function drawNear(renderer,scene,camera,now){const all=scene.children,L=[],off=[];let one=false;tick++;
+  lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);looks.setFromProjectionMatrix(lens);
+  for(const g of all){const u=g.userData;if(!g.isGroup||!g.visible||!g.position.x&&!g.position.z){L.push(g);continue}
+    if(!one&&!(now-u.spanAt<AGAIN)){one=true;u.span=width(g);u.spanAt=now}
+    u.out=false;if(u.span!==undefined){bulk.center.copy(g.position);bulk.radius=u.span+SPARE;u.out=!looks.intersectsSphere(bulk)}
+    // far bodies move every other picture: from FARTHER metres on nobody can tell, and their bones are half the work of a busy village
+    const x=g.position.x-camera.position.x,z=g.position.z-camera.position.z;u.rests=!u.out&&u.drawn&&x*x+z*z>FARTHER*FARTHER&&!((g.id+tick)&1);u.drawn=!u.out;
+    if(!u.out)L.push(g);else if(!u.nap&&!((g.id+tick)&3))off.push(g)}
+  scene.children=L;calmly=true;try{renderer.render(scene,camera)}finally{scene.children=all;calmly=false}for(const g of off)g.updateMatrixWorld()}
+let tick=0;const FARTHER=30;   // the camera stands 11 m behind the student
+// a body that rests in this picture keeps its bones as they were drawn last
+const bend=THREE.Skeleton.prototype.update;THREE.Skeleton.prototype.update=function(){
+  if(calmly&&this.boneTexture&&this.bent){let t=this.top;if(!t||!t.parent||!t.parent.isScene){t=this.bones[0];while(t&&t.parent&&!t.parent.isScene)t=t.parent;this.top=t}if(t&&t.userData.rests)return}
+  this.bent=true;return bend.call(this)};
+
+/* ---------- on the graphics card before it is seen ----------
+   The first time a shape, its picture and its drawing program are needed, sending them to the graphics card takes long. A student who turned around met all
+   that stood behind them at once: 7 pictures a second on a Chromebook (Albert, Dec 23). So on a slow computer whatever stands within view distance, on every
+   side, goes up ahead of time: all of it under a loading picture, afterwards one thing in every other picture. It is drawn for real, into a single point that is painted over right after. */
+const sent=new WeakSet(),MAPS4=['map','emissiveMap','alphaMap','normalMap'],eyes=new THREE.Vector3();let lap=0,lapN=0,queue=[],coming=[],lapped=false;
+export const sendingAhead=()=>lapped?queue.length+coming.length:1;
+export function sendAhead(renderer,scene,camera,far){const L=scene.children,quick=hid();
+  if(eyes.distanceToSquared(camera.position)>400){lap=0;coming=[];queue=[];lapped=false}eyes.copy(camera.position);
+  const late=o=>{if(!sent.has(o.geometry))return true;for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k of MAPS4){const t=m[k];if(t&&t.isTexture&&t.image&&!renderer.properties.get(t).__webglTexture)return true}return false};
+  const go=o=>{if(!o.visible)return;if(o.isMesh&&o.geometry&&o.material&&late(o)){const g=o.geometry;if(!o.boundingSphere&&!g.boundingSphere)g.computeBoundingSphere();
+      if(!o.isInstancedMesh||o.count){mid.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);if(!(mid.center.distanceTo(eyes)>mid.radius+far))coming.push(o)}}
+    for(const c of o.children)go(c)};
+  for(let i=quick?L.length:12;i--;){if(lap>=L.length){lap=0;queue=coming;coming=[];lapped=true;break}go(L[lap++])}
+  if(!queue.length||!quick&&(++lapN&1||full))return;
+  const end=performance.now()+(quick?14:0),lights=L.filter(o=>o.isLight);
+  do{const some=[];while(queue.length&&some.length<(quick?6:1)){const o=queue.pop();let p=o;while(p&&p!==scene&&p.visible)p=p.parent;
+        if(p===scene&&late(o)&&[].concat(o.material).every(m=>MAPS4.every(k=>!m[k]||!m[k].image||ready(m[k]))))some.push(o)}
+    if(!some.length)break;const cull=some.map(o=>o.frustumCulled),kids=some.map(o=>o.children),back=scene.background,auto=scene.matrixWorldAutoUpdate;
+    for(const o of some){o.frustumCulled=false;o.children=NONE}scene.children=lights.concat(some);scene.background=null;scene.matrixWorldAutoUpdate=false;renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
+    try{renderer.render(scene,camera)}finally{renderer.setScissorTest(false);scene.children=L;scene.background=back;scene.matrixWorldAutoUpdate=auto;some.forEach((o,i)=>{o.frustumCulled=cull[i];o.children=kids[i]})}
+  }while(queue.length&&performance.now()<end)}
 
 /* ---------- pictures unpacked only while they are needed ----------
    A picture of 1024 points takes 4 MB unpacked and about 100 KB as the file it came in. The page used to keep every picture unpacked for as
@@ -272,7 +335,7 @@ function find(o){const m=o.material;if(m&&o.geometry)for(const q of Array.isArra
 export function fitPictures(scene,camera,renderer,now,on=true){const L=scene.children;
   // a jump to another place, or something new in the scene: look at everything at once, or it would be blurred for a moment
   const all=on&&(L.length>many||stood.distanceToSquared(camera.position)>16);many=L.length;stood.copy(camera.position);if(all){walk=0;next=[]}
-  if(on)for(let i=all?-L.length:0;i<40;i++){if(walk>=L.length){walk=0;fits=next;next=[];walked++;break}find(L[walk++])}
+  if(on)for(let i=all?-L.length:0;i<(tick?12:40);i++){if(walk>=L.length){walk=0;fits=next;next=[];walked++;break}find(L[walk++])}
   if(!fits.length||on&&!all&&rest++%3)return;const P=camera.projectionMatrix.elements,f=renderer.domElement.height*P[5]/2*Math.sqrt(1+1/P[0]**2+1/P[5]**2);   // points of the screen for a metre at one metre, in the corners, where it is most
   for(const{E}of fits){E.want=E.soon=on?2:0;E.skip=false}
   // measuring a new shape takes a while: 3 ms of a picture at most, and those left over keep the picture they have until it is their turn
@@ -339,7 +402,7 @@ export function softStart(renderer,scene,camera,lights,now){const draw=renderer.
     if(!m.transparent&&!m.isShaderMaterial){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0)|m.side<<4|(m.map?64:0)|(m.alphaMap?128:0)|(m.alphaTest>0?256:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
       if(!K[b]){const k=kind(m,o,g,b);if(now())known.add(k);
         if(known.has(k))K[b]=1;else{if(!wait.has(k))wait.set(k,{m,o,sc,at:performance.now(),as:{side:m.side,map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest}});return}}}
-    draw.call(this,cam,sc,g,m,o,group)};
+    sent.add(g);draw.call(this,cam,sc,g,m,o,group)};
   // after the picture: ask for the programs that were missing, and see which are ready
   return{get waiting(){return wait.size},step(){for(const[k,w]of wait){
       if(!w.p)try{
@@ -350,25 +413,32 @@ export function softStart(renderer,scene,camera,lights,now){const draw=renderer.
       if(w.p.isReady()||performance.now()-w.at>3000){known.add(k);wait.delete(k)}}}}}
 
 /* ---------- a slow computer ----------
-   Step 1: shadows are drawn every other picture. 2: a little less sharp on a fine screen. 3: one point per screen point, never fewer: that blurs
-   the student. 4: no grass tufts, and the air holds less. 5: a fifth fewer points each way after all, when it is still slow. A step is taken after two slow stretches in a row, and taken back when the pictures
+   Step 1, for every computer that doesn't reach 60 pictures a second (Albert, Dec 23): circles for shadows, no grass tufts, less in the air, fewer
+   wild animals (light in realm3d.html). It stays for a week, then the computer may try again. 2: a little less sharp on a fine screen. 3: one point
+   per screen point, never fewer: that blurs the student. 4: fewer villagers out and about. 5: a fifth fewer points each way after all, when it is still slow. A step is taken after two slow stretches in a row, and taken back when the pictures
    come fast again for ten seconds, twice at most. The step is remembered in the browser, and the next visit starts one lower, so a slow day
    does not count forever. The time under a loading picture says nothing about the computer: rest() there. */
-const SLOW=[46,36,28,27,26],KEY='rl3-pace2';
+const SLOW=[55,36,28,27,26],KEY='rl3-pace2',WEEK=6048e5;
+// a Chromebook starts light and stays light (Albert, Dec 23)
+const BOOK=/\bCrOS\b/.test(navigator.userAgent);
 /* Call this before a picture that leaves its shadows as they are. three.js (r169) works out the bones of a body once per picture number, and drawing
    the shadows uses up the number of the picture after it. So a picture without shadows, right after one with them, showed every body in its old pose
    and its old place, while the world moved on: walking looked broken on a Chromebook. One number further and the bones are worked out again. */
 export const freshBones=renderer=>{renderer.info.render.frame++};
+// the step a visit starts with. Above 0: circles instead of shadows, in fights too (realm-arena3d.js)
+export function keptStep(){let k=0;try{const v=+localStorage.getItem(KEY)||0;k=Math.min(5,v>1?v-1:v&&Date.now()-localStorage.getItem(KEY+'-at')<WEEK?1:0)}catch(e){}return BOOK?Math.max(1,k):k}
 export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,odd=0,good=0,backs=0;
-  const cap=()=>step>1?Math.min(step>4?.8:step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step)}catch(e){}};
-  const set=v=>{const was=cap();step=v;if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>3)less()};
-  let kept=0;try{kept=Math.max(0,Math.min(5,(+localStorage.getItem(KEY)||0)-1))}catch(e){}
+  const cap=()=>step>1?Math.min(step>4?.8:step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step);localStorage.setItem(KEY+'-at',Date.now())}catch(e){}};
+  // steady.js: held at 30 pictures a second, which must not count as slow
+  const run=()=>{try{return parent.steadyRun}catch(e){}};
+  const set=v=>{const was=cap();step=v;if(v>1){const s=run();if(s)s.slow()}if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>0)less()};
+  const kept=keptStep();
   if(kept)set(kept);
   return{get step(){return step},set,
     // before a picture is drawn
-    shadows(){const s=renderer.shadowMap;s.autoUpdate=step<1;if(step>0){if(odd^=1)s.needsUpdate=true;else freshBones(renderer)}},
+    shadows(){const s=renderer.shadowMap;s.autoUpdate=!s.none;if(s.none===2&&!odd){odd=1;freshBones(renderer)}},
     // after it. A page in the background, or one still loading, tells nothing about the computer
     count(now){if(!t||now-t>5000){t=now;n=0;return}n++;if(now-t<2000)return;const fps=n/((now-t)/1000);n=0;t=now;
-      bad=step<5&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
-      good=step>0&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
+      const s=run();bad=step<5&&fps<Math.min(SLOW[step],s&&s.capped?27:99)?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
+      good=step>1&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
     rest(now){n=0;t=now;bad=good=0}}}

@@ -17,9 +17,9 @@ export const COURSES={
  d:[[-146,-83],[-98,-82],[-114,-116],[-104,-138],[-82,-160],[-64,-124],[-40,-116],[-50,-84]],
  s:[[6,-206],[48,-210],[64,-244],[14,-254],[14,-226],[26,-186],[69,-217],[34,-258],[6,-206]],
  a:[[25,-35],[46,-42],[15,-47],[8,-16],[66,-52],[69,-74],[27,-83],[32,-66],[25,-35]]};
-const REACH=4.2,TALLEST=240;   // how near a ring counts, and the seconds after which a race is over
+const REACH=4.2,TALLEST=240,ROCK=5;   // how near a ring counts, and the seconds after which a race is over. ROCK: how far a keeper stands from a rock to mine
 export const raceTime=ms=>{const s=Math.max(0,ms)/1000;return`${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
-/* A: {THREE, scene, me, heightAt, pushOut, labelTex, ride, person, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
+/* A: {THREE, scene, me, heightAt, pushOut, ores: the rocks to mine [{x, z}], labelTex, ride, person, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
 export function makeRace(A){
   const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,look=0;
   const box=document.createElement('div');box.id='race';box.setAttribute('role','status');document.querySelector('.hud').append(box);
@@ -35,8 +35,8 @@ export function makeRace(A){
   const put=(g,i)=>{const C=COURSES[R.reg],p=C[i];if(!p)return void(g.visible=false);const q=C[i-1]||p;g.position.set(p[0],A.heightAt(p[0],p[1]),p[1]);g.rotation.y=Math.atan2(p[0]-q[0],p[1]-q[1]);g.visible=true};
   /* ---------- the race keepers ---------- */
   function keeper(reg){const C=COURSES[reg],[x,z]=C[0],a=Math.atan2(C[1][0]-x,C[1][1]-z);let at=[x+Math.cos(a)*3.6,z-Math.sin(a)*3.6];
-    // beside the start line, or a little behind it, with a clear step and a half all round
-    find:for(const room of[1.5,1,.5])for(const t of[0,.3,-.3,.6])for(const s of[1,-1]){const b=a-t*s,p=[x+Math.cos(b)*3.6*s,z-Math.sin(b)*3.6*s],q=A.pushOut(...p,room);if(q&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break find}}
+    // beside the start line, or a little behind it, with a clear step and a half all round, and away from rocks to mine, which use F too
+    find:for(const[room,far,w]of[[1.5,ROCK,3.6],[1.5,ROCK,4.4],[1.5,0,3.6],[1,0,3.6],[.5,0,3.6]])for(const t of[0,.3,-.3,.6])for(const s of[1,-1]){const b=a-t*s,p=[x+Math.cos(b)*w*s,z-Math.sin(b)*w*s],q=A.pushOut(...p,room);if(q&&!(far&&A.ores.some(o=>Math.hypot(o.x-p[0],o.z-p[1])<far))&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break find}}
     const g=A.person(A.data().race.who[reg]),L=A.labelTex('Race','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));lab.scale.set(2.2,2.2/L.a,1);lab.position.y=2.35;lab.renderOrder=5;g.add(lab);g.position.set(at[0],A.heightAt(...at),at[1]);g.rotation.y=Math.atan2(x-at[0],z-at[1]);scene.add(g);return{reg,g,x:at[0],z:at[1]}}
   function around(){const D=A.data();for(const reg in COURSES){const[x,z]=COURSES[reg][0],on=!!(D.race&&D.regs[reg]&&D.regs[reg].open)&&Math.hypot(x-me.x,z-me.z)<85,k=keepers.get(reg);if(on&&!k)keepers.set(reg,keeper(reg));else if(!on&&k&&!(R&&R.reg===reg)){k.g.removeFromParent();keepers.delete(reg)}}}
   /* ---------- one race ---------- */
@@ -57,5 +57,7 @@ export function makeRace(A){
     const C=COURSES[R.reg],[x,z]=C[R.i],dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);if(d<REACH)return ring();
     next.children[0].scale.setScalar(1+Math.sin(R.t*6)*.05);const a=Math.atan2(dx,dz)-(A.camYaw+Math.PI);
     show(`<div class="big"><span class="way" style="transform:rotate(${(-a*180/Math.PI).toFixed(0)}deg)"></span><span>${raceTime(R.t*1000)}</span></div><small>Ring ${R.i} of ${C.length-1} · ${Math.round(d)} m</small>`)}
-  return{step,end,use:()=>near?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
+  return{step,end,
+    // mine: how far off the tree, rock or bush F would work on is (gather.reach, 0 while working). Whichever is nearer gets the F button
+    use:(mine=9)=>near&&Math.hypot(near.x-me.x,near.z-me.z)<=mine?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
     get safe(){return!!R||[...keepers.values()].some(k=>Math.hypot(k.x-me.x,k.z-me.z)<12)},get R(){return R},keepers,COURSES}}

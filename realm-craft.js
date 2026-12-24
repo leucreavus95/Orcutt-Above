@@ -14,7 +14,7 @@ const RL_MAT={
  greenwood:{t:'wood',reg:'g',n:'Greenwood',c:'#b98a4e'},copper:{t:'ore',reg:'g',n:'Copper',c:'#e08a52'},fiber:{t:'plant',reg:'g',n:'Wild fiber',c:'#8ccf5a'},
  charwood:{t:'wood',reg:'e',n:'Charwood',c:'#6b5a58'},iron:{t:'ore',reg:'e',n:'Iron',c:'#c3a79a'},obsidian:{t:'ore',reg:'e',n:'Obsidian',c:'#8a5a9e'},ashpetal:{t:'plant',reg:'e',n:'Ash petal',c:'#ff7a52'},
  driftwood:{t:'wood',reg:'t',n:'Driftwood',c:'#c9b592'},silver:{t:'ore',reg:'t',n:'Silver',c:'#d3dde6'},seagrass:{t:'plant',reg:'t',n:'Sea grass',c:'#4fc9b0'},
- sunwood:{t:'wood',reg:'l',n:'Sunwood',c:'#e8bb55'},gold:{t:'ore',reg:'l',n:'Gold',c:'#ffd040'},lightthread:{t:'plant',reg:'l',n:'Light thread',c:'#fff0b0'},
+ sunwood:{t:'wood',reg:'l',n:'Sunwood',c:'#e8bb55'},gold:{t:'ore',reg:'l',n:'Gold ore',c:'#ffd040'},lightthread:{t:'plant',reg:'l',n:'Light thread',c:'#fff0b0'},
  gloomwood:{t:'wood',reg:'d',n:'Gloomwood',c:'#7a6398'},cobalt:{t:'ore',reg:'d',n:'Cobalt',c:'#5a74ff'},sporesilk:{t:'plant',reg:'d',n:'Spore silk',c:'#c08cf0'},
  icewood:{t:'wood',reg:'s',n:'Icewood',c:'#a8cbe0'},platinum:{t:'ore',reg:'s',n:'Platinum',c:'#dff2f7'},snowwool:{t:'plant',reg:'s',n:'Snow wool',c:'#f4f8ff'},
  oldoak:{t:'wood',reg:'a',n:'Old oak',c:'#96643c'},star:{t:'ore',reg:'a',n:'Star metal',c:'#9fe8ff'},lostpage:{t:'plant',reg:'a',n:'Lost page',c:'#f0e2bd'},
@@ -111,11 +111,11 @@ const RL_MATART={
  core_a:'<path class="g3" d="M9 5h23l8 8v30H9z"/><path class="g1" d="M12 8h18v7h7v25H12z"/><path class="g2" d="M30 8l7 7h-7zM16 34c4-6 9-11 17-15-3 7-8 12-14 14l-2 4zM15 14h9v2h-9zM15 19h7v2h-7z"/>'};
 function rlMatIcon(k){if(RL_ANY[k])k=RL_ANY[k].pic;const M=RL_MAT[k];if(RL_ITEMPIC.has(k))return rlItemPic(k);return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.art?M.art:M.t==='part'?'part_'+k:M.t==='core'?k:M.t]}</svg>`}
 const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='shard')return'Mine crystals in Lumen Spires and Frostfall';if(M.t==='made')return'Make it at a workbench';if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
-  return(M.t==='wood'?'Chop trees':M.t==='ore'?(k==='obsidian'?'Mine volcanic rocks':`Mine ${M.n.toLowerCase()} rocks`):'Pick bushes and plants')+' in '+RL_REG[M.reg].n};
+  return(M.t==='wood'?'Chop trees':M.t==='ore'?(k==='obsidian'?'Mine volcanic rocks':`Mine ${M.n.toLowerCase().replace(' ore','')} rocks`):'Pick bushes and plants')+' in '+RL_REG[M.reg].n};
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612240035').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612240321').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -126,6 +126,7 @@ function rlForge(){try{return rl3dOn()&&RL3.wrap.style.display!=='none'?RL3.f.co
 function rlBench(){const p=P_(),R=rlUI(),n=rlStow(p),reg=rlRegOpen(p,p.pos[0])?p.pos[0]:'g';if(n)rlSave(ui.sId);
   if(p.bench){const F=rlForge();if(F&&!F.on)F.start(rlForgeOpt({kind:'craft',reg:p.bench.reg,s:p.bench.s,set:p.bench.set,resume:true}));rlAsk();return}
   const M={t:'craft',tab:'craft',reg,s:6,m:RL_SLOTS[6].main[0],g:null,note:n?`${n} material${n===1?'':'s'} stored here. Your bag is empty again.`:''};
+  const door=RL_DOOR[reg];if(!p.pin&&door&&rlHasKey(p,door)&&rlDoorShut(p,door)){M.s=rlDoorPiece(p,reg);M.m=rlMains(M.s)[0]}   // the piece the marker leads to
   if(p.pin&&rlRegOpen(p,p.pin.reg))Object.assign(M,{reg:p.pin.reg,s:p.pin.s,set:p.pin.set,tab:p.pin.set?'jewel':'craft',m:rlMains(p.pin.s)[0]});R.modal=M;render()}
 // what the scene needs to know: the piece, its set's colour and the colours of what goes into it
 function rlForgeOpt(o){const M=t=>RL_MAT[rlRegMat(o.reg,t)].c;return{...o,wood:M('wood'),metal:o.reg==='e'&&o.s===6?RL_MAT.obsidian.c:M('ore'),sew:o.s>=9||o.s===1,c:RL_SETS[rlMakeSet(o)].c,fast:(P_().made||0)>0,mats:o.kind==='raise'?o.cost.map(x=>RL_MAT[x.k].c):rlRecipe(o.reg,o.s).map(x=>RL_MAT[x.k].c)}}
@@ -188,7 +189,7 @@ function rlBindHTML(p){const pic=(r,t,ok)=>`<span class="rl-bdp">${rlItemPic('sk
      <div class="rl-bdgo"><label class="rl-bds"><input type="range" min="0" max="${max||1}" step="1" value="${n}" data-v="${r}" style="--f:${max?n/max:0}" ${max?'':'disabled'} aria-label="How many ${RL_SKTN[r].toLowerCase()} Skill Tomes to craft" aria-valuetext="${n} of ${max}" oninput="rlBindSet(this)"><span class="num"><i>0</i><i>${max}</i></span></label><button class="btn${n?' pri':''}" data-a="rlBindGo" data-v="${r}" data-n="${n}" ${n?'':'disabled'}>${rlBindBtn(p,r,n)}</button></div></div>`}).join('')}</div>`}
 // raising a piece to the next quality
 function rlRaiseHTML(p,up){
-  const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a piece first, then raise it here.</p>`;
+  const M=rlUI().modal;if(!up.length)return`<p class="muted">Craft a weapon or armor first, then raise it here. Jewelry can’t be raised.</p>`;
   const list=[...up].sort((a,b)=>rlCanRaise(p,b)-rlCanRaise(p,a)||!!rlOwner(p,b.i)-!!rlOwner(p,a.i)||RL_GRAR.indexOf(b.r)-RL_GRAR.indexOf(a.r)||b.lv-a.lv),g=up.find(x=>x.i===M.g)||list[0],nx=RL_GRAR[RL_GRAR.indexOf(g.r)+1],own=rlOwner(p,g.i);M.g=g.i;
   return`<div class="rl-raise"><div class="rl-rlist">${list.map(x=>{const o=rlOwner(p,x.i);return`<button class="rl-bpiece${x.i===g.i?' sel':''}" data-a="rlRaiseSel" data-v="${x.i}" aria-pressed="${x.i===g.i}"><span class="rl-rtile">${rlGearTile(x)}${rlCanRaise(p,x)?'<i class="rl-gdot"></i>':''}</span><b>${RL_PIECES[x.set][x.s]}</b><span class="muted">${o?esc(crName(o,p.heroes[o].st)):'Spare'}</span></button>`}).join('')}</div>
    <div class="panel stack rl-bdet"><h3>${esc(rlGearName(g))} +${g.lv}</h3><div class="rl-rto"><span class="rar ${g.r}">${g.r}</span><i>→</i><span class="rar ${nx}">${nx}</span></div><div class="rl-lns">${rlRaiseCost(g).map(x=>rlNeedRow(p,x)).join('')}</div>

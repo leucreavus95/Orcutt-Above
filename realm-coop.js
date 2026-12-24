@@ -17,18 +17,18 @@ const CO={skill:15,ask:30,   // seconds for a skill and for a question
    them; big: a part next to a fighter */
 const CO_B={
   g8:{n:'Thornback',place:'Thornback Den',N:'Thornback',title:'Thornback the Elder',el:'wind',lv:8,hits:4.6,atk:.702,part:'root',parts:'roots',art:'root',big:1.35,
-    wide:{boss:[0,-14.5],root:[[0,-2.4],[-8.2,-6.6],[8.2,-6.6]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
-    tall:{boss:[0,-16.5],root:[[0,-3.6],[-4.7,-8],[4.7,-8]],pal:[[-5.7,-1],[5.7,-1]]},
+    wide:{boss:[0,-14.5],root:[[0,-2.4],[-8.2,-6.6],[8.2,-6.6]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
+    tall:{boss:[0,-16.5],root:[[0,-3.6],[-4.7,-8],[4.7,-8]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
     rule:'Break your root, then hit him together.',
     open:'Every root is broken',lock:'Protected until every root is broken',quiet:'That root goes quiet'},
   e8:{n:'the Pyre Colossus',place:'the Pyre Colossus',N:'The Colossus',title:'The Pyre Colossus',el:'fire',lv:13,hits:2.7,atk:.473,part:'plate',parts:'plates',art:'plate',big:1.4,shell:4,
-    wide:{boss:[0,-15],root:[[0,-4.2],[-7.8,-7.6],[7.8,-7.6]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
-    tall:{boss:[0,-16.5],root:[[0,-4.4],[-4.7,-8.6],[4.7,-8.6]],pal:[[-5.7,-1],[5.7,-1]]},
+    wide:{boss:[0,-15],root:[[0,-4.2],[-7.8,-7.6],[7.8,-7.6]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
+    tall:{boss:[0,-16.5],root:[[0,-4.4],[-4.7,-8.6],[4.7,-8.6]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
     rule:'Break your plate, then hit him while he kneels.',
     open:'His shell is broken',lock:'Protected until every plate is broken',quiet:'That plate goes dark'},
   t8:{n:'the Leviathan',place:'Leviathan’s Maw',N:'The Leviathan',title:'The Leviathan',el:'water',lv:13,hits:2.7,atk:.864,part:'bell',parts:'bells',art:'seabell',big:.88,sea:1,
-    wide:{boss:[0,-15.5],root:[[0,-1.9],[-8.4,-7],[8.4,-7]],pal:[[-13.6,-2.8],[13.6,-2.8]]},
-    tall:{boss:[0,-18],root:[[0,-2.6],[-4.7,-9.4],[4.7,-9.4]],pal:[[-5.7,-1],[5.7,-1]]},
+    wide:{boss:[0,-15.5],root:[[0,-1.9],[-8.4,-7],[8.4,-7]],pal:[[-13.6,-2.8],[13.6,-2.8]],mine:{1:[-3.2],3:[-8.6,-3.2,5.4]}},
+    tall:{boss:[0,-18],root:[[0,-2.6],[-4.7,-9.4],[4.7,-9.4]],pal:[[-5.7,-1],[5.7,-1]],mine:{1:[-1.8],3:[-5.2,-1.8,3.2]}},
     rule:'When he dives, ring your bell to call him up.',
     own:'They rise when he dives. Yours is in the middle',mine:'Your bell rings!',theirs:'’s bell rings!',done:'ringing',
     open:'The bells call him up',lock:'Under water',quiet:'That bell stays silent'},
@@ -165,7 +165,7 @@ function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P
   B.all=()=>[...mine,...pals.map(g=>g.U[g.cur]),...foes];
   const ctx={co:1,title:K.title,el:K.el,reg:RLCO.b[0],kind:'boss',lv:K.lv};
   const c={K,sh:K.shell||(K.sea?2:K.fire||K.law||K.pages?3:K.tale?4:0),me,B,mine,pals,boss:BS,root:part(0),L:[0,0,0],bk:null,trick:0,roots,r:0,turn:0,did:new Set(),who:{},st:0,last:!!K.sea,call:null,ph:K.sea?'up':K.fire||K.law||K.pages||K.tale?'cold':'',out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
-  R.b={B,ctx,co:c,team:defs.map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b={B,ctx,co:c,team:defs.map(d=>d.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   rlCoAhead(pals.flatMap(g=>g.U));rlCoAim(c);fx3Battle({B:{all:()=>[...mine,...pals.flatMap(g=>g.U),...foes]}});render();
   // the connection is this fight: without it there is no referee
   const watch=setInterval(()=>{if(rlCoOn()!==c)return clearInterval(watch);if(c.done||RLLV.me===me)return;clearInterval(watch);rlCoEnd(c,{end:'lost'})},1000);

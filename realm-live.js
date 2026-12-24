@@ -35,7 +35,7 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
     else if(m.k==='out'){A.delete(m.id);rlLvTell('out',m.id)}
     else if(m.k==='co')rlCoGot(m);   // a boss fight together (realm-coop.js)
     else if(m.k==='ask')rlLvSay({k:'card',to:m.id,c:rlMateMine()});else if(m.k==='card')rlMateGot(m.id,m.c);   // a classmate looks at this student's card, and the answer to our own question (realm-mate.js)
-    else if(m.k==='at')for(const a of m.m){const o=A.get(a[0]);if(o){o.at=a;rlLvTell('at',a)}}};
+    else if(m.k==='at')for(const a of m.m){const o=A.get(a[0]);if(!o)continue;const was=!!(o.at&&o.at[6]);o.at=a;rlLvTell('at',a);if(was!==!!a[6]&&RLLV.also)RLLV.also()}};   // also: the arena window says who is in a battle
   w.onclose=e=>{if(RLLV.ws!==w)return;clearInterval(RLLV.ping);RLLV.ws=null;RLLV.me='';A_clear();rlRbLost();
     if(e.code===4001){RLLV.taken=true;return}   // the Realm was opened in another tab: that one goes on, until the student comes back to this one (rlLvWake)
     rlLvAgain(room,sid,key,e.code===4003)};
@@ -67,7 +67,7 @@ function rlLvMe(p,x,z,up,e,w=0,h=''){const now=Date.now(),L=RLLV.last,f=rlUI().b
    key -> {n, by: who fights it, x, z: where, end: until when by this page's clock} */
 RLLV.mon=new Map();const RLLV_REST=2*60e3,RLLV_FIGHT=15*60e3;
 function rlLvMonGot(L){if(Array.isArray(L))for(const[k,n,by,x,z,left]of L)RLLV.mon.set(k,{n,by,x,z,end:left?Date.now()+left:0})}
-function rlLvMon(k){const o=RLLV.mon.get(k);if(!o)return{n:0,by:'',rest:false};const on=o.end>Date.now();return{n:o.n,by:on?o.by:'',mine:on&&!!o.by&&o.by===RLLV.fights,x:o.x,z:o.z,rest:on&&!o.by}}
+function rlLvMon(k){const o=RLLV.mon.get(k);if(!o)return{n:0,by:'',rest:false};const on=o.end>Date.now();return{n:o.n,by:on?o.by:'',mine:on&&!!o.by&&o.by===RLLV.fights,x:o.x,z:o.z,rest:on&&!o.by,back:o.end-Date.now()}}
 function rlLvMonOn(k,x,z){const o=rlLvMon(k);if(o.by||o.rest)return;RLLV.fight=k;RLLV.fights=RLLV.me||'me';RLLV.mon.set(k,{n:o.n,by:RLLV.fights,x,z,end:Date.now()+RLLV_FIGHT});rlLvSay({k:'mon',m:k,s:'on',x:Math.round(x*100)/100,z:Math.round(z*100)/100})}
 function rlLvMonEnd(won){const k=RLLV.fight,o=k&&rlLvMon(k);if(!k)return;RLLV.fight='';if(!o.by||o.mine)RLLV.mon.set(k,{n:o.n+(won?1:0),by:'',x:0,z:0,end:won?Date.now()+RLLV_REST:0});rlLvSay({k:'mon',m:k,s:won?'won':'lost'})}
 // what the 3D pages get

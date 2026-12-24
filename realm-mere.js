@@ -46,7 +46,7 @@ Object.assign(RL_CAMPS,{
    {n:'Gate guards',at:[1.6,6],face:0,lv:20,m:[['imp','dark'],['owl','dark'],['imp','dark']]},
    {n:'Campfire crew',at:[7.8,-2.6],face:-60,lv:20,m:[['wolf','dark'],['specter','dark'],['wolf','dark'],['inkling','dark']]},
    {n:'The captain',at:[-4.6,-2.6],face:35,lv:21,cap:'Postmaster Nil',m:[['specter','dark'],['owl','dark'],['inkling','dark']]}]},
- d7:{r:14.5,cost:6,goal:'Free Vesper and take her key',who:'vesper',tower:0,lamps:[[5.6,5.2],[-6,4.4],[8.8,-3.8],[-7.4,-6]],hush:[[4,0],[-4,-3]],packs:[
+ d7:{r:14.5,cost:6,goal:'Free Vesper and take her key',who:'vesper',tower:0,lamps:[[5.6,5.2],[-6,4.4],[8.8,-3.8],[-7.4,-6],[-2.2,-9.2]],hush:[[4,0],[-4,-3]],packs:[
    {n:'Gate guards',at:[1.4,6],face:0,lv:21,m:[['specter','dark'],['wolf','dark'],['specter','dark']]},
    {n:'Campfire crew',at:[8.4,.8],face:-80,lv:21,m:[['imp','dark'],['inkling','dark'],['owl','dark'],['imp','dark']]},
    {n:'Grave wardens',at:[-8.6,-1.6],face:70,lv:22,m:[['owl','dark'],['wolf','dark'],['specter','dark']]},

@@ -68,7 +68,7 @@ function rlPvGot(m){const c=rlPvOn();
 function rlPvStart(g,m){const s=S(ui.sId),p=P_(),R=rlUI(),me=g.P.findIndex(q=>q.id===RLLV.me),foe=g.P[1-me],M=me<0||!Array.isArray(m.T)?null:rlPvMatch(m.T,m.seed,me);if(!M||!s||!p)return false;
   const n=rlCoFirst(foe.n),c={M,me,id:RLLV.me,foe:{...foe,n},n:0,got:{},over:null,wake:()=>{},note:'',until:0,ok:0,tot:0};
   Object.assign(R,{v:'world',hero:null,modal:null});
-  R.b={B:M.B,pv:c,ctx:{pv:1,arenaVs:{name:foe.n},title:`${RL_ARENAS.live}: ${foe.n.split(' ')[0]}`,el:M.B.side[1][0].el,lv:0},team:M.B.side[0].map(u=>u.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b={B:M.B,pv:c,ctx:{pv:1,arenaVs:{name:foe.n},title:`${RL_ARENAS.live}: ${foe.n.split(' ')[0]}`,el:M.B.side[1][0].el,lv:0},team:M.B.side[0].map(u=>u.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   // a match counts as lost until it is over, so closing the page in the middle doesn't save the rating
   const a=rlArena(s.id);c.was={...rlPvRec(s.id)};c.d=w=>Math.round(32*(w-rlExpect(c.was.r,foe.r)));a.live={...c.was,r:Math.max(0,c.was.r+c.d(0)),l:c.was.l+1};rlArenaSign(s);save();
   fx3Battle(R.b);render();
@@ -106,7 +106,7 @@ const _rlbAnswerPv=rlbAnswer;rlbAnswer=function(i){const c=rlPvOn(),b=rlUI().b,m
   const ok=i==null?null:m.q.choices[i]===m.q.answer?1:0;c.tot++;if(ok)c.ok++;rlPvSend(c,m.i,m.tid,ok)};
 function rlPvSee(c,m){if(m.n!==c.n)return;const u=c.M.B.find(rlUI().b.actor),sk=u&&u.sk[m.i];c.note=`${c.foe.n} is answering a question${sk?` for ${sk.n}`:''}`;c.until=performance.now()+PV.ask*1000;rlbPanel();rlPvNote(c)}
 // the line under the battlefield while the other one is busy, with the seconds they have left
-function rlPvNote(c){const b=rlUI().b;if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const t=c.note+(c.until?` · ${Math.max(0,Math.ceil((c.until-performance.now())/1000))} s`:'');if(h.textContent!==t)h.textContent=t}
+function rlPvNote(c){const b=rlUI().b;if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const t=c.note+(c.until?` ·\u00a0${Math.max(0,Math.ceil((c.until-performance.now())/1000))}\u00a0s`:'');if(h.textContent!==t)h.textContent=t}
 
 /* ---------- the end ---------- */
 function rlPvEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId),a=rlArena(s.id);clearInterval(c.watch);const w=m.w===c.me?1:m.w===2?.5:m.w==='void'?null:0,won=w===1;let items=[],d=null;

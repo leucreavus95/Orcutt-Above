@@ -40,7 +40,7 @@ export const DRESS={
   s2:[['pc-well',8.23,4.75,4.19],['pc-flowerbed',-0.19,-27.59,6.48],['pc-flowerbed',-1.21,-11.91,6.77],['pc-flowerbed',-23.11,-15.2,7.07],['pc-barrels',-0.99,-17.63,8.34],['pc-barrels',5.89,-21.16,4.43],['pc-cart',18.06,-11.79,7.57],['pc-woodpile',-23.32,-0.7,9.72],['pc-woodpile',-21.62,-31.43,8.64]],
   a2:[['pc-well',-2.07,-7.73,6.54],['pc-flowerbed',-14.24,20.83,9.03],['pc-flowerbed',-0.83,-21.43,5.48],['pc-flowerbed',8.97,-31.93,4.99],['pc-barrels',4.64,11.34,9.33],['pc-barrels',8.4,-20.7,5.89],['pc-cart',5.31,16.42,7.76],['pc-woodpile',2.04,23.55,12.47],['pc-woodpile',10.58,-35.53,3.42]]};
 // one landmark in each land: [x, z, turn]
-export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[131.53,-31.13,1.28],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
+export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[147.5,7,-.53],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
 /* The lair of each land's boss: a half ring behind it, open where the roads come in. Only camp and maze models are used.
    way: the direction of its back, in degrees (0 is +z), chosen so that no piece stands on a road.
    parts: [piece, x, z, turn, size, more], seen from the boss, which looks along +z. solid: a box, or the two posts of an arch */
@@ -51,7 +51,7 @@ export const LAIRS={
   l:{way:156,parts:[['camp-wings',0,-3.9,0,1.35],['camp-colonnade',-4.6,-2.5,.8,1.05],['camp-colonnade',4.6,-2.5,-.8,1.05],['camp-watchlamp',-5.7,.2,0,1.25,{glow:.3}],['camp-watchlamp',5.7,.2,0,1.25,{glow:.3}]]},
   d:{way:232,parts:[['camp-huskgate',0,-3.6,0,1.15,{arch:2.6,glow:.15}],['camp-husks',-4.8,-2.1,.9,1],['camp-husks',4.8,-2.1,-.9,1],['camp-grave',-4.7,1.1,.5,1.1],['camp-grave',5,.9,-.45,1.2],['camp-grave',-3.9,2.7,.3,.9]]},
   s:{way:172,parts:[['camp-icefall',0,-5.2,0,1.3],['camp-icespike',-3.9,-3.6,.5,4.2],['camp-icespike',4,-3.7,2,4.6],['camp-icespike',-5.3,-1.9,1.3,3],['camp-icespike',5.5,-2,2.7,3.1],['camp-iceblocks',-5.4,.2,1.2,1.1],['camp-iceblocks',5.5,.1,-1.1,1.1]]},
-  a:{way:165,parts:[['camp-openbookgate',0,-3.9,0,1.15,{arch:3.2}],['camp-shelves',-5.4,-1.7,1.05,.95],['camp-shelves',5.4,-1.7,-1.05,.95],['camp-bookheap',-4.6,1.4,.6,1],['camp-bookheap',4.7,1.5,-.5,1.1]]}};
+  a:{way:165,parts:[['camp-openbookgate',0,-3.9,0,1.15,{arch:3.1,deep:2.5}],['camp-shelves',-5.4,-1.7,1.05,.95],['camp-shelves',5.4,-1.7,-1.05,.95],['camp-bookheap',-4.6,1.4,.6,1],['camp-bookheap',4.7,1.5,-.5,1.1]]}};
 const LAIR_BOX={'camp-fallenlog':[4.4,1.1],'camp-stump':[.7,.7],'camp-nest':[3.8,2.4],'camp-basalt':[4.4,1.1],'camp-firestand':[1,1],'camp-coral':[4.4,1.1],'maze-t-coral':[.8,.8],'camp-wings':[4.2,1.2],'camp-colonnade':[4.4,.9],
   'camp-watchlamp':[1,1],'camp-husks':[4.4,.8],'camp-grave':[1.3,.8],'camp-icefall':[4.4,1.4],'camp-icespike':[.6,.6],'camp-iceblocks':[1.5,1],'camp-shelves':[4.4,1.1],'camp-bookheap':[1.1,1.4]};
 // where a dock leaves the shore: [x, z, the way out to sea]
@@ -84,7 +84,7 @@ export function makePieces(A){
     // what stands round a boss. Gives the way the boss looks
     lair(g,reg,x,z){const L=LAIRS[reg],rot=(L.way-180)*Math.PI/180,c=Math.cos(rot),s=Math.sin(rot);
       for(const[k,px,pz,r,size,o={}]of L.parts){const lz=pz-2.2,wx=px*c+lz*s,wz=lz*c-px*s,a=rot+r,B=LAIR_BOX[k],box=(u,w,d)=>solidB(x+wx+u*Math.cos(a),z+wz-u*Math.sin(a),w,d,a),q=new THREE.Group();
-        if(o.arch)for(const e of[-1,1])box(e*o.arch*size,1.1*size,1.4*size);else box(0,B[0]*size,B[1]*size);
+        if(o.arch)for(const e of[-1,1])box(e*o.arch*size,1.1*size,(o.deep||1.4)*size);else box(0,B[0]*size,B[1]*size);
         let y=1e9;const R=(B?Math.max(...B)/2:3)*size;for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+wx+Math.sin(i*1.05)*R*.8,z+wz+Math.cos(i*1.05)*R*.8));
         q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-.5)-g.position.y-.05,wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}))})}
       return rot},

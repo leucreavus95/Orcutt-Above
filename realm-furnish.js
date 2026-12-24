@@ -5,8 +5,9 @@
    they buy its blueprint once, build it from what they gathered, move it over the floor, turn it and set it down. Done saves the whole house at once.
    ================================================================ */
 const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
-/* A: {THREE, P, HOUSES, STOREY, windowsOf, model(file, name), scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k)} */
-import {sample,rig} from './realm-moves.js?v=202612240035';
+/* A: {THREE, P, HOUSES, STOREY, windowsOf, model(file, name), scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k),
+   push(x,z,up): the free spot nearest to there, here(): the house the student is in, mates(): the classmates in sight} */
+import {sample,rig} from './realm-moves.js?v=202612240321';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,load=k=>A.model(...P.modelOf(k)),box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -29,7 +30,12 @@ export function makeFurnish(A){
   const inWorld=(b,x,z)=>{const c=Math.cos(b.q.rot),s=Math.sin(b.q.rot);return[b.q.x+x*c+z*s,b.q.z-x*s+z*c]},inHouse=(b,x,z)=>{const c=Math.cos(b.q.rot),s=Math.sin(b.q.rot),dx=x-b.q.x,dz=z-b.q.z;return[dx*c-dz*s,dx*s+dz*c]};
   function solids(b,L){(b.fsol||[]).forEach(A.dropSolid);b.fsol=L.filter(o=>!P.FURN[o.k].flat&&!base(L,o)).map(o=>{const F=P.FURN[o.k],[x,z]=inWorld(b,o.x,o.z),a=b.q.rot+o.r*PI/2;return A.addSolid({x,z,hw:F.w/2,hd:F.d/2,c:Math.cos(a),s:Math.sin(a),lo:o.f*STOREY-.7,hi:o.f*STOREY+1.5})})}
   // puts a house's furniture where its text says. Called when its rooms are made, and again whenever the text changes
-  function dress(b,text){if(!b.room||b.furn===text)return;b.furn=text;(b.pieces||[]).forEach(g=>g.removeFromParent());const L=P.readRoom(text).filter(o=>floorOf(b,o.f));b.pieces=L.map(o=>{const g=piece(b,L,o);floorOf(b,o.f).add(g);return g});solids(b,L)}
+  function dress(b,text){if(!b.room||b.furn===text)return;b.furn=text;(b.pieces||[]).forEach(g=>g.removeFromParent());const L=P.readRoom(text).filter(o=>floorOf(b,o.f));b.pieces=L.map(o=>{const g=piece(b,L,o);floorOf(b,o.f).add(g);return g});solids(b,L);stepOut(b)}
+  // a visitor who stands where the owner just put something goes to the nearest free spot of the same room, never out through the wall
+  function stepOut(b){if(A.here()!==b)return;const free=(x,z)=>{const q=A.push(x,z,me.fl);return!!q&&Math.hypot(q[0]-x,q[1]-z)<.02};if(free(me.x,me.z))return;
+    const H=HOUSES[b.k],w=H.room[0]*b.s-.5,d=H.room[1]*b.s-.5,cz=H.room[2]*b.s,stairs=kept(b,Math.round(me.fl/STOREY)).filter(q=>/stairs/.test(q[4]));let best=null;
+    for(let i=-w;i<=w;i+=.2)for(let j=cz-d;j<=cz+d;j+=.2){if(stairs.some(([a,c,e,g])=>i>a&&i<c&&j>e&&j<g))continue;const[x,z]=inWorld(b,i,j),m=Math.hypot(x-me.x,z-me.z);if((!best||m<best[0])&&free(x,z))best=[m,x,z]}
+    if(best){me.x=best[1];me.z=best[2];me.vx=me.vz=0}}
   function clear(b){(b.fsol||[]).forEach(A.dropSolid);b.fsol=[];if(D.on&&D.b===b)close()}
   /* ---------- where a piece may stand ---------- */
   // ground that stays free: the way in, and every flight of stairs with a step before and after it. [x0,x1,z0,z1,why]
@@ -51,9 +57,10 @@ export function makeFurnish(A){
     const[w,d]=size(o),x0=o.x-w/2,x1=o.x+w/2,z0=o.z-d/2,z1=o.z+d/2,hit=(a,b,c,e)=>x0<b-.02&&x1>a+.02&&z0<e-.02&&z1>c+.02;
     for(const[a,c,e,g,t]of kept(b,o.f))if(hit(a,c,e,g))return t;
     for(const q of L){const Q=P.FURN[q.k];if(q===o||q.f!==o.f||!Q.flat!==!F.flat||(Q.wall?!F.tall:base(L,q)&&(under(L,q)!==o||D.with.some(e=>e.q===q))))continue;const[p,r]=size(q);if(hit(q.x-p/2,q.x+p/2,q.z-r/2,q.z+r/2))return'Something already stands there.'}
-    if(F.flat)return'';const[mx,mz]=inHouse(b,me.x,me.z);return hit(mx-.45,mx+.45,mz-.45,mz+.45)?'You are standing there.':''}
+    if(F.flat)return'';const[mx,mz]=inHouse(b,me.x,me.z);if(hit(mx-.45,mx+.45,mz-.45,mz+.45))return'You are standing there.';
+    for(const m of A.mates()){if(Math.abs((m.up||0)-o.f*STOREY)>1.5)continue;const[x,z]=inHouse(b,m.x,m.z);if(hit(x-.45,x+.45,z-.45,z+.45))return m.name.split(' ')[0].replace(/[<&]/g,'')+' is standing there.'}return''}
   /* ---------- decorating ---------- */
-  const D={on:false,bar:0,b:null,f:0,L:[],held:null,g:null,bad:'',with:[],cat:'Living',sel:'chair',busy:false,was:'',drag:null,note:''};
+  const D={on:false,bar:0,b:null,f:0,L:[],held:null,g:null,bad:'',with:[],cat:'Living',sel:'chair',busy:false,was:'',drag:null,note:'',look:0};
   const ui=document.createElement('div');ui.id='deco';document.body.append(ui);
   const pad=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:'#4fe08a',transparent:true,opacity:.55,depthWrite:false}));
   const st=document.createElement('style');st.textContent=`
@@ -66,6 +73,9 @@ export function makeFurnish(A){
 #deco .one{flex:none;width:300px;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}#deco .one b{font-size:15px}#deco .one .do{display:flex;gap:6px;margin-top:auto}#deco .one .do button{flex:1;min-height:38px;padding:0 8px}
 #deco .needs{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}#deco .needs button{display:flex;gap:6px;align-items:center;min-height:26px;padding:0;background:none;color:#ffc9a8;font-size:13px;font-weight:400}#deco .needs button.ok{color:#a9efc4}#deco .needs span{margin-left:auto}
 @media(max-width:640px){#deco .shop{flex-direction:column-reverse;gap:8px}#deco .one{width:auto}#deco .tile{width:84px;min-height:92px;font-size:12px}#deco .tile .furpic{width:60px;height:60px}}
+/* a phone held sideways: one row less, so the room is not a stamp at the top */
+@media(max-height:500px) and (min-width:560px){#deco{padding:6px 10px}#deco:has(.shop){display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center}#deco.on:has(.shop){display:grid}#deco:has(.shop) .bar{display:contents}#deco:has(.shop) .bar p{max-width:32vw;line-height:1.2;font-size:13px}#deco:has(.shop) .bar button{grid-column:3;grid-row:1}#deco .cats{margin:0;grid-column:2;grid-row:1}#deco .shop{grid-column:1/-1}
+  #deco .tile{width:76px;min-height:84px;padding:2px 2px 4px;font-size:12px;line-height:1.05}#deco .tile .furpic{width:50px;height:50px}#deco .one{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;width:310px;padding:6px 8px;align-content:center}#deco .one .needs{grid-column:1/-1;grid-row:2}#deco .one .do{margin:0}#deco .needs button{min-height:22px;font-size:12px}}
 #deco button{white-space:nowrap}#deco .go{background:#ffd23f;color:#1c1604}#deco button:disabled{opacity:.45;cursor:default}#deco .acts{display:flex;gap:8px;flex-wrap:wrap}`;document.head.append(st);
   const ICON='<style>.rl-mi{width:20px;height:20px;flex:none}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}</style>';
   const n0=n=>n.toLocaleString('en-US'),touch=()=>document.body.classList.contains('touch');
@@ -107,13 +117,14 @@ export function makeFurnish(A){
   function built(){const B=D.build;if(!B)return;B.g.traverse(m=>{if(m.userData.cut){m.material.dispose();m.material=m.userData.cut;delete m.userData.cut}});D.build=null;if(D.on&&D.L.includes(B.o)){hold(B.o);draw()}}
   // every frame, in place of the plain stand: mix() moves the body the usual way, then the hammer blows go on top
   function body(dt,mix){for(let i=chips.length;i--;){const c=chips[i];c.t-=dt;c.v.y-=8*dt;c.q.position.addScaledVector(c.v,dt);c.q.rotation.x+=dt*9;c.q.scale.setScalar(Math.max(.01,Math.min(1,c.t*3)));if(c.t<=0){A.scene.remove(c.q);chips.splice(i,1)}}
+    if(D.held&&(D.look-=dt)<0){D.look=.3;check()}   // classmates walk about, so a spot can become free or taken
     const B=D.build;if(!B&&w<.02){if(ham)ham.visible=false;if(R){R.before();R=null}mix();return}
     R??=rig(A.mine.root,1);R.before();mix();R.after();
     if(B){B.t+=dt;const n=Math.min(HITS,Math.max(0,Math.floor((B.t-WIND-DROP)/LOOP)+1));if(n>B.hit){B.hit=n;burst(B.o,B.up+(B.top-B.up)*n/HITS*.7)}B.y+=(B.up+B.hit/HITS*(B.top-B.up+.05)-B.y)*Math.min(1,dt*11);B.cut.constant=D.b.y+D.f*STOREY+.05+B.y;B.fit();
       const u=B.t%LOOP;last=sample('hammer',B.hit>=HITS?Math.max(0,2-(B.t-WIND-DROP-(HITS-1)*LOOP)*4):u<WIND?u/WIND:u<WIND+DROP?1+(u-WIND)/DROP:Math.max(0,2-(u-WIND-DROP)/(LOOP-WIND-DROP)*2));w+=((B.by?1:0)-w)*Math.min(1,dt*11);if(B.t>WIND+DROP+(HITS-1)*LOOP+.6)built()}
     else w+=(0-w)*Math.min(1,dt*9);
     ham.visible=w>.3&&!!B;if(last&&w>.02)R.pose(last,w,ham,0)}
-  function put(){if(!D.held||D.bad)return;D.note='';hold(null);draw()}
+  function put(){if(D.held)check();if(!D.held||D.bad)return;D.note='';hold(null);draw()}
   function away(){const o=D.held;if(!o)return;for(const q of[o,...D.with.map(e=>e.q)]){D.L.splice(D.L.indexOf(q),1);const i=D.b.pieces.findIndex(g=>g.userData.o===q);D.b.pieces.splice(i,1)[0].removeFromParent()}D.note='';hold(null);draw()}
   function turnIt(){const o=D.held;if(!o)return;o.r=(o.r+1)%4;if(P.FURN[o.k].wall){const H=HOUSES[D.b.k];o.x=0;o.z=H.room[2]*D.b.s;[o.x,o.z]=atWall(D.b,o,.1)}   // a picture goes to the next wall
     within(D.b,o);check()}

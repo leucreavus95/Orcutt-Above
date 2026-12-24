@@ -111,7 +111,8 @@ const RL_ADDON={
   lynx:[{s:'30% Slow, 2 turns',fx:[['slow',2,30]]},{s:'DEF Break, 2 turns',fx:[['defBreak',2,100]]}],
   crane:[{s:'Next turn comes sooner',fx:[['self','atb',20]]},{s:'Removes 1 buff',fx:[['strip',1]]}],
   tort:[{s:'Shields Garrow, 2 turns',fx:[['self','shield',12,2]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}],
-  shroom:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'Team heals each turn, 2 turns',fx:[['team','regen',2]]}]};
+  shroom:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'Team heals each turn, 2 turns',fx:[['team','regen',2]]}],
+  herb:[{s:'Heals the team 8%',fx:[['team','healT',8]]},{s:'DEF Up for the team, 2 turns',fx:[['team','defUp',2]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 
@@ -242,6 +243,7 @@ function rlMonUnit(type,el,lv,o){
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
+ again:2.25,  // a labyrinth played again, Floor I to V: a team as high as the monsters, with 8 of 10 answers right, wins 8 or 9 of 10 fights (Albert, Dec 23, 2026)
  'g1/0':2.6,'g1/1':1.42,
  'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
  'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,

@@ -74,9 +74,9 @@ export function makeEmoter(group){
     for(const s of['Left','Right']){const m=s==='Left'?1:-1,h=P[s[0]];if(!h)continue;const high=ease((h[1]+.3)/.55);spin(B[s+'Shoulder'],Z,m*(high*.28+(P.lift||0)));spin(B[s+'Arm'],Z,m*high*1.7);
       limb(B[s+'Arm'],B[s+'ForeArm'],B[s+'Hand'],out(h).applyQuaternion(ct).add(sh),out(P[s[0]+'p']||[m*.8,-.3,-.6]).normalize().applyQuaternion(ct))}
     if(k<1)for(const[b,q,o]of kept){b.quaternion.slerpQuaternions(q,b.quaternion.clone(),k);b.position.lerpVectors(o,b.position.clone(),k)}}
-  return{bones:B,get on(){return e},get t(){return t},get up(){return w},
-    // moving: they walk or ride, so only the arms can
-    play(n,moving){if(!Object.hasOwn(EMOTES,n||'')||moving&&!EMOTES[n].arms||e===n&&EMOTES[n].hold)return;if(e&&w>.05)next=n;else{e=n;t=0;w=0}},stop(){next=null;if(e)t=max(t,1e6)},drop(){e=next=null;w=0},
+  return{bones:B,get on(){return e},get held(){return!!e&&!!EMOTES[e].hold},get t(){return t},get up(){return w},
+    // moving: they walk or ride, so only the arms can. True when it is made, now or after the one that is still going: then the others have to hear of it
+    play(n,moving){if(!Object.hasOwn(EMOTES,n||'')||moving&&!EMOTES[n].arms||e===n&&EMOTES[n].hold)return false;if(e&&w>.05)next=n;else{e=n;t=0;w=0}return true},stop(){next=null;if(e)t=max(t,1e6)},drop(){e=next=null;w=0},
     // undoes the pose, so the body's own animation starts from its own. Call before it
     before(){if(!used)return;for(const[b,q,o]of kept){b.quaternion.copy(q);b.position.copy(o)}used=false},
     // after the body's own animation. moving: they walk, so it ends
@@ -85,18 +85,21 @@ export function makeEmoter(group){
       pose(POSES[e](min(t,t>=1e6?E.T:t)),ease(w),E.arms)}}}
 
 /* The picker: a button, and a window with every emote. key(code): the pages hand their keys to it: B opens it, 1 to 0 make the first ten.
-   A: {at: where the button goes, cls: its class, may(): can they now, play(e)} */
+   A: {at: where the button goes, cls: its class, may(): can they now, play(e), riding(): are they on a mount, say(text)}
+   On a mount only the `arms` ones work: the others are dim, and say why when they are picked. */
 const KEYS=[...'1234567890'];
-export function makePicker({at,cls='',may,play}){
+export function makePicker({at,cls='',may,play,riding=()=>false,say=()=>{}}){
   const names=Object.keys(EMOTES),b=document.createElement('button'),w=document.createElement('div');b.className='emo-b '+cls;b.type='button';b.innerHTML='<span aria-hidden="true">👋</span><b>Emotes</b><kbd>B</kbd>';b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Emotes');
   w.className='emo-w';w.setAttribute('role','group');w.setAttribute('aria-label','Pick an emote');w.innerHTML=names.map((n,i)=>`<button type="button" data-e="${n}"><span aria-hidden="true">${EMOTES[n].i}</span><b>${EMOTES[n].n}</b>${KEYS[i]?`<kbd>${KEYS[i]}</kbd>`:''}</button>`).join('');
   const st=document.createElement('style');st.textContent=`.emo-b,.emo-w button{font:700 14px/1.1 system-ui,sans-serif;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .emo-b{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(18,16,30,.82);pointer-events:auto}.emo-b span{font-size:19px}.emo-b[aria-expanded=true]{background:#ffd23f;color:#1c1604}
 .emo-w{display:none;position:fixed;z-index:4;left:50%;bottom:76px;transform:translateX(-50%);grid-template-columns:repeat(7,84px);gap:6px;padding:10px;border-radius:16px;background:#15121f;border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 40px rgba(0,0,0,.5);pointer-events:auto}.emo-w.on{display:grid}
 .emo-w button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:6px 2px;border:0;border-radius:11px;background:rgba(255,255,255,.08);font-size:12.5px}.emo-w button span{font-size:26px;line-height:1}.emo-w button:hover,.emo-w button:focus-visible{background:rgba(255,210,63,.28)}
+.emo-w button[aria-disabled=true]{opacity:.4}
 .emo-b kbd,.emo-w kbd{font:700 11px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:5px;padding:2px 4px;opacity:.65;background:none}.emo-w kbd{position:absolute;right:4px;top:4px;border:0}
 .touch .emo-b kbd,.touch .emo-w kbd{display:none}@media(max-width:660px){.emo-w{grid-template-columns:repeat(4,1fr);width:min(360px,calc(100vw - 20px));box-sizing:border-box;bottom:auto;top:50%;transform:translate(-50%,-50%)}}`;document.head.append(st);
-  const open=on=>{on=on&&may();w.classList.toggle('on',on);b.setAttribute('aria-expanded',on)},isOn=()=>w.classList.contains('on'),go=n=>{open(false);if(may())play(n)};
+  const can=n=>EMOTES[n].arms||!riding();
+  const open=on=>{on=on&&may();if(on)for(const k of w.children)k.setAttribute('aria-disabled',!can(k.dataset.e));w.classList.toggle('on',on);b.setAttribute('aria-expanded',on)},isOn=()=>w.classList.contains('on'),go=n=>{open(false);if(!may())return;if(can(n))play(n);else say('Get off your mount for that one. While riding you can wave and salute.')};
   b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{open(!isOn());b.blur()};w.addEventListener('pointerdown',e=>e.stopPropagation());w.onclick=e=>{const k=e.target.closest('button');if(k){k.blur();go(k.dataset.e)}};
   addEventListener('pointerdown',()=>open(false));at.append(b);document.body.append(w);
   return{button:b,open,get on(){return isOn()},key(code){if(code==='KeyB'){open(!isOn());return true}if(code==='Escape'&&isOn()){open(false);return true}const i=/^Digit\d$/.test(code)?KEYS.indexOf(code[5]):-1;if(i<0||!names[i])return false;go(names[i]);return true}}}

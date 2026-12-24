@@ -45,7 +45,7 @@ function fxWatch(c){const x=c.getContext('2d');if(c.fxBox)return x;const B=c.fxB
 let fxFloorCv=null;const fxFloorOn=new Set();
 function fxFloor(){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return null;
   if(!fxFloorCv||fxFloorCv.parentNode!==cam){fxFloorCv=document.createElement('canvas');fxFloorCv.className='rlb-floorfx';bg.after(fxFloorCv)}
-  const W=Math.round(VFX.W),H=Math.round(VFX.H);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H;if(fxFloorCv.fxNew)fxFloorCv.fxNew()}return fxWatch(fxFloorCv)}
+  const d=VFX.calm?VFX.fine:1,W=Math.round(VFX.W*d),H=Math.round(VFX.H*d);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H;fxFloorCv.style.width=VFX.W+'px';fxFloorCv.style.height=VFX.H+'px';if(fxFloorCv.fxNew)fxFloorCv.fxNew()}const x=fxWatch(fxFloorCv);x.setTransform(d,0,0,d,0,0);return x}
 // So has a blow from close by: when a champion stands between the viewer and his target, everything his attack draws lies behind him and
 // over the target, never on his own back or head. It goes by itself: fxClose(unit, target, place) before he runs in, fxClose(null) when he goes home
 let fxHitCv=null,fxNear=null;const fxHitOn=new Set();
@@ -530,9 +530,11 @@ const treCrack=(p,size,life,delay=0)=>fxFlat('crack-cold',p,size*.35,size,{life,
 async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
   const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));
   R.home();await rlbDelay(110);return true}
+// from which side he falls over the middle t of a team: straight, unless one of his roots (or a friend's champion) stands where he would. Then he comes a little from the side, where the team has more room
+function treSide(u,t,face,gap,team){const T=bhThings(u);let best=face,low=1e9;for(const o of T.length?[0,.2,-.2,.4,-.4,.6,-.6,.8,-.8,1,-1]:[0]){const[x,z]=bhVec(face+o),at=[t[0]-x*gap,t[1]-z*gap],near=Math.min(...team.map(q=>BH_AZ[q]?Math.hypot(BH_AZ[q].x-at[0],BH_AZ[q].z-at[1]):9)),d=bhInto(T,at)+Math.max(0,2.6-near)*.3+Math.abs(o)*.1;if(d<low){low=d;best=face+o}}return best}
 // Timber: he walks up to the middle of the team, falls over it, and gets up again
 async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],T=e.t.map(fxSpot).filter(Boolean),c=T.length&&bhMiddle(e.t);if(!unit||!A||!c)return false;
-  const d=fxDir(u),sp=vSp(),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(c.x,c.y),face=T.length>1?bhAngle(p,t):bhStrike(u,p,t),[hx,hz]=bhVec(face),big=u.boss?1.5:u.elite?1.12:1,to=[t[0]-hx*BH.man*big*.5,t[1]-hz*BH.man*big*.5];
+  const d=fxDir(u),sp=vSp(),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(c.x,c.y),big=u.boss?1.5:u.elite?1.12:1,gap=BH.man*big*.5,face=treSide(u,t,T.length>1?bhAngle(p,t):bhStrike(u,p,t),gap,e.t),[hx,hz]=bhVec(face),to=[t[0]-hx*gap,t[1]-hz*gap];
   ring.style.visibility='hidden';const R=bhRun(u,p,to);fxDepth(unit,c.uid,R.time);bhAim(d,face,t);await R.done;A.want=face;const gone=()=>!unit.isConnected&&(F.idle(uid),true);if(gone())return true;
   const o=bhSee(...to),L=o.k*BH.man*big,m=L/1.3,x=o.x,y=o.y,at=k=>({x:x+d*L*k*BH_F[0],y:y+d*L*k*BH_F[1]}),lead=1.15;A.way={p:to,q:to,t0:0,ms:1};
   F.move(uid,1,lead);fxLater(.5,()=>treLeaves({x,y:y-L*1.2},8,m*.7,.3));await rlbDelay(lead*1000);if(gone())return true;
@@ -545,7 +547,7 @@ async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElement
   rlArenaAway[uid]=home.then(()=>{delete rlArenaAway[uid]});await rlbDelay(110);return true}
 // thrown off his feet; then he turns to his own spot and runs back to it
 function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),A=BH_AZ[q.uid];if(!el||!A)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[],p=[A.x,A.z],t=bhFloor(q.x+dx,q.y+dy),s=.5;
-  F.knock(q.uid);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
+  F.knock(q.uid,true);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
   fxLater(.42,()=>fxCloud('crag-dust',{x:q.x+dx,y:q.y+dy},.55*q.m,{life:.5,a:.8}));
   return rlArenaAway[q.uid]=(async()=>{await rlbDelay(1200);
     if(!F.down(q.uid)){F.loop(q.uid,'run',.8);A.want=bhAngle(t,p);await rlbDelay(150);N.forEach(n=>run.push(n.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:s*1000/sp,fill:'forwards'})));await rlbDelay(s*1000);F.idle(q.uid,.2)}
@@ -834,8 +836,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
-  // Origa, Garrow, Tink, Vexis and Pip have only their 3D effects: without them the battle plays its usual version
-  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),
+  // Origa, Garrow, Tink, Vexis, Pip and Sage have only their 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too

@@ -58,7 +58,7 @@ async function bossMaelstrom(u,T,g){const m=g.m,G=bossFloor(T),spin=1.25,life=2.
   T.forEach(q=>{const n=bossBody(q);if(!n)return;const pull=(g.x-q.x)*.14,K=[];for(let i=0;i<=16;i++){const z=i/16,w=z*7.2,e=Math.sin(z*3.14);K.push({translate:`${(pull*e+Math.sin(w)*.16*m*e).toFixed(1)}px ${((1-Math.cos(w))*.05*m*e+.09*m*e).toFixed(1)}px`,rotate:`${(Math.sin(w)*7*e).toFixed(1)}deg`})}n.animate(K,{duration:(spin-.1)*1000/vSp()})});
   for(let t=.25;t<spin;t+=.25)fxLater(t,()=>rlbShake(false));
   await bossWait(spin*1000);rlbShake(true);
-  T.forEach((q,i)=>fxLater(i*.04,()=>{const P=BH_AZ[q.uid],n=bossBody(q),k=q.m,h=1.15,time=.95;RlFig3d.knock(q.uid);
+  T.forEach((q,i)=>fxLater(i*.04,()=>{const P=BH_AZ[q.uid],n=bossBody(q),k=q.m,h=1.15,time=.95;RlFig3d.knock(q.uid,true);
     // a spout under his feet carries him up, holds him there and drops him
 const lift=z=>z<.36?fxEase(z/.36):z<.66?1-.07*(z-.36)/.3:.93*(1-Math.pow((z-.66)/.34,2));
     // by the clock of the water, so that he stays on top of it on a slow computer too

@@ -31,6 +31,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  #pow{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px;flex-direction:row;align-items:center;height:62px}#pow .cap{flex-direction:column;gap:6px;font-size:13px}#meter{position:absolute;left:8px;right:8px;top:-1px;height:5px}#pow button{flex:1;padding:0 8px;gap:5px;font-size:15px;height:46px;justify-content:center;white-space:nowrap}#pow button svg{width:21px;height:21px}#pow button kbd{display:none}#hint{bottom:calc(126px + env(safe-area-inset-bottom));font-size:14px;width:max-content;padding:6px 12px}#hint.step{bottom:auto;font-size:19px;padding:11px 16px}}
 @media (max-height:500px) and (min-aspect-ratio:1/1){#stat{left:8px;top:8px;padding:7px 12px;min-width:140px}#score{font-size:28px}#stat small{font-size:12px;margin-top:2px}#tools{right:8px;top:8px}#tools button{width:42px;height:42px;padding:10px}#next{right:8px;top:56px;width:138px;padding:4px 10px}#next img{width:36px;height:36px}#next b{font-size:16px}#gum{right:8px;top:106px;width:138px;padding:4px 8px;font-size:12px}#gum img{width:22px;height:22px}#chain{left:8px;top:88px;bottom:8px;width:140px;padding:4px 10px}#chain div{font-size:12px;gap:7px}#chain img{height:6vh}
  #pow{right:8px;bottom:8px;width:138px;padding:7px;gap:5px}#pow button{height:42px;font-size:16px}#pow button kbd{display:none}#hint{bottom:6px;font-size:13px;padding:5px 12px}.over{gap:9px;padding:10px}#start p{font-size:14px}#rule{height:34px;font-size:22px}#rule img{width:32px;height:32px}#hint.step{font-size:15px;padding:7px 14px;max-width:210px;bottom:auto;top:44%}}
+/* a sideways phone inside the site's page: only about 280 px high. The three powers stand side by side, so Next and the gum have room */
+@media (max-height:340px) and (min-aspect-ratio:1/1){#pow{width:172px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#pow .cap,#meter{grid-column:1/-1}#meter{height:8px}#pow button{flex-direction:column;justify-content:center;gap:3px;height:48px;padding:0;font-size:13px;white-space:nowrap}#pow button svg{width:21px;height:21px}#chain{padding:3px 8px}#chain div{gap:6px;white-space:nowrap}#chain img{height:14px}}
 </style></head>
 <body>
 <div id="view"></div><div id="red"></div>
@@ -47,5 +49,5 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <div class="over" id="end" hidden><h2>The backpack burst</h2><h1 id="endscore"></h1><p id="endinfo"></p><button class="btn" id="again" hidden>Pack again</button></div>
 <div class="over" id="start"><h1>Supply Drop</h1><div class="foot"><div id="rule"></div><p>Drop two of the same together to make something bigger. Keep everything under the yellow zipper. Can you make the gold medal?</p>
 <button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
-<script type="module" src="./supply3d.js?v=202612240035"></script>
+<script type="module" src="./supply3d.js?v=202612240321"></script>
 </body></html>

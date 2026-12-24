@@ -1,0 +1,17 @@
+/* Plays Gym Volleyball without a screen, to see how hard it is: node tools/volley/bot.mjs [games] [seed]
+   A player here sees the same mark on the floor as a child does. late: seconds the thumb is off, slow: how long until the feet move, feet: how much of the running is used, blocks: how often they go to the net. */
+import {newGame,COURT} from '../../volley-rules.js';
+export const KIND={beginner:{late:.13,slow:.38,feet:.75,aim:0,blocks:0,serve:.3},middle:{late:.075,slow:.24,feet:.92,aim:.4,blocks:.25,serve:.13},good:{late:.035,slow:.15,feet:1,aim:.85,blocks:.6,serve:.05}};
+export const rand=seed=>{let s=seed*7919+13;return()=>((s=(s*16807)%2147483647)/2147483647)};
+export function player(G,K,rnd){let flight=-1,wait=0,off=0,jumped=0,hit=-1,charge=0,want=.77,ax=0,az=0,up=false;const g=()=>(rnd()+rnd()+rnd()-1.5)/1.5;
+  return()=>{const I={mx:0,mz:0,jump:false,hit:false,hold:false,aim:null},m=G.me,B=G.ball,c=G.cue;
+    if(G.phase==='serve'&&G.serve.by===m){if(!G.serve.on){want=Math.max(.05,Math.min(.97,.77+g()*K.serve));I.hold=G.t%1>.5}else I.hold=G.serve.p<want||G.serve.up<0;I.aim={x:g()*3,z:-5};return I}
+    if(G.phase!=='rally')return I;if(flight!==B.id){flight=B.id;wait=K.slow*(.7+rnd()*.6);off=g()*K.late;jumped=0;hit=-1;up=rnd()<K.blocks;const D=G.players.filter(p=>p.team);const l=[[-3.4,-6.4],[3.4,-6.4],[0,-6.4],[-3.3,-3],[3.3,-3]].map(([x,z])=>[Math.min(...D.map(p=>Math.hypot(p.x-x,p.z-z)))*K.aim+rnd()*3*(1-K.aim),x,z]).sort((a,b)=>b[0]-a[0])[0];ax=l[1];az=l[2]}
+    wait-=1/60;if(wait>0)return I;I.aim={x:ax,z:az};const go=(x,z)=>{const dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz);if(d>.3){I.mx=dx/d*K.feet;I.mz=dz/d*K.feet}};
+    if(c){if(c.out&&K.aim>.3){return I}go(c.x,c.z);if(c.k==='jump'){if(!m.air&&!jumped&&c.t<=off){I.jump=true;jumped=G.t}if(m.air&&hit<0&&G.t-jumped>.36+off)hit=1,I.hit=true}else if(hit<0&&c.t<=.1+off){hit=1;I.hit=true}}
+    else if(G.side===1&&B.kind==='set'&&up){const s=(B.vy+Math.sqrt(Math.max(0,B.vy**2+23*(B.y-2.85))))/11.5;go(B.x+B.vx*s,.6);if(!jumped&&s<.34+off){I.jump=true;jumped=1}}
+    else if(G.side===1)go(-2,4.7);else if(G.last===m&&G.touches===1)go(m.x*.8,3);
+    return I}}
+export function game(K,seed,o={}){const r=rand(seed),G=newGame(r,o),P=player(G,K,r);G.start();const S={t:0,rallies:0,touch:0,how:{},maxr:0,rounds:[]};let n=0;while(G.phase!=='over'&&n++<60*60*30&&G.round<(o.until||99)){if(G.phase==='pick'){G.choose(G.offer[Math.floor(r()*G.offer.length)]);continue}G.step(1/60,P());for(const e of G.events.splice(0)){if(e.k==='point'){S.rallies++;S.touch+=G.rally;S.maxr=Math.max(S.maxr,G.rally);const k=e.team+' '+e.how+' '+G.ball.kind;S.how[k]=(S.how[k]||0)+1}if(e.k==='won'||e.k==='lost')S.rounds.push(G.pts.join('-'))}}S.t=G.t;S.score=G.score;S.round=G.round;S.G=G;return S}
+if(typeof process!=='undefined'&&process.argv[1]&&process.argv[1].endsWith('bot.mjs')){const N=+process.argv[2]||20,s0=+process.argv[3]||1,mid=l=>l.sort((a,b)=>a-b)[l.length>>1];for(const k in KIND){const L=[];for(let i=0;i<N;i++)L.push(game(KIND[k],s0+i*17));const how={};let r=0,t=0;for(const g of L){r+=g.rallies;t+=g.touch;for(const h in g.how)how[h]=(how[h]||0)+g.how[h]}
+  console.log(k.padEnd(9),'score',mid(L.map(g=>g.score)),'rounds won',mid(L.map(g=>g.round)),`(${Math.min(...L.map(g=>g.round))} to ${Math.max(...L.map(g=>g.round))})`,'minutes',(mid(L.map(g=>g.t))/60).toFixed(1),'touches a rally',(t/r).toFixed(1));console.log('   ',Object.entries(how).sort((a,b)=>b[1]-a[1]).map(([h,n])=>h+' '+Math.round(n/r*100)+'%').join(', '))}}
