@@ -13,7 +13,7 @@ const T_FROST=dot([[0,'rgba(255,255,255,1)'],[.3,'rgba(190,232,255,.85)'],[1,'rg
 const crystal=(r,h,i=0)=>{const m=new T.Mesh(GICE,MICE[i%3]);m.scale.set(r,h,r);m.rotation.y=Math.random()*6;m.castShadow=true;return m};
 // ---- for the way home
 const sst=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
-const MROAD=new T.MeshStandardMaterial({vertexColors:true,roughness:.10,metalness:.12,emissive:0x2a78b4,emissiveIntensity:.22,transparent:true,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const MROAD=onFloor(new T.MeshStandardMaterial({vertexColors:true,roughness:.10,metalness:.12,emissive:0x2a78b4,emissiveIntensity:.22,side:T.DoubleSide}));
 // ---- that was it
 // the rune circle, painted once: rings, frost stars and his diamond sign
 const T_RUNE=canvasTex(512,(x,n)=>{x.translate(n/2,n/2);x.strokeStyle='#a8e2ff';x.lineCap=x.lineJoin='round';const ring=(r,w)=>{x.lineWidth=w;x.beginPath();x.arc(0,0,r,0,7);x.stroke()},dia=(r,a,b,w)=>{x.lineWidth=w;x.beginPath();x.moveTo(0,-r-b);x.lineTo(a,-r);x.lineTo(0,-r+b);x.lineTo(-a,-r);x.closePath();x.stroke()};ring(244,7);ring(200,4);ring(108,4);for(let i=0;i<8;i++){x.save();x.rotate(i/8*6.283);if(i%2)dia(222,9,15,4);else{x.lineWidth=5;x.beginPath();x.moveTo(-9,-212);x.lineTo(0,-234);x.lineTo(9,-212);x.moveTo(0,-234);x.lineTo(0,-208);x.stroke()}x.restore()}for(let i=0;i<6;i++){x.save();x.rotate(i/6*6.283);x.lineWidth=5;x.beginPath();x.moveTo(0,-40);x.lineTo(0,-196);for(const r of[92,126,160]){x.moveTo(-20,-r-20);x.lineTo(0,-r);x.lineTo(20,-r-20)}x.stroke();x.restore()}x.strokeStyle='#ffffff';dia(0,20,34,7)});
