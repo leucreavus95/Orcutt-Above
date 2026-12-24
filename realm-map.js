@@ -39,10 +39,10 @@ export function makeMap(A){
     for(const r in D.regs){const R=D.regs[r],c=R.poly.reduce((a,q)=>[a[0]+q[0]/R.poly.length,a[1]+q[1]/R.poly.length],[0,0]),[x,z]=W2(...c),q=document.createElement('div');
       q.className='rname'+(R.open?'':' shut');q.append(R.n);const s=document.createElement('span');s.textContent=R.open?'Level '+R.lv:'Sealed';q.append(s);layer.append(q);M.pins.set('r'+r,{q,x,z,y:heightAt(x,z)})}
     for(const n of D.nodes){if(!n.seen&&n.id!==next)continue;const[x,z]=W2(n.x,n.y),q=document.createElement('button');
-      q.className='pin'+(n.t==='boss'||n.t==='town'?' big':'')+(n.clr||n.done?' clr':'')+(n.open?'':' shut')+(n.id===next?' next':'')+(n.id===M.sel?' sel':'');
+      q.className='pin'+(n.t==='boss'||n.t==='town'?' big':'')+((n.clr||n.done)&&!n.back?' clr':'')+(n.open?'':' shut')+(n.id===next?' next':'')+(n.id===M.sel?' sel':'');
       q.style.setProperty('--c',A.colors[n.t]);const i=document.createElement('i'),b=document.createElement('b');
       if(n.vis&&B.placeIcon)i.innerHTML='<svg viewBox="-14 -14 28 28">'+B.placeIcon(n.t)+'</svg>';else i.textContent=n.id===next&&!n.seen?'!':'?';
-      b.textContent=(n.vis||n.id===next?n.n:'Not explored yet')+(n.vis&&n.lv?' · Lv '+n.lv:'');q.append(i,b);q.setAttribute('aria-label',b.textContent);q.dataset.id=n.id;layer.append(q);M.pins.set(n.id,{q,x,z,y:heightAt(x,z)+1.5})}
+      b.textContent=(n.vis||n.id===next?n.n:'Not explored yet')+(n.vis&&n.lv?' · Lv '+(n.now||n.lv):'');q.append(i,b);q.setAttribute('aria-label',b.textContent);q.dataset.id=n.id;layer.append(q);M.pins.set(n.id,{q,x,z,y:heightAt(x,z)+1.5})}
     layer.append(you);M.pins.set('you',{q:you,x:me.x,z:me.z,y:heightAt(me.x,me.z)+2});touchy()}
 
   function bound(){M.h=clamp(M.h,LOW,HIGH);M.x=clamp(M.x,WORLD.x0,WORLD.x1);M.z=clamp(M.z,WORLD.z0,WORLD.z1);el.classList.toggle('close',M.h<125);touchy()}
