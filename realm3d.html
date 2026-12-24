@@ -79,7 +79,7 @@ import {MeshoptDecoder} from './three-meshopt.js';
 import {clone as skelClone} from './three-skel.js';
 import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240748';
 import {placeCamps,makeCamps} from './realm-camps.js?v=202612240748';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240748';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240748';
 import {makeRooms} from './realm-rooms.js?v=202612240748';
 import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240748';
 import {makeRounds} from './realm-rounds.js?v=202612240748';
@@ -629,7 +629,7 @@ function soon(L){if((navigator.connection||{}).saveData)return;const idle=!soonQ
 const houseGeos={};
 function houseGeo(k,parts){if(houseGeos[k])return houseGeos[k];const H=HOUSES[k],g=houseGeos[k]=partOf(parts).clone();g.rotateY(H.turn!=null?H.turn:-Math.PI/2);
   if(H.wide){const p=g.attributes.position;for(let i=0;i<p.count;i++){const k=lerp(H.wide,1,sstep(.3,.6,p.getY(i)));p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}}
-  g.computeBoundingSphere();g.computeBoundingBox();return g}
+  toGround(g,k);g.computeBoundingSphere();g.computeBoundingBox();return g}
 // a house's own paint, with the doorway left open. The cut follows the arch built in realm-village.js
 const houseMats={};
 // what a model keeps inside its own walls may not show through the door: anything on the far side of the room, seen from the
