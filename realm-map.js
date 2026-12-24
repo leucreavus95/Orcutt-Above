@@ -82,11 +82,11 @@ export function makeMap(A){
     for(const[k,p]of M.pins){v.set(p.x,p.y,p.z).project(camera);const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight,big=k[0]==='r',w=big?p.q.firstChild.length*7.5:near?Math.max(20,p.q.lastChild.textContent.length*3.6):16,h=big?20:near?34:16;
       const off=v.z>1||Math.abs(v.x)>1.15||Math.abs(v.y)>1.15||k!=='you'&&over.some(r=>x+w>r.left&&x-w<r.right&&y+h>r.top&&y-h<r.bottom);p.q.style.visibility=off?'hidden':'';if(!off)p.q.style.translate=x.toFixed(1)+'px '+y.toFixed(1)+'px'}}
 
-  // a small picture of the land from straight above, for the corner of the screen
-  function photo(cv){const w=cv.width,h=cv.height,t=new THREE.WebGLRenderTarget(w,h),cx=(WORLD.x0+WORLD.x1)/2,cz=(WORLD.z0+WORLD.z1)/2,W=(WORLD.x1-WORLD.x0)/2,H=(WORLD.z1-WORLD.z0)/2;
+  // a small picture of the land from straight above, for the corner of the screen. ask: only asks for the drawing programs it will need, and waits for none
+  function photo(cv,ask){const w=cv.width,h=cv.height,t=new THREE.WebGLRenderTarget(w,h),cx=(WORLD.x0+WORLD.x1)/2,cz=(WORLD.z0+WORLD.z1)/2,W=(WORLD.x1-WORLD.x0)/2,H=(WORLD.z1-WORLD.z0)/2;
     const c=new THREE.OrthographicCamera(-W,W,H,-H,1,600);c.position.set(cx,300,cz);c.up.set(0,0,-1);c.lookAt(cx,0,cz);
     const f=scene.fog,sx=sea.position.x,sz=sea.position.z;scene.fog=null;flat(true);sea.position.x=cx;sea.position.z=cz;A.see.set(0,0,-1);
-    renderer.setRenderTarget(t);renderer.render(scene,c);const px=new Uint8Array(w*h*4);renderer.readRenderTargetPixels(t,0,0,w,h,px);renderer.setRenderTarget(null);t.dispose();scene.fog=f;flat(false);sea.position.x=sx;sea.position.z=sz;
+    const back=()=>{renderer.setRenderTarget(null);t.dispose();scene.fog=f;flat(false);sea.position.x=sx;sea.position.z=sz};renderer.setRenderTarget(t);if(ask){renderer.compile(scene,c);return back()}renderer.render(scene,c);const px=new Uint8Array(w*h*4);renderer.readRenderTargetPixels(t,0,0,w,h,px);back();
     const g=cv.getContext('2d'),I=g.createImageData(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=((h-1-y)*w+x)*4,b=(y*w+x)*4;for(let i=0;i<3;i++)I.data[b+i]=255*Math.pow(px[a+i]/255,1/2.2);I.data[b+3]=255}
     g.putImageData(I,0,0)}
