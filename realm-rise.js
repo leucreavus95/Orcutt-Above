@@ -82,7 +82,7 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
 .rl-rise .rs-hide{position:absolute;inset:0;visibility:hidden}.rl-rise .rs-hide .rlb-u{left:50%;top:64%;height:min(130vh,150vw)}.rl-rise .rs-hide .rlb-spr{animation:none!important}
 .rs-say{position:absolute;left:0;right:0;top:73%;padding:0 20px;text-align:center;color:#fff;opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s;pointer-events:none}
 .rl-rise.done .rs-say{opacity:1;transform:none;pointer-events:auto}.rs-say h2{margin:2px 0 6px;font-size:clamp(24px,4vw,38px)}.rs-say p{margin:3px 0;font-size:17px}.rs-say .row{justify-content:center;margin-top:14px}
-.btn.rs-skip{position:absolute;right:18px;top:18px}
+.rs-skip{position:absolute;right:18px;top:18px}
 .rl-skt{display:flex;gap:6px;flex-wrap:wrap}.rl-skt button{display:inline-flex;gap:5px;align-items:center;min-height:36px;padding:4px 9px;border-radius:9px;border:2px solid transparent;background:rgba(255,255,255,.07);color:inherit;font:inherit;cursor:pointer}
 .rl-skt button[aria-pressed=true]{border-color:#ffd76a}.rl-skt button:disabled{opacity:.4;cursor:default}
 .rl-sktl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:3px 0}.rl-sktl .rl-stars i{font-style:normal;opacity:.25}.rl-sktl .btn{padding:3px 10px}

@@ -18,7 +18,7 @@ function rlSumHall(key,id,st,more=''){BH_AZ[key]={side:true,turn:Math.PI+.3,want
 function rlSummonView(s,p){
   const c=rlCfg(),f=RL_H[rlFeatured()],tot=(+c.rates[3])+(+c.rates[4])+(+c.rates[5])||100,cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
     buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummon" data-v="${n}" ${p.gems<cost(n)?'disabled':''}><span><b>Summon ×${n}</b>${say?`<small>${say}</small>`:''}</span><span class="num">${RL_ICON.gems}${rlNum(cost(n))}</span></button>`;
-  return`<div class="sm"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
+  return`<div class="sm-win"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
     <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
    <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${buy(1)}${buy(10,'4★ or better')}
     <div class="rates">${[5,4,3].map(r=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${Math.round(c.rates[r]/tot*1000)/10}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
@@ -67,9 +67,10 @@ function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r))
 .sm-hall .rlb-u{left:50%;top:75.250%;height:75%;pointer-events:none}.sm-hall .rlb-spr{animation:none!important}
 .sm-hall .rl-artcv{filter:drop-shadow(0 0 14px rgba(190,170,255,.35))}
 .rlm-win.m-summon .rlm-body{padding:0;overflow:hidden;background:#0b0918}
-.sm{position:relative;flex:1;min-height:0;container-type:size;overflow:hidden}
-.sm-stage{position:absolute;inset:0}.sm .sm-hall{left:calc(50cqw - 165px);height:max(100cqh,58cqw)}
+.sm-win{position:relative;flex:1;min-height:0;container-type:size;overflow:hidden}
+.sm-stage{position:absolute;inset:0}.sm-win .sm-hall{left:calc(50cqw - 165px);height:max(100cqh,58cqw)}
 .sm-tap{position:absolute;left:41%;width:18%;top:20%;height:54%;border:0;padding:0;background:none;cursor:pointer;border-radius:40px}.sm-tap:focus-visible{outline:3px solid #ffd23f}
+.sm-show .rs-skip{position:absolute}
 .sm-name{position:absolute;left:24px;top:20px;max-width:230px;color:#fff;text-shadow:0 2px 10px #0b0918,0 0 3px #0b0918;pointer-events:none}.sm-name :is(p,h3){margin:0}.sm-name h3{font-size:44px;line-height:1.1;margin:4px 0 0}.sm-name .rl-stars{font-size:20px}.sm-name p:last-child{margin-top:6px;font-size:16px}
 .sm-side{position:absolute;right:20px;bottom:20px;width:330px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:rgba(14,11,28,.86);border:1px solid rgba(255,255,255,.16)}
 .sm-gems{display:none}.sm-side>.row{gap:8px;flex-wrap:nowrap}.sm-side>.row .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;white-space:nowrap}.sm-side>.muted{margin:0;font-size:14px}
@@ -77,10 +78,10 @@ function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r))
 .sm-side .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sm-side .rates>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 -3px var(--c)}.sm-side .rates b{font-size:19px;line-height:1.1}.sm-side .rates .rl-stars{font-size:12px;white-space:nowrap}
 .sm-pity>div:first-child{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}.sm-pity .bar i{background:linear-gradient(90deg,#ffb347,#ff8a1f)}
 @media(max-width:820px) and (min-height:501px){
-.rlm-win.m-summon .rlm-body{overflow:auto}.sm{container-type:normal;overflow:visible;display:flex;flex-direction:column;flex:1 0 auto}.sm-stage{position:relative;inset:auto;flex:1 0 300px;container-type:size;overflow:hidden}.sm .sm-hall{left:50%;height:max(112cqh,42cqw);top:47%}
+.rlm-win.m-summon .rlm-body{overflow:auto}.sm-win{container-type:normal;overflow:visible;display:flex;flex-direction:column;flex:1 0 auto}.sm-stage{position:relative;inset:auto;flex:1 0 300px;container-type:size;overflow:hidden}.sm-win .sm-hall{left:50%;height:max(112cqh,42cqw);top:47%}
 .sm-name{left:14px;top:12px}.sm-name h3{font-size:34px}.sm-name p:last-child{font-size:14px;max-width:112px}
 .sm-side{position:static;width:100%;border-radius:0;border-width:1px 0 0;padding:14px;gap:11px}.sm-gems{display:inline-flex;align-self:flex-end;margin-bottom:-2px}}
-@media(max-height:500px){.sm-side{right:10px;top:8px;bottom:auto;width:290px;max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;gap:8px}.sm .sm-hall{left:calc(50cqw - 150px)}.sm-buy{min-height:46px;padding:6px 14px}.sm-buy b{font-size:17px}.sm-side .rates>div{padding:4px}.sm-side .rates b{font-size:16px}.sm-pity>div:first-child{font-size:14px;margin-bottom:4px}.sm-name{left:12px;top:8px;max-width:150px}.sm-name h3{font-size:28px;margin:0}.sm-name .rl-stars{font-size:15px}.sm-name p:last-child{font-size:13px;margin-top:2px}}
+@media(max-height:500px){.sm-side{right:10px;top:8px;bottom:auto;width:290px;max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;gap:8px}.sm-win .sm-hall{left:calc(50cqw - 150px)}.sm-buy{min-height:46px;padding:6px 14px}.sm-buy b{font-size:17px}.sm-side .rates>div{padding:4px}.sm-side .rates b{font-size:16px}.sm-pity>div:first-child{font-size:14px;margin-bottom:4px}.sm-name{left:12px;top:8px;max-width:150px}.sm-name h3{font-size:28px;margin:0}.sm-name .rl-stars{font-size:15px}.sm-name p:last-child{font-size:13px;margin-top:2px}}
 
 .sm-show{position:fixed;inset:0;z-index:9500;container-type:size;overflow:hidden;background:#0b0918;outline:none;color:#fff;animation:rsIn .3s both}
 .sm-show .sm-hall{--c:inherit}.sm-show .sm-pic{transition:filter 1.3s}.sm-show.call:not(.show) .sm-pic{filter:brightness(.6)}
