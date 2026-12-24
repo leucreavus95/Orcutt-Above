@@ -192,7 +192,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),NEW={renfire:'?2',kai:'?7',fern:'?7',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?7',pip:'?6',sage:'?6',thorne:'?7',milo:'?7',brenna:'?7',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
+const asked=new Set(),NEW={renfire:'?3',kai:'?7',fern:'?7',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?7',pip:'?6',sage:'?6',thorne:'?7',milo:'?7',brenna:'?7',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   fetch(new URL('models/'+k+'.glb'+(NEW[ch]||''),import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}
