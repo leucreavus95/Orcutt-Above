@@ -5,5 +5,5 @@ await p.evaluate(()=>{const T=TRICK;T.hold(true);T.known(true);T.begin();const G
   // the ball right behind, the door ahead: everything is held in place while the legs run on
   G.step=()=>{};for(let i=0;i<34;i++){m.x=7.5+i*.0933;m.vx=5.6;m.y=3;S.th[ball].x=m.x-3.3-Q.th[ball].x-Q.th[ball].r;S.th[ball].y=3-Q.th[ball].y;S.th[door].x=14.7-Q.th[door].x;T.advance(1/60)}
   const box=Q.th.findIndex((q,i)=>i!==ball&&i!==door&&T.view.th[i]&&q.k!=='floor'&&q.x<12);if(box>=0)T.view.th[box].visible=false;
-  const c=new T.THREE.PerspectiveCamera(26,640/280,.1,80),q=T.me.at.position;R.render=o;c.position.set(10.9,5.9,10.6);c.lookAt(10.8,4.55,0);c.updateMatrixWorld();R.render(T.scene,c)});
+  const c=new T.THREE.PerspectiveCamera(26,640/280,.1,80),q=T.me.at.position;R.render=o;for(const d of T.view.decor)d.visible=false;c.position.set(10.9,5.9,10.6);c.lookAt(10.8,4.55,0);c.updateMatrixWorld();R.render(T.scene,c)});
 await p.screenshot({path:process.argv[2]||'/tmp/trickcard.png'});await b.close()})()
