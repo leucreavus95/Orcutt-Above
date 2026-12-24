@@ -47,8 +47,11 @@ async function route(){
   const S=L.lesson.steps||[],first=S.findIndex(s=>!L.work.seen[s.id]);
   view(!S.length?'quiz':first<0?0:first);
 }
-let saving=0;
-function save(now){clearTimeout(saving);const go=()=>{saving=0;if(L.id)store.save(L.id,L.work).catch(e=>{console.warn('Lesson work not saved',e);tell('Your work isn\'t saving. Check your internet.')})};now?go():saving=setTimeout(go,1500)}
+let saving=0,unsent=0;
+// With no internet a save just waits, so say so, and warn before the page closes with work still in it.
+const slow=(p,text)=>{unsent++;const t=setTimeout(()=>tell(text),7000);return p.finally(()=>{clearTimeout(t);unsent--})};
+addEventListener('beforeunload',e=>{if(unsent&&!navigator.onLine)e.preventDefault()});
+function save(now){clearTimeout(saving);const go=()=>{saving=0;if(L.id)slow(store.save(L.id,L.work),'No internet. Keep this page open and your work will save when it\'s back.').catch(e=>{console.warn('Lesson work not saved',e);tell('Your work isn\'t saving. Check your internet.')})};now?go():saving=setTimeout(go,1500)}
 addEventListener('pagehide',()=>{if(saving)save(true)});
 addEventListener('hashchange',route);
 function leave(){if(saving)save(true);halt();if(L.audio){L.audio.removeAttribute('src');L.audio=null}Object.values(L.sound||{}).forEach(s=>s.then(a=>a&&URL.revokeObjectURL(a.url)).catch(()=>{}));for(const k in L)delete L[k]}
@@ -239,7 +242,7 @@ function quiz(){
     const b=e.currentTarget,left=Q.map((q,i)=>LessonRules.isBlank(q,W[q.id])?i+1:0).filter(Boolean);
     if(!sure){sure=true;$('#left').textContent=left.length?`You haven't answered number ${left.join(', ')}. Press again to send it anyway.`:'You can\'t change your answers after you send. Press again to send.';b.textContent='Yes, send it';return}
     b.disabled=true;clearTimeout(saving);saving=0;
-    try{Object.assign(L.work,await store.send(L.id,L.work));view('quiz')}catch(err){console.warn(err);b.disabled=false;tell('It didn\'t send. Check your internet and press again.')}
+    try{Object.assign(L.work,await slow(store.send(L.id,L.work),'No internet. Keep this page open. It will send by itself when it\'s back.'));view('quiz')}catch(err){console.warn(err);b.disabled=false;tell('It didn\'t send. Check your internet and press again.')}
   };
 }
 
