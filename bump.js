@@ -117,6 +117,11 @@ for (const [name, re] of [['climb3d.html', /(src="\.\/climb3d\.js)(\?v=\d+)?/g],
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Paint Takeover, the same way
+for (const [name, re] of [['paint3d.html', /(src="\.\/paint3d\.js)(\?v=\d+)?/g], ['paint3d.js', /(from '\.\/(?:party-kit|paint-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Slice Day, the same way
 for (const [name, re] of [['slice3d.html', /(src="\.\/slice3d\.js)(\?v=\d+)?/g], ['slice3d.js', /(from '\.\/(?:student3d|rumble-pose|slice-rules|slice-things)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
@@ -126,6 +131,11 @@ for (const [name, re] of [['slice3d.html', /(src="\.\/slice3d\.js)(\?v=\d+)?/g],
 for (const [name, re] of [['heist3d.html', /(src="\.\/heist3d\.js)(\?v=\d+)?/g], ['heist3d.js', /(from '\.\/(?:student3d|rumble-pose|heist-rules|heist-live)\.js)(\?v=\d+)?/g], ['heist-live.js', /(from '\.\/heist-rules\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
+// what the party games share
+{
+  const file2 = path.join(__dirname, 'party-kit.js');
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(from '\.\/(?:student3d|student-light|rumble-pose)\.js)(\?v=\d+)?/g, `$1?v=${stamp}`));
 }
 for (const name of ['student3d.js', 'student-face.js']) {
   const file2 = path.join(__dirname, name);
