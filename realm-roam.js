@@ -10,10 +10,10 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612240124';
-import {makeZones} from './realm-roamzones.js?v=202612240124';
-import {makeHelpers} from './realm-helpers.js?v=202612240124';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612240124';
+import {redCircles} from './realm-danger.js?v=202612240125';
+import {makeZones} from './realm-roamzones.js?v=202612240125';
+import {makeHelpers} from './realm-helpers.js?v=202612240125';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612240125';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -53,7 +53,7 @@ export {ROAMERS,roamAt,LANE,lanes};
    one the student is fighting, or else of the nearest. A.door: a land's letter in, that boss's door out */
 const SEEN=190,SIGHT=165;   // from here on he is there, where the haze still hides most of him, as with the camps
 export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{const p=roamAt(b,Date.now());return hypot(A.me.x-p.x,A.me.z-p.z)},to=r=>r.at?hypot(A.me.x-r.at.x,A.me.z-r.at.z):1e9;
-  return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},helping:r=>{const m=made.get(r);return m&&m.help?m.help.all.length:0},get helpers(){return[...made.values()].flatMap(r=>r.help?r.help.all:[])},red:(x,z)=>!!cur&&cur.red(x,z),get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
+  return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},helping:r=>{const m=made.get(r);return m&&m.help?m.help.all.length:0},get helpers(){return[...made.values()].flatMap(r=>r.help?r.help.all:[])},red:(x,z)=>!!cur&&cur.red(x,z),beside:(x,z,more)=>[...made.values()].some(r=>r.beside(x,z,more)),get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
     pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:mine=>cur&&cur.use(mine),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop()},
     step(dt,now,hide){for(const[k,b]of Object.entries(ROAMERS))if(!made.has(k)&&near(b)<SEEN)made.set(k,makeRoam({...A,boss:b,door:A.door(k)}));
       const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide,r!==cur)}}}
@@ -183,7 +183,8 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     else if(m.e==='dim'){say(m.why==='lit'?'Stand in a circle of light. Only answers from there count now.':'Your books are back! Give the others a moment to return theirs.',2400)}
     else if(m.e==='end'){later=[];hold=null;lights();finish(m)}};let later=[],short=name.split(',')[0],zoned={hit:false,say:''},after=0;
   if(door)off=door.hear(hear);
-  return{help,red,get on(){return fight},get safe(){return fight||!!boss&&!hid&&hypot(me.x-bx,me.z-bz)<RB.join+8},get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
+  const beside=(x,z,more=0)=>!!boss&&!hid&&hypot(x-bx,z-bz)<RB.join+8+more;   // so near to him that no wandering monster attacks
+  return{help,red,get on(){return fight},get safe(){return fight||beside(me.x,me.z)},beside,get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
     key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
     // mine: how far off the tree, rock or bush in reach is (9: none). The nearer one gets F, so a boss that passes by doesn't take it; a fight that is on always does
     use(mine=9){const far=hypot(me.x-bx,me.z-bz);if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&on.meadow<0||far>RB.join||S.on==='roam'&&mine<9&&mine<far)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
