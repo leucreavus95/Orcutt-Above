@@ -118,7 +118,7 @@ for (const [name, re] of [['climb3d.html', /(src="\.\/climb3d\.js)(\?v=\d+)?/g],
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
 // the small puzzle games: each page loads puzzle-kit.css and its own file, which loads puzzle-kit.js and its rules
-for (const name of ['puzzle-kit.js', 'sling-rules.js', ...['roll', 'sling', 'books', 'gumball', 'bus', 'jars', 'sprinkle', 'pegs', 'nibble', 'swap', 'march', 'pinball', 'yarn'].flatMap(g => [`${g}3d.html`, `${g}3d.js`])]) {
+for (const name of ['puzzle-kit.js', 'sling-rules.js', ...['roll', 'sling', 'books', 'gumball', 'bus', 'jars', 'sprinkle', 'pegs', 'nibble', 'swap', 'march', 'pinball', 'yarn', 'cubes'].flatMap(g => [`${g}3d.html`, `${g}3d.js`])]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(["']\.\/(?:student3d\.js|rumble-pose\.js|puzzle-kit\.(?:js|css)|[a-z]+-rules\.js|[a-z]+3d\.js))(\?v=\d+)?(?=["'])/g, `$1?v=${stamp}`));
 }
