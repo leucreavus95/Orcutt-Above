@@ -29,9 +29,9 @@ for (const [name, re] of [['soccer3d.html', /(src="\.\/rumble-hd\.js)(\?v=\d+)?/
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
-// The lessons page loads plain scripts and its own stylesheet
-{
-  const file2 = path.join(__dirname, 'lesson.html');
+// The lessons page and the graded papers page load plain scripts and their own stylesheets
+for (const name of ['lesson.html', 'fix.html']) {
+  const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/((?:src|href)="(?!https?:)[^"?]+\.(?:js|css))(\?v=\d+)?"/g, `$1?v=${stamp}"`));
 }
 // Homework Horde: the page, then what its picture is made of
