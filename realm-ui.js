@@ -135,14 +135,16 @@ function rlOpenHere(gate){if(typeof RLSC!=='undefined'&&RLSC.on||document.queryS
 addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||ui.mode!=='student'||ui.sTab!=='realm'||(RL3.wrap&&RL3.wrap.style.display!=='none')||(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;rlOpenHere()});
 // a monster's card, with its name in the middle of the bottom edge. One word only: two lines would hide the face
 // cap: the captain's name in RL_CAMPS
-const rlFoe=(id,el,reg,boss,cap)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg,art:cap&&RL_CAP[cap]?.art})}<b>${esc(cap?cap.split(' ').pop():id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
+// name: what is written below, for a land's boss
+const rlBossWord=n=>n.startsWith('The ')?n.split(' ').pop():n.split(' ')[0];
+const rlFoe=(id,el,reg,boss,cap,name)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg,art:cap&&RL_CAP[cap]?.art})}<b${name&&name.length>8?' style="font-size:11px"':''}>${esc(name?name:cap?cap.split(' ').pop():id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
 function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
   if(!open)body=`<p class="muted">Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.</p>`;
   else if(!here)body=rlCanTravel(p,n.id)?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<button class="btn pri" data-a="rlMapShow" data-v="${n.id}">Show on the map</button>`;
   else if(n.t==='battle'||n.t==='elite'||n.t==='boss'){const enc=rlEncounter(n.id),mons=enc.waves.flat(),uniq=[...new Map(mons.map(m=>[m.id+m.el+(m.boss?'b':''),m])).values()].slice(0,5),F=RL_SETS[rlFindSet(n.reg)],first=!p.clr[n.id],drop=[...new Set(uniq.flatMap(m=>F.drop[m.id]||[]))];
-    body=`<div class="rl-foes">${uniq.map(m=>rlFoe(m.id,m.el,n.reg,m.boss)).join('')}</div>
+    body=`<div class="rl-foes">${uniq.map(m=>rlFoe(m.id,m.el,n.reg,m.boss,'',m.boss&&n.boss?rlBossWord(n.boss[2]):'')).join('')}</div>
     <h4>${first?'First win':'Win again'}</h4><div class="rl-lns">${first?rlLine(RL_ICON.gems,'Gems',n.t==='boss'?100:n.t==='elite'?50:Math.max(10,Math.round(n.lv*2.5))):''}${n.t==='boss'?rlLine(rlMatIcon('core_'+n.reg),esc(RL_MAT['core_'+n.reg].n),first?3:'1 to 2'):''}${rlLine(rlGearIcon(drop[0]??6,rlFindSet(n.reg)),F.n+' gear',first?1:'Chance')}</div>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
   else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
@@ -401,7 +403,7 @@ function rlQuestView(s,p){
 /* ---------- battle ---------- */
 function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
   const R=rlUI();const B=rlBattle(allyDefs,waves,opt);
-  R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   R.b.asked0={...p.math};   // the questions so far, so the end knows how many this fight asked (rlFought)
   fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
 }
@@ -532,7 +534,7 @@ const REALM_ACTIONS={
     rlStartBattle(s,p,{arenaVs:opp,title:`Arena vs ${opp.name}`,el:RL_H[opp.def.u[0].id].el,lv:0},p.team.map(id=>rlHeroUnit(p,id)),[foes],{enemyLeader:true})},
   rlClaim(d){const p=P_(),Q=RL_QUESTS.find(q=>q.id===d.v),st=p.q[d.v];if(!st||!st.done||st.c)return;st.c=1;const got=rlReward(p,Q.rw);rlSave(ui.sId);rlUI().flash='Quest complete: '+got.map(g=>g.k==='gear'?rlGearName(g.g):g.k==='mat'?`${g.v} ${RL_MAT[g.m].n}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
   rlClaimD(d){const p=P_(),st=p.daily.list.find(x=>x.id===d.v),D=RL_DAILY.find(x=>x.id===d.v);if(!st||st.c||st.p<D.goal.n)return;st.c=1;rlReward(p,D.rw);rlSave(ui.sId);render()},
-  rlbSpeed(d){const R=rlUI();R.b.speed=+d.v;R.lastSpeed=+d.v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===d.v))},
+  rlbSpeed(d){const R=rlUI(),v=+d.v;if(v>rlSpeedMax())return rlSpeedTip();R.b.speed=R.lastSpeed=v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===v))},
   rlbAuto(el){const b=rlUI().b;b.auto=!b.auto;const btn=document.querySelector('[data-a="rlbAuto"]');if(btn){btn.textContent='Auto '+(b.auto?'on':'off');btn.classList.toggle('pri',b.auto)}if(b.auto&&b.phase==='pick'){b.phase='go';rlbPanel();rlbStep()}else rlbPanel()},
   rlbSkill(d){const b=rlUI().b;if(b.phase!=='pick')return;const u=b.B.find(b.actor),i=+d.v,s=u.sk[i];if(!rlUsable(u,i))return;
     if(s.tg==='e1'||s.tg==='a1'){b.pick=i;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const side=s.tg==='e1'?1-u.side:u.side;b.B.side[side].filter(x=>x.alive||(s.res&&b.B.side[side].some(y=>!y.alive))?(s.res?!x.alive||!b.B.side[side].some(y=>!y.alive):x.alive):false).filter(x=>x.side===u.side||!rlHas(x,'veil')).filter(x=>{const tn=u.fx.find(f=>f.k==='taunt');return x.side===u.side||!tn||!b.B.side[x.side].some(y=>y.uid===tn.src&&y.alive&&!rlHas(y,'veil'))||x.uid===tn.src}).forEach(x=>{const e=document.getElementById('rlu-'+x.uid);if(e)e.classList.add('targetable')});return}
@@ -619,7 +621,7 @@ const REALM_TCHANGE={
 .rl-npanel{position:absolute;right:12px;top:12px;bottom:12px;width:min(340px,calc(100% - 24px));overflow:auto;background:rgba(20,17,28,.88);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 40px -20px #000;cursor:default}
 .rl-npanel.hint{bottom:auto}
 .rl-lns{display:grid;gap:6px}.rl-lns>*{all:unset;box-sizing:border-box;position:relative;display:flex;gap:10px;align-items:center;min-height:42px;padding:6px 10px 8px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden}.rl-lns>button{cursor:pointer}.rl-lns>button:hover{background:rgba(255,255,255,.13)}.rl-lns>button:focus-visible{outline:2px solid #fff}.rl-lns>.on{box-shadow:inset 0 0 0 2px #ffd23f}
-.rl-lns>*>span:not(.rl-mi){flex:1;min-width:0}.rl-lns>*>.rl-mi,.rl-lns>*>svg:first-child{width:28px;height:28px;flex:none}.rl-lns>*>i:first-child{margin:0 6px;flex:none}.rl-lns u{position:absolute;left:0;bottom:0;height:3px;background:#ffd23f}.rl-lns .ok u{background:#38d39f}.rl-lns .ok>b{color:#5fe0b0;width:20px;text-align:center}.rl-lns small{display:block;color:#b9b5cc;font-size:13px}
+.rl-lns>*>span:not(.rl-mi){flex:1;min-width:0}.rl-lns>*>.rl-mi,.rl-lns>*>.rl-gi:first-child,.rl-lns>*>svg:first-child{width:28px;height:28px;flex:none}.rl-lns>*>i:first-child{margin:0 6px;flex:none}.rl-lns u{position:absolute;left:0;bottom:0;height:3px;background:#ffd23f}.rl-lns .ok u{background:#38d39f}.rl-lns .ok>b{color:#5fe0b0;width:20px;text-align:center}.rl-lns small{display:block;color:#b9b5cc;font-size:13px}
 .rl-lns .rl-gi{--g1:#e9dcc4;--g2:#c9a877;--g3:#8d6a43;--g4:#5a422a}.btn:has(>.rl-arr){display:inline-flex;gap:7px;align-items:center;justify-content:center}.btn.pri>.rl-arr{fill:currentColor}.rl-arr{width:18px;height:18px;flex:none;fill:#ffd23f;transform:rotate(45deg)}.rl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-npanel h4,.rl-npanel p{margin:0}.rl-rws{display:inline-flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-weight:600}
 .rl-ntype{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#c9b3ff}
 .rl-npanel .rl-foes{flex-wrap:nowrap}.rl-npanel .rl-foe{flex:0 1 62px;min-width:0}.rl-npanel .rl-foe svg,.rl-npanel .rl-foe img{max-width:100%}.rl-foes{display:flex;gap:6px;flex-wrap:wrap}.rl-foe{width:62px;position:relative}.rl-foe svg{border-radius:8px;border:1px solid rgba(255,255,255,.1)}.rl-foe svg{display:block}.rl-foe b{position:absolute;left:1px;right:1px;bottom:1px;padding:10px 1px 3px;border-radius:0 0 7px 7px;background:linear-gradient(transparent,rgba(8,7,14,.88) 45%);color:#fff;font-size:12px;line-height:1.05;text-align:center}
@@ -706,7 +708,9 @@ const REALM_TCHANGE={
 .rl-qs{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}@media(max-width:900px){.rl-qs{grid-template-columns:1fr}}
 .rl-quest{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.03)}.rl-quest.ready{background:rgba(255,214,10,.08);box-shadow:inset 0 0 0 1px rgba(255,214,10,.4)}.rl-quest.done{opacity:.55}
 /* battle */
-.rlb-top{position:absolute;top:0;left:0;right:0;z-index:4;padding:12px 18px 26px;background:linear-gradient(180deg,rgba(10,8,16,.78),transparent);color:#fff;pointer-events:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rlb-order .muted{color:#fff;text-shadow:0 1px 4px #000}.rlb-top>*{pointer-events:auto}.rlb-top .muted{color:#d9d3e4}.rlb-top b{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;font-weight:400}
+.rlb-top{position:absolute;top:0;left:0;right:0;z-index:4;padding:12px 18px 26px;background:linear-gradient(180deg,rgba(10,8,16,.78),transparent);color:#fff;pointer-events:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rlb-order .muted{color:#fff;text-shadow:0 1px 4px #000}.rlb-top>*{pointer-events:auto}.rlb-top .muted{color:#d9d3e4}
+.rlb-speed{position:relative}.rlb-speed [aria-disabled="true"]{opacity:.4;filter:grayscale(1);cursor:not-allowed}
+.rlb-tip{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:210px;padding:8px 12px;border-radius:10px;background:rgba(16,13,24,.95);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:14px;line-height:1.3;text-align:center;visibility:hidden}.rlb-tip.on{visibility:visible}.rlb-top b{font-family:var(--display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;font-weight:400}
 .rlb-order{position:absolute;z-index:5;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;min-height:40px}.rlb-oc{width:34px;border-radius:6px;overflow:hidden;border:2px solid #4aa8ff}.rlb-oc.e{border-color:#ff4d6d}.rlb-oc:first-of-type{width:44px;box-shadow:0 0 12px #ffd60a}
 .rlb-fx{position:absolute;inset:0;pointer-events:none;z-index:3}
 .rlb-float{position:absolute;top:10%;font-family:var(--display);font-size:22px;pointer-events:none;z-index:4;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);animation:rlRise 1.05s ease-out forwards;white-space:nowrap}
@@ -743,7 +747,7 @@ const REALM_TCHANGE={
 @keyframes rlbUp{from{transform:translateY(30px)}to{transform:none}}
 @media(max-width:1000px){.rlb-order{top:58px;left:14px;transform:none;min-height:0}.rlb:has(.rlb-mathov) .rlb-order{visibility:hidden}.rlb-oc{width:28px}.rlb-oc:first-of-type{width:34px}.rlb-top{padding:10px 12px 24px;flex-wrap:nowrap;gap:8px}.rlb-top b{font-size:18px}}
 @media(max-width:1000px) and (max-height:600px){.rlb:has(.rlb-mathov) .rlb-top{visibility:hidden}}
-@media(max-width:700px) and (min-height:501px){.rlb-top{flex-wrap:wrap;row-gap:6px}.rlb-top>*{flex:1 0 100%}.rlb-top .row{justify-content:space-between}.rlb-order{top:88px;left:12px}}
+@media(max-width:700px) and (min-height:501px){.rlb-top{flex-wrap:wrap;row-gap:6px}.rlb-tip{left:0;transform:none}.rlb-top:has(.rlb-tip.on){z-index:9}.rlb-top>*{flex:1 0 100%}.rlb-top .row{justify-content:space-between}.rlb-order{top:88px;left:12px}}
 @media(max-height:500px){.rlb-top{padding:6px 12px 14px}.rlb-order{top:34px;left:12px;gap:4px}.rlb-oc,.rlb-oc:first-of-type{width:22px}.rlb:has(.rlb-mathov) :is(.rlb-top,.rlb-order){visibility:hidden}.rlb-mathov{padding:6px}.rlb-mathov .q{padding:8px}.rlb-panel{bottom:6px}.rlb-panel.skillbar{min-height:0;padding:5px 8px}.rlb-sk{min-height:46px}.rlb-top b{font-size:16px}}
 @media(max-width:700px){.rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px;padding:8px}.rlb-who{max-width:none}.rlb-who .rl-pframe{width:38px}.rlb-sk{padding:7px 6px 7px 8px;min-height:52px}.rlb-sk kbd{display:none}.rlb-sk b{font-size:12.5px}.rlb-sk .st{font-size:11px}.rlb-sk .tip{width:min(86vw,300px)}.rlb-mathov .choices{grid-template-columns:1fr}}
 .rlb-math{display:flex;flex-direction:column;gap:10px}.rlb-math .q{padding:16px}

@@ -25,9 +25,12 @@ function rlDoorShut(p,id){const r=Object.keys(RL_DOOR).find(k=>RL_DOOR[k]===id);
   return!!r&&rl3dOn()&&!rlKeysAll(p,r)&&!p.clr[id]&&!rlMazeSt(p,id).paid&&!RL_NODES.some(n=>n.t==='boss'&&n.reg===r&&p.clr[n.id])}
 
 /* ---------- the next step ---------- */
-// the piece to lead to, not made yet: the one the student tracks, else the one that needs the least now
+// the piece to lead to, not made yet: the one the student tracks, else the one that needs the least now. That one stays the goal until it is made (st.lead),
+// or until another has all its materials: what is gathered for one piece must not turn the marker to the next halfway
 function rlDoorPiece(p,r){const left=s=>rlRecipe(r,s).reduce((a,x)=>a+Math.max(0,x.n-rlMatHave(p,x.k))*(RL_MAT[x.k].t==='part'?6:1),0);
-  const M=rlKeys(p,r);return p.pin&&p.pin.reg===r&&!p.pin.set&&!M.includes(p.pin.s)?p.pin.s:RL_BATTLE.filter(s=>!M.includes(s)).reduce((a,s)=>left(s)<left(a)?s:a)}
+  const M=rlKeys(p,r);if(p.pin&&p.pin.reg===r&&!p.pin.set&&!M.includes(p.pin.s))return p.pin.s;
+  const st=rlSt(p),lead=st.lead||(st.lead={}),L=RL_BATTLE.filter(s=>!M.includes(s)),best=L.reduce((a,s)=>left(s)<left(a)?s:a,L[0]);
+  if(!L.includes(lead[r])||!left(best)&&left(lead[r]))lead[r]=best;return lead[r]}
 // the monsters of a land that drop a part, and their names: 'a golem or treant'
 const rlPartMons=(r,k)=>[...new Set(RL_REG[r].pool.map(m=>m[0]))].filter(m=>RL_PART[m]===k);
 const rlOneOf=L=>{const n=L.map(m=>RL_MON[m].n.toLowerCase()),s=n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0];return(/^[aeiou]/.test(s)?'an ':'a ')+s};
@@ -36,7 +39,7 @@ function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'
   return job?{d:`${{chop:'Chop trees',mine:M.t==='shard'?'Mine crystals':'Mine rocks',pick:'Pick bushes'}[job]}: ${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(r,k))}: ${of}`,go:`fight:${r}:${rlPartMons(r,k)}`}}
 // d is one short line: what to do, and how far it is. k is the row it belongs to on the door;
 // steps without a row (Bram, the workbench) have b, the words on a button
-function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}`,at:r+'0',door:1};
+function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}${RL_DOORN[r]>1?` ${rlKeys(p,r).length}/${RL_DOORN[r]}`:''}`,at:r+'0',door:1};
   if(r==='g'){   // Greenhollow teaches it first: Bram's tools, then Bram's lesson
     if(!rlHasTools(p)){const m=rlSideNow(p,'miller');return{...N,d:'Find Bram’s tools. Follow the footprints.',b:'Find Bram’s tools',at:m.at,xy:m.xy}}
     if(rlCraftQ(p)){const m=rlCraftStep(p);return{...N,d:m.d,b:'Go to '+(m.go==='bench'?'workbench':m.go==='fire'?'campfire':'the next step'),at:'g0',go:m.go}}
@@ -69,7 +72,9 @@ function rlWantStep(p){const w=rlSt(p).want;if(!w||rlTut(p)||w.k!=='coins'&&!RL_
 function rlMakeStep(p){const m=rlSt(p).make;return m&&!rlTut(p)&&p.pin&&p.pin.reg===m.r&&p.pin.s===m.s?rlPieceStep(p,{n:`Craft the ${rlPieceName(rlRegSet(m.r),m.s)}`,at:m.r+'0',side:'make'},m.r,m.s):null}
 const _rlNextW=rlNext;rlNext=function(p){return rlCoStep(p)||rlWantStep(p)||rlMakeStep(p)||_rlNextW(p)};   // first of all the way to a group that is meeting (realm-coop.js)
 const _rlFollowW=REALM_ACTIONS.rlFollow;
-Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_();if(!rlCanSeek(p,d.v))return;rlSt(p).want={k:d.v,n:+d.w};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
+Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_(),M=rlUI().modal;if(!rlCanSeek(p,d.v))return;
+    if(M&&M.t==='craft'&&['craft','jewel'].includes(M.tab))p.pin={reg:M.reg,s:M.s,...M.set&&{set:M.set}};   // from the workbench: the piece it is for is tracked, so the bench opens on it again
+    rlSt(p).want={k:d.v,n:+d.w};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
   rlFollow(d){const st=rlSt(P_());delete st.want;delete st.make;return _rlFollowW.call(this,d)}});
 
 /* ---------- the door ---------- */

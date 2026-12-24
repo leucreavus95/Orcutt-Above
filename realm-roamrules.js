@@ -98,7 +98,7 @@ export const MOVES={
   // rays of light turn around it like a lighthouse's
   rays:(f,{b,pick,rage})=>{const n=rage>1?3:2,D=6+rage,way=f.rnd()<.5?-1:1;return{haz:[{s:'beam',x:r2(b.x),z:r2(b.z),a:r2(turnTo(b,pick)-way*.9),n,spin:way*(.4+rage*.05),w:.9,r:15,T:2.4,D,look:'beam'}],in:2400,long:2400+D*1000+300}},
   // it goes up and comes down on somebody
-  dive:(f,{b,pick,rage})=>{const T=2.7-rage*.2,[x,z]=keep(f,pick.x,pick.z,f.run);f.to(x,z,1,(T-.9)*1000);const g=f.go;g.ms=900;return{go:{a:g.a,b:g.b,gone:-(T-.9)*1000,ms:900,up:7},haz:[{s:'spot',x:r2(x),z:r2(z),r:4.6,T:r2(T),D:.3,look:'land'}],in:T*1000,long:T*1000+600,leaves:[r2(x),r2(z)]}},
+  dive:(f,{b,pick,rage})=>{const T=2.7-rage*.2,[x,z]=keep(f,pick.x,pick.z,f.run);f.to(x,z,1,(T-.9)*1000);const g=f.go;g.ms=900;g.up=7;return{go:{a:g.a,b:g.b,gone:-(T-.9)*1000,ms:900,up:7},haz:[{s:'spot',x:r2(x),z:r2(z),r:4.6,T:r2(T),D:.3,look:'land'}],in:T*1000,long:T*1000+600,leaves:[r2(x),r2(z)]}},
   // feathers fly out in straight rows
   plumes:(f,{b,pick,rage})=>{const n=3+rage,a=turnTo(b,pick),T=2.2-rage*.1;return{haz:Array.from({length:n},(_,i)=>{const q=a+(i-(n-1)/2)*.62;return{s:'line',p:[r2(b.x+sin(q)*1.5),r2(b.z+cos(q)*1.5),r2(b.x+sin(q)*17),r2(b.z+cos(q)*17)],w:1.05,T:r2(T),D:.4,look:'feather'}}),in:T*1000,long:T*1000+500}},
   // ink that stays
@@ -109,7 +109,7 @@ export const MOVES={
   dark:(f,{S,rage})=>{const[hx,hz]=f.home,D=5.5+rage,mid=k=>S.reduce((a,p)=>a+p[k],0)/S.length,[x,z]=keep(f,mid('x')+(f.rnd()-.5)*7,mid('z')+(f.rnd()-.5)*7,6),a=Math.atan2(hx-x,hz-z)+(f.rnd()-.5),v=min(1.5,2*hypot(hx-x,hz-z)/D+.4);return{haz:[{s:'safe',x:r2(hx),z:r2(hz),r:24,at:[[r2(x),r2(z),4.2-rage*.3]],go:[r2(sin(a)*v),r2(cos(a)*v)],T:3.7,D,look:'dark'}],in:3700,long:3700+D*1000+300}},
   // three leaps in a row, each at somebody
   pounce:(f,{S,b,rage})=>{const hops=[],haz=[];let p=[b.x,b.z],T=2-rage*.1;for(let i=0;i<3;i++){const q=S[f.rnd()*S.length|0],[x,z]=keep(f,q.x+(i?(f.rnd()-.5)*3:0),q.z+(i?(f.rnd()-.5)*3:0),f.run);hops.push({a:p,b:[x,z],at:r2((T-.6)*1000),ms:600,up:3});haz.push({s:'spot',x:r2(x),z:r2(z),r:3.6,S:r2(i?T-1.7:0),T:r2(T),D:.3,look:'land'});p=[x,z];T+=1.5-rage*.1}
-    const l=hops[2];f.go={a:l.a,b:l.b,t:f.now()+l.at,ms:600};return{hops,haz,in:haz[0].T*1000,long:haz[2].T*1000+600}},
+    const l=hops[2];f.go={a:l.a,b:l.b,t:f.now()+l.at,ms:600,hops:hops.map(h=>({...h,t:f.now()+h.at}))};return{hops,haz,in:haz[0].T*1000,long:haz[2].T*1000+600}},
   // the ground freezes. Only a few warm spots stay
   freeze:(f,{pick,rage})=>{const[hx,hz]=f.home,at=[],n=3-(rage>1);for(let i=0,k=f.rnd()*6.283;i<n;i++){const[x,z]=i?keep(f,hx+cos(k+i*2.1)*7,hz+sin(k+i*2.1)*7,8):keep(f,pick.x+cos(k)*5,pick.z+sin(k)*5,8);at.push([r2(x),r2(z),2.7])}const T=3.8-rage*.15;return{haz:[{s:'safe',x:r2(hx),z:r2(hz),r:24,at,T,D:1.3,look:'ice'}],in:T*1000,long:T*1000+1700}},
   // rows of books fly across, each with a gap, one after the other
@@ -142,11 +142,15 @@ export class Roam{
   // until: it was beaten before this was made, and comes back then
   away(until){this.on='beaten';this.back=until}
   /* ---------- where the boss is ---------- */
-  at(t=this.now()){const g=this.go;if(!g)return roamAt(this.boss,t);const k=g.ms?cut((t-g.t)/g.ms,0,1):1;return{x:g.a[0]+(g.b[0]-g.a[0])*k,z:g.a[1]+(g.b[1]-g.a[1])*k}}
+  // the way it is on: of several leaps in a row the one it is in, or the last one it made
+  leg(t=this.now()){const g=this.go;if(!g||!g.hops)return g;return g.hops.filter(h=>h.t<=t).pop()||{a:g.hops[0].a,b:g.hops[0].a,t,ms:0}}
+  // what it was about to do is off. It ends the run or leap it is in, or stays where it is. down: it drops on the spot
+  halt(down){const t=this.now(),g=this.leg(t);if(!g)return;const p=this.at(t);this.go=down||g.t>t?{a:[p.x,p.z],b:[p.x,p.z],t,ms:0}:g}
+  at(t=this.now()){const g=this.leg(t);if(!g)return roamAt(this.boss,t);const k=g.ms?cut((t-g.t)/g.ms,0,1):1;return{x:g.a[0]+(g.b[0]-g.a[0])*k,z:g.a[1]+(g.b[1]-g.a[1])*k}}
   to(x,z,speed,wait=0){const t=this.now()+wait,p=this.at(this.now()),d=hypot(x-p.x,z-p.z);this.go={a:[p.x,p.z],b:[x,z],t,ms:d/speed*1000}}
   /* ---------- messages ---------- */
   all(m){for(const id of this.hears?this.hears():this.who.keys())this.tell(id,{k:this.k,...m})}
-  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.go,m={k:this.k,e:'s',on:this.on,t,back:max(0,this.back-t),hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms},stone:this.stone&&{got:this.stone.got,need:this.stone.need,at:this.stone.at},weak:max(0,this.weak-t),shards:this.shards,help:this.on==='fight'?HELP.of(this.in().length):0,
+  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.leg(t),m={k:this.k,e:'s',on:this.on,t,back:max(0,this.back-t),hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms,up:g.up},stone:this.stone&&{got:this.stone.got,need:this.stone.need,at:this.stone.at},weak:max(0,this.weak-t),shards:this.shards,help:this.on==='fight'?HELP.of(this.in().length):0,
       who:[...this.who].map(([i,w])=>({id:i,n:w.n,dmg:round(w.dmg),right:w.right,streak:w.streak,in:w.in})),rows:this.rows};this.dirty=false;if(id!=null)this.tell(id,m);else this.all(m)}
   /* ---------- what students do ---------- */
   say(id,m){const w=this.who.get(id),t=this.now();if(!m)return;if(this.back&&t>=this.back)this.start();
@@ -173,7 +177,7 @@ export class Roam{
     const line=this.top*[2/3,1/3][this.stones];   // its skin turns to stone twice, at two thirds and at one third
     this.hp=max(this.stones<2?line:0,this.hp-d);this.all({e:'hit',id,d,boost,weak,hp:round(this.hp),top:this.top});this.dirty=true;
     if(this.hp<=0)return this.finish(true);
-    if(this.stones<2&&this.hp<=line){this.stones++;this.weak=0;this.act=null;this.stone={got:0,need:this.R.need*max(1,this.in().length),end:t+this.R.stoneFor,...this.trial(t)};this.next=t+3200;this.all({e:'stone',on:true,need:this.stone.need,at:this.stone.at})}}
+    if(this.stones<2&&this.hp<=line){this.stones++;this.weak=0;this.act=null;this.stone={got:0,need:this.R.need*max(1,this.in().length),end:t+this.R.stoneFor,...this.trial(t)};this.next=t+3200;this.halt();this.all({e:'stone',on:true,need:this.stone.need,at:this.stone.at})}}
   // what is special about this boss's class test
   trial(t){const T=this.boss.test||{},[hx,hz]=this.home,o={};if(T.each)o.by={};if(T.lit){const k=this.rnd()*6.283;o.at=Array.from({length:T.lit},(_,i)=>{const a=k+i*6.283/T.lit;return[r2(hx+cos(a)*6.5),r2(hz+sin(a)*6.5),2.4]})}return o}
   in(){return[...this.who].filter(([,w])=>w.in)}
@@ -198,7 +202,7 @@ export class Roam{
     const m={e:'move',m:kind,face:[r2(pick.x),r2(pick.z)],...MOVES[kind](this,{S,b,pick,rage:this.stones,t})},{leaves,rest=0}=m;delete m.leaves;delete m.rest;m.in=round(m.in);
     const long=m.long||m.in;delete m.long;this.act={t:t+long,leaves};this.next=t+long+1900-this.stones*350+rest;this.all(m)}
   /* ---------- the end ---------- */
-  finish(won){const G=this.R.gold,L=[...this.who].map(([id,w])=>({id,n:w.n,dmg:round(w.dmg),right:w.right,wrong:w.wrong,best:w.best,gold:0})).sort((a,b)=>b.dmg-a.dmg),top=L.length?L[0].dmg:0;
+  finish(won){this.halt(won);const G=this.R.gold,L=[...this.who].map(([id,w])=>({id,n:w.n,dmg:round(w.dmg),right:w.right,wrong:w.wrong,best:w.best,gold:0})).sort((a,b)=>b.dmg-a.dmg),top=L.length?L[0].dmg:0;
     L.forEach((r,i)=>{if(r.right<this.R.enough)return;r.gold=round((G.base+G.share*r.dmg/top)*(won?1:G.lost*(1-this.hp/this.top))/10)*10+(won&&!i&&L.length>1?G.top:0)});
     this.on=won?'beaten':'gone';this.rows=L;this.act=this.stone=null;this.shards=[];this.back=this.now()+(won?this.R.rest:this.R.shy);this.all({e:'end',won,rows:L,least:this.R.enough});this.state();if(this.over)this.over(won,this.back)}
 }
