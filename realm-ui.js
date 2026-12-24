@@ -242,13 +242,13 @@ function rl3dSync(){
   if(!slot){if(RL3.wrap){rl3dPlace();try{const W=RL3.f.contentWindow,b=rlUI().b;W.__rlVisible(false);if(b&&!b.res&&RL3.nap!==b){RL3.nap=b;W.__rlRest(true)}}catch(e){}rlMusicStep()}return}
   if(!RL3.wrap){
     rl3dBridge();const w=document.createElement('div');w.className='rl3d-wrap';
-    const comic=RlComic.open('world',{label:'The Realm'}),files=setInterval(()=>{let n=0;try{n=f.contentWindow.performance.getEntriesByType('resource').length}catch(e){}comic.set(Math.min(.3,.03+n*.007));if(comic.p>=.3)clearInterval(files)},150);   // the page's own files, about 40 of them; from there realm3d.html tells the rest
-    const f=document.createElement('iframe');f.className='rl3d-frame';f.src='realm3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The Realm in 3D';f.allow='fullscreen';
-    const pn=document.createElement('div');pn.className='rl3d-panel';w.append(f,pn);document.body.appendChild(w);RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
+    const comic=()=>RlComic.open('world',{label:'The Realm'}),files=setInterval(()=>{let n=0;try{n=f.contentWindow.performance.getEntriesByType('resource').length}catch(e){}const c=RlComic.get('world');if(!c)return;c.set(Math.min(.3,.03+n*.007));if(c.p>=.3)clearInterval(files)},150);   // the page's own files, about 40 of them; from there realm3d.html tells the rest
+    const f=document.createElement('iframe');f.className='rl3d-frame';f.title='The Realm in 3D';f.allow='fullscreen';
+    const pn=document.createElement('div');pn.className='rl3d-panel';w.append(f,pn);document.body.appendChild(w);rlFrame(f,'realm3d.html?v='+(typeof siteV==='function'?siteV():''),{id:'world',name:'The Realm',open:comic});RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
     const tick=setInterval(()=>{rl3dPlace();rlHudSync();rlMusicStep()},400);
     addEventListener('keydown',rl3dKey,true);addEventListener('keyup',rl3dKey,true);
     setTimeout(()=>{try{f.focus()}catch(e){}},400);
-    RL3.stop=()=>{clearInterval(tick);clearInterval(files);comic.drop();removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null;rlMusicStep()};
+    RL3.stop=()=>{clearInterval(tick);clearInterval(files);{const c=RlComic.get('world');if(c)c.drop()}removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null;rlMusicStep()};
   }else{try{RL3.f.contentWindow.__rlVisible(!rlMenuPauses()&&!rlModalPauses());RL3.f.contentWindow.__rlSound(rlSoundNow())}catch(e){}rl3dPush()}
   try{const m=rlUI().v==='map';if(RL3.f.contentWindow.__rlMap&&!RL3.f.contentWindow.__rlMap(m)&&m)setTimeout(()=>{if(rlUI().v==='map'){toast('There is no map inside the labyrinth');rlMenuClose()}},0)}catch(e){}
   rl3dPlace();rl3dPanel();
