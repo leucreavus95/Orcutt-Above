@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240010';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240010';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612240010';
-import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240010';
-import {darkOf,hushModel} from './realm-dark.js?v=202612240010';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612240010';
-import {goalsOf} from './realm-campgoals.js?v=202612240010';
-import {shelvesOf} from './realm-shelves.js?v=202612240010';
+import {makeFire} from './realm-fire.js?v=202612240007';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240007';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612240007';
+import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240007';
+import {darkOf,hushModel} from './realm-dark.js?v=202612240007';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612240007';
+import {goalsOf} from './realm-campgoals.js?v=202612240007';
+import {shelvesOf} from './realm-shelves.js?v=202612240007';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -385,7 +385,7 @@ export function makeCamps(A,spots){
     for(const[k,T]of things)if(!want.has(k)&&!k.startsWith('free-')){scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
     for(const[k,s]of want)if(!things.has(k))things.set(k,makeThing(s));else if(s.kind==='npc')remark(things.get(k),s.mark)
     // people the student freed come to live in the village
-    S.npc.forEach(q=>{const id='free-'+q.k,k=id;if(things.has(k))return remark(things.get(k),q.mark);const n=A.NODE.g0;things.set(k,makeThing({id,kind:'npc',mark:q.mark,who:q.who,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:22),y:n.y+(q.k==='miller'?14:-14)}))});
+    S.npc.forEach(q=>{const id='free-'+q.k,k=id;if(things.has(k))return remark(things.get(k),q.mark);const n=A.NODE.g0;things.set(k,makeThing({id,kind:'npc',mark:q.mark,who:q.who,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:40),y:n.y+(q.k==='miller'?14:-12)}))});
     for(const k of[...things.keys()])if(k.startsWith('free-')&&!S.npc.some(q=>'free-'+q.k===k)){const T=things.get(k);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}}
 
   /* ---------- the marker for the next step ---------- */

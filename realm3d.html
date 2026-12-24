@@ -63,31 +63,31 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240010';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612240010';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240010';
-import {makeRooms} from './realm-rooms.js?v=202612240010';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240010';
-import {keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240010';
-import {foeSkin} from './realm-foeskin.js?v=202612240010';
-import {makeMaze} from './realm-maze.js?v=202612240010';
-import {makeMap} from './realm-map.js?v=202612240010';
-import {makeLife,lightWindows} from './realm-life.js?v=202612240010';
-import {makeAnimals} from './realm-animals.js?v=202612240010';
-import {makeMood} from './realm-mood.js?v=202612240010';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240010';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240010';
-import {makeRide} from './realm-ride.js?v=202612240010';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240010';
-import {makeRace} from './realm-racing.js?v=202612240010';
-import {makeFolk} from './realm-folk.js?v=202612240010';
-import {makeWalkers} from './realm-walkers.js?v=202612240010';
-import {WAYS} from './realm-ways.js?v=202612240010';
-import {makeFriends} from './realm-friends.js?v=202612240010';
-import {fires} from './realm-fire.js?v=202612240010';
-import {makeWorkers} from './realm-workers.js?v=202612240010';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240010';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240010';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240007';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612240007';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240007';
+import {makeRooms} from './realm-rooms.js?v=202612240007';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240007';
+import {keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240007';
+import {foeSkin} from './realm-foeskin.js?v=202612240007';
+import {makeMaze} from './realm-maze.js?v=202612240007';
+import {makeMap} from './realm-map.js?v=202612240007';
+import {makeLife,lightWindows} from './realm-life.js?v=202612240007';
+import {makeAnimals} from './realm-animals.js?v=202612240007';
+import {makeMood} from './realm-mood.js?v=202612240007';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240007';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240007';
+import {makeRide} from './realm-ride.js?v=202612240007';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240007';
+import {makeRace} from './realm-racing.js?v=202612240007';
+import {makeFolk} from './realm-folk.js?v=202612240007';
+import {makeWalkers} from './realm-walkers.js?v=202612240007';
+import {WAYS} from './realm-ways.js?v=202612240007';
+import {makeFriends} from './realm-friends.js?v=202612240007';
+import {fires} from './realm-fire.js?v=202612240007';
+import {makeWorkers} from './realm-workers.js?v=202612240007';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240007';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240007';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -470,7 +470,7 @@ const TRIPO={
   crab:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pinch','shell','hit','down'],ready:1,pace:[2.34,.523]},
   inkling:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','spit','blot','hit','down'],ready:1,pace:[2.42,.549]},
   papergolem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','shuffle','hit','down'],ready:1,pace:[1.73,.485]},
-  treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[.733,.203]}};
+  treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[2.38,.658]}};
 // the camp captains (realm-captains.js): [name in his camp, file, size, speed of his walk and his run over the ground when he is 1 tall (0: he floats)]
 const CAPTAINS={};
 for(const[n,k,size,walk,run]of[['Captain Puddle','puddle',1,.2,.709],['Captain Mossback','mossback',1.25,.195,.883],['Captain Briar','briar',1.25,.25,1.037],['Captain Cinderpaw','cinderpaw',1.2,.3,1.368],['Captain Slagtooth','slagtooth',1.2,.202,.77],['Scorchwing','scorchwing',1.35,.208,1.1],
@@ -486,7 +486,7 @@ const ENEMY={cinderwing:{file:'cinderwing',size:1},reefback:{file:'reefback',siz
  drake:{file:'drake',size:1.1,walk:.8,chase:3.3},specter:{file:'specter',size:1.1,walk:1,chase:3.4},wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45},
  owl:{file:'owl',size:.95,walk:1.7,chase:3.6},imp:{file:'imp',size:1,walk:.6,chase:3.4},leviathan:{file:'leviathan',size:1.25,walk:.8,chase:3.2},frostfang:{file:'frostfang',size:1.38,walk:.6,chase:3},arbiter:{file:'arbiter',size:1.38,walk:.8,chase:3.1},wraith:{file:'wraith',size:1.38,walk:.8,chase:3.1},crab:{file:'crab',size:.75,walk:.6,chase:3},inkling:{file:'inkling',size:1,walk:.6,chase:3.1},papergolem:{file:'papergolem',size:1.2,walk:.75,chase:3.1},
  // the treant only lives in Greenhollow (Thornback the Elder is one too), so he keeps the bark and moss in his file
- treant:{file:'treant',size:1.3,walk:.75,chase:3}};
+ treant:{file:'treant',size:1.3,walk:.5,chase:2.4}};
 for(const n in CAPTAINS)ENEMY[CAPTAINS[n].id]={file:CAPTAINS[n].id,size:CAPTAINS[n].size};
 let MESHOPT=null;
 async function meshoptDecoder(){if(MESHOPT!==null)return MESHOPT;
@@ -536,9 +536,10 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612240010').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612240007').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
-function enemyModel(g,m,height,r){const E=ENEMY[m.id];if(E)loadModel(E.file,()=>inTurn(()=>attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o)})))}
+// see: he turns see-through while he stands between the camera and the student
+function enemyModel(g,m,height,r,see){const E=ENEMY[m.id];if(E)loadModel(E.file,()=>inTurn(()=>attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o);if(see)o.traverse(q=>{if(q.isMesh&&q.material.isMeshStandardMaterial&&!q.material.transparent){q.material.userData.key=q.material.customProgramCacheKey();seeThrough(q.material)}})})))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
@@ -810,7 +811,9 @@ function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
   h.add(b,r,d);h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
-const STALL=Math.atan2(-2.2,-2.6),BEHIND=1.3;   // the way the merchant's stall looks, and how far behind it the merchant stands: a hat stays clear of the roof
+// the merchant's stall stands on the edge of the square and looks at its middle, with the merchant behind it (BEHIND: a hat stays clear of the roof).
+// STALL_AT: its direction from the middle in degrees, where the usual place (40) lies in a road
+const STALL_AT={e2:8,s2:98},BEHIND=1.3,stallOf=id=>{const a=id in STALL_AT?STALL_AT[id]*Math.PI/180:Math.atan2(2.2,2.6),d=Math.hypot(2.2,2.6),s=Math.sin(a),c=Math.cos(a);return{x:s*d,z:c*d,yaw:a+Math.PI,mx:s*(d+BEHIND),mz:c*(d+BEHIND)}};
 // the labyrinth entrances, the tower, landmarks, village pieces and docks: realm-pieces.js
 const pieces=makePieces({THREE,scene,prop,partOf,propMat,heightAt,solidB,solidC,roadDist,PADS,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r])});
 signModel({THREE,prop,partOf,propMat});
@@ -821,15 +824,15 @@ function buildPlace(n){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,.09,6,48),new THREE.MeshBasicMaterial({color:c}));ring.rotation.x=Math.PI/2;ring.position.y=.22;g.add(ring);
   const reg=D.regs[n.reg],ec=D.el[reg.el]||'#fff';
   if(n.t==='town'){const go=VILLAGE.filter(q=>q.n.id===n.id).map(house);farTowns.push({x,z,go:()=>go.forEach(f=>f())});
-    const st=piece('stall');st.scale.setScalar(.86);// it faces the middle of the square, with the merchant behind it
-    st.position.set(2.2,0,2.6);st.rotation.y=STALL;g.add(st);const npc=person(D.npc[n.id]);npc.position.set(2.2-Math.sin(STALL)*BEHIND,0,2.6-Math.cos(STALL)*BEHIND);npc.rotation.y=STALL;g.add(npc);g.userData.npc=npc}
+    const st=piece('stall'),at=stallOf(n.id);st.scale.setScalar(.86);
+    st.position.set(at.x,0,at.z);st.rotation.y=at.yaw;g.add(st);const npc=person(D.npc[n.id]);npc.position.set(at.mx,0,at.mz);npc.rotation.y=at.yaw;g.add(npc);g.userData.npc=npc}
   else if(CAMPS.some(c=>c.id===n.id)){}   // a real camp stands next to it
   else if(n.t==='battle'||n.t==='elite'){for(let i=0;i<2;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,1.7,6),mat(i?'#8a6a4a':'#b88a5a',{flatShading:true}));t.position.set(i?-4:4.2,.85,-3.6);t.castShadow=true;g.add(t)}
     const fire=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,6),new THREE.MeshBasicMaterial({color:'#ff9a3a'}));fire.position.set(0,.5,-3.2);g.add(fire);g.userData.fire=fire;
     const mons=D.mons[n.reg]||[];const m=mons[seed(n.id)()*mons.length|0];
     if(m){const big=n.t==='elite'?2.6:1.7;const cm=figure(big);cm.position.set(0,0,-1.4);g.add(cm);g.userData.mon=cm;enemyModel(cm,m,big,n.reg)}}
   else if(n.t==='boss'){const a=pieces.lair(g,n.reg,x,z);   // the boss stands in front of it and looks where the roads come in
-    if(n.boss){const bm=figure(6.5);bm.position.set(-2.2*Math.sin(a),0,-2.2*Math.cos(a));g.add(bm);g.userData.mon=bm;if(Array.isArray(n.boss))enemyModel(bm,{id:n.boss[0],el:n.boss[1]},4.6,n.reg);g.userData.boss=1;g.userData.den=a}}
+    if(n.boss){const bm=figure(6.5);bm.position.set(-2.2*Math.sin(a),0,-2.2*Math.cos(a));g.add(bm);g.userData.mon=bm;if(Array.isArray(n.boss))enemyModel(bm,{id:n.boss[0],el:n.boss[1]},4.6,n.reg,true);g.userData.boss=1;g.userData.den=a}}
   else if(n.t==='chest'){const ch=chestModel(1.4);ch.position.set(0,0,-.6);g.add(ch);g.userData.chest=ch}
   else if(n.t==='shrine'){// a crystal floats over the stones, blue until the shrine has given what it holds
     const orb=new THREE.Group();orb.position.y=3.15;g.add(orb);g.userData.orb=orb;
@@ -846,7 +849,7 @@ function buildPlace(n){
   g.traverse(o=>{if(o.isMesh&&o!==ring&&!o.material.transparent)o.castShadow=true});
   // the solid parts of each kind of place (houses add their own); the ring in front stays open to walk into
   const C=(a,b,r)=>solidC(x+a,z+b,r);
-  if(n.t==='town'){solidB(x+2.2,z+2.6,2.3,1.25,STALL);C(2.2-Math.sin(STALL)*BEHIND,2.6-Math.cos(STALL)*BEHIND,.3)}
+  if(n.t==='town'){const at=stallOf(n.id);solidB(x+at.x,z+at.z,2.3,1.25,at.yaw);C(at.mx,at.mz,.3)}
   else if(CAMPS.some(c=>c.id===n.id)){}
   else if(n.t==='battle'||n.t==='elite'){C(4.2,-3.6,1.05);C(-4,-3.6,1.05);C(0,-3.2,.35)}
   else if(n.t==='chest')g.userData.chest.userData.solid=solidB(x,z-.6,1.4,1.25,0);
@@ -984,17 +987,33 @@ function returnHidden(){for(const h of hidden){if(h.out||!h.g.userData.gone||res
    The same ones for everyone in the class: what each is, where it starts and where it walks next come from its key, the class, the day
    and how often it has come back (w.n), never from chance or the student's save. B.live.mon says which are being fought or beaten.
    Only the chase is each student's own. */
-const WALKT=8000;   // a new place to walk to every 8 seconds, by the clock
+const WALKT=10000;   // a new place to walk to every 10 seconds, by the clock everybody shares (allClock)
 const monAt=k=>B.live&&B.live.mon?B.live.mon(k):{n:0};
 function wildHome(w){const p=spawnPoint(w.r,seed('home'+w.day+w.key+w.n));if(!p){w.off=true;return}Object.assign(w,{off:false,x:p[0],z:p[1],hx:p[0],hz:p[1],st:'roam',cd:3,lv:regionLv(w.r,p[0],p[1])});w.far=true}
-const wildGoal=(w,t)=>{const r=seed(w.day+w.key+w.n+'/'+t),a=r()*6.3,d=1+r()*5;return[w.hx+Math.sin(a)*d,w.hz+Math.cos(a)*d]};
+// where people live: between the houses of a village. No wandering monster lives there, walks in, or follows a student in
+const TOWNS=PADS.filter(P=>P.n.t==='town'),settled=(x,z,pad=0)=>TOWNS.some(P=>Math.hypot(P.x-x,P.z-z)<24+pad)||inVillage(x,z,pad);
+const wildWalk=w=>(ENEMY[w.m.id]||{}).walk||1.6,wildRun=w=>(ENEMY[w.m.id]||{}).chase||3.65;
+// ground a wandering monster may stand on: its own land, dry, outside villages and camps
+const wildLand=(w,x,z)=>walkable(x,z)&&regAt(...M2(x,z))===w.r&&!settled(x,z)&&!camps.inside(x,z,.6);
+// where it walks in time slot t: near enough to get there in time, with a free line from around its home (a tree may stand right there), and off the roaming bosses' ways
+function wildGoal(w,t){if(w.goalOf===t+'/'+w.n)return w.goal;w.goalOf=t+'/'+w.n;const far=Math.min(5,wildWalk(w)*WALKT/2000-1);
+  for(let k=0;k<12;k++){const r=seed(w.day+w.key+w.n+'/'+t+(k?'.'+k:'')),a=r()*6.3,d=1+r()*far,x=w.hx+Math.sin(a)*d,z=w.hz+Math.cos(a)*d;let ok=!bossWay(x,z);for(let q=0;ok&&(!q||q<d-1.3);q+=.7)ok=wildLand(w,x-Math.sin(a)*q,z-Math.cos(a)*q)&&roomFor(x-Math.sin(a)*q,z-Math.cos(a)*q,.45);if(ok)return w.goal=[x,z]}
+  return w.goal=[w.hx,w.hz]}
+// in sight again: where everyone else sees it, on its way from the last place to the next
+function wildBack(w,T){const a=wildGoal(w,T-1),b=wildGoal(w,T),d=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.min(1,wildWalk(w)*(allClock()*1000-T*WALKT)/1000/(d||1)),x=lerp(a[0],b[0],k),z=lerp(a[1],b[1],k);
+  const p=wildLand(w,x,z)&&roomFor(x,z,.4)?[x,z]:a,q=pushOut(p[0],p[1],.4);[w.x,w.z]=q?[q[0],q[1]]:p;w.st='roam';w.stuck=0}
+// which way it can go: straight at (gx,gz), or else past whatever stands there, on the side it already took. null: no way
+const ASIDE=[0,.45,-.45,.9,-.9,1.4,-1.4,1.9,-1.9];
+function wildWay(w,gx,gz,d){const want=Math.atan2(gx-w.x,gz-w.z),out=!wildLand(w,w.x,w.z),free=(x,z)=>roomFor(x,z,.38)&&(out?walkable(x,z):wildLand(w,x,z))&&!wild.some(o=>{if(o===w||!o.g.visible||o.r!==w.r)return false;const n=Math.hypot(o.x-x,o.z-z);return n<1.2&&n<Math.hypot(o.x-w.x,o.z-w.z)});
+  for(const o of ASIDE){const a=want+o*(w.side||1),s=Math.sin(a),c=Math.cos(a),L=Math.min(d,1);if(free(w.x+s*L/2,w.z+c*L/2)&&free(w.x+s*L,w.z+c*L)){if(o<0)w.side=-(w.side||1);return a}}
+  return null}
 const wild=[];
 function regionLv(r,x,z){let best=null,bd=1e9;for(const n of D.nodes){if(n.reg!==r||!n.lv)continue;const[nx,nz]=W2(n.x,n.y),d=Math.hypot(nx-x,nz-z);if(d<bd){bd=d;best=n.lv}}return best||1}
 // a wandering monster walks up to 6 m from its home and chases from 7 m, so a home 14 m away leaves a student in front of a camp's gate alone
 const atGate=(x,z)=>camps.camps.some(c=>{const[gx,gz]=camps.at(c,0,c.k.poly[0][1]+4.6);return Math.hypot(gx-x,gz-z)<14});
 function spawnPoint(r,rnd){const poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
   for(let t=0;t<200;t++){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<9)||camps.inside(x,z,3)||atGate(x,z)||inVillage(x,z,4)||MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]+6))continue;return[x,z]}
+    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<9)||camps.inside(x,z,3)||atGate(x,z)||settled(x,z,8)||bossWay(x,z)||[0,1,2,3,4,5,6,7].some(i=>{const q=M2(x+Math.sin(i*.785)*5,z+Math.cos(i*.785)*5);return regAt(...q)!==r||sampleLand(...q)<.5})||MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]+6))continue;return[x,z]}
   return null}
 // crossed swords centered above a classmate and the monster they are fighting; larger with distance, so they can be read from far away
 const SWORDS=(()=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=128;x.fillStyle='rgba(20,24,36,.82)';x.strokeStyle='#ff6b5e';x.lineWidth=7;x.beginPath();x.arc(64,64,57,0,7);x.fill();x.stroke();x.lineCap='round';
@@ -1105,7 +1124,7 @@ let hold=false,gather=null,arriving=null;const right={x:1,z:0},still=()=>busy||h
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
-const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,chestModel,dropChest,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,chestModel,dropChest,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){hop(!v&&maze&&maze.Z&&NODE[maze.Z.on]?NODE[maze.Z.on].n:'');decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{shapeAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -1324,32 +1343,39 @@ function step(dt,now){
   for(const c of chests)stepChest(c,dt);
   // wandering monsters
   let ending=false;for(const T of camps.things.values())if(T.s.kind==='lastline'&&Math.hypot(T.x-me.x,T.z-me.z)<6)ending=true;   // at the last line of the story
+  const safe=!maze.on&&settled(me.x,me.z),myLand=regAt(...M2(me.x,me.z));   // safe: between the houses no monster comes for a student. Over the border of its land it can't follow either
   for(const w of wild){
     if(maze.on||D.story&&D.story.calm){w.g.visible=false;continue}
-    const M=monAt(w.key),T=Math.floor(Date.now()/WALKT);if(M.n!==w.n&&!still()){w.n=M.n;wildHome(w)}
+    const M=monAt(w.key),T=Math.floor(allClock()*1000/WALKT);if(M.n!==w.n&&!still()){w.n=M.n;wildHome(w)}
     if(M.rest||w.off||!D.regs[w.r].open){   // beaten: it shrinks away where it stood, and comes back somewhere else in a while
       swords(w,false);if(w.g.visible&&(w.bye=(w.bye||0)+dt)<.5)w.g.scale.setScalar(1-w.bye*2);else{w.g.visible=false;w.far=true}continue}
     if(w.bye){w.bye=0;w.g.scale.setScalar(1)}
     const held=!!M.by&&!M.mine;if(held){if(w.far||Math.hypot(M.x-w.x,M.z-w.z)>12){w.x=M.x;w.z=M.z}w.st='roam';w.cd=3}   // a classmate is fighting it: it runs to that place and stays, and nobody else can take it
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
     w.g.visible=dm<90;if(!w.g.visible){w.far=true;continue}   // a dot in the mist: it costs nothing
-    if(w.far){w.far=false;if(!held){const q=wildGoal(w,T-1),o=pushOut(...q,.4);[w.x,w.z]=o&&walkable(o[0],o[1])&&regAt(...M2(o[0],o[1]))===w.r?[o[0],o[1]]:[w.hx,w.hz]}}   // back in sight: where everyone else sees it
+    if(w.far){w.far=false;if(!held)wildBack(w,T)}
     if((ending||gather.on||race.safe||roam&&roam.safe)&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at the last line, at work, in a race, with a race keeper or beside the roaming boss, or right after
     if(peace)w.wary=dm<7;else if(dm>7||dm<1.5&&toward(w.x,w.z))w.wary=false;if(peace||w.wary)w.cd=Math.max(w.cd,.1);
     w.waits=!held&&(peace>0||w.wary)&&dm<2.4;if(w.go){w.go=false;if(w.waits){w.waits=w.wary=false;w.cd=0;w.now=true}}
-    if(!held&&w.st!=='chase'&&dm<7&&!w.cd&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit)w.st='chase';
-    if(w.st==='chase'&&(dm>13||home>22||w.cd))w.st='roam';
-    let gx,gz,v;
-    if(w.st==='chase'){gx=me.x;gz=me.z;v=(ENEMY[w.m.id]||{}).chase||3.65}
-    else{[gx,gz]=held?[M.x,M.z]:wildGoal(w,T);v=held?(ENEMY[w.m.id]||{}).chase||3.65:(ENEMY[w.m.id]||{}).walk||1.6}
-    const ox=w.x,oz=w.z,dx=gx-w.x,dz=gz-w.z,d=Math.hypot(dx,dz);if(d>.3){const nx=w.x+dx/d*v*dt,nz=w.z+dz/d*v*dt;const q=pushOut(nx,nz,.4),qx=q?q[0]:nx,qz=q?q[1]:nz;if(walkable(qx,qz)&&regAt(...M2(qx,qz))===w.r){w.x=qx;w.z=qz}}
-    const EM=w.g.userData.model;
-    if(EM){const mv=Math.hypot(w.x-ox,w.z-oz)/Math.max(dt,.001);if(d>.3&&mv>.2)EM.yaw+=Math.atan2(Math.sin(Math.atan2(dx,dz)-EM.yaw),Math.cos(Math.atan2(dx,dz)-EM.yaw))*Math.min(1,dt*7);
+    if(!held&&w.st==='roam'&&dm<7&&!w.cd&&!safe&&myLand===w.r&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit)w.st='chase';
+    if(w.st==='chase'&&(dm>13||home>22||w.cd||safe||myLand!==w.r))w.st=home>7?'home':'roam';   // it gives up, and walks all the way back before it looks for anyone again
+    if(w.st==='home'&&home<5)w.st='roam';
+    const chase=w.st==='chase',[gx,gz]=chase?[me.x,me.z]:held?[M.x,M.z]:w.st==='home'||w.round===T?[w.hx,w.hz]:wildGoal(w,T),v=chase||held?wildRun(w):wildWalk(w);
+    const EM=w.g.userData.model,ox=w.x,oz=w.z,d=Math.hypot(gx-w.x,gz-w.z);let turn=0;
+    // it looks for its way a few times a second. When it gets no nearer for a while it stays where it is until the next place
+    const aim=chase?'c':gx+'/'+gz;if(aim!==w.aim||d<w.best-.2){w.aim=aim;w.best=d;w.stuck=0}else if((w.stuck+=dt)>1.5&&w.st==='roam'&&!held){if(w.round===undefined||w.round<T)w.round=T}
+    if(w.round===T&&home<.8)w.round=T+.5;   // round by its home, then on to the place
+    if((w.look=(w.look||0)-dt)<=0||w.lookFor!==aim){w.look=.12;w.lookFor=aim;w.way=d>.3&&(chase||w.stuck<4)?wildWay(w,gx,gz,d):null}
+    if(d>.3&&w.way!=null){
+      // the feet always go where the body faces, so it turns first and never walks sideways
+      if(EM){turn=Math.atan2(Math.sin(w.way-EM.yaw),Math.cos(w.way-EM.yaw));EM.yaw+=turn*Math.min(1,dt*7)}const a=EM?EM.yaw:w.way,go=v*Math.max(0,Math.cos(turn))*dt;
+      const q=pushOut(w.x+Math.sin(a)*go,w.z+Math.cos(a)*go,.4);if(q&&walkable(q[0],q[1])&&regAt(...M2(q[0],q[1]))===w.r&&(!settled(q[0],q[1])||settled(w.x,w.z))){w.x=q[0];w.z=q[1]}}
+    if(EM){const mv=Math.hypot(w.x-ox,w.z-oz)/Math.max(dt,.001),steps=Math.abs(turn)>.4&&mv<.3;   // steps: it turns on the spot, on its feet
       w.g.position.set(w.x,heightAt(w.x,w.z),w.z);
-      if(dm<70){const go=mv<.2?'pose':held||w.st==='chase'?'run':'walk';modelAnim(EM,go,go==='pose'?1:EM.pace[go==='run'?1:0]*mv);modelTurn(EM,dt);EM.mx.update(dt);modelPost(EM)}}
+      if(dm<70){const go=steps?'walk':mv<.2?'pose':chase||held?'run':'walk';modelAnim(EM,go,go==='pose'?1:EM.pace[go==='run'?1:0]*(steps?wildWalk(w)*.7:mv));modelTurn(EM,dt);EM.mx.update(dt);modelPost(EM)}}
     else{w.ph+=dt*(w.st==='chase'?12:5);w.g.position.set(w.x,heightAt(w.x,w.z)+Math.abs(Math.sin(w.ph))*.14,w.z)}
     swords(w,held,dm,now,M.by);
-    if(!held&&(dm<1.5||w.now)&&!w.cd&&!still()){w.now=false;
+    if(!held&&(w.now||dm<1.5&&!safe)&&!w.cd&&!still()){w.now=false;
       const res=B.wild({key:w.key,reg:w.r,mon:{id:w.m.id,el:w.m.el},lv:w.lv,x:w.x,z:w.z});
       if(res&&res.ok){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)}else{w.cd=6;w.st='roam';knock(w);say(res&&res.msg||'You slip away.',3200)}}
   }

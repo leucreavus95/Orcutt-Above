@@ -103,7 +103,7 @@ RL_MAZE.a9={n:'The Unwritten Wing',cost:6,lv:42,key:'key7',locked:'Philippa, top
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_SCRIPT={thea:[1154,683],jory:[1154,728]};   // where they stand in the Scriptorium
+const RL_SCRIPT={thea:[1156,672],jory:[1154,728]};   // where they stand in the Scriptorium
 const RL_MITTEN=()=>rlOff('a9',[-1,6]),RL_LASTLINE=()=>rlOff('a8',[0,5.6]);
 RL_MAIN.push(
  {id:'archsteps',node:'a0',n:'Seven Books, One House',d:'The Grand Archive is open, and Jory went in alone. The doorkeeper is held on the Archive Steps. The shelves in there move, so wait for a gap.',rw:{xp:130,gold:11500,gems:60},pick:'a1',scene:'archsteps'},

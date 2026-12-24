@@ -1,10 +1,10 @@
 /* The look, the sound and the controls of Pond Day. What happens in the game (casting, fish, the shop) is decided in pond-rules.js; this draws it. The fish are built in pond-fish.js.
    The pond is seen from the side: x runs across it, the water's surface is y=0 and deeper is further down. Everything that matters happens in the plane z=0. */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612240010';
-import * as K from './rumble-pose.js?v=202612240010';
-import {newGame,FISH,ZONES,LINE,HOOKS,HALF,JUNK,SHOP,NETR,NETN,CASTS,zoneAt} from './pond-rules.js?v=202612240010';
-import {models,TILTED,STIFF,part,join,ball,box,bar,slab,plate,rod,ring,tube} from './pond-fish.js?v=202612240010';
+import {makeStudent} from './student3d.js?v=202612240007';
+import * as K from './rumble-pose.js?v=202612240007';
+import {newGame,FISH,ZONES,LINE,HOOKS,HALF,JUNK,SHOP,NETR,NETN,CASTS,zoneAt} from './pond-rules.js?v=202612240007';
+import {models,TILTED,STIFF,part,join,ball,box,bar,slab,plate,rod,ring,tube} from './pond-fish.js?v=202612240007';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2;
