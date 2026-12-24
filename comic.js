@@ -35,6 +35,7 @@ const RlComic=(()=>{
     {id:'vexis',fly:'leaf',at:[58,38],c:'#a8f03c'},
     {id:'tink',fly:'ember',at:[56,57],c:'#3fe08a'},
     {id:'pip',fly:'leaf',at:[53,44],c:'#a4f03c'},
+    {id:'leviathan',fly:'spray',at:[48,29],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[43,35],c:'#9fdcff'}];
   const LIMIT=45e3,MIN=3500;
   const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
