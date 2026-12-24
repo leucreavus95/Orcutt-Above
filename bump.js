@@ -97,6 +97,11 @@ for (const [name, re] of [['snack3d.html', /(src="\.\/snack3d\.js)(\?v=\d+)?/g],
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Museum Dash, made with arcade-kit.js
+for (const [name, re] of [['arcade-kit.js', /(from '\.\/(?:student3d|student-light|rumble-pose)\.js)(\?v=\d+)?/g], ['museum3d.html', /((?:src|href)="\.\/(?:museum3d\.js|arcade-kit\.css))(\?v=\d+)?/g], ['museum3d.js', /(from '\.\/(?:arcade-kit|museum-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 for (const [name, re] of [['swing3d.html', /(src="\.\/swing3d\.js)(\?v=\d+)?/g], ['swing3d.js', /(from '\.\/(?:student3d|student-light|rumble-pose|swing-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
