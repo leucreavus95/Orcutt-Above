@@ -1359,7 +1359,7 @@ function step(dt,now){
   stepTufts(now);
   let hc=null;for(const h of hidden)if(h.out&&h.g.visible&&Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;
   // a roaming boss offers its fight from far away, so a chest, a quest thing or a land's boss right in front of the student goes first
-  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||!(near&&near.t==='boss')&&roam&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use())||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
+  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||!(near&&near.t==='boss')&&roam&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use(busy||hold?9:gather.reach))||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
   for(const c of chests)stepChest(c,dt);
   // wandering monsters
   let ending=false;for(const T of camps.things.values())if(T.s.kind==='lastline'&&Math.hypot(T.x-me.x,T.z-me.z)<6)ending=true;   // at the last line of the story
