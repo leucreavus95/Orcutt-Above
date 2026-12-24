@@ -20,7 +20,7 @@ const KIND={
 };
 const LAND={g:'hare',e:'lizard',t:'turtle',l:'fennec',d:'toad',s:'penguin',a:'hare'};
 const LEAN={legs:1,hop:.8};   // how far a body tips with the slope it stands on
-const MANY=5,FEW=3,SIGHT=68;
+const MANY=5,FEW=2,SIGHT=68;
 
 /* THE SKELETONS. Every joint is a place in the resting model (metres, nose to +z, the left side is +x); the right side is the same turned over.
    body: name, the bone it hangs on, its joint, where it ends, how thick the body is there.
