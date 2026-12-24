@@ -504,6 +504,8 @@ const TRIPO={
   frostfang:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','claw','breath','avalanche','hit','down'],ready:1,pace:[1.87,.413]},
   crab:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pinch','shell','hit','down'],ready:1,sleep:['shell',.8,.3],pace:[2.34,.523]},
   inkling:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','spit','blot','hit','down'],ready:1,pace:[2.42,.549]},
+  // Dot, from the story: she stands, walks and runs, and never fights. pace: 1 / (the speed of her steps over the ground at 1 tall x her 1.1)
+  dot:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run'],ready:1,pace:[3.38,1.09]},
   papergolem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','shuffle','hit','down'],ready:1,pace:[1.73,.485]},
   treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[2.38,.658]}};
 // the camp captains (realm-captains.js): [name in his camp, file, size, speed of his walk and his run over the ground when he is 1 tall (0: he floats)]
@@ -520,6 +522,7 @@ const ENEMY={cinderwing:{file:'cinderwing',size:1},reefback:{file:'reefback',siz
  golem:{file:'golem',size:1.2,walk:.9,chase:3.1},slime:{file:'slime',size:.85,walk:1,chase:3.2},wolf:{file:'wolf',size:1,walk:1.1,chase:3.6},
  drake:{file:'drake',size:1.1,walk:.8,chase:3.3},specter:{file:'specter',size:1.1,walk:1,chase:3.4},wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45},
  owl:{file:'owl',size:.95,walk:1.7,chase:3.6},imp:{file:'imp',size:1,walk:.6,chase:3.4},leviathan:{file:'leviathan',size:1.25,walk:.8,chase:3.2},frostfang:{file:'frostfang',size:1.38,walk:.6,chase:3},arbiter:{file:'arbiter',size:1.38,walk:.8,chase:3.1},wraith:{file:'wraith',size:1.38,walk:.8,chase:3.1},crab:{file:'crab',size:.75,walk:.6,chase:3},inkling:{file:'inkling',size:1,walk:.6,chase:3.1},papergolem:{file:'papergolem',size:1.2,walk:.75,chase:3.1},
+ dot:{file:'dot',size:1},
  // the treant only lives in Greenhollow (Thornback the Elder is one too), so he keeps the bark and moss in his file
  treant:{file:'treant',size:1.3,walk:.5,chase:2.4}};
 for(const n in CAPTAINS)ENEMY[CAPTAINS[n].id]={file:CAPTAINS[n].id,size:CAPTAINS[n].size};
@@ -1174,9 +1177,9 @@ function drawMini(){if(maze.on)return maze.mini(mx2,mini.width,mini.height);cons
 
 /* ---------- build everything ---------- */
 // what the camps and the labyrinth need from this page
-// everyone in the story is a 3D figure (realm-folk.js); Dot is an inkling
+// everyone in the story is a 3D figure (realm-folk.js); Dot has a model of her own, her ink in the color of the ending
 const folk=makeFolk({scene});
-function person(w){if(w.look)return folk.person(w.look);const g=figure(1.1);enemyModel(g,w.mon,1.1,'d');return g}
+function person(w){if(w.look)return folk.person(w.look);const g=figure(1.1);enemyModel(g,w.mon,1.1,w.mon.el);return g}
 let hold=false,gather=null,arriving=null;const right={x:1,z:0},still=()=>busy||hold||!!arriving||!!(gather&&gather.on);
 // after any battle (won, lost or left) no monster starts another one for PEACE seconds, counted only while the student can walk. One that stands
 // right beside the student when the time is up waits until they have been apart once (wary), here and in the packs of realm-camps.js

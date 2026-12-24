@@ -230,10 +230,11 @@ const rlHeard=(p,id)=>{const st=rlSt(p),h=st.heard||(st.heard={});if(!RL_SAYS[id
 const rlSignOf=(p,q)=>q.mark||(RL_SAYS[q.id]&&(rlSt(p).heard||{})[q.id]!==rlSaysKey(p,q.id)?'talk':'');
 
 /* ---------- things the student walks into ---------- */
-const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
+const RL_TUTP={odette:[186,1236],dot:[178,1239],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
 function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.push(Object.assign({id,x:xy[0],y:xy[1],kind},o));
   const mon=(id,el)=>({mon:{id,el}});
   add('odette',RL_TUTP.odette,'npc',{who:rlFolk('odette'),label:'Odette',mark:rlMark(0,t===1)});
+  if(!t||t>4)add('dot',RL_TUTP.dot,'npc',{who:rlFolk('dot'),label:'Dot'});   // from the moment she has drawn the road
   if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
   if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
   if(t>=1&&t<=4)add('void',RL_TUTP.void,'void',{hot:t===4});
@@ -246,8 +247,10 @@ const RL_FOLD=[520,1080],rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
 RL_SAYS.odette=p=>rlTut(p)?rlNext(p).d:rlOdette(p);
 // Hazel in the village, and at her fold while the wolf is in it
 RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold by Sprout Grove, stop next to the one you mean, and tell me.':'It is good to be home.';
+// what she says about herself or the roads is a line of the story, so it has her voice; after the ending she says what color she is
+RL_SAYS.dot=(p,st)=>{const E=RL_ENDINGS[(st.flags||{}).end];return E?E.dot:rlTut(p)?RL_TALK.back[2][1]:RL_TALK.open[2][1]};
 RL_SAYS['free-miller']=()=>'My windmill is turning again, thanks to you.';
-for(const[id,who]of[['free-farmer','farmer'],['hazel','farmer'],['free-miller','miller']])RL_TOUCH[id]=p=>{rlSays(p,id,who);rlSceneShow();return{ok:true}};
+for(const[id,who]of[['free-farmer','farmer'],['hazel','farmer'],['free-miller','miller'],['dot','dot']])RL_TOUCH[id]=p=>{rlSays(p,id,who);rlSceneShow();return{ok:true}};
 function rlTouch(id){const r=rlTouchDo(id);if(r.ok&&RL_SAYS[id])rlHeard(P_(),id);return r}
 function rlTouchDo(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b||RLSC.on)return{ok:false};
   if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else rlSays(p,'odette');rlSceneShow();return{ok:true}}
