@@ -1,6 +1,6 @@
 /* Makes the arcade card picture, art/chess-card.webp, from the running game: node tools/chess/card.js <file.png> (site served on 8123), then convert the png to 960x420 */
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});p.on('pageerror',e=>console.log('ERROR',e.message));
-await p.addInitScript(()=>{localStorage.setItem('oa.chess.clips','0')});await p.goto('http://localhost:8123/chess.html?lvl=0');await p.waitForFunction(()=>window.__chessTest,null,{timeout:60000});
+await p.goto('http://localhost:8123/chess.html?lvl=0');await p.waitForFunction(()=>window.__chessTest,null,{timeout:60000});
 await p.addStyleTag({content:'#app{display:block!important}#stage{position:absolute!important;inset:0}#side,#stage>:not(#cv){display:none!important}'});
 await p.evaluate(()=>{dispatchEvent(new Event('resize'));const T=__chessTest;T.hold(true);T.skipIntro();T.camS.th=T.camT.th=1.5;T.camS.ph=T.camT.ph=1.2;T.step(1/60);
   for(const[u,m]of[['e2e4',1],['e7e5',0],['g1f3',1],['b8c6',0],['f1c4',1],['g8f6',0],['d2d4',1],['e5d4',0],['e1g1',1],['f6e4',0],['f1e1',1],['d7d5',0]]){T.playMove(u,!!m,!!m);T.step(1/60,120)}
