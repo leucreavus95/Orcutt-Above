@@ -1208,6 +1208,7 @@ function undoGroup(g){
 // What removed students leave outside their own record: bids, Realm save, plot, stamps, race times, player card and trading offers.
 async function forget(ids){
   await flush();   // first the students themselves, so their open pages stop saving
+  if(store.kind==='live'){for(let i=0;store.writing&&i<600;i++)await wait(50);if(ids.some(i=>LIVE.base['students/'+i])){console.warn('Removed students: not saved yet, so their other records stay');return}}
   for(const i of ids)await aucForget(i);
   if(store.kind!=='live'){realmLate(async()=>{for(const i of ids)await rlHmForget(i)});return}
   const db=LIVE.db,gone=new Set(ids),mine=c=>db.collection(c).where('owner','==',LIVE.owner).get();
