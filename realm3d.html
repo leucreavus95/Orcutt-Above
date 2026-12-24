@@ -29,6 +29,8 @@
   .keys{position:absolute;left:12px;bottom:84px;font:600 12px system-ui,sans-serif;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
   .stam{position:absolute;bottom:calc(var(--use) + 50px);left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui,sans-serif;text-shadow:0 1px 4px #000}
   .stam.on{opacity:1}
+  /* a phone held sideways with a card open: the bar stands between the walking circle and the card, under the messages */
+  @media(max-height:480px){body.card .stam{left:calc((100vw - 176px)/2);width:min(220px,calc(100vw - 552px));bottom:76px}}
   .stam div{height:12px;margin-top:4px;border-radius:7px;overflow:hidden;background:rgba(10,16,30,.75);border:2px solid rgba(255,255,255,.55);box-sizing:border-box}
   /* on sheets of their own: the bar changes in every picture while a student runs, and the page around it must not be painted anew each time */
   .stam,.stam i{will-change:transform}
