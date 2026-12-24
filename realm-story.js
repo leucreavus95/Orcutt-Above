@@ -301,8 +301,12 @@ setInterval(()=>{const p=rlSceneOk()&&P_(),R=rlUI();if(!p||!p.started||RLSC.on||
   if(!RLSC.rest)RLSC.rest=20;else if(!--RLSC.rest){rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow()}},1000);
 function rlScene(k,o){RLSC.q.push(Object.assign(typeof k==='string'?{talk:RL_TALK[k]}:k,o))}
 const rlSceneOk=()=>ui.mode==='student'&&ui.sTab==='realm'&&!rlUI().b&&!rlPaused();
+// a new scene waits while a piece or a meal is being finished: its question, the lift off the bench, and the window that says what it is and who gets it
+const rlSceneWaits=()=>{const M=rlUI().modal,F=rlForge();return!!M&&['ask','who','cookask','served'].includes(M.t)||!!F&&F.on&&F.st==='lift'};
+setInterval(()=>{if(RLSC.q.length&&!RLSC.on&&rlSceneOk()&&!rlUI().modal&&!rlMenuOn()&&!rlSceneWaits())rlSceneShow()},1000);   // and nothing stays waiting when the student walks off
 function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';return}
   const p=P_();if(p&&!RLSC.on&&!RLSC.q.length&&rlSt(p).pick)RLSC.q.push({pick:1});
+  if(!RLSC.on&&RLSC.q.length&&rlSceneWaits())return;
   if(!RLSC.on){do RLSC.on=RLSC.q.shift()||null;while(RLSC.on&&RLSC.on.pick&&!(p&&rlSt(p).pick));if(RLSC.on)RLSC.on.i=0;rlSceneDraw()}else if(RLSC.el)RLSC.el.style.display='';
   try{RL3.f&&RL3.f.contentWindow.__rlHold&&RL3.f.contentWindow.__rlHold(!!RLSC.on)}catch(e){}}
 function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p=P_();if(p)rlStoryTick(p);rlSave(ui.sId);rlSceneShow();if(!RLSC.on)render()}
