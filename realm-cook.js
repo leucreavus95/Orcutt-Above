@@ -1,36 +1,32 @@
 /* ============================================================
-   COOKING AT A VILLAGE CAMPFIRE, used by realm-gather.js.
-   The student steps up to the fire, the food flies into the pot,
+   COOKING AT THE POT IN A VILLAGE'S BAKERY, used by realm-gather.js.
+   The student steps up to the pot, the food flies into the pot,
    and three stirs cook it. The site then asks the cook's question
    (B.cooked), and once it is answered (finish) the student lifts
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
-import {makeFire} from './realm-fire.js?v=202612240349';
+import {makeFire} from './realm-fire.js?v=202612240352';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
-const POT=.74,RIM=.2;   // how high the food in the pot is, and how wide the pot
+const POT=.74;   // how high the food in the pot is
 
 export function makeCook(A,K){
   const{scene,me,B}=A,{chips,ring,onScreen,rigOf}=K,TALL=K.TALL,L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o}),fires=[],focus=V(),drops=[],puffs=[];
   let F=null,k=0,w=0,last=null,held=0,ladle=null,tex=null;
   const cyl=(a,b,h,n=10,k=1,open=false)=>new THREE.CylinderGeometry(a,b,h,n,k,open),put=(g,geo,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;g.add(q);return q};
   function softDot(){if(tex)return tex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.8)');r.addColorStop(.4,'rgba(255,255,255,.3)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);return tex=new THREE.CanvasTexture(c)}
-  // a ring of stones with logs in it (a model), flames, and an iron pot hanging from three poles, which stand clear of the student (at 0) and the camera (about 1 to 2)
-  function fireModel(){const g=new THREE.Group(),wd=L('#7a4e2c',{flatShading:true}),ir=L('#3b4048'),coal=new THREE.MeshBasicMaterial({color:'#ff7a26'});
-    const ring=A.piece('campfire');ring.scale.setScalar(.92);g.add(ring);
-    const bed=new THREE.Mesh(new THREE.CircleGeometry(.36,16).rotateX(-Math.PI/2),coal);bed.position.y=.025;g.add(bed);
-    const fl=makeFire(.24,.62);fl.position.y=.04;g.add(fl);
-    const top=V(0,1.62,0);for(const a of[2.6,-.8,-2.3]){const b=V(Math.sin(a)*.66,0,Math.cos(a)*.66),d=top.clone().sub(b),q=put(g,cyl(.026,.032,d.length()+.16,7),wd);q.position.copy(b).lerp(top,.54);q.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())}
-    put(g,new THREE.TorusGeometry(.05,.018,6,12).rotateX(Math.PI/2),L('#cdb07a'),0,1.6);put(g,cyl(.009,.009,.56,5),ir,0,1.3);
-    const pr=[[.02,0],[.15,.015],[.215,.08],[.235,.17],[.215,.26],[.235,.285]].map(p=>new THREE.Vector2(...p)),pot=put(g,new THREE.LatheGeometry(pr,20),L('#3b4048',{side:THREE.DoubleSide}),0,.53);
-    const bail=put(g,new THREE.TorusGeometry(.225,.011,6,20,Math.PI),ir,0,.8);bail.scale.y=1.05;
-    const soup=new THREE.Mesh(new THREE.CircleGeometry(RIM+.01,20).rotateX(-Math.PI/2),L('#8fb6c4'));soup.position.y=POT;g.add(soup);
-    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot(),color:'#ff8a34',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));glow.position.y=.35;glow.scale.setScalar(1.7);g.add(glow);
-    return Object.assign(g,{userData:{soup,glow,pot,base:soup.material.color.clone()}})}
-  function add(n,at){const g=fireModel();g.position.copy(at.p);g.rotation.y=at.yaw;const T=A.labelTex('Campfire','','#ffb35a'),lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));lab.scale.set(2.1,2.1/T.a,1);lab.position.y=2.25;lab.renderOrder=5;g.add(lab);scene.add(g);A.solidC(at.p.x,at.p.z,.55);
-    fires.push({id:'fire-'+n.id,node:n.id,job:'cook',x:at.p.x,z:at.p.z,fx:at.p.x+Math.sin(at.yaw)*1.1,fz:at.p.z+Math.cos(at.yaw)*1.1,yaw:at.yaw,g,lab,r:.6})}
+  // the bakery's cooking pot: an iron kettle over burning logs, on a hearthstone. It is the camps' model without its own soup and spoon, since the food in it changes. POT is where the food stands
+  let kettle=null;const KS=.82;
+  function empty(parts){if(kettle)return kettle;const g=kettle=A.partOf(parts).clone(),p=g.attributes.position,I=g.index.array,keep=[],soup=i=>p.getY(i)>.78&&Math.hypot(p.getX(i),p.getZ(i))<.41,spoon=i=>p.getY(i)>1.04;
+    for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];if(!t.every(soup)&&!t.some(spoon))keep.push(...t)}g.setIndex(keep);return g}
+  function model(){const g=new THREE.Group(),stone=L('#8d8a84',{flatShading:true});put(g,cyl(.55,.58,.05,11),stone,0,.025);
+    A.prop('camp-kettle',m=>{if(!m)return;const q=put(g,empty(m),A.propMat('camp-kettle',m),0,.04);q.scale.setScalar(KS)});
+    const fl=makeFire(.4,.34);fl.position.y=.05;g.add(fl);
+    const soup=new THREE.Mesh(new THREE.CircleGeometry(.345,24).rotateX(-Math.PI/2),L('#8fb6c4'));soup.position.y=POT;g.add(soup);
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot(),color:'#ff8a34',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));glow.position.y=.25;glow.scale.setScalar(1.5);g.add(glow);
+    return Object.assign(g,{userData:{soup,glow,base:soup.material.color.clone()}})}
 
   /* ---------- the meals ---------- */
   // each one lies flat, y up, metres
@@ -62,7 +58,7 @@ export function makeCook(A,K){
 
   /* ---------- the scene ---------- */
   // o: {meal: the dish, c: colour of the food, mats: colours that go in, fast: may be skipped, resume: already stirred}
-  function start(o){if(F||A.maze()||A.busy()||!rigOf())return false;let b=null,bd=4.5;for(const q of fires){const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b)return false;
+  function start(o){if(F||A.maze()||A.busy()||!rigOf())return false;let b=null,bd=4.5;for(const q of fires){if(!q.g)continue;const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b)return false;
     if(!ladle){ladle=new THREE.Group();put(ladle,cyl(.0125,.014,1,7).translate(0,.5,0),L('#a8763f'));const scoop=put(ladle,new THREE.SphereGeometry(.05,12,6,0,Math.PI*2,Math.PI/2,Math.PI/2),L('#8a5c2e',{side:THREE.DoubleSide}));scoop.userData.bowl=1;ladle.visible=false;scene.add(ladle)}
     const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);
     F={o,b,spot:{x:b.x+fx*.83,z:b.z+fz*.83,yaw:b.yaw+Math.PI},at:V(b.x,b.g.position.y+POT,b.z),st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,mix:0,dish:[]};b.lab.visible=false;
@@ -82,7 +78,7 @@ export function makeCook(A,K){
   const reachOut=(q,y,wide=.1)=>({left:V(wide,lerp(.4,y,q),lerp(.12,.29,q)),right:V(-wide,lerp(.4,y,q),lerp(.12,.29,q)),hips:0,chest:0,lean:.16*q,dip:.02,shift:0,head:.2*q});
   const turnOf=s=>(s-FIRST)/LOOP*Math.PI*2;
 
-  return{fires,add,get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,DISH,get k(){return k},focus,get fading(){return w>.02},
+  return{fires,model,get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,DISH,get k(){return k},focus,get fading(){return w>.02},
     get sp(){return F&&F.spot},get side(){return 1},
     drive(dt,il){if(!F)return null;const f=F;f.t+=dt;if(A.maze()){end();return null}
       if((f.st==='ask'||f.st==='show')&&il>.25){end();return null}   // left it in the pot: it is still there next time
@@ -100,7 +96,7 @@ export function makeCook(A,K){
       else{const u=f.st==='show'?1:soft(.1,.8,f.t);s=reachOut(1,lerp(y+.12,.66,u),f.dish.length>1?.15:.085);s.lean=lerp(.18,-.03,u);s.head=lerp(.24,.05,u)}
       last=s;return[s,w,null,0]},
     after(dt,r){k=lerp(k,F&&F.st!=='go'?1:0,1-Math.exp(-dt*2.8));if(k<.002)k=0;
-      const now=performance.now()*.001;for(const b of fires){const d=Math.hypot(b.x-me.x,b.z-me.z),U=b.g.userData;b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!K.busy();if(d>45)continue;
+      const now=performance.now()*.001;for(const b of fires){if(!b.g||!b.g.visible)continue;const d=Math.hypot(b.x-me.x,b.z-me.z),U=b.g.userData;
         U.glow.material.opacity=.42+.08*Math.sin(now*9);if(d<20&&Math.random()<dt*1.6)puff(V(b.x,b.g.position.y+POT+.05,b.z),1,'#ffffff',.26)}
       for(let i=puffs.length;i--;){const p=puffs[i];p.t+=dt;const u=p.t/p.l;p.q.position.y+=dt*.42;p.q.position.x+=dt*p.x;p.q.scale.setScalar(p.s*(.5+u));p.q.material.opacity=.42*Math.sin(Math.min(1,u)*Math.PI);if(u>=1){scene.remove(p.q);p.q.material.dispose();puffs.splice(i,1)}}
       if(!F)return;const f=F,U=f.b.g.userData;focus.set(lerp(me.x,f.at.x,.5),me.g.position.y+.95,lerp(me.z,f.at.z,.5));

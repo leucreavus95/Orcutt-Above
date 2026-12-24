@@ -110,12 +110,12 @@ const RL_MATART={
  core_s:'<path class="g3" d="M10 7c9-4 20-3 27 2 2 14-4 28-16 36 3-10 0-18-5-25-3-4-5-8-6-13z"/><path class="g2" d="M14 9c7-2 14-2 19 2 1 10-2 19-8 26 1-7-1-13-5-19-3-3-5-6-6-9z"/><path class="g1" d="M14 9c4-1 8-1 11 0 3 9 3 18 0 27 1-7-1-13-5-18-3-3-5-6-6-9zM8 8l3-3h26l3 4-4 2H12z"/>',
  core_a:'<path class="g3" d="M9 5h23l8 8v30H9z"/><path class="g1" d="M12 8h18v7h7v25H12z"/><path class="g2" d="M30 8l7 7h-7zM16 34c4-6 9-11 17-15-3 7-8 12-14 14l-2 4zM15 14h9v2h-9zM15 19h7v2h-7z"/>'};
 function rlMatIcon(k){if(RL_ANY[k])k=RL_ANY[k].pic;const M=RL_MAT[k];if(RL_ITEMPIC.has(k))return rlItemPic(k);return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.art?M.art:M.t==='part'?'part_'+k:M.t==='core'?k:M.t]}</svg>`}
-const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='shard')return'Mine crystals in Lumen Spires and Frostfall';if(M.t==='made')return'Make it at a workbench';if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
+const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='shard')return'Mine crystals in Lumen Spires and Frostfall';if(M.t==='made')return'Make it at the workbench in a smithy';if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
   return(M.t==='wood'?'Chop trees':M.t==='ore'?(k==='obsidian'?'Mine volcanic rocks':`Mine ${M.n.toLowerCase().replace(' ore','')} rocks`):'Pick bushes and plants')+' in '+RL_REG[M.reg].n};
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612240349').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612240352').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;

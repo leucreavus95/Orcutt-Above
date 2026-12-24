@@ -48,7 +48,7 @@ const rlMkMine=sid=>RLMK.list.filter(o=>o.sid===sid),rlMkOthers=s=>RLMK.list.fil
 const rlMkSeller=o=>S(o.sid)?S(o.sid).name:o.cid===S(ui.sId).classId?'':o.name,rlMkBuyer=o=>S(o.by)?S(o.by).name:o.who||'A classmate';   // a removed classmate has no name, and their offers don't show
 function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)).filter(Boolean).sort((a,b)=>b.t-a.t);
   const news=rlMkMine(ui.sId).filter(o=>o.st==='sold'&&!RLMK.seen[o.id]);news.forEach(o=>RLMK.seen[o.id]=1);
-  if(news.length&&!RLMK.busy)toast(news.length>1?`${news.length} of your sales went through. Collect your gold at a trading stand.`:`${rlMkBuyer(news[0])} bought your ${rlMkWhat(news[0].give)}. Collect ${rlMkName(news[0].want)} at a trading stand.`)
+  if(news.length&&!RLMK.busy)toast(news.length>1?`${news.length} of your sales went through. Collect your gold at the trading stand in a shop.`:`${rlMkBuyer(news[0])} bought your ${rlMkWhat(news[0].give)}. Collect ${rlMkName(news[0].want)} at the trading stand in a shop.`)
   const M=typeof rlUI==='function'&&rlUI().modal;if(M&&M.t==='market')render()}
 // listens to the offers of the class, and of the classes linked with it, while the student is in the Realm
 function rlMkStart(s){const key=store.kind+s.id+s.classId+rlHmIsle(s.classId);if(RLMK.on===key)return;if(RLMK.un)RLMK.un();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{}});

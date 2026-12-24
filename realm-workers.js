@@ -6,7 +6,7 @@
    longer for them to break [...] Travelers too").
    Three of every village walk out, one for wood, one for ore, one for
    plants, work with the student's own moves (kit of realm-gather.js),
-   and carry what they got to the trading stand. The goods drop at the stump,
+   and carry what they got to the shop. The goods drop at the stump,
    and they pick them up and hold them in front of them with both hands (Albert, 11:12 PM). Two travelers walk the
    roads around the village with a sack on their back.
    Every student sees them at the same work in the same place: each trip has its fixed time (TRIP), and
@@ -16,12 +16,12 @@
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {dice,around,beside} from './realm-same.js?v=202612240349';
+import {dice,around,beside} from './realm-same.js?v=202612240352';
 const CELL=1.5,SLOWER=5,LAND=156,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],TRIP=190,TOUR=150,CLOSER=2.5;     // how far from the village they work; seconds for one trip there and back, for a traveler's way from one place to the next, and for the last steps up to the work
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-logs',s:.5},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),ease=x=>x*x*(3-2*x);
-/* A: scene, me, camera, folk, kit, prop, partOf, looks (town: list of looks), towns ([{id,x,z}]), ROADS, stands(), room(x,z,r): is there space (only what stands there for every student counts), build(town): put up what is still missing around it, and say how much stands there, now(): the time everybody shares (seconds), students(): [x,z] of everybody who plays here, away(x,z): is it a camp or a boss's walk,
+/* A: scene, me, camera, folk, kit, prop, partOf, looks (town: list of looks), towns ([{id,x,z}]), ROADS, goods(): where a village's goods are brought ([{node,x,z,yaw}]), room(x,z,r): is there space (only what stands there for every student counts), build(town): put up what is still missing around it, and say how much stands there, now(): the time everybody shares (seconds), students(): [x,z] of everybody who plays here, away(x,z): is it a camp or a boss's walk,
    roadDist, regAt(x,z): the land there, others(): everybody else about [{x,z}], ground, solidC, dropSolid */
 const STOOP={lean:1.42,dip:.245,ahead:.13,head:-.12};   // how far down they go, in body heights and radians
 export function makeWorkers(A){
@@ -76,8 +76,8 @@ export function makeWorkers(A){
   function bare(w){if(w.g)A.scene.remove(w.g);if(w.tool)A.scene.remove(w.tool);if(w.pack)w.pack.removeFromParent();if(w.solid)A.dropSolid(w.solid);Object.assign(w,{pack:null,low:null,g:null,o:null,R:null,tool:null,solid:null,move:null,last:null})}
 
   /* ---------- a day's work ---------- */
-  // where each of a village's three stands beside the trading stand, and where the goods go
-  function posts(T){const s=A.stands().find(s=>s.node===T.id),done=[];T.posts=JOBS.map((job,i)=>{let best=null;
+  // where each of a village's three stands at the shop's front, and where the goods go
+  function posts(T){const s=A.goods().find(s=>s.node===T.id),done=[];T.posts=JOBS.map((job,i)=>{let best=null;
     if(s){const c=Math.cos(s.yaw),n=Math.sin(s.yaw);for(const u of[[-1.85,1.85,2.5],[1.85,-1.85,-2.5],[2.5,-2.5,1.85]][i])for(const v of[.2,.75,-.4]){const x=s.x+c*u+n*v,z=s.z-n*u+c*v,X=x+n*.6,Z=z+c*.6;if(!best&&A.room(x,z,.3)&&A.room(X,Z,.45)&&!done.some(p=>Math.hypot(p.x-x,p.z-z)<.75))best={x,z,X,Z,slot:job}}}
     if(!best)for(let n=0;n<40&&!best;n++){const a=n*2.4+i,d=3+n*.12,X=T.x+Math.sin(a)*d,Z=T.z+Math.cos(a)*d;if(A.room(X,Z,.45)&&!done.some(p=>Math.hypot(p.X-X,p.Z-Z)<1.2))best={x:X,z:Z+.6,X,Z,slot:job}}
     best??={x:T.x,z:T.z+4,X:T.x,Z:T.z+3.4,slot:job};done.push(best);return best})}
