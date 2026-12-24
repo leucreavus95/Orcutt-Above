@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240217';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240217';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612240217';
-import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240217';
-import {darkOf,hushModel} from './realm-dark.js?v=202612240217';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612240217';
-import {goalsOf} from './realm-campgoals.js?v=202612240217';
-import {shelvesOf} from './realm-shelves.js?v=202612240217';
+import {makeFire} from './realm-fire.js?v=202612240229';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240229';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612240229';
+import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240229';
+import {darkOf,hushModel} from './realm-dark.js?v=202612240229';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612240229';
+import {goalsOf} from './realm-campgoals.js?v=202612240229';
+import {shelvesOf} from './realm-shelves.js?v=202612240229';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -155,7 +155,7 @@ export function makeCamps(A,spots){
     const deep=lv>.6,[lx,lz]=local(c,me.x,me.z);c.packs.forEach(P=>P.tide=lv>.5?'high':'low');
     if(deep!==!!W.solid.length){if(deep){if(inPool(c,lx,lz)&&!A.busy()){toGate(c.id);say('The tide takes you back to the gate. Cross when the water has just gone out.',4200)}W.solid=W.P.map(([x,z,r])=>A.solidC(...at(c,x,z),Math.max(.4,r-.25)))}else{W.solid.forEach(A.dropSolid);W.solid=[]}}
     W.lv=lv}
-  function tideBox(c){if(!tide.box){tide.box=document.createElement('div');tide.box.className='tide';tide.box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(tide.box);const st=document.createElement('style');st.textContent='.tide{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.tide u{display:block;height:9px;margin-top:4px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.tide i{display:block;height:100%;background:linear-gradient(90deg,#2f93b0,#8fe4ea)}';document.head.appendChild(st)}
+  function tideBox(c){if(!tide.box){tide.box=document.createElement('div');tide.box.className='tide hudbar';tide.box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(tide.box);const st=document.createElement('style');st.textContent='.tide{position:absolute;left:50%;top:max(9%,62px);transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.tide u{display:block;height:9px;margin-top:4px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.tide i{display:block;height:100%;background:linear-gradient(90deg,#2f93b0,#8fe4ea)}';document.head.appendChild(st)}
     tide.box.style.display=c?'':'none';if(!c)return;const u=tide.t,lo=u<TIDE.low,left=lo?1-u/TIDE.low:u<TIDE_T-TIDE.fall?1-(u-TIDE.low)/(TIDE_T-TIDE.fall-TIDE.low):1;tide.box.querySelector('b').textContent=lo?'Low tide: you can cross':u<TIDE.low+TIDE.rise?'The tide is coming in!':u<TIDE_T-TIDE.fall?'High tide: wait':'The tide is going out';tide.box.querySelector('i').style.width=left*100+'%'}
 
   /* ---------- watch lamps (Lumen Spires) ----------
@@ -443,8 +443,8 @@ export function makeCamps(A,spots){
   /* ---------- a flame carried by hand (The Cold Forge) ----------
      The wind comes every 7 seconds, with a second of warning. Walking in it or running at any time shrinks the flame. */
   const C={p:1,g:null};
-  function carry(dt,now,speed,quiet){const T=[...things.values()].find(q=>q.s.kind==='flame'),on=!!(T&&T.s.on);if(!C.g){if(!on)return;C.g=flame();scene.add(C.g);C.box=document.createElement('div');C.box.className='flm';C.box.innerHTML='<b>Flame</b><u><i></i></u><span></span>';document.querySelector('.hud').appendChild(C.box);
-      const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
+  function carry(dt,now,speed,quiet){const T=[...things.values()].find(q=>q.s.kind==='flame'),on=!!(T&&T.s.on);if(!C.g){if(!on)return;C.g=flame();scene.add(C.g);C.box=document.createElement('div');C.box.className='flm hudbar';C.box.innerHTML='<b>Flame</b><u><i></i></u><span></span>';document.querySelector('.hud').appendChild(C.box);
+      const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:max(16%,62px);transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
       C.dust=[];for(let i=0;i<18;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.03),new THREE.MeshBasicMaterial({color:'#f4e6d4',transparent:true,opacity:0,depthWrite:false}));q.userData={o:i/18,a:(i*37%18)/18,y:.4+(i%6)*.4};scene.add(q);C.dust.push(q)}}
     C.g.visible=on;C.box.style.display=on?'':'none';if(!on){C.dust.forEach(q=>q.visible=false);C.t=0;C.p=1;return}
     if(!quiet)C.t=(C.t||0)+dt;const u=C.t%7,blow=u>4.6,warn=u>3.6&&!blow;
