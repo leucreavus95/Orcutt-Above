@@ -6,7 +6,7 @@
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
-import {makeFire} from './realm-fire.js?v=202612240526';
+import {makeFire} from './realm-fire.js?v=202612240531';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
@@ -22,7 +22,8 @@ export function makeCook(A,K){
   function empty(parts){if(kettle)return kettle;const g=kettle=A.partOf(parts).clone(),p=g.attributes.position,I=g.index.array,keep=[],soup=i=>p.getY(i)>.78&&Math.hypot(p.getX(i),p.getZ(i))<.41,spoon=i=>p.getY(i)>1.04;
     for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];if(!t.every(soup)&&!t.some(spoon))keep.push(...t)}g.setIndex(keep);return g}
   function model(){const g=new THREE.Group(),stone=L('#8d8a84',{flatShading:true});put(g,cyl(.55,.58,.05,11),stone,0,.025);
-    A.prop('camp-kettle',m=>{if(!m)return;const q=put(g,empty(m),A.propMat('camp-kettle',m),0,.04);q.scale.setScalar(KS)});
+    A.prop('camp-kettle',m=>{if(!m)return;const q=put(g,empty(m),A.propMat('camp-kettle',m),0,.04);q.scale.setScalar(KS);
+      const w=put(g,new THREE.LatheGeometry([[.4,.8],[.408,.9],[.414,.985]].map(v=>new THREE.Vector2(...v)),28),L('#30343d',{side:THREE.BackSide}),0,.04);w.scale.setScalar(KS);w.castShadow=false});   // the inside of the pot, above the food: it went out with the model's own soup
     const fl=makeFire(.4,.34);fl.position.y=.05;g.add(fl);
     const soup=new THREE.Mesh(new THREE.CircleGeometry(.345,24).rotateX(-Math.PI/2),L('#8fb6c4'));soup.position.y=POT;g.add(soup);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot(),color:'#ff8a34',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));glow.position.y=.25;glow.scale.setScalar(1.5);g.add(glow);
