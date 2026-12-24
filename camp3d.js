@@ -186,7 +186,7 @@ const men=[];
 const tag=(n,c)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texture(canvas(256,80,(x,w,h)=>{x.fillStyle=c;x.beginPath();x.roundRect(28,6,200,66,33);x.fill();x.fillStyle='#fff';x.font='46px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText(n,128,42)})),transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));s.scale.set(1.05,.33,1);s.renderOrder=9;return s};
 async function man(l,i){const st=await makeStudent();await st.set(l);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);
   const q={i,st,at,rg:rig(at,SIZE),P:K.newPose(),A:K.newPose(),yaw:0,ph:i*.23,v:0,back:false,sf:0,sl:0,feet:null,fw:0,throwT:9,aimW:0,w:0,s:null,job:'',sad:0,glad:0,idle:0,hold:0,stepD:0,side:1,fresh:true,name:null,yell:null};
-  if(i){q.name=tag(FRIENDS[i-1].n,TINT[i]);at.add(q.name);q.name.position.y=SIZE+.5;q.yell=tag('Help!','#e2402e');at.add(q.yell);q.yell.position.y=SIZE+.55}men[i]=q;return q}
+  if(i){q.name=tag(FRIENDS[i-1].n,TINT[i]);at.add(q.name);q.name.position.y=SIZE+.5;q.yell=tag('Help!','#e2402e');at.add(q.yell);q.yell.position.y=SIZE+.55}else wearBelt(q);men[i]=q;return q}
 /* Standing still, a foot stays exactly where it is while the body settles or turns above it. On the move, a foot that is down keeps its place too. Both are the same as in volley3d.js */
 const SIDES=['Left','Right'];
 function plant(q,P,p,tall,dt,off){const sp=Math.hypot(q.sf,q.sl),c=Math.cos(q.yaw),s=Math.sin(q.yaw),out=o=>({...o,x:p.x+(o.x*c+o.z*s)*tall,z:p.z+(o.z*c-o.x*s)*tall,yaw:o.yaw+q.yaw}),into=o=>{const x=(o.x-p.x)/tall,z=(o.z-p.z)/tall;return{...o,x:x*c-z*s,z:x*s+z*c,yaw:o.yaw-q.yaw}},near=(o,k,to)=>o[k]+=(to-o[k])*(1-Math.exp(-22*dt));
@@ -208,6 +208,9 @@ const WARM=(P,t)=>UPPER(P,{head:[8,Math.sin(t*.7)*10,0],armL:{u:[.36,-.72,.55],f
   GLAD=(P,t)=>{const w=Math.sin(t*8),b=.5+.5*w;return UPPER(P,{hip:[0,-.045+b*.04,0],chest:[-6,Math.sin(t*4)*7,0],head:[-8,0,Math.sin(t*4)*5],armL:{u:[.9,-.05+b*.85,.12],f:[.45+.25*(1-b),.9,.15]},armR:{u:[-.9,-.05+b*.85,.12],f:[-.45-.25*(1-b),.9,.15]}})},
   LAMP=P=>UPPER(P,{armL:{u:[.62,-.62,.42],f:[.3,.1,.9]},armR:{u:[-.4,-.9,.1],f:[-.2,-.8,.5]}});
 /* One swing: the axe sticks for a moment, is drawn back and comes down again. u: seconds since it hit, T: seconds for one round. CUT: how far through the swing it meets the tree */
+// a throw whose hand swings around the outside of the head, never through hair, hat or cheek
+const ARC=[{p:0,c:[-6,-34,0],u:[-.95,.02,-.4],f:[-.62,.8,-.12],l:[.6,-.2,.75]},{p:.5,c:[10,6,0],u:[-.88,.3,.4],f:[-.42,.62,.68],l:[.6,-.6,.4]},{p:1,c:[24,34,0],u:[-.12,-.55,.85],f:[.2,-.6,.75],l:[.5,-.8,-.3]}],
+  TOSS=(P,p)=>{const i=p>.5?1:0,a=ARC[i],b=ARC[i+1],k=ease((p-a.p)*2),m=n=>a[n].map((v,j)=>mix(v,b[n][j],k)),l=m('l');return UPPER(P,{chest:m('c'),armL:{u:l,f:[l[0]*.5,l[1],l[2]+.3]},armR:{u:m('u'),f:m('f')}})};
 const CUT=1.72,swing=(u,T)=>{const a=.14*T,b=.68*T;return u<a?CUT:u<b?mix(CUT,1.02,ease((u-a)/(b-a))):mix(1.02,CUT,((u-b)/(T-b))**1.8)};
 const SIDEWAYS=.0;
 function drawMan(q,s,G,dt,t){const mine=!q.i,at=q.at,P=q.P,lost=s.state==='lost',job=mine?s.job:s.act&&s.act.k==='chop'?s.act:null;
@@ -219,10 +222,10 @@ function drawMan(q,s,G,dt,t){const mine=!q.i,at=q.at,P=q.P,lost=s.state==='lost'
   q.ph=(q.ph+K.gait(Math.max(q.v,.05)).f*dt*(q.back?-1:1)*ease(q.v/.12)+100)%1;K.run(P,{v:q.v,ph:q.ph,t:t+q.i*2,turn:0,push:0});
   const camp=!mine&&s.state==='camp'&&!s.act&&!s.logs&&speed<.2&&hyp(s.x,s.z)<4;q.idle=near(q.idle,camp||title&&q.i?1:0,6,dt);if(q.idle>.01)K.blendPart(P,WARM(q.A,t+q.i*3),q.idle,false);
   q.hold=near(q.hold,!mine&&s.logs?1:0,9,dt);if(q.hold>.01)K.blendPart(P,CARRY(q.A),q.hold,false);
-  if(mine&&G.lv('lantern')&&!job){LAMP(q.A);for(const b of['LeftArm','LeftForeArm','LeftHand'])P.q[b].slerp(q.A.q[b],1-q.w)}
+  if(mine&&G.lv('lantern')){LAMP(q.A);for(const b of['LeftArm','LeftForeArm','LeftHand'])P.q[b].slerp(q.A.q[b],1-q.w)}
   q.throwT+=dt;const fa=!mine&&s.act&&s.act.k==='throw'?s.act.t:-1;q.aimW=near(q.aimW,throwing||fa>=0?1:0,12,dt);
-  if(q.aimW>.01){const c=q.throwT*4.2,p=mine?(c<.8?.18+c*1.025:mix(1,.18,ease((c-.8)/.7))):q.tossed=fa<0?q.tossed||1:fa<.2?fa*2.5:Math.min(1,.5+(fa-.2)*3.2);const L=mine&&G.lv('lantern')?P.q.LeftArm.clone():null,LF=L&&P.q.LeftForeArm.clone();K.blendPart(P,K.toss(q.A,p),q.aimW,false);if(L){P.q.LeftArm.copy(L);P.q.LeftForeArm.copy(LF);P.q.LeftHand.copy(LF)}
-    q.turn=q.aimW<.1?clamp(wrap(aim-q.yaw),-1.75,1.75):near(q.turn||0,clamp(wrap(aim-q.yaw),-1.75,1.75),20,dt);const turn=q.turn*q.aimW;for(const b in P.q)if(!LOW.test(b))P.q[b].premultiply(QT.setFromAxisAngle(UP,turn*(TWIST[b]||1)))}
+  if(q.aimW>.01){const c=q.throwT*4.2,p=mine?(c<.8?.18+c*1.025:mix(1,.18,ease((c-.8)/.7))):q.tossed=fa<0?q.tossed||1:fa<.2?fa*2.5:Math.min(1,.5+(fa-.2)*3.2);const L=mine&&G.lv('lantern')?P.q.LeftArm.clone():null,LF=L&&P.q.LeftForeArm.clone();K.blendPart(P,TOSS(q.A,p),q.aimW,false);if(L){P.q.LeftArm.copy(L);P.q.LeftForeArm.copy(LF);P.q.LeftHand.copy(LF)}
+    q.turn=q.aimW<.1?clamp(wrap(aim-q.yaw),-1.75,1.75):(q.turn||0)+clamp(near(q.turn||0,clamp(wrap(aim-q.yaw),-1.75,1.75),20,dt)-(q.turn||0),-11*dt,11*dt);const turn=q.turn*q.aimW;for(const b in P.q)if(!LOW.test(b))P.q[b].premultiply(QT.setFromAxisAngle(UP,turn*(TWIST[b]||1)))}
   if(lost)K.blend(P,WAVE(q.A,t+q.i),1);
   q.sad=near(q.sad,G.phase==='over'&&!lost?1:0,7,dt);if(q.sad>.01)K.blend(P,K.sad(q.A,t+q.i),q.sad);
   q.glad=near(q.glad,(G.phase==='pick'||s.joy>0)&&!lost&&q.v<.3?1:0,8,dt);if(s.joy>0)s.joy-=dt;if(q.glad>.01)K.blendPart(P,GLAD(q.A,t+q.i*.4),q.glad,false);
@@ -230,16 +233,28 @@ function drawMan(q,s,G,dt,t){const mine=!q.i,at=q.at,P=q.P,lost=s.state==='lost'
   const loose=lost,p={x:s.x,z:s.z,vx:lost?0:s.vx,vz:lost?0:s.vz};if(!title){plant(q,P,p,SIZE,dt,loose);grip(q,P,p,SIZE,dt,loose)}
   q.rg.before();K.put(P,q.st.bones);q.rg.after();
   // chopping with the axe, digging with both hands
-  const axe=axes[q.i];if(job){q.job=job.k;if(job.k==='dig'){const k=job.age/.8;q.s=gather(k<.35?mix(0,1,k/.35):1+((k-.35)%1)*4,{berry:[-.1,.3,.3]})}else{const T=mine?ME.swing:.95,h=mine?ME.hit:.95;q.s=sample('chop',swing(((job.t-h)%T+T)%T,T));q.s.hand.y+=.03}}
-  q.w=near(q.w,job?1:0,job?12:8,dt);if(q.w<.01)q.w=0;at.updateMatrixWorld(true);if(q.w&&q.s)q.rg.pose(q.s,q.w,null);axe.visible=q.w>.35&&q.job==='chop';if(axe.visible)putTool(axe,at,SIZE,q.s);
+  const axe=axes[q.i],swap=job&&q.job&&job.k!==q.job&&q.w>.05;
+  if(job&&!swap){q.job=job.k;if(job.k==='dig'){const k=job.age/.8;q.s=gather(k<.35?mix(0,1,k/.35):1+((k-.35)%1)*4,{berry:[-.1,.3,.3]})}
+    // a new tree: the axe goes on from where it is and still lands on the beat
+    else{const T=mine?ME.swing:.95,h=mine?ME.hit:.95;if(q.tree!==job){q.from=q.w>.05?q.cut:T-h;q.tree=job}else if(job.t<q.jt)q.from=T-h;q.jt=job.t;q.cut=mine&&job.t<h?mix(q.from,T,job.t/h):((job.t-h)%T+T)%T;q.s=sample('chop',swing(q.cut,T));q.s.hand.y+=.03}}
+  q.w=near(q.w,job&&!swap?1:0,swap?22:job?12:8,dt);if(q.w<.01)q.w=0;at.updateMatrixWorld(true);if(q.w&&q.s)q.rg.pose(q.s,q.w,null);axe.visible=q.w>.35&&q.job==='chop';if(axe.visible)putTool(axe,at,SIZE,q.s);
   at.position.y=lost?mix(-.62,-.2,s.dig):title?0:q.up=near(q.up||0,0,9,dt);if(lost)q.up=-.2;
   q.fresh=false;at.visible=!(mine&&s.safe>0&&G.phase!=='over'&&G.phase!=='pick'&&t*11%1<.36);under.put(s.x,.02,s.z,0,0,0,.95);
   if(q.name){q.name.visible=!lost&&!title&&(s.state==='walk'||s.joy>0);q.yell.visible=lost&&!title&&Math.sin(t*3+q.i)>-.3}
   // footprints
   if(!lost&&dt){q.stepD+=speed*SIZE*dt;if(q.stepD>.46){q.stepD=0;q.side*=-1;if(hyp(s.x,s.z)>2.6)step(s.x+Math.cos(q.yaw)*.1*q.side,s.z-Math.sin(q.yaw)*.1*q.side,q.yaw);if(mine)sound('step',90)}}
-  if(!mine&&s.logs&&q.hold>.4){const a=q.st.bones.LeftHand.getWorldPosition(P3).clone(),b=q.st.bones.RightHand.getWorldPosition(P3);for(let i=0;i<s.logs;i++)logs.put((a.x+b.x)/2+Math.sin(q.yaw)*(.05+i*.02),(a.y+b.y)/2+.1+i*.17,(a.z+b.z)/2+Math.cos(q.yaw)*(.05+i*.02),0,q.yaw+PI/2,0,.9)}}
+  if(!mine&&s.logs&&q.hold>.4){const a=q.st.bones.LeftHand.getWorldPosition(P3).clone(),b=q.st.bones.RightHand.getWorldPosition(P3);for(let i=0;i<s.logs;i++){const f=i*.172-.05;logs.put((a.x+b.x)/2+Math.sin(q.yaw)*f,(a.y+b.y)/2+.11,(a.z+b.z)/2+Math.cos(q.yaw)*f,0,q.yaw+PI/2,i?-.5:1.2,.9)}}}
+// a belt around whatever the student wears: its outline is measured on the clothes, and it turns with the waist
+const BELT=.5,belt=new THREE.Group(),beltM=paint({roughness:.6,side:THREE.DoubleSide});let waist=null;
+const ringG=mesh([part(new THREE.TorusGeometry(.017,.0045,6,14),'#d9dee8')],paint({roughness:.35}));
+function wearBelt(q){const N=36,w=Array(N).fill(0),v=V();q.st.root.traverse(o=>{const g=o.isSkinnedMesh&&o.visible&&o.geometry.attributes.position;if(!g)return;const B=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,arm=o.skeleton.bones.map(b=>/Arm|Hand/.test(b.name)),bare=i=>{let n=0;for(let k=0;k<4;k++)if(arm[B.getComponent(i,k)])n+=W.getComponent(i,k);return n<.3};for(let i=0;i<g.count;i++){if(!bare(i))continue;v.fromBufferAttribute(g,i);if(Math.abs(v.y-BELT)<.03&&Math.abs(v.x)<.125){const k=Math.round((Math.atan2(v.x,v.z)/TAU+1)*N)%N;w[k]=Math.max(w[k],hyp(v.x,v.z))}}});
+  const all=w.filter(x=>x),m=all.length?all.reduce((a,b)=>a+b)/all.length:.1,f=w.map((x,i)=>{for(let k=0;k<N/2&&!x;k++)x=w[(i+k)%N]||w[(i-k+N)%N];return x||m});waist=f.map((x,i)=>Math.max(x,(f[(i+1)%N]+f[(i+N-1)%N])/2)+.005);
+  const P=[],C=[],I=[],c=new THREE.Color('#7a4a2a'),H=.0125;for(let i=0;i<=N;i++){const a=i/N*TAU,r=waist[i%N];for(const[y,o]of[[-H,-.004],[-H,.003],[H,.003],[H,-.004]]){P.push(Math.sin(a)*(r+o),y,Math.cos(a)*(r+o));C.push(c.r,c.g,c.b)}if(i<N)for(let k=0;k<3;k++){const j=i*4+k;I.push(j,j+4,j+1,j+1,j+4,j+5)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();const o=new THREE.Mesh(g,beltM);o.castShadow=true;
+  const f0=waist[0],bk=mesh([part(slab(.034,.034,.006,.004,.002),'#ffd23a',[0,0,f0+.005]),part(slab(.018,.018,.007,.002,.001),'#7a4a2a',[0,0,f0+.006])],paint({roughness:.4}));belt.clear();belt.add(o,bk,ringG);belt.position.set(0,BELT-.485,.01);q.st.bones.Spine.add(belt)}
+function beltAt(q,off){const n=waist.length,k=((off+PI)/TAU*n+n)%n,i=Math.floor(k),r=mix(waist[i%n],waist[(i+1)%n],k-i)+.014,a=off+PI;ringG.position.set(Math.sin(a)*r,-.004,Math.cos(a)*r);ringG.rotation.set(0,a+PI/2,0);belt.updateWorldMatrix(true,true);return ringG.getWorldPosition(new THREE.Vector3())}
 /* the sled follows on its rope, keeps out of trunks and never runs into the student */
-const sl={x:0,z:4,yaw:0,tr:0,n:0};
+const sl={off:0,x:0,z:4,yaw:0,tr:0,n:0};
 function drawSled(G,dt){const me=G.me,D=1.85;let dx=me.x-sl.x,dz=me.z-sl.z,d=hyp(dx,dz)||1;if(d>5){sl.x=me.x-dx/d*D;sl.z=me.z-dz/d*D}const x0=sl.x,z0=sl.z;
   if(d>D){sl.x+=dx/d*(d-D);sl.z+=dz/d*(d-D)}else if(d<1.25){sl.x-=dx/d*(1.25-d);sl.z-=dz/d*(1.25-d)}
   for(const s of G.solids(sl.x,sl.z,.42)){const a=sl.x-s.x,b=sl.z-s.z,q=hyp(a,b)||1,k=s.r+.42-q;if(k>0){sl.x+=a/q*k;sl.z+=b/q*k}}
@@ -247,7 +262,8 @@ function drawSled(G,dt){const me=G.me,D=1.85;let dx=me.x-sl.x,dz=me.z-sl.z,d=hyp
   sl.tr+=mv;if(sl.tr>.34){sl.tr=0;if(hyp(sl.x,sl.z)>3)for(const s of[-1,1])step(sl.x+Math.cos(sl.yaw)*.27*s,sl.z-Math.sin(sl.yaw)*.27*s,sl.yaw,.022,.19)}
   // logs lie on it in rows
   const c=Math.cos(sl.yaw),s=Math.sin(sl.yaw);sl.n=me.logs;for(let i=0;i<me.logs;i++){const r=Math.floor(i/5)*2+(i%5>2?1:0),k=i%5,x=k<3?(k-1)*.2:(k-3.5)*.2,y=.35+r*.165;logs.put(sl.x+c*x-s*.05,y,sl.z-s*x-c*.05,0,sl.yaw,0,1)}
-  const a=V(me.x-dx/d*.17,.66,me.z-dz/d*.17),b=V(sl.x+s*.66*long,.32,sl.z+c*.66*long),mid=a.clone().add(b).multiplyScalar(.5);mid.y-=clamp(D-d,0,.5)*.6;for(const[e,f]of[[a,mid],[mid,b]]){const v=f.clone().sub(e),L=v.length();ropes.mat4(M4.compose(e,QT.setFromUnitVectors(UP,v.divideScalar(L)),S3.set(1,L,1)))}
+  // the rope is tied to a belt: its ring slides around the back and stops at the hips, so the rope never comes out in front
+  const q=men[0],off=clamp(wrap(Math.atan2(-dx,-dz)-q.yaw-PI),-1.4,1.4);sl.off=near(sl.off,off,12,dt);const a=beltAt(q,sl.off),b=V(sl.x+s*.66*long,.32,sl.z+c*.66*long),mid=a.clone().add(b).multiplyScalar(.5);mid.y-=clamp(D-d,0,.5)*.6;for(const[e,f]of[[a,mid],[mid,b]]){const v=f.clone().sub(e),L=v.length();ropes.mat4(M4.compose(e,QT.setFromUnitVectors(UP,v.divideScalar(L)),S3.set(1,L,1)))}
   sled.visible=!title;if(!sled.visible)ropes.n=0;ropes.done()}
 
 /* ---------- creatures ---------- */
