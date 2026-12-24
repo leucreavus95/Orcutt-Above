@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240122';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240122';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612240122';
-import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240122';
-import {darkOf,hushModel} from './realm-dark.js?v=202612240122';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612240122';
-import {goalsOf} from './realm-campgoals.js?v=202612240122';
-import {shelvesOf} from './realm-shelves.js?v=202612240122';
+import {makeFire} from './realm-fire.js?v=202612240213';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240213';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612240213';
+import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240213';
+import {darkOf,hushModel} from './realm-dark.js?v=202612240213';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612240213';
+import {goalsOf} from './realm-campgoals.js?v=202612240213';
+import {shelvesOf} from './realm-shelves.js?v=202612240213';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -399,15 +399,20 @@ export function makeCamps(A,spots){
   /* ---------- the marker for the next step ---------- */
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,40,12,1,true),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));scene.add(beam);
   const box=document.createElement('div');box.className='next';box.innerHTML='<i>➤</i><div><b></b><span></span></div>';document.querySelector('.hud').appendChild(box);
-  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next:not(.do){pointer-events:auto;cursor:pointer}.next:not(.do):not(.open) span{display:none}.next:not(.do):not(.open) b::after{content:" ▾"}.next.open:not(.do){max-width:46vw}}';document.head.appendChild(css);
   const place=()=>{let full=false;try{full=innerHeight>=parent.innerHeight-2}catch(e){}box.style.top=full?'56px':''};place();addEventListener('resize',place);   // full screen has its own button in that corner
+  // a sideways phone has room for the title only: a tap on the box opens the clue, another one closes it
+  box.addEventListener('click',()=>box.classList.toggle('open'));
   let next=null;
   // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
-  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;beam.position.set(x,A.heightAt(x,z)+20,z)}
-  function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();if(shown)return;box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
+  // back: every monster of the kind a step asks for was just beaten; the marker stands where the first one returns, and the line counts down to it
+  const line=()=>{const s=Math.ceil((next.back||0)/1000);return next.n.d+(s>0?` · back in ${s/60|0}:${String(s%60).padStart(2,'0')}`:'')};
+  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;next.back=q&&q[2];if(!shown)box.querySelector('span').textContent=line();beam.position.set(x,A.heightAt(x,z)+20,z)}
+  // do: a step of gathering or crafting. Its line is short and says how much is missing, so it also shows on a phone
+  function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();if(shown)return;box.classList.toggle('do',!!n.go);box.querySelector('b').textContent=n.n;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
 
   // inside a camp the same corner shows the camp's own goal
-  let shown='';const tell=t=>{const k=t?t.n+'|'+t.d:'';if(k===shown||!next)return;const fresh=!!t!==!!shown;shown=k;const n=t||next.n;box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=n.d;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}};
+  let shown='';const tell=t=>{const k=t?t.n+'|'+t.d:'';if(k===shown||!next)return;const fresh=!!t!==!!shown;shown=k;const n=t||next.n;box.classList.toggle('do',!t&&!!n.go);box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=t?t.d:line();if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}};
   function update(){const S=A.data().story;setNext(S.next);camps.forEach(sync);syncThings()}
   // back to the gate after a lost fight
   // far enough back that no gate guard can see the student there (VIEW), so a lost fight isn't followed by the same one at once

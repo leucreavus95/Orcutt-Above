@@ -34,7 +34,7 @@ const rlMkOpen=(p,x)=>{const r=rlMkReg(x);return!r||rlRegOpen(p,r)};   // only g
 const rlMkHas=(p,x)=>x.k==='gold'?p.gold>=x.n:x.k==='mat'?rlMatHave(p,x.m)>=x.n:!!p.gear.find(g=>g.i===x.i&&!rlOwner(p,g.i));
 function rlMkTake(p,x){if(!rlMkHas(p,x))return false;if(x.k==='gold')p.gold-=x.n;else if(x.k==='mat')rlMatSpend(p,x.m,x.n);else p.gear=p.gear.filter(g=>g.i!==x.i);return true}
 function rlMkAdd(p,x){if(x.k==='gold')p.gold+=x.n;else if(x.k==='mat'){const b=rlRaw(x.m)?p.store:p.mat;b[x.m]=(b[x.m]||0)+x.n}else p.gear.push({...JSON.parse(JSON.stringify(x.g)),i:p.gid++})}
-const rlMkMatN=k=>k==='gold'?'Gold ore':RL_MAT[k].n;   // so it isn't mistaken for coins
+const rlMkMatN=k=>RL_MAT[k].n;
 const rlMkName=x=>x.k==='gold'?`${rlNum(x.n)} gold`:x.k==='mat'?`${x.n} ${x.n!==1&&RL_MAT[x.m].pl||rlMkMatN(x.m).toLowerCase()}`:`${rlGearName(x.g)} +${x.g.lv}`;
 const rlMkWhat=x=>x.k==='gear'?rlGearName(x.g):rlMkName(x);
 const rlMkFair=(a,b)=>{const q=rlMkVal(a)/rlMkVal(b);return q<=RL_MKFAIR+1e-9&&q>=1/RL_MKFAIR-1e-9};
