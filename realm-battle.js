@@ -158,13 +158,21 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
   const S=st.getBoundingClientRect(),todo=[],top=S.width>1000?54:S.width<760&&S.height<=500?42:4;   // the lowest edge of the bar at the top, in the middle of the screen
   for(const el of box.children){const spr=el.querySelector('.rlb-spr'),tag=el.querySelector('.rlb-tag');if(!spr||!tag)continue;const o=window.RlFig3d&&RlFig3d.over(el),at=o||rlbTagSpot(el,spr);if(!at)continue;
     const E=el.getBoundingClientRect(),P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x=o?S.left+o[0]:P.left+P.width*at[0],y=Math.max(o?S.top+o[1]:P.top+P.height*at[1],S.top+top+tag.offsetHeight);   // a tall boss's bar stays on the screen
-    const k=el.offsetWidth&&E.width/el.offsetWidth||1;todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,tag.offsetHeight]}
+    const k=el.offsetWidth&&E.width/el.offsetWidth||1;todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,tag.offsetHeight,tag.offsetWidth]}
   // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
-  const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth])});
+  const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length)rlbBars(S);
   for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
   for(const q of say)rlbSayAt(...q);
   rlbTagRaf=requestAnimationFrame(rlbTags)}
-function rlbSayAt(f,p,W,wide=f.offsetWidth){const w=wide/2+6;f.style.left=Math.max(w,Math.min(W-w,p[0])).toFixed(1)+'px';f.style.top=(p[1]-p[2]-2).toFixed(1)+'px'}
+// The name of a skill stands above the health bar. Where the screen ends there, as over a guardian on a phone held sideways, it stands beside the bar; and it keeps clear of the
+// turn order and the buttons (rlbTop: where those are on the stage)
+let rlbTop=[];
+function rlbBars(S){rlbTop=['#rlb-order','.rlb-top .row'].map(q=>{const e=document.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left-S.left,r.top-S.top,r.right-S.left,r.bottom-S.top]:null})}
+function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight){const w=wide/2+6,[order,btns]=rlbTop,on=(r,x,y)=>r&&x+w>r[0]&&x-w<r[2]&&y>r[1]&&y-high<r[3];let x=Math.max(w,Math.min(W-w,p[0])),y=p[1]-p[2]-2;
+  if(y-high<2){x=Math.min(W-w,p[0]+(p[3]||90)/2+w);y=Math.max(p[1]+2,high+2)}
+  if(on(btns,x,y))y=btns[3]+high+4;
+  if(on(order,x,y)){if(order[2]+w-x<90)x=order[2]+w;else y=order[3]+high+4}
+  f.style.left=x.toFixed(1)+'px';f.style.top=y.toFixed(1)+'px'}
 // the name of the skill, over the fighter who uses it, from the wind-up until the skill is over (and never too short to read)
 function rlbSay(uid,text,note,col){const box=document.getElementById('rlb-floats'),el=document.getElementById('rlu-'+uid);if(!box||!el)return;
   rlbHush(uid,true);const f=document.createElement('div');f.className='rlb-say';f.dataset.u=uid;f.__t=performance.now();f.style.setProperty('--uc',col);f.innerHTML=`<b>${esc(text)}</b>${note?`<small>${esc(note)}</small>`:''}`;
@@ -175,7 +183,7 @@ function rlbHush(uid,now){document.querySelectorAll('.rlb-say,.rlb-ult').forEach
   if(now)go();else setTimeout(go,Math.max(0,RL_SAYMIN/Math.sqrt(sp)-(performance.now()-f.__t)))})}
 function rlbFloat(uid,text,cls){const box=document.getElementById('rlb-floats'),p=rlbPt(uid,'head');if(!box||!p)return;const f=document.createElement('span');f.className='rlb-float '+(cls||'');f.textContent=text;const at=document.getElementById('rlu-'+uid).__pt;f.style.left=((at?at[0]:p.x)+vR(-14,14))+'px';f.style.top=(at?at[1]+p.h*.1:p.y)+'px';box.appendChild(f);setTimeout(()=>f.remove(),1200)}
 function rlbShake(big){const c=document.getElementById('rlb-cam');if(!c||STILL)return;c.classList.remove('shake','shake2');void c.offsetWidth;c.classList.add(big?'shake2':'shake')}
-function rlbBanner(uid,text,note,col){const box=document.getElementById('rlb-floats');if(!box)return;const w=document.createElement('div');w.className='rlb-ult';w.dataset.u=uid;w.__t=performance.now();w.style.setProperty('--uc',col);w.innerHTML=`<span>${esc(text)}${note?`<small>${esc(note)}</small>`:''}</span>`;box.appendChild(w)}
+function rlbBanner(uid,text,note,col){const box=document.getElementById('rlb-floats');if(!box)return;const w=document.createElement('div');const u=rlUI().b&&rlUI().b.B.find(uid);w.className='rlb-ult'+(u&&u.side?' foe':'');w.dataset.u=uid;w.__t=performance.now();w.style.setProperty('--uc',col);w.innerHTML=`<span>${esc(text)}${note?`<small>${esc(note)}</small>`:''}</span>`;box.appendChild(w)}
 // whose turn it is, without showing what his skill will do yet: health, effects and falls change when the blow lands
 function rlbTurn(uid){const b=rlUI().b;for(const u of b.B.all()){const el=document.getElementById('rlu-'+u.uid);if(el)el.classList.toggle('turn',u.uid===uid)}}
 // champions whose own buffs and healing wait until they are back on their spot
@@ -249,7 +257,9 @@ async function rlbPlay(ev){
     else if(e.k==='det'){rlbFloat(e.u,'Detonate!','crit');const p=rlbPt(e.u);if(p&&!own){vfxBurst(p.x,p.y,'fox',40,1.6);vfxP({x:p.x,y:p.y,life:.45,s:10,grow:320,c:'#ffb347',shape:'shock'})}rlbShake(true);await rlbDelay(260)}
     else if(e.k==='cleanse'||e.k==='strip'){rlbFloat(e.u,e.k==='cleanse'?'Cleansed':'Buffs removed',e.k==='cleanse'?'buff':'debuff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,e.k==='cleanse'?'#ffffff':'#ff4d6d',e.k==='cleanse');rlbSync();await rlbDelay(130)}
     else if(e.k==='wave'){await rlbDelay(520);const f=document.getElementById('rlb-floats');if(f){const w=document.createElement('div');w.className='rlb-banner';w.textContent=`Wave ${e.n+1}`;f.appendChild(w);setTimeout(()=>w.remove(),1300)}rlbBuild(1);await rlbReady;await rlbDelay(800)}
-    else if(e.k==='end'&&e.r==='win'){const st=document.getElementById('rlb-stage');if(st){const S=st.getBoundingClientRect();for(let i=0;i<70;i++)vfxP({x:vR(0,S.width),y:-10,vx:vR(-40,40),vy:vR(120,260),life:vR(1.4,2.4),s:vR(4,7),c:rlRand(['#ffd60a','#38d39f','#4aa8ff','#ff7eb6','#fff']),shape:'sq',vr:vR(-8,8),glow:false})}}
+    else if(e.k==='end'&&e.r==='win'){const st=document.getElementById('rlb-stage');if(st){const S=st.getBoundingClientRect();for(let i=0;i<70;i++)vfxP({x:vR(0,S.width),y:-10,vx:vR(-40,40),vy:vR(120,260),life:vR(1.4,2.4),s:vR(4,7),c:rlRand(['#ffd60a','#38d39f','#4aa8ff','#ff7eb6','#fff']),shape:'sq',vr:vR(-8,8),glow:false})}
+      // a captain, a guardian or a boss who fell last is seen falling before the result covers him
+      const q=ev.slice(0,at).reverse().find(x=>x.k==='die'),u=q&&B.find(q.u);if(u&&u.side&&(u.boss||u.elite))await rlbDelay(1100)}
     else if(e.k==='fxgone')rlbSync();
   }
   rlbHush();rlbSync();
@@ -281,7 +291,10 @@ html:has(#rlb){overflow:hidden}
 .rlb-shadow{position:absolute;left:12%;right:12%;bottom:-3%;height:8%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent)}
 .rlb-ring{position:absolute;left:-6%;right:-6%;bottom:-6%;height:14%;border-radius:50%;border:3px solid transparent;opacity:0;transition:opacity .2s}
 .rlb-u.turn .rlb-ring{opacity:1;border-color:#ffd60a;box-shadow:0 0 20px #ffd60a,inset 0 0 14px #ffd60a;animation:rlRing 1.2s ease-in-out infinite}
-.rlb-u.targetable{cursor:pointer}.rlb-u.targetable .rlb-ring{opacity:1;border-color:#ff4d6d;box-shadow:0 0 18px #ff4d6d;animation:rlRing .9s ease-in-out infinite}
+.rlb-u.targetable{cursor:pointer}
+/* while a target is chosen, only those who can be chosen take the tap: a champion on his way home may stand right in front of a captain. Their place is a little larger than their square, for wings, tails and thumbs */
+.rlb-units:has(.targetable) .rlb-u:not(.targetable){pointer-events:none}.rlb-u.targetable::before{content:'';position:absolute;inset:-14% -22% -4%}
+.rlb-u.targetable .rlb-ring{opacity:1;border-color:#ff4d6d;box-shadow:0 0 18px #ff4d6d;animation:rlRing .9s ease-in-out infinite}
 .rlb-u.targetable:hover .rlb-spr{filter:brightness(1.25) drop-shadow(0 0 10px #ff4d6d)}
 @keyframes rlRing{50%{transform:scale(1.08)}}
 .rlb-tag{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);width:clamp(64px,58%,130px);display:flex;flex-direction:column;gap:2px;pointer-events:none}
@@ -335,7 +348,9 @@ html:has(#rlb){overflow:hidden}
 @keyframes rlUlt{0%{transform:translateX(-40%) skewX(-12deg);opacity:0}}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:60px;color:#fff;text-shadow:0 0 30px #000,0 4px 0 #000;animation:rlBanner 1.3s ease-out forwards}
 @media(max-aspect-ratio:1/1){.rlb{--rt:124px;--rb:168px}.rlb-u{left:calc(var(--px)*1%);top:calc(var(--py)*1%);z-index:var(--py);--h:min(21cqh,33cqw)}.rlb-bg{top:-66%;height:170%}.k-wind .rlb-bg{top:-54%;height:158%}}
-@media(max-height:500px){.rlb{--rt:52px;--rb:90px}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{font-size:28px}}
+@media(max-height:500px){.rlb{--rt:52px;--rb:90px}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{font-size:28px}
+/* an enemy's big words stand at the left, under the turn order: in the middle they would hide his face while he winds up */
+.rlb:not(.co):not(:has(.tw-chips)) .rlb-ult.foe{top:68px;right:auto;place-items:start}.rlb:not(.co):not(:has(.tw-chips)) .rlb-ult.foe span{font-size:24px;padding:4px 34px 4px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}}
 @media(max-width:700px){.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-fx{border-width:1.5px}.rlb-fx i{font-size:9px;line-height:10px}.rlb-fx b{font-size:9px;line-height:10px;min-width:10px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{padding:4px 24px}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rlb *{animation:none!important;transition:none!important}}
 `;document.head.appendChild(st)})();
