@@ -86,14 +86,15 @@ const RL_ROSTER=[
      sk:[rlSk('Charged Arrow',{m:3.8,critMark:true}),
          rlSk('Triple-Shot',{cd:3,tg:'eA',m:1.5,bounce:3,fx:[['mark',2,50]]}),
          rlSk('Arrow Rain',{cd:4,tg:'eA',m:1.8,fx:[['slow',2,50],['defBreak',1,25]]})]}},
-  // Milo, the spear farmhand (chibi art). Common. A vanguard: his thrust pierces armor, his sweep keeps the
-  // line at bay, and his Skycharge hits hardest as an opening strike on an unhurt enemy.
+  // Milo, the farmhand. Common attacker. No spear: a long two-handed pitchfork, and a hay bale on his back. His thrust pierces armor, a
+  // wide swing sends a gust of straw through the whole line and delays it, and he hurls the bale itself, hardest at an unhurt enemy;
+  // without that weight he is faster for a while.
   {id:'lance',col:{c:'#6f9a5a',l:'#eef2e6',d:'#22301a'},vp:['#ffffff','#eef2e6','#b8c4a8','#4a5a3a'],
    hero:{n:'Milo',r:1,role:'atk',spd:112,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'spd',v:10},
-     ev:['Milo','Milo Brightspear','Milo, the Skylance'],
-     sk:[rlSk('Spear Thrust',{m:3.5,ign:.4}),
-         rlSk('Winding Sweep',{cd:3,tg:'eA',m:1.8,fx:[['atbDown',25,60]]}),
-         rlSk('Skycharge',{cd:4,m:4.2,opener:.6,fx:[['self','spdUp',2]]})]}},
+     ev:['Milo','Milo Haymaker','Milo, the Harvest Knight'],
+     sk:[rlSk('Pitchfork Thrust',{m:3.5,ign:.4}),
+         rlSk('Haymaker',{cd:3,tg:'eA',m:1.8,fx:[['atbDown',25,60]]}),
+         rlSk('Bale Toss',{cd:4,m:4.2,opener:.6,fx:[['self','spdUp',2]]})]}},
   // Pip, the mushroom scout. Uncommon. No weapon but his own giant cap: he takes it off and wallops with it, fans sleepy spores that
   // make an enemy Drowsy (sometimes it nods off and loses a turn), and sows mushrooms that pop at the feet of the whole line.
   {id:'shroom',col:{c:'#c8442c',l:'#f6ead2',d:'#3a1a10'},vp:['#ffffff','#f6ead2','#d9b98a','#8a5a30'],
@@ -351,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
