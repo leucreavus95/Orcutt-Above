@@ -60,35 +60,36 @@
 <button class="jump ride" id="ride" aria-label="Ride or get off">Ride</button>
 <div class="load" id="load">Building the Realm…</div>
 <script type="module">
+try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240120';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612240120';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240120';
-import {makeRooms} from './realm-rooms.js?v=202612240120';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240120';
-import {makeRounds} from './realm-rounds.js?v=202612240120';
-import {drawNear,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240120';
-import {foeSkin} from './realm-foeskin.js?v=202612240120';
-import {makeMaze} from './realm-maze.js?v=202612240120';
-import {makeMap} from './realm-map.js?v=202612240120';
-import {makeLife,lightWindows} from './realm-life.js?v=202612240120';
-import {makeAnimals} from './realm-animals.js?v=202612240120';
-import {makeMood} from './realm-mood.js?v=202612240120';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240120';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240120';
-import {makeRide} from './realm-ride.js?v=202612240120';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240120';
-import {makeRace} from './realm-racing.js?v=202612240120';
-import {makeFolk} from './realm-folk.js?v=202612240120';
-import {makeWalkers} from './realm-walkers.js?v=202612240120';
-import {WAYS} from './realm-ways.js?v=202612240120';
-import {makeFriends} from './realm-friends.js?v=202612240120';
-import {fires} from './realm-fire.js?v=202612240120';
-import {makeWorkers} from './realm-workers.js?v=202612240120';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240120';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240120';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240128';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612240128';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240128';
+import {makeRooms} from './realm-rooms.js?v=202612240128';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240128';
+import {makeRounds} from './realm-rounds.js?v=202612240128';
+import {drawNear,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240128';
+import {foeSkin} from './realm-foeskin.js?v=202612240128';
+import {makeMaze} from './realm-maze.js?v=202612240128';
+import {makeMap} from './realm-map.js?v=202612240128';
+import {makeLife,lightWindows} from './realm-life.js?v=202612240128';
+import {makeAnimals} from './realm-animals.js?v=202612240128';
+import {makeMood} from './realm-mood.js?v=202612240128';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240128';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240128';
+import {makeRide} from './realm-ride.js?v=202612240128';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240128';
+import {makeRace} from './realm-racing.js?v=202612240128';
+import {makeFolk} from './realm-folk.js?v=202612240128';
+import {makeWalkers} from './realm-walkers.js?v=202612240128';
+import {WAYS} from './realm-ways.js?v=202612240128';
+import {makeFriends} from './realm-friends.js?v=202612240128';
+import {fires} from './realm-fire.js?v=202612240128';
+import {makeWorkers} from './realm-workers.js?v=202612240128';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240128';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240128';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -420,6 +421,8 @@ const MODEL_H=1.2;
    - names: his clips, in the order they have in the file; ready: they are used just as they are.
      A bare Tripo rig (no ready) can still ask for solid, hold, tuck, idleSlow and idleCalm, see below.
    Their files use meshopt compression, so the decoder is loaded the first time one is needed. */
+// a wolf asleep: on its belly, legs folded, head down beside its paws. Turns of its bones (x, y, z) and how far one comes down
+const CURLED={wSpine:[0,0,0,-.34],wNeck:[0,-.25,-1.1],wHead:[0,-.25,.9],wTail1:[0,.6,.2],wTail2:[0,.6,.6],wTail3:[0,.5,.5]};for(const s of['wL_','wR_'])for(const[b,a]of[['FUp',-.9],['FLow',2],['FPaw',-1.1],['HUp',1.2],['HLow',-1.8],['HCan',1.6],['HPaw',-1]])CURLED[s+b]=[0,0,a];
 const TRIPO={
   // the seven rebuilt champions (renbattle/rebuilt3d.js): ready clips too. Kai's trident stands taller than he does, so his box is scaled up
   kai:{yaw:-Math.PI/2,grow:[1.13,1.19,1.13],names:['pose','run','walk','thrust','wave','ward','hit','down'],ready:1},
@@ -457,11 +460,12 @@ const TRIPO={
   pip:{yaw:-Math.PI/2,grow:[1,1.035,1.085],names:['pose','run','walk','wallop','glide','hopoff','puff','burst','hit','down'],ready:1},
   // the roaming bosses (realm-roamrules.js): each made for one land, their clips named in the file. pace as for the golem
   cinderwing:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.29,0.375]},reefback:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.92,0.566]},solstice:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.46,0.573]},blotmaw:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.66,1.01]},stillwinter:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[1.49,0.215]},overdue:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.84,0.422]},
+  // sleep: [clip, how far into it, how deep he digs himself in, in parts of his height, how his bones turn from there] is how a monster without a sleep clip of its own lies there (sleepClip)
   // the rock golem: his clips are made for him and ready to use, so nothing is calmed or held. pace: clip speed per unit walked, run
-  golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34]},
+  golem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','harden','hit','down'],ready:1,pace:[1.15,.34],sleep:['kneeling',.5]},
   slime:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','gloop','splash','hit','down'],ready:1,pace:[1.5,.34]},
-  wolf:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pounce','howl','hit','down'],ready:1,pace:[1.5,.177]},
-  drake:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','whip','breath','hit','down'],ready:1,pace:[1.46,.233]},
+  wolf:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pounce','howl','hit','down'],ready:1,sleep:['pose',0,0,CURLED],pace:[1.5,.177]},
+  drake:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','whip','breath','hit','down'],ready:1,sleep:['down',1],pace:[1.46,.233]},
   // the specter floats, so no steps to match: both clips play near their own speed
   specter:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','touch','grasp','hit','down'],ready:1,pace:[1,.21]},
   wisp:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','flicker','glow','hit','down'],ready:1,pace:[1,.21]},
@@ -471,7 +475,7 @@ const TRIPO={
   arbiter:{yaw:-Math.PI/2,grow:[1],names:['pose','wind','open','walk','run','sentence','order','verdict','hit','down'],ready:1,pace:[.8,.2]},
   wraith:{yaw:-Math.PI/2,grow:[1],names:['pose','wind','mist','walk','run','quill','wipe','page','hit','down'],ready:1,pace:[.8,.2]},
   frostfang:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','claw','breath','avalanche','hit','down'],ready:1,pace:[1.87,.413]},
-  crab:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pinch','shell','hit','down'],ready:1,pace:[2.34,.523]},
+  crab:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','pinch','shell','hit','down'],ready:1,sleep:['shell',.8,.3],pace:[2.34,.523]},
   inkling:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','spit','blot','hit','down'],ready:1,pace:[2.42,.549]},
   papergolem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','shuffle','hit','down'],ready:1,pace:[1.73,.485]},
   treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[2.38,.658]}};
@@ -519,11 +523,13 @@ const glbCache={},filed=()=>Object.assign(new GLTFLoader(),{keepFiles:true});   
 
 // the clips start one frame late, which held the first pose for a moment each time a walk looped
 function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
+// one moment of another clip, held: how a monster sleeps. It breathes in modelRest
+function sleepClip(L,[n,at,,turn={}]){const c=L.find(a=>a.name===n);if(!c)return;const t=c.duration*at;L.push(Object.assign(new THREE.AnimationClip('sleep',1,c.tracks.map(k=>{const v=k.createInterpolant().evaluate(t);const[b,w]=k.name.split('.'),q=turn[b],o=Array.from(v);if(q&&w==='position')o[1]+=q[3]||0;if(q&&w==='quaternion')new THREE.Quaternion(...o).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(q[0],q[1],q[2]))).toArray(o);return new k.constructor(k.name,[0],o)})),{held:true}))}
 function loadModel(k,cb){let c=glbCache[k];
   if(!c){c=glbCache[k]={cbs:[],g:null,fail:0};const T=TRIPO[k.split('-')[0]],fail=()=>{c.fail=1;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(null))};
     const go=dec=>{const L=filed();if(dec)L.setMeshoptDecoder(dec);L.load('models/'+k+'.glb',g=>{
       if(T){if(T.solid)tripoSolid(g.scene,T.solid);g.animations.forEach((a,i)=>{a.name=T.names[i]||a.name;if(T.ready)return;if(a.name==='pose')tripoCalm(a,T.idleCalm,T.idleSlow);else if(a.name==='walk'||a.name==='run')tripoInPlace(a,(g.scene.getObjectByName('Hip')||{}).position)})}
-      g.animations.forEach(tightClip);c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,fail)};
+      g.animations.forEach(tightClip);if(T&&T.sleep)sleepClip(g.animations,T.sleep);c.g=g;const f=c.cbs;c.cbs=[];f.forEach(fn=>fn(g))},undefined,fail)};
     if(T||k==='student-body')meshoptDecoder().then(d=>d?go(d):fail());else go(null)}
   if(c.g){c.g.scene.traverse(o=>{if(o.material)want(o.material.map)});cb(c.g)}else if(c.fail)cb(null);else c.cbs.push(cb)}
 function attachModel(g,k,height,dress){
@@ -534,17 +540,20 @@ function attachModel(g,k,height,dress){
     if(T&&T.flame)import('./renbattle/wick-flame.js').then(f=>f.addFlame(o,T.flame)).catch(()=>{});
     const piv=new THREE.Group();piv.add(o);g.add(piv);
     const mx=new THREE.AnimationMixer(o),A={};gl.animations.forEach(c=>A[c.name]=mx.clipAction(c));
-    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:0,off:0,pace:T&&T.pace||[.6,.2]};
+    g.userData.model={piv,mx,A,cur:null,yaw:g===me.g?me.yaw||0:0,idleYaw:0,off:0,pace:T&&T.pace||[.6,.2],dig:T&&T.sleep&&T.sleep[2]||0};
     if(T&&T.hold){const M=g.userData.model;M.rest=[];o.traverse(b=>{if(!b.isBone)return;const m=/^(L|R)_(Clavicle|Upperarm|Forearm|Hand)$/.exec(b.name);if(m)M.rest.push([b,b.quaternion.clone(),m[1]==='R'?T.hold[0]:T.hold[1]])});
       if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612240120').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612240128').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 // see: he turns see-through while he stands between the camera and the student
 function enemyModel(g,m,height,r,see){const E=ENEMY[m.id];if(E)loadModel(E.file,()=>inTurn(()=>attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o);if(see)o.traverse(q=>{if(q.isMesh&&q.material.isMeshStandardMaterial&&!q.material.transparent){q.material.userData.key=q.material.customProgramCacheKey();seeThrough(q.material)}})})))}
 function modelAnim(M,name,ts){const a=M.A[name]||(name==='pose'&&M.A.idle)||M.A.walk;if(!a)return;if(M.cur!==a){a.reset().play();if(M.cur)M.cur.crossFadeTo(a,.25,false);M.cur=a}a.timeScale=ts}
+// a sleeper breathes slowly and may lie half in the sand; whoever wakes comes up again
+function modelRest(M,on,big,now,dt){const c=M.A.sleep&&M.A.sleep.getClip();if(!c||!c.held)return;M.deep=lerp(M.deep||0,on?1:0,Math.min(1,dt*7));const k=M.deep<.01?0:M.deep;
+  M.piv.scale.y=1+k*(.02+.02*Math.sin(now*.0018));M.piv.position.y=-k*big*(M.dig||0)}
 // turn the model to M.yaw, easing in the idle correction while it stands
 function modelTurn(M,dt){const want=M.cur&&M.cur===M.A.idle?M.idleYaw:0;M.off+=(want-M.off)*Math.min(1,dt*6);M.piv.rotation.y=M.yaw+M.off}
 
@@ -1128,7 +1137,7 @@ let hold=false,gather=null,arriving=null;const right={x:1,z:0},still=()=>busy||h
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
-const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,chestModel,dropChest,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){hop(!v&&maze&&maze.Z&&NODE[maze.Z.on]?NODE[maze.Z.on].n:'');decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{shapeAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -1275,8 +1284,8 @@ function airPose(M,dt){if(AIR.M!==M){AIR.M=M;AIR.b={};M.piv.traverse(o=>{if(o.is
   turn('LeftArm',fwd,.75);turn('RightArm',fwd,-.75);turn('Spine',side,.12)}
 /* emotes (realm-emotes.js), over everything else the body does. The student turns to the camera, to see their own face */
 let emo=null,emoM=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
-const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,play(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,was=emo.on;emo.play(e,moving);if(friends&&(!moving||emo.on&&emo.on!==was))friends.emote(e,me)}});
-function emoStep(M,dt,moving){if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}else if(emo.on&&emo.t<.7&&!moving){const w=camYaw-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}emo.step(dt,moving)}}
+const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,play(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,made=emo.play(e,moving);if(friends&&(made||!moving))friends.emote(e,me)}});
+function emoStep(M,dt,moving){if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}else if(emo.on&&emo.t<.7&&!moving){const w=camYaw-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}const held=emo.held;emo.step(dt,moving);if(held&&!emo.on&&friends)friends.emote('stop',me)}}   // whoever ends a dance by a jump or in a menu hasn't walked, so the others have to be told
 /* the roaming bosses (realm-roam.js), where the page around this one has their fights to show */
 const roam=B.roam?makeRoams({API,scene,camera,me,heightAt,walkable,friends,folk,helpers:r=>{const P=PADS.find(P=>P.n.t==='town'&&P.n.reg===r);return{looks:P&&(D.folk||{})[P.n.id]||[],home:P}},door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
   act(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}if(e==='floor')emo.drop();emo.play(e,e!=='floor'&&(Math.hypot(me.vx,me.vz)>.5||me.jy>0))}}):null;
