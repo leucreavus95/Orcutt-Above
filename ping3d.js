@@ -63,7 +63,7 @@ function draw(G,dt,t){men.forEach((q,i)=>{const m=G.men[i],on=i<2||G.powers.has(
   const tall=P.camera.aspect<.8;P.sunAt(0,0,P.title?6:6.5,[-4,13,5]);
   if(P.title){P.camTo(cp.set(tall?.1:.5,1.6,STAND+(tall?5.2:4.3)),cl.set(tall?0:.45,tall?1.12:1.08,STAND),0,dt,tall?46:40);return}
   if(G.phase==='done'||G.phase==='intro'){const w=G.phase==='intro'?ease((2.2-G.wait)/1.7):0,o=G.phase==='done'&&G.res==='won';P.camTo(o?cp.set(G.me.x+1.5,1.7,STAND-3.6):cp.set(mix(1.7,0,w),mix(1.75,tall?4.6:4,w),mix(-.3,tall?6.6:5.2,w)),o?cl.set(G.me.x-.2,1.05,STAND):cl.set(mix(0,0,w),mix(1.15,.7,w),mix(-STAND,-.8,w)),G.phase==='intro'&&G.wait>2.1?0:5,dt,tall?52:37);return}
-  P.camTo(cp.set(G.me.x*.35,tall?4.6:4,tall?6.6:5.2),cl.set(G.me.x*.12,tall?.6:.75,tall?-.2:-.8),6,dt,tall?50:39)}
+  P.camTo(cp.set(G.me.x*.35+(tall?.35:.95),tall?4.6:4.1,tall?6.6:6),cl.set(G.me.x*.12+(tall?.05:.2),tall?.6:.6,tall?-.2:-.1),6,dt,tall?50:38)}
 
 /* ---------- what the rules say happened ---------- */
 Object.assign(P.SOUND,{hit:q=>{tone(760+q*260,520,.05,.5,'triangle');hiss(2600,1200,.03,.25)},hit2:()=>{tone(620,430,.05,.4,'triangle');hiss(2000,1000,.03,.2)},table:()=>{tone(1040,820,.045,.38,'triangle');hiss(3400,1800,.02,.14)},net:()=>hiss(900,400,.16,.25),fire:()=>{hiss(700,2400,.3,.4,.7);tone(200,90,.2,.35)},pan:()=>{tone(520,500,.4,.4,'square');tone(1310,1290,.5,.16,'sine')},whiff:()=>hiss(600,1700,.12,.2)});
