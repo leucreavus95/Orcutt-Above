@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240040';
-import {GALE} from './realm-mazegale.js?v=202612240040';
-import {FORGE} from './realm-mazeforge.js?v=202612240040';
-import {GROTTO} from './realm-mazetide.js?v=202612240040';
-import {VAULT} from './realm-mazevault.js?v=202612240040';
-import {NIGHT} from './realm-mazenight.js?v=202612240040';
-import {GLACIER} from './realm-mazefrost.js?v=202612240040';
-import {WING} from './realm-mazewing.js?v=202612240040';
+import {makeFire} from './realm-fire.js?v=202612240043';
+import {GALE} from './realm-mazegale.js?v=202612240043';
+import {FORGE} from './realm-mazeforge.js?v=202612240043';
+import {GROTTO} from './realm-mazetide.js?v=202612240043';
+import {VAULT} from './realm-mazevault.js?v=202612240043';
+import {NIGHT} from './realm-mazenight.js?v=202612240043';
+import {GLACIER} from './realm-mazefrost.js?v=202612240043';
+import {WING} from './realm-mazewing.js?v=202612240043';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -82,8 +82,6 @@ function oneMaze(world,makePack,DEF){
   // the sides of a hole cut into the floor: f is above 0 in the hole. They lean out a little on the way down.
   const bank=(L,f,x0,z0,x1,z1)=>{for(const ring of grid((x,z)=>Math.max(f(x,z),floorAt(x,z)-.9),x0,z0,x1,z1,.4).rings(0)){const n=ring.length,k=L.p.length/3;let s=0;for(let i=0;i<=n;i++){const[x,z]=ring[i%n],[u,v]=ring[(i+1)%n],[p,q]=ring[(i+n-1)%n],nx=v-q,nz=-(u-p),l=Math.hypot(nx,nz)||1;
         for(const y of[0,-2.4])vert(L,x-(y?-.25:0)*nx/l,y,z-(y?-.25:0)*nz/l,nx/l,.2,nz/l,s/2.4,y/2.4);s+=Math.hypot(u-x,v-z)}for(let i=0;i<n;i++){const a=k+i*2,q=ring[i],r=ring[(i+1)%n];if(Math.hypot(q[0]-r[0],q[1]-r[1])<1)L.i.push(a,a+1,a+2,a+2,a+1,a+3)}}};   // a line cut off by the edge of the search is not closed across the floor
-  const hedgeBox=(w,h,d,x,y,z)=>{const q=new THREE.BoxGeometry(w,h,d),a=q.attributes.position,n=q.attributes.normal,u=q.attributes.uv;for(let i=0;i<a.count;i++){const X=a.getX(i)+x,Y=a.getY(i)+y,Z=a.getZ(i)+z;n.getY(i)?u.setXY(i,X/2.2,Z/2.2):u.setXY(i,(n.getX(i)?Z:X)/2.2,Y/2.2)}
-    q.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(a.count*3).fill(.8),3));return G(q,leaf,x,y,z)};
   const HEDGE=[[.06,WALL-.14,.95,-.3,.42],[-.1,WALL+.06,1,.1,.62],[-.08,WALL+.24,.8,.6,.85],[.12,WALL+.38,.35,.94,.98],[.5,WALL+.42,.05,1,1.05]];
 
   /* The gates: Albert's painted gate (models/realm/maze-gate.webp: twelve pillar stones, the lintel in three pieces, a strip
@@ -102,8 +100,8 @@ function oneMaze(world,makePack,DEF){
     for(const y of[.55,1.2,1.85,2.5])B.push(cell(new THREE.BoxGeometry(3.3,.13,.17).translate(0,y,0),0,512,512,64));
     const iron=new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(1.7,1.7,1.7)});iron.userData.key='gatebars';iron.onBeforeCompile=sh=>{sh.vertexShader='varying float vTop;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTop=(modelMatrix*vec4(position,1.)).y;');
       sh.fragmentShader='varying float vTop;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vTop>3.3)discard;\n#include <map_fragment>')};
-    // the corner post: uneven stone below; the carved block and sloped cap are cut stone, like the gate's lintel
-    const post={rough:join([block(1.16,.46,1.16,0,.23,0,.06),block(.9,2.3,.9,0,1.5,0,.05)]),cut:join([cell(block(.96,.52,.96,0,2.82,0,.05),128,384,256,128),cell(block(1.22,.28,1.22,0,3.2,0,.06),0,384,128,128),cell(new THREE.ConeGeometry(.8,.3,4).rotateY(Math.PI/4).translate(0,3.47,0),384,384,128,128)])};
+    // the corner post: uneven stone below, without a wider foot, which would come out of a round wall in splinters; the carved block and sloped cap are cut stone, like the gate's lintel
+    const post={rough:block(.9,2.65,.9,0,1.325,0,.05),cut:join([cell(block(.96,.52,.96,0,2.82,0,.05),128,384,256,128),cell(block(1.22,.28,1.22,0,3.2,0,.06),0,384,128,128),cell(new THREE.ConeGeometry(.8,.3,4).rotateY(Math.PI/4).translate(0,3.47,0),384,384,128,128)])};
     return{post,frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(...(LOOK.cut||[1.75,1.72,1.8]))})),iron:A.seeThrough(iron)}})();
 
   const K={A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
@@ -130,7 +128,8 @@ function oneMaze(world,makePack,DEF){
       for(const ring of F.rings(0)){const Q=even(ring,f,.55,1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f);
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
-      for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
+      // outside, a wall goes down to the ground below: the sides of pits and pools stay behind it
+      const FOOT=LOOK.base?LOOK.base-.05:0;for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,FOOT,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
       F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL+.34,.14,THICK-.14,1.03,2.2);   // the second sheet, just under the first, closes the gaps in sharp corners
       (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
@@ -140,10 +139,14 @@ function oneMaze(world,makePack,DEF){
       for(const way of[P,[...P].reverse()])for(let i=1;i<way.length/2;i++){const[x,z]=way[i],a=Math.atan2(way[i+1][0]-x,way[i+1][1]-z),nx=Math.cos(a),nz=-Math.sin(a),hit=s=>{for(let d=1.2;d<2.7;d+=.05){const u=x+nx*s*d,v=z+nz*s*d;if(floorAt(u,v)>0)return Z.pillars.some(([a,b,c])=>Math.hypot(u-a,v-b)<c+.4)?0:d}return 0},l=hit(-1),q=hit(1);if(l&&q){posts.push([x-nx*(l+.28),z-nz*(l+.28),a],[x+nx*(q+.28),z+nz*(q+.28),a]);break}}}
     const o=new THREE.Object3D();
     for(const[k,m]of[['rough',stone],['cut',gate.stone]]){const q=new THREE.InstancedMesh(gate.post[k],m,posts.length);posts.forEach(([x,z,a],n)=>{o.position.set(x,0,z);o.rotation.set(0,a,0);o.updateMatrix();q.setMatrixAt(n,o.matrix)});q.castShadow=q.receiveShadow=true;q.frustumCulled=false;g.add(q)}
-    const base=new THREE.Mesh(new THREE.PlaneGeometry(260,260).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:LOOK.under}));base.position.set(X0+48,LOOK.base||-.12,-48);g.add(base);
+    const base=new THREE.Mesh(new THREE.PlaneGeometry(780,780).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:LOOK.under}));base.position.set(X0+48,LOOK.base||-.12,-48);g.add(base);
     // the loft stays grown over until it is found, so nobody spots it over the walls
-    {const from=SECRET.from,L=Z.paths[from+SECRET.roof],[bx,bz]=mid(M.rooms[from]),far=L.filter(([x,z])=>bz-z>SECRET.reach*T),lofty=Z.shapes.find(q=>q.k===SECRET.roof).f,cover=(x,z)=>{let d=lofty(x,z);for(let i=1;i<far.length;i++)d=Math.min(d,seg(x,z,far[i-1],far[i])-2);return d},q=list(),[cx,cz]=mid(M.rooms[SECRET.roof]);
-      grid(cover,Math.min(cx,bx)-10,cz-10,Math.max(cx,bx)+10,bz-3*T,.5).fill(q,WALL+.41,-1e3,.5,1.05,2.2);const roof=new THREE.Group(),[ex,ez]=far[0];roof.add(G(geo(q),leaf,0,0,0),hedgeBox(4.4,.9,.5,ex,WALL-.05,ez+1.6));roof.children[0].castShadow=false;g.add(roof);Z.roof=roof;Z.loftWay=(x,z)=>cover(x,z)<-.2}
+    {const from=SECRET.from,L=Z.paths[from+SECRET.roof],[bx,bz]=mid(M.rooms[from]),far=L.filter(([x,z])=>bz-z>SECRET.reach*T),lofty=Z.shapes.find(q=>q.k===SECRET.roof).f,cover=(x,z)=>{let d=lofty(x,z);for(let i=1;i<far.length;i++)d=Math.min(d,seg(x,z,far[i-1],far[i])-2);return d},q=list(),st=list(),[cx,cz]=mid(M.rooms[SECRET.roof]),[ex,ez]=far[0],front=ez+1.85;
+      grid((x,z)=>Math.max(cover(x,z),z-front+.95),Math.min(cx,bx)-10,cz-10,Math.max(cx,bx)+10,bz-3*T,.5).fill(q,WALL+.41,-1e3,.5,1.05,2.2);
+      // where it begins, it looks like the wall beside it: the same stone below, the same round edge on top
+      const strip=(L,rows,uv)=>{const k=L.p.length/3,R=rows.length;for(const x of[ex-2.3,ex+2.3])for(const[d,y,no,nu,c]of rows)vert(L,x,y,front-d,0,nu,no,x/uv,(y-d*.8)/uv,c);for(let j=0;j<R-1;j++){const a=k+j,b=a+R;L.i.push(a,b,b+1,a,b+1,a+1)}};
+      strip(st,[[.7,2.05,0,-1,0],[0,2.05,0,-1,0]],1);strip(st,[[0,2.05,1,0,0],[0,WALL,1,0,0]],1);strip(q,HEDGE,2.2);
+      const roof=new THREE.Group();roof.add(G(geo(q),leaf,0,0,0),G(geo(st),wallM,0,0,0));roof.children[0].castShadow=false;g.add(roof);Z.roof=roof;Z.loftWay=(x,z)=>cover(x,z)<-.2}
     // Tripo's textures come out dark under the maze's light
     const bright=(k,m)=>{const w=A.propMat(k,m);w.color.setRGB(1.6,1.52,1.6);return w};
     // a real model, or what else() draws when its file does not load. col: a color of its own, laid over the texture; shape: turns and sizes it;
