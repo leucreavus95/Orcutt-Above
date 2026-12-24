@@ -125,7 +125,9 @@ function rlNodeIcon(t){return{
 // the world itself is drawn by realm3d.html, in a frame laid over #rl3d
 function rlWorld(s,p){return rl3dOn()?'<div id="rl3d"></div>':`<div class="rl-no3d"><h2>This device can't show the 3D world</h2><p>The Realm needs WebGL. Try an up-to-date Chrome, or another computer. Your champions, gear and quests are still in the menu.</p></div>`}
 // chests open with F everywhere; on a touch screen the button is enough
-const rlKeyF=()=>matchMedia('(pointer:coarse)').matches?'':' (F)';
+const rlByHand=()=>matchMedia('(pointer:coarse)').matches,rlKeyF=()=>rlByHand()?'':' (F)';
+// a phone or tablet has no keys: there a text names the window in the menu instead. rlHowTo('c','Champions') is "press C" or "open Champions in the menu"
+const rlHowTo=(k,n)=>rlByHand()?`open ${n} in the menu`:`press ${k.toUpperCase()}`,rlNoTeam=()=>`Add champions to your team first (${rlHowTo('c','Champions')}).`;
 // F at a place with a closed chest or at a camp's shut gate or a labyrinth's door (gate: its id): the same as the button on its card
 function rlOpenHere(gate){if(typeof RLSC!=='undefined'&&RLSC.on||document.querySelector('.modal'))return false;
   const b=document.querySelector('.rl-npanel [data-a="rlChest"],.rl-npanel [data-a="rlCampChest"],.rl-npanel [data-a="rlCampIn"],.rl-npanel [data-a="rlMazeIn"]');
@@ -208,7 +210,7 @@ function rl3dBridge(){
   };
 }
 // wandering monster: one wave of its kind and its neighbours, a little energy
-function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.team.length)return{ok:false,msg:'Add champions to your team first (press C).'};
+function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.team.length)return{ok:false,msg:rlNoTeam()};
   const cost=2;if(c.energy&&rlEnergy(p)<cost)return{ok:false,msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
   const reg=RL_REG[o.reg],lv=Math.max(1,o.lv|0),wave=rlWildWave(o.reg,o.mon,lv,rlSeed(o.key+Date.now()));
   if(c.energy)p.energy-=cost;rlSave(s.id);RL3.lastWild={key:o.key,won:false};R.node=null;
@@ -492,7 +494,7 @@ function rlbResult(b){const r=b.res,help=!r.won&&typeof rlLossHTML==='function'?
 
 /* ---------- actions ---------- */
 const P_=()=>RLS.cache[ui.sId];
-function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlCfg();if(!p.team.length){toast('Add champions to your team first (press C)');return}
+function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlCfg();if(!p.team.length){toast(rlNoTeam());return}
   const cost=RL_COST[n.t]||0;if(c.energy&&rlEnergy(p)<cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}
   let enc,ctx;
   if(n.t==='dungeon'){enc=rlEncounter(nodeId,{tier:R.tier,seed:Date.now()});ctx={node:nodeId,lv:enc.lv,kind:'dungeon',tier:R.tier,title:`${n.n} · ${RL_DUNGEON_TIERS[R.tier].n}`,el:RL_DUNGEON[nodeId].el}}
@@ -628,7 +630,7 @@ const REALM_TCHANGE={
 .rl-npanel .rl-foes{flex-wrap:nowrap}.rl-npanel .rl-foe{flex:0 1 62px;min-width:0}.rl-npanel .rl-foe svg,.rl-npanel .rl-foe img{max-width:100%}.rl-foes{display:flex;gap:6px;flex-wrap:wrap}.rl-foe{width:62px;position:relative}.rl-foe svg{border-radius:8px;border:1px solid rgba(255,255,255,.1)}.rl-foe svg{display:block}.rl-foe b{position:absolute;left:1px;right:1px;bottom:1px;padding:10px 1px 3px;border-radius:0 0 7px 7px;background:linear-gradient(transparent,rgba(8,7,14,.88) 45%);color:#fff;font-size:12px;line-height:1.05;text-align:center}
 .rl-qrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rl-qrow.me{background:rgba(255,214,10,.08)}
 .rl-shop{display:grid;gap:6px}.rl-buy{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:linear-gradient(180deg,#2c2836,#221e2b);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.rl-buy span:last-child{grid-row:1/3;grid-column:2;align-self:center;display:flex;gap:4px;align-items:center;font-weight:700}
-.rl-tiers{display:flex;gap:6px;flex-wrap:wrap}
+.rl-tiers{display:flex;gap:6px;flex-wrap:wrap}.rl-tiers .pill:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:700px){.rl-npanel{position:static;width:auto;margin-top:12px;max-height:none}}
 .rl-sec{margin-bottom:6px}
 .rl-team{display:grid;grid-template-columns:repeat(4,minmax(0,170px));gap:12px}

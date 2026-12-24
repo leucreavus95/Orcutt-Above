@@ -95,7 +95,7 @@ function rlCoWeek(p){const w=rlWeek();if(!p.co||p.co.w!==w)p.co={w,full:0,small:
 // what a win still brings this week, for the group's window
 const rlCoChest=p=>{const W=rlCoWeek(p),n=3-W.small;return!W[rlCoBig()]?'This week’s big chest is waiting for you.':n>0?`You have this week’s big chest. A win brings a small one, ${n} left.`:'You have opened all of this week’s chests.'};
 // from a classmate's card (id) or from a boss's den (k). With more than one boss to pick from, the invitation waits until one is chosen
-function rlCoOpen(id,k){if(rlUI().b)return;RLCO.with=id||RLCO.with;if(!RLCO.lob){const M=rlCoMine(P_());RLCO.b=CO_B[k]?k:M[M.length-1]||'g8';if(!k&&M.length>1)id=null}if(!rlCoCan()){toast(RLLV.me?'Add champions to your team first (press C)':'You are not connected to your class right now');return}
+function rlCoOpen(id,k){if(rlUI().b)return;RLCO.with=id||RLCO.with;if(!RLCO.lob){const M=rlCoMine(P_());RLCO.b=CO_B[k]?k:M[M.length-1]||'g8';if(!k&&M.length>1)id=null}if(!rlCoCan()){toast(RLLV.me?rlNoTeam():'You are not connected to your class right now');return}
   if(!RLCO.lob&&!rlCoKnows(P_(),RLCO.b)){toast('Beat '+CK().n+' alone first');return}
   RLCO.me=RLLV.me;if(!RLCO.lob)RLCO.lob={P:[RLLV.me],asked:[],no:{},wait:1};RLCO.lob.min=false;
   rlLvSay({k:'co',s:'ask',b:RLCO.b,t:rlCoTeam(),...id?{to:id}:{}});clearTimeout(RLCO.late);RLCO.late=setTimeout(()=>{if(RLCO.lob&&RLCO.lob.wait){RLCO.lob=null;rlCoDraw();toast('The class server did not answer. Try again in a moment.')}},5000);rlCoDraw()}
@@ -113,7 +113,7 @@ setInterval(()=>{const L=RLCO.lob;if(!L)return;const me=rlCoSpot(RLLV.me).here,o
   if(me!==L.me){if(L.me!=null)L.min=!me;L.me=me;rl3dPush()}
   const k=JSON.stringify([L.P.map(rlCoSpot),on]);if(k!==L.key){L.key=k;rlCoDraw()}},500);
 function rlCoLeave(){if(!RLCO.lob)return;RLCO.lob=null;clearTimeout(RLCO.late);rlLvSay({k:'co',s:'out'});rlCoDraw();rl3dPush()}
-function rlCoAnswer(yes){const v=RLCO.inv;if(!v)return;RLCO.inv=null;clearTimeout(v.t);if(yes&&!rlCoCan()){toast('Add champions to your team first (press C)');yes=false}rlLvSay({k:'co',s:yes?'in':'no',id:v.id,...yes?{t:rlCoTeam()}:{}});rlCoDraw()}
+function rlCoAnswer(yes){const v=RLCO.inv;if(!v)return;RLCO.inv=null;clearTimeout(v.t);if(yes&&!rlCoCan()){toast(rlNoTeam());yes=false}rlLvSay({k:'co',s:yes?'in':'no',id:v.id,...yes?{t:rlCoTeam()}:{}});rlCoDraw()}
 function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='ask'){if(rlUI().b||L||RLCO.inv||!rlCoCan()||rlPaused()||(typeof RLSC!=='undefined'&&RLSC.on))return rlLvSay({k:'co',s:'no',id:m.id});
     if(!CO_B[m.b||'g8']||!rlCoKnows(P_(),m.b||'g8'))return rlLvSay({k:'co',s:'no',id:m.id,w:1});RLCO.b=m.b||'g8';
