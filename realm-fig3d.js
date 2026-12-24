@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612242222';
+import * as A3 from './realm-arena3d.js?v=202612242244';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612242222';
+import {thinShadows,letGo} from './realm-light.js?v=202612242244';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -194,7 +194,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),NEW={renfire:'?2',kai:'?7',fern:'?6',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?6',pip:'?6',sage:'?6',thorne:'?6',milo:'?7',brenna:'?6',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
+const asked=new Set(),NEW={renfire:'?2',kai:'?7',fern:'?7',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?7',pip:'?6',sage:'?6',thorne:'?7',milo:'?7',brenna:'?7',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   fetch(new URL('models/'+k+'.glb'+(NEW[ch]||''),import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}

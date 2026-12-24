@@ -2,8 +2,8 @@
 import {T,V,rnd,dot,sprite,canvasTex,onFloor,FLOOR,EO,sstep,at} from '../live-fx.js';
 export const GLOW=0xffc46a;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, team: it reaches her whole side as well,
-// run: she goes there (reach: how close, go: the last bit during the blow, along path)
-export const SKILLS=[{clip:'swing',beats:[.33,.45],at:1,team:1,run:{reach:1.42,go:.30,path:t=>sstep(t,.16,.42)-.22*sstep(t,.85,1.28)}},{clip:'rally',beats:[.62,.96]},{clip:'dawn',beats:[.46,1.22]},{clip:'down',beats:[.56,.80]}];
+// run: she goes there (reach: how close, go: the last bit during the blow, along path; own: from `out` on she makes her own way home)
+export const SKILLS=[{clip:'swing',beats:[.33,.45],at:1,team:1,out:.98,run:{reach:1.42,go:.30,path:t=>sstep(t,.16,.42),own:1}},{clip:'rally',beats:[.62,.96]},{clip:'dawn',beats:[.46,1.22]},{clip:'down',beats:[.56,.80]}];
 const K=[1.5,1.53,1.73];   // how large she is at each stage
 const T_DUST=dot([[0,'rgba(196,184,150,.5)'],[.55,'rgba(172,160,126,.2)'],[1,'rgba(150,140,110,0)']]),T_WARM=dot([[0,'rgba(255,236,190,.9)'],[.3,'rgba(255,196,104,.42)'],[.65,'rgba(255,150,60,.12)'],[1,'rgba(255,130,40,0)']]),T_SPARK=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]);
 // one lick of candle flame: a drop with a pointed tip, pale inside and amber outside
@@ -19,7 +19,7 @@ const GRING=new T.RingGeometry(.945,1,64,1).rotateX(-Math.PI/2);
 // drawn once behind the loading picture, not for the first time in the middle of a skill (LFX.ready)
 export const maps=[T_FLAME,T_SUN,T_WARM];
 export const ready=()=>[new T.Mesh(GBEAM,glass()),new T.Mesh(FLOOR,sunLight()),new T.Mesh(GRING,ringLight())];
-export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,on,here,way}=E;
+export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,on,here,way,put,clip,home,HOME,HOMEZ}=E;
   function puff(p,n,s=.4,o={}){for(let i=0;i<n;i++){const q=sprite(T_DUST,false),v=(o.v||V(0,.5,0)).clone().add(V(rnd(o.sp??.4),rnd(.25),rnd(o.sp??.4))),L=(o.life||.8)*(.7+Math.random()*.6),R=o.r??.12;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-1.5*dt);v.y+=(o.rise??.2)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.4+.9*k));q.material.opacity=(1-k)**1.2*Math.min(1,k*8);return k<1})}}
   const dust=(p,n,s=.36,out=.7)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);puff(p.clone().setY(.07),1,s,{v:V(Math.cos(a)*out*2,.15+Math.random()*.25,Math.sin(a)*out*2),sp:.2,life:.6,rise:.1})}};
   const lamp=()=>tipAt(-.24*K[stage-1]);
@@ -52,4 +52,22 @@ export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,o
     if(k==='rally'&&n===1){const p=butt().setY(0);dust(p,6,.28,.6);shake(.08);sunMark(p,1.5,{life:1.8,op:.6});ring(p,2.5);glowTo=1.2;later(.20,()=>MATES.forEach(Q=>{if(!Q.me)sunMark(Q.at(0),1.25+Q.w,{life:1.6,op:.6});healed(Q,MATES.length>3?7:9)}));later(.25,()=>hitFoe())}
     if(k==='dawn'&&n===0){glowTo=1.5;for(let i=0;i<5;i++)later(i*.07,()=>flame(lamp,{to:()=>F.at(.15+.05*i),life:.75,bow:.45,size:.22}));later(.62,()=>sunMark(F.at(0),1.7+F.w,{life:2.1,op:.8}))}
     if(k==='dawn'&&n===1){glowTo=2.6;halo(lamp,1.5,.6,0xffcf80);hitFoe();healed(F,12);beam(F.at(0));later(.75,()=>glowTo=1)}}
-  return{beat,onUse}};
+  // ---- the way home: she lifts her lantern, its light swells and carries her off the ground like a paper lantern; small flames rise along with her and stay behind on her way, and she comes down softly on her own spot in a ring of light. Same times as her clip (brenna.ride.js): off the ground .36, down 1.46
+  let float=null;
+  function goHome(){const h=here(),p=h.p.setY(0),to=V(HOME,0,HOMEZ),d=to.clone().sub(p),L=d.length();d.normalize();const b=Math.atan2(-d.z,d.x),left=(a,c)=>a+((c-a)%6.2832+6.2832)%6.2832,a1=left(h.a,b);
+    float={t:0,p,to,d,L,a0:h.a,a1,a2:left(a1,0),n:0};glowTo=1.6;clip('ride',.2)}
+  // the light that carries her: a soft glow round the lantern, and its shine on the ground below her
+  function lifted(){const z=float,q=sprite(T_WARM),g=new T.Mesh(FLOOR,onFloor(new T.MeshBasicMaterial({map:T_WARM,color:0xffb85c,blending:T.AdditiveBlending})));let a=0;
+    add(q,(f,dt)=>{a+=((float===z&&z.t<1.40?1:0)-a)*Math.min(1,dt*6);q.position.copy(lamp());q.scale.setScalar((1.25+.10*Math.sin(f.t*8))*K[stage-1]/1.5*(.6+.4*a));q.material.opacity=.62*a;return f.t<.3||a>.02});
+    add(g,f=>{g.position.copy(here().p).setY(.028);g.scale.setScalar(1.7*(.7+.3*a));g.material.opacity=.50*a;const on=f.t<.3||a>.02;if(!on)g.material.dispose();return on})}
+  function wayHome(dt){const z=float,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,k=Math.max(0,Math.min(1,(t-.36)/1.10)),e=k<.3?k*k/.42:k>.7?1-(1-k)**2/.42:(k-.15)/.70,q=z.p.clone().addScaledVector(z.d,z.L*Math.min(1,e));
+    put(q.x,q.z,z.a0+(z.a1-z.a0)*sstep(t,.16,.62)+(z.a2-z.a1)*sstep(t,.86,1.42));
+    if(past(.12))lifted();
+    if(past(.24)){glowTo=2.8;halo(lamp,1.3,.5,0xffcf80);sparks(lamp,8,{speed:1.1,up:1})}
+    if(past(.36)){ring(z.p.clone(),1.15,.6);dust(z.p.clone(),6,.3,.5);for(let i=0;i<8;i++){const a=i/8*6.283;flame(z.p.clone().add(V(Math.cos(a)*.42,.08,Math.sin(a)*.42)),{life:1.0,size:.19,v:V(z.d.x*.5,.75,z.d.z*.5)})}}
+    // little flames stay hanging in the air where she flew
+    if(t>.44&&t<1.36){z.n+=dt;while(z.n>.055){z.n-=.055;const c=here().p;flame(c.add(V(rnd(.26),.30+Math.random()*.55,rnd(.26))),{life:.95,size:.15,v:V(rnd(.08),.22+Math.random()*.16,rnd(.08))})}}
+    if(past(1.46)){const c=z.to.clone();glowTo=1;dust(c,8,.32,.6);ring(c,1.35,.7);sunMark(c,1.15,{life:1.1,op:.45});shake(.03)}
+    if(t>=2.00){float=null;home()}}
+  // ---- end of the way home
+  return{beat,onUse,goHome,tick(dt){if(float)wayHome(dt)}}};
