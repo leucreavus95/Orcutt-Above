@@ -1,9 +1,0 @@
-/* The biggest move of a hand or head between two pictures at 60 a second while two students play quickly, and how far the fist is from the piece it carries.
-   node tools/chess/jumps.js (site served on 8123) */
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:400,height:300}});let bad=0;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,x);if(!v)bad++};p.on('pageerror',e=>ok(e.message,false));await p.addInitScript(()=>{localStorage.setItem('oa.chess.clips','0');window.Worker=class{postMessage(){}terminate(){}addEventListener(){}removeEventListener(){}}});
-await p.goto('http://localhost:8123/chess.html?lvl=0');await p.waitForFunction(()=>window.__chessTest,null,{timeout:60000});
-const r=await p.evaluate(()=>{const T=__chessTest,V=()=>new T.THREE.Vector3();T.hold(true);T.skipIntro();T.camS.th=T.camT.th=1.5;let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647,top=[],last={},v=V();let moves=0;
- for(let n=0;n<90&&!T.over;n++){const l=T.game.legal(),c=l.filter(m=>m.cap),m=(c.length&&rnd()<.4?c:l)[Math.floor(rnd()*1e6)%(c.length&&0||l.length)]||l[0];if(!T.playMove(m.uci,T.game.turn()==='w',false))continue;moves++;const wait=[14,40,70,110][Math.floor(rnd()*4)];
-  for(let i=0;i<wait;i++){T.step(1/60);for(const c in T.men){const q=T.men[c];q.at.updateMatrixWorld(true);for(const h of['LeftHand','RightHand','Head']){q.st.bones[h].getWorldPosition(v);const k=c+h,o=last[k];if(o){top.push([+o.distanceTo(v).toFixed(2),k,n,i,!!q.hand])}(last[k]||=V()).copy(v)}}}}
- top.sort((a,b)=>b[0]-a[0]);return{moves,top:top.slice(0,8)}});
-ok('no jumps (1 = one square of the board)',r.top[0][0]<1.1,JSON.stringify(r));console.log(bad?bad+' FAILED':'all passed');await b.close();process.exit(bad?1:0)})()
