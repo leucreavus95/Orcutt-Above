@@ -307,15 +307,20 @@ const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
 
 /* ---------- the scene player ----------
    Scenes wait in line and play one at a time over the world, never over a fight. */
-const RLSC={q:[],on:null,el:null,rest:0};   // rest: seconds in the open world until the next main quest that is already won finishes
+const RLSC={q:[],on:null,el:null,rest:0,kept:''};   // rest: seconds in the open world until the next main quest that is already won finishes
 setInterval(()=>{const p=rlSceneOk()&&P_(),R=rlUI();if(!p||!p.started||RLSC.on||RLSC.q.length||R.modal||rlMenuOn()||document.hidden)return;const st=rlSt(p),N=st.tut==='done'&&!st.pick&&rlMainNow(st);
   if(!N||!rlMainDone(p,st,N)){RLSC.rest=0;return}   // nothing waits
   if(!RLSC.rest)RLSC.rest=20;else if(!--RLSC.rest){rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow()}},1000);
+/* Closed while talks and cards wait: they are kept in the save, for a student who leaves the page before the Realm opens again.
+   kept: whose they are, as long as this page still has them itself. Those that do something at their end stay out: the story asks again for what they lead to. */
+function rlSceneKeep(sid){const p=RLS.cache[sid];if(!p)return;const L=[RLSC.on,...RLSC.q].filter(c=>c&&(c.talk||c.card)&&!c.end&&!c.opts&&!c.ask).map(({i,...c})=>c);
+  if(!L.length)return;RLSC.kept=sid;const st=rlSt(p),w=JSON.stringify(L);if(st.wait!==w){st.wait=w;rlSave(sid)}}
+function rlSceneBack(){const p=rlSceneOk()&&P_();if(!p)return;const st=rlSt(p),w=st.wait,mine=RLSC.kept===ui.sId;RLSC.kept='';if(!w)return;delete st.wait;if(!mine)RLSC.q.push(...JSON.parse(w));rlSave(ui.sId)}
 function rlScene(k,o){RLSC.q.push(Object.assign(typeof k==='string'?{talk:RL_TALK[k]}:k,o))}
 const rlSceneOk=()=>ui.mode==='student'&&ui.sTab==='realm'&&!rlUI().b&&!rlPaused();
 // a new scene waits while a piece or a meal is being finished: its question, the lift off the bench, and the window that says what it is and who gets it
 const rlSceneWaits=()=>{const M=rlUI().modal,F=rlForge();return!!M&&['ask','who','cookask','served'].includes(M.t)||!!F&&F.on&&F.st==='lift'};
-setInterval(()=>{if(RLSC.q.length&&!RLSC.on&&rlSceneOk()&&!rlUI().modal&&!rlMenuOn()&&!rlSceneWaits())rlSceneShow()},1000);   // and nothing stays waiting when the student walks off
+setInterval(()=>{rlSceneBack();if(RLSC.q.length&&!RLSC.on&&rlSceneOk()&&!rlUI().modal&&!rlMenuOn()&&!rlSceneWaits())rlSceneShow()},1000);   // and nothing stays waiting when the student walks off
 function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';return}
   const p=P_();if(p&&!RLSC.on&&!RLSC.q.length&&rlSt(p).pick)RLSC.q.push({pick:1});
   if(!RLSC.on&&RLSC.q.length&&rlSceneWaits())return;

@@ -162,12 +162,12 @@ let rlPvKey='';function rlPvDraw(){const v=RLPV.inv,R=rlUI();let q=document.getE
 {const o=RLLV.also;RLLV.also=()=>{o&&o();rlPvNews();if(RLPV.inv&&!RLLV.all.has(RLPV.inv))RLPV.inv=null;rlPvDraw()}}
 // the line broke or is back. A search goes on by itself. A challenge is gone, as the referee has taken it back
 function rlPvNews(){const L=RLPV;if(L.me===RLLV.me)return;const was=L.me;L.me=RLLV.me;
-  if(was){if(L.ask)toast(`The connection was lost. Challenge ${rlCoFirst(L.askN||'your classmate')} again in a moment.`);Object.assign(L,{again:L.again||L.find,find:false,ask:null,inv:null,go:null})}
+  if(was){const shut=rlPaused();if(L.ask&&!shut)toast(`The connection was lost. Challenge ${rlCoFirst(L.askN||'your classmate')} again in a moment.`);Object.assign(L,{again:!shut&&(L.again||L.find),find:false,ask:null,inv:null,go:null})}
   if(!L.me)return;
   if(!rlPvOn()||rlPvOn().over)rlLvSay({k:'pv',s:'out'});   // no match on this page any more: whoever still waits for it needn't
   if(L.again){L.again=false;if(rlPvCan()&&!rlPvBusy())rlPvFind()}}
-// a fight, or leaving the Realm, ends the search
-const _rl3dSyncPv=rl3dSync;rl3dSync=function(){_rl3dSyncPv();const away=ui.mode!=='student'||ui.sTab!=='realm',b=rlUI().b;if((away||b)&&(RLPV.find||RLPV.ask||RLPV.again))rlPvStop();if((away||b)&&RLPV.inv)rlPvAnswer(false);if(document.getElementById('rl-pvfind')||RLPV.find||RLPV.ask)rlPvDraw()};
+// a fight, or leaving the Realm, ends the search. So does the teacher who closes it
+const _rl3dSyncPv=rl3dSync;rl3dSync=function(){_rl3dSyncPv();const away=ui.mode!=='student'||ui.sTab!=='realm'||rlPaused(),b=rlUI().b;if((away||b)&&(RLPV.find||RLPV.ask||RLPV.again))rlPvStop();if((away||b)&&RLPV.inv)rlPvAnswer(false);if(document.getElementById('rl-pvfind')||RLPV.find||RLPV.ask)rlPvDraw()};
 const _rlMenuKeyPv=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&RLPV.inv){rlPvAnswer(false);return true}return _rlMenuKeyPv(k)};
 // the way in from a classmate's card (realm-mate.js)
 const _rlMatePaintPv=rlMatePaint;rlMatePaint=function(o,c,late){_rlMatePaintPv(o,c,late);const f=document.querySelector('#rl-mate footer');if(!f||!rlCfg().arena)return;const b=document.createElement('button');b.type='button';b.className='btn pri m-fight';b.disabled=!rlPvCan();b.textContent='Live Arena match';b.onclick=()=>{rlMateClose();rlPvAsk(o.id)};const w=f.querySelector('[data-mate=fight]'),n=f.querySelector('.m-note');if(w){if(n)n.textContent='Live: you play each other, for your rating. Friendly: their team plays by itself, nothing is won or lost.';const r=document.createElement('div');r.className='m-two';w.replaceWith(r);r.append(b,w)}else{b.style.marginBottom='9px';f.prepend(b)}};   // side by side with the friendly battle, so that the team above has room
