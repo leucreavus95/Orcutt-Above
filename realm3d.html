@@ -1149,7 +1149,7 @@ function past(ox,oz,dt){goers.length=0;for(const T of walkers.towns)if(T.all)for
     let x,z;if(d0>=R){const k=R/(d||.001);x=w.x+(me.x-w.x)*k;z=w.z+(me.z-w.z)*k}else{const b=Math.min(R-d0,4*dt)-t;x=me.x+ax*b;z=me.z+az*b}
     const q=pushOut(x,z,BODY,me.fl);if(q&&walkable(q[0],q[1])&&Math.hypot(q[0]-ox,q[1]-oz)<.4&&Math.hypot(q[0]-w.x,q[1]-w.z)>=Math.min(R,d0)-.01){me.x=q[0];me.z=q[1]}else{me.x=ox;me.z=oz}   // along a wall too
     if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}}
-function offer(t,f){if(!t&&friends&&!still()&&!shutGate()&&!map.on&&!(roam&&roam.on)){const o=friends.near(me);if(o){t=friends.shown===o.id?'Close the card':'See '+o.name.split(' ')[0]+'’s card';f=()=>{friends.card(o)}}}useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
+function offer(t,f){if(!t&&friends&&!still()&&!shutGate()&&!map.on&&!race.on&&!(roam&&roam.on)){const o=friends.near(me);if(o){t=friends.shown===o.id?'Close the card':'See '+o.name.split(' ')[0]+'’s card';f=()=>{friends.card(o)}}}useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
 // the camp whose shut gate, or the labyrinth whose unlocked door, the student stands at. F opens it, before anything else nearby
 function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.open&&D.story&&!D.story.calm&&((D.story.camps||{})[near.id]||(D.story.mazes||{})[near.id]);return c&&(c.enter||c.open&&!c.paid)?near.id:null}
 // the shut door of a house: right at it that comes first, a little farther off anything else does
@@ -1246,7 +1246,7 @@ me.up=()=>me.fl+me.jy;
 const ride=makeRide({scene,me,heightAt,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
 function rideOwn(){const k=D.me.mount||null;ride.own(k);document.body.classList.toggle('rider',!!k);document.getElementById('kride').hidden=!k}rideOwn();
 // races through rings of light, one in every land (realm-racing.js)
-const race=makeRace({THREE,scene,me,heightAt,pushOut,get works(){return gather.things},labelTex,shy,ride,person,data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
+const race=makeRace({THREE,scene,me,heightAt,pushOut,get works(){return gather.things},labelTex,shy,ride,person,others:()=>friends?friends.crowd.all.values():[],myId:()=>B.live&&B.live.id?B.live.id():'',data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
 // what the student hears: the land they are in, the sea and fires nearby, and their own steps (realm-sound.js)
 function treadOn(){if(maze.on)return'stone';if(indoors)return'wood';const i=Math.floor((me.x-WORLD.x0)*2),j=Math.floor((me.z-WORLD.z0)*2),k=(j*PW+i)*4,r=me.reg||'g';
   return patch[k+2]>125?'stone':patch[k]>115?r==='s'?'snow':'dirt':patch[k+1]<140?'sand':TREAD[r]||'grass'}
@@ -1401,7 +1401,7 @@ function step(dt,now){
     U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01)}
   // region banner
   if(peace&&!still())peace=Math.max(0,peace-Math.max(dt,Math.min(.5,(now-peaceAt)/1000)));peaceAt=now;   // real seconds: dt is cut at .05, which made them longer on a slow computer
-  growReach(dt);stepHomes(dt);gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:pace.step>3});workers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:pace.step>3});folk.step(dt,me);if(!maze.on)race.step(dt);maze.step(dt,now,spd);
+  growReach(dt);stepHomes(dt);gather.after(dt);camps.step(dt,now,maze.on?0:spd);walkers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:pace.step>3});workers.step(dt,{away:maze.on,hide:gather.forge.k>.12&&gather.forge.on,weak:pace.step>3});folk.step(dt,me);if(maze.on)race.end('');else race.step(dt);maze.step(dt,now,spd);
   // villagers beside the workbench step out of the picture while the student crafts
   {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
     if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}
