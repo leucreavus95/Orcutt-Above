@@ -292,13 +292,13 @@ const RL_ROSTER=[
      sk:[rlSk('Thunderclap Fist',{m:3.7,fx:[['static',2,75]]}),
          rlSk('Chain Arc',{cd:3,tg:'eA',m:1.4,bounce:4,vsStatic:.5,fx:[['static',2,45]]}),
          rlSk('Stormstep',{cd:4,m:4.4,discharge:1.6,fx:[['self','spdUp',2],['self','atb',40]]})]}},
-  // Thorne, the stag shaman (chibi art). LEGENDARY support. Spirit Bolt strikes one enemy and mends the
-  // team a little; Totem Ward raises a spirit totem over every ally that clears their debuffs and blocks
-  // any new ones for 2 turns; Ancestral Tempest sweeps all enemies and delays their turns.
+  // Thorne, the stag shaman. LEGENDARY support. No staff but his antlers and two carved totem gauntlets: he charges an enemy with his
+  // antlers and mends the team a little, pulls a totem out of the ground that clears the team's debuffs, shields it and blocks new
+  // debuffs for 2 turns, and calls a gale around all enemies that delays their turns.
   {id:'stag',col:{c:'#3fbf9a',l:'#dcfff2',d:'#1d3a2a'},vp:['#ffffff','#d8fff2','#5fe0c0','#2d5a3a'],
    hero:{n:'Thorne',r:5,role:'sup',spd:107,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:20},
      ev:['Thorne','Thorne Antlerwood','Thorne, the Ancestral Shaman'],
-     sk:[rlSk('Spirit Bolt',{m:3.5,fx:[['team','healT',5]]}),
+     sk:[rlSk('Antler Charge',{m:3.5,fx:[['team','healT',5]]}),
          rlSk('Totem Ward',{cd:4,tg:'aA',fx:[['cleanse'],['immune',2],['shield',10,2]]}),
          rlSk('Ancestral Tempest',{cd:4,tg:'eA',m:1.9,fx:[['atbDown',30,70],['atkBreak',2,45]]})]}},
   // Kael, the frost-owl cryomancer (chibi art). LEGENDARY. A control mage: Glacial Talon hurls a frost
@@ -351,7 +351,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
