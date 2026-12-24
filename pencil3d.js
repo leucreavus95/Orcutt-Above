@@ -168,19 +168,19 @@ const DIP=.2,pen=(kind,x,y,z,rz,s=1,rx=0,ry=0)=>(kind==='tack'?tackG:kind==='gol
 /* ---------- the student's moves ---------- */
 let k=0,swing=0,yaw=1.1,sad=0,joy=0,jolt=0,pop=0,ouch=0,glad=0,curtain=0,shake=0,camY=0,drop=0,flash=0;const LEG={legL:{at:[.1,.068,.13],knee:[.15,0,1],out:6},legR:{at:[-.12,.068,-.13],knee:[-.3,0,1],out:28}};
 const aimP=(q,t,e)=>{const b=Math.sin(t*2.4)*.02;return pose(q,{hip:[0,-.035+b*.3,-.03],hips:[0,-18,0],chest:[-4,-26,0],head:[-e*14,6,0],armL:{u:[.45,-.35+b,.75],f:[.05,.25+b,.95]},armR:{u:[-.62,-.35,-.1],f:[-.3,.75,-.45]},...LEG})};
-const throwP=(q,t,e)=>pose(q,{hip:[0,-.05,.05],hips:[4,14,0],chest:[12-e*14,24,0],head:[-e*14,-6,0],armL:{u:[.5,-.75,-.2],f:[.3,-.6,.35]},armR:{u:[-.12,.1+e*.75,1-e*.4],f:[0,.05+e*.8,1-e*.45]},...LEG});
+const throwP=(q,t,e)=>pose(q,{hip:[0,-.05,.05],hips:[4,14,0],chest:[12-e*14,24,0],head:[-e*14,-6,0],armL:{u:[.5,-.62,.2],f:[.3,-.3,.6]},armR:{u:[-.12,.1+e*.75,1-e*.4],f:[0,.05+e*.8,1-e*.45]},...LEG});
 const oops=(q,t)=>pose(q,{hip:[0,-.04,-.02],hips:[0,-8,0],chest:[8,-6,Math.sin(t*16)*3],head:[12,Math.sin(t*16)*9,0],armL:{u:[.75,.25,.3],f:[-.55,.75,.05]},armR:{u:[-.75,.25,.3],f:[.55,.75,.05]},...LEG});
 const bow=(q,t,b)=>pose(q,{hip:[0,-.01,-.06*b],hips:[28*b,0,0],chest:[62*b,0,0],head:[60*b,0,0],armL:{u:[.75,-.35+.2*b,.2],f:[.7,-.2,.45]},armR:{u:[-.3,-.75,.35*b+.05],f:[.6*b-.15,-.35,.7]}});
 function fresh(G){loose.length=0;k=swing=sad=joy=jolt=pop=ouch=glad=shake=flash=0;curtain=0;drop=0;yaw=1.1;dress(G.act);wheelOn(G);if(me)me.move=''}
 function wheelOn(G){const w=G.wheel,n=w.boss?BOSS[w.act]:NORMAL[w.act][w.kind%3];for(const b of bits){b.o.material=looks[n];b.x=b.y=b.z=b.rx=b.ry=0}wheel.name=n;face.visible=w.boss;for(const q in extra)extra[q].visible=q===n;eyes.forEach(e=>{e.p.visible=true;e.b.visible=n!=='sunny'&&n!=='puffer'});eyes.forEach(e=>e.visible=n!=='sunny')}
 const palmAt=V();
 function drawStudent(G,dt,t){const p=me,mode=title?'title':G.won?'won':G.phase==='over'?'lost':G.mode==='curtain'?'curtain':sad>0?'sad':G.mode==='break'&&joy>0?'joy':'aim',e=clamp((IN-PI)/(PI/2));sad=Math.max(0,sad-dt);joy=Math.max(0,joy-dt);
-  if(swing>0){swing-=dt;k=Math.min(1,k+dt/.155)}else k=Math.max(0,k-dt/.18);
+  if(swing>0){swing-=dt;k=Math.min(1,k+dt/.12)}else k=Math.max(0,k-dt/.18);
   const want=mode==='title'?.55:mode==='won'||mode==='curtain'?.12:mode==='lost'?.7:mode==='joy'?.5:1.22;yaw+=(want-yaw)*(1-Math.exp(-dt*11));p.at.position.copy(SP);p.at.scale.setScalar(camera.aspect<1?1.28:1);p.at.rotation.set(0,yaw,0);
-  if(mode==='title'||mode==='aim')act(p,'aim',.14,dt,q=>{aimP(q,t,e);if(k>0){throwP(p.A,t,e);K.blend(q,p.A,ease(k))}});
+  if(mode==='title'||mode==='aim')act(p,'aim',.26,dt,q=>{aimP(q,t,e);if(k>0){throwP(p.A,t,e);K.blend(q,p.A,ease(k))}});
   else if(mode==='won'||mode==='curtain'){const b=ease(Math.sin(clamp(((mode==='won'?t%2.6:G.T)-.35)/1.3)*PI)*1.3);act(p,'bow',.2,dt,q=>bow(q,t,b))}
   else if(mode==='lost')act(p,'lost',.25,dt,q=>K.sad(q,t));
-  else if(mode==='sad')act(p,'sad',.1,dt,q=>oops(q,t));else act(p,'joy',.14,dt,q=>hooray(q,t));
+  else if(mode==='sad')act(p,'sad',.2,dt,q=>oops(q,t));else act(p,'joy',.14,dt,q=>hooray(q,t));
   // the next pencil, in the right hand
   if((mode==='title'||mode==='aim')&&!G.air&&k<.55&&(title||G.wheel.in<G.wheel.need||G.mode==='enter')){p.at.updateMatrixWorld(true);p.st.bones.RightHand.getWorldPosition(palmAt);const h=ease((.55-k)/.4),f=PENS[0]&&(G.golden?'gold':G.act);const a=IN+(1-h)*.5;pen(f,palmAt.x+Math.cos(a)*-.62+.06,palmAt.y-Math.sin(a)*.62+.03,palmAt.z+.06,a,.35+h*.65);if(G.golden)halo.put(palmAt.x,palmAt.y,palmAt.z-1.1,0,0,0,2.3,2.3,1,WHITE)}}
 
@@ -213,7 +213,7 @@ const tuneOf=G=>({speed:112+G.n*1.6,key:[0,-3,2,-2,5][G.act],lead:[0,4,7,12,7,4,
 const spot=(G,a)=>{const f=IN+a+G.turn;return[C.x+Math.cos(f)*G.wheel.r,C.y+Math.sin(f)*G.wheel.r,f]};
 function happened(e,G){switch(e.k){
   case'wheel':wheelOn(G);if(e.boss){say(NAMES[G.act],'The star of the play');chord([262,330,392,523],.22,.13,.09)}else hiss(400,900,.25,.08);break;
-  case'throw':swing=.16;hiss(1400,3200,.09,.2,.8);if(e.gold)tone(700,1500,.14,.12,'triangle');break;
+  case'throw':swing=.125;hiss(1400,3200,.09,.2,.8);if(e.gold)tone(700,1500,.14,.12,'triangle');break;
   case'stick':{const[x,y]=spot(G,e.a);jolt=1;ouch=1;tone(190,85,.09,.32,'triangle');hiss(900,300,.05,.24,1.2);const n=Math.min(e.streak-1,12);tone(392*2**(n/12),392*2**(n/12),.14,.08,'triangle',.02);const c=looks[wheel.name][1].color;for(let i=0;i<7;i++)scrap(x,y,.2,c,3,.12,.6,Math.cos(IN)*2,1);break}
   case'bounce':{const[x,y]=spot(G,e.a);swing=0;fling(G.act,x+Math.cos(IN)*.9,y+Math.sin(IN)*.9,IN,-3.4,5.2,1.6,15);tone(1500,900,.1,.18,'square');tone(2100,1300,.12,.08,'square',.02);for(let i=0;i<9;i++)scrap(x+Math.cos(IN)*.9,y+Math.sin(IN)*.9,.2,'#fff2a0',4,.13,.5);break}
   case'hurt':shake=1;sad=.5;glad=.9;say(e.why==='slow'?'Too slow!':'Clink!',e.why==='slow'?'The crowd wants a show':'Two pencils bumped');tone(440,120,.4,.14,'triangle',.05);break;
