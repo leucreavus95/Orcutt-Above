@@ -2,11 +2,11 @@
    Metres. A kart faces +z in its own space and its left is +x. The school is built along the middle line of the track, room by room. Everything except the students is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612240921';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612240921';
-import {easyShadows} from './realm-light.js?v=202612240921';
-import * as K from './rumble-pose.js?v=202612240921';
-import {newGame,buildTrack,floorAt,moverAt,zapAt,zapSoon,gap,LAPS,RIVALS,ITEMS,POWERS,PAY} from './kart-rules.js?v=202612240921';
+import {makeStudent} from './student3d.js?v=202612240928';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612240928';
+import {easyShadows} from './realm-light.js?v=202612240928';
+import * as K from './rumble-pose.js?v=202612240928';
+import {newGame,buildTrack,floorAt,moverAt,zapAt,zapSoon,gap,LAPS,RIVALS,ITEMS,POWERS,PAY} from './kart-rules.js?v=202612240928';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -96,7 +96,13 @@ const FLOORP={
   space:(x,w)=>{x.fillStyle='#2b2f78';x.fillRect(0,0,w,w);x.strokeStyle='#5f68c8';x.lineWidth=5;for(let i=0;i<4;i++){x.strokeRect(i%2*w/2+10,(i>>1)*w/2+10,w/2-20,w/2-20)}for(let i=0;i<70;i++){x.fillStyle=i%4?'#cfd6ff':'#ffe08a';x.beginPath();x.arc(8+noise(i)*(w-16),8+noise(i+.5)*(w-16),1.4+noise(i*7)*2.4,0,TAU);x.fill()}},
   roof:(x,w)=>{x.fillStyle='#b9c0cc';x.fillRect(0,0,w,w);speck(x,w,w,9000,.07);x.fillStyle='rgba(70,80,100,.35)';x.fillRect(0,0,w,3);x.fillRect(0,0,3,w);x.fillRect(w/2,0,3,w);x.fillRect(0,w/2,w,3)}};
 const ROOMS={hall:'Hallway',food:'Cafeteria',books:'Library',gym:'Gym',lab:'Science lab',roof:'Rooftop',snow:'Playground',ice:'Frozen pond',garden:'Roof garden',pool:'Pool deck',change:'Changing room',slide:'Water slide',water:'Pool',volt:'Power room',space:'Planetarium'},LOWS={roof:1,snow:1,ice:1,garden:1,slide:1},SIGN={hall:'#2f6fc4',food:'#d9602e',books:'#7a4a26',gym:'#e2402e',lab:'#1f8f86',roof:'#39455f',snow:'#3a86c8',ice:'#1f6fae',garden:'#3a8a3f',pool:'#1f7fc4',change:'#18887a',slide:'#e07a10',water:'#1a68b0',volt:'#39425f',space:'#3a2f8f'},CAP={hall:'#f4efe2',food:'#d9602e',books:'#8a5a30',gym:'#f4efe2',lab:'#f4fbfa',roof:'#ffffff',snow:'#ffffff',ice:'#e2402e',garden:'#c98f52',pool:'#ffffff',change:'#fdf3e2',slide:'#ff8f1e',water:'#ffffff',volt:'#8f9ab8',space:'#5f68c8'};
-const matW={},matF={};for(const k in WALLP)matW[k]=new THREE.MeshStandardMaterial({map:texture(canvas(1024,768,WALLP[k]),1),roughness:.75});Object.assign(matW.snow,{emissive:new THREE.Color('#9fc4e6'),emissiveIntensity:.3});for(const k in FLOORP)matF[k]=new THREE.MeshStandardMaterial({map:texture(canvas(512,512,FLOORP[k]),1),roughness:{gym:.42,hall:.42,ice:.1,slide:.22,volt:.5}[k]||.7});
+// a room is painted when a track needs it, and let go after it: all of them together would take 80 MB on the graphics card and half a second at the start
+const bare=texture(canvas(4,4,()=>{}),1),matW={},matF={};for(const k in WALLP)matW[k]=new THREE.MeshStandardMaterial({map:bare,roughness:.75});Object.assign(matW.snow,{emissive:new THREE.Color('#9fc4e6'),emissiveIntensity:.3});for(const k in FLOORP)matF[k]=new THREE.MeshStandardMaterial({map:bare,roughness:{gym:.42,hall:.42,ice:.1,slide:.22,volt:.5}[k]||.7});
+const SURFACES=[[matW,WALLP,1024,768],[matF,FLOORP,512,512]],needs=T=>{const k=new Set(T.rooms.map(r=>r.k));return SURFACES.flatMap(([M,P,w,h])=>Object.keys(M).filter(n=>k.has(n)||M===matW&&n==='out').map(n=>[M[n],P[n],w,h]))};
+const coat=([m,f,w,h])=>{if(m.map===bare){m.map=texture(canvas(w,h,f),1);R.initTexture(m.map)}};
+function coats(T){const l=needs(T),now=new Set(l.map(q=>q[0]));for(const[M]of SURFACES)for(const k in M)if(!now.has(M[k])&&M[k].map!==bare){M[k].map.dispose();M[k].map=bare}l.forEach(coat)}
+// the rooms of the next track, one at a time while the student looks at the table
+function coatsAhead(T){const l=needs(T).filter(q=>q[0].map===bare),t=track,go=()=>{if(track!==t||!l.length)return;coat(l.shift());setTimeout(go,120)};setTimeout(go,500)}
 
 /* ---------- a whole track ---------- */
 const world=new THREE.Group();scene.add(world);let track=null;const O={},O2={};
@@ -157,7 +163,7 @@ const near=(T,x,z,r,skip)=>{for(let k=0;k<T.N;k+=4){if(skip&&skip(k))continue;if
 const grassM=new THREE.MeshLambertMaterial({map:texture(canvas(256,256,(x,w)=>{for(let i=0;i<2;i++){x.fillStyle=i?'#86ca61':'#7cbf57';x.fillRect(0,i*w/2,w,w/2)}speck(x,w,w,1500,.035)}),1)});grassM.map.repeat.set(40,40);
 const snowT=texture(canvas(256,256,(x,w)=>{x.fillStyle='#deecf8';x.fillRect(0,0,w,w);for(let i=0;i<40;i++){x.fillStyle=i%2?'rgba(160,195,224,.2)':'rgba(255,255,255,.6)';const X=noise(i)*w,Y=noise(i+.4)*w;for(const o of[0,-w,w])for(const u of[0,-w,w]){x.beginPath();x.ellipse(X+o,Y+u,30,12,.3,0,TAU);x.fill()}}}),1);snowT.repeat.set(40,40);
 const snowM=new THREE.MeshLambertMaterial({map:snowT}),ground=new THREE.Mesh(new THREE.CircleGeometry(300,48).rotateX(-PI/2),grassM);ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-function raise(T){const W0=track;world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});world.clear();const W={T,movers:[],lamps:[],fans:[],zaps:[]},cold=T.sky===4;ground.material=cold?snowM:grassM;FLAKES.visible=cold;for(const q of W0?.zaps||[])for(const o of q.strip)o.material.dispose();track=W;const vs=Math.round(T.L/4)*4/T.L/4,solidL=[],add=(g,mat,cast=true)=>{const o=new THREE.Mesh(g,mat);o.castShadow=cast;o.receiveShadow=true;world.add(o);return o};
+function raise(T){coats(T);const W0=track;world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});world.clear();const W={T,movers:[],lamps:[],fans:[],zaps:[]},cold=T.sky===4;ground.material=cold?snowM:grassM;FLAKES.visible=cold;for(const q of W0?.zaps||[])for(const o of q.strip)o.material.dispose();track=W;const vs=Math.round(T.L/4)*4/T.L/4,solidL=[],add=(g,mat,cast=true)=>{const o=new THREE.Mesh(g,mat);o.castShadow=cast;o.receiveShadow=true;world.add(o);return o};
   // where the track crosses over itself, the upper one is a bridge
   const over=[];for(let k=0;k<T.N;k++){let v=false;if(T.y[k]>2.5)for(let j=0;j<T.N;j+=3)if(Math.abs(gap(j*T.ds,k*T.ds,T.L))>40&&T.y[j]<T.y[k]-2.5&&Math.hypot(T.x[j]-T.x[k],T.z[j]-T.z[k])<13)v=true;over.push(v)}
   for(const r of T.rooms){const H=LOWS[r.k]?LOW:HIGH,n=Math.max(1,Math.round((r.s1-r.s0)/30));for(let c=0;c<n;c++){const a=mix(r.s0,r.s1,c/n),b=mix(r.s0,r.s1,(c+1)/n),q=Math.max(1,Math.round((b-a)/1)),F=faces(),I=faces(),E=faces(),C=faces();let p=T.at(a,0,{});
@@ -384,7 +390,7 @@ function happened(e,G){const c=e.c,mine=c===G.me,nearby=c&&Math.hypot(c.x-G.me.x
   case'gone':{const p=G.T.at(e.p.s,e.p.d,O);if(e.p.k!=='ball')for(let i=0;i<5;i++)fling(scraps,SC,p.x,p.y+.8,p.z,e.p.k==='hunter'?'#ff4b3a':'#ffffff',2.4,.14,.7);break}
   case'place':sound(e.p<e.o?'up':'down',500);$('place').classList.remove('beat');void $('place').offsetWidth;$('place').classList.add('beat');break;
   case'lap':if(mine){if(e.n===LAPS){sound('last');say('Last lap!','',1.4)}else{sound('lap');say('Lap '+e.n,'',1)}}break;
-  case'finish':sound(e.ok?'win':'lose');hint='';$('banner').classList.remove('on');table(G,e);if(e.ok)for(let i=0;i<110;i++){const c=G.me;fling(scraps,SC,c.x+J(9),c.y+3+Math.random()*3,c.z+J(9),CONFETTI[i%5],2.5,.15,3,0)}break;
+  case'finish':if(e.ok)coatsAhead(buildTrack(G.order[G.race%G.order.length]));sound(e.ok?'win':'lose');hint='';$('banner').classList.remove('on');table(G,e);if(e.ok)for(let i=0;i<110;i++){const c=G.me;fling(scraps,SC,c.x+J(9),c.y+3+Math.random()*3,c.z+J(9),CONFETTI[i%5],2.5,.15,3,0)}break;
   case'pick':offer(G);break;case'power':sound('power');break;case'over':finish(G);break}}
 const useOf=e=>e.item,play_=()=>G;
 function finish(G){sound('over');const n=G.points(),info=`${G.wins} race${G.wins===1?'':'s'} passed, ${G.firsts||0} won, ${G.knocks} hit${G.knocks===1?'':'s'}, ${G.stars} star${G.stars===1?'':'s'}`,better=n>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;known=true;hint='';$('hint').hidden=$('table').hidden=true;$('banner').classList.remove('on');$('endwhy').textContent='Out in race '+G.race;try{localStorage.kartTaught='1';if(!HOST&&better)localStorage.kartBest=n}catch(e){}
