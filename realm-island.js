@@ -42,7 +42,9 @@ export function inland(x,z){const a=Math.atan2(x,z),R=36,qx=Math.abs(x)-(102-R),
 export function heightAt(x,z){const d=inland(x,z);return d<0?Math.max(-3.2,-.25+d*.28):lerp(-.25,1.3,sstep(0,6,d))}
 export function squareGap(x,z){const r=6,qx=Math.abs(x)-SQUARE[0]+r,qz=Math.abs(z)-SQUARE[1]+r;return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-r}
 const segGap=(x,z,[ax,az,bx,bz,w])=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)-w};
-export function roadGap(x,z){let g=squareGap(x,z);for(const s of STREETS)g=Math.min(g,segGap(x,z,s));return g}
+// only: the streets to look at, where the others are known to be far off (streetsNear)
+export function roadGap(x,z,only=STREETS){let g=squareGap(x,z);for(const s of only)g=Math.min(g,segGap(x,z,s));return g}
+export const streetsNear=(x,z,far)=>STREETS.filter(s=>segGap(x,z,s)<far);
 export const onDock=(x,z)=>Math.abs(x-DOCK.x)<2.3&&z>DOCK.z0&&z<DOCK.z1-.6;
 export const walkable=(x,z)=>onDock(x,z)||inland(x,z)>1.6;
 export const footAt=(x,z)=>onDock(x,z)?Math.max(.95,heightAt(x,z)):heightAt(x,z);

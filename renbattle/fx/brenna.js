@@ -12,7 +12,9 @@ const T_FLAME=canvasTex(64,x=>{const f=(w,h,c0,c1)=>{const g=x.createLinearGradi
 const T_SUN=canvasTex(256,x=>{x.translate(128,128);x.filter='blur(1.5px)';x.fillStyle='rgba(255,226,160,1)';x.beginPath();x.arc(0,0,33,0,7);x.fill();for(let i=0;i<8;i++){x.save();x.rotate(i*Math.PI/4);x.beginPath();x.moveTo(0,-43);x.quadraticCurveTo(19,-68,0,i%2?-96:-112);x.quadraticCurveTo(-19,-68,0,-43);x.fill();x.restore()}x.lineWidth=3;x.strokeStyle='rgba(255,200,110,.75)';x.beginPath();x.arc(0,0,120,0,7);x.stroke()});
 // light in the air (its colors lie in the shape), and the two kinds of light on the ground
 const glass=()=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}),sunLight=()=>onFloor(new T.MeshBasicMaterial({map:T_SUN,color:0xffb54e,blending:T.AdditiveBlending})),ringLight=()=>onFloor(new T.MeshBasicMaterial({color:0xffc268,blending:T.AdditiveBlending}));
-const GBEAM=(()=>{const g=new T.CylinderGeometry(.62,.52,1.9,36,1,true).translate(0,.95,0),p=g.attributes.position,c=new Float32Array(p.count*4);for(let i=0;i<p.count;i++)c.set([1,.78,.42,p.getY(i)>1?0:.2],i*4);g.setAttribute('color',new T.BufferAttribute(c,4));return g})();
+// the column of light: a flat sheet that turns to the camera and fades out to both sides, so it has no edge
+const GBEAM=(()=>{const g=new T.PlaneGeometry(1.5,1.9,12,8).translate(0,.95,0),p=g.attributes.position,c=new Float32Array(p.count*4);for(let i=0;i<p.count;i++){const u=Math.cos(p.getX(i)/.75*Math.PI/2)**2,y=p.getY(i)/1.9;c.set([1,.78,.42,.42*u*(1-y)**1.2*Math.min(1,.35+y*5)],i*4)}g.setAttribute('color',new T.BufferAttribute(c,4));return g})();
+function toCam(r,sc,cam){this.rotation.y=Math.atan2(cam.matrixWorld.elements[8],cam.matrixWorld.elements[10]);this.updateMatrixWorld()}
 const GRING=new T.RingGeometry(.945,1,64,1).rotateX(-Math.PI/2);
 // drawn once behind the loading picture, not for the first time in the middle of a skill (LFX.ready)
 export const maps=[T_FLAME,T_SUN,T_WARM];
@@ -33,7 +35,7 @@ export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,o
   // a ring of light that runs out over the grass
   function ring(p,to,L=.75){const m=new T.Mesh(GRING,ringLight());m.position.copy(p).setY(.03);add(m,f=>{const k=f.t/L;m.scale.setScalar(.15+to*EO(k));m.material.opacity=.5*(1-k)**1.5;if(k>=1)m.material.dispose();return k<1})}
   // the morning light over a friend: soft and wide, open at the top, never hides them
-  function beam(p){const m=new T.Mesh(GBEAM,glass());m.position.copy(p).setY(.02);add(m,f=>{const k=f.t/1.5;m.scale.set(1,.2+.8*EO(Math.min(1,f.t/.45)),1);m.material.opacity=Math.min(1,f.t*6)*(1-sstep(k,.45,1));if(k>=1)m.material.dispose();return k<1})}
+  function beam(p){const m=new T.Mesh(GBEAM,glass());m.onBeforeRender=toCam;m.position.copy(p).setY(.02);add(m,f=>{const k=f.t/1.5;m.scale.set(1,.2+.8*EO(Math.min(1,f.t/.45)),1);m.material.opacity=Math.min(1,f.t*6)*(1-sstep(k,.45,1));if(k>=1)m.material.dispose();return k<1})}
   // healed: small flames come up round the feet and go out over the shoulders
   function healed(Q,n=9){const p=Q.at(0);for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.3),r=.44+Q.w+rnd(.08);later(i*.055,()=>flame(p.clone().add(V(Math.cos(a)*r,.12,Math.sin(a)*r)),{life:1.15,size:.20}))}}
   // the glass of her lantern glows while she uses it, more when she calls on it, and goes out when she falls

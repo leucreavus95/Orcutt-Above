@@ -143,7 +143,7 @@ let fx3Todo=[],fx3Run=0,fx3Since=0;
 function fx3Unpack(names){fx3Drop();const run=fx3Run,probe=document.createElement('canvas').getContext('2d');let room=FX3_ROOM;fx3Since=performance.now();
   fx3Todo=[...new Set(names)].filter(n=>{const[w,h,N,cols]=FX3[n]||[0,0,0,1],size=w*Math.min(N,cols)*h*Math.ceil(N/cols);if(size<2e5||size>room)return false;room-=size;return true});
   const next=()=>{if(run!==fx3Run||!fx3Todo.length)return;if(VFX.items.length)return setTimeout(next,150);
-    const n=fx3Todo[0],im=ART_IMG[fx3Src(n)],go=()=>{if(run===fx3Run){fx3Todo.shift();setTimeout(next,30)}};
+    const n=fx3Todo[0],im=ART_IMG[fx3Src(n)],go=()=>{if(run===fx3Run){fx3Todo.shift();setTimeout(next,document.querySelector('.cmx')?0:30)}};
     im.decode().then(()=>{if(run!==fx3Run)return;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);probe.drawImage(c,0,0,1,1,0,0,1,1);FX3_SHEET.set(n,c)}).catch(()=>{}).then(go)};next()}
 function fx3Drop(){fx3Run++;fx3Todo=[];for(const c of FX3_SHEET.values())c.width=c.height=0;FX3_SHEET.clear()}
 // still unpacking? The loading picture waits for it, but never long
