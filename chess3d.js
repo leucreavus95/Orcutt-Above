@@ -1,7 +1,7 @@
 /* Chess: the board, the pieces, the controls, and matches between two students. The rules and the computer player are in chess-engine.js,
    the library and the students at the table in chess-room.js. The site hands the game everything through window.__chess (see index.html). */
 import * as THREE from './three.module.min.js';
-import {makeRoom,makePlayer,PALS,LOOK,TOP} from './chess-room.js?v=202612240854';
+import {makeRoom,makePlayer,PALS,LOOK,TOP} from './chess-room.js?v=202612240921';
 const OA=window.OAChess,QS=new URLSearchParams(location.search),VER=QS.get('v')||'';
 // The site hands the game everything through window.__chess (see index.html).
 // Opened on its own, the page is a practice game against the computer.

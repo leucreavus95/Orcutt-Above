@@ -132,4 +132,6 @@ for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-
   const page = fs.readFileSync(world, 'utf8');
   fs.writeFileSync(world, page.replace(/((?:from |import\()'\.\/(?:realm-[a-z0-9]+|island-sim|student3d|student-gait|three-simplify)\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
+// what the live site's version is: an old page in a browser compares itself with this (verCheck in index.html)
+fs.writeFileSync(path.join(__dirname, 'version.txt'), `?v=${stamp}\n`);
 console.log(`stamped ${count} script tags with ?v=${stamp}`);

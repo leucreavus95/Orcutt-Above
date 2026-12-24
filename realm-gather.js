@@ -9,13 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612240854';
+import {inTurn} from './realm-light.js?v=202612240921';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240854';
-import {makeForge} from './realm-forge.js?v=202612240854';
-import {signPost} from './realm-village.js?v=202612240854';
-import {readRooms} from './realm-rooms.js?v=202612240854';
-import {makeCook} from './realm-cook.js?v=202612240854';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240921';
+import {makeForge} from './realm-forge.js?v=202612240921';
+import {signPost} from './realm-village.js?v=202612240921';
+import {readRooms} from './realm-rooms.js?v=202612240921';
+import {makeCook} from './realm-cook.js?v=202612240921';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -34,14 +34,16 @@ const WOODC={burnt:'#a4633a',palm:'#e8d3a0',twisted:'#a78fc6',mushroom:'#efe2f2'
 
 /* ---------- cutting a model in two ---------- */
 // slices with a flat plane and closes both cut faces. Returns [part on the plane's front side, part behind it].
-function cut(geo,n,dist){
+// back: only the part behind is needed (a stump), so what lies wholly in front is not even read
+function cut(geo,n,dist,back){
   const g=geo.index?geo.toNonIndexed():geo,names=Object.keys(g.attributes).filter(k=>k!=='cap'),P=g.attributes.position;
   const size=Object.fromEntries(names.map(k=>[k,g.attributes[k].itemSize])),caps=g.attributes.cap;
   const vert=i=>{const v={c:caps?caps.getX(i):0};for(const k of names){v[k]=[];for(let j=0;j<size[k];j++)v[k].push(g.attributes[k].getComponent(i,j))}return v};
   const side=v=>v.position[0]*n.x+v.position[1]*n.y+v.position[2]*n.z-dist;
   const mix=(a,b,t)=>{const v={c:a.c};for(const k of names)v[k]=a[k].map((x,j)=>x+(b[k][j]-x)*t);return v};
   const out=[[],[]],edge=[];
-  for(let i=0;i<P.count;i+=3){const T=[vert(i),vert(i+1),vert(i+2)],D=T.map(side);
+  const ahead=i=>P.getX(i)*n.x+P.getY(i)*n.y+P.getZ(i)*n.z-dist>=0;
+  for(let i=0;i<P.count;i+=3){if(back&&ahead(i)&&ahead(i+1)&&ahead(i+2))continue;const T=[vert(i),vert(i+1),vert(i+2)],D=T.map(side);
     for(const s of[0,1]){const keep=d=>s?d<0:d>=0,poly=[];
       for(let k=0;k<3;k++){const a=T[k],b=T[(k+1)%3],da=D[k],db=D[(k+1)%3];if(keep(da))poly.push(a);if(keep(da)!==keep(db)){const m=mix(a,b,da/(da-db));poly.push(m);if(!s)edge.push(m)}}
       for(let k=1;k<poly.length-1;k++)out[s].push(poly[0],poly[k],poly[k+1])}}
@@ -141,7 +143,7 @@ export function makeGather(A){
   function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts,true)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
   function stumpOff(id){const m=stumps.get(id);if(!m)return;stumps.delete(id);if(m===1)return;scene.remove(m);m.geometry.dispose()}
   const footOf=t=>(t.job==='chop'?cutAt(t)+.08:LOW)/t.s;
-  function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>inTurn(()=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t))[1],parts)}))}
+  function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>inTurn(()=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t),true)[1],parts)}))}
   function regrow(t){down.delete(t.id);t.hp=t.max;stumpOff(t.id);if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,true)}else setProp(t.id,true)}
   function fell(t,W,by=me){// the hinge is the far edge of the trunk; the tree stops where its crown meets the ground
     const[top,foot]=W.pieces,dir=V(t.x-by.x,0,t.z-by.z).normalize(),c=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s),cy=footOf(t)*t.s,piv=new THREE.Group(),m=shadow(new THREE.Mesh(top,matCut(t,W.parts)));
