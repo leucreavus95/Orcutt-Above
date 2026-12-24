@@ -76,7 +76,9 @@ export function newGame(rnd=Math.random,opt={}){
   // every game goes through all the tracks in its own order, the plain one first, and then mirrored
   G.order=TRACKS.map((_,i)=>i);for(let i=TRACKS.length;--i>1;){const j=1+Math.floor(rnd()*i);[G.order[i],G.order[j]]=[G.order[j],G.order[i]]}
   G.points=()=>G.paid+G.stars*5+G.knocks*10;
-  G.next=()=>{G.race++;const n=G.race-1,i=opt.track??G.order[n%TRACKS.length];G.T=buildTrack(i,opt.flip??n%(TRACKS.length*2)>=TRACKS.length);G.shots=[];G.glue=[];G.places=[];const T=G.T,order=[...RIVALS.keys()],first=!G.karts.length;
+  // the track of a race, and if it is mirrored
+  G.which=race=>[opt.track??G.order[(race-1)%TRACKS.length],opt.flip??(race-1)%(TRACKS.length*2)>=TRACKS.length];
+  G.next=()=>{G.race++;const n=G.race-1;G.T=buildTrack(...G.which(G.race));G.shots=[];G.glue=[];G.places=[];const T=G.T,order=[...RIVALS.keys()],first=!G.karts.length;
     if(first)G.karts=[0,1,2,3,4,5].map(id=>({id,me:id===0}));for(const c of G.karts){const slot=c.me?5:c.id-1,s=-3.2-Math.floor(slot/2)*3.4-(slot%2)*1.5,d=slot%2?1.9:-1.9,p=T.at(s,d);
       Object.assign(c,{x:p.x,z:p.z,y:p.y,vy:0,air:false,a:p.a,v:0,s,d,prog:s,lap:0,drift:0,ch:0,hop:0,boost:0,pow:0,stun:0,safe:0,stuck:0,slip:0,gum:false,item:null,n:0,spare:null,stars:0,kx:0,kz:0,place:slot+1,done:0,trick:0,airT:0,held:false,lag:0,think:null,drag:0,late:0,
         // how good a classmate is: the first ones on the grid are the fastest, and everybody gets better race after race
