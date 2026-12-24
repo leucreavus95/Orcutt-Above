@@ -874,9 +874,12 @@ function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry
   const r=new THREE.Mesh(new THREE.ConeGeometry(2*s,1.3*s,4),mat(roof,{flatShading:true}));r.position.y=2.45*s;r.rotation.y=Math.PI/4;
   const d=new THREE.Mesh(new THREE.BoxGeometry(.6*s,1*s,.05),mat('#4a2e1e'));d.position.set(0,.5*s,1.01*s);
   h.add(b,r,d);h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
-// the merchant's stall stands on the edge of the square and looks at its middle, with the merchant behind it (BEHIND: a hat stays clear of the roof).
-// STALL_AT: its direction from the middle in degrees, where the usual place (40) lies in a road
-const STALL_AT={e2:8,s2:98},BEHIND=1.3,stallOf=id=>{const a=id in STALL_AT?STALL_AT[id]*Math.PI/180:Math.atan2(2.2,2.6),d=Math.hypot(2.2,2.6),s=Math.sin(a),c=Math.cos(a);return{x:s*d,z:c*d,yaw:a+Math.PI,mx:s*(d+BEHIND),mz:c*(d+BEHIND)}};
+/* The well stands in the middle of every village square, and the merchant's stall at the edge of the paving, looking straight at it (Albert, Dec 23, 2026),
+   with the merchant behind it (BEHIND: a hat stays clear of the roof).
+   STALL_AT: the stall's direction from the well in degrees, between two streets (in Orcutt Village opposite the inn, away from where a new student starts). The well is turned the same way (DRESS in realm-pieces.js) */
+const STALL_AT={g0:14,e2:73,t1:289,l2:194,d1:48,s2:102,a2:52},STALL_D=6.4,BEHIND=1.3,stallOf=id=>{const a=(STALL_AT[id]||0)*Math.PI/180,d=STALL_D,s=Math.sin(a),c=Math.cos(a);return{x:s*d,z:c*d,yaw:a+Math.PI,mx:s*(d+BEHIND),mz:c*(d+BEHIND)}};
+// is a spot, measured from the middle of the village, in front of its stall? There the merchant's card opens, as it does at the well
+const atStall=(id,x,z)=>{const a=stallOf(id),k=1-1.7/STALL_D;return Math.hypot(a.x*k-x,a.z*k-z)<3};
 // the labyrinth entrances, the tower, landmarks, village pieces and docks: realm-pieces.js
 const pieces=makePieces({THREE,scene,prop,partOf,propMat,heightAt,solidB,solidC,roadDist,PADS,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r])});
 signModel({THREE,prop,partOf,propMat});
@@ -1403,7 +1406,7 @@ function step(dt,now){
   // twice a second, but one after another: all in one picture made every 15th of them come late on a slow computer. After a jump all at once
   if(now-spotT>100){const all=now-spotT>1000||arriving||!light,go=k=>all||spotN%5===k;if(!all||now-spotT>500){spotT=now;spotN++;const walking=!(map&&map.on);if(go(0)){returnHidden();farSwap()}if(go(1)){stepFoes(camera.position);if(walking)napFar(scene,me,camera.far)}if(go(2)&&walking)restPictures(scene,camera.position,camera.far,now,maze.on);if(go(3)){packPictures(now,walking);loadTowns();pieces.look(me,map&&map.on)}if(go(4))for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
     if(Math.hypot(nx-me.x,nz-me.z)<30||k&&Math.hypot(k.x-me.x,k.z-me.z)<k.r+26){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}}
-  let here=null;for(const n of D.nodes){if(!n.seen||emptied(places[n.id]))continue;const[nx,nz]=doorAt(n);if(Math.hypot(nx-me.x,nz-me.z)<3.4&&!camps.inside(me.x,me.z,-.6)){here=n;break}}
+  let here=null;for(const n of D.nodes){if(!n.seen||emptied(places[n.id]))continue;const[nx,nz]=doorAt(n);if((Math.hypot(nx-me.x,nz-me.z)<3.4||n.t==='town'&&atStall(n.id,me.x-nx,me.z-nz))&&!camps.inside(me.x,me.z,-.6)){here=n;break}}
   if(race.on||roam&&roam.on)here=null;   // no place cards over a race
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
   // hidden chests
