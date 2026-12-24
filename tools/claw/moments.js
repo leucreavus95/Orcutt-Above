@@ -6,7 +6,7 @@ module.exports={page:'claw3d.html',test:'CLAW',name:'Treasure Claw',apart:'#goal
  ['gold is pulled up and pays',kit+'const g=go();only(g,"gold2");g.dive();run(6,()=>g.phase==="swing"&&g.grabs)','T.G.today===140&&T.G.score===140','gold'],
  ['a big rock is slower than a small nugget',kit+'const f=k=>{const g=go();only(g,k,0,5);g.dive();const a=g.t;run(20,()=>g.grabs);return g.t-a};window.a=f("gold1");window.b=f("rock2");return[a,b]','b>a*2.4'],
  ['a stronger motor is faster',kit+'const f=u=>{const g=go(0,{motor:u});only(g,"gold3",0,5);g.dive();const a=g.t;run(20,()=>g.grabs);return g.t-a};window.a=f(0);window.b=f(2);return[a,b]','a>b*1.8'],
- ['a soda bomb blows the rock away',kit+'const g=go(0,{fizz:3});only(g,"rock2",0,4);g.dive();run(4,()=>g.held);run(.2)','T.G.up.fizz===2&&!T.G.held','bomb','',async({press})=>{await press('#fizz');}],
+ ['a fizzy soda pushes the rock away',kit+'const g=go(0,{fizz:3});only(g,"rock2",0,4);g.dive();run(4,()=>g.held);run(.2)','T.G.up.fizz===2&&!T.G.held','bomb','',async({press})=>{await press('#fizz');}],
  ['a soda barrel blows its neighbors away',kit+'const g=go();only(g,"barrel",0,4);g.add("gold2",1.2,4);g.add("gold1",-.9,4.6);g.add("gold1",4,6.6);g.dive();run(2,()=>g.phase==="wind");run(.15)','T.G.items.length===2&&T.G.phase==="wind"','barrel'],
  ['a jellyfish stops the claw for a moment',kit+'const g=go(2);only(g,"jelly",0,3).ph=0;g.dive();run(2,()=>g.stun>0);run(.3)','T.G.stun>.5&&!T.G.held','jelly'],
  ['rocks pay after the museum, and the claw is bigger',kit+'const g=go(3,{rocks:1,wide:1,motor:2});only(g,"rock1",0,4);g.dive();run(8,()=>g.grabs)','T.G.today===150'],
