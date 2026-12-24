@@ -516,7 +516,9 @@ const _rlbTargetCo=REALM_ACTIONS.rlbTarget;REALM_ACTIONS.rlbTarget=function(d){c
 RL_MON.storypage={n:'Page',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
 CR_CACHE.storypage={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/storypage-blank.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/storypage-full.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 // the ways in: Thornback's den, and a classmate's card (realm-mate.js)
-const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;return h+`<div class="co-den"><button class="btn" data-a="rlCoOpen" data-v="${n.id}">Fight with classmates</button></div>`};
+const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;
+  // inside the card, in one block with its main button
+  const b=`<button class="btn" data-a="rlCoOpen" data-v="${n.id}">Fight with classmates</button>`,i=h.lastIndexOf('<button class="btn pri"'),e=h.lastIndexOf('</div>');return h.slice(0,i<0?e:i)+`<div class="co-den">${i<0?'':h.slice(i,e)}${b}</div>`+h.slice(e)};
 const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){if(RLCO.inv)rlCoAnswer(false);else if(RLCO.lob.min)return _rlMenuKeyCo(k);else if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}return true}return _rlMenuKeyCo(k)};
 // without the connection, or outside the Realm, there is no group
 const _rl3dSyncCo=rl3dSync;rl3dSync=function(){_rl3dSyncCo();if(RLCO.lob&&(!RLLV.me||ui.mode!=='student'||ui.sTab!=='realm')){if(RLLV.me)rlCoLeave();else{RLCO.lob=null;rlCoDraw()}}if(RLCO.inv&&(!RLLV.me||rlUI().b||ui.sTab!=='realm'))rlCoAnswer(false)};
@@ -548,7 +550,11 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 #co-line{position:fixed;z-index:1001;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;padding:8px 14px;border-radius:12px;background:#4a1d1a;color:#ffe3dc;border:1px solid #ff8d7d;font-size:15px;font-weight:700;line-height:1.3;text-align:center;pointer-events:none}@media(max-height:500px){#co-line{top:4px;padding:4px 12px;font-size:14px}}
 .co-time{position:absolute;left:0;right:0;top:0;height:5px;background:rgba(255,255,255,.14);overflow:hidden}.co-time i{display:block;height:100%;background:#ffc845;transform-origin:0 50%;animation:coTime linear both}@keyframes coTime{to{transform:scaleX(0)}}
 .rlb.co .rlb-res h2{font-size:clamp(26px,5vw,44px);line-height:1.1}.co-score{list-style:none;margin:6px auto 10px;padding:0;display:grid;gap:5px;max-width:380px}.co-score li{display:flex;justify-content:space-between;gap:14px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08)}
-.co-den{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.co-den{display:grid;gap:8px;flex:none}.co-den .btn{min-width:0}
+/* a sideways phone: both buttons side by side, and they stay in sight while the card scrolls */
+@media(max-height:500px) and (min-width:560px){.co-den{grid-template-columns:2fr 3fr;position:sticky;bottom:0;z-index:1;background:#191622;box-shadow:0 8px 0 4px #191622,0 0 0 4px #191622}.co-den .btn{padding-left:6px;padding-right:6px}}
+/* where the group's window would lie over the boss's card, only the window shows */
+@media(max-width:1350px){body:has(#rl-co) .rl3d-panel{visibility:hidden}}
 .co-pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.co-pick button{flex:1;min-width:150px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:700 15px var(--body);cursor:pointer}.co-pick i{display:none;font-style:normal}.co-pick button[aria-pressed=true]{border-color:#ffc845;background:rgba(255,200,69,.14)}
 #rl-co,#rl-coask{position:fixed;z-index:47;box-sizing:border-box;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);font-size:15px;line-height:1.45}#rl-co *,#rl-coask *{box-sizing:border-box}#rl-co p,#rl-co h2,#rl-co h3,#rl-coask p{margin:0}
 #rl-co{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;padding:18px}
