@@ -1,0 +1,84 @@
+"use strict";
+/* ================================================================
+   A PRESS YOU CAN SEE (Albert, Dec 24, 2026)
+   Every button of the Realm goes down under the finger, lights up when the click counts and springs back.
+   A button that is off shakes its head instead. A window that opens pops up.
+   Nothing has to be done for a new button: this listens to the whole page.
+   The page draws itself again after nearly every click, so the button that was pressed is often gone a moment later. So the
+   light lies in a layer of its own, and the spring goes on in the new button that does the same thing (same data-…, id or name).
+   Loaded by the site with the Realm's files, and by the two worlds' own pages (realm3d.html, island3d.html). It needs nothing
+   from them. rlReceipt(...) at the end is the card for something bought or sold, used by realm-market.js.
+   ================================================================ */
+(()=>{
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,site=typeof ui!=='undefined'&&!!document.getElementById('app');
+const here=()=>!site||ui.mode==='student'&&ui.sTab==='realm';
+const btn=e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role=button],a.btn,summary');return b&&!b.closest('.rlx-no')?b:null};
+const css=document.createElement('style');css.textContent=`
+.rlx-dn{scale:.93!important;filter:brightness(.82)!important;transition:scale .05s,filter .05s!important}
+.rlx-l{position:fixed;z-index:2147480000;pointer-events:none;overflow:hidden;contain:strict}
+.rlx-l i{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),rgba(255,255,255,.85),rgba(255,236,170,.45) 45%,rgba(255,226,122,.18));opacity:0}`;
+document.head.appendChild(css);
+let down=null;
+const up=()=>{if(down){down.classList.remove('rlx-dn');down=null}};
+addEventListener('pointerdown',e=>{up();if(e.button||!here())return;const b=btn(e);if(!b)return;
+  if(b.disabled||b.getAttribute('aria-disabled')==='true')return no(b);
+  down=b;b.classList.add('rlx-dn')},true);
+for(const k of['pointerup','pointercancel','dragstart'])addEventListener(k,up,true);addEventListener('blur',e=>{if(e.target===window)up()},true);   // a field that loses the focus is no reason to let go
+// off: a short shake, so a tap on it isn't taken for a broken button
+function no(b){if(b.animate)b.animate(calm?[{opacity:.35},{opacity:1}]:[0,-4,4,-3,2,0].map(x=>({translate:x+'px 0'})),{duration:240})}
+
+/* ---------- the button that does the same, after the page was drawn again ---------- */
+function same(b){const at=[...b.attributes].filter(a=>/^data-/.test(a.name)),id=b.id,n=b.getAttribute('aria-label')||b.textContent;
+  return()=>{if(b.isConnected)return b;if(id)return document.getElementById(id);if(!at.length)return null;
+    const L=[...document.querySelectorAll(`[${at[0].name}="${CSS.escape(at[0].value)}"]`)].filter(q=>q.tagName===b.tagName&&at.every(a=>q.getAttribute(a.name)===a.value));
+    return L.length<2?L[0]:L.find(q=>(q.getAttribute('aria-label')||q.textContent)===n)||null}}
+const POP=[{scale:.93,offset:0},{scale:1.06,offset:.45},{scale:.985,offset:.75},{scale:1,offset:1}],MS=300;
+function light(r,round,x,y){const o=document.createElement('div');o.className='rlx-l';o.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${round};--x:${x}px;--y:${y}px`;
+  o.innerHTML='<i></i>';document.body.append(o);setTimeout(()=>o.remove(),MS+80);
+  o.firstChild.animate([{opacity:.8},{opacity:0}],{duration:MS,easing:'ease-out',fill:'forwards'});return o}
+/* a window that wasn't there before the click */
+const WIN='.modal,#rlm-win,#win.on>.box,.rl-npanel',top=()=>{const L=[...document.querySelectorAll(WIN)].filter(e=>e.offsetWidth),e=L[L.length-1];return e?{e,k:e.className+'|'+(e.getAttribute('aria-label')||(e.querySelector('h2,h3')||{}).textContent||'')}:{k:''}};
+addEventListener('click',e=>{if(!e.isTrusted||!here())return;const b=btn(e);if(!b||b.disabled)return;
+  const r=b.getBoundingClientRect();if(!r.width)return;const find=same(b),was=top().k,key=!e.detail,round=getComputedStyle(b).borderRadius,t0=performance.now();
+  // a large card gets the light too, only its spring is smaller
+  const big=Math.max(r.width,r.height)>260,K=big?POP.map(q=>({...q,scale:1+(q.scale-1)*.35})):POP;
+  const lit=light(r,round,key?r.width/2:e.clientX-r.left,key?r.height/2:e.clientY-r.top);
+  let el=null;const go=()=>{const t=performance.now()-t0;if(t>MS)return;
+    if(!el||!el.isConnected){el=find();if(el){const q=el.getBoundingClientRect();if(q.width)lit.style.left=q.left+'px',lit.style.top=q.top+'px'}   // the window may have another height now, and its buttons another place
+      if(!calm&&el){const a=el.animate(K,{duration:MS,easing:'ease-out'});a.currentTime=t}}
+    requestAnimationFrame(go)};
+  requestAnimationFrame(()=>{go();if(calm)return;const w=top();if(w.e&&w.k!==was&&!w.e.querySelector('canvas,iframe'))w.e.animate([{opacity:.2,scale:.95},{opacity:1,scale:1.012,offset:.7},{opacity:1,scale:1}],{duration:190,easing:'ease-out'})})},true);
+
+/* ---------- bought, sold, collected ----------
+   rlReceipt({word:'Bought!',icon:'<picture>',name:'10 Copper',gold:-400,from:5200}): a card in the middle of the screen, wherever the
+   window is scrolled to, while the gold at its top counts to the new sum. It lets every touch through and leaves by itself.
+   bad:true is the red one, for something that didn't work. */
+if(!site)return;
+css.textContent+=`
+#rl-receipt{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;pointer-events:none}
+#rl-receipt>div{position:relative;box-sizing:border-box;width:min(250px,76vw);padding:18px 16px 16px;border-radius:18px;background:#1d1829;border:2px solid #5fe0b0;box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 36px rgba(95,224,176,.35);color:#fff;text-align:center;line-height:1.25}
+#rl-receipt .p{height:84px;display:grid;place-items:center;margin-bottom:8px}#rl-receipt .p>*{zoom:1.45;max-height:58px}
+#rl-receipt .w{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:800;color:#5fe0b0}#rl-receipt .w svg{width:26px;height:26px;flex:none}
+#rl-receipt .n{margin-top:4px;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+#rl-receipt .g{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:3px 12px;border-radius:20px;background:rgba(255,255,255,.08);font-weight:800;color:#ffd98a}#rl-receipt .g.up{color:#7df0c2}
+#rl-receipt>.bad{border-color:#ff7a6b;box-shadow:0 18px 50px rgba(0,0,0,.65)}#rl-receipt .bad .w{color:#ff9a8d}
+.rlk .rl-bhead>.rl-pill.rlx-g{background:#5fe0b0;color:#10231c}.rlk .rl-bhead>.rl-pill.rlx-g.less{background:#ffd23f;color:#1c1604}
+.rlk .btn:disabled:has(.rlx-w){opacity:1;color:#ffe27a;white-space:nowrap}
+.rlx-w{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:rlxW .7s linear infinite}@keyframes rlxW{to{rotate:360deg}}
+@media(max-width:600px){.rlk-t .rlx-w{width:8px;height:8px;margin-right:3px}.rlk-t .btn:has(.rlx-w){font-size:12.5px}}
+@media(max-height:480px){#rl-receipt>div{padding:10px 14px}#rl-receipt .p{height:62px;margin-bottom:4px}#rl-receipt .p>*{zoom:1.05}}`;
+let n=0,off=0;
+const YES='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#5fe0b0"/><path d="M6.8 12.4l3.6 3.6 6.9-7.6" fill="none" stroke="#10231c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',NO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff7a6b"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="#2b0f0c" stroke-width="2.8" stroke-linecap="round"/></svg>';
+window.rlReceipt=({word,icon='',name='',gold=0,from=null,bad=false})=>{const me=++n;clearTimeout(off);let box=document.getElementById('rl-receipt');if(!box){box=document.createElement('div');box.id='rl-receipt';document.body.append(box)}
+  // the note in the window says the same to a screen reader
+  box.innerHTML=`<div class="${bad?'bad':''}" aria-hidden="true">${icon?`<div class="p">${icon}</div>`:''}<div class="w">${bad?NO:YES}<span>${esc(word)}</span></div>${name?`<div class="n">${esc(name)}</div>`:''}${gold?`<div class="g${gold>0?' up':''}">${RL_ICON.gold} <span class="num">${gold>0?'+':'−'}${rlFull(Math.abs(gold))}</span></div>`:''}</div>`;
+  const card=box.firstChild,stay=bad?2600:1500;
+  if(!calm){card.animate([{opacity:0,scale:.6},{opacity:1,scale:1.07,offset:.6},{opacity:1,scale:1}],{duration:280,easing:'ease-out'});
+    const q=card.querySelector('.w svg');q.animate([{scale:0},{scale:0,offset:.35},{scale:1.35,offset:.75},{scale:1}],{duration:480,easing:'ease-out'})}
+  off=setTimeout(()=>{const end=()=>{if(me===n)box.remove()};if(calm)return end();card.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'0 -26px'}],{duration:240,easing:'ease-in',fill:'forwards'}).onfinish=end},stay);
+  if(!gold||from==null)return;
+  const t0=performance.now(),to=from+gold,run=()=>{if(me!==n)return;const k=calm?1:Math.min(1,(performance.now()-t0-150)/650),p=document.querySelector('.rlk .rl-bhead>.rl-pill'),b=p&&p.querySelector('b');
+    if(performance.now()-t0>1100||!b){if(b)b.textContent=rlFull(P_().gold);if(p)p.classList.remove('rlx-g','less');return}
+    p.classList.add('rlx-g');p.classList.toggle('less',gold<0);b.textContent=rlFull(k>=1?P_().gold:Math.round(from+(to-from)*Math.max(0,k)));requestAnimationFrame(run)};
+  run()};
+})();

@@ -75,6 +75,7 @@
 <button class="jump ride" id="ride" aria-label="Ride or get off">Ride</button>
 <div class="load" id="load">Building the Realm…</div>
 <script type="module">
+import('./realm-press.js?v=202612241954').catch(()=>{});   // buttons that go down and light up
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
