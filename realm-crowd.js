@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612242157';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612242157';
-import {EMOTES,makeEmoter,makeAir,LEAP,GRAV} from './realm-emotes.js?v=202612242157';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612242157';
-import {MOUNTS,makeRide} from './realm-ride.js?v=202612242157';
+import {makeStudent} from './student3d.js?v=202612242158';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612242158';
+import {EMOTES,makeEmoter,makeAir,LEAP,GRAV} from './realm-emotes.js?v=202612242158';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612242158';
+import {MOUNTS,makeRide} from './realm-ride.js?v=202612242158';
 const SKYWARD=new THREE.Vector3(0,1,0),NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
