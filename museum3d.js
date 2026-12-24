@@ -69,7 +69,7 @@ function drawMe(G,k,dt,t){const m=G.me,P=me.P,rate=r=>dt?1-Math.exp(-dt*r):1,out
 const CY=col('#8fe3ff');
 function draw(G,k,dt,t){const m=G.me,tall=view.a<.8,c=T.camera,rate=r=>dt?1-Math.exp(-dt*r):1;drawMe(G,k,dt,t);
   // the camera follows upwards and lets you see more above than below
-  const rows=tall?10.8/S/view.a:8.1,H=rows*S,D=H/2/Math.tan(c.fov*PI/360)+FRONT,ty=Y(m.dir==='up'?mix(m.y,m.ty,.35):m.y)+H*.11,tx=tall?clamp(X(m.dir?mix(m.x,m.tx,.4):m.x),-2.3,2.3):0;view.y=view.fresh?ty:near(view.y,ty,dt,8);view.x=view.fresh?tx:near(view.x,tx,dt,8);view.fresh=false;
+  const rows=tall?10.8/S/view.a:7.1,H=rows*S,D=H/2/Math.tan(c.fov*PI/360)+FRONT,ty=Y(m.dir==='up'?mix(m.y,m.ty,.5):m.y)+H*.11,tx=tall?clamp(X(m.dir?mix(m.x,m.tx,.4):m.x),-2.3,2.3):0;view.y=view.fresh?ty:near(view.y,ty,dt,10);view.x=view.fresh?tx:near(view.x,tx,dt,8);view.fresh=false;
   if(T.title){c.position.set(tall?0:.4,Y(1)+(tall?.4:.5),tall?12.5:10.2);c.lookAt(tall?0:.0,Y(1)+(tall?.1:.05),0)}else{c.position.set(view.x*1.02,view.y+.9,D);c.lookAt(view.x,view.y,0)}
   const mid=T.title?1:view.y/S,half=T.title?(tall?4.5:3.5):rows/2+1.3,wide=(T.title?(tall?3:6):half*view.a+.6),cx=T.title?4:4+view.x/S,y0=Math.floor(mid-half),y1=Math.ceil(mid+half),x0=Math.floor(cx-wide),x1=Math.ceil(cx+wide);
   for(let y=y0;y<=y1;y++){const h=hall(y);for(let x=x0;x<=x1;x++){if(!G.open(x,y)){stone.put(X(x),Y(y),0,0,0,0,1,1,1,(x+y)&1?h.a:h.b);continue}behind.put(X(x),Y(y),0,0,0,0,1,1,1,h.back);for(const[dx,dy,r]of[[0,-1,0],[0,1,PI],[1,0,PI/2],[-1,0,-PI/2]])if(!G.open(x+dx,y+dy))edge.put(X(x),Y(y),0,0,0,r,1,1,1,h.edge)}}
