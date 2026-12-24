@@ -28,14 +28,14 @@ const inWindow=k=>!PATCHY.includes(k)?'':WIN[k].split('|').map((s,i)=>{const u=[
 const land=k=>k.replace(/^bld-/,'').replace(/^house-/,'')[0];
 
 // lights the windows of a house. Goes inside the house paint, which already hands over vHP (the spot on the model)
-export function lightWindows(k,sh){const lit=inWindow(k),v=(LIT[land(k)]||.4).toFixed(2),top=(EAVES[k]||99).toFixed(3),[r0,r1,b0,b1]=SANDY[k]?['.72','.88','.3','.18']:['.42','.62','.62','.38'];
-  sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+export function lightWindows(k){const lit=inWindow(k),v=(LIT[land(k)]||.4).toFixed(2),top=(EAVES[k]||99).toFixed(3),[r0,r1,b0,b1]=SANDY[k]?['.72','.88','.3','.18']:['.42','.62','.62','.38'];
+  return`#include <emissivemap_fragment>
     #ifdef USE_MAP
     {vec3 c=sampledDiffuseColor.rgb,n=normalize(cross(dFdx(vHP),dFdy(vHP)));
      float w=smoothstep(${r0},${r1},c.r)*smoothstep(.2,.34,c.g)*smoothstep(${b0},${b1},c.b/max(c.r,.01))*smoothstep(.62,.4,abs(n.y))*step(vHP.y,${top});
      ${lit?`float g=0.;${lit}w*=g;`:''}
      totalEmissiveRadiance+=mix(c,vec3(1.,.62,.2),.35)*w*${v};}
-    #endif`)}
+    #endif`}
 
 /* birds: back, belly, beak, size in metres from beak to tail. fly: [colors a, b, how many, glow] for the butterflies */
 const LIFE={
