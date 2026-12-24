@@ -34,7 +34,7 @@ function rlVoiceStep(){const c=RLSC.on,i=c?c.i:-1,k=rlVoiceLine(c,i);
   RLVO.c=c;RLVO.i=i;RLVO.key=k;rlVoicePlay(k);
   const n=rlVoiceLine(c,i+1);if(n&&rlVoiceLevel()){const a=new Audio();a.preload='auto';a.src=rlVoiceUrl(n);RLVO.next={k:n,a}}}   // the next one is ready when it is needed
 const _rlSceneDrawV=rlSceneDraw;rlSceneDraw=function(){_rlSceneDrawV();rlVoiceStep()};
-const _rlSceneShowV=rlSceneShow;rlSceneShow=function(){_rlSceneShowV();if(!rlSceneOk())rlVoiceStop()};
+const _rlSceneShowV=rlSceneShow;rlSceneShow=function(){_rlSceneShowV();if(!rlSceneOk()||rlSceneCovered())rlVoiceStop()};
 const _rlSoundSetV=rlSoundSet;rlSoundSet=function(o){_rlSoundSetV(o);const v=rlVoiceLevel();if(!v)rlVoiceStop();else if(RLVO.a)RLVO.a.volume=v};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)rlVoiceStop()});
 REALM_ACTIONS.rlVoiceAgain=()=>{if(RLVO.a)rlVoiceStop();else rlVoicePlay(RLVO.key)};

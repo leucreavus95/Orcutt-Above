@@ -1,0 +1,7 @@
+/* Makes the arcade card picture, art/swing-card.webp, from the running game: node tools/swing/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/swing3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await p.evaluate(()=>{const T=SWING;T.hold(true);T.known(true);T.begin();const L={n:3,place:1,l:0,hooks:[{k:'ring',x:9,y:10},{k:'ring',x:16.6,y:9.7},{k:'ring',x:3,y:12}],stars:[[13.4,8.1],[14.9,9.0]],hoops:[],towers:[],tramps:[],balls:[],end:60,limit:45,par:9,rate:1},G=T.newGame(()=>.4,{n:3,level:L}),R=T.R,o=R.render;G.start();T.G=G;R.render=()=>{};G.step=()=>{};T.auto=()=>true;
+  for(let i=0;i<50;i++){const a=.72-(50-i)*.004,m=G.s.me;Object.assign(m,{go:true,on:0,x:9+Math.sin(a)*3.3,y:10-Math.cos(a)*3.3,vx:7,vy:5});T.advance(1/60)}
+  const c=new T.THREE.PerspectiveCamera(26,640/280,.1,190);R.render=o;c.position.set(11.3,8.6,9.6);c.lookAt(11.3,8.45,0);c.updateMatrixWorld();R.render(T.scene,c)});
+await p.screenshot({path:process.argv[2]||'/tmp/swingcard.png'});await b.close()})()

@@ -2,9 +2,10 @@
    Metres. The ring lies around 0,0; the camera looks from +z and the crowd sits at the far end. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612240817';
-import * as K from './rumble-pose.js?v=202612240817';
-import {newGame,RING,BR,CHEST,TWISTS,POWERS,LIVES,DASH,PERFECT,DOWN} from './dodge-rules.js?v=202612240817';
+import {makeStudent} from './student3d.js?v=202612240823';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612240823';
+import * as K from './rumble-pose.js?v=202612240823';
+import {newGame,RING,BR,CHEST,TWISTS,POWERS,LIVES,DASH,PERFECT,DOWN} from './dodge-rules.js?v=202612240823';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -31,7 +32,7 @@ const CHIEFS=[
 const COLORS=['#ffd21f','#ff8a3d','#35c98a','#a07bff','#2fc4d3','#ff6fbd'];
 
 /* ---------- the picture ---------- */
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.02;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.02;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);const shapes=shadowShapes(R);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#cfd9ea');scene.fog=new THREE.Fog('#cfd9ea',45,95);
 const camera=new THREE.PerspectiveCamera(42,1.6,.5,120);
 const hemi=new THREE.HemisphereLight('#ffffff','#c79a63',1.75),sun=new THREE.DirectionalLight('#fff3dc',2.1);sun.castShadow=true;sun.position.set(-5,17,8);sun.target.position.set(0,0,-.5);Object.assign(sun.shadow.camera,{left:-10,right:10,top:11,bottom:-11,near:2,far:36});sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;scene.add(hemi,sun,sun.target);
@@ -248,6 +249,8 @@ function choose(k){if(performance.now()-pickAt<350&&!QS.has('test'))return;$('pi
 let dressed='';async function clothes(round){const k=round%4===3?'c'+Math.floor(round/4)%3:'m';if(dressed===k)return;dressed=k;await men[1].st.set(k==='m'?MATES[0]:CHIEFS[+k[1]]).catch(()=>{dressed=''});if(dressed===k)men[1].tray.material.color.set(k==='m'?COLORS[1]:['#b3312e','#2f6fc4','#dfe5ef'][+k[1]])}
 
 /* ---------- what the rules say happened ---------- */
+// the shadows of the students get lighter shapes of their own, one student after the other. Not the second one, who changes clothes for a duel
+const lighten=(i=0)=>{const q=men[i];if(!q)return;if(i!==1)lightStudent(q.st,shapes);setTimeout(lighten,60,i+1)};
 let decoyMesh=null;
 function burst(x,y,z,c,n,v=3){for(let i=0;i<n;i++)fling(stars,60,x,y,z,c[i%c.length],v,.1,.7,0)}
 function happened(e,G){const p=e.p;switch(e.k){
@@ -351,7 +354,7 @@ function cardboard(){const q=men[0],W=256,H=384,rt=new THREE.WebGLRenderTarget(W
   const f=new THREE.Mesh(plane,front);f.position.y=1.02;g.add(f);const foot=mesh([part(slab(.5,.05,.42,.02,.01),'#a9743c',[0,.03,-.02]),part(slab(.06,.5,.3,.02,.01),'#b98546',[0,.27,-.2],[-.25,0,0])],solid,true,g);g.visible=false;scene.add(g);decoyMesh=g}
 (async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);let n=0;dressed='m';await Promise.all([HOST&&HOST.look||LOOK,...MATES].map((l,i)=>man(l,i).then(()=>bar(.15+.13*++n))));G=pose();screen(G);draw(G,.016,0);cardboard();
     // everything is drawn once now, so nothing has to be prepared in the middle of a game
-    const hid=[...hunts,ringQ,sightQ,...feet,bubble,decoyMesh,...balls.flatMap(b=>[b.o,b.glow,b.t]),...men.map(q=>q.at)];hid.forEach(o=>o.visible=true);balls[1].o.material=litM;fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);R.compile(scene,camera);R.render(scene,camera);hid.forEach(o=>o.visible=false);scraps.length=stars.length=puffs.length=0;bar(1);for(const q of men)soften(q);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    const hid=[...hunts,ringQ,sightQ,...feet,bubble,decoyMesh,...balls.flatMap(b=>[b.o,b.glow,b.t]),...men.map(q=>q.at)];hid.forEach(o=>o.visible=true);balls[1].o.material=litM;fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);R.compile(scene,camera);R.render(scene,camera);hid.forEach(o=>o.visible=false);scraps.length=stars.length=puffs.length=0;bar(1);for(const q of men)soften(q);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(lighten,250)}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/dodge: stop the clock and step it by hand
 if(QS.has('test'))window.DODGE={get G(){return G},set G(g){wipe();$('pick').hidden=true;G=g;for(const e of G.events.splice(0))happened(e,G)},THREE,begin,advance,I,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,men,balls,clothes,choose,known:v=>{known=v},hold:v=>{hold_=v},set auto(f){input=f},get tier(){return tier},pace,cam,get decoy(){return decoyMesh},set shot(f){shot=f}};
