@@ -38,12 +38,14 @@ function rlRbGot(m){const F=rlRbOf(m.k.slice(3)||'g');const back=!F.live;if(back
 // the connection is gone: this page keeps fights of its own
 function rlRbLost(){for(const F of Object.values(RLRB.of))if(F.live){F.live=false;if(RLRB.on&&F.ear){F.lost=true;rlRbHold(RLRB_BACK)}else F.lost=false;if(F.ear)rlRbAlone(F)}}
 function rlRbOwn(F,f){clearInterval(F.beat);F.beat=0;F.own=f;F.made++}
-async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS}=await import('./realm-roamrules.js?v=202612241020');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
+async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS}=await import('./realm-roamrules.js?v=202612241025');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
   const f=new Roam({now:()=>Date.now(),tell:(id,m)=>{if(mine())rlRbHear(F,m)},where:()=>RLLV.pos&&RLLV.pos[0]==='w'?{x:RLLV.pos[1],z:RLLV.pos[2]}:null,boss:ROAMERS[F.r]});
   f.hears=()=>['me'];f.over=(won,back)=>{if(won&&p){rlRbSaved(p,F.r).back=back;rlSave(sid)}};const b=p&&rlRbSaved(p,F.r).back;if(b>Date.now())f.away(b);rlRbOwn(F,f);f.state()}
 function rlRbAsk(){const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);return{topic:q.topic,q:mathHTML(q.q),c:q.choices.map(c=>mathHTML(c)),a:q.choices.indexOf(q.answer),slow:q.slow}}
 // the way in for the 3D world, one for each boss
 const rlRbDoor=r=>{const F=rlRbOf(r);return{me:()=>F.live?RLLV.me:'me',
+  // the server's clock as rlLvTime measured it. Not the time in its messages: a page that is busy building a world reads those seconds late, and would show the boss where he no longer is
+  now:()=>Date.now()+(F.live&&RLLV.skew||0),
   hear(f){F.ear=f;if(F.live&&rlLvSay({k:F.k,a:'look'}))return()=>{F.ear=null};F.live=false;rlRbAlone(F);rlLvSay({k:F.k,a:'look'});return()=>{F.ear=null}},
   say(m){const p=RLS.cache[ui.sId];if(m.a==='in'){m={...m,p:p?rlRbGear(p):0};
       if(F.live&&RLLV.pos){RLLV.last=null;rlLvMe(...RLLV.pos)}}   // the server has to know they are beside it
