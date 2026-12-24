@@ -27,7 +27,7 @@ const POSES={
   cheer:t=>{const b=abs(sin(t*7));return{up:b*.05,hip:[0,-.03*(1-b),0],lean:-.08,head:[-.28,0,0],L:[.185,.27+b*.03,.03],R:[-.185,.27+b*.03,.03],Lp:[1,-.1,0],Rp:[-1,-.1,0]}},
   clap:t=>{const c=max(0,sin(t*13));return{lean:.05,head:[-.05,sin(t*2.2)*.12,0],hip:[0,-.008*c,0],L:[.028+c*.085,-.045,.2],R:[-.028-c*.085,-.045,.2],Lp:[.9,-.8,-.2],Rp:[-.9,-.8,-.2]}},
   laugh:t=>{const s=sin(t*15)*.5+.5,b=.16+.12*sin(t*1.9);return{hip:[0,-.02-s*.006,-.03],lean:b-.1+s*.07,head:[-.12-s*.14,sin(t*2.4)*.14,.06],L:[.036,-.115,.155],R:[-.036,-.14,.15],Lp:[1,-.3,-.2],Rp:[-1,-.3,-.2]}},
-  bow:t=>{const k=bump(t,.15,.8,1.6,2.35);return{hip:[0,-.012*k,-.07*k],lean:.85*k,head:[.25*k,0,0],R:[-.13+.115*k,-.27+.13*k,.05+.13*k],Rp:[-1,-.3,-.1],L:[.17+.09*k,-.29+.1*k,.03-.13*k],Lp:[1,.1,-.6]}},
+  bow:t=>{const k=bump(t,.15,.8,1.6,2.35);return{hip:[0,-.012*k,-.07*k],lean:.85*k,head:[.25*k,0,0],R:[-.13+.115*k,-.27+.13*k,.05+.2*k],Rp:[-1,-.3,-.1],L:[.17+.09*k,-.29+.1*k,.03-.13*k],Lp:[1,.1,-.6]}},
   flex:t=>{const a=ramp(t,1.35,1.75),p=sin(t*9)*.008,q=1-a;   // both arms up, then fists together in front of the belt
     return{hip:[0,-.025,0],lean:-.05+a*.2,twist:.16*sin(t*1.7)*q,head:[a*.05,.22*q*sin(t*1.7),0],L:[.2*q+.036*a,.115*q-.085*a+p,.03*q+.185*a],R:[-.2*q-.036*a,.115*q-.085*a+p,.03*q+.185*a],Lp:[1,-.25+.35*a,-.1],Rp:[-1,-.25+.35*a,-.1],Lf:[.03,0,0],Rf:[-.03,0,0]}},
   dance:t=>{const w=t*PI*2.1,s=sin(w),b=abs(cos(w));   // side to side, two beats each way, arms swinging across
