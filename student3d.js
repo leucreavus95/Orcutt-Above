@@ -60,7 +60,10 @@ function laid(o,g,tops){const c=g.clone(),P=c.attributes.position=new THREE.Buff
   // over folds and collars the beads would bunch up here and leave gaps there: they are set at even distances along the string they make round the neck
   if(beads.length>2){beads.sort((a,b)=>Math.atan2(a.m[0],a.m[2]+.01)-Math.atan2(b.m[0],b.m[2]+.01));const n=beads.length,far=beads.map((b,i)=>b.at.distanceTo(beads[(i+1)%n].at)),step=far.reduce((x,y)=>x+y)/n;
     const to=[];for(let i=0,j=0,past=0;i<n;i++){while(j<n-1&&past+far[j]<step*i)past+=far[j++];to.push(beads[j].at.clone().lerp(beads[(j+1)%n].at,(step*i-past)/far[j]))}
-    beads.forEach((b,i)=>{for(const v of b.L){P.setXYZ(v,P.getX(v)+to[i].x-b.m[0],P.getY(v)+to[i].y-b.m[1],P.getZ(v)+to[i].z-b.m[2]);hang(v,b.by)}})}
+    beads.forEach((b,i)=>{for(const v of b.L){P.setXYZ(v,P.getX(v)+to[i].x-b.m[0],P.getY(v)+to[i].y-b.m[1],P.getZ(v)+to[i].z-b.m[2]);hang(v,b.by)}});
+    // and each one moves like its neighbors too, or a raised arm would pull the string apart
+    const own=beads.map(b=>{const w=new Map();for(let k=0;k<4;k++){const j=I.getComponent(b.L[0],k);w.set(j,(w.get(j)||0)+W.getComponent(b.L[0],k))}return w}),round=Math.max(2,Math.round(.04/step));
+    beads.forEach((b,i)=>{const w=new Map();for(let e=-round;e<=round;e++)for(const[j,x]of own[(i+e+n)%n])w.set(j,(w.get(j)||0)+x*(round+1-Math.abs(e)));const top=[...w].sort((x,y)=>y[1]-x[1]).slice(0,4),all=top.reduce((x,y)=>x+y[1],0);for(const v of b.L)for(let k=0;k<4;k++){I.setComponent(v,k,top[k]?top[k][0]:0);W.setComponent(v,k,top[k]?top[k][1]/all:0)}})}
   c.setAttribute('skinIndex',I);c.setAttribute('skinWeight',W);return c}
 // Turns a copy of the bare body (its bones and skin) into the student. set(look) changes hair, face and clothes.
 export async function dress(body){
