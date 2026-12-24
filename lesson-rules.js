@@ -5,7 +5,7 @@
    mistakes. lesson.js uses it in the browser, tools/lesson in Node.
    ============================================================ */
 const LessonRules=(()=>{
-  const KINDS=['text','big','table','list','cards','work','bar','graph','bars','line','solid','ask'];
+  const KINDS=['text','big','table','list','cards','work','bar','graph','bars','picture','line','solid','ask'];
   // the measurements each solid can show
   const SOLIDS={cylinder:['r','d','h'],cone:['r','d','h'],sphere:['r','d'],hemisphere:['r','d'],box:['l','w','h']};
   const ASKS=['number','choice','sort','pair','text'];
@@ -23,7 +23,7 @@ const LessonRules=(()=>{
   // a root sign with its bar over the whole number
   const root=(k,t)=>`<span class="root">${k==='∛'?'<i>3</i>':''}<span class="sr">${k}</span><svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M.5 12.5 3 11l3 8L9.6.5"/></svg><span class="rb">${t}</span></span>`;
   const inline=t=>esc(t).replace(/−(?:[√∛](?:\(\{[^{}]+\}\)|[\w.,]*\w)|\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)|\?π/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>')
-    .replace(/([√∛])(?:\(([^()]+)\)|(\d+(?:,\d{3})*(?:\.\d+)?|\.\d+|[a-z](?![a-z])))/gi,(m,k,a,b)=>root(k,a||b))
+    .replace(/(\(?)([√∛])(?:\(([^()]+)\)|(\d+(?:,\d{3})*(?:\.\d+)?|\.\d+|[a-z](?![a-z])))((?:\)[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]*)?[.,;:?!]?)/gi,(m,open,k,a,b,end)=>open||end?`<span class="nb">${open}${root(k,a||b)}${end}</span>`:root(k,a||b))   // with what touches it, so no line breaks between
     .replace(/\(([^()]*?class="frac"[^()]*)\)/g,'<span class="tp">(</span>$1<span class="tp">)</span>')   // parentheses as tall as the fraction in them
     .replace(held,'<span class="nb">$&</span>')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+/g,m=>`<sup><span class="sr">^</span>${up(m)}</sup>`);
@@ -219,6 +219,11 @@ const LessonRules=(()=>{
           if(/\[\[/.test(t||''))bad.push(`${at}: "${b.id}" can't show a blank in "${t}"`);
         if(b.type==='graph')(b.paths||[]).forEach((k,i)=>{if(!(k.points||[]).length||k.points.some(([x,y])=>x<b.x[0]||x>b.x[1]||y<b.y[0]||y>b.y[1]))bad.push(`${at}: path ${i+1} of "${b.id}" leaves the graph`)});
         if(b.type==='graph')(b.dots||[]).forEach((d,i)=>{if(!Array.isArray(d)||!(d[0]>=b.x[0]&&d[0]<=b.x[1]&&d[1]>=b.y[0]&&d[1]<=b.y[1]))bad.push(`${at}: dot ${i+1} of "${b.id}" is off the graph`)});
+        if(b.type==='picture')(b.items||[b]).forEach((q,i)=>{const me=`picture "${b.id}"${b.items?` item ${i+1}`:''}`,off=p=>!Array.isArray(p)||!(p[0]>=0&&p[0]<=q.w&&p[1]>=0&&p[1]<=q.h);
+          if(!(q.w>0)||!(q.h>0)){bad.push(`${at}: ${me} needs w and h`);return}
+          if(!q.alt)bad.push(`${at}: ${me} needs alt, a sentence that says what it shows`);
+          for(const[k,least]of[['shapes',3],['strokes',2]])(q[k]||[]).forEach((s,n)=>{if(!Array.isArray(s.points)||s.points.length<least)bad.push(`${at}: ${me}: ${k} ${n+1} needs at least ${least} points`);else if(s.points.some(off))bad.push(`${at}: ${me}: ${k} ${n+1} goes outside the picture`);if(s.tone&&!['face','side','top','cut','base','red','yellow','green','blue','none'].includes(s.tone))bad.push(`${at}: ${me}: there is no tone "${s.tone}"`)});
+          (q.labels||[]).forEach(t=>{if(!t.text||off([t.x,t.y]))bad.push(`${at}: ${me}: label "${t.text||''}" is empty or outside the picture`)})});
         if(b.type==='bars'){const N=b.names||[],B=b.bars||[];if(!N.length||N.length>4||!B.length||B.length>4)bad.push(`${at}: bars "${b.id}" needs 1 to 4 names and 1 to 4 bars`);
           B.forEach((q,i)=>{const p=q.parts||[],sum=p.reduce((a,c)=>a+c,0);if(!q.label)bad.push(`${at}: bar ${i+1} of "${b.id}" has no label`);if(p.length!==N.length)bad.push(`${at}: bar ${i+1} of "${b.id}" needs one part for each name`);
             if(!(sum>=98.9&&sum<=101.1)||p.some(v=>!(v>=0)))bad.push(`${at}: the parts of bar ${i+1} of "${b.id}" add up to ${sum}, not 100`)})}
