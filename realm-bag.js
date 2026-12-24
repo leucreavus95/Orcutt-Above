@@ -8,7 +8,7 @@ const RL_ITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale Holl
 const RL_REGMATS=reg=>[['wood'],['ore'],['plant'],['core']].map(([t])=>Object.keys(RL_MAT).filter(k=>RL_MAT[k].reg===reg&&RL_MAT[k].t===t));
 // what a material is for
 function rlMatUse(k){const M=RL_MAT[k];if(M.t==='core')return`Raises ${RL_SETS[rlRegSet(M.reg)].n} gear to epic and legendary.`;
-  if(M.t==='shard')return'Makes protection stones at a workbench.';if(M.t==='made')return'Protects a gear upgrade: a failure never drops a level.';
+  if(M.t==='shard')return'Makes protection stones at the workbench in a smithy.';if(M.t==='made')return'Protects a gear upgrade: a failure never drops a level.';
   if(M.t==='part')return'Used in '+Object.keys(RL_REGPART).filter(r=>RL_REGPART[r].includes(k)).map(r=>RL_SETS[rlRegSet(r)].n).join(', ')+' gear, jewelry and belts'+(k==='stone'?', and in protection stones.':'.');
   const L=RL_BATTLE.filter(s=>rlRecipe(M.reg,s).some(x=>x.k===k)).map(s=>RL_SLOTS[s].n.toLowerCase());return`Makes ${RL_SETS[rlRegSet(M.reg)].n} ${L.length>1?L.slice(0,-1).join(', ')+' and '+L.at(-1):L[0]}${M.t==='wood'?'':', and '+Object.keys(RL_JEWEL).filter(j=>RL_JEWEL[j]===M.reg).map(j=>RL_SETS[j].n).join(' and ')+' jewelry'}.`}
 function rlBagMats(p){

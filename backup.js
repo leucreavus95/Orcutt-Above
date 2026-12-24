@@ -30,10 +30,10 @@ async function bkMake(){
 }
 // changes on this page that are still on their way go first
 async function bkSettle(){
-  clearTimeout(store.timer);
+  clearTimeout(store.timer);store.wait=false;
   for(let i=0;store.writing&&i<200;i++)await wait(50);
   // the backup is what the database holds. A change it refuses isn't in there, and with no connection the reading below fails
-  try{await lFlush(state)}catch(e){console.warn('Backup: some changes on this page are not saved',e&&e.message)}
+  try{await lFlush(state);setStatus('saved')}catch(e){setStatus('error');console.warn('Backup: some changes on this page are not saved',e&&e.message)}
 }
 function bkDownload(b){
   const d=new Date(b.savedAt),z=n=>String(n).padStart(2,'0');

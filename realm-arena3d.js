@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612240321';
-import {softCircle} from './realm-rounds.js?v=202612240321';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240321';
+import * as props from './realm-props3d.js?v=202612240426';
+import {softCircle} from './realm-rounds.js?v=202612240426';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240426';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -23,6 +23,8 @@ const pic=(f,o={})=>new Promise((ok,no)=>new THREE.TextureLoader().load(BASE+'ar
 // colors are the finished ones of the pictures, so they go to the screen as they are. dark: 0 to 1, when night falls over the arena
 const FOG='uniform vec3 fogC;uniform vec2 fogD;uniform float dark;vec3 fogged(vec3 c,float d){c=mix(c,fogC,clamp((d-fogD.x)/(fogD.y-fogD.x),0.,1.));return c*(1.-.72*dark)+vec3(.02,.01,.05)*dark;}';
 const VIEWED='vec4 mvPosition=vec4(position,1.);mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;';
+// the files of a place, for whoever wants them in the browser's cache beforehand (rlFightAhead in realm-images.js)
+export const arenaFiles=kind=>kind==='archive'?['.json','-floor.webp','-wall.webp','-wall-d.png','-books.webp','-books-d.png'].map(f=>'art/a3-'+kind+f+VER):['models/arena-'+kind+'.glb',...['.json','-floor.webp','-ground.webp','-grass.webp'].map(f=>'art/a3-'+kind+f+VER)];
 async function build(kind){
   if(kind==='archive')return hall(kind);
   const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
@@ -203,7 +205,7 @@ const PROGS=[],ahead=new WeakSet(),warm=new WeakSet();let kept=null;
   PROGS.push([S,{side:D,vertexColors:true,...flat},'colors']);
   PROGS.push([B,{side:D,transparent:true,alphaTest:.3,map:1},'many'],['PointsMaterial',{transparent:true,map:1},'points'],['LineBasicMaterial',{transparent:true},'line']);
   // many at once: painted by their points (with a color each, or not), with a picture that glows and has bumps, and plain ones that nobody sees through
-  for(const how of['many rgb','many rgb tint'])for(const flatShading of[false,true])PROGS.push([S,{side:D,vertexColors:true,flatShading},how]);PROGS.push([S,{map:1,emissiveMap:1,bumpMap:1},'many']);for(const side of[F,D])PROGS.push([B,{side},'many']);
+  for(const how of['many rgb','many rgb tint'])for(const flatShading of[false,true])PROGS.push([S,{side:D,vertexColors:true,flatShading},how]);PROGS.push([S,{map:1,emissiveMap:1,bumpMap:1},'many']);PROGS.push([S,{side:D,map:1,emissiveMap:1}]);for(const side of[F,D])PROGS.push([B,{side},'many']);
   // and those that the shadows of all these need
   for(const side of[F,D])for(const how of['','many','many tint'])PROGS.push([S,{side},how],[S,{side,map:1},how]);PROGS.push([S,{side:D,alphaTest:.3,map:1}],[S,{side:D,alphaTest:.3,map:1},'many'])}
 function prepare(R,scene,cam,figs,lights){

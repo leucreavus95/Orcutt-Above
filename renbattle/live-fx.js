@@ -75,6 +75,10 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
     // his own way (S.own): play one of his clips, and at last: he is home and stands
     clip(n,fade=.12){F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(){C.free()},
+    // home on his own feet, at his own pace (Thorne, between his two hops): over is true once he is there
+    runHome(){const u=rlUI().b.B.all().find(x=>x.uid==F.unit.id.slice(4)),r={over:false};bhRun(u,A.way.q,[A.x,A.z]).done.then(()=>r.over=true);return r},
+    // his skinned model, for pieces that are cut out of it
+    skin(){let k=null;api.root.traverse(o=>{if(o.isSkinnedMesh&&!k)k=o});k.userData.stage=F.stage;return k},
     // on his way there or back (S.run.fly): which way, seconds since he set out, and seconds until he is there
     leg:()=>C.way,
     // where he is now and which way he looks, as on a page

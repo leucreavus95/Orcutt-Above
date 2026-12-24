@@ -19,7 +19,7 @@ export const COURSES={
  a:[[25,-35],[46,-42],[15,-47],[8,-16],[66,-52],[69,-74],[27,-83],[32,-66],[25,-35]]};
 const REACH=4.2,TALLEST=240,ROCK=5;   // how near a ring counts, and the seconds after which a race is over. ROCK: how far a keeper stands from a rock to mine
 export const raceTime=ms=>{const s=Math.max(0,ms)/1000;return`${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
-/* A: {THREE, scene, me, heightAt, pushOut, ores: the rocks to mine [{x, z}], labelTex, ride, person, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
+/* A: {THREE, scene, me, heightAt, pushOut, ores: the rocks to mine [{x, z}], labelTex, shy, ride, person, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
 export function makeRace(A){
   const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,look=0;
   const box=document.createElement('div');box.id='race';box.setAttribute('role','status');document.querySelector('.hud').append(box);
@@ -37,7 +37,7 @@ export function makeRace(A){
   function keeper(reg){const C=COURSES[reg],[x,z]=C[0],a=Math.atan2(C[1][0]-x,C[1][1]-z);let at=[x+Math.cos(a)*3.6,z-Math.sin(a)*3.6];
     // beside the start line, or a little behind it, with a clear step and a half all round, and away from rocks to mine, which use F too
     find:for(const[room,far,w]of[[1.5,ROCK,3.6],[1.5,ROCK,4.4],[1.5,0,3.6],[1,0,3.6],[.5,0,3.6]])for(const t of[0,.3,-.3,.6])for(const s of[1,-1]){const b=a-t*s,p=[x+Math.cos(b)*w*s,z-Math.sin(b)*w*s],q=A.pushOut(...p,room);if(q&&!(far&&A.ores.some(o=>Math.hypot(o.x-p[0],o.z-p[1])<far))&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break find}}
-    const g=A.person(A.data().race.who[reg]),L=A.labelTex('Race','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));lab.scale.set(2.2,2.2/L.a,1);lab.position.y=2.35;lab.renderOrder=5;g.add(lab);g.position.set(at[0],A.heightAt(...at),at[1]);g.rotation.y=Math.atan2(x-at[0],z-at[1]);scene.add(g);return{reg,g,x:at[0],z:at[1]}}
+    const g=A.person(A.data().race.who[reg]),L=A.labelTex('Race','','#ffd96a'),lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));lab.scale.set(2.2,2.2/L.a,1);lab.position.y=2.35;lab.renderOrder=5;g.add(lab);g.position.set(at[0],A.heightAt(...at),at[1]);g.rotation.y=Math.atan2(x-at[0],z-at[1]);scene.add(g);return{reg,g,x:at[0],z:at[1]}}
   function around(){const D=A.data();for(const reg in COURSES){const[x,z]=COURSES[reg][0],on=!!(D.race&&D.regs[reg]&&D.regs[reg].open)&&Math.hypot(x-me.x,z-me.z)<85,k=keepers.get(reg);if(on&&!k)keepers.set(reg,keeper(reg));else if(!on&&k&&!(R&&R.reg===reg)){k.g.removeFromParent();keepers.delete(reg)}}}
   /* ---------- one race ---------- */
   function start(k){if(R)return;if(!ride.has)return A.say('You need a mount to race. The merchant in every village sells them.',3600);
