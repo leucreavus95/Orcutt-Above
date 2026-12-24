@@ -94,7 +94,8 @@ function around(p){if(sceneOf[p])return sceneOf[p];const g=new THREE.Group(),f=n
   g.add(mesh(o));if(gl.length)g.add(mesh(gl,glow,false));g.children[1].castShadow=false;scene.add(g);g.visible=false;return sceneOf[p]=g}
 
 /* ---------- a hole ---------- */
-let H=null,view=null;const own=[],keep=o=>(own.push(o),o);
+let H=null,view=null;const CORNER={a:[-1,-1],b:[1,-1],c:[-1,1],e:[1,1]};   // where the solid part of a cut corner is
+const own=[],keep=o=>(own.push(o),o);
 // four corners as two triangles, with one color
 function quad(a,b,c,d,color){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([...a,...b,...c,...a,...c,...d]),3));g.computeVertexNormals();return part(g,color)}
 // a beam on the outer side of an edge: its top follows the floor
@@ -138,25 +139,27 @@ const starM=many(starG,new THREE.MeshStandardMaterial({color:GOLD,roughness:.3,e
 function build(G){const h=G.hole,p=G.place,S=STYLE[p];H=h;for(const o of own){o.removeFromParent();o.geometry&&o.geometry.dispose()}own.length=0;
   sceneOf.forEach(g=>g&&(g.visible=false));around(p).visible=true;sceneOf[p].position.x=0;const l=LIGHT[p];hemi.intensity=l.hemi;sun.intensity=l.sun;sun.color.set(l.c);scene.background.set(S.back);
   const o=[],dec={},at=(i,j)=>h.map[j]?.[i]||'_',put=(k,g)=>(dec[k]??=[]).push(g);
-  for(let j=0;j<h.H;j++)for(let i=0;i<h.W;i++){const c=at(i,j);if(c==='_')continue;const x=i*SQ,z=j*SQ,e=1e-4,y=(a,b)=>ground(h,x+(a?SQ-e:e),z+(b?SQ-e:e)),Y=[[y(0,0),y(0,1)],[y(1,0),y(1,1)]];
+  for(let j=0;j<h.H;j++)for(let i=0;i<h.W;i++){const c=at(i,j);if(c==='_')continue;const x=i*SQ,z=j*SQ,e=1e-4,cut=CORNER[c.toLowerCase()],y=(a,b)=>ground(h,x+(a?SQ-e:e),z+(b?SQ-e:e)),Y=[[y(0,0),y(0,1)],[y(1,0),y(1,1)]];
     // the felt, in a pattern of light and dark squares
-    if(c!=='~')for(let a=0;a<2;a++)for(let b=0;b<2;b++){const u=v=>x+v*SQ/2,w=v=>z+v*SQ/2,yy=(m,n)=>mix(mix(Y[0][0],Y[1][0],m/2),mix(Y[0][1],Y[1][1],m/2),n/2);o.push(quad([u(a),yy(a,b),w(b)],[u(a),yy(a,b+1),w(b+1)],[u(a+1),yy(a+1,b+1),w(b+1)],[u(a+1),yy(a+1,b),w(b)],S.felt[(a+b)%2]))}
+    if(c!=='~')for(let a=0;a<2;a++)for(let b=0;b<2;b++){const u=v=>x+v*SQ/2,w=v=>z+v*SQ/2,yy=(m,n)=>mix(mix(Y[0][0],Y[1][0],m/2),mix(Y[0][1],Y[1][1],m/2),n/2),Q=[[u(a),yy(a,b),w(b)],[u(a),yy(a,b+1),w(b+1)],[u(a+1),yy(a+1,b+1),w(b+1)],[u(a+1),yy(a+1,b),w(b)]];
+      if(cut){const A=cut[0]>0?1:0,B=cut[1]>0?1:0;if(a===A&&b===B)continue;if(a===A||b===B){const k=A?(B?2:3):(B?1:0);Q[k]=Q[k?k-1:1]}}   // no felt under a corner that is cut off
+      o.push(quad(...Q,S.felt[(a+b)%2]))}
     const plane=(d=.012)=>{const g=new THREE.PlaneGeometry(SQ,SQ).rotateX(-PI/2).translate(x+1,Y[0][0]+d,z+1);return g};
     if(c==='~')put('spill',plane(-.03));if(c==='s')put('sticky',plane());if(c==='i')put('ice',plane());
     if('rlud'.includes(c)){const g=new THREE.PlaneGeometry(SQ,SQ).rotateX(-PI/2).rotateY({r:0,l:PI,u:PI/2,d:-PI/2}[c]);put('tape',g.translate(x+1,Y[0][0]+.016,z+1))}
     // the sides of everything that stands higher than what is next to it
-    for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=at(i+di,j+dj),ax=di?x+(di>0?SQ:0):x,az=dj?z+(dj>0?SQ:0):z,bx=di?ax:x+SQ,bz=dj?az:z+SQ,my=q=>di?Y[di>0?1:0][q]:Y[q][dj>0?1:0],his=q=>n==='_'?FLOOR:ground(h,(q?bx:ax)+(di?di*e:q?-e:e),(q?bz:az)+(dj?dj*e:q?-e:e))-(n==='~'?.03:0);const a=his(0),b=his(1);if(my(0)<=a+.01&&my(1)<=b+.01)continue;
+    for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){if(cut&&(di===cut[0]&&di||dj===cut[1]&&dj))continue;const n=at(i+di,j+dj),ax=di?x+(di>0?SQ:0):x,az=dj?z+(dj>0?SQ:0):z,bx=di?ax:x+SQ,bz=dj?az:z+SQ,my=q=>(di?Y[di>0?1:0][q]:Y[q][dj>0?1:0])-(c==='~'?.03:0),his=q=>n==='_'?FLOOR:ground(h,(q?bx:ax)+(di?di*e:q?-e:e),(q?bz:az)+(dj?dj*e:q?-e:e))-(n==='~'?.03:0);const a=his(0),b=his(1);if(my(0)<=a+.01&&my(1)<=b+.01)continue;
       const f=(u,v,cc)=>{const m=q=>mix(his(q),my(q),u),k=q=>mix(his(q),my(q),v),Q=[[ax,m(0),az],[bx,m(1),bz],[bx,k(1),bz],[ax,k(0),az]];o.push(di<0||dj>0?(dj?quad(...Q,cc):quad(...Q,cc)):quad(Q[1],Q[0],Q[3],Q[2],cc))};f(0,.24,S.side);f(.24,.76,S.page);f(.76,1,S.side)}}
   // borders with a round block at every corner
-  const posts=new Map();for(const e of h.edges){if(!e.border)continue;let out=[e.di,e.dj];
-    if(e.cut){const q=out={a:[-1,-1],b:[1,-1],c:[-1,1],e:[1,1]}[e.cut];const n=Math.SQRT1_2;out=[q[0]*n,q[1]*n];const cx=(e.i+(q[0]>0?1:0))*SQ,cz=(e.j+(q[1]>0?1:0))*SQ,T=.36,tri=q[0]*q[1]>0?1:-1;
+  const posts=new Map(),dark='#'+col.set(S.cap).multiplyScalar(.5).getHexString();for(const e of h.edges){if(!e.border)continue;let out=[e.di,e.dj];
+    if(e.cut){const q=out=CORNER[e.cut];const n=Math.SQRT1_2;out=[q[0]*n,q[1]*n];const cx=(e.i+(q[0]>0?1:0))*SQ,cz=(e.j+(q[1]>0?1:0))*SQ,T=e.low[0]+.36;
       // the cut off corner is a solid block with a star on it
       const A=[e.x,T,e.z],B=[e.x2,T,e.z2],C=[cx,T,cz],nrm=(B[0]-A[0])*(C[2]-A[2])-(B[2]-A[2])*(C[0]-A[0]);o.push(nrm<0?quad(A,B,C,C,S.cap):quad(A,C,B,B,S.cap));o.push(part(new THREE.ExtrudeGeometry(starShape(.27),{depth:.04,bevelEnabled:false}).rotateX(-PI/2),'#fff6df',[(A[0]+B[0]+C[0]*1.6)/3.6,T,(A[2]+B[2]+C[2]*1.6)/3.6]));
-      for(const[a,b]of[[A,C],[B,C]])for(const s of[1,-1]){const Q=[[a[0],FLOOR,a[2]],[b[0],FLOOR,b[2]],[b[0],T,b[2]],[a[0],T,a[2]]];o.push(s>0?quad(...Q,S.side):quad(Q[1],Q[0],Q[3],Q[2],S.side))}}
+      for(const[a,b]of[[A,C],[B,C]]){const Q=[[a[0],FLOOR,a[2]],[b[0],FLOOR,b[2]],[b[0],T,b[2]],[a[0],T,a[2]]],f=a[0]===b[0]?(b[2]-a[2])*q[0]<0:(b[0]-a[0])*q[1]>0;o.push(f?quad(...Q,dark):quad(Q[1],Q[0],Q[3],Q[2],dark))}}
     o.push(...beam({...e,low:e.low||[0,0]},S.rim,.24,.4,FLOOR,out));
     for(const[x,z,y]of[[e.x,e.z,e.low?e.low[0]:0],[e.x2,e.z2,e.low?e.low[1]:0]]){const k=x.toFixed(1)+','+z.toFixed(1),q=posts.get(k)||posts.set(k,{x,z,y,l:[]}).get(k);q.y=Math.max(q.y,y);if(!q.l.some(v=>v[0]===out[0]&&v[1]===out[1]))q.l.push(out)}
     if(h.net){const n=Math.hypot(e.x2-e.x,e.z2-e.z),g=new THREE.PlaneGeometry(n,2.3),U=g.attributes.uv;for(let i=0;i<4;i++)U.setXY(i,U.getX(i)*n*2.5,U.getY(i)*5.75);g.rotateY(Math.atan2(-(e.z2-e.z),e.x2-e.x)).translate((e.x+e.x2)/2+out[0]*.12,Math.min(...(e.low||[0]))+1.5,(e.z+e.z2)/2+out[1]*.12);put('net',g)}}
-  for(const q of posts.values()){let x=0,z=0;for(const v of q.l){x+=v[0];z+=v[1]}const n=q.l.length>1?1:Math.hypot(x,z)||1,X=q.x+x/n*.12,Z=q.z+z/n*.12,T=q.y+.47;if(q.l.length>1)o.push(part(rod(.2,.2,T-FLOOR,18),S.cap,[X,(T+FLOOR)/2,Z]),part(ball,S.cap,[X,T,Z],[0,0,0],[.2,.07,.2]));if(h.net&&q.l.length>1)o.push(part(rod(.05,.05,2.7,10),'#ffffff',[X,q.y+1.35,Z]),part(ball,S.rim,[X,q.y+2.75,Z],[0,0,0],[.1,.1,.1]))}
+  for(const q of posts.values()){let x=0,z=0;for(const v of q.l){x+=v[0];z+=v[1]}const n=q.l.length>1?1:Math.hypot(x,z)||1,X=q.x+x/n*.12,Z=q.z+z/n*.12,T=q.y+.48;if(q.l.length>1)o.push(part(rod(.25,.25,T-FLOOR,22),S.cap,[X,(T+FLOOR)/2,Z]),part(ball,S.cap,[X,T,Z],[0,0,0],[.25,.07,.25]));if(h.net&&q.l.length>1)o.push(part(rod(.05,.05,2.7,10),'#ffffff',[X,q.y+1.35,Z]),part(ball,S.rim,[X,q.y+2.75,Z],[0,0,0],[.1,.1,.1]))}
   // the tee, a little mat
   o.push(part(rod(.52,.52,.02,30),'#ffffff',[h.tee[0],.008,h.tee[1]]),part(rod(.44,.44,.024,30),S.felt[1],[h.tee[0],.009,h.tee[1]]));
   scene.add(keep(mesh(o)));const mats={spill:spillM[p],sticky:stickyM[p],ice:iceM,tape:tapeM,net:netM};for(const k in dec){const m=keep(new THREE.Mesh(mergeGeometries(dec[k]),mats[k]));m.receiveShadow=k!=='net';if(k==='net')m.renderOrder=3;scene.add(m)}
@@ -221,6 +224,7 @@ function drawMan(G,i,dt,t){const m=men[i];if(!m)return;const on=G.duel||i===0;m.
   const dirx=Math.cos(aim.a),dirz=Math.sin(aim.a);if(m.active&&G.phase==='aim'){const w=dirx*c-dirz*s>0?1:-1;turned=w===m.s;if(!turned&&Math.abs(m.th)<9)m.s=w}else turned=true;   // is the shot going to its left? The club changes sides only when it hangs down
   if(dt)m.sv+=clamp(m.s-m.sv,-dt*11,dt*11);else m.sv=m.s;
   if(shot&&m.active&&m.swing===0&&m.hop>=1&&turned&&Math.abs(m.s-m.sv)<.1&&Math.hypot(q.x-m.x,q.z-m.z)<.12&&Math.abs(wrap(yaw-m.face))<.25){m.back=Math.min(m.th,-14);m.swing=1e-3}
+  if(shot&&G.phase!=='aim')shot=null;   // something moved the ball before the club did: that putt is off
   // the swing
   if(m.active&&m.swing>0){m.swing+=dt/(m.swing<1?.11:.26);if(m.swing>=1&&shot&&G.phase==='aim'){const q=shot;shot=null;G.shoot(q.a,q.p)}m.th=m.swing<1?mix(m.back,0,m.swing**1.7):mix(0,105,1-(1-clamp(m.swing-1))**2.2);if(m.swing>=2){m.swing=0;m.after=1}}
   else if(m.after>0){m.th=105;if(G.phase==='aim'&&m.hop<1&&m.hop>=.45)m.after=0;if(m.hop>=1&&G.phase==='aim'&&gap<.2&&!shot)m.after=0}
@@ -315,15 +319,15 @@ function finish(G){const n=G.score,q=G.stats,pl=(k,w)=>`${k} ${w}${k===1?'':'s'}
 /* ---------- controls: pull back and let go, or turn with the keys and hold Space for power ---------- */
 const keys=new Set();let paused=false,G=null,drag=null;
 const LEFT=['KeyA','ArrowLeft','KeyQ'],RIGHT=['KeyD','ArrowRight','KeyE'],MINE=['Space','KeyW','KeyS','ArrowUp','ArrowDown',...LEFT,...RIGHT],playing=()=>G&&!title&&G.phase!=='over'&&G.phase!=='pick',letGo=()=>{keys.clear();drag=null;aim.keys=0;if(!shot)aim.p=0},down=l=>l.some(k=>keys.has(k));
-const ready=()=>{const m=G&&men[G.who];return playing()&&!paused&&G.phase==='aim'&&!shot&&m&&m.hop>=1&&!m.new&&m.swing===0};
+const ready=()=>{const m=G&&men[G.who];return playing()&&!paused&&G.phase==='aim'&&inView&&!shot&&m&&m.hop>=1&&!m.new&&m.swing===0};
 function putt(){if(!ready()||aim.p<.03){aim.p=0;return}shot={a:aim.a,p:aim.p}}   // the student swings as soon as they stand right
 const RAY=new THREE.Raycaster(),PL=new THREE.Plane(V(0,1,0),0),floorAt=(x,y)=>{RAY.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);return RAY.ray.intersectPlane(PL,V())};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
   if(!$('start').hidden){if((c==='Enter'||c==='Space')&&!$('go').disabled&&!e.repeat&&!document.activeElement?.dataset?.n){e.preventDefault();$('go').click()}return}if(!$('end').hidden){if((c==='Enter'||c==='Space')&&!$('again').hidden&&!e.repeat){e.preventDefault();$('again').click()}return}
   if(!$('pick').hidden){const n='123'.indexOf(e.key);if(n>=0&&G.offer[n])choose(G.offer[n]);else if(/Arrow|Key[AD]/.test(c)){e.preventDefault();const l=[...$('cards').children],i=l.indexOf(document.activeElement);l[(i+(/Right|Down|KeyD/.test(c)?1:-1)+l.length)%l.length].focus()}return}
-  if(MINE.includes(c))e.preventDefault();if(e.repeat)return;if(c==='KeyM')return mute(!muted);if(c==='KeyP'||c==='Escape')return pause(!paused);if(paused){if(c==='Space'||c==='Enter'){e.preventDefault();pause(false)}return}if(c==='Space'&&G.phase==='roll'){G.tap();return}if(MINE.includes(c))keys.add(c)});
+  if(MINE.includes(c))e.preventDefault();if(e.repeat)return;if(c==='KeyM')return mute(!muted);if(c==='KeyP'||c==='Escape')return pause(!paused);if(paused){if(c==='Space'||c==='Enter'){e.preventDefault();pause(false)}return}if(c==='Space'&&G.phase==='roll'){G.tap();return}if(MINE.includes(c)){tour=0;keys.add(c)}});
 addEventListener('keyup',e=>{if(e.code==='Space'&&keys.has('Space')&&aim.keys){aim.keys=0;putt()}keys.delete(e.code)});addEventListener('blur',()=>{letGo();if(playing())pause(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())pause(true)});
-$('view').addEventListener('contextmenu',e=>e.preventDefault());$('view').addEventListener('pointerdown',e=>{e.preventDefault();focus();if(e.pointerType==='touch'&&!touchy()){document.body.classList.add('touch');resize()}if(e.button>0||!playing()||paused)return;if(G.phase==='roll'){if(e.pointerType!=='touch')G.tap();return}if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
+$('view').addEventListener('contextmenu',e=>e.preventDefault());$('view').addEventListener('pointerdown',e=>{e.preventDefault();focus();if(e.pointerType==='touch'&&!touchy()){document.body.classList.add('touch');resize()}if(e.button>0||!playing()||paused)return;if(G.phase==='roll'){if(e.pointerType!=='touch')G.tap();return}if(drag)return;tour=0;drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||!ready())return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,d=Math.hypot(dx,dy),full=Math.min(260,Math.max(130,Math.min(innerWidth,innerHeight)*.42));if(d<9){aim.p=0;return}PL.constant=-G.me.ball.y;const w=camera.position.distanceTo(CT)*.12,cx=innerWidth/2,cy=innerHeight/2,a=floorAt(cx,cy),b=floorAt(cx+dx/d*40,cy+dy/d*40);if(!a||!b)return;aim.a=Math.atan2(a.z-b.z,a.x-b.x);aim.p=clamp((d-9)/(full-9))});
 const up=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;if(e.type==='pointerup')putt();else aim.p=0};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 $('tapit').addEventListener('pointerdown',e=>{e.preventDefault();if(playing()&&!paused)G.tap()});
@@ -333,7 +337,7 @@ function pause(on){if(on&&!playing())return;paused=on;$('paused').hidden=!on;if(
 let turnFor=0;function steer(dt){if(!ready())return;const s=(down(RIGHT)?1:0)-(down(LEFT)?1:0);if(s){turnFor+=dt;aim.a+=s*dt*mix(.35,2.2,clamp(turnFor*1.3-.12))}else turnFor=0;if(keys.has('Space')&&!drag){if(!aim.keys){aim.keys=1;aim.k=0}aim.k+=dt/1.15;const u=aim.k%2;aim.p=Math.max(.03,u<1?u:2-u)}}
 
 /* ---------- drawing one moment ---------- */
-let title=true,fadeIn=0,camX=null,camZ=0,tour=0,view_={d:20};const CT=V(),high=()=>title?.42:.88;   // how steeply the camera looks down
+let inView=true,title=true,fadeIn=0,camX=null,camZ=0,tour=0,view_={d:20};const CT=V(),high=()=>title?.42:.88;   // how steeply the camera looks down
 const dots=many(new THREE.CircleGeometry(1,16).rotateX(-PI/2),new THREE.MeshBasicMaterial({toneMapped:false,depthWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),70),ringM=many(new THREE.RingGeometry(.78,1,40).rotateX(-PI/2),new THREE.MeshBasicMaterial({toneMapped:false,depthWrite:false,transparent:true,opacity:.9}),2),weak=new THREE.Color('#ffffff'),strong=new THREE.Color('#ff4f3a'),middle=new THREE.Color('#ffd23a'),tint=new THREE.Color();
 function aimLine(G,t){if(G.phase!=='aim'||shot||title)return;const b=G.me.ball,m=men[G.who];if(!m||m.hop<1)return;const p=aim.p>.02?aim.p:.42,long=G.powers.has('line'),r=test(H,b,aim.a,p,G.t,{...G.opts(),path:1,walls:long?3:1},4).path;tint.copy(aim.p<.5?weak:middle).lerp(aim.p<.5?middle:strong,aim.p<.5?aim.p*2:aim.p*2-1);if(aim.p<=.02)tint.copy(weak);
   ringM.put(b.x,b.y+.03,b.z,0,0,0,BALL*(1.75+Math.sin(t*5)*.12),undefined,undefined,COLC[G.who]);const max=long?26:aim.p>.02?8.5:3.2;let far=0,next=.75,x=b.x,y=b.y,z=b.z;for(let i=0;i<r.length&&far<max;i+=3){const d=Math.hypot(r[i]-x,r[i+2]-z);if(d>2){x=r[i];y=r[i+1];z=r[i+2];continue}far+=d;x=r[i];y=r[i+1];z=r[i+2];if(far>=next){dots.put(x,y+.035,z,0,0,0,.115*(1-far/max*.45),undefined,undefined,tint);next+=.5}}}
@@ -347,7 +351,7 @@ function draw(G,dt,t,k){const h=H,T=G.t-(1-k)/60;
   for(let i=smoke.length;i--;){const q=smoke[i];q.l-=dt;if(q.l<=0){smoke.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=1-dt*3;q.vz*=1-dt*3;orbs.put(q.x,q.y,q.z,0,0,0,q.s*Math.sin(clamp(q.l/q.t)*PI*.9+.2),undefined,undefined,q.c)}
   for(const a of all)a.done();
   // the camera: the whole hole if it fits, or along with the ball on a narrow screen
-  const b=G.players[G.who].ball||{x:h.tee[0],z:h.tee[1]},bx=clamp(b.x,0,h.w),bz=clamp(b.z,0,h.d),lx=Math.max(0,(h.w+3.4-view_.w)/2),lz=Math.max(0,(h.d+3-view_.h)/2),wx=clamp(bx+(G.phase==='aim'&&aim.p>.02?Math.cos(aim.a)*2.4*Math.min(1,lx):0),h.w/2-lx,h.w/2+lx),wz=clamp(bz,h.d/2-lz,h.d/2+lz);const far=tour>0&&!title&&lx+lz>.8&&!drag&&G.phase==='aim',tx=far?clamp(h.cup[0],h.w/2-lx,h.w/2+lx):wx,tz=far?clamp(h.cup[1],h.d/2-lz,h.d/2+lz):wz;tour-=dt;if(camX===null||title){camX=tx;camZ=tz}else{const r=1-Math.exp(-dt*(G.phase==='roll'?4.5:3));camX+=(tx-camX)*r;camZ+=(tz-camZ)*r}
+  const b=G.players[G.who].ball||{x:h.tee[0],z:h.tee[1]},bx=clamp(b.x,0,h.w),bz=clamp(b.z,0,h.d),lx=Math.max(0,(h.w+3.4-view_.w)/2),lz=Math.max(0,(h.d+3-view_.h)/2),wx=clamp(bx+(G.phase==='aim'&&aim.p>.02?Math.cos(aim.a)*2.4*Math.min(1,lx):0),h.w/2-lx,h.w/2+lx),wz=mix(clamp(bz,h.d/2-lz,h.d/2+lz),bz,view_.tall?.6:0);const far=tour>0&&!title&&lx+lz>.8&&!drag&&G.phase==='aim',tx=far?clamp(h.cup[0],h.w/2-lx,h.w/2+lx):wx,tz=far?clamp(h.cup[1],h.d/2-lz,h.d/2+lz):wz;tour-=dt;if(camX===null||title){camX=tx;camZ=tz}else{const r=1-Math.exp(-dt*(G.phase==='roll'?4.5:3));camX+=(tx-camX)*r;camZ+=(tz-camZ)*r}inView=title||inView&&aim.p>.02||Math.abs(camX-wx)<1.5&&Math.abs(camZ-wz)<1.5;   // nobody aims before they see their ball
   shake=Math.max(0,shake-dt);const sh=CALM?0:shake*.5,d=view_.d;CT.set(camX+J(sh),.4,camZ+view_.up+J(sh));camera.position.set(CT.x,CT.y+Math.sin(high())*d,CT.z+Math.cos(high())*d);camera.lookAt(CT);
   sun.position.set(camX-9,22,camZ+9);sun.target.position.set(camX,0,camZ);
   fadeIn=Math.max(0,fadeIn-dt*2.8);set('fade',fadeIn.toFixed(2),v=>$('fade').style.opacity=v);
@@ -359,7 +363,7 @@ const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),10
 function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){const w=innerWidth,h=Math.max(1,innerHeight),a=w/h,T=Math.tan(camera.fov*PI/360);R.setSize(w,h,false);camera.aspect=a;const hw=H?H.w:16,hd=H?H.d:6,s=Math.sin(high());
   // far enough away to see all of the hole, but never so far that the ball gets too small to aim
-  const need=Math.max((hw+3.4)/a,(hd+3.2)*s+3.4)*1.06,most=Math.max(13.5/a,Math.min(w,h)<520?11:13);let tall=title?6.6:Math.max(9,w/(need*a)<27?Math.min(need,w/27/a,Math.max(most,11)):need);const d=tall/2/T;view_={d,w:tall*a*.93,h:tall/s*.86,up:title?.9:-.9};camera.near=Math.max(.5,d-16);camera.far=d+60;camera.updateProjectionMatrix();scene.fog.near=d+22;scene.fog.far=d+70;scene.fog.color.copy(scene.background)}
+  const need=Math.max((hw+3.4)/a,(hd+3.2)*s+3.4)*1.06,most=Math.max(13.5/a,Math.min(w,h)<520?11:13);const near=a<.8?40:27;let tall=title?6.6:Math.max(9,w/(need*a)<near?Math.min(need,w/near/a,Math.max(most,11)):need);const d=tall/2/T;view_={d,w:tall*a*.93,h:tall/s*.86,up:title?.9:a<.8?-2.6:-.9,tall:a<.8};camera.near=Math.max(.5,d-16);camera.far=d+60;camera.updateProjectionMatrix();scene.fog.near=d+22;scene.fog.far=d+70;scene.fog.color.copy(scene.background)}
 addEventListener('resize',()=>{resize();delete shown.par;delete shown.who});
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
 function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}

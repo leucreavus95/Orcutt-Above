@@ -7,7 +7,7 @@
      > < ^ v          a ramp up to the first step, rising that way; R L U D the same from the first step to the second
      s  sticky        i  slippery      ~  a spill that swallows the ball
      r l u d          moving tape that pulls right, left, up or down
-     a b c e          a corner cut off: up left, up right, down left, down right
+     a b c e          a corner cut off: up left, up right, down left, down right; A B C E the same on the first step
    net: a net runs around the hole, so a flying ball stays in.
    Things stand at places counted in squares:
      door   swings around x,z between the turns a and b        spin   turns around x,z
@@ -32,7 +32,7 @@ export const HOLES=[[
   {n:'Spilled Milk',par:2,map:['@........','..~~~~~..','........o'],things:[{k:'cart',x:4,z:.3,x2:6,z2:.7,len:.3,w:1.6}],stars:[[4.5,2.5]]},
   {n:'Pudding Party',par:3,map:['a.......b','@........','c.......o'],things:[{k:'bump',x:3,z:.8,r:.26},{k:'bump',x:4.6,z:2.1,r:.26},{k:'bump',x:6.2,z:.9,r:.26},{k:'bump',x:7.4,z:1.9,r:.2}],stars:[[4.6,.6]]},
   {n:'Lunch Line',par:3,map:['@..rrrrb_','...____d_','...____d_','c..s....b','__...s..o'],things:[{k:'cart',x:4.5,z:3.4,x2:4.5,z2:4.6,len:.35,w:1.8}],stars:[[7.5,2.5]]},
-  {n:'Tray Slide',par:3,map:['__a..b___','@...~.>1b','..~...>11','__c..e_^1','_______.o'],things:[{k:'bump',x:3.5,z:.6,r:.2},{k:'post',x:8,z:2,r:.12}],stars:[[8.5,2.5]]},
+  {n:'Tray Slide',par:3,map:['__a..b___','@...~.>1B','..~...>11','__c..e_^1','_______.o'],things:[{k:'bump',x:3.5,z:.6,r:.2},{k:'post',x:8,z:2,r:.12}],stars:[[8.5,2.5]]},
   {n:'Food Fight',par:3,map:['@.......','.s.~~.s.','...~~...','.s....s.','.......o'],things:[{k:'spin',x:5.5,z:.9,len:.8,w:2},{k:'bump',x:2.4,z:3.3,r:.24},{k:'cart',x:4,z:4.5,x2:6.4,z2:3.6,len:.3,w:1.5}],stars:[[6.5,2.4]]}
  ],[
   {n:'Test Tube',par:3,map:['@...b_a..b','.....__...','c..._____.','_____a...e','_____c..o_'],things:[{k:'pipe',x:4.5,z:1.5,x2:7.6,z2:.6,dx:1,dz:.25},{k:'post',x:2.4,z:1.4,r:.14},{k:'post',x:8,z:3.6,r:.12}],stars:[[9.4,1.6]]},
@@ -44,15 +44,15 @@ export const HOLES=[[
 export const POWERS={line:{n:'Long Ruler',d:'The aiming dots go on after the ball bounces.'},magnet:{n:'Magnet Cup',d:'The cup pulls in balls that roll close by.'},brake:{n:'Chewing Gum',d:'Press while the ball rolls to stop it. Once every shot.'},hop:{n:'Spring Ball',d:'Press while the ball rolls to make it hop. Once every shot.'},
   safe:{n:'Paper Towels',d:'The first splash on every hole gives your shot back.'},slow:{n:'Slow Clock',d:'Everything that moves goes half as fast.'},gold:{n:'Gold Stars',d:'Stars are worth double and give you a shot.'},shots:{n:'Three More Shots',d:'Three extra shots, right now.'}};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),RAD=Math.PI/180;
-const RAMP={'>':[1,0,0],'<':[-1,0,0],'^':[0,-1,0],'v':[0,1,0],R:[1,0,1],L:[-1,0,1],U:[0,-1,1],D:[0,1,1]},TAPE={r:[1,0],l:[-1,0],u:[0,-1],d:[0,1]},LEVEL={1:1,2:2,O:1};
+const RAMP={'>':[1,0,0],'<':[-1,0,0],'^':[0,-1,0],'v':[0,1,0],R:[1,0,1],L:[-1,0,1],U:[0,-1,1],D:[0,1,1]},TAPE={r:[1,0],l:[-1,0],u:[0,-1],d:[0,1]},LEVEL={1:1,2:2,O:1,A:1,B:1,C:1,E:1};
 // the cut corners: the two ends of the slanted wall, and which way it faces
-const CUT={a:[0,1,1,0,1,1],b:[0,0,1,1,-1,1],c:[0,0,1,1,1,-1],e:[0,1,1,0,-1,-1]};
+const CUT={a:[0,1,1,0,1,1],b:[0,0,1,1,-1,1],c:[0,0,1,1,1,-1],e:[0,1,1,0,-1,-1]};for(const c of'abce')CUT[c.toUpperCase()]=CUT[c];
 const swap=(s,p)=>s.replace(/./g,c=>{const i=p.indexOf(c);return i<0?c:p[i^1]});
 
 /* ---------- a hole, ready to play ---------- */
 // flip: 1 left and right changed over, 2 back and front, 3 both
 export function makeHole(d,flip=0,rate=1){let map=d.map.slice();const W=map[0].length,H=map.length,fx=flip&1,fz=flip&2;
-  if(fx)map=map.map(r=>swap([...r].reverse().join(''),'><RLrlabce'));if(fz)map=map.reverse().map(r=>swap(r,'^vUDudacbe'));
+  if(fx)map=map.map(r=>swap([...r].reverse().join(''),'><RLrlabceABCE'));if(fz)map=map.reverse().map(r=>swap(r,'^vUDudacbeACBE'));
   const X=x=>(fx?W-x:x)*SQ,Z=z=>(fz?H-z:z)*SQ,turn=a=>{a*=RAD;if(fx)a=Math.PI-a;if(fz)a=-a;return a},s=(fx?-1:1)*(fz?-1:1);
   const things=d.things.map((o,i)=>{const q={k:o.k,x:X(o.x),z:Z(o.z),r:(o.r||0)*SQ,i};if(o.x2!==undefined){q.x2=X(o.x2);q.z2=Z(o.z2)}if(o.len)q.len=o.len*SQ;if(o.w)q.w=o.w*(o.k==='spin'?s:1)*rate;if(o.a!==undefined){q.a=turn(o.a);q.b=turn(o.b)}if(o.dx!==undefined){const n=Math.hypot(o.dx,o.dz);q.dx=(fx?-1:1)*o.dx/n;q.dz=(fz?-1:1)*o.dz/n}q.p=i*1.7;return q});
   const h={n:d.n,par:d.par,map,W,H,w:W*SQ,d:H*SQ,things,net:!!d.net,stars:d.stars.map(p=>[X(p[0]),Z(p[1])]),flip};
@@ -66,9 +66,9 @@ export const ground=(h,x,z)=>{const i=Math.floor(x/SQ),j=Math.floor(z/SQ);return
 export const slope=c=>{const r=RAMP[c];return r?[r[0]*STEP/SQ,r[1]*STEP/SQ]:null};
 // every side of a square that stops a ball: a border, or a step up. The heights are those of the other side
 function edges(h){const l=[],at=(i,j)=>h.map[j]?.[i]||'_';
-  const solid=(c,di,dj)=>c==='_'||c==='a'&&(di>0||dj>0)||c==='b'&&(di<0||dj>0)||c==='c'&&(di>0||dj<0)||c==='e'&&(di<0||dj<0);   // the closed sides of a cut corner count as a border
+  const solid=(l,di,dj,c=CUT[l]?l.toLowerCase():l)=>c==='_'||c==='a'&&(di>0||dj>0)||c==='b'&&(di<0||dj>0)||c==='c'&&(di>0||dj<0)||c==='e'&&(di<0||dj<0);   // the closed sides of a cut corner count as a border
   for(let j=0;j<h.H;j++)for(let i=0;i<h.W;i++){const c=at(i,j);if(c==='_')continue;
-    if(CUT[c]){const q=CUT[c];l.push({x:(i+q[0])*SQ,z:(j+q[1])*SQ,x2:(i+q[2])*SQ,z2:(j+q[3])*SQ,h:[.4,.4],border:true,cut:c,i,j})}
+    if(CUT[c]){const q=CUT[c];l.push({x:(i+q[0])*SQ,z:(j+q[1])*SQ,x2:(i+q[2])*SQ,z2:(j+q[3])*SQ,h:[flat(c)+.4,flat(c)+.4],low:[flat(c),flat(c)],border:true,cut:c.toLowerCase(),i,j})}
     for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){if(CUT[c]&&solid(c,-di,-dj))continue;const n=at(i+di,j+dj),x=(i+(di>0))*SQ,z=(j+(dj>0))*SQ,x2=di?x:x+SQ,z2=di?z+SQ:z,e=1e-6;
       const mine=[top(c,i,j,x,z),top(c,i,j,x2,z2)];if(solid(n,di,dj)){l.push({x,z,x2,z2,h:mine.map(v=>v+.4),low:mine,border:true,di,dj});continue}
       const his=[top(n,i+di,j+dj,x,z),top(n,i+di,j+dj,x2,z2)];if(his[0]>mine[0]+e||his[1]>mine[1]+e)l.push({x,z,x2,z2,h:his,di,dj})}}
