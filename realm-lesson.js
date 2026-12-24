@@ -12,8 +12,11 @@
      gift  Bram's materials are in the store      c   the piece that was made
      worn  a champion wears it                    cook a meal is made
    After it Bram offers A Better Edge, which teaches upgrading: one
-   piece to +1, then one to +3. Saved in p.st.side.edge: s 1 while it
-   runs, a 1 once the first upgrade is made.
+   upgrade, then two more, on any gear. Everybody does all of it, so
+   only upgrades made during the quest count, never the gear a student
+   already has (Albert, Dec 23, 2026). Saved in p.st.side.edge: s 1
+   while it runs, u upgrades that worked, a 1 once Bram has spoken
+   about luck.
    Loaded after realm-meals.js.
    ================================================================ */
 Object.assign(RL_TALK,{
@@ -23,11 +26,10 @@ Object.assign(RL_TALK,{
  shopdone:[['miller','Now you know all I know. Every land has its own wood, ore and plants, and its own gear to make from them.'],['miller','Wear two, four or six pieces of one set and they help each other. And the big bosses drop something rare. Keep it for your best pieces.']],
  edge:[['miller','You wear your gear well, Keeper. But a good piece is never finished. You can make it stronger, again and again.'],['miller','All it takes is gold, and a little nerve. Shall I show you?']],
  edgehow:[['miller','Open your champions and pick one. Tap a piece of gear they wear, then press Upgrade. Come out again when it is done.']],
- edgeone:[['miller','See? The first upgrade never fails. After that, you need some luck.'],['miller','Now bring a piece to plus three. If a try fails, you only lose the gold. And if you fail three times, the next try is certain.']],
- edgedone:[['miller','Plus three! Every third upgrade makes a bonus better, or adds a new one.'],['miller','One warning. From plus four on, a failed try can take a level away. Protection stones stop that, but you need crystals to make them, and those are far from here.']]});
+ edgeone:[['miller','Well done! The first upgrade of a piece never fails. After that, you need some luck.'],['miller','Now make two more, on any gear you like. Up to plus three, a failed try only costs you the gold. And after enough failed tries, the next one is certain.']],
+ edgedone:[['miller','That is how it is done! Every third upgrade of a piece makes a bonus better, or adds a new one.'],['miller','One warning. From plus four on, a failed try can take a level away. Protection stones stop that, but you need crystals to make them, and those are far from here.']]});
 RL_SIDE.craft={n:'The Keeper’s Workshop',d:['Bram wants to show you how to craft your own gear. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:600,gems:30,tomes:1},open:p=>rlHasTools(p)};
-// a student who has a piece at +3 already knows how it works, so Bram doesn't ask them
-RL_SIDE.edge={n:'A Better Edge',d:['Bram wants to show you how to make your gear stronger. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:300,gems:20},open:(p,st)=>!!(st.side.craft||{}).done&&(!!(st.side.edge||{}).s||rlEdgeLv(p)<3)};
+RL_SIDE.edge={n:'A Better Edge',d:['Bram wants to show you how to make your gear stronger. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:300,gems:20},open:(p,st)=>!!(st.side.craft||{}).done};
 
 /* ---------- the steps ---------- */
 const RL_BRAM=[RL_N.g0.x-20,RL_N.g0.y+14],RL_GIFT={wood:30,ore:30,plant:33},RL_GIFTPART=3,RL_GIFTGOLD=400;   // enough for any one Thornwood piece
@@ -49,17 +51,18 @@ function rlTeach(p){const q=rlCraftQ(p);if(!q)return;const was=JSON.stringify(q)
   if(q.worn&&q.cook&&(q.ate||!rlMeals(p).g)){q.done=1;if(rlSt(p).follow==='craft')delete rlSt(p).follow;rlScene('shopdone');rlSidePay(p,'craft')}
   if(JSON.stringify(q)===was)return;rlSave(ui.sId)}
 /* ---------- A Better Edge ---------- */
-const rlEdgeQ=p=>{const q=rlSt(p).side.edge;return q&&q.s&&!q.done?q:null},rlEdgeLv=p=>p.gear.reduce((a,g)=>Math.max(a,g.lv),0);
+const RL_EDGEUPS=3,rlEdgeQ=p=>{const q=rlSt(p).side.edge;return q&&q.s&&!q.done?q:null};
 // upgrading happens on the champions page, so most steps have no place in the world (look)
-function rlEdgeStep(p){const q=rlEdgeQ(p),lv=rlEdgeLv(p),best=p.gear.filter(g=>g.lv===lv).sort((a,b)=>rlUpCost(a)-rlUpCost(b))[0];
-  if(lv>=3)return{d:'Tell Bram about your +3 piece.',xy:RL_BRAM};
-  if(!best)return{d:'Craft a piece of gear at the workbench, then put it on a champion.',go:'bench'};
-  const c=rlUpCost(best);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
-  return{look:true,d:q.a||lv?`Upgrade a piece of gear to +3. Your best is +${lv}.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
+function rlEdgeStep(p){const u=rlEdgeQ(p).u||0,cost=p.gear.filter(g=>g.lv<rlGearMax(g)).map(g=>rlUpCost(g));
+  if(u>=RL_EDGEUPS)return{d:'Tell Bram about your upgrades.',xy:RL_BRAM};
+  if(!cost.length)return{d:'Craft a piece of gear at the workbench, then put it on a champion.',go:'bench'};
+  const c=Math.min(...cost);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
+  return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}. Any piece counts.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
+const _rlUpgradeL=rlUpgrade;rlUpgrade=function(p,g,safe){const r=_rlUpgradeL(p,g,safe),q=rlEdgeQ(p);if(r==='ok'&&q)q.u=(q.u||0)+1;return r};
 function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlScene('edgehow');rlSave(ui.sId);rlTeachShow()}
 // looked at when the student is back in the world, so Bram never talks over an upgrade
-function rlEdgeCheck(p){const q=p&&rlEdgeQ(p),lv=q?rlEdgeLv(p):0;if(!q||!lv||lv<3&&q.a)return;q.a=1;
-  if(lv<3)rlScene('edgeone');else{q.done=1;rlScene('edgedone');rlSidePay(p,'edge')}
+function rlEdgeCheck(p){const q=p&&rlEdgeQ(p),u=q&&q.u||0;if(!u||u<RL_EDGEUPS&&q.a)return;q.a=1;
+  if(u<RL_EDGEUPS)rlScene('edgeone');else{q.done=1;rlScene('edgedone');rlSidePay(p,'edge')}
   rlSave(ui.sId);rlTeachShow()}
 const _rlMenuCloseL=rlMenuClose;rlMenuClose=function(){_rlMenuCloseL();rlEdgeCheck(P_())};
 // scenes wait until the window that is open has closed, so nothing covers what the student is doing
@@ -99,7 +102,7 @@ const _rlTouchL=rlTouch;rlTouch=function(id){const p=P_(),st=rlSt(p),run=k=>!!(s
 const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
 
 /* ---------- Bram, and the bridge to the 3D world ---------- */
-RL_SPOTS.push((p,st,add)=>{if(!p.clr.g1||rlTut(p))return;add('bram',RL_BRAM,'npc',{who:rlFolk('miller'),label:'Bram',mark:rlMark(rlEdgeQ(p)&&rlEdgeLv(p)>=3,!rlCraftQ(p)&&!rlEdgeQ(p)&&(rlSideOpen(p,'craft')||rlSideOpen(p,'edge')||rlSideOpen(p,'miller')&&!(st.side.miller||{}).s&&st.follow!=='miller'))})});
+RL_SPOTS.push((p,st,add)=>{if(!p.clr.g1||rlTut(p))return;add('bram',RL_BRAM,'npc',{who:rlFolk('miller'),label:'Bram',mark:rlMark(rlEdgeQ(p)&&rlEdgeQ(p).u>=RL_EDGEUPS,!rlCraftQ(p)&&!rlEdgeQ(p)&&(rlSideOpen(p,'craft')||rlSideOpen(p,'edge')||rlSideOpen(p,'miller')&&!(st.side.miller||{}).s&&st.follow!=='miller'))})});
 const rlShopAsk=p=>rlScene('shop',{opts:[['Show me',()=>rlCraftGo(p)],['Later',()=>{}]]});
 const rlEdgeAsk=p=>rlScene('edge',{opts:[['Show me',()=>rlEdgeGo(p)],['Later',()=>{}]]});
 RL_SAYS.bram=p=>rlEdgeQ(p)?rlEdgeStep(p).d:rlCraftQ(p)?rlCraftStep(p).d.replace(/^\d of 3\. /,''):rlSideOpen(p,'miller')?'Follow the footprints by my windmill.':p.food?'That smells good. A fed team is a strong team.':'The workbench is all yours, Keeper.';
