@@ -15,7 +15,7 @@
    upgrade, then two more, on any gear. Everybody does all of it, so
    only upgrades made during the quest count, never the gear a student
    already has (Albert, Dec 23, 2026). Saved in p.st.side.edge: s 1
-   while it runs, u upgrades that worked, a 1 once Bram has spoken
+   while it runs, i the piece upgraded last, u upgrades that worked, a 1 once Bram has spoken
    about luck.
    Loaded after realm-meals.js.
    ================================================================ */
@@ -26,7 +26,7 @@ Object.assign(RL_TALK,{
  shopdone:[['miller','Now you know all I know. Every land has its own wood, ore and plants, and its own gear to make from them.'],['miller','Wear two, four or six pieces of one set and they help each other. And the big bosses drop something rare. Keep it for your best pieces.']],
  edge:[['miller','You wear your gear well, Keeper. But a good piece is never finished. You can make it stronger, again and again.'],['miller','All it takes is gold, and a little nerve. Shall I show you?']],
  edgehow:[['miller','Open your champions and pick one. Tap a piece of gear they wear, then press Upgrade. Come out again when it is done.']],
- edgeone:[['miller','Well done! The first upgrade of a piece never fails. After that, you need some luck.'],['miller','Now make two more, on any gear you like. Up to plus three, a failed try only costs you the gold. And after enough failed tries, the next one is certain.']],
+ edgeone:[['miller','Well done! The first upgrade of a piece never fails. After that, you need some luck.'],['miller','Now make two more. Up to plus three, a failed try only costs you the gold. And after enough failed tries, the next one is certain.']],
  edgedone:[['miller','That is how it is done! Every third upgrade of a piece makes a bonus better, or adds a new one.'],['miller','One warning. From plus four on, a failed try can take a level away. Protection stones stop that, but you need crystals to make them, and those are far from here.']]});
 RL_SIDE.craft={n:'The Keeper’s Workshop',d:['Bram wants to show you how to craft your own gear. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:600,gems:30,tomes:1},open:p=>rlHasTools(p)};
 RL_SIDE.edge={n:'A Better Edge',d:['Bram wants to show you how to make your gear stronger. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:300,gems:20},open:(p,st)=>!!(st.side.craft||{}).done};
@@ -53,12 +53,15 @@ function rlTeach(p){const q=rlCraftQ(p);if(!q)return;const was=JSON.stringify(q)
 /* ---------- A Better Edge ---------- */
 const RL_EDGEUPS=3,rlEdgeQ=p=>{const q=rlSt(p).side.edge;return q&&q.s&&!q.done?q:null};
 // upgrading happens on the champions page, so most steps have no place in the world (look)
-function rlEdgeStep(p){const u=rlEdgeQ(p).u||0,cost=p.gear.filter(g=>g.lv<rlGearMax(g)).map(g=>rlUpCost(g));
+// the piece to upgrade: the one the student began with while there is gold for it, else a worn one, the cheapest first
+function rlEdgePiece(p){const q=rlEdgeQ(p),L=p.gear.filter(g=>g.lv<rlGearMax(g)).sort((a,b)=>rlUpCost(a)-rlUpCost(b)),can=L.filter(g=>rlUpCost(g)<=p.gold);
+  return can.find(g=>g.i===q.i)||can.find(g=>rlOwner(p,g.i))||can[0]||L[0]}
+function rlEdgeStep(p){const u=rlEdgeQ(p).u||0,g=rlEdgePiece(p);
   if(u>=RL_EDGEUPS)return{d:'Tell Bram about your upgrades.',xy:RL_BRAM};
-  if(!cost.length)return{d:'Craft a piece of gear at the workbench, then put it on a champion.',go:'bench'};
-  const c=Math.min(...cost);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
-  return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}. Any piece counts.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
-const _rlUpgradeL=rlUpgrade;rlUpgrade=function(p,g,safe){const r=_rlUpgradeL(p,g,safe),q=rlEdgeQ(p);if(r==='ok'&&q)q.u=(q.u||0)+1;return r};
+  if(!g)return{d:'Craft a piece of gear at the workbench, then put it on a champion.',go:'bench'};
+  const c=rlUpCost(g);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
+  return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
+const _rlUpgradeL=rlUpgrade;rlUpgrade=function(p,g,safe){const r=_rlUpgradeL(p,g,safe),q=rlEdgeQ(p);if(q&&/ok|fail|down/.test(r)){q.i=g.i;if(r==='ok')q.u=(q.u||0)+1}return r};
 function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlScene('edgehow');rlSave(ui.sId);rlTeachShow()}
 // looked at when the student is back in the world, so Bram never talks over an upgrade
 function rlEdgeCheck(p){const q=p&&rlEdgeQ(p),u=q&&q.u||0;if(!u||u<RL_EDGEUPS&&q.a)return;q.a=1;
