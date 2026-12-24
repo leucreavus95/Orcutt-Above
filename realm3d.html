@@ -959,7 +959,7 @@ function buildPlace(n){
   lab.scale.set(3.6,3.6/L.a,1);lab.position.y=n.t==='boss'?8.6:n.t==='tower'?23.5:n.t==='town'?5.2:4.3;lab.material.opacity=0;lab.renderOrder=5;g.add(lab);
   if(CAMPS.some(c=>c.id===n.id)){const[u,v]=doorAt(n);lab.position.set(u-x,6.2,v-z);ring.position.set(u-x,.22,v-z)}   // a camp is named over its gate
   g.userData.lab=lab;g.userData.ring=ring;g.userData.n=n;
-  let now=n.now;g.userData.relabel=q=>{if(q.now===now)return;now=q.now;lab.material.map.dispose();lab.material.map=sign(q).t};   // monsters that moved back into a camp are as strong as the student's team
+  let now=n.now;g.userData.relabel=q=>{if(q.now===now)return;now=q.now;lab.material.map.dispose();lab.material.map=sign(q).t};   // the level of the monsters there changes with the story (rlNodeLv)
   g.traverse(o=>{if(o.isMesh&&o!==ring&&!o.material.transparent)o.castShadow=true});
   // the solid parts of each kind of place (houses add their own); the ring in front stays open to walk into
   const C=(a,b,r)=>solidC(x+a,z+b,r);

@@ -57,7 +57,7 @@ Object.assign(RL_CAMPS,{
 const RL_LIGHT={1:'red',2:'green',3:'yellow (red and green)',4:'blue',5:'magenta (red and blue)',6:'cyan (green and blue)',7:'white (all three)'};
 const RL_LAMPS={red:1,green:2,blue:4};
 function rlVaultNew(o){return{v:2,k:{},hp:{},seen:{in:1},twin:0,lamp:0,...o}}
-RL_MAZE.l6={n:'Gleaming Vault',cost:6,lv:22,key:'key4',locked:'Maud, Seraph’s Watch',make:rlVaultNew,
+RL_MAZE.l6={n:'Gleaming Vault',todo:z=>z.open?'Find the Judge’s Lens':!z.sun?'Step on the plates together with your glass twin':!z.glass?'Find the blue glass':'Send white light through the gate’s crystal',cost:6,lv:22,key:'key4',locked:'Maud, Seraph’s Watch',make:rlVaultNew,
   notes:()=>['The lamp walks, and the shade walks with it. Wait for the shade to come to you.','Your twin does what you do, the other way round. A wall can stop one of you and not the other.','Red and green make yellow. Red and blue make magenta. Green and blue make cyan. A bridge answers only to its own color.'],
   rooms:{in:{c:0,r:0,n:'The bright door'},store:{c:1,r:0,n:'The lost lenses'},shade:{c:-1,r:0,n:'Hall of shade'},guard:{c:-2,r:0,n:'Guard room'},twin:{c:-2,r:1,n:'The glass twin'},fire:{c:-1,r:1,n:'A quiet corner'},red:{c:0,r:1,n:'The red lamp'},
     blue:{c:-1,r:2,n:'The blue lamp'},green:{c:0,r:2,n:'The green lamp'},cut:{c:1,r:2,n:'The glass cutters'},chest:{c:-2,r:2,n:'Treasure'},gate:{c:0,r:3,n:'Gate keepers'},warden:{c:1,r:3,n:'The empty court'},nook:{c:1,r:9,n:'Secret: behind the cutters'},under:{c:1,r:9,n:'Secret: over the white bridge'}},
