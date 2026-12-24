@@ -158,6 +158,25 @@ service cloud.firestore {
       allow delete: if owns() || isMe(resource.data.sid);
     }
 
+    // Villagers' goods at the trading stands: one document for each island, named after it, with what the class bought.
+    // w is the six hours it was last bought in. It never goes back and is never ahead of the clock (two minutes are allowed).
+    match /stock/{id} {
+      function stockOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['isle', 'classId', 'owner', 'w', 'json']) && id == d.isle
+          && d.json is string && d.json.size() < 2000
+          && d.w is int && d.w * 21600000 <= request.time.toMillis() + 120000;
+      }
+      function mineNew() {
+        let d = request.resource.data;
+        return inClass(d.classId) && d.owner == classOwner(d.classId) && d.isle == isleOf(d.classId);
+      }
+      allow read: if resource == null || owns() || (hasSess() && isleOf(sess().cid) == resource.data.isle);
+      allow create: if stockOk() && (ownsNew() || mineNew());
+      allow update: if stockOk() && request.resource.data.w >= resource.data.w && ((owns() && ownsNew()) || mineNew());
+      allow delete: if owns();
+    }
+
     // Housing island: one document for each plot that is owned, named "{isle}_{plot}", so a plot has one owner.
     // isle is the island: a class's own id, or the one the teacher linked it to (isle on the class record).
     // Only the owner changes it. A classmate can take it over once two weeks of upkeep went unpaid.
