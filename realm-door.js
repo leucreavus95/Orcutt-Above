@@ -58,12 +58,18 @@ const _rlDataD=rl3dData;rl3dData=function(){const d=_rlDataD();d.drops={};for(co
 const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N.side&&!N.xy&&RL_MAZE[N.at]&&rlHasKey(p,N.at)&&rlDoorShut(p,N.at)?rlDoorStep(p,N.at):N};
 
 /* ---------- a material tapped in any window ----------
-   The marker leads to it until the student has enough: p.st.want = {k: material or 'coins', n: how many} */
+   The marker leads to it until the student has enough: p.st.want = {k: material, meal or 'coins', n: how many} */
 // the land to look in: its own, or for enemy parts the land the student is in if its monsters drop them. '' while that land is sealed
 function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return here;if(M.reg)return rlRegOpen(p,M.reg)?M.reg:'';if(M.t==='shard'){const L=['l','s'].filter(r=>rlRegOpen(p,r));return L.includes(here)?here:L[0]||''}if(M.t==='made')return'';
   const L=Object.keys(RL_DOOR).filter(r=>rlRegOpen(p,r)&&rlPartMons(r,k).length);return L.includes(here)?here:L.find(r=>RL_REGPART[r].includes(k))||L[0]||''}
-const rlCanSeek=(p,k)=>rl3dOn()&&!rlTut(p)&&!!rlMatLand(p,k),rlWantHave=(p,k)=>k==='coins'?p.gold:rlMatHave(p,k);
-function rlWantStep(p){const w=rlSt(p).want;if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k);if(h>=w.n||!r)return null;
+// a cooked meal can be asked for too (village orders): k is then the meal's land, one letter
+const rlIsMeal=k=>Object.hasOwn(RL_MEAL,k);
+const rlCanSeek=(p,k)=>rl3dOn()&&!rlTut(p)&&(rlIsMeal(k)?rlRegOpen(p,k):!!rlMatLand(p,k)),rlWantHave=(p,k)=>k==='coins'?p.gold:rlIsMeal(k)?rlMeals(p)[k]||0:rlMatHave(p,k);
+// what the meal still needs, then the pot in the bakery of its land
+function rlWantMeal(p,w){const M=RL_MEAL[w.k],r=w.k,N={n:`Cook ${M.n}`,at:rlTown(r),side:'want'},x=p.pot?null:M.need.find(x=>rlMatHave(p,x.k)<x.n);
+  return x?{...N,at:r+'0',...rlMatStep(p,x.k,x.n,r)}:{...N,d:p.pot?'Finish your meal in the bakery.':`Cook in the bakery: ${rlWantHave(p,w.k)}/${w.n}`,go:'fire:'+r}}
+function rlWantStep(p){const w=rlSt(p).want;if(w&&rlIsMeal(w.k))return rlTut(p)||rlWantHave(p,w.k)>=w.n||!rlRegOpen(p,w.k)?null:rlWantMeal(p,w);
+  if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k);if(h>=w.n||!r)return null;
   const M=RL_MAT[w.k],N={n:`Find ${M?M.n:'gold'}`,at:r+'0',side:'want'};
   if(!M)return{...N,d:`Fight monsters: Gold ${rlNum(h)}/${rlNum(w.n)}`,go:'fight:'+r};
   if(M.t==='core'){const b=RL_NODES.find(n=>n.reg===r&&n.t==='boss');return{...N,d:`Beat ${b.boss[2]}: ${M.n} ${h}/${w.n}`,at:b.id}}
