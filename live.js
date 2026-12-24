@@ -296,6 +296,7 @@ async function lWipeRealm(ids){
   for(const c of['auctions','bids'])try{const m=await LIVE.db.collection(c).where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Auctions wipe',e)}
   // offers at the trading stand hold goods from the old saves
   try{const m=await LIVE.db.collection('market').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Trading stand wipe',e)}
+  try{const m=await LIVE.db.collection('stock').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Villagers’ goods wipe',e)}
   try{const m=await LIVE.db.collection('plots').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Housing island wipe',e)}
   try{const m=await LIVE.db.collection('stamps').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Stamps wipe',e)}
   try{const m=await LIVE.db.collection('races').where('owner','==',LIVE.owner).get();await Promise.allSettled(m.docs.map(d=>d.ref.delete()))}catch(e){console.warn('Races wipe',e)}
