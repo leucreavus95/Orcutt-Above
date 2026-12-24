@@ -61,7 +61,7 @@ const FLOORP={
   food:(x,w)=>{for(let r=0;r<4;r++)for(let i=0;i<4;i++){x.fillStyle=(r+i)%2?'#fff1d8':'#ef9a62';x.fillRect(i*w/4,r*w/4,w/4,w/4)}speck(x,w,w,2200,.04)},
   books:(x,w)=>{for(let i=0;i<8;i++){const X=i*w/8;for(let r=0;r<3;r++){const q=noise(i*7+r),y=((r+(i%3)/3)*w/3)%w;x.fillStyle=`hsl(${27+q*5},${46+q*8}%,${47+q*9}%)`;for(const o of[0,-w])x.fillRect(X,y+o,w/8,w/3);x.fillStyle='rgba(60,30,10,.4)';for(const o of[0,-w])x.fillRect(X,y+o,w/8,2)}x.fillStyle='rgba(60,30,10,.45)';x.fillRect(X,0,2,w)}for(let i=0;i<260;i++){x.fillStyle='rgba(70,35,10,.12)';x.fillRect(noise(i)*w,noise(i+.4)*w,2,30+noise(i*2)*60)}},
   gym:(x,w)=>{for(let i=0;i<12;i++){const X=i*w/12,q=noise(i*3.1);x.fillStyle=`hsl(${34+q*4},${64+q*8}%,${65+q*6}%)`;x.fillRect(X,0,w/12,w);x.fillStyle='rgba(110,60,20,.3)';x.fillRect(X,0,2,w);x.fillRect(X,(noise(i)*w)|0,w/12,2)}},
-  lab:(x,w)=>{for(let r=0;r<4;r++)for(let i=0;i<4;i++){x.fillStyle=(r+i)%2?'#c4e6e0':'#e9f6f3';x.fillRect(i*w/4+1,r*w/4+1,w/4-2,w/4-2)}speck(x,w,w,1800,.04)},
+  lab:(x,w)=>{x.fillStyle='#a3cbc4';x.fillRect(0,0,w,w);for(let r=0;r<4;r++)for(let i=0;i<4;i++){x.fillStyle=(r+i)%2?'#c4e6e0':'#e9f6f3';x.fillRect(i*w/4+1.5,r*w/4+1.5,w/4-3,w/4-3)}speck(x,w,w,1800,.04)},
   roof:(x,w)=>{x.fillStyle='#b9c0cc';x.fillRect(0,0,w,w);speck(x,w,w,9000,.07);x.fillStyle='rgba(70,80,100,.35)';x.fillRect(0,0,w,3);x.fillRect(0,0,3,w);x.fillRect(w/2,0,3,w);x.fillRect(0,w/2,w,3)}};
 const ROOMS={hall:'Hallway',food:'Cafeteria',books:'Library',gym:'Gym',lab:'Science lab',roof:'Rooftop'},CAP={hall:'#f4efe2',food:'#d9602e',books:'#8a5a30',gym:'#f4efe2',lab:'#f4fbfa',roof:'#ffffff'};
 const matW={},matF={};for(const k in WALLP)matW[k]=new THREE.MeshStandardMaterial({map:texture(canvas(1024,768,WALLP[k]),1),roughness:.75});for(const k in FLOORP)matF[k]=new THREE.MeshStandardMaterial({map:texture(canvas(512,512,FLOORP[k]),1),roughness:k==='gym'||k==='hall'?.42:.7});
@@ -75,7 +75,7 @@ function along(g,T,s,d,y=0,ry=0){const p=T.at(s,d,{});const m4=new THREE.Matrix4
 const signT={},sign=(t,bg='#e2402e')=>signT[t+bg]??=new THREE.MeshStandardMaterial({roughness:.7,map:texture(canvas(1024,160,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle=bg;x.fillRect(8,8,w-16,h-16);text(x,t,w/2,h/2+4,112,'#fff')}))});
 // things that stand or hang at a wall. The wall is at z 0 and the hall is toward +z; nothing reaches further than karts may drive, unless it hangs above them
 const PROP={
-  fountain:()=>[part(slab(.6,.5,.3,.06,.03),'#c9d2e0',[0,.85,.15]),part(slab(.5,.1,.26,.04,.02),'#8f99ab',[0,1.12,.15]),part(slab(.7,.75,.05,.04,.02),'#eef2f8',[0,1.5,.03]),part(ball,'#5fb8f0',[.12,1.19,.16],[0,0,0],[.05,.05,.05])],
+  fountain:()=>[part(slab(1.3,2.3,.04,.05,.015),'#f4efe2',[0,1.17,.015]),part(slab(.6,.5,.3,.06,.03),'#c9d2e0',[0,.85,.15]),part(slab(.5,.1,.26,.04,.02),'#8f99ab',[0,1.12,.15]),part(slab(.7,.75,.05,.04,.02),'#eef2f8',[0,1.5,.03]),part(ball,'#5fb8f0',[.12,1.19,.16],[0,0,0],[.05,.05,.05])],
   board:()=>[part(slab(1.7,1.05,.08,.04,.02),'#a66d3b',[0,1.75,.05]),part(slab(1.55,.9,.03,.02,.005),'#d9a56b',[0,1.75,.09]),...[[-.5,.15,'#ffe14d'],[-.12,-.12,'#8fdcff'],[.24,.18,'#ff9ab8'],[.52,-.14,'#b5ee9a'],[-.5,-.24,'#ffffff']].flatMap(([x,y,c],i)=>[box(c,x,1.75+y,.115,.28,.28,.01),part(ball,'#e2402e',[x,1.86+y,.13],[0,0,0],[.022,.022,.022])])],
   trophy:()=>[part(slab(1.5,1.3,.3,.04,.02),'#8a5a30',[0,1.5,.12]),box('#fff3d0',0,1.5,.275,1.32,1.12,.01),box('#a66d3b',0,1.45,.3,1.32,.05,.06),...[-.42,0,.42].flatMap(x=>[part(rod(.1,.05,.2,14),'#ffc62e',[x,1.72,.3]),part(rod(.02,.02,.1,8),'#ffc62e',[x,1.58,.3]),part(rod(.07,.08,.05,12),'#5b3a1e',[x,1.51,.3])]),...[-.42,.42].map(x=>part(ball,'#e8792b',[x,1.1,.29],[0,0,0],[.13,.13,.06])),box('#2f6fc4',0,1.12,.29,.3,.3,.03)],
   shelf:()=>[box('#8a5a30',0,1.9,.15,1.5,.06,.3),...[-.55,-.2,.15,.5].map((x,i)=>part(rod(.12,.12,.26,16),['#e2402e','#3fae6c','#ffc62e','#8d5bef'][i],[x,2.06,.16])),...[-.55,-.2,.15,.5].map(x=>part(rod(.125,.125,.09,16),'#fff6e6',[x,2.06,.16]))],
@@ -115,8 +115,8 @@ function raise(T){world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.di
     if(l.length)add(join(l),solid)}
   // the start line and its gate, with the three lights that go green
   const w0=T.at(0,0,O).w,st=add(along(new THREE.PlaneGeometry(w0,2).rotateX(-PI/2),T,.6,0,.012)[0],new THREE.MeshStandardMaterial({map:checker,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),false);
-  W.gate=add(join([-1,1].flatMap(e=>along([part(slab(.55,5.2,.55,.08,.04),'#e2402e',[0,2.6,0]),box('#ffffff',0,1.2,-.29,.4,.5,.02),box('#ffffff',0,2.4,-.29,.4,.5,.02)],T,3,e*(w0/2+.1))).concat(along([part(slab(w0+1.2,1.25,.55,.1,.05),'#1b2440',[0,4.75,0]),part(slab(3.1,.8,.25,.3,.05),'#0f1530',[0,3.85,-.1])],T,3,0))),solid);
-  W.name=add(along(new THREE.PlaneGeometry(6.6,1).rotateY(PI),T,2.7,0,4.78)[0],sign(T.n,'#1b2440'),false);
+  W.gate=add(join([-1,1].flatMap(e=>along([part(slab(.55,4.3,.55,.08,.04),'#e2402e',[0,2.15,0]),box('#ffffff',0,1.2,-.29,.4,.5,.02),box('#ffffff',0,2.4,-.29,.4,.5,.02)],T,3,e*(w0/2+.1))).concat(along([part(slab(w0+1.2,1.25,.75,.1,.05),'#1b2440',[0,4.75,0]),part(slab(3.1,.8,.25,.3,.05),'#0f1530',[0,3.85,-.1])],T,3,0))),solid);
+  W.name=add(mergeGeometries([along(new THREE.PlaneGeometry(6.6,1).rotateY(PI),T,2.6,0,4.78)[0],along(new THREE.PlaneGeometry(6.6,1),T,3.4,0,4.78)[0]]),sign(T.n,'#1b2440'),false);
   for(let i=0;i<3;i++){const o=new THREE.Mesh(LAMP,new THREE.MeshBasicMaterial({color:'#3a4468'}));o.userData.keep=1;const p=T.at(2.74,(1-i)*.9,{});o.position.set(p.x,p.y+3.85,p.z);world.add(o);W.lamps.push(o)}
   for(const p of T.pads)add(along(new THREE.PlaneGeometry(2.9,2.9).rotateX(-PI/2).rotateY(PI),T,p.s,p.d,.03)[0],padM,false);
   T.wet.forEach((p,i)=>{add(along(blob(i*2+1).scale(p.r,1,p.r),T,p.s,p.d,.025)[0],wetM,false)});
@@ -215,7 +215,8 @@ function drawKart(q,c,G,dt,t){const k=(n,v,r)=>q[n]+=(v-q[n])*(q.fresh?1:1-Math.
 /* ---------- what flies, rolls and lies about ---------- */
 const PLANE=(()=>{const f=(l,c)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(l.flat(),3));g.computeVertexNormals();return part(g,c)};return(w,d,e)=>{const A=[0,0,.62],B=[.42,.05,-.42],C=[-.42,.05,-.42],E=[.05,0,-.42],F=[-.05,0,-.42],H=[0,-.26,-.4],q=(a,b,c,k,m)=>[f([a,b,c],k),f([a,c,b],m)];return join([q(A,E,B,w,d),q(A,C,F,w,d),q(A,H,E,e,e),q(A,F,H,e,e),bar(d,[.0,.012,.5],[.24,.035,-.4],.008,5),bar(d,[.0,.012,.5],[-.24,.035,-.4],.008,5)])}})();
 const PLANES={planes:PLANE('#ffffff','#b9c9de','#dfe8f4'),hunter:PLANE('#ff4b3a','#a81f14','#d8321f')};
-const BASKET=[new THREE.SphereGeometry(.55,24,16),new THREE.MeshStandardMaterial({roughness:.7,map:texture(canvas(512,256,(x,w,h)=>{x.fillStyle='#e8792b';x.fillRect(0,0,w,h);speck(x,w,h,2600,.12);x.strokeStyle='#3a2015';x.lineWidth=6;x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);for(const X of[0,w/2,w]){x.moveTo(X,0);x.lineTo(X,h)}x.stroke();for(const X of[w/4,w*3/4]){x.beginPath();x.ellipse(X,h/2,w*.1,h*.36,0,0,TAU);x.stroke()}}))})];
+// the lines of the ball are worked out on the round ball itself, so they stay clean at its ends too
+const BASKET=[new THREE.SphereGeometry(.55,32,20),new THREE.MeshStandardMaterial({roughness:.7,map:texture(canvas(1024,512,(x,w,h)=>{x.fillStyle='#e8792b';x.fillRect(0,0,w,h);speck(x,w,h,5200,.12);const D=x.getImageData(0,0,w,h),p=D.data;for(let j=0,o=0;j<h;j++){const b=(j+.5)/h*PI,Y=Math.cos(b),S=Math.sin(b);for(let i=0;i<w;i++,o+=4){const a=i/w*TAU,X=Math.cos(a)*S,Z=Math.sin(a)*S,k=clamp((.034-Math.min(Math.abs(X),Math.abs(Z),Math.abs(Math.hypot(X-1,Y*.8)-.72),Math.abs(Math.hypot(X+1,Y*.8)-.72)))*110);p[o]=mix(p[o],58,k);p[o+1]=mix(p[o+1],32,k);p[o+2]=mix(p[o+2],21,k)}}x.putImageData(D,0,0)}))})];
 const GLUEG=join([...[[0,0,1],[.75,.35,.55],[-.7,.4,.6],[.3,-.8,.5],[-.5,-.65,.55],[.1,.85,.5],[-1.05,-.1,.3],[1.1,-.25,.28]].map(([x,z,r])=>part(ball,'#ffffff',[x,0,z],[0,0,0],[r,.055+.03*r,r])),part(rod(.17,.17,.5,16).rotateZ(PI/2),'#ffffff',[.05,.24,0],[0,.5,0]),part(rod(.175,.175,.24,16).rotateZ(PI/2),'#2f8be8',[.05,.24,0],[0,.5,0]),part(new THREE.CylinderGeometry(.03,.12,.22,12).rotateZ(-PI/2),'#ff7a1e',[.37,.24,-.17],[0,.5,0])]);
 const glueM=paint({roughness:.12,emissive:'#ffffff',emissiveIntensity:.12});
 const flying=[];for(let i=0;i<16;i++){const o=new THREE.Mesh(PLANES.planes,solid);o.castShadow=true;o.visible=false;scene.add(o);flying.push(o)}const glues=[];for(let i=0;i<16;i++){const o=new THREE.Mesh(GLUEG,glueM);o.receiveShadow=true;o.visible=false;scene.add(o);glues.push(o)}
@@ -326,7 +327,9 @@ function pause(on){if(on&&(!G||!playing()||title))return;paused=on;$('paused').h
 let input=dt=>{let x=0;for(const c of down)x+=TURN[c]||0;if(stick){x=clamp(-(stick.x-stick.x0)/42,-1,1);if(Math.abs(x)<.1)x=0}const r=stick?22:x&&Math.sign(x)===Math.sign(steerS)?7:12;steerS+=clamp(x-steerS,-dt*r,dt*r);I.steer=steerS;I.slide=slides.size>0;I.brake=down.has('KeyS')||down.has('ArrowDown');I.use=uses>0;uses=0;return I};
 
 /* ---------- drawing one moment ---------- */
-let title=true,camP=null,camA=0,camF=62,camT=0;const eye=V(),look=V(),C1={};
+let title=true,camP=null,camA=0,camF=62,camT=0,camO=2.6;const eye=V(),look=V(),C1={};
+// after the finish the camera swings to the side where no other kart is in the way
+function freeSide(G){const c=G.me,w=G.T.at(c.s,0,C1).w/2-.8;let best=2.6,low=1e9;for(const o of[2.6,-2.6,2,-2,1.4,-1.4]){const A=c.a+o,x=c.x-Math.sin(A)*5,z=c.z-Math.cos(A)*5;let n=Math.max(0,Math.abs(c.d-Math.sin(o)*5)-w)*2+(2.6-Math.abs(o))*.4;for(const k of G.karts)if(k!==c){const dx=k.x-x,dz=k.z-z;if(dx*Math.sin(A)+dz*Math.cos(A)>-1)n+=Math.max(0,4.6-Math.hypot(dx,dz))*2}if(n<low){low=n;best=o}}return best}
 function shot(G,dt,t){const asp=camera.aspect,c=G.me,T=G.T,tall=asp<.8,k=r=>dt?1-Math.exp(-dt*r):1;let fov=tall?74:62;
   if(!camP){camP=V(c.x,c.y,c.z);camA=c.a;camT=0}
   // it stays behind the way the kart goes, a little late, so a drift shows the kart from the side
@@ -334,7 +337,7 @@ function shot(G,dt,t){const asp=camera.aspect,c=G.me,T=G.T,tall=asp<.8,k=r=>dt?1
   let D=tall?6.3:5.3,up=tall?3.1:2.55,A=camA,ahead=4;const f=clamp((c.v-15)/11);fov+=f*(CALM?3:9);D-=f*.35;
   if(title){const p=T.at(9.6,0,C1),q=T.at(3.8,0,O);eye.set(p.x+Math.cos(p.a)*(-1.5+Math.sin(t*.25)*.6),p.y+(tall?2.5:1.75),p.z-Math.sin(p.a)*(-1.5+Math.sin(t*.25)*.6));look.set(q.x,q.y+(tall?.9:.75),q.z);fov=tall?70:46}
   else{if(G.phase==='grid'){const w=1-ease((3.9-G.wait)/2.2);A+=w*2.5;D+=w*2;up+=w*.6}
-    if(G.phase==='finish'||G.phase==='over'||G.phase==='pick'){camT=Math.min(1,camT+dt*.6);const w=ease(camT);A+=w*2.6;up=mix(up,1.9,w);D=mix(D,5,w);ahead=mix(ahead,0,w);fov=mix(fov,tall?70:54,w)}else camT=0;
+    if(G.phase==='finish'||G.phase==='over'||G.phase==='pick'){if(!camT)camO=freeSide(G);camT=Math.min(1,camT+dt*.6);const w=ease(camT);A+=w*camO;up=mix(up,1.9,w);D=mix(D,5,w);ahead=mix(ahead,0,w);fov=mix(fov,tall?70:54,w)}else camT=0;
     eye.set(camP.x-Math.sin(A)*D,camP.y+up,camP.z-Math.cos(A)*D);
     // never inside a wall: it keeps to the hall where it is
     let s=c.s-Math.cos(wrap(A-T.at(c.s,0,C1).a))*D;for(let i=0;i<3;i++){T.at(s,0,C1);s+=((eye.x-C1.x)*Math.sin(C1.a)+(eye.z-C1.z)*Math.cos(C1.a))*.8}T.at(s,0,C1);const dd=(eye.x-C1.x)*Math.cos(C1.a)-(eye.z-C1.z)*Math.sin(C1.a),l=C1.w/2-.55;if(Math.abs(dd)>l){const m_=clamp(dd,-l,l)-dd;eye.x+=Math.cos(C1.a)*m_;eye.z-=Math.sin(C1.a)*m_}eye.y=Math.max(eye.y,C1.y+1.1);
@@ -344,7 +347,7 @@ function shot(G,dt,t){const asp=camera.aspect,c=G.me,T=G.T,tall=asp<.8,k=r=>dt?1
   const fx=title?0:Math.sin(camA)*8,fz=title?0:Math.cos(camA)*8;sun.target.position.set(Math.round((c.x+fx)*2)/2,c.y,Math.round((c.z+fz)*2)/2);sun.position.copy(sun.target.position).add(P3.set(9,24,-12))}
 const dir=V();
 function draw(G,dt,t,back=0){FL=G.me.y+.03;shot(G,dt,t);camera.getWorldDirection(dir);
-  men.forEach((q,i)=>{const c=G.karts[i],dx=c.x-eye.x,dy=c.y-eye.y,dz=c.z-eye.z,f=dx*dir.x+dy*dir.y+dz*dir.z,v=!!c&&f>-3&&f<120;q.at.visible=v;if(v){const near=Math.hypot(c.x-G.me.x,c.z-G.me.z)<20;if(q.lit!==near){q.lit=near;q.casts||=(l=>(q.at.traverse(o=>{if(o.castShadow)l.push(o)}),l))([]);for(const o of q.casts)o.castShadow=near}drawKart(q,c,G,dt,t)}else{q.shadow.visible=false;q.fresh=true}if(q.name)q.name.visible=!title&&v&&f<34&&f>6});
+  men.forEach((q,i)=>{const c=G.karts[i],dx=c.x-eye.x,dy=c.y-eye.y,dz=c.z-eye.z,f=dx*dir.x+dy*dir.y+dz*dir.z,v=!!c&&f>-3&&f<120&&!(i&&camT>.5&&Math.hypot(dx,dz)<2.7);q.at.visible=v;if(v){const near=Math.hypot(c.x-G.me.x,c.z-G.me.z)<20;if(q.lit!==near){q.lit=near;q.casts||=(l=>(q.at.traverse(o=>{if(o.castShadow)l.push(o)}),l))([]);for(const o of q.casts)o.castShadow=near}drawKart(q,c,G,dt,t)}else{q.shadow.visible=false;q.fresh=true}if(q.name)q.name.visible=!title&&v&&f<34&&f>6});
   things(G,dt,t,back);bits(dt);R.render(scene,camera)}
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
