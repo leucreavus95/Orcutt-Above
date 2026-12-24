@@ -7,23 +7,24 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612242158';
+import * as A3 from './realm-arena3d.js?v=202612242202';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612242158';
+import {thinShadows,letGo} from './realm-light.js?v=202612242202';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
 // (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna and Brontos too)
-const rebuilt=name=>()=>import('./renbattle/rebuilt3d.js').then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
+const code=f=>rlAgain(f);   // asked for again when the connection was lost (realm-line.js)
+const rebuilt=name=>()=>code(()=>import('./renbattle/rebuilt3d.js')).then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
 const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip','sage','thorne','milo','brenna','brontos'].map(n=>[n,rebuilt(n)])),
-  renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE]),
-  wick:()=>import('./renbattle/wick3d.js').then(m=>[m.makeWick,m.WICK]),
-  burl:()=>import('./renbattle/burl3d.js').then(m=>[m.makeBurl,m.BURL]),
-  brakk:()=>import('./renbattle/brakk3d.js').then(m=>[m.makeBrakk,m.BRAKK]),
-  voltan:()=>import('./renbattle/voltan3d.js').then(m=>[m.makeVoltan,m.VOLTAN]),
-  lysa:()=>import('./renbattle/lysa3d.js').then(m=>[m.makeLysa,m.LYSA]),
-  solenne:()=>import('./renbattle/solenne3d.js').then(m=>[m.makeSolenne,m.SOLENNE])};
+  renfire:()=>code(()=>import('./renbattle/renfire3d.js')).then(m=>[m.makeRenfire,m.RENFIRE]),
+  wick:()=>code(()=>import('./renbattle/wick3d.js')).then(m=>[m.makeWick,m.WICK]),
+  burl:()=>code(()=>import('./renbattle/burl3d.js')).then(m=>[m.makeBurl,m.BURL]),
+  brakk:()=>code(()=>import('./renbattle/brakk3d.js')).then(m=>[m.makeBrakk,m.BRAKK]),
+  voltan:()=>code(()=>import('./renbattle/voltan3d.js')).then(m=>[m.makeVoltan,m.VOLTAN]),
+  lysa:()=>code(()=>import('./renbattle/lysa3d.js')).then(m=>[m.makeLysa,m.LYSA]),
+  solenne:()=>code(()=>import('./renbattle/solenne3d.js')).then(m=>[m.makeSolenne,m.SOLENNE])};
 // monsters: one file knows them all. key: what tells two figures apart
 const foeOf=id=>id.startsWith('m:')&&id.slice(2);
 const kind=box=>{const id=box.dataset.id;return CHAMP[id]||foeOf(id)&&id+(box.dataset.c||'')};
@@ -32,6 +33,7 @@ const MOVE=['slash','bolt','ward'];           // skill 1, 2, 3
 const VW=560,VH=420,FX=260,FY=308,VIEW=[VW,VH,FX,FY]; // a monster can ask for a bigger space: [width, height, feet x, feet y]
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
+rlLinePics(THREE);
 let R=null,dead=false,scene,cam,sun,rim,hemi,full=false;
 function gl(){if(R||dead)return R;
   try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'})}catch(e){dead=true;return null}
@@ -56,7 +58,7 @@ const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
 const playing=()=>full&&!!document.querySelector('.rlb-u:not(.wait) .rlb-spr.fig3d')&&!document.querySelector('.cmx');   // before a fight everybody waits for the last one, so there it goes as fast as it can
 const breaks=()=>{let t=performance.now();return async()=>{if(performance.now()-t<12)return;if(playing())await new Promise(r=>setTimeout(r));t=performance.now()}};
 async function build(id,stage,side=1,spot=null){const rest=breaks(),foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
-  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
+  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await code(()=>import('./renbattle/foe3d.js'));moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else{const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   const F={api,ch,stage,side,show:!!(spot&&spot.closest('[data-room]')),tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
   F.hold=new THREE.Group();F.hold.matrixAutoUpdate=false;F.hold.add(api.root);scene.add(F.hold);api.root.visible=false;api.play('idle',{fade:0});
