@@ -166,7 +166,7 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
     todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
   // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
   const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length||low)rlbBars(S);
-  for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
+  for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.classList.toggle('away',!!(window.RlFig3d&&RlFig3d.away&&RlFig3d.away(el)));tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
   const all=say.length?[...box.children].filter(el=>el.__pt&&!el.classList.contains('dead')&&!el.classList.contains('wait')):[];
   let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own).map(el=>el.__pt),S.height)&&!q[0].classList.contains('bye')||over}
   const signs=document.querySelector('.tw-chips');if(signs)signs.classList.toggle('off',over);
@@ -331,6 +331,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-hp span{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:800;text-shadow:0 1px 2px #000;line-height:1}
 .rlb-u.turn .rlb-nm,.rlb-u.targetable .rlb-nm,.rlb-u:hover .rlb-nm,.rlb-u.rlboss .rlb-nm{opacity:1}
 .rlb-tag,.rlb-say{transition:translate .22s cubic-bezier(.3,.7,.3,1),opacity .2s}
+.rlb-tag.away{opacity:0;transition-duration:.12s}
 .rlb-tag.on{left:0;top:0;bottom:auto!important;padding-bottom:4px}
 .rlb-chips{--c:26px;display:flex;gap:3px;justify-content:center;flex-wrap:wrap-reverse;align-self:center;width:max-content;max-width:calc(var(--c)*4 + 9px)}.rlb-chips.many{--c:22px;max-width:calc(var(--c)*5 + 12px)}
 .rlb-fx{position:relative;width:var(--c);height:var(--c);box-sizing:border-box;display:grid;place-items:center;background:color-mix(in srgb,var(--fc) 45%,#140c1a);border:2px solid #ff3b52;border-radius:4px;box-shadow:0 0 0 1px #000,0 2px 5px rgba(0,0,0,.6)}
