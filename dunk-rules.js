@@ -5,14 +5,14 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 // where a hoop is now: hoops of the later places float up and down
 export const hoopAt=(h,t)=>h.y+(h.go?Math.sin(t*h.go.v+h.go.p)*h.go.r:0);
 export function newGame(rnd=Math.random,{teach=false}={}){
-  const g={phase:'run',score:0,hearts:5,place:0,at:0,x:0,y:4.4,vx:4,vy:0,t:0,T:0,row:0,longest:0,dunks:0,clean:0,balls:0,safe:0,started:false,far:0,wait:0,hoops:[],stars:[],events:[],teach},say=(k,o={})=>g.events.push({k,...o});
-  let x=9,y=3.6;for(let i=0;i<LAST;i++){const k=i/(LAST-1),place=Math.floor(i/PER),last=(i+1)%PER===0;if(i)x+=mix(6.9,8.2,k)+rnd()*1.7;y=clamp(y+(rnd()<.5?-1:1)*(.5+rnd()*mix(.7,2.4,k)),2.7,6.6);const w=last?1.85:mix(1.95,.88,Math.sqrt(k)*.4+k*.6)+Math.max(0,.4-i*.03)*(.95+rnd()*.12);
+  const g={phase:'run',score:0,hearts:5,place:0,at:0,x:0,y:4.4,vx:3.1,vy:0,t:0,T:0,row:0,longest:0,dunks:0,clean:0,balls:0,safe:0,started:false,far:0,wait:0,hoops:[],stars:[],events:[],teach},say=(k,o={})=>g.events.push({k,...o});
+  let x=9,y=3.6;for(let i=0;i<LAST;i++){const k=i/(LAST-1),place=Math.floor(i/PER),last=(i+1)%PER===0;if(i)x+=mix(6.9,8.2,k)+rnd()*1.7;y=clamp(y+(rnd()<.5?-1:1)*(.5+rnd()*mix(.7,2.4,k)),2.7,6.6);const w=last?1.85:mix(1.95,.88,Math.sqrt(k)*.4+k*.6)+Math.max(0,.55-i*.03)*(.95+rnd()*.12);
     g.hoops.push({i,x,y,w,tilt:!last&&place>0&&rnd()<.35?(rnd()<.5?-1:1)*(.18+rnd()*.24):0,go:!last&&place>1&&rnd()<.4?{r:.5+rnd()*.5,v:1.3+rnd()*.7,p:rnd()*6}:null,place,last});
     if(i&&rnd()<.6)g.stars.push({x:x-mix(3.2,3.9,rnd()),y:clamp(y+rnd()*2.4-.4,1.6,8.2)})}
-  g.speed=()=>mix(4,6.5,g.at/LAST)*(g.teach&&g.at<2?.85:1);g.next=()=>g.hoops[g.at];g.hot=()=>g.row>=3;
+  g.speed=()=>(g.at<PER?mix(3.1,4.1,g.at/PER):mix(4.1,6.6,(g.at-PER)/(LAST-PER)))*(g.teach&&g.at<2?.85:1);g.next=()=>g.hoops[g.at];g.hot=()=>g.row>=3;
   function hurt(why){g.hearts--;g.row=0;g.safe=1.1;say('miss',{why});if(g.hearts<=0){g.phase='over';g.T=0;say('over')}}
-  function past(h,ok){g.at=h.i+1;if(ok){g.dunks++;const clean=!h.touched;g.row=clean?g.row+1:0;g.longest=Math.max(g.longest,g.row);if(clean)g.clean++;const n=(clean?15+5*Math.min(6,g.row):10)*(h.last?2:1);g.score+=n;say('dunk',{clean,n,row:g.row,i:h.i,last:h.last})}
-    if(h.last){const m=h.i/PER|0;if(m<PLACES.length-1){g.place=m+1;g.score+=100;const heart=m<2&&g.hearts<5&&g.hearts>0;if(heart)g.hearts++;if(g.hearts>0)say('place',{m:m+1,heart})}else if(g.hearts>0){g.phase='over';g.won=true;g.T=0;g.score+=500+100*g.hearts;say('won');say('over')}}}
+  function past(h,ok){g.at=h.i+1;if(ok){g.dunks++;const clean=!h.touched;g.row=clean?g.row+1:0;g.longest=Math.max(g.longest,g.row);if(clean)g.clean++;const n=(clean?15+5*Math.min(6,g.row):10)*(h.last?2:1);g.score+=n;const heal=g.dunks%5===0&&g.hearts<5;if(heal)g.hearts++;say('dunk',{heal,clean,n,row:g.row,i:h.i,last:h.last})}
+    if(h.last){const m=h.i/PER|0;if(m<PLACES.length-1){g.place=m+1;g.score+=100;const heart=m<1&&g.hearts<5&&g.hearts>0;if(heart)g.hearts++;if(g.hearts>0)say('place',{m:m+1,heart})}else if(g.hearts>0){g.phase='over';g.won=true;g.T=0;g.score+=500+100*g.hearts;say('won');say('over')}}}
   g.step=(dt,I)=>{g.t+=dt;g.T+=dt;if(g.phase==='over')return;g.safe=Math.max(0,g.safe-dt);if(I.tap){g.started=true;g.vy=FLAP;say('flap')}
     // before the first press the ball hovers
     if(!g.started){if(g.t>6){g.started=true;g.vy=FLAP;say('flap')}g.y=4.4+Math.sin(g.t*3)*.18;return}
