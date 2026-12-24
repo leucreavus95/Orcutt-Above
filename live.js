@@ -11,7 +11,7 @@ const LIVE_CFG={
   // Google accounts allowed into the teacher panel (must match the list in firestore.rules)
   teachers:['aarguijo2@orcutt-schools.net'],
 };
-const LIVE={
+const LIVE={taken:new Set(),
   on:false,role:null,uid:null,email:'',name:'',sess:null,owner:null,err:'',
   base:{},remote:{},hashes:{},unsub:[],ready:false,onChange:null,
 };
@@ -50,7 +50,7 @@ function lProject(st){
   const out={},own=LIVE.owner,put=(p,d)=>{out[p]=lEnc(d)};
   if(LIVE.role==='teacher'){
     put('configs/'+own,{v:st.v||1,arcNoLimit:st.arcNoLimit||0,rallyFee10:st.rallyFee10||0,avMig2:st.avMig2||0,settings:st.settings,itemCfg:st.itemCfg,behaviors:st.behaviors,chessTop:lChessTop(st)});
-    st.classes.forEach((c,i)=>{put('classes/'+c.id,{...c,owner:own,ord:i});if(c.code)put('codes/'+String(c.code).toUpperCase(),{cid:c.id,owner:own})});
+    st.classes.forEach((c,i)=>{put('classes/'+c.id,{...c,owner:own,ord:i});if(c.code&&!LIVE.taken.has('codes/'+String(c.code).toUpperCase()))put('codes/'+String(c.code).toUpperCase(),{cid:c.id,owner:own})});
     st.students.forEach((s,i)=>{
       put('students/'+s.id,{...lStrip(s,'pin'),owner:own,ord:i});
       const pin=String(s.pin||''),h=LIVE.hashes[s.id+':'+pin];
@@ -164,9 +164,14 @@ async function lFlush(st){
     if(args.length)jobs.push([p,n,()=>ref.update(...args)]);
   }
   if(!jobs.length)return;
-  const res=await Promise.allSettled(jobs.map(j=>j[2]()));
+  // New class codes go first and alone. One that belongs to another teacher is refused, and a refusal makes Firestore send again whatever
+  // is on its way beside it, which would count points twice. It isn't tried again on this page, so everything else still saves.
+  const isCode=j=>j[0].startsWith('codes/')&&j[1],early=await Promise.allSettled(jobs.filter(isCode).map(j=>j[2]().catch(e=>{
+    if(e&&e.code==='permission-denied'&&!LIVE.base[j[0]]){LIVE.taken.add(j[0]);j.taken=true;if(typeof toast==='function')toast(`Another class already uses the code ${j[0].slice(6)}. Give your class a different one in Setup.`);return}throw e})));
+  jobs.sort((a,b)=>!!isCode(b)-!!isCode(a));
+  const res=[...early,...await Promise.allSettled(jobs.slice(early.length).map(j=>j[2]()))];
   let failed=0;const refused=new Set();
-  res.forEach((r,i)=>{const[p,n]=jobs[i];if(r.status==='fulfilled'){if(n===undefined)delete LIVE.base[p];else LIVE.base[p]=lClone(n)}
+  res.forEach((r,i)=>{const[p,n]=jobs[i];if(jobs[i].taken)return;if(r.status==='fulfilled'){if(n===undefined)delete LIVE.base[p];else LIVE.base[p]=lClone(n)}
     else{failed++;const code=r.reason&&r.reason.code||'';console.warn('Save failed',p,code,r.reason&&r.reason.message);if(/permission-denied|not-found/.test(code))refused.add(p)}});
   // A change the database refused will never succeed: put that record back the way the server has it.
   if(refused.size){LIVE.forceClean=refused;try{lReconcile([])}finally{LIVE.forceClean=null}}
@@ -308,7 +313,7 @@ function lRealmDoc(sid,body){const s=state.students.find(x=>x.id===sid);return{j
 const L_REALM_DB={doc(path){
   const sid=String(path).replace(/^realm\//,''),ref=LIVE.db.doc('realm/'+sid);
   return{
-    async get(){const d=await ref.get();if(!d.exists)return{exists:false,data:()=>undefined};const v=d.data();let body={};try{body=JSON.parse(v.json||'{}')}catch(e){}return{exists:true,data:()=>body}},
+    async get(){const d=await ref.get({source:'server'});if(!d.exists)return{exists:false,data:()=>undefined};const body=JSON.parse(d.data().json||'{}');return{exists:true,data:()=>body}},
     async set(body){
       // a page opened before a fresh start must not save its old Realm progress back
       if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||''))return;

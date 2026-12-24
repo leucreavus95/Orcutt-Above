@@ -12,7 +12,9 @@ const RLRB={on:false,due:0,of:{}},rlRbOf=r=>RLRB.of[r]||(RLRB.of[r]={r,k:r==='g'
 const rlRbBusy=()=>!!RL3.f&&(RLRB.on||RLRB.due>Date.now());
 // the Realm was closed during the fight: the notice comes once it is over. Not at once, because the world is in the middle of a step when it says so
 const rlRbOver=()=>{if(rlPaused()&&!rlRbBusy())setTimeout(()=>{if(rlOut()&&ui.sTab==='realm')render()},0)};
-const rlRbScores=(F,m)=>{const r=m.rows.find(r=>r.id===(F.live?RLLV.me:'me'));if(F.ear&&r&&(r.right||r.wrong||r.dmg)){RLRB.due=Date.now()+8000;setTimeout(rlRbOver,8100)}};
+// the connection broke off in the middle of the fight. It mostly comes back within seconds, and then the student is put right back in (rlRbGot), so a closed Realm waits this long with the notice
+const rlRbHold=ms=>{RLRB.due=Date.now()+ms;setTimeout(rlRbOver,ms+100)},RLRB_BACK=30e3;
+const rlRbScores=(F,m)=>{const r=m.rows.find(r=>r.id===(F.live?RLLV.me:'me'));if(F.ear&&r&&(r.right||r.wrong||r.dmg))rlRbHold(8000)};
 // what a student's save knows of a boss: when it was last beaten, when it got away, and when it is back
 const rlRbSaved=(p,r)=>{const s=p.rb||(p.rb={});if(r==='g')return s;const o=s.of||(s.of={});return o[r]||(o[r]={})};
 // what a win gives besides the gold: a rare piece of the land's gear, the kind the student has fewest of, and its boss material. The same as beating the land's own boss again
@@ -32,11 +34,11 @@ function rlRbHear(F,m){if(m.e==='end'){rlRbScores(F,m);rlRbPay(F,m);if(m.ago!=nu
 // from the live server: from now on the fight is the class's
 function rlRbGot(m){const F=rlRbOf(m.k.slice(3)||'g');const back=!F.live;if(back){F.live=true;rlRbOwn(F,null)}rlRbHear(F,m);
   // the line was gone for a moment in the middle of the fight: right back into it, if the student still stands there
-  if(back&&F.lost&&m.e==='s'&&m.on==='fight'&&m.who.some(w=>w.id===RLLV.me&&!w.in))rlRbDoor(F.r).say({a:'in'});if(back)F.lost=false}
+  if(back&&F.lost&&m.e==='s'){rlRbHold(5000);if(m.on==='fight'&&m.who.some(w=>w.id===RLLV.me&&!w.in))rlRbDoor(F.r).say({a:'in'})}if(back)F.lost=false}
 // the connection is gone: this page keeps fights of its own
-function rlRbLost(){for(const F of Object.values(RLRB.of))if(F.live){F.live=false;F.lost=RLRB.on;if(F.ear)rlRbAlone(F)}}
+function rlRbLost(){for(const F of Object.values(RLRB.of))if(F.live){F.live=false;if(RLRB.on&&F.ear){F.lost=true;rlRbHold(RLRB_BACK)}else F.lost=false;if(F.ear)rlRbAlone(F)}}
 function rlRbOwn(F,f){clearInterval(F.beat);F.beat=0;F.own=f;F.made++}
-async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS}=await import('./realm-roamrules.js?v=202612240839');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
+async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS}=await import('./realm-roamrules.js?v=202612240842');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
   const f=new Roam({now:()=>Date.now(),tell:(id,m)=>{if(mine())rlRbHear(F,m)},where:()=>RLLV.pos&&RLLV.pos[0]==='w'?{x:RLLV.pos[1],z:RLLV.pos[2]}:null,boss:ROAMERS[F.r]});
   f.hears=()=>['me'];f.over=(won,back)=>{if(won&&p){rlRbSaved(p,F.r).back=back;rlSave(sid)}};const b=p&&rlRbSaved(p,F.r).back;if(b>Date.now())f.away(b);rlRbOwn(F,f);f.state()}
 function rlRbAsk(){const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);return{topic:q.topic,q:mathHTML(q.q),c:q.choices.map(c=>mathHTML(c)),a:q.choices.indexOf(q.answer),slow:q.slow}}

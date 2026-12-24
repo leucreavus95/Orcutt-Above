@@ -83,6 +83,10 @@ async function bkWrite(list,how){
 async function bkLoad(b){
   lStop();   // this page stops saving and listening, so it can't write old values back. It reloads at the end
   const cfg='configs/'+LIVE.owner,conf=()=>({...b.docs[cfg],settings:{...b.docs[cfg].settings,resetId:uid()}});
+  // a student who is online can still save something in the middle of it, until their page has reloaded. So it goes over everything again until all is right
+  for(let i=1;;i++)try{return await bkPut(b,cfg,conf)}catch(e){if(i>4)throw e;console.warn('Loading the backup, once more',e);await wait(1000*i)}
+}
+async function bkPut(b,cfg,conf){
   const now=await bkRead(),plan=bkPlan(b.docs,now),set=(w,r,d)=>w.set(r,d),del=(w,r)=>w.delete(r);
   // a new resetId makes open student pages reload and stop saving, before and again after the change
   await LIVE.db.doc(cfg).update('settings.resetId',uid());

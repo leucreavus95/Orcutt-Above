@@ -11,8 +11,8 @@ const RBC={ws:null,key:'',s:null,ask:false,tries:0,timer:0,ping:0,beat:0,R:null}
 function rbStop(){clearTimeout(RBC.timer);clearInterval(RBC.ping);clearInterval(RBC.beat);const w=RBC.ws;Object.assign(RBC,{ws:null,key:'',s:null,ask:false,tries:0,beat:0});if(w)try{w.close(1000)}catch(e){}}
 function rbSync(){const s=ui.mode==='student'&&ui.sTab==='play'&&document.getElementById('rb-card')?S(ui.sId):null;
   if(!s){if(RBC.key)rbStop();return}
-  const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RBC.key!==key){rbStop();RBC.key=key;RBC.beat=setInterval(rbDraw,1000);rlLoad(s.id).then(rbDraw);
-    if(!RBC.R)import('./realm-roamrules.js?v=202612240839').then(m=>{RBC.R=m;rbDraw()});
+  const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RBC.key!==key){rbStop();RBC.key=key;RBC.beat=setInterval(rbDraw,1000);rlLoad(s.id).then(rbDraw,()=>{});
+    if(!RBC.R)import('./realm-roamrules.js?v=202612240842').then(m=>{RBC.R=m;rbDraw()});
     if(rlCfg().live!==false&&rlLvCan()){RBC.ask=true;rbListen(room,s.id,key)}}
   rbDraw()}
 async function rbListen(room,sid,key){let w;const again=ms=>{RBC.ask=false;RBC.s=null;clearTimeout(RBC.timer);RBC.timer=setTimeout(()=>{if(RBC.key===key)rbListen(room,sid,key)},Math.min(120000,ms*2**Math.min(6,RBC.tries++))*(.7+Math.random()*.6));rbDraw()};
@@ -52,10 +52,10 @@ function rbGate(name){document.getElementById('rl-gate')?.remove();const d=docum
 const _rl3dBridgeRc=rl3dBridge;rl3dBridge=function(){_rl3dBridgeRc();const f=window.__rlWorld.ready;window.__rlWorld.ready=()=>{f();rbShown()}};
 // the world is there once its own "Building the Realm" screen is gone
 function rbShown(){if(!rbReady)return;let l=null;try{l=RL3.f.contentDocument.getElementById('load')}catch(e){}if(l&&!l.classList.contains('off'))return void setTimeout(rbShown,100);rbReady()}
-REALM_ACTIONS.rbGo=async()=>{const s=S(ui.sId),R=rlUI();if(!s||!rbOpen())return;leaveGame();ui.sTab='realm';if(R.b){render();toast('Finish this battle first');return}
+REALM_ACTIONS.rbGo=async()=>{const s=S(ui.sId),R=rlUI();if(!s||!rbOpen())return;leaveGame();realmFresh(s.id);ui.sTab='realm';if(R.b){render();toast('Finish this battle first');return}
   // in a fight he stays in the meadow where it began, whatever the clock says
   const b=rbNow(),d=q=>Math.hypot(q.at[0]-b.at[0],q.at[1]-b.at[1]),at=b&&b.on==='fight'&&b.at?[...RBC.R.ROAMERS.g.stops].sort((x,y)=>d(x)-d(y))[0].at:null;
-  const open=rbGate('Boulderback'),p=await rlLoad(s.id);if(ui.sId!==s.id||ui.mode!=='student'||ui.sTab!=='realm')return open();
+  const open=rbGate('Boulderback'),p=await rlLoad(s.id).catch(()=>null);if(!p){render();return open()}if(ui.sId!==s.id||ui.mode!=='student'||ui.sTab!=='realm')return open();
   const early=!p.started||rlTut(p);R.v='world';R.node=null;if(!early)RL3.cmd={k:'boss',at};render();
   if(early)toast('Finish the first quest to meet Boulderback');if(!document.getElementById('rl3d'))open()};
 
