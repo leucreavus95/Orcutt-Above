@@ -154,6 +154,8 @@ function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||
 const rlCampLv=(p,id)=>{const lv=Math.max(...RL_CAMPS[id].packs.map(q=>q.lv));return rlCampSt(p,id).re||rlRetaken(p)===id?rlTeamLv(p):lv+(rlWildUp(p,id,lv)||rlUp(p,id[0]))};
 // the level on signs, on the map and in windows: the one the monsters there really have, with the levels the second land of a pair adds (rlUp)
 const rlNodeLv=(p,n)=>!n.lv?0:rlIsCamp(n.id)?rlCampLv(p,n.id):(RL_MAZE[n.id]&&RL_MAZE[n.id].lv||n.lv)+rlUp(p,n.reg);
+// the levels of a land, for its title and on the map: with those the second land of a pair adds
+const rlRegLv=(p,r)=>RL_REG[r].lv.replace(/\d+/g,n=>+n+rlUp(p,r));
 // the floors of a labyrinth played again open one after another, in each labyrinth on its own. rlFloor: the picked one, or the highest open one below it,
 // because the pick stays when the student walks to the next labyrinth
 // where a student wakes up or comes back: at the campfire once it burns, unless there is no way out of its room (shut)

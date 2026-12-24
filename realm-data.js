@@ -164,8 +164,8 @@ const RL_BOSS_SK=el=>rlSk('Cataclysm',{cd:5,tg:'eA',m:2.6,fx:[[{fire:'burn',wate
    node types: town, battle, elite, boss, chest, shrine, dungeon, tower */
 const RL_REG={
  g:{n:'Greenhollow Fields',el:'wind',lv:'1–8',req:[],pool:[['slime','wind'],['wolf','wind'],['treant','wind'],['owl','wind'],['slime','water'],['wolf','fire'],['golem','wind']],tint:'#2f6b3a',d:'Rolling meadows where the first pages of the Archive fell.'},
- e:{n:'Emberpeak Crags',el:'fire',lv:'9–18',req:['g8'],pool:[['imp','fire'],['drake','fire'],['golem','fire'],['slime','fire'],['wolf','fire'],['imp','wind']],tint:'#7a2a14',d:'Volcanic ridges glowing with molten ink.'},
- t:{n:'Tidecrest Coast',el:'water',lv:'9–18',req:['g8'],pool:[['crab','water'],['slime','water'],['wisp','water'],['specter','water'],['drake','water'],['crab','fire']],tint:'#14507a',d:'Reefs and sunken ruins along a stormy shore.'},
+ e:{n:'Emberpeak Crags',el:'fire',lv:'9–13',req:['g8'],pool:[['imp','fire'],['drake','fire'],['golem','fire'],['slime','fire'],['wolf','fire'],['imp','wind']],tint:'#7a2a14',d:'Volcanic ridges glowing with molten ink.'},
+ t:{n:'Tidecrest Coast',el:'water',lv:'9–13',req:['g8'],pool:[['crab','water'],['slime','water'],['wisp','water'],['specter','water'],['drake','water'],['crab','fire']],tint:'#14507a',d:'Reefs and sunken ruins along a stormy shore.'},
  l:{n:'Lumen Spires',el:'light',lv:'19–24',req:['e8','t8'],pool:[['wisp','light'],['owl','light'],['golem','light'],['specter','light'],['drake','light']],tint:'#8a7420',d:'Crystal towers that bend sunlight into song.'},
  d:{n:'Hollowmere',el:'dark',lv:'19–24',req:['e8','t8'],pool:[['specter','dark'],['inkling','dark'],['wolf','dark'],['imp','dark'],['owl','dark']],tint:'#3a1f6b',d:'A misty bog where the Blank first seeped in.'},
  s:{n:'Frostfall Heights',el:'water',lv:'28–34',req:['l8','d8'],pool:[['golem','water'],['wolf','water'],['owl','light'],['drake','water'],['specter','light'],['wisp','water']],tint:'#8fb0c8',d:'Snowfields so quiet that lost words freeze in the air.'},

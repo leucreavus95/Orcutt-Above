@@ -50,7 +50,10 @@ const rlMkMine=sid=>RLMK.list.filter(o=>o.sid===sid),rlMkOthers=s=>RLMK.list.fil
 const rlMkSeller=o=>S(o.sid)?S(o.sid).name:o.cid===S(ui.sId).classId?'':o.name,rlMkBuyer=o=>S(o.by)?S(o.by).name:o.who||'A classmate';   // a removed classmate has no name, and their offers don't show
 function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)).filter(Boolean).sort((a,b)=>b.t-a.t);
   const news=rlMkMine(ui.sId).filter(o=>o.st==='sold'&&!RLMK.seen[o.id]);news.forEach(o=>RLMK.seen[o.id]=1);
-  if(news.length&&!RLMK.busy)toast(news.length>1?`${news.length} of your sales went through. Collect your gold at the trading stand in a shop.`:`${rlMkBuyer(news[0])} bought your ${rlMkWhat(news[0].give)}. Collect ${rlMkName(news[0].want)} at the trading stand in a shop.`)
+  if(news.length&&!RLMK.busy){const n=news.length,o=news[0],what=n>1?`${n} of your sales went through.`:`${rlMkBuyer(o)} bought your ${rlMkWhat(o.give)}.`;
+    // at the stand the sale is right there to collect, so a line in the window says it, and nothing lies over the price
+    if(rlMkShown())Object.assign(rlUI().modal,{note:what,bad:false});
+    else toast(`${what} Collect ${n>1?'your gold':rlMkName(o.want)} at the trading stand in a shop.`)}
   rlMkNews()}
 // listens to the offers of the class, and of the classes linked with it, while the student is in the Realm
 function rlMkStart(s){const key=store.kind+s.id+s.classId+rlHmIsle(s.classId);if(RLMK.on===key)return;if(RLMK.un)RLMK.un();if(RLMK.unv)RLMK.unv();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{},unv:rlVilStart(rlHmIsle(s.classId))});
@@ -201,6 +204,6 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 .rlk-note{position:sticky;top:0;z-index:2;padding:6px 10px;border-radius:8px;background:#221d2e}}
 /* an upright phone: what is sold and its price are one row each, so Sell never lies over the price */
 @media(max-width:600px){
-.rlk-grid{height:clamp(84px,calc(100dvh - 520px),200px)}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
+.rlk-grid{height:clamp(124px,calc(100dvh - 520px),200px)}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
 .rlk-set>.rlk-n input{flex:1;width:0;min-width:44px;padding-left:4px;padding-right:4px}.rlk-set>.rlk-n>b{white-space:nowrap}.rlk-set>.rlk-n:has(#rlk-want)>b{font-size:0}}
 `;document.head.appendChild(st)})();

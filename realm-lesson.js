@@ -85,7 +85,8 @@ for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModal
 
 /* ---------- calling a champion ----------
    Right after Bram is safe Odette has the student call one more champion, put the new one in the fourth place and use an Experience Tome.
-   Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, tome 1 once a tome is used, done. A copy fills no place, so then it ends there. */
+   The one who comes is always new (Albert, Dec 24, 2026), because a copy fills no place and the lesson would end there. All other summons keep their chances.
+   Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, tome 1 once a tome is used, done. */
 RL_TALK.call=[['odette','Your team has room for one more, and you have gems. Gems call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
 const rlCallQ=p=>{const q=rlSt(p).side.call;return q&&!q.done?q:null};
 // false: there is nothing to teach, because the team is full or the gems are gone
@@ -93,7 +94,7 @@ function rlCallGo(p){if(p.team.length>=4||p.gems<rlCfg().summonCost)return false
 function rlCallOver(){rlScene('open',{end:()=>{rlUI().v='quests';render()}})}
 // what is left: call, team, tome, or nothing
 const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&p.team.length<4?'team':!q.tome&&p.tomes>0&&p.heroes[q.id].lv<rlMaxLv(q.id)?'tome':'';
-const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const out=_rlSummonL(p,n,rates),q=rlCallQ(p);if(q&&!q.id){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
+const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,first);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
 const _rlUseTomeL=rlUseTome;rlUseTome=function(p,id){const r=_rlUseTomeL(p,id),q=rlCallQ(p);if(q&&q.id)q.tome=1;return r};
 function rlCallCheck(p){const q=p&&rlCallQ(p);if(!q||rlCallStep(p,q))return;q.done=1;rlCallOver();rlSave(ui.sId);rlTeachShow()}
 const _rlMenuCloseC=rlMenuClose;rlMenuClose=function(){_rlMenuCloseC();rlCallCheck(P_())};

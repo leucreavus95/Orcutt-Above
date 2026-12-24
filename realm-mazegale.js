@@ -30,7 +30,7 @@ const MAPS={
  warden:['########','#......#','#......#','#......#','#......#','#......#','#......#','###..###']};
 const STATUES=[[2,2],[5,2],[5,5],[2,5]],CHIMES={sun:[1,1],leaf:[6,1],moon:[6,6],star:[1,6]};   // tiles, counted from the top left
 
-export const GALE={X0:1000,real:true,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c',slab:'#8d8672',top:'models/realm/hedge.webp',under:'#2c3a33',sky:'#9cc4bd'},
+export const GALE={X0:1000,real:true,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor:'#9a927c',slab:'#8d8672',top:'models/realm/hedge.webp',under:'#10181b',base:-3,sky:'#9cc4bd'},
   secret:{wall:'hidden',wallFrom:'chest',roof:'loft',from:'bridge',reach:4.4},   // a room behind a false wall, and one behind a grown-over way
   size:{wind:[4,4],wind2:[4,4]},notIn:(k,x,z)=>k==='loft'&&z>3*T,
   shapes:{hall:(x,z)=>{const u=x-10*T+N/2*T,w=5.9+.55*Math.sin(x*.42)*(z>0?1:-1),q=[Math.abs(u)-10*T+1.6,Math.abs(z)-w+1.6];return Math.hypot(Math.max(q[0],0),Math.max(q[1],0))+Math.min(Math.max(q[0],q[1]),0)-1.6}},
@@ -38,9 +38,12 @@ export const GALE={X0:1000,real:true,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor
   chestAt:{loft:[5,2]},tablets:[['nest',3.5,1],['wind2',4,1],['guard',6,1]],noteName:'Verses',
   gold:[['gold1','nest',1,6],['gold2','wind',1,1],['gold3','gate',6,1]],
   pack(k,o){if(k==='bridge'){const{x,z}=o;o.z+=2;o.path=[[x-3.5,z+2],[x+3.5,z+2]]}if(k==='guard')o.yaw=-Math.PI/2},
-  setup(K){const{A,Z,THREE,G,X0,tile,mid,smin,list,geo,grid,mat,say,me,floorAt,walk,act,touch,hud}=K;Object.assign(Z,{home:[],plates:[],stones:[],birds:[],chimes:{}});
+  setup(K){const{A,Z,THREE,G,X0,tile,mid,smin,list,geo,grid,bank,mat,say,me,floorAt,walk,act,touch,hud}=K;Object.assign(Z,{home:[],plates:[],stones:[],birds:[],chimes:{}});
   // the drop in the bridge room: everything but the plan's floor, out to the walls
   const pitAt=(x,z)=>{const r=Z.M.rooms.bridge,i=Math.floor((x-X0)/T-r.x),j=N-1-Math.floor(-z/T-r.y);if(i<-1||i>N||j<0||j>6)return null;const row=MAPS.bridge[j],c=row[Math.max(0,Math.min(7,i))],d=c==='#'?j?row[i<4?1:6]:'o':c;return d==='.'?null:d};
+  // above 0 in the drop, with rounded edges
+  let gone=null;const drop=(x,z)=>{const r=Z.M.rooms.bridge,[cx,cz]=mid(r);if(Math.abs(x-cx)>11||Math.abs(z-cz)>11)return-9;if(!gone){gone=[];for(let y=0;y<7;y++)for(let i=-1;i<=N;i++){const[a,b]=tile(r,i,y);if(pitAt(a,b))gone.push([a,b])}}
+    let d=9;for(const[a,b]of gone)if(Math.abs(x-a)<4&&Math.abs(z-b)<4)d=smin(d,Math.hypot(Math.max(Math.abs(x-a)-.6,0),Math.max(Math.abs(z-b)-.6,0))-.42,.5);return-d};
   /* ---------- stones ---------- */
   const stoneAt=(x,y)=>Z.stones.some(b=>b.x===x&&b.y===y);
   function place(b,x,y,snap){if(b.solid)A.dropSolid(b.solid);b.x=x;b.y=y;const[a,c]=tile(Z.M.rooms.blocks,x,y);b.solid=A.solidB(a,c,1.8,1.8,0);b.tx=a;b.tz=c;if(snap)b.g.position.set(a,0,c)}
@@ -55,12 +58,11 @@ export const GALE={X0:1000,real:true,LAY,NICHES,MAPS,look:{stone:'#7d8d84',floor
     if(x<1||x>6||y<1||y>6||'#S'.includes(MAPS.blocks[y][x])||stoneAt(x,y)){if(!Z.stuck){Z.stuck=1;say('It will not move that way.',1400)}return}
     Z.stuck=0;place(b,x,y);if(Z.plates.every(q=>stoneAt(...q))){const m=act('free','white');if(m.msg)say(m.msg,3600)}}
 
-  return{hole:(x,z)=>pitAt(x,z)==='o',plan(k,c,x,y){if(c==='B')Z.home.push([x,y]);if(c==='P')Z.plates.push([x,y])},open:s=>({mill:s.mill}),
+  return{carve:drop,hole:(x,z)=>pitAt(x,z)==='o',plan(k,c,x,y){if(c==='B')Z.home.push([x,y]);if(c==='P')Z.plates.push([x,y])},open:s=>({mill:s.mill}),
    build(M,g,{put,stand,bright,real,plume,flame,P,stone}){
-    // the drop: rounded, and drawn just over the floor
-    const airy=[];{const r=M.rooms.bridge,[cx,cz]=mid(r),B=[];for(let y=0;y<7;y++)for(let x=-1;x<=N;x++){const[a,b]=tile(r,x,y),c=pitAt(a,b);if(c)B.push([a,b]);if(MAPS.bridge[y][x]==='f')airy.push([a,b])}
-      const hole=(x,z)=>{let d=9;for(const[a,b]of B)if(Math.abs(x-a)<4&&Math.abs(z-b)<4)d=smin(d,Math.hypot(Math.max(Math.abs(x-a)-.6,0),Math.max(Math.abs(z-b)-.6,0))-.42,.5);return Math.max(d,floorAt(x,z)-.3)},L=list();
-      grid(hole,cx-11,cz-11,cx+11,cz+11,.4).fill(L,.02,-1e3,0,0,1);const q=new THREE.Mesh(geo(L),new THREE.MeshBasicMaterial({color:'#070a0e'}));g.add(q)}
+    // the drop: the floor is cut away there, down to the dark
+    gone=null;const airy=[];{const r=M.rooms.bridge,[cx,cz]=mid(r);for(let y=0;y<7;y++)for(let x=-1;x<=N;x++)if(MAPS.bridge[y][x]==='f')airy.push(tile(r,x,y));
+      const L=list();bank(L,drop,cx-12,cz-12,cx+12,cz+12);g.add(G(geo(L),A.tiled('#5c675f','paving',2.6,{side:THREE.DoubleSide}),0,0,0))}
     // feathers that rest on nothing: the drop holds there
     Z.feathers=airy.map(([x,z],n)=>{const f=plume(.7,[1.3,1.36,1.38],'#31474c');f.position.set(x+(n%2?.3:-.25),.08,z+(n%3-1)*.25);f.rotation.set(-Math.PI/2,0,n*1.7);g.add(f);return f});
     {const[bx,bz]=tile(M.rooms.bridge,3.5,6);for(const s of[-1,1]){const q=real('pc-fence',{shape:b=>b.rotateY(Math.PI/2).scale(.8,.8,1)});q.position.set(bx+s*1.9,0,bz);g.add(q)}}
