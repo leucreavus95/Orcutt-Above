@@ -112,7 +112,7 @@ function draw(G,dt,t){const T=innerHeight>innerWidth*1.02,sm=innerHeight<430;
   const near=[...G.at.values()].some(b=>G.place(b.r,b.q)[1]<LINE+DY*2.1);for(let i=0;i<11;i++)dash.put(i+.5,LINE-.5,-.6,0,0,0,near?1+Math.sin(t*9)*.12:.8);
   for(const g of gums)g.end();clockM.end();dots.end();ghost.end();dash.end();swapB.hidden=false;
   // the student stands beside the machine and hits the button for every shot
-  const z=T?4.2:5.4,x=T?1.4:-3.7,y=T?-6.98:-1.98;me.root.scale.setScalar(z);me.root.position.set(x,y,T?3.2:1);me.root.rotation.y=.42;floorY(T);post.position.set(x+z*.2,y,(T?3.2:1)+z*.3);post.scale.setScalar(z);knob.position.y=hitT>.12?-.03:0;
-  me.act(dt,t,(A,B)=>{const h=hitT>0?ease(hitT/.12):0;P.blend(A,P.build(B,{hip:[0,-.01,.01],hips:[0,8,0],chest:[6+h*8,8,0],head:[2,-G.aim*18,0],armL:{u:[.3,-.9,.12],f:[.2,-.9,.3]},armR:{u:[-.16,-.8+(1-h)*.5,.62],f:[.12,-.42+(1-h)*.7,.9]},legL:{at:[.11,.068,.03],out:10},legR:{at:[-.11,.068,-.04],out:12}}),1)},[T?-12:-6,14])}
+  const z=T?4.2:5.4,x=T?1.4:-3.7,y=T?-6.98:-1.98;me.root.scale.setScalar(z);me.root.position.set(x,y,T?3.2:1);me.root.rotation.y=.42;floorY(T);post.position.set(x+z*.09,y,(T?3.2:1)+z*.3);post.scale.setScalar(z);knob.position.y=hitT>.12?-.03:0;
+  me.act(dt,t,(A,B)=>{const h=hitT>0?ease(hitT/.12):0;P.blend(A,P.build(B,{hip:[0,-.01,.01],hips:[0,8,0],chest:[6+h*8,8,0],head:[2,-G.aim*18,0],armL:{u:[.3,-.9,.12],f:[.2,-.9,.3]},armR:{u:[-.16,-.8+(1-h)*.5,.62],f:[.02,-.3+(1-h)*.6,.95]},legL:{at:[.11,.068,.03],out:10},legR:{at:[-.11,.068,-.04],out:12}}),1)},[T?-12:-6,14])}
 let turnV=.3,ground=null;const floorY=T=>{ground??=scene.children.find(o=>o.position.z===26);ground.position.y=T?-7:-2};
 K.start(async bar=>{me=await K.student(4.4);bar(.8);let s=11;const rnd=()=>((s=(s*16807)%2147483647)/2147483647),G=newGame({rnd,first:3});G.phase='play';G.aim=-.35;G.events=[];return G});
