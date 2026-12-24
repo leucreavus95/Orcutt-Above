@@ -100,7 +100,7 @@ import {makeMood} from './realm-mood.js?v=202612242158';
 import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612242158';
 import {makeGather,cutMat,PLANT,TALL} from './realm-gather.js?v=202612242158';
 import {makeRide} from './realm-ride.js?v=202612242158';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612242158';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,TURN,RIDE} from './student-gait.js?v=202612242158';
 import {makeRace} from './realm-racing.js?v=202612242158';
 import {fetchPeople} from './realm-bodies.js?v=202612242158';
 import {makeFolk} from './realm-folk.js?v=202612242158';
@@ -110,7 +110,7 @@ import {makeFriends} from './realm-friends.js?v=202612242158';
 import {fires,makeFire} from './realm-fire.js?v=202612242158';
 import {makeWorkers} from './realm-workers.js?v=202612242158';
 import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612242158';
-import {makeEmoter,makePicker,makeAir,LEAP,GRAV} from './realm-emotes.js?v=202612242158';
+import {makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612242158';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -1321,7 +1321,7 @@ const workers=makeWorkers({scene,me,camera,folk,kit:gather.kit,prop,partOf,looks
   away:(x,z)=>bossWay(x,z)||CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
 // the student's own mount (realm-ride.js). It stays out of houses and labyrinths, and the student gets off to gather and to carry something
 me.up=()=>me.fl+me.jy;
-const ride=makeRide({scene,me,heightAt,air:()=>me.jy,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors&&!camps.heavy,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
+const ride=makeRide({scene,me,heightAt,air:()=>me.jy,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,room:(x,z)=>{const q=pushOut(x,z,BODY,me.fl);return walkable(x,z)&&!!q&&Math.hypot(q[0]-x,q[1]-z)<.05},shift(dx,dz){const x=me.x+dx,z=me.z+dz;if(walkable(x,z)&&pushOut(x,z,BODY,me.fl)){me.x=x;me.z=z}},may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors&&!camps.heavy,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
 function rideOwn(){const k=D.me.mount||null;ride.own(k);document.body.classList.toggle('rider',!!k);document.getElementById('kride').hidden=!k}rideOwn();
 // races through rings of light, one in every land (realm-racing.js)
 const race=makeRace({THREE,scene,me,heightAt,pushOut,get works(){return gather.things},chests:PADS.filter(P=>P.n.t==='chest'),labelTex,shy,ride,person,others:()=>friends?friends.crowd.all.values():[],myId:()=>B.live&&B.live.id?B.live.id():'',data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
@@ -1434,7 +1434,7 @@ function sprint(dt,want){const q=STAM;let run=want&&!q.tired&&q.v>0;
 /* the jump: about 1.1 m high and three quarters of a second long. The pose is put on top of the walking clip
    each frame and taken off again before the next one (makeAir in realm-emotes.js, for classmates too). */
 let jumpT=0;const jump=()=>{jumpT=performance.now()+130};
-let air=null,airM=null;const airOn=M=>{if(airM!==M){airM=M;air=makeAir(M.piv)}return air};
+let air=null,airM=null,feet=null;const knees=makeKnees(),airOn=M=>{if(airM!==M){airM=M;air=makeAir(M.piv);feet=makeSteps(M.piv);M.piv.rotation.order='YXZ'}return air};
 /* emotes (realm-emotes.js), over everything else the body does. The student turns to the camera, to see their own face */
 let emo=null,emoM=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
 const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,riding:()=>ride.up>.05,say:t=>say(t,3600),play(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,made=emo.play(e,moving);if(friends&&(made||!moving))friends.emote(e,me)}});
@@ -1449,7 +1449,9 @@ function step(dt,now){
   const wantRun=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95)&&il>.1,run=sprint(dt,wantRun&&!still()&&!camps.heavy),sp=ride.on?ride.pace[run?'gallop':'trot']:run?PACE.run:PACE.walk;if(emo)emo.before();ride.before();
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;
   const au=gather.drive(dt,il);   // while gathering, the student is walked to the right spot and stands there
-  const tx=au?au.x:(fx*iz+rx*ix)*sp,tz=au?au.z:(fz*iz+rz*ix)*sp,k=au?1:1-Math.pow(.0005,dt);
+  // whoever wants to go the other way turns first, whoever sits gets up first, and getting on or off a mount takes its moment
+  const wx=fx*iz+rx*ix,wz=fz*iz+rz*ix,ahead=il>.1?(wx*Math.sin(me.yaw||0)+wz*Math.cos(me.yaw||0))/Math.max(.1,Math.hypot(wx,wz)):1,go=sp*(me.jy>0?1:facing(ahead))*(ride.busy?.25:1)*(1-(emo?emo.sunk:0));
+  const tx=au?au.x:wx*go,tz=au?au.z:wz*go,k=au?1:1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);API.want.x=tx;API.want.z=tz;
   right.x=rx;right.z=rz;
   // a long step is walked in two halves, so nobody gets through a wall
@@ -1463,24 +1465,26 @@ function step(dt,now){
     else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}   // someone who starts out wedged may still walk free
     if(!maze.on&&!indoors)past(ox,oz,h)}
   // a jump: up and down on the spot or on the move. It doesn't carry the student over walls, fences or gaps
-  if(me.jy>0||me.jv>0){me.jv-=GRAV*dt;me.jy=Math.max(0,me.jy+me.jv*dt);if(!me.jy)me.jv=0}
-  else if(now<jumpT&&!still()&&!(roam&&roam.down)){me.jv=LEAP;me.jy=.001;if(friends)friends.emote('jump',me)}
+  if(me.jy>0||me.jv>0){me.jv-=GRAV*dt;me.jy=Math.max(0,me.jy+me.jv*dt);if(!me.jy){me.jv=0;knees.land()}}
+  else if(me.dip>0){if((me.dip-=dt)<=0){me.dip=0;if(!still()&&!(roam&&roam.down)){me.jv=LEAP;me.jy=.001}}}   // the knees bend, then up
+  else if(now<jumpT&&!still()&&!(roam&&roam.down)){me.dip=CROUCH;jumpT=0;knees.down();if(friends)friends.emote('jump',me)}
   if(!me.jy&&now>=jumpT&&jumpT)jumpT=0;
   const spd=Math.hypot(me.vx,me.vz);
   me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z)+me.fl,U=me.g.userData,sw=Math.min(1,spd/5);
-  if(spd>.4){const want=Math.atan2(me.vx,me.vz);let d=want-(me.yaw||0);d=Math.atan2(Math.sin(d),Math.cos(d));me.yaw=(me.yaw||0)+d*Math.min(1,dt*10)}
+  const wants=!au&&il>.1&&!still();turnTo(me,wants?Math.atan2(wx,wz):au&&spd>.4?Math.atan2(me.vx,me.vz):null,dt,ride.up>.3?RIDE:TURN);leanTo(me,spd,dt);
   // in the air the student's circle stays on the ground and gets a little smaller
   if(U.sh){U.sh.position.y=.04-me.jy;U.sh.scale.setScalar(1-Math.min(.35,me.jy*.25))}
   if(me.lead){
     const M=U.model;
     if(M){// 3D leader: face the way it moves; stand / walk / run by speed, with a gap so it never flickers
-      M.yaw=me.yaw||0;me.g.position.set(me.x,y+me.jy,me.z);
+      M.yaw=me.yaw||0;me.g.position.set(me.x,y+me.jy,me.z);M.piv.rotation.z=me.bank;M.piv.rotation.x=me.jy>0||ride.up>.05?0:me.tip;
       const g=me.gait||'idle';let ng=g;if((me.gaitT||0)<now)ng=gaitOf(g,spd,M.A);
       if(ride.up>.3)ng='idle';if(ng!==g){me.gait=ng;me.gaitT=now+250}
       const ga=gaitClip(ng,M.A);if(M.cur!==ga)M.cur=gaitTo(M.cur,ga,.25);ga.timeScale=gaitRate(ng,spd);modelTurn(M,dt);
-      airOn(M).off();gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)air.pose(dt,me.jy,me.jv,me.yaw||0);ride.step(dt);
+      airOn(M);feet.off();air.off();gather.body(M,dt,()=>M.mx.update(me.jy?dt*.25:dt));if(ride.up<.05)air.pose(dt,me.jy,me.jv,me.yaw||0);
+      feet.pose(dt,{stop:!au&&(il<.1||still()||ahead<.4)&&(spd>.05||Math.abs(me.tr)>.5||me.gait!=='idle'),rest:me.gait==='idle'&&spd<.05&&Math.abs(me.tr)<.1,vx:me.vx,vz:me.vz,ground:(x,z)=>heightAt(x,z)+me.fl,dip:knees.dip(dt),skip:me.jy>0||ride.up>.05||gather.on||!!(emo&&emo.on),tall:TALL});ride.step(dt);
       // a flame carried by hand: both hands stay cupped under it
-      me.cup=(me.cup||0)+((camps.lit?1:0)-(me.cup||0))*Math.min(1,dt*8);if(me.cup>.02&&gather.rig)gather.rig.pose({arms:true,left:new THREE.Vector3(.06,.62,.265),right:new THREE.Vector3(-.06,.62,.265)},me.cup);emoStep(M,dt,spd>.5||me.jy>0||ride.up>.05);
+      me.cup=(me.cup||0)+((camps.lit?1:0)-(me.cup||0))*Math.min(1,dt*8);if(me.cup>.02&&gather.rig)gather.rig.pose({arms:true,left:new THREE.Vector3(.06,.62,.265),right:new THREE.Vector3(-.06,.62,.265)},me.cup);emoStep(M,dt,spd>.5||il>.1&&!still()||me.jy>0||ride.up>.05);
     }else{// the model is still on its way: what stands there hops as it walks
       me.g.position.set(me.x,y+(spd>.5?Math.abs(Math.sin(me.walk*2))*.12:Math.sin(now*.003)*.04)+me.jy,me.z)}
   }else{
