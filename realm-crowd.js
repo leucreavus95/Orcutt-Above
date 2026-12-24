@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612240010';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240010';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240010';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240010';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240010';
+import {makeStudent} from './student3d.js?v=202612240036';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240036';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240036';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240036';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240036';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -121,11 +121,12 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       if(o.due&&(t>=o.due.t+.6||t>=o.due.t&&(o.spd<.8||o.mount))){(o.emo??=makeEmoter(o.turn)).play(o.due.e,o.spd>.8||!!o.mount);o.due=null}   // when they are seen to be where they made it
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){o.g.visible=false;stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
-      o.g.visible=true;o.g.position.set(o.x,y,o.z);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near;near?stats.near++:stats.far++;
+      o.g.visible=true;o.g.position.set(o.x,y,o.z);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;near?stats.near++:stats.far++;
       o.turn.rotation.y=o.yaw;o.tag.visible=dm<32;if(o.tag.visible)o.tag.material.opacity=Math.min(1,(32-dm)/6);
       // far away, the body moves in fewer steps
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.sat){o.rider.before();o.sat=false}
       const g=o.mount?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait){o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
       o.cur.timeScale=gaitRate(g,o.spd);o.mx.update(Math.min(run,.2));mounted(o,Math.min(run,.2),y);
       if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}}
-  return{all,join,leave,news,step,stats,ready:()=>queue}}
+  // round: a circle lies under those close by, too, where nothing throws a detailed shadow
+  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false};return api}
