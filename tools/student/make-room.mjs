@@ -14,9 +14,10 @@ const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];if(u==='/')retur
 const br=await chromium.launch(),p=await br.newPage();p.on('pageerror',e=>console.log('PE',e.message));await p.goto('http://localhost:'+srv.address().port);
 for(const[k,job]of Object.entries(JOBS)){if(want.length&&!want.includes(k))continue;
   const out=await p.evaluate(async([k,job])=>{const M=await import('/student3d.js'),R=await import('/tools/student/room.js'),T=M.THREE,st=window.st??=await M.makeStudent(),bare={skin:'#ccc',hair:'',eyes:'A',nose:'A',mouth:'A',brows:'A',beard:'',top:null,bottom:null,shoes:null,hat:null,extra:null};
-    await st.set({...bare,[job.slot]:job.slot==='hair'?k.slice(5):{m:k}});const parts=[];st.root.traverse(o=>{if(o.isSkinnedMesh&&o!==st.skin&&o.visible)parts.push(o)});let far=0;
+    await st.set({...bare,[job.slot]:job.slot==='hair'?k.slice(5):{m:k}});const nums=a=>Array.from({length:a.count*3},(_,i)=>a.getComponent(i/3|0,i%3));   // never .array: a packed file keeps its normals as four short numbers
+    const parts=[];st.root.traverse(o=>{if(o.isSkinnedMesh&&o!==st.skin&&o.visible)parts.push(o)});let far=0;
     if(job.turn)R.turn(T,parts.filter(o=>{const w=o.geometry.attributes.skinWeight;for(let i=0;i<w.count;i++)if(w.getX(i)<.99)return false;return true}),...job.turn);else if(job.comb)R.comb(T,parts,job.comb);else far=R.room(T,st,parts,job);
-    return{far,parts:parts.map(o=>({name:o.material.name,pos:[...o.geometry.attributes.position.array],nor:[...o.geometry.attributes.normal.array]}))}},[k,job]);
+    return{far,parts:parts.map(o=>({name:o.material.name,pos:nums(o.geometry.attributes.position),nor:nums(o.geometry.attributes.normal)}))}},[k,job]);
   const f=path.join(RT,'models/student',k+'.glb'),doc=await io.read(f);for(const e of doc.getRoot().listExtensionsUsed())e.dispose();
   for(const m of doc.getRoot().listMeshes())for(const pr of m.listPrimitives()){const o=out.parts.filter(q=>q.name===pr.getMaterial().getName()&&q.pos.length===pr.getAttribute('POSITION').getCount()*3);if(o.length!==1)throw Error(k+' '+pr.getMaterial().getName()+' '+o.length);
     for(const[a,d]of[['POSITION',o[0].pos],['NORMAL',o[0].nor]]){pr.getAttribute(a).setNormalized(false).setArray(new Float32Array(d))}}
