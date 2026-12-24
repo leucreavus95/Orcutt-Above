@@ -1,6 +1,6 @@
 /* The rules of Desk Dash, without any picture: the student skates to the right over a giant desk; a press jumps, and one jump lasts a little less than one beat of the music.
    x counts beats of the music, y is the height in metres. Everything stands on the beat, so whoever listens knows when to jump. */
-export const DESKS=[{n:'The math desk',bpm:106},{n:'The art desk',bpm:118},{n:'The science desk',bpm:131},{n:'The music desk',bpm:140},{n:'The teacher\u2019s desk',bpm:149}],LONG=68,LAST=DESKS.length*LONG,HIGH=2.05,TIME=.84,PULL=8*HIGH/TIME**2,JUMP=4*HIGH/TIME,PAD=15.6,FLY=[26,40],ROOF=6.2;
+export const DESKS=[{n:'The math desk',bpm:106},{n:'The art desk',bpm:118},{n:'The science desk',bpm:150},{n:'The music desk',bpm:168},{n:'The teacher\u2019s desk',bpm:186}],LONG=68,LAST=DESKS.length*LONG,HIGH=2.05,TIME=.84,PULL=8*HIGH/TIME**2,JUMP=4*HIGH/TIME,PAD=15.6,FLY=[26,40],ROOF=6.2;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),HALF=.06;
 /* Ready made pieces, [how many beats, from which desk on, what stands where]. s: spikes [beat, height they stand on], b: blocks [from, to, height], g: holes [from, to], p: springs [beat], n: notes [beat, height] */
 const PIECES=[
@@ -18,10 +18,10 @@ export function tick(w,s,d,jump){s.x+=d;let f=-99;const x=s.x;let hole=false;for
   if(s.y<-1.6)return'hole'}
 export function newGame(rnd=Math.random,{teach=false}={}){
   const g={phase:'run',mode:'skate',score:0,hearts:5,desk:0,x:0,y:0,vy:0,on:true,T:0,t:0,beat:1,jumps:0,row:0,longest:0,notes:0,crashes:0,cp:0,events:[],teach,w:{s:[],b:[],g:[],p:[]},items:[],planes:[],bars:[],marks:[],hold:0},say=(k,o={})=>g.events.push({k,...o});
-  for(let k=0;k<DESKS.length;k++){const at=k*LONG;const fill=(from,to)=>{let x=from,last=-1;while(true){const ok=PIECES.map((p,i)=>[p,i]).filter(([p,i])=>p[1]<=k&&p[0]+x<=to&&i!==last&&(k<2||p[1]>0||rnd()<.35));if(!ok.length)break;const[p,i]=ok[Math.floor(rnd()*ok.length)],o=p[2];last=i;for(const[a,h]of o.s||[])g.w.s.push([x+a,h]);for(const[a,b,t]of o.b||[])g.w.b.push([x+a,x+b,t]);for(const[a,b]of o.g||[])g.w.g.push([x+a,x+b]);for(const a of o.p||[])g.w.p.push(x+a);for(const[a,h]of o.n||[])if(rnd()<.8)g.items.push({x:x+a,y:h});x+=p[0]+(k<1?1:rnd()<.5?1:0)}};
+  for(let k=0;k<DESKS.length;k++){const at=k*LONG;const fill=(from,to)=>{let x=from,last=-1;while(true){const ok=PIECES.map((p,i)=>[p,i]).filter(([p,i])=>p[1]<=k&&p[0]+x<=to&&i!==last&&(k<2||p[1]>0||rnd()<.35));if(!ok.length)break;const[p,i]=ok[Math.floor(rnd()*ok.length)],o=p[2];last=i;for(const[a,h]of o.s||[])g.w.s.push([x+a,h]);for(const[a,b,t]of o.b||[])g.w.b.push([x+a,x+b,t]);for(const[a,b]of o.g||[])g.w.g.push([x+a,x+b]);for(const a of o.p||[])g.w.p.push(x+a);for(const[a,h]of o.n||[])if(rnd()<.8)g.items.push({x:x+a,y:h});x+=p[0]+(k<1?1:rnd()<(k<2?.5:.15)?1:0)}};
     fill(at+4,at+15);g.marks.push(at,at+16);fill(at+17,at+27);
     // the paper plane: hold to rise, let go to sink, between rulers from above and pencils from below
-    const a=at+28.5,b=at+39,n=k<2?4:5,gap=[3.5,3.25,3.05,2.9,2.75][k];g.planes.push({a,b});g.marks.push(at+27.7);let m=3;for(let i=0;i<n;i++){const x=a+2+i*(b-a-2.6)/n;m=clamp(m+(rnd()<.5?-1:1)*(.8+rnd()*1.3),.4+gap/2,ROOF-.4-gap/2);g.bars.push({x,lo:m-gap/2,hi:m+gap/2});g.items.push({x,y:m-.7});if(i<n-1)g.items.push({x:x+.8,y:m-.7})}
+    const a=at+28.5,b=at+39,n=k<2?4:5,gap=[3.5,3.25,2.9,2.7,2.55][k];g.planes.push({a,b});g.marks.push(at+27.7);let m=3;for(let i=0;i<n;i++){const x=a+2+i*(b-a-2.6)/n;m=clamp(m+(rnd()<.5?-1:1)*(.8+rnd()*1.3),.4+gap/2,ROOF-.4-gap/2);g.bars.push({x,lo:m-gap/2,hi:m+gap/2});g.items.push({x,y:m-.7});if(i<n-1)g.items.push({x:x+.8,y:m-.7})}
     g.marks.push(at+39.6);fill(at+41,at+53);g.marks.push(at+54);fill(at+55,at+67)}
   g.plane=null;const planeAt=x=>g.planes.find(p=>x>=p.a&&x<p.b)||null;g.bpm=()=>DESKS[g.desk].bpm;
   function crash(why){g.hearts--;g.crashes++;g.row=0;g.mode='crash';g.T=0;say('crash',{why});if(g.hearts<=0){g.phase='over';say('over')}}
@@ -35,7 +35,7 @@ export function newGame(rnd=Math.random,{teach=false}={}){
       if(g.hop){g.hold=0;g.jumps++;const off=Math.abs((g.x*2+1000.5)%1-.5)/2,good=off<.075;g.row=good?g.row+1:0;g.longest=Math.max(g.longest,g.row);if(good)g.score+=Math.min(10,2+g.row);say('jump',{good,row:g.row})}if(g.spring){g.spring=false;say('spring')}if(g.landed){g.landed=false;if(!was)say('land')}}
     if(Math.floor(g.x*2)>Math.floor(x0*2)){say('tick',{i:Math.floor(g.x*2)});if(g.x>1)g.score+=2}
     for(const q of g.items)if(!q.got&&Math.abs(q.x-g.x)<.14&&Math.abs(q.y-g.y-.75)<1.15){q.got=true;g.notes++;g.score+=10;say('note',{x:q.x,y:q.y,n:g.notes})}
-    for(const m of g.marks)if(m>g.cp&&g.x>=m){g.cp=m;if(m%LONG>30&&g.hearts<5){g.hearts++;say('flag')}}
-    const k=Math.min(DESKS.length-1,Math.floor(g.x/LONG));if(k>g.desk){g.desk=k;g.score+=100;const heart=g.hearts<5;if(heart)g.hearts++;say('desk',{m:k,heart})}
+    for(const m of g.marks)if(m>g.cp&&g.x>=m){g.cp=m;if(m%LONG>30&&g.desk<1&&g.hearts<5){g.hearts++;say('flag')}}
+    const k=Math.min(DESKS.length-1,Math.floor(g.x/LONG));if(k>g.desk){g.desk=k;g.score+=100;const heart=k<4&&g.hearts<5;if(heart)g.hearts++;say('desk',{m:k,heart})}
     if(g.x>=LAST){g.phase='over';g.won=true;g.score+=500+100*g.hearts;say('won');say('over')}};
   return g}
