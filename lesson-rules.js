@@ -20,7 +20,10 @@ const LessonRules=(()=>{
   const UP={'⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9,'⁻':'−','⁺':'+','ⁿ':'n','ᵐ':'m','ˣ':'x'},up=s=>[...s].map(c=>UP[c]).join('');
   // A minus stays on the line with its number.
   const EX='[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+',held=new RegExp(`(?:<span class="tp">\\(</span>(?:(?!class="tp").)*<span class="tp">\\)</span>|\\([^()<>]{1,24}\\)|\\((?:[^()<>]|<span class="nb">[^<>]*</span>)*\\)|[\\w.,]*\\w)${EX}|\\([^()<>]{1,14}\\)`,'g');   // a base and its exponent, or a short group: kept on one line
-  const inline=t=>esc(t).replace(/−(?:\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)|\?π/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>')
+  // a root sign with its bar over the whole number
+  const root=(k,t)=>`<span class="root">${k==='∛'?'<i>3</i>':''}<span class="sr">${k}</span><svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M.5 12.5 3 11l3 8L9.6.5"/></svg><span class="rb">${t}</span></span>`;
+  const inline=t=>esc(t).replace(/−(?:[√∛](?:\(\{[^{}]+\}\)|[\w.,]*\w)|\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)|\?π/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>')
+    .replace(/([√∛])(?:\(([^()]+)\)|(\d+(?:,\d{3})*(?:\.\d+)?|\.\d+|[a-z](?![a-z])))/gi,(m,k,a,b)=>root(k,a||b))
     .replace(/\(([^()]*?class="frac"[^()]*)\)/g,'<span class="tp">(</span>$1<span class="tp">)</span>')   // parentheses as tall as the fraction in them
     .replace(held,'<span class="nb">$&</span>')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+/g,m=>`<sup><span class="sr">^</span>${up(m)}</sup>`);
@@ -30,7 +33,7 @@ const LessonRules=(()=>{
   const FRAC={'1/2':'one half','1/3':'one third','2/3':'two thirds','1/4':'one fourth','3/4':'three fourths'},ORD={2:'half',3:'third',4:'fourth',5:'fifth',6:'sixth',7:'seventh',8:'eighth',9:'ninth',10:'tenth',12:'twelfth',16:'sixteenth',20:'twentieth',32:'thirty-second',100:'hundredth'};
   const frac=(a,b)=>FRAC[a+'/'+b]||(/^\d+$/.test(a)&&ORD[b]?`${a} ${a==='1'?ORD[b]:b==='2'?'halves':ORD[b]+'s'}`:`${a} over ${b}`);
   const spoken=t=>String(t??'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+/g,m=>m==='²'?' squared ':m==='³'?' cubed ':` to the power of ${up(m).replace('−','negative ').replace('+',' plus ')} `).replace(/\*\*/g,'').replace(/\[\[(.+?)\]\]/g,'blank').replace(/(\d?)\{([^{}/]+)\/([^{}/]+)\}(?=(\s*[a-zπ(](?![a-z]))?)/g,(m,n,a,b,next)=>`${n&&n+' and'} ${frac(a,b)} ${next&&!/^\s/.test(next)?'times ':''}`)
-    .replace(/_{2,}/g,'blank').replace(/\?\s*π/g,'what number times pi').replace(/=\s*\?/g,'equals what?').replace(/([\w)π.%])\s+−\s+/g,'$1 minus ').replace(/([\w)π])−(?=[\w({])/g,'$1 minus ').replace(/−/g,' negative ')
+    .replace(/√/g,' the square root of ').replace(/∛/g,' the cube root of ').replace(/_{2,}/g,'blank').replace(/\?\s*π/g,'what number times pi').replace(/=\s*\?/g,'equals what?').replace(/([\w)π.%])\s+−\s+/g,'$1 minus ').replace(/([\w)π])−(?=[\w({])/g,'$1 minus ').replace(/−/g,' negative ')
     .replace(/\)\s*\(/g,') times (').replace(/\((\s*(?:negative )?[\w.]+),(\s*(?:negative )?[\w.]+)\)/g,'the point $1, $2').replace(/[×·]/g,' times ').replace(/÷/g,' divided by ').replace(/\+/g,' plus ').replace(/=/g,' equals ').replace(/≤/g,' is less than or equal to ').replace(/≥/g,' is greater than or equal to ').replace(/</g,' is less than ').replace(/>/g,' is greater than ').replace(/≈/g,' is about ').replace(/→/g,' goes to ')
     .replace(/π/g,' pi ').replace(/°\s*C\b/g,' degrees Celsius').replace(/°\s*F\b/g,' degrees Fahrenheit').replace(/°/g,' degrees').replace(/(\d)\s*([a-z])\b(?!')/g,'$1 $2').replace(/\b(\d[\d.,]*) (cm|mL|ft|kg|mpg|mph|km)\b/g,(m,n,u)=>`${n} ${{cm:'centimeters',mL:'milliliters',ft:'feet',kg:'kilograms',mpg:'miles per gallon',mph:'miles per hour',km:'kilometers'}[u]}`)
     .replace(/\s+([.,?!])/g,'$1').replace(/\s+/g,' ').trim();
