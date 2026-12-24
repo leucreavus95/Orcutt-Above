@@ -260,8 +260,8 @@ let shake=0;
 
 /* ============================================================ camera */
 const camS={th:flipped?Math.PI:0,ph:.8,d:15,y:0,h:0},camT={...camS};let topView=false,BASE_PH=.8,BASE_D=15,BASE_Y=0,resized=false,orbit=null,shown=0;
-function setView(){const base=flipped?Math.PI:0;camT.th=base+Math.round((camT.th-base)/(Math.PI*2))*Math.PI*2;camT.ph=topView?.02:BASE_PH;camT.d=topView?TOP_D:BASE_D;camT.y=topView?TOP_Y:BASE_Y;camT.h=0;$('bView').title=topView?'3D view':'Top view';$('bView').setAttribute('aria-pressed',topView);req()}
-let TOP_D=15,TOP_Y=0;
+function setView(){const base=flipped?Math.PI:0;camT.th=base+Math.round((camT.th-base)/(Math.PI*2))*Math.PI*2;camT.ph=topView?.02:BASE_PH;camT.d=topView?TOP_D:BASE_D;camT.y=topView?TOP_Y:BASE_Y;camT.h=0;$('bView').title=topView?'3D view':'Top view';$('bView').setAttribute('aria-pressed',topView);$('viewbtns').classList.toggle('row',row&&topView);req()}
+let TOP_D=15,TOP_Y=0,row=false;
 function placeCam(){if(window.__camLook){const L=window.__camLook;cam.position.set(...L.p);cam.up.set(0,1,0);cam.lookAt(...L.t);return}const sp=Math.sin(camS.ph),z=-camS.y*Math.cos(camS.th),x=-camS.y*Math.sin(camS.th);
   cam.position.set(x+camS.d*sp*Math.sin(camS.th)+(Math.random()-.5)*shake,camS.h+camS.d*Math.cos(camS.ph)+(Math.random()-.5)*shake,z+camS.d*sp*Math.cos(camS.th));
   cam.up.set(0,1,0);if(camS.ph<.05)cam.up.set(-Math.sin(camS.th),0,-Math.cos(camS.th));cam.lookAt(x,camS.h,z)}
@@ -271,7 +271,9 @@ function fitD(ph,y,asp,pts){let lo=8,hi=70;for(let i=0;i<18;i++){const d=(lo+hi)
 const EDGE=[[-4.8,0,4.8],[4.8,0,4.8],[-4.8,0,-4.8],[4.8,0,-4.8],[-3.5,1.2,-3.5],[3.5,1.2,-3.5]].map(p=>new THREE.Vector3(...p));
 function resize(){const r=$('stage').getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),asp=w/h;renderer.setSize(w,h,false);cam.aspect=asp;cam.fov=38;cam.updateProjectionMatrix();
   // on a low picture the board comes first; elsewhere the student on the other side is seen as well
-  const face=h>330;BASE_PH=face?(asp<1?.74:.86):.72;{const pts=face?[...EDGE,new THREE.Vector3(0,asp<1?8:8.7,-6.85)]:EDGE;BASE_D=99;for(let y=0;y<=5;y+=.25){const d=fitD(BASE_PH,y,asp,pts);if(d<BASE_D-.05){BASE_D=d;BASE_Y=y}}}TOP_D=fitD(.02,0,asp,EDGE.slice(0,4));TOP_Y=asp<1?.45:0;   // held upright, the buttons are above the board
+  const face=h>330;BASE_PH=face?(asp<1?.74:.86):.72;{const pts=face?[...EDGE,new THREE.Vector3(0,asp<1?8:8.7,-6.85)]:EDGE;BASE_D=99;for(let y=0;y<=5;y+=.25){const d=fitD(BASE_PH,y,asp,pts);if(d<BASE_D-.05){BASE_D=d;BASE_Y=y}}}TOP_D=fitD(.02,0,asp,EDGE.slice(0,4));TOP_Y=0;
+  // from above, where there is no room for the buttons beside the board, they go in a row over it
+  const size=Math.min(w,h)*.97;row=(w-size)/2<58;if(row){const small=Math.min(size,h-54);TOP_D*=size/small;TOP_Y=Math.max(0,47-(h-small)/2)*9.6/small}$('viewbtns').classList.toggle('row',row&&topView);
   if(!orbit){camT.ph=topView?.02:BASE_PH;camT.d=topView?TOP_D:BASE_D;camT.y=topView?TOP_Y:BASE_Y}if(!resized){Object.assign(camS,{d:camT.d*1.25,ph:1.22,y:camT.y+1.5,th:camT.th+1.5});resized=true}req()}
 addEventListener('resize',resize);new ResizeObserver(resize).observe($('stage'));
 
@@ -292,7 +294,7 @@ const meInfo=B&&B.me||{name:'You',elo:800};
 const oppInfo=ONLINE?(B.opp||{name:'Opponent',elo:800}):{name:BOT.name,elo:BOT.elo,bot:true,title:BOT.title};
 function cardHTML(info,color,isMe){
   const av=info.svg||(info.bot?`<img src="art/chess/bot-${LVL}.webp" alt="">`:`<span>${GLYPH[color].k}</span>`);
-  return`<div class="av">${av}</div><div class="nm" title="${esc(info.name)}">${esc(info.name)}</div><div class="sub"><i class="side s${color}"></i>${color==='w'?'White':'Black'} · <b>${info.elo||800}</b></div><div class="clk${ONLINE?'':' off'}" id="clk${color}">5:00</div><div class="caps" id="caps${color}"></div>`}
+  return`<div class="av">${av}</div><div class="nm" title="${esc(info.name)}">${esc(info.name)}</div><div class="sub"><i class="side s${color}" title="${color==='w'?'White':'Black'}"></i><span class="word">${color==='w'?'White':'Black'} · </span><b>${info.elo||800}</b></div><div class="clk${ONLINE?'':' off'}" id="clk${color}">5:00</div><div class="caps" id="caps${color}"></div>`}
 $('cOpp').innerHTML=cardHTML(oppInfo,opp,false);$('cMe').innerHTML=cardHTML(meInfo,ME_COLOR,true);
 function renderCaps(){const lost={w:[],b:[]};game.caps.forEach(c=>{if(c){const col=c&8?'b':'w',t=' pnbrqk'[c&7];lost[col].push(t)}});
   const ord='qrbnp',d=game.materialDiff();
