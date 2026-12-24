@@ -127,6 +127,10 @@ const _rlbPanelPv=rlbPanel;rlbPanel=function(){_rlbPanelPv();const c=rlPvOn(),b=
 const _rlbSyncPv=rlbSync;rlbSync=function(){_rlbSyncPv();const c=rlPvOn();if(!c)return;document.getElementById('rlb')?.classList.add('pv');const w=document.getElementById('rlb-wave');if(w)w.textContent=PV.moves-c.n<10?` · ${rlPlural(PV.moves-c.n,'move')} left`:''};
 
 /* ---------- the arena window, with both arenas ---------- */
+// the battle arena itself lies behind it (tools/menu/scenes.js)
+{const e=document.createElement('style');e.textContent=`.rlm-win.m-arena .rlm-body{background:linear-gradient(rgba(20,16,36,.12),rgba(20,16,36,.3)),#2a2438 url(art/menu-arena.webp) 50% 40%/cover}
+.rlm-win.m-arena .panel{background:rgba(24,20,42,.88)}.rlm-win.m-arena .pv-tabs{align-self:flex-start;background:rgba(24,20,42,.9)}
+@media(max-height:500px) and (min-width:560px){.rlm-win.m-arena .rl-arena{grid-template-columns:minmax(170px,30%) minmax(0,1fr);gap:10px}.rlm-win.m-arena .rl-arena>.stack{order:0}.rlm-win.m-arena .rl-opp .row{flex-wrap:nowrap;gap:5px}.rlm-win.m-arena .rl-opp .rl-mini{width:42px}.rlm-win.m-arena .rl-arena>.stack,.rlm-win.m-arena .rl-arena>.stack>.stack{gap:10px}.rlm-win.m-arena .panel{padding:10px 12px}}`;document.head.append(e)}
 const _rlArenaViewPv=rlArenaView;rlArenaView=function(s,p){if(!rlCfg().arena)return _rlArenaViewPv(s,p);const t=rlUI().atab||'live';
   return`<div class="seg pv-tabs" role="group" aria-label="Arena">${Object.keys(RL_ARENAS).map(k=>`<button data-a="rlArTab" data-v="${k}" aria-pressed="${t===k}">${RL_ARENAS[k]}</button>`).join('')}</div>${t==='live'?rlPvView(s,p):_rlArenaViewPv(s,p)}`};
 function rlPvView(s,p){const me=rlPvRec(s.id),T=rlTier(me.r),here=RLLV.me?[...RLLV.all.values()]:[],able=rlPvCan(),L=RLPV;

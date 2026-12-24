@@ -3,9 +3,9 @@
    Everything that is there more than once is drawn as copies of one shape. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612240600';
-import * as K from './rumble-pose.js?v=202612240600';
-import {newGame,heightAt,speed,CART,POWERS,ZONES,ZONE,S} from './drift-rules.js?v=202612240600';
+import {makeStudent} from './student3d.js?v=202612240608';
+import * as K from './rumble-pose.js?v=202612240608';
+import {newGame,heightAt,speed,CART,POWERS,ZONES,ZONE,S} from './drift-rules.js?v=202612240608';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2;
