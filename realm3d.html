@@ -22,7 +22,7 @@
   /* a phone held sideways: with a card open at the right (344px), messages and the bars at the top stand in the room left of it */
   @media(max-height:480px){.msg{width:max-content;box-sizing:border-box;max-width:min(500px,60vw)}body.card .msg{left:calc((100vw - 364px)/2);max-width:calc(100vw - 388px)}
     body.card :is(.tide,.cold,.flm){left:calc(100vw - 469px)}}
-  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:150px}body.card :is(.tide,.cold,.flm).hudbar{top:320px}}   /* upright: below the quest box, or below the card */
+  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:320px}}   /* upright: below the quest box, or below the card */
   @media(max-height:480px) and (max-width:760px){body.card :is(.tide,.cold,.flm){top:104px}body.card .msg{bottom:120px}}
   .mini{position:absolute;right:12px;bottom:12px;width:190px;height:169px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.35);
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
@@ -1363,6 +1363,7 @@ const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.lo
 // for a loading picture: everyone right beside the student is dressed, the monsters in sight stand there, and every picture is there. Until then a jump's picture counts no even frames
 window.__rlSettled=()=>!me.bare&&!(light&&(warm.left||softly.waiting))&&propGot===propWait.length&&!(light&&!maze.on&&sendingAhead())&&!waitingTurns()&&!unpacking()&&folk.dressed(14)&&foesHere(45);
 window.__rlWaits=()=>({me:!me.bare,programs:light?warm.left:0,left:softly.waiting,models:propWait.length-propGot,sending:light&&!maze.on?sendingAhead():0,turns:waitingTurns(),unpacking:unpacking(),dressed:folk.dressed(14),foes:foesHere(45),even:arriving&&arriving.gaps.length});   // for tests
+window.__rlAbout=(r,ids)=>!wild.length||wild.some(w=>w.r===r&&!w.off&&ids.includes(w.m.id));   // does one of these monsters wander in land r today
 window.__rlHold=v=>{hold=!!v;document.body.classList.toggle('held',hold);if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 /* ---------- a jump to another place, or back from a battle ----------
    In the first moments the world sends its pictures to the graphics card and fetches what stands near, so it stutters. The loading picture
