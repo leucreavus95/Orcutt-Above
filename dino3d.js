@@ -26,7 +26,7 @@ T=T_;view.camera=T.camera;Object.assign(view,{trail:[],hatch:[]});const {many,ha
 /* ---------- the T. rex: looks along +x, hips at the origin of each part ---------- */
 const SK='#ff8f3a',SK2='#ffb35c',BEL='#ffe9b8',DK='#d9601c',TOOTH='#ffffff';
 const cone=(c,x,y,z,r,h,rx=0,rz=0,n=8)=>part(new THREE.ConeGeometry(r,h,n),c,[x,y,z],[rx,0,rz]);
-const torso=mesh([orb(SK,-.1,.02,0,.68,.56,.47),orb(SK,.45,.24,0,.58,.52,.43),orb(BEL,.36,.02,0,.55,.45,.37),orb(SK,.86,.56,0,.36,.42,.31),orb(BEL,1,.55,0,.32,.38,.25),
+const torso=mesh([orb(SK,-.1,.02,0,.68,.56,.47),orb(SK,.45,.24,0,.58,.52,.43),orb(BEL,.36,.02,0,.55,.45,.37),orb(SK,.86,.56,0,.36,.42,.31),orb(BEL,1.04,.5,0,.27,.32,.22),
   // stripes, small arms
   ...[-.45,-.1,.95].map((x,i)=>part(ring([.5,.55,.33][i],.05,20,PI*.75),DK,[x,[.04,.08,.62][i],0],[0,PI/2,0],[1,1,1.6]).rotateX(0)),...[-1,1].flatMap(s=>[bar(SK,[.86,.24,s*.32],[1.14,.06,s*.38],.075),bar(SK,[1.14,.06,s*.38],[1.3,.16,s*.34],.06),orb(TOOTH,1.35,.2,s*.34,.05,.035,.035)]),
   // the saddle
