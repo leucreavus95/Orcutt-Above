@@ -1,6 +1,6 @@
 /* The look and the controls of Bus Lot. The lot, the ways of the buses, the line and the points are in bus-rules.js; puzzle-kit.js has what all small puzzle games share.
    One place in the lot is 1 wide. x goes right, z comes toward the player. A bus is built looking to the right. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612240955';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612240955';
 import {newGame,W,H,BAYZ,LANE,LOTS,DIR,SEATS,cells,middle,bayX,at} from './bus-rules.js?v=202612240955';
 const O='stroke="#1b2440" stroke-width="3"',van=(x,y,c)=>`<rect x="${x}" y="${y}" width="26" height="14" rx="4" fill="${c}" ${O}/><path d="M${x+6} ${y+1}v6M${x+13} ${y+1}v6M${x+20} ${y+1}v6" ${O}/>`,POW={
   bay:{n:'Fifth bay',d:'Room for one more bus at the stop',i:`<path d="M6 42V8h36v34" stroke="#ffc62e" stroke-width="5"/><path d="M24 16v18M15 25h18" stroke="#37c97a" stroke-width="6"/>`},
@@ -42,13 +42,14 @@ await document.fonts.load('40px Anton').catch(()=>{});
 const bayM=many(join([part(cube,'#ffd45a',[-.62,0,0],[0,0,0],[.07,.02,2.7]),part(cube,'#ffd45a',[.62,0,0],[0,0,0],[.07,.02,2.7]),part(cube,'#ffd45a',[0,0,-1.32],[0,0,0],[1.3,.02,.07])]),solid,5,false),lampM=many(rod(.17,.17,.05,20),new THREE.MeshBasicMaterial(),5,false);
 
 /* ---------- the buses ---------- */
+const SG=signs();
 const flatP=(l,c,x,y,s=1)=>part(new THREE.ExtrudeGeometry(new THREE.Shape(l.map(([a,b])=>new THREE.Vector2(a*s,b*s))),{depth:.02,bevelEnabled:false}),c,[x,y,0],[-Math.PI/2,0,0]),ARROW=[[.3,0],[.02,.27],[.02,.1],[-.26,.1],[-.26,-.1],[.02,-.1],[.02,-.27]];
 const seat=(l,i)=>{const n=SEATS[l]/2,row=i>>1;return[l===3?.02-row*.56:-.12-row*.52,(i%2?1:-1)*.2]},NOSE={2:.55,3:.86};
 const busG={2:[],3:[]};for(const l of[2,3])for(let c=0;c<6;c++){const len=l-.14,L=[part(flatSlab(len,.42,.84,.16,.05),COL[c],[0,.36,0]),part(flatSlab(len-.1,.26,.8,.14,.03),'#28304f',[0,.66,0]),part(flatSlab(len-.02,.16,.84,.17,.05),COL[c],[0,.84,0]),part(flatSlab(len+.03,.07,.87,.17,.02),'#22283d',[0,.33,0]),part(flatSlab(len+.05,.1,.8,.12,.02),DARK[c],[0,.17,0])];
   for(let i=0;i<l*2;i++)for(const s of[-1,1])L.push(part(cube,COL[c],[-len/2+.3+i*(len-.5)/(l*2-1),.66,s*.4],[0,0,0],[.06,.26,.03]));
   L.push(part(slab(.6,.2,.03,.05,.008),'#bfe6ff',[len/2-.045,.66,0],[0,Math.PI/2,0]));for(const s of[-1,1])L.push(part(ball,'#fff7c9',[len/2,.4,s*.27],[0,0,0],[.05,.075,.075]),part(ball,'#ff5a5a',[-len/2,.42,s*.3],[0,0,0],[.04,.06,.06]));
   for(const x of[-len/2+.36,len/2-.36])for(const s of[-1,1])L.push(part(rod(.17,.17,.13,18),'#22283d',[x,.17,s*.37],[Math.PI/2,0,0]),part(rod(.08,.08,.14,14),'#c8d0de',[x,.17,s*.375],[Math.PI/2,0,0]));
-  L.push(flatP(ARROW,DARK[c],NOSE[l]-.02,.915,l===3?1.36:1.2),flatP(ARROW,'#ffffff',NOSE[l]-.02,.925,l===3?1.14:1));for(let i=0;i<SEATS[l];i++){const[x,z]=seat(l,i);L.push(part(rod(.185,.185,.03,20),DARK[c],[x,.92,z]),part(rod(.15,.15,.032,20),'#28304f',[x,.921,z]))}
+  L.push(flatP(ARROW,DARK[c],NOSE[l]-.02,.915,l===3?1.36:1.2),flatP(ARROW,'#ffffff',NOSE[l]-.02,.925,l===3?1.14:1));for(let i=0;i<SEATS[l];i++){const[x,z]=seat(l,i);L.push(part(rod(.185,.185,.03,20),DARK[c],[x,.92,z]),part(rod(.16,.16,.032,20),'#28304f',[x,.921,z]),part(SG[c],new THREE.Color(COL[c]).lerp(new THREE.Color('#fff'),.75),[x,.94,z],[-Math.PI/2,0,0],[.62,.62,.2]))}
   busG[l].push(many(join(L),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35}),22))}
 const starM=many(starGeo(.34,.12),new THREE.MeshStandardMaterial({color:'#ffd23a',emissive:'#ff9d00',emissiveIntensity:.45,roughness:.3}),1),ringM=many(new THREE.TorusGeometry(1,.09,8,40).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}),1,false),
   ballo=many(join([part(ball,'#fff',[0,0,0],[0,0,0],[.36,.42,.36]),part(new THREE.ConeGeometry(.08,.1,10),'#fff',[0,-.45,0])]),new THREE.MeshStandardMaterial({color:'#fff',roughness:.25}),5),string=many(rod(.012,.012,1,6),new THREE.MeshBasicMaterial({color:'#f4f6ff'}),5,false);
@@ -58,8 +59,9 @@ const shirtM=many(join([part(rod(.12,.2,.36,16),'#fff',[0,.43,0]),part(ball,'#ff
   legM=many(join([...[-1,1].map(s=>part(rod(.07,.065,.28,10),'#39415c',[s*.085,.15,0])),...[-1,1].map(s=>part(ball,'#ffffff',[s*.085,.04,.04],[0,0,0],[.075,.045,.11]))]),solid,60),
   headM=many(join([part(ball,'#ffffff',[0,0,0],[0,0,0],[.2,.2,.19]),...[-1,1].map(s=>part(ball,'#2a2030',[s*.075,0,.178],[0,0,0],[.026,.036,.02]))]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),190),
   hairM=[join([part(new THREE.SphereGeometry(.222,18,10,0,TAU,0,1.45),'#fff',[0,.015,-.025],[-.3,0,0])]),join([part(new THREE.SphereGeometry(.222,18,10,0,TAU,0,1.5),'#fff',[0,.015,-.025],[-.3,0,0]),part(ball,'#fff',[0,.2,-.13],[0,0,0],[.11,.11,.11])]),join([part(new THREE.SphereGeometry(.225,18,10,0,TAU,0,1.6),'#fff',[0,.015,-.03],[-.35,0,0]),...[-1,1].map(s=>part(ball,'#fff',[s*.19,-.09,-.06],[0,0,0],[.07,.16,.09]))]),join([0,1,2,3,4,5,6].map(i=>part(ball,'#fff',[Math.cos(i*.9)*.12*(i?1:0),.13+(i?0:.06),Math.sin(i*.9)*.12*(i?1:0)-.03],[0,0,0],[.12,.11,.12])))].map(g=>many(g,new THREE.MeshStandardMaterial({color:'#fff',roughness:.85}),60));
+const signM=SG.slice(0,6).map(g=>many(g.clone().scale(.62,.62,1),new THREE.MeshBasicMaterial({color:'#ffffff'}),60,false));
 const SKIN=['#f3c9a2','#d99f6e','#a8703f','#7a4a28','#f7d7b8','#c08552'],HAIR=['#2b1c14','#5a3520','#d9a441','#1c1a22','#9a4a22','#3a2a4a'];
-const kid=(c,id,x,y,z,ry,sit,step=0,s=1)=>{shirtM.put(x,y-(sit?.38:0)*s,z,0,ry,0,s*(sit?.86:1),COL[c]);if(!sit)legM.put(x,y,z,0,ry,Math.sin(step)*.12,s);const h=y+(sit?.36:.8)*s,k=(id*7+c*3)%6;headM.put(x,h,z,0,ry,0,s*(sit?.88:1),SKIN[k]);hairM[(id*5+c)%4].put(x,h,z,0,ry,0,s*(sit?.88:1),HAIR[(id*11+c)%6])};
+const kid=(c,id,x,y,z,ry,sit,step=0,s=1)=>{shirtM.put(x,y-(sit?.38:0)*s,z,0,ry,0,s*(sit?.86:1),COL[c]);if(!sit)signM[c].put(x+Math.sin(ry)*.19*s,y+.42*s,z+Math.cos(ry)*.19*s,-.25,ry,0,s);if(!sit)legM.put(x,y,z,0,ry,Math.sin(step)*.12,s);const h=y+(sit?.36:.8)*s,k=(id*7+c*3)%6;headM.put(x,h,z,0,ry,0,s*(sit?.88:1),SKIN[k]);hairM[(id*5+c)%4].put(x,h,z,0,ry,0,s*(sit?.88:1),HAIR[(id*11+c)%6])};
 // the line goes along the curb to the right, turns and goes on behind
 const SP=.6,ROW=13;function inLine(u){const x0=W/2-3.2;if(u<=ROW-1)return[x0+u*SP,-5.15,0];const q=u-ROW+1;if(q<2)return[x0+(ROW-1)*SP+Math.sin(q/2*Math.PI)*.35,-5.15-q*.6,-1];return[x0+(ROW-1)*SP-(q-2)*SP,-6.35,Math.PI]}
 
@@ -86,11 +88,11 @@ function key(c,again){const G=K.G,d={ArrowRight:0,KeyD:0,ArrowDown:1,KeyS:1,Arro
 
 /* ---------- drawing one moment ---------- */
 let me=null;const turnTo=(a,b,f)=>a+(((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI)*f;
-function draw(G,dt,t){const T=innerHeight>innerWidth*1.02,sm=innerHeight<430,D=[0,-1.32,-1];
+function draw(G,dt,t){const T=innerHeight>innerWidth*1.02,sm=innerHeight<430,D=[0,sm&&!T?-1:-1.32,-1];
   if(T)K.fit([[-1.75,0,-6.6],[W+1.75,0,-6.6],[-1.75,0,H+3.4],[W+1.75,0,H+3.4]],D,K.title?{top:innerHeight*.13,bottom:innerHeight*.25,left:6,right:6}:{top:innerHeight*.25,bottom:4,left:4,right:4});
-  else K.fit([[-4.4,0,-6.8],[W+4.4,0,-6.8],[-4.4,0,H+1.5],[W+4.4,0,H+1.2]],D,K.title?{top:innerHeight*.17,bottom:innerHeight*.3,left:10,right:10}:{top:sm?58:84,bottom:sm?40:44,left:10,right:10});
+  else K.fit([[-4.4,0,-6.8],[W+4.4,0,-6.8],[-4.4,0,H+1.5],[W+4.4,0,H+1.2]],D,K.title?{top:innerHeight*.17,bottom:innerHeight*.3,left:10,right:10}:{top:sm?58:84,bottom:sm?K.G.n?6:36:44,left:10,right:10});
   K.lamp([-5,18,9],[4,0,1.5],11.5,45);dropT=Math.max(0,dropT-dt*1.4);pointT=Math.max(0,pointT-dt);
-  for(const l of[2,3])for(const g of busG[l])g.begin();for(const g of[bayM,lampM,starM,nextM,ringM,ballo,string,shirtM,legM,headM,...hairM])g.begin();
+  for(const l of[2,3])for(const g of busG[l])g.begin();for(const g of[bayM,lampM,starM,nextM,ringM,ballo,string,shirtM,legM,headM,...signM,...hairM])g.begin();
   for(let i=0;i<G.bayN;i++){const b=G.bays[i],x=bayX(i,G.bayN),jam=G.mode==='jam';bayM.put(x,-.02,BAYZ,0,0,0,1);lampM.put(x,.16,-4.86,0,0,0,1+(jam?Math.sin(t*14)*.2:0),jam?'#ff3b3b':b?COL[b.c]:'#ffffff')}
   for(const b of G.buses){if(b.state==='gone')continue;let x,z,y=0,a,tilt=0,s=1;
     if(b.state==='lot'){[x,z]=middle(b);a=-b.d*Math.PI/2;const q=bumps.get(b.id);if(q){q.t+=dt;if(q.hit){if(q.t>0){const k=Math.max(0,1-q.t/.4);x+=DIR[q.d][0]*Math.sin(q.t*34)*.07*k;z+=DIR[q.d][1]*Math.sin(q.t*34)*.07*k;if(k<=0)bumps.delete(b.id)}}else{const T1=.12+q.far*.025,k=q.t<T1?q.t/T1:Math.max(0,1-(q.t-T1)/.3);x+=DIR[b.d][0]*q.far*k;z+=DIR[b.d][1]*q.far*k;tilt=q.t<T1?.05:-.04*k;if(q.t>T1+.3)bumps.delete(b.id)}}
@@ -106,7 +108,7 @@ function draw(G,dt,t){const T=innerHeight>innerWidth*1.02,sm=innerHeight<430,D=[
   G.line.forEach((p,i)=>{if(i>54)return;let u=who.get(p.id);if(u===undefined)u=i+(dropT>0?12:3);const o=u;u=Math.max(i,u-dt*(9+(u-i)*5));who.set(p.id,u);const[x,z]=inLine(u),mv=o-u>.002,[c,d]=inLine(Math.max(0,u-.1));if(x<-4.6)return;const f=i===0&&!K.title?ease(1-u*2):0;kid(p.c,p.id,x-f*.18,.14+(mv?Math.abs(Math.sin(t*15+i))*.06:0),z+f*.22,mv?Math.atan2(c-x,d-z)*.7:Math.sin(t*.8+p.id)*.25,false,mv?t*15+i:0,1+f*(.36+Math.sin(t*6)*.03))});
   if(G.line.length&&!K.title&&G.mode==='play'){const[x,z]=inLine(who.get(G.line[0].id)||0);nextM.put(x-.18,2.05+Math.abs(Math.sin(t*4))*.16,z+.22,0,t*2,0,1.25)}
   for(let i=walk.length;i--;){const w=walk[i];w.t+=dt/.3;if(w.t>=1){walk.splice(i,1);continue}const b=w.b,x0=bayX(b.bay,G.bayN),[p,q]=seat(b.l,w.seat),X=x0+q,Z=BAYZ-p,k=w.t;kid(w.p.c,w.p.id,mix(w.x,X,k),mix(.14,.6,k)+Math.sin(k*Math.PI)*.9,mix(w.z,Z,k),0,false,k*12,1-k*.12)}
-  for(const l of[2,3])for(const g of busG[l])g.end();for(const g of[bayM,lampM,starM,nextM,ringM,ballo,string,shirtM,legM,headM,...hairM])g.end();
+  for(const l of[2,3])for(const g of busG[l])g.end();for(const g of[bayM,lampM,starM,nextM,ringM,ballo,string,shirtM,legM,headM,...signM,...hairM])g.end();
   liftB.hidden=!G.powers.has('lift');liftB.disabled=G.lifts<1;liftB.style.outline=lifting?'3px solid #fff':'';
   // the student is in charge of the lot
   const z=T?2.7:3;me.root.scale.setScalar(z);me.root.position.set(T?1.1:-3.3,T?-.06:-.1,T?H+2.5:H-1);me.root.rotation.y=T?.25:.5;const p=ease(Math.min(1,pointT*5));

@@ -1,5 +1,5 @@
-/* Three kinds of players play Paint Sort without a screen, and every picture is proved to be possible: node tools/puzzles/paint-bot.mjs [games] */
-import {newGame,moves,solve,mixUp,done,PICS} from '../../paint-rules.js';
+/* Three kinds of players play Paint Sort without a screen, and every picture is proved to be possible: node tools/puzzles/jars-bot.mjs [games] */
+import {newGame,moves,solve,mixUp,done,PICS} from '../../jars-rules.js';
 const N=+process.argv[2]||10;{let bad=0,L=[];for(let n=0;n<PICS;n++){let s=0;for(let k=0;k<20;k++){const{J,w}=mixUp(n,Math.random);let Q=J.map(j=>[...j]);for(const[a,b]of w){const c=Q[a].at(-1);while(Q[b].length<4&&Q[a].at(-1)===c)Q[b].push(Q[a].pop())}if(!Q.every(j=>!j.length||done(j)))bad++;s+=w.length}L.push((s/20).toFixed(0))}console.log('pours per picture',L.join(' '),'impossible:',bad)}
 for(const[name,think,wise]of[['first-timer',2.4,.35],['middle',1.6,.75],['good',1.05,1]]){const M=[];for(let g=0;g<N;g++){const G=newGame();let w=2,plan=[];while(G.phase!=='over'){if(G.phase==='pick')G.choose(G.offer[0]);G.step();if(G.events.some(e=>e.k==='pic'))plan=[];G.events.length=0;if((w-=1/60)<=0&&G.phase==='play'&&G.mode==='play'&&!G.pours.length){w=think*(.6+Math.random()*.8);
       if(plan.length&&Math.random()<wise){G.pour(...plan.shift());continue}if(Math.random()<wise){const s=solve(G.J,5000);if(s){plan=s;G.pour(...plan.shift());continue}if(!G.undo())G.again();continue}

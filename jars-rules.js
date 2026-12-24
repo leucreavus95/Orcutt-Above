@@ -1,4 +1,4 @@
-/* The rules of Paint Sort: jars with four layers of paint, pouring, finished jars, points and the clock. Nothing here draws; paint3d.js does that.
+/* The rules of Paint Sort: jars with four layers of paint, pouring, finished jars, points and the clock. Nothing here draws; jars3d.js does that.
    A jar is a list of colors from the bottom up. */
 export const FULL=4,SHIFT=270,PICS=10;
 // which colors each picture needs (0 red, 1 orange, 2 yellow, 3 green, 4 lime, 5 blue, 6 sky, 7 purple, 8 pink, 9 brown)

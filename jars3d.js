@@ -1,6 +1,6 @@
-/* The look and the controls of Paint Sort. The jars, the pouring and the points are in paint-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612240955';
-import {newGame,FULL,PICS,NEEDS,done,fits,solve} from './paint-rules.js?v=202612240955';
+/* The look and the controls of Paint Sort. The jars, the pouring and the points are in jars-rules.js; puzzle-kit.js has what all small puzzle games share. */
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612240955';
+import {newGame,FULL,PICS,NEEDS,done,fits,solve} from './jars-rules.js?v=202612240955';
 const O='stroke="#1b2440" stroke-width="3"',jar=(x,a,b)=>`<path d="M${x} 8v28a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V8" fill="#eef6ff" ${O}/><path d="M${x+2} ${b?18:26}h12v9h-12z" fill="${a}"/><path d="M${x+2} 28h12v6a4 4 0 0 1-4 5h-4a4 4 0 0 1-4-5z" fill="${b||a}"/>`,POW={
   jar:{n:'Extra jar',d:'One more empty jar for every picture',i:`<path d="M8 8v28a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5V8" fill="#eef6ff" ${O}/><path d="M37 14v20M27 24h20" stroke="#37c97a" stroke-width="6"/>`},
   undo:{n:'Nine undos',d:'Take back nine pours in every picture, not three',i:`<path d="M14 12L6 21l9 8" stroke="#2f8bff" stroke-width="5"/><path d="M8 21h20a11 11 0 0 1 0 21H16" stroke="#2f8bff" stroke-width="5"/>`},
@@ -9,7 +9,7 @@ const O='stroke="#1b2440" stroke-width="3"',jar=(x,a,b)=>`<path d="M${x} 8v28a5 
   eye:{n:'Sharp eye',d:'Shows a good pour when you think for a while',i:`<path d="M4 24c8-13 32-13 40 0-8 13-32 13-40 0z" fill="#fff" ${O}/><circle cx="24" cy="24" r="8" fill="#2f8bff" ${O}/><circle cx="24" cy="24" r="3" fill="#1b2440"/>`},
   gold:{n:'Golden color',d:'One color in every picture is worth four times as much',i:`<path d="M24 5l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="#ffc62e" ${O}/>`}};
 const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9 2h6"/></svg>';
-const K=makeKit({id:'paint3d',win:'PAINT',title:'Paint Sort',text:'Pour from jar to jar until every jar has only one color. Every sorted jar paints a part of your picture.',
+const K=makeKit({id:'jars3d',win:'JARS',title:'Paint Sort',text:'Pour from jar to jar until every jar has only one color. Every sorted jar paints a part of your picture.',
   how:['<kbd>Click</kbd> a jar, then the jar to pour into','or arrow keys and <kbd>Space</kbd>, <kbd>U</kbd> takes back'],howTouch:['Tap a jar, then the jar to pour into'],
   fov:24,back:'#bfe3dc',under:'#c9b59a',fill:1.9,sunny:2.1,powers:POW,next:G=>`${G.pics} of ${PICS} pictures are done. You keep the power until the end`,music:{bpm:96,root:208,swing:.25},hurry:G=>G.time<25?1.25:1,
   newGame:()=>newGame(),hud:G=>({main:[CLOCK,`${Math.floor(Math.ceil(G.time)/60)}:${String(Math.ceil(G.time)%60).padStart(2,'0')}`,G.time<25],where:`Picture ${Math.min(PICS,G.n+1)} of ${PICS}`,extra:G.combo>1?`Combo x${Math.min(5,G.combo)}`:'',hint:hint(G)}),
@@ -64,6 +64,8 @@ const jars=Array.from({length:MAXJ},()=>{const g=new THREE.Group();scene.add(g);
 const lidM=many(join([part(rod(JR+.07,JR+.07,.26,28),'#ffffff',[0,.08,0]),part(rod(JR-.05,JR-.05,.2,24),'#ffffff',[0,-.1,0]),part(rod(.16,.18,.14,18),'#ffffff',[0,.27,0])]),solid,MAXJ),starM=many(starGeo(.3,.1),new THREE.MeshStandardMaterial({color:'#ffd23a',emissive:'#ff9d00',emissiveIntensity:.4,roughness:.3}),2),blobM=many(ball,new THREE.MeshStandardMaterial({color:'#fff',roughness:.25}),40),flowM=many(rod(.075,.055,1,12),new THREE.MeshStandardMaterial({color:'#fff',roughness:.3}),4),shadeM=many(new THREE.TorusGeometry(.62,.055,8,34).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}),3,false);
 const maskM=many(new THREE.PlaneGeometry(.42,.5),new THREE.MeshBasicMaterial({map:texture(canvas(96,112,(x,w,h)=>{x.fillStyle='#fff';x.font='bold 96px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('?',w/2,h/2+6)})),transparent:true,opacity:.8,depthWrite:false}),40,false);maskM.renderOrder=3;
 
+const signM=signs(.004).map(g=>many(g,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.5,depthWrite:false}),10,false));signM.forEach(m=>m.renderOrder=3);
+
 /* ---------- what happened ---------- */
 const blobs=[],pos=[];let look=0,pointT=0;
 function happened(e){const G=K.G;switch(e.k){
@@ -91,7 +93,7 @@ function draw(G,dt,t){T=innerHeight>innerWidth*1.02;const sm=innerHeight<430,ti=
   K.lamp([-4,17,16],[T?3.4:7,5,0],T?10.5:11.5,50);floor.position.y=T?-6:-2;room.position.set(0,T?2.4:-2.4,0);easel.position.set(T?2.3:11.6,T?8.3:.35,T?-1:-.6);easel.scale.setScalar(T?1:1.18);shelves.forEach((s,i)=>s.position.set(3.4,i?0:3.75,0));
   if(want){want[2]-=dt;if(G.pour(want[0],want[1])||want[2]<0)want=null}inT=Math.max(0,inT-dt*1.3);pointT=Math.max(0,pointT-dt);look+=dt;
   if(look<4||!G.powers.has('eye')||G.pours.length||G.mode!=='play')tip=null;else if(!tip)tip=G.hint()||[-1,-1];
-  const n=G.J.length;for(const m of[lidM,starM,blobM,flowM,shadeM,maskM])m.begin();
+  const n=G.J.length;for(const m of[lidM,starM,blobM,flowM,shadeM,maskM,...signM])m.begin();
   jars.forEach((g,i)=>{g.visible=i<n;if(i>=n)return;const u=uni[i],p=G.pours.find(p=>p.a===i),q=G.pours.find(p=>p.b===i);let[x,y]=place(i,n),z=0,r=0;const j=G.J[i],home=pos[i]??={y:0};home.y=mix(home.y,sel===i?.55:cur===i&&!ti?.12:0,1-Math.exp(-dt*18));if(tip&&tip[0]===i)home.y=mix(home.y,.3+Math.sin(t*6)*.12,.2);y+=home.y;if(inT>0){const k=clamp(inT*1.7-i*.05);y+=k*k*9}
     let k=0;if(p){const f=p.t/p.far,[tx,ty]=place(p.b,n),s=tx>=x?1:-1,go=f<.3?ease(f/.3):f>.8?ease((1-f)/.2):1;k=clamp((f-.3)/.5);const left=j.length+p.n*(1-k),full=1.62-left/FULL*.62;r=-s*go*full;const X=s*JR,Y=JH/2,lx=X*Math.cos(r)-Y*Math.sin(r),ly=X*Math.sin(r)+Y*Math.cos(r),gx=tx-s*.06-lx,gy=ty+JH/2+.42-ly;x=mix(x,gx,go);y=mix(y,gy,go);z=Math.sin(Math.min(1,go)*Math.PI/2)*.5;
       if(k>0&&k<1){const bot=ty-JH/2+.1+(G.J[p.b].length-p.n*(1-k))/FULL*(JH-.35),head=ty+JH/2+.4;flowM.put(tx-s*.02,(head+bot)/2,.12,0,0,0,1,COL[p.c],head-bot)}}
@@ -101,6 +103,7 @@ function draw(G,dt,t){T=innerHeight>innerWidth*1.02;const sm=innerHeight<430,ti=
     const L=j.map((c,h)=>[h<G.dark[i]&&!done(j)?GREY:cc[c],1]);if(q)for(let h=0;h<q.n;h++)L[L.length-1-h][1]=0;if(q){let m=q.n*k;for(let h=q.n;h>0;h--){const w=L[L.length-h];w[1]=Math.min(1,m);m-=w[1]}}if(p&&k<1)L.push([cc[p.c],p.n*(1-k)]);
     let a=0;const top=.045,step=.86/FULL;for(let h=0;h<5;h++){const w=L[Math.min(h,L.length-1)];if(h<L.length)a+=w[1];u.f.value[h]=L.length?a>0?top+a*step:0:0;if(w)u.c.value[h].copy(w[0])}
     if(!p)for(let h=0;h<Math.min(G.dark[i],j.length);h++)if(!done(j))maskM.put(x,y-JH/2+.05+(top+(h+.5)*step)*(JH-.1),z+JR+.02);
+    if(!p)L.forEach((w,h)=>{if(w[0]!==GREY&&w[1]===1)signM[j[h]].put(x,y-JH/2+.05+(top+(h+.5)*step)*(JH-.1),z+JR+.01,0,0,0,.82)});
     if(done(j)&&!q){const o=home.lid=Math.min(1,(home.lid||0)+dt*4);lidM.put(x,y+JH/2+.08+(1-ease(o))*1.3,z,0,0,0,1,COL[j[0]]);if(j[0]===G.gold)starM.put(x,y,JR+.12,0,Math.sin(t*2)*.5,0,1)}else home.lid=0;
     if(!ti&&(cur===i||tip&&tip[1]===i))shadeM.put(x,place(i,n)[1]-JH/2+.04,0,0,0,0,1,tip&&tip[1]===i?'#ffd23a':'#ffffff')});
   // paint flies from a sorted jar onto the canvas
@@ -109,7 +112,7 @@ function draw(G,dt,t){T=innerHeight>innerWidth*1.02;const sm=innerHeight<430,ti=
   // the canvas shows what is sorted; colors on their way are not there yet
   const fly=new Set(blobs.filter(b=>b.last).map(b=>b.c)),has=new Set(G.J.filter((j,i)=>done(j)&&!G.pours.some(p=>p.b===i)).map(j=>j[0])),on=c=>{if(!has.has(c)||fly.has(c))return 0;const s=spread.find(s=>s[0]===c);return s?s[1]:ti?1:0},sig=G.n+':'+NEEDS[G.n%PICS].map(c=>on(c).toFixed(2)).join();if(sig!==shown&&!(G.phase==='over'&&G.won)){shown=sig;paintSheet(G.n,on)}
   if(G.gold>=0&&G.mode==='play'&&!ti){/* a golden star in the corner of the sheet, in front of its color */const s=easel.scale.x;starM.put(ex+2.2*s,easel.position.y+4.95*s,ez,0,Math.sin(t*2)*.4,0,1);blobM.put(ex+1.5*s,easel.position.y+4.95*s,ez-.1,0,0,0,.26,COL[G.gold])}
-  for(const m of[lidM,starM,blobM,flowM,shadeM,maskM])m.end();
+  for(const m of[lidM,starM,blobM,flowM,shadeM,maskM,...signM])m.end();
   const l=`Undo ${G.undos}`;if(undoB.lastChild.textContent!==l)undoB.lastChild.textContent=l;undoB.disabled=G.undos<1||!G.back.length;againB.disabled=!G.back.length;
   const h=T?4.6:5.2;me.root.scale.setScalar(h);me.root.position.set(T?6.4:15.9,T?8.15:-1.98,T?.2:.8);me.root.rotation.y=T?-.35:-.45;const f=ease(Math.min(1,pointT*4));
   // points at the picture when it gets a new color
