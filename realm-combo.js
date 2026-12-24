@@ -26,7 +26,7 @@ const rlCbPips=(n,of)=>`<i class="rl-pips" aria-hidden="true">${Array.from({leng
 const rlCbBar=B=>{const n=B.combo||0;return`<span class="rlb-combo" role="img" aria-label="${n} of ${RL_CB.max} combo points">${rlCbPips(n,RL_CB.max)}<em>${n} of ${RL_CB.max} points</em></span>`};
 // under a skill's name: what it costs, and whether it asks a question first
 const rlCbSt=(B,i)=>`<span class="cost" aria-label="${rlCbCost(i)} point${rlCbCost(i)>1?'s':''}">${rlCbPips(rlCbCost(i),rlCbCost(i))}</span>${rlCbAsks(B,i)?' ⚡ Question':''}`;
-const rlCbNote=i=>`<b class="good">Right:</b> ${RL_CB.max} points for your team, this move uses ${rlCbCost(i)} · <b class="bad">Wrong or late:</b> ${RL_CB.wrong} point, enough for this move`;
+const rlCbNote=i=>`<b class="good">Right:</b> ${RL_CB.max} team points, this move uses ${rlCbCost(i)} · <b class="bad">Wrong or late:</b> ${RL_CB.wrong} point`;
 const rlCbSaid=(B,i,ok,late)=>ok?`Right! ${RL_CB.max} points. ${B.combo} left after this move`:`${late?'Out of time':'Not quite'}. ${RL_CB.wrong} point, enough for this move`;
 if(typeof document!=='undefined'){const st=document.createElement('style');st.textContent=`
 .rl-pips{display:inline-flex;gap:4px;vertical-align:-1px;font-style:normal}.rl-pips>i{width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff59}

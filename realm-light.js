@@ -93,7 +93,7 @@ function settle(force){const L=this.children;if(this.matrixAutoUpdate)own(this);
   for(let i=0,n=L.length;i<n;i++){const c=L[i];if(!now||c.visible){
       // a slow computer (drawNear): a house or a camp in which nothing has moved for a while is gone through every fourth picture. When it moves itself, at once
       if(calmly&&now&&!force&&c.isGroup&&this.isScene){const u=c.userData,p=c.position,e=c.matrix.elements,q=c.quaternion,w=c.stood;
-        if(u.rests&&w&&!u.fresh)continue;
+        if(u.rests&&w&&!u.fresh)continue;   // fresh: something was just put into it, which would be drawn at the middle of the map
         if(u.still>30&&(c.id+now)&3&&w&&p.x===e[12]&&p.y===e[13]&&p.z===e[14]&&q._y===w[1]&&q._w===w[3])continue;
         const m=moved;c.updateMatrixWorld(force);u.fresh=false;u.still=moved===m?(u.still||0)+1:0;continue}
       c.updateMatrixWorld(force);continue}

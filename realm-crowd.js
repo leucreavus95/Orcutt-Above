@@ -7,32 +7,35 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612240321';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240321';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240321';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240321';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240321';
+import {makeStudent} from './student3d.js?v=202612240415';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240415';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240415';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240415';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240415';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
 /* ---------- the thinning runs beside the page (realm-thin.js), or in it where a page can't start one ---------- */
+// how much each of a point's eight numbers counts while thinning: normal, color, leg, forearm
+const WEIGH=[.25,.25,.25,.6,.6,.6,.5,.5];
 let worker,jobs=new Map(),jobN=0;
 const breath=()=>new Promise(ok=>setTimeout(ok,0));
 async function thin(index,at,ex,sizes){
   if(worker===undefined)try{worker=new Worker(new URL('./realm-thin.js'+new URL(import.meta.url).search,import.meta.url),{type:'module'});worker.onmessage=e=>{const j=jobs.get(e.data.id);jobs.delete(e.data.id);if(j)j(e.data.out||null)};worker.onerror=()=>{worker=null;for(const j of jobs.values())j(null);jobs.clear()}}catch(e){worker=null}
-  if(worker){const id=++jobN,out=await new Promise(ok=>{jobs.set(id,ok);worker.postMessage({id,index,at,ex,sizes})});if(out)return out}
-  await Simplify.ready;let ix=index;const out=[];for(const[tris,err]of sizes){out.push(ix=Simplify.simplifyWithAttributes(ix,at,3,ex,6,[.25,.25,.25,.6,.6,.6],null,tris*3,err,['Permissive'])[0]);await breath()}return out}
+  if(worker){const id=++jobN,out=await new Promise(ok=>{jobs.set(id,ok);worker.postMessage({id,index,at,ex,sizes,w:WEIGH})});if(out)return out}
+  await Simplify.ready;let ix=index;const out=[];for(const[tris,err]of sizes){out.push(ix=Simplify.simplifyWithAttributes(ix,at,3,ex,8,WEIGH,null,tris*3,err,['Permissive'])[0]);await breath()}return out}
 
 /* ---------- dressing without a stutter ----------
    A body takes 150 ms of work, half a second on a slow computer. It is cut into pieces of about 8 ms, one for each picture of the world.
-   Under a loading picture nobody sees the world move, so there the pieces follow each other at once. */
+   Under a loading picture nobody sees the world move, so there the pieces are bigger and follow each other at once. */
 const covered=()=>{try{return!!parent.document.querySelector('.cmx')}catch(e){return false}};
-const pause=()=>covered()?breath():new Promise(ok=>{let on=false;const go=()=>{if(!on){on=true;setTimeout(ok,0)}};requestAnimationFrame(go);setTimeout(go,50)});   // the timer: a hidden page has no pictures to wait for
+export const pause=()=>covered()?breath():new Promise(ok=>{let on=false;const go=()=>{if(!on){on=true;setTimeout(ok,0)}};requestAnimationFrame(go);setTimeout(go,50)}),piece=()=>covered()?30:8;   // the timer: a hidden page has no pictures to wait for
 /* ---------- light bodies from a dressed figure ----------
    Everything the student wears becomes one mesh with its colors on the points, and is then thinned out
-   (three-simplify.js) to each of the given numbers of triangles. The painted face stays a sheet of its own. */
+   (three-simplify.js) to each of the given numbers of triangles. The painted face stays a sheet of its own.
+   read() needs the figure as it is dressed; what it gives back does the rest, and by then the figure may wear something else. */
 const UP=new THREE.Color();
-async function bake(st,sizes){
+async function read(st){
   const names=st.skin.skeleton.bones.map(b=>b.name),P=[],N=[],C=[],J=[],W=[],I=[],parts=[];
   st.skin.parent.traverse(o=>{if(o.isSkinnedMesh&&(o===st.skin||o.visible)&&!/glass$/.test(o.material.name))parts.push([o,null])});
   for(const k in st.face.noses)if(st.face.noses[k].visible)parts.push([st.face.noses[k],names.indexOf('Head')]);
@@ -41,24 +44,25 @@ async function bake(st,sizes){
     const point=i=>{if(id[i]>=0)return id[i];const n=P.length/3;P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(nr.getX(i),nr.getY(i),nr.getZ(i));col.copy(m.color);if(vc){col.r*=vc.getX(i);col.g*=vc.getY(i);col.b*=vc.getZ(i)}
       if(px){const u=Math.min(im.width-1,((uv.getX(i)%1+1)%1)*im.width|0),w=(uv.getY(i)%1+1)%1,h=Math.min(im.height-1,(m.map.flipY?1-w:w)*im.height|0),k=(h*im.width+u)*4;col.multiply(UP.setRGB(px[k]/255,px[k+1]/255,px[k+2]/255,THREE.SRGBColorSpace))}
       C.push(col.r,col.g,col.b);if(bone==null)for(let j=0;j<4;j++){J.push(to[si.getComponent(i,j)]);W.push(sw.getComponent(i,j))}else{J.push(bone,0,0,0);W.push(1,0,0,0)}return id[i]=n};
-    const end=Math.min(ix.count,g.drawRange.start+g.drawRange.count);let late=performance.now()+8;for(let t=g.drawRange.start;t<end;t++){I.push(point(ix.getX(t)));if(!(t&511)&&performance.now()>late){await pause();late=performance.now()+8}}
+    const end=Math.min(ix.count,g.drawRange.start+g.drawRange.count);let late=performance.now()+piece();for(let t=g.drawRange.start;t<end;t++){I.push(point(ix.getX(t)));if(!(t&511)&&performance.now()>late){await pause();late=performance.now()+piece()}}
     await pause()}
-  const at=new Float32Array(P),ex=new Float32Array(P.length*2);for(let i=0;i<P.length/3;i++)for(let j=0;j<3;j++){ex[i*6+j]=N[i*3+j];ex[i*6+3+j]=C[i*3+j]}
-  await pause();const out=[];for(const index of await thin(new Uint32Array(I),at,ex,sizes)){
+  const at=new Float32Array(P),n8=P.length/3,ex=new Float32Array(n8*8),leg=names.map(n=>/(Left|Right)(Leg|Foot|Toe)/.test(n)?2:/UpLeg/.test(n)?1:0),fore=names.map(n=>/ForeArm|Hand/.test(n));
+  // beside the normal and the color: how much a point belongs to the leg (the thigh counts 1, the shin 2) and to the forearm, so that hips, knees and elbows keep points of their own and nothing spans a bent joint
+  for(let i=0;i<n8;i++){for(let j=0;j<3;j++){ex[i*8+j]=N[i*3+j];ex[i*8+3+j]=C[i*3+j]}for(let j=0;j<4;j++){const b=J[i*4+j],w=W[i*4+j];ex[i*8+6]+=w*leg[b];if(fore[b])ex[i*8+7]+=w}}
+  return async sizes=>{await pause();const out=[];for(const index of await thin(new Uint32Array(I),at,ex,sizes)){
     const map=new Map(),pick=[],ids=[];for(const i of index){let n=map.get(i);if(n==null){n=pick.length;map.set(i,n);pick.push(i)}ids.push(n)}
     const take=(a,w,T)=>{const o=new T(pick.length*w);pick.forEach((i,n)=>{for(let j=0;j<w;j++)o[n*w+j]=a[i*w+j]});return new THREE.BufferAttribute(o,w)},g=new THREE.BufferGeometry();
     g.setAttribute('position',take(P,3,Float32Array));g.setAttribute('normal',take(N,3,Float32Array));g.setAttribute('color',take(C,3,Float32Array));g.setAttribute('skinIndex',take(J,4,Uint16Array));g.setAttribute('skinWeight',take(W,4,Float32Array));g.setIndex(ids);out.push(g);await pause()}
-  return out}
+  return out}}
 let tailor=null;const made=new Map();   // bodies are kept for as long as the page is open: whoever walks away and comes back is there at once
 const clothMat=new THREE.MeshLambertMaterial({vertexColors:true});
-// one at a time: there is only one figure to dress
+// one at a time: there is only one figure to dress. The next one gets dressed while the last one is still being thinned out
 let dressing=Promise.resolve();
-export function lightBody(look){const b=dressing.then(()=>dressOne(look));dressing=b.catch(()=>{});return b}
-async function dressOne(look){tailor??=await makeStudent();const st=tailor,key=JSON.stringify(look);if(made.has(key))return made.get(key);await st.set(look,pause);st.root.updateMatrixWorld(true);await pause();
-  const[near,far]=await bake(st,[[12000,.02],[2600,.08]]);
+export function lightBody(look){const b=dressing.then(()=>dressOne(look));dressing=b.catch(()=>{});return b.then(o=>o.b)}
+async function dressOne(look){tailor??=await makeStudent();const st=tailor,key=JSON.stringify(look);if(made.has(key))return{b:made.get(key)};await st.set(look,pause);st.root.updateMatrixWorld(true);await pause();
   const src=st.face.sheet.material.map.image,c=document.createElement('canvas');c.width=476;c.height=410;c.getContext('2d').drawImage(src,0,0,476,410);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  const b={near,far,face:t,st};if(made.size<80)made.set(key,b);else b.own=true;return b}
+  const thinned=await read(st),own=made.size>=80,b=(async()=>{const[near,far]=await thinned([[12000,.02],[2600,.08]]),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return{near,far,face:t,st,own}})();
+  if(!own){made.set(key,b);b.catch(()=>made.delete(key))}return{b}}
 /* ---------- the class ---------- */
 const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 const blobG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
