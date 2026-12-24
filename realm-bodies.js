@@ -11,8 +11,8 @@
    ================================================================ */
 import * as THREE from './three.module.min.js';
 import {MeshoptDecoder as Unpack} from './three-meshopt.js';
-import {bareBody} from './student3d.js?v=202612242244';
-import {BODIES,STAMP} from './realm-bodylist.js?v=202612242244';
+import {bareBody} from './student3d.js?v=202612242306';
+import {BODIES,STAMP} from './realm-bodylist.js?v=202612242306';
 const mark=look=>{let h=2166136261;for(const c of JSON.stringify(look))h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(36)};
 const files={};   // name -> the promise of {head, bin}
 const file=name=>files[name]??=fetch(new URL(`models/people/${name}.bin?v=${STAMP}`,import.meta.url)).then(r=>{if(!r.ok)throw Error(name+' '+r.status);return Promise.all([r.arrayBuffer(),Unpack.ready])})

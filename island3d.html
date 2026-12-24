@@ -50,24 +50,24 @@
 <script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
 window.__up=1;   // the code is all here (rlFrame in realm-line.js)
-import('./realm-press.js?v=202612242244').catch(()=>{});   // buttons that go down and light up
+import('./realm-press.js?v=202612242306').catch(()=>{});   // buttons that go down and light up
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import * as I from './realm-island.js?v=202612242244';
-import * as P from './realm-plots.js?v=202612242244';
-import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612242244';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612242244';
-import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612242244';
-import {campMats} from './realm-campart.js?v=202612242244';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612242244';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612242244';
-import {makeFriends} from './realm-friends.js?v=202612242244';
-import {makeFurnish} from './realm-furnish.js?v=202612242244';
-import {makeRounds} from './realm-rounds.js?v=202612242244';
-import {keptStep,numbered,fours} from './realm-light.js?v=202612242244';
-import {makeSim,NAMES} from './island-sim.js?v=202612242244';
+import * as I from './realm-island.js?v=202612242306';
+import * as P from './realm-plots.js?v=202612242306';
+import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612242306';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,TURN,RIDE} from './student-gait.js?v=202612242306';
+import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612242306';
+import {campMats} from './realm-campart.js?v=202612242306';
+import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612242306';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612242306';
+import {makeFriends} from './realm-friends.js?v=202612242306';
+import {makeFurnish} from './realm-furnish.js?v=202612242306';
+import {makeRounds} from './realm-rounds.js?v=202612242306';
+import {keptStep,numbered,fours} from './realm-light.js?v=202612242306';
+import {makeSim,NAMES} from './island-sim.js?v=202612242306';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -147,8 +147,8 @@ for(const k of[...built.map(b=>b.k),...['tree','pine','birch','blossom','palm'].
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await again(()=>import('./realm-sound.js?v=202612242244'));
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612242244'));
+const {worldSound}=await again(()=>import('./realm-sound.js?v=202612242306'));
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612242306'));
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+3.2)}
 built.forEach(measure);
@@ -337,10 +337,13 @@ const me={x:0,z:98,y:0,fl:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle
 const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.root);const setLook=()=>mine.set(real?D0.look:lookFor('you'+me.n));
 me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
 me.up=()=>me.y-I.footAt(me.x,me.z);
-const ride=makeRide({scene,me,heightAt:I.footAt,tall:1.65,body:()=>mine.root,may:()=>!indoors&&!furnish.on,never:()=>!!indoors,say:t=>say(t),told:k=>real&&real.ride&&real.ride(k)});
+const ride=makeRide({scene,me,heightAt:I.footAt,tall:1.65,body:()=>mine.root,room:(x,z)=>{const q=pushOut(x,z,BODY,me.fl);return I.walkable(x,z)&&!!q&&Math.hypot(q[0]-x,q[1]-z)<.05},shift(dx,dz){const x=me.x+dx,z=me.z+dz;if(I.walkable(x,z)&&pushOut(x,z,BODY,me.fl)){me.x=x;me.z=z}},may:()=>!indoors&&!furnish.on,never:()=>!!indoors,say:t=>say(t),told:k=>real&&real.ride&&real.ride(k)});
+const feet=makeSteps(mine.root);mine.root.rotation.order='YXZ';
 const emo=makeEmoter(mine.root),moves=()=>Math.hypot(me.vx,me.vz)>.5||ride.up>.05;
-function emote(e){const m=moves();if(!emo.play(e,m)&&m)return;if(friends)friends.emote(e,me);else sim.waved(e)}
-const picker=makePicker({at:$('emotes'),may:()=>!furnish.on&&!$('win').classList.contains('on'),riding:()=>ride.up>.05,say:t=>say(t),play:emote});
+// picked while they still climb down from their mount: it begins when they stand
+let nextEmote=null;
+function emote(e){if(ride.state==='off'&&!EMOTES[e].arms){nextEmote=e;return}nextEmote=null;const m=moves();if(!emo.play(e,m)&&m)return;if(friends)friends.emote(e,me);else sim.waved(e)}
+const picker=makePicker({at:$('emotes'),may:()=>!furnish.on&&!$('win').classList.contains('on'),riding:()=>ride.up>.05&&ride.state!=='off',say:t=>say(t),play:emote});
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
 addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(picker.key(e.code)){e.preventDefault();return}if(e.code==='Escape'&&mate.shown!=null)mate.shut();if(e.code==='KeyF')use();if(e.code==='KeyC'&&guest)mate.card(guest);if(e.code==='KeyR')ride.toggle()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 renderer.domElement.addEventListener('pointerdown',e=>{document.activeElement?.blur?.();if(!furnish.down(e))drag={id:e.pointerId,x:e.clientX}});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
@@ -459,14 +462,16 @@ function step(dt,now){
   const deco=furnish.on;let ix=deco?0:(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=deco?0:(down('up')?1:0)-(down('down')?1:0)-stick.y;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=ride.on?ride.pace[run?'gallop':'trot']:run?7:4.55,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),k=1-Math.pow(.0005,dt);
-  me.vx=lerp(me.vx,(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
+  // as in the 3D world: whoever wants to go the other way turns first, and whoever sits gets up first
+  const wx=fx*iz-fz*ix,wz=fz*iz+fx*ix,ahead=il>.1?(wx*Math.sin(me.yaw)+wz*Math.cos(me.yaw))/Math.max(.1,Math.hypot(wx,wz)):1,go=sp*facing(ahead)*(ride.busy?.25:1)*(1-emo.sunk);me.vx=lerp(me.vx,wx*go,k);me.vz=lerp(me.vz,wz*go,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
   if(I.walkable(nx,nz)){me.x=nx;me.z=nz}else if(I.walkable(nx,oz)){me.x=nx;me.vz=0}else if(I.walkable(ox,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0;
   const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&(q[0]!==me.x||q[1]!==me.z)&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes(dt);const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
-  if(Math.hypot(me.vx,me.vz)>.4){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
-  me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
+  turnTo(me,il>.1?Math.atan2(wx,wz):null,dt,ride.up>.3?RIDE:TURN);leanTo(me,spd,dt);
+  me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.set(ride.up>.05?0:me.tip,me.yaw,me.bank);
   emo.before();ride.before();const g=ride.up>.3?'idle':gaitOf(me.gait,spd,mine.clips);if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;cur=gaitTo(cur,gaitClip(g,mine.clips),.22)}
-  cur.timeScale=gaitRate(me.gait,spd);furnish.body(dt,()=>mine.mixer.update(dt));
-  rideShown();ride.step(dt);if(furnish.on)emo.stop();if(emo.on&&emo.t<.7&&!moves()){const w=camYaw-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}const held=emo.held;emo.step(dt,moves());if(held&&!emo.on&&friends)friends.emote('stop',me);me.tag.position.y=1.98+ride.up*.77;
+  cur.timeScale=gaitRate(me.gait,spd);feet.off();furnish.body(dt,()=>mine.mixer.update(dt));
+  feet.pose(dt,{stop:(il<.1||ahead<.4)&&(spd>.05||Math.abs(me.tr)>.5||me.gait!=='idle'),rest:me.gait==='idle'&&spd<.05&&Math.abs(me.tr)<.1,vx:me.vx,vz:me.vz,ground:(x,z)=>indoors?me.y:I.footAt(x,z),skip:ride.up>.05||deco||!!emo.on,tall:1.65});
+  rideShown();ride.step(dt);if(nextEmote&&ride.state!=='off')emote(nextEmote);if(furnish.on)emo.stop();if(emo.on&&emo.t<.7&&!moves()){const w=camYaw-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}const held=emo.held,gone=emo.gone;emo.step(dt,moves()||il>.1);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me);me.tag.position.y=1.98+ride.up*.77;
   const tall=camera.aspect<1,cx=me.x+Math.sin(camYaw)*camNow[0]+camNow[1],cz=me.z+Math.cos(camYaw)*camNow[0]+camNow[2],e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
   if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;
   camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
