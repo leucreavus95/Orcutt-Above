@@ -24,7 +24,7 @@ export function makeRace(A){
   const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,look=0;
   const box=document.createElement('div');box.id='race';box.setAttribute('role','status');document.querySelector('.hud').append(box);
   const st=document.createElement('style');st.textContent=`
-  #race{display:none;position:absolute;left:50%;top:74px;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(18,16,30,.82);text-align:center;font:700 15px system-ui;white-space:nowrap}#race.on{display:block}
+  #race{display:none;position:absolute;left:50%;top:74px;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(18,16,30,.82);text-align:center;font:700 15px system-ui,sans-serif;white-space:nowrap}#race.on{display:block}
   #race .big{display:flex;gap:14px;align-items:center;justify-content:center;font-size:30px;font-variant-numeric:tabular-nums}#race .way{display:inline-block;width:0;height:0;border:11px solid transparent;border-top:0;border-bottom:20px solid #ffd23f}#race small{display:block;font-weight:600;font-size:13px;color:#d8d5e4;margin-top:2px}
   #race ol{list-style:none;margin:4px 0 0;padding:0;font-size:14px;font-weight:600;display:grid;gap:2px}#race ol li{display:flex;justify-content:space-between;gap:22px}#race .go{font-size:54px;line-height:1;color:#ffd23f}
   @media(max-width:760px){.hud:has(#race.on) .next{visibility:hidden}}`;document.head.append(st);

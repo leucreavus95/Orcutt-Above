@@ -10,18 +10,16 @@
    and they pick them up and hold them in front of them with both hands (Albert, 11:12 PM). Two travelers walk the
    roads around the village with a sack on their back.
    Every student sees them at the same work in the same place: each trip has its fixed time (TRIP), and
-   what they do in it comes from the shared time and dice (realm-same.js). Someone who was held up walks a
-   little faster until they are back on time. Nothing is saved, and nobody gets goods.
+   what they do in it comes from the shared time and dice (realm-same.js). Nobody stops for a student or
+   looks at them: they go round whoever is in the way. Nothing is saved, and nobody gets goods.
    Only the villages around the student are awake, on either side of a border. Someone too far away to be
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {nameTag} from './realm-crowd.js?v=202612232319';
-import {dice} from './realm-same.js?v=202612232319';
+import {dice,around,beside} from './realm-same.js?v=202612240010';
 const CELL=1.5,SLOWER=5,LAND=156,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],TRIP=190,TOUR=150,CLOSER=2.5;     // how far from the village they work; seconds for one trip there and back, for a traveler's way from one place to the next, and for the last steps up to the work
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-logs',s:.5},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
-const HELLO={chop:['Good wood this year!','Mind your head!'],mine:['Hard as ever, this rock.','Watch the splinters!'],pick:['Smell that? Fresh!','Supper won’t pick itself.'],load:['Off to the trading stand!','Heavy, but worth it.'],road:['Well met, friend!','A long road today.','Safe travels!','I came all the way on foot.']};
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),ease=x=>x*x*(3-2*x);
 /* A: scene, me, camera, folk, kit, prop, partOf, looks (town: list of looks), towns ([{id,x,z}]), ROADS, stands(), room(x,z,r): is there space (only what stands there for every student counts), build(town): put up what is still missing around it, and say how much stands there, now(): the time everybody shares (seconds), students(): [x,z] of everybody who plays here, away(x,z): is it a camp or a boss's walk,
    roadDist, regAt(x,z): the land there, others(): everybody else about [{x,z}], ground, solidC, dropSolid */
@@ -75,9 +73,7 @@ export function makeWorkers(A){
     // the working moves go over the clip, like the student's
     w.o.emo={before(){if(!w.R)w.R=kit.rig(w.o.turn,kit.TALL);w.R.before()},step(dt){const r=w.R;r.after();w.w+=((w.move?1:0)-w.w)*Math.min(1,dt*9);if(w.move)w.last=w.move;if(w.w>.02&&w.last)r.pose(w.last.s,w.w,w.last.tool&&tool(w),w.last.give||0);if(w.tool)w.tool.visible=!!(w.last&&w.last.tool&&w.w>.4&&w.g.visible);if(w.job==='road')onBack(w);else inFront(w,dt)}}}
   function tool(w){if(!w.tool){w.tool=kit.tools[w.job].clone();A.scene.add(w.tool)}return w.tool}
-  function bare(w){if(w.g)A.scene.remove(w.g);if(w.tool)A.scene.remove(w.tool);if(w.pack)w.pack.removeFromParent();if(w.solid)A.dropSolid(w.solid);if(w.tag)hush(w);Object.assign(w,{pack:null,low:null,g:null,o:null,R:null,tool:null,solid:null,move:null,last:null})}
-  const hush=w=>{w.tag.removeFromParent();w.tag.material.map.dispose();w.tag.material.dispose();w.tag=null};
-  function hello(w,kind){if(w.said>0||!w.g||all.some(q=>q.tag))return;w.said=55;w.tag=nameTag(HELLO[kind][dice(w.town.id,w.i,w.k,kind)*HELLO[kind].length|0]);w.tag.position.y=2;w.tag.scale.multiplyScalar(1.2);w.g.add(w.tag);w.talk=3}
+  function bare(w){if(w.g)A.scene.remove(w.g);if(w.tool)A.scene.remove(w.tool);if(w.pack)w.pack.removeFromParent();if(w.solid)A.dropSolid(w.solid);Object.assign(w,{pack:null,low:null,g:null,o:null,R:null,tool:null,solid:null,move:null,last:null})}
 
   /* ---------- a day's work ---------- */
   // where each of a village's three stands beside the trading stand, and where the goods go
@@ -150,13 +146,9 @@ export function makeWorkers(A){
     if(st==='near'||st==='back'&&s-from<CLOSER){const k=st==='near'?(s-from)/CLOSER:1-(s-from)/CLOSER,x=e[0]+(sp.x-e[0])*k,z=e[1]+(sp.z-e[1])*k,l=Math.hypot(sp.x-e[0],sp.z-e[1]);return{x,z,rot:l<.1?sp.yaw:Math.atan2(sp.x-e[0],sp.z-e[1])+(st==='near'?0:Math.PI),go:l>.1}}
     if(st==='back'){const q=along(p,Math.max(0,D.l-(s-from-CLOSER)*LADEN));return{...q,rot:q.rot+Math.PI,go:true}}
     return{x:sp.x,z:sp.z,rot:st==='load'&&w.low?Math.atan2(w.low[0]-w.x,w.low[1]-w.z):sp.yaw}}
-  function step(w,dt,now){w.said-=dt;if(w.tag&&(w.talk-=dt)<0)hush(w);
-    const S=A.students(),n=Math.min(...S.map(q=>Math.hypot(w.x-q[0],w.z-q[1])));let late=now-w.at,D=w.trips.get(which(w,w.at));
+  function step(w,dt,now){const S=A.students();let late=now-w.at,D=w.trips.get(which(w,w.at));
     if(late>30||late<-5||!w.placed){w.at=now;late=0;w.placed=false}
-    // a student in the way, whoever it is: stop, and say something. But not for long, or whoever comes later would find them elsewhere
-    if(n>4)w.tired=0;const walks=w.st==='out'||w.st==='back'||w.st==='road',halt=w.halt=!!w.g&&walks&&n<(w.halt?2.7:2)&&w.tired<8;
-    if(halt){w.tired+=dt;hello(w,w.job==='road'?'road':w.pack?'load':w.job)}
-    else w.at=Math.min(now,(w.st==='home'||w.st==='rest')&&D?Math.min(now,Math.max(w.at,begins(w,which(w,w.at))+(w.st==='home'?D.at.out??0:w.len)+.01)):w.at+dt*(late>dt*1.5?1.35:1));
+    w.at=Math.min(now,(w.st==='home'||w.st==='rest')&&D?Math.min(now,Math.max(w.at,begins(w,which(w,w.at))+(w.st==='home'?D.at.out??0:w.len)+.01)):w.at+dt*(late>dt*1.5?1.35:1));
     const k=which(w,w.at);if(k!==w.k){w.k=k;for(const q of w.trips.keys())if(typeof q==='number'?q<k-2:+q.slice(1)<k-4)w.trips.delete(q)}
     ask(w,k);ask(w,k+1);if(w.job!=='road'){ask(w,k-1);gone(w,k-1,now);if(w.st!=='work')gone(w,k,now)}
     D=w.trips.get(k);if(!D){// nowhere to go this time, or not worked out yet
@@ -167,27 +159,29 @@ export function makeWorkers(A){
     const p=where(w,D,s,st),ox0=w.sx,oz0=w.sz;let ox=0,oz=0;
     const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<BODY)w.see=true;else if(d>BODY+8)w.see=false;
     // nobody walks through anybody: they step aside a little
-    if(w.g&&p.go&&!halt&&st!=='near')for(const q of[...A.others(),...all.filter(q=>q!==w&&q.placed),...S.map(q=>({x:q[0],z:q[1]}))]){const ex=p.x-q.x,ez=p.z-q.z,e=Math.hypot(ex,ez);if(e>.95)continue;const h=.95-e,a=e<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*h;oz+=Math.cos(a)*h}
-    if((ox||oz)&&!A.room(p.x+ox,p.z+oz,.33))ox=oz=0;const e=Math.min(1,dt*3);w.sx=ox0+(ox-ox0)*e;w.sz=oz0+(oz-oz0)*e;
+    if(w.g&&p.go&&st!=='near')for(const q of[...A.others(),...all.filter(q=>q!==w&&q.placed)]){const ex=p.x-q.x,ez=p.z-q.z,e=Math.hypot(ex,ez);if(e>.95)continue;const h=.95-e,a=e<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*h;oz+=Math.cos(a)*h}
+    if((ox||oz)&&!A.room(p.x+ox,p.z+oz,.33))ox=oz=0;
+    // a student: round them, or beside them where they stay. Whoever stands there already doesn't give way
+    if(p.go||w.speed>.05){const[a,b]=p.go&&st!=='near'?around(w,p.x,p.z,p.rot,S,A.room):beside(p.x,p.z,S);w.ax=a;w.az=b}ox+=w.ax;oz+=w.az;const e=Math.min(1,dt*3);w.sx=ox0+(ox-ox0)*e;w.sz=oz0+(oz-oz0)*e;
     // to where the timetable wants them. A spot that turned out a little different is walked to, not jumped to
     let dx=p.x+w.sx-w.x,dz=p.z+w.sz-w.z,l=Math.hypot(dx,dz);const most=2.6*dt;if(!fresh&&w.g&&l>most&&l<6){dx*=most/l;dz*=most/l;l=most}w.x+=dx;w.z+=dz;
     const v=l/Math.max(dt,.001);w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.04)w.speed=0;
-    if(fresh){w.rot=p.rot;w.placed=true;w.speed=0}else if(!halt)w.rot+=turn(w.rot,!p.go&&v>.4?Math.atan2(dx,dz):p.rot)*Math.min(1,dt*5);
+    if(fresh){w.rot=p.rot;w.placed=true;w.speed=0}else w.rot+=turn(w.rot,!p.go&&v>.4?Math.atan2(dx,dz):p.rot)*Math.min(1,dt*5);
     if(w.see)body(w);else if(w.g)bare(w);if(!w.g)return;
     if(D.t&&st!=='home')begin(w,D);
-    if(st==='work'){work(w,D,at);if(n<4.5)hello(w,w.job)}
+    if(st==='work'){work(w,D,at)}
     else if(st==='load'&&w.o.ready){if(!w.pack)goodsDown(w,D,at<1);bend(w,dt,at-wait(D.t),true)}
     else if((st==='back'||st==='drop'&&at<1.4||st==='road'||st==='rest')&&!w.pack){w.pack=goods(w.job);w.up=1}
     if(st==='back'){w.up=1;w.low=null;w.move=null}
     if(st==='drop'){w.pile=w.post;w.low=[w.post.x,w.post.z];bend(w,dt,at-.4,false)}
-    const rooted=!walks&&st!=='near'&&!p.go&&w.speed<.05&&w.job!=='road';if(rooted&&!w.solid&&Math.hypot(w.x-me.x,w.z-me.z)>.75)w.solid=A.solidC(w.x,w.z,.28);else if(!rooted&&w.solid){A.dropSolid(w.solid);w.solid=null}
-    w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed;w.o.fixed=st!=='rest'&&st!=='home'&&!halt;if(!w.o.ready||far(w,me)>LIVE){if(w.tool)w.tool.visible=false;if(w.pack&&(!w.o.ready||w.job!=='road'))w.pack.visible=w.o.ready&&far(w,me)<BODY}}
+    const rooted=!['out','back','road'].includes(st)&&st!=='near'&&!p.go&&w.speed<.05&&w.job!=='road';if(rooted&&!w.solid&&Math.hypot(w.x-me.x,w.z-me.z)>.75)w.solid=A.solidC(w.x,w.z,.28);else if(!rooted&&w.solid){A.dropSolid(w.solid);w.solid=null}
+    w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;w.o.speed=w.speed;w.o.fixed=true;if(!w.o.ready||far(w,me)>LIVE){if(w.tool)w.tool.visible=false;if(w.pack&&(!w.o.ready||w.job!=='road'))w.pack.visible=w.o.ready&&far(w,me)<BODY}}
   // what grows around a village, its roads, and where its people rest. All of it is worked out again when something was built there
   function ready(T,anew){const W=!anew&&A.ways&&A.ways(T);if(W){if(!T.kept){T.kept=W;T.sig='kept';T.posts=W.posts.map((p,i)=>{const[[X,Z],[x,z]]=un(T,p);return{X,Z,x,z,slot:JOBS[i]}})}return}
     const sig=A.build(T);if(T.sig===sig)return;T.sig=sig;posts(T);T.roads=A.ROADS.filter(r=>[.12,.5,.88].some(t=>Math.hypot(r.ax+(r.bx-r.ax)*t-T.x,r.az+(r.bz-r.az)*t-T.z)<115));
     T.things=Object.fromEntries(JOBS.map(j=>[j,kit.things.filter(t=>{const d=Math.hypot(t.x-T.x,t.z-T.z);return t.job===j&&t.reg===T.id[0]&&d>NEARBY[0]&&d<NEARBY[1]&&!A.away(t.x,t.z)}).sort((a,b)=>a.id<b.id?-1:1)]))}
   function wake(T){T.on=true;T.piles=T.piles||[];T.look=3;ready(T);
-    (A.looks[T.id]||[]).slice(5,10).forEach((l,i)=>all.push({look:l.look,town:T,sig:T.sig,job:i<3?JOBS[i]:'road',st:'',i,k:null,len:i<3?TRIP:TOUR,off:i<3?i*63:(i-3)*75,post:T.posts[i],trips:new Map(),asked:new Set(),at:A.now(),x:T.x,z:T.z,rot:0,speed:0,sx:0,sz:0,said:0,tired:0,n:0,up:1,placed:false}))}
+    (A.looks[T.id]||[]).slice(5,10).forEach((l,i)=>all.push({look:l.look,town:T,sig:T.sig,job:i<3?JOBS[i]:'road',st:'',i,k:null,len:i<3?TRIP:TOUR,off:i<3?i*63:(i-3)*75,post:T.posts[i],trips:new Map(),asked:new Set(),at:A.now(),x:T.x,z:T.z,rot:0,speed:0,sx:0,sz:0,ax:0,az:0,side:0,n:0,up:1,placed:false}))}
   function sleep(T){T.on=false;for(let i=all.length;i--;)if(all[i].town===T){bare(all[i]);drop(all[i]);all.splice(i,1)}for(const p of T.piles.splice(0))p.g.removeFromParent()}
   let last=0;
   return{all,towns:A.towns,write,posts(id){const T=A.towns.find(t=>t.id===id);if(!T)return[];ready(T);return T.posts.map(p=>[p.X,p.Z])},
