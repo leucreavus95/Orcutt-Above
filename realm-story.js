@@ -51,8 +51,8 @@ const RL_CAMPS={
 const rlIsCamp=id=>!!RL_CAMPS[id];
 
 /* ---------- labyrinths ----------
-   Rooms sit on a grid (col,row), row 0 at the entrance. */
-const RL_MAZE={g6:{n:'Gale Hollow',cost:6,
+   Rooms sit on a grid (col,row), row 0 at the entrance. todo: what to do next, one short line on the screen until the labyrinth is won. */
+const RL_MAZE={g6:{n:'Gale Hollow',cost:6,todo:z=>{const n=(z.white?1:0)+(z.black?1:0);return z.open?'Find the root-cutter axe':n<2?`Find both feathers: ${n} of 2`:'Open the gate with the feathers'},
   rooms:{in:{c:0,r:0,n:'Entrance'},wind:{c:1,r:0,n:'Hall of wind'},wind2:{c:2,r:0,n:'Hall of wind'},guard:{c:3,r:0,n:'Guard room'},nest:{c:0,r:1,n:'Owl nest'},mill:{c:1,r:1,n:'Windmill'},fire:{c:2,r:1,n:'Campfire'},statues:{c:3,r:1,n:'Four stone owls'},
     blocks:{c:0,r:2,n:'Heavy stones'},bridge:{c:1,r:2,n:'Over the drop'},chest:{c:2,r:2,n:'Treasure'},gate:{c:3,r:2,n:'Gate keepers'},loft:{c:1,r:3,n:'Secret: the feather loft'},hidden:{c:2,r:3,n:'Secret: the walled room'},warden:{c:3,r:3,n:'Warden'}},
   // the third word is what closes the way: pk_ bars lift when that room's pack is beaten
@@ -82,7 +82,7 @@ const RL_TALK={
  slime2:[['odette','Well done. A bigger one is coming.'],['odette','Your champion also has a strong skill. When you run out of points, a question appears. A right answer gives you five points, and every move costs one. So take your time.']],
  void:[['odette','The road! It was here this morning. The Blank has wiped it away.'],['dot','Um. Hello. Please don’t step on me.'],['odette','An inkling! Those are made of the Blank’s own ink. Stay back.'],['dot','I’m Dot. I’m only one sentence long. I don’t want to erase anything. I can draw. Look!'],['dot','There. One road. I can help you read, too. There are two more names on that page.']],
  back:[['odette','Three champions: one to attack, one to defend, one to heal. That is a real team.'],['odette','Now hurry. Monsters took Bram, the miller, to a camp on the Meadow Path.'],['dot','Tip! If a pack isn’t looking at you, walk up behind it. Your team gets to go first.']],
- miller:[['miller','You broke in for me? Thank you, Keeper. They wanted my windmill.'],['miller','Take this weapon. I carved it from thornwood myself. Give it to whoever needs it most.']],
+ miller:[['miller','You broke in for me? Thank you, Keeper. They wanted my windmill.'],['miller','Take this weapon. I carved it myself. Give it to whoever needs it most.']],
  open:[['odette','Bram is home safe. Here is your journal. It always shows your next step.'],['odette','More people are trapped in camps like that one. Start at Whispering Brook.'],['dot','And I’m coming too. Somebody has to draw the roads.']],
  brook:[['farmer','You found us! They kept asking where the old stories are buried.'],['dot','Buried? Stories are buried?'],['farmer','Seven chapters. One under each land. Something big sleeps on ours.']],
  grove:[['flora','The one you want is Thornback. He was a kind old tree once. Then his story got wiped.'],['flora','He heals through his roots. You will need the root-cutter axe from Gale Hollow, and the key is in the stronghold at Bramble Thicket.']],
@@ -145,7 +145,7 @@ function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||
   if(!p.team.length)return{ok:false,msg:rlNoTeam()};
   const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
   const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),wild=rlWildUp(p,id,lv),up=st.re?Math.max(0,rlTeamLv(p)-lv):wild||rlUp(p,id[0]),burnt=how==='boom',dazed=how==='dazzle',blind=how==='dark',stiff=how==='cold';
-  rlUI().node=null;
+  rlUI().node=null;if(burnt&&id==='e0')rlSt(p).flags.boom=1;   // Marta talks about it
   const team=rlTeamUnits(p).map(u=>blind||stiff?{...u,fx0:[[blind?'blind':'chill',2]]}:u),foes=packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re||wild?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});if(dazed)U.forEach(u=>{u.fx0=[['blind',2]]});return U});
   rlGoalFight(p,id,foes,team);
   rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,how,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].cap||packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},team,rlHorn(foes.map((U,i)=>rlLeadMid(packs[i],U))),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind||stiff?'e':null,bar:how==='horn'?0:blind?RL_DARK_BAR:stiff?RL_COLD_BAR:0});
@@ -198,7 +198,7 @@ function rlCampWon(id,flat){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id
   const st=rlSt(p),first=!p.clr[id],today=!first&&rlRetaken(p)===id,re=C.re||today,lv=re?rlTeamLv(p):RL_N[id].lv+rlWildUp(p,id,RL_N[id].lv),goal=rlGoalPay(p,id,lv);
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{},at:Date.now()};rlQ(p,'win',{node:id});
   if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop. The camp chest is yours to open.'});
-    if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';rlScene('open',{end:()=>{rlUI().v='quests';render()}})}})}}
+    if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';if(!rlCallGo(p))rlCallOver()}})}}
   else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
   else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while. There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
   if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.s=goal.s+' '+q.s}
@@ -215,7 +215,7 @@ function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
   // places won ahead of the story finish their quests one at a time: the next one waits until the student has walked around for a while
   const M=rlMainNow(st);if(!M||!rlMainDone(p,st,M)||RLSC.rest>0)return;
   st.main++;if(M.flag)st.flags[M.flag]=1;if(M.pick)st.pick={k:M.pick,n:M.n};
-  rlScene(M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
+  rlScene(typeof M.scene==='function'?M.scene(st):M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
   if(st.pick)rlScene({pick:1});const N=rlMainNow(st);if(N&&rlMainDone(p,st,N))RLSC.rest=60}
 // Called the moment a side quest is marked done, before its last talk is read: the cards wait behind the talk, and a page closed during it loses nothing
 function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]=1;const got=rlReward(p,Q.rw);
@@ -239,11 +239,11 @@ const rlHeard=(p,id)=>{const st=rlSt(p),h=st.heard||(st.heard={});if(!RL_SAYS[id
 const rlSignOf=(p,q)=>q.mark||(RL_SAYS[q.id]&&(rlSt(p).heard||{})[q.id]!==rlSaysKey(p,q.id)?'talk':'');
 
 /* ---------- things the student walks into ---------- */
-const RL_TUTP={odette:[186,1236],dot:[178,1239],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
+const RL_TUTP={odette:[186,1236],dot:[178,1239],slime1:[234,1222],slime2:[240,1219],void:[274,1198],inkling:[258,1214]};
 function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.push(Object.assign({id,x:xy[0],y:xy[1],kind},o));
   const mon=(id,el)=>({mon:{id,el}});
   add('odette',RL_TUTP.odette,'npc',{who:rlFolk('odette'),label:'Odette',mark:rlMark(0,t===1)});
-  if(!t||t>4)add('dot',RL_TUTP.dot,'npc',{who:rlFolk('dot'),label:'Dot'});   // from the moment she has drawn the road
+  if(!t||t>3)add(t?'inkling':'dot',t?RL_TUTP.inkling:RL_TUTP.dot,'npc',{who:rlFolk('dot'),label:'Dot'});   // beside the road she draws, then in the village once Bram is safe
   if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
   if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
   if(t>=1&&t<=4)add('void',RL_TUTP.void,'void',{hot:t===4});
@@ -257,9 +257,9 @@ RL_SAYS.odette=p=>rlTut(p)?rlNext(p).d:rlOdette(p);
 // Hazel in the village, and at her fold while the wolf is in it
 RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold by Sprout Grove, stop next to the one you mean, and tell me.':'It is good to be home.';
 // what she says about herself or the roads is a line of the story, so it has her voice; after the ending she says what color she is
-RL_SAYS.dot=(p,st)=>{const E=RL_ENDINGS[(st.flags||{}).end];return E?E.dot:rlTut(p)?RL_TALK.back[2][1]:RL_TALK.open[2][1]};
+RL_SAYS.dot=RL_SAYS.inkling=(p,st)=>{const E=RL_ENDINGS[(st.flags||{}).end];return E?E.dot:rlTut(p)?RL_TALK.back[2][1]:RL_TALK.open[2][1]};
 RL_SAYS['free-miller']=()=>'My windmill is turning again, thanks to you.';
-for(const[id,who]of[['free-farmer','farmer'],['hazel','farmer'],['free-miller','miller'],['dot','dot']])RL_TOUCH[id]=p=>{rlSays(p,id,who);rlSceneShow();return{ok:true}};
+for(const[id,who]of[['free-farmer','farmer'],['hazel','farmer'],['free-miller','miller'],['dot','dot'],['inkling','dot']])RL_TOUCH[id]=p=>{rlSays(p,id,who);rlSceneShow();return{ok:true}};
 function rlTouch(id){const r=rlTouchDo(id);if(r.ok&&RL_SAYS[id])rlHeard(P_(),id);return r}
 function rlTouchDo(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b||RLSC.on)return{ok:false};
   if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else rlSays(p,'odette');rlSceneShow();return{ok:true}}
@@ -315,8 +315,10 @@ function rlScene(k,o){RLSC.q.push(Object.assign(typeof k==='string'?{talk:RL_TAL
 const rlSceneOk=()=>ui.mode==='student'&&ui.sTab==='realm'&&!rlUI().b&&!rlPaused();
 // a new scene waits while a piece or a meal is being finished: its question, the lift off the bench, and the window that says what it is and who gets it
 const rlSceneWaits=()=>{const M=rlUI().modal,F=rlForge();return!!M&&['ask','who','cookask','served'].includes(M.t)||!!F&&F.on&&F.st==='lift'};
-setInterval(()=>{if(RLSC.q.length&&!RLSC.on&&rlSceneOk()&&!rlUI().modal&&!rlMenuOn()&&!rlSceneWaits())rlSceneShow()},1000);   // and nothing stays waiting when the student walks off
-function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';return}
+// a loading picture covers everything: whoever has something to say waits until it is gone
+const rlSceneCovered=()=>!!document.querySelector('.cmx');
+setInterval(()=>{if((RLSC.q.length&&!RLSC.on||RLSC.el&&RLSC.el.style.display==='none')&&rlSceneOk()&&!rlSceneCovered()&&!rlUI().modal&&!rlMenuOn()&&!rlSceneWaits())rlSceneShow()},1000);   // and nothing stays waiting when the student walks off
+function rlSceneShow(){if(!rlSceneOk()||rlSceneCovered()){if(RLSC.el)RLSC.el.style.display='none';return}
   const p=P_();if(p&&!RLSC.on&&!RLSC.q.length&&rlSt(p).pick)RLSC.q.push({pick:1});
   if(!RLSC.on&&RLSC.q.length&&rlSceneWaits())return;
   if(!RLSC.on){do RLSC.on=RLSC.q.shift()||null;while(RLSC.on&&RLSC.on.pick&&!(p&&rlSt(p).pick));if(RLSC.on)RLSC.on.i=0;rlSceneDraw()}else if(RLSC.el)RLSC.el.style.display='';
@@ -325,7 +327,7 @@ function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p
 function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
 function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();RLSC.el=null}return}
   if(!el){el=RLSC.el=document.createElement('div');el.className='rl-scene';document.body.appendChild(el)}
-  el.style.display='';const p=P_();let h='',cls='';
+  el.style.display='';RLSC.at=performance.now();const p=P_();let h='',cls='';
   if(c.talk&&c.i<c.talk.length){const[w,t]=c.talk[c.i],W=RL_CAST[w],last=c.i===c.talk.length-1;
     const more=last&&(c.opts||c.ask);
     h=`<div class="rl-say"><div class="rl-face ${w}">${rlCastSVG(w)}</div><div class="rl-words"><p class="rl-kicker">${W.n} · ${W.r}</p><p class="rl-line">${esc(t)}</p>${last&&c.ask==='first'?rlFirstHTML():last&&c.ask==='charm'?rlCharmHTML(p):last&&c.opts?`<div class="row${c.opts.length>3?' rl-many':''}">${c.opts.map((o,i)=>`<button class="btn${i?'':' pri'}" data-a="rlScOpt" data-v="${i}">${esc(o[0])}</button>`).join('')}</div>`:''}${more?'':`<div class="row rl-saynext"><span class="muted">${c.i+1} / ${c.talk.length}</span><button class="btn pri" data-a="rlScNext">${last?'Continue':'Next'}</button></div>`}</div></div>`;cls='low'}
@@ -366,6 +368,9 @@ Object.assign(REALM_ACTIONS,{
     else{const nx=Object.keys(M.packs).find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
   rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'){REALM_ACTIONS.rlMapShow({v:N.at});return}rlUI().v='world';rlUI().node=N.at;render()},
 });
+// A choice counts only once the student has seen it: the second half of a double click, or of a quick double tap, on the button that brought it does nothing
+addEventListener('click',e=>{const b=RLSC.el&&RLSC.el.contains(e.target)&&e.target.closest('[data-a="rlGive"],[data-a="rlPickR"],[data-a="rlScOpt"],[data-a="rlScAns"],[data-a="rlFirst"]');
+  if(b&&e.detail&&performance.now()-RLSC.at<(e.detail>1?700:e.pointerType==='touch'?350:0)){e.preventDefault();e.stopImmediatePropagation()}},true);
 addEventListener('keydown',e=>{if(!RLSC.on||!RLSC.el||RLSC.el.style.display==='none')return;if(e.key==='Enter'&&document.activeElement&&RLSC.el.contains(document.activeElement))return;
   if(e.key===' '||e.key==='Enter'){const b=RLSC.el.querySelector('[data-a="rlScNext"]');if(b){e.preventDefault();REALM_ACTIONS.rlScNext()}}},true);
 
@@ -412,8 +417,8 @@ rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.a
   rlCampRefill(p);const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
     camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,task:open?rlGoalView(p,id):null,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,wild:!!c.wild,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,lead:rlLead(q),at:q.at,face:q.face,cap:q.cap,nap:q.nap,gone:!open||!!c.k[i],walk:(RL_CAMPWALK[id]||{})[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
   const re=rlRetaken(p);for(const n of d.nodes)if(rlIsCamp(n.id)&&n.clr&&rlCampOpen(p,n.id)){n.now=rlCampLv(p,n.id);n.back=n.id===re}   // the signs and the map: monsters stand there again, and how strong
-  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,enter:!!(rlSt(p).flags[M.key||'key']||p.clr[id])&&!rlDoorShut(p,id),drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].st),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,lead:rlLead(q),m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
-  d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k),mark:k==='farmer'&&rlSideOpen(p,'fold')?'!':rlSignOf(p,{id:'free-'+k})})):[]};
+  const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,enter:!!(rlSt(p).flags[M.key||'key']||p.clr[id])&&!rlDoorShut(p,id),drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,todo:M.todo&&!p.clr[id]?M.todo(z):'',verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].st),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,lead:rlLead(q),m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
+  d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},lv:rlTeamLv(p),calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k),mark:k==='farmer'&&rlSideOpen(p,'fold')?'!':rlSignOf(p,{id:'free-'+k})})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
 const _rl3dBridge=rl3dBridge;
 rl3dBridge=function(){_rl3dBridge();const W=window.__rlWorld,near=W.near,wild=W.wild;

@@ -17,7 +17,7 @@
    Loaded after realm-meals.js, realm-lesson.js and realm-bag.js.
    ================================================================ */
 const RLGD={on:null,el:null,key:'',n:0,off:'',held:false};
-const RL_GUIDES=[rlGuideEdge,rlGuideCraft];
+const RL_GUIDES=[rlGuideCall,rlGuideEdge,rlGuideCraft];
 
 /* ---------- the ways through the menus ---------- */
 // to a window of RL_MENUS: through the game menu, or by its own button where the world shows one
@@ -35,6 +35,12 @@ function rlGuidePiece(p,g){const R=rlUI(),M=R.modal,id=rlOwner(p,g.i)||p.team[0]
   return R.gsel===g.i?null:{q:`.modal [data-a="rlGSel"][data-v="${g.i}"]`,t:'Tap your '+RL_SLOTS[g.s].n.toLowerCase()}}
 
 /* ---------- the lessons ---------- */
+// Calling a champion: Summon, then the new one's window for the team and the tome, and out again
+function rlGuideCall(p){const q=rlCallQ(p),R=rlUI();if(!q||RLPULL.el)return null;const k=rlCallStep(p,q);
+  if(!k)return R.v==='world'?null:{q:'.rlm-h [data-a="rlMenuX"]',t:'Back to Odette',k:'Escape'};
+  if(k==='call')return rlGuideTo('summon')||{q:'#rlm-body [data-a="rlSummon"][data-v="1"]',t:'Call a champion'};
+  return rlGuideTo('heroes')||(R.hero&&R.hero!==q.id?{q:'[data-a="rlHeroBack"]',t:'Back to all champions',k:'Escape'}:!R.hero?{q:`#rlm-body [data-a="rlHero"][data-v="${q.id}"]`,t:'Pick '+RL_H[q.id].n}
+    :k==='team'?{q:`#rlm-body [data-a="rlTeamToggle"][data-v="${q.id}"]`,t:'Add to your team'}:{q:'#rlm-body [data-a="rlTome"]',t:'Use an Experience Tome'})}
 // A Better Edge: to the piece, Upgrade, and out again when Bram has something to say
 function rlGuideEdge(p){const q=rlEdgeQ(p),R=rlUI();if(!q||rlSt(p).follow!=='edge')return null;
   const u=q.u||0;

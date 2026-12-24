@@ -83,6 +83,21 @@ const _rlBenchL=rlBench;rlBench=function(){const p=P_(),q=rlCraftQ(p),R=rlUI();
 // every button in the Realm can finish a step: putting gear on, selling it, eating
 for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModalClose','rlMenuClose']){const f=REALM_ACTIONS[k];if(f)REALM_ACTIONS[k]=function(...a){const r=f.apply(this,a),p=P_();if(p&&rlCraftQ(p)){rlTeach(p);rlTeachShow()}return r}}
 
+/* ---------- calling a champion ----------
+   Right after Bram is safe Odette has the student call one more champion, put the new one in the fourth place and use an Experience Tome.
+   Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, tome 1 once a tome is used, done. A copy fills no place, so then it ends there. */
+RL_TALK.call=[['odette','Your team has room for one more, and you have gems. Gems call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
+const rlCallQ=p=>{const q=rlSt(p).side.call;return q&&!q.done?q:null};
+// false: there is nothing to teach, because the team is full or the gems are gone
+function rlCallGo(p){if(p.team.length>=4||p.gems<rlCfg().summonCost)return false;rlSt(p).side.call={s:1};rlScene('call');return true}
+function rlCallOver(){rlScene('open',{end:()=>{rlUI().v='quests';render()}})}
+// what is left: call, team, tome, or nothing
+const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&p.team.length<4?'team':!q.tome&&p.tomes>0&&p.heroes[q.id].lv<rlMaxLv(q.id)?'tome':'';
+const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const out=_rlSummonL(p,n,rates),q=rlCallQ(p);if(q&&!q.id){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
+const _rlUseTomeL=rlUseTome;rlUseTome=function(p,id){const r=_rlUseTomeL(p,id),q=rlCallQ(p);if(q&&q.id)q.tome=1;return r};
+function rlCallCheck(p){const q=p&&rlCallQ(p);if(!q||rlCallStep(p,q))return;q.done=1;rlCallOver();rlSave(ui.sId);rlTeachShow()}
+const _rlMenuCloseC=rlMenuClose;rlMenuClose=function(){_rlMenuCloseC();rlCallCheck(P_())};
+
 /* ---------- following a side quest ---------- */
 // where a side quest is right now, for the marker. null: its place on the map (at) will do. false: the student has to find it, so nothing may point anywhere
 const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,edge:p=>{const S=rlEdgeQ(p)&&rlEdgeStep(p);return!S?RL_BRAM:S.look?false:S.xy||null},
