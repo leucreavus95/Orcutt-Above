@@ -459,7 +459,7 @@ function buildFloors(A,q,only){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),
     K.done(L,true);g.add(L);levels.push({g:L,skirt})}
   // the way in: a wooden arch through the wall, a stone threshold and the door
   // beams along the foot of the sides and the back, in a house whose own are torn there
-  if(H.beam)for(const[w,l,x,z]of[[.24,H.d*2-.5,H.w-.1,0],[.24,H.d*2-.5,.1-H.w,0],[H.w*2-.5,.24,0,.1-H.d]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.42,l),A.mat(H.beam));m.position.set(x,.06,z);m.castShadow=m.receiveShadow=true;door.add(m)}
+  if(H.beam)for(const[w,l,x,z]of[[.3,H.d*2-.25,H.w-.15,-.12],[.3,H.d*2-.25,.15-H.w,-.12],[H.w*2,.3,0,.15-H.d]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.54,l),A.mat(H.beam));m.position.set(x,.16,z);m.castShadow=m.receiveShadow=true;door.add(m)}
   if(H.curb)for(const e of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,.5),A.mat(H.curb));m.position.set(X+e*(W+.76),.01,H.d+.02);m.receiveShadow=true;door.add(m)}
   entrance(A,g,door,X,W,T,rd,H.d-rd+.14+(H.lip||0),'#c08a58');
   const leaves=[];if(only!=='room')leaves.push(leaf(A,door,q));
