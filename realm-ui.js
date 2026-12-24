@@ -149,8 +149,8 @@ function rlNodePanel(s,p,n){
     body=`<div class="rl-foes">${uniq.map(m=>rlFoe(m.id,m.el,n.reg,m.boss,'',m.boss&&n.boss?rlBossWord(n.boss[2]):'')).join('')}</div>
     <h4>${first?'First win':'Win again'}</h4><div class="rl-lns">${first?rlLine(RL_ICON.gems,'Gems',n.t==='boss'?100:n.t==='elite'?50:Math.max(10,Math.round(n.lv*2.5))):''}${n.t==='boss'?rlLine(rlMatIcon('core_'+n.reg),esc(RL_MAT['core_'+n.reg].n),first?3:'1 to 2'):''}${rlLine(rlGearIcon(drop[0]??6,rlFindSet(n.reg)),F.n+' gear',first?1:'Chance')}</div>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
-  else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
-    body=`<button class="btn pri" data-a="rlBench">Workbench</button><button class="btn" data-a="rlShop">Trading stand</button>${qs.length?`<h4>Quests</h4><div class="rl-lns">${qs.map(q=>{const st=p.q[q.id],v=st?Math.min(st.p,q.goal.n):0;return rlLine('',esc(q.n),st&&st.c?'✓':`${v}/${q.goal.n}`,{ok:!!(st&&st.c),pct:v/q.goal.n})}).join('')}</div>`:''}`}
+  else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);if(!qs.length)return'';   // the workbench and the trading stand open only at their own places (realm-gather.js), never from here
+    body=`<h4>Quests</h4><div class="rl-lns">${qs.map(q=>{const st=p.q[q.id],v=st?Math.min(st.p,q.goal.n):0;return rlLine('',esc(q.n),st&&st.c?'✓':`${v}/${q.goal.n}`,{ok:!!(st&&st.c),pct:v/q.goal.n})}).join('')}</div>`}
   else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">Empty.</p>`:`<button class="btn pri" data-a="rlChest" data-v="${n.id}">Open${rlKeyF()}</button>`;
   else if(n.t==='shrine'){const b=n.buff,up=`+${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n}`;body=`<p><b>${up}</b> for all your champions, for good.</p>${p.shr[n.id]?'<p class="good">✓ Active</p>':`<button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
@@ -356,9 +356,9 @@ function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?
 function rlGearDetail(p,g,forHero){
   const S=RL_SETS[g.set],own=rlOwner(p,g.i);
   return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
-   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map((q,i)=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}${forHero?'':rlSubRoll(p,g,i)}</p>`).join('')}${rlUpBox(p,g)}
+   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map(q=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}</p>`).join('')}${rlUpBox(p,g)}
    ${S.find?rlSetBonus(g.set)+``:S.reg?rlSetBonus(g.set)+`<p class="muted rl-for">Good for: ${S.for}</p>`:`<p class="muted"><b style="color:${S.c}">${S.n} set (${S.pcs}):</b> ${S.d}</p>`}
-   <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn pri" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give'}</button><button class="btn danger" data-a="rlSell" data-v="${g.i}" ${own?'disabled':''}>Sell · ${RL_ICON.gold}${rlNum(rlSellVal(g))}</button>${rlGearWork(p,g,own)}`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
+   <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn pri" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give'}</button>`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
 }
 function rlModal(s,p){
   const R=rlUI(),M=R.modal;if(!M)return'';
@@ -516,7 +516,6 @@ const REALM_ACTIONS={
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // saved at once, so closing the page can't undo a failure
   rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(['max','gold','stone'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
-  rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
   rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
     const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;

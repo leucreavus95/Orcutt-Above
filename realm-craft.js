@@ -4,7 +4,7 @@
    that region's battle gear set. Enemies add parts. A region's boss
    leaves its own material, which raises a finished piece to epic and
    legendary. Trees, rocks and bushes hand materials over with
-   rlGather(p, key, n); the workbench opens with rlBench().
+   rlGather(p, key, n); the workbench opens with rlBench(), only from the bench in a smithy.
    p.mat is what the student carries, p.store what the benches keep
    for them (every town's bench has the same store).
    ================================================================ */
@@ -143,8 +143,8 @@ const rlTomes=(r,n)=>`${n===1?r===5?'an':'a':n} ${RL_SKTN[r].toLowerCase()} Skil
 function rlNeedRow(p,x){const h=rlMatHave(p,x.k),ok=h>=x.n;return rlLine(rlMatIcon(x.k),esc(RL_MAT[x.k].n),`${h}/${x.n}`,{ok,pct:h/x.n,w:x.n,v:x.k,act:rlCanSeek(p,x.k)?'rlSeek':''})}
 function rlBenchHTML(s,p){
   const M=rlUI().modal,set=rlMakeSet(M),S1=RL_SETS[set],up=p.gear.filter(g=>rlRaiseCost(g)),can1=up.filter(g=>rlCanRaise(p,g)).length,can2=[2,3,4,5].filter(r=>rlBindMax(p,r)).length;
-  const head=`<div class="rl-bhead"><h3>Workbench</h3><div class="rl-btabs" role="group" aria-label="What to do"><button class="pill" data-a="rlBenchTab" data-v="craft" aria-pressed="${M.tab==='craft'}">Craft gear</button><button class="pill" data-a="rlBenchTab" data-v="jewel" aria-pressed="${M.tab==='jewel'}">Jewelry</button><button class="pill" data-a="rlBenchTab" data-v="raise" aria-pressed="${M.tab==='raise'}">Raise gear${can1?` <b class="num">${can1}</b>`:''}</button><button class="pill" data-a="rlBenchTab" data-v="stone" aria-pressed="${M.tab==='stone'}">Protection</button><button class="pill" data-a="rlBenchTab" data-v="tome" aria-pressed="${M.tab==='tome'}">Skill Tomes${can2?` <b class="num">${can2}</b>`:''}</button><button class="pill" data-a="rlBenchTab" data-v="old" aria-pressed="${M.tab==='old'}">Sell or break down</button></div><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="good">${esc(M.note)}</p>`:''}`;
-  if(M.tab==='raise')return head+rlRaiseHTML(p,up);if(M.tab==='old')return head+rlOldHTML(p);if(M.tab==='stone')return head+rlStoneHTML(p);if(M.tab==='tome')return head+rlBindHTML(p);
+  const head=`<div class="rl-bhead"><h3>Workbench</h3><div class="rl-btabs" role="group" aria-label="What to do"><button class="pill" data-a="rlBenchTab" data-v="craft" aria-pressed="${M.tab==='craft'}">Craft gear</button><button class="pill" data-a="rlBenchTab" data-v="jewel" aria-pressed="${M.tab==='jewel'}">Jewelry</button><button class="pill" data-a="rlBenchTab" data-v="raise" aria-pressed="${M.tab==='raise'}">Raise${can1?` <b class="num">${can1}</b>`:''}</button><button class="pill" data-a="rlBenchTab" data-v="roll" aria-pressed="${M.tab==='roll'}">Re-roll</button><button class="pill" data-a="rlBenchTab" data-v="stone" aria-pressed="${M.tab==='stone'}">Protection</button><button class="pill" data-a="rlBenchTab" data-v="tome" aria-pressed="${M.tab==='tome'}">Skill Tomes${can2?` <b class="num">${can2}</b>`:''}</button><button class="pill" data-a="rlBenchTab" data-v="old" aria-pressed="${M.tab==='old'}">Spare gear</button></div><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="good">${esc(M.note)}</p>`:''}`;
+  if(M.tab==='raise')return head+rlRaiseHTML(p,up);if(M.tab==='roll')return head+rlRollHTML(p);if(M.tab==='old')return head+rlOldHTML(p);if(M.tab==='stone')return head+rlStoneHTML(p);if(M.tab==='tome')return head+rlBindHTML(p);
   return head+rlSimHTML(p,M,set,S1)}
 /* the crafting screen: the piece in 3D in the middle, its materials around it, and what it would do for a champion.
    M.at: the material the student tapped. M.who: the champion it is tried on */
@@ -195,17 +195,23 @@ function rlRaiseHTML(p,up){
    <div class="panel stack rl-bdet"><h3>${esc(rlGearName(g))} +${g.lv}</h3><div class="rl-rto"><span class="rar ${g.r}">${g.r}</span><i>→</i><span class="rar ${nx}">${nx}</span></div><div class="rl-lns">${rlRaiseCost(g).map(x=>rlNeedRow(p,x)).join('')}</div>
     <p class="muted">${g.sub.length<4?'+1 new bonus stat':'A better bonus stat'}</p>
     <button class="btn pri" data-a="rlRaiseGo" data-v="${g.i}" ${rlCanRaise(p,g)?'':'disabled'}>Raise to ${nx}</button></div></div>`}
-// spare pieces turned into gold or materials: tap the ones to go, then choose. M.old: the marked ones
+// one bonus stat swapped for another
+function rlRollHTML(p){const M=rlUI().modal,list=p.gear.filter(g=>RL_SETS[g.set].reg&&g.sub.length).sort((a,b)=>!!rlOwner(p,b.i)-!!rlOwner(p,a.i)||RL_GRAR.indexOf(b.r)-RL_GRAR.indexOf(a.r)||b.lv-a.lv);if(!list.length)return'<p class="muted">Craft a weapon or armor first. Then you can swap its bonus stats here.</p>';
+  const g=list.find(x=>x.i===M.g)||list[0],can=rlCanReroll(p,g);M.g=g.i;
+  return`<div class="rl-raise"><div class="rl-rlist">${list.map(x=>{const o=rlOwner(p,x.i);return`<button class="rl-bpiece${x===g?' sel':''}" data-a="rlRaiseSel" data-v="${x.i}" aria-pressed="${x===g}"><span class="rl-rtile">${rlGearTile(x)}</span><b>${RL_PIECES[x.set][x.s]}</b><span class="muted">${o?esc(crName(o,p.heroes[o].st)):'Spare'}</span></button>`}).join('')}</div>
+   <div class="panel stack rl-bdet"><h3>${esc(rlGearName(g))} +${g.lv}</h3><p class="muted">Swap one bonus for a random new one.</p>${g.sub.map((q,i)=>`<p class="rl-sub">${rlSt1(q[0],q[1])}<button class="btn sm" data-a="rlReroll" data-v="${g.i}" data-i="${i}" ${can?'':'disabled'} aria-label="Re-roll ${rlSt1(q[0],q[1])}">Re-roll</button></p>`).join('')}
+    <div class="rl-lns">${rlRerollCost(g).map(x=>rlNeedRow(p,x).replace(esc(RL_MAT[x.k].n),m=>`${m} ×${x.n}`)).join('')}</div></div></div>`}
+// spare pieces turned into gold or materials: tap the ones to go, then choose. M.old: the marked ones. The trading stand shows the same page, for gold only
 const rlSpare=p=>p.gear.filter(g=>!rlOwner(p,g.i)),rlOldSum=L=>{const n={};for(const g of L)for(const x of rlSalvageGives(g))n[x.k]=(n[x.k]||0)+x.n;return Object.keys(n).map(k=>({k,n:n[k]}))};
 // extra starter pieces: spares that the student has the same or a better one of
 const rlOldPick=p=>rlSpare(p).filter(g=>RL_SETS[g.set].find&&!g.lv&&p.gear.some(x=>x!==g&&x.set===g.set&&x.s===g.s&&(x.r===g.r?x.lv>0||x.i<g.i:RL_GRAR.indexOf(x.r)>RL_GRAR.indexOf(g.r))));
-function rlOldHTML(p){const M=rlUI().modal,all=rlSpare(p).sort((a,b)=>!!RL_SETS[b.set].find-!!RL_SETS[a.set].find||RL_GRAR.indexOf(a.r)-RL_GRAR.indexOf(b.r)||a.lv-b.lv||a.set.localeCompare(b.set)),L=all.filter(g=>(M.old||[]).includes(g.i)),pk=rlOldPick(p).length;
+function rlOldHTML(p){const M=rlUI().modal,shop=M.t==='market',all=rlSpare(p).sort((a,b)=>!!RL_SETS[b.set].find-!!RL_SETS[a.set].find||RL_GRAR.indexOf(a.r)-RL_GRAR.indexOf(b.r)||a.lv-b.lv||a.set.localeCompare(b.set)),L=all.filter(g=>(M.old||[]).includes(g.i)),pk=rlOldPick(p).length;
   if(!all.length)return'<p class="muted">No spare gear. Worn gear never shows here.</p>';
-  return`<div class="rl-raise"><div><div class="row rl-oldh"><span class="muted">Pick pieces to remove</span>${pk?`<button class="btn sm" data-a="rlOldAuto">Pick ${pk} extra${pk===1?'':'s'}</button>`:''}${L.length?'<button class="btn sm" data-a="rlOldNone">Clear</button>':''}</div>
+  return`<div class="rl-raise"><div><div class="row rl-oldh"><span class="muted">${shop?'Pick pieces to sell':'Pick pieces to remove'}</span>${pk?`<button class="btn sm" data-a="rlOldAuto">Pick ${pk} extra${pk===1?'':'s'}</button>`:''}${L.length?'<button class="btn sm" data-a="rlOldNone">Clear</button>':''}</div>
    <div class="rl-rlist rl-oldl">${all.map(g=>{const on=L.includes(g);return`<button class="rl-bpiece${on?' sel':''}" data-a="rlOldSel" data-v="${g.i}" aria-pressed="${on}" title="${esc(rlGearName(g))}"><span class="rl-rtile">${rlGearTile(g)}</span><b>${esc(rlGearName(g))}</b></button>`}).join('')}</div></div>
    <div class="panel stack rl-bdet"><h3>${L.length?`${L.length} picked`:'None picked'}</h3>
-    ${L.length?`<div class="rl-oldg">${rlOldSum(L).map(x=>`<span>${rlMatIcon(x.k)}<b class="num">${x.n}</b>${esc(RL_MAT[x.k].n)}</span>`).join('')}</div>`:'<p class="muted">Break down for materials, or sell for gold.</p>'}
-    <button class="btn pri" data-a="rlOldGo" data-v="mat" ${L.length?'':'disabled'}>Break down</button><button class="btn" data-a="rlOldGo" data-v="gold" ${L.length?'':'disabled'}>Sell${L.length?` for ${RL_ICON.gold}${rlNum(L.reduce((a,g)=>a+rlSellVal(g),0))}`:''}</button></div></div>`}
+    ${L.length&&shop?'':L.length?`<div class="rl-oldg">${rlOldSum(L).map(x=>`<span>${rlMatIcon(x.k)}<b class="num">${x.n}</b>${esc(RL_MAT[x.k].n)}</span>`).join('')}</div>`:`<p class="muted">${shop?'The merchant pays gold for spare gear.':'Break down for materials, or sell for gold.'}</p>`}
+    ${shop?'':`<button class="btn pri" data-a="rlOldGo" data-v="mat" ${L.length?'':'disabled'}>Break down</button>`}<button class="btn${shop?' pri':''}" data-a="rlOldGo" data-v="gold" ${L.length?'':'disabled'}>Sell${L.length?` for ${RL_ICON.gold}${rlNum(L.reduce((a,g)=>a+rlSellVal(g),0))}`:''}</button></div></div>`}
 function rlAskHTML(p){const M=rlUI().modal,b=p.bench,ok=M.pick!=null&&M.q.choices[M.pick]===M.q.answer,nm=b?rlPieceName(rlMakeSet(b),b.s):M.nm;M.nm=nm;
   return`<div class="rl-made"><p class="rl-kicker">Masterwork question</p><p class="${M.pick==null?'muted':ok?'good':'muted'}">${M.pick==null?`Right: <b class="rl-rc">rare</b> · Wrong: common`:ok?'Correct! It’s rare.':'Not quite. It’s common.'}</p><div class="q"><small>${esc(M.q.topic)}</small>${mathHTML(M.q.q)}</div><rl-pad fold k="${esc(M.q.q)}"></rl-pad><div class="choices">${M.q.choices.map((c,i)=>`<button class="choice${M.pick==null?'':c===M.q.answer?' right':i===M.pick?' wrong':''}" data-a="rlBenchAns" data-v="${i}" ${M.pick==null?'':'disabled'}><span>${mathHTML(esc(c))}</span></button>`).join('')}</div></div>`}
 
@@ -240,15 +246,12 @@ function rlWhoHTML(p){
   <p class="rl-wq"><b>${own?`${esc(crName(own,p.heroes[own].st))} wears it`:`Who gets the ${RL_SLOTS[g.s].n.toLowerCase()}?`}</b></p>
   <div class="rl-wlist">${ids.map(row).join('')}</div>${F?`<div class="row" style="justify-content:flex-end"><button class="btn${own?' pri':''}" data-a="rlBenchMore">Workbench</button></div>`:''}`}
 
-/* ---------- the extra buttons on a battle gear piece ---------- */
 const rlCostText=a=>a.map(x=>`${x.n} ${RL_MAT[x.k].n}`).join(', ');
-function rlGearWork(p,g,own){return''}
-const rlSubRoll=(p,g,i)=>RL_SETS[g.set].reg?`<button class="btn sm" data-a="rlReroll" data-v="${g.i}" data-i="${i}" ${rlCanReroll(p,g)?'':'disabled'} title="Swap for a different bonus. Costs ${esc(rlCostText(rlRerollCost(g)))}">Re-roll</button>`:'';
+
 const _rlCraftModal=rlModal;
 rlModal=function(s,p){const M=rlUI().modal,box=(c,l,h)=>`<div class="scrim ${c}-s" data-a="rlModalClose"><div class="modal ${c}" role="dialog" aria-modal="true" aria-label="${l}">${h}</div></div>`;
   return!M?'':M.t==='craft'?box('rl-bmodal','Workbench',rlBenchHTML(s,p)):M.t==='ask'?box('rl-amodal','Masterwork question',rlAskHTML(p)).replace(' data-a="rlModalClose"',''):M.t==='who'?box('rl-wmodal','Who wears it',rlWhoHTML(p)):_rlCraftModal(s,p)};
 Object.assign(REALM_ACTIONS,{
-  rlBench(){rlBench()},
   rlBenchMat(d){rlUI().modal.at=d.v;render()},
   rlBenchWho(d){rlUI().modal.who=d.v;render()},
   rlBenchTab(d){const M=rlUI().modal,j=d.v==='jewel';M.tab=d.v;M.note='';if((j||d.v==='craft')&&j!==!!M.set){M.set=j?Object.keys(RL_JEWEL).find(k=>RL_JEWEL[k]===M.reg):undefined;M.s=j?3:6;M.m=rlMains(M.s)[0];M.at=''}render()},
@@ -277,10 +280,10 @@ Object.assign(REALM_ACTIONS,{
   rlOldAuto(){const M=rlUI().modal;M.old=rlOldPick(P_()).map(g=>g.i);M.note='';render()},
   rlOldNone(){rlUI().modal.old=[];render()},
   rlOldGo(d){const p=P_(),M=rlUI().modal,sell=d.v==='gold',L=rlSpare(p).filter(g=>(M.old||[]).includes(g.i));if(!L.length)return;const v=L.reduce((a,g)=>a+rlSellVal(g),0),out=rlOldSum(L);
-    const go=()=>{for(const g of L)if(sell)p.gear=p.gear.filter(x=>x!==g);else rlSalvage(p,g);if(sell)p.gold+=v;M.old=[];M.note=sell?`Sold for ${rlNum(v)} gold.`:`You got ${rlCostText(out)}.`;rlUI().modal=M;rlSave(ui.sId);render()},good=L.filter(g=>!RL_SETS[g.set].find&&g.r!=='common'||g.lv>0).length;
+    const go=()=>{for(const g of L)if(sell)p.gear=p.gear.filter(x=>x!==g);else rlSalvage(p,g);if(sell)p.gold+=v;M.old=[];M.bad=false;if(M.give&&M.give.k==='gear'&&L.includes(M.give.g))M.give=null;M.note=sell?`Sold for ${rlNum(v)} gold.`:`You got ${rlCostText(out)}.`;rlUI().modal=M;rlSave(ui.sId);render()},good=L.filter(g=>!RL_SETS[g.set].find&&g.r!=='common'||g.lv>0).length;
     good?confirmBox(`${sell?'Sell':'Break down'} ${L.length} piece${L.length===1?'':'s'}?`,`${good} of them ${good===1?'is':'are'} upgraded, or good crafted or labyrinth gear. ${L.length===1?'It is':'They are'} gone for good.`,sell?'Sell':'Break down',go):go()},
-  rlReroll(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v),i=+d.i,q=g&&g.sub[i];if(!q||!rlCanReroll(p,g))return;
-    confirmBox(`Re-roll ${rlSt1(q[0],q[1])}?`,`It becomes a different, random bonus. This costs ${rlCostText(rlRerollCost(g))}.`,'Re-roll',()=>{if(!rlReroll(p,g,i))return;rlUI().flash=`New bonus: ${rlSt1(g.sub[i][0],g.sub[i][1])}`;rlSave(ui.sId);render()})}
+  rlReroll(d){const p=P_(),M=rlUI().modal,g=p.gear.find(x=>x.i===+d.v),i=+d.i,q=g&&g.sub[i];if(!q||!rlCanReroll(p,g))return;
+    confirmBox(`Re-roll ${rlSt1(q[0],q[1])}?`,`It becomes a different, random bonus. This costs ${rlCostText(rlRerollCost(g))}.`,'Re-roll',()=>{rlUI().modal=M;if(rlReroll(p,g,i)){M.note=`New bonus: ${rlSt1(g.sub[i][0],g.sub[i][1])}`;rlSave(ui.sId)}render()})}
 });
 
 /* ---------- gathering in the 3D world (realm-gather.js) ---------- */
