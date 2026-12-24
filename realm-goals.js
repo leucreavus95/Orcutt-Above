@@ -97,7 +97,7 @@ const RL_GOALS={
  s4:[{k:'cages',n:'Free the lost climbers',at:[[-2.6,2.6],[2.6,-6]],who:['sven','runa'],
        gift:[{t:'Sven: “Snow in their eyes, that always works.” The next pack will miss a lot.',foe:['blind',1]},{t:'Runa shares her hot tea. Your team will be faster in the next fight.',ally:['spdUp',3]}]},
      {k:'lights',n:'Light every fire',of:'heat',feed:[.88,.16],dry:'Every fire burns! Their ice armor starts to melt.',why:'The cold hardens them.'}],
- s7:[{k:'lights',n:'Light every fire',of:'heat',feed:[.88,.18],dry:'Every fire burns! Their ice armor starts to melt.',why:'The cold hardens them. Start right after the wind.'},
+ s7:[{k:'lights',n:'Light every fire',of:'heat',feed:[.88,.18],dry:'Every fire burns! Their ice armor starts to melt.',why:'Cold hardens them. Start after the wind.'},
      {k:'sluice',n:'Silence the wind pipes',at:[[-6,1.2],[7.4,-5.6]],off:[],feed:[.94,.1],by:'spd',use:'Shut the wind pipe',slip:'The pipe blew open. Both have to be shut at the same time.',first:'It won’t stay shut for long. Run to the other one!',dry:'The howling stops. They slow down.',todo:'Shut both wind pipes at the same time.',next:'The other pipe!',end:'The howling has stopped.',why:'The howling drives them on.'},
      {k:'cages',n:'Free the ridge scouts',at:[[-8,-5],[-3,5.6],[4.4,-7]],who:['eskil','liv','torv'],
        gift:[{t:'Eskil: “I know every step up here.” Your team will be faster in the next fight.',ally:['spdUp',3]},{t:'Liv: “I hid their whetstones.” The next pack will hit weaker.',foe:['atkBreak',1]},{t:'Torv lends you his axe grease. Your team will hit harder in the next fight.',ally:['atkUp',1]}]}],
