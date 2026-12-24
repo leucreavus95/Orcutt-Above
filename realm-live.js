@@ -16,7 +16,7 @@ const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false
 const RLLV_NEAR=110,RLLV_FAST=400,RLLV_SLOW=3000;   // messages that come in are what the server counts, so a student nobody can see says little
 function rlLvStop(){clearTimeout(RLLV.timer);clearInterval(RLLV.ping);const w=RLLV.ws;Object.assign(RLLV,{ws:null,key:'',taken:false,me:'',tries:0,last:null});if(w)try{w.close(1000)}catch(e){}if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}rlRbLost()}
 function rlLvSync(){const s=ui.mode==='student'&&ui.sTab==='realm'?S(ui.sId):null,p=s&&RLS.cache[s.id];
-  if(!s||!p||!p.started||rlCfg().live===false||rlPaused()||!rlLvCan()){if(RLLV.key)rlLvStop();return}
+  if(!s||!p||!p.started||rlCfg().live===false||rlOut()||!rlLvCan()){if(RLLV.key)rlLvStop();return}
   const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RLLV.key!==key){rlLvStop();RLLV.key=key;RLLV.open=()=>rlLvOpen(room,s.id,key);RLLV.open()}
   const l=JSON.stringify(rlLvLook(s));if(l!==RLLV.look&&RLLV.me){RLLV.look=l;rlLvSay({k:'look',look:JSON.parse(l)})}}
 async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLLV.key!==key||RLLV.ws)return;w=RLLV.ws=new WebSocket(RUMBLE_WS+'/r/'+encodeURIComponent(room))}catch(e){if(RLLV.key===key)rlLvAgain(room,sid,key);return}

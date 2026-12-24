@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612240656';
+import {makeKit} from './realm-campart.js?v=202612240729';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -362,7 +362,7 @@ function boardMat(A,tint){if(!boards){const cv=document.createElement('canvas');
 /* Where each building's windows are on the outside, so the ones inside are in the same places. Four sides, split by |: front, right, back,
    left, each seen from outside. A window: metres from the middle of that wall to the right, height of its middle above the ground, width,
    height, the floor it belongs to where its height does not say so, and its shape: a arched, c a low arch, r round, or square. Read off with tools/elev.js, which also draws them over the model. */
-const WIN={'bld-g-shop':'-3.6,1.7,1.4,1.4 3.65,1.7,1.4,1.4||-3.7,1.75,1.4,1.4 3.5,1.75,1.4,1.4|',
+export const WIN={'bld-g-shop':'-3.6,1.7,1.4,1.4 3.65,1.7,1.4,1.4||-3.7,1.75,1.4,1.4 3.5,1.75,1.4,1.4|',
   'bld-g-bakery':'-1,2.1,2,1.4a|0,2.05,1.9,1.3|.9,2.05,2,1.4a|0,2.05,1.9,1.3',
   'bld-g-smithy':'-3.25,1.85,1.2,1.2 3.2,1.85,1.2,1.2|0,1.85,1.4,1.2|-3.25,1.85,1.2,1.2 -.05,1.85,1.2,1.2 3.15,1.85,1.2,1.2|0,1.85,1.4,1.2',
   'bld-g-healer':'-3.65,1.95,1.2,1.5a 3.3,1.95,1.2,1.5a||-3.6,1.95,1.2,1.5a 3.3,1.95,1.2,1.5a|',
