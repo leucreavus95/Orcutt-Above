@@ -113,7 +113,8 @@ const RL_ADDON={
   tort:[{s:'Shields Garrow, 2 turns',fx:[['self','shield',12,2]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}],
   shroom:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'Team heals each turn, 2 turns',fx:[['team','regen',2]]}],
   herb:[{s:'Heals the team 8%',fx:[['team','healT',8]]},{s:'DEF Up for the team, 2 turns',fx:[['team','defUp',2]]}],
-  stag:[{s:'Heals the team 6%',fx:[['team','healT',6]]},{s:'50% chance to slow all enemies, 1 turn',fx:[['slow',1,50]]}]};
+  stag:[{s:'Heals the team 6%',fx:[['team','healT',6]]},{s:'50% chance to slow all enemies, 1 turn',fx:[['slow',1,50]]}],
+  lance:[{s:'40% ATK Break, 2 turns',fx:[['atkBreak',2,40]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 

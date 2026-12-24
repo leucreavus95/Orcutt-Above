@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240656';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240656';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612240656';
-import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240656';
-import {darkOf,hushModel} from './realm-dark.js?v=202612240656';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612240656';
-import {goalsOf} from './realm-campgoals.js?v=202612240656';
-import {shelvesOf} from './realm-shelves.js?v=202612240656';
+import {makeFire} from './realm-fire.js?v=202612240729';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240729';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612240729';
+import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240729';
+import {darkOf,hushModel} from './realm-dark.js?v=202612240729';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612240729';
+import {goalsOf} from './realm-campgoals.js?v=202612240729';
+import {shelvesOf} from './realm-shelves.js?v=202612240729';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -49,7 +49,7 @@ export function makeCamps(A,spots){
     if(k==='talk'){x.beginPath();x.roundRect(14,20,100,66,26);x.moveTo(40,80);x.lineTo(36,112);x.lineTo(68,84);x.lineWidth=16;x.stroke();x.fillStyle='#fff';x.fill();x.fillStyle='#2a1a08';for(const u of[40,64,88]){x.beginPath();x.arc(u,53,7.5,0,7);x.fill()}}
     else{x.font='900 116px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.strokeText(k,64,68);x.fillStyle='#ffd23a';x.fillText(k,64,68)}
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})()),
-    markOver=k=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:markTex(k),transparent:true,depthTest:false})),w=k==='talk'?.62:.78;q.scale.set(w,w,1);q.renderOrder=5;return overHead(q,3.2)};
+    markOver=k=>{const q=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:markTex(k),transparent:true,depthTest:false})),false),w=k==='talk'?.62:.78;q.scale.set(w,w,1);q.renderOrder=5;return overHead(q,3.2)};
 
   /* ---------- one pack of monsters ----------
      It looks one way, shown by the light patch on the ground. Step into it, or run close by, and it comes for you.
