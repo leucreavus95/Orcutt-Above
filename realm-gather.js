@@ -9,13 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612240928';
+import {inTurn} from './realm-light.js?v=202612240943';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240928';
-import {makeForge} from './realm-forge.js?v=202612240928';
-import {signPost} from './realm-village.js?v=202612240928';
-import {readRooms} from './realm-rooms.js?v=202612240928';
-import {makeCook} from './realm-cook.js?v=202612240928';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240943';
+import {makeForge} from './realm-forge.js?v=202612240943';
+import {signPost} from './realm-village.js?v=202612240943';
+import {readRooms} from './realm-rooms.js?v=202612240943';
+import {makeCook} from './realm-cook.js?v=202612240943';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -55,7 +55,7 @@ function cut(geo,n,dist,back){
   return out.map(L=>{const r=new THREE.BufferGeometry();for(const k of names)r.setAttribute(k,new THREE.Float32BufferAttribute(L.flatMap(v=>v[k]),size[k]));
     r.setAttribute('cap',new THREE.Float32BufferAttribute(L.map(v=>v.c),1));return r})}
 // the material of a cut thing: its own texture, and one plain colour on the closed cut faces
-function cutMat(map,tint,cap,glow){const m=new THREE.MeshLambertMaterial({map,vertexColors:!map,color:tint||'#fff',side:THREE.DoubleSide,...glow&&map&&{emissive:'#fff',emissiveMap:map,emissiveIntensity:glow}}),c=new THREE.Color(cap);
+export function cutMat(map,tint,cap,glow){const m=new THREE.MeshLambertMaterial({map,vertexColors:!map,color:tint||'#fff',side:THREE.DoubleSide,...glow&&map&&{emissive:'#fff',emissiveMap:map,emissiveIntensity:glow}}),c=new THREE.Color(cap);
   m.onBeforeCompile=s=>{s.uniforms.uCap={value:c};s.vertexShader='attribute float cap;varying float vCap;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCap=cap;');
     s.fragmentShader='uniform vec3 uCap;varying float vCap;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vCap>.5)diffuseColor.rgb=uCap;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vCap>.5)totalEmissiveRadiance=uCap*emissive;')};
   m.customProgramCacheKey=()=>'cut';return m}
