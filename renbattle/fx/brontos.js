@@ -58,7 +58,7 @@ export default E=>{const{FOES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,he
     if(k==='cleave'){const F=TG(),p0=F.at(0).setY(0);
       // he gathers it: lightning crawls over the hammer behind his shoulder
       if(n===0){dust(here().p.setY(0),7,.34,.8);gather(.24)}
-      if(n===1){trail(.62,.8);trail(.50,.6,.20);dust(here().p.setY(0),8,.36,1)}
+      if(n===1){trail(.62,.8);dust(here().p.setY(0),8,.36,1)}
       if(n===2){const q=p0.clone().setY(.05);struck(F,true);fling(F,.55,.42);bolt(head,chest(F),{w:.24,life:.24,n:8,twigs:3,jag:.3});halo(F.at(.8),1.9,.24,0xbfe6ff);wave(p0,3.6,.55,.95);dust(p0,12,.42,1.2);sparks(F.at(.8),20,{dir:fromHim(p0),fan:1.6,speed:4,up:1.5});burst(q,6,1.3);shake(.26);
         // it runs on into the others of the row, one after the other from the middle out
         FOES.filter(q=>q!==F).sort((a,b)=>a.at(0).distanceTo(p0)-b.at(0).distanceTo(p0)).forEach((q,i)=>later(.09+i*.05,()=>{bolt(chest(F),chest(q),{w:.14,life:.24,twigs:1});struck(q,false);fling(q,.16,.12)}))}}
