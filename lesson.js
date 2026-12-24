@@ -22,8 +22,12 @@ async function shelf(){
   let list,did;try{did=store.all().catch(e=>{console.warn(e);return{}});list=await store.list().catch(e=>{if(e.code==='permission-denied')return[];throw e})}catch(e){console.warn(e);app.innerHTML='<div class="wide"><div class="sheet"><h2>Your lessons didn\'t load</h2><p>Check your internet, then open this page again.</p></div></div>';return}
   did=await did;if(location.hash.length>1)return;
   const step=n=>LessonRules.progress(did[n.id],n);
+  const card=n=>`<button class="sheet item g${esc(n.grade)} ${n.kind==='test'?'test':''}" data-open="${esc(n.id)}"><span class="n"><small>${n.kind==='test'?'Test':'Lesson'}</small>${esc(n.lesson||n.unit||'')}</span><span><h2>${esc(n.title)}</h2><span class="soft">${n.minutes?`About ${n.minutes} min`:''}</span>${step(n)?`<span class="at${step(n)==='Done'?' done':''}">${esc(step(n))}</span>`:''}</span><span class="btn ${step(n)==='Done'?'':'go'}">${step(n)==='Done'?'Look again':step(n)?'Keep going':'Start'}</span></button>`;
+  // on top: the lesson they started, or else the first one in the list that isn't done
+  const next=list.length>1?list.find(n=>step(n)&&step(n)!=='Done')||list.find(n=>!step(n)):null,units=[...list.reduce((m,n)=>m.set(unitOf(n),[...(m.get(unitOf(n))||[]),n]),new Map)];
   app.innerHTML=`<div class="wide"><header><h1>Lessons</h1>${DOODLE}${isPreview()?'':'<a class="btn" href="./">Orcutt Above</a>'}</header>
-    ${list.length?list.map((n,i)=>`${i&&unitOf(n)===unitOf(list[i-1])?'':`<h2 class="unit">${esc(unitOf(n))}</h2>`}<button class="sheet item g${esc(n.grade)} ${n.kind==='test'?'test':''}" data-open="${esc(n.id)}"><span class="n"><small>${n.kind==='test'?'Test':'Lesson'}</small>${esc(n.lesson||n.unit||'')}</span><span><h2>${esc(n.title)}</h2><span class="soft">${n.minutes?`About ${n.minutes} min`:''}</span>${step(n)?`<span class="at${step(n)==='Done'?' done':''}">${esc(step(n))}</span>`:''}</span><span class="btn ${step(n)==='Done'?'':'go'}">${step(n)==='Done'?'Look again':step(n)?'Keep going':'Start'}</span></button>`).join(''):'<div class="sheet"><h2>No lessons yet</h2><p class="soft">They show up here when Mr. A gives your class one.</p></div>'}</div>`;
+    ${next?`<h2 class="unit">${step(next)?'Pick up where you left off':'Up next'}</h2>${card(next)}`:''}
+    ${units.map(([name,l])=>{const left=l.filter(n=>step(n)!=='Done').length;return`<details class="shelf"${units.length===1||name===unitOf(next||list[0])?' open':''}><summary class="unit">${esc(name)}<span>${left?left===l.length?l.length===1?'1 to do':`${l.length} to do`:`${left} of ${l.length} to do`:'All done'}</span></summary>${l.map(card).join('')}</details>`}).join('')||'<div class="sheet"><h2>No lessons yet</h2><p class="soft">They show up here when Mr. A gives your class one.</p></div>'}</div>`;
 }
 app.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)go(o.dataset.open)});
 // The address keeps the lesson, so a link from Google Classroom opens it. #id
@@ -68,9 +72,18 @@ const player=()=>`<footer class="play"><div class="line"><i></i></div><div class
 // Without a recording, the lines still get a length, and the browser's own voice reads them.
 function guess(step){let t=0;return{dur:0,cues:step.cues.map(c=>{const r=LessonRules.readCue(c);if(r.ask)return null;const dur=Math.max(1.6,r.say.split(' ').length/2.5),q={at:t,dur,marks:r.marks.map(m=>m.at/r.say.length*dur)};t+=dur+.5;return q})}}
 const sound=i=>{const s=L.lesson.steps[i];return s&&L.voiced.includes(s.id)?L.sound[i]??=store.audio(L.id,s.id).catch(e=>{console.warn('No voice for this page',e);delete L.sound[i];return null}):Promise.resolve(null)};
+// A page with little on it gets bigger type, so it reads from the back of the room. Leaves room for its questions to open.
+function grow(){
+  const bl=$('.paper .bl'),desk=$('.desk');if(!bl||!L.step)return;bl.style.zoom='';if(innerWidth<900)return;
+  const asks=L.step.page.filter(b=>b.type==='ask').reduce((n,b)=>n+110+(b.choices||b.items||[1]).length*60,0),z=desk.getBoundingClientRect().height/desk.offsetHeight||1;
+  const top=(bl.getBoundingClientRect().top-desk.getBoundingClientRect().top)/z+desk.scrollTop,room=desk.clientHeight-top-50;
+  for(let k=1.4;k>1.01;k-=.05){bl.style.zoom=k;if(bl.getBoundingClientRect().height/z+asks*k<=room&&bl.scrollWidth<=bl.clientWidth+1)return}
+  bl.style.zoom='';
+}
+addEventListener('resize',()=>{if(typeof L.view==='number')grow()});
 async function openPage(i){
   const s=L.lesson.steps[i],paper=$('.paper');L.i=i;L.step=s;L.cues=s.cues.map(LessonRules.readCue);L.cue=0;L.t=0;L.hit=0;L.over=false;L.voice=undefined;
-  paper.innerHTML=LessonPage.page(s)+LessonPage.PEN;s.page.filter(b=>b.type==='ask').forEach(b=>drawAsk(b));
+  paper.innerHTML=LessonPage.page(s)+LessonPage.PEN;s.page.filter(b=>b.type==='ask').forEach(b=>drawAsk(b));grow();
   paint();const got=await sound(i);if(L.step!==s)return;
   L.voice=got;L.time=got?got.timing:guess(s);
   if(got){L.audio??=new Audio();L.audio.src=got.url;L.audio.preservesPitch=true;L.audio.onerror=()=>{L.voice=null}}
@@ -82,7 +95,7 @@ function paint(){
   $('.ctl').classList.toggle('over',!!L.over);const c=L.cues[L.cue],n=L.cues.length,cap=$('.cap');
   cap.textContent=L.over?'That\'s the end of this page.':c&&c.ask?'Your turn. Answer the question on the page.':L.on||L.t>0||L.cue?(c?c.say:''):'Press play when you\'re ready.';
   $('.line i').style.width=(L.over?100:L.cue/n*100)+'%';
-  const nx=$('.next');nx.textContent=L.from!=null?'Back to my question':L.i<L.lesson.steps.length-1?'Next page':(L.lesson.practice||[]).length?'Practice':(L.lesson.quiz||[]).length?'Quiz':'Finish';nx.classList.toggle('ready',!!L.over);
+  const nx=$('.next');nx.textContent=L.from!=null?innerWidth<760?'Go back':'Back to my question':L.i<L.lesson.steps.length-1?'Next page':(L.lesson.practice||[]).length?'Practice':(L.lesson.quiz||[]).length?'Quiz':'Finish';nx.classList.toggle('ready',!!L.over);
 }
 function start(){
   if(!L.time){L.want=true;return}
@@ -120,7 +133,7 @@ function restart(){const s=L.i;view(s);L.want=true}
 // Shows the page the way it looks when line n begins.
 function jump(n){
   const was=L.on;halt();LessonPage.stop();closeBank();n=Math.max(0,Math.min(n,L.cues.length));
-  if(n<L.cue||L.over){const top=$('.desk').scrollTop;$('.paper').innerHTML=LessonPage.page(L.step)+LessonPage.PEN;L.step.page.filter(b=>b.type==='ask').forEach(b=>drawAsk(b));
+  if(n<L.cue||L.over){const top=$('.desk').scrollTop;$('.paper').innerHTML=LessonPage.page(L.step)+LessonPage.PEN;L.step.page.filter(b=>b.type==='ask').forEach(b=>drawAsk(b));grow();
     L.cues.slice(0,n).forEach(c=>c.ask?openAsk(c.ask,true):c.marks.forEach(m=>LessonPage.mark($('.paper'),m,true)));$('.desk').scrollTop=top}
   else L.cues.slice(L.cue,n).forEach(c=>{if(c.ask)openAsk(c.ask,true);else c.marks.forEach(m=>LessonPage.mark($('.paper'),m,true))});
   L.over=false;L.cue=n;L.t=0;L.hit=0;

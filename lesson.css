@@ -51,6 +51,7 @@ button{cursor:pointer}
 .lst{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:4px}
 .lst li{counter-increment:n;font-size:19px;padding:7px 10px 7px 50px;position:relative;border-radius:10px}
 .lst li::before{content:counter(n);position:absolute;left:8px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font-weight:600;font-size:15px;display:grid;place-items:center}
+.lst li:only-child{padding-left:0}.lst li:only-child::before{display:none}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .card{border:0;background:var(--t);border-radius:14px;padding:14px 12px;text-align:center}
 .card b{display:block;color:var(--c);font-size:16px}.card>span{display:block;font-weight:600;font-size:18px;margin:3px 0}.card small{color:var(--soft);font-size:15px}
@@ -131,6 +132,7 @@ button{cursor:pointer}
 .les1{padding:12px 16px;margin-bottom:8px}.les1 .t{flex:1 1 260px}.les1 h3{font-size:18px;font-weight:600}.les1 .more{display:grid;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.st{font-weight:600}.st.now{color:var(--good)}.st.day{color:var(--c,var(--blue))}
 .plan{display:grid;gap:14px}.plan .from input{min-height:46px;border:2px solid var(--line);border-radius:10px;padding:0 10px;margin-left:8px}.oneday{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}.oneday input{width:20px;height:20px}
 .unit{color:#fff;font-size:20px;font-weight:600;margin:26px 2px 12px}
+.shelf>summary{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 2px 8px;list-style:none}.shelf>summary::-webkit-details-marker{display:none}.shelf>summary::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(-45deg);transition:transform .15s}.shelf[open]>summary::before{transform:rotate(45deg)}.shelf>summary span{margin-left:auto;font-size:16px;font-weight:500}
 .wide>header h1{font-size:40px;letter-spacing:-.4px;font-weight:700;line-height:1.1;margin-right:auto}
 .wide>header .btn{background:var(--deep);border-color:transparent;color:#fff}
 .sheet{background:#fff;border-radius:16px;padding:18px 22px;margin-bottom:12px;box-shadow:0 5px 16px #0a1c3333}
