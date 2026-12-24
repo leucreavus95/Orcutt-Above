@@ -22,6 +22,7 @@ import {MeshoptDecoder} from './three-meshopt.js';
 import {sample,place} from './realm-moves.js?v=202612240600';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
+const HEAD=.205,TIP=.2;   // how far up the handle the hammer's head sits. Longer, and the hands end so close to the chest at the blow that the arms come through the sleeves. TIP: how far the head leans forward on it, so the face comes down flatter
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
 const HOTOK=[.82,1.08],HOTTIME=1.9,DIP=1.3,TAPS=7,QUICK=3.4;   // a weapon: how hot is just right, seconds of holding to get to 1, and when the closing ring meets for the water. TAPS finish a polish or pull the thread tight, in QUICK seconds to count as good
 const LAY=1.25,LIFT=2.75,BURST=.55;   // the light gathers until BURST, then it bursts out of the finished piece
@@ -125,7 +126,7 @@ export function makeForge(A,K){
   const sparkG=new THREE.TetrahedronGeometry(1),sparkM=['#ffe08a','#ff9a3a','#fff4cf'].map(c=>new THREE.MeshBasicMaterial({color:c}));
   function tools(){if(ham)return;const g=new THREE.Group(),m=(geo,mat,x,y,z)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);q.castShadow=true;g.add(q)};
     // sizes in student heights, the handle along +z, the striking face toward -y
-    m(cyl(.0115,.0125,.36).rotateX(Math.PI/2),L('#a87440'),0,0,.13);m(box(.05,.075,.056),L('#8d979e',{flatShading:true}),0,.012,.285);m(box(.056,.026,.062),L('#c9d2d8',{flatShading:true}),0,-.037,.285);g.visible=false;scene.add(g);ham=g;
+    m(cyl(.0115,.0125,.28).rotateX(Math.PI/2),L('#a87440'),0,0,.09);m(box(.05,.075,.056),L('#8d979e',{flatShading:true}),0,.012,HEAD);m(box(.056,.026,.062),L('#c9d2d8',{flatShading:true}),0,-.037,HEAD);for(const q of g.children.slice(1))q.position.sub(V(0,0,HEAD)).applyAxisAngle(V(1,0,0),TIP).add(V(0,0,HEAD)),q.rotation.x=TIP;g.visible=false;scene.add(g);ham=g;
     needle=new THREE.Mesh(cyl(.004,.0015,.11,6),L('#eef3f6'));thread=new THREE.Mesh(cyl(.0025,.0025,1,5).translate(0,.5,0),new THREE.MeshBasicMaterial({color:'#fff1cf'}));needle.visible=thread.visible=false;scene.add(needle,thread);
     const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.85)');r.addColorStop(.35,'rgba(255,255,255,.32)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);
     halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.visible=false;scene.add(halo);
@@ -234,7 +235,7 @@ export function makeForge(A,K){
   /* ---------- the student's moves ---------- */
   const fix=(s,p)=>{if(F.lift)s.hand.addScaledVector(F.lift,soft(1,2,p));return s};
   // measures the last moment of the hammer blow once, so its face lands exactly on the piece whatever the ground is like
-  function aim(piv){F.lift=V();const s=sample('hammer',2);place(ham,piv,TALL,s);const f=ham.localToWorld(V(0,-.05,.285)),want=F.at.clone().add(V(0,F.o.kind==='raise'?.09:.05,0));const d=piv.worldToLocal(want).sub(piv.worldToLocal(f)).divideScalar(TALL);F.lift.set(clamp(d.x,-.05,.05),clamp(d.y,-.12,.12),clamp(d.z,-.08,.08))}
+  function aim(piv){F.lift=V();const s=sample('hammer',2);place(ham,piv,TALL,s);const f=ham.localToWorld(V(0,-.05,HEAD)),want=F.at.clone().add(V(0,F.o.kind==='raise'?.09:.05,0));const d=piv.worldToLocal(want).sub(piv.worldToLocal(f)).divideScalar(TALL);F.lift.set(clamp(d.x,-.05,.05),clamp(d.y,-.12,.12),clamp(d.z,-.08,.08))}
   function swing(s){if(s<WIND)return[ease(s/WIND),0];s=(s-WIND)%LOOP;if(s<DROP)return[1+(s/DROP)**1.9,0];if(s<.5)return[2,Math.sin(Math.min(1,(s-DROP)/.13)*Math.PI/2)];const a=s-.5;return[lerp(2,1,ease(Math.min(1,a/(LOOP-.5)))),Math.max(0,1-a*5)]}
   // stitching: the left hand holds the cloth, the right one draws the thread up (p 1) and comes back down with the needle (p 2)
   function stitch(p){const q=p<1?0:soft(1,2,p),u=p<1?ease(p):1,y=(F.at.y-me.g.position.y)/TALL;return{left:V(.085,y+.055,.262),right:V(lerp(-.09,lerp(-.17,-.035,q),u),y+lerp(.07,lerp(.2,.06,q),u),lerp(.25,lerp(.19,.285,q),u)),hips:0,chest:lerp(0,lerp(-.12,.05,q),u),lean:lerp(.26,lerp(.2,.36,q),u),dip:.03,shift:.01,head:.28}}

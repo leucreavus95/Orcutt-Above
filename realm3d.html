@@ -48,6 +48,8 @@
   body.touch .stick{display:block}
   .jump{display:none;position:fixed;right:22px;bottom:200px;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,30,.6);color:#fff;font:800 15px system-ui,sans-serif;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
   .jump.ride{bottom:284px}.jump:active{background:#ffd23f;color:#1c1604}body.touch .jump:not(.ride),body.touch.rider .jump.ride{display:block}
+  @media(max-height:480px){.jump.ride{right:102px;bottom:200px;width:60px;height:60px}}   /* a phone held sideways: beside Jump, because above it are the buttons at the top */
+  @media(max-height:480px) and (max-width:700px){.jump{right:62px;bottom:192px;width:60px;height:60px}.jump.ride{right:130px;bottom:192px;width:54px;height:54px}}   /* there the top buttons stand in a column at the right edge */
   .emo-b.inworld{position:fixed;right:12px;bottom:192px}body.touch .emo-b.inworld{right:auto;left:14px;bottom:252px}body.touch .emo-b.inworld b{display:none}
   @media(max-width:600px){body:not(.touch) .emo-b.inworld{bottom:128px}}@media(max-height:480px){body.touch .emo-b.inworld{left:178px;bottom:24px}}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
