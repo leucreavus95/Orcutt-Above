@@ -19,8 +19,10 @@ const LessonRules=(()=>{
   // Exponents are written in lessons as small characters: 10⁻³
   const UP={'⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9,'⁻':'−','⁺':'+','ⁿ':'n','ᵐ':'m','ˣ':'x'},up=s=>[...s].map(c=>UP[c]).join('');
   // A minus stays on the line with its number.
+  const EX='[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+',held=new RegExp(`(?:<span class="tp">\\(</span>(?:(?!class="tp").)*<span class="tp">\\)</span>|\\([^()<>]{1,24}\\)|\\((?:[^()<>]|<span class="nb">[^<>]*</span>)*\\)|[\\w.,]*\\w)${EX}|\\([^()<>]{1,14}\\)`,'g');   // a base and its exponent, or a short group: kept on one line
   const inline=t=>esc(t).replace(/−(?:\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)|\?π/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>')
     .replace(/\(([^()]*?class="frac"[^()]*)\)/g,'<span class="tp">(</span>$1<span class="tp">)</span>')   // parentheses as tall as the fraction in them
+    .replace(held,'<span class="nb">$&</span>')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+/g,m=>`<sup><span class="sr">^</span>${up(m)}</sup>`);
   const plain=t=>String(t??'').replace(/\*\*/g,'').replace(/\[\[(.+?)\]\]/g,'$1').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'$1/$2');
 
@@ -80,12 +82,15 @@ const LessonRules=(()=>{
     if(m)return +m[4]?(m[1]==='-'?-1:1)*((+m[2]||0)+m[3]/m[4]):null;
     return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)?+s:null;
   }
-  const near=(a,b,tol)=>a!=null&&Math.abs(a-b)<=(+tol||0)+1e-9;
+  const near=(a,b,tol)=>a!=null&&Math.abs(a-b)<=(+tol||0)+(b?Math.min(1e-9,Math.abs(b)*1e-6):1e-9);
   const isBlank=(q,v)=>v==null||v===''||(q.type==='pair'&&(!Array.isArray(v)||v.length<2||v.some(x=>x==null||x==='')))||(q.type==='sort'&&(!Array.isArray(v)||q.items.some((_,i)=>v[i]==null)));
   // true, false, or null when a person has to read it
   function isRight(q,v){
     if(isBlank(q,v))return false;
-    if(q.type==='number')return near(toNum(v),q.answer,q.tol);
+    if(q.type==='number'){
+      // "10 to what exponent?": the whole power, typed as 10^-7, is fine too
+      const p=String(v).replace(/[−–—]/g,'-').match(/^\s*\(?([\w.]+)\)?\s*\^\s*\(?\s*([-+]?\d+)\s*\)?\s*$/);
+      return near(toNum(p&&q.q.includes(p[1]+' to what exponent')?p[2]:v),q.answer,q.tol)}
     if(q.type==='choice')return +v===q.answer;
     if(q.type==='pair')return q.answer.every((a,i)=>near(toNum(v[i]),a,q.tol));
     if(q.type==='sort')return q.answer.every((a,i)=>+v[i]===a);
@@ -96,7 +101,7 @@ const LessonRules=(()=>{
   // The kind sentence for a mistake the lesson expected, or ''
   function whyWrong(q,v){
     const w=q.wrong||{};
-    if(q.type==='number'){const n=toNum(v);for(const k in w)if(near(n,toNum(k),Math.max(+q.tol||0,.051)))return w[k];return''}
+    if(q.type==='number'){const n=toNum(v);for(const k in w){const x=toNum(k);if(near(n,x,Math.max(+q.tol||0,Math.min(.051,Math.abs(x)*.05))))return w[k]}return''}   // room for rounding, less for small numbers
     if(q.type==='pair'){for(const k in w){const p=k.replace(/[()]/g,'').split(',').map(toNum);if(p.every((x,i)=>x!=null&&near(toNum(v[i]),x,q.tol)))return w[k]}return''}
     return w[String(v)]||'';
   }
