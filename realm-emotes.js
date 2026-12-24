@@ -74,9 +74,9 @@ export function makeEmoter(group){
     for(const s of['Left','Right']){const m=s==='Left'?1:-1,h=P[s[0]];if(!h)continue;const high=ease((h[1]+.3)/.55);spin(B[s+'Shoulder'],Z,m*(high*.28+(P.lift||0)));spin(B[s+'Arm'],Z,m*high*1.7);
       limb(B[s+'Arm'],B[s+'ForeArm'],B[s+'Hand'],out(h).applyQuaternion(ct).add(sh),out(P[s[0]+'p']||[m*.8,-.3,-.6]).normalize().applyQuaternion(ct))}
     if(k<1)for(const[b,q,o]of kept){b.quaternion.slerpQuaternions(q,b.quaternion.clone(),k);b.position.lerpVectors(o,b.position.clone(),k)}}
-  return{bones:B,get on(){return e},get t(){return t},get up(){return w},
-    // moving: they walk or ride, so only the arms can
-    play(n,moving){if(!Object.hasOwn(EMOTES,n||'')||moving&&!EMOTES[n].arms||e===n&&EMOTES[n].hold)return;if(e&&w>.05)next=n;else{e=n;t=0;w=0}},stop(){next=null;if(e)t=max(t,1e6)},drop(){e=next=null;w=0},
+  return{bones:B,get on(){return e},get held(){return!!e&&!!EMOTES[e].hold},get t(){return t},get up(){return w},
+    // moving: they walk or ride, so only the arms can. True when it is made, now or after the one that is still going: then the others have to hear of it
+    play(n,moving){if(!Object.hasOwn(EMOTES,n||'')||moving&&!EMOTES[n].arms||e===n&&EMOTES[n].hold)return false;if(e&&w>.05)next=n;else{e=n;t=0;w=0}return true},stop(){next=null;if(e)t=max(t,1e6)},drop(){e=next=null;w=0},
     // undoes the pose, so the body's own animation starts from its own. Call before it
     before(){if(!used)return;for(const[b,q,o]of kept){b.quaternion.copy(q);b.position.copy(o)}used=false},
     // after the body's own animation. moving: they walk, so it ends

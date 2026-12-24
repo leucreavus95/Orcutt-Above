@@ -45,7 +45,7 @@ function fxWatch(c){const x=c.getContext('2d');if(c.fxBox)return x;const B=c.fxB
 let fxFloorCv=null;const fxFloorOn=new Set();
 function fxFloor(){const cam=document.getElementById('rlb-cam'),bg=cam&&cam.querySelector('.rlb-bg');if(!bg)return null;
   if(!fxFloorCv||fxFloorCv.parentNode!==cam){fxFloorCv=document.createElement('canvas');fxFloorCv.className='rlb-floorfx';bg.after(fxFloorCv)}
-  const W=Math.round(VFX.W),H=Math.round(VFX.H);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H;if(fxFloorCv.fxNew)fxFloorCv.fxNew()}return fxWatch(fxFloorCv)}
+  const d=VFX.calm?VFX.fine:1,W=Math.round(VFX.W*d),H=Math.round(VFX.H*d);if(fxFloorCv.width!==W||fxFloorCv.height!==H){fxFloorCv.width=W;fxFloorCv.height=H;fxFloorCv.style.width=VFX.W+'px';fxFloorCv.style.height=VFX.H+'px';if(fxFloorCv.fxNew)fxFloorCv.fxNew()}const x=fxWatch(fxFloorCv);x.setTransform(d,0,0,d,0,0);return x}
 // So has a blow from close by: when a champion stands between the viewer and his target, everything his attack draws lies behind him and
 // over the target, never on his own back or head. It goes by itself: fxClose(unit, target, place) before he runs in, fxClose(null) when he goes home
 let fxHitCv=null,fxNear=null;const fxHitOn=new Set();
