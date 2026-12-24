@@ -4,7 +4,7 @@
    the bones of all of them are in one small picture that the shader reads.
    To add one: a line in KIND, its skeleton in RIG, its model, and its land in LAND. */
 
-import {softCircle} from './realm-rounds.js?v=0';
+import {softCircle} from './realm-rounds.js?v=202612242114';
 
 /* gait: hop (the whole body jumps) or legs (a foot stays where it is put down while the body goes over it, then it is lifted and swung ahead).
    v, run: metres a second, calm and running away. near: how close somebody may come. herd: they like to stay together. shore: looks for the beach.
