@@ -135,16 +135,16 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
 const {worldSound}=await import('./realm-sound.js?v=202612240729');
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt}=await import('./realm-village.js?v=202612240729');
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,toGround,farDoor}=await import('./realm-village.js?v=202612240729');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
-function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
+function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+3.2)}
 built.forEach(measure);
-// paints the ground between two corners: streets, square, shore, plots and the stone walks to the doors
+// paints the ground between two corners: streets, square, shore, plots and the stone walks to the doors, which end where the street begins
 function paintGround(x0,z0,x1,z1){const at=v=>clamp(Math.floor((v+HALF)/HALF/2*PN),0,PN-1),i0=at(x0),i1=at(x1),j0=at(z0),j1=at(z1);
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z),sq=I.squareGap(x,z);
     patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=clamp(I.inland(x,z)/12+.2,0,1)*255;
     let lot=0;for(const p of I.PLOTS){if(Math.abs(p.x-x)+Math.abs(p.z-z)>34)continue;const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}
-  for(const b of built){const[ax,az]=b.door,[bx,bz]=b.front;for(let j=Math.max(j0,at(Math.min(az,bz)-2));j<=Math.min(j1,at(Math.max(az,bz)+2));j++)for(let i=Math.max(i0,at(Math.min(ax,bx)-2));i<=Math.min(i1,at(Math.max(ax,bx)+2));i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4+1,v=clamp(1.15-segD(x,z,ax,az,bx,bz)/1.5,0,1)*255;if(v>patch[k])patch[k]=v}}
+  for(const b of built){const[ax,az]=b.door,[bx,bz]=b.front;for(let j=Math.max(j0,at(Math.min(az,bz)-2));j<=Math.min(j1,at(Math.max(az,bz)+2));j++)for(let i=Math.max(i0,at(Math.min(ax,bx)-2));i<=Math.min(i1,at(Math.max(ax,bx)+2));i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4+1,v=clamp(1.15-segD(x,z,ax,az,bx,bz)/1.5,0,1)*clamp((I.roadGap(x,z)+.35)/.5,0,1)*255;if(v>patch[k])patch[k]=v}}
   PATCH.needsUpdate=true}
 paintGround(-HALF,-HALF,HALF,HALF);
 const plain=new THREE.DataArrayTexture(new Uint8Array(36).fill(147),1,1,9);plain.needsUpdate=true;const GU={uTiles:{value:plain},uPatch:{value:PATCH}};
@@ -175,9 +175,12 @@ function boxes(color,list,cast){const m=new THREE.InstancedMesh(boxG,mat(color),
 /* ---------- plots: corner posts, a stone edge, and a sign at the front ---------- */
 const edge=[],posts=[],signP=[];
 for(const p of I.PLOTS){const y=I.heightAt(p.x,p.z);p.gate=I.plotAt(p,p.w/2-2.1,p.d/2+1.3);p.sign=I.plotAt(p,p.w/2-2.1,p.d/2-.35);
-  for(const[lx,lz]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const[x,z]=I.plotAt(p,lx*(p.w/2-.12),lz*(p.d/2-.12));posts.push([x,I.heightAt(x,z)+.4,z,.24,.9,.24,p.rot])}
-  const side=(lx,lz,len,turn)=>{const n=Math.round(len/1.5);for(let i=0;i<n;i++){const o=(i+.5)/n*len-len/2,[x,z]=I.plotAt(p,turn?lx:lx+o,turn?lz+o:lz);edge.push([x,I.heightAt(x,z)+.05,z,turn?.22:len/n-.08,.26,turn?len/n-.08:.22,p.rot])}};
-  side(0,-p.d/2+.12,p.w-.4,0);side(-p.w/2+.12,0,p.d-.4,1);side(p.w/2-.12,0,p.d-.4,1);
+  // plots next to each other share one edge, halfway between them, and its posts
+  const out=(lx,lz)=>{const[x,z]=I.plotAt(p,lx*p.w/2,lz*p.d/2),g=Math.min(...I.PLOTS.map(q=>q===p?9:I.plotGap(q,x,z)));return g<1?g/2:-.12},R=p.w/2+out(1,0),L=-p.w/2-out(-1,0),B=-p.d/2-out(0,-1),F=p.d/2-.12;
+  const once=(list,x,z)=>!list.some(o=>Math.hypot(o[0]-x,o[2]-z)<.3);
+  for(const[lx,lz]of[[L,B],[R,B],[R,F],[L,F]]){const[x,z]=I.plotAt(p,lx,lz);if(once(posts,x,z))posts.push([x,I.heightAt(x,z)+.4,z,.24,.9,.24,p.rot])}
+  const side=(ax,az,bx,bz)=>{const len=Math.hypot(bx-ax,bz-az)-.24,n=Math.round(len/1.5),turn=ax===bx;for(let i=0;i<n;i++){const o=(i+.5)/n*len-len/2,[x,z]=I.plotAt(p,(ax+bx)/2+(turn?0:o),(az+bz)/2+(turn?o:0));if(once(edge,x,z))edge.push([x,I.heightAt(x,z)+.05,z,turn?.22:len/n-.08,.26,turn?len/n-.08:.22,p.rot])}};
+  side(L,B,R,B);side(L,B,L,F);side(R,B,R,F);
   signP.push([p.sign[0],y+.6,p.sign[1],.14,1.3,.14,p.rot]);addSolid({x:p.sign[0],z:p.sign[1],r:.3})}
 const SH=I.STOREHOUSE,SIGNS=[...I.PLOTS,SH];SH.sign=I.plotAt(SH,4.2,SH.d/2-.6);SH.gate=I.plotAt(SH,4.2,SH.d/2+1.05);
 signP.push([SH.sign[0],I.heightAt(...SH.sign)+.6,SH.sign[1],.14,1.3,.14,SH.rot]);addSolid({x:SH.sign[0],z:SH.sign[1],r:.3});
@@ -228,13 +231,18 @@ const doors=makeDoors({get me(){return me},addSolid,dropSolid,id:b=>'d'+b.p.id,h
   open(b){if(b.room)return;const r=buildRoom(KIT,b.q,'room');b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g)}});
 const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.h=new THREE.Group(),q=b.q={k:b.k,s:b.s,x,z,rot:p.rot,n:{reg:'g'},role:p===SH?'Storehouse':owner.get(p.id)==='You'?'home':owner.get(p.id)};b.y=I.heightAt(p.x,p.z);b.solids=[];
   const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o);return o};b.wall=wall;
-  h.position.set(x,b.y,z);h.rotation.y=p.rot;b.shell=new THREE.Group();h.add(b.shell);const c=b.mesh=new THREE.Mesh(geo,houseMat(b.k,{map:m.map}));c.scale.setScalar(b.s);c.rotation.y=HOUSES[b.k].turn??-Math.PI/2;c.castShadow=c.receiveShadow=true;b.shell.add(c);scene.add(h);houseSolids(q,wall);shapeSolids(q,geo,wall);doors.hang(b)});
+  h.position.set(x,b.y,z);h.rotation.y=p.rot;b.shell=new THREE.Group();h.add(b.shell);const c=b.mesh=new THREE.Mesh(toGround(geo,b.k),houseMat(b.k,{map:m.map}));c.scale.setScalar(b.s);c.rotation.y=HOUSES[b.k].turn??-Math.PI/2;c.castShadow=c.receiveShadow=true;b.shell.add(c);scene.add(h);houseSolids(q,wall);shapeSolids(q,geo,wall);doors.hang(b)});
 for(const b of built)waits.push(stand(b));
 // the floors above the student are taken off, and the ones below show their outside
 const showFloor=(b,n)=>b.levels&&b.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n});
-// a door is made when the student comes near, its room when it opens; the house they are in opens up
-function stepHomes(dt=0){let now=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>(friends&&friends.held.has('d'+b.p.id)?40:28)&&!b.open){if(b.room)b.room.visible=false;continue}
-    if(!b.leaves){const r=buildRoom(KIT,b.q,'door');b.leaves=r.leaves;b.shell.add(r.door)}
+// every house has a door: a plain one far off (one piece, so a full island stays light), the real one from NEAR_DOOR on, one made for each picture.
+// Its room is made when it opens. The house they are in opens up
+const NEAR_DOOR=45;
+function stepHomes(dt=0){let now=null,made=0;for(const b of built){if(!b.doors)continue;const d=Math.hypot(b.q.x-me.x,b.q.z-me.z);
+    if(!b.lid)b.shell.add(b.lid=farDoor(KIT,b.q));
+    if(!b.leaves&&(d<28||d<NEAR_DOOR&&!made)){made=1;const r=buildRoom(KIT,b.q,'door');b.leaves=r.leaves;b.shell.add(b.way=r.door)}
+    if(b.way)b.way.visible=!(b.lid.visible=d>=NEAR_DOOR&&!b.open);
+    if(d>(friends&&friends.held.has('d'+b.p.id)?40:28)&&!b.open){if(b.room)b.room.visible=false;continue}
     const inside=inRoom(b.q,me.x,me.z,b===indoors?.5:-.1);if(inside)now=b;doors.step(b,dt,inside);if(b.room){b.room.visible=b.open>0&&(inside||!inRoom(b.q,camera.position.x,camera.position.z,.6));if(b.open)furnish.dress(b,b.items||'')}}
   if(now!==indoors){if(indoors)showFloor(indoors,0);indoors=now}
   clearView(dt);

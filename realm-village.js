@@ -75,7 +75,7 @@ export const HOUSES={
   'bld-s-library':{s:1,turn:0,clear:[0,0,0],lip:.42,out:[4.95,5],w:4.45,d:3.95,door:[0,1.05,2.6],room:[3.85,3.45,0],floors:2,stairs:[[[-2.2,-2.7],[2.2,-2.7],1.4]],wall:'#8ec4e4',roof:'#2446b0'},   // blue stone library with a snowy bell tower
   'bld-s-inn':{s:1,turn:0,clear:[.6,.3,.42],lip:.38,out:[6.1,6.15],w:4.6,d:4,door:[0,1.05,2.6],room:[3.6,3.45,0],floors:2,stairs:[[[-2.2,-2.7],[2.2,-2.7],1.4]],wall:'#a8641c',roof:'#eef4fa'},   // log inn under deep snow
   'bld-s-smithy':{s:1,turn:0,clear:[.3,.35,.47],lip:.52,out:[6.1,4.95],w:4.75,d:3.75,door:[0,1.1,2.6],room:[4.15,3.2,0],floors:1,wall:'#8a929c',roof:'#eef4fa'},   // snowy smithy
-  'bld-s-shop':{s:1,turn:0,clear:[0,0,0],lip:.17,out:[5.9,5.6],w:4.75,d:3.95,door:[-.1,1.1,2.6],room:[4.02,3.28,0],floors:1,wall:'#a01c20',roof:'#f2f4f6'},   // red barn shop with a striped awning
+  'bld-s-shop':{s:1,turn:0,clear:[0,0,0],lip:.17,out:[5.9,5.6],w:4.75,d:3.95,door:[-.1,1.1,2.6],room:[4.02,3.28,0],floors:1,beam:'#4a3020',wall:'#a01c20',roof:'#f2f4f6'},   // red barn shop with a striped awning
   'bld-s-bakery':{s:1,turn:0,clear:[0,0,0],lip:.14,out:[5.75,5.05],w:4.75,d:4.15,door:[0,1.1,2.7],room:[4.15,3.6,0],floors:1,wall:'#7a3a1c',roof:'#eef4fa'},   // gingerbread bakery
   'bld-s-healer':{s:1,turn:0,clear:[0,0,0],lip:.4,out:[5.2,4.95],w:4.35,d:3.85,door:[0,1.1,2.65],room:[3.75,3.3,0],floors:1,wall:'#dcd8d2',roof:'#38b0a0'},   // birch healer's house with a crystal dome
   'bld-s-home':{s:1,turn:0,clear:[0,0,0],lip:.28,out:[5.6,4.65],w:4.7,d:3.6,door:[.02,1.08,2.55],room:[4.1,3.05,0],floors:1,wall:'#c08a28',roof:'#3a302c'},   // yellow cottage
@@ -265,6 +265,12 @@ function leaf(A,door,q,D){const{x,z,W,T}=hinge(q,D),O=makeKit(A,5),w=W+.08,turns
   for(const e of[-1,1])O.put('wood','ball','#c9a24a',[w*2-.17,T*.4,e*.085],[.06,.06,.05]);O.done(turns);   // a knob on each side
   // the post it turns on, as tall as the straight part of the door, so nothing shows between door and frame
   const h=T-.06-Math.min(W-.02,(T-.06)*.45)+.1,p=new A.THREE.Mesh(new A.THREE.CylinderGeometry(.085,.085,h,10),A.mat(DARK));p.position.set(x,h/2,z);p.castShadow=true;door.add(p);return turns}
+/* Some models end in uneven stones or beams that stop short of the ground, and grass shows under the wall. FOOT: how far the foot of such a
+   house reaches down, in metres. Only the lowest 60 cm are drawn out, so the door and the windows stay where they are. Measured with gap.js */
+const FOOT={'bld-g-shop':.17,'bld-g-inn':.24,'bld-g-healer':.17,'bld-g-bakery':.13,'bld-e-bakery':.24,'bld-e-home':.13,'bld-e-healer':.13,'bld-t-home':.3,'bld-t-inn':.17,
+  'bld-t-smithy':.13,'bld-t-library':.13,'bld-l-home':.17,'bld-l-smithy':.17,'bld-d-healer':.13,'bld-d-smithy':.13,'bld-s-shop':.26,'bld-s-smithy':.33,'bld-s-home':.13,'bld-a-shop':.28,'bld-a-home':.33};
+export function toGround(geo,k){const f=FOOT[k],p=geo.attributes.position;if(!f||geo.userData.foot)return geo;geo.userData.foot=1;
+  for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<.6)p.setY(i,y-f*(1-Math.max(0,y)/.6))}p.needsUpdate=true;return geo}
 // what closes a doorway while the house is too far off for its real door: the same shape and color, one piece
 export function farDoor(A,q){const g=new A.THREE.Group();for(const D of[HOUSES[q.k].door,HOUSES[q.k].back])if(D){const{x,z,W,T}=hinge(q,D),m=new A.THREE.Mesh(new A.THREE.ShapeGeometry(archway(new A.THREE.Shape(),W+.08,W+.08,T),8).translate(x,.07,z),A.mat(WOOD)),t=new A.THREE.Group();if(D===HOUSES[q.k].back)t.rotation.y=Math.PI;t.add(m);g.add(t)}return g}
 
@@ -452,6 +458,8 @@ function buildFloors(A,q,only){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),
       for(let i=1;i<3;i++)p(u0,.5,o+(i/3-.5)*f.w,.08,.95,.08,WOOD);p(u0,1,o,.13,.1,f.w+.1,PALE)}
     K.done(L,true);g.add(L);levels.push({g:L,skirt})}
   // the way in: a wooden arch through the wall, a stone threshold and the door
+  // beams along the foot of the sides and the back, in a house whose own are torn there
+  if(H.beam)for(const[w,l,x,z]of[[.24,H.d*2-.5,H.w-.1,0],[.24,H.d*2-.5,.1-H.w,0],[H.w*2-.5,.24,0,.1-H.d]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.42,l),A.mat(H.beam));m.position.set(x,.06,z);m.castShadow=m.receiveShadow=true;door.add(m)}
   if(H.curb)for(const e of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,.5),A.mat(H.curb));m.position.set(X+e*(W+.76),.01,H.d+.02);m.receiveShadow=true;door.add(m)}
   entrance(A,g,door,X,W,T,rd,H.d-rd+.14+(H.lip||0),'#c08a58');
   const leaves=[];if(only!=='room')leaves.push(leaf(A,door,q));

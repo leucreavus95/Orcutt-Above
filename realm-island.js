@@ -30,8 +30,8 @@ for(const h of HOODS){let no=1;const put=(k,u,v,du,dv)=>{const x=u*h.x,z=v*h.z;P
   GREENS.push({x:(h.flip?14.5:51.5)*h.x,z:54.6*h.z,w:h.flip?19:20,d:32,hood:h});
   // two large ones by the sea
   for(const v of[17.2,54])put('large',79.6,v,-1,0)}
-/* the storehouse, on the green by the main street: where a student's things wait when their plot is gone */
-export const STOREHOUSE={id:'store',house:'bld-g-shop',x:15.5,z:54.6,w:18,d:19,rot:-Math.PI/2};
+/* the storehouse, on the green by the main street: where a student's things wait when their plot is gone. Its house is one that nobody can buy, so it is not mistaken for a classmate's */
+export const STOREHOUSE={id:'store',house:'bld-g-home',x:15.5,z:54.6,w:18,d:19,rot:-Math.PI/2};
 export const address=p=>p.no+' '+p.hood;
 // how far a spot is outside a plot (negative inside)
 export function plotGap(p,x,z){const c=Math.cos(p.rot),s=Math.sin(p.rot),dx=x-p.x,dz=z-p.z;return Math.max(Math.abs(dx*c-dz*s)-p.w/2,Math.abs(dx*s+dz*c)-p.d/2)}
