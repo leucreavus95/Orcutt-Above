@@ -9,7 +9,7 @@ const LessonPage=(()=>{
   /* ---------- drawing ---------- */
   // Text with its blanks. n counts the blanks of the whole block.
   function text(t,id,n){
-    return R.inline(t).replace(/\[\[(.+?)\]\]/g,(m,w)=>`<span class="blank"><span class="ink" data-at="${id}.${++n.n}">${w}</span></span>`);
+    return R.inline(t).replace(/\[\[(.+?)\]\]([.,?!;:]*)/g,(m,w,end)=>{const h=`<span class="blank"><span class="ink" data-at="${id}.${++n.n}">${w}</span></span>`;return end?`<span class="nb">${h}${end}</span>`:h});   // a comma stays with its blank
   }
   function block(b,marked=()=>false){   // marked: whether the voice brings in this spot. What it never brings in shows from the start
     const n={n:0},E=R.esc;let h='';
