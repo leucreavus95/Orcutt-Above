@@ -1,7 +1,7 @@
 // What only Bottomless Backpack can do, for tools/kit/play.js, site.js and card.js
-const bot='const H=await import("/hole-rules.js");T.A.bot=H.player(H.SKILL.middle);';
+const bot='const{seeded}=await import("/arcade-kit.js");const H=await import("/hole-rules.js");T.A.bot=H.player(H.SKILL.middle);';
 module.exports={page:'hole3d.html',test:'HOLE',name:'Bottomless Backpack',apart:'#dash',fits:'#dash:not([hidden])',steer:{at:()=>[T.G.me.x,T.G.me.z],wait:3},
- list:[['small things fall in and the hole grows',bot+'fresh();const r=T.G.me.R;run(14);window.r0=r;return[r,T.G.me.R,T.G.eaten]','T.G.me.R>r0*1.3&&T.G.eaten>10&&T.G.score>0','play'],
+ list:[['small things fall in and the hole grows',bot.replace('middle)','middle,seeded(4))')+'fresh(seeded(4));const r=T.G.me.R;run(14);window.r0=r;return[r,T.G.me.R,T.G.eaten]','T.G.me.R>r0*1.3&&T.G.eaten>10&&T.G.score>0','play'],
  ['too big things only wobble','T.A.bot=()=>[0,-1];const g=fresh();g.me.x=g.goal.x;g.me.z=g.goal.z+1.5;run(2.2)','!T.G.goal.gone','toobig'],
  ['the big thing ends the place, and three powers fit','T.A.bot=()=>[0,-1];const g=fresh();g.feed(g.me,1e5);g.me.x=g.goal.x;g.me.z=g.goal.z+2.6;run(6,()=>g.phase==="pick")','T.G.phase==="pick"&&T.G.goal.gone&&document.querySelectorAll(".card").length===3','pick'],
  ['a picked power goes along to the cafeteria','T.G.perks.x=0;T.A.chosen(T.G.offer[0]);run(1)','T.G.at===1&&Object.keys(T.G.perks).length===2&&document.getElementById("pick").hidden'],
