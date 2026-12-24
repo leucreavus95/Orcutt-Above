@@ -580,7 +580,7 @@ function fitD(ph,y,asp,pts){let lo=8,hi=70;for(let i=0;i<18;i++){const d=(lo+hi)
 const EDGE=[[-4.8,0,4.8],[4.8,0,4.8],[-4.8,0,-4.8],[4.8,0,-4.8],[-3.5,1.2,-3.5],[3.5,1.2,-3.5]].map(p=>new THREE.Vector3(...p));
 function resize(){const r=$('stage').getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),asp=w/h;renderer.setSize(w,h,false);cam.aspect=asp;cam.fov=38;cam.updateProjectionMatrix();
   // on a low picture the board comes first; elsewhere the student on the other side is seen as well
-  const face=h>330;BASE_PH=face?(asp<1?.74:.86):.72;{const pts=face?[...EDGE,new THREE.Vector3(0,asp<1?8:8.7,-6.3)]:EDGE;BASE_D=99;for(let y=0;y<=5;y+=.25){const d=fitD(BASE_PH,y,asp,pts);if(d<BASE_D-.05){BASE_D=d;BASE_Y=y}}}TOP_D=fitD(.02,0,asp,EDGE.slice(0,4));TOP_Y=asp<1?.45:0;   // held upright, the buttons are above the board
+  const face=h>330;BASE_PH=face?(asp<1?.74:.86):.72;{const pts=face?[...EDGE,new THREE.Vector3(0,asp<1?8:8.7,-6.85)]:EDGE;BASE_D=99;for(let y=0;y<=5;y+=.25){const d=fitD(BASE_PH,y,asp,pts);if(d<BASE_D-.05){BASE_D=d;BASE_Y=y}}}TOP_D=fitD(.02,0,asp,EDGE.slice(0,4));TOP_Y=asp<1?.45:0;   // held upright, the buttons are above the board
   if(!orbit){camT.ph=topView?.02:BASE_PH;camT.d=topView?TOP_D:BASE_D;camT.y=topView?TOP_Y:BASE_Y}if(!resized){Object.assign(camS,{d:camT.d*1.25,ph:1.22,y:camT.y+1.5,th:camT.th+1.5});resized=true}req()}
 addEventListener('resize',resize);new ResizeObserver(resize).observe($('stage'));
 
@@ -816,7 +816,7 @@ function finish(st){
   const draw=!st.winner&&st.reason!=='noshow',win=st.winner===ME_COLOR,result=st.reason==='noshow'?'void':draw?'draw':win?'win':'loss';
   const res={result,reason:st.reason,moves:game.moves.slice(),sans:game.sans.slice(),color:ME_COLOR,lvl:ONLINE?null:LVL,takebacks,hints:3-hintsLeft};
   let sum=null;try{if(B&&B.report)sum=B.report(res)}catch(e){console.warn(e)}
-  refresh();shown=.01;for(const c in men){men[c].finish();men[c].set(draw||result==='void'?'idle':st.winner===c?'glad':'sad');men[c].look.set(0,0,0)}
+  refresh();shown=.01;for(const c in men){men[c].finish();men[c].set(draw||result==='void'?'idle':st.winner===c?'glad':'sad');men[c].look.set(0,0,0);if(!ONLINE&&c===opp&&st.winner===ME_COLOR)men[c].st.set({...PALS[LVL],eyes:'C',brows:'A',mouth:'B'})}   // a classmate who lost stops smiling
   // the losing king topples over
   if(st.reason==='checkmate'){const k=pieces[game.kingSq(game.turn())];if(k){const dir=Math.random()<.5?1:-1;setTimeout(()=>{tween(.9,t=>{const e=t<.7?ease(t/.7):1+Math.sin((t-.7)/.3*Math.PI)*.04;k.rotation.z=dir*1.42*e;k.position.y=.28*Math.min(1,e)})},350)}}
   setTimeout(()=>{if(win){SND.win();confetti()}else if(draw)SND.draw();else if(result==='loss')SND.lose();
@@ -866,7 +866,9 @@ function tickAll(dt,ms,t){
   placeCam();
   pace(ms);if(!quiet)renderer.render(scene,cam)}
 // whoever sits with their back to the camera fades away, so nobody is ever in front of the board
-function see(m){const f=m.fade;m.st.root.visible=f>0;if(!m.mats){m.mats=[];m.st.root.traverse(o=>{if(!o.isMesh)return;const own=q=>{const n=q.clone();n.alphaHash=true;m.mats.push(n);return n};o.material=Array.isArray(o.material)?o.material.map(own):own(o.material)})}for(const q of m.mats)q.opacity=f}
+function see(m){const f=m.fade;m.st.root.visible=f>0;const on=f>0&&f<1;if(!m.mats){m.mats=[];m.st.root.traverse(o=>{if(!o.isMesh)return;const thin=q=>{const n=q.clone();n.alphaHash=true;return n},a=o.material;m.mats.push({o,a,b:Array.isArray(a)?a.map(thin):thin(a)})})}
+  // the grainy materials are only worn during the fade: on a face they would make the edges of the painted eyes and mouth grainy too
+  if(on!==!!m.thin){m.thin=on;for(const q of m.mats){if(on&&q.b.color)q.b.color.copy(q.a.color);q.o.material=on?q.b:q.a}}if(on)for(const q of m.mats)for(const n of[q.b].flat())n.opacity=f}
 let quiet=false,intro=1.4,looking=false,camera2=false;
 
 /* ============================================================ start */
@@ -879,7 +881,7 @@ refresh();
 const seats=Promise.all([[ME_COLOR,meInfo.look||LOOK],[opp,ONLINE?oppInfo.look||PALS[1]:PALS[LVL]]].map(([c,l],i)=>makePlayer(scene,l,c==='w').then(q=>{men[c]=q;bar(.55+.2*i)}).catch(e=>console.warn(e))));
 if(ONLINE){$('moves').innerHTML=`<div class="empty" id="wait">Waiting for ${esc(oppInfo.name)} to join…</div>`;netInit()}
 await Promise.race([seats,new Promise(r=>setTimeout(r,ONLINE?6000:15000))]);
-renderer.compile(scene,cam);placeCam();renderer.render(scene,cam);bar(1);$('load').classList.add('gone');setTimeout(()=>$('load')?.remove(),450);
+for(const f of[.5,1]){for(const k in men){men[k].fade=f;see(men[k])}renderer.compile(scene,cam)}placeCam();renderer.render(scene,cam);bar(1);$('load').classList.add('gone');setTimeout(()=>$('load')?.remove(),450);
 lastT=performance.now();requestAnimationFrame(loop);
 if(!ONLINE){const st=game.status();if(st.over)finish(st);else if(game.turn()===opp)setTimeout(botTurn,900);else setTimeout(()=>{if(!over)banner(game.moves.length?'Welcome back: your move':`You play ${ME_COLOR==='w'?'White':'Black'} against ${BOT.name}`);men[ME_COLOR]&&men[ME_COLOR].set('think')},900)}
 window.__chessTest={game,playMove,finish,net,pieces,remaining,get over(){return over},cam,scene,renderer,req,camT,camS,startClip,men,took,anims,THREE,quality,get tier(){return tier},get clip(){return clip},

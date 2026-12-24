@@ -7,7 +7,7 @@ import * as K from './rumble-pose.js?v=202612240321';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,TAU=PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 export const TOP=-.5,FLOOR=-8.6;                            // the table and the floor
-const TALL=19,SEAT=-1.55,BACK=6.35;                          // a student's height, how high and how far from the middle the hips are
+const TALL=19,SEAT=-1.55,BACK=6.9;                          // a student's height, how high and how far from the middle the hips are
 let sd=7;const rnd=()=>((sd=(sd*16807)%2147483647)/2147483647),rr=(a,b)=>a+(b-a)*rnd();
 
 /* ---------- shapes: colored parts joined into one mesh ---------- */
@@ -53,7 +53,7 @@ export function makeRoom(scene){
     deco.push(box('#5d3b22',2.3,FLOOR+3.2,s*(W-2.4),1.8,.6,1.8),part(rod(.2,.5,.9),'#e0ad3c',[2.3,FLOOR+3.9,s*(W-2.4)]),part(new THREE.LatheGeometry([[0,0],[.35,.05],[.9,.8],[1.1,1.9],[1,1.9],[.8,.9],[0,.2]].map(p=>new THREE.Vector2(...p)),22),'#f0c04a',[2.3,FLOOR+4.3,s*(W-2.4)]),...[-1,1].map(k=>part(new THREE.TorusGeometry(.5,.1,8,16),'#f0c04a',[2.3+k*1.15,FLOOR+5.4,s*(W-2.4)])))}
   add(deco);
   // the table and two stools
-  add([part(slab(20,.8,12.6,1.2,.16),'#80624a',[0,TOP-.4,0]),part(slab(18.6,.5,11.2,1,.05),'#5a4030',[0,TOP-1.05,0]),...[-8,8].flatMap(x=>[-4,4].map(z=>part(rod(.55,.38,-TOP-FLOOR-2.2+.9),'#6f4324',[x,(FLOOR+TOP-1.1)/2,z])))],wood,true);
+  add([part(slab(20,.8,13.4,1.2,.16),'#80624a',[0,TOP-.4,0]),part(slab(18.6,.5,12,1,.05),'#5a4030',[0,TOP-1.05,0]),...[-8,8].flatMap(x=>[-4,4].map(z=>part(rod(.55,.38,-TOP-FLOOR-2.2+.9),'#6f4324',[x,(FLOOR+TOP-1.1)/2,z])))],wood,true);
   for(const s of[-1,1]){const z=s*(BACK+.25);add([part(slab(4.6,.7,4.2,1.2,.2),'#2f5a8c',[0,SEAT-2.05,z]),part(slab(4.8,.3,4.4,1.2,.1),'#6f4324',[0,SEAT-2.5,z]),...[-1.7,1.7].flatMap(x=>[-1.5,1.5].map(q_=>part(rod(.24,.2,SEAT-2.6-FLOOR,12),'#6f4324',[x,(SEAT-2.6+FLOOR)/2,z+q_])))],wood,true)}
 }
 
@@ -73,8 +73,8 @@ export async function makePlayer(scene,look,white){
   const P=K.newPose(),hipY=(SEAT-FLOOR)/TALL-.43,L=V(),RR=V(),hold=V(),want=V(),grip=V(),was=[13,0,20,0],rest=[0,0,0,0],oldL=V(),oldR=V(),leftL=V(),leftR=V(),arms=(l,r)=>[[l,oldL,leftL],[r,oldR,leftR]];
   const local=(v,out)=>out.set(-dir*v.x,v.y-FLOOR,-dir*(v.z)+BACK).divideScalar(TALL);     // from the table's places to the student's own
   const me={st,at,mood:'idle',moodT:0,t:rnd()*9,lean:14,turn:0,head:[16,0],look:V(),hand:null,k:{think:0,glad:0,sad:0,ouch:0}};
-  const REST={L:V(.105,(TOP-FLOOR+.5)/TALL,.115),R:V(-.105,(TOP-FLOOR+.5)/TALL,.125)};
-  const torso=(lean,turn,head)=>{const up=clamp((lean-38)/40);K.build(P,{hip:[0,hipY+.07*up,.01+.14*up],hips:[lean*.35,turn*.3,0],chest:[lean,turn,0],head,armL:DOWN,armR:DOWN,...LEGS})};
+  const REST={L:V(.085,(TOP-FLOOR+.55)/TALL,.07),R:V(-.085,(TOP-FLOOR+.55)/TALL,.07)};
+  const torso=(lean,turn,head)=>{const up=clamp((lean-38)/40);K.build(P,{hip:[0,hipY+.07*up,.01+.17*up],hips:[lean*.35,turn*.3,0],chest:[lean,turn,0],head,armL:DOWN,armR:DOWN,...LEGS})};
   // how far to lean so that a hand gets to a place
   function leanFor(s,to,turn){for(let a=12;a<=80;a+=4){torso(a,turn,[0,0,0]);if(shoulder(P,s,T.clone()).distanceTo(to)<=REACH+FIST*.9)return a}return 80}
   /* takes a piece and puts it somewhere else: from, to are places on the board, h the height to grip it at. each(v) gets the place of the piece while it moves */
@@ -96,11 +96,11 @@ export async function makePlayer(scene,look,white){
     L.copy(REST.L);RR.copy(REST.R);RR.y+=.004*Math.sin(t*1.3);
     const chin=shoulder(P,'Right',T.clone());                                                           // thinking: a fist under the chin
     RR.lerp(U.set(chin.x+.03,chin.y+.005,chin.z+.125).clone(),k.think);
-    if(k.glad>.01){const b=.03*Math.sin(t*10);L.lerp(V(.235,P.hip.y+.41+b,.05),k.glad);RR.lerp(V(-.235,P.hip.y+.41-b,.05),k.glad)}
+    if(k.glad>.01){const b=.03*Math.sin(t*10);L.lerp(V(.15,P.hip.y+.30+b,.1),k.glad);RR.lerp(V(-.15,P.hip.y+.30-b,.1),k.glad)}
     if(m)(m.s==='Left'?L:RR).lerp(wrist(P,m.s,hold,grip),w);
     for(const[raw,old,left]of arms(L,RR)){if(me.cut)left.copy(old).sub(raw);old.copy(raw.addScaledVector(left,fade))}me.cut=false;
     torsoArms({L:arm(P,'Left',L),R:arm(P,'Right',RR)},lean,turn,head);K.put(P,st.bones)};
-  function torsoArms(o,lean,turn,head){const up=clamp((lean-38)/40);K.build(P,{hip:[0,hipY+.07*up,.01+.14*up],hips:[lean*.35,turn*.3,0],chest:[lean,turn,0],head,armL:o.L,armR:o.R,...LEGS})}
+  function torsoArms(o,lean,turn,head){const up=clamp((lean-38)/40);K.build(P,{hip:[0,hipY+.07*up,.01+.17*up],hips:[lean*.35,turn*.3,0],chest:[lean,turn,0],head,armL:o.L,armR:o.R,...LEGS})}
   me.step(.016);return me}
 
 /* ---------- the six classmates who play when the computer does ---------- */
