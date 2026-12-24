@@ -87,6 +87,14 @@ export function makeEmoter(group){
 /* The picker: a button, and a window with every emote. key(code): the pages hand their keys to it: B opens it, 1 to 0 make the first ten.
    A: {at: where the button goes, cls: its class, may(): can they now, play(e), riding(): are they on a mount, say(text)}
    On a mount only the `arms` ones work: the others are dim, and say why when they are picked. */
+/* A jump, about 1.1 m high and three quarters of a second long, for the student and for classmates (realm-crowd.js). The pose goes on top of the clip and is taken off again
+   before the next one: knees up, arms out, straightening for the landing. off() before the page's own animation, pose(dt, height, speed upward, which way they face) after it */
+export const LEAP=6,GRAV=16;
+export function makeAir(group){const B={},kept=[],v=V(),q=Q(),w=Q();let k=0;group.traverse(o=>{if(o.isBone)B[o.name]=o});
+  return{off(){for(const[b,o]of kept)b.quaternion.copy(o);kept.length=0},pose(dt,y,up,yaw){const to=y>0?min(1,max(0,.35+up/LEAP*.2+y*.6)):0;k+=(to-k)*min(1,dt*(to?14:18));if(k<.01){k=0;return}
+    const side=[cos(yaw),0,-sin(yaw)],fwd=[sin(yaw),0,cos(yaw)],turn=(n,ax,a)=>{const b=B[n];if(!b)return;kept.push([b,b.quaternion.clone()]);b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(w);
+      q.setFromAxisAngle(v.fromArray(ax).applyQuaternion(w.clone().invert()),a*k);b.quaternion.premultiply(q)};
+    turn('LeftUpLeg',side,-.95);turn('LeftLeg',side,1.25);turn('RightUpLeg',side,-.3);turn('RightLeg',side,.95);turn('LeftArm',fwd,.75);turn('RightArm',fwd,-.75);turn('Spine',side,.12)}}}
 const KEYS=[...'1234567890'];
 export function makePicker({at,cls='',may,play,riding=()=>false,say=()=>{}}){
   const names=Object.keys(EMOTES),b=document.createElement('button'),w=document.createElement('div');b.className='emo-b '+cls;b.type='button';b.innerHTML='<span aria-hidden="true">👋</span><b>Emotes</b><kbd>B</kbd>';b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Emotes');
