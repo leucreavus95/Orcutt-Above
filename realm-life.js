@@ -168,7 +168,7 @@ export function makeLife({THREE,scene,camera,me,homes,heightAt,free,regionAt,roa
   function stepFlies(dt,weak){const u=bf.material.uniforms,want=LIFE[reg].fly;
     if(bfReg!==reg){bfK-=dt*1.5;if(bfK<=0||!bfReg){bfReg=reg;bfK=0;if(want){u.uA.value.set(want[0]);u.uB.value.set(want[1]);u.uGlow.value=want[3];bf.material.blending=want[3]?THREE.AdditiveBlending:THREE.NormalBlending}}}
     else bfK=want?Math.min(1,bfK+dt):0;
-    const D=LIFE[bfReg].fly;bf.visible=!!D&&bfK>.01;if(!bf.visible)return;const n=weak?D[2]>>1:D[2];bf.geometry.instanceCount=n;
+    const D=LIFE[bfReg].fly;bf.visible=!!D&&bfK>.01;if(!bf.visible)return;const n=weak?D[2]>>2:D[2];bf.geometry.instanceCount=n;
     // one that is left behind comes back over grass somewhere else, too far to see it arrive
     for(let i=0;i<n;i++)if(Math.hypot(bfAt.getX(i)-me.x,bfAt.getZ(i)-me.z)>17.6){const first=bfAt.getX(i)>9e4,a=rnd(0,6.283),r=first?rnd(3,16):rnd(14,17.5),x=me.x+Math.sin(a)*r,z=me.z+Math.cos(a)*r;if(roadDist(x,z)>2.2&&free(x,z,.8)){bfAt.setXYZ(i,x,heightAt(x,z)+rnd(.8,1.5),z);bfAt.needsUpdate=true}}
     u.uT.value=T;u.uMe.value.set(me.x,0,me.z);u.uK.value=bfK}
