@@ -42,7 +42,7 @@ function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Village',
   return`<div class="rlm-place"><p class="rl-kicker">${vis?K[n.t]:'Not explored yet'}${!vis||!done?'':back?rlRetaken(p)===n.id?' · taken back':' · monsters are back':' · done'}</p><h3>${vis?esc(n.n):'Unknown place'}</h3><p class="muted">${esc(reg.n)}${lv?' · Level '+lv:''}</p>
    ${n.id===N.at&&!N.look?`<p>${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<p class="muted">${!open?`Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.`:n.t==='town'&&(vis||p.seen[n.id])?'Walk here once to unlock travel.':'Walk here.'}</p>${near?`<button class="btn" data-a="rlGo" data-v="${near.id}">Travel to ${esc(near.n)}</button>`:''}`}</div>`}
 
-function rlMenuOpen(id){const R=rlUI();if(R.b||id!=='menu'&&!RL_MENUS[id])return;if(id==='map'&&!rl3dOn())id='world';
+function rlMenuOpen(id){const R=rlUI();if(R.b||rlPaused()||id!=='menu'&&!RL_MENUS[id])return;if(id==='map'&&!rl3dOn())id='world';
   Object.assign(R,{v:id,hero:null,modal:null});if(id==='map')R.pick=R.node=null;render()}
 function rlMenuClose(){const R=rlUI();Object.assign(R,{v:'world',hero:null,modal:null});render()}
 

@@ -1,0 +1,5 @@
+/* Eight races on every track with each kind of test player: places, time, and what hits them. node tools/kart/tracks.mjs */
+import{newGame,TRACKS,LAPS}from'../../kart-rules.js';import{rand,SKILL}from'./bot.mjs';
+for(let i=0;i<8;i++){let o=TRACKS[i].n.padEnd(16);for(const k in SKILL){const c={},pl=[],tm=[];let stuck=0;for(let n=0;n<8;n++){const r=rand(5+n*31),G=newGame(r,{track:i,flip:n%2>0});G.start();for(let t=0;t<60*160&&G.phase!=='finish';t++){G.step(1/60,G.phase==='race'?G.mind(G.me,1/60,SKILL[k]):{steer:0});for(const q of G.karts){if(!Number.isFinite(q.x+q.y+q.v))throw 'nan';if(G.phase==='race'&&!q.done&&q.v<2)q.sl=(q.sl||0)+1;else q.sl=0;if(q.sl===200)stuck++}
+for(const e of G.events.splice(0)){const w=e.k==='spin'?'spin-'+e.how:e.k;if(['spin-snow','spin-duck','spin-robot','spin-zap','spin-cart','spin-ball','spin-bucket','bump','fan','trick','boost'].includes(w)&&e.c)c[w]=(c[w]||0)+1}}pl.push(G.me.place);tm.push(G.t)}
+o+=`\n  ${k.padEnd(9)} place ${pl.join('')} ${(tm.reduce((a,b)=>a+b)/8).toFixed(0)}s stuck ${stuck} `+Object.entries(c).map(([k,v])=>k+' '+(v/8).toFixed(1)).join(', ')}console.log(o)}

@@ -16,6 +16,8 @@ function rlTipList(p,b){
   if(!T.length||rlTipEarly(p))return out;
   const best=bench.map(id=>({id,v:pow(id)})).sort((x,y)=>y.v-x.v)[0];
   if(T.length<4&&best)out.push({k:'slot',ic:rlTipFace(best.id),n:`Add ${rlTipName(p,best.id)} to your team`,v:up(best.v),act:'team'});
+  const call=rlCfg().summonCost>0&&p.gems>=rlCfg().summonCost&&{k:'summon',ic:rlTipIcon(RL_ICON.gems),n:'Call a new champion',v:rlPlural(Math.floor(p.gems/rlCfg().summonCost),'summon'),act:'summon'};
+  if(call&&T.length<4&&!best)out.push(call);
   // the spare piece that helps most
   let wear=null;for(const g of p.gear)if(!rlOwner(p,g.i))for(const id of T){const v=rlGain(p,id,g);if(v>0&&(!wear||v>wear.v))wear={g,id,v}}
   if(wear)out.push({k:'wear',ic:rlTipIcon(rlGearIcon(wear.g.s,wear.g.set)),n:`Give ${rlTipName(p,wear.id)} the ${esc(rlGearName(wear.g))}`,v:up(wear.v),act:'gear',id:wear.id,at:rlPlaceFor(p,wear.id,wear.g),g:wear.g.i});
@@ -29,6 +31,7 @@ function rlTipList(p,b){
   // the upgrade that gives the most for its gold, while it still works more often than not
   let gear=null;for(const id of T)p.heroes[id].g.forEach((i,at)=>{const g=i&&p.gear.find(x=>x.i===i);if(!g||g.lv>=rlGearMax(g)||rlUpOdds(g)<60||rlUpCost(g)>p.gold)return;const a=pow(id);g.lv++;const v=pow(id)-a;g.lv--;const worth=v*rlUpOdds(g)/rlUpCost(g);if(v>0&&(!gear||worth>gear.worth))gear={g,id,at,v,worth}});
   if(gear)out.push({k:'up',ic:rlTipIcon(rlGearIcon(gear.g.s,gear.g.set)),n:`Upgrade the ${esc(rlGearName(gear.g))}`,v:up(gear.v),act:'gear',id:gear.id,at:gear.at,g:gear.g.i});
+  if(call&&!out.includes(call))out.push(call);
   return out}
 // lines without a way to go: what else decided this fight. High in the Tower monsters stand above the highest level, so a team of level 50 isn't told to level up
 function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side[1].map(u=>u.lv||0)),T=rlSimTeam(p),lv=T.length?Math.floor(T.reduce((a,id)=>a+p.heroes[id].lv,0)/T.length):0;
@@ -50,7 +53,7 @@ function rlLossHTML(p,b){b.tips=b.tips||null;if(b.ctx.friend||b.co||b.pv){b.tips
   return why?`<p class="muted">${why()}${help?'':' Upgrade gear, level up your champions, and try again.'}</p>${help}`:help}
 // a tapped tip: the fight closes, and the window where it can be done opens
 REALM_ACTIONS.rlTip=d=>{const R=rlUI(),b=R.b,t=b&&b.res&&b.tips.find(x=>x.k===d.v);if(!t)return;if(t.act==='craft')return REALM_ACTIONS.rlLossMake();
-  REALM_ACTIONS.rlbQuit();rlMenuOpen('heroes');if(t.act==='team')return;R.hero=t.id;if(t.act==='gear'){R.modal={t:'gear',slot:t.at};R.gsel=t.g}render()};
+  REALM_ACTIONS.rlbQuit();if(t.act==='summon')return rlMenuOpen('summon');rlMenuOpen('heroes');if(t.act==='team')return;R.hero=t.id;if(t.act==='gear'){R.modal={t:'gear',slot:t.at};R.gsel=t.g}render()};
 (function(){const e=document.createElement('style');e.textContent=`.rl-tips{width:min(460px,100%);text-align:left;display:grid;gap:8px;animation:rlTipIn .4s cubic-bezier(.2,1.4,.4,1)}
 .rl-tips h3{margin:0;text-align:center;color:#ffd23f}
 .rl-lns>*>i.rl-tipf,.rl-lns>*>i.rl-tipi{margin:0;width:34px;height:34px;display:grid;place-items:center;font-style:normal;font-size:20px}

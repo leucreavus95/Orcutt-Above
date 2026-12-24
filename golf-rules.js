@@ -158,7 +158,7 @@ export function newGame(rnd=Math.random,o={}){const N=o.players||1,duel=N>1,pick
       // balls push each other
       if(duel)for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const a=G.players[i].ball,b=G.players[j].ball;if(!a||!b||a.gone||b.gone||a.sunk||b.sunk||Math.abs(a.y-b.y)>BALL*1.6)continue;const dx=b.x-a.x,dz=b.z-a.z,n=Math.hypot(dx,dz);if(n>=BALL*2||n<1e-6)continue;const k=(BALL*2-n)/2/n,v=((a.vx-b.vx)*dx+(a.vz-b.vz)*dz)/n;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k;if(v>0){const q=v*.96/n;a.vx-=dx*q;a.vz-=dz*q;b.vx+=dx*q;b.vz+=dz*q;a.rest=b.rest=false;if(v>.4)ev('knock',{v,x:a.x+dx/2,y:a.y,z:a.z+dz/2})}}}
     if(G.phase==='sunk'){if((G.wait-=dt)<=0)next();return}
-    if(G.phase==='aim'){if(G.players.some(p=>p.ball&&!p.ball.rest&&!p.ball.sunk)){G.phase='roll';G.run=0;ev('moved')}else return}
+    if(G.phase==='aim'){if(G.me.done||G.players.some(p=>p.ball&&!p.ball.rest&&!p.ball.sunk)){G.phase='roll';G.run=0;ev('moved')}else return}
     G.run+=dt;let busy=false;for(const p of G.players){const b=p.ball;if(!b||b.sunk||p.done)continue;if(b.gone){b.lost=(b.lost||0)+dt;if(b.lost>.9){const mine=p===G.me;back(p);if(mine&&!duel&&G.powers.has('safe')&&!G.saved){G.saved=true;G.left++;p.shots--;ev('saved')}ev('back',{who:G.players.indexOf(p)})}busy=true}else if(!b.rest){if(G.run>13){b.vx=b.vz=0;if(!slope(cell(h,b.x,b.z))&&!TAPE[cell(h,b.x,b.z)])b.rest=true;if(G.run>16)back(p)}busy=true}}
     if(!busy)settle()};
   return G}
