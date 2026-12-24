@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?6',OWN={nyx:'?8',brontos:'?7',crag:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
+export const VER='?6',OWN={nyx:'?8',brontos:'?7',crag:'?7',digby:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
@@ -35,7 +35,7 @@ const HERO={
     {tip:[.378,-.301,.252],butt:[-.102,.002,-.052],dir:[.7454,-.4706,.4721],palm:[.007,-.065,-.01]},
     {tip:[.425,-.308,.252],butt:[-.095,-.003,-.058],dir:[.7671,-.4499,.4573],palm:[.015,-.05,0]},
     {tip:[.412,-.365,.285],butt:[-.078,.005,-.0725],dir:[.6897,-.5208,.5032],palm:[.015,-.05,.01]}]},
-  digby:{K:1.35,clips:[['jab',.42,1.3],['toss',.68,1.65],['burrow',.52,1.9]],down:2.2,grip:[
+  digby:{K:1.35,clips:[['jab',.42,1.3],['toss',.68,1.65],['burrow',.52,1.9]],more:{dive:.92,pop:1.35},down:2.2,grip:[
     {tip:[-.09,.38,.31],butt:[.088,-.194,-.366],dir:[-.1968,.6346,.7474],palm:[.038,-.048,.085]},
     {tip:[-.1205,.3497,.3248],butt:[.1355,-.2069,-.3418],dir:[-.2828,.6148,.7363],palm:[.0676,-.0542,.0658]},
     {tip:[-.1174,.3921,.359],butt:[.1326,-.2294,-.3511],dir:[-.2561,.6366,.7274],palm:[.0405,-.052,.0609]}]},
