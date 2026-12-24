@@ -12,10 +12,10 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612241949';
-import {makeZones} from './realm-roamzones.js?v=202612241949';
-import {makeHelpers} from './realm-helpers.js?v=202612241949';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612241949';
+import {redCircles} from './realm-danger.js?v=202612242049';
+import {makeZones} from './realm-roamzones.js?v=202612242049';
+import {makeHelpers} from './realm-helpers.js?v=202612242049';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612242049';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -48,17 +48,22 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 .touch .rb-a,.rb-q.long .rb-a{grid-template-columns:1fr 1fr}.touch .rb-q.brief .rb-a{grid-template-columns:repeat(4,1fr);gap:6px}.touch .rb-q{top:80px;bottom:auto;padding:8px 10px 10px}.touch .rb-q p{font-size:18px;margin:5px 0 7px}.touch .rb-a button{min-height:44px;font-size:17px}.touch .rb-warn{top:52%;font-size:26px}
 @media(max-width:760px) and (min-height:481px){.touch .rb.stone .rb-q{top:100px}}   /* the class test's line can take two rows */
 /* sideways: the health between the menu button and the ones at the right, its line beside the question, and the jump button below the question */
-@media(max-height:480px){.touch .rb-q{left:auto;right:12px;top:60px;transform:none;width:min(330px,46vw)}.touch .rb-list{display:none}.touch.roam .jump{top:auto;bottom:24px}.touch .rb.fight .rb-note{width:calc(100vw - 134px - min(330px,46vw))}
+@media(max-height:480px){.touch .rb-q{left:auto;right:12px;top:60px;transform:none;width:min(330px,46vw)}.touch .rb-list{display:none}.touch.roam .jump{top:auto;bottom:24px}.touch .rb.fight .rb-note{box-sizing:border-box;width:fit-content;max-width:calc(100vw - 134px - min(330px,46vw));padding:2px 9px 3px;border-radius:9px;background:rgba(18,16,30,.78)}.touch .rb.fight .rb-note:empty{visibility:hidden}
+/* the warning at the lower edge, between the stick and the jump button; a message above it */
+.touch .rb-warn{top:auto;bottom:10px;left:calc(50% + 28px);font-size:24px;padding:3px 14px 4px;border-radius:12px;background:rgba(18,16,30,.78)}
 .rb-end{padding:10px 16px;max-height:calc(100% - 12px);overflow:auto}.rb-end h2{font-size:20px}.rb-end>p{margin-bottom:4px}.rb-end td{padding:4px 6px}.rb-loot{margin-top:8px}.rb-end button{margin-top:8px}}
 @media(max-height:480px) and (min-width:761px){.touch .rb.fight .rb-top{left:112px;right:262px;width:auto;transform:none}}
-@media(max-height:480px) and (max-width:760px){.touch .rb.fight .rb-note{width:calc(100vw - 86px - min(330px,46vw))}}
-/* a boss in sight: his name and health come first, the bars for the tide, the cold and the flame stand below them */
+@media(max-height:480px) and (max-width:760px){.touch .rb.fight .rb-note{max-width:calc(100vw - 86px - min(330px,46vw))}.touch .rb-warn{font-size:20px}}
+/* a boss in sight: his name and health come first, the bars for the tide, the cold and the flame and the land's name stand below them */
 @media(min-width:761px){body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:148px}}
 @media(max-width:760px) and (min-height:481px){body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 86px)}}
-@media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
+body.bossnear .reg{top:max(18%,162px)}
+@media(max-width:760px) and (min-height:481px){body.bossnear .reg{top:calc(var(--rbtop,150px) + 110px)}}
+@media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}body.bossnear .reg{top:156px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
 @media(max-height:480px) and (min-width:761px){.rb:not(.fight) .rb-top{width:400px}body.card .rb:not(.fight) .rb-top{left:calc(100vw - 519px);width:300px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:62px}}
 @media(max-height:480px) and (max-width:760px){.rb:not(.fight) .rb-top{left:205px;right:100px}body.card .rb:not(.fight) .rb-top{left:12px;right:376px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:154px}}
 body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px;width:max-content;box-sizing:border-box;max-width:min(420px,94vw)}
+@media(max-height:480px){body.roam.touch .msg{left:calc(50% + 28px);max-width:calc(100vw - 296px)}}
 body.roam .tide,body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
 export {ROAMERS,roamAt,LANE,lanes};
 /* All of them: one boss in each land, each made once the student comes within sight of it. Everything the world asks is asked of the
@@ -154,12 +159,12 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   qb.addEventListener('pointerdown',e=>e.stopPropagation());qb.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.blur();pick(+b.dataset.i)}});
   addEventListener('pointerdown',()=>{cam=performance.now()+2500},true);addEventListener('keydown',e=>{if(e.code==='KeyQ'||e.code==='KeyE')cam=performance.now()+2500});
   /* ---------- the words on the screen ---------- */
-  let hid=false,mut=false,listed='',told=false;const small=()=>innerWidth<760||innerHeight<=480;
+  let hid=false,mut=false,listed='',told=false,view='0';const small=()=>innerWidth<760||innerHeight<=480;
   // upright, his name stands below the quest box, however many lines that has
   let looked=0,low=150;const below=now=>{if(now<looked||innerWidth>760||innerHeight<=480)return;looked=now+400;const q=document.querySelector('.next'),b=q?ceil(q.getBoundingClientRect().bottom)+6:0,y=max(150,b);if(y!==low){low=y;document.body.style.setProperty('--rbtop',y+'px')}};
-  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);document.body.classList.toggle('bossnear',!!near);if(near&&!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight);
-      // on an upright phone the question is at the top, so the picture moves down and the boss stays in view
-      if(fight&&document.body.classList.contains('touch')&&innerHeight>innerWidth)camera.setViewOffset(innerWidth,innerHeight,0,-round(innerHeight*.13),innerWidth,innerHeight);else camera.clearViewOffset()}if(!S)return;
+  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);document.body.classList.toggle('bossnear',!!near);if(near&&!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight)}
+    // the question is at the top of an upright phone and at the right of one held sideways, so the picture moves out from under it and the boss stays in view
+    const W=innerWidth,H=innerHeight,side=!fight||!document.body.classList.contains('touch')?0:H>W?1:H<=480?2:0,v=side?side+' '+W+' '+H:'0';if(v!==view){view=v;if(side)camera.setViewOffset(W,H,side===2?round(W*.15):0,side===1?-round(H*.13):0,W,H);else camera.clearViewOffset()}if(!S)return;
     el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=small()?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';if(fight&&small()){const i=[...S.who].sort((a,b)=>b.dmg-a.dmg).findIndex(w=>w.id===door.me())+1;if(S.who.length>1)$('.rb-top span').prepend(`#${i} · `)}const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
     const my=S.who.find(w=>w.id===door.me());
     const note=S.stone?test.on.replace('{n}',S.stone.need-S.stone.got):weak>0?test.off.replace('{s}',Math.ceil(weak)):!fight?(S.on==='fight'?'A fight is on. Come closer to join in':on&&on.meadow<0?`On the move. The next stop is in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:'A boss for the whole class. Come closer to fight it'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'',noteB=$('.rb-note');if(noteB.textContent!==note)noteB.textContent=note;   // written only when it changes: writing makes the page lay itself out again

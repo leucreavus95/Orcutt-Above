@@ -7,7 +7,7 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612241949';
+import {darkOf,hushModel} from './realm-dark.js?v=202612242049';
 const T=2,N=8;
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
   blue:[43,19,'soft',4.5,4.3,4.4],green:[21,19,'flower'],cut:[21,39,'cloud'],store:[64,20,'round',4.6,3.8],gate:[43,39,'six',4.4],warden:[43,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[64,33,'round',3,2.7]};
@@ -31,7 +31,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
   map:[21,0],tall:92,tablets:[['in',1.7,1.8],['red',1.7,1.8],['cut',6.2,1.9]],noteName:'Notes',
   gold:[['gold1','store',6.4,2.2],['gold2','red',6,6],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=0;if(k==='store')o.z+=1;if(k==='blue')o.yaw=Math.PI/2;if(k==='cut')o.yaw=.4},
-  setup(K){const{A,Z,THREE,G,X0,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),dark=darkOf(A),glowM=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}:{color:c});
+  setup(K){const{star,oddBook,A,Z,THREE,G,X0,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),dark=darkOf(A),glowM=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}:{color:c});
     const wood=mat('#5c4656',{flatShading:true}),deep=mat('#40324a',{flatShading:true}),paper=mat('#e9dfc8'),iron=mat('#3a3744',{flatShading:true}),bone=mat('#b9b2c8',{flatShading:true});
     const st=()=>Z.M.st,here=k=>{const[a,b]=mid(Z.M.rooms[k]);return[me.x-a,me.z-b]};
     // the ways with something in them: moths ('m') or thick dark ('d'). Counted along the path from its first room.
@@ -68,13 +68,13 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         // the empty page
         {const[cx,cz]=mid(M.rooms.ink),h=new THREE.Group();h.position.set(cx,0,cz);g.add(h);h.add(G(new THREE.BoxGeometry(CELL*5+.7,.04,CELL*6+.7),deep,0,.02,0));Z.squares=[];Z.blots=[];
           for(let i=0;i<30;i++){const[a,b]=spot([i%5,i/5|0]),q=new THREE.Mesh(new THREE.BoxGeometry(CELL*.93,.03,CELL*.93),new THREE.MeshLambertMaterial({color:'#efe6d0'}));q.position.set(a,.045,b);q.receiveShadow=true;h.add(q);Z.squares.push(q);const o=new THREE.Group();o.position.set(a,0,b);o.add(real('maze-d-inkpot',{col:[1.5,1.4,1.9],shape:b=>b.scale(.93,.95,.93)}),real('maze-feather',{col:[1.6,1.5,1.7],shape:b=>b.scale(.75,1,.75).rotateZ(-.28).translate(.04,.62,0)}));h.add(o);Z.blots.push(o)}
-          Z.star=new THREE.Mesh(new THREE.CircleGeometry(.42,5).rotateX(-Math.PI/2),glowM('#ffb52e'));Z.ring=new THREE.Mesh(new THREE.RingGeometry(.42,.66,24).rotateX(-Math.PI/2),glowM('#8a5aff'));h.add(Z.star,Z.ring)}
+          Z.star=star(.5);Z.ring=new THREE.Mesh(new THREE.RingGeometry(.42,.66,24).rotateX(-Math.PI/2),glowM('#8a5aff'));h.add(Z.star,Z.ring)}
         // the hearth: a chimney of books round the campfire
         {const[x,z]=mid(M.rooms.fire);for(const[a,s]of[[.8,1],[2.3,.8],[3.9,1.1],[5.4,.9]]){const q=real('camp-bookheap',{shape:b=>b.scale(s,s,s)});q.position.set(x+Math.sin(a)*4.2,0,z+Math.cos(a)*4.2);q.rotation.y=a;g.add(q);A.solidC(q.position.x,q.position.z,.75*s)}
           const f=flame(.62,1.9);f.position.set(x,.15,z);g.add(f);Z.hearth=f}
         // the four bowls
         Z.fires={};for(const k in BOWL){const[x,z]=k==='green'?mid(M.rooms.green):tile(M.rooms[k],k==='blue'?5.6:2.3,k==='cut'?4.2:4.6),q=new THREE.Group();q.add(real('maze-d-bowl',{col:[1.9,1.75,1.9],shape:b=>b.scale(1.95,1.38,1.95)}));
-          for(let i=0;i<4;i++){const a=i/4*6.283+.785,e=real('maze-l-prism',{col:TINT[k],glow:'#'+new THREE.Color(TINT[k]).multiplyScalar(.5).getHexString(),shape:b=>b.scale(.62,.55,.62).rotateX(.3)});e.position.set(Math.sin(a)*.42,.02,Math.cos(a)*.42);e.rotation.y=a;q.add(e)}const f=flame(.42,1.05);f.position.y=1.42;q.add(f);Z.fires[k]=f;put('bowl'+k,q,x,z,.62)}
+          for(let i=0;i<4;i++){const a=i/4*6.283+.785,e=real('camp-icespike',{col:TINT[k],glow:'#'+new THREE.Color(TINT[k]).multiplyScalar(.5).getHexString(),shape:b=>b.scale(.34,.33,.34)});e.position.set(Math.sin(a)*.5,-.02,Math.cos(a)*.5);e.rotation.y=a*2.3;q.add(e)}const f=flame(.42,1.05);f.position.y=1.42;q.add(f);Z.fires[k]=f;put('bowl'+k,q,x,z,.62)}
         // moths: one swarm for each way; they fly to the bowl that burns
         Z.moths=cross().filter(w=>w.kind==='m').map((w,i)=>{const n=46,m=new THREE.InstancedMesh(new THREE.CircleGeometry(.11,3),glowM('#e8dcf0',.9),n);m.frustumCulled=false;g.add(m);return{w,m,n,x:w.x,z:w.z,s:Array.from({length:n},()=>[R()*6.28,R(),R(),.6+R()])}});
         // the thick dark
@@ -82,7 +82,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         // the flame in the student's hand
         Z.hand=flame(.17,.5);g.add(Z.hand);
         // one book on the shelf in front of the secret room stands out, a little
-        {const d=Z.doors.crack,q=G(new THREE.BoxGeometry(.12,.42,.26),mat('#e9dfc8'),d.x+.4,1.4,d.z+1.02);q.rotation.z=.22;g.add(q);Z.odd=q;const c=Z.sh0=real('camp-bookcase',{col:[1.9,1.75,1.95],shape:b=>b.scale(1.13,.95,.55)});c.position.set(d.x,0,d.z+.82);g.add(c)}
+        {const d=Z.doors.crack,q=oddBook();q.position.x+=d.x;q.position.z+=d.z+.82;g.add(q);Z.odd=q;const c=Z.sh0=real('camp-bookcase',{col:[1.9,1.75,1.95],shape:b=>b.scale(1.13,.95,.55)});c.position.set(d.x,0,d.z+.82);g.add(c)}
         // reading desks, and in the last room the chair of whoever read here last
         for(const[k,i,j,r]of[['guard',3.4,.9,0],['gate',1.2,5.6,.6],['store',1.4,5.2,-.5],['store',5.7,5.6,.9]]){const[x,z]=tile(M.rooms[k],i,j);if(floorAt(x,z)>-.9)continue;const q=k==='gate'?real('camp-lectern',{col:[1.8,1.65,1.8]}):real('camp-sorttable',{col:[1.8,1.65,1.8],shape:b=>b.scale(.68,.68,.68)});q.position.set(x,0,z);q.rotation.y=r;g.add(q);k==='gate'?A.solidB(x,z,1.1,.9,r):A.solidB(x,z,1.9,1,r)}
         {const[x,z]=mid(M.rooms.warden),q=real('maze-d-throne',{see:1,col:[1.9,1.75,1.9],shape:b=>b.scale(.95,.95,.95)});q.position.set(x,0,z-5);g.add(q);A.solidB(x,z-5,2.5,1.8,0)}},

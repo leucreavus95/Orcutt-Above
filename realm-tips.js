@@ -40,11 +40,13 @@ function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side
   return out}
 // a fight that started dark or cold: that decided it more than anything else, so it stands first
 const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.']};
+// lost while Auto was on: skills then have half their power (RL_QA.auto), except for a teacher who tests
+const RL_TIPAUTO=['✋','Auto fights at half power. Try playing by hand.'];
 // worked out once, when the fight is over: b.tips are the tips with a way to go, b.piece the piece to craft
-function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);const H=RL_TIPHOW[b.ctx.how],max=RL_TIPS-(H?1:0);
+function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);const why=[RL_TIPHOW[b.ctx.how],b.auto&&!rlFullAuto()&&RL_TIPAUTO].filter(Boolean),max=RL_TIPS-why.length;
   if(b.tips.length){b.tips.length=Math.min(b.tips.length,max-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
-  b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(H?0:1,max-b.tips.length));
-  if(H)b.facts.unshift({k:'how',ic:rlTipIcon(H[0]),n:H[1],v:''})}
+  b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(why.length?0:1,max-b.tips.length));
+  b.facts.unshift(...why.map(([i,n])=>({k:'how',ic:rlTipIcon(i),n,v:''})))}
 const RL_LOSSWHY={right:()=>`Answer ${rlPlural(RL_LOSS.right,"question")} right to get XP, even when you lose.`,most:()=>'No more XP for losing here today.'};
 function rlLossHTML(p,b){b.tips=b.tips||null;if(b.ctx.friend||b.co||b.pv){b.tips=[];b.piece=null;return''}
   rlLossTips(p,b);const why=RL_LOSSWHY[b.res&&b.res.pays],line=t=>rlLine(t.ic,t.n,t.v,{act:t.act?'rlTip':'',v:t.k,pct:t.pct}),how=b.facts.filter(f=>f.k==='how'),rows=[...how,...b.tips,...b.facts.filter(f=>f.k!=='how')].map(line).join('');
