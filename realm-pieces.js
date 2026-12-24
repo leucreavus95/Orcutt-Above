@@ -30,15 +30,15 @@ export const SIZE={
   'pc-flowerbed':{R:1,solid:[[0,0,1.9,.8]]},
   'pc-fence':{R:1.1,w:2.15,solid:[[0,0,2.2,.3]]},
   'pc-rowboat':{R:1.7,solid:[[0,0,1.6,3.2]]}};
-// [piece, x and z from the middle of the village, turn]
+// [piece, x and z from the middle of the village, turn]. The well is the middle of the square, turned to the stall (STALL_AT in realm3d.html)
 export const DRESS={
-  g0:[['pc-well',4,-6.93,5.76],['pc-flowerbed',2.55,-9.84,6.5],['pc-barrels',-14.26,-16.41,4.93],['pc-barrels',15.65,-3.2,-1.57],['pc-cart',2.54,-24.27,8.07],['pc-woodpile',31.91,-8.55,3.14],['pc-woodpile',15.65,0.66,-1.57]],
-  e2:[['pc-well',5.95,-4.57,5.37],['pc-flowerbed',-10.01,-2.88,7.96],['pc-flowerbed',-20.61,16.51,8.44],['pc-flowerbed',-8.71,-8.94,6.58],['pc-barrels',-24.61,-12.49,9.53],['pc-barrels',9.71,15.73,1.27],['pc-cart',0.15,10.18,2.84],['pc-woodpile',23.8,-4.62,7.17],['pc-woodpile',-36.75,15.7,10.01]],
-  t1:[['pc-well',-5.3,5.3,8.64],['pc-flowerbed',7.63,17.05,4.33],['pc-flowerbed',-6.36,-10.42,7.26],['pc-flowerbed',25.45,-4.76,4.21],['pc-barrels',-24,-7.35,5.69],['pc-barrels',-7.69,12.78,7.94],['pc-cart',-18.21,1.9,9.51],['pc-woodpile',15.07,-14.1,3.54],['pc-woodpile',30.29,-3.65,2.64]],
-  l2:[['pc-well',-4.25,-7.36,6.81],['pc-flowerbed',-11.88,6.12,7.45],['pc-flowerbed',7.22,24.05,2.74],['pc-flowerbed',8.12,8.67,3.53],['pc-barrels',-24.55,4.47,5.88],['pc-barrels',-7.62,-13.39,5.61],['pc-cart',0.34,-24.44,8.75],['pc-woodpile',22.56,-5.34,7.85],['pc-woodpile',5.4,31.79,1.17]],
-  d1:[['pc-well',-4,6.93,8.9],['pc-flowerbed',-5.19,-24.28,7.17],['pc-flowerbed',-10.81,2.85,7.85],['pc-flowerbed',7.84,9.2,3.44],['pc-barrels',-18.53,7,6.28],['pc-barrels',22.34,10.74,4.89],['pc-cart',6.7,-17.03,7.85],['pc-woodpile',-2.06,-23.26,9.42],['pc-woodpile',-35.02,-15.21,10.1]],
-  s2:[['pc-well',8.23,4.75,4.19],['pc-flowerbed',-0.19,-27.59,6.48],['pc-flowerbed',-1.21,-11.91,6.77],['pc-flowerbed',-23.11,-15.2,7.07],['pc-barrels',-0.99,-17.63,8.34],['pc-barrels',5.89,-21.16,4.43],['pc-cart',18.06,-11.79,7.57],['pc-woodpile',-23.32,-0.7,9.72],['pc-woodpile',-21.62,-31.43,8.64]],
-  a2:[['pc-well',-2.07,-7.73,6.54],['pc-flowerbed',-14.24,20.83,9.03],['pc-flowerbed',-0.83,-21.43,5.48],['pc-flowerbed',8.97,-31.93,4.99],['pc-barrels',4.64,11.34,9.33],['pc-barrels',8.4,-20.7,5.89],['pc-cart',5.31,16.42,7.76],['pc-woodpile',2.04,23.55,12.47],['pc-woodpile',10.58,-35.53,3.42]]};
+  g0:[['pc-well',0,0,.24],['pc-flowerbed',2.55,-9.84,6.5],['pc-barrels',-14.26,-16.41,4.93],['pc-barrels',15.65,-3.2,-1.57],['pc-cart',2.54,-24.27,8.07],['pc-woodpile',31.91,-8.55,3.14],['pc-woodpile',15.65,0.66,-1.57]],
+  e2:[['pc-well',0,0,1.27],['pc-flowerbed',-10.01,-2.88,7.96],['pc-flowerbed',-20.61,16.51,8.44],['pc-flowerbed',-8.71,-8.94,6.58],['pc-barrels',-24.61,-12.49,9.53],['pc-barrels',9.71,15.73,1.27],['pc-cart',0.15,10.18,2.84],['pc-woodpile',23.8,-4.62,7.17],['pc-woodpile',-36.75,15.7,10.01]],
+  t1:[['pc-well',0,0,5.04],['pc-flowerbed',7.63,17.05,4.33],['pc-flowerbed',-6.36,-10.42,7.26],['pc-flowerbed',25.45,-4.76,4.21],['pc-barrels',-24,-7.35,5.69],['pc-barrels',-7.69,12.78,7.94],['pc-cart',-18.21,1.9,9.51],['pc-woodpile',15.07,-14.1,3.54],['pc-woodpile',30.29,-3.65,2.64]],
+  l2:[['pc-well',0,0,3.39],['pc-flowerbed',-11.88,6.12,7.45],['pc-flowerbed',7.22,24.05,2.74],['pc-flowerbed',8.12,8.67,3.53],['pc-barrels',-24.55,4.47,5.88],['pc-barrels',-7.62,-13.39,5.61],['pc-cart',0.34,-24.44,8.75],['pc-woodpile',22.56,-5.34,7.85],['pc-woodpile',5.4,31.79,1.17]],
+  d1:[['pc-well',0,0,0.84],['pc-flowerbed',-5.19,-24.28,7.17],['pc-flowerbed',-10.81,2.85,7.85],['pc-flowerbed',7.84,9.2,3.44],['pc-barrels',-18.53,7,6.28],['pc-barrels',22.34,10.74,4.89],['pc-cart',6.7,-17.03,7.85],['pc-woodpile',-2.06,-23.26,9.42],['pc-woodpile',-35.02,-15.21,10.1]],
+  s2:[['pc-well',0,0,1.78],['pc-flowerbed',-0.19,-27.59,6.48],['pc-flowerbed',-1.21,-11.91,6.77],['pc-flowerbed',-23.11,-15.2,7.07],['pc-barrels',-0.99,-17.63,8.34],['pc-barrels',5.89,-21.16,4.43],['pc-cart',18.06,-11.79,7.57],['pc-woodpile',-23.32,-0.7,9.72],['pc-woodpile',-21.62,-31.43,8.64]],
+  a2:[['pc-well',0,0,0.91],['pc-flowerbed',-14.24,20.83,9.03],['pc-flowerbed',-0.83,-21.43,5.48],['pc-flowerbed',8.97,-31.93,4.99],['pc-barrels',4.64,11.34,9.33],['pc-barrels',8.4,-20.7,5.89],['pc-cart',5.31,16.42,7.76],['pc-woodpile',2.04,23.55,12.47],['pc-woodpile',10.58,-35.53,3.42]]};
 // one landmark in each land: [x, z, turn]
 export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[147.5,7,-.53],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
 /* The lair of each land's boss: a half ring behind it, open where the roads come in. Only camp and maze models are used.
