@@ -101,7 +101,7 @@ function settle(force){const L=this.children;if(this.matrixAutoUpdate)own(this);
     pass=0;c.updateMatrixWorld(force);pass=now}}
 function settleAll(force){casters.length=resting.length=0;pass=++turns;try{settle.call(this,force)}finally{pass=0}}
 // what is put somewhere is worked out at least once: its new place may have moved while it was away
-const put=T3.add;function added(...L){for(const o of L)if(o&&o.isObject3D)o.matrixWorldNeedsUpdate=true;for(let p=this;p;p=p.parent)p.userData.still=0;return put.apply(this,L)}
+const put=T3.add;function added(...L){for(const o of L)if(o&&o.isObject3D)o.matrixWorldNeedsUpdate=true;for(let p=this;p;p=p.parent){p.userData.still=0;p.userData.fresh=true}return put.apply(this,L)}
 // once, for the page that shows the world
 export function keepPlaces(scene){T3.updateMatrixWorld=settle;T3.updateWorldMatrix=ask;T3.add=added;scene.updateMatrixWorld=settleAll}
 
@@ -170,8 +170,11 @@ export function lightShadows(renderer,scene){const S=renderer.shadowMap,draw=S.r
     whole=every;try{draw.call(this,lights,root,camera)}finally{for(const[o,c]of kids)o.children=c;L.length=0}}}
 
 /* ---------- whoever is behind the haze holds still ----------
-   Working out where every bone and board stands costs time, also for what nobody can see. Far things keep the places they have. */
-function calm(force){if(!this.userData.nap||force)T3.updateMatrixWorld.call(this,force);else if(pass)resting.push(this)}
+   Working out where every bone and board stands costs time, also for what nobody can see. Far things keep the places they have.
+   What is put into a group while it rests (a house or a camp whose model has just come) needs its place once. Without that it was drawn at the
+   middle of the map: whole houses flashed up in the Grand Archive. */
+function calm(force){const u=this.userData;if(!u.nap||force){T3.updateMatrixWorld.call(this,force);return}
+  if(u.fresh){u.fresh=false;const p=pass;pass=0;T3.updateMatrixWorld.call(this);pass=p}if(pass)resting.push(this)}
 export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGroup||!g.children.length||!g.position.x&&!g.position.z)continue;
     const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===T3.updateMatrixWorld)g.updateMatrixWorld=calm;
     if(nap&&!g.userData.nap)T3.updateMatrixWorld.call(g);g.userData.nap=nap}}
