@@ -155,5 +155,5 @@ async function bossPage(u,T,g){const m=g.m,G=bossFloor(T),land=.72,rip=1.45,end=
   T.forEach((q,i)=>{const k=q.m;nyxCut(q.x,q.y-.65*k,1.5*k,{flip:i%2>0});papFlutter({x:q.x,y:q.y-.8*k},4,k,{floor:foot});RlFig3d.knock(q.uid)});await bossWait(140)}
 
 // his own way home after a blow (renbattle/fx/bosses.js)
-const BOSS_HOME={'Thornback the Elder':'roots','The Pyre Colossus':'lava','The Leviathan':'pool'};
+const BOSS_HOME={'Thornback the Elder':'roots','The Pyre Colossus':'lava','The Leviathan':'pool','The Gilded Arbiter':'dust','The Eraser Wraith':'eraser','Frostfang the Snowbound':'ice','The Blank':'book'};
 const BOSS_CATA={'Thornback the Elder':bossRoots,'The Pyre Colossus':bossMeteors,'The Leviathan':bossMaelstrom,'The Gilded Arbiter':bossVerdict,'The Eraser Wraith':bossErase,'Frostfang the Snowbound':bossJaw,'The Blank':bossPage};

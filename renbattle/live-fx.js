@@ -98,6 +98,10 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     squash(x,y,z,up){F.squash=x==null?null:[x,y,z,up*M_]},
     // he glows from within: red, green and blue, and how much of him. Nothing: himself again
     heat(r,g,b,k){F.heat=k?[r,g,b,k]:null},
+    // he is there only up to the height y, and his rim has the color col. rag: how ragged it is, wide: how broad, fine: how small its pieces are (less than 0: hatched). Nothing: all of him
+    cut(y,rag,wide,fine,col){F.cut=y==null?null:[BH.floor+y*M_,rag*M_,wide*M_,fine/M_,col];const on=y==null||y>F.unitH/M_*.45;for(const m of F.meshes)m.castShadow=on},
+    // a place of the page as one of the arena, for realm-props3d.js
+    world:p=>[s*p.z*M_,BH.floor+p.y*M_,-s*p.x*M_],
     // night falls over the place for a while, and stars come out
     night(dur){const bg=document.querySelector('#rlb-cam .rlb-bg');if(!bg)return;const d=document.createElement('div');d.className='rlb-night';bg.after(d);
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
@@ -115,7 +119,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=!free[3];fx[free[1]](...free[2])}return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
-function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=C.F.heat=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=C.F.heat=null;if(C.F.cut){C.F.cut=null;for(const m of C.F.meshes)m.castShadow=true}for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
    that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
    taken out of every layer, so only the packs are seen. */
