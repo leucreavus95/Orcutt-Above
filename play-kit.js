@@ -136,7 +136,7 @@ export function fallen(q,p,s,face,dt){const tl=p.tall||1;q.at.visible=true;q.at.
 /* ---------- a crowd of painted classmates ---------- */
 export const uTime={value:0},uExcite={value:.1};let excite=.1;export const cheerUp=v=>{excite=Math.max(excite,v)};
 // fans: [x,y,z,turn,which of 16,chance,height,shade]
-export function crowd(fans){const tex=new THREE.TextureLoader().load(new URL('./art/rumble/crowd.webp',import.meta.url).href);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+export function crowd(fans){/* in mixed order, so that half of them still fill every row */fans=fans.map((f,i)=>[noise(i*7.3+1.7),f]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);const tex=new THREE.TextureLoader().load(new URL('./art/rumble/crowd.webp',import.meta.url).href);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const g=new THREE.InstancedBufferGeometry(),h=2,w=h*128/176;g.setAttribute('position',new THREE.Float32BufferAttribute([-w/2,0,0,w/2,0,0,w/2,h,0,-w/2,h,0],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.setAttribute('aP',new THREE.InstancedBufferAttribute(new Float32Array(fans.flatMap(f=>f.slice(0,4))),4));g.setAttribute('aL',new THREE.InstancedBufferAttribute(new Float32Array(fans.flatMap(f=>f.slice(4,8))),4));g.instanceCount=fans.length;
   const mt=new THREE.ShaderMaterial({uniforms:{t:{value:tex},uTime,uExcite},side:THREE.DoubleSide,alphaToCoverage:true,
     vertexShader:`attribute vec4 aP,aL;uniform float uTime,uExcite;varying vec2 vU;varying float vS;void main(){float id=aL.y,k=floor(uTime*(1.6+id)+id*9.),r=fract(sin(k*12.9+id*78.2)*437.5),row=0.;float up=step(fract(id*7.7),uExcite);
@@ -145,7 +145,7 @@ export function crowd(fans){const tex=new THREE.TextureLoader().load(new URL('./
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`});
-  const o=new THREE.Mesh(g,mt);o.frustumCulled=false;scene.add(o);return o}
+  const o=new THREE.Mesh(g,mt);o.frustumCulled=false;scene.add(o);lighter(few=>g.instanceCount=few?Math.ceil(fans.length/2):fans.length);return o}
 
 /* ---------- sound: everything is made here, no files ---------- */
 let AC=null,out=null,tune=null,muted=false;
@@ -219,7 +219,9 @@ function input(first){if(auto)return auto(G,first);let x=0,z=0;if(C.move)for(con
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
+// lighter(few => ...): called with true on the lowest step, to draw less of something, and with false when the full picture comes back
+const less=[];export const lighter=f=>less.push(f);
+function quality(l){tier=clamp(l,0,TIER.length-1);for(const f of less)f(tier===TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
