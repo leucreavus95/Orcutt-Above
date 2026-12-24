@@ -4,7 +4,7 @@
    (models/wolf.glb) in its own coat, with its trot, lope and gallop.
      makeMount(gltf,clone)   one mount: {g, step(dt,speed), seat, dispose}
      makeRider(group)        puts the student's body on it: before(), after(), sit(at,tall,w,gallop)
-     makeRide(A)             the student's own: call it, get on, get off, in either page
+     makeRide(A)             a student's mount: call it, get on, get off. For the student in either page, and for each classmate (realm-crowd.js)
    Works on any body with the student's bone names that faces +z.
    ================================================================ */
 import * as THREE from './three.module.min.js';
@@ -83,10 +83,11 @@ export function makeRide(A){
   const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0;
   const gone=()=>{if(M){A.scene.remove(M.g);M.dispose();M=null}st='';w=0};
   const off=now=>{if(!st)return;const was=st;if(now||was==='come'){gone()}else if(was==='on')st='off';if(was==='come'||was==='on')A.told(null)};
-  async function call(){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your wolf can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
+  // here: a classmate who already rode when they came into sight, so nothing comes running
+  async function call(here){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your mount can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
     // it comes running from behind the student
-    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;A.told(k)}
-  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
+    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;if(here===true){st='on';w=1;x=me.x;z=me.z;yaw=me.yaw||0}A.told(k)}
+  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},call,off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
     before(){if(R&&R.used){R.before();R.used=false}},
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;

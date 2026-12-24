@@ -29,7 +29,7 @@
   #use.on{display:block}@media(max-width:1100px){#use{bottom:110px}.msg{bottom:168px}}body.touch #use{bottom:28%}
   .foot{position:fixed;left:12px;bottom:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}.foot>*{pointer-events:auto}
   .keys{font-weight:600;font-size:13px;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none}
-  .touch .keys{display:none}
+  .touch .keys,.touch .rkey{display:none}
   .stick{position:fixed;left:26px;bottom:76px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.14);display:none;touch-action:none}
   .touch .stick{display:block}.stick i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.7)}
   .load{position:fixed;inset:0;z-index:6;display:grid;align-content:center;justify-items:center;gap:14px;place-items:center;background:#123049;font-weight:700;font-size:18px;transition:opacity .5s}.load.off{opacity:0;pointer-events:none}
@@ -41,7 +41,7 @@
   <div class="row"><button id="myplot">My plot</button><button id="leave" hidden>Leave</button></div><details class="test" id="test" open><summary>For testing only</summary><div class="row"><button id="skip">Skip a week</button><button id="brk" aria-pressed="false">School break</button><button id="rich">+50,000 gold</button></div>Classmates<div class="row" id="counts"></div></details></div>
 <div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><button id="use"></button><div id="win"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <div class="stick" id="stick"><i></i></div>
-<div class="foot"><span id="emotes"></span><button id="ride" hidden>Ride (R)</button><button id="outfit">Change outfit</button><span class="keys">WASD walk · Shift run · Q E turn · F use · B emotes</span></div>
+<div class="foot"><span id="emotes"></span><button id="ride" hidden>Ride<span class="rkey"> (R)</span></button><button id="outfit">Change outfit</button><span class="keys">WASD walk · Shift run · Q E turn · F use · B emotes</span></div>
 <div class="load" id="load">Building the island…</div>
 <script type="module">
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
