@@ -38,7 +38,7 @@ const skinOf=F=>{let k=null;F.api.root.traverse(o=>{if(o.isSkinnedMesh&&!k)k=o})
    them in `maps` and `ready(skin)`, and realm-fig3d.js asks for them while the loading picture is up. Null: his file is still on the way */
 export const ready=F=>{const M=mods[F.ch];return M?[...M.maps,...(M.ready?M.ready(skinOf(F)):[])]:asked[F.ch]?null:[]};
 // the skills in which he runs up to an enemy. Those without a file of their own (the first champions, the monsters) do in skill 1, and some in another one too
-const CLOSE={brontos:[0,2],brakk:[0,1,2],voltan:[0,2]};
+const CLOSE={brakk:[0,1,2],voltan:[0,2]};
 export const runs=F=>mods[F.ch]?mods[F.ch].skills.slice(0,3).flatMap((s,k)=>s.run?[k]:[]):CLOSE[F.ch]||[0];
 // after a fight: the large pictures of everyone who wasn't in it leave the graphics card. They are sent again when they are needed
 export const rest=names=>{for(const n in mods)if(!names.has(n))for(const t of mods[n].maps)t.dispose()};

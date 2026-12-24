@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo and Brenna: one player for all sixteen. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna and Brontos: one player for all seventeen. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?6',OWN={nyx:'?8'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
+export const VER='?6',OWN={nyx:'?8',brontos:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
@@ -70,7 +70,12 @@ const HERO={
   brenna:{K:[1.5,1.53,1.73],clips:[['swing',.45,1.4],['rally',1.21,2.16],['dawn',1.22,2.44]],down:2.4,grip:[
     {tip:[-.007508,.3248,.4354],butt:[.04401,-.2563,-.5066],dir:[-.0465,.5244,.8502],palm:[.04143,-.04826,-.003498]},
     {tip:[.0226,.3233,.399],butt:[.02019,-.2556,-.4733],dir:[.0023,.553,.8332],palm:[.03062,-.05167,-.0006682]},
-    {tip:[.09259,.2345,.4133],butt:[.02004,-.2144,-.5164],dir:[.0701,.4337,.8983],palm:[.04274,-.05023,.008797]}]}};
+    {tip:[.09259,.2345,.4133],butt:[.02004,-.2144,-.5164],dir:[.0701,.4337,.8983],palm:[.04274,-.05023,.008797]}]},
+  // both hands hold his hammer: tip is the end of its head. charge (a gait, so not in `more`): his way to an enemy, haul: his leap home
+  brontos:{K:[1.55,1.56,1.7],clips:[['cleave',.82,1.6],['volley',.61,2.6],['tempest',1.16,2.4]],more:{haul:2},down:2.4,grip:[
+    {tip:[-.02742,.2756,.2321],butt:[.0713,-.3353,-.378],dir:[-.1136,.703,.702],palm:[.02909,-.02024,.05084]},
+    {tip:[-.003172,.2472,.2098],butt:[-.006223,-.3408,-.4342],dir:[.0035,.6743,.7385],palm:[.01779,-.02746,.02769]},
+    {tip:[-.002634,.2736,.2124],butt:[-.004812,-.2683,-.3075],dir:[.0029,.7216,.6923],palm:[.02683,-.04313,.06654]}]}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+(OWN[k.split('-')[0]]||VER));g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}

@@ -73,7 +73,7 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
         {const[cx,cz]=lk();Z.lake=G(new THREE.PlaneGeometry(LW*T-2.4,LH*T-.4).rotateX(-Math.PI/2),lavaM.clone(),cx,MARK[2],cz);Z.lake.material.map=lava.clone();Z.lake.material.map.repeat.set(6,4);const[a,b]=tile(M.rooms.store,3.5,1);Z.pool=G(new THREE.PlaneGeometry(9,8).rotateX(-Math.PI/2),lavaM,a,-.35,b);for(const q of[Z.lake,Z.pool]){q.castShadow=q.receiveShadow=false;g.add(q)}
           const bed=G(new THREE.PlaneGeometry(10,9).rotateX(-Math.PI/2),crust,a,-1.2,b);g.add(bed);
           const L=list(),side=(...q)=>bank(L,carve,...q);
-          side(cx-LW-2,cz-LH-2,cx+LW+2,cz+LH+2);side(a-9,b-7,a+9,b+7);g.add(G(geo(L),rock,0,0,0))}
+          side(cx-LW-2,cz-LH-2,cx+LW+2,cz+LH+2);side(a-9,b-13,a+9,b+7);g.add(G(geo(L),rock,0,0,0))}
         // the ways across: low ones are blocks that lie dry at low lava, the others are iron rafts that only fit at their own mark
         Z.ways=WAYS.map(([m,L])=>{const q=new THREE.Group();L.forEach(([i,j],n)=>{const[x,z]=lt(i,j);if(m===0){const b=block(1.04,1.9);b.position.set(x,TOP[0],z);b.rotation.y=((i*7+j*3)%6)*Math.PI/3;q.add(b)}
             else{const b=plateOf(1.96,1.96,.24,m===1?[1.35,1.6,1.95]:undefined);b.position.set(x,0,z);q.add(b)}});g.add(q);
@@ -95,7 +95,7 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
           const tube=(q,part,shape)=>{q.ms=q.ms||[];return real('maze-e-pipe',{part,shape,then:o=>{q.ms.push(o.material);q.glow(q.on)}})},glows=q=>{q.glow=on=>{q.on=!!on;for(const m of q.ms||[]){m.color.setRGB(...on?[2.4,1.25,.5]:[1.55,1.4,1.35]);m.emissive.set(on?'#b83c04':'#000000')}};return q};
           for(let j=0;j<4;j++)for(let i=0;i<4;i++){const[x,z]=tile(r,i+2,j+2),n=j*4+i,q=new THREE.Group(),k=M.st.pipe.k[n],me=glows({q,x,z});q.add(plateOf(1.88,1.88,.1,[1.1,1,.98]));q.children[0].position.y=.06;
             for(let b=0;b<4;b++)if(MASK[k]>>b&1){const o=tube(me,'arm');o.position.y=.05;o.rotation.y=-b*Math.PI/2;q.add(o)}const h=tube(me,'hub');h.position.y=.05;q.add(h);q.position.set(x,0,z);q.rotation.y=-M.st.pipe.r[n]*Math.PI/2;g.add(q);Z.pipe.push(me)}
-          for(const[i,j,s]of[[1,M.st.pipe.a,-1],[6,M.st.pipe.b,1]]){const[x,z]=tile(r,i,j+2),end=glows({}),b=block(.72,.8);for(const e of[-1,1]){const o=tube(end,'arm',b=>b.scale(1,1,1.1));o.position.set(x,.05,z);o.rotation.y=-e*Math.PI/2;g.add(o)}b.position.set(x+s*.8,.62,z);g.add(b);end.glow(s<0);if(s>0)Z.drain=end}}
+          for(const[i,j,s]of[[1,M.st.pipe.a,-1],[6,M.st.pipe.b,1]]){const[x,z]=tile(r,i,j+2),end=glows({}),b=block(.72,.8);for(const e of[-1,1]){const o=tube(end,'arm',b=>b.scale(1,1,1.1));o.position.set(x,.05,z);o.rotation.y=-e*Math.PI/2;g.add(o)}{const o=tube(end,'hub');o.position.set(x,.05,z);g.add(o)}b.position.set(x+s*.8,.62,z);g.add(b);end.glow(s<0);if(s>0)Z.drain=end}}
         // three vessels and the bench for the mould
         Z.jug=JUGS.map(([i,j],n)=>{const[x,z]=tile(M.rooms.cast,i,j),q=new THREE.Group(),w=[.95,.72,.55][n],h=[1.5,1.15,.9][n];q.add(real('maze-e-crucible',{col:[1.35,1.3,1.25],shape:b=>b.scale(w,h+.15,w)}));
           const f=G(new THREE.CylinderGeometry(w*.93,w*.7,.06,12),lavaM,0,0,0),L=label();L.position.y=h+1;q.add(f,L);put('jug'+n,q,x,z,w+.1);return{q,f,L,h}});
