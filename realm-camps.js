@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240302';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240302';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612240302';
-import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240302';
-import {darkOf,hushModel} from './realm-dark.js?v=202612240302';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612240302';
-import {goalsOf} from './realm-campgoals.js?v=202612240302';
-import {shelvesOf} from './realm-shelves.js?v=202612240302';
+import {makeFire} from './realm-fire.js?v=202612240311';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240311';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612240311';
+import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240311';
+import {darkOf,hushModel} from './realm-dark.js?v=202612240311';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612240311';
+import {goalsOf} from './realm-campgoals.js?v=202612240311';
+import {shelvesOf} from './realm-shelves.js?v=202612240311';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));

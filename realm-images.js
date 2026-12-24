@@ -126,7 +126,18 @@ function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=perfor
 let fig3dAhead='';
 function rlArtAhead(){artNow();const s=S(ui.sId),p=s&&P_();if(!p||!p.team)return;const T=p.team.filter(id=>RL_CARD3D.has(id)&&p.heroes[id]).map(id=>[id,crStage(p.heroes[id].st)+1]),k=T.join();
   if(!T.length||k===fig3dAhead)return;fig3dLoad();if(window.RlFig3d){fig3dAhead=k;RlFig3d.fetchTeam(T);fx3Fetch(T.map(t=>t[0]))}}
-setInterval(()=>{try{if(ui.mode==='student'&&ui.sTab==='realm'&&!document.hidden)rlArtAhead()}catch(e){}},4000);
+/* What any battle in this land needs besides the team: the arena, the land's monsters and the pictures of the effects, about 5 MB.
+   Once the student walks about in the world they come one after another behind everything else, into the browser's cache, so the
+   first battle doesn't have to wait for them. A battle, a menu or a loading picture stops the row until it is over. */
+let rlAheadLand='';window.rlAheadBusy=false;
+async function rlFightAhead(){const p=P_(),reg=p&&(p.pos||'')[0],R=RL_REG[reg];if(!R||reg===rlAheadLand||window.rlAheadBusy||!window.RlFig3d||(navigator.connection||{}).saveData)return;
+  const calm=()=>ui.mode==='student'&&ui.sTab==='realm'&&!document.hidden&&RL3.f&&RL3.wrap.style.display!=='none'&&!document.querySelector('.cmx');if(!calm())return;
+  rlAheadLand=reg;window.rlAheadBusy=true;try{
+    const kinds=new Set(['k:*',...p.team.filter(id=>p.heroes[id]).map(id=>'k:'+fxKind(rlHeroUnit(p,id))),'m:']);for(const[id,el]of R.pool)for(const k of['k:'+fxKind({kind:'mon',id,el}),'m:'+el,'m:'+id,'m:'+id+':'+rlFoeReg(el)])kinds.add(k);
+    const L=[...RlFig3d.arenaFiles(rlStageKind({reg,el:R.el})),...new Set(R.pool.map(m=>'models/'+m[0]+'.glb')),...new Set([...kinds].flatMap(k=>FX3_FOR[k]||[]).map(fx3Src))];
+    for(const f of L){while(!calm()){if(!RL3.f){rlAheadLand='';return}await new Promise(ok=>setTimeout(ok,500))}await fetch(f,{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{})}
+  }finally{window.rlAheadBusy=false}}
+setInterval(()=>{try{if(ui.mode==='student'&&ui.sTab==='realm'&&!document.hidden){rlArtAhead();rlFightAhead().catch(()=>{})}}catch(e){}},4000);
 function art3d(id){return !!window.RlFig3d&&[...document.querySelectorAll('.rlb-u .rl-artbox[data-id="'+id+'"]')].some(b=>RlFig3d.pic(b.firstElementChild))}
 function rlArtWind(u){return !STILL&&window.RlFig3d&&RlFig3d.has(u.uid)?FIG_WIND:0}
 const aEase=k=>k<0?0:k>1?1:k*k*(3-2*k),aBack=k=>{k=Math.min(1,Math.max(0,k));const c=1.7;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};

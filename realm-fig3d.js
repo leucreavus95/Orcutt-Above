@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612240302';
+import * as A3 from './realm-arena3d.js?v=202612240311';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612240302';
+import {thinShadows,letGo} from './realm-light.js?v=202612240311';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -289,7 +289,7 @@ export const fig={
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
   // no 3D figure is coming for this canvas: the picture of his model stands in
   none(cv){return dead||cv.__f3==='none'},fetchTeam,
-  get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},get warmed(){return !full||A3.warmed()},
+  get cost(){return cost},get count(){return figs.size},get loading(){return loading.size},arenaFiles:A3.arenaFiles,get warmed(){return !full||A3.warmed()},
   // cast(cv, skill, lead): play a skill whose strike lands `lead` seconds from now (at 1x speed)
   cast(cv,k,lead){const F=figs.get(cv);if(F&&!F.dead)strike(F,k,lead)},
   hit(cv){const F=figs.get(cv);if(F&&!F.dead)react(F,'hit')},
