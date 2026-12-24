@@ -37,16 +37,24 @@ function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return nu
 function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:1,sk:[1,1,1],g:Array(12).fill(0)};return true}
 
 /* ---------- storage: one document per student ---------- */
-const RLS={cache:{},timers:{},busy:{},again:{}};
-async function rlLoad(sid){
-  if(RLS.cache[sid])return RLS.cache[sid];
-  let d=null;
-  try{if(store.db){const sn=await store.db.doc('realm/'+sid).get();if(sn.exists)d=JSON.parse(JSON.stringify(sn.data()))}
-      else if(store.kind==='local'){const raw=localStorage.getItem('clutch-realm-'+sid);if(raw)d=JSON.parse(raw)}}catch(e){}
-  RLS.cache[sid]=rlMigrate(d)||rlNew();return RLS.cache[sid];
+const RLS={cache:{},timers:{},busy:{},again:{},job:{},bad:{}};
+// Fails when the save can't be read: a new, empty one in its place would soon be written over the real one.
+// again: read it even if this page has a copy (that one stays if it fails, or if this page still has something of its own to save)
+function rlLoad(sid,again){
+  if(RLS.cache[sid]&&!again)return Promise.resolve(RLS.cache[sid]);
+  return RLS.job[sid]||(RLS.job[sid]=(async()=>{const old=RLS.cache[sid];let d=null;
+    if(store.db){const sn=await store.db.doc('realm/'+sid).get();if(sn.exists)d=JSON.parse(JSON.stringify(sn.data()))}
+    else if(store.kind==='local'){const raw=localStorage.getItem('clutch-realm-'+sid);if(raw)try{d=JSON.parse(raw)}catch(e){}}
+    if(RLS.cache[sid]&&(RLS.cache[sid]!==old||rlOwes(sid)))return RLS.cache[sid];
+    return RLS.cache[sid]=rlMigrate(d)||rlNew()})().then(p=>{delete RLS.bad[sid];return p},e=>{console.warn('Realm save not read',e);RLS.bad[sid]=true;throw e}).finally(()=>{delete RLS.job[sid]}));
 }
+// something this page changed is still on its way to the database
+const rlOwes=sid=>!!(RLS.timers[sid]||RLS.busy[sid]);
+// the teacher comes to a student's Realm: the student may have played on since this page read the save, so it is read again
+function rlForget(sid){if(RLS.busy[sid]||ui.rl&&ui.rl.b)return;if(RLS.timers[sid])rlFlush(sid);delete RLS.cache[sid];delete RLS.bad[sid]}
 function rlSave(sid){clearTimeout(RLS.timers[sid]);RLS.timers[sid]=setTimeout(()=>rlFlush(sid),700)}
 async function rlFlush(sid){
+  clearTimeout(RLS.timers[sid]);delete RLS.timers[sid];
   const p=RLS.cache[sid];if(!p)return;
   if(RLS.busy[sid]){RLS.again[sid]=true;return}
   RLS.busy[sid]=true;
