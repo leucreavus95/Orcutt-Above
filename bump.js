@@ -118,7 +118,7 @@ for (const [name, re] of [['climb3d.html', /(src="\.\/climb3d\.js)(\?v=\d+)?/g],
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
 // The schoolyard games, which share play-kit.js, play-yard.js and play-kit.css
-for (const name of ['play-kit.js', 'play-yard.js', 'home3d.js', 'home3d.html', 'foam3d.js', 'foam3d.html', 'freeze3d.js', 'freeze3d.html', 'hoops3d.js', 'hoops3d.html', 'touch3d.js', 'touch3d.html', 'pins3d.js', 'pins3d.html', 'field3d.js', 'field3d.html', 'ping3d.js', 'ping3d.html']) {
+for (const name of ['play-kit.js', 'play-yard.js', 'home3d.js', 'home3d.html', 'foam3d.js', 'foam3d.html', 'freeze3d.js', 'freeze3d.html', 'hoops3d.js', 'hoops3d.html', 'touch3d.js', 'touch3d.html', 'pins3d.js', 'pins3d.html', 'field3d.js', 'field3d.html', 'ping3d.js', 'ping3d.html', 'flag3d.js', 'flag3d.html']) {
   const file2 = path.join(__dirname, name);
   if (fs.existsSync(file2)) fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/((?:from '|src="|href=")\.?\/?(?:student3d|student-light|rumble-pose|play-kit|play-yard|[a-z]+-rules|[a-z]+3d)\.(?:js|css))(\?v=\d+)?/g, `$1?v=${stamp}`));
 }
