@@ -30,13 +30,15 @@ function rlLinePics(T,w=window){const P=T.ImageLoader.prototype;if(P.again)retur
 /* The page sets window.__up as its code begins to run, and to 2 when it is done. If it never begins, a file of its code is missing, and
    only opening it again helps. The loading picture stays while files keep coming; when it has to go, a note says what is going on.
    o: {id, open: of the loading picture, name: of the place, back: [words, what to do], a way out} */
-function rlFrame(f,src,{id,name,open,back}){let n=0,busy=false,note=null;const t0=performance.now(),state=()=>{try{return f.contentWindow.__up|0}catch(e){return 0}};
+function rlFrame(f,src,{id,name,open,back}){let n=0,busy=false,note=null,ran=0,again=0;const t0=performance.now(),state=()=>{try{return f.contentWindow.__up|0}catch(e){return 0}};
   open();
-  f.addEventListener('load',async()=>{if(state()||busy)return;busy=true;RLLINE.down=true;
-    for(;;){await RLLINE.rest(n++);if(!f.isConnected)return;try{const r=await fetch(src,{cache:'no-store'});if(r.ok)break}catch(e){}}
-    busy=false;RLLINE.down=false;open();f.src=src});
+  f.addEventListener('load',async()=>{if(state()||busy)return;busy=true;RLLINE.down=true;let code=[];try{code=f.contentWindow.performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/\.js(\?|$)/.test(u))}catch(e){}
+    for(;;){await RLLINE.rest(n++);if(!f.isConnected)return;try{const r=await fetch(src,{cache:'no-store'});if(!r.ok)continue;
+      // it failed a second time: the browser may have kept half a file from the moment the line broke. All its code is fetched afresh
+      if(again)await Promise.all(code.map(u=>fetch(u,{cache:'reload'}).then(q=>q.arrayBuffer())));break}catch(e){}}
+    again++;busy=false;RLLINE.down=false;open();f.src=src});
   const tick=setInterval(()=>{const up=state();if(!f.isConnected||up===2){clearInterval(tick);if(note)note.remove();return}
-    const c=RlComic.get(id);let coming=false;try{coming=up&&f.contentWindow.__line.coming()}catch(e){}
+    const c=RlComic.get(id);let coming=false;if(up&&!ran)ran=performance.now();try{coming=up&&(f.contentWindow.__line.coming()||!RLLINE.down&&performance.now()-ran<60e3)}catch(e){}   // the land is built after its files came, and a slow computer needs long for it
     if(c){if(coming&&performance.now()-t0<150e3)c.stay();if(note){note.remove();note=null}return}
     if(!note){note=document.createElement('div');note.className='rl-linenote';note.innerHTML='<p role="status"></p>'+(back?`<button class="btn">${back[0]}</button>`:'');if(back)note.querySelector('button').onclick=back[1];f.after(note)}
     const say=RLLINE.down?`No internet connection. ${name} opens by itself as soon as it is back.`:`The internet is slow right now. ${name} opens as soon as everything is here.`,p=note.firstChild;if(p.textContent!==say)p.textContent=say},500);
