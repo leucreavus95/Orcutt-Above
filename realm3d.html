@@ -1283,7 +1283,7 @@ const workers=makeWorkers({scene,me,camera,folk,kit:gather.kit,prop,partOf,looks
   away:(x,z)=>bossWay(x,z)||CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
 // the student's own mount (realm-ride.js). It stays out of houses and labyrinths, and the student gets off to gather and to carry something
 me.up=()=>me.fl+me.jy;
-const ride=makeRide({scene,me,heightAt,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors&&!camps.heavy,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
+const ride=makeRide({scene,me,heightAt,air:()=>me.jy,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors&&!camps.heavy,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
 function rideOwn(){const k=D.me.mount||null;ride.own(k);document.body.classList.toggle('rider',!!k);document.getElementById('kride').hidden=!k}rideOwn();
 // races through rings of light, one in every land (realm-racing.js)
 const race=makeRace({THREE,scene,me,heightAt,pushOut,get works(){return gather.things},labelTex,shy,ride,person,others:()=>friends?friends.crowd.all.values():[],myId:()=>B.live&&B.live.id?B.live.id():'',data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});

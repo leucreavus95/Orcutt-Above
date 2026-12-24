@@ -12,7 +12,7 @@ import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240815'
 import {EMOTES,makeEmoter,makeAir,LEAP,GRAV} from './realm-emotes.js?v=202612240815';
 import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240815';
 import {MOUNTS,makeRide} from './realm-ride.js?v=202612240815';
-const NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
+const SKYWARD=new THREE.Vector3(0,1,0),NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
 /* ---------- the thinning runs beside the page (realm-thin.js), or in it where a page can't start one ---------- */
@@ -91,7 +91,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   /* someone who rides (o.ride: the mount's name, or nothing): the same as on their own screen, with makeRide. It comes running, they sit up, it leans with the ground, and it fades away
      when they get off. here: they come into sight, so what they do now began long ago. o.mount: the one they sit on */
   function mounted(o,dt,here){const k=Object.hasOwn(MOUNTS,o.ride||'')?o.ride:null;if(!o.saddle&&!k)return;
-    const me=o.seat??={x:0,z:0,vx:0,vz:0,yaw:0,up:()=>(o.up||0)+o.jy},s=o.saddle??=makeRide({scene,me,heightAt,tall:TALL,body:()=>o.turn,may:()=>all.get(o.id)===o,never:()=>false,say:()=>{o.again=5},told(){}});
+    const me=o.seat??={x:0,z:0,vx:0,vz:0,yaw:0,up:()=>(o.up||0)+o.jy},s=o.saddle??=makeRide({scene,me,heightAt,tall:TALL,body:()=>o.turn,air:()=>o.jy,may:()=>all.get(o.id)===o,never:()=>false,say:()=>{o.again=5},told(){}});
     me.x=o.g.position.x;me.z=o.g.position.z;me.yaw=o.yaw;me.vx=o.spd;if(k&&s.has!==k)s.own(k);
     if(!k){if(here)s.off(true);else if(s.on||s.state==='come')s.off()}else if(!s.state&&!((o.again=(o.again||0)-dt)>0))s.call(here||o.late);   // a file that didn't come is asked for again after 5 seconds
     o.late=!!k&&!s.state&&(here||o.late);s.step(dt);o.mount=s.on?s.mount:null;if(s.mount)s.mount.g.visible=true;o.tag.position.y=1.98+s.up*.77}
@@ -117,6 +117,8 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     const p=b[0],q=b[1];if(!q||t<=p.t){if(!q)o.vx=o.vz=0;return[p.x,p.z,p.u||0]}
     const h=q.t-p.t,k=(t-p.t)/h,sx=(q.x-p.x)/h,sz=(q.z-p.z)/h;if(Math.hypot(sx,sz)>TELE&&Math.hypot(q.x-p.x,q.z-p.z)>5)return[p.x,p.z,p.u||0];
     return[bend(p.x,q.x,most(o.vx,sx),sx,k,h),bend(p.z,q.z,most(o.vz,sz),sz,k,h),(p.u||0)+((q.u||0)-(p.u||0))*k]}
+  // the round shadow lies on the ground, also on a slope. On a floor it is flat
+  const lay=o=>{if(o.up)v.set(0,1,0);else v.set(heightAt(o.x-.4,o.z)-heightAt(o.x+.4,o.z),.8,heightAt(o.x,o.z-.4)-heightAt(o.x,o.z+.4)).normalize();o.blob.position.y+=(1-v.y)*.5;o.blob.quaternion.setFromUnitVectors(SKYWARD,v)};
   const hide=o=>{o.g.visible=false;if(o.saddle?.mount)o.saddle.mount.g.visible=false};
   let seenAt=null;const stats={near:0,far:0,hidden:0};
   function step(dt,now,me){dt=seenAt===null?dt:Math.max(0,Math.min(.25,now-seenAt));seenAt=now;   // the page's own step is cut short on a slow computer, but the others don't wait for it
@@ -132,7 +134,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){hide(o);stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
       const A=o.aside,sl=Math.min(1,dt*(A?9:5));o.ax=(o.ax||0)+((A?A[0]:0)-(o.ax||0))*sl;o.az=(o.az||0)+((A?A[1]:0)-(o.az||0))*sl;   // aside: how far beside their real place they are drawn (realm-friends.js)
-      o.g.visible=true;o.g.position.set(o.x+o.ax,y,o.z+o.az);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.blob.position.y=.04-o.jy;o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;near?stats.near++:stats.far++;
+      o.g.visible=true;o.g.position.set(o.x+o.ax,y,o.z+o.az);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.blob.position.y=.04-o.jy;o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;if(o.blob.visible)lay(o);near?stats.near++:stats.far++;
       o.turn.rotation.y=o.yaw;o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.25,camera.position.distanceTo(o.g.position)/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
       // far away, the body moves in fewer steps
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.air)o.air.off();
