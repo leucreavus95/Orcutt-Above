@@ -73,7 +73,7 @@ const RL_COST={battle:4,elite:6,boss:8,dungeon:6,tower:0,arena:0};
 // everyone stops at 50. Only mythical champions (6 stars, planned) go on to 60 (Albert, Dec 23, 2026)
 const rlMaxLv=id=>RL_H[id]&&RL_H[id].r>=6?60:50;
 // 50 Experience Tomes take a champion from level 1 to 50: the first one gives three levels, the last ones a bit more than half of one
-const rlXpNeed=lv=>270+lv*30,RL_TOME=1000;
+const rlXpNeed=lv=>lv>1?270+lv*30:200,RL_TOME=1000;
 function rlUseTome(p,id){return{xp:RL_TOME,ups:rlGiveXp(p,id,RL_TOME)}}
 function rlGiveXp(p,id,xp){const h=p.heroes[id];if(!h)return 0;let ups=0;const mx=rlMaxLv(id);if(h.lv>=mx)return 0;h.xp+=xp;while(h.lv<mx&&h.xp>=rlXpNeed(h.lv)){h.xp-=rlXpNeed(h.lv);h.lv++;ups++}if(h.lv>=mx)h.xp=0;return ups}
 
@@ -247,6 +247,7 @@ function rlMonUnit(type,el,lv,o){
 // with low levels nearly all are lost past Greenhollow; crafted gear and a few more levels win nearly all.
 // Tidecrest and the lands after it were set again for levels to 50 and stages from copies (Dec 23, 2026), for four teams played through the
 // whole story, with all Experience Tomes and copies used and no Skill Tomes: those make fights easier, and that is meant (Albert).
+// The camps of Greenhollow after the first (g2, g4, g7) and two rooms of Gale Hollow are weaker, as students with ordinary champions got stuck there, and most of Emberpeak is a tenth stronger, as nobody lost there (Albert, Dec 24, 2026).
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
 // The very first pack, 'g1/0', is weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026). It was 2.3 before combo points;
 // with them a new team wins as often at 2.6 (about 95 times in 100).
@@ -255,16 +256,16 @@ const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
  again:2.25,  // a labyrinth played again, Floor I to V: a team as high as the monsters, with 8 of 10 answers right, wins 8 or 9 of 10 fights (Albert, Dec 23, 2026)
  'g1/0':2.6,'g1/1':1.42,
- 'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
- 'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
- 'g7/0':2.98,'g7/1':2.52,'g7/2':3.02,'g7/3':2.51,
- 'g6/nest':3.47,'g6/guard':2.84,'g6/bridge':2.52,'g6/gate':4.16,'g6/warden':1.61,
+ 'g2/0':2.30,'g2/1':2.18,'g2/2':1.93,
+ 'g4/0':2.26,'g4/1':2.06,'g4/2':1.99,
+ 'g7/0':2.68,'g7/1':2.27,'g7/2':2.72,'g7/3':2.26,
+ 'g6/nest':3.12,'g6/guard':2.84,'g6/bridge':2.52,'g6/gate':3.74,'g6/warden':1.61,
  'g8':2.62,fold:2.2,
- 'e0/0':3.48,'e0/1':3.06,'e0/2':3.49,
- 'e1/0':3.16,'e1/1':3.22,'e1/2':2.93,
- 'e3/0':4.59,'e3/1':2.78,'e3/2':2.61,
- 'e7/0':2.71,'e7/1':4.29,'e7/2':3.72,'e7/3':2.51,
- 'e6/store':3.47,'e6/guard':4.12,'e6/cast':3.98,'e6/gate':3.74,'e6/warden':2.19,
+ 'e0/0':3.83,'e0/1':3.37,'e0/2':3.84,
+ 'e1/0':3.48,'e1/1':3.54,'e1/2':2.93,
+ 'e3/0':5.05,'e3/1':3.06,'e3/2':2.87,
+ 'e7/0':2.98,'e7/1':4.72,'e7/2':4.09,'e7/3':2.76,
+ 'e6/store':3.82,'e6/guard':4.53,'e6/cast':4.38,'e6/gate':4.11,'e6/warden':2.41,
  'e8':3.75,
  't0/0':5.17,'t0/1':5.53,'t0/2':5.03,
  't2/0':5.55,'t2/1':5.26,'t2/2':3.81,
