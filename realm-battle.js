@@ -168,21 +168,24 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
   const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length||low)rlbBars(S);
   for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
   const all=say.length?[...box.children].filter(el=>el.__pt&&!el.classList.contains('dead')&&!el.classList.contains('wait')):[];
-  for(const q of say){const own='rlu-'+q[0].dataset.u;rlbSayAt(...q,all.filter(el=>el.id!==own).map(el=>el.__pt),S.height)}
+  let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own).map(el=>el.__pt),S.height)&&!q[0].classList.contains('bye')||over}
+  const signs=document.querySelector('.tw-chips');if(signs)signs.classList.toggle('off',over);
   rlbTagRaf=requestAnimationFrame(rlbTags)}
 // The name of a skill stands above the health bar. Where the screen ends there, as over a guardian on a phone held sideways, it stands beside the bar; and it keeps clear of the
 // turn order, the buttons and, on a phone held sideways, the title (rlbTop: where those are on the stage)
 let rlbTop=[];
-function rlbBars(S){rlbTop=['#rlb-order','.rlb-top .row',...S.height<=500?['.rlb-top>div:first-child']:[]].map(q=>{const e=document.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left-S.left,r.top-S.top,r.right-S.left,r.bottom-S.top]:null})}
+function rlbBars(S){rlbTop=['#rlb-order','.rlb-top .row',...S.height<=500?['.rlb-top>div:first-child','.tw-chips']:[]].map(q=>{const e=document.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left-S.left,r.top-S.top,r.right-S.left,r.bottom-S.top]:null})}
 // others: where the bars of the other fighters are. Their faces are right below, and the name slides aside so that it doesn't cover them
-function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight,others=[],H=0){const w=wide/2+6,[order,btns,title]=rlbTop,on=(r,x,y)=>r&&x+w>r[0]&&x-w<r[2]&&y>r[1]&&y-high<r[3];let x=Math.max(w,Math.min(W-w,p[0])),y=p[1]-p[2]-2;
+function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight,others=[],H=0){const w=wide/2+6,[order,btns,title,signs]=rlbTop,on=(r,x,y)=>r&&x+w>r[0]&&x-w<r[2]&&y>r[1]&&y-high<r[3];let x=Math.max(w,Math.min(W-w,p[0])),y=p[1]-p[2]-2;
   if(y-high<2){x=Math.min(W-w,p[0]+(p[3]||90)/2+w);y=Math.max(p[1]+2,high+2)}
   if(on(title,x,y))x=title[2]+w;
   if(on(btns,x,y))y=btns[3]+high+4;
   if(on(order,x,y)){if(order[2]+w-x<90)x=order[2]+w;else y=order[3]+high+4}
   if(on(btns,x,y))y=btns[3]+high+4;
   x+=rlbAside(f,x,y,wide,high,others,H,W,q=>on(btns,q,y)||on(order,q,y)||on(title,q,y),(p[3]||90)/2);
-  f.style.left=x.toFixed(1)+'px';f.style.top=y.toFixed(1)+'px'}
+  // the Tower's signs: a name goes past them when that is a small step, otherwise they fade for as long as it is there
+  if(on(signs,x,y)&&signs[2]+w-x<40)x=signs[2]+w;
+  f.style.left=x.toFixed(1)+'px';f.style.top=y.toFixed(1)+'px';return on(signs,x,y)}
 // how far to the side a name goes: where it covers the least of the others' faces and bars, but still over a part of its own fighter's bar.
 // It glides there, and stays with its place as long as another one isn't clearly better
 function rlbAside(f,x,y,wide,high,others,H,W,taken,bar){if(!H)return 0;const over=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
@@ -191,6 +194,10 @@ function rlbAside(f,x,y,wide,high,others,H,W,taken,bar){if(!H)return 0;const ove
     for(const o of near){const[face,t,tall,much]=head(o);n+=over(l,r,o[0]-face,o[0]+face)/(2*face)*over(y-high,y,t,t+tall)/Math.min(tall,high)*much+over(l,r,o[0]-o[3]/2,o[0]+o[3]/2)/o[3]*over(y-high,y,o[1]-o[2],o[1])/o[2]}return n};
   let to=0;if(near.length){let best=cost(0);for(let d=6;d<=far;d+=6)for(const q of[-d,d]){if(x+q-wide/2<4||x+q+wide/2>W-4||taken(x+q))continue;const n=cost(q);if(n<best){best=n;to=q}}}
   const now=performance.now(),k=f.__aside==null?1:1-Math.exp((f.__when-now)/90);f.__to=to;f.__when=now;return f.__aside=(f.__aside||0)+(to-(f.__aside||0))*k}
+// A student may already choose while a boss still walks home. He passes in front of a smaller monster then, and a tap on that one goes to it, not to him
+addEventListener('click',e=>{const el=e.isTrusted&&e.detail&&e.target.closest&&e.target.closest('.rlb-u.targetable'),away=u=>typeof BH_AZ!=='undefined'&&(BH_AZ[u.id.slice(4)]||{}).way;if(!el||!away(el))return;
+  const to=[...document.querySelectorAll('.rlb-u.targetable')].filter(u=>{if(u===el||away(u))return false;const r=u.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}).sort((a,b)=>b.style.getPropertyValue('--y')-a.style.getPropertyValue('--y'))[0];
+  if(to){e.stopImmediatePropagation();e.preventDefault();to.click()}},true);
 // the name of the skill, over the fighter who uses it, from the wind-up until the skill is over (and never too short to read)
 function rlbSay(uid,text,note,col){const box=document.getElementById('rlb-floats'),el=document.getElementById('rlu-'+uid);if(!box||!el)return;
   rlbHush(uid,true);const f=document.createElement('div');f.className='rlb-say';f.dataset.u=uid;f.__t=performance.now();f.style.setProperty('--uc',col);f.innerHTML=`<b>${esc(text)}</b>${note?`<small>${esc(note)}</small>`:''}`;
@@ -367,9 +374,9 @@ html:has(#rlb){overflow:hidden}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:60px;color:#fff;text-shadow:0 0 30px #000,0 4px 0 #000;animation:rlBanner 1.3s ease-out forwards}
 @media(max-aspect-ratio:1/1){.rlb{--rt:124px;--rb:168px}.rlb-u{left:calc(var(--px)*1%);top:calc(var(--py)*1%);z-index:var(--py);--h:min(21cqh,33cqw)}.rlb-bg{top:-66%;height:170%}.k-wind .rlb-bg{top:-54%;height:158%}}
 @media(max-height:500px){.rlb{--rt:52px;--rb:90px}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{font-size:28px}
-/* big words stand beside the middle, where the boss is: a champion's at the right under the buttons, an enemy's at the left under the turn order (in a group fight there is none) */
-.rlb:not(:has(.tw-chips)) .rlb-ult:not(.foe){left:auto;top:42px}.rlb:not(:has(.tw-chips)) .rlb-ult:not(.foe) span{font-size:24px;padding:3px 14px 3px 34px;background:linear-gradient(270deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}
-.rlb:not(:has(.tw-chips)) .rlb-ult.foe{top:68px;right:auto}.rlb.co .rlb-ult.foe{top:36px}.rlb:not(:has(.tw-chips)) .rlb-ult.foe span{font-size:24px;padding:4px 34px 4px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}}
+/* big words stand beside the middle, where the boss is: a champion's at the right under the buttons, an enemy's at the left under the turn order (in a group fight there is none; the Tower's signs hide while they show) */
+.rlb .rlb-ult:not(.foe){left:auto;top:42px}.rlb .rlb-ult:not(.foe) span{font-size:24px;padding:3px 14px 3px 34px;background:linear-gradient(270deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}
+.rlb .rlb-ult.foe{top:68px;right:auto}.rlb.co .rlb-ult.foe{top:36px}.rlb .rlb-ult.foe span{font-size:24px;padding:4px 34px 4px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}}
 @media(max-width:700px){.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-fx{border-width:1.5px}.rlb-fx i{font-size:9px;line-height:10px}.rlb-fx b{font-size:9px;line-height:10px;min-width:10px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{padding:4px 24px}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rlb *{animation:none!important;transition:none!important}}
 `;document.head.appendChild(st)})();
