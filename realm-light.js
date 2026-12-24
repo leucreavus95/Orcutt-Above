@@ -51,7 +51,7 @@ function thin(g,cb,sizes=SIZES){
   const id=++jobN;jobs.set(id,cb);worker.postMessage({id,index:new Uint32Array(g.index.array),at,ex,sizes})}
 const kinds=new Map(),foes=[];
 // the shape itself and, once they are ready, its lighter copies
-function copies(g,sizes){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q}),sizes);return K}
+export function copies(g,sizes,ready){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q;if(ready)ready(q)}),sizes);return K}
 // a still thing, such as the walls of a camp: one lighter copy, used when its group is further than `from` away
 export function thinStill(m,from=48){const g=m.geometry;if(!g.index||g.index.count<3600)return;let K=kinds.get(g);if(!K)kinds.set(g,K=copies(g,[[Math.round(g.index.count/3*.3),.05]]));foes.push({m,K,from})}
 // root: an enemy's model, just made. Its meshes share their geometry with every other enemy of the kind
@@ -372,8 +372,9 @@ export function fuse(g,keep=[]){const sets=new Map();
    A soft shadow (PCFSoftShadowMap, three.js r169) looks at 16 points of the shadow map for every point of the picture. Six of them come first now:
    the four corners and two in the middle. When they agree the other ten would too, and are left out; at a shadow's edge the sum is the old one.
    A computer that was slow on an earlier visit (makePace) looks at four points and no more: edges are a little less soft.
+   whole: never that, for a game that keeps its own pace.
    Call it before the first material is drawn. */
-export function easyShadows(){let slow=false;try{slow=+localStorage.getItem('rl3-pace2')>2}catch(e){}
+export function easyShadows(whole){let slow=false;try{slow=!whole&&+localStorage.getItem('rl3-pace2')>2}catch(e){}
   const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',s=C[k];if(s.includes('eB0'))return;
   const i=s.indexOf('shadow = (',s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )')),j=s.indexOf('( 1.0 / 9.0 );',i);if(i<0||j<0)return;
   const at=(x,y)=>`texture2DCompare( shadowMap, uv + vec2( ${x} * dx, ${y} * dy ), shadowCoord.z )`;

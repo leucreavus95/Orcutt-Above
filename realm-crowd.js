@@ -7,12 +7,12 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612240704';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240704';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240704';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240704';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240704';
-const NEAR=14,FAR=75,TALL=1.65;
+import {makeStudent} from './student3d.js?v=202612240714';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240714';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240714';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240714';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240714';
+const NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
 /* ---------- the thinning runs beside the page (realm-thin.js), or in it where a page can't start one ---------- */
@@ -127,12 +127,14 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const due=o.due[0];if(due&&(t>=due.t+.6||t>=due.t&&(o.spd<.8||o.mount||EMOTES[due.e]?.arms))){if(due.e)(o.emo??=makeEmoter(o.turn)).play(due.e,o.spd>.8||!!o.mount);else if(o.emo?.held)o.emo.stop();o.due.shift()}   // when they are seen to be where they made it. Two quickly after each other come one after the other
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){o.g.visible=false;stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
-      o.g.visible=true;o.g.position.set(o.x,y,o.z);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;near?stats.near++:stats.far++;
-      o.turn.rotation.y=o.yaw;o.tag.visible=dm<32;if(o.tag.visible)o.tag.material.opacity=Math.min(1,(32-dm)/6);
+      const A=o.aside,sl=Math.min(1,dt*(A?9:5));o.ax=(o.ax||0)+((A?A[0]:0)-(o.ax||0))*sl;o.az=(o.az||0)+((A?A[1]:0)-(o.az||0))*sl;   // aside: how far beside their real place they are drawn (realm-friends.js)
+      o.g.visible=true;o.g.position.set(o.x+o.ax,y,o.z+o.az);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;near?stats.near++:stats.far++;
+      o.turn.rotation.y=o.yaw;o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.25,camera.position.distanceTo(o.g.position)/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
       // far away, the body moves in fewer steps
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.sat){o.rider.before();o.sat=false}
       const g=o.mount?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait){o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
       o.cur.timeScale=gaitRate(g,o.spd);o.mx.update(Math.min(run,.2));mounted(o,Math.min(run,.2),y);
       if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}}
+  // names: they are left out while the student is at work, where the camera is close
   // round: a circle lies under those close by, too, where nothing throws a detailed shadow
-  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false};return api}
+  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true};return api}
