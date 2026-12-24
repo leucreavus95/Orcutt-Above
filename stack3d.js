@@ -186,6 +186,7 @@ function happened(e,G){const m=G.me,b=G.base();switch(e.k){
 const lineOf=G=>G.n+(G.n===1?' book high':' books high');
 const hintOf=G=>G.phase==='over'?'':G.wait?(touchy()?'Tap now to jump, and land in the middle':'Press Space now to jump, and land in the middle'):'';
 const infoOf=G=>`${G.won?'All the way to the moon, ':''}${G.n} book${G.n===1?'':'s'} high, ${G.perfects} perfect, ${['still in the school yard','over the roofs','in the clouds','in the evening sky','near the stars','almost at the moon'][G.zone]}`;
+const overOf=G=>G.won?'You reached the moon!':G.n<10?'The books won this time!':'What a tower!';
 
 /* ---------- the screen on top ---------- */
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S2.5 15 2.5 8.500A5 5 0 0 1 12 6a5 5 0 0 1 9.5 2.5C21.5 15 12 21 12 21z" fill="#ff4d5e" stroke="#fff" stroke-width="1.6"/></svg>';
@@ -197,7 +198,7 @@ function top(G,dt){set('points',G.score,v=>$('points').textContent=v.toLocaleStr
   set('hint',hintOf(G),v=>{$('hint').hidden=!v;$('hint').textContent=v});
   if(best&&!beaten&&G.score>best){beaten=true;say('New best!');chord([659,784,988,1319])}if(banner>0&&(banner-=dt)<=0)$('banner').classList.remove('on')}
 function finish(G){const n=G.score,info=infoOf(G),better=n>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;if(!HOST&&better)try{localStorage.stackBest=n}catch(e){}
-  setTimeout(()=>{if(G!==mine||title)return;$('banner').classList.remove('on');$('end').hidden=false;$('endscore').textContent=n.toLocaleString('en-US')+(n===1?' point':' points');$('endinfo').textContent=line;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},700);
+  setTimeout(()=>{if(G!==mine||title)return;$('banner').classList.remove('on');$('end').hidden=false;$('endtitle').textContent=overOf(G);$('endscore').textContent=n.toLocaleString('en-US')+(n===1?' point':' points');$('endinfo').textContent=line;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},700);
   if(HOST&&HOST.end)try{HOST.end(n)}catch(e){}   // saved now, so leaving early loses nothing
   if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(n,info)}catch(e){}},2400)}
 
