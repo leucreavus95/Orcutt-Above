@@ -57,7 +57,7 @@ const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performanc
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,1.6,.5,160);scene.background=new THREE.Color(D.sky||'#cfd9ea');scene.fog=new THREE.Fog(D.sky||'#cfd9ea',...(D.fog||[45,95]));
 const hemi=new THREE.HemisphereLight('#ffffff','#c79a63',1.75),sun=new THREE.DirectionalLight('#fff3dc',2.1);sun.castShadow=true;const reach=D.reach||11;Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:2,far:44});sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;scene.add(hemi,sun,sun.target);
 // the shadow follows what is looked at, in whole points of its map, so edges don't crawl
-const sunAt=(x,z)=>{const s=reach*2/1024;x=Math.round(x/s)*s;z=Math.round(z/s)*s;sun.position.set(x-5,17,z+8);sun.target.position.set(x,0,z)};sunAt(0,0);
+const sunAt=(x,z,y=0)=>{const s=reach*2/1024;x=Math.round(x/s)*s;z=Math.round(z/s)*s;sun.position.set(x-5,y+17,z+8);sun.target.position.set(x,y,z)};sunAt(0,0);
 await Promise.race([document.fonts.load('40px Anton').catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
 const mesh=(g,mat=solid,cast=true,at=scene)=>{const o=new THREE.Mesh(Array.isArray(g)?join(g):g,mat);o.castShadow=cast;o.receiveShadow=true;at.add(o);return o};
 const flat=(f,s=1,o=3)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:texture(canvas(256,256,x=>{x.translate(128,128);f(x)})),transparent:true,depthWrite:false,toneMapped:false}));q.scale.setScalar(s);q.position.y=.02;q.renderOrder=o;scene.add(q);return q};
@@ -166,7 +166,7 @@ let input=()=>{let x=0,z=0;for(const c of down){x+=MOVE[c][0];z+=MOVE[c][1]}if(s
 
 /* ---------- drawing one moment ---------- */
 const cam=V(),camLook=V();let jumpCam=true,rate=4.5;
-function look(G,dt,t){const s=D.shot(G,t,camera.aspect,title),k=jumpCam||title?1:1-Math.exp(-dt*(s.rate||rate));cam.lerp(P3.set(...s.p),k);camLook.lerp(P3.set(...s.l),k);jumpCam=false;shake=Math.max(0,shake-dt*1.7);const e=CALM?0:shake*shake*.5;camera.position.set(cam.x+J(e),cam.y+J(e),cam.z);camera.fov=s.fov;camera.lookAt(camLook.x+J(e),camLook.y+J(e),camLook.z);camera.updateProjectionMatrix();camera.updateMatrixWorld();if(!D.still)sunAt(camLook.x,camLook.z)}
+function look(G,dt,t){const s=D.shot(G,t,camera.aspect,title),k=jumpCam||title?1:1-Math.exp(-dt*(s.rate||rate));cam.lerp(P3.set(...s.p),k);camLook.lerp(P3.set(...s.l),k);jumpCam=false;shake=Math.max(0,shake-dt*1.7);const e=CALM?0:shake*shake*.5;camera.position.set(cam.x+J(e),cam.y+J(e),cam.z);camera.fov=s.fov;camera.lookAt(camLook.x+J(e),camLook.y+J(e),camLook.z);camera.updateProjectionMatrix();camera.updateMatrixWorld();if(!D.still)sunAt(camLook.x,camLook.z,D.deep?Math.round(camLook.y*4)/4:0)}
 function draw(G,dt,t){look(G,dt,t);D.draw(G,dt,t,title);bits(dt);R.render(scene,camera)}
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
