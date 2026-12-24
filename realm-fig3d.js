@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612240600';
+import * as A3 from './realm-arena3d.js?v=202612240656';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612240600';
+import {thinShadows,letGo} from './realm-light.js?v=202612240656';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -51,7 +51,11 @@ const UP=V(0,1,0),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_d=V();
 function facing(root,tripo,names){let out=null;root.traverse(o=>{if(!o.isSkinnedMesh||out)return;const sk=o.skeleton,i=sk.bones.findIndex(b=>names.includes(b.name));if(i<0)return;
   const q=new THREE.Quaternion();sk.boneInverses[i].decompose(V(),q,V());out={bone:sk.bones[i],fwd:V(tripo?1:0,0,tripo?0:1).applyQuaternion(q)}});return out}
 const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
-async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
+// Measuring a new figure takes up to half a second on a slow computer. When somebody joins in the middle of a fight, it is done in small parts, and the picture goes on in between.
+// Whoever is measured is not on the field yet, so nothing else moves him meanwhile
+const playing=()=>full&&!!document.querySelector('.rlb-u:not(.wait) .rlb-spr.fig3d')&&!document.querySelector('.cmx');   // before a fight everybody waits for the last one, so there it goes as fast as it can
+const breaks=()=>{let t=performance.now();return async()=>{if(performance.now()-t<12)return;if(playing())await new Promise(r=>setTimeout(r));t=performance.now()}};
+async function build(id,stage,side=1,spot=null){const rest=breaks(),foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
   let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else{const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   const F={api,ch,stage,side,show:!!(spot&&spot.closest('[data-room]')),tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
@@ -60,31 +64,32 @@ async function build(id,stage,side=1,spot=null){const foe=foeOf(id),ch=spot?kind
   F.head=facing(api.root,moves,['Head']);F.open=api.root.getObjectByName('LeftHand')||api.open||null;
   // how far his idle stands turned from the enemy: the middle of a few seconds of it, hips and chest together
   const mid=['Hips,Hip','Spine02,Spine2'].map(n=>facing(api.root,moves,n.split(','))).filter(Boolean),sum=V();
-  for(let i=0;i<40;i++){pose(F,.1);api.root.updateMatrixWorld(true);for(const m of mid)sum.add(faces(m,_d))}
+  for(let i=0;i<40;i++){await rest();pose(F,.1);api.root.updateMatrixWorld(true);for(const m of mid)sum.add(faces(m,_d))}
   if(mid.length)F.off=F.idleYaw=wrap(Math.atan2(sum.z,sum.x));
   F.look=1;api.play('idle',{fade:0});
   for(let i=0;i<4;i++)pose(F,1/30);
   // size: from the floor to the top of his head and gear while he stands
-  F.box=box(api.root);F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
-  F.mass=mid.map(m=>m.bone);F.crown=crown(api.root,F.head&&F.head.bone);
-  if(api.root.getObjectByName('Cap'))F.crown.push(...crown(api.root,F.head.bone,true));   // Pip takes his cap off: then his bare head is the top
-  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=api.tops.flatMap(b=>crown(api.root,b,!api.whole));F.open=api.open}else if(!F.show)learnRise(F);
+  await rest();F.box=box(api.root);await rest();F.h=api.tall||F.box.max.y;F.mid=feet(api.root,F.h*.12);   // tall: for someone whose wings stand higher than her head
+  F.mass=mid.map(m=>m.bone);F.crown=await crown(api.root,F.head&&F.head.bone,false,rest);
+  if(api.root.getObjectByName('Cap'))F.crown.push(...await crown(api.root,F.head.bone,true,rest));   // Pip takes his cap off: then his bare head is the top
+  if(foe){if(api.rest&&spot.dataset.rest)api.rest(spot.dataset.rest);F.mass=[api.body];F.crown=[];for(const b of api.tops)F.crown.push(...await crown(api.root,b,!api.whole,rest));F.open=api.open}else if(!F.show)await learnRise(F,rest);
   // in a window nobody falls, runs or stands in anybody's way, so he is there sooner
-  if(F.show){F.body=[];F.trunk=[];F.lunge={};F.wide=0}else{learnRun(F);skin(F)}A3.wear(F);return F}
+  if(F.show){F.body=[];F.trunk=[];F.lunge={};F.wide=0}else{await learnRun(F,rest);await skin(F,rest)}A3.wear(F);return F}
 // Some runs were made a step ahead of the model's own middle, and seen from behind he then seems to float above his shadow.
 // How far his hips are off while he runs, compared with how he stands: taken off again in pose()
-function learnRun(F){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
-  try{const a=at('idle'),b=at('run');if(F.api.name==='run'){a.sub(b).setY(0);if(a.length()>F.h*.1)F.runOff=a}}catch(e){}F.runW=0;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
+async function learnRun(F,rest){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if(!hip&&/^(p|w)?(hips?|pelvis)$/i.test(o.name))hip=o});if(!hip)return;const at=async n=>{const c=V(),p=V();F.api.play(n,{fade:0,then:null});for(let i=0;i<24;i++){await rest();pose(F,.05);F.api.root.updateMatrixWorld(true);c.add(hip.getWorldPosition(p))}return c.multiplyScalar(1/24)};
+  try{const a=await at('idle'),b=await at('run');if(F.api.name==='run'){a.sub(b).setY(0);if(a.length()>F.h*.1)F.runOff=a}}catch(e){}F.runW=0;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
 /* ---------- nobody runs into anybody ----------
    Before a blow from close by, the attacker's own shape is laid against the shapes on the other side, and he stops where they would touch.
    skin: a few hundred points of a figure's surface. body: what others must not enter (a champion's hands and weapon don't count).
    trunk: what he must not push into others himself: everything but his arms, wings and tail */
 const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan|shell/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing/i;
-function skin(F){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=0;F.api.root.updateMatrixWorld(true);
-  F.api.root.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry.attributes,B=o.skeleton.bones.map(b=>b.name);
-    for(let i=0;i<g.position.count;i++){let w=0,j=0;for(let k=0;k<4;k++){const v=g.skinWeight.getComponent(i,k);if(v>w){w=v;j=g.skinIndex.getComponent(i,k)}}
+async function skin(F,rest){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=0;F.api.root.updateMatrixWorld(true);
+  for(const o of skins(F.api.root)){const g=o.geometry.attributes,B=o.skeleton.bones.map(b=>b.name);
+    for(let i=0;i<g.position.count;i++){if(!(i&511))await rest();let w=0,j=0;for(let k=0;k<4;k++){const v=g.skinWeight.getComponent(i,k);if(v>w){w=v;j=g.skinIndex.getComponent(i,k)}}
       o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const t=TRUNK.test(B[j]),c=[_p.x,_p.y,_p.z].map(v=>Math.round(v/q)).join()+t;if(seen.has(c))continue;seen.add(c);
-      if(t)F.trunk.push([o,i]);if(t||F.foe||!LOOSE.test(B[j])){F.body.push([o,i]);if(_p.y<F.h*.5&&!/tail|t\d$/i.test(B[j]))F.wide=Math.max(F.wide,Math.hypot(_p.x-F.mid.x,_p.z-F.mid.z))}}})}
+      if(t)F.trunk.push([o,i]);if(t||F.foe||!LOOSE.test(B[j])){F.body.push([o,i]);if(_p.y<F.h*.5&&!/tail|t\d$/i.test(B[j]))F.wide=Math.max(F.wide,Math.hypot(_p.x-F.mid.x,_p.z-F.mid.z))}}}}
+const skins=root=>{const L=[];root.traverse(o=>{if(o.isSkinnedMesh)L.push(o)});return L};
 const CELL=.3,cellOf=(l,y)=>Math.round(l/CELL)*1000+Math.round(y/CELL);
 // how far forward he comes during his skill k, for each patch of his front: [sideways, up] -> units of the place. Tried out once, in the moment before he sets out
 function lungeOf(F,k){const n=MOVE[k]||'slash',s=F.unitH/F.h,id=n+s.toFixed(3);if(F.lunge[id])return F.lunge[id];const L=F.lunge[id]=new Map(),m=moveInfo(F,n),N=14;
@@ -98,13 +103,13 @@ function roomFor(F,k,[x,z],[hx,hz],thing,to){const L=lungeOf(F,k);let far=0;
     for(const[o,i]of G.body){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const dx=_p.x-x,dz=_p.z-z;if(G!==to&&-dx*hx-dz*hz>2.2)continue;const f=L.get(cellOf(dz*hx-dx*hz,_p.y-BH.floor));if(f!==undefined)far=Math.max(far,f-dx*hx-dz*hz)}}
   return far?far+(F.foe?.05:.35):0}   // monsters bite and ram with their bodies, so they come close enough to touch
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
-function crown(root,bone,alone){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
-  root.traverse(o=>{if(!o.isSkinnedMesh)return;const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=alone?null:p.parent)if(p===bone){own.add(i);break}});if(!own.size)return;
+async function crown(root,bone,alone,rest){const out=[];if(!bone)return out;root.updateMatrixWorld(true);const at=bone.getWorldPosition(V());
+  for(const o of skins(root)){const own=new Set();o.skeleton.bones.forEach((b,i)=>{for(let p=b;p;p=alone?null:p.parent)if(p===bone){own.add(i);break}});if(!own.size)continue;
     const g=o.geometry.attributes,best=[];
-    for(let i=0;i<g.position.count;i++){let w=0;for(let k=0;k<4;k++)if(own.has(g.skinIndex.getComponent(i,k)))w+=g.skinWeight.getComponent(i,k);if(w<.6)continue;
+    for(let i=0;i<g.position.count;i++){if(!(i&511))await rest();let w=0;for(let k=0;k<4;k++)if(own.has(g.skinIndex.getComponent(i,k)))w+=g.skinWeight.getComponent(i,k);if(w<.6)continue;
       o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld).sub(at);
       for(let d=0;d<17;d++){const e=d<16?.45+(d>7)*.5:1.571,a=d*Math.PI/4,s=_p.x*Math.cos(e)*Math.cos(a)+_p.y*Math.sin(e)+_p.z*Math.cos(e)*Math.sin(a);if(!best[d]||s>best[d][0])best[d]=[s,i]}}
-    for(const i of new Set(best.map(b=>b[1])))out.push([o,i])});return out}
+    for(const i of new Set(best.map(b=>b[1])))out.push([o,i])}return out}
 // where his health bar goes, in units of the 240-wide hero box: centred between his body and head, on top of his head
 function tagAt(F,dt){const[W,H,fx,fy]=F.view,X=v=>(v.project(cam).x+1)/2*W+120-fx,Y=v=>(1-v.y)/2*H+228-fy;let x=0,n=0,y=1e9;
   for(const b of F.mass){x+=X(b.getWorldPosition(_p));n++}
@@ -166,9 +171,9 @@ const snap=N=>N.map(o=>[o.position.clone(),o.quaternion.clone(),o.scale.clone()]
 const mixPose=(a,b,k)=>a.map(([p,q,s],i)=>[p.clone().lerp(b[i][0],k),q.clone().slerp(b[i][1],k),s.clone().lerp(b[i][2],k)]);
 // How he gets up, worked out once when he is built: the poses of his fall from the last to the first, spaced so that he moves evenly
 // (a fall is slow, then very fast, then bounces) and smoothed
-function learnRise(F){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.traverse(o=>{if(!o.isMesh&&o!==F.api.root)N.push(o)});
+async function learnRise(F,rest){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.traverse(o=>{if(!o.isMesh&&o!==F.api.root)N.push(o)});
   F.off=0;F.api.play('down',{fade:0,then:null});F.api.seek(on);pose(F,0);
-  for(let i=0;i<=n;i++){if(i)pose(F,(off-on)/n);F.api.root.updateMatrixWorld(true);S.unshift(snap(N));W.unshift(N.map(o=>o.getWorldPosition(V())))}
+  for(let i=0;i<=n;i++){await rest();if(i)pose(F,(off-on)/n);F.api.root.updateMatrixWorld(true);S.unshift(snap(N));W.unshift(N.map(o=>o.getWorldPosition(V())))}
   if((FALL[F.ch]||[])[2])for(let i=1;i<n;i++)S[i]=mixPose(S[0],S[n],i/n);
   const D=[0];for(let i=1;i<=n;i++)D.push(D[i-1]+W[i].reduce((a,p,k)=>a+p.distanceTo(W[i-1][k]),0));
   let K=[];for(let j=0,i=1;j<=12;j++){const d=D[n]*j/12;while(i<n&&D[i]<d)i++;K.push(mixPose(S[i-1],S[i],Math.min(1,(d-D[i-1])/(D[i]-D[i-1]||1))))}
@@ -176,7 +181,7 @@ function learnRise(F){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.tr
   // put every pose on the floor, and keep his hips above his spot, so that he does not slide away from it
   const hip=N.find(o=>/^(p|w)?(hips?|pelvis)$/i.test(o.name))||N[0],h=N.indexOf(hip),end=W[n][h],under=(p,k)=>V(F.mid.x+(end.x-F.mid.x)*k-p.x,0,F.mid.z+(end.z-F.mid.z)*k-p.z);
   F.hip=hip;
-  const A=K.map((P,j)=>{N.forEach((o,i)=>{o.position.copy(P[i][0]);o.quaternion.copy(P[i][1]);o.scale.copy(P[i][2])});const b=box(F.api.root),v=under(hip.getWorldPosition(V()),j/12);v.y=-b.min.y*Math.min(1,j/3);return v});
+  const A=[];for(const[j,P]of K.entries()){await rest();N.forEach((o,i)=>{o.position.copy(P[i][0]);o.quaternion.copy(P[i][1]);o.scale.copy(P[i][2])});const b=box(F.api.root),v=under(hip.getWorldPosition(V()),j/12);v.y=-b.min.y*Math.min(1,j/3);A.push(v)}
   N.forEach((o,i)=>{o.position.copy(S[0][i][0]);o.quaternion.copy(S[0][i][1]);o.scale.copy(S[0][i][2])});F.nodes=N;F.rise=K;F.shift=A;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
 function fallTo(F,lie){const[on,off]=fallOf(F);F.api.play('down',{fade:.1,then:null});F.move='fall';F.rate=1;F.hitAt=1e9;F.fall={t:0,on,off,lie};F.pin=F.pin||.01}
 // each frame: where in the fall he is. The figure moves on by dt itself, so that is taken off first.
@@ -213,6 +218,13 @@ function shadow(F,x,y,w,h){if(!F.lights){F.lights=[];F.api.root.traverse(o=>{con
   _m.set(1,sx,0,0, 0,0,0,0, 0,sz,0,0, 0,0,0,1);_m2.copy(cam.projectionMatrix);cam.projectionMatrix.multiply(cam.matrixWorldInverse).multiply(_m).multiply(cam.matrixWorld);
   scene.matrixWorldAutoUpdate=false;scene.overrideMaterial=DARK;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(scene,cam);
   scene.overrideMaterial=null;scene.matrixWorldAutoUpdate=true;cam.projectionMatrix.copy(_m2);F.lights.forEach((o,i)=>{o.visible=was[i]})}
+/* In a group fight a classmate's champions take turns, one each round. Whoever steps back is put aside as he is until the fight is over,
+   so he doesn't have to be made anew each time he comes back. His model stayed loaded for the whole fight before, too. */
+const aside=new Map(),group=()=>typeof rlCoOn==='function'&&!!rlCoOn(),place=(unit,ch,stage)=>unit.id+'|'+ch+'|'+stage;
+function stepBack(F){A3.unseat(F);scene.remove(F.hold);aside.set(place(F.unit,F.ch,F.stage),F)}
+function stepIn(cv,unit,ch,stage){const k=place(unit,ch,stage),F=aside.get(k);if(!F)return false;aside.delete(k);
+  Object.assign(F,{unit,spr:null,see:null,at:null,top3:null,over3:null,hand:null,free:null,fire:null,marks:null,move:'',rate:1,wait:0,fall:null,over:null,pin:0,lift:null,squash:null,gone:0,shown:null,shownAt:0,stay:false,off:F.idleYaw});
+  F.api.play('idle',{fade:0});pose(F,1/30);scene.add(F.hold);figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');return true}
 function drop(F){scene.remove(F.hold);F.api.root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()})}
 // who was in this fight, by the shapes of their models. Once it is over, the models of everyone else are cleared away
 let here=new Set(),over=false,shown=false,later=0;
@@ -252,9 +264,11 @@ function frame(cvs,now,speed){
   for(const cv of cvs){const unit=cv.closest('.rlb-u');if(!unit)continue;const box=cv.parentNode,id=box.dataset.id,who=kind(box);if(!who)continue;
     // the battle screen was drawn again (a points update, say): the same fighter keeps the figure he had
     if(!cv.__f3)for(const[old,F]of figs)if(!old.isConnected&&F.unit.id===unit.id&&F.ch===who&&F.stage===+box.dataset.s+1){cv.__f3=1;figs.delete(old);F.unit=unit;F.api.root.visible=false;figs.set(cv,F);cv.closest('.rlb-spr').classList.add('fig3d');break}
+    if(!cv.__f3&&aside.size&&stepIn(cv,unit,who,+box.dataset.s+1))cv.__f3=1;
     if(!cv.__f3){cv.__f3=1;const st=+box.dataset.s+1;if(gl()){loading.add(cv);const side=unit.classList.contains('e')?-1:1;build(id,st,side,box).then(F=>{loading.delete(cv);if(cv.isConnected&&!dead){F.unit=unit;F.lag=figs.size;figs.set(cv,F);enter(F);cv.closest('.rlb-spr').classList.add('fig3d')}else if(!dead){drop(F);if(F.show){shown=true;leave()}}}).catch(e=>{loading.delete(cv);cv.__miss=(cv.__miss||0)+1;if(cv.__miss<4&&!dead)setTimeout(()=>{cv.__f3=0},700*cv.__miss);else cv.__f3='none';console.warn('3D champion unavailable',id,e)})}}   // a download that failed is tried again
     const F=figs.get(cv);if(F)list.push([cv,F])}
-  for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);drop(F)}
+  for(const[cv,F]of figs)if(!cv.isConnected){figs.delete(cv);if(full&&!F.foe&&!F.dead&&group())stepBack(F);else drop(F)}
+  if(aside.size&&!group()){for(const F of aside.values())drop(F);aside.clear()}
   if(!cvs.length)leave();
   const box=A3.ready(scene);if(!box&&full)flat(list);
   if(!list.length||!box&&A3.arena.busy)return;

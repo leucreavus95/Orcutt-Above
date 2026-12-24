@@ -67,7 +67,7 @@ const rlVilState=()=>RLVIL.got&&rlVilRoll(RLVIL.got);
 // what a thing costs today, in percent of its usual price. A material: the middle of all lands that sell it
 function rlVilRate(x){const st=rlVilState(),k=rlVilName(x);return st&&k?rlVilRateIn(st,k):100}
 function rlVilRateIn(st,k){if(!RL_VILSOLD.has(k))return(st.x[k]||[0,0,0,100])[3];const L=Object.keys(RL_VILGOODS).filter(r=>RL_VILGOODS[r].includes(k));return L.reduce((a,r)=>a+rlVilAt(st,r,k)[2],0)/L.length}
-function rlVilGot(d){RLVIL.got=rlVilRead(d);const M=typeof rlUI==='function'&&rlUI().modal;if(M&&M.t==='market'&&!RLMK.busy)render()}
+function rlVilGot(d){RLVIL.got=rlVilRead(d);if(!RLMK.busy)rlMkNews()}
 // listens along with the offers (rlMkStart). Returns how to stop
 function rlVilStart(isle){RLVIL.got=null;if(!rlMkLive()){if(store.kind==='local')rlVilGot(rlLocal.all('stock')[isle]);return()=>{}}
   return LIVE.db.doc('stock/'+isle).onSnapshot(d=>rlVilGot(d.exists?d.data():null),e=>{console.warn('Villagers’ goods',e);RLVIL.got=null})}
