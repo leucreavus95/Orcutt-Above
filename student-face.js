@@ -1,7 +1,7 @@
 // Swappable faces for the shared student body. Eyes, eyebrows and mouths are painted layers on one thin sheet that follows the head;
 // noses are small raised shapes grown out of the head surface, so they join the skin without an edge. Everything sits on the Head bone.
 // Positions use the pixels of the front picture: 1024 px = .36 body heights, centred on x 0, y .875.
-import pics from './student-facepics.js?v=202612240039';
+import pics from './student-facepics.js?v=202612240040';
 const PX=.36/1024,X0=274,Y0=380,X1=750,Y1=830,W=952,H=900,px=x=>(x-512)*PX,py=y=>.875-(y-512)*PX;
 // bumps: [x, y, half width, reach up, reach down, height]; holes: [x, y, half width, half height]
 const NOSE={
@@ -18,7 +18,8 @@ const NOSE={
   K:{b:[[512,664,21,74,26,35],[512,640,25,96,44,9]],h:[[504,679,4.2,2.6],[520,679,4.2,2.6]]},
   L:{b:[[512,632,38,104,74,15],[512,675,43,54,31,27],[483,683,25,25,19,15],[541,683,25,25,19,15]],h:[[495,692,7,3.6],[529,692,7,3.6]]}};
 // the painted layers, shared by every face on the page; facePics(look) fetches the ones a look needs, before its turn to be drawn
-const load={},pic=(id,part)=>load[id+part]??=new Promise((a,b)=>{const i=new Image();i.onload=()=>a(i);i.onerror=e=>{delete load[id+part];b(e)};i.src=pics[id][part][2]}),has=(id,part)=>id&&pics[id]&&pics[id][part]?pic(id,part):null;
+const load={},// unpacked beside the page: at its first drawing a picture would stop it for a moment
+  pic=(id,part)=>load[id+part]??=fetch(pics[id][part][2]).then(r=>r.blob()).then(b=>createImageBitmap(b)).catch(()=>new Promise((a,b)=>{const i=new Image();i.onload=()=>a(i);i.onerror=e=>{delete load[id+part];b(e)};i.src=pics[id][part][2]})),has=(id,part)=>id&&pics[id]&&pics[id][part]?pic(id,part):null;
 export const facePics=l=>Promise.all([['eyes','eyes'],['eyes','iris'],['brows','brows'],['mouth','mouth'],['marks','marks'],['beard','beard']].map(([k,part])=>has(l[k],part)));
 const LINE='ABCEIM';  // mouths that are a single closed line
 export async function makeFace(THREE,skin,head){

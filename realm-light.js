@@ -143,7 +143,9 @@ export function lightShadows(renderer,scene){const S=renderer.shadowMap,draw=S.r
     end.copy(c).addScaledVector(rays,Math.max(0,depth+r-(c.x-from.x)*rays.x-(c.y-from.y)*rays.y-(c.z-from.z)*rays.z));
     for(const p of view.planes)if(p.distanceToPoint(c)<-r-EDGE&&p.distanceToPoint(end)<-r-EDGE)return false;return true};
   // S.plain: the way three.js does it, for tests
-  S.render=function(lights,all,camera){if(!S.enabled||all!==scene||S.plain||lights.length!==1||!lights[0].isDirectionalLight){whole=true;return draw.call(this,lights,all,camera)}
+  // S.none: circles stand in for the shadows (realm-rounds.js). The sheet is emptied once and then left alone, so no material needs a new program
+  S.render=function(lights,all,camera){if(S.none){if(S.none>1||!lights.length)return;S.none=2;S.needsUpdate=true;root.children.length=0;whole=true;return draw.call(this,lights,root,camera)}
+    if(!S.enabled||all!==scene||S.plain||lights.length!==1||!lights[0].isDirectionalLight){whole=true;return draw.call(this,lights,all,camera)}
     every=false;if(!S.autoUpdate&&!S.needsUpdate){if(whole||!left(camera))return;every=S.needsUpdate=true}
     const sun=lights[0],shadow=sun.shadow,L=root.children,kids=[];measured=false;if(!shadow.map)shadow.camera.updateProjectionMatrix();shadow.updateMatrices(sun);box=shadow.getFrustum().planes;depth=shadow.camera.far;
     from.setFromMatrixPosition(sun.matrixWorld);rays.setFromMatrixPosition(sun.target.matrixWorld).sub(from).normalize();
@@ -162,6 +164,25 @@ function calm(force){if(!this.userData.nap||force)T3.updateMatrixWorld.call(this
 export function napFar(scene,eye,far){for(const g of scene.children){if(!g.isGroup||!g.children.length||!g.position.x&&!g.position.z)continue;
     const nap=Math.hypot(g.position.x-eye.x,g.position.z-eye.z)>far+40;if(nap&&g.updateMatrixWorld===T3.updateMatrixWorld)g.updateMatrixWorld=calm;
     if(nap&&!g.userData.nap)T3.updateMatrixWorld.call(g);g.userData.nap=nap}}
+
+/* ---------- what is behind the camera takes no time ----------
+   For every picture three.js asks each single board and leaf whether it is in view. On a slow computer whole groups are asked first: a house, a camp or
+   a monster that is out of view is left out with all that hangs on it, and its places are worked out only every fourth picture. userData.out says so to others.
+   How far a group reaches is measured every few seconds, one group for each picture. */
+const SPARE=8,AGAIN=4000,looks=new THREE.Frustum(),lens=new THREE.Matrix4(),bulk=new THREE.Sphere(),part=new THREE.Vector3();
+function width(g){const c=part.setFromMatrixPosition(g.matrixWorld),x=c.x,y=c.y,z=c.z;let r=0;
+  const go=o=>{if(o.isLight)r=Infinity;   // a light always counts: the drawing programs depend on how many there are
+    if(o.geometry&&o.material){if(o.isSkinnedMesh)r=Math.max(r,6);else{if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;if(o.isInstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();s=o.boundingSphere}
+      mid.copy(s).applyMatrix4(o.matrixWorld);r=Math.max(r,Math.hypot(mid.center.x-x,mid.center.y-y,mid.center.z-z)+mid.radius)}}
+    else if(o.isSprite)r=Math.max(r,6);for(const k of o.children)go(k)};go(g);return Number.isFinite(r)?r:1e6}
+export function drawNear(renderer,scene,camera,now){const all=scene.children,L=[],off=[];let one=false;tick++;
+  lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);looks.setFromProjectionMatrix(lens);
+  for(const g of all){const u=g.userData;if(!g.isGroup||!g.visible||!g.position.x&&!g.position.z){L.push(g);continue}
+    if(!one&&!(now-u.spanAt<AGAIN)){one=true;u.span=width(g);u.spanAt=now}
+    u.out=false;if(u.span!==undefined){bulk.center.copy(g.position);bulk.radius=u.span+SPARE;u.out=!looks.intersectsSphere(bulk)}
+    if(!u.out)L.push(g);else if(!u.nap&&!((g.id+tick)&3))off.push(g)}
+  scene.children=L;try{renderer.render(scene,camera)}finally{scene.children=all}for(const g of off)g.updateMatrixWorld()}
+let tick=0;
 
 /* ---------- pictures unpacked only while they are needed ----------
    A picture of 1024 points takes 4 MB unpacked and about 100 KB as the file it came in. The page used to keep every picture unpacked for as
@@ -350,25 +371,30 @@ export function softStart(renderer,scene,camera,lights,now){const draw=renderer.
       if(w.p.isReady()||performance.now()-w.at>3000){known.add(k);wait.delete(k)}}}}}
 
 /* ---------- a slow computer ----------
-   Step 1: shadows are drawn every other picture. 2: a little less sharp on a fine screen. 3: one point per screen point, never fewer: that blurs
-   the student. 4: no grass tufts, and the air holds less. 5: a fifth fewer points each way after all, when it is still slow. A step is taken after two slow stretches in a row, and taken back when the pictures
+   Step 1, for every computer that doesn't reach 60 pictures a second (Albert, Dec 23): circles for shadows, no grass tufts, less in the air, fewer
+   wild animals (light in realm3d.html). It stays for a week, then the computer may try again. 2: a little less sharp on a fine screen. 3: one point
+   per screen point, never fewer: that blurs the student. 4: fewer villagers out and about. 5: a fifth fewer points each way after all, when it is still slow. A step is taken after two slow stretches in a row, and taken back when the pictures
    come fast again for ten seconds, twice at most. The step is remembered in the browser, and the next visit starts one lower, so a slow day
    does not count forever. The time under a loading picture says nothing about the computer: rest() there. */
-const SLOW=[46,36,28,27,26],KEY='rl3-pace2';
+const SLOW=[55,36,28,27,26],KEY='rl3-pace2',WEEK=6048e5;
+// a Chromebook starts light and stays light (Albert, Dec 23)
+const BOOK=/\bCrOS\b/.test(navigator.userAgent);
 /* Call this before a picture that leaves its shadows as they are. three.js (r169) works out the bones of a body once per picture number, and drawing
    the shadows uses up the number of the picture after it. So a picture without shadows, right after one with them, showed every body in its old pose
    and its old place, while the world moved on: walking looked broken on a Chromebook. One number further and the bones are worked out again. */
 export const freshBones=renderer=>{renderer.info.render.frame++};
+// the step a visit starts with. Above 0: circles instead of shadows, in fights too (realm-arena3d.js)
+export function keptStep(){let k=0;try{const v=+localStorage.getItem(KEY)||0;k=Math.min(5,v>1?v-1:v&&Date.now()-localStorage.getItem(KEY+'-at')<WEEK?1:0)}catch(e){}return BOOK?Math.max(1,k):k}
 export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,odd=0,good=0,backs=0;
-  const cap=()=>step>1?Math.min(step>4?.8:step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step)}catch(e){}};
-  const set=v=>{const was=cap();step=v;if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>3)less()};
-  let kept=0;try{kept=Math.max(0,Math.min(5,(+localStorage.getItem(KEY)||0)-1))}catch(e){}
+  const cap=()=>step>1?Math.min(step>4?.8:step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step);localStorage.setItem(KEY+'-at',Date.now())}catch(e){}};
+  const set=v=>{const was=cap();step=v;if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>0)less()};
+  const kept=keptStep();
   if(kept)set(kept);
   return{get step(){return step},set,
     // before a picture is drawn
-    shadows(){const s=renderer.shadowMap;s.autoUpdate=step<1;if(step>0){if(odd^=1)s.needsUpdate=true;else freshBones(renderer)}},
+    shadows(){const s=renderer.shadowMap;s.autoUpdate=!s.none;if(s.none===2&&!odd){odd=1;freshBones(renderer)}},
     // after it. A page in the background, or one still loading, tells nothing about the computer
     count(now){if(!t||now-t>5000){t=now;n=0;return}n++;if(now-t<2000)return;const fps=n/((now-t)/1000);n=0;t=now;
       bad=step<5&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
-      good=step>0&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
+      good=step>1&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
     rest(now){n=0;t=now;bad=good=0}}}
