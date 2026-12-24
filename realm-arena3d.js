@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612241102';
-import {softCircle} from './realm-rounds.js?v=202612241102';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612241102';
+import * as props from './realm-props3d.js?v=202612241135';
+import {softCircle} from './realm-rounds.js?v=202612241135';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612241135';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -118,7 +118,8 @@ let sheet=null,hits=null,cam=null,rest=null,view=null,rings=new Map(),slow=0,the
 /* On a Chromebook and every other slow computer a soft circle lies under each fighter instead of a detailed shadow (Albert, Dec 23). Decided at the first
    fight and then left alone: the drawing programs are other ones without a shadow, and making them anew would stop a fight. */
 let round=null,discs=null;const _d=new THREE.Matrix4();
-function circles(scene,figs,P){if(!discs){discs=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:softCircle(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),24);discs.frustumCulled=false;discs.renderOrder=1}
+function makeDiscs(){discs=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:softCircle(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),24);discs.frustumCulled=false;discs.renderOrder=1;return discs}
+function circles(scene,figs,P){if(!discs)makeDiscs();
   if(discs.parent!==scene)scene.add(discs);if(!P.bare){P.bare=true;P.group.traverse(o=>{if(o.material&&o.material.isShadowMaterial)o.visible=false})}
   let n=0;for(const F of figs){if(!F.see||n>=24)continue;const p=F.see.p,y=BH.floor+P.rise(p.x,p.z),r=.5*F.boxH*Math.sqrt(Math.max(0,Math.min(1,F.see.alpha)))*Math.max(.55,1-Math.max(0,p.y-y)*.12);if(r<.02)continue;discs.setMatrixAt(n++,_d.makeScale(r,1,r).setPosition(p.x,y+.04,p.z))}
   discs.count=n;discs.visible=n>0;discs.instanceMatrix.needsUpdate=true}
@@ -168,11 +169,14 @@ function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x
 export const thing=uid=>arena.on?props.figure(uid):null;
 export const reseat=F=>{if(F.see)seat(F)};
 export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F.hold.updateMatrixWorld(true)};
+// the kind of shadow is part of every drawing program, so it is settled before the first one is asked for
+function shaded(R,sun){if(!round&&!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
+  R.shadowMap.enabled=!round;R.shadowMap.type=THREE.PCFSoftShadowMap}
 /* one picture of the battle. figs: every figure that is ready, already posed. fx: moves the skills' own 3D things on, once everybody is in place */
-export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
+export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene);if(round===null)round=keptStep()>0;aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
   // too slow here: fewer pixels first, then a small shadow that is made anew only for every second or third picture
   const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>(arena.level>1?42:window.steadyRun&&steadyRun.capped?38:29)&&arena.level<3){arena.level++;slow=16}}then=now;
-  if(round===null)round=keptStep()>0;VFX.calm=round;VFX.fine=round?.6:arena.level>1?.75:1;const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
+  VFX.calm=round;VFX.fine=round?.6:arena.level>1?.75:1;const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
   if(el.width!==w||el.height!==h)R.setSize(w,h,false);if(el.parentNode!==box){el.className='rl-a3';box.appendChild(el)}
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
   for(const F of figs){if(stand(F,now))seat(F);else F.hold.visible=false}
@@ -187,17 +191,20 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene)
   props.place(scene,dt,(x,z)=>BH.floor+P.rise(x,z));
   // light: the sun of the place, its sky, and a soft light from the viewer's side, so that backs are not dark
   if(round)circles(scene,figs,P);
-  sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();if(!round&&!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
-  rim.position.set(-14,14,30);R.shadowMap.enabled=!round;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();rim.position.set(-14,14,30);shaded(R,sun);
   const small=!round&&arena.level>1;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small&&!round;if(small){if(nth++%(arena.level>2?3:2)===0)R.shadowMap.needsUpdate=true;else freshBones(R)}
   if(arena.level||navigator.deviceMemory<=4)fitPictures(scene,cam,R,now);   // smaller pictures for the fighters on a slow computer, where nobody can tell
-  R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);prepare(R,scene,cam,figs,lights);R.setScissorTest(true);R.setClearColor(0,0)}
+  R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();const show=placed(R,scene,figs,now);if(show)R.render(scene,cam);prepare(R,scene,sun,figs,lights,show);R.setScissorTest(true);R.setClearColor(0,0)}
 /* ---------- drawing programs made ahead ----------
-   For each new kind of material the graphics card needs a program, and making one can hold the picture up. A fight used to make up to 24 of them, each
-   at the moment a skill or a fading fighter first needed it. Now they are made while the loading picture is up, a few with each picture, and kept:
-   both looks of every fighter (solid and fading), what lies on the floor, and the kinds the skills use (PROGS). A material missing there still works,
-   it is only made late. To see which are late: /mnt/project-files/optimization/fight-programs. */
+   For each new kind of material the graphics card needs a program, and a small one takes about a tenth of a second for it. Whoever draws with a program
+   that isn't done stands still until it is, and until all those asked for before it are. A fight needs about 65, so all are asked for behind the loading
+   picture and made on the side: the kinds the skills use (PROGS) from the first moment, while the models are still on their way (early), then the place,
+   and both looks of every fighter (solid and fading). Only FEW are under way at a time, so whoever comes later is soon served. Nothing is drawn before
+   its program is there; and as only a real drawing makes everything ready, each kind then stands in the place for one picture, too small to be seen.
+   Programs are kept for the next fight. A material missing in PROGS still works, it is only made late. To see which are late:
+   /mnt/project-files/optimization/fight-programs. */
 const PROGS=[],ahead=new WeakSet(),warm=new WeakSet(),queue=[];let kept=null,brought=null;
+const FEW=4,LONGEST=8000,pieces=[],way=new Set();   // pieces: [thing, its programs]. way: the programs under way
 // pictures and pieces that a champion's skills need, to be made ready one after another
 export const bring=l=>queue.push(...l);
 {const B='MeshBasicMaterial',S='MeshStandardMaterial',D=THREE.DoubleSide,F=THREE.FrontSide,flat={blending:THREE.CustomBlending};   // flat: lying on the floor (onFloor in live-fx.js)
@@ -210,29 +217,48 @@ export const bring=l=>queue.push(...l);
   for(const how of['many rgb','many rgb tint'])for(const flatShading of[false,true])PROGS.push([S,{side:D,vertexColors:true,flatShading},how]);PROGS.push([S,{map:1,emissiveMap:1,bumpMap:1},'many']);PROGS.push([S,{side:D,map:1,emissiveMap:1}]);for(const side of[F,D])PROGS.push([B,{side},'many']);
   // and those that the shadows of all these need
   for(const side of[F,D])for(const how of['','many','many tint'])PROGS.push([S,{side},how],[S,{side,map:1},how]);PROGS.push([S,{side:D,alphaTest:.3,map:1}],[S,{side:D,alphaTest:.3,map:1},'many'])}
-function prepare(R,scene,cam,figs,lights){
-  const F=figs.find(F=>F.mats&&!ahead.has(F));
-  if(F){ahead.add(F);const was=F.mats.map(m=>m.transparent);for(const on of[true,false]){F.mats.forEach(m=>{m.transparent=on||!!m.userData.clear;m.needsUpdate=true});R.compile(F.hold,cam,scene)}F.mats.forEach((m,i)=>{m.transparent=was[i];m.needsUpdate=true});return}
+// asks for the programs of a thing without waiting for them, and says which they are
+const eye=new THREE.PerspectiveCamera();
+function ask(R,o,scene,out=[]){R.compile(o,eye,scene);o.traverse(q=>{const M=q.material&&R.properties.get(q.material).programs;if(M)for(const p of M.values())if(!out.includes(p)){out.push(p);if(!p.isReady())way.add(p)}});return out}
+const made=l=>l.every(p=>p.isReady());
+const under=()=>{for(const p of way)if(p.isReady())way.delete(p);return way.size};
+// is the loading picture up? Then nobody sees the place, and it can take as long as it likes with a picture of it
+const covered=()=>!!document.querySelector('#rlb-units .wait')&&!!document.querySelector('.cmx');
+// the programs of the place. A copy of each of its own materials stays, so that the next place, which uses the same programs, finds them there
+const own=new Map();
+function askPlace(R,P,scene){P.progs=[];if(round)for(const o of P.group.children)if(o.material.isShadowMaterial)o.visible=false;
+  for(const o of P.group.children){if(!o.visible)continue;ask(R,o,scene,P.progs);const m=o.material,k=m.isShaderMaterial&&[m.vertexShader,m.fragmentShader,m.side,!!o.isInstancedMesh].join();if(!k||own.has(k))continue;
+    const c=new THREE.ShaderMaterial({vertexShader:m.vertexShader,fragmentShader:m.fragmentShader,side:m.side});own.set(k,c);R.compile(o.isInstancedMesh?new THREE.InstancedMesh(o.geometry,c,1):new THREE.Mesh(o.geometry,c),eye,scene)}}
+// may the place be drawn? Behind the loading picture it waits for the programs of all that stand in it
+let since=0;
+function placed(R,scene,figs,now){const P=arena.place,hid=covered();if(!P.progs)askPlace(R,P,scene);
+  for(const F of figs)if(F.mats&&!ahead.has(F)){ahead.add(F);const was=F.mats.map(m=>m.transparent);F.progs=[];for(const on of[true,false]){F.mats.forEach(m=>{m.transparent=on||!!m.userData.clear;m.needsUpdate=true});ask(R,F.hold,scene,F.progs)}F.mats.forEach((m,i)=>{m.transparent=was[i];m.needsUpdate=true});if(!hid)break}
+  if(!hid){since=0;return true}since=since||now;return now-since>LONGEST||made(P.progs)&&figs.every(F=>!F.progs||made(F.progs))}
+// the kinds the skills use: asked for with every picture, and already while the place and the fighters are on their way
+export function early(R,scene,sun,lights){if(round===null)round=keptStep()>0;shaded(R,sun);if(arena.place&&!arena.place.progs)askPlace(R,arena.place,scene);
+  if(!kept){kept={n:0,used:[],geo:new THREE.PlaneGeometry(1,1),colors:new THREE.PlaneGeometry(1,1),map:new THREE.DataTexture(new Uint8Array(4).fill(255),1,1),show:new THREE.Group()};kept.map.colorSpace=THREE.SRGBColorSpace;kept.map.needsUpdate=true;kept.show.scale.setScalar(1e-6);kept.show.position.set(0,BH.floor,0);
+    kept.points=new THREE.BufferGeometry().setAttribute('position',kept.geo.attributes.position);kept.colors.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));kept.rgb=kept.geo.clone();kept.rgb.setAttribute('color',new THREE.BufferAttribute(new Float32Array(12).fill(1),3));
+    kept.all=[lights({map:kept.map,blending:THREE.AdditiveBlending,depthTest:true,toneMapped:true},1),floorSheet(),ring(),...round?[discs||makeDiscs()]:[]];for(const o of kept.all)ask(R,o,scene)}
+  for(const t=performance.now();kept.n<PROGS.length&&under()<FEW&&performance.now()-t<8;){const[type,o,how='']=PROGS[kept.n++],q=sample(new THREE[type](withMaps(o)),how);q.frustumCulled=false;q.castShadow=!!q.isMesh;kept.used.push([q,ask(R,q,scene)])}}
+// one thing with each picture, or as many as fit into 14 ms while nobody sees it. drew: a picture was just made
+function prepare(R,scene,sun,figs,lights,drew){const t=performance.now(),hid=covered();early(R,scene,sun,lights);while(step(R,scene,figs)&&hid&&performance.now()-t<14);
+  // what has its programs stands in the place for the next picture: one piece of a champion, or a few of the kinds. After that it goes
+  if(drew){if(brought){scene.remove(brought);brought=null}kept.show.clear()}else if(brought||kept.show.children.length)return;
+  const i=pieces.findIndex(p=>made(p[1]));if(i>=0){brought=new THREE.Group();brought.scale.setScalar(1e-6);brought.position.set(0,BH.floor,0);brought.add(pieces.splice(i,1)[0][0]);scene.add(brought);R.shadowMap.needsUpdate=true;return}
+  if(kept.done)return;
+  for(let i=0;i<kept.used.length&&kept.show.children.length<(hid?12:4);i++)if(made(kept.used[i][1])){const[q]=kept.used.splice(i--,1)[0];kept.all.push(q);kept.show.add(q)}
+  if(kept.show.children.length){if(!kept.show.parent)scene.add(kept.show);R.shadowMap.needsUpdate=true}else if(kept.n>=PROGS.length&&!kept.used.length){scene.remove(kept.show);kept.done=true}}
+function step(R,scene,figs){
   // the ring under whoever's turn it is, and the canvases of the effects, are on the graphics card before they are needed
-  const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target'].find(n=>!AURA[n]||!warm.has(AURA[n]));
-  if(A){const t=aura(A);if(t.image){warm.add(t);R.initTexture(t);return}}
-  if(!fxFloorOn.size&&!fxHitOn.size)for(const[o,x]of[[sheet,fxFloor()],[hits,fxHits()]])if(x&&x.canvas.width&&!warm.has(x.canvas)){const c=x.canvas;warm.add(c);c.fxBox.splice(0,4,0,0,c.width,c.height);if(send(R,o.material.uniforms,c))R.initTexture(o.material.uniforms.t.value);c.fxNew();return}
-  // what a champion brings along for his skills (LFX.ready): one thing with each picture. The last piece has stood in the place for a picture, so it goes
-  if(brought){scene.remove(brought);brought=null}
-  if(queue.length){const q=queue.shift();if(q.isTexture){R.initTexture(q);return}
-    q.traverse(o=>{o.frustumCulled=false;o.castShadow=true});brought=new THREE.Group();brought.scale.setScalar(1e-6);brought.position.set(0,BH.floor,0);brought.add(q);
-    // solid and see-through, because a fighter's own material is see-through while he waits
-    const m=q.material,was=m.transparent;for(const on of was?[true]:[true,false]){m.transparent=on;m.needsUpdate=true;R.compile(q,cam,scene)}m.transparent=was;m.needsUpdate=true;scene.add(brought);R.shadowMap.needsUpdate=true;return}
-  if(kept&&kept.done)return;
-  if(!kept){kept={n:0,shown:0,used:[],all:new THREE.Group(),geo:new THREE.PlaneGeometry(1,1),colors:new THREE.PlaneGeometry(1,1),map:new THREE.DataTexture(new Uint8Array(4).fill(255),1,1)};kept.map.colorSpace=THREE.SRGBColorSpace;
-    kept.points=new THREE.BufferGeometry().setAttribute('position',kept.geo.attributes.position);kept.colors.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));kept.rgb=kept.geo.clone();kept.rgb.setAttribute('color',new THREE.BufferAttribute(new Float32Array(12).fill(1),3));const l=lights({map:kept.map,blending:THREE.AdditiveBlending,depthTest:true,toneMapped:true},1);kept.all.add(l);for(const o of[sheet,hits,ring(),l])R.compile(o,cam,scene);return}
-  // the rest: first all are asked for, and the graphics card makes them on the side. Then each stands in the place for one picture, a few at a time
-  // and too small to be seen: only a real drawing, shadow and all, makes everything ready
-  if(!kept.show){kept.show=new THREE.Group();kept.show.scale.setScalar(1e-6);kept.show.position.set(0,BH.floor,0)}
-  if(kept.n<PROGS.length){for(let i=0;i<6&&kept.n<PROGS.length;i++){const[type,o,how='']=PROGS[kept.n++],q=sample(new THREE[type](withMaps(o)),how);q.frustumCulled=false;q.castShadow=!!q.isMesh;kept.used.push(q);R.compile(q,cam,scene)}return}
-  kept.show.clear();const some=kept.used.slice(kept.shown,kept.shown+=4);if(!some.length){scene.remove(kept.show);kept.done=true;return}
-  kept.show.add(...some);if(!kept.show.parent)scene.add(kept.show);R.shadowMap.needsUpdate=true}
-export const warmed=()=>!!(kept&&kept.done&&!queue.length&&!brought);
+  const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target'].find(n=>!AURA[n]||AURA[n].image&&!warm.has(AURA[n]));
+  if(A){const t=aura(A);if(t.image){warm.add(t);R.initTexture(t)}return true}
+  if(!fxFloorOn.size&&!fxHitOn.size)for(const[o,x]of[[sheet,fxFloor()],[hits,fxHits()]])if(x&&x.canvas.width&&!warm.has(x.canvas)){const c=x.canvas;warm.add(c);c.fxBox.splice(0,4,0,0,c.width,c.height);if(send(R,o.material.uniforms,c))R.initTexture(o.material.uniforms.t.value);c.fxNew();return true}
+  // what a champion brings along for his skills (LFX.ready)
+  if(!queue.length)return false;const q=queue.shift();if(q.isTexture){R.initTexture(q);return true}
+  q.traverse(o=>{o.frustumCulled=false;o.castShadow=true});
+  // solid and see-through, because a fighter's own material is see-through while he waits
+  const m=q.material,was=m.transparent,progs=[];for(const on of was?[true]:[true,false]){m.transparent=on;m.needsUpdate=true;ask(R,q,scene,progs)}m.transparent=was;m.needsUpdate=true;pieces.push([q,progs]);return true}
+export const warmed=()=>!!(kept&&kept.done&&!queue.length&&!pieces.length&&!brought);
 const withMaps=o=>{const m={...o};for(const k in m)if(/map$/i.test(k))m[k]=kept.map;return m};
 // a small thing of one of the kinds in PROGS. many: many at once, tint: with a color each, rgb: painted by its points
 function sample(m,how){const has=k=>how.includes(k),geo=kept[how]||(has('rgb')?kept.rgb:kept.geo);if(!has('many'))return new THREE[how==='points'?'Points':how==='line'?'Line':'Mesh'](geo,m);
