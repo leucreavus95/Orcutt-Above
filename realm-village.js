@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612232319';
+import {makeKit} from './realm-campart.js?v=202612240010';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -269,7 +269,8 @@ export function farDoor(A,q){const g=new A.THREE.Group();for(const D of[HOUSES[q
    fetched, while the door swings open at once.
    All doors of a house open together. They shut again once the student has been away from the doorway for a while (GATEWAY), and then the room is no longer drawn.
    o: {q, wall, leaves}. wall(x,z,w,d,rot) makes one solid piece in the house's own axes and returns it.
-   A: {me: the student (asked for anew each time), addSolid, dropSolid, open(o): make the room, others(): classmates, {x,z}} */
+   A: {me: the student (asked for anew each time), addSolid, dropSolid, open(o): make the room, others(): people who come through without telling, {x,z}, id(o): the door's name for every student, held(name): does a classmate keep it open}.
+   o.mine: this student keeps it open. That is told to the classmates (realm-live.js), and a door is open for everybody as long as anybody keeps it open */
 const SWINGS=.6,THUD=.2;
 // doors and camp gates shut by themselves (Albert) once the student has been more than r metres from the doorway for wait seconds
 export const GATEWAY={r:5,wait:3};
@@ -278,7 +279,7 @@ export const offLeaf=(u,v,hu,hv,a,b,len)=>{const k=Math.max(0,Math.min(len,(u-hu
 export function makeDoors(A){
   // where someone stands, seen from a doorway: across it, and in front of it (below 0: in the wall or the room)
   const seen=(o,d,x,z)=>{const q=o.q,c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z;return[(dx*c-dz*s)*d.e-d.X,(dx*s+dz*c)*d.e-d.z]};
-  function hang(o){const{q}=o,H=HOUSES[q.k];o.want=false;o.open=0;o.t=0;o.doors=[];
+  function hang(o){const{q}=o,H=HOUSES[q.k];o.id=A.id?A.id(o):'';o.want=o.mine=false;o.open=0;o.t=0;o.doors=[];
     for(const D of[H.door,H.back])if(D){const e=D===H.back?-1:1,{x,z,W}=hinge(q,D),X=D[0]*q.s,rd=(H.room[1]+H.room[2]*e)*q.s,L=W*2+.16;
       const shut=o.wall(X*e,(rd+z+.06)/2*e,W*2+.3,z+.06-rd,0),open=o.wall((x+Math.cos(SWING)*L/2)*e,(z-Math.sin(SWING)*L/2)*e,L,.12,SWING);A.dropSolid(open);o.doors.push({e,X,z,W,L,h:x-X,shut,open,free:false,leaf:false})}}
   // the way is free as soon as the door starts to open. It swings right through a student in front of it (Albert), so the open door only
@@ -287,20 +288,21 @@ export function makeDoors(A){
     const leaf=free&&(d.leaf||o.open===1&&clear(o,d));if(d.leaf!==leaf){d.leaf=leaf;if(leaf)A.addSolid(d.open);else A.dropSolid(d.open)}};
   const clear=(o,d)=>{const[u,v]=seen(o,d,A.me.x,A.me.z);return offLeaf(u,v,d.h,0,Math.cos(SWING),-Math.sin(SWING),d.L)>.65};
   // at once: the student is suddenly inside, or far away
-  const set=(o,k)=>{o.open=k;o.want=!!k;if(k)A.open(o);for(const d of o.doors)swap(o,d,!!k);pose(o)};
+  const set=(o,k)=>{o.open=k;o.want=o.mine=!!k;if(k)A.open(o);for(const d of o.doors)swap(o,d,!!k);pose(o)};
   // heard more softly from further away. An instant change (set) makes no sound
   const hear=(k,near)=>{if(A.hear)A.hear(k,Math.max(0,1-Math.max(0,near-2)/18))};
   const pose=o=>{const k=o.open,e=k*k*(3-2*k);if(o.leaves)for(const l of o.leaves)l.rotation.y=SWING*e};
   function step(o,dt,inside){if(!o.doors)return;if(inside&&!o.want)set(o,1);
-    const near=Math.min(...o.doors.map(d=>Math.hypot(...seen(o,d,A.me.x,A.me.z))));if(!inside&&o.open&&near>30)return set(o,0);
-    // a classmate walks through: their door is open on their side already
+    const near=Math.min(...o.doors.map(d=>Math.hypot(...seen(o,d,A.me.x,A.me.z))));const theirs=!!(A.held&&A.held(o.id));if(!inside&&o.open&&near>(theirs?45:30))return set(o,0);
+    // where nobody tells (the island without a connection), whoever walks through has opened it
     const pass=o.doors.some(d=>[...A.others()].some(p=>{const[u,v]=seen(o,d,p.x,p.z);return Math.abs(u)<d.W&&v>-1.2&&v<1.4}));
     if(pass&&!o.want)ask(o);
-    if(inside||pass||near<GATEWAY.r)o.t=0;else if(o.want&&(o.t+=dt)>GATEWAY.wait)o.want=false
+    if(inside||pass||near<GATEWAY.r){o.t=0;if(o.want)o.mine=true}else if(o.mine&&(o.t+=dt)>GATEWAY.wait)o.mine=false;
+    if(theirs&&!o.want)A.open(o);o.want=o.mine||theirs;
     if(o.want){if(!o.open){hear('latch',near);hear('creak',near)}o.open=Math.min(1,o.open+dt/SWINGS)}
     else if(o.open){const k=o.open;o.open=Math.max(0,k-dt/SWINGS);if(k>THUD&&o.open<=THUD)hear('shut',near)}   // the thud of the recording comes a moment after its start
     for(const d of o.doors)swap(o,d,o.want||o.open>.5);pose(o)}
-  function ask(o){o.want=true;o.t=0;A.open(o)}
+  function ask(o){o.want=o.mine=true;o.t=0;A.open(o)}
   // the shut house in front of whose door the student stands. close: right at the door, where nothing else is meant
   function at(list,close){let b=null,m=close?1.5:2.9;for(const o of list){if(!o.doors||o.want||Math.hypot(o.q.x-A.me.x,o.q.z-A.me.z)>22)continue;
       for(const d of o.doors){const[u,v]=seen(o,d,A.me.x,A.me.z);if(Math.abs(u)<d.W+(close?.15:.7)&&v>-.3&&v<m){m=v;b=o}}}return b}
