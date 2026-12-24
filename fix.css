@@ -40,7 +40,7 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
 .stones{display:flex;gap:6px;margin-left:auto}.stones button,.stones i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:#ffffff2b;color:#fff;font:600 16px/1 var(--sans)}
 .stones button[aria-current=true]{background:#fff;color:var(--c,#2c7a4b)}.stones .done{background:var(--sunny);color:#1b2733}.stones svg{width:20px}.stones button.done[aria-current=true]{box-shadow:0 0 0 3px #fff;background:var(--sunny);color:#1b2733}
 
-.side{display:flex;flex-direction:column;background:#fff;border-radius:18px 0 0 0;min-height:0;overflow-y:auto;padding:26px 28px}
+.side:not(.bl){display:flex;flex-direction:column;background:#fff;border-radius:18px 0 0 0;min-height:0;overflow-y:auto;padding:26px 28px}
 .score{margin-bottom:20px}.score h2{font-size:28px;line-height:1.2;font-weight:700}
 .big2{display:block;font-size:64px;font-weight:700;line-height:1;color:var(--c,#2c7a4b);letter-spacing:-2px;margin-bottom:12px}.big2 small{font-size:24px;letter-spacing:0;color:var(--soft);font-weight:500}
 .mlist{display:grid;gap:10px;margin-bottom:22px}
@@ -95,7 +95,7 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
 @media(max-width:900px){
   .fxin{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
   .fxpaper{padding:2px 8px 14px}
-  .side{border-radius:20px 20px 0 0;padding:16px 16px 18px;max-height:46dvh;box-shadow:0 -8px 24px #0a1c3333}
+  .side:not(.bl){border-radius:20px 20px 0 0;padding:16px 16px 18px;max-height:46dvh;box-shadow:0 -8px 24px #0a1c3333}
   .score{display:flex;align-items:center;gap:16px;margin-bottom:12px}.big2{font-size:40px;letter-spacing:-1px;margin:0;white-space:nowrap;flex:none}.big2 small{font-size:17px}.score h2{font-size:20px}
   .mlist{gap:8px;margin-bottom:12px}.mlist button{padding:9px 12px;min-height:54px}.mlist strong{font-size:16px}
   .atone .fxin{grid-template-rows:0 minmax(0,1fr)}.atone .fxpaper{visibility:hidden;padding:0}.side.at{max-height:none;padding:0}
