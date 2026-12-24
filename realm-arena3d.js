@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612240053';
-import {softCircle} from './realm-rounds.js?v=202612240053';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240053';
+import * as props from './realm-props3d.js?v=202612240101';
+import {softCircle} from './realm-rounds.js?v=202612240101';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240101';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -167,7 +167,7 @@ export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F
 /* one picture of the battle. figs: every figure that is ready, already posed. fx: moves the skills' own 3D things on, once everybody is in place */
 export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
   // too slow here: fewer pixels first, then a small shadow that is made anew only for every second or third picture
-  const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>(arena.level<2?29:42)&&arena.level<3){arena.level++;slow=16}}then=now;
+  const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>(arena.level>1?42:window.steadyRun&&steadyRun.capped?38:29)&&arena.level<3){arena.level++;slow=16}}then=now;
   if(round===null)round=keptStep()>0;VFX.calm=round;VFX.fine=round?.6:arena.level>1?.75:1;const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
   if(el.width!==w||el.height!==h)R.setSize(w,h,false);if(el.parentNode!==box){el.className='rl-a3';box.appendChild(el)}
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
