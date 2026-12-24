@@ -116,8 +116,11 @@ const edgeG=(()=>{const s=new THREE.Shape();s.moveTo(-31,-.5);for(let i=0;i<=124
 
 /* ---------- the gates: crayons, bent and straight ---------- */
 const crayonM=paint({roughness:.38}),pipe=(c,r,a0,a1,z=0)=>{const g=part(new THREE.TorusGeometry(r,TH*.5,14,26,a1-a0),c,[0,0,z],[0,0,a0]);return[g,...[[a0,-1],[a1,1]].map(([a,s])=>part(ball,c,[Math.cos(a)*r,Math.sin(a)*r,z],[0,0,0],[TH*.5,TH*.5,TH*.5]))]},band=(r,a,z=0)=>part(new THREE.TorusGeometry(r,TH*.53,12,8,.1),'#fff8ea',[0,0,z],[0,0,a]);
-const wheelRing=r=>HEX.map((c,i)=>{const g=.07/r*1.6;return[...pipe(c,r,i*TAU/4+g,(i+1)*TAU/4-g),band(r,i*TAU/4+.3),band(r,(i+1)*TAU/4-.4)]});
-const stickC=(c,x0,x1,tip)=>[part(new THREE.CapsuleGeometry(TH*.5,x1-x0-TH,6,14).rotateZ(PI/2),c,[(x0+x1)/2,0,0]),part(rod(TH*.53,TH*.53,.1,16).rotateZ(PI/2),'#fff8ea',[x0+.32,0,0]),part(rod(TH*.53,TH*.53,.1,16).rotateZ(PI/2),'#fff8ea',[x1-.38,0,0])];
+// each color has its own white mark too, for students who mix up red and green: 0 plain, 1 dots, 2 stripes, 3 zigzag. A mark is made of dots and short lines along the crayon: [how far along, up or down, turned, dot?]
+const marks=(k,len)=>{const n=Math.max(1,Math.round(len/(k===2?.2:.3))),l=[];if(k)for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*len;l.push(k===1?[u,0,0,1]:k===2?[u,0,PI/2,0]:[u,0,i%2?.85:-.85,0])}return l},markG=(d,w=TH*.5)=>d?part(ball,'#ffffff',[0,0,w],[0,0,0],[.062,.062,.03]):part(slab(.2,.055,.05,.02,.01),'#ffffff',[0,0,w+.004]);
+const markRing=(k,r,a0,a1,w)=>marks(k,(a1-a0)*r).map(([u,,q,d])=>markG(d,w).rotateZ(q-PI/2).translate(r,0,0).rotateZ((a0+a1)/2+u/r)),markStick=(k,x0,x1)=>marks(k,x1-x0).map(([u,,q,d])=>markG(d).rotateZ(q).translate((x0+x1)/2+u,0,0));
+const wheelRing=r=>HEX.map((c,i)=>{const g=.07/r*1.6;return[...markRing(i,r,i*TAU/4+.48,(i+1)*TAU/4-.44),...pipe(c,r,i*TAU/4+g,(i+1)*TAU/4-g),band(r,i*TAU/4+.3),band(r,(i+1)*TAU/4-.4)]});
+const stickC=(c,x0,x1)=>[...markStick(HEX.indexOf(c),x0+.45,x1-.5),part(new THREE.CapsuleGeometry(TH*.5,x1-x0-TH,6,14).rotateZ(PI/2),c,[(x0+x1)/2,0,0]),part(rod(TH*.53,TH*.53,.1,16).rotateZ(PI/2),'#fff8ea',[x0+.32,0,0]),part(rod(TH*.53,TH*.53,.1,16).rotateZ(PI/2),'#fff8ea',[x1-.38,0,0])];
 const stripG=join([0,1,2,3].map(i=>[stickC(HEX[i],i*SEG+.05,(i+1)*SEG-.05)]));
 const views=new Map();
 function build(o){const g=new THREE.Group(),spin=[];if(o.k==='ring')for(const[r,s]of o.rings){const m=mesh(wheelRing(r),crayonM,true,null);g.add(m);spin.push([m,s])}
@@ -130,6 +133,7 @@ const star=many(starG(.26,.1),new THREE.MeshStandardMaterial({color:'#ffd03a',ro
 const mixG=many(join(HEX.map((c,i)=>part(new THREE.SphereGeometry(.24,16,12,i*TAU/4,TAU/4),c))),shiny,8),shelf=many(join([part(slab(2.6,.2,.7,.08,.04),'#ff9fb8',[0,0,0]),part(slab(.9,.21,.71,.08,.04),'#6fa8ff',[-.86,0,0]),box('#ffffff',-.38,0,0,.06,.205,.72)]),solid,3);
 const bub=new THREE.Mesh(new THREE.SphereGeometry(.68,32,24),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:new THREE.Color()},a:{value:1}},vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n,v;uniform vec3 c;uniform float a;void main(){float d=clamp(dot(normalize(n),normalize(v)),0.,1.),f=pow(1.-d,1.7);float s=smoothstep(.93,.97,dot(normalize(n),normalize(vec3(-.45,.6,.66))));gl_FragColor=vec4(mix(c,vec3(1.),s*.9),(.24+f*1.1+s*.7)*a);\n#include <colorspace_fragment>\n}'}));scene.add(bub);
 const badge=new THREE.Mesh(new THREE.TorusGeometry(.68,.065,12,44),new THREE.MeshBasicMaterial({toneMapped:false}));scene.add(badge);
+const badgeMarks=HEX.map((c,k)=>{const o=new THREE.Mesh(k?join([0,1,2,3].map(i=>marks(k,k===1?.8:.6).map(([u,,q,d])=>markG(d,.05).scale(.8,.8,1).rotateZ(q-PI/2).translate(.68,0,0).rotateZ(i*PI/2+PI/4+u/.68)))):new THREE.BufferGeometry(),glow);o.visible=false;scene.add(o);return o});
 
 /* ---------- the student's moves ---------- */
 let camY=0,kick=0,shown0=new THREE.Color(),pulse=0,wob0=0,shake=0,push=0,byWas=0,turn0=0;
@@ -155,7 +159,7 @@ function draw(G,dt,t){const asp=camera.aspect,T=Math.tan(16*PI/180),H=Math.max(8
   const p=me;if(push>0){push-=dt;kick=Math.min(1,kick+dt/.13)}else kick=Math.max(0,kick-dt*3);shown0.lerp(HUE[G.color],1-Math.exp(-dt*12));pulse=Math.max(0,pulse-dt*3);wob0=Math.sin(t*11)*clamp(Math.abs(G.vy)*.012,0,.07);
   p.at.position.set(0,by-.55,0);turn0+=((mode==='won'?0:Math.sin(t*.7)*.35)-turn0)*(1-Math.exp(-dt*6));p.at.rotation.set(0,turn0,pop&&mode!=='lost'?Math.sin(G.T*9)*.3*(1-clamp(G.T)):0);
   if(mode==='won')act(p,'joy',.18,dt,q=>hooray(q,t));else if(pop)act(p,'fall',.14,dt,q=>falling(q,t));else act(p,'swim',.2,dt,q=>swim(q,t,kick,G.vy));
-  const back=mode==='play'?clamp(G.T*5+(G.t>1?0:1)):title||mode==='won'?1:0;bub.visible=badge.visible=!pop;bub.position.set(0,by,0);bub.scale.set(1+wob0+pulse*.18,1-wob0+pulse*.18,1+pulse*.18).multiplyScalar(.4+.6*ease(Math.max(back,.01)));bub.material.uniforms.c.value.copy(shown0);badge.position.copy(bub.position);badge.scale.copy(bub.scale);badge.quaternion.copy(camera.quaternion);badge.material.color.copy(shown0);
+  const back=mode==='play'?clamp(G.T*5+(G.t>1?0:1)):title||mode==='won'?1:0;bub.visible=badge.visible=!pop;bub.position.set(0,by,0);bub.scale.set(1+wob0+pulse*.18,1-wob0+pulse*.18,1+pulse*.18).multiplyScalar(.4+.6*ease(Math.max(back,.01)));bub.material.uniforms.c.value.copy(shown0);badge.position.copy(bub.position);badge.scale.copy(bub.scale);badge.quaternion.copy(camera.quaternion);badge.material.color.copy(shown0);badgeMarks.forEach((o,k)=>{o.visible=k>0&&k===G.color&&badge.visible;if(o.visible){o.position.copy(badge.position);o.scale.copy(badge.scale);o.quaternion.copy(badge.quaternion)}});
   sky.visible=false;hemi.intensity=2.5;sun.intensity=1.7;sun.target.position.set(0,Math.round(camY*2)/2,-1);sun.position.set(-4,sun.target.position.y+9,10)}
 
 /* ---------- what the rules say happened ---------- */
