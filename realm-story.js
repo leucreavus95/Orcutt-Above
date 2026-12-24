@@ -150,8 +150,10 @@ function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||
   rlGoalFight(p,id,foes,team);
   rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,how,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].cap||packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},team,rlHorn(foes.map((U,i)=>rlLeadMid(packs[i],U))),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind||stiff?'e':null,bar:how==='horn'?0:blind?RL_DARK_BAR:stiff?RL_COLD_BAR:0});
   return{ok:true}}
-// how strong the monsters of a camp are for this student now
-const rlCampLv=(p,id)=>{const lv=RL_CAMPS[id].packs[0].lv;return rlCampSt(p,id).re||rlRetaken(p)===id?rlTeamLv(p):lv+(rlWildUp(p,id,lv)||rlUp(p,id[0]))};
+// how strong the monsters of a camp are for this student now: the level of its strongest pack
+const rlCampLv=(p,id)=>{const lv=Math.max(...RL_CAMPS[id].packs.map(q=>q.lv));return rlCampSt(p,id).re||rlRetaken(p)===id?rlTeamLv(p):lv+(rlWildUp(p,id,lv)||rlUp(p,id[0]))};
+// the level on signs, on the map and in windows: the one the monsters there really have, with the levels the second land of a pair adds (rlUp)
+const rlNodeLv=(p,n)=>!n.lv?0:rlIsCamp(n.id)?rlCampLv(p,n.id):(RL_MAZE[n.id]&&RL_MAZE[n.id].lv||n.lv)+rlUp(p,n.reg);
 // the floors of a labyrinth played again open one after another, in each labyrinth on its own. rlFloor: the picked one, or the highest open one below it,
 // because the pick stays when the student walks to the next labyrinth
 // where a student wakes up or comes back: at the campfire once it burns, unless there is no way out of its room (shut)
@@ -421,7 +423,7 @@ rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.a
   const at=N.xy||(n?[n.x,n.y]:RL_TUTP[N.at]),mon=m=>({id:m[0],el:m[1]});
   rlCampRefill(p);const camps={};for(const id in RL_CAMPS){const Q=RL_CAMPS[id],c=rlCampSt(p,id),open=rlCampOpen(p,id);
     camps[id]={r:Q.r,tower:Q.tower,barrels:Q.barrels,pools:Q.pools,beams:Q.beams,lamps:Q.lamps,hush:Q.hush,heat:Q.heat,white:Q.white,gust:Q.gust,slides:Q.slides,wheels:Q.wheels,voids:Q.voids,goal:Q.goal,task:open?rlGoalView(p,id):null,who:rlFolk(Q.who),open,paid:!!c.paid,done:!open,wild:!!c.wild,chest:rlCampHas(p,id),packs:Q.packs.map((q,i)=>({n:q.n,lead:rlLead(q),at:q.at,face:q.face,cap:q.cap,nap:q.nap,gone:!open||!!c.k[i],walk:(RL_CAMPWALK[id]||{})[i],m:q.m.map((m,j)=>mon(m,q.cap&&!j?'e':''))}))}}
-  const re=rlRetaken(p);for(const n of d.nodes)if(rlIsCamp(n.id)&&n.clr&&rlCampOpen(p,n.id)){n.now=rlCampLv(p,n.id);n.back=n.id===re}   // the signs and the map: monsters stand there again, and how strong
+  const re=rlRetaken(p);for(const n of d.nodes){n.now=rlNodeLv(p,n);if(rlIsCamp(n.id)&&n.clr&&rlCampOpen(p,n.id))n.back=n.id===re}   // the signs and the map: how strong the monsters are, and where they stand again
   const mazes={};for(const id in RL_MAZE){const M=RL_MAZE[id],z=rlMazeSt(p,id);mazes[id]={n:M.n,enter:!!(rlSt(p).flags[M.key||'key']||p.clr[id])&&!rlDoorShut(p,id),drift:id==='t6'?RL_DRIFT:undefined,pages:id==='d6'?RL_PAGES:undefined,lakes:id==='s6'?RL_LAKES:undefined,ways:id==='s6'?RL_ICEWAYS:undefined,nine:id==='a9'?RL_NINE:undefined,nineSay:id==='a9'?RL_NINESAY:undefined,store:id==='a9'?RL_STORE:undefined,rooms:M.rooms,links:M.links,st:z,todo:M.todo&&!p.clr[id]?M.todo(z):'',verses:M.notes?M.notes(z):rlVerses(z.song),hp:p.team.map(h=>[crName(h,p.heroes[h].st),z.hp[h]==null?1:z.hp[h]]),packs:Object.fromEntries(Object.entries(M.packs).map(([k,q])=>[k,{n:q.n,sleep:!!q.sleep,walk:!!q.walk,boss:!!q.boss,lead:rlLead(q),m:q.m.map((m,j)=>mon(m,q.boss&&!j?'b':''))}]))}}
   d.story={next:{n:N.n,d:N.d,x:at[0],y:at[1],real:!!N.real},lv:rlTeamLv(p),calm:!!t,tut:t,spots:rlSpots(p),camps,mazes,npc:p.clr.g1?[...['miller'],...(p.clr.g2?['farmer']:[])].map(k=>({k,who:rlFolk(k),mark:k==='farmer'&&rlSideOpen(p,'fold')?'!':rlSignOf(p,{id:'free-'+k})})):[]};
   d.cmd=RL3.cmd||null;RL3.cmd=null;return d};
