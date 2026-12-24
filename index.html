@@ -247,6 +247,8 @@ body.ab-open{overflow:hidden}
 .dot-on{font-size:12px;color:#38d39f;margin-left:6px;font-weight:700}
 .miniav{display:inline-block;width:48px;height:48px;border-radius:12px;overflow:hidden;background:#2a2633;flex:none}.miniav svg{width:100%;height:100%;display:block}
 .duellist{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
+/* on a low screen, such as a phone held sideways, the box itself scrolls: the list used to be squeezed to nothing */
+@media (max-height:620px){.modal .duellist{flex:none;max-height:none}}
 .duelrow{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .duelrow>div{display:flex;flex-direction:column;gap:2px}.duelrow span{font-size:13px}
 .remme{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted,#aab);cursor:pointer;user-select:none}.remme input{width:18px;height:18px;accent-color:#f5c542;margin:0}
@@ -623,6 +625,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .ann small{display:block;font:800 11px system-ui,sans-serif;letter-spacing:.14em;color:#ffd60a;margin-bottom:3px}
 .ann p{margin:0;font:600 17px/1.35 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
 .ann button{align-self:center;flex:none;padding:9px 16px;border:0;border-radius:11px;background:#ffd60a;color:#14213d;font:800 15px system-ui,sans-serif;cursor:pointer}
+.annbtn{white-space:nowrap}
+/* the teacher's top bar on a phone: two low rows, and words when something isn't saving */
+@media(max-width:760px){.ttop{flex-wrap:wrap;gap:6px 8px;padding:6px 12px}.ttop .brand{white-space:nowrap;font-size:17px;gap:7px}.ttop .tacts{display:contents!important}.ttop .status{margin-left:auto}.ttop .tpbtn,.ttop [data-a=liveOut]{order:1}.ttop .seg,.ttop .annbtn{order:2}.ttop::after{content:"";order:1;width:100%}
+  .status.warn{font-size:12px;gap:6px;color:var(--bad)}.ttop .status.warn{order:3;margin:0;width:100%}}
+@media(max-width:385px){.ttop .brand{font-size:0}}
 .annbtn.on{border-color:#ffd60a;color:#ffd60a}
 .anncur{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.4);border-radius:12px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
 /* noise meter */
@@ -720,6 +727,44 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .apics{display:flex;gap:8px;flex-wrap:wrap}.apics button,.aup{width:60px;height:60px;padding:4px;border:2px solid transparent;border-radius:10px;background:#2b2635}.apics button[aria-pressed="true"],.aup.on{border-color:var(--accent)}
 .aup{position:relative;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.1;overflow:hidden;cursor:pointer;color:var(--muted)}.aup input{position:absolute;inset:0;opacity:0;cursor:pointer}.aup:focus-within{outline:3px solid var(--accent)}
 @media(max-width:560px){.acard{grid-template-columns:60px minmax(0,1fr) auto;padding:10px}.acard .apic{width:60px;height:60px}.arow{width:100%;justify-content:space-between}.arow .btn{flex:1}.trow{grid-template-columns:56px minmax(0,1fr) auto}.trow .abtns{grid-column:1/-1}.trow.done .abtns{justify-content:space-between}}
+/* ---------- student pages: one neat layout on a Chromebook, a phone and a sideways phone ---------- */
+.dock{height:calc(100vh - 60px)}
+.ptabs .pgroups{grid-template-columns:repeat(var(--n),auto)}.pparts{align-items:baseline}
+.figbar{flex-wrap:nowrap;gap:8px}.figbar .btn{white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+@media(min-width:701px){.locker>.showcase{top:74px}}   /* below the top bar, which stays in place */
+.arc-grid{grid-auto-rows:auto}.ropt{flex:1 1 auto}.ropt .btn{padding-left:6px;padding-right:6px}
+@media(max-width:760px){
+  .dock{height:auto}.dock button span{font-size:11px;letter-spacing:0}
+  .hud{gap:8px}.hud-me{position:relative;gap:12px;padding-right:0}.hud-id b{white-space:nowrap}
+  .hud-lv{position:absolute;left:32px;bottom:-2px;width:26px;height:26px}.hud-lv::before{inset:3px}.hud-lv span{font-size:12px}
+  .hud-stats{flex:none;gap:6px}.hud-stat{padding:6px 9px;gap:5px}
+}
+@media(max-width:700px){
+  .home:not(.locker)>.showcase{padding-top:4px}.home .showcase .float{max-width:290px;margin:0 auto}
+  .locker .showcase .float{max-width:200px}.locker .showcase:not(.figcase){padding:4px 10px 20px}
+  .items{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.item{padding:6px}
+  .ledger{text-align:left}
+}
+/* phones: the game's picture beside its name, the buttons under both */
+@media(max-width:700px),(max-height:460px){
+  .arc-grid{gap:12px}
+  .arc-card{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:2px 12px;min-height:0;text-align:left;align-items:start}
+  .arc-card .arc-frame{grid-row:1/4}
+  .arc-card h3{margin:0}.arc-s{min-height:0}.arc-best{justify-content:flex-start;flex-wrap:wrap;gap:0 12px}
+  .arc-card .arc-go{grid-column:1/-1;margin-top:8px}.arc-go .btn{min-height:40px}.arc-go>.row,.arc-go>.row .btn{width:100%}
+  .arc-new{top:auto;bottom:4px;left:4px;padding:2px 5px;letter-spacing:.02em}.arc-info{top:4px;right:4px}
+}
+/* a phone held sideways: everything beside each other fits its low screen */
+@media(max-height:460px){
+  .home:not(.locker){grid-template-columns:156px minmax(0,1fr)}.home:not(.locker) .showcase{padding:0 0 12px}
+  .swrap{padding-top:14px}.hud{padding-top:8px;padding-bottom:8px}
+  .locker{grid-template-columns:minmax(270px,36%) minmax(0,1fr);gap:16px}.locker .fig3{aspect-ratio:auto;height:calc(100dvh - 150px);min-height:180px}
+  .locker>.showcase{top:70px}.locker .showcase:not(.figcase){padding:0 0 10px}.locker .showcase .float{max-width:150px;margin:0 auto}.showcase .pcard h3{font-size:19px}.showcase .pcard .meta{padding:8px 10px}
+  .locker>.figcase .figbar{position:absolute;left:8px;right:8px;bottom:8px;margin:0;justify-content:space-between;gap:4px}.locker>.figcase .figbar .btn{font-size:11px;padding:6px 7px;letter-spacing:0}
+  .items{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.item{padding:6px}
+  .dock{padding-top:6px;padding-bottom:6px;gap:2px}.dock button{padding:7px 4px;gap:3px}
+  .crate{max-width:min(300px,calc(100dvh - 220px))}.crate::after{font-size:64px}.drop .panel{padding:10px 14px;gap:8px}
+}
 </style>
 </head>
 <body>
@@ -727,78 +772,78 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612240321"></script>
-<script src="student.js?v=202612240321"></script>
-<script src="realm-load.js?v=202612240321"></script>
-<script src="realm-passes.js?v=202612240321"></script>
+<script src="comic.js?v=202612240415"></script>
+<script src="student.js?v=202612240415"></script>
+<script src="realm-load.js?v=202612240415"></script>
+<script src="realm-passes.js?v=202612240415"></script>
 <!-- the Realm's own files. They load when somebody opens it: realm-load.js -->
-<script src="realm-data.js?v=202612240321" type="text/realm"></script>
-<script src="realm-art.js?v=202612240321" type="text/realm"></script>
-<script src="realm-core.js?v=202612240321" type="text/realm"></script>
-<script src="realm-combo.js?v=202612240321" type="text/realm"></script>
-<script src="realm-people.js?v=202612240321" type="text/realm"></script>
-<script src="realm-pad.js?v=202612240321" type="text/realm"></script>
-<script src="realm-ui.js?v=202612240321" type="text/realm"></script>
-<script src="realm-battle.js?v=202612240321" type="text/realm"></script>
-<script src="realm-creature.js?v=202612240321" type="text/realm"></script>
-<script src="realm-roster.js?v=202612240321" type="text/realm"></script>
-<script src="realm-images.js?v=202612240321" type="text/realm"></script>
-<script src="realm-view.js?v=202612240321" type="text/realm"></script>
-<script src="realm-fx3.js?v=202612240321" type="text/realm"></script>
-<script src="realm-arenafx.js?v=202612240321" type="text/realm"></script>
-<script src="realm-foefx.js?v=202612240321" type="text/realm"></script>
-<script src="realm-bossfx.js?v=202612240321" type="text/realm"></script>
-<script src="realm-elemfx.js?v=202612240321" type="text/realm"></script>
-<script src="realm-captains.js?v=202612240321" type="text/realm"></script>
-<script src="realm-worldart.js?v=202612240321" type="text/realm"></script>
-<script src="realm-icons.js?v=202612240321" type="text/realm"></script>
-<script src="realm-rise.js?v=202612240321" type="text/realm"></script>
-<script src="realm-craft.js?v=202612240321" type="text/realm"></script>
-<script src="realm-story.js?v=202612240321" type="text/realm"></script>
-<script src="realm-goals.js?v=202612240321" type="text/realm"></script>
-<script src="realm-ember.js?v=202612240321" type="text/realm"></script>
-<script src="realm-tide.js?v=202612240321" type="text/realm"></script>
-<script src="realm-lumen.js?v=202612240321" type="text/realm"></script>
-<script src="realm-mere.js?v=202612240321" type="text/realm"></script>
-<script src="realm-frost.js?v=202612240321" type="text/realm"></script>
-<script src="realm-archive.js?v=202612240321" type="text/realm"></script>
-<script src="realm-menu.js?v=202612240321" type="text/realm"></script>
-<script src="realm-music.js?v=202612240321" type="text/realm"></script>
-<script src="realm-battlesound.js?v=202612240321" type="text/realm"></script>
-<script src="realm-bag.js?v=202612240321" type="text/realm"></script>
-<script src="realm-meals.js?v=202612240321" type="text/realm"></script>
-<script src="realm-market.js?v=202612240321" type="text/realm"></script>
-<script src="realm-mail.js?v=202612240321" type="text/realm"></script>
-<script src="realm-merchant.js?v=202612240321" type="text/realm"></script>
-<script src="realm-orders.js?v=202612240321" type="text/realm"></script>
-<script src="realm-home.js?v=202612240321" type="text/realm"></script>
-<script src="realm-races.js?v=202612240321" type="text/realm"></script>
-<script src="realm-mate.js?v=202612240321" type="text/realm"></script>
-<script src="realm-live.js?v=202612240321" type="text/realm"></script>
-<script src="realm-coop.js?v=202612240321" type="text/realm"></script>
-<script src="realm-pvp.js?v=202612240321" type="text/realm"></script>
-<script src="realm-roamdoor.js?v=202612240321" type="text/realm"></script>
-<script src="realm-roamcard.js?v=202612240321" type="text/realm"></script>
-<script src="realm-lesson.js?v=202612240321" type="text/realm"></script>
-<script src="realm-door.js?v=202612240321" type="text/realm"></script>
-<script src="realm-voice.js?v=202612240321" type="text/realm"></script>
-<script src="realm-tower.js?v=202612240321" type="text/realm"></script>
-<script src="realm-tips.js?v=202612240321" type="text/realm"></script>
-<script src="realm-pass.js?v=202612240321" type="text/realm"></script>
-<script src="realm-guide.js?v=202612240321" type="text/realm"></script>
-<script src="meter.js?v=202612240321"></script>
-<script src="steady.js?v=202612240321"></script>
-<script src="game-fps.js?v=202612240321"></script>
-<script src="voice.js?v=202612240321"></script>
-<script src="video.js?v=202612240321"></script>
-<script src="auction.js?v=202612240321"></script>
-<script src="backup.js?v=202612240321"></script>
+<script src="realm-data.js?v=202612240415" type="text/realm"></script>
+<script src="realm-art.js?v=202612240415" type="text/realm"></script>
+<script src="realm-core.js?v=202612240415" type="text/realm"></script>
+<script src="realm-combo.js?v=202612240415" type="text/realm"></script>
+<script src="realm-people.js?v=202612240415" type="text/realm"></script>
+<script src="realm-pad.js?v=202612240415" type="text/realm"></script>
+<script src="realm-ui.js?v=202612240415" type="text/realm"></script>
+<script src="realm-battle.js?v=202612240415" type="text/realm"></script>
+<script src="realm-creature.js?v=202612240415" type="text/realm"></script>
+<script src="realm-roster.js?v=202612240415" type="text/realm"></script>
+<script src="realm-images.js?v=202612240415" type="text/realm"></script>
+<script src="realm-view.js?v=202612240415" type="text/realm"></script>
+<script src="realm-fx3.js?v=202612240415" type="text/realm"></script>
+<script src="realm-arenafx.js?v=202612240415" type="text/realm"></script>
+<script src="realm-foefx.js?v=202612240415" type="text/realm"></script>
+<script src="realm-bossfx.js?v=202612240415" type="text/realm"></script>
+<script src="realm-elemfx.js?v=202612240415" type="text/realm"></script>
+<script src="realm-captains.js?v=202612240415" type="text/realm"></script>
+<script src="realm-worldart.js?v=202612240415" type="text/realm"></script>
+<script src="realm-icons.js?v=202612240415" type="text/realm"></script>
+<script src="realm-rise.js?v=202612240415" type="text/realm"></script>
+<script src="realm-craft.js?v=202612240415" type="text/realm"></script>
+<script src="realm-story.js?v=202612240415" type="text/realm"></script>
+<script src="realm-goals.js?v=202612240415" type="text/realm"></script>
+<script src="realm-ember.js?v=202612240415" type="text/realm"></script>
+<script src="realm-tide.js?v=202612240415" type="text/realm"></script>
+<script src="realm-lumen.js?v=202612240415" type="text/realm"></script>
+<script src="realm-mere.js?v=202612240415" type="text/realm"></script>
+<script src="realm-frost.js?v=202612240415" type="text/realm"></script>
+<script src="realm-archive.js?v=202612240415" type="text/realm"></script>
+<script src="realm-menu.js?v=202612240415" type="text/realm"></script>
+<script src="realm-music.js?v=202612240415" type="text/realm"></script>
+<script src="realm-battlesound.js?v=202612240415" type="text/realm"></script>
+<script src="realm-bag.js?v=202612240415" type="text/realm"></script>
+<script src="realm-meals.js?v=202612240415" type="text/realm"></script>
+<script src="realm-market.js?v=202612240415" type="text/realm"></script>
+<script src="realm-mail.js?v=202612240415" type="text/realm"></script>
+<script src="realm-merchant.js?v=202612240415" type="text/realm"></script>
+<script src="realm-orders.js?v=202612240415" type="text/realm"></script>
+<script src="realm-home.js?v=202612240415" type="text/realm"></script>
+<script src="realm-races.js?v=202612240415" type="text/realm"></script>
+<script src="realm-mate.js?v=202612240415" type="text/realm"></script>
+<script src="realm-live.js?v=202612240415" type="text/realm"></script>
+<script src="realm-coop.js?v=202612240415" type="text/realm"></script>
+<script src="realm-pvp.js?v=202612240415" type="text/realm"></script>
+<script src="realm-roamdoor.js?v=202612240415" type="text/realm"></script>
+<script src="realm-roamcard.js?v=202612240415" type="text/realm"></script>
+<script src="realm-lesson.js?v=202612240415" type="text/realm"></script>
+<script src="realm-door.js?v=202612240415" type="text/realm"></script>
+<script src="realm-voice.js?v=202612240415" type="text/realm"></script>
+<script src="realm-tower.js?v=202612240415" type="text/realm"></script>
+<script src="realm-tips.js?v=202612240415" type="text/realm"></script>
+<script src="realm-pass.js?v=202612240415" type="text/realm"></script>
+<script src="realm-guide.js?v=202612240415" type="text/realm"></script>
+<script src="meter.js?v=202612240415"></script>
+<script src="steady.js?v=202612240415"></script>
+<script src="game-fps.js?v=202612240415"></script>
+<script src="voice.js?v=202612240415"></script>
+<script src="video.js?v=202612240415"></script>
+<script src="auction.js?v=202612240415"></script>
+<script src="backup.js?v=202612240415"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612240321"></script>
-<script src="live.js?v=202612240321"></script>
+<script src="abyss.js?v=202612240415"></script>
+<script src="live.js?v=202612240415"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1117,6 +1162,8 @@ function defaultState(){
 }
 // Demo data with fresh ids, so demo classes never collide between teachers on the live site.
 function demoFresh(){const d=defaultState(),m={};const nid=o=>{m[o]=uid();return m[o]};d.classes.forEach(c=>c.id=nid(c.id));d.students.forEach(s=>{s.id=nid(s.id);s.classId=m[s.classId]});d.bosses.forEach(b=>{b.id=uid();b.classId=m[b.classId];const dm={};for(const k in b.dmg)dm[m[k]]=b.dmg[k];b.dmg=dm});return d}
+// class codes and usernames are part of a record's address in the database, where these can't be used
+const badId=v=>/\//.test(v)||/^(\.\.?|__.*__)$/.test(v);
 function mkUser(name,taken){const p=name.trim().toLowerCase().replace(/[^a-z ]/g,'').split(/\s+/);let b=(p[0]||'player')+(p[1]?p[1][0]:''),u=b,k=2;while(taken.includes(u))u=b+(k++);return u}
 function migrate(s){
   if(!s||!Array.isArray(s.students)||!Array.isArray(s.classes)||!s.settings)return null;
@@ -1146,18 +1193,25 @@ function statusText(){
 }
 async function flush(){
   if(store.writing){store.dirty=true;return}
-  store.writing=true;setStatus('saving');
+  clearTimeout(store.timer);store.wait=false;store.writing=true;setStatus('saving');
   try{
     if(store.kind==='live'){await lFlush(state)}
     else{const body=JSON.parse(JSON.stringify(state));
     if(store.db)await store.db.doc('app/state').set(body);
     else if(store.kind==='local')localStorage.setItem('clutch-state',JSON.stringify(body))}
-    setStatus('saved');
+    if(!store.wait)setStatus('saved');   // unless something changed meanwhile
   }catch(e){setStatus('error')}
   store.writing=false;
   if(store.dirty){store.dirty=false;flush()}
 }
-function save(){clearTimeout(store.timer);store.timer=setTimeout(flush,700)}
+function save(){clearTimeout(store.timer);store.wait=true;store.timer=setTimeout(flush,700);if(store.status==='saved')setStatus('saving')}
+// Leaving with a change that isn't in the database yet: it goes out at once, and the teacher's browser asks before it closes the page.
+const unsaved=()=>store.kind==='live'&&LIVE.ready&&!!(store.wait||store.writing||store.status==='error');
+if(typeof window!=='undefined'&&window.addEventListener){
+  const now=()=>{if(store.wait&&(store.kind!=='live'||LIVE.ready))flush()};
+  addEventListener('beforeunload',ev=>{if(!unsaved())return;now();if(LIVE.role==='teacher'){ev.preventDefault();ev.returnValue=''}});
+  addEventListener('pagehide',now);document.addEventListener('visibilitychange',()=>{if(document.hidden)now()});
+}
 async function load(){
   let loaded=null;
   try{
@@ -1174,6 +1228,7 @@ async function load(){
 }
 
 /* ============================================================ POINTS + ECONOMY */
+const isMissing=l=>/missing/i.test(l.name)&&l.t>Date.now()-7*864e5;
 function applyPoints(ids,name,pts,note){
   const g=uid(),cpp=state.settings.coinsPerPoint;
   ids.forEach(id=>{const s=S(id);if(!s)return;
@@ -1182,12 +1237,24 @@ function applyPoints(ids,name,pts,note){
     state.log.unshift({id:uid(),g,t:Date.now(),sid:id,name,pts,coins,xp,gm,note:note||''});
   });
   // old awards leave the log whole, so Undo never takes back only part of a class
-  if(state.log.length>400){let n=400;while(n&&state.log[n].g===state.log[n-1].g)n--;state.log.length=n||state.log.length}
+  // (missing work stays a week, since the Class page counts it)
+  if(state.log.length>400){let n=400;while(n&&state.log[n].g===state.log[n-1].g)n--;if(n)state.log=state.log.filter((l,i)=>i<n||isMissing(l))}
   save();return g;
 }
 function undoGroup(g){
   state.log.filter(l=>l.g===g).forEach(l=>{const s=S(l.sid);if(s){s.points-=l.pts;s.coins=Math.max(0,s.coins-l.coins);s.xp=Math.max(0,(s.xp||0)-(l.xp||0));s.gemBank=Math.max(0,(s.gemBank||0)-(l.gm||0))}});
   state.log=state.log.filter(l=>l.g!==g);save();
+}
+// What removed students leave outside their own record: bids, Realm save, plot, stamps, race times, player card and trading offers.
+async function forget(ids){
+  await flush();   // first the students themselves, so their open pages stop saving
+  if(store.kind==='live'){for(let i=0;store.writing&&i<600;i++)await wait(50);if(ids.some(i=>LIVE.base['students/'+i])){console.warn('Removed students: not saved yet, so their other records stay');return}}
+  for(const i of ids)await aucForget(i);
+  if(store.kind!=='live'){realmLate(async()=>{for(const i of ids)await rlHmForget(i)});return}
+  const db=LIVE.db,gone=new Set(ids),mine=c=>db.collection(c).where('owner','==',LIVE.owner).get();
+  const res=await Promise.allSettled(['realm','plots','stamps','races','cards','market'].map(async c=>{
+    const docs=(await mine(c)).docs.filter(d=>gone.has(d.data().sid));await Promise.all(docs.map(d=>d.ref.delete()))}));
+  res.forEach(r=>{if(r.status==='rejected')console.warn('Removed students',r.reason&&r.reason.message)});
 }
 function rollDrop(s){
   const d=state.settings.drops,pool=ITEMS.filter(i=>!i.free&&!i.quest&&itemOn(i.id));
@@ -1316,7 +1383,7 @@ function tRoster(){
   list.sort(ui.sort==='points'?(a,b)=>b.points-a.points:(a,b)=>a.name.localeCompare(b.name));
   const ids=new Set(list.map(s=>s.id)),start=new Date().setHours(0,0,0,0),td=state.log.filter(l=>l.t>=start&&ids.has(l.sid));
   const pos=td.filter(l=>l.pts>0).reduce((a,l)=>a+l.pts,0),ng=td.filter(l=>l.pts<0).reduce((a,l)=>a+l.pts,0);
-  const miss=state.log.filter(l=>ids.has(l.sid)&&/missing/i.test(l.name)&&l.t>Date.now()-7*864e5).length;
+  const miss=state.log.filter(l=>ids.has(l.sid)&&isMissing(l)).length;
   return`${c.hr?tImportNote(c):''}<div class="row ctools"><button class="btn pri" data-a="awardClass">Points for everyone</button>
      <button class="btn" data-a="multi" aria-pressed="${ui.multi}">${ui.multi?'Done selecting':'Select several'}</button>
      <span class="cstat muted"><b class="good num">+${pos}</b> <b class="bad num">${ng?signed(ng):'−0'}</b> today</span><span class="cstat muted"><b class="num">${miss}</b> missing work this week</span>
@@ -1517,11 +1584,11 @@ function sLocker(s){
     const part=(n,l)=>l.length?`<h4 class="phead">${n} <span class="num">${l.length}</span></h4><div class="items">${l.map(card).join('')}</div>`:'';
     body=(ui.shopHide?'':part('Yours',mine))+part('Shop',sale)+part('From drops',rare)||'<p class="muted">You own everything here.</p>';
   }
-  const dr=state.settings.drops,drop=dr.on?`<button class="btn sm pri" data-a="dropWin">🎁 Drop · <span class="coin num">${dr.cost}</span></button>`:'';
-  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button>${drop}</div>`:`<div class="float">${playerCard(s)}</div>${drop?`<div class="row figbar">${drop}</div>`:''}`;
+  const dr=state.settings.drops,drop=dr.on?`<button class="btn sm pri" data-a="dropWin">🎁 Drop <span class="coin num">${dr.cost}</span></button>`:'';
+  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Closer':'Whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random</button>${drop}</div>`:`<div class="float">${playerCard(s)}</div>${drop?`<div class="row figbar">${drop}</div>`:''}`;
   return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack">${partTabs(PART_GROUPS,'slot',ui.slot,groupOf(ui.slot)[0]==='look'?'':`<button class="phide" data-a="shopHide" aria-pressed="${!!ui.shopHide}">${ui.shopHide?'✓ ':''}Hide owned</button>`)}${body}</div></div>`;
 }
-const SLOTHINT={top:'Worn on your avatar. Drag to turn it around',bottom:'Worn on your avatar. Drag to turn it around',shoes:'Worn on your avatar. Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Worn on your avatar. Drag to turn it around',extra:'Worn on your avatar. Drag to turn it around',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
+const SLOTHINT={top:'Drag to turn it around',bottom:'Drag to turn it around',shoes:'Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Drag to turn it around',extra:'Drag to turn it around',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
 // Try-on and purchase sheet.
 function shopSheet(m){
   const s=S(ui.sId),i=ITEM[m.id];if(!s||!i)return'';
@@ -1573,6 +1640,7 @@ const ARCADE=[
  {id:'flap',s:'Fly your paper plane through the pencil gaps.',name:'Paper Route',run:flapGame,unit:'gaps',hint:'Tap, click or press Space to flap. One play is one life.',d:'Keep your flyer in the air and thread the gaps between the pencils. Each gap is one point.'},
  {id:'horde3d',s:'Throw paper airplanes at living homework.',name:'Homework Horde',frame:'horde3d.html',unit:'erased',hint:'Click the game first. Move with WASD. Aim with the mouse and click, or hold, to throw. Space to dodge, E for Paper Storm. No mouse? The arrow keys throw. On a touchscreen, the left thumb moves and the right thumb aims and throws.',d:'You are pencil-sized on a giant desk, and the homework has come to life. Throw paper airplanes and keep moving. Dodge pop quizzes, charging pencils, sticky pads and textbooks, and collect gold stars to fill your Paper Storm. Pick 1 of 3 powerups after every wave. A boss comes every fourth wave: the Paper Golem, the Big Blot and the Overdue Dragon. How many can you erase?'},
  {id:'hall3d',s:'Sprint down a floating school hallway. Run on the walls.',name:'Hallway Run',frame:'hall3d.html',unit:'metres',hint:'Click the game first. Steer with A and D or the left and right arrow keys. Space jumps, and holding it jumps higher. Run into a wall to run on it. On a touchscreen, steer with the arrows on the left and tap the right side to jump.',d:'The school has floated off into the sky, and you are late for class. Sprint down the hallway, jump the gaps, and run into a wall to turn it into the floor. Dodge vending machines and rolling basketballs, skid through goo and watch for taped tiles that drop out. Grab a skateboard, paper wings, spring shoes or a bubble on the way. Every star makes you run a little faster. You have one life. Extra lives are rare: collect 100 stars, or find a bubble. How far can you run?'},
+ {id:'mice3d',s:'Steal snacks by night and hide from the librarian’s cat.',name:'Library Mice',frame:'mice3d.html',unit:'points',hint:'Click the game first. Run with W A S D. Hold Space to hide as a book. Click to throw yarn for the cat, or press E. On a touchscreen, the left thumb runs, the yellow button hides you, and the pink button throws yarn.',d:'You and three classmates are mice in the school library, and it is closed. Steal cheese, cookies and cupcakes, carry them home to your mouse hole, and bring enough before the sun comes up. The librarian’s cat walks around all night, and his light shows where he looks. Run, throw him some yarn, or turn into a book. Close to other books he believes you, alone in the middle of the room he does not. Caught classmates end up under a glass until you set them free. After every night you pick 1 of 3 tricks, like pepper, soft socks or a paper mouse. A night without enough snacks ends the game, and so does losing all your hearts. Your score is all your points.'},
  {id:'camp3d',s:'Gather wood by day and keep the campfire burning by night.',name:'Snow Day Camp',frame:'camp3d.html',unit:'points',hint:'Click the game first. Walk with W A S D. Hold Space next to a tree to chop it down. Aim with the mouse and click to throw snowballs, or throw with the arrow keys. On a touchscreen, the left thumb walks, the right thumb throws, and the yellow button chops.',d:'Your whole class is snowed in, and there is one campfire. By day, chop trees and pull the logs to the fire on your sled. The bigger the fire, the farther you can go into the woods, where four classmates are waiting for help. At night the snow comes alive, and it wants to put your fire out. Throw snowballs to stop it, and stay in the light, because Old Antlers the snow moose hunts in the dark. After every night you pick 1 of 3 powers, like a bigger sled, a snow fort or a snowball machine. Every fourth night the Snow King comes. The game ends when you run out of hearts or the fire stays out. How many nights can you last?'},
  {id:'climb3d',s:'Climb a tall tower of lockers, pencils and flying paper to the golden bell.',name:'Locker Tower',frame:'climb3d.html',unit:'points',hint:'Click the game first. Run with A and D or the arrow keys. W and S go closer to the tower and away from it. Space or a click jumps, and holding it jumps higher. On a touchscreen, the left thumb runs and the button on the right jumps.',d:'Climb around the outside of a tower made of everything in school, and ring the golden bell at the top before time runs out. Jump from locker to locker, ride paper planes, bounce off erasers, and watch out for slamming doors, rolling basketballs and swinging rulers. One slip and you fall. Stars give points and a little more time. Maya and Leo climb too, and once one of them is at the top the clock runs faster. After every tower you pick 1 of 3 powers, like spring shoes, paper wings or a bubble. Every tower is a new one, taller and harder than the last. When time runs out, the game is over. How high can you climb?'},
  {id:'volley3d',s:'Pass, set and spike your way through every team in school.',name:'Gym Volleyball',frame:'volley3d.html',unit:'points',hint:'Click the game first. Run with WASD or the arrow keys. Space jumps. Click or press J to pass, set and spike, and point with the mouse to aim. To serve, hold the button and let go in the green. On a touchscreen, the left thumb runs and aims, and the buttons on the right jump and hit.',d:'Two against two in the school gym, you and a classmate against every team in school. Run to the yellow mark and pass the ball up, set it for your teammate, then jump and spike it down. Jump at the net to block. The Drama Club fakes, the Science Club curves the ball, the Basketball Team blocks everything, and the Magic Club hits three balls at once. Perfect timing fills your Star Spike. After every match you win, pick 1 of 3 powers, like spring shoes, foam hands or a rocket serve. First to 5 points wins a match. You get one rematch, and the second lost match ends the game. How many teams can you beat?'},
@@ -1598,6 +1666,7 @@ const ARC_ART={
   <path d="M30 76 q10 -4 20 0 q10 4 20 0" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>`,
  horde3d:`<image href="art/horde-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
  hall3d:`<image href="art/hall-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
+ mice3d:`<image href="art/mice-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
  camp3d:`<image href="art/camp-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
  climb3d:`<image href="art/climb-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
  volley3d:`<image href="art/volley-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
@@ -1761,7 +1830,7 @@ function chessDuelClose(){const d=ui.duel;if(!d)return;if(AR.stop){AR.stop();AR.
   if(DUEL.ch){DUEL.ch.close(d.role==='a');DUEL.ch=null}
   ui.duel={...d,phase:'over'};duelSetBusy(false);render()}
 // leaving from the site's own buttons (or another game starting)
-function chessDuelFinish(res){const d=ui.duel;if(!d.recorded)chessDuelReport(d,{result:res.left==='me'?'loss':res.win?'win':'loss',reason:res.left==='me'?'left':'left'});chessDuelClose()}
+function chessDuelFinish(res){const d=ui.duel;if(!d.recorded)chessDuelReport(d,{result:res.left==='me'||res.left==='lost'?'loss':res.win?'win':'loss',reason:res.left==='lost'?'lost':'left'});chessDuelClose()}
 // a chess match the page lost track of (closed tab, dead battery) counts as a loss on the next visit
 function chessLeftover(s){const c=s&&s.chess;if(!c||!c.live||ui.duel||isTeach())return;if(Date.now()-(c.live.t||0)<60000)return;
   // still playing it in another tab or on another device: leave it alone
@@ -1771,7 +1840,7 @@ function chessDuelScreen(s){
   const d=ui.duel,nm=first(d.oppSid);
   if(d.phase==='play')return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Chess 3D · You vs ${esc(nm)}</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="duelLeave">Leave match</button></div></div><div id="arcstage" class="stage arc soccerstage chessstage"></div><p class="muted" style="text-align:center">5 minutes each, plus 2 seconds every move. Checkmate ends the game on the spot. ${d.fee?`You paid ${d.fee} coins.`:''}</p></div>`;
   const r=d.res||{},sum=d.sum||{},c=chGet(s);
-  const head=r.result==='void'?"Match cancelled":r.reason==='left'&&r.result==='loss'?'You left the match':r.result==='win'?(r.reason==='left'?`${esc(nm)} left. You win!`:'You win!'):r.result==='draw'?'Draw':`${esc(nm)} wins`;
+  const head=r.result==='void'?"Match cancelled":r.reason==='lost'?DUEL_LOST:r.reason==='left'&&r.result==='loss'?'You left the match':r.result==='win'?(r.reason==='left'?`${esc(nm)} left. You win!`:'You win!'):r.result==='draw'?'Draw':`${esc(nm)} wins`;
   return`<div class="arena duelover ${r.result==='win'?'won':''}" style="text-align:center">${miniAv(d.oppSid)}<h3 class="muted">Chess 3D vs ${esc(nameOf(d.oppSid))}</h3><h2 class="${r.result==='win'?'good':''}" style="font-size:44px;margin:0">${head}</h2>
    ${sum.delta!=null?`<p class="big num">${sum.old} → ${sum.now} <span class="${sum.delta>=0?'good':'bad'}">${sum.delta>=0?'+':''}${sum.delta}</span></p>`:sum.note?`<p class="muted">${esc(sum.note)}</p>`:''}
    ${sum.coins?`<p class="duelcoins">${esc(sum.coins)}</p>`:''}<p class="muted">Rating <b class="num">${c.elo}</b> · ${c.w} W · ${c.l} L · ${c.d} D</p>
@@ -2112,6 +2181,7 @@ async function duelAsk(uid,sid){
   if(!duelReady())return;
   if(duelCoolLeft(sid)){ui.modal={type:'duel',msg:`${first(sid)} said no. You can challenge them again in ${duelCoolLeft(sid)} seconds.`};return renderModal()}const gf=duelFee(ui.duelGame||'soccer3d');if(S(ui.sId).coins<gf){ui.modal={type:'duel',msg:`You need ${gf} coins to challenge someone.`};return renderModal()}ui.modal={type:'duel'};
   try{await duelChallenge(uid,sid,ui.duelGame||'soccer3d')}catch(e){console.warn(e);ui.modal={type:'duel',msg:'That challenge could not be sent.'};return renderModal()}
+  const cr=DUEL.incoming[uid];if(cr)duelCross(uid,cr);
   renderModal();const o=DUEL.out;setTimeout(()=>{if(DUEL.out===o&&o.st==='wait'){o.st='late';duelCoolPut('cool',o.toSid);duelCancelKeep(o)}},20000);
 }
 function duelCancelKeep(o){// stop waiting but keep the message on screen
@@ -2136,6 +2206,16 @@ function duelOnChange(kind){
   if(ui.modal&&ui.modal.type==='duel')renderModal();
   if(kind==='online'&&ui.mode==='student'&&ui.sTab==='play'&&!ui.duel&&!(ui.arc&&ui.arc.phase==='play')&&!ui.vids&&!ui.modal)render();
 }
+/* Two students challenge each other to the same game at the same moment (both press
+   Rematch): that is a yes from both. The match of the one whose id comes first is
+   kept; the other takes theirs back and joins. True while there is nothing to ask. */
+function duelCross(from,v){
+  const o=DUEL.out;if(!o||o.mode||!v||v.mode||o.st!=='wait'||o.toUid!==from||duelGameOf(o)!==duelGameOf(v))return false;
+  if(ui.invite&&ui.invite.fromUid===from){ui.invite=null;clearTimeout(ui.inviteT)}
+  if(DUEL.uid<from){if(ui.modal&&ui.modal.type==='invite'){ui.modal={type:'duel'};renderModal()}return true}
+  if(!o.joins){o.joins=true;(async()=>{if(!await duelTakeBack())return;ui.invite={fromUid:from,sid:v.sid,mid:v.mid,game:v.game};inviteAnswer(true)})()}
+  return true;
+}
 function duelFlashTitle(msg){
   const old=document.title;let n=0;clearInterval(duelFlashTitle.t);
   duelFlashTitle.t=setInterval(()=>{if(!document.hidden||++n>40||!ui.invite){clearInterval(duelFlashTitle.t);document.title=old;return}document.title=n%2?'⚔ '+msg:old},700);
@@ -2151,6 +2231,7 @@ function duelInvites(){
   if(ui.invite&&!inc[ui.invite.fromUid]){const nm=first(ui.invite.sid);ui.invite=null;clearTimeout(ui.inviteT);if(ui.modal&&ui.modal.type==='invite'){ui.modal=null;renderModal()}if(shown)toast(nm+' cancelled the challenge');}
   for(const from in inc){const v=inc[from];if(ui.invite&&ui.invite.fromUid===from)continue;
     const old=v&&v.t&&DUEL.toffKnown&&duelNow()-v.t>45000;
+    if(shown&&!old&&duelCross(from,v))continue;
     if(!v||!v.mid||old){if(shown)LIVE.rt.ref(duelBox(DUEL.uid,from)).remove().catch(()=>{});continue}
     if(duelSnubbed(from)){if(shown)v.mode?duelAnswer2(from,v,'no'):duelAnswer(from,v,'no');continue}   // turned them down under 30 s ago
     if(ui.invite||duelIsBusy()||DUEL.pend){if(shown)v.mode?duelAnswer2(from,v,'busy'):duelAnswer(from,v,'busy');continue}
@@ -2168,6 +2249,7 @@ async function inviteAnswer(yes){
     if(yes){if(ok){ui.modal={type:'pend',v};renderModal()}else toast('That invite expired.')}
     return;
   }if(yes&&!duelTest(v.fromUid)&&S(ui.sId).coins<duelFee(duelGameOf(v)))yes=false;ui.invite=null;clearTimeout(ui.inviteT);ui.modal=null;renderModal();
+  if(yes&&!await duelTakeBack())return;
   const ok=await duelAnswer(v.fromUid,{mid:v.mid},yes?'go':'no');
   if(yes){if(ok)duelBegin({mid:v.mid,role:'b',oppUid:v.fromUid,oppSid:v.sid,game:v.game});else toast('That challenge expired.')}
 }
@@ -2176,7 +2258,11 @@ function duelBegin(d){
   leaveGame();if(DUEL.out)(DUEL.out.mode?duelCancel2():duelCancel());ui.modal=null;ui.invite=null;ui.mode='student';ui.sTab='play';
   const two=!!d.mode,free=two?d.free:duelTest(d.oppUid);
   const s=S(ui.sId),fee=free?0:Math.min(duelFee(duelGameOf(d)),s?s.coins:0);if(s&&fee){s.coins-=fee;save()}
-  ui.duel={...d,phase:'play',fee};DUEL.ch=two?duelChannel(d.mid,d.slot==='a'?null:d.slot):duelChannel(d.mid);duelSetBusy(true);render();
+  ui.duel={...d,phase:'play',fee};const ch=DUEL.ch=two?duelChannel(d.mid,d.slot==='a'?null:d.slot):duelChannel(d.mid);
+  if(two)ch.many();else ch.oppUid=d.oppUid;
+  ch.onDrop=(uid,off)=>{if(DUEL.ch!==ch||two||(ui.duel||{}).recorded)return;const nm=first(d.oppSid);toast(off?`${nm} lost the connection. Waiting a few seconds…`:`${nm} is back`)};
+  ch.onLost=()=>{if(DUEL.ch===ch&&ui.duel&&ui.duel.phase==='play'&&!ui.duel.recorded)duelFinish({win:false,left:'lost',my:0,opp:0})};
+  duelSetBusy(true);render();
 }
 // Recess Rumble 3D runs in its own page, inside a frame. It finds the match
 // through window.__soccerDuel: the connection, who is red and blue, and what
@@ -2278,7 +2364,7 @@ function duelMount(){
   if(duelGameOf(d)==='heist3d')return heistMount(host,s,d);
   if(duelGameOf(d)==='chess')return chessMountDuel(s,d);
   if(AR.stop){host.appendChild(AR.cv);return}
-  AR.cv=document.createElement('canvas');host.appendChild(AR.cv);
+  AR.cv=document.createElement('canvas');host.appendChild(AR.cv);arcSee(host);
   AR.stop=pongGame(AR.cv,s,res=>{AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})},false,{ch:DUEL.ch,role:d.role,oppUid:d.oppUid,oppName:nameOf(d.oppSid)});
 }
 function duelFinish(res){
@@ -2295,6 +2381,7 @@ function duelFinish(res){
   ui.duel={...d,phase:'over',res};duelSetBusy(false);render();
 }
 function teamNames(d,team){return d.roster.filter(r=>r.team===team).map(r=>r.sid===ui.sId?'You':r.ai?'Computer':first(r.sid)).join(' &amp; ')}
+const DUEL_LOST='You were away too long';
 function duelScreen2(s){
   const d=ui.duel,team=d.slot<'c'?'red':'blue',vs=`<b style="color:#ff5a68">${teamNames(d,'red')}</b> vs <b style="color:#4f9bff">${teamNames(d,'blue')}</b>`;
   if(d.phase==='play')return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Recess Rumble 3D · 2 vs 2</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="duelLeave">Leave match</button></div></div><div id="arcstage" class="stage arc soccerstage"></div><p class="muted" style="text-align:center">${vs}. You're <b style="color:${team==='red'?'#ff5a68':'#4f9bff'}">${team.toUpperCase()}</b>. Click the game first, then W A S D to run, hold J to shoot, F to call for a pass.${d.fee?` Win to get ${Math.min(d.fee,rumblePrize())} coins back.`:''}</p></div>`;
@@ -2313,7 +2400,7 @@ function duelScreen(s){
   if(d.phase==='play'&&soc)return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>${G.name} · You vs ${esc(first(d.oppSid))}</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="duelLeave">Leave match</button></div></div><div id="arcstage" class="stage arc soccerstage"></div><p class="muted" style="text-align:center">You're <b style="color:${team==='red'?'#ff5a68':'#4f9bff'}">${team.toUpperCase()}</b>. ${esc(G.rule)}${d.fee?` Win to get ${Math.min(d.fee,rumblePrize())} coins back.`:''} Click the game first, then W A S D to run, hold J to shoot, Space to jump, Shift to slide.${d.fee?` You paid ${d.fee} coins.`:''}</p></div>`;
   if(d.phase==='play')return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Desk Rally · You vs ${esc(first(d.oppSid))}</h3><button class="btn sm" data-a="duelLeave">Leave match</button></div><div id="arcstage" class="stage arc tall"></div><p class="muted" style="text-align:center">You're the pink eraser on your side. First to 5 wins.${d.fee?` You paid ${d.fee} coins and get 1 back for every point you score.`:''}</p></div>`;
   const r=d.res||{},rec=s.duel||{w:0,l:0};
-  const head=r.left==='me'?'You left the match':r.left?`${esc(first(d.oppSid))} left. You win!`:r.win?'You win!':`${esc(first(d.oppSid))} wins`;
+  const head=r.left==='me'?'You left the match':r.left==='lost'?DUEL_LOST:r.left?`${esc(first(d.oppSid))} left. You win!`:r.win?'You win!':`${esc(first(d.oppSid))} wins`;
   return`<div class="arena duelover ${r.win?'won':''}" style="text-align:center">${miniAv(d.oppSid)}<h3 class="muted">${esc(G.name)} vs ${esc(nm)}</h3><h2 class="${r.win?'good':''}" style="font-size:48px;margin:0">${head}</h2>${r.left?'':`<p class="big num">${r.my||0} – ${r.opp||0}</p>`}${r.fee?(soc?`<p class="duelcoins">${r.back?`Winner's prize <span class="coin num">+${r.back}</span> · `:''}${r.fee} coin entry · net <b class="num">−${r.fee-r.back}</b></p>`:`<p class="duelcoins"><span class="coin num">+${r.back}</span> back of your ${r.fee} entry${r.back===r.fee?' · you broke even':` · net <b class="num">−${r.fee-r.back}</b>`}</p>`):''}<p class="muted">Your duel record: <b class="num">${rec.w||0}</b> wins · <b class="num">${rec.l||0}</b> losses</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="duelRematch" ${S(ui.sId).coins<duelFee(duelGameOf(d))?'disabled':''}>Rematch</button><button class="btn" data-a="duelBack">Back to the arcade</button></div></div>`;
 }
 /* ---------- Play: the Realm's boss (realm-roamcard.js), the arcade and video breaks on one page ---------- */
@@ -2575,7 +2662,7 @@ function pongGame(cv,s,done,resume,P){
     }else{const X2=L-PX-BR,tc2=e.t+(X2-e.u)/e.vu*1000;
       // the ball has reached the other player: while their answer is on its way over the network,
       // keep it moving the way it most likely goes instead of freezing it at their paddle
-      if(now>tc2){const at=traj(e,tc2),wait=now-tc2;held+=dt;if(held>7&&over<0)P.ch.gone=true;
+      if(now>tc2){const at=traj(e,tc2),wait=now-tc2;if(P.ch.dropped||!P.ch.online())held=0;else held+=dt;if(held>7&&over<0){held=0;P.ch.quiet()}
         if(Math.abs(at.v-oppV)<PH/2+BR+.05){const sp=Math.hypot(e.vu,e.vv)*1.045;pos=traj({u:X2,v:at.v,vu:-Math.abs(e.vu)*1.045,vv:at.vv,t:tc2},Math.min(now,tc2+450))}
         else if(wait>450)pos=traj(e,tc2+450)}else held=0}
     if(blend){pos={...pos,u:pos.u+blend.u,v:pos.v+blend.v};const k=Math.exp(-dt*14);blend.u*=k;blend.v*=k;if(Math.abs(blend.u)+Math.abs(blend.v)<.002)blend=null}
@@ -2896,21 +2983,23 @@ const A={
   saveStudent(){
     const m=ui.modal,name=val('st-name'),pin=val('st-pin'),err=t=>{document.getElementById('st-err').textContent=t};
     if(!name)return err('Enter the student\'s name.');
-    const old=m.id&&S(m.id),same=old&&old.pin===pin;
+    const old=m.id&&S(m.id);if(m.id&&!old)return err('This student was removed.');
+    // what the window showed when it opened. Only what you changed is saved: the student may have earned coins or picked a password since
+    const was=id=>document.getElementById(id).defaultValue,num=id=>(parseInt(val(id),10)||0)-(parseInt(was(id),10)||0),same=old&&pin===was('st-pin');
     // (a student's own password stays as it is; any new code from you is a PIN, and they'll make a new password next time)
     if(!same&&!/^\d{4,8}$/.test(pin))return err('The PIN needs 4 to 8 digits.');
     const taken=state.students.filter(s=>s.id!==m.id).map(s=>s.user);
-    if(m.id){const s=S(m.id),u=val('st-user').toLowerCase();if(!u)return err('Enter a username.');if(taken.includes(u))return err('That username is taken. Pick another.');
-      if(!same)s.pwSet=false;s.name=name;s.pin=pin;s.user=u;s.classId=val('st-class');s.points=parseInt(val('st-pts'),10)||0;s.coins=Math.max(0,parseInt(val('st-coins'),10)||0)}
+    if(m.id){const s=S(m.id),u=val('st-user').toLowerCase();if(!u)return err('Enter a username.');if(badId(u))return err('A username can\'t have a / in it.');if(taken.includes(u))return err('That username is taken. Pick another.');
+      if(!same){s.pwSet=false;s.pin=pin}s.name=name;s.user=u;s.classId=val('st-class');s.points+=num('st-pts');s.coins=Math.max(0,s.coins+num('st-coins'))}
     else state.students.push({id:uid(),classId:val('st-class'),name,user:mkUser(name,taken),pin,points:0,coins:0,xp:0,owned:[],equip:{banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0});
     ui.modal=null;save();render();
   },
-  removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save();realmLate(()=>rlHmForget(d.v));aucForget(d.v)})},
+  removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save();forget([d.v])})},
   addClass(){ui.modal={type:'class'};renderModal()},
   saveClass(){const name=val('cl-name'),code=val('cl-code').toUpperCase(),err=t=>{document.getElementById('cl-err').textContent=t};
-    if(!name||!code)return err('Enter a name and a class code.');if(state.classes.some(c=>c.code.toUpperCase()===code))return err('Another class already uses that code.');
+    if(!name||!code)return err('Enter a name and a class code.');if(badId(code))return err('A class code can\'t have a / in it.');if(state.classes.some(c=>c.code.toUpperCase()===code))return err('Another class already uses that code.');
     const c={id:uid(),name,code,level:+val('cl-level')};state.classes.push(c);ui.classId=c.id;ui.modal=null;if(ui.tTab==='setup')ui.tOpen='c:'+c.id;save();render()},
-  delClass(d){const c=C(d.v),n=state.students.filter(s=>s.classId===d.v).length;confirmBox('Delete '+c.name+'?',n?`This also removes its ${n} students and everything they have earned. This cannot be undone.`:'This class has no students.','Delete',()=>{const gone=state.students.filter(s=>s.classId===d.v).map(s=>s.id);state.classes=state.classes.filter(x=>x.id!==d.v);state.bosses=state.bosses.filter(b=>b.classId!==d.v);state.students=state.students.filter(s=>s.classId!==d.v);save();(async()=>{for(const i of gone)await aucForget(i)})()})},
+  delClass(d){const c=C(d.v),n=state.students.filter(s=>s.classId===d.v).length;confirmBox('Delete '+c.name+'?',n?`This also removes its ${n} students and everything they have earned. This cannot be undone.`:'This class has no students.','Delete',()=>{const gone=state.students.filter(s=>s.classId===d.v).map(s=>s.id);state.classes=state.classes.filter(x=>x.id!==d.v);state.bosses=state.bosses.filter(b=>b.classId!==d.v);state.students=state.students.filter(s=>s.classId!==d.v);save();forget(gone)})},
   viewAs(d){ui.sId=d.v;ui.mode='student';ui.sTab='card';render()},
   sample(d){ui.sample=genQuestion(+d.v);render()},
   freshOpen(){ui.modal={type:'fresh'};renderModal()},
@@ -3028,7 +3117,7 @@ const CH={
   bname(el){const b=state.behaviors.find(x=>x.id===el.dataset.v);if(b){b.name=el.value.trim()||b.name;save()}},
   bpts(el){const b=state.behaviors.find(x=>x.id===el.dataset.v);if(b){const n=Math.max(1,Math.abs(parseInt(el.value,10))||1);b.pts=n*Math.sign(b.pts);save()}},
   cname(el){const c=C(el.dataset.v);if(c&&el.value.trim()){c.name=el.value.trim();save()}},
-  ccode(el){const c=C(el.dataset.v),v=el.value.trim().toUpperCase();if(c&&v&&!state.classes.some(x=>x!==c&&x.code.toUpperCase()===v)){c.code=v;save()}else{el.value=c.code;toast('Class codes have to be different from each other')}},
+  ccode(el){const c=C(el.dataset.v),v=el.value.trim().toUpperCase();if(c&&badId(v)){el.value=c.code;return toast('A class code can\'t have a / in it')}if(c&&v&&!state.classes.some(x=>x!==c&&x.code.toUpperCase()===v)){c.code=v;save()}else{el.value=c.code;toast('Class codes have to be different from each other')}},
   clevel(el){const c=C(el.dataset.v);if(c){c.level=+el.value;save()}},
   set(el){const t=el.dataset.t;setPath(el.dataset.k,t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value);save();if(t!=='int'||el.dataset.k.startsWith('drops.rates')||el.dataset.k==='arcade.cost')render()},
   iprice(el){const id=el.dataset.v;state.itemCfg[id]={...state.itemCfg[id],price:el.value===''?null:Math.max(0,parseInt(el.value,10)||0)};save()},
@@ -3044,6 +3133,8 @@ if(typeof METER_ACTIONS!=='undefined'){Object.assign(A,METER_ACTIONS);Object.ass
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
   document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el||el.disabled)return;const k=el.dataset.a;if(A[k])A[k](el.dataset,el,ev);else if(k==='rbGo')realmLate(()=>A[k](el.dataset,el,ev))});
+  // the page may draw itself again while the file window is open. The file then lands on the old field, which no longer reaches the listener below
+  document.addEventListener('click',ev=>{const f=ev.target;if(f.type==='file'&&f.dataset.c)f.addEventListener('change',()=>{if(!f.isConnected&&CH[f.dataset.c])CH[f.dataset.c](f)},{once:true})});
   document.addEventListener('submit',ev=>{const f=ev.target.closest('[data-c=vType]');if(!f)return;ev.preventDefault();const t=document.getElementById('v-txt');const v=t&&t.value.trim();if(v)vRun(v)});
   document.addEventListener('change',ev=>{const el=ev.target.closest('[data-c]');if(el){const k=el.dataset.c;if(CH[k])CH[k](el);else if(k==='rlSet')realmLate(()=>CH[k](el))}document.querySelectorAll('[data-fi]').forEach(x=>{const f=FOLD_INFO[x.dataset.fi];if(f)x.innerHTML=f()})});
   document.addEventListener('keydown',ev=>{
@@ -3130,9 +3221,9 @@ function liveRender(){
   if(!teacher&&!S(ui.sId)){liveOut();return}
   if(teacher)try{duelSync()}catch(e){console.warn('Duels unavailable',e)}
   if(!teacher&&LIVE.role==='student'){const me=S(ui.sId);if(me&&!me.pwSet&&!ui.pwAsked&&!ui.modal){ui.pwAsked=true;ui.modal={type:'setpw'};setTimeout(renderModal,0)}}
-  let h=`<header class="top"><div class="brand"><i></i>Orcutt Above</div>
+  let h=`<header class="top${teacher&&!stu?' ttop':''}"><div class="brand"><i></i>Orcutt Above</div>
     ${teacher?`<div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student preview</button></div>`:'<span></span>'}
-    <div class="row" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher&&!stu?`<button class="btn sm annbtn${annLive()?' on':''}" data-a="annOpen" title="Send a message every student sees">📢 ${annLive()?'Message is up':'Message students'}</button>`:''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
+    <div class="row tacts" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher&&!stu?`<button class="btn sm annbtn${annLive()?' on':''}" data-a="annOpen" title="Send a message every student sees">📢 Message<span class="tpl"> ${annLive()?'is up':'students'}</span></button>`:''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
   if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Setup to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
   h+=stu?renderStudent():renderTeacher();

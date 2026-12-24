@@ -42,4 +42,4 @@ export function pack(b,sort){
   let t=Buffer.from(JSON.stringify(j));t=Buffer.concat([t,Buffer.alloc(-t.length&3,32)]);const B=Buffer.concat(parts),h=Buffer.alloc(20),g=Buffer.alloc(8);
   h.write('glTF');h.writeUInt32LE(2,4);h.writeUInt32LE(28+t.length+B.length,8);h.writeUInt32LE(t.length,12);h.write('JSON',16);g.writeUInt32LE(B.length,0);g.write('BIN\0',4);
   return Buffer.concat([h,t,g,B])}
-if(process.argv[1].endsWith('.mjs'))for(const f of process.argv.slice(2)){const a=fs.readFileSync(f),b=pack(a,!f.endsWith('student-body.glb'));if(b!==a&&b.length<a.length)fs.writeFileSync(f,b);console.log(f.split('/').pop(),a.length,b.length)}
+if(process.argv[1].endsWith('pack.mjs'))for(const f of process.argv.slice(2)){const a=fs.readFileSync(f),b=pack(a,!f.endsWith('student-body.glb'));if(b!==a&&b.length<a.length)fs.writeFileSync(f,b);console.log(f.split('/').pop(),a.length,b.length)}
