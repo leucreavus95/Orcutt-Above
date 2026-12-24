@@ -17,7 +17,8 @@ const steady=(()=>{
   let free=false;   // the speed test (realm-speed.js) wants to see how fast it could be
   const book=/\bCrOS\b/.test(navigator.userAgent);let slow=book;
   try{slow=slow||Date.now()-localStorage.getItem(KEY)<WEEK}catch(e){}
-  const inRealm=()=>typeof RL3!=='undefined'&&!!(RL3.wrap||RLHM.wrap)&&!(typeof AR!=='undefined'&&AR.stop&&AR.cv&&AR.cv.isConnected);
+  // the Realm's files come one after another (realm-load.js), so RL3 can be there before RLHM is
+  const inRealm=()=>!!(typeof RL3!=='undefined'&&RL3.wrap||typeof RLHM!=='undefined'&&RLHM.wrap)&&!(typeof AR!=='undefined'&&AR.stop&&AR.cv&&AR.cv.isConnected);
   const capped=()=>slow&&!free&&inRealm()&&!document.querySelector('.cmx');
   function on(win){if(win.__steady)return;win.__steady=true;const ask=win.requestAnimationFrame.bind(win),drop=win.cancelAnimationFrame.bind(win);let L=new Map(),id=1e9,last=-1e9,asked=false;
     const turn=t=>{asked=false;if(!L.size)return;if(t-last<GAP&&t>=last&&capped()){asked=true;ask(turn);return}
