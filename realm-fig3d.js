@@ -317,12 +317,13 @@ export const fig={
   // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)
   kneel(uid){const F=byUid(uid);if(!F||F.dead||F.move==='kneel'||!(F.tripo&&F.tripo.kneel))return;F.api.play('kneel',{fade:.12,then:'kneeling'});F.move='kneel';F.rate=1;F.hitAt=Infinity},
   rise(uid){const F=byUid(uid);if(!F||F.dead||F.move!=='kneel')return;F.api.play('rise',{fade:.2,done:()=>{F.move=''}});F.move='rise';F.rate=1;F.hitAt=Infinity},
-  // knocked off his feet by something big: he plays his hit once and takes no other hits until the next loop or idle
-  knock(uid){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06});F.move='knock';F.rate=1.2;F.hitAt=1e9}},
+  // knocked off his feet by something big: he plays his hit once and takes no other hits meanwhile. Then he just stands, or everyone would wait
+  // for him (busy, below). stay: he is thrown or lifted, and whoever does that puts him down again with the next loop, idle or fall
+  knock(uid,stay){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06,done:()=>{if(F.move==='knock'&&!F.stay){F.move='';F.rate=1}}});F.move='knock';F.stay=!!stay;F.rate=1.2;F.hitAt=1e9}},
   // hurled to the floor: he lands in his defeat pose, lies there for `lie` seconds and gets up. Gives the seconds until he stands
   fall(uid,lie=.5){const F=byUid(uid);if(!F||F.dead)return 0;fallTo(F,lie);return LAND+lie+RISE+.2},
   // grabbed and lifted: like knock, but he hangs where he was
-  held(uid){const F=byUid(uid);fig.knock(uid);if(F&&F.hip&&F.move==='knock'){F.move='held';F.pin=.01}},
+  held(uid){const F=byUid(uid);fig.knock(uid,true);if(F&&F.hip&&F.move==='knock'){F.move='held';F.pin=.01}},
   down(uid){const F=byUid(uid);return !F||!!F.dead},
   // is anyone on the field doing anything but standing? The defeated don't count, and neither does one on his knees: he stays there for rounds
   busy(){for(const F of figs.values())if(F.unit.isConnected&&!F.dead&&F.move!=='kneel'&&(F.move||F.api.name!=='idle'))return true;return false},
