@@ -32,16 +32,17 @@ const FixDesk=(()=>{
     rows.forEach(r=>{if(r.sid&&rows.some(o=>o!==r&&o.k===r.k&&o.sid===r.sid))r.sure=false});
     rows.sort((a,b)=>a.sure-b.sure);const no=rows.filter(r=>!r.sure).length;
     wide(`<header><h1>Whose is whose?</h1><button class="btn" id="no">Cancel</button></header><div class="sheet"><h2>${no?`${no} ${no>1?'names need':'name needs'} you`:'Every name matches'}</h2><p class="soft">Each student can open only their own paper.</p>
-      <table class="res pick"><tbody>${rows.map((r,i)=>`<tr class="${r.sure?'':'ask1'}"><td><b>${esc(r.p.name)}</b><br><small class="soft">${esc(r.k.title)}</small></td><td><select data-i="${i}" aria-label="Student for ${esc(r.p.name)}"><option value="">${r.sid&&!r.sure?`Is it ${esc(nameOf(r.sid))}?`:'Don\'t give back'}</option>${r.from.map(s=>`<option value="${esc(s.id)}"${r.sure&&s.id===r.sid?' selected':''}>${esc(s.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+      <table class="res pick"><tbody>${rows.map((r,i)=>`<tr class="${r.sure?'':'ask1'}"><td><b>${esc(r.p.name)}</b><br><small class="soft">${esc(r.k.title)}</small></td><td><select data-i="${i}" aria-label="Student for ${esc(r.p.name)}"><option value="">${r.sure?'Don\'t give back':'Pick a student'}</option>${r.from.map(s=>`<option value="${esc(s.id)}"${r.sure&&s.id===r.sid?' selected':''}>${esc(s.name)}</option>`).join('')}</select>${r.sid&&!r.sure?`<button class="btn small" data-yes="${i}">It's ${esc(nameOf(r.sid))}</button>`:''}</td></tr>`).join('')}</tbody></table>
       <button class="btn go" id="yes" style="margin-top:16px">Give them back</button></div>`);
     $('#no').onclick=()=>route('');
+    app.querySelectorAll('[data-yes]').forEach(b=>b.onclick=()=>{$(`select[data-i="${b.dataset.yes}"]`).value=rows[b.dataset.yes].sid;b.closest('tr').classList.remove('ask1');b.remove()});
     $('#yes').onclick=async e=>{
       const to=new Map(packs.map(k=>[k,{}]));let twice='';
       app.querySelectorAll('[data-i]').forEach(s=>{const r=rows[s.dataset.i],kid=kids.find(k=>k.id===s.value);if(!kid)return;const t=to.get(r.k);if(Object.values(t).includes(kid))twice=kid.name;t[r.p.paper]=kid});
       if(twice)return tell(`Two papers are set to ${twice}.`);const n=[...to.values()].reduce((a,t)=>a+Object.keys(t).length,0);if(!n)return tell('Pick at least one student.');
       const b=e.currentTarget;b.disabled=true;let did=0;b.textContent='Giving them back…';
       try{for(const[k,t]of to)if(Object.keys(t).length)await store.give(k,t,()=>b.textContent=`${++did} of ${n}…`)}catch(x){console.warn(x);b.disabled=false;b.textContent='Try again';return tell('It stopped part way. Check your internet and press Try again.')}
-      await route('');tell(`${n} ${n>1?'papers are':'paper is'} back with students.`)};
+      const left=rows.length-n;await route('');tell(`${n} ${n>1?'papers are':'paper is'} back with students.${left?` ${left} ${left>1?'were':'was'} left out.`:''}`)};
   }
 
   /* ---------- one set ---------- */

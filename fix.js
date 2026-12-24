@@ -72,7 +72,7 @@ function paint(){
 }
 const say=(q,v)=>q.type==='pair'?`(${v.replace(',',', ').replace(/-/g,'−')})`:q.type==='choice'?q.choices[v]:q.unit==='$'?'$'+v:v.replace('-','−')+(q.unit?(q.unit==='%'?'':' ')+q.unit:'');
 const crop=(i,cls='')=>{const[x0,y0,x1,y1]=i.box,px=x1-x0<60?70:6,py=y1-y0<60?1:4,a=Math.max(0,x0-px),b=Math.max(0,y0-py),w=Math.min(W,x1+px)-a,h=Math.min(H,y1+py)-b;
-  return`<span class="crop ${cls}" style="aspect-ratio:${w}/${h};--cw:${Math.round(w*1.5)}px"><img data-crop="${i.page}" alt="Your answer" ${F.pics&&F.pics[i.page]?`src="${F.pics[i.page]}"`:''} style="width:${pc(W,w)};left:${pc(-a,w)};top:${pc(-b,h)}"></span>`};
+  return`<span class="crop ${x1-x0>250&&w/h>8?'long ':''}${cls}" style="aspect-ratio:${w}/${h};--cw:${Math.round(w*1.5)}px"><img data-crop="${i.page}" alt="Your answer" ${F.pics&&F.pics[i.page]?`src="${F.pics[i.page]}"`:''} style="width:${pc(W,w)};left:${pc(-a,w)};top:${pc(-b,h)}"></span>`};
 
 /* ---------- beside the paper: the score and the list ---------- */
 function over(){

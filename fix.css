@@ -55,6 +55,7 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
 .wrote{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .crop{position:relative;display:block;overflow:hidden;width:min(var(--cw),100%);max-width:100%;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line);background:#fff}
 .wrote:has(.crop:nth-child(2)) .crop{width:min(var(--cw),calc(50% - 5px))}
+.wrote:has(.crop:nth-child(2)) .crop.long{width:100%}
 .crop img{position:absolute;display:block;max-width:none;mix-blend-mode:multiply}
 .note{position:relative;background:var(--t,#e8f4ec);border-radius:16px;padding:16px 18px}
 .note .ptop{display:none}.note .bl{display:block!important}.note .blk{margin-bottom:12px}.note .blk:last-child{margin-bottom:0}
@@ -83,6 +84,7 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
 .kids .chip{justify-self:end;white-space:normal;text-align:center}
 .stones.sm{margin:0;flex-wrap:wrap}.stones.sm i{width:28px;height:28px;font-size:14px;font-style:normal;background:#e9eef3;color:var(--soft)}.stones.sm .done{background:var(--ok);color:#fff}.stones.sm .on{background:#ffecb8;color:#5c3f00}.stones.sm .stuck{background:var(--fix);color:#fff}
 .pick select{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:#fff}.pick .ask1 td{background:#fff6db}
+.pick .btn.small{margin-top:8px}.pick .ask1{font-size:inherit}.pick .soft{margin-bottom:0}
 .wide>.row .btn{border-color:transparent}
 
 /* the strip over the made-up papers */
