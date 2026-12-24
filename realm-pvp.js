@@ -128,7 +128,7 @@ const _rlbSyncPv=rlbSync;rlbSync=function(){_rlbSyncPv();const c=rlPvOn();if(!c)
 
 /* ---------- the arena window, with both arenas ---------- */
 // the battle arena itself lies behind it (tools/menu/scenes.js)
-{const e=document.createElement('style');e.textContent=`.rlm-win.m-arena .rlm-body{background:linear-gradient(rgba(20,16,36,.12),rgba(20,16,36,.3)),#2a2438 url(art/menu-arena.webp) 50% 40%/cover}
+{const e=document.createElement('style');e.textContent=`.rlm-win.m-arena .rlm-body{background:linear-gradient(rgba(20,16,36,.12),rgba(20,16,36,.3)),#2a2438 url(art/menu-arena.webp) 50% 0/cover}
 .rlm-win.m-arena .panel{background:rgba(24,20,42,.88)}.rlm-win.m-arena .pv-tabs{align-self:flex-start;background:rgba(24,20,42,.9)}
 @media(max-height:500px) and (min-width:560px){.rlm-win.m-arena .rl-arena{grid-template-columns:minmax(170px,30%) minmax(0,1fr);gap:10px}.rlm-win.m-arena .rl-arena>.stack{order:0}.rlm-win.m-arena .rl-opp .row{flex-wrap:nowrap;gap:5px}.rlm-win.m-arena .rl-opp .rl-mini{width:42px}.rlm-win.m-arena .rl-arena>.stack,.rlm-win.m-arena .rl-arena>.stack>.stack{gap:10px}.rlm-win.m-arena .panel{padding:10px 12px}}`;document.head.append(e)}
 const _rlArenaViewPv=rlArenaView;rlArenaView=function(s,p){if(!rlCfg().arena)return _rlArenaViewPv(s,p);const t=rlUI().atab||'live';

@@ -28,6 +28,7 @@ Object.assign(REALM_ACTIONS,{
 (function(){const e=document.createElement('style');e.textContent=`
 /* a village letterbox behind the letters (tools/menu/scenes.js) */
 .rlm-win.m-mail .rlm-body{background:#1a1836 url(art/menu-mail.webp) 50% 62%/cover}.rlm-win.m-mail .rlm-body:not(:has(.rl-nomail)){background-image:linear-gradient(rgba(20,16,36,.62),rgba(20,16,36,.62)),url(art/menu-mail.webp)}
+@media(max-height:500px){.rlm-win.m-mail .rlm-body{background-position-y:92%}}
 .rl-nomail{margin:auto auto 0;padding:10px 26px;border-radius:999px;background:rgba(20,16,36,.84);font:400 24px/1.2 var(--display);letter-spacing:.03em;text-transform:uppercase}
 .rl-mails{display:grid;gap:10px}.rl-letter{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(32,28,52,.92)}.rl-letter>img{width:60px;height:60px;object-fit:contain;flex:none}.rl-letter>div{flex:1;min-width:0}.rl-letter b{font-size:18px}.rl-letter small{display:block;font-size:14px;color:#d9d3e4}.rl-letter small span{color:#a9a3bb;margin-left:6px}.rl-letter.got{background:rgba(32,28,52,.75)}.rl-letter.got>:not(.good){opacity:.6}
 .rl-mrw{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}.rl-mrw>span{display:inline-flex;gap:6px;align-items:center}.rl-mrw .rl-mi{width:24px;height:24px}.rl-mrw b{font-size:16px}
