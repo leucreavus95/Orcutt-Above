@@ -10,7 +10,7 @@
    and a timetable (at) says where they are at any time. Someone who was held up walks a
    little faster until they are back on it.
    ================================================================ */
-import {dice,around,beside as next} from './realm-same.js?v=202612240426';
+import {dice,around,pass,beside as next} from './realm-same.js?v=202612240502';
 const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
 const SLOT=80,SPOTS=6;   // seconds from one place to stay to the next; how many spots each has
@@ -98,22 +98,22 @@ export function makeWalkers(A){
   // sig: what has been built in the village. When a workbench or a stand comes up, everybody plans anew
   function wake(T){const W=A.ways&&A.ways(T);if(W){if(T.sig!=='kept'){T.sig='kept';known(T,W)}T.fixed=A.people(true)}
     const sig=W?T.sig:A.build(T);if(T.sig!==sig){T.sig=sig;T.cells=null;for(const w of T.all||[])w.day=null}if(!W){T.base=A.people(false,T.id);T.fixed=A.people(true)}if(!W&&!T.cells){plan(T);T.spots=new Map();T.legs=new Map();T.prep=reach(T)}
-    if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,at:0,sx:0,sz:0,ax:0,az:0,side:0,tall:.95+(i*37%9)*.011}))}
+    if(!T.all)T.all=(A.looks[T.id]||[]).slice(0,MANY).map((l,i)=>({i,g:null,look:l.look,x:0,z:0,rot:0,speed:0,placed:false,at:0,sx:0,sz:0,ax:0,az:0,side:0,way:0,turns:0,shut:false,tall:.95+(i*37%9)*.011}))}
   function sleep(T){for(const w of T.all||[])lift(w)}
   // out of the world, to be put back later
-  const lift=w=>{if(w.g)A.scene.remove(w.g);Object.assign(w,{g:null,o:null,placed:false,speed:0,sx:0,sz:0,ax:0,az:0,side:0})};
+  const lift=w=>{if(w.g)A.scene.remove(w.g);Object.assign(w,{g:null,o:null,placed:false,speed:0,sx:0,sz:0,ax:0,az:0,side:0,way:0,turns:0,shut:false})};
 
   function think(T,w,dt,now){const S=A.students(),late=now-w.at;let p=at(T,w,w.at);
-    if(late>30||late<-5)w.at=now;else if(!p.go)w.at=Math.min(now,Math.max(w.at,p.until+.01));else w.at=Math.min(now,w.at+dt*(late>dt*1.5?1.35:1));
+    if(late>30||late<-5)w.at=now;else if(!p.go)w.at=Math.min(now,Math.max(w.at,p.until+.01));else w.at=Math.min(now,w.at+(w.shut?0:dt*(late>dt*1.5?1.35:1)));
     p=at(T,w,w.at);
     // nobody walks through anybody: both step aside a little
     let ox=0,oz=0;for(const q of T.all.concat(T.fixed)){const f=Array.isArray(q),r=f?1.3:.95,ex=p.x-(f?q[0]:q.px??q.x),ez=p.z-(f?q[1]:q.pz??q.z),e=Math.hypot(ex,ez);if(q===w||!f&&!q.placed||e>r)continue;const k=(r-e)*(f?1:.55),a=e<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*k;oz+=Math.cos(a)*k}
     if(ox||oz){if(!A.room(p.x+ox,p.z+oz,.32))ox=oz=0}w.px=p.x;w.pz=p.z;
     // a student: round them, or beside them where they stay. Whoever stands there already doesn't give way
     if(p.go||w.speed>.05){const[a,b]=p.go?around(w,p.x,p.z,p.rot,S,A.room):next(p.x,p.z,S);w.ax=a;w.az=b}ox+=w.ax;oz+=w.az;const e=Math.min(1,dt*3);w.sx+=(ox-w.sx)*e;w.sz+=(oz-w.sz)*e;
-    const x=p.x+w.sx,z=p.z+w.sz,v=Math.hypot(x-w.x,z-w.z)/Math.max(dt,.001);w.x=x;w.z=z;
+    const[x,z,met]=pass(w,p.x+w.sx,p.z+w.sz,S,A.room,dt),v=Math.hypot(x-w.x,z-w.z)/Math.max(dt,.001);const x0=w.x,z0=w.z;w.x=x;w.z=z;
     w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.03)w.speed=0;
-    w.rot+=turn(w.rot,p.rot)*Math.min(1,dt*(p.go?6:2.6))}
+    w.rot+=turn(w.rot,met&&v>.4?Math.atan2(x-x0,z-z0):p.rot)*Math.min(1,dt*(p.go?6:2.6))}
 
   let last=0;
   return{towns,at,write,
