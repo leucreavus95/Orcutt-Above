@@ -9,13 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612240955';
+import {inTurn} from './realm-light.js?v=202612241017';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240955';
-import {makeForge} from './realm-forge.js?v=202612240955';
-import {signPost} from './realm-village.js?v=202612240955';
-import {readRooms} from './realm-rooms.js?v=202612240955';
-import {makeCook} from './realm-cook.js?v=202612240955';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612241017';
+import {makeForge} from './realm-forge.js?v=202612241017';
+import {signPost} from './realm-village.js?v=202612241017';
+import {readRooms} from './realm-rooms.js?v=202612241017';
+import {makeCook} from './realm-cook.js?v=202612241017';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -81,7 +81,7 @@ export function makeGather(A){
   const add=(list,job)=>{for(const o of list){const t={id:o.id,job,o,x:o.x,z:o.z,reg:o.reg,kind:o.kind||o.ore,s:o.s,rot:o.rot,y:o.y-(job==='chop'||o.plain?.08:job==='mine'?.2:0),r:job==='pick'?.5:KIND[o.kind||o.ore].w*o.s/KIND[o.kind||o.ore].s,max:job==='pick'?3:o.plain?2:4};t.hp=t.max;things.push(t);byId.set(t.id,t)}};
   add(A.TREES,'chop');add(A.ORES,'mine');add(A.BUSHES,'pick');
   const matOf=t=>t.job==='mine'?t.o.ore:mats().reg[t.reg][t.job==='chop'?'wood':'plant'];
-  const cutAt=t=>.55*clamp(t.s/4,.8,1.15);    // how high above the ground a tree is cut
+  const cutAt=t=>.55*clamp(t.s/4,.8,1.15)+(t.sunk||0);    // how high above its foot a tree is cut. sunk: how deep the foot is in a slope
   // what is cut down now: id -> when. The site keeps the same list with the student's progress.
   const down=new Map(Object.entries((mats()||{}).cut||{}));
   for(const[id,at]of down){if(!byId.has(id)||Date.now()-at>BACK)down.delete(id);else if(byId.get(id).job!=='pick')setProp(id,false)}
