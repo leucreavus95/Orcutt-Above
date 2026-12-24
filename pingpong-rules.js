@@ -15,7 +15,7 @@ export const FOES=[
   {n:'Spinner Max',s:'His balls bend',lv:.6,run:2.7,fast:.06,curve:true},
   {n:'Smash Bea',s:'Every ball is a rocket',lv:.72,run:2.7,fast:.2},
   {n:'The Wall',s:'Nothing gets past Omar',lv:.95,run:3.9,fast:.04},
-  {n:'Coach Paddle',s:'He started the club',lv:1,run:3.5,fast:.16,curve:true,tall:1.24}];
+  {n:'Coach Paddle',s:'Started this club years ago',lv:1,run:3.5,fast:.16,curve:true,tall:1.24}];
 export function newGame(R=Math.random,o={}){
   const G={phase:'intro',round:o.round||0,hearts:HEARTS,score:0,powers:new Set(o.powers||[]),events:[],offer:[],men:[],ball:{x:0,y:1,z:2,t:0,a:null,from:0,fire:false},aim:{x:.5,z:-1.2},pts:[0,0],need:4,serve:0,rally:0,t:0,wait:0,stats:{won:0,points:0,perfect:0,rally:0}};
   const B=G.ball,ev=(k,e={})=>G.events.push({k,...e}),rr=(a,b)=>a+(b-a)*R(),has=k=>G.powers.has(k);
