@@ -206,7 +206,7 @@ view.addEventListener('contextmenu',e=>e.preventDefault());
 const setPtr=e=>{I.ptr.x=e.clientX;I.ptr.y=e.clientY;I.ptr.moved=performance.now();I.ptr.mouse=e.pointerType==='mouse'};
 view.addEventListener('pointermove',e=>{if(stick&&e.pointerId===stick.id){stick.x=e.clientX;stick.y=e.clientY}else if(e.pointerType==='mouse'||ptrId===e.pointerId)setPtr(e)});
 view.addEventListener('pointerdown',e=>{e.preventDefault();focus();if(paused||title)return;const m=e.pointerType==='mouse';if(!m)document.body.classList.add('touch');
-  if(!m&&C.move&&!stick&&(!C.drag||e.clientX<innerWidth*.45)){stick={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);return}
+  if(!m&&C.move&&!stick&&(!C.stick||C.stick(G))&&(!C.drag||e.clientX<innerWidth*.45)){stick={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);return}
   setPtr(e);if(m&&e.button===2){if(C.right)press(C.right);return}if(m&&e.button)return;if(C.tap&&(m||!C.move)){press(C.tap);tapOn=true}ptrId=e.pointerId;Object.assign(I.ptr,{x0:e.clientX,y0:e.clientY,down:true,up:false});view.setPointerCapture(e.pointerId)});
 for(const k of['pointerup','pointercancel'])view.addEventListener(k,e=>{if(stick&&stick.id===e.pointerId)stick=null;else if(ptrId===e.pointerId){setPtr(e);ptrId=null;tapOn=false;if(I.ptr.down){I.ptr.down=false;I.ptr.up=k==='pointerup'}}});
 $('mute').onclick=()=>{mute(!muted);$('mute').blur()};$('pausebtn').onclick=()=>{pause(!paused);$('pausebtn').blur()};$('resume').onclick=()=>pause(false);
