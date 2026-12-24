@@ -413,9 +413,9 @@ setInterval(()=>{const o=document.getElementById('rlb-mathov');if(o&&(!document.
 const rlQSecs=q=>Math.max(5,Math.round(rlCfg().mathTime*(q.slow?1.5:1)));
 // the teacher previewing a student, and the test student, get full strength on auto so fights can be tested quickly
 const rlFullAuto=()=>(typeof isTeach==='function'&&isTeach())||(!!rlCfg().tester&&rlCfg().tester===ui.sId);
-// choosing one of their own on an upright phone: the skill's text stands above the team's names and health, not over them
-function rlbAllyTip(){const el=document.getElementById('rlb-panel'),k=el&&el.querySelector('.rlb-sk.on');if(!k||innerWidth>700||innerHeight<=500)return;
-  const T=[...document.querySelectorAll('.rlb-u.targetable :is(.rlb-tag,.rlb-nm,.rlb-hp,.rlb-fx)')].map(e=>e.getBoundingClientRect()).filter(r=>r.height).map(r=>r.top);if(T.length)el.style.setProperty('--lift',Math.max(88,Math.round(k.getBoundingClientRect().top-Math.min(...T)+8))+'px')}
+// choosing one of their own: the skill's text stands above the team's names and health it would cover, as far as the screen allows
+function rlbAllyTip(){const el=document.getElementById('rlb-panel'),k=el&&el.querySelector('.rlb-sk.on'),t=k&&k.querySelector('.tip');if(!t)return;const low=innerWidth>700||innerHeight<=500?10:88,y=k.getBoundingClientRect().top,w=t.getBoundingClientRect();
+  const T=[...document.querySelectorAll('.rlb-u.targetable :is(.rlb-tag,.rlb-nm,.rlb-hp,.rlb-fx)')].map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.right>w.left-4&&r.left<w.right+4).map(r=>r.top);if(T.length)el.style.setProperty('--lift',Math.max(low,Math.min(Math.round(y-Math.min(...T)+8),Math.floor(y-t.offsetHeight-6)))+'px')}
 function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel');if(!el||!b)return;const B=b.B;
   const stage=document.getElementById('rlb-stage');let ov=document.getElementById('rlb-mathov');
   if(!b.math&&ov)ov.remove();

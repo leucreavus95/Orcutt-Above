@@ -68,5 +68,6 @@ function fxNews(e,next,last){if(STILL||!window.RlFig3d)return false;const q=fxSp
 .rlb-u.turn .rlb-ring{border:0;box-shadow:none;animation:rlAura 1s steps(16) infinite}
 .rlb-u.casting .rlb-ring{opacity:0}
 .rlb-u.targetable .rlb-ring{border:0;box-shadow:none;background-image:url(${fx3Src('aura-target')})!important;animation:rlAura 1.1s steps(16) infinite}
+.rlb-u.targetable:not(.e) .rlb-ring{background-image:url(${fx3Src('aura-heal')})!important}
 @keyframes rlAura{from{background-position:0 0}to{background-position:106.6667% 0}}
 `+['fire','water','gust','gold','dusk','dust','frost','volt','sound'].map(k=>`.rlb-u.turn[data-fx=${k}] .rlb-ring{background-image:url(${fx3Src('aura-'+k)})}`).join('\n');document.head.appendChild(st)})();

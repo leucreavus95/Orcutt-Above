@@ -158,7 +158,7 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
   const air=Math.max(0,1-Math.max(0,p.y-BH.floor)/.5);p.y=Math.max(BH.floor-.05,p.y)+arena.place.rise(p.x,p.z)*air;
   // lift: somebody holds him up, or has knocked him into the air (live-fx.js)
   if(F.lift){p.x+=F.lift[0];p.y+=F.lift[1];p.z+=F.lift[2]}
-  F.see={p,turn:Math.atan2(-hz,hx),roll:roll+(F.lift?F.lift[3]:0),alpha:F.shown*+cs.opacity*(el.classList.contains('veiled')?.6:1)*(el.classList.contains('wait')?0:1),filter:cs.filter,ring:el.classList.contains('targetable')?'target':el.classList.contains('turn')&&!el.classList.contains('casting')?el.dataset.fx||'gold':''};return F.see}
+  F.see={p,turn:Math.atan2(-hz,hx),roll:roll+(F.lift?F.lift[3]:0),alpha:F.shown*+cs.opacity*(el.classList.contains('veiled')?.6:1)*(el.classList.contains('wait')?0:1),filter:cs.filter,ring:el.classList.contains('targetable')?el.classList.contains('e')?'target':'heal':el.classList.contains('turn')&&!el.classList.contains('casting')?el.dataset.fx||'gold':''};return F.see}
 const _s=V(),_r=new THREE.Matrix4(),_t=new THREE.Matrix4();
 // put the model there: figures are posed at the origin facing +x, so only the group around them moves. squash: a skill folds him up: how long, high and wide he still is, and how far off the floor (live-fx.js)
 function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x,s.p.y+(F.squash?F.squash[3]:0),s.p.z);if(s.roll)F.hold.matrix.multiply(_r.makeRotationZ(-s.roll));F.hold.matrix.multiply(_r.makeRotationY(s.turn)).multiply(F.squash?_t.makeScale(k*F.squash[0],k*F.squash[1],k*F.squash[2]):_t.makeScale(k,k,k)).multiply(_t.makeTranslation(-F.mid.x,0,-F.mid.z));F.hold.updateMatrixWorld(true);
@@ -250,7 +250,7 @@ function prepare(R,scene,sun,figs,lights,drew){const t=performance.now(),hid=cov
   if(kept.show.children.length){if(!kept.show.parent)scene.add(kept.show);R.shadowMap.needsUpdate=true}else if(kept.n>=PROGS.length&&!kept.used.length){scene.remove(kept.show);kept.done=true}}
 function step(R,scene,figs){
   // the ring under whoever's turn it is, and the canvases of the effects, are on the graphics card before they are needed
-  const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target'].find(n=>!AURA[n]||AURA[n].image&&!warm.has(AURA[n]));
+  const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target','heal'].find(n=>!AURA[n]||AURA[n].image&&!warm.has(AURA[n]));
   if(A){const t=aura(A);if(t.image){warm.add(t);R.initTexture(t)}return true}
   if(!fxFloorOn.size&&!fxHitOn.size)for(const[o,x]of[[sheet,fxFloor()],[hits,fxHits()]])if(x&&x.canvas.width&&!warm.has(x.canvas)){const c=x.canvas;warm.add(c);c.fxBox.splice(0,4,0,0,c.width,c.height);if(send(R,o.material.uniforms,c))R.initTexture(o.material.uniforms.t.value);c.fxNew();return true}
   // what a champion brings along for his skills (LFX.ready)
