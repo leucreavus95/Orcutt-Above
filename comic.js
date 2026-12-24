@@ -74,6 +74,8 @@ const RlComic=(()=>{
 .cmx-fill{position:absolute;inset:0;background:#ffc51f;transform-origin:0 50%;transform:scaleX(0);will-change:transform}
 .cmx-shine{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%);animation:cmx-shine 1.5s linear infinite}
 @keyframes cmx-shine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+/* an upright phone: the time left goes under the name, so the name is never cut short */
+@media(max-width:480px){.cmx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}.cmx-row .cmx-n{grid-area:1/2}.cmx-row i{grid-area:2/1/3/3;text-align:left}}
 @media(max-height:460px){.cmx-foot{padding:5px 16px 8px;bottom:9px}.cmx-bar{height:12px;margin-top:3px}.cmx-row{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.cmx-box.tall,.cmx-mv,.cmx-shine{animation:none}.cmx-lit,.cmx-gleam,.cmx-fly{display:none}}`;
   const ON=new Map();let styled=false,bag=[],next=null;const fetched=new Map();
