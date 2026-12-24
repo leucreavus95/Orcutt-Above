@@ -43,7 +43,7 @@ const RL_FX={
   sigil:{n:'Sigil',c:'#a98bff',g:'✧',d:'Stacks up to 3: Aster\'s Rift Sweep detonates every Sigil for bonus damage'},
   static:{n:'Static',c:'#ffd23a',g:'ϟ',d:'Charged: chain lightning hits harder, and Tempest Drive or Stormstep discharges it for big damage'},
   soak:{n:'Soaked',c:'#5cc4f0',g:'≋',d:'Drenched: Thalos\'s blades cut deeper and his Deep Current drags it further back'},
-  blind:{n:'Blinded',c:'#9a6a3a',g:'◌',d:'Dirt in the eyes: its attacks have a 40% chance to miss'},
+  blind:{n:'Blinded',c:'#9a6a3a',g:'◌',d:'It can hardly see: its attacks have a 40% chance to miss'},
   drowsy:{n:'Drowsy',c:'#d9b98a',g:'z',d:'35% chance to doze off and lose its turn'},
   chill:{n:'Chill',c:'#7cc4ff',g:'❄',d:'Stacks up to 3: at 3 Chill it freezes solid and skips a turn'},
   rime:{n:'Rune Ward',buff:1,c:'#7cc4ff',g:'❖',d:'Enemies that hit it get Chilled'},
