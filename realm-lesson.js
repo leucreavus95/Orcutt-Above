@@ -101,7 +101,7 @@ const _rlMenuCloseC=rlMenuClose;rlMenuClose=function(){_rlMenuCloseC();rlCallChe
 
 /* ---------- following a side quest ---------- */
 // where a side quest is right now, for the marker. null: its place on the map (at) will do. false: the student has to find it, so nothing may point anywhere
-const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,edge:p=>{const S=rlEdgeQ(p)&&rlEdgeStep(p);return!S?RL_BRAM:S.look?false:S.xy||null},
+const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:(p,st)=>rlJoryAt(p,st)==='a2'?RL_SCRIPT.jory:RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,edge:p=>{const S=rlEdgeQ(p)&&rlEdgeStep(p);return!S?RL_BRAM:S.look?false:S.xy||null},
   lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?false:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys,
   words:(p,st)=>{const W=st.side.words||{},i=W.s?W.t.findIndex(v=>!v):-1;return i<0?RL_HEARTH.sanna:RL_FROZEN[i].at()},patrol:(p,st)=>(st.side.patrol||{}).s?RL_FLAG:RL_HEARTH.bruni,
   tune:(p,st)=>{const T=st.side.tune||{},i=T.s?T.t.findIndex(v=>!v):-1;return i<0?RL_SUNSPIRE.ilse:rlOff(RL_TUNE[i][0],RL_TUNE[i][2])},mirror:(p,st)=>{const Q=st.side.mirror||{};return Q.s&&!Q.won?rlOff(...RL_MIRROR):RL_SUNSPIRE.fenn},
