@@ -21,7 +21,7 @@ export const FOE_SKIN={golem:{tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f
  // Dot: only her ink changes, to the color of the ending the student picked. Her clothes, brass, pen and eyes keep their own
  dot:{ink:.043,tint:{light:'#f2b426',water:'#1668cf',wind:'#1f9147'}},
  // the paper golem: golden paper in the Archive, violet when his element is dark, as The Blank is (rlFoeSkin in realm-images.js); page edges stay pale
- papergolem:{pale:.33,plates:1,horn:[.5,.64],page:'vec3(.86,.8,.68)',tint:{d:'#3a2470',any:'#9c6d1c'}}};
+ papergolem:{pale:.33,plates:1,horn:[.5,.64],page:[.86,.8,.68],tint:{d:'#3a2470',any:'#9c6d1c'}}};
 
 // a burning core in a stone shell: the "fire" piece glows, hottest where it faces you; the stone piece keeps its light and dark, and its pale cracks glow too
 function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey=()=>'fireshell'+(F?1:0);m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:stone};sh.uniforms.uFire={value:fire};
@@ -39,8 +39,8 @@ function inkSkin(m,tint,pale){m.customProgramCacheKey=()=>'inkskin';m.onBeforeCo
 export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return;
   const snow=E.snow&&E.snow[r],tint=new Color(c).multiplyScalar(dim);
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();const book=q.material.name==='bookgolem';if(E.ink)return inkSkin(q.material,tint,E.ink);if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
-    if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'')+(E.horn?'-horn'+E.horn:'')+(book?'-book':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};
+    if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'')+(E.horn?'-horn':'')+(book?'-book':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};if(E.horn){sh.uniforms.uHorn={value:E.horn};sh.uniforms.uPage={value:E.page||[.62,.64,.62]}}
     if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(E.horn?'uniform vec2 uHorn;uniform vec3 uPage;':'')+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
       float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
-      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 hide=uTint*min(pow(lum/uPale,1.5),2.2);${E.plates?'hide=mix(diffuseColor.rgb*.8+uTint*.05,hide+uTint*.06,smoothstep(.05,.16,lum));':''}${E.horn?`hide=mix(hide,diffuseColor.rgb*${E.page||'vec3(.62,.64,.62)'}+uTint*.12,smoothstep(${E.horn},lum));`:''}${book?BOOK:''}diffuseColor.rgb=mix(hide,diffuseColor.rgb,eye);${snow?SNOW:''}`)}})}
+      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 hide=uTint*min(pow(lum/uPale,1.5),2.2);${E.plates?'hide=mix(diffuseColor.rgb*.8+uTint*.05,hide+uTint*.06,smoothstep(.05,.16,lum));':''}${E.horn?'hide=mix(hide,diffuseColor.rgb*uPage+uTint*.12,smoothstep(uHorn.x,uHorn.y,lum));':''}${book?BOOK:''}diffuseColor.rgb=mix(hide,diffuseColor.rgb,eye);${snow?SNOW:''}`)}})}

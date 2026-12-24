@@ -97,7 +97,7 @@ button.tseat:hover{border-color:#ff8a3d}.tseat.on{outline:2px solid #ff8a3d;outl
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px}
 button.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-input[type=text],input[type=number],input[type=password],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
 input[type=number]{width:84px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 label.f input,label.f select,label.f textarea{color:var(--text);font-size:16px;text-transform:none;letter-spacing:0;font-weight:500}
@@ -352,7 +352,7 @@ body.ab-open{overflow:hidden}
 .login{max-width:420px;margin:6vh auto 0;display:flex;flex-direction:column;gap:16px}
 .login h1{font-size:56px}
 .hazard{height:10px;background:repeating-linear-gradient(-45deg,var(--accent) 0 10px,#17140a 10px 20px);border-radius:2px}
-.loading{padding:80px 20px;text-align:center;color:var(--muted)}
+.loading{padding:80px 20px;text-align:center;color:var(--muted)}.loading h2{margin:18px 0 8px}.loading .btn{margin-top:16px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ============ depth pass: lighting, glass, motion ============ */
 body{background:radial-gradient(1100px 620px at 8% -12%,rgba(122,60,255,.28),transparent 60%),radial-gradient(900px 520px at 108% 6%,rgba(255,214,10,.08),transparent 60%),radial-gradient(900px 640px at 50% 118%,rgba(31,95,209,.22),transparent 62%),#111016;background-attachment:fixed}
@@ -410,7 +410,7 @@ button.item:hover{border-color:transparent}
 .btn.danger{color:#ff7a8f}
 .pill{background:linear-gradient(180deg,#2a2634,#1f1c27);border-color:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 button.pill[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#ddd6e6);box-shadow:0 6px 16px -8px rgba(255,255,255,.5)}
-input[type=text],input[type=number],input[type=password],select,textarea{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.1);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.1);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
 .bar{background:rgba(0,0,0,.4);border-color:rgba(255,255,255,.08);box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
 .bar>i{background:linear-gradient(90deg,#ffb800,#ffe45c);box-shadow:0 0 14px rgba(255,214,10,.5)}
 .big{text-shadow:0 4px 24px rgba(0,0,0,.6)}
@@ -754,6 +754,10 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
   .arc-card .arc-go{grid-column:1/-1;margin-top:8px}.arc-go .btn{min-height:40px}.arc-go>.row,.arc-go>.row .btn{width:100%}
   .arc-new{top:auto;bottom:4px;left:4px;padding:2px 5px;letter-spacing:.02em}.arc-info{top:4px;right:4px}
 }
+/* a game's picture in its info window keeps its shape, and is small where the screen is low */
+.modal>.arc-frame{flex:none}@media(max-height:460px){.modal>.arc-frame{width:min(100%,230px)}}
+/* notes stay above the buttons at the bottom of a phone */
+@media(max-width:760px){body:has(.dock) .toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
 /* a phone held sideways: everything beside each other fits its low screen */
 @media(max-height:460px){
   .home:not(.locker){grid-template-columns:156px minmax(0,1fr)}.home:not(.locker) .showcase{padding:0 0 12px}
@@ -776,80 +780,80 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612240928"></script>
-<script src="student.js?v=202612240928"></script>
-<script src="realm-load.js?v=202612240928"></script>
-<script src="realm-passes.js?v=202612240928"></script>
+<script src="comic.js?v=202612240955"></script>
+<script src="student.js?v=202612240955"></script>
+<script src="realm-load.js?v=202612240955"></script>
+<script src="realm-passes.js?v=202612240955"></script>
 <!-- the Realm's own files. They load when somebody opens it: realm-load.js -->
-<script src="realm-data.js?v=202612240928" type="text/realm"></script>
-<script src="realm-art.js?v=202612240928" type="text/realm"></script>
-<script src="realm-core.js?v=202612240928" type="text/realm"></script>
-<script src="realm-combo.js?v=202612240928" type="text/realm"></script>
-<script src="realm-people.js?v=202612240928" type="text/realm"></script>
-<script src="realm-pad.js?v=202612240928" type="text/realm"></script>
-<script src="realm-ui.js?v=202612240928" type="text/realm"></script>
-<script src="realm-battle.js?v=202612240928" type="text/realm"></script>
-<script src="realm-creature.js?v=202612240928" type="text/realm"></script>
-<script src="realm-roster.js?v=202612240928" type="text/realm"></script>
-<script src="realm-images.js?v=202612240928" type="text/realm"></script>
-<script src="realm-view.js?v=202612240928" type="text/realm"></script>
-<script src="realm-fx3.js?v=202612240928" type="text/realm"></script>
-<script src="realm-arenafx.js?v=202612240928" type="text/realm"></script>
-<script src="realm-foefx.js?v=202612240928" type="text/realm"></script>
-<script src="realm-bossfx.js?v=202612240928" type="text/realm"></script>
-<script src="realm-elemfx.js?v=202612240928" type="text/realm"></script>
-<script src="realm-captains.js?v=202612240928" type="text/realm"></script>
-<script src="realm-worldart.js?v=202612240928" type="text/realm"></script>
-<script src="realm-icons.js?v=202612240928" type="text/realm"></script>
-<script src="realm-rise.js?v=202612240928" type="text/realm"></script>
-<script src="realm-summon.js?v=202612240928" type="text/realm"></script>
-<script src="realm-craft.js?v=202612240928" type="text/realm"></script>
-<script src="realm-story.js?v=202612240928" type="text/realm"></script>
-<script src="realm-goals.js?v=202612240928" type="text/realm"></script>
-<script src="realm-ember.js?v=202612240928" type="text/realm"></script>
-<script src="realm-tide.js?v=202612240928" type="text/realm"></script>
-<script src="realm-lumen.js?v=202612240928" type="text/realm"></script>
-<script src="realm-mere.js?v=202612240928" type="text/realm"></script>
-<script src="realm-frost.js?v=202612240928" type="text/realm"></script>
-<script src="realm-archive.js?v=202612240928" type="text/realm"></script>
-<script src="realm-menu.js?v=202612240928" type="text/realm"></script>
-<script src="realm-music.js?v=202612240928" type="text/realm"></script>
-<script src="realm-battlesound.js?v=202612240928" type="text/realm"></script>
-<script src="realm-bag.js?v=202612240928" type="text/realm"></script>
-<script src="realm-meals.js?v=202612240928" type="text/realm"></script>
-<script src="realm-market.js?v=202612240928" type="text/realm"></script>
-<script src="realm-mail.js?v=202612240928" type="text/realm"></script>
-<script src="realm-merchant.js?v=202612240928" type="text/realm"></script>
-<script src="realm-stock.js?v=202612240928" type="text/realm"></script>
-<script src="realm-orders.js?v=202612240928" type="text/realm"></script>
-<script src="realm-home.js?v=202612240928" type="text/realm"></script>
-<script src="realm-races.js?v=202612240928" type="text/realm"></script>
-<script src="realm-mate.js?v=202612240928" type="text/realm"></script>
-<script src="realm-live.js?v=202612240928" type="text/realm"></script>
-<script src="realm-coop.js?v=202612240928" type="text/realm"></script>
-<script src="realm-pvp.js?v=202612240928" type="text/realm"></script>
-<script src="realm-roamdoor.js?v=202612240928" type="text/realm"></script>
-<script src="realm-roamcard.js?v=202612240928" type="text/realm"></script>
-<script src="realm-lesson.js?v=202612240928" type="text/realm"></script>
-<script src="realm-door.js?v=202612240928" type="text/realm"></script>
-<script src="realm-voice.js?v=202612240928" type="text/realm"></script>
-<script src="realm-tower.js?v=202612240928" type="text/realm"></script>
-<script src="realm-tips.js?v=202612240928" type="text/realm"></script>
-<script src="realm-pass.js?v=202612240928" type="text/realm"></script>
-<script src="realm-guide.js?v=202612240928" type="text/realm"></script>
-<script src="meter.js?v=202612240928"></script>
-<script src="steady.js?v=202612240928"></script>
-<script src="game-fps.js?v=202612240928"></script>
-<script src="voice.js?v=202612240928"></script>
-<script src="video.js?v=202612240928"></script>
-<script src="auction.js?v=202612240928"></script>
-<script src="backup.js?v=202612240928"></script>
+<script src="realm-data.js?v=202612240955" type="text/realm"></script>
+<script src="realm-art.js?v=202612240955" type="text/realm"></script>
+<script src="realm-core.js?v=202612240955" type="text/realm"></script>
+<script src="realm-combo.js?v=202612240955" type="text/realm"></script>
+<script src="realm-people.js?v=202612240955" type="text/realm"></script>
+<script src="realm-pad.js?v=202612240955" type="text/realm"></script>
+<script src="realm-ui.js?v=202612240955" type="text/realm"></script>
+<script src="realm-battle.js?v=202612240955" type="text/realm"></script>
+<script src="realm-creature.js?v=202612240955" type="text/realm"></script>
+<script src="realm-roster.js?v=202612240955" type="text/realm"></script>
+<script src="realm-images.js?v=202612240955" type="text/realm"></script>
+<script src="realm-view.js?v=202612240955" type="text/realm"></script>
+<script src="realm-fx3.js?v=202612240955" type="text/realm"></script>
+<script src="realm-arenafx.js?v=202612240955" type="text/realm"></script>
+<script src="realm-foefx.js?v=202612240955" type="text/realm"></script>
+<script src="realm-bossfx.js?v=202612240955" type="text/realm"></script>
+<script src="realm-elemfx.js?v=202612240955" type="text/realm"></script>
+<script src="realm-captains.js?v=202612240955" type="text/realm"></script>
+<script src="realm-worldart.js?v=202612240955" type="text/realm"></script>
+<script src="realm-icons.js?v=202612240955" type="text/realm"></script>
+<script src="realm-rise.js?v=202612240955" type="text/realm"></script>
+<script src="realm-summon.js?v=202612240955" type="text/realm"></script>
+<script src="realm-craft.js?v=202612240955" type="text/realm"></script>
+<script src="realm-story.js?v=202612240955" type="text/realm"></script>
+<script src="realm-goals.js?v=202612240955" type="text/realm"></script>
+<script src="realm-ember.js?v=202612240955" type="text/realm"></script>
+<script src="realm-tide.js?v=202612240955" type="text/realm"></script>
+<script src="realm-lumen.js?v=202612240955" type="text/realm"></script>
+<script src="realm-mere.js?v=202612240955" type="text/realm"></script>
+<script src="realm-frost.js?v=202612240955" type="text/realm"></script>
+<script src="realm-archive.js?v=202612240955" type="text/realm"></script>
+<script src="realm-menu.js?v=202612240955" type="text/realm"></script>
+<script src="realm-music.js?v=202612240955" type="text/realm"></script>
+<script src="realm-battlesound.js?v=202612240955" type="text/realm"></script>
+<script src="realm-bag.js?v=202612240955" type="text/realm"></script>
+<script src="realm-meals.js?v=202612240955" type="text/realm"></script>
+<script src="realm-market.js?v=202612240955" type="text/realm"></script>
+<script src="realm-mail.js?v=202612240955" type="text/realm"></script>
+<script src="realm-merchant.js?v=202612240955" type="text/realm"></script>
+<script src="realm-stock.js?v=202612240955" type="text/realm"></script>
+<script src="realm-orders.js?v=202612240955" type="text/realm"></script>
+<script src="realm-home.js?v=202612240955" type="text/realm"></script>
+<script src="realm-races.js?v=202612240955" type="text/realm"></script>
+<script src="realm-mate.js?v=202612240955" type="text/realm"></script>
+<script src="realm-live.js?v=202612240955" type="text/realm"></script>
+<script src="realm-coop.js?v=202612240955" type="text/realm"></script>
+<script src="realm-pvp.js?v=202612240955" type="text/realm"></script>
+<script src="realm-roamdoor.js?v=202612240955" type="text/realm"></script>
+<script src="realm-roamcard.js?v=202612240955" type="text/realm"></script>
+<script src="realm-lesson.js?v=202612240955" type="text/realm"></script>
+<script src="realm-door.js?v=202612240955" type="text/realm"></script>
+<script src="realm-voice.js?v=202612240955" type="text/realm"></script>
+<script src="realm-tower.js?v=202612240955" type="text/realm"></script>
+<script src="realm-tips.js?v=202612240955" type="text/realm"></script>
+<script src="realm-pass.js?v=202612240955" type="text/realm"></script>
+<script src="realm-guide.js?v=202612240955" type="text/realm"></script>
+<script src="meter.js?v=202612240955"></script>
+<script src="steady.js?v=202612240955"></script>
+<script src="game-fps.js?v=202612240955"></script>
+<script src="voice.js?v=202612240955"></script>
+<script src="video.js?v=202612240955"></script>
+<script src="auction.js?v=202612240955"></script>
+<script src="backup.js?v=202612240955"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612240928"></script>
-<script src="live.js?v=202612240928"></script>
+<script src="abyss.js?v=202612240955"></script>
+<script src="live.js?v=202612240955"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1191,22 +1195,37 @@ const owns=(s,id)=>ITEM[id].free||s.owned.includes(id);
 
 /* persistence: cloud doc when the page has it, this browser otherwise */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function setStatus(st){store.status=st;const el=document.getElementById('status');if(el){el.className='status'+(st==='saving'?' saving':st==='error'||store.kind==='none'?' warn':'');el.textContent=statusText()}}
+const statusCls=()=>'status'+(LINE.lost||store.status==='error'||store.kind==='none'?' warn':store.status==='saving'?' saving':'');
+function statusDraw(){const el=document.getElementById('status');if(el){el.className=statusCls();el.textContent=statusText()}}
+function setStatus(st){store.status=st;statusDraw()}
+/* A student's connection. It counts as lost when the browser says so, when the live connection (DUEL.down, live.js) has been gone for 5 seconds,
+   or when a save has had no answer for 10. What a student does meanwhile stays on this page and is saved once it is back. */
+const LINE={lost:false,tick:0};
+function lineCheck(){
+  const now=Date.now(),lost=store.kind==='live'&&LIVE.role==='student'&&LIVE.ready&&(navigator.onLine===false||!!DUEL.down&&now-DUEL.down>5000||store.writing&&now-store.since>10000);
+  if(lost===LINE.lost)return lost;
+  LINE.lost=lost;statusDraw();
+  if(LIVE.role==='student'&&LIVE.ready&&!RLUP.on)toast(lost?'No internet connection. Keep this page open, and what you do is saved when it\'s back.':'You\'re connected again.');
+  return lost;
+}
+function lineStart(){if(LINE.tick)return;LINE.tick=setInterval(lineCheck,1000);addEventListener('online',lineCheck);addEventListener('offline',lineCheck)}
 function statusText(){
+  if(LINE.lost)return'No connection';
   if(store.status==='error')return'Changes are not saving';
   if(store.status==='saving')return'Saving…';
   return store.kind==='cloud'||store.kind==='live'?'Saved':store.kind==='local'?'Saved in this browser only':'Preview: changes are not saved';
 }
 async function flush(){
   if(store.writing){store.dirty=true;return}
-  clearTimeout(store.timer);store.wait=false;store.writing=true;setStatus('saving');
+  const turn=store.turn;clearTimeout(store.timer);store.wait=false;store.writing=true;store.since=Date.now();setStatus('saving');
   try{
     if(store.kind==='live'){await lFlush(state)}
     else{const body=JSON.parse(JSON.stringify(state));
     if(store.db)await store.db.doc('app/state').set(body);
     else if(store.kind==='local')localStorage.setItem('clutch-state',JSON.stringify(body))}
+    if(turn!==store.turn)return;   // signed out before the answer came
     if(!store.wait)setStatus('saved');   // unless something changed meanwhile
-  }catch(e){setStatus('error')}
+  }catch(e){if(turn!==store.turn)return;setStatus('error')}
   store.writing=false;
   if(store.dirty){store.dirty=false;flush()}
 }
@@ -1292,7 +1311,7 @@ function render(){
   const stu=ui.mode==='student';
   let h=`<header class="top"><div class="brand"><i></i><span>Orcutt Above${verTag()}</span></div>
     <div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student</button></div>
-    <div id="status" class="status${store.status==='saving'?' saving':store.status==='error'||store.kind==='none'?' warn':''}">${statusText()}</div></header>
+    <div id="status" class="${statusCls()}">${statusText()}</div></header>
     <div class="proto">Prototype: both sides are open here so you can test them. A live version puts the teacher side behind your own login.</div>`;
   h+=stu?renderStudent():renderTeacher();
   $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();tFit();annSync();
@@ -1635,7 +1654,7 @@ function shopSheet(m){
       <div class="shopv-info"><p class="got">It's yours!</p><h2>${esc(i.name)}</h2><span class="rar ${i.rarity}">${i.rarity} ${slotName}</span>
         <p class="paid"><span class="coin num">−${m.paid}</span> · <span class="num">${s.coins}</span> coins left</p>
         <div class="row"><button class="btn pri" data-a="shopWear" data-v="${i.id}">${verb}</button><button class="btn" data-a="close">Keep shopping</button></div>
-        <p class="muted small">It's saved in your locker any time you want to switch.</p></div></div>`}
+        ${LINE.lost?`<p class="bad small">No connection. This is saved when it's back, so keep the page open.</p>`:`<p class="muted small">It's saved in your locker any time you want to switch.</p>`}</div></div>`}
   const act=own?(on?`<button class="btn" disabled>✓ ${['banner','frame','title'].includes(i.slot)?'In use':'Wearing it'}</button>`:`<button class="btn pri" data-a="shopWear" data-v="${i.id}">${['banner','frame','title'].includes(i.slot)?'Use it':'Wear it'}</button>`)
     :lock?`<button class="btn" disabled>Unlocks at level ${i.lvl}</button>`
     :`<button class="btn pri" data-a="buy" data-v="${i.id}" ${short?'disabled':''}>Buy for <span class="coin num">${p}</span></button>`;
@@ -2040,10 +2059,19 @@ function arcMount(){
 }
 // A game with its own page (Homework Horde, Hallway Run) runs in a frame laid over the stage, like Recess Rumble (see soccerPlace). It reads window.__horde:
 // end(score) keeps the score the moment a game is over, done(score,info) closes the game a little later.
+// Its files may not arrive (no connection): then it never asks for the student's name, look or best score, and fail() gives the coins back.
+function frameWatch(f,info,fail){
+  let seen=false;
+  for(const k of['name','look','best']){let v=info[k];Object.defineProperty(info,k,{enumerable:true,get(){seen=true;return v},set(x){v=x}})}
+  f.addEventListener('load',()=>setTimeout(()=>{if(!seen&&f.isConnected)fail()},1500));
+}
+const NO_GAME='The game could not load. Check your internet connection.',netGone=()=>navigator.onLine===false&&(toast('No internet connection. This game needs one, so nothing was paid.'),true);
 function frameMount(gm,s,over,keepScore){
   const w=document.createElement('div');w.id='soccerwrap';
   const f=document.createElement('iframe');f.className='soccerframe';f.title=gm.name;f.src=gm.frame+'?v='+siteV();f.allow='autoplay; fullscreen';
   window.__horde={name:s.name,look:lookOf(s.equip),best:((s.arc||{})[gm.id]||{}).best||0,end:keepScore,done:(score,info)=>{if(AR.stop){AR.stop();over(score,info)}}};
+  frameWatch(f,window.__horde,()=>{const a=ui.arc,st=S(ui.sId);if(!a||a.id!==gm.id||a.phase!=='play'||!st)return;
+    st.coins+=a.paid;st.aPlays=Math.max(0,(st.aPlays||0)-1);const r=(st.arc||{})[gm.id];if(r&&r.plays)r.plays--;arcStop();ui.arc=null;render();toast(NO_GAME+(a.paid?` Your ${a.paid} coins are back.`:''))});
   w.appendChild(f);document.body.appendChild(w);AR.cv=f;arcSee(document.getElementById('arcstage'));soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
@@ -2153,6 +2181,7 @@ function heistPick(list,broke,poor,fee,m){
 }
 async function heistAsk(){
   const P=ui.heistPick||[],fee=duelFee('heist3d');if(!duelReady()||!P.length)return;
+  if(lineCheck()){ui.modal={type:'duel',msg:'No internet connection. Try again when it\'s back.'};return renderModal()}
   if(S(ui.sId).coins<fee){ui.modal={type:'duel',msg:`You need ${fee} coins to play.`};return renderModal()}
   ui.modal={type:'duel'};
   try{await duelInviteAll(P,'heist3d')}catch(e){console.warn(e);ui.modal={type:'duel',msg:'Those invites could not be sent.'};return renderModal()}
@@ -2171,6 +2200,7 @@ function duel2WaitSheet(o){
 async function duelAsk2(){
   if(!duelReady())return;const P=ui.pick||{},gf=duelFee('soccer3d');
   if(!(P.mate&&P.opps&&P.opps.length===2))return;
+  if(lineCheck()){ui.modal={type:'duel',msg:'No internet connection. Try again when it\'s back.'};return renderModal()}
   if(S(ui.sId).coins<gf){ui.modal={type:'duel',msg:`You need ${gf} coins to play.`};return renderModal()}
   ui.modal={type:'duel'};
   try{await duelChallenge2(P.mate,P.opps,'soccer3d')}catch(e){console.warn(e);ui.modal={type:'duel',msg:'Those invites could not be sent.'};return renderModal()}
@@ -2216,6 +2246,7 @@ function duelCoolTick(){clearTimeout(duelCoolTick.t);if(!Object.values(duelCoolM
   duelCoolTick.t=setTimeout(()=>{if(ui.modal&&ui.modal.type==='duel'&&!DUEL.out)renderModal();duelCoolTick()},1000)}
 async function duelAsk(uid,sid){
   if(!duelReady())return;
+  if(lineCheck()){ui.modal={type:'duel',msg:'No internet connection. Try again when it\'s back.'};return renderModal()}
   if(duelCoolLeft(sid)){ui.modal={type:'duel',msg:`${first(sid)} said no. You can challenge them again in ${duelCoolLeft(sid)} seconds.`};return renderModal()}const gf=duelFee(ui.duelGame||'soccer3d');if(S(ui.sId).coins<gf){ui.modal={type:'duel',msg:`You need ${gf} coins to challenge someone.`};return renderModal()}ui.modal={type:'duel'};
   try{await duelChallenge(uid,sid,ui.duelGame||'soccer3d')}catch(e){console.warn(e);ui.modal={type:'duel',msg:'That challenge could not be sent.'};return renderModal()}
   const cr=DUEL.incoming[uid];if(cr)duelCross(uid,cr);
@@ -2383,6 +2414,7 @@ function rumbleMount(){
     ui.rumble={phase:'over',res};render()}};
   const w=document.createElement('div');w.id='soccerwrap';
   const f=document.createElement('iframe');f.className='soccerframe';f.src='soccer3d.html?vs=ai&solo=1&v='+siteV();f.allow='autoplay; fullscreen';
+  frameWatch(f,window.__soccerSolo,()=>{const u=ui.rumble,me=S(ui.sId);if(!u||u.phase!=='play'||!me)return;me.coins+=u.paid;save();A.rumbleQuit();toast(NO_GAME+(u.paid?` Your ${u.paid} coins are back.`:''))});
   w.appendChild(f);document.body.appendChild(w);AR.cv=f;arcSee(document.getElementById('arcstage'));soccerPlace();
   const keep=()=>soccerPlace();addEventListener('resize',keep);addEventListener('scroll',keep,true);
   const tick=setInterval(keep,400);
@@ -3055,6 +3087,7 @@ const A={
     ui.sId=s.id;ui.sTab='card';render()},
   jump(){realmFresh(val('li-jump'));ui.sId=val('li-jump');ui.sTab='card';render()},
   logout(){leaveGame();if(store.kind==='live'&&LIVE.role==='student')return liveOut();ui.sId=null;ui.drop=null;render()},
+  reload(){location.reload()},
   async verLoad(){if(unsaved())await flush();location.reload()},
   liveLogin(){liveLogin()},liveTeacher(){liveTeacher()},liveOut(){liveOut()},
   stab(d){leaveGame();if(d.v==='realm'&&ui.sTab!=='realm')realmFresh(ui.sId);ui.sTab=d.v;render()},
@@ -3086,7 +3119,7 @@ const A={
   heistAgain(){ui.duel=null;render();A.heistOpen()},
   heistPick(d){const P=ui.heistPick||(ui.heistPick=[]),i=P.findIndex(x=>x.uid===d.v);if(i>=0)P.splice(i,1);else if(P.length<3)P.push({uid:d.v,sid:d.sid});renderModal()},
   heistAsk(){heistAsk()},
-  rumbleAI(){const s=S(ui.sId),f=aiFee();if(!s)return;
+  rumbleAI(){const s=S(ui.sId),f=aiFee();if(!s||netGone())return;
     if(s.coins<f){toast(`You need ${f} coins to play the computer.`);return}
     leaveGame();const was=s.coins;if(f){s.coins-=f;save()}ui.rumble={phase:'play',paid:f};render();if(f)countCoins(was,s.coins)},
   rumbleQuit(){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null;render()},
@@ -3094,7 +3127,7 @@ const A={
   chessAI(){const s=S(ui.sId);if(!s)return;const p=chGet(s).pend;leaveGame();if(p){ui.chess={phase:'play',lvl:p.lvl,color:p.color,resume:p.moves};render();return}ui.chess={phase:'pick'};render()},
   chessResume(){const s=S(ui.sId),p=s&&chGet(s).pend;if(!p)return;ui.chess={phase:'play',lvl:p.lvl,color:p.color,resume:p.moves};render()},
   chessColor(d){ui.chessColor=d.v;render()},
-  chessStart(d){const s=S(ui.sId),lvl=+d.v,f=chessAIFee();if(!s||!CH_BOTS[lvl])return;if(s.coins<f){toast(`You need ${f} coins to play.`);return}
+  chessStart(d){const s=S(ui.sId),lvl=+d.v,f=chessAIFee();if(!s||!CH_BOTS[lvl]||netGone())return;if(s.coins<f){toast(`You need ${f} coins to play.`);return}
     const go=()=>{const c=chRec(s);
       // an unfinished game left behind counts as a loss
       if(c.pend&&!isTeach()){const p=c.pend;delete c.pend;if((p.moves||[]).length>=2)chessApply(s,CH_BOTS[p.lvl].elo,0)}else delete c.pend;
@@ -3115,7 +3148,7 @@ const A={
     if(/\s/.test(a))return err("Passwords can't have spaces.");
     if(a!==b)return err("Those two don't match. Type the same password twice.");
     const btn=document.querySelector('[data-a=pwSave]');if(btn){btn.disabled=true;btn.textContent='Saving…'}
-    try{await lSetPassword(a)}catch(e){console.warn('Password not saved',e);ui.modal={type:'setpw',failed:true,err:"That didn't save. Try again, or skip for now and tell your teacher."};return renderModal()}
+    try{if(lineCheck())throw new Error('no connection');await lSetPassword(a)}catch(e){console.warn('Password not saved',e);ui.modal={type:'setpw',failed:true,err:lineCheck()?"No internet connection, so that didn't save. Try again when it's back, or skip for now.":"That didn't save. Try again, or skip for now and tell your teacher."};return renderModal()}
     const me=S(ui.sId);if(me){me.pwSet=true;save()}
     ui.modal=null;renderModal();toast('Password saved. Use it next time you sign in.');
   },
@@ -3137,8 +3170,8 @@ const A={
     const still=matchMedia('(prefers-reduced-motion:reduce)').matches;ui.drop={phase:still?'done':'open',...r};render();
     if(!still)setTimeout(()=>{if(ui.drop&&ui.drop.item===r.item){ui.drop.phase='done';if(ui.modal&&ui.modal.type==='drops')renderModal()}},950)},
   arcInfo(d){ui.modal={type:'arcinfo',id:d.v};renderModal()},
-  arcPlay(d){const s=S(ui.sId),a=state.settings.arcade,gm=ARCADE.find(x=>x.id===d.v);if(!s||!gm||a.off[gm.id]||s.coins<payCost(gm.id)||arcLeft(s)<=0)return;
-    arcStop();s.coins-=payCost(gm.id);s.aPlays=(s.aPlays||0)+1;s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m};render()},
+  arcPlay(d){const s=S(ui.sId),a=state.settings.arcade,gm=ARCADE.find(x=>x.id===d.v);if(!s||!gm||a.off[gm.id]||s.coins<payCost(gm.id)||arcLeft(s)<=0||gm.frame&&netGone())return;
+    arcStop();const paid=payCost(gm.id);s.coins-=paid;s.aPlays=(s.aPlays||0)+1;s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m,paid};render()},
   arcQuit(){arcStop();ui.arc=null;render()},
 };
 // once the Realm's code is there (realm-load.js), its buttons work like all the others
@@ -3233,8 +3266,8 @@ async function liveEnterTeacher(user){
 async function liveEnterStudent(sess,login){
   ui.live={phase:'loading',msg:'Signing in…'};render();
   try{const r=await lStartStudent(sess);state=r.st;store.db=L_REALM_DB;LIVE.bootReset=(state.settings||{}).resetId||'';ui.mode='student';ui.sId=sess.sid;ui.sTab='card';ui.live={phase:'in'};
-    if(!S(sess.sid))throw new Error('gone');seenStart(login);render();try{DUEL.onChange=duelOnChange;duelStart()}catch(e){console.warn('Duels unavailable',e)}}
-  catch(e){console.error(e);try{await lSignOut(e&&e.message!=='gone')}catch(_){}ui.live={phase:'landing',serr:'Your sign-in ended. Sign in again, and ask your teacher if it keeps happening.'};render()}
+    if(!S(sess.sid))throw new Error('gone');seenStart(login);lineStart();render();try{DUEL.onChange=duelOnChange;duelStart()}catch(e){console.warn('Duels unavailable',e)}}
+  catch(e){console.error(e);try{await lSignOut(e&&e.message!=='gone')}catch(_){}ui.live={phase:'landing',serr:/unavailable|offline|network/i.test(String(e&&(e.code||e.message)))?'The internet connection was lost. Sign in again.':'Your sign-in ended. Sign in again, and ask your teacher if it keeps happening.'};render()}
 }
 async function liveLogin(){
   const btn=document.getElementById('ll-go'),err=document.getElementById('ll-err');if(!btn||btn.disabled)return;
@@ -3249,14 +3282,20 @@ async function liveTeacher(){
     await liveEnterTeacher(u)}
   catch(e){if(e&&/popup-closed|cancelled-popup/.test(e.code||''))return;console.warn(e);ui.live={phase:'landing',terr:lIdbErr(e)?"Your browser's storage needs a refresh. Reload this page and sign in again. If it keeps happening, close the browser completely and reopen it.":'Google sign-in did not finish ('+esc(e.code||e.message||'error')+').'};render()}
 }
-async function liveOut(){
-  leaveGame();clearTimeout(store.timer);try{await flush()}catch(e){}
+// Without a connection the database never answers, so signing out waits only a moment for it. What isn't saved by then is lost: ask first.
+async function liveOut(sure){
+  if(lineCheck()&&unsaved()&&!sure)return confirmBox('Sign out without a connection?','The last things you did aren\'t saved yet, and they are lost if you sign out now. Stay on this page until the connection is back to keep them.','Sign out anyway',()=>liveOut(true));
+  leaveGame();clearTimeout(store.timer);try{await(LIVE.role==='teacher'?flush():Promise.race([flush(),wait(LINE.lost?0:8000)]))}catch(e){}
+  store.turn=(store.turn||0)+1;store.writing=store.dirty=store.wait=false;store.status='saved';
   try{await lSignOut()}catch(e){}
-  ui.live={phase:'landing'};ui.sId=null;ui.drop=null;ui.modal=null;render();
+  LINE.lost=false;ui.live={phase:'landing'};ui.sId=null;ui.drop=null;ui.modal=null;render();
 }
 function liveRender(){
   const L=ui.live||{phase:'loading'};
-  if(L.phase==='loading'){$app().innerHTML=`<div class="loading">${esc(L.msg||'Loading…')}</div>`;return}
+  if(L.phase==='loading'){
+    // no answer for 8 seconds: say why. It goes on by itself once the database answers
+    if(!L.wait)L.wait=setTimeout(()=>{if(ui.live===L){L.slow=true;liveRender()}},8000);
+    $app().innerHTML=`<div class="loading">${esc(L.msg||'Loading…')}${L.slow?`<h2>This is taking long</h2><p>Check your internet connection. This page goes on by itself when it's back.</p><button class="btn" data-a="reload">Try again</button>`:''}</div>`;return}
   if(L.phase!=='in'){
     $app().innerHTML=`<header class="top"><div class="brand"><i></i><span>Orcutt Above${verTag()}</span></div></header>
     <main class="swrap"><div class="landing"><div class="login"><div class="hazard"></div><h1>Students</h1><p class="muted">Sign in with the class code from your teacher.</p>
@@ -3266,12 +3305,12 @@ function liveRender(){
      <div class="login teach"><h1>Teachers</h1><p class="muted">Sign in with your Google account to manage your classes.</p><button class="btn gbtn" data-a="liveTeacher"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Sign in with Google</button><p id="lt-err" class="bad" role="alert">${L.terr||''}</p></div></div></main>`;
     return}
   const teacher=LIVE.role==='teacher',stu=ui.mode==='student';
-  if(!teacher&&!S(ui.sId)){liveOut();return}
+  if(!teacher&&!S(ui.sId)){liveOut(true);return}
   if(teacher)try{duelSync()}catch(e){console.warn('Duels unavailable',e)}
   if(!teacher&&LIVE.role==='student'){const me=S(ui.sId);if(me&&!me.pwSet&&!ui.pwAsked&&!ui.modal){ui.pwAsked=true;ui.modal={type:'setpw'};setTimeout(renderModal,0)}}
   let h=`<header class="top${teacher&&!stu?' ttop':''}"><div class="brand"><i></i><span>Orcutt Above${verTag()}</span></div>
     ${teacher?`<div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student preview</button></div>`:'<span></span>'}
-    <div class="row tacts" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher&&!stu?`<button class="btn sm annbtn${annLive()?' on':''}" data-a="annOpen" title="Send a message every student sees">📢 Message<span class="tpl"> ${annLive()?'is up':'students'}</span></button>`:''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
+    <div class="row tacts" style="gap:12px;align-items:center"><div id="status" class="${statusCls()}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher&&!stu?`<button class="btn sm annbtn${annLive()?' on':''}" data-a="annOpen" title="Send a message every student sees">📢 Message<span class="tpl"> ${annLive()?'is up':'students'}</span></button>`:''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
   if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Setup to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
   h+=stu?renderStudent():renderTeacher();
