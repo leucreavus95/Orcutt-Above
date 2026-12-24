@@ -18,6 +18,8 @@ export const FOE_SKIN={golem:{tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f
  crab:{pale:.55,plates:1,horn:[.52,.6],tint:{t:'#0a5674',e:'#8a200c',any:'#0a5674'}},
  // the inkling: his ink takes the color and shines wet, his nibs stay charcoal
  inkling:{pale:.62,plates:1,gloss:.28,tint:{a:'#0b4a3a',any:'#261878'}},
+ // Dot: only her ink changes, to the color of the ending the student picked. Her clothes, brass, pen and eyes keep their own
+ dot:{ink:.043,tint:{light:'#d89a1c',water:'#1668cf',wind:'#1f9147'}},
  // the paper golem: golden paper in the Archive, violet when his element is dark, as The Blank is (rlFoeSkin in realm-images.js); page edges stay pale
  papergolem:{pale:.33,plates:1,horn:[.5,.64],page:'vec3(.86,.8,.68)',tint:{d:'#3a2470',any:'#9c6d1c'}}};
 
@@ -29,10 +31,14 @@ const SNOW='diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.88,.97),smoothstep(.4
 
 // the paper golem's book has the right third of his picture: its leather takes the color, gold lines, pages and iron keep their own
 const BOOK='if(vMapUv.x>.6667){vec3 own=diffuseColor.rgb;eye=0.;hide=mix(uTint*min(pow(lum/.2,1.25),1.9),own*vec3(1.05,.95,.72),smoothstep(.15,.3,own.r-own.b));if(vMapUv.y>.648&&!(vMapUv.x>.88&&vMapUv.y>.782&&vMapUv.y<.883)&&!(vMapUv.x>.944&&vMapUv.y>.88))hide=own*vec3(.9,.84,.74);}';
+// ink is everything in the picture that is far bluer than red or green; its light and dark stay
+function inkSkin(m,tint,pale){m.customProgramCacheKey=()=>'inkskin';m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:pale};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;').replace('#include <map_fragment>',`#include <map_fragment>
+      float ink=smoothstep(.25,.55,(diffuseColor.b-max(diffuseColor.r,diffuseColor.g))/max(diffuseColor.b,.004)),lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uTint*min(lum/uPale,1.6),ink);`)}}
 // give the model `o` the colors of region r. Color: three.js's own. dim: darkens the tint where the lights are strong
 export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return;
   const snow=E.snow&&E.snow[r],tint=new Color(c).multiplyScalar(dim);
-  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();const book=q.material.name==='bookgolem';if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
+  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();const book=q.material.name==='bookgolem';if(E.ink)return inkSkin(q.material,tint,E.ink);if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
     if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'')+(E.horn?'-horn'+E.horn:'')+(book?'-book':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};
     if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>
