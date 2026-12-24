@@ -1,0 +1,20 @@
+// What only Paper Route can do, for tools/kit/play.js, site.js and card.js
+const kit='const R=await import("/grow-kit.js"),H=await import("/route-rules.js");const go=(st=0,up={})=>{const g=fresh(R.seeded(4),st);T.A.bot=null;Object.assign(g.up,up);g.start(st);run(.05);return g},clear=g=>{g.things=[];g.coins=[];g.packs=[]},ride=x=>T.A.bot=()=>[0,x,0];';
+module.exports={page:'route3d.html',test:'ROUTE',name:'Paper Route',apart:'#goal,#sack,#blow',fits:'#goal,#sack,.touch #blow',steer:{at:()=>[T.G.x,0],wait:0},
+ list:[['a paper lands on a lit doormat',kit+'const g=go();clear(g);g.v=11.5;g.x=-1.5;ride(-1.5);const h=g.houses.find(h=>h.side<0&&h.want);g.s=h.s-.5-11.5*.55*H.FLY;run(.02);T.A.bot=null;T.A.stick.x=0;window.h=h','h.got&&T.G.done===1&&T.G.score>=100','throw','',async({p,T})=>{if(T)await p.tap('#blow');else{const s=await p.evaluate(()=>T.A.onScreen(-1.5,0,-T.G.s-2));await p.mouse.move(...s);await p.mouse.down();await p.mouse.up()}await p.evaluate(()=>run(.9))}],
+ ['Space throws too',kit+'const g=go();clear(g);run(.4);window.n0=g.papers','T.G.papers===n0-1','','mouse',async({p})=>{await p.keyboard.press('Space');await p.evaluate(()=>run(.2))}],
+ ['the mailbox pays more',kit+'const g=go();clear(g);g.x=2;const h=g.houses.find(h=>h.side>0&&h.want);g.s=h.s-9;g.air.push({s:h.s-3.2,x:2,x0:2,s0:h.s-3.6,side:1,t:0,v:2,h0:1.2});ride(2);run(.7);window.h=h','h.box&&T.G.score>=250','box'],
+ ['a throw into the grass counts nothing',kit+'const g=go();clear(g);const h=g.houses.find(h=>h.side<0&&h.want);g.houses=[h];g.s=h.s+9;g.air.push({s:g.s,x:0,x0:0,s0:g.s,side:-1,t:0,v:5,h0:1.2});run(.8)','T.G.done===0&&T.G.row===0'],
+ ['a trash can knocks you over',kit+'const g=go();clear(g);g.v=11;g.x=0;g.s=30;g.things=[{k:"can",s:33,x:0}];ride(0);run(.55)','T.G.down>0&&T.G.crashes===1&&T.G.papers===10','crash'],
+ ['then you ride on',kit+'run(3)','T.G.down<=0&&T.G.v>6'],
+ ['a helmet saves one crash',kit+'const g=go(0,{helmet:1});clear(g);g.v=11;g.x=0;g.s=30;g.things=[{k:"can",s:33,x:0}];ride(0);run(.55)','T.G.crashes===0&&T.G.save===0'],
+ ['a ramp jumps over a car',kit+'const g=go();clear(g);g.v=11.5;g.x=0;g.s=30;g.things=[{k:"ramp",s:33,x:0},{k:"cone",s:38,x:0}];ride(0);run(.6)','T.G.hop>.6&&T.G.crashes===0','jump'],
+ ['a dog runs across',kit+'const g=go(1);clear(g);g.s=60;g.x=3;g.things=[{k:"dog",s:74,x:-6,v:2.6,on:false}];ride(3);run(.8)','T.G.things[0].on&&T.G.things[0].x>-5','dog'],
+ ['coins and bundles',kit+'const g=go();clear(g);g.v=11;g.x=0;g.s=30;g.papers=2;g.coins=[{s:33,x:0,h:.7},{s:34.5,x:0,h:.7}];g.packs=[{s:37,x:0}];ride(0);run(1)','T.G.money===6&&T.G.papers===11'],
+ ['the end of the street, and the shop',kit+'const g=go();clear(g);g.done=g.need;g.money=300;g.s=g.Y().len-2;run(1.2)','T.G.phase==="done"&&!T.G.failed','end'],
+ ['the shop sells gear',kit+'run(4,()=>T.G.phase==="shop");run(.1)','T.G.phase==="shop"','shop'],
+ ['a card buys and the next street starts',kit+'T.G.buy("bag");T.G.next();run(.8)','T.G.street===1&&T.G.papers===18&&T.G.phase==="play"'],
+ ['the last street with twin paper planes',kit+'const g=go(2,{bag:2,twin:1,helmet:2,magnet:1,plane:1});T.A.bot=H.player(H.SKILL.good,R.seeded(4));run(9);T.A.bot=null','T.G.done>5','street3'],
+ ['three streets win',kit+'const g=go(2);clear(g);g.done=g.need;g.v=14;g.s=g.Y().len-1;run(3.6)','T.G.won&&T.G.phase==="done"','won'],
+ ['too few papers end it',kit+'const g=go();clear(g);g.s=g.Y().len-1;run(3)','T.G.phase==="over"&&!T.G.won']],
+ card:`const R=await import('/grow-kit.js'),H=await import('/route-rules.js');T.begin();const g=T.G=T.newGame(R.seeded(5));g.v=11.5;g.x=-.6;const r=T.R.render;T.R.render=()=>{};const h=g.houses.filter(h=>h.side<0&&h.want)[2];g.s=h.s-9;g.things=g.things.filter(o=>Math.abs(o.s-h.s)>7);let k=0;T.A.bot=()=>[0,-.6,k++===26?-1:0];for(let i=0;i<36;i++)T.advance(1/60);T.R.render=r;T.advance(1/60);view([3.4,2.9,-g.s+6.2],[-1.4,1.1,-g.s-3],38)`};
