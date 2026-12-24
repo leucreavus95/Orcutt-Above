@@ -14,10 +14,11 @@
    ============================================================ */
 const steady=(()=>{
   const KEY='rl3-steady',WEEK=6048e5,GAP=1000/30-6;   // 6 ms early at most: the screen's own rhythm decides the exact moment
+  let free=false;   // the speed test (realm-speed.js) wants to see how fast it could be
   const book=/\bCrOS\b/.test(navigator.userAgent);let slow=book;
   try{slow=slow||Date.now()-localStorage.getItem(KEY)<WEEK}catch(e){}
   const inRealm=()=>typeof RL3!=='undefined'&&!!(RL3.wrap||RLHM.wrap)&&!(typeof AR!=='undefined'&&AR.stop&&AR.cv&&AR.cv.isConnected);
-  const capped=()=>slow&&inRealm()&&!document.querySelector('.cmx');
+  const capped=()=>slow&&!free&&inRealm()&&!document.querySelector('.cmx');
   function on(win){if(win.__steady)return;win.__steady=true;const ask=win.requestAnimationFrame.bind(win),drop=win.cancelAnimationFrame.bind(win);let L=new Map(),id=1e9,last=-1e9,asked=false;
     const turn=t=>{asked=false;if(!L.size)return;if(t-last<GAP&&t>=last&&capped()){asked=true;ask(turn);return}
       last=t;const now=L;L=new Map();for(const[k,f]of now)if(!gone.delete(k))try{f(t)}catch(e){win.reportError?win.reportError(e):console.error(e)}gone.clear()};
@@ -25,5 +26,5 @@ const steady=(()=>{
     win.requestAnimationFrame=f=>{if(!capped()&&!L.size)return ask(f);L.set(++id,f);if(!asked){asked=true;ask(turn)}return id};
     win.cancelAnimationFrame=k=>{if(k<=1e9)return drop(k);if(!L.delete(k))gone.add(k)}}
   on(window);window.steadyOn=on;   // for the pages in frames
-  return window.steadyRun={on,get capped(){return capped()},slow(){slow=true;try{localStorage.setItem(KEY,Date.now())}catch(e){}}};
+  return window.steadyRun={on,free(v){free=v},get capped(){return capped()},slow(){slow=true;try{localStorage.setItem(KEY,Date.now())}catch(e){}}};
 })();

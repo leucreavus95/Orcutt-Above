@@ -35,7 +35,7 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
     else if(m.k==='out'){A.delete(m.id);rlLvTell('out',m.id)}
     else if(m.k==='co')rlCoGot(m);   // a boss fight together (realm-coop.js)
     else if(m.k==='ask')rlLvSay({k:'card',to:m.id,c:rlMateMine()});else if(m.k==='card')rlMateGot(m.id,m.c);   // a classmate looks at this student's card, and the answer to our own question (realm-mate.js)
-    else if(m.k==='at')for(const a of m.m){const o=A.get(a[0]);if(o){o.at=a;rlLvTell('at',a)}}};
+    else if(m.k==='at')for(const a of m.m){const o=A.get(a[0]);if(!o)continue;const was=!!(o.at&&o.at[6]);o.at=a;rlLvTell('at',a);if(was!==!!a[6]&&RLLV.also)RLLV.also()}};   // also: the arena window says who is in a battle
   w.onclose=e=>{if(RLLV.ws!==w)return;clearInterval(RLLV.ping);RLLV.ws=null;RLLV.me='';A_clear();rlRbLost();
     if(e.code===4001){RLLV.taken=true;return}   // the Realm was opened in another tab: that one goes on, until the student comes back to this one (rlLvWake)
     rlLvAgain(room,sid,key,e.code===4003)};

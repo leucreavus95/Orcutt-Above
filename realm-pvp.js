@@ -106,7 +106,7 @@ const _rlbAnswerPv=rlbAnswer;rlbAnswer=function(i){const c=rlPvOn(),b=rlUI().b,m
   const ok=i==null?null:m.q.choices[i]===m.q.answer?1:0;c.tot++;if(ok)c.ok++;rlPvSend(c,m.i,m.tid,ok)};
 function rlPvSee(c,m){if(m.n!==c.n)return;const u=c.M.B.find(rlUI().b.actor),sk=u&&u.sk[m.i];c.note=`${c.foe.n} is answering a question${sk?` for ${sk.n}`:''}`;c.until=performance.now()+PV.ask*1000;rlbPanel();rlPvNote(c)}
 // the line under the battlefield while the other one is busy, with the seconds they have left
-function rlPvNote(c){const b=rlUI().b;if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const t=c.note+(c.until?` · ${Math.max(0,Math.ceil((c.until-performance.now())/1000))} s`:'');if(h.textContent!==t)h.textContent=t}
+function rlPvNote(c){const b=rlUI().b;if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const t=c.note+(c.until?` ·\u00a0${Math.max(0,Math.ceil((c.until-performance.now())/1000))}\u00a0s`:'');if(h.textContent!==t)h.textContent=t}
 
 /* ---------- the end ---------- */
 function rlPvEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId),a=rlArena(s.id);clearInterval(c.watch);const w=m.w===c.me?1:m.w===2?.5:m.w==='void'?null:0,won=w===1;let items=[],d=null;

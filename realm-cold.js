@@ -4,11 +4,11 @@
    is the picture of realm-dark.js in white, so it costs no light in the
    3D scene. Used by the camps and the lost patrol (realm-camps.js).
    ================================================================ */
-import {darkOf} from './realm-dark.js?v=202612240248';
+import {darkOf} from './realm-dark.js?v=202612240255';
 const WHITE='228,238,248';
 export function coldOf(A){if(A.cold)return A.cold;const{THREE,scene,me}=A,veil=A.camera?darkOf(A):null,says={};let box=null,snow=null,o=null;
-  function make(){const st=document.createElement('style');st.textContent='.cold{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.cold u{display:block;height:11px;margin-top:4px;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.55);overflow:hidden}.cold i{display:block;height:100%}';document.head.appendChild(st);
-    box=document.createElement('div');box.className='cold';box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(box);
+  function make(){const st=document.createElement('style');st.textContent='.cold{position:absolute;left:50%;top:max(9%,62px);transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.cold u{display:block;height:11px;margin-top:4px;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.55);overflow:hidden}.cold i{display:block;height:100%}';document.head.appendChild(st);
+    box=document.createElement('div');box.className='cold hudbar';box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(box);
     snow=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.035,.035),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthWrite:false}),40);snow.frustumCulled=false;snow.renderOrder=3;scene.add(snow);o=new THREE.Object3D();
     snow.userData=Array.from({length:40},(_,i)=>[(i*37%40)/40,(i*53%40)/40,(i*71%40)/40,.7+(i%5)*.13])}
   /* who asks: 'camp' or 'ridge'. w: warmth, 0 to 1. see: how far the student sees, in metres, 0 for everything. wind: 0 to 1. lights: [x,y,z,radius]

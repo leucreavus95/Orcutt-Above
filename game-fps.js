@@ -46,6 +46,9 @@
     let p=null;try{p=place()}catch(e){}
     if(!p)return stop();
     if(!on||on.host!==p.host||!on.el.isConnected){stop();start(p);return}
+    // in the Realm, a click on it starts the speed test, for the test accounts only (realm-speed.js)
+    const may=on.host===document.body&&RL3.f&&ui.mode==='student'&&typeof rlTestAccount==='function'&&rlTestAccount(ui.sId);
+    if(!!on.may!==!!may){on.may=may;on.el.style.pointerEvents=may?'auto':'none';on.el.style.cursor=may?'pointer':'';on.el.onclick=may?()=>{try{RL3.f.contentWindow.__speedTest()}catch(e){}}:null}
     const now=performance.now(),fps=Math.round(on.n*1000/(now-on.t));on.n=0;on.t=now;
     if(document.hidden)return;
     // over the picture itself, where the stage around a canvas is wider
@@ -55,6 +58,6 @@
     let ms=0,lane='';
     if(ch){ms=said?+said[1]:ch.fastOn&&ch.srvRtt||0;lane='fastOn'in ch?ch.fastOn?'F':'B':''}
     else if(on.host===document.body&&typeof RLLV!=='undefined'&&RLLV.ws&&RLLV.ws.readyState===1&&RLLV.rtt){ms=RLLV.rtt;lane='F'}
-    on.el.textContent=fps+' fps'+(ms||lane?'\n'+[ms?Math.round(ms)+' ms':'',lane].filter(Boolean).join(' '):'');
+    on.el.textContent=fps+' fps'+(ms||lane?'\n'+[ms?Math.round(ms)+' ms':'',lane].filter(Boolean).join(' '):'')+(may?'\nTEST':'');
   },1000);
 })();

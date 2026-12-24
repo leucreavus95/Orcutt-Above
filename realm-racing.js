@@ -57,5 +57,7 @@ export function makeRace(A){
     const C=COURSES[R.reg],[x,z]=C[R.i],dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);if(d<REACH)return ring();
     next.children[0].scale.setScalar(1+Math.sin(R.t*6)*.05);const a=Math.atan2(dx,dz)-(A.camYaw+Math.PI);
     show(`<div class="big"><span class="way" style="transform:rotate(${(-a*180/Math.PI).toFixed(0)}deg)"></span><span>${raceTime(R.t*1000)}</span></div><small>Ring ${R.i} of ${C.length-1} · ${Math.round(d)} m</small>`)}
-  return{step,end,use:()=>near?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
+  return{step,end,
+    // mine: how far off the tree, rock or bush F would work on is (gather.reach, 0 while working). Whichever is nearer gets the F button
+    use:(mine=9)=>near&&Math.hypot(near.x-me.x,near.z-me.z)<=mine?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
     get safe(){return!!R||[...keepers.values()].some(k=>Math.hypot(k.x-me.x,k.z-me.z)<12)},get R(){return R},keepers,COURSES}}
