@@ -12,13 +12,13 @@
 // n: name, c: colour
 const RL_MAT={
  greenwood:{t:'wood',reg:'g',n:'Greenwood',c:'#b98a4e'},copper:{t:'ore',reg:'g',n:'Copper',c:'#e08a52'},fiber:{t:'plant',reg:'g',n:'Wild fiber',c:'#8ccf5a'},
- charwood:{t:'wood',reg:'e',n:'Charwood',c:'#6b5a58'},iron:{t:'ore',reg:'e',n:'Iron',c:'#c3a79a'},obsidian:{t:'ore',reg:'e',n:'Obsidian',c:'#8a5a9e'},ashpetal:{t:'plant',reg:'e',n:'Ash petal',c:'#ff7a52'},
+ charwood:{t:'wood',reg:'e',n:'Charwood',c:'#6b5a58'},iron:{t:'ore',reg:'e',n:'Iron',c:'#c3a79a'},obsidian:{t:'ore',reg:'e',n:'Obsidian',c:'#8a5a9e'},ashpetal:{t:'plant',reg:'e',n:'Ash petal',pl:'ash petals',c:'#ff7a52'},
  driftwood:{t:'wood',reg:'t',n:'Driftwood',c:'#c9b592'},silver:{t:'ore',reg:'t',n:'Silver',c:'#d3dde6'},seagrass:{t:'plant',reg:'t',n:'Sea grass',c:'#4fc9b0'},
- sunwood:{t:'wood',reg:'l',n:'Sunwood',c:'#e8bb55'},gold:{t:'ore',reg:'l',n:'Gold ore',c:'#ffd040'},lightthread:{t:'plant',reg:'l',n:'Light thread',c:'#fff0b0'},
+ sunwood:{t:'wood',reg:'l',n:'Sunwood',c:'#e8bb55'},gold:{t:'ore',reg:'l',n:'Gold ore',c:'#ffd040'},lightthread:{t:'plant',reg:'l',n:'Light thread',pl:'light threads',c:'#fff0b0'},
  gloomwood:{t:'wood',reg:'d',n:'Gloomwood',c:'#7a6398'},cobalt:{t:'ore',reg:'d',n:'Cobalt',c:'#5a74ff'},sporesilk:{t:'plant',reg:'d',n:'Spore silk',c:'#c08cf0'},
  icewood:{t:'wood',reg:'s',n:'Icewood',c:'#a8cbe0'},platinum:{t:'ore',reg:'s',n:'Platinum',c:'#dff2f7'},snowwool:{t:'plant',reg:'s',n:'Snow wool',c:'#f4f8ff'},
- oldoak:{t:'wood',reg:'a',n:'Old oak',c:'#96643c'},star:{t:'ore',reg:'a',n:'Star metal',c:'#9fe8ff'},lostpage:{t:'plant',reg:'a',n:'Lost page',c:'#f0e2bd'},
- hide:{t:'part',n:'Hide',c:'#c08a5c',from:'wolves, owls, drakes and crabs'},stone:{t:'part',n:'Stone heart',c:'#a9b0ad',from:'golems, treants and paper golems'},goo:{t:'part',n:'Goo',c:'#6fd06a',from:'slimes and inklings'},dust:{t:'part',n:'Spirit dust',c:'#b9a6ff',from:'wisps, specters and imps'},
+ oldoak:{t:'wood',reg:'a',n:'Old oak',c:'#96643c'},star:{t:'ore',reg:'a',n:'Star metal',c:'#9fe8ff'},lostpage:{t:'plant',reg:'a',n:'Lost page',pl:'lost pages',c:'#f0e2bd'},
+ hide:{t:'part',n:'Hide',pl:'hides',c:'#c08a5c',from:'wolves, owls, drakes and crabs'},stone:{t:'part',n:'Stone heart',pl:'stone hearts',c:'#a9b0ad',from:'golems, treants and paper golems'},goo:{t:'part',n:'Goo',c:'#6fd06a',from:'slimes and inklings'},dust:{t:'part',n:'Spirit dust',c:'#b9a6ff',from:'wisps, specters and imps'},
  shard:{t:'shard',n:'Crystal shard',pl:'crystal shards',c:'#7fd4ff'},   // from the big crystals in Lumen Spires and Frostfall
  pstone:{t:'made',n:'Protection stone',pl:'protection stones',c:'#7fd4ff'}   // made from shards at a workbench (RL_STONE)
 };
@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612240600').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612240656').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;

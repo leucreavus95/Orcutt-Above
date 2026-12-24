@@ -51,11 +51,11 @@ const rlMkSeller=o=>S(o.sid)?S(o.sid).name:o.cid===S(ui.sId).classId?'':o.name,r
 function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)).filter(Boolean).sort((a,b)=>b.t-a.t);
   const news=rlMkMine(ui.sId).filter(o=>o.st==='sold'&&!RLMK.seen[o.id]);news.forEach(o=>RLMK.seen[o.id]=1);
   if(news.length&&!RLMK.busy)toast(news.length>1?`${news.length} of your sales went through. Collect your gold at the trading stand in a shop.`:`${rlMkBuyer(news[0])} bought your ${rlMkWhat(news[0].give)}. Collect ${rlMkName(news[0].want)} at the trading stand in a shop.`)
-  const M=typeof rlUI==='function'&&rlUI().modal;if(M&&M.t==='market')render()}
+  rlMkNews()}
 // listens to the offers of the class, and of the classes linked with it, while the student is in the Realm
 function rlMkStart(s){const key=store.kind+s.id+s.classId+rlHmIsle(s.classId);if(RLMK.on===key)return;if(RLMK.un)RLMK.un();if(RLMK.unv)RLMK.unv();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{},unv:rlVilStart(rlHmIsle(s.classId))});
   if(!rlMkLive()){if(store.kind==='local')setTimeout(()=>rlMkGot(Object.entries(rlLocal.all('market'))),0);else RLMK.st='off';return}
-  const c=LIVE.db.collection('market'),off=e=>{console.warn('Trading stand',e);RLMK.st='off';const M=rlUI().modal;if(M&&M.t==='market')render()};
+  const c=LIVE.db.collection('market'),off=e=>{console.warn('Trading stand',e);RLMK.st='off';rlMkNews()};
   // a student's own sales are asked for by name too, so they are found again after a move to another class or island
   const Q=LIVE.role==='teacher'?[c.where('owner','==',LIVE.owner)]:[c.where('classId','==',s.classId),c.where('isle','==',rlHmIsle(s.classId)),c.where('sid','==',s.id)],got=[];
   const un=Q.map((q,i)=>q.onSnapshot(sn=>{got[i]=sn.docs.map(d=>[d.id,d.data()]);if(Q.every((_,j)=>got[j]))rlMkGot([...new Map(got.flat())])},off));RLMK.un=()=>un.forEach(f=>f())}
@@ -107,6 +107,17 @@ const rlMkBuy=(sid,id)=>rlMkStep(sid,id,{pick:o=>o&&o.st==='open'&&o.sid!==sid&&
 const rlMkFetch=(sid,id,st)=>rlMkStep(sid,id,{pick:o=>o&&o.sid===sid&&o.st===st,edit:(p,o)=>(rlMkAdd(p,st==='sold'?o.want:o.give),true),put:()=>null});
 
 /* ---------- the stand's window ---------- */
+// Classmates trade while this student uses the window, so it is drawn again at any moment. News waits while a price is being typed or a button is held down,
+// and every list stays where it was scrolled to
+const RLMK_W={held:false,late:false};
+const rlMkShown=()=>typeof rlUI==='function'&&!!rlUI().modal&&rlUI().modal.t==='market';
+function rlMkNews(){if(!rlMkShown())return;const a=document.activeElement;if(RLMK_W.held||a&&a.matches('.rlk input')){RLMK_W.late=true;return}RLMK_W.late=false;render()}
+{let up=0;const free=ms=>up=setTimeout(()=>{RLMK_W.held=false;if(RLMK_W.late)rlMkNews()},ms);
+  addEventListener('pointerdown',e=>{clearTimeout(up);RLMK_W.held=!!(e.target.closest&&e.target.closest('.rlk'))},true);
+  for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{if(RLMK_W.held)free(150)},true);   // the click comes a moment after the finger is up
+  addEventListener('focusout',()=>{if(RLMK_W.late)setTimeout(rlMkNews,150)});
+  const draw=render;render=function(){const M=rlMkShown()&&rlUI().modal,L=()=>['.modal.rlk','.rlk-grid'].map(q=>document.querySelector(q)),y=M&&RLMK_W.tab===M.tab?L().map(e=>e?e.scrollTop:0):null,r=draw.apply(this,arguments);RLMK_W.tab=rlMkShown()?rlUI().modal.tab:'';
+    if(y&&RLMK_W.tab===M.tab)L().forEach((e,i)=>{if(e&&y[i])e.scrollTop=y[i]});return r}}
 function rlMarket(tab,town){const p=P_(),n=rlStow(p);if(n)rlSave(ui.sId);if(RLMK.st==='off')RLMK.on='';rlMkStart(S(ui.sId));rlUI().modal={t:'market',tab:tab||(rlMkMine(ui.sId).some(o=>o.st==='sold')?'make':'all'),f:'all',give:null,want:null,note:'',reg:town?town[0]:''};render()}
 const rlMkIcon=x=>x.k==='gold'?`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`:x.k==='mat'?rlMatIcon(x.m):rlGearTile(x.g);
 const rlMkSub=x=>x.k==='gear'?[rlSt1(x.g.m,rlGearVal(x.g)),...x.g.sub.map(q=>rlSt1(q[0],q[1]))].join(', '):x.k==='mat'?({wood:'Wood',ore:'Metal',plant:'Plant',food:'Food',part:'Enemy part',shard:'Rare material',made:'For upgrades',core:'Boss material'})[RL_MAT[x.m].t]+(RL_MAT[x.m].reg?' from '+RL_REG[RL_MAT[x.m].reg].n:''):'';

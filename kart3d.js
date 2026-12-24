@@ -2,9 +2,11 @@
    Metres. A kart faces +z in its own space and its left is +x. The school is built along the middle line of the track, room by room. Everything except the students is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612240600';
-import * as K from './rumble-pose.js?v=202612240600';
-import {newGame,buildTrack,floorAt,moverAt,gap,LAPS,RIVALS,ITEMS,POWERS,PAY} from './kart-rules.js?v=202612240600';
+import {makeStudent} from './student3d.js?v=202612240656';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612240656';
+import {easyShadows} from './realm-light.js?v=202612240656';
+import * as K from './rumble-pose.js?v=202612240656';
+import {newGame,buildTrack,floorAt,moverAt,gap,LAPS,RIVALS,ITEMS,POWERS,PAY} from './kart-rules.js?v=202612240656';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -20,7 +22,8 @@ const PALS=[{...LOOK,skin:'#e3b08a',hair:'U',hairc:'#8a3f1e',eyes:'C',brows:'C',
 const TINT=['#ff7a2f','#8d5bef','#23b26d','#ff5f8f','#2f8be8','#e2402e'];
 
 /* ---------- the picture ---------- */
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.03;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);
+easyShadows(true);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.03;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);const shapes=shadowShapes(R);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog('#cfeaff',55,190);
 const camera=new THREE.PerspectiveCamera(62,1.6,.4,420);
 const hemi=new THREE.HemisphereLight('#ffffff','#a99a86',1.7),sun=new THREE.DirectionalLight('#fff1d6',2.3);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0007;sun.shadow.normalBias=.04;scene.add(hemi,sun,sun.target);
@@ -345,9 +348,12 @@ function shot(G,dt,t){const asp=camera.aspect,c=G.me,T=G.T,tall=asp<.8,k=r=>dt?1
   shake=Math.max(0,shake-dt*1.7);const s=CALM?0:shake*shake*.4;eye.x+=J(s);eye.y+=J(s);eye.z+=J(s);camF+=(fov-camF)*(title?1:k(6));camera.position.copy(eye);camera.fov=camF;camera.lookAt(look);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   for(const o of[track.gate,track.name,...track.lamps])o.visible=!(title&&tall);sky.position.copy(eye);const d=DAY[T.sky%4],U=skyM.uniforms;U.a.value.copy(d.sky[0]);U.b.value.copy(d.sky[1]);U.c.value.copy(d.sky[2]);U.n.value=d.n;hemi.intensity=d.hemi;sun.intensity=d.sun;sun.color.copy(d.sunc);scene.fog.color.copy(d.sky[0]).lerp(d.sky[2],.5);
   const fx=title?0:Math.sin(camA)*8,fz=title?0:Math.cos(camA)*8;sun.target.position.set(Math.round((c.x+fx)*2)/2,c.y,Math.round((c.z+fz)*2)/2);sun.position.copy(sun.target.position).add(P3.set(9,24,-12))}
-const dir=V();
+// lighter shadows and lighter far students (student-light.js), one student at a time while the title shows, so Start doesn't wait for it.
+// What throws a shadow is noted anew once a student has the lighter shape
+const lighten=(i=0)=>{const q=men[i];if(!q)return;q.light=lightStudent(q.st,shapes,()=>{if(q.casts)for(const o of q.casts)o.castShadow=true;q.casts=null;q.lit=null});setTimeout(lighten,60,i+1)};
+const dir=V(),FARAWAY=13;   // metres: further away, a student wears the lighter copies
 function draw(G,dt,t,back=0){FL=G.me.y+.03;shot(G,dt,t);camera.getWorldDirection(dir);
-  men.forEach((q,i)=>{const c=G.karts[i],dx=c.x-eye.x,dy=c.y-eye.y,dz=c.z-eye.z,f=dx*dir.x+dy*dir.y+dz*dir.z,v=!!c&&f>-3&&f<120&&!(i&&camT>.5&&Math.hypot(dx,dz)<2.7);q.at.visible=v;if(v){const near=Math.hypot(c.x-G.me.x,c.z-G.me.z)<20;if(q.lit!==near){q.lit=near;q.casts||=(l=>(q.at.traverse(o=>{if(o.castShadow)l.push(o)}),l))([]);for(const o of q.casts)o.castShadow=near}drawKart(q,c,G,dt,t)}else{q.shadow.visible=false;q.fresh=true}if(q.name)q.name.visible=!title&&v&&f<34&&f>6});
+  men.forEach((q,i)=>{const c=G.karts[i],dx=c.x-eye.x,dy=c.y-eye.y,dz=c.z-eye.z,f=dx*dir.x+dy*dir.y+dz*dir.z,v=!!c&&f>-3&&f<120&&!(i&&camT>.5&&Math.hypot(dx,dz)<2.7);q.at.visible=v;if(v){const near=Math.hypot(c.x-G.me.x,c.z-G.me.z)<20;q.light&&q.light.far(f>FARAWAY);if(q.lit!==near){q.lit=near;q.casts||=(l=>(q.at.traverse(o=>{if(o.castShadow)l.push(o)}),l))([]);for(const o of q.casts)o.castShadow=near}drawKart(q,c,G,dt,t)}else{q.shadow.visible=false;q.fresh=true}if(q.name)q.name.visible=!title&&v&&f<34&&f>6});
   things(G,dt,t,back);bits(dt);R.render(scene,camera)}
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
@@ -374,7 +380,7 @@ function pose(){const g=newGame(()=>.5);g.start();g.events.length=0;[[3.2,0],[1.
 (async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.15);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...PALS].map((l,i)=>man(l,i).then(()=>bar(.2+.12*++n))));
     // everything is drawn once now, so nothing has to be prepared in the middle of a race
     G=pose();raise(G.T);for(const q of men){q.gum.visible=true;q.foam.forEach(f=>f.visible=true)}flying[0].visible=flying[1].visible=glues[0].visible=true;flying[1].geometry=BASKET[0];flying[1].material=BASKET[1];fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);skidM.count=1;const cull=[],all=Object.values(matW).concat(Object.values(matF)).map(q=>{const o=new THREE.Mesh(cube,q);o.position.y=-30;scene.add(o);return o});scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;cull.push(o)}});R.compile(scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);all.forEach(o=>scene.remove(o));skidM.count=0;scraps.length=stars.length=puffs.length=0;for(const q of men){q.gum.visible=false;q.foam.forEach(f=>f.visible=false)}
-    bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(lighten,250)}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/kart: stop the clock and step it by hand
 if(QS.has('test'))window.KART={get G(){return G},set G(g){wipe();$('pick').hidden=true;G=g;for(const e of G.events.splice(0))happened(e,G)},THREE,begin,advance,I,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,men,choose,known:v=>{known=v},hold:v=>{hold=v},set auto(f){input=f},get tier(){return tier},pace,get track(){return track},set shot(f){shot=f},eye,look,title:v=>{title=v}};

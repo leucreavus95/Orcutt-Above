@@ -1,11 +1,11 @@
 /* Runs room.js on the models that need it and writes them back: node make-room.mjs <repo> [names]
-   Needs, beside it or above: npm i meshoptimizer @gltf-transform/core @gltf-transform/extensions playwright. Run it ONCE, on a model as it was built: a second run turns the boards and moves the long hair again. New clothes: node hit.js says whether hands cut through them. */
+   Needs, beside it or above: npm i meshoptimizer @gltf-transform/core @gltf-transform/extensions playwright. Run it ONCE, on a model as it was built: a second run turns the boards and moves the long hair again. The cape has its own: cape.mjs. New clothes: node hit.js says whether hands cut through them. */
 import fs from 'fs';import http from 'http';import path from 'path';import{createRequire}from'module';
 import{NodeIO}from'@gltf-transform/core';import{ALL_EXTENSIONS}from'@gltf-transform/extensions';import{MeshoptDecoder,MeshoptEncoder}from'meshoptimizer';
 import{pack}from'./pack.mjs';
 const{chromium}=createRequire(import.meta.url)('playwright'),RT=path.resolve(process.argv[2]);
 // way, reach: see room.js. turn: [middle], degrees, right, up (rigid parts only: those hung on one bone). fold: [hinge x, z], degrees, [in, forward]
-export const JOBS={cape:{slot:'extra',way:'back',reach:.13,past:.10,top:.69,blur:.05,gap:0},butterfly:{slot:'extra',fold:[[.012,-.1],20,[.016,.024]]},dragonwings:{slot:'extra',way:'back',reach:.09},
+export const JOBS={butterfly:{slot:'extra',fold:[[.012,-.1],20,[.016,.024]]},dragonwings:{slot:'extra',way:'back',reach:.09},
   satchel:{slot:'extra',turn:[[-.04,.52],0,.036]},skateboard:{slot:'extra',turn:[[.002,.622],17,0]},guitar:{slot:'extra',turn:[[-.028,.59],14,.028]},
   ...Object.fromEntries(['pleated','plaid','aline','denimskirt','ruffle','midi','wideleg'].map(k=>[k,{slot:'bottom',way:'in',reach:.10}])),
   ...Object.fromEntries(['D','Q','S2','V','W','Y'].map(k=>['hair-'+k,{slot:'hair',comb:{narrow:.8,off:.03}}]))};
