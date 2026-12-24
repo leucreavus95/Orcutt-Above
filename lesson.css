@@ -156,6 +156,9 @@ h2.unit~.shelf .item .btn.go{background:var(--t);border-color:var(--t);color:var
 .needs{display:grid;gap:12px}.needs p{margin-top:4px}.needs .btn{margin:0 4px 4px 0}
 .ask1{font-size:20px;margin-bottom:6px}.wrote{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line);margin-top:10px}.wrote>div:first-child{flex:1 1 300px}.wrote p{white-space:pre-wrap}.wrote [aria-pressed=true]{border-color:var(--good);background:var(--goodbg)}
 .scroll{overflow-x:auto}.scroll th a{color:inherit}
+/* names stay put while the quizzes scroll by */
+.scroll .res th:first-child,.scroll .res td:first-child{position:sticky;left:0;background:#fff;border-right:2px solid var(--line);min-width:130px}.scroll .res .c{min-width:74px}.scroll .res tbody tr:nth-child(even) td{background:#f5f8fb}.scroll small{display:block;font-size:13px}
+.look{display:flex;gap:14px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;background:var(--hint);border-radius:10px;padding:10px 14px}.look span{flex:1 1 260px}.look span b{margin-right:6px}
 .res{width:100%;border-collapse:collapse}.res th{font-size:14px;text-align:left;color:var(--soft);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--line)}.res td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.res .c{text-align:center;white-space:nowrap}
 .ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
 .ans{display:grid;gap:10px;margin:14px 0}.ans>div{border-left:0;background:#f6f9fc;border-radius:10px;padding:10px 14px}
