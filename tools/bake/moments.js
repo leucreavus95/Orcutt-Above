@@ -1,5 +1,5 @@
 // What only Bake Sale can do, for tools/kit/play.js, site.js and card.js
-const kit='const R=await import("/arcade-kit.js"),H=await import("/bake-rules.js");const still=()=>{T.A.bot=()=>{}},go=(own={},n=0)=>{const g=fresh(R.seeded(4));Object.assign(g.own,own);g.n=g.total=n;still();return g};',at=async p=>p.evaluate(()=>T.A.onScreen(0,2.62,.4));
+const kit='const R=await import("/grow-kit.js"),H=await import("/bake-rules.js");const still=()=>{T.A.bot=()=>{}},go=(own={},n=0)=>{const g=fresh(R.seeded(4));Object.assign(g.own,own);g.n=g.total=n;still();return g};',at=async p=>p.evaluate(()=>T.A.onScreen(0,2.62,.4));
 module.exports={page:'bake3d.html',test:'BAKE',name:'Bake Sale',apart:'#bars,#shop',fits:'#bars,#shop,#shop button',
  list:[['tapping the cookie bakes, Space too',kit+'go();run(.1);window.n0=0','T.G.n>=3&&T.G.taps>=3','tap','',async({p,T})=>{const c=await at(p);for(let i=0;i<4;i++){await(T?p.touchscreen.tap(...c):i<2?p.mouse.click(...c):p.keyboard.press('Space'));await p.evaluate(()=>run(.1))}}],
  ['tapping beside the cookie does nothing',kit+'go();run(.1)','T.G.taps===0','','',async({p,T,width,height})=>{const y=height-(width/height<.8?262:12);await(T?p.touchscreen.tap(30,y):p.mouse.click(30,y))}],

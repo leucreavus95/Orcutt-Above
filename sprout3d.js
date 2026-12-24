@@ -1,5 +1,5 @@
 /* The look, the sound and the controls of Sprout Day. How plants grow and what the rabbits do is decided in sprout-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,grab,myLook,classmate,arcade} from './arcade-kit.js';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,grab,myLook,classmate,arcade} from './grow-kit.js';
 import {newGame,SEEDS,KINDS,SHOP,BEDS,STALL,PUMP,BIG,GIANT} from './sprout-rules.js';
 
 const A=await arcade({id:'sprout3d',test:'SPROUT',name:'Sprout Day',intro:'Plant seeds, water them, and sell what you grow. Chase the rabbits away, save up for the giant pumpkin seed, and grow it before the harvest fair opens.',go:'Start planting',dark:'20,58,34',sky:'#9fdcf5',fog:[45,100],light:['#ffffff','#a8c47a',1.8,'#fff1d2',2.2],shade:14,music:{speed:100,seed:33,calm:.35,chords:[[0,4,7,12],[5,9,12,17],[-3,0,4,9],[7,11,14,17]]},stick:true,

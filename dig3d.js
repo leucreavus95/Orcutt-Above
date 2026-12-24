@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Sandbox Dig. What lies in the ground and how fast you dig is decided in dig-rules.js; this draws it. Everything is made in code.
    Seen from the front, as if the sandbox were cut open: the rules' x is x here (minus half the width), deeper is lower, z comes toward the camera. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,canvas,texture,matte,solid,shiny,moved,myLook,arcade} from './arcade-kit.js';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,canvas,texture,matte,solid,shiny,moved,myLook,arcade} from './grow-kit.js';
 import {newGame,W,DEEP,R,ROCK,THINGS,SHOP,LAYERS,SKULL} from './dig-rules.js';
 
 const H=W/2,A=await arcade({id:'dig3d',test:'DIG',name:'Sandbox Dig',intro:'A giant dinosaur skull lies deep under the sandbox. Dig up treasure, sell it, build a better digger, and bring the skull home before recess ends.',go:'Start digging',dark:'70,40,18',sky:'#8fd3f5',fog:[60,140],light:['#ffffff','#c99a6a',1.7,'#fff0d2',2.2],shade:9,size:.95,music:{speed:104,seed:17,calm:.35,chords:[[0,3,7,12],[5,8,12,17],[-2,3,7,10],[0,3,7,12]]},stick:true,

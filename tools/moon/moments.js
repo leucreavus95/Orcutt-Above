@@ -1,5 +1,5 @@
 // What only Moon Plane can do, for tools/kit/play.js, site.js and card.js
-const kit='const R=await import("/arcade-kit.js"),H=await import("/moon-rules.js");const bot=()=>{T.A.bot=H.player(H.SKILL.good,R.seeded(5))},still=()=>{T.A.bot=()=>[0,0]},go=(up,...s)=>{const g=fresh(R.seeded(s[0]||3));Object.assign(g.up,up);g.ready();still();run(.8);g.throw();return g};';
+const kit='const R=await import("/grow-kit.js"),H=await import("/moon-rules.js");const bot=()=>{T.A.bot=H.player(H.SKILL.good,R.seeded(5))},still=()=>{T.A.bot=()=>[0,0]},go=(up,...s)=>{const g=fresh(R.seeded(s[0]||3));Object.assign(g.up,up);g.ready();still();run(.8);g.throw();return g};';
 module.exports={page:'moon3d.html',test:'MOONP',name:'Moon Plane',apart:'#fire,#meter',fits:'#fire:not([hidden]),#meter:not([hidden])',
  list:[['Space or a tap throws the plane',kit+'fresh();still();run(.6)','T.G.phase==="fly"&&T.G.throws===1','aim',null,async({p,T,width,height})=>{await(T?p.touchscreen.tap(width*.4,height*.4):p.keyboard.press('Space'));await p.waitForTimeout(80)}],
  ['holding pulls the nose up, letting go dives',kit+'const a=[];for(const u of[1,0]){const g=go({});run(.8);g.p.a=0;T.A.bot=()=>[!!u,false];run(.5);a.push(g.p.a)}window.a=a;return a','a[0]>.2&&a[1]<-.1'],

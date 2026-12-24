@@ -1,5 +1,5 @@
 // What only Sandbox Dig can do, for tools/kit/play.js, site.js and card.js
-const kit='const R=await import("/arcade-kit.js"),H=await import("/dig-rules.js");const bot=(n=3)=>{T.A.bot=H.player(H.SKILL.good,R.seeded(n))},still=()=>{T.A.bot=()=>[0,0]},go=(up={},n=3)=>{const g=fresh(R.seeded(n));Object.assign(g.up,up);g.p.charge=g.full();still();return g},hole=(g,c,to)=>{for(let r=0;r<to;r++){g.cell[r*H.W+c]=0;g.item[r*H.W+c]=null}};';
+const kit='const R=await import("/grow-kit.js"),H=await import("/dig-rules.js");const bot=(n=3)=>{T.A.bot=H.player(H.SKILL.good,R.seeded(n))},still=()=>{T.A.bot=()=>[0,0]},go=(up={},n=3)=>{const g=fresh(R.seeded(n));Object.assign(g.up,up);g.p.charge=g.full();still();return g},hole=(g,c,to)=>{for(let r=0;r<to;r++){g.cell[r*H.W+c]=0;g.item[r*H.W+c]=null}};';
 module.exports={page:'dig3d.html',test:'DIG',name:'Sandbox Dig',apart:'#batt',fits:'#batt',steer:{at:()=>[T.G.p.x,T.G.p.y],wait:1},
  list:[['pulling down digs down and finds things',kit+'const g=go();T.A.bot=()=>[0,1];run(3);return[g.p.y,g.bag]','T.G.p.y>1.5&&T.G.bag.length>0&&T.G.score>0','dig'],
  ['it digs sideways and flies up',kit+'const g=go();hole(g,5,4);g.p.y=3.6;g.p.x=5.5;T.A.bot=()=>[1,0];run(1.6);window.x1=g.p.x;T.A.bot=()=>[g.p.x>5.6?-1:0,-1];run(2.2);return[x1,g.p.y,g.phase]','x1>6.3&&T.G.p.y<1'],

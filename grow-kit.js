@@ -1,6 +1,6 @@
 /* What several 3D arcade games share: the picture, students who walk, sound and music, controls, the screens on top, and keeping up on slow computers.
    A game brings its rules (a file without any picture) and draws its own world. It calls arcade({...}) once and gets everything back in one object.
-   Games that use it: see arcade-kit in bump.js. */
+   Games that use it: see grow-kit in bump.js. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js';

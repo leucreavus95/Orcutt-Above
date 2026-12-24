@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Bottomless Backpack. What falls in, how the backpack grows and what the rivals do is decided in hole-rules.js; this draws it.
    x goes right, z toward the camera, y up. The floor leaves out the round mouths of the backpacks, and a deep cloth tube hangs under each. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FONT,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,wave,wait,myLook,classmate,arcade} from './arcade-kit.js';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FONT,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,wave,wait,myLook,classmate,arcade} from './grow-kit.js';
 import {newGame,PLACES,KIND,POWERS} from './hole-rules.js';
 
 const A=await arcade({id:'hole3d',test:'HOLE',name:'Bottomless Backpack',intro:'Your backpack is hungry, and it has no bottom. Slide it under pencils and apples to make it grow, then swallow desks, tables and a whole school bus before the bell.',go:'Open the backpack',dark:'30,26,70',sky:'#a9dcf2',light:['#ffffff','#b9a894',1.75,'#fff0d2',2.5],shade:9,music:{speed:116,seed:3,calm:.2,chords:[[0,4,7,12],[-3,4,9,12],[5,9,12,17],[7,11,14,19]]},

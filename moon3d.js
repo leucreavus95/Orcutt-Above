@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Moon Plane. How the plane flies and what hangs in the sky is decided in moon-rules.js; this draws it.
    Seen from the side: x goes along the flight, y up, z toward the camera. You throw from the roof of the school. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,arcade} from './arcade-kit.js';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,arcade} from './grow-kit.js';
 import {newGame,SHOP,THINGS,ZONES,MOON,ROOF,NIGHT} from './moon-rules.js';
 
 let holding=false,burning=false;

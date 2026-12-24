@@ -1,5 +1,5 @@
 /* The look, the sound and the controls of Bake Sale. What everything costs and bakes is decided in bake-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './arcade-kit.js';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js';
 import {newGame,SHOP,KEYS,GOAL,DAY,HOT} from './bake-rules.js';
 
 const fmt=n=>n<1e4?Math.floor(n).toLocaleString('en-US'):n<1e6?(n/1e3).toFixed(n<1e5?1:0)+'K':(n/1e6).toFixed(n<1e7?2:1)+'M';

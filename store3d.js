@@ -1,5 +1,5 @@
 /* The look, the sound and the controls of School Store. Who buys what and what a machine costs is decided in store-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './arcade-kit.js';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js';
 import {newGame,GOODS,KINDS,MAKERS,STANDS,TILL,CLERK,BUYS,DAY,STAY} from './store-rules.js';
 
 const A=await arcade({id:'store3d',test:'STORE',name:'School Store',intro:'Lunch break! Carry pencils from the machine to the stand, take the money at the till and spend it on the pads. Open the whole store before the bell.',go:'Open the store',dark:'74,38,20',sky:'#bfe6f5',fog:[40,90],light:['#ffffff','#e0b58c',1.9,'#fff1d6',2.1],shade:15,music:{speed:112,seed:21,calm:.3,chords:[[0,4,7,12],[-3,0,4,9],[5,9,12,17],[7,11,14,19]]},stick:true,
