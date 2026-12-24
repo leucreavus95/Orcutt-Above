@@ -47,8 +47,11 @@ async function route(){
   const S=L.lesson.steps||[],first=S.findIndex(s=>!L.work.seen[s.id]);
   view(!S.length?'quiz':first<0?0:first);
 }
-let saving=0;
-function save(now){clearTimeout(saving);const go=()=>{saving=0;if(L.id)store.save(L.id,L.work).catch(e=>{console.warn('Lesson work not saved',e);tell('Your work isn\'t saving. Check your internet.')})};now?go():saving=setTimeout(go,1500)}
+let saving=0,unsent=0;
+// With no internet a save just waits, so say so, and warn before the page closes with work still in it.
+const slow=(p,text)=>{unsent++;const t=setTimeout(()=>tell(text),7000);return p.finally(()=>{clearTimeout(t);unsent--})};
+addEventListener('beforeunload',e=>{if(unsent&&!navigator.onLine)e.preventDefault()});
+function save(now){clearTimeout(saving);const go=()=>{saving=0;if(L.id)slow(store.save(L.id,L.work),'No internet. Keep this page open and your work will save when it\'s back.').catch(e=>{console.warn('Lesson work not saved',e);tell('Your work isn\'t saving. Check your internet.')})};now?go():saving=setTimeout(go,1500)}
 addEventListener('pagehide',()=>{if(saving)save(true)});
 addEventListener('hashchange',route);
 function leave(){if(saving)save(true);halt();if(L.audio){L.audio.removeAttribute('src');L.audio=null}Object.values(L.sound||{}).forEach(s=>s.then(a=>a&&URL.revokeObjectURL(a.url)).catch(()=>{}));for(const k in L)delete L[k]}
@@ -61,7 +64,7 @@ function view(v){
   halt();LessonPage.stop();L.view=v;const isStep=typeof v==='number',m=L.lesson;
   if(v==='notes')return notes();
   app.innerHTML=`<div class="les ${v==='practice'?'green solo':isStep?'':'purple'}"><header class="head"><a class="back" href="#" aria-label="All lessons">‹ Lessons</a><h1>${esc(m.title)}</h1><nav class="dots" aria-label="Parts of this lesson">${parts().map(p=>`<button data-v="${p.v}" class="${p.done?'done':''}${typeof p.v==='number'?'':' word'}" aria-current="${p.v===v}" title="${esc(p.t)}" aria-label="${esc(typeof p.v==='number'?`Page ${p.n}: ${p.t}`:p.t)}">${p.n}</button>`).join('')}</nav>${(m.steps||[]).length?'<button class="notes" data-v="notes">My notes</button>':''}</header>
-    <div class="desk"><main class="paper"></main></div>${isStep?player():'<div></div>'}</div>`;
+    <div class="desk"${isStep?' tabindex="0"':''}><main class="paper"></main></div>${isStep?player():'<div></div>'}</div>`;
   const cur=$('.dots [aria-current=true]');if(cur&&cur.parentNode.scrollWidth>cur.parentNode.clientWidth)cur.parentNode.scrollLeft=cur.offsetLeft-120;
   if(isStep)openPage(v);else if(v==='practice')practice();else quiz();
 }
@@ -69,7 +72,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!L.
 
 /* ---------- the player ---------- */
 const player=()=>`<footer class="play"><div class="line"><i></i></div><div class="bank" hidden></div><div class="in"><div class="ctl"><button data-p="back" aria-label="Say that again" title="Say that again">${IC.back}</button><button class="pp" data-p="play" aria-label="Play">${IC.play}</button><button data-p="skip" aria-label="Skip ahead" title="Skip ahead">${IC.skip}</button></div>
-  <p class="cap"></p><div class="set"><button data-p="mine" aria-pressed="${pref('mine','')==='1'}" title="The voice waits while you fill in each blank">I'll write</button><button data-p="speed" aria-label="Speed">${pref('speed','1')}×</button><button class="next" data-p="next">Next</button></div></div></footer>`;
+  <p class="cap"></p><div class="set"><button data-p="mine" aria-pressed="${pref('mine','')==='1'}" title="The voice waits while you fill in each blank">I'll write</button><button data-p="speed" title="Speed"><span class="sr">Speed </span>${pref('speed','1')}×</button><button class="next" data-p="next">Next</button></div></div></footer>`;
 // Without a recording, the lines still get a length, and the browser's own voice reads them.
 function guess(step){let t=0;return{dur:0,cues:step.cues.map(c=>{const r=LessonRules.readCue(c);if(r.ask)return null;const dur=Math.max(1.6,r.say.split(' ').length/2.5),q={at:t,dur,marks:r.marks.map(m=>m.at/r.say.length*dur)};t+=dur+.5;return q})}}
 const sound=i=>{const s=L.lesson.steps[i];return s&&L.voiced.includes(s.id)?L.sound[i]??=store.audio(L.id,s.id).catch(e=>{console.warn('No voice for this page',e);delete L.sound[i];return null}):Promise.resolve(null)};
@@ -146,10 +149,10 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)retu
   if(p==='play'){L.on?(halt(),L.want=false,paint()):start()}
   if(p==='back')jump(L.t>1.5&&!L.over?L.cue:L.cue-1-(L.cues[L.cue-1]&&L.cues[L.cue-1].ask?1:0));
   if(p==='skip'&&!L.over){const c=L.cues[L.cue];if(c&&c.ask&&!askDone(c.ask)){tell('Answer the question first.');return}jump(L.cue+1)}
-  if(p==='next'&&L.from!=null){const at=L.from;L.from=null;view('practice');if(at>=0)practice(at);return}
+  if(p==='next'&&L.from!=null){const at=L.from;L.from=null;if(typeof at==='string'){view('quiz');$(`[data-q="${CSS.escape(at)}"]`)?.scrollIntoView({block:'center'});return}view('practice');if(at>=0)practice(at);return}
   if(p==='next'){const i=L.i+1,S=L.lesson.steps;L.work.seen[L.step.id]??=0;const play=L.over||L.on;
     if(i<S.length){view(i);if(play)start()}else view((L.lesson.practice||[]).length?'practice':(L.lesson.quiz||[]).length?'quiz':'notes')}
-  if(p==='speed'){const s=['0.8','1','1.2','1.5'],n=s[(s.indexOf(pref('speed','1'))+1)%s.length];setPref('speed',n);b.textContent=n+'×';if(L.audio)L.audio.playbackRate=+n}
+  if(p==='speed'){const s=['0.8','1','1.2','1.5'],n=s[(s.indexOf(pref('speed','1'))+1)%s.length];setPref('speed',n);b.lastChild.textContent=n+'×';if(L.audio)L.audio.playbackRate=+n}
   if(p==='mine'){const on=pref('mine','')!=='1';setPref('mine',on?'1':'');b.setAttribute('aria-pressed',on);if(!on&&L.wait)fill(L.wait,false);tell(on?'The voice will wait while you fill in each blank.':'The pen fills in the blanks for you.')}
 });
 addEventListener('keydown',e=>{if(!L.cues||typeof L.view!=='number'||e.target.closest('input,textarea,button,a')||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -178,16 +181,20 @@ function openAsk(id,quiet){
   box.classList.remove('later');question(box,q,st,()=>{save();paint();if(L.cues[L.cue]&&L.cues[L.cue].ask===id){const at=L.step;setTimeout(()=>{if(L.step===at&&L.cues[L.cue]&&L.cues[L.cue].ask===id&&!L.on)start()},1400)}});
   if(!quiet)LessonPage.show($('.paper'),box);
 }
+// A small speaker beside a question reads it out loud. Press it again to stop.
+const hear=q=>window.speechSynthesis?`<button class="hear" data-hear="${esc(LessonRules.aloud(q))}" aria-label="Read this question to me" title="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>`:'';
+app.addEventListener('click',e=>{const b=e.target.closest('[data-hear]');if(!b)return;const was=b.classList.contains('on');halt();if(L.time&&$('.pp'))paint();app.querySelectorAll('.hear.on').forEach(x=>x.classList.remove('on'));if(was)return;
+  const u=new SpeechSynthesisUtterance(b.dataset.hear);u.lang='en-US';u.rate=.9;u.onend=u.onerror=()=>b.classList.remove('on');b.classList.add('on');speechSynthesis.speak(u)});
 // A question that answers back: two tries with a hint, then the answer. st keeps {v, n tries, done, ok}
 function question(box,q,st,finished){
   const R=LessonRules,fresh=st.v;let val=st.v;
   const draw=(msg='')=>{
-    box.innerHTML=`<p class="q">${R.inline(q.q)}</p><div class="qbody">${LessonPage.drawQ(q,val,st.done)}</div><div aria-live="polite">${msg}</div>${st.done?'':`<div class="qfoot"><button class="btn go" data-check>${st.n?'Check again':'Check'}</button></div>`}`;
+    box.innerHTML=`${hear(q)}<p class="q">${R.inline(q.q)}</p><div class="qbody">${LessonPage.drawQ(q,val,st.done)}</div><div aria-live="polite">${msg}</div>${st.done?'':`<div class="qfoot"><button class="btn go" data-check>${st.n?'Check again':'Check'}</button></div>`}`;
     const b=box.querySelector('[data-check]');if(b){b.disabled=R.isBlank(q,val);b.onclick=check}
   };
   const right=()=>`<p class="say yes"><b>${st.n>1?'You got it.':'Yes!'}</b> ${R.inline(q.explain)}</p>`,told=()=>`<p class="say tip"><b>Here's how it works.</b> ${R.inline(q.explain)}</p>`;
   const check=()=>{
-    if(R.isBlank(q,val))return;const ok=R.isRight(q,val);st.v=val;st.n++;
+    if(R.isBlank(q,val))return;if(window.speechSynthesis)speechSynthesis.cancel();const ok=R.isRight(q,val);st.v=val;st.n++;
     if(ok===null){st.done=1;st.ok=null;draw(`<p class="say tip"><b>Compare with this.</b> ${R.inline(q.explain)}</p>`);finished();return}
     if(ok){st.done=1;st.ok=st.n===1;draw(right());finished();return}
     const why=R.whyWrong(q,val);
@@ -202,7 +209,7 @@ function question(box,q,st,finished){
 /* ---------- practice: one question at a time ---------- */
 // "Show me how" plays the page that teaches a question. The yellow button then leads back to it. at -1: back to the list of missed ones.
 const howBtn=(q,at)=>LessonRules.teaches(L.lesson,q)<0?'':`<button class="btn small how" data-how="${esc(q.id)}" data-at0="${at}">Show me how</button>`;
-app.addEventListener('click',e=>{const b=e.target.closest('[data-how]');if(!b||!L.lesson)return;const q=L.lesson.practice.find(q=>q.id===b.dataset.how);L.from=+b.dataset.at0;view(LessonRules.teaches(L.lesson,q));start()});
+app.addEventListener('click',e=>{const b=e.target.closest('[data-how]');if(!b||!L.lesson)return;const quiz=b.dataset.at0==='quiz',q=L.lesson[quiz?'quiz':'practice'].find(q=>q.id===b.dataset.how);L.from=quiz?q.id:+b.dataset.at0;view(LessonRules.teaches(L.lesson,q));start()});
 const tally=(P,W,now)=>P.map((q,k)=>{const w=W[q.id]||{};return`<i class="${w.done?w.ok===false?'miss':'hit':k===now?'now':''}"></i>`}).join('');
 function practice(at){
   const P=L.lesson.practice,W=L.work.practice,paper=$('.paper');let i=at??P.findIndex(q=>!(W[q.id]||{}).done);
@@ -223,10 +230,10 @@ function practice(at){
 function quiz(){
   const Q=L.lesson.quiz,W=L.work.quiz,paper=$('.paper'),sent=L.work.sent,M=L.work.marks,name=L.lesson.kind==='test'?'Test':'Quiz',teach=store.role==='teacher';
   const back=q=>{const m=M&&M.q&&M.q[q.id];if(!m)return'';const I=LessonRules.inline;
-    return m.ok===true?`<p class="say yes"><b>Right.</b> ${I(m.explain)}</p>`:m.ok===false?`<p class="say no"><b>Not quite.</b> ${m.why?I(m.why)+'<br>':''}${I(m.explain)}</p>`:`<p class="say tip"><b>Mr. A will read this one.</b></p>`};
+    return m.ok===true?`<p class="say yes"><b>Right.</b> ${I(m.explain)}</p>`:m.ok===false?`<p class="say no"><b>Not quite.</b> ${m.why?I(m.why)+'<br>':''}${I(m.explain)}</p>${q.page?howBtn(q,'quiz'):''}`:`<p class="say tip"><b>Mr. A will read this one.</b></p>`};
   paper.innerHTML=`<div class="ptop"><h2>${name}</h2>${M?`<span class="who you">${M.right} of ${M.of}${M.waiting?` · ${M.waiting} to be read`:''}</span>`:''}</div>
     ${sent&&!M?'<p class="big blk">Sent to Mr. A. Your score and feedback will show up here.</p>':sent?'':`<p class="blk soft">On your own now. Mr. A sees your answers after you send them.</p>`}
-    ${Q.map((q,i)=>`<div class="blk ask" data-q="${esc(q.id)}"><p class="q">${i+1}. ${LessonRules.inline(q.q)}</p>${LessonPage.drawQ(q,W[q.id],!!sent)}${back(q)}</div>`).join('')}
+    ${Q.map((q,i)=>`<div class="blk ask" data-q="${esc(q.id)}">${sent?'':hear(q)}<p class="q">${i+1}. ${LessonRules.inline(q.q)}</p>${LessonPage.drawQ(q,W[q.id],!!sent)}${back(q)}</div>`).join('')}
     ${sent?'':`<p id="left" class="soft blk" role="status"></p><button class="btn go" id="send"${teach?' disabled':''}>Send to Mr. A</button>`}`;
   if(sent)return;
   Q.forEach(q=>LessonPage.wireQ($(`[data-q="${CSS.escape(q.id)}"]`),q,W[q.id],v=>{W[q.id]=v;sure=false;save()}));
@@ -235,7 +242,7 @@ function quiz(){
     const b=e.currentTarget,left=Q.map((q,i)=>LessonRules.isBlank(q,W[q.id])?i+1:0).filter(Boolean);
     if(!sure){sure=true;$('#left').textContent=left.length?`You haven't answered number ${left.join(', ')}. Press again to send it anyway.`:'You can\'t change your answers after you send. Press again to send.';b.textContent='Yes, send it';return}
     b.disabled=true;clearTimeout(saving);saving=0;
-    try{Object.assign(L.work,await store.send(L.id,L.work));view('quiz')}catch(err){console.warn(err);b.disabled=false;tell('It didn\'t send. Check your internet and press again.')}
+    try{Object.assign(L.work,await slow(store.send(L.id,L.work),'No internet. Keep this page open. It will send by itself when it\'s back.'));view('quiz')}catch(err){console.warn(err);b.disabled=false;tell('It didn\'t send. Check your internet and press again.')}
   };
 }
 
