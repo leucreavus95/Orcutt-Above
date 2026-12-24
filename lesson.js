@@ -64,7 +64,7 @@ function view(v){
   halt();LessonPage.stop();L.view=v;const isStep=typeof v==='number',m=L.lesson;
   if(v==='notes')return notes();
   app.innerHTML=`<div class="les ${v==='practice'?'green solo':isStep?'':'purple'}"><header class="head"><a class="back" href="#" aria-label="All lessons">‹ Lessons</a><h1>${esc(m.title)}</h1><nav class="dots" aria-label="Parts of this lesson">${parts().map(p=>`<button data-v="${p.v}" class="${p.done?'done':''}${typeof p.v==='number'?'':' word'}" aria-current="${p.v===v}" title="${esc(p.t)}" aria-label="${esc(typeof p.v==='number'?`Page ${p.n}: ${p.t}`:p.t)}">${p.n}</button>`).join('')}</nav>${(m.steps||[]).length?'<button class="notes" data-v="notes">My notes</button>':''}</header>
-    <div class="desk"><main class="paper"></main></div>${isStep?player():'<div></div>'}</div>`;
+    <div class="desk"${isStep?' tabindex="0"':''}><main class="paper"></main></div>${isStep?player():'<div></div>'}</div>`;
   const cur=$('.dots [aria-current=true]');if(cur&&cur.parentNode.scrollWidth>cur.parentNode.clientWidth)cur.parentNode.scrollLeft=cur.offsetLeft-120;
   if(isStep)openPage(v);else if(v==='practice')practice();else quiz();
 }
@@ -72,7 +72,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!L.
 
 /* ---------- the player ---------- */
 const player=()=>`<footer class="play"><div class="line"><i></i></div><div class="bank" hidden></div><div class="in"><div class="ctl"><button data-p="back" aria-label="Say that again" title="Say that again">${IC.back}</button><button class="pp" data-p="play" aria-label="Play">${IC.play}</button><button data-p="skip" aria-label="Skip ahead" title="Skip ahead">${IC.skip}</button></div>
-  <p class="cap"></p><div class="set"><button data-p="mine" aria-pressed="${pref('mine','')==='1'}" title="The voice waits while you fill in each blank">I'll write</button><button data-p="speed" aria-label="Speed">${pref('speed','1')}×</button><button class="next" data-p="next">Next</button></div></div></footer>`;
+  <p class="cap"></p><div class="set"><button data-p="mine" aria-pressed="${pref('mine','')==='1'}" title="The voice waits while you fill in each blank">I'll write</button><button data-p="speed" title="Speed"><span class="sr">Speed </span>${pref('speed','1')}×</button><button class="next" data-p="next">Next</button></div></div></footer>`;
 // Without a recording, the lines still get a length, and the browser's own voice reads them.
 function guess(step){let t=0;return{dur:0,cues:step.cues.map(c=>{const r=LessonRules.readCue(c);if(r.ask)return null;const dur=Math.max(1.6,r.say.split(' ').length/2.5),q={at:t,dur,marks:r.marks.map(m=>m.at/r.say.length*dur)};t+=dur+.5;return q})}}
 const sound=i=>{const s=L.lesson.steps[i];return s&&L.voiced.includes(s.id)?L.sound[i]??=store.audio(L.id,s.id).catch(e=>{console.warn('No voice for this page',e);delete L.sound[i];return null}):Promise.resolve(null)};
@@ -152,7 +152,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)retu
   if(p==='next'&&L.from!=null){const at=L.from;L.from=null;if(typeof at==='string'){view('quiz');$(`[data-q="${CSS.escape(at)}"]`)?.scrollIntoView({block:'center'});return}view('practice');if(at>=0)practice(at);return}
   if(p==='next'){const i=L.i+1,S=L.lesson.steps;L.work.seen[L.step.id]??=0;const play=L.over||L.on;
     if(i<S.length){view(i);if(play)start()}else view((L.lesson.practice||[]).length?'practice':(L.lesson.quiz||[]).length?'quiz':'notes')}
-  if(p==='speed'){const s=['0.8','1','1.2','1.5'],n=s[(s.indexOf(pref('speed','1'))+1)%s.length];setPref('speed',n);b.textContent=n+'×';if(L.audio)L.audio.playbackRate=+n}
+  if(p==='speed'){const s=['0.8','1','1.2','1.5'],n=s[(s.indexOf(pref('speed','1'))+1)%s.length];setPref('speed',n);b.lastChild.textContent=n+'×';if(L.audio)L.audio.playbackRate=+n}
   if(p==='mine'){const on=pref('mine','')!=='1';setPref('mine',on?'1':'');b.setAttribute('aria-pressed',on);if(!on&&L.wait)fill(L.wait,false);tell(on?'The voice will wait while you fill in each blank.':'The pen fills in the blanks for you.')}
 });
 addEventListener('keydown',e=>{if(!L.cues||typeof L.view!=='number'||e.target.closest('input,textarea,button,a')||e.ctrlKey||e.metaKey||e.altKey)return;
