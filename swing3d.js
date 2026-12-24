@@ -1,10 +1,11 @@
 /* The look, the sound and the controls of Rope Swing. How the student swings and what is in a level is decided in swing-rules.js; this draws it.
    x goes right, y goes up, and the student swings at z 0; whatever holds a ring stands behind that. Everything is made in code. */
+import {shadowShapes,lightStudent} from './student-light.js?v=202612240928';
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612240921';
-import * as K from './rumble-pose.js?v=202612240921';
-import {newGame,makeLevel,fly,hookAt,ballAt,target,PLACES,POWERS,SKILL,START,DECK,BALL} from './swing-rules.js?v=202612240921';
+import {makeStudent} from './student3d.js?v=202612240928';
+import * as K from './rumble-pose.js?v=202612240928';
+import {newGame,makeLevel,fly,hookAt,ballAt,target,PLACES,POWERS,SKILL,START,DECK,BALL} from './swing-rules.js?v=202612240928';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -15,7 +16,7 @@ const GOLD='#ffc62e';
 const LOOK={skin:'#a87047',hair:'C',hairc:'#4a2f1d',eyes:'B',eyec:'#3f7a4a',brows:'B',nose:'B',mouth:'F',hat:null,eyewear:null,extra:null,top:{m:'hoodie',c:{main:'#ff7a2f',trim:'#ffffff'}},bottom:{m:'joggers',c:{main:'#2a2d38'}},shoes:{m:'sneakers',c:{main:'#ffd60a',sole:'#ffffff',lace:'#22242c'}}};
 
 /* ---------- the picture ---------- */
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);const shapes=shadowShapes(R);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#0b0f24');scene.fog=new THREE.Fog('#0b0f24',50,140);
 const camera=new THREE.PerspectiveCamera(30,1.6,5,190);
 const hemi=new THREE.HemisphereLight('#ffffff','#b7a48c',2.0),sun=new THREE.DirectionalLight('#fff4dc',2.2);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-19,right:19,top:15,bottom:-15,near:2,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;scene.add(hemi,sun,sun.target);
@@ -56,8 +57,12 @@ const rep=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
 const speck=(x,w,h,n,l,s=4)=>{for(let i=0;i<n;i++){x.fillStyle=l[i%l.length];x.fillRect(noise(i*1.7)*w,noise(i*2.3+.4)*h,1+noise(i)*s,1+noise(i+.5)*s)}};
 const LIGHT=[{hemi:1.95,sun:2.2,sunc:'#fff4dc',back:'#c99a5c',fog:[60,140]},{hemi:1.8,sun:2.5,sunc:'#fff1d6',back:'#bfe6fb',fog:[42,120]},{hemi:1.95,sun:2.0,sunc:'#eefaff',back:'#8fcbe0',fog:[60,140]},{hemi:1.75,sun:1.5,sunc:'#cdd6ff',back:'#262f6e',fog:[45,130]}];
 const lanes=[];
-function lane(place,ps,step,{at=0,mat=solid,n=0,shadow=false,catches=false}={}){const geo=Array.isArray(ps)?join(ps):ps;n||=step>=90?2:step>=40?4:6;const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=catches;view.place[place].add(m);lanes.push({m,step,at,n,cell:null,place});return m}
-function follow(x,place){for(const l of lanes){if(l.place!==place)continue;const c=Math.floor((x-l.at)/l.step);if(c===l.cell)continue;l.cell=c;for(let k=0;k<l.n;k++)l.m.setMatrixAt(k,M4.makeTranslation((c+k-Math.floor((l.n-1)/2))*l.step+l.at,0,0));l.m.instanceMatrix.needsUpdate=true}}
+function lane(place,ps,step,{at=0,mat=solid,n=0,shadow=false,catches=false}={}){const geo=Array.isArray(ps)?join(ps):ps;n||=step>=90?2:step>=40?4:6;const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=catches;view.place[place].add(m);geo.computeBoundingBox();lanes.push({m,step,at,n,key:null,place,box:geo.boundingBox.clone().expandByScalar(.5)});return m}
+// only the copies that the camera sees are drawn, so the camera has to stand where it will be. every: all of them, to have them ready
+const EYE=new THREE.Frustum(),BX=new THREE.Box3(),eyes=()=>{camera.updateMatrixWorld();EYE.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))};
+function follow(x,place,every){for(const l of lanes){if(l.place!==place)continue;const c=Math.floor((x-l.at)/l.step)-Math.floor((l.n-1)/2);let key=c+':',n=0;for(let k=0;k<l.n;k++){const X=(c+k)*l.step+l.at;BX.copy(l.box);BX.min.x+=X+l.m.position.x;BX.max.x+=X+l.m.position.x;BX.min.z+=l.m.position.z;BX.max.z+=l.m.position.z;if(every||EYE.intersectsBox(BX)){key+=k;seen_[n++]=X}}
+  if(key===l.key)continue;l.key=key;l.m.count=n;l.m.visible=n>0;for(let k=0;k<n;k++)l.m.setMatrixAt(k,M4.makeTranslation(seen_[k],0,0));l.m.instanceMatrix.needsUpdate=true}}
+const seen_=[];
 const flat=(l,d,b=.04)=>new THREE.ExtrudeGeometry(new THREE.Shape(l.map(p=>new THREE.Vector2(...p))),{depth:d,bevelThickness:b,bevelSize:b,bevelSegments:1});
 const wallTex=(w,h,f)=>new THREE.MeshStandardMaterial({map:rep(texture(canvas(w,h,f))),roughness:.92});
 const P5=['#ff6b5e','#ffc62e','#4aa8ff','#58c878','#a878f0'];
@@ -118,14 +123,17 @@ let wheel=null;{const L=new THREE.MeshLambertMaterial({vertexColors:true});
  const spin=new THREE.Group();spin.add(mesh(w,L,false),mesh(b,glow,false));wheel.spin=spin;wheel.cars=[];const car=join([part(new THREE.CylinderGeometry(1,.75,.9,14),'#ffffff',[0,-1.5,0]),part(new THREE.ConeGeometry(1.15,.6,14),'#ffffff',[0,-.35,0]),bar('#ffffff',[-.8,-1.1,0],[-.8,-.5,0],.06),bar('#ffffff',[.8,-1.1,0],[.8,-.5,0],.06)]);for(let i=0;i<12;i++){const m=new THREE.Mesh(car,new THREE.MeshLambertMaterial({color:P5[i%5],vertexColors:true}));wheel.cars.push(m);wheel.add(m)}wheel.add(spin,mesh([bar('#5a559a',[0,0,-.4],[-5,-16,-.4],.3),bar('#5a559a',[0,0,-.4],[5,-16,-.4],.3)],L,false));view.place[3].add(wheel)}
 
 /* ---------- what you fall into: a grid of soft things that make way ---------- */
-const lump=(k)=>{if(k==='foam')return slab(.98,.98,.98,.06,.05);if(k==='trees')return join([[0,0,0,1.25],[.7,.25,.3,.8],[-.6,.3,-.3,.85],[.1,.55,-.1,.8],[-.2,.1,.8,.75]].map(([x,y,z,r])=>part(orb,'#ffffff',[x,y,z],[0,0,0],[r,r*.8,r])));const g=new THREE.SphereGeometry(.62,16,12);return g};
+const lump=(k)=>{if(k==='foam')return slab(.98,.98,.98,.06,.05);if(k==='trees'){const l=[[0,0,0,1.25],[.7,.25,.3,.8],[-.6,.3,-.3,.85],[.1,.55,-.1,.8],[-.2,.1,.8,.75]];return outside(join(l.map(([x,y,z,r])=>part(orb,'#ffffff',[x,y,z],[0,0,0],[r,r*.8,r]))),l)}const g=new THREE.SphereGeometry(.62,16,12);return g};
+// five balls stuck into each other: what lies inside another one is never seen
+const outside=(g,balls)=>{const P=g.attributes.position,keep=[];for(let i=0;i<P.count;i+=3)if(!balls.some(([x,y,z,r])=>[0,1,2].every(k=>Math.hypot(P.getX(i+k)-x,(P.getY(i+k)-y)/.8,P.getZ(i+k)-z)<r*.93)))keep.push(i,i+1,i+2);for(const k in g.attributes){const a=g.attributes[k],n=a.itemSize,o=new Float32Array(keep.length*n);keep.forEach((q,j)=>o.set(a.array.subarray(q*n,q*n+n),j*n));g.setAttribute(k,new THREE.BufferAttribute(o,n))}return g};
 const PITC={foam:P5,trees:['#5aa84a','#6cbb56','#4d9a45','#79c560','#8fce62'],balloons:['#ff5d6c','#ffd23a','#3fa8ff','#5fd884','#b67cf5']};
-const pit={},rings=[];for(const[k,step,nx,nz,y]of[['foam',.98,46,17,-.5],['trees',1.7,30,13,-1],['balloons',1.02,46,16,-.6]]){const m=new THREE.InstancedMesh(lump(k),k==='balloons'?new THREE.MeshStandardMaterial({roughness:.25}):new THREE.MeshStandardMaterial({roughness:.95}),nx*nz);m.frustumCulled=false;m.receiveShadow=true;m.visible=false;scene.add(m);for(let i=0;i<nx*nz;i++)m.setColorAt(i,col.set('#fff'));pit[k]={m,step,nx,nz,y,cell:null,pal:PITC[k].map(c=>new THREE.Color(c))}}
-function drawPit(kind,camX,dt){for(let i=rings.length;i--;)if((rings[i].t+=dt)>1.6)rings.splice(i,1);for(const k in pit)pit[k].m.visible=k===kind;pool.visible=kind==='water';if(kind==='water'){pool.position.x=camX;const U=poolM.uniforms;for(let i=0;i<4;i++){const r=rings[i];U.r.value[i].set(r?r.x:0,r?r.t:9)}return}
-  const p=pit[kind],c=Math.floor(camX/p.step);if(c===p.cell&&!rings.length&&!p.busy)return;const paint_=c!==p.cell;p.cell=c;p.busy=rings.length>0;let n=0;
-  for(let a=0;a<p.nx;a++)for(let b=0;b<p.nz;b++,n++){const i=c+a-(p.nx>>1),q=i*7.13+b*3.77,x=(i+.5+(noise(q)-.5)*.35)*p.step,z=-8.2+b*p.step+(noise(q+1)-.5)*.35*p.step;let y=p.y+(noise(q+2)-.5)*(kind==='trees'?.9:.42),r=0;for(const w of rings){const d=Math.hypot(x-w.x,z);if(d<7){const u=w.t*9-d;y+=(u>0?Math.sin(u*1.5)*Math.exp(-u*.45)*.42:0)*Math.exp(-w.t*2)*(1-d/7);if(d<1)y-=.8*Math.exp(-w.t*3.2);r+=u>0?Math.sin(u)*.3*Math.exp(-w.t*3):0}}
-    const e=kind==='balloons'?.25:1;p.m.setMatrixAt(n,M4.compose(P3.set(x,y,z),QT.setFromEuler(EU.set((noise(q+3)-.5)*e+r,noise(q+4)*(kind==='foam'?.8:6),(noise(q+5)-.5)*e+r)),S3.setScalar(kind==='trees'?.82+noise(q+6)*.4:1)));if(paint_)p.m.setColorAt(n,p.pal[Math.floor(noise(q+8)*5)])}
-  p.m.instanceMatrix.needsUpdate=true;if(paint_)p.m.instanceColor.needsUpdate=true}
+const pit={},rings=[];for(const[k,step,nx,nz,y]of[['foam',.98,46,17,-.5],['trees',1.7,30,13,-1],['balloons',1.02,46,16,-.6]]){const m=new THREE.InstancedMesh(lump(k),k==='balloons'?new THREE.MeshStandardMaterial({roughness:.25}):new THREE.MeshStandardMaterial({roughness:.95}),nx*nz);m.frustumCulled=false;m.receiveShadow=true;m.visible=false;scene.add(m);for(let i=0;i<nx*nz;i++)m.setColorAt(i,col.set('#fff'));m.geometry.computeBoundingSphere();pit[k]={m,step,nx,nz,y,cell:null,far:(m.geometry.boundingSphere.radius+m.geometry.boundingSphere.center.length())*1.25+step+.5,pal:PITC[k].map(c=>new THREE.Color(c))}}
+const SP=new THREE.Sphere();
+function drawPit(kind,camX,dt,every){for(let i=rings.length;i--;)if((rings[i].t+=dt)>1.6)rings.splice(i,1);for(const k in pit)pit[k].m.visible=k===kind;pool.visible=kind==='water';if(kind==='water'){pool.position.x=camX;const U=poolM.uniforms;for(let i=0;i<4;i++){const r=rings[i];U.r.value[i].set(r?r.x:0,r?r.t:9)}return}
+  const p=pit[kind],c=Math.floor(camX/p.step);const eye=view_.d+' '+view_.w+' '+zoom+' '+title;if(c===p.cell&&eye===p.eye&&!rings.length&&!p.busy)return;p.cell=c;p.eye=eye;p.busy=rings.length>0;let n=0;SP.radius=p.far;
+  for(let a=0;a<p.nx;a++)for(let b=0;b<p.nz;b++){const i=c+a-(p.nx>>1);SP.center.set((i+.5)*p.step,p.y,-8.2+b*p.step);if(!every&&!EYE.intersectsSphere(SP))continue;const q=i*7.13+b*3.77,x=(i+.5+(noise(q)-.5)*.35)*p.step,z=-8.2+b*p.step+(noise(q+1)-.5)*.35*p.step;let y=p.y+(noise(q+2)-.5)*(kind==='trees'?.9:.42),r=0;for(const w of rings){const d=Math.hypot(x-w.x,z);if(d<7){const u=w.t*9-d;y+=(u>0?Math.sin(u*1.5)*Math.exp(-u*.45)*.42:0)*Math.exp(-w.t*2)*(1-d/7);if(d<1)y-=.8*Math.exp(-w.t*3.2);r+=u>0?Math.sin(u)*.3*Math.exp(-w.t*3):0}}
+    const e=kind==='balloons'?.25:1;p.m.setMatrixAt(n,M4.compose(P3.set(x,y,z),QT.setFromEuler(EU.set((noise(q+3)-.5)*e+r,noise(q+4)*(kind==='foam'?.8:6),(noise(q+5)-.5)*e+r)),S3.setScalar(kind==='trees'?.82+noise(q+6)*.4:1)));p.m.setColorAt(n++,p.pal[Math.floor(noise(q+8)*5)])}
+  p.m.count=n;p.m.visible=n>0;p.m.instanceMatrix.needsUpdate=p.m.instanceColor.needsUpdate=true}
 const poolM=new THREE.ShaderMaterial({uniforms:{t:{value:0},r:{value:[0,1,2,3].map(()=>new THREE.Vector2(0,9))}},vertexShader:'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
   fragmentShader:`varying vec3 w;uniform float t;uniform vec2 r[4];float web(vec2 p){float s=0.;for(int i=0;i<3;i++){float f=float(i);p+=vec2(sin(p.y*1.3+t*.8+f*2.1),cos(p.x*1.2-t*.7+f*1.7))*.55;s+=abs(sin(p.x*.9+f)+cos(p.y*.9-f));}return pow(clamp(1.-s/4.2,0.,1.),2.2);}void main(){vec2 p=w.xz;float k=0.;for(int i=0;i<4;i++){float d=length(p-vec2(r[i].x,0.)),u=r[i].y*6.-d;k+=smoothstep(.45,0.,abs(u))*exp(-r[i].y*1.6)*step(r[i].y,3.);}
   vec3 c=mix(vec3(.05,.42,.66),vec3(.10,.62,.80),smoothstep(-9.,8.,w.z));float lane=smoothstep(.34,.3,abs(mod(w.z+1.5,3.6)-1.8));c=mix(c,vec3(.03,.27,.50),lane*.45);c+=web(p*.75)*vec3(.35,.5,.5);c+=k*vec3(.7);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`});
@@ -334,7 +342,7 @@ function draw(G,dt,t,k){if(title){const m=G.s.me,h=G.R.hooks[0],a=Math.sin(t*1.7
   // the camera: a little ahead of the student, and higher only when somebody flies very high
   const lead=clamp(m.vx*.28,-1.5,3.4)+view_.w*.12,want=G.phase==='won'||G.phase==='pick'?L.end+4.6:title?4.6:Math.max(k.x+(m.go?lead:view_.w*.2),-2+view_.w*.3);if(camX===null||title)camX=want;else camX+=(want-camX)*(1-Math.exp(-dt*(G.phase==='won'?3:6)));
   shake=Math.max(0,shake-dt);const sh=CALM?0:shake*.6,z=ease(zoom=clamp(zoom+(G.phase==='won'&&m.down||G.phase==='pick'?dt*1.6:-dt*4))),D=view_.d*(1-.36*z),cy=mix(view_.cy,DECK+view_.h*.21,z);camera.position.set(camX+J(sh),cy+1.6+J(sh),D);camera.lookAt(camX,cy,0);
-  sun.position.set(camX-7,24,15);sun.target.position.set(camX,3,0);sky.position.copy(camera.position);follow(camX,p);drawPit(PLACES[p].pit,camX,dt);poolM.uniforms.t.value=t;
+  sun.position.set(camX-7,24,15);sun.target.position.set(camX,3,0);sky.position.copy(camera.position);eyes();follow(camX,p);drawPit(PLACES[p].pit,camX,dt);poolM.uniforms.t.value=t;
   if(p===3){wheel.position.set(camX*.72+17,6.5,-34);wheel.spin.rotation.z=t*.12;wheel.cars.forEach((c,i)=>{const a=i/12*TAU+t*.12;c.position.set(Math.cos(a)*9,Math.sin(a)*9,.1)})}
   fadeIn=Math.max(0,fadeIn-dt*3.2);set('fade',fadeIn.toFixed(2),v=>$('fade').style.opacity=v);
   for(let i=0;i<pops.length;i++){const q=pops[i];q.t+=dt;if(q.t>1.1){q.e.remove();pops.splice(i--,1);continue}P3.set(q.x,q.y+q.t*1.1,0).project(camera);q.w||=q.e.offsetWidth;const X=clamp((P3.x+1)/2*innerWidth,q.w/2+8,innerWidth-q.w/2-8),at=d=>clamp((1-P3.y)/2*innerHeight+d,70,innerHeight-20),free=d=>pops.every((o,j)=>j>=i||Math.abs(o.X-X)>(o.w+q.w)/2+4||Math.abs(o.Y-at(d))>=POP-1);q.dy=[q.dy||0,-POP,POP,-POP*2,POP*2,-POP*3,POP*3].find(free)||0;q.X=X;q.Y=at(q.dy);q.e.style.transform=`translate(-50%,-50%) translate(${X.toFixed(1)}px,${q.Y.toFixed(1)}px) scale(${(q.t<.12?.6+q.t*4:1).toFixed(2)})`;q.e.style.opacity=clamp((1.1-q.t)*4)}
@@ -363,8 +371,8 @@ function begin(){try{best=HOST?HOST.best||0:+localStorage.swingBest||0;known=bes
 (async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';bar_(.2);await student(HOST&&HOST.look||LOOK);bar_(.7);quality(0);
     // every place and every kind of thing is drawn once now, so nothing has to be prepared in the middle of a level
     const all_=p=>({n:p*3,place:p,l:0,hooks:[{k:'ring',x:4.6,y:10.2},{k:'move',x:12,y:9.6,ax:1,w:1,p:0},{k:'weak',x:19,y:10,hold:1.5}],stars:[[8.4,8]],hoops:[[14,7]],towers:[{x:8.4,w:1.4,h:3}],tramps:[{x:15.5,w:2.6}],balls:[{x:22,y:12.8,l:6,a:.4,w:1.5,p:0}],end:27,limit:45,par:9,rate:1});
-    for(const p of[1,2,3,0]){G=newGame(()=>.4,{n:p*3,level:all_(p)});G.start();G.events.length=0;build(G);rope.visible=claw.visible=knot.visible=true;for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}follow(0,p);drawPit(PLACES[p].pit,0,0);R.compile(scene,camera);R.render(scene,camera);bar_(.75+p*.06)}
-    bar_(1);resize();draw(G,.016,0,snap(G));requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    for(const p of[1,2,3,0]){G=newGame(()=>.4,{n:p*3,level:all_(p)});G.start();G.events.length=0;build(G);rope.visible=claw.visible=knot.visible=true;for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}follow(0,p,true);drawPit(PLACES[p].pit,0,0,true);R.compile(scene,camera);R.render(scene,camera);bar_(.75+p*.06)}
+    bar_(1);resize();draw(G,.016,0,snap(G));requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(()=>lightStudent(me.st,shapes),250)}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/swing: stop the clock and step it by hand
 if(QS.has('test'))window.SWING={get G(){return G},set G(g){wipe();$('pick').hidden=true;G=g;for(const e of G.events.splice(0))happened(e,G)},THREE,begin,advance,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,makeLevel,hookAt,ballAt,target,SKILL,fly,SIZE,choose,splash,get me(){return me},get view(){return view},known:v=>{known=v},hold:v=>{hold=v},set auto(f){input=f},get tier(){return tier},pace};
