@@ -165,7 +165,7 @@ function rlCoStart(P){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p||!P
   B.all=()=>[...mine,...pals.map(g=>g.U[g.cur]),...foes];
   const ctx={co:1,title:K.title,el:K.el,reg:RLCO.b[0],kind:'boss',lv:K.lv};
   const c={K,sh:K.shell||(K.sea?2:K.fire||K.law||K.pages?3:K.tale?4:0),me,B,mine,pals,boss:BS,root:part(0),L:[0,0,0],bk:null,trick:0,roots,r:0,turn:0,did:new Set(),who:{},st:0,last:!!K.sea,call:null,ph:K.sea?'up':K.fire||K.law||K.pages||K.tale?'cold':'',out:false,ok:0,tot:0,sent:null,shown:null,note:'',q:Promise.resolve()};
-  R.b={B,ctx,co:c,team:defs.map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b={B,ctx,co:c,team:defs.map(d=>d.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   rlCoAhead(pals.flatMap(g=>g.U));rlCoAim(c);fx3Battle({B:{all:()=>[...mine,...pals.flatMap(g=>g.U),...foes]}});render();
   // the connection is this fight: without it there is no referee
   const watch=setInterval(()=>{if(rlCoOn()!==c)return clearInterval(watch);if(c.done||RLLV.me===me)return;clearInterval(watch);rlCoEnd(c,{end:'lost'})},1000);

@@ -68,7 +68,7 @@ function rlPvGot(m){const c=rlPvOn();
 function rlPvStart(g,m){const s=S(ui.sId),p=P_(),R=rlUI(),me=g.P.findIndex(q=>q.id===RLLV.me),foe=g.P[1-me],M=me<0||!Array.isArray(m.T)?null:rlPvMatch(m.T,m.seed,me);if(!M||!s||!p)return false;
   const n=rlCoFirst(foe.n),c={M,me,id:RLLV.me,foe:{...foe,n},n:0,got:{},over:null,wake:()=>{},note:'',until:0,ok:0,tot:0};
   Object.assign(R,{v:'world',hero:null,modal:null});
-  R.b={B:M.B,pv:c,ctx:{pv:1,arenaVs:{name:foe.n},title:`${RL_ARENAS.live}: ${foe.n.split(' ')[0]}`,el:M.B.side[1][0].el,lv:0},team:M.B.side[0].map(u=>u.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b={B:M.B,pv:c,ctx:{pv:1,arenaVs:{name:foe.n},title:`${RL_ARENAS.live}: ${foe.n.split(' ')[0]}`,el:M.B.side[1][0].el,lv:0},team:M.B.side[0].map(u=>u.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   // a match counts as lost until it is over, so closing the page in the middle doesn't save the rating
   const a=rlArena(s.id);c.was={...rlPvRec(s.id)};c.d=w=>Math.round(32*(w-rlExpect(c.was.r,foe.r)));a.live={...c.was,r:Math.max(0,c.was.r+c.d(0)),l:c.was.l+1};rlArenaSign(s);save();
   fx3Battle(R.b);render();

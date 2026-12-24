@@ -74,7 +74,7 @@ const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.st
 /* ---------- running ----------
    run: metres a second. gait: how fast his own run moves over the ground when it plays at normal speed; it plays faster or slower so that the
    feet match (nothing for those who float or hop). 'm:' in front of a name means only the monster, when a champion has the same name. */
-const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],imp:[3.3],thun:[2.9,2.6],beav:[2.55,1.75],crab:[2.5,1.67],lynx:[2.9,2],glass:[2.4,1.79],phx:[2.5,1.73],turtle:[3.4,2.89],tree:[3,2.51],ram:[3.3,3],moth:[3.1,3.09],ice:[3.9,3.75],mole:[3.3,2.5],bell:[3.2,3.04],crane:[4.6],tort:[3,2.39],bug:[3.1,2.59],bas:[3.1,2.65],shroom:[2.9,2.18],leviathan:[3,1.56],frostfang:[2.6,1.78],arbiter:[3],wraith:[3.1],'m:crab':[2.4,1.48],inkling:[2.8,1.35],papergolem:[2.6,1.42],any:[3.4,2.9]};
+const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],imp:[3.3],thun:[2.9,2.6],beav:[2.55,1.75],crab:[2.5,1.67],lynx:[2.9,2],glass:[2.4,1.79],phx:[2.5,1.73],turtle:[3.4,2.89],tree:[3,2.51],ram:[3.3,3],moth:[3.1,3.09],ice:[3.9,3.75],mole:[3.3,2.5],bell:[3.2,3.04],crane:[4.6],tort:[3,2.39],bug:[3.1,2.59],bas:[3.1,2.65],shroom:[2.9,2.18],herb:[3,2.65],leviathan:[3,1.56],frostfang:[2.6,1.78],arbiter:[3],wraith:[3.1],'m:crab':[2.4,1.48],inkling:[2.8,1.35],papergolem:[2.6,1.42],any:[3.4,2.9]};
 // he gathers speed and slows down; the way he has gone after a part k of the time
 const bhPace=k=>{const a=.14;k=Math.min(1,Math.max(0,k));return k<a?k*k/(2*a*(1-a)):k>1-a?1-(1-k)*(1-k)/(2*a*(1-a)):(k-a/2)/(1-a)};
 // c: his way bends a little, towards this point first (bhBend). e: a second such point, for a way around something (bhRound). bhOn: the place after a part k of the way; bhAlong: which way he goes there
@@ -119,7 +119,9 @@ function bhRest(uid){const A=BH_AZ[uid];(A.runs||[]).forEach(r=>r.cancel());A.ru
 function bhStrike(u,p,t,least=.3){const h=bhHome(u.side);let o=bhWrap(bhAngle(p,t)-h);if(Math.abs(o)<least){const mid=(u.side?-1:1)*(t[0]<0?-1:1);o=least*(Math.abs(o)>.12?Math.sign(o):mid)}return h+o}
 // before a skill he turns to his target; to the middle of the row when it is for all of them
 function bhTurn(u,e){const A=BH_AZ[u.uid],T=[...new Set(e.t)];if(!A)return;const foe=T.length&&T.every(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),q=foe&&!A.way&&(T.length>1?bhMiddle(T):fxSpot(T[0]));
-  if(q){const t=bhFloor(q.x,q.y);bhWatch([t[0]*.5,(t[1]+A.z)/2],u.side,1900,.4);const a=bhAngle([A.x,A.z],t);bhFace(u.uid,a);bhAim(fxDir(u),a,t)}else bhAim(fxDir(u),bhHome(u.side),[A.x,A.z])}
+  if(q){const t=bhFloor(q.x,q.y);bhWatch([t[0]*.5,(t[1]+A.z)/2],u.side,1900,.4);const a=bhAngle([A.x,A.z],t);bhFace(u.uid,a);bhAim(fxDir(u),a,t)}else{bhAim(fxDir(u),bhHome(u.side),[A.x,A.z]);
+    // a skill for one friend (Sage): the caster turns to them, and back again as the move ends
+    const f=!foe&&T.length===1&&T[0]!==u.uid&&!A.way&&BH_AZ[T[0]];if(f){bhFace(u.uid,bhAngle([A.x,A.z],[f.x,f.z]));A.hold=performance.now()+1800/vSp()}}}
 // a skill for the whole team lands on everyone at once: the first number of each target comes at the same moment
 function bhAtOnce(ev,B){const out=[];for(let i=0;i<ev.length;){const e=ev[i];out.push(e);i++;if(e.k!=='act')continue;let j=i;while(j<ev.length&&ev[j].k!=='act')j++;const seg=ev.slice(i,j),u=B.find(e.u),s=u&&u.sk[e.s];i=j;
   if(s&&s.tg==='eA'&&!s.bounce&&new Set(e.t).size>1){const seen=new Set(),first=seg.filter(x=>x.k==='hit'&&!x.dot&&e.t.includes(x.u)&&!seen.has(x.u)&&seen.add(x.u));first.forEach((x,k)=>{if(k<first.length-1)x.now=1});out.push(...first,...seg.filter(x=>!first.includes(x)))}else out.push(...seg)}return out}

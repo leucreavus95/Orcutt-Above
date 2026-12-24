@@ -19,9 +19,9 @@ export const MOOD={
 };
 const W=34,H=15;   // the box of air around the student that is filled, in metres
 
-export function makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt,range=()=>1}){
-  // how far one can see: range() is the part of a land's own distances that this computer draws, but the haze never closes in further than 80 metres
-  const reach=L=>Math.min(1,Math.max(range(),80/L.far));
+export function makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt,range=()=>1,least=()=>80}){
+  // how far one can see: range() is the part of a land's own distances that this computer draws, but the haze never closes in further than least() metres
+  const reach=L=>Math.min(1,Math.max(range(),least()/L.far));
   const C=c=>new THREE.Color(c),read=m=>({sky:C(m.sky),up:C(m.up),down:C(m.down),sun:C(m.sun),near:m.near,far:m.far,fill:m.fill,beam:m.beam});
   const LOOK={};for(const r in MOOD)LOOK[r]=read(MOOD[r]);const plain=read(PLAIN);
   const now=read(PLAIN);let reg=null,airReg=null,k=0,px=0,pz=0,floor=0,first=true,still=false;
@@ -74,7 +74,7 @@ export function makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt,range
       const r=regionAt(me.x,me.z);if(r&&MOOD[r])reg=r;if(!reg)return;
       const jump=first||Math.hypot(me.x-px,me.z-pz)>25;px=me.x;pz=me.z;first=false;
       const L=LOOK[reg],e=jump?1:1-Math.exp(-dt*.9);
-      for(const q of mixC)now[q].lerp(L[q],e);for(const q of mixN)now[q]+=(L[q]*(q==='near'||q==='far'?reach(L):1)-now[q])*e;
+      for(const q of mixC)now[q].lerp(L[q],e);for(const q of mixN)now[q]+=(L[q]*(q==='far'?reach(L):q==='near'?Math.max(.45,reach(L)):1)-now[q])*e;
       scene.background.copy(now.sky);scene.fog.color.copy(now.sky);this.haze();
       lights(now);
       if(indoors){hemi.color.lerp(plain.up,.7);hemi.groundColor.lerp(plain.down,.7);sun.color.lerp(plain.sun,.7);hemi.intensity=Math.max(now.fill,1.05);sun.intensity=Math.max(now.beam,1.4)}
