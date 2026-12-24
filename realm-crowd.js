@@ -16,12 +16,14 @@ const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
 /* ---------- the thinning runs beside the page (realm-thin.js), or in it where a page can't start one ---------- */
+// how much each of a point's eight numbers counts while thinning: normal, color, leg, forearm
+const WEIGH=[.25,.25,.25,.6,.6,.6,.5,.5];
 let worker,jobs=new Map(),jobN=0;
 const breath=()=>new Promise(ok=>setTimeout(ok,0));
 async function thin(index,at,ex,sizes){
   if(worker===undefined)try{worker=new Worker(new URL('./realm-thin.js'+new URL(import.meta.url).search,import.meta.url),{type:'module'});worker.onmessage=e=>{const j=jobs.get(e.data.id);jobs.delete(e.data.id);if(j)j(e.data.out||null)};worker.onerror=()=>{worker=null;for(const j of jobs.values())j(null);jobs.clear()}}catch(e){worker=null}
-  if(worker){const id=++jobN,out=await new Promise(ok=>{jobs.set(id,ok);worker.postMessage({id,index,at,ex,sizes})});if(out)return out}
-  await Simplify.ready;let ix=index;const out=[];for(const[tris,err]of sizes){out.push(ix=Simplify.simplifyWithAttributes(ix,at,3,ex,6,[.25,.25,.25,.6,.6,.6],null,tris*3,err,['Permissive'])[0]);await breath()}return out}
+  if(worker){const id=++jobN,out=await new Promise(ok=>{jobs.set(id,ok);worker.postMessage({id,index,at,ex,sizes,w:WEIGH})});if(out)return out}
+  await Simplify.ready;let ix=index;const out=[];for(const[tris,err]of sizes){out.push(ix=Simplify.simplifyWithAttributes(ix,at,3,ex,8,WEIGH,null,tris*3,err,['Permissive'])[0]);await breath()}return out}
 
 /* ---------- dressing without a stutter ----------
    A body takes 150 ms of work, half a second on a slow computer. It is cut into pieces of about 8 ms, one for each picture of the world.
@@ -43,7 +45,9 @@ async function bake(st,sizes){
       C.push(col.r,col.g,col.b);if(bone==null)for(let j=0;j<4;j++){J.push(to[si.getComponent(i,j)]);W.push(sw.getComponent(i,j))}else{J.push(bone,0,0,0);W.push(1,0,0,0)}return id[i]=n};
     const end=Math.min(ix.count,g.drawRange.start+g.drawRange.count);let late=performance.now()+8;for(let t=g.drawRange.start;t<end;t++){I.push(point(ix.getX(t)));if(!(t&511)&&performance.now()>late){await pause();late=performance.now()+8}}
     await pause()}
-  const at=new Float32Array(P),ex=new Float32Array(P.length*2);for(let i=0;i<P.length/3;i++)for(let j=0;j<3;j++){ex[i*6+j]=N[i*3+j];ex[i*6+3+j]=C[i*3+j]}
+  const at=new Float32Array(P),n8=P.length/3,ex=new Float32Array(n8*8),leg=names.map(n=>/(Left|Right)(Leg|Foot|Toe)/.test(n)?2:/UpLeg/.test(n)?1:0),fore=names.map(n=>/ForeArm|Hand/.test(n));
+  // beside the normal and the color: how much a point belongs to the leg (the thigh counts 1, the shin 2) and to the forearm, so that hips, knees and elbows keep points of their own and nothing spans a bent joint
+  for(let i=0;i<n8;i++){for(let j=0;j<3;j++){ex[i*8+j]=N[i*3+j];ex[i*8+3+j]=C[i*3+j]}for(let j=0;j<4;j++){const b=J[i*4+j],w=W[i*4+j];ex[i*8+6]+=w*leg[b];if(fore[b])ex[i*8+7]+=w}}
   await pause();const out=[];for(const index of await thin(new Uint32Array(I),at,ex,sizes)){
     const map=new Map(),pick=[],ids=[];for(const i of index){let n=map.get(i);if(n==null){n=pick.length;map.set(i,n);pick.push(i)}ids.push(n)}
     const take=(a,w,T)=>{const o=new T(pick.length*w);pick.forEach((i,n)=>{for(let j=0;j<w;j++)o[n*w+j]=a[i*w+j]});return new THREE.BufferAttribute(o,w)},g=new THREE.BufferGeometry();
