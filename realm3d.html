@@ -66,32 +66,32 @@ try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // 
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240211';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612240211';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240211';
-import {makeRooms} from './realm-rooms.js?v=202612240211';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240211';
-import {makeRounds} from './realm-rounds.js?v=202612240211';
-import {drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240211';
-import {foeSkin} from './realm-foeskin.js?v=202612240211';
-import {makeMaze} from './realm-maze.js?v=202612240211';
-import {makeMap} from './realm-map.js?v=202612240211';
-import {makeLife,lightWindows} from './realm-life.js?v=202612240211';
-import {makeAnimals} from './realm-animals.js?v=202612240211';
-import {makeMood} from './realm-mood.js?v=202612240211';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240211';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240211';
-import {makeRide} from './realm-ride.js?v=202612240211';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240211';
-import {makeRace} from './realm-racing.js?v=202612240211';
-import {makeFolk} from './realm-folk.js?v=202612240211';
-import {makeWalkers} from './realm-walkers.js?v=202612240211';
-import {WAYS} from './realm-ways.js?v=202612240211';
-import {makeFriends} from './realm-friends.js?v=202612240211';
-import {fires} from './realm-fire.js?v=202612240211';
-import {makeWorkers} from './realm-workers.js?v=202612240211';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240211';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240211';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240213';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612240213';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240213';
+import {makeRooms} from './realm-rooms.js?v=202612240213';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240213';
+import {makeRounds} from './realm-rounds.js?v=202612240213';
+import {drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240213';
+import {foeSkin} from './realm-foeskin.js?v=202612240213';
+import {makeMaze} from './realm-maze.js?v=202612240213';
+import {makeMap} from './realm-map.js?v=202612240213';
+import {makeLife,lightWindows} from './realm-life.js?v=202612240213';
+import {makeAnimals} from './realm-animals.js?v=202612240213';
+import {makeMood} from './realm-mood.js?v=202612240213';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240213';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240213';
+import {makeRide} from './realm-ride.js?v=202612240213';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240213';
+import {makeRace} from './realm-racing.js?v=202612240213';
+import {makeFolk} from './realm-folk.js?v=202612240213';
+import {makeWalkers} from './realm-walkers.js?v=202612240213';
+import {WAYS} from './realm-ways.js?v=202612240213';
+import {makeFriends} from './realm-friends.js?v=202612240213';
+import {fires} from './realm-fire.js?v=202612240213';
+import {makeWorkers} from './realm-workers.js?v=202612240213';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240213';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240213';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -550,7 +550,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612240211').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+  import('./student3d.js?v=202612240213').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 // see: he turns see-through while he stands between the camera and the student
 function enemyModel(g,m,height,r,see){const E=ENEMY[m.id];if(E)loadModel(E.file,()=>inTurn(()=>attachModel(g,E.file,height*E.size,o=>{foeSkin(THREE.Color,o,m.id,m.id==='papergolem'&&m.el==='dark'?'d':r);thinFoes(o);if(see)o.traverse(q=>{if(q.isMesh&&q.material.isMeshStandardMaterial&&!q.material.transparent){q.material.userData.key=q.material.customProgramCacheKey();seeThrough(q.material)}})})))}
