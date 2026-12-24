@@ -129,7 +129,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   /* the screens on top */
   let banner=0,best=0;const shown={},pops=[];
   const set=A.set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}};
-  A.stat=(k,v,cls='')=>{let e=$('s-'+k);if(!e){e=D.createElement('div');e.id='s-'+k;$('top').append(e)}set('s-'+k,v+'|'+cls,()=>{e.innerHTML=v;e.className=cls;e.hidden=v===''})};
+  A.stat=(k,v,cls='')=>{if(v==='1 points')v='1 point';let e=$('s-'+k);if(!e){e=D.createElement('div');e.id='s-'+k;$('top').append(e)}set('s-'+k,v+'|'+cls,()=>{e.innerHTML=v;e.className=cls;e.hidden=v===''})};
   A.say=(a,b='',kind='',secs=0)=>{const e=$('banner');e.innerHTML='<b></b><span></span>';e.firstChild.textContent=a;e.lastChild.textContent=b;e.className='on '+kind;banner=secs||(b?2.6:1.6)};
   // an arrow at the edge of the screen toward a place that is out of sight; no place, no arrow
   A.arrow=p=>{let on=false,a,b;if(p){[a,b]=A.onScreen(...p);const m=34,t=84,l=innerHeight-96;on=a<8||a>innerWidth-8||b<60||b>innerHeight-8;if(on){const cx=innerWidth/2,cy=innerHeight/2,r=Math.atan2(b-cy,a-cx)+PI/2,k=1+Math.sin(performance.now()/160)*.1;$('arrow').style.transform=`translate(${Math.max(m,Math.min(innerWidth-m,a))}px,${Math.max(t,Math.min(l,b))}px) rotate(${r}rad) scale(${k})`}}set('arrow',on,v=>{$('arrow').hidden=!v})};
@@ -167,7 +167,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   /* the end: o.result() gives {title, score text, info} */
   let ended=false;
   function finish(){if(ended)return;ended=true;const n=Math.round(G.score),mine=G,better=n>best,r=o.result(G),info=r.info;if(!HOST&&better)try{localStorage[o.id+'Best']=n}catch(e){}letGo();A.closeCards();A.sound(r.won?'win':'over');
-    setTimeout(()=>{if(G!==mine||title)return;$('banner').classList.remove('on');$('hint').hidden=true;$('end').hidden=false;$('endtitle').textContent=r.title;$('endscore').textContent=n.toLocaleString('en-US')+' '+(o.unit||'points');$('endinfo').textContent=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;$('again').hidden=!!HOST;if(!HOST)setTimeout(()=>$('again').focus(),300)},r.after??1900);
+    setTimeout(()=>{if(G!==mine||title)return;$('banner').classList.remove('on');$('hint').hidden=true;$('end').hidden=false;$('endtitle').textContent=r.title;$('endscore').textContent=n.toLocaleString('en-US')+' '+(o.unit||(n===1?'point':'points'));$('endinfo').textContent=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;$('again').hidden=!!HOST;if(!HOST)setTimeout(()=>$('again').focus(),300)},r.after??1900);
     if(HOST&&HOST.end)try{HOST.end(n)}catch(e){}   // saved now, so leaving early loses nothing
     if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(n,info)}catch(e){}},(r.after??1900)+3200)}
 
