@@ -418,7 +418,7 @@ async function chimeBurst(u,e,st){const T=e.t.map(fxSpot).filter(Boolean),d=fxDi
   return new Promise(res=>{for(let j=0;j<3;j++)fxAdd(.5,j*.1,(c,u)=>{const e=fxEase(u)*.5+u*.5,o=fxMix(from,to,e),rx=(.2*m+(w-.2*m)*e)*(1-j*.14);c.globalAlpha=Math.min(1,u*8)*(1-.45*u);
       c.translate(o.x,o.y);c.scale(1,FX_FLAT*.8);fxPic(c,'halo',0,0,rx*2.5,{k:(u*.8+j*.3)%1,a:.95})},j?null:()=>{T.forEach(q=>chimeHit({x:q.x,y:q.y-.8*q.m},q.m,st>0,q.y));res(true)})})}
 
-/* ---------- Brontos: his arena page (lightning drawn in code) ---------- */
+/* ---------- Brontos: the drawn lightning, used only where his 3D one (renbattle/fx) did not load ---------- */
 function boltPath(a,b,jag){const n=Math.max(5,Math.round(Math.hypot(b.x-a.x,b.y-a.y)/22)),L=Math.hypot(b.x-a.x,b.y-a.y),P=[a];for(let i=1;i<n;i++){const p=fxMix(a,b,i/n),k=Math.sin(i/n*Math.PI)*.5+.5;P.push({x:p.x+vR(-.5,.5)*jag*L*.5*k,y:p.y+vR(-.5,.5)*jag*L*.5*k})}P.push(b);return P}
 // a crackling bolt between two places; w: how thick, in pixels
 function brBolt(a,b,life,jag,w,delay=0){let P=null,k=0;fxAdd(life,delay,(c,u,dt)=>{k-=dt;if(!P||k<=0){P=boltPath(a,b,jag);k=.05}c.lineJoin='round';const f=(1-u)*vR(.7,1);
@@ -835,7 +835,7 @@ async function solRain(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.get
 function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){const a=i*2.4,r=(.34+.12*(i%3)/2)*m;solAdd(.85,i*.022,(c,u)=>{const w=a+u*3;fxPic(c,FX_DOT[i%3?'fire':'gold'],s.x+Math.cos(w)*r*(1-u*.4),s.y-1.35*u*m+Math.sin(w)*r*FX_FLAT,(i%3?.2:.26)*m*Math.sin(Math.PI*Math.min(1,u*.9+.1)))})}}
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
-  ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:[brCleave,brVolley,brTempest],wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
+  ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:fxLives([brCleave,brVolley,brTempest]),wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
   // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo and Brenna have only their 3D effects: without them the battle plays its usual version
   crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};

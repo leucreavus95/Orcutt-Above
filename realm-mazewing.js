@@ -27,7 +27,7 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
   map:[42,0],tall:92,tablets:[['in',1.6,1.9],['red',5.8,1.8],['cut',6.2,1.9]],noteName:'Notes',
   gold:[['gold1','store',1.6,2.2],['gold2','red',1.4,5.6],['gold3','gate',6,1.4]],
   pack(k,o){if(k==='guard')o.yaw=0;if(k==='store')o.z+=1;if(k==='blue')o.yaw=Math.PI/2;if(k==='cut')o.yaw=.4},
-  setup(K){const{book,A,Z,THREE,G,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),flat=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false}:{color:c});
+  setup(K){const{oddBook,A,Z,THREE,G,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),flat=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false}:{color:c});
     const dark=mat('#4a3324',{flatShading:true}),brass=mat('#c9973a',{flatShading:true}),CASE=[[1.7,1.6,1.55],[1.45,1.5,1.75]],white=flat('#fffdf6');
     const st=()=>Z.M.st,here=k=>{const[a,b]=mid(Z.M.rooms[k]);return[me.x-a,me.z-b]},put0=(k,x,z,yaw)=>{const[a,b]=mid(Z.M.rooms[k]);A.moveTo(a+x,b+z,yaw)},told=r=>{if(r&&r.msg)say(r.msg,4200)};
     // words written on the floor
@@ -95,7 +95,7 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
         {const[x,z]=mid(M.rooms.fire);for(const a of[.9,2.6,4.2]){const s=1.05-(a%1)*.25,q=real('camp-bookheap',{col:CASE[0],shape:b=>b.scale(s,s,s)});q.position.set(x+Math.sin(a)*3.4,0,z+Math.cos(a)*3.4);q.rotation.y=a;g.add(q);A.solidC(q.position.x,q.position.z,.75)}}
         {const[x,z]=mid(M.rooms.warden),q=real('maze-a-firstpage',{see:1,col:CASE[0]});q.position.set(x,0,z-5);g.add(q);A.solidC(x,z-5,1.45)}
         // one book in front of the secret room sticks out of the wall
-        {const d=Z.doors.crack,q=new THREE.Group(),b=book();b.position.set(.4,1.4,.2);b.rotation.z=.22;q.add(b,real('camp-bookcase',{col:CASE[0],shape:b=>b.scale(1.13,.95,.55)}));q.position.set(d.x,0,d.z+.82);g.add(q);Z.odd=q}
+        {const d=Z.doors.crack,q=new THREE.Group(),b=oddBook();q.add(b,real('camp-bookcase',{col:CASE[0],shape:b=>b.scale(1.13,.95,.55)}));q.position.set(d.x,0,d.z+.82);g.add(q);Z.odd=q}
         P.i=-1;fresh();rack()},
       spots(k,s,add,p){if(k==='green'&&!s.shelf&&!S.mv){add(p.cord.position,1.9,'Pull the cord: every shelf rolls back',()=>{rack();return null});const q=grip();if(q&&q.back)add({x:me.x,z:me.z},1,'Pull the shelf',()=>move(q,true))}},
       sync(s){Z.sheet.visible=Z.stand.visible=!s.cross;paint();if(s.shelf)Z.shelves.forEach(q=>{if(q.solid){A.dropSolid(q.solid);q.solid=null}});if(Z.odd)Z.odd.visible=!s.crack},
