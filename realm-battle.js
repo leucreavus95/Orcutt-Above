@@ -107,7 +107,7 @@ function rlbHold(box,first){const late=()=>typeof rlArtWaiting==='function'&&[..
   const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0}):null;rlbReady=new Promise(done=>{// once the fighters are in, what their skills need is made too (realm-arena3d.js, once per visit), for 2.5 seconds at most
   let all=0;const making=()=>{const F=window.RlFig3d;if(!comic||!F)return false;all=all||performance.now();return performance.now()-all<2500&&(fx3Busy()||!F.warmed)};
   const look=()=>{if(box.isConnected&&(late()||making())){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
-      if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.min(late()?1:.96,Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT)))}return setTimeout(look,40)}
+      if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.min(late()?1:.96,Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT)));if(late())comic.stay()}return setTimeout(look,40)}
     const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&h.textContent==='Getting the fighters ready…')h.textContent='…';
     (comic?comic.done():Promise.resolve()).then(()=>{E.forEach(el=>el.classList.remove('wait'));done()})};look()})}
 function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
