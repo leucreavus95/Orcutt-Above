@@ -37,12 +37,13 @@ const RL_JOBOF={wood:'chop',ore:'mine',shard:'mine',plant:'pick'};
 const rlCraftQ=p=>{const q=rlSt(p).side.craft;return q&&q.s&&!q.done?q:null};
 // what to do now: d is the text, go is what the marker looks for in the world (realm-gather.js, guide)
 function rlCraftStep(p){const q=rlCraftQ(p),g=q.g,left=['chop','mine','pick'].filter(k=>!g[k]),of=`${4-left.length} of 3. `;
-  if(left.length)return{k:'gather',go:left[0],d:of+{chop:'Chop down a tree. Walk up to it and press F. Press F again when the ring closes for a clean hit.',mine:'Mine a rock. Walk up to it and press F, then time your hits.',pick:'Pick a bush. Walk up to it and press F.'}[left[0]]};
+  if(left.length)return{k:'gather',go:left[0],d:of+(rlByHand()?{chop:'Chop down a tree. Walk up to it and tap Chop. Tap Swing! when the ring closes for a clean hit.',mine:'Mine a rock. Walk up to it and tap Mine, then time your hits.',pick:'Pick a bush. Walk up to it and tap Pick.'}
+    :{chop:'Chop down a tree. Walk up to it and press F. Press F again when the ring closes for a clean hit.',mine:'Mine a rock. Walk up to it and press F, then time your hits.',pick:'Pick a bush. Walk up to it and press F.'})[left[0]]};
   if(!q.c)return{k:'craft',go:'bench',d:q.gift?'Choose a piece at the workbench and press Craft. Bram left you enough for any one of them.':'Go to the workbench in Orcutt Village’s smithy. Bram has left something there for you.'};
-  if(!q.worn)return{k:'wear',go:'bench',d:'Put your new piece on a champion. Press C, pick a champion, then tap the place where it goes.'};
+  if(!q.worn)return{k:'wear',go:'bench',d:`Put your new piece on a champion. ${rlByHand()?'Open Champions in the menu':'Press C'}, pick a champion, then tap the place where it goes.`};
   if(!q.cook){const M=RL_MEAL.g,x=M.need.find(x=>rlMatHave(p,x.k)<x.n);
     return x?{k:'food',go:RL_MAT[x.k].t==='wood'?'chop':'pick',d:`${RL_MAT[x.k].t==='wood'?'Chop a tree for firewood':'Pick bushes for berries'}: you have ${rlMatHave(p,x.k)} of ${x.n}.`}:{k:'cook',go:'fire',d:'Cook a berry pie in Orcutt Village’s bakery.'}}
-  return{k:'eat',go:'fire',d:'Eat a berry pie before your next fight. Press I and open Meals.'}}
+  return{k:'eat',go:'fire',d:`Eat a berry pie before your next fight. ${rlByHand()?'Open Inventory in the menu, then':'Press I and open'} Meals.`}}
 function rlCraftGo(p){const st=rlSt(p);st.side.craft={s:1,g:{}};st.follow='craft';rlSave(ui.sId);rl3dPush()}
 // called after anything that could finish a step
 function rlTeach(p){const q=rlCraftQ(p);if(!q)return;const was=JSON.stringify(q);
