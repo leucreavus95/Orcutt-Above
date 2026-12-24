@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage and Thorne: one player for all fourteen. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne and Milo: one player for all fifteen. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?6';   // raise it when a model file changes
+export const VER='?6',OWN={nyx:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
@@ -60,10 +60,15 @@ const HERO={
   // both hands always hold her teapot, on a bone of its own; her right hand stands in for it here
   sage:{K:[1.44,1.47,1.6],clips:[['splash',.88,1.38],['pour',1.8,2.12],['draught',1.41,2.02]],down:2.2,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
   // no weapon: his antlers strike, and his right hand stands in for them here. rush (a gait, so not in `more`) is his charge, turn: the hop with which he turns around
-  thorne:{K:[1.9,1.94,2],clips:[['gore',.27,.92],['totem',1.32,2],['tempest',1.44,2.05]],more:{turn:.5},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))}};
+  thorne:{K:[1.9,1.94,2],clips:[['gore',.27,.92],['totem',1.32,2],['tempest',1.44,2.05]],more:{turn:.5},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
+  // both hands hold his pitchfork: tip is the end of its middle tine. The hay bale on his back has a bone of its own
+  milo:{K:[1.5,1.54,1.6],clips:[['thrust',.30,1],['haymaker',.44,1.38],['toss',1.78,3]],down:2.4,grip:[
+    {tip:[.1061,.2678,.3513],butt:[-.08528,-.3058,-.5315],dir:[.1789,.5361,.825],palm:[.02197,-.06022,.00615]},
+    {tip:[.1178,.273,.3602],butt:[-.0963,-.3007,-.5415],dir:[.1964,.5264,.8273],palm:[.01189,-.06031,.004618]},
+    {tip:[.1171,.3172,.338],butt:[-.08718,-.3313,-.5393],dir:[.184,.5843,.7904],palm:[.02722,-.05687,.01051]}]}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
+  const g=await L.loadAsync(BASE+'models/'+k+'.glb'+(OWN[k.split('-')[0]]||VER));g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
 
 async function make(name,moves,stage){
   const H=HERO[name],F=await load(name,stage),root=new THREE.Group(),o=skelClone(F.scene);root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});

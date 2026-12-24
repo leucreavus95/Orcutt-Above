@@ -8,7 +8,7 @@
 
 /* ---------- which element ---------- */
 // champions whose power is not simply their element's: a hammer of lightning, a bell, a shovel
-const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust',bas:'dusk',shroom:'gust',herb:'gust',stag:'gust'};
+const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust',bas:'dusk',shroom:'gust',herb:'gust',stag:'gust',lance:'gust'};
 const FXK_EL={fire:'fire',water:'water',wind:'gust',light:'gold',dark:'dusk'};
 // the Gilded Arbiter is of the light, but his power is a wraith's
 const fxKind=u=>u.name==='The Gilded Arbiter'?'dusk':u.kind==='hero'?FXK_HERO[u.id]||FXK_EL[u.el]||'gold':u.id==='golem'||u.id==='papergolem'?'dust':u.el==='water'&&typeof rlFoeReg==='function'&&rlFoeReg('water')==='s'?'frost':FXK_EL[u.el]||'gold';
