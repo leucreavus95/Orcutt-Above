@@ -3,9 +3,9 @@
    Metres, for a mouse 1.6 tall, so everything else in the library is huge. The middle of the room is 0, x goes right and z goes toward the camera. */
 export const W=23,D=16,ME={r:.34,speed:5,lives:3,hide:.22,creep:1.05,reach:.8,home:1.75};
 export const HOLES=[{x:0,z:-D+.5,a:Math.PI/2},{x:-W+.5,z:4.9,a:0},{x:W-.5,z:-4.9,a:Math.PI}];      // the first one is home from the start; a: the way out
-export const TIME=80,GOAL=n=>4+2*n,NEAR=1.5;                      // NEAR: this close to books, a book looks as if it belongs there
+export const TIME=75,GOAL=n=>5+2*n,NEAR=1.5;                      // NEAR: this close to books, a book looks as if it belongs there
 export const SNACKS={cracker:{n:'Cracker',pts:10,w:1,odds:5},berry:{n:'Strawberry',pts:15,w:1,odds:4},cheese:{n:'Cheese',pts:20,w:1,odds:3.5},cookie:{n:'Cookie',pts:25,w:1,odds:2.5},cupcake:{n:'Cupcake',pts:50,w:2,odds:.8}};
-export const CATS={cat:{r:.95,nose:2.75,long:1.55,walk:2.35,run:5.55,see:9.5,half:.62,leap:5.4,crouch:.55,rest:1.15,turn:4.6},kit:{r:.58,nose:1.85,long:.95,walk:3,run:5.35,see:6.4,half:.72,leap:4,crouch:.45,rest:.9,turn:6.5}};
+export const CATS={cat:{r:.95,nose:2.75,long:1.55,walk:2.8,run:5.95,see:11,half:.68,leap:5.6,crouch:.47,rest:.95,turn:5.2},kit:{r:.58,nose:1.85,long:.95,walk:3.3,run:5.6,see:7.2,half:.76,leap:4.2,crouch:.4,rest:.8,turn:7}};
 export const KINDS={zoom:'The cat has the zoomies: he runs faster',dark:'Lights out: nobody can see far',party:'Party leftovers: cupcakes everywhere'};
 export const PALS=[{n:'Maya',speed:4.3,wary:.85},{n:'Leo',speed:4.6,wary:.5},{n:'Zoe',speed:4,wary:1}];
 
@@ -86,10 +86,10 @@ export function newGame(rnd=Math.random){
   function night(first){G.night++;const n=G.night;G.phase='night';G.time=G.long=TIME;G.got=0;G.goal=GOAL(n);G.offer=null;G.snacks=[];G.yarns=[];G.open=1;G.kind=n>2?['zoom','dark','party'][(n+G.id)%3]:null;G.warned=false;
     Object.assign(me,{x:0,z:-13.7,vx:0,vz:0,book:false,hid:0,load:[],safe:1,known:false,yarn:1+lv('yarn'),paper:lv('paper')});me.face=Math.PI/2;
     G.pals.forEach((p,i)=>Object.assign(p,{x:(i-1)*1.25,z:-13.1+(i===1?1:0),vx:0,vz:0,face:Math.PI/2,book:false,hid:0,load:[],safe:1,known:false,state:'out',calm:0,job:null,free:0,wait:.6+i*.9}));
-    const out={x:G.den.x+(G.den.x>0?-1:1)*4.2,z:G.den.z};G.cats=[newCat('cat',out.x,out.z)];if(n>3)G.cats.push(newCat('kit',-G.den.x*.6,3.8));for(const c of G.cats){const t=nearest(F[c.k],c.x,c.z);[c.x,c.z]=mid(t);c.see=c.K.see*(G.kind==='dark'?.68:1)+Math.min(2,.2*n)}
-    G.vac=n>1?{x:0,z:5,a:0,v:0,wait:3,turn:0}:null;if(G.vac)[G.vac.x,G.vac.z]=mid(nearest(F.vac,rr(-12,12),4.9));
+    const out={x:G.den.x+(G.den.x>0?-1:1)*4.2,z:G.den.z};G.cats=[newCat('cat',out.x,out.z)];if(n>1)G.cats.push(newCat('kit',-G.den.x*.6,3.8));for(const c of G.cats){const t=nearest(F[c.k],c.x,c.z);[c.x,c.z]=mid(t);c.see=c.K.see*(G.kind==='dark'?.68:1)+Math.min(2,.2*n)}
+    G.vac=n>2?{x:0,z:5,a:0,v:0,wait:3,turn:0}:null;if(G.vac)[G.vac.x,G.vac.z]=mid(nearest(F.vac,rr(-12,12),4.9));
     for(let i=0;i<G.goal+4;i++)snack();if(first){const c=G.snacks[0];c.k='cheese';Object.assign(c,{x:rr(-2.5,2.5),z:-12.4});const t=nearest(F.mouse,c.x,c.z);[c.x,c.z]=mid(t)}
-    say('night',{n,first,kind:G.kind,fresh:n===2?'vac':n===4?'kit':null})}
+    say('night',{n,first,kind:G.kind,fresh:n===2?'kit':n===3?'vac':null})}
   function dawn(){G.stats.nights++;G.score+=100;const pool=Object.keys(TRICKS).filter(k=>lv(k)<TRICKS[k].max);G.offer=[];while(G.offer.length<3&&pool.length)G.offer.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);me.book=false;me.vx=me.vz=0;for(const p of G.pals)p.vx=p.vz=0;G.phase='pick';say('dawn',{n:G.night})}
   G.start=()=>{if(G.phase==='ready')night(true)};
   G.choose=k=>{if(G.phase!=='pick'||!G.offer.includes(k))return false;G.up[k]=lv(k)+1;if(k==='cheese'){G.most++;G.lives=G.most}say('trick',{p:k});night();return true};
@@ -111,7 +111,7 @@ export function newGame(rnd=Math.random){
     if(G.under(o)&&d>3.4)return 0;if(!(d<c.see&&off<c.K.half)&&!(d<2.3&&off<1.9&&!o.book))return 0;return sees(c.x,c.z,o)?Math.max(.15,1-d/c.see):0};
   function moveCat(c,dt){const K=c.K,n=G.night,zoom=G.kind==='zoom'?1.17:1;c.t+=dt;c.cool-=dt;c.eye=0;if(c.state!=='leap')c.lift=Math.max(0,(c.lift||0)-dt*6);const st=c.state,busy=st==='crouch'||st==='leap'||st==='land'||st==='play'||st==='sneeze';
     /* looking */
-    if(!busy&&!(c.nap>0))for(const o of mice){const s=canSee(c,o),i=o.i;if(s){c.aw[i]=Math.min(1,c.aw[i]+dt*(1+2.6*s+.09*n)*(o.book?.7:1)*(1+.12*o.load.length)*(i?.8:1));if(c.aw[i]>=1&&st!=='hunt'||c.aw[i]>=1&&c.target!==o&&c.lost>.4){c.state='hunt';c.t=0;c.target=o;c.lost=0;c.bored=0;c.last={x:o.x,z:o.z};c.wayT=0;say('spot',{c,o})}else if(st==='walk'&&c.aw[i]>.2&&c.cool<=0){c.state='look';c.t=0;c.mind={x:o.x,z:o.z};say('huh',{c,o})}}else c.aw[i]=Math.max(0,c.aw[i]-dt*.4)}
+    if(!busy&&!(c.nap>0))for(const o of mice){const s=canSee(c,o),i=o.i;if(s){c.aw[i]=Math.min(1,c.aw[i]+dt*(1.25+2.8*s+.12*n)*(o.book?.7:1)*(1+.12*o.load.length)*(i?.8:1));if(c.aw[i]>=1&&st!=='hunt'||c.aw[i]>=1&&c.target!==o&&c.lost>.4){c.state='hunt';c.t=0;c.target=o;c.lost=0;c.bored=0;c.last={x:o.x,z:o.z};c.wayT=0;say('spot',{c,o})}else if(st==='walk'&&c.aw[i]>.2&&c.cool<=0){c.state='look';c.t=0;c.mind={x:o.x,z:o.z};say('huh',{c,o})}}else c.aw[i]=Math.max(0,c.aw[i]-dt*.4)}
     c.eye=Math.max(...c.aw);
     let tx=null,tz=null,v=0,turn=null;const T=c.target;
     if(c.state==='walk'){if(!c.goal)roam(c);if(hyp(c.goal.x-c.x,c.goal.z-c.z)<1.2||c.t>14){c.goal=null;c.state='look';c.t=0;c.mind=null}else{tx=c.goal.x;tz=c.goal.z;v=K.walk*(1+.03*n)*zoom*(c.fast?1.9:1)}}
@@ -119,7 +119,7 @@ export function newGame(rnd=Math.random){
         // he wants to know what is there
         if(c.mind&&c.eye>.3)go(c,{...c.mind});else{const b=mice.filter(o=>o.book&&hyp(o.x-c.x,o.z-c.z)<6.5&&sees(c.x,c.z,o)).sort((p,q)=>hyp(p.x-c.x,p.z-c.z)-hyp(q.x-c.x,q.z-c.z))[0];if(b&&c.cool<=0&&rnd()<(G.cosy(b)?.42+.03*n:.95)){c.state='sniff';c.t=0;c.target=b;c.sn=0;c.wayT=0}else roam(c)}c.mind=null}}
     else if(c.state==='hunt'){const s=canSee(c,T);if(T.state==='jar'||T.safe>0){roam(c);return}if(s){c.last={x:T.x,z:T.z};c.lost=0;if(T.book)T.known=true}else c.lost+=dt;const d=hyp(T.x-c.x,T.z-c.z),dl=hyp(c.last.x-c.x,c.last.z-c.z);
-      if(G.homeOf(T)||c.lost>2.4||c.lost>.25&&dl<1.3||c.bored>2.6){T.known=false;c.aw[T.i]=0;c.state='look';c.t=0;c.mind=null;c.cool=c.bored>2.6?3:0;c.target=null;say('lost',{c,o:T});if(T===me){G.score+=10;G.stats.escaped++}return}
+      if(G.homeOf(T)||c.lost>3||c.lost>.25&&dl<1.3||c.bored>2.6){T.known=false;c.aw[T.i]=0;c.state='look';c.t=0;c.mind=null;c.cool=c.bored>2.6?3:0;c.target=null;say('lost',{c,o:T});if(T===me){G.score+=10;G.stats.escaped++}return}
       tx=c.last.x;tz=c.last.z;v=K.run*(1+.022*Math.min(12,n))*zoom;
       const cover=G.under(T)||!F[c.k][nearest(F[c.k],T.x,T.z)]||hyp(...mid(nearest(F[c.k],T.x,T.z)).map((q,i)=>q-(i?T.z:T.x)))>1.1;if(d<3.2&&cover){c.bored+=dt;turn=Math.atan2(T.z-c.z,T.x-c.x);if(d<2.2)v=0}
       else if(s&&d<K.leap*.9&&d>1&&c.cool<=0&&Math.abs(wrap(Math.atan2(T.z-c.z,T.x-c.x)-c.face))<.5&&clear(F[c.k],c.x,c.z,T.x-(T.x-c.x)/d*.8,T.z-(T.z-c.z)/d*.8)){c.state='crouch';c.t=0;say('crouch',{c})}}
