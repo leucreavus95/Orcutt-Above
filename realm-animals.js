@@ -4,7 +4,7 @@
    the bones of all of them are in one small picture that the shader reads.
    To add one: a line in KIND, its skeleton in RIG, its model, and its land in LAND. */
 
-import {softCircle} from './realm-rounds.js?v=202612242114';
+import {softCircle} from './realm-rounds.js?v=202612242120';
 
 /* gait: hop (the whole body jumps) or legs (a foot stays where it is put down while the body goes over it, then it is lifted and swung ahead).
    v, run: metres a second, calm and running away. near: how close somebody may come. herd: they like to stay together. shore: looks for the beach.
@@ -69,20 +69,22 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
       legs.push({on:at[L.on],j,end,first,side:s,front:L===R.legs[0],at:L.at+(s<0?.5:0),up:n.clone().sub(h),low:t.clone().sub(n),bend,l1:h.distanceTo(n),l2:n.distanceTo(t),sole:0})}
     return{bones,legs}}
 
-  // for a model whose legs are pieces of their own: which leg every corner belongs to, -1 for the body, which is the biggest piece
+  // for a model whose legs are pieces of their own: which leg (and bone) every corner belongs to, leg -1 for the body, which is the biggest piece
   function pieces(P,S){const N=P.count,up=[],at={},id=[],root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
     for(let i=0;i<N;i++){const k=P.getX(i).toFixed(4)+','+P.getY(i).toFixed(4)+','+P.getZ(i).toFixed(4);if(at[k]==null){at[k]=up.length;up.push(up.length)}id.push(at[k])}
     for(let i=0;i<N;i+=3){up[root(id[i+1])]=root(id[i]);up[root(id[i+2])]=root(id[i])}
-    const of={};for(let i=0;i<N;i++){const o=of[root(id[i])]??={n:0,x:0,z:0};o.n++;o.x+=P.getX(i);o.z+=P.getZ(i)}
+    const of={};for(let i=0;i<N;i++){const o=of[root(id[i])]??={n:0,x:0,y:0,z:0};o.n++;o.x+=P.getX(i);o.y+=P.getY(i);o.z+=P.getZ(i)}
     const all=Object.values(of),big=all.reduce((a,o)=>o.n>a.n?o:a);
     for(const o of all){let low=1e9;o.leg=-1;if(o!==big)S.legs.forEach((l,n)=>{const m=l.j.reduce((a,p)=>[a[0]+p.x/l.j.length,a[1]+p.z/l.j.length],[0,0]),d=Math.hypot(o.x/o.n-m[0],o.z/o.n-m[1]);if(d<low){low=d;o.leg=n}})}
-    return id.map(i=>of[root(i)].leg)}
+    // a leg may come in several pieces, each round at its joint: then every piece follows one bone only, the one it lies along
+    S.legs.forEach((l,n)=>{const own=all.filter(o=>o.leg===n);if(own.length>1)for(const o of own){let low=1e9;l.j.forEach((p,q)=>{const e=l.j[q+1]||l.end,d=Math.hypot(o.x/o.n-(p.x+e.x)/2,o.y/o.n-(p.y+e.y)/2,o.z/o.n-(p.z+e.z)/2);if(d<low){low=d;o.bone=l.first+q}})}});
+    return id.map(i=>of[root(i)])}
 
   // which bones each corner of the model follows: the nearest ones, softly shared where two meet
   function skin(g,S,apart){const P=g.attributes.position,N=P.count,I=new Float32Array(N*4),W=new Float32Array(N*4),p=V3(),q=V3(),d=V3(),low=S.legs.map(()=>9),soft=.045,seen={},own=apart?pieces(P,S):null;
     for(let i=0;i<N;i++){p.set(P.getX(i),P.getY(i),P.getZ(i));const same=p.x.toFixed(4)+p.y.toFixed(4)+p.z.toFixed(4),old=seen[same];   // every corner is there several times
       if(old!=null){for(let c=0;c<4;c++){I[i*4+c]=I[old*4+c];W[i*4+c]=W[old*4+c]}continue}seen[same]=i;
-      const L=S.bones.map((b,n)=>{if(own&&own[i]!==(b.leg??-1))return[9,n];d.copy(b.b).sub(b.a);const t=Math.max(0,Math.min(1,q.copy(p).sub(b.a).dot(d)/d.lengthSq()));return[q.copy(b.a).addScaledVector(d,t).distanceTo(p)-b.r,n]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
+      const L=S.bones.map((b,n)=>{if(own&&(own[i].leg!==(b.leg??-1)||own[i].bone!=null&&own[i].bone!==n))return[9,n];d.copy(b.b).sub(b.a);const t=Math.max(0,Math.min(1,q.copy(p).sub(b.a).dot(d)/d.lengthSq()));return[q.copy(b.a).addScaledVector(d,t).distanceTo(p)-b.r,n]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
       let sum=0;const w=L.map(([v])=>{const u=Math.max(0,1-(v-L[0][0])/soft);sum+=u*u;return u*u});
       L.forEach(([,n],c)=>{I[i*4+c]=n;W[i*4+c]=w[c]/sum});
       S.legs.forEach((l,n)=>{if(L[0][1]===l.first+l.j.length-1)low[n]=Math.min(low[n],p.y)})}
