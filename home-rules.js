@@ -1,5 +1,6 @@
 /* What happens in Home Run Recess: pitches, swings, the flight of the ball, the classmates in the field, rounds and points. Nothing here draws; home3d.js does.
    Metres and seconds. Home plate is at 0,0 and the field lies toward -z. The batter stands at -x and bats to the left when early, to the right when late. */
+export const FT=3.28;/* distances are shown in feet */
 export const PITCHER=-13.5,FENCE=40,WALL=-58,LAG=.1,GRAV=9.8,HEARTS=3,BALLS=8,ROUNDS=8,ZONE={x:.42,lo:.62,hi:1.32};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),D=Math.PI/180;
 export const POWERS={
@@ -26,7 +27,7 @@ export function newGame(R=Math.random,o={}){
   G.men=SPOTS.map(([x,z],i)=>({i,x,z,hx:x,hz:z,vx:0,vz:0,act:'',actT:9,tall:.94+.06*((i*7)%3)/2}));G.balloons=[];
   const ev=(k,e={})=>G.events.push({k,...e}),rr=(a,b)=>a+(b-a)*R();
   const has=k=>G.powers.has(k);
-  function goalOf(n){const boss=PITCHERS[n%8].boss,lvl=Math.floor(n/8),k=boss?'hr':['hr','smash','dist'][n%4],m=n+lvl*2;return k==='hr'?{k,n:boss?(n>4?5:3):2+Math.floor(m/2),t:'home runs'}:k==='smash'?{k,n:2+Math.floor(m/2),t:'things smashed'}:{k,n:170+m*32,t:'metres of flight'}}
+  function goalOf(n){const boss=PITCHERS[n%8].boss,lvl=Math.floor(n/8),k=boss?'hr':['hr','smash','dist'][n%4],m=n+lvl*2;return k==='hr'?{k,n:boss?(n>4?5:3):2+Math.floor(m/2),t:'home runs'}:k==='smash'?{k,n:2+Math.floor(m/2),t:'things smashed'}:{k,n:Math.round((170+m*32)*FT/50)*50,t:'feet of flight'}}
   G.start=()=>{round()};
   function round(){G.goal=goalOf(G.round);G.done=0;G.left=BALLS;G.balls=[];G.pitch=null;G.who=PITCHERS[G.round%PITCHERS.length];G.phase='intro';G.wait=2.3;G.swing=-1;for(const w of G.windows)w.broken=0;
     G.balloons=[];const n=2+(G.goal.k==='smash'?2:0);for(let i=0;i<n;i++)G.balloons.push({k:'balloon',x:rr(-22,22),y:rr(7,13),z:rr(-46,-34),r:1.25,c:i,s:rr(.5,1.1)*(R()<.5?-1:1),on:true,ph:R()*6});ev('round',{goal:G.goal,who:G.who})}
@@ -53,10 +54,10 @@ export function newGame(R=Math.random,o={}){
       if(b.z<WALL-.6&&Math.hypot(b.x-BELL.x,b.y-BELL.y)<BELL.r+.8&&!b.bell){b.bell=true;G.bell=1.6;b.vz*=-.3;add(200);G.stats.smash++;if(G.goal.k==='smash')G.done+=2;ev('bell',{x:b.x,y:b.y,z:b.z})}}
     // a classmate under it
     if(b.t>.45&&!b.foul&&!b.over&&!b.slip)for(const m of G.men)if(Math.hypot(m.x-b.x,m.z-b.z)<1.05&&b.y<2.05&&b.y>.1&&!b.landed){if(has('butter')&&R()<.5){b.slip=true;b.vx*=-.2;b.vz*=.2;b.vy=4;m.act='drop';m.actT=0;ev('slip',{m});continue}b.caught=m;b.dead=true;b.x=m.x;b.y=1.9;b.z=m.z;m.act='catch';m.actT=0;ev('caught',{m,b});return}
-    if(b.y<.12){b.y=.12;const first=!b.landed;if(first){b.landed=true;b.at={x:b.x,z:b.z}}if(first&&!b.over&&!b.foul){const n=Math.round(b.far);add(n/2);if(G.goal.k==='dist')G.done+=n;G.stats.best=Math.max(G.stats.best,n);ev('land',{b,n})}b.b++;const up=has('bouncy')?.86:.42;if(Math.abs(b.vy)*up>1.4){b.vy=-b.vy*up;const f=has('bouncy')?.93:.62;b.vx*=f;b.vz*=f}else{b.vy=0;b.vx*=1-dt*2.4;b.vz*=1-dt*2.4;if(Math.hypot(b.vx,b.vz)<1.5||b.b>40)b.dead=true}}
+    if(b.y<.12){b.y=.12;const first=!b.landed;if(first){b.landed=true;b.at={x:b.x,z:b.z}}if(first&&!b.over&&!b.foul){const n=Math.round(b.far*FT);add(n/2/FT);if(G.goal.k==='dist')G.done+=n;G.stats.best=Math.max(G.stats.best,n);ev('land',{b,n})}b.b++;const up=has('bouncy')?.86:.42;if(Math.abs(b.vy)*up>1.4){b.vy=-b.vy*up;const f=has('bouncy')?.93:.62;b.vx*=f;b.vz*=f}else{b.vy=0;b.vx*=1-dt*2.4;b.vz*=1-dt*2.4;if(Math.hypot(b.vx,b.vz)<1.5||b.b>40)b.dead=true}}
     if(b.t>6.5||Math.abs(b.x)>75||b.z<-90)b.dead=true}
   function homer(b){G.stats.hr++;G.streak++;const n=100+(G.streak>1?25*Math.min(8,G.streak-1):0);add(n);if(G.goal.k==='hr')G.done++;ev('homer',{b,n,streak:G.streak,bounced:!!b.landed})}
-  function flown(b){if(b.foul||b.paid)return;b.paid=true;if(b.over){const n=Math.round(b.far);if(!b.landed||b.gone){if(G.goal.k==='dist'&&!b.landed)G.done+=n}G.stats.best=Math.max(G.stats.best,n)}}
+  function flown(b){if(b.foul||b.paid)return;b.paid=true;if(b.over){const n=Math.round(b.far*FT);if(!b.landed||b.gone){if(G.goal.k==='dist'&&!b.landed)G.done+=n}G.stats.best=Math.max(G.stats.best,n)}}
   function after(){for(const b of G.balls)flown(b);if(G.balls.length&&!G.balls.some(b=>b.over))G.streak=0;if(!G.balls.length)G.streak=0;G.pitch=null;
     if(G.done>=G.goal.n){const n=100+G.left*30+(G.who.boss?100:0);add(n);G.stats.rounds++;G.phase='won';G.wait=2.2;G.champ=G.round===ROUNDS-1;if(G.champ)add(500+G.hearts*250);ev('won',{n,left:G.left,champ:G.champ});return}
     if(G.left<=0){G.hearts--;G.phase='lost';G.wait=2;ev('lost',{hearts:G.hearts,done:G.done,need:G.goal.n});return}
