@@ -7,7 +7,8 @@
    The page draws itself again after nearly every click, so the button that was pressed is often gone a moment later. So the
    light lies in a layer of its own, and the spring goes on in the new button that does the same thing (same data-…, id or name).
    Loaded by the site with the Realm's files, and by the two worlds' own pages (realm3d.html, island3d.html). It needs nothing
-   from them. rlReceipt(...) at the end is the card for something bought or sold, used by realm-market.js.
+   from them. Every press also taps softly, and gold paid or received clinks (Albert, Dec 24: "Sure add click and coin sound").
+   rlReceipt(...) at the end is the card for something bought or sold, used by realm-market.js.
    ================================================================ */
 (()=>{
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,site=typeof ui!=='undefined'&&!!document.getElementById('app');
@@ -18,6 +19,19 @@ const css=document.createElement('style');css.textContent=`
 .rlx-l{position:fixed;z-index:2147480000;pointer-events:none;overflow:hidden;contain:strict}
 .rlx-l i{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),rgba(255,255,255,.85),rgba(255,236,170,.45) 45%,rgba(255,226,122,.18));opacity:0}`;
 document.head.appendChild(css);
+/* ---------- the sounds: real recordings (sources: sounds/list.md in the project's folder) ----------
+   Only the site's page plays them, the worlds inside it ask it to. They follow the speaker button, the Sound slider and the teacher's switch. */
+const SND={click:['ui-click',.5],pay:['coin-out',1],get:['coin-in',1]},ver=site&&document.currentScript?new URL(document.currentScript.src).search:'';
+const raw={},buf={};let ctx=null,nap=0;
+if(site)for(const k in SND)raw[k]=fetch('audio/sfx/'+SND[k][0]+'.mp3'+ver).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+async function ring(k,wait=0){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return;const t0=performance.now();
+  try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});clearTimeout(nap);nap=setTimeout(()=>ctx.suspend(),20000);   // the audio engine sleeps when nobody presses anything
+    if(ctx.state!=='running')await ctx.resume();
+    if(!buf[k]){const a=await raw[k];if(!a)return;buf[k]=buf[k]||await ctx.decodeAudioData(a.slice(0))}
+    if(performance.now()-t0>300)return;   // too late to belong to the press
+    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf[k];s.playbackRate.value=.96+Math.random()*.08;g.gain.value=v*v*SND[k][1];s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+wait)}catch(e){}}
+const tap=b=>{if(!site)try{parent.rlPressTap&&parent.rlPressTap()}catch(e){}else if(b.dataset.a==='rlSound')setTimeout(ring,0,'click');else ring('click')};   // the speaker button first turns the sound off or on
+if(site)window.rlPressTap=()=>{if(here())ring('click')};
 let down=null;
 const up=()=>{if(down){down.classList.remove('rlx-dn');down=null}};
 addEventListener('pointerdown',e=>{up();if(e.button||!here())return;const b=btn(e);if(!b)return;
@@ -42,7 +56,7 @@ addEventListener('click',e=>{if(!e.isTrusted||!here())return;const b=btn(e);if(!
   const r=b.getBoundingClientRect();if(!r.width)return;const find=same(b),was=top().k,key=!e.detail,round=getComputedStyle(b).borderRadius,t0=performance.now();
   // a large card gets the light too, only its spring is smaller
   const big=Math.max(r.width,r.height)>260,K=big?POP.map(q=>({...q,scale:1+(q.scale-1)*.35})):POP;
-  const lit=light(r,round,key?r.width/2:e.clientX-r.left,key?r.height/2:e.clientY-r.top);
+  tap(b);const lit=light(r,round,key?r.width/2:e.clientX-r.left,key?r.height/2:e.clientY-r.top);
   let el=null;const go=()=>{const t=performance.now()-t0;if(t>MS)return;
     if(!el||!el.isConnected){el=find();if(el){const q=el.getBoundingClientRect();if(q.width)lit.style.left=q.left+'px',lit.style.top=q.top+'px'}   // the window may have another height now, and its buttons another place
       if(!calm&&el){const a=el.animate(K,{duration:MS,easing:'ease-out'});a.currentTime=t}}
@@ -69,7 +83,7 @@ css.textContent+=`
 @media(max-height:480px){#rl-receipt>div{padding:10px 14px}#rl-receipt .p{height:62px;margin-bottom:4px}#rl-receipt .p>*{zoom:1.05}}`;
 let n=0,off=0;
 const YES='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#5fe0b0"/><path d="M6.8 12.4l3.6 3.6 6.9-7.6" fill="none" stroke="#10231c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',NO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff7a6b"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="#2b0f0c" stroke-width="2.8" stroke-linecap="round"/></svg>';
-window.rlReceipt=({word,icon='',name='',gold=0,from=null,bad=false})=>{const me=++n;clearTimeout(off);let box=document.getElementById('rl-receipt');if(!box){box=document.createElement('div');box.id='rl-receipt';document.body.append(box)}
+window.rlReceipt=({word,icon='',name='',gold=0,from=null,bad=false})=>{const me=++n;clearTimeout(off);if(gold&&!bad)ring(gold>0?'get':'pay',.06);let box=document.getElementById('rl-receipt');if(!box){box=document.createElement('div');box.id='rl-receipt';document.body.append(box)}
   // the note in the window says the same to a screen reader
   box.innerHTML=`<div class="${bad?'bad':''}" aria-hidden="true">${icon?`<div class="p">${icon}</div>`:''}<div class="w">${bad?NO:YES}<span>${esc(word)}</span></div>${name?`<div class="n">${esc(name)}</div>`:''}${gold?`<div class="g${gold>0?' up':''}">${RL_ICON.gold} <span class="num">${gold>0?'+':'−'}${rlFull(Math.abs(gold))}</span></div>`:''}</div>`;
   const card=box.firstChild,stay=bad?2600:1500;
