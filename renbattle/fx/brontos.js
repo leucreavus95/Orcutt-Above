@@ -2,8 +2,9 @@
 import {T,V,rnd,dot,sprite,canvasTex,onFloor,FLOOR,EO,sstep,at} from '../live-fx.js';
 export const GLOW=0x8fd4ff;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: it runs on into the rest of the row,
-// run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes)
-export const SKILLS=[{clip:'cleave',beats:[.34,.575],at:1,others:1,run:{reach:1.12,go:.42,path:t=>sstep(t,.10,.56)-.12*sstep(t,1.05,1.5)}},{clip:'volley',beats:[.40,.61,1.02,1.22,1.64,1.85],at:1},{clip:'tempest',beats:[.36,1.30],at:1,run:{mid:1,reach:1.30,go:.75,path:t=>sstep(t,.30,1.26)}},{clip:'down',beats:[.74]}];
+// run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes;
+// loop: the storm charge, fly: its lightning begins with the run, own: from `out` on he makes his own way home, in one leap that his hammer pulls him through)
+export const SKILLS=[{clip:'cleave',beats:[.34,.575],at:1,others:1,out:1.0,run:{loop:'charge',fly:1,own:1,reach:1.12,go:1.05,path:t=>1-(1-Math.min(1,t/.46))**2}},{clip:'volley',beats:[.40,.61,1.02,1.22,1.64,1.85],at:1},{clip:'tempest',beats:[.36,1.30],at:1,out:1.94,run:{loop:'charge',fly:1,own:1,mid:1,reach:1.30,go:1.60,path:t=>.5*(1-(1-Math.min(1,t/.34))**2)+.5*sstep(t,.62,1.26)}},{clip:'down',beats:[.74]}];
 const K=[1.55,1.56,1.7];   // how large he is at each stage
 const T_DUST=dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]),T_SPARK=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]);
 // across a bolt: a white heart, ice blue round it, deep blue at the rim
@@ -16,7 +17,7 @@ const glass=()=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,side
 const TINT=new T.PlaneGeometry(1,1);TINT.setAttribute('color',new T.BufferAttribute(new Float32Array(16).fill(1),4));
 export const maps=[T_BOLT,T_WAVE];
 export const ready=()=>[new T.Mesh(TINT,glass()),new T.Mesh(TINT,light(T_BOLT)),new T.Mesh(FLOOR,ground())];
-export default E=>{const{FOES,TG,stage,add,later,tipAt,hitFoe,shake,halo,here}=E;
+export default E=>{const{FOES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,here,put,clip,home,leg,HOME,HOMEZ}=E;
   function puff(p,n,s=.4,o={}){for(let i=0;i<n;i++){const q=sprite(T_DUST,false),v=(o.v||V(0,.5,0)).clone().add(V(rnd(o.sp??.4),rnd(.25),rnd(o.sp??.4))),L=(o.life||.8)*(.7+Math.random()*.6),R=o.r??.12;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-1.5*dt);v.y+=(o.rise??.2)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.4+.9*k));q.material.opacity=(1-k)**1.2*Math.min(1,k*8);return k<1})}}
   const dust=(p,n,s=.36,out=.7)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);puff(p.clone().setY(.07),1,s,{v:V(Math.cos(a)*out*2,.15+Math.random()*.25,Math.sin(a)*out*2),sp:.2,life:.6,rise:.1})}};
   // the middle of the hammer's head
@@ -59,4 +60,20 @@ export default E=>{const{FOES,TG,stage,add,later,tipAt,hitFoe,shake,halo,here}=E
       if(n===1){const g=head().setY(.05);wave(g,4.2,.7);dust(g,12,.44,1.2);sparks(g,22,{speed:3,up:1.4});halo(g.clone().setY(.25),1.6,.26,0xa9e0ff);shake(.24);
         // the ground lightning reaches all of them in the same moment
         for(const F of FOES){const q=F.at(0).setY(.06);bolt(g,q,{w:.15,life:.34,twigs:2,jag:.14});later(.10,()=>{bolt(()=>F.at(0).setY(3.6),()=>F.at(.75),{w:.12,life:.26,n:16,twigs:1,jag:.10});struck(F,true)})}}}}
-  return{beat}};
+  // ---- his way there: the storm charge. The hammer's head skims over the ground behind him and draws a line of lightning, and every footfall cracks
+  let tk=0,foot=0,last=null,haul=null;const low=()=>head().setY(.05),fwd=()=>{const a=here().a;return V(Math.cos(a),0,-Math.sin(a))};
+  function streak(q,w=.13,life=.30){if(last&&last.distanceTo(q)<2)bolt(last.clone(),q.clone(),{w,life,n:7,jag:.30});last=q}
+  function charge(W,dt){const F=fwd(),side=V(F.z,0,-F.x);if(W.t<=dt*1.5){tk=foot=0;last=null;const p=here().p.setY(0);wave(p,2.0,.45,.7);dust(p,7,.34,.8);halo(head,1.1,.25,0xa9e0ff)}
+    tk+=dt;while(tk>.05){tk-=.05;streak(low());sparks(low(),2,{dir:Math.atan2(F.z,-F.x),fan:1.2,speed:1.9,up:.9})}
+    if(W.t>=foot*.23+.10){const s=foot++%2?1:-1,p=here().p.setY(.05).addScaledVector(side,.16*s);puff(p,6,.40,{v:F.clone().multiplyScalar(-.9).setY(.18),life:.42,r:.28,rise:.05});bolt(p,p.clone().addScaledVector(F,-.45).addScaledVector(side,.42*s),{w:.07,life:.16,n:7,jag:.4,twigs:1});if(foot%2)bolt(head,low().addScaledVector(F,-.35),{w:.08,life:.13,n:7,jag:.4})}}
+  // ---- his way home: the hammer swings on round him, tears him off his feet and hauls him home in one leap, lightning behind it. The curves of his turns are the ones his clip was made with (brontos.poses.js)
+  const HOPUP=.16,HOPDOWN=.90,evenly=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a))),e=.3;return k<e?k*k/(2*e*(1-e)):k>1-e?1-(1-k)**2/(2*e*(1-e)):(k-e/2)/(1-e)};
+  function goHome(){const o=here(),p=o.p.setY(0),h=V(HOME,0,HOMEZ),d=h.clone().sub(p),a=Math.atan2(-d.z,d.x),left=(f,g)=>((g-f)%6.2832+6.2832)%6.2832;haul={t:0,p,h,a0:o.a,d0:left(o.a,a),a,d1:left(a,0)};last=null;tk=0;put(p.x,p.z,o.a);clip('haul',.08);trail(.46,.75)}
+  function wayHome(dt){const z=haul,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,u=Math.min(1,Math.max(0,(t-HOPUP-.02)/(HOPDOWN-HOPUP-.02))),k=u<.3?u*u/(.6*.85):(u-.15)/.85,q=z.p.clone().lerp(z.h,k);
+    put(q.x,q.z,t<HOPDOWN?z.a0+z.d0*sstep(t,.10,.50):z.a+z.d1*evenly(t,1.02,1.84));
+    if(past(HOPUP)){wave(z.p,2.2,.5,.75);dust(z.p,9,.38,.9);for(let i=0;i<3;i++){const a=i*2.1+rnd(1);bolt(z.p.clone().setY(.05),z.p.clone().add(V(Math.cos(a)*.8,.05,Math.sin(a)*.8)),{w:.09,life:.2,n:8,jag:.35})}shake(.06)}
+    if(t>.24&&t<HOPDOWN){tk+=dt;while(tk>.045){tk-=.045;streak(butt(),.19,.34);sparks(butt,1,{speed:.8})}}
+    if(past(HOPDOWN)){const g=low();wave(g,3.0,.6);dust(g,10,.42,1.1);sparks(g,16,{speed:2.6,up:1.3});halo(g.clone().setY(.25),1.4,.24,0xa9e0ff);for(let i=0;i<5;i++){const a=i*1.257+rnd(.6);bolt(g,g.clone().add(V(Math.cos(a)*1.1,0,Math.sin(a)*1.1)),{w:.10,life:.26,n:9,jag:.30,twigs:1})}shake(.14)}
+    if(t>=1.97){haul=null;home()}}
+  function tick(dt){const W=leg();if(W&&W.n==='in')charge(W,dt);if(haul)wayHome(dt)}
+  return{beat,tick,goHome}};
