@@ -9,15 +9,18 @@
    makeFolk().person(look) gives a group to put anywhere.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {lightBody} from './realm-crowd.js?v=202612240251';
-import {gaitTo,gaitRate,gaitClip} from './student-gait.js?v=202612240251';
+import {lightBody} from './realm-crowd.js?v=202612240302';
+import {ahead as fetchLook} from './student3d.js?v=202612240302';
+import {gaitTo,gaitRate,gaitClip} from './student-gait.js?v=202612240302';
 const TALL=1.65,CLOSE=16,SEEN=80,TURN=5.5,at=new THREE.Vector3(),turnQ=new THREE.Quaternion(),ahead=new THREE.Vector3();
 const cloth=new THREE.MeshLambertMaterial({vertexColors:true}),shade=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 const shadeG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
 export function makeFolk({scene}){
-  const all=new Set(),line=[];let busy=false;
+  const all=new Set(),line=[];let busy=0;
   // bodies are made one after another, the nearest first, and only once someone is near enough to be seen
-  async function work(){if(busy)return;busy=true;while(line.length){line.sort((a,b)=>b.d-a.d);const o=line.pop();if(all.has(o))await build(o).catch(e=>console.warn('Villager',e));o.asked=2}busy=false}
+  // Two at a time, as one can be dressed while the other's body is thinned out, and the clothes of the next few are fetched meanwhile
+  async function work(){if(busy>1)return;busy++;while(line.length){line.sort((a,b)=>b.d-a.d);for(const o of line.slice(-5))if(!o.sent){o.sent=true;fetchLook(o.look)}
+    const o=line.pop();if(all.has(o))await build(o).catch(e=>console.warn('Villager',e));o.asked=2}busy--}
   async function build(o){const b=await lightBody(o.look),st=b.st,body=st.skin.parent,names=st.skin.skeleton.bones,rig=new THREE.Group();if(!all.has(o)){if(b.own)drop(b);return}
     rig.position.copy(body.position);rig.quaternion.copy(body.quaternion);rig.scale.copy(body.scale);
     const top=names.find(n=>!n.parent.isBone),bones={},copy=n=>{const c=bones[n.name]=new THREE.Bone();c.name=n.name;c.position.copy(n.position);c.quaternion.copy(n.quaternion);c.scale.copy(n.scale);for(const k of n.children)if(k.isBone)c.add(copy(k));return c};
