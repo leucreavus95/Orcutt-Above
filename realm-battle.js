@@ -156,11 +156,12 @@ let rlbTagRaf=0;
 function rlbTags(){const box=document.getElementById('rlb-units'),st=document.getElementById('rlb-stage');rlbTagRaf=0;if(!box||!st)return;
   bhOnce(()=>{bhCamera();if(window.RlFig3d&&RlFig3d.full)try{RlFig3d.draw(performance.now())}catch(e){console.warn('3D arena',e)}});
   const S=st.getBoundingClientRect(),todo=[],low=S.height<=500,top=S.width>1000?54:S.width<760&&low?42:4;   // the lowest edge of the bar at the top, in the middle of the screen
+  // k: how much larger the camera shows everything right now, the bars too
   for(const el of box.children){const spr=el.querySelector('.rlb-spr'),tag=el.querySelector('.rlb-tag');if(!spr||!tag)continue;const o=window.RlFig3d&&RlFig3d.over(el),at=o||rlbTagSpot(el,spr);if(!at)continue;
-    const E=el.getBoundingClientRect(),P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x0=o?S.left+o[0]:P.left+P.width*at[0],y=Math.max(o?S.top+o[1]:P.top+P.height*at[1],S.top+top+tag.offsetHeight);   // a tall boss's bar stays on the screen
+    const E=el.getBoundingClientRect(),k=el.offsetWidth&&E.width/el.offsetWidth||1,high=tag.offsetHeight*k,wide=tag.offsetWidth*k,P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x0=o?S.left+o[0]:P.left+P.width*at[0],y=Math.max(o?S.top+o[1]:P.top+P.height*at[1],S.top+top+high);   // a tall boss's bar stays on the screen
     // and on a phone held sideways it stands to the right of the turn order, not under it
-    const next=low&&el.classList.contains('rlboss')&&rlbTop[0],x=next&&y-tag.offsetHeight<S.top+next[3]?Math.max(x0,S.left+next[2]+4+tag.offsetWidth/2):x0;
-    const k=el.offsetWidth&&E.width/el.offsetWidth||1;todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,tag.offsetHeight,tag.offsetWidth]}
+    const next=low&&el.classList.contains('rlboss')&&rlbTop[0],x=next&&y-high<S.top+next[3]?Math.max(x0,S.left+next[2]+4+wide/2):x0;
+    todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,high,wide]}
   // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
   const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length||low)rlbBars(S);
   for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
