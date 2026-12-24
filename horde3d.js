@@ -5,10 +5,10 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {mergeGeometries} from './three-bgu.js';
 import {clone} from './three-skel.js';
-import {makeStudent} from './student3d.js?v=202612240138';
-import * as K from './rumble-pose.js?v=202612240138';
-import {foeSkin} from './realm-foeskin.js?v=202612240138';
-import {newGame,MAT,ME,STORM,FOES,UPGRADES,CROWD} from './horde-rules.js?v=202612240138';
+import {makeStudent} from './student3d.js?v=202612240140';
+import * as K from './rumble-pose.js?v=202612240140';
+import {foeSkin} from './realm-foeskin.js?v=202612240140';
+import {newGame,MAT,ME,STORM,FOES,UPGRADES,CROWD} from './horde-rules.js?v=202612240140';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TAU=Math.PI*2;
