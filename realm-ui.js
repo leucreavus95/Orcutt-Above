@@ -403,7 +403,7 @@ function rlQuestView(s,p){
 /* ---------- battle ---------- */
 function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
   const R=rlUI();const B=rlBattle(allyDefs,waves,opt);
-  R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:R.lastSpeed||1,auto:false,math:null,res:null,kills:[],mons:[],log:[]};
+  R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   R.b.asked0={...p.math};   // the questions so far, so the end knows how many this fight asked (rlFought)
   fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
 }
@@ -534,7 +534,7 @@ const REALM_ACTIONS={
     rlStartBattle(s,p,{arenaVs:opp,title:`Arena vs ${opp.name}`,el:RL_H[opp.def.u[0].id].el,lv:0},p.team.map(id=>rlHeroUnit(p,id)),[foes],{enemyLeader:true})},
   rlClaim(d){const p=P_(),Q=RL_QUESTS.find(q=>q.id===d.v),st=p.q[d.v];if(!st||!st.done||st.c)return;st.c=1;const got=rlReward(p,Q.rw);rlSave(ui.sId);rlUI().flash='Quest complete: '+got.map(g=>g.k==='gear'?rlGearName(g.g):g.k==='mat'?`${g.v} ${RL_MAT[g.m].n}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
   rlClaimD(d){const p=P_(),st=p.daily.list.find(x=>x.id===d.v),D=RL_DAILY.find(x=>x.id===d.v);if(!st||st.c||st.p<D.goal.n)return;st.c=1;rlReward(p,D.rw);rlSave(ui.sId);render()},
-  rlbSpeed(d){const R=rlUI();R.b.speed=+d.v;R.lastSpeed=+d.v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===d.v))},
+  rlbSpeed(d){const R=rlUI(),v=Math.min(+d.v,rlSpeedMax());R.b.speed=R.lastSpeed=v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===v))},
   rlbAuto(el){const b=rlUI().b;b.auto=!b.auto;const btn=document.querySelector('[data-a="rlbAuto"]');if(btn){btn.textContent='Auto '+(b.auto?'on':'off');btn.classList.toggle('pri',b.auto)}if(b.auto&&b.phase==='pick'){b.phase='go';rlbPanel();rlbStep()}else rlbPanel()},
   rlbSkill(d){const b=rlUI().b;if(b.phase!=='pick')return;const u=b.B.find(b.actor),i=+d.v,s=u.sk[i];if(!rlUsable(u,i))return;
     if(s.tg==='e1'||s.tg==='a1'){b.pick=i;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const side=s.tg==='e1'?1-u.side:u.side;b.B.side[side].filter(x=>x.alive||(s.res&&b.B.side[side].some(y=>!y.alive))?(s.res?!x.alive||!b.B.side[side].some(y=>!y.alive):x.alive):false).filter(x=>x.side===u.side||!rlHas(x,'veil')).filter(x=>{const tn=u.fx.find(f=>f.k==='taunt');return x.side===u.side||!tn||!b.B.side[x.side].some(y=>y.uid===tn.src&&y.alive&&!rlHas(y,'veil'))||x.uid===tn.src}).forEach(x=>{const e=document.getElementById('rlu-'+x.uid);if(e)e.classList.add('targetable')});return}

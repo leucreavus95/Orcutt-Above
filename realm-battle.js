@@ -76,8 +76,15 @@ function vfxHeal(x,y){for(let i=0;i<16;i++)vfxP({x:x+vR(-30,30),y:y+vR(0,40),vy:
 function vfxAura(x,y,col,up){for(let i=0;i<10;i++)vfxP({x:x+vR(-34,34),y:y+(up?vR(10,60):vR(-80,-30)),vy:up?vR(-130,-70):vR(50,110),life:vR(.5,.8),s:vR(5,8),c:col,shape:up?'arrowU':'arrowD',glow:true})}
 
 /* ---------- the battle screen ---------- */
+/* How fast a battle may run (Albert, Dec 23, 2026): 1x for everyone, 2x for students at level 50 of the site, 3x for the teacher and
+   the test accounts. A page without the sign-in is a test or the demo and has all three. */
+const RL_FAST_LV=50;
+function rlSpeedMax(){if(store.kind!=='live'||isTeach()||rlTestAccount(ui.sId))return 3;const s=S(ui.sId);return s&&levelOf(s.xp).L>=RL_FAST_LV?2:1}
+// the speed a battle starts with: the last one used, as far as this student may still use it
+const rlSpeedNow=()=>Math.min(rlUI().lastSpeed||1,rlSpeedMax());
+function rlSpeedBtns(b){const n=rlSpeedMax();return n<2?'':`<div class="seg" role="group" aria-label="Speed">${[1,2,3].slice(0,n).map(v=>`<button data-a="rlbSpeed" data-v="${v}" aria-pressed="${b.speed===v}">${v}×</button>`).join('')}</div>`}
 function rlBattleShell(s,p){const R=rlUI(),b=R.b,kind=rlStageKind(b.ctx);
-  return`<div class="rlb" id="rlb"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span>${b.ctx.meal?`<span class="good rlb-meal"> · ${esc(b.ctx.meal)}</span>`:''}</div><div class="row"><div class="seg" role="group" aria-label="Speed">${[1,2,3].map(v=>`<button data-a="rlbSpeed" data-v="${v}" aria-pressed="${b.speed===v}">${v}×</button>`).join('')}</div>${typeof rlSoundBtn==='function'?rlSoundBtn():''}${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
+  return`<div class="rlb" id="rlb"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span>${b.ctx.meal?`<span class="good rlb-meal"> · ${esc(b.ctx.meal)}</span>`:''}</div><div class="row">${rlSpeedBtns(b)}${typeof rlSoundBtn==='function'?rlSoundBtn():''}${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
    <div class="rlb-order" id="rlb-order"></div>
    <div class="rlb-stage k-${kind}" id="rlb-stage"><div class="rlb-cam" id="rlb-cam"><div class="rlb-bg">${rlStageBG(kind)}</div><div class="rlb-units" id="rlb-units"></div></div><canvas id="rlb-vfx" aria-hidden="true"></canvas><div class="rlb-dim" id="rlb-dim"></div><div class="rlb-floats" id="rlb-floats"></div></div>
    <div class="rlb-panel" id="rlb-panel"></div></div>`}
