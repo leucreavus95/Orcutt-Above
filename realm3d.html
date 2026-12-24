@@ -886,7 +886,7 @@ function clearView(dt){const L=camRoom=indoors?camera.aspect<1?9.5:7:CAM;camOff[
       if(roof&&roof[0]>3&&(!wall||wall[0]>=CAM_MIN+1))camRoom=Math.min(camRoom,Math.max(CAM_MIN,roof[0]));
       else if(wall&&wall[0]<L)gone=wall[1]>L-1.5||wall[0]<3&&wall[1]-wall[0]>2.5;
       if(o.gone&&inRoom(q,camera.position.x,camera.position.z,.8))gone=true}   // it comes back once the camera has left it
-    o.gone=o===indoors?1:clamp((o.gone||0)+(gone?dt:-dt)*5,0,1);   // going out, the roof doesn't flash up on its way
+    o.gone=o===indoors?1:dt?clamp((o.gone||0)+(gone?dt:-dt)*5,0,1):+gone;   // going out, the roof doesn't flash up on its way
     const m=houseMats[q.k+(q.tint||'')];if(m)m.userData.gone.value=o.gone;
     o.shell.visible=o!==indoors&&o.gone<1;if(o.room&&o!==indoors&&o.gone)o.room.visible=false}
   if(!maze.on&&!indoors)for(const o of homes)if(!o.gone)besideRoof(o.q);
@@ -1218,7 +1218,7 @@ let hold=false,gather=null,arriving=null;const right={x:1,z:0},still=()=>busy||h
 // The student never has to wait for it: F starts the fight at once, and when the time is up walking into the monster does too (toward)
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
-  const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
+  const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes();camera.position.x=x+Math.sin(camYaw)*camNow[0]+camNow[1];camera.position.z=z+Math.cos(camYaw)*camNow[0]+camNow[2]}   // an arrival, too, never starts inside a house
 const API={want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,soon,reach,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){hop(!v&&maze&&maze.Z&&NODE[maze.Z.on]?NODE[maze.Z.on].n:'');decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
