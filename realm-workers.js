@@ -83,7 +83,7 @@ export function makeWorkers(A){
       if(i<n)for(let j=0;j<4;j++){const a=i*4+j,b=i*4+(j+1)%4;ix.push(a,b,a+4,b,b+4,a+4)}}
     let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g=g.toNonIndexed();g.computeVertexNormals();return g}
   function onBack(w){const b=w.R&&w.R.bones.Spine02;if(!w.pack||!b)return;if(!w.pack.userData.K){if(!w.pack.userData.deep||!w.o.near)return;   // the sack or the body isn't loaded yet
-      w.pack.removeFromParent();strapped(w)}
+      w.pack.removeFromParent();b.updateWorldMatrix(true,false);strapped(w)}
     if(w.pack.parent!==A.scene)A.scene.add(w.pack);w.pack.visible=w.g.visible&&w.o.turn.visible;b.updateWorldMatrix(true,false);w.pack.matrix.multiplyMatrices(b.matrixWorld,w.pack.userData.K);w.pack.matrixWorldNeedsUpdate=true}
   // in front of the chest, or on its way between there and the ground (w.low: the place on the ground, w.up: 0 on the ground, 1 carried). The hands go where it is
   const spot=new THREE.Vector3(),flat=(g,x,z)=>A.ground(x,z)+(g.userData.tall||.4)/2-.02;
