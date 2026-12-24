@@ -5,7 +5,7 @@
    mistakes. lesson.js uses it in the browser, tools/lesson in Node.
    ============================================================ */
 const LessonRules=(()=>{
-  const KINDS=['text','big','table','list','cards','work','bar','graph','line','solid','ask'];
+  const KINDS=['text','big','table','list','cards','work','bar','graph','bars','line','solid','ask'];
   // the measurements each solid can show
   const SOLIDS={cylinder:['r','d','h'],cone:['r','d','h'],sphere:['r','d'],hemisphere:['r','d'],box:['l','w','h']};
   const ASKS=['number','choice','sort','pair','text'];
@@ -30,6 +30,7 @@ const LessonRules=(()=>{
     if(b.type==='work')(b.lines||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t);
     if(b.type==='bar'){(b.ticks||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t.label);out[`${b.id}.fill`]=b.fillLabel||'fill'}
     if(b.type==='graph'){(b.lines||[]).forEach((l,i)=>out[`${b.id}.l${i+1}`]=l.label||'line');(b.paths||[]).forEach((p,i)=>out[`${b.id}.k${i+1}`]=p.label||'path');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point');if(b.dots)out[`${b.id}.d`]=''}
+    if(b.type==='bars')(b.bars||[]).forEach((q,i)=>out[`${b.id}.k${i+1}`]='');
     if(b.type==='line'){(b.arrows||[]).forEach((a,i)=>out[`${b.id}.a${i+1}`]=a.label||'arrow');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
     if(b.type==='solid'){for(const k in b.labels||{})out[`${b.id}.${k}`]=b.labels[k];(b.items||[]).forEach((q,i)=>out[`${b.id}.k${i+1}`]=q.cap||q.shape)}
     out[b.id]='';
@@ -191,10 +192,13 @@ const LessonRules=(()=>{
         if(b.type==='solid')for(const q of b.items||[{shape:b.shape,...b.labels}]){if(!SOLIDS[q.shape]){bad.push(`${at}: solid "${b.id}" must be ${Object.keys(SOLIDS).join(', ')}`);continue}
           for(const k of['r','d','h','l','w'])if(q[k]&&!SOLIDS[q.shape].includes(k))bad.push(`${at}: a ${q.shape} has no label "${k}"`);
           const has=q.inside||b.inside;if(has&&!(['cone','hemisphere'].includes(has)&&['cylinder','hemisphere'].includes(q.shape)))bad.push(`${at}: only a cone or a hemisphere fits inside, in a cylinder or a hemisphere`)}
-        for(const t of[b.title,b.fillLabel,b.q,b.explain,b.hint,...(b.choices||[]),...(b.items&&b.type==='ask'?b.items:[]),...(b.head||[]),...(b.cards||[]).flatMap(c=>[c.title,c.small]),...[...(b.ticks||[]),...(b.lines||[]),...(b.paths||[]),...(b.points||[]),...(b.arrows||[])].map(x=>x&&x.label)])
+        for(const t of[b.title,b.fillLabel,b.q,b.explain,b.hint,...(b.choices||[]),...(b.items&&b.type==='ask'?b.items:[]),...(b.head||[]),...(b.cards||[]).flatMap(c=>[c.title,c.small]),...[...(b.ticks||[]),...(b.lines||[]),...(b.paths||[]),...(b.points||[]),...(b.arrows||[]),...(b.bars||[])].map(x=>x&&x.label),...(b.names||[])])
           if(/\[\[/.test(t||''))bad.push(`${at}: "${b.id}" can't show a blank in "${t}"`);
         if(b.type==='graph')(b.paths||[]).forEach((k,i)=>{if(!(k.points||[]).length||k.points.some(([x,y])=>x<b.x[0]||x>b.x[1]||y<b.y[0]||y>b.y[1]))bad.push(`${at}: path ${i+1} of "${b.id}" leaves the graph`)});
         if(b.type==='graph')(b.dots||[]).forEach((d,i)=>{if(!Array.isArray(d)||!(d[0]>=b.x[0]&&d[0]<=b.x[1]&&d[1]>=b.y[0]&&d[1]<=b.y[1]))bad.push(`${at}: dot ${i+1} of "${b.id}" is off the graph`)});
+        if(b.type==='bars'){const N=b.names||[],B=b.bars||[];if(!N.length||N.length>4||!B.length||B.length>4)bad.push(`${at}: bars "${b.id}" needs 1 to 4 names and 1 to 4 bars`);
+          B.forEach((q,i)=>{const p=q.parts||[],sum=p.reduce((a,c)=>a+c,0);if(!q.label)bad.push(`${at}: bar ${i+1} of "${b.id}" has no label`);if(p.length!==N.length)bad.push(`${at}: bar ${i+1} of "${b.id}" needs one part for each name`);
+            if(!(sum>=98.9&&sum<=101.1)||p.some(v=>!(v>=0)))bad.push(`${at}: the parts of bar ${i+1} of "${b.id}" add up to ${sum}, not 100`)})}
         if(b.type==='table'&&(b.rows||[]).some(r=>r.length!==(b.head||r).length))bad.push(`${at}: table "${b.id}" has a row with the wrong number of cells`);
       }
       const sp=pageSpots(s),done=new Set(),asked=new Set();

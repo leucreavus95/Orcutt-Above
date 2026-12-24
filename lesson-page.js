@@ -11,7 +11,7 @@ const LessonPage=(()=>{
   function text(t,id,n){
     return R.inline(t).replace(/\[\[(.+?)\]\]/g,(m,w)=>`<span class="blank"><span class="ink" data-at="${id}.${++n.n}">${w}</span></span>`);
   }
-  function block(b,late){   // late: the voice brings in this graph's dots
+  function block(b,marked=()=>false){   // marked: whether the voice brings in this spot. What it never brings in shows from the start
     const n={n:0},E=R.esc;let h='';
     if(b.type==='text')h=`<p class="txt">${text(b.text,b.id,n)}</p>`;
     if(b.type==='big')h=`<p class="big">${text(b.text,b.id,n)}</p>`;
@@ -20,7 +20,8 @@ const LessonPage=(()=>{
     if(b.type==='cards')h=`<div class="cards">${b.cards.map((c,i)=>`<div class="card" data-spot="${b.id}.c${i+1}"><b>${E(c.title)}</b><span>${text(c.body,b.id,n)}</span><small>${E(c.small||'')}</small></div>`).join('')}</div>`;
     if(b.type==='work')h=`<div class="work">${b.title?`<h3>${R.inline(b.title)}</h3>`:''}${b.lines.map((t,i)=>`<p>${/\[\[/.test(t)?`<span class="said" data-at="${b.id}.${i+1}">${text(t,b.id+'.'+(i+1),{n:0})}</span>`:`<span class="ink" data-at="${b.id}.${i+1}">${R.inline(t)}</span>`}</p>`).join('')}</div>`;
     if(b.type==='bar')h=`<div class="pbar"><span class="fl${b.fill/b.max<.4?' start':''}" style="left:${b.fill/b.max<.4?0:b.fill/b.max*100}%">${E(b.fillLabel||'')}</span><div class="rail"><i data-at="${b.id}.fill" data-w="${b.fill/b.max*100}"></i></div>${b.ticks.map((t,i)=>`<span class="tick${i<b.ticks.length-1?' left':t.pct/b.max>.85?' end':''}" style="left:${t.pct/b.max*100}%"><span class="ink" data-at="${b.id}.${i+1}">${E(t.label)}</span></span>`).join('')}</div>`;
-    if(b.type==='graph')h=graph(b,late);
+    if(b.type==='graph')h=graph(b,marked(b.id+'.d'));
+    if(b.type==='bars')h=bars(b,marked);
     if(b.type==='line')h=numline(b);
     if(b.type==='solid')h=solid(b);
     if(b.type==='ask')h=`<div class="ask later" data-ask="${E(b.id)}"></div>`;
@@ -32,7 +33,7 @@ const LessonPage=(()=>{
   const every=(a,z,st)=>{const o=[];for(let i=Math.ceil(a/st-1e-9);i*st<=z+1e-9;i++)o.push(+(i*st).toFixed(6));return o};
   const num=v=>String(v).replace('-','−');
   function graph(b,late){
-    const W=320,H=300,l=b.yl?48:30,r=14,t=16,m=b.xl?44:28,[x0,x1]=b.x,[y0,y1]=b.y,f=f1,E=R.esc,X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>H-m-(y-y0)/(y1-y0)*(H-t-m);
+    const W=320,H=300,wide=Math.max(...every(...b.y,nice(b.y[1]-b.y[0],7)).map(v=>num(v).length))*7.2+8,l=Math.max(b.yl?48:30,wide+(b.yl?20:0)),r=14,t=16,m=b.xl?44:28,[x0,x1]=b.x,[y0,y1]=b.y,f=f1,E=R.esc,X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>H-m-(y-y0)/(y1-y0)*(H-t-m);
     const gx=nice(x1-x0,12),gy=nice(y1-y0,12),ax=Math.min(Math.max(0,x0),x1),ay=Math.min(Math.max(0,y0),y1);   // the axes sit at 0, or at the edge when 0 is off the grid
     const g=every(x0,x1,gx).map(x=>`<path d="M${f(X(x))} ${t}V${H-m}"/>`).join('')+every(y0,y1,gy).map(y=>`<path d="M${l} ${f(Y(y))}H${W-r}"/>`).join('');
     const nx=nice(x1-x0,7),ny=nice(y1-y0,7),nums=every(x0,x1,nx).filter(v=>v||x0===0).map(v=>`<text x="${f(X(v))}" y="${f(Y(ay)+15)}" text-anchor="middle">${num(v)}</text>`).join('')+every(y0,y1,ny).filter(v=>v||y0===0&&x0!==0).map(v=>`<text x="${f(X(ax)-6)}" y="${f(Y(v)+4)}" text-anchor="end">${num(v)}</text>`).join('');
@@ -64,6 +65,18 @@ const LessonPage=(()=>{
     const cloud=b.dots?`<g${late?` class="hid" data-at="${b.id}.d"`:''}>${b.dots.map(([x,y])=>`<circle cx="${f(X(x))}" cy="${f(Y(y))}" r="4" fill="#2460ad"/>`).join('')}</g>`:'';
     const all=[...(b.lines||[]),...(b.paths||[]),...(b.points||[])].map(q=>q.label).filter(Boolean).join(', ');
     return`<svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph${b.dots?` with ${b.dots.length} dots`:''}${all?': '+E(all):''}"><g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}${cloud}${lines}${paths}${pts}</svg>`;
+  }
+  // Segmented bars: every bar is a whole (100%), cut into parts that stack from the bottom.
+  const PART=[['#2460ad','#fff'],['#ffc638','#1b2733'],['#0b6b67','#fff'],['#f3cdb8','#1b2733']];
+  function bars(b,marked){
+    const W=320,H=300,l=46,r=10,t=12,m=30,E=R.esc,f=f1,Y=v=>H-m-v/100*(H-t-m),n=b.bars.length,slot=(W-l-r)/n,w=Math.min(74,slot*.74),fs=Math.min(13,...b.bars.map(q=>slot/String(q.label).length*1.65));
+    const grid=[0,20,40,60,80,100].map(v=>`<path stroke="${v?'#dbe5ef':'#5a6878'}" stroke-width="${v?1:2}" d="M${l} ${f(Y(v))}H${W-r}"/><text x="${l-6}" y="${f(Y(v)+4)}" text-anchor="end">${v}%</text>`).join('');
+    const body=b.bars.map((q,i)=>{const at=`${b.id}.k${i+1}`,x=l+slot*(i+.5),all=q.parts.reduce((a,c)=>a+c,0);let from=0;
+      const parts=q.parts.map((v,k)=>{const lo=from/all*100,hi=(from+=v)/all*100,[bg,ink]=PART[k%4];
+        return v?`<rect x="${f(x-w/2)}" y="${f(Y(hi))}" width="${f(w)}" height="${f(Y(lo)-Y(hi))}" fill="${bg}" stroke="#fff" stroke-width="1.5"/>${v>=8?`<text x="${f(x)}" y="${f((Y(lo)+Y(hi))/2+5)}" text-anchor="middle" style="fill:${ink};font-size:15px">${num(v)}%</text>`:''}`:''}).join('');
+      return`<text x="${f(x)}" y="${H-9}" text-anchor="middle" style="font-size:${f(fs)}px">${E(q.label)}</text><g${marked(at)?' class="hid"':''} data-at="${at}">${parts}</g>`}).join('');
+    const said=b.bars.map(q=>`${q.label}: ${q.parts.map((v,k)=>`${v}% ${b.names[k]}`).join(', ')}`).join('. ');
+    return`<div class="key">${b.names.map((s,k)=>`<span><i style="background:${PART[k%4][0]}"></i>${E(s)}</span>`).join('')}</div><svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar graph. ${E(said)}">${grid}${body}</svg>`;
   }
   // Solids with their measurements. One solid is there from the start, and the pen writes each label with its line.
   // A row of them (items) comes one by one, each with its labels.
@@ -107,8 +120,8 @@ const LessonPage=(()=>{
     return`<svg class="nl${v?' up':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Number line from ${num(b.min)} to ${num(b.max)}${b.unit?' '+E(b.unit):''}"><g stroke="#5a6878" stroke-width="2" fill="none"><path d="${ends}"/>${ticks}</g>${nums}${b.unit?`<text x="${v?base-13:W-4}" y="${v?12:base-10}" text-anchor="end">${E(b.unit)}</text>`:''}${arrows}${pts}</svg>`;
   }
   // One tall drawing stands beside the words; two stand next to each other.
-  const tall=b=>b.type==='graph'||b.type==='solid'&&!b.items||b.type==='line'&&b.vertical;
-  const page=s=>`<div class="ptop"><h2>${R.esc(s.title)}</h2><span class="who ${whoClass[s.who]||''}">${R.esc(s.who)}</span></div><div class="bl${[,' side',' two'][Math.min(2,s.page.filter(tall).length)]||''}">${s.page.map(b=>block(b,(s.cues||[]).some(c=>typeof c==='string'&&c.includes(`{${b.id}.d}`))).replace('class="blk"',tall(b)?'class="blk tall"':'class="blk"')).join('')}</div>`;
+  const tall=b=>b.type==='graph'||b.type==='bars'||b.type==='solid'&&!b.items||b.type==='line'&&b.vertical;
+  const page=s=>`<div class="ptop"><h2>${R.esc(s.title)}</h2><span class="who ${whoClass[s.who]||''}">${R.esc(s.who)}</span></div><div class="bl${[,' side',' two'][Math.min(2,s.page.filter(tall).length)]||''}">${s.page.map(b=>block(b,to=>(s.cues||[]).some(c=>typeof c==='string'&&c.includes(`{${to}}`))).replace('class="blk"',tall(b)?'class="blk tall"':'class="blk"')).join('')}</div>`;
 
   /* ---------- the pen ---------- */
   const PEN='<svg id="pen" viewBox="0 0 34 34" aria-hidden="true"><path d="M2 32l3-10L24 3a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4L12 29z" fill="#1b3fc4"/><path d="M2 32l3-10 7 7z" fill="#f3d3b0"/><path d="M2 32l1.2-4 2.8 2.8z" fill="#17233a"/></svg>';
