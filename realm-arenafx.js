@@ -530,9 +530,11 @@ const treCrack=(p,size,life,delay=0)=>fxFlat('crack-cold',p,size*.35,size,{life,
 async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
   const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));
   R.home();await rlbDelay(110);return true}
+// from which side he falls over the middle t of a team: straight, unless one of his roots (or a friend's champion) stands where he would. Then he comes a little from the side, where the team has more room
+function treSide(u,t,face,gap,team){const T=bhThings(u);let best=face,low=1e9;for(const o of T.length?[0,.2,-.2,.4,-.4,.6,-.6,.8,-.8,1,-1]:[0]){const[x,z]=bhVec(face+o),at=[t[0]-x*gap,t[1]-z*gap],near=Math.min(...team.map(q=>BH_AZ[q]?Math.hypot(BH_AZ[q].x-at[0],BH_AZ[q].z-at[1]):9)),d=bhInto(T,at)+Math.max(0,2.6-near)*.3+Math.abs(o)*.1;if(d<low){low=d;best=face+o}}return best}
 // Timber: he walks up to the middle of the team, falls over it, and gets up again
 async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],T=e.t.map(fxSpot).filter(Boolean),c=T.length&&bhMiddle(e.t);if(!unit||!A||!c)return false;
-  const d=fxDir(u),sp=vSp(),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(c.x,c.y),face=T.length>1?bhAngle(p,t):bhStrike(u,p,t),[hx,hz]=bhVec(face),big=u.boss?1.5:u.elite?1.12:1,to=[t[0]-hx*BH.man*big*.5,t[1]-hz*BH.man*big*.5];
+  const d=fxDir(u),sp=vSp(),ring=unit.querySelector('.rlb-ring'),p=[A.x,A.z],t=bhFloor(c.x,c.y),big=u.boss?1.5:u.elite?1.12:1,gap=BH.man*big*.5,face=treSide(u,t,T.length>1?bhAngle(p,t):bhStrike(u,p,t),gap,e.t),[hx,hz]=bhVec(face),to=[t[0]-hx*gap,t[1]-hz*gap];
   ring.style.visibility='hidden';const R=bhRun(u,p,to);fxDepth(unit,c.uid,R.time);bhAim(d,face,t);await R.done;A.want=face;const gone=()=>!unit.isConnected&&(F.idle(uid),true);if(gone())return true;
   const o=bhSee(...to),L=o.k*BH.man*big,m=L/1.3,x=o.x,y=o.y,at=k=>({x:x+d*L*k*BH_F[0],y:y+d*L*k*BH_F[1]}),lead=1.15;A.way={p:to,q:to,t0:0,ms:1};
   F.move(uid,1,lead);fxLater(.5,()=>treLeaves({x,y:y-L*1.2},8,m*.7,.3));await rlbDelay(lead*1000);if(gone())return true;
