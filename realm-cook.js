@@ -6,7 +6,7 @@
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
-import {makeFire} from './realm-fire.js?v=202612240323';
+import {makeFire} from './realm-fire.js?v=202612240325';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
