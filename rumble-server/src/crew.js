@@ -149,9 +149,10 @@ export class Crew extends DurableObject {
     for (const p in by) by[p] = JSON.stringify({ k: 'at', m: by[p] });
     for (const w of this.here()) { const s = by[this.at(w).p]; if (s) this.say(w, s); }
   }
-  webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
+  // 1000 and 1001: they left the Realm or closed the page. Anything else is a line that broke
+  webSocketClose(ws, code) { this.gone(ws, code === 1000 || code === 1001); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
-  gone(ws) { const a = this.at(ws); if (!a.id) return; this.coop.leave(a.id); for (const f of Object.values(this.roams)) f.leave(a.id); this.pvp.leave(a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
+  gone(ws, left) { const a = this.at(ws); if (!a.id) return; this.coop.leave(a.id); for (const f of Object.values(this.roams)) f.leave(a.id); this.pvp.leave(a.id, left ? 'left' : 'away'); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
     // whoever leaves in the middle of a fight lets the monster go
     const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0]; this.monTell(L); } }
 }
