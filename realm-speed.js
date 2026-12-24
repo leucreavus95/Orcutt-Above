@@ -11,7 +11,8 @@ export async function speedTest({renderer,scene,camera,resize,key,step}){
   if(document.getElementById('speedtest'))return;
   const box=document.createElement('div');box.id='speedtest';box.style.cssText='position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:9500;max-width:96vw;max-height:calc(100vh - 72px);overflow:auto;box-sizing:border-box;width:max-content;padding:10px 16px;border-radius:12px;background:rgba(8,12,20,.93);color:#fff;font:600 15px/1.45 system-ui,sans-serif;text-align:center';document.body.append(box);
   const gl=renderer.getContext(),T=gl.getExtension('EXT_disjoint_timer_query_webgl2'),steady=(()=>{try{return parent.steadyRun}catch(e){}})(),draw=renderer.render,ratio=renderer.getPixelRatio();
-  let now=null,open=false;const asked=[];
+  let now=null,open=false;const made=()=>renderer.info.programs.length,made0=made();   // each new drawing program stops a small graphics card (realm-warm.js)
+const asked=[];
   // how long the graphics card works on each picture. It answers a few pictures later
   renderer.render=function(...a){if(!T||!now||open||asked.length>60)return draw.apply(this,a);const q=gl.createQuery();gl.beginQuery(T.TIME_ELAPSED_EXT,q);open=true;
     try{return draw.apply(this,a)}finally{gl.endQuery(T.TIME_ELAPSED_EXT);open=false;asked.push({q,to:now,n:now.took.length})}};
@@ -40,6 +41,6 @@ export async function speedTest({renderer,scene,camera,resize,key,step}){
   const line=(L,k)=>{const r=t.insertRow();L.forEach((v,i)=>{const c=document.createElement(k);c.textContent=v;if(!i)c.style.textAlign='left';r.append(c)})};
   line(['Speed test, all in ms','FPS','slowest','page','page max','card','card max','draws'],'th');
   for(const r of rows){const s=r.gap.reduce((a,b)=>a+b,0);line([r.name,s?Math.round(r.gap.length*1000/s):'?',ms(mid(r.gap,1)),ms(mid(r.took)),ms(mid(r.took,1)),ms(mid(r.card)),ms(mid(r.card,1)),ms(mid(r.draws))],'td')}
-  const foot=document.createElement('div');foot.style.cssText='font-weight:500;font-size:13px;opacity:.85;margin:4px 0 8px';foot.textContent=[card,navigator.hardwareConcurrency+' cores',(navigator.deviceMemory||'?')+' GB',innerWidth+' x '+innerHeight+' at '+(devicePixelRatio||1),'drawn at '+ratio,'step '+step()].join(' · ');
+  const foot=document.createElement('div');foot.style.cssText='font-weight:500;font-size:13px;opacity:.85;margin:4px 0 8px';foot.textContent=[card,navigator.hardwareConcurrency+' cores',(navigator.deviceMemory||'?')+' GB',innerWidth+' x '+innerHeight+' at '+(devicePixelRatio||1),'drawn at '+ratio,'step '+step(),'programs '+made0+' + '+(made()-made0)].join(' · ');
   const b=document.createElement('button');b.type='button';b.textContent='Close';b.style.cssText='font:inherit;padding:6px 18px;border:0;border-radius:8px;background:#ffd23f;color:#1b1f2a;cursor:pointer';b.onclick=()=>box.remove();
   const say=document.createElement('div');say.textContent='Please take a photo of this table.';say.style.marginBottom='6px';box.append(t,foot,say,b);return rows}
