@@ -19,7 +19,7 @@ const eul=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x*D,y*D,z
 const T=V(),T2=V(),Q=new THREE.Quaternion();
 // turns bone b so its length points along dir, twisting as little as possible from its parent
 function aim(P,b,child,dir){const s=b.startsWith('Left')?'Left':'Right',q=P.q[b],pq=P.q[PARENT[b]];T.copy(along(b,child)).normalize().applyQuaternion(pq);T2.copy(dir).normalize();q.setFromUnitVectors(T,T2).multiply(pq);return s}
-const jointAt=(P,b)=>{const p=PARENT[b];return p?OFF[b].clone().applyQuaternion(P.q[p]).add(jointAt(P,p)):P.hip.clone()};
+export const jointAt=(P,b)=>{const p=PARENT[b];return p?OFF[b].clone().applyQuaternion(P.q[p]).add(jointAt(P,p)):P.hip.clone()};
 // how the thigh and shin must point for the ankle to be at `at`, with the knee toward `knee`
 function reach(P,s,at,knee){const d=V(...at).sub(jointAt(P,s+'UpLeg'));let n=d.length();const max=(L1+L2)*.998;if(n>max){d.multiplyScalar(max/n);n=max}
   const x=(L1*L1-L2*L2+n*n)/(2*n),r=Math.sqrt(Math.max(0,L1*L1-x*x)),e=d.clone().normalize(),p=V(...(knee||[s==='Left'?.12:-.12,0,1]));p.addScaledVector(e,-p.dot(e)).normalize();
