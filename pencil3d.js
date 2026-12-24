@@ -175,7 +175,7 @@ function fresh(G){loose.length=0;k=swing=sad=joy=jolt=pop=ouch=glad=shake=flash=
 function wheelOn(G){const w=G.wheel,n=w.boss?BOSS[w.act]:NORMAL[w.act][w.kind%3];for(const b of bits){b.o.material=looks[n];b.x=b.y=b.z=b.rx=b.ry=0}wheel.name=n;face.visible=w.boss;for(const q in extra)extra[q].visible=q===n;eyes.forEach(e=>{e.p.visible=true;e.b.visible=n!=='sunny'&&n!=='puffer'});eyes.forEach(e=>e.visible=n!=='sunny')}
 const palmAt=V();
 function drawStudent(G,dt,t){const p=me,mode=title?'title':G.won?'won':G.phase==='over'?'lost':G.mode==='curtain'?'curtain':sad>0?'sad':G.mode==='break'&&joy>0?'joy':'aim',e=clamp((IN-PI)/(PI/2));sad=Math.max(0,sad-dt);joy=Math.max(0,joy-dt);
-  if(swing>0){swing-=dt;k=Math.min(1,k+dt/.11)}else k=Math.max(0,k-dt/.16);
+  if(swing>0){swing-=dt;k=Math.min(1,k+dt/.155)}else k=Math.max(0,k-dt/.18);
   const want=mode==='title'?.55:mode==='won'||mode==='curtain'?.12:mode==='lost'?.7:mode==='joy'?.5:1.22;yaw+=(want-yaw)*(1-Math.exp(-dt*11));p.at.position.copy(SP);p.at.scale.setScalar(camera.aspect<1?1.28:1);p.at.rotation.set(0,yaw,0);
   if(mode==='title'||mode==='aim')act(p,'aim',.14,dt,q=>{aimP(q,t,e);if(k>0){throwP(p.A,t,e);K.blend(q,p.A,ease(k))}});
   else if(mode==='won'||mode==='curtain'){const b=ease(Math.sin(clamp(((mode==='won'?t%2.6:G.T)-.35)/1.3)*PI)*1.3);act(p,'bow',.2,dt,q=>bow(q,t,b))}
@@ -213,7 +213,7 @@ const tuneOf=G=>({speed:112+G.n*1.6,key:[0,-3,2,-2,5][G.act],lead:[0,4,7,12,7,4,
 const spot=(G,a)=>{const f=IN+a+G.turn;return[C.x+Math.cos(f)*G.wheel.r,C.y+Math.sin(f)*G.wheel.r,f]};
 function happened(e,G){switch(e.k){
   case'wheel':wheelOn(G);if(e.boss){say(NAMES[G.act],'The star of the play');chord([262,330,392,523],.22,.13,.09)}else hiss(400,900,.25,.08);break;
-  case'throw':swing=.12;hiss(1400,3200,.09,.2,.8);if(e.gold)tone(700,1500,.14,.12,'triangle');break;
+  case'throw':swing=.16;hiss(1400,3200,.09,.2,.8);if(e.gold)tone(700,1500,.14,.12,'triangle');break;
   case'stick':{const[x,y]=spot(G,e.a);jolt=1;ouch=1;tone(190,85,.09,.32,'triangle');hiss(900,300,.05,.24,1.2);const n=Math.min(e.streak-1,12);tone(392*2**(n/12),392*2**(n/12),.14,.08,'triangle',.02);const c=looks[wheel.name][1].color;for(let i=0;i<7;i++)scrap(x,y,.2,c,3,.12,.6,Math.cos(IN)*2,1);break}
   case'bounce':{const[x,y]=spot(G,e.a);swing=0;fling(G.act,x+Math.cos(IN)*.9,y+Math.sin(IN)*.9,IN,-3.4,5.2,1.6,15);tone(1500,900,.1,.18,'square');tone(2100,1300,.12,.08,'square',.02);for(let i=0;i<9;i++)scrap(x+Math.cos(IN)*.9,y+Math.sin(IN)*.9,.2,'#fff2a0',4,.13,.5);break}
   case'hurt':shake=1;sad=.5;glad=.9;say(e.why==='slow'?'Too slow!':'Clink!',e.why==='slow'?'The crowd wants a show':'Two pencils bumped');tone(440,120,.4,.14,'triangle',.05);break;
