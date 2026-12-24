@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612240051';
-import {GALE} from './realm-mazegale.js?v=202612240051';
-import {FORGE} from './realm-mazeforge.js?v=202612240051';
-import {GROTTO} from './realm-mazetide.js?v=202612240051';
-import {VAULT} from './realm-mazevault.js?v=202612240051';
-import {NIGHT} from './realm-mazenight.js?v=202612240051';
-import {GLACIER} from './realm-mazefrost.js?v=202612240051';
-import {WING} from './realm-mazewing.js?v=202612240051';
+import {makeFire} from './realm-fire.js?v=202612240056';
+import {GALE} from './realm-mazegale.js?v=202612240056';
+import {FORGE} from './realm-mazeforge.js?v=202612240056';
+import {GROTTO} from './realm-mazetide.js?v=202612240056';
+import {VAULT} from './realm-mazevault.js?v=202612240056';
+import {NIGHT} from './realm-mazenight.js?v=202612240056';
+import {GLACIER} from './realm-mazefrost.js?v=202612240056';
+import {WING} from './realm-mazewing.js?v=202612240056';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -261,7 +261,7 @@ function oneMaze(world,makePack,DEF){
     for(const[a,b,k]of Z.M.links){const A1=s.seen[a],B1=s.seen[b];if(!(A1||B1)||(k==='crack'&&!s.crack)||(b===SECRET.roof&&!s.seen[b]))continue;const[u,v]=mid(R[a]),L=Z.paths[a+b]||[[u,v],mid(R[b])],n=Math.ceil(L.length/2),P=A1&&B1?L:A1?L.slice(0,n+1):L.slice(n-1);x.beginPath();P.forEach(([c,d],i)=>i?x.lineTo(px(c),py(d)):x.moveTo(px(c),py(d)));x.stroke()}
     for(const k in R)if(s.seen[k]){const[a,b]=mid(R[k]),[,,kind,w,h]=LAY[k];x.fillStyle=Z.M.packs[k]&&!s.k[k]?'#c2553e':k==='fire'?'#ffb04a':'#9fb8ae';x.beginPath();if((DEF.box||{})[k]){const[l,r,t]=DEF.box[k];x.rect(px(a)-l*T*q,py(b)-t*T*q,(l+r)*T*q,2*t*T*q)}else if(kind==='soft')x.rect(px(a)-w*T*q,py(b)-h*T*q,2*w*T*q,2*h*T*q);else x.ellipse(px(a),py(b),(w||4)*T*q,(h||w||4)*T*q,0,0,7);x.fill()}
     x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=3;x.beginPath();x.arc(px(me.x),py(me.z),8,0,7);x.stroke();x.fill()}
-  return{Z,enter,leave,free,step,walk,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return Z.on&&H.far?H.far():0},   // far: how many metres the camera rises above that
+  return{Z,enter,leave,free,step,walk,clear:(x,z)=>floorAt(x,z)<0,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return Z.on&&H.far?H.far():0},   // far: how many metres the camera rises above that
     mid,roomAt}}
 
 /* all labyrinths behind one door: whatever is asked goes to the one the student is in */
@@ -269,4 +269,5 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs=
   const get=id=>all[id]||(all[id]=oneMaze(A,makePack,defs[id]));
   return{has:id=>!!all[id],   // is it built?
     enter(id,at){if(cur&&cur!==all[id]){cur.leave();for(const k in all)if(k!==id){all[k].free();delete all[k]}}cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
-    walk:(x,z)=>!!cur&&cur.walk(x,z),high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top},get far(){return cur?cur.far:0}}}
+    walk:(x,z)=>!!cur&&cur.walk(x,z),clear:(x,z)=>!cur||cur.clear(x,z),   // no wall or pillar there. Lava and water are clear
+    high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top},get far(){return cur?cur.far:0}}}
