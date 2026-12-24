@@ -167,6 +167,11 @@ for (const [name, re] of [['chalk3d.html', /(src="\.\/chalk3d\.js)(\?v=\d+)?/g],
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Bubble Bump, the same way
+for (const [name, re] of [['bubble3d.html', /(src="\.\/bubble3d\.js)(\?v=\d+)?/g], ['bubble3d.js', /(from '\.\/(?:party-kit|bubble-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Slice Day, the same way
 for (const [name, re] of [['slice3d.html', /(src="\.\/slice3d\.js)(\?v=\d+)?/g], ['slice3d.js', /(from '\.\/(?:student3d|rumble-pose|slice-rules|slice-things)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
