@@ -25,8 +25,9 @@
   .msg{position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
   .msg.on,.hood.on{opacity:1}
   .hood{position:fixed;top:21%;left:50%;transform:translateX(-50%);font:800 clamp(26px,4vw,42px) Georgia,serif;white-space:nowrap;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transition:opacity .6s;pointer-events:none}
-  #use{display:none;position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}
-  #use.on{display:block}@media(max-width:1100px){#use{bottom:110px}.msg{bottom:168px}}body.touch #use{bottom:28%}
+  .uses{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 16px);pointer-events:none}
+  .uses button{display:none;pointer-events:auto;background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}#see{background:#34506f;color:#fff}
+  .uses .on{display:block}@media(max-width:1100px){.uses{bottom:110px}.msg{bottom:168px}}body.touch .uses{bottom:28%}
   .foot{position:fixed;left:12px;bottom:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}.foot>*{pointer-events:auto}
   .keys{font-weight:600;font-size:13px;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none}
   .touch .keys,.touch .rkey{display:none}
@@ -34,12 +35,14 @@
   .touch .stick{display:block}.stick i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.7)}
   .load{position:fixed;inset:0;z-index:6;display:grid;align-content:center;justify-items:center;gap:14px;place-items:center;background:#123049;font-weight:700;font-size:18px;transition:opacity .5s}.load.off{opacity:0;pointer-events:none}
   @media(max-height:500px) and (min-width:560px){.lns{grid-template-columns:1fr 1fr}.hd{padding-top:10px}}   /* a phone held sideways */
+  /* an upright phone: the buttons stay above the walking circle however low the screen is, and messages stand to its right */
+  @media(max-width:600px) and (min-height:481px){body.touch .uses{bottom:max(28%,206px)}body.touch .uses button{padding:0 16px}body.touch:not(.deco) .msg{left:158px;right:10px;bottom:76px;transform:none;width:auto;max-width:none;padding:9px 12px;font-size:14px;line-height:1.35;text-align:left}}
   @media(max-width:600px){.mini{width:96px;height:96px}.panel{font-size:13px}}
 </style></head><body>
 <div class="mini"><canvas id="mini" width="252" height="252" style="width:100%;height:100%;border-radius:50%"></canvas></div>
 <div class="panel"><b id="who">Shared island test</b><p id="info">Classmates here are simulated.</p>
   <div class="row"><button id="myplot">My plot</button><button id="leave" hidden>Leave</button></div><details class="test" id="test" open><summary>For testing only</summary><div class="row"><button id="skip">Skip a week</button><button id="brk" aria-pressed="false">School break</button><button id="rich">+50,000 gold</button></div>Classmates<div class="row" id="counts"></div></details></div>
-<div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><button id="use"></button><div id="win"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><div class="uses"><button id="use"></button><button id="see"></button></div><div id="win"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <div class="stick" id="stick"><i></i></div>
 <div class="foot"><span id="emotes"></span><button id="ride" hidden>Ride<span class="rkey"> (R)</span></button><button id="outfit">Change outfit</button><span class="keys">WASD walk · Shift run · Q E turn · F use · B emotes</span></div>
 <div class="load" id="load">Building the island…</div>
@@ -48,19 +51,19 @@ try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // 
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import * as I from './realm-island.js?v=202612241022';
-import * as P from './realm-plots.js?v=202612241022';
-import {makeRide} from './realm-ride.js?v=202612241022';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612241022';
-import {makeStudent} from './student3d.js?v=202612241022';
-import {campMats} from './realm-campart.js?v=202612241022';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612241022';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612241022';
-import {makeFriends} from './realm-friends.js?v=202612241022';
-import {makeFurnish} from './realm-furnish.js?v=202612241022';
-import {makeRounds} from './realm-rounds.js?v=202612241022';
-import {keptStep} from './realm-light.js?v=202612241022';
-import {makeSim,NAMES} from './island-sim.js?v=202612241022';
+import * as I from './realm-island.js?v=202612241949';
+import * as P from './realm-plots.js?v=202612241949';
+import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612241949';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612241949';
+import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612241949';
+import {campMats} from './realm-campart.js?v=202612241949';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612241949';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612241949';
+import {makeFriends} from './realm-friends.js?v=202612241949';
+import {makeFurnish} from './realm-furnish.js?v=202612241949';
+import {makeRounds} from './realm-rounds.js?v=202612241949';
+import {keptStep,numbered,fours} from './realm-light.js?v=202612241949';
+import {makeSim,NAMES} from './island-sim.js?v=202612241949';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -132,21 +135,28 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
   let n=0;for(const[k,c,houses,empty]of[['small',16,['bld-g-shop','bld-g-smithy','bld-g-healer','bld-g-bakery'],4],['medium',9,['bld-g-inn','bld-g-healer','bld-g-smithy'],2],['large',5,['bld-g-hall','bld-g-inn'],1]])
     for(let i=0;i<c;i++){const p=take(k);owner.set(p.id,NAMES[n++]);if(i>=empty)built.push({p,k:houses[i%houses.length]})}}
 
+/* ---------- what surely stands here is asked for first, so it comes while the land is built. The rest of the look: models, below ---------- */
+const opened={},open3d=k=>opened[k]??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/realm/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);return g.scene});
+if(D0)fetchLook(D0.look);   // the student's clothes come along with their body
+for(const k of[...built.map(b=>b.k),...['tree','pine','birch','blossom','palm'].flatMap(k=>[k,k+'-far'])])open3d(k).catch(()=>{});
+
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await import('./realm-sound.js?v=202612241022');
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await import('./realm-village.js?v=202612241022');
+const {worldSound}=await import('./realm-sound.js?v=202612241949');
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await import('./realm-village.js?v=202612241949');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+3.2)}
 built.forEach(measure);
 // paints the ground between two corners: streets, square, shore, plots and the stone walks to the doors, which end where the street begins
 function paintGround(x0,z0,x1,z1){const at=v=>clamp(Math.floor((v+HALF)/HALF/2*PN),0,PN-1),i0=at(x0),i1=at(x1),j0=at(z0),j1=at(z1);
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z),sq=I.squareGap(x,z);
-    patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=clamp(I.inland(x,z)/12+.2,0,1)*255;
-    let lot=0;for(const p of I.PLOTS){if(Math.abs(p.x-x)+Math.abs(p.z-z)>34)continue;const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}
+  // in squares of 16 points. FAR: a point is no farther than this from the middle of its square, so what lies beyond that is left out for all of it
+  const Q=16,U=HALF*2/PN,FAR=Q*U*.75;
+  for(let J=j0;J<=j1;J+=Q)for(let K=i0;K<=i1;K+=Q){const X=(K+Q/2)*U-HALF,Z=(J+Q/2)*U-HALF,ways=I.streetsNear(X,Z,FAR+1),lots=I.PLOTS.filter(p=>I.plotGap(p,X,Z)<FAR+.6),mid=I.inland(X,Z),land=mid>FAR+18?255:mid<-FAR-11?0:-1;   // the shore's waves: 4.1 m each way at most
+    for(let j=J;j<=Math.min(j1,J+Q-1);j++)for(let i=K;i<=Math.min(i1,K+Q-1);i++){const x=(i+.5)*U-HALF,z=(j+.5)*U-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z,ways),sq=I.squareGap(x,z);
+      patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=land<0?clamp(I.inland(x,z)/12+.2,0,1)*255:land;
+      let lot=0;for(const p of lots){const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}}
   for(const b of built){const[ax,az]=b.door,[bx,bz]=b.front;for(let j=Math.max(j0,at(Math.min(az,bz)-2));j<=Math.min(j1,at(Math.max(az,bz)+2));j++)for(let i=Math.max(i0,at(Math.min(ax,bx)-2));i<=Math.min(i1,at(Math.max(ax,bx)+2));i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4+1,v=clamp(1.15-segD(x,z,ax,az,bx,bz)/1.5,0,1)*clamp((I.roadGap(x,z)+.35)/.5,0,1)*255;if(v>patch[k])patch[k]=v}}
   PATCH.needsUpdate=true}
-paintGround(-HALF,-HALF,HALF,HALF);
 const plain=new THREE.DataArrayTexture(new Uint8Array(36).fill(147),1,1,9);plain.needsUpdate=true;const GU={uTiles:{value:plain},uPatch:{value:PATCH}};
 const waits=[new Promise(ok=>{const im=new Image();im.onerror=ok;im.onload=()=>{const n=9,c=document.createElement('canvas');c.width=512;c.height=512*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,512,512*n).data.buffer),512,512,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;GU.uTiles.value=t;ok()};im.src='models/realm/ground.webp'})];
 const gMat=new THREE.MeshLambertMaterial({color:'#fff'});gMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=position;');
@@ -160,14 +170,50 @@ const gMat=new THREE.MeshLambertMaterial({color:'#fff'});gMat.onBeforeCompile=sh
     float road=smoothstep(.36,.56,q.r+(n2.y-.5)*.25);c*=1.-.25*smoothstep(.12,.5,q.r)*(1.-road);c=mix(c,vec3(.50,.40,.26)*tileAt(p*.2+.13,6.),road*.95);
     float sq=smoothstep(.4,.56,q.g+(n2.z-.5)*.2);c=mix(c,vec3(.50,.46,.39)*tileAt(p*.23,5.),sq);return c;}
   `+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=groundAt();')};
+/* ---------- the look of the houses ---------- */
+const houseMats={};
+// what a model keeps inside its own walls may not show through the door: anything on the far side of the room, seen from the
+// camera (vHF < 0), and in the larger buildings the model's own floor. Its own doorstep may not stick out in front of the arch
+function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,0],n=v=>v.toFixed(4),x='abs(vHP.x)',y=`abs(vHP.z-(${n(z)}))`;
+  return`if(vHF<0.&&vHP.y<${n(Math.max(2.9/H.s,H.door[2]+.35/H.s))}&&${x}<${n(w)}&&${y}<${n(d)})discard;`
+    +(H.round?`if(vHP.y<${n(.3/H.s)}&&vHP.z>.02&&vHP.z<${n(z+d)}&&dx<${n(H.door[1]+.4/H.s)})discard;`:'')
+    +(H.floors?`if(vHP.y<.4&&${x}<${n(w-.03)}&&${y}<${n(d-.03)})discard;`:'')
+    +`if(vHP.y<${n(ch/H.s)}&&vHP.z>${n(H.d+cz/H.s)}&&dx<${n(H.door[1]+cw/H.s)})discard;`}
+// the same opening for a back door, in the houses that have one
+function backCut(k){const B=HOUSES[k].back;if(!B)return'';const n=v=>v.toFixed(4),w=n(B[1]+.05),h=n(B[2]+.05),r=n(Math.min(B[1]+.05,(B[2]+.05)*.45));
+  return`{float bx=abs(vHP.x+(${n(B[0])})),bu=max(0.,vHP.y-(${h}-${r}));if(vHP.z<-.02&&bx<${w}&&vHP.y<${h}&&bx/${w}*bx/${w}+bu*bu/(${r}*${r})<1.)discard;}`}
+// own: a look for one house alone, so it can fade while others of its kind stay
+function houseMat(k,parts,tint,own){const id=k+(tint||'');if(houseMats[id]&&!own)return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
+  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.gone={value:0};
+  // all numbers of this house go beside the program, so houses share one, as in realm3d.html (numbered in realm-light.js)
+  const N=[],cut=numbered(`{float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}
+     if(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;}`,'uHN',N),nums=fours(N);m.userData.key='house'+cut;
+  m.onBeforeCompile=sh=>{sh.uniforms.uGone=m.userData.gone;sh.uniforms.uHN={value:nums};sh.uniforms.uDeep={value:HOUSES[k].room[2]};
+    sh.vertexShader='uniform float uDeep;varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,uDeep,1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
+    sh.fragmentShader=`uniform float uGone;uniform vec4 uHN[${nums.length}];varying vec3 vHP;varying float vHF;\n`+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n    '+cut)};
+  seeThrough(m,NEAR_HOUSE);return own?m:houseMats[id]=m}
+
+/* ---------- drawing programs ----------
+   The graphics card makes one for each kind of material, about a tenth of a second each on a Chromebook. Asked for here, before the land is built and
+   the models are there, it makes them on the side; the first picture waits until all are done (below), not once for each. soon: kinds that come later,
+   in a room and with classmates, asked for after the first picture's own. A kind that is missing here still works, it only takes longer */
+const seaMat=new THREE.MeshPhongMaterial({color:'#2f86bd',transparent:true,opacity:.84,shininess:80,specular:'#bfe6ff'});
+const kinds=(()=>{const g=new THREE.BufferGeometry();for(const[k,n]of[['position',3],['normal',3],['uv',2],['color',3]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),n));
+  const pic=new THREE.DataTexture(new Uint8Array(4).fill(255),1,1);pic.colorSpace=THREE.SRGBColorSpace;pic.needsUpdate=true;
+  const L=o=>new THREE.MeshLambertMaterial(o),B=o=>new THREE.MeshBasicMaterial(o),one=m=>new THREE.Mesh(g,m),many=m=>new THREE.InstancedMesh(g,m,1),worn=m=>new THREE.SkinnedMesh(g,m),kept=[];
+  return list=>{const all=new THREE.Group();all.add(...list({L,B,pic,one,many,worn}));kept.push(all);renderer.compile(all,camera,scene)}})();
+kinds(({L,B,pic,one,many})=>[one(gMat),one(seaMat),one(mat('#fff')),many(mat('#fff')),one(L({map:pic,emissive:'#fff',emissiveMap:pic})),many(seeThrough(L({map:pic}))),many(B({map:pic,transparent:true})),
+  ...[...new Set(built.map(b=>b.k))].map(k=>one(houseMat(k,{map:pic},'',true)))]);
+const soon=({L,B,pic,one,worn})=>[one(L({map:pic})),one(seeThrough(L({map:pic}))),one(seeThrough(L({vertexColors:true}))),one(B({vertexColors:true})),worn(L({vertexColors:true})),one(L({map:pic,transparent:true})),one(B({map:pic,transparent:true}))];
+paintGround(-HALF,-HALF,HALF,HALF);
 {const n=128,g=new THREE.PlaneGeometry(HALF*2,HALF*2,n,n).rotateX(-Math.PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,I.heightAt(p.getX(i),p.getZ(i)));g.computeVertexNormals();
   // drawn in 16 pieces, so only the ground in view is drawn
   const ix=g.index.array,v=new THREE.Vector3(),S=n/4;for(let b=0;b<4;b++)for(let a=0;a<4;a++){const t=new THREE.BufferGeometry(),part=[];for(const k of['position','normal'])t.setAttribute(k,g.attributes[k]);for(let j=0;j<S;j++)for(let k=0;k<S*6;k++)part.push(ix[((b*S+j)*n+a*S)*6+k]);t.setIndex(part);const box=new THREE.Box3();for(const i of part)box.expandByPoint(v.fromBufferAttribute(p,i));t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new THREE.Sphere());const m=new THREE.Mesh(t,gMat);m.receiveShadow=true;scene.add(m)}}
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:'#2f86bd',transparent:true,opacity:.84,shininess:80,specular:'#bfe6ff'}));sea.position.y=-.12;scene.add(sea);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),seaMat);sea.position.y=-.12;scene.add(sea);
 
 /* ---------- models ---------- */
 // a model's shape and look: the file's first part, or the part with that name
-const files={},opened={},open3d=k=>opened[k]??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/realm/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);return g.scene}),model=(k,name)=>files[k+'/'+(name||'')]??=open3d(k).then(g=>{let out=null;g.traverse(o=>{if(!o.isMesh||out||name&&o.name!==name)return;const geo=new THREE.BufferGeometry();for(const k of['position','normal','uv','color']){const a=o.geometry.attributes[k];if(!a)continue;const w=a.itemSize,f=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let j=0;j<w;j++)f[i*w+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(f,w))}if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);out={geo,mat:seeThrough(new THREE.MeshLambertMaterial({map:o.material.map,vertexColors:!o.material.map}))}});return out});
+const files={},model=(k,name)=>files[k+'/'+(name||'')]??=open3d(k).then(g=>{let out=null;g.traverse(o=>{if(!o.isMesh||out||name&&o.name!==name)return;const geo=new THREE.BufferGeometry();for(const k of['position','normal','uv','color']){const a=o.geometry.attributes[k];if(!a)continue;const w=a.itemSize,f=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let j=0;j<w;j++)f[i*w+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(f,w))}if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);out={geo,mat:seeThrough(new THREE.MeshLambertMaterial({map:o.material.map,vertexColors:!o.material.map}))}});return out});
 const O=new THREE.Object3D(),TREE={tree:[4.6,.6],pine:[5.6,.5],birch:[5.2,.5],blossom:[4.6,.55],palm:[5.4,.5]};
 const boxG=new THREE.BoxGeometry(1,1,1);
 function boxes(color,list,cast){const m=new THREE.InstancedMesh(boxG,mat(color),list.length);list.forEach(([x,y,z,w,h,d,r],i)=>{O.position.set(x,y,z);O.rotation.set(0,r||0,0);O.scale.set(w,h,d);O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.castShadow=!!cast;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);return m}
@@ -203,25 +249,6 @@ function paintSign(i){const p=SIGNS[i],x0=i%8*256,y0=(i/8|0)*160,o=p===SH?'Store
 {const D=I.DOCK,pl=[],ps=[];for(let z=D.z0;z<D.z1;z+=.62)pl.push([D.x,.88,z,4.9,.14,.54]);for(let z=D.z0+1;z<=D.z1;z+=5)for(const s of[-1,1])ps.push([D.x+s*2.55,.3,z,.3,2.8,.3]);boxes('#a77b4c',pl,true);boxes('#6f4c30',ps,true)}
 
 /* ---------- houses you can walk into: the doorway, rooms, stairs and walls work as in realm3d.html ---------- */
-const houseMats={};
-// what a model keeps inside its own walls may not show through the door: anything on the far side of the room, seen from the
-// camera (vHF < 0), and in the larger buildings the model's own floor. Its own doorstep may not stick out in front of the arch
-function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,0],n=v=>v.toFixed(4),x='abs(vHP.x)',y=`abs(vHP.z-(${n(z)}))`;
-  return`if(vHF<0.&&vHP.y<${n(Math.max(2.9/H.s,H.door[2]+.35/H.s))}&&${x}<${n(w)}&&${y}<${n(d)})discard;`
-    +(H.round?`if(vHP.y<${n(.3/H.s)}&&vHP.z>.02&&vHP.z<${n(z+d)}&&dx<${n(H.door[1]+.4/H.s)})discard;`:'')
-    +(H.floors?`if(vHP.y<.4&&${x}<${n(w-.03)}&&${y}<${n(d-.03)})discard;`:'')
-    +`if(vHP.y<${n(ch/H.s)}&&vHP.z>${n(H.d+cz/H.s)}&&dx<${n(H.door[1]+cw/H.s)})discard;`}
-// the same opening for a back door, in the houses that have one
-function backCut(k){const B=HOUSES[k].back;if(!B)return'';const n=v=>v.toFixed(4),w=n(B[1]+.05),h=n(B[2]+.05),r=n(Math.min(B[1]+.05,(B[2]+.05)*.45));
-  return`{float bx=abs(vHP.x+(${n(B[0])})),bu=max(0.,vHP.y-(${h}-${r}));if(vHP.z<-.02&&bx<${w}&&vHP.y<${h}&&bx/${w}*bx/${w}+bu*bu/(${r}*${r})<1.)discard;}`}
-// own: a look for one house alone, so it can fade while others of its kind stay
-function houseMat(k,parts,tint,own){const id=k+(tint||'');if(houseMats[id]&&!own)return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
-  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;m.userData.gone={value:0};
-  m.onBeforeCompile=sh=>{sh.uniforms.uGone=m.userData.gone;sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
-    sh.fragmentShader='uniform float uGone;varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}
-     if(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;}`)};
-  seeThrough(m,NEAR_HOUSE);return own?m:houseMats[id]=m}
 const campMat=campMats({THREE,seeThrough,tiled:c=>new THREE.MeshLambertMaterial({color:c,vertexColors:true})}),KIT={THREE,mat,campMat,roomMat:mat};
 let indoors=null;
 // only doors are heard here, as loud as the student has set it on the website
@@ -310,7 +337,7 @@ const emo=makeEmoter(mine.root),moves=()=>Math.hypot(me.vx,me.vz)>.5||ride.up>.0
 function emote(e){const m=moves();if(!emo.play(e,m)&&m)return;if(friends)friends.emote(e,me);else sim.waved(e)}
 const picker=makePicker({at:$('emotes'),may:()=>!furnish.on&&!$('win').classList.contains('on'),riding:()=>ride.up>.05,say:t=>say(t),play:emote});
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
-addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(picker.key(e.code)){e.preventDefault();return}if(e.code==='Escape'&&mate.shown!=null)mate.shut();if(e.code==='KeyF')use();if(e.code==='KeyR')ride.toggle()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(picker.key(e.code)){e.preventDefault();return}if(e.code==='Escape'&&mate.shown!=null)mate.shut();if(e.code==='KeyF')use();if(e.code==='KeyC'&&guest)mate.card(guest);if(e.code==='KeyR')ride.toggle()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 renderer.domElement.addEventListener('pointerdown',e=>{document.activeElement?.blur?.();if(!furnish.down(e))drag={id:e.pointerId,x:e.clientX}});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 const stick={x:0,y:0,id:null},SE=$('stick');SE.onpointerdown=e=>{stick.id=e.pointerId;SE.setPointerCapture(e.pointerId);SE.onpointermove(e)};SE.onpointermove=e=>{if(e.pointerId!==stick.id)return;const r=SE.getBoundingClientRect();let x=(e.clientX-r.left-60)/50,y=(e.clientY-r.top-60)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;SE.firstElementChild.style.transform=`translate(${x*42}px,${y*42}px)`};SE.onpointerup=SE.onpointercancel=()=>{stick.id=null;stick.x=stick.y=0;SE.firstElementChild.style.transform=''};
 $('ride').onclick=()=>ride.toggle();ride.own(real?D0.mount:'wolf');$('ride').hidden=!ride.has;$('outfit')&&($('outfit').onclick=()=>{me.n++;setLook()});
@@ -351,7 +378,7 @@ function turn(to,y=0){page=to;note='';draw();$('box').scrollTop=y}
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
   saving=true;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
 /* ---------- furniture (realm-furnish.js) ---------- */
-const furnish=makeFurnish({THREE,P,HOUSES,STOREY,windowsOf,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:(x,z,up)=>pushOut(x,z,BODY,up),here:()=>indoors,mates:()=>[...crowd.all.values()].filter(o=>o.ready),wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:(P.ANY[k]?'Any ':'')+(P.ANY[k]?k:k[0].toUpperCase()+k.slice(1)),from:'From the Realm',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
+const furnish=makeFurnish({THREE,P,HOUSES,STOREY,windowsOf,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:(x,z,up)=>pushOut(x,z,BODY,up),here:()=>indoors,mates:()=>[...crowd.all.values()].filter(o=>o.ready),wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},yaw:()=>camYaw,look(v){camYaw=v},res:k=>res[k]||{n:(P.ANY[k]?'Any ':'')+(P.ANY[k]?k:k[0].toUpperCase()+k.slice(1)),from:'From the Realm',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
   async step(kind,k){if(!real)return kind==='plan'?P.buyPlan(purse,home,k):kind==='make'?P.build(purse,home,k):(home.want=home.want===k?undefined:k,'');saving=true;const bad=await real.step(kind,k);saving=false;pull(real.data());info();return bad},
   async save(t){const b=indoors;let bad='';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
 const DO={shut,less(){weeks--},more(){weeks++},
@@ -377,7 +404,7 @@ let stampBusy=false;async function stampIt(p){if(stampBusy)return;const was=(nic
 function stampsFrom(L){const top=Math.max(0,...L.map(q=>q.n||0)),now=new Map(L.filter(q=>q.n||q.given).map(q=>[q.id,{n:q.n||0,given:!!q.given,best:q.best??(top>0&&q.n===top)}]));
   I.PLOTS.forEach((p,i)=>{const a=nice.get(p.id),b=now.get(p.id);if((a?a.n+'|'+a.best+a.given:'')===(b?b.n+'|'+b.best+b.given:''))return;if(b)nice.set(p.id,b);else nice.delete(p.id);paintSign(i)});me.offer=''}
 if(D0)stampsFrom(D0.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));
-$('use').onclick=use;$('leave').onclick=()=>real.leave();$('myplot').onclick=()=>open('mine');
+$('use').onclick=use;$('see').onclick=()=>{if(guest)mate.card(guest)};$('leave').onclick=()=>real.leave();$('myplot').onclick=()=>open('mine');
 if(!real)$('skip').onclick=()=>{ahead+=P.WEEK;const c=collect(),u=P.upkeep(home,today(),breaks);info();
   say(`${day(today())}. `+(c.mine?`Two weeks went unpaid, so ${I.address(plotOf(c.mine))} is for sale again. Your things are in the storehouse.`:onBreak()?'School break, so no upkeep was due.':home.plot&&u.late?`You owe ${wk(u.owed)} of upkeep.`:home.plot?`Your upkeep is paid until ${day(u.ends)}.`:'')+(c.free.length?` ${c.free.join(' and ')} ${c.free.length>1?'are':'is'} for sale again.`:''))};
 if(!real)$('brk').onclick=()=>{if(onBreak())breaks.at(-1)[1]=today();else breaks.push([today(),null]);$('brk').setAttribute('aria-pressed',!!onBreak());info();say(onBreak()?'School break is on. Nobody’s upkeep runs.':'School is back. Upkeep runs again.')};
@@ -390,8 +417,10 @@ const ROOMY={n:'Room'},STAMP={n:'Stamp',p:null},DOOR={n:'Door',b:null};   // the
 // whose house can be stamped from here: at its sign, or inside it
 const stampAt=()=>{if(real&&!stamping)return null;const ok=p=>p&&p.id!==home.plot&&owner.has(p.id)&&built.some(b=>b.p===p)?p:null;if(indoors)return ok(indoors.p);let m=2.6,b=null;for(const p of I.PLOTS){const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m&&ok(p)){m=d;b=p}}return b};
 // the storehouse opens at its sign and anywhere inside. At its door F opens the door
+let guest=null,guestT='';   // a visitor next to the owner at home. Decorate keeps the first button, so their card gets one of its own
 function offer(){let b=null,m=2.6;const shut=c=>{if(!b&&!indoors&&(DOOR.b=doors.at(built,c)))b=DOOR};shut(true);if(!b)if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!b&&indoors&&indoors.p===SH)b=SH;if(!indoors&&!b)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;shut(false);if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b&&!(b===STAMP&&indoors)?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
-  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===DOOR?'Open the door':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
+  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===DOOR?'Open the door':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';const seeT=t=>t+(document.body.classList.contains('touch')?'':'  (C)');guest=b===ROOMY&&!furnish.on?mate.near():null;const gt=guest?seeT(mate.shown===guest.id?'Close the card':'See '+guest.name.split(' ')[0]+'’s card'):'';if(gt!==guestT){guestT=gt;$('see').textContent=gt;$('see').classList.toggle('on',!!gt)}
+  if(b!==near&&page==='buy')return;
   if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
 /* ---------- the class ---------- */
@@ -441,6 +470,10 @@ function step(dt,now){
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);if(rounds)rounds.step(n,true);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
-camera.position.set(0,8,110);if(comic){let n=0;comic.set(.5);waits.forEach(w=>Promise.resolve(w).then(()=>comic.set(.5+.48*++n/waits.length)))}await Promise.all(waits);swap();if(comic)comic.done();$('load').classList.add('off');setCount(real?0:30);info();if(D0&&D0.news)say(D0.news);requestAnimationFrame(n=>{last=n;frame(n)});
+camera.position.set(0,8,110);if(comic){let n=0;comic.set(.5);waits.forEach(w=>Promise.resolve(w).then(()=>comic.set(.5+.48*++n/(waits.length+1))))}await Promise.all(waits);swap();stepHomes();
+// nothing is drawn before every program is there, 9 s at most: the page would stand still for each
+await Promise.race([renderer.compileAsync(scene,camera),new Promise(ok=>setTimeout(ok,9000))]);kinds(soon);if(comic)comic.done();$('load').classList.add('off');setCount(real?0:30);info();if(D0&&D0.news)say(D0.news);requestAnimationFrame(n=>{last=n;frame(n)});
+// the student's own mount is made ready while they look around, solid and half gone (it fades in and out), one step at a time, or the page would stand still when it first comes
+if(ride.has)setTimeout(async()=>{const f=await loadMount(ride.has);if(!f)return;const m=makeMount(ride.has,f),rest=()=>new Promise(ok=>setTimeout(ok,120));await rest();for(const a of[1,.5]){m.fade(a);const L=[];m.g.traverse(o=>o.isMesh&&L.push(o));for(const o of L){kinds(({worn})=>[worn(o.material)]);await rest()}}},1500);
 window.__isl={ride,furnish,STOREY,me,get purse(){return purse},get home(){return home},real,mates,breaks,use,showPlot,SEE,I,P,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,stepHomes,HOUSES,get indoors(){return indoors},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script></body></html>
