@@ -77,7 +77,8 @@ async function rlSafe(sid,paths,run){
       const[c,w]=next(docs);for(const k in w){const[m,id]=of(k);if(w[k])m[id]={...m[id],...w[k]};else delete m[id]}
       localStorage.setItem('clutch-realm-'+sid,JSON.stringify(c));for(const k in cols)rlLocal.put(k,cols[k]);hit=docs}
     else{const refs=paths.map(k=>LIVE.db.doc(k)),mine=LIVE.db.doc('realm/'+sid),all=L=>Object.fromEntries(paths.map((k,i)=>[k,L[i].exists?L[i].data():null]));let last=null;
-      try{await LIVE.db.runTransaction(async T=>{const sv=await T.get(mine),docs=all(await Promise.all(refs.map(r=>T.get(r))));if(sv.exists&&(sv.data().tn||0)!==tn)throw rlMkErr('stale');
+      try{await LIVE.db.runTransaction(async T=>{const sv=await T.get(mine),docs=all(await Promise.all(refs.map(r=>T.get(r))));if(last&&sv.exists&&sv.data().tk===tk)return;   // Firestore tries again when an answer got lost: this step is stored already
+        if(sv.exists&&(sv.data().tn||0)!==tn)throw rlMkErr('stale');
         const[c,w]=next(docs);last=docs;T.set(mine,lRealmDoc(sid,c));paths.forEach((k,i)=>{if(!(k in w))return;if(!w[k]){if(docs[k])T.delete(refs[i])}else if(docs[k])T.update(refs[i],w[k]);else T.set(refs[i],w[k])})});hit=last}
       catch(e){if(e.mk)throw e;
         // the answer got lost on the way, or someone else was a moment faster: the save's last step (tk) says which
@@ -140,9 +141,11 @@ const _rlModalK=rlModal;
 rlModal=function(s,p){const M=rlUI().modal;return M&&M.t==='market'?`<div class="scrim rl-bmodal-s" data-a="rlModalClose"><div class="modal rl-bmodal rlk" role="dialog" aria-modal="true" aria-label="Trading stand">${rlMarketHTML(s,p)}</div></div>`:_rlModalK(s,p)};
 // the stand's price for what was picked, in round numbers
 function rlMkAsk(M){const v=rlMkVal(M.give);M.want={k:'gold',n:Math.max(1,v<100?Math.round(v):v<1000?Math.round(v/5)*5:Math.round(v/50)*50)}}
-async function rlMkDo(job,good){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId;const pr=job();render();
+async function rlMkDo(job,good){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId;if(M)M.note='';const pr=job(),slow=setTimeout(()=>{if(M&&rlUI().modal===M){Object.assign(M,{note:'Still trying. The connection is slow…',bad:false});render()}},1500);render();
   try{const o=await pr;if(M)Object.assign(M,{note:good(o),bad:false})}
-  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?'That one is gone. Someone else was faster.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
+  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?'That one is gone. It was just sold or taken back.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
+  finally{clearTimeout(slow)}
+  if(M&&M.note&&rlUI().modal!==M)toast(M.note);   // the window was closed meanwhile: the student hears how it went out in the world
   render()}
 const rlMkSetN=(p,M,w,n)=>{const x=M[w];if(!x||x.k==='gear')return;x.n=Math.max(1,Math.min(rlMkMax(p,x),Math.round(n)||1));if(w==='give')rlMkAsk(M);M.note=''};
 Object.assign(REALM_ACTIONS,{
@@ -174,4 +177,11 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 .rlk-bar{position:relative;height:10px;margin:4px 0 8px;border-radius:6px;background:linear-gradient(90deg,#e4574e 0 12%,#e8b04a 12% 34%,#38d39f 34% 66%,#e8b04a 66% 88%,#e4574e 88%)}.rlk-bar i{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #17131f}
 @media(max-width:760px){
 .rlk-make{grid-template-columns:minmax(0,1fr)}.rlk-grid{height:200px;min-height:0}.rlk-ts{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
+/* small screens: the student's own sales are low rows, Sell stays in sight, and so does the message */
+@media(max-height:800px),(max-width:760px){
+.rlk-ts:has(>.mine){grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.rlk-t.mine{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:0;align-items:center;padding:5px 8px;text-align:left}
+.rlk-t.mine>.rlk-p{grid-row:1/3;height:40px}.rlk-t.mine .rl-mi{width:36px;height:36px}.rlk-t.mine .rl-gtile{width:38px}.rlk-t.mine>b{align-self:end}.rlk-t.mine>small{grid-column:2;align-self:start}.rlk-t.mine>.btn{grid-column:3;grid-row:1/3;width:auto;margin:0;padding:7px 10px}
+.rlk-set>.btn{position:sticky;bottom:4px;z-index:1}.rlk-set>.btn:disabled{opacity:1;color:#8d899c;background:#262231}
+.rlk-note{position:sticky;top:0;z-index:2;padding:6px 10px;border-radius:8px;background:#221d2e}}
 `;document.head.appendChild(st)})();
