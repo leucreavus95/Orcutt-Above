@@ -81,7 +81,7 @@ export function makeGather(A){
   const add=(list,job)=>{for(const o of list){const t={id:o.id,job,o,x:o.x,z:o.z,reg:o.reg,kind:o.kind||o.ore,s:o.s,rot:o.rot,y:o.y-(job==='chop'||o.plain?.08:job==='mine'?.2:0),r:job==='pick'?.5:KIND[o.kind||o.ore].w*o.s/KIND[o.kind||o.ore].s,max:job==='pick'?3:o.plain?2:4};t.hp=t.max;things.push(t);byId.set(t.id,t)}};
   add(A.TREES,'chop');add(A.ORES,'mine');add(A.BUSHES,'pick');
   const matOf=t=>t.job==='mine'?t.o.ore:mats().reg[t.reg][t.job==='chop'?'wood':'plant'];
-  const cutAt=t=>.55*clamp(t.s/4,.8,1.15);    // how high above the ground a tree is cut
+  const cutAt=t=>.55*clamp(t.s/4,.8,1.15)+(t.sunk||0);    // how high above its foot a tree is cut. sunk: how deep the foot is in a slope
   // what is cut down now: id -> when. The site keeps the same list with the student's progress.
   const down=new Map(Object.entries((mats()||{}).cut||{}));
   for(const[id,at]of down){if(!byId.has(id)||Date.now()-at>BACK)down.delete(id);else if(byId.get(id).job!=='pick')setProp(id,false)}
