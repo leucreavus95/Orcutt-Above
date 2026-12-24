@@ -46,13 +46,13 @@ function rlPvMatch(T,seed,me){
 
 /* ---------- finding someone ---------- */
 const rlPvMe=()=>({r:rlPvRec(ui.sId).r});
-function rlPvNo(){toast(!RLLV.me?'You are not connected to your class right now':!rlCfg().arena?'Your teacher closed the arena':'Add champions to your team first (press C)')}
+function rlPvNo(){toast(!RLLV.me?'You are not connected to your class right now':!rlCfg().arena?'Your teacher closed the arena':rlNoTeam())}
 function rlPvFind(){if(!rlPvCan())return rlPvNo();if(RLPV.ask)rlPvStop();RLPV.find=true;rlLvSay({k:'pv',s:'find',...rlPvMe()});rlPvDraw()}
 function rlPvAsk(id){if(!rlPvCan())return rlPvNo();if(RLPV.find)rlPvStop();RLPV.ask=id;delete RLPV.no[id];rlLvSay({k:'pv',s:'ask',to:id,...rlPvMe()});rlPvDraw()}
 function rlPvStop(){if(RLPV.find)rlLvSay({k:'pv',s:'stop'});if(RLPV.ask)rlLvSay({k:'pv',s:'un'});RLPV.find=false;RLPV.ask=null;rlPvDraw()}
 function rlPvAnswer(yes){const v=RLPV.inv;if(!v)return;RLPV.inv=null;if(yes&&!rlPvCan()){rlPvNo();yes=false}rlLvSay({k:'pv',s:yes?'in':'no',by:v,...yes?rlPvMe():{}});rlPvDraw()}
 function rlPvGot(m){const c=rlPvOn();
-  if(m.s==='q'){const q=(Array.isArray(m.q)?m.q:[]).filter(id=>id!==RLLV.me),fresh=q.find(id=>!RLPV.line.includes(id));RLPV.line=q;if(fresh&&rlPvCan()&&!rlPvBusy()&&rlUI().v!=='arena')toast(`${rlCoFirst(rlCoName(fresh))} wants a Live Arena match (press P)`);return rlPvDraw()}
+  if(m.s==='q'){const q=(Array.isArray(m.q)?m.q:[]).filter(id=>id!==RLLV.me),fresh=q.find(id=>!RLPV.line.includes(id));RLPV.line=q;if(fresh&&rlPvCan()&&!rlPvBusy()&&rlUI().v!=='arena')toast(`${rlCoFirst(rlCoName(fresh))} wants a Live Arena match (${rlHowTo('p','Arena')})`);return rlPvDraw()}
   if(m.s==='ask'){if(rlPvBusy()||RLPV.inv||!rlPvCan())return rlLvSay({k:'pv',s:'no',by:m.by});RLPV.inv=m.by;if(typeof rlSfx==='function')rlSfx('warn');return rlPvDraw()}
   if(m.s==='un'){if(RLPV.inv===m.by)RLPV.inv=null;return rlPvDraw()}
   if(m.s==='no'||m.s==='busy'){if(RLPV.ask===m.id)RLPV.ask=null;RLPV.no[m.id]=m.s;toast(`${rlCoFirst(rlCoName(m.id))} ${m.s==='busy'?'is in another match':'can’t play right now'}`);return rlPvDraw()}
