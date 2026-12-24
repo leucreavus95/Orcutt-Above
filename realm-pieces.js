@@ -51,7 +51,7 @@ export const LAIRS={
   l:{way:156,parts:[['camp-wings',0,-3.9,0,1.35],['camp-colonnade',-4.6,-2.5,.8,1.05],['camp-colonnade',4.6,-2.5,-.8,1.05],['camp-watchlamp',-5.7,.2,0,1.25,{glow:.3}],['camp-watchlamp',5.7,.2,0,1.25,{glow:.3}]]},
   d:{way:232,parts:[['camp-huskgate',0,-3.6,0,1.15,{arch:2.6,glow:.15}],['camp-husks',-4.8,-2.1,.9,1],['camp-husks',4.8,-2.1,-.9,1],['camp-grave',-4.7,1.1,.5,1.1],['camp-grave',5,.9,-.45,1.2],['camp-grave',-3.9,2.7,.3,.9]]},
   s:{way:172,parts:[['camp-icefall',0,-5.2,0,1.3],['camp-icespike',-3.9,-3.6,.5,4.2],['camp-icespike',4,-3.7,2,4.6],['camp-icespike',-5.3,-1.9,1.3,3],['camp-icespike',5.5,-2,2.7,3.1],['camp-iceblocks',-5.4,.2,1.2,1.1],['camp-iceblocks',5.5,.1,-1.1,1.1]]},
-  a:{way:165,parts:[['camp-openbookgate',0,-3.9,0,1.15,{arch:3.2}],['camp-shelves',-5.4,-1.7,1.05,.95],['camp-shelves',5.4,-1.7,-1.05,.95],['camp-bookheap',-4.6,1.4,.6,1],['camp-bookheap',4.7,1.5,-.5,1.1]]}};
+  a:{way:165,parts:[['camp-openbookgate',0,-3.9,0,1.15,{arch:3.1,deep:2.5}],['camp-shelves',-5.4,-1.7,1.05,.95],['camp-shelves',5.4,-1.7,-1.05,.95],['camp-bookheap',-4.6,1.4,.6,1],['camp-bookheap',4.7,1.5,-.5,1.1]]}};
 const LAIR_BOX={'camp-fallenlog':[4.4,1.1],'camp-stump':[.7,.7],'camp-nest':[3.8,2.4],'camp-basalt':[4.4,1.1],'camp-firestand':[1,1],'camp-coral':[4.4,1.1],'maze-t-coral':[.8,.8],'camp-wings':[4.2,1.2],'camp-colonnade':[4.4,.9],
   'camp-watchlamp':[1,1],'camp-husks':[4.4,.8],'camp-grave':[1.3,.8],'camp-icefall':[4.4,1.4],'camp-icespike':[.6,.6],'camp-iceblocks':[1.5,1],'camp-shelves':[4.4,1.1],'camp-bookheap':[1.1,1.4]};
 // where a dock leaves the shore: [x, z, the way out to sea]
@@ -84,7 +84,7 @@ export function makePieces(A){
     // what stands round a boss. Gives the way the boss looks
     lair(g,reg,x,z){const L=LAIRS[reg],rot=(L.way-180)*Math.PI/180,c=Math.cos(rot),s=Math.sin(rot);
       for(const[k,px,pz,r,size,o={}]of L.parts){const lz=pz-2.2,wx=px*c+lz*s,wz=lz*c-px*s,a=rot+r,B=LAIR_BOX[k],box=(u,w,d)=>solidB(x+wx+u*Math.cos(a),z+wz-u*Math.sin(a),w,d,a),q=new THREE.Group();
-        if(o.arch)for(const e of[-1,1])box(e*o.arch*size,1.1*size,1.4*size);else box(0,B[0]*size,B[1]*size);
+        if(o.arch)for(const e of[-1,1])box(e*o.arch*size,1.1*size,(o.deep||1.4)*size);else box(0,B[0]*size,B[1]*size);
         let y=1e9;const R=(B?Math.max(...B)/2:3)*size;for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+wx+Math.sin(i*1.05)*R*.8,z+wz+Math.cos(i*1.05)*R*.8));
         q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-.5)-g.position.y-.05,wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}))})}
       return rot},
