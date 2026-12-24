@@ -17,7 +17,7 @@ const LessonRules=(()=>{
   // [[word]] is a blank, **word** is bold, {3/4} is a stacked fraction
   const blanksIn=t=>[...String(t??'').matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1]);
   // A minus stays on the line with its number.
-  const inline=t=>esc(t).replace(/−(?:\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>');
+  const inline=t=>esc(t).replace(/−(?:\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)|\?π/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>');
   const plain=t=>String(t??'').replace(/\*\*/g,'').replace(/\[\[(.+?)\]\]/g,'$1').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'$1/$2');
 
   // Every place the pen can write or mark in a block: address -> what is written there ('' when it is only marked).
@@ -84,7 +84,7 @@ const LessonRules=(()=>{
     if(q.type==='pair'){for(const k in w){const p=k.replace(/[()]/g,'').split(',').map(toNum);if(p.every((x,i)=>x!=null&&near(toNum(v[i]),x,q.tol)))return w[k]}return''}
     return w[String(v)]||'';
   }
-  const showAnswer=(q,v)=>q.type==='choice'?q.choices[v]??'':q.type==='pair'?(Array.isArray(v)?`(${v.join(', ')})`:''):q.type==='sort'?q.items.map((t,i)=>`${plain(t)}: ${q.bins[(v||[])[i]]??'?'}`).join(', '):v==null||v===''?'':`${v}${typeof v==='number'&&q.unit?(q.unit==='%'?'':' ')+q.unit:''}`;
+  const showAnswer=(q,v)=>q.type==='choice'?q.choices[v]??'':q.type==='pair'?(Array.isArray(v)?`(${v.join(', ')})`:''):q.type==='sort'?q.items.map((t,i)=>`${plain(t)}: ${plain(q.bins[(v||[])[i]]??'?')}`).join(', '):v==null||v===''?'':`${v}${typeof v==='number'&&q.unit?(q.unit==='%'?'':' ')+q.unit:''}`;
   // Marks for a finished quiz: {id:{ok:true|false|null}}. Marks a teacher set by hand stay.
   function markQuiz(quiz,given,old){
     const m={};for(const q of quiz){const o=(old||{})[q.id],ok=q.type==='text'?(o&&o.ok!=null?o.ok:isBlank(q,(given||{})[q.id])?false:null):isRight(q,(given||{})[q.id]);
@@ -189,7 +189,8 @@ const LessonRules=(()=>{
             const n=String(a.label||'').replace(/[−–]/g,'-').match(/^[+-]\d+(\.\d+)?$/);if(n&&Math.abs(a.to-a.from-+n[0])>1e-9)bad.push(`${at}: arrow ${i+1} of "${b.id}" says ${a.label} but goes from ${a.from} to ${a.to}`)});
           (b.points||[]).forEach((p,i)=>{if(!inside(p.at))bad.push(`${at}: point ${i+1} of "${b.id}" is off the number line`)})}
         if(b.type==='solid')for(const q of b.items||[{shape:b.shape,...b.labels}]){if(!SOLIDS[q.shape]){bad.push(`${at}: solid "${b.id}" must be ${Object.keys(SOLIDS).join(', ')}`);continue}
-          for(const k of['r','d','h','l','w'])if(q[k]&&!SOLIDS[q.shape].includes(k))bad.push(`${at}: a ${q.shape} has no label "${k}"`)}
+          for(const k of['r','d','h','l','w'])if(q[k]&&!SOLIDS[q.shape].includes(k))bad.push(`${at}: a ${q.shape} has no label "${k}"`);
+          const has=q.inside||b.inside;if(has&&!(['cone','hemisphere'].includes(has)&&['cylinder','hemisphere'].includes(q.shape)))bad.push(`${at}: only a cone or a hemisphere fits inside, in a cylinder or a hemisphere`)}
         for(const t of[b.title,b.fillLabel,b.q,b.explain,b.hint,...(b.choices||[]),...(b.items&&b.type==='ask'?b.items:[]),...(b.head||[]),...(b.cards||[]).flatMap(c=>[c.title,c.small]),...[...(b.ticks||[]),...(b.lines||[]),...(b.paths||[]),...(b.points||[]),...(b.arrows||[])].map(x=>x&&x.label)])
           if(/\[\[/.test(t||''))bad.push(`${at}: "${b.id}" can't show a blank in "${t}"`);
         if(b.type==='graph')(b.paths||[]).forEach((k,i)=>{if(!(k.points||[]).length||k.points.some(([x,y])=>x<b.x[0]||x>b.x[1]||y<b.y[0]||y>b.y[1]))bad.push(`${at}: path ${i+1} of "${b.id}" leaves the graph`)});
