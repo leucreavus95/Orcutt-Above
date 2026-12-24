@@ -4,8 +4,8 @@ import fs from 'fs';import http from 'http';import path from 'path';import{creat
 import{NodeIO}from'@gltf-transform/core';import{ALL_EXTENSIONS}from'@gltf-transform/extensions';import{MeshoptDecoder,MeshoptEncoder}from'meshoptimizer';
 import{pack}from'./pack.mjs';
 const{chromium}=createRequire(import.meta.url)('playwright'),RT=path.resolve(process.argv[2]);
-// way, reach: see room.js. turn: [middle], degrees, right, up (rigid parts only: those hung on one bone)
-export const JOBS={cape:{slot:'extra',way:'back',reach:.13,past:.10,top:.69,blur:.05,gap:0},butterfly:{slot:'extra',way:'back',reach:.09},dragonwings:{slot:'extra',way:'back',reach:.09},
+// way, reach: see room.js. turn: [middle], degrees, right, up (rigid parts only: those hung on one bone). fold: [hinge x, z], degrees, [in, forward]
+export const JOBS={cape:{slot:'extra',way:'back',reach:.13,past:.10,top:.69,blur:.05,gap:0},butterfly:{slot:'extra',fold:[[.012,-.1],20,[.016,.024]]},dragonwings:{slot:'extra',way:'back',reach:.09},
   satchel:{slot:'extra',turn:[[-.04,.52],0,.036]},skateboard:{slot:'extra',turn:[[.002,.622],17,0]},guitar:{slot:'extra',turn:[[-.028,.59],14,.028]},
   ...Object.fromEntries(['pleated','plaid','aline','denimskirt','ruffle','midi','wideleg'].map(k=>[k,{slot:'bottom',way:'in',reach:.10}])),
   ...Object.fromEntries(['D','Q','S2','V','W','Y'].map(k=>['hair-'+k,{slot:'hair',comb:{narrow:.8,off:.03}}]))};
@@ -16,7 +16,7 @@ for(const[k,job]of Object.entries(JOBS)){if(want.length&&!want.includes(k))conti
   const out=await p.evaluate(async([k,job])=>{const M=await import('/student3d.js'),R=await import('/tools/student/room.js'),T=M.THREE,st=window.st??=await M.makeStudent(),bare={skin:'#ccc',hair:'',eyes:'A',nose:'A',mouth:'A',brows:'A',beard:'',top:null,bottom:null,shoes:null,hat:null,extra:null};
     await st.set({...bare,[job.slot]:job.slot==='hair'?k.slice(5):{m:k}});const nums=a=>Array.from({length:a.count*3},(_,i)=>a.getComponent(i/3|0,i%3));   // never .array: a packed file keeps its normals as four short numbers
     const parts=[];st.root.traverse(o=>{if(o.isSkinnedMesh&&o!==st.skin&&o.visible)parts.push(o)});let far=0;
-    if(job.turn)R.turn(T,parts.filter(o=>{const w=o.geometry.attributes.skinWeight;for(let i=0;i<w.count;i++)if(w.getX(i)<.99)return false;return true}),...job.turn);else if(job.comb)R.comb(T,parts,job.comb);else far=R.room(T,st,parts,job);
+    if(job.turn)R.turn(T,parts.filter(o=>{const w=o.geometry.attributes.skinWeight;for(let i=0;i<w.count;i++)if(w.getX(i)<.99)return false;return true}),...job.turn);else if(job.fold)R.fold(T,parts,...job.fold);else if(job.comb)R.comb(T,parts,job.comb);else far=R.room(T,st,parts,job);
     return{far,parts:parts.map(o=>({name:o.material.name,pos:nums(o.geometry.attributes.position),nor:nums(o.geometry.attributes.normal)}))}},[k,job]);
   const f=path.join(RT,'models/student',k+'.glb'),doc=await io.read(f);for(const e of doc.getRoot().listExtensionsUsed())e.dispose();
   for(const m of doc.getRoot().listMeshes())for(const pr of m.listPrimitives()){const o=out.parts.filter(q=>q.name===pr.getMaterial().getName()&&q.pos.length===pr.getAttribute('POSITION').getCount()*3);if(o.length!==1)throw Error(k+' '+pr.getMaterial().getName()+' '+o.length);

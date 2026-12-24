@@ -44,3 +44,14 @@ export function comb(T,parts,{narrow,off,from=.76}){const soft=x=>{x=Math.min(1,
 // turns a rigid thing on the back about a point, in the plane of the back, and slides it: for a board or bag that an elbow would strike
 export function turn(T,parts,[cx,cy],deg,dx=0,dy=0,dz=0){const M=new T.Matrix4().makeTranslation(cx+dx,cy+dy,dz).multiply(new T.Matrix4().makeRotationZ(deg*Math.PI/180)).multiply(new T.Matrix4().makeTranslation(-cx,-cy,0));
   for(const o of parts)for(const k of['position','normal']){const n=o.geometry.attributes[k],f=new Float32Array(n.count*3),v=new T.Vector3();for(let i=0;i<n.count;i++){v.fromBufferAttribute(n,i);k==='normal'?v.transformDirection(M):v.applyMatrix4(M);v.toArray(f,i*3)}o.geometry.setAttribute(k,new T.BufferAttribute(f,3))}}
+// folds both wings back about upright hinges at x and -x, and slides them in and forward: each wing stays flat and whole. What lies on the middle (the strip on the back) stays.
+export function fold(T,parts,[x,z],deg,[dx,dz]=[0,0]){const Y=new T.Vector3(0,1,0);
+  for(const o of parts){const P=o.geometry.attributes.position,N=o.geometry.attributes.normal,p=new Float32Array(P.count*3),n=new Float32Array(P.count*3),v=new T.Vector3(),h=new T.Vector3();
+    // the loose pieces of the mesh, and how far each lies from the middle
+    const up=Array.from({length:P.count},(_,i)=>i),top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},at=new Map();
+    for(let i=0;i<P.count;i++){const k=[P.getX(i),P.getY(i),P.getZ(i)].map(c=>Math.round(c*1e5)).join();if(at.has(k))up[top(i)]=top(at.get(k));else at.set(k,i)}
+    for(let i=0;i<o.geometry.index.count;i+=3){const a=top(o.geometry.index.getX(i));for(const j of[1,2])up[top(o.geometry.index.getX(i+j))]=a}
+    const mid=new Map();for(let i=0;i<P.count;i++){const k=top(i),m=mid.get(k)||[0,0];m[0]+=P.getX(i);m[1]++;mid.set(k,m)}
+    for(let i=0;i<P.count;i++){const m=mid.get(top(i)),c=m[0]/m[1],s=Math.abs(c)<x?0:Math.sign(c),a=s*deg*Math.PI/180;h.set(s*x,0,z);v.fromBufferAttribute(P,i);
+      if(s){v.sub(h).applyAxisAngle(Y,a).add(h);v.x-=s*dx;v.z+=dz}v.toArray(p,i*3);v.fromBufferAttribute(N,i).applyAxisAngle(Y,a).toArray(n,i*3)}
+    o.geometry.setAttribute('position',new T.BufferAttribute(p,3));o.geometry.setAttribute('normal',new T.BufferAttribute(n,3))}}
