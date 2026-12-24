@@ -11,8 +11,21 @@
 
 // the hall. Everything in it is placed in parts of its size, so it stays in place on every screen. id: who stands on the dais
 function rlSumHall(key,id,st,more=''){BH_AZ[key]={side:true,turn:Math.PI+.3,want:Math.PI,x:0,z:0,el:0,t:performance.now()};
+  if(id)setTimeout(rlSumFit,0,key,id+st);
   return`<div class="sm-hall"><img class="sm-pic" src="art/summon-hall.webp" alt=""><img class="sm-sky" src="art/summon-sky.webp" alt=""><i class="sm-glow"></i><i class="sm-beam"></i>
-   ${id?`<div class="rlb-u hero e" id="rlu-${key}" data-room="1.35"><div class="rlb-spr">${rlHeroBody(id,crStage(st))}</div></div>`:''}${more}</div>`}
+   ${id?`<div class="rlb-u hero e" id="rlu-${key}" data-who="${id+st}" data-room="1.35"><div class="rlb-spr">${rlHeroBody(id,crStage(st))}</div></div>`:''}${more}</div>`}
+
+// How far a champion reaches above his feet and to the sides, antlers, wings and weapon included, as parts of his canvas. He is drawn smaller
+// where that would leave the screen. It is measured a few times while he stands, because he sways; his moves don't count
+const RLSUM={r:{},w:document.createElement('canvas')};
+function rlSumFit(key,who,n=0){const u=document.getElementById('rlu-'+key),cv=u&&u.querySelector('.rl-artcv'),box=u&&u.closest('.sm-stage,.sm-show');if(!cv||n>90)return;const moves=window.RlFig3d&&RlFig3d.has(key)&&RlFig3d.busy();
+  if(cv.width>8&&!moves&&(n<8||!RLSUM.r[who])){const W=RLSUM.w,w=W.getContext('2d',{willReadFrequently:true}),B=140,H=105;W.width=B;W.height=H;w.drawImage(cv,0,0,B,H);const d=w.getImageData(0,0,B,H).data;let t=0,x=0;
+    for(let q=0;q<B*H;q++)if(d[q*4+3]>150){t=Math.max(t,308/420-(q/B|0)/H);x=Math.max(x,Math.abs(q%B/B-260/560))}
+    if(t>.1){const m=RLSUM.r[who]||[0,0];RLSUM.r[who]=[Math.max(m[0],t),Math.max(m[1],x)]}}
+  const m=RLSUM.r[who];if(m){const spr=cv.closest('.rlb-spr'),b=box.getBoundingClientRect(),v=u.getBoundingClientRect(),foot=v.top+v.height*.95-b.top,mid=v.left+v.width/2-b.left,cw=v.width*7/3,ch=v.height*1.75;
+    spr.style.transform=`scale(${Math.min(1,foot*.95/(m[0]*ch),(Math.min(mid,b.width-mid)-8)/(m[1]*cw)).toFixed(3)})`;u.classList.add('fit')}
+  if(n<8||!m)setTimeout(rlSumFit,m?200:120,key,who,n+1)}
+addEventListener('resize',()=>{for(const k of['sumF','pull']){const u=document.getElementById('rlu-'+k);if(u)rlSumFit(k,u.dataset.who,9)}});
 
 /* ---------- the window ---------- */
 function rlSummonView(s,p){
@@ -48,7 +61,7 @@ function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r))
     cards=[...el.querySelectorAll('.sm-card')],turn=b=>b.classList.add('up'),
     close=id=>{rlPullEnd();if(id)REALM_ACTIONS.rlHero({v:id});rlRise(out)},
     // he is there, or the picture that stands in for him is
-    here=()=>!one||window.RlFig3d&&RlFig3d.has('pull'),
+    here=()=>!one||window.RlFig3d&&RlFig3d.has('pull')&&!!RLSUM.r[one.id+one.st],
     show=()=>{el.classList.add('show');sfx(top>=4?'win':'ready');
       if(one){at(STILL?0:350,()=>{const cv=el.querySelector('.rl-artcv');if(cv&&here()&&!STILL)RlFig3d.cast(cv,0,.6)});at(STILL?0:900,done)}
       else{cards.forEach((b,i)=>at(STILL?0:450+i*170+(i===9&&top>=4?450:0),()=>{turn(b);if(!STILL&&RL_H[L[i].id].r>=4)sfx('ready')}));at(STILL?0:450+10*170+(top>=4?850:300),done)}};
@@ -64,7 +77,7 @@ function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r))
 .sm-sky{left:50%;top:39.96%;width:22%;margin:-11% 0 0 -11%;animation:smSky 140s linear infinite}@keyframes smSky{to{transform:rotate(-360deg)}}
 .sm-glow{left:50%;top:39.96%;width:36%;aspect-ratio:1;margin:-18% 0 0 -18%;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);opacity:.2;animation:smGlow 5s ease-in-out infinite alternate}@keyframes smGlow{to{opacity:.42}}
 .sm-beam{left:50%;bottom:27.500%;width:20%;height:90%;margin-left:-10%;opacity:0;mix-blend-mode:screen;background:radial-gradient(50% 3.500% at 50% 97%,#fff,var(--c) 45%,transparent),linear-gradient(90deg,transparent 8%,color-mix(in srgb,var(--c) 45%,transparent) 28%,var(--c) 40%,#fff 50%,var(--c) 60%,color-mix(in srgb,var(--c) 45%,transparent) 72%,transparent 92%);-webkit-mask:linear-gradient(transparent,#000 35%);mask:linear-gradient(transparent,#000 35%)}
-.sm-hall .rlb-u{left:50%;top:75.250%;height:75%;pointer-events:none}.sm-hall .rlb-spr{animation:none!important}
+.sm-hall .rlb-u{left:50%;top:75.250%;height:75%;pointer-events:none}.sm-hall .rlb-spr{animation:none!important;transition:none;transform-origin:50% 95%}.sm-hall .rlb-u:not(.fit){opacity:0!important}
 .sm-hall .rl-artcv{filter:drop-shadow(0 0 14px rgba(190,170,255,.35))}
 .rlm-win.m-summon .rlm-body{padding:0;overflow:hidden;background:#0b0918}
 .sm-win{position:relative;flex:1;min-height:0;container-type:size;overflow:hidden}
@@ -78,10 +91,12 @@ function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r))
 .sm-side .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sm-side .rates>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 -3px var(--c)}.sm-side .rates b{font-size:19px;line-height:1.1}.sm-side .rates .rl-stars{font-size:12px;white-space:nowrap}
 .sm-pity>div:first-child{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}.sm-pity .bar i{background:linear-gradient(90deg,#ffb347,#ff8a1f)}
 @media(max-width:820px) and (min-height:501px){
-.rlm-win.m-summon .rlm-body{overflow:auto}.sm-win{container-type:normal;overflow:visible;display:flex;flex-direction:column;flex:1 0 auto}.sm-stage{position:relative;inset:auto;flex:1 0 300px;container-type:size;overflow:hidden}.sm-win .sm-hall{left:50%;height:max(112cqh,42cqw);top:47%}
-.sm-name{left:14px;top:12px}.sm-name h3{font-size:34px}.sm-name p:last-child{font-size:14px;max-width:112px}
+.rlm-win.m-summon .rlm-body{overflow:auto}.sm-win{container-type:normal;overflow:visible;display:flex;flex-direction:column;flex:1 0 auto}.sm-stage{position:relative;inset:auto;flex:1 0 300px;container-type:size;overflow:hidden}.sm-win .sm-hall{left:50%;height:max(112cqh,42cqw);top:40%}
 .sm-side{position:static;width:100%;border-radius:0;border-width:1px 0 0;padding:14px;gap:11px}.sm-gems{display:inline-flex;align-self:flex-end;margin-bottom:-2px}}
-@media(max-height:500px){.sm-side{right:10px;top:8px;bottom:auto;width:290px;max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;gap:8px}.sm-win .sm-hall{left:calc(50cqw - 150px)}.sm-buy{min-height:46px;padding:6px 14px}.sm-buy b{font-size:17px}.sm-side .rates>div{padding:4px}.sm-side .rates b{font-size:16px}.sm-pity>div:first-child{font-size:14px;margin-bottom:4px}.sm-name{left:12px;top:8px;max-width:150px}.sm-name h3{font-size:28px;margin:0}.sm-name .rl-stars{font-size:15px}.sm-name p:last-child{font-size:13px;margin-top:2px}}
+@media(max-height:500px){.sm-side{right:10px;top:8px;bottom:auto;width:290px;max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;gap:8px}.sm-win .sm-hall{left:calc(50cqw - 150px);top:39%;height:max(116cqh,58cqw)}.sm-buy{min-height:46px;padding:6px 14px}.sm-buy b{font-size:17px}.sm-side .rates>div{padding:4px}.sm-side .rates b{font-size:16px}.sm-pity>div:first-child{font-size:14px;margin-bottom:4px}}
+/* on phones the name stands below the champion, so wide ones have the whole hall */
+@media(max-width:820px),(max-height:500px){.sm-name{left:0;right:0;top:auto;bottom:0;max-width:none;padding:26px 10px 8px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;text-align:center;background:linear-gradient(transparent,rgba(11,9,24,.8) 45%)}.sm-name>p{width:100%}.sm-name h3{font-size:28px;margin:0}.sm-name .rl-stars{font-size:17px}.sm-name p:last-child{font-size:14px;margin:0}}
+@media(max-height:500px){.sm-name{right:300px;background:radial-gradient(50% 100% at 50% 100%,rgba(11,9,24,.9),rgba(11,9,24,.6) 55%,transparent)}}
 
 .sm-show{position:fixed;inset:0;z-index:9500;container-type:size;overflow:hidden;background:#0b0918;outline:none;color:#fff;animation:rsIn .3s both}
 .sm-show .sm-hall{--c:inherit}.sm-show .sm-pic{transition:filter 1.3s}.sm-show.call:not(.show) .sm-pic{filter:brightness(.6)}
