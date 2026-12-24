@@ -54,7 +54,9 @@ const rlSoundIcon=()=>rlMenuIcon('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>'
 const rlSoundBtn=()=>{if(rlCfg().sound===false)return'';const on=RLSO.on&&RLSO.v>0;return`<button class="rlm-b" data-a="rlSound" title="${on?'Turn the sound off':'Turn the sound on'}" aria-label="Sound" aria-pressed="${on}">${rlSoundIcon()}</button>`};
 
 /* ---------- what sits on the world ---------- */
-const rlPills=p=>`<div class="rl-res">${rlCfg().energy?`<span class="rl-pill" title="Energy. 1 more every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill" title="Gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill" title="Gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span><span class="rl-pill" title="Experience Tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div>`;
+// the connection is lost (body.noline, lineCheck in index.html): beside the pills in the world and the windows, and at the top of a fight
+const rlLineTag=()=>`<span class="rl-noline" role="img" aria-label="No internet connection" title="No internet connection. Keep this page open, and what you do is saved when it's back.">${rlMenuIcon('<path d="M4 4l16 16M8.8 12.6a5.5 5.5 0 0 1 1.7-1M15.6 13a5.5 5.5 0 0 0-1.3-1M5.4 9.4a10 10 0 0 1 2.6-1.8M18.6 9.4a10 10 0 0 0-6.9-2.5"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/>')}<b>No internet</b></span>`;
+const rlPills=p=>`<div class="rl-res">${rlLineTag()}${rlCfg().energy?`<span class="rl-pill" title="Energy. 1 more every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill" title="Gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill" title="Gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span><span class="rl-pill" title="Experience Tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div>`;
 const rlFace=(p,id)=>{const n=esc(crName(id,p.heroes[id].st)),w=rlGearWaits(p,id);return`<button class="rlm-face" data-a="rlHero" data-v="${id}" title="${n}${w?': gear to put on':''}" aria-label="${n}, level ${p.heroes[id].lv}${w?', gear to put on':''}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><span class="num">${p.heroes[id].lv}</span>${w?'<i class="rlm-dot"></i>':''}</button>`};
 function rlHudHTML(s,p){
   const any=Object.values(RL_MENUS).some(M=>M.dot&&M.dot(s,p)),quick=id=>{const M=RL_MENUS[id];return`<button class="rlm-b" data-a="rlMenu" data-v="${id}" title="${M.n} (${rlKeyName(M.k)})" aria-label="${M.n}">${rlMenuIcon(M.i)}<kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`};
@@ -74,7 +76,7 @@ function rlMenuHTML(s,p){const v=rlUI().v,M=RL_MENUS[v];if(!M&&v!=='menu')return
   const back=`<button class="rlm-b" data-a="rlMenu" data-v="menu" title="Back to the menu" aria-label="Back to the menu">${rlMenuIcon('<path d="M15 5l-7 7 7 7"/>')}</button>`,shut=`<button class="rlm-b" data-a="rlMenuX" title="Close (Esc)" aria-label="Close">${rlMenuIcon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`;
   if(M&&M.own)return`<div class="rlm own"><header>${back}<h2>${rlMenuIcon(M.i)}${M.n}</h2>${shut}</header>${M.view(s,p)}</div>`;
   return`<div class="rlm${v==='menu'?' game':''}${M&&M.side?' side':''}">${M&&M.side?'':'<div class="rlm-back" data-a="rlMenuX"></div>'}<section class="rlm-win m-${v}" id="rlm-win" role="dialog" aria-modal="${!(M&&M.side)}" aria-label="${M?M.n:'Menu'}" tabindex="-1">
-   <header class="rlm-h">${M&&!M.side?back:''}<h2>${M?rlMenuIcon(M.i)+M.n:'Menu'}</h2>${M?rlPills(p):'<span></span>'}${shut}</header>
+   <header class="rlm-h">${M&&!M.side?back:''}<h2>${M?rlMenuIcon(M.i)+M.n:'Menu'}</h2>${M?rlPills(p):`<span>${rlLineTag()}</span>`}${shut}</header>
    <div class="rlm-body" id="rlm-body">${M?M.view(s,p):rlGameMenu(s,p)}</div></section></div>`}
 
 /* the whole Realm screen: the world, what sits on it, and the open window */
@@ -121,6 +123,10 @@ body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rl-n
 .rlm-hud{position:fixed;inset:0;z-index:44;pointer-events:none}.rlm-hud.off{display:none}.rlm-hud button,.rlm-hud .rl-pill,.rlm-track{pointer-events:auto}
 .rlm-tl,.rlm-tr{position:absolute;top:10px;display:flex;gap:8px;align-items:center}.rlm-tl{left:12px}.rlm-tr{right:12px}
 .rlm-b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding:0 9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.86);color:#fff;font:700 14px/1 var(--body,system-ui,sans-serif);cursor:pointer}
+.rl-noline{display:none;align-items:center;gap:6px;box-sizing:border-box;height:32px;padding:0 10px;border-radius:999px;background:#8f1d2c;color:#fff;font-size:13px;white-space:nowrap}.noline .rl-noline{display:inline-flex}.rl-noline .rlm-i{width:18px;height:18px;flex:none}
+@media(max-width:1000px){.rl-noline{width:32px;padding:0;justify-content:center;flex:none}.rl-noline b{display:none}}
+.rlb-top .rl-noline{width:32px;padding:0;justify-content:center;flex:none}.rlb-top .rl-noline b{display:none}
+body:has(.rlb) .toast:not(:has(button)){top:64px;bottom:auto;pointer-events:none}@media(max-width:700px) and (orientation:portrait){body:has(.rlb) .toast:not(:has(button)){top:150px;left:12px;right:12px;max-width:none}}@media(max-height:500px){body:has(.rlb) .toast:not(:has(button)){top:48px;right:12px;font-size:13px;padding:7px 12px}}
 .rlb-top .rlm-b{min-width:34px;height:30px;padding:0 6px;border-radius:9px}
 .rlm-b:hover,.rlm-tile:hover{border-color:#ffd23f}.rlm-b:focus-visible,.rlm-tile:focus-visible,.rlm-face:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .rlm-i{width:21px;height:21px;flex:none}
