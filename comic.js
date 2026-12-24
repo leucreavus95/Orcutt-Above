@@ -38,6 +38,7 @@ const RlComic=(()=>{
     {id:'sage',fly:'leaf',at:[56,37],c:'#a8e06c'},
     {id:'thorne',fly:'leaf',at:[57,39],c:'#5fe0c0'},
     {id:'milo',fly:'chip',at:[56,36],c:'#ffd23f'},
+    {id:'brenna',fly:'ember',at:[66,30],c:'#ffc04a'},
     {id:'leviathan',fly:'spray',at:[48,29],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[43,35],c:'#9fdcff'}];
   const LIMIT=45e3,MIN=3500;
