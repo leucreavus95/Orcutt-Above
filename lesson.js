@@ -11,6 +11,9 @@ const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg>',pau
   back:'<svg viewBox="0 0 24 24"><path d="M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>',skip:'<svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></svg>'};
 const pref=(k,d)=>{try{return localStorage.getItem('oa-les-'+k)??d}catch(e){return d}},setPref=(k,v)=>{try{localStorage.setItem('oa-les-'+k,v)}catch(e){}};
 const by=n=>[n.grade?`Grade ${n.grade}`:'',n.unit?`Unit ${n.unit}`:'',n.lesson?`Lesson${/-/.test(n.lesson)?'s':''} ${String(n.lesson).replace('-',' and ')}`:''].filter(Boolean).join(' · ');
+const unitOf=n=>[n.grade?`${n.grade}th grade`:'',n.unit?`Unit ${n.unit}`:''].filter(Boolean).join(', ');
+// the small math drawings on the printed sheets
+const DOODLE='<svg viewBox="0 0 236 44" aria-hidden="true"><path d="M4 40H42M4 40V2M8 34L36 8M14 40v-4M24 40v-4M34 40v-4M68 40H106L68 4ZM68 32h8v8M151 2a19 19 0 1 0 .1 0M151 21L164 8M149 21h4M198 38L230 6M204 5a6 6 0 1 0 .1 0M226 27a6 6 0 1 0 .1 0"/></svg>';
 const isPreview=()=>store&&store.role==='preview';
 
 /* ---------- the list ---------- */
@@ -19,8 +22,8 @@ async function shelf(){
   let list,did;try{did=store.all().catch(e=>{console.warn(e);return{}});list=await store.list().catch(e=>{if(e.code==='permission-denied')return[];throw e})}catch(e){console.warn(e);app.innerHTML='<div class="wide"><div class="sheet"><h2>Your lessons didn\'t load</h2><p>Check your internet, then open this page again.</p></div></div>';return}
   did=await did;if(location.hash.length>1)return;
   const step=n=>LessonRules.progress(did[n.id],n);
-  app.innerHTML=`<div class="wide"><header><h1>Lessons</h1>${isPreview()?'':'<a class="btn" href="./">Orcutt Above</a>'}</header>
-    ${list.length?list.map(n=>`<button class="sheet item g${esc(n.grade)} ${n.kind==='test'?'test':''}" data-open="${esc(n.id)}"><span class="n"><small>${n.kind==='test'?'Test':'Lesson'}</small>${esc(n.lesson||n.unit||'')}</span><span><h2>${esc(n.title)}</h2><span class="soft">${esc(by(n))}${n.minutes?` · about ${n.minutes} min`:''}</span>${step(n)?`<span class="at${step(n)==='Done'?' done':''}">${esc(step(n))}</span>`:''}</span><span class="btn ${step(n)==='Done'?'':'go'}">${step(n)==='Done'?'Look again':step(n)?'Keep going':'Start'}</span></button>`).join(''):'<div class="sheet"><h2>No lessons yet</h2><p class="soft">They show up here when Mr. A gives your class one.</p></div>'}</div>`;
+  app.innerHTML=`<div class="wide"><header><h1>Lessons</h1>${DOODLE}${isPreview()?'':'<a class="btn" href="./">Orcutt Above</a>'}</header>
+    ${list.length?list.map((n,i)=>`${i&&unitOf(n)===unitOf(list[i-1])?'':`<h2 class="unit">${esc(unitOf(n))}</h2>`}<button class="sheet item g${esc(n.grade)} ${n.kind==='test'?'test':''}" data-open="${esc(n.id)}"><span class="n"><small>${n.kind==='test'?'Test':'Lesson'}</small>${esc(n.lesson||n.unit||'')}</span><span><h2>${esc(n.title)}</h2><span class="soft">${n.minutes?`About ${n.minutes} min`:''}</span>${step(n)?`<span class="at${step(n)==='Done'?' done':''}">${esc(step(n))}</span>`:''}</span><span class="btn ${step(n)==='Done'?'':'go'}">${step(n)==='Done'?'Look again':step(n)?'Keep going':'Start'}</span></button>`).join(''):'<div class="sheet"><h2>No lessons yet</h2><p class="soft">They show up here when Mr. A gives your class one.</p></div>'}</div>`;
 }
 app.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)go(o.dataset.open)});
 // The address keeps the lesson, so a link from Google Classroom opens it. #id
@@ -52,7 +55,7 @@ const parts=()=>[...(L.lesson.steps||[]).map((s,i)=>({v:i,n:i+1,t:s.title,done:L
 function view(v){
   halt();LessonPage.stop();L.view=v;const isStep=typeof v==='number',m=L.lesson;
   if(v==='notes')return notes();
-  app.innerHTML=`<div class="les"><header class="head"><a class="back" href="#" aria-label="All lessons">‹ Lessons</a><h1>${esc(m.title)}</h1><nav class="dots" aria-label="Parts of this lesson">${parts().map(p=>`<button data-v="${p.v}" class="${p.done?'done':''}" aria-current="${p.v===v}" title="${esc(p.t)}" aria-label="${esc(typeof p.v==='number'?`Page ${p.n}: ${p.t}`:p.t)}">${p.n}</button>`).join('')}</nav>${(m.steps||[]).length?'<button class="notes" data-v="notes">My notes</button>':''}</header>
+  app.innerHTML=`<div class="les ${v==='practice'?'green solo':isStep?'':'purple'}"><header class="head"><a class="back" href="#" aria-label="All lessons">‹ Lessons</a><h1>${esc(m.title)}</h1><nav class="dots" aria-label="Parts of this lesson">${parts().map(p=>`<button data-v="${p.v}" class="${p.done?'done':''}${typeof p.v==='number'?'':' word'}" aria-current="${p.v===v}" title="${esc(p.t)}" aria-label="${esc(typeof p.v==='number'?`Page ${p.n}: ${p.t}`:p.t)}">${p.n}</button>`).join('')}</nav>${(m.steps||[]).length?'<button class="notes" data-v="notes">My notes</button>':''}</header>
     <div class="desk"><main class="paper"></main></div>${isStep?player():'<div></div>'}</div>`;
   const cur=$('.dots [aria-current=true]');if(cur&&cur.parentNode.scrollWidth>cur.parentNode.clientWidth)cur.parentNode.scrollLeft=cur.offsetLeft-120;
   if(isStep)openPage(v);else if(v==='practice')practice();else quiz();
@@ -75,8 +78,8 @@ async function openPage(i){
   sound(i+1);
 }
 function paint(){
-  const pp=$('.pp');if(!pp)return;pp.innerHTML=L.on?IC.pause:IC.play;pp.setAttribute('aria-label',L.on?'Pause':'Play');
-  const c=L.cues[L.cue],n=L.cues.length,cap=$('.cap');
+  const pp=$('.pp');if(!pp)return;pp.innerHTML=L.on?IC.pause:L.over?IC.back:IC.play;pp.setAttribute('aria-label',L.on?'Pause':L.over?'Play this page again':'Play');
+  $('.ctl').classList.toggle('over',!!L.over);const c=L.cues[L.cue],n=L.cues.length,cap=$('.cap');
   cap.textContent=L.over?'That\'s the end of this page.':c&&c.ask?'Your turn. Answer the question on the page.':L.on||L.t>0||L.cue?(c?c.say:''):'Press play when you\'re ready.';
   $('.line i').style.width=(L.over?100:L.cue/n*100)+'%';
   const nx=$('.next');nx.textContent=L.from!=null?'Back to my question':L.i<L.lesson.steps.length-1?'Next page':(L.lesson.practice||[]).length?'Practice':(L.lesson.quiz||[]).length?'Quiz':'Finish';nx.classList.toggle('ready',!!L.over);
@@ -168,7 +171,7 @@ function question(box,q,st,finished){
     box.innerHTML=`<p class="q">${R.inline(q.q)}</p><div class="qbody">${LessonPage.drawQ(q,val,st.done)}</div><div aria-live="polite">${msg}</div>${st.done?'':`<div class="qfoot"><button class="btn go" data-check>${st.n?'Check again':'Check'}</button></div>`}`;
     const b=box.querySelector('[data-check]');if(b){b.disabled=R.isBlank(q,val);b.onclick=check}
   };
-  const right=()=>`<p class="say yes"><b>${st.n>1?'You got it.':'Yes!'}</b> ${R.inline(q.explain)}</p>`,told=()=>`<p class="say no"><b>Here's how it works.</b> ${R.inline(q.explain)}</p>`;
+  const right=()=>`<p class="say yes"><b>${st.n>1?'You got it.':'Yes!'}</b> ${R.inline(q.explain)}</p>`,told=()=>`<p class="say tip"><b>Here's how it works.</b> ${R.inline(q.explain)}</p>`;
   const check=()=>{
     if(R.isBlank(q,val))return;const ok=R.isRight(q,val);st.v=val;st.n++;
     if(ok===null){st.done=1;st.ok=null;draw(`<p class="say tip"><b>Compare with this.</b> ${R.inline(q.explain)}</p>`);finished();return}
@@ -183,19 +186,20 @@ function question(box,q,st,finished){
 }
 
 /* ---------- practice: one question at a time ---------- */
-// "Show me how" plays the page that teaches a question. The orange button then leads back to it. at -1: back to the list of missed ones.
+// "Show me how" plays the page that teaches a question. The yellow button then leads back to it. at -1: back to the list of missed ones.
 const howBtn=(q,at)=>LessonRules.teaches(L.lesson,q)<0?'':`<button class="btn small how" data-how="${esc(q.id)}" data-at0="${at}">Show me how</button>`;
 app.addEventListener('click',e=>{const b=e.target.closest('[data-how]');if(!b||!L.lesson)return;const q=L.lesson.practice.find(q=>q.id===b.dataset.how);L.from=+b.dataset.at0;view(LessonRules.teaches(L.lesson,q));start()});
+const tally=(P,W,now)=>P.map((q,k)=>{const w=W[q.id]||{};return`<i class="${w.done?w.ok===false?'miss':'hit':k===now?'now':''}"></i>`}).join('');
 function practice(at){
   const P=L.lesson.practice,W=L.work.practice,paper=$('.paper');let i=at??P.findIndex(q=>!(W[q.id]||{}).done);
   if(i<0){
     const ok=P.filter(q=>W[q.id].ok===true).length,scored=P.filter(q=>W[q.id].ok!==null).length,miss=P.filter(q=>W[q.id].ok===false);
-    paper.innerHTML=`<div class="ptop"><h2>Practice is done</h2><span class="who you">${ok} of ${scored} on the first try</span></div>${miss.length?`<p style="margin-bottom:14px">These ones are worth another look:</p>${miss.map(q=>`<div class="blk ask"><p class="q" style="margin:0">${LessonRules.inline(q.q)}</p><p class="say no">${LessonRules.inline(q.explain)}</p>${howBtn(q,-1)}</div>`).join('')}`:'<p class="big blk">You got every one. Nice work.</p>'}<div class="row">${miss.length?'<button class="btn" id="again">Try those again</button>':''}${(L.lesson.quiz||[]).length?'<button class="btn go" data-v="quiz">Go to the quiz</button>':''}</div>`;
+    paper.innerHTML=`<div class="ptop"><h2>Practice is done</h2><span class="tally" aria-hidden="true">${tally(P,W,-1)}</span></div><p class="big blk">${ok} of ${scored} right on the first try.${miss.length?'':' You got every one. Nice work.'}</p>${miss.length?`<p style="margin-bottom:14px">These ones are worth another look:</p>${miss.map(q=>`<div class="blk ask"><p class="q" style="margin:0">${LessonRules.inline(q.q)}</p><p class="say tip">${LessonRules.inline(q.explain)}</p>${howBtn(q,-1)}</div>`).join('')}`:''}<div class="row">${miss.length?'<button class="btn" id="again">Try those again</button>':''}${(L.lesson.quiz||[]).length?'<button class="btn go" data-v="quiz">Go to the quiz</button>':''}</div>`;
     const a=$('#again');if(a)a.onclick=()=>{miss.forEach(q=>delete W[q.id]);save();practice()};
     $('.dots [data-v=practice]')?.classList.add('done');return;
   }
   const q=P[i];
-  paper.innerHTML=`<div class="ptop"><h2>Practice</h2><span class="who you">Question ${i+1} of ${P.length}</span></div><div class="blk ask"></div><div class="row"><button class="btn go" id="nx"${(W[q.id]||{}).done?'':' hidden'}>${i<P.length-1?'Next question':'See how you did'}</button></div>`;
+  paper.innerHTML=`<div class="ptop"><h2>Practice</h2><span class="tally" role="img" aria-label="Question ${i+1} of ${P.length}">${tally(P,W,i)}</span></div><div class="blk ask"></div><div class="row"><button class="btn go" id="nx"${(W[q.id]||{}).done?'':' hidden'}>${i<P.length-1?'Next question':'See how you did'}</button></div>`;
   question($('.ask',paper),q,W[q.id]??={n:0},()=>{save();how();const n=$('#nx');n.hidden=false;n.focus();n.scrollIntoView({block:'nearest'})});
   function how(){if((W[q.id]||{}).ok===false&&!$('.how',paper))$('.ask',paper).insertAdjacentHTML('beforeend',howBtn(q,i))}
   how();$('#nx').onclick=()=>practice();$('.desk').scrollTop=0;
