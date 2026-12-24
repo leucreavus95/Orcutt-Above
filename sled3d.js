@@ -60,7 +60,7 @@ function over(P,A,k){const f=['Left','Right'].map(n=>[n,K.footOf(P,n),K.footOf(A
 const ride=(q,t,l,b)=>T.B3(q,{hip:[0,-.355,-.13],hips:[-8,0,0],chest:[8-b*8,l*-10,l*9+Math.sin(t*7)*1.2],head:[4,l*-8,l*4],armL:{u:[.34,-.72,.5],f:[-.06,-.08+b*.3,1]},armR:{u:[-.34,-.72,.5],f:[.06,-.08+b*.3,1]},legL:{at:[.13,.06,.4],knee:[.25,1,.2],pitch:-38},legR:{at:[-.13,.06,.4],knee:[-.25,1,.2],pitch:-38}}),
   yay=(q,t)=>T.B3(q,{hip:[0,-.355,-.13],hips:[-12,0,0],chest:[-4,Math.sin(t*6)*6,0],head:[-10,0,0],armL:{u:[.55,.8,.2],f:[.3,.95,.1]},armR:{u:[-.34,-.72,.5],f:[.06,.1,1]},legL:{at:[.13,.06,.4],knee:[.25,1,.2],pitch:-38},legR:{at:[-.13,.06,.4],knee:[-.25,1,.2],pitch:-38}}),
   sit=(q,t)=>T.B3(q,{hip:[0,-.36,-.05],hips:[-14,0,0],chest:[14,0,Math.sin(t*5)*4],head:[8+Math.sin(t*6)*4,Math.sin(t*4)*8,Math.sin(t*5)*8],armL:{u:[.45,-.85,-.35],f:[.1,-1,-.15]},armR:{u:[-.45,-.85,-.35],f:[-.1,-1,-.15]},legL:{at:[.14,.06,.42],knee:[.3,1,.2],pitch:-50},legR:{at:[-.13,.06,.4],knee:[-.3,1,.2],pitch:-50}});
-function drawMe(G,k,dt,t){const m=G.me,P=me.P,s=k.s,x=k.x,rate=r=>dt?1-Math.exp(-dt*r):1,has=q=>G.power[q]>0;let y=k.y,z=-s;
+function drawMe(G,k,dt,t){view.s=k.s;const m=G.me,P=me.P,s=k.s,x=k.x,rate=r=>dt?1-Math.exp(-dt*r):1,has=q=>G.power[q]>0;let y=k.y,z=-s;
   const lean=T.title?0:clamp(m.vx/9,-1,1);me.roll+=((m.out?0:lean)-me.roll)*rate(12);me.up+=((m.air&&!m.out?1:0)-me.up)*rate(14);me.ex+=((m.air&&m.high&&!m.flip&&!m.out?1:0)-me.ex)*rate(10);
   const onRamp=G.ground(x,s)>0&&!m.air;me.pitch+=((m.out?0:m.air?-clamp(m.vy*.035,-.25,.35):onRamp?-.33:0)-me.pitch)*rate(onRamp?22:11);
   ride(P,t,-me.roll*.8,me.up);if(me.ex>.02)K.blend(P,yay(me.A,t),me.ex);let job=1,spin=0,out=0,drop=0;
@@ -112,15 +112,17 @@ function draw(G,k,dt,t){const S=T.title?0:k.s,A=k.ahead||0,f=dt?1-Math.exp(-dt*1
 const WHITE=col('#ffffff'),WARM=col('#ffc62e');
 
 /* ---------- what the rules say happened ---------- */
+// words that pop up ride along with the sled: this place is read anew in every picture
+const HERE={valueOf:()=>-(view.s||0)-.6},over_=h=>({valueOf:()=>low(view.s||0)+h});
 function happened(e,G){const m=G.me,x=m.x,z=-G.s,Y=low(G.s),s=T.sound,sx=x>1.5?-1.7:1.7;switch(e.k){
   case'place':if(e.first){T.say(PLACES[0].n,PLACES[0].say,2);break}s('place');T.say(PLACES[e.i%4].n,e.heal?'A heart back':e.i<4?PLACES[e.i].say:'Even faster now!',1.8);T.burst(-3,Y+4,z-6,16,5);T.burst(3,Y+4,z-6,16,5);break;
   case'jump':s('jump');view.over=(view.over||0)+1;T.puff(x,Y+.1,z+.3,'#ffffff',6,2,.16);break;case'ramp':s('ramp');T.puff(x,Y+1.2,z,'#ffffff',8,2.4,.18);break;case'flip':s('flip');break;
   case'land':s('land',60,e.high);T.puff(x,Y+.1,z,'#ffffff',e.high?14:7,e.high?3.6:2.2,.2);if(e.high)T.shake(.14);break;
-  case'trick':s('trick');T.pop(`Flip! +${e.p}`,x+sx,Y+1.9,z,'#ffd23a');T.burst(x,Y+.8,z,12,4,.11);break;case'wobble':s('wobble');T.pop('Whoa!',x+sx,Y+1.6,z);break;
-  case'bank':s('bank',150);T.puff(e.x+Math.sign(e.x)*.6,Y+.3,z,'#ffffff',8,2.8,.22);break;case'close':s('close',200);T.pop('Close! +5',x+(e.x>x?-1.6:1.6),Y+1.3,z,'#bff0ff');break;
+  case'trick':s('trick');T.pop(`Flip! +${e.p}`,x+sx,over_(1.9),HERE,'#ffd23a');T.burst(x,Y+.8,z,12,4,.11);break;case'wobble':s('wobble');T.pop('Whoa!',x+sx,over_(1.6),HERE);break;
+  case'bank':s('bank',150);T.puff(e.x+Math.sign(e.x)*.6,Y+.3,z,'#ffffff',8,2.8,.22);break;case'close':s('close',200);T.pop('Close! +5',x+(e.x>x?-1.6:1.6),over_(1.3),HERE,'#bff0ff');break;
   case'gift':s('gift',35,e.n);T.burst(e.x,low(e.s)+e.y,-e.s-.4,5,2.6,.08,['#ffd23a','#ffffff','#ff5d6c']);break;
-  case'crash':s('crash');T.shake(.4);view.fall=0;view.thud=false;for(let i=0;i<26;i++)T.drop(x+J(.8),Y+.6,z-.5,e.o.k==='crack'?i%2?'#8fd8ff':'#ffffff':'#ffffff',5,.17,.9);T.puff(x,Y+.5,z-.4,'#ffffff',12,3.4,.28);T.pop({crack:'Brrr!',tree:'Bonk!',man:'Oof!',rock:'Bonk!',ball:'Poof!',log:'Oops!'}[e.o.k],x+sx,Y+1.3,z,'#bff0ff');if(G.hearts>0)T.say(G.hearts===1?'Last heart':`${G.hearts} hearts left`,{log:'Jump over the logs',crack:'Jump before the ice cracks',ball:'Watch which way it rolls',rock:'Jump over it, or go around',tree:'Steer around the trees',man:'Steer around the snowmen'}[e.o.k],1.2);break;
-  case'saved':s('saved');T.pop('Shield saved you!',x+sx,Y+1.5,z,'#8fe3ff');for(let i=0;i<18;i++)T.drop(x+J(2),Y+.8+J(1.6),z,'#bff0ff',4,.13,.8);break;
+  case'crash':s('crash');T.shake(.4);view.fall=0;view.thud=false;for(let i=0;i<26;i++)T.drop(x+J(.8),Y+.6,z-.5,e.o.k==='crack'?i%2?'#8fd8ff':'#ffffff':'#ffffff',5,.17,.9);T.puff(x,Y+.5,z-.4,'#ffffff',12,3.4,.28);T.pop({crack:'Brrr!',tree:'Bonk!',man:'Oof!',rock:'Bonk!',ball:'Poof!',log:'Oops!'}[e.o.k],x+sx,over_(1.3),HERE,'#bff0ff');if(G.hearts>0)T.say(G.hearts===1?'Last heart':`${G.hearts} hearts left`,{log:'Jump over the logs',crack:'Jump before the ice cracks',ball:'Watch which way it rolls',rock:'Jump over it, or go around',tree:'Steer around the trees',man:'Steer around the snowmen'}[e.o.k],1.2);break;
+  case'saved':s('saved');T.pop('Shield saved you!',x+sx,over_(1.5),HERE,'#8fe3ff');for(let i=0;i<18;i++)T.drop(x+J(2),Y+.8+J(1.6),z,'#bff0ff',4,.13,.8);break;
   case'smash':s('smash');T.pop('+20',e.o.x??x,Y+2,-e.o.s,'#ffd23a');for(let i=0;i<14;i++)T.drop((e.o.x??x)+J(1),low(e.o.s)+.8,-e.o.s,{tree:i%2?'#2f7f5c':'#ffffff',log:'#a8693f',rock:'#8a93a8'}[e.o.k]||'#ffffff',6,.18,.9);break;
   case'back':s('back');T.fade(.4);me.again();view.trail=[];break;
   case'item':s(e.p==='rocket'?'whoosh':'power');T.say(POWERS[e.p].n,{magnet:'Presents fly to you',rocket:'Smash through everything!',shield:'Takes one crash for you'}[e.p],1.3);T.burst(x,Y+1,z-1.6,12,3.4,.08);break;
