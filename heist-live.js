@@ -1,7 +1,7 @@
 /* Class Pet Heist with classmates, seen from one player's screen. The match itself runs elsewhere (runMatch in heist-rules.js, on the match server or on the challenger's computer).
    Your own steps show at once: this moves your student by the same rules, and when word comes back it starts again from what the server says and repeats the steps the server has not seen yet.
    Everyone else is drawn a moment late, between two messages, so they move smoothly. No picture in here, so the tests can use it. */
-import {newMatch,SLOTS} from './heist-rules.js?v=202612240213';
+import {newMatch,SLOTS} from './heist-rules.js?v=202612240215';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),STEP=1/60,LATE=.13;
 
 export function liveMatch(ch,slot,now=()=>performance.now()){
