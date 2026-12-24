@@ -60,7 +60,8 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,ROWX,ROWZ,TG,stage,add,later,bone
   function tick(dt){const L=leg(),t=time();
     // the charge: dust under his hooves, leaves off his cloak
     if(L&&L.n==='in'){tk+=dt;while(tk>.045){tk-=.045;const p=here().p.setY(.08).add(V(rnd(.2),0,rnd(.25)));puff(p,1,.26,{tex:T_DUST,v:V(0,.2,0),life:.5});if(Math.random()<.55)scatter(p.setY(.75),1,.9,{up:.5})}}
-    if(on('totem')){const k=sstep(t,.05,.34)*(1-sstep(t,1.62,1.92));if(k>0)put(HOME,HOMEZ,-side*TURN*k);else if(t>1.92&&did<1){did=1;put()}}
+    if(on('totem')){const k=sstep(t,.05,.34)*(1-sstep(t,1.62,1.92));if(k>0){did=-1;put(HOME,HOMEZ,-side*TURN*k)}else if(t>1.92&&did<1){did=1;put()}}
+    else if(did<0){did=1;put()}   // the move was over before he had turned back all the way
     // wind gathers in the antlers while he calls
     if(on('tempest')&&t<1.25){tk+=dt;if(tk>.07){tk=0;puff(()=>brow().add(V(0,.16,rnd(.45))),1,.20,{v:V(0,.35,0),sp:.15,r:.04,life:.5})}}
     if(go)wayHome(dt)}
