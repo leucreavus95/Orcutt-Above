@@ -1,4 +1,4 @@
-/* What happens in Glide Hockey: air hockey on a giant table. Two students glide on discs and bump the puck, goals, bumpers, bots. Nothing here draws; puck3d.js does. You play at the near end (+z). */
+/* What happens in Glide Hockey: air hockey on a giant table. Two students glide on discs and bump the puck, goals, bumpers, bots. Nothing here draws; glide3d.js does. You play at the near end (+z). */
 export const HEARTS=3,W=2.75,L=4.5,GOAL=1.25,DISC=.5,PUCK=.32,GOALS=3,LIMIT=50,DASH=.17,COOL=1.1,SPEED=5.4;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
 export const POWERS={

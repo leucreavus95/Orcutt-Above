@@ -1,7 +1,7 @@
-/* The look, the sound and the controls of Glide Hockey. What happens in the game is decided in puck-rules.js; this draws it. */
+/* The look, the sound and the controls of Glide Hockey. What happens in the game is decided in glide-rules.js; this draws it. */
 import * as P from './play-kit.js?v=202612240955';
 import * as Y from './play-yard.js?v=202612240955';
-import {newGame,W,L,GOAL,DISC,PUCK,GOALS,HEARTS,POWERS,FOES,bot,SKILL} from './puck-rules.js?v=202612240955';
+import {newGame,W,L,GOAL,DISC,PUCK,GOALS,HEARTS,POWERS,FOES,bot,SKILL} from './glide-rules.js?v=202612240955';
 const {THREE,V,clamp,mix,ease,PI,TAU,noise,scene,part,box,rod,slab,mesh,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,K,I,SIZE,$}=P;
 const US='#ff7a2f',THEM='#2f8be8',LOW=-.55;
 
@@ -81,10 +81,10 @@ function happened(e,G){const me=G.men[0];switch(e.k){
   case'pick':clothes(G.round+1);P.offer(G);break}}
 const S='stroke="#27304f" stroke-width="2.500"',DI=(x,y,r,c)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.45}" fill="${c}" ${S}/><ellipse cx="${x}" cy="${y-r*.1}" rx="${r*.68}" ry="${r*.27}" fill="#fff"/>`;
 const ICONS={big:DI(40,48,33,US)+DI(40,24,13,US),open:`<path d="M10 66V26h60v40" fill="#141a2c" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M28 48H14m0 0l8-8m-8 8l8 8M52 48h14m0 0l-8-8m8 8l-8 8" stroke="#5ccf7f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,guard:`<circle cx="24" cy="22" r="9" fill="#c98544" ${S}/><circle cx="56" cy="22" r="9" fill="#c98544" ${S}/><ellipse cx="40" cy="42" rx="27" ry="25" fill="#e0a45c" ${S}/><ellipse cx="40" cy="52" rx="14" ry="10" fill="#fff3e0"/><circle cx="30" cy="38" r="4" fill="#1b2440"/><circle cx="50" cy="38" r="4" fill="#1b2440"/><circle cx="40" cy="47" r="3.500" fill="#ff8d8d"/>`,rocket:`<path d="M6 56l22-14-8 16 18-8-10 18z" fill="#ffb03a" stroke="#e8483f" stroke-width="3" stroke-linejoin="round"/>`+DI(52,32,22,'#e8483f'),slow:`<rect x="12" y="26" width="50" height="30" rx="6" fill="#fff" ${S}/><rect x="62" y="35" width="7" height="12" fill="#39415c"/><rect x="17" y="31" width="10" height="20" rx="2" fill="#e8483f"/>`,head:`<rect x="8" y="16" width="64" height="46" rx="8" fill="#16203f" ${S}/><text x="24" y="52" font-size="34" font-family="Anton,Impact,sans-serif" text-anchor="middle" fill="#ff9d5c">1</text><text x="56" y="52" font-size="34" font-family="Anton,Impact,sans-serif" text-anchor="middle" fill="#7cc0ff">0</text>`};
-P.play({id:'puck',newGame:()=>newGame(),things:G=>[...G.men,...G.pucks],happened,draw,titleGame(){const G=newGame(()=>.4);G.start();G.events.length=0;G.wait=99;Object.assign(G.men[0],{x:-.75,z:2.2});Object.assign(G.men[1],{x:1.35,z:-.9});Object.assign(G.pucks[0],{x:.55,z:1.7});return G},looks:LOOKS,
+P.play({id:'glide',newGame:()=>newGame(),things:G=>[...G.men,...G.pucks],happened,draw,titleGame(){const G=newGame(()=>.4);G.start();G.events.length=0;G.wait=99;Object.assign(G.men[0],{x:-.75,z:2.2});Object.assign(G.men[1],{x:1.35,z:-.9});Object.assign(G.pucks[0],{x:.55,z:1.7});return G},looks:LOOKS,
   keys:{act:['Space','Enter','KeyJ']},move:true,tap:'act',buttons:[{k:'act',label:'Bump',big:true}],icons:ICONS,powers:POWERS,lives:G=>[G.hearts,HEARTS],round:G=>`Match ${G.round+1} of ${FOES.length}`,
   hud(G){const s=G.gold?'Next goal':Math.ceil(G.left);P.set('board',[...G.goals,s].join(),()=>{$('board').innerHTML=`<div><span>You</span><b style="color:#ff9d5c">${G.goals[0]}</b></div><div><b style="font-size:20px;color:${G.gold||s<11?'#ffd23a':'#fff'}">${s}</b></div><div><b style="color:#7cc0ff">${G.goals[1]}</b><span>${G.foe.n.split(' ').pop()}</span></div>`})},
   hints:{move:()=>P.touchy()?'Your left thumb glides. Hit the puck into the blue goal':'Glide with the mouse or WASD. Hit the puck into the blue goal',bump:()=>P.touchy()?'Bump gives you a burst of speed for a hard shot':'Click or press Space for a burst of speed and a hard shot'},
   why:G=>G.last?'Glide Hockey champion!':G.hearts?'Good game!':'Out of hearts',info:G=>`${G.stats.won} of ${FOES.length} matches won, ${G.stats.goals} goal${G.stats.goals===1?'':'s'}, ${G.stats.saves} save${G.stats.saves===1?'':'s'}`,
   tune:{bpm:G=>116+G.round*5,line:[0,0,7,0,5,5,3,7],lead:[12,15,12,10,7,10,12,7],key:-3},warm(on){for(const o of[...flash,...springs,ham,wide,...pucks.map(p=>p.g)])o.visible=on},wipe(){glow=[0,0]}});
-if(P.QS.has('test'))window.PUCK=P.door({newGame,bot,SKILL});
+if(P.QS.has('test'))window.GLIDE=P.door({newGame,bot,SKILL});
