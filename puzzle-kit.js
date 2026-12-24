@@ -142,7 +142,7 @@ export function makeKit(o){
   function happened(e){if(e.k==='over')finish();else if(e.k==='pick')offer();o.happened(e)}
   function advance(dt){if(!paused){clock+=dt;shake=Math.max(0,shake-dt)}if(!title&&!paused){if(auto)auto(dt);left=Math.min(left+dt,.1);while(left>=1/60){if(G.phase!=='pick')G.step(1/60);left-=1/60}for(const e of G.events.splice(0))happened(e);music()}
     o.draw(G,paused?0:dt,clock);fly(paused?0:dt);R.render(scene,camera);if(!title)hud(dt)}
-  function frame(n){requestAnimationFrame(frame);if(hold||!G)return;const ms=n-was;was=n;advance(Math.min(.08,ms/1000));pace(ms)}
+  function frame(n){requestAnimationFrame(frame);if(hold||!G)return;const ms=n-was;was=n;advance(clamp(ms/1000,0,.08));pace(ms)}
   // load(bar): makes everything; it returns what the start screen shows (a game in the middle, that nobody plays)
   async function start(load){try{mute(muted);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});bar(.1);G=await load(bar);bar(.95);quality(0);
       // everything is drawn once now, so nothing has to be prepared in the middle of a game
