@@ -127,6 +127,9 @@ button{cursor:pointer}
 .wide{max-width:1000px;margin:0 auto;padding:26px 18px 60px}
 .wide>header{color:#fff;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
 .wide>header svg{width:auto;height:44px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.unit.row{justify-content:space-between}.unit.row h2{font-size:20px}
+.les1{padding:12px 16px;margin-bottom:8px}.les1 .t{flex:1 1 260px}.les1 h3{font-size:18px;font-weight:600}.les1 .more{display:grid;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.st{font-weight:600}.st.now{color:var(--good)}.st.day{color:var(--c,var(--blue))}
+.plan{display:grid;gap:14px}.plan .from input{min-height:46px;border:2px solid var(--line);border-radius:10px;padding:0 10px;margin-left:8px}.oneday{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}.oneday input{width:20px;height:20px}
 .unit{color:#fff;font-size:20px;font-weight:600;margin:26px 2px 12px}
 .wide>header h1{font-size:40px;letter-spacing:-.4px;font-weight:700;line-height:1.1;margin-right:auto}
 .wide>header .btn{background:var(--deep);border-color:transparent;color:#fff}

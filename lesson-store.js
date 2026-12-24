@@ -16,7 +16,7 @@ class LiveLessons{
   async list(){
     const c=this.db.collection('lessons'),q=this.role==='teacher'?c.where('owner','==',this.uid):c.where('classes','array-contains',this.sess.cid);
     const list=(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
-    return(this.role==='teacher'?list:list.filter(n=>n.open&&n.open<=Date.now())).sort((a,b)=>this.role==='teacher'?(b.grade===a.grade?0:a.grade-b.grade)||b.unit-a.unit||(parseFloat(b.lesson)||99)-(parseFloat(a.lesson)||99):b.open-a.open);
+    return(this.role==='teacher'?list:list.filter(n=>n.open&&n.open<=Date.now())).sort((a,b)=>this.role==='teacher'?LessonRules.inOrder(a,b):b.open-a.open);
   }
   // What the student has done so far in every lesson, by lesson
   async all(){if(this.role==='teacher')return{};
