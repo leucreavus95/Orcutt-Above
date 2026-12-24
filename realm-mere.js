@@ -92,7 +92,7 @@ RL_MAZE.d6={n:'Night Archive',cost:6,lv:22,key:'key5',locked:'Vesper, Hollow Kni
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_HAMLET={nessa:[284,322],tam:[270,316],guest1:[262,296],guest2:[318,300],guest3:[288,330]};   // where they stand in Lantern Hamlet
+const RL_HAMLET={nessa:[284,322],tam:[262,322],guest1:[262,296],guest2:[318,300],guest3:[280,344]};   // where they stand in Lantern Hamlet
 RL_MAIN.push(
  {id:'tam',node:'d0',n:'The Scarf With a Name',d:'In Hollowmere people are losing their names. A lamplighter is held at Gloomwood Edge. It is dark in there, so light the lamps.',rw:{xp:120,gold:6500,gems:50},pick:'d1',scene:'tam'},
  {id:'nessa',talk:'nessa',at:'d1',xy:RL_HAMLET.nessa,n:'Sign Here, Please',d:'Find Nessa, who keeps the inn, in Lantern Hamlet. She writes everything down.',rw:{xp:70,gems:40,tomes:3},scene:'nessa'},
