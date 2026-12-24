@@ -30,7 +30,7 @@ export function newGame(rnd=Math.random){
           // back to the wall with more room
           const free=q=>Math.min(99,...G.things.filter(o=>!o.gone&&o.side===q&&G.at(o)+o.len>G.s-.5).map(o=>o.s-G.s));me.side=free(1)>free(-1)?1:-1;me.from=0;me.air=AIR*.5;me.back=true;me.safe=2.1;G.v=5;ev.push({k:'back'})}count();return}
     me.safe=Math.max(0,me.safe-dt);for(const k in G.power)if(G.power[k]>0){G.power[k]-=dt;if(G.power[k]<=0){G.power[k]=0;if(k==='kite'){me.safe=1.5;const free=q=>Math.min(99,...G.things.filter(o=>!o.gone&&o.side===q&&o.s+o.len>G.s-1).map(o=>o.s-G.s));me.side=free(1)>free(-1)?1:-1;me.from=0;me.air=AIR*.5;me.back=true}ev.push({k:'spent',p:k})}}
-    const kite=has('kite'),goal=speedAt(G.s)*(kite?1.9:1);G.v+=clamp(goal-G.v,-20*dt,(kite?26:9)*dt);G.s+=G.v*dt;
+    const kite=has('kite'),goal=speedAt(G.s)*(1+Math.max(0,G.t-170)*.0085)*(kite?1.9:1);G.v+=clamp(goal-G.v,-20*dt,(kite?26:9)*dt);G.s+=G.v*dt;
     if(kite){me.air=0;me.x+=(Math.sin(G.t*2.2)*1-me.x)*(1-Math.exp(-dt*5))}
     else if(me.air>0){me.air+=dt;const f=clamp(me.air/AIR);me.x=me.from===0?mix(0,me.side*HALF,clamp((f-.5)*2)):mix(me.from*HALF,me.side*HALF,f);if(me.air>=AIR){me.air=0;me.back=false;me.x=me.side*HALF;me.land=.12;ev.push({k:'land',side:me.side})}}
     else{me.x=me.side*HALF;if(want>0){want=0;me.from=me.side;me.side=-me.side;me.air=.001;me.back=false;ev.push({k:'jump',side:me.side})}}
@@ -41,7 +41,7 @@ export function newGame(rnd=Math.random){
     if(!me.out){for(const b of G.balloons)if(!b.gone&&(inAir||kite)&&Math.abs(b.x-me.x)<1.15&&Math.abs(b.s-G.s-.2)<1.05){b.gone=.001;me.kick=.2;G.pops++;G.row++;G.extra+=15;ev.push({k:'pop',x:b.x,s:b.s,n:G.row,c:b.c});if(G.row>=(G.need||6)&&!kite){G.row=0;G.power.kite=KITE;G.need=(G.need||6)+3;me.air=0;ev.push({k:'item',p:'kite'});break}}
       const pull=has('magnet')?4.5:0;for(const q of G.stars){if(q.got)continue;const a=q.s-G.s;if(a<-2){q.got=true;continue}const cx=me.x*(inAir||kite?1:1-.75/HALF);if(pull&&Math.abs(a)<pull){const e=1-Math.exp(-dt*11);q.x+=(cx-q.x)*e;q.s+=(G.s+.2-q.s)*e*.6}if(Math.abs(a)<.75&&Math.abs(q.x-cx)<(kite?2:.85)){q.got=true;G.got++;ev.push({k:'star',x:q.x,s:q.s,n:G.got})}}
       for(const q of G.items)if(!q.got&&Math.abs(q.s-G.s)<.9&&Math.abs(q.x-me.x)<1.5){q.got=true;G.power[q.k]=POWERS[q.k].secs;ev.push({k:'item',p:q.k})}}
-    const p=Math.floor(G.s/PLACE);if(p>G.place){G.place=p;const heal=G.hearts<HEARTS&&p<5;if(heal)G.hearts++;ev.push({k:'place',i:p,heal})}
+    const p=Math.floor(G.s/PLACE);if(p>G.place){G.place=p;const heal=G.hearts<HEARTS&&p<5&&G.t<200;if(heal)G.hearts++;ev.push({k:'place',i:p,heal})}
     G.things=G.things.filter(o=>o.s+o.len>G.s-9&&!(o.gone>1.3));G.balloons=G.balloons.filter(o=>o.s>G.s-8&&!(o.gone>.4));G.stars=G.stars.filter(q=>!q.got);G.items=G.items.filter(q=>!q.got&&q.s>G.s-7);fill();count()};
   return G}
 /* ---------- made-up players: they look up the wall and jump when something comes, some too late ---------- */
