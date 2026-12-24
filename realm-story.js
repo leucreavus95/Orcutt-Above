@@ -152,7 +152,7 @@ function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||
 const rlTeamLv=p=>p.team.length?Math.round(p.team.reduce((a,id)=>a+(p.heroes[id]?p.heroes[id].lv:1),0)/p.team.length):1;
 function rlMazeFight(id,room,how){const s=S(ui.sId),p=P_(),M=RL_MAZE[id],q=M&&M.packs[room],z=rlMazeSt(p,id);if(!q||z.k[room]||!p.team.length)return{ok:false,msg:p.team.length?'':'Add champions to your team first.'};
   const up=z.tier!=null?Math.max(0,RL_DUNGEON_TIERS[z.tier].lv-(M.lv||6)):rlUp(p,id[0]),team=rlTeamUnits(p);team.forEach(u=>{u.hp0=z.hp[u.id]==null?1:z.hp[u.id]});
-  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlLeadMid(q,rlPackUnits(q,up,z.tier==null?id+'/'+room:''))],{first:how==='sneak'?'a':null});
+  rlStartBattle(s,p,{lv:q.lv+up,kind:q.boss?'elite':'battle',maze:id,room,reg:id[0],title:q.n,el:RL_REG[id[0]].el,loseNote:z.fire?'You wake up at the campfire. Everything you did in the labyrinth is kept.':'You wake up at the entrance. Everything you did in the labyrinth is kept.'},team,[rlLeadMid(q,rlPackUnits(q,up,z.tier==null?id+'/'+room:'again'))],{first:how==='sneak'?'a':null});
   return{ok:true}}
 // Thornback: two roots feed him until they are cut
 const _rlEncounter=rlEncounter;

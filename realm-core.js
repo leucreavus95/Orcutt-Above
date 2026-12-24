@@ -242,6 +242,7 @@ function rlMonUnit(type,el,lv,o){
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
+ again:2.25,  // a labyrinth played again, Floor I to V: a team as high as the monsters, with 8 of 10 answers right, wins 8 or 9 of 10 fights (Albert, Dec 23, 2026)
  'g1/0':2.6,'g1/1':1.42,
  'g2/0':2.87,'g2/1':2.73,'g2/2':2.41,
  'g4/0':2.82,'g4/1':2.58,'g4/2':2.49,
