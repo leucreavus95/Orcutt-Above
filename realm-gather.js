@@ -176,7 +176,7 @@ export function makeGather(A){
   // beside the bench, where there is room: the fire (left) and the water (right) a weapon needs. u: metres along the bench, + is left
   const FIRE={u:1.62,s:.66},TUB={u:-1.14,s:.8},WIDE=[[1.1,0],[1.7,0],[2,0],[1.1,.4],[2,.4],[1.6,-1.1],[-1.1,0],[-1.1,-.9]];
   function benchIn(n){const wide=spotIn(n,undefined,.9,WIDE),best=wide||spotIn(n);if(!best)return;const g=benchModel(),S=.84,yaw=best.a+Math.PI;g.scale.setScalar(S);g.position.set(best.x,heightAt(best.x,best.z),best.z);g.rotation.y=yaw;
-    const T=A.labelTex('Workbench','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.3,2.3/T.a,1);lab.position.y=2.3;lab.renderOrder=5;g.add(lab);scene.add(g);
+    const T=A.labelTex('Workbench','','#ffd96a'),lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));lab.scale.set(2.3,2.3/T.a,1);lab.position.y=2.3;lab.renderOrder=5;g.add(lab);scene.add(g);
     A.solidB(best.x,best.z,1.9*S,.95*S,yaw);benches.push({id:'bench-'+n.id,node:n.id,job:'craft',x:best.x,z:best.z,fx:best.x+Math.sin(yaw)*1.1,fz:best.z+Math.cos(yaw)*1.1,yaw,g,lab,r:.6});
     if(wide){const b=benches[benches.length-1],put=(k,q,w,d)=>{const x=best.x+Math.cos(best.a)*q.u,z=best.z-Math.sin(best.a)*q.u,y=heightAt(x,z),m=A.piece(k);m.scale.setScalar(q.s);m.position.set(x,y,z);m.rotation.y=yaw;scene.add(m);A.solidB(x,z,w*q.s,d*q.s,yaw);return{x,z,y,g:m}};b.fire=put('bench-forge',FIRE,2.2,1.3);b.tub=put('bench-water',TUB,.72,.72)}}
 
@@ -186,7 +186,7 @@ export function makeGather(A){
   // the trading stand takes the next clearest spot after those two; it is wider than the bench
   const stands=[];
   function standIn(n){const s=spotIn(n,[5.4,6.2,7,8,9.2,10.6,12,13.5],1.5);if(!s)return;const g=A.piece('stall'),yaw=s.a+Math.PI;g.position.set(s.x,heightAt(s.x,s.z),s.z);g.rotation.y=yaw;
-    const T=A.labelTex('Trading stand','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.6,2.6/T.a,1);lab.position.y=3.05;lab.renderOrder=5;g.add(lab);scene.add(g);
+    const T=A.labelTex('Trading stand','','#ffd96a'),lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));lab.scale.set(2.6,2.6/T.a,1);lab.position.y=3.05;lab.renderOrder=5;g.add(lab);scene.add(g);
     A.solidB(s.x,s.z,2.6,1.4,yaw);stands.push({id:'stand-'+n.id,node:n.id,job:'trade',x:s.x,z:s.z,fx:s.x+Math.sin(yaw)*1.35,fz:s.z+Math.cos(yaw)*1.35,yaw,g,lab,r:.6})}
 
   // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have

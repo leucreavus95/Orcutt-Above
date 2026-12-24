@@ -29,7 +29,7 @@ export function makeCook(A,K){
     const soup=new THREE.Mesh(new THREE.CircleGeometry(RIM+.01,20).rotateX(-Math.PI/2),L('#8fb6c4'));soup.position.y=POT;g.add(soup);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot(),color:'#ff8a34',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));glow.position.y=.35;glow.scale.setScalar(1.7);g.add(glow);
     return Object.assign(g,{userData:{soup,glow,pot,base:soup.material.color.clone()}})}
-  function add(n,at){const g=fireModel();g.position.copy(at.p);g.rotation.y=at.yaw;const T=A.labelTex('Campfire','','#ffb35a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.1,2.1/T.a,1);lab.position.y=2.25;lab.renderOrder=5;g.add(lab);scene.add(g);A.solidC(at.p.x,at.p.z,.55);
+  function add(n,at){const g=fireModel();g.position.copy(at.p);g.rotation.y=at.yaw;const T=A.labelTex('Campfire','','#ffb35a'),lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));lab.scale.set(2.1,2.1/T.a,1);lab.position.y=2.25;lab.renderOrder=5;g.add(lab);scene.add(g);A.solidC(at.p.x,at.p.z,.55);
     fires.push({id:'fire-'+n.id,node:n.id,job:'cook',x:at.p.x,z:at.p.z,fx:at.p.x+Math.sin(at.yaw)*1.1,fz:at.p.z+Math.cos(at.yaw)*1.1,yaw:at.yaw,g,lab,r:.6})}
 
   /* ---------- the meals ---------- */
