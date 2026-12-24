@@ -385,7 +385,7 @@ export function makeCamps(A,spots){
     for(const[k,T]of things)if(!want.has(k)&&!k.startsWith('free-')){scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}
     for(const[k,s]of want)if(!things.has(k))things.set(k,makeThing(s));else if(s.kind==='npc')remark(things.get(k),s.mark)
     // people the student freed come to live in the village
-    S.npc.forEach(q=>{const id='free-'+q.k,k=id;if(things.has(k))return remark(things.get(k),q.mark);const n=A.NODE.g0;things.set(k,makeThing({id,kind:'npc',mark:q.mark,who:q.who,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:22),y:n.y+(q.k==='miller'?14:-14)}))});
+    S.npc.forEach(q=>{const id='free-'+q.k,k=id;if(things.has(k))return remark(things.get(k),q.mark);const n=A.NODE.g0;things.set(k,makeThing({id,kind:'npc',mark:q.mark,who:q.who,label:q.k==='miller'?'Bram':'Hazel',x:n.x+(q.k==='miller'?-20:40),y:n.y+(q.k==='miller'?14:-12)}))});
     for(const k of[...things.keys()])if(k.startsWith('free-')&&!S.npc.some(q=>'free-'+q.k===k)){const T=things.get(k);scene.remove(T.g);T.solids.forEach(A.dropSolid);things.delete(k)}}
 
   /* ---------- the marker for the next step ---------- */
