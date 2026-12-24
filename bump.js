@@ -137,7 +137,7 @@ for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-
   fs.writeFileSync(world, page.replace(/((?:from |import\()'\.\/(?:realm-[a-z0-9]+|island-sim|student3d|student-gait|three-simplify)\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
 // the games made with arcade-kit.js: the page, then the kit, the rules and what the picture is made of
-for (const id of ['hole','sprout','dig','store','moon']) {
+for (const id of ['hole','bake','sprout','dig','store','moon']) {
   for (const [name, re] of [[id + '3d.html', new RegExp(`(src="\\./${id}3d\\.js)(\\?v=\\d+)?`, 'g')], [id + '3d.js', new RegExp(`(from '\\./(?:arcade-kit|${id}-rules)\\.js)(\\?v=\\d+)?`, 'g')], ['arcade-kit.js', /(from '\.\/(?:student3d|student-light|rumble-pose)\.js)(\?v=\d+)?/g]]) {
     const file2 = path.join(__dirname, name);
     fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));

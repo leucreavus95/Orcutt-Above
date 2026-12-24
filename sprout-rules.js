@@ -2,9 +2,9 @@
    No picture in here: sprout3d.js draws it, tools/sprout/bot.mjs plays it alone. The floor: x from -10 to 10, z from -8 (school) to 7 (hedge). */
 export const DAY=270,WX=9.6,ZN=-7,ZS=6.2,SPEED=5;
 export const SEEDS={radish:{n:'Radish',cost:2,v:6,grow:6},carrot:{n:'Carrot',cost:8,v:17,grow:9},berry:{n:'Strawberry',cost:20,v:13,grow:9,again:3},corn:{n:'Corn',cost:40,v:72,grow:16},flower:{n:'Sunflower',cost:90,v:148,grow:23}},KINDS=Object.keys(SEEDS);
-export const SHOP={beds:{n:'More beds',d:['Four new beds','Four more beds','The last four beds'],cost:[30,110,260]},can:{n:'Watering',d:['Big can, 12 plants','Sprinklers water every bed'],cost:[45,300]},cart:{n:'Wheelbarrow',d:['Carry 24 things'],cost:[60]},crow:{n:'Scarecrow',d:['Rabbits come less and eat slowly'],cost:[130]},giant:{n:'Giant pumpkin seed',d:['Plant it on the round bed. Grow it to win!'],cost:[520]}};
+export const SHOP={beds:{n:'More beds',d:['Four new beds','Four more beds','The last four beds'],cost:[30,110,260]},can:{n:'Watering',d:['Big can, 12 plants','Sprinklers water every bed'],cost:[45,300]},cart:{n:'Wheelbarrow',d:['Carry 24 things'],cost:[60]},crow:{n:'Scarecrow',d:['Rabbits come less and eat slowly'],cost:[130]},giant:{n:'Giant pumpkin seed',d:['Plant it on the round bed. Grow it to win!'],cost:[450]}};
 export const BEDS=[];for(const z of[1.1,-1.2,3.4,-3.5])for(const x of[-3.45,-1.15,1.15,3.45])BEDS.push({x,z});
-export const STALL={x:8.0,z:.6},PUMP={x:-7.8,z:.6},BIG={x:0,z:-6.0},GIANT={grow:42,drinks:4};
+export const STALL={x:8.0,z:.6},PUMP={x:-7.8,z:.6},BIG={x:0,z:-6.0},GIANT={grow:36,drinks:4};
 export const BOX=[[8.6,.6,.9,1.5],[-8.5,.6,.55,.55]];
 
 export function newGame(rnd=Math.random){
@@ -47,11 +47,11 @@ const PI=Math.PI;
 export const SKILL={beginner:{lag:.6,see:.35,idle:.18},middle:{lag:.32,see:.7,idle:.07},good:{lag:.12,see:1,idle:0}};
 export function player(k,rnd=Math.random){let t=0,to=null,rest=0;const order=['beds','can','cart','beds','beds','crow','giant'];return(G,dt)=>{const p=G.me;
   if(G.phase==='shop'){if(!G.up.giant&&G.may('giant'))G.buy('giant');for(const w of order){if(w==='giant'&&G.up.giant)continue;if(G.cost(w)!==undefined&&G.may(w)&&(w!=='crow'||G.money>300)&&!(w==='beds'&&G.up.beds>1&&G.money<500&&G.t>150))G.buy(w)}if(!G.up.giant&&G.may('giant'))G.buy('giant');G.next();return[0,0]}if(G.phase!=='play')return[0,0];
-  t-=dt;if(rest>0){rest-=dt;return[0,0]}if(t<=0||!to){t=k.lag*(.6+rnd()*.8);if(rnd()<k.idle){rest=.6;return[0,0]}if(!G.up.giant&&G.money>=520&&!G.basket.length&&G.in!==true)G.sellNow=true;else G.sellNow=G.basket.length>=8;const most=[...KINDS].reverse().find(q=>SEEDS[q].cost*3<=G.money)||'radish';if(G.seed!==most)G.pick(most);to=plan(G,k,rnd)}
+  t-=dt;if(rest>0){rest-=dt;return[0,0]}if(t<=0||!to){t=k.lag*(.6+rnd()*.8);if(rnd()<k.idle){rest=.6;return[0,0]}if(!G.up.giant&&G.money>=450&&!G.basket.length&&G.in!==true)G.sellNow=true;else G.sellNow=G.basket.length>=8;const most=[...KINDS].reverse().find(q=>SEEDS[q].cost*3<=G.money)||'radish';if(G.seed!==most)G.pick(most);to=plan(G,k,rnd)}
   if(!to)return[0,0];const dx=to.x-p.x,dz=to.z-p.z,d=Math.hypot(dx,dz);return d<(to.r||.45)?[0,0]:[dx/d,dz/d]}}
 function plan(G,k,rnd){const p=G.me,all=G.big?[...G.beds,G.big]:G.beds,near=l=>l.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
   const r=G.rabbits.find(r=>r.mode!=='out'&&(r.mode==='eat'||r.z<5));if(r&&rnd()<k.see)return{x:r.x,z:r.z,r:.2};
-  const stall={x:STALL.x-1.2,z:STALL.z,r:.5},pump={x:PUMP.x+.9,z:PUMP.z,r:.5};if(!G.up.giant&&G.money>=520||G.basket.length>=G.room()||G.sellNow&&G.basket.length||G.basket.length>=5&&G.left<14||G.money<3&&G.basket.length)return stall;
+  const stall={x:STALL.x-1.2,z:STALL.z,r:.5},pump={x:PUMP.x+.9,z:PUMP.z,r:.5};if(!G.up.giant&&G.money>=450||G.basket.length>=G.room()||G.sellNow&&G.basket.length||G.basket.length>=5&&G.left<14||G.money<3&&G.basket.length)return stall;
   if(G.big&&(!G.big.k||G.thirsty(G.big))&&(G.water>0||!G.big.k))return G.big;const th=G.beds.filter(G.thirsty);if(G.water<1&&(th.length||G.big&&G.thirsty(G.big)))return pump;
   const w=G.beds.filter(b=>G.ripe(b)&&G.basket.length<G.room()||G.thirsty(b)&&G.water>0||!b.k&&G.seed&&G.money>=SEEDS[G.seed].cost&&G.left>SEEDS[G.seed].grow+8);if(w.length)return near(w);
   if(G.basket.length>=3)return stall;if(G.water<G.can()*.6&&G.up.can<2)return pump;return G.basket.length?stall:{x:p.x<0?-1:1,z:0,r:.8}}
