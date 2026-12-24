@@ -7,7 +7,7 @@
 const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
 /* A: {THREE, P, HOUSES, STOREY, windowsOf, model(file, name), scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k),
    push(x,z,up): the free spot nearest to there, here(): the house the student is in, mates(): the classmates in sight} */
-import {sample,rig} from './realm-moves.js?v=202612241022';
+import {sample,rig} from './realm-moves.js?v=202612241038';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,load=k=>A.model(...P.modelOf(k)),box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -65,7 +65,7 @@ export function makeFurnish(A){
   const pad=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:'#4fe08a',transparent:true,opacity:.55,depthWrite:false}));
   const st=document.createElement('style');st.textContent=`
 #deco{display:none;position:fixed;left:0;right:0;bottom:0;z-index:4;background:rgba(14,22,36,.92);padding:10px 12px calc(10px + env(safe-area-inset-bottom));font-size:14px}#deco.on{display:block}
-.deco .foot,.deco .mini,.deco .stick,.deco #use,.deco .panel{display:none!important}.deco .msg{bottom:250px}
+.deco .foot,.deco .mini,.deco .stick,.deco .uses,.deco .panel{display:none!important}.deco .msg{bottom:250px}
 #deco .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}#deco .bar p{margin:0;font-weight:600;min-width:0}#deco .bar .bad{color:#ffb09c}
 #deco .cats,#deco .list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#deco .cats{margin-bottom:8px}#deco .cats button{flex:none;min-height:34px;padding:0 12px;border-radius:17px;background:rgba(255,255,255,.08);color:inherit}#deco .cats button.on{background:#e9f0fb;color:#142033}
 #deco .shop{display:flex;gap:12px;align-items:stretch}#deco .list{flex:1;min-width:0;align-items:flex-start}#deco .furpic{display:block;width:72px;height:72px;margin:0 auto}
@@ -80,7 +80,7 @@ export function makeFurnish(A){
   const ICON='<style>.rl-mi{width:20px;height:20px;flex:none}.rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rl-mi .g2{fill:var(--sc)}.rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rl-mi .g4{fill:#4c4957}.rl-mi .g5{fill:#6d6a7a}</style>';
   const n0=n=>n.toLocaleString('en-US'),touch=()=>document.body.classList.contains('touch');
   function draw(){ui.classList.toggle('on',D.on);document.body.classList.toggle('deco',D.on);if(!D.on)return;const dis=D.busy?'disabled':'';
-    if(D.held){const n=P.FURN[D.held.k].n;ui.innerHTML=`<div class="bar"><p class="${D.bad?'bad':''}" role="status">${D.bad||`${n}: ${touch()?'drag to move':'click to place'}`}</p></div><div class="acts"><button data-f="turn">Turn${touch()?'':' (R)'}</button><button class="go" data-f="put" ${D.bad?'disabled':''}>Set down</button><button data-f="away">Put away</button></div>`;return}
+    if(D.held){const n=P.FURN[D.held.k].n;ui.innerHTML=`<div class="bar"><p class="${D.bad?'bad':''}" role="status">${D.bad||`${n}: ${touch()?'drag to move, outside to look around':'click to place'}`}</p></div><div class="acts"><button data-f="turn">Turn${touch()?'':' (R)'}</button><button class="go" data-f="put" ${D.bad?'disabled':''}>Set down</button><button data-f="away">Put away</button></div>`;return}
     if(D.build){ui.innerHTML=`<div class="bar"><p role="status">Building your ${P.FURN[D.build.o.k].n.toLowerCase()}…</p></div>`;return}
     const left=P.ROOM-D.L.length,w=A.wallet(),h=A.home(),was=ui.querySelector('.list'),at=was&&D.drawn===D.cat?was.scrollLeft:0,cat=ui.querySelector('.cats'),cx=cat?cat.scrollLeft:0;
     const all=Object.keys(P.FURN),free=k=>P.spare(h,k,D.L),mine=all.filter(k=>free(k)>0),cats=[...mine.length?['Yours']:[],...new Set(all.map(k=>P.FURN[k].in))];if(!cats.includes(D.cat))D.cat=P.FURN[D.sel].in;
@@ -100,8 +100,10 @@ export function makeFurnish(A){
   function carry(o){for(const e of D.with){const c=[1,0,-1,0][o.r],s=[0,1,0,-1][o.r];e.q.x=snap(o.x+e.x*c+e.z*s);e.q.z=snap(o.z-e.x*s+e.z*c);e.q.r=(e.r+o.r)%4;pose(D.b,D.L,D.b.pieces.find(g=>g.userData.o===e.q),e.q)}}
   function check(){const o=D.held,F=P.FURN[o.k];carry(o);pose(D.b,D.L,D.g,o);pad.scale.set(F.w+.12,1,F.d+.12);pad.position.y=(F.flat?.06:.015)-(F.lift||0);const bad=why(D.b,D.L,o);pad.material.color.set(bad?'#ff5a4a':'#4fe08a');if(bad!==D.bad||!ui.querySelector('[data-f=put]')){D.bad=bad;draw()}}
   // the free spot nearest to the middle, so a piece can often be set down at once. A picture starts on the back wall, where it is seen from the front
-  function spot(k){const b=D.b,H=HOUSES[b.k],o={k,x:0,z:H.room[2]*b.s,r:0,f:D.f};within(b,o);let best=null;for(let x=-H.room[0]*b.s;x<=H.room[0]*b.s;x+=.4)for(let z=-H.room[1]*b.s;z<=H.room[1]*b.s;z+=.4){const q={...o,x,z:z+H.room[2]*b.s};within(b,q);const m=Math.hypot(q.x,q.z-o.z)+(P.FURN[k].wall?[0,9,19,9][q.r]:0);if((!best||m<best[0])&&!why(b,D.L,q))best=[m,q]}return best?best[1]:o}
-  function bring(k){const b=D.b,o=spot(k),g=(D.L.push(o),piece(b,D.L,o));b.pieces.push(g);floorOf(b,o.f).add(g);return[o,g]}
+  function spot(k){const b=D.b,H=HOUSES[b.k],o={k,x:0,z:H.room[2]*b.s,r:0,f:D.f};within(b,o);let best=null;for(let x=-H.room[0]*b.s;x<=H.room[0]*b.s;x+=.4)for(let z=-H.room[1]*b.s;z<=H.room[1]*b.s;z+=.4){const q={...o,x,z:z+H.room[2]*b.s};within(b,q);const m=(P.FURN[k].wall&&q.r%2?Math.abs(q.z-o.z)/2:Math.hypot(q.x,q.z-o.z))+(P.FURN[k].wall?[0,9,19,9][q.r]:0);if((!best||m<best[0])&&!why(b,D.L,q))best=[m,q]}return best?best[1]:o}
+  function bring(k){const b=D.b,o=spot(k),g=(D.L.push(o),piece(b,D.L,o));b.pieces.push(g);floorOf(b,o.f).add(g);if(P.FURN[k].wall)face(o.r);return[o,g]}
+  // a new picture on a wall seen from the side or from behind: the view turns until the wall shows
+  function face(r){const n=D.b.q.rot+r*PI/2,w=A.yaw()-n,a=Math.atan2(Math.sin(w),Math.cos(w));if(Math.abs(a)>1.05)A.look(n+(a<0?-.75:.75))}
   function take(k){if(D.L.length>=P.ROOM){D.note=`A house holds up to ${P.ROOM} pieces.`;return draw()}hold(bring(k)[0]);draw()}
   /* ---------- building: the student hammers three times, and a third of the piece stands after every blow ---------- */
   const WIND=.36,DROP=.17,LOOP=.72,HITS=3,chips=[],chipG=new THREE.BoxGeometry(.09,.03,.05),CHIP=['#c79d66','#9a6b3c','#7fae4a'].map(c=>new THREE.MeshLambertMaterial({color:c}));let ham=null,R=null,w=0,last=null;
@@ -134,20 +136,26 @@ export function makeFurnish(A){
   async function done(){if(D.busy||D.build)return;if(D.held){if(D.bad)away();else put()}const t=P.writeRoom(D.L),b=D.b;if(t!==D.was){D.busy=true;draw();const bad=await A.save(t);D.busy=false;if(!D.on||D.b!==b)return;if(bad){D.note=bad;draw();return}}
     b.furn=t;solids(b,D.L);close()}
   ui.addEventListener('click',e=>{const q=e.target.closest('button[data-f]');if(!q||q.disabled)return;({turn:turnIt,put,away,done,cat(){D.cat=q.dataset.k;D.note='';draw()},pick(){D.sel=q.dataset.k;D.note='';draw()},from(){D.note=A.res(q.dataset.k).from+'.';draw()},take:()=>take(q.dataset.k),plan:()=>buy('plan',q.dataset.k),make:()=>buy('make',q.dataset.k),want:()=>buy('want',q.dataset.k)})[q.dataset.f]()});
-  /* ---------- the pointer: over the floor it moves the piece in hand; on a piece it picks it up; anywhere else it turns the view ---------- */
+  /* ---------- the pointer: over the floor it moves the piece in hand (a finger beside the room turns the view); on a piece it picks it up; anywhere else it turns the view ---------- */
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2(),flat=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitP=new THREE.Vector3();
   const aim=e=>{const r=A.canvas.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(v2,A.camera)};
   function floorAt(e){aim(e);flat.constant=-(D.b.y+D.f*STOREY+.05);const p=ray.ray.intersectPlane(flat,hitP);return p?inHouse(D.b,p.x,p.z):null}
   function moveTo(e){const p=floorAt(e);if(!p)return;const o=D.held,g=D.drag&&D.drag.off||[0,0];o.x=p[0]+g[0];o.z=p[1]+g[1];within(D.b,o);check()}
+  // is this spot of the floor (house coordinates) inside the room? A finger on a wall aims at the floor behind it, which still counts for a picture
+  function onFloor([x,z]){const H=HOUSES[D.b.k],s=D.b.s,m=P.FURN[D.held.k].wall?2.2:.3;return Math.abs(x)<H.room[0]*s+m&&Math.abs(z-H.room[2]*s)<H.room[1]*s+m}
   // true: the pointer is ours, and the page must not turn the view with it
   function down(e){if(!D.on)return false;if(D.busy||D.build)return true;
-    if(D.held){if(e.pointerType==='mouse'){moveTo(e);put();return true}const p=floorAt(e);if(!p)return true;const near=Math.hypot(p[0]-D.held.x,p[1]-D.held.z)<1.4;D.drag={id:e.pointerId,off:near?[D.held.x-p[0],D.held.z-p[1]]:[0,0]};if(!near)moveTo(e);return true}
+    if(D.held){if(e.pointerType==='mouse'){moveTo(e);put();return true}const p=floorAt(e);if(!p)return true;aim(e);const near=Math.hypot(p[0]-D.held.x,p[1]-D.held.z)<1.4||ray.intersectObject(D.g,true).length>0;if(!near&&!onFloor(p))return false;D.drag={id:e.pointerId,off:near?[D.held.x-p[0],D.held.z-p[1]]:[0,0]};if(!near)moveTo(e);return true}
     aim(e);const h=ray.intersectObjects(D.b.pieces.filter(g=>g.userData.o.f===D.f),true)[0];if(!h)return false;let g=h.object;while(!g.userData.o)g=g.parent;hold(g.userData.o);draw();if(e.pointerType!=='mouse'){const p=floorAt(e);D.drag={id:e.pointerId,off:p?[D.held.x-p[0],D.held.z-p[1]]:[0,0]}}return true}
   function move(e){if(!D.on||!D.held)return;if(e.pointerType==='mouse'?e.target===A.canvas:D.drag&&D.drag.id===e.pointerId)moveTo(e)}
   addEventListener('pointermove',move);for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(D.drag&&D.drag.id===e.pointerId)D.drag=null});
   function key(c){if(!D.on)return false;if(D.build)return true;if(c==='KeyR')turnIt();else if(c==='Enter'||c==='KeyF'){if(D.held)put()}else if(c==='Delete'||c==='Backspace')away();else if(c==='Escape'){if(D.held)away();else done()}else return false;return true}
   // where the camera looks from while decorating: above the middle of the room, far enough back to see all of it, whatever the screen
   // the room sits in the middle of what the bar leaves free. A picture is hung with the view lower, so the walls show
-  function view(yaw,out,at){const b=D.b,H=HOUSES[b.k],cam=A.camera,[x,z]=inWorld(b,0,H.room[2]*b.s),half=Math.max(H.room[0],H.room[1])*b.s+.6,t=Math.tan(cam.fov*PI/360),low=Math.min(.6,D.bar/innerHeight),wall=D.held&&P.FURN[D.held.k].wall,d=Math.max(half/(t*cam.aspect),(H.room[1]*b.s+3.1)*.67/t/(1-low))*(wall?1.15:1);
-    const tilt=wall?.85:.43,back=.6,down=d*(Math.sin(tilt)-Math.cos(tilt)*Math.tan(tilt-Math.atan((wall?.1:low)*t)))-back,y=b.y+D.f*STOREY,s=Math.sin(yaw),c=Math.cos(yaw),far=d*Math.sin(tilt)-back;out.set(x+s*far,y+d*Math.cos(tilt),z+c*far);at.set(x+s*down,y+(wall?.8:0),z+c*down)}
+  function view(yaw,out,at){const b=D.b,H=HOUSES[b.k],cam=A.camera,[x,z]=inWorld(b,0,H.room[2]*b.s),half=Math.max(H.room[0],H.room[1])*b.s+.6,t=Math.tan(cam.fov*PI/360),low=Math.min(.6,D.bar/innerHeight),wall=D.held&&P.FURN[D.held.k].wall;let d=Math.max(half/(t*cam.aspect),(H.room[1]*b.s+3.1)*.67/t/(1-low))*(wall?1.15:1);
+    const tilt=wall?.85:.43,back=.6,y=b.y+D.f*STOREY,s=Math.sin(yaw),c=Math.cos(yaw);let down,far;const place=()=>{down=d*(Math.sin(tilt)-Math.cos(tilt)*Math.tan(tilt-Math.atan((wall?.1:low)*t)))-back;far=d*Math.sin(tilt)-back};place();
+    // seen from an angle a corner can stick out, so the camera goes farther back until every corner is in the picture and above the bar
+    const a=yaw-b.q.rot,ca=Math.cos(a),sa=Math.sin(a),rw=H.room[0]*b.s,rd=H.room[1]*b.s,out1=()=>{const h=d*Math.cos(tilt),fx=down-far,fy=(wall?.8:0)-h,l=Math.hypot(fx,fy),f=fx/l,g=fy/l;
+      for(const i of[-rw,rw])for(const j of[-rd,rd])for(const up of wall?[0,HANG+.5]:[0]){const v=i*sa+j*ca-far,k=up-h,z=v*f+k*g;if(z<=0||Math.abs(i*ca-j*sa)>.97*z*t*cam.aspect||k*f*-1+v*g<(-1+(wall?0:2*low))*z*t)return true}return false};
+    for(let n=0;n<40&&out1();n++){d*=1.03;place()}out.set(x+s*far,y+d*Math.cos(tilt),z+c*far);at.set(x+s*down,y+(wall?.8:0),z+c*down)}
   return{body,draw,dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}

@@ -135,6 +135,8 @@ function rlMkAll(s,p,M){const all=rlMkOthers(s),both=all.length>8&&all.some(o=>o
   return`<div class="rl-shoph"><h4>Classmates</h4>${both?`<div class="rl-bregs">${[['all','All'],['mat','Materials'],['gear','Gear']].map(([k,n])=>`<button class="pill" data-a="rlMkF" data-v="${k}" style="--sc:#ffd23f" aria-pressed="${f===k}">${n}</button>`).join('')}</div>`:''}</div>
   <div class="rlk-ts">${L.map(o=>{const can=rlMkCan(p,o),shut=!rlMkOpen(p,o.give);return rlMkTile({cls:'mate '+(o.give.k==='gear'?o.give.g.r:''),icon:rlMkIcon(o.give),name:esc(rlMkName(o.give)),sub:esc(rlMkSeller(o)),tip:rlMkSub(o.give),btn:rlMkBtn('rlMkBuy',o.id,shut?`Reach ${esc(RL_REG[rlMkReg(o.give)].n)}`:rlMkCost(o.want.n),can&&!RLMK.busy,true,shut?'':`Buy ${rlMkName(o.give)} for ${rlNum(o.want.n)} gold`)})}).join('')}</div>`}
 const rlMkMax=(p,x)=>x.k==='gold'?999999:Math.min(999,rlMatHave(p,x.m));
+// on an upright phone the student's own sales can push what is picked below the edge
+const rlMkSee=()=>{if(innerWidth<=600)requestAnimationFrame(()=>document.querySelector('.rlk-set')?.scrollIntoView({block:'nearest'}))};
 const rlMkStepper=(p,x,w,l)=>`<label class="rlk-l" for="rlk-${w}">${l}</label><div class="rlk-n"><button class="btn sm" data-a="rlMkN" data-w="${w}" data-v="-1" aria-label="Less">−</button><input type="number" class="num" inputmode="numeric" data-c="rlMkNum" data-w="${w}" id="rlk-${w}" value="${x.n}" min="1" max="${rlMkMax(p,x)}"><button class="btn sm" data-a="rlMkN" data-w="${w}" data-v="1" aria-label="More">+</button>${x.k==='gold'?`<b>${RL_ICON.gold} gold</b>`:`<b class="muted">of ${rlMatHave(p,x.m)}</b>`}</div>`;
 function rlMkMake(s,p,M){if(rlMkMine(s.id).length>=RL_MKMAX)return'';
   const a=M.give,b=M.want,mats=Object.keys(RL_MAT).filter(k=>rlMatHave(p,k)>0),gear=p.gear.filter(g=>!rlOwner(p,g.i)).sort((x,y)=>rlMkGearVal(y)-rlMkGearVal(x));
@@ -164,8 +166,8 @@ const rlMkSetN=(p,M,w,n)=>{const x=M[w];if(!x||x.k==='gear')return;x.n=Math.max(
 Object.assign(REALM_ACTIONS,{
   rlMkTab(d){Object.assign(rlUI().modal,{tab:d.v,note:''});render()},
   rlMkF(d){Object.assign(rlUI().modal,{f:d.v,note:''});render()},
-  rlMkSet(d){const p=P_(),M=rlUI().modal,x=M.give={k:'mat',m:d.v,n:1};if(RL_MAT[d.v].t!=='core')x.n=Math.max(1,Math.min(10,rlMkMax(p,x)));rlMkAsk(M);M.note='';render()},
-  rlMkGear(d){const M=rlUI().modal,g=P_().gear.find(x=>x.i===+d.v);if(!g)return;M.give={k:'gear',i:g.i,g};rlMkAsk(M);M.note='';render()},
+  rlMkSet(d){const p=P_(),M=rlUI().modal,x=M.give={k:'mat',m:d.v,n:1};if(RL_MAT[d.v].t!=='core')x.n=Math.max(1,Math.min(10,rlMkMax(p,x)));rlMkAsk(M);M.note='';render();rlMkSee()},
+  rlMkGear(d){const M=rlUI().modal,g=P_().gear.find(x=>x.i===+d.v);if(!g)return;M.give={k:'gear',i:g.i,g};rlMkAsk(M);M.note='';render();rlMkSee()},
   // the price moves in steps of about a twentieth
   rlMkN(d){const M=rlUI().modal,x=M[d.w];if(!x)return;const by=x.k==='gold'?Math.max(1,[1,5,10,50,100,500,1000].filter(v=>v<=rlMkWorth(M.give)/15).pop()||1):1;rlMkSetN(P_(),M,d.w,x.n+(+d.v)*by);render()},
   rlMkPost(){const M=rlUI().modal,{give,want}=M;if(!give||!want)return;rlMkDo(()=>rlMkPost(ui.sId,give,want),()=>{Object.assign(M,{give:null,want:null});return`Up for sale: ${rlMkWhat(give)} for ${rlMkName(want)}.`})},
@@ -197,4 +199,8 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 .rlk-t.mine>.rlk-p{grid-row:1/3;height:40px}.rlk-t.mine .rl-mi{width:36px;height:36px}.rlk-t.mine .rl-gtile{width:38px}.rlk-t.mine>b{align-self:end}.rlk-t.mine>small{grid-column:2;align-self:start}.rlk-t.mine>.btn{grid-column:3;grid-row:1/3;width:auto;margin:0;padding:7px 10px}
 .rlk-set>.btn{position:sticky;bottom:4px;z-index:1}.rlk-set>.btn:disabled{opacity:1;color:#8d899c;background:#262231}
 .rlk-note{position:sticky;top:0;z-index:2;padding:6px 10px;border-radius:8px;background:#221d2e}}
+/* an upright phone: what is sold and its price are one row each, so Sell never lies over the price */
+@media(max-width:600px){
+.rlk-grid{height:clamp(84px,calc(100dvh - 520px),200px)}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
+.rlk-set>.rlk-n input{flex:1;width:0;min-width:44px;padding-left:4px;padding-right:4px}.rlk-set>.rlk-n>b{white-space:nowrap}.rlk-set>.rlk-n:has(#rlk-want)>b{font-size:0}}
 `;document.head.appendChild(st)})();
