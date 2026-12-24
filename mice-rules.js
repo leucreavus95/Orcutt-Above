@@ -5,7 +5,7 @@ export const W=23,D=16,ME={r:.34,speed:5,lives:3,hide:.22,creep:1.05,reach:.8,ho
 export const HOLES=[{x:0,z:-D+.5,a:Math.PI/2},{x:-W+.5,z:4.9,a:0},{x:W-.5,z:-4.9,a:Math.PI}];      // the first one is home from the start; a: the way out
 export const TIME=80,GOAL=n=>4+2*n,NEAR=1.5;                      // NEAR: this close to books, a book looks as if it belongs there
 export const SNACKS={cracker:{n:'Cracker',pts:10,w:1,odds:5},berry:{n:'Strawberry',pts:15,w:1,odds:4},cheese:{n:'Cheese',pts:20,w:1,odds:3.5},cookie:{n:'Cookie',pts:25,w:1,odds:2.5},cupcake:{n:'Cupcake',pts:50,w:2,odds:.8}};
-export const CATS={cat:{r:.95,nose:2.55,long:1.55,walk:2.35,run:5.55,see:9.5,half:.62,leap:5.4,crouch:.55,rest:1.15,turn:4.6},kit:{r:.58,nose:1.75,long:.95,walk:3,run:5.35,see:6.4,half:.72,leap:4,crouch:.45,rest:.9,turn:6.5}};
+export const CATS={cat:{r:.95,nose:2.75,long:1.55,walk:2.35,run:5.55,see:9.5,half:.62,leap:5.4,crouch:.55,rest:1.15,turn:4.6},kit:{r:.58,nose:1.85,long:.95,walk:3,run:5.35,see:6.4,half:.72,leap:4,crouch:.45,rest:.9,turn:6.5}};
 export const KINDS={zoom:'The cat has the zoomies: he runs faster',dark:'Lights out: nobody can see far',party:'Party leftovers: cupcakes everywhere'};
 export const PALS=[{n:'Maya',speed:4.3,wary:.85},{n:'Leo',speed:4.6,wary:.5},{n:'Zoe',speed:4,wary:1}];
 
@@ -101,7 +101,7 @@ export function newGame(rnd=Math.random){
     if(o===me&&me.paper>0){me.paper--;me.safe=2;me.book=false;say('paper',{x:o.x,z:o.z});c.state='play';c.t=2;c.toy={x:o.x,z:o.z,paper:1};return}
     say('caught',{o,x:o.x,z:o.z,c});o.known=false;o.book=false;
     if(o===me){spill(me);G.lives--;G.stats.caught++;if(G.lives<=0)return end('cat');Object.assign(me,{x:0,z:-13.7,vx:0,vz:0,face:Math.PI/2,safe:2.6,hid:0});say('back',{});if(hyp(c.x,c.z+14)<9)go(c,{x:G.den.x,z:G.den.z})}
-    else{spill(o);const a=o.i*1.25-.9;o.state='jar';o.free=0;const p={x:G.den.x+(G.den.x>0?-1:1)*(2.6+(o.i%2)*.5),z:G.den.z+(o.i-2)*1.45};push(p,.7,big);Object.assign(o,{x:p.x,z:p.z,vx:0,vz:0,face:a,job:null});say('jar',{o})}}
+    else{spill(o);const a=o.i*1.25-.9;o.state='jar';o.free=0;const p={x:G.den.x+(G.den.x>0?-1:1)*(2.8+(o.i%2)*.7),z:G.den.z+(o.i-2)*2.05};push(p,.7,big);Object.assign(o,{x:p.x,z:p.z,vx:0,vz:0,face:a,job:null});say('jar',{o})}}
 
   /* ---------- the cats ---------- */
   function go(c,p){c.state='walk';c.t=0;c.goal=p;c.wayT=0;c.target=null}
@@ -137,13 +137,13 @@ export function newGame(rnd=Math.random){
     else if(c.state==='sneeze'){if(c.t>.9){const s=c.x>0?-1:1,p=mid(nearest(F[c.k],s*rr(9,W-2),rr(-4,4)));go(c,{x:p[0],z:p[1]});c.fast=1;c.cool=5}}
     /* walking: he turns, and goes where he looks */
     let want=turn;if(tx!==null&&v>0){c.wayT-=dt;if(c.wayT<=0||!c.way.length){c.wayT=.3;c.way=clear(F[c.k],c.x,c.z,tx,tz)?[[tx,tz]]:route(F[c.k],c.x,c.z,tx,tz)}while(c.way.length>1&&hyp(c.way[0][0]-c.x,c.way[0][1]-c.z)<.6)c.way.shift();const p=c.way[0];if(p){want=Math.atan2(p[1]-c.z,p[0]-c.x);if(hyp(p[0]-c.x,p[1]-c.z)<.25)v=0}else v=0}
-    if(want!==null){const q=wrap(want-c.face);c.face=wrap(c.face+clamp(q*(1-Math.exp(-dt*9)),-K.turn*dt*(st==='hunt'?1.5:1),K.turn*dt*(st==='hunt'?1.5:1)));v*=clamp(1.25-Math.abs(q)*1.1,.0,1)}
+    if(want!==null){const q=wrap(want-c.face);const most=K.turn*dt*(st==='hunt'?1.5:c.v<1?.7:1);c.spin=(c.spin||0)+(clamp(q*9,-most/dt,most/dt)-(c.spin||0))*(1-Math.exp(-dt*12));c.face=wrap(c.face+c.spin*dt);v*=clamp(1.25-Math.abs(q)*1.1,.0,1)}
     c.v+=(v-c.v)*(1-Math.exp(-dt*(v>c.v?5:10)));if(c.state!=='leap'){c.x+=Math.cos(c.face)*c.v*dt;c.z+=Math.sin(c.face)*c.v*dt}
     push(c,K.r,big);
     // his back half swings around with him and stays out of the furniture too
     for(const s of big){const bx=c.x-Math.cos(c.face)*K.long,bz=c.z-Math.sin(c.face)*K.long,[d,x,z]=outOf(s,bx,bz);if(d<K.r*.62){const p=K.r*.62-d,k=-Math.sin(c.face)*-x+Math.cos(c.face)*-z;c.x+=x*p*.25;c.z+=z*p*.25;c.face=wrap(c.face+clamp(k*p/K.long,-3*dt,3*dt))}}
     // a book on the floor is something to walk around
-    for(const o of mice)if(o.book&&!o.known&&o.state!=='jar'){const dx=c.x-o.x,dz=c.z-o.z,d=hyp(dx,dz)||.01,q=K.r+.62-d;if(q>0){c.x+=dx/d*q;c.z+=dz/d*q}}
+    for(const o of mice)if(o.book&&!o.known&&o.state!=='jar'){const dx=c.x-o.x,dz=c.z-o.z,d=hyp(dx,dz)||.01,at=Math.abs(wrap(Math.atan2(-dz,-dx)-c.face)),q=(at<.75?K.nose-.12:K.r+.62)-d;if(q>0&&c.state!=='leap'){c.x+=dx/d*q;c.z+=dz/d*q}}
     if(c.state==='hunt'||c.state==='walk')grab(c,.05)}
   function grab(c,extra){for(const o of mice){if(o.state==='jar'||o.safe>0||o.book&&!o.known||G.homeOf(o)||G.under(o))continue;const fx=c.x+Math.cos(c.face)*c.K.r*.8,fz=c.z+Math.sin(c.face)*c.K.r*.8;if(Math.min(hyp(o.x-fx,o.z-fz),hyp(o.x-c.x,o.z-c.z))<c.K.r*.8+ME.r+extra){caught(o,c);return}}}
 
@@ -152,6 +152,9 @@ export function newGame(rnd=Math.random){
     if(!F.vac[tile(x,z)]||cat){v.wait=.55;let a=v.a+Math.PI*rr(.35,1.65);for(let i=0;i<14&&!clear(F.vac,v.x,v.z,v.x+Math.cos(a)*2.2,v.z+Math.sin(a)*2.2);i++)a=rnd()*TAU;v.to=a;say('bonk',{x:v.x,z:v.z});return}v.x=x;v.z=z;
     for(const s of G.snacks)if(s.age>.8&&!s.gone&&hyp(s.x-x,s.z-z)<.8){s.gone=true;say('gulp',{x:s.x,z:s.z,s})}
     for(const o of mice)if(o.state!=='jar'&&o.safe<=0&&hyp(o.x-x,o.z-z)<.8+ME.r){const dx=o.x-x,dz=o.z-z,d=hyp(dx,dz)||1;o.vx=dx/d*8;o.vz=dz/d*8;o.x+=dx/d*.15;o.z+=dz/d*.15;o.book=false;o.dizzy=.5;if(o===me)me.lock=true;spill(o,.9);o.safe=.9;say('bump',{o,x:o.x,z:o.z});noise(o.x,o.z,9)}}
+  // nobody walks through a cat (a line from his chest to his tail), through a glass or through each other
+  function solid(o){if(o.state==='jar')return;for(const c of G.cats){if(c.state==='leap')continue;const fx=Math.cos(c.face),fz=Math.sin(c.face),k=clamp((o.x-c.x)*fx+(o.z-c.z)*fz,-c.K.long*1.15,c.K.r*.5),dx=o.x-c.x-fx*k,dz=o.z-c.z-fz*k,d=hyp(dx,dz)||.01,q=c.K.r*.62+ME.r-d;if(q>0){o.x+=dx/d*q;o.z+=dz/d*q}}
+    for(const p of G.pals)if(p!==o&&p.state==='jar'){const dx=o.x-p.x,dz=o.z-p.z,d=hyp(dx,dz)||.01,q=1.42-d;if(q>0){o.x+=dx/d*q;o.z+=dz/d*q}}}
   function noise(x,z,r){for(const c of G.cats)if((c.state==='walk'||c.state==='look')&&c.cool<=0&&!c.mind&&hyp(c.x-x,c.z-z)<r){c.state='look';c.t=.35;c.mind={x,z};c.aw=c.aw.map(a=>Math.max(a,.31));c.cool=2;say('hear',{c})}}
 
   /* ---------- picking up, bringing home ---------- */
@@ -160,7 +163,7 @@ export function newGame(rnd=Math.random){
     if(o.load.length&&G.homeOf(o)&&(o.put=(o.put||0)-dt)<=0){o.put=.16;const k=o.load.shift(),extra=G.got>=G.goal;G.got++;const p=(o===me?SNACKS[k].pts*(extra?2:1):5);G.score+=p;if(o===me)G.stats.snacks++;say('home',{o,s:k,p,extra});if(G.got===G.goal)say('goal',{})}}
 
   /* ---------- classmates ---------- */
-  function movePal(p,dt){if(p.state==='jar'){p.vx=p.vz=0;if(hyp(p.x-me.x,p.z-me.z)<1.6&&!me.book){p.free+=dt/1.3;if(p.free>=1){p.state='out';p.free=0;p.safe=2.5;p.wait=.2;G.stats.saved++;G.score+=40;say('saved',{o:p})}}else p.free=Math.max(0,p.free-dt);return}
+  function movePal(p,dt){if(p.state==='jar'){p.vx=p.vz=0;if(hyp(p.x-me.x,p.z-me.z)<2.05&&!me.book){p.free+=dt/1.3;if(p.free>=1){p.state='out';p.free=0;p.safe=2.5;p.wait=.2;G.stats.saved++;G.score+=40;say('saved',{o:p})}}else p.free=Math.max(0,p.free-dt);return}
     p.wait-=dt;p.dizzy=Math.max(0,(p.dizzy||0)-dt);p.look=(p.look||0)-dt;const sharp=lv('walkie')?1.25:p.P.wary;
     if(p.look<=0){p.look=.25;let bad=null,bd=99;for(const c of G.cats){if(c.state==='play'||c.state==='sneeze')continue;const d=hyp(c.x-p.x,c.z-p.z),at=Math.abs(wrap(Math.atan2(p.z-c.z,p.x-c.x)-c.face)),q=c.target===p&&c.state!=='sniff'?0:d;if((c.target===p||d<(at<1?9.5:4.5)*sharp&&sees(c.x,c.z,p))&&q<bd){bd=q;bad=c}}p.bad=bad;
       if(bad){p.calm=1.2+rnd();const hunted=bad.target===p&&bad.state!=='sniff';if(!p.flee||!hunted&&!p.book||hyp(p.flee.x-p.x,p.flee.z-p.z)<.4&&hunted&&!p.book){let best=null,b=-99;for(let i=0;i<14;i++){const s=pick(shelter),a=rnd()*TAU,x=s.x+Math.cos(a)*(s.w+.75),z=s.z+Math.sin(a)*(s.d+.75);if(!F.mouse[tile(x,z)]||Math.abs(x)>W-1||Math.abs(z)>D-1)continue;const q=-hyp(x-p.x,z-p.z)*1.1+hyp(x-bad.x,z-bad.z)*.8+(sees(bad.x,bad.z,{x,z})?0:4);if(q>b){b=q;best={x,z}}}p.flee=best}}}
@@ -169,13 +172,13 @@ export function newGame(rnd=Math.random){
     else{p.flee=null;p.book=false;if(p.wait>0)tx=null;else if(p.load.length){const h=G.homes().slice().sort((a,b)=>hyp(a.x-p.x,a.z-p.z)-hyp(b.x-p.x,b.z-p.z))[0];tx=h.x+Math.cos(h.a)*.9;tz=h.z+Math.sin(h.a)*.9;if(G.homeOf(p))p.wait=2.6}
       else{if(!p.job||p.job.gone){let b=null,bd=99;for(const s of G.snacks){if(s.gone||s.k==='cupcake'&&G.kind!=='party'||G.pals.some(o=>o!==p&&o.job===s))continue;const d=hyp(s.x-p.x,s.z-p.z)*(.6+rnd()*.9)+(hyp(s.x-me.x,s.z-me.z)<4?6:0);if(d<bd){bd=d;b=s}}p.job=b}if(p.job){tx=p.job.x;tz=p.job.z}}}
     let vx=0,vz=0;if(tx!==null&&!p.book){p.wayT=(p.wayT||0)-dt;if(p.wayT<=0||!p.way||hyp(p.wx-tx,p.wz-tz)>.8){p.wayT=.6;p.wx=tx;p.wz=tz;p.way=clear(F.mouse,p.x,p.z,tx,tz)?[[tx,tz]]:[...route(F.mouse,p.x,p.z,tx,tz),[tx,tz]]}while(p.way.length>1&&hyp(p.way[0][0]-p.x,p.way[0][1]-p.z)<.35)p.way.shift();const q=p.way[0];if(q){const dx=q[0]-p.x,dz=q[1]-p.z,d=hyp(dx,dz);if(d>.08){v=Math.min(v,p.way.length>1?9:d*5);vx=dx/d*v;vz=dz/d*v}}}
-    drive(p,vx,vz,dt);for(const o of mice)if(o!==p&&o.state!=='jar'){const dx=p.x-o.x,dz=p.z-o.z,d=hyp(dx,dz)||.01;if(d<.85&&!p.book){p.x+=dx/d*dt*2;p.z+=dz/d*dt*2}}push(p,ME.r,small);if(!p.book)hands(p,dt)}
+    drive(p,vx,vz,dt);for(const o of mice)if(o!==p&&o.state!=='jar'){const dx=p.x-o.x,dz=p.z-o.z,d=hyp(dx,dz)||.01;if(d<.85&&!p.book){const q=Math.min(.85-d,dt*(o===me?7:3.5));p.x+=dx/d*q;p.z+=dz/d*q}}solid(p);push(p,ME.r,small);if(!p.book)hands(p,dt)}
   function drive(o,vx,vz,dt){const k=1-Math.exp(-dt*(o.dizzy>0?3:12));o.vx+=(vx-o.vx)*k;o.vz+=(vz-o.vz)*k;o.x+=o.vx*dt;o.z+=o.vz*dt;if(!(o.dizzy>0)&&hyp(o.vx,o.vz)>.5)o.face=Math.atan2(o.vz,o.vx);o.safe=Math.max(0,o.safe-dt)}
 
   /* ---------- one step ---------- */
   // input: mx, mz where the student walks (length up to 1), hide: held down, toss: one press, aim: an angle for the yarn or null, sleep: one press at the hole once there is enough
   G.step=(dt,I)=>{
-    if(G.phase!=='night')return;G.t+=dt;G.time-=dt;
+    if(G.phase!=='night'){for(const s of G.snacks)s.age+=dt;return}G.t+=dt;G.time-=dt;
     if(G.time<12&&!G.warned){G.warned=true;say('soon',{})}
     if(G.time<=0){if(G.got>=G.goal)dawn();else end('sun');return}
     if(I.sleep&&G.got>=G.goal&&G.homeOf(me)&&!me.load.length){dawn();return}
@@ -184,7 +187,7 @@ export function newGame(rnd=Math.random){
     if(I.hide&&!me.book&&!(me.dizzy>0)&&!G.homeOf(me)){me.book=true;me.hid=0;me.known=false;for(const c of G.cats)if(canSee(c,{...me,book:false})&&(c.state==='hunt'&&c.target===me||c.aw[0]>.55))me.known=true;say('hide',{cosy:G.cosy(me),known:me.known})}
     else if(!I.hide&&me.book){me.book=false;me.known=false;say('unhide',{})}
     if(me.book)me.hid+=dt;me.creeping=me.book&&ml>.2;
-    const sp=(me.book?ME.creep:ME.speed*(1+.1*lv('shoes'))*(1-.055*weight(me)))*(me.dizzy>0?.2:1);drive(me,mx*sp,mz*sp,dt);push(me,me.book?.5:ME.r,small);if(!me.book)hands(me,dt);
+    const sp=(me.book?ME.creep:ME.speed*(1+.1*lv('shoes'))*(1-.055*weight(me)))*(me.dizzy>0?.2:1);drive(me,mx*sp,mz*sp,dt);solid(me);push(me,me.book?.5:ME.r,small);if(!me.book)hands(me,dt);
     if(!me.book&&ml>.6&&!lv('socks')&&!(me.dizzy>0))noise(me.x,me.z,2.7+.55*weight(me));
     if(I.toss&&me.yarn>0&&!me.book){me.yarn--;const a=I.aim??me.face;let q=7;const y={id:++G.id,x:me.x,z:me.z,x0:me.x,z0:me.z,a,t:0};while(q>.6&&!clear(F.vac,...mid(nearest(F.vac,me.x,me.z)),me.x+Math.cos(a)*q,me.z+Math.sin(a)*q))q-=.4;y.q=q;G.yarns.push(y);say('toss',{y})}
     for(const y of G.yarns){y.t+=dt;const k=clamp(y.t/.75),e=1-(1-k)**2;if(k<1||!y.done){y.x=y.x0+Math.cos(y.a)*y.q*e;y.z=y.z0+Math.sin(y.a)*y.q*e}if(k>=1&&!y.done){y.done=true;push(y,.42,big);for(const c of G.cats)if(hyp(c.x-y.x,c.z-y.z)<11&&c.state!=='leap'&&c.state!=='sneeze'){if(c.target)c.target.known=false;c.target=null;c.state='play';c.t=0;c.wayT=0;c.toy=y;c.aw=[0,0,0,0];y.on=1;say('purr',{c})}if(!y.on)y.gone2=6}if(y.done&&!y.on&&(y.gone2-=dt)<=0)y.gone=true}G.yarns=G.yarns.filter(y=>!y.gone);

@@ -19,7 +19,7 @@ export function mind(G,K,rnd=Math.random){let look=0,way=[],to=null,hide=0,I={mx
       else{const jar=G.pals.find(p=>p.state==='jar'),full=G.weight(me)>=Math.max(1,Math.round(G.cap()*K.greedy))||me.load.length&&G.time<14;
         if(full){const h=G.homes().slice().sort((a,b)=>hyp(a.x-me.x,a.z-me.z)-hyp(b.x-me.x,b.z-me.z))[0];walk(h.x+Math.cos(h.a)*.9,h.z+Math.sin(h.a)*.9)}
         else if(G.got>=G.goal&&(G.time<20||K.greedy<1)){walk(0,-14.6);if(G.homeOf(me))I.sleep=true}
-        else if(jar&&hyp(jar.x-me.x,jar.z-me.z)<14&&rnd()<.9){if(hyp(jar.x-me.x,jar.z-me.z)<1.3){I.mx=I.mz=0;return I}walk(jar.x,jar.z)}
+        else if(jar&&hyp(jar.x-me.x,jar.z-me.z)<14&&rnd()<.9){if(hyp(jar.x-me.x,jar.z-me.z)<1.75){I.mx=I.mz=0;return I}walk(jar.x,jar.z)}
         else{let b=null,bd=99;for(const s of G.snacks){const d=hyp(s.x-me.x,s.z-me.z)-SNACKS[s.k].pts*.06;if(d<bd&&G.weight(me)+SNACKS[s.k].w<=G.cap()){bd=d;b=s}}if(b)walk(b.x,b.z);else walk(0,-14.6)}}}
     if(I.hide)return I;I.mx=I.mz=0;if(to){while(way.length>1&&hyp(way[0][0]-me.x,way[0][1]-me.z)<.4)way.shift();const p=way[0]||to,dx=p[0]-me.x,dz=p[1]-me.z,d=hyp(dx,dz);if(d>.15){I.mx=dx/d;I.mz=dz/d}}return I}}
 if(typeof process!=='undefined'&&process.argv[1]&&/bot\.mjs$/.test(process.argv[1])){const N=+process.argv[2]||6,S=+process.argv[3]||1;for(const k in SKILL){const o=[],t0=Date.now();for(let s=S;s<S+N;s++){const r=rand(s),G=newGame(r);G.start();const m=mind(G,SKILL[k],r);let n=0;while(G.phase!=='over'&&n++<60*1200){if(G.phase==='pick'){G.choose(G.offer[Math.floor(r()*G.offer.length)]);continue}G.step(1/60,m(1/60));G.events.length=0;if(!isFinite(G.me.x)||G.cats.some(c=>!isFinite(c.x)))throw Error('lost')}o.push(G)}
