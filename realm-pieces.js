@@ -40,7 +40,7 @@ export const DRESS={
   s2:[['pc-well',8.23,4.75,4.19],['pc-flowerbed',-0.19,-27.59,6.48],['pc-flowerbed',-1.21,-11.91,6.77],['pc-flowerbed',-23.11,-15.2,7.07],['pc-barrels',-0.99,-17.63,8.34],['pc-barrels',5.89,-21.16,4.43],['pc-cart',18.06,-11.79,7.57],['pc-woodpile',-23.32,-0.7,9.72],['pc-woodpile',-21.62,-31.43,8.64]],
   a2:[['pc-well',-2.07,-7.73,6.54],['pc-flowerbed',-14.24,20.83,9.03],['pc-flowerbed',-0.83,-21.43,5.48],['pc-flowerbed',8.97,-31.93,4.99],['pc-barrels',4.64,11.34,9.33],['pc-barrels',8.4,-20.7,5.89],['pc-cart',5.31,16.42,7.76],['pc-woodpile',2.04,23.55,12.47],['pc-woodpile',10.58,-35.53,3.42]]};
 // one landmark in each land: [x, z, turn]
-export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[131.53,-31.13,1.28],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
+export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[147.5,7,-.53],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
 /* The lair of each land's boss: a half ring behind it, open where the roads come in. Only camp and maze models are used.
    way: the direction of its back, in degrees (0 is +z), chosen so that no piece stands on a road.
    parts: [piece, x, z, turn, size, more], seen from the boss, which looks along +z. solid: a box, or the two posts of an arch */

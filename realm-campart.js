@@ -10,7 +10,7 @@
    Each camp is built into a few merged meshes, so all its detail costs
    about as many draw calls as one tree.
    ================================================================ */
-import {thinStill} from './realm-light.js?v=202612240043';
+import {thinStill} from './realm-light.js?v=202612240138';
 const DOOR=2.3,HOLE=1.7,ASIDE=.95;   // ASIDE: how far from the middle of the secret way its rubble starts
 // the brook of Whispering Brook, from its pond to the sea, as seen from the middle of the camp. Trees, rocks and grass keep off it
 export const BROOK={id:'g2',path:[[7.6,1.1],[10,1],[12.6,1.7],[15.6,1.9],[18.4,.7],[21,-.6],[24.5,-1]]};
@@ -354,7 +354,7 @@ Object.assign(YARD,{
     // music stands knocked about, a bell on the floor, a tall drum
     for(const[x,q]of[[-3.4,-.6],[-2.2,-3.2],[6.6,3.4],[-8.6,4.4]]){K.model('camp-musicstand',[x,0,q],[0,rnd(3),0],1.12);K.skip(3);s.c(x,q,.3,1)}
     at();for(const[x,q]of[[-6.4,.2],[7.6,-.9]]){K.skip(4);K.model('camp-wardrum',[x,0,q],[0,x,0],[.85,1.15,.85]);s.c(x,q,.9)}
-    K.skip(1);K.model('maze-t-bell',[-2.6,.62,7.4],[1.35,.4,0],1.5);s.c(-2.6,7.4,.9,1)},
+    K.skip(1);K.model('maze-t-bell',[-2.6,.62,7.4],[1.35,.4,0],1.5);s.c(-2.6,7.65,.68,1)},
   l7(K,O,s,z){const{put,at,rnd}=K;at();
     // the round floor of the big lamp, lens stands, oil jars, the keeper's hut
     put('wood','drum','#e2d6ba',[0,.05,1],[3.2,.1,3.2]);put('wood','drum',GOLD,[0,.07,1],[2.9,.1,2.9]);put('wood','drum',CREAM,[0,.09,1],[2.7,.1,2.7]);
@@ -529,7 +529,10 @@ Object.assign(YARD,{
   a7(K,O,s,z){const{put,at,rnd}=K;at();
     READING.globe(K,9.6,7.6);s.c(9.6,7.6,.7);READING.heap(K,-10.4,6.6,7);s.c(-10.4,6.6,.8);READING.lectern(K,-3.9,9.4,2.7);s.c(-3.9,9.4,.6);READING.ladder(K,11.2,-3.4,-Math.PI/2);s.w(11.3,-3.4,.8,.8,0);READING.heap(K,-8.4,-8.6,5);s.c(-8.4,-8.6,.8);READING.lamp(K,8.2,-8.4);s.c(8.2,-8.4,.35);READING.lamp(K,-11.4,-3.8);s.c(-11.4,-3.8,.35);
     // the Sentinel's seat: one book, shut, with a lock on it
-    s.w(0,-7,2.2,1.5,0);at(0,-6.8,0);put('wood','box','#3a4262',[0,.3,-.2],[2.2,.5,1.5]);put('wood','box',LEAFS,[0,.3,-.1],[2.1,.34,1.5]);put('wood','box',GOLD,[0,.35,.68],[.35,.4,.1]);at()}});
+    s.w(0,-6.85,2.3,1.75,0);at(0,-6.8,0);for(const y of[.05,.62])put('wood','box','#3a4262',[0,y,0],[2.3,.1,1.6]);put('wood','drum','#333a56',[0,.335,-.74],[.335,2.28,.3],[0,0,Math.PI/2]);
+    for(const y of[.15,.24,.33,.42,.51])put('wood','box',LEAFS,[0,y,.02],[2.14,.085,1.46]);
+    for(const e of[-1,1]){for(const q of[-.66,.66])put('wood','box',GOLD,[e*1.03,.64,q],[.3,.1,.32]);put('wood','drum',GOLD,[e*.62,.335,-.76],[.35,.12,.31],[0,0,Math.PI/2])}
+    put('wood','box',GOLD,[0,.36,.8],[.34,.62,.07]);put('wood','box',GOLD,[0,.675,.62],[.34,.03,.42]);put('wood','drum','#2a2f45',[0,.38,.85],[.06,.04,.06],[Math.PI/2,0,0]);put('wood','drum',GOLD,[0,.68,-.05],[.3,.04,.3]);put('wood','drum','#3a4262',[0,.69,-.05],[.2,.05,.2]);at()}});
 
 /* the still parts of a camp. id: which one, g: its group, solid: {c(x,z,r,low), w(x,z,w,d,rot,low)} in the camp's axes; low: a lamp shines over it */
 /* ---------- parts of a camp that are models (models/realm/camp-*.glb, in metres, front to +z) ----------
