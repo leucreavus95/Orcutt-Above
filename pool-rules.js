@@ -12,7 +12,6 @@ export const POWERS={
   trip:{n:'Untied laces',d:'Their laces are loose, so they kick crooked much more often.'}};
 export const FOES=[
   {n:'Lunchbox Lou',s:'He kicks first and looks later',err:.05,wise:.7},
-  {n:'Dizzy Priya',s:'She spins before she kicks',err:.032,wise:.9},
   {n:'Straight Max',s:'He only likes easy shots',err:.021,wise:1},
   {n:'Banana Bea',s:'She sees angles everywhere',err:.013,wise:1},
   {n:'Omar the Calm',s:'He never hurries',err:.007,wise:1},
