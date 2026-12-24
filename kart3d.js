@@ -2,11 +2,11 @@
    Metres. A kart faces +z in its own space and its left is +x. The school is built along the middle line of the track, room by room. Everything except the students is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612240928';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612240928';
-import {easyShadows} from './realm-light.js?v=202612240928';
-import * as K from './rumble-pose.js?v=202612240928';
-import {newGame,buildTrack,floorAt,moverAt,zapAt,zapSoon,gap,LAPS,RIVALS,ITEMS,POWERS,PAY} from './kart-rules.js?v=202612240928';
+import {makeStudent} from './student3d.js?v=202612240936';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612240936';
+import {easyShadows} from './realm-light.js?v=202612240936';
+import * as K from './rumble-pose.js?v=202612240936';
+import {newGame,buildTrack,floorAt,moverAt,zapAt,zapSoon,gap,LAPS,RIVALS,ITEMS,POWERS,PAY} from './kart-rules.js?v=202612240936';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -34,11 +34,18 @@ const FONT='Anton,Impact,"Arial Narrow",system-ui,sans-serif';
 
 /* ---------- shapes: colored parts joined into one mesh ---------- */
 const col=new THREE.Color();
-function part(g,color,at=[0,0,0],turn=[0,0,0],size=[1,1,1]){g=g.index?g.toNonIndexed():g.clone();const n=g.attributes.position.count,c=new Float32Array(n*3);col.set(color);for(let i=0;i<n;i++)col.toArray(c,i*3);g.setAttribute('color',new THREE.BufferAttribute(c,3));
-  g.applyMatrix4(new THREE.Matrix4().compose(V(...at),new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),V(...size)));for(const k in g.attributes)if(!['position','normal','color'].includes(k))g.deleteAttribute(k);return g}
-const join=ps=>mergeGeometries(ps.flat(5)),ball=new THREE.SphereGeometry(1,18,14),cube=new THREE.BoxGeometry(1,1,1),rod=(a,b,h,n=14)=>new THREE.CylinderGeometry(a,b,h,n);
+// moves the points of g. The same sums as applyMatrix4 of three.js, but straight on the numbers: a track has a million of them
+const N3=new THREE.Matrix3();
+function moved(g,m){const e=m.elements,q=N3.getNormalMatrix(m).elements,p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i+=3){let x=p[i],y=p[i+1],z=p[i+2];const w=1/(e[3]*x+e[7]*y+e[11]*z+e[15]);p[i]=(e[0]*x+e[4]*y+e[8]*z+e[12])*w;p[i+1]=(e[1]*x+e[5]*y+e[9]*z+e[13])*w;p[i+2]=(e[2]*x+e[6]*y+e[10]*z+e[14])*w;
+    x=n[i];y=n[i+1];z=n[i+2];const a=q[0]*x+q[3]*y+q[6]*z,b=q[1]*x+q[4]*y+q[7]*z,c=q[2]*x+q[5]*y+q[8]*z,l=1/(Math.sqrt(a*a+b*b+c*c)||1);n[i]=a*l;n[i+1]=b*l;n[i+2]=c*l}return g}
+const shape=o=>{const g=new THREE.BufferGeometry();for(const k in o)g.setAttribute(k,new THREE.BufferAttribute(o[k],3));return g};
+function part(g,color,at=[0,0,0],turn=[0,0,0],size=[1,1,1]){const P=g.attributes.position.array,N=g.attributes.normal.array,I=g.index&&g.index.array,n=I?I.length:P.length/3,p=new Float32Array(n*3),q=new Float32Array(n*3),c=new Float32Array(n*3);col.set(color);
+  for(let i=0,o=0;i<n;i++,o+=3){const k=(I?I[i]:i)*3;p[o]=P[k];p[o+1]=P[k+1];p[o+2]=P[k+2];q[o]=N[k];q[o+1]=N[k+1];q[o+2]=N[k+2];c[o]=col.r;c[o+1]=col.g;c[o+2]=col.b}
+  return moved(shape({position:p,normal:q,color:c}),new THREE.Matrix4().compose(V(...at),new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),V(...size)))}
+const join=ps=>{const l=ps.flat(5),o={};let n=0;for(const g of l)n+=g.attributes.position.array.length;for(const k of['position','normal','color']){const a=o[k]=new Float32Array(n);let i=0;for(const g of l){const b=g.attributes[k].array;a.set(b,i);i+=b.length}}return shape(o)};
+const ball=new THREE.SphereGeometry(1,18,14),cube=new THREE.BoxGeometry(1,1,1),rod=(a,b,h,n=14)=>new THREE.CylinderGeometry(a,b,h,n);
 const box=(c,x,y,z,w,h,d,ry=0)=>part(cube,c,[x,y,z],[0,ry,0],[w,h,d]);
-function bar(c,a,b,r=.03,n=10){const A=V(...a),B=V(...b),d=B.clone().sub(A),L=d.length(),g=part(rod(r,r,L,n),c);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.divideScalar(L)));g.translate(...A.add(B).multiplyScalar(.5).toArray());return g}
+function bar(c,a,b,r=.03,n=10){const A=V(...a),B=V(...b),d=B.clone().sub(A),L=d.length(),g=part(rod(r,r,L,n),c),m=new THREE.Matrix4();moved(g,m.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.divideScalar(L))));return moved(g,m.makeTranslation(...A.add(B).multiplyScalar(.5).toArray()))}
 function slab(w,h,d,r=.08,b=.03){const s=new THREE.Shape(),x=w/2-b,y=h/2-b;r=Math.min(r,x,y);s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);const g=new THREE.ExtrudeGeometry(s,{depth:d-b*2,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:5});g.translate(0,0,-d/2+b);return g}
 const flatSlab=(w,h,d,r,b)=>slab(w,d,h,r,b).rotateX(-PI/2);          // w wide, h high, d deep, lying down
 const paint=(o={})=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,...o}),solid=paint(),shiny=paint({roughness:.32});
@@ -105,11 +112,11 @@ function coats(T){const l=needs(T),now=new Set(l.map(q=>q[0]));for(const[M]of SU
 function coatsAhead(T){const l=needs(T).filter(q=>q[0].map===bare),t=track,go=()=>{if(track!==t||!l.length)return;coat(l.shift());setTimeout(go,120)};setTimeout(go,500)}
 
 /* ---------- a whole track ---------- */
-const world=new THREE.Group();scene.add(world);let track=null;const O={},O2={};
+let track=null,next=null;const O={},O2={};
 // long faces along the track: every quad gets the direction it has to look in, and turns itself that way
 function faces(){const P=[],N=[],U=[];const a=V(),b=V(),n=V();return{quad(p,q,nn){a.set(p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]);b.set(p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]);n.crossVectors(a,b);const d=n.x*nn[0][0]+n.y*nn[0][1]+n.z*nn[0][2];for(const i of d>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]){P.push(...p[i]);N.push(...nn[i]||nn[0]);U.push(...q[i])}},get n(){return P.length},geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g}}}
 const UP=[0,1,0],DOWN=[0,-1,0];
-function along(g,T,s,d,y=0,ry=0){const p=T.at(s,d,{});const m4=new THREE.Matrix4().makeRotationY(p.a+ry).setPosition(p.x,p.y+y,p.z);return[g].flat(9).map(q=>q.applyMatrix4(m4))}
+function along(g,T,s,d,y=0,ry=0){const p=T.at(s,d,{});const m4=new THREE.Matrix4().makeRotationY(p.a+ry).setPosition(p.x,p.y+y,p.z);return[g].flat(9).map(q=>moved(q,m4))}
 const signT={},sign=(t,bg='#e2402e')=>signT[t+bg]??=new THREE.MeshStandardMaterial({roughness:.7,map:texture(canvas(1024,160,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle=bg;x.fillRect(8,8,w-16,h-16);text(x,t,w/2,h/2+4,112,'#fff')}))});
 // things that stand or hang at a wall. The wall is at z 0 and the hall is toward +z; nothing reaches further than karts may drive, unless it hangs above them
 const PROP={
@@ -163,9 +170,23 @@ const near=(T,x,z,r,skip)=>{for(let k=0;k<T.N;k+=4){if(skip&&skip(k))continue;if
 const grassM=new THREE.MeshLambertMaterial({map:texture(canvas(256,256,(x,w)=>{for(let i=0;i<2;i++){x.fillStyle=i?'#86ca61':'#7cbf57';x.fillRect(0,i*w/2,w,w/2)}speck(x,w,w,1500,.035)}),1)});grassM.map.repeat.set(40,40);
 const snowT=texture(canvas(256,256,(x,w)=>{x.fillStyle='#deecf8';x.fillRect(0,0,w,w);for(let i=0;i<40;i++){x.fillStyle=i%2?'rgba(160,195,224,.2)':'rgba(255,255,255,.6)';const X=noise(i)*w,Y=noise(i+.4)*w;for(const o of[0,-w,w])for(const u of[0,-w,w]){x.beginPath();x.ellipse(X+o,Y+u,30,12,.3,0,TAU);x.fill()}}}),1);snowT.repeat.set(40,40);
 const snowM=new THREE.MeshLambertMaterial({map:snowT}),ground=new THREE.Mesh(new THREE.CircleGeometry(300,48).rotateX(-PI/2),grassM);ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-function raise(T){coats(T);const W0=track;world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});world.clear();const W={T,movers:[],lamps:[],fans:[],zaps:[]},cold=T.sky===4;ground.material=cold?snowM:grassM;FLAKES.visible=cold;for(const q of W0?.zaps||[])for(const o of q.strip)o.material.dispose();track=W;const vs=Math.round(T.L/4)*4/T.L/4,solidL=[],add=(g,mat,cast=true)=>{const o=new THREE.Mesh(g,mat);o.castShadow=cast;o.receiveShadow=true;world.add(o);return o};
+// what stands in the rooms is made once and copied
+const kinds={},copy=(k,f)=>{const g=kinds[k]??=join([f()]);return shape({position:g.attributes.position.array.slice(),normal:g.attributes.normal.array.slice(),color:g.attributes.color.array})};
+const startM=new THREE.MeshStandardMaterial({map:checker,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+/* A track is a lot of work: half a second on a slow computer. So build() stops at every yield (at yield 1 until the next picture, because a big piece comes or came), and the next track is made bit by bit while the student looks at the table and the powers (ahead, more).
+   Every piece goes to the graphics card as soon as it is there: it is in the picture once with nothing of it drawn, and then hidden until the race. raise() makes whatever is still missing and shows it. */
+const same=(w,T)=>!!w&&w.T.i===T.i&&w.T.flip===T.flip,plan=T=>{const W={T,g:new THREE.Group(),movers:[],lamps:[],fans:[],zaps:[],sent:0};W.go=build(W);return W};
+function drop(W){W.g.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});for(const q of W.zaps)for(const o of q.strip)o.material.dispose();scene.remove(W.g)}
+function ahead(T){if(same(next,T)||same(track,T))return;if(next)drop(next);next=plan(T);scene.add(next.g)}
+function more(ms){const l=next.g.children,t=performance.now();for(let i=next.sent;i<l.length;i++){const o=l[i];o.visible=false;if(o.isMesh&&!o.userData.keep)o.geometry.computeBoundingSphere()}next.sent=l.length;if(!next.done){let q;do{q=next.go.next();next.done=q.done}while(!q.done&&!q.value&&performance.now()-t<ms)}
+  for(let i=next.sent;i<l.length;i++){const o=l[i];if(!o.isMesh||o.userData.keep){o.visible=false;continue}o.geometry.setDrawRange(0,0);o.frustumCulled=false}}
+function raise(T){coats(T);if(same(track,T)){track.T=T;for(const o of track.lamps)o.material.color.set(DARK);return}
+  const W=same(next,T)?next:plan(T);if(next&&next!==W)drop(next);next=null;while(!W.go.next().done);for(const o of W.g.children){o.visible=o.frustumCulled=true;if(o.isMesh&&!o.userData.keep)o.geometry.setDrawRange(0,Infinity)}
+  if(track)drop(track);track=W;W.T=T;scene.add(W.g);const cold=T.sky===4;ground.material=cold?snowM:grassM;FLAKES.visible=cold}
+const DARK='#3a4468';
+function*build(W){const T=W.T,world=W.g,cold=T.sky===4,vs=Math.round(T.L/4)*4/T.L/4,add=(g,mat,cast=true)=>{const o=new THREE.Mesh(g,mat);o.castShadow=cast;o.receiveShadow=true;world.add(o);return o};
   // where the track crosses over itself, the upper one is a bridge
-  const over=[];for(let k=0;k<T.N;k++){let v=false;if(T.y[k]>2.5)for(let j=0;j<T.N;j+=3)if(Math.abs(gap(j*T.ds,k*T.ds,T.L))>40&&T.y[j]<T.y[k]-2.5&&Math.hypot(T.x[j]-T.x[k],T.z[j]-T.z[k])<13)v=true;over.push(v)}
+  const over=[];for(let k=0;k<T.N;k++){let v=false;if(T.y[k]>2.5)for(let j=0;j<T.N;j+=3)if(!v&&T.y[j]<T.y[k]-2.5&&Math.abs(gap(j*T.ds,k*T.ds,T.L))>40&&Math.hypot(T.x[j]-T.x[k],T.z[j]-T.z[k])<13)v=true;over.push(v)}yield;
   for(const r of T.rooms){const H=LOWS[r.k]?LOW:HIGH,n=Math.max(1,Math.round((r.s1-r.s0)/30));for(let c=0;c<n;c++){const a=mix(r.s0,r.s1,c/n),b=mix(r.s0,r.s1,(c+1)/n),q=Math.max(1,Math.round((b-a)/1)),F=faces(),I=faces(),E=faces(),C=faces();let p=T.at(a,0,{});
       for(let i=0;i<q;i++){const s=mix(a,b,i/q),t=mix(a,b,(i+1)/q),n_=T.at(t-1e-4,0,{}),pt=(o,d,y)=>[o.x+Math.cos(o.a)*d,o.y+y,o.z-Math.sin(o.a)*d],hw=p.w/2,hn=n_.w/2,br=over[Math.floor(s/T.ds)%T.N],lo=o=>br?-.7:-o.y-.12;
         F.quad([pt(p,-hw,0),pt(p,hw,0),pt(n_,hn,0),pt(n_,-hn,0)],[[-hw/4,s*vs],[hw/4,s*vs],[hn/4,t*vs],[-hn/4,t*vs]],[UP]);
@@ -174,38 +195,38 @@ function raise(T){coats(T);const W0=track;world.traverse(o=>{if(o.isMesh&&!o.use
           C.quad([pt(p,X-.05*e,H),pt(n_,Y-.05*e,H),pt(n_,Y+k,H),pt(p,X+k,H)],[[0,0],[0,0],[0,0],[0,0]],[UP]);C.quad([pt(p,X-.05*e,H-.1),pt(n_,Y-.05*e,H-.1),pt(n_,Y-.05*e,H),pt(p,X-.05*e,H)],[[0,0],[0,0],[0,0],[0,0]],[na,nb,nb,na]);
           const y0=lo(p),y1=lo(n_);E.quad([pt(p,X+k,y0),pt(n_,Y+k,y1),pt(n_,Y+k,H),pt(p,X+k,H)],[[-u*1,(y0+p.y)/4],[-w*1,(y1+n_.y)/4],[-w*1,(H+n_.y)/4],[-u*1,(H+p.y)/4]],[no,np,np,no])}
         if(br)C.quad([pt(p,-hw-.28,-.7),pt(p,hw+.28,-.7),pt(n_,hn+.28,-.7),pt(n_,-hn-.28,-.7)],[[0,0],[0,0],[0,0],[0,0]],[DOWN]);p=n_}
-      add(F.geo(),matF[r.k],false);add(I.geo(),matW[r.k]);add(E.geo(),matW.out);const cg=C.geo();cg.deleteAttribute('uv');const nn=cg.attributes.position.count,ca=new Float32Array(nn*3);col.set(CAP[r.k]);for(let i=0;i<nn;i++)col.toArray(ca,i*3);cg.setAttribute('color',new THREE.BufferAttribute(ca,3));add(cg,solid)}
+      add(F.geo(),matF[r.k],false);add(I.geo(),matW[r.k]);add(E.geo(),matW.out);const cg=C.geo();cg.deleteAttribute('uv');const nn=cg.attributes.position.count,ca=new Float32Array(nn*3);col.set(CAP[r.k]);for(let i=0;i<nn;i++)col.toArray(ca,i*3);cg.setAttribute('color',new THREE.BufferAttribute(ca,3));add(cg,solid);yield}
     // a doorway with the name of the room, and what hangs at its walls
     const l=[],w=T.at(r.s0+.4,0,O).w;if(r.s0>1){for(const e of[-1,1])l.push(along(part(slab(.5,4.4,.7,.06,.03),'#f4efe2',[0,2.2,0]),T,r.s0+.4,e*(w/2+.12)));l.push(along(part(slab(w+1,1.05,.6,.08,.04),'#f4efe2',[0,4.5,0]),T,r.s0+.4,0));const g=new THREE.PlaneGeometry(5.6,.86).rotateY(PI).translate(0,0,-.335);const o=add(along(g,T,r.s0+.4,0,4.5)[0],sign(ROOMS[r.k],SIGN[r.k]),false)}
     let j=0;for(let s0=r.s0+6;WITH[r.k]&&s0<r.s1-4;s0+=7.5,j++){const L_=WITH[r.k],e=j%2?1:-1;let s=s0;if(r.k==='volt')s=(Math.round(s0*vs*2-e/4)/2+e/8)/vs;   // a fuse box hangs right over a painted sign
       const q=T.at(s,0,O);if(r.k==='volt'&&1-q.k*e*q.w/2<.87)continue;   // in a tight bend the painted lamps come too close to it
-      if(T.ramps.some(p=>Math.abs(gap(p.s,s,T.L))<0))continue;l.push(along(PROP[L_[(j>>(L_.length>1?0:1))%L_.length]](),T,s,e*q.w/2,0,e>0?-PI/2:PI/2))}
+      if(T.ramps.some(p=>Math.abs(gap(p.s,s,T.L))<0))continue;const k=L_[(j>>(L_.length>1?0:1))%L_.length];l.push(along(copy(k,PROP[k]),T,s,e*q.w/2,0,e>0?-PI/2:PI/2));yield}
     // strings of little flags from wall to wall
-    if(!LOWS[r.k]&&r.k!=='space'&&r.k!=='volt')for(let s=r.s0+13;s<Math.min(r.s1-8,T.L-34);s+=19){const w=T.at(s,0,O).w/2,N=16;let a=null;for(let i=0;i<=N;i++){const f=i/N*2-1,b=[f*w,3.55-.55*(1-f*f)+(Math.abs(f)===1?-.05:0),0];if(a){l.push(along(bar('#ffffff',a,b,.012,4),T,s,0));const g=new THREE.BufferGeometry(),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,h=w/N*.72,A=[x-h,y,0],B=[x+h,y,0],C_=[x,y-.42,0];g.setAttribute('position',new THREE.Float32BufferAttribute([...A,...B,...C_,...B,...A,...C_],3));g.computeVertexNormals();l.push(along(part(g,CONFETTI[i%4]),T,s,0))}a=b}for(const e of[-1,1])l.push(along(bar('#5b6b84',[e*w,2.9,0],[e*w,3.6,0],.035),T,s,0))}
-    if(l.length)add(join(l),solid)}
+    if(!LOWS[r.k]&&r.k!=='space'&&r.k!=='volt')for(let s=r.s0+13;s<Math.min(r.s1-8,T.L-34);s+=19){const w=T.at(s,0,O).w/2,N=16;let a=null;for(let i=0;i<=N;i++){const f=i/N*2-1,b=[f*w,3.55-.55*(1-f*f)+(Math.abs(f)===1?-.05:0),0];if(a){l.push(along(bar('#ffffff',a,b,.012,4),T,s,0));const g=new THREE.BufferGeometry(),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,h=w/N*.72,A=[x-h,y,0],B=[x+h,y,0],C_=[x,y-.42,0];g.setAttribute('position',new THREE.Float32BufferAttribute([...A,...B,...C_,...B,...A,...C_],3));g.computeVertexNormals();l.push(along(part(g,CONFETTI[i%4]),T,s,0))}a=b}for(const e of[-1,1])l.push(along(bar('#5b6b84',[e*w,2.9,0],[e*w,3.6,0],.035),T,s,0));yield}
+    yield 1;if(l.length)add(join(l),solid);yield 1}
   // the start line and its gate, with the three lights that go green
-  const w0=T.at(0,0,O).w,st=add(along(new THREE.PlaneGeometry(w0,2).rotateX(-PI/2),T,.6,0,.012)[0],new THREE.MeshStandardMaterial({map:checker,roughness:.6,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),false);
+  const w0=T.at(0,0,O).w,st=add(along(new THREE.PlaneGeometry(w0,2).rotateX(-PI/2),T,.6,0,.012)[0],startM,false);
   W.gate=add(join([-1,1].flatMap(e=>along([part(slab(.55,4.3,.55,.08,.04),'#e2402e',[0,2.15,0]),box('#ffffff',0,1.2,-.29,.4,.5,.02),box('#ffffff',0,2.4,-.29,.4,.5,.02)],T,3,e*(w0/2+.1))).concat(along([part(slab(w0+1.2,1.25,.75,.1,.05),'#1b2440',[0,4.75,0]),part(slab(3.1,.8,.25,.3,.05),'#0f1530',[0,3.85,-.1])],T,3,0))),solid);
   W.name=add(mergeGeometries([along(new THREE.PlaneGeometry(6.6,1).rotateY(PI),T,2.6,0,4.78)[0],along(new THREE.PlaneGeometry(6.6,1),T,3.4,0,4.78)[0]]),sign(T.n,'#1b2440'),false);
-  for(let i=0;i<3;i++){const o=new THREE.Mesh(LAMP,new THREE.MeshBasicMaterial({color:'#3a4468'}));o.userData.keep=1;const p=T.at(2.74,(1-i)*.9,{});o.position.set(p.x,p.y+3.85,p.z);world.add(o);W.lamps.push(o)}
+  for(let i=0;i<3;i++){const o=new THREE.Mesh(LAMP,new THREE.MeshBasicMaterial({color:DARK}));o.userData.keep=1;const p=T.at(2.74,(1-i)*.9,{});o.position.set(p.x,p.y+3.85,p.z);world.add(o);W.lamps.push(o)}yield;
   for(const p of T.pads)add(along(new THREE.PlaneGeometry(2.9,2.9).rotateX(-PI/2).rotateY(PI),T,p.s,p.d,.03)[0],padM,false);
   T.wet.forEach((p,i)=>{add(along(blob(i*2+1).scale(p.r,1,p.r),T,p.s,p.d,.025)[0],wetM,false)});
   // ramps bend with the hall: an open ring binder to drive up
   for(const r of T.ramps){const l=[],n=8;for(let i=0;i<n;i++){const f=faces(),a=T.at(r.s+r.l*i/n,0,{}),b=T.at(r.s+r.l*(i+1)/n,0,{}),h0=r.h*i/n,h1=r.h*(i+1)/n,pt=(o,d,y)=>[o.x+Math.cos(o.a)*d,o.y+y,o.z-Math.sin(o.a)*d],A=r.d-r.w/2,B=r.d+r.w/2,Z=[[0,0],[0,0],[0,0],[0,0]],put=(q,nn,c)=>{const f=faces();f.quad(q,Z,[nn]);const g=f.geo();g.deleteAttribute('uv');l.push(part(g,c))};
-      put([pt(a,A,h0+.03),pt(a,B,h0+.03),pt(b,B,h1+.03),pt(b,A,h1+.03)],[0,1,0],i%2?'#ffb52e':'#ffffff');for(const[e,D]of[[-1,A],[1,B]]){put([pt(a,D,0),pt(b,D,0),pt(b,D,h1+.03),pt(a,D,h0+.03)],[e*Math.cos(a.a),0,-e*Math.sin(a.a)],'#e2502e')}if(i===n-1)put([pt(b,A,0),pt(b,B,0),pt(b,B,h1+.03),pt(b,A,h1+.03)],[Math.sin(b.a),0,Math.cos(b.a)],'#b8401f')}add(join(l),solid)}
+      put([pt(a,A,h0+.03),pt(a,B,h0+.03),pt(b,B,h1+.03),pt(b,A,h1+.03)],[0,1,0],i%2?'#ffb52e':'#ffffff');for(const[e,D]of[[-1,A],[1,B]]){put([pt(a,D,0),pt(b,D,0),pt(b,D,h1+.03),pt(a,D,h0+.03)],[e*Math.cos(a.a),0,-e*Math.sin(a.a)],'#e2502e')}if(i===n-1)put([pt(b,A,0),pt(b,B,0),pt(b,B,h1+.03),pt(b,A,h1+.03)],[Math.sin(b.a),0,Math.cos(b.a)],'#b8401f')}add(join(l),solid);yield}
   for(const q of T.movers){const o=new THREE.Mesh(MOVE_[q.k],solid);o.castShadow=o.receiveShadow=true;o.userData={keep:1,m:q};world.add(o);W.movers.push(o)}
   // a pool: the water lies over the floor, with the fast streams in it
   const sheet=(s0,l,d,w,y,rep,mat)=>{const f=faces(),n=Math.max(1,Math.round(l)),pt=(o,e)=>[o.x+Math.cos(o.a)*e,o.y+y,o.z-Math.sin(o.a)*e];for(let i=0;i<n;i++){const a=T.at(s0+l*i/n,0,{}),b=T.at(s0+l*(i+1)/n,0,{}),A=w?d-w/2:-a.w/2,B=w?d+w/2:a.w/2,C_=w?d-w/2:-b.w/2,D=w?d+w/2:b.w/2,u=e=>w?(e-d)/w+.5:e/rep,v0=l*i/n/rep,v1=l*(i+1)/n/rep;f.quad([pt(a,A),pt(a,B),pt(b,D),pt(b,C_)],[[u(A),v0],[u(B),v0],[u(D),v1],[u(C_),v1]],[UP])}const o=add(f.geo(),mat,false);o.renderOrder=2;return o};
   for(const r of T.rooms)if(r.k==='water'){sheet(r.s0+.4,r.s1-r.s0-.4,0,0,.13,5,waterM);sheet(r.s0+.4,r.s1-r.s0-.4,0,0,.135,5,rippleM)}for(const f of T.flows)sheet(f.s,f.l,f.d,f.w,.14,3.4,streamM);
-  for(const f of T.fans){add(along(join(FAN()),T,f.s,f.d,0)[0],shiny,false);const o=new THREE.Mesh(BLADES,shiny),p=T.at(f.s,f.d,{});o.position.set(p.x,p.y,p.z);o.userData={keep:1};world.add(o);W.fans.push(o)}
-  for(const z of T.zaps){const w=T.at(z.s,0,O).w/2,q={z,strip:[],arc:[]};add(join([-w+.3,0,w-.3].map(d=>along(join(POST()),T,z.s,d,0)[0])),shiny);for(const e of[1,-1]){const m=stripM[0].clone();m.userData.own=1;q.strip.push(add(along(part(flatSlab(w-.75,.03,.8,.05,.01),'#fff'),T,z.s,e*w/2,.015)[0],m,false));const o=new THREE.Group(),p=T.at(z.s,e>0?.12:-(w-.42),{});for(const y of[.3,.62,.96]){const l=new THREE.Mesh(SPARKS[0],zapM);l.userData={keep:1};l.position.y=y;l.scale.x=w-.54;o.add(l)}o.position.set(p.x,p.y,p.z);o.rotation.y=p.a;world.add(o);q.arc.push(o)}W.zaps.push(q)}
+  for(const f of T.fans){add(along(copy('fan',FAN),T,f.s,f.d,0)[0],shiny,false);const o=new THREE.Mesh(BLADES,shiny),p=T.at(f.s,f.d,{});o.position.set(p.x,p.y,p.z);o.userData={keep:1};world.add(o);W.fans.push(o)}
+  for(const z of T.zaps){const w=T.at(z.s,0,O).w/2,q={z,strip:[],arc:[]};add(join([-w+.3,0,w-.3].map(d=>along(copy('post',POST),T,z.s,d,0)[0])),shiny);for(const e of[1,-1]){const m=stripM[0].clone();m.userData.own=1;q.strip.push(add(along(part(flatSlab(w-.75,.03,.8,.05,.01),'#fff'),T,z.s,e*w/2,.015)[0],m,false));const o=new THREE.Group(),p=T.at(z.s,e>0?.12:-(w-.42),{});for(const y of[.3,.62,.96]){const l=new THREE.Mesh(SPARKS[0],zapM);l.userData={keep:1};l.position.y=y;l.scale.x=w-.54;o.add(l)}o.position.set(p.x,p.y,p.z);o.rotation.y=p.a;world.add(o);q.arc.push(o)}W.zaps.push(q);yield}
   // over the planetarium hang planets
-  for(const r of T.rooms)if(r.k==='space'){const l=[];for(const[f,d,y,q,c,ring]of[[.14,-3,7.5,1.5,'#f0a050',1],[.32,4,8.5,1,'#3f9be0',0],[.5,-4,8,.8,'#e8603c',0],[.66,2.5,7.8,1.7,'#8d6be8',1],[.86,-3,8.6,1.1,'#5fd0b0',0]]){l.push(along([part(ball,c,[0,0,0],[0,0,0],[q,q,q]),...(ring?[part(new THREE.TorusGeometry(q*1.6,q*.13,8,44).rotateX(PI/2).scale(1,.25,1),'#ffe0a0',[0,0,0],[.35,0,.25])]:[part(ball,shade(c,.75),[q*.42,q*.3,-q*.5],[0,0,0],[q*.4,q*.4,q*.42]),part(ball,shade(c,.75),[-q*.4,-q*.2,-q*.52],[0,0,0],[q*.34,q*.36,q*.4])])],T,mix(r.s0,r.s1,f),d,y))}add(join(l),solid,false)}
+  for(const r of T.rooms)if(r.k==='space'){const l=[];for(const[f,d,y,q,c,ring]of[[.14,-3,7.5,1.5,'#f0a050',1],[.32,4,8.5,1,'#3f9be0',0],[.5,-4,8,.8,'#e8603c',0],[.66,2.5,7.8,1.7,'#8d6be8',1],[.86,-3,8.6,1.1,'#5fd0b0',0]]){l.push(along([part(ball,c,[0,0,0],[0,0,0],[q,q,q]),...(ring?[part(new THREE.TorusGeometry(q*1.6,q*.13,8,44).rotateX(PI/2).scale(1,.25,1),'#ffe0a0',[0,0,0],[.35,0,.25])]:[part(ball,shade(c,.75),[q*.42,q*.3,-q*.5],[0,0,0],[q*.4,q*.4,q*.42]),part(ball,shade(c,.75),[-q*.4,-q*.2,-q*.52],[0,0,0],[q*.34,q*.36,q*.4])])],T,mix(r.s0,r.s1,f),d,y))}add(join(l),solid,false);yield}
   // outside: trees, houses and two school buses, wherever the track leaves room
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<T.N;k++){x0=Math.min(x0,T.x[k]);x1=Math.max(x1,T.x[k]);z0=Math.min(z0,T.z[k]);z1=Math.max(z1,T.z[k])}const cx=(x0+x1)/2,cz=(z0+z1)/2;W.c=[cx,cz];const o=[];let made=0;
-  for(let i=0;i<400&&made<95;i++){const x=mix(x0-45,x1+45,noise(i*3.7)),z=mix(z0-45,z1+45,noise(i*9.1+2));if(near(T,x,z,3.4))continue;const s=1+noise(i*5)*.9;made++;o.push(part(rod(.22,.32,2.2,7),'#8a5f3a',[x,1.1*s,z],[0,0,0],[s,s,s]),...(cold?[[2,1.5,1.7],[3,1.15,1.5],[3.9,.75,1.3]].flatMap(([y,q,h])=>[part(new THREE.ConeGeometry(q,h,9),'#2f7a55',[x,y*s,z],[0,i,0],[s,s,s]),part(new THREE.ConeGeometry(q*.62,h*.6,9),'#ffffff',[x,(y+h*.22)*s,z],[0,i,0],[s,s,s])]):[[0,3.1,0,1.5],[.9,2.5,.3,1.0],[-.85,2.6,-.2,1.05],[.1,2.5,-.9,.95]].map(([a,b,c,r])=>part(leaf,['#4f9f4a','#5cae52','#46914a'][i%3],[x+a*s,b*s,z+c*s],[0,i,0],[r*s,r*s*.86,r*s]))))}
-  for(let i=0;i<10;i++){const a=i/10*TAU+.3,r=Math.max(x1-x0,z1-z0)/2+52+noise(i)*22,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,w=16+noise(i*3)*14,h=8+Math.floor(noise(i*7)*3)*3.4,d=11,g=[box(['#d8795a','#e0b06a','#c9d2e0','#e8c9a0'][i%4],0,h/2,0,w,h,d),part(flatSlab(w+.8,.5,d+.8,.1,.05),'#f4efe2',[0,h+.2,0])];for(let f=0;f<Math.floor(h/3.4);f++)for(let k=0;k<Math.floor(w/2.6);k++)g.push(box('#fff',-w/2+1.5+k*2.6,2.1+f*3.4,d/2,1.7,1.9,.12),box('#8fc6e8',-w/2+1.5+k*2.6,2.1+f*3.4,d/2+.05,1.4,1.6,.08));const m4=new THREE.Matrix4().makeRotationY(a+PI).setPosition(x,0,z);o.push(g.map(q=>q.applyMatrix4(m4)))}
-  const far=mesh(o.flat(5),FARM,false,world);far.receiveShadow=false;return W}
+  for(let i=0;i<400&&made<95;i++){const x=mix(x0-45,x1+45,noise(i*3.7)),z=mix(z0-45,z1+45,noise(i*9.1+2));if(near(T,x,z,3.4))continue;const s=1+noise(i*5)*.9;made++;o.push(part(rod(.22,.32,2.2,7),'#8a5f3a',[x,1.1*s,z],[0,0,0],[s,s,s]),...(cold?[[2,1.5,1.7],[3,1.15,1.5],[3.9,.75,1.3]].flatMap(([y,q,h])=>[part(new THREE.ConeGeometry(q,h,9),'#2f7a55',[x,y*s,z],[0,i,0],[s,s,s]),part(new THREE.ConeGeometry(q*.62,h*.6,9),'#ffffff',[x,(y+h*.22)*s,z],[0,i,0],[s,s,s])]):[[0,3.1,0,1.5],[.9,2.5,.3,1.0],[-.85,2.6,-.2,1.05],[.1,2.5,-.9,.95]].map(([a,b,c,r])=>part(leaf,['#4f9f4a','#5cae52','#46914a'][i%3],[x+a*s,b*s,z+c*s],[0,i,0],[r*s,r*s*.86,r*s]))));yield}
+  for(let i=0;i<10;i++){const a=i/10*TAU+.3,r=Math.max(x1-x0,z1-z0)/2+52+noise(i)*22,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,w=16+noise(i*3)*14,h=8+Math.floor(noise(i*7)*3)*3.4,d=11,g=[box(['#d8795a','#e0b06a','#c9d2e0','#e8c9a0'][i%4],0,h/2,0,w,h,d),part(flatSlab(w+.8,.5,d+.8,.1,.05),'#f4efe2',[0,h+.2,0])];for(let f=0;f<Math.floor(h/3.4);f++)for(let k=0;k<Math.floor(w/2.6);k++)g.push(box('#fff',-w/2+1.5+k*2.6,2.1+f*3.4,d/2,1.7,1.9,.12),box('#8fc6e8',-w/2+1.5+k*2.6,2.1+f*3.4,d/2+.05,1.4,1.6,.08));const m4=new THREE.Matrix4().makeRotationY(a+PI).setPosition(x,0,z);o.push(g.map(q=>moved(q,m4)));yield}
+  yield 1;const far=mesh(o.flat(5),FARM,false,world);far.receiveShadow=false}
 const LAMP=new THREE.SphereGeometry(.3,20,14).scale(1,1,.5),FARM=new THREE.MeshLambertMaterial({vertexColors:true}),leaf=new THREE.IcosahedronGeometry(1,1);
 
 /* ---------- the sky: every track has its own time of the day ---------- */
@@ -370,7 +391,7 @@ const dust=(c,n,s='#fff3dd')=>{for(let i=0;i<n;i++)puff(c.x+J(1.1),c.y+.12,c.z+J
 function happened(e,G){const c=e.c,mine=c===G.me,nearby=c&&Math.hypot(c.x-G.me.x,c.z-G.me.z)<26,q=c&&men[c.id];switch(e.k){
   case'race':raise(G.T);chart(G.T);camP=null;skidN=0;skidM.count=0;for(const q of men){q.fresh=true;q.joy=q.woe=q.throw=q.trick=0}for(const k in shown)delete shown[k];$('table').hidden=true;$('place').hidden=false;say(G.T.n+(G.T.flip?', mirrored':''),`Race ${G.race}. Finish in the first three`,2.2);break;
   case'again':say('Rematch!','Finish in the first three to go on',2.2);break;
-  case'count':sound('count');say(String(e.n),'',.8);for(let i=0;i<3;i++)track.lamps[i].material.color.set(i<4-e.n?'#ff3b30':'#3a4468');break;
+  case'count':sound('count');say(String(e.n),'',.8);for(let i=0;i<3;i++)track.lamps[i].material.color.set(i<4-e.n?'#ff3b30':DARK);break;
   case'go':sound('go');say('Go!','',.8);for(const o of track.lamps)o.material.color.set('#4cff6a');if(!known)teach('steer',4.5);setTimeout(()=>{if(G===play_()&&!known)teach('drift',9)},9000);break;
   case'drift':if(mine)sound('drift',120);if(nearby)q.sq=.6;break;case'level':if(mine)sound('level',0,e.l);break;
   case'boost':if(mine){sound('boost');pop(['','Boost!','Big boost!','Super boost!'][e.l],c.x,c.y+2.1,c.z,SPARK[e.l]);if(hint==='drift')hint=''}break;
@@ -390,10 +411,10 @@ function happened(e,G){const c=e.c,mine=c===G.me,nearby=c&&Math.hypot(c.x-G.me.x
   case'gone':{const p=G.T.at(e.p.s,e.p.d,O);if(e.p.k!=='ball')for(let i=0;i<5;i++)fling(scraps,SC,p.x,p.y+.8,p.z,e.p.k==='hunter'?'#ff4b3a':'#ffffff',2.4,.14,.7);break}
   case'place':sound(e.p<e.o?'up':'down',500);$('place').classList.remove('beat');void $('place').offsetWidth;$('place').classList.add('beat');break;
   case'lap':if(mine){if(e.n===LAPS){sound('last');say('Last lap!','',1.4)}else{sound('lap');say('Lap '+e.n,'',1)}}break;
-  case'finish':if(e.ok)coatsAhead(buildTrack(G.order[G.race%G.order.length]));sound(e.ok?'win':'lose');hint='';$('banner').classList.remove('on');table(G,e);if(e.ok)for(let i=0;i<110;i++){const c=G.me;fling(scraps,SC,c.x+J(9),c.y+3+Math.random()*3,c.z+J(9),CONFETTI[i%5],2.5,.15,3,0)}break;
+  case'finish':if(e.ok){const T=buildTrack(...G.which(G.race+1));coatsAhead(T);ahead(T)}sound(e.ok?'win':'lose');hint='';$('banner').classList.remove('on');table(G,e);if(e.ok)for(let i=0;i<110;i++){const c=G.me;fling(scraps,SC,c.x+J(9),c.y+3+Math.random()*3,c.z+J(9),CONFETTI[i%5],2.5,.15,3,0)}break;
   case'pick':offer(G);break;case'power':sound('power');break;case'over':finish(G);break}}
 const useOf=e=>e.item,play_=()=>G;
-function finish(G){sound('over');const n=G.points(),info=`${G.wins} race${G.wins===1?'':'s'} passed, ${G.firsts||0} won, ${G.knocks} hit${G.knocks===1?'':'s'}, ${G.stars} star${G.stars===1?'':'s'}`,better=n>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;known=true;hint='';$('hint').hidden=$('table').hidden=true;$('banner').classList.remove('on');$('endwhy').textContent='Out in race '+G.race;try{localStorage.kartTaught='1';if(!HOST&&better)localStorage.kartBest=n}catch(e){}
+function finish(G){if(!HOST)ahead(buildTrack(...G.which(1)));sound('over');const n=G.points(),info=`${G.wins} race${G.wins===1?'':'s'} passed, ${G.firsts||0} won, ${G.knocks} hit${G.knocks===1?'':'s'}, ${G.stars} star${G.stars===1?'':'s'}`,better=n>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;known=true;hint='';$('hint').hidden=$('table').hidden=true;$('banner').classList.remove('on');$('endwhy').textContent='Out in race '+G.race;try{localStorage.kartTaught='1';if(!HOST&&better)localStorage.kartBest=n}catch(e){}
   setTimeout(()=>{if(G!==mine||title)return;$('end').hidden=false;$('endscore').textContent=n.toLocaleString('en-US')+(n===1?' point':' points');$('endinfo').textContent=line;$('again').hidden=!!HOST;if(!HOST)$('again').focus()},500);
   if(HOST&&HOST.end)try{HOST.end(n)}catch(e){}   // saved now, so leaving early loses nothing
   if(HOST&&HOST.done)setTimeout(()=>{try{HOST.done(n,info)}catch(e){}},3200)}
@@ -444,7 +465,7 @@ const lighten=(i=0)=>{const q=men[i];if(!q)return;q.light=lightStudent(q.st,shap
 const dir=V(),FARAWAY=13;   // metres: further away, a student wears the lighter copies
 function draw(G,dt,t,back=0){FL=G.me.y+.03;shot(G,dt,t);camera.getWorldDirection(dir);
   men.forEach((q,i)=>{const c=G.karts[i],dx=c.x-eye.x,dy=c.y-eye.y,dz=c.z-eye.z,f=dx*dir.x+dy*dir.y+dz*dir.z,v=!!c&&f>-3&&f<120&&!(i&&camT>.5&&Math.hypot(dx,dz)<2.7);q.at.visible=v;if(v){const near=Math.hypot(c.x-G.me.x,c.z-G.me.z)<20;q.light&&q.light.far(f>FARAWAY);if(q.lit!==near){q.lit=near;q.casts||=(l=>(q.at.traverse(o=>{if(o.castShadow)l.push(o)}),l))([]);for(const o of q.casts)o.castShadow=near}drawKart(q,c,G,dt,t)}else{q.shadow.visible=false;q.fresh=true}if(q.name)q.name.visible=!title&&v&&f<34&&f>6});
-  things(G,dt,t,back);bits(dt);R.render(scene,camera)}
+  things(G,dt,t,back);bits(dt);if(next&&!title&&G.phase!=='race'&&G.phase!=='grid')more(4);R.render(scene,camera)}
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
