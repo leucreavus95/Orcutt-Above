@@ -192,7 +192,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),MOVES=['brontos'],NEW={kai:'?6',fern:'?6',crag:'?6',nyx:'?8',arlo:'?6',digby:'?6',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?6',pip:'?6',sage:'?6',thorne:'?6',milo:'?6',brenna:'?6',wick:'?6',brontos:'?2',brakk:'?2'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for brontos VER in brontos3d.js, for brakk VER in brakk3d.js
+const asked=new Set(),MOVES=['brontos'],NEW={kai:'?6',fern:'?6',crag:'?6',nyx:'?8',arlo:'?6',digby:'?6',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?6',pip:'?6',sage:'?6',thorne:'?6',milo:'?6',brenna:'?6',wick:'?6',brontos:'?2',brakk:'?2',burl:'?2'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for brontos VER in brontos3d.js, for brakk VER in brakk3d.js
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   for(const f of[k+'.glb'+(NEW[ch]||''),...(MOVES.includes(ch)?[k+'.moves.glb']:[])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}

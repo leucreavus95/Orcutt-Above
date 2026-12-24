@@ -124,6 +124,20 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
 
+/* ---------- a way home of his own ----------
+   For the champions whose skills are drawn here: instead of running back, he plays the clip "ride" while something of his carries him home. He faces the enemy all the way.
+   a: his spot on the screen (fxSpot before he left). way(t): how far home he is (0 to 1), up(t): how high (metres), t seconds into the clip; down: his feet are on his spot, end: the clip is over.
+   start({at,on}): draw what carries him (at: his place on the floor at a time, on: at a part of the way; both give {x, y, m}). land(): he has landed */
+const fxSoft=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)};
+async function fxHome(u,a,{way,up,down,end,start,land}){fxClose(null);const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
+  const sp=vSp(),to=[A.x,A.z],p=A.way?A.way.p:to,o0=bhSee(...to),see=(x,z)=>{const o=bhSee(x,z),k=o.k/o0.k;return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,m:a.m*k,k}},on=k=>see(...bhOn({p,q:to},k)),at=t=>on(way(t)),n=Math.ceil(down*25),old=A.runs||[];
+  A.want=bhHome(u.side);A.hold=performance.now()+3000;F.loop(uid,'ride');
+  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Array.from({length:n+1},(_,j)=>{const t=j/n*down,q=at(t);return{transform:`translate(${(q.x-a.x).toFixed(1)}px,${(q.y-a.y-(i?0:up(t)*q.m)).toFixed(1)}px) scale(${q.k.toFixed(3)})`}}),{duration:down*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
+  A.way={p,q:to,path:way,sp,t0:performance.now(),ms:down*1000/sp};unit.style.transition=`z-index ${down/sp}s linear`;unit.style.zIndex='';unit.classList.add('casting');   // no turn ring under what carries him
+  start({at,on,see,p,to});
+  await rlbDelay(down*1000);if(land&&unit.isConnected&&rlUI().b&&!F.down(uid))land();
+  bhRest(uid);await rlbDelay((end-down)*1000);A.hold=0;unit.classList.remove('casting');if(!F.down(uid))F.idle(uid,.2);const ring=unit.querySelector('.rlb-ring');if(ring)ring.style.visibility='';unit.style.transition=unit.style.zIndex=''}
+
 /* ---------- skills whose effects are real 3D things (renbattle/live-fx.js and renbattle/fx/) ----------
    old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
 const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
@@ -498,9 +512,26 @@ function burlSweep(uid,d,from,to,m,floor){const H=[];let t0=0;fxAdd(to-from+.16,
   if(H.length<2)return;const w=.13*m,E=H.map((h,i)=>{const p=H[Math.max(0,i-1)],q=H[Math.min(H.length-1,i+1)],l=Math.hypot(q.x-p.x,q.y-p.y)||1,k=w*(1-h.t/.16);return[h,-(q.y-p.y)/l*k,(q.x-p.x)/l*k]});
   const side=(L,v)=>{for(let i=1;i<L.length;i++){const[h,x,y]=L[i-1],[g,X,Y]=L[i],a=h.x+x*v,b=h.y+y*v;if(i<2)c.lineTo(a,b);c.quadraticCurveTo(a,b,(a+g.x+X*v)/2,(b+g.y+Y*v)/2);if(i===L.length-1)c.lineTo(g.x+X*v,g.y+Y*v)}};
   c.fillStyle='rgba(255,238,205,.28)';c.beginPath();side(E,1);side([...E].reverse(),-1);c.fill()},null,floor)}
+// his way home: he stamps a log out of the ground, hops onto it and runs on its top while it rolls home under him, facing the enemy, then hops off at his spot and it rolls on.
+// The clip "ride" has the same times: stamp .24, off the ground .34, on the log .52, off it 1.36, down 1.64
+const BURL_LOG=.2;   // half the log's thickness in metres, as in art/fx3-log-*
+const burlHome=(u,a,st)=>{const K=[1,1.05,1.1][st],r=BURL_LOG*K,H=2*r-.09,G=.26,OFF=1.36,DN=1.64,hop=(t,a,b,h)=>t>a&&t<b?h*4*(t-a)*(b-t)/(b-a)**2:0,way=t=>{const k=Math.min(1,Math.max(0,(t-.46)/(DN-.46)));return k<.25?k*k/.375:k>.75?1-(1-k)**2/.375:(k-.125)/.75};
+  const up=t=>t<.52?H*fxSoft((t-.34)/.15)+hop(t,.34,.52,.10):t<OFF?H:H*(1-fxSoft((t-OFF-.05)/(DN-OFF-.05)))+hop(t,OFF,DN,.2);
+  return fxHome(u,a,{down:DN,end:2.13,way,up,start({at,on,see,p,to}){const len=Math.hypot(to[0]-p[0],to[1]-p[1])||1,h=[(to[0]-p[0])/len,(to[1]-p[1])/len],mm=o=>o.m,L=len/M_;
+      // the log lies across his way: how that looks from here
+      const lie=k=>{const c=bhOn({p,q:to},k),e=[-h[1]*.65*M_,h[0]*.65*M_],A=see(c[0]-e[0],c[1]-e[1]),B=see(c[0]+e[0],c[1]+e[1]),[l,q]=A.x<B.x?[A,B]:[B,A];return{r:Math.atan2(q.y-l.y,q.x-l.x),w:Math.hypot(q.x-l.x,q.y-l.y)/1.3}};
+      // it goes with him until he hops off, then rolls on, slower and slower
+      const v=(way(OFF)-way(OFF-.02))/.02,go=t=>t<OFF?way(t):way(OFF)+v*.42*(1-Math.exp(-(t-OFF)/.42)),s=at(0),sgn=u.side?-1:1;
+      fxLater(G,()=>{rlbShake(false);burlDust(s,8,s.m,.32,.9);burlChips(s,8,s.m,1.6,s.y)});let tk=0;
+      fxAdd(2.15,G,(c,_,dt,t)=>{t+=G;const k=go(t),q=on(k),{r:tilt,w}=lie(k),rise=fxBack(Math.min(1,(t-G)/.2)),R=r*q.m,gone=Math.max(0,(t-2)/.4),i=((Math.floor(sgn*k*L/r/6.283*12)%12)+12)%12;
+        // it comes up out of a line on the floor
+        c.save();if(t<G+.2){c.beginPath();c.rect(q.x-q.m,q.y-2*q.m,2*q.m,2*q.m+R*.25);c.clip()}else{c.fillStyle=`rgba(38,26,14,${.26*(1-gone)})`;c.beginPath();c.ellipse(q.x,q.y+R*.12,w*K*.68,R*.62,tilt,0,6.3);c.fill()}
+        fx3Draw(c,'log-'+(st+1)+'#'+i,0,{x:q.x,y:q.y-R*(2*rise-1)},w*K,{r:tilt,tall:q.m/w,a:1-gone});c.restore();
+        tk+=dt;if(tk>.09&&t>.6&&t<1.7){tk=0;burlDust({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.24,.3);burlChips({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.8,q.y)}},null,true)},
+    land(){burlDust(a,8,a.m,.3,.9);rlbShake(false)}})};
 // Trunk Whack: he runs in and swings the whole trunk across the target
 async function burlWhack(u,e,st){const s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.4,early:.2,after:.75});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
-  burlSweep(u.uid,d,0,.18,m);fxGlow('gold',p,1.1*m,.15);burlChips(p,[14,18,22][st],m,2.6,q.y+.05*m);burlDust(p,6,m,.26,.7,false);rlbShake(true);R.home();await rlbDelay(110);return true}
+  burlSweep(u.uid,d,0,.18,m);fxGlow('gold',p,1.1*m,.15);burlChips(p,[14,18,22][st],m,2.6,q.y+.05*m);burlDust(p,6,m,.26,.7,false);rlbShake(true);rlArenaBack[u.uid]=rlbDelay(620).then(()=>burlHome(u,s,st));await rlbDelay(110);return true}
 // Timber Toss: his stamp shakes a log loose; it hops up, and he bats it at the target
 async function burlToss(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.98,pop=.56;if(!q||!s)return false;const m=s.m,n='burl-log'+(st+1),h=[.23,.26,.29][st];RlFig3d.move(u.uid,1,lead);
   const a=fxAt(s,d,.82,-.1,-.06),b=fxAt(s,d,.82,.66,-.06);await rlbDelay((lead-pop)*1000);
@@ -560,25 +591,20 @@ const brkSide=d=>{const x=d*BH_F[0];return{d:x<0?-1:1,far:d*BH_F[1]<0}};
 const brkDrops=(p,n,m,v=1,floor)=>fxBits(['bead'],p,n,m,{out:[.5*v,1.9*v],up:[.6*v,2.4*v],size:[.04,.1],spin:0,g:8,floor});
 // a picture of water that opens (its first 6 frames) and then keeps moving until it fades
 function brkStay(n,p,m,{life=2,open=.3,floor=false,a=.95,d=1}={}){fxAdd(life,0,(c,u,dt,t)=>{const i=t<open?Math.min(5,Math.floor(t/open*6)):6+Math.floor((t-open)*9)%8,o=Math.min(1,(life-t)/.35);fx3Draw(c,n+'#'+i,0,p,m*(1+.12*(1-o)),{a:a*o,d})},null,floor)}
-const brkCrown=(p,m,k=1)=>fx3('crown',p,m*k,{life:.8,fout:.15,d:Math.random()<.5?-1:1});
+const brkCrown=(p,m,k=1)=>fx3('crown-wide',p,m*k,{life:.8,fout:.15,d:Math.random()<.5?-1:1});
 // soaked: a puddle under him, and water that keeps running off
 function brkSoak(q,life=2.4){fxAdd(life,0,(c,u,dt,t)=>fx3Draw(c,'puddle',0,q,.62*q.m*(1-Math.exp(-t*4)),{a:Math.min(1,(life-t)/.6)}),null,true);
   for(let t=.1;t<life-.5;t+=.13)fxLater(t,()=>{const a=vR(0,6.28);fxBit('bead',{x:q.x+Math.cos(a)*.27*q.m,y:q.y-vR(.45,1)*q.m},.05*q.m,{vy:0,g:6,m:q.m,life:.5,floor:q.y+Math.sin(a)*.1*q.m})})}
 // his way home: a bubble closes round him, lifts him off his feet and carries him back to his spot while he turns round once in it, and bursts as he lands, facing the enemy.
-// The clip "ride" has the same times: off the ground at BRK_UP, down at BRK_DOWN. a: his spot on the screen (fxSpot before he left); landed: what happens as his feet touch his own spot
-const BRK_UP=.3,BRK_DOWN=1.28,BRK_RIDE=1.84;
-async function brkHome(u,a,st,landed){fxClose(null);const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
-  const sp=vSp(),K=[1,1.05,1.12][st],to=[A.x,A.z],p=A.way?A.way.p:to,o0=bhSee(...to),R=.87*K,way=t=>{const k=Math.min(1,Math.max(0,(t-BRK_UP)/(BRK_DOWN-BRK_UP)));return k*k*(3-2*k)},up=t=>.5*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-BRK_UP+.04)/(BRK_DOWN-BRK_UP+.04))))**.85,
-    at=t=>{const o=bhSee(...bhOn({p,q:to},way(t))),m=a.m*o.k/o0.k;return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,m,k:o.k/o0.k}},n=32,old=A.runs||[];
-  A.want=bhHome(u.side);A.hold=performance.now()+3000;F.loop(uid,'ride');
-  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Array.from({length:n+1},(_,j)=>{const t=j/n*BRK_DOWN,q=at(t);return{transform:`translate(${(q.x-a.x).toFixed(1)}px,${(q.y-a.y-(i?0:up(t)*q.m)).toFixed(1)}px) scale(${q.k.toFixed(3)})`}}),{duration:BRK_DOWN*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
-  A.way={p,q:to,path:way,sp,t0:performance.now(),ms:BRK_DOWN*1000/sp};unit.style.transition=`z-index ${BRK_DOWN/sp}s linear`;unit.style.zIndex='';
-  // the bubble: it closes from the floor up, trembles as it leaves the ground, drips on the way and is pressed flat for a moment before it bursts
-  const s=at(0);fx3('swell',s,.85*s.m*K,{life:.42,delay:.02,floor:true,back:true});fxLater(BRK_UP,()=>{fx3('swell',s,.7*s.m*K,{life:.55,floor:true});brkDrops(s,7,s.m,.7,s.y)});let tk=0;
-  fxAdd(BRK_DOWN+.05,.04,(c,_,dt,t)=>{t+=.04;const q=at(t),e=Math.max(0,t-BRK_DOWN),w=.055*Math.sin((t-BRK_UP)*15)*Math.exp(-Math.abs(t-BRK_UP)*2.6)*(t>.2?1:0)-.13*Math.exp(-(((t-BRK_DOWN)/.07)**2)),i=t<BRK_UP?Math.min(5,Math.floor((t-.04)/(BRK_UP-.04)*6)):6+Math.floor((t-BRK_UP)*9)%8,r=R*(1+2.2*e),y=q.y-(up(t)+R*(.78+w))*q.m;
-    fx3Draw(c,'bubble#'+i,0,{x:q.x,y},q.m*r*(1-w*.6),{a:1-e/.09,tall:(1+w)/(1-w*.6)});tk+=dt;if(t>BRK_UP+.1&&t<BRK_DOWN-.15&&tk>.07){tk=0;brkDrops({x:q.x+vR(-.3,.3)*q.m,y:y+R*.9*q.m},1,q.m,.25,q.y)}});
-  await rlbDelay(BRK_DOWN*1000);if(unit.isConnected&&rlUI().b&&!F.down(uid)){brkCrown(a,a.m,.62*K);fx3('swell',a,.95*a.m*K,{life:.65,floor:true});brkDrops({x:a.x,y:a.y-.7*a.m},[14,17,20][st],a.m,1,a.y+.05*a.m);rlbShake(false);if(landed)fxLater(.14,landed)}
-  bhRest(uid);await rlbDelay((BRK_RIDE-BRK_DOWN)*1000);A.hold=0;if(!F.down(uid))F.idle(uid,.2);const ring=unit.querySelector('.rlb-ring');if(ring)ring.style.visibility='';unit.style.transition=unit.style.zIndex=''}
+// The clip "ride" has the same times: off the ground at BRK_UP, down at BRK_DOWN. landed: what happens as his feet touch his own spot
+const BRK_UP=.3,BRK_DOWN=1.28;
+const brkHome=(u,a,st,landed)=>{const K=[1,1.05,1.12][st],R=.87*K,up=t=>.5*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-BRK_UP+.04)/(BRK_DOWN-BRK_UP+.04))))**.85;
+  return fxHome(u,a,{down:BRK_DOWN,end:1.84,way:t=>fxSoft((t-BRK_UP)/(BRK_DOWN-BRK_UP)),up,
+    // the bubble: it closes from the floor up, trembles as it leaves the ground, drips on the way and is pressed flat for a moment before it bursts
+    start({at}){const s=at(0);fx3('swell',s,.85*s.m*K,{life:.42,delay:.02,floor:true,back:true});fxLater(BRK_UP,()=>{fx3('swell',s,.7*s.m*K,{life:.55,floor:true});brkDrops(s,7,s.m,.7,s.y)});let tk=0;
+      fxAdd(BRK_DOWN+.05,.04,(c,_,dt,t)=>{t+=.04;const q=at(t),e=Math.max(0,t-BRK_DOWN),w=.055*Math.sin((t-BRK_UP)*15)*Math.exp(-Math.abs(t-BRK_UP)*2.6)*(t>.2?1:0)-.13*Math.exp(-(((t-BRK_DOWN)/.07)**2)),i=t<BRK_UP?Math.min(5,Math.floor((t-.04)/(BRK_UP-.04)*6)):6+Math.floor((t-BRK_UP)*9)%8,r=R*(1+2.2*e),y=q.y-(up(t)+R*(.78+w))*q.m;
+        fx3Draw(c,'bubble#'+i,0,{x:q.x,y},q.m*r*(1-w*.6),{a:1-e/.09,tall:(1+w)/(1-w*.6)});tk+=dt;if(t>BRK_UP+.1&&t<BRK_DOWN-.15&&tk>.07){tk=0;brkDrops({x:q.x+vR(-.3,.3)*q.m,y:y+R*.9*q.m},1,q.m,.25,q.y)}})},
+    land(){brkCrown(a,a.m,.62*K);fx3('swell',a,.95*a.m*K,{life:.65,floor:true});brkDrops({x:a.x,y:a.y-.7*a.m},[14,17,20][st],a.m,1,a.y+.05*a.m);rlbShake(false);if(landed)fxLater(.14,landed)}})};
 // Clawguard: he runs in and bashes with the back of his claw. Back on his own spot, a scallop shell of water opens in front of him
 async function brkGuard(u,e,st){const uid=u.uid,a=fxSpot(uid),R=await fxRunIn(u,e.t[0],0,{reach:1.02,lead:.4,early:.3,after:.5});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.24,.85);
   fxGlow('teal',p,1.4*m*K,.18);brkDrops(p,[16,20,24][st],m,1.15,q.y+.05*m);brkCrown(q,m,.62*K);fx3('swell',q,.7*m*K,{life:.6,floor:true});rlbShake(true);
