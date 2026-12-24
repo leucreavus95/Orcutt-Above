@@ -14,26 +14,27 @@
    A new scene: art/comic/<id>.webp, 1600 by 900, and a line in SCENES. */
 const RlComic=(()=>{
   // at: the point of the picture (16 wide, 9 high) that must stay in sight, in %. c: colour of its light. fly: what drifts through the air (FLY below)
-  // more: the same champion's other pictures, art/comic/<id>-<name>.webp, each with its own point: spirit = with its nature in the distance, face = close up.
-  // Without an at there is no picture <id>.webp, only those in more
   const SCENES=[
-    {id:'ren',fly:'ember',c:'#ff8a1f',more:{spirit:[40,36],face:[55,53]}},
-    {id:'crag',fly:'rock',c:'#ffa02e',more:{spirit:[41,41],face:[62,40]}},
-    {id:'nyx',fly:'moon',c:'#b79bff',more:{spirit:[42,35],face:[62,40]}},
-    {id:'voltan',fly:'bolt',at:[52,36],c:'#5cc8ff',more:{spirit:[40,31]}},
-    {id:'solenne',fly:'plume',c:'#ffd23f',more:{spirit:[39,40],face:[57,56]}},
-    {id:'origa',fly:'paper',c:'#ffd9a0',more:{spirit:[44,32],face:[63,49]}},
-    {id:'fern',fly:'leaf',at:[56,50],c:'#b6f03c',more:{face:[61,56]}},
-    {id:'digby',fly:'rock',c:'#ffc05a',more:{spirit:[45,35]}},
-    {id:'chime',fly:'chime',c:'#5fe0c8',more:{spirit:[44,44],face:[60,58]}},
-    {id:'wick',fly:'ember',c:'#ffb52e',more:{face:[54,61]}},
-    {id:'burl',fly:'chip',c:'#ffe2ae',more:{spirit:[42,40]}},
-    {id:'brakk',fly:'spray',c:'#3fa8f0',more:{spirit:[45,30]}},
-    {id:'lysa',fly:'glass',c:'#ffb02e',more:{spirit:[43,29],face:[58,41]}},
-    {id:'garrow',fly:'rock',c:'#4fd8b8',more:{face:[50,51]}},
-    {id:'vexis',fly:'leaf',c:'#a8f03c',more:{spirit:[41,32]}},
-    {id:'tink',fly:'ember',c:'#3fe08a',more:{spirit:[43,47],face:[53,42]}},
-    {id:'pip',fly:'leaf',c:'#a4f03c',more:{face:[53,64]}}].flatMap(({more,...s})=>[...(s.at?[{...s,who:s.id}]:[]),...Object.entries(more||{}).map(([n,at])=>({...s,id:s.id+'-'+n,who:s.id,at}))]);
+    {id:'ren',fly:'ember',at:[63,37],c:'#ff8a1f'},
+    {id:'kai',fly:'spray',at:[55,26],c:'#2fd6d0'},
+    {id:'crag',fly:'rock',at:[61,29],c:'#ffa02e'},
+    {id:'nyx',fly:'moon',at:[64,29],c:'#b79bff'},
+    {id:'voltan',fly:'bolt',at:[54,29],c:'#5cc8ff'},
+    {id:'arlo',fly:'snow',at:[67,28],c:'#8fe4ff'},
+    {id:'solenne',fly:'plume',at:[53,46],c:'#ffd23f'},
+    {id:'origa',fly:'paper',at:[63,41],c:'#ffd9a0'},
+    {id:'brontos',fly:'bolt',at:[60,36],c:'#ffd23f'},
+    {id:'fern',fly:'leaf',at:[57,43],c:'#b6f03c'},
+    {id:'digby',fly:'rock',at:[61,33],c:'#ffc05a'},
+    {id:'chime',fly:'chime',at:[61,53],c:'#5fe0c8'},
+    {id:'wick',fly:'ember',at:[60,45],c:'#ffb52e'},
+    {id:'brakk',fly:'spray',at:[58,34],c:'#3fa8f0'},
+    {id:'lysa',fly:'glass',at:[58,29],c:'#ffb02e'},
+    {id:'garrow',fly:'rock',at:[52,38],c:'#4fd8b8'},
+    {id:'vexis',fly:'leaf',at:[58,38],c:'#a8f03c'},
+    {id:'tink',fly:'ember',at:[56,57],c:'#3fe08a'},
+    {id:'pip',fly:'leaf',at:[53,44],c:'#a4f03c'},
+    {id:'frostfang',fly:'snow',at:[43,35],c:'#9fdcff'}];
   const LIMIT=45e3,MIN=3500;
   const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
   const CSS=`
@@ -76,8 +77,8 @@ const RlComic=(()=>{
   // every picture once, in random order, before any comes again. The last one is remembered, so a fresh visit starts with another
   function pick(){let was='';try{was=localStorage.getItem('cmx')}catch(e){}
     if(!bag.length)bag=SCENES.map(s=>[Math.random(),s]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
-    // never the same champion twice in a row
-    const i=bag.findLastIndex(s=>s.who!==was);return bag.splice(i<0?bag.length-1:i,1)[0]}
+    // never the same picture twice in a row
+    const i=bag.findLastIndex(s=>s.id!==was);return bag.splice(i<0?bag.length-1:i,1)[0]}
   // the next picture comes early, so the screen is there at once
   function ahead(){if(!next){next=pick();get(pic(next.id))}return next}
   // what drifts through each scene: [colours, shape, size in vmin, drift across in vmax, drift down in vmax]
@@ -90,7 +91,7 @@ const RlComic=(()=>{
   function frame(s,w,h){const r=16/9,W=Math.max(w,h*r),H=W/r,one=(at,all,room,to)=>{const spare=room-all;if(spare>-1)return[at,50];const off=Math.min(0,Math.max(spare,room*to-all*at/100));return[(off+all*at/100)/room*100,off/spare*100]},a=one(s.at[0],W,w,.5),b=one(s.at[1],H,h,.38);
     return[a[0],b[0],a[1],b[1]].map(v=>+v.toFixed(1))}
   function scene(want){const s=want&&SCENES.find(q=>q.id===want)||ahead(),tall=innerHeight>innerWidth,[fx,fy,ax,ay]=frame(s,innerWidth*(tall?1.6:1),innerHeight),el=document.createElement('div'),img=n=>`<img alt="" src="${pic(n)}">`;if(s===next)next=null;
-    try{localStorage.setItem('cmx',s.who)}catch(e){}
+    try{localStorage.setItem('cmx',s.id)}catch(e){}
     el.className='cmx-box'+(tall?' tall':'');el.style.cssText=`--c:${s.c};--fx:${fx}%;--fy:${fy}%;--ax:${ax}%;--ay:${ay}%`;
     el.innerHTML=`<div class="cmx-mv">${img(s.id)}<div class="cmx-lit">${img(s.id)}</div></div><div class="cmx-gleam"></div>${fly(s.fly)}`;
     el.querySelectorAll('img').forEach(im=>{const on=()=>im.classList.add('on');im.complete&&im.naturalWidth?on():im.onload=on});
