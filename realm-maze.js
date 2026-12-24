@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612241030';
-import {GALE} from './realm-mazegale.js?v=202612241030';
-import {FORGE} from './realm-mazeforge.js?v=202612241030';
-import {GROTTO} from './realm-mazetide.js?v=202612241030';
-import {VAULT} from './realm-mazevault.js?v=202612241030';
-import {NIGHT} from './realm-mazenight.js?v=202612241030';
-import {GLACIER} from './realm-mazefrost.js?v=202612241030';
-import {WING} from './realm-mazewing.js?v=202612241030';
+import {makeFire,wicks} from './realm-fire.js?v=202612241854';
+import {GALE} from './realm-mazegale.js?v=202612241854';
+import {FORGE} from './realm-mazeforge.js?v=202612241854';
+import {GROTTO} from './realm-mazetide.js?v=202612241854';
+import {VAULT} from './realm-mazevault.js?v=202612241854';
+import {NIGHT} from './realm-mazenight.js?v=202612241854';
+import {GLACIER} from './realm-mazefrost.js?v=202612241854';
+import {WING} from './realm-mazewing.js?v=202612241854';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -104,7 +104,14 @@ function oneMaze(world,makePack,DEF){
     const post={rough:block(.9,2.65,.9,0,1.325,0,.05),cut:join([cell(block(.96,.52,.96,0,2.82,0,.05),128,384,256,128),cell(block(1.22,.28,1.22,0,3.2,0,.06),0,384,128,128),cell(new THREE.ConeGeometry(.8,.3,4).rotateY(Math.PI/4).translate(0,3.47,0),384,384,128,128)])};
     return{post,frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(...(LOOK.cut||[1.75,1.72,1.8]))})),iron:A.seeThrough(iron)}})();
 
-  const K={A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
+  // a round spot of light that fades out to nothing, as a picture
+  let softTex=null;const soft=()=>{if(softTex)return softTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);for(const[t,a]of[[0,1],[.18,.72],[.4,.3],[.7,.07],[1,0]])q.addColorStop(t,`rgba(255,255,255,${a})`);x.fillStyle=q;x.fillRect(0,0,128,128);return softTex=new THREE.CanvasTexture(c)};
+  // a five-pointed star that lies on the floor, r wide, its ridges raised a little so that it catches the light
+  const star=r=>{const p=[0,r*.16,0],i=[];for(let k=0;k<10;k++){const a=k*Math.PI/5+Math.PI,q=k%2?r*.45:r*1.12;p.push(Math.sin(a)*q,0,Math.cos(a)*q);i.push(0,1+k,1+(k+1)%10)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(i);const f=g.toNonIndexed();f.computeVertexNormals();return new THREE.Mesh(f,new THREE.MeshLambertMaterial({color:'#ffc23a',emissive:'#a86008'}))};
+  // an old book standing on its foot, its back to +z: boards, pages, a rounded back with two raised bands and a label
+  const book=()=>{const q=new THREE.Group(),m=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e}),skin=m('#e2cd9c','#4a3c22'),gold=m('#d9a23a','#4a3008'),b=(w,h,d,k,x,y,z)=>q.add(G(new THREE.BoxGeometry(w,h,d),k,x,y,z)),bow=(r,h,k,y)=>q.add(G(new THREE.CylinderGeometry(r,r,h,12,1,false,-Math.PI/2,Math.PI).scale(1,1,.5),k,0,y,.1));
+    for(const s of[-1,1])b(.014,.42,.23,skin,s*.053,0,-.015);b(.092,.39,.21,m('#f3ead2','#3c3628'),0,0,-.02);bow(.06,.42,skin,0);for(const y of[-.13,.13])bow(.066,.022,gold,y);bow(.063,.1,m('#8a2f2a','#2a0c0a'),.03);return q};
+  const K={soft,star,book,wicks,A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
     const R=A.seed('maze'+id);
     for(const k in M.rooms){[M.rooms[k].x,M.rooms[k].y]=LAY[k];MAPS[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(H.plan)H.plan(k,c,x,y)}))}
@@ -124,12 +131,12 @@ function oneMaze(world,makePack,DEF){
     const xs=Z.shapes.map(q=>q.x0),B0x=Math.min(...xs)-2,B1x=Math.max(...Z.shapes.map(q=>q.x1))+2,B0z=Math.min(...Z.shapes.map(q=>q.z0))-2,B1z=Math.max(...Z.shapes.map(q=>q.z1))+2,THICK=2.3;
     // everything that follows the outline; made again when the false wall falls
     Z.raise=open=>{if(Z.shell){g.remove(Z.shell);Z.shell.traverse(q=>q.geometry&&q.geometry.dispose());Z.wallSolids.forEach(A.dropSolid)}const S=Z.shell=new THREE.Group();g.add(S);Z.wallSolids=[];Z.shellOpen=open;
-      const f=floorAt=field(open),F=grid(f,B0x,B0z,B1x,B1z,.5),W=list(),L=list(),fl=list();
-      for(const ring of F.rings(0)){const Q=even(ring,f,.55,1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f);
+      const f=floorAt=field(open),F=grid(f,B0x,B0z,B1x,B1z,.5),W=list(),L=list(),fl=list(),FOOT=LOOK.base?LOOK.base-.05:0;
+      for(const ring of F.rings(0)){const Q=even(ring,f,.55,1);sweep(W,Q,[[0,H.carve?FOOT:0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f);   // where the floor is cut away, the wall goes on down
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
       // outside, a wall goes down to the ground below: the sides of pits and pools stay behind it
-      const FOOT=LOOK.base?LOOK.base-.05:0;for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,FOOT,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
+      for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,FOOT,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
       F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL+.34,.14,THICK-.14,1.03,2.2);   // the second sheet, just under the first, closes the gaps in sharp corners
       (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
@@ -186,8 +193,13 @@ function oneMaze(world,makePack,DEF){
     // chests and loose gold
     for(const k of['chest',SECRET.wall,SECRET.roof]){const[x,z]=DEF.chestAt&&DEF.chestAt[k]?tile(M.rooms[k],...DEF.chestAt[k]):mid(M.rooms[k]),c=A.chestModel(1.3);c.position.y=0;put('c_'+k,c,x,z,.7)}
     DEF.gold.map(([k,r,i,j])=>[k,M.rooms[r],i,j]).forEach(([k,r,i,j])=>{const f=new THREE.Group();if(DEF.real)f.add(real('maze-goldpile',{shape:b=>b.rotateY(i*2+j)}));else for(let n=0;n<7;n++)f.add(G(new THREE.CylinderGeometry(.16,.16,.06,10),new THREE.MeshLambertMaterial({color:'#ffc83a',emissive:'#6a4a00'}),(n%3-1)*.24,.05+(n/3|0)*.07,((n*7)%3-1)*.22));put(k,f,wx(r.x+i),wz(r.y+j))});
-    // the way out
-    {const[x]=mid(M.rooms.in),z=wz(-1),e=new THREE.Mesh(new THREE.PlaneGeometry(3.8,2.8),new THREE.MeshBasicMaterial({color:'#dff6ff',transparent:true,opacity:.75}));e.position.y=1.4;put('out',e,x,z);e.rotation.y=Math.PI}
+    // the way out: a stone doorway with daylight in it that drifts slowly, and falls onto the floor in front
+    {const[x]=mid(M.rooms.in),z=wz(-1),e=new THREE.Group(),f=G(gate.frame,gate.stone,0,0,-.35),day=new THREE.ShaderMaterial({uniforms:{t:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`varying vec2 v;uniform float t;void main(){float x=v.x-.5,s=.5+.5*sin(x*17.+v.y*2.6+t*.5)*sin(x*7.-v.y*1.3-t*.31),m=exp(-x*x*16.-pow(max(0.,v.y-.12),2.)*2.6);
+          vec3 c=mix(mix(vec3(.62,.80,.86),vec3(.30,.56,.82),v.y),vec3(1.,.90,.62),clamp(m*(.85+.3*s),0.,1.));c+=vec3(.10,.09,.06)*s*(1.-.6*v.y);c*=.62+.38*smoothstep(0.,.16,.5-abs(x))*smoothstep(0.,.12,1.-v.y);gl_FragColor=vec4(c,1.);
+          #include <colorspace_fragment>
+        }`}),sheet=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.1),day),fall=new THREE.Mesh(new THREE.PlaneGeometry(4.6,6).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:soft(),color:'#ffe9b8',transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
+      sheet.position.set(0,1.55,-.3);sheet.rotation.y=Math.PI;fall.position.set(0,.03,-1.2);e.add(f,sheet,fall);e.userData.go=now=>{day.uniforms.t.value=now/1000%4096};put('out',e,x,z);for(const q of[-1,1])A.solidB(x+q*1.98,z-.35,.76,.9,0)}
     // packs
     for(const k in M.packs){const q=M.packs[k],r=M.rooms[k],[x,z]=mid(r),o2={m:q.m,lead:q.lead,x,z,yaw:0,reg:id[0],boss:q.boss,sleep:q.sleep};
       if(DEF.pack)DEF.pack(k,o2);Z.packs[k]=makePack(o2)}
@@ -244,7 +256,7 @@ function oneMaze(world,makePack,DEF){
     for(const n in Z.doors){const d=Z.doors[n];d.y=(d.y||0)+((d.o?(d.up?2.5:-3.4):0)-(d.y||0))*Math.min(1,dt*2.5);d.g.position.y=d.y;if(d.tags)for(const q of d.tags)q.visible=d.y<1.35}   // the discs slip into the lintel and stay there
     Z.doors.crack.g.visible=!!s.crack&&Z.doors.crack.y>-3.3;Z.roof.visible=!s.seen[SECRET.roof]&&!Z.loftWay(me.x,me.z);Z.props['c_'+SECRET.wall].visible=!!s.crack;Z.props['c_'+SECRET.roof].visible=!Z.roof.visible;
     const P=Z.props;if(P.fire.userData.lit)P.fire.userData.lit(!!s.fire,now);else{P.fire.userData.f.scale.y=1+Math.sin(now*.02)*.2;P.fire.userData.f.material.color.set(s.fire?'#ffb04a':'#8a6a5a')}
-    if(H.step)H.step(dt,now,k,s,quiet,P);
+    P.out.userData.go(now);if(H.step)H.step(dt,now,k,s,quiet,P);
     if(quiet||Z.wait)offer('',null);else{const q=Object.values(Z.packs).find(q=>!q.gone&&q.waits);if(q)offer('Start the fight',q.start);else spots(k)}   // right after a battle a pack waits for the student
     if(!quiet&&!Z.wait){
       for(const n in Z.packs){const q=Z.packs[n];if(q.gone)continue;const rm=M.rooms[n],[cx,cz]=mid(rm),hit=q.step(dt,now,speed,(x,z)=>Math.abs(x-cx)<N*T/2+4&&Math.abs(z-cz)<N*T/2+4);
