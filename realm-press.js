@@ -21,7 +21,7 @@ const css=document.createElement('style');css.textContent=`
 document.head.appendChild(css);
 /* ---------- the sounds: real recordings (sources: sounds/list.md in the project's folder) ----------
    Only the site's page plays them, the worlds inside it ask it to. They follow the speaker button, the Sound slider and the teacher's switch. */
-const SND={click:['ui-click',.5],pay:['coin-out',1],get:['coin-in',1]},ver=site&&document.currentScript?new URL(document.currentScript.src).search:'';
+const SND={click:['ui-click',.8],pay:['coin-out',1],get:['coin-in',1]},ver=site&&document.currentScript?new URL(document.currentScript.src).search:'';
 const raw={},buf={};let ctx=null,nap=0;
 if(site)for(const k in SND)raw[k]=fetch('audio/sfx/'+SND[k][0]+'.mp3'+ver).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 async function ring(k,wait=0){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return;const t0=performance.now();

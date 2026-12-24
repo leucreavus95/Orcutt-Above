@@ -3,9 +3,9 @@
    The camera stands at one of the four stations. Only what that station shows is drawn, so classmates cost nothing while you cook. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612242124';
-import * as K from './rumble-pose.js?v=202612242124';
-import {newGame,STATIONS,SAUCES,TOPS,SIDES,BAKES,BURNT,RAW,SPOTS,HEARTS,PERKS,EDGE,covered,letter} from './lunch-rules.js?v=202612242124';
+import {makeStudent} from './student3d.js?v=202612242130';
+import * as K from './rumble-pose.js?v=202612242130';
+import {newGame,STATIONS,SAUCES,TOPS,SIDES,BAKES,BURNT,RAW,SPOTS,HEARTS,PERKS,EDGE,covered,letter} from './lunch-rules.js?v=202612242130';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
