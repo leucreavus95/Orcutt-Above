@@ -10,7 +10,7 @@ function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.nod
 
 /* ---------- effects engine (canvas) ---------- */
 const RL_VP={fire:['#fff3c4','#ffb03d','#ff5a1f','#c4251a'],water:['#ffffff','#bfe9ff','#5fb8ff','#1f6fd1'],wind:['#ffffff','#d9ffd6','#7be08a','#2fa35a'],light:['#ffffff','#fffbe0','#ffe27a','#ffc61a'],dark:['#f0e0ff','#c9a6ff','#8a4dff','#3a1a7a']};
-const VFX={cv:null,c:null,parts:[],items:[],raf:0,W:0,H:0,kind:'',amb:0,last:0,fine:1,drawn:1};
+const VFX={cv:null,c:null,parts:[],items:[],raf:0,W:0,H:0,kind:'',amb:0,last:0,fine:1,drawn:1,calm:false,clean:false};   // calm: a slow computer, no leaves or sparks in the air (realm-arena3d.js). clean: nothing is on the canvas
 function vfxInit(kind){const cv=document.getElementById('rlb-vfx');if(!cv)return;VFX.cv=cv;VFX.c=cv.getContext('2d');VFX.kind=kind;vfxSize();if(!VFX.raf){VFX.last=performance.now();VFX.raf=requestAnimationFrame(vfxLoop)}}
 // how many points the effects get for each point of the page. fine: less on a slow computer (realm-arena3d.js); effects are soft, so it hardly shows
 const vfxDpr=most=>Math.min(most,window.devicePixelRatio||1)*VFX.fine;
@@ -26,10 +26,11 @@ function vfxLoop(now){
     else{vfxFlush();VFX.raf=0;VFX.parts=[];if(!rlUI().b)fx3Drop();return}}
   const dt=Math.min(.05,(now-VFX.last)/1000);VFX.last=now;const c=VFX.c,W=VFX.W,H=VFX.H;
   if(W<2||VFX.drawn!==VFX.fine){vfxSize()}
-  c.clearRect(0,0,W,H);
+  // an empty canvas is left alone, so the browser doesn't have to paint it again
+  const idle=!VFX.items.length&&!VFX.parts.length;if(!idle||!VFX.clean)c.clearRect(0,0,W,H);VFX.clean=idle;
   // ambient
   VFX.amb+=dt;const k=VFX.kind,amb={wind:[.12,()=>vfxP({x:-10,y:vR(0,H*.7),vx:vR(40,90),vy:vR(-5,15),life:vR(5,9),s:vR(4,7),c:rlRand(['#7be08a','#b5f5c4','#d9c46a']),shape:'leaf',vr:vR(-3,3),glow:false})],fire:[.06,()=>vfxP({x:vR(0,W),y:H+5,vx:vR(-10,10),vy:vR(-60,-30),life:vR(2.5,5),s:vR(1.5,3.5),c:rlRand(['#ffb03d','#ff6a3d','#ffd27a'])})],water:[.15,()=>vfxP({x:vR(0,W),y:H+5,vx:vR(-6,6),vy:vR(-40,-20),life:vR(3,6),s:vR(2,5),c:'#bfe9ff',shape:'ring',glow:false})],light:[.1,()=>vfxP({x:vR(0,W),y:vR(0,H*.8),vy:vR(-8,-2),life:vR(2,4),s:vR(1.5,3),c:'#fff6c9',shape:'star'})],dark:[.12,()=>vfxP({x:vR(0,W),y:vR(H*.3,H),vx:vR(-6,6),vy:vR(-14,-4),life:vR(3,6),s:vR(2,4),c:'#c9a6ff'})],arena:[.2,()=>vfxP({x:vR(0,W),y:-5,vx:vR(-15,15),vy:vR(40,80),life:vR(3,5),s:vR(3,5),c:rlRand(['#ffd60a','#4aa8ff','#ff4d6d','#38d39f']),shape:'sq',vr:vR(-6,6),glow:false})],snow:[.07,()=>vfxP({x:vR(-60,W),y:-5,vx:vR(6,30),vy:vR(28,62),life:vR(6,11),s:vR(1.5,4),c:'#ffffff'})],archive:[.18,()=>vfxP({x:vR(0,W),y:vR(0,H*.6),vx:vR(-4,4),vy:vR(2,8),life:vR(4,7),s:vR(1,2.4),c:'#f1e2b0'})]}[k];
-  if(amb&&!STILL&&VFX.amb>amb[0]){VFX.amb=0;amb[1]()}
+  if(amb&&!STILL&&!VFX.calm&&VFX.amb>amb[0]){VFX.amb=0;amb[1]()}
   bhOnce(()=>{for(const it of VFX.items){try{c.save();it.step(dt,c)}catch(e){it.done=true;if(it.res)it.res()}finally{c.restore()}}});VFX.items=VFX.items.filter(i=>!i.done);
   c.globalCompositeOperation='lighter';
   for(const p of VFX.parts){p.life-=dt;p.vx=(p.vx+p.ax*dt)*p.drag;p.vy=(p.vy+p.ay*dt)*p.drag;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;p.s+=p.grow*dt;

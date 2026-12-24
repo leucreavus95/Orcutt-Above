@@ -9,8 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612240051';
-import {fitPictures,freshBones,easyShadows} from './realm-light.js?v=202612240051';
+import * as props from './realm-props3d.js?v=202612240122';
+import {softCircle} from './realm-rounds.js?v=202612240122';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240122';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -112,12 +113,19 @@ export const arena={on:false,kind:'',place:null,busy:'',bad:new Set(),level:0};
 // a computer that was slow in the world (makePace) starts its fights lighter, instead of finding out in the middle of one
 try{if(+localStorage.getItem('rl3-pace2')>3)arena.level=2}catch(e){};
 let sheet=null,hits=null,cam=null,rest=null,view=null,rings=new Map(),slow=0,then=0,nth=0;
+/* On a Chromebook and every other slow computer a soft circle lies under each fighter instead of a detailed shadow (Albert, Dec 23). Decided at the first
+   fight and then left alone: the drawing programs are other ones without a shadow, and making them anew would stop a fight. */
+let round=null,discs=null;const _d=new THREE.Matrix4();
+function circles(scene,figs,P){if(!discs){discs=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:softCircle(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),24);discs.frustumCulled=false;discs.renderOrder=1}
+  if(discs.parent!==scene)scene.add(discs);if(!P.bare){P.bare=true;P.group.traverse(o=>{if(o.material&&o.material.isShadowMaterial)o.visible=false})}
+  let n=0;for(const F of figs){if(!F.see||n>=24)continue;const p=F.see.p,y=BH.floor+P.rise(p.x,p.z),r=.5*F.boxH*Math.sqrt(Math.max(0,Math.min(1,F.see.alpha)))*Math.max(.55,1-Math.max(0,p.y-y)*.12);if(r<.02)continue;discs.setMatrixAt(n++,_d.makeScale(r,1,r).setPosition(p.x,y+.04,p.z))}
+  discs.count=n;discs.visible=n>0;discs.instanceMatrix.needsUpdate=true}
 export const wanted=()=>{const b=document.querySelector('#rlb-stage .rl-bgart');return b&&KINDS.has(b.dataset.kind)&&!arena.bad.has(b.dataset.kind)?b:null};
 // is the place ready? Loads it when a battle there begins
 export function ready(scene){const b=wanted(),k=b&&b.dataset.kind;if(!k){leave(scene);return null}
   if(arena.kind!==k){leave(scene);if(arena.busy!==k){arena.busy=k;build(k).then(p=>{if(arena.busy!==k)return p.drop();arena.busy='';arena.place=p;arena.kind=k}).catch(e=>{arena.bad.add(k);setTimeout(()=>arena.bad.delete(k),8000);arena.busy='';console.warn('3D arena unavailable',k,e)})}return null}
   return b}
-export function leave(scene){if(arena.on){arena.on=false;if(arena.place)scene.remove(arena.place.group);if(sheet)scene.remove(sheet,hits);for(const r of rings.values())scene.remove(r);rings.clear();props.clear(scene);const s=document.getElementById('rlb-stage');if(s)s.classList.remove('a3d')}
+export function leave(scene){if(arena.on){arena.on=false;if(arena.place)scene.remove(arena.place.group);if(sheet)scene.remove(sheet,hits);if(discs)scene.remove(discs);for(const r of rings.values())scene.remove(r);rings.clear();props.clear(scene);const s=document.getElementById('rlb-stage');if(s)s.classList.remove('a3d')}
   const b=wanted();if(arena.place&&!(b&&b.dataset.kind===arena.kind)){arena.place.drop();arena.place=null;arena.kind=''}}
 function enter(scene){if(arena.on)return;arena.on=true;scene.add(arena.place.group);if(!sheet){sheet=floorSheet();hits=floorSheet(6)}scene.add(sheet,hits);slow=0;then=0}
 // both cameras: where it rests, and where it is now (bhCamera). The canvas is a little larger than the stage
@@ -159,8 +167,8 @@ export const unseat=F=>{F.hold.matrix.identity();F.hold.matrixWorld.identity();F
 /* one picture of the battle. figs: every figure that is ready, already posed. fx: moves the skills' own 3D things on, once everybody is in place */
 export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene);aim(box);const P=arena.place,el=R.domElement,stage=document.getElementById('rlb-stage');if(!stage.classList.contains('a3d'))stage.classList.add('a3d');
   // too slow here: fewer pixels first, then a small shadow that is made anew only for every second or third picture
-  const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>(arena.level<2?29:42)&&arena.level<3){arena.level++;slow=16}}then=now;
-  VFX.fine=arena.level>1?.75:1;const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
+  const dt=Math.min(.1,Math.max(0,now-then)/1000);if(then&&now-then<400){slow=slow*.988+(now-then)*.012;if(slow>(arena.level>1?42:window.steadyRun&&steadyRun.capped?38:29)&&arena.level<3){arena.level++;slow=16}}then=now;
+  if(round===null)round=keptStep()>0;VFX.calm=round;VFX.fine=round?.6:arena.level>1?.75:1;const dpr=Math.min([1.5,1,.75,.6][arena.level],window.devicePixelRatio||1),w=Math.round(view.bw*dpr),h=Math.round(view.bh*dpr);if(!w||!h)return;
   if(el.width!==w||el.height!==h)R.setSize(w,h,false);if(el.parentNode!==box){el.className='rl-a3';box.appendChild(el)}
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
   for(const F of figs){if(stand(F,now))seat(F);else F.hold.visible=false}
@@ -174,9 +182,10 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene)
   for(const F of figs)if(F.see)front(F,hits.visible&&fxHitCv.fxAt?fxHitCv.fxAt[1]:null);
   props.place(scene,dt,(x,z)=>BH.floor+P.rise(x,z));
   // light: the sun of the place, its sky, and a soft light from the viewer's side, so that backs are not dark
-  sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();if(!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
-  rim.position.set(-14,14,30);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  const small=arena.level>1;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small;if(small){if(nth++%(arena.level>2?3:2)===0)R.shadowMap.needsUpdate=true;else freshBones(R)}
+  if(round)circles(scene,figs,P);
+  sun.position.copy(P.sun);sun.target.position.set(0,0,-2);sun.target.updateMatrixWorld();if(!round&&!sun.castShadow){sun.castShadow=true;const c=sun.shadow.camera;Object.assign(c,{left:-19,right:19,top:15,bottom:-15,near:10,far:90});c.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;sun.shadow.radius=2.5}
+  rim.position.set(-14,14,30);R.shadowMap.enabled=!round;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  const small=!round&&arena.level>1;if(small&&sun.shadow.mapSize.x>768){sun.shadow.mapSize.set(768,768);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}R.shadowMap.autoUpdate=!small&&!round;if(small){if(nth++%(arena.level>2?3:2)===0)R.shadowMap.needsUpdate=true;else freshBones(R)}
   if(arena.level||navigator.deviceMemory<=4)fitPictures(scene,cam,R,now);   // smaller pictures for the fighters on a slow computer, where nobody can tell
   R.setScissorTest(false);R.setViewport(0,0,w,h);R.setClearColor(P.U.fogC.value,1);R.clear();R.render(scene,cam);prepare(R,scene,cam,figs,lights);R.setScissorTest(true);R.setClearColor(0,0)}
 /* ---------- drawing programs made ahead ----------

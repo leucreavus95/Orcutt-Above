@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612240051';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240051';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240051';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240051';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240051';
+import {makeStudent} from './student3d.js?v=202612240122';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240122';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240122';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240122';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240122';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -70,7 +70,7 @@ const LONGEST=2.6,SPARE=.15,TELE=16;   // never further in the past than this; w
 export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99}){
   const all=new Map(),frustum=new THREE.Frustum(),M=new THREE.Matrix4(),ball=new THREE.Sphere();let queue=Promise.resolve();
   // someone comes ashore: {id, name, look}. They appear once their body is made
-  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emo:null,due:null,g:null,skip:0,play:null,rate:1,need:0,vx:0,vz:0};all.set(p.id,o);
+  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emo:null,due:[],g:null,skip:0,play:null,rate:1,need:0,vx:0,vz:0};all.set(p.id,o);
     const g=new THREE.Group();g.visible=false;scene.add(g);o.g=g;
     queue=queue.then(async()=>{if(all.get(p.id)!==o)return;const b=await lightBody(p.look),st=b.st;o.own=b.own;if(all.get(p.id)!==o)return;
       // a skeleton of their own, copied from the tailor's figure
@@ -92,7 +92,9 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   /* news of someone: where they were at time t (seconds, on the clock of this page), u, how high above the ground, and w, which way they face.
      Everyone is shown a little in the past, so there is nearly always a next message to walk toward. How little depends on their connection and ours:
      need is the longest wait for a message lately. When the next one is late all the same, they slow down and wait, and never jump. */
-  function news(id,m){const o=all.get(id);if(!o)return;if(m.e)o.due={e:m.e,t:m.t};const b=o.buf,l=b[b.length-1];if(l&&m.t<=l.t)return;
+  function news(id,m){const o=all.get(id);if(!o)return;const last=o.due[o.due.length-1],held=last?!!last.e&&EMOTES[last.e]?.hold:o.emo?.held;
+    if(m.e||held&&m.e===0){o.due.push({e:m.e,t:m.t});if(o.due.length>3)o.due.shift()}   // 0: the dance they were in is over (their page says so)
+    const b=o.buf,l=b[b.length-1];if(l&&m.t<=l.t)return;
     if(l){const gap=m.t-l.t,far=Math.hypot(m.x-l.x,m.z-l.z);
       if(gap>usual*2+.05){const from=Math.max(l.t,m.t-Math.max(usual,far/8));if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u,w:l.w});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
       else{const wait=performance.now()/1000-l.t;if(wait<9)o.need=Math.max(o.need,Math.min(LONGEST,wait));if(o.play!==null&&o.play>l.t){o.play=l.t;o.rate=0}}}   // the walk goes on where it had to stop
@@ -118,7 +120,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       if(o.spd>.5&&d>.001){const w=Math.atan2(dx,dz)-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}
       else if(face!=null&&o.spd<.5){const w=face-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}   // standing: they look where they look on their own screen
       if(!o.ready)continue;if(o.off){o.g.visible=false;stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(o.x,o.z)+(o.up||0);
-      if(o.due&&(t>=o.due.t+.6||t>=o.due.t&&(o.spd<.8||o.mount))){(o.emo??=makeEmoter(o.turn)).play(o.due.e,o.spd>.8||!!o.mount);o.due=null}   // when they are seen to be where they made it
+      const due=o.due[0];if(due&&(t>=due.t+.6||t>=due.t&&(o.spd<.8||o.mount||EMOTES[due.e]?.arms))){if(due.e)(o.emo??=makeEmoter(o.turn)).play(due.e,o.spd>.8||!!o.mount);else if(o.emo?.held)o.emo.stop();o.due.shift()}   // when they are seen to be where they made it. Two quickly after each other come one after the other
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){o.g.visible=false;stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
       o.g.visible=true;o.g.position.set(o.x,y,o.z);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;near?stats.near++:stats.far++;
