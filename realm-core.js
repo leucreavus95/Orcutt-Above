@@ -559,7 +559,7 @@ function rlVisit(p,id){p.pos=id;p.vis[id]=1;p.seen[id]=1;rlAdj(id).forEach(a=>{p
 const rlStageXp=lv=>Math.round(100+lv*lv*.17);
 
 /* ---------- quests ---------- */
-function rlDailies(p){const d=rlDay();if(!p.daily||p.daily.day!==d){const r=rlSeed(d+(p.pulls||0)),pool=RL_DAILY.slice().sort(()=>r()-.5);p.daily={day:d,list:pool.slice(0,3).map(q=>({id:q.id,p:0,c:0}))}}return p.daily}
+function rlDailies(p){const d=rlDay();if(!p.daily||p.daily.day!==d){const r=rlSeed(d+(p.pulls||0)),pool=RL_DAILY.filter(q=>q.id!=='da'||rlCfg().arena).sort(()=>r()-.5);p.daily={day:d,list:pool.slice(0,3).map(q=>({id:q.id,p:0,c:0}))}}return p.daily}
 function rlQ(p,t,o){
   const hit=(goal)=>{if(goal.t!==t)return 0;if(goal.node&&goal.node!==o.node)return 0;if(goal.el&&goal.el!==o.el)return 0;return o.n||1};
   for(const Q of RL_QUESTS){const s=p.q[Q.id];if(!s||s.done)continue;const g=Q.goal;
