@@ -1,0 +1,106 @@
+"use strict";
+/* ================================================================
+   SUMMONING ON SCREEN
+   The Summon window: a hall with a stone gate, and this week's champion
+   standing in front of it in 3D. And the scene after a summon: the gate
+   lights up in the color of the best champion that comes, then he stands
+   there, or ten cards turn over. The rules are in realm-core.js (rlSummon).
+   The hall is built in code by tools/summon/hall.js (art/summon-hall.webp,
+   art/summon-sky.webp). Loaded after realm-rise.js.
+   ================================================================ */
+
+// the hall. Everything in it is placed in parts of its size, so it stays in place on every screen. id: who stands on the dais
+function rlSumHall(key,id,st,more=''){BH_AZ[key]={side:true,turn:Math.PI+.3,want:Math.PI,x:0,z:0,el:0,t:performance.now()};
+  return`<div class="sm-hall"><img class="sm-pic" src="art/summon-hall.webp" alt=""><img class="sm-sky" src="art/summon-sky.webp" alt=""><i class="sm-glow"></i><i class="sm-beam"></i>
+   ${id?`<div class="rlb-u hero e" id="rlu-${key}" data-room="1.35"><div class="rlb-spr">${rlHeroBody(id,crStage(st))}</div></div>`:''}${more}</div>`}
+
+/* ---------- the window ---------- */
+function rlSummonView(s,p){
+  const c=rlCfg(),f=RL_H[rlFeatured()],tot=(+c.rates[3])+(+c.rates[4])+(+c.rates[5])||100,cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
+    buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummon" data-v="${n}" ${p.gems<cost(n)?'disabled':''}><span><b>Summon ×${n}</b>${say?`<small>${say}</small>`:''}</span><span class="num">${RL_ICON.gems}${rlNum(cost(n))}</span></button>`;
+  return`<div class="sm"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
+    <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
+   <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${buy(1)}${buy(10,'4★ or better')}
+    <div class="rates">${[5,4,3].map(r=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${Math.round(c.rates[r]/tot*1000)/10}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
+    ${c.pity>0?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
+}
+let rlSumK=0;
+Object.assign(REALM_ACTIONS,{
+  rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(RLPULL.el||p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);render();rlPull(out)},
+  // the featured champion shows his three moves, one after another
+  rlSumMove(){const cv=document.querySelector('#rlu-sumF .rl-artcv');if(!cv||!window.RlFig3d||!RlFig3d.has('sumF'))return;RlFig3d.cast(cv,rlSumK++%3,.6)}
+});
+
+/* ---------- the scene after a summon ---------- */
+const RLPULL={el:null,t:[]};
+function rlPullEnd(){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];if(RLPULL.el)RLPULL.el.remove();RLPULL.el=null;delete BH_AZ.pull}
+// out: what rlSummon returned. Champions who reached a new stage get their own scene afterwards (rlRise)
+function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=n=>{if(typeof rlSfx==='function')rlSfx(n)},at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
+  const what=o=>o.note==='new'?'New champion!':o.note==='stage'?`Stage ${o.st}!`:`${RL_ICON['sk'+Math.min(5,RL_H[o.id].r)]} Skill Tome`,col=r=>RL_RAR[r][1];
+  // the best one turns over last
+  const L=out.slice().sort((a,b)=>RL_H[a.id].r-RL_H[b.id].r);
+  el.className='sm-show'+(one?' one':' ten');el.tabIndex=-1;el.style.setProperty('--c',col(top));el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',one?`${H.n}, ${RL_RAR[H.r][0]}`:'Ten champions');
+  el.innerHTML=`${rlSumHall('pull',one&&one.id,one?one.st:1)}<i class="sm-flash"></i>${one?`<div class="sm-say">${rlRarTag(H.r)}<h2>${esc(crName(one.id,one.st))}</h2>${rlStars(H.r)}<p>${what(one)}</p><button class="btn pri" data-sm="done">Continue</button></div>`
+   :`<div class="sm-ten">${L.map((o,i)=>{const h=RL_H[o.id];return`<button class="sm-card r${h.r}" data-sm="hero" data-v="${o.id}" style="--c:${col(h.r)}" aria-label="${esc(h.n)}, ${h.r} stars"><span class="sm-turn"><span class="sm-face"><span class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</span><b>${esc(h.n)}</b>${rlStars(h.r)}<small>${what(o)}</small></span><span class="sm-back"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.500L1.500-3.600 5-5 3.600-1.500 8.500 0 3.600 1.500 5 5 1.500 3.600 0 8.500-1.500 3.600-5 5-3.600 1.500-8.500 0-3.600-1.500-5-5-1.500-3.600z"/></svg></span></span></button>`}).join('')}</div><div class="sm-say"><button class="btn pri" data-sm="done">Continue</button></div>`}
+   <button class="btn sm rs-skip" data-sm="skip">Skip</button>`;
+  document.body.appendChild(el);el.focus({preventScroll:true});
+  const done=()=>{if(el.classList.contains('done'))return;el.classList.add('done');el.querySelector('.rs-skip').remove();el.querySelector('[data-sm=done]').focus({preventScroll:true})},
+    cards=[...el.querySelectorAll('.sm-card')],turn=b=>b.classList.add('up'),
+    close=id=>{rlPullEnd();if(id)REALM_ACTIONS.rlHero({v:id});rlRise(out)},
+    // he is there, or the picture that stands in for him is
+    here=()=>!one||window.RlFig3d&&RlFig3d.has('pull'),
+    show=()=>{el.classList.add('show');sfx(top>=4?'win':'ready');
+      if(one){at(STILL?0:350,()=>{const cv=el.querySelector('.rl-artcv');if(cv&&here()&&!STILL)RlFig3d.cast(cv,0,.6)});at(STILL?0:900,done)}
+      else{cards.forEach((b,i)=>at(STILL?0:450+i*170+(i===9&&top>=4?450:0),()=>{turn(b);if(!STILL&&RL_H[L[i].id].r>=4)sfx('ready')}));at(STILL?0:450+10*170+(top>=4?850:300),done)}};
+  const wait=n=>{if(here()||n>18)return show();at(250,()=>wait(n+1))};
+  el.onclick=e=>{const b=e.target.closest('[data-sm]'),k=b&&b.dataset.sm;if(k==='done')close();else if(k==='hero'&&el.classList.contains('done'))close(b.dataset.v);
+    else if(k==='skip'){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];el.classList.add('show','quick');cards.forEach(turn);done()}};
+  el.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()};
+  sfx('big');requestAnimationFrame(()=>el.classList.add('call'));at(STILL?0:1500,()=>wait(0))}
+
+(function(){const e=document.createElement('style');e.textContent=`
+.sm-hall{--c:#a98bff;position:absolute;left:50%;top:50%;height:max(100cqh,42cqw);aspect-ratio:2.4;transform:translate(-50%,-50%)}
+.sm-hall>img,.sm-hall>i{position:absolute;display:block;pointer-events:none}.sm-pic{inset:0;width:100%;height:100%}
+.sm-sky{left:50%;top:39.96%;width:22%;margin:-11% 0 0 -11%;animation:smSky 140s linear infinite}@keyframes smSky{to{transform:rotate(-360deg)}}
+.sm-glow{left:50%;top:39.96%;width:36%;aspect-ratio:1;margin:-18% 0 0 -18%;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);opacity:.2;animation:smGlow 5s ease-in-out infinite alternate}@keyframes smGlow{to{opacity:.42}}
+.sm-beam{left:50%;bottom:27.500%;width:20%;height:90%;margin-left:-10%;opacity:0;mix-blend-mode:screen;background:radial-gradient(50% 3.500% at 50% 97%,#fff,var(--c) 45%,transparent),linear-gradient(90deg,transparent 8%,color-mix(in srgb,var(--c) 45%,transparent) 28%,var(--c) 40%,#fff 50%,var(--c) 60%,color-mix(in srgb,var(--c) 45%,transparent) 72%,transparent 92%);-webkit-mask:linear-gradient(transparent,#000 35%);mask:linear-gradient(transparent,#000 35%)}
+.sm-hall .rlb-u{left:50%;top:75.250%;height:75%;pointer-events:none}.sm-hall .rlb-spr{animation:none!important}
+.sm-hall .rl-artcv{filter:drop-shadow(0 0 14px rgba(190,170,255,.35))}
+.rlm-win.m-summon .rlm-body{padding:0;overflow:hidden;background:#0b0918}
+.sm{position:relative;flex:1;min-height:0;container-type:size;overflow:hidden}
+.sm-stage{position:absolute;inset:0}.sm .sm-hall{left:calc(50cqw - 165px);height:max(100cqh,58cqw)}
+.sm-tap{position:absolute;left:41%;width:18%;top:20%;height:54%;border:0;padding:0;background:none;cursor:pointer;border-radius:40px}.sm-tap:focus-visible{outline:3px solid #ffd23f}
+.sm-name{position:absolute;left:24px;top:20px;max-width:230px;color:#fff;text-shadow:0 2px 10px #0b0918,0 0 3px #0b0918;pointer-events:none}.sm-name :is(p,h3){margin:0}.sm-name h3{font-size:44px;line-height:1.1;margin:4px 0 0}.sm-name .rl-stars{font-size:20px}.sm-name p:last-child{margin-top:6px;font-size:16px}
+.sm-side{position:absolute;right:20px;bottom:20px;width:330px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:rgba(14,11,28,.86);border:1px solid rgba(255,255,255,.16)}
+.sm-gems{display:none}.sm-side>.row{gap:8px;flex-wrap:nowrap}.sm-side>.row .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;white-space:nowrap}.sm-side>.muted{margin:0;font-size:14px}
+.sm-buy{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 18px;text-align:left}.sm-buy>span{display:flex;align-items:center}.sm-buy>span:first-child{flex-direction:column;align-items:flex-start;gap:3px}.sm-buy b{font-size:19px;line-height:1}.sm-buy small{font-size:13px;line-height:1;text-transform:none;letter-spacing:0;font-weight:700;opacity:.8}.sm-buy .num{font-size:18px;gap:4px}.sm-buy svg,.sm-buy .num img{margin:0;position:static}
+.sm-side .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sm-side .rates>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 -3px var(--c)}.sm-side .rates b{font-size:19px;line-height:1.1}.sm-side .rates .rl-stars{font-size:12px;white-space:nowrap}
+.sm-pity>div:first-child{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}.sm-pity .bar i{background:linear-gradient(90deg,#ffb347,#ff8a1f)}
+@media(max-width:820px) and (min-height:501px){
+.rlm-win.m-summon .rlm-body{overflow:auto}.sm{container-type:normal;overflow:visible;display:flex;flex-direction:column;flex:1 0 auto}.sm-stage{position:relative;inset:auto;flex:1 0 300px;container-type:size;overflow:hidden}.sm .sm-hall{left:50%;height:max(112cqh,42cqw);top:47%}
+.sm-name{left:14px;top:12px}.sm-name h3{font-size:34px}.sm-name p:last-child{font-size:14px;max-width:112px}
+.sm-side{position:static;width:100%;border-radius:0;border-width:1px 0 0;padding:14px;gap:11px}.sm-gems{display:inline-flex;align-self:flex-end;margin-bottom:-2px}}
+@media(max-height:500px){.sm-side{right:10px;top:8px;bottom:auto;width:290px;max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;gap:8px}.sm .sm-hall{left:calc(50cqw - 150px)}.sm-buy{min-height:46px;padding:6px 14px}.sm-buy b{font-size:17px}.sm-side .rates>div{padding:4px}.sm-side .rates b{font-size:16px}.sm-pity>div:first-child{font-size:14px;margin-bottom:4px}.sm-name{left:12px;top:8px;max-width:150px}.sm-name h3{font-size:28px;margin:0}.sm-name .rl-stars{font-size:15px}.sm-name p:last-child{font-size:13px;margin-top:2px}}
+
+.sm-show{position:fixed;inset:0;z-index:9500;container-type:size;overflow:hidden;background:#0b0918;outline:none;color:#fff;animation:rsIn .3s both}
+.sm-show .sm-hall{--c:inherit}.sm-show .sm-pic{transition:filter 1.3s}.sm-show.call:not(.show) .sm-pic{filter:brightness(.6)}
+.sm-show .sm-glow{animation:none;opacity:.15;transform:scale(.6);transition:opacity 1.3s ease-in,transform 1.4s ease-in}.sm-show.call .sm-glow{opacity:1;transform:scale(1.25)}.sm-show.show .sm-glow{opacity:.6;transform:scale(1.1);transition-duration:.8s}
+.sm-show .sm-sky{animation-duration:9s}.sm-show.show .sm-sky{animation-duration:140s}
+.sm-show .sm-beam{transform:scaleX(.08);transition:opacity .5s .3s,transform 1.1s .4s ease-in}.sm-show.call .sm-beam{opacity:.95;transform:scaleX(1)}.sm-show.show .sm-beam{opacity:.28;transform:scaleX(1.25);transition:opacity .9s,transform .9s}.sm-show.ten.show .sm-beam{opacity:0}
+.sm-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 48%,#fff,var(--c) 35%,transparent 75%)}.sm-show.show .sm-flash{animation:smFlash .8s ease-out both}@keyframes smFlash{0%{opacity:0}12%{opacity:1}}
+.sm-show .rlb-u{opacity:0;top:72%}.sm-show .rlb-u .rl-artcv{filter:brightness(5) saturate(.2) drop-shadow(0 0 26px var(--c));transition:filter .9s .15s}.sm-show.show .rlb-u{opacity:1}.sm-show.show .rlb-u .rl-artcv{filter:drop-shadow(0 0 14px var(--c))}
+.sm-show.one .sm-hall{top:43%;height:max(114cqh,42cqw)}.sm-say{position:absolute;left:0;right:0;bottom:0;padding:60px 20px max(22px,3cqh);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:linear-gradient(transparent,rgba(11,9,24,.88) 45%);opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s;pointer-events:none}.sm-show.done .sm-say{opacity:1;transform:none;pointer-events:auto}
+.sm-say h2{margin:2px 0 0;font-size:clamp(32px,6cqh,52px);line-height:1.05}.sm-say .rl-stars{font-size:22px}.sm-say p{margin:0;font-size:18px;font-weight:700}.sm-say .btn{margin-top:10px;min-width:170px}
+.sm-show.ten.show .sm-hall{filter:brightness(.5);transition:filter .6s}
+.sm-ten{--w:min(15cqw,24cqh,176px);position:absolute;left:0;right:0;top:0;bottom:84px;display:grid;grid-template-columns:repeat(5,var(--w));gap:14px;place-content:center;visibility:hidden;perspective:1200px}.sm-show.show .sm-ten{visibility:visible}.sm-ten~.sm-say{background:none;padding-top:0}
+.sm-card{padding:0;border:0;background:none;color:#fff;font:inherit;cursor:default;opacity:0}.sm-show.done .sm-card{cursor:pointer}.sm-show.show .sm-card{opacity:1;animation:smDeal .4s ease-out both}@keyframes smDeal{from{opacity:0;transform:translateY(40px) scale(.7)}}
+.sm-turn{position:relative;display:block;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .5s cubic-bezier(.3,1.3,.5,1)}.sm-card.up .sm-turn{transform:none}
+.sm-face,.sm-back{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;border:2px solid var(--c);box-sizing:border-box}
+.sm-face{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 6px 8px;background:#1a1722;line-height:1.25}.sm-face .rl-pframe{display:block;width:100%;box-sizing:border-box;margin-bottom:3px}.sm-face b{font-size:17px}.sm-face .rl-stars{font-size:13px}.sm-face small{display:flex;align-items:center;gap:3px;min-height:22px;font-size:13px;font-weight:700;color:#8ff0bf;white-space:nowrap}.sm-face small :is(svg,img){width:20px;height:20px;margin:0}
+.sm-card:is(.r4,.r5).up .sm-face{box-shadow:0 0 26px -2px var(--c)}.sm-show.done .sm-card:hover .sm-face{border-color:#fff}
+.sm-back{position:absolute;inset:0;transform:rotateY(180deg);display:grid;place-items:center;border-color:#e3ae4c;background:repeating-linear-gradient(90deg,#26247a 0 12%,#302e94 12% 25%)}.sm-back svg{width:56%;fill:#f0bf5c}
+.sm-card:focus-visible .sm-face{outline:3px solid #ffd23f;outline-offset:2px}
+.sm-show.quick *{transition:none!important}.sm-show.quick .sm-card,.sm-show.quick .sm-flash{animation:none!important}
+@media(max-aspect-ratio:1/1){.sm-ten{--w:min(22cqw,17cqh);grid-template-columns:repeat(8,calc(var(--w)/2 - 4px));gap:10px 8px}.sm-card{grid-column:span 2}.sm-card:nth-child(9){grid-column:3/span 2}.sm-face{padding:4px 4px 6px}.sm-face b{font-size:15px}.sm-face .rl-stars{font-size:11px}.sm-face small{font-size:clamp(10.5px,3cqw,14px);letter-spacing:-.01em;gap:1px}.sm-show .rlb-u{height:min(75%,125cqw)}.sm-show.one .sm-hall{height:max(106cqh,42cqw);top:47%}}
+@media(max-height:500px){.sm-ten{--w:min(13cqw,28cqh);gap:7px;bottom:46px}.sm-face{padding:3px 3px 4px}.sm-face b{font-size:13px}.sm-face .rl-stars{font-size:10px}.sm-face small{font-size:11px;min-height:15px}.sm-face small :is(svg,img){width:14px;height:14px}.sm-say{padding-bottom:7px;gap:0}.sm-say .btn{margin-top:4px;min-height:34px;padding:6px 16px}.sm-say .rl-stars{font-size:16px}.sm-say p{font-size:15px}.sm-say h2{font-size:28px}.sm-show.one .sm-say{left:auto;right:4%;width:250px;top:0;justify-content:center;background:none}.sm-show.one .sm-hall{top:50%;left:42%}}
+@media(prefers-reduced-motion:reduce){.sm-hall *,.sm-show *{animation:none!important;transition:none!important}}`;document.head.appendChild(e)})();
