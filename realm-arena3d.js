@@ -203,7 +203,7 @@ const PROGS=[],ahead=new WeakSet(),warm=new WeakSet();let kept=null;
   PROGS.push([S,{side:D,vertexColors:true,...flat},'colors']);
   PROGS.push([B,{side:D,transparent:true,alphaTest:.3,map:1},'many'],['PointsMaterial',{transparent:true,map:1},'points'],['LineBasicMaterial',{transparent:true},'line']);
   // many at once: painted by their points (with a color each, or not), with a picture that glows and has bumps, and plain ones that nobody sees through
-  for(const how of['many rgb','many rgb tint'])for(const flatShading of[false,true])PROGS.push([S,{side:D,vertexColors:true,flatShading},how]);PROGS.push([S,{map:1,emissiveMap:1,bumpMap:1},'many']);for(const side of[F,D])PROGS.push([B,{side},'many']);
+  for(const how of['many rgb','many rgb tint'])for(const flatShading of[false,true])PROGS.push([S,{side:D,vertexColors:true,flatShading},how]);PROGS.push([S,{map:1,emissiveMap:1,bumpMap:1},'many']);PROGS.push([S,{side:D,map:1,emissiveMap:1}]);for(const side of[F,D])PROGS.push([B,{side},'many']);
   // and those that the shadows of all these need
   for(const side of[F,D])for(const how of['','many','many tint'])PROGS.push([S,{side},how],[S,{side,map:1},how]);PROGS.push([S,{side:D,alphaTest:.3,map:1}],[S,{side:D,alphaTest:.3,map:1},'many'])}
 function prepare(R,scene,cam,figs,lights){

@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip and Sage: one player for all thirteen. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage and Thorne: one player for all fourteen. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -58,7 +58,9 @@ const HERO={
   // his own cap is his weapon, on a bone of its own; his right hand stands in for it here. glide and hopoff: his ride home on the cap
   pip:{K:[1.42,1.47,1.54],clips:[['wallop',.78,1.84],['puff',.89,2.24],['burst',.72,2.23]],more:{hopoff:1.2},down:2.2,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
   // both hands always hold her teapot, on a bone of its own; her right hand stands in for it here
-  sage:{K:[1.44,1.47,1.6],clips:[['splash',.88,1.38],['pour',1.8,2.12],['draught',1.41,2.02]],down:2.2,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))}};
+  sage:{K:[1.44,1.47,1.6],clips:[['splash',.88,1.38],['pour',1.8,2.12],['draught',1.41,2.02]],down:2.2,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
+  // no weapon: his antlers strike, and his right hand stands in for them here. rush (a gait, so not in `more`) is his charge, turn: the hop with which he turns around
+  thorne:{K:[1.9,1.94,2],clips:[['gore',.27,.92],['totem',1.32,2],['tempest',1.44,2.05]],more:{turn:.5},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+VER);g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
