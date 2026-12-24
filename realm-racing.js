@@ -10,10 +10,10 @@
    ================================================================ */
 // the start, then the rings, in metres. The last ring is the finish: the start line again, except where the way back is too long
 export const COURSES={
- g:[[-168,134],[-154,92],[-92,92],[-106,124],[-166,110],[-138,64],[-120,98],[-126,134],[-168,134]],
+ g:[[-168,134],[-154,92],[-92,92],[-106,124],[-166,110],[-138,64],[-120,98],[-134,112],[-168,134]],
  e:[[61,79],[66,58],[100,82],[166,88],[184,122],[166,152],[116,168],[120,102],[61,79]],
- t:[[-155,7],[-106,20],[-100,56],[-60,36],[-106,-4],[-142,-36],[-176,-40],[-196,-16],[-155,7]],
- l:[[153,-14],[130,-56],[188,-78],[166,-118],[128,-104],[96,-108],[92,-38],[92,-13],[153,-14]],
+ t:[[-155,7],[-106,20],[-100,56],[-66,22],[-106,-4],[-142,-36],[-176,-40],[-196,-16],[-155,7]],
+ l:[[153,-14],[130,-56],[188,-78],[166,-118],[128,-104],[96,-108],[82,-32],[92,-13],[153,-14]],
  d:[[-146,-83],[-98,-82],[-114,-116],[-104,-138],[-82,-160],[-64,-124],[-40,-116],[-50,-84]],
  s:[[6,-206],[48,-210],[64,-244],[14,-254],[14,-226],[26,-186],[69,-217],[34,-258],[6,-206]],
  a:[[25,-35],[46,-42],[15,-47],[8,-16],[66,-52],[69,-74],[27,-83],[32,-66],[25,-35]]};
@@ -30,6 +30,7 @@ export function makeRace(A){
   #race .big{display:flex;gap:14px;align-items:center;justify-content:center;font-size:30px;font-variant-numeric:tabular-nums}#race .way{display:inline-block;width:0;height:0;border:11px solid transparent;border-top:0;border-bottom:20px solid #ffd23f}#race small{display:block;font-weight:600;font-size:13px;color:#d8d5e4;margin-top:2px}
   #race ol{list-style:none;margin:4px 0 0;padding:0;font-size:14px;font-weight:600;display:grid;gap:2px}#race ol li{display:flex;justify-content:space-between;gap:22px}#race .go{font-size:54px;line-height:1;color:#ffd23f}
   body:has(#race.on) #reg{visibility:hidden}
+  body:has(#race.on) .rb:not(.fight) .rb-top{visibility:hidden}
   @media(max-width:760px){.hud:has(#race.on) .next{visibility:hidden}}`;document.head.append(st);
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),show=h=>{if(box.dataset.h===h)return;box.dataset.h=h;box.innerHTML=h;box.classList.toggle('on',!!h)};
   /* ---------- the rings: light only, nothing solid ---------- */

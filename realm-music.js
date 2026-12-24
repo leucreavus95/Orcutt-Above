@@ -11,7 +11,7 @@ const RL_SONGS={
 };
 const RLMU={ctx:null,out:null,buf:{},on:null,src:null,g:null,at:{realm:0},t0:0,level:-1,nap:0};
 const rlMusicLevel=()=>rlSoundNow()?(RLSO.m/100)**2:0;
-function rlMusicWant(){if(ui.mode!=='student'||ui.sTab!=='realm'||document.hidden||!rlMusicLevel()||rlPaused())return null;const b=rlUI().b;return b&&!b.res?'battle':'realm'}
+function rlMusicWant(){if(ui.mode!=='student'||ui.sTab!=='realm'||document.hidden||!rlMusicLevel()||rlOut())return null;const b=rlUI().b;return b&&!b.res?'battle':'realm'}
 // where in the song we are, so the Realm's song carries on after a battle
 function rlMusicPos(k){const S=RL_SONGS[k],t=RLMU.ctx.currentTime-RLMU.t0+RLMU.from;return t<S.to?t:S.from+(t-S.from)%(S.to-S.from)}
 function rlMusicLoad(k){const M=RLMU;if(M.buf[k])return;M.buf[k]='wait';

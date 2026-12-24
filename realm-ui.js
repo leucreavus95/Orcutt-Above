@@ -75,7 +75,7 @@ function rlLeadText(h){if(!h.ld)return'';return`+${h.ld.v}% ${RL_STAT[h.ld.s].n}
 function sRealm(s){
   const R=rlUI(),p=RLS.cache[s.id];
   const teachPeek=rlCfg().maint&&typeof isTeach==='function'&&isTeach();
-  if(rlPaused()){R.b=null;R.modal=null;return rlMaintView()}
+  if(rlOut()){R.modal=null;return rlMaintView()}
   if(!p){rlLoad(s.id).then(()=>{if(ui.mode==='student'&&ui.sTab==='realm')render()});return`<div class="loading">Opening the Realm…</div>`}
   if(s.gemBank>0){p.gems+=s.gemBank;R.flash=`+${s.gemBank} gems from class points`;s.gemBank=0;save();rlSave(s.id)}
   rlEnergy(p);rlDailies(p);
