@@ -125,6 +125,12 @@
   body.touch .note{left:0;right:0;top:calc(clamp(17px,2.4vw,27px)*2.6 + 14px);bottom:auto;margin:auto;max-width:80vw;text-align:center}
   @media (max-width:760px),(max-height:480px){.shots button,.shots span{min-width:84px;height:36px;font-size:15px}.score{top:8px}.power{bottom:62px}}
   @media (pointer:coarse){.shots span{display:none}.pads{display:flex}.stick{display:block}.keys{display:none}}
+  /* upright phones: settings and sound go under the score, one above the other, and the kick buttons stay clear of the ones on the right */
+  @media (max-width:620px){.snd{top:46px}.gear{top:94px;right:10px}body.touch .shots{left:auto;right:114px;transform:none}body.touch .shots i{display:none}}
+  /* sideways phones inside the site's page, about 280 px high: the buttons on the right stay below settings and sound */
+  @media (max-height:330px){.pads:not(.custom){bottom:8px;gap:6px}.pads:not(.custom) button{max-height:46px}}
+  /* and on a small one, two by two */
+  @media (max-height:270px){body.touch .pads:not(.custom){display:grid;grid-template-columns:auto auto}}
 </style>
 </head>
 <body>
@@ -158,7 +164,7 @@
 <div class="pads">
   <button data-k="p">PASS?</button><button data-k="u">JUMP</button><button data-k="k">KICK</button><button data-k="s">SLIDE</button>
 </div>
-<script type="module" src="./rumble-hd.js?v=202612240318"></script>
+<script type="module" src="./rumble-hd.js?v=202612240322"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
 
