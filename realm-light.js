@@ -93,6 +93,7 @@ function settle(force){const L=this.children;if(this.matrixAutoUpdate)own(this);
   for(let i=0,n=L.length;i<n;i++){const c=L[i];if(!now||c.visible){
       // a slow computer (drawNear): a house or a camp in which nothing has moved for a while is gone through every fourth picture. When it moves itself, at once
       if(calmly&&now&&!force&&c.isGroup&&this.isScene){const u=c.userData,p=c.position,e=c.matrix.elements,q=c.quaternion,w=c.stood;
+        if(u.rests&&w)continue;
         if(u.still>30&&(c.id+now)&3&&w&&p.x===e[12]&&p.y===e[13]&&p.z===e[14]&&q._y===w[1]&&q._w===w[3])continue;
         const m=moved;c.updateMatrixWorld(force);u.still=moved===m?(u.still||0)+1:0;continue}
       c.updateMatrixWorld(force);continue}
@@ -190,9 +191,15 @@ export function drawNear(renderer,scene,camera,now){const all=scene.children,L=[
   for(const g of all){const u=g.userData;if(!g.isGroup||!g.visible||!g.position.x&&!g.position.z){L.push(g);continue}
     if(!one&&!(now-u.spanAt<AGAIN)){one=true;u.span=width(g);u.spanAt=now}
     u.out=false;if(u.span!==undefined){bulk.center.copy(g.position);bulk.radius=u.span+SPARE;u.out=!looks.intersectsSphere(bulk)}
+    // far bodies move every other picture: from FARTHER metres on nobody can tell, and their bones are half the work of a busy village
+    const x=g.position.x-camera.position.x,z=g.position.z-camera.position.z;u.rests=!u.out&&u.drawn&&x*x+z*z>FARTHER*FARTHER&&!((g.id+tick)&1);u.drawn=!u.out;
     if(!u.out)L.push(g);else if(!u.nap&&!((g.id+tick)&3))off.push(g)}
   scene.children=L;calmly=true;try{renderer.render(scene,camera)}finally{scene.children=all;calmly=false}for(const g of off)g.updateMatrixWorld()}
-let tick=0;
+let tick=0;const FARTHER=30;   // the camera stands 11 m behind the student
+// a body that rests in this picture keeps its bones as they were drawn last
+const bend=THREE.Skeleton.prototype.update;THREE.Skeleton.prototype.update=function(){
+  if(calmly&&this.boneTexture&&this.bent){let t=this.top;if(!t||!t.parent||!t.parent.isScene){t=this.bones[0];while(t&&t.parent&&!t.parent.isScene)t=t.parent;this.top=t}if(t&&t.userData.rests)return}
+  this.bent=true;return bend.call(this)};
 
 /* ---------- on the graphics card before it is seen ----------
    The first time a shape, its picture and its drawing program are needed, sending them to the graphics card takes long. A student who turned around met all
