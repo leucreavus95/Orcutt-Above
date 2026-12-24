@@ -48,7 +48,7 @@ const rlMkMine=sid=>RLMK.list.filter(o=>o.sid===sid),rlMkOthers=s=>RLMK.list.fil
 const rlMkSeller=o=>S(o.sid)?S(o.sid).name:o.cid===S(ui.sId).classId?'':o.name,rlMkBuyer=o=>S(o.by)?S(o.by).name:o.who||'A classmate';   // a removed classmate has no name, and their offers don't show
 function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)).filter(Boolean).sort((a,b)=>b.t-a.t);
   const news=rlMkMine(ui.sId).filter(o=>o.st==='sold'&&!RLMK.seen[o.id]);news.forEach(o=>RLMK.seen[o.id]=1);
-  if(news.length&&!RLMK.busy)toast(news.length>1?`${news.length} of your sales went through. Collect your gold at a trading stand.`:`${rlMkBuyer(news[0])} bought your ${rlMkWhat(news[0].give)}. Collect ${rlMkName(news[0].want)} at a trading stand.`)
+  if(news.length&&!RLMK.busy)toast(news.length>1?`${news.length} of your sales went through. Collect your gold at the trading stand in a shop.`:`${rlMkBuyer(news[0])} bought your ${rlMkWhat(news[0].give)}. Collect ${rlMkName(news[0].want)} at the trading stand in a shop.`)
   const M=typeof rlUI==='function'&&rlUI().modal;if(M&&M.t==='market')render()}
 // listens to the offers of the class, and of the classes linked with it, while the student is in the Realm
 function rlMkStart(s){const key=store.kind+s.id+s.classId+rlHmIsle(s.classId);if(RLMK.on===key)return;if(RLMK.un)RLMK.un();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{}});
@@ -167,11 +167,11 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 .rlk-p{height:60px;display:grid;place-items:center}.rlk-p .rl-mi{width:54px;height:54px}.rlk-p .rl-gtile{width:56px}.rlk-p img{height:60px;width:100%;object-fit:contain}.rlk-t small{color:#b9b5cc;font-size:13px;overflow-wrap:anywhere}.rlk-t>.btn,.rlk-t>.good{width:100%;box-sizing:border-box;margin-top:auto;padding:7px 3px;font-size:14px;line-height:1.2;text-align:center;text-transform:none;letter-spacing:0}
 .rlk-side{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:center}.rlk-side .rl-mi{width:46px;height:46px}.rlk-side .rl-gtile{width:50px}.rlk-side>div{display:flex;flex-direction:column;line-height:1.3;min-width:0}.rlk-side .muted{font-size:13px}
 .rlk-none{display:flex;flex-direction:column;align-items:center;gap:12px;padding:44px 12px;text-align:center}.rlk-none p{margin:0}
-.rlk-make{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}.rlk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:7px;height:min(46vh,370px);overflow:auto;align-content:start}
+.rlk-make{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}.rlk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:7px;height:0;min-height:max(100%,min(46vh,370px));overflow:auto;align-content:start}
 .rlk-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:10px;border:1.5px solid transparent;background:rgba(255,255,255,.05);color:#fff;font:inherit;font-size:13px;line-height:1.2;text-align:center;cursor:pointer}.rlk-c:hover{border-color:rgba(255,255,255,.35)}.rlk-c[aria-pressed=true]{border-color:#ffd23f;background:rgba(255,210,63,.12)}.rlk-c>b{position:absolute;right:6px;top:4px}.rlk-c .rl-gtile{width:48px}
 .rlk-n{display:flex;align-items:center;gap:8px;min-height:40px;margin:0}.rlk-n input{width:92px;text-align:center}.rlk-n .btn{min-width:40px;font-size:18px}
 .rlk-set{display:flex;flex-direction:column;gap:9px;min-width:0}.rlk-set .rlk-n{min-height:0}.rlk-set>.btn{margin-top:auto}.rlk-l{font-size:14px;color:#c9c6d8}.rlk-each{margin:0;font-size:14px}.rlk-fair span{font-size:14px}
 .rlk-bar{position:relative;height:10px;margin:4px 0 8px;border-radius:6px;background:linear-gradient(90deg,#e4574e 0 12%,#e8b04a 12% 34%,#38d39f 34% 66%,#e8b04a 66% 88%,#e4574e 88%)}.rlk-bar i{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #17131f}
 @media(max-width:760px){
-.rlk-make{grid-template-columns:minmax(0,1fr)}.rlk-grid{height:200px}.rlk-ts{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
+.rlk-make{grid-template-columns:minmax(0,1fr)}.rlk-grid{height:200px;min-height:0}.rlk-ts{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
 `;document.head.appendChild(st)})();

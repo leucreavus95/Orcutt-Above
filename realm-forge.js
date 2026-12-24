@@ -18,7 +18,7 @@
    ============================================================ */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import {sample,place} from './realm-moves.js?v=202612240321';
+import {sample,place} from './realm-moves.js?v=202612240426';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const WIND=.8,LOOP=1.45,DROP=.3,GOOD=[-.26,.12],LEAD=.8;   // one hit: raise, drop, stay a moment, raise again. The same timing as gathering
@@ -189,14 +189,14 @@ export function makeForge(A,K){
   const glowM={};const glowOf=c=>glowM[c]||(glowM[c]=[new THREE.MeshBasicMaterial({color:c}),new THREE.MeshBasicMaterial({color:'#ffffff'})]);
 
   // o: {kind:'craft'|'raise', s: gear slot, sew, c: set colour, mats: colours, fast: may be skipped, resume: already hammered, to: rarity after raising}
-  function start(o){if(F||A.maze()||A.busy())return false;let b=null,bd=4.5;for(const q of benches){const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b||!rigOf())return false;
+  function start(o){if(F||A.maze()||A.busy())return false;let b=null,bd=4.5;for(const q of benches){if(!q.g)continue;const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b||!rigOf())return false;
     tools();const S=b.g.scale.x,ax=Math.cos(b.yaw),az=-Math.sin(b.yaw),fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),lx=(o.sew?-.1:.62)*S,lz=(o.sew?.27:.08)*S,py=b.g.position.y+(o.sew?.795:1.065)*S,off=(o.sew?.73:.84);
     const spot={x:b.x+ax*lx+fx*off,z:b.z+az*lx+fz*off,yaw:b.yaw+Math.PI},at=V(b.x+ax*lx+fx*lz,py,b.z+az*lx+fz*lz),P=build(o);P.g.position.copy(at);P.g.rotation.y=b.yaw;P.g.visible=false;
     F={o,b,spot,at,P,st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,need:o.kind==='raise'&&!o.stone?1:3,lift:null,side:1};first=true;if(o.kind==='raise'&&!o.stone)P.show=P.want=1;
     // metal starts at the fire and goes to the anvil, and a weapon ends at the water, where the bench has them. Cloth stays on the bench top
     if(o.kind==='craft'&&!o.resume&&(o.sew||b.fire)){const stop=(q,h,z,off)=>({spot:{x:q.x+fx*off,z:q.z+fz*off,yaw:spot.yaw},at:V(q.x+fx*z,q.y+h,q.z+fz*z)});F.way={bench:{spot,at}};F.h=F.tap=F.extra=0;
       if(o.sew){F.way.cloth=1;scrap(P);go('bench','lay')}
-      else{const e=F.way.fire=stop(b.fire,.3,.4,1.02),p=e.spot;p.x-=ax*.46;p.z-=az*.46;p.yaw=Math.atan2(e.at.x-p.x,e.at.z-p.z);   // to the left of the fire, so it can be seen
+      else{const e=F.way.fire=stop(b.fire,.45,.6,1.22),p=e.spot;p.x-=ax*.46;p.z-=az*.46;p.yaw=Math.atan2(e.at.x-p.x,e.at.z-p.z);   // to the left of the fire, so it can be seen
         if(o.s===6)F.way.tub=stop(b.tub,.98,.02,.8);go('fire','lay')}}
     b.g.userData.ham.forEach(q=>q.visible=o.sew);b.lab.visible=false;if(o.sew)b.g.userData.ham.forEach(q=>q.visible=false);
     // the real model takes the drawn one's place as soon as it is here, usually while the student still walks to the bench
@@ -342,7 +342,7 @@ export function makeForge(A,K){
       const rub=f.st==='tap'&&!f.o.sew&&w>.3?f.o.s===6?stone:cloth:null;cloth.visible=stone.visible=false;if(rub){rub.visible=true;rub.position.copy(r.fist('Right')).add(V(0,-.045,0));rub.rotation.y=f.b.yaw}
       if(f.st!=='work'&&f.st!=='ask'&&f.st!=='tap')needle.visible=thread.visible=false;
       halo.visible=go>.02&&P.g.visible;halo.position.copy(P.g.position).add(V(0,.06,0));halo.material.color.set(gc);halo.material.opacity=go;halo.scale.setScalar(gs);
-      if(!A.dragging()&&f.st!=='go'){const c=A.camYaw;A.camYaw=c+wrap(f.b.yaw+(f.st==='lift'||f.st==='show'?-.0+1.9:f.way&&f.way.fire&&(f.st==='heat'||f.st==='lay')?.5:1.12+.16*zoom)-c)*Math.min(1,dt*2.6)}
+      if(!A.dragging()&&f.st!=='go'){const c=A.camYaw;A.camYaw=c+wrap(f.b.yaw+(f.st==='lift'||f.st==='show'?-.0+1.9:f.way&&f.way.fire&&(f.st==='heat'||f.st==='lay')?.5:f.b.fire?.75:1.12+.16*zoom)-c)*Math.min(1,dt*2.6)}
       if(f.st==='work'&&f.hit<f.need){const b=beat(),q=clamp(-b.t/LEAD,0,1),[x,y]=onScreen(f.at.clone().add(f.way&&f.o.sew?V(Math.cos(f.b.yaw)*.42,.55,-Math.sin(f.b.yaw)*.42):V(0,.62,0))),on=b.t>=-LEAD&&b.n<f.need;if(!on)ring.className='';else if(f.shut!==b.n)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+q*1.3).toFixed(3)})`}
       else if(f.st==='heat'||f.st==='cool'){const cool=f.st==='cool',t=f.t-DIP,[x,y]=onScreen(cool?V(f.at.x,f.b.tub.y+.75,f.at.z):f.at.clone().add(V(0,.5,0))),q=cool?clamp(-t/LEAD,0,1):clamp(1-f.h/.95,-.2,1);
         if(cool){if(t<-LEAD||t>.25)ring.className='';else if(f.shut!==9)ring.className='on'}else ring.className='on'+(f.h>=HOTOK[0]&&f.h<=HOTOK[1]?' yes':f.h>HOTOK[1]?' no':'');
