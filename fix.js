@@ -64,15 +64,15 @@ function marksOn(n){
 function paint(){
   const g=F.g=FixRules.progress(F.p.items,F.p.work),ok=F.p.work.ok;
   $('#stones').innerHTML=g.mistakes.map(m=>`<button data-mis="${m.n}" class="${m.done?'done':''}" aria-current="${F.at===m.n}" aria-label="Mistake ${m.n}${m.done?', fixed':''}">${m.done?IC.tick:m.n}</button>`).join('');
-  app.querySelectorAll('.miss').forEach(b=>{const m=g.mistakes[b.dataset.mis-1],id=b.dataset.item,done=id in ok,q=F.p.qs[id];b.classList.toggle('fixed',done);b.classList.toggle('on',F.at===m.n);
+  app.querySelectorAll('.miss').forEach(b=>{const m=g.mistakes[b.dataset.mis-1],id=b.dataset.item,q=F.p.qs[id],done=id in ok;b.classList.toggle('fixed',done);b.classList.toggle('past',!q&&m.done);b.classList.toggle('on',F.at===m.n);
     $('.bd',b).innerHTML=done?IC.tick:m.n;$('.new',b).textContent=done&&q.type!=='choice'?say(q,ok[id]):''});
   $('.fxpaper').classList.toggle('focus',!!F.at);
   $('.fx').classList.toggle('atone',!!F.at);
   $('.fx').classList.toggle('alldone',g.state==='done');
 }
 const say=(q,v)=>q.type==='pair'?`(${v.replace(',',', ').replace(/-/g,'−')})`:q.type==='choice'?q.choices[v]:q.unit==='$'?'$'+v:v.replace('-','−')+(q.unit?(q.unit==='%'?'':' ')+q.unit:'');
-const crop=(i,cls='')=>{const[x0,y0,x1,y1]=i.box,px=x1-x0<60?70:6,py=y1-y0<60?1:4,a=Math.max(0,x0-px),b=Math.max(0,y0-py),w=Math.min(W,x1+px)-a,h=Math.min(H,y1+py)-b;
-  return`<span class="crop ${x1-x0>250&&w/h>8?'long ':''}${cls}" style="aspect-ratio:${w}/${h};--cw:${Math.round(w*1.5)}px"><img data-crop="${i.page}" alt="Your answer" ${F.pics&&F.pics[i.page]?`src="${F.pics[i.page]}"`:''} style="width:${pc(W,w)};left:${pc(-a,w)};top:${pc(-b,h)}"></span>`};
+const crop=(i,cls='')=>{const[x0,y0,x1,y1]=i.ink||i.box,px=i.ink?0:x1-x0<60?70:6,py=y1-y0<60?1:4,a=Math.max(0,x0-px),b=Math.max(0,y0-py),w=Math.min(W,x1+px)-a,h=Math.min(H,y1+py)-b;
+  return`<span class="crop ${x1-x0>250&&w/h>8?'long ':''}${cls}" style="aspect-ratio:${w}/${h};--cw:${Math.round(w*(i.ink?2:1.5))}px"><img data-crop="${i.page}" alt="Your answer" ${F.pics&&F.pics[i.page]?`src="${F.pics[i.page]}"`:''} style="width:${pc(W,w)};left:${pc(-a,w)};top:${pc(-b,h)}"></span>`};
 
 /* ---------- beside the paper: the score and the list ---------- */
 function over(){
@@ -91,7 +91,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-mis]');if(b&&F.
 function mistake(n){
   if(F.at===n&&$('.note'))return;
   FixVoice.close();F.at=n;paint();const m=F.g.mistakes[n-1],p=F.p,step=p.steps[m.step],side=$('#side'),heard=m.heard>0;side.className='side at';
-  side.innerHTML=`<div class="sbody"><div class="stop"><b class="bd">${n}</b><div><h2>${esc(step.title)}</h2><p class="soft">${m.items.length>1?`Same slip in ${m.items.length} answers`:m.items[0].blank?'You left this one blank':'What you wrote'}</p></div><button class="x" data-over aria-label="Close">✕</button></div>
+  side.innerHTML=`<div class="sbody"><div class="stop"><b class="bd">${n}</b><div><h2>${esc(step.title)}</h2><p class="soft">${m.items.length>1?`Same slip in ${m.items.length} answers${m.items.length>2?'. Fix 2 of them.':''}`:m.items[0].blank?'You left this one blank':'What you wrote'}</p></div><button class="x" data-over aria-label="Close">✕</button></div>
     <div class="wrote">${m.items.slice(0,4).map(i=>crop(i)).join('')}</div>
     <div class="note"></div><div id="fixit"></div></div>
     <footer class="say2"><div class="line"><i></i></div><div class="ctl2"><button class="pp" data-v="play"></button><p class="cap"></p><button data-v="again" aria-label="Say that part again" title="Say that part again">${IC.back}</button><button data-v="speed" aria-label="Speed">${FixVoice.rate()}×</button></div></footer>`;
@@ -115,7 +115,7 @@ let saving=Promise.resolve();
 // one after the other, so an older save can't land on a newer one
 function save(){if(F.look)return;const{id,work}=F.p;saving=saving.then(()=>store.save(id,work)).catch(e=>{console.warn('Not saved',e);tell('Your work isn\'t saving. Check your internet.')})}
 
-// The next question of this mistake: each answer to fix, then one more like it.
+// The next question of this mistake.
 function ask(skip){
   const box=$('#fixit'),p=F.p,m=F.g.mistakes[F.at-1];if(!box)return;
   if(F.look){box.innerHTML='';return}
@@ -146,7 +146,7 @@ function ask(skip){
     const dec=q.unit==='%'&&+v>0&&+v<1;
     fb.innerHTML=`<p class="say tip"><b>Not yet.</b> ${t.length>=3?'This one is tricky. Listen one more time, or ask Mr. A. He can see you are working on it.':dec&&t.length<2?'Is that a decimal? Change it to a percent.':inl(q.tip||'Listen again, and do it one step at a time.')}</p>`;
     $('.qfoot',card).querySelectorAll('.ex').forEach(x=>x.remove());btn.insertAdjacentHTML('afterend',`<button class="btn ex" data-v="play">${IC.back} Listen again</button>${t.length>=3&&left.length>1?'<button class="btn ex" id="later">Do another first</button>':''}`);
-    const l=$('#later');if(l)l.onclick=()=>ask(id);btn.disabled=true;const inp=$('input',card);if(inp)inp.select();fb.scrollIntoView({block:'nearest'});
+    const l=$('#later');if(l)l.onclick=()=>ask(id);btn.disabled=true;const inp=$('input',card);if(inp)inp.select();$('.qfoot',card).scrollIntoView({block:'nearest'});
   };
 }
 const yes=t=>`<p class="say yes"><b>${t.length>1?'You got it.':'Yes!'}</b> That's right.</p>`;

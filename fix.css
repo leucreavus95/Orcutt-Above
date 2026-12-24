@@ -26,6 +26,8 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
 .miss:hover>svg path{fill:#ffb27a55}
 .miss.on>svg path{fill:#ffd9434d;stroke-width:max(3.5px,.65cqw)}
 .miss.fixed>svg path{stroke:var(--ok);fill:#1c7f5514}
+/* the same slip in one more answer: the mistake is fixed, but this answer is still wrong, so no tick */
+.miss.past>svg path{stroke:#8b98a8;fill:none;stroke-width:2px}.miss.past .bd{background:#66758a}
 .bd{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--fix);color:#fff;font:700 16px/1 var(--sans)}.bd svg{width:19px}
 .miss .bd{position:absolute;right:-1.6cqw;top:-1.8cqw;width:max(22px,4cqw);height:max(22px,4cqw);font-size:max(13px,2.2cqw);opacity:0;box-shadow:0 0 0 2px #fff}.miss .bd svg{width:70%}
 .sheetpic.in .miss .bd{animation:pop .3s calc(var(--w,0s) + .4s) ease-out forwards}
@@ -52,7 +54,7 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
 .sbody{flex:1;min-height:0;overflow-y:auto;padding:20px 24px 22px;scroll-behavior:auto}
 .stop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:12px}.stop h2{font-size:25px;line-height:1.2;font-weight:700}.stop .bd{width:40px;height:40px;font-size:20px}
 .x{border:0;background:#eef2f6;border-radius:50%;width:44px;height:44px;font-size:17px;color:var(--soft)}
-.wrote{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.wrote{display:flex;align-items:flex-start;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .crop{position:relative;display:block;overflow:hidden;width:min(var(--cw),100%);max-width:100%;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line);background:#fff}
 .wrote:has(.crop:nth-child(2)) .crop{width:min(var(--cw),calc(50% - 5px))}
 .wrote:has(.crop:nth-child(2)) .crop.long{width:100%}

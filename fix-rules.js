@@ -22,8 +22,8 @@ const FixRules=(()=>{
     const out=[];for(const i of items){if(i.ok)continue;let m=out.find(m=>m.step===i.step);if(!m)out.push(m={step:i.step,n:out.length+1,items:[]});m.items.push(i)}
     return out;
   }
-  // The questions of one mistake: each answer to fix, then one more like it.
-  const asks=m=>[...m.items.map(i=>i.id),'more-'+m.step];
+  // The questions of one mistake: up to two of its answers to fix, then one more like it. Fixing the same slip six times is only tiring.
+  const MOST=2,asks=m=>[...m.items.slice(0,MOST).map(i=>i.id),'more-'+m.step];
   // The database records of one paper: what the student may read, and the answers, which only the teacher and the rules can.
   function records(pack,p){
     const ms=mistakes(p.items),qs={},key={};

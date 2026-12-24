@@ -11,8 +11,10 @@ The file holds student names, answers and the teacher's voice. Never put it in t
 """
 import argparse, base64, hashlib, json, os, re, sys
 import cv2
+import numpy as np
 
 WIDTH = 1000   # pixels across a page: easy to read, and small enough for one database record
+PAGE = 612     # points across a page, the units the grader's boxes are in
 
 NUM = re.compile(r'-?(?:\d+\.\d+|\.\d+|\d+)')
 
@@ -58,6 +60,30 @@ def picture(path):
     return base64.b64encode(cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 68])[1].tobytes()).decode()
 
 
+def writing(gray, box):
+    """The part of an answer space that has writing in it, so a short answer on a long line can be shown big. None when that is most
+    of it, or when there is nothing to see. Print inside the space counts as writing, so no writing is ever cut away."""
+    k = gray.shape[1] / PAGE
+    x0, y0, x1, y1 = (round(v * k) for v in box)
+    x0, y0 = max(0, x0), max(0, y0)
+    part = gray[y0:y1, x0:x1]
+    if part.size == 0:
+        return None
+    dark = (part < np.median(part) * 0.8).astype(np.uint8)
+    for size in ((round(40 * k), 1), (1, max(3, round((box[3] - box[1]) * k * 0.8)))):   # the printed lines and the sides of a box
+        line = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones(size[::-1], np.uint8))
+        dark[cv2.dilate(line, np.ones((5, 5), np.uint8)) > 0] = 0
+    n, _, st, _ = cv2.connectedComponentsWithStats(dark, connectivity=8)
+    st = [s for s in st[1:] if s[4] > (1.2 * k) ** 2]
+    if not st:
+        return None
+    a, b = min(s[0] for s in st) / k + box[0], max(s[0] + s[2] for s in st) / k + box[0]
+    c, d = min(s[1] for s in st) / k + box[1], max(s[1] + s[3] for s in st) / k + box[1]
+    # room around it, and never so tight that it stops looking like the paper
+    a, b, c, d = max(box[0], a - 14), min(box[2], b + 14), max(box[1] - 6, c - 8), min(box[3] + 2, d + 8)
+    return [round(v) for v in (a, c, b, d)] if b - a < 0.7 * (box[2] - box[0]) else None
+
+
 def clip(folder, step, timing):
     data = open(f'{folder}/{step["id"]}.mp3', 'rb').read()
     return {'id': hashlib.sha256(data).hexdigest()[:20], 'mp3': base64.b64encode(data).decode(), 'timing': timing['steps'][step['id']]}
@@ -91,12 +117,18 @@ def main():
                 'questions': {q['id']: question(q, coach['fix'][q['id']]) for q in key['questions']},
                 'more': {s: {'id': f'more-{s}', **q} for s, q in coach['more'].items()}, 'steps': {}, 'clips': {}, 'papers': []}}
         s = sheets[r['sheet']]
-        items = []
+        items, seen = [], {}
         for i in r['items']:
             ok = i['points'] == i['possible']
             items.append({'id': i['id'], 'label': i['label'], 'page': i['page'], 'box': i['box'], 'ok': ok, 'points': i['points'],
                           'possible': i['possible'], **({} if ok else {'step': step_for(i, s['coach']['fix'][i['id']]['say']), 'blank': bool(i.get('blank'))})})
             if not ok:
+                f = pages[r['paper']][str(i['page'])]
+                if f not in seen:
+                    seen[f] = cv2.imread(f'{a.results}/work/pages/{f}', cv2.IMREAD_GRAYSCALE)
+                tight = None if i.get('blank') else writing(seen[f], i['box'])
+                if tight:
+                    items[-1]['ink'] = tight
                 s['pack']['steps'].setdefault(items[-1]['step'], None)
         s['pack']['papers'].append({'paper': r['paper'], 'name': r['name'], 'points': r['points'], 'possible': r['possible'], 'items': items,
                                     'pages': {n: picture(f'{a.results}/work/pages/{f}') for n, f in pages[r['paper']].items()}})
