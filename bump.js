@@ -59,6 +59,11 @@ for (const [name, re] of [['rider3d.html', /(src="\.\/rider3d\.js)(\?v=\d+)?/g],
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Chess: its page, then what its picture is made of
+for (const [name, re] of [['chess.html', /(src="(?:\.\/)?chess(?:3d|-engine)\.js)(\?v=\d+)?/g], ['chess3d.js', /(from '\.\/chess-room\.js)(\?v=\d+)?/g], ['chess-room.js', /(from '\.\/(?:student3d|rumble-pose)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Cart Drift, the same way
 for (const [name, re] of [['drift3d.html', /(src="\.\/drift3d\.js)(\?v=\d+)?/g], ['drift3d.js', /(from '\.\/(?:student3d|rumble-pose|drift-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
