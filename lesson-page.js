@@ -11,7 +11,7 @@ const LessonPage=(()=>{
   function text(t,id,n){
     return R.inline(t).replace(/\[\[(.+?)\]\]/g,(m,w)=>`<span class="blank"><span class="ink" data-at="${id}.${++n.n}">${w}</span></span>`);
   }
-  function block(b){
+  function block(b,late){   // late: the voice brings in this graph's dots
     const n={n:0},E=R.esc;let h='';
     if(b.type==='text')h=`<p class="txt">${text(b.text,b.id,n)}</p>`;
     if(b.type==='big')h=`<p class="big">${text(b.text,b.id,n)}</p>`;
@@ -20,7 +20,7 @@ const LessonPage=(()=>{
     if(b.type==='cards')h=`<div class="cards">${b.cards.map((c,i)=>`<div class="card" data-spot="${b.id}.c${i+1}"><b>${E(c.title)}</b><span>${text(c.body,b.id,n)}</span><small>${E(c.small||'')}</small></div>`).join('')}</div>`;
     if(b.type==='work')h=`<div class="work">${b.title?`<h3>${R.inline(b.title)}</h3>`:''}${b.lines.map((t,i)=>`<p>${/\[\[/.test(t)?`<span class="said" data-at="${b.id}.${i+1}">${text(t,b.id+'.'+(i+1),{n:0})}</span>`:`<span class="ink" data-at="${b.id}.${i+1}">${R.inline(t)}</span>`}</p>`).join('')}</div>`;
     if(b.type==='bar')h=`<div class="pbar"><span class="fl${b.fill/b.max<.4?' start':''}" style="left:${b.fill/b.max<.4?0:b.fill/b.max*100}%">${E(b.fillLabel||'')}</span><div class="rail"><i data-at="${b.id}.fill" data-w="${b.fill/b.max*100}"></i></div>${b.ticks.map((t,i)=>`<span class="tick${i<b.ticks.length-1?' left':t.pct/b.max>.85?' end':''}" style="left:${t.pct/b.max*100}%"><span class="ink" data-at="${b.id}.${i+1}">${E(t.label)}</span></span>`).join('')}</div>`;
-    if(b.type==='graph')h=graph(b);
+    if(b.type==='graph')h=graph(b,late);
     if(b.type==='line')h=numline(b);
     if(b.type==='solid')h=solid(b);
     if(b.type==='ask')h=`<div class="ask later" data-ask="${E(b.id)}"></div>`;
@@ -31,7 +31,7 @@ const LessonPage=(()=>{
   function nice(span,most){let p=10**Math.floor(Math.log10(span/most));for(;;p*=10)for(const k of[1,2,5])if(span/(k*p)<=most+1e-9)return k*p}
   const every=(a,z,st)=>{const o=[];for(let i=Math.ceil(a/st-1e-9);i*st<=z+1e-9;i++)o.push(+(i*st).toFixed(6));return o};
   const num=v=>String(v).replace('-','−');
-  function graph(b){
+  function graph(b,late){
     const W=320,H=300,l=b.yl?48:30,r=14,t=16,m=b.xl?44:28,[x0,x1]=b.x,[y0,y1]=b.y,f=f1,E=R.esc,X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>H-m-(y-y0)/(y1-y0)*(H-t-m);
     const gx=nice(x1-x0,12),gy=nice(y1-y0,12),ax=Math.min(Math.max(0,x0),x1),ay=Math.min(Math.max(0,y0),y1);   // the axes sit at 0, or at the edge when 0 is off the grid
     const g=every(x0,x1,gx).map(x=>`<path d="M${f(X(x))} ${t}V${H-m}"/>`).join('')+every(y0,y1,gy).map(y=>`<path d="M${l} ${f(Y(y))}H${W-r}"/>`).join('');
@@ -43,6 +43,7 @@ const LessonPage=(()=>{
     (b.lines||[]).forEach(q=>{for(let k=0;k<=1;k+=.01){const x=x0+(x1-x0)*k,y=q.m*x+q.b;if(y>=y0&&y<=y1)ink.push([X(x),Y(y)])}});
     (b.paths||[]).forEach(k=>k.points.forEach((p,i)=>i&&draw(k.points[i-1],p)));
     (b.points||[]).forEach(p=>{for(const d of[-6,0,6])for(const e of[-6,0,6])ink.push([X(p.x)+d,Y(p.y)+e])});
+    (b.dots||[]).forEach(([x,y])=>{for(const d of[-3,3])for(const e of[-3,3])ink.push([X(x)+d,Y(y)+e])});
     const name=(x,y,s,more=[])=>{if(!s)return'';const w=String(s).length*8.6;let best;   // more: other places on its line that would do
       for(const[nth,[qx,qy]]of[[x,y],...more].entries())for(const far of[8,16,26])for(const dy of[-9,5,20,-22,32])for(const side of[1,-1,0]){const px=X(qx),py=Y(qy);if(!side&&Math.abs(dy-5)<16)continue;
         const x=side>0?px+far:side<0?px-far-w:px-w/2,box=[x,py+dy-14,x+w,py+dy+4];
@@ -59,8 +60,10 @@ const LessonPage=(()=>{
     const n=(b.lines||[]).length,paths=(b.paths||[]).map((k,i)=>{const p=k.points,z=p[p.length-1];
       return`<g class="hid c${(i+n)%3+1}" data-at="${b.id}.k${i+1}"><path class="gl" pathLength="1" d="M${p.map(q=>`${f(X(q[0]))} ${f(Y(q[1]))}`).join('L')}"/>${name(z[0],z[1],k.label)}</g>`}).join('');
     const pts=(b.points||[]).map((p,i)=>`<g class="hid" data-at="${b.id}.p${i+1}"><circle cx="${f(X(p.x))}" cy="${f(Y(p.y))}" r="6" fill="#e2571e"/>${name(p.x,p.y,p.label)}</g>`).join('');
+    // a cloud of dots comes in all at once, or is there from the start when the voice never brings it in
+    const cloud=b.dots?`<g${late?` class="hid" data-at="${b.id}.d"`:''}>${b.dots.map(([x,y])=>`<circle cx="${f(X(x))}" cy="${f(Y(y))}" r="4" fill="#2460ad"/>`).join('')}</g>`:'';
     const all=[...(b.lines||[]),...(b.paths||[]),...(b.points||[])].map(q=>q.label).filter(Boolean).join(', ');
-    return`<svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph${all?': '+E(all):''}"><g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}${lines}${paths}${pts}</svg>`;
+    return`<svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph${b.dots?` with ${b.dots.length} dots`:''}${all?': '+E(all):''}"><g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}${cloud}${lines}${paths}${pts}</svg>`;
   }
   // Solids with their measurements. One solid is there from the start, and the pen writes each label with its line.
   // A row of them (items) comes one by one, each with its labels.
@@ -105,7 +108,7 @@ const LessonPage=(()=>{
   }
   // One tall drawing stands beside the words; two stand next to each other.
   const tall=b=>b.type==='graph'||b.type==='solid'&&!b.items||b.type==='line'&&b.vertical;
-  const page=s=>`<div class="ptop"><h2>${R.esc(s.title)}</h2><span class="who ${whoClass[s.who]||''}">${R.esc(s.who)}</span></div><div class="bl${[,' side',' two'][Math.min(2,s.page.filter(tall).length)]||''}">${s.page.map(b=>block(b).replace('class="blk"',tall(b)?'class="blk tall"':'class="blk"')).join('')}</div>`;
+  const page=s=>`<div class="ptop"><h2>${R.esc(s.title)}</h2><span class="who ${whoClass[s.who]||''}">${R.esc(s.who)}</span></div><div class="bl${[,' side',' two'][Math.min(2,s.page.filter(tall).length)]||''}">${s.page.map(b=>block(b,(s.cues||[]).some(c=>typeof c==='string'&&c.includes(`{${b.id}.d}`))).replace('class="blk"',tall(b)?'class="blk tall"':'class="blk"')).join('')}</div>`;
 
   /* ---------- the pen ---------- */
   const PEN='<svg id="pen" viewBox="0 0 34 34" aria-hidden="true"><path d="M2 32l3-10L24 3a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4L12 29z" fill="#1b3fc4"/><path d="M2 32l3-10 7 7z" fill="#f3d3b0"/><path d="M2 32l1.2-4 2.8 2.8z" fill="#17233a"/></svg>';

@@ -29,7 +29,7 @@ const LessonRules=(()=>{
     if(b.type==='cards')(b.cards||[]).forEach((c,i)=>{blanks(c.body);out[`${b.id}.c${i+1}`]=''});
     if(b.type==='work')(b.lines||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t);
     if(b.type==='bar'){(b.ticks||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t.label);out[`${b.id}.fill`]=b.fillLabel||'fill'}
-    if(b.type==='graph'){(b.lines||[]).forEach((l,i)=>out[`${b.id}.l${i+1}`]=l.label||'line');(b.paths||[]).forEach((p,i)=>out[`${b.id}.k${i+1}`]=p.label||'path');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
+    if(b.type==='graph'){(b.lines||[]).forEach((l,i)=>out[`${b.id}.l${i+1}`]=l.label||'line');(b.paths||[]).forEach((p,i)=>out[`${b.id}.k${i+1}`]=p.label||'path');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point');if(b.dots)out[`${b.id}.d`]=''}
     if(b.type==='line'){(b.arrows||[]).forEach((a,i)=>out[`${b.id}.a${i+1}`]=a.label||'arrow');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
     if(b.type==='solid'){for(const k in b.labels||{})out[`${b.id}.${k}`]=b.labels[k];(b.items||[]).forEach((q,i)=>out[`${b.id}.k${i+1}`]=q.cap||q.shape)}
     out[b.id]='';
@@ -194,6 +194,7 @@ const LessonRules=(()=>{
         for(const t of[b.title,b.fillLabel,b.q,b.explain,b.hint,...(b.choices||[]),...(b.items&&b.type==='ask'?b.items:[]),...(b.head||[]),...(b.cards||[]).flatMap(c=>[c.title,c.small]),...[...(b.ticks||[]),...(b.lines||[]),...(b.paths||[]),...(b.points||[]),...(b.arrows||[])].map(x=>x&&x.label)])
           if(/\[\[/.test(t||''))bad.push(`${at}: "${b.id}" can't show a blank in "${t}"`);
         if(b.type==='graph')(b.paths||[]).forEach((k,i)=>{if(!(k.points||[]).length||k.points.some(([x,y])=>x<b.x[0]||x>b.x[1]||y<b.y[0]||y>b.y[1]))bad.push(`${at}: path ${i+1} of "${b.id}" leaves the graph`)});
+        if(b.type==='graph')(b.dots||[]).forEach((d,i)=>{if(!Array.isArray(d)||!(d[0]>=b.x[0]&&d[0]<=b.x[1]&&d[1]>=b.y[0]&&d[1]<=b.y[1]))bad.push(`${at}: dot ${i+1} of "${b.id}" is off the graph`)});
         if(b.type==='table'&&(b.rows||[]).some(r=>r.length!==(b.head||r).length))bad.push(`${at}: table "${b.id}" has a row with the wrong number of cells`);
       }
       const sp=pageSpots(s),done=new Set(),asked=new Set();
