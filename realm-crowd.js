@@ -68,7 +68,7 @@ const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;co
 const blobG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
 export function nameTag(text,mine){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=256;c.height=64;x.font='700 30px system-ui,sans-serif';const w=Math.min(250,x.measureText(text).width+34);
   x.fillStyle=mine?'rgba(255,210,63,.94)':'rgba(16,24,38,.78)';x.beginPath();x.roundRect((256-w)/2,8,w,48,24);x.fill();x.fillStyle=mine?'#1c1604':'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,226);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.7,.425,1);s.center.set(.5,0);return s}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.7,.425,1);s.center.set(.5,0);s.userData.part=w/256;s.renderOrder=20;return s}   // after the light and shade of a room, which would turn the letters gray
 // close: how many at most get the full body, the nearest ones. late: how far in the past the others are shown when the connection is good, step: the usual time between two messages (seconds)
 const LONGEST=2.6,SPARE=.15,TELE=16;   // never further in the past than this; what stays in hand when the slowest message comes; faster than this (metres a second) nobody moves, so it was a jump to another place
 export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99}){
@@ -120,6 +120,15 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   // the round shadow lies on the ground, also on a slope. On a floor it is flat
   const lay=o=>{if(o.up)v.set(0,1,0);else v.set(heightAt(o.x-.4,o.z)-heightAt(o.x+.4,o.z),.8,heightAt(o.x,o.z-.4)-heightAt(o.x,o.z+.4)).normalize();o.blob.position.y+=(1-v.y)*.5;o.blob.quaternion.setFromUnitVectors(SKYWARD,v)};
   const hide=o=>{o.g.visible=false;if(o.saddle?.mount)o.saddle.mount.g.visible=false};
+  // Names of classmates who stand close together would lie on each other: the nearest keeps its place, the others go up above it. Where they are is measured on the screen, in
+  // half screens; at: the lower edge, high: how high the drawn plate is
+  const taken=[],rows=[];
+  function names(dt,mine){taken.length=rows.length=0;const P=camera.projectionMatrix.elements;
+    const add=(t,o)=>{t.getWorldPosition(v).applyMatrix4(camera.matrixWorldInverse);const far=-v.z;if(far<.3)return;rows.push({o,t,far,x:v.x*P[0]/far,at:v.y*P[5]/far,half:t.scale.x*(t.userData.part||1)*P[0]/far/2,high:t.scale.y*P[5]/far})};
+    if(mine&&mine.visible)add(mine,null);for(const o of all.values())if(o.ready&&o.g.visible&&o.tag.visible)add(o.tag,o);
+    rows.sort((a,b)=>!!a.o-!!b.o||a.far-b.far);
+    for(const r of rows){let at=r.at;for(let i=0;i<taken.length;i++){const q=taken[i];if(Math.abs(q.x-r.x)<q.half+r.half&&at<q.at+q.high*.8&&at+r.high*.8>q.at){at=q.at+q.high*.8;i=-1}}
+      taken.push({x:r.x,half:r.half,at,high:r.high});if(r.o){const to=(at-r.at)/r.high;r.o.lift=(r.o.lift||0)+(to-(r.o.lift||0))*Math.min(1,dt*10);r.t.center.y=-r.o.lift}}}
   let seenAt=null;const stats={near:0,far:0,hidden:0};
   function step(dt,now,me){dt=seenAt===null?dt:Math.max(0,Math.min(.25,now-seenAt));seenAt=now;   // the page's own step is cut short on a slow computer, but the others don't wait for it
     camera.updateMatrixWorld();frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));stats.near=stats.far=stats.hidden=0;
@@ -140,7 +149,8 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.air)o.air.off();
       const g=o.saddle?.up>.3?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait){o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
       o.cur.timeScale=gaitRate(g,o.spd);o.mx.update(Math.min(run,.2)*(o.jy?.25:1));if(o.jy>0)o.air??=makeAir(o.turn);if(o.air&&!(o.saddle?.up>.05))o.air.pose(Math.min(run,.2),o.jy,o.jv,o.yaw);mounted(o,Math.min(run,.2),run>1||!o.met);o.met=true;
-      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}}
+      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}
+    if(api.names)names(dt,me&&me.tag)}
   // names: they are left out while the student is at work, where the camera is close
   // round: a circle lies under those close by, too, where nothing throws a detailed shadow
   const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true};return api}

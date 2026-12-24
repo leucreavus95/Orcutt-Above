@@ -163,6 +163,8 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
     const boss=el.classList.contains('rlboss'),up=q=>q&&y-high<S.top+q[3],[order,btns,title]=rlbTop;let x=x0;
     if(low&&boss){for(const q of[order,title])if(up(q))x=Math.max(x,S.left+q[2]+4+wide/2);if(up(btns))x=Math.min(x,S.left+btns[0]-4-wide/2)}   // nor under the title or the buttons
     // the last two: where his head begins, and that he is a boss
+    // a classmate's name and what stands under it are wider than a bar: they stay on the screen while the camera moves, and go when the fighter is out of the picture
+    if(el.classList.contains('co-pal')){const half=wide/2+4;tag.classList.toggle('away',x<S.left-20||x>S.right+20);x=Math.max(S.left+half,Math.min(S.right-half,x))}
     todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
   // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
   const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length||low)rlbBars(S);
@@ -321,6 +323,8 @@ html:has(#rlb){overflow:hidden}
 .rlb-units:has(.targetable) .rlb-u:not(.targetable){pointer-events:none}.rlb-u.targetable::before{content:'';position:absolute;inset:-14% -22% -4%}
 .rlb-u.targetable .rlb-ring{opacity:1;border-color:#ff4d6d;box-shadow:0 0 18px #ff4d6d;animation:rlRing .9s ease-in-out infinite}
 .rlb-u.targetable:hover .rlb-spr{filter:brightness(1.25) drop-shadow(0 0 10px #ff4d6d)}
+/* one of their own, to heal or protect: green */
+.rlb-u.targetable:not(.e) .rlb-ring{border-color:#34d378;box-shadow:0 0 18px #34d378}.rlb-u.targetable:not(.e):hover .rlb-spr{filter:brightness(1.25) drop-shadow(0 0 10px #34d378)}
 @keyframes rlRing{50%{transform:scale(1.08)}}
 .rlb-tag{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);width:clamp(64px,58%,130px);display:flex;flex-direction:column;gap:2px;pointer-events:none}
 .rlb-nm{opacity:0;transition:opacity .15s;display:flex;gap:4px;align-items:center;justify-content:center;font-size:12px;line-height:1;text-shadow:0 1px 3px #000;white-space:nowrap}.rlb-nm b{overflow:hidden;text-overflow:ellipsis;max-width:110px}.rlb-nm .rl-elc{width:15px;height:15px}.rlb-nm .rl-elc svg{width:10px;height:10px}.rlb-nm .num{opacity:.75}
@@ -391,7 +395,7 @@ html:has(#rlb){overflow:hidden}
 /* health bars: thick enough to read the number; a champion in danger turns orange, so nobody takes him for a monster */
 .rlb .rlb-tag{gap:3px}.rlb .rlb-hp{height:14px;border-radius:7px;border-color:#000c;box-shadow:0 0 0 1px #ffffff2e,0 2px 6px #0008}.rlb .rlb-hp span{font-size:11px;letter-spacing:.02em;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}
 .rlb .rlb-u.a .rlb-hp .hp.low{background:linear-gradient(180deg,#ffc46b,#d9760f)}.rlb .rlb-u.rlboss .rlb-hp{height:18px;border-radius:9px}.rlb .rlb-u.rlboss .rlb-hp span{font-size:13px}
-.rlb .rlb-nm{align-self:center;padding:2px 8px 2px 3px;border-radius:10px;background:#0c0912b8;text-shadow:none}.rlb .rlb-nm .num{opacity:1;color:#cfc8de}.rlb .rlb-u.rlboss .rlb-nm b{max-width:170px}
+.rlb .rlb-nm{align-self:center;padding:0 8px;line-height:1.4;border-radius:10px;background:#0c0912b8;text-shadow:none}.rlb .rlb-nm .num{opacity:1;color:#cfc8de}.rlb .rlb-u.rlboss .rlb-nm b{max-width:170px}
 /* effects: the turns left stand on their own dark plate, clear of the next icon */
 .rlb .rlb-chips{gap:4px 6px;max-width:calc(var(--c)*4 + 18px)}.rlb .rlb-chips.many{max-width:calc(var(--c)*5 + 24px)}
 .rlb .rlb-chips .rlb-fx i{right:-5px;bottom:-4px;min-width:13px;box-sizing:border-box;padding:0 2px;border-radius:5px;background:#0c0912e6;text-align:center;text-shadow:none;font-size:10.5px;line-height:12px}
@@ -416,16 +420,18 @@ html:has(#rlb){overflow:hidden}
 .rlb-xp .rl-pframe{grid-row:1/3;width:40px;box-sizing:border-box}.rlb-xp b{align-self:end;font-size:14px}.rlb-xp>span:not(.rl-pframe){align-self:start;font-size:13px;color:#cfc8de}.rlb-xp.up{box-shadow:inset 0 0 0 1px #38d39f}.rlb-xp em{grid-column:1/-1;font-style:normal;font-weight:700;font-size:13px;color:#5fe0b0;text-align:center}
 @media(max-width:1000px){.rlb .tw-chips{top:112px}.rlb .rlb-order{gap:4px;padding:3px 5px 3px 8px;border-radius:10px;background:#0c0912a8}.rlb .rlb-oc{width:28px}.rlb .rlb-order .muted+.rlb-oc{width:34px}}
 @media(max-width:700px){
-.rlb .rlb-hp{height:9px}.rlb .rlb-u.rlboss .rlb-hp{height:12px}.rlb .rlb-nm{font-size:11px;padding:1px 6px 1px 2px}
+.rlb .rlb-hp{height:9px}.rlb .rlb-u.rlboss .rlb-hp{height:12px}.rlb .rlb-nm{font-size:11px;padding:0 6px}
 .rlb .rlb-chips{gap:3px 4px;max-width:calc(var(--c)*4 + 12px)}.rlb .rlb-chips.many{gap:3px;max-width:calc(var(--c)*5 + 12px)}.rlb .rlb-chips .rlb-fx i{font-size:9.5px;line-height:10px;min-width:10px;padding:0 1px;right:-4px}
 .rlb-mh .rl-kicker{letter-spacing:.04em}.rlb-mathov.sheet .q{padding:12px}.rlb-mathov .rlb-verdict{font-size:18px}.rlb .rlb-hint.wide{justify-content:center}.rlb-clock span{display:none}}
 @media(max-width:700px) and (min-height:501px){
 /* the description of a skill stands above the whole panel, not over the points */
-.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .ally .rlb-sk .tip{bottom:calc(100% + var(--lift,88px))}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
+.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
 .rlb .rlb-top .row{gap:6px}.rlb .rlb-order{top:92px}.rlb .tw-chips{top:140px}
 .rlb .rlb-panel:has(.rlb-res){padding:18px 14px 0}.rlb-res>.row:last-child{margin:0 -14px;padding:10px 14px 14px}.rlb-res>.row:last-child .btn{flex:1;min-width:0;min-height:46px}.rlb-res h2{font-size:48px}
 .rlb-res .rl-ritems{align-self:stretch}.rlb-res .rl-ritem{width:calc((100% - 16px)/3)}.rlb-xps{display:grid;grid-template-columns:1fr 1fr;align-self:stretch}}
-/* choosing one of their own there: the skills are low, so the whole team stands above them */
+/* choosing one of their own: above their names (rlbAllyTip) */
+.rlb .ally .rlb-sk .tip{bottom:calc(100% + var(--lift,10px))}
+/* on an upright phone: the skills are low, so the whole team stands above them */
 @media(max-width:700px) and (min-height:501px) and (max-height:700px){.rlb .ally .rlb-sk.ic .rl-skic,.rlb .ally .rl-skfx{display:none}.rlb .ally .rlb-sk.ic{min-height:44px;padding:4px}}
 @media(max-height:500px) and (max-width:700px){
 .rlb .rlb-panel.skillbar{flex-direction:row;align-items:center;gap:8px}.rlb .rlb-who{flex:0 0 178px}.rlb .rlb-who .rl-pframe{display:none}.rlb .rlb-sk.ic{align-items:flex-start;text-align:left}.rlb .rlb-sk.ic .rl-skic{position:absolute;margin:0;transform:translateY(-50%)}.rlb .rlb-sk .rl-skfx{height:auto;flex-flow:row;top:auto;--c:16px}
