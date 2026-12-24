@@ -385,13 +385,16 @@ function rlArenaView(s,p){
 
 /* ---------- quests ---------- */
 function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:rlSktK(k)?`<span title="${rlGotName(k,v)}">${RL_ICON[k]}${v}</span>`:k==='gear'?`${v} gear`:k==='find'?esc(rlPieceName(rlFindSet(v[0]),v[1])):k==='core'?`${v[1]} ${esc(RL_MAT['core_'+v[0]].n)}`:'').join(sep||' ')}
-function rlQuestView(s,p){
-  const dl=rlDailies(p),act=RL_QUESTS.filter(q=>p.q[q.id]),locked=RL_QUESTS.filter(q=>!p.q[q.id]);
-  const row=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwText(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:`<b class="num">${v}/${n}</b>`}</div>`};
+// the row of a quest that is claimed by hand, and the day's three
+const rlQuestRow=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwText(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:`<b class="num">${v}/${n}</b>`}</div>`};
+const rlDailyHTML=p=>`<div class="panel stack"><h3>Daily quests</h3>${rlDailies(p).list.map(st=>rlQuestRow(RL_DAILY.find(x=>x.id===st.id),st,true)).join('')}</div>`;
+// up: the daily quests already stand further up
+function rlQuestView(s,p,up){
+  const act=RL_QUESTS.filter(q=>p.q[q.id]),locked=RL_QUESTS.filter(q=>!p.q[q.id]);
   const visd=Object.keys(p.vis).length,chests=Object.keys(p.chests).length,shr=Object.keys(p.shr).length;
-  return`<div class="rl-qs"><div class="stack"><div class="panel stack"><h3>Daily quests</h3>${dl.list.map(st=>row(RL_DAILY.find(x=>x.id===st.id),st,true)).join('')}</div>
+  return`<div class="rl-qs"><div class="stack">${up?'':rlDailyHTML(p)}
    <div class="panel stack"><h3>Your records</h3><div class="rl-stats">${[['Places explored',`${visd}/${RL_NODES.length}`],['Treasure chests',`${chests}/${RL_NODES.filter(n=>n.t==='chest').length}`],['Shrines blessed',`${shr}/${RL_NODES.filter(n=>n.t==='shrine').length}`],['Bosses defeated',`${RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length}/${RL_NODES.filter(n=>n.t==='boss').length}`],['Champions found',`${Object.keys(p.heroes).length}/${RL_HEROES.length}`],['Tower record',`Floor ${p.tower}`],['Skill questions',`${p.math.ok}/${p.math.tot} correct`],['Monsters defeated',Object.values(p.kills).reduce((a,b)=>a+b,0)]].map(r=>`<div class="rl-srow"><span>${r[0]}</span><b class="num">${r[1]}</b><span></span></div>`).join('')}</div></div></div>
-  <div class="panel stack"><h3>Story quests</h3>${act.map(Q=>row(Q,p.q[Q.id])).join('')}${locked.length?`<p class="muted">${locked.length} more in other villages</p>`:''}</div></div>`;
+  <div class="panel stack"><h3>Story quests</h3>${act.map(Q=>rlQuestRow(Q,p.q[Q.id])).join('')}${locked.length?`<p class="muted">${locked.length} more in other villages</p>`:''}</div></div>`;
 }
 
 /* ---------- battle ---------- */

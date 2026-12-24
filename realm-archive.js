@@ -196,7 +196,8 @@ RL_BOOKS.forEach((q,i)=>RL_TOUCH['book'+i]=(p,st)=>{const B=st.side.books;if(!B|
       else{B.m=(B.m||0)+1;w[i]=Date.now()+20000;rlScene({talk:[['dot','Ow! It threw it at me. That book is about somewhere else.']]})}rlSave(ui.sId);rl3dPush();rlSceneShow()}]),['Not now',()=>{}]]});rlSceneShow();return{ok:true}});
 RL_SAYS.jory7=(p,st)=>{const G=st.side.page||{};return rlSideOpen(p,'page')?'The last clue I have is: '+RL_PAGECLUE[G.n]:st.flags.end?'I went home on Sunday. I knocked three times, and then once more. … It was a good Sunday.':'I’m all right. Really. Go and read it a story.'};
 RL_TOUCH.jory7=(p,st)=>{const G=st.side.page||(st.side.page={});
-  if(rlSideOpen(p,'page')&&!G.s){G.s=1;G.n=0;rlScene('pagestart')}
+  if(st.follow==='duel'&&rlSideOpen(p,'duel'))rlDuelAsk(p);   // she has two quests: the one the student came for goes first
+  else if(rlSideOpen(p,'page')&&!G.s){G.s=1;G.n=0;rlScene('pagestart')}
   else if(rlSideOpen(p,'page')&&G.n>3){rlScene('pageall',{end:()=>rlJoryGift(p)})}
   else if(rlSideOpen(p,'duel'))rlDuelAsk(p);
   else rlSays(p,'jory7','jory');
