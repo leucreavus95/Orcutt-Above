@@ -51,6 +51,7 @@ const GCROWN=(()=>{const g=new T.LatheGeometry([[.6,0],[.61,.3],[.66,.62],[.76,.
 // a low wave that stands round someone's feet and curls in over them
 const GWAVE=(()=>{const g=new T.LatheGeometry([[1.12,0],[1.08,.3],[1.03,.62],[.93,.9],[.79,1],[.68,.9],[.7,.8],[.8,.82],[.88,.68],[.9,.35],[.9,0]].map(([r,y])=>new T.Vector2(r,y)),56),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),l=.76+.16*Math.sin(a*4+.5)+.09*Math.sin(a*7+2),k=1+.05*Math.sin(a*3)-.07*Math.sin(a*7+2)*y;p.setXYZ(i,x*k,y*l,z*k)}g.computeVertexNormals();return g})();
 const KDROP=kinds(GDROP,(x,y)=>.36+.36*y),KLUMP=kinds(GLUMP,(x,y,z)=>.42+.36*y+.1*Math.sin(x*5)*Math.sin(z*5)),KCROWN=kinds(GCROWN,(x,y)=>.2+.75*y),KWAVE=kinds(GWAVE,(x,y,z)=>.12+.85*y-.25*(Math.hypot(x,z)<.86&&y<.7));
+export{GPUD,MPUD};
 const drop=(k,s)=>{const m=new T.Mesh(KDROP[k],MGOO[k]);m.scale.setScalar(s);m.castShadow=true;return m};
 // things of the captains, in their own colors: a shape from its outline (turned on a lathe) or from boxes, painted from foot to top
 const MPAINT=mat(0xffffff,{vertexColors:true,roughness:.62}),MFLAT=mat(0xffffff,{vertexColors:true,roughness:.7,flatShading:true});
@@ -166,7 +167,7 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
         for(const p of all)r=Math.max(r,Math.hypot(p[0]-x,p[1]-z));to[0]=x;to[1]=z;to[2]=r;all.sort((a,b)=>(b[0]-x)**2+(b[1]-z)**2-(a[0]-x)**2-(a[1]-z)**2);all.length=Math.min(all.length,150);if(first){first=false;[I.x,I.z,I.r]=to}},
       step(t){const k=1-Math.exp(-(t-last)*25);last=t;I.x+=(to[0]-I.x)*k;I.z+=(to[1]-I.z)*k;I.r+=(to[2]-I.r)*k}};return I}
   const puddles=(Q,k,time)=>run(Q,6,time,(p,i)=>splash(p,k,rr(.2,.3),.2,2)),stomp=c=>{const p=me();rocks(p,5,c);dust(p,8,c,.4,.8)},SC=()=>rr(.88,1.1);
-  return{rocks,bits,dust,spring,   // these also for bosses.js
+  return{rocks,bits,dust,spring,pour:splash,drop,   // these also for bosses.js
     /* Briar */
     // his vines run out of the ground under the mace, come up round everyone and pull tight
     bramble(){for(const Q of FOES){const p=flat(Q),h=Q.h*.56*SC(),a=me(),d=p.clone().sub(a),w=V(-d.z,0,d.x).normalize();

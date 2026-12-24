@@ -88,6 +88,8 @@ export async function makeFoe(name,reg=''){
     rest(n){if(n&&n!==rest){rest=n;if(curName==='idle')start('idle',.35);if(D.sheet&&n==='read'&&!sheet)hold()}return rest},
     get name(){return curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // his moves already face the team
+    // his pool of water, if he has one: as wide as this at once
+    pool(w){if(water)water.wide(w)},
     weaponPos(v=new THREE.Vector3()){return hand.getWorldPosition(v)},
     update(dt){if(ease)easeOn(dt);mx.update(dt);if(sheet)sheet.visible=curName==='idle'&&rest==='read'||curName==='hit'&&rest==='read';if(held&&sheet.visible)follow();if(water)water.step(dt,cur.getClip().name,cur.time);const m=M[curName];
       if(m&&onDone&&cur.time>=Math.min(m.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};

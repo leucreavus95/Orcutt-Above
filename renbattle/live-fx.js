@@ -83,7 +83,9 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
     show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
     // his own way (S.own): play one of his clips, and at last: he is home and stands
-    clip(n,fade=.12){F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(){C.free()},
+    clip(n,fade=.12){F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(fade){C.free(fade)},seek(t){api.seek(t)},pool(w){if(api.pool)api.pool(w)},
+    // metres of the page for one unit of his model, and the place on the stage for the flat effects: x, y, m (one metre there)
+    size:()=>F.unitH/F.h/M_,spot(x,z){const o=bhSee(s*z*M_,-s*x*M_),q=fxSpot(F.unit.id.slice(4));return{x:o.x,y:o.y,m:q.m*o.k/bhSee(A.x,A.z).k}},
     // home on his own feet, at his own pace (Thorne, between his two hops): over is true once he is there
     runHome(){const u=rlUI().b.B.all().find(x=>x.uid==F.unit.id.slice(4)),r={over:false};bhRun(u,A.way.q,[A.x,A.z]).done.then(()=>r.over=true);return r},
     // his skinned model, for pieces that are cut out of it
@@ -94,6 +96,8 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     here(){const p=F.see.p,[x,z]=X(p.x,p.z);return{p:V(x,(p.y-BH.floor)/M_,z),a:F.see.turn-s*Math.PI/2}},
     // fold him up: how much of his length, height and width is left, and how far off the floor that is. Nothing: himself again
     squash(x,y,z,up){F.squash=x==null?null:[x,y,z,up*M_]},
+    // he glows from within: red, green and blue, and how much of him. Nothing: himself again
+    heat(r,g,b,k){F.heat=k?[r,g,b,k]:null},
     // night falls over the place for a while, and stars come out
     night(dur){const bg=document.querySelector('#rlb-cam .rlb-bg');if(!bg)return;const d=document.createElement('div');d.className='rlb-night';bg.after(d);
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
@@ -102,7 +106,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
   const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,own:!!(S.own||free&&free[3]),foes,way:null,started:0,fired:0,night:null,
     leg(n,time){this.way={n,t:0,left:time}},home(){this.way=null;this.closed=1},
     // his own way is over
-    free(){this.closed=1;this.own=false;bhRest(F.unit.id.slice(4));if(!F.dead){F.move='';F.rate=1;api.play('idle',{fade:.2})}ok();over()},
+    free(fade=.2){this.closed=1;this.own=false;bhRest(F.unit.id.slice(4));if(!F.dead){F.move='';F.rate=1;api.play('idle',{fade})}ok();over()},
     tick(dt){if(this.way){this.way.t+=dt;this.way.left-=dt}if(this.own){if(F.dead)this.free();else if(!this.started){this.started=1;if(S.own)fx.start(S.clip)}}
       else if(!this.closed){const on=live();if(on||this.struck)this.started=1;   // struck, but his move is already over: a slow computer missed it, and the battle must still go on
         if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
@@ -111,7 +115,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=!free[3];fx[free[1]](...free[2])}return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
-function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=C.F.heat=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
    that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
    taken out of every layer, so only the packs are seen. */
