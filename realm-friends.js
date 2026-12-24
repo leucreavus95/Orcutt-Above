@@ -10,8 +10,8 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612242059';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612242059';
+import {makeEmoter} from './realm-emotes.js?v=202612242113';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612242113';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();let slow=0,here='',mine='';
@@ -26,10 +26,10 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   function choose(me){const L=[];for(const o of live.all()){const a=o.at;if(!a||a[1]!==here)continue;const d=Math.hypot(a[2]-me.x,a[3]-me.z);if(d<(crowd.all.has(o.id)?GO:COME))L.push([d,o])}
     L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,MOST);const keep=new Set(L.map(q=>q[1].id));for(const id of[...crowd.all.keys()])if(!keep.has(id))drop(id);
     for(const[,o]of L)if(!crowd.all.has(o.id)){const[l,r]=split(o.look);crowd.join({id:o.id,name:o.n,look:l,key:JSON.stringify(l),ride:r});news(o.at)}}
-  // Two who use the same workbench or cooking pot stand on the same spot. This page draws the second one beside it, facing the same way: at work the student
-  // themselves keeps the spot, between others the one whose id comes first. room: is a place free to stand on? work: this student is at work
+  // Two who use the same workbench or cooking pot stand on the same spot. This page draws the second one beside it, facing the same way: at work, and
+  // standing still in a room (everyone who walks straight up to a counter ends on the same spot), the student themselves keeps the spot, between others the one whose id comes first. room: is a place free to stand on? work: this student is at work
   const APART=.62,SIDE=[[.85,0],[-.85,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]];
-  function part(me,work){const L=work?[[me.x,me.z]]:[],free=(x,z)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>APART),open=(x,z)=>free(x,z)&&Math.hypot(me.x-x,me.z-z)>APART;
+  function part(me,work){const L=work||Math.hypot(me.vx||0,me.vz||0)<.3?[[me.x,me.z]]:[],free=(x,z)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>APART),open=(x,z)=>free(x,z)&&Math.hypot(me.x-x,me.z-z)>APART;
     for(const o of[...crowd.all.values()].sort((a,b)=>a.id<b.id?-1:1)){if(!o.placed||o.off||o.mount||o.spd>.8){o.aside=null;continue}
       if(free(o.x,o.z))o.aside=null;else if(!o.aside||!open(o.x+o.aside[0],o.z+o.aside[1])){const s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=SIDE.map(([a,b])=>[c*a+s*b,-s*a+c*b]);o.aside=at.find(([x,z])=>open(o.x+x,o.z+z)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2))||null}   // halfway too: not on the other side of a wall
       L.push(o.aside?[o.x+o.aside[0],o.z+o.aside[1]]:[o.x,o.z])}}
