@@ -101,7 +101,7 @@ export class Crew extends DurableObject {
       const all = this.here(ws);
       this.say(ws, { k: 'all', me: me.id, now: Date.now(), who: all.map(w => this.card(this.at(w))), mon: Object.keys(this.mon).map(k => this.monSpot(k)) });
       const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of all) this.say(w, s);
-      for (const f of Object.values(this.roams)) f.state(me.id);
+      for (const f of Object.values(this.roams)) f.meet(me.id, me.sid);
       return;
     }
     // a browser sends 2 or 3 a second; anything far above that is dropped

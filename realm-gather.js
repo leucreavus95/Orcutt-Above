@@ -9,13 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612240412';
+import {inTurn} from './realm-light.js?v=202612240416';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240412';
-import {makeForge} from './realm-forge.js?v=202612240412';
-import {signPost} from './realm-village.js?v=202612240412';
-import {readRooms} from './realm-rooms.js?v=202612240412';
-import {makeCook} from './realm-cook.js?v=202612240412';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240416';
+import {makeForge} from './realm-forge.js?v=202612240416';
+import {signPost} from './realm-village.js?v=202612240416';
+import {readRooms} from './realm-rooms.js?v=202612240416';
+import {makeCook} from './realm-cook.js?v=202612240416';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -175,7 +175,7 @@ export function makeGather(A){
     B(.32,.045,.045,'#6d4526',.08,.2);B(.09,.09,.15,'#59626b',-.06,.276);g.userData.ham=g.children.slice(n0);g.scale.setScalar(.84);return g}
   const SAYS={craft:['Workbench','#ffd96a',2.3,2.3],cook:['Cooking pot','#ffb35a',2.3,1.75],trade:['Trading stand','#ffd96a',2.6,2.1]};   // words, color, how wide and how high up
   function raise(b){const g=b.g=b.job==='craft'?benchModel():b.job==='cook'?cook.model():new THREE.Group(),[words,c,w,h]=SAYS[b.job],T=A.labelTex(words,'',c),k=g.scale.x;g.position.set(b.x,b.y,b.z);g.rotation.y=b.yaw;scene.add(g);
-    b.lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));b.lab.scale.set(w/k*.7,w/k*.7/T.a,1);b.lab.position.y=h/k;b.lab.renderOrder=5;g.add(b.lab)}
+    b.lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));b.lab.scale.set(w/k*.7,w/k*.7/T.a,1);b.lab.position.y=h/k;b.lab.renderOrder=5;g.add(b.lab)}
   const stations=()=>[...benches,...cook.fires,...stands];
   // they show while their room does, and their words while the student is in it
   function showStations(){for(const b of stations()){const o=home(b),on=!!o&&!!o.room&&o.room.visible;if(on&&!b.g)raise(b);if(b.g){b.g.visible=on;b.lab.visible=within(b)&&!work&&!forge.on;if(b.fire&&on)solidForge(b,o)}}}
@@ -186,7 +186,7 @@ export function makeGather(A){
 
   // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have. It takes the clearest spot around the square, out of the roads, off the houses and the paths to their doors
   const ferries=[];
-  function spotFor(n,far,hw,gap){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q)),stall=A.stallOf(n.id);let best=null,bs=-1;
+  function spotFor(n,far,hw,gap){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc'&&s.id!=='dot').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q)),stall=A.stallOf(n.id);let best=null,bs=-1;
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
       if(gap&&paths.some(w=>A.segDist(x,z,...w)<gap+hw-.9))continue;
       if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||Math.hypot(x-cx-stall.x,z-cz-stall.z)<4||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
