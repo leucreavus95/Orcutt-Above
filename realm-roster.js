@@ -274,13 +274,14 @@ const RL_ROSTER=[
      sk:[rlSk('Tusker Bash',{m:3.0,sc:'def',fx:[['stun',1,15]]}),
          rlSk('Shield Brace',{cd:3,tg:'self',fx:[['shield',20,2],['defUp',2]]}),
          rlSk('Hold the Line',{cd:4,tg:'eA',m:.8,sc:'def',fx:[['taunt',2,75],['self','bulwark',2]]})]}},
-  // Sage, the village herbalist (chibi art). COMMON healer. Quick Remedy mends one ally, Herbal Poultice
-  // patches one ally up and draws out their debuffs, and Renewing Draught heals the whole team over time.
+  // Sage, the village herbalist. COMMON healer. No staff but a giant teapot in both arms: a burst of hot steam and tea leaves hits an
+  // enemy (and may Blind it), a garland of leaves and flowers mends one ally and draws out their debuffs, and she spins and lets
+  // healing petals fall on the whole team.
   {id:'herb',col:{c:'#8fb85a',l:'#f4ffd6',d:'#2e3a1c'},vp:['#ffffff','#f4ffd6','#b8e07a','#5a7a2a'],
    hero:{n:'Sage',r:1,role:'sup',spd:100,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:10},
-     ev:['Sage','Sage Herbwise','Sage, the Village Healer'],
-     sk:[rlSk('Quick Remedy',{tg:'a1',fx:[['heal',22]]}),
-         rlSk('Herbal Poultice',{cd:3,tg:'a1',fx:[['heal',18],['cleanse'],['regen',2]]}),
+     ev:['Sage','Sage Herbwise','Sage, the Garden Guardian'],
+     sk:[rlSk('Scalding Steam',{m:3.0,fx:[['blind',1,25]]}),
+         rlSk('Blossom Breeze',{cd:3,tg:'a1',fx:[['heal',24],['cleanse'],['regen',2]]}),
          rlSk('Renewing Draught',{cd:4,tg:'aA',fx:[['heal',12],['regen',2]]})]}},
   // Voltan, the lynx striker (chibi art). LEGENDARY. A lightning brawler built on Static: Thunderclap Fist
   // charges one enemy with Static, Chain Arc jumps between enemies and hits charged ones harder, and
@@ -350,7 +351,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
