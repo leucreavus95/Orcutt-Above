@@ -93,7 +93,11 @@ for (const [name, re] of [['golf3d.html', /(src="\.\/golf3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
-// games made with arcade-kit.js
+for (const [name, re] of [['snack3d.html', /(src="\.\/snack3d\.js)(\?v=\d+)?/g], ['snack3d.js', /(from '\.\/(?:student3d|rumble-pose|snack-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
+// Crossing Guard, made with arcade-kit.js
 for (const [name, re] of [['arcade-kit.js', /(from '\.\/(?:student3d|student-light|rumble-pose)\.js)(\?v=\d+)?/g], ['cross3d.html', /((?:src|href)="\.\/(?:cross3d\.js|arcade-kit\.css))(\?v=\d+)?/g], ['cross3d.js', /(from '\.\/(?:arcade-kit|cross-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));

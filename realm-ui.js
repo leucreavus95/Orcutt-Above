@@ -157,7 +157,7 @@ function rlNodePanel(s,p,n){
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();
     body=`<div class="rl-tiers">${RL_DUNGEON_TIERS.map((t,i)=>{const ok=i===0||p.clr[n.id+':'+(i-1)];return`<button class="pill" data-a="rlTier" data-v="${i}" aria-pressed="${R.tier===i}" ${ok?'':'disabled'}>${t.n} · Lv ${t.lv}</button>`}).join('')}</div><p class="muted">Drops a Skill Tome and ${D.sets.map(k=>RL_SETS[k].n).join(', ')} gear.</p>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Enter · ${RL_ICON.energy}${cost}</button>`}
-  return`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${{town:'Village',battle:'Battle',elite:'Elite battle',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'}[n.t]}${n.lv?' · Level '+n.lv:''}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3>${body}</div>`;
+  return`<div class="rl-npanel"><div class="row" style="justify-content:space-between"><span class="rl-ntype">${{town:'Village',battle:'Battle',elite:'Elite battle',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'}[n.t]}${n.lv?' · Level '+rlNodeLv(p,n):''}</span><button class="btn sm" data-a="rlNodeClose" aria-label="Close">✕</button></div><h3>${esc(n.n)}</h3>${body}</div>`;
 }
 /* One line of a window: a picture, a name and a value, with a thin bar for progress (pct, 0 to 1). ok: done, a check mark.
    act and v make it a button with an arrow, which leads the student to it. Lines go inside .rl-lns */
