@@ -106,7 +106,7 @@ const LessonRules=(()=>{
     const{open,key}=split(pack.lesson),audio=pack.audio||{},pages=(open.steps||[]).map(s=>s.id).filter(p=>audio[p]);
     const parts={body:{json:JSON.stringify(open),voiced:pages}};
     for(const p of pages)parts['a-'+p]={mp3:audio[p].mp3,timing:JSON.stringify(audio[p].timing)};
-    return{doc:{title:open.title,grade:open.grade||0,unit:open.unit||0,lesson:open.lesson||0,kind:open.kind||'lesson',pages:(open.steps||[]).length,practice:(open.practice||[]).length,voice:pages.length?pack.voice||'':'',minutes:minutes(pack)},key:JSON.stringify(key),parts};
+    return{doc:{title:open.title,grade:open.grade||0,unit:open.unit||0,lesson:open.lesson||0,after:open.after||0,kind:open.kind||'lesson',pages:(open.steps||[]).length,practice:(open.practice||[]).length,voice:pages.length?pack.voice||'':'',minutes:minutes(pack)},key:JSON.stringify(key),parts};
   }
   // how long the voice talks, in whole minutes
   const minutes=pack=>{const s=Object.values(pack.audio||{}).reduce((n,a)=>n+(a.timing.dur||0),0);return s?Math.max(1,Math.round(s/60)):0};
@@ -121,6 +121,18 @@ const LessonRules=(()=>{
   function teaches(L,q){
     const S=L.steps||[],i=S.findIndex(s=>s.id===q.page);if(i>=0)return i;
     const j=S.findIndex(s=>s.who==='I DO'&&!/word|vocab/i.test(s.title));return j>=0?j:S.length?0:-1;
+  }
+  // Teaching order: by grade and unit, then lesson. A test goes last, unless "after" names the lesson it follows.
+  const place=n=>parseFloat(n.lesson)||(n.after?parseFloat(n.after)+.5:999);
+  const inOrder=(a,b)=>(a.grade||0)-(b.grade||0)||(a.unit||0)-(b.unit||0)||place(a)-place(b);
+  // Days without students, 2026-27, from the district calendar
+  const OFF=['2026-09-07','2026-11-11',['2026-11-23','2026-11-27'],['2026-12-21','2027-01-11'],'2027-01-18','2027-02-08','2027-02-15','2027-03-15',['2027-03-26','2027-04-02'],'2027-05-31'],LAST='2027-06-04';
+  // n class days in a row, as YYYY-MM-DD, starting on day or the first class day after it
+  function classDays(day,n){
+    const out=[],d=new Date(day+'T12:00:00Z');
+    while(out.length<n){const k=d.toISOString().slice(0,10);if(k>LAST&&day<=LAST)break;
+      if(d.getUTCDay()%6&&!OFF.some(o=>Array.isArray(o)?k>=o[0]&&k<=o[1]:k===o))out.push(k);d.setUTCDate(d.getUTCDate()+1)}
+    return out;
   }
   // "7th grade math" is a grade 7 class
   const ofGrade=(name,g)=>new RegExp(`(^|\\D)${+g}(\\D|$)`).test(String(name||''));
@@ -204,6 +216,6 @@ const LessonRules=(()=>{
     for(const part of['practice','quiz']){const ids=new Set();for(const q of L[part]||[]){checkQ(q,part,bad);if(q.page!=null&&!steps.has(q.page))bad.push(`${part} question ${q.id}: there is no page "${q.page}"`);if(ids.has(q.id))bad.push(`${part}: question id "${q.id}" is used twice`);ids.add(q.id)}}
     return{bad,note,words};
   }
-  return{KINDS,WHO,SOLIDS,esc,asQ,inline,plain,blanksIn,spots,pageSpots,readCue,toNum,isBlank,isRight,whyWrong,showAnswer,markQuiz,split,records,minutes,progress,teaches,ofGrade,sum,check};
+  return{KINDS,WHO,SOLIDS,esc,asQ,inline,plain,blanksIn,spots,pageSpots,readCue,toNum,isBlank,isRight,whyWrong,showAnswer,markQuiz,split,records,minutes,progress,teaches,inOrder,classDays,ofGrade,sum,check};
 })();
 if(typeof module!=='undefined')module.exports=LessonRules;

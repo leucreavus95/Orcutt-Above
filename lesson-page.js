@@ -43,19 +43,19 @@ const LessonPage=(()=>{
     (b.lines||[]).forEach(q=>{for(let k=0;k<=1;k+=.01){const x=x0+(x1-x0)*k,y=q.m*x+q.b;if(y>=y0&&y<=y1)ink.push([X(x),Y(y)])}});
     (b.paths||[]).forEach(k=>k.points.forEach((p,i)=>i&&draw(k.points[i-1],p)));
     (b.points||[]).forEach(p=>{for(const d of[-6,0,6])for(const e of[-6,0,6])ink.push([X(p.x)+d,Y(p.y)+e])});
-    const name=(x,y,s,free)=>{if(!s)return'';const w=String(s).length*8.6,px=X(x),py=Y(y);let best;
-      for(const far of[8,16,26])for(const dy of[-9,5,20,-22,32])for(const side of[1,-1,0]){if(!side&&Math.abs(dy-5)<16)continue;
+    const name=(x,y,s,more=[])=>{if(!s)return'';const w=String(s).length*8.6;let best;   // more: other places on its line that would do
+      for(const[nth,[qx,qy]]of[[x,y],...more].entries())for(const far of[8,16,26])for(const dy of[-9,5,20,-22,32])for(const side of[1,-1,0]){const px=X(qx),py=Y(qy);if(!side&&Math.abs(dy-5)<16)continue;
         const x=side>0?px+far:side<0?px-far-w:px-w/2,box=[x,py+dy-14,x+w,py+dy+4];
         const out=Math.max(0,l-box[0])+Math.max(0,box[2]-W+2)+Math.max(0,2-box[1])+Math.max(0,box[3]-H+m-2),hit=ink.filter(p=>p[0]>box[0]-2&&p[0]<box[2]+2&&p[1]>box[1]&&p[1]<box[3]).length;
         const over=taken.reduce((n,o)=>n+Math.max(0,Math.min(box[2],o[2])-Math.max(box[0],o[0]))*Math.max(0,Math.min(box[3],o[3])-Math.max(box[1],o[1])),0);
-        const cost=out*20+hit*8+over*.5+far*.4+Math.abs(dy)*.15;if(!best||cost<best.cost)best={cost,box,x,y:py+dy}}
+        const cost=out*20+hit*8+over*.5+far*.4+Math.abs(dy)*.15+nth*4;if(!best||cost<best.cost)best={cost,box,x,y:py+dy}}
       taken.push(best.box);return`<text class="lab" x="${f(best.x)}" y="${f(best.y)}" textLength="${String(s).length>14?f(w):''}">${E(s)}</text>`.replace(' textLength=""','')};
     const lines=(b.lines||[]).map((q,i)=>{
       // the part of the line inside the grid, from left to right
       const pts=[[x0,q.m*x0+q.b],[x1,q.m*x1+q.b]];if(q.m)pts.push([(y0-q.b)/q.m,y0],[(y1-q.b)/q.m,y1]);
       const e=pts.filter(p=>p[0]>=x0-1e-9&&p[0]<=x1+1e-9&&p[1]>=y0-1e-9&&p[1]<=y1+1e-9).sort((a,c)=>a[0]-c[0]),a=e[0],z=e[e.length-1];if(!a)return'';
-      const at=q.labelAt??(a[0]+(z[0]-a[0])*(i%2?.72:.28));
-      return`<g class="hid c${i%3+1}" data-at="${b.id}.l${i+1}"><path class="gl" pathLength="1" d="M${f(X(a[0]))} ${f(Y(a[1]))}L${f(X(z[0]))} ${f(Y(z[1]))}"/>${name(at,q.m*at+q.b,q.label)}</g>`}).join('');
+      const at=q.labelAt??(a[0]+(z[0]-a[0])*.96);   // by its right end, where lines from one point are far apart
+      return`<g class="hid c${i%3+1}" data-at="${b.id}.l${i+1}"><path class="gl" pathLength="1" d="M${f(X(a[0]))} ${f(Y(a[1]))}L${f(X(z[0]))} ${f(Y(z[1]))}"/>${name(at,q.m*at+q.b,q.label,q.labelAt==null?[.75,.5,.25,.06].map(k=>{const x=a[0]+(z[0]-a[0])*k;return[x,q.m*x+q.b]}):[])}</g>`}).join('');
     const n=(b.lines||[]).length,paths=(b.paths||[]).map((k,i)=>{const p=k.points,z=p[p.length-1];
       return`<g class="hid c${(i+n)%3+1}" data-at="${b.id}.k${i+1}"><path class="gl" pathLength="1" d="M${p.map(q=>`${f(X(q[0]))} ${f(Y(q[1]))}`).join('L')}"/>${name(z[0],z[1],k.label)}</g>`}).join('');
     const pts=(b.points||[]).map((p,i)=>`<g class="hid" data-at="${b.id}.p${i+1}"><circle cx="${f(X(p.x))}" cy="${f(Y(p.y))}" r="6" fill="#e2571e"/>${name(p.x,p.y,p.label)}</g>`).join('');

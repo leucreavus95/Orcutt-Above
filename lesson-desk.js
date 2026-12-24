@@ -7,26 +7,45 @@ const LessonDesk=(()=>{
   const R=LessonRules,link=id=>new URL('lesson.html#'+id,location.href).href;
   let classes=[];
   const when=n=>!n.open?'hide':n.open>Date.now()?'day':'now',dayOf=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  const says=(d,o={weekday:'short',month:'short',day:'numeric'})=>new Date(d).toLocaleDateString('en-US',o),state=n=>({hide:'Hidden',now:'Open',day:`Opens ${says(n.open)}`})[when(n)];
   async function home(){
     leave();document.title='Lessons · Orcutt Above';let list;
     try{[list,classes]=await Promise.all([store.list(),store.classes()])}
     catch(e){console.warn(e);app.innerHTML=`<div class="wide"><div class="sheet"><h2>Lessons aren't switched on yet</h2><p>The database needs the new rules first: copy <b>firestore.rules</b> into the Firebase console, under Firestore Database and Rules, and press Publish. Then open this page again.</p></div></div>`;return}
     app.innerHTML=`<div class="wide"><header><h1>Lessons</h1><a class="btn" href="./">Orcutt Above</a></header>
       <label class="drop"><input type="file" id="add" accept=".json" multiple><b>Add a lesson</b><br>Drop lesson packs here, or press to choose them.</label>
-      ${list.map(n=>`<section class="sheet" data-les="${esc(n.id)}"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2>${esc(n.title)}</h2><p class="soft">${esc(by(n))}${/^kokoro/.test(n.voice)?' · stand-in voice':n.voice||n.kind==='test'?'':' · no voice yet'}</p></div>
-        <div class="row"><a class="btn small" href="#${esc(n.id)}">Open</a><a class="btn small" href="#results-${esc(n.id)}">Results</a></div></div>
-        <div class="chips when" role="radiogroup" aria-label="When students can open it">${[['hide','Hidden'],['now','Open now'],['day','On a day']].map(([k,t])=>`<label><input type="radio" name="w-${esc(n.id)}" value="${k}"${k===when(n)?' checked':''}>${t}</label>`).join('')}<input type="date" aria-label="Opens on" value="${when(n)==='day'?dayOf(n.open):''}"${when(n)==='day'?'':' hidden'}></div>
-        <div class="chips who2" style="margin-top:10px">${classes.map(c=>`<label><input type="checkbox" value="${esc(c.id)}"${(n.classes||[]).includes(c.id)?' checked':''}>${esc(c.name)}</label>`).join('')}</div>
-        <div class="row" style="margin-top:14px"><a class="btn small" target="_blank" rel="noopener" href="https://classroom.google.com/share?url=${encodeURIComponent(link(n.id))}">Share to Google Classroom</a><button class="btn small" data-copy="${esc(n.id)}">Copy link</button><button class="btn small" data-del="${esc(n.id)}">Delete</button></div></section>`).join('')||'<div class="sheet"><h2>No lessons yet</h2><p class="soft">Add your first one above.</p></div>'}</div>`;
+      ${list.map((n,i)=>`${i&&unitOf(n)===unitOf(list[i-1])?'':`<div class="unit row"><h2>${esc(unitOf(n))}</h2><button class="btn small" data-plan="${i}">Set opening days</button></div>`}
+      <section class="sheet les1" data-les="${esc(n.id)}"><div class="row"><div class="t"><h3>${n.lesson?`<span class="soft">${esc(n.lesson)}.</span> `:''}${esc(n.title)}</h3><p class="soft"><span class="st ${when(n)}">${esc(state(n))}</span>${/^kokoro/.test(n.voice)?' · stand-in voice':n.voice||n.kind==='test'?'':' · no voice yet'}</p></div>
+        <a class="btn small" href="#${esc(n.id)}">Open</a><a class="btn small" href="#results-${esc(n.id)}">Results</a><button class="btn small" data-more aria-expanded="false">Change</button></div>
+        <div class="more" hidden><b>When it opens</b><div class="chips when" role="radiogroup" aria-label="When students can open it">${[['hide','Hidden'],['now','Open now'],['day','On a day']].map(([k,t])=>`<label><input type="radio" name="w-${esc(n.id)}" value="${k}"${k===when(n)?' checked':''}>${t}</label>`).join('')}<input type="date" aria-label="Opens on" value="${when(n)==='day'?dayOf(n.open):''}"${when(n)==='day'?'':' hidden'}></div>
+        <b>Who gets it</b><div class="chips who2">${classes.filter(c=>!c.hr||(n.classes||[]).includes(c.id)).map(c=>`<label><input type="checkbox" value="${esc(c.id)}"${(n.classes||[]).includes(c.id)?' checked':''}>${esc(c.name)}</label>`).join('')}</div>
+        <div class="row"><a class="btn small" target="_blank" rel="noopener" href="https://classroom.google.com/share?url=${encodeURIComponent(link(n.id))}">Share to Google Classroom</a><button class="btn small" data-copy="${esc(n.id)}">Copy link</button><button class="btn small" data-del="${esc(n.id)}">Delete</button></div></div></section>`).join('')||'<div class="sheet"><h2>No lessons yet</h2><p class="soft">Add your first one above.</p></div>'}</div>`;
     const drop=$('.drop');$('#add').onchange=e=>add([...e.target.files]);
     drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');add([...e.dataTransfer.files])};
-    app.querySelectorAll('[data-les]').forEach(s=>{const id=s.dataset.les;
+    app.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>plan(list.filter(n=>unitOf(n)===unitOf(list[b.dataset.plan]))));
+    app.querySelectorAll('[data-les]').forEach(s=>{const id=s.dataset.les,n=list.find(n=>n.id===id),more=s.querySelector('[data-more]');
+      more.onclick=()=>{const m=s.querySelector('.more');m.hidden=!m.hidden;more.setAttribute('aria-expanded',!m.hidden);more.textContent=m.hidden?'Change':'Close'};
       s.querySelector('.who2').onchange=async e=>{const t=e.target;try{await store.change(id,{classes:[...s.querySelectorAll('.who2 :checked')].map(x=>x.value)});tell(t.checked?'That class gets this lesson.':'That class doesn\'t get this lesson.')}catch(x){t.checked=!t.checked;tell('That didn\'t save. Try again.')}};
       s.querySelector('.when').onchange=async()=>{const k=s.querySelector('.when :checked').value,d=s.querySelector('[type=date]');d.hidden=k!=='day';if(k==='day'&&!d.value){d.focus();tell('Pick the day it opens.');return}
         const open=k==='hide'?0:k==='now'?Date.now():new Date(d.value+'T00:00').getTime();
-        try{await store.change(id,{open});tell(k==='hide'?'Students can\'t open it.':open>Date.now()?`It opens ${new Date(open).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}.`:'Students can open it now.')}catch(x){tell('That didn\'t save. Try again.');home()}};
+        try{await store.change(id,{open});n.open=open;const st=s.querySelector('.st');st.textContent=state(n);st.className='st '+when(n);tell(k==='hide'?'Students can\'t open it.':open>Date.now()?`It opens ${new Date(open).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}.`:'Students can open it now.')}catch(x){tell('That didn\'t save. Try again.');home()}};
       s.querySelector('[data-copy]').onclick=()=>navigator.clipboard.writeText(link(id)).then(()=>tell('Link copied.'),()=>tell(link(id)));
       s.querySelector('[data-del]').onclick=async e=>{const b=e.currentTarget;if(!b.sure){b.sure=1;b.textContent='Delete for every class?';return}b.disabled=true;try{await store.remove(id);home()}catch(x){b.disabled=false;tell('It wasn\'t deleted. Try again.')}}});
+  }
+  // One unit at a time: pick the first day, and every lesson gets the next class day. Unticked lessons keep what they have.
+  function plan(unit){
+    const today=dayOf(Date.now()),first=R.classDays(today,1)[0]||today,on=new Map(unit.map(n=>[n.id,when(n)!=='now']));let start=first;
+    app.innerHTML=`<div class="wide"><header><h1>${esc(unitOf(unit[0]))}</h1><button class="btn" id="bk">Back to lessons</button></header><div class="sheet plan"><h2>Set opening days</h2><p class="soft">One lesson each class day. Weekends and days off are skipped. Untick a lesson you teach together with another, or skip.</p>
+      <label class="from">First day <input type="date" id="from" value="${start}"></label><div id="days"></div><div class="row"><button class="btn go" id="set">Set these days</button><button class="btn" id="off">Hide the whole unit</button></div></div></div>`;
+    const draw=()=>{const days=R.classDays(start,unit.filter(n=>on.get(n.id)).length);let i=0;
+      $('#days').innerHTML=unit.map(n=>{const d=on.get(n.id)?days[i++]:'';return`<label class="oneday"><input type="checkbox" value="${esc(n.id)}"${on.get(n.id)?' checked':''}><span>${n.lesson?`<span class="soft">${esc(n.lesson)}.</span> `:''}${esc(n.title)}</span><b data-d="${d||''}">${d?says(d+'T12:00'):on.get(n.id)?'After the last day':state(n)}</b></label>`}).join('');
+      $('#set').disabled=!days.length};
+    draw();
+    $('#from').onchange=e=>{if(!e.target.value)return;start=e.target.value;draw()};$('#days').onchange=e=>{on.set(e.target.value,e.target.checked);draw()};$('#bk').onclick=home;
+    const save=async(b,jobs,done)=>{b.disabled=true;try{for(const[id,open]of jobs)await store.change(id,{open});await home();tell(done)}catch(e){console.warn(e);b.disabled=false;tell('Some days didn\'t save. Press it again.')}};
+    $('#set').onclick=e=>{const jobs=[...app.querySelectorAll('.oneday')].filter(l=>l.querySelector('[data-d]').dataset.d).map(l=>[l.querySelector('input').value,new Date(l.querySelector('[data-d]').dataset.d+'T00:00').getTime()]);save(e.currentTarget,jobs,`${jobs.length} opening days are set.`)};
+    $('#off').onclick=e=>{const b=e.currentTarget;if(!b.sure){b.sure=1;b.textContent='Students lose these lessons. Press again.';return}save(b,unit.map(n=>[n.id,0]),'The whole unit is hidden.')};
+    scrollTo(0,0);
   }
   // One file can hold one lesson or a whole set of them ({packs:[...]}).
   async function add(files){

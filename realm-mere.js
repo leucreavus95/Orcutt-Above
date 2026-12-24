@@ -64,7 +64,7 @@ const rlFlames=z=>(z.c?1:0)+[1,2,4,8].filter(b=>z.lit&b).length;
    no: blots that nobody can stand on. Each page has one single solution. */
 const RL_PAGES=[{no:[[3,1],[2,2],[4,5]],end:[1,0]},{no:[[2,0],[4,0],[4,5]],end:[3,0]}];
 function rlNightNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,lit:0,c:0,...o}}
-RL_MAZE.d6={n:'Night Archive',cost:6,lv:22,key:'key5',locked:'Vesper, Hollow Knight’s Rest',make:rlNightNew,
+RL_MAZE.d6={n:'Night Archive',todo:z=>z.open?'Find the First Lantern':z.page<2?`Fill the empty pages: ${z.page} of 2`:(z.lit&9)===9?'Open the gate':`Light red and white bowl: ${(z.lit&1?1:0)+(z.lit&8?1:0)} of 2`,cost:6,lv:22,key:'key5',locked:'Vesper, Hollow Knight’s Rest',make:rlNightNew,
   notes:()=>['Quiet, please. The boards creak and the stones do not. Whoever runs will be shown to the door.','The hearth gives away two flames, never three. What you set down, you may pick up again.','The gate opens for the red bowl and the white bowl. The blue one and the green one are only friends on the way.'],
   rooms:{in:{c:1,r:0,n:'The night door'},hush:{c:1,r:1,n:'The silent hall'},guard:{c:1,r:2,n:'Reading room'},ink:{c:0,r:2,n:'The empty page'},chest:{c:0,r:1,n:'Treasure'},red:{c:2,r:0,n:'The red bowl'},fire:{c:3,r:0,n:'The hearth'},
     blue:{c:3,r:1,n:'The blue bowl'},green:{c:2,r:1,n:'The green bowl'},cut:{c:2,r:2,n:'The white bowl'},store:{c:4,r:1,n:'Lost and found'},gate:{c:3,r:2,n:'Gate keepers'},warden:{c:3,r:3,n:'The last reader'},nook:{c:2,r:9,n:'Secret: behind the shelf'},under:{c:4,r:9,n:'Secret: past the last light'}},
