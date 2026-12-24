@@ -62,6 +62,7 @@ export function buildTower(n,rnd,want){const T={n,dir:n%2?-1:1,pieces:[],hurts:[
   return T}
 
 /* ---------- one climber, one step ---------- */
+const NEAR=.48;   // how close to the wall somebody gets, so that arms have room
 const A0={},A1={},GROUND={k:'ground',id:-1,y:0,h:1};
 // how far outside the edge of a piece somebody is: around and in depth (below 0: inside)
 function out(p,o,x,z,a,r,q){if(p.k==='ring'){const w=wrap(a-o.a);q.x=w*r;q.z=r-(p.r0+p.r1)/2;q.ex=(Math.abs(w)-p.s)*Math.max(r,.3);q.ez=Math.max(p.r0-r,r-p.r1);if(p.s>=PI)q.ex=-9}else{const s=Math.sin(o.a),c=Math.cos(o.a),dx=x-o.r*s,dz=z-o.r*c;q.x=dx*c-dz*s;q.z=dx*s+dz*c;q.ex=Math.abs(q.x)-p.w/2;q.ez=Math.abs(q.z)-p.d/2}return q}
@@ -75,7 +76,7 @@ export function move(G,c,I,t,dt,say){const T=G.T,has=k=>c.powers&&c.powers.has(k
   if(c.buf>0&&!c.stun){const v=ME.jump*(has('spring')?1.12:1);if(c.coy>0){c.vy=v;c.on=null;c.coy=c.buf=0;c.cut=true;c.twice=has('double');if(say)say({k:'jump',c})}else if(c.twice&&!c.on&&c.vy<v*.6){c.vy=v*.94;c.buf=0;c.twice=false;c.cut=true;if(say)say({k:'double',c})}}
   if(!c.on){c.vy-=ME.g*dt*(c.cut&&!I.hold&&c.vy>2?2.1:1);c.glide=has('wings')&&I.hold&&c.vy<-2&&!c.stun;c.vy=Math.max(c.vy,c.glide?-2.7:-23)}else{c.vy=0;c.glide=false}
   a+=c.vt*dt/Math.max(r,.6);r=Math.abs(r+c.vr*dt);if(r>11){r=11;c.vr=0}const y0=c.y;let y=y0+c.vy*dt;
-  const wall=()=>{if(y<T.top-.4&&r<CORE+ME.r){r=CORE+ME.r;c.vr=Math.max(0,c.vr)}};wall();let x=r*Math.sin(a),z=r*Math.cos(a);
+  const wall=()=>{if(y<T.top-.4&&r<CORE+NEAR){r=CORE+NEAR;c.vr=Math.max(0,c.vr)}};wall();let x=r*Math.sin(a),z=r*Math.cos(a);
   let on=null,top=-1e9;const was=c.on;
   if(y<=0){on=GROUND;top=0}
   for(const p of T.near[Math.floor(y/4)]||[]){const o=at(p,t,A1);if(!o.on)continue;const up=o.y,lo=up-p.h;if(y>up+.001||y+ME.tall<lo)continue;out(p,o,x,z,a,r,Q);if(Q.ex>=ME.r||Q.ez>=ME.r)continue;
@@ -159,7 +160,8 @@ export function newGame(rnd=Math.random,o={}){
   function polite(c,i,dt){let w=false;for(const o of G.climbers){if(o===c||o.done||o.id>c.id&&o.id)continue;const dx=c.x-o.x,dz=c.z-o.z,l=Math.hypot(dx,dz);if(l>1||Math.abs(o.y-c.y)>1.4)continue;
       const a=Math.atan2(c.x,c.z),s=Math.sin(a),q=Math.cos(a),back=(dx*q-dz*s)*-G.T.dir;   // how far behind the other one it stands
       if(back>-.1&&c.on)w=true;
-      if(l<.62){const u=l>.05?[dx/l,dz/l]:[-G.T.dir*q,G.T.dir*s],k=Math.min(.62-l,7*dt);c.x+=u[0]*k;c.z+=u[1]*k;const r=Math.hypot(c.x,c.z);if(r<CORE+ME.r&&c.y<G.T.top-.5){c.x*=(CORE+ME.r)/r;c.z*=(CORE+ME.r)/r}}}
+      const far=c.on&&c.on.id<0?1.05:.62;   // the ground has room enough for more
+      if(l<far){const u=l>.05?[dx/l,dz/l]:[-G.T.dir*q,G.T.dir*s],k=Math.min(far-l,7*dt);c.x+=u[0]*k;c.z+=u[1]*k;const r=Math.hypot(c.x,c.z);if(r<CORE+NEAR&&c.y<G.T.top-.5){c.x*=(CORE+NEAR)/r;c.z*=(CORE+NEAR)/r}}}
     c.wait=w?(c.wait||0)+dt:Math.max(0,(c.wait||0)-dt*2);return w&&c.wait<1.6}   // it doesn't wait for ever
   const moveOn=(c,I,dt,k)=>k===1?move(G,c,I,G.t,dt,say):slow(c,I,dt,k);
   // the same step while the world is slower: carried by the slow world first, then a normal step in a world that stands still
