@@ -46,7 +46,7 @@ export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catc
 // S.run.fly: he is something else on the way there and back (Origa's paper crane), so the cast begins before the run and ends when he is home. realm-arenafx.js tells it of both ways: leg('in' or 'back', seconds it takes), and home()
 // S.own and S.run.own: the effects take him along themselves, from the first moment or from S.out on (Garrow in his shell): start(clip) or goHome(), then clip() and put() until home()
 // F: the caster's figure (anyone may be asked for: monsters and the other champions have no effects here), k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
-// free: [module, what, its measures]: single pieces, asked for at any moment and bound to no clip (the camp captains, realm-captains.js)
+// free: [module, what, its measures]: single pieces, asked for at any moment and bound to no clip (the camp captains, realm-captains.js). A fourth entry: they take him along like S.own, until home() (the bosses' ways home, fx/bosses.js)
 export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];if(!M)return null;
   const S=free?{clip:'',beats:[]}:M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
   // the measures of the page: his own spot is (HOME, 0, HOMEZ)
@@ -99,7 +99,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
       const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const o=new THREE.Points(q,new THREE.PointsMaterial({map:STAR,size:.34*M_,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
       C.night=d;add(o,f=>{const k=sstep(f.t,0,.45)*(1-sstep(f.t,dur-.55,dur));d.style.opacity=.8*k;o.material.opacity=k;if(f.t<dur)return true;d.remove();return false})}};
-  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,own:!!S.own,foes,way:null,started:0,fired:0,night:null,
+  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,own:!!(S.own||free&&free[3]),foes,way:null,started:0,fired:0,night:null,
     leg(n,time){this.way={n,t:0,left:time}},home(){this.way=null;this.closed=1},
     // his own way is over
     free(){this.closed=1;this.own=false;bhRest(F.unit.id.slice(4));if(!F.dead){F.move='';F.rate=1;api.play('idle',{fade:.2})}ok();over()},
@@ -109,7 +109,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
         if(S.out&&!F.dead&&this.started&&(!on||api.time()>=S.out)){this.own=true;ok();fx.goHome()}
         else if(this.started&&!on||F.dead&&S.clip!=='down'){if(!(S.run&&S.run.fly)||F.dead)this.closed=1;F.gone=false;ok();over()}}
       if(fx.tick)fx.tick(dt)}};
-  if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=1;fx[free[1]](...free[2])}return C}
+  if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=!free[3];fx[free[1]](...free[2])}return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
 function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces

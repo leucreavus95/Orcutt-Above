@@ -56,7 +56,7 @@ const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
 const playing=()=>full&&!!document.querySelector('.rlb-u:not(.wait) .rlb-spr.fig3d')&&!document.querySelector('.cmx');   // before a fight everybody waits for the last one, so there it goes as fast as it can
 const breaks=()=>{let t=performance.now();return async()=>{if(performance.now()-t<12)return;if(playing())await new Promise(r=>setTimeout(r));t=performance.now()}};
 async function build(id,stage,side=1,spot=null){const rest=breaks(),foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
-  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
+  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});if(spot.closest('.rlboss'))LFX.fetchFx('bosses').catch(()=>{});const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else{const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   const F={api,ch,stage,side,show:!!(spot&&spot.closest('[data-room]')),tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
   F.hold=new THREE.Group();F.hold.matrixAutoUpdate=false;F.hold.add(api.root);scene.add(F.hold);api.root.visible=false;api.play('idle',{fade:0});
@@ -331,6 +331,8 @@ export const fig={
   // given(uid, effect): does this skill give it to him. wait: he only sets out now, and strikes with strike() on what this gives
   // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
   thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
+  // a boss's own way home after a blow (renbattle/fx/bosses.js). Null: he runs, as everybody does
+  wayHome(uid,what){const F=full&&byUid(uid);return F&&!F.dead?LFX.cast(F,0,[],[F],null,['bosses',what,[],1]):null},
   live(uid,k,foes,team,given,wait){const F=byUid(uid),of=l=>l.map(t=>byUid(t)||A3.thing(t)).filter(q=>q&&q.see),L=F&&!F.dead?LFX.cast(F,k,of(foes),of(team),given):null;if(L){L.strike=()=>{L.struck=1;strike(F,k,F.tripo[MOVE[k]].beat)};if(!wait)L.strike()}return L},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
   // the blow begun with move(): waits until the figure itself is there. On a slow computer the picture runs behind the clock, and the hit would come before his teeth do

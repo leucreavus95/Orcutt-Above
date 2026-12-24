@@ -74,7 +74,7 @@ export async function makeFoe(name,reg=''){
       held={b:D.grip.map(bone),un:new THREE.Quaternion().fromArray(at(top+'.quaternion')).invert(),off:sheet.position.clone().sub(mid),q:sheet.quaternion.clone(),t:new THREE.Quaternion()};follow()}}
   // the page stays in his fists: it goes where they go and leans and turns with his chest
   function follow(){const[top,a,b]=held.b,t=held.t.copy(top.quaternion).multiply(held.un);sheet.position.copy(held.off).applyQuaternion(t).addScaledVector(a.position,.5).addScaledVector(b.position,.5);sheet.quaternion.copy(t).multiply(held.q)}
-  function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;
+  function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;if(name==='idle'&&cur===a&&curName==='idle')return;   // he already stands
     // soft: whose run looks nothing like his other moves (a coil that stretches out) takes that long from one to the other, and gently
     const slow=D.soft&&cur&&cur!==a&&(name==='run'||curName==='run'),had=ease||a===cur?a.getEffectiveWeight():0,was=D.soft?Object.values(A).filter(x=>x!==a&&(x===cur||x.isRunning())).map(x=>[x,x.getEffectiveWeight()]):null;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
