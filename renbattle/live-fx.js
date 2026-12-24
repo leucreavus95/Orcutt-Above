@@ -83,7 +83,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
     show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
     // his own way (S.own): play one of his clips, and at last: he is home and stands
-    clip(n,fade=.12){F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(fade){C.free(fade)},seek(t){api.seek(t)},pool(w){if(api.pool)api.pool(w)},
+    clip(n,fade=.12){if(F.dead)return;F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(fade){C.free(fade)},seek(t){if(!F.dead)api.seek(t)},dead:()=>!!F.dead,pool(w){if(api.pool)api.pool(w)},
     // metres of the page for one unit of his model, and the place on the stage for the flat effects: x, y, m (one metre there)
     size:()=>F.unitH/F.h/M_,spot(x,z){const o=bhSee(s*z*M_,-s*x*M_),q=fxSpot(F.unit.id.slice(4));return{x:o.x,y:o.y,m:q.m*o.k/bhSee(A.x,A.z).k}},
     // home on his own feet, at his own pace (Thorne, between his two hops): over is true once he is there

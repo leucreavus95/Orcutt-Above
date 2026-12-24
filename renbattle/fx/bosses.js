@@ -31,7 +31,7 @@ const MPAGE=new T.MeshStandardMaterial({color:'#f3e6c4',roughness:.9,side:T.Doub
 
 export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,clip,seek}=E,I=MATES[0],K=captains(E),h=V(HOME,0,HOMEZ);
   // moves him: f(seconds) until it says that he is there
-  const go=(f,fade)=>add(new T.Object3D(),q=>{if(f(q.t))return true;squash();heat();E.cut();E.home(fade);return false});
+  const go=(f,fade)=>add(new T.Object3D(),q=>{if(E.dead())E.show(true);else if(f(q.t))return true;squash();heat();E.cut();E.home(fade);return false});
   /* a root that swims along pts: only the part from a to b of it is there, thin at both ends. R: how thick, tip: how much thinner toward its end */
   function root(pts,R,tip=.3,mat=MROOT){const c=new T.CatmullRomCurve3(pts,false,'centripetal'),M=8,N=44,n=(N+1)*(M+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),ix=[],g=new T.BufferGeometry(),len=c.getLength(),S=160,C=c.getSpacedPoints(S),F=c.computeFrenetFrames(S);
     for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const v=i*(M+1)+j;uv[v*2]=j/M;if(i<N&&j<M)ix.push(v,v+1,v+M+1,v+1,v+M+2,v+M+1)}
