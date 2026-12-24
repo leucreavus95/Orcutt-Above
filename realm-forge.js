@@ -19,7 +19,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {sample,place} from './realm-moves.js?v=202612240711';
+import {sample,place} from './realm-moves.js?v=202612240713';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const HEAD=.205,TIP=.2;   // how far up the handle the hammer's head sits. Longer, and the hands end so close to the chest at the blow that the arms come through the sleeves. TIP: how far the head leans forward on it, so the face comes down flatter
@@ -148,9 +148,12 @@ export function makeForge(A,K){
     const rays=[0,1].map(()=>new THREE.Sprite(add(THREE.SpriteMaterial,{map:star}))),beam=new THREE.Sprite(add(THREE.SpriteMaterial,{map:up})),
       rings=[0,1].map(()=>new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),add(THREE.MeshBasicMaterial,{map:edge})));
     beam.center.set(.5,0);const all=[...rays,beam,...rings];all.forEach(q=>{q.visible=false;scene.add(q)});return{rays,beam,rings,all}}
+  // the rays and the glow stand a step behind the piece as the camera sees it, and larger by as much, so they shine around the student and the piece and never over them
+  const BEHIND=.9;
+  function behind(q){const d=q.position.clone().sub(camera.position),l=d.length(),k=(l+BEHIND)/l;q.position.copy(camera.position).addScaledVector(d,k);q.scale.multiplyScalar(k)}
   // t: seconds since the light began to gather. at: where the piece is
   function light(t,at,r,dt){const c=F.o.tome?F.o.c:RAR[r],big=1+r*.16,b=t-BURST,on=soft(0,.25,b),out=b<0?0:Math.exp(-b*1.5);show.all.forEach(q=>{q.visible=true;q.material.color.set(c)});
-    show.rays.forEach((q,i)=>{q.position.copy(at);if(!CALM)q.material.rotation+=dt*(i?-.35:.5);q.scale.setScalar((i?1.5:2.1)*big*(b<0?.15+.25*soft(0,BURST,t):.55+.45*on));q.material.opacity=b<0?.3*soft(0,BURST,t):(.34+.45*out)*(i?.8:1)});
+    show.rays.forEach((q,i)=>{q.position.copy(at);if(!CALM)q.material.rotation+=dt*(i?-.35:.5);q.scale.setScalar((i?1.5:2.1)*big*(b<0?.15+.25*soft(0,BURST,t):.55+.45*on));behind(q);q.material.opacity=b<0?.3*soft(0,BURST,t):(.34+.45*out)*(i?.8:1)});
     show.beam.position.set(at.x,me.g.position.y,at.z);show.beam.scale.set(1.1*big*(.4+.6*on),4.8,1);show.beam.material.opacity=CALM||b<0?0:on*(.06+.75*out);
     show.rings.forEach((q,i)=>{const u=clamp((b-i*.22)/.9,0,1);q.position.set(at.x,me.g.position.y+.06,at.z);q.scale.setScalar(.2+ease(u)*2.6*big);q.material.opacity=u<=0||u>=1?0:(1-u)*.8});}
   const dark=()=>{if(show)show.all.forEach(q=>q.visible=false)};
@@ -332,7 +335,8 @@ export function makeForge(A,K){
       for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.45;d.q.rotation.x+=dt*7;d.q.rotation.z+=dt*5;if(u>=1){if(A.sound)A.sound('lay',0,F.laid=(F.laid||0)+1);spark(d.b,5,.9,glowOf(d.c));scene.remove(d.q);drops.splice(i,1);if(f.st==='lay'&&!P.g.visible){P.g.visible=true;P.show=P.want=0}P.bump=.5;if(!f.o.sew)P.heat=f.way?0:Math.min(1,P.heat+.3)}}
       if(f.way){P.over=f.st==='heat'?P.over:Math.max(0,P.over-dt);if(f.st==='heat'||f.st==='lay');else if(f.o.sew)P.heat=0;else if(f.wet||f.st==='set'||f.st==='tap'||f.st==='lift'||f.st==='show')P.heat=Math.max(0,P.heat-dt*2.4);else if(P.cast&&f.st==='work')P.heat=Math.max(0,P.heat-dt*.35);else if(f.st==='work'||f.st==='bend')P.heat=Math.max(.5,P.heat-dt*.15)}else if(f.st==='work')P.heat=f.o.sew?0:Math.max(.55,P.heat-dt*.22);else if(f.st==='ask')P.heat=f.o.sew?0:lerp(P.heat,.42+Math.sin(f.t*2.2)*.07,Math.min(1,dt*2));else if(f.st!=='lay')P.heat=Math.max(0,P.heat-dt*1.4);
       shape(P,dt);let gc='#ff8a2e',gs=P.heat*.95,go=P.heat*.7;
-      if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;if(f.o.s===8)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(.14*u));P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar((1+(f.o.s<6?.7:.3)*u)*(1+(CALM?0:.16)*Math.max(0,1-Math.abs(f.t-BURST-.08)/.16)));
+      if(f.st==='lift'||f.st==='show'){const a=r.fist('Left'),b=r.fist('Right'),u=f.st==='show'?1:soft(.1,.75,f.t),mid=a.add(b).multiplyScalar(.5);mid.y+=.12*u;const far=f.o.s===8?.14:f.o.s===6?.28:0;if(far)mid.add(V(-Math.sin(f.b.yaw),0,-Math.cos(f.b.yaw)).multiplyScalar(far*u));if(f.o.s===6)mid.y-=.14*u;   // a weapon turns in front of the hands, clear of the face
+        P.g.position.lerpVectors(f.at,mid,u);P.g.scale.multiplyScalar((1+(f.o.s<6?.7:.3)*u)*(1+(CALM?0:.16)*Math.max(0,1-Math.abs(f.t-BURST-.08)/.16)));
         lit(f,P,dt);
         // it tips up toward the camera, so its shape is easy to see
         const tip=u*(f.o.s===7||f.o.s===11||f.o.s===2?.25:f.o.s===1?.5:f.o.s<6?1.2:f.o.s===8?1.3:.95);P.g.rotation.set(tip,f.b.yaw+u*(f.o.s===6||f.o.s>8?.75:f.o.s<6?1.6:1.25)+(CALM?0:Math.PI*2*soft(BURST,BURST+1.1,f.st==='show'?9:f.t)),0,'YXZ');gc=RAR[f.r];const fl=f.st==='show'?.4:f.t<BURST?.8*soft(0,BURST,f.t):.4+.6*Math.exp(-(f.t-BURST)*3);gs=.7+fl*1.1;go=(f.r?.75:.45)*fl;
@@ -343,7 +347,7 @@ export function makeForge(A,K){
       shears.visible=f.st==='cut'&&w>.3;if(shears.visible){const u=clamp(f.h/.95,0,1),h=r.fist('Right'),to=P.g.localToWorld(V(.151,.035,.07-.24*u)),o=.2+Math.sin(f.t*20)*.17*(f.fan||0);shears.position.copy(h).add(V(0,-.02,0));shears.lookAt(to);const l=Math.max(.2,shears.position.distanceTo(to));shears.scale.set(1.6,1.6,l/.215);shears.children[0].rotation.y=o;shears.children[1].rotation.y=-o}
       const rub=f.st==='tap'&&!f.o.sew&&w>.3?f.o.s===6?stone:cloth:null;cloth.visible=stone.visible=false;if(rub){rub.visible=true;rub.position.copy(r.fist('Right')).add(V(0,-.045,0));rub.rotation.y=f.b.yaw}
       if(f.st!=='work'&&f.st!=='ask'&&f.st!=='tap')needle.visible=thread.visible=false;
-      halo.visible=go>.02&&P.g.visible;halo.position.copy(P.g.position).add(V(0,.06,0));halo.material.color.set(gc);halo.material.opacity=go;halo.scale.setScalar(gs);
+      halo.visible=go>.02&&P.g.visible;halo.position.copy(P.g.position).add(V(0,.06,0));halo.material.color.set(gc);halo.material.opacity=go;halo.scale.setScalar(gs);if(f.st==='lift'||f.st==='show')behind(halo);
       if(!A.dragging()&&f.st!=='go'){const c=A.camYaw;A.camYaw=c+wrap(f.b.yaw+(f.st==='lift'||f.st==='show'?-.0+1.9:f.way&&f.way.fire&&(f.st==='heat'||f.st==='lay')?.5:f.b.fire?.75:1.12+.16*zoom)-c)*Math.min(1,dt*2.6)}
       if(f.st==='work'&&f.hit<f.need){const b=beat(),q=clamp(-b.t/LEAD,0,1),[x,y]=onScreen(f.at.clone().add(f.way&&f.o.sew?V(Math.cos(f.b.yaw)*.42,.55,-Math.sin(f.b.yaw)*.42):V(0,.62,0))),on=b.t>=-LEAD&&b.n<f.need;if(!on)ring.className='';else if(f.shut!==b.n)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+q*1.3).toFixed(3)})`}
       else if(f.st==='heat'||f.st==='cool'){const cool=f.st==='cool',t=f.t-DIP,[x,y]=onScreen(cool?V(f.at.x,f.b.tub.y+.75,f.at.z):f.at.clone().add(V(0,.5,0))),q=cool?clamp(-t/LEAD,0,1):clamp(1-f.h/.95,-.2,1);
