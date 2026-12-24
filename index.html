@@ -3107,8 +3107,11 @@ const A={
 };
 // once the Realm's code is there (realm-load.js), its buttons work like all the others
 function realmBind(){
-  const rlShut=fn=>function(d,el){if(ui.mode==='student'&&rlPaused()){toast(rlMaintNote());render();return}return fn.apply(this,arguments)};
-  Object.keys(REALM_ACTIONS).forEach(k=>{A[k]=rlShut(REALM_ACTIONS[k])});Object.assign(CH,REALM_CHANGE,REALM_TCHANGE)}
+  // closed: no button works, except in a fight that is still running. From its result every button leads out, so no new fight starts
+  const rlShut=(k,fn)=>function(d,el){if(ui.mode==='student'&&rlPaused()){if(rlOut()){toast(rlMaintNote());render();return}
+      if(rlUI().b.res&&!['rlbSpeed','rlSound'].includes(k))return REALM_ACTIONS.rlbQuit()}
+    return fn.apply(this,arguments)};
+  Object.keys(REALM_ACTIONS).forEach(k=>{A[k]=rlShut(k,REALM_ACTIONS[k])});Object.assign(CH,REALM_CHANGE,REALM_TCHANGE)}
 A.realmAgain=()=>{if(RLUP.half)return location.reload();RLUP.bad=false;render()};
 function setPath(k,v){const p=k.split('.');let o=state.settings;while(p.length>1)o=o[p.shift()];o[p[0]]=v}
 const CH={
